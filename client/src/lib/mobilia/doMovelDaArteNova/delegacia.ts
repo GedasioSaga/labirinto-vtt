@@ -32,8 +32,8 @@ export const FICHAS_DA_DELEGACIA: Readonly<Record<IdDaDelegacia, MovelDaArteNova
     alturaDaSombra: 0.9,
     grupo: 'escritorioEDelegacia',
     epoca: 'moderno',
-    palavras: ['arquivo', 'gaveteiro', 'gaveta', 'fichário', 'pasta', 'caso', 'documento', 'armário', 'aço', 'escritório', 'delegacia', 'investigação', 'arrombado'],
-    versoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto', tamanho: { largura: 0.5, altura: 1.1 } }, { id: 'fileira', nome: 'Fileira de três', tamanho: { largura: 1.5, altura: 0.65 } }, { id: 'arrombado', nome: 'Arrombado', tamanho: { largura: 1.1, altura: 1.2 } }],
+    palavras: ['arquivo', 'gaveteiro', 'gaveta', 'fichário', 'pasta', 'caso', 'documento', 'armário', 'aço', 'escritório', 'delegacia', 'investigação', 'arrombado', 'madeira'],
+    versoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto', tamanho: { largura: 0.5, altura: 1.1 } }, { id: 'fileira', nome: 'Fileira de três', tamanho: { largura: 1.5, altura: 0.65 } }, { id: 'arrombado', nome: 'Arrombado', tamanho: { largura: 1.1, altura: 1.2 } }, { id: 'deMadeira', nome: 'De madeira' }],
     riscos: [linha(-0.9, -0.92, 0.9, -0.92, 0.9, 0.8, -0.9, 0.8, -0.9, -0.92), linha(-0.68, -0.66, 0.6, -0.7, 0.64, -0.16, -0.64, -0.12, -0.68, -0.66), linha(-0.3, -0.42, 0.3, -0.44), linha(-0.4, 0.1, 0.7, 0.02, 0.76, 0.5, -0.34, 0.58, -0.4, 0.1), linha(-0.36, 0.95, 0.36, 0.95)],
   },
   quadroDeInvestigacao: {

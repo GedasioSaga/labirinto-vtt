@@ -40,7 +40,7 @@ import type { OpcoesDaLoja } from './ganchosDaLoja'
 import { cadeirasEmVolta } from './conjunto'
 import { abreALinha, naLinha, noCanto, porSob, type OpcoesDoEncostado } from './encostado'
 import { faixaLivre, type OpcoesDaFaixa } from './faixaLivre'
-import { conferirNoMundo, empurrarAFila } from './naFace'
+import { conferirNoMundo, empurrarAFila, semCadeiraPerdida } from './naFace'
 import { FATOR_DA_QUANTIDADE } from './quantidade'
 import { ajusteNaParedeTorta, cantosGirados } from './paredeTorta'
 import { BIT_DO_LADO, LADOS, OPOSTO, vizinha, type GradeDaSala, type Lado } from './gradeDaSala'
@@ -550,6 +550,7 @@ function emFileira(cx: Contexto, tipo: TipoMobilia, principal: string): Candidat
 /** Os lados de onde a peça tem de ser alcançável. */
 function chegadaDa(peca: PecaDoModelo, tipo: TipoMobilia, c: Candidata, comCorredor: boolean): Lado[] {
   if (peca.papel === 'enfeite' || ehDeChao(tipo)) return []
+  if (peca.frenteLivre === true && c.costas !== undefined) return [OPOSTO[c.costas]]
   const uso = usoDoObjeto(tipo)
   if (peca.papel === 'balcao' && uso !== undefined && uso.papel === 'balcao') {
     const frente = uso.frente.map((l) => ladoGirado(l, c.pos.giro))
@@ -696,7 +697,7 @@ function porUmaDoTipo(cx: Contexto, item: Item, modelo: ModeloDeInterior, opcoes
       const mesa = item.peca.papel === 'mesaComCadeiras'
       // As costas só valem na parede de verdade (o balcão com o corredor atrás não encosta): a parede torta lê delas.
       const costas = c.costas !== undefined && !corredor && encostaNoLado(cx.e.grade, c.pos, c.costas) ? c.costas : undefined
-      const col: Colocada = { peca: item.peca.id, tipo: item.tipo, pos: c.pos, chao, chegada: mesa ? chegadaDaMesa(item.tipo, c) : chegadaDa(item.peca, item.tipo, c, corredor), costas }
+      const col: Colocada = { peca: item.peca.id, tipo: item.tipo, pos: c.pos, chao, chegada: mesa ? chegadaDaMesa(item.tipo, c) : chegadaDa(item.peca, item.tipo, c, corredor), beiraInteira: item.peca.frenteLivre, costas }
       if (!tentar(cx.e, col)) continue
       if (!mesa || cadeira === null) return true
       const vagas = Math.min(nCadeiras.max, cx.teto - cx.e.colocadas.length)
@@ -732,8 +733,8 @@ function ordemDasPecas(modelo: ModeloDeInterior, itens: readonly Item[]): Item[]
     const t = tamanhoEmCasas(it.tipo)
     return t.largura * t.altura
   }
-  // O tapete `sob` vai por último: depois da peça dele e de tudo o que fica junto ou defronte dela (P4).
-  const sob = (it: Item): boolean => it.peca.onde.em === 'sob'
+  // O tapete `sob` vai por último: depois da peça dele e de tudo o que fica junto ou defronte dela (P4). O que guarda o lugar, não.
+  const sob = (it: Item): boolean => it.peca.onde.em === 'sob' && it.peca.onde.guardaOLugar !== true
   const principal = itens.filter((it) => it.peca.id === modelo.principal)
   const obrigatorias = itens.filter((it) => it.peca.obrigatoria && it.peca.id !== modelo.principal && !sob(it)).sort((a, b) => area(b) - area(a))
   const resto = itens.filter((it) => !it.peca.obrigatoria && it.peca.id !== modelo.principal && !sob(it))
@@ -978,5 +979,5 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
     const conta = p.peca === modelo.principal || doModelo?.obrigatoria === true || (doModelo?.quantas.min ?? 0) > 0
     if (conta && !faltou.some((f) => f.peca === p.peca)) faltou.push({ peca: p.peca, motivo: 'nao-coube', tipo: p.tipo })
   }
-  return { pecas: noMundo.pecas, faltou, variante: variante.id }
+  return { pecas: modeloDaEscolha.cadeiraSaiComAMesa === true ? semCadeiraPerdida(noMundo) : noMundo.pecas, faltou, variante: variante.id }
 }

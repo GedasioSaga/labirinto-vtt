@@ -37,12 +37,15 @@ export interface LampadasDoObjeto {
    * `volta`: um claro passeia de lâmpada em lâmpada. `bola`: um ponto só corre a volta (a bolinha da roleta). `alterna`: as pares
    * num tempo, as ímpares no outro (o giroflex). `respira`: cada uma sobe e desce devagar. `fixa`: acesa e parada. `pulso`: o 1º
    * ponto é o brilho parado da tela, os outros são a linha, sempre à vista, e um claro corre por eles, na ordem (o monitor cardíaco).
+   * `radar` (29/12/2026): o 1º ponto é o ponteiro, que dá a volta no meio da tela; os outros são enfeite fixo do desenho, iguais para todos, e
+   * cada um acende quando o ponteiro passa; a força é a velocidade. `peca`: quem gira é uma peça do desenho (`pixi/pecasQueMexem.ts`), sem
+   * lâmpada nenhuma, e daqui saem só o liga e desliga e a velocidade dela.
    * `gira`: cada ponto é uma pá presa pela ponta no meio `x, y`, todas dando a volta juntas (o ventilador, a centrífuga, a betoneira); a força é a velocidade.
    */
-  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa' | 'pulso' | 'gira'
+  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa' | 'pulso' | 'gira' | 'radar' | 'peca'
   /** O que a força muda, quando não é o claro. Ausente = "Força das luzes". */
   readonly rotuloDaForca?: string
-  /** Do `gira`: quanto leva uma volta na velocidade cheia, em ms. Ausente = a do ventilador. */
+  /** Do `gira` e do `radar`: quanto leva uma volta na velocidade cheia, em ms. Ausente = a do ventilador. */
   readonly voltaMs?: number
   readonly pontos: readonly PontoDeLuz[]
   /** O desenho enche a pegada esticada (o letreiro, o freezer), e a luz vai de ponta a ponta com ele. Ausente = cresce por igual. */

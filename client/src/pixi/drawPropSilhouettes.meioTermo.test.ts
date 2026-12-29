@@ -238,7 +238,9 @@ describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
       if (chave === null) return [`${tipo} sem desenho`]
       const cena = montarCena({ ...chave.desenho, giro: 0 })
       const perfil = perfilDoTresQuartos(chave.desenho.tipo, chave.desenho.lado)
-      const pontos = [[0, 0], [-0.35, -0.2], [0.35, -0.2]].map(([x, y]) => subidaDoPontoNaTresQuartos(cena, perfil, (x * prop.width * G) / GRADE_DE_REFERENCIA, (y * prop.height * G) / GRADE_DE_REFERENCIA))
+      // Na bancada de rádio os aparelhos embutidos enchem o fundo: quem conta é a tábua do operador, na frente (`superficies.ts`).
+      const ondeMede = tipo === 'bancadaDeRadio' ? [[0, 0.3], [-0.35, 0.3], [0.35, 0.3]] : [[0, 0], [-0.35, -0.2], [0.35, -0.2]]
+      const pontos = ondeMede.map(([x, y]) => subidaDoPontoNaTresQuartos(cena, perfil, (x * prop.width * G) / GRADE_DE_REFERENCIA, (y * prop.height * G) / GRADE_DE_REFERENCIA))
       // O foco da mesa de cirurgia passa por cima do meio dela: ali quem conta é a mesa, nas pontas.
       const desenhada = (Math.max(...pontos.slice(tipo === 'mesaDeCirurgia' ? 1 : 0)) * GRADE_DE_REFERENCIA) / G
       return Math.abs(desenhada - alturaDoTampo(tipo)) <= 4 ? [] : [`${tipo}: ${alturaDoTampo(tipo)} e a 3/4 sobe ${desenhada.toFixed(0)}`]

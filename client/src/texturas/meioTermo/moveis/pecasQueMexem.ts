@@ -11,6 +11,7 @@
 import type { AnimacaoDoMovel, EscalaDoPivo } from '../../../lib/mobilia/animadores'
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
+import { ANIMACAO_DA_ANTENA_GIRATORIA, montarAntenaGiratoriaParada, montarAntenaGiratoriaQueMexe, montarAntenaPequenaParada, montarAntenaPequenaQueMexe } from './antenaGiratoria'
 import { montarBussolaDePedestal, PECAS_QUE_GIRAM_DA_BUSSOLA_DE_PEDESTAL } from './bussolaDePedestal'
 import { ANIMACAO_DO_CALDEIRA_A_VAPOR } from './caldeiraAVapor'
 import { ANIMACAO_DA_CALDEIRA_COLOSSAL } from './caldeiraColossal'
@@ -105,6 +106,12 @@ const MOVEIS_QUE_MEXEM: Readonly<Partial<Record<TipoMobilia, PelaVersao<MovelQue
   bussolaDePedestal: soNaPrimeira({ parada: montarBussolaDePedestal, pecas: giram(PECAS_QUE_GIRAM_DA_BUSSOLA_DE_PEDESTAL, 'quadrada') }),
   // piscar: os arcos da coluna Ativa (a 1ª); a Apagada não tem.
   colunaDeDescarga: soNaPrimeira({ parada: montarColunaDeDescargaSemArcos, pecas: [{ montar: montarColunaDeDescargaQueMexe, animacao: ANIMACAO_DA_COLUNA_DE_DESCARGA, sentido: 1, escala: 'pegada' }] }),
+  // girar: o prato da antena, na grande e na pequena. A enferrujada emperrou: fica parada.
+  antenaGiratoria: (versao) => {
+    if (versao === 'enferrujada') return null
+    const [parada, montar] = versao === 'pequena' ? [montarAntenaPequenaParada, montarAntenaPequenaQueMexe] : [montarAntenaGiratoriaParada, montarAntenaGiratoriaQueMexe]
+    return { parada, pecas: giram([{ montar, animacao: ANIMACAO_DA_ANTENA_GIRATORIA }], 'quadrada') }
+  },
   // girar: o rotor do dínamo Girando (a 1ª).
   dinamoGigante: soNaPrimeira({ parada: montarDinamoGiganteFixo, pecas: [{ montar: montarDinamoGiganteQueMexe, animacao: ANIMACAO_DO_DINAMO_GIGANTE, sentido: 1, escala: 'quadrada' }] }),
 }

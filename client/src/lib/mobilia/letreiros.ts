@@ -1,6 +1,6 @@
 /**
  * ONDE O TEXTO DO MESTRE APARECE NA PEÇA DE HOJE (28/12/2026, lotes M2 e M3 da Cidade viva): o nome na placa de rua e o do letreiro
- * luminoso. O texto mora em `Prop.luminoso.texto`, como o do letreiro de néon do Cassino (`luminosos.ts`), que já é limpo, gravado
+ * luminoso; desde 29/12/2026, também o nome na plaqueta do radar e o texto do visor da bancada de rádio. O texto mora em `Prop.luminoso.texto`, como o do letreiro de néon do Cassino (`luminosos.ts`), que já é limpo, gravado
  * e mandado à jogadora com a peça; a peça que ela não recebe não leva o nome a lugar nenhum. Vazio de fábrica: a placa nasce lisa.
  *
  * A chapa sai do desenho SEM letra, e quem escreve por cima é `pixi/luzesQueAndam.ts`. As medidas daqui são as do desenho de cada
@@ -31,8 +31,8 @@ export interface LugarDoLetreiro {
 export interface LetreiroDoTipo {
   /** Como a ficha chama o campo. */
   readonly rotulo: string
-  /** `pintada`: branca na chapa, sem brilho. `caixa`: escura no acrílico, e só clareia com a luz ligada. */
-  readonly estilo: 'pintada' | 'caixa'
+  /** `pintada`: branca na chapa, sem brilho. `caixa`: escura no acrílico, e só clareia com a luz ligada. `visor`: verde no vidro escuro, e acinzentada sem luz. */
+  readonly estilo: 'pintada' | 'caixa' | 'visor'
   /** Letras que a pessoa vê, no máximo. */
   readonly letras: number
   readonly deFabrica: string
@@ -64,6 +64,30 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
       quebrado: { x: -0.4, y: 0.01, largura: 0.96, altura: 0.32, alto: 0.6, giro: 0.02, estica: 'oeste' },
     },
   },
+  // A plaqueta embaixo da tela. O radar é visto de frente e não sobe na 3/4: a letra fica na altura 0. O grande é o mesmo desenho, uma vez e meia.
+  // As letras são poucas nos dois porque o lugar é pequeno: com mais, elas encolhem até não se lerem no zoom 100% (`letreiros.test.ts`).
+  radarDeParede: {
+    rotulo: 'Nome do radar',
+    estilo: 'pintada',
+    letras: 14,
+    deFabrica: '',
+    lugares: {
+      medio: { x: 0, y: 0.602, largura: 1.54, altura: 0.23, alto: 0, giro: 0 },
+      grande: { x: 0, y: 0.903, largura: 2.31, altura: 0.345, alto: 0, giro: 0 },
+      quebrado: { x: 0, y: 0.602, largura: 1.54, altura: 0.23, alto: 0, giro: 0 },
+    },
+  },
+  bancadaDeRadio: {
+    rotulo: 'Texto do visor',
+    estilo: 'visor',
+    letras: 10,
+    deFabrica: '',
+    lugares: {
+      ligada: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
+      desligada: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
+      deMetal: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
+    },
+  },
 }
 
 /** O letreiro do tipo, ou `undefined`: o de néon do Cassino é de imagem e tem o texto dele em `doMovelDeImagem/`. */
@@ -90,7 +114,7 @@ const LARGURA_DA_LETRA = 0.56
 const ALTURA_DA_LINHA = 1.15
 
 /** O tamanho que a letra teria no retângulo de altura 1 e largura `proporcao`. */
-const tamanhoDaLetra = (linhas: readonly string[], proporcao: number): number =>
+export const tamanhoDaLetra = (linhas: readonly string[], proporcao: number): number =>
   Math.min(proporcao / (Math.max(...linhas.map((linha) => grafemas(linha).length)) * LARGURA_DA_LETRA), 1 / (linhas.length * ALTURA_DA_LINHA))
 
 /** O texto em 1 ou 2 linhas: parte no espaço mais perto do meio, e só se a letra ficar maior do que em uma linha. */

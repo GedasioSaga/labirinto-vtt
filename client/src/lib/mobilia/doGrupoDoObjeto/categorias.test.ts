@@ -80,12 +80,13 @@ describe('categorias novas do painel Objeto (18/12/2026)', () => {
       // A rua de hoje (28/12/2026) soma 10. A loja ganha 8 e cede 5 à Lanchonete, grupo novo, que nasce com a cabine e a máquina de café.
       // A casa de hoje (28/12/2026) soma 9: a Sala passaria de 30 e cede 15 ao grupo dos tapetes, da luz e dos enfeites; a cadeira de
       // bebê vai da Cozinha para os assentos. O hospital do mesmo dia soma 9. O laboratório soma 8 na Perícia, e a obra, 8 no Canteiro.
+      // A sala de rádio (29/12/2026) abre um grupo novo, com as 24 peças dela, logo depois do Escritório.
       ['Mesas e assentos', 18], ['Sala', 20], ['Tapetes, luz e enfeites', 15], ['Quarto', 26], ['Cozinha', 30], ['Banheiro', 36],
       ['Rua e calçada', 30], ['Veículos e transporte', 14], ['Jardim e quintal', 21], ['Esgoto e canal', 9], ['Loja e mercado', 29],
       ['Lanchonete e café', 7],
       // Taverna e festa: 13 de 18/12 mais os 6 móveis de imagem do lote 1 e os 7 do lote 2 (20/12/2026).
       ['Feira e barraca', 12], ['Taverna e festa', 27], ['Lazer, jogo e esporte', 27], ['Cassino', 23], ['Armazenagem', 30],
-      ['Escritório e delegacia', 18], ['Hospital e necrotério', 16], ['Perícia e laboratório', 21], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 12],
+      ['Escritório e delegacia', 18], ['Rádio e transmissão', 24], ['Hospital e necrotério', 16], ['Perícia e laboratório', 21], ['Aparelhos e eletrônicos', 10], ['Obra e canteiro', 12],
       ['Ferraria e mina', 30], ['Fábrica e usina', 25], ['Fazenda', 17], ['Porto e navio', 19],
       ['Castelo', 18], ['Cerco e defesa', 21], ['Base militar', 16], ['Mar e piratas', 14], ['Marinha', 18], ['Tesouro', 9], ['Destroços e sucata', 17],
       ['Templo e ruína', 19], ['Prisão e cela', 20], ['Masmorra e armadilha', 22], ['Sala de tortura', 17], ['Cemitério', 20], ['Magia e alquimia', 16],

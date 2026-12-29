@@ -55,7 +55,7 @@ export const FRENTE_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, number>>> = {
   comoda: 0.5, comodaComEspelho: 0.5, armarioDeFerro: 0.5, armarioDeVestiario: 0.5, armarioVitrine: 0.5, gaveteiroDeBoticario: 0.5, vitrineRefrigerada: 0.5,
   vitrineRefrigeradaB: 0.5, suporteDeArmas: 0.5, cofre: 0.5, gaveteiroDeArquivo: 0.5, armarioDeEvidencias: 0.5,
   caixaEletronico: 0.5, copiadora: 0.5, rackDeServidor: 0.5, prateleiraDeLoja: 0.5, freezerHorizontal: 0.5, provador: 0.5,
-  estanteModerna: 0.5, armarioDeRemedios: 0.5,
+  estanteModerna: 0.5, armarioDeRemedios: 0.5, radarDeParede: 0.5, consoleDeControle: 0.5, estanteDeRolos: 0.5,
   // Sala e quarto.
   // A tela se vê por cima da mesa de centro (a frente dela é do sofá, não de quem passa).
   tvComRack: 0, catre: 0, camaDeCasal: 0, camaDeDossel: 0, catreDesarrumado: 0, camaDesfeita: 0, camaBox: 0,
@@ -66,42 +66,43 @@ export const PENDURADAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'tochaDeParede', 'cabideDeParede', 'espelhoDeParede', 'quadroDeChaves', 'cartazDeProcurado', 'alvoDeDardos', 'chapeuECapaNoPrego', 'cestoDoTeto',
   'tapecariaDeParede', 'grilhoesDeParede', 'corrente', 'barraDePanelas', 'painelDeFerreiro', 'painelDeCarpinteiro', 'suporteDeTenazes', 'nichoDeCopos',
   'prateleiraDePratos', 'pintura', 'esquentadorDeCama', 'portaPapel', 'prateleiraDeToalhas', 'suporteDeBarrasDoTeto', 'varaDePendurar', 'quadroDeInvestigacao', 'cameraDeSeguranca', 'letreiroLuminoso', 'arCondicionado',
+  'mapaDeParede', 'papeisPregados', 'lanternaDeLatao', 'bandeiraComprida', 'lustreDeLanternas',
 ])
 
 /** O que se pisa sem encher o chão: o tapete e o que serve de tapete. */
 export const TAPETES: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
-  'tapete', 'tapeteLongo', 'tapeteDeBanheiro', 'tapeteRedondo', 'tapeteLiso', 'tapeteRasgado', 'peleDeAnimal', 'soleiraDeLareira', 'esteiraDePalha',
+  'tapete', 'tapeteLongo', 'tapeteDeBanheiro', 'tapeteRedondo', 'tapeteLiso', 'tapeteRasgado', 'peleDeAnimal', 'soleiraDeLareira', 'esteiraDePalha', 'tapeteComBarra',
 ])
 
 /** A coisa pequena, que no real encosta em alguma coisa (`objetos-e-paredes.md`, regra 12). */
 export const PEQUENAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'barril', 'caixa', 'balde', 'cestoDeVime', 'vaso', 'baldeDeDejetos', 'cestoDeRoupa', 'lixeiraDePedal', 'cestoDeGarrafas', 'engradados', 'sacosDeGrao',
   'anforasDeBarro', 'caixaDeLenha', 'mala', 'trouxaDeRoupa', 'pilhaDeLingotes', 'tamborQuimico', 'cepoDeCortar', 'bau', 'bauDeFerro', 'bebedouro', 'extintor',
-  'ventiladorDePe', 'lixeiraHospitalar', 'cilindroDeOxigenio',
+  'ventiladorDePe', 'lixeiraHospitalar', 'cilindroDeOxigenio', 'bauDeViagem', 'cornetaDeSom', 'feixeDeCabos',
 ])
 
 /** O assento fundo: na sala de estar, mesmo de costas na parede, ele precisa de algo para olhar (a cadeira encostada só está guardada). */
 export const ESTOFADOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['sofa', 'sofaDeCanto', 'poltrona', 'cadeiraDeBalanco', 'sofaModerno', 'poltronaReclinavel'])
 
 /** A mesa de escrever: uma escrivaninha sem cadeira não se usa. */
-export const MESAS_DE_ESCREVER: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['escrivaninha', 'mesaComComputador', 'mesaDeEscritorio'])
+export const MESAS_DE_ESCREVER: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['escrivaninha', 'mesaComComputador', 'mesaDeEscritorio', 'bancadaDeRadio'])
 /** A mesa baixa, que não tem cadeira. */
 export const MESAS_BAIXAS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['mesaDeCentro', 'barrilMesa', 'mesinhaComAbajur', 'mesaDeCentroDeVidro'])
 
 /** O tampo em que se senta ou se trabalha e que `usoDoObjeto` não lista como mesa nem balcão. */
 export const TAMPOS_SEM_USO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   ...MESAS_DE_ESCREVER, 'mesaDeGuerra', 'mesaDeCorte', 'mesaDeSinuca', 'mesaDeQuedaDeBraco', 'bancaDeCarpinteiro', 'bancaDeCarpinteiroB', 'bancadaDeFerramentas',
-  'mesaDeBanhoDoBebe', 'tabuaDeJanela', 'piano', 'pianoDeCauda', 'balcaoVitrine', 'balcaoVitrineB', 'tornoDeVolante', 'rodaDeOleiro',
+  'mesaDeBanhoDoBebe', 'tabuaDeJanela', 'piano', 'pianoDeCauda', 'balcaoVitrine', 'balcaoVitrineB', 'tornoDeVolante', 'rodaDeOleiro', 'mesaDeMapas',
 ])
 
 /** O que dá motivo para um assento estar virado para lá, fora as mesas, os balcões e os outros assentos. */
 export const ALVOS_DO_OLHAR: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'lareira', 'lareiraDeCoifa', 'lareiraCentral', 'fogueira', 'salamandra', 'braseiro', 'caldeirao', 'fornoDePao', 'fogao', 'fogaoALenhaDeFerro', 'fornalha',
-  'tvComRack', 'altar', 'altarRedondo', 'caixao', 'circuloMagico', 'palcoDeBardo', 'pedestalComLivro', 'poco', 'horta', 'canteiroDeFlores', 'tinaDeMadeira', 'banheira', 'banheiraDePes', 'bigorna',
+  'tvComRack', 'altar', 'altarRedondo', 'caixao', 'circuloMagico', 'palcoDeBardo', 'pedestalComLivro', 'poco', 'horta', 'canteiroDeFlores', 'tinaDeMadeira', 'banheira', 'banheiraDePes', 'bigorna', 'radarDeParede',
 ])
 
 /** A peça de que uma sala tem uma só: duas iguais dizem "loja de móveis". */
 export const UMA_POR_SALA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'piano', 'pianoDeCauda', 'fogao', 'fogaoAGas', 'fogaoALenhaDeFerro', 'fogaoVitoriano', 'geladeira', 'lareira', 'lareiraDeCoifa', 'lareiraCentral', 'altar',
-  'altarRedondo', 'camaDeCasal', 'camaDeDossel', 'tvComRack', 'banheira', 'banheiraDePes', 'poco', 'cofre', 'palcoDeBardo', 'balcaoDeTaverna', 'fornalha', 'camaBox', 'arCondicionado',
+  'altarRedondo', 'camaDeCasal', 'camaDeDossel', 'tvComRack', 'banheira', 'banheiraDePes', 'poco', 'cofre', 'palcoDeBardo', 'balcaoDeTaverna', 'fornalha', 'camaBox', 'arCondicionado', 'radarDeParede', 'mesaDeMapas',
 ])

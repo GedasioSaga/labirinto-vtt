@@ -14,10 +14,11 @@
  * coluna atrás dele com o aro de ferro no topo, e o encosto é um tampo solto de couro logo acima do aro. Nada lê o
  * giro: girada, a 3/4 gira a cena e o encosto vai para o lado do giro.
  *
- * Sem material escolhido: o couro, o ferro e a borracha são fixos.
+ * Sem material escolhido: o couro, o ferro e a borracha são fixos. A de couro azul com latão e a gasta (29/12/2026) são o mesmo desenho com
+ * outras cores e moram em `versoes/cadeiraGiratoriaVersoes.ts`.
  */
 import { anel, capsula, caixa, dentroDe, elipse, menos, type Forma } from './formas'
-import { contato } from './motor'
+import { contato, type MaterialDaPeca } from './motor'
 import { G, type MontarMovel } from './contexto'
 import { comMeioEm } from './varalDeBandeirinhas'
 import { BORRACHA, COURO, FERRO_VELHO, PISO_DO_NECROTERIO } from './apoioDoNecroterio'
@@ -49,7 +50,17 @@ const FURO_DO_ASSENTO = 0.03
 /** Onde fica o meio da caixa do aro do encosto: na haste, fora do couro (fração do menor meio lado). */
 const MEIO_DO_ARO = -0.7
 
-export const montarCadeiraGiratoria: MontarMovel = (c, cena) => {
+export interface CoresDaCadeira {
+  readonly couro: MaterialDaPeca
+  readonly ferro: MaterialDaPeca
+  /** A cor da espuma que aparece nos rasgos do assento e do encosto. Ausente = couro inteiro. */
+  readonly espuma?: MaterialDaPeca
+}
+
+/** Os rasgos do couro no assento, do meio dele, em frações do raio: de ponta a ponta, e a largura. */
+const RASGOS = [[-0.62, 0.3, -0.2, 0.52, 0.1], [-0.36, 0.42, -0.5, 0.66, 0.07], [0.34, -0.5, 0.6, -0.2, 0.08]] as const
+
+export const cadeiraGiratoria = ({ couro, ferro, espuma }: CoresDaCadeira): MontarMovel => (c, cena) => {
   const { hw, hh, g, peca: P } = c
   cena.corDoPiso = PISO_DO_NECROTERIO
   const m = Math.min(hw, hh)
@@ -72,7 +83,7 @@ export const montarCadeiraGiratoria: MontarMovel = (c, cena) => {
     if (i === 0) continue
     L.push(P(roda, BORRACHA, { tabua: 0, bisel: 0.7, contorno: 0.28, semente: 8001 }))
     // O meio da caixa do pé vai para perto da ponta, fora do assento: senão a 3/4 o subiria com ele.
-    L.push(P(comMeioEm(pe, cos * m * MEIO_DO_PE, sen * m * MEIO_DO_PE), FERRO_VELHO, { tabua: 0, bisel: m * 0.05, contorno: 0.28, semente: 8002 + i }))
+    L.push(P(comMeioEm(pe, cos * m * MEIO_DO_PE, sen * m * MEIO_DO_PE), ferro, { tabua: 0, bisel: m * 0.05, contorno: 0.28, semente: 8002 + i }))
   }
 
   // A coluna do meio, do pé ao assento; o assento solto; a haste atrás dele; o encosto. O assento tem um furinho no
@@ -85,7 +96,7 @@ export const montarCadeiraGiratoria: MontarMovel = (c, cena) => {
     { forma: coluna, z: zAssento - ESPESSURA_DO_ASSENTO_GIRATORIO, suave: 0.8, forca: 0.24 },
     { forma: menos(assento, elipse(0, 0, m * FURO_DO_ASSENTO, m * FURO_DO_ASSENTO)), z: zAssento, solta: true, suave: 1.6, forca: 0.26 },
   )
-  L.push(P(coluna, FERRO_VELHO, { tabua: 0, bisel: m * 0.05, tom: 0.9, contorno: 0.28, semente: 8011 }))
+  L.push(P(coluna, ferro, { tabua: 0, bisel: m * 0.05, tom: 0.9, contorno: 0.28, semente: 8011 }))
   const haste = capsula(0, m * HASTE.de, 0, m * HASTE.ate, m * HASTE.raio)
   cena.sombras.push({ forma: haste, z: g * ALTURA_DO_ARO - ESPESSURA_DO_ASSENTO_GIRATORIO, suave: 0.8, forca: 0.24 })
   const faixa = (k: number): Forma => dentroDe(anel(0, m * ASSENTO.y, m * (ENCOSTO.raio + ENCOSTO.largura * k), m * (ENCOSTO.raio + ENCOSTO.largura * k), m * ENCOSTO.raio, m * ENCOSTO.raio), caixa(-m * 1.2, -m * 1.2, m * 1.2, m * ENCOSTO.corte))
@@ -93,28 +104,34 @@ export const montarCadeiraGiratoria: MontarMovel = (c, cena) => {
   cena.sombras.push({ forma: encosto, z: g * ALTURA_DO_ENCOSTO, solta: true, suave: 1.4, forca: 0.24 })
 
   // A haste de ferro (o meio dela fica entre o assento e o encosto: sobe com a coluna dela).
-  L.push(P(haste, FERRO_VELHO, { tabua: 0, bisel: m * 0.05, tom: 1.15, contorno: 0.28, semente: 8003, projeta: { dist: 1.2, forca: 0.28 } }))
+  L.push(P(haste, ferro, { tabua: 0, bisel: m * 0.05, tom: 1.15, contorno: 0.28, semente: 8003, projeta: { dist: 1.2, forca: 0.28 } }))
 
   // O assento: o vivo em volta, o couro abaulado, as costuras do capitonê e os botões.
   const [ax, ay, ar] = [0, m * ASSENTO.y, m * ASSENTO.r]
-  L.push(P(assento, COURO, { tabua: 0, bisel: 0.8, tom: 0.85, contorno: 0.3, semente: 8004, projeta: { dist: 1.2, forca: 0.3 } }))
-  L.push(P(elipse(ax, ay, ar * 0.9, ar * 0.9), COURO, { tabua: 0, bisel: ar * 0.4, tom: 1.08, contorno: 0.12, ruga: 0.2, semente: 8005 }))
+  L.push(P(assento, couro, { tabua: 0, bisel: 0.8, tom: 0.85, contorno: 0.3, semente: 8004, projeta: { dist: 1.2, forca: 0.3 } }))
+  L.push(P(elipse(ax, ay, ar * 0.9, ar * 0.9), couro, { tabua: 0, bisel: ar * 0.4, tom: 1.08, contorno: 0.12, ruga: 0.2, semente: 8005 }))
   const botoes: [number, number][] = [[ax, ay]]
   for (let i = 0; i < BOTOES - 1; i += 1) {
     const a = Math.PI / 4 + (i * Math.PI) / 2
     botoes.push([ax + Math.cos(a) * ar * 0.5, ay + Math.sin(a) * ar * 0.5])
   }
   for (const [bx, by] of botoes.slice(1)) {
-    L.push(P(capsula(ax, ay, bx, by, 0.35), COURO, { tabua: 0, bisel: 0, tom: 0.7, contorno: 0, alfa: 0.5, suave: 0.5, semente: 8006 }))
+    L.push(P(capsula(ax, ay, bx, by, 0.35), couro, { tabua: 0, bisel: 0, tom: 0.7, contorno: 0, alfa: 0.5, suave: 0.5, semente: 8006 }))
   }
-  for (const [bx, by] of botoes) L.push(P(elipse(bx, by, 0.75, 0.75), COURO, { tabua: 0, bisel: 0.4, tom: 0.72, contorno: 0.2, recesso: { k: 0.4, forca: 0.3 }, semente: 8007 }))
+  for (const [bx, by] of botoes) L.push(P(elipse(bx, by, 0.75, 0.75), couro, { tabua: 0, bisel: 0.4, tom: 0.72, contorno: 0.2, recesso: { k: 0.4, forca: 0.3 }, semente: 8007 }))
   // O brilho largo do couro, do lado da luz.
-  L.push(P(elipse(ax - ar * 0.3, ay - ar * 0.32, ar * 0.32, ar * 0.2), COURO, { tabua: 0, bisel: 0, tom: 1.35, contorno: 0, alfa: 0.35, suave: 1.2, semente: 8008 }))
+  L.push(P(elipse(ax - ar * 0.3, ay - ar * 0.32, ar * 0.32, ar * 0.2), couro, { tabua: 0, bisel: 0, tom: 1.35, contorno: 0, alfa: 0.35, suave: 1.2, semente: 8008 }))
+
+  if (espuma !== undefined) {
+    for (const [x0, y0, x1, y1, r] of RASGOS) L.push(P(capsula(ax + x0 * ar, ay + y0 * ar, ax + x1 * ar, ay + y1 * ar, ar * r), espuma, { tabua: 0, bisel: 0.4, contorno: 0.3, semente: 8012, recesso: { k: 0.5, forca: 0.3 } }))
+  }
 
   // O encosto: o aro de ferro aparecendo em volta e a faixa de couro estofada por cima. O aro mora na haste (o meio
   // da caixa dele vai para ela): na 3/4 fica no topo da haste, logo abaixo do couro, e a frente do couro sai de couro.
   // O couro tem o meio da caixa no alto da faixa (o de uma meia-lua cai fora dela, na haste).
-  L.push(P(comMeioEm(faixa(1.08), 0, m * MEIO_DO_ARO), FERRO_VELHO, { tabua: 0, bisel: 0.6, contorno: 0.28, semente: 8009, projeta: { dist: 1.4, forca: 0.3 } }))
+  L.push(P(comMeioEm(faixa(1.08), 0, m * MEIO_DO_ARO), ferro, { tabua: 0, bisel: 0.6, contorno: 0.28, semente: 8009, projeta: { dist: 1.4, forca: 0.3 } }))
   const [ux, uy] = [0, m * (ASSENTO.y - ENCOSTO.raio - ENCOSTO.largura / 2)]
-  L.push(P(comMeioEm(encosto, ux, uy), COURO, { tabua: 0, bisel: m * ENCOSTO.largura * 0.45, tom: 1.04, contorno: 0.26, ruga: 0.2, semente: 8010 }))
+  L.push(P(comMeioEm(encosto, ux, uy), couro, { tabua: 0, bisel: m * ENCOSTO.largura * 0.45, tom: 1.04, contorno: 0.26, ruga: 0.2, semente: 8010 }))
 }
+
+export const montarCadeiraGiratoria = cadeiraGiratoria({ couro: COURO, ferro: FERRO_VELHO })

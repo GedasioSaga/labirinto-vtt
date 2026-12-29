@@ -29,14 +29,17 @@ function cena(guarda?: string, ana?: string, linha = MORRO): MapData {
   }
 }
 
-/** Quem se vê, pelas quatro contas que respondem por isso. */
+/** A mesma cena com o guarda só de vigia: no jeito Guarda a vigia da ficha se cala (`tokenWatchOf`), e a conta dela é a de quem só vigia. */
+const soDeVigia = (map: MapData): MapData => ({ ...map, tokens: map.tokens.map(({ vida: _vida, ...f }) => f) })
+
+/** Quem se vê, pelas contas que respondem por isso. */
 function seVeem(map: MapData): { doMestre: boolean; naSuspeita: boolean; naTelaDela: boolean } {
   const [guarda, ana] = map.tokens
   const olhos = olhosNaCena({
     map, fichas: new Map([['guarda', { sala: null, alvo: null, esperaAte: 0, ang: 0 }]]), suspeitas: new Map(), ouvidos: new Map(), jogadores: new Map([['ana', { andouCasas: 1, casasEm3s: 3 }]]), figurantes: [],
     agora: 1000, dtMs: 200, avisos: { marcas: [], ondas: [] },
   })
-  return { doMestre: guardSightings(map, new Set(['ana'])).length > 0, naSuspeita: olhos.vendo.get('guarda')?.has('ana') === true, naTelaDela: guardaNaTelaDela(map, ana, guarda) }
+  return { doMestre: guardSightings(soDeVigia(map), new Set(['ana'])).length > 0, naSuspeita: olhos.vendo.get('guarda')?.has('ana') === true, naTelaDela: guardaNaTelaDela(map, ana, guarda) }
 }
 
 describe('o morro entre o guarda e o trem', () => {

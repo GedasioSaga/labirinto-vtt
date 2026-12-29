@@ -168,6 +168,8 @@ export const MATERIAL_DO_CHAO: Readonly<Record<string, MaterialDoBarranco>> = {
   cascalho: 'pedra',
   paralelepipedo: 'pedra',
   marmore: 'pedra',
+  'marmore-com-faixa': 'pedra',
+  'marmore-com-faixa-em-pe': 'pedra',
   'pedra-musgo': 'pedra',
   'laje-de-templo': 'pedra',
   'rocha-de-caverna': 'pedra',

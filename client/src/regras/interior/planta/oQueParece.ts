@@ -55,7 +55,7 @@ const MODELO_DA_FAMILIA: Readonly<Partial<Record<FamiliaDoMovel, string>>> = { c
 /** Os que dizem o cômodo e não estão nas famílias da régua, ou estão numa que não diz (o caixão não faz um templo). */
 const MODELO_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, string>>> = {
   balcao: 'loja', balcaoDeTaverna: 'taverna', altar: 'templo', altarRedondo: 'templo', latrinaDeCela: 'cela', tinaDeMadeira: BANHEIRO, redeDeDormir: QUARTO,
-  leitoHospitalar: 'hospital', mesaDeCirurgia: 'hospital',
+  leitoHospitalar: 'hospital', mesaDeCirurgia: 'hospital', bancadaDeRadio: 'salaDeRadio', radarDeParede: 'salaDeRadio',
 }
 
 const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0

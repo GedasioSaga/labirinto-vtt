@@ -15721,6 +15721,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Zona</span>
 </button>
+<button type="button" role="radio" data-valor="bairro" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
+</path>
+</svg>
+<span>Bairro</span>
+</button>
 </div>
 </div>
 <section class="lb-section">
@@ -17844,6 +17851,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>Zona</span>
+</button>
+<button type="button" role="radio" data-valor="bairro" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
+</path>
+</svg>
+<span>Bairro</span>
 </button>
 </div>
 </div>

@@ -13,14 +13,14 @@ import { dentroDoTampo, ehMovelDeApoio, naPegada, tampoDe, tampoInteiro, tampoNo
 
 /*
  * ACEITE DO ITEM 15 (22/12/2026): "Mesa, estante, bancada e balcão saem com coisas em cima nos 15 modelos, sem nada
- * pendurado para fora." Os 15 de então e o Hospital (28/12/2026), 3 tamanhos, 40 sementes, nas duas épocas e nas três quantidades.
+ * pendurado para fora." Os 15 de então, o Hospital (28/12/2026) e a Sala de rádio (29/12/2026), 3 tamanhos, 40 sementes, nas duas épocas e nas três quantidades.
  */
 
 const SEMENTES = 40
 /** A sala média de cada modelo, em casas; as outras duas são 0,8 e 1,4 dela. */
 const MEDIA: Readonly<Record<string, readonly [number, number]>> = {
   quarto: [6, 5], salaDeEstar: [7, 5], cozinha: [6, 5], banheiro: [4, 3], taverna: [18, 12], loja: [6, 5], ferraria: [7, 6], escritorio: [6, 5],
-  hospital: [8, 6], delegacia: [7, 6], cela: [4, 3], templo: [8, 10], deposito: [6, 5], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
+  salaDeRadio: [9, 7], hospital: [8, 6], delegacia: [7, 6], cela: [4, 3], templo: [8, 10], deposito: [6, 5], estabulo: [8, 6], paiol: [6, 6], quintal: [8, 6],
 }
 const QUANTIDADES = ['pouca', 'media', 'cheia'] as const
 /** Pendem do teto ou da parede: o móvel só com uma destas está vazio, e a lista do teste não vem da regra testada. */
@@ -54,7 +54,7 @@ function penduradaNaParede(vara: Prop, modeloId: string, escala: number): boolea
 }
 
 describe('coisas em cima dos móveis (item 15)', () => {
-  it('nos 16 modelos, todo tampo livre sai com coisa em cima, até o pedido, inteira nele e sem encostar em outra', () => {
+  it('nos 17 modelos, todo tampo livre sai com coisa em cima, até o pedido, inteira nele e sem encostar em outra', () => {
     const salasSemApoio: string[] = []
     const vazios: string[] = []
     const demais: string[] = []

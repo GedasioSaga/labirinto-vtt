@@ -106,6 +106,10 @@ export const ESSENCIAIS: Readonly<Record<ModeloDaRegua, readonly GrupoEssencial[
   ],
   cela: [{ nome: 'onde deitar', serve: (t) => daFamilia('cama')(t) || t === 'esteiraDePalha' || t === 'bancoDePedra' || t === 'bancoCorrido' }],
   templo: [{ nome: 'altar', serve: daFamilia('culto') }],
+  salaDeRadio: [
+    { nome: 'bancada de rádio', serve: um('bancadaDeRadio') },
+    { nome: 'assento', serve: temLugar },
+  ],
   // A enfermaria e o consultório têm o leito; a cirurgia, a mesa dela; a recepção, o balcão.
   hospital: [{ nome: 'leito, mesa de cirurgia ou balcão', serve: (t) => daFamilia('cama')(t) || t === 'mesaDeCirurgia' || t === 'balcaoDeAtendimento' }],
   deposito: [{ nome: 'o que guardar', serve: (t) => GUARDAR(t) || daFamilia('veiculo')(t) }],

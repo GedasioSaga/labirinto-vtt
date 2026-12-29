@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relevo: protótipo de montanhas</title>
+<style>/*ESTILO*/</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Relevo</h1>
+  <p id="recado" class="recado" role="status">Abrindo o mapa...</p>
+  <button id="desfazer" class="gr-bt" type="button" title="Desfazer (Ctrl+Z)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Desfazer</button>
+  <button id="refazer" class="gr-bt" type="button" title="Refazer (Ctrl+Y)" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a6 6 0 0 0 0 12h3"/></svg>Refazer</button>
+  <button id="jogadora" class="gr-liga gr-liga--linha" type="button" role="switch" aria-checked="false"><span class="gr-liga__rot">Ver como jogadora</span><span class="gr-liga__trilho" aria-hidden="true"></span></button>
+</header>
+<main class="palco">
+  <div class="vidro">
+    <canvas id="mapa" class="mapa" tabindex="0" aria-label="Mapa do relevo. As setas andam pelo mapa."></canvas>
+    <div id="ferramentas" class="ferramentas" role="toolbar" aria-label="Ferramentas"></div>
+    <div class="perto" role="group" aria-label="Aproximar">
+      <button id="menos" type="button" title="Afastar (-)" aria-label="Afastar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      <button id="inteira" type="button" title="Mapa inteiro (0)" aria-label="Mapa inteiro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="mais" type="button" title="Aproximar (+)" aria-label="Aproximar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+    </div>
+    <div id="jeito" class="jeito"></div>
+    <p id="queda" class="so-leitor" role="status"></p>
+    <p id="balao" class="balao" role="status"></p>
+    <div class="modo">
+      <span>Esta é a tela da jogadora. As setas andam; um clique leva a ficha.</span>
+      <button id="voltar" class="gr-bt" type="button" title="Voltar ao mestre (Esc)">Voltar ao mestre</button>
+    </div>
+  </div>
+  <aside id="lado" class="lado" aria-label="Cartão">
+    <section id="cartao" class="pagina"></section>
+  </aside>
+</main>
+<script type="application/json" id="pecas">/*PECAS*/</script>
+<script type="text/plain" id="motor">/*MOTOR*/</script>
+<script>/*PAGINA*/</script>
+</body>
+</html>
