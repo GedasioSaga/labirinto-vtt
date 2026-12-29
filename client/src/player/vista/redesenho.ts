@@ -250,9 +250,11 @@ export function criarRedesenho(
     // TRILHOS: os blocos do recorte e as plataformas que ela conhece; o que não mudou fica como está.
     naCamada('trilhos', () => scene.trilhos.atualizar(currentMap.trilhosVistos, currentMap.estacoesVistas, currentMap.grid))
     // CIDADE (P30): as casas do recorte; só os azulejos que mudaram são pintados de novo.
+    // O brilho é o da névoa: o telhado lembrado do piso de baixo também escurece uma vez só.
+    const brilhoLembrado = brilhoDoLembrado(scene, currentSettings.exploredBrightness, latestRef.current.vistaDeBaixo !== undefined)
     naCamada('cidade', () => {
       scene.cidade.atualizar(currentMap, comTerreno && planta.salas)
-      scene.cidade.escurecer(currentMap, currentVision, currentSettings.exploredBrightness)
+      scene.cidade.escurecer(currentMap, currentVision, brilhoLembrado)
     })
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
@@ -413,7 +415,7 @@ export function criarRedesenho(
       leve: modoLeve,
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoDoLembrado(scene, currentSettings.exploredBrightness, latestRef.current.vistaDeBaixo !== undefined), corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
     naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
