@@ -700,7 +700,14 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handleDocumento,
     metodosDosPuzzles,
   } = criarPuzzlesNaSessao({
-    recadoDoMestre: (playerId, texto) => metodosDaMesaAoVivo.masterSussurro(playerId, texto).outbound,
+    recadoDoMestre: (playerId, texto) => {
+      const { outbound, sent } = metodosDaMesaAoVivo.masterSussurro(playerId, texto)
+      const id = sent ? sussurrosDoMestre().at(-1)?.id : undefined
+      const desfazer = () => {
+        if (id !== undefined) metodosDaMesaAoVivo.masterSussurroDelete(id)
+      }
+      return { outbound, desfazer }
+    },
     options,
     now,
     randomId,

@@ -85,8 +85,8 @@ export interface ContextoDosPuzzles {
   objetoNaTela: (playerId: string, mapId: string) => (prop: Prop) => boolean
   doorSeenBy: (playerId: string, map: MapData, wallId: string, world: HostWorld) => { wall: Wall; door: DoorState; near: boolean; nearTokens: Token[]; key: string | null; inDoorway: boolean } | null
   fichasDoPersonagem: (playerId: string, world: HostWorld) => { token: Token; scene: HostScene }[]
-  /** O recado do mestre, só para ela: quem está fora do ar lê quando voltar. */
-  recadoDoMestre: (playerId: string, texto: string) => Outbound[]
+  /** O recado do mestre, só para ela: quem está fora do ar lê quando voltar. `desfazer` o tira da conversa antes de sair (a ficha recusada). */
+  recadoDoMestre: (playerId: string, texto: string) => { outbound: Outbound[]; desfazer: () => void }
 }
 
 export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
@@ -397,7 +397,8 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const outbound: Outbound[] = []
     if (resultado.castigo !== null) outbound.push({ clientId, msg: { type: 'puzzle.castigo', desafioId: msg.desafioId, ...resultado.castigo } })
     const resolvido = resultado.resolvido
-    let deuRecado = false
+    /** Os recados deste desfecho, para tirá-los da conversa se a ficha for recusada. */
+    const recados: ReturnType<typeof recadoDoMestre>[] = []
     /** Quem leria este desfecho na volta de uma queda. */
     const comDespedida: string[] = []
     if (resolvido !== null) {
@@ -424,15 +425,17 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       for (const outroId of players.keys()) {
         const voltou = leramNoCartao.has(outroId) ? [] : voltouPara(outroId)
         if (voltou.length === 0) continue
-        outbound.push(...recadoDoMestre(outroId, `Do barco, voltou para a sua mochila o que não foi usado: ${listaDeMateriais(voltou)}.`))
-        deuRecado = true
+        const recado = recadoDoMestre(outroId, `Do barco, voltou para a sua mochila o que não foi usado: ${listaDeMateriais(voltou)}.`)
+        outbound.push(...recado.outbound)
+        recados.push(recado)
       }
     }
     const seNaoGravar = () => {
       comDespedida.forEach((outroId) => despedidas.esquecer(outroId))
+      recados.forEach(({ desfazer }) => desfazer())
       return recusa('ficha_recusada').outbound
     }
-    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado }, seNaoGravar, ...(deuRecado ? { chatChanged: true as const } : {}) } // as const: o tipo do resultado só aceita `true`
+    return { outbound, applyPuzzle: { ...backgroundSceneId(scene, world), ...resultado.aplicado }, seNaoGravar, ...(recados.length > 0 ? { chatChanged: true as const } : {}) } // as const: o tipo do resultado só aceita `true`
   }
 
   /**
