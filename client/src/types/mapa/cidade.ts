@@ -13,6 +13,8 @@ export interface EscolhasDoBairro {
   becos: boolean
   /** Largo calçado onde sobra espaço; sem ele, vira pomar. */
   patio: boolean
+  /** Roças, capões e uma linha de árvores no capim livre em volta. Ausente = desligado; no gesto que cria o bairro, ausente = o bairro longe de tudo liga. */
+  campo?: boolean
 }
 
 export type PaletaDoBairro = 'barro' | 'vinho' | 'ardosia' | 'musgo' | 'palha'

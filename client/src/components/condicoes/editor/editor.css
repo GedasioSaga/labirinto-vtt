@@ -145,6 +145,19 @@
   margin: 0;
   max-width: 78ch;
 }
+/* B36: quem já está com a condição na luta, com a regra de antes da última gravação */
+.lb-cde-emcampo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--lb-radius-md);
+  background: var(--lb-color-brass-soft);
+  font-size: var(--lb-font-size-sm);
+}
 /* com o aviso de renomear aberto, o corpo cabe embaixo dele */
 .lb-cde:has(.lb-cde-renomear) {
   grid-template-rows: auto auto minmax(0, 1fr);

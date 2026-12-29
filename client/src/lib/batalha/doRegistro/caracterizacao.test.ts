@@ -42,8 +42,8 @@ describe('corte de registro.ts: nada muda', () => {
       .sort()
     expect({ quantos: superficie.length, digital: digital(superficie.join(',')) }).toMatchInlineSnapshot(`
       {
-        "digital": "884e29f0",
-        "quantos": 33,
+        "digital": "0906d3f9",
+        "quantos": 35,
       }
     `)
   })

@@ -28,13 +28,25 @@ export interface Point {
 export const MIN_SCALE = 0.1
 export const MAX_SCALE = 4
 
-export function clampScale(scale: number): number {
-  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
+/** Até onde o zoom do mestre desce, por maior que seja o mapa. */
+const MENOR_ESCALA = 0.02
+/** A tela do mestre, já sem os painéis, em que o mapa grande tem de caber inteiro. */
+const TELA_DO_MESTRE: Viewport = { width: 1280, height: 640 }
+
+export function clampScale(scale: number, menor = MIN_SCALE): number {
+  return Math.min(MAX_SCALE, Math.max(menor, scale))
 }
 
-export function zoomAt(camera: Camera, pointer: Point, wheelDeltaY: number): Camera {
+/** O zoom mínimo no editor: os 10% de sempre, ou menos no mapa que não cabe inteiro neles (a cidade de 3.000 casas). */
+export function escalaMinimaDoMapa(mapa: Pick<MapData, 'width' | 'height' | 'grid'>): number {
+  const [w, h] = [mapa.width * mapa.grid, mapa.height * mapa.grid]
+  if (!(w > 0 && h > 0)) return MIN_SCALE
+  return Math.min(MIN_SCALE, Math.max(MENOR_ESCALA, Math.min(TELA_DO_MESTRE.width / w, TELA_DO_MESTRE.height / h)))
+}
+
+export function zoomAt(camera: Camera, pointer: Point, wheelDeltaY: number, menor = MIN_SCALE): Camera {
   const zoomFactor = Math.exp(-wheelDeltaY * 0.001)
-  const newScale = clampScale(camera.scale * zoomFactor)
+  const newScale = clampScale(camera.scale * zoomFactor, menor)
 
   const worldX = (pointer.x - camera.x) / camera.scale
   const worldY = (pointer.y - camera.y) / camera.scale
@@ -334,13 +346,13 @@ const MIN_CONTENT_DIMENSION = 1e-6
  * definido mantém a assinatura de `viewport → câmera` sem um terceiro estado
  * ("null" = quê, câmera default? mantém a atual?) que não é geometria pura.
  */
-export function fitCamera(bounds: Bounds, viewport: Viewport, margin: number): Camera {
+export function fitCamera(bounds: Bounds, viewport: Viewport, margin: number, menor = MIN_SCALE): Camera {
   const contentWidth = Math.max(bounds.maxX - bounds.minX, MIN_CONTENT_DIMENSION)
   const contentHeight = Math.max(bounds.maxY - bounds.minY, MIN_CONTENT_DIMENSION)
   const availableWidth = Math.max(viewport.width - margin * 2, 0)
   const availableHeight = Math.max(viewport.height - margin * 2, 0)
 
-  const scale = clampScale(Math.min(availableWidth / contentWidth, availableHeight / contentHeight))
+  const scale = clampScale(Math.min(availableWidth / contentWidth, availableHeight / contentHeight), menor)
 
   const centerX = (bounds.minX + bounds.maxX) / 2
   const centerY = (bounds.minY + bounds.maxY) / 2

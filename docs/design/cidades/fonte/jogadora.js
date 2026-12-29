@@ -4,10 +4,11 @@
  * página tem a malha do que segura a ficha.
  */
 import { dentroDoContorno, entre } from './contas.js'
+import { paredesDoPacote } from './hoje/vistaDeHoje.js'
 import { INTERVALO_DOS_BARCOS, andarNaMalha, caminhoNaMalha } from './vista.js'
 
 /** Pixels da névoa por quadrado: a beira é macia, não precisa de mais. No mapa grande, menos: são quatro telas do tamanho dele. */
-const pontosDaNevoa = (lado) => (lado > 520 ? 2 : 4)
+const pontosDaNevoa = (lado) => (lado > 1000 ? 1 : lado > 520 ? 2 : 4)
 const TEMPO_DO_PASSO = 125
 const TEMPO_DA_NEVOA = 180
 const ESCURO = '#0c0c0e'
@@ -27,6 +28,8 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   let pisado = new Set()
   let ficha = null
   let pacote = null
+  /** O que o clique e a névoa tratam como casa. */
+  let telhados = []
   /** Sobe a cada entrada e saída: resposta de uma visita que acabou não vale. */
   let visita = 0
   let olhando = false
@@ -36,8 +39,8 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   let mudouANevoa = 0
   let caminho = []
   const teclas = new Set()
-  /** Os barcos à vista, de um instante a outro, e se a pergunta seguinte já saiu. */
-  let vistos = { t: -1, barcos: [] }
+  /** Os barcos à vista de um lugar, de um instante a outro, e se a pergunta seguinte já saiu. */
+  let vistos = { t: -1, daqui: null, barcos: [] }
   let perguntando = false
 
   return { entrar, sair, irEmbora, tecla, tocar, quadro, onde, desenhar, barcos, chegou: () => pacote !== null }
@@ -79,25 +82,26 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     sair()
     visita += 1
     pacote = null
-    vistos = { t: -1, barcos: [] }
+    vistos = { t: -1, daqui: null, barcos: [] }
     perguntando = false
   }
 
   /** Os barcos que ela vê no segundo `t`. A conta só responde pelos que estão à vista; entre duas respostas eles deslizam. */
   function barcos(t) {
-    if (!pacote || !pacote.agua) return []
-    if (!perguntando && (t < vistos.t || t - vistos.t >= INTERVALO_DOS_BARCOS * 0.8)) {
+    if (!pacote || !(pacote.agua || pacote.hoje)) return []
+    // Sem movimento o relógio não anda: ali só o passo dela pede outra resposta.
+    if (!perguntando && (t < vistos.t || t - vistos.t >= INTERVALO_DOS_BARCOS * 0.8 || (!t && vistos.daqui !== ficha))) {
       perguntando = true
-      const minha = visita
+      const [minha, daqui] = [visita, ficha]
       conta.barcos({ ficha, t }, (r) => {
         if (minha !== visita) return
         perguntando = false
-        vistos = { t, barcos: r.barcos || [] }
+        vistos = { t, daqui, barcos: r.barcos || [] }
         aoMudar()
       })
     }
     const k = entre((t - vistos.t) / INTERVALO_DOS_BARCOS, 0, 1.4)
-    return vistos.barcos.map(({ peca, de: a, ate: b }) => ({ peca, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, giro: a.giro + Math.atan2(Math.sin(b.giro - a.giro), Math.cos(b.giro - a.giro)) * k, anda: a.anda }))
+    return vistos.barcos.map(({ peca, z, de: a, ate: b }) => ({ peca, z, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, giro: a.giro + Math.atan2(Math.sin(b.giro - a.giro), Math.cos(b.giro - a.giro)) * k, anda: a.anda }))
   }
 
   /** Pergunta à conta o que ela vê daqui. Uma pergunta por vez: andando depressa, só o lugar de agora interessa. */
@@ -122,6 +126,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
 
   function receber(r, versao) {
     pacote = r.pacote
+    telhados = pacote.hoje ? paredesDoPacote(pacote) : pacote.telhados
     for (const q of r.pisou) pisado.add(q)
     refazerNevoa()
     aoVer(mapa, r, versao)
@@ -141,7 +146,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     }
     for (const ctx of [explorado, nevoa]) Object.assign(ctx, { fillStyle: '#000', strokeStyle: '#000', lineWidth: 0.7 * PONTOS, lineJoin: 'round' })
     // O telhado aparece inteiro quando um raio encosta na casa: é a casa que ela está olhando.
-    const olhados = pacote.telhados.filter((t) => pacote.vista.some(([x, y]) => dentroDoContorno(alargar(t.cantos), x, y)))
+    const olhados = telhados.filter((t) => pacote.vista.some(([x, y]) => dentroDoContorno(alargar(t.cantos), x, y)))
     riscar(explorado, pacote.vista)
     for (const t of olhados) riscar(explorado, t.cantos)
 
@@ -175,7 +180,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   /** Um clique: casa responde que está trancada (qualquer casa); chão conhecido leva a ficha até lá. */
   function tocar(x, y) {
     if (!pacote) return
-    if (pacote.telhados.some((t) => dentroDoContorno(t.cantos, x, y))) {
+    if (telhados.some((t) => dentroDoContorno(t.cantos, x, y))) {
       dizer('Trancada.')
       return
     }

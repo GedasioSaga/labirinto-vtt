@@ -2,7 +2,7 @@ import type { Carimbo, Prop, TipoMobilia } from '../types/map'
 import type { FachoQueGira } from './fachoDoFarol'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
-import { FORCA_DAS_LUZES } from './mobilia/luminosos'
+import { FORCA_DAS_LUZES, forcaQueSeVe } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 
 /**
@@ -354,7 +354,7 @@ export function raioDaLuzDosCarimbos(luz: Pick<LuzDoCarimbo, 'alcanceEmCasas'>, 
 export const TETO_DA_LUZ_EM_VISOES_DO_DIA = 1
 
 /** Quanto a força da ficha enfraquece a luz da peça: a de fábrica e as mais fortes dão a luz inteira da tabela. */
-const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, (f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
+const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, forcaQueSeVe(f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
 
 /** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {

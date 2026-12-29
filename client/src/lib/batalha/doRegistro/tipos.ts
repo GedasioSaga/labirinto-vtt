@@ -326,6 +326,8 @@ export interface LinhaDoRegistro {
   autor: AutorDaAcao
   /** Ausente = um gesto de `autor` (e toda linha de batalha guardada de antes). Não sai a jogador: o recorte escolhe os campos. */
   causa?: CausaDaLinha
+  /** B36: a linha que nenhum jogador recebe (a condição do catálogo que o mestre mudou nos selos em campo). Ausente = o recorte decide. */
+  soDoMestre?: true
   tipo: TipoDaLinha
   /** Montado com nomes, no máximo `REGISTRO_TEXTO_MAX`. O do mestre pode ter número de NPC: nunca sai a jogador sem passar pelo recorte. */
   texto: string

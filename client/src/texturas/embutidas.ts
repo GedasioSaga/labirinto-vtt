@@ -254,6 +254,20 @@ const CAMPO_AMARELO: CampoVivo = { meio: rgb('#c4af6f'), base: rgb('#c0af74'), m
 const CAMPO_ESCURO: CampoVivo = { meio: rgb('#4f7b49'), base: rgb('#4a7a4f'), mancha: rgb('#58803f'), moita: rgb('#3e6941') }
 
 /**
+ * A CALMA (P45): o campo em volta da cidade, do protótipo aprovado. É a Verde com uns 30% de cinza e um décimo a menos de
+ * luz: ao lado de trezentos telhados e da rua de pedra, a Verde cheia gritava. O capim é o mesmo, nos mesmos lugares.
+ */
+const CINZA_DA_CALMA = [0.3, 0.27, 0.3] as const
+const LUZ_DA_CALMA = [0.9, 0.9, 0.81] as const
+const AMARELO_DA_CALMA = 9
+function calmar([r, g, b]: Rgb): Rgb {
+  const cinza = r * 0.3 + g * 0.59 + b * 0.11
+  const [cr, cg, cb] = [r, g, b].map((v, k) => (v + (cinza - v) * CINZA_DA_CALMA[k]) * LUZ_DA_CALMA[k])
+  return [cr + AMARELO_DA_CALMA, cg, cb]
+}
+const CAMPO_CALMO: CampoVivo = { meio: calmar(CAMPO_VERDE.meio), base: calmar(CAMPO_VERDE.base), mancha: calmar(CAMPO_VERDE.mancha), moita: calmar(CAMPO_VERDE.moita) }
+
+/**
  * Tufos de lâminas: a grade deles no ladrilho, a chance de cada célula ter um,
  * o leque (rad para cada lado do "para cima"), o comprimento e a meia largura
  * da lâmina (em células da grade) e de quanto a quanto o tufo muda de tamanho.
@@ -1457,6 +1471,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'grama-morta', nome: 'Campo', escala: CAMPO_MORTO_ESCALA, lado: LADO_MAIOR, forma: { grupo: 'grama', nome: 'Morto' }, cor: campoMorto },
   // A Escura (lote das referências, 15/11/2026: "grama escura"): o capim da Verde num verde fundo, no fim do cartão.
   { id: 'grama-escura', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Escura' }, cor: gramaNoTom(CAMPO_ESCURO), vida: vidaDoCampo(CAMPO_ESCURO) },
+  { id: 'grama-calma', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Calma' }, cor: gramaNoTom(CAMPO_CALMO), vida: vidaDoCampo(CAMPO_CALMO) },
   ...GRAMAS_DA_ARTE_NOVA,
   { id: 'floresta', nome: 'Floresta', escala: 40, cor: (u, v) => copas(u, v, FLORESTA) },
   { id: 'bosque', nome: 'Bosque', escala: BOSQUE_ESCALA, lado: LADO_GRANDE, cor: bosque },

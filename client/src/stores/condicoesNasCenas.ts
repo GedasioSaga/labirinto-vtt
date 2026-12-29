@@ -2,6 +2,7 @@ import type { CondicaoPropria, MapData } from '../types/map'
 import { fichasComCondicao, tirarCondicaoPropriaDasFichas, trocarCondicaoPropriaNasFichas } from '../lib/condicoesProprias'
 import { condicoesDe, tirarCondicao } from '../lib/condicoes/naFicha'
 import { useAdventureStore } from './adventureStore'
+import { versoesDeAntes } from './batalha/versoesDaCondicao'
 import { useBatalhaStore } from './batalhaStore'
 import { useMapStore } from './mapStore'
 import { mesaDaAventura } from './mesaDaAventura'
@@ -93,6 +94,20 @@ export function trocarCondicaoEmTodasAsCenas(condicao: CondicaoPropria): void {
  */
 export function renomearSelosNasBatalhas(de: string, para: string): number {
   return useBatalhaStore.getState().renomearSelos(de, para)
+}
+
+export { lembrarVersaoDeAntes } from './batalha/versoesDaCondicao'
+
+const versoesDe = (condicao: CondicaoPropria): CondicaoPropria[] => [condicao, ...versoesDeAntes(condicao.id)]
+
+/** Quantos selos em campo, nas batalhas ligadas, ainda têm a regra de antes da condição salva. */
+export function selosComARegraDeAntes(condicao: CondicaoPropria): number {
+  return useBatalhaStore.getState().selosComARegraDeAntes(versoesDe(condicao))
+}
+
+/** "Atualizar os que estão em campo": eles passam a valer a condição salva. O Desfazer é a linha do registro de cada batalha. */
+export function atualizarSelosEmCampo(condicao: CondicaoPropria): number {
+  return useBatalhaStore.getState().atualizarSelosDaCondicao(versoesDe(condicao))
 }
 
 /**

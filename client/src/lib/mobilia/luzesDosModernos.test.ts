@@ -178,6 +178,19 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     expect(luzDoObjeto(peca('mesaDeCirurgia', 'coberta'))).toBeNull()
   })
 
+  it('D33: em 10% a luminária ainda se vê acesa, e de 50% para cima a força é a que o mestre pôs', () => {
+    const luminaria = peca('luminariaDeChao', 'deCupula')
+    const inteira = luzDoObjeto(luminaria)?.forca ?? 0
+    const vistas = [0.1, 0.3, 0.5, 1].map((forca) => {
+      const naForca = comAparenciaDoMovel(luminaria, { luminoso: { forca } })
+      const luzes = criarLuzesQueAndam(() => 0)
+      const brilho = luzes.colocar(naForca, 0, false)?.children[0]?.alpha ?? 0
+      luzes.destruir()
+      return [brilho, (luzDoObjeto(naForca)?.forca ?? 0) / inteira].map((parte) => Math.round(parte * 1000) / 1000)
+    })
+    expect(vistas).toEqual([[0.3, 0.375], [0.4, 0.5], [0.5, 0.625], [1, 1]])
+  })
+
   // Visto no programa em 28/12/2026: a tela acesa em cima da mesa derrubava o desenho do mapa inteiro.
   it('no editor, a luz do que fica em cima da mesa mora na mesa posta, logo acima da peça, e desce com ela para o chão', () => {
     const container = new Container()

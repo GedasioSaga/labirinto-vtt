@@ -2,7 +2,7 @@
  * O acerto no alvo, do golpe da batalha One Piece (saiu de `batalha/golpe.ts`, Fase 3): o dano final na ficha do alvo,
  * o que sai com o dano, a marca, a guarda, o "toma 0" e os cortes do dano. Funções puras sobre a mesa: não leem a store.
  */
-import { comOsSegredos, type AlvoDoGolpe, type GolpeDaBatalha, type SeloDaBatalha, type TesteNaTela } from '../../../lib/batalha/combate'
+import { comOsSegredos, DANO_MAX, type AlvoDoGolpe, type GolpeDaBatalha, type SeloDaBatalha, type TesteNaTela } from '../../../lib/batalha/combate'
 import { efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { acertoNaMarca, moldeDaMarca, passivaDaMarca, type AcertoNaMarca, type ContextoDoAcerto } from '../../../lib/batalha/marca'
 import { soltosPeloDano } from '../../../lib/batalha/agarrao'
@@ -29,6 +29,15 @@ import { saidasNoToken } from '../saidasNoToken'
 import { type EfeitoNovo, quemNaFicha, personagemDoTokenNa } from '../cena'
 import { mexerNaFicha, type Recusada, reversaoDaFicha } from '../naMesa'
 
+/** O "+40" da cura na tela: só a vida que entrou de verdade. Nada entrou = nenhum efeito. */
+export function efeitosDaCura(tokenId: string, entrou: number): EfeitoNovo[] {
+  const valor = Math.min(DANO_MAX, Math.round(entrou))
+  return valor > 0 ? [{ tipo: 'cura', tokenId, valor }] : []
+}
+
+/** As saídas que têm palavra sobre a ficha ("ESQUIVOU"): o número delas aparece mesmo num golpe que não dá dano. */
+const SAIDAS_COM_PALAVRA: ReadonlySet<string> = new Set(['critico', 'esquiva', 'contra', 'metade'])
+
 /**
  * O dano final do alvo na ficha dele, com o efeito "dano". Golpe perfurante (Q4) não gasta o Escudo; com `perfuracao`, só
  * aquela porcentagem pula o Escudo. `'recusada'` (bug 11): a mesa não gravou o dano; quem chama para sem linha e sem animação.
@@ -54,7 +63,9 @@ export function danoNoAlvo(
   const cura = partes === null || quemBateu === null ? 0 : curaComOsSelos(recupera, selos, golpe.atacanteTokenId ?? '')
   const curou = cura === 0 || quemBateu === null ? null : mexerNaFicha(mesa, quemBateu, (atual, sistema) => ajustesDaCura(atual, sistema, cura), quemNaFicha(autor))
   if (curou !== null && curou !== 'recusada' && quemBateu !== null) reversao.push(...reversaoDaFicha(quemBateu, curou))
-  // A animação toca sempre (esquiva também: "ESQUIVOU" sobre a ficha).
+  // A animação toca sempre (esquiva também: "ESQUIVOU" sobre a ficha), menos na técnica que não dá dano (a cura, a ajuda):
+  // o "0" sobre quem foi curado era lido como erro.
+  if (alvo.dano === null && valor === 0 && !SAIDAS_COM_PALAVRA.has(alvo.saida)) return { partes: reversao, efeito: null }
   return { partes: reversao, efeito: { tipo: 'dano', tokenId: alvo.tokenId, valor, saida: alvo.saida } }
 }
 
@@ -82,13 +93,13 @@ function comNotaDaFicha(alvo: AlvoDoGolpe, dele: Personagem, texto: string, publ
   return comTrechoDaFicha(comNotaNoAlvo(alvo, texto), dele, texto, publico)
 }
 
-/** Os cortes do dano na versão pública: o da forma ligada e os das condições com o nome (estão na carta); os outros, "corte". */
+/** Os cortes do dano na versão pública: os das condições com o nome (estão na carta), o da forma ligada como "forma" e os outros, "corte". */
 function nomesPublicosDosCortes(reducoes: readonly ReducaoDoDano[], dosSelos: readonly ReducaoDoDano[], dele: Personagem, sistema: SistemaDeRpg): string {
   const { formaDaReducao } = efeitosDasFormasLigadas(dele, sistema)
   const forma = formaDaReducao === null ? null : formaPeloNome(dele, sistema, formaDaReducao)
   const aVista = new Set(dosSelos.map((reducao) => reducao.nome))
-  if (formaDaReducao !== null && (forma === null || !ocultoNaBatalha(dele, forma))) aVista.add(formaDaReducao)
-  return listaComE([...new Set(reducoes.map((reducao) => (aVista.has(reducao.nome) ? reducao.nome : 'corte')))])
+  const daForma = formaDaReducao !== null && (forma === null || !ocultoNaBatalha(dele, forma)) ? formaDaReducao : null
+  return listaComE([...new Set(reducoes.map(({ nome }) => (aVista.has(nome) ? nome : nome === daForma ? 'forma' : 'corte')))])
 }
 
 /**
@@ -235,8 +246,8 @@ export function acertoComMarca(mesa: MesaDaBatalha, turnos: TurnosDaCena, golpe:
  * L5c do laboratório (GAT, a Pele de Pedra do Kael): o "Ao ser atingido (antes do dano)" com o "Liga a forma X" liga a forma
  * do alvo aqui, antes do "toma 0" e dos cortes, e o mesmo golpe já lê o "-50% recebido" dela. A forma que a ficha não tem,
  * ou já ligada, não faz nada (é o limite natural: liga uma vez e fica até desligar). As partes vão na linha do golpe (o
- * Desfazer desliga junto) e o "Pele de Pedra: Pedra ligou" vai no pedaço do alvo. B26: a mesa sem as passivas que disparam
- * sozinhas não liga nenhuma.
+ * Desfazer desliga junto) e o "Pele de Pedra: Pedra ligou" vai no pedaço do alvo (o de um NPC, "mudou de forma" para quem não
+ * lê a ficha dele). B26: a mesa sem as passivas que disparam sozinhas não liga nenhuma.
  */
 function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, dele: Personagem, sistema: SistemaDeRpg, { quem, casasEntre }: Pick<ContextoDaAnulacao, 'quem' | 'casasEntre'>): { acerto: AcertoNaMarca; dele: Personagem } {
   if (mesa.semPassivasQueDisparam === true) return { acerto, dele }
@@ -255,7 +266,7 @@ function acertoComAFormaDoGatilho(mesa: MesaDaBatalha, acerto: AcertoNaMarca, de
     mesa.passivaDisparou?.(dele.id, gatilho.cartaoId)
     ficha = mesa.personagens().find((personagem) => personagem.id === dele.id) ?? ficha
     const ligou = `${nomeNaBatalha(ficha, forma, 'a forma')} ligou`
-    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaDaFicha(atual.alvo, dele, `${gatilho.nome}: ${ligou}${ligada.notas.map((nota) => ` · ${nota}`).join('')}`, ligou) }
+    atual = { ...atual, turnos: ligada.turnos, partes: [...atual.partes, ...ligada.partes], alvo: comNotaDaFicha(atual.alvo, dele, `${gatilho.nome}: ${ligou}${ligada.notas.map((nota) => ` · ${nota}`).join('')}`, 'mudou de forma') }
   }
   return { acerto: atual, dele: ficha }
 }

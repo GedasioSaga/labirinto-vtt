@@ -2,7 +2,7 @@ import { Container, Sprite, Text, Texture } from 'pixi.js'
 import type { Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
 import { pegadaDeFabrica } from '../lib/doMobilia/tamanhoDaVersao'
-import { lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
+import { forcaQueSeVe, lampadasDoTipo, luminosoEmVigor, versaoAcesa, type LampadasDoObjeto } from '../lib/mobilia/luminosos'
 import { ehMovelDasSalas } from '../lib/mobilia/doMovelDeImagem/todos'
 import { letreiroDoTipo, lugarDoLetreiro, lugarEsticado, lugarNaPeca, quebrarEmLinhas, type LetreiroDoTipo, type LugarDoLetreiro } from '../lib/mobilia/letreiros'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
@@ -493,7 +493,7 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
       // A bolinha da roleta e a pá do ventilador são coisas, não luzes: a força é só das lâmpadas (e a velocidade das pás, do radar e do pingo).
-      luz.luzes.alpha = lampadas?.corre === 'bola' || daVolta(lampadas) ? 1 : forca
+      luz.luzes.alpha = lampadas?.corre === 'bola' || daVolta(lampadas) ? 1 : forcaQueSeVe(forca)
       luz.forca = forca
       posicionar(luz, giroDaImagem(prop), sobe)
       luz.desenhado = -1

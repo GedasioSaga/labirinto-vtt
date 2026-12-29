@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useBatalhaStore } from '../../stores/batalhaStore'
 import { useMesa, type Mesa } from './daBatalhaDoMestre/mesa'
 import { quedasDaCena } from './dadosDaQueda'
+import { consultaDoMestre } from './miraDoMestre'
 import { pedidosDaVez, type PedidosDaVez } from './pedidosDaVez'
 import { PerguntaDaQueda } from './PerguntaDaQueda'
 
@@ -11,7 +12,7 @@ const MESTRE = { tipo: 'mestre' } as const
 export function QuedaDoMestreNoCentro({ sceneKey }: { sceneKey: string }) {
   const mesa = useMesa(sceneKey)
   const pedidos = useMemo(() => pedidosDaVez(useBatalhaStore, sceneKey, MESTRE), [sceneKey])
-  return <PerguntaDaQueda itens={quedasDaCena(mesa, 'npc')} onResponder={pedidos.queda} lugar="centro" />
+  return <PerguntaDaQueda itens={quedasDaCena(mesa, 'npc')} onResponder={pedidos.queda} lugar="centro" consulta={consultaDoMestre} />
 }
 
 /** Na aba Batalha: os jogadores que caíram e ainda não responderam. Eles respondem na tela deles; o mestre pode responder por quem saiu. */

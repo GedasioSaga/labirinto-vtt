@@ -1,4 +1,4 @@
-import { MAX_SCALE, MIN_SCALE } from '../pixi/world'
+import { escalaMinimaDoMapa, MAX_SCALE } from '../pixi/world'
 import { useMapStore } from '../stores/mapStore'
 import './ZoomHud.css'
 
@@ -9,8 +9,7 @@ interface ZoomHudProps {
 
 // Folga contra imprecisão de ponto flutuante vinda do gesto de zoom
 // (`zoomAt` em `pixi/world.ts` multiplica por `Math.exp(...)`), não da
-// própria `clampScale` — o clamp em si devolve o literal exato de
-// `MIN_SCALE`/`MAX_SCALE` quando corta.
+// própria `clampScale` — o clamp em si devolve o limite exato quando corta.
 const LIMIT_EPSILON = 1e-6
 
 /**
@@ -35,7 +34,8 @@ export function ZoomHud({ onReset }: ZoomHudProps) {
   // O seletor devolve um número: o pan (só x/y mudam) não re-renderiza nem o botão.
   const scale = useMapStore((state) => state.camera.scale)
   const percent = Math.round(scale * 100)
-  const atMin = scale <= MIN_SCALE + LIMIT_EPSILON
+  const minima = useMapStore((state) => escalaMinimaDoMapa(state.map))
+  const atMin = scale <= minima + LIMIT_EPSILON
   const atMax = scale >= MAX_SCALE - LIMIT_EPSILON
   const atLimit = atMin || atMax
   const limitSuffix = atMin ? ' — zoom mínimo' : atMax ? ' — zoom máximo' : ''

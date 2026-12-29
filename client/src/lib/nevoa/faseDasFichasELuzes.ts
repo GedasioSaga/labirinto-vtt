@@ -1,3 +1,4 @@
+import { bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import { areaDaLuz, noEixoDoCone } from '../../regras/luz/formaDaLuz'
 import { lerCoberturas } from '../../regras/coberturas'
 import { copaFechadaPara } from '../../regras/copas'
@@ -45,6 +46,8 @@ export function faseDasFichasELuzes(ctx: {
   cegas: ReturnType<typeof faseDasCamadasEDosOlhos>['cegas']
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   comigoNoTunel: ReturnType<typeof faseDasCamadasEDosOlhos>['comigoNoTunel']
+  /** As fichas dela que passaram da borda do mapa e quem vai com elas (`comQuemVaiAlemDaBorda`). */
+  comElaAlemDaBorda: ReadonlySet<string>
   companionOf: PlayerOnlyView['companionOf']
   fichasDeJogador: ReadonlySet<string> | undefined
   fichasDoPersonagem: PlayerOnlyView['fichasDoPersonagem']
@@ -85,7 +88,7 @@ export function faseDasFichasELuzes(ctx: {
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
   watchTargets: ReadonlySet<string> | undefined
 }) {
-  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, comigoNoTunel, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noMorro, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
+  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, comElaAlemDaBorda, comigoNoTunel, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noMorro, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
 
 
   /**
@@ -210,9 +213,13 @@ export function faseDasFichasELuzes(ctx: {
         })
   /** O ponto `p` do corpo desta ficha está coberto pela folhagem fechada. */
   const naFolhagem = (t: Token, p: RegionPoint): boolean => copaFechada !== null && fichasDeJogador?.has(t.id) !== true && copaFechada(p)
+  // O MAPA ACABA NA BORDA: do lado de fora só sobrou no mapa a ficha dela e quem vai com ela (`mapaAteABorda.ts`), e esses ela vê.
+  // Com ela do lado de fora, também quem vai com ela e ainda está do lado de dentro, no mesmo carro ou no mesmo vagão.
+  const borda = bordaDoMapa(map)
+  const comigoForaDoMapa = (t: Token): boolean => !dentroDaBorda(borda, t) || comElaAlemDaBorda.has(t.id)
   const isTokenSeen = (t: Token): boolean => {
     // DEBAIXO DA TERRA: quem vai com ela no túnel chega sem a conta do chão de cima; o resto de lá de baixo, daqui de cima não se vê.
-    if (comigoNoTunel(t)) return true
+    if (comigoNoTunel(t) || comigoForaDoMapa(t)) return true
     if (noMorro.has(t.id)) return false
     const center = { x: t.x, y: t.y }
     // `roofHides`, e não só `inClosedRoof`: quem espia pela porta aberta vê quem está no cone.
@@ -273,7 +280,7 @@ export function faseDasFichasELuzes(ctx: {
   // público ou do dono), nem foto, nem cor. Depois do filtro de névoa: o vulto
   // só troca o rosto de quem já sai, nunca traz ninguém de volta.
   const faceRange = faceRangeCellsOrNull(map.faceRangeCells)
-  const isFaceless = (t: Token): boolean => faceRange !== null && !owned.has(t.id) && !comigoNoTunel(t) && !isFaceInReach(t, ownTokens, map, faceRange)
+  const isFaceless = (t: Token): boolean => faceRange !== null && !owned.has(t.id) && !comigoNoTunel(t) && !comigoForaDoMapa(t) && !isFaceInReach(t, ownTokens, map, faceRange)
   // Ficha que o MESTRE esconde deste jogador: pela marca (oculta, secreta e não
   // revelada a ele, ou na camada Fichas escondida) ou pelo LUGAR (sala oculta,
   // prédio de teto fechado). A tocha presa nela anda com ela —
@@ -402,7 +409,7 @@ export function faseDasFichasELuzes(ctx: {
     }
     const own = owned.has(t.id)
     const contrato = loanOf(t.id)
-    const shadow = !comigoNoTunel(t) && isShadow(t)
+    const shadow = !comigoNoTunel(t) && !comigoForaDoMapa(t) && isShadow(t)
     // MAPA DE CONTINENTE: a própria ficha sempre vira pino; a de outro jogador,
     // pela mesma regra da marca de companheiro — vulto e ficha disfarçada saem
     // como ficha comum, porque o pino na cor do dono diria quem está por trás.

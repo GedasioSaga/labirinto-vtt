@@ -12,9 +12,11 @@ import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
 import { soOMestreReage } from '../../lib/batalha/mecanicasAMao'
 import { seloDePeDe, travaDaQueda } from '../../lib/batalha/queda'
+import { quemEstaNoChao } from './dadosDaQueda'
 import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
+import { selosEmPilulas } from '../../lib/batalha/selosDaMesmaPilula'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
 import { cartaDaVez, contrasQueSeguramAVez, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
@@ -78,7 +80,7 @@ export type DialogoDoMestre =
 
 /** F3: os selos da ficha da vez, em botões (editar ou tirar), e "Pôr selo…". F2 dos tipos: a cor da natureza e os mods ("FOR +20"). */
 function SelosDaVez({ turnos, tokenId, nome, sistema, onDialogo }: { turnos: TurnosDaCena; tokenId: string; nome: string; sistema: SistemaDeRpg | null; onDialogo: (dialogo: DialogoDoMestre) => void }) {
-  const selos = selosDoToken(turnos.selos, tokenId)
+  const selos = selosEmPilulas(selosDoToken(turnos.selos, tokenId))
   return (
     <div className="bt-selos-da-vez" role="group" aria-label={`Selos de ${nome}`}>
       {selos.map((selo) => {
@@ -758,6 +760,7 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
   const selos = turnos?.selos
   const segura = useMemo(() => (tokenId: string) => seloDePeDe(selos, tokenId) !== null, [selos])
   const carta = turnos === undefined ? null : cartaDaVez(turnos)
+  const tokenDaVez = carta === null || carta.bando !== undefined ? null : carta.tokenId
   const vez =
     carta === null || turnos === undefined
       ? null
@@ -771,8 +774,9 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
           dono: ehDoMestre(carta.personagemId, personagens) ? 'mestre' : null,
           ...(carta.bando === undefined ? { tokenId: carta.tokenId } : {}),
         }
+  const noChao = useMemo(() => quemEstaNoChao(cartas ?? [], tokenDaVez, vidaDe, segura), [cartas, tokenDaVez, vidaDe, segura])
   // D7: `cameraSegue` fica ausente de propósito: ausente = a chave guardada neste computador (`BotaoDaCameraDaBatalha`), lida na hora.
-  return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} segura={segura} />
+  return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} segura={segura} noChao={noChao} />
 }
 
 /** Os diálogos do mestre (menu da carta e painel da vez). */
@@ -789,7 +793,7 @@ export function DialogoDoMestreNaCena({ sceneKey, dialogo, onFechar }: { sceneKe
   }
   if (dialogo.tipo === 'selo') {
     const { tokenId, seloId } = dialogo
-    const selo = seloId === null ? null : (selosDoToken(turnos.selos, tokenId).find((candidato) => candidato.id === seloId) ?? null)
+    const selo = seloId === null ? null : (selosEmPilulas(selosDoToken(turnos.selos, tokenId)).find((candidato) => candidato.id === seloId) ?? null)
     // O selo saiu (desfeito, acabou) com a janela aberta: ela fecha.
     if (seloId !== null && selo === null) return null
     return (

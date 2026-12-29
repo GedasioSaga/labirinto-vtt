@@ -141,9 +141,12 @@ export function VistaDoPredioNaTela({ vista, fichas = SEM_FICHAS, seletorDoMapa 
   const fora = vista?.fora
   const baixo = vista?.baixo
   const retrato = vista?.retrato
+  const temDesenho = fora !== undefined || (baixo ?? []).length > 0
   const fecharRetrato = useCallback(() => setAberto(false), [])
 
+  // Só com o que desenhar: este componente está em toda página de jogador, e quase nenhuma cena tem vista do alto.
   useEffect(() => {
+    if (!temDesenho) return
     let quadro = 0
     const achar = () => {
       const el = document.querySelector<HTMLCanvasElement>(seletorDoMapa)
@@ -152,7 +155,7 @@ export function VistaDoPredioNaTela({ vista, fichas = SEM_FICHAS, seletorDoMapa 
     }
     achar()
     return () => window.clearTimeout(quadro)
-  }, [seletorDoMapa])
+  }, [seletorDoMapa, temDesenho])
 
   useEffect(() => {
     const palco = palcoRef.current
@@ -202,7 +205,6 @@ export function VistaDoPredioNaTela({ vista, fichas = SEM_FICHAS, seletorDoMapa 
 
   // O canvas mora no mesmo pai do canvas do mapa (o invólucro fixo dele), com `z-index: -1`: fica POR BAIXO do mapa,
   // que tem o fundo transparente com uma vista do alto ligada (`fundoTransparente`, `main.tsx`).
-  const temDesenho = fora !== undefined || (baixo ?? []).length > 0
   return (
     <>
       {temDesenho && alvo !== null && alvo.parentElement !== null ? createPortal(<canvas ref={palcoRef} className="pp-vista-predio" aria-hidden="true" />, alvo.parentElement) : null}

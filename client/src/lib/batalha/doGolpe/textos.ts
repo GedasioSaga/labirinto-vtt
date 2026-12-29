@@ -124,15 +124,16 @@ export function textoDoGolpe(golpe: GolpeDaBatalha, nomeDoToken: (tokenId: strin
   const linha = textoDoGolpeSemBala(golpe, nomeDoToken)
   const efeito = golpe.bala?.efeito
   // REQUISITOS C: "gastou Polaridade 2", "(declarou: ...)", "(o mestre forçou: ...)".
-  const nota = golpe.notaDosRequisitos === undefined ? '' : ` ${golpe.notaDosRequisitos}`
+  const nota = golpe.notaDosRequisitos === undefined || golpe.notaDosRequisitos === '' ? '' : ` ${golpe.notaDosRequisitos}`
   const corpo = `${efeito === undefined ? linha : `${linha} · efeito: ${efeito}`}${nota}${depois}`
   return golpe.sobraDoItem === undefined ? corpo : linhaComOGasto(corpo, textoDaSobra(golpe.sobraDoItem))
 }
 
-/** B34: o texto com a versão pública de cada trecho; o que some leva junto o "; " que o prendia aos outros. */
+/** B34: o texto com a versão pública de cada trecho; o que some leva junto o "; " ou o espaço que o prendia aos outros. */
 export function comOsTrechosPublicos(texto: string, trechos: readonly TrechoDaFicha[]): string {
   return trechos.reduce((atual, { trecho, publico }) => {
-    const semSobra = publico === '' ? atual.split(`; ${trecho}`).join('').split(`${trecho}; `).join('') : atual
+    const somem = publico === '' ? [`; ${trecho}`, `${trecho}; `, ` ${trecho}`, `${trecho} `] : []
+    const semSobra = somem.reduce((resto, sobra) => resto.split(sobra).join(''), atual)
     return semSobra.split(trecho).join(publico)
   }, texto)
 }

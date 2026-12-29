@@ -578,6 +578,8 @@ export type EfeitoDaBatalha =
   | { seq: number; tipo: 'golpe'; golpeId: string; atacanteTokenId: string; nome: string; alvos: readonly string[]; surpresa: boolean; overload: boolean; visual?: VisualNaTela }
   | { seq: number; tipo: 'reacao'; golpeId: string | null; tokenId: string; d20: number; modificador: number; total: number }
   | { seq: number; tipo: 'dano'; tokenId: string; valor: number; saida: SaidaDaReacao | 'direto' }
+  /** A vida que entrou de verdade na ficha (o "+40" da tela); cura que não coube não vira efeito. */
+  | { seq: number; tipo: 'cura'; tokenId: string; valor: number }
   /** F3 (fatia J): o MESTRE desfez uma linha e o Judge ergue a carta. Sem token: vai a todos na cena. */
   | { seq: number; tipo: 'judge'; gesto: 'carta' }
   /**

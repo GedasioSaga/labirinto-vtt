@@ -350,8 +350,22 @@ export function trazerFichaDaVez(tokenId: string) {
     return
   }
   esperando = null
+  porAVista(tokenId, (tela) => troca !== null && mexeram(tela, troca.cameras))
+}
+
+/**
+ * B44 (29/12/2026): a caixa "Você caiu" cobre quem caiu no pé e no alto (a tela de 768, com duas técnicas). A ficha vem para
+ * onde o mapa aparece, seja de quem for a vez: a pergunta é dela. A chave da câmera e o arrasto em curso valem como sempre.
+ */
+export function trazerQuemCaiu(tokenId: string) {
+  if (sessaoDesligada || !cameraDaBatalhaLigada() || arrastandoAgora()) return
+  porAVista(tokenId, () => false)
+}
+
+/** Desliza cada tela registrada até a ficha ficar onde o mapa aparece; `fica` = a tela que não se mexe. */
+function porAVista(tokenId: string, fica: (tela: TelaDaCamera) => boolean) {
   for (const tela of telas) {
-    if (troca !== null && mexeram(tela, troca.cameras)) continue
+    if (fica(tela)) continue
     const ponto = tela.pontoDaFicha(tokenId)
     if (ponto === null) continue
     const elemento = tela.elemento?.() ?? null

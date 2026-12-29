@@ -98,6 +98,11 @@ export interface FloorPiece extends NoPiso, NaCamada {
    * como toda peça de antes.
    */
   soPintura?: true
+  /**
+   * RUA DA CIDADE (P45): quem desenha este caminho é o pintor da cidade, com a sarjeta e o meio gasto, e não o terreno.
+   * Só a ferramenta Rua e o bairro marcam. Ausente = um Caminho como os de sempre (o app antigo abre a rua assim).
+   */
+  rua?: true
   /** O mato na beira só desta trilha. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
 }

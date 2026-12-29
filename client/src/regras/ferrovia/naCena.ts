@@ -124,6 +124,23 @@ export function tremDoMapa(map: MapData, trem: Trem): TremNaCena | null {
   return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, map.grid), portas: 0 }
 }
 
+/** Quem vai em cada trem do mapa, contado uma vez por mapa: cada jogadora pergunta. */
+const bordosDoMapa = new WeakMap<MapData, readonly (readonly QuemVai[])[]>()
+
+/** Quem vai num vagão em que está uma destas fichas, elas inclusive, no lugar que o mapa guarda. */
+export function quemVaiNoVagaoDelas(map: MapData, delas: ReadonlySet<string>): string[] {
+  if (map.trens === undefined || map.trens.length === 0) return []
+  let bordos = bordosDoMapa.get(map)
+  if (bordos === undefined) {
+    bordos = map.trens.map((trem) => tremDoMapa(map, trem)?.bordo ?? [])
+    bordosDoMapa.set(map, bordos)
+  }
+  return bordos.flatMap((bordo) => {
+    const vagoes = new Set(bordo.flatMap((quem) => (delas.has(quem.tokenId) ? [quem.vagao] : [])))
+    return bordo.flatMap((quem) => (vagoes.has(quem.vagao) ? [quem.tokenId] : []))
+  })
+}
+
 /** O que basta do mapa para saber onde o trem está. */
 type MapaDoTrem = Pick<MapData, 'trens' | 'trilhos' | 'grid'>
 

@@ -2,8 +2,9 @@ import type { AzulejoPintado, PedidoAoPintor } from './azulejos.worker'
 import type { AndarDaCidade, CenaDoPintor } from './pintor'
 
 /**
- * AS MÃOS DO PINTOR DA CIDADE (P30): um worker para os quintais e dois para os telhados. Cada um dos dois prefere sempre
- * o mesmo pedaço da cidade: os telhados de lá ele já tem pintados. Sem worker, o mesmo pintor corre aqui, um por vez.
+ * AS MÃOS DO PINTOR DA CIDADE (P30): um worker para as ruas e os quintais e dois para os telhados. Cada um dos dois prefere
+ * sempre o mesmo pedaço da cidade: os telhados de lá ele já tem pintados; sem telhado na fila, ajuda no chão. Sem worker, o
+ * mesmo pintor corre aqui, um por vez.
  */
 export interface PedidoDeAzulejo {
   readonly chave: string
@@ -25,8 +26,12 @@ const NO_AR = 2
 /** O lado do pedaço da cidade que cada mão dos telhados prefere, em azulejos do nível 3. */
 const VIZINHANCA = 3
 
+const CHAO: readonly AndarDaCidade[] = ['rua', 'quintal']
+const TELHADO: readonly AndarDaCidade[] = ['telhado']
+
 interface Mao {
-  readonly andares: readonly AndarDaCidade[]
+  /** O que ela pinta, em grupos: só passa ao seguinte sem nada do anterior na fila. */
+  readonly andares: readonly (readonly AndarDaCidade[])[]
   /** 0 ou 1: a vizinhança dela. */
   readonly lado: number
   noAr: number
@@ -37,6 +42,17 @@ interface Mao {
 const lado = ({ nivel, i, j }: PedidoDeAzulejo): number => {
   const k = 2 ** (nivel - VIZINHANCA)
   return (Math.floor(i * k) + Math.floor(j * k)) & 1
+}
+
+/** Onde está, na fila, o pedido desta mão; -1 = nada para ela. */
+function aVezDela({ andares, lado: qual }: Mao, fila: readonly PedidoDeAzulejo[]): number {
+  for (const grupo of andares) {
+    const doGrupo = (p: PedidoDeAzulejo): boolean => grupo.includes(p.andar)
+    const dela = fila.findIndex((p) => doGrupo(p) && (lado(p) === qual || p.andar !== 'telhado'))
+    const onde = dela >= 0 ? dela : fila.findIndex(doGrupo)
+    if (onde >= 0) return onde
+  }
+  return -1
 }
 
 export function abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): MaosDaCidade {
@@ -54,7 +70,7 @@ export function abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): 
     const pintor = import('./pintor').then(({ criarPintor }) => criarPintor())
     let versao = 0
     const mao: Mao = {
-      andares: ['quintal', 'telhado'],
+      andares: [[...CHAO, ...TELHADO]],
       lado: 0,
       noAr: 0,
       mandar: (p) => {
@@ -82,16 +98,16 @@ export function abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): 
     aoChegar({ chave: '', versao: 0, pixels: null })
   }
 
-  function abrirWorker(andar: AndarDaCidade, qual: number): Mao {
+  function abrirWorker(andares: Mao['andares'], qual: number): Mao {
     const worker = new Worker(new URL('./azulejos.worker.ts', import.meta.url), { type: 'module' })
-    const mao: Mao = { andares: [andar], lado: qual, noAr: 0, mandar: (p) => worker.postMessage(p), fechar: () => worker.terminate() }
+    const mao: Mao = { andares, lado: qual, noAr: 0, mandar: (p) => worker.postMessage(p), fechar: () => worker.terminate() }
     worker.onmessage = (evento: MessageEvent<AzulejoPintado>) => chegou(mao, evento.data)
     worker.onerror = quebrou
     return mao
   }
 
   try {
-    maos = typeof Worker === 'undefined' ? [maoDaPagina()] : [abrirWorker('quintal', 0), abrirWorker('telhado', 0), abrirWorker('telhado', 1)]
+    maos = typeof Worker === 'undefined' ? [maoDaPagina()] : [abrirWorker([CHAO], 0), abrirWorker([TELHADO, CHAO], 0), abrirWorker([TELHADO, CHAO], 1)]
   } catch {
     maos = [maoDaPagina()]
   }
@@ -106,8 +122,7 @@ export function abrirMaosDaCidade(aoChegar: (azulejo: AzulejoPintado) => void): 
       const sairam: PedidoDeAzulejo[] = []
       for (const mao of maos) {
         while (mao.noAr < NO_AR) {
-          const dela = resta.findIndex((p) => mao.andares.includes(p.andar) && lado(p) === mao.lado)
-          const onde = dela >= 0 ? dela : resta.findIndex((p) => mao.andares.includes(p.andar))
+          const onde = aVezDela(mao, resta)
           if (onde < 0) break
           const [p] = resta.splice(onde, 1)
           mao.noAr += 1

@@ -105,6 +105,7 @@ export interface ContextoDoRegistro {
 }
 
 function linhaVisivel(linha: LinhaDoRegistro, ctx: ContextoDoRegistro): boolean {
+  if (linha.soDoMestre === true) return false
   const { tokenIds, personagemIds } = linha.envolve
   if (!tokenIds.every((id) => ctx.tokensNoRecorte.has(id))) return false
   if (!personagemIds.every((id) => ctx.personagensVisiveis.has(id))) return false
@@ -212,6 +213,19 @@ function emCadaTexto({ texto, publico, semVista }: TextosDaLinha, muda: (texto: 
 /** Os textos com `mais` no fim de cada um; `semAsBatidas`, no de quem não vê as fichas batidas. */
 export function comNoFim(textos: TextosDaLinha, mais: string, semAsBatidas = mais): TextosDaLinha {
   return emCadaTexto(textos, (texto) => `${texto}${mais}`, (texto) => `${texto}${semAsBatidas}`)
+}
+
+/** B36: a frase sobre uma ficha: a inteira e, se a ficha é de NPC, a de quem não a lê. */
+export function textosDaFicha(ficha: Pick<Personagem, 'id' | 'tipo'>, texto: string, publico: string): TextosDaLinha {
+  return ficha.tipo !== 'npc' || texto === publico ? { texto } : { texto, publico: { texto: publico, segredoDe: [ficha.id] } }
+}
+
+/** B36: várias frases numa linha só, cada uma com a versão dela, depois de `antes`. */
+export function textosJuntos(frases: readonly TextosDaLinha[], antes = ''): TextosDaLinha {
+  const segredoDe = [...new Set(frases.flatMap(({ publico }) => publico?.segredoDe ?? []))]
+  const juntar = (quais: readonly string[]): string => `${antes}${quais.join(' · ')}`
+  const texto = juntar(frases.map((frase) => frase.texto))
+  return segredoDe.length === 0 ? { texto } : { texto, publico: { texto: juntar(frases.map((frase) => frase.publico?.texto ?? frase.texto)), segredoDe } }
 }
 
 /** Uma nota do rastro no fim da linha ("Carga Magnética +1 (só nos golpes corpo a corpo)"). */

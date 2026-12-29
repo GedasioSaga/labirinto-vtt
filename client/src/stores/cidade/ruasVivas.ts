@@ -1,10 +1,13 @@
 /**
  * AS RUAS VIVAS (P31): o Caminho puxado, mudado ou apagado com as ferramentas de sempre também abre espaço nas casas, igual
- * à Rua da ferramenta Bairro. As casas entram no mesmo passo do desfazer do Caminho.
+ * à Rua da ferramenta Bairro. As casas entram no mesmo passo do desfazer do Caminho. O CAMPO EM VOLTA (P45) segue a mesma
+ * escuta: o lago, a parede ou o chão que o mestre faz em cima dele abre espaço nas roças.
  */
+import { mesmosArredores, ondeMudou } from '../../regras/cidade/arredores'
+import type { GestoPedido } from '../../regras/cidade/gestos'
 import { ruaDoMestre, serveDeRua } from '../../regras/cidade/ruas'
 import type { RuaDaCena } from '../../regras/cidade/terreno'
-import type { FloorPiece } from '../../types/map'
+import type { FloorPiece, MapData } from '../../types/map'
 import { gestoEmCurso } from '../mapa/gesto'
 import { mapChangeCause, useMapStore } from '../mapStore'
 import { fazerNaCidade } from './fazerACidade'
@@ -34,8 +37,8 @@ function ruasQueMudaram(antes: readonly FloorPiece[], agora: readonly FloorPiece
 
 /** Liga a escuta; devolve o desligar. */
 export function ligarRuasVivas(): () => void {
-  /** O chão antes da primeira mudança que as casas ainda não acompanharam. */
-  let antesDeTudo: readonly FloorPiece[] | null = null
+  /** O mapa antes da primeira mudança que a cidade ainda não acompanhou. */
+  let antesDeTudo: MapData | null = null
   let edicao = 0
   let relogio: ReturnType<typeof setTimeout> | null = null
 
@@ -52,27 +55,32 @@ export function ligarRuasVivas(): () => void {
       relogio = setTimeout(olhar, OLHAR_DE_NOVO_MS)
       return
     }
-    const { sairam, entraram } = ruasQueMudaram(antesDeTudo, map.floor, map.cidade.grade)
-    if (sairam.length + entraram.length === 0) {
+    const { sairam, entraram } = ruasQueMudaram(antesDeTudo.floor, map.floor, map.cidade.grade)
+    const onde = ondeMudou(antesDeTudo, map)
+    const gestos: GestoPedido[] = [
+      ...(sairam.length + entraram.length === 0 ? [] : [{ tipo: 'ruasMudaram' as const, antes: sairam.map(({ linha, largura }) => ({ linha, largura })), agora: entraram }]), // as const: o nome do gesto
+      ...(onde === null ? [] : [{ tipo: 'arredoresMudaram' as const, onde }]), // as const: o nome do gesto
+    ]
+    if (gestos.length === 0) {
       esquecer()
       return
     }
     const desta = edicao
-    fazerNaCidade({ tipo: 'ruasMudaram', antes: sairam.map(({ linha, largura }) => ({ linha, largura })), agora: entraram }, {
+    gestos.forEach((gesto, i) => fazerNaCidade(gesto, {
       noPasso: past,
       vale: () => edicao === desta,
       aoAcabar: () => {
-        if (edicao === desta) antesDeTudo = null
+        if (edicao === desta && i === gestos.length - 1) antesDeTudo = null
       },
-    })
+    }))
   }
 
   const parar = useMapStore.subscribe((s, antes) => {
     if (s.map === antes.map) return
     // Desfazer devolve a rua e as casas juntas: a conta que ainda corria não vale mais.
     if (s.map.id !== antes.map.id || mapChangeCause(s, antes) === 'history') esquecer()
-    else if (s.map.floor !== antes.map.floor && s.map.cidade !== undefined && s.map.cidade === antes.map.cidade) {
-      antesDeTudo ??= antes.map.floor
+    else if (s.map.cidade !== undefined && s.map.cidade === antes.map.cidade && !mesmosArredores(s.map, antes.map)) {
+      antesDeTudo ??= antes.map
       edicao += 1
       relogio ??= setTimeout(olhar, 0)
     }
