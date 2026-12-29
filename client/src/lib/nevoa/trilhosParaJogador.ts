@@ -155,29 +155,27 @@ function pedacosNaBorda(linha: LinhaDoTrilho, borda: BordaDoMapa, grid: number):
   const noPos = (i: number): number => linha.pos[naLista(i)] + (i <= n ? 0 : linha.fim)
   // A volta começa a ser contada de um ponto de fora: assim nenhum pedaço dela sai partido no começo da lista.
   const inicio = linha.fechada ? Math.max(0, linha.pos.findIndex((_, i) => !dentroDaBorda(borda, daAmostra(linha, i)))) : 0
-  const pedacos: [number, number][] = []
-  let atual: { de: number; ate: number; px: number } | null = null
-  const fechar = (): void => {
-    if (atual !== null && atual.px >= SOBRA_MINIMA * grid) pedacos.push([atual.de, atual.ate])
-    atual = null
-  }
+  const pedacos: { de: number; ate: number; px: number }[] = []
+  /** O último pedaço da lista ainda segue para dentro do mapa. */
+  let aberto = false
   for (let i = inicio; i < inicio + n; i += 1) {
     const [a, b] = [daAmostra(linha, naLista(i)), daAmostra(linha, naLista(i + 1))]
     const px = Math.hypot(b.x - a.x, b.y - a.y)
     const dentro = trechoNaBorda(borda, { x1: a.x, y1: a.y, x2: b.x, y2: b.y })
     if (dentro === null || px === 0) {
-      if (px > 0) fechar()
+      if (px > 0) aberto = false
       continue
     }
     const fracao = (x: number, y: number): number => Math.hypot(x - a.x, y - a.y) / px
     const lugar = (f: number): number => noPos(i) + (noPos(i + 1) - noPos(i)) * f
     const [entra, sai] = [fracao(dentro.x1, dentro.y1), fracao(dentro.x2, dentro.y2)]
-    if (entra > 0) fechar()
-    atual = { de: atual?.de ?? lugar(entra), ate: lugar(sai), px: (atual?.px ?? 0) + (sai - entra) * px }
-    if (!dentroDaBorda(borda, b)) fechar()
+    if (!aberto || entra > 0) pedacos.push({ de: lugar(entra), ate: lugar(entra), px: 0 })
+    const pedaco = pedacos[pedacos.length - 1]
+    pedaco.ate = lugar(sai)
+    pedaco.px += (sai - entra) * px
+    aberto = dentroDaBorda(borda, b)
   }
-  fechar()
-  return pedacos
+  return pedacos.filter(({ px }) => px >= SOBRA_MINIMA * grid).map(({ de, ate }): readonly [number, number] => [de, ate])
 }
 
 const naBorda = cortesPorLista<Trilho>()

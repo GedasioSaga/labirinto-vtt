@@ -100,7 +100,7 @@ interface Jeito {
   mapa: (m: MapData) => MapData
   planta?: true
 }
-const noPrimeiroAndar = <T extends object>(lista: readonly T[] | undefined): (T & { piso: number })[] | undefined => lista?.map((peca) => ({ ...peca, piso: 1 }))
+const noPrimeiroAndar = (lista: readonly object[] | undefined): object[] | undefined => lista?.map((peca) => ({ ...peca, piso: 1 }))
 const PASSARELA: MapData['floor'][number] = { id: 'passarela', shape: { kind: 'rect', cx: 825, cy: 325, w: 200, h: 200 }, op: 'add', modifiers: {}, piso: 1 }
 const zona = (pontos: RegionPoint[], unveiledCells?: string[]): MapData['concealZones'] => [{ id: 'zona', name: 'Zona', points: pontos, revealed: false, ...(unveiledCells === undefined ? {} : { unveiledCells }) }]
 /** O pincel de revelar de x 900 a 1200 e y 250 a 400, em células de 10 px. */
