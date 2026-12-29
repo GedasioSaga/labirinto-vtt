@@ -2,7 +2,7 @@
  * AS PALAVRAS DA BUSCA de cada tipo (`PALAVRAS_DO_OBJETO`).
  * Saiu de `lib/mobilia/gruposDoObjeto.ts` sem mudar comportamento (etapa 1 da parte 3 da Cidade viva, 17/12/2026).
  */
-import { porMovelDaArteNova } from '../doMovelDaArteNova/moveis'
+import { porMovelDaArteNova } from '../doMovelDaArteNova/porMovel'
 import { porMovelDasSalas } from '../doMovelDeImagem/todos'
 import type { TipoMobilia } from '../tipos'
 
@@ -96,7 +96,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   fogueira: ['fogo de acampamento', 'acampamento'],
   fogo: ['chamas', 'incêndio', 'labareda'],
   muroDeFogo: ['muro', 'parede', 'parede de fogo', 'fogo', 'chamas', 'labareda', 'barreira'],
-  ponte: ['passarela', 'pinguela'],
+  ponte: ['passarela', 'pinguela', 'caverna'],
   bancoDePraca: ['banco de jardim', 'banco de parque', 'assento'],
   estatua: ['escultura', 'monumento'],
   pedrasERochas: ['pedregulho', 'seixos', 'rochedo'],
@@ -106,7 +106,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   canteiroDeFlores: ['jardim de flores'],
   muroBaixoDePedra: ['mureta', 'cerca de pedra', 'parede baixa'],
   tocoDeArvore: ['cepo', 'tronco cortado'],
-  carrinhoDeMao: ['carriola'],
+  carrinhoDeMao: ['carriola', 'mina'],
   placaDeLoja: ['letreiro', 'tabuleta'],
   tenda: ['barraca de acampamento', 'acampamento'],
   torreDePedra: ['torreão'],
@@ -138,7 +138,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   barrilDePeixe: ['peixaria', 'pescado'],
   // Oficina
   fornalha: ['forja', 'ferraria'],
-  bigorna: ['forja', 'ferreiro', 'ferraria'],
+  bigorna: ['forja', 'ferreiro', 'ferraria', 'bigorna de campo', 'mina'],
   bancadaDeFerramentas: ['marcenaria', 'carpintaria', 'mesa de trabalho'],
   pedraDeAmolar: ['afiador', 'amolador', 'esmeril', 'mó', 'rebolo'],
   suporteDeArmas: ['arsenal', 'armeiro'],
@@ -164,7 +164,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   sucataEngrenagens: ['ferro-velho', 'lixo', 'mecanismo', 'peças de máquina'],
   sucataTambores: ['ferro-velho', 'lixo', 'barril de metal', 'barris amassados'],
   escombrosDePedra: ['entulho', 'ruína', 'ruínas', 'desabamento', 'desmoronamento'],
-  ossos: ['esqueleto', 'ossada', 'restos mortais'],
+  ossos: ['esqueleto', 'ossada', 'restos mortais', 'osso solto', 'caverna'],
   carrocaQuebrada: ['charrete quebrada', 'roda quebrada'],
   barrilQuebrado: ['barrica quebrada'],
   caixaQuebrada: ['caixote quebrado', 'engradado quebrado', 'caixa arrombada'],
@@ -200,7 +200,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   blocoDeInscricoesAzul: ['monólito', 'monumento', 'glifos', 'runas'],
   blocoDeInscricoesVermelho: ['monólito', 'monumento', 'glifos', 'runas'],
   blocoDeInscricoesDourado: ['monólito', 'monumento', 'glifos', 'runas'],
-  teiaDeAranha: ['teias'],
+  teiaDeAranha: ['teias', 'teia velha', 'caverna'],
   tochaDeParede: ['archote', 'facho', 'luz'],
   tochaDePe: ['archote', 'facho', 'tocheiro', 'luz'],
   // Sala de tortura
@@ -242,7 +242,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   deckDeMadeira: ['tablado', 'varanda', 'terraço', 'pilares'],
   colunaQuebrada: ['ruína', 'pilar quebrado', 'escombro'],
   altarRedondo: ['cristal', 'velas', 'ritual', 'culto', 'santuário'],
-  lajeDeSacrificio: ['pedra de sacrifício', 'altar de pedra', 'ritual', 'culto'],
+  lajeDeSacrificio: ['pedra de sacrifício', 'altar de pedra', 'caverna', 'ritual', 'culto'],
   tumuloDePedra: ['sepultura', 'jazigo', 'sarcófago', 'cripta'],
   carroAntigo: ['automóvel', 'anos 20', 'sedã', 'veículo'],
   prateleiraDeToalhas: ['estante', 'rouparia', 'enfermaria'],
@@ -333,7 +333,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   bancoCorrido: ['banco', 'banco comprido', 'banco de refeitório', 'banco de taverna', 'banco sem encosto', 'banco de tábua'],
   cortinaDePassagem: ['cortina', 'reposteiro', 'pano na porta', 'cortina de porta', 'trapo na porta'],
   trouxaDeRoupa: ['trouxa', 'pilha de roupas', 'roupa dobrada', 'saco de roupa', 'muda de roupa', 'pertences'],
-  passarelaDeTabuas: ['passarela', 'tábuas', 'caminho de tábuas', 'tábuas na lama', 'pinguela', 'tablado solto'],
+  passarelaDeTabuas: ['passarela', 'caverna', 'tábuas', 'caminho de tábuas', 'tábuas na lama', 'pinguela', 'tablado solto'],
   vasoComPiaDeAco: ['privada de aço', 'vaso de presídio', 'sanitário de cela', 'pia de aço', 'inox', 'cela', 'presídio'],
   mesinhaDeCela: ['mesa de cela', 'mesa de presídio', 'banquinho', 'mesa de aço', 'caneca', 'cela', 'presídio'],
   mesaDePatio: ['mesa de piquenique', 'mesa com bancos', 'pátio', 'refeitório', 'banho de sol', 'presídio', 'parque'],
@@ -353,17 +353,17 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   monteDeEntulho: ['entulho', 'lixo', 'caliça', 'escombro', 'saco rasgado', 'cacos', 'tralha', 'cortiço'],
   camaDeTrapos: ['trapos', 'ninho', 'panos', 'enxerga', 'manta', 'cortiço', 'mendigo'],
   placaDePressao: ['armadilha', 'gatilho', 'botão no chão', 'laje solta', 'masmorra'],
-  escadaDeMao: ['escada', 'escadinha', 'degraus', 'subir', 'porão'],
+  escadaDeMao: ['escada', 'escadinha', 'degraus', 'subir', 'porão', 'mina', 'caverna'],
   correntePendurada: ['corrente', 'gancho', 'grilhão', 'algema', 'teto', 'masmorra'],
   portaoDeJaula: ['portão', 'grade', 'jaula', 'cela', 'prisão', 'grades'],
   laminaPendular: ['lâmina', 'pêndulo', 'armadilha', 'machado', 'foice', 'masmorra'],
   // Sem "torre", "cavalo" e "rei": a busca por eles é das torres, da estátua de cavalo e do trono.
   pecaDeXadrez: ['xadrez', 'peão', 'bispo', 'rainha', 'tabuleiro'],
-  carrinhoDeMina: ['mina', 'vagoneta', 'vagonete', 'carrinho', 'minério', 'caverna'],
-  trilhoDeMina: ['trilho', 'linha', 'dormente', 'mina', 'caverna'],
-  escoraDeMina: ['escora', 'esteio', 'viga', 'mina', 'galeria', 'caverna'],
+  carrinhoDeMina: ['mina', 'subsolo', 'carvão', 'vagoneta', 'vagonete', 'carrinho', 'minério', 'caverna'],
+  trilhoDeMina: ['trilho', 'linha', 'dormente', 'mina', 'subsolo', 'túnel', 'caverna'],
+  escoraDeMina: ['escora', 'esteio', 'viga', 'mina', 'subsolo', 'túnel', 'galeria', 'caverna'],
   // Sem "ouro", "ferro" e "cristal": a busca por eles é do tesouro, dos metais e dos cristais (a versão diz o minério).
-  pilhaDeMinerio: ['minério', 'ganga', 'mina', 'caverna'],
+  pilhaDeMinerio: ['minério', 'ganga', 'prata', 'cobre', 'carvão', 'mina', 'subsolo', 'caverna'],
   cano: ['cano', 'tubo', 'encanamento', 'válvula', 'esgoto'],
   saidaDeEsgoto: ['esgoto', 'saída', 'tubo', 'água', 'escoadouro'],
   comporta: ['comporta', 'eclusa', 'represa', 'canal', 'esgoto'],

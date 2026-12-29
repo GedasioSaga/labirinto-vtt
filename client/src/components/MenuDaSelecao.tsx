@@ -9,7 +9,7 @@ import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { comportaFechada, ehComporta } from '../lib/agua/comporta'
 import { abreEFechaLigado, passagemQuebrada } from '../regras/abreEFecha/estado'
 import { verboDaPassagemAgora } from '../regras/abreEFecha/textos'
-import { ehMovelDoChao } from '../lib/mobilia'
+import { moraNoChao } from '../lib/mobilia'
 import { aceitaTresQuartos, movelEmTresQuartos, tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { useAdventureStore } from '../stores/adventureStore'
 import { enviarParaCena } from '../stores/enviarParaCena'
@@ -221,7 +221,7 @@ export function MenuDaSelecao({ x, y, onClose, saindo = false }: MenuDaSelecaoPr
 
   const ligados = fichas.filter((id) => map.tokens.some((token) => token.id === id && token.characterId !== null))
   // Só o móvel selecionado que está em 3/4 trava a pilha; o de cima segue a lista, mesmo num mapa com outros em 3/4.
-  const pilhaPelaBase = map.props.some((p) => objetos.includes(p.id) && p.mobilia !== undefined && !ehMovelDoChao(p.mobilia) && tresQuartosAtivo(p, map.vistaDosMoveis))
+  const pilhaPelaBase = map.props.some((p) => objetos.includes(p.id) && p.mobilia !== undefined && !moraNoChao(p) && tresQuartosAtivo(p, map.vistaDosMoveis))
   const motivoDaPilha = pilhaPelaBase ? MOTIVO_DA_PILHA_NA_3_4 : motivoDaOutraCamada(map, objetos)
   // VISTA 3/4: os móveis da seleção em que a vista muda o desenho. Sem a chave de obra a vista não desenha nada, e o item não entra.
   const moveisComVista = meioTermoLigado() ? map.props.filter((p) => objetos.includes(p.id) && aceitaTresQuartos(p)) : []

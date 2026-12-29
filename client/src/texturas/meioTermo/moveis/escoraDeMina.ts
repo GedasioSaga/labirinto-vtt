@@ -84,23 +84,23 @@ function medidas(c: ContextoDoMovel): Medidas {
   return { rp, mt, xEsteio: xPonta - SOBRA_DA_TRAVE * c.g - rp, xPonta, zTrave: ALTURA_DA_TRAVE * c.g }
 }
 
-/** Um esteio de pé em (x, 0): a casca roliça e o topo cortado; a sombra comprida e o contato. */
-function pintarEsteio(c: ContextoDoMovel, cena: Cena, m: Medidas, x: number, semente: number): void {
+/** Um esteio de pé em (x, y): a casca roliça e o topo cortado; a sombra comprida e o contato. */
+function pintarEsteio(c: ContextoDoMovel, cena: Cena, m: Medidas, x: number, semente: number, y = 0): void {
   const P = c.peca
   const mad = c.m.madeira
-  const esteio = elipse(x, 0, m.rp, m.rp)
+  const esteio = elipse(x, y, m.rp, m.rp)
   cena.sombras.push({ forma: esteio, z: m.zTrave, forca: 0.3 }, contato(esteio, 0.34))
-  cena.partes.push(P(esteio, mad, { polar: { cx: x, cy: 0, r: m.rp }, tabua: 2.4, bisel: 1.2, tom: 0.7, contorno: 0.3, semente }))
-  cena.partes.push(P(elipse(x, 0, m.rp * 0.8, m.rp * 0.8), mad, { textura: texTopo(x, 0), bisel: 0.9, tom: 1.02, semente: semente + 1 }))
+  cena.partes.push(P(esteio, mad, { polar: { cx: x, cy: y, r: m.rp }, tabua: 2.4, bisel: 1.2, tom: 0.7, contorno: 0.3, semente }))
+  cena.partes.push(P(elipse(x, y, m.rp * 0.8, m.rp * 0.8), mad, { textura: texTopo(x, y), bisel: 0.9, tom: 1.02, semente: semente + 1 }))
 }
 
 /** Os dois parafusos de cabeça quadrada em cima da trave, sobre o esteio. */
-function pintarParafusos(c: ContextoDoMovel, cena: Cena, x: number, semente: number): void {
+function pintarParafusos(c: ContextoDoMovel, cena: Cena, x: number, semente: number, y = 0): void {
   const P = c.peca
   const r = PARAFUSO * c.g
   for (const k of [-1, 1]) {
-    const py = (k * ENTRE_PARAFUSOS * c.g) / 2
-    cena.partes.push(P(comMeioEm(caixa(x - r, py - r, x + r, py + r, r * 0.3), x, 0), FERRO, { tabua: 0, bisel: r * 0.6, tom: 0.96, contorno: 0.3, metal: 0.4, semente: semente + k }))
+    const py = y + (k * ENTRE_PARAFUSOS * c.g) / 2
+    cena.partes.push(P(comMeioEm(caixa(x - r, py - r, x + r, py + r, r * 0.3), x, y), FERRO, { tabua: 0, bisel: r * 0.6, tom: 0.96, contorno: 0.3, metal: 0.4, semente: semente + k }))
   }
 }
 
@@ -111,8 +111,8 @@ function tabuaDoForro(c: ContextoDoMovel, x: number, y: number, comprimento: num
   return barra(x - dx, y - dy, x + dx, y + dy, LARGURA_DA_TABUA * c.g * largura)
 }
 
-/** As tábuas do forro por cima da trave, de `x0` a `x1`, no passo delas, cada uma com um tom e um nada torta. */
-function pintarForro(c: ContextoDoMovel, cena: Cena, m: Medidas, x0: number, x1: number, semente: number): void {
+/** As tábuas do forro por cima da trave (a que passa em `daTrave`), de `x0` a `x1`, no passo delas, cada uma com um tom e um nada torta. */
+function pintarForro(c: ContextoDoMovel, cena: Cena, m: Medidas, x0: number, x1: number, semente: number, daTrave = 0): void {
   const P = c.peca
   const mad = c.m.madeira
   const n = Math.max(1, Math.round((x1 - x0) / (PASSO_DA_TABUA * c.g)))
@@ -125,7 +125,7 @@ function pintarForro(c: ContextoDoMovel, cena: Cena, m: Medidas, x0: number, x1:
     const largura = 1 + (hash(i, 6, semente) - 0.5) * 2 * VARIA_A_LARGURA
     const tabua = tabuaDoForro(c, x, y, comprimento, giro, largura)
     cena.sombras.push({ forma: tabua, z: m.zTrave + m.mt * 0.3, solta: true, forca: 0.24 })
-    cena.partes.push(P(comMeioEm(tabua, x, 0), mad, { eixo: QUARTO - giro, tabua: 0, bisel: 0.8, tom: 0.84 + 0.18 * hash(i, 5, semente), contorno: 0.3, projeta: { dist: 1.7, forca: 0.42 }, semente: semente + 10 + i }))
+    cena.partes.push(P(comMeioEm(tabua, x, daTrave), mad, { eixo: QUARTO - giro, tabua: 0, bisel: 0.8, tom: 0.84 + 0.18 * hash(i, 5, semente), contorno: 0.3, projeta: { dist: 1.7, forca: 0.42 }, semente: semente + 10 + i }))
   }
 }
 
@@ -139,6 +139,30 @@ export const montarEscoraDeMina: MontarMovel = (c, cena) => {
   cena.partes.push(P(trave, mad, { eixo: 0, tabua: 0, bisel: m.mt * 0.4, tom: 0.98, contorno: 0.3, ruga: 0.6, semente: 8110 }))
   for (const lado of [-1, 1]) pintarParafusos(c, cena, lado * m.xEsteio, 8120 + lado * 3)
   pintarForro(c, cena, m, -m.xEsteio + m.rp * 1.6, m.xEsteio - m.rp * 1.6, 8130)
+}
+
+// ---------- a dupla ----------
+
+/** O raio do esteio e a grossura da trave saem da largura de UMA escora, e não da pegada funda das duas. */
+const FUNDURA_DE_UMA = 0.6
+
+/**
+ * Duas escoras seguidas com o forro inteiro por cima (29/12/2026, a mina do dono): o lance de galeria pronto, para a boca do túnel
+ * e para o salão. As tábuas vão de uma trave à outra, então pousam na de trás.
+ */
+export const montarEscoraDeMinaDupla: MontarMovel = (c, cena) => {
+  const P = c.peca
+  const mad = c.m.madeira
+  const m = medidas({ ...c, hh: Math.min(c.hh, (FUNDURA_DE_UMA * c.g) / 2) })
+  const longe = c.hh - m.rp - 0.6
+  for (const [i, y] of [-longe, longe].entries()) {
+    for (const lado of [-1, 1]) pintarEsteio(c, cena, m, lado * m.xEsteio, 8600 + i * 10 + lado * 2, y)
+    const trave = caixa(-m.xPonta, y - m.mt, m.xPonta, y + m.mt, m.mt * 0.3)
+    cena.sombras.push({ forma: trave, z: m.zTrave, solta: true, forca: 0.3 })
+    cena.partes.push(P(trave, mad, { eixo: 0, tabua: 0, bisel: m.mt * 0.4, tom: 0.98 - i * 0.05, contorno: 0.3, ruga: 0.6, semente: 8630 + i }))
+    for (const lado of [-1, 1]) pintarParafusos(c, cena, lado * m.xEsteio, 8640 + i * 10 + lado * 3, y)
+  }
+  pintarForro(c, cena, m, -m.xEsteio + m.rp * 1.6, m.xEsteio - m.rp * 1.6, 8660, -longe)
 }
 
 // ---------- a quebrada ----------

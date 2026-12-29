@@ -8,7 +8,7 @@
  * do grupo novo. `categorias.test.ts` prende que os tipos do Objeto são os mesmos de antes e que só o grupo mudou.
  */
 import { GRUPO_DA_CONSTRUCAO } from '../construcoes'
-import { porMovelDaArteNova } from '../doMovelDaArteNova/moveis'
+import { porMovelDaArteNova } from '../doMovelDaArteNova/porMovel'
 import { porMovelDasSalas } from '../doMovelDeImagem/todos'
 import type { TipoMobilia } from '../tipos'
 import { GRUPO_PADRAO, GRUPOS_DE_OBJETO, type IdDoGrupoDeObjeto } from './grupos'
@@ -450,12 +450,12 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   portaoDeJaula: 'prisaoECela',
   laminaPendular: 'masmorraEArmadilha',
   pecaDeXadrez: 'castelo',
-  // A onda 2 (28/11/2026): a mina na Oficina (o trabalho do minério, junto da pilha de lingotes), o esgoto e a fonte de
-  // parede na Cidade e vila, junto do bueiro.
-  carrinhoDeMina: 'oficina',
-  trilhoDeMina: 'oficina',
-  escoraDeMina: 'oficina',
-  pilhaDeMinerio: 'oficina',
+  // A onda 2 (28/11/2026): a mina, que morava na Oficina e ganhou o grupo dela em 29/12/2026; o esgoto e a fonte de parede na
+  // Cidade e vila, junto do bueiro.
+  carrinhoDeMina: 'mina',
+  trilhoDeMina: 'mina',
+  escoraDeMina: 'mina',
+  pilhaDeMinerio: 'mina',
   cano: 'esgotoECanal',
   saidaDeEsgoto: 'esgotoECanal',
   comporta: 'esgotoECanal',
@@ -601,6 +601,12 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
   radioETransmissao: [
     'caracolTelefone', 'radioDeCampanha', 'mesaDeComunicacoes', 'painelComunicador', 'torreDeComunicacoes', 'mastroDeAntena', 'globoTerrestre', 'cadeiraGiratoria',
     'gaveteiroDeArquivo', 'feixeDeCanos', 'torreDeRadio', 'antenaParabolica',
+  ],
+  // O que a mina e a gruta também têm e já existia na oficina, na masmorra, no jardim e na ruína (29/12/2026).
+  mina: ['vagoneteTombado', 'picaretaEPa', 'pedraDesabada', 'escadaDeMao', 'bigorna', 'carrinhoDeMao', 'pilhaDeLingotes', 'bocaDeCaverna', 'mochilaDeCouro'],
+  caverna: [
+    'bocaDeCaverna', 'pedraDesabada', 'teiaDeAranha', 'teiaEsticada', 'casuloDeTeia', 'ossadaGigante', 'ossos', 'fungosPequenos', 'fungosMedios', 'fungosGrandes',
+    'lajeDeSacrificio', 'fogueiraApagada', 'sacoDeDormir', 'mochilaDeCouro', 'ponte', 'passarelaDeTabuas', 'andaimeDeMadeira', 'plataformaDeMadeira', 'tabuasTortas',
   ],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).
   eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha', 'microOndas', 'ventiladorDePe', 'arCondicionado', 'monitorCardiaco'],

@@ -59,12 +59,14 @@ const ALTOS: readonly TipoMobilia[] = [
 
 const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaLisa', 'pilastraQuadrada', 'colunaComGlifos', 'colunaEgipcia', 'colunaDeDescarga', 'pilarComBraseiro', 'pilarDeOssos', 'pilarComTampa', 'mastroDeCima',
-  'elevadorAntigo', 'gradeDeCorredor', 'celaComGrade', 'celaModerna', 'portaoDeJaula', 'caldeiraColossal', 'chamineIndustrial', 'tubulaoVertical',
+  'elevadorAntigo', 'gradeDeCorredor', 'celaComGrade', 'celaModerna', 'portaoDeJaula', 'portaoDeRocha', 'caldeiraColossal', 'chamineIndustrial', 'tubulaoVertical',
   // Prédios, fachadas e máquinas do tamanho de uma casa.
   'predioDeJanelas', 'sobradoDeArdosia', 'frontaoDeTemplo', 'estufaDeVidro', 'relogioEmblema', 'guindasteDeTorre', 'mastroDeSinais', 'tanqueDeVidro',
   'dinamoGigante', 'ventiladorGigante', 'cupulaBlindada', 'canhaoColossal',
   // A transmissão (29/12/2026).
   'torreDeHastes', 'feixeDeCabos',
+  // A caverna (29/12/2026).
+  'colunaDeCaverna',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

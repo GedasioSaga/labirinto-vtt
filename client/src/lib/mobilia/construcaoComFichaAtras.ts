@@ -1,6 +1,6 @@
 import type { MapData, Prop, Token } from '../../types/map'
 import { rotationTrig } from '../roomRotation'
-import { ehConstrucao } from './construcoes'
+import { ficaAcimaDaNevoa } from '../obstaculosDeObjeto'
 import { baseDoMovel, tresQuartosAtivo } from './vistaTresQuartos'
 
 /**
@@ -33,7 +33,7 @@ export function construcoesComFichaAtras(
   const ids = new Set<string>()
   if (fichas.length === 0 || !(grade > 0)) return ids
   for (const prop of props) {
-    if (!ehConstrucao(prop.mobilia) || !tresQuartosAtivo(prop, vistaDoMapa)) continue
+    if (!ficaAcimaDaNevoa(prop) || !tresQuartosAtivo(prop, vistaDoMapa)) continue
     if (fichas.some((ficha) => fichaAtras(prop, ficha, grade))) ids.add(prop.id)
   }
   return ids
