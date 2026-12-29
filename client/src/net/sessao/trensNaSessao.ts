@@ -192,15 +192,16 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     return n
   }
 
-  const caraDe = (n: number, { trem: { trem }, carro }: VagaoAVista, grid: number): CaraNoFio => {
+  /** `calado`: quem recebe não toca o trem, e a força do som e a do apito não saem. */
+  const caraDe = (n: number, { trem: { trem }, carro }: VagaoAVista, grid: number, calado: boolean): CaraNoFio => {
     const { tipo, cor, carga } = carro.vagao
     const casas = (px: number): number => Math.round((px / grid) * 100) / 100
     const forca = (qual: 'fumaca' | 'balanco' | 'som' | 'apito'): number => forcaDoEfeito(trem.efeitos, qual)
-    return [n, tipo, casas(carro.comprimento), casas(carro.largura), [forca('fumaca'), forca('balanco'), forca('som'), forca('apito')], cor ?? '', carga ?? '']
+    return [n, tipo, casas(carro.comprimento), casas(carro.largura), [forca('fumaca'), forca('balanco'), calado ? 0 : forca('som'), calado ? 0 : forca('apito')], cor ?? '', carga ?? '']
   }
 
   /** A mensagem desta conexão, ou `null` se a tela dela já está assim. `naTela`: as fichas do recorte dela; `tunel`: ela vai dentro do morro. */
-  function vistaPara(clientId: string, scene: HostScene | null, aVista: readonly VagaoAVista[], naTela: ReadonlySet<string>, tunel: boolean): HostMessage | null {
+  function vistaPara(clientId: string, scene: HostScene | null, aVista: readonly VagaoAVista[], naTela: ReadonlySet<string>, tunel: boolean, calado = false): HostMessage | null {
     const antes = telas.get(clientId) ?? SEM_TELA
     if (aVista.length === 0 || scene === null) {
       if (antes.numeros.size === 0) return null
@@ -228,7 +229,7 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const giro = ((Math.round((carro.ang / (2 * Math.PI)) * PARTES_DO_GIRO) % PARTES_DO_GIRO) + PARTES_DO_GIRO) % PARTES_DO_GIRO
       const pose = [n, fio(carro.x), fio(carro.y), giro, parte[0], parte[1], trem.andando ? 1 : 0] as const
       v.push(trem.portas === 0 ? pose : [...pose, trem.portas])
-      const cara = caraDe(n, item, grid)
+      const cara = caraDe(n, item, grid, calado)
       const texto = JSON.stringify(cara)
       caras.set(n, texto)
       if (antes.caras.get(n) !== texto) novos.push(cara)
@@ -257,7 +258,7 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     const aVista = scene === null || mesa === null ? [] : vagoesAVista(scene, { vista: mesa, piso: mesa.piso, minhas: NENHUMA, mapa: (m) => mapaDoPiso(m, mesa.piso), zonaReveladaAEla: () => false })
     const naTela = fichasNaTela(mesa)
     return [...tableClients].flatMap((clientId): Outbound[] => {
-      const msg = so !== undefined && so !== clientId ? null : vistaPara(clientId, scene, aVista, naTela, false)
+      const msg = so !== undefined && so !== clientId ? null : vistaPara(clientId, scene, aVista, naTela, false, world.somDoTremNaTv !== true)
       return msg === null ? [] : [{ clientId, msg }]
     })
   }
@@ -381,18 +382,34 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     return dela.length === 0 ? null : { type: 'trem.aviso', lado: dela[0].lado, tremor: trem.trem.aviso.tremor, apito: forcaDoEfeito(trem.trem.efeitos, 'apito') }
   }
 
+  /** O primeiro vagão deste trem que a conexão tem na tela. */
+  const vagaoNaTela = (clientId: string, { trem, carros }: TremNaCena): number | undefined => {
+    const numeros = telas.get(clientId)?.numeros
+    return carros.flatMap((c) => numeros?.get(`${trem.id}|${c.vagao.id}`) ?? [])[0]
+  }
+
+  /** O apito na TV, com o som dela ligado: só do trem que ela mostra. Do que ela não vê, nada: ela é de todos, e contaria dele à mesa inteira. */
+  function apitoNasTelas(world: HostWorld, sceneId: string, tremId: string): Outbound[] {
+    const scene = allScenes(world).find((s) => sceneKey(s) === vistaDaMesa?.cena)
+    if (world.somDoTremNaTv !== true || scene === undefined || (scene.sceneId ?? '') !== sceneId) return []
+    const trem = scene.trens?.find((t) => t.trem.id === tremId)
+    return [...tableClients].flatMap((clientId): Outbound[] => {
+      const n = trem === undefined ? undefined : vagaoNaTela(clientId, trem)
+      return n === undefined ? [] : [{ clientId, msg: { type: 'trem.apito', n } }]
+    })
+  }
+
   const metodosDoTrem: SessaoDoTrem = {
     tremAndou: (source) => ({ outbound: tremParaElas(toWorld(source)) }),
 
     tremApitou(source, sceneId, tremId, doMestre) {
       const world = toWorld(source)
-      const outbound: Outbound[] = []
+      const outbound = apitoNasTelas(world, sceneId, tremId)
       for (const [clientId, playerId] of byClient) {
         const scene = statusOf(playerId) === 'playing' ? sceneFor(playerId, world) : null
         const trem = scene === null || (scene.sceneId ?? '') !== sceneId ? undefined : scene.trens?.find((t) => t.trem.id === tremId)
         if (scene === null || trem === undefined || trem.trem.secret === true) continue
-        const numeros = telas.get(clientId)?.numeros
-        const n = trem.carros.flatMap((c) => numeros?.get(`${tremId}|${c.vagao.id}`) ?? [])[0]
+        const n = vagaoNaTela(clientId, trem)
         if (n !== undefined) outbound.push({ clientId, msg: { type: 'trem.apito', n } })
         if (n !== undefined || !doMestre) continue
         const minhas = new Set(ownership[playerId] ?? [])

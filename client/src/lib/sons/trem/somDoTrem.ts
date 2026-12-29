@@ -1,11 +1,11 @@
 /**
  * O SOM DO TREM (28/12/2026): a roda, o motor e o freio do trem mais perto, e o apito. Segue os "Efeitos de sala" de cada um
- * (`somStore`), sem botão novo; a força de cada um está em "Montar". Parado, o trem não faz som.
+ * (`somStore`), sem botão novo; a força de cada um está em "Montar". A TV da mesa traz o volume fixo dela. Parado, o trem não faz som.
  */
 import { LADOS } from '../../../regras/ferrovia/aviso'
 import { LINHA_DO_CARRO } from '../../../regras/ferrovia/composicao'
 import { VELOCIDADE } from '../../../regras/ferrovia/trem'
-import { estaCalado, preferenciaDoCanal, useSomStore } from '../../../stores/somStore'
+import { estaCalado, preferenciaDoCanal, type PreferenciaDeSom, useSomStore } from '../../../stores/somStore'
 import type { TipoDeVagao } from '../../../types/mapa/trens'
 import { quandoOAudioRodar } from '../contexto'
 import { saidaReal } from '../somDaChuva'
@@ -107,7 +107,8 @@ function soar(onda: Float32Array, { ctx, mestre }: { ctx: BaseAudioContext; mest
   return { ctx, fonte, ganho }
 }
 
-export function criarSomDoTrem(): SomDoTrem {
+/** `fixa`: a preferência de quem não tem botão de som, no lugar da guardada na página. */
+export function criarSomDoTrem(fixa?: PreferenciaDeSom): SomDoTrem {
   let trem: TremQueSeOuve | null = null
   let freando = false
   let mediuEm = 0
@@ -116,7 +117,7 @@ export function criarSomDoTrem(): SomDoTrem {
   const pedidos = new Set<Laco>()
 
   const daMesa = (): number => {
-    const preferencia = preferenciaDoCanal('sala')
+    const preferencia = fixa ?? preferenciaDoCanal('sala')
     return estaCalado(preferencia) ? 0 : preferencia.volume
   }
 

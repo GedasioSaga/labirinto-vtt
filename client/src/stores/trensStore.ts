@@ -87,6 +87,9 @@ interface TrensState {
   levou: TremLevou | null
   /** O trem cujo console está aberto. */
   aberto: string | null
+  /** A TV da mesa toca o trem que o grupo vê. É deste computador, e nasce desligado. */
+  somNaTv: boolean
+  mudarSomNaTv: (liga: boolean) => void
   abrir: (tremId: string | null) => void
   definirPausadas: (cenas: ReadonlySet<string>) => void
   /** Muda a marcha de um trem à mão do mestre (`cenaDoTrem`), uma para cima ou para baixo. */
@@ -474,6 +477,23 @@ function quemMudouDeLugar(vivo: TremVivo, tokens: readonly Token[], m: Miudezas)
   return mudou ? ficam : vivo.bordo
 }
 
+const CHAVE_DO_SOM_NA_TV = 'labirinto.trens.somNaTv'
+/** Sem armazenamento, a escolha vale só nesta visita. */
+function somNaTvGuardado(): boolean {
+  try {
+    return window.localStorage.getItem(CHAVE_DO_SOM_NA_TV) === 'sim'
+  } catch {
+    return false
+  }
+}
+function guardarSomNaTv(liga: boolean): void {
+  try {
+    window.localStorage.setItem(CHAVE_DO_SOM_NA_TV, liga ? 'sim' : 'nao')
+  } catch {
+    // Sem armazenamento: vale só nesta visita.
+  }
+}
+
 export const useTrensStore = create<TrensState>()((set, get) => {
   const naMao = (tremId: string, mudar: (vivo: TremVivo) => TremVivo): void => {
     const cena = cenaDoTrem(tremId)
@@ -582,6 +602,12 @@ export const useTrensStore = create<TrensState>()((set, get) => {
     levou: null,
     aberto: null,
     abrir: (aberto) => set({ aberto }),
+    somNaTv: somNaTvGuardado(),
+    mudarSomNaTv: (somNaTv) => {
+      guardarSomNaTv(somNaTv)
+      // A lista nova avisa as pontes, e a TV recebe a força do som já, também com o trem parado.
+      set((s) => ({ somNaTv, trens: new Map(s.trens) }))
+    },
     definirPausadas: (pausadas) => set({ pausadas }),
     acelerar: (tremId) => comMarcha(tremId, 1),
     frear: (tremId) => comMarcha(tremId, -1),
@@ -725,7 +751,7 @@ function trensDaCena(sceneId: string, map: MapData): readonly TremNaCena[] {
 export function mundoComOsTrens(world: HostWorld): HostWorld {
   if (world.open.map.trens === undefined && world.background.every((c) => c.map.trens === undefined)) return world
   const comTrens = (cena: HostScene): HostScene => (cena.map.trens === undefined ? cena : { ...cena, trens: trensDaCena(cena.sceneId ?? MAPA_SOLTO, cena.map) })
-  return { ...world, open: comTrens(world.open), background: world.background.map(comTrens) }
+  return { ...world, open: comTrens(world.open), background: world.background.map(comTrens), ...(useTrensStore.getState().somNaTv ? { somDoTremNaTv: true } : {}) }
 }
 
 ligarOLugarDosTrens(guardarOsTrensDeAgora)
