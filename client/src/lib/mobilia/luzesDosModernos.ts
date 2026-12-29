@@ -247,7 +247,7 @@ const DOMO_CRESCEU = 0.5 / 0.4
 // ---------- a transmissão e a sala de rádio (29/12/2026) ----------
 
 /** O visor verde da bancada e o que ele clareia no tampo (`Y_DO_VISOR` e `Z_DO_VISOR`, no desenho). */
-const DO_VISOR_DO_RADIO: LampadasDoObjeto = { ...daTela([lampada(0, -14.6, 11, 44, { claro: EM_VOLTA_DA_TELA, clarao: 2.1 })], 'respira', VERDE), nome: 'Luz do visor' }
+const DO_VISOR_DO_RADIO: LampadasDoObjeto = { ...daTela([lampada(0, -14.6, 11, 44, { claro: EM_VOLTA_DA_TELA, clarao: 3.1 })], 'respira', VERDE), nome: 'Luz do visor' }
 /** A janela do mostrador do rádio (`MOSTRADOR_DO_RADIO`). */
 const DO_MOSTRADOR: LampadasDoObjeto = { nome: 'Luz do mostrador', cor: AMBAR, corre: 'fixa', pontos: [lampada(9, 0.4, 7, 16, { claro: 0.55, clarao: 1.5 })] }
 const DO_CONSOLE = daTela([lampada(0, -4.4, 9, 40, { claro: EM_VOLTA_DA_TELA, clarao: 1.8 })], 'respira', AMBAR)
@@ -266,7 +266,7 @@ const DO_GRAVADOR: LampadasDoObjeto = {
 /** Com a força de fábrica (0,8) o ponteiro dá uma volta em 4 segundos. */
 const VOLTA_DO_RADAR_MS = 3200
 /** Os pontos da tela, na régua do desenho médio: enfeite, nunca o lugar de ninguém no mapa. */
-const PONTOS_DO_RADAR = [[11, -20], [-14, -13], [-6, -27], [18, 2], [-20, 4], [4, 13]] as const
+const PONTOS_DO_RADAR = [[9.8, -20.3], [-12.4, -14.1], [-5.3, -26.5], [16, -0.8], [-17.7, 1], [3.5, 9]] as const
 /** O ponteiro no meio da tela (`TELA_DO_RADAR`) e os pontos. A peça é vista de frente e não sobe na 3/4: tudo fica na altura 0. */
 const doRadar = (cresceu: number): LampadasDoObjeto => ({
   nome: 'Radar ligado',
@@ -274,7 +274,7 @@ const doRadar = (cresceu: number): LampadasDoObjeto => ({
   cor: VERDE,
   corre: 'radar',
   voltaMs: VOLTA_DO_RADAR_MS,
-  pontos: [lampada(0, -6.6, 28.4, 0, { claro: 0.85, clarao: 1 }, cresceu), ...PONTOS_DO_RADAR.map(([x, y]) => lampada(x, y, 1.5, 0, {}, cresceu))],
+  pontos: [lampada(0, -8.4, 25.2, 0, { claro: 0.85, clarao: 1 }, cresceu), ...PONTOS_DO_RADAR.map(([x, y]) => lampada(x, y, 1.5, 0, {}, cresceu))],
 })
 
 /** O prato da antena é peça do desenho (`antenaGiratoria.ts`): daqui saem só a chave e a velocidade. */

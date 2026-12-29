@@ -111,12 +111,12 @@ interface DoVisor {
   readonly tela?: Rgb
   readonly aro?: Rgb
   readonly camada?: number
-  /** A linha que o visor mostra: a onda do rádio, ou nada. */
-  readonly onda?: boolean
+  /** Quanto se vê a linha que o visor mostra, a onda do rádio: de 0 (nada) a 1. */
+  readonly onda?: number
 }
 
 /** O visor: a moldura, o vidro fundo com a quadrícula, a onda e o reflexo da janela. */
-export function porVisor(o: Obra, x: number, y: number, [mx, my]: Ponto, z: number, n: number, { tela = TELA_VERDE, aro = LATAO, camada = 4, onda = true }: DoVisor = {}): void {
+export function porVisor(o: Obra, x: number, y: number, [mx, my]: Ponto, z: number, n: number, { tela = TELA_VERDE, aro = LATAO, camada = 4, onda = 0.85 }: DoVisor = {}): void {
   const q = o.em(x, y)
   const claro = misturar(tela, [0xd8, 0xe6, 0xc8], 0.55)
   q.bloco(caixa(-mx - 2, -my - 2, mx + 2, my + 2, 2), z, z + 1.6, aro, n, { camada, contorno: 0.42 })
@@ -125,7 +125,7 @@ export function porVisor(o: Obra, x: number, y: number, [mx, my]: Ponto, z: numb
     pincel: (px, py, s) => {
       const nela = Math.min(naRepeticao(px + 0.4, 5), naRepeticao(py + 0.4, 5))
       if (nela < 0.8) s[3] += 0.07
-      if (onda) puxar(s, claro, dentro(Math.abs(py - my * 0.44 * Math.sin(px * 0.62) * Math.cos(px * 0.13)) - 0.5) * 0.85)
+      if (onda > 0) puxar(s, claro, dentro(Math.abs(py - my * 0.44 * Math.sin(px * 0.62) * Math.cos(px * 0.13)) - 0.5) * onda)
       if (entre(px + py * 0.7, -mx * 0.72, -mx * 0.4)) s[3] += 0.1
     },
   })

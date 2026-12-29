@@ -36,7 +36,7 @@ export function porConsole(o: Obra, { corpo, painel, metal, ligado }: DoConsole)
   for (const [i, x] of [-43, -28.6, -14.2, 14.2, 28.6, 43].entries()) porMostrador(o, x, -17, 5, ALTO_DE_TRAS, 14 + i * 2, { rumo: ligado ? -0.7 - ((i * 5) % 4) * 0.5 : -2.7, aro: metal })
   porBotao(o, 0, -17, 4.2, ALTO_DE_TRAS, 28, -1.4, metal)
   const { x, y } = TELINHA_DO_CONSOLE
-  porVisor(o, x, y, [11.4, 5.2], ALTO_DO_MEIO, 30, { tela: ligado ? TELA_AMBAR : [0x5a, 0x56, 0x50], aro: metal, onda: ligado })
+  porVisor(o, x, y, [11.4, 5.2], ALTO_DO_MEIO, 30, { tela: ligado ? TELA_AMBAR : [0x5a, 0x56, 0x50], aro: metal, onda: ligado ? 0.85 : 0 })
   for (const lado of [-1, 1]) {
     porChaves(o, [lado * 34 - 15, lado * 34 + 15], -7.4, ALTO_DO_MEIO + 0.2, lado * 7 + 40)
     porChaves(o, [lado * 34 - 15, lado * 34 + 15], 0.8, ALTO_DO_MEIO + 0.2, lado * 11 + 60)

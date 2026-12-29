@@ -65,26 +65,27 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
     },
   },
   // A plaqueta embaixo da tela. O radar é visto de frente e não sobe na 3/4: a letra fica na altura 0. O grande é o mesmo desenho, uma vez e meia.
+  // As letras são poucas nos dois porque o lugar é pequeno: com mais, elas encolhem até não se lerem no zoom 100% (`letreiros.test.ts`).
   radarDeParede: {
     rotulo: 'Nome do radar',
     estilo: 'pintada',
-    letras: 16,
+    letras: 14,
     deFabrica: '',
     lugares: {
-      medio: { x: 0, y: 0.605, largura: 0.82, altura: 0.1, alto: 0, giro: 0 },
-      grande: { x: 0, y: 0.908, largura: 1.23, altura: 0.15, alto: 0, giro: 0 },
-      quebrado: { x: 0, y: 0.605, largura: 0.82, altura: 0.1, alto: 0, giro: 0 },
+      medio: { x: 0, y: 0.602, largura: 1.54, altura: 0.23, alto: 0, giro: 0 },
+      grande: { x: 0, y: 0.903, largura: 2.31, altura: 0.345, alto: 0, giro: 0 },
+      quebrado: { x: 0, y: 0.602, largura: 1.54, altura: 0.23, alto: 0, giro: 0 },
     },
   },
   bancadaDeRadio: {
     rotulo: 'Texto do visor',
     estilo: 'visor',
-    letras: 14,
+    letras: 10,
     deFabrica: '',
     lugares: {
-      ligada: { x: 0, y: -0.26, largura: 0.66, altura: 0.2, alto: 0.79, giro: 0 },
-      desligada: { x: 0, y: -0.26, largura: 0.66, altura: 0.2, alto: 0.79, giro: 0 },
-      deMetal: { x: 0, y: -0.26, largura: 0.66, altura: 0.2, alto: 0.79, giro: 0 },
+      ligada: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
+      desligada: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
+      deMetal: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
     },
   },
 }
@@ -113,7 +114,7 @@ const LARGURA_DA_LETRA = 0.56
 const ALTURA_DA_LINHA = 1.15
 
 /** O tamanho que a letra teria no retângulo de altura 1 e largura `proporcao`. */
-const tamanhoDaLetra = (linhas: readonly string[], proporcao: number): number =>
+export const tamanhoDaLetra = (linhas: readonly string[], proporcao: number): number =>
   Math.min(proporcao / (Math.max(...linhas.map((linha) => grafemas(linha).length)) * LARGURA_DA_LETRA), 1 / (linhas.length * ALTURA_DA_LINHA))
 
 /** O texto em 1 ou 2 linhas: parte no espaço mais perto do meio, e só se a letra ficar maior do que em uma linha. */

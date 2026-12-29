@@ -1,7 +1,7 @@
 /**
  * RADAR DE PAREDE (29/12/2026): o painel inclinado de quem olha de frente, como o mapa pregado e a pintura: a tela redonda azul-funda com a
- * quadrícula e os círculos, a moldura de latão com as marcas de grau, os mostradores nos cantos e a plaqueta embaixo, onde cai o nome que
- * o mestre escreve (`lib/mobilia/letreiros.ts`).
+ * quadrícula e os círculos, a moldura de latão com as marcas de grau, os mostradores dos lados e a plaqueta larga embaixo, onde cai o nome
+ * que o mestre escreve (`lib/mobilia/letreiros.ts`): ela enche o pé do painel para o nome se ler no zoom 100%.
  *
  * O PONTEIRO E OS PONTOS NÃO ESTÃO AQUI: são da luz do objeto (`lib/mobilia/luzesDosModernos.ts`, `radarDeParede`), no meio e no raio de
  * `TELA_DO_RADAR`. Desligado, fica só esta tela escura. Mudou um, mude o outro.
@@ -12,11 +12,11 @@ import type { Rgb } from '../../ruido'
 import { naPegada } from './apoioDaCasaEDoHospital'
 import { GRAFITE } from './apoioDaDelegacia'
 import { entre, naRepeticao, tinta, type Obra, type Pincel } from './apoioDaLoja'
-import { aro, dentro, DE_LATAO, LATAO_FUNDO, MARINHO, porBotao, porChaves, porMostrador, puxar } from './apoioDaTransmissao'
+import { aro, dentro, DE_LATAO, LATAO_FUNDO, MARINHO, porBotao, porMostrador, puxar } from './apoioDaTransmissao'
 import { caixa, elipse } from './formas'
 
 /** O meio e o raio da tela redonda, na régua do desenho. */
-export const TELA_DO_RADAR = { x: 0, y: -6.6, raio: 30 } as const
+export const TELA_DO_RADAR = { x: 0, y: -8.4, raio: 26.6 } as const
 const VIDRO_DO_RADAR: Rgb = [0x3c, 0x54, 0x6a]
 const LINHA: Rgb = [0x86, 0xb4, 0xac]
 
@@ -43,7 +43,7 @@ export function porRadar(o: Obra, daTela?: (o: Obra) => void): void {
       if (Math.abs(px) > 40 && Math.abs(px) < 48 && entre(py, -34, -8) && naRepeticao(py, 4) < 1.4) s[3] -= 0.26
     },
   })
-  for (const [i, [px, py]] of ([[-48, -36.8], [48, -36.8], [-48, 36.8], [48, 36.8]] as const).entries()) o.bloco(elipse(px, py, 1.7, 1.7), 3, 4.4, DE_LATAO, 4 + i, { camada: 3 })
+  for (const [i, [px, py]] of ([[-48, -36.8], [48, -36.8], [-49.4, 33.7], [49.4, 33.7]] as const).entries()) o.bloco(elipse(px, py, 1.7, 1.7), 3, 4.4, DE_LATAO, 4 + i, { camada: 3 })
   // A moldura redonda, com uma marca a cada dez graus.
   o.bloco(elipse(x, y, raio + 5.6, raio + 5.6), 3, 6, DE_LATAO, 10, {
     camada: 3, bisel: 1.8, contorno: 0.46,
@@ -57,15 +57,13 @@ export function porRadar(o: Obra, daTela?: (o: Obra) => void): void {
   o.chapa(elipse(x, y, raio, raio), 6.2, VIDRO_DO_RADAR, 12, { camada: 4, contorno: 0.4, pincel: pincelDaTela })
   o.chapa(elipse(x, y, 1.4, 1.4), 6.6, LINHA, 13, { camada: 5, contorno: 0 })
   daTela?.(o)
-  porMostrador(o, -42.4, 24, 6.2, 3.4, 20, { rumo: -1.1, camada: 3 })
-  porMostrador(o, 42.4, 24, 6.2, 3.4, 23, { rumo: -2, camada: 3 })
-  porBotao(o, -42.6, 6.4, 3.8, 3.4, 26, -1.2, LATAO_FUNDO, 3)
-  porBotao(o, 42.6, 6.4, 3.8, 3.4, 27, -0.4, LATAO_FUNDO, 3)
-  // A plaqueta do nome, e as chaves dos lados dela.
-  o.bloco(caixa(-26, 29.4, 26, 38.4, 1.4), 3.4, 4.6, DE_LATAO, 30, { camada: 3, contorno: 0.42 })
-  o.chapa(caixa(-24.4, 30.8, 24.4, 37, 0.8), 4.8, GRAFITE, 31, { camada: 4, contorno: 0.24 })
-  porChaves(o, [-48.6, -33.6], 35.4, 3.6, 34, { camada: 3 })
-  porChaves(o, [33.6, 48.6], 35.4, 3.6, 36, { camada: 3 })
+  porMostrador(o, -42.6, 16.4, 6.2, 3.4, 20, { rumo: -1.1, camada: 3 })
+  porMostrador(o, 42.6, 16.4, 6.2, 3.4, 23, { rumo: -2, camada: 3 })
+  porBotao(o, -43, 1.4, 3.8, 3.4, 26, -1.2, LATAO_FUNDO, 3)
+  porBotao(o, 43, 1.4, 3.8, 3.4, 27, -0.4, LATAO_FUNDO, 3)
+  // A plaqueta do nome, da largura do painel.
+  o.bloco(caixa(-46, 25.6, 46, 41.8, 1.8), 3.4, 4.6, DE_LATAO, 30, { camada: 3, contorno: 0.42 })
+  o.chapa(caixa(-44.4, 27, 44.4, 40.4, 1), 4.8, GRAFITE, 31, { camada: 4, contorno: 0.24 })
 }
 
 /** A tela trincada, com o miolo furado e os cacos claros nas pontas do trinco. */

@@ -8,6 +8,7 @@ import { createEmptyMap, trocarPintura } from '../mapFactory'
 import { criarMovel, ROTULO_MOBILIA } from '../mobilia'
 import { acharObjetos, grupoDoObjeto, tituloDoGrupo } from './gruposDoObjeto'
 import { TIPOS_DO_OBJETO } from './pecasNovas'
+import { janelaDaImagem } from './pintura'
 import { versoesDoMovel } from './versoes'
 
 /**
@@ -78,6 +79,16 @@ describe('a sala de rádio e os aparelhos de transmissão (29/12/2026)', () => {
       expect(JSON.stringify(dela([guardada])), tipo).not.toContain(MIDIA)
       expect(JSON.stringify(dela([{ ...comImagem, secret: true }])), tipo).not.toContain(MIDIA)
     }
+    // Esticada, a bandeira cresce inteira pelo lado que menos cresceu, e a janela da imagem com ela: a barra dourada nunca some. A barra do
+    // tapete tem sempre a mesma grossura.
+    const beiraEmCasas = (tipo: TipoMobilia, largura: number, altura: number): number[] => {
+      const { x0, y0, y1 } = janelaDaImagem(tipo, undefined, [largura, altura])
+      return [x0 * largura, y0 * altura, (1 - y1) * altura].map((casas) => Math.round(casas * 1000) / 1000)
+    }
+    const deFabrica = beiraEmCasas('bandeiraComprida', 0.8, 2)
+    expect(beiraEmCasas('bandeiraComprida', 1.6, 4)).toEqual(deFabrica.map((casas) => casas * 2))
+    expect(beiraEmCasas('bandeiraComprida', 0.8, 4), 'só mais comprida').toEqual(deFabrica)
+    expect(beiraEmCasas('tapeteComBarra', 8, 5.6)).toEqual(beiraEmCasas('tapeteComBarra', 4, 2.8))
     expect(dela([radar]).props[0]).toMatchObject({ mobilia: 'radarDeParede', luminoso: { texto: 'Torre Norte' } })
     expect(JSON.stringify(dela([{ ...radar, secret: true }]))).not.toContain('Torre Norte')
   })

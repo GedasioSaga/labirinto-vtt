@@ -19,7 +19,10 @@ import type { MaterialDaPeca } from './motor'
 export const Y_DO_VISOR = -14.6
 export const Z_DO_VISOR = 44
 const [ALTO_DO_TAMPO, ALTO_DA_CAIXA] = [28, 42]
-const MEIO_VISOR = 27
+/** O visor: meia largura e meia altura do vidro. Largo para o texto do mestre se ler no zoom 100%. */
+const VIDRO_DO_VISOR = [32, 7.6] as const
+/** Do meio da bancada até onde começam os aparelhos dos lados. */
+const MEIO_VISOR = 35
 /** O comprimento de partida de um módulo de aparelhos, em px. */
 const MODULO = 56
 
@@ -66,7 +69,8 @@ export function porBancada(o: Obra, a: number, b: number, d: DaBancada): void {
 
   o.bloco(caixa(-a + 2.4, -b + 1.6, a - 2.4, -3.4, 1.6), ALTO_DO_TAMPO, ALTO_DA_CAIXA, d.caixa, 10, { camada: 3, bisel: 1.6, contorno: 0.42 })
   o.chapa(caixa(-a + 4.6, -b + 3.6, a - 4.6, -4.8, 1), ALTO_DA_CAIXA + 0.1, CHAPA, 11, { camada: 3, contorno: 0.3, pincel: (x, _y, s) => { if (Math.abs(naRepeticao(x + a, MODULO) - 1) < 0.5) s[3] -= 0.14 } })
-  porVisor(o, 0, Y_DO_VISOR, [20.4, 6.6], ALTO_DA_CAIXA, 14, { aro: d.metal, onda: d.ligada, tela: d.ligada ? TELA_VERDE : [0x50, 0x5c, 0x58] })
+  // A onda fica fraca: o texto do mestre passa por cima dela.
+  porVisor(o, 0, Y_DO_VISOR, VIDRO_DO_VISOR, ALTO_DA_CAIXA, 14, { aro: d.metal, onda: d.ligada ? 0.45 : 0, tela: d.ligada ? TELA_VERDE : [0x50, 0x5c, 0x58] })
   const lado = a - MEIO_VISOR - 3
   const quantos = Math.max(1, Math.round(lado / MODULO))
   for (let i = 0; i < quantos; i += 1) {

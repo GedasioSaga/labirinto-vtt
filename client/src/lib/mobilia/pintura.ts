@@ -149,16 +149,21 @@ function limitar(valor: number, min: number, max: number): number {
 interface PanoComImagem {
   /** A pegada de fábrica, em casas: a que vale sem a grade do mapa. */
   readonly pegada: readonly [number, number]
-  /** Da beira da pegada até o miolo do pano, em casas: `x` dos dois lados, `norte` e `sul`. É a medida do desenho e não estica com ele. */
+  /** Da beira da pegada até o miolo do pano, em casas: `x` dos dois lados, `norte` e `sul`. É a medida do desenho no tamanho de fábrica. */
   readonly beira: { readonly x: number; readonly norte: number; readonly sul: number }
+  /**
+   * A barra cresce com o pano? A bandeira é uma obra (`comObra`, em `apoioDaLoja.ts`), que cresce inteira pelo lado que menos cresceu; o tapete
+   * mede da beira para dentro, e a barra dele tem sempre a mesma grossura.
+   */
+  readonly cresce: boolean
   /** Como o encaixe fala da peça. */
   readonly onde: string
 }
 
 /** `texturas/meioTermo/moveis/tapeteComBarra.ts` e `bandeiraComprida.ts`: a barra dourada, e na bandeira também a vara e o rabo. Mudou lá, mude aqui. */
 const PANOS_COM_IMAGEM = {
-  tapeteComBarra: { pegada: [4, 2.8], beira: { x: 0.375, norte: 0.375, sul: 0.375 }, onde: 'no tapete' },
-  bandeiraComprida: { pegada: [0.8, 2], beira: { x: 0.155, norte: 0.2, sul: 0.36 }, onde: 'na bandeira' },
+  tapeteComBarra: { pegada: [4, 2.8], beira: { x: 0.375, norte: 0.375, sul: 0.375 }, cresce: false, onde: 'no tapete' },
+  bandeiraComprida: { pegada: [0.8, 2], beira: { x: 0.155, norte: 0.2, sul: 0.36 }, cresce: true, onde: 'na bandeira' },
 } as const satisfies Readonly<Record<string, PanoComImagem>>
 
 /** Os objetos em que o mestre põe uma imagem dele por cima do desenho. */
@@ -185,8 +190,10 @@ export function janelaDaImagem(tipo: string | undefined, forma: unknown, pegadaE
     return geometriaDaPintura(tamanho, moldura, pegadaEmCasas).janela
   }
   const [largura, altura] = pegadaEmCasas ?? pano.pegada
-  const x = Math.min(BEIRA_MAXIMA, pano.beira.x / largura)
-  return { x0: x, y0: Math.min(BEIRA_MAXIMA, pano.beira.norte / altura), x1: 1 - x, y1: 1 - Math.min(BEIRA_MAXIMA, pano.beira.sul / altura) }
+  const k = pano.cresce ? Math.min(largura / pano.pegada[0], altura / pano.pegada[1]) : 1
+  const daBeira = (casas: number, lado: number): number => Math.min(BEIRA_MAXIMA, (casas * k) / lado)
+  const x = daBeira(pano.beira.x, largura)
+  return { x0: x, y0: daBeira(pano.beira.norte, altura), x1: 1 - x, y1: 1 - daBeira(pano.beira.sul, altura) }
 }
 
 /** A imagem do mestre que o objeto aceita: só a referência de mídia e números finitos, presos na faixa. Quem não tem janela não guarda imagem. */
