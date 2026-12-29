@@ -5,8 +5,11 @@ import { lotesSemAcesso } from './gestosDeHoje.js'
 import { cantosDoLote, usoDoBairro } from './lotes.js'
 import { CLASSES, alturaDaVia, andarNaLinha, linhaDaVia, longeDaVia } from './vias.js'
 
-/** Quarteirão vazio é onde caberia uma casa e não há nenhuma. O menor lote tem 11,4 de fundo: tira com menos de 11 de largura não dá frente e fundo a ninguém. */
-const CABERIA = [9, 13]
+/**
+ * Quarteirão vazio é onde caberia uma casa com folga e não há nenhuma. Tira com menos de 12 de largura, dessas que uma
+ * diagonal deixa na beira do mapa, não conta: ela fica de jardim, porque o menor lote tem 11,4 de fundo.
+ */
+const CABERIA = [10, 13]
 
 export function conferirHoje(estado) {
   const niveis = new Map(estado.bairros.map((b) => [b.id, b.nivel || 0]))
