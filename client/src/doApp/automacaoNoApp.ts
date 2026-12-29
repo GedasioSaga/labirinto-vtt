@@ -26,13 +26,14 @@ import { useBibliotecaDeSonsStore } from '../stores/bibliotecaDeSonsStore'
 import { pushPast } from '../stores/mapa/historico'
 import { fonteDeSomNaRede } from '../net/ponteDosSons'
 import type { Cronometro } from '../regras/cronometro'
-import { ecoDaPeca } from '../regras/ecoDoMecanismo'
-import type { HostBridge, HostBridgeDeps } from '../net/ponte/tiposDaPonte'
+import type { HostBridgeDeps } from '../net/ponte/tiposDaPonte'
 import { mostrarEcoNoEditor } from './ecoNoApp'
-import { pedidoDoSomDoAviso, type AutomacaoFeita, type RodadaDaAutomacao, type SomDoAviso } from '../net/ponte/automacaoNaPonte'
+import type { AutomacaoFeita, SomDoAviso } from '../net/ponte/automacaoNaPonte'
+import { entregarNaSala, type SalaDaAutomacao } from '../net/ponte/entregaDaRodada'
 import { criarMotorDaAutomacao, ondeDoToque, type AoRodar, type DonoDoMundo, type ModoDoMapa, type OndeAcionar } from '../net/motorDaAutomacao'
 
 export type { OndeAcionar } from '../net/motorDaAutomacao'
+export type { SalaDaAutomacao } from '../net/ponte/entregaDaRodada'
 
 /** O mapa da cena: a aberta, ou a de fundo já carregada. */
 export function mapaDaCena(sceneId: string | undefined): MapData | null {
@@ -100,10 +101,8 @@ const donoDoApp: DonoDoMundo = {
   },
 }
 
-const motor = criarMotorDaAutomacao(donoDoApp)
-
-/** O que o "Acionar agora" usa da sala aberta (a `HostBridge`): quem joga, o recado só dele, o som e a tela nova. */
-export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged' | 'tocarSomAoVivo' | 'soltarEco'>
+/** O motor das stores do editor: o do toque, o do "Acionar agora" e o da placa de pressão (`placaNoApp.ts`). */
+export const motorDoApp = criarMotorDaAutomacao(donoDoApp)
 
 /** A sala aberta de agora; `null` = sala fechada. Quem liga é `useSalaAbertaNoEditor` (`ligarSalaAAutomacao`). */
 let salaAberta: () => SalaDaAutomacao | null = () => null
@@ -113,28 +112,12 @@ export function ligarSalaAAutomacao(fonte: (() => SalaDaAutomacao | null) | null
   salaAberta = fonte ?? (() => null)
 }
 
-/**
- * A entrega do "Acionar agora" à sala aberta, no molde da do toque do jogador (`net/ponte/automacaoNaPonte.ts`): a tela
- * nova a todos e cada frase e cada som do Avisar às donas das fichas na sala. O "a quem tocou" vai a `quemTocou`: quem
- * pisou na placa. Foi o mestre: não tem a quem ir.
- */
-const entregaNaSalaAberta = (quemTocou?: string) => (rodada: RodadaDaAutomacao): void => {
+/** A entrega de uma rodada à sala aberta. `quemTocou`: quem pisou na placa; foi o mestre: ninguém. */
+export const entregaNaSalaAberta = (quemTocou?: string): AoRodar => (rodada) => {
   const sala = salaAberta()
-  if (sala === null) {
-    // O eco se vê na tela do mestre mesmo com a sala fechada.
-    if (rodada.eco !== undefined) mostrarEcoNoEditor(rodada.eco)
-    return
-  }
-  if (rodada.eco !== undefined) sala.soltarEco(rodada.eco)
-  sala.notifyMapChanged()
-  const jogadores = sala.players()
-  for (const aviso of rodada.avisos) {
-    const para = aviso.para === 'quemTocou'
-      ? (quemTocou === undefined ? [] : [quemTocou])
-      : jogadores.filter((j) => j.tokenIds.some((id) => aviso.fichas.includes(id))).map((j) => j.playerId)
-    if (aviso.frase !== '') for (const playerId of para) sala.playerNote(playerId, aviso.frase)
-    if (aviso.som !== undefined && para.length > 0) sala.tocarSomAoVivo(pedidoDoSomDoAviso(aviso.som), { tipo: 'escolhidos', playerIds: para })
-  }
+  if (sala !== null) entregarNaSala(sala, rodada, quemTocou)
+  // O eco se vê na tela do mestre mesmo com a sala fechada.
+  else if (rodada.eco !== undefined) mostrarEcoNoEditor(rodada.eco)
 }
 
 /** As fichas dos jogadores da sala aberta: a rotina de um estado trocado não as leva ao posto (como no toque). */
@@ -151,22 +134,6 @@ export function recadoPara(playerId: string | undefined, texto: string): void {
 }
 
 /**
- * A PLACA DE PRESSÃO afundou (`placaNoApp.ts`): roda a lista dela com `quemPisou` no lugar de quem tocou. `enquanto` = a ida, que o
- * `soltarPelaPlaca` desfaz quando o peso sai; senão, o mesmo toque da alavanca, com o "de novo" da lista.
- */
-export function apertarPelaPlaca(onde: OndeAcionar, enquanto: boolean, quemPisou: string | undefined): AutomacaoFeita | null {
-  const map = mapaDaCena(onde.sceneId)
-  const frase = map === null ? undefined : ecoDaPeca(map, onde.acionavel)?.frase
-  const entrega = entregaNaSalaAberta(quemPisou)
-  const feita = enquanto ? motor.apertar(onde, fichasDaSalaAberta(), entrega) : motor.rodar(onde, 'jogador', fichasDaSalaAberta(), entrega)
-  if (feita !== null) recadoPara(quemPisou, frase ?? '')
-  return feita
-}
-
-/** O peso saiu da placa "enquanto". */
-export const soltarPelaPlaca = (onde: OndeAcionar): void => motor.soltar(onde, fichasDaSalaAberta(), entregaNaSalaAberta())
-
-/**
  * O "ACIONAR AGORA" do mestre (o botão da ficha, fatia d2, pela fachada `servicos/automacao.ts`): roda a MESMA lista
  * que o toque do jogador, com força (ignora quem aciona, só de perto, trava e emperrada). O passo de agora na cena
  * aberta é um passo do Ctrl+Z; a troca de estado, os relógios, os passos com atraso e a esteira seguem fora dele (como
@@ -174,11 +141,11 @@ export const soltarPelaPlaca = (onde: OndeAcionar): void => motor.soltar(onde, f
  * sala; sem sala, só o mestre vê). Devolve `null` quando não há nada a rodar.
  */
 export function acionarDoMestre(onde: OndeAcionar, opcoes: { aoRodar?: AoRodar; fixas?: ReadonlySet<string> } = {}): AutomacaoFeita | null {
-  return motor.rodar(onde, 'mestre', opcoes.fixas ?? fichasDaSalaAberta(), opcoes.aoRodar ?? entregaNaSalaAberta())
+  return motorDoApp.rodar(onde, 'mestre', opcoes.fixas ?? fichasDaSalaAberta(), opcoes.aoRodar ?? entregaNaSalaAberta())
 }
 
 export const automacaoNoApp: Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo'> = {
-  previaDaAutomacao: (toque) => motor.previa(ondeDoToque(toque)),
-  rodarAutomacao: (toque, fixas, aoRodar) => motor.rodar(ondeDoToque(toque), 'jogador', fixas, aoRodar),
+  previaDaAutomacao: (toque) => motorDoApp.previa(ondeDoToque(toque)),
+  rodarAutomacao: (toque, fixas, aoRodar) => motorDoApp.rodar(ondeDoToque(toque), 'jogador', fixas, aoRodar),
   getEstadosDoMundo: estadosDaAventura,
 }

@@ -180,7 +180,7 @@ function withLaterPlayerChanges(before: MapData): MapData {
 }
 
 /** `map` saiu de `before` só por mudanças do jogador (ou é o próprio `before`)? */
-function changedOnlyByPlayer(map: MapData, before: MapData): boolean {
+export function changedOnlyByPlayer(map: MapData, before: MapData): boolean {
   if (map === before) return true
   const base = masterBaseOfMap.get(map)
   return base !== undefined && base === (masterBaseOfMap.get(before) ?? before)

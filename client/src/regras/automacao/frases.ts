@@ -9,6 +9,7 @@
  * Pura: o nome de cada alvo chega pronto (`NomeNaFrase`, de `nomes.ts`); sem React, Pixi, rede nem store.
  */
 import type { AutomacaoDoAcionavel, DeNovoDaLista, EfeitoDaAutomacao } from '../../types/map'
+import type { VerbosNaFrase } from '../abreEFecha/textos'
 import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PASSAGEM, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_RELOGIO } from './limites'
 import { comoVolta } from './plano'
 
@@ -18,6 +19,8 @@ export interface NomeNaFrase {
   nome: string
   /** O nome humano do valor, quando ele não se lê sozinho (a versão "Aberta" no lugar do id `aberta`). */
   valor?: string
+  /** Os verbos da peça que não "abre" nem "fecha": a ponte se baixa, a cancela se ergue (`regras/abreEFecha/textos.ts`). */
+  verbos?: VerbosNaFrase
 }
 
 /** O gesto de quem aciona, que abre a frase: "Ao puxar", "Ao girar", "Ao acionar", "Ao pisar". */
@@ -77,8 +80,9 @@ export function tempoNaFrase(segundos: number): string {
 export function partesDoEfeito(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | null): PartesDaFrase {
   const n = nome ?? SUMIDO[efeito.tipo]
   switch (efeito.tipo) {
-    case 'comporta':
     case 'passagem':
+      return { verbo: n.verbos?.[efeito.valor] ?? efeito.valor, resto: com(n) }
+    case 'comporta':
     case 'porta':
     case 'luz':
     case 'gas':
@@ -149,11 +153,12 @@ export function juntarNaFrase(partes: readonly string[]): string {
 }
 
 /** O que a volta faz com o efeito, curto e na 3ª pessoa ("abre", "volta a contar"); `null` = não volta. */
-export function verboDaVolta(efeito: EfeitoDaAutomacao): string | null {
+export function verboDaVolta(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | null): string | null {
   if (comoVolta(efeito) === null || efeito.umaVezSo === true) return null
   switch (efeito.tipo) {
-    case 'comporta':
     case 'passagem':
+      return efeito.valor === 'fechar' ? (nome?.verbos?.abre ?? 'abre') : (nome?.verbos?.fecha ?? 'fecha')
+    case 'comporta':
       return efeito.valor === 'fechar' ? 'abre' : 'fecha'
     case 'porta':
       return { abrir: 'fecha', fechar: 'abre', trancar: 'destranca', destrancar: 'tranca' }[efeito.valor]
@@ -182,12 +187,13 @@ export function verboDaVolta(efeito: EfeitoDaAutomacao): string | null {
   }
 }
 
-const verbosDaVolta = (ligados: readonly EfeitoDaAutomacao[]): string[] => [...new Set(ligados.flatMap((efeito) => verboDaVolta(efeito) ?? []))]
+type NomeDe = (efeito: EfeitoDaAutomacao) => NomeNaFrase | null
 
-function fraseDoDeNovo(deNovo: DeNovoDaLista, ligados: readonly EfeitoDaAutomacao[]): string {
+const verbosDaVolta = (ligados: readonly EfeitoDaAutomacao[], nomeDe: NomeDe): string[] => [...new Set(ligados.flatMap((efeito) => verboDaVolta(efeito, nomeDe(efeito)) ?? []))]
+
+function fraseDoDeNovo(deNovo: DeNovoDaLista, verbos: readonly string[]): string {
   if (deNovo === 'nada') return 'nada'
   if (deNovo === 'repete') return 'faz tudo de novo'
-  const verbos = verbosDaVolta(ligados)
   // Sem nada que volte, puxar de novo refaz a ida (`planoDoToque`).
   return verbos.length === 0 ? 'faz tudo de novo' : juntarNaFrase(verbos)
 }
@@ -196,14 +202,15 @@ function fraseDoDeNovo(deNovo: DeNovoDaLista, ligados: readonly EfeitoDaAutomaca
  * A FRASE DA LISTA, como a ficha a mostra: "Ao puxar: fechar a Grande Comporta. Puxar de novo: abre." Só os efeitos
  * ligados entram; `nomeDe` dá o nome de cada alvo (nulo = sumiu). `enquanto` = a placa que volta quando o peso sai: "Quando o peso sai: fecha."
  */
-export function fraseDaLista(automacao: AutomacaoDoAcionavel | undefined, nomeDe: (efeito: EfeitoDaAutomacao) => NomeNaFrase | null, gesto: GestoDoAcionavel = 'puxar', enquanto = false): string {
+export function fraseDaLista(automacao: AutomacaoDoAcionavel | undefined, nomeDe: NomeDe, gesto: GestoDoAcionavel = 'puxar', enquanto = false): string {
   const efeitos = automacao?.efeitos ?? []
   const ligados = efeitos.filter((efeito) => efeito.ligado)
   if (efeitos.length === 0) return `Ao ${gesto}: nada ainda.`
   if (ligados.length === 0) return `Ao ${gesto}: nada (os eventos estão desligados).`
   const ida = juntarNaFrase(ligados.map((efeito) => efeitoNaLista(efeito, nomeDe(efeito))))
-  if (enquanto) return `Ao ${gesto}: ${comPontoFinal(ida)} Quando o peso sai: ${comPontoFinal(juntarNaFrase(verbosDaVolta(ligados)) || 'nada muda')}`
-  return `Ao ${gesto}: ${comPontoFinal(ida)} ${comMaiuscula(gesto)} de novo: ${comPontoFinal(fraseDoDeNovo(automacao?.deNovo ?? 'volta', ligados))}`
+  const volta = verbosDaVolta(ligados, nomeDe)
+  if (enquanto) return `Ao ${gesto}: ${comPontoFinal(ida)} Quando o peso sai: ${comPontoFinal(juntarNaFrase(volta) || 'nada muda')}`
+  return `Ao ${gesto}: ${comPontoFinal(ida)} ${comMaiuscula(gesto)} de novo: ${comPontoFinal(fraseDoDeNovo(automacao?.deNovo ?? 'volta', volta))}`
 }
 
 const base = (id: string) => ({ ligado: true, alvo: id }) as const

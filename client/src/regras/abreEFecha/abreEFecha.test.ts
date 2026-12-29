@@ -11,6 +11,7 @@ import { caminhoConhecido } from '../../lib/knownPath'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { AbreEFecha, MapData, MovimentoDaFicha, Prop, RegionPoint, TipoMobilia, Token, Wall } from '../../types/map'
+import { aplicadorDaAutomacao, novoMundo } from '../automacao'
 import { mapaParaAndarDaFicha, paredesParaAndarDaFicha } from '../movimento/paredes'
 import { pecasComFichaDentro } from './quemEstaDentro'
 import { passagemFechada } from './estado'
@@ -132,6 +133,9 @@ describe('a grade, a jaula e o portão', () => {
     const erguida = (map: MapData): boolean => passagemFechada(map.props[0])
     const espera = comPassagemNoMapa(baixada(), 'ponteLevadica', false)
     expect([erguida(espera), espera.props[0].abreEFecha, comEsperasDaPonte(espera) === espera]).toEqual([false, { espera: true }, true])
+    // Quem a segura baixada agora (a alavanca, a placa) devolve a ponte erguida: é o que o mestre já tinha mandado.
+    const aEspera = novoMundo(espera, 0, { estados: [], cronometros: [] })
+    expect(aplicadorDaAutomacao.valorDeAgora({ ligado: true, tipo: 'passagem', alvo: 'ponteLevadica', valor: 'abrir' }, aEspera)).toBe('fechada')
     const vazia = comEsperasDaPonte({ ...espera, tokens: [ficha(de)] })
     expect([erguida(vazia), vazia.props[0].abreEFecha]).toEqual([true, {}])
     // Quem voa não está em cima. Com a chave do mestre, ela sobe e leva a ficha para a margem.

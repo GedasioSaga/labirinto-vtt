@@ -1,4 +1,5 @@
 import type { Prop } from '../../types/map'
+import { passagemFechada } from './estado'
 import { pecaQueAbre } from './tabela'
 
 /** O que a jogadora lê quando a peça não se move. O nome da chave não aparece: seria o mestre contando o segredo. */
@@ -22,6 +23,24 @@ export const textoDaRecusaNaPassagem = (motivo: keyof typeof RECUSAS): string =>
 export const nomeDaPassagem = (prop: Pick<Prop, 'mobilia'>): string => pecaQueAbre(prop.mobilia)?.nome ?? 'a passagem'
 
 export const verboDaPassagem = (prop: Pick<Prop, 'mobilia'>, abrir: boolean): string => `${palavrasDaPassagem(prop)[abrir ? 'abrir' : 'fechar']} ${nomeDaPassagem(prop)}`
+
+/** O que o clique do mestre faz agora: abre a fechada, fecha a aberta, e a ponte que espera esvaziar desiste de subir. */
+export function verboDaPassagemAgora(prop: Prop): string {
+  if (prop.abreEFecha?.espera !== true) return verboDaPassagem(prop, passagemFechada(prop))
+  return `Desistir de ${palavrasDaPassagem(prop).fechar.toLowerCase()} ${nomeDaPassagem(prop)}`
+}
+
+/** Os verbos da frase "Ao acionar" para a peça que não "abre" nem "fecha"; `undefined` = os de sempre. */
+export interface VerbosNaFrase {
+  readonly abrir: string
+  readonly fechar: string
+  readonly abre: string
+  readonly fecha: string
+}
+export function verbosNaFrase(prop: Pick<Prop, 'mobilia'>): VerbosNaFrase | undefined {
+  const palavras = pecaQueAbre(prop.mobilia)?.palavras
+  return palavras === undefined ? undefined : { abrir: palavras.abrir.toLowerCase(), fechar: palavras.fechar.toLowerCase(), abre: palavras.abre, fecha: palavras.fecha }
+}
 
 /** "A grade", "A ponte", para começar a frase. */
 export function passagemNoComeco(prop: Pick<Prop, 'mobilia'>): string {

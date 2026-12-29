@@ -1,4 +1,4 @@
-import { comModoDaPlaca, comPlaca, ehPlaca, escolhasDaPlaca, placaApertada, type FeitioDaPlaca, type ModoDaPlaca } from '../../regras/placa/estado'
+import { comModoDaPlaca, comPlaca, ehPlaca, escolhasDaPlaca, placaApertada, placaLigada, type FeitioDaPlaca, type ModoDaPlaca } from '../../regras/placa/estado'
 import type { MapData, PlacaDePressao, Prop } from '../../types/map'
 import type { ContextoDaStore } from './contexto'
 
@@ -11,6 +11,8 @@ export interface AcoesDaPlaca {
   ligarPlaca: (propId: string, sim: boolean) => void
   mudarPlaca: (propId: string, troca: Partial<PlacaDePressao>, arrasto?: string) => void
   trocarFeitioDaPlaca: (propId: string, feitio: FeitioDaPlaca) => void
+  /** Solta ou afundada, só no desenho da que não funciona: na ligada quem manda é o peso. */
+  desenharPlaca: (propId: string, afundada: boolean) => void
   trocarModoDaPlaca: (propId: string, modo: ModoDaPlaca) => void
   /** A de uma vez só volta a valer: quem estiver em cima a afunda de novo quando sair e voltar. */
   rearmarPlaca: (propId: string) => void
@@ -38,6 +40,7 @@ export function criarFatiaDaPlaca(ctx: ContextoDaStore): AcoesDaPlaca {
     ligarPlaca: (propId, sim) => mudar(propId, (prop) => comEscolhas(prop, { desligada: sim ? undefined : true })),
     mudarPlaca: (propId, troca, arrasto) => mudar(propId, (prop) => comEscolhas(prop, troca), arrasto === undefined ? undefined : `placa-${arrasto}-${propId}`),
     trocarFeitioDaPlaca: (propId, feitio) => mudar(propId, (prop) => comPlaca(prop, placaApertada(prop), feitio)),
+    desenharPlaca: (propId, afundada) => mudar(propId, (prop) => (placaLigada(prop) ? prop : comPlaca(prop, afundada))),
     trocarModoDaPlaca: (propId, modo) => mudar(propId, (prop) => comModoDaPlaca(prop, modo)),
     rearmarPlaca: (propId) => mudar(propId, rearmada),
   }

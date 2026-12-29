@@ -5,7 +5,7 @@
  */
 import { useId, useState } from 'react'
 import { ATE_DA_ENCHENTE, ATRASO_S, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO } from '../../regras/automacao/limites'
-import { comMaiuscula, partesDoEfeito, tempoNaFrase, verboSeguinte } from '../../regras/automacao/frases'
+import { comMaiuscula, tempoNaFrase, verboSeguinte } from '../../regras/automacao/frases'
 import { limitarNaFaixa, type Faixa } from '../../regras/faixa'
 import { useMapStore, type AcionavelDoMapa } from '../../stores/mapStore'
 import type { EfeitoDaAutomacao } from '../../types/map'
@@ -67,6 +67,8 @@ export interface LinhaDoEfeitoProps {
   /** O verbo e o resto da frase, já com o nome do alvo. */
   verbo: string
   resto: string
+  /** O verbo que o botão põe no lugar, como se fala deste alvo; vazio = o evento não troca de verbo. */
+  proximo: string
   estados: readonly EstadoDoMundo[]
   /** Fatia d2: os estados e os relógios pelo nome, para os campos dos eventos de fora do mapa. */
   nomes: NomesDaFicha
@@ -75,13 +77,13 @@ export interface LinhaDoEfeitoProps {
 /** Os eventos que não se apontam no mapa ganham campos embaixo da linha (fatia d2). */
 const TIPOS_DE_FORA: ReadonlySet<EfeitoDaAutomacao['tipo']> = new Set(['estado', 'relogio', 'avisar'])
 
-export function LinhaDoEfeito({ acionavel, indice, efeito, verbo, resto, estados, nomes }: LinhaDoEfeitoProps) {
+export function LinhaDoEfeito({ acionavel, indice, efeito, verbo, resto, proximo, estados, nomes }: LinhaDoEfeitoProps) {
   const ids = useId()
   const [aberta, setAberta] = useState(false)
   const store = useMapStore.getState
   const trocar = (novo: EfeitoDaAutomacao, juntar?: string) => store().trocarEfeito(acionavel, indice, novo, juntar)
   const seguinte = verboSeguinte(efeito)
-  const proximoVerbo = seguinte === null ? null : comMaiuscula(partesDoEfeito(seguinte, null).verbo)
+  const proximoVerbo = comMaiuscula(proximo)
   const Verbo = comMaiuscula(verbo)
   const frase = `${Verbo} ${resto}`
   const estadoDoSoSe = efeito.soSe === undefined ? undefined : estados.find((e) => e.id === efeito.soSe?.estadoId)

@@ -10,6 +10,7 @@ import { versoesDoMovel } from '../../lib/mobilia/versoes'
 import type { EfeitoDaAutomacao, MapData, Prop } from '../../types/map'
 import { nomeDaPorta, salaEm } from '../mundoQueMuda'
 import { pecaQueAbre } from '../abreEFecha/tabela'
+import { verbosNaFrase } from '../abreEFecha/textos'
 import { ehRalo } from '../ralo'
 import type { GestoDoAcionavel, NomeNaFrase } from './frases'
 
@@ -75,7 +76,9 @@ export function nomeDoAlvo(map: MapData, efeito: EfeitoDaAutomacao, fora: NomesD
     }
     case 'passagem': {
       const prop = map.props.find((p) => p.id === efeito.alvo)
-      return prop === undefined || pecaQueAbre(prop.mobilia) === undefined ? null : nomeDoObjeto(prop)
+      if (prop === undefined || pecaQueAbre(prop.mobilia) === undefined) return null
+      const verbos = verbosNaFrase(prop)
+      return { ...nomeDoObjeto(prop), ...(verbos === undefined ? {} : { verbos }) }
     }
     case 'versao': {
       const prop = map.props.find((p) => p.id === efeito.alvo)

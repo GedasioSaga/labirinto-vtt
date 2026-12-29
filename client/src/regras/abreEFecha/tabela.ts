@@ -27,6 +27,9 @@ interface PalavrasDaPeca {
   readonly fechar: string
   readonly abriu: string
   readonly fechou: string
+  /** O que ela faz sozinha, na frase da lista "Ao acionar": "Quando o peso sai: ergue." */
+  readonly abre: string
+  readonly fecha: string
 }
 
 export interface PecaQueAbre extends ParDeVersoes {
@@ -205,7 +208,7 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
       { nome: 'De rua', aberta: 'erguida', fechada: 'abaixada' },
       { nome: 'De trem', aberta: 'deTremErguida', fechada: 'deTrem' },
     ],
-    palavras: { aberta: 'Erguida', fechada: 'Abaixada', abrir: 'Erguer', fechar: 'Abaixar', abriu: 'ergueu', fechou: 'abaixou' },
+    palavras: { aberta: 'Erguida', fechada: 'Abaixada', abrir: 'Erguer', fechar: 'Abaixar', abriu: 'ergueu', fechou: 'abaixou', abre: 'ergue', fecha: 'abaixa' },
     peloLadoMaior: true,
     leve: true,
     largura: 3,
@@ -220,7 +223,7 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
   ponteLevadica: {
     aberta: 'baixada',
     fechada: 'erguida',
-    palavras: { aberta: 'Baixada', fechada: 'Erguida', abrir: 'Baixar', fechar: 'Erguer', abriu: 'baixou', fechou: 'ergueu' },
+    palavras: { aberta: 'Baixada', fechada: 'Erguida', abrir: 'Baixar', fechar: 'Erguer', abriu: 'baixou', fechou: 'ergueu', abre: 'baixa', fecha: 'ergue' },
     peloLadoMaior: true,
     naoFechaComGente: true,
     largura: 3,

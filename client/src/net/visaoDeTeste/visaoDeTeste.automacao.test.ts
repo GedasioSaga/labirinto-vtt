@@ -34,6 +34,8 @@ const LISTA: AutomacaoDoAcionavel = {
 }
 
 const painel: Prop = { id: PAINEL, src: '', x: ANA.x + 50, y: ANA.y, width: 50, height: 50, linkedMapPath: null, mobilia: 'painelDeValvulas', automacao: LISTA }
+/** A PLACA DE PRESSÃO à esquerda dela (29/12/2026): enquanto há peso, a luz do laboratório fica acesa. */
+const placa: Prop = { ...painel, id: 'placa-do-lab', x: ANA.x - GRADE, mobilia: 'placaDePressao', placa: {}, automacao: { ...LISTA, efeitos: [{ ligado: true, tipo: 'luz', alvo: LUZ, valor: 'acender' }] } }
 const luz: Light = { id: LUZ, x: ANA.x, y: ANA.y - 50, radius: 150, color: '#ffcc66', intensity: 1 }
 const poco: Agua = { id: POCO, tipo: 'lago', pontos: [{ x: 300, y: 50 }, { x: 400, y: 50 }, { x: 400, y: 150 }, { x: 300, y: 150 }], cor: '#2f7f8f' }
 
@@ -80,7 +82,7 @@ describe('a lista "Ao acionar" na Visão de jogador', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     carregarMesaDeDuasCenas()
     const lab = useMapStore.getState().map
-    useMapStore.setState({ map: { ...lab, props: [painel], lights: [luz], aguas: [poco] } })
+    useMapStore.setState({ map: { ...lab, props: [painel, placa], lights: [luz], aguas: [poco] } })
     bancada = criarBancada()
   })
 
@@ -90,7 +92,7 @@ describe('a lista "Ao acionar" na Visão de jogador', () => {
     vi.useRealTimers()
   })
 
-  it('a porta abre e a luz apaga na hora, a água sobe depois do atraso, só no mundo do teste', async () => {
+  it('a porta abre e a luz apaga na hora, a água sobe depois do atraso, a placa vale enquanto ela pisa, só no mundo do teste', async () => {
     const mapaDoEditor = useMapStore.getState().map
     const aventura = useAdventureStore.getState().adventure
     const cronometros = useCronometroStore.getState().lista
@@ -104,6 +106,12 @@ describe('a lista "Ao acionar" na Visão de jogador', () => {
 
     await vi.advanceTimersByTimeAsync(ATRASO_S * MS_POR_S + MS_POR_S)
     await vi.waitFor(() => expect(vistoPelaJogadora(conexao).poco).toBe('alta'))
+
+    // Ela pisa na placa: a luz acende, e apaga de novo quando ela sai.
+    for (const [x, acesa] of [[placa.x, true], [ANA.x, false]] as const) {
+      expect(conexao.requestMove(ANA.id, x, ANA.y)).toBe(true)
+      await vi.waitFor(() => expect(vistoPelaJogadora(conexao).luzAcesa).toBe(acesa))
+    }
 
     // VAZAMENTO: nada do teste tocou o jogo de verdade.
     expect(useMapStore.getState().map).toBe(mapaDoEditor)

@@ -3,11 +3,14 @@
  * jogadores a veem e o som. O que ela faz é a seção "Ao acionar", logo abaixo, a mesma da alavanca.
  */
 import { useId } from 'react'
+import { juntarNaFrase } from '../../regras/automacao/frases'
 import { FEITIOS_DA_PLACA, feitioDaPlaca, modoDaPlaca, placaApertada, placaGasta, placaLigada, type FeitioDaPlaca, type ModoDaPlaca } from '../../regras/placa/estado'
+import { pesosNaPlaca } from '../../regras/placa/pesos'
 import { useMapStore } from '../../stores/mapStore'
-import type { PlacaDePressao, Prop } from '../../types/map'
+import type { MapData, PlacaDePressao, Prop } from '../../types/map'
 import { CampoSeg } from '../grimorio/CampoSeg'
 import { Toggle } from '../Toggle'
+import { ehFichaDeJogador } from '../vida/soltarJeito'
 
 const MODOS: readonly { valor: ModoDaPlaca; rotulo: string }[] = [
   { valor: 'enquanto', rotulo: 'Enquanto há peso' },
@@ -25,8 +28,23 @@ const QUEM: readonly { chave: 'semJogadores' | 'semNpcs' | 'semVeiculos' | 'semO
   { chave: 'semJogadores', rotulo: 'Jogadores' },
   { chave: 'semNpcs', rotulo: 'NPCs' },
   { chave: 'semVeiculos', rotulo: 'Veículos' },
-  { chave: 'semObjetos', rotulo: 'Objetos empurrados' },
+  { chave: 'semObjetos', rotulo: 'Objetos em cima' },
 ]
+
+const NOMES_NA_FICHA = 3
+
+/** "Ana e barril", "Ana, Beto, barril e mais 2": quem segura a placa agora; vazio = ninguém. */
+function quemPesaAgora(map: MapData, prop: Prop): string {
+  const nomes = pesosNaPlaca(map, prop, ehFichaDeJogador).map(({ nome }) => (nome === '' ? 'alguém sem nome' : nome))
+  return juntarNaFrase(nomes.length <= NOMES_NA_FICHA ? nomes : [...nomes.slice(0, NOMES_NA_FICHA), `mais ${nomes.length - NOMES_NA_FICHA}`])
+}
+
+function comoEsta(prop: Prop, emCima: string): string {
+  if (!placaLigada(prop)) return 'Só enfeita: ninguém a afunda.'
+  if (placaGasta(prop)) return 'Já funcionou, e fica afundada.'
+  if (!placaApertada(prop)) return 'Agora: solta. Quem voa não pesa.'
+  return `Agora: afundada.${emCima === '' ? '' : ` Em cima: ${emCima}.`}`
+}
 
 export interface PlacaDoObjetoProps {
   prop: Prop
@@ -36,8 +54,9 @@ export interface PlacaDoObjetoProps {
 
 export function PlacaDoObjeto({ prop, esconder }: PlacaDoObjetoProps) {
   const ids = useId()
-  const { ligarPlaca, mudarPlaca, trocarFeitioDaPlaca, trocarModoDaPlaca, rearmarPlaca } = useMapStore.getState()
+  const { ligarPlaca, mudarPlaca, trocarFeitioDaPlaca, desenharPlaca, trocarModoDaPlaca, rearmarPlaca } = useMapStore.getState()
   const ligada = placaLigada(prop)
+  const emCima = useMapStore(({ map }) => (ligada ? quemPesaAgora(map, prop) : ''))
   const placa: PlacaDePressao = prop.placa ?? {}
   const modo = modoDaPlaca(prop)
   const gasta = placaGasta(prop)
@@ -52,7 +71,7 @@ export function PlacaDoObjeto({ prop, esconder }: PlacaDoObjetoProps) {
     <section className="lb-section">
       <Toggle label="Funciona" checked={ligada} describedBy={`${ids}-liga`} onChange={(sim) => ligarPlaca(prop.id, sim)} />
       <p className="lb-field__hint" id={`${ids}-liga`}>
-        {!ligada ? 'Só enfeita: ninguém a afunda.' : gasta ? 'Já funcionou, e fica afundada.' : placaApertada(prop) ? 'Agora: afundada.' : 'Agora: solta. Quem voa não pesa.'}
+        {comoEsta(prop, emCima)}
       </p>
       <CampoSeg<FeitioDaPlaca>
         rotulo="Feitio"
@@ -61,6 +80,17 @@ export function PlacaDoObjeto({ prop, esconder }: PlacaDoObjetoProps) {
         valor={feitioDaPlaca(prop).id}
         onChange={(feitio) => trocarFeitioDaPlaca(prop.id, feitio)}
       />
+      {!ligada && (
+        <CampoSeg<'solta' | 'afundada'>
+          rotulo="Desenho"
+          opcoes={[
+            { valor: 'solta', rotulo: 'Solta' },
+            { valor: 'afundada', rotulo: 'Afundada' },
+          ]}
+          valor={placaApertada(prop) ? 'afundada' : 'solta'}
+          onChange={(desenho) => desenharPlaca(prop.id, desenho === 'afundada')}
+        />
+      )}
       {ligada && (
         <>
           {gasta && (

@@ -1,6 +1,6 @@
 /**
  * A PLACA DE PRESSÃO (29/12/2026): o feitio, o estado (solta ou afundada), quando funciona e a leitura do disco. Quem pesa nela mora em
- * `pesos.ts`; quem vigia o mapa e roda a lista "Ao acionar" é `doApp/placaNoApp.ts`. A placa NÃO se toca com a mão: ela não está em
+ * `pesos.ts`; quem vigia o mapa e roda a lista "Ao acionar" é `net/vigiaDasPlacas.ts`. A placa NÃO se toca com a mão: ela não está em
  * `objetoMudaOMundo` (o que a jogadora aciona encostada), só em `objetoComLista`, que é do mestre.
  *
  * A escondida é só mais um feitio (uma junta fina no piso) num objeto com `secret`: o recorte dela já não leva nada até o mestre revelar

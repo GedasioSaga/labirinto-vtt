@@ -31,6 +31,7 @@ import {
   rodarPassoAtrasado,
   rodarToque,
   type AcionavelNoMapa,
+  type AplicadorDeEfeitos,
   type MundoDaAutomacao,
   type PassoDoPlano,
   type PlanoDoToque,
@@ -41,6 +42,8 @@ import type { ToqueDaAutomacao } from './hostSession'
 import type { AutomacaoFeita, AvisoDaAutomacao, PreviaDaAutomacao, RodadaDaAutomacao, SomDoAviso } from './ponte/automacaoNaPonte'
 import type { PedidoDeEco } from './ponte/ecoNaPonte'
 import { semQuemVaiNoTunel } from '../regras/ferrovia/naCena'
+import { ehPlaca, modoDaPlaca } from '../regras/placa/estado'
+import { aplicadorDaPlaca, outraPlacaSegura } from '../regras/placa/seguram'
 
 /** Onde o acionável está: a cena aberta (`sceneId` ausente) ou uma de fundo já carregada. */
 export interface OndeAcionar {
@@ -85,8 +88,8 @@ export interface MotorDaAutomacao {
   rodar(onde: OndeAcionar, modo: ModoDoMapa, fixas: ReadonlySet<string>, aoRodar: AoRodar): AutomacaoFeita | null
   /** A PLACA DE PRESSÃO "enquanto há peso": a ida, mesmo com a marca de uma ida antiga. `null` = nada a rodar. */
   apertar(onde: OndeAcionar, fixas: ReadonlySet<string>, aoRodar: AoRodar): AutomacaoFeita | null
-  /** O peso saiu: o que ainda não rodou não roda mais, e o que rodou volta na hora, com o eco. */
-  soltar(onde: OndeAcionar, fixas: ReadonlySet<string>, aoRodar: AoRodar): void
+  /** O peso saiu: o que ainda não rodou não roda mais, e o que rodou volta na hora, com o eco. Devolve quantas coisas voltaram. */
+  soltar(onde: OndeAcionar, fixas: ReadonlySet<string>, aoRodar: AoRodar): number
 }
 
 const MS_POR_S = 1000
@@ -134,6 +137,15 @@ interface Entrega {
   relogios: ReturnType<typeof relogiosDaLista>
   /** O Desfazer: a porta que volta ao que era não ecoa, nem nos passos com atraso dela. */
   semEco?: true
+  /** O peso saiu da placa: o que outra placa ainda segura fica como está. O Desfazer do mestre desfaz assim mesmo. */
+  soltando?: true
+}
+
+/** Quem mexe no mundo por esta lista: na placa "enquanto há peso", olhando também o que as outras placas seguram. */
+function aplicadorDa({ onde: { acionavel }, soltando }: Entrega, map: MapData, sentido: PlanoDoToque['sentido']): AplicadorDeEfeitos<MundoDaAutomacao> | undefined {
+  if (acionavel.tipo !== 'objeto' || (sentido === 'volta' && soltando !== true)) return undefined
+  const placa = map.props.find((p) => p.id === acionavel.id)
+  return placa !== undefined && ehPlaca(placa) && modoDaPlaca(placa) === 'enquanto' ? aplicadorDaPlaca(placa.id) : undefined
 }
 
 export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
@@ -195,8 +207,9 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
     const map = dono.mapaDaCena(entrega.onde.sceneId)
     if (map === null) return
     const antes = mundoDeAgora(map)
-    const depois = rodarPassoAtrasado(entrega.onde.acionavel, passo, antes)
-    const refazer = (m: MapData) => rodarPassoAtrasado(entrega.onde.acionavel, passo, { ...antes, mapa: m }).mapa
+    const aplicador = aplicadorDa(entrega, map, passo.sentido)
+    const depois = rodarPassoAtrasado(entrega.onde.acionavel, passo, antes, aplicador)
+    const refazer = (m: MapData) => rodarPassoAtrasado(entrega.onde.acionavel, passo, { ...antes, mapa: m }, aplicador).mapa
     entregarRodada(entrega, antes, depois, refazer, 'jogador')
   }
 
@@ -207,10 +220,11 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
     const automacao = automacaoNoMapa(map, entrega.onde.acionavel)
     if (automacao === undefined) return false
     const antes = mundoDeAgora(map)
-    const feito = rodarToque(entrega.onde.acionavel, automacao, plano, antes)
+    const aplicador = aplicadorDa(entrega, map, plano.sentido)
+    const feito = rodarToque(entrega.onde.acionavel, automacao, plano, antes, aplicador)
     const refazer = (m: MapData) => {
       const lista = automacaoNoMapa(m, entrega.onde.acionavel)
-      return lista === undefined ? m : rodarToque(entrega.onde.acionavel, lista, plano, { ...antes, mapa: m }).mundo.mapa
+      return lista === undefined ? m : rodarToque(entrega.onde.acionavel, lista, plano, { ...antes, mapa: m }, aplicador).mundo.mapa
     }
     entregarRodada(entrega, antes, feito.mundo, refazer, modoDoMapa)
     for (const passo of feito.depois) entrega.relogios.depois(passo.atrasoS * MS_POR_S, () => rodarDepois(entrega, passo))
@@ -269,15 +283,16 @@ export function criarMotorDaAutomacao(dono: DonoDoMundo): MotorDaAutomacao {
     },
     soltar(onde, fixas, aoRodar) {
       const map = dono.mapaDaCena(onde.sceneId)
-      if (map === null) return
+      if (map === null) return 0
       seguros.get(chaveDo(map, onde))?.cancelar()
       seguros.delete(chaveDo(map, onde))
       const automacao = automacaoNoMapa(map, onde.acionavel)
       // Desfeita pelo mestre, ou nunca rodada: não há o que voltar.
-      if (automacao?.puxada !== true) return
+      if (automacao?.puxada !== true) return 0
       // Sem nada que volte, o plano vazio só tira a marca.
       const volta = planoDoDesfazer(automacao) ?? { sentido: 'volta' as const, aprovar: false, passos: [] }
-      rodarPlano({ onde, fixas, aoRodar, relogios: relogiosDaLista(dono.esperar) }, volta, 'jogador')
+      if (!rodarPlano({ onde, fixas, aoRodar, relogios: relogiosDaLista(dono.esperar), soltando: true }, volta, 'jogador')) return 0
+      return volta.passos.filter(({ efeito }) => !outraPlacaSegura(map, onde.acionavel.id, efeito)).length
     },
     previa(onde) {
       const agora = planoDeAgora(onde)

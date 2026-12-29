@@ -61,12 +61,13 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
             <span className="lb-label" id={`${ids}-estado`}>
               Agora
             </span>
+            {/* Esperando esvaziar, ela ainda está baixada: tocar em "Erguida" de novo mantém a espera, e em "Baixada" desiste. */}
             <div className="lb-seg" role="radiogroup" aria-labelledby={`${ids}-estado`}>
               {([
                 [palavras.aberta, false],
                 [palavras.fechada, true],
               ] as const).map(([rotulo, valor]) => (
-                <button key={rotulo} type="button" role="radio" aria-checked={fechada === valor} disabled={quebrada} className="lb-seg__option" onClick={() => fechada !== valor && mover(prop.id)}>
+                <button key={rotulo} type="button" role="radio" aria-checked={fechada === valor} disabled={quebrada} className="lb-seg__option" onClick={() => (fechada !== valor) !== espera && mover(prop.id)}>
                   {rotulo}
                 </button>
               ))}
