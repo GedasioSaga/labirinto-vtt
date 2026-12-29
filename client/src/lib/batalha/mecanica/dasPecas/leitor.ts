@@ -75,6 +75,7 @@ export const ONDE: Readonly<Record<FamiliaDaPeca, string>> = {
   seloPelasRespostas: 'o Selo pelas respostas',
   ligada: 'o Liga à mão',
   reageComoSempre: 'o Reage como sempre',
+  dePe: 'o De pé',
 }
 
 /** O filtro de golpe da peça (o mesmo leitor do acumulador); torto = a peça inteira é inválida. */

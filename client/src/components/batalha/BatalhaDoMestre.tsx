@@ -11,6 +11,7 @@ import { acoesDaCarta, sugestaoParaNpc } from '../../lib/batalha/golpe'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
 import { soOMestreReage } from '../../lib/batalha/mecanicasAMao'
+import { seloDePeDe, travaDaQueda } from '../../lib/batalha/queda'
 import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
@@ -44,6 +45,7 @@ import { LembretesDaMarca, marcaNaTela, type MarcaNaTela } from './LembretesDaMa
 import { LembretesDaPassiva, PassivasDaFicha, lembreteDaRegraNaTela, lembretesNaTela, passivasNaCena, recursosParaSair, type LembreteNaTela } from './PassivasDaBatalha'
 import { ReacoesPendentes, type PendenteNaTela } from './ReacoesPendentes'
 import { ReacaoNoCentro } from './ReacaoNoCentro'
+import { QuedasDosJogadores } from './QuedasDoMestre'
 import { useReacaoNoCentro } from './centroDaReacao'
 import { SeloDialog } from './SeloDialog'
 import { type Mesa, useMesa, ehDoMestre } from './daBatalhaDoMestre/mesa'
@@ -203,7 +205,7 @@ function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras 
   const { personagens } = mesa
   const personagem = carta.personagemId === null ? null : (personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
   const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
-  const trava = travaDoToken(turnos.selos, carta.tokenId)
+  const trava = travaDoToken(turnos.selos, carta.tokenId) ?? travaDaQueda(turnos.quedas, carta.personagemId)
   // Fora da vez: a ação da vez não conta (`acoes` null), como no contra-ataque do jogador.
   const { armas, habilidades } = golpesDoContraDoNpc(mesa, turnos, carta, personagem)
   return (
@@ -274,7 +276,7 @@ function MenuDaVezDoNpc({
   const { trava, habilidades, armas, formas, itens } = golpesDaVezDoNpc(mesa, turnos, carta, personagem, acoes)
   const passivas = passivasNaCena(personagem, sistema, turnos, tokenId)
   // Achado 6: a sugestão do app chega ao menu do centro (a marca na tira e o alvo já marcado na mira).
-  const sugestao = personagem === null ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos: tokensCaidos(turnos.cartas, personagens, sistema) })
+  const sugestao = personagem === null ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos: tokensCaidos(turnos, personagens, sistema) })
   // Conserto de 19/11: o contra-ataque que o próprio NPC da vez guarda entra no menu dele ("Contra-ataque · Guardado"), como no jogador.
   const guardados = (turnos.contras ?? []).filter((contra) => contra.tokenId === tokenId)
   const golpesDoContra = guardados.length === 0 ? undefined : golpesDoContraDoNpc(mesa, turnos, carta, personagem)
@@ -559,7 +561,12 @@ export function BatalhaDoMestre({ sceneKey, onDialogo, comAMesa = false }: { sce
       <InvocacoesPendentes sceneKey={sceneKey} itens={pendenciasDeInvocacao} onCancelar={pedidos.cancelarInvocacao} />
     </>
   )
-  const reacoes = <ReacoesPendentes itens={pendentes} onPedir={pedidos.reagir} onTrocarPerfurante={pedidos.trocarPerfurante} />
+  const reacoes = (
+    <>
+      <QuedasDosJogadores mesa={mesa} pedidos={pedidos} />
+      <ReacoesPendentes itens={pendentes} onPedir={pedidos.reagir} onTrocarPerfurante={pedidos.trocarPerfurante} />
+    </>
+  )
   if (carta === null)
     return (
       <>
@@ -642,7 +649,7 @@ export function BatalhaDoMestre({ sceneKey, onDialogo, comAMesa = false }: { sce
 
   const { trava, habilidades, armas, formas, itens } = golpesDaVezDoNpc(mesa, turnos, carta, personagem, acoes)
   const soSeNoAlvo = soSeNoAlvoDoMestre(mesa, turnos, carta, personagem)
-  const caidos = tokensCaidos(turnos.cartas, personagens, sistema)
+  const caidos = tokensCaidos(turnos, personagens, sistema)
   const sugestao = personagem === null ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos })
   const equipe = carta.personagemId === null ? null : equipeDe(carta.personagemId, equipes)
   const agir = (pedido: PedidoDeAcao) => pedidos.agir(vez, pedido)
@@ -747,6 +754,9 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
     const vidas = vidasDaCena(fichas, personagens, sistemaPorId(biblioteca, sistemaId) ?? null)
     return (tokenId: string) => vidas.get(tokenId) ?? null
   }, [fichas, personagens, biblioteca, sistemaId])
+  // A peça "De pé": quem tem o selo não tomba no mapa, mesmo com 0 de vida.
+  const selos = turnos?.selos
+  const segura = useMemo(() => (tokenId: string) => seloDePeDe(selos, tokenId) !== null, [selos])
   const carta = turnos === undefined ? null : cartaDaVez(turnos)
   const vez =
     carta === null || turnos === undefined
@@ -762,7 +772,7 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
           ...(carta.bando === undefined ? { tokenId: carta.tokenId } : {}),
         }
   // D7: `cameraSegue` fica ausente de propósito: ausente = a chave guardada neste computador (`BotaoDaCameraDaBatalha`), lida na hora.
-  return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} />
+  return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} segura={segura} />
 }
 
 /** Os diálogos do mestre (menu da carta e painel da vez). */

@@ -13,7 +13,7 @@ import { acoesParaJogador, fichaMinha, meusNoCombate } from './daVista/meusNoCom
 import { contrasParaJogador, golpesParaJogador, reacoesParaJogador } from './daVista/golpes'
 import { cartasDaLuta, nomesDeTrabalho } from './daVista/nomesDeTrabalho'
 import { trocaDeNomes } from './nomesParaOJogador'
-export { TEXTO_DA_AJUDA_MAX, AJUDAS_PARA_JOGADOR_MAX, INVOCACOES_DO_DONO_MAX, CARTAS_PARA_JOGADOR_MAX, NOME_NA_CARTA_MAX, MEUS_NO_COMBATE_MAX, CARTOES_NO_COMBATE_MAX, ATACANTE_FORA_DA_VISTA, ATACANTE_SEM_NOME, APARENCIAS_MAX } from './daVista/tipos'
+export { TEXTO_DA_AJUDA_MAX, AJUDAS_PARA_JOGADOR_MAX, INVOCACOES_DO_DONO_MAX, CARTAS_PARA_JOGADOR_MAX, NOME_NA_CARTA_MAX, MEUS_NO_COMBATE_MAX, CARTOES_NO_COMBATE_MAX, TECNICAS_DA_QUEDA_MAX, ATACANTE_FORA_DA_VISTA, ATACANTE_SEM_NOME, APARENCIAS_MAX } from './daVista/tipos'
 export type { LadoNaCarta, CartaParaJogador, EscolhaDeCompanionsParaJogador, VidaNaCarta, MembroNoComando, ComandoDoBando, BandoParaJogador, MembroDoBandoParaJogador, SeloParaJogador, SaidaParaJogador, EstadoParaJogador, AcoesParaJogador, AjudaParaJogador, CombateParaJogador, MarcaParaJogador, FormaEsperandoOMestre, InvocacaoDoDono, ReacaoParaJogador, AlvoParaJogador, GolpeParaJogador, ContraParaJogador, EfeitoParaJogador, ContextoDoJogador } from './daVista/tipos'
 export { cartasComAsCriadas, selosParaOBonus, NOME_DO_BANDO_FORA_DA_VISTA } from './daVista/cartas'
 export { ACUMULADORES_DO_DONO_MAX, CHAVE_DA_SUBIDA_MAX } from './daVista/meusNoCombate'
@@ -66,7 +66,7 @@ export { efeitosParaJogador } from './daVista/efeitos'
 
 export function vistaParaJogador(cena: BatalhaEmTurnos, ctx: ContextoDoJogador): EstadoParaJogador {
   const { turnos } = cena
-  const caidos = tokensCaidos(turnos.cartas, ctx.personagens, ctx.sistema)
+  const caidos = tokensCaidos(turnos, ctx.personagens, ctx.sistema)
   const cartas: CartaParaJogador[] = []
   // O id real de cada carta que sai → o id com que ela sai (o do bando com o dono fora da vista é outro).
   const idNoFio = new Map<string, string>()

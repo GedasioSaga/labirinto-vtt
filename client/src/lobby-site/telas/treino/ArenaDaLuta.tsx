@@ -48,7 +48,7 @@ import './arenaDaLuta.css'
  * As jogadas que a luta aceita (o resto da `ConexaoDaBatalha` a Arena do site responde sozinha).
  * `evoluir` só no treino local: entre contas o servidor recusa, e sem a função o HUD não oferece o Evoluir.
  */
-export type JogadasDaLuta = Pick<ConexaoDaBatalha, 'agir' | 'reagir' | 'passarVez' | 'escolherArmas' | 'evoluir'> & Required<Pick<ConexaoDaBatalha, 'marcar' | 'passiva'>>
+export type JogadasDaLuta = Pick<ConexaoDaBatalha, 'agir' | 'reagir' | 'passarVez' | 'escolherArmas' | 'evoluir'> & Required<Pick<ConexaoDaBatalha, 'marcar' | 'passiva' | 'queda'>>
 
 export interface ArenaDaLutaProps {
   titulo: string
@@ -185,6 +185,7 @@ export function ArenaDaLuta({ titulo, icone, fio, vista, meuLado, ehMinha, grade
       // L2 (laboratório §3.3, D7): sem o Invocar, a técnica de invocação sai apagada com o motivo do site.
       semInvocar: MOTIVO_SEM_INVOCAR_NO_SITE,
       passiva: jogadas.passiva,
+      queda: jogadas.queda,
       evoluir: jogadas.evoluir,
       marcar: (pedido) => {
         // O "Marcar" da passiva que não pede nada vai como "Passou" e vale; o "rolei fora" de um teste, não.

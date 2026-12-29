@@ -178,6 +178,7 @@ function DueloNaArena({ duelo, meuLado, conectado, ocupado, recusa, onFechar }: 
             reagir: (pedido) => jogar({ tipo: 'reagir', seq: duelo.seq, pedido }),
             passarVez: (cartaId, rodada) => jogar({ tipo: 'passar', seq: duelo.seq, vez: { cartaId, rodada } }),
             marcar: (pedido) => jogar({ tipo: 'marcar', seq: duelo.seq, pedido }),
+      queda: (pedido) => jogar({ tipo: 'queda', seq: duelo.seq, pedido }),
             escolherArmas: (personagemId, armas) => jogar({ tipo: 'armas', seq: duelo.seq, personagemId, armas }),
             passiva: (pedido) => jogar({ tipo: 'passiva', seq: duelo.seq, pedido }),
             // Sem `evoluir`: entre contas o servidor recusa (o custo é digitado e a condição é texto), e o HUD nem oferece.

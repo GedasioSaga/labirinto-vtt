@@ -43,7 +43,7 @@ import { parseCanhaoPlayerMessage } from '../protocoloDoCanhao'
 import { parseDiceRolar } from '../protocoloDosDados'
 import { parseSussurroEnviar } from '../protocoloDoSussurro'
 import { parseNarracaoSubiu } from '../protocoloDaNarracao'
-import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
+import { parseBatalhaAgir, parseBatalhaAjuda, parseBatalhaAjustar, parseBatalhaArmas, parseBatalhaCompanions, parseBatalhaContador, parseBatalhaDano, parseBatalhaDesfazer, parseBatalhaEvoluir, parseBatalhaInvocar, parseBatalhaMarcar, parseBatalhaMira, parseBatalhaPassar, parseBatalhaPassiva, parseBatalhaQueda, parseBatalhaReagir, parseBatalhaRecarregar, parseBatalhaZerarCarga } from '../protocoloDaBatalha'
 import { parseBatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
@@ -443,6 +443,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseBatalhaContador(value)
     case 'batalha.ajuda':
       return parseBatalhaAjuda(value)
+    case 'batalha.queda':
+      return parseBatalhaQueda(value)
     case 'batalha.companions':
       return parseBatalhaCompanions(value)
     case 'batalha.mira':

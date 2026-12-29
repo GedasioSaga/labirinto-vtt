@@ -48,6 +48,6 @@ describe('a mecânica 17', () => {
     }
     const passaram = Object.entries(tortas).filter(([, valor]) => lerMecanica(valor).tipo !== 'invalida').map(([nome]) => nome)
     expect(passaram).toEqual([])
-    expect(lerMecanica({ ...COMPLETA, versao: 18 }).tipo).toBe('futura')
+    expect(lerMecanica({ ...COMPLETA, versao: 19 }).tipo).toBe('futura')
   })
 })

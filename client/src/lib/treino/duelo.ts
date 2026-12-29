@@ -2,7 +2,7 @@ import { ID_DA_BATALHA_MAX, lerPedidoDeAcao, lerPedidoDeEvolucao, lerPedidoDePas
 import { criarBatalhaStore, type BatalhaDaCena, type LojaDaBatalha } from '../../stores/batalhaFabrica'
 import { CASA_DA_ARENA, centroDaCasaNaArena, type GradeDaArena } from '../arena/grade'
 import type { ParedeDoPasso } from '../batalha/blocos'
-import type { LembreteDaMarca, PedidoDeAcao, PedidoDeMarca, PedidoDePassiva } from '../batalha/combate'
+import type { LembreteDaMarca, PedidoDeAcao, PedidoDeMarca, PedidoDePassiva, RespostaDaQueda } from '../batalha/combate'
 import { ehLembreteDoSangramento } from '../batalha/condicoes'
 import { recursoDoCusto } from '../batalha/leituraDaFicha'
 import { COMO_MARCA, marcaDoToken, motivoDaMarca, passivaDaMarca } from '../batalha/marca'
@@ -306,6 +306,11 @@ function jogarNaLoja(
       // W1c (d): a store recusou sem mudar nada; o motivo é o que a mesma porta do host diz deste mesmo pedido, agora (os
       // requisitos "na reação", os selos de quem reage e a saída tirada), como o `motivoDoAgir` do caso 'agir'.
       return recusa('regra', loja.getState().motivoDoReagir(CENA_DO_DUELO, autor, refeito.pedido))
+    }
+    case 'queda': {
+      // Só quem joga a ficha que caiu responde; a técnica, o preço e se a pergunta ainda espera, a store confere.
+      if (!ehDoLado(jogada.pedido.tokenId)) return recusa('naoEDaConta')
+      return loja.getState().responderQueda(CENA_DO_DUELO, autor, jogada.pedido) ? null : recusa('regra', 'Essa pergunta já fechou, ou falta o preço da técnica')
     }
     case 'marcar': {
       // O lembrete é da ficha que atirou: só quem a joga responde (a store confere a passiva, o SP e o alvo).
@@ -654,6 +659,13 @@ function lerPedidoDeMarca(valor: unknown): PedidoDeMarca | null {
   return como === undefined ? null : { tipo: 'marcar', lembreteId: valor.lembreteId, como }
 }
 
+/** A resposta da pergunta da queda; `cartaoId` só vale como id ou `null` ("Cair"). */
+function lerRespostaDaQueda(valor: unknown): RespostaDaQueda | null {
+  if (!ehRegistro(valor) || !idDoFio(valor.tokenId)) return null
+  const { tokenId, cartaoId } = valor
+  return cartaoId === null || idDoFio(cartaoId) ? { tokenId, cartaoId } : null
+}
+
 /** A jogada de um valor do fio já lido como JSON; `null` = forma torta (enum fechado no `tipo`). */
 export function jogadaDoValor(valor: unknown): JogadaDoDuelo | null {
   if (!ehRegistro(valor) || !seqValido(valor.seq)) return null
@@ -687,6 +699,10 @@ export function jogadaDoValor(valor: unknown): JogadaDoDuelo | null {
     case 'montar': {
       const { tokenId, col, row } = valor
       return idDoFio(tokenId) && indiceDaCasa(col) && indiceDaCasa(row) ? { tipo: 'montar', seq, tokenId, col, row } : null
+    }
+    case 'queda': {
+      const pedido = lerRespostaDaQueda(valor.pedido)
+      return pedido === null ? null : { tipo: 'queda', seq, pedido }
     }
     case 'marcar': {
       const pedido = lerPedidoDeMarca(valor.pedido)

@@ -6,7 +6,7 @@ import { conferirEfeitos, conferirMover, conferirReviver, conferirTeste, conferi
 import { dano } from './doModelo/leituraDoDano'
 import { conferirReacao, custoEmItemDaPeca, evolucaoLida, golpeDaPeca, reacaoDaPeca } from './doModelo/leituraDaReacaoEDoTipo'
 import { visualDaPeca } from './doModelo/leituraDaVersao17'
-import { precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao15, precisaDaVersao16, precisaDaVersao17, precisaDaVersao2, precisaDaVersao3, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, seloDaVersao4 } from './doModelo/versoes'
+import { precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao15, precisaDaVersao16, precisaDaVersao17, precisaDaVersao18, precisaDaVersao2, precisaDaVersao3, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, seloDaVersao4 } from './doModelo/versoes'
 
 /**
  * AS PEÇAS DA TÉCNICA MONTADA (construtor de mecânicas, fatia C1; seção 1 de
@@ -33,7 +33,7 @@ import { precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersa
 
 export { VERSAO_DA_MECANICA, VERSAO_GRAVADA, FORMULA_MAX, EFEITOS_MAX, EXTRAS_MAX, VEZES_MAX, TEXTO_A_MAO_MAX, LIMITE_MAX, CASAS_MAX, CD_MAX, NOMES_QUE_TIRA_MAX, ITENS_POR_USO_MAX, areaAceitaOValor, alcanceAceitaOValor, centroDaArea, danoUsaArma, testeRolado, SOMA_DO_EXTRA_MAX, SALTO_CASAS_MAX, SALTOS_MAX, DANO_CONTRA_O_SELO_MAX, SELOS_NO_GOLPE_MAX, CURAS_NO_ALVO_MAX, DISPAROS_DA_ARMADILHA_MAX, RODADAS_DA_ZONA_MAX, PEGAS_DA_ZONA_MAX, TIPOS_QUE_BATEM, TIPOS_QUE_CAUSAM, TESTE_DO_TIPO_DE_PARTIDA, REGRA_DE_PARTIDA, MAXIMO_DA_CURA, avisoDaMecanica } from './doModelo/tipos'
 export type { NumeroSimples, Numero, Recurso, Custo, AcaoDaMecanica, Limite, FormaDoAlvo, QuemOAlvoPega, AlvoDaMecanica, NumeroDaCd, CdDoTeste, QuemRolaNoTeste, Teste, TesteNoAcerto, MultiplicadorExtra, DanoDaMecanica, SegundoGolpeDaPeca, SaltoDoGolpe, DuracaoDoSelo, PorTurnoDoSelo, DrenoNoFimDaVez, EvolucaoDaMecanica, AlcanceDoSelo, ModDaPeca, BandoDoErguido, Efeito, ZonaDaMecanica, ArmadilhaDaZona, PegaDaZonaDaMecanica, MoverDaMecanica, JeitoDoMover, MecanicaV2, QuandoOTipoPega, TesteDoTipo, RegraQuePoeCondicao, TipoDoGolpe, TipoQueBate, TipoQueCausa, TipoComRegra, GolpeDaMecanica, Porcento, UsoDaMecanica, CustoEmItem, LadoDoEfeito, RegraDoSelo, ReacaoDaMecanica, MecanicaLida } from './doModelo/tipos'
-export { golpeQueVale, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao17, precisaDaVersao16, precisaDaVersao15, criticoNaCondicaoDaTecnica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3 } from './doModelo/versoes'
+export { golpeQueVale, precisaDaVersao4, precisaDaVersao5, precisaDaVersao6, precisaDaVersao7, precisaDaVersao8, precisaDaVersao9, precisaDaVersao10, precisaDaVersao11, precisaDaVersao12, precisaDaVersao13, precisaDaVersao14, precisaDaVersao18, precisaDaVersao17, precisaDaVersao16, precisaDaVersao15, criticoNaCondicaoDaTecnica, migrarV1ParaV2, precisaDaVersao2, precisaDaVersao3 } from './doModelo/versoes'
 export type { MecanicaV1 } from './doModelo/versoes'
 
 export { VIDA_DO_PORCENTO } from './doModelo/leitor'
@@ -108,6 +108,7 @@ function mecanicaLida(peca: Record<string, unknown>, versao: VersaoDaMecanica): 
   if (versao < 13 && precisaDaVersao13(mecanica)) torta(`a troca de lugar, a casa escolhida, o "a partir do centro da área" e o "quem usa recua" do Mover, a Muralha e a armadilha da zona, o "com a reação de quem atacou" do Devolve o golpe, o 2º golpe que salta, e o preço da resposta só existem na versão 13 da mecânica, e esta é a ${versao}`)
   // L10d: a 14 com o que entrou depois da 0.6.22; a 13 gravada com elas por uma versão de teste continua lida.
   if (versao < 13 && precisaDaVersao14(mecanica)) torta(`o "Entra no bando" do Reviver, o "ao ligar", o Escudo, o "acaba quando" e o "ao acabar" da Transformação e o "há metal ali?" do Mover só existem na versão 14 da mecânica, e esta é a ${versao}`)
+  if (versao < 18 && precisaDaVersao18(mecanica)) torta(`o De pé só existe na versão 18 da mecânica, e esta é a ${versao}`)
   if (versao < 17 && precisaDaVersao17(mecanica)) torta(`a área feita a dedo, o "poupar", a zona que gira ou para na parede e o visual do golpe só existem na versão 17 da mecânica, e esta é a ${versao}`)
   // T-M1: a 15 com as partes novas da Transformação (a 0.6.25 lê a 14).
   if (versao < 16 && precisaDaVersao16(mecanica)) torta(`o "até tirarem" da condição que o gatilho põe só existe na versão 16 da mecânica, e esta é a ${versao}`)
@@ -145,7 +146,7 @@ export function lerMecanica(valor: unknown): MecanicaLida {
     const versao = inteiro(peca.versao, 1, Number.MAX_SAFE_INTEGER, 'versão')
     if (versao > VERSAO_DA_MECANICA) return { tipo: 'futura', versao }
     // A 1, a 2, a 3 e a 4 pelo mesmo leitor (cada uma é superconjunto da anterior); a peça guarda a versão com que veio.
-    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : versao === 13 ? 13 : versao === 14 ? 14 : versao === 15 ? 15 : versao === 16 ? 16 : 17) }
+    return { tipo: 'pecas', mecanica: mecanicaLida(peca, versao === 1 ? 1 : versao === 2 ? 2 : versao === 3 ? 3 : versao === 4 ? 4 : versao === 5 ? 5 : versao === 6 ? 6 : versao === 7 ? 7 : versao === 8 ? 8 : versao === 9 ? 9 : versao === 10 ? 10 : versao === 11 ? 11 : versao === 12 ? 12 : versao === 13 ? 13 : versao === 14 ? 14 : versao === 15 ? 15 : versao === 16 ? 16 : versao === 17 ? 17 : 18) }
   } catch (erro) {
     if (erro instanceof PecaTorta) return { tipo: 'invalida', motivo: erro.message }
     throw erro

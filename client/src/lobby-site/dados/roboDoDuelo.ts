@@ -5,6 +5,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { aplicarJogada, type DueloGravado, type JogadaDoDuelo, type JogadorDoDuelo, type MotorDoDuelo } from '../../lib/treino/duelo'
 import { vagaQueComanda, type TurnosDoLado } from '../../lib/treino/fimDaLuta'
 import type { LadoDoTreino, LutadoresDoTreino } from '../../lib/treino/mesaEmMemoria'
+import { quedaDoRobo, temPerguntaDaQueda } from '../../lib/treino/doRobo/queda'
 import { OPCOES_DE_HOJE } from '../../lib/treino/opcoesDoRobo'
 import { jogadaDoRobo, marcaDoRobo, passivasDoRobo, type JogadaDoRobo } from '../../lib/treino/robo'
 
@@ -115,6 +116,18 @@ function marcaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lad
   return null
 }
 
+/** A peça "De pé": a ficha do robô que caiu a 0 responde a pergunta (a técnica, ou "Cair"); `null` = nenhuma dele espera. */
+function quedaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lado: LadoDoTreino) => boolean): DueloGravado | null {
+  const queda = quedaDoRobo(duelo.cena.turnos, tokenDoRobo(duelo, podeJogar), OPCOES_DE_HOJE)
+  const lado = queda === null ? null : ladoDoToken(duelo.lutadores, duelo.cena.turnos, queda.tokenId)
+  if (queda === null || lado === null) return null
+  for (const pedido of queda.pedidos) {
+    const feito = aplicarJogada(duelo, motor, duelo.jogadores[lado].contaId, { tipo: 'queda', seq: duelo.seq, pedido })
+    if (feito.ok) return feito.duelo
+  }
+  return null
+}
+
 /**
  * Um passo do robô pelo lado `lado` num duelo gravado: o lembrete da marca
  * dele, se houver; senão aplica a primeira candidata aceita. `null` = a jogada esperada não é desse lado, ou nenhuma
@@ -122,10 +135,14 @@ function marcaPeloRobo(duelo: DueloGravado, motor: MotorDoDuelo, podeJogar: (lad
  */
 export function passoDoRobo(duelo: DueloGravado, motor: MotorDoDuelo, golpesDaVez: GolpesDaVez | null, podeJogar: (lado: LadoDoTreino) => boolean): PassoDoRobo | null {
   if (duelo.fim !== null) return null
+  const respondeu = quedaPeloRobo(duelo, motor, podeJogar)
+  if (respondeu !== null) return { duelo: respondeu, golpesDaVez }
   const marcou = marcaPeloRobo(duelo, motor, podeJogar)
   if (marcou !== null) return { duelo: marcou, golpesDaVez }
   const ligou = passivaPeloRobo(duelo, motor, podeJogar)
   if (ligou !== null) return { duelo: ligou, golpesDaVez }
+  // A pergunta "Você caiu" de gente: o robô espera a resposta, como espera a reação.
+  if (temPerguntaDaQueda(duelo.cena.turnos)) return null
   const proxima = proximaDoRobo(vistaDoGravado(duelo), motor.sistema, golpesDaVez)
   if (proxima === null || !podeJogar(proxima.lado)) return null
   const contaId = duelo.jogadores[proxima.lado].contaId

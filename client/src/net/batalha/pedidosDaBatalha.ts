@@ -61,6 +61,7 @@ import {
   type BatalhaMarcarMessage,
   type BatalhaAjustarMessage,
   type BatalhaAjudaMessage,
+  type BatalhaQuedaMessage,
   type BatalhaContadorMessage,
   type BatalhaCompanionsMessage,
 } from './mensagensDaBatalha'
@@ -682,6 +683,15 @@ export function parseBatalhaAjuda(value: unknown): BatalhaAjudaMessage | null {
   if (!textoAte(reqId, 1, REQ_ID_MAX) || !textoAte(ajudaId, PREFIXO_DA_AJUDA.length + 1, ID_DA_BATALHA_MAX) || !ajudaId.startsWith(PREFIXO_DA_AJUDA)) return null
   if (tipo === 'responderAjuda') return typeof aceita === 'boolean' ? { type: 'batalha.ajuda', reqId, pedido: { tipo, ajudaId, aceita } } : null
   return tipo === 'cancelarAjuda' && aceita === undefined ? { type: 'batalha.ajuda', reqId, pedido: { tipo, ajudaId } } : null
+}
+
+/** A resposta da pergunta da queda. `cartaoId` fora do molde derruba o pedido: só um id ou `null` ("Cair") valem. */
+export function parseBatalhaQueda(value: unknown): BatalhaQuedaMessage | null {
+  if (!isRecord(value) || value.type !== 'batalha.queda' || !isRecord(value.pedido)) return null
+  const { reqId } = value
+  const { tokenId, cartaoId } = value.pedido
+  if (!textoAte(reqId, 1, REQ_ID_MAX) || !textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !cartaoOuNulo(cartaoId)) return null
+  return { type: 'batalha.queda', reqId, pedido: { tokenId, cartaoId } }
 }
 
 /** REQUISITOS E: `ajudaDe` ausente = `undefined`; um tokenId no teto = o aliado escolhido; outro valor = torto (`false`). */

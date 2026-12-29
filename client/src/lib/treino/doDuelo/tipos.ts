@@ -1,6 +1,6 @@
 /** Os tipos do duelo entre contas (o estado gravado, as jogadas, as recusas e o estado no fio) e a versão do motor, tirados de duelo.ts na Fase 3 da arrumação. */
 import { type BatalhaDaCena } from '../../../stores/batalhaFabrica'
-import type { EfeitoDaBatalha, PedidoDeAcao, PedidoDeEvolucao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao } from '../../batalha/combate'
+import type { EfeitoDaBatalha, PedidoDeAcao, PedidoDeEvolucao, PedidoDeMarca, PedidoDePassiva, PedidoDeReacao, RespostaDaQueda } from '../../batalha/combate'
 import type { VezEsperada } from '../../batalha/ponte'
 import type { RegrasDaBatalha } from '../../batalha/regrasDoCampo'
 import { type LinhaParaJogador } from '../../batalha/registro'
@@ -87,6 +87,8 @@ export type JogadaDoDuelo =
    * não é golpe nem vez.
    */
   | { tipo: 'marcar'; seq: number; pedido: PedidoDeMarca }
+  /** A peça "De pé": responder "Você caiu. Ativar X?" da ficha de quem pede. Como a marca, não é golpe nem vez. */
+  | { tipo: 'queda'; seq: number; pedido: RespostaDaQueda }
   /**
    * R4 (unificação do combate, 10/11/2026): Ativar ou Desligar a passiva de
    * uma ficha de quem pede, ou a resposta ao lembrete dela (a manutenção da

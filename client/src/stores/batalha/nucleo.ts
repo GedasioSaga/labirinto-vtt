@@ -35,7 +35,8 @@ import { ajusteDoRecurso } from '../../lib/batalha/recursosDaBatalha'
 import { curaComOsSelos, vezEmNumeros } from '../../lib/batalha/condicoes'
 import { catalogoDaMesa, type MesaDaBatalha } from '../../lib/batalha/mesa'
 import { marcarDesfeita, nomeDoAutor, semOContraGasto, semARecargaNasVezes, semOGastoNaFotoDaVez, type Reversao } from '../../lib/batalha/registro'
-import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { contraGanhoAgora, seguraDePe, type AutorDaAcao, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { comAQuedaDesfeita } from '../../lib/batalha/queda'
 import { motivoDoOcultoParaJogador, nomeNaBatalha, revelacaoAoUsar } from '../../lib/habilidadeOculta'
 import { numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import type { DependenciasDaBatalha, BatalhaDaCena, BatalhaState } from './tipos'
@@ -48,6 +49,8 @@ import { mexerNaFicha, reversaoDaFicha, semOsDaFormaDesligada } from './naMesa'
 import { chamarInvocacaoPeloGatilho, ligarFormaPeloGatilho, tecnicaSemAlvoPeloNome } from './formaPeloGatilho'
 import { comAMudancaDoMaximo, formaPeloNome, mudancasDosMaximos, type SelosECartas } from '../../lib/batalha/transformacao'
 import { criarRastro } from './doNucleo/rastro'
+import { criarPremioDaQueda } from './doNucleo/premioDaQueda'
+import { criarQuedasDaCena } from './doNucleo/quedasDaCena'
 
 /** L5d: o `estouroDasPilhas` da fatia dos selos, como o núcleo o chama (a pega da aura e da zona). */
 export type EstouroDasPilhasNoNucleo = (
@@ -111,6 +114,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     const lados = { equipes: mesa.equipes(), personagens: mesaDoRpg().personagens, invocados: quemLutaPeloDono(turnos) }
     return (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados)
   }
+
+  /** A peça "De pé": quem pode responder a queda, e a conferência que toda gravação faz (`doNucleo/quedasDaCena.ts`). */
+  const quedas = criarQuedasDaCena({ mesa, mesaDoRpg })
 
   /**
    * L7 (sobra nº 2 da AGR): o Efeito na vez "pelo atributo de quem pôs" da condição que a aura ou a zona põe vira número
@@ -448,7 +454,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       caiu: (personagemId) => {
         const personagem = personagens.find((candidato) => candidato.id === personagemId)
         const vida = personagem === undefined || recurso === null ? null : vidaDoPersonagem(personagem, recurso)
-        return vida !== null && vida.atual <= 0
+        return vida !== null && vida.atual <= 0 && !seguraDePe(turnos.quedas, personagemId)
       },
       criarPar: (agarrado, tokenId, nome) => ({
         ...criarSeloComACondicao(tokenId, { nome, turnos: null }, { id: novoIdDeSelo(), rodada: turnos.rodada, ...ondeNaVez(turnos), ...(agarrado.origem === undefined ? {} : { origem: agarrado.origem }) }, criadas, null),
@@ -482,7 +488,9 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     maximosDaFadigaEmDia(mesa, cenaDe(sceneKey)?.turnos, cena.turnos)
     // REQUISITOS E (§7.5): passar a vez (ou a rodada) cancela o pedido de ajuda que esperava; num lugar só, para todo caminho que troca a vez.
     const turnos = cena.turnos.pedidosDeAjuda === undefined ? cena.turnos : comAVezDeAgora(cena.turnos, deps.agora === undefined ? Date.now() : deps.agora())
-    const comAgarroes = comAgarroesEmDia(turnos === cena.turnos ? cena : { ...cena, turnos }, cenaDe(sceneKey))
+    // A peça "De pé": toda queda passa por aqui, venha de onde vier, e as conferências de baixo já leem quem está de pé.
+    const comQuedas = quedas.emDia(sceneKey, turnos === cena.turnos ? cena : { ...cena, turnos })
+    const comAgarroes = comAgarroesEmDia(comQuedas, cenaDe(sceneKey))
     set({ cenas: { ...get().cenas, [sceneKey]: comZonasEmDia(sceneKey, comAurasEmDia(sceneKey, comAgarroes)) } })
   }
 
@@ -502,7 +510,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
       const efeitosDaZona = efeitosDosTestes('zona', testes.testes)
       if (efeitosDaZona.length > 0) depois = { ...depois, efeitos: comEfeitos(depois.efeitos, efeitosDaZona) }
     }
-    depois = comZonasEmDia(sceneKey, depois)
+    depois = quedas.emDia(sceneKey, comZonasEmDia(sceneKey, depois))
     if (depois !== cena) set({ cenas: { ...get().cenas, [sceneKey]: depois } })
     // L8 (ARM): o dano da armadilha pode derrubar quem pisou: o aviso de quem caiu, como depois do golpe.
     if (testes?.disparou === true) avisarQuemCaiu(sceneKey, MESTRE)
@@ -550,7 +558,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     for (const personagemId of ids) {
       const personagem = personagens.find((candidato) => candidato.id === personagemId)
       const vida = personagem === undefined ? null : vidaDoPersonagem(personagem, recurso)
-      if (personagem === undefined || vida === null || vida.atual > 0) continue
+      if (personagem === undefined || vida === null || vida.atual > 0 || seguraDePe(cena.turnos.quedas, personagemId)) continue
       const cartoes = Object.values(personagem.abas).flat()
       const aviso = avisoAoCairDe(cartoes.map((cartao) => cartao.id)) ?? avisoMontadoAoCair(cartoes)
       const chave = aviso === null ? null : `${aviso.cartaoId}:caiu`
@@ -875,13 +883,11 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
 
   // Fase 3: o rastro (REQUISITOS B3: `rastrear` e `anotarAcao`) mora em `doNucleo/rastro.ts`; os eventos dos gatilhos que ele
   // vê entram na fila daqui (`filaDosGatilhos`), que o `avisarQuemCaiu` dispara e o `recusarAcao` esvazia.
-  const { rastrear, anotarAcao } = criarRastro({
-    mesa,
-    mesaDoRpg,
-    empilharGatilho: (evento) => {
-      filaDosGatilhos.push(evento)
-    },
-  })
+  const empilharGatilho = (evento: EventoDoGatilho): void => {
+    filaDosGatilhos.push(evento)
+  }
+  const { rastrear, anotarAcao } = criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, quedaAdiada: quedas.adiada })
+  const premioDaQueda = criarPremioDaQueda({ mesaDoRpg, empilharGatilho, mesmoLadoDe })
 
   /**
    * Reverte a linha e a deixa riscada, sem conferir quem pede (o `desfazer`
@@ -915,13 +921,15 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
     }
     // Transformações, rodada 2 (motor-4): a forma que esta linha ligou desligou; os invocados "enquanto a forma" que os
     // ataques seguintes chamaram saem agora (e o "Colocar" deles), sem esperar a próxima vez do dono.
-    const semOsDaForma = semOsDaFormaDesligada(mesa, sceneKey, feito.cena.turnos)
+    // A peça "De pé": quem voltou a ter vida por este Desfazer não caiu (a conta de quedas desce).
+    const semAQueda = comAQuedaDesfeita(feito.cena.turnos, mesaDoRpg().personagens, mesaDoRpg().sistema)
+    const semOsDaForma = semOsDaFormaDesligada(mesa, sceneKey, semAQueda)
     // Invocação: o invocado que saiu ou voltou leva a carta do bando junto (some sem ninguém, volta com o mesmo id).
     const turnos = comBandosEmDia(semOsDaForma, nomeDoBandoNa(semOsDaForma, mesaDoRpg().personagens))
     gravarCena(sceneKey, { ...atual, turnos, regras: feito.cena.regras, registro, efeitos, turnosRev: atual.turnosRev + 1 })
     return true
   }
-  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, ligarAsFormasQueAcabam, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, desfazerLinha, dispararGatilhos, aplicarDisparo, pertoDoAndar }
+  return { mesa, deps, set, get, mesaDoRpg, cenaDe, gravarCena, casasNaCena, ligarOEstouroDasPilhas, ligarATecnicaForaDaVez, ligarAsFormasQueAcabam, recalcularAuras, comAZonaDoGolpe, zonasNoComecoDaVez, mudarTurnos, avisarQuemCaiu, recusarAcao, comAvisoDeQuemCaiu, revelarAoUsar, ocultoParaQuemPede, lembrarDepoisDoDano, rastrear, anotarAcao, quedas, premioDaQueda, desfazerLinha, dispararGatilhos, aplicarDisparo, pertoDoAndar }
 }
 
 /** O que `criarNucleo` devolve. */

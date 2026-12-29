@@ -494,7 +494,7 @@ function proximoPassoDoBoneco(): PassoDoBoneco | null {
   const doInvocado = sessao === null || sessao.fase !== 'lutando' || cena === undefined ? null : reacaoDosInvocados(cena.turnos)
   if (doInvocado !== null) return { tipo: 'reagir', pedido: doInvocado }
   if (sessao === null || boneco === null || cena === undefined) return null
-  const caidos = tokensCaidos(cena.turnos.cartas, sessao.copias, sistemaDaSessao(sessao))
+  const caidos = tokensCaidos(cena.turnos, sessao.copias, sistemaDaSessao(sessao))
   return passoDoBoneco(cena.turnos, boneco.tokenId, boneco.reage, boneco.modificador, caidos)
 }
 

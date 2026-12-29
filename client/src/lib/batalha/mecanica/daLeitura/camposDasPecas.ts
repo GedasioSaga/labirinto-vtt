@@ -301,6 +301,9 @@ export function comAPeca(linha: MecanicaAMao, peca: PecaDaMecanica, mecanica: Me
       if (mecanica.limite.overload === true && peca.naoErra) linha.golpesSaoOverload = true
       return
     }
+    case 'dePe':
+      linha.dePe = peca
+      return
     case 'diminui':
       linha.diminui = diminuiDaPeca(peca)
       return

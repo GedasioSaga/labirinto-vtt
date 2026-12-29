@@ -79,6 +79,7 @@ export type {
   BatalhaAjustarMessage,
   BatalhaContadorMessage,
   BatalhaAjudaMessage,
+  BatalhaQuedaMessage,
   BatalhaCompanionsMessage,
   BatalhaPlayerMessage,
   BatalhaAcaoPlayerMessage,
@@ -113,6 +114,7 @@ export {
   parseBatalhaMarcar,
   parseBatalhaAjustar,
   parseBatalhaAjuda,
+  parseBatalhaQueda,
   parseBatalhaContador,
   parseBatalhaCompanions,
 } from './batalha/pedidosDaBatalha'
