@@ -32,6 +32,7 @@ import { useTintaNoEditor } from '../../stores/tintaNoEditor'
 import { subscribeToTokensRedraw } from '../../stores/tokensSubscription'
 import type { criarGestoDoAbismo } from '../abismoNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
+import { preaquecerContornoDoChao } from '../aberturaDoEditor'
 import { registrarCameraDaBatalha } from '../cameraDaBatalha'
 import type { criarDesenhoSobPedido } from '../desenhoSobPedido'
 import type { criarDesenhoDoAbismo } from '../drawAbismo'
@@ -123,12 +124,9 @@ export interface ContextoDasReacoesDoMapa {
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
-  // Onda 3, item 21 — a moldura depende do MESMO gatilho que a grade
-  // (câmera/showGrid/grid/gridShape, ver comentário de
-  // `unsubscribeGridOffset` abaixo): sem `width`/`height` na assinatura
-  // de `subscribeToGridRedraw` porque nenhuma UI desta fase edita as
-  // dimensões do mapa depois de criado — se isso mudar, este é o ponto a
-  // revisitar.
+  // Onda 3, item 21 — a moldura e a linha da borda dependem do MESMO gatilho
+  // que a grade (câmera/showGrid/grid/gridShape e, desde 28/12/2026, a
+  // largura e a altura: o tamanho novo aparece na hora, sem zoom).
   // Um redesenho por quadro: durante um arrasto de vista a câmera muda
   // várias vezes dentro do mesmo quadro, e a grade só precisa do último
   // valor (ver `umaVezPorQuadro`).
@@ -174,7 +172,20 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     // Text com resolução fixa não segue o runner resolutionChange do Pixi.
     ctx.textResolutionTask.flush()
   })
-  const unsubscribeShapes = subscribeToShapesRedraw(ctx.redrawShapes)
+  const pararDeOuvirAsFormas = subscribeToShapesRedraw(ctx.redrawShapes)
+  // TAMANHO DO MAPA (28/12/2026): o chão, a máscara da grade, as texturas e o relevo são cortados na borda, e nenhum campo
+  // que `subscribeToShapesRedraw` ouve muda com ela. O contorno do chão sai antes, numa tarefa só dele: num mapa grande e
+  // cheio, ele e a pintura juntos travariam a tela. Outra cena não passa por aqui: a troca dela já repinta tudo.
+  const pararDeOuvirOTamanho = useMapStore.subscribe((state, previous) => {
+    if (state.map.id !== previous.map.id || (state.map.width === previous.map.width && state.map.height === previous.map.height)) return
+    void preaquecerContornoDoChao(() => ctx.sceneState().map).then(() => {
+      if (!ctx.destroyed) ctx.redrawShapes()
+    })
+  })
+  const unsubscribeShapes = () => {
+    pararDeOuvirAsFormas()
+    pararDeOuvirOTamanho()
+  }
   // BARRANCO: refaz só quando a entrada muda (barranco, piso, grade, risco escolhido), comparada por referência.
   const atualizarBarranco = () => ctx.desenhoDoBarranco.atualizar(ctx.gestoDoBarranco.entrada())
   atualizarBarranco()
