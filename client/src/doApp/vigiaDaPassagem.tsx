@@ -2,20 +2,47 @@
  * VIGIA DA GRADE (ideia 8 do dono, 26/12/2026; regra em `regras/abreEFecha/`): sempre montado na tela do editor, sem desenho. A peça em
  * que o mestre ligou o dano fechou em cima de alguém: a Caixa pergunta "A grade pegou Fulano. [Dano 5] [Nada]". O empurrão já saiu
  * com a troca; o dano só sai no clique do mestre, e volta pelo "Desfazer" do aviso da vida.
+ *
+ * A PONTE QUE ESPERA (29/12/2026): mandada subir com gente em cima, ela avisa quem a segura e sobe sozinha quando esvazia, na cena
+ * aberta e nas de fundo, fora do Ctrl+Z (é o mundo que anda, não o mestre).
  */
 import { useEffect } from 'react'
 import { abreEFechaLigado, passagemFechada } from '../regras/abreEFecha/estado'
-import { nomeDaPassagem } from '../regras/abreEFecha/textos'
-import { fichasSobAFolha } from '../regras/abreEFecha/trocar'
+import { passagemNoComeco } from '../regras/abreEFecha/textos'
+import { comEsperasDaPonte, fichasSobAFolha, quemEstaNaPonte } from '../regras/abreEFecha/trocar'
+import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { mudarVidaDosTokens } from '../stores/vidaPeloMenu'
 import type { MapData, Prop, Token } from '../types/map'
 
-const maiuscula = (texto: string): string => texto.charAt(0).toUpperCase() + texto.slice(1)
+const espera = (prop: Prop | undefined): boolean => prop?.abreEFecha?.espera === true
+
+function avisarEspera(map: MapData, prop: Prop): void {
+  const nomes = quemEstaNaPonte(map, prop).map((ficha) => ficha.name.trim()).filter((nome) => nome !== '')
+  const quem = nomes.length === 0 ? 'tem gente em cima' : nomes.length === 1 ? `${nomes[0]} está em cima` : `${nomes[0]} e mais ${nomes.length - 1} estão em cima`
+  useToastStore.getState().push('info', `${passagemNoComeco(prop)} espera: ${quem}. Sobe sozinha quando ficar vazia.`, null, {
+    grupo: 'Grades e jaulas',
+    sempreEmCaixa: true,
+    chave: `espera:${map.id}:${prop.id}`,
+    actions: [
+      {
+        label: 'Desistir',
+        run: () => {
+          const { map: agora, moverPassagem } = useMapStore.getState()
+          if (agora.id === map.id && espera(agora.props.find((p) => p.id === prop.id))) moverPassagem(prop.id)
+        },
+      },
+    ],
+  })
+}
+
+/** As pontes que entraram na espera entre os dois mapas. */
+const esperasNovas = (antes: MapData, agora: MapData): readonly Prop[] =>
+  antes.props === agora.props ? [] : agora.props.filter((prop) => espera(prop) && !espera(antes.props.find((p) => p.id === prop.id)))
 
 function perguntar(prop: Prop, ficha: Token, dano: number, cena: string): void {
-  useToastStore.getState().push('info', `${maiuscula(nomeDaPassagem(prop))} pegou ${ficha.name}.`, null, {
+  useToastStore.getState().push('info', `${passagemNoComeco(prop)} pegou ${ficha.name}.`, null, {
     grupo: 'Grades e jaulas',
     sempreEmCaixa: true,
     chave: `passagem:${cena}:${prop.id}:${ficha.id}`,
@@ -46,13 +73,26 @@ export function pegosPelaPassagem(antes: Pick<MapData, 'props' | 'tokens' | 'tre
 }
 
 export function VigiaDaPassagem() {
-  useEffect(
-    () =>
-      useMapStore.subscribe(({ map }, { map: antes }) => {
-        if (map.id !== antes.id) return
+  useEffect(() => {
+    const paraCena = useMapStore.subscribe(({ map, applyPlayerChange }, { map: antes }) => {
+      if (map === antes) return
+      if (map.id === antes.id) {
         for (const { prop, ficha, dano } of pegosPelaPassagem(antes, map)) perguntar(prop, ficha, dano, map.id)
-      }),
-    [],
-  )
+        for (const prop of esperasNovas(antes, map)) avisarEspera(map, prop)
+      }
+      if (map.tokens !== antes.tokens && comEsperasDaPonte(map) !== map) applyPlayerChange(comEsperasDaPonte)
+    })
+    const paraFundo = useAdventureStore.subscribe(({ cache, applyPlayerChangeToBackgroundScene }, { cache: antes }) => {
+      if (cache === antes) return
+      for (const [sceneId, slot] of Object.entries(cache)) {
+        if (slot === antes[sceneId] || slot.status !== 'ok') continue
+        if (comEsperasDaPonte(slot.map) !== slot.map) applyPlayerChangeToBackgroundScene(sceneId, comEsperasDaPonte)
+      }
+    })
+    return () => {
+      paraCena()
+      paraFundo()
+    }
+  }, [])
   return null
 }

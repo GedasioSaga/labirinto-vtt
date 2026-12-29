@@ -85,7 +85,7 @@ function objetoQueMoveu(era: Prop, agora: Prop): CoisaPesada | null {
     return achou(dePontos(noMundo(-0.5, 0), noMundo(0.5, 0)), !comportaFechada(agora))
   }
   const peca = pecaQueAbre(agora.mobilia)
-  if (peca === undefined || passagemFechada(era) === passagemFechada(agora)) return null
+  if (peca === undefined || peca.leve === true || passagemFechada(era) === passagemFechada(agora)) return null
   return achou(vaoDaFolha(peca.folha, peca.eixo, noMundoDaPeca(agora, peca.largura, peca.altura)), !passagemFechada(agora))
 }
 

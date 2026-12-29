@@ -18,8 +18,7 @@ import {
   voltaDaCerca,
   type RegiaoDoMovel,
 } from '../lib/mobilia'
-import { abreEFechaLigado } from '../regras/abreEFecha/estado'
-import { pecaQueAbre } from '../regras/abreEFecha/tabela'
+import { abreEFechaLigado, parDaPassagem } from '../regras/abreEFecha/estado'
 import { comoNoPasso } from './passagens/comoNoPasso'
 import { artesDeReserva } from '../lib/canhao/pecaViva'
 import { tentarDeNovo } from '../lib/tentarDeNovo'
@@ -567,8 +566,8 @@ function drawTexturedFurniture(
   }
   if (abreEFechaLigado(prop)) {
     // A versão do outro estado também: a peça abre no meio do jogo, e a primeira vez não pode mostrar o provisório.
-    const peca = pecaQueAbre(prop.mobilia)
-    for (const versao of peca === undefined ? [] : [peca.aberta, peca.fechada]) {
+    const par = parDaPassagem(prop)
+    for (const versao of par === undefined ? [] : [par.aberta, par.fechada]) {
       const outra = { ...prop, mobiliaVersao: normalizarVersaoDoMovel(prop.mobilia, versao), semFolha: undefined }
       raster.imagemParaDesenhar(outra, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(outra, vista))
     }

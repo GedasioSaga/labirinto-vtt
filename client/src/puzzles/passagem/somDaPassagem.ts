@@ -1,7 +1,7 @@
 import { obterSaidaDeSom } from '../../lib/sons/contexto'
 import type { Voz } from '../../lib/sons/receitas'
 import { tocarReceita } from '../../lib/sons/sintetizador'
-import { BATE_EM, PUXOES, type JeitoDaFolha } from '../../lib/abreEFecha/movimento'
+import { BATE_EM, PONTE_BATE_EM, PUXOES, type JeitoDaFolha } from '../../lib/abreEFecha/movimento'
 import { estaCalado, preferenciaDoCanal } from '../../stores/somStore'
 
 /**
@@ -67,11 +67,66 @@ function gradeCorre(s: number, batida: readonly Voz[]): readonly Voz[] {
   ]
 }
 
+/** Um gemido de madeira grossa, que cede devagar. */
+const madeira = (inicio: number, duracao: number, hz: number, pico: number): Voz => ({
+  fonte: 'osc', forma: 'sawtooth', hzIni: hz, hzFim: hz * 1.4, inicio, ataque: duracao * 0.3, duracao, pico, vibrato: { hz: 11, profundidade: hz * 0.12 }, filtro: { tipo: 'bandpass', hz: hz * 4, q: 3 },
+})
+
+/** A ponte desce: a corrente corre cada vez mais depressa, a madeira geme, e o tabuleiro bate na margem e assenta. */
+function ponteDesce(s: number): readonly Voz[] {
+  const bate = s * PONTE_BATE_EM
+  // Os elos passam no ritmo da queda: a posição é o quadrado do tempo, então cada elo chega na raiz dela.
+  const elos = Array.from({ length: 14 }, (_, i) => ferro(bate * Math.sqrt((i + 0.6) / 14.6), 380 + (i % 3) * 44, 0.05 + 0.004 * i, 0.05)).flat()
+  return [
+    ...elos,
+    { fonte: 'ruido', inicio: 0, ataque: bate * 0.85, duracao: bate, pico: 0.09, filtro: { tipo: 'bandpass', hz: 420, q: 0.8 } },
+    madeira(s * 0.08, s * 0.5, 96, 0.05),
+    { fonte: 'osc', forma: 'sine', hzIni: 68, hzFim: 34, inicio: bate, ataque: 0.002, duracao: 0.55, pico: 0.34 },
+    { fonte: 'ruido', inicio: bate, ataque: 0.001, duracao: 0.24, pico: 0.2, filtro: { tipo: 'lowpass', hz: 380 } },
+    ...ferro(bate + 0.03, 130, 0.12, 0.4),
+    { fonte: 'osc', forma: 'sine', hzIni: 54, hzFim: 38, inicio: s * 0.985, ataque: 0.002, duracao: 0.2, pico: 0.08 },
+  ]
+}
+
+/** A ponte sobe aos puxões da corrente, com a madeira gemendo, e encosta no batente de pedra. */
+function ponteSobe(s: number): readonly Voz[] {
+  const puxoes = Array.from({ length: PUXOES }, (_, i) => ferro((s * (i + 0.12)) / PUXOES, 250 + (i % 2) * 30, 0.1, 0.12)).flat()
+  return [
+    { fonte: 'osc', forma: 'sine', hzIni: 46, hzFim: 58, inicio: 0, ataque: 0.14, sustentar: s * 0.65, duracao: s, pico: 0.09 },
+    { fonte: 'ruido', inicio: 0, ataque: s * 0.12, sustentar: s * 0.65, duracao: s, pico: 0.06, filtro: { tipo: 'bandpass', hz: 210, q: 0.8 } },
+    ...puxoes,
+    madeira(s * 0.1, s * 0.3, 84, 0.05),
+    madeira(s * 0.55, s * 0.32, 104, 0.05),
+    { fonte: 'osc', forma: 'sine', hzIni: 72, hzFim: 44, inicio: s * 0.97, ataque: 0.002, duracao: 0.26, pico: 0.18 },
+  ]
+}
+
+/** A cancela: o zumbido do motor enquanto o braço anda, e o clique da trava no fim. */
+const motorDaCancela = (s: number): readonly Voz[] => [
+  { fonte: 'osc', forma: 'triangle', hzIni: 112, hzFim: 124, inicio: 0, ataque: 0.08, sustentar: s * 0.7, duracao: s * 0.96, pico: 0.05 },
+  { fonte: 'ruido', inicio: 0, ataque: 0.08, sustentar: s * 0.7, duracao: s * 0.96, pico: 0.028, filtro: { tipo: 'bandpass', hz: 900, q: 1.6 } },
+  ...ferro(s * 0.96, 520, 0.1, 0.08),
+]
+
+/** O sino da passagem de nível: duas notas que se revezam enquanto o braço anda. */
+const BATIDAS_DO_SINO_POR_SEGUNDO = 4
+const sinoDoTrem = (s: number): readonly Voz[] =>
+  Array.from({ length: Math.max(2, Math.round(s * BATIDAS_DO_SINO_POR_SEGUNDO)) }, (_, i): readonly Voz[] => {
+    const [inicio, hz] = [i / BATIDAS_DO_SINO_POR_SEGUNDO, i % 2 === 0 ? 740 : 622]
+    return [
+      { fonte: 'osc', forma: 'sine', hzIni: hz, inicio, ataque: 0.003, duracao: 0.34, pico: 0.11 },
+      { fonte: 'osc', forma: 'sine', hzIni: hz * 2.4, inicio, ataque: 0.002, duracao: 0.16, pico: 0.04 },
+    ]
+  }).flat()
+
 const RECEITAS: Readonly<Record<JeitoDaFolha, { readonly abrir: (s: number) => readonly Voz[]; readonly fechar: (s: number) => readonly Voz[] }>> = {
   sobe: { abrir: gradeSobe, fechar: gradeCai },
   gira: { abrir: portaAbre, fechar: portaFecha },
   // Aberta, ela encosta dentro do batente; fechada, bate no do outro lado e a tranca cai.
   corre: { abrir: (s) => gradeCorre(s, ferro(s * 0.96, 240, 0.12, 0.26)), fechar: (s) => gradeCorre(s, [...ferro(s * 0.95, 196, 0.22, 0.46), ...ferro(s * 0.95 + 0.12, 610, 0.08, 0.07)]) },
+  ponte: { abrir: ponteDesce, fechar: ponteSobe },
+  cancela: { abrir: motorDaCancela, fechar: motorDaCancela },
+  cancelaDeTrem: { abrir: motorDaCancela, fechar: (s) => [...motorDaCancela(s), ...sinoDoTrem(s)] },
 }
 
 export const receitaDaPassagem = (jeito: JeitoDaFolha, abrir: boolean, segundos: number): readonly Voz[] => RECEITAS[jeito][abrir ? 'abrir' : 'fechar'](segundos)

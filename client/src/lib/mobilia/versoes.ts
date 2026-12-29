@@ -122,6 +122,12 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   cano: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'comValvula', nome: 'Com válvula' }] },
   saidaDeEsgoto: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'escorrendo', nome: 'Escorrendo' }] },
   // A comporta abre e fecha no meio do jogo (14/12/2026, `lib/agua/comporta.ts`): a outra versão fica pré-pintada.
+  // Os dois pares da cancela e o da ponte (29/12/2026): a 1ª versão de cada uma é o desenho de sempre.
+  cancelaListrada: {
+    rotulo: 'Versão',
+    opcoes: [{ id: 'abaixada', nome: 'Abaixada' }, { id: 'erguida', nome: 'Erguida' }, { id: 'deTrem', nome: 'De trem, abaixada' }, { id: 'deTremErguida', nome: 'De trem, erguida' }],
+  },
+  ponteLevadica: { rotulo: 'Versão', opcoes: [{ id: 'baixada', nome: 'Baixada' }, { id: 'erguida', nome: 'Erguida' }] },
   comporta: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }], trocaEmJogo: true },
   // ABRE E FECHA (26/12/2026, `regras/abreEFecha/tabela.ts`): o portão de antes é o aberto, e a jaula de antes, a do preso.
   ...(GRADES_QUE_ABREM

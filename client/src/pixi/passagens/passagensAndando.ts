@@ -5,7 +5,7 @@ import { meioTermoLigado } from '../../lib/estiloDoMapa'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { tocarPassagem } from '../../puzzles/passagem/somDaPassagem'
-import { somDaPassagem } from '../../regras/abreEFecha/estado'
+import { parDaPassagem, somDaPassagem } from '../../regras/abreEFecha/estado'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import { moduloDosMoveisCarregado } from '../drawPropSilhouettes'
@@ -31,6 +31,15 @@ const linhaDaGrade = (w: number): { readonly xb: number; readonly beira: number 
 type DesenhoDaFolha =
   | { readonly jeito: 'sobe'; /** A beira de onde a folha sai e até onde vai, em casas do meio da peça. */ readonly beira: number; readonly fim: number; readonly meiaLargura: number; /** A fenda onde a cabeça da grade aparece quando ela está em cima. */ readonly fenda: { readonly y: number; readonly h: number } }
   | { readonly jeito: 'gira'; /** Onde está a dobradiça, a partir do meio da peça, na pegada de `w` por `h` px de protótipo. */ readonly eixo: (w: number, h: number) => readonly [number, number]; readonly giro: number }
+  | {
+      readonly jeito: 'ponte' | 'cancela'
+      /** Onde ela dobra, a partir do meio da peça e ao comprido, em px de protótipo. */
+      readonly dobra: (comprido: number) => number
+      /** Quanto sobra do comprimento dela em pé, vista do alto: o do desenho em pé, para a troca não pular. */
+      readonly emPe: number
+      /** Em pé é aberta (a cancela) ou fechada (a ponte)? */
+      readonly aberta: boolean
+    }
   | { readonly jeito: 'corre'; /** Quanto a folha anda para a esquerda, e o vão em que ela aparece, em px de protótipo. */ readonly percurso: (w: number) => number; readonly beira: (w: number) => number }
 
 const GRAUS = Math.PI / 180
@@ -38,7 +47,7 @@ const GRAUS = Math.PI / 180
 const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
   portaoComGradeLevadica: { jeito: 'sobe', beira: 0.5, fim: 0.95, meiaLargura: 0.44, fenda: { y: 0.232, h: 0.034 } },
   jaulaDeChao: { jeito: 'gira', eixo: (w, h) => [2.6 - w / 2, h / 2 - 2.6], giro: 105 * GRAUS },
-  gaiolaSuspensa: { jeito: 'gira', eixo: (w, h) => [0.06 * w - 3.9 * escalaPresa(w, h), 9.4 * escalaPresa(w, h) - 0.125 * h], giro: 165 * GRAUS },
+  gaiolaSuspensa: { jeito: 'gira', eixo: (w, h) => [0.1 * w - 6.6 * escalaPresa(w, h), 16 * escalaPresa(w, h) - 0.1 * h], giro: 165 * GRAUS },
   celaComGrade: { jeito: 'gira', eixo: (w, h) => [-20.16 * escalaDoDesenho(w, h, 2), h / 2 - 5 * escalaDoDesenho(w, h, 2)], giro: -100 * GRAUS },
   // Porta de correr: anda a largura dela, 0,92 da meia peça, e some atrás da metade parada (`celaModerna.ts`).
   celaModerna: { jeito: 'corre', percurso: (w) => 0.46 * w, beira: (w) => w / 2 },
@@ -53,6 +62,8 @@ const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
     },
     beira: (w) => linhaDaGrade(w).beira,
   },
+  cancelaListrada: { jeito: 'cancela', dobra: (comprido) => Math.min(PROTO / 2 - comprido / 2, 0), emPe: 0.15, aberta: true },
+  ponteLevadica: { jeito: 'ponte', dobra: (comprido) => 7.2 - comprido / 2, emPe: 0.13, aberta: false },
 }
 
 /** O ferro da cabeça da grade na fenda: a cor média do PREGO no desenho dela erguida. */
@@ -110,6 +121,17 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     const abertura = aberturaEm(m, agora())
     if (folha.jeito === 'corre') {
       pivo.position.set(-folha.percurso(prop.width / escalaDaImagem.x) * escalaDaImagem.x * abertura, 0)
+      return
+    }
+    if (folha.jeito === 'ponte' || folha.jeito === 'cancela') {
+      // De pé, só o comprimento encolhe: é a sombra do giro no plano de quem olha do alto.
+      const deitada = prop.width >= prop.height
+      const escala = deitada ? escalaDaImagem.x : escalaDaImagem.y
+      const onde = folha.dobra(Math.max(prop.width, prop.height) / escala) * escala
+      const encolhe = Math.cos((folha.aberta ? abertura : 1 - abertura) * Math.acos(folha.emPe))
+      pivo.pivot.set(deitada ? onde : 0, deitada ? 0 : onde)
+      pivo.position.copyFrom(pivo.pivot)
+      pivo.scale.set(deitada ? encolhe : 1, deitada ? 1 : encolhe)
       return
     }
     if (folha.jeito === 'gira') {
@@ -211,7 +233,10 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     }
   }
 
-  const jeitoDe = (prop: Prop): JeitoDaFolha | null => (prop.mobilia === undefined ? null : (FOLHAS[prop.mobilia]?.jeito ?? null))
+  const jeitoDe = (prop: Prop): JeitoDaFolha | null => {
+    const jeito = prop.mobilia === undefined ? undefined : FOLHAS[prop.mobilia]?.jeito
+    return jeito === 'cancela' && parDaPassagem(prop)?.fechada === 'deTrem' ? 'cancelaDeTrem' : (jeito ?? null)
+  }
 
   return {
     acompanhar(props, mapaId, animar, vistaDosMoveis) {

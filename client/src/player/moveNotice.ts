@@ -63,10 +63,12 @@ const CAMINHADA_NOTICE_TEXT: Record<AvisoDaCaminhada, string> = {
   // A mesma frase do item "Andar até aqui" esmaecido no menu do toque longo.
   caminho_desconhecido: 'Você não conhece o caminho',
   nevoa: 'Esse caminho passa por onde você não conhece',
+  // O aviso leva a frase da peça ("A grade está fechada."): esta é a de quem não a trouxe.
+  passagem_fechada: 'A passagem está fechada',
 }
 
 function isAvisoDaCaminhada(reason: MoveNoticeReason): reason is AvisoDaCaminhada {
-  return reason === 'caminhada_desligada' || reason === 'caminho_desconhecido' || reason === 'nevoa'
+  return reason === 'caminhada_desligada' || reason === 'caminho_desconhecido' || reason === 'nevoa' || reason === 'passagem_fechada'
 }
 
 /**
@@ -94,9 +96,9 @@ function moveActionText(reason: MoveNoticeReason): string {
 
 export function latestActionNotice(
   door: { id: number; reason: DoorToggleRejection } | undefined,
-  move: { id: number; reason: MoveNoticeReason } | undefined,
+  move: { id: number; reason: MoveNoticeReason; texto?: string } | undefined,
 ): { id: number; text: string } | null {
-  if (move !== undefined && (door === undefined || move.id > door.id)) return { id: move.id, text: moveActionText(move.reason) }
+  if (move !== undefined && (door === undefined || move.id > door.id)) return { id: move.id, text: move.texto ?? moveActionText(move.reason) }
   if (door !== undefined) return { id: door.id, text: DOOR_NOTICE_TEXT[door.reason] }
   return null
 }

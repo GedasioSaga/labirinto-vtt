@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react'
-import { abreEFechaLigado, passagemFechada, passagemQuebrada, segundosParaAbrir, somDaPassagem } from '../../regras/abreEFecha/estado'
-import { DANO_DA_PASSAGEM, LETRAS_DA_CHAVE, SEGUNDOS_DA_PASSAGEM } from '../../regras/abreEFecha/tabela'
-import { nomeDaPassagem } from '../../regras/abreEFecha/textos'
+import { abreEFechaLigado, parDaPassagem, passagemFechada, passagemQuebrada, segundosParaAbrir, somDaPassagem } from '../../regras/abreEFecha/estado'
+import { DANO_DA_PASSAGEM, LETRAS_DA_CHAVE, pecaQueAbre, SEGUNDOS_DA_PASSAGEM } from '../../regras/abreEFecha/tabela'
+import { palavrasDaPassagem, passagemNoComeco, verboDaPassagem } from '../../regras/abreEFecha/textos'
 import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 import { MovidaPor } from '../aoAcionar/MovidaPor'
@@ -18,13 +18,19 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
   const mover = useMapStore((s) => s.moverPassagem)
   const mudar = useMapStore((s) => s.mudarPassagem)
   const consertar = useMapStore((s) => s.consertarPassagem)
+  const trocarVersao = useMapStore((s) => s.trocarVersaoDoMovel)
   const ids = useId()
   const estado = useRef<HTMLDivElement>(null)
   const ligado = abreEFechaLigado(prop)
-  const { trancado = false, chave = '', jogador = false, naoEmpurra = false, dano } = prop.abreEFecha ?? {}
+  const { trancado = false, chave = '', jogador = false, naoEmpurra = false, sobeComGente = false, espera = false, dano } = prop.abreEFecha ?? {}
+  const peca = pecaQueAbre(prop.mobilia)
+  const modelos = peca?.modelos ?? []
+  const modelo = parDaPassagem(prop)
+  // A ponte que espera esvaziar não pega ninguém: sem gente embaixo, não há empurrão nem dano a escolher.
+  const pegaAlguem = peca?.naoFechaComGente !== true || sobeComGente
   const fechada = passagemFechada(prop)
   const quebrada = passagemQuebrada(prop)
-  const nome = nomeDaPassagem(prop)
+  const palavras = palavrasDaPassagem(prop)
   const segundos = segundosParaAbrir(prop)
   const som = Math.round(somDaPassagem(prop) * 100)
   const tempo = `${segundos.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s`
@@ -32,19 +38,33 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
     <section className="lb-section">
       <Toggle label="Abre e fecha" checked={ligado} describedBy={`${ids}-liga`} onChange={(liga) => mudar(prop.id, { desligado: liga ? undefined : true })} />
       <p className="lb-field__hint" id={`${ids}-liga`}>
-        {ligado ? 'Fechada, barra a passagem e deixa ver através. Aberta, deixa passar.' : 'Desligado, o objeto só enfeita.'}
+        {ligado ? `${palavras.fechada}, barra a passagem e deixa ver através. ${palavras.aberta}, deixa passar.` : 'Desligado, o objeto só enfeita.'}
       </p>
       {ligado && (
         <>
           <MovidaPor alvo={{ tipo: 'objeto', id: prop.id }} />
+          {modelos.length > 0 && (
+            <div className="lb-field">
+              <span className="lb-label" id={`${ids}-modelo`}>
+                Modelo
+              </span>
+              <div className="lb-seg" role="radiogroup" aria-labelledby={`${ids}-modelo`}>
+                {modelos.map((opcao) => (
+                  <button key={opcao.nome} type="button" role="radio" aria-checked={modelo?.fechada === opcao.fechada} className="lb-seg__option" onClick={() => trocarVersao(prop.id, fechada ? opcao.fechada : opcao.aberta)}>
+                    {opcao.nome}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="lb-field" ref={estado}>
             <span className="lb-label" id={`${ids}-estado`}>
               Agora
             </span>
             <div className="lb-seg" role="radiogroup" aria-labelledby={`${ids}-estado`}>
               {([
-                ['Aberta', false],
-                ['Fechada', true],
+                [palavras.aberta, false],
+                [palavras.fechada, true],
               ] as const).map(([rotulo, valor]) => (
                 <button key={rotulo} type="button" role="radio" aria-checked={fechada === valor} disabled={quebrada} className="lb-seg__option" onClick={() => fechada !== valor && mover(prop.id)}>
                   {rotulo}
@@ -56,10 +76,15 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
                 Arrombada: não fecha mais.
               </ControleParado>
             )}
+            {espera && (
+              <ControleParado botao="Desistir" aoResolver={() => mover(prop.id)} controle={estado}>
+                Tem gente em cima. Sobe sozinha quando ficar vazia.
+              </ControleParado>
+            )}
           </div>
           <Toggle label="O jogador encostado move" checked={jogador} describedBy={`${ids}-jogador`} onChange={(liga) => mudar(prop.id, { jogador: liga ? true : undefined })} />
           <p className="lb-field__hint" id={`${ids}-jogador`}>
-            {jogador ? `Encostado, ele lê “Abrir ${nome}” e move com a mão.` : 'Só você e a alavanca movem.'}
+            {jogador ? `Encostado, ele lê “${verboDaPassagem(prop, true)}” e move com a mão.` : 'Só você e a alavanca movem.'}
           </p>
           {jogador && (
             <>
@@ -89,18 +114,30 @@ export function AbreEFechaDoObjeto({ prop }: { prop: Prop }) {
               )}
             </>
           )}
-          <Toggle label="Empurra quem está embaixo" checked={!naoEmpurra} describedBy={`${ids}-empurra`} onChange={(liga) => mudar(prop.id, { naoEmpurra: liga ? undefined : true })} />
-          <p className="lb-field__hint" id={`${ids}-empurra`}>
-            {naoEmpurra ? 'Fecha por cima: quem está no vão fica preso nele.' : 'Ao fechar, a ficha no vão vai para o lado livre mais perto.'}
-          </p>
-          <Toggle label="Pergunta o dano" checked={dano !== undefined} describedBy={`${ids}-dano`} onChange={(liga) => mudar(prop.id, { dano: liga ? DANO_DA_PASSAGEM.padrao : undefined })} />
-          <p className="lb-field__hint" id={`${ids}-dano`}>
-            {dano === undefined ? 'Pegou alguém: sem dano.' : `Pegou alguém: a sua Caixa oferece “Dano ${dano}”. Nada sai sem o seu clique.`}
-          </p>
-          {dano !== undefined && (
-            <Regua id={`${ids}-quanto`} rotulo="Dano" mostra={String(dano)} valor={dano} min={1} max={DANO_DA_PASSAGEM.maximo} passo={1} aoMudar={(valor) => mudar(prop.id, { dano: valor }, 'dano')} />
+          {peca?.naoFechaComGente === true && (
+            <>
+              <Toggle label="Sobe mesmo com gente em cima" checked={sobeComGente} describedBy={`${ids}-gente`} onChange={(liga) => mudar(prop.id, { sobeComGente: liga ? true : undefined })} />
+              <p className="lb-field__hint" id={`${ids}-gente`}>
+                {sobeComGente ? 'Quem está em cima vai para a margem mais perto.' : `${passagemNoComeco(prop)} espera esvaziar e sobe sozinha.`}
+              </p>
+            </>
           )}
-          <Regua id={`${ids}-tempo`} rotulo="Abre em" mostra={tempo} valor={segundos} min={SEGUNDOS_DA_PASSAGEM.minimo} max={SEGUNDOS_DA_PASSAGEM.maximo} passo={0.1} aoMudar={(valor) => mudar(prop.id, { segundos: valor }, 'segundos')} />
+          {pegaAlguem && (
+            <>
+              <Toggle label="Empurra quem está embaixo" checked={!naoEmpurra} describedBy={`${ids}-empurra`} onChange={(liga) => mudar(prop.id, { naoEmpurra: liga ? undefined : true })} />
+              <p className="lb-field__hint" id={`${ids}-empurra`}>
+                {naoEmpurra ? 'Fecha por cima: quem está no vão fica preso nele.' : 'Ao fechar, a ficha no vão vai para o lado livre mais perto.'}
+              </p>
+              <Toggle label="Pergunta o dano" checked={dano !== undefined} describedBy={`${ids}-dano`} onChange={(liga) => mudar(prop.id, { dano: liga ? DANO_DA_PASSAGEM.padrao : undefined })} />
+              <p className="lb-field__hint" id={`${ids}-dano`}>
+                {dano === undefined ? 'Pegou alguém: sem dano.' : `Pegou alguém: a sua Caixa oferece “Dano ${dano}”. Nada sai sem o seu clique.`}
+              </p>
+              {dano !== undefined && (
+                <Regua id={`${ids}-quanto`} rotulo="Dano" mostra={String(dano)} valor={dano} min={1} max={DANO_DA_PASSAGEM.maximo} passo={1} aoMudar={(valor) => mudar(prop.id, { dano: valor }, 'dano')} />
+              )}
+            </>
+          )}
+          <Regua id={`${ids}-tempo`} rotulo={peca?.palavras === undefined ? 'Abre em' : `${palavras.abrir} leva`} mostra={tempo} valor={segundos} min={SEGUNDOS_DA_PASSAGEM.minimo} max={SEGUNDOS_DA_PASSAGEM.maximo} passo={0.1} aoMudar={(valor) => mudar(prop.id, { segundos: valor }, 'segundos')} />
           <Regua id={`${ids}-som`} rotulo="Som" mostra={som === 0 ? 'mudo' : `${som}%`} valor={som} min={0} max={100} passo={5} aoMudar={(valor) => mudar(prop.id, { som: valor / 100 }, 'som')} />
         </>
       )}
@@ -137,6 +174,8 @@ function Regua({ id, rotulo, mostra, valor, min, max, passo, aoMudar }: ReguaPro
 export function resumoDoAbreEFecha(prop: Prop): string {
   if (!abreEFechaLigado(prop)) return 'Desligado'
   if (passagemQuebrada(prop)) return 'Arrombada'
-  const estado = passagemFechada(prop) ? 'Fechada' : 'Aberta'
+  if (prop.abreEFecha?.espera === true) return 'Esperando esvaziar'
+  const { aberta, fechada } = palavrasDaPassagem(prop)
+  const estado = passagemFechada(prop) ? fechada : aberta
   return prop.abreEFecha?.trancado === true && prop.abreEFecha.jogador === true ? `${estado}, trancada` : estado
 }
