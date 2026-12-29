@@ -1083,6 +1083,47 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
         [192, 128, 456, 128],
       ])
     })
+
+    // A mesma régua fora da ferramenta Parede (28/12/2026).
+    it('puxar a ponta até perto do canto e terminar a Sala livre perto do começo também fecham; com Ctrl ficam como a mão deixou', async () => {
+      const paredes = (): number[][] => atual().walls.map((w) => [w.x1, w.y1, w.x2, w.y2].map((n) => Math.round(n * 100) / 100))
+      const solta = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null })
+      const abertas = [solta('deitada', 192, 128, 380, 128), solta('em-pe', 448, 136, 448, 376)]
+      const puxa = (teclas: Teclas = {}): void => {
+        act(() => prepara(mapa([], abertas)))
+        act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 }, selection: [{ kind: 'wall', id: 'deitada' }] }))
+        ponteiro('pointerdown', { x: 380, y: 128 }, teclas)
+        ponteiro('pointermove', { x: 410, y: 128 }, teclas)
+        ponteiro('pointermove', { x: 437, y: 128 }, teclas)
+        ponteiro('pointerup', { x: 437, y: 128 }, teclas)
+      }
+      await monta({ x: 0, y: 0, scale: 1.74 })
+      puxa()
+      expect(paredes()).toEqual([[192, 128, 448, 128], [448, 128, 448, 376]])
+      act(() => useMapStore.getState().undo())
+      expect(paredes()).toEqual([[192, 128, 380, 128], [448, 136, 448, 376]])
+      puxa({ ctrl: true })
+      expect(paredes()).toEqual([[192, 128, 437, 128], [448, 136, 448, 376]])
+
+      const contorno = (fim: Point, teclas: Teclas = {}): void => {
+        act(() => prepara(mapa([])))
+        act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 }, activeTool: 'roomFree', roomFreeKind: 'parede', roomFreeRounded: false }))
+        for (const p of [{ x: 128, y: 128 }, { x: 448, y: 128 }, { x: 448, y: 384 }, { x: 128, y: 384 }]) {
+          ponteiro('pointerdown', p)
+          ponteiro('pointerup', p)
+        }
+        ponteiro('pointermove', fim, teclas)
+        ponteiro('pointerdown', fim, teclas)
+        ponteiro('pointerup', fim, teclas)
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+        })
+      }
+      contorno({ x: 128, y: 139 })
+      expect(paredes()).toEqual([[128, 128, 448, 128], [448, 128, 448, 384], [448, 384, 128, 384], [128, 384, 128, 128]])
+      contorno({ x: 128, y: 139 }, { ctrl: true })
+      expect(paredes().at(-1)).toEqual([128, 384, 128, 139])
+    })
   })
 
   describe('formas de raio e de centro', () => {
