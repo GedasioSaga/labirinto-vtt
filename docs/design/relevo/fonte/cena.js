@@ -119,11 +119,13 @@ export function enfeites(c, evitar) {
 }
 
 const LUGAR_DE = { tenda0: 2.6, tenda1: 2.8, tenda2: 2.6, fogueira: 2.4 }
+/** Barraca é a régua da montanha: no tamanho da peça ela some no alto. */
+const tamanhoDa = (peca) => (peca.startsWith('tenda') ? 1.4 : 1)
 const faixaPronta = (p) => ({ tipo: p.tipo, a: p.a, b: p.b, za: p.za, zb: p.zb, largura: p.largura, comeca: p.comeca ?? true, acaba: p.acaba ?? true })
 
 function acabar(base, c, pecas, comEnfeite) {
   const evitar = [...pecas.map((p) => ({ x: p.x, y: p.y, longe: LUGAR_DE[p.peca] || 1.6 })), ...base.pontes.flatMap((p) => [p.a, p.b].map(([x, y]) => ({ x, y, longe: 2 })))]
-  const doChao = pecas.map((p) => objeto(p.peca, p.x, p.y, c.H[Math.floor(p.y * 2) * c.L + Math.floor(p.x * 2)], 1, (p.giro * Math.PI) / 180))
+  const doChao = pecas.map((p) => objeto(p.peca, p.x, p.y, c.H[Math.floor(p.y * 2) * c.L + Math.floor(p.x * 2)], tamanhoDa(p.peca), (p.giro * Math.PI) / 180))
   return {
     ...base,
     sol: solDaHora(base.hora),
