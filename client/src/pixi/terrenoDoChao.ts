@@ -1,8 +1,9 @@
-import type { Container } from 'pixi.js'
+import { Container, Graphics } from 'pixi.js'
 import type { FloorPiece, PinceladaDeTextura, TexturaImportada } from '../types/map'
 import { mapFloorClip } from '../lib/floorContour'
+import { pontosDoCorredor } from '../lib/floorSdf'
 import type { Caixa } from '../lib/texturas'
-import { temMaterial } from '../lib/terrenoDoChao'
+import { MATERIAIS_DO_CHAO, temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
 import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
 
@@ -21,9 +22,21 @@ import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas
  * worker conta, a pintura de antes fica na tela (nada, na primeira vez), e a
  * nova entra quando ele volta. Resposta de pedido que já foi trocado por outro
  * não pinta. Troca de cena solta a pintura da anterior e pede na hora.
+ *
+ * O CAMINHO QUE ACABOU DE NASCER (P31) não espera por nada: aparece no tom liso do
+ * material dele até a pintura chegar. Numa cidade grande ela leva segundos, e sem
+ * isto a rua nova ficava um rasgo escuro no meio das casas.
  */
 
 export const ESPERA_DO_TERRENO_MS = 150
+
+/** O tom dos chãos de rua da cidade, visto de longe; os outros usam a amostra do painel. */
+const TINTA_DA_RUA: Readonly<Record<string, number>> = { paralelepipedo: 0xa39d92, cascalho: 0xb9a888, 'terra-batida': 0xc2a06d, lajotas: 0xcfc8b8 }
+
+/** O tom liso de um caminho deste material; `undefined` = um que o programa não conhece. */
+export function tintaDoCaminho(material: string): number | string | undefined {
+  return TINTA_DA_RUA[material] ?? MATERIAIS_DO_CHAO.find((m) => m.textura === material)?.amostra
+}
 
 export interface EntradaDoTerreno {
   /** Id da cena (com o piso): cena nova solta a pintura da anterior na hora. */
@@ -60,13 +73,64 @@ function entradaDasTexturas(entrada: EntradaDoTerreno, passos: PinceladaDeTextur
 
 export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoChao {
   // A espera é daqui (antes da conta do contorno), não do pintor.
-  const pintor = createTexturasRenderer({ ...opcoes, esperaMs: 0 })
-  pintor.camada.label = 'terrenoDoChao'
+  const pintor = createTexturasRenderer({
+    ...opcoes,
+    esperaMs: 0,
+    aoMudarVisibilidade: (agora) => {
+      pintado = agora
+      mostrar()
+    },
+    aoAssentar: () => {
+      if (entregue === null) return
+      prontos = new Set(entregue.map((p) => p.id))
+      desenharLisos()
+    },
+  })
+  /** Os caminhos que ainda não têm pintura, lisos, por baixo dela. */
+  const lisos = new Graphics()
+  const camada = new Container()
+  camada.label = 'terrenoDoChao'
+  camada.eventMode = 'none'
+  camada.addChild(lisos, pintor.camada)
+  let pintado = false
+  let comLisos = false
+  let visivel = false
+  let floorDeAgora: readonly FloorPiece[] = []
+  /** O chão da última conta que o pintor recebeu; `null` = ele ainda não recebeu nenhuma desta cena. */
+  let entregue: readonly FloorPiece[] | null = null
+  /** As peças que já têm pintura. A que só mudou de forma ou de material segue com a de antes até a nova chegar. */
+  let prontos: ReadonlySet<string> = new Set()
   let pendente: ReturnType<typeof setTimeout> | null = null
   let cenaPedida: string | null = null
   let destruido = false
   /** Sobe a cada pedido: a resposta do worker de um pedido trocado por outro não pinta. */
   let versao = 0
+
+  const mostrar = () => {
+    const agora = pintado || comLisos
+    if (agora === visivel) return
+    visivel = agora
+    opcoes.aoMudarVisibilidade?.(agora)
+  }
+
+  const desenharLisos = () => {
+    if (comLisos) lisos.clear()
+    comLisos = false
+    for (const { id, op, shape, material } of floorDeAgora) {
+      const tinta = material === undefined ? undefined : tintaDoCaminho(material)
+      if (tinta === undefined || op !== 'add' || shape.kind !== 'corridor' || prontos.has(id)) continue
+      const linha = pontosDoCorredor(shape)
+      lisos.poly(linha.map(({ x, y }) => ({ x, y })), false)
+      lisos.stroke({ width: Math.max(...linha.map((p) => p.width)), color: tinta, join: 'round', cap: 'round' })
+      comLisos = true
+    }
+    mostrar()
+  }
+
+  const entregar = (entrada: EntradaDoTerreno, passos: PinceladaDeTextura[]) => {
+    entregue = entrada.floor
+    pintor.atualizar(entradaDasTexturas(entrada, passos))
+  }
 
   const cancelar = () => {
     if (pendente !== null) clearTimeout(pendente)
@@ -80,7 +144,14 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
     const minha = versao
     const cenaNova = (entrada?.cena ?? null) !== cenaPedida
     cenaPedida = entrada?.cena ?? null
+    if (cenaNova) {
+      entregue = null
+      prontos = new Set()
+    }
+    floorDeAgora = entrada?.floor ?? []
+    desenharLisos()
     if (entrada === null || !entrada.floor.some(temMaterial)) {
+      entregue = []
       pintor.atualizar(null)
       return
     }
@@ -88,15 +159,16 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
       pendente = null
       if (destruido || minha !== versao) return
       const passos = passosDaEntrada(entrada)
-      if (passos === null || Array.isArray(passos)) {
-        pintor.atualizar(passos === null ? null : entradaDasTexturas(entrada, passos))
+      if (passos === null) return
+      if (Array.isArray(passos)) {
+        entregar(entrada, passos)
         return
       }
       // Cena nova contando no worker: a pintura da anterior não fica por cima do mapa novo.
       if (cenaNova) pintor.atualizar(null)
       passos.then(
         (contados) => {
-          if (!destruido && minha === versao) pintor.atualizar(entradaDasTexturas(entrada, contados))
+          if (!destruido && minha === versao) entregar(entrada, contados)
         },
         (erro: unknown) => console.warn('[terreno] a conta do contorno falhou', erro),
       )
@@ -112,7 +184,7 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
   }
 
   return {
-    camada: pintor.camada,
+    camada,
     atualizar,
     ajustarAVista: (vista) => pintor.ajustarAVista(vista),
     pintarAParte: async (entrada) => {
@@ -127,6 +199,8 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
       destruido = true
       cancelar()
       pintor.destruir()
+      lisos.destroy()
+      camada.destroy()
     },
   }
 }

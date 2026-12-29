@@ -8,6 +8,7 @@ import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelo
 import { pecaDaRua, ruaDaCidade, ruaDoMestre } from '../../regras/cidade/ruas'
 import type { EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
 import type { MapData, RegionPoint } from '../../types/map'
+import { tintaDoCaminho } from '../terrenoDoChao'
 import { gradeDaCidade } from './noPonto'
 
 export const LATAO = 0xf3ba66
@@ -16,8 +17,6 @@ const CLARO = 0xfffaee
 const TINTA = 0x0c0a08
 /** A casa que o traço vai tirar, desbotada. */
 const DESBOTADO = { color: 0xece4ce, alpha: 0.62 } as const
-/** O chão de cada rua, no tom que se vê de longe. */
-const TINTA_DO_CHAO: Readonly<Record<string, number>> = { paralelepipedo: 0xa39d92, cascalho: 0xb9a888, 'terra-batida': 0xc2a06d, lajotas: 0xcfc8b8 }
 const TINTA_DE_OUTRO_CHAO = 0xa39d92
 /** Traço e vão do contorno do bairro, em px da tela. */
 const TRACEJADO = { traco: 9, vao: 7 }
@@ -132,5 +131,5 @@ function riscarARua({ g, z }: Pena, map: MapData, pontos: readonly RegionPoint[]
   porALinha(g, linha, false)
   g.stroke({ width: largura * grade + 3 * z, color: TINTA, alpha: 0.5, join: 'round', cap: 'round' })
   porALinha(g, linha, false)
-  g.stroke({ width: largura * grade, color: TINTA_DO_CHAO[chao] ?? TINTA_DE_OUTRO_CHAO, join: 'round', cap: 'round' })
+  g.stroke({ width: largura * grade, color: tintaDoCaminho(chao) ?? TINTA_DE_OUTRO_CHAO, join: 'round', cap: 'round' })
 }

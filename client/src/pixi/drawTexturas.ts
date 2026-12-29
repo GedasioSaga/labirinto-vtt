@@ -77,6 +77,8 @@ export interface OpcoesDasTexturas {
   aoGerar?: (medida: MedidaDasTexturas) => void
   /** Avisado quando a camada passa a ter algo (ou nada): o jogador esconde junto o contêiner com a máscara do conhecido. */
   aoMudarVisibilidade?: (visivel: boolean) => void
+  /** O que está no palco já é a última entrada pedida, nova ou igual à de antes. */
+  aoAssentar?: () => void
   /** Os testes trocam a pintura das máscaras e o ladrilho (não há canvas no jsdom). */
   rasterizar?: (plano: PlanoDasTexturas, cancelado: () => boolean) => Promise<HTMLCanvasElement[] | null>
   ladrilho?: (id: string, importada: TexturaImportada | undefined, cancelado: () => boolean) => Promise<Texture | null>
@@ -402,6 +404,8 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
   let pedida: Pedida | null = null
   let cenaNoPalco: string | null = null
   let visivel = false
+  /** A geração que está no palco. */
+  let assentada = 0
   let ultimaEntrada: EntradaDasTexturas | null = null
   /**
    * Ladrilhos que saíram do cache (pacote novo) mas ainda podem estar no
@@ -460,6 +464,11 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
         else t.destroy(true)
       })
     }
+  }
+
+  function assentar(): void {
+    assentada = geracao
+    opcoes.aoAssentar?.()
   }
 
   function mudarVisibilidade(agora: boolean): void {
@@ -612,6 +621,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     if (plano === null) {
       limparPalco()
       cenaNoPalco = entrada.cena
+      assentar()
       return
     }
     const pronto = await prepararPlano(plano, entrada, cancelado)
@@ -624,6 +634,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     marcar('texturas:no-palco')
     mudarVisibilidade(pilha.children.length > 0)
     opcoes.aoGerar?.({ ms: performance.now() - inicio, camadas: plano.camadas.length, pixels: pixelsDoPlano(plano) })
+    assentar()
   }
 
   function cancelarEspera(): void {
@@ -640,9 +651,13 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       pedida = null
       limparPalco()
       cenaNoPalco = entrada?.cena ?? null
+      assentar()
       return
     }
-    if (pedida !== null && mesmaPintura(pedida, entrada, versaoDoCatalogo)) return
+    if (pedida !== null && mesmaPintura(pedida, entrada, versaoDoCatalogo)) {
+      if (assentada === geracao) opcoes.aoAssentar?.()
+      return
+    }
     const cenaNova = cenaNoPalco !== entrada.cena
     // Cena nova: a pintura da anterior sai NA HORA (não fica por cima do mapa novo).
     if (cenaNova) limparPalco()
