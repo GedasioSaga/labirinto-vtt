@@ -357,6 +357,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  if (activeTool === 'caverna') {
+    // CAVERNA (`cavernaNoEditor.ts`): o modo do cartão diz se o arrasto cava, enche, traça ou anda no mapa.
+    ctx.gestoDaCaverna.comecar(worldPoint, event.altKey)
+    ctx.gesto.mode = 'painting-caverna'
+    return
+  }
+
   if (activeTool === 'penhasco') {
     // Sem snap, como o Pincel de revelar; Alt INVERTE o modo do painel só
     // neste risco, lido no começo. O raio segue o tamanho do mapa, como a

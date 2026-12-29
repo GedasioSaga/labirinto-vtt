@@ -40,6 +40,7 @@ import { drawParedesTortas } from '../drawAlinhamento'
 import type { criarDesenhoDoBarranco } from '../drawBarranco'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
+import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
 import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
 import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
@@ -123,6 +124,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly bordasNoEditor: Pick<BordasNoEditor, 'camada'>
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
+  readonly cavernaNoMapa: Pick<CavernaNoMapa, 'chao' | 'rocha'>
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
@@ -457,7 +459,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     const camadas = contextoDeCamadas(ctx.sceneState().map)
     const mostra = camadas.mestreVe('terreno')
     ctx.cidadeNoMapa.telhados.renderable = camadas.mestreVe('telhados')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

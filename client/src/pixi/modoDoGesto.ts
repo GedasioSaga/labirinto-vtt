@@ -76,6 +76,8 @@ export type ModoDoGesto =
   // Trilhos: traçar a linha, mexer nos pontos ou marcar um pedaço dela (`trilhosNoEditor.ts`).
   | 'painting-trilhos'
   | 'painting-bairro'
+  // Caverna: a pincelada que cava ou enche, e o traço do salão e do túnel (`cavernaNoEditor.ts`).
+  | 'painting-caverna'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): a pincelada que leva a zona às salas (`canvas/ponteiro/pincelDaZona.ts`).

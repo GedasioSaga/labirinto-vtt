@@ -14,7 +14,9 @@ import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import { criarGestoDosBlocos } from '../../blocosNoEditor'
 import { FEATURES } from '../../../lib/features'
+import { telhadoNoPonto } from '../../bairro/noPonto'
 import { criarPassadaNasCasas } from '../../bairroNoEditor'
+import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
 import { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createCarimbosRenderer } from '../../drawCarimbos'
 import type { createTexturasRenderer } from '../../drawTexturas'
@@ -37,6 +39,8 @@ import type { Graphics } from 'pixi.js'
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDosGestosDoPincel {
   readonly eraseAt: ReturnType<typeof criarBorracha>['eraseAt']
+  readonly haAlgoEm: ReturnType<typeof criarBorracha>['haAlgoEm']
+  readonly gestoDaCaverna: Pick<GestoDaCavernaNoEditor, 'temCavernaEm' | 'borracha'>
   readonly draftGraphics: Graphics
   readonly anelDoPincelGraphics: Graphics
   /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
@@ -58,13 +62,27 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
       if (!FEATURES.bairro || !nasCasas.tocar(ponto)) ctx.eraseAt(ponto)
     },
   })
+  /** Esta passada começou na caverna? `null` = ainda não tocou em nada. A que começa nela só tira caverna, e a outra nunca tira. */
+  let naCaverna: boolean | null = null
   const passadaDaBorracha: typeof passada = {
     ...passada,
     abrir() {
+      naCaverna = null
       nasCasas.abrir()
       passada.abrir()
     },
+    cortar(ponto) {
+      if (naCaverna === null) {
+        naCaverna = ctx.gestoDaCaverna.temCavernaEm(ponto) && !ctx.haAlgoEm(ponto) && telhadoNoPonto(useMapStore.getState().map, ponto) === null
+        if (naCaverna) ctx.gestoDaCaverna.borracha.comecar(ponto)
+      } else if (naCaverna) ctx.gestoDaCaverna.borracha.mover(ponto)
+      if (!naCaverna) passada.cortar(ponto)
+    },
     fechar() {
+      if (naCaverna === true) {
+        ctx.gestoDaCaverna.borracha.soltar()
+        return
+      }
       const { past: antes } = useMapStore.getState()
       passada.fechar()
       // As casas saem quando a conta volta: se a passada já gastou um passo do desfazer, elas entram nele.

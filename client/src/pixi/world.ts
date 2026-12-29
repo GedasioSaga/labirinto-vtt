@@ -1,3 +1,4 @@
+import { caixaDoCavado } from '../regras/caverna/noMapa'
 import { cantosDaCasa } from '../regras/cidade/modelos'
 import type { MapData, Drawing } from '../types/map'
 import { pieceBounds } from '../lib/floorSdf'
@@ -282,6 +283,9 @@ export function contentBounds(map: MapData): Bounds | null {
     const { grade, casas } = map.cidade
     for (const casa of casas) for (const [x, y] of cantosDaCasa(casa)) bounds = extend(bounds, x * grade, y * grade)
   }
+  // CAVERNA: só o que foi cavado; a rocha pode ir até a borda do mapa.
+  const cavado = caixaDoCavado(map.cavernas)
+  if (cavado !== null) bounds = extendBox(bounds, cavado)
   // O que o mestre pinta e marca no chão também é conteúdo: um mapa feito só
   // de Chão + 1 token enquadrava só o token (zoom a 163%, mapa cortado).
   for (const piece of map.floor) bounds = extendBox(bounds, pieceBounds(piece))

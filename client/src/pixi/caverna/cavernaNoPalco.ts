@@ -133,6 +133,7 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
   let lixo: Texture[] = []
   let chegados: AzulejoPintado[] = []
   let lisa: Sprite | null = null
+  let lisaVelha = false
   let maos: MaosDaCaverna | null = null
   let caverna: CavernaParaPintar | null = null
   let cenaDeAgora = ''
@@ -401,6 +402,7 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
   }
 
   function refazerLisa(): void {
+    lisaVelha = false
     lisa?.destroy({ texture: true, textureSource: true })
     lisa = null
     if (caverna === null || caverna.blocos.length === 0) return
@@ -450,7 +452,10 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
       const mudou = antes === null ? null : oQueMudou(antes, nova)
       naMao = jeito.mao !== undefined && jeito.mao !== null
       foco = jeito.mao ?? null
-      if (mudou !== null && nadaMudou(mudou)) return
+      if (mudou !== null && nadaMudou(mudou)) {
+        if (lisaVelha && !naMao) refazerLisa()
+        return
+      }
       if (mudou === null && antes !== null) limpar()
       versao += 1
       terminarOnda()
@@ -471,7 +476,9 @@ export function criarCavernaNoPalco({ aoMudar = () => undefined, semMovimento = 
           if (mudou.cara || mudou.sujas.some((c) => caixasSeTocam(c, pega))) a.precisa = versao
         }
       }
-      refazerLisa()
+      // Cavando, a mancha de baixo espera a mão soltar: os azulejos à vista já estão pintados.
+      if (!naMao || lisa === null) refazerLisa()
+      else lisaVelha = true
       maos ??= abrirMaosDaCaverna((pintado) => {
         if (pintado === null) noAr.clear()
         else chegados.push(pintado)

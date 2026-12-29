@@ -18,6 +18,8 @@ import { trensNaImagem } from '../ferrovia/trensNaImagem'
 import { trilhosAParte, type TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import { cidadeDaImagem as pintarACidade } from '../cidade/cidadeNaImagem'
 import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
+import { cavernaDaImagem as pintarACaverna } from '../caverna/cavernaNaImagem'
+import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
 import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
@@ -102,6 +104,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly bordasNoEditor: BordasNoEditor
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
+  readonly cavernaNoMapa: Pick<CavernaNoMapa, 'chao' | 'rocha'>
   readonly sombrasNoEditor: SombrasNoEditor
 }
 
@@ -180,6 +183,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const aguaDaImagem = ctx.destroyed ? null : await aguaProntaParaImagem(ctx.app.renderer, mapaDaImagem, `${mapaDaImagem.id}|imagem`)
     // CIDADE (P30): na nitidez da imagem, do mapa DELA. A miniatura leva só a cor de cada casa.
     const cidadePintada = ctx.destroyed || piso !== 0 ? null : await pintarACidade(mapaDaImagem, quadro, scale, pedido.fundoNitido)
+    // CAVERNA: idem, do andar da imagem e do mapa DELA.
+    const cavernaPintada = ctx.destroyed ? null : await pintarACaverna(mapaDaImagem, piso, quadro, scale, pedido.fundoNitido)
     const daImagem = new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale)))
     // O canto do quadro vai para o canto da imagem.
     const cameraDaImagem: Camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
@@ -197,6 +202,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       aguaDaImagem?.destruir()
       trensParados?.destruir()
       cidadePintada?.destruir()
+      cavernaPintada?.destruir()
       bordasDaImagem?.destroy({ children: true })
       fundoDaImagem?.destroy(true)
       for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
@@ -256,6 +262,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // A cidade do palco: na imagem entra a pintada à parte.
       ctx.cidadeNoMapa.quintal,
       ctx.cidadeNoMapa.telhados,
+      ctx.cavernaNoMapa.chao,
+      ctx.cavernaNoMapa.rocha,
       ...FAIXAS_DOS_TRENS.map(ctx.baseDaFaixa),
       // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor). E o sol da janela.
       ...ctx.mapaDeLuz.nos,
@@ -326,6 +334,11 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
           if (doPalco.renderable || paraJogadores) doPalco.parent?.addChildAt(pintada, doPalco.parent.getChildIndex(doPalco) + 1)
         }
       }
+      if (cavernaPintada !== null) {
+        for (const [doPalco, pintada] of [[ctx.cavernaNoMapa.chao, cavernaPintada.chao], [ctx.cavernaNoMapa.rocha, cavernaPintada.rocha]]) {
+          if (doPalco.renderable || paraJogadores) doPalco.parent?.addChildAt(pintada, doPalco.parent.getChildIndex(doPalco) + 1)
+        }
+      }
       const trensDoPalco = ctx.baseDaFaixa('trensDoMapa')
       if (trensParados !== null) trensDoPalco.parent?.addChildAt(trensParados.camada, trensDoPalco.parent.getChildIndex(trensDoPalco) + 1)
       ctx.camera = cameraDaImagem
@@ -368,6 +381,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       bordasDaImagem?.destroy({ children: true })
       trilhosDaImagem?.destroy({ children: true })
       cidadePintada?.destruir()
+      cavernaPintada?.destruir()
       aguaDaImagem?.destruir()
       trensParados?.destruir()
       ctx.sombrasNoEditor.desenharJa(null)
