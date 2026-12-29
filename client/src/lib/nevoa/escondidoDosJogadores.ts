@@ -99,7 +99,7 @@ export function abismoEscondidoDosJogadores(map: MapData): (abismo: Abismo) => b
  * O ponto cai na zona oculta ativa (com o pincel de revelar) ou na sala secreta daquele piso, menos as `abertas`. A conta de cada
  * piso só é montada se alguém perguntar.
  */
-function lugarEscondidoNoPiso(map: MapData, abertas: ReadonlySet<string> = NENHUMA): (piso: number) => (p: RegionPoint) => boolean {
+export function lugarEscondidoNoPiso(map: MapData, abertas: ReadonlySet<string> = NENHUMA): (piso: number) => (p: RegionPoint) => boolean {
   const porPiso = new Map<number, (p: RegionPoint) => boolean>()
   return (piso) => {
     const pronto = porPiso.get(piso)

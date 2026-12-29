@@ -15,8 +15,8 @@ describe('ehMesaDeJogo', () => {
     // (26/12/2026): o posto de quem canta, não mesa de jogar.
     const pelaRegra = TIPOS_MOBILIA.filter((tipo) => (tipo.startsWith('mesa') || tipo.startsWith('mesinha')) && tipo !== 'mesaDeAlquimia' && tipo !== 'mesaDoCantador')
     expect([...TIPOS_DE_MESA_DE_JOGO].sort()).toEqual([...pelaRegra].sort())
-    // 20 desde a mesaDeCalibragem (15/12, 1793dc3a3); 25 com os móveis de imagem de 20/12/2026; 26 com a mesaVelha de 22/12; 27 com a mesa de comunicações da Marinha (25/12); 32 com as cinco do Cassino (26/12); 34 com a de escritório e a de interrogatório (28/12); 35 com a de lanchonete (28/12); 37 com a de centro de vidro e a de cirurgia (28/12).
-    expect(TIPOS_DE_MESA_DE_JOGO.size).toBe(37)
+    // 20 desde a mesaDeCalibragem (15/12, 1793dc3a3); 25 com os móveis de imagem de 20/12/2026; 26 com a mesaVelha de 22/12; 27 com a mesa de comunicações da Marinha (25/12); 32 com as cinco do Cassino (26/12); 34 com a de escritório e a de interrogatório (28/12); 35 com a de lanchonete (28/12); 37 com a de centro de vidro e a de cirurgia (28/12); 38 com a mesa de luz do laboratório (28/12).
+    expect(TIPOS_DE_MESA_DE_JOGO.size).toBe(38)
     expect(ehMesaDeJogo({ mobilia: 'mesaDeAlquimia' })).toBe(false)
   })
 

@@ -605,6 +605,8 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
   ruaECalcada: ['fioEsticado', 'posteDeFio', 'quiosque'],
   // A recepção e o corredor do hospital já existiam na delegacia (28/12/2026).
   necroterioELaboratorio: ['bancoDeEspera', 'balcaoDeAtendimento', 'bebedouro'],
+  // O que o canteiro também tem e já existia na rua, no quartel, na masmorra e na ruína (28/12/2026).
+  obra: ['coneDeTransito', 'carrinhoDeMao', 'escadaDeMao', 'paletesDeMadeira', 'monteDeEntulho'],
 }
 
 /**

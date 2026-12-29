@@ -3,7 +3,9 @@ import { cancelarPincelDaZona, rascunharZona } from './pincelDaZona'
 import { pontosMinimos } from '../../../lib/agua/dados'
 import type { AreaBounds } from '../../../lib/areaSelection'
 import { pecaNaCamada } from '../../../lib/camadasDoChao'
+import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import type { DimensionDraft } from '../../../lib/dimensionText'
+import { limiteDoEncosto, type PontaQueCresce } from '../../../lib/encostarParede'
 import { buildFreeRoomFromPoints, buildFreeWallsFromPoints, buildPathDrawing, buildPolygonDrawing, buildRegionFromPoints, isValidFreeRoomDraft, isValidFreeWallDraft, isValidPathDraft, isValidPolygonDraft, normalizeDraftPolygonPoints } from '../../../lib/drawingFactory'
 import { pontosDoCorredor } from '../../../lib/floorSdf'
 import { buildCorridorShape, buildFloorPiece, buildFloorShapeFromDrag, clampFloorPolygonSides, type FloorShapeKind, isFloorDragShape } from '../../../lib/floorTool'
@@ -60,7 +62,7 @@ const FLOOR_CORRIDOR_WIDTH_RATIO = 0.5
 
 /** O que o grupo usa do `useEffect` do canvas. Campo sem `readonly` = o grupo escreve nele. */
 export interface ContextoDosRascunhos {
-  readonly addRoomWithNesting: (draft: { region: Region; walls: Wall[]; }) => void
+  readonly addRoomWithNesting: (draft: { region: Region; walls: Wall[]; }, vizinhas?: readonly PontaQueCresce[]) => void
   readonly anelDoPincelGraphics: Graphics
   readonly angleIndicatorContainer: Container
   readonly angleIndicatorRenderer: ReturnType<typeof createAngleIndicatorRenderer>
@@ -94,12 +96,14 @@ export interface ContextoDosRascunhos {
   readonly mostrarPontaPuxada: (ancoras: readonly Point[], ponta: Point) => void
   readonly onRoomCreatedRef: RefObject<((regionId: string) => void) | undefined>
   readonly openNameEditor: (next: NameEditorState) => void
+  readonly pontasDaLinhaLivre: (pontos: Point[], soltos: readonly Point[]) => Point[]
   readonly pontoComGrude: (guiado: { point: Point; guides: SmartGuide[]; }, ancoras: readonly Point[], candidatas: readonly AreaBounds[], event: GuideKeys) => { point: Point; guides: SmartGuide[]; }
   readonly showGuides: (overlay: GuideOverlay) => void
   readonly strokeLabel: (start: Point, end: Point) => string
   readonly tokenDragDistanceRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
   readonly usaTracadoPontoAPonto: (tool: DrawingTool) => boolean
   readonly vertexMagnetTolerance: () => number
+  readonly vizinhasDoContorno: (pontos: readonly Point[], fechado: boolean, soltos: readonly Point[]) => PontaQueCresce[]
 }
 
 export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
@@ -108,6 +112,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.gesto.regionDraftPoints = []
     ctx.gesto.regionDraftStart = null
     ctx.gesto.regionDraftRawStart = null
+    ctx.gesto.regionDraftSoltos = []
     ctx.gesto.freehandDraftPoints = []
     ctx.gesto.lineDraftStart = null
     ctx.gesto.circleDraftCenter = null
@@ -320,13 +325,14 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    */
   const finishFreeWall = () => {
     const { roomFreeRounded, wallKind, addWalls } = useMapStore.getState()
-    const { pontos, fechado } = tracadoDaSalaLivre(ctx.gesto.regionDraftPoints, 'parede', roomFreeRounded)
+    const soltos = ctx.gesto.regionDraftSoltos
+    const { pontos, fechado } = tracadoDaSalaLivre(ctx.gesto.regionDraftPoints, 'parede', roomFreeRounded, (linha) => ctx.pontasDaLinhaLivre(linha, soltos))
     if (!isValidFreeWallDraft(pontos)) {
       clearDrafts()
       return
     }
 
-    addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, fechado, wallKind))
+    addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, fechado, wallKind), ctx.vizinhasDoContorno(pontos, fechado, soltos))
     ctx.gesto.regionDraftPoints = []
     ctx.draftGraphics.clear()
     ctx.esconderPontaPuxada()
@@ -372,7 +378,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (!isValidFreeRoomDraft(points)) return
     const wallIds = points.map(() => crypto.randomUUID())
     const result = buildFreeRoomFromPoints(crypto.randomUUID(), wallIds, points, roomFillColor, regionFillPattern)
-    ctx.addRoomWithNesting(result)
+    ctx.addRoomWithNesting(result, ctx.vizinhasDoContorno(points, true, ctx.gesto.regionDraftSoltos))
     // Traçado fechado = gesto terminado, volta para Selecionar. As outras
     // Salas são um arrasto só (soltar o botão já termina, e o próximo
     // arrasto é outra sala); esta tem um FIM explícito — Enter ou duplo
@@ -545,12 +551,27 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    * clicados + cursor. Com "Arredondar" ligado na Sala livre, a prévia
    * desenha o contorno de `tracadoDaSalaLivre` — a MESMA função que
    * `finishRegion` e `finishFreeWall` gravam no fim —, para a prévia não
-   * prometer uma forma e o mapa receber outra. A Região não arredonda.
+   * prometer uma forma e o mapa receber outra. A Região não arredonda nem
+   * encosta em parede. `soltos`: os cantos com o Ctrl, o do cursor também.
    */
-  const drawRegionDraftPreview = (cursor: Point | null) => {
+  const drawRegionDraftPreview = (cursor: Point | null, soltos: readonly Point[] = ctx.gesto.regionDraftSoltos) => {
     const { activeTool, roomFreeKind, roomFreeRounded } = useMapStore.getState()
-    const salaLivre = activeTool === 'roomFree' ? { modo: roomFreeKind, arredondar: roomFreeRounded } : null
-    drawRegionDraft(ctx.draftGraphics, ctx.gesto.regionDraftPoints, cursor, salaLivre)
+    const pontosClicados = ctx.gesto.regionDraftPoints
+    if (activeTool !== 'roomFree') {
+      drawRegionDraft(ctx.draftGraphics, pontosClicados, cursor)
+      return
+    }
+    const encostar = (linha: Point[]): Point[] => ctx.pontasDaLinhaLivre(linha, soltos)
+    const { pontos, fechado } = tracadoDaSalaLivre(cursor === null ? pontosClicados : [...pontosClicados, cursor], roomFreeKind, roomFreeRounded, encostar)
+    drawRegionDraft(ctx.draftGraphics, pontosClicados, cursor, { modo: roomFreeKind, arredondar: roomFreeRounded, encostar }, ctx.vizinhasDoContorno(pontos, fechado, soltos))
+  }
+
+  /** O traçado de parede que termina a menos de uma fresta do começo quer fechar (28/12/2026). */
+  const fechaAFresta = (primeiro: Point, anterior: Point, ponto: Point, event: GuideKeys): boolean => {
+    const { activeTool, roomFreeKind, map } = useMapStore.getState()
+    if (activeTool !== 'roomFree' || roomFreeKind !== 'parede' || ctx.gesto.regionDraftPoints.length < 3 || isFreeMoveModifier(event)) return false
+    const doLado = Math.hypot(ponto.x - anterior.x, ponto.y - anterior.y)
+    return Math.hypot(ponto.x - primeiro.x, ponto.y - primeiro.y) <= limiteDoEncosto(doLado, map.grid)
   }
 
   /**
@@ -562,6 +583,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    *  1. Ímã do PRIMEIRO canto: perto dele o clique cai exato nele — é a
    *     igualdade exata que fecha o contorno (`normalizeFreeWallDraft`) —,
    *     e nenhum grude o tira dali. Vale com o Ctrl, como o ímã da Parede.
+   *     Na Sala livre em Parede, com 3 cantos ou mais, o ímã vai até a régua
+   *     das frestas (`lib/encostarParede.ts`), e o Ctrl solta esse alcance.
    *  2. Senão o GRUDE DE ÂNGULO (`pontoComGrude`), com o canto anterior de
    *     âncora: a menos de 5° de 0°, 45° ou 90° o lado vai para a reta. O
    *     Ctrl solta; a grade continua sendo do interruptor e do Alt.
@@ -573,7 +596,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     const anterior = ctx.gesto.regionDraftPoints.at(-1)
     if (primeiro === undefined || anterior === undefined) return naGrade
     const noPrimeiro = (naGrade.x === primeiro.x && naGrade.y === primeiro.y) || Math.hypot(bruto.x - primeiro.x, bruto.y - primeiro.y) <= ctx.vertexMagnetTolerance()
-    if (noPrimeiro) return primeiro
+    if (noPrimeiro || fechaAFresta(primeiro, anterior, naGrade, event)) return primeiro
     return ctx.pontoComGrude({ point: naGrade, guides: [] }, [anterior], [], event).point
   }
 
@@ -584,7 +607,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
    */
   const mostrarPreviaDoTracado = (worldPoint: Point, event: GuideKeys): void => {
     const cursor = cantoDoTracado(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'wall', event.altKey), worldPoint, event)
-    drawRegionDraftPreview(cursor)
+    drawRegionDraftPreview(cursor, isFreeMoveModifier(event) ? [...ctx.gesto.regionDraftSoltos, cursor] : ctx.gesto.regionDraftSoltos)
     const anterior = ctx.gesto.regionDraftPoints.at(-1)
     if (anterior !== undefined) ctx.mostrarPontaPuxada([anterior], cursor)
   }

@@ -5,17 +5,15 @@
  * parece infinito (roda pana/zoom sem limite, ver world.ts) o usuário não
  * tem nenhuma âncora espacial: não sabe onde o mapa começa nem termina.
  *
- * Duas peças, desenhadas juntas em `drawMapBounds` (mesmo `Graphics`, mesmo
- * `clear()`):
- *  1. um contorno FINO ao redor do retângulo `width*grid` × `height*grid`
- *     (px de mundo) — "discreta de verdade: ela não pode competir com o
- *     conteúdo" (CONTRATO da tarefa), por isso hairline + alpha baixo, e uma
- *     cor neutra que não é usada em nenhum outro lugar do canvas
- *     (`SELECTION_COLOR` é amarelo quente, `WALL_COLOR` é acinzentado mais
- *     escuro — ver drawWalls.ts);
- *  2. uma leve sombra na área FORA do mapa, dentro do viewport visível —
- *     convenção de editor (Figma/Photoshop escurecem fora do artboard/tela).
- *     Só a área fora é sombreada; dentro do mapa nada muda.
+ * Duas peças, cada uma no seu `Graphics`:
+ *  1. a LINHA DA BORDA (`desenharLinhaDaBorda`, faixa `linhaDaBorda`): dois
+ *     traços finos em volta do retângulo `width*grid` × `height*grid`, um
+ *     escuro e um claro. Até 28/12/2026 era um traço só, cinza a 40%, embaixo
+ *     de todo o chão: o chão pintado até a beira o cobria, e no chão quase
+ *     preto não se via onde o mapa acabava;
+ *  2. uma leve sombra na área FORA do mapa (`drawMapBounds`, embaixo do chão),
+ *     dentro do viewport visível — convenção de editor (Figma/Photoshop
+ *     escurecem fora do artboard/tela). Dentro do mapa nada muda.
  *
  * Decomposição da área "fora" em 4 retângulos sem sobreposição (moldura
  * clássica: faixa de cima, faixa de baixo — largura cheia do viewport — e
@@ -24,23 +22,11 @@
  * `bounds` e `viewport`, inclusive quando não há sobreposição nenhuma (câmera
  * afastada pra fora do mapa: a moldura cai toda numa única faixa) ou quando o
  * viewport está inteiro dentro do mapa (nenhum retângulo tem área > 0, nada é
- * desenhado — só o contorno aparece).
+ * desenhado).
  */
 import type { Graphics } from 'pixi.js'
 import type { Viewport } from './grid'
-import { STROKE_WEIGHT } from './constants'
 import { alignToPixel, strokeWidthInWorld, type PixelGrid } from './pixelAlign'
-
-/** Cor neutra, sem uso em nenhuma outra camada do canvas — não é
- *  `SELECTION_COLOR` (amarelo, "isto está selecionado") nem se aproxima do
- *  cinza de `WALL_COLOR`/grade, pra não ser lida como parede ou linha de
- *  grade extra. */
-const MAP_BOUNDS_STROKE_COLOR = 0xd8d8d8
-/** Baixo de propósito — "discreta de verdade" (CONTRATO). */
-const MAP_BOUNDS_STROKE_ALPHA = 0.4
-/** `STROKE_WEIGHT.hairline` (1, pixi/constants.ts): "traço de referência,
- *  quase invisível" — a mesma descrição que este item pede pro contorno. */
-const MAP_BOUNDS_STROKE_WIDTH = STROKE_WEIGHT.hairline
 
 /** Preto translúcido — mesma convenção de Figma/Photoshop pra escurecer a
  *  área fora do artboard/tela, sem introduzir uma cor nova no vocabulário do
@@ -144,9 +130,10 @@ const CASAS_DA_PENUMBRA = 40
 const ANEIS_DA_PENUMBRA = 32
 const ALFA_DA_PENUMBRA = 0.12
 const COR_DA_PENUMBRA = 0x00000a
-/** As marcas de canto, em px de tela. */
+/** O comprimento da marca de canto, em px de tela. */
 const BRACO_DO_CANTO = 26
-const TRACOS_DO_CANTO = [{ px: 3, color: 0x0a0e18, alpha: 0.35 }, { px: 1.25, color: 0xf4f0e4, alpha: 0.8 }] as const
+/** Os dois traços da borda, em px de tela: o escuro aparece no chão claro, e o claro por cima dele no chão escuro. */
+const TRACOS_DA_BORDA = [{ px: 3, color: 0x0a0e18, alpha: 0.55 }, { px: 1.25, color: 0xf4f0e4, alpha: 0.8 }] as const
 
 export interface AnelDaPenumbra {
   readonly alpha: number
@@ -178,58 +165,54 @@ export function aneisDaPenumbra(bounds: MapBoundsRect, casa: number, viewport: V
 }
 
 /**
- * A borda do mapa por cima de um fundo da cena: o escuro nasce na beira e cresce devagar para fora, sem degrau, e só os
- * quatro cantos têm marca. `umPx` = 1 px de tela em px de mundo.
- */
-function desenharBordaSobreOFundo(graphics: Graphics, bounds: MapBoundsRect, casa: number, viewport: Viewport, umPx: number): void {
-  for (const { alpha, rects } of aneisDaPenumbra(bounds, casa, viewport)) {
-    for (const r of rects) graphics.rect(r.x, r.y, r.w, r.h)
-    graphics.fill({ color: COR_DA_PENUMBRA, alpha })
-  }
-  const braco = Math.min(BRACO_DO_CANTO * umPx, (bounds.maxX - bounds.minX) / 6, (bounds.maxY - bounds.minY) / 6)
-  for (const { px, color, alpha } of TRACOS_DO_CANTO) {
-    for (const [x, dx] of [[bounds.minX, braco], [bounds.maxX, -braco]] as const) {
-      for (const [y, dy] of [[bounds.minY, braco], [bounds.maxY, -braco]] as const) graphics.moveTo(x + dx, y).lineTo(x, y).lineTo(x, y + dy)
-    }
-    graphics.stroke({ width: px * umPx, color, alpha, cap: 'round', join: 'round' })
-  }
-}
-
-/**
- * Desenha a moldura do mapa (item 21) em `graphics`: sombra da área fora
- * (recortada ao `viewport` visível) + contorno fino do retângulo
- * `width*grid` × `height*grid`. `map` sem dimensão desenhável (ver
- * `mapBoundsRect`) limpa `graphics` e não desenha nada — sem moldura em vez
- * de moldura errada.
+ * Desenha em `graphics` o escuro da área fora do mapa, recortado ao
+ * `viewport` visível. `map` sem dimensão desenhável (ver `mapBoundsRect`)
+ * limpa `graphics` e não desenha nada — sem moldura em vez de moldura errada.
  *
  * Chamar depois de qualquer mudança de câmera (pan/zoom) ou de
  * `width`/`height`/`grid` — mesmo gatilho de `drawGrid` (o `viewport` em px
  * de mundo já é recomputado ali a cada redraw; reusar o mesmo valor evita
  * uma segunda fonte de verdade pro "o que está visível agora").
  *
- * `comFundo` (27/12/2026): com um fundo da cena à vista, o retângulo e a
- * margem escura cortavam o desenho; no lugar deles, `desenharBordaSobreOFundo`.
+ * `comFundo` (27/12/2026): com um fundo da cena à vista, a margem escura
+ * cortava o desenho; no lugar dela, o escuro nasce na beira e cresce devagar
+ * para fora, sem degrau (`aneisDaPenumbra`).
  */
-export function drawMapBounds(graphics: Graphics, map: MapBoundsSize, viewport: Viewport, pixel?: PixelGrid, comFundo = false): void {
+export function drawMapBounds(graphics: Graphics, map: MapBoundsSize, viewport: Viewport, comFundo = false): void {
   graphics.clear()
   const bounds = mapBoundsRect(map)
   if (!bounds) return
-  if (comFundo) {
-    desenharBordaSobreOFundo(graphics, bounds, map.grid, viewport, pixel ? strokeWidthInWorld(pixel) : MAP_BOUNDS_STROKE_WIDTH)
+  if (!comFundo) {
+    drawOutsideShade(graphics, bounds, viewport)
     return
   }
+  for (const { alpha, rects } of aneisDaPenumbra(bounds, map.grid, viewport)) {
+    for (const r of rects) graphics.rect(r.x, r.y, r.w, r.h)
+    graphics.fill({ color: COR_DA_PENUMBRA, alpha })
+  }
+}
 
-  drawOutsideShade(graphics, bounds, viewport)
-
-  // Com `pixel`: 1 px de tela no pixel físico inteiro (sem ele o contorno de
-  // 1 px de mundo caía entre dois pixels e saía como 2 px cinza).
+/**
+ * A LINHA DA BORDA (28/12/2026), por cima do chão: o retângulo do mapa em dois
+ * traços de px de tela, para se ver no chão claro e no escuro. Com um fundo da
+ * cena à vista só os quatro cantos têm marca: o retângulo inteiro cortava o
+ * desenho (pedido do dono de 27/12/2026). `pixel` põe o traço no pixel físico
+ * inteiro; sem ele, 1 px de tela vale 1 px de mundo.
+ */
+export function desenharLinhaDaBorda(graphics: Graphics, map: MapBoundsSize, pixel?: PixelGrid, comFundo = false): void {
+  graphics.clear()
+  const bounds = mapBoundsRect(map)
+  if (!bounds) return
+  const umPx = pixel ? strokeWidthInWorld(pixel) : 1
   const align = (value: number) => (pixel ? alignToPixel(value, pixel) : value)
-  const minX = align(bounds.minX)
-  const minY = align(bounds.minY)
-  graphics.rect(minX, minY, align(bounds.maxX) - minX, align(bounds.maxY) - minY)
-  graphics.stroke({
-    width: pixel ? strokeWidthInWorld(pixel) : MAP_BOUNDS_STROKE_WIDTH,
-    color: MAP_BOUNDS_STROKE_COLOR,
-    alpha: MAP_BOUNDS_STROKE_ALPHA,
-  })
+  const [minX, minY, maxX, maxY] = [align(bounds.minX), align(bounds.minY), align(bounds.maxX), align(bounds.maxY)]
+  const braco = Math.min(BRACO_DO_CANTO * umPx, (maxX - minX) / 6, (maxY - minY) / 6)
+  for (const { px, color, alpha } of TRACOS_DA_BORDA) {
+    if (comFundo) {
+      for (const [x, dx] of [[minX, braco], [maxX, -braco]] as const) {
+        for (const [y, dy] of [[minY, braco], [maxY, -braco]] as const) graphics.moveTo(x + dx, y).lineTo(x, y).lineTo(x, y + dy)
+      }
+    } else graphics.rect(minX, minY, maxX - minX, maxY - minY)
+    graphics.stroke({ width: px * umPx, color, alpha, cap: 'round', join: 'round' })
+  }
 }

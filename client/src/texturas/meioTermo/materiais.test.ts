@@ -864,6 +864,22 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       mesaDeCirurgia: [],
       cilindroDeOxigenio: [],
       lixeiraHospitalar: [],
+      microscopio: [],
+      centrifuga: [],
+      capelaDeExaustao: [],
+      estanteDeReagentes: [],
+      geladeiraDeAmostras: [],
+      mesaDeLuz: [],
+      armarioDeInflamaveis: [],
+      lavaOlhos: [],
+      andaime: [],
+      betoneira: [],
+      cacambaDeEntulho: ['pintura:ocre'],
+      tapume: [],
+      pilhaDeTijolos: [],
+      sacosDeCimento: [],
+      cavaleteDeObra: [],
+      banheiroQuimico: [],
     })
   })
 

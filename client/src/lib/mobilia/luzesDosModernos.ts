@@ -1,5 +1,5 @@
 /**
- * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M5, M8 e M9 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
+ * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M6 e M8 a M10 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
  * telas e as luzinhas. É a mesma luz do Cassino (`luminosos.ts` e `pixi/luzesQueAndam.ts`), com o mesmo liga e desliga e a mesma
  * força da ficha: aqui mora só onde cada lâmpada fica. A imagem da tela é a VERSÃO da peça, pintada no desenho; esta luz é o
  * clarão em volta. Versão sem linha não tem luz, e a ficha não mostra chave nenhuma.
@@ -33,6 +33,9 @@ const DA_CUPULA = '#ffe2ae'
 const DO_FOCO = '#f4fbff'
 const DO_GAS = '#5aa8ff'
 const DA_PA = '#e4edf1'
+const DO_ROTOR = '#c3cdd2'
+const DA_MASSA = '#6d6862'
+const DA_BANCADA = '#eef7f4'
 
 /**
  * O clarão que o giroflex joga no chão, na beira do carro. Quem dirige senta no meio do teto, e a ficha tapa a barra: é por ele que
@@ -89,12 +92,13 @@ function doLetreiro(pontos: readonly PontoDeLuz[]): LampadasDoObjeto {
   return { nome: 'Luz do letreiro', cor: LEITOSA, corre: 'fixa', pontos }
 }
 
+/** De dia a luz quase branca sumia no branco do freezer: ela é azul de gelo e vaza forte para o chão em volta. */
 const DO_FREEZER: LampadasDoObjeto = {
   nome: 'Luz do freezer',
-  cor: '#dcefff',
+  cor: '#b4e2ff',
   corre: 'fixa',
   estica: true,
-  pontos: [-21, 21].map((x) => lampada(x, 0, 22, 32, { claro: EM_VOLTA_DA_TELA, clarao: 1.4 })),
+  pontos: [lampada(0, 0, RAIO_NO_CHAO, 0, { claro: 0.8, clarao: 1.6 }), ...[-21, 21].map((x) => lampada(x, 0, 22, 32, { claro: 0.35, clarao: 1.4 }))],
 }
 
 /** Quatro das luzinhas da frente do rack, em volta de `x`. A frente dele deita: a mais alta é a mais para trás. */
@@ -137,7 +141,8 @@ const DO_VENTILADOR: LampadasDoObjeto = {
 
 /** A tela do monitor cardíaco, na régua dele: a beira de baixo, a altura dela, quanto recua até o alto, e onde a linha corre. */
 const TELA_DA_LINHA = { x0: -14, x1: 5.6, y: 12.3, z: 43.6, recuo: 16.5, sobe: 20.8 } as const
-const PONTOS_DA_LINHA = 40
+/** A distância de um ponto da linha ao seguinte, em px: menor que a lâmpada, para a linha sair inteira. */
+const PASSO_DA_LINHA = 1.3
 /** A linha reta de quem não tem pulso, e a altura em que a do batimento descansa. */
 const LINHA_RETA = 0.66
 /** Os joelhos da linha do batimento, `[onde, altura]`, um batimento só: a ondinha, o pico e o vale. */
@@ -150,14 +155,77 @@ function alturaDoBatimento(onde: number): number {
   return a0 + ((a1 - a0) * (t - x0)) / (x1 - x0)
 }
 
+/**
+ * Onde pôr os pontos da linha, de 0 a 1 da largura dela: a distâncias iguais AO LONGO do traço. A distâncias iguais na largura, o pico,
+ * que sobe quase em pé, sairia pontilhado.
+ */
+function lugaresNaLinha(altura: (onde: number) => number): readonly number[] {
+  const { x0, x1, recuo, sobe } = TELA_DA_LINHA
+  const PEDACOS = 400
+  const lugares = [0]
+  let andado = 0
+  for (let i = 1; i <= PEDACOS; i += 1) {
+    andado += Math.hypot((x1 - x0) / PEDACOS, (recuo + sobe) * (altura(i / PEDACOS) - altura((i - 1) / PEDACOS)))
+    if (andado < PASSO_DA_LINHA) continue
+    lugares.push(i / PEDACOS)
+    andado -= PASSO_DA_LINHA
+  }
+  return lugares
+}
+
+/** A linha do monitor: ela é só esta luz, e o desenho não tem outra embaixo. Desligada na ficha, a tela fica sem linha. */
 function naTelaDoMonitor(altura: (onde: number) => number): LampadasDoObjeto {
   const { x0, x1, y, z, recuo, sobe } = TELA_DA_LINHA
-  const linha = Array.from({ length: PONTOS_DA_LINHA }, (_nada, i) => {
-    const onde = i / PONTOS_DA_LINHA
+  const linha = lugaresNaLinha(altura).map((onde) => {
     const v = altura(onde)
     return lampada(x0 + (x1 - x0) * onde, y - recuo * v, 0.62, z + sobe * v)
   })
   return { nome: 'Linha do monitor', cor: VERDE, corre: 'pulso', pontos: [lampada(0, 4, 17, 54, { claro: 0.3, clarao: 1.25 }), ...linha] }
+}
+
+/**
+ * O que dá volta em cima de uma peça: `quantas` pás presas em `x, y`, de comprimento `alcance`, na altura `alto`. Desligadas, param à
+ * vista. `fina` = quantas larguras cabem no comprimento: com menos de 2 ela parece a pá do ventilador.
+ */
+function girando(quantas: number, [x, y]: readonly [number, number], alcance: number, alto: number, fina: number, cor: string, voltaMs?: number): LampadasDoObjeto {
+  return {
+    nome: 'Girando',
+    rotuloDaForca: 'Velocidade',
+    cor,
+    corre: 'gira',
+    ...(voltaMs === undefined ? {} : { voltaMs }),
+    pontos: Array.from({ length: quantas }, () => lampada(x, y, alcance / 2 / fina, alto, { claro: 0.8, clarao: fina })),
+  }
+}
+
+/** A massa dá a volta devagar: o tambor de verdade faz menos de trinta por minuto. */
+const VOLTA_DA_BETONEIRA_MS = 2400
+
+/** O tampo aceso da mesa de luz, e o que ele clareia em volta. */
+const DA_MESA_DE_LUZ: LampadasDoObjeto = {
+  nome: 'Luz da mesa',
+  cor: '#f3f9ff',
+  corre: 'fixa',
+  pontos: [lampada(0, 0, 21, 36, { claro: 0.62, clarao: 1.55 }), lampada(0, 0, 36, 36, { claro: 0.3, clarao: 1.4 })],
+}
+
+/** O tubo de luz no teto da capela (`LUZ_DA_CAPELA`, no desenho) e o claro que cai na bancada. */
+const DA_CAPELA: LampadasDoObjeto = {
+  nome: 'Luz da capela',
+  cor: DA_BANCADA,
+  corre: 'fixa',
+  pontos: [lampada(0, -3.4, 3.4, 73, { claro: 1, clarao: 9 }), lampada(0, 8, 15, 36, { claro: 0.5, clarao: 2.6 })],
+}
+
+/** Os dois faróis do cavalete (`FAROIS`, no desenho), um de cada vez, com o claro em volta de cada um. */
+const DO_CAVALETE: LampadasDoObjeto = {
+  nome: 'Pisca-alerta',
+  cor: AMBAR,
+  corre: 'alterna',
+  pontos: [
+    lampada(-24, -4.6, 3, 60), lampada(24, -4.6, 3, 60),
+    lampada(-24, -4.6, 15, 60, { claro: 0.45, clarao: 1 }), lampada(24, -4.6, 15, 60, { claro: 0.45, clarao: 1 }),
+  ],
 }
 
 /** Uma boca do fogão acesa, em casas (o fogão é imagem): a coroa de chaminhas azuis e o claro no meio. */
@@ -243,6 +311,12 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   luminariaDeChao: { deCupula: daLuminaria(0, 13, 66), arco: daLuminaria(23.4, 11.8, 54), tripe: daLuminaria(0, 12, 62) },
   monitorCardiaco: { batendo: naTelaDoMonitor(alturaDoBatimento), semPulso: naTelaDoMonitor(() => LINHA_RETA) },
   mesaDeCirurgia: { comFoco: DO_FOCO_CIRURGICO },
+  // O laboratório e a obra (28/12/2026). A capela derramada continua acesa; o cavalete tombado quebrou o farol e não pisca.
+  centrifuga: { girando: girando(6, [0, -3.4], 8.6, 17.6, 3.4, DO_ROTOR) },
+  mesaDeLuz: { comNegativos: DA_MESA_DE_LUZ, limpa: DA_MESA_DE_LUZ },
+  capelaDeExaustao: { acesa: DA_CAPELA, vidroFechado: DA_CAPELA, derramada: DA_CAPELA },
+  betoneira: { girando: girando(3, [-8, 0], 8, 61.6, 2.8, DA_MASSA, VOLTA_DA_BETONEIRA_MS) },
+  cavaleteDeObra: { listrado: DO_CAVALETE, dePolicia: DO_CAVALETE },
 }
 
 /**

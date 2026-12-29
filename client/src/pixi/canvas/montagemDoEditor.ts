@@ -102,7 +102,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   }
   const {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
-    gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, floorGraphics, pisoDoChao, pisosNaVista,
+    gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, linhaDaBorda, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, desenhoDoAbismo,
     desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
@@ -198,6 +198,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     if (pixel === null) return null
     const camadasDeTrabalho = [
       gridAlignOverlayGraphics,
+      linhaDaBorda,
       pisoDeBaixo.camada,
       // Pelo nome da faixa, não pela altura no `world`: a lista de camadas pode descer Anotações.
       ...nosDeTrabalho(FAIXAS_EDITOR, baseDaFaixa),
@@ -325,6 +326,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     nomesDosLugares,
     gradeDaBatalha,
     mapBoundsGraphics,
+    linhaDaBorda,
     gridAlignOverlayGraphics,
   }
   const { computeViewport, redrawGrid, redrawGridMask, campoDaCena, redesenharAlcance, pararDeOuvirAMira, redesenharFios, redrawMapBounds, redrawGridAlignOverlay } = criarGradeDoMapa(contextoDaGradeDoMapa)

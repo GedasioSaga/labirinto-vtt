@@ -91,6 +91,7 @@ function transformacaoParaJogador(efeito: EfeitoDaTransformacao, comNumeros: boo
     tokenId: efeito.tokenId,
     forma: efeito.forma.slice(0, NOME_DA_FORMA_MAX),
     imagem: ehImagemDaMesa(efeito.imagem) ? efeito.imagem : null,
+    ...(efeito.dePe === true ? { dePe: true } : {}),
   }
   if (comNumeros && efeito.numeros !== undefined && efeito.numeros.length > 0) {
     saida.numeros = efeito.numeros.slice(0, NUMEROS_DA_FORMA_MAX).map((numero): NumeroDaForma => {

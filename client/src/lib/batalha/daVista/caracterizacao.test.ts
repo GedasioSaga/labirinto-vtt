@@ -26,8 +26,8 @@ describe('corte de vistaDoJogador.ts: nada muda', () => {
       .sort()
     expect({ quantos: superficie.length, digital: digital(superficie.join(',')) }).toMatchInlineSnapshot(`
       {
-        "digital": "c3bba36a",
-        "quantos": 20,
+        "digital": "cfd94b75",
+        "quantos": 21,
       }
     `)
   })

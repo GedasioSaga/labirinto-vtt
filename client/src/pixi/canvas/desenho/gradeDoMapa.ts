@@ -23,7 +23,7 @@ import type { createFloorRenderer } from '../../drawFloor'
 import { drawGrid } from '../../drawGrid'
 import { drawGridAlignOverlay } from '../../drawGridAlignOverlay'
 import { drawHexGrid } from '../../drawHexGrid'
-import { drawMapBounds } from '../../drawMapBounds'
+import { desenharLinhaDaBorda, drawMapBounds } from '../../drawMapBounds'
 import type { createNomesDosLugaresRenderer } from '../../drawNomesDosLugares'
 import { drawTriGrid } from '../../drawTriGrid'
 import { desenharZonasNaCamada, zonasNoMapa } from '../../drawZonas'
@@ -69,6 +69,7 @@ export interface ContextoDaGradeDoMapa {
   readonly nomesDosLugares: ReturnType<typeof createNomesDosLugaresRenderer>
   readonly gradeDaBatalha: ReturnType<typeof criarGradeDaBatalha>
   readonly mapBoundsGraphics: Graphics
+  readonly linhaDaBorda: Graphics
   readonly gridAlignOverlayGraphics: Graphics
 }
 
@@ -250,6 +251,8 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
     )
   }
   const portaoDaMoldura = criarPortaoDaVista()
+  /** Escala, resolução, tamanho e fundo da linha da borda desenhada: arrastar a vista não a refaz. */
+  let linhaDesenhada = ''
   const redrawMapBounds = () => {
     const { map } = ctx.sceneState()
     const pixel = pixelGrid(ctx.camera.scale, ctx.app.renderer.resolution)
@@ -265,14 +268,18 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
     redesenharAlcance(null)
     if (ctx.exportScene !== null) {
       portaoDaMoldura.esquecer()
-      drawMapBounds(ctx.mapBoundsGraphics, map, viewport, pixel)
+      drawMapBounds(ctx.mapBoundsGraphics, map, viewport)
       return
     }
     const comFundo = fundoGrande(map.ladoDeFora?.paisagem) && fundoNoMapaDoMestre(map.ladoDeFora)
     // DESEMPENHO (F8): desenhada com uma tela de folga para cada lado; o pan
     // dentro da folga não refaz o Graphics (nem o lote do mundo). Ver vistaCoberta.ts.
-    const vista = portaoDaMoldura.precisa(`${ctx.camera.scale}|${ctx.app.renderer.resolution}|${map.width}|${map.height}|${map.grid}|${comFundo}`, viewport)
-    if (vista !== null) drawMapBounds(ctx.mapBoundsGraphics, map, vista, pixel, comFundo)
+    const chave = `${ctx.camera.scale}|${ctx.app.renderer.resolution}|${map.width}|${map.height}|${map.grid}|${comFundo}`
+    const vista = portaoDaMoldura.precisa(chave, viewport)
+    if (vista !== null) drawMapBounds(ctx.mapBoundsGraphics, map, vista, comFundo)
+    if (chave === linhaDesenhada) return
+    linhaDesenhada = chave
+    desenharLinhaDaBorda(ctx.linhaDaBorda, map, pixel, comFundo)
   }
 
   /**

@@ -131,6 +131,8 @@ export interface OpcoesDoArranjo {
   readonly faixa?: OpcoesDaFaixa
   /** A variante forçada (o id, `variantes.ts`). Ausente = a da semente, entre as que servem à cena e à sala. */
   readonly variante?: string
+  /** A versão que o nome da sala diz (`sugestao.ts`): sem variante forçada, vale em toda semente, se servir à cena. */
+  readonly varianteDoNome?: string
   /** O modelo único na sala muito maior que a ideal: repete o que se repete ou junta tudo numa zona (`salaGrande.ts`). */
   readonly salaGrande?: OpcoesDaSalaGrande
   /** As zonas (a Casa inteira, `casaInteira.ts`, e a sala grande repetida): a divisa, a área e as paredes de verdade. */
@@ -892,7 +894,7 @@ export function arranjar(grade: GradeDaSala, modeloDaEscolha: ModeloDeInterior, 
   const epoca = opcoes.epoca ?? EPOCA_PADRAO
   const padrao = opcoes.padrao ?? PADRAO_PADRAO
   // A variante da semente (ou a forçada): daqui em diante o "modelo" é ela, com a principal e as peças dela.
-  const variante = varianteDaVez(grade, modeloDaEscolha, epoca, padrao, semente, opcoes.variante)
+  const variante = varianteDaVez(grade, modeloDaEscolha, epoca, padrao, semente, opcoes.variante, opcoes.varianteDoNome)
   const modelo: ModeloDeInterior = variante.id === VARIANTE_DE_BASE ? modeloDaEscolha : { ...modeloDaEscolha, principal: variante.principal, pecas: variante.pecas }
   const reservada = comAReservaDeFora(grade, faixaLivre(grade, opcoes.faixa).reservada)
   // As arrumações das referências (a taverna, a sala, o quarto, a cozinha, o banheiro e a loja, 20/12/2026), antes do

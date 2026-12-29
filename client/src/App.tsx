@@ -48,6 +48,7 @@ import { registrarDepsDaMesa } from './preludio/janela/portaDaJanela'
 import { contarMapaNaTela } from './preludio/mesa/mapaNaTela'
 import { useMesaDoPino } from './stores/mesaDoPino'
 import { vigiarPinosLigados } from './lib/vigiaDosPinosLigados'
+import { vigiarOAvisoDeFora } from './stores/vigiaDoForaDoMapa'
 import { usePaginasDoPreludioNoLivro } from './preludio/roteiro/RoteiroNoLivro'
 import { PAGINA_DOS_JOGOS } from './components/livro/PaginaJogos'
 import { useMundoDoLivroStore } from './stores/mundoDoLivroStore'
@@ -513,6 +514,8 @@ function App() {
   useEffect(() => subscribeToTravelLinks(), [])
   // P3 do Prelúdio: o pino ligado a um verbete segue o texto dele (só baixa com pino ligado no mapa).
   useEffect(() => vigiarPinosLigados(), [])
+  // E08: o aviso do que ficou fora do mapa sai da tela quando o mestre resolve.
+  useEffect(() => vigiarOAvisoDeFora(), [])
   // "!" CENÁRIO (P4): a ficha do "!" e a janela do Prelúdio leem para os jogadores por aqui, sem passar pelo painel.
   useEffect(() => {
     useMesaDoPino.setState({

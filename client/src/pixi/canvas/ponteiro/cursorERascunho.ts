@@ -93,7 +93,10 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     const cursor = ctx.laserPointer ? ctx.applySnap(ctx.laserPointer, map.grid, 'wall', false) : null
     ctx.draftGraphics.clear()
     if (ctx.gesto.regionDraftPoints.length > 0) {
-      ctx.gesto.regionDraftPoints = ctx.gesto.regionDraftPoints.slice(0, -1)
+      const sobram = ctx.gesto.regionDraftPoints.slice(0, -1)
+      ctx.gesto.regionDraftPoints = sobram
+      // O canto que saiu leva o Ctrl dele: senão a parede perto dali continuaria sem encostar.
+      ctx.gesto.regionDraftSoltos = ctx.gesto.regionDraftSoltos.filter((solto) => sobram.some((p) => p.x === solto.x && p.y === solto.y))
       if (ctx.gesto.regionDraftPoints.length > 0) ctx.drawRegionDraftPreview(cursor)
       // O rótulo media do canto que saiu; o próximo passo do mouse o refaz do canto de agora.
       ctx.esconderPontaPuxada()

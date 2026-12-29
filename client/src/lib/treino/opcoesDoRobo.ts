@@ -126,6 +126,12 @@ export interface OpcoesDoRobo {
    */
   readonly contornar: boolean
   /**
+   * A peça "De pé" (28/12): quem chega a 0 de vida com a técnica aberta a ativa (a primeira que a mesa aceitar) e paga as
+   * condições de cada vez. Desligada, responde "Cair". Nasce ligada em todas as listas: sem a peça na ficha não há pergunta,
+   * e a luta sai igual.
+   */
+  readonly queda: boolean
+  /**
    * B10f (a) do balanceador, opção desde a R1 do bloco 15 (04/12/2026; regra do dono: o hash antigo do guarda não muda): o
    * ESCUDO ACIMA DO MÁXIMO. Ligada, a Esperta lê o Escudo como o motor o guarda (`escudoDeAgora` em roboEsperto.ts): o
    * número da ficha sem o teto do máximo, porque a Barreira do motor soma sem teto (`curaDoRecurso.ts`) e o dano gasta o
@@ -166,7 +172,7 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu' | 'canhoes'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, canhao: false, contornar: false, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, canhao: false, contornar: false, queda: true, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -248,6 +254,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo', frase: 'com o "Dano a céu aberto" ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
   { chave: 'canhao', rotulo: 'Canhão', frase: 'com um canhão ligado na cena aberta, cada lado atira com o dele uma vez por rodada, quando o tiro tira mais que o golpe (gasta a ação simples)' },
   { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },
+  { chave: 'queda', rotulo: 'De pé na queda', frase: 'quem chega a 0 de vida com a técnica aberta a ativa e paga as condições de cada turno para ficar de pé; desligada, cai' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.
   { chave: 'escudoAcimaDoMaximo', rotulo: 'Escudo acima do máximo', frase: 'na Esperta, conta o Escudo que a Barreira pôs acima do máximo, como a luta o guarda, e não dá Barreira a quem ainda tem Escudo' },
 ]

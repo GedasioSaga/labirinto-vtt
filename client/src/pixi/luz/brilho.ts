@@ -31,7 +31,7 @@ const ALEM_DA_PEGADA = 1.15
 const SEM_CHAMA_NO_MEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'iglu', 'arcossolio', 'caldeiraAVapor', 'caldeiraColossal', 'estufaDeVidro', 'mesaDeCalibragem', 'relogioEmblema', 'dinamoGigante',
   'varalDeLanternas', 'tanqueDeVidro', 'bussolaDePedestal', 'sarcofagoDeCristais', 'lajeTumularAcesa', 'idoloDourado',
-  'luminariaDeChao', 'mesaDeCirurgia',
+  'luminariaDeChao', 'mesaDeCirurgia', 'mesaDeLuz', 'capelaDeExaustao',
 ])
 
 /** A vela que não fica no meio da peça: em frações da largura e da altura, a partir do meio (`CHAMA_DO_CRIADO_MUDO`, no desenho dele). */

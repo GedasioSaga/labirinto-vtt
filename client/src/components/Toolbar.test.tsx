@@ -477,8 +477,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // antena parabólica): 504. O caça-níquel e o pachinko deixaram de dividir um ícone (27/12/2026, 2762ee9fb): 506.
     // Os 10 da cena do crime (28/12/2026), cada um com o seu: 516. E os 12 da delegacia (28/12/2026): 528.
     // E os 9 do transporte e os 10 aparelhos (28/12/2026), cada um com o seu: 547. E os 20 da loja e da rua (28/12/2026): 567.
-    // E os 18 da casa de hoje e do hospital (28/12/2026): 585.
-    expect(new Set(desenhos).size).toBe(585)
+    // E os 18 da casa de hoje e do hospital (28/12/2026): 585. E os 16 do laboratório e da obra (28/12/2026): 601.
+    expect(new Set(desenhos).size).toBe(601)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

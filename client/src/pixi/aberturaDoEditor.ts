@@ -96,6 +96,7 @@ export function preaquecerContornoDoChao(lerMapa: () => MapData): Promise<boolea
   return new Promise((resolver) => {
     setTimeout(() => {
       try {
+        // Só as peças lisas: a com material é do terreno, e a lista inteira guardaria um contorno que ninguém pede.
         buildFloorOutline(pecasLisas(map.floor), { step: map.floorStyle.sampleStep, clip: mapFloorClip(map) })
       } catch {
         // A primeira pintura chama a mesma função e trata o erro onde sempre tratou.

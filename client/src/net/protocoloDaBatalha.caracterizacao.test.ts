@@ -43,6 +43,7 @@ describe('protocoloDaBatalha: caracterização', () => {
         "parseBatalhaMiraNaMesa",
         "parseBatalhaPassar",
         "parseBatalhaPassiva",
+        "parseBatalhaQueda",
         "parseBatalhaReagir",
         "parseBatalhaRecarregar",
         "parseBatalhaResultado",
@@ -73,7 +74,7 @@ describe('protocoloDaBatalha: caracterização', () => {
 
   it('todo leitor recusa entrada torta', () => {
     const leitores = Object.entries(protocolo).filter(([nome, valor]) => typeof valor === 'function' && /^(parse|ler)/.test(nome))
-    expect(leitores.length).toBe(29)
+    expect(leitores.length).toBe(30)
     for (const [nome, ler] of leitores) {
       for (const torto of TORTOS) expect([nome, (ler as (v: unknown) => unknown)(torto)]).toEqual([nome, null]) // as: só leitor de 1 argumento passa pelo filtro acima
     }

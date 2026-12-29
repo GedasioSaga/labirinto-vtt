@@ -155,7 +155,7 @@ function acertoComAGuarda(mesa: MesaDaBatalha, acerto: AcertoNaMarca, golpe: Gol
   const { alvo, turnos } = acerto
   const dano = alvo.danoFinal
   if (dano === undefined || dano <= 0) return semGuarda
-  const caidos = tokensCaidos(turnos.cartas, mesa.personagens(), mesa.sistema())
+  const caidos = tokensCaidos(turnos, mesa.personagens(), mesa.sistema())
   const guarda = guardaNoAlvo(turnos.selos, alvo.tokenId, golpe.atacanteTokenId, { cartas: turnos.cartas, caidos, casasEntre: contexto.casasEntre })
   const parte = guarda === null ? 0 : parteDaGuarda(dano, guarda.porcento)
   if (guarda === null || parte <= 0) return semGuarda

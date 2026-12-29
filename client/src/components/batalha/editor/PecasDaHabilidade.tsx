@@ -38,7 +38,7 @@ interface PecasDaHabilidadeProps {
 }
 
 /** O jeito de usar que cada família pede (`motivoDasPecasComOUso`); `null` = vale em vários. */
-const USO_QUE_PEDE: Readonly<Partial<Record<FamiliaDaPeca, UsoDaMecanica>>> = { gatilho: 'passiva', raca: 'passiva', ligada: 'passiva', imbuir: 'manter', transformacao: 'manter', devolve: 'reacao', reageComoSempre: 'ativaOuReacao' }
+const USO_QUE_PEDE: Readonly<Partial<Record<FamiliaDaPeca, UsoDaMecanica>>> = { gatilho: 'passiva', raca: 'passiva', ligada: 'passiva', imbuir: 'manter', transformacao: 'manter', devolve: 'reacao', reageComoSempre: 'ativaOuReacao', dePe: 'ativa' }
 
 /** Por que a família não entra mais (o teto da lista, uma por família, até 5 gatilhos); `null` = entra. */
 function motivoDeNaoCaber(familia: FamiliaDaPeca, pecas: readonly PecaDaMecanica[]): string | null {
@@ -281,11 +281,16 @@ function BotaoDoCatalogo({ entrada, motivo, onPor }: { entrada: EntradaNoCatalog
 
 /** O medalhão de uma família (o "Começar de um modelo" mostra a peça que o modelo novo traz). */
 export function MedalhaoDaPeca({ familia }: { familia: FamiliaDaPeca }) {
-  const entrada = entradaDaPeca(familia)
-  const pintar = useVariavelCss('--cor-peca', entrada.cor)
+  const { icone, cor } = entradaDaPeca(familia)
+  return <Medalhao icone={icone} cor={cor} />
+}
+
+/** O medalhão de um desenho solto: o modelo que não monta peça nenhuma (os que abrem por derrubados) também tem o seu. */
+export function Medalhao({ icone, cor }: { icone: string; cor: string }) {
+  const pintar = useVariavelCss('--cor-peca', cor)
   return (
     <span ref={pintar} className="lb-pc__med lb-pc__med--p" aria-hidden="true">
-      <Glifo nome={entrada.icone} />
+      <Glifo nome={icone} />
     </span>
   )
 }

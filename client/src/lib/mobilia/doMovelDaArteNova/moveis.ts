@@ -23,7 +23,9 @@ import { FICHAS_DA_DELEGACIA } from './delegacia'
 import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
 import { FICHAS_DO_HOSPITAL } from './hospital'
 import type { IdDaArteNova } from './ids'
+import { FICHAS_DO_LABORATORIO } from './laboratorio'
 import { FICHAS_DA_LOJA_E_MERCADO } from './lojaEMercado'
+import { FICHAS_DA_OBRA } from './obra'
 import { anel, linha, type Risco } from './riscos'
 import { FICHAS_DA_RUA_MODERNA } from './ruaModerna'
 import { FICHAS_DO_TRANSPORTE } from './transporte'
@@ -799,6 +801,8 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DA_RUA_MODERNA,
   ...FICHAS_DA_CASA_MODERNA,
   ...FICHAS_DO_HOSPITAL,
+  ...FICHAS_DO_LABORATORIO,
+  ...FICHAS_DA_OBRA,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {
@@ -947,5 +951,21 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     mesaDeCirurgia: valor(m.mesaDeCirurgia),
     cilindroDeOxigenio: valor(m.cilindroDeOxigenio),
     lixeiraHospitalar: valor(m.lixeiraHospitalar),
+    microscopio: valor(m.microscopio),
+    centrifuga: valor(m.centrifuga),
+    capelaDeExaustao: valor(m.capelaDeExaustao),
+    estanteDeReagentes: valor(m.estanteDeReagentes),
+    geladeiraDeAmostras: valor(m.geladeiraDeAmostras),
+    mesaDeLuz: valor(m.mesaDeLuz),
+    armarioDeInflamaveis: valor(m.armarioDeInflamaveis),
+    lavaOlhos: valor(m.lavaOlhos),
+    andaime: valor(m.andaime),
+    betoneira: valor(m.betoneira),
+    cacambaDeEntulho: valor(m.cacambaDeEntulho),
+    tapume: valor(m.tapume),
+    pilhaDeTijolos: valor(m.pilhaDeTijolos),
+    sacosDeCimento: valor(m.sacosDeCimento),
+    cavaleteDeObra: valor(m.cavaleteDeObra),
+    banheiroQuimico: valor(m.banheiroQuimico),
   }
 }

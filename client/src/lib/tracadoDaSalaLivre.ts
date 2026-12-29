@@ -9,6 +9,9 @@ export interface TracadoDaSalaLivre {
   fechado: boolean
 }
 
+/** Leva as duas pontas da linha aberta até a parede vizinha (`lib/encostarParede.ts`); os cantos do meio não mudam. */
+export type EncostarPontas = (pontos: Point[]) => Point[]
+
 /**
  * Fonte única do contorno da Sala livre, a partir dos cantos clicados.
  *
@@ -27,9 +30,12 @@ export interface TracadoDaSalaLivre {
  * Com `arredondar`, cada canto vira curva (`arredondarTracado`): na linha
  * aberta as pontas ficam onde a pessoa clicou; no contorno fechado todo canto
  * arredonda, inclusive o do primeiro clique.
+ *
+ * `encostar` só vale na linha aberta da Parede, e antes de arredondar: a curva do canto já sai da ponta no lugar.
  */
-export function tracadoDaSalaLivre(cliques: Point[], modo: RoomFreeKind, arredondar: boolean): TracadoDaSalaLivre {
-  const contorno = modo === 'parede' ? contornoDaParede(cliques) : contornoDaSala(cliques)
+export function tracadoDaSalaLivre(cliques: Point[], modo: RoomFreeKind, arredondar: boolean, encostar?: EncostarPontas): TracadoDaSalaLivre {
+  const clicado = modo === 'parede' ? contornoDaParede(cliques) : contornoDaSala(cliques)
+  const contorno = encostar !== undefined && modo === 'parede' && !clicado.fechado ? { ...clicado, pontos: encostar(clicado.pontos) } : clicado
   if (!arredondar) return contorno
   return { pontos: arredondarTracado(contorno.pontos, contorno.fechado), fechado: contorno.fechado }
 }

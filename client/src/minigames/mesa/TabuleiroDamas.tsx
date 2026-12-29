@@ -1,15 +1,20 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { casaParaIndice, indiceParaCasa } from '../../lib/jogosDeMesa/coordenadas'
 import type { LanceDamas, PecaDamas, VisaoDamas } from '../../lib/jogosDeMesa/index'
+import { useVoltaSemResposta } from './arrastoDaPeca'
+import type { PecaPousada } from './arrastoNoTabuleiro'
 import { BlocoDaVez, CartaoDoFim, CartaoDoJogador, DURACAO_CADEIA_MS, DURACAO_LANCE_MS, nomeDoLugar, plural, type PropsDoJogoDeMesa } from './comum'
 import { DefsDasPecas, ehClara, NOME_DAMAS, PedraDamas } from './pecas'
+import { tocarSomDoTabuleiro } from './somDoTabuleiro'
+import { sonsDasDamas, useSonsDaPartida } from './sonsDaPartida'
 import { posicaoNaTela, Tabuleiro8x8, type EstadoDaCasa } from './Tabuleiro8x8'
 import './mesa.css'
 
 /**
  * DAMAS (regra brasileira) na mesa do mapa, fatia F5 do PLANO. Toque na peça
- * marca onde ela termina; toque no destino devolve o índice do lance. Captura
- * em cadeia: a seta mostra o caminho (no hover, com ponteiro fino) e, quando
+ * marca onde ela termina; toque no destino devolve o índice do lance; com o
+ * mouse, a peça também se arrasta até ele. Captura em cadeia: a seta mostra o
+ * caminho (no hover e no arrasto, com ponteiro fino) e, quando
  * dois caminhos chegam na mesma casa, a lateral pede qual. O último lance
  * fica como seta com um X onde estavam as peças pegas.
  */
@@ -28,6 +33,8 @@ interface Escolha {
   /** Destino com mais de um caminho, e qual deles está na seta. */
   preso: number | null
   caminho: number
+  /** Solta com o mouse na casa: espera ali a resposta do mestre, ou a escolha do caminho. */
+  pousada: PecaPousada | null
   erro: string
 }
 
@@ -49,16 +56,28 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
   const escolha = guardada !== null && guardada.visao === visao ? guardada : null
   const selecao = escolha?.selecao ?? null
   const preso = escolha?.preso ?? null
-  const escolher = (mudanca: Partial<Omit<Escolha, 'visao'>>): void =>
-    setEscolha({ visao, selecao: null, preso: null, caminho: 0, erro: '', ...mudanca })
+  const pousada = escolha?.pousada ?? null
+  const enviada = pousada !== null && preso === null
+  /** A peça já pousou, e já soou, na mão de quem a soltou: o lance que chega não repete o som. */
+  const soltou = useRef(false)
+  const escolher = (mudanca: Partial<Omit<Escolha, 'visao'>>): void => {
+    soltou.current = (mudanca.pousada ?? null) !== null
+    setEscolha({ visao, selecao: null, preso: null, caminho: 0, pousada: null, erro: '', ...mudanca })
+  }
+  const selecionar = (i: number): void => {
+    if (selecao !== i) tocarSomDoTabuleiro('pegar')
+    escolher({ selecao: i })
+  }
+  useSonsDaPartida(visao, lugar, sonsDasDamas, soltou)
+  useVoltaSemResposta(enviada, () => escolher({}))
 
   const vez = visao.fim || encerrada === true ? null : visao.vez
   const minhaVez = vez !== null && vez === lugar && lances.length > 0
   const invertido = lugar === 1
 
   const origens = new Set(lances.map((l) => casaParaIndice(l.caminho[0])))
-  const caminhosPara = (destino: number): LanceDamas[] =>
-    selecao === null ? [] : lances.filter((l) => casaParaIndice(l.caminho[0]) === selecao && casaParaIndice(ultimaDe(l.caminho)) === destino)
+  const caminhosPara = (destino: number, origem = selecao): LanceDamas[] =>
+    origem === null ? [] : lances.filter((l) => casaParaIndice(l.caminho[0]) === origem && casaParaIndice(ultimaDe(l.caminho)) === destino)
   const destinos = new Set(selecao === null ? [] : lances.filter((l) => casaParaIndice(l.caminho[0]) === selecao).map((l) => casaParaIndice(ultimaDe(l.caminho))))
   const ultimo = new Set(visao.ultimo ? [casaParaIndice(visao.ultimo.caminho[0]), casaParaIndice(ultimaDe(visao.ultimo.caminho))] : [])
   const marcarMoviveis = minhaVez && visao.capturaObrigatoria && selecao === null
@@ -80,15 +99,32 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
     }
   })
 
-  const jogar = (lance: LanceDamas): void => {
+  const jogar = (lance: LanceDamas, solta: PecaPousada | null = pousada): void => {
     const indice = lances.indexOf(lance)
     if (indice < 0) return
-    escolher({})
+    escolher({ pousada: solta })
     onLance(indice)
   }
 
+  /** A peça puxada com o mouse foi solta. `true` = fica na casa; `false` = volta. */
+  const soltarPeca = (de: number, para: number | null): boolean => {
+    // De volta na própria casa sem ter dado a volta de uma captura: segue escolhida.
+    const chegam = para === null || !minhaVez ? [] : caminhosPara(para, de)
+    if (chegam.length === 0 && para === de && minhaVez) return false
+    const [primeiro] = chegam
+    if (para === null || primeiro === undefined) {
+      escolher({})
+      return false
+    }
+    const solta = { de, para }
+    tocarSomDoTabuleiro(primeiro.capturadas?.length ? 'capturar' : 'pousar')
+    if (chegam.length > 1) escolher({ selecao: de, preso: para, pousada: solta })
+    else jogar(primeiro, solta)
+    return true
+  }
+
   const tocarCasa = (i: number): void => {
-    if (!minhaVez || vez === null) return
+    if (!minhaVez || vez === null || enviada) return
     const peca = visao.casas[i] ?? null
     if (selecao !== null) {
       const chegam = caminhosPara(i)
@@ -98,7 +134,7 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
         return
       }
       if (chegam.length > 1) {
-        escolher({ selecao, preso: i, caminho: preso === i ? (escolha?.caminho ?? 0) + 1 : 0 })
+        escolher({ selecao, preso: i, caminho: preso === i ? (escolha?.caminho ?? 0) + 1 : 0, pousada: pousada?.para === i ? pousada : null })
         return
       }
       if (i === selecao) {
@@ -107,7 +143,7 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
       }
     }
     if (peca !== null && (ehClara(peca) ? 0 : 1) === vez) {
-      if (origens.has(i)) escolher({ selecao: i })
+      if (origens.has(i)) selecionar(i)
       else
         escolher({
           erro: visao.capturaObrigatoria ? `Captura obrigatória: jogue uma peça que pega ${plural(visao.maiorCaptura, 'peça', 'peças')}.` : 'Essa peça não tem para onde andar.',
@@ -148,12 +184,18 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
           semente={SEMENTE_DA_MADEIRA}
           casas={casas}
           pecas={pecas}
-          erguida={selecao}
+          erguida={pousada === null ? selecao : null}
           chaveDoLance={String(visao.lancesFeitos)}
           movimentos={u ? [{ caminho: u.caminho.map(casaParaIndice), duracao: u.caminho.length > 2 ? DURACAO_CADEIA_MS : DURACAO_LANCE_MS }] : []}
           onCasa={tocarCasa}
-          onSoltar={() => escolher({})}
+          onSoltar={() => {
+            if (!enviada) escolher({})
+          }}
           onPassar={setPrevia}
+          pegavel={(i) => minhaVez && pousada === null && origens.has(i)}
+          onPegar={selecionar}
+          onArrastar={soltarPeca}
+          pousada={pousada}
         >
           <svg className="jm-camada-setas" viewBox="0 0 8 8" aria-hidden="true">
             {u && u.caminho.length >= 2 && <Seta caminho={u.caminho} centro={centro} cor="#eceae4" marcador="jm-seta-pergaminho" opacidade={0.6} largura={0.1} />}
@@ -185,7 +227,7 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
                   <button type="button" className="jm-btn jm-btn--primario" onClick={() => jogar(naSeta)}>
                     Jogar este caminho
                   </button>
-                  <button type="button" className="jm-btn" onClick={() => escolher({ selecao, preso, caminho: (escolha?.caminho ?? 0) + 1 })}>
+                  <button type="button" className="jm-btn" onClick={() => escolher({ selecao, preso, caminho: (escolha?.caminho ?? 0) + 1, pousada })}>
                     Outro caminho
                   </button>
                 </div>
@@ -200,7 +242,7 @@ export function TabuleiroDamas({ visao, lances, nomes, lugar, encerrada, onLance
             <p className="jm-erro" role="status">
               {escolha?.erro ?? ''}
             </p>
-            {minhaVez && <p className="jm-dica">Toque numa peça para ver onde ela termina; com o mouse sobre o destino, a seta mostra o caminho. Esc solta a peça.</p>}
+            {minhaVez && <p className="jm-dica">Toque numa peça para ver onde ela termina, ou arraste-a com o mouse; sobre o destino, a seta mostra o caminho. Esc solta a peça.</p>}
           </div>
           {cartao(lugarDeBaixo)}
         </aside>

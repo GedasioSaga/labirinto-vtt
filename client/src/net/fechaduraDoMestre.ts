@@ -1,9 +1,10 @@
 import { congeladaPresaA } from '../lib/congelar'
-import { distanceToWall, tokenReachesDoor } from '../lib/doorReach'
+import { tokenReachesDoor } from '../lib/doorReach'
 import type { Fechadura, JogadaNaFechadura } from '../lib/fechaduras/tipos'
 import type { TentativaNaFechadura } from '../lib/fechaduras/tentativas'
 import type { Personagem } from '../lib/personagem'
 import type { AtributoDoSistema } from '../lib/sistemaDeRpg'
+import { portasEncostadas } from '../regras/conviteDaFechadura'
 import type { MapData, Token } from '../types/map'
 import { agirNaFechadura, type RespostaDaFechadura } from './fechaduraNoHost'
 
@@ -32,16 +33,15 @@ export function fechaduraParaOMestre(map: Pick<MapData, 'walls'>, wallId: string
 export type QuemTenta = { ok: true; token: Token; fechadura: Fechadura } | { ok: false; texto: string }
 
 /**
- * Quem joga: das fichas encostadas na porta (a régua de alcance do host, `tokenReachesDoor`), a selecionada vence;
- * sem seleção entre elas, a mais perto.
+ * Quem joga: das fichas encostadas na porta (`portasEncostadas`), a selecionada vence; sem seleção entre elas, a mais perto.
  */
 export function quemTentaNaPorta(map: MapData, wallId: string, selecionadas: readonly string[]): QuemTenta {
-  const wall = map.walls.find((w) => w.id === wallId)
   const fechadura = fechaduraParaOMestre(map, wallId)
-  if (wall === undefined || fechadura === null) return { ok: false, texto: 'Esta porta não está trancada com fechadura.' }
-  const encostadas = map.tokens.filter((t) => tokenReachesDoor(t, wall, map.grid)).sort((a, b) => distanceToWall(a, wall) - distanceToWall(b, wall))
-  const escolhida = encostadas.find((t) => selecionadas.includes(t.id)) ?? encostadas[0]
-  return escolhida === undefined ? { ok: false, texto: TEXTO_SEM_FICHA_ENCOSTADA } : { ok: true, token: escolhida, fechadura }
+  if (fechadura === null) return { ok: false, texto: 'Esta porta não está trancada com fechadura.' }
+  const encostadas = portasEncostadas({ walls: map.walls.filter((w) => w.id === wallId), grid: map.grid }, map.tokens, true).map(({ tokenId }) => tokenId)
+  const escolhida = encostadas.find((id) => selecionadas.includes(id)) ?? encostadas[0]
+  const token = map.tokens.find((t) => t.id === escolhida)
+  return token === undefined ? { ok: false, texto: TEXTO_SEM_FICHA_ENCOSTADA } : { ok: true, token, fechadura }
 }
 
 export interface PedidoDoMestre {

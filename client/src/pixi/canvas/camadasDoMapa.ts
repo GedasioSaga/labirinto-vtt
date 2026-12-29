@@ -43,6 +43,7 @@ import { createJudgeDoMapa } from '../judgeDoMapa'
 import { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import { criarGestoDaNeblina } from '../neblinaNoEditor'
 import { criarPocasNoEditor } from '../pocaNoEditor'
+import { criarFrestasNoEditor } from '../frestasNoEditor'
 import { criarPlataformasNoEditor } from '../plataformasNoEditor'
 import { criarGasNoEditor } from '../gasNoEditor'
 import { alfaProprioDaFaixaNoEditor, criarPilha } from '../pilhaDeCamadas'
@@ -107,6 +108,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const gridOutsideMask = new Graphics(gridFloorMask.context)
   gridOutsideGraphics.visible = false
   const gridAlignOverlayGraphics = new Graphics()
+  // A borda do mapa, por cima do chão que a cobria (`desenharLinhaDaBorda`, 28/12/2026).
+  const linhaDaBorda = new Graphics()
   const floorGraphics = new Graphics()
   // DESENHADO (F1b): o piso que pega a cor do chão, logo acima do chão chapado
   // (que fica por baixo como o Atual enquanto as imagens não chegam), no mesmo
@@ -511,7 +514,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // refaz os lotes do mapa.
   const paredesTortasGraphics = new Graphics()
   const tracosRetosGraphics = new Graphics()
-  angleIndicatorContainer.addChild(paredesTortasGraphics, tracosRetosGraphics)
+  // FRESTAS (28/12/2026): as marcas do botão "Fechar as frestas deste mapa"; assinam as stores sozinhas.
+  angleIndicatorContainer.addChild(paredesTortasGraphics, criarFrestasNoEditor(), tracosRetosGraphics)
   // O laranja tem grupo de render PRÓPRIO, dentro do grupo dos rótulos: o
   // rótulo e o verde mudam a cada pointermove, e sem isto cada mudança
   // refazia também os lotes de centenas de paredes tortas que não mudaram.
@@ -545,6 +549,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     gridOutsideGraphics,
     gridGraphics,
     gridAlignOverlayGraphics,
+    linhaDaBorda,
     hazardsGraphics,
     areaTriggersGraphics,
     faccoesGraphics,
@@ -729,7 +734,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
 
   return {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
-    gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, floorGraphics, pisoDoChao, pisosNaVista,
+    gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, linhaDaBorda, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, claroDasJanelasContainer, desenhoDoAbismo,
     desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,

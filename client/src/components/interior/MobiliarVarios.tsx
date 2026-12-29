@@ -6,7 +6,7 @@ import { nomeDoModelo } from '../../regras/interior/modelos'
 import { casaDividida } from '../../regras/interior/planta/casaDividida'
 import { PRIMEIRA_VEZ } from '../../regras/interior/saidaDaVez'
 import type { OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
-import { modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
+import { comAVersaoDoNome, modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
 import { useMapStore } from '../../stores/mapStore'
 import type { Region } from '../../types/map'
 import type { Epoca } from '../../types/mapa/epoca'
@@ -50,7 +50,11 @@ export function MobiliarVarios({ salaId, comodos, titulo, dica, epoca, opcoes, m
   const dividida = (id: string): boolean => casaDividida({ regions }, id)
   const aMobiliar = comodos.filter((r) => !dividida(r.id))
   const mobiliar = () => {
-    const pedidos: PedidoDoInterior[] = aMobiliar.map((r) => ({ salaId: r.id, modeloId: modeloDe(r), modo, vez: PRIMEIRA_VEZ, opcoes, fora: listasDeFora() }))
+    // Aqui não há versão para escolher: no Hospital, quem diz se é a recepção ou a cirurgia é o nome do cômodo.
+    const pedidos: PedidoDoInterior[] = aMobiliar.map((r) => {
+      const modeloId = modeloDe(r)
+      return { salaId: r.id, modeloId, modo, vez: PRIMEIRA_VEZ, opcoes: comAVersaoDoNome(opcoes, r.room?.name ?? '', modeloId), fora: listasDeFora() }
+    })
     const resultados = useMapStore.getState().mobiliarComodos(pedidos, novaChave(`varios:${salaId}`))
     if (resultados === null) return
     setPostos(resultados.flatMap((r) => r.postos))

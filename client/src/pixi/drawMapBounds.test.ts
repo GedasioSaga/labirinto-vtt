@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Graphics, type StrokeInstruction } from 'pixi.js'
-import { drawMapBounds, mapBoundsRect, outsideShadeRects } from './drawMapBounds'
+import { desenharLinhaDaBorda, drawMapBounds, mapBoundsRect, outsideShadeRects } from './drawMapBounds'
 import type { Viewport } from './grid'
 
 /** Conta instruções `action: 'fill'` realmente empilhadas no GraphicsContext da instância. */
@@ -13,14 +13,11 @@ function countStrokeInstructions(g: Graphics): number {
   return g.context.instructions.filter((instruction) => instruction.action === 'stroke').length
 }
 
-/** A n-ésima instrução `stroke` de fato empilhada — mesmo helper de `drawRegions.test.ts`. */
-function strokeStyleAt(g: Graphics, at = 0): StrokeInstruction['data']['style'] {
-  const strokes = g.context.instructions.filter(
-    (instruction): instruction is StrokeInstruction => instruction.action === 'stroke',
-  )
-  const stroke = strokes[at]
-  if (!stroke) throw new Error(`esperava pelo menos ${at + 1} instrução(ões) de stroke, achei ${strokes.length}`)
-  return stroke.data.style
+/** Largura, cor e opacidade de cada `stroke` empilhado, na ordem em que foi desenhado. */
+function tracos(g: Graphics): { width: number; color: number; alpha: number }[] {
+  return g.context.instructions
+    .filter((instruction): instruction is StrokeInstruction => instruction.action === 'stroke')
+    .map(({ data }) => ({ width: data.style.width, color: Number(data.style.color), alpha: data.style.alpha }))
 }
 
 const MAP = { width: 20, height: 10, grid: 50 } // bounds: 0,0 a 1000,500
@@ -108,27 +105,24 @@ describe('drawMapBounds', () => {
     expect(countStrokeInstructions(g)).toBe(0)
   })
 
-  it('viewport inteiro dentro do mapa: sem sombra (0 fill), contorno sempre desenhado (1 stroke)', () => {
+  it('viewport inteiro dentro do mapa: sem sombra nenhuma', () => {
     const g = new Graphics()
     drawMapBounds(g, MAP, { left: 100, top: 100, right: 900, bottom: 400 })
     expect(countFillInstructions(g)).toBe(0)
-    expect(countStrokeInstructions(g)).toBe(1)
   })
 
-  it('viewport passa da borda: 1 fill (todas as faixas num único fill()) + 1 stroke do contorno', () => {
+  it('viewport passa da borda: 1 fill (todas as faixas num único fill()); a linha é de outra camada', () => {
     const g = new Graphics()
     drawMapBounds(g, MAP, { left: -100, top: -100, right: 1100, bottom: 600 })
     expect(countFillInstructions(g)).toBe(1)
-    expect(countStrokeInstructions(g)).toBe(1)
+    expect(countStrokeInstructions(g)).toBe(0)
   })
 
-  it('contorno: espessura hairline (1), cor neutra, alpha baixo — discreto, não confunde com parede/seleção', () => {
+  it('a linha da borda: um traço escuro largo e um claro fino por cima, para o chão claro e o escuro', () => {
     const g = new Graphics()
-    drawMapBounds(g, MAP, { left: 100, top: 100, right: 900, bottom: 400 })
-    const style = strokeStyleAt(g)
-    expect(style.width).toBe(1)
-    expect(style.color).toBe(0xd8d8d8)
-    expect(style.alpha).toBe(0.4)
+    desenharLinhaDaBorda(g, MAP)
+    desenharLinhaDaBorda(g, MAP)
+    expect(tracos(g)).toEqual([{ width: 3, color: 0x0a0e18, alpha: 0.55 }, { width: 1.25, color: 0xf4f0e4, alpha: 0.8 }])
   })
 
   it('redesenho: chamar de novo com viewport diferente não acumula instruções (clear() no início)', () => {
@@ -136,6 +130,5 @@ describe('drawMapBounds', () => {
     drawMapBounds(g, MAP, { left: -100, top: -100, right: 1100, bottom: 600 })
     drawMapBounds(g, MAP, { left: 100, top: 100, right: 900, bottom: 400 })
     expect(countFillInstructions(g)).toBe(0)
-    expect(countStrokeInstructions(g)).toBe(1)
   })
 })

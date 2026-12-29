@@ -1,8 +1,11 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { indiceParaCasa } from '../../lib/jogosDeMesa/coordenadas'
 import { classes, movimentoReduzido } from '../../lib/primitivosDaTela'
+import { ASSENTA_MS, assentar, VOLTA_MS, type Ponto } from './arrastoDaPeca'
+import { useArrastoNoTabuleiro, type AcoesDoArrasto, type PecaPousada } from './arrastoNoTabuleiro'
 import { animar } from './comum'
 import { madeiraDaMoldura, pintarCasas } from './texturas'
+import './arrasto.css'
 
 /**
  * Tabuleiro 8x8 de madeira, comum ao xadrez e às damas (porte da `.moldura`
@@ -10,6 +13,7 @@ import { madeiraDaMoldura, pintarCasas } from './texturas'
  * Enter escolhe, Esc solta); a madeira é um canvas só atrás delas; as peças
  * ficam numa camada por cima, sem receber clique. Índice de casa = o do motor
  * (0 = a1). `invertido` = visto pelo lugar 1 (a1 no canto de cima à direita).
+ * Com o mouse, a peça também se arrasta (`arrastoNoTabuleiro.ts`).
  */
 
 export type DestinoDaCasa = 'alvo' | 'captura' | null
@@ -39,7 +43,7 @@ export interface MovimentoDaPeca {
   duracao: number
 }
 
-interface Props {
+interface Props extends AcoesDoArrasto {
   rotulo: string
   invertido: boolean
   /** Semente do veio da madeira (xadrez e damas têm madeiras diferentes). */
@@ -52,8 +56,8 @@ interface Props {
   movimentos: readonly MovimentoDaPeca[]
   onCasa: (indice: number) => void
   onSoltar: () => void
-  /** Ponteiro fino entrou numa casa (`null` = saiu do tabuleiro): prévia do caminho nas damas. */
-  onPassar?: (indice: number | null) => void
+  /** A peça de uma casa desenhada noutra, à espera do lance; a que estava lá some por baixo dela. */
+  pousada: PecaPousada | null
   /** Setas, escolha de promoção, cartão de fim. */
   children?: ReactNode
 }
@@ -88,12 +92,22 @@ function madeiraDaMolduraComoFundo(): CSSProperties | undefined {
 }
 
 export function Tabuleiro8x8(props: Props) {
-  const { rotulo, invertido, semente, casas, pecas, erguida, chaveDoLance, movimentos, onCasa, onSoltar, onPassar, children } = props
+  const { rotulo, invertido, semente, casas, pecas, erguida, chaveDoLance, movimentos, onCasa, onSoltar, onPassar, pousada, children } = props
+  const tabuleiro = useRef<HTMLDivElement>(null)
   const madeira = useRef<HTMLCanvasElement>(null)
   const camadaDePecas = useRef<HTMLDivElement>(null)
   const botoes = useRef<(HTMLButtonElement | null)[]>([])
   const ultimaChave = useRef(chaveDoLance)
   const [foco, setFoco] = useState(() => indiceDaTela(7, 4, invertido))
+  const pousadaAntes = useRef(pousada)
+
+  const pecaNaTela = (casa: number): HTMLElement | null => camadaDePecas.current?.querySelector<HTMLElement>(`[data-casa="${casa}"]`) ?? null
+  const entreCasas = (a: number, b: number): Ponto => {
+    const lado = (tabuleiro.current?.clientWidth ?? 0) / 8
+    const [de, ate] = [posicaoNaTela(b, invertido), posicaoNaTela(a, invertido)]
+    return { x: (ate.coluna - de.coluna) * lado, y: (ate.linha - de.linha) * lado }
+  }
+  const arrasto = useArrastoNoTabuleiro({ tabuleiro, invertido, casaNaTela: (casa) => botoes.current[casa] ?? null, pecaNaTela, entreCasas }, props)
 
   useLayoutEffect(() => {
     const canvas = madeira.current
@@ -107,15 +121,30 @@ export function Tabuleiro8x8(props: Props) {
 
   // A peça do último lance anda casa a casa até onde já está desenhada (FLIP com WAAPI).
   // Só quando chega lance novo: abrir a janela no meio da partida não reanima o anterior.
+  // A que a pessoa soltou na casa já está lá: só acaba de deslizar até o meio.
   useLayoutEffect(() => {
-    if (ultimaChave.current === chaveDoLance) return
+    const antes = pousadaAntes.current
+    pousadaAntes.current = pousada
+    const solta = arrasto.soltura.current
+    if (ultimaChave.current === chaveDoLance) {
+      if (pousada !== null && antes === null && solta !== null) assentar(pecaNaTela(pousada.de), solta.desvio, ASSENTA_MS)
+      if (pousada === null && antes !== null) {
+        arrasto.soltura.current = null
+        assentar(pecaNaTela(antes.de), entreCasas(antes.para, antes.de), VOLTA_MS)
+      }
+      return
+    }
     ultimaChave.current = chaveDoLance
-    const camada = camadaDePecas.current
-    if (camada === null) return
+    arrasto.soltura.current = null
+    arrasto.cancelar()
     for (const { caminho, duracao } of movimentos) {
       const destino = caminho[caminho.length - 1]
       if (destino === undefined) continue
-      const alvo = camada.querySelector<HTMLElement>(`[data-casa="${destino}"]`)
+      const alvo = pecaNaTela(destino)
+      if (solta !== null && caminho[0] === solta.de && destino === solta.para) {
+        assentar(alvo, solta.desvio, ASSENTA_MS, performance.now() - solta.desde)
+        continue
+      }
       if (movimentoReduzido()) {
         animar(alvo, [{ opacity: 0.35 }, { opacity: 1 }], 140)
         continue
@@ -132,11 +161,13 @@ export function Tabuleiro8x8(props: Props) {
         andando.onfinish = () => alvo.style.removeProperty('z-index')
       }
     }
-  }, [chaveDoLance, movimentos, invertido])
+  })
 
   const teclas = (evento: KeyboardEvent<HTMLDivElement>): void => {
     if (evento.key === 'Escape') {
-      onSoltar()
+      // Com a peça no ar, Esc só a devolve: não fecha nada por trás.
+      if (arrasto.cancelar()) evento.stopPropagation()
+      else onSoltar()
       return
     }
     const passo = PASSO_DA_SETA[evento.key]
@@ -153,7 +184,7 @@ export function Tabuleiro8x8(props: Props) {
 
   return (
     <div className="jm-moldura" style={madeiraDaMolduraComoFundo()}>
-      <div className="jm-tabuleiro" role="group" aria-label={rotulo} onKeyDown={teclas} onPointerLeave={onPassar && (() => onPassar(null))}>
+      <div className="jm-tabuleiro" ref={tabuleiro} role="group" aria-label={rotulo} onKeyDown={teclas} onPointerLeave={onPassar && (() => onPassar(null))}>
         <canvas className="jm-madeira" ref={madeira} aria-hidden="true" />
         {ordemNaTela.map((indice) => {
           const casa = casas[indice]
@@ -176,13 +207,19 @@ export function Tabuleiro8x8(props: Props) {
                 casa?.preso && 'jm-casa--preso',
                 casa?.movivel && 'jm-casa--movivel',
                 casa?.interativa && 'jm-casa--interativa',
+                props.pegavel(indice) && 'jm-casa--pegavel',
               )}
               data-casa={indiceParaCasa(indice)}
               tabIndex={indice === foco ? 0 : -1}
               aria-label={casa?.rotulo ?? indiceParaCasa(indice)}
-              onClick={() => {
+              onPointerDown={(evento) => arrasto.aoApertar(evento, indice)}
+              onPointerMove={arrasto.aoMover}
+              onPointerUp={arrasto.aoSoltar}
+              onPointerCancel={arrasto.cancelar}
+              onLostPointerCapture={arrasto.cancelar}
+              onClick={(evento) => {
                 setFoco(indice)
-                onCasa(indice)
+                if (!arrasto.veioDoArrasto(evento)) onCasa(indice)
               }}
               onPointerEnter={onPassar && ((evento) => evento.pointerType === 'mouse' && onPassar(indice))}
             >
@@ -192,8 +229,8 @@ export function Tabuleiro8x8(props: Props) {
         })}
         <div className="jm-camada-pecas" ref={camadaDePecas} aria-hidden="true">
           {pecas.map((peca, indice) => {
-            if (peca === null) return null
-            const { linha, coluna } = posicaoNaTela(indice, invertido)
+            if (peca === null || (pousada?.para === indice && pousada.de !== indice)) return null
+            const { linha, coluna } = posicaoNaTela(pousada?.de === indice ? pousada.para : indice, invertido)
             return (
               <div
                 key={indice}

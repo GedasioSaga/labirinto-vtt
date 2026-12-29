@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { casaParaIndice, indiceParaCasa } from '../../lib/jogosDeMesa/coordenadas'
 import type { LanceFeitoXadrez, LanceXadrez, PecaPromocao, PecaXadrez, VisaoXadrez } from '../../lib/jogosDeMesa/index'
+import { useVoltaSemResposta } from './arrastoDaPeca'
+import type { PecaPousada } from './arrastoNoTabuleiro'
 import { BlocoDaVez, CartaoDoFim, CartaoDoJogador, DURACAO_LANCE_MS, maiuscula, nomeDoLugar, plural, type PropsDoJogoDeMesa } from './comum'
 import { DefsDasPecas, ehBranca, FichaXadrez, NOME_XADREZ, TAMANHO_XADREZ, tipoXadrez } from './pecas'
+import { tocarSomDoTabuleiro } from './somDoTabuleiro'
+import { sonsDoXadrez, useSonsDaPartida } from './sonsDaPartida'
 import { posicaoNaTela, Tabuleiro8x8, type DestinoDaCasa, type EstadoDaCasa, type MovimentoDaPeca } from './Tabuleiro8x8'
 import './mesa.css'
 
@@ -10,7 +14,8 @@ import './mesa.css'
  * XADREZ na mesa do mapa (docs/design/jogos-de-mesa/PLANO.md, fatia F5).
  * Recebe a visão de um lugar e os lances dele; toque na peça marca os
  * destinos (ponto na casa livre, anel na captura), toque no destino devolve o
- * índice do lance. Promoção pergunta a peça. O lugar 1 (pretas) vê o
+ * índice do lance; com o mouse, a peça também se arrasta até ele. Promoção
+ * pergunta a peça. O lugar 1 (pretas) vê o
  * tabuleiro virado. A lateral ocupa o lado do tabuleiro com a vez, o último
  * lance e as peças tiradas por cada um (o vão vazio do protótipo).
  */
@@ -35,6 +40,8 @@ interface Escolha {
   visao: VisaoDoXadrez
   selecao: number | null
   promocao: { de: string; para: string } | null
+  /** Solta com o mouse na casa: espera ali a resposta do mestre, ou a escolha da promoção. */
+  pousada: PecaPousada | null
   erro: string
 }
 
@@ -89,9 +96,21 @@ export function TabuleiroXadrez({ visao, lances, nomes, lugar, encerrada, onLanc
   const escolha = guardada !== null && guardada.visao === visao ? guardada : null
   const selecao = escolha?.selecao ?? null
   const promocao = escolha?.promocao ?? null
+  const pousada = escolha?.pousada ?? null
+  const enviada = pousada !== null && promocao === null
   const erro = escolha?.erro ?? ''
-  const escolher = (mudanca: Partial<Omit<Escolha, 'visao'>>): void =>
-    setEscolha({ visao, selecao: null, promocao: null, erro: '', ...mudanca })
+  /** A peça já pousou, e já soou, na mão de quem a soltou: o lance que chega não repete o som. */
+  const soltou = useRef(false)
+  const escolher = (mudanca: Partial<Omit<Escolha, 'visao'>>): void => {
+    soltou.current = (mudanca.pousada ?? null) !== null
+    setEscolha({ visao, selecao: null, promocao: null, pousada: null, erro: '', ...mudanca })
+  }
+  const selecionar = (i: number): void => {
+    if (selecao !== i) tocarSomDoTabuleiro('pegar')
+    escolher({ selecao: i })
+  }
+  useSonsDaPartida(visao, lugar, sonsDoXadrez, soltou)
+  useVoltaSemResposta(enviada, () => escolher({}))
 
   const vez = visao.fim || encerrada === true ? null : visao.vez
   const minhaVez = vez !== null && vez === lugar && lances.length > 0
@@ -131,22 +150,39 @@ export function TabuleiroXadrez({ visao, lances, nomes, lugar, encerrada, onLanc
     }
   })
 
-  const jogar = (de: string, para: string, promove?: PecaPromocao): void => {
+  const jogar = (de: string, para: string, promove?: PecaPromocao, solta: PecaPousada | null = pousada): void => {
     const indice = lances.findIndex((l) => l.de === de && l.para === para && l.promove === promove)
     if (indice < 0) return
-    escolher({})
+    escolher({ pousada: solta })
     onLance(indice)
   }
 
+  /** A peça puxada com o mouse foi solta. `true` = fica na casa; `false` = volta. */
+  const soltarPeca = (i: number, em: number | null): boolean => {
+    // De volta na própria casa: segue escolhida.
+    if (em === i && minhaVez) return false
+    const [de, para] = [indiceParaCasa(i), em === null ? '' : indiceParaCasa(em)]
+    const aqui = minhaVez ? lances.filter((l) => l.de === de && l.para === para) : []
+    if (em === null || aqui.length === 0) {
+      escolher({})
+      return false
+    }
+    const solta = { de: i, para: em }
+    tocarSomDoTabuleiro(destinos.get(em) === 'captura' ? 'capturar' : 'pousar')
+    if (aqui.length > 1) escolher({ selecao: i, promocao: { de, para }, pousada: solta })
+    else jogar(de, para, undefined, solta)
+    return true
+  }
+
   const tocarCasa = (i: number): void => {
-    if (!minhaVez || vez === null) return
+    if (!minhaVez || vez === null || enviada) return
     const nome = indiceParaCasa(i)
     const peca = visao.casas[i] ?? null
     if (casaSelecionada !== null) {
       const de = indiceParaCasa(casaSelecionada)
       const aqui = lances.filter((l) => l.de === de && l.para === nome)
       if (aqui.length > 1) {
-        escolher({ selecao: casaSelecionada, promocao: { de, para: nome } })
+        escolher({ selecao: casaSelecionada, promocao: { de, para: nome }, pousada: pousada?.para === i ? pousada : null })
         return
       }
       if (aqui.length === 1) {
@@ -159,7 +195,7 @@ export function TabuleiroXadrez({ visao, lances, nomes, lugar, encerrada, onLanc
       }
     }
     if (peca !== null && (ehBranca(peca) ? 0 : 1) === vez) {
-      if (origens.has(i)) escolher({ selecao: i })
+      if (origens.has(i)) selecionar(i)
       else escolher({ erro: visao.emXeque ? 'Essa peça não tira o rei do xeque.' : 'Essa peça não tem lance agora.' })
       return
     }
@@ -205,11 +241,17 @@ export function TabuleiroXadrez({ visao, lances, nomes, lugar, encerrada, onLanc
           semente={SEMENTE_DA_MADEIRA}
           casas={casas}
           pecas={pecas}
-          erguida={casaSelecionada}
+          erguida={pousada === null ? casaSelecionada : null}
           chaveDoLance={`${visao.numeroLance}-${visao.vez}`}
           movimentos={movimentosDoLance(visao.ultimo)}
           onCasa={tocarCasa}
-          onSoltar={() => escolher({})}
+          onSoltar={() => {
+            if (!enviada) escolher({})
+          }}
+          pegavel={(i) => minhaVez && pousada === null && origens.has(i)}
+          onPegar={selecionar}
+          onArrastar={soltarPeca}
+          pousada={pousada}
         >
           {promocao !== null && vez !== null && <EscolhaDaPromocao para={promocao.para} vez={vez} invertido={invertido} onEscolher={(nome) => jogar(promocao.de, promocao.para, nome)} />}
           {visao.fim && <CartaoDoFim resultado={visao.fim} nomes={nomes} lugar={lugar} onFechar={onFechar} />}
@@ -230,7 +272,7 @@ export function TabuleiroXadrez({ visao, lances, nomes, lugar, encerrada, onLanc
             <p className="jm-erro" role="status">
               {erro}
             </p>
-            {minhaVez && <p className="jm-dica">Toque numa peça para ver os lances: ponto é casa livre, anel é captura. Setas do teclado andam pelas casas; Esc solta a peça.</p>}
+            {minhaVez && <p className="jm-dica">Toque numa peça para ver os lances, ou arraste-a com o mouse: ponto é casa livre, anel é captura. Setas do teclado andam pelas casas; Esc solta a peça.</p>}
           </div>
           {cartao(lugarDeBaixo)}
         </aside>

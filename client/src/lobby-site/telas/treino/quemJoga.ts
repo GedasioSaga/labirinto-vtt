@@ -1,4 +1,4 @@
-import { cartaDaVez, type TurnosDaCena } from '../../../lib/batalha/turnos'
+import { cartaDaVez, seguraDePe, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import type { Personagem } from '../../../lib/personagem'
 import type { DueloNoFio } from '../../../lib/treino/duelo'
 import { contaQueComanda, vagaQueComanda } from '../../../lib/treino/fimDaLuta'
@@ -14,11 +14,11 @@ import { recursoDeVida, vidaDoPersonagem } from '../../../lib/vidaDaFicha'
  * da Arena (`ArenaDaLuta`) diz "o robô está jogando" ou "esperando o colega".
  */
 
-/** A cópia de pé, pela Vida do sistema da campanha? Sem vida legível, de pé (a mesma leitura do fim da luta). */
-export function dePe(doc: Personagem, sistema: SistemaDeRpg): boolean {
+/** A cópia de pé, pela Vida do sistema da campanha? Sem vida legível, ou segura pela peça "De pé", de pé (a mesma leitura do fim da luta). */
+export function dePe(doc: Personagem, sistema: SistemaDeRpg, quedas: TurnosDaCena['quedas']): boolean {
   const recurso = recursoDeVida(sistema)
   const vida = recurso === null ? null : vidaDoPersonagem(doc, recurso)
-  return vida === null || vida.atual > 0
+  return vida === null || vida.atual > 0 || seguraDePe(quedas, doc.id)
 }
 
 /** O nome de quem está na vez agora; `null` = ninguém (acabou ou não começou). */

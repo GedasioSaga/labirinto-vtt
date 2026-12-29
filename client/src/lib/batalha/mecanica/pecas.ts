@@ -4,6 +4,7 @@ import { type Cru, lista, ONDE, PecaTorta, registro, torta, umDe } from './dasPe
 import { lerGatilho, lerImbuir, lerPergunta, lerRaca, lerSeloPelasRespostas } from './dasPecas/leituraDaPerguntaEDoGatilho'
 import { lerDiminui, lerMarca, lerStatus, lerTransformacao } from './dasPecas/leituraDaForma'
 import { lerInvocacao } from './dasPecas/leituraDaInvocacao'
+import { lerDePe } from './dasPecas/pecaDePe'
 import { lerDevolve, lerLigada, lerReageComoSempre, lerResiste, lerValor } from './dasPecas/leituraDoDevolveEDaLigada'
 import { elementoDeFabrica, PECA_DE_PARTIDA, pecasDo } from './dasPecas/padroes'
 
@@ -44,6 +45,8 @@ export { PECAS_MAX, GATILHOS_MAX, PERGUNTAS_MAX, RESPOSTAS_POR_PERGUNTA_MIN, RES
 export type { FamiliaDaPeca, CategoriaDoTeste, PedidoDaCondicaoPosta, CondicaoDaPeca, RespostaDaPeca, CustoDaResposta, RecursoDaResposta, MoverDaResposta, PerguntaDaPeca, PecaPergunta, IdDoElemento, ElementoDaPeca, PecaImbuir, PecaSeloPelasRespostas, QuandoOGatilhoDispara, DeQuemDoGatilho, EfeitoDoGatilho, PecaGatilho, PecaRaca, ModDaForma, EfeitoDaForma, SaidaDaForma, FimDaForma, PecaTransformacao, ControleDaForma, LigaSozinha, ItemDoStatus, PecaStatus, PecaDiminui, PecaMarca, MarcaDaForma } from './dasPecas/tipos'
 export { CASAS_DO_INVOCADO_MAX, POR_USO_MAX, VEZES_DO_ULTRA_MAX, CONDICOES_AO_NASCER_MAX, MOD_DO_DESVIO_MAX, TECNICAS_DO_MOLDE_MAX, VEZES_DO_INVOCADO_MAX, PORCENTO_DO_DEVOLVE_MAX, PERTO_DO_REBATE_MAX, textoDaVolta, devolveCombinavel, OPCOES_DA_LIGADA_MAX, RODADA_DA_LIGADA_MAX, RECURSO_A_CADA_VEZ_MAX } from './dasPecas/tiposDaInvocacaoEDoDevolve'
 export type { ValorDaPeca, NumeroDaInvocacao, TamanhoDoInvocado, ForcaDoUltra, MoldeDoInvocado, DesvioDoInvocado, DuracaoDoInvocado, PecaInvocacao, DeOndeVolta, QuandoVolta, PecaDevolve, PertoDoRebate, VoltaDoGolpe, AcumuladorDaPeca, PecaResiste, OpcaoDaLigada, ACadaVezDaLigada, PecaLigada, PecaReageComoSempre, PecaDaMecanica, PecaDa } from './dasPecas/tiposDaInvocacaoEDoDevolve'
+export { LADOS_DO_DADO, VIDA_DO_DE_PE_MAX, PRECO_DO_DE_PE_MAX, PASSA_DO_DADO_MAX, SOBE_DO_DADO_MAX, temCondicao } from './dasPecas/pecaDePe'
+export type { PecaDePe, CondicoesDoDePe, DadoDoDePe } from './dasPecas/pecaDePe'
 export { ELEMENTOS_DE_FABRICA, PECA_DE_PARTIDA, pecaNova, pecasDo, modificadoresDaPecaDaForma } from './dasPecas/padroes'
 
 // ─── A leitura ──────────────────────────────────────────────────────────────
@@ -73,6 +76,7 @@ const LEITORES: { readonly [F in FamiliaDaPeca]: (peca: Cru, onde: string) => Pe
   seloPelasRespostas: lerSeloPelasRespostas,
   ligada: lerLigada,
   reageComoSempre: lerReageComoSempre,
+  dePe: lerDePe,
 }
 
 function pecaLida(valor: unknown, indice: number): PecaDaMecanica {
@@ -173,6 +177,10 @@ export function motivoDasPecasComOUso(pecas: readonly PecaDaMecanica[], { uso, o
       // P5: as perguntas do selo saem ao usar, como as da Pergunta na hora.
       case 'seloPelasRespostas':
         if (passiva || uso === 'reacao') return `${nome} não vale na passiva nem na técnica só de reação`
+        break
+      // O De pé espera um "Ativar" (na queda, na vez ou na reação): vale em toda Ação que alguém usa.
+      case 'dePe':
+        if (passiva) return `${nome} não vale na passiva: ela vale sozinha, e na queda a batalha pergunta se a pessoa ativa. Escolha outra Ação`
         break
     }
   }

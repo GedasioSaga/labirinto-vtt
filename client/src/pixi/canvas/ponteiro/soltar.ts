@@ -1,5 +1,6 @@
 import { useDocumentosDoMestreStore } from '../../../components/documentos/documentosDoMestreStore'
 import { STAIR_CLICK_WITHOUT_DRAG_TEXT } from '../../../components/labels'
+import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaRect, classifyMarqueeGesture } from '../../../lib/areaSelection'
 import { findConcealZoneAt } from '../../../lib/concealZones'
 import { buildCircleDrawing, buildCurveDrawing, buildEllipseDrawing, buildFreehandDrawing, buildLineDrawing, buildRectDrawing, buildRegularPolygonRoomFromDraft, buildRoomFromDraft, buildWallFromDraft, isValidCircleDraft, isValidCurveDraft, isValidEllipseDraft, isValidFreehandDraft, isValidLineDraft, isValidRectDraft, isValidRegularPolygonDraft, isValidRoomDraft, isValidWallDraft } from '../../../lib/drawingFactory'
@@ -11,6 +12,7 @@ import { EMPTY_SELECTION, selectionFromItems } from '../../../lib/selectionModel
 import { buildStairFromDraft, isValidStairDraft, stairStepWidthForPreset } from '../../../lib/stairs'
 import { comTerreno } from '../../../lib/terrenoDoChao'
 import { useDesafiosStore } from '../../../stores/desafiosStore'
+import { useFechaduraDoMestreStore } from '../../../stores/fechaduraDoMestreStore'
 import { useLivroDoMestreStore } from '../../../stores/livroDoMestreStore'
 import { useMapStore } from '../../../stores/mapStore'
 import { encostarTochaArrastadaNaParede } from '../../../stores/mobiliaNoPonto'
@@ -331,7 +333,11 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       ctx.draftGraphics.clear()
     } else {
       // O canto gruda na reta do anterior, como a prévia mostrou (`cantoDoTracado`).
-      ctx.gesto.regionDraftPoints = [...ctx.gesto.regionDraftPoints, ctx.cantoDoTracado(start, rawStart, event)]
+      const canto = ctx.cantoDoTracado(start, rawStart, event)
+      // O Ctrl do clique deixa aquele canto solto das paredes vizinhas; clicar de novo no mesmo lugar sem ele desfaz.
+      const outrosSoltos = ctx.gesto.regionDraftPoints.length === 0 ? [] : ctx.gesto.regionDraftSoltos.filter((p) => p.x !== canto.x || p.y !== canto.y)
+      ctx.gesto.regionDraftSoltos = isFreeMoveModifier(event) ? [...outrosSoltos, canto] : outrosSoltos
+      ctx.gesto.regionDraftPoints = [...ctx.gesto.regionDraftPoints, canto]
       ctx.drawRegionDraftPreview(null)
     }
   }
@@ -506,6 +512,8 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   }
   // Soltou a ficha: ela assenta na mesa. Sem arrasto de verdade, nada levantou e nada anima.
   if (ctx.gesto.mode === 'dragging-token') {
+    // Encostou numa porta trancada que chama? O convite do minigame é com `components/fechaduras/conviteDoMestre.ts`.
+    if (ctx.gesto.tokenDragLifted && ctx.gesto.draggingTokenId !== null) useFechaduraDoMestreStore.getState().mexeu(ctx.gesto.draggingTokenId)
     ctx.tokensRenderer.levantar(null)
     ctx.gesto.tokenDragLifted = false
   }

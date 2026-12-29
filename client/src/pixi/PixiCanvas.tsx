@@ -9,6 +9,7 @@ import { Application } from 'pixi.js'
 import { type DesenhoSobPedido } from './desenhoSobPedido'
 
 import { currentRendererResolution } from './rendererResolution'
+import { guardarAsVagasDoLote } from './vagaNoLote'
 import { useMapStore } from '../stores/mapStore'
 import { definirEstiloDaCena, estiloDoMapa } from '../lib/estiloDoMapa'
 import { definirSombrasDaCena } from '../lib/sombra'
@@ -432,6 +433,7 @@ function PixiCanvasDoContexto({
 
     let destroyed = false
     let initialized = false
+    guardarAsVagasDoLote()
     const app = new Application()
     // ESTILO DO MAPA: o da cena aberta, antes da primeira pintura (a troca chega pela assinatura em `setup`).
     definirEstiloDaCena(estiloDoMapa(useMapStore.getState().map))

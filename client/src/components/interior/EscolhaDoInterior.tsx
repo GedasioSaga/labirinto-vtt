@@ -6,7 +6,7 @@ import { modeloDeInterior, nomeDoModelo, type ModeloDeInterior } from '../../reg
 import type { ArranjoSalvo, ReceitaDoArranjo } from '../../regras/interior/meusArranjos'
 import { pedidoDaReceita, type OndeAplicar } from '../../regras/interior/receita'
 import { PRIMEIRA_VEZ, type OpcoesDaSaida } from '../../regras/interior/saidaDaVez'
-import { modeloSugerido, modelosNaOrdem } from '../../regras/interior/sugestao'
+import { comAVersaoDoNome, modeloSugerido, modelosNaOrdem, versaoPeloNome } from '../../regras/interior/sugestao'
 import { todasAsVariantes, VARIANTE_DE_BASE } from '../../regras/interior/variantes'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
@@ -144,7 +144,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     modo: modoDaVez,
     vez: vezDaEscolha,
     tirarAntes: aplicado?.postos,
-    opcoes: o,
+    opcoes: comAVersaoDoNome(o, nomeDaSala, modeloId),
     fora: listasDeFora(),
   })
   const comVariante = (variante: string): OpcoesDaSaida => ({ ...opcoes, variante })
@@ -176,7 +176,7 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
   const idDoMeu = (id: string): string => `meu:${id}`
   const itensDosMeus: ItemDaMiniatura[] = conhecidos.map((a) => ({ id: idDoMeu(a.id), pedido: pedidoDaReceita(a, ondeDaReceita(), servemDasReceitas.get(a.id) ?? []).pedido }))
   const itens = [...itensDasVersoes, ...itensDosMeus, ...itensDosCartoes]
-  const chaveDosCartoes = JSON.stringify([itens.map((i) => i.id), modoDaVez, vezDaEscolha, aplicado?.postos ?? [], opcoes, varianteAberta ?? null, conhecidos])
+  const chaveDosCartoes = JSON.stringify([itens.map((i) => i.id), itens.map((i) => i.pedido.opcoes?.varianteDoNome), modoDaVez, vezDaEscolha, aplicado?.postos ?? [], opcoes, varianteAberta ?? null, conhecidos])
   const miniaturas = useMiniaturas(salaId, itens, opcoes.faixa ?? {}, chaveDosCartoes)
 
   if (sala === undefined) return null
@@ -207,8 +207,10 @@ export function EscolhaDoInterior({ salaId, onFechar }: Props) {
     const usadas: Usadas = { epoca: mudanca.epoca ?? epoca, padrao: mudanca.padrao ?? padrao, ajustes: mudanca.ajustes ?? ajustes }
     const o = opcoesDaSaida(usadas.epoca, usadas.padrao, usadas.ajustes)
     const semVersao = pedidoDe(modeloId, o)
-    const variante = mudanca.variante ?? versaoQueFica(modeloId, semVersao)
-    const pedido: PedidoDoInterior = { ...semVersao, vez: mudanca.vez ?? semVersao.vez, opcoes: variante === undefined ? o : { ...o, variante }, outro: mudanca.outro === true }
+    // A época nova trouxe a sala que o nome diz (a de cirurgia só existe no Moderno): ela entra no lugar da que estava posta.
+    const chegou = versaoPeloNome(nomeDaSala, modeloId, epoca) === undefined && semVersao.opcoes?.varianteDoNome !== undefined
+    const variante = mudanca.variante ?? (chegou ? undefined : versaoQueFica(modeloId, semVersao))
+    const pedido: PedidoDoInterior = { ...semVersao, vez: mudanca.vez ?? semVersao.vez, opcoes: variante === undefined ? semVersao.opcoes : { ...o, variante }, outro: mudanca.outro === true }
     mostrar(modelo, useMapStore.getState().mobiliarSala(pedido, chave), modoUsado, usadas)
   }
 

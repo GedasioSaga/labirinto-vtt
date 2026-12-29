@@ -133,6 +133,7 @@ export function PropertiesPanel({
   regionAgua,
   rotinaDaFicha,
   objects: objetosDaCena,
+  foraDoMapa,
   nesteMapa,
   variantes,
   mapName,
@@ -917,6 +918,7 @@ export function PropertiesPanel({
           mapHeight={mapHeight}
           mapGrid={mapGrid}
           objetos={objetosDaCena}
+          foraDoMapa={foraDoMapa}
           territorio={territorio}
           floorStyle={floorStyle}
           floorLayers={floorLayers}

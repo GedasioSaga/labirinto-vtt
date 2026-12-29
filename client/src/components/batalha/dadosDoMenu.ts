@@ -22,7 +22,7 @@ import {
 import { alvosDeMod, seloDaTecnica } from '../../lib/batalha/selos'
 import { motivoDoBloqueioNosSelos, type SeloComARegra } from '../../lib/batalha/condicoes'
 import { basesDaEvolucao, efeitoNaBatalha, evolucaoDe, evoluiuNaBatalha, preenchimentoDaVariante, usoEvoluido, variantesDe } from '../../lib/batalha/escolhaEEvolucao'
-import { armaSoDeEfeito, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerCura, lerDano } from '../../lib/batalha/formula'
+import { armaSoDeEfeito, CAMPO_DO_ATRIBUTO_DO_ATAQUE, CAMPO_DO_DANO, danoDoAtaque, formulaUsaBala, lerAtributoDoAtaque, lerCura, lerDano } from '../../lib/batalha/formula'
 import { lerMarca } from '../../lib/batalha/marca'
 import { textoDoAoAcertar } from '../../lib/batalha/aoAcertarDoItem'
 import { balasParaAResposta, cartoesLigados, chavesDoDono, golpesSaoOverload, type ChaveDaMecanica, type LigadasDoDono, limpezaDe, mecanicaDoCartao, moverDoGolpe, perguntasComAsFormas, perguntasComOPreco, perguntasDoGolpe, respostasPadrao, seloDaMecanica, semSeloPelaResposta } from '../../lib/batalha/mecanicasAMao'
@@ -156,7 +156,9 @@ export function leituraDoCartao(cartao: CartaoDaFicha | null, sistema: SistemaDe
       if (!dano.semDano && dano.conta !== texto) linhas.push({ rotulo: texto === '' ? rotulo : 'Conta', texto: dano.conta, campo: id })
       continue
     }
-    if (texto !== '') linhas.push({ rotulo, texto, campo: id })
+    // A mochila guarda o atributo pelo código ("percepcao"): na carta vai o nome que o sistema dá a ele.
+    const atributo = id === CAMPO_DO_ATRIBUTO_DO_ATAQUE && sistema !== null ? lerAtributoDoAtaque(texto, sistema) : null
+    if (texto !== '') linhas.push({ rotulo, texto: atributo?.nome ?? texto, campo: id })
   }
   for (const extra of cartao?.extras ?? []) {
     const nome = extra.nome.trim()

@@ -4,7 +4,7 @@ import type { AgarraDaCondicao, AjusteDaCondicao, BloqueioDaCondicao, CondicaoNa
 import type { GatilhoDaCondicao } from '../../itens/modelo'
 import type { CorteDoAnula, ExcecaoDoAnula } from '../anulaODano'
 import type { CdDaDisputa } from '../disputa'
-import type { CategoriaDoTeste } from '../mecanica/pecas'
+import type { CategoriaDoTeste, PecaDePe } from '../mecanica/pecas'
 import type { Casa } from '../area'
 
 /**
@@ -153,6 +153,26 @@ export interface SeloDaBatalha {
    * pôs, `RegrasDoSelo.agarra.segura`): um sai e o outro sai (`agarroesEmDia`, lib/batalha/agarrao.ts). Ausente = sem par. Só do host.
    */
   ligadoA?: string
+  /** A peça "De pé": este selo segura a ficha de pé com 0 de vida, e cobra as condições dela a cada vez (queda.ts). */
+  dePe?: DePeNoSelo
+}
+
+/** O que o selo "De pé" guarda para cobrar e para terminar. Só do host. */
+export interface DePeNoSelo {
+  /** A peça como era ao ativar: editar a técnica no meio não muda quem já está de pé. */
+  peca: PecaDePe
+  /** Com mais vida que isto, não paga e continua vivo no fim. Ausente = paga até o fim, curado ou não. */
+  livreAcimaDe?: number
+  /** Quantas vezes o dado de cada turno já rolou (a dificuldade que sobe). */
+  rolagens: number
+  /** Quantos ele tinha derrubado no começo desta vez. */
+  derrubadosAntes: number
+  /** Falta derrubar alguém até o fim desta vez. */
+  deve?: true
+  /** A vez em que já pagou (`chaveDaVez`): a mesma vez aberta de novo não cobra duas vezes. */
+  cobrouEm?: string
+  /** Os turnos chegaram ao fim nesta vez: o selo ainda segura até a batalha julgar como acaba (`fimDaVez`, stores/batalha/queda.ts). */
+  fim?: true
 }
 
 /**

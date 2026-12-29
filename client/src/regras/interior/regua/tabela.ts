@@ -5,7 +5,7 @@
  * salas de 22/12 julgadas a olho antes da régua). Tudo em casas do catálogo (1 casa = 1,5 m).
  */
 
-/** Os 15 modelos que a régua conhece (`MODELOS_DE_INTERIOR`). A Casa inteira não entra: ela é uma sala por zona. */
+/** Os 16 modelos que a régua conhece (`MODELOS_DE_INTERIOR`). A Casa inteira não entra: ela é uma sala por zona. */
 export type ModeloDaRegua =
   | 'quarto'
   | 'salaDeEstar'
@@ -18,6 +18,7 @@ export type ModeloDaRegua =
   | 'delegacia'
   | 'cela'
   | 'templo'
+  | 'hospital'
   | 'deposito'
   | 'estabulo'
   | 'paiol'
@@ -79,8 +80,8 @@ export const REGRAS_DA_REGUA: TabelaDaRegua = {
     ligada: true,
     valor: 3,
     unidade: 'casas da frente do assento até o que ele olha',
-    // Os bancos do templo olham o altar do outro lado da nave.
-    porModelo: { templo: 12 },
+    // Os bancos do templo olham o altar do outro lado da nave, e os da espera do hospital, o balcão do fundo.
+    porModelo: { templo: 12, hospital: 8 },
     fonte: 'sala-de-estar.md S3 (assento a 1,5 a 2,5 casas da boca ou da tela) mais meia casa',
   },
   cadeiraLongeDaMesa: {
@@ -125,8 +126,8 @@ export const REGRAS_DA_REGUA: TabelaDaRegua = {
     ligada: true,
     valor: 2,
     unidade: 'casas livres de cama para dentro da porta',
-    // A cela tem 3 casas de fundo: só o arco da porta fica livre.
-    porModelo: { cela: 1 },
+    // A cela tem 3 casas de fundo: só o arco da porta fica livre. A fila de leitos do hospital enche a parede, porta incluída.
+    porModelo: { cela: 1, hospital: 1 },
     fonte: 'quarto.md Q-8 (o arco e mais 1 casa)',
   },
   semCaminho: {
@@ -149,7 +150,8 @@ export const REGRAS_DA_REGUA: TabelaDaRegua = {
     valor: 0.2,
     unidade: 'parte do chão com móvel (0 a 1)',
     // O depósito: 16 peças por 100 casas na adega de verdade (adega.md §6), de uma casa cada ou menos; o paiol vai com ele.
-    porModelo: { ferraria: 0.12, templo: 0.12, quintal: 0.12, taverna: 0.15, loja: 0.15, cela: 0.15, delegacia: 0.15, deposito: 0.15, paiol: 0.15 },
+    // O hospital deixa a volta dos leitos e da mesa de cirurgia livre para a maca passar.
+    porModelo: { ferraria: 0.12, templo: 0.12, hospital: 0.12, quintal: 0.12, taverna: 0.15, loja: 0.15, cela: 0.15, delegacia: 0.15, deposito: 0.15, paiol: 0.15 },
     fonte: 'como-se-mobilia-um-comodo.md G4 (25% a 45%) e a §6 de cada cômodo; ajustado pelas fotos',
   },
   ocupacaoMaxima: {
@@ -168,8 +170,8 @@ export const REGRAS_DA_REGUA: TabelaDaRegua = {
     unidade: 'parte do chão que é um retângulo só sem nada (0 a 1), quando ele passa de 12 casas²',
     // O maior vazio medido num cômodo de morar é 4x3 (E33): até ele, é o giro do cômodo, por menor que a sala seja.
     aPartirDe: 12,
-    // A taverna vai até 4x4 (R12); a oficina, o celeiro e o depósito vivem nas paredes, com o meio livre (O-13).
-    porModelo: { taverna: 0.25, ferraria: 0.5, estabulo: 0.5, quintal: 0.5, deposito: 0.65, paiol: 0.65 },
+    // A taverna vai até 4x4 (R12); a oficina, o celeiro, o depósito e o hospital vivem nas paredes, com o meio livre (O-13).
+    porModelo: { taverna: 0.25, ferraria: 0.5, hospital: 0.5, estabulo: 0.5, quintal: 0.5, deposito: 0.65, paiol: 0.65 },
     fonte: 'o "maior vazio" da §6 de cada cômodo (E33 4x3 em 42 = 0,29; C32 3x3 em 36 = 0,25; R12 4x4 em 208); a parte, ajustada pelas fotos',
   },
   mesasEmGrade: {

@@ -2,6 +2,7 @@ import type { ComponentProps, Dispatch, ReactNode, RefObject, SetStateAction } f
 import { AbrirAMesaDaBatalha, MenuDaVezSobPedido, TelaDaBatalhaNoApp } from '../batalhaJanela/TelaDaBatalhaNoApp'
 import { AvisoDaRotina } from '../components/AvisoDaRotina'
 import { EfeitosDoMestre, ReacaoDoMestreNoCentro } from '../components/batalha/BatalhaDoMestre'
+import { QuedaDoMestreNoCentro } from '../components/batalha/QuedasDoMestre'
 import { escolherCasaDoMestre } from '../components/batalha/colocacaoDoMestre'
 import { tremer } from '../components/batalha/EfeitosDaBatalha'
 import { FaixaDoMestre } from '../components/batalha/FaixaDoMestre'
@@ -277,6 +278,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         {batalhaNaCenaAberta && <MenuDaVezSobPedido sceneKey={chaveDaCenaAberta} mesaAVista={mesaAVista} />}
         {/* BATALHA (pedido de 10/11): a carta REAÇÃO dos NPCs no centro do campo, na frente do menu da vez. */}
         {batalhaNaCenaAberta && <ReacaoDoMestreNoCentro sceneKey={chaveDaCenaAberta} />}
+        {/* A peça "De pé": o NPC que caiu a 0 pergunta ao mestre no meio do mapa. */}
+        {batalhaNaCenaAberta && <QuedaDoMestreNoCentro sceneKey={chaveDaCenaAberta} />}
         {/* BATALHA DBT: golpe, dano, Ki, forma e condição sobre o mapa, só na batalha Dragon Ball da cena aberta. */}
         {batalhaDBTNaTela && <EfeitosDoMestreDBT sceneKey={chaveDaCenaAberta} consulta={consultaDoMestre} />}
         {/* INVOCAÇÃO F3: "Clique na casa onde o Lobo nasce", com o Cancelar (Esc). */}

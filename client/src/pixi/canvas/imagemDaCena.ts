@@ -227,6 +227,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const overlays = [
       ctx.mapBoundsGraphics,
       ctx.gridAlignOverlayGraphics,
+      // A linha da borda é ajuda do mestre: nem o papel nem a miniatura saem com ela.
+      ctx.baseDaFaixa('linhaDaBorda'),
       // Pelo nome da faixa, não pela altura no `world`: a lista de camadas pode descer Anotações.
       ...nosDeTrabalho(FAIXAS_EDITOR, ctx.baseDaFaixa).filter((no) => !(paraJogadores && no === ctx.telhadosContainer)),
       // E o telhado de camada escolhida (fatia 3b), que mora num nó criado da mesma faixa.

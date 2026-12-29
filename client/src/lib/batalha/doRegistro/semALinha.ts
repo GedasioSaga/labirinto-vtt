@@ -5,6 +5,7 @@ import { ehLembreteDoCustoDaForma } from '../custoPorTurno'
 import { ehLembreteDoSangramento } from '../condicoes'
 import { ehLembreteDaPreparacao } from '../preparacao'
 import { ehLembreteDaSaida } from '../condicoesNaVez'
+import { derrubadosSemALinha } from '../derrubados'
 
 /**
  * O campo sem a linha desfeita (corte de `registro.ts`, Fase 3): a ordem, o selo, a reação com
@@ -181,7 +182,7 @@ function lembretesSemALinha(
  * Lista vazia e campo ausente saem do objeto.
  */
 export function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPersonagem, depois: CombateDoPersonagem, ligadas: ReadonlySet<string>, daVez = false): CombateDoPersonagem {
-  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, condicoesDaMantida: _condicoesDaMantida, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, vezesDoDono: _vezesDoDono, ...fixos } = atual
+  const { concentrouEm: _concentrou, concentrouCom: _com, semReacao: _semReacao, ataquesExtras: _extras, lembradas: _lembradas, lembretes: _lembretes, evoluidas: _evoluidas, jaJogou: _jogou, gastouSp: _gastou, mantidas: _mantidas, condicoesDaMantida: _condicoesDaMantida, viramLutar: _viram, reordenarNaVirada: _reordenar, rastro: _rastro, acumuladores: _acumuladores, acumuladoresUsados: _usados, subidasNaRodada: _subidas, vezesDoDono: _vezesDoDono, derrubou: _derrubou, derrubouDesde: _derrubouDesde, ...fixos } = atual
   // F2 (revisão da fatia D): as técnicas mantidas voltam uma a uma (a linha que ligou o Giro desliga só ele).
   const mantidas = listaSemALinha(atual.mantidas ?? [], antes.mantidas ?? [], depois.mantidas ?? [])
   // Bug do dono (30/11/2026): as condições de cada mantida voltam chave a chave (a linha que parou o Abraço devolve só as dele).
@@ -234,6 +235,7 @@ export function combateSemALinha(atual: CombateDoPersonagem, antes: CombateDoPer
     ...(Object.keys(acumuladoresUsados).length === 0 ? {} : { acumuladoresUsados }),
     ...(Object.keys(subidasNaRodada).length === 0 ? {} : { subidasNaRodada }),
     ...(vezesDoDono === 0 ? {} : { vezesDoDono }),
+    ...derrubadosSemALinha(atual, antes, depois),
   }
 }
 

@@ -55,10 +55,12 @@ import type { AjusteDaCondicao, CondicaoNaHabilidade } from '../../../condicoes/
 // Goal de 22/12/2026 (frente G): a 17 é a 16 com a área feita a dedo (`aDedo` na forma), o "poupar" do alvo, a zona que gira
 // ou para na parede e o visual do golpe. A 0.6.57 lê a 16 e diz "atualize o app" na 17. Quem grava usa a 17 só com
 // `precisaDaVersao17`.
-export const VERSAO_DA_MECANICA = 17
+// Pedido de 28/12/2026: a 18 é a 17 com a peça De pé (quem cai a 0 e ativa fica de pé por N turnos). A 0.6.74 lê a 17 e diz
+// "atualize o app" na 18. Quem grava usa a 18 só com `precisaDaVersao18`.
+export const VERSAO_DA_MECANICA = 18
 
 /** As versões que este app lê. A peça lida guarda a versão com que veio. */
-export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17
+export type VersaoDaMecanica = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18
 
 /**
  * A versão que este app GRAVA numa mecânica nova (modelos, arma montada).

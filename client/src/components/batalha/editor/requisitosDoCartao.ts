@@ -1,4 +1,5 @@
 import { CONDICAO_DO_TIPO } from '../../../lib/batalha/mecanica/golpe'
+import { MODELOS_DA_QUEDA } from '../../../lib/batalha/mecanica/modelosDaQueda'
 import { catalogoDeCondicoes } from '../../../lib/condicoes/catalogo'
 import type { CondicaoPropria } from '../../../types/map'
 import { ABA_DAS_TECNICAS } from '../../../lib/batalha/leituraDaFicha'
@@ -7,7 +8,7 @@ import { comoJson, lerMarcas, mesmaMarca } from '../../../lib/batalha/requisitos
 import { VERSAO_DOS_REQUISITOS, type AcumuladorDaFicha, type ObjetoJson, type ValorJson } from '../../../lib/batalha/requisitos/modelo'
 import { cartoesDaAba, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
-import { ehObjetoJson, type OpcoesDasFontes } from '../blocos/requisitosNaTela'
+import { ehObjetoJson, idNovo, type OpcoesDasFontes } from '../blocos/requisitosNaTela'
 import type { ListasDosRequisitos } from '../blocos/BlocoDosRequisitos'
 import { acumuladoresNaFicha } from '../acumulador/acumuladoresDaFicha'
 
@@ -46,6 +47,41 @@ function comBloco(cartao: CartaoDaFicha, bloco: ObjetoJson): CartaoDaFicha {
 export function comUsar(cartao: CartaoDaFicha, todos: readonly ValorJson[]): CartaoDaFicha {
   const { usar: _antes, ...resto } = blocoCru(cartao) ?? { v: VERSAO_DOS_REQUISITOS }
   return comBloco(cartao, todos.length === 0 ? resto : { ...resto, usar: { todos: [...todos] } })
+}
+
+/** Os tipos do "Só abre quando": a hora em que a técnica abre. */
+const TIPOS_DA_HORA: readonly ValorJson[] = ['caiu', 'derrubou']
+
+function ehDaHora(peca: ValorJson): peca is ObjetoJson {
+  return ehObjetoJson(peca) && TIPOS_DA_HORA.includes(peca.tipo ?? null)
+}
+
+/**
+ * O cartão com o que um modelo traz no lugar do "Só abre quando" que já havia: quem troca de modelo ficaria pedindo os dois
+ * (derrubar 3 E cair), e a técnica nunca abriria. A hora igual à do modelo fica como está, com o número que a pessoa mudou.
+ * Os outros requisitos ficam.
+ */
+export function comOsRequisitosDoModelo(cartao: CartaoDaFicha, doModelo: readonly ObjetoJson[]): CartaoDaFicha {
+  const antes = todosCru(blocoCru(cartao), 'usar')
+  const ficam = antes.filter((peca) => !ehDaHora(peca) || doModelo.some((nova) => nova.tipo === peca.tipo))
+  const novos = doModelo.filter((peca) => !ficam.some((outra) => ehObjetoJson(outra) && outra.tipo === peca.tipo))
+  return novos.length === 0 && ficam.length === antes.length ? cartao : comUsar(cartao, [...ficam, ...novos.map((peca) => ({ id: idNovo(), ...peca }))])
+}
+
+/** O cartão sem o "Só abre quando" que outro modelo deixou e ninguém mexeu: o modelo comum não diz que ele ficaria. Mudado à mão, fica. */
+export function semAHoraDoModeloAnterior(cartao: CartaoDaFicha): CartaoDaFicha {
+  const antes = todosCru(blocoCru(cartao), 'usar')
+  const ficam = antes.filter((peca) => {
+    if (!ehDaHora(peca)) return true
+    const { id: _id, ...semId } = peca
+    return !MODELOS_DA_QUEDA.some(({ requisitos }) => requisitos.some((doModelo) => mesmaPeca(doModelo, semId)))
+  })
+  return ficam.length === antes.length ? cartao : comUsar(cartao, ficam)
+}
+
+function mesmaPeca(uma: ObjetoJson, outra: ObjetoJson): boolean {
+  const chaves = Object.keys(uma)
+  return chaves.length === Object.keys(outra).length && chaves.every((chave) => JSON.stringify(uma[chave]) === JSON.stringify(outra[chave]))
 }
 
 /** O cartão com o grupo de evoluir trocado (`null` = a técnica não pede nada para evoluir: a chave sai). */

@@ -1,6 +1,7 @@
-import { type AcoesParaJogador, type AjudaParaJogador, AJUDAS_PARA_JOGADOR_MAX, CARTOES_NO_COMBATE_MAX, type CombateParaJogador, type ContextoDoJogador, type FormaEsperandoOMestre, type InvocacaoDoDono, INVOCACOES_DO_DONO_MAX, MEUS_NO_COMBATE_MAX, type SaidaParaJogador, TEXTO_DA_AJUDA_MAX } from './tipos'
+import { type AcoesParaJogador, type AjudaParaJogador, AJUDAS_PARA_JOGADOR_MAX, CARTOES_NO_COMBATE_MAX, type CombateParaJogador, type ContextoDoJogador, type FormaEsperandoOMestre, type InvocacaoDoDono, INVOCACOES_DO_DONO_MAX, MEUS_NO_COMBATE_MAX, type SaidaParaJogador, TECNICAS_DA_QUEDA_MAX, TEXTO_DA_AJUDA_MAX } from './tipos'
 import type { BatalhaEmTurnos } from '../ponte'
-import { type CartaDaOrdem, cartaDaVez, type TurnosDaCena } from '../turnos'
+import { contarDerrubados } from '../derrubados'
+import { type CartaDaOrdem, cartaDaVez, jaCaiuNaBatalha, type TurnosDaCena } from '../turnos'
 import { acoesDaVez, rankDeAgilidade } from '../acoes'
 import { formaNaVez } from '../transformacao'
 import { acoesDosSelos, porcentoDoDeslocamento } from '../condicoes'
@@ -18,6 +19,7 @@ import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../requisitos/m
 import { ehLembreteDaSaida, ehSaidaSemOSelo, saidasPagandoDe } from '../condicoesNaVez'
 import { ehNomeDeSelo } from '../selos'
 import type { TrocaDeNomes } from '../nomesParaOJogador'
+import { tokensDosCompanionsDe } from '../../caracteristicas/naBatalha'
 
 /**
  * O combate das fichas DELE no recorte (corte de `vistaDoJogador.ts`, Fase 3): as ações da vez, as
@@ -58,6 +60,8 @@ const SEM_OCULTOS: ReadonlySet<string> = new Set()
 export function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador, nomes: TrocaDeNomes): CombateParaJogador[] {
   const { turnos } = cena
   const daVez = cartaDaVez(turnos)
+  // A dona responde a queda do companion dela (só ela: a ficha emprestada segue com o mestre).
+  const companions = new Set(tokensDosCompanionsDe(turnos, ctx.meusPersonagens))
   const vistos = new Set<string>()
   const meus: CombateParaJogador[] = []
   for (const carta of turnos.cartas) {
@@ -115,9 +119,27 @@ export function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador, nom
         ? []
         : itensParaJogador(personagem.mochila, sistemaDoItem === null ? undefined : { quemUsa: personagem, sistema: sistemaDoItem, bonus: (quemUsa, cartao) => bonusDeQuemAge({ turnos, carta, personagem: quemUsa, sistema: sistemaDoItem }, golpeDoBonus(cartao, null, null)) })
     if (itens.length > 0) meu.itens = itens
+    if (ctx.meusPersonagens.has(personagemId)) comAQuedaDoDono(meu, combate, turnos, carta.tokenId, visivel)
+    else if (companions.has(carta.tokenId)) comAPerguntaDaQueda(meu, turnos, visivel)
     meus.push(ctx.meusPersonagens.has(personagemId) ? comSaidasDoDono(comFormasEsperando(comInvocacoesDoDono(comPassivasDoDono(meu, combate, [...passivasLigadas(turnos.selos, personagemId)], visivel), turnos, personagemId), turnos, personagemId), turnos) : meu)
   }
   return meus
+}
+
+/** A pergunta da queda no recorte: só os ids à vista (a técnica oculta quem responde é o mestre). */
+function comAPerguntaDaQueda(meu: CombateParaJogador, turnos: TurnosDaCena, visivel: (cartaoId: string) => boolean): void {
+  const queda = turnos.quedas?.[meu.personagemId]
+  if (queda?.fase !== 'pergunta') return
+  const tecnicas = (queda.tecnicas ?? []).filter((cartaoId) => cartaoId.length >= 1 && cartaoId.length <= ID_DO_CARTAO_MAX && visivel(cartaoId))
+  if (tecnicas.length > 0) meu.queda = { tokenId: queda.tokenId, tecnicas: tecnicas.slice(0, TECNICAS_DA_QUEDA_MAX) }
+}
+
+/** A peça "De pé" no recorte do dono: a pergunta, se ele já caiu e quantos derrubou (só números). Só do personagem DELE. Campo vazio não sai. */
+function comAQuedaDoDono(meu: CombateParaJogador, combate: CombateDoPersonagem, turnos: TurnosDaCena, tokenId: string, visivel: (cartaoId: string) => boolean): void {
+  comAPerguntaDaQueda(meu, turnos, visivel)
+  if (jaCaiuNaBatalha(turnos, tokenId, meu.personagemId)) meu.jaCaiu = true
+  const derrubados = contarDerrubados(combate)
+  if (derrubados.tudo > 0) meu.derrubados = derrubados
 }
 
 /**

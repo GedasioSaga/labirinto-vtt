@@ -36,6 +36,7 @@ import type {
   PedidoDeMarca,
   PedidoDePassiva,
   PedidoDeReacao,
+  RespostaDaQueda,
 } from '../../lib/batalha/combate'
 import type { VezEsperada } from '../../lib/batalha/ponte'
 import type { CancelamentoDaAjuda, RespostaDaAjuda } from '../../lib/batalha/requisitos/modelo'
@@ -380,6 +381,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   escolherCompanionsNaBatalha(donoPersonagemId: string, escolhidos: readonly string[]): boolean
   /** REQUISITOS E: responder ao pedido de ajuda (Aceitar/Recusar) ou cancelar o dele. Quem pode, o host confere. `false` = não saiu. */
   ajudaNaBatalha(pedido: RespostaDaAjuda | CancelamentoDaAjuda): boolean
+  /** A peça "De pé": responder "Você caiu. Ativar X?" da ficha dele. `false` = não saiu. */
+  quedaNaBatalha(pedido: RespostaDaQueda): boolean
   /**
    * BATALHA DBT — "transformar antes do 1º turno?" de um combatente dele
    * (`batalhaDBTEstado.declaracoes`); `null` = não se transforma. `false` = não saiu.
