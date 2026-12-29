@@ -153,7 +153,7 @@ export interface TelhadosRenderer {
   guardarFoto: (id: string, foto: Container) => void
   /** Desenha os telhados. Trocar de `mapaId` limpa tudo na hora, sem animar. `grid` (px do mapa por casa, padrão 64) é a escala da arte do Desenhado. */
   desenhar: (telhados: readonly TelhadoParaDesenhar[], mapaId: string, grid?: number) => void
-  /** Telhados em transição agora (para o e2e e os testes). */
+  /** Telhados em transição agora, de aparecer ou de tom: enquanto há um, a porta por cima dele é refeita a cada quadro. */
   animando: () => number
   /**
    * Ids dos telhados com algo à vista (progresso > 0), INCLUSIVE o que está
@@ -174,6 +174,8 @@ export interface TelhadosRenderer {
    * O que acabou de entrar no desenho já nasce no tom dele. Quem nunca chama vê todos no tom cheio.
    */
   escurecer: (lembrados: ReadonlySet<string>, tinta: number) => void
+  /** A tinta que este telhado tem agora, para a porta desenhada por cima dele andar junto. Tom cheio, ou telhado nenhum: `0xffffff`. */
+  tintaDe: (id: string) => number
   /** O clima de agora (a imagem exportada sai com os telhados secos e o palco volta a ele). */
   clima: () => ClimaDosTelhados | null
   destruir: () => void
@@ -950,11 +952,12 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     vaoAparecer,
     guardarFoto,
     desenhar,
-    animando: () => [...telhados.values()].filter((t) => t.caminho !== null).length,
+    animando: () => [...telhados.values()].filter((t) => t.caminho !== null || (t.tom !== null && t.tom.agora !== t.tom.para)).length,
     idsVisiveis: () => new Set([...telhados.values()].filter((t) => t.progresso > 0 && !t.raiz.destroyed).map((t) => t.id)),
     pintadas: () => pintadas,
     setClima,
     escurecer,
+    tintaDe: (id) => telhados.get(id)?.topo.tint ?? 0xffffff,
     clima: () => clima,
     destruir: () => {
       pararDeOuvirDesenhado()

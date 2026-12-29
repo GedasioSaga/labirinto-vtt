@@ -262,8 +262,12 @@ describe('telhadosRenderer — fade', () => {
     m.quadro(DURACAO_DO_TOM_MS / 2)
     expect(tom()).toBeGreaterThan(TINTA)
     expect(tom()).toBeLessThan(0xffffff)
+    // A porta por cima dele lê o mesmo tom, a cada quadro enquanto ele muda.
+    expect(m.renderer.tintaDe('casa')).toBe(tom())
+    expect(m.renderer.animando()).toBe(1)
     m.quadro(DURACAO_DO_TOM_MS)
     expect(tom()).toBe(0xffffff)
+    expect(m.renderer.animando()).toBe(0)
     expect(m.ticker.count).toBe(0)
     // Movimento reduzido: na hora.
     const parado = montar({ reduzido: true })

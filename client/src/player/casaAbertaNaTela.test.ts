@@ -3,11 +3,13 @@
  * casa que não mudou, e o telhado que ela só lembra.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Texture } from 'pixi.js'
+import { Color, Graphics, Texture } from 'pixi.js'
 import { pointInRing } from '../lib/floorContour'
 import { decodeExploration, type Exploration } from '../lib/exploration'
+import { portasDeFora, salasComTetoDe } from '../lib/telhado/portasDeFora'
 import type { PlanoDasTexturas } from '../lib/planoDasTexturas'
 import { createHostSession, type HostWorld } from '../net/hostSession'
+import { drawDoors } from '../pixi/drawDoors'
 import { createTexturasRenderer } from '../pixi/drawTexturas'
 import { criarTerrenoDoChao } from '../pixi/terrenoDoChao'
 import { cantosNoMundo, casaPorDentro, comACasaAberta } from '../regras/cidade/abrirCasa'
@@ -15,7 +17,7 @@ import { mapaDeCapim, mapaDeUmBairro } from '../regras/cidade/cidadeGrande.testk
 import { N, X, Y } from '../regras/cidade/modelos'
 import type { MapData, Prop, RegionPoint } from '../types/map'
 import { createRevisitMemory, observeRevisit } from './revisitChanges'
-import { salasSoLembradas } from './vista/veuDosTelhados'
+import { salasSoLembradas, tintasDasPortas } from './vista/veuDosTelhados'
 
 const G = 50
 const CAPIM = 'grama-calma'
@@ -142,7 +144,7 @@ describe('a casa aberta nas telas', () => {
     expect((naVolta[0].minY + naVolta[0].maxY) / 2).toBeCloseTo(bau.y)
   })
 
-  it('o telhado dela, visto da rua, está à vista; de longe, é só lembrança', () => {
+  it('o telhado dela, visto da rua, está à vista; de longe, é só lembrança, e a porta por cima escurece com ele', () => {
     const fechada = conhecida(comPorta(comCasa, false))
     const [, daRua, deLonge] = telasDaAna([meio, lugar(2), LONGE].map((p) => comAna(fechada, p)))
     for (const tela of [daRua, deLonge]) expect(tela.map.regions.find((r) => r.id === sala)?.room?.roof).toBe(true)
@@ -150,5 +152,16 @@ describe('a casa aberta nas telas', () => {
     expect([...salasSoLembradas(deLonge.map, deLonge.vision)]).toEqual([sala])
     // Fora da cidade nada muda: o telhado de uma Sala comum continua no tom cheio.
     expect([...salasSoLembradas({ ...deLonge.map, casasVistas: undefined, quintalVisto: undefined }, deLonge.vision)]).toEqual([])
+    const { walls, regions } = deLonge.map
+    const TINTA = 0x73788c
+    const tintas = (daSala: number): ReadonlyMap<string, number> => tintasDasPortas(portasDeFora(walls, salasComTetoDe(regions), G), new Set([sala]), () => daSala)
+    const cores = (comTintas?: ReadonlyMap<string, number>): number[] => {
+      const g = new Graphics()
+      drawDoors(g, walls, null, 1, 1, undefined, undefined, undefined, comTintas)
+      return g.context.instructions.flatMap((i) => (i.action === 'texture' ? [] : [i.data.style.color]))
+    }
+    expect(cores().length).toBeGreaterThan(0)
+    expect(cores(tintas(TINTA))).toEqual(cores().map((cor) => new Color(cor).multiply(TINTA).toNumber()))
+    expect(tintas(0xffffff).size).toBe(0)
   })
 })

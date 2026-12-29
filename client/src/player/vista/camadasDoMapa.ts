@@ -37,6 +37,7 @@ import { syncOwnerRing, placeCompanionLabel, separarNomesDasFichas, syncFacingNi
 import { createGhostView, paintGhostView } from './fantasma'
 import type { Scene } from './cena'
 import { idDoTetoDeDentro, salaDoTelhado } from './tetosDeDentro'
+import { tintasDasPortas } from './veuDosTelhados'
 import { obstaculosDasLuzes, presosNaParede } from './chaoNaCena'
 import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
 import { temImagemDoMestre } from './fundoNaCena'
@@ -341,12 +342,14 @@ export function criarCamadasDoMapa(
     const comSelo = deDentro.length === 0 ? walls : portasSemTelhadoPorCima(walls, deDentro, new Set([...portas, ...walls.filter(aVista)].map((w) => w.id)))
     redrawSelosDasPortas(scene, comSelo, salas.filter((sala) => desenhados.has(sala.id)), portas, scale, res)
     // Mesma receita de chave de `redrawWallsLayer`: a porta que troca `open` muda a chave e anima.
-    const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado')])
+    // O TELHADO LEMBRADO: a porta por cima dele escurece e clareia junto.
+    const tintas = tintasDasPortas(deFora, visiveis, scene.telhados.tintaDe)
+    const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado'), [...tintas]])
     if (key === scene.lastPortasNoTelhadoKey) return
     scene.lastPortasNoTelhadoKey = key
     const camadas = contextoDoJogador(currentMap)
     for (const { no, itens } of distribuir(portas, scene.pilha.nosDaFaixa('portasNoTelhado'), (w: Wall) => camadas.camadaDe('parede', w))) {
-      if (no instanceof Graphics) scene.portasNoTelhadoPorNo.de(no).desenhar(no, itens, null, scale, res, new Set(toCross))
+      if (no instanceof Graphics) scene.portasNoTelhadoPorNo.de(no).desenhar(no, itens, null, scale, res, new Set(toCross), undefined, tintas)
     }
     const el = containerRef.current
     if (el) el.dataset.portasNoTelhado = String(portas.length)
