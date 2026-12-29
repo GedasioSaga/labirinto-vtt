@@ -9,6 +9,7 @@ import { estourarNoMapa } from '../stores/nuvemDoFrasco'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { useCondicoesPropriasStore } from '../stores/condicoesPropriasStore'
 import { useCorpoPorPadrao } from '../stores/corpoNaTelaPadraoStore'
+import { useNaMaoDoMestreStore } from '../stores/mapa/naMaoDoMestre'
 import { mapChangeCause, useMapStore } from '../stores/mapStore'
 import { subscribeToPlayerWorldChanges } from '../stores/playerWorldSubscription'
 import { useRpgStore } from '../stores/rpgStore'
@@ -38,6 +39,10 @@ export function useAvisosAsPontes(notificarPontes: (avisar: (ponte: HostBridge) 
       }),
     [],
   )
+  // A FICHA NA MÃO DO MESTRE: ele a soltou, e as telas passam a ver o lugar onde ela ficou.
+  useEffect(() => useNaMaoDoMestreStore.subscribe(({ lugares }) => {
+    if (lugares.size === 0) notificarPontes((ponte) => ponte.notifyMapChanged())
+  }), [])
   // OS TRENS: o tique vai só a quem vê vagão, sem difundir o mapa (`net/sessao/trensNaSessao.ts`). O que gravou o mapa (`levou`) já
   // mandou os vagões no tique, um instante antes: dele falta só a tela de quem foi levado.
   useEffect(
