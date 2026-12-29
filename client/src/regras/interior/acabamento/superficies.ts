@@ -130,6 +130,12 @@ export function tampoNoMundo(peca: Pick<PecaPosta, 'tipo' | 'x' | 'y' | 'giro' |
   return { jeito: t.jeito, x: livre.x, y: livre.y, giro: peca.giro, meioLargura: livre.largura / 2, meiaAltura: livre.altura / 2, redondo: t.redondo === true, jaTem: t.jaTem === undefined ? [] : [noMundo(t.jaTem)] }
 }
 
+/** O móvel inteiro, de beira a beira, no lugar do tampo livre: para a peça tão funda quanto ele. */
+export function tampoInteiro(peca: Pick<PecaPosta, 'tipo' | 'x' | 'y' | 'giro' | 'largura' | 'altura'>): TampoNoMundo | null {
+  const tampo = tampoNoMundo(peca)
+  return tampo === null ? null : { ...tampo, x: peca.x, y: peca.y, meioLargura: peca.largura / 2, meiaAltura: peca.altura / 2 }
+}
+
 /** Folga de conta, em px: a beira em cima da beira conta como dentro. */
 const EPS = 1e-6
 

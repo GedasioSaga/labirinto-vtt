@@ -52,6 +52,10 @@ const DA_MESA = 0.6
 /** Os módulos da gôndola, e até onde dois deles contam como colados, em casas. */
 const GONDOLA: ReadonlySet<TipoMobilia> = new Set(['gondola', 'gondolaB', 'pontaDeGondola'])
 const COLADA = 0.1
+/** O aparelho que é de um leito, e até onde ele é deste, em casas: sai com ele, e não fica de pé no meio da sala. */
+const DO_LEITO: ReadonlySet<TipoMobilia> = new Set(['suporteDeSoro', 'monitorCardiaco'])
+const LEITOS: ReadonlySet<TipoMobilia> = new Set(['leitoHospitalar', 'mesaDeCirurgia'])
+const AO_PE_DO_LEITO = 0.6
 /** Com quantos assentos a mesa fica, no mínimo, na Pouca. */
 const ASSENTOS_DA_MESA = 2
 /** Solta = a mais do que isto de qualquer parede, em casas. */
@@ -103,15 +107,19 @@ function conjuntosDa(g: GradeDaSala, pecas: readonly PecaPosta[], sorte: () => n
     const cabeca = daGondola.find((d) => linha.includes(d))
     return cabeca === p ? undefined : cabeca
   }
+  const leitos = pecas.filter((p) => LEITOS.has(p.tipo))
+  const maisPerto = (r: Ret, deles: readonly PecaPosta[], ate: number): PecaPosta | undefined => {
+    const perto = deles.map((q) => ({ q, d: entre(r, caixa(q)) })).sort((a, b) => a.d - b.d)[0]
+    return perto !== undefined && perto.d <= ate ? perto.q : undefined
+  }
   const donoDe = (p: PecaPosta): PecaPosta | undefined => {
     if (GONDOLA.has(p.tipo)) return cabecaDaGondola(p)
     const r = caixa(p)
+    if (DO_LEITO.has(p.tipo)) return maisPerto(r, leitos, AO_PE_DO_LEITO)
     const [x, y] = [(r.x1 + r.x2) / 2, (r.y1 + r.y2) / 2]
     if (ehMovelDeCimaDaMesa(p.tipo) || p.emCima === true) return pecas.find((q) => q !== p && !ehMovelDeCimaDaMesa(q.tipo) && !ehMovelDoChao(q.tipo) && dentro(caixa(q), x, y))
     if (ehMovelDoChao(p.tipo)) return donos.find((q) => dentro(r, (caixa(q).x1 + caixa(q).x2) / 2, (caixa(q).y1 + caixa(q).y2) / 2))
-    if (!ehAssento(p.tipo)) return undefined
-    const perto = donos.map((q) => ({ q, d: entre(r, caixa(q)) })).sort((a, b) => a.d - b.d)[0]
-    return perto !== undefined && perto.d <= DA_MESA ? perto.q : undefined
+    return ehAssento(p.tipo) ? maisPerto(r, donos, DA_MESA) : undefined
   }
   const deQuem = new Map(pecas.map((p) => [p, donoDe(p)]))
   const vezes = new Map<string, number>()

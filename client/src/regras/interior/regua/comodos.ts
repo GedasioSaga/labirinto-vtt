@@ -11,10 +11,10 @@ import type { ModeloDaRegua } from './tabela'
 
 /** Os cômodos em que cada família faz sentido. Cama no posto da guarda = o alojamento; louça na cela = a latrina dela. */
 export const LUGAR_DA_FAMILIA: Readonly<Record<FamiliaDoMovel, readonly ModeloDaRegua[]>> = {
-  cama: ['quarto', 'cela', 'delegacia'],
+  cama: ['quarto', 'cela', 'delegacia', 'hospital'],
   cozinha: ['cozinha', 'taverna'],
   frio: ['cozinha', 'taverna', 'deposito', 'loja'],
-  banheiro: ['banheiro', 'cela'],
+  banheiro: ['banheiro', 'cela', 'hospital'],
   oficina: ['ferraria'],
   veiculo: ['ferraria', 'deposito'],
   culto: ['templo'],
@@ -106,6 +106,8 @@ export const ESSENCIAIS: Readonly<Record<ModeloDaRegua, readonly GrupoEssencial[
   ],
   cela: [{ nome: 'onde deitar', serve: (t) => daFamilia('cama')(t) || t === 'esteiraDePalha' || t === 'bancoDePedra' || t === 'bancoCorrido' }],
   templo: [{ nome: 'altar', serve: daFamilia('culto') }],
+  // A enfermaria e o consultório têm o leito; a cirurgia, a mesa dela; a recepção, o balcão.
+  hospital: [{ nome: 'leito, mesa de cirurgia ou balcão', serve: (t) => daFamilia('cama')(t) || t === 'mesaDeCirurgia' || t === 'balcaoDeAtendimento' }],
   deposito: [{ nome: 'o que guardar', serve: (t) => GUARDAR(t) || daFamilia('veiculo')(t) }],
   estabulo: [{ nome: 'baia', serve: um('baiaDeCavalo') }],
   paiol: [{ nome: 'feno', serve: um('feno') }],

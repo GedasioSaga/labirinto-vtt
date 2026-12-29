@@ -5,6 +5,7 @@ import { ESTABULO, PAIOL, QUINTAL } from './modelos/anexos'
 import { BANHEIRO, COZINHA, QUARTO, SALA_DE_ESTAR } from './modelos/casa'
 import { CASA_INTEIRA } from './modelos/casaInteira'
 import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
+import { HOSPITAL } from './modelos/hospital'
 import { CELA, DELEGACIA } from './modelos/misterio'
 import { ESCRITORIO, FERRARIA, TEMPLO } from './modelos/trabalho'
 
@@ -331,8 +332,8 @@ export interface ModeloDeInterior {
 }
 
 /**
- * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2) e os 3 anexos da casa grande (P4b da parte 5: Estábulo,
- * Paiol e Quintal). Os dados moram em `modelos/`.
+ * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2), o Hospital (28/12/2026) e os 3 anexos da casa grande (P4b
+ * da parte 5: Estábulo, Paiol e Quintal). Os dados moram em `modelos/`.
  */
 export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   QUARTO,
@@ -346,6 +347,7 @@ export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   DELEGACIA,
   CELA,
   TEMPLO,
+  HOSPITAL,
   DEPOSITO,
   ESTABULO,
   PAIOL,
