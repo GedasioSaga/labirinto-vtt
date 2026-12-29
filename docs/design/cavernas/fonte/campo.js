@@ -23,7 +23,9 @@ export const DE_AGUA = 5
 export const DE_LAVA = 6
 export const QUENTE = 7
 export const FRIA = 8
-export const CANAIS = 9
+/** Distância até a boca do abismo: negativa lá dentro. */
+export const BOCA = 9
+export const CANAIS = 10
 
 /** A distância até a beira é exata e cortada em 3 quadrados. */
 const CORTE = 3.75 * AMOSTRAS
@@ -294,6 +296,7 @@ export function criarCampo() {
         dados[c + DE_LAVA] = lava[q]
         dados[c + QUENTE] = brilho * brilho * 0.8 * (1 - suave(0.8, 2.2, d))
         dados[c + FRIA] = 0
+        dados[c + BOCA] = r.s[1][q]
         piso[(j + j0) * L + i + i0] = r.piso[q]
       }
     }

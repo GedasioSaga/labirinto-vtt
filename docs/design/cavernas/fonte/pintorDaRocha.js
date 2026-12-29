@@ -2,7 +2,7 @@
  * O PINTOR DA ROCHA: do campo para a massa de pedra. A altura de cada pixel é a do campo mais as dobras; a luz sai da
  * inclinação, e por isso a parede é um volume e não uma linha. Tudo em bytes, sem canvas.
  */
-import { ALT, AMOSTRAS, CANAIS, SOMBRA } from './campo.js'
+import { ALT, AMOSTRAS, BOCA, CANAIS, SOMBRA } from './campo.js'
 import { LADO_DO_AZULEJO as S } from './cena.js'
 import { TABELA, entre, ruido, suave } from './contas.js'
 
@@ -84,6 +84,7 @@ export function lerCampo(campo, T, canais) {
  */
 export function enrugar(T, canais, R, { enrugada, s }) {
   const [alt, dentro, degrau] = canais
+  const boca = canais[BOCA]
   const { x0, y0, passo, px } = T
   // De longe as dobras pequenas viram chuvisco: somem aos poucos.
   const media = entre((px - 5) / 12, 0, 1)
@@ -97,8 +98,13 @@ export function enrugar(T, canais, R, { enrugada, s }) {
       const a = alt[q]
       const rocha = suave(-0.05, 0.08, d)
       const topo = rocha && suave(3.25, 3.86, a)
-      const face = rocha * (1 - topo)
-      const f = Math.max(face, degrau[q] * 0.75)
+      // As dobras seguem rocha adentro, mais rasas: parar de repente na borda daria cara de massinha.
+      const face = rocha * (1 - topo * 0.66)
+      const b = boca[q]
+      const poco = b < 0.2 ? suave(0.12, -0.12, b) : 0
+      const f = Math.max(face, degrau[q] * 0.75, poco * 0.36)
+      // Rocha adentro só a forma grande: o detalhe fino ali não se vê, e é a maior parte do mapa.
+      const perto = topo < 0.9
       let h = a * 0.5
       let fenda = 1
       let tom = 0
@@ -123,11 +129,21 @@ export function enrugar(T, canais, R, { enrugada, s }) {
         if (media > 0) {
           g2 = gomo(wx * 2.3 + g1 * 1.2 + tom * 5, wy * 2.3 + n2, s + 91, 0.8)
           f2 = G.fenda
-          vinco = Math.abs(ruido(wx * 3.1 + tom * 7, wy * 3.1 + g2)) * 0.3 + (fina ? Math.abs(ruido(wx * 7.3 + g2 * 2, wy * 7.3)) * 0.12 * fina : 0)
+          if (perto) vinco = Math.abs(ruido(wx * 3.1 + tom * 7, wy * 3.1 + g2)) * 0.3 + (fina ? Math.abs(ruido(wx * 7.3 + g2 * 2, wy * 7.3)) * 0.12 * fina : 0)
         }
-        const grao = fina ? ruido(x * 13, y * 13) * 0.022 + ruido(x * 27 + 5, y * 27) * 0.012 : 0
+        const grao = fina && perto ? ruido(x * 13, y * 13) * 0.022 + ruido(x * 27 + 5, y * 27) * 0.012 : 0
         h += (g1 * 0.42 + (quina - p) * 0.24 + g2 * 0.3 * media + vinco * media + grao * fina) * f * forca
         fenda = Math.min(1, f1 * 3 + 0.62, f2 * 2.6 + 0.3 + (1 - media))
+        if (poco > 0) {
+          // A parede do poço é riscada de cima a baixo: cada risco nasce num ponto da boca e desce reto até o preto.
+          const gx = (boca[i < N - 1 ? q + 1 : q] - boca[i < N - 1 ? q : q - 1]) / passo
+          const gy = (boca[j < N - 1 ? q + N : q] - boca[j < N - 1 ? q : q - N]) / passo
+          const anda = b / (Math.sqrt(gx * gx + gy * gy) || 1)
+          const [bx, by] = [x - gx * anda, y - gy * anda]
+          const risco = ruido(bx * 2.1 + 11, by * 2.1) * 0.55 + ruido(bx * 5.2, by * 5.2 + 23) * 0.5
+          h += risco * 0.95 * poco * media
+          fenda = Math.min(fenda, 0.74 + risco * 1.5 + (1 - poco))
+        }
       }
       if (topo > 0) {
         // O topo é laje gasta: quase lisa, com uma trinca aqui e outra ali.
@@ -141,7 +157,7 @@ export function enrugar(T, canais, R, { enrugada, s }) {
         fenda = Math.min(fenda, 1 - trinca * 0.6)
       }
       R.h[q] = h
-      R.massa[q] = Math.max(f, rocha)
+      R.massa[q] = Math.max(f, rocha, poco * 0.85)
       R.topo[q] = topo
       R.fenda[q] = fenda
       R.tom[q] = tom

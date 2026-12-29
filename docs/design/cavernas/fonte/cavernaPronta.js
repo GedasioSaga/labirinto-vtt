@@ -150,6 +150,34 @@ function patamar(obra, sala, alvo, largura, comeco = obra.dado(0, 6.28), quanto 
   obra.faz(porNivel(obra.estado, pontos, largura, alvo, false))
 }
 
+/** Ilhas de laje no meio do salão, com tábuas tortas de uma a outra. A subida até elas sai depois, em `darAcesso`. */
+function ilhas(obra, { x, y, r, achata }) {
+  const { dado, faz } = obra
+  const giro = dado(0, 6.28)
+  const quantas = r > 12 ? 5 : 4
+  const feitas = Array.from({ length: quantas + 1 }, (_, k) => {
+    const a = giro + (k / quantas) * 6.28 + dado(-0.18, 0.18)
+    const longe = k < quantas ? r * dado(0.54, 0.64) : 0
+    return { x: x + Math.cos(a) * longe, y: y + Math.sin(a) * longe * achata, lado: r * dado(0.32, 0.44) }
+  })
+  for (const c of feitas) faz(porNivel(obra.estado, [[c.x, c.y], [c.x + dado(-1.2, 1.2), c.y + dado(-1.2, 1.2)]], c.lado, ALTO, false))
+  const meio = feitas[quantas]
+  for (let k = 0; k < quantas; k += 1) {
+    // Um par de vizinhas sim, outro não; e duas delas também se ligam à do meio.
+    const pares = [...(k !== quantas - 1 ? [[feitas[k], feitas[k + 1 === quantas ? 0 : k + 1]]] : []), ...(k % 3 === 0 ? [[feitas[k], meio]] : [])]
+    for (const [a, b] of pares) {
+      const d = comprimento(b.x - a.x, b.y - a.y)
+      const [ux, uy] = [(b.x - a.x) / d, (b.y - a.y) / d]
+      for (const entra of [0.42, 0.3, 0.2]) {
+        const r1 = porLigacao(obra.estado, 'tabua', [a.x + ux * a.lado * entra, a.y + uy * a.lado * entra], [b.x - ux * b.lado * entra, b.y - uy * b.lado * entra])
+        if (!r1.id) continue
+        faz(r1)
+        break
+      }
+    }
+  }
+}
+
 /** Dá caminho a tudo. No pior caso, o que não tem jeito volta a ser rocha. */
 function* darAcesso(obra) {
   const { dado } = obra
@@ -464,21 +492,22 @@ function* abismo(obra) {
 function* toca(obra) {
   const { dado, faz } = obra
   faz(mudarAparencia(obra.estado, { rocha: escolher(dado, ['parda', 'arenito', 'parda', 'cinza']), enrugada: 0.45, pedras: 0.45, plantas: 0.55, umidade: 0.35 }))
-  const salas = lugares(obra, 11, [6, 11], 5)
+  const salas = lugares(obra, 11, [6.5, 13], 5)
+  const porTamanho = salas.slice().sort((a, b) => b.r - a.r)
   for (const s of salas) {
     s.achata = Math.max(0.86, s.achata)
-    faz(porSalao(obra.estado, contornoDe(obra, s, 0.18), { colunas: s.r > 9 ? 'poucas' : 'nenhuma' }))
+    faz(porSalao(obra.estado, contornoDe(obra, s, 0.18), { colunas: s.r > 9 && s !== porTamanho[0] ? 'poucas' : 'nenhuma' }))
     yield
   }
   for (const { a, b } of caminhos(salas, 3)) {
     faz(porTunel(obra.estado, torto(obra, a, b, 7), dado(1.7, 2.6)))
     yield
   }
-  // Duas câmaras inteiras em outra altura, e um poço de água na maior.
-  const porTamanho = salas.slice().sort((a, b) => b.r - a.r)
+  // A maior vira ilhas; duas câmaras inteiras ficam em outra altura, e uma ganha um poço de água.
   for (const [s, alvo] of [[porTamanho[1], ALTO], [porTamanho[2], FUNDO], [porTamanho[4], ALTO]]) if (s) faz(porNivel(obra.estado, [[s.x - s.r * 0.3, s.y], [s.x + s.r * 0.3, s.y]], s.r * 1.15, alvo, false))
-  const [maior] = porTamanho
-  faz(porLiquido(obra.estado, [[maior.x - 1.5, maior.y + 1], [maior.x + 2, maior.y]], maior.r * 0.6, AGUA, false))
+  ilhas(obra, porTamanho[0])
+  const comPoco = porTamanho[3]
+  faz(porLiquido(obra.estado, [[comPoco.x - 1.5, comPoco.y + 1], [comPoco.x + 2, comPoco.y]], comPoco.r * 0.6, AGUA, false))
   yield* darAcesso(obra)
   const m = andares(obra.estado)
   for (const s of salas) yield* mobiliar(obra, m, s, [{ luz: dado() < 0.7 ? 'tocha' : 'lampiao' }, ...(dado() < 0.5 ? [{ peca: escolher(dado, ['barril', 'caixa', 'ouro1']) }] : [])])
@@ -491,9 +520,10 @@ function* cristal(obra) {
   const salas = lugares(obra, 8, [11, 17], 5)
   const veio = dado(-0.7, 0.7)
   for (const s of salas) {
-    s.achata = Math.min(0.66, s.achata)
+    const dasIlhas = s === salas[1]
+    s.achata = dasIlhas ? 0.9 : Math.min(0.66, s.achata)
     s.giro = veio + dado(-0.25, 0.25)
-    faz(porSalao(obra.estado, contornoDe(obra, s, 0.36), { colunas: 'poucas' }))
+    faz(porSalao(obra.estado, contornoDe(obra, s, dasIlhas ? 0.16 : 0.36), { colunas: dasIlhas ? 'nenhuma' : 'poucas' }))
     yield
   }
   for (const { a, b } of caminhos(salas, 2)) {
@@ -501,7 +531,7 @@ function* cristal(obra) {
     yield
   }
   patamar(obra, salas[0], ALTO, 8)
-  patamar(obra, salas[1], FUNDO, 8)
+  ilhas(obra, salas[1])
   patamar(obra, salas[2], ALTO, 8)
   patamar(obra, salas[2], MAIS_ALTO, 4.5)
   const comFenda = salas[3]

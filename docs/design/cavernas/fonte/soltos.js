@@ -7,6 +7,8 @@ import { naLigacao } from './caverna.js'
 import { comprimento, curto, ruido, sorte, suave } from './contas.js'
 
 export const BLOCO = 8
+/** Até onde, fora do bloco dela, uma pedra rolada pode parar (em quadrados). */
+export const ROLOU = 2.5
 
 /** O que cresce em cada rocha: [peça, peso]. A umidade puxa cogumelo e fungo. */
 const VIDA = {
@@ -51,6 +53,19 @@ export function soltosDoBloco(campo, cena, bi, bj) {
   const pedra = (x, y, r, s) => lista.push({ tipo: 'pedra', x: curto(x), y: curto(y), r: curto(r), jeito: Math.floor(s(5) * 65536) })
 
   if (pedras > 0) {
+    // O monte: uma pedra grande com as que rolaram encostadas nela. Cada uma só olha o próprio chão, nunca o da vizinha.
+    vagas(4, 5, (x, y, s) => {
+      if (s(2) >= pedras * moita(x, y) * 1.05) return
+      const grande = 0.55 + s(3) * 0.8
+      const quantas = 4 + Math.floor(s(4) * 5)
+      for (let k = 0; k <= quantas; k += 1) {
+        const r = k ? grande * (0.3 + 0.42 * s(20 + k)) : grande
+        const longe = k ? (grande + r) * (0.72 + 0.2 * s(30 + k)) : 0
+        const a = ((k + s(40 + k) * 0.7) / quantas) * Math.PI * 2
+        const [px, py] = [x + Math.cos(a) * longe, y + Math.sin(a) * longe]
+        if (chao(em(px, py), r * 0.8)) lista.push({ tipo: 'pedra', x: curto(px), y: curto(py), r: curto(r), jeito: Math.floor(s(50 + k) * 65536) })
+      }
+    })
     vagas(2, 1, (x, y, s) => {
       const r = 0.36 + s(3) ** 2.2 * 0.72
       const v = em(x, y)

@@ -13,7 +13,7 @@ import { COR_FRIA, COR_QUENTE, ROCHAS } from './cores.js'
 import { criarPecas } from './pintorDasPecas.js'
 import { pintarLigacao } from './pintorDasLigacoes.js'
 import { N, enrugar, fendaDoGomo, gomo, lerCampo, porPedra, qualGomo } from './pintorDaRocha.js'
-import { BLOCO, soltosDoBloco } from './soltos.js'
+import { BLOCO, ROLOU, soltosDoBloco } from './soltos.js'
 
 const [SX, SY] = [0.537, 0.844]
 /** Quanto da caverna se vê sem luz nenhuma. */
@@ -45,7 +45,7 @@ export function criarPintor({ objetos, ladrilhos }) {
       for (const c of mudou.campo) campo.sujar(c)
       for (const chave of soltos.keys()) {
         const [i, j] = [Math.floor(chave / 4096), chave % 4096]
-        const caixa = [i * BLOCO - 1, j * BLOCO - 1, (i + 1) * BLOCO + 1, (j + 1) * BLOCO + 1]
+        const caixa = doBloco(i, j)
         if (mudou.tudo.some((c) => tocam(c, caixa))) soltos.delete(chave)
       }
     }
@@ -55,6 +55,11 @@ export function criarPintor({ objetos, ladrilhos }) {
     for (const l of nova.luzes) perto.por(alargar(caixaDaLuz(l), 1), { ordem: 2, luz: l })
   }
 
+  /** O bloco e a volta onde as pedras dele podem ter rolado. */
+  function doBloco(i, j) {
+    return alargar([i * BLOCO, j * BLOCO, (i + 1) * BLOCO, (j + 1) * BLOCO], ROLOU)
+  }
+
   function soltosPerto([x0, y0, x1, y1]) {
     const lista = []
     for (let j = Math.max(0, Math.floor(y0 / BLOCO)); j * BLOCO < Math.min(y1, cena.altura); j += 1) {
@@ -62,7 +67,7 @@ export function criarPintor({ objetos, ladrilhos }) {
         const chave = i * 4096 + j
         let bloco = soltos.get(chave)
         if (!bloco) {
-          campo.garantir([i * BLOCO - 1, j * BLOCO - 1, (i + 1) * BLOCO + 1, (j + 1) * BLOCO + 1])
+          campo.garantir(doBloco(i, j))
           soltos.set(chave, (bloco = soltosDoBloco(campo, cena, i, j)))
         }
         for (const c of bloco) lista.push(c)
@@ -83,7 +88,7 @@ export function criarPintor({ objetos, ladrilhos }) {
     R.solta.fill(0)
     enrugar(T, canais, R, { enrugada: aparencia.enrugada, s: (grao * 37) & 255 })
     // De longe, só as pedras que ainda dão um pixel; o bloco inteiro custa caro no mapa todo.
-    const doChao = soltosPerto(alargar(T.caixa, 2)).filter((c) => (c.tipo === 'pedra' ? c.r * px > 0.7 : c.tam * px > 5))
+    const doChao = soltosPerto(alargar(T.caixa, ROLOU + 1.2)).filter((c) => (c.tipo === 'pedra' ? c.r * px > 0.7 : c.tam * px > 5))
     for (const c of doChao) if (c.tipo === 'pedra') porPedra(T, canais, R, c)
     acender(T, tinta)
     molhar(T, tinta)
@@ -168,13 +173,14 @@ export function criarPintor({ objetos, ladrilhos }) {
         const lf = fria[q] * (0.35 + 0.75 * sol) * 0.95
         // Quanto mais fundo o andar, mais escuro; quanto mais dentro da rocha, mais ela se apaga: o olho fica na caverna.
         const fundo = a < 0 ? 1 - 0.3 * suave(0, -1.1, a) - 0.22 * suave(-1.2, -2.3, a) : 1 + 0.05 * a
+        const naParede = a < 0 ? 1 - 0.3 * suave(-0.1, -1, a) - 0.34 * suave(-1.1, -2.3, a) : 1
         const longe = t * (1.12 - 0.5 * suave(0.6, 3, dentro[q])) + 1 - t
         for (let c = 0; c < 3; c += 1) {
           let v = mistura(mistura(tinta.chao[c], tinta.chao2[c], manchas), tinta.laje[c] * (0.94 + manchas * 0.12), alto) * veio * (1 - molha * 0.28) * fundo
           if (m > 0) {
             const base = s ? solta3 : tinta.face
             const p = mistura(mistura(tinta.funda[c], base[c], f) * pedraTom * (1 + (veio - 1) * 0.5 * perto1), tinta.topo[c] * (1 + largo * 0.24) * (1 + (veio - 1) * 0.9) * longe, t)
-            v = mistura(v, p, m)
+            v = mistura(v, p * naParede, m)
           }
           const luz = v * ambiente + brilho * [0.75, 0.95, 1.1][c] + v * lq * COR_QUENTE[c] + v * lf * COR_FRIA[c]
           cor[o + c] = mistura(luz, tinta.breu[c], some)
