@@ -875,6 +875,7 @@ export function montarCena(
     fogDim,
     visionMask,
     lastExplored: undefined,
+    lastExploradoDeBaixo: undefined,
     lastVision: null,
     lastFogCorpos: null,
     corposDaNevoa: null,

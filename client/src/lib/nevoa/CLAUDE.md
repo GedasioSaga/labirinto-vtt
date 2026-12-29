@@ -23,6 +23,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - **O mapa acaba na borda para todos (29/12/2026).** O corte é UM, no começo de `recorteDoGrupo` (`mapaAteABorda.ts`), no molde da zona oculta: dali para baixo nenhuma fase sabe
   que existe algo do lado de fora. A pergunta "está dentro do mapa?" é só `dentroDaBorda` (`regras/bordaDoMapa.ts`); campo novo que vai na rede com lugar no mapa entra no corte. A ficha
   DELA segue no recorte dela onde estiver, com quem vai junto (`quemVaiJunto.ts`). Prova: `net/hostSession.bordaDoMapa.test.ts` (família nova ganha uma linha em `ISCAS`).
+  A curva cortada vira o traçado já aberto (`flattenCurve`) e o círculo, um polígono a até 0,25 px do redondo: do lado de dentro o desenho não muda de forma (`pecasNaBorda.test.ts`).
+- **A lembrança do piso de baixo, vista de cima (29/12/2026).** `vistaDeOutroPiso` recebe a `LembrancaDeOutroPiso` (`tiposDaVista.ts`): o que ela já viu dali de cima vai como no piso dela, apagado, sem fichas e sem o que
+  mudou depois. Só entra a casa inteira que o chão dela não cobria (`marcarSoCasas` em `lib/exploration.ts`). Quem guarda é `net/sessao/lembrancaDeCima.ts`; as situações juntas estão em `net/hostSession.lembrancaDeCima.test.ts`.
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
 - AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA e com o MEIO à vista (o objeto preso na parede, por um lado dela): a que chega só por uma ponta na luz não avisa, porque o aviso se desenha por cima do escuro; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
 

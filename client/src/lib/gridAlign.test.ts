@@ -4,8 +4,10 @@ import {
   computeGridFromCount,
   detectGridCountFromFilename,
   MAX_DETECTED_DIMENSION,
+  semLinhaNaBeira,
   wrapGridOffset,
 } from './gridAlign'
+import type { GridLine } from '../pixi/grid'
 
 describe('computeGridFromCount', () => {
   it('deriva cellSize da média entre largura/cols e altura/rows, offset em (0,0)', () => {
@@ -101,5 +103,15 @@ describe('computeAlignedGridLines', () => {
   it('cellSize <= 0 devolve lista vazia, mesma guarda de computeVisibleGridLines', () => {
     expect(computeAlignedGridLines(0, { x: 0, y: 0 }, viewport)).toEqual([])
     expect(computeAlignedGridLines(-5, { x: 0, y: 0 }, viewport)).toEqual([])
+  })
+
+  it('na imagem exportada, a linha em cima da beira do papel não é desenhada, em nenhum dos quatro lados', () => {
+    const doPapel = (offset: { x: number; y: number }, pixel = 1) => semLinhaNaBeira(computeAlignedGridLines(50, offset, viewport), viewport, pixel)
+    const em = (linhas: GridLine[], axis: GridLine['axis']) => linhas.filter((l) => l.axis === axis).map((l) => l.position)
+    expect([em(doPapel({ x: 0, y: 0 }), 'x'), em(doPapel({ x: 0, y: 0 }), 'y')]).toEqual([[50], [50]])
+    // Grade deslocada: as linhas de dentro ficam onde estavam, e só a do alto cai na beira.
+    expect([em(doPapel({ x: 10, y: 0 }), 'x'), em(doPapel({ x: 10, y: 0 }), 'y')]).toEqual([[-40, 10, 60, 110], [50]])
+    // Alinhada à imagem de fundo por uma fração de pixel: ainda é a beira. Na imagem ampliada, a mesma fração já é uma linha de dentro.
+    expect([em(doPapel({ x: 0.5, y: 0 }), 'x'), em(doPapel({ x: 0.5, y: 0 }, 0.25), 'x')]).toEqual([[-49.5, 50.5], [-49.5, 0.5, 50.5, 100.5]])
   })
 })

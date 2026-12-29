@@ -48,6 +48,10 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
       // O que ele VIU (`seen`) cresce junto: do tamanho antigo, "Dar o que o grupo viu" e a névoa do grupo não o somariam.
       const noTamanhoDeAgora = (exp: Exploration): Exploration => resizeExploration(exp, worldSizeOf(dims))
       memory = { ...stored, key, dims, exp: noTamanhoDeAgora(stored.exp), seen: noTamanhoDeAgora(stored.seen), vision: [] }
+      if (stored.deCima !== undefined) {
+        const { exp, telhados, noFio } = stored.deCima
+        memory.deCima = { ...stored.deCima, exp: noTamanhoDeAgora(exp), telhados: noTamanhoDeAgora(telhados), noFio: noTamanhoDeAgora(noFio) }
+      }
       byScene.set(memoryId, memory)
       // A planta lembrada também: sem ela o próximo recorte mostraria a de agora, com o que o mestre mudou longe dele.
       levarPlanta(stored, memory)
@@ -226,7 +230,7 @@ export function criarMemoriaNaSessao(ctx: ContextoDaMemoria) {
    * aberta agora conta como recém-aberta. Devolve se o explorado mudou: o
    * recorte que já o leu tem de ser refeito.
    */
-  const esquecerSalasQueAbriram = (map: MapData, memory: PlayerMemory, cut: PlayerMapView): boolean => {
+  const esquecerSalasQueAbriram = (map: MapData, memory: Pick<PlayerMemory, 'exp' | 'secretasFechadas'>, cut: PlayerMapView): boolean => {
     const antes = memory.secretasFechadas
     const lugares: RegionPoint[][] = []
     if (antes === undefined) {

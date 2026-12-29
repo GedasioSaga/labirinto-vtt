@@ -10,6 +10,8 @@ import {
   type VisionRadius,
   type VistaDeOutroPiso,
 } from './fogFilter'
+import type { ExploredWire } from './exploration'
+import type { LembrancaDeOutroPiso } from './nevoa/tiposDaVista'
 import { pieceBounds, pieceDistance, type Bounds } from './floorSdf'
 import type { LuzDoJogador } from './periodo'
 import { alturaDoPiso, editandoUmPiso, mapaDoPiso, pisoDe } from './pisos'
@@ -48,6 +50,8 @@ export interface VistaDoPisoDeBaixo extends VistaDeOutroPiso {
    * piso dele (`luzDoPisoDeBaixo`, o host põe). Ausente = a mesma do snapshot.
    */
   luz?: LuzDoJogador
+  /** O que ele já olhou daqui e não vê agora, apagado e sem fichas (o host põe, `net/sessao/lembrancaDeCima.ts`). Ausente = nada ainda. */
+  explored?: ExploredWire
 }
 
 /** `snapshot.alto`: cada parte só existe quando há algo nela. */
@@ -207,6 +211,8 @@ export interface EntradaDoTerrenoAlto {
   only?: SoDoJogadorNoOutroPiso
   /** Chamado quando ela olha para baixo, com o que `vistaDeOutroPiso` recortou. */
   aoOlharParaBaixo?: (olhar: OlharParaBaixo) => void
+  /** O que ele lembra do piso de baixo por já ter olhado daqui. Ausente = só o que vê agora. */
+  lembranca?: LembrancaDeOutroPiso
 }
 
 /** O piso de baixo como ela o vê agora, antes de virar fio: por ele o host corta o que anda sem snapshot (`net/sessao/trensNaSessao.ts`). */
@@ -222,13 +228,13 @@ export interface OlharParaBaixo {
  * sem pisos, jogador sem olho ou nada a mostrar: `null`, e o snapshot não
  * ganha campo.
  */
-export function terrenoAltoDoJogador({ mapaInteiro, playerId, ownership, raio, loans, recorte, only = {}, aoOlharParaBaixo }: EntradaDoTerrenoAlto): TerrenoAlto | null {
+export function terrenoAltoDoJogador({ mapaInteiro, playerId, ownership, raio, loans, recorte, only = {}, aoOlharParaBaixo, lembranca }: EntradaDoTerrenoAlto): TerrenoAlto | null {
   // `mapaDoPiso` em cache: cena sem pisos volta ELA MESMA, sem varrer nada.
   if (!editandoUmPiso(mapaInteiro, 0)) return null
   const piso = pisoDoJogador(mapaInteiro, playerId, ownership, loans)
   const olhos = playerEyeTokens(mapaInteiro, playerId, ownership, loans).filter((t) => pisoDe(t) === piso)
   if (olhos.length === 0) return null
-  const abaixo = piso > 0 ? vistaDoPisoDeBaixo(mapaInteiro, piso, olhos, raio, recorte, only, aoOlharParaBaixo) : null
+  const abaixo = piso > 0 ? vistaDoPisoDeBaixo(mapaInteiro, piso, olhos, raio, recorte, only, aoOlharParaBaixo, lembranca) : null
   const acima = fichasDoPisoDeCima(mapaInteiro, piso, olhos, raio, recorte.vision, only)
   if (abaixo === null && acima.length === 0) return null
   return { ...(abaixo === null ? {} : { abaixo }), ...(acima.length === 0 ? {} : { acima }) }
@@ -248,10 +254,11 @@ function vistaDoPisoDeBaixo(
   recorte: PlayerMapView,
   only: SoDoJogadorNoOutroPiso,
   aoOlhar: EntradaDoTerrenoAlto['aoOlharParaBaixo'],
+  lembranca: LembrancaDeOutroPiso | undefined,
 ): VistaDoPisoDeBaixo | null {
   const obstaculos = visionSegments({ ...recorte.map, offFloor: 'free' })
   const cobre = chaoDeQuemOlhaDeCima(recorte.map)
-  const vista = vistaDeOutroPiso(mapaInteiro, piso - 1, olhos, raio, { obstaculos, cobre }, only, (view) => aoOlhar?.({ piso: piso - 1, view, cobre }))
+  const vista = vistaDeOutroPiso(mapaInteiro, piso - 1, olhos, raio, { obstaculos, cobre }, only, (view) => aoOlhar?.({ piso: piso - 1, view, cobre }), lembranca)
   return vista === null ? null : { ...vista, altura: alturaDoPiso(mapaInteiro, piso) }
 }
 

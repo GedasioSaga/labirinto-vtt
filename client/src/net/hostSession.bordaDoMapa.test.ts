@@ -20,6 +20,8 @@ import { percursoDoTrem } from '../regras/ferrovia/percurso'
 import { lugarNoMapa } from '../regras/ferrovia/quemVai'
 import { bytesDe, gravarBits, porBit } from '../regras/gas'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
+import { temCorpo } from '../regras/veiculo/corpo'
+import { estradaDoVeiculo } from '../regras/veiculo/estrada'
 import type { MapData, Prop, RegionPoint, Token, Wall } from '../types/map'
 import type { Trem } from '../types/mapa/trens'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
@@ -367,6 +369,19 @@ describe('o mapa acaba na borda', () => {
     const trilha = Array.from({ length: 30 }, (_, i) => [FORA * G - i * 12, 6.5 * G, 270])
     const [x, y] = trilha.at(-1) ?? []
     expect(carona.pede({ type: 'token.move', reqId: 'v', tokenId: 'ana', x, y, trilha }, comGente).outbound[0]?.msg).toMatchObject({ type: 'token.move.accepted', x })
+
+    // Parado de lado para a borda, ele vira no lugar e entra; para mais longe do mapa continua sem andar.
+    const deLado: MapData = { ...comGente, tokens: comGente.tokens.map((t) => (t.id === 'v-carro' ? { ...t, rotation: 0 } : t)) }
+    const estacionado = abrirMesa(deLado)
+    estacionado.guarda(estacionado.s.broadcast(deLado))
+    const telaDela = estacionado.ultimaDe('ana').map
+    const carro = telaDela.tokens.find((t) => t.id === 'v-carro')
+    if (carro === undefined || !temCorpo(carro)) throw new Error('esperava o carro na tela dela')
+    const [estrada, virado] = [estradaDoVeiculo(telaDela, carro), { x: carro.x, y: carro.y, rotation: 330 }]
+    expect(estrada({ ...virado, rotation: 0 }, virado)).toBeNull()
+    expect(estrada(virado, { ...virado, x: carro.x + 5 })).toBe('outside_map')
+    const virando = [0, 330, 300].map((rumo) => [FORA * G, 6.5 * G, rumo])
+    expect(estacionado.pede({ type: 'token.move', reqId: 'l', tokenId: 'ana', x, y, trilha: [...virando, ...trilha] }, deLado).outbound[0]?.msg).toMatchObject({ type: 'token.move.accepted', x })
 
     // Pelo pino cujo par está do lado de fora, ela chega dentro do mapa.
     const chegada = arrivalSpot(comAna(5.5), { id: 'par', x: BORDA + 300, y: 325, kind: 'viagem', description: '', image: null }, 1)
