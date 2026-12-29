@@ -137,6 +137,8 @@ const TEMPOS_DA_VEZ_SEGUIDA: TemposDoPalco = { entra: 220, segura: 350, sai: 180
  */
 const BLOQUEIO_MS = 300
 const TECLAS_QUE_PULAM = new Set(['Enter', ' ', 'Escape'])
+/** Depois de soltar, o navegador ainda entrega o clique (no toque, num evento seguinte): só então a caixa pode sumir. */
+const CLIQUE_CHEGA_MS = 50
 /** O texto curto sobre a ficha (forma desfeita, selo que acabou): entra, segura e sai. */
 const AVISO_ENTRA_MS = 220
 const AVISO_SEGURA_MS = 650
@@ -275,6 +277,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
   const ultimoDono = useRef<string | null>(null)
   /** D3: passados os 300 ms do palco que toca, ele segue à vista mas não bloqueia mais. */
   const liberado = useRef(false)
+  /** O dedo (ou o botão do mouse) está apertado: o palco não esconde nada até ele soltar (`avisarPalco`). */
+  const apertado = useRef(false)
   const [anuncio, setAnuncio] = useState('')
   const resolver = useImagemDaMesa()
   // As props mudam a cada render; o motor lê sempre as de agora.
@@ -300,6 +304,9 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     // D3: liberado, o palco não esconde mais o menu: o da vez nova entra por baixo da faixa e já aceita comando.
     const agora: PalcoDosEfeitos = suaVezNaFila ? 'suaVez' : liberado.current ? null : tocandoAgora
     if (agora === palcoAvisado.current) return
+    // O apertar pula o que toca, e o corte seguinte da fila começa na hora. Se ele escondesse a caixa com o dedo ainda no
+    // botão, o soltar cairia no mapa e o clique se perderia ("Não reagir" sem resposta). Ao soltar, isto roda de novo.
+    if (agora !== null && apertado.current) return
     palcoAvisado.current = agora
     atuais.current.onPalco?.(agora)
   }
@@ -315,6 +322,37 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       fila.current = []
       tocando.current = false
     }
+  }, [])
+
+  // Sempre ligado, e antes do pulo de cada fila (`tocarFila`): quando ele roda, o dedo já conta como apertado.
+  useEffect(() => {
+    let prazo = 0
+    const apertar = () => {
+      window.clearTimeout(prazo)
+      apertado.current = true
+    }
+    const soltar = () => {
+      window.clearTimeout(prazo)
+      prazo = window.setTimeout(() => {
+        apertado.current = false
+        avisarPalco()
+      }, CLIQUE_CHEGA_MS)
+    }
+    window.addEventListener('pointerdown', apertar, { capture: true, passive: true })
+    window.addEventListener('pointerup', soltar, { capture: true, passive: true })
+    window.addEventListener('pointercancel', soltar, { capture: true, passive: true })
+    // A janela perdeu o foco com o botão apertado: o soltar não chega aqui.
+    window.addEventListener('blur', soltar)
+    return () => {
+      window.clearTimeout(prazo)
+      apertado.current = false
+      window.removeEventListener('pointerdown', apertar, true)
+      window.removeEventListener('pointerup', soltar, true)
+      window.removeEventListener('pointercancel', soltar, true)
+      window.removeEventListener('blur', soltar)
+    }
+    // `avisarPalco` lê tudo por ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const tocarFila = () => {
