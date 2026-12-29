@@ -8,7 +8,7 @@
 import { sorte } from './contas.js'
 import { ESCOLHAS_PADRAO, MURALHA_PADRAO, RUA_PADRAO, estaAberta, lugarDaCasa } from './cidade.js'
 import { contaNaHora } from './conta.js'
-import { ESCOLHAS_DE_HOJE } from './hoje/bairroDeHoje.js'
+import { ESCOLHAS_DE_HOJE, nivelDoBairro } from './hoje/bairroDeHoje.js'
 import { USOS } from './hoje/lotes.js'
 import { CLASSES } from './hoje/vias.js'
 import { FEITIOS } from './ruas.js'
@@ -23,7 +23,7 @@ const FOLGA_DA_OBRA = 40
 export const DA_AGUA = ['agua', 'cais']
 const APAGADO = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.', farol: 'Farol apagado.', ruina: 'Ruína apagada.', naufragio: 'Naufrágio apagado.' }
 
-const APAGADO_DE_HOJE = { casa: 'Construção apagada. O lote fica vazio até você encher os vazios do bairro.', muralha: 'Escudo apagado.', bairro: 'Bairro apagado.' }
+const APAGADO_DE_HOJE = { casa: 'Construção apagada. O lote fica vazio até você encher os vazios do bairro.', muralha: 'Escudo apagado.', bairro: 'Bairro apagado. Rua que serve outro bairro fica.' }
 /** O que a próxima coisa nova vai ter, em cada cidade de hoje. */
 const novoDeHoje = () => Object.fromEntries(Object.entries(USOS).map(([tema, usos]) => {
   const [uso, { altura }] = Object.entries(usos)[0]
@@ -90,7 +90,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
       }
       if (mesa.estado.tema) {
         const via = { rua: mesa.estado.ruas, elevada: mesa.estado.elevadas, rio: mesa.estado.aguas }[coisa.tipo]
-        gesto('apagar', [coisa], { onde, texto: via ? `${CLASSES[via.find((v) => v.id === coisa.id).classe].nome}: saiu do mapa.` : APAGADO_DE_HOJE[coisa.tipo] })
+        gesto('apagar', [coisa], { onde, texto: via ? `${CLASSES[via.find((v) => v.id === coisa.id).classe].nome}: saiu do mapa.` : coisa.tipo === 'bairro' && nivelDoBairro(mesa.estado, coisa.id) ? 'Plataforma apagada, com as passarelas que se apoiavam nela.' : APAGADO_DE_HOJE[coisa.tipo] })
         return
       }
       const lista = { rua: mesa.estado.ruas, marco: mesa.estado.marcos }[coisa.tipo]
@@ -145,7 +145,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
       montando(id)
       gesto('pronta', [id, outraSemente()], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' })
     },
-    /** A cidade cheia num mapa do tamanho dela, um bairro por vez. É um passo só do desfazer. */
+    /** A cidade cheia num mapa do tamanho dela, alguns bairros por vez. É um passo só do desfazer. */
     encherTudo() {
       fecharEnsaio()
       naVez((livre) => {

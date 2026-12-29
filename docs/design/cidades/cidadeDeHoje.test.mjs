@@ -78,13 +78,14 @@ test('200 sementes de cada tipo: nada na rua, sobreposto ou sem acesso, viaduto 
     // No mapa que o mestre desenha do zero os carros também andam.
     const aMao = fazerGesto(tipoPeloId(tipo).vazia(240, 200, 5), 'porBairro', [[[30, 30], [180, 30], [180, 150], [30, 150]], { semente: 3 }]).estado
     assert.ok(voltasNoChao(transitoDoEstado(aMao)) >= VOLTAS_NO_CHAO, `${tipo} feita à mão: ${voltasNoChao(transitoDoEstado(aMao))} voltas de carro`)
-    for (const pedidas of [1000, 3000, 10000]) {
+    // A semente 116 sorteia parque demais para as 10.000, e a 227 enche os anéis de plataformas.
+    for (const [semente, pedidas] of [[7, 1000], [7, 3000], [116, 10000], [227, 10000]]) {
       let cheia = null
-      for (const passo of tipoPeloId(tipo).grande(7, pedidas)) cheia = passo.estado
+      for (const passo of tipoPeloId(tipo).grande(semente, pedidas)) cheia = passo.estado
       const sobra = cheia.casas.length / pedidas - 1
-      assert.ok(sobra >= 0 && sobra <= SOBRA_DA_CHEIA, `${tipo} de ${pedidas}: nasceram ${cheia.casas.length}`)
+      assert.ok(sobra >= 0 && sobra <= SOBRA_DA_CHEIA, `${tipo} ${semente} de ${pedidas}: nasceram ${cheia.casas.length}`)
       const faltas = Object.entries(conferirHoje(cheia).faltas).filter(([, quantos]) => quantos)
-      assert.deepEqual(faltas, [], `${tipo} de ${pedidas}`)
+      assert.deepEqual(faltas, [], `${tipo} ${semente} de ${pedidas}`)
     }
   }
 })

@@ -56,6 +56,8 @@ export function contaNaHora() {
   }
 }
 
+/** Quanto tempo de conta entra em cada leva de bairros da cidade grande, em milissegundos. */
+const LEVA_DA_OBRA = 60
 /** Milhares de caixinhas viram quarteirões: a página confere cada azulejo contra cada uma. */
 const CAIXAS_DEMAIS = 300
 const QUARTEIRAO = 25.6
@@ -131,7 +133,14 @@ export function criarCorreio({ aosPintores }) {
     },
     obra({ tipo, semente, casas }) { obra = tipoPeloId(tipo).grande(semente, casas) },
     passo({ de }) {
-      const { value, done } = obra.next()
+      let { value, done } = obra.next()
+      // Nas cidades de hoje os bairros vêm em levas: um a um, encher com dez mil levava meio minuto.
+      const comecou = performance.now()
+      while (!done && value.estado.tema && performance.now() - comecou < LEVA_DA_OBRA) {
+        const mais = obra.next()
+        if (mais.done) break
+        ;({ value, done } = mais)
+      }
       if (done) return { numero: de, remendo: null, parte: 1, fim: true }
       return { numero: guardar(value.estado), remendo: fazerRemendo(estados.get(de), value.estado), parte: value.parte, fim: false }
     },

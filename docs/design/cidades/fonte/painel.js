@@ -193,7 +193,7 @@ export function criarPainel({ mesa, verComo }) {
       // O botão que tinha o foco some: o que tomou o lugar dele o recebe.
       if (tinhaFoco) (obra ? parar : encher).focus()
     })
-    return [antes, durante, el('p', { className: 'gr-nota' }, 'O mapa cresce para caber e os bairros nascem um a um. Um Ctrl+Z traz a cidade de antes.')]
+    return [antes, durante, el('p', { className: 'gr-nota' }, 'O mapa cresce para caber e os bairros nascem aos poucos. Um Ctrl+Z traz a cidade de antes.')]
   }
 
   function bairroNovo() {

@@ -11,9 +11,12 @@ let versao = 0
 let campo = null
 /** O pedido que chegou antes da cena dele: a cena vem da conta, por outra porta. */
 let espera = null
+/** As imagens chegam uma a uma, antes das plantas (ver `aprontar`, em `azulejos.js`). */
+const imagens = { objetos: [], ladrilhos: [] }
 
 self.onmessage = ({ data }) => {
-  if (data.tipo === 'pecas') pintor = criarPintor(data.pecas)
+  if (data.tipo === 'imagem') imagens[data.grupo].push(data.imagem)
+  else if (data.tipo === 'plantas') pintor = criarPintor({ plantas: data.plantas, ...imagens })
   else if (data.tipo === 'porta') data.porta.onmessage = self.onmessage
   else if (data.tipo === 'cena') {
     // Cena atrasada não volta atrás: pintaria a cidade do mestre na tela da jogadora.

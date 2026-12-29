@@ -11,7 +11,7 @@ import { USOS } from './lotes.js'
 import { ALTURA_DO_NIVEL, CLASSES } from './vias.js'
 
 const LADOS = [324, 296]
-const MAPA_POR_CASA = [264, 3900]
+const MAPA_POR_CASA = [274, 3900]
 /** Do meio de um lado do anel até o centro. O primeiro abraça a plataforma do centro. */
 const PRIMEIRO_ANEL = 43
 const ENTRE_ANEIS = [47.4, 44.4]
@@ -150,8 +150,9 @@ function planoDoFuturo(semente, largura, altura) {
     for (let k = 0; k < n; k += 1) {
       const quais = [0, 1, 2].slice(0, Math.min(3, partes(b - 1))).filter((i) => q(19, b, k, i) < 0.62)
       const primeira = Math.floor(q(20, b, k) * (partes(b - 1) - quais.length + 1))
-      for (const i of quais) {
-        const contorno = roda(no((aneis[b - 1] + aneis[b]) / 2 + 0.6, k + (primeira + i + 0.5) / partes(b - 1)), 25.5, 8, q(21, b, k, i))
+      for (const [vez, i] of quais.entries()) {
+        // A vez, e não o número: o número passaria do fim do setor e a plataforma cairia em cima da do setor vizinho.
+        const contorno = roda(no((aneis[b - 1] + aneis[b]) / 2 + 0.6, k + (primeira + vez + 0.5) / partes(b - 1)), 25.5, 8, q(21, b, k, i))
         if (cabeNoMapa(contorno)) alto(contorno, q(22, b, k, i) < 0.7 ? 'torres' : 'cupulas', 100000 + b * 1000 + k * 40 + i, 1)
       }
     }

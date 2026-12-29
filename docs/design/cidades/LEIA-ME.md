@@ -21,18 +21,21 @@ novas.
 1. **Moderna:** malha de ruas com avenidas em diagonal e uma rotatória, faixa, meio-fio, faixa de pedestre, semáforo e
    poste. Centro de prédios altos, prédios com piscina e garagem, casas com quintal e cerca, fábrica com tanques, mercado
    com vagas pintadas, posto, escola com quadra, hospital, delegacia, praça, parque com lago, rio com ponte, viaduto e
-   trem com estação. Há carros parados e carros andando devagar.
+   trem com estação. Há carros parados e carros andando devagar em volta de cada quarteirão, também na cidade que você
+   desenha do zero.
 2. **Sci-fi:** torres e cúpulas de vidro, plataformas suspensas em dois níveis ligadas por passarelas, trilho aéreo,
    praça de hologramas, espaçoporto com naves, usina com núcleo que brilha e, embaixo, o bairro gasto de contêineres e
    néon. No lugar da muralha há um **Escudo** com portões.
 3. **Bairro por uso:** contorne um lugar e escolha o Uso, a altura, o espaço, o verde e a idade. O que estava ali dentro
-   sai e o bairro novo nasce. No sci-fi dá para escolher o nível: chão, suspenso 1 ou suspenso 2.
+   sai e o bairro novo nasce. No sci-fi dá para escolher o nível: chão, suspenso 1 ou suspenso 2. Apagar um bairro deixa
+   de pé as ruas que servem aos vizinhos, e apagar uma plataforma leva junto as passarelas que se apoiavam nela.
 4. **Rua, avenida, viaduto, trilho, rio e passarela:** tudo sai da ferramenta Rua; o cartão pergunta qual. O viaduto sobe,
    passa por cima das outras ruas e desce, sempre em terra firme. A passarela só existe no sci-fi.
 5. **Abrir um prédio:** dois cliques abrem o térreo e a alça Andar escolhe o andar. Só você vê os cômodos.
 6. **Dia e noite:** com nada escolhido, ligue a Noite. Acendem janelas, postes, faróis e néon, e uma alça regula a força
    da luz.
-7. **Encher** também vai até 10.000 nas duas. Nascem perto de 9.700: o número pedido é o alvo, e a conta erra até 6%.
+7. **Encher** também vai até 10.000 nas duas. Nasce o número pedido ou um pouco mais, porque o último bairro começado
+   termina. A sci-fi cheia tem regiões de cada uso e plataformas em vários anéis.
 
 A cidade moderna não tem muralha, então a ferramenta Muralha some nela. Na vista da jogadora, o que está em cima de uma
 plataforma do sci-fi ainda não aparece: ela anda na rua.
@@ -51,7 +54,7 @@ plataforma do sci-fi ainda não aparece: ela anda na rua.
 6. **Ponte nova:** puxe uma rua de uma ilha até a outra. Curta vira ponte e longa vira balsa. No cartão da rua dá para
    trocar por madeira, pedra, com casas ou balsa.
 7. **A água:** clique nela para trocar a cor e as ondas, de parada a agitada.
-8. **Encher:** escolha de 1.000 a 10.000 casas e clique em "Encher". O mapa cresce, os bairros nascem um a um, e o botão
+8. **Encher:** escolha de 1.000 a 10.000 casas e clique em "Encher". O mapa cresce, os bairros nascem aos poucos, e o botão
    Parar deixa o que já nasceu. Um Ctrl+Z traz a cidade de antes.
 
 Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do mesmo tipo e "Começar vazio" limpa o mapa.

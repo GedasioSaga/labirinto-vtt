@@ -15,6 +15,18 @@ const MACIO = 5
 const agoraMesmo = () => performance.now()
 const suaviza = (t) => 1 - (1 - t) ** 3
 
+/** Quanto a página trabalha de uma vez ao abrir, em milissegundos, antes de deixar o navegador respirar. */
+const FOLEGO = 24
+/** Para chamar entre um pedaço e outro de um trabalho comprido: só espera quando o fôlego acabou. */
+export function comFolego() {
+  let desde = performance.now()
+  return async () => {
+    if (performance.now() - desde < FOLEGO) return
+    await new Promise((ok) => setTimeout(ok))
+    desde = performance.now()
+  }
+}
+
 export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   const guardados = new Map()
   const naMao = new Set()
@@ -60,11 +72,15 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     return mao
   }
 
-  /** Entrega as peças a cada pintor. São dezenas de megabytes copiados: um por vez, para a página não engasgar ao abrir. */
+  /** Entrega as peças a cada pintor. São dezenas de megabytes copiados: uma imagem por vez, para a página não engasgar ao abrir. */
   async function aprontar() {
+    const respirar = comFolego()
     for (const mao of maos) {
-      mao.manda({ tipo: 'pecas', pecas })
-      await new Promise((ok) => setTimeout(ok))
+      for (const grupo of ['objetos', 'ladrilhos']) for (const imagem of pecas[grupo]) {
+        mao.manda({ tipo: 'imagem', grupo, imagem })
+        await respirar()
+      }
+      mao.manda({ tipo: 'plantas', plantas: pecas.plantas })
     }
   }
 

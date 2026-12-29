@@ -1,5 +1,5 @@
 /** A ENTRADA da página: abre as imagens embutidas, liga as peças umas nas outras e cuida do teclado. */
-import { criarAzulejos } from './azulejos.js'
+import { comFolego, criarAzulejos } from './azulejos.js'
 import { criarJogadora } from './jogadora.js'
 import { criarMesa } from './mesa.js'
 import { criarPainel } from './painel.js'
@@ -8,9 +8,6 @@ import { criarTela } from './tela.js'
 
 const SEMENTE_DA_ABERTURA = 4
 const $ = (id) => document.getElementById(id)
-
-/** Quanto a página trabalha de uma vez ao abrir, em milissegundos, antes de deixar o navegador respirar. */
-const FOLEGO = 24
 
 /** Cada imagem embutida vira bytes: é o que o pintor entende. São cem delas, em pedaços, para a página não travar ao abrir. */
 async function abrirImagens(lista) {
@@ -21,15 +18,13 @@ async function abrirImagens(lista) {
     return { img, resto }
   })
   const abertas = []
-  let desde = performance.now()
+  const respirar = comFolego()
   for (const vem of chegando) {
     const { img, resto } = await vem
     const ctx = new OffscreenCanvas(resto.w, resto.h).getContext('2d', { willReadFrequently: true })
     ctx.drawImage(img, 0, 0)
     abertas.push({ ...resto, pixels: ctx.getImageData(0, 0, resto.w, resto.h).data })
-    if (performance.now() - desde < FOLEGO) continue
-    await new Promise((ok) => setTimeout(ok))
-    desde = performance.now()
+    await respirar()
   }
   return abertas
 }

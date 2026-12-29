@@ -11,7 +11,7 @@ import { CLASSES, RAMPA } from './vias.js'
 
 const LADOS = [284, 244]
 /** Quadrados de mapa por construção na cidade cheia, e o que a borda cortada pede a mais. Medido em 60 sementes. */
-const MAPA_POR_CASA = [289, 3300]
+const MAPA_POR_CASA = [293, 3300]
 /** Uma em tantas partes dos bairros ganha a escola, o mercado e o posto só dela: a cidade já tem os seus. */
 const CHANCE_DO_ESPECIAL = 0.25
 const RAIO_DA_ROTATORIA = 12
@@ -38,12 +38,15 @@ export function* modernaGrande(semente, casas) {
   yield* encherOPlano(planoModerno(semente, largura, Math.round(area / largura)), casas)
 }
 
+/** A parte de um quarteirão que, coberta por uma plataforma, faz dele chão de sombra. */
+const NA_SOMBRA = 0.15
+/** O que nasce no parque que dá lugar a construção, e quantas cabem num deles, por baixo. */
+const USO_DE_CASA = { moderna: 'casas', scifi: 'cupulas' }
+const CASAS_POR_PARQUE = 16
 /**
  * Lotes de um plano, bairro a bairro, do centro para fora. Os que existem um só por cidade (hospital, escola) entram
  * antes de todos. Batendo o total pedido, os bairros que faltam viram parque: a borda da cidade fica verde, não vazia.
  */
-/** A parte de um quarteirão que, coberta por uma plataforma, faz dele chão de sombra. */
-const NA_SOMBRA = 0.15
 export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
   let estado = plano
   const antes = montarTerreno(estado)
@@ -80,6 +83,29 @@ export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
     // Quarteirão que ficou sem ninguém, porque a cidade já tem o número pedido ou porque nada cabe nele, vira parque.
     if (!nivel && !nasceram && !naSombra && !estado.casas.some((c) => c[7] === bairro.id)) estado = { ...estado, bairros: estado.bairros.map((b) => (b.id === bairro.id ? { ...b, uso: 'parque' } : b)) }
     yield { estado, parte: Math.min(1, Math.max((i + 1) / fila.length, estado.casas.length / casas)) }
+  }
+  // Plano com parque demais acaba antes do número pedido: os parques mais de fora viram bairro de casas, até dar.
+  const semLugar = new Set()
+  while (casas < Infinity && estado.casas.length < casas) {
+    const parques = estado.bairros.filter((b) => b.uso === 'parque' && !semLugar.has(b.id)).sort((a, b) => longe(b) - longe(a)).slice(0, Math.ceil((casas - estado.casas.length) / CASAS_POR_PARQUE))
+    if (!parques.length) return
+    const uso = USO_DE_CASA[estado.tema]
+    const novos = new Map(parques.map((b) => [b, { ...b, uso, escolhas: { ...b.escolhas, altura: USOS[estado.tema][uso].altura } }]))
+    const comNovos = { ...estado, bairros: estado.bairros.map((b) => novos.get(b) || b) }
+    const terreno = montarTerreno(comNovos)
+    const casasNovas = []
+    let { proximo } = estado
+    for (const [parque, bairro] of novos) {
+      const r = lotear(terreno, bairro, { proximo, especiais: false })
+      proximo = r.proximo
+      casasNovas.push(...r.casas)
+      // Onde nada cabe continua parque, e não entra na próxima volta.
+      if (r.casas.length) continue
+      semLugar.add(parque.id)
+      novos.set(parque, parque)
+    }
+    estado = { ...comNovos, bairros: estado.bairros.map((b) => novos.get(b) || b), casas: [...estado.casas, ...casasNovas], proximo }
+    yield { estado, parte: Math.min(1, estado.casas.length / casas) }
   }
 }
 

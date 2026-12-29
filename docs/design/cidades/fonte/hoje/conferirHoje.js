@@ -86,7 +86,11 @@ function quarteiroesVazios(estado) {
   for (const c of estado.casas) casasDe.set(c[7], [...(casasDe.get(c[7]) || []), c])
   const lajes = estado.bairros.filter((b) => b.nivel).map((b) => b.contorno)
   for (const bairro of estado.bairros) {
-    if (bairro.nivel || usoDoBairro(estado, bairro).semCasa || bairro.vazios.length) continue
+    if (usoDoBairro(estado, bairro).semCasa || bairro.vazios.length) continue
+    if (bairro.nivel) {
+      vazios += casasDe.has(bairro.id) ? 0 : 1
+      continue
+    }
     const [x0, y0, x1, y1] = caixaDosPontos(bairro.contorno)
     const M = { x0: Math.floor(x0), y0: Math.floor(y0) }
     M.L = (Math.ceil(x1) - M.x0) * 2
