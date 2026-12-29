@@ -52,6 +52,10 @@ function el(nome, props = {}, ...filhos) {
   return e
 }
 
+const corpo = (...filhos) => el('div', { className: 'pagina__corpo rola' }, ...filhos)
+const nota = (texto) => el('p', { className: 'gr-nota' }, texto)
+const botao = (texto, onclick) => el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick }, texto)
+
 function icone(d) {
   const NS = 'http://www.w3.org/2000/svg'
   const svg = document.createElementNS(NS, 'svg')
@@ -134,9 +138,6 @@ export function criarPainel({ mesa, verComo, amostras }) {
     acertos.push(() => { p.textContent = frase() })
     return el('header', { className: 'pagina__topo' }, el('h2', {}, titulo), p)
   }
-  const corpo = (...filhos) => el('div', { className: 'pagina__corpo rola' }, ...filhos)
-  const nota = (texto) => el('p', { className: 'gr-nota' }, texto)
-  const botao = (texto, onclick, primario) => el('button', { type: 'button', className: `gr-bt gr-bt--largo${primario ? ' gr-bt--primario' : ''}`, onclick }, texto)
 
   function aCaverna() {
     const ler = () => mesa.estado.aparencia
@@ -182,7 +183,9 @@ export function criarPainel({ mesa, verComo, amostras }) {
     return [cabeca('Túnel novo', () => 'Vale para o próximo que você puxar'), corpo(opcoes('Largura', LARGURAS_DO_TUNEL.map((v, i) => [v, ['Aperto', 'Passagem', 'Galeria'][i]]), () => mesa.novo.tunel, (tunel) => mesa.preparar({ tunel })))]
   }
 
-  const larguraDaPonte = (ler, montar, anda, para) => medida('Largura', 0.8, 4, 0.2, quadrados, ler, montar, anda, para)
+  function larguraDaPonte(ler, montar, anda, para) {
+    return medida('Largura', 0.8, 4, 0.2, quadrados, ler, montar, anda, para)
+  }
   function aPonteNova() {
     const { novo } = mesa
     const muda = (larguraDaPonte) => mesa.preparar({ larguraDaPonte: { ...novo.larguraDaPonte, ...larguraDaPonte } })
@@ -244,7 +247,9 @@ export function criarPainel({ mesa, verComo, amostras }) {
     return [cabeca('Poça', () => 'Água ou lava ligada até aqui'), corpo(nota('Para mudar o tamanho dela, use Água.'), el('div', { className: 'ficha__fim' }, botao('Secar', () => mesa.apagar(e, { x: e.x, y: e.y }))))]
   }
 
-  const fim = (texto, coisa) => el('div', { className: 'ficha__fim' }, botao(texto, () => mesa.apagar(coisa)))
+  function fim(texto, coisa) {
+    return el('div', { className: 'ficha__fim' }, botao(texto, () => mesa.apagar(coisa)))
+  }
 
   // -------------------------------------------------------------- os controles
 

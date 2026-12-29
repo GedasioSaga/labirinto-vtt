@@ -161,9 +161,17 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
     }, { passive: false })
   }
 
-  const comPincel = () => vendo === 'mestre' && DE_PINCEL.includes(mesa.ferramenta)
-  const comTraco = () => vendo === 'mestre' && DE_TRACO.includes(mesa.ferramenta)
-  const enchendo = () => mesa.ferramenta === 'encher' || (alt && mesa.ferramenta === 'cavar')
+  function comPincel() {
+    return vendo === 'mestre' && DE_PINCEL.includes(mesa.ferramenta)
+  }
+
+  function comTraco() {
+    return vendo === 'mestre' && DE_TRACO.includes(mesa.ferramenta)
+  }
+
+  function enchendo() {
+    return mesa.ferramenta === 'encher' || (alt && mesa.ferramenta === 'cavar')
+  }
 
   function aoDescer(e) {
     if (arrasto) return
