@@ -81,8 +81,9 @@ describe('o selo do jogo não tapa o objeto (o nome KENO, 27/12/2026)', () => {
       if (ehMovelDeImagem(tipo) || perfilDoTresQuartos(tipo, 'frente').modo === 'em-pe') return []
       const versoes = [undefined, ...(versoesDoMovel(tipo)?.opcoes.slice(1) ?? [])]
       return versoes.flatMap((versao) =>
-        // O giro inteiro na de sempre; nas outras, o de frente e o de costas. E uma casa maior, para o que cresce com o objeto.
-        (versao === undefined ? [[0, 1], [90, 1], [180, 1], [270, 1], [0, 1.4]] : [[0, 1], [180, 1]]).flatMap(([giro, vezes]) => {
+        // O giro inteiro em toda versão: de lado, a cama com o baú aberto escondia o selo (29/12/2026). E uma casa maior na de
+        // sempre, para o que cresce com o objeto.
+        [[0, 1], [90, 1], [180, 1], [270, 1], ...(versao === undefined ? [[0, 1.4]] : [])].flatMap(([giro, vezes]) => {
           const prop = objeto(tipo, giro, GRADE_DE_REFERENCIA * vezes, versao?.id)
           if (!aceitaTresQuartos(prop)) return []
           const [deCima, emPe] = [topoDoObjeto(prop, { props: [prop] }), topoDoObjeto(prop, { props: [prop], vistaDosMoveis: 'tres-quartos' })]
@@ -106,7 +107,7 @@ describe('o selo do jogo não tapa o objeto (o nome KENO, 27/12/2026)', () => {
     // No estilo Simples a 3/4 segue gravada no mapa e a peça se desenha de cima: o selo flutuava longe dela.
     const cofre = objeto('cofre', 0)
     expect(topoDoObjeto(cofre, { props: [cofre], vistaDosMoveis: 'tres-quartos', estiloVisual: 'simples' })).toBe(topoDoObjeto(cofre, { props: [cofre] }))
-  }, 30_000)
+  }, 60_000)
 
   it('a jogadora abre o baú e o cofre pelo selo deles, em qualquer zoom e nas duas vistas', () => {
     for (const vistaDosMoveis of [undefined, 'tres-quartos'] as const) {
