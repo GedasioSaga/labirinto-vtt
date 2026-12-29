@@ -1,7 +1,9 @@
 import { Container } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 import { createPropsRenderer, MESA_POSTA_LABEL } from '../../pixi/drawProps'
+import { chaveDoMovel } from '../../pixi/moveis/chaveDoMovel'
 import { claroDoGiroflex, claroDoPulso, criarLuzesQueAndam, GIROFLEX_MS, PASSADA_DO_PULSO_MS, VOLTA_DO_VENTILADOR_MS } from '../../pixi/luzesQueAndam'
+import { pintarMovel } from '../../texturas/meioTermo/moveis'
 import type { Prop, TipoMobilia } from '../../types/map'
 import { comAparenciaDoMovel, mobiliaParaJogador, movelComOutraVersao, propMobiliaFromFile } from '../doMobilia/mudancasDoMovel'
 import { pegadaDeFabrica } from '../doMobilia/tamanhoDaVersao'
@@ -76,6 +78,21 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     const daqui = clarosNaTela(peca('viaturaDePolicia', 'seda', 'uma'), 0.2, 430)
     expect(daqui).toEqual(clarosNaTela(peca('viaturaDePolicia', 'seda', 'outra'), 0.9, 430))
     expect(new Set(daqui).size).toBeGreaterThan(1)
+  })
+
+  it('em 3/4 a barra do giroflex fica pintada por cima do teto nos quatro giros, também com o carro virado para cima', () => {
+    const vermelhos = (tipo: TipoMobilia, versao: string, rotation: number): number => {
+      const chave = chaveDoMovel({ ...peca(tipo, versao), rotation }, 1, 1, 'tres-quartos')
+      if (chave === null) throw new Error(`${tipo} sem desenho`)
+      const { pixels } = pintarMovel(chave.desenho, 1)
+      let quantos = 0
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i + 3] > 200 && pixels[i] > 130 && pixels[i] > pixels[i + 1] * 1.8 && pixels[i] > pixels[i + 2] * 1.8) quantos += 1
+      return quantos
+    }
+    for (const versao of ['seda', 'suv']) {
+      const [deLado, ...outros] = [0, 90, 180, 270].map((giro) => vermelhos('viaturaDePolicia', versao, giro))
+      for (const [i, quantos] of outros.entries()) expect(quantos, `${versao} a ${(i + 1) * 90} graus`).toBeGreaterThan(deLado * 0.4)
+    }
   })
 
   it('o batimento anda da esquerda para a direita na tela do monitor, as pás do ventilador giram, e desligado elas param à vista', () => {

@@ -23,6 +23,7 @@ import { andarDoMestreNaBatalha, segurarNoArrasto } from './arrastoDaFicha'
 import { LIGHT_CLICK_THRESHOLD, REGION_DRAG_THRESHOLD, TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
+import { acabarACurva } from './passoDaFicha'
 import { soltarPincelDaZona } from './pincelDaZona'
 import { soltarPincelDoConjunto } from './pincelDoConjunto'
 
@@ -506,6 +507,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   // snapshot de ANTES do gesto (pointerdown), pointermoves do meio
   // usaram as variantes *Live (sem histórico).
   if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
+    acabarACurva(ctx.gesto)
     useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
     andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }
