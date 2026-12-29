@@ -701,7 +701,7 @@ const FREQUENCIA_MINIMA: Readonly<Record<string, { readonly tipos: readonly stri
  * - `vitrineRefrigerada` 314 de 406 D (4x4 55 de 100, 5x4 60 de 100; 6x5 e 8x6 199 de 206): na loja pequena a passagem de
  *   2,05 do caixa toma a parede do fundo; entra a geladeira de vidro (L-10), e a fila do fundo sai em 405 de 406.
  */
-const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { armarioVitrine: 302, vitrineRefrigerada: 314 }
+const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { armarioVitrine: 302, vitrineRefrigerada: 313 }
 
 /**
  * LIMITE CONHECIDO da volta curta (20/12/2026), catraca exata:
@@ -724,9 +724,14 @@ const FREQUENCIA_CONHECIDA: Readonly<Record<string, number>> = { armarioVitrine:
  * - o caixa longe de 66 a 57: com o lote, o fundo com o caixa a até 2 casas da porta ganha 0,05 na nota (`notaDoCaixa` em
  *   `arrumacaoLoja.ts`; sem isso, a gôndola de 1 peça levava ao fundo do caixa longe, 95);
  * - a janela igual, 73.
+ *
+ * Lote M4 (28/12/2026), medido sem o baú, o barril e o saco de grão na loja de hoje:
+ * - a rica sem as 2 laterais de 444 a 445 e a vitrine refrigerada de 314 a 313 (1 loja cada). No lugar do barril, a caixa, os
+ *   engradados e a pilha de caixas deram os mesmos números; com a pilha também no canto, 446. PALPITE: a caixa, que ficou
+ *   sozinha no canto, é mais funda que o baú (0,8 contra 0,6).
  */
 const LINHA_IGUAL_CONHECIDA = 418
-const RICA_SEM_LATERAIS_CONHECIDA = 444
+const RICA_SEM_LATERAIS_CONHECIDA = 445
 const FRENTE_VAZIA_CONHECIDA = 6
 const D_SEM_GONDOLA_CONHECIDA = 118
 const CAIXA_LONGE_CONHECIDO = 57

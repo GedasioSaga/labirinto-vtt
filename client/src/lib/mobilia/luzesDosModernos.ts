@@ -1,5 +1,5 @@
 /**
- * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2, M3, M8 e M9 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
+ * AS LUZES DAS PEÇAS MODERNAS (28/12/2026, lotes M2 a M5, M8 e M9 da Cidade viva): o giroflex da viatura e da ambulância, o brilho das
  * telas e as luzinhas. É a mesma luz do Cassino (`luminosos.ts` e `pixi/luzesQueAndam.ts`), com o mesmo liga e desliga e a mesma
  * força da ficha: aqui mora só onde cada lâmpada fica. A imagem da tela é a VERSÃO da peça, pintada no desenho; esta luz é o
  * clarão em volta. Versão sem linha não tem luz, e a ficha não mostra chave nenhuma.
@@ -29,6 +29,10 @@ const DO_AVISO = '#ffd29a'
 const VERDE = '#92f0a0'
 const AMBAR = '#ffc470'
 const LEITOSA = '#fff1cf'
+const DA_CUPULA = '#ffe2ae'
+const DO_FOCO = '#f4fbff'
+const DO_GAS = '#5aa8ff'
+const DA_PA = '#e4edf1'
 
 /**
  * O clarão que o giroflex joga no chão, na beira do carro. Quem dirige senta no meio do teto, e a ficha tapa a barra: é por ele que
@@ -85,12 +89,13 @@ function doLetreiro(pontos: readonly PontoDeLuz[]): LampadasDoObjeto {
   return { nome: 'Luz do letreiro', cor: LEITOSA, corre: 'fixa', pontos }
 }
 
+/** De dia a luz quase branca sumia no branco do freezer: ela é azul de gelo e vaza forte para o chão em volta. */
 const DO_FREEZER: LampadasDoObjeto = {
   nome: 'Luz do freezer',
-  cor: '#dcefff',
+  cor: '#b4e2ff',
   corre: 'fixa',
   estica: true,
-  pontos: [-21, 21].map((x) => lampada(x, 0, 22, 32, { claro: EM_VOLTA_DA_TELA, clarao: 1.4 })),
+  pontos: [lampada(0, 0, RAIO_NO_CHAO, 0, { claro: 0.8, clarao: 1.6 }), ...[-21, 21].map((x) => lampada(x, 0, 22, 32, { claro: 0.35, clarao: 1.4 }))],
 }
 
 /** Quatro das luzinhas da frente do rack, em volta de `x`. A frente dele deita: a mais alta é a mais para trás. */
@@ -99,6 +104,72 @@ const doRack = (x: number): readonly PontoDeLuz[] => [
   lampada(x + 11.5, 21, 1.4, 31, { cor: AMBAR }),
   lampada(x + 11.5, 16.7, 1.4, 49),
   lampada(x + 15, 12.4, 1.4, 67),
+]
+
+/** A luz de uma luminária: a lâmpada na boca da cúpula, a cúpula clareada por dentro e o halo em volta. `raio` = o da cúpula. */
+const daLuminaria = (x: number, raio: number, alto: number): LampadasDoObjeto => ({
+  nome: 'Luz da luminária',
+  cor: DA_CUPULA,
+  corre: 'fixa',
+  pontos: [lampada(x, 0, raio * 1.25, alto, { claro: 0.8, clarao: 1 }), lampada(x, 0, raio * 2.4, alto, { claro: 0.42, clarao: 1 }), lampada(x, 0, 2.4, alto)],
+})
+
+/** O foco de sala de operação: seis lâmpadas em roda de uma, e o claro que cai no campo. `FOCO`, no desenho, é o centro dele. */
+const DO_FOCO_CIRURGICO: LampadasDoObjeto = {
+  nome: 'Foco aceso',
+  cor: DO_FOCO,
+  corre: 'fixa',
+  pontos: [
+    lampada(2, -5, 30, 82, { claro: 0.6, clarao: 1.1 }),
+    lampada(2, -5, 2.6, 82),
+    ...Array.from({ length: 7 }, (_nada, i) => lampada(2 + 10.6 * Math.cos((i * 2 * Math.PI) / 7 + 0.3), -5 + 10.6 * Math.sin((i * 2 * Math.PI) / 7 + 0.3), 2.1, 82)),
+  ],
+}
+
+const PAS_DO_VENTILADOR = 3
+/** As três pás, presas no meio da grade. Elas são o desenho, e não uma luz: paradas, continuam à vista. */
+const DO_VENTILADOR: LampadasDoObjeto = {
+  nome: 'Girando',
+  rotuloDaForca: 'Velocidade',
+  cor: DA_PA,
+  corre: 'gira',
+  pontos: Array.from({ length: PAS_DO_VENTILADOR }, () => lampada(0, -2, 3.3, 54.4, { claro: 0.86, clarao: 1.5 })),
+}
+
+/** A tela do monitor cardíaco, na régua dele: a beira de baixo, a altura dela, quanto recua até o alto, e onde a linha corre. */
+const TELA_DA_LINHA = { x0: -14, x1: 5.6, y: 12.3, z: 43.6, recuo: 16.5, sobe: 20.8 } as const
+const PONTOS_DA_LINHA = 40
+/** A linha reta de quem não tem pulso, e a altura em que a do batimento descansa. */
+const LINHA_RETA = 0.66
+/** Os joelhos da linha do batimento, `[onde, altura]`, um batimento só: a ondinha, o pico e o vale. */
+const BATIMENTO = [[0, 0.66], [0.18, 0.66], [0.25, 0.71], [0.32, 0.66], [0.4, 0.66], [0.48, 0.93], [0.58, 0.51], [0.64, 0.66], [1, 0.66]] as const
+
+function alturaDoBatimento(onde: number): number {
+  const t = (onde * 2) % 1
+  const i = BATIMENTO.findIndex(([ate]) => t < ate)
+  const [[x0, a0], [x1, a1]] = [BATIMENTO[i - 1], BATIMENTO[i]]
+  return a0 + ((a1 - a0) * (t - x0)) / (x1 - x0)
+}
+
+function naTelaDoMonitor(altura: (onde: number) => number): LampadasDoObjeto {
+  const { x0, x1, y, z, recuo, sobe } = TELA_DA_LINHA
+  const linha = Array.from({ length: PONTOS_DA_LINHA }, (_nada, i) => {
+    const onde = i / PONTOS_DA_LINHA
+    const v = altura(onde)
+    return lampada(x0 + (x1 - x0) * onde, y - recuo * v, 0.62, z + sobe * v)
+  })
+  return { nome: 'Linha do monitor', cor: VERDE, corre: 'pulso', pontos: [lampada(0, 4, 17, 54, { claro: 0.3, clarao: 1.25 }), ...linha] }
+}
+
+/** Uma boca do fogão acesa, em casas (o fogão é imagem): a coroa de chaminhas azuis e o claro no meio. */
+const CHAMAS_POR_BOCA = 8
+const RAIO_DA_COROA = 0.052
+const daBoca = (x: number, y: number): readonly PontoDeLuz[] => [
+  [x, y, 0.12, { claro: 0.55, clarao: 1 }],
+  ...Array.from({ length: CHAMAS_POR_BOCA }, (_nada, i): PontoDeLuz => {
+    const giro = (i * 2 * Math.PI) / CHAMAS_POR_BOCA
+    return [x + RAIO_DA_COROA * Math.cos(giro), y + RAIO_DA_COROA * Math.sin(giro), 0.0125]
+  }),
 ]
 
 const DO_CELULAR = [[0, 0, 0.24, { claro: EM_VOLTA_DA_TELA, clarao: 1.5 }]] as const satisfies readonly PontoDeLuz[]
@@ -168,4 +239,17 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
     tocando: { ...daTela(DO_CELULAR, 'respira'), nasceDesligada: true },
     inteiro: daTela(DO_CELULAR),
   },
+  // A casa e o hospital (28/12/2026). O monitor desligado, o ventilador tombado e a mesa sem foco não têm luz.
+  ventiladorDePe: { dePe: DO_VENTILADOR },
+  luminariaDeChao: { deCupula: daLuminaria(0, 13, 66), arco: daLuminaria(23.4, 11.8, 54), tripe: daLuminaria(0, 12, 62) },
+  monitorCardiaco: { batendo: naTelaDoMonitor(alturaDoBatimento), semPulso: naTelaDoMonitor(() => LINHA_RETA) },
+  mesaDeCirurgia: { comFoco: DO_FOCO_CIRURGICO },
+}
+
+/**
+ * As luzes dos móveis de IMAGEM que não vieram com elas do estúdio (as do Cassino moram na ficha gerada). As bocas do fogão a gás
+ * foram medidas na imagem dele: a grande de trás e a da frente, sem panela em cima. Ele já estava nos mapas: nasce apagado.
+ */
+export const LUZES_DOS_MOVEIS_DE_IMAGEM: Partial<Record<TipoMobilia, LampadasDoObjeto>> = {
+  fogaoAGas: { nome: 'Boca acesa', rotuloDaForca: 'Força da chama', cor: DO_GAS, corre: 'respira', nasceDesligada: true, pontos: [...daBoca(-0.1875, -0.1185), ...daBoca(0.189, 0.1315)] },
 }

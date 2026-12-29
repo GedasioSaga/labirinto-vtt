@@ -221,7 +221,7 @@ export interface AcoesDosObjetos {
    */
   updateToken: (
     id: string,
-    patch: Partial<Pick<Token, 'rotation' | 'locked' | 'congelado' | 'hidden' | 'color' | 'size' | 'health' | 'vigia' | 'npc' | 'publicName' | 'nomeDoVerbete' | 'tituloCopiado' | 'playerCharacter' | 'characterId'>>,
+    patch: Partial<Pick<Token, 'rotation' | 'locked' | 'congelado' | 'hidden' | 'color' | 'size' | 'health' | 'vigia' | 'npc' | 'publicName' | 'nomeDoVerbete' | 'tituloCopiado' | 'paginaDoPreludio' | 'playerCharacter' | 'characterId'>>,
   ) => void
   /**
    * LIGAR FICHA AO TOKEN (painel Personagens, menu da seleção): a ficha de

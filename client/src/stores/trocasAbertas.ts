@@ -1,12 +1,12 @@
 import { invoke } from '@tauri-apps/api/core'
 import { dirname } from '@tauri-apps/api/path'
 import { baseName, type SceneEntry } from '../lib/adventure'
-import { exists } from '../lib/fsDaJanela'
-import { findAdventureFor, scenePath } from '../lib/mapFileIO'
+import { findAdventureFor } from '../lib/mapFileIO'
 import { mapaSemOEspelho } from '../lib/mochila/espelho'
 import { fichaComMochila } from '../lib/mochila/juncao'
 import type { Personagem } from '../lib/personagem'
 import type { RecoveryCopy } from '../lib/recoveryCopy'
+import { guardarCenaNova } from '../lib/trocas/cenaNovaNoDisco'
 import { passosEntre, semOsRefeitos, type Degrau, type Passo } from '../lib/trocas/remendo'
 import { anotarTroca, lerTrocas, naFilaDasTrocas, passosDoArquivo, proximaOrdem } from '../lib/trocas/trocasNoDisco'
 import { marcaDaBase, vaiAoLobby } from '../net/nuvem/emissor'
@@ -24,6 +24,8 @@ import { useToastStore } from './toastStore'
  * perdia ou criava moeda, ficha do cassino e item. Aqui o outro lado de cada
  * troca vai junto: o da cena, para o diário da aventura
  * (`lib/trocas/trocasNoDisco.ts`); o da ficha de um NPC, para o `rpg.json`.
+ * A cena nova, que ainda não tem arquivo, vai inteira na primeira troca dela
+ * (`lib/trocas/cenaNovaNoDisco.ts`).
  *
  * REGRA: gesto que muda a ficha E a cena passa por `trocaComAFicha`. Pasta não
  * publicada (sem Lobby) segue como sempre foi: nada é gravado a mais.
@@ -45,7 +47,8 @@ export function fichasDoLobby(state: AdventureState): ReadonlySet<string> {
 interface Retrato {
   pastaId: string
   sceneId: string
-  arquivo: string
+  aventuraId: string
+  entry: SceneEntry
   map: MapData
   personagens: readonly Personagem[]
 }
@@ -65,7 +68,7 @@ function retratar(state: AdventureState, sceneId: string | undefined): Retrato |
   const entry = state.adventure.scenes.find((cena) => cena.id === id)
   const map = mapaDaCena(state, id)
   if (entry === undefined || map === null) return null
-  return { pastaId: pasta.pastaId, sceneId: id, arquivo: entry.file, map, personagens: pasta.personagens }
+  return { pastaId: pasta.pastaId, sceneId: id, aventuraId: state.adventure.id, entry, map, personagens: pasta.personagens }
 }
 
 /**
@@ -123,15 +126,17 @@ function guardarOOutroLado(state: AdventureState, antes: Retrato, ligando: boole
   if (passos.length === 0 && npcs.length === 0) return
 
   const { dir, rootPath, rootMapId } = state
-  const { pastaId, sceneId, arquivo } = depois
+  const { pastaId, sceneId, aventuraId, entry, map } = depois
   const outras = outrasCenas(state, sceneId)
   const ordem = proximaOrdem()
   void naFilaDasTrocas(async () => {
     try {
       if (passos.length > 0) {
         const pasta = await pastaDaAventuraAberta({ dir, rootPath, rootMapId })
-        if (await exists(await scenePath(pasta, arquivo))) await anotarTroca(pasta, { ordem, arquivo, passos }, { cena, outras })
-        else avisarCenaSemArquivo(sceneId)
+        const guarda = await guardarCenaNova(pasta, aventuraId, entry, map)
+        if (guarda === 'sem_lista') avisarCenaSemArquivo(sceneId)
+        else await anotarTroca(pasta, { ordem, arquivo: entry.file, passos }, { cena, outras, cenaNova: guarda === 'guardada' })
+        if (guarda === 'guardada') avisarCenaGuardada(entry.name)
       }
       if (npcs.length > 0) await gravarRpgLeve(pastaId, (personagens) => comMochilasDe(personagens, npcs))
     } catch (erro) {
@@ -183,11 +188,16 @@ function comMochilasDe(personagens: readonly Personagem[], npcs: readonly Person
 
 const cenasAvisadas = new Set<string>()
 
-/** A cena criada depois do último Salvar não tem arquivo onde o diário se aplicar: o mestre é avisado uma vez por cena. */
+/** O mapa nunca foi salvo: não há lista de cenas nem arquivo onde o diário se aplicar. O mestre é avisado uma vez por cena. */
 function avisarCenaSemArquivo(sceneId: string): void {
   if (cenasAvisadas.has(sceneId)) return
   cenasAvisadas.add(sceneId)
   useToastStore.getState().push('instrucao', 'Esta cena ainda não foi salva. Salve o mapa para guardar as compras e os itens dela.')
+}
+
+/** Sai uma vez por cena: daqui em diante ela tem arquivo, e "Descartar" não a apaga mais. */
+function avisarCenaGuardada(nome: string): void {
+  useToastStore.getState().push('instrucao', `A cena "${nome}" foi guardada, porque a mesa já comprou ou pegou algo nela. O resto do mapa ainda espera o Salvar.`)
 }
 
 /** O que falta à cópia de recuperação: os passos das trocas feitas depois dela, da cena aberta e das de fundo (por id). */

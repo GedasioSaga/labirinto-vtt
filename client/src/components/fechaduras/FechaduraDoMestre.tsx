@@ -126,7 +126,11 @@ export function FechaduraDoMestre() {
         return
       }
       if (resposta.tipo === 'entrou') return
-      if (resposta.aplicado !== null) hostPlayerChanges.applyPuzzle(resposta.aplicado)
+      // A ficha recusada pelo Lobby (a gazua que saiu da mochila): a porta também não mudou.
+      if (resposta.aplicado !== null && hostPlayerChanges.applyPuzzle(resposta.aplicado) === false) {
+        setTentativa({ ...tentativa, estado: { fase: 'recusado', texto: 'O Lobby não aceitou guardar isto na ficha, então nada mudou. O motivo está no aviso.' } })
+        return
+      }
       if (linha !== null) useTentativasNasFechadurasStore.getState().registrar(linha)
       if (resposta.tipo === 'abriu') {
         setTentativa({ ...tentativa, estado: { fase: 'venceu', texto: resposta.texto } })

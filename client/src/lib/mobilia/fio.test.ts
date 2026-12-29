@@ -42,5 +42,13 @@ describe('o fio esticado e os postes', () => {
     const depois = comOsFiosNosPostes(antes, { ...antes, props: antes.props.map((p) => (p.id === 'b' ? { ...p, x: 9 * G } : p)) })
     const novo = depois.props.find((p) => p.id === 'fio')
     expect((novo?.x ?? 0) + (novo?.width ?? 0) / 2, 'a ponta foi com o poste').toBeGreaterThan(9 * G)
+
+    // O de travessa partida não segura fio: a ponta fica onde foi posta, e o fio não anda com ele.
+    const partidos = deRede.map((p) => ({ ...p, mobiliaVersao: 'quebrado' }))
+    expect(encaixaNumPoste(cliques[0], partidos, G)).toBe(false)
+    expect(encaixarNosPostes(cliques, partidos, G)).toEqual(cliques)
+    const quebrado = { ...antes, props: antes.props.map((p) => (p.id === 'b' ? { ...p, mobiliaVersao: 'quebrado' } : p)) }
+    const andou = comOsFiosNosPostes(quebrado, { ...quebrado, props: quebrado.props.map((p) => (p.id === 'b' ? { ...p, x: 9 * G } : p)) })
+    expect(andou.props.find((p) => p.id === 'fio')).toEqual(fio)
   })
 })

@@ -59,9 +59,11 @@ export function verbeteDaFicha(ficha: LigaFicha, verbetes: ReadonlyMap<string, V
   return porFicha(verbetes).get(chaveDaFicha(ficha))
 }
 
-/** O que diz de quem é o boneco: o dono do nome dele e as fichas (a dele e a de que ela é cópia, nesta ordem). */
+/** O que diz de quem é o boneco: o dono do nome dele, a página guardada nele e as fichas (a dele e a de que ela é cópia, nesta ordem). */
 export interface LigacoesDoBoneco {
   readonly nomeDoVerbete: string | undefined
+  /** `Token.paginaDoPreludio`: diz a página, e não manda no nome. */
+  readonly pagina: string | undefined
   /** A pasta das fichas em uso; `null` = as fichas são do próprio mapa, e nenhum verbete se liga a elas. */
   readonly pastaId: string | null
   readonly fichas: readonly string[]
@@ -75,12 +77,14 @@ export function fichasDoBoneco(characterId: string | null, personagens: readonly
 }
 
 /**
- * A página do boneco no Prelúdio, ou `null`. Primeiro o dono do nome (posto pelo Prelúdio); o nome público escrito à
- * mão solta essa ligação, e aí vale a ficha. `verbetes` nulo = o Prelúdio ainda não foi lido: só o nome diz.
+ * A página do boneco no Prelúdio, ou `null`. Primeiro o dono do nome (posto pelo Prelúdio, ou guardado nele); o nome
+ * público escrito à mão solta essa ligação e deixa só a página; sem as duas, vale a ficha. `verbetes` nulo = o Prelúdio
+ * ainda não foi lido: só o que está no boneco diz.
  */
-export function verbeteDoBoneco({ nomeDoVerbete, pastaId, fichas }: LigacoesDoBoneco, verbetes: ReadonlyMap<string, Verbete> | null): string | null {
-  if (verbetes === null) return nomeDoVerbete ?? null
+export function verbeteDoBoneco({ nomeDoVerbete, pagina, pastaId, fichas }: LigacoesDoBoneco, verbetes: ReadonlyMap<string, Verbete> | null): string | null {
+  if (verbetes === null) return nomeDoVerbete ?? pagina ?? null
   if (nomeDoVerbete !== undefined && verbetes.has(nomeDoVerbete)) return nomeDoVerbete
+  if (pagina !== undefined && verbetes.has(pagina)) return pagina
   if (pastaId === null) return null
   for (const personagemId of fichas) {
     const verbete = verbeteDaFicha({ pastaId, personagemId }, verbetes)

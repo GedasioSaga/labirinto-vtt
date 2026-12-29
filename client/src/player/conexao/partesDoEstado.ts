@@ -179,6 +179,8 @@ export interface ObjetoDoJogador {
   desfecho: DesfechoDoObjetoNoFio | null
   /** O host recusou a vitória (alguém abriu antes); `null` = não. */
   recusa: ObjetoMotivoDaRecusa | null
+  /** O que o mestre disse da recusa, no lugar da frase do motivo (o Lobby não aceitou a ficha). */
+  recusaTexto?: string
   /** COM SENHA (23/12/2026): a tela que pede a senha vem no lugar do minigame. Ausente = sem senha. */
   trancado?: TrancaDoObjetoNoFio
   /** O que o mestre disse da última tentativa ("Senha errada. Restam 2 tentativas."); o `id` muda a cada uma. */

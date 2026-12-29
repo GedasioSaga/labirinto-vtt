@@ -90,7 +90,7 @@ export const VARIANTES_DA_LOJA: readonly VarianteDoInterior[] = [
       peca('espera', 'assento', PAREDE_PERTO, [0, 1], ESPERA, { padroes: MEDIO }),
       peca('instrumentos', 'enfeite', PAREDE, [0, 2], [c('harpa'), c('tambores')]),
       peca('armas', 'armario', PAREDE, [0, 1], [c('suporteDeArmas', MEDIEVAL), c('armarioDeFerro', MODERNO)]),
-      peca('miudezas', 'enfeite', CANTO, [0, 3], [c('relogioDePe'), c('pintura'), c('navioNaGarrafa'), c('globoTerrestre')]),
+      peca('miudezas', 'enfeite', CANTO, [0, 3], [c('relogioDePe'), c('pintura'), c('navioNaGarrafa', MEDIEVAL), c('globoTerrestre')]),
     ],
   },
   {

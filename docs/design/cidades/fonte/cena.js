@@ -1,0 +1,120 @@
+/**
+ * A CENA: o que o pintor recebe. Sai do estado (mestre) ou do pacote da jogadora, sempre na mesma forma, e não
+ * leva nada que não se veja. Também diz quais azulejos mudaram de uma cena para outra, para repintar só eles.
+ */
+import { cantosDoRetangulo, sorte } from './contas.js'
+import { estaAberta, lerPintura, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
+import { quintais } from './quintal.js'
+
+export const LADO_DO_AZULEJO = 256
+/** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
+export const PX = 40
+export const NIVEIS = 5
+
+export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
+
+/** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
+const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.casas.length === b.casas.length
+  && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
+  && a.bairros.length === b.bairros.length && a.bairros.every((v, i) => v.contorno === b.bairros[i].contorno && v.escolhas.patio === b.bairros[i].escolhas.patio)
+
+const quintaisGuardados = new WeakMap()
+let ultimo = null
+export function quintaisDoEstado(estado) {
+  let guardado = quintaisGuardados.get(estado)
+  if (guardado) return guardado
+  guardado = ultimo && mesmoChao(ultimo.estado, estado) ? ultimo.quintais : quintais(estado)
+  quintaisGuardados.set(estado, guardado)
+  ultimo = { estado, quintais: guardado }
+  return guardado
+}
+
+const vista = (linha) => linha.map(([x, y]) => [x, y])
+
+export function cenaDoMestre(estado) {
+  return {
+    largura: estado.largura,
+    altura: estado.altura,
+    pracas: estado.pracas.map((p) => p.p),
+    ruas: estado.ruas.map((r) => ({ linha: vista(linhaDaRua(r)), largura: r.largura, chao: r.chao })),
+    muralhas: estado.muralhas.map((m) => {
+      const { torres, portoes } = partesDaMuralha(estado, m)
+      return { linhas: [m.fechada ? [...m.p, m.p[0]] : m.p], largura: m.largura, torres, portoes }
+    }),
+    telhados: estado.casas.map((c) => ({ ...telhadoDaCasa(estado, c), ...(estaAberta(c) ? { planta: lugarDaCasa(c).modelo } : null) })),
+    enfeites: quintaisDoEstado(estado),
+  }
+}
+
+/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. */
+export function cenaDaJogadora(pacote, largura, altura) {
+  return { largura, altura, pracas: pacote.pracas, ruas: pacote.ruas, muralhas: pacote.muralhas, telhados: pacote.telhados, enfeites: pacote.enfeites }
+}
+
+/** As mansardas de um telhado: duas aguinhas viradas para fora, no meio da descida. */
+export function mansardas(telhado) {
+  const { mansarda, atraves, aguas } = lerPintura(telhado.pintura)
+  if (!mansarda || aguas === 0) return []
+  const [A, B, C, D] = telhado.cantos
+  const [cx, cy] = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2]
+  const w = Math.hypot(B[0] - A[0], B[1] - A[1])
+  const d = Math.hypot(D[0] - A[0], D[1] - A[1])
+  const giro = Math.atan2(B[1] - A[1], B[0] - A[0])
+  // Ao comprido da cumeeira ficam em fila; para baixo, a meio caminho do beiral.
+  const comprido = atraves ? d : w
+  const descida = (atraves ? w : d) / 2
+  const quantas = comprido > 7 ? 2 : 1
+  const lados = sorte(5, Math.round(cx * 8), Math.round(cy * 8)) < 0.4 ? [1, -1] : [1]
+  return lados.flatMap((lado) => Array.from({ length: quantas }, (_, k) => {
+    const u = ((k + 0.5) / quantas - 0.5) * comprido * 0.8
+    const v = lado * descida * 0.52
+    const [px, py] = atraves ? [v, u] : [u, v]
+    const [x, y] = [cx + px * Math.cos(giro) - py * Math.sin(giro), cy + px * Math.sin(giro) + py * Math.cos(giro)]
+    const fundo = Math.min(1.9, descida * 0.72)
+    return { cantos: atraves ? cantosDoRetangulo(x, y, giro, fundo, 1.35) : cantosDoRetangulo(x, y, giro, 1.35, fundo), pintura: atraves ? 1 : 4, telha: telhado.telha, cor: telhado.cor }
+  }))
+}
+
+const caixaDe = (pontos, folga) => {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [x, y] of pontos) {
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    if (y > y1) y1 = y
+  }
+  return [x0 - folga, y0 - folga, x1 + folga, y1 + folga]
+}
+
+/** Cada coisa da cena com a caixa que ela pinta (sombra e terra pisada incluídas). */
+function coisasDaCena(cena) {
+  const coisas = new Map()
+  const por = (coisa, pontos, folga) => coisas.set(JSON.stringify(coisa), caixaDe(pontos, folga))
+  for (const p of cena.pracas) por(p, p, 3)
+  for (const r of cena.ruas) for (let i = 1; i < r.linha.length; i += 1) por([r.largura, r.chao, r.linha[i - 1], r.linha[i]], [r.linha[i - 1], r.linha[i]], r.largura / 2 + (r.chao === 'terra-batida' ? 8 : 1.5))
+  for (const m of cena.muralhas) {
+    for (const l of m.linhas) for (let i = 1; i < l.length; i += 1) por([m.largura, l[i - 1], l[i]], [l[i - 1], l[i]], m.largura / 2 + 3)
+    for (const t of m.torres) por(t, [[t.x, t.y]], t.raio + 3)
+    for (const p of m.portoes) por(p, [[p.x, p.y]], p.vao / 2 + 4)
+  }
+  for (const t of cena.telhados) por(t, t.cantos, 7.5)
+  for (const e of cena.enfeites) por(e, e.cantos || [[e.x, e.y]], e.cantos ? 1 : 4.5)
+  return coisas
+}
+
+const coisasGuardadas = new WeakMap()
+const coisas = (cena) => {
+  let c = coisasGuardadas.get(cena)
+  if (!c) coisasGuardadas.set(cena, (c = coisasDaCena(cena)))
+  return c
+}
+
+/** As caixas que mudaram entre duas cenas, em quadrados. */
+export function caixasMudadas(antes, depois) {
+  const a = coisas(antes)
+  const b = coisas(depois)
+  const mudou = []
+  for (const [chave, caixa] of a) if (!b.has(chave)) mudou.push(caixa)
+  for (const [chave, caixa] of b) if (!a.has(chave)) mudou.push(caixa)
+  return mudou
+}

@@ -37,6 +37,14 @@ export function ehPosteDeFio(tipo: string | undefined): boolean {
   return tipo === 'posteDeFio' || tipo === 'posteDeRede'
 }
 
+/**
+ * O poste segura o fio? O de travessa partida não tem mais onde prender (28/12/2026): a ponta passa por ele solta. O fio que já
+ * estava preso num mapa salvo fica onde está, e só deixa de andar junto com o poste.
+ */
+export function seguraOFio(poste: { readonly mobilia?: string; readonly mobiliaVersao?: string }): boolean {
+  return ehPosteDeFio(poste.mobilia) && poste.mobiliaVersao !== 'quebrado'
+}
+
 /** Até onde a ponta procura o poste, em casas do meio dele: o clique em qualquer parte do poste encaixa (o canto fica a 0,71). */
 const ALCANCE_DO_ENCAIXE = 0.75
 /** O fio que volta por onde veio não tem direção no canto. */
@@ -48,6 +56,7 @@ interface PosteNoMapa {
   readonly id: string
   readonly locked?: boolean
   readonly mobilia?: string
+  readonly mobiliaVersao?: string
   readonly x: number
   readonly y: number
   readonly width: number
@@ -60,7 +69,7 @@ function posteDoCanto(ponto: PontoDoMuro, objetos: readonly PosteNoMapa[], grade
   let perto: PosteNoMapa | null = null
   let menor = ALCANCE_DO_ENCAIXE * grade
   for (const objeto of objetos) {
-    if (!ehPosteDeFio(objeto.mobilia)) continue
+    if (!seguraOFio(objeto)) continue
     const longe = Math.hypot(objeto.x - ponto.x, objeto.y - ponto.y)
     if (longe > menor) continue
     menor = longe

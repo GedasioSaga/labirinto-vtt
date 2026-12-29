@@ -22,6 +22,7 @@ const NECROTERIO_E_LABORATORIO = 'Necrotério e laboratório'
 const DO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly string[]>>> = {
   mesasEAssentos: [SALA_E_QUARTO],
   sala: [SALA_E_QUARTO],
+  enfeites: [SALA_E_QUARTO],
   quarto: [SALA_E_QUARTO],
   ruaECalcada: [CIDADE_E_VILA],
   esgotoECanal: [CIDADE_E_VILA],

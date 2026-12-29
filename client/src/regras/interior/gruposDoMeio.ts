@@ -197,11 +197,13 @@ const LOJA: readonly ReceitaDoMeio[] = [
   { variantes: ['livraria'], vezes: 1, monta: (c) => mesaCom('leitura', 'mesa', cadeiraDaCena(c), { norte: 1, sul: 2 }) },
   { variantes: ['livraria'], vezes: 2, monta: (c) => mesaCom('leitura', 'mesaQuadrada', cadeiraDaCena(c), { leste: 1, oeste: 1 }) },
   { ...MEDIEVAL, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', PONTAS_DA_MOSTRA[c.variante] ?? ['barril', 'cestoDeVime']) },
-  { ...MODERNO, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', PONTAS_DA_MOSTRA[c.variante] ?? ['expositorGiratorio', 'cestoDeVime']) },
+  { ...MODERNO, variantes: LOJAS_DE_MOSTRA, vezes: 2, monta: (c) => mostra('mesa', PONTAS_DA_MOSTRA[c.variante] ?? ['expositorGiratorio', 'caixa']) },
   { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesa', (PONTAS_DA_MOSTRA[c.variante] ?? [c.epoca === 'moderno' ? 'expositorGiratorio' : 'cestoDeVime']).slice(0, 1)) },
-  { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesaQuadrada', (PONTAS_DA_MOSTRA[c.variante] ?? ['cestoDeVime']).slice(-1)) },
+  { variantes: LOJAS_DE_MOSTRA, vezes: 1, monta: (c) => mostra('mesaQuadrada', (PONTAS_DA_MOSTRA[c.variante] ?? [c.epoca === 'moderno' ? 'expositorGiratorio' : 'cestoDeVime']).slice(-1)) },
 ]
-const LOJA_NA_PAREDE: readonly TipoMobilia[] = ['prateleiraDeDeposito', 'aparador', 'sacosDeGrao', 'barril', 'caixa', 'cestoDeVime', 'vaso']
+const LOJA_NA_PAREDE: readonly TipoMobilia[] = ['prateleiraDeDeposito', 'aparador', 'sacosDeGrao', 'barril', 'caixa', 'cestoDeVime', 'vaso', 'engradados']
+/** O que a loja e a lanchonete de hoje não guardam na parede (28/12/2026): são de taverna medieval. */
+const DE_TAVERNA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['sacosDeGrao', 'barril', 'barrisDeitados', 'cestoDeVime'])
 
 const temMesa = (c: CenaDoMeio): boolean => (['mesa', 'mesaQuadrada', 'mesaDeCaixote', 'mesaRedonda', 'mesaDeCorte'] as const).some((t) => c.quantas(t) > 0) // o literal é o `TipoMobilia`
 
@@ -278,9 +280,9 @@ const OFICINA: readonly ReceitaDoMeio[] = [
 
 /** As receitas de cada modelo: os grupos soltos e, depois, o que fecha a parede. Modelo fora daqui fica como o arranjo o deixou. */
 export const RECEITAS_DO_MEIO: Readonly<Partial<Record<string, readonly ReceitaDoMeio[]>>> = {
-  loja: [...LOJA, ...LOJA_NA_PAREDE.map((t) => ({ vezes: t === 'prateleiraDeDeposito' ? 2 : 1, monta: () => daParede(t) }))],
+  loja: [...LOJA, ...LOJA_NA_PAREDE.map((t): ReceitaDoMeio => ({ ...(DE_TAVERNA.has(t) ? MEDIEVAL : {}), vezes: t === 'prateleiraDeDeposito' ? 2 : 1, monta: () => daParede(t) }))],
   cozinha: [...COZINHA, ...COZINHA_NA_PAREDE.map((t) => ({ vezes: t === 'armario' ? 2 : 1, monta: () => daParede(t) }))],
-  taverna: [...TAVERNA, ...TAVERNA_NA_PAREDE.map((t) => ({ vezes: t === 'barril' ? 2 : 1, monta: () => daParede(t) }))],
+  taverna: [...TAVERNA, ...TAVERNA_NA_PAREDE.map((t): ReceitaDoMeio => ({ vezes: t === 'barril' ? 2 : 1, monta: (c) => (c.variante === 'lanchonete' && DE_TAVERNA.has(t) ? null : daParede(t)) }))],
   deposito: DEPOSITO,
   ferraria: OFICINA,
   salaDeEstar: [...SALA_DE_ESTAR, ...SALA_NA_PAREDE.map((t) => ({ vezes: 1, monta: () => daParede(t) })), ...SALA_POBRE_NA_PAREDE.map((t): ReceitaDoMeio => ({ ...MEDIEVAL, padroes: ['pobre'], vezes: 1, monta: () => daParede(t) }))],

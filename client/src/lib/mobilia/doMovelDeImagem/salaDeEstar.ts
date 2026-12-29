@@ -54,8 +54,8 @@ export const MOVEIS_DA_SALA_DE_ESTAR: Readonly<Record<IdDaSalaDeEstar, DadosDoMo
   abajurDePe: {
     rotulo: 'Abajur de pé', artigo: 'um abajur de pé', tamanho: { largura: 0.5, altura: 0.5 }, redonda: true,
     arquivo: 'abajurDePe.png', casasDaImagem: { largura: 0.5, altura: 0.5 }, encosta: null, onde: 'chao',
-    grupo: 'sala', epoca: 'moderno', glifo: 'candelabroDeChao', lote: 'sala-de-estar-lote2', estudio: 'abajurDePe',
-    palavras: ['abajur', 'luminária', 'lâmpada', 'luz'],
+    grupo: 'enfeites', epoca: 'moderno', glifo: 'candelabroDeChao', lote: 'sala-de-estar-lote2', estudio: 'abajurDePe',
+    palavras: ['abajur', 'luminária', 'lâmpada', 'luz', 'luminária de chão'],
   },
   dosselDoSenhor: {
     rotulo: 'Dossel do senhor', artigo: 'um dossel do senhor', tamanho: { largura: 2, altura: 0.8 }, redonda: false,
@@ -67,7 +67,7 @@ export const MOVEIS_DA_SALA_DE_ESTAR: Readonly<Record<IdDaSalaDeEstar, DadosDoMo
   espelhoDeParede: {
     rotulo: 'Espelho de parede', artigo: 'um espelho de parede', tamanho: { largura: 0.8, altura: 0.15 }, redonda: false,
     arquivo: 'espelhoDeParede.png', casasDaImagem: { largura: 0.8, altura: 0.15 }, encosta: 'norte', onde: 'parede',
-    grupo: 'sala', epoca: 'ambas', glifo: 'pintura', lote: 'sala-de-estar-lote2', estudio: 'espelhoDeParede',
+    grupo: 'enfeites', epoca: 'ambas', glifo: 'pintura', lote: 'sala-de-estar-lote2', estudio: 'espelhoDeParede',
     palavras: ['espelho', 'moldura', 'parede'],
   },
   pianoDeCauda: {
@@ -79,7 +79,7 @@ export const MOVEIS_DA_SALA_DE_ESTAR: Readonly<Record<IdDaSalaDeEstar, DadosDoMo
   radioComRetratos: {
     rotulo: 'Rádio com porta-retratos', artigo: 'um rádio com porta-retratos', tamanho: { largura: 0.5, altura: 0.4 }, redonda: false,
     arquivo: 'radioComRetratos.png', casasDaImagem: { largura: 0.5, altura: 0.4 }, encosta: null, onde: 'chao',
-    grupo: 'sala', epoca: 'moderno', glifo: 'maquinaDeEscrever', lote: 'sala-de-estar-lote2', estudio: 'radioComRetratos',
+    grupo: 'enfeites', epoca: 'moderno', glifo: 'maquinaDeEscrever', lote: 'sala-de-estar-lote2', estudio: 'radioComRetratos',
     palavras: ['rádio', 'porta-retrato', 'retrato', 'foto'],
   },
   sofaDeCanto: {

@@ -101,9 +101,9 @@ export const LOJA: ModeloDeInterior = {
       onde: { em: 'canto' },
       quantas: { min: 0, max: 3, porCasas: 10 },
       obrigatoria: false,
-      candidatos: [{ tipo: 'bau', padroes: ['rico', 'medio'] }, { tipo: 'caixa' }, { tipo: 'caixoteDePeixe', padroes: ['pobre'] }],
+      candidatos: [{ tipo: 'bau', epoca: 'medieval', padroes: ['rico', 'medio'] }, { tipo: 'caixa' }, { tipo: 'caixoteDePeixe', padroes: ['pobre'] }],
     },
-    { id: 'barril', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 2, porCasas: 14 }, obrigatoria: false, candidatos: [{ tipo: 'barril' }, { tipo: 'sacosDeGrao', epoca: 'medieval' }] },
+    { id: 'barril', papel: 'guarda', onde: { em: 'parede' }, quantas: { min: 0, max: 2, porCasas: 14 }, obrigatoria: false, candidatos: [{ tipo: 'barril', epoca: 'medieval' }, { tipo: 'sacosDeGrao', epoca: 'medieval' }, { tipo: 'pilhaDeCaixas', epoca: 'moderno' }] },
     { id: 'cofre', papel: 'guarda', onde: { em: 'canto', porta: 'longe' }, quantas: { min: 0, max: 1, porCasas: 20 }, obrigatoria: false, padroes: ['rico'], candidatos: [{ tipo: 'cofre' }] },
   ],
 }
