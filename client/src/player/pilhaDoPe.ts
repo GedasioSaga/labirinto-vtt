@@ -31,8 +31,14 @@ import './rodape.css'
 /** As caixas da REAÇÃO: ficam sempre na casa delas. */
 const SELETOR_DAS_FIXAS = '.pp-batalha-reacao, .dbb-jogador-reacao'
 
+/**
+ * O que a furtividade põe no pé (o anel e os medidores; a Pedra e a Lanterna): mora no palco, não anda, e o aviso que chega sobe acima
+ * dela. À parte das fixas, que ligam o `avisarReacaoNaTela`.
+ */
+const SELETOR_DAS_PARADAS = '.lb-furtiva, .lb-furtiva__acoes'
+
 /** Quem mora no pé da tela, no meio, e não pode cobrir o botão de outro. */
-const SELETOR_DA_PILHA = `.pp-notice, .pp-route-dock, .pp-troca, .pp-note--secret, .pp-jogo-de-mesa-cartoes, ${SELETOR_DAS_FIXAS}`
+const SELETOR_DA_PILHA = `.pp-notice, .pp-route-dock, .pp-troca, .pp-note--secret, .pp-jogo-de-mesa-cartoes, ${SELETOR_DAS_FIXAS}, ${SELETOR_DAS_PARADAS}`
 
 /** O aviso da mesa de jogo mora dentro da caixa dos cartões dela, e sobe com ela. */
 const naPilha = (elemento: Element): elemento is HTMLElement => elemento instanceof HTMLElement && (elemento.parentElement?.closest('.pp-jogo-de-mesa-cartoes') ?? null) === null
@@ -60,7 +66,7 @@ export interface CaixaDaPilha {
   /** Do fundo da janela ao pé do elemento, sem subida (o `bottom` calculado). */
   base: number
   altura: number
-  /** A caixa REAÇÃO: não sai da casa, por mais baixo que outro more. */
+  /** A caixa REAÇÃO e as paradas: não saem da casa, por mais baixo que outro more. */
   fixa?: true
 }
 
@@ -103,6 +109,8 @@ export function subidasDaPilha(caixas: readonly CaixaDaPilha[], folga = FOLGA_DA
 /** A casa do elemento: a faixa visível na horizontal; na vertical, a caixa do CSS (sem a subida nem a entrada de 6 px). */
 function caixaDe(elemento: HTMLElement): CaixaDaPilha {
   const r = elemento.getBoundingClientRect()
+  // As paradas não moram na janela, mas no palco: o `bottom` do CSS delas conta de outro pé.
+  if (elemento.matches(SELETOR_DAS_PARADAS)) return { esquerda: r.left, direita: r.right, base: window.innerHeight - r.bottom, altura: elemento.offsetHeight, fixa: true }
   const caixa = { esquerda: r.left, direita: r.right, base: Number.parseFloat(getComputedStyle(elemento).bottom), altura: elemento.offsetHeight }
   return elemento.matches(SELETOR_DAS_FIXAS) ? { ...caixa, fixa: true } : caixa
 }

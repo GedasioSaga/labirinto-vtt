@@ -20,7 +20,8 @@ export const efeitoDePassagem: AplicadorDeEfeitos<MundoDaAutomacao> = {
     if (efeito.tipo !== 'passagem') return null
     const peca = pecaDe(mundo.mapa, efeito.alvo)
     if (peca === undefined) return null
-    return passagemFechada(peca) ? 'fechada' : 'aberta'
+    // A ponte que espera esvaziar já foi mandada subir: a volta de quem a abaixou agora é deixá-la subir.
+    return peca.abreEFecha?.espera === true || passagemFechada(peca) ? 'fechada' : 'aberta'
   },
   aplicar(passo, mundo) {
     const { efeito } = passo

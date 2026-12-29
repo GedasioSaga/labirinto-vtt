@@ -13,6 +13,7 @@ import { removeSelectionItem, selectionHas, type SelectionItem } from '../../lib
 import { limitarNaFaixa } from '../../regras/faixa'
 import { OUVIR_PORTAS_CASAS, PERCEBEM_PADRAO, type PercebemDoMundo } from '../../regras/mundoQueMuda'
 import { useMapStore } from '../mapStore'
+import { comoPassoDeNpc } from '../raizDoMapa'
 import { cenasCarregadas } from './seletores'
 import { avisarApito } from './apito'
 import type { AdventureState } from './estado'
@@ -116,7 +117,7 @@ export function criarFatiaDaMesa(ctx: ContextoDaAventura) {
     moverFichasDaRotina: (movimentos) => {
       const { activeSceneId } = get()
       if (activeSceneId === null || movimentos.length === 0) return
-      mudarNaMesa(get, (map) => moverNaCena(map, movimentos))
+      mudarNaMesa(get, comoPassoDeNpc((map) => moverNaCena(map, movimentos)))
       levarParaOutraCena(get, movimentos, activeSceneId)
     },
 

@@ -32,4 +32,5 @@ export const VIRA_GUARDA = 'Vira Guarda: anda, olha e corre atrás de quem vê. 
 export const trocaPorGuarda = (jeito: string) => `Troca ${jeito} por Guarda: anda, olha e corre atrás de quem vê. Ctrl+Z desfaz.`
 export const E_GUARDA = 'É Guarda: quem manda é o Ao flagrar dele.'
 export const VER_O_DIA_DELE = 'Ver O dia dele'
-export const DOIS_CONES = 'Esta vigia soma um segundo cone, parado: pode desligar.'
+export const VIGIA_CALADA = 'A vigia está calada: quem manda é o Guarda.'
+export const DESLIGAR_A_VIGIA = 'Desligar a vigia'

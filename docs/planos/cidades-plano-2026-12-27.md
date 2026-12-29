@@ -92,8 +92,8 @@ A rua sai cortada em trechos conhecidos, como o rio (`aguaParaJogador`, `lib/agu
 | **F0 Protótipo**, `docs/design/cidades/` | Página com ~300 telhados num bairro de ~160x150: puxar rua e muralha, apagar casa, mexer nas escolhas, Sorteio novo, "ver como jogadora" | 200 sementes: 0 casas sobrepostas, 0 na rua; 95% ou mais com a frente a até 1 quadrado da rua; 0 vizinhas repetidas; sorteio em até 300 ms |
 | **F1 Bairro e telhados no app** (feita em 29/12/2026) | Contorna e vê 300 casas; salva e reabre | Ida e volta igual no teste da campanha; 3.000 casas com p95 até 20 ms no pan e zoom, nenhuma tarefa de 200 ms, placa e arquivo dentro da tabela |
 | **F2 A jogadora vê** (publica junto com a F1; feita em 29/12/2026) | Ela anda e descobre telhados | Prova das duas mesas; até 5 KB de casas por passo; até 3 ms a mais no recorte com 3.000 |
-| **F3 Rua viva** | Puxa rua e as casas se afastam | Quarteirões não tocados byte a byte iguais; 0 casas na rua; a isca da rua não vista fora do pacote |
-| **F4 Abrir esta casa** | Clica e entra | 200 casas, 12 modelos, vários giros: cantos a até 1 px, 0 recusas; resposta em até 1 s; Ctrl+Z volta igual |
+| **F3 Rua viva (feita em 29/12/2026)** | Puxa rua e as casas se afastam | Quarteirões não tocados byte a byte iguais; 0 casas na rua; a isca da rua não vista fora do pacote |
+| **F4 Abrir esta casa (feita em 29/12/2026)** | Clica e entra | 200 casas, 12 modelos, vários giros: cantos a até 1 px, 0 recusas; resposta em até 1 s; Ctrl+Z volta igual |
 | **F5 Muralha** | Muro, torre, portão, andar em cima | 100 traços: torre em toda quina, portão em todo cruzamento, 0 furos por onde a ficha passa |
 | **F6 Quem mora** | "Quem mora aqui?" e zona no bairro | Mesma casa, mesma família depois de reabrir; ninguém em duas casas |
 

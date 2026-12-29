@@ -5,7 +5,7 @@
 import type { AbreEFecha, PassagemNaTela, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 import { normalizarVersaoDoMovel, versaoEmVigor } from '../../lib/mobilia/versoes'
 import { rotatePointAround, rotationTrig } from '../../lib/roomRotation'
-import { DANO_DA_PASSAGEM, LETRAS_DA_CHAVE, pecaQueAbre, SEGUNDOS_DA_PASSAGEM, type RetanguloDaPlanta } from './tabela'
+import { DANO_DA_PASSAGEM, LETRAS_DA_CHAVE, pecaQueAbre, SEGUNDOS_DA_PASSAGEM, type ParDeVersoes, type RetanguloDaPlanta } from './tabela'
 
 type PecaDoMapa = Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'abreEFecha' | 'passagemNaTela'>
 
@@ -20,12 +20,18 @@ export function passagemQuebrada(prop: PecaDoMapa): boolean {
   return versao !== undefined && pecaQueAbre(prop.mobilia)?.quebradas?.includes(versao) === true
 }
 
-/** Está fechada? A versão que não é fechada nem arrombada é a aberta. */
-export function passagemFechada(prop: PecaDoMapa): boolean {
+/** A aberta e a fechada do feitio em que a peça está; `undefined` = o objeto não abre. */
+export function parDaPassagem(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao'>): ParDeVersoes | undefined {
   const peca = pecaQueAbre(prop.mobilia)
   const versao = versaoEmVigor(prop.mobilia, prop.mobiliaVersao)
-  if (peca === undefined || versao === undefined) return false
-  return versao === peca.fechada || peca.outrasFechadas?.includes(versao) === true
+  return peca?.modelos?.find(({ aberta, fechada }) => versao === aberta || versao === fechada) ?? peca
+}
+
+/** Está fechada? A versão que não é fechada nem arrombada é a aberta. */
+export function passagemFechada(prop: PecaDoMapa): boolean {
+  const versao = versaoEmVigor(prop.mobilia, prop.mobiliaVersao)
+  if (versao === undefined) return false
+  return versao === parDaPassagem(prop)?.fechada || pecaQueAbre(prop.mobilia)?.outrasFechadas?.includes(versao) === true
 }
 
 /** O objeto novo: já nasce abrindo e fechando. O tipo que não abre não ganha nada. */
@@ -39,10 +45,10 @@ export function passagemAoNascer(tipo: TipoMobilia): Pick<Prop, 'abreEFecha' | '
 
 /** A peça aberta ou fechada. A que já está assim, a desligada e a arrombada voltam a MESMA. */
 export function comPassagem(prop: Prop, abrir: boolean): Prop {
-  const peca = pecaQueAbre(prop.mobilia)
-  if (peca === undefined || !abreEFechaLigado(prop) || passagemQuebrada(prop) || passagemFechada(prop) !== abrir) return prop
+  const par = parDaPassagem(prop)
+  if (par === undefined || !abreEFechaLigado(prop) || passagemQuebrada(prop) || passagemFechada(prop) !== abrir) return prop
   const { mobiliaVersao: _versao, ...resto } = prop
-  const nova = normalizarVersaoDoMovel(prop.mobilia, abrir ? peca.aberta : peca.fechada)
+  const nova = normalizarVersaoDoMovel(prop.mobilia, abrir ? par.aberta : par.fechada)
   return { ...resto, ...(nova === undefined ? {} : { mobiliaVersao: nova }) }
 }
 
@@ -67,8 +73,17 @@ export function marcaDaPassagem(prop: Prop): PassagemNaTela | undefined {
   }
 }
 
+const UM_QUARTO_DE_VOLTA = 90
+
+/** A peça como a planta a lê: a que corre pelo lado maior e está em pé vira a deitada, com um quarto de volta. */
+export function comoNaPlanta(prop: Prop): Prop {
+  if (pecaQueAbre(prop.mobilia)?.peloLadoMaior !== true || prop.width >= prop.height) return prop
+  return { ...prop, width: prop.height, height: prop.width, rotation: (prop.rotation ?? 0) + UM_QUARTO_DE_VOLTA }
+}
+
 /** Do desenho da planta para o mundo, com o tamanho e o giro do objeto. */
-export function noMundoDaPeca(prop: Prop, largura: number, altura: number): (x: number, y: number) => RegionPoint {
+export function noMundoDaPeca(objeto: Prop, largura: number, altura: number): (x: number, y: number) => RegionPoint {
+  const prop = comoNaPlanta(objeto)
   const giro = prop.rotation !== undefined && Number.isFinite(prop.rotation) ? prop.rotation : 0
   const trig = rotationTrig(giro)
   const centro = { x: prop.x, y: prop.y }
@@ -79,7 +94,8 @@ export function noMundoDaPeca(prop: Prop, largura: number, altura: number): (x: 
 }
 
 /** Do mundo para a planta, em casas a partir do centro da peça. */
-export function naPlantaDaPeca(prop: Prop, largura: number, altura: number, ponto: RegionPoint): RegionPoint {
+export function naPlantaDaPeca(objeto: Prop, largura: number, altura: number, ponto: RegionPoint): RegionPoint {
+  const prop = comoNaPlanta(objeto)
   const giro = prop.rotation !== undefined && Number.isFinite(prop.rotation) ? prop.rotation : 0
   const reto = giro === 0 ? ponto : rotatePointAround(ponto, { x: prop.x, y: prop.y }, rotationTrig(-giro))
   return { x: ((reto.x - prop.x) * largura) / prop.width, y: ((reto.y - prop.y) * altura) / prop.height }
@@ -115,6 +131,8 @@ export function regrasLimpas(cru: { readonly [K in keyof AbreEFecha]?: unknown }
     ...(chave === undefined ? {} : { chave }),
     ...(cru.jogador === true ? { jogador: true as const } : {}),
     ...(cru.naoEmpurra === true ? { naoEmpurra: true as const } : {}),
+    ...(cru.sobeComGente === true ? { sobeComGente: true as const } : {}),
+    ...(cru.espera === true ? { espera: true as const } : {}),
     ...(dano === undefined || Math.round(dano) === 0 ? {} : { dano: Math.round(dano) }),
     ...(segundos === undefined ? {} : { segundos }),
     ...(som === undefined || som === 1 ? {} : { som }),

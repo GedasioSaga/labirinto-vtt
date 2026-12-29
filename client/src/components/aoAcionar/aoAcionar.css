@@ -243,6 +243,7 @@
 }
 .lb-menu-da-ficha__item small { color: var(--lb-color-parchment-faint); font-size: var(--lb-font-size-sm); }
 .lb-menu-da-ficha__item[aria-disabled='true'] { cursor: not-allowed; }
+.lb-menu-da-ficha__ir { justify-self: start; color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-sm); text-decoration: underline; text-underline-offset: 2px; }
 .lb-menu-da-ficha__item[aria-disabled='true'] > span { opacity: 0.5; }
 .lb-menu-da-ficha__item:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: -2px; }
 .lb-menu-da-ficha__item:not([aria-disabled='true']):focus { background: var(--lb-gr-hover); }

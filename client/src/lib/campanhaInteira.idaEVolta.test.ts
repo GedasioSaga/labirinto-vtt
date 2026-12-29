@@ -1061,11 +1061,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.epoca, 'a época da cena').toBe('moderno')
-    expect(cais.props, 'o pórtico ligado, com o tempo e o volume do mestre').toEqual([PORTICO_DO_CAIS])
+    expect(cais.props, 'o pórtico, o quadro com o que está preso, o extintor e o gaveteiro com chave').toEqual(PECAS_DO_CAIS)
     expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
-    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria o nome da rua: ele abre só para leitura').toMatchObject({ versaoDoFormato: 30 })
+    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria o nome da rua e o quadro: ele abre só para leitura').toMatchObject({ versaoDoFormato: 36 })
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
@@ -1271,6 +1271,20 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(gasEm(recorte.map.gas, CASA_DO_RALO, 0), 'sugando, a casa do ralo vai sem gás').toBeNull()
     const pacote = JSON.stringify(recorte)
     for (const segredo of ['automacao', 'sugando', 'paraNaParede', 'gas_metano']) expect(pacote, `o recorte não leva ${segredo}`).not.toContain(segredo)
+    // A PLACA DE PRESSÃO, A CANCELA E A PONTE (29/12/2026), na mesma cena: voltam iguais, no formato 37, e a placa escondida não sai no recorte.
+    const pecas: Prop[] = [
+      { ...criarMovel('placaDePressao', HEROI_DO_ESGOTO, cena.grid, 'placa-do-esgoto'), secret: true, mobiliaVersao: 'metalAfundada', placa: { porPisada: true, semNpcs: true, naoAparece: true, som: 0.4 }, automacao: LISTA_DA_VALVULA_DO_RALO },
+      { ...criarMovel('cancelaListrada', HEROI_DO_ESGOTO, cena.grid, 'cancela-do-esgoto'), mobiliaVersao: 'deTremErguida' },
+      { ...criarMovel('ponteLevadica', HEROI_DO_ESGOTO, cena.grid, 'ponte-do-esgoto'), mobiliaVersao: 'erguida', abreEFecha: { sobeComGente: true, segundos: 3 } },
+    ]
+    useMapStore.getState().applyPlayerChange((m) => ({ ...m, props: [...m.props, ...pecas] }))
+    await salvarComoOApp()
+    expect(JSON.parse(disco.textos.get(caminho) ?? 'null'), 'o app de antes apagaria as três: ele abre só para leitura').toMatchObject({ versaoDoFormato: 37 })
+    esvaziarAMemoria()
+    await abrirComoOApp(caminho)
+    const reaberta = useMapStore.getState().map
+    expect(reaberta.props.filter(({ id }) => pecas.some((p) => p.id === id))).toEqual(pecas)
+    expect(JSON.stringify(filterMapForPlayer(reaberta, 'p1', donos, 700))).not.toContain('placa-do-esgoto')
     expect(hasUnsavedWork()).toBe(false)
   })
 
@@ -1569,7 +1583,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 35 a que tem trilhos, trens, estações e um bairro, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 38 a que tem trilhos, trens, estações e um bairro com uma casa aberta, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1595,7 +1609,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 35], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 38], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 
@@ -1964,9 +1978,24 @@ const AVENTURA_DA_CIDADE: Adventure = {
   populacao: POPULACAO_DA_CIDADE,
 }
 
-/** O pórtico na porta da torre (28/12/2026): ligado, com o tempo e o volume do mestre. */
-const PORTICO_DO_CAIS: Prop = { ...criarMovel('porticoDetector', { x: 320, y: 480 }, 64, 'portico_do_cais'), mobiliaVersao: 'ligado', detector: { segundos: 4, som: 0.5 } }
+/** As peças da torre: o pórtico (28/12/2026) que só apita com metal, o quadro de investigação, o extintor e o gaveteiro com chave (29/12/2026). */
+const PORTICO_DO_CAIS: Prop = { ...criarMovel('porticoDetector', { x: 320, y: 480 }, 64, 'portico_do_cais'), mobiliaVersao: 'ligado', detector: { segundos: 4, som: 0.5, soMetal: true } }
+const QUADRO_DO_CAIS: Prop = {
+  ...criarMovel('quadroDeInvestigacao', { x: 200, y: 100 }, 64, 'quadro_do_cais'),
+  quadro: {
+    itens: [
+      { id: 'q_foto', tipo: 'foto', imagem: `midia:${'a'.repeat(64)}.jpg`, legenda: 'O barco', x: 200, y: 100, vistoPor: ['Ana'] },
+      { id: 'q_bilhete', tipo: 'bilhete', texto: 'Quem pagou o barqueiro?', de: 'Ana', x: 500, y: 100, vistoPor: 'todos' },
+      { id: 'q_cartao', tipo: 'cartao', verbeteId: 'vb_barqueiro', copia: 'Barqueiro', x: 800, y: 400 },
+    ],
+    fios: [{ id: 'q_fio', de: 'q_foto', para: 'q_cartao', palavra: 'viu' }],
+    bilhetesDelas: true,
+  },
+}
+const EXTINTOR_DO_CAIS: Prop = { ...criarMovel('extintor', { x: 100, y: 100 }, 64, 'extintor_do_cais'), extintor: { cargas: 5, usadas: 2, alcance: 6 } }
+const GAVETEIRO_DO_CAIS: Prop = { ...criarMovel('gaveteiroDeArquivo', { x: 400, y: 100 }, 64, 'gaveteiro_do_cais'), conteudo: { itens: [], moedas: 7, armadilha: null, abreCom: 'Chave do cais' } }
+const PECAS_DO_CAIS: Prop[] = [PORTICO_DO_CAIS, QUADRO_DO_CAIS, EXTINTOR_DO_CAIS, GAVETEIRO_DO_CAIS]
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: [PORTICO_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: PECAS_DO_CAIS }
 }

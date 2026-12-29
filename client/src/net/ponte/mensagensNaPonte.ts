@@ -5,6 +5,7 @@
  * resposta: despachar, avisar o mestre, gravar e refazer as vistas. Saiu do
  * `createHostBridge` (Fase 3).
  */
+import type { BatidaNaCasa } from '../sessao/resultadoDaSessao'
 import { linhasDoAviso } from '../../lib/ajusteDaFicha'
 import { isRecord } from '../../lib/fio/validar'
 import { useTentativasNasFechadurasStore } from '../../stores/tentativasNasFechadurasStore'
@@ -103,6 +104,7 @@ export interface ContextoDasMensagens {
   announceDoacao: (doacao: Doacao) => void
   askBarDispute: (dispute: BarDispute) => void
   askDoor: (request: DoorRequest) => void
+  avisarBatida: (batida: BatidaNaCasa) => void
   askHide: (request: HideRequest) => void
   announceCall: (call: MasterCall) => void
   pruneCallToasts: () => void
@@ -187,6 +189,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     announceDoacao,
     askBarDispute,
     askDoor,
+    avisarBatida,
     askHide,
     announceCall,
     pruneCallToasts,
@@ -431,6 +434,12 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       broadcastNow()
       toastSink.push('info', texto)
     }
+    if (result.applyNaPeca !== undefined) {
+      const { mudar, sceneId, aviso } = result.applyNaPeca
+      deps.applyNaPeca?.(mudar, sceneId)
+      broadcastNow()
+      if (aviso !== undefined) toastSink.push('info', aviso)
+    }
     // Antes da porta e da água: a tela que elas difundem já vai sem o aviso que some depois de usado.
     if (result.usoDaAlavanca !== undefined) deps.applyUsoDoAviso?.(result.usoDaAlavanca.pinId, result.usoDaAlavanca.sceneId)
     const eco = result.usoDaAlavanca === undefined ? null : ecoDaPonte.pedidoDe({ tipo: 'pino', id: result.usoDaAlavanca.pinId }, result.usoDaAlavanca.sceneId)
@@ -475,6 +484,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
       if (deps.unlockAndOpenDoor === undefined) void dispatch(session.denyDoorRequest(result.doorRequest.requestId))
       else askDoor(result.doorRequest)
     }
+    if (result.batidaNaCasa !== undefined) avisarBatida(result.batidaNaCasa)
     if (result.hideRequest !== undefined) {
       // Integrador sem quem esconda a ficha: "Deixar" não teria o que fazer.
       if (deps.hideToken === undefined) void dispatch(session.denyHide(result.hideRequest.requestId))

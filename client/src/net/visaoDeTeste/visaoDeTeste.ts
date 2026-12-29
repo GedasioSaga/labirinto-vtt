@@ -15,8 +15,10 @@ import { criarAutomacaoDeTeste, criarRelogiosDoTeste, type FontesDaAutomacao, ty
 import { criarAvisosDeTeste, type AvisosDeTeste } from './avisosDeTeste'
 import { criarCamadaDeTeste, fantasmaDaFicha, mesmoFantasma, type CamadaDeTeste } from './camadaDeTeste'
 import type { Canal } from './canal'
+import { criarCasasDeTeste, type PrepararCasa } from './casasDeTeste'
 import { criarEscritoresDeTeste } from './escritoresDeTeste'
 import { criarFurtividadeDeTeste, type FurtividadeDeTeste } from './furtividadeDeTeste'
+import { criarPlacasDeTeste, type PlacasDeTeste } from './placasDeTeste'
 import { criarViagemDeTeste, type ViagemDeTeste } from './viagemDeTeste'
 import type { JanelaDeTeste } from './janela'
 import { lerMensagemDaJanela, type MensagemDaJanela, type MensagemDoHost } from './protocoloDoCanal'
@@ -157,6 +159,8 @@ export interface DepsDaVisao extends FontesDaSemente {
   getDiaDoMapa?: HostBridgeDeps['getDiaDoMapa']
   /** A LISTA "AO ACIONAR" no teste (`automacaoDeTeste.ts`): o que ela lê da mesa de verdade. Ausente = nada. */
   automacao?: FontesDaAutomacao
+  /** CIDADE: os cômodos da casa que "Abrir esta casa" abre no teste. Ausente = a batida do teste não vira aviso. */
+  prepararCasa?: PrepararCasa
   /** A pilha de avisos do editor: os do teste entram nela marcados "Teste ·". */
   avisos: ToastSink
   abrirCanal: () => Canal
@@ -224,6 +228,8 @@ interface Sessao {
   furtividade: FurtividadeDeTeste
   /** O veículo que anda no teste, para quem está dentro dele: só da janela, como a camada. */
   viagem: ViagemDeTeste
+  /** A PLACA DE PRESSÃO e a ponte que espera esvaziar, no mundo do teste: só da janela, como a camada. */
+  placas: PlacasDeTeste
   /** Já há uma conferência do fantasma marcada para o fim desta volta do relógio. */
   fantasmaAgendado: boolean
   /** A janela está escondida (minimizada): o recorte agendado não sai até ela voltar. */
@@ -470,6 +476,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
       const ficha = estadoAtual.ficha
       if (sessao !== s || ficha === null) return
       mudarEstado(estadoAberto(ficha, fantasmaAgora(s), estadoAtual))
+      s.placas.conferir()
     })
   }
 
@@ -564,6 +571,7 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         embrulhar: (aoRodar) => (rodada) => (daGeracaoAtual() ? aoRodar(rodada) : s.ponte?.notifyMapChanged()),
       }),
       furtividade: s.furtividade.acoes,
+      ...(deps.prepararCasa === undefined ? {} : { casas: criarCasasDeTeste({ camada: s.camada, mundoBase: deps.getWorld, preparar: deps.prepararCasa, aoMudar: () => s.ponte?.notifyMapChanged() }) }),
       // O CANHÃO no teste: o tiro sai só nesta janela, sem carta e sem tomar o canhão da mesa.
       canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, tiroDaJogadora: () => undefined },
       // A ficha pode já estar em outro lugar no teste (geração nova depois de "Trocar ficha").
@@ -763,6 +771,15 @@ export function criarControladorDaVisao(deps: DepsDaVisao): ControladorDaVisao {
         avisar: () => s.ponte?.notifyMapChanged(),
         esperar: relogiosDaAutomacao.esperar,
         agora: () => Date.now(),
+      }),
+      placas: criarPlacasDeTeste({
+        camada,
+        mundoBase: deps.getWorld,
+        fontes: deps.automacao ?? {},
+        relogios: relogiosDaAutomacao,
+        ficha: () => s.tokenId,
+        ponte: () => s.ponte,
+        avisos: () => s.avisos,
       }),
       fantasmaAgendado: false,
       oculta: false,

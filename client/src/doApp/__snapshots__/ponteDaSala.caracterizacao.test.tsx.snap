@@ -36,6 +36,7 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "applyDocumento",
   "applyCaravanMoves",
   "unlockAndOpenDoor",
+  "casas",
   "previaDoMundo",
   "mudarOMundo",
   "desfazerMudancaDoMundo",

@@ -126,6 +126,7 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
   `ComportaDoObjetoFicha.tsx` (aqui), da água escolhida (`AguaControls.tsx`), da porta e da luz (`PropertiesPanel.tsx`) e
   da sala (`painelDePropriedades/regiao.tsx`). Sem ninguém ligado, não aparece. O gás ainda não tem.
 - A seção "Abre e fecha" (`components/abreEFecha/AbreEFechaDoObjeto.tsx`, 26/12/2026) aparece nos objetos de `regras/abreEFecha/tabela.ts`; ligada, o seletor de Versão some (`MobiliaControls.tsx`), porque a versão é o aberto e o fechado.
+- A seção "Placa de pressão" (`components/placa/PlacaDoObjeto.tsx`, 29/12/2026) vem antes do "Ao acionar": feitio, quando funciona, quem pesa, esconder e som; a frase do alto diz se ela está solta ou afundada e quem está em cima. Desligada, o mestre escolhe o desenho (solta ou afundada). Com ela ligada o "Ao acionar" perde "Puxar de novo" e "só de perto" (`naPlaca` em `components/aoAcionar/OpcoesDoAcionavel.tsx`), porque as duas perguntas já estão respondidas na placa.
 - Na seção "Ao acionar" (`AoAcionarFicha.tsx`): "Acionar agora" (`AcionarAgora.tsx`, pela fachada `servicos/automacao.ts`;
   a frase do que fez sai de `regras/automacao/fraseDoFeito.ts`), "Outros eventos" e "Modelos" (`MenuDaFicha.tsx`, menu de
   ações com setas, Esc e o item indisponível esmaecido com o motivo; a caixa fica no fluxo da seção, logo embaixo do
@@ -168,6 +169,8 @@ Guia parcial, aberto em 18/12/2026 com o painel Objeto. Quem mexer noutra ficha 
 ## O cofre com conteúdo e senha (23/12/2026)
 - O cofre guarda coisas como o baú (`ehMobiliaComConteudo`, `lib/conteudoDoObjeto.ts`): a mesma ficha Conteúdo. No cofre e no baú, a seção Senha (`conteudo/SenhaDoObjetoFicha.tsx`) fica entre o que tem dentro e o "Ao abrir": Sem senha, Teclado ou Disco. A caixa e o barril não a têm: eles se quebram.
 - As opções (senha, dica, trava, erros e "Destravar") são as da porta, em `components/fechaduras/OpcoesDaSenha.tsx`; opção nova entra lá e vale para os dois.
+- ABRE COM (29/12/2026, `conteudo/ChaveDoObjetoFicha.tsx`): o que se abre aceita uma chave, o nome de um item, como na porta. O gaveteiro, o armário de evidências e a mesa de escritório usam esta mesma ficha, depois de ligado o "Guarda itens" (`conteudo/GuardaItens.tsx`).
+- As seções Quadro (`components/quadroDeInvestigacao/QuadroNaFicha.tsx`; o editor é uma janela que baixa na primeira abertura) e Extintor (`components/extintor/ExtintorNaFicha.tsx`) moram na mesma ficha do objeto.
 - Sem minigame (`abreSemJogo`: o cofre, e o baú com senha), o interruptor de "Ao abrir" vira "O jogador pode abrir".
 - Com um puzzle preso ao cofre ou ao baú, o puzzle é a tranca (`regras/puzzleNaTampa.ts`): a seção diz "Abre quando o puzzle for resolvido" e não oferece a senha. Resolvido, o objeto se abre como sempre; "Zerar progresso", na ficha do puzzle, tranca de novo.
 - "Fechar e repor" tranca de novo com a mesma senha. A cópia nasce fechada, sem os erros nem a trava (`objetoDeCopia`), e não leva o puzzle.

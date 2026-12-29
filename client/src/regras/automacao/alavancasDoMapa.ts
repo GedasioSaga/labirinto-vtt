@@ -8,7 +8,8 @@
  * Pura: só o mapa e os nomes de `nomes.ts`; sem React, Pixi, rede nem store.
  */
 import type { AutomacaoDoAcionavel, EfeitoDaAutomacao, MapData, TipoDeEfeito } from '../../types/map'
-import { objetoMudaOMundo } from '../mundoQueMuda'
+import { objetoComLista } from '../mundoQueMuda'
+import { ehPlaca, modoDaPlaca, placaLigada } from '../placa/estado'
 import { comMaiuscula, type GestoDoAcionavel } from './frases'
 import { gestoDoAcionavel, nomeDoAlvo, nomeDoObjeto, type NomesDeFora } from './nomes'
 import type { AcionavelNoMapa } from './toque'
@@ -18,6 +19,8 @@ export interface AcionavelDaCena {
   acionavel: AcionavelNoMapa
   nome: string
   gesto: GestoDoAcionavel
+  /** A placa de pressão que só vale enquanto há peso: a frase dela diz o que volta quando o peso sai. */
+  enquanto?: boolean
   automacao: AutomacaoDoAcionavel | undefined
 }
 
@@ -51,8 +54,9 @@ const NOME_DO_PINO = 'Alavanca'
 /** Todo acionável da cena, na ordem do mapa: os objetos primeiro, depois os pinos Alavanca. Todos os pisos. */
 export function acionaveisDaCena(map: MapData): AcionavelDaCena[] {
   const objetos = map.props
-    .filter((prop) => objetoMudaOMundo(prop.mobilia))
-    .map((prop): AcionavelDaCena => ({ acionavel: { tipo: 'objeto', id: prop.id }, nome: comMaiuscula(nomeDoObjeto(prop).nome), gesto: gestoDoAcionavel(prop.mobilia), automacao: prop.automacao }))
+    // A placa que só enfeita não aciona nada: não entra na lista.
+    .filter((prop) => objetoComLista(prop.mobilia) && (!ehPlaca(prop) || placaLigada(prop)))
+    .map((prop): AcionavelDaCena => ({ acionavel: { tipo: 'objeto', id: prop.id }, nome: comMaiuscula(nomeDoObjeto(prop).nome), gesto: gestoDoAcionavel(prop.mobilia), ...(ehPlaca(prop) ? { enquanto: modoDaPlaca(prop) === 'enquanto' } : {}), automacao: prop.automacao }))
   const pinos = map.pins
     .filter((pin) => pin.kind === 'alavanca')
     .map((pin): AcionavelDaCena => {

@@ -34,9 +34,9 @@ interface Linha {
 
 /** As linhas como textos (comparados um a um): o tique da vida troca o mapa a toda hora e a lista não refaz à toa. */
 function linhasDaCena(map: MapData, nomes: NomesDaFicha): string[] {
-  return acionaveisDaCena(map).map(({ acionavel, nome, gesto, automacao }) => {
+  return acionaveisDaCena(map).map(({ acionavel, nome, gesto, enquanto, automacao }) => {
     const ligada = (automacao?.efeitos.length ?? 0) > 0
-    const frase = ligada ? fraseDaLista(automacao, (efeito) => nomeDoAlvo(map, efeito, nomes), gesto) : SEM_LIGACAO
+    const frase = ligada ? fraseDaLista(automacao, (efeito) => nomeDoAlvo(map, efeito, nomes), gesto, enquanto) : SEM_LIGACAO
     const apagado = ligada && temAlvoApagado(map, automacao, nomes)
     return [acionavel.tipo, acionavel.id, nome, frase, ligada ? '1' : '', apagado ? '1' : ''].join(SEPARADOR)
   })

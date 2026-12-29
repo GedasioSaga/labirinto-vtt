@@ -85,7 +85,7 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   alcapao: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   armadilhaDeEspinhos: { rotulo: 'Versão', opcoes: [{ id: 'armada', nome: 'Armada' }, { id: 'recolhida', nome: 'Recolhida' }] },
   gaiolaSuspensa: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'abertaVazia', nome: 'Aberta vazia' }, { id: 'comOssos', nome: 'Com ossos' }] },
-  placaDePressao: { rotulo: 'Versão', opcoes: [{ id: 'quadrada', nome: 'Quadrada' }, { id: 'losango', nome: 'Losango' }, { id: 'afundada', nome: 'Afundada' }] },
+  placaDePressao: { rotulo: 'Versão', opcoes: [{ id: 'quadrada', nome: 'Quadrada' }, { id: 'losango', nome: 'Losango' }, { id: 'afundada', nome: 'Afundada' }, { id: 'losangoAfundado', nome: 'Losango afundado' }, { id: 'metal', nome: 'De metal' }, { id: 'metalAfundada', nome: 'De metal, afundada' }, { id: 'escondida', nome: 'Rente ao piso' }, { id: 'escondidaAfundada', nome: 'Rente, afundada' }] },
   escadaDeMao: { rotulo: 'Versão', opcoes: [{ id: 'encostada', nome: 'Encostada' }, { id: 'deitada', nome: 'Deitada' }] },
   correntePendurada: { rotulo: 'Versão', opcoes: [{ id: 'comGancho', nome: 'Com gancho' }, { id: 'comGrilhao', nome: 'Com grilhão' }] },
   portaoDeJaula: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
@@ -122,6 +122,12 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   cano: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'comValvula', nome: 'Com válvula' }] },
   saidaDeEsgoto: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'escorrendo', nome: 'Escorrendo' }] },
   // A comporta abre e fecha no meio do jogo (14/12/2026, `lib/agua/comporta.ts`): a outra versão fica pré-pintada.
+  // Os dois pares da cancela e o da ponte (29/12/2026): a 1ª versão de cada uma é o desenho de sempre.
+  cancelaListrada: {
+    rotulo: 'Versão',
+    opcoes: [{ id: 'abaixada', nome: 'Abaixada' }, { id: 'erguida', nome: 'Erguida' }, { id: 'deTrem', nome: 'De trem, abaixada' }, { id: 'deTremErguida', nome: 'De trem, erguida' }],
+  },
+  ponteLevadica: { rotulo: 'Versão', opcoes: [{ id: 'baixada', nome: 'Baixada' }, { id: 'erguida', nome: 'Erguida' }] },
   comporta: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }], trocaEmJogo: true },
   // ABRE E FECHA (26/12/2026, `regras/abreEFecha/tabela.ts`): o portão de antes é o aberto, e a jaula de antes, a do preso.
   ...(GRADES_QUE_ABREM

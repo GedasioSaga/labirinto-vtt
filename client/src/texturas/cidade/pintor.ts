@@ -9,7 +9,7 @@
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
 import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
-import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
+import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
 import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import { texturaDoCatalogo } from '../catalogo'
@@ -45,6 +45,9 @@ const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** O beiral que o programa põe em volta do telhado, em px do nível 0: o contorno entra encolhido para ele caber no lote. */
 const BEIRAL = 8
 const FORCA_DA_SOMBRA = 0.4
+/** Quanto a beira da rua da cidade escurece, e quanto o meio dela clareia. */
+const SARJETA = 0.2
+const MEIO_GASTO = 0.07
 const GUARDA_DE_TELHADOS = 40 * 1024 * 1024
 const GUARDA_DE_CHAO = 60
 const PEDRA = [168, 162, 150] as const
@@ -90,10 +93,6 @@ interface Azulejo {
   readonly caixa: Caixa
 }
 
-const suave = (a: number, b: number, t: number): number => {
-  const v = entre((t - a) / (b - a), 0, 1)
-  return v * v * (3 - 2 * v)
-}
 
 // Ruído de valor em tabela, com período de 256: basta para sujar borda e variar tom.
 const TABELA = Float32Array.from({ length: 65536 }, (_, i) => sorte(11, i) - 0.5)
@@ -300,6 +299,7 @@ export function criarPintor(): PintorDaCidade {
       const fx = entre(x - x0 - ix, 0, 1)
       const quanto = mistura(mistura(terra[k], terra[k + 1], fx), mistura(terra[k + L], terra[k + L + 1], fx), entre(y - y0 - iy, 0, 1))
       if (quanto <= 0.02) return
+      if (daRua[q] < 0) gastarARua(q, daRua[q], suave(0.02, 0.3, quanto))
       const n = ruido(x * 0.21, y * 0.21) * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
       const m = entre(quanto * 0.62 + n * 0.55 * Math.min(1, quanto * 2), 0, 0.86) * suave(-0.12, 0.16, daRua[q])
       if (m <= 0.004) return
@@ -307,6 +307,14 @@ export function criarPintor(): PintorDaCidade {
       const o = q * 4
       por(q, tinta[o] * 0.94, tinta[o + 1] * 0.94, tinta[o + 2] * 0.94, m)
     })
+  }
+
+  /** A sarjeta escura na beira da rua e o meio gasto de tanto pisar. Some longe das casas: na estrada ninguém calçou nada. */
+  function gastarARua(q: number, d: number, forca: number): void {
+    const sarjeta = SARJETA * suave(-0.38, -0.02, d) * forca
+    if (sarjeta > 0) por(q, 0, 0, 0, sarjeta)
+    const meio = MEIO_GASTO * suave(0.5, 1.6, -d) * forca
+    if (meio > 0) por(q, 255, 250, 238, meio)
   }
 
   function pintarPatio(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'patio' }>): void {

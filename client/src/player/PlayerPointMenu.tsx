@@ -88,6 +88,8 @@ export function PlayerPointMenu({ at, canWalk, onWalk, onClose }: PlayerPointMen
 export interface WalkHereItemProps {
   /** Há caminho pelas ruas que o jogador conhece; `false` = esmaecido, com o motivo, e não anda. */
   canWalk: boolean
+  /** O motivo, quando é uma peça à vista que barra ("A grade está fechada."); ausente = "Você não conhece o caminho". */
+  porque?: string
   onWalk(): void
 }
 
@@ -96,7 +98,7 @@ export interface WalkHereItemProps {
  * (`role="menu"`): hoje no `PlayerPointMenu`; com as ações no ponto, entra no
  * menu delas em vez de abrir um segundo menu no mesmo ponto.
  */
-export function WalkHereItem({ canWalk, onWalk }: WalkHereItemProps) {
+export function WalkHereItem({ canWalk, porque, onWalk }: WalkHereItemProps) {
   return (
     <button
       type="button"
@@ -108,7 +110,7 @@ export function WalkHereItem({ canWalk, onWalk }: WalkHereItemProps) {
       }}
     >
       Andar até aqui
-      {!canWalk && <span className="pp-point-menu__why">Você não conhece o caminho</span>}
+      {!canWalk && <span className="pp-point-menu__why">{porque ?? 'Você não conhece o caminho'}</span>}
     </button>
   )
 }

@@ -4,6 +4,7 @@ import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
 import type { CanhaoDaPagina } from './canhaoNaConexao'
 import type { ColheitaDaPagina } from './colheitaNaConexao'
 import type { AvisoDaPassagem } from './passagemNaConexao'
+import type { PecasDeUsoDaPagina } from './pecasDeUsoNaConexao'
 import type { VolanteDaPagina } from './volanteNaConexao'
 import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from './tremNaConexao'
 import type { ConversaNoBalcao } from './balcao'
@@ -287,7 +288,7 @@ export interface PlayerState {
    *
    * VEÍCULO: a recusa do "Subir" (`VehicleNotice`) sai no mesmo lugar.
    */
-  moveNotice?: { id: number; reason: MoveNoticeReason }
+  moveNotice?: { id: number; reason: MoveNoticeReason; /** A frase pronta, quando ela diz qual peça barra. */ texto?: string }
   /**
    * MODO BATALHA (B6): o host parou a ficha antes do que a prévia dele
    * contava — uma parede que ele não via barrou o caminho. O texto traz o
@@ -534,6 +535,8 @@ export interface PlayerState {
   colheita?: ColheitaDaPagina
   /** A GRADE, A JAULA E O PORTÃO: por que a última não se moveu (`passagemNaConexao.ts`). */
   passagem?: AvisoDaPassagem
+  /** AS PEÇAS QUE SE USAM (29/12/2026): o quadro aberto na tela dela, o último recado e o último apito do pórtico (`pecasDeUsoNaConexao.ts`). */
+  pecasDeUso?: PecasDeUsoDaPagina
   /** O VOLANTE: quem dirige o veículo em que ela está, e o que ela pode fazer (`volanteNaConexao.ts`). Ausente = o mestre nunca mandou. */
   volante?: VolanteDaPagina
   /** A VISTA DO JOGADOR (item 10): o retrato do prédio, o fundo da cena e as aberturas, já cortados para ela (`net/protocoloDaVista.ts`). */

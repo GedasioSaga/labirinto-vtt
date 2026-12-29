@@ -1,0 +1,287 @@
+/*
+ * O QUADRO GRANDE DA JOGADORA (29/12/2026): no meio do mapa à vista, ao lado do painel aberto. Por baixo da caixa de REAÇÃO e do botão
+ * dela (z-index 9 a 11 em `player.css`), que na batalha não podem esperar.
+ */
+.qj-fundo {
+  position: fixed;
+  inset: 0 0 0 var(--pp-painel-ocupa, 0px);
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  /* À direita, os botões da tela dela (som, mão, zoom) ficam por cima: o quadro acaba antes deles. */
+  padding: max(12px, calc(var(--pp-faixa-fundo, 0px) + 8px)) 76px 12px 20px;
+  background: rgba(9, 7, 5, 0.78);
+  transition: opacity 180ms ease;
+}
+
+:root:has(.pp-batalha-reacao-botao) .qj-fundo {
+  padding-bottom: 76px;
+}
+
+.qj-janela {
+  /* O que a janela gasta em altura fora da cortiça. */
+  --qj-resto: calc(max(12px, var(--pp-faixa-fundo, 0px) + 8px) + 132px);
+  display: grid;
+  gap: 8px;
+  width: min(100%, calc((100dvh - var(--qj-resto)) * 16 / 9));
+  color: var(--lb-color-parchment, #eceae4);
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.qj-janela:focus {
+  outline: none;
+}
+
+.qj-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qj-topo h2 {
+  margin: 0;
+  font: 400 21px/1.2 var(--lb-font-display, Georgia, serif);
+}
+
+.qj-topo .lb-colheita-dela__bt {
+  background: rgba(19, 19, 23, 0.9);
+}
+
+.qj-meio {
+  position: relative;
+}
+
+.qj-pe {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 42px;
+}
+
+.qj-pe > p {
+  flex: 1;
+  margin: 0;
+  color: var(--lb-color-parchment, #eceae4);
+  text-align: right;
+  text-wrap: balance;
+}
+
+.qj-bilhete {
+  display: flex;
+  flex: 1.4;
+  align-items: center;
+  gap: 10px;
+}
+
+.qj-bilhete label {
+  flex: none;
+}
+
+.qj-bilhete input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid rgba(236, 234, 228, 0.28);
+  border-radius: 8px;
+  background: rgba(19, 19, 23, 0.94);
+  color: inherit;
+  font: inherit;
+}
+
+.qj-bilhete input:focus-visible {
+  outline: 2px solid var(--lb-color-brass-bright, #f0be6c);
+  outline-offset: 1px;
+}
+
+.qj-bilhete input::placeholder {
+  color: var(--lb-color-parchment-dim, #b9b4a8);
+}
+
+.qj-bilhete button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* DE PERTO: por cima da cortiça, na mesma moldura. */
+.qj-perto {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 20px 24px 16px;
+  border-radius: 6px;
+  background: rgba(20, 12, 6, 0.72);
+  transition: opacity 160ms ease;
+}
+
+.qj-perto__papel {
+  box-sizing: border-box;
+  max-width: min(760px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 2px;
+  background: #f5f0e4;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  color: #2b2118;
+  font: 400 17px/1.5 var(--lb-font-sans, system-ui, sans-serif);
+  transition:
+    opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.qj-perto__papel p,
+.qj-perto__papel h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.qj-perto__papel--foto {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 14px 0;
+}
+
+.qj-perto__papel--foto > img {
+  display: block;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-width: 100%;
+  margin-bottom: 14px;
+  object-fit: contain;
+}
+
+.qj-perto__papel .lb-ficha__iniciais[data-tom] {
+  color: #4a3b2a;
+}
+
+.qj-perto__retrato .lb-ficha__iniciais[data-tom] {
+  font-size: inherit;
+}
+
+.qj-perto__papel--foto > .lb-ficha__iniciais[data-tom] {
+  display: grid;
+  place-items: center;
+  width: min(420px, 100%);
+  height: 260px;
+  margin-bottom: 14px;
+  background: #cfc5b1;
+  font-size: 64px;
+}
+
+.qj-perto__legenda {
+  flex: none;
+  padding-bottom: 14px;
+  text-align: center;
+}
+
+.qj-perto__papel--bilhete {
+  min-width: min(360px, 100%);
+  padding: 30px 32px 26px;
+  background: linear-gradient(180deg, #f0dc94, #ecd482);
+  font-size: 20px;
+}
+
+.qj-perto__papel--bilhete[data-dela] {
+  background: linear-gradient(180deg, #d5e2e4, #c6d6d9);
+}
+
+.qj-perto__texto {
+  white-space: pre-line;
+}
+
+.qj-perto__de {
+  padding-top: 12px;
+  color: #3d4a50;
+  font-weight: 600;
+  text-align: right;
+}
+
+.qj-perto__papel--cartao {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  min-width: min(480px, 100%);
+  padding: 34px 28px 26px;
+  background: linear-gradient(180deg, transparent 0 16px, rgba(158, 44, 32, 0.75) 16px 18px, transparent 18px), #ece3cd;
+}
+
+.qj-perto__retrato {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 148px;
+  height: 148px;
+  overflow: hidden;
+  background: #cdc2a9;
+  color: #4a3b2a;
+  font-size: 52px;
+  font-weight: 600;
+}
+
+.qj-perto__retrato img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qj-perto__sabe {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.qj-perto__sabe h3 {
+  font: 400 25px/1.2 var(--lb-font-display, Georgia, serif);
+}
+
+.qj-perto__acoes {
+  display: flex;
+  gap: 10px;
+}
+
+.qj-perto__acoes .lb-colheita-dela__bt:not(.lb-colheita-dela__bt--latao) {
+  background: rgba(19, 19, 23, 0.9);
+}
+
+@starting-style {
+  .qj-fundo,
+  .qj-perto {
+    opacity: 0;
+  }
+
+  .qj-janela {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+
+  .qj-perto__papel {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qj-janela,
+  .qj-perto__papel {
+    transition: opacity 160ms ease;
+  }
+
+  @starting-style {
+    .qj-janela,
+    .qj-perto__papel {
+      transform: none;
+    }
+  }
+}

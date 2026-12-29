@@ -8,7 +8,10 @@
  * A memória (o que ela já viu) fica no mestre e nunca vai no pacote.
  */
 import { comprimento, curto, varrerContorno, varrerLinha } from './contas.js'
-import { cantosDaCasa, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
+import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
+import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado } from './agua.js'
+import { naRota, portoDoEstado } from './porto.js'
+import { partesDaRua } from './ruas.js'
 
 export const ALCANCE_DOS_OLHOS = 24
 const RAIOS = 480
@@ -18,16 +21,29 @@ const VOLTA = Math.PI * 2
 const TRECHO_DO_MURO = 2
 const NADA = 0
 const PAREDE = -1
+/** Segura o passo, não o olho. */
+const MAR = -2
+/** Até esta fundura ela ainda molha o pé. */
+const DA_PE = 0.7
+/** Só a esta distância da beira a fundura vai medida; o resto do raso se calcula de cá, com a margem que ela viu. */
+const JUNTO_DA_BEIRA = 1.6
 
 const chaos = new WeakMap()
 
-/** O chão que segura olho e passo, em malha de meio quadrado: o número da casa na lista + 1, ou a muralha. */
+/** O chão que segura olho e passo, em malha de meio quadrado: o número da casa na lista + 1, a muralha ou o mar. */
 function chaoDoEstado(estado) {
   const guardado = chaos.get(estado)
   if (guardado) return guardado
   const M = { x0: 0, y0: 0, L: Math.ceil(estado.largura) * 2, A: Math.ceil(estado.altura) * 2 }
   M.m = new Int16Array(M.L * M.A)
-  estado.casas.forEach((c, i) => varrerContorno(M, cantosDaCasa(c), (q) => { M.m[q] = i + 1 }))
+  const campo = campoDoEstado(estado)
+  const partes = estado.ruas.map((r) => partesDaRua(estado, r))
+  if (campo) {
+    for (let j = 0, q = 0; j < M.A; j += 1) for (let i = 0; i < M.L; i += 1, q += 1) if (aguaEm(campo, (i + 0.5) / 2, (j + 0.5) / 2) > DA_PE) M.m[q] = MAR
+    for (const o of partes.flatMap((p) => p.obras)) varrerLinha(M, o.linha, o.largura / 2 + 0.2, (q) => { M.m[q] = NADA })
+  }
+  const casas = casasDoChao(estado)
+  casas.forEach((c, i) => varrerContorno(M, cantosDaCasa(c), (q) => { M.m[q] = i + 1 }))
   const muros = []
   for (const m of estado.muralhas) {
     const { torres, panos } = partesDaMuralha(estado, m)
@@ -39,11 +55,17 @@ function chaoDoEstado(estado) {
     }
     for (const t of torres) varrerContorno(M, Array.from({ length: 12 }, (_, k) => [t.x + Math.cos((k / 12) * VOLTA) * t.raio, t.y + Math.sin((k / 12) * VOLTA) * t.raio]), (q) => { M.m[q] = PAREDE })
   }
-  const ruas = estado.ruas.flatMap((r) => {
-    const linha = linhaDaRua(r).map((p) => p.map(curto))
+  const ruas = estado.ruas.flatMap((r, k) => partes[k].chao.flatMap((l) => {
+    const linha = l.map((p) => p.map(curto))
     return linha.slice(1).map((b, i) => ({ linha: emOrdem(linha[i], b), largura: r.largura, chao: r.chao }))
-  })
-  const chao = { M, muros, ruas }
+  }))
+  // Cada pedaço diz se ali a obra acaba: o desenho põe a ponta só onde ela acaba mesmo.
+  const obras = partes.flatMap((p) => p.obras.flatMap((o) => o.linha.slice(1).map((b, i) => {
+    const [a, pontas] = [o.linha[i], [i === 0, i === o.linha.length - 2]]
+    const linha = emOrdem(a.map(curto), b.map(curto))
+    return { tipo: o.tipo, linha, largura: o.largura, pontas: linha[0][0] === curto(a[0]) && linha[0][1] === curto(a[1]) ? pontas : pontas.reverse() }
+  })))
+  const chao = { M, muros, ruas, obras, casas, campo, margem: new Map() }
   chaos.set(estado, chao)
   return chao
 }
@@ -70,7 +92,7 @@ function olhar(estado, ficha, alcance) {
     while (t < alcance) {
       t += PASSO_DO_RAIO
       const v = naCasaDaMalha(M, ficha.x + dx * t, ficha.y + dy * t)
-      if (v === NADA) continue
+      if (v === NADA || v === MAR) continue
       if (v > 0) casas.add(v - 1)
       break
     }
@@ -85,6 +107,52 @@ function olhar(estado, ficha, alcance) {
   }
   return { vista, casas, ve }
 }
+
+/**
+ * A água dos quadrados que ela já viu. A fundura só vai medida colada na margem; do resto vai só que é água. Mandar a
+ * fundura do mar aberto contaria, pelo tom dele, que há uma ilha logo ali.
+ */
+function aguaConhecida(estado, { campo, margem: feitas }, pisado) {
+  const n = casasPorQuadrado(estado.largura, estado.altura)
+  const L = estado.largura
+  const margem = []
+  const fundo = []
+  for (const q of [...pisado].sort((a, b) => a - b)) {
+    let item = feitas.get(q)
+    if (!item) feitas.set(q, (item = medirQuadrado(campo, q % L, Math.floor(q / L), n)))
+    const { x, y, meio, numeros } = item
+    if (numeros) margem.push(...numeros)
+    else if (meio > 0) {
+      const k = fundo.length
+      if (k && fundo[k - 3] === y && fundo[k - 1] === x) fundo[k - 1] += 1
+      else fundo.push(y, x, x + 1)
+    }
+  }
+  return margem.length + fundo.length ? { cor: estado.agua.cor, ondas: estado.agua.ondas, margem: Int16Array.from(margem), fundo: Int16Array.from(fundo) } : null
+}
+
+/** Um quadrado: a distância do meio dele até a margem e, colado nela, os números que vão no pacote (ver `itemDaMargem`). */
+function medirQuadrado(campo, x, y, n) {
+  const meio = aguaEm(campo, x + 0.5, y + 0.5)
+  if (Math.abs(meio) > JUNTO_DA_BEIRA) return { x, y, meio, numeros: null }
+  const ds = Array.from({ length: n * n }, (_, k) => Math.round(aguaEm(campo, x + ((k % n) + 0.5) / n, y + (Math.floor(k / n) + 0.5) / n) * 256))
+  return { x, y, meio, numeros: [x, y, ...ds, beiraEm(campo, x + 0.5, y + 0.5)] }
+}
+
+/** Os barcos que estão à vista dela neste instante; de onde vêm e para onde vão, ninguém conta. */
+export function barcosQueElaVe(estado, ficha, t, alcance = ALCANCE_DOS_OLHOS) {
+  if (!estado.agua) return []
+  const { ve } = olhar(estado, ficha, alcance)
+  return portoDoEstado(estado).rotas.flatMap((rota) => {
+    const agora = naRota(rota, t)
+    if (!ve(agora.x, agora.y, 0.5)) return []
+    const depois = naRota(rota, t + INTERVALO_DOS_BARCOS)
+    return [{ peca: rota.peca, de: lugarDoBarco(agora), ate: lugarDoBarco(depois) }]
+  }).sort((a, b) => a.de.x - b.de.x || a.de.y - b.de.y)
+}
+/** De quanto em quanto tempo, em segundos, ela pergunta pelos barcos. */
+export const INTERVALO_DOS_BARCOS = 0.25
+const lugarDoBarco = ({ x, y, giro, anda }) => ({ x: curto(x), y: curto(y), giro: curto(giro), anda: curto(anda) })
 
 /** Memória vazia: tudo por conhecer. */
 export const semMemoria = () => ({ casas: new Set(), vistos: new Set(), pisado: new Set() })
@@ -104,7 +172,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   const chao = chaoDoEstado(estado)
   const { vista, casas, ve } = olhar(estado, ficha, alcance)
   const lembra = { casas: new Set(memoria.casas), vistos: new Set(memoria.vistos), pisado: new Set(memoria.pisado) }
-  for (const i of casas) lembra.casas.add(chaveDaCasa(estado.casas[i]))
+  for (const i of casas) lembra.casas.add(chaveDaCasa(chao.casas[i]))
   for (let y = Math.floor(ficha.y - alcance); y <= ficha.y + alcance; y += 1) for (let x = Math.floor(ficha.x - alcance); x <= ficha.x + alcance; x += 1) if (ve(x + 0.5, y + 0.5, 0)) lembra.pisado.add(y * estado.largura + x)
 
   const conhecidos = (lista, chave, visivel) => lista.filter((v) => {
@@ -135,8 +203,13 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
     pracas: conhecidos(estado.pracas, (p) => `praca|${p.p}`, ({ p }) => p.filter(([x, y]) => ve(x, y, 0.5)).length > p.length / 2).map((p) => p.p).sort((a, b) => antes(a[0], b[0])),
     ruas: conhecidos(chao.ruas, chaveDoTrecho, doMeio(0.4)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura),
     muralhas,
-    telhados: estado.casas.filter((c) => lembra.casas.has(chaveDaCasa(c))).map((c) => telhadoDaCasa(estado, c)).sort((a, b) => antes(a.cantos[0], b.cantos[0])),
+    telhados: chao.casas.filter((c) => lembra.casas.has(chaveDaCasa(c))).map((c) => telhadoDaCasa(estado, c)).sort((a, b) => antes(a.cantos[0], b.cantos[0])),
     enfeites: conhecidos(enfeites, (e) => chaveDoPonto(e.tipo, e), (e) => ve(e.x, e.y, 0.3)).sort((a, b) => a.x - b.x || a.y - b.y || (a.tipo < b.tipo ? -1 : 1)),
+  }
+  const agua = chao.campo ? aguaConhecida(estado, chao, lembra.pisado) : null
+  if (agua) {
+    pacote.agua = agua
+    pacote.obras = conhecidos(chao.obras, (o) => `${o.tipo}|${chaveDoTrecho(o)}`, (o) => doMeio(o.largura / 2 + 0.4)(o)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura)
   }
   return { pacote, memoria: lembra }
 }
@@ -145,10 +218,23 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
 
 const livre = (M, x, y) => [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]].every(([dx, dy]) => naCasaDaMalha(M, x + dx, y + dy) === NADA)
 
+/** O que segura o passo, para a página dela andar sem esperar a conta; não diz de quem é cada casa. */
+export function malhaDoPasso(estado) {
+  const { M } = chaoDoEstado(estado)
+  return { L: M.L, A: M.A, m: Uint8Array.from(M.m, (v) => (v === NADA ? 0 : 1)) }
+}
+
+/** Onde a ficha entra num mapa que ela não conhece: na praça, senão numa rua, senão no meio. */
+export function ondeElaNasce(estado) {
+  if (estado.pracas.length) return estado.pracas[0].p[0]
+  return estado.ruas.length ? linhaDaRua(estado.ruas[0])[0] : [estado.largura / 2, estado.altura / 2]
+}
+
 /** Um passo de um quadrado; casa, muro e a beira do mapa seguram. */
-export function andar(estado, ficha, dx, dy) {
+export const andar = (estado, ficha, dx, dy) => andarNaMalha(chaoDoEstado(estado).M, ficha, dx, dy)
+export function andarNaMalha(M, ficha, dx, dy) {
   const [x, y] = [ficha.x + dx, ficha.y + dy]
-  return livre(chaoDoEstado(estado).M, x, y) ? { x, y } : ficha
+  return livre(M, x, y) ? { x, y } : ficha
 }
 
 /** O quadrado livre mais perto de um ponto: onde a ficha nasce. */
@@ -160,13 +246,12 @@ export function lugarLivre(estado, x, y) {
 }
 
 /** Caminho a pé até um ponto, só pelo chão que ela já viu; `null` se não há. */
-export function caminhoAte(estado, memoria, ficha, x, y) {
-  const { M } = chaoDoEstado(estado)
-  const L = estado.largura
+export function caminhoNaMalha(M, pisado, ficha, x, y) {
+  const L = M.L / 2
   const chave = (i, j) => j * L + i
   const alvo = chave(Math.floor(x), Math.floor(y))
   const comeco = chave(Math.floor(ficha.x), Math.floor(ficha.y))
-  if (!memoria.pisado.has(alvo) || !livre(M, Math.floor(x) + 0.5, Math.floor(y) + 0.5)) return null
+  if (!pisado.has(alvo) || !livre(M, Math.floor(x) + 0.5, Math.floor(y) + 0.5)) return null
   const veio = new Map([[comeco, -1]])
   let fila = [comeco]
   while (fila.length && !veio.has(alvo)) {
@@ -175,7 +260,7 @@ export function caminhoAte(estado, memoria, ficha, x, y) {
       const [i, j] = [q % L, Math.floor(q / L)]
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const k = chave(i + dx, j + dy)
-        if (veio.has(k) || !memoria.pisado.has(k) || !livre(M, i + dx + 0.5, j + dy + 0.5)) continue
+        if (veio.has(k) || !pisado.has(k) || !livre(M, i + dx + 0.5, j + dy + 0.5)) continue
         // Na diagonal os dois lados têm de estar livres: a ficha não corta quina.
         if (dx && dy && (!livre(M, i + dx + 0.5, j + 0.5) || !livre(M, i + 0.5, j + dy + 0.5))) continue
         veio.set(k, q)

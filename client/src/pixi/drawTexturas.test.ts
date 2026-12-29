@@ -7,10 +7,12 @@
  * origem do mundo; a máscara de cada pintura é destruída quando sai.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Sprite, Texture, TilingSprite } from 'pixi.js'
-import type { Drawing, PinceladaDeTextura, Region } from '../types/map'
+import { Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { buildCaminhoShape, comTerreno } from '../lib/terrenoDoChao'
+import type { Drawing, FloorPiece, PinceladaDeTextura, Region } from '../types/map'
 import { esquecerTexturasDeFora, registrarTexturaDoPacote } from '../texturas/catalogo'
 import { createTexturasRenderer, ESPERA_DAS_TEXTURAS_MS, ladoDoLadrilhoNoMundo, vistaDaCamera, type EntradaDasTexturas } from './drawTexturas'
+import { criarTerrenoDoChao } from './terrenoDoChao'
 
 const MAPA = { width: 200, height: 200, grid: 64 }
 const pincel = (id: string, textura: string, x: number): PinceladaDeTextura => ({ id, tipo: 'pincel', textura, forca: 1, raio: 100, pontos: [{ x, y: 500 }] })
@@ -75,6 +77,33 @@ describe('texturas no palco', () => {
     expect(primeira.tilePosition.x).toBe(-primeira.position.x)
     expect(primeira.mask).toBeInstanceOf(Sprite)
     r.destruir()
+  })
+
+  it('o caminho que acabou de nascer aparece liso na hora, por cima dos outros, e sai quando a pintura dele chega', async () => {
+    const caminho = (id: string, y: number): FloorPiece => {
+      const shape = buildCaminhoShape([{ x: 0, y }, { x: 900, y }], 128, 64)
+      if (shape === null) throw new Error('caminho curto demais')
+      return comTerreno({ id, shape, op: 'add', modifiers: {} }, { material: 'cascalho', larguraEmCasas: 2, borda: 0, contaComoChao: false })
+    }
+    const terreno = criarTerrenoDoChao(falsos())
+    const lisos = (): number => terreno.camada.children.reduce((n, c) => n + (c instanceof Graphics ? c.context.instructions.length : 0), 0)
+    const comRuas = (...floor: FloorPiece[]) => terreno.atualizar({ cena: 'a', mapa: MAPA, floor, importadas: undefined })
+    const assentar = () => vi.advanceTimersByTimeAsync(1000)
+    comRuas(caminho('r1', 300))
+    expect(lisos()).toBe(1)
+    expect(terreno.camada.children[terreno.camada.children.length - 1]).toBeInstanceOf(Graphics)
+    await assentar()
+    expect(lisos()).toBe(0)
+    // Só a nova; a que já tem pintura, mudada de lugar, segue com a de antes até a outra chegar.
+    comRuas(caminho('r1', 400), caminho('r2', 900))
+    expect(lisos()).toBe(1)
+    await assentar()
+    expect(lisos()).toBe(0)
+    // O mesmo desenho com outro id não pinta de novo, e nada fica liso por cima dele.
+    comRuas(caminho('r1', 400), caminho('r3', 900))
+    await assentar()
+    expect(lisos()).toBe(0)
+    terreno.destruir()
   })
 
   it('na edição espera a mão parar; o mesmo conteúdo não repinta', async () => {

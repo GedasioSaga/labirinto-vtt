@@ -1,4 +1,6 @@
-# Referências da cidade
+# Referências das cidades
+
+## Cidade murada
 
 Fotos aéreas de cidades muradas que ainda estão de pé. Serviram só para olhar: nenhuma imagem entrou no protótipo nem
 está neste repositório.
@@ -19,5 +21,27 @@ O que saiu delas:
 - **Cor da mesma família:** os telhados variam de tom, não de cor. Um telhado de outra cor aqui e ali chama o olho.
 - **Muro com dois lados:** caminho livre por dentro, árvores e roças em tiras por fora.
 - **Torre com chapéu de ardósia:** parte das torres é coberta, em cone, e quebra a cor do barro.
+
+## Cidade costeira e arquipélago
+
+| Foto | Autor | Licença |
+| --- | --- | --- |
+| [Saint-Malo vista do sul](https://commons.wikimedia.org/wiki/File:Aerial_image_of_Saint-Malo_(view_from_the_south).jpg) | Carsten Steger | CC BY-SA 4.0 |
+| [Krämerbrücke, em Erfurt, da torre da igreja](https://commons.wikimedia.org/wiki/File:2018-03_EF_Kr%C3%A4merbr%C3%BCcke_von_%C3%84K.jpg) | Jannis Raabe | CC BY 4.0 |
+| [Burano, do avião](https://commons.wikimedia.org/wiki/File:Burano_from_air.jpg) | Abxbay | CC BY-SA 4.0 |
+| [Birgu, do alto](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Birgu,_in_2026_(first_angle).jpg) | Christian Camenzuli | CC BY-SA 4.0 |
+
+O que saiu delas:
+
+- **A água tem três tons:** clara na areia, viva no raso e escura no fundo, com manchas que não seguem a margem.
+- **A praia é uma faixa larga:** areia seca, areia molhada mais escura e só então a espuma.
+- **Pedra na ponta:** a língua de terra que entra no mar é falésia, com pedras soltas na frente e o farol em cima.
+- **O casario encosta no cais:** a parte mais apertada da cidade é a que olha para o porto.
+- **Um braço fecha o porto:** do lado de dentro dele a água é calma, e é ali que os barcos param.
+- **Ponte com casas:** duas fileiras de telhado e uma rua estreita no meio. De vez em quando falta uma casa, e dali se vê
+  a água.
+
+Burano e Birgu foram vistas com o desenho já pronto, para conferir. Batem com ele: a vila enche a ilha até a beira, e a
+muralha acompanha a costa com um caminho entre ela e o mar.
 
 Os telhados, os pisos, os objetos e as plantas das casas são os do próprio programa.
