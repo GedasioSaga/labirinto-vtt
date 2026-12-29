@@ -166,7 +166,7 @@ export function criarMesa(estadoInicial) {
     futuro.length = 0
   }
 
-  function gesto(r, { tipo = null, onde = null, dura = 620, texto }) {
+  function gesto(r, { tipo = null, onde = null, dura = 540, texto }) {
     if (r.estado === mesa.estado) {
       if (r.avisos.length) mesa.dizer(r.avisos.join(' '), 'ruim')
       return
