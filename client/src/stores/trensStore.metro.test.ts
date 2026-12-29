@@ -160,7 +160,7 @@ describe('o metrô com mapa de dentro', () => {
       useVidaStore.getState().definirFichasDosJogadores(new Set(['ana']))
       tiques(1)
       useAdventureStore.getState().desligarDentroDoTrem(METRO.id)
-      useToastStore.getState().toasts.findLast((t) => t.actions?.[0]?.label === 'Tirar todos')?.actions?.[0]?.run()
+      useToastStore.getState().toasts.filter((t) => t.actions?.[0]?.label === 'Tirar todos').at(-1)?.actions?.[0]?.run()
       expect(mapa().tokens.map((t) => t.id)).toEqual(['ana'])
       useTrensStore.getState().acelerar(METRO.id)
       useTrensStore.getState().acelerar(METRO.id)

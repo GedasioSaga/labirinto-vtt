@@ -5,7 +5,7 @@ import { Graphics, Point, Text, type Container } from 'pixi.js'
 import { createEmptyMap, setTipoDeMapa } from '../lib/mapFactory'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { ficha, sala, torre } from '../lib/__fixtures__/hazardTower'
-import type { MapData, Region, RegionPoint } from '../types/map'
+import type { MapData, Region, RegionPoint, Wall } from '../types/map'
 import type { CasaVista } from '../types/mapa/cidade'
 import type { EntradaDosNomes, MovimentoDasPilulas } from '../pixi/drawNomesDosLugares'
 import type { TrensNaPagina } from './conexao/tremNaConexao'
@@ -243,7 +243,7 @@ describe('PlayerView — nomes dos lugares', () => {
   it('quem já chega no túnel vê a pedra no primeiro quadro; a casa que toca a volta sai inteira, a de longe fica e a parede não risca a pedra', async () => {
     registro.semPintura = true
     const casa = (id: string, x: number): Region => ({ ...lugar(id, x, 100, x + 200, 300, ''), room: { shape: 'polygon', name: '', roof: true } })
-    const parede = { id: 'p', x1: 400, y1: 0, x2: 400, y2: 400, blocksMove: true, blocksSight: true, door: null, material: 'tijolo' as const, thickness: 'thick' as const }
+    const parede: Wall = { id: 'p', x1: 400, y1: 0, x2: 400, y2: 400, blocksMove: true, blocksLight: true, door: null, material: 'tijolo', thickness: 'thick' }
     // As casas leves da cidade: 160 x 200 px, com o meio em (x, 350).
     const leve = (x: number): CasaVista => ({ id: `leve-${x}`, c: [x / 40, 350 / 40, 0, 0, 0, 0] })
     const mapa: MapData = { ...CONTINENTE, regions: [casa('perto', 360), casa('longe', 700)], walls: [parede], casasVistas: [leve(420), leve(720)], gradeDasCasas: 40 }
