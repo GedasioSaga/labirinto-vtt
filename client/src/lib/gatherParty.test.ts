@@ -185,7 +185,7 @@ describe('ficha grande no pino (28/12/2026)', () => {
       expect(jaAqui, `lado ${lado}`).toBe(true)
     }
     // O carro de 4 por 2, deitado: o que conta é o retângulo dele, não o disco.
-    const objeto: Prop = { id: 'o', x: 0, y: 0, width: 4 * GRADE, height: 2 * GRADE, mobilia: 'carroAntigo' }
+    const objeto: Prop = { id: 'o', src: '', x: 0, y: 0, width: 4 * GRADE, height: 2 * GRADE, linkedMapPath: null, mobilia: 'carroAntigo' }
     const carro: Token = { ...ficha('carro', casa(2, 2), 4), rotation: 90, corpo: { objeto } }
     const { move: doCarro } = sozinha(carro)
     if (doCarro === undefined) throw new Error('o carro não veio')
