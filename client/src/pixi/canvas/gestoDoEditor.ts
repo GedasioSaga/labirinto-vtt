@@ -485,6 +485,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     },
     soltarComecoDoMarquee: () => {
       gesto.areaMarqueeStart = null
+      gesto.casaNoClique = false
       gesto.ctrlTokenPress = null
     },
     aoEscolherFichaRef,

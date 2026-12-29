@@ -182,7 +182,12 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam:
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
     if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua') escolher(null)
   }
-  dizer(textoDoGesto(gesto, resposta, abertasQueSairam))
+  const texto = textoDoGesto(gesto, resposta, abertasQueSairam)
+  dizer(texto)
+  // Com a Selecionar o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
+  if (texto !== '' && gesto.tipo !== 'ruasMudaram' && useMapStore.getState().activeTool === 'select') {
+    useToastStore.getState().push('info', texto.includes('Ctrl+Z') ? texto : `${texto} Ctrl+Z desfaz.`, undefined, { chave: 'cidade-gesto' })
+  }
   for (const aviso of resposta.avisos) useToastStore.getState().push('info', aviso, undefined, { chave: `cidade-${gesto.tipo}` })
 }
 

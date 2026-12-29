@@ -3,7 +3,7 @@ import { useDocumentosDoMestreStore } from '../../../components/documentos/docum
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { areaSelectionBounds, ctrlPressPicksToken, ctrlStartsMarquee } from '../../../lib/areaSelection'
 import { avisarCamadaTravada } from '../../../lib/avisoCamadaTravada'
-import { gestoNoPino } from '../../../lib/camadas/trava'
+import { camadaTravada, gestoNoPino } from '../../../lib/camadas/trava'
 import { carimboDestravado, carimboPorId } from '../../../lib/carimbos'
 import { seloDoPonto } from '../../../lib/desafios'
 import { donoTapado } from '../../../lib/donoTapado'
@@ -149,6 +149,10 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     }
   }
 
+  // CIDADE (P45): o telhado cobre o chão e a sala. O clique nele pega a casa, e o arrasto é o laço: nunca leva a grama debaixo.
+  const noTelhado = activeTool === 'select' && event.button === 0 && ctx.gestoDoBairro.telhadoNaSeta(worldPoint)
+  if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado) ctx.gestoDoBairro.soltarEscolhido()
+
   // Ctrl (Cmd) segurado: o laço de seleção abre mesmo em cima de sala,
   // caminho, pino ou zona — o mapa cheio quase não deixa vazio para
   // começar o retângulo. Em cima do que já está selecionado o gesto segue
@@ -163,7 +167,8 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
     const pressedOnSelected = ctrlHit ? selectionHas(selection, { kind: ctrlHit.kind, id: ctrlHit.id }) : false
     if (ctrlStartsMarquee(event, pressedOnSelected)) {
       const travada = camadaTravadaNoPiso(map, useMapStore.getState().pisoAtivo, worldPoint, ctx.pinosNoToque(map)) !== null
-      ctx.gesto.areaMarqueeClickItem = ctrlHit && !travada ? { kind: ctrlHit.kind, id: ctrlHit.id } : null
+      ctx.gesto.areaMarqueeClickItem = ctrlHit && !travada && !noTelhado ? { kind: ctrlHit.kind, id: ctrlHit.id } : null
+      ctx.gesto.casaNoClique = noTelhado && !event.shiftKey && camadaTravada(map, 'telhados') === null
       const fichaSobCtrl = ctrlHit?.kind === 'token' && !travada ? map.tokens.find((t) => t.id === ctrlHit.id) : undefined
       ctx.gesto.ctrlTokenPress =
         fichaSobCtrl !== undefined && ctrlPressPicksToken(event, canInteract(fichaSobCtrl))
@@ -324,6 +329,22 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
       ctx.updateCursor()
       return
     }
+  }
+
+  if (noTelhado) {
+    if (camadaTravada(map, 'telhados') !== null) {
+      ctx.gesto.mode = 'idle'
+      avisarCamadaTravada('telhados')
+    } else {
+      ctx.gesto.mode = 'area-marquee-drag'
+      ctx.gesto.areaMarqueeStart = worldPoint
+      ctx.gesto.areaMarqueeClickItem = null
+      ctx.gesto.casaNoClique = !event.shiftKey
+      ctx.gesto.ctrlTokenPress = null
+    }
+    ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+    ctx.updateCursor()
+    return
   }
 
   // Camada travada barra o GESTO, não só a seleção.

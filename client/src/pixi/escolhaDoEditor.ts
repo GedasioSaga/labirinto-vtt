@@ -225,7 +225,7 @@ export function criarEscolhaNoCanvas(dep: {
       if (activeTool === 'abismo' && dep.abismo.apagarEscolhido()) return
       if (activeTool === 'agua' && dep.agua.apagarEscolhida()) return
       if (activeTool === 'trilhos' && dep.trilhos.apagarEscolhido()) return
-      if (activeTool === 'bairro' && dep.bairro.apagarEscolhido()) return
+      if ((activeTool === 'bairro' || activeTool === 'select') && dep.bairro.apagarEscolhido()) return
       if (activeTool === 'poca' && dep.poca.apagarEscolhida()) return
       // Daqui em diante nada mudou: o retrato vale para o pino, a zona e o conjunto.
       const escolha = lerEscolhaDoEditor()

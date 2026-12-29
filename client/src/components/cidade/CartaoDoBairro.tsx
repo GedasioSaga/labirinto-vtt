@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { casaPeloNumero, casasAbertas } from '../../regras/cidade/abertas'
 import type { Ponto } from '../../regras/cidade/contas'
 import { TETO_DO_NOME } from '../../regras/cidade/gestos'
@@ -78,10 +79,10 @@ function ACidade({ casas, bairros }: { readonly casas: number; readonly bairros:
   )
 }
 
-function CartaoDeAgora() {
+/** O cartão da casa, da rua ou do bairro escolhido; sem nenhum, o `senao`. */
+function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   const map = useMapStore((s) => s.map)
   const escolhido = useFerramentaDoBairro((s) => s.escolhido)
-  const modo = useFerramentaDoBairro((s) => s.modo)
   const { cidade } = map
   if (escolhido?.tipo === 'casa') {
     const casa = casaPeloNumero(map, escolhido.n)
@@ -97,9 +98,26 @@ function CartaoDeAgora() {
     const doBairro = (c: CasaLeve): boolean => c[BAIRRO] === escolhido.id
     if (cidade !== undefined && bairro !== undefined) return <BairroEscolhido bairro={bairro} casas={cidade.casas.filter(doBairro).length + casasAbertas(map).filter((a) => doBairro(a.c)).length} />
   }
+  return <>{senao}</>
+}
+
+function CartaoDoModo() {
+  const map = useMapStore((s) => s.map)
+  const modo = useFerramentaDoBairro((s) => s.modo)
   if (modo === 'bairro') return <BairroNovo />
   if (modo === 'rua') return <CartaoDaRuaNova />
-  return <ACidade casas={(cidade?.casas.length ?? 0) + casasAbertas(map).length} bairros={cidade?.bairros.length ?? 0} />
+  return <ACidade casas={(map.cidade?.casas.length ?? 0) + casasAbertas(map).length} bairros={map.cidade?.bairros.length ?? 0} />
+}
+
+/** Com a Selecionar na mão (P45): o cartão do que ela pegou na cidade, ou o que a ficha mostraria sem isso. */
+export function CartaoDaSeta({ senao }: { readonly senao: ReactNode }) {
+  const tem = useFerramentaDoBairro((s) => s.escolhido !== null)
+  if (!tem) return <>{senao}</>
+  return (
+    <section className="lb-section" aria-label="Cidade">
+      <CartaoDoEscolhido senao={senao} />
+    </section>
+  )
 }
 
 export function CartaoDoBairro() {
@@ -111,7 +129,7 @@ export function CartaoDoBairro() {
     <section className="lb-section" aria-label="Bairro" aria-busy={fazendo}>
       <ModosDaCidade />
       <p className="lb-field__hint lb-cidade-recado" role="status">{fazendo ? 'Fazendo as casas...' : riscando ? DICA_DO_TRACADO : recado === '' ? DICAS[modo] : recado}</p>
-      <CartaoDeAgora />
+      <CartaoDoEscolhido senao={<CartaoDoModo />} />
     </section>
   )
 }

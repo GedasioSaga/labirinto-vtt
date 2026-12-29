@@ -482,7 +482,13 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
     const rect: AreaRect = { x1: ctx.gesto.areaMarqueeStart.x, y1: ctx.gesto.areaMarqueeStart.y, x2: worldPoint.x, y2: worldPoint.y }
     const gesture = classifyMarqueeGesture(rect, ctx.camera.scale, event.shiftKey)
     const store = useMapStore.getState()
-    if (gesture === 'click' && ctx.gesto.areaMarqueeClickItem !== null) {
+    if (gesture === 'click' && ctx.gesto.casaNoClique) {
+      // A casa é escolha exclusiva, como o papel e o pino: o resto solta.
+      if (store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
+      if (store.selectedPinId !== null) store.setSelectedPin(null)
+      if (store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
+      ctx.gestoDoBairro.escolherNaSeta(ctx.gesto.areaMarqueeStart)
+    } else if (gesture === 'click' && ctx.gesto.areaMarqueeClickItem !== null) {
       const item = ctx.gesto.areaMarqueeClickItem
       if (event.shiftKey) store.alternarNaSelecao(item)
       else store.setSelection(ctx.selectionOnClick(store.map, item))
@@ -567,6 +573,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   ctx.gesto.resizingPropSnapshot = null
   ctx.gesto.areaMarqueeStart = null
   ctx.gesto.areaMarqueeClickItem = null
+  ctx.gesto.casaNoClique = false
   ctx.gesto.ctrlTokenPress = null
   ctx.gesto.areaSelectionDragBefore = null
   ctx.gesto.tokenDragSnapshot = null
