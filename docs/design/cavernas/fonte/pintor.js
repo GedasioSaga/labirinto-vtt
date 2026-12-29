@@ -131,7 +131,9 @@ export function criarPintor({ objetos, ladrilhos }) {
         const X = ti * S + i
         const x = x0 + (i + 0.5) * passo
         const a = alt[q]
-        const some = suave(-1.95, -3.3, a)
+        const some = suave(-2.25, -3.3, a)
+        // No fundo do abismo a borda faz sombra em tudo: sem este alívio os patamares virariam um preto só.
+        const alivio = 1 - 0.6 * suave(-1.15, -1.5, a)
         const nx = (h[q] - h[q + 1]) * px
         const ny = (h[q] - h[q + N]) * px
         // A inclinação satura: pedra virada para a sombra fica escura, nunca preta.
@@ -154,7 +156,7 @@ export function criarPintor({ objetos, ladrilhos }) {
 
         const manchas = entre(0.5 + largo * 1.1 + fino * 0.5, 0, 1)
         // Pedra virada para a sombra ainda recebe a luz do chão: a dobra dela tem de aparecer.
-        const ambiente = (0.24 + m * 0.12 + 0.92 * sol) * (1 - (0.5 - m * 0.26) * sombra[q]) * (1 - (0.58 - m * 0.3) * oclusao[q]) * PENUMBRA
+        const ambiente = (0.24 + m * 0.12 + 0.92 * sol) * (1 - (0.5 - m * 0.26) * sombra[q] * alivio) * (1 - (0.58 - m * 0.3) * oclusao[q] * alivio) * PENUMBRA
         const aberto = (1 - 0.5 * sombra[q]) * (1 - 0.5 * oclusao[q]) * PENUMBRA
         claro[q] = aberto
         // Umidade: manchas escuras no chão e um brilho frio nas dobras viradas para a luz.
@@ -165,7 +167,7 @@ export function criarPintor({ objetos, ladrilhos }) {
         const lq = quente[q] * (0.35 + 0.75 * sol) * 1.15
         const lf = fria[q] * (0.35 + 0.75 * sol) * 0.95
         // Quanto mais fundo o andar, mais escuro; quanto mais dentro da rocha, mais ela se apaga: o olho fica na caverna.
-        const fundo = a < 0 ? 1 - 0.3 * suave(0, -1.1, a) : 1 + 0.05 * a
+        const fundo = a < 0 ? 1 - 0.3 * suave(0, -1.1, a) - 0.22 * suave(-1.2, -2.3, a) : 1 + 0.05 * a
         const longe = t * (1.12 - 0.5 * suave(0.6, 3, dentro[q])) + 1 - t
         for (let c = 0; c < 3; c += 1) {
           let v = mistura(mistura(tinta.chao[c], tinta.chao2[c], manchas), tinta.laje[c] * (0.94 + manchas * 0.12), alto) * veio * (1 - molha * 0.28) * fundo
@@ -223,13 +225,16 @@ export function criarPintor({ objetos, ladrilhos }) {
           const [tx, ty] = [ruido(x * 0.5, y * 0.5 + 9) * 1.6, ruido(x * 0.5 + 33, y * 0.5) * 1.6]
           gomo((x + tx) * 0.75, (y + ty) * 0.75, 17, 0.8)
           const placa = (qualGomo() % 97) / 97
-          const veio = 1 - suave(0.02, 0.2 + placa * 0.12, fendaDoGomo() + ruido(x * 4, y * 4) * 0.05 * fina)
-          const quenteAqui = Math.max(veio, suave(0.5, 0.02, l) * 0.85, suave(0.12, 0.42, ruido(x * 0.33 + 5, y * 0.33)) * 0.75)
+          // A lava corre em largos: onde ela passa a casca se abre, longe dali os veios são finos e meio apagados.
+          const corre = suave(-0.22, 0.34, ruido(x * 0.17 + 5, y * 0.17 + 40) + ruido(x * 0.6, y * 0.6 + 21) * 0.25)
+          const veio = (1 - suave(0.02, 0.1 + corre * 0.2 + placa * 0.05, fendaDoGomo() + ruido(x * 4, y * 4) * 0.05 * fina)) * (0.55 + corre * 0.45)
+          const mexe = 0.9 + ruido(x * 1.7, y * 1.7 + 8) * 0.28
+          const quenteAqui = Math.max(veio, suave(0.5, 0.02, l) * 0.9, corre * corre * (0.55 + placa * 0.2)) * mexe
           const cascaLuz = 0.8 + placa * 0.5 + ruido(x * 5, y * 5) * 0.3 * fina
           for (let c = 0; c < 3; c += 1) {
             const casca = [66, 38, 34][c] * cascaLuz
-            const brasa = quenteAqui < 0.6 ? mistura(casca, [198, 84, 38][c], quenteAqui / 0.6) : mistura([198, 84, 38][c], [246, 190, 104][c], (quenteAqui - 0.6) / 0.4)
-            cor[o + c] = mistura(cor[o + c], brasa * (1 - fundo * 0.3), cobre)
+            const brasa = quenteAqui < 0.6 ? mistura(casca, [198, 84, 38][c], quenteAqui / 0.6) : mistura([198, 84, 38][c], [255, 204, 116][c], Math.min(1, (quenteAqui - 0.6) / 0.4))
+            cor[o + c] = mistura(cor[o + c], brasa * (1 - fundo * [0.04, 0.16, 0.24][c]), cobre)
           }
         }
       }

@@ -74,16 +74,28 @@ function contarSaloes({ largura, altura, nivel }) {
 
 // -------------------------------------------------------------- peças das receitas
 
-/** Lugares para os salões, sem um encostar no outro. */
+/** Quantos lugares se sorteia por salão, e entre quantos que servem se escolhe. */
+const [TENTATIVAS, CANDIDATOS] = [160, 9]
+
+/** Lugares para os salões: dos que servem fica o mais longe dos outros, e a caverna ocupa o mapa inteiro. */
 function lugares({ dado }, quantos, [rMin, rMax], folga, ocupados = []) {
   const salas = []
-  for (let tenta = 0; salas.length < quantos && tenta < 2400; tenta += 1) {
-    const aperta = tenta < 500 ? 1 : salas.length > 3 && tenta > 900 ? 0 : tenta < 1400 ? 0.75 : 0.6
-    if (!aperta) break
-    const r = dado(rMin, rMax) * aperta
-    const achata = dado(0.72, 1)
-    const sala = { x: dado(MARGEM + r, LARGURA - MARGEM - r), y: dado(MARGEM + r * achata, ALTURA - MARGEM - r * achata), r, achata, giro: dado(-0.5, 0.5) }
-    if ([...ocupados, ...salas].every((s) => comprimento(s.x - sala.x, s.y - sala.y) > s.r + r + folga * aperta)) salas.push(sala)
+  for (let aperta = 1; salas.length < quantos && aperta > 0.55; ) {
+    const outras = [...ocupados, ...salas]
+    let melhor = null
+    let servem = 0
+    for (let tenta = 0; tenta < TENTATIVAS && servem < CANDIDATOS; tenta += 1) {
+      const r = dado(rMin, rMax) * aperta
+      const achata = dado(0.72, 1)
+      const sala = { x: dado(MARGEM + r, LARGURA - MARGEM - r), y: dado(MARGEM + r * achata, ALTURA - MARGEM - r * achata), r, achata, giro: dado(-0.5, 0.5) }
+      const vao = Math.min(LARGURA, ...outras.map((s) => comprimento(s.x - sala.x, s.y - sala.y) - s.r - r))
+      if (vao <= folga * aperta) continue
+      servem += 1
+      if (!melhor || vao > melhor.vao) melhor = { vao, sala }
+    }
+    if (melhor) salas.push(melhor.sala)
+    // Não coube mais nenhum: os próximos são menores e mais juntos, ou a conta já basta.
+    else aperta = salas.length > 5 ? 0 : aperta - 0.2
   }
   return salas
 }
@@ -292,7 +304,7 @@ const escolher = (dado, lista) => lista[Math.floor(dado() * lista.length)]
 function* mina(obra) {
   const { dado, faz } = obra
   faz(mudarAparencia(obra.estado, { rocha: dado() < 0.7 ? 'parda' : 'cinza', enrugada: 0.6, pedras: 0.6, plantas: 0.2, umidade: 0.15 }))
-  const salas = lugares(obra, 7, [8.5, 13], 7)
+  const salas = lugares(obra, 8, [9, 14], 6)
   for (const s of salas) {
     faz(porSalao(obra.estado, contornoDe(obra, s, 0.35), { colunas: 'poucas' }))
     yield
@@ -476,7 +488,7 @@ function* toca(obra) {
 function* cristal(obra) {
   const { dado, faz } = obra
   faz(mudarAparencia(obra.estado, { rocha: 'cristal', enrugada: 0.7, pedras: 0.5, plantas: 0.7, umidade: 0.45 }))
-  const salas = lugares(obra, 7, [10, 16], 5)
+  const salas = lugares(obra, 8, [11, 17], 5)
   const veio = dado(-0.7, 0.7)
   for (const s of salas) {
     s.achata = Math.min(0.66, s.achata)

@@ -26,14 +26,14 @@ export const FRIA = 8
 export const CANAIS = 9
 
 /** A distância até a beira é exata e cortada em 3 quadrados. */
-const CORTE = 3 * AMOSTRAS
+const CORTE = 3.75 * AMOSTRAS
 /** Folga das contas: a distância cortada mais o borrão, e depois a sombra que vem de longe. */
 const FOLGA_DA_BEIRA = CORTE + 4
 const FOLGA_DA_SOMBRA = 12
 export const ALCANCE = (FOLGA_DA_BEIRA + FOLGA_DA_SOMBRA) / AMOSTRAS
 
 /** Onde cada patamar do abismo começa (quadrados para dentro da boca) e quanto desce. Depois do último, o preto. */
-const PATAMARES = [[0, 0.9], [-1.25, 1], [-2.4, 1.5]]
+const PATAMARES = [[0, 0.85], [-1.1, 0.75], [-2.25, 0.7], [-3.35, 1.1]]
 /** Quanto a face de um degrau de chão ocupa, antes e depois da beira. */
 const FACE = [-0.3, 0.75]
 /** Rumo de onde a luz vem, o da sombra do programa (`lib/sombra`), e quanto a sombra se deita. */
@@ -239,7 +239,7 @@ export function criarCampo() {
         if (d > -0.06) alto += (ALTURA[5] - ALTURA[4]) * subida(d, costa)
         if (temAbismo) {
           const s = r.s[1][q]
-          const longe = 1 - suave(2.3, 2.95, -s)
+          const longe = 1 - suave(3, 3.7, -s)
           PATAMARES.forEach(([onde, desce], p) => {
             const t = s + (p ? ruido(x * 0.6 + p * 23, y * 0.6) * 1.1 + ruido(x * 1.9 + p * 11, y * 1.9) * 0.4 : 0) * longe - onde
             const v = 1 - suave(-0.38, 0.06, t)
