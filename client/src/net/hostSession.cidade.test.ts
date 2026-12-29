@@ -7,6 +7,7 @@ import { paintRevealBrush } from '../lib/concealBrush'
 import { filterMapForPlayer, planOfWholeMap } from '../lib/fogFilter'
 import { createEmptyMap } from '../lib/mapFactory'
 import { validateTokenMove } from '../lib/moveValidation'
+import { gravarQuintal, type PecaDoQuintal } from '../regras/cidade/blocoDoQuintal'
 import { caminho, mapaDeUmBairro } from '../regras/cidade/cidadeGrande.testkit'
 import { nomeDoLugar } from '../regras/cidade/paredes'
 import { ESCOLHAS_PADRAO } from '../regras/cidade/gestos'
@@ -132,6 +133,22 @@ describe('a cidade no fio da jogadora', () => {
     expect(casasNaTela(telaDaAna([comAna(inteira, PERTO)]))).toEqual(nomes(PERTO, ATRAS))
     expect(casasNaTela(telaDaAna([comAna(inteira, AQUI, 1)]))).toEqual([])
     expect([...(planOfWholeMap(inteira).casas?.keys() ?? [])].sort()).toEqual(nomes(PERTO, ATRAS, LA))
+  })
+
+  it('a zona oculta por cima da roça: o campo chega inteiro, como se ela não existisse, e o fundo da casa de lá não', () => {
+    const roca = (x: number, metade: -1 | 1): PecaDoQuintal => ({ tipo: 'roca', x, y: 9 + metade * 2, giro: 0, frente: 3, fundo: 4, planta: 1, metade })
+    const campo: PecaDoQuintal[] = [...[11, 13.8, 16.6].flatMap((x) => [roca(x, -1), roca(x, 1)]), { tipo: 'objeto', peca: 'copa1', x: 13, y: 13, giro: 0, tam: 1 }]
+    const horta: PecaDoQuintal = { tipo: 'objeto', peca: 'horta0', x: 7, y: 9, giro: 0, tam: 1 }
+    const bairros = cidadeCom([]).bairros.map((b) => ({ ...b, contorno: [[0, 0], [8, 0], [8, 20], [0, 20]] as const })) // as const: o ponto do contorno é um par
+    const mapa: MapData = { ...vazio, cidade: cidadeCom([], { bairros, quintal: gravarQuintal([...campo, horta]) }) }
+    const semHorta: MapData = { ...vazio, cidade: cidadeCom([], { bairros, quintal: gravarQuintal(campo) }) }
+    const zona = { id: 'z', name: 'Depósito', points: quadrado([14, 9], 2.6), revealed: false }
+    expect(telaDaAna([comAna(mapa, AQUI)]).quintalVisto).toEqual(mapa.cidade?.quintal)
+    expect(fioDaAna([comAna({ ...mapa, concealZones: [zona] }, AQUI)])).toEqual(fioDaAna([comAna(mapa, AQUI)]))
+    // A zona posta depois, com ela longe, também não corta a lembrança.
+    expect(telaDaAna([comAna(mapa, AQUI), comAna({ ...mapa, concealZones: [zona] }, LONGE)]).quintalVisto).toEqual(mapa.cidade?.quintal)
+    const naHorta = { ...zona, points: quadrado([6, 9], 1.5) }
+    expect(telaDaAna([comAna({ ...mapa, concealZones: [naHorta] }, AQUI)]).quintalVisto).toEqual(semHorta.cidade?.quintal)
   })
 
   it('a rua do bairro vai só até onde ela conhece, e em nenhuma situação da névoa sai com o id do mestre', () => {

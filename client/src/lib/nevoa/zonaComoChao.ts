@@ -217,7 +217,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
-    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido) }),
+    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, true) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
@@ -274,7 +274,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
   }
   const gradeDaCidade = map.cidade?.grade ?? map.grid
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
-    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido) ?? [])
+    const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? []) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
   }
   const lembrancaCortada = (r: PlanMemory): PlanMemory => ({

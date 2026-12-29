@@ -166,7 +166,7 @@ function cidadeForaDaZona(map: MapData, piso: number): MapData['cidade'] {
   if (map.cidade === undefined || piso !== 0) return map.cidade
   const zonas = faseDasZonasOcultas({ map: mapaDoPiso(map, piso), revealedToPlayer: () => false })
   if (zonas.zones.length === 0) return map.cidade
-  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone)
+  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone, true)
 }
 
 /** CIDADE (P30): sem as casas da sala secreta que continua fechada para `quem`. */
