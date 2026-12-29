@@ -278,8 +278,12 @@ export type Reversao =
    * `TurnosDaCena.jaCairam`. Desfazer = sai UMA entrada dela (a outra queda fica).
    */
   | { tipo: 'caiu'; tokenId: string }
-  /** A linha respondeu a queda ou derrubou quem estava de pé: Desfazer = a entrada de `TurnosDaCena.quedas` volta a `antes`. */
-  | { tipo: 'queda'; personagemId: string; antes: QuedaNaBatalha | null }
+  /**
+   * A linha mexeu na queda da peça "De pé": Desfazer = a entrada de `TurnosDaCena.quedas` volta a `antes` (ausente = a linha não
+   * a mudou). `segue`: a linha veio de uma queda já aberta (a resposta, a cobrança do turno, o fim), então desfazer a que a
+   * abriu desfaz esta antes (`linhasQueSeguemAQueda`, stores/batalha/desfazer.ts).
+   */
+  | { tipo: 'queda'; personagemId: string; antes?: QuedaNaBatalha | null; segue?: true }
 
 /** O combate de um personagem antes e depois da vez (as recargas que desceram, a reação que voltou, os lembretes). */
 export interface CombateNaVez {

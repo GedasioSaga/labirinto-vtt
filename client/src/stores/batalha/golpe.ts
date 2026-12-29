@@ -358,7 +358,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       if (selos !== undefined) novos.selos = selos
       const mexeuNaFicha = partes.length > 0
       // REQUISITOS B3: o alvo resolvido (o que esquivou também: o erro não tem dano) e o dano, no rastro (as partes vão na linha do golpe).
-      const rastreado = rastrear(novos, efeitos, partes, [{ antes: golpe, depois: novo }])
+      const rastreado = rastrear(sceneKey, novos, efeitos, partes, [{ antes: golpe, depois: novo }])
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
       // L2 (laboratório §3.2): o invocado agora pode reagir, então o dano depois da reação também tira do mapa quem caiu
@@ -409,7 +409,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       const atual = cenaDe(sceneKey) ?? cena
       const daFicha = reversaoDaFicha(personagemId, partes)
       // REQUISITOS B3: o dano livre também entra no rastro (o apanhou, a queda).
-      const rastreado = rastrear(atual.turnos, [{ tipo: 'dano', tokenId, valor: dado, saida: 'direto' }], daFicha)
+      const rastreado = rastrear(sceneKey, atual.turnos, [{ tipo: 'dano', tokenId, valor: dado, saida: 'direto' }], daFicha)
       // Invocação (decisão 9): o invocado que o dano levou a 0 sai do mapa e do bando.
       const caidos = semOsCaidos(mesa, sceneKey, rastreado.turnos)
       const semCaidos = caidos.partes.length === 0 ? caidos.turnos : comBandosEmDia(caidos.turnos, nomeDoBandoNa(caidos.turnos, mesa.personagens()))

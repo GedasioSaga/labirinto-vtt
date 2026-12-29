@@ -281,16 +281,20 @@ export function criarDifusaoNaSessao(ctx: ContextoDaDifusao) {
       if (world !== null) pruneDestinations(world)
       // MESA RETOMADA: a ponte pede a lista assim que a sala abre, antes de qualquer jogador; é o andar desse momento que eles lembram.
       if (world !== null) verAVoltaDaMesa(world)
+      // FICHA DESFEITA (E10): o Ctrl+Z tira a ficha do mapa e a posse fica guardada, para o Ctrl+Y devolvê-la à mesma
+      // pessoa. O painel só recebe a que existe em alguma cena: da que não existe, só haveria o id para mostrar.
+      const noMundo = world === null ? null : new Set([world.open, ...world.background].flatMap((scene) => scene.map.tokens.map((t) => t.id)))
       return [...players.values()]
         .sort((a, b) => a.joinedAt - b.joinedAt)
         .map((p) => {
+          const tokenIds = (ownership[p.playerId] ?? []).filter((id) => noMundo === null || noMundo.has(id))
           const info: PlayerInfo = {
             clientId: p.clientId,
             playerId: p.playerId,
             name: p.name,
-            status: statusOf(p.playerId),
+            status: tokenIds.length > 0 ? 'playing' : 'waiting',
             connected: p.clientId !== null,
-            tokenIds: [...(ownership[p.playerId] ?? [])],
+            tokenIds,
             visionRadius: baseRadiusFor(p.playerId),
             visionFactor: factorFor(p.playerId),
           }

@@ -8,6 +8,7 @@ import { cenaTemChao, foraDoChaoLivre } from '../lib/offFloor'
 import { relevoLigado } from '../lib/relevo'
 import { comTemaDoAndar, comTemaDoAndarEmTodos, temAndares, temaDoPiso } from '../lib/temasDoAmbiente'
 import { sceneMaps, useAdventureStore } from '../stores/adventureStore'
+import { irAoConjunto, trazerEMostrar, trazerNaCenaFechada } from '../stores/oQueFicouFora'
 import type { AdventureState, SceneListItem } from '../stores/aventura/estado'
 import type { MapStoreState } from '../stores/mapa/estado'
 import type { MapData } from '../types/map'
@@ -53,6 +54,10 @@ export function renderSceneSettings(ctx: ContextoDaConfiguracaoDaCena, sceneId: 
   if (sceneMap === undefined) return null
   const mudarFundo = (updater: (m: MapData) => MapData) => useAdventureStore.getState().updateBackgroundScene(sceneId, updater)
   const andarDoTema = aberta ? pisoAtivo : 0
+  const fechar = () => {
+    setConfiguringSceneId(null)
+    setConfiguringSecao(undefined)
+  }
   return (
     <SceneSettingsDialog
       sceneName={scenesPanel.find((scene) => scene.id === sceneId)?.name ?? sceneMap.name}
@@ -67,11 +72,23 @@ export function renderSceneSettings(ctx: ContextoDaConfiguracaoDaCena, sceneId: 
         temChao: cenaTemChao(sceneMap),
         onOffFloorChange: aberta ? setSceneOffFloor : (offFloor) => mudarFundo((m) => mapFactory.setSceneOffFloor(m, offFloor)),
       }}
-      // O mesmo tamanho das Configurações do mapa: a cena aberta pela ação da store (1 Ctrl+Z), a de fundo pelo cache.
+      // O mesmo tamanho das Configurações do mapa: 1 Ctrl+Z na cena aberta (a ação da store) e na de fundo (o histórico dela no cache).
       mapSize={{
         width: sceneMap.width,
         height: sceneMap.height,
-        onApply: aberta ? setMapSize : (width, height) => mudarFundo((m) => mapFactory.setMapSize(m, width, height)),
+        onApply: aberta
+          ? setMapSize
+          : (width, height) => useAdventureStore.getState().passoNaCenaDeFundo(sceneId, (m) => mapFactory.setMapSize(m, width, height)),
+        fora: {
+          mapa: sceneMap,
+          piso: aberta ? pisoAtivo : 0,
+          onIr: (conjunto) => {
+            // A janela cobre o mapa: ir até lá com ela aberta não mostraria nada.
+            fechar()
+            irAoConjunto(conjunto, aberta ? null : sceneId)
+          },
+          onTrazer: aberta ? trazerEMostrar : (itens) => trazerNaCenaFechada(sceneId, itens),
+        },
       }}
       mapType={{
         tipo: isContinente(sceneMap) ? 'continente' : 'normal',
@@ -106,10 +123,7 @@ export function renderSceneSettings(ctx: ContextoDaConfiguracaoDaCena, sceneId: 
           : undefined,
       }}
       secaoInicial={configuringSecao}
-      onClose={() => {
-        setConfiguringSceneId(null)
-        setConfiguringSecao(undefined)
-      }}
+      onClose={fechar}
     />
   )
 }

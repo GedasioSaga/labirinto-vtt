@@ -99,9 +99,9 @@ export function loanBadge(name: string, contrato: TokenContract): string {
 
 /**
  * Nome da ficha para o botão "Remover …", com o mesmo número da lista de
- * atribuir quando o nome repete na cena ("Alce 3"); o id só quando ela não
- * existe em cena nenhuma.
+ * atribuir quando o nome repete na cena ("Alce 3"); `null` quando ela não
+ * existe em cena nenhuma (desfeita com Ctrl+Z): não há nome para mostrar.
  */
-export function tokenName(tokens: RoomPanelToken[], tokenId: string): string {
-  return nomesDeAtribuir(tokens).get(tokenId) ?? tokenId
+export function tokenName(tokens: RoomPanelToken[], tokenId: string): string | null {
+  return nomesDeAtribuir(tokens).get(tokenId) ?? null
 }

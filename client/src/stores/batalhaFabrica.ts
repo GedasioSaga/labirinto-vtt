@@ -31,7 +31,7 @@ import type { Personagem } from '../lib/personagem'
 import type { DependenciasDaBatalha, InicioDaBatalha, BatalhaDaCena, AnuncioDaBatalha, BatalhaState } from './batalha/tipos'
 import { SEM_CAMINHOS, SEM_TRILHAS, CENA_NOVA, MESTRE, GASTO_ZERO, semACena, fichasDaMesa, comMudanca, cenasComOPersonagem, nomeDoTokenNa, personagemDoTokenNa, type LinhaNova } from './batalha/cena'
 import { trocarEquipeNaMesa, textoDaTrocaDeEquipe } from './batalha/naMesa'
-import { linhasDaDecisaoDe, reacoesComTecnicaDe, golpesDaReversao, linhasJuntoDe } from './batalha/desfazer'
+import { linhasDaDecisaoDe, linhasQueSeguemAQueda, reacoesComTecnicaDe, golpesDaReversao, linhasJuntoDe } from './batalha/desfazer'
 import { criarNucleo, maximosDaFadigaEmDia } from './batalha/nucleo'
 import { criarFormas } from './batalha/formas'
 import { criarSelos } from './batalha/selos'
@@ -354,29 +354,34 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
       const linha = cena?.registro.find((candidata) => candidata.id === linhaId)
       if (cena === undefined || linha === undefined || linha.desfeita !== undefined) return false
       if (autor.tipo === 'jogador' && (linha.autor.tipo !== 'jogador' || linha.autor.playerId !== autor.playerId || !TIPOS_QUE_O_JOGADOR_DESFAZ.has(linha.tipo))) return false
+      // A peça "De pé": a resposta da queda e o que ela cobrou saem antes da linha que derrubou a pessoa.
+      const desfazerComAQueda = (id: string): boolean => {
+        for (const seguinte of linhasQueSeguemAQueda(cenaDe(sceneKey)?.registro ?? [], id)) desfazerLinha(sceneKey, seguinte, autor)
+        return desfazerLinha(sceneKey, id, autor)
+      }
       // F2 (fatia B, Rapid Dash): a linha que nasceu junto (o 2º golpe) sai com esta.
       const juntas = linhasJuntoDe(linha.reversao).flatMap((id) => cena.registro.find((candidata) => candidata.id === id) ?? [])
       // Tipos de habilidade F1: desfazer o golpe desfaz ANTES as reações com técnica a ele (o custo de quem reagiu volta).
       const golpeIds = new Set([linha, ...juntas].flatMap((dela) => golpesDaReversao(dela.reversao)))
       if (golpeIds.size > 0) {
         for (const outra of cena.registro) {
-          if (outra.desfeita === undefined && reacoesComTecnicaDe(outra.reversao).some((parte) => golpeIds.has(parte.golpe.id))) desfazerLinha(sceneKey, outra.id, autor)
+          if (outra.desfeita === undefined && reacoesComTecnicaDe(outra.reversao).some((parte) => golpeIds.has(parte.golpe.id))) desfazerComAQueda(outra.id)
         }
       }
-      for (const junta of [...juntas].reverse()) desfazerLinha(sceneKey, junta.id, autor)
+      for (const junta of [...juntas].reverse()) desfazerComAQueda(junta.id)
       // Construtor C6: desfazer o pedido da forma desfaz antes a decisão do mestre que veio dele (o Desfazer volta tudo).
-      for (const decisao of linhasDaDecisaoDe(cena.registro, linha.reversao)) desfazerLinha(sceneKey, decisao, autor)
+      for (const decisao of linhasDaDecisaoDe(cena.registro, linha.reversao)) desfazerComAQueda(decisao)
       // Explorador 26/11/2026, bug 6: as linhas automáticas do começo da vez (Fim da vez, Condições, Recarga) saem antes
       // dela, da mais nova para a mais velha; ficavam de pé e o "Passar a vez" seguinte aplicava tudo de novo.
       if (linha.reversao.tipo === 'vez') {
-        for (const junta of [...(linha.reversao.juntas ?? [])].reverse()) desfazerLinha(sceneKey, junta, autor)
+        for (const junta of [...(linha.reversao.juntas ?? [])].reverse()) desfazerComAQueda(junta)
       }
-      if (!desfazerLinha(sceneKey, linhaId, autor)) return false
+      if (!desfazerComAQueda(linhaId)) return false
       // Conserto das fichas F1 (bug 2): o Desfazer da vez desfaz junto os "Não reagiu" que a virada dela escreveu,
       // do mais novo para o mais velho. O já desfeito fica como está. (Bug 3: a vez guarda só o que ela mudou, então
       // o "Não reagiu" desfeito sozinho antes não volta com ela.)
       if (linha.reversao.tipo === 'vez') {
-        for (const fechado of [...(linha.reversao.fechados ?? [])].reverse()) desfazerLinha(sceneKey, fechado, autor)
+        for (const fechado of [...(linha.reversao.fechados ?? [])].reverse()) desfazerComAQueda(fechado)
       }
       return true
     },

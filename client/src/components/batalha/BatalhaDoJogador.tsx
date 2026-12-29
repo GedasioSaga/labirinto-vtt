@@ -536,8 +536,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   // A peça "De pé": a ficha dele que caiu a 0 e espera a resposta; e quem está de pé com 0 de vida não tomba no mapa.
   const responderQueda = conexao.queda
   const perguntasDaQueda = useMemo(
-    () => (responderQueda === undefined ? [] : quedasDoRecorte({ combates: estado.meus, meus, sistema, selos: selosQueSomam, nomeDe, comNome: operaComoMestre || (estado.meus?.length ?? 0) > 1 })),
-    [responderQueda, estado.meus, meus, sistema, selosQueSomam, nomeDe, operaComoMestre],
+    () => (responderQueda === undefined ? [] : quedasDoRecorte({ combates: estado.meus, meus, emprestadas: aliados, sistema, selos: selosQueSomam, nomeDe, comNome: operaComoMestre || (estado.meus?.length ?? 0) > 1 })),
+    [responderQueda, estado.meus, meus, aliados, sistema, selosQueSomam, nomeDe, operaComoMestre],
   )
   const segura = useCallback((tokenId: string) => estado.cartas.some((carta) => carta.tokenId === tokenId && carta.selos?.some((selo) => selo.nome === NOME_DO_DE_PE) === true), [estado.cartas])
 

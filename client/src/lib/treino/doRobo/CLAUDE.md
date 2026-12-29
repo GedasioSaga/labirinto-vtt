@@ -12,7 +12,7 @@ As camadas, de baixo para cima (cada uma só importa as de baixo; nenhuma import
 - `apoio.ts`: cura, reviver, forma, ajuda, dissipar e comando.
 - `liberacao.ts`: o preparo que libera o golpe e os golpes que sobem na frente.
 - `mapa.ts`: salto, terreno, muralha, armadilha, o andar até o alvo e o do apoio.
-- `queda.ts`: a resposta do robô a "Você caiu. Ativar X?" (a peça "De pé"; opção `queda`): tenta cada técnica da pergunta e por fim "Cair".
+- `queda.ts`: a resposta do robô a "Você caiu. Ativar X?" (a peça "De pé"; opção `queda`): tenta cada técnica da pergunta e por fim "Cair". Só espera quem segue na ordem (`perguntasDaQueda`).
 - `vez.ts`: a leitura da carta (`lerACarta`) e a lista do que tentar na vez (`vezDoRobo`).
 
 Os testes continuam ao lado do `robo.ts` (`robo*.test.ts`, `lutaAutomatica*.test.ts`, `cemLutas.test.ts`). O robô não olha id aleatório para decidir: a mesma semente dá a mesma luta. Mudança aqui muda o balanceador e o duelo do Lobby (o `doDuelo/recalculo.ts` lê o dano do robô).

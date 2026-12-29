@@ -51,7 +51,7 @@ describe('NewDungeonMap', () => {
       setter?.call(largura, '2000')
       largura.dispatchEvent(new Event('input', { bubbles: true }))
     })
-    expect(aviso()).toBe('O mapa tem no máximo 500 casas de lado.')
+    expect(aviso()).toBe('O mapa tem no máximo 500 casas de lado. Acima disso ele pesa demais para você e para os jogadores.')
     // Sem `max`, o navegador não barra o envio (rangeOverflow era o que impedia o mapa de nascer).
     expect(largura.validity.valid).toBe(true)
     act(() => {

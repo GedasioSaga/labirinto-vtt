@@ -583,9 +583,9 @@ export type EfeitoDaBatalha =
   /**
    * F3 (fatia T): a forma ligou. `imagem` = a da forma, se o dono quis trocar.
    * `numeros` (a prévia: "FOR 160 → 220") só sai a quem é dono ou aliado do
-   * token (`efeitosParaJogador`); ausente = só o nome.
+   * token (`efeitosParaJogador`); ausente = só o nome. `dePe` = não é forma: a técnica da queda, sem Transformação, segurou a pessoa.
    */
-  | { seq: number; tipo: 'transformacao'; tokenId: string; forma: string; imagem: string | null; numeros?: readonly NumeroDaForma[] }
+  | { seq: number; tipo: 'transformacao'; tokenId: string; forma: string; imagem: string | null; numeros?: readonly NumeroDaForma[]; dePe?: true }
   /** F3 (fatia T): desfez a forma (ação livre). Texto curto sobre o token. */
   | { seq: number; tipo: 'forma'; tokenId: string; forma: string; ligou: false }
   /** F3 (fatia T): um selo acabou ("ATORDOADO ACABOU"). */

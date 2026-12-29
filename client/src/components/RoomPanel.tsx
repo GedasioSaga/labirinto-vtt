@@ -682,12 +682,16 @@ export function PlayerName({ player }: { player: PlayerInfo }) {
  * logo antes.
  */
 export function TokenChips({ player, tokens, onUnassign }: { player: PlayerInfo } & Pick<PlayerAdminProps, 'tokens' | 'onUnassign'>) {
-  if (player.tokenIds.length === 0) return null
+  // A ficha que saiu de todas as cenas (dada e desfeita) não tem nome nem o que tirar: fica sem chip.
+  const fichas = player.tokenIds.flatMap((tokenId) => {
+    const name = tokenName(tokens, tokenId)
+    return name === null ? [] : [{ tokenId, name }]
+  })
+  if (fichas.length === 0) return null
   return (
     <div className="lb-player__line lb-player__line--fichas">
       <span className="lb-player__tokens">
-        {player.tokenIds.map((tokenId) => {
-          const name = tokenName(tokens, tokenId)
+        {fichas.map(({ tokenId, name }) => {
           const contrato = player.loans?.[tokenId]
           const remover = `Remover ${name}`
           return (

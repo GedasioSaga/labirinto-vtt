@@ -308,7 +308,7 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
     case 'reageComoSempre':
       return fraseDoReageComoSempre(peca.sugerida)
     case 'dePe':
-      return fraseDoDePe(peca, (atributoId) => nomeDoAtributoNaFrase(atributoId, ficha))
+      return fraseDoDePe(peca, (atributoId) => nomeDoAtributoNaFrase(atributoId, ficha), !peca.cansa && mecanica.limite.overload === true && mecanica.pecas?.some((outra) => outra.tipo === 'transformacao') !== true)
   }
 }
 
