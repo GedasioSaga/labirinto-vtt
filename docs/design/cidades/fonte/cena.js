@@ -4,11 +4,13 @@
  */
 import { cantosDoRetangulo, sorte } from './contas.js'
 import { aguaMudada, campoConhecido, campoDoEstado } from './agua.js'
-import { casasDoChao, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telhadoDaCasa, tracosDaMuralha } from './cidade.js'
+import { casasDoChao, ehEscavada, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telhadoDaCasa, tracosDaMuralha } from './cidade.js'
 import { portoDoEstado } from './porto.js'
 import { quintais } from './quintal.js'
 import { partesDaRua } from './ruas.js'
 import { caixasDeHoje, cenaDeHoje } from './hoje/cenaDeHoje.js'
+import { caixasDoAlto, relevoDaCena } from './altas/cenaDoAlto.js'
+import { relevoDoPacote } from './altas/vistaDoAlto.js'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
@@ -21,7 +23,7 @@ export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura,
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
 /** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
-const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && a.casas.length === b.casas.length
+const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length
   && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
   && a.bairros.length === b.bairros.length && a.bairros.every((v, i) => v.contorno === b.bairros[i].contorno && v.escolhas.patio === b.bairros[i].escolhas.patio)
 
@@ -51,6 +53,9 @@ function telhadoDaCena(estado, casa, paletas) {
 export function cenaDoMestre(estado, { semQuintal = false } = {}) {
   if (estado.tema) return cenaDeHoje(estado)
   const paletas = new Map(estado.bairros.map((b) => [b.id, b.paleta]))
+  const enfeites = semQuintal ? [] : quintaisDoEstado(estado)
+  // A casa escavada fechada não tem telhado: dela só se vê a fachada, que vai no relevo.
+  const comTelhado = estado.relevo ? casasDoChao(estado).filter((c) => !ehEscavada(c) || estaAberta(c)) : casasDoChao(estado)
   return {
     largura: estado.largura,
     altura: estado.altura,
@@ -60,21 +65,23 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
       const { torres, portoes } = partesDaMuralha(estado, m)
       return { linhas: tracosDaMuralha(estado, m), largura: m.largura, torres, portoes }
     }),
-    telhados: casasDoChao(estado).map((c) => telhadoDaCena(estado, c, paletas)),
-    enfeites: semQuintal ? [] : quintaisDoEstado(estado),
+    telhados: comTelhado.map((c) => telhadoDaCena(estado, c, paletas)),
+    enfeites,
     ...(estado.agua ? { obras: estado.ruas.flatMap((r) => partesDaRua(estado, r).obras), agua: { cor: estado.agua.cor, ondas: estado.agua.ondas, campo: campoDoEstado(estado) } } : null),
+    ...(estado.relevo ? { relevo: relevoDaCena(estado, enfeites) } : null),
   }
 }
 
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
-/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a água da cena anterior. */
+/** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { cor, ondas, margem, fundo } = agua
-  const igual = antes && antes.de && mesmosNumeros(antes.de.margem, margem) && mesmosNumeros(antes.de.fundo, fundo)
-  return { ...seca, obras, agua: { cor, ondas, campo: igual ? antes.campo : campoConhecido(agua, largura, altura), de: { margem, fundo } } }
+  const daAgua = antes && antes.agua
+  const igual = daAgua && daAgua.de && mesmosNumeros(daAgua.de.margem, margem) && mesmosNumeros(daAgua.de.fundo, fundo)
+  return { ...seca, obras, agua: { cor, ondas, campo: igual ? daAgua.campo : campoConhecido(agua, largura, altura), de: { margem, fundo } } }
 }
 
 /** As mansardas de um telhado: duas aguinhas viradas para fora, no meio da descida. */
@@ -145,12 +152,13 @@ export function caixasMudadas(antes, depois) {
   if (antes.tema || depois.tema) return caixasDeHoje(antes, depois)
   if (!antes.agua !== !depois.agua || (antes.agua && antes.agua.cor !== depois.agua.cor)) return null
   const daAgua = antes.agua && antes.agua.campo !== depois.agua.campo ? aguaMudada(antes.agua.campo, depois.agua.campo, QUARTEIRAO_DA_AGUA) : []
-  if (!daAgua) return null
+  const doAlto = antes.relevo || depois.relevo ? caixasDoAlto(antes.relevo, depois.relevo) : []
+  if (!daAgua || !doAlto) return null
   const deAntes = new Set(antes.telhados)
   const iguais = new Set(depois.telhados.filter((t) => deAntes.has(t)))
   const a = coisasDaCena(antes, iguais)
   const b = coisasDaCena(depois, iguais)
-  const mudou = [...daAgua]
+  const mudou = [...daAgua, ...doAlto]
   for (const [chave, caixa] of a) if (!b.has(chave)) mudou.push(caixa)
   for (const [chave, caixa] of b) if (!a.has(chave)) mudou.push(caixa)
   return mudou

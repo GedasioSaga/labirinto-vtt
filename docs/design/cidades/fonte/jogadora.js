@@ -3,6 +3,7 @@
  * `vistaDaJogadora`, que a conta faz no lugar do mestre; daqui só sai onde a ficha está. O passo não espera a conta: a
  * página tem a malha do que segura a ficha.
  */
+import { portaNaRocha } from './altas/vistaDoAlto.js'
 import { dentroDoContorno, entre } from './contas.js'
 import { paredesDoPacote } from './hoje/vistaDeHoje.js'
 import { INTERVALO_DOS_BARCOS, andarNaMalha, caminhoNaMalha } from './vista.js'
@@ -180,7 +181,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   /** Um clique: casa responde que está trancada (qualquer casa); chão conhecido leva a ficha até lá. */
   function tocar(x, y) {
     if (!pacote) return
-    if (telhados.some((t) => dentroDoContorno(t.cantos, x, y))) {
+    if (telhados.some((t) => dentroDoContorno(t.cantos, x, y)) || portaNaRocha(pacote.relevo, x, y)) {
       dizer('Trancada.')
       return
     }

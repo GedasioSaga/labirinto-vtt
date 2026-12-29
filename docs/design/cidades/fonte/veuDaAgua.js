@@ -9,6 +9,8 @@ import { entre } from './contas.js'
 const LONGE_DEMAIS = 1.4
 /** Casas da janela em que se pergunta se há água à vista. */
 const SONDAS = 14
+/** De quanto em quanto se pergunta à placa de vídeo se o programa ficou pronto, em ms. */
+const ESPERA_DA_PLACA = 40
 
 const VERTICE = `#version 300 es
 void main() {
@@ -109,28 +111,34 @@ void main() {
   saida = soma * smoothstep(${LONGE_DEMAIS.toFixed(1)}, 0.7, porPixel);
 }`
 
-export function criarVeuDaAgua() {
+/** `aoFicarPronta`: a primeira água já pode se mexer, e a tela precisa de um quadro novo. */
+export function criarVeuDaAgua(aoFicarPronta) {
   const tela = document.createElement('canvas')
-  // Placa emulada pela CPU engasgaria a página inteira por causa de um enfeite.
-  const gl = tela.getContext('webgl2', { alpha: true, antialias: false, depth: false, failIfMajorPerformanceCaveat: true })
-  const recorte = document.createElement('canvas').getContext('2d')
+  let gl = null
+  let recorte = null
   let agua = null
   let onde = null
-  let programa = gl && ligar()
-  if (gl) {
+  let programa = null
+
+  return { trocar, desenhar, aVista }
+
+  /** A placa de vídeo só é chamada na primeira cidade com água: abrir a página numa cidade seca não paga por ela. */
+  function abrir() {
+    // Placa emulada pela CPU engasgaria a página inteira por causa de um enfeite.
+    gl = tela.getContext('webgl2', { alpha: true, antialias: false, depth: false, failIfMajorPerformanceCaveat: true })
+    recorte = document.createElement('canvas').getContext('2d')
+    if (!gl) return
     tela.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()
       programa = null
     })
-    tela.addEventListener('webglcontextrestored', () => {
-      programa = ligar()
-      if (agua) subir()
-    })
+    tela.addEventListener('webglcontextrestored', ligar)
+    ligar()
   }
 
-  return { trocar, desenhar, aVista }
-
   function ligar() {
+    // Perguntar cedo demais pelo programa para a página até ele ficar pronto: com a extensão, espera-se sem parar nada.
+    const extensao = gl.getExtension('KHR_parallel_shader_compile')
     const p = gl.createProgram()
     for (const [tipo, codigo] of [[gl.VERTEX_SHADER, VERTICE], [gl.FRAGMENT_SHADER, FRAGMENTO]]) {
       const s = gl.createShader(tipo)
@@ -139,7 +147,16 @@ export function criarVeuDaAgua() {
       gl.attachShader(p, s)
     }
     gl.linkProgram(p)
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null
+    const esperar = () => {
+      if (gl.isContextLost()) return
+      if (extensao && !gl.getProgramParameter(p, extensao.COMPLETION_STATUS_KHR)) setTimeout(esperar, ESPERA_DA_PLACA)
+      else aprontar(p)
+    }
+    esperar()
+  }
+
+  function aprontar(p) {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return
     gl.useProgram(p)
     onde = Object.fromEntries(['campo', 'obras', 'margem', 'malha', 'canto', 'passo', 'porPixel', 'altura', 't', 'ondas'].map((n) => [n, gl.getUniformLocation(p, n)]))
     ;['campo', 'obras', 'margem'].forEach((nome, k) => {
@@ -150,7 +167,10 @@ export function criarVeuDaAgua() {
       gl.uniform1i(onde[nome], k)
     })
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
-    return p
+    programa = p
+    if (!agua) return
+    subir()
+    aoFicarPronta()
   }
 
   /** `{ cor, ondas, campo?, espuma? }`: sem campo, a costa é a de antes. `null` seca. */
@@ -158,7 +178,8 @@ export function criarVeuDaAgua() {
     if (!nova) agua = null
     else {
       agua = { ...agua, ...nova }
-      if (nova.campo && programa) subir()
+      if (nova.campo && !gl) abrir()
+      else if (nova.campo && programa) subir()
     }
   }
   function subir() {
