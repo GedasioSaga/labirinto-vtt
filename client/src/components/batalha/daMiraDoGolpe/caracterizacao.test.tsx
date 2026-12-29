@@ -135,7 +135,7 @@ describe('a área num ponto pelo mapa (29/12/2026)', () => {
     for (const [col, row] of [[7, 4], [6, 5]] as const) {
       act(() => raiz.querySelector<HTMLElement>(`[role="gridcell"][id$="-${col}-${row}"]`)?.click())
       const pelaGrade = escolhida()
-      act(() => raiz.querySelector<HTMLElement>('[role="gridcell"][id$="-2-8"]')?.click())
+      act(() => raiz.querySelector<HTMLElement>('[role="gridcell"][id$="-5-8"]')?.click())
       expect(escolhida()).not.toEqual(pelaGrade)
       clicarNoMapa(col, row)
       expect([escolhida(), pelaGrade.centro], `${col},${row}`).toEqual([pelaGrade, { col, row, tamanho: 1 }])
