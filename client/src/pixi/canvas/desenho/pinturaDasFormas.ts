@@ -3,6 +3,7 @@ import { papeisDoMestre } from '../../../documentos/noMapa'
 import { papeisDaBiblioteca } from '../../../documentos/recorte'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { abrivelNoMapa, trancadosPeloPuzzle } from '../../../regras/puzzleNaTampa'
+import { rochasDoMapa, type RochaDePe } from '../../../regras/caverna/paredes'
 import { casasDoMapa, type CidadeDePe } from '../../../regras/cidade/paredes'
 import { semAsRuasPintadas } from '../../../regras/cidade/ruas'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
@@ -162,17 +163,18 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
    * de luzes pular o halo inteiro e refazer só o marcador.
    */
   const SEM_OBSTACULOS_DE_LUZ: Segment[] = []
-  let lightOccluders: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; casas: CidadeDePe | null; segments: Segment[] } | null = null
+  let lightOccluders: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; casas: CidadeDePe | null; rochas: readonly RochaDePe[]; segments: Segment[] } | null = null
   const lightOccludersOf = (map: MapData): Segment[] => {
     // O chão que LIMITA (`chaoQueLimita`): trocar o "Fora do Chão" da cena troca a referência e refaz.
     const floor = chaoQueLimita(map)
     // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão segura a luz; mexer num objeto (a chave, o lugar) refaz.
     const casas = casasDoMapa(map)
-    if (lightOccluders !== null && lightOccluders.walls === map.walls && lightOccluders.floor === floor && lightOccluders.props === map.props && lightOccluders.casas === casas) {
+    const rochas = rochasDoMapa(map)
+    if (lightOccluders !== null && lightOccluders.walls === map.walls && lightOccluders.floor === floor && lightOccluders.props === map.props && lightOccluders.casas === casas && lightOccluders.rochas === rochas) {
       return lightOccluders.segments
     }
     const segments = visionSegments(mapaComVaoDasPortas(map))
-    lightOccluders = { walls: map.walls, floor, props: map.props, casas, segments }
+    lightOccluders = { walls: map.walls, floor, props: map.props, casas, rochas, segments }
     return segments
   }
 

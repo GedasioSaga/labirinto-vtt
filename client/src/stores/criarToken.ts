@@ -92,7 +92,7 @@ export function criarToken(name: string, opts: OpcoesDaFichaNova, vista: Tamanho
   const pisoDaFicha = opts.piso ?? 0
   const spot = findTokenSpawn(requested, comAsCasasDeParede(currentMap.walls, currentMap, pisoDaFicha, null), {
     // Dentro de uma casa do bairro ninguém nasce: o telhado a cobriria.
-    recusa: (p) => pisoDaFicha === 0 && casaCobreOPonto(currentMap, p),
+    recusa: (p) => casaCobreOPonto(currentMap, p, pisoDaFicha),
     // Caça 12/11 (E8): dois "+ Token" seguidos não nascem um em cima do outro.
     // Cada uma com o disco do tamanho dela: a de 2 casas ocupa mais.
     ocupadas: currentMap.tokens
