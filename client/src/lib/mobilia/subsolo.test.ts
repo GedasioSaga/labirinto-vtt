@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BLOCOS_VISTOS_DE_CIMA, acharNosBlocos } from '../../components/carimbos/biblioteca'
 import { claroDoPingo } from '../../pixi/luzesQueAndam'
 import { andarAPeca, vezesDaPeca, type TempoDaPeca } from '../../pixi/pecasQueMexem'
+import { MATERIAIS_DA_PAREDE } from '../../texturas/paredes/catalogo'
+import { urlDaAmostra, urlDoMaterial } from '../../texturas/paredes/materiais'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import { comAparenciaDoMovel } from '../doMobilia/mudancasDoMovel'
 import { filterMapForPlayer } from '../fogFilter'
@@ -19,6 +21,8 @@ import { versoesDoMovel } from './versoes'
  */
 
 const GRADE = 40
+/** As seis cores da rocha enrugada e a escorada. */
+const PAREDES_DO_SUBSOLO = 7
 
 /** Os nomes do pedido que são peça do menu Objeto. Vários são nomes do dia a dia de uma versão, não o rótulo da peça. */
 const NA_BUSCA_DO_OBJETO: readonly (readonly [string, TipoMobilia])[] = [
@@ -45,7 +49,7 @@ const dela = (props: Prop[]): Prop[] => filterMapForPlayer(gruta(props), 'p1', {
 const peca = (tipo: TipoMobilia): Prop => criarMovel(tipo, { x: 400, y: 400 }, GRADE, tipo)
 
 describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
-  it('cada nome do pedido acha a peça ou o carimbo, e as 28 novas têm duas versões ou mais no grupo delas', () => {
+  it('cada nome do pedido acha a peça ou o carimbo, as 28 novas têm duas versões ou mais no grupo delas, e as paredes têm imagem', () => {
     const itens = TIPOS_DO_OBJETO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: tituloDoGrupo(grupoDoObjeto(tipo)) }))
     for (const [nome, tipo] of NA_BUSCA_DO_OBJETO) expect.soft(acharObjetos(itens, nome).map((item) => item.tipo), nome).toContain(tipo)
     for (const [nome, id] of NOS_CARIMBOS) {
@@ -56,6 +60,13 @@ describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
     for (const tipo of [...IDS_DA_MINA, ...IDS_DA_CAVERNA]) {
       expect(grupoDoObjeto(tipo), tipo).toBe(tipo === 'mochilaDeCouro' ? 'ruaEJardim' : IDS_DA_MINA.some((id) => id === tipo) ? 'mina' : 'caverna')
       expect(versoesDoMovel(tipo)?.opcoes.length ?? 0, tipo).toBeGreaterThanOrEqual(2)
+    }
+    // No fim da lista: a posição do material entra na semente das juntas, e um no meio mudaria a parede já desenhada.
+    const paredes = MATERIAIS_DA_PAREDE.slice(-PAREDES_DO_SUBSOLO).map((material) => material.id)
+    expect(MATERIAIS_DA_PAREDE.at(-PAREDES_DO_SUBSOLO - 1)?.id).toBe('sebe')
+    for (const id of paredes) {
+      expect(id).toMatch(/^rocha-(enrugada-|escorada$)/)
+      expect([urlDoMaterial(id), urlDaAmostra(id)], id).not.toContain(null)
     }
   })
 

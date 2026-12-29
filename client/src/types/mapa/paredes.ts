@@ -74,6 +74,13 @@ export type MaterialDaParede =
   | 'casco-vinho'
   | 'parede-de-canos'
   | 'sebe'
+  | 'rocha-enrugada-cinza'
+  | 'rocha-enrugada-parda'
+  | 'rocha-enrugada-vulcanica'
+  | 'rocha-enrugada-gelo'
+  | 'rocha-enrugada-arenito'
+  | 'rocha-enrugada-cristal'
+  | 'rocha-escorada'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'
