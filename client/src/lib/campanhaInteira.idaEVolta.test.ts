@@ -1061,11 +1061,11 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(cais.regions, 'a sala com o prédio que o mestre mudou').toEqual([{ ...TORRE_DO_CAIS, room: { ...TORRE_DO_CAIS.room, predio: SOBRADO } }])
     expect(cais.predios, 'os efeitos dos prédios da cena').toEqual(EFEITOS_DO_CAIS)
     expect(cais.epoca, 'a época da cena').toBe('moderno')
-    expect(cais.props, 'o pórtico ligado, com o tempo e o volume do mestre').toEqual([PORTICO_DO_CAIS])
+    expect(cais.props, 'o pórtico, o quadro com o que está preso, o extintor e o gaveteiro com chave').toEqual(PECAS_DO_CAIS)
     expect(cais.gente, 'a área de gente com a zona e a rua pintada').toEqual([GENTE_DO_CAIS, RUA_DO_CAIS])
     expect(cais.moradia, 'as casas com moradores e a loja').toEqual(MORADIA_DO_CAIS)
     expect(cais.bancasDaFeira, 'de quais objetos a feira é dona').toEqual(BANCAS_DO_CAIS)
-    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria o nome da rua: ele abre só para leitura').toMatchObject({ versaoDoFormato: 30 })
+    expect(JSON.parse(disco.textos.get(`${PASTA_DA_CIDADE}/map.json`) ?? 'null'), 'o app de antes apagaria o nome da rua e o quadro: ele abre só para leitura').toMatchObject({ versaoDoFormato: 36 })
     expect(cais.tokens, 'o lojista que virou ficha, com quem ele é no censo e o dia dele').toEqual([LOJISTA_DO_CAIS])
     expect(hasUnsavedWork()).toBe(false)
   })
@@ -1964,9 +1964,24 @@ const AVENTURA_DA_CIDADE: Adventure = {
   populacao: POPULACAO_DA_CIDADE,
 }
 
-/** O pórtico na porta da torre (28/12/2026): ligado, com o tempo e o volume do mestre. */
-const PORTICO_DO_CAIS: Prop = { ...criarMovel('porticoDetector', { x: 320, y: 480 }, 64, 'portico_do_cais'), mobiliaVersao: 'ligado', detector: { segundos: 4, som: 0.5 } }
+/** As peças da torre: o pórtico (28/12/2026) que só apita com metal, o quadro de investigação, o extintor e o gaveteiro com chave (29/12/2026). */
+const PORTICO_DO_CAIS: Prop = { ...criarMovel('porticoDetector', { x: 320, y: 480 }, 64, 'portico_do_cais'), mobiliaVersao: 'ligado', detector: { segundos: 4, som: 0.5, soMetal: true } }
+const QUADRO_DO_CAIS: Prop = {
+  ...criarMovel('quadroDeInvestigacao', { x: 200, y: 100 }, 64, 'quadro_do_cais'),
+  quadro: {
+    itens: [
+      { id: 'q_foto', tipo: 'foto', imagem: `midia:${'a'.repeat(64)}.jpg`, legenda: 'O barco', x: 200, y: 100, vistoPor: ['Ana'] },
+      { id: 'q_bilhete', tipo: 'bilhete', texto: 'Quem pagou o barqueiro?', de: 'Ana', x: 500, y: 100, vistoPor: 'todos' },
+      { id: 'q_cartao', tipo: 'cartao', verbeteId: 'vb_barqueiro', copia: 'Barqueiro', x: 800, y: 400 },
+    ],
+    fios: [{ id: 'q_fio', de: 'q_foto', para: 'q_cartao', palavra: 'viu' }],
+    bilhetesDelas: true,
+  },
+}
+const EXTINTOR_DO_CAIS: Prop = { ...criarMovel('extintor', { x: 100, y: 100 }, 64, 'extintor_do_cais'), extintor: { cargas: 5, usadas: 2, alcance: 6 } }
+const GAVETEIRO_DO_CAIS: Prop = { ...criarMovel('gaveteiroDeArquivo', { x: 400, y: 100 }, 64, 'gaveteiro_do_cais'), conteudo: { itens: [], moedas: 7, armadilha: null, abreCom: 'Chave do cais' } }
+const PECAS_DO_CAIS: Prop[] = [PORTICO_DO_CAIS, QUADRO_DO_CAIS, EXTINTOR_DO_CAIS, GAVETEIRO_DO_CAIS]
 
 function cenaDoCais(): MapData {
-  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: [PORTICO_DO_CAIS] }
+  return { ...createEmptyMap('map_cais', 'Cais', 640, 640, 64), regions: [TORRE_DO_CAIS], gente: [GENTE_DO_CAIS, RUA_DO_CAIS], predios: EFEITOS_DO_CAIS, epoca: 'moderno', moradia: MORADIA_DO_CAIS, bancasDaFeira: BANCAS_DO_CAIS, tokens: [LOJISTA_DO_CAIS], props: PECAS_DO_CAIS }
 }

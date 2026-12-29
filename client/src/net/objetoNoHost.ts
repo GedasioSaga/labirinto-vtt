@@ -1,6 +1,6 @@
 import type { CarriedItem, ConteudoDoObjeto, MapData, Prop, Token } from '../types/map'
 import { aplicarAjuste } from '../lib/ajusteDaFicha'
-import { conteudoVazio, ehMobiliaQueAbre, fraseDaArmadilha, itemParaAMochila, MINIGAME_DO_OBJETO, NOME_DO_OBJETO, objetoAberto, oQueLevou, type MobiliaComConteudo } from '../lib/conteudoDoObjeto'
+import { conteudoVazio, ehMobiliaQueAbre, ehNomeFeminino, fraseDaArmadilha, itemParaAMochila, MINIGAME_DO_OBJETO, NOME_DO_OBJETO, objetoAberto, oQueLevou, type MobiliaComConteudo } from '../lib/conteudoDoObjeto'
 import { distanciaAoObjeto } from '../lib/itemNoMapa'
 import { ITEM_REACH_CELLS, mochilaComAchado } from '../lib/items'
 import { fichaComMochila } from '../lib/mochila/juncao'
@@ -143,7 +143,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   const docIds = conteudo.documentos ?? []
   let documentos: string[] = []
   if (docIds.length > 0 && ficha === null) {
-    avisos.push(`${token.name} não tem ficha de personagem: ${docIds.length === 1 ? 'o documento ficou' : `os ${docIds.length} documentos ficaram`} no ${NOME_DO_OBJETO[jogo].toLowerCase()}.`)
+    avisos.push(`${token.name} não tem ficha de personagem: ${docIds.length === 1 ? 'o documento ficou' : `os ${docIds.length} documentos ficaram`} ${ehNomeFeminino(jogo) ? 'na' : 'no'} ${NOME_DO_OBJETO[jogo].toLowerCase()}.`)
   } else if (docIds.length > 0 && ficha !== null) {
     const dados = darDocumentos(ficha, docIds, documentoDaBiblioteca, 'objeto', nomeDoObjeto, em)
     ficha = dados.personagem
@@ -167,7 +167,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
   const levou = oQueLevou({ itens: entraram, moedas }, documentos)
   const itensLevados = entraram.map(({ item, quantidade }) => itemDoDesfecho(item, quantidade))
   const verbo = ehMobiliaQueAbre(jogo) ? 'abriu' : 'quebrou'
-  const artigo = jogo === 'caixa' ? 'a' : 'o'
+  const artigo = ehNomeFeminino(jogo) ? 'a' : 'o'
   const registro: RegistroDoObjetoAberto = {
     propId: prop.id,
     jogo,
@@ -211,7 +211,7 @@ export function abrirObjeto({ prop, jogo, token, personagem, sistema, nomeDoJoga
  * de personagem, a mochila e a bolsa novas. Objeto já aberto ou ficha que sumiu: o resto vale.
  */
 export function mapaComObjetoAberto(map: MapData, aberto: Pick<AppliedObjetoAberto, 'propId' | 'por' | 'em' | 'tokenId' | 'efeito' | 'mochilaDoToken' | 'moedasDoToken'>): MapData {
-  const props = map.props.map((prop) => (prop.id === aberto.propId ? objetoAberto(prop, aberto.por, aberto.em) : prop))
+  const props = map.props.map((prop) => (prop.id === aberto.propId ? objetoAberto(prop, aberto.por, aberto.em, map.grid) : prop))
   const comObjeto = props.some((prop, i) => prop !== map.props[i]) ? { ...map, props } : map
   const { efeito, mochilaDoToken, moedasDoToken } = aberto
   if (efeito === null && mochilaDoToken === undefined && moedasDoToken === undefined) return comObjeto

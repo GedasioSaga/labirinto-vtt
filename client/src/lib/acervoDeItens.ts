@@ -175,6 +175,7 @@ export function itemDoCatalogoLido(value: unknown): ItemDoCatalogo | null {
     categoria: typeof value.categoria === 'string' ? categoriaLimpa(value.categoria) : '',
     preco: typeof preco === 'number' && Number.isSafeInteger(preco) && preco >= 0 && preco <= ITEM_PRECO_MAX ? preco : null,
     empilhavel: value.empilhavel === true,
+    ...(value.metal === true ? { metal: true as const } : {}),
     ...municoesLidas(value.municoes, value.id),
     ...tiroLido(value.tiro),
     ...luzLida(value.luz),

@@ -1,7 +1,7 @@
 import { CampoFaixa } from './grimorio/CampoFaixa'
 import { CampoLiga } from './grimorio/CampoLiga'
-import { detectorEmVigor, detectorLigado, FORCA_DO_DETECTOR, SEGUNDOS_DO_DETECTOR, VERSAO_DESLIGADA, VERSAO_LIGADA } from '../lib/mobilia/detector'
-import type { DetectorDoObjeto as EscolhasDoDetector, Prop } from '../types/mapa/objetos'
+import { detectorEmVigor, detectorLigado, FORCA_DO_DETECTOR, SEGUNDOS_DO_DETECTOR, VERSAO_DESLIGADA, VERSAO_LIGADA, type MudancaDoDetector } from '../lib/mobilia/detector'
+import type { Prop } from '../types/mapa/objetos'
 
 const POR_CENTO = 100
 const PASSO_DO_TEMPO = 0.5
@@ -14,14 +14,14 @@ interface DetectorDoObjetoProps {
   prop: Prop
   /** Ligar e desligar é trocar a versão: a luzinha verde do desenho e o apito são a mesma coisa. */
   onVersao: (versao: string) => void
-  /** Só a barra que mudou; o arrasto de uma é um passo do Ctrl+Z. */
-  onMudar: (mudanca: EscolhasDoDetector) => void
+  /** Só o que mudou; o arrasto de uma barra é um passo do Ctrl+Z. */
+  onMudar: (mudanca: MudancaDoDetector) => void
 }
 
 /** O PÓRTICO DETECTOR na ficha do objeto (28/12/2026, `lib/mobilia/detector.ts`). */
 export function DetectorDoObjeto({ prop, onVersao, onMudar }: DetectorDoObjetoProps) {
   const ligado = detectorLigado(prop)
-  const { segundos, luz, som } = detectorEmVigor(prop)
+  const { segundos, luz, som, soMetal = false } = detectorEmVigor(prop)
   return (
     <>
       <CampoLiga
@@ -32,6 +32,12 @@ export function DetectorDoObjeto({ prop, onVersao, onMudar }: DetectorDoObjetoPr
       />
       {ligado && (
         <>
+          <CampoLiga
+            rotulo="Só apita com metal"
+            ajuda={soMetal ? 'Só com quem leva na mochila um item marcado “É de metal” no acervo.' : 'Desligado, apita com qualquer um que passe.'}
+            ligado={soMetal}
+            onChange={(liga) => onMudar({ soMetal: liga })}
+          />
           <CampoFaixa
             rotulo="Tempo aceso"
             valor={segundos}

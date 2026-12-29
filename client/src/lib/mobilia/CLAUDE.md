@@ -201,3 +201,10 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`. `mesinhaNoMeio` = versões em que o lugar do meio é mesa, e ninguém senta.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.
 - Peça nova que senta ou apoia ganha linha aqui, pelo integrador do lote. Teste: `usoDoObjeto.test.ts`.
+
+## As peças que se usam (29/12/2026)
+- MÓVEL QUE GUARDA: uma linha em `MOVEIS_QUE_GUARDAM` (`../conteudoDoObjeto.ts`): a tela de abrir (`minigames/movel/`), as versões fechadas e a aberta. Nasce
+  desligado ("Guarda itens", na ficha); desligar grava `naoGuarda` e não perde a lista. A chave é o nome do item (`abreCom`), no que se abre: baú e cofre também.
+- O quadro de investigação guarda o conteúdo na peça (`Prop.quadro`, `regras/quadro/`), o extintor as cargas (`Prop.extintor`, `regras/extintor.ts`), o pórtico o
+  "Só apita com metal" (`detector.soMetal`, `regras/metalNaMochila.ts`). Tudo só do mestre e no formato 36: o recorte leva `quadroNaTela` e `extintorNaTela`, sem número.
+- Peça que nasce Oculta avisa o mestre ao ser posta (`../avisoDaPecaOculta.ts`).

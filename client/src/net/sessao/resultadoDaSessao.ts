@@ -1,5 +1,5 @@
 import type { AlquimiaDoGrupo } from '../../regras/alquimia/grupo'
-import type { AreaTriggerKind, HazardKind, TokenContract } from '../../types/map'
+import type { AreaTriggerKind, HazardKind, MapData, TokenContract } from '../../types/map'
 import { type MovimentoDeCabine } from '../../lib/cabine'
 import { type AbaloContagem } from '../../lib/abalo'
 import { type HostDiceRoll } from '../../lib/dice'
@@ -53,6 +53,11 @@ export interface HostResult {
   colheitaFeita?: { chave: string; texto: string }
   /** A GRADE, A JAULA E O PORTÃO: a peça que a mão dela moveu; o integrador troca no mapa, difunde e avisa o mestre. */
   applyPassagem?: AppliedPassagem
+  /**
+   * O QUADRO E O EXTINTOR (29/12/2026): a mudança dela numa peça do mapa, já conferida. Pura e reaplicável, fora do Ctrl+Z do mestre
+   * como a porta. O integrador aplica, difunde e, com `aviso`, conta ao mestre.
+   */
+  applyNaPeca?: { sceneId?: string; mudar: (map: MapData) => MapData; aviso?: string }
   /** CASSINO: alguém sentou ou levantou de uma máquina; a ponte manda as telas, com ela acesa ou apagada. */
   acesasMudaram?: true
   /** A recusa mudou a tela de quem pediu (a parede em que ela esbarrou apareceu, `movimentoNaSessao.ts`): a ponte manda as telas. */

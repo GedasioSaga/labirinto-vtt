@@ -462,6 +462,12 @@
  * (com `abrir`). Mestre -> jogador, só a quem tentou: `passagem.recusado`. Página antiga vê a peça trocar de desenho, sem o
  * movimento; o mestre antigo não manda a marca, e a nova não pede.
  *
+ * 29/12/2026 (o quadro de investigação, o extintor e o pórtico com metal, `protocoloDasPecasDeUso.ts`), tudo aditivo. Campos novos
+ * na peça do recorte: `quadroNaTela` e `extintorNaTela`, só "dá para usar". Jogador -> mestre: `quadro.olhar`, `quadro.fechar`,
+ * `quadro.prender` (com `texto`), `quadro.tirar` (com `itemId`) e `extintor.usar`. Mestre -> jogador: `quadro.vista` (montada para
+ * quem olha), `quadro.recusado`, `quadro.novidade` (sem dizer quantas nem o quê), `extintor.resposta` e `detector.apitou`. No mesmo
+ * dia, `objeto.jogo` ganhou as telas `gaveta` e `armario`. Página antiga ignora; o mestre antigo não manda as marcas, e a nova não pede.
+ *
  * 26/12/2026 (o volante dos veículos, `protocoloDoVolante.ts`), tudo aditivo. Jogador -> mestre: `volante.dirigir`,
  * `volante.pedir`, `volante.passar` (com `para`), `volante.responder` (com `pedidoId` e `aceita`) e `volante.largar`. Mestre ->
  * jogador, só a quem está a bordo ou dentro do veículo: `volante.estado` (quem dirige e o que ela pode fazer; `null` = saiu

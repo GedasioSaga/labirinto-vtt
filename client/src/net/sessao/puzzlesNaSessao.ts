@@ -1,7 +1,8 @@
 import type { ObjetoPlayerMessage, ObjetoMotivoDaRecusa } from '../protocoloDoObjeto'
 import { type HostWorld, sceneKey, type HostScene, tableSceneKey, allScenes } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
-import { jogoDoObjetoFechado, abrivelParaJogador, fechaduraDoObjeto } from '../../lib/conteudoDoObjeto'
+import { jogoDoObjetoFechado, abrivelParaJogador, chaveDoObjeto, fechaduraDoObjeto } from '../../lib/conteudoDoObjeto'
+import { keyNamed } from '../../lib/doorKey'
 import { jogoDeObjetoDoMovel } from '../../minigames/registro'
 import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import { abrirObjeto, fichaAlcancaObjeto, nomeDoJogoDoObjeto, sementeDoObjeto, type ObjetoEmJogo } from '../objetoNoHost'
@@ -45,6 +46,7 @@ import { type HostMessage } from '../protocol'
 import type { ComFichaRecusada } from '../protocolo/fichaRecusada'
 import type { PecaDoAcervo } from '../../puzzles/tipos'
 import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
+import { textoDaRecusaNaPassagem } from '../../regras/abreEFecha/textos'
 
 // OBJETO, PUZZLE E DOCUMENTO NA SESSÃO: abrir o baú, a caixa e o barril; entrar,
 // jogar e sair do puzzle (fechadura, estátua); ler o papel no chão e o da lista.
@@ -138,7 +140,11 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     const jogo = jogoDoObjetoFechado(prop)
     if (jogo === null) return recusa(abrivelParaJogador(prop) === 'aberto' ? 'aberto' : 'indisponivel')
     // O jogo do móvel tem de estar no app (`minigames/registro.ts`): sem ele, o objeto não abre.
-    if (jogoDeObjetoDoMovel(jogo) === null) return recusa('indisponivel')
+    const jogoNaTela = jogoDeObjetoDoMovel(jogo)
+    if (jogoNaTela === null) return recusa('indisponivel')
+    // ABRE COM (29/12/2026): a chave tem de estar com a ficha que abre, ao tocar e de novo ao abrir. A recusa não diz o nome dela.
+    const abreCom = chaveDoObjeto(prop)
+    const semAChave = (ficha: Token): boolean => abreCom !== undefined && keyNamed(abreCom, [ficha]) === null
     const fechadura = fechaduraDoObjeto(prop)
     const batalha = fechadura === null ? undefined : batalhaDaCena(scene)
     const quando = { agora: now(), rodada: batalha?.rodada, batalha: batalha?.id }
@@ -148,6 +154,7 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
       // O registro da página Jogos: toda tentativa conferida, a errada e a certa.
       const registrada = (parte: Pick<TentativaNaFechadura, 'resultado' | 'texto'>): Partial<HostResult> =>
         fechadura === null ? {} : { tentativaNaFechadura: { quando: quando.agora, jogador: record.name, ficha: token?.name ?? record.name, cena: scene.name, wallId: prop.id, tipo: fechadura.tipo, dificuldade: fechadura.dificuldade, ...parte } }
+      if (token !== undefined && semAChave(token)) return recusa('trancado', textoDaRecusaNaPassagem('trancado'))
       if (fechadura !== null) {
         // A tela ficou aberta e a mesa andou: a ficha que abriu tem de alcançar o objeto AGORA, e solta. Antes disso nada se confere nem se conta.
         const alcanca = token === undefined ? 'indisponivel' : fichaNoObjeto(playerId, scene, world, prop, token.id)
@@ -190,13 +197,14 @@ export function criarPuzzlesNaSessao(ctx: ContextoDosPuzzles) {
     }
     const token = fichaNoObjeto(playerId, scene, world, prop)
     if (typeof token === 'string') return recusa(token)
+    if (semAChave(token)) return recusa('trancado', textoDaRecusaNaPassagem('trancado'))
     // Travado pelos erros: diz logo, em vez de deixar digitar à toa.
     const travada = fechadura === null ? null : textoDaTrava(fechadura, quando)
     if (travada !== null) return recusa('trancado', travada)
     const trancado = trancaParaOJogador(prop)
     const sessao = randomId()
     objetosEmJogo.set(playerId, { sessao, propId: prop.id, cena: sceneKey(scene), tokenId: token.id })
-    return reply(clientId, { type: 'objeto.jogo', sessao, propId: prop.id, jogo, nome: nomeDoJogoDoObjeto(prop, jogo), semente: sementeDoObjeto(), dificuldade: 'normal', ...(trancado === null ? {} : { trancado }) })
+    return reply(clientId, { type: 'objeto.jogo', sessao, propId: prop.id, jogo: jogoNaTela, nome: nomeDoJogoDoObjeto(prop, jogo), semente: sementeDoObjeto(), dificuldade: 'normal', ...(trancado === null ? {} : { trancado }) })
   }
 
   /**

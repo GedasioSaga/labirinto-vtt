@@ -25,6 +25,7 @@ import { parsePescaPlayerMessage } from '../protocoloDaPesca'
 import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
 import { parsePassagemPlayerMessage } from '../protocoloDaPassagem'
+import { parsePecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import { parseVolantePlayerMessage } from '../protocoloDoVolante'
 import { parseTremDoJogador } from '../protocoloDoTrem'
 import { lerPedidoDoBalcao } from '../protocoloDoBalcao'
@@ -519,6 +520,12 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return parseColheitaPlayerMessage(value)
     case 'passagem.mover':
       return parsePassagemPlayerMessage(value)
+    case 'quadro.olhar':
+    case 'quadro.fechar':
+    case 'quadro.prender':
+    case 'quadro.tirar':
+    case 'extintor.usar':
+      return parsePecaDeUsoPlayerMessage(value)
     case 'volante.dirigir':
     case 'volante.pedir':
     case 'volante.passar':

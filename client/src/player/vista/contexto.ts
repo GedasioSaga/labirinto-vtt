@@ -86,6 +86,7 @@ type PropsSemPadrao =
   | 'onCanhaoTocar'
   | 'onColheitaTocar'
   | 'onPassagemTocar'
+  | 'onPecaTocar'
   | 'onMesaTocar'
   | 'onPinsChoose'
   | 'onRoomOpen'
