@@ -9,7 +9,7 @@ import { usoDoObjeto } from '../../mobilia/usoDoObjeto'
  * protótipo, aqui pelo tipo do catálogo (`Prop.mobilia`). Tipo fora da lista não serve a nada: o palpite não o escolhe.
  * Assento, mesa e balcão vêm da tabela de uso (`lib/mobilia/usoDoObjeto.ts`, C1 da Cidade viva): assento e mesa
  * servem ao `conversa`, balcão ao `atende`. As barracas, a bancada e a cama ficam nas listas daqui; quem está em `TRABALHA`
- * é posto de trabalho mesmo sendo mesa na tabela de uso (a bancada de rádio e o console, 29/12/2026).
+ * é posto de trabalho mesmo sendo mesa na tabela de uso (a bancada de rádio, o console, o veio e o britador, 29/12/2026).
  */
 
 type UsoDoMovel = Extract<FazerDoDia, 'trabalha' | 'atende' | 'conversa' | 'dorme'>
@@ -17,7 +17,7 @@ type UsoDoMovel = Extract<FazerDoDia, 'trabalha' | 'atende' | 'conversa' | 'dorm
 const DEITA: readonly TipoMobilia[] = ['catre', 'camaDeCasal', 'catreDeFerro', 'esteiraDePalha', 'catreDesarrumado', 'camaDeCaixotes', 'leitoHospitalar', 'camaDeTrapos', 'camaDesfeita', 'sacoDeDormir', 'camaBox']
 /** Quem atende sem ser balcão: as barracas de feira (o balcão vem da tabela de uso). */
 const BARRACAS: readonly TipoMobilia[] = ['barraca', 'bancaDeFrutas', 'barracaDeEspeciarias', 'bancaDeJornal', 'quiosqueDePraca']
-const TRABALHA: readonly TipoMobilia[] = ['bancadaDeRadio', 'consoleDeControle', 'bigorna', 'fornalha', 'bancadaDeFerramentas', 'mesaDeCorte', 'mesaDeInstrumentos', 'mesaDeLaboratorio', 'mesaDeCalibragem', 'mesaComComputador', 'mesaDeEscritorio', 'mesaDeLuz', 'capelaDeExaustao']
+const TRABALHA: readonly TipoMobilia[] = ['bancadaDeRadio', 'consoleDeControle', 'veioDeMinerio', 'britador', 'bigorna', 'fornalha', 'bancadaDeFerramentas', 'mesaDeCorte', 'mesaDeInstrumentos', 'mesaDeLaboratorio', 'mesaDeCalibragem', 'mesaComComputador', 'mesaDeEscritorio', 'mesaDeLuz', 'capelaDeExaustao']
 
 const USO: ReadonlyMap<TipoMobilia, UsoDoMovel> = new Map([
   ...DEITA.map((tipo) => [tipo, 'dorme'] as const),

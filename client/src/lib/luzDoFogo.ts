@@ -194,6 +194,14 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   lanternaDeLatao: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
   radarDeParede: { alcanceEmCasas: 1.5, cor: 0xd8f6e0, forca: 0.5, fumacaEBrasas: false, semTremer: true },
   bancadaDeRadio: { alcanceEmCasas: 1.2, cor: 0xdcf6e0, forca: 0.45, fumacaEBrasas: false, semTremer: true },
+  // A mina e a caverna (29/12/2026): o que brilha sozinho e a luz que desce do teto, paradas, e as duas luzes de mineiro. O verde sai da cor
+  // da chama (o id da versão é a cor, `corDaChama.ts`); as versões apagadas apagam (`semLuz`).
+  cristaisQueBrilham: { alcanceEmCasas: 2.5, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { lilas: 0xe2d8fa, ambar: 0xffe6bc } },
+  cogumeloGigante: { alcanceEmCasas: 3, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { rosado: 0xfcdae6 } },
+  cogumelosQueBrilham: { alcanceEmCasas: 1.5, cor: 0xcfe6fa, forca: 0.55, fumacaEBrasas: false, semTremer: true, corDaVersao: { rosa: 0xfcdae6 } },
+  lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
+  capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

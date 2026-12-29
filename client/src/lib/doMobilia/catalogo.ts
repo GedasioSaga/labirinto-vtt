@@ -22,6 +22,7 @@ import { normalizarNeveDaMontanha } from '../mobilia/montanha'
 import { normalizarFormaDaPintura } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
 import { luzDeNascenca } from '../mobilia/moveisDeImagem'
+import { moradaDaVersao } from '../mobilia/versoes'
 
 /*
  * CATÁLOGO DA MOBÍLIA (saiu de `lib/mobilia.ts` na Fase 3 da arrumação): o
@@ -285,12 +286,12 @@ export function comFormaGravada(prop: Prop, forma: Prop['mobiliaForma']): Prop {
  * tapetes na ordem da lista, depois o resto na ordem de sempre). Sem tapete,
  * devolve a mesma lista.
  */
-export function emOrdemDeDesenho<T extends Pick<Prop, 'mobilia' | 'emCima'>>(props: readonly T[]): readonly T[] {
-  if (!props.some((p) => ehMovelDoChao(p.mobilia) || ficaEmCima(p))) return props
+export function emOrdemDeDesenho<T extends PecaNoLugar>(props: readonly T[]): readonly T[] {
+  if (!props.some((p) => moraNoChao(p) || ficaEmCima(p))) return props
   // A mesa posta (os Pratos, e a peça posta em cima de outra) vai por último: por cima da mesa ou do balcão, posta antes ou
   // depois deles. O tapete é sempre do chão, mesmo marcado como em cima.
-  const noMeio = props.filter((p) => !ehMovelDoChao(p.mobilia) && !ficaEmCima(p))
-  return [...props.filter((p) => ehMovelDoChao(p.mobilia)), ...noMeio, ...props.filter((p) => !ehMovelDoChao(p.mobilia) && ficaEmCima(p))]
+  const noMeio = props.filter((p) => !moraNoChao(p) && !ficaEmCima(p))
+  return [...props.filter(moraNoChao), ...noMeio, ...props.filter((p) => !moraNoChao(p) && ficaEmCima(p))]
 }
 
 /**
@@ -499,7 +500,7 @@ export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
 const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'muroDeFogo', 'gradeDeCorredor', 'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias', 'colunaLisa', 'pilastraQuadrada',
   'pilarComBraseiro', 'pilarComTampa', 'palicadaDeToras', 'pedraDesabada', 'frontaoDeTemplo', 'predioDeJanelas', 'sobradoDeArdosia',
-  'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes',
+  'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes', 'colunaDeCaverna',
 ])
 
 /**
@@ -529,9 +530,17 @@ export function ehMovelDeCimaDaMesa(tipo: TipoMobilia | undefined): boolean {
   return tipo === 'pratos' || tipo === 'pratoDeCarne' || tipo === 'maquinaDeEscrever' || tipo === 'centroDeMesa' || tipo === 'velaNoPires' || tipo === 'canecasEJarro' || (tipo !== undefined && PECAS_POR_CIMA_DOS_MOVEIS.has(tipo)) || moradaDaArteNova(tipo) === 'cima'
 }
 
-/** Esta peça mora em cima de outra: pelo tipo, ou porque o mestre a pôs lá (`Prop.emCima`, 22/12/2026, item 15). */
-export function ficaEmCima(prop: Pick<Prop, 'mobilia' | 'emCima'>): boolean {
-  return ehMovelDeCimaDaMesa(prop.mobilia) || prop.emCima === true
+/** O que diz em que altura a peça se desenha. */
+type PecaNoLugar = Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'emCima'>
+
+/** Esta peça mora no chão, por baixo das outras: pelo tipo, ou pela versão (a dinamite estourada é só a marca queimada). */
+export function moraNoChao(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao'>): boolean {
+  return ehMovelDoChao(prop.mobilia) || moradaDaVersao(prop.mobilia, prop.mobiliaVersao) === 'chao'
+}
+
+/** Esta peça mora em cima de outra: pelo tipo, ou porque o mestre a pôs lá (`Prop.emCima`, 22/12/2026, item 15). A marca no chão, nunca. */
+export function ficaEmCima(prop: PecaNoLugar): boolean {
+  return moradaDaVersao(prop.mobilia, prop.mobiliaVersao) !== 'chao' && (ehMovelDeCimaDaMesa(prop.mobilia) || prop.emCima === true)
 }
 
 /**

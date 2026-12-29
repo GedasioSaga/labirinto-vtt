@@ -27,7 +27,7 @@ import { hash } from '../../ruido'
 import { anel, caixa, capsula, elipse, menos, poligono, type Forma, type Ponto } from './formas'
 import { contato, type Cena, type MaterialDaPeca } from './motor'
 import { G, QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
-import { pintarPedacoDeMinerio, type Minerio } from './pilhaDeMinerio'
+import { ESCURO_DO_CARVAO, pintarPedacoDeMinerio, type Minerio } from './pilhaDeMinerio'
 import { pintarBrilho, pintarPepita } from './tesouroDeOuro'
 
 // ---------- as medidas ----------
@@ -247,6 +247,7 @@ const CARGA: readonly (readonly [number, number, number])[] = [
 function pintarCarga(c: ContextoDoMovel, cena: Cena, m: Medidas, minerio: Minerio): void {
   const P = c.peca
   const { ix, iy, s } = m
+  if (minerio === 'carvao') cena.corDoPiso = ESCURO_DO_CARVAO
   const leito = caixa(-ix + 0.4, -iy + 0.4, ix - 0.4, iy - 0.4, CANTO * s * 0.5)
   cena.partes.push(P(leito, PEDRA_DA_CARGA, { bisel: 0.8, contorno: 0.2, tom: 0.5, ruga: 1.8, semente: 5700 }))
   CARGA.forEach(([fx, fy, fr], i) => {
@@ -296,4 +297,8 @@ export const montarCarrinhoDeMinaComMinerio: MontarMovel = (c, cena) => {
 
 export const montarCarrinhoDeMinaComOuro: MontarMovel = (c, cena) => {
   montarCarrinho(c, cena, 'ouro')
+}
+
+export const montarCarrinhoDeMinaComCarvao: MontarMovel = (c, cena) => {
+  montarCarrinho(c, cena, 'carvao')
 }
