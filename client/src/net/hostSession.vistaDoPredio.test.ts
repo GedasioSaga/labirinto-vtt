@@ -161,6 +161,34 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(planta('c-bia')).toEqual([true, 2, 1])
   })
 
+  it.each(['secreta', 'zona'] as const)('a abertura segue o lugar em que está no mapa de cima, à vista e na lembrança (%s)', (esconde) => {
+    const [PERTO, LONGE] = [275, 700]
+    const volta = quadro(290, 90, 510, 310)
+    const fechado: Partial<MapData> =
+      esconde === 'zona'
+        ? { concealZones: [{ id: 'z', name: 'Zona', points: volta, revealed: false }] }
+        : { regions: [{ ...ADEGA, id: 'r-mirante', secret: true, points: volta }], walls: volta.map((a, i): Wall => ({ id: `m${i}`, x1: a.x, y1: a.y, x2: volta[(i + 1) % 4].x, y2: volta[(i + 1) % 4].y, blocksLight: true, blocksMove: true, door: null, regionId: 'r-mirante' })) }
+    const em = (x: number, extra: Partial<MapData> = {}): HostWorld => {
+      const { open, background } = mundo('aoVivo')
+      return { open: { ...open, map: { ...open.map, tokens: [ficha('bia', 'Bia', x, 200)], ...extra } }, background }
+    }
+    const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })
+    const welcome = s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, em(PERTO)).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'bia')
+    let tela: readonly BaixoNoFio[] = []
+    const passo = (w: HostWorld): (boolean | undefined)[] => {
+      const msg = paraBia(s.broadcast(w)).find((m) => m.type === 'vista.predio')
+      if (msg?.type === 'vista.predio') tela = msg.baixo ?? []
+      return tela.map((b) => b.lembrada)
+    }
+    expect(passo(em(PERTO, fechado))).toEqual([])
+    expect(passo(em(PERTO))).toEqual([undefined])
+    expect(passo(em(LONGE))).toEqual([true])
+    expect(passo(em(LONGE, fechado))).toEqual([])
+    expect(passo(em(LONGE))).toEqual([true])
+  })
+
   /** O que a Bia recebe pela abertura "Ao vivo", com o N07 acrescido de `extra`. */
   function pelaAbertura(extra: Partial<MapData>) {
     const base = mundo('aoVivo')

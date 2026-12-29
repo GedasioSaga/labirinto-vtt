@@ -12,12 +12,15 @@
  * - A LEMBRANÇA DA ABERTURA (29/12/2026, a regra de `net/sessao/lembrancaDeCima.ts`): a última vista de cada uma fica na memória
  *   do piso em que ela está (`PlayerMemory.aberturas`), sem as fichas, e vai apagada quando ela se afasta. O que o mestre muda lá
  *   embaixo só chega quando ela olha de novo; o que está escondido dela agora sai a cada tela (`lembrancaDoAndarDeCima`), também
- *   para quem recebeu a lembrança de outra pessoa.
+ *   para quem recebeu a lembrança de outra pessoa. A própria abertura segue o lugar dela no mapa de cima (`lugarEscondidoDela`).
  */
 import type { AberturaParaBaixo, MapData, PedidoDoRetrato, RegionPoint } from '../types/map'
 import { isPointExplored } from '../lib/exploration'
 import { allPlayerTokens, emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
+import { interiorSamples, mostly } from '../lib/nevoa/amostras'
 import { andarVistoDeCima, lembrancaDoAndarDeCima, type QuemOlhaDeCima } from '../lib/nevoa/andarVistoDeCima'
+import { lugarEscondidoDela } from '../lib/nevoa/escondidoDela'
+import { pisoDe } from '../lib/pisos'
 import { tokenAsSeenByPlayer } from '../lib/tokenPublicName'
 import { COR_DA_SALA_DE_BAIXO, corBoa, letraECorDaFicha } from '../lib/vista/coresDaVista'
 import { fundoNoLugarDoEscuro } from '../regras/fundoDaCena'
@@ -111,11 +114,19 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     return map.tokens.filter((t) => minhas.has(t.id)).map((t) => ({ x: t.x, y: t.y }))
   }
 
-  const quemOlha = (playerId: string, andar: MapData): QuemOlhaDeCima => ({
+  const quemOlha = (playerId: string, andar: MapData, piso = 0): QuemOlhaDeCima => ({
     fichasDeJogador: allPlayerTokens(ownership),
     reveladoAEla: (id) => secretReveals.get(id)?.has(playerId) === true,
-    salasDescobertas: existingMemory(playerId, andar, 0)?.secretRooms,
+    salasDescobertas: existingMemory(playerId, andar, piso)?.secretRooms,
   })
+
+  /** A abertura num lugar do mapa de cima que está fechado a ela agora: não vai, e a lembrança espera o lugar reabrir. */
+  function emLugarEscondido(playerId: string, map: MapData): (a: AberturaParaBaixo) => boolean {
+    const minhas = quemPisaNoChao(map, ownership[playerId])
+    const piso = pisoDe(map.tokens.find((t) => minhas.has(t.id)) ?? {})
+    const escondido = lugarEscondidoDela(map, piso, quemOlha(playerId, map, piso))
+    return ({ pontos }) => mostly(interiorSamples(pontos, pontos), escondido)
+  }
 
   /** O andar de baixo pela abertura, como ela vê agora: o que vai à tela de cima, e o que fica lembrado. Quem anda lá nunca fica. */
   function baixoDe(playerId: string, abertura: AberturaParaBaixo, olho: RegionPoint | null, andar: MapData | undefined, casa: number): { vista: BaixoNoFio; lembranca: AberturaLembrada } {
@@ -162,10 +173,11 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     const enxerga = (p: RegionPoint) => view.vision.some((anel) => dentroDoPoligono(p, anel))
     const andarDe = ({ cenaDeBaixo }: AberturaParaBaixo) => (cenaDeBaixo === undefined ? undefined : allScenes(world).find((s) => s.sceneId === cenaDeBaixo)?.map)
     const comoLembra = lembrancaNoFio(playerId, andarDe, casa)
+    const escondida = emLugarEscondido(playerId, scene.map)
     const lista: BaixoNoFio[] = []
     const aVista = new Set<string>()
     for (const a of aberturas) {
-      if (!amostrasDaAbertura(a).some(enxerga)) continue
+      if (!amostrasDaAbertura(a).some(enxerga) || escondida(a)) continue
       aVista.add(a.id)
       const olho = alcancaAbertura(a, olhos, enxerga, casa)
       const guardada = memoria?.aberturas?.get(a.id)
@@ -179,7 +191,7 @@ export function criarVistaDoPredioNoHost(ctx: ContextoDaVistaNoHost) {
     }
     // As que ela lembra e não vê, até ver o lugar sem elas. A lembrança dura enquanto o chão em volta estiver lembrado.
     for (const [id, vista] of memoria?.aberturas ?? []) {
-      if (aVista.has(id)) continue
+      if (aVista.has(id) || escondida(vista.abertura)) continue
       const pontos = amostrasDaAbertura(vista.abertura)
       if (memoria === undefined || pontos.some(enxerga) || !pontos.some((p) => isPointExplored(memoria.exp, p))) memoria?.aberturas?.delete(id)
       else lista.push(comoLembra(vista))
