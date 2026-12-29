@@ -60,6 +60,7 @@ import { useToastStore } from '../stores/toastStore'
 import { usarItemForaNaMesa } from '../stores/usoDoItemFora'
 import { useVisaoDosJogadoresStore } from '../stores/visaoDosJogadoresStore'
 import { currentTableId } from './ajudantesDoEditor'
+import { casasNoApp } from './casasNoApp'
 import { applyCaravanMoves, hideTokenFromRequest, unlockAndOpenDoorFromRequest } from './pedidosDoJogador'
 
 /** Um aviso da sessão que o App guarda no estado dele (o setter do `useState`). */
@@ -148,6 +149,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     applyCaravanMoves,
     // "Destrancar e abrir" do mestre ao pedido da porta trancada (passo do Ctrl+Z dele).
     unlockAndOpenDoor: unlockAndOpenDoorFromRequest,
+    casas: casasNoApp,
     // O MUNDO QUE MUDA (ideia 8): o gatilho acionado muda o estado da aventura, como o painel de estados.
     ...mundoQueMudaNoApp,
     // A AUTOMAÇÃO DOS ACIONÁVEIS (fatia e): o toque do jogador roda a lista do acionável.

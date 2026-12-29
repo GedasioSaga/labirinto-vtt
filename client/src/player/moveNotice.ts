@@ -63,7 +63,7 @@ const CAMINHADA_NOTICE_TEXT: Record<AvisoDaCaminhada, string> = {
   // A mesma frase do item "Andar até aqui" esmaecido no menu do toque longo.
   caminho_desconhecido: 'Você não conhece o caminho',
   nevoa: 'Esse caminho passa por onde você não conhece',
-  // CASA DO BAIRRO (P30): nenhuma abre ainda, e a resposta é a mesma da porta trancada.
+  // CASA DO BAIRRO (P30): a resposta é a mesma da porta trancada, e o mestre recebe a batida.
   casa_trancada: 'Trancada',
 }
 

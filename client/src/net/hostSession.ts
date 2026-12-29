@@ -66,6 +66,7 @@ import { criarEsperasEMesaNaSessao } from './sessao/esperasEMesaNaSessao'
 import { criarChamadasEPedidosNaSessao } from './sessao/chamadasEPedidosNaSessao'
 import { criarEstadoNaSessao } from './sessao/estadoNaSessao'
 import { criarRotaNaSessao } from './sessao/rotaNaSessao'
+import { criarCasasNaSessao } from './sessao/casasNaSessao'
 export { VISION_RADIUS_MIN, VISION_RADIUS_MAX, VISION_RADIUS_STEP, PLAYER_LASER_MAX_PER_WINDOW, MEDIDA_MAX_POR_JANELA, MEDIDA_JANELA_MS, PLAYER_LASER_WINDOW_MS, VEHICLE_ACTION_MIN_INTERVAL_MS, DOOR_TOGGLE_MIN_INTERVAL_MS, PEDIDO_LOJA_MIN_INTERVAL_MS, TOKEN_PHOTO_MIN_INTERVAL_MS, PERSONAGEM_PEDIDOS_POR_JANELA, LIVRO_PEDIDOS_POR_JANELA, LIVRO_JANELA_MS, HIDE_REQUEST_MIN_INTERVAL_MS, CLUE_SHOW_MIN_INTERVAL_MS, ROUTE_SHOW_MIN_INTERVAL_MS, MAP_SHARE_MIN_INTERVAL_MS, TOKEN_ACTION_MIN_INTERVAL_MS, MAX_SCENE_MEMORIES_PER_PLAYER, CABINE_CALL_MIN_INTERVAL_MS, CALL_MIN_INTERVAL_MS, DICE_ROLL_MIN_INTERVAL_MS, PATCH_MIN_SNAPSHOT_LENGTH, MAX_SECRET_CHECKS } from './sessao/limitesDaSessao'
 export { ownTokenIdsOf } from './sessao/resultadoDaSessao'
 export type { HostResult, GiveMapOutcome, AbaloResult, TradeUpdate, TradeProposeRefusal, TradeProposeResult, SeatClaim, ReturnCandidate, ReclaimedSeat, ContaEntrou, PersonagemSemToken, FichasPeloNome, EntradaComConta, AreaTriggerEntryNotice, HazardEntryNotice, SecretCheckState, HeldTokens, PassagemNoPainel, PlayerInfo, PlayerNoteDelivery, PinClueState } from './sessao/resultadoDaSessao'
@@ -779,6 +780,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     routeMessage,
   } = criarRotaNaSessao({
+    handleCasaBater: criarCasasNaSessao({ players, byClient, ownership, pinAudiences, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, esperaDaJanela, ultimaBatida: porJogador.registrar('jogador', new Map()) }),
     handleJoin, handleMove, byClient, reply, handleResync, handleViewRejected, patchClients, handleSignal, handleDestination,
     handleDoorToggle, handleDoorRequest, handleHideRequest, handleDoorUseKey, handleDoorPeek, handleDoorBar, handlePinBar,
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,

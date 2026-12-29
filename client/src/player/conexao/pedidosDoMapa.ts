@@ -1,4 +1,5 @@
 /** Os pedidos do jogador sobre o mapa: andar, sinal, destino, porta, fechadura, estátua, ação no ponto, esconder, passagem, andar de prédio, veículo, viagem, cadeado e marca. Saiu do objeto que `createPlayerConnection` devolve. */
+import { casaLeveNoPonto } from '../../regras/cidade/paredes'
 import { parseTransicao, type TransicaoEscolhida } from '../../transicoes/catalogo'
 import {
   isDoorRequestHow,
@@ -132,6 +133,9 @@ export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa
         // Nada sai: a caminhada de antes para (o clique novo manda nela) e o aviso diz por quê.
         ctx.stopWalk()
         ctx.showMoveNotice(plano.motivo)
+        // Tocar na casa trancada também é bater: o mestre fica sabendo, e a tela não espera resposta.
+        const casa = plano.motivo === 'casa_trancada' ? casaLeveNoPonto(mapaDoPlano, { x, y }) : null
+        if (casa !== null) ctx.send({ type: 'casa.bater', casa: casa.lugar })
         return false
       }
       return andou(ctx.startWalk(tokenId, plano.trechos))

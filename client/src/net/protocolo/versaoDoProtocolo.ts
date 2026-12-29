@@ -105,6 +105,10 @@
  * mestre) e, na volta, `door.request.rejected` e `door.request.answer`. Mestre
  * antigo responde `error invalid_message`; jogador antigo ignora as duas.
  *
+ * A CASA DA CIDADE, aditiva pelo mesmo critério: `casa.bater` (jogador ->
+ * mestre), sem volta. Mestre antigo responde `error invalid_message`, que a
+ * tela ignora: ela já disse "Trancada" sozinha.
+ *
  * CHAVE ABRE PORTA, aditiva pelo mesmo critério: `door.useKey` (jogador ->
  * mestre) e o `key` opcional do `door.toggle.rejected`. Mestre antigo responde
  * `error invalid_message`; jogador antigo ignora o campo.

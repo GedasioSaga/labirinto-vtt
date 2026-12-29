@@ -39,6 +39,8 @@ export interface ContextoDaDifusao {
   notifyPuzzlesIfChanged: () => void
   notifyJogosDeMesaIfChanged: () => void
   acertarVolante: () => void
+  /** CIDADE (P31): a casa que esta tela vai mostrar por dentro fica marcada antes de sair. */
+  marcarCasasVistas: () => void
 }
 
 /** A lista do mestre ("Visão nesta cena") acompanha quem vai no trem a este passo: a cada gravação, ela refaria o painel dele. */
@@ -62,6 +64,7 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     notifyPuzzlesIfChanged,
     notifyJogosDeMesaIfChanged,
     acertarVolante,
+    marcarCasasVistas,
   } = ctx
   let pendingBroadcast: ReturnType<typeof setTimeout> | null = null
   // BROADCAST EM PARTES (caça 12/11, O1): conexões cuja tela o passo de um colega adiou, e a tarefa que manda a próxima.
@@ -110,6 +113,7 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     const session = lerSessao()
     if (session === null) return
     followCaravans()
+    marcarCasasVistas()
     // A tela de uma conexão só (adiada) não cobre o agendado, que é para todos: ele segue de pé.
     if (partes?.so === undefined) cancelPendingBroadcast()
     if (partes === undefined) esquecerTelasAdiadas()

@@ -395,6 +395,15 @@ export interface DoorRequestMessage {
 }
 
 /**
+ * CASA DA CIDADE (P31): a jogadora tocou numa casa fechada e leu "Trancada". `casa` = o lugar dela no mapa, o mesmo que a
+ * tela já tem. O host confere e avisa o mestre; ela não recebe resposta nenhuma. Aditiva pelo mesmo critério.
+ */
+export interface CasaBaterMessage {
+  type: 'casa.bater'
+  casa: string
+}
+
+/**
  * ITEM PEGÁVEL: o jogador pede para pegar o item do pino `pinId`. O host
  * valida (pino visível, pegável, ficha encostada) e leva ao mestre — ou, no
  * pino livre, entrega direto. A resposta volta em `pin.take.answer`.
@@ -798,6 +807,7 @@ export type PlayerMessage =
   | DestinationMessage
   | DoorToggleMessage
   | DoorRequestMessage
+  | CasaBaterMessage
   | DoorUseKeyMessage
   | DoorBarMessage
   | PinBarMessage

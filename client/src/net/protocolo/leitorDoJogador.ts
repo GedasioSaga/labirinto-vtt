@@ -380,6 +380,8 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
       return isBoundedString(value.wallId, 1, REQ_ID_MAX_LENGTH) ? { type: 'door.toggle', wallId: value.wallId } : null
     case 'door.request':
       return parseDoorRequest(value)
+    case 'casa.bater':
+      return isBoundedString(value.casa, 1, REQ_ID_MAX_LENGTH) ? { type: 'casa.bater', casa: value.casa } : null
     case 'door.useKey':
       return isBoundedString(value.wallId, 1, REQ_ID_MAX_LENGTH) ? { type: 'door.useKey', wallId: value.wallId } : null
     case 'door.peek':
