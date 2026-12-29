@@ -89,11 +89,12 @@ const semSorte = (mecanica: MecanicaV1): MecanicaV1 => ({
 })
 
 /**
- * O cartão de um dos dois modelos, com o "Só abre quando" dele; `troca` = o número que a pessoa mexeria no requisito. Sem
- * os efeitos: o Atordoado do Overload tiraria a vez do Chefe, que precisa bater depois.
+ * O cartão de um dos dois modelos, com o "Só abre quando" dele; `troca` = o número que a pessoa mexeria no requisito, e
+ * `limite` vazio = sem o Overload (que é um só por batalha). Sem os efeitos: o Atordoado tiraria a vez do Chefe, que
+ * precisa bater depois.
  */
-function doModelo(id: IdDoModeloDaQueda, nome: string, troca: object = {}): object {
-  const mecanica = guardarMecanica({ ...semSorte(mecanicaDoModeloDaQueda(id, SISTEMA_ONE_PIECE)), efeitos: [] })
+function doModelo(id: IdDoModeloDaQueda, nome: string, troca: object = {}, limite: MecanicaV1['limite'] = { overload: true }): object {
+  const mecanica = guardarMecanica({ ...semSorte(mecanicaDoModeloDaQueda(id, SISTEMA_ONE_PIECE)), efeitos: [], limite })
   const requisitos = (MODELOS_DA_QUEDA.find((modelo) => modelo.id === id)?.requisitos ?? []).map((requisito, i) => ({ id: `r${i}`, ...requisito, ...troca }))
   return cartao(`cart_${id}`, nome, { mecanica, requisitos: { v: 1, usar: { todos: requisitos } } })
 }
@@ -275,9 +276,9 @@ test('a conta de derrubados abre a técnica, o mestre responde pelo NPC que caiu
   const aventura = 'TESTE-CLAUDE Derrubados'
   const soco = cartao('cart_soco', 'Soco', { mecanica: { versao: 1, acao: 'simples', custos: [], alvo: { quem: 'inimigos', forma: { tipo: 'um' } }, teste: { tipo: 'naoErra' }, efeitos: [], dano: { base: { fixo: 25 } } } })
   const fracos = { agilidade: 2, forca: 5 }
-  // 105 de SP: a Fúria custa 100 e sobram 5, menos que os 20 da Segunda Chance.
+  // 105 de SP: a Fúria custa 100 e sobram 5, menos que os 20 da Segunda Chance (que não é Overload: a Fúria gastaria o dela).
   const arquivos = disco(aventura, 'map_derrubados', [
-    { id: 'heroina', tipo: 'jogador', nome: HEROINA, casa: { coluna: 6, linha: 5 }, cor: '#3cff00', atributos: { agilidade: 60 }, hp: 30, sp: 105, habilidades: [soco, doModelo('depoisDeDerrubar', 'Fúria', { n: 2 }), doModelo('segurarAQueda', 'Segunda Chance')] },
+    { id: 'heroina', tipo: 'jogador', nome: HEROINA, casa: { coluna: 6, linha: 5 }, cor: '#3cff00', atributos: { agilidade: 60 }, hp: 30, sp: 105, habilidades: [soco, doModelo('depoisDeDerrubar', 'Fúria', { n: 2 }), doModelo('segurarAQueda', 'Segunda Chance', {}, {})] },
     { id: 'chefe', tipo: 'npc', nome: CHEFE, casa: { coluna: 7, linha: 5 }, cor: '#ff5533', atributos: { agilidade: 30 }, hp: 100, sp: 100, habilidades: [doModelo('segurarAQueda', 'Teimosia')] },
     { id: 'capanga-a', tipo: 'npc', nome: CAPANGAS[0] ?? '', casa: { coluna: 6, linha: 4 }, cor: '#c0a020', atributos: fracos, hp: 10, sp: 0 },
     { id: 'capanga-b', tipo: 'npc', nome: CAPANGAS[1] ?? '', casa: { coluna: 6, linha: 6 }, cor: '#c0a020', atributos: fracos, hp: 10, sp: 0 },
