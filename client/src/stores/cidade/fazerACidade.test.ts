@@ -75,7 +75,10 @@ describe('o gesto do bairro enquanto a conta corre', () => {
     const map = mapaDeUmBairro(3)
     abrir(map)
     const rua = () => agora().map.floor.find((p) => p.id === 'rua-a')
-    const larguras = () => (rua()?.shape.kind === 'corridor' ? new Set(rua()?.shape.points.map((p) => p.width)) : null)
+    const larguras = () => {
+      const shape = rua()?.shape
+      return shape?.kind === 'corridor' ? new Set(shape.points.map((p) => p.width)) : null
+    }
     fazerNaCidade({ tipo: 'mudarRua', id: 'rua-a', largura: 4 })
     fazerNaCidade({ tipo: 'mudarRua', id: 'rua-a', chao: 'cascalho' })
     responderTudo()

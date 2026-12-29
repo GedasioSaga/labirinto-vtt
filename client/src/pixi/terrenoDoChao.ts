@@ -86,12 +86,12 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
       desenharLisos()
     },
   })
-  /** Os caminhos que ainda não têm pintura, lisos, por baixo dela. */
+  /** Os caminhos que ainda não têm pintura, lisos, por cima dela: a rua nova cruza as que já estavam lá. */
   const lisos = new Graphics()
   const camada = new Container()
   camada.label = 'terrenoDoChao'
   camada.eventMode = 'none'
-  camada.addChild(lisos, pintor.camada)
+  camada.addChild(pintor.camada, lisos)
   let pintado = false
   let comLisos = false
   let visivel = false

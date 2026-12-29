@@ -79,18 +79,19 @@ describe('texturas no palco', () => {
     r.destruir()
   })
 
-  it('o caminho que acabou de nascer aparece liso na hora, e some por baixo quando a pintura dele chega', async () => {
+  it('o caminho que acabou de nascer aparece liso na hora, por cima dos outros, e sai quando a pintura dele chega', async () => {
     const caminho = (id: string, y: number): FloorPiece => {
       const shape = buildCaminhoShape([{ x: 0, y }, { x: 900, y }], 128, 64)
       if (shape === null) throw new Error('caminho curto demais')
       return comTerreno({ id, shape, op: 'add', modifiers: {} }, { material: 'cascalho', larguraEmCasas: 2, borda: 0, contaComoChao: false })
     }
     const terreno = criarTerrenoDoChao(falsos())
-    const lisos = (): number => terreno.camada.children.filter((c) => c instanceof Graphics).reduce((n, g) => n + g.context.instructions.length, 0)
+    const lisos = (): number => terreno.camada.children.reduce((n, c) => n + (c instanceof Graphics ? c.context.instructions.length : 0), 0)
     const comRuas = (...floor: FloorPiece[]) => terreno.atualizar({ cena: 'a', mapa: MAPA, floor, importadas: undefined })
     const assentar = () => vi.advanceTimersByTimeAsync(1000)
     comRuas(caminho('r1', 300))
     expect(lisos()).toBe(1)
+    expect(terreno.camada.children[terreno.camada.children.length - 1]).toBeInstanceOf(Graphics)
     await assentar()
     expect(lisos()).toBe(0)
     // Só a nova; a que já tem pintura, mudada de lugar, segue com a de antes até a outra chegar.
