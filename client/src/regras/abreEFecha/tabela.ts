@@ -89,6 +89,8 @@ const BEIRA_DA_CELA = 0.98
 const PORTA_DE_CORRER = { x0: 0.04, x1: 0.96 } as const
 /** O portão de jaula fecha o lado norte da casa dele, rente à parede: mais para dentro, o NPC que só passa ao longo dele empacaria. */
 const NORTE_DO_PORTAO_DE_JAULA = { y0: -0.5, y1: -0.42 } as const
+/** O portão de rocha: a rocha maciça é a metade esquerda, e a laje fecha a direita, onde o vão é de uma casa. */
+const LAJE_DO_PORTAO = { x0: 0.04, x1: 0.96 } as const
 /** A grade de corredor: as travessas na linha da peça, e os batentes chumbados nas duas pontas. */
 const MEIA_GRADE = 0.1
 const MEIO_BATENTE = 0.125
@@ -185,6 +187,21 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     eixo: 'y',
     nome: 'a grade',
     segundos: 1.1,
+  },
+  portaoDeRocha: {
+    aberta: 'aberto',
+    fechada: 'fechado',
+    largura: 2,
+    altura: 0.8,
+    // Aberta, a laje corre para a frente da rocha: o que ela ocupa ali já barrava.
+    fixas: [
+      { x0: -0.98, y0: -0.36, x1: LAJE_DO_PORTAO.x0, y1: 0.36 },
+      { x0: LAJE_DO_PORTAO.x1, y0: -0.36, x1: 1, y1: 0.36 },
+    ],
+    folha: { ...LAJE_DO_PORTAO, y0: 0.05, y1: 0.32 },
+    eixo: 'y',
+    nome: 'o portão',
+    segundos: 2.6,
   },
   gradeDeCorredor: {
     aberta: 'aberta',

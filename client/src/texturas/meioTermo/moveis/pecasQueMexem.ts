@@ -12,6 +12,7 @@ import type { AnimacaoDoMovel, EscalaDoPivo } from '../../../lib/mobilia/animado
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
 import { ANIMACAO_DA_ANTENA_GIRATORIA, montarAntenaGiratoriaParada, montarAntenaGiratoriaQueMexe, montarAntenaPequenaParada, montarAntenaPequenaQueMexe } from './antenaGiratoria'
+import { ANIMACAO_DO_BRITADOR, montarBritadorParado, montarBritadorQueMexe } from './britador'
 import { montarBussolaDePedestal, PECAS_QUE_GIRAM_DA_BUSSOLA_DE_PEDESTAL } from './bussolaDePedestal'
 import { ANIMACAO_DO_CALDEIRA_A_VAPOR } from './caldeiraAVapor'
 import { ANIMACAO_DA_CALDEIRA_COLOSSAL } from './caldeiraColossal'
@@ -21,6 +22,7 @@ import { ANIMACAO_DO_DESTILADOR_INDUSTRIAL } from './destiladorIndustrial'
 import { ANIMACAO_DO_DINAMO_GIGANTE, montarDinamoGiganteFixo, montarDinamoGiganteQueMexe } from './dinamoGigante'
 import { PARTES_PARADAS_DA_ENGRENAGEM, PECAS_QUE_GIRAM_DA_ENGRENAGEM } from './engrenagem'
 import { PARTES_PARADAS_DA_ESFERA_ARMILAR, PECAS_QUE_GIRAM_DA_ESFERA_ARMILAR } from './esferaArmilar'
+import { ANIMACAO_DO_GUINCHO_DE_MINA, montarGuinchoDeMinaParado, montarGuinchoDeMinaQueMexe } from './guinchoDeMina'
 import { ANIMACAO_DO_LAMINA_PENDULAR, montarLaminaPendular, montarLaminaPendularQueMexe } from './laminaPendular'
 import { montarMostradorDeRelogio, PECAS_QUE_GIRAM_DO_MOSTRADOR_DE_RELOGIO } from './mostradorDeRelogio'
 import { ANIMACAO_DO_PORTAL_MAGICO, PARTES_PARADAS_DO_PORTAL_MAGICO, VORTICE_DO_PORTAL_MAGICO } from './portalMagico'
@@ -112,6 +114,9 @@ const MOVEIS_QUE_MEXEM: Readonly<Partial<Record<TipoMobilia, PelaVersao<MovelQue
     const [parada, montar] = versao === 'pequena' ? [montarAntenaPequenaParada, montarAntenaPequenaQueMexe] : [montarAntenaGiratoriaParada, montarAntenaGiratoriaQueMexe]
     return { parada, pecas: giram([{ montar, animacao: ANIMACAO_DA_ANTENA_GIRATORIA }], 'quadrada') }
   },
+  // girar: o tambor do guincho e o cone na cuba do britador, os dois na Girando (a 1ª).
+  guinchoDeMina: soNaPrimeira({ parada: montarGuinchoDeMinaParado, pecas: giram([{ montar: montarGuinchoDeMinaQueMexe, animacao: ANIMACAO_DO_GUINCHO_DE_MINA }], 'quadrada') }),
+  britador: soNaPrimeira({ parada: montarBritadorParado, pecas: giram([{ montar: montarBritadorQueMexe, animacao: ANIMACAO_DO_BRITADOR }], 'quadrada') }),
   // girar: o rotor do dínamo Girando (a 1ª).
   dinamoGigante: soNaPrimeira({ parada: montarDinamoGiganteFixo, pecas: [{ montar: montarDinamoGiganteQueMexe, animacao: ANIMACAO_DO_DINAMO_GIGANTE, sentido: 1, escala: 'quadrada' }] }),
 }

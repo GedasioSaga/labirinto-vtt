@@ -10,8 +10,11 @@ import { planejarCaminhada } from '../../lib/cliqueParaAndar'
 import { caminhoConhecido } from '../../lib/knownPath'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
-import type { AbreEFecha, MapData, MovimentoDaFicha, Prop, RegionPoint, TipoMobilia, Token, Wall } from '../../types/map'
-import { aplicadorDaAutomacao, novoMundo } from '../automacao'
+import { leverNoticeText } from '../../player/leverNotice'
+import type { AbreEFecha, AutomacaoDoAcionavel, MapData, MovimentoDaFicha, Prop, RegionPoint, TipoMobilia, Token, Wall } from '../../types/map'
+import { aplicadorDaAutomacao, novaAutomacao, novoMundo, passosDaIda, rodarPassos } from '../automacao'
+import { gestoDoAcionavel } from '../automacao/nomes'
+import { objetoMudaOMundo } from '../mundoQueMuda'
 import { mapaParaAndarDaFicha, paredesParaAndarDaFicha } from '../movimento/paredes'
 import { pecasComFichaDentro } from './quemEstaDentro'
 import { passagemFechada } from './estado'
@@ -77,6 +80,8 @@ describe('a grade, a jaula e o portão', () => {
       { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 6.5), peloVao: casa(5.5, 7.5), barrado: [casa(5.5, 6.5), casa(4.5, 6.5)] },
       // A porta da cela moderna corre para a esquerda: o vão é o lado direito da frente.
       { tipo: 'celaModerna', onde: casa(6, 6), de: casa(6.5, 6.5), peloVao: casa(6.5, 7.5), barrado: [casa(5.5, 6.5), casa(5.5, 7.5)] },
+      // A rocha do portão é a metade esquerda; o vão da laje, a direita.
+      { tipo: 'portaoDeRocha', onde: casa(6, 6), de: casa(6.5, 5.5), peloVao: casa(6.5, 6.7), barrado: [casa(5.5, 5.5), casa(5.5, 6.7)] },
       { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 4.5), barrado: [casa(5.98, 5.5), casa(5.98, 4.5)] },
       { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(5.5, 5.5), casa(5.5, 4.5)] },
       { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(5.5, 5.5), peloVao: casa(5.5, 6.5), barrado: [casa(6.96, 5.5), casa(6.96, 6.5)] },
@@ -96,6 +101,7 @@ describe('a grade, a jaula e o portão', () => {
       { tipo: 'gaiolaSuspensa', onde: casa(5.5, 5.5), de: casa(5.5, 5.5), para: casa(8.5, 2.5) },
       { tipo: 'celaComGrade', onde: casa(6, 6), de: casa(5.5, 5.5), para: casa(8.5, 3.5) },
       { tipo: 'celaModerna', onde: casa(6, 6), de: casa(6.5, 5.5), para: casa(3.5, 3.5) },
+      { tipo: 'portaoDeRocha', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 5, 7) },
       { tipo: 'portaoDeJaula', onde: casa(5.5, 5.5), de: casa(3.5, 8.5), para: casa(7.5, 2.5), walls: paredeComVao(5, 5, 6) },
       { tipo: 'gradeDeCorredor', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 3.5), walls: paredeComVao(6, 5, 7) },
       { tipo: 'portaoComGradeLevadica', onde: casa(6, 6), de: casa(3.5, 8.5), para: casa(8.5, 2.5), walls: paredeComVao(6, 4.1, 7.9) },
@@ -124,6 +130,26 @@ describe('a grade, a jaula e o portão', () => {
     expect(dentro(ficha(casa(5.5, 6.5)))).toEqual([])
     expect(dentro({ ...ficha(casa(8.5, 5.5)), piso: 1 })).toEqual([])
     expect(dentro(ficha(casa(8.5, 5.5)), ficha(casa(2.5, 2.5)))).toEqual(['gaiolaSuspensa'])
+  })
+
+  it('o detonador abre o portão de rocha e estoura a dinamite pelo "Ao acionar", e a jogadora só recebe o resultado', () => {
+    const efeitos: AutomacaoDoAcionavel['efeitos'] = [
+      { ligado: true, tipo: 'passagem', alvo: 'portaoDeRocha', valor: 'abrir' },
+      { ligado: true, tipo: 'versao', alvo: 'dinamite', valor: 'estourada' },
+    ]
+    const automacao: AutomacaoDoAcionavel = { ...novaAutomacao(), efeitos }
+    const detonador: Prop = { ...criarMovel('detonador', casa(6.5, 8.5), G, 'detonador'), automacao }
+    expect([objetoMudaOMundo(detonador.mobilia), gestoDoAcionavel(detonador.mobilia), leverNoticeText('pulled', detonador.mobilia)]).toEqual([true, 'acionar', 'Você apertou o detonador'])
+    const antes: MapData = { ...mapa(peca('portaoDeRocha', casa(6, 6)), ficha(casa(6.5, 7.5))) }
+    const armada: MapData = { ...antes, props: [...antes.props, criarMovel('dinamite', casa(5.5, 6.8), G, 'dinamite'), detonador] }
+    const depois = rodarPassos(automacao, passosDaIda(automacao, []), novoMundo(armada, 0, { estados: [], cronometros: [] }), aplicadorDaAutomacao).mundo.mapa
+    // O passo é barrado e liberado igual no mapa do mestre e no recorte dela.
+    const dela = (map: MapData): MapData => filterMapForPlayer(map, 'p1', { p1: ['bia'] }, 12 * G).map
+    const doOutroLado = casa(6.5, 5.2)
+    expect([armada, depois].map((map) => [passa(map, doOutroLado), passa(dela(map), doOutroLado)])).toEqual([[false, false], [true, true]])
+    expect(depois.props.map(({ mobilia, mobiliaVersao }) => [mobilia, mobiliaVersao])).toEqual([['portaoDeRocha', 'aberto'], ['dinamite', 'estourada'], ['detonador', undefined]])
+    // A lista do que ele move fica com o mestre.
+    expect(JSON.stringify(dela(depois))).not.toMatch(/automacao|"efeitos"|"alvo"/)
   })
 
   it('a ponte levadiça não sobe com gente em cima: espera, e sobe quando esvazia; erguida, não cruza a água, e o clique diz quem barra', () => {

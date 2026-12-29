@@ -39,10 +39,10 @@ export function nomeDoObjeto(prop: Pick<Prop, 'playerLabel' | 'mobilia'>): NomeN
   return doCatalogo === undefined ? { artigo: 'o', nome: 'objeto' } : { artigo, nome: doCatalogo.charAt(0).toLowerCase() + doCatalogo.slice(1) }
 }
 
-/** O gesto de quem aciona: a roda e a válvula giram, o disjuntor se aciona, na placa se pisa, o resto se puxa (o pino Alavanca também). */
+/** O gesto de quem aciona: a roda e a válvula giram, o disjuntor e o detonador se acionam, na placa se pisa, o resto se puxa (o pino Alavanca também). */
 export function gestoDoAcionavel(mobilia: string | undefined): GestoDoAcionavel {
   if (mobilia === 'manivelaDeValvula' || mobilia === 'painelDeValvulas' || mobilia === 'rodaDeEmpurrar') return 'girar'
-  if (mobilia === 'quadroDeDisjuntores') return 'acionar'
+  if (mobilia === 'quadroDeDisjuntores' || mobilia === 'detonador') return 'acionar'
   if (mobilia === 'placaDePressao') return 'pisar'
   return 'puxar'
 }
