@@ -29,6 +29,25 @@ atual".
 O cone de trânsito, o carrinho de mão, a escada de mão, os paletes e o monte de entulho já existiam e passam a aparecer também em
 **Obra e canteiro**.
 
+## Como ficou (28/12/2026)
+
+- As oito são novas e entraram em `client/src/lib/mobilia/doMovelDaArteNova/obra.ts`, com 25 versões. Obra e canteiro passa de 4 para 12 peças
+  próprias.
+- **A caçamba da Lixeira de rua e o cavalete do Cone de trânsito se aposentaram**: o mapa que já os tem abre igual, e o painel oferece as
+  peças novas. A busca por "caçamba" e por "cavalete" acha as novas.
+- **O arquivo do mapa não mudou de formato.**
+
+## As sobras do Mobiliar de hoje, resolvidas na mesma leva
+
+- **Cozinha moderna**, em qualquer riqueza: barril e saco de grão viram caixote de verdura, de laranja ou de garrafas; cesto de vime vira
+  vaso ou caixote de maçã. **Sala moderna**: o baú vira cômoda. **Loja moderna**: o alfaiate usa um manequim, e a de penhores, uma caixa.
+- **O micro-ondas** fica do tamanho dele: usa o fundo inteiro da bancada e nunca encolhe mais de um décimo.
+- **O modelo Hospital** entrou no Mobiliar, sem altar: enfermaria (os leitos em uma ou duas filas), recepção, sala de cirurgia e
+  consultório. Na Pouca, o soro sai junto com o leito dele. No medieval ele se chama
+  Enfermaria. O nome da sala o sugere (hospital, enfermaria, clínica, consultório, cirurgia, ambulatório).
+- **O monitor cardíaco** desligado fica sem linha. **O ventilador** não pula quando a velocidade muda. A versão "A de fora" do
+  ar-condicionado se chama **Unidade externa**.
+
 ## As opções
 
 - **Betoneira girando**: o tambor gira devagar, com liga e desliga e velocidade.

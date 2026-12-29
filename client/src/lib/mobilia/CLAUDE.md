@@ -97,6 +97,8 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
   letreiro mora em `../letreiros.ts`. O contêiner virou peça própria, e a versão da Lixeira de rua se aposentou.
 - A CASA E O HOSPITAL DE HOJE (28/12/2026, `lote-M4/LISTA.md` e `lote-M5/LISTA.md`): fichas em `casaModerna.ts` e `hospital.ts`. Fogão a gás, Armário de
   cozinha, Cômoda e Banco de espera já existiam: ganharam versão, luz ou só a busca.
+- O LABORATÓRIO E A OBRA DE HOJE (28/12/2026, `lote-M6/LISTA.md` e `lote-M10/LISTA.md`, os últimos lotes): fichas em `laboratorio.ts` e `obra.ts`. A Caçamba da
+  Lixeira de rua e o Cavalete do Cone de trânsito se aposentaram: viraram peças próprias. Tapume e andaime esticam por módulo, e o tapume é parede (nasce barrando).
 - `../detector.ts` é o PÓRTICO DETECTOR: ligado é a versão `ligado` da peça, e `Prop.detector` guarda só o que o mestre mudou (tempo aceso, luz, volume; formato
   28 do mapa, `lib/doMapFile/formato28.ts`). Quem passou entre os postes é conta de `regras/detectorDeMetais.ts`; a luz e o apito moram em `lib/detector/` e a
   tela, em `components/detector/DetectorNoMapa.tsx` (no mestre por `doApp/detectorNoEditor.tsx`, na jogadora por `player/main.tsx`). Nada vai pela rede: cada
@@ -183,7 +185,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   (56 px por casa): `corre: 'alterna'` é o giroflex (1,2 s, todos no mesmo compasso), `'respira'` a luzinha, `'fixa'` a tela.
   `clarao` é a luz em volta, e `alto` a altura da lâmpada, que sobe com a peça em 3/4. `nome` é o rótulo da chave na ficha.
   Versão que já estava em mapa salvo e ganha luz leva `nasceDesligada` (o celular aceso): o mapa antigo abre igual.
-  `'pulso'` é a linha do monitor cardíaco e `'gira'` a hélice do ventilador (a força é a velocidade: `rotuloDaForca`). Móvel de imagem com luz
+  `'pulso'` é a linha do monitor cardíaco, que só a luz desenha (o desenho da tela não a tem), e `'gira'` o que dá volta: o ventilador, a
+  centrífuga, a betoneira (a força é a velocidade: `rotuloDaForca`; `voltaMs` é o tempo de uma volta). Móvel de imagem com luz
   desenhada por código (o fogão) mora em `LUZES_DOS_MOVEIS_DE_IMAGEM`. Peça que também ilumina o mapa ganha linha em `lib/luzDoFogo.ts`.
 - **O nome escrito numa peça desenhada** (28/12/2026, `letreiros.ts`): a tabela diz o rótulo do campo, o teto de letras, o estilo (`pintada` ou
   `caixa`) e, por versão, o retângulo da letra no desenho. Peça nova com texto = uma linha ali; a ficha, a limpeza, o arquivo e a

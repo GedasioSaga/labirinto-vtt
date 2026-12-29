@@ -11,7 +11,8 @@ atual".
 - Os sinais de perigo são nossos: a chama é uma chama solta, sem o losango nem o quadro do padrão.
 - Todas são da época `moderno` e moram em **Perícia e laboratório**.
 - 1 casa = 1 metro. O que é miúdo na vida sai maior na mesa, e nada fica abaixo de 0,4 casa.
-- Só a capela, a estante, a geladeira e o armário de inflamáveis têm corpo de barrar; nenhuma nasce barrando.
+- Nenhuma nasce barrando. A capela, a estante, a geladeira e o armário têm a altura de quem barra, para quando o mestre liga "Barra a
+  passagem".
 
 ## A lista
 
@@ -25,6 +26,14 @@ atual".
 | 6 | Mesa de luz (`mesaDeLuz`) | tampo aceso de 86 x 62 cm a 83 cm do chão; a grande, 1,07 x 0,99 m | 1,2 x 0,8 | com negativos, limpa, apagada | nada parecido |
 | 7 | Armário de inflamáveis (`armarioDeInflamaveis`) | 109 x 46 cm, 1,1 a 1,65 m de altura | 1,1 x 0,5 | fechado, aberto (1,1 x 1), chamuscado | `armarioDeRemedios` é o branco de vidro |
 | 8 | Lava-olhos (`lavaOlhos`) | cuba de 29 a 30 cm, pé de 91 a 97 cm; com chuveiro, 2,4 m de altura | 0,6 x 0,6 | de pedestal, com chuveiro (0,9 x 0,9), na parede | nada parecido |
+
+## Como ficou (28/12/2026)
+
+- As oito são novas e entraram em `client/src/lib/mobilia/doMovelDaArteNova/laboratorio.ts`, com 26 versões. Perícia e laboratório passa de
+  13 para 21 peças no painel.
+- **A luz da mesa e a da capela** clareiam pouco o mapa: 1,5 e 2 casas. A mesma chave apaga o brilho da peça e a luz no mapa.
+- **A centrífuga** gira pelo mesmo motor do ventilador. Mudar a velocidade não faz mais nada pular, e desligada ela para onde está.
+- **O arquivo do mapa não mudou de formato**: chave, força e velocidade usam o campo que o Cassino já tinha.
 
 ## As opções
 
