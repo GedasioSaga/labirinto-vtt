@@ -10,10 +10,12 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { HostWorld } from '../net/hostSession'
+import { corpoNaParede } from '../regras/assentoDoCorpo'
 import type { MapData, Prop, Token, Wall } from '../types/map'
 import { applyGatherPlan, gatherCandidates, gatherGroups, gatherSpots, holdAlongSeats, pinClearance, planGather, vehicleRiderSpots, type GatherPlan } from './gatherParty'
 import { createEmptyMap, setTokenPosition } from './mapFactory'
 import type { PartyMember } from './party'
+import { arrivalPoint, arrivalSpotWithoutPin } from './pinTravel'
 import { passengerIdsOf } from './vehicle'
 
 const GRADE = 50
@@ -198,6 +200,25 @@ describe('ficha grande no pino (28/12/2026)', () => {
     const [x1, y1, x2, y2] = [450, 200, 600, 350]
     const quarto = [parede('n', x1, y1, x2, y1), parede('l', x2, y1, x2, y2), parede('s', x2, y2, x1, y2), parede('o', x1, y2, x1, y1)]
     expect(sozinha(ficha('grande', casa(2, 2), 2), { walls: quarto }).move).toBeDefined()
+  })
+
+  it('o corpo inteiro fica fora da parede solta, da ficha de 2, da de 3 e do veículo; a de 1 casa senta onde sentava', () => {
+    // Duas paredes fora da grade, em cima e à direita do pino: a meia casa de sempre deixava o corpo por cima delas.
+    const walls = [parede('cima', 0, 215, 600, 215), parede('direita', 600, 215, 600, 600)]
+    expect(sozinha(ficha('pequena', casa(4, 8)), { walls }).move).toMatchObject({ x: 475, y: 275 })
+    const objeto: Prop = { id: 'o', src: '', x: 0, y: 0, width: 4 * GRADE, height: 2 * GRADE, linkedMapPath: null, mobilia: 'carroAntigo' }
+    const carro: Token = { ...ficha('carro', casa(4, 8), 4), rotation: 90, corpo: { objeto } }
+    for (const grande of [ficha('ogro', casa(4, 8), 2), ficha('gigante', casa(4, 8), 3), carro]) {
+      const { move } = sozinha(grande, { walls })
+      if (move === undefined) throw new Error(`${grande.id} não veio`)
+      expect(corpoNaParede(mapa({ walls }), { ...grande, x: move.x, y: move.y }), grande.id).toBe(false)
+      // Do lado do pino, e não do outro lado da parede.
+      expect(move.x < 600 && move.y > 215, grande.id).toBe(true)
+    }
+    // Sem pino, no meio da cena, com uma parede a 30 px do centro.
+    const noMeio = arrivalPoint(mapa())
+    const cortada = mapa({ walls: [parede('meio', 0, noMeio.y - 30, 1000, noMeio.y - 30)] })
+    expect(corpoNaParede(cortada, ficha('gigante', arrivalSpotWithoutPin(cortada, 3), 3))).toBe(false)
   })
 })
 

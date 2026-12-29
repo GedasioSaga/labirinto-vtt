@@ -81,13 +81,17 @@ function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: 
 /** O corpo cabe ali: nenhuma parede passa por dentro dele e ele não sai do mapa. `sobra`: quantos px de parede ele pode ter para dentro (negativo: precisa ficar longe dela). */
 export function corpoCabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, paredes: readonly Wall[], sobra = 0): boolean {
   const dentro = cantosDoCorpo(corpo, map.grid, PARTE_QUE_BATE).every((p) => p.x >= 0 && p.y >= 0 && p.x <= map.width * map.grid && p.y <= map.height * map.grid)
-  if (!dentro) return false
-  const medidas = medidasDoCorpo(corpo, map.grid)
+  return dentro && !corpoBateNaParede(corpo, map.grid, paredes, sobra)
+}
+
+/** Alguma das `paredes` passa por dentro do corpo, onde ele está. `sobra`: a de `corpoCabe`. */
+export function corpoBateNaParede(corpo: Veiculo, grid: number, paredes: readonly Wall[], sobra = 0): boolean {
+  const medidas = medidasDoCorpo(corpo, grid)
   const raio = Math.hypot(medidas.comprimento, medidas.largura) / 2
   // A parede fora do círculo do veículo nem entra na conta: um mapa grande tem milhares, e o arrasto passa aqui a cada casa.
   const perto = (w: Wall): boolean =>
     Math.max(w.x1, w.x2) >= corpo.x - raio && Math.min(w.x1, w.x2) <= corpo.x + raio && Math.max(w.y1, w.y2) >= corpo.y - raio && Math.min(w.y1, w.y2) <= corpo.y + raio
-  return !paredes.some((w) => perto(w) && trechoNoCorpo(corpo, medidas, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }, sobra))
+  return paredes.some((w) => perto(w) && trechoNoCorpo(corpo, medidas, { x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }, sobra))
 }
 
 /** As paredes que seguram o veículo: as do chão (parede, porta, barranco) e, para quem joga, os objetos no caminho também. */
