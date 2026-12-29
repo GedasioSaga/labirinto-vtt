@@ -5,7 +5,7 @@
  *
  * DECISÕES DO CLAUDE (29/12/2026): todas são das duas épocas; o que é de mão mora em cima da mesa; a passarela e as tábuas moram no
  * chão, com a ficha por cima (a plataforma não, para subir na vista 3/4); nenhuma barra a passagem de fábrica. O estrago da explosão é uma
- * versão, de enfeite: quem troca a peça é o detonador, pelo "Ao acionar".
+ * versão, de enfeite, e mora no chão, por baixo de tudo (`mora` na versão): quem troca a peça é o detonador, pelo "Ao acionar".
  */
 import type { IdDaMina } from './ids'
 import type { MovelDaArteNova } from './moveis'
@@ -62,7 +62,7 @@ export const FICHAS_DA_MINA: Readonly<Record<IdDaMina, MovelDaArteNova>> = {
     redonda: true,
     alturaDaSombra: 0.5,
     palavras: ['barril', 'pólvora', 'explosivo', 'bomba', 'explosão', 'pavio', 'arsenal', 'navio', 'canhão', 'mina', 'subsolo'],
-    versoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'trio', nome: 'Três barriletes' }, { id: 'tombado', nome: 'Tombado' }, { id: 'aceso', nome: 'Com o pavio aceso' }, { id: 'aberto', nome: 'Aberto' }, { id: 'estourado', nome: 'Estourado', tamanho: { largura: 1.6, altura: 1.6 } }],
+    versoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'trio', nome: 'Três barriletes' }, { id: 'tombado', nome: 'Tombado' }, { id: 'aceso', nome: 'Com o pavio aceso' }, { id: 'aberto', nome: 'Aberto' }, { id: 'estourado', nome: 'Estourado', tamanho: { largura: 1.6, altura: 1.6 }, mora: 'chao' }],
     riscos: [anel(0, 0, 0.9, 0.9), anel(0, 0, 0.62, 0.62)],
   },
   dinamite: {
@@ -73,7 +73,7 @@ export const FICHAS_DA_MINA: Readonly<Record<IdDaMina, MovelDaArteNova>> = {
     alturaDaSombra: 0.25,
     mora: 'cima',
     palavras: ['dinamite', 'explosivo', 'bomba', 'explosão', 'estouro', 'pavio', 'banana de dinamite', 'mina', 'subsolo'],
-    versoes: [{ id: 'feixe', nome: 'Feixe' }, { id: 'caixa', nome: 'Caixa' }, { id: 'comPavio', nome: 'Com pavio comprido', tamanho: { largura: 1.2, altura: 0.8 } }, { id: 'estourada', nome: 'Estourada', tamanho: { largura: 1.6, altura: 1.6 } }],
+    versoes: [{ id: 'feixe', nome: 'Feixe' }, { id: 'caixa', nome: 'Caixa' }, { id: 'comPavio', nome: 'Com pavio comprido', tamanho: { largura: 1.2, altura: 0.8 } }, { id: 'estourada', nome: 'Estourada', tamanho: { largura: 1.6, altura: 1.6 }, mora: 'chao' }],
     riscos: [linha(-0.8, -0.5, 0.6, -0.5, 0.6, 0.6, -0.8, 0.6, -0.8, -0.5), linha(-0.8, -0.14, 0.6, -0.14), linha(-0.8, 0.24, 0.6, 0.24), linha(0.6, 0, 0.94, -0.6)],
   },
   detonador: {
@@ -95,7 +95,7 @@ export const FICHAS_DA_MINA: Readonly<Record<IdDaMina, MovelDaArteNova>> = {
     alturaDaSombra: 0.35,
     mora: 'cima',
     palavras: ['lampião', 'lanterna', 'lamparina', 'luz', 'querosene', 'mineiro', 'mina', 'subsolo'],
-    versoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'pendurado', nome: 'Pendurado no gancho', tamanho: { largura: 0.6, altura: 0.9 } }, { id: 'apagado', nome: 'Apagado', semLuz: true }],
+    versoes: [{ id: 'aceso', nome: 'Aceso' }, { id: 'pendurado', nome: 'Pendurado no gancho', tamanho: { largura: 0.6, altura: 0.9 }, mora: 'noAr' }, { id: 'apagado', nome: 'Apagado', semLuz: true }],
     riscos: [anel(0, 0, 0.8, 0.8), anel(0, 0, 0.4, 0.4), linha(-0.8, 0, 0.8, 0)],
   },
   capaceteDeMineiro: {
@@ -126,7 +126,7 @@ export const FICHAS_DA_MINA: Readonly<Record<IdDaMina, MovelDaArteNova>> = {
     tamanho: { largura: 0.9, altura: 0.6 },
     alturaDaSombra: 0.9,
     palavras: ['placa', 'aviso', 'perigo', 'caveira', 'cuidado', 'alerta', 'sinal', 'desabamento', 'mina', 'subsolo'],
-    versoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'naParede', nome: 'Na parede' }, { id: 'caida', nome: 'Caída', tamanho: { largura: 1.1, altura: 0.9 } }],
+    versoes: [{ id: 'dePe', nome: 'De pé' }, { id: 'naParede', nome: 'Na parede', mora: 'noAr' }, { id: 'caida', nome: 'Caída', tamanho: { largura: 1.1, altura: 0.9 } }],
     riscos: [linha(-0.94, -0.9, 0.94, -0.9, 0.94, 0.9, -0.94, 0.9, -0.94, -0.9), linha(0, -0.6, 0.4, 0.5, -0.4, 0.5, 0, -0.6)],
   },
   andaimeDeMadeira: {

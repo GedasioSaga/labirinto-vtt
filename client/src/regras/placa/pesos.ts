@@ -3,7 +3,7 @@
  * chão da placa: quem voa, quem vai por baixo da terra, quem vai a bordo (pesa o veículo) e o que o mestre escondeu, não.
  */
 import { moveCrossesWall } from '../../lib/collision'
-import { ehMovelDoChao } from '../../lib/doMobilia/catalogo'
+import { moraNoChao } from '../../lib/doMobilia/catalogo'
 import { construcaoBarraDeFabrica, ehConstrucao } from '../../lib/mobilia/construcoes'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import { pisoDe } from '../../lib/pisoDaEntidade'
@@ -83,7 +83,7 @@ const passaSePorDentro = (tipo: TipoMobilia): boolean => pecaQueAbre(tipo) !== u
 /** O objeto pesa: um móvel de verdade em cima. O tapete, o que pende da parede ou do teto, o item no chão, a imagem solta e o que o mestre escondeu, não. */
 function objetoEmCima(placa: Prop, prop: Prop): boolean {
   if (prop.id === placa.id || prop.mobilia === undefined || prop.item !== undefined || prop.hidden === true || prop.secret === true) return false
-  return pisoDe(prop) === pisoDe(placa) && !ehMovelDoChao(prop.mobilia) && !naoTocaOChao(prop.mobilia) && !passaSePorDentro(prop.mobilia) && (naPegada(placa, prop) || naPegada(prop, placa))
+  return pisoDe(prop) === pisoDe(placa) && !moraNoChao(prop) && !naoTocaOChao(prop) && !passaSePorDentro(prop.mobilia) && (naPegada(placa, prop) || naPegada(prop, placa))
 }
 
 /** Quem está em cima da placa agora: as fichas primeiro, na ordem do mapa, e depois os objetos. */

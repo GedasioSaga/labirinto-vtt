@@ -221,6 +221,9 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - A ROCHA é uma só: `porRocha` e `pincelDaRocha` (`texturas/meioTermo/moveis/apoioDoSubsolo.ts`), nos seis materiais de `ROCHAS`. O carimbo 'Rocha de caverna' e as
   paredes enrugadas têm as mesmas seis cores. Pedra nova desta família sai dali, e não de um desenho à parte.
 - O anel da poça corre como `pinga` (`luminosos.ts`; a conta é `claroDoPingo`, `pixi/luzesQueAndam.ts`). Guincho e britador correm como `peca`, com chave e velocidade.
-- O portão de rocha abre pelo "Abre e fecha" (`regras/abreEFecha/tabela.ts`), e o detonador é acionador, como a alavanca.
+- O portão de rocha abre pelo "Abre e fecha" (`regras/abreEFecha/tabela.ts`) e tapa a visão (`macica` na linha dele; `ficaAcimaDaNevoa` em
+  `lib/obstaculosDeObjeto.ts` o desenha por cima da névoa, como a construção). O detonador é acionador, como a alavanca.
+- A VERSÃO pode morar noutro lugar que o tipo (`OpcaoDeVersao.mora`): `chao` é marca rente, por baixo de tudo (dinamite e barril estourados); `noAr`
+  é pendurada ou na parede, sem sombra de pé nem peso. Para saber se a peça está no chão, pergunte `moraNoChao(prop)`, e não só o tipo.
 - Pedra, estalagmite, raiz e osso solto são CARIMBO. A busca do Objeto mostra o que está em outra ferramenta (`dasOutrasFerramentas`, `components/livro/EscolhaDoObjeto.tsx`).
   Teste: `subsolo.test.ts`.

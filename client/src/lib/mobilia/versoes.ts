@@ -29,6 +29,11 @@ export interface OpcaoDeVersao {
   /** A versão apaga a luz do objeto (o lustre apagado ou caído); ausente = a luz do tipo, como sempre. */
   readonly semLuz?: true
   /**
+   * Onde esta versão fica, quando não é onde o tipo mora: `chao` = marca rente (o estrago da explosão), por baixo de todo
+   * objeto; `noAr` = presa na parede ou pendurada, sem encostar no chão. Ausente = a morada do tipo.
+   */
+  readonly mora?: 'chao' | 'noAr'
+  /**
    * A versão que virou peça própria: o mapa que já a usa continua igual, e o painel só a mostra em quem está nela
    * (`opcoesDoPainel`). Nunca apague a linha: o id está gravado em mapa salvo.
    */
@@ -268,6 +273,11 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
 export function versaoSemLuz(tipo: TipoMobilia | undefined, valor: unknown): boolean {
   const versao = normalizarVersaoDoMovel(tipo, valor)
   return versao !== undefined && versoesDoMovel(tipo)?.opcoes.find((opcao) => opcao.id === versao)?.semLuz === true
+}
+
+/** Onde a versão gravada fica, quando ela diz (`OpcaoDeVersao.mora`). A 1ª, que o mapa não grava, fica sempre onde o tipo mora. */
+export function moradaDaVersao(tipo: TipoMobilia | undefined, valor: unknown): OpcaoDeVersao['mora'] {
+  return valor === undefined ? undefined : versoesDoMovel(tipo)?.opcoes.find((opcao) => opcao.id === valor)?.mora
 }
 
 /** As versões do tipo (`undefined` = o tipo não tem versão, e o painel não mostra o campo). */

@@ -10,7 +10,7 @@ paredes e estruturas, com o tema de subsolo, cavernas, minas, vulcões e lava". 
 - Todas são das duas épocas e moram em dois grupos novos do menu Objeto, **Mina** e **Caverna e gruta**. "Ferraria e mina" passa a se
   chamar **Ferraria e oficina**.
 - 1 casa = 1 metro. O que é miúdo na vida sai maior na mesa, e nada fica abaixo de 0,5 casa.
-- Só a coluna de caverna nasce barrando a passagem. O portão de rocha barra quando está fechado.
+- Só a coluna de caverna nasce barrando a passagem. O portão de rocha barra a passagem e a visão quando está fechado.
 - O que o mestre espalha às dezenas (pedra, cascalho, estalagmite, raiz, osso solto) continua no menu Carimbos, como já era. A busca do
   menu Objeto passa a mostrar também o que está lá.
 - Nada novo no arquivo do mapa: a versão, o material, a luz e o "Abre e fecha" usam os campos que já existiam.
@@ -60,6 +60,8 @@ Materiais novos: **rocha parda**, **rocha vulcânica** e **rocha de cristal**, q
 - **Guincho e britador**: a peça gira, com chave e velocidade. Parados, ficam onde estavam. Na vista 3/4 ficam parados.
 - **Poça que pinga**: o anel abre e some a cada pingo, com chave e velocidade. Com "menos movimento" o anel fica parado.
 - **Portão de rocha**: abre de verdade, pela seção "Abre e fecha" ou por um "Ao acionar". A laje corre para o lado em 2,6 segundos.
+  A rocha tapa a visão sempre, e a laje só fechada: a jogadora não recebe o que está atrás. A chave "Tapa a visão" da ficha desliga.
+- **Dinamite e barril estourados**: são a marca queimada no chão. Ficam por baixo dos outros objetos e não pesam na placa de pressão.
 - **Detonador**: entra no "Ao acionar", como a alavanca. Na lista dele o mestre põe o que quiser: abrir o portão, trocar a dinamite ou o
   barril para "estourado", soltar fumaça na sala.
 

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { BLOCOS_VISTOS_DE_CIMA, acharNosBlocos } from '../../components/carimbos/biblioteca'
 import { claroDoPingo } from '../../pixi/luzesQueAndam'
 import { andarAPeca, vezesDaPeca, type TempoDaPeca } from '../../pixi/pecasQueMexem'
+import { findPropAt } from '../../pixi/propInteraction'
+import { temPeNoChao } from '../../regras/sombra/peDoMovel'
 import { MATERIAIS_DA_PAREDE } from '../../texturas/paredes/catalogo'
 import { urlDaAmostra, urlDoMaterial } from '../../texturas/paredes/materiais'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
@@ -14,6 +16,7 @@ import { IDS_DA_CAVERNA, IDS_DA_MINA } from './doMovelDaArteNova/ids'
 import { acharObjetos, grupoDoObjeto, tituloDoGrupo } from './gruposDoObjeto'
 import { TIPOS_DO_OBJETO } from './pecasNovas'
 import { versoesDoMovel } from './versoes'
+import { naOrdemDeDesenho } from './vistaTresQuartos'
 
 /**
  * O SUBSOLO, A CAVERNA E A MINA (29/12/2026): cada nome do pedido acha a peça ou o carimbo, a goteira e as máquinas param e seguem de
@@ -97,5 +100,15 @@ describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
     expect(fogoAcendeLuz(apagado), 'desligado na chave').toBe(false)
     expect(luzDoObjeto(peca('pocaQuePinga')), 'a goteira só tem o anel').toBeNull()
     expect(dela([{ ...cristal, secret: true }, { ...peca('detonador'), secret: true }])).toEqual([])
+    // Inteira, a dinamite sai por cima da mesa. Estourada, é a marca queimada no chão: por baixo de tudo, no mapa dela também, nas duas
+    // vistas, e o clique pega o que está em cima.
+    const pilha = (mobiliaVersao?: string): Prop[] => [peca('carrinhoDeMina'), { ...peca('dinamite'), mobiliaVersao }, peca('escoraDeMina')]
+    for (const vista of [undefined, 'tres-quartos'] as const) {
+      const emOrdem = (mobiliaVersao?: string) => naOrdemDeDesenho(dela(pilha(mobiliaVersao)), vista).map((p) => p.mobilia)
+      expect(emOrdem().at(-1), vista).toBe('dinamite')
+      expect(emOrdem('estourada')[0], vista).toBe('dinamite')
+    }
+    expect([undefined, 'estourada'].map((versao) => findPropAt(pilha(versao), { x: 400, y: 400 })?.mobilia)).toEqual(['dinamite', 'escoraDeMina'])
+    expect(temPeNoChao({ ...peca('barrilDePolvora'), mobiliaVersao: 'estourado' }), 'a marca não faz sombra de pé').toBe(false)
   })
 })
