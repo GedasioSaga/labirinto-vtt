@@ -11,6 +11,9 @@ import { mudarAgua, mudarTravessia, porAgua, porBairroOuIlha, porCais, porMarco,
 import { portoDoEstado } from './porto.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
+import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
+import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
+import { transitoDoEstado } from './hoje/transito.js'
 import { barcosQueElaVe, lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
 
 const trocaTudo = (estado) => ({ estado, saiu: [], nasceu: [], avisos: [] })
@@ -37,7 +40,7 @@ function contarPatios(estado, id) {
 }
 
 /** Um gesto pelo nome: `{ estado, saiu, nasceu, avisos }`, mais o que cada um acrescenta. */
-export const fazerGesto = (estado, nome, args) => GESTOS[nome](estado, ...args)
+export const fazerGesto = (estado, nome, args) => ((estado.tema && GESTOS_DE_HOJE[nome]) || GESTOS[nome])(estado, ...args)
 
 /** A conta aqui mesmo, sem correio: responde antes de voltar. É a dos testes. */
 export function contaNaHora() {
@@ -132,7 +135,7 @@ export function criarCorreio({ aosPintores }) {
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), rotas: estado.agua && !semQuintal ? portoDoEstado(estado).rotas : [] }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), rotas: semQuintal ? [] : estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : [] }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {
@@ -148,11 +151,11 @@ export function criarCorreio({ aosPintores }) {
     },
     olhar({ ficha, versao }) {
       const { estado } = dela
-      const r = vistaDaJogadora(estado, ficha, dela.memoria, { enfeites: quintaisDoEstado(estado) })
+      const r = vistaDaJogadora(estado, ficha, dela.memoria, { enfeites: estado.tema ? [] : quintaisDoEstado(estado) })
       const pisou = [...r.memoria.pisado].filter((q) => !dela.pisado.has(q))
       for (const q of pisou) dela.pisado.add(q)
       dela = { ...dela, ficha, memoria: r.memoria }
-      const cena = cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada && pintada.agua)
+      const cena = estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada && pintada.agua)
       return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena) }
     },
     /** Os barcos que passam na frente dela agora. */

@@ -4,6 +4,7 @@
  */
 import { entre } from './contas.js'
 import { LADO_DO_AZULEJO, PX, ladoEmQuadrados, niveisDoMapa } from './cena.js'
+import { TINTA_DA_NOITE, quantoDeLuz } from './hoje/noite.js'
 
 const GUARDA = 340
 /** Quanto a onda espera por um azulejo atrasado antes de passar por cima dele. */
@@ -32,7 +33,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
 
   const maos = abrirMaos()
 
-  return { aprontar, novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
+  return { aprontar, novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, anoitecer, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
 
   function abrirMaos() {
     const quantas = entre((navigator.hardwareConcurrency || 4) - 1, 1, 3)
@@ -114,9 +115,11 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     if (a.img) a.img.close()
     if (a.antes) a.antes.close()
     if (a.mascara) a.mascara.close()
+    if (a.luz) a.luz.close()
     a.img = null
     a.antes = null
     a.mascara = null
+    a.luz = null
   }
 
   function terminarOnda() {
@@ -128,7 +131,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
   }
 
-  function chegou(mao, { chave, versao: pintada, imagem, mascara, erro }) {
+  function chegou(mao, { chave, versao: pintada, imagem, mascara, luz, erro }) {
     mao.livre = true
     naMao.delete(chave)
     const a = guardados.get(chave)
@@ -139,12 +142,15 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     } else if (!a || pintada < valeDesde) {
       imagem.close()
       if (mascara) mascara.close()
+      if (luz) luz.close()
     } else {
       if (a.img && onda && !a.antes) a.antes = a.img
       else if (a.img) a.img.close()
       if (a.mascara) a.mascara.close()
+      if (a.luz) a.luz.close()
       a.img = imagem
       a.mascara = mascara
+      a.luz = luz
       a.versao = pintada
       a.falhou = false
     }
@@ -170,7 +176,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     if (a) guardados.delete(chave)
     else {
       const l = ladoEmQuadrados(nivel)
-      a = { chave, nivel, i, j, img: null, antes: null, mascara: null, versao: 0, falhou: false, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
+      a = { chave, nivel, i, j, img: null, antes: null, mascara: null, luz: null, versao: 0, falhou: false, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
     }
     guardados.set(chave, a)
     return a
@@ -244,10 +250,31 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
 
   /** Pinta em `ctx` o que os azulejos da tela têm por cima da água. Azulejo que ainda não chegou usa o do nível de cima; sem ele, cobre tudo. */
   function cobrir(ctx, vista) {
+    folhas(ctx, vista, 'mascara', (lugar) => ctx.fillRect(...lugar))
+  }
+
+  /** A noite por cima do que `desenhar` pôs: escurece o mapa e soma a folha da luz. `escuro` vai de 0 (dia) a 1. */
+  function anoitecer(ctx, vista, escuro, forca) {
+    const { x, y, escala } = vista
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(Math.round(-x * escala), Math.round(-y * escala), Math.round(mapa.largura * escala), Math.round(mapa.altura * escala))
+    ctx.clip()
+    ctx.globalCompositeOperation = 'multiply'
+    ctx.fillStyle = `rgb(${TINTA_DA_NOITE.map((v) => Math.round(255 + (v - 255) * escuro))})`
+    ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
+    ctx.globalCompositeOperation = 'lighter'
+    ctx.globalAlpha = escuro * quantoDeLuz(forca)
+    folhas(ctx, vista, 'luz', () => {})
+    ctx.restore()
+  }
+
+  /** A folha `qual` (máscara ou luz) de cada azulejo da tela, tirada do nível de cima enquanto a dele não chega. */
+  function folhas(ctx, vista, qual, semNada) {
     for (const a of naJanela) {
       const lugar = lugarNaTela(a, vista)
       if (a.img) {
-        if (a.mascara) ctx.drawImage(a.mascara, ...lugar)
+        if (a[qual]) ctx.drawImage(a[qual], ...lugar)
         continue
       }
       let pai = null
@@ -256,10 +283,10 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
         passo = 2 ** (n - a.nivel)
         pai = guardados.get(`${n}|${Math.floor(a.i / passo)}|${Math.floor(a.j / passo)}`)
       }
-      if (!pai || !pai.img) ctx.fillRect(...lugar)
-      else if (pai.mascara) {
-        const s = pai.mascara.width / passo
-        ctx.drawImage(pai.mascara, (a.i % passo) * s, (a.j % passo) * s, s, s, ...lugar)
+      if (!pai || !pai.img) semNada(lugar)
+      else if (pai[qual]) {
+        const s = pai[qual].width / passo
+        ctx.drawImage(pai[qual], (a.i % passo) * s, (a.j % passo) * s, s, s, ...lugar)
       }
     }
   }

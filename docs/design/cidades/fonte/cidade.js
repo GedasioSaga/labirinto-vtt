@@ -20,6 +20,7 @@ import { aguaEm, campoDoEstado, molhaACasa } from './agua.js'
 import { faltasDaAgua } from './conferirAgua.js'
 import { linhasDaMuralha, partesDaMuralha, tracosDaMuralha } from './muralha.js'
 import { casasDasPontes, linhaDaRua } from './ruas.js'
+import { MEDIDAS_DE_HOJE } from './hoje/lotes.js'
 
 export { linhaDaRua, partesDaMuralha, tracosDaMuralha }
 
@@ -27,8 +28,8 @@ const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5,
 export const ABERTA = 1
 
 /** Frente x fundo de cada modelo, em quadrados inteiros (é o que a planta de cômodos pede), do menor ao maior. */
-export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
-/** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. */
+export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...MEDIDAS_DE_HOJE]
+/** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. Depois deles, os lotes das cidades de hoje. */
 const CASAS_COMUNS = 12
 /** Um armazém a cada tantos quadrados de cais. */
 const CAIS_POR_ARMAZEM = 24

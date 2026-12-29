@@ -4,9 +4,13 @@
  */
 import { caixaDosPontos, comprimento, curva, dentroDoContorno, entre, enxugar, medirLinha } from './contas.js'
 import { CORES_DA_AGUA, campoPronto, lembrarCampo } from './agua.js'
-import { criarBarcos } from './barcos.js'
+import { criarBarcos, criarTelinhas } from './barcos.js'
 import { TAMANHO_DO_MARCO, cantosDaCasa, casasNoCaminho, estaAberta, linhaDaRua, lugarDaCasa, noPonto, tracosDaMuralha } from './cidade.js'
 import { PX } from './cena.js'
+import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
+import { lotesNoCaminho, noPontoDeHoje } from './hoje/gestosDeHoje.js'
+import { noTransito } from './hoje/transito.js'
+import { CLASSES, linhaDaVia } from './hoje/vias.js'
 import { naRota } from './porto.js'
 import { FEITIOS } from './ruas.js'
 import { criarVeuDaAgua } from './veuDaAgua.js'
@@ -24,6 +28,9 @@ const BRASA = '#f0897f'
 const TINTA_DO_CHAO = { paralelepipedo: '#a39d92', cascalho: '#b9a888', 'terra-batida': '#c2a06d', lajotas: '#cfc8b8' }
 const DE_RISCAR = ['bairro', 'rua', 'muralha', 'agua', 'cais']
 const TERRA = '#8fae6b'
+const TINTA_DA_VIA = { rua: '#77777a', avenida: '#77777a', viaduto: '#a9a59b', trilho: '#8d8476', passarela: '#cfd6d4', rio: '#4c8aa0' }
+/** Quanto a noite leva para cair, em milissegundos. */
+const ANOITECE_EM = 420
 /** A água anda a 30 quadros por segundo: mais que isso ninguém nota, e a página fica livre para o resto. */
 const ESPERA_DA_AGUA = 33
 /** Enchendo a cidade, o mapa mostra os bairros novos neste ritmo: a cada um, desenhar levava três vezes o tempo de construir. */
@@ -57,7 +64,11 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   let espaco = false
   let previa = null
   const veu = criarVeuDaAgua()
-  const desenharBarcos = criarBarcos(objetos)
+  const telinhas = criarTelinhas(objetos)
+  const desenharBarcos = criarBarcos(telinhas)
+  const carros = criarCarrosNaTela(telinhas)
+  /** De 0, dia, a 1, noite. */
+  let escuro = 0
   let rotas = []
   let relogioDaAgua = 0
   /** O clique que veio antes de a página saber onde a costa nova passa. */
@@ -236,6 +247,11 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     }, { passive: false })
   }
 
+  /** As cidades de hoje têm via alta, plataforma e lote: o que está debaixo do ponto é outra conta. */
+  function oQueHa(x, y) {
+    return (mesa.estado.tema ? noPontoDeHoje : noPonto)(mesa.estado, x, y)
+  }
+
   function riscando() {
     return vendo === 'mestre' && DE_RISCAR.includes(mesa.ferramenta)
   }
@@ -316,7 +332,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       return
     }
     if (vendo !== 'mestre' || mesa.ferramenta !== 'mover' || !sabeDaAgua()) return
-    const coisa = noPonto(mesa.estado, ...noMapa(e.offsetX, e.offsetY))
+    const coisa = oQueHa(...noMapa(e.offsetX, e.offsetY))
     if (coisa && coisa.tipo === 'casa') mesa.abrir(coisa.id, !estaAberta(mesa.estado.casas.find((c) => lugarDaCasa(c).n === coisa.id)))
   }
 
@@ -324,12 +340,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (vendo === 'jogadora') jogadora.tocar(x, y)
     else if (!sabeDaAgua()) toque = [x, y]
     else if (mesa.ferramenta === 'apagar') {
-      const coisa = noPonto(mesa.estado, x, y)
+      const coisa = oQueHa(x, y)
       if (!coisa) mesa.dizer('Não há nada para apagar aqui.')
       // Um bairro inteiro nunca some num clique solto: o botão dele fica no cartão.
-      else if (coisa.tipo === 'bairro') mesa.dizer('Clique numa casa, numa rua ou na muralha. Para apagar o bairro inteiro, escolha o bairro com Mover.')
+      else if (coisa.tipo === 'bairro') mesa.dizer(`Clique ${mesa.estado.tema ? 'numa construção ou numa via' : 'numa casa, numa rua ou na muralha'}. Para apagar o bairro inteiro, escolha o bairro com Mover.`)
       else mesa.apagar(coisa, { x, y })
-    } else mesa.escolher(noPonto(mesa.estado, x, y))
+    } else mesa.escolher(oQueHa(x, y))
   }
 
   function fechaNoComeco(p) {
@@ -436,7 +452,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     // Trocando de vista a tela fica escura: nada da cidade do mestre pode aparecer na dela.
     const { prontos } = vazia ? { prontos: false } : azulejos.desenhar(ctx, vista)
-    const aguaViva = !vazia && moverAAgua(vista, agora / 1000)
+    const aguaViva = !vazia && (mesa.estado.tema ? moverOTransito : moverAAgua)(vista, agora / 1000)
+    if (cairANoite(dt)) mexendo = true
+    if (!vazia && escuro > 0) {
+      azulejos.anoitecer(ctx, vista, escuro, mesa.estado.luz ?? 0)
+      carros.acender(ctx, vista, azulejos.cobrir, escuro * (mesa.estado.luz ?? 0))
+    }
     if (vazia) ctx.fillRect(0, 0, canvas.width, canvas.height)
     else if (vendo === 'jogadora') jogadora.desenhar(ctx, vista, agora)
     else if (!outroMapaNaMesa()) riscos(vista)
@@ -456,6 +477,21 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (ondas) veu.desenhar(ctx, vista, tamanho.dpr, t, mapa, azulejos.cobrir)
     const barcos = desenharBarcos(ctx, vista, vendo === 'jogadora' ? jogadora.barcos(t) : rotas.map((rota) => ({ peca: rota.peca, ...naRota(rota, t) })))
     return !parado && (ondas || barcos)
+  }
+
+  function moverOTransito(vista, segundo) {
+    const t = semMovimento.matches ? 0 : segundo
+    const andam = carros.desenhar(ctx, vista, vendo === 'jogadora' ? jogadora.barcos(t) : rotas.flatMap((r) => noTransito(r, t)), azulejos.cobrir)
+    return !semMovimento.matches && andam
+  }
+
+  /** Um passo do dia para a noite, ou de volta; devolve se ainda falta. */
+  function cairANoite(dt) {
+    const alvoDaNoite = mesa.estado.noite ? 1 : 0
+    if (escuro === alvoDaNoite) return false
+    const passo = semMovimento.matches ? 1 : dt / ANOITECE_EM
+    escuro = alvoDaNoite ? Math.min(1, escuro + passo) : Math.max(0, escuro - passo)
+    return escuro !== alvoDaNoite
   }
 
   /** A mesa já tem outra cidade e a tela ainda mostra a de antes: riscar por cima apontaria para o lugar errado. */
@@ -488,7 +524,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     }
     const linhasDoMuro = (m) => (mesa.estado.agua ? tracosDaMuralha(mesa.estado, m) : [m.fechada ? [...m.p, m.p[0]] : m.p])
     const contornar = (coisa, cor, grossura = 2) => {
-      const lista = { casa: mesa.estado.casas, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, bairro: mesa.estado.bairros, marco: mesa.estado.marcos }[coisa.tipo] || []
+      const lista = { casa: mesa.estado.casas, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, bairro: mesa.estado.bairros, marco: mesa.estado.marcos, elevada: mesa.estado.elevadas, rio: mesa.estado.aguas }[coisa.tipo] || []
       const v = lista.find((c) => (coisa.tipo === 'casa' ? lugarDaCasa(c).n : c.id) === coisa.id)
       if (!v) return
       if (coisa.tipo === 'casa') {
@@ -503,7 +539,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
         roda(v.x, v.y, TAMANHO_DO_MARCO[v.tipo])
         riscar(cor, grossura)
       } else {
-        for (const linha of coisa.tipo === 'rua' ? [linhaDaRua(v)] : linhasDoMuro(v)) {
+        for (const linha of coisa.tipo === 'muralha' ? linhasDoMuro(v) : [(mesa.estado.tema ? linhaDaVia : linhaDaRua)(v)]) {
           for (const lado of [1, -1]) {
             caminho(paralela(linha, (lado * v.largura) / 2), false)
             riscar(cor, grossura)
@@ -519,7 +555,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       riscar(LATAO, 1.5)
     }
     if (mouse && !arrasto && !traco && sabe && (mesa.ferramenta === 'mover' || mesa.ferramenta === 'apagar')) {
-      const coisa = noPonto(mesa.estado, ...noMapa(mouse.x, mouse.y))
+      const coisa = oQueHa(...noMapa(mouse.x, mouse.y))
       if (coisa && coisa.tipo !== 'bairro' && coisa.tipo !== 'agua') contornar(coisa, mesa.ferramenta === 'apagar' ? BRASA : 'rgba(255, 250, 238, 0.85)', 1.5)
     }
     if (traco) riscarTraco({ caminho, riscar, x, y, escala })
@@ -562,7 +598,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       ctx.strokeStyle = 'rgba(12, 10, 8, 0.5)'
       ctx.lineWidth = largura * escala + 3 * dpr
       ctx.stroke()
-      ctx.strokeStyle = tipo === 'rua' ? TINTA_DO_CHAO[mesa.novo.rua.chao] : tipo === 'cais' ? TINTA_DO_CHAO[FEITIOS[mesa.novo.cais.feitio].chao] : '#b9b3a6'
+      ctx.strokeStyle = tipo === 'rua' && mesa.estado.tema ? TINTA_DA_VIA[mesa.viaNova()] : tipo === 'rua' ? TINTA_DO_CHAO[mesa.novo.rua.chao] : tipo === 'cais' ? TINTA_DO_CHAO[FEITIOS[mesa.novo.cais.feitio].chao] : '#b9b3a6'
       ctx.lineWidth = largura * escala
       ctx.stroke()
     }
@@ -586,6 +622,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     return `rgb(${CORES_DA_AGUA.find((c) => c.id === mesa.estado.agua.cor).tom})`
   }
   function larguraDoTraco(tipo) {
+    if (mesa.estado.tema) return tipo === 'rua' ? CLASSES[mesa.viaNova()].largura : 1.6
     return tipo === 'cais' ? FEITIOS[mesa.novo.cais.feitio].largura : mesa.novo[tipo].largura
   }
 
@@ -596,7 +633,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (tipo === 'agua') return preverAgua(pontos)
     const enxuto = enxugar(pontos, tipo === 'rua' ? 0.6 : 1.5)
     const linha = tipo === 'rua' && enxuto.length > 1 ? curva(enxuto) : enxuto
-    const saem = linha.length > 1 && medirLinha(linha).total > 1 ? casasNoCaminho(mesa.estado, linha, larguraDoTraco(tipo), tipo === 'muralha') : []
+    const saem = linha.length > 1 && medirLinha(linha).total > 1 ? mesa.estado.tema ? lotesNoCaminho(mesa.estado, linha, tipo, { via: mesa.viaNova() }) : casasNoCaminho(mesa.estado, linha, larguraDoTraco(tipo), tipo === 'muralha') : []
     return { linha, saem }
   }
 

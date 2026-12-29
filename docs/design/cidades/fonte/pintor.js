@@ -14,6 +14,7 @@ import { lerPintura } from './cidade.js'
 import { LADO_DO_AZULEJO as S, NIVEIS, PX, ladoEmQuadrados, mansardas } from './cena.js'
 import { cadaPixel, suave } from './pincel.js'
 import { criarPintorDaAgua } from './pintorDaAgua.js'
+import { criarPintorDeHoje } from './hoje/pintorDeHoje.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** O beiral que o programa põe em volta do telhado, em px do mapa: o contorno entra encolhido para ele caber no lote. */
@@ -57,11 +58,17 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   const daAgua = criarPintorDaAgua({ cor, sombra, pedaco, escurecer })
 
-  /** `mascara()` é a do último azulejo pintado: onde o véu da água não passa. */
-  return { trocarCena, pintarAzulejo, mascara: daAgua.mascara }
+  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas })
+
+  /** `mascara()` é a do último azulejo pintado: onde o véu da água não passa. Nas cidades de hoje, onde o carro não aparece. */
+  return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : null) }
 
   function trocarCena(nova) {
     cena = nova
+    if (cena.tema) {
+      deHoje.trocarCena(cena)
+      return
+    }
     perto = { ruas: new Blocos(16), telhados: new Blocos(16), enfeites: new Blocos(16), muros: new Blocos(16), torres: new Blocos(16), portoes: new Blocos(16), terra: null }
     cena.ruas.forEach((rua) => {
       for (let i = 1; i < rua.linha.length; i += 1) perto.ruas.por(caixaDosPontos([rua.linha[i - 1], rua.linha[i]], rua.largura / 2 + 1), { a: rua.linha[i - 1], b: rua.linha[i], r: rua.largura / 2, rua })
@@ -598,7 +605,8 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   // -------------------------------------------------------------- objetos
 
-  function desenharPeca(T, nome, x, y, giro, tam) {
+  /** `marcar(q)`: quem chama quer saber em que pixels a peça cobriu o chão. */
+  function desenharPeca(T, nome, x, y, giro, tam, marcar) {
     const peca = pecas.get(nome)
     if (!peca) return
     const alcance = (Math.hypot(Math.max(-peca.x, peca.x + peca.w), Math.max(-peca.y, peca.y + peca.h)) / PX) * tam
@@ -634,6 +642,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       cor[c] = cor[c] * (1 - a) + r
       cor[c + 1] = cor[c + 1] * (1 - a) + g
       cor[c + 2] = cor[c + 2] * (1 - a) + b
+      if (marcar && a > 0.5) marcar(q)
     })
   }
 
@@ -735,6 +744,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   // -------------------------------------------------------------- o azulejo
 
   function pintarAzulejo(nivel, i, j) {
+    if (cena.tema) return deHoje.pintarAzulejo(nivel, i, j)
     const lado = ladoEmQuadrados(nivel)
     const T = { nivel, i, j, passo: lado / S, x0: i * lado, y0: j * lado }
     T.caixa = [T.x0, T.y0, T.x0 + lado, T.y0 + lado]

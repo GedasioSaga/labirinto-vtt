@@ -48,8 +48,10 @@ async function entregar(data, pintada) {
   const pixels = pintor.pintarAzulejo(data.nivel, data.i, data.j)
   const cobre = pintor.mascara()
   const imagem = await createImageBitmap(new ImageData(pixels, LADO_DO_AZULEJO, LADO_DO_AZULEJO))
+  const daNoite = pintor.luz()
   const mascara = cobre && await createImageBitmap(comoImagem(cobre))
-  self.postMessage({ chave: data.chave, versao: pintada, imagem, mascara }, mascara ? [imagem, mascara] : [imagem])
+  const luz = daNoite && await createImageBitmap(new ImageData(daNoite, Math.sqrt(daNoite.length / 4)))
+  self.postMessage({ chave: data.chave, versao: pintada, imagem, mascara, luz }, [imagem, mascara, luz].filter(Boolean))
 }
 
 /** O que cobre a água, em transparência: a página recorta o véu das ondas com ela. */
