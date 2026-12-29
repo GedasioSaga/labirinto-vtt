@@ -174,10 +174,13 @@ export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[
   }
   const grande = raio > 6
   por(grande ? 'chafariz' : 'poco', x, y)
-  // Bancos olhando para a água, com um canteiro entre dois deles, longe da fila das barracas.
+  // Bancos olhando para a água e, nas diagonais, um canteiro entre dois deles, longe da fila das barracas.
   if (grande) {
-    const perto = raio * 0.38
-    for (const [k, [ux, uy]] of [[1, 0], [0, 1], [-1, 0], [0, -1]].entries()) por(k % 2 === 0 ? 'banco90' : 'banco0', x + ux * perto, y + uy * perto)
+    for (let k = 0; k < 4; k += 1) {
+      const a = (k / 4) * VOLTA
+      por(k % 2 === 0 ? 'banco90' : 'banco0', x + Math.cos(a) * raio * 0.38, y + Math.sin(a) * raio * 0.38)
+      por('canteiro', x + Math.cos(a + VOLTA / 8) * raio * 0.46, y + Math.sin(a + VOLTA / 8) * raio * 0.46)
+    }
   }
   const quantas = Math.floor(raio * 1.1)
   for (let k = 0; k < quantas; k += 1) {
