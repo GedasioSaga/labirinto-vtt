@@ -30,7 +30,8 @@ const tracos = new WeakMap()
 /** O traço suave de uma forma: a linha do pincel ou o contorno fechado. */
 export function tracoDaForma(forma) {
   let t = tracos.get(forma)
-  if (!t) tracos.set(forma, (t = curva(forma.raio || forma.reta ? forma.p : [...forma.p, forma.p[0]], 1)))
+  // O cais é reto de quina a quina: amolecer a linha dele deixava uma lasca de grama entre a pedra e a água.
+  if (!t) tracos.set(forma, (t = forma.reta ? forma.p : curva(forma.raio ? forma.p : [...forma.p, forma.p[0]], 1)))
   return t
 }
 
@@ -109,7 +110,7 @@ function formasDoCais(agua, cais) {
     frente.push([(a[0] + b[0]) / 2 - ((b[1] - a[1]) / l) * f, (a[1] + b[1]) / 2 + ((b[0] - a[0]) / l) * f])
   }
   const faixa = { faz: 'terra', reta: true, p: cais.p, raio: cais.largura / 2 - 0.1, beira: 'praia' }
-  return frente.length > 1 ? [{ faz: 'agua', p: frente, raio: 1.5, beira: 'praia' }, faixa] : [faixa]
+  return frente.length > 1 ? [{ faz: 'agua', reta: true, p: frente, raio: 1.5, beira: 'praia' }, faixa] : [faixa]
 }
 
 /**

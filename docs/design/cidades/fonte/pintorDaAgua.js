@@ -218,7 +218,8 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
         // Ponta reta onde a obra acaba, redonda onde ela só dobra.
         const fora = t < 0 ? -t : t - s.l
         const d = fora <= 0 ? Math.abs(v) - s.r : (t < 0 ? s.comeca : s.acaba) && tipo !== 'quebramar' ? Math.max(Math.abs(v) - s.r, fora) : comprimento(fora, v) - s.r
-        if (d >= borda[q]) return
+        // Por fora da quina os dois trechos empatam: fica o primeiro, senão cada pixel sorteava um.
+        if (d >= borda[q] - 0.001) return
         borda[q] = d
         aoLongo[q] = s.s + t
         aoLado[q] = v * (s.mar || 1)
