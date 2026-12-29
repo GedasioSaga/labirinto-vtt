@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { precoEmBerries } from '../../lib/loja'
+import { TEXTO_DA_FICHA_RECUSADA, type FichaRecusada } from '../../net/protocolo/fichaRecusada'
 import type { RecusaDoBalcao } from '../../net/protocoloDoBalcao'
 import type { CarriedItem } from '../../types/map'
 import type { ConversaNoBalcao } from '../conexao/balcao'
@@ -21,13 +22,14 @@ export interface PlayerBalcaoProps {
   onSair: () => void
 }
 
-const RECUSA: Readonly<Record<RecusaDoBalcao, string>> = {
+const RECUSA: Readonly<Record<RecusaDoBalcao | FichaRecusada, string>> = {
   unavailable: 'Ninguém atende aqui agora.',
   far: 'Chegue mais perto do balcão para falar.',
   closed: 'A loja acabou de fechar.',
   too_soon: 'Espere um instante e tente de novo.',
   mudou: 'O lojista não quis esse item. Confira a mochila.',
   bolsa: 'Sua bolsa não aguenta mais moedas.',
+  ficha_recusada: TEXTO_DA_FICHA_RECUSADA,
 }
 
 /**

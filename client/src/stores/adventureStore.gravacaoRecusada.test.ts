@@ -55,6 +55,7 @@ const { novoPersonagem } = await import('../lib/personagem')
 const { SISTEMA_ONE_PIECE } = await import('../lib/sistemaOnePiece')
 const { useToastStore } = await import('./toastStore')
 const { hostPlayerChanges } = await import('../net/playerChanges')
+const { devolverPecasAQuemPos } = await import('../doApp/pedidosDoJogador')
 type PastaAberta = import('../lib/pastasDeMapas').PastaAberta
 type OpenedMapFile = import('../lib/mapFileIO').OpenedMapFile
 
@@ -156,5 +157,28 @@ describe('bug 11: o que o Lobby recusa não conta como feito', () => {
     expect(abrirOBau(), 'aceita, entrega').toBe(true)
     expect(luffy()?.moedas).toBe(20)
     expect(useMapStore.getState().map.props[0]?.conteudo?.aberto).toEqual({ por: 'Luffy', em: 1 })
+  })
+
+  it('as peças do puzzle que o mestre zera, com uma das fichas recusada: diz de quem, e nenhuma volta; aceitas, voltam uma vez', async () => {
+    await abrirNaPasta()
+    const mapaAntes = useMapStore.getState().map
+    const peca = (id: string, por: { personagemId: string | null; tokenId: string; nome: string }) => ({ vaga: { id, nome: `Placa ${id}` }, por })
+    const zerar = () =>
+      devolverPecasAQuemPos('d_estatua', [
+        peca('v_1', { personagemId: LUFFY.id, tokenId: BONECO.id, nome: 'Luffy' }),
+        peca('v_2', { personagemId: NAMI.id, tokenId: 't_nami', nome: 'Nami' }),
+        peca('v_3', { personagemId: null, tokenId: AJUDANTE.id, nome: 'Ajudante' }),
+      ])
+
+    lobby.recusar = NAMI.id
+    await expect(zerar()).rejects.toThrow('O Lobby não aceitou guardar as peças nas fichas de Luffy e Nami. Nada mudou: o puzzle segue como estava.')
+    expect(personagensAtivos(useAdventureStore.getState()), 'nem a ficha que o Lobby aceitaria').toEqual([LUFFY, NAMI])
+    expect(useMapStore.getState().map, 'nem o boneco sem ficha').toBe(mapaAntes)
+
+    lobby.recusar = false
+    await zerar()
+    const carregam = personagensAtivos(useAdventureStore.getState()).map(({ mochila }) => (mochila ?? []).map(({ nome }) => nome))
+    expect(carregam).toEqual([['Placa v_1'], ['Placa v_2']])
+    expect(useMapStore.getState().map.tokens.find(({ id }) => id === AJUDANTE.id)?.mochila?.map(({ nome }) => nome)).toEqual(['Placa v_3'])
   })
 })

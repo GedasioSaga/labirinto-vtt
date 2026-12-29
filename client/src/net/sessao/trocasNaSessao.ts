@@ -4,6 +4,7 @@ import { type HostScene, type HostWorld, allScenes, sceneKey, tableSceneKey } fr
 import { nomeOuAlguem, vagaApagada, pilhaCom } from './utilidadesDaSessao'
 import { tokenAsSeenByPlayer } from '../../lib/tokenPublicName'
 import { type ItemGiveMessage, type ItemGiveRejection, type CoinsGiveMessage, type CoinsGiveRejection, type TradeClosedResult, type TradeAnswerMessage, type TradeCounterMessage, type HostMessage } from '../protocol'
+import { TEXTO_DA_FICHA_RECUSADA } from '../protocolo/fichaRecusada'
 import { type HostResult, type TradeUpdate } from './resultadoDaSessao'
 import { filterMapForPlayer, fichasNaCamadaDoJogador, type PlayerMapView } from '../../lib/fogFilter'
 import { carriedItemsOf, tokensTouch, type ItemChange, quantidadeDe, mochilaComItemDoAcervo, cleanItemName } from '../../lib/items'
@@ -140,6 +141,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
         ],
         ...autoriaDosItens(playerId),
       },
+      seNaoGravar: () => [{ clientId, msg: { type: 'item.give.rejected', reason: 'unavailable', fichaRecusada: true } }],
       doacao: doacaoPara(playerId, giver, target, targetSeen.name, 'deu', oQue, scene, world),
     }
   }
@@ -178,6 +180,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
         return {
           outbound: [],
           applyItems: { ...backgroundSceneId(scene, world), ...change, ...autoriaDosItens(playerId) },
+          seNaoGravar: () => [{ clientId, msg: { type: 'coins.give.rejected', reason: 'unavailable', fichaRecusada: true } }],
           // O "Pagar a…" acompanha o "Dar item" (decisão 8): aviso aos três.
           doacao: doacaoPara(playerId, giver, target, targetSeen.name, 'pagou', moedasLabel(msg.moedas), scene, world),
         }
@@ -239,7 +242,14 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const change = found === null || hiddenFromPlayer(found.scene, trade.tokenId) ? null : tradeChange(found.token, trade.terms.dou, ask, randomId)
     const closed = (result: TradeClosedResult): Outbound[] => [{ clientId, msg: { type: 'trade.closed', offerId: trade.offerId, result } }]
     if (found === null || change === null) return { outbound: closed('unavailable'), failed: true }
-    return { outbound: closed('done'), applyItems: { ...backgroundSceneId(found.scene, world), ...change, ...autoriaDosItens(trade.playerId) }, failed: false }
+    return {
+      outbound: closed('done'),
+      applyItems: { ...backgroundSceneId(found.scene, world), ...change, ...autoriaDosItens(trade.playerId) },
+      // A oferta fechou para os dois: reabri-la sozinha voltaria à mesma recusa em círculo.
+      seNaoGravar: () => [{ clientId, msg: { type: 'trade.closed', offerId: trade.offerId, result: 'unavailable', fichaRecusada: true } }],
+      naoGravou: { tradeUpdate: tradeUpdateOf(trade, 'recusada', askText(found.token, ask)) },
+      failed: false,
+    }
   }
 
   /** A oferta aberta `offerId`, só se é DESTE jogador. */
@@ -315,7 +325,7 @@ export function criarTrocasNaSessao(ctx: ContextoDasTrocas) {
     const acervo = options.acervoDaMochila?.() ?? ACERVO_DA_VAGA
     const mochila = carriedItemsOf(token)
     const ok: HostResult = { outbound: [], respostaDaMochila: { clientId, msg: { type: 'mochila.resultado', reqId: msg.reqId, ok: true } } }
-    const feito = (change: ItemChange): HostResult => ({ ...ok, applyItems: { ...backgroundSceneId(scene, world), ...change, ...autoriaDosItens(playerId) } })
+    const feito = (change: ItemChange): HostResult => ({ ...ok, applyItems: { ...backgroundSceneId(scene, world), ...change, ...autoriaDosItens(playerId) }, naoGravou: recusa(TEXTO_DA_FICHA_RECUSADA) })
     switch (msg.type) {
       case 'mochila.equipar': {
         const personagem = token.characterId === null ? undefined : world.rpg?.personagens.find((candidato) => candidato.id === token.characterId)

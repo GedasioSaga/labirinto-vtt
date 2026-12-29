@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react'
 import { janelaDeCartas, porNoCabecalho, vaiAoCabecalho } from './avisosNoJogo'
+import { avisarReacaoNaTela } from './reacaoNaTela'
 import './rodape.css'
 
 /**
@@ -24,6 +25,7 @@ import './rodape.css'
  * Os cartões do rodapé entram na mesma conta (28/12/2026): a oferta de troca, o
  * "Jogar nesta mesa" e o teste secreto. A caixa REAÇÃO tem prazo e manda: ela
  * é fixa, e os outros sobem acima dela (o `rodape.css` os encolhe numa linha).
+ * A partida de mesa aberta, que cobre o pé inteiro, vira a pílula (`reacaoNaTela.ts`).
  */
 
 /** As caixas da REAÇÃO: ficam sempre na casa delas. */
@@ -140,6 +142,7 @@ export function usePilhaDoPe(): void {
         observados.delete(antigo)
         tamanho?.unobserve(antigo)
       }
+      avisarReacaoNaTela(todos.some((elemento) => elemento.matches(SELETOR_DAS_FIXAS)))
       const cartas = janelaDeCartas(doc)
       const pilha = cartas === null ? todos : todos.filter((elemento) => !vaiAoCabecalho(elemento))
       let mudou = false
@@ -174,6 +177,7 @@ export function usePilhaDoPe(): void {
       arvore.disconnect()
       window.removeEventListener('resize', arrumar)
       for (const elemento of observados) porSubida(elemento, 0)
+      avisarReacaoNaTela(false)
     }
   }, [])
 }

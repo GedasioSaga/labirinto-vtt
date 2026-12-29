@@ -499,6 +499,7 @@ export function criarPortasEPinosNaSessao(ctx: ContextoDasPortasEPinos) {
       // A miniatura só agora, com o item já na mochila dele: a referência de mídia e nada mais.
       outbound: clientId === null ? [] : [{ clientId, msg: { type: 'pin.take.answer', answer: 'taken', nome: alvo.item.nome, ...(ehRefDeMidia(alvo.item.imagem) ? { imagem: alvo.item.imagem } : {}) } }],
       applyItems: { ...backgroundSceneId(scene, world), ...change },
+      seNaoGravar: () => (clientId === null ? [] : [{ clientId, msg: { type: 'pin.take.rejected', reason: 'unavailable', fichaRecusada: true } }]),
     }
   }
 

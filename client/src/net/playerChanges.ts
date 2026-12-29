@@ -294,6 +294,13 @@ export function createPlayerChanges(destino: DestinoDasMudancas) {
   }
 }
 
+/** As fichas de um gesto só: ou todas entram, ou nenhuma. `false` = o Lobby recusou alguma, e nada mudou. */
+export function salvarFichasJuntas(personagens: readonly Personagem[]): boolean {
+  if (personagens.length === 0) return true
+  const novas = new Map(personagens.map((personagem) => [personagem.id, personagem]))
+  return useAdventureStore.getState().ajustarPersonagens([...novas.keys()], (atual) => novas.get(atual.id) ?? atual)
+}
+
 /** As mudanças do jogador no jogo de verdade: no mapa do mestre, fora do Ctrl+Z dele. */
 export const hostPlayerChanges = createPlayerChanges({
   aplicar: applyToScene,
@@ -302,11 +309,7 @@ export const hostPlayerChanges = createPlayerChanges({
   salvarPersonagem: (personagem) => {
     useAdventureStore.getState().salvarPersonagem(personagem)
   },
-  salvarPersonagens: (personagens) => {
-    if (personagens.length === 0) return true
-    const novas = new Map(personagens.map((personagem) => [personagem.id, personagem]))
-    return useAdventureStore.getState().ajustarPersonagens([...novas.keys()], (atual) => novas.get(atual.id) ?? atual)
-  },
+  salvarPersonagens: salvarFichasJuntas,
   salvarRetratoDaFoto,
   // A cena de fundo não tem desfazer: lá a melhoria entra como a mudança do jogador, e o "Tirar do barco" da ficha a devolve.
   melhorarOBarco: (sceneId, transform) => (sceneId === undefined ? useMapStore.getState().mudarBarcoDoPuzzle(transform) : applyToScene(sceneId, transform)),

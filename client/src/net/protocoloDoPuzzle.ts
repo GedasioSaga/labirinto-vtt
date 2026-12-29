@@ -19,6 +19,7 @@
  * Este módulo não importa `protocol.ts`, que importa daqui.
  */
 import { ACABAMENTOS_DO_XADREZ, ESTADOS_DO_XADREZ, LADO_DO_XADREZ_MAX, LADO_DO_XADREZ_MIN, lerRegras as lerRegrasDoXadrez, MARCAS_DO_XADREZ_MAX, OBJETIVOS_DO_XADREZ, PECAS_DO_XADREZ_MAX, PROMOCOES as PROMOCOES_DO_XADREZ, TIPOS_DA_PECA } from '../puzzles/xadrez/xadrez'
+import { TEXTO_DA_FICHA_RECUSADA } from './protocolo/fichaRecusada'
 import { ehIdDeDocumento } from '../documentos/leitor'
 import { lerAcaoNoPuzzle } from '../puzzles/leitor'
 import { lerOlharesNaVista } from '../puzzles/olhares/leitura'
@@ -194,8 +195,7 @@ export type PuzzleMotivoDaRecusa = MotivoDaRecusa | 'indisponivel' | 'congelado'
 
 const MOTIVOS_DA_SALA: readonly PuzzleMotivoDaRecusa[] = ['indisponivel', 'congelado', 'ficha_recusada']
 
-/** Para a jogadora, no puzzle e no baú: sem o nome do item nem o motivo técnico, que só o mestre lê (no aviso dele). */
-export const TEXTO_DA_FICHA_RECUSADA = 'O Lobby não aceitou guardar isto na sua ficha, então nada mudou. Avise o mestre e tente de novo.'
+export { TEXTO_DA_FICHA_RECUSADA }
 
 function ehMotivoDaRecusa(valor: unknown): valor is PuzzleMotivoDaRecusa {
   if (typeof valor !== 'string') return false

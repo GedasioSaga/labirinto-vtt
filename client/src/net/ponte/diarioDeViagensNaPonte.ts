@@ -63,6 +63,8 @@ export function criarDiarioDeViagensNaPonte(ctx: ContextoDoDiarioDeViagens) {
     // O pedido de passagem que ele tinha morreu na sessão: o aviso do mestre sai junto.
     pruneTravelToasts()
     if (!moved) {
+      // A dona da ficha que ela levava perdeu o pedido que esperava o mestre: lê a recusa dele.
+      if (result.lostTravels !== undefined) void dispatch({ outbound: result.lostTravels })
       notifyPlayersIfChanged()
       return false
     }

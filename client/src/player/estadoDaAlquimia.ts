@@ -1,4 +1,5 @@
 import type { IngredienteNaMesa } from '../regras/alquimia/bancadaLivre'
+import { TEXTO_DA_FICHA_RECUSADA, type FichaRecusada } from '../net/protocolo/fichaRecusada'
 import type { AlquimiaFrascoMessage, AlquimiaHostMessage, AlquimiaMesaMessage, AlquimiaMotivoDaRecusa } from '../net/protocoloDaAlquimia'
 
 /**
@@ -19,7 +20,7 @@ export interface AlquimiaDoJogador {
   /** O que saiu do último preparo. */
   frasco?: Omit<AlquimiaFrascoMessage, 'type'>
   /** O mestre recusou com a bancada aberta; `id` novo a cada recusa. */
-  recusa?: { id: number; motivo: AlquimiaMotivoDaRecusa }
+  recusa?: { id: number; motivo: AlquimiaMotivoDaRecusa | FichaRecusada }
   /** Quantas vezes a conexão voltou: o preparo do meio se perdeu, sem gastar. */
   quedas: number
 }
@@ -28,7 +29,7 @@ export interface AlquimiaDoJogador {
 export const ALQUIMIA_RECUSA_AVISO_MS = 4000
 
 /** O que o mestre recusou, na voz da mesa. Nada foi gasto em nenhum dos casos. */
-export function textoDaRecusaDaAlquimia(motivo: AlquimiaMotivoDaRecusa): string {
+export function textoDaRecusaDaAlquimia(motivo: AlquimiaMotivoDaRecusa | FichaRecusada): string {
   switch (motivo) {
     case 'longe':
       return 'Chegue mais perto da mesa de alquimia.'
@@ -42,6 +43,8 @@ export function textoDaRecusaDaAlquimia(motivo: AlquimiaMotivoDaRecusa): string 
       return 'O mestre não reconheceu este preparo. Nada foi gasto.'
     case 'indisponivel':
       return 'Não dá para usar esta mesa agora.'
+    case 'ficha_recusada':
+      return TEXTO_DA_FICHA_RECUSADA
   }
 }
 
@@ -58,7 +61,7 @@ export function receberAlquimia(atual: AlquimiaDoJogador | undefined, msg: Alqui
   if (msg.type === 'alquimia.recusado') {
     if (atual?.convite.pinId !== msg.pinId) return atual
     const { preparo: _preparo, ...resto } = atual
-    return { ...resto, fimEnviado: false, recusa: { id: (atual.recusa?.id ?? 0) + 1, motivo: msg.motivo } }
+    return { ...resto, fimEnviado: false, recusa: { id: (atual.recusa?.id ?? 0) + 1, motivo: msg.fichaRecusada === true ? 'ficha_recusada' : msg.motivo } }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   if (msg.type === 'alquimia.caderno') return { ...atual, convite: { ...atual.convite, caderno: msg.caderno } }

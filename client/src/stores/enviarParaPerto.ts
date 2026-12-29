@@ -1,6 +1,6 @@
 import { lugaresPertoDoAlvo } from '../lib/enviarParaPerto'
 import { nomeDoPiso, pisoDe } from '../lib/pisos'
-import { salaDoEnvio } from './enviarParaCena'
+import { chaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
 
@@ -10,13 +10,12 @@ import { useToastStore } from './toastStore'
  * (`lib/enviarParaPerto.ts`), num passo só do Ctrl+Z. O editor vai junto
  * para o piso do alvo, com elas selecionadas. `false` = nenhuma saiu do
  * lugar (o aviso diz por quê). A ficha de jogadora procura a casa no mapa que
- * a tela dela tem (`chaoDaDona`).
+ * a tela dela tem (`chaoNaTelaDela`).
  */
 export function enviarParaPerto(tokenIds: readonly string[], alvoId: string): boolean {
   const { map, pisoAtivo } = useMapStore.getState()
   const alvo = map.tokens.find((token) => token.id === alvoId)
-  const sala = salaDoEnvio()
-  const plano = lugaresPertoDoAlvo(map, alvoId, tokenIds, (token) => (alvo === undefined ? null : (sala?.chaoDaDona?.(token.id, map, { x: alvo.x, y: alvo.y, piso: alvo.piso }) ?? null)))
+  const plano = lugaresPertoDoAlvo(map, alvoId, tokenIds, (token) => (alvo === undefined ? null : chaoNaTelaDela(token.id, map, { x: alvo.x, y: alvo.y, piso: alvo.piso })))
   const toast = useToastStore.getState()
   if (alvo === undefined || plano === null) {
     toast.push('error', 'Esse token não está mais no mapa.')

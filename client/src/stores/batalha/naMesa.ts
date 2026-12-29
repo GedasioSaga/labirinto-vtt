@@ -3,7 +3,8 @@
  * publicada), a munição da mochila, a equipe e o invocado que sai do mapa. Cada gravação devolve a parte
  * que o Desfazer precisa.
  */
-import { type InvocadoNaBatalha, type MudancaDoAjuste, DANO_MAX as DELTA_DO_AJUSTE_MAX } from '../../lib/batalha/combate'
+import { type GolpeDaBatalha, type InvocadoNaBatalha, type MudancaDoAjuste, DANO_MAX as DELTA_DO_AJUSTE_MAX } from '../../lib/batalha/combate'
+import { fichasBatidas } from '../../lib/batalha/doGolpe/textos'
 import { recursoDeVida, vidaDoPersonagem } from '../../lib/vidaDaFicha'
 import type { CarriedItem, Token } from '../../types/map'
 import {
@@ -301,6 +302,12 @@ export function semOsDaFormaDesligada(mesa: MesaDaBatalha, sceneKey: string, tur
   const esperando = (novos.invocacoes ?? []).filter((pendente) => !(pendente.dura === 'forma' && acabou({ dura: 'forma', cartaoId: pendente.cartaoId, donoPersonagemId: pendente.donoPersonagemId })))
   if (esperando.length !== (novos.invocacoes ?? []).length) novos = { ...novos, invocacoes: esperando }
   return novos
+}
+
+/** O mesmo que `textoDosQueSairam`, para quem não vê as fichas em que o `golpe` fez alguém bater: a saída delas não aparece. */
+export function quemSaiuSemAsBatidas(partes: readonly Reversao[], golpe: GolpeDaBatalha): string {
+  const batidas = fichasBatidas(golpe)
+  return textoDosQueSairam(partes.flatMap((parte) => (parte.tipo === 'invocadoSaiu' && !batidas.includes(parte.invocado.tokenId) ? [parte.invocado.nome] : [])))
 }
 
 /** " · Lobo saiu do mapa" para o texto da linha; ninguém saiu = vazio. */

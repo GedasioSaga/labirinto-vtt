@@ -56,7 +56,7 @@ export function criarMetodosDaMesaNaPonte(ctx: ContextoDaMesa): Pick<HostBridge,
       const result = session.entregarDoNpc(entrega, world())
       if (result.recusa !== undefined) return result.recusa
       if (result.applyItems === undefined) return 'Não deu para entregar.'
-      deps.applyItems(result.applyItems)
+      if (deps.applyItems(result.applyItems) === false) return 'O Lobby não aceitou a ficha de quem ia receber. Nada mudou.'
       // O recorte novo (com o item e a imagem dele) sai antes do aviso: o aviso nunca chega antes do item.
       broadcastNow()
       void dispatch(result)

@@ -359,7 +359,7 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     const mochila = mochilaComAVagaAcesa(carriedItemsOf(token), msg.itemId, msg.acesa)
     // Já está como ele pediu: nada a gravar, nada a mandar.
     if (mochila === null) return { outbound: [] }
-    return { outbound: [], applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...autoriaDosItens(playerId) } }
+    return { outbound: [], applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...autoriaDosItens(playerId) }, seNaoGravar: () => refuse().outbound }
   }
 
   /**

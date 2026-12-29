@@ -1,3 +1,4 @@
+import { TEXTO_DA_FICHA_RECUSADA } from '../net/protocolo/fichaRecusada'
 import type { CompraNotice } from './playerConnection'
 
 export const LONGE_DA_BANCA = 'Chegue mais perto da banca para pedir'
@@ -26,5 +27,7 @@ export function compraNoticeText(notice: CompraNotice): string {
       return 'Não dá para pedir isso agora'
     case 'no_coins':
       return `Faltam moedas para ${notice.nome}`
+    case 'ficha_recusada':
+      return TEXTO_DA_FICHA_RECUSADA
   }
 }
