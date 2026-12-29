@@ -16,7 +16,7 @@
  * Sem import de Pixi nem de `types/map.ts`: só a lista de tipos (`tipos.ts`, que não importa nada), sem ciclo.
  */
 import { GRADES_QUE_ABREM } from '../../regras/abreEFecha/chave'
-import { porMovelDaArteNova } from './doMovelDaArteNova/moveis'
+import { porMovelDaArteNova } from './doMovelDaArteNova/porMovel'
 import { MOVEIS_DA_MARINHA } from './doMovelDeImagem/marinha'
 import { MOVEIS_DO_CASSINO } from './doMovelDeImagem/cassino'
 import type { TipoMobilia } from './tipos'
@@ -28,6 +28,11 @@ export interface OpcaoDeVersao {
   readonly nome: string
   /** A versão apaga a luz do objeto (o lustre apagado ou caído); ausente = a luz do tipo, como sempre. */
   readonly semLuz?: true
+  /**
+   * Onde esta versão fica, quando não é onde o tipo mora: `chao` = marca rente (o estrago da explosão), por baixo de todo
+   * objeto; `noAr` = presa na parede ou pendurada, sem encostar no chão. Ausente = a morada do tipo.
+   */
+  readonly mora?: 'chao' | 'noAr'
   /**
    * A versão que virou peça própria: o mapa que já a usa continua igual, e o painel só a mostra em quem está nela
    * (`opcoesDoPainel`). Nunca apague a linha: o id está gravado em mapa salvo.
@@ -114,10 +119,12 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
     ],
   },
   // A onda 2 (28/11/2026). Lote L04: a mina. O trilho reto é o que estica; a curva e o batente são pedaços da linha.
-  carrinhoDeMina: { rotulo: 'Versão', opcoes: [{ id: 'vazio', nome: 'Vazio' }, { id: 'comMinerio', nome: 'Com minério' }, { id: 'comOuro', nome: 'Com ouro' }] },
+  carrinhoDeMina: { rotulo: 'Versão', opcoes: [{ id: 'vazio', nome: 'Vazio' }, { id: 'comMinerio', nome: 'Com minério' }, { id: 'comOuro', nome: 'Com ouro' }, { id: 'comCarvao', nome: 'Com carvão' }] },
   trilhoDeMina: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'curva', nome: 'Curva' }, { id: 'batente', nome: 'Batente' }] },
-  escoraDeMina: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'quebrada', nome: 'Quebrada' }] },
-  pilhaDeMinerio: { rotulo: 'Minério', opcoes: [{ id: 'ferro', nome: 'Ferro' }, { id: 'ouro', nome: 'Ouro' }, { id: 'cristal', nome: 'Cristal' }] },
+  escoraDeMina: { rotulo: 'Versão', opcoes: [{ id: 'inteira', nome: 'Inteira' }, { id: 'quebrada', nome: 'Quebrada' }, { id: 'dupla', nome: 'Dupla', tamanho: { largura: 2, altura: 1.4 } }] },
+  pilhaDeMinerio: { rotulo: 'Minério', opcoes: [{ id: 'ferro', nome: 'Ferro' }, { id: 'ouro', nome: 'Ouro' }, { id: 'cristal', nome: 'Cristal' }, { id: 'prata', nome: 'Prata' }, { id: 'cobre', nome: 'Cobre' }, { id: 'carvao', nome: 'Carvão' }] },
+  // A mina do dono (29/12/2026): a de forja é o desenho de sempre.
+  bigorna: { rotulo: 'Versão', opcoes: [{ id: 'deForja', nome: 'De forja' }, { id: 'deCampo', nome: 'De campo' }] },
   // Lote L05: o esgoto. A saída Escorrendo tem o fio de água do animador (`pixi/fioDeAgua.ts`).
   cano: { rotulo: 'Versão', opcoes: [{ id: 'reto', nome: 'Reto' }, { id: 'cotovelo', nome: 'Cotovelo' }, { id: 'juncaoEmT', nome: 'Junção em T' }, { id: 'comValvula', nome: 'Com válvula' }] },
   saidaDeEsgoto: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'escorrendo', nome: 'Escorrendo' }] },
@@ -266,6 +273,11 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
 export function versaoSemLuz(tipo: TipoMobilia | undefined, valor: unknown): boolean {
   const versao = normalizarVersaoDoMovel(tipo, valor)
   return versao !== undefined && versoesDoMovel(tipo)?.opcoes.find((opcao) => opcao.id === versao)?.semLuz === true
+}
+
+/** Onde a versão gravada fica, quando ela diz (`OpcaoDeVersao.mora`). A 1ª, que o mapa não grava, fica sempre onde o tipo mora. */
+export function moradaDaVersao(tipo: TipoMobilia | undefined, valor: unknown): OpcaoDeVersao['mora'] {
+  return valor === undefined ? undefined : versoesDoMovel(tipo)?.opcoes.find((opcao) => opcao.id === valor)?.mora
 }
 
 /** As versões do tipo (`undefined` = o tipo não tem versão, e o painel não mostra o campo). */

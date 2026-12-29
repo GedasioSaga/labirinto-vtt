@@ -10,7 +10,6 @@ import { objetoPassaDaBorda } from '../recorteDosMoveis'
 import { portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe, type SalaComTeto } from '../../lib/telhado/portasDeFora'
 import { drawSelosDasPortas, fechaduraDoSelo } from '../../pixi/drawDoors'
 import { visibleLights, visibleProps, visibleRegions, visibleStairs, visibleTokens } from '../../lib/layers'
-import { chaoQueLimita } from '../../lib/offFloor'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { pinSizeFloorFor, pinSizeScale } from '../../lib/pins'
 import { visiblePins } from '../../lib/layers'
@@ -21,14 +20,15 @@ import { drawFarLights, farLightPoints } from '../../pixi/drawFarLights'
 import { drawStairs } from '../../pixi/drawStairs'
 import { drawPropSilhouettes } from '../../pixi/drawPropSilhouettes'
 import { comoNoPasso } from '../../pixi/passagens/comoNoPasso'
-import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { construcoesComFichaAtras } from '../../lib/mobilia/construcaoComFichaAtras'
+import { ficaAcimaDaNevoa } from '../../lib/obstaculosDeObjeto'
 import { andaresDaLuz, sincronizarPorAndar } from '../../pixi/moveisPorCimaDaLuz'
 import { type PropLooksCount } from '../../pixi/drawPropLooks'
 import { pixelGrid } from '../../pixi/pixelAlign'
 import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../../pixi/drawZonas'
 import { forgetExpired, lastSeenLabel, liveGhosts } from '../lastSeen'
 import { paredesVisiveis } from '../../regras/camadas'
+import { portoesDePe, semOsPortoesDePe } from '../../regras/cidade/portoes'
 import { alturasDasCoisas } from '../../regras/interior/alturaDoTampo'
 import { MAP_BACKGROUND, prefersReducedMotion, DOOR_HINT_COLOR, DOOR_HINT_ALPHA, DOOR_HINT_WIDTH_PX, temSilhueta } from './constantes'
 import { selosAVista } from './selosAVista'
@@ -37,7 +37,8 @@ import { syncOwnerRing, placeCompanionLabel, separarNomesDasFichas, syncFacingNi
 import { createGhostView, paintGhostView } from './fantasma'
 import type { Scene } from './cena'
 import { idDoTetoDeDentro, salaDoTelhado } from './tetosDeDentro'
-import { obstaculosDasLuzes, presosNaParede } from './chaoNaCena'
+import { tintasDasPortas } from './veuDosTelhados'
+import { obstaculosDasLuzes, pecasDaLuz, presosNaParede } from './chaoNaCena'
 import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
 import { temImagemDoMestre } from './fundoNaCena'
 import type { ContextoDaVista } from './contexto'
@@ -125,7 +126,7 @@ export function criarCamadasDoMapa(
       const noDaCamada = noDoItem(nosDasImagens, (p: Prop) => camadasDaFolha.camadaDe('objeto', p))
       scene.passagensAndando.desenhar(
         paradas.filter((p) => andando.has(p.id)),
-        (p) => (ehConstrucao(p.mobilia) ? scene.construcoes.imagens : (noDaCamada?.(p) ?? nosDasImagens[0]?.no ?? scene.propImages)),
+        (p) => (ficaAcimaDaNevoa(p) ? scene.construcoes.imagens : (noDaCamada?.(p) ?? nosDasImagens[0]?.no ?? scene.propImages)),
         { escala: scale, resolucao: res, vistaDosMoveis },
       )
     }
@@ -151,9 +152,9 @@ export function criarCamadasDoMapa(
     const camadas = contextoDoJogador(currentMap)
     const deObjeto = (p: Prop) => camadas.camadaDe('objeto', p)
     // OBJETO PRESO NA PAREDE (N4): sai do container de cima das paredes; o resto segue pelas camadas.
-    // CONSTRUÇÕES (12/11/2026): saem do container de cima da névoa, como o telhado (`scene.construcoes`).
-    const construcoes = props.filter((p) => ehConstrucao(p.mobilia))
-    const semConstrucoes = construcoes.length === 0 ? props : props.filter((p) => !ehConstrucao(p.mobilia))
+    // CONSTRUÇÕES (12/11/2026): saem do container de cima da névoa, como o telhado (`scene.construcoes`). O portão de rocha também.
+    const construcoes = props.filter(ficaAcimaDaNevoa)
+    const semConstrucoes = construcoes.length === 0 ? props : props.filter((p) => !ficaAcimaDaNevoa(p))
     const naParede = presos.size === 0 ? [] : semConstrucoes.filter((p) => presos.has(p.id))
     const doChao = presos.size === 0 ? semConstrucoes : semConstrucoes.filter((p) => !presos.has(p.id))
     // ITEM NO CHÃO com imagem: a imagem do item é o desenho — a silhueta chapada
@@ -213,7 +214,7 @@ export function criarCamadasDoMapa(
     // (o cano que entra na sala pela parede da borda) se recorta nele. A construção sai inteira, acima da névoa.
     const largura = currentMap.width * currentMap.grid
     const altura = currentMap.height * currentMap.grid
-    const passaDaBorda = todos.some((p) => !ehConstrucao(p.mobilia) && objetoPassaDaBorda(p, largura, altura))
+    const passaDaBorda = todos.some((p) => !ficaAcimaDaNevoa(p) && objetoPassaDaBorda(p, largura, altura))
     const nosDosMoveis = FAIXAS_DOS_MOVEIS.flatMap((faixa) => scene.pilha.nosDaFaixa(faixa).map(({ no }) => no))
     const conteinerDaParede = noDaParede.silhuetas.parent
     scene.recorteDosMoveis.aplicar(conteinerDaParede === null ? nosDosMoveis : [...nosDosMoveis, conteinerDaParede], largura, altura, passaDaBorda)
@@ -261,7 +262,9 @@ export function criarCamadasDoMapa(
     const drawn = scene.culler.cull(currentMap, currentVision, currentExplored).walls
     // MAPA PRONTO (item 27): a parede que a imagem já desenha barra a luz e o passo, e só é pintada sem a imagem na tela.
     const daImagem = temImagemDoMestre(scene.faixaDoFundo)
-    const pintada = (w: Wall) => !daImagem || !aImagemPinta(w)
+    // O portão da muralha é desenhado por cima da passarela dela (`cidadeNaCena.ts`).
+    const naMuralha = portoesDePe(currentMap)
+    const pintada = (w: Wall) => (!daImagem || !aImagemPinta(w)) && !naMuralha.has(w.id)
     const walls = paredesVisiveis(drawn, currentMap.hiddenLayers).filter(pintada)
     const { scale } = scene.camera
     const res = scene.app.renderer.resolution
@@ -321,7 +324,7 @@ export function criarCamadasDoMapa(
   function redrawPortasNoTelhado(scene: Scene): void {
     const { map: currentMap, vision: currentVision, explored: currentExplored, porAtravessar: toCross } = latestRef.current
     // As mesmas paredes da camada `doors` (o recorte devolve o mesmo resultado para a mesma entrada).
-    const walls = paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers)
+    const walls = semOsPortoesDePe(paredesVisiveis(scene.culler.cull(currentMap, currentVision, currentExplored).walls, currentMap.hiddenLayers), currentMap)
     const desenhados = scene.telhados.idsVisiveis()
     // A cópia de dentro vale como o telhado da Sala dela: a porta da rua não some debaixo do beiral quando a ficha entra.
     const visiveis = new Set([...desenhados].map(salaDoTelhado))
@@ -341,12 +344,14 @@ export function criarCamadasDoMapa(
     const comSelo = deDentro.length === 0 ? walls : portasSemTelhadoPorCima(walls, deDentro, new Set([...portas, ...walls.filter(aVista)].map((w) => w.id)))
     redrawSelosDasPortas(scene, comSelo, salas.filter((sala) => desenhados.has(sala.id)), portas, scale, res)
     // Mesma receita de chave de `redrawWallsLayer`: a porta que troca `open` muda a chave e anima.
-    const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado')])
+    // O TELHADO LEMBRADO: a porta por cima dele escurece e clareia junto.
+    const tintas = tintasDasPortas(deFora, visiveis, scene.telhados.tintaDe)
+    const key = JSON.stringify([portas, scale, res, toCross, scene.pilha.assinaturaDa('portasNoTelhado'), [...tintas]])
     if (key === scene.lastPortasNoTelhadoKey) return
     scene.lastPortasNoTelhadoKey = key
     const camadas = contextoDoJogador(currentMap)
     for (const { no, itens } of distribuir(portas, scene.pilha.nosDaFaixa('portasNoTelhado'), (w: Wall) => camadas.camadaDe('parede', w))) {
-      if (no instanceof Graphics) scene.portasNoTelhadoPorNo.de(no).desenhar(no, itens, null, scale, res, new Set(toCross))
+      if (no instanceof Graphics) scene.portasNoTelhadoPorNo.de(no).desenhar(no, itens, null, scale, res, new Set(toCross), undefined, tintas)
     }
     const el = containerRef.current
     if (el) el.dataset.portasNoTelhado = String(portas.length)
@@ -370,7 +375,7 @@ export function criarCamadasDoMapa(
     // luzes, paredes e chão a cada snapshot). A sombra usa o chão INTEIRO, não
     // o recortado da tela (`lastFloorKey` muda a cada pedaço explorado e
     // refaria o contorno da cena toda a cada passo).
-    const revisao = scene.revisaoDasLuzes.de([currentMap.lights, currentMap.walls, chaoQueLimita(currentMap), currentMap.hiddenLayers, scene.pilha.assinaturaDa('lights')])
+    const revisao = scene.revisaoDasLuzes.de([...pecasDaLuz(currentMap), scene.pilha.assinaturaDa('lights')])
     // Tarde e noite com tinta: quem acende é o mapa de luz, e o halo de sempre some.
     const semHalo = tintaDoJogador(latestRef.current.luz) !== null
     if (revisao === scene.lightsRev && semHalo === scene.lightsSemHalo) return

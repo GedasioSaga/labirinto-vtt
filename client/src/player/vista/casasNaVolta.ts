@@ -5,8 +5,8 @@
  */
 import { segmentsIntersect } from '../../lib/collision'
 import { pointInRing } from '../../lib/floorContour'
-import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
+import { ficaAcimaDaNevoa } from '../../lib/obstaculosDeObjeto'
 import { roomHasRoof } from '../../lib/roomOps'
 import { rotationTrig } from '../../lib/roomRotation'
 import { caixasSeTocam, type Caixa } from '../../lib/texturas'
@@ -80,7 +80,7 @@ export function casasNaVolta(map: MapData, salas: readonly Region[], volta: read
   const olhares = volta.filter((anel) => anel.length >= 3)
   const casas = [
     ...salas.filter((r) => roomHasRoof(r.room) && r.points.length >= 3).map((r) => daSala(r, map)),
-    ...map.props.filter((p) => ehConstrucao(p.mobilia)).map((p) => daConstrucao(p, map)),
+    ...map.props.filter(ficaAcimaDaNevoa).map((p) => daConstrucao(p, map)),
     ...daCidade(map, olhares),
   ]
   return casas.filter((casa) => casa.some((parte) => olhares.some((anel) => seTocam(parte, anel)))).flat()

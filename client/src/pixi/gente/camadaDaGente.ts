@@ -99,6 +99,8 @@ export interface OpcoesDaCamadaDaGente {
   ticker: Pick<Ticker, 'add' | 'remove'>
   reducedMotion: () => boolean
   agora?: () => number
+  /** Onde a ficha `id` está desenhada agora; `null` = fora da tela, e a marca desliza sozinha entre os tiques. */
+  ondeEstaAFicha?: (id: string) => { readonly x: number; readonly y: number } | null
 }
 
 /**
@@ -258,9 +260,21 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     }
     if (mudou) reescalar()
   }
+  /**
+   * A marca vai na cabeça da ficha DESENHADA, a cada quadro que sai: no deslize próprio, no compasso do tique, ela se
+   * adiantava ou se atrasava da ficha e entrava por baixo do balão da fala.
+   */
+  const seguirAsFichas = (): void => {
+    if (opcoes.ondeEstaAFicha === undefined) return
+    for (const [id, m] of marcas) {
+      const la = opcoes.ondeEstaAFicha(id)
+      if (la !== null) m.sprite.position.set(la.x, la.y)
+    }
+  }
   container.onRender = (renderer) => {
     resolucao = renderer.resolution
     conferirOZoom(true)
+    seguirAsFichas()
   }
 
   const ligar = (): void => {

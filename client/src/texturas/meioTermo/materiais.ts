@@ -30,6 +30,7 @@ export type IdDoMaterial =
   | 'buxo' | 'alfeneiro'
   | 'inox' | 'marmore'
   | 'obsidiana' | 'gelo' | 'osso' | 'cobre'
+  | 'rochaParda' | 'rochaVulcanica' | 'rochaCristal'
 
 /** Opções que usam a madeira do próprio móvel: o assento "Madeira" da cadeira e as "Varas" da cerca. Não têm cor própria. */
 export type ReferenciaAMadeira = 'mesma' | 'varas'
@@ -100,6 +101,10 @@ const TOM_DO_OSSO = '#cfc3a6'
 const TOM_DO_COBRE = '#9a5f3c'
 const TOM_DA_LA_ROXA = '#5f4c74'
 const TOM_DA_LA_CINZA = '#7d7a74'
+/** A rocha da caverna (29/12/2026), nas três cores que as pedras ainda não tinham: a parda, a da lava fria e a do cristal. */
+const TOM_DA_ROCHA_PARDA = '#9c836b'
+const TOM_DA_ROCHA_VULCANICA = '#6c5f65'
+const TOM_DA_ROCHA_DE_CRISTAL = '#7a769e'
 
 /**
  * Carvalho e madeira velha no MÓVEL ficam mais escuros que o token da vila
@@ -154,6 +159,10 @@ export const MATERIAIS: Readonly<Record<IdDoMaterial, Material>> = {
   // 22/12/2026 (item 16): os dois tecidos dos tapetes novos. Só eles os oferecem; nenhuma peça de antes muda de cor.
   roxo: materialDeTomProprio('roxo', 'Lã roxa', 'tecido', '#57456b', TOM_DA_LA_ROXA),
   cinza: materialDeTomProprio('cinza', 'Lã cinza', 'tecido', '#73706a', TOM_DA_LA_CINZA),
+  // 29/12/2026 (a mina e a caverna): as três rochas que faltavam. Só as peças do subsolo as oferecem (`ROCHAS`).
+  rochaParda: materialDeTomProprio('rochaParda', 'Rocha parda', 'pedra', '#917a63', TOM_DA_ROCHA_PARDA),
+  rochaVulcanica: materialDeTomProprio('rochaVulcanica', 'Rocha vulcânica', 'pedra', '#61555b', TOM_DA_ROCHA_VULCANICA),
+  rochaCristal: materialDeTomProprio('rochaCristal', 'Rocha de cristal', 'pedra', '#6e6a92', TOM_DA_ROCHA_DE_CRISTAL),
 }
 
 /** A opção é um material com cor própria (e não a madeira do móvel)? */
@@ -180,7 +189,7 @@ export interface LugarDeMaterial {
  * puxador #c0c0c0 de latão viraria inox, o poço #e0e0e0 de arenito viraria mármore: auditoria de 16/11/2026).
  */
 // Obsidiana, gelo, osso e cobre (28/11/2026, I0-d) pela mesma regra: a cor livre de antes não cai neles.
-const SO_PELO_TOM_OFICIAL: ReadonlySet<OpcaoDeMaterial> = new Set<OpcaoDeMaterial>(['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre'])
+const SO_PELO_TOM_OFICIAL: ReadonlySet<OpcaoDeMaterial> = new Set<OpcaoDeMaterial>(['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre', 'rochaParda', 'rochaVulcanica', 'rochaCristal'])
 
 const MADEIRAS: readonly OpcaoDeMaterial[] = ['carvalho', 'nogueira', 'pinho', 'cerejeira', 'velha']
 // O inox (16/11/2026) e o mármore entram no fim: o mapa que já escolheu ferro, latão, granito, arenito ou ardósia
@@ -189,6 +198,8 @@ const METAIS: readonly OpcaoDeMaterial[] = ['ferro', 'latao', 'inox', 'cobre']
 const TECIDOS: readonly OpcaoDeMaterial[] = ['linho', 'vinho', 'azul', 'musgo', 'ocre']
 const TECIDOS_DE_TAPETE: readonly OpcaoDeMaterial[] = [...TECIDOS, 'roxo', 'cinza']
 const PEDRAS: readonly OpcaoDeMaterial[] = ['granito', 'arenito', 'ardosia', 'marmore', 'obsidiana', 'gelo', 'osso']
+/** As seis cores da rocha da caverna, na ordem do painel: cinza, parda, vulcânica, de gelo, de deserto e de cristal. */
+const ROCHAS: readonly OpcaoDeMaterial[] = ['granito', 'rochaParda', 'rochaVulcanica', 'gelo', 'arenito', 'rochaCristal']
 
 function lugar(
   id: string,
@@ -1196,6 +1207,34 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   escadaLarga: [lugar('tecido', 'Passadeira', TECIDOS_DE_TAPETE, 'azul')],
   tapeteComBarra: [lugar('tecido', 'Tecido', TECIDOS_DE_TAPETE, 'azul')],
   bandeiraComprida: [lugar('tecido', 'Tecido', TECIDOS_DE_TAPETE, 'azul')],
+  veioDeMinerio: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  guinchoDeMina: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('ferragens', 'Ferragens', METAIS, 'ferro')],
+  elevadorDeMina: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('ferragens', 'Ferragens', METAIS, 'ferro')],
+  britador: [lugar('ferragens', 'Ferro', METAIS, 'ferro')],
+  barrilDePolvora: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('aros', 'Aros', METAIS, 'ferro'), lugar('pintura', 'Pintura da tampa', TECIDOS, 'vinho')],
+  dinamite: [],
+  detonador: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho')],
+  lampiaoDeMineiro: [lugar('ferragens', 'Metal', METAIS, 'latao')],
+  capaceteDeMineiro: [lugar('couro', 'Couro', MADEIRAS, 'nogueira')],
+  caixoteDeFerramentas: [lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],
+  placaDePerigo: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
+  andaimeDeMadeira: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
+  plataformaDeMadeira: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
+  tabuasTortas: [lugar('madeira', 'Madeira', MADEIRAS, 'velha')],
+  colunaDeCaverna: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  rachaduraNoChao: [],
+  buracoComLuz: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  pocaQuePinga: [],
+  cristaisQueBrilham: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  cogumeloGigante: [],
+  cogumelosQueBrilham: [],
+  ninhoDeGalhos: [lugar('galho', 'Galhos', ['lenhaCarvalho', 'lenhaPinho', 'lenhaBetula'], 'lenhaCarvalho')],
+  ossoGigante: [lugar('osso', 'Osso', ['osso', 'marmore', 'arenito', 'granito', 'obsidiana'], 'osso')],
+  pinturaRupestre: [lugar('pedra', 'Pedra', ROCHAS, 'arenito')],
+  arcoNatural: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  portaoDeRocha: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  ponteDeRochas: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
+  mochilaDeCouro: [lugar('pano', 'Coberta', TECIDOS, 'ocre')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

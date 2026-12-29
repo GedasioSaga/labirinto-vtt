@@ -529,7 +529,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const cena = cenasDaVida().find((c) => c.sceneId === sceneId)
     const naCena = new Set(cena?.map.tokens.map((t) => t.id) ?? [])
     const alvos = [...get().fichas.values()].flatMap((f) => (f.guarda?.alvo !== undefined && naCena.has(f.guarda.alvo) ? [f.guarda.alvo] : []))
-    get().mudarOsGuardas((fichas, agora) => todosEsquecem(fichas, agora), alvos)
+    get().mudarOsGuardas((fichas, agora) => todosEsquecem(fichas, agora, naCena), alvos)
     get().mudarOAlarme((a) => acalmar(a), sceneId)
   },
   comecarALuta: (ficha, dentro, sceneIdPedido) => {

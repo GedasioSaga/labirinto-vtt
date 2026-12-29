@@ -89,6 +89,8 @@ export interface FundoDaCenaNoPalco {
   iluminar(luz: LuzNoFundo): void
   /** O veículo em volta da cena anda: o fundo corre. `null` = parou, ou não há veículo. */
   viajar(viagem: ViagemDaCena | null): void
+  /** Mudou "Efeitos do mapa" com a tela aberta: o fundo para, ou volta, já. A escolha das animações ele ouve sozinho. */
+  conferirOMovimento(): void
   /** Roda `fn` com o fundo cobrindo uma imagem deste tamanho, e não a tela (o "Exportar imagem"), sem a tinta da hora. */
   comTamanho<T>(tamanho: { width: number; height: number }, fn: () => T): T
   /**
@@ -433,6 +435,7 @@ export function criarFundoDaCena({ palco, mundo, tela, renderer, comVistasDoAlto
       viagem = nova
       animar()
     },
+    conferirOMovimento: () => relogio?.conferir(),
     iluminar(nova) {
       const igual = nova.periodo === luz.periodo && nova.tinta?.rgb === luz.tinta?.rgb && nova.tinta?.alfa === luz.tinta?.alfa
       if (igual) return

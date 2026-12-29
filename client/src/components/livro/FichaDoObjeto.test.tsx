@@ -90,10 +90,10 @@ describe('FichaDoObjeto: resumo da Aparência', () => {
 describe('FichaDoObjeto: "Barra a passagem"', () => {
   const EXPLICACAO = 'A ficha do jogador não atravessa este objeto. Você, mestre, atravessa sempre.'
 
-  function chave(prop: Prop): HTMLInputElement | null {
+  function chave(prop: Prop, nome = 'Barra a passagem'): HTMLInputElement | null {
     useMapStore.setState({ map: { ...createEmptyMap('m', 'M', 20, 20, 64), props: [prop] }, past: [], future: [] })
     act(() => root.render(<FichaDoObjeto prop={prop} {...ligacoes()} />))
-    return Array.from(container.querySelectorAll('input')).find((input) => Array.from(input.labels ?? []).some((rotulo) => rotulo.textContent?.includes('Barra a passagem') === true)) ?? null
+    return Array.from(container.querySelectorAll('input')).find((input) => Array.from(input.labels ?? []).some((rotulo) => rotulo.textContent?.includes(nome) === true)) ?? null
   }
 
   it('o moinho nasce ligado e a mesa desligada, com a linha que explica; desligar grava na cena e um Ctrl+Z desfaz', () => {
@@ -107,6 +107,16 @@ describe('FichaDoObjeto: "Barra a passagem"', () => {
     const desfeito = useMapStore.getState().map.props[0]
     expect(desfeito !== undefined && Object.hasOwn(desfeito, 'barraPassagem')).toBe(false)
     expect(useMapStore.getState().past).toHaveLength(0)
+    // O portão de rocha também tapa a visão, e a ficha diz o que ele faz; a grade, de barras, nem tem a chave.
+    const doPortao = chave(criarMovel('portaoDeRocha', CENTRO, 64, 'pr1'), 'Tapa a visão')
+    expect(doPortao?.checked).toBe(true)
+    expect(container.textContent).toContain('Fechado, barra a passagem e tapa a visão. Aberto, deixa passar e ver pelo vão.')
+    act(() => doPortao?.click())
+    const semTapar = useMapStore.getState().map.props[0]
+    expect(semTapar?.tapaVisao).toBe(false)
+    if (semTapar !== undefined) chave(semTapar)
+    expect(container.textContent).toContain('Fechado, barra a passagem e deixa ver através.')
+    expect(chave(criarMovel('celaComGrade', CENTRO, 64, 'cg1'), 'Tapa a visão')).toBeNull()
   })
 
   it('objeto de chão e item no chão mostram o controle parado, com o motivo (a ficha pisa neles)', () => {

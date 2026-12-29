@@ -1583,7 +1583,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     expect(hasUnsavedWork()).toBe(false)
   })
 
-  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 38 a que tem trilhos, trens, estações e um bairro com uma casa aberta, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
+  it('o mapa que usa tudo do visual novo (uma cena no formato 8, no 17 a que tem o aviso de uso, o cofre com senha e o eco, no 39 a que tem trilhos, trens, estações e um bairro com casa aberta, praça, muralha e moradores, a cena antiga como era, a aventura, a condição, o conjunto, o PDF e a fala do NPC) grava, reabre, muda, grava e volta igual (goal de 22/12)', async () => {
     esvaziarAMemoria()
     const caminho = `${PASTA_DO_VISUAL}/map.json`
     await gravarOVisualNovo()
@@ -1609,7 +1609,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     compararCampoACampo('Torre', comVisualNovo({ ...torre, sombras: { ...sombras, sol: { ...sombras.sol, direcao: 45 } } }), useMapStore.getState().map)
     compararCampoACampo('Vila nova', comVisualNovo({ ...vila, bordas: { ...vila.bordas, semente: 77 } }), mapaDaCenaDeFundo(VILA_NOVA))
     compararCampoACampo('Farol', comVisualNovo({ ...farol, luzViva: { ...farol.luzViva, brilho: { ligado: false, valor: 20 } } }), mapaDaCenaDeFundo(FAROL))
-    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 38], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
+    for (const [cena, formato] of [[TORRE, 8], [VILA_NOVA, 39], [FAROL, 17]] as const) expect(JSON.parse(disco.textos.get(arquivoDoVisual(cena)) ?? 'null'), `${cena} no formato ${formato}`).toMatchObject({ versaoDoFormato: formato })
     expect(antigaNoDisco, 'a cena antiga sem a versão do formato').not.toContain('versaoDoFormato')
     expect(disco.textos.get(arquivoDoVisual(ANTIGA)), 'a cena antiga, salva, é ela mesma mais o visual novo, e nada além').toBe(serializeMap(comVisualNovo(deserializeMap(antigaNoDisco))))
 

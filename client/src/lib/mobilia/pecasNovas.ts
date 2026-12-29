@@ -15,7 +15,8 @@
  */
 import { ehConstrucao } from './construcoes'
 import { IDS_DA_ARTE_NOVA } from './doMovelDaArteNova/ids'
-import { ehMovelDaArteNova, MOVEIS_DA_ARTE_NOVA, porMovelDaArteNova } from './doMovelDaArteNova/moveis'
+import { ehMovelDaArteNova, MOVEIS_DA_ARTE_NOVA } from './doMovelDaArteNova/moveis'
+import { porMovelDaArteNova } from './doMovelDaArteNova/porMovel'
 import { tracosDosRiscos } from './doMovelDaArteNova/riscos'
 import { IDS_DOS_MOVEIS_DAS_SALAS } from './doMovelDeImagem/ids'
 import { porMovelDasSalas } from './doMovelDeImagem/todos'

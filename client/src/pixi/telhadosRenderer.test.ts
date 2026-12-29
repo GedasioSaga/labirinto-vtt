@@ -5,6 +5,7 @@ import {
   ALFA_DA_SOMBRA_DO_TELHADO,
   CRESCIMENTO_DO_TELHADO,
   DURACAO_DO_TELHADO_MS,
+  DURACAO_DO_TOM_MS,
   MAXIMO_DE_PIXELS_DA_TEXTURA,
   SUBIDA_DO_TELHADO_PX,
   createTelhadosRenderer,
@@ -248,6 +249,33 @@ describe('telhadosRenderer — fade', () => {
     editor.renderer.desenhar([editor.casa()], 'mapa')
     editor.renderer.desenhar([], 'mapa')
     expect([...editor.renderer.idsVisiveis()]).toEqual([])
+  })
+
+  it('o telhado que só se lembra vai para o tom do lembrado aos poucos e volta; o que entra no desenho já nasce no tom', () => {
+    const TINTA = 0x808080
+    const m = montar()
+    const tom = (): number => Number(topo(m.camada).tint)
+    m.renderer.desenhar([m.casa()], 'mapa')
+    m.renderer.escurecer(new Set(['casa']), TINTA)
+    expect(tom()).toBe(TINTA)
+    m.renderer.escurecer(new Set(), TINTA)
+    m.quadro(DURACAO_DO_TOM_MS / 2)
+    expect(tom()).toBeGreaterThan(TINTA)
+    expect(tom()).toBeLessThan(0xffffff)
+    // A porta por cima dele lê o mesmo tom, a cada quadro enquanto ele muda.
+    expect(m.renderer.tintaDe('casa')).toBe(tom())
+    expect(m.renderer.animando()).toBe(1)
+    m.quadro(DURACAO_DO_TOM_MS)
+    expect(tom()).toBe(0xffffff)
+    expect(m.renderer.animando()).toBe(0)
+    expect(m.ticker.count).toBe(0)
+    // Movimento reduzido: na hora.
+    const parado = montar({ reduzido: true })
+    parado.renderer.desenhar([parado.casa()], 'mapa')
+    parado.renderer.escurecer(new Set(), TINTA)
+    parado.renderer.escurecer(new Set(['casa']), TINTA)
+    expect(topo(parado.camada).tint).toBe(TINTA)
+    expect(parado.ticker.count).toBe(0)
   })
 
   it('trocar de camada (espiar pela porta) muda o telhado de lugar sem animar', () => {

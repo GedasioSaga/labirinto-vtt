@@ -12,7 +12,7 @@
  * deixa de vê-la sem nunca receber o nome da cena para onde ela foi.
  */
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import type { MapData, Pin, Token } from '../types/map'
+import type { MapData, Pin, Token, Wall } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(async () => undefined),
@@ -151,6 +151,15 @@ describe('"Levar para…" da ficha sem dono', () => {
     expect(tokensDaCena(porao).map((t) => t.id)).toEqual(['diego'])
     const chegou = tokensDaCena(terreo).find((t) => t.id === 'zumbi')
     expect(chegou).toEqual({ ...ZUMBI, x: esperado.x, y: esperado.y })
+
+    // FICHA GRANDE (29/12/2026): a de 3 casas, num quarto de 2 casas de altura em volta do alçapão, fica por cima da parede, e o mestre lê isso.
+    const parede = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1, y1, x2, y2, blocksLight: true, blocksMove: true, door: null })
+    const quarto = [parede('n', 1408, 896, 1600, 896), parede('l', 1600, 896, 1600, 1024), parede('s', 1600, 1024, 1408, 1024), parede('o', 1408, 1024, 1408, 896)]
+    useAdventureStore.getState().updateBackgroundScene(terreo, (map) => ({ ...map, walls: quarto }))
+    useMapStore.getState().addToken(ficha('ogro', 448, 320, { name: 'Ogro', size: 3 }))
+    useToastStore.setState({ toasts: [] })
+    expect(levarFichaPara('ogro', terreo, 'alcapao')).toBe(true)
+    expect(useToastStore.getState().toasts.map((a) => a.text)).toEqual(['Ogro foi para Térreo', 'Ogro não cabe inteiro ali e ficou por cima de uma parede.'])
   })
 
   it('ficha só com os campos obrigatórios (sem cor, foto nem marca de NPC) viaja igual, sem ganhar campo', () => {

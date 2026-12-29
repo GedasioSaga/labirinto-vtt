@@ -45,13 +45,17 @@ export interface EncostoDaMao {
   readonly daClasse: (escondida: boolean) => EncostoDaClasse
 }
 
-/** O encosto das ferramentas no `piso`. `naMao`: o id da parede puxada, que não encosta em si mesma. */
-export function encostoDaMao(map: MapData, piso: number, naMao?: string): EncostoDaMao {
+/**
+ * O encosto das ferramentas no `piso`. `naMao`: o id da parede puxada, que não encosta em si mesma, ou quais são as da mão (as
+ * paredes da Sala que muda de forma).
+ */
+export function encostoDaMao(map: MapData, piso: number, naMao?: string | ((w: Wall) => boolean)): EncostoDaMao {
   const doPiso = mapaDoPiso(map, piso)
   const camadas = contextoDeCamadas(doPiso)
   const lugarEscondido = lugarEscondidoNoPiso(map)(piso)
   const escondida = criarEscondida(doPiso, lugarEscondido)
-  const outras = visibleWalls(doPiso.walls, doPiso).filter((w) => w.id !== naMao)
+  const daMao = typeof naMao === 'function' ? naMao : (w: Wall): boolean => w.id === naMao
+  const outras = visibleWalls(doPiso.walls, doPiso).filter((w) => !daMao(w))
   return {
     casa: map.grid,
     escondida,

@@ -16,6 +16,7 @@ import type { ChatStore } from '../lib/chatStore'
 import * as mapFactory from '../lib/mapFactory'
 import { playSignalSound } from '../lib/signalSound'
 import { comSomDePassagem } from '../lib/sons/sonsDoMestre'
+import { passengerIdsOf } from '../lib/vehicle'
 import {
   applyItemsInScene,
   bonecoQueVoltaDaGuarda,
@@ -26,6 +27,8 @@ import {
 } from '../stores/adventureStore'
 import { alquimiaDoGrupo, guardarAlquimiaDoGrupo } from '../stores/alquimiaDoGrupoStore'
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
+import { mapOfScene } from '../stores/aventura/seletores'
+import { avisarCorpoNaParede } from '../stores/avisoDoCorpoNaParede'
 import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { andarDoJogadorNaBatalha } from '../stores/batalha/passoDoJogador'
 import { ponteDaBatalha, useBatalhaStore } from '../stores/batalhaStore'
@@ -183,8 +186,15 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
     },
     // "Deixar ir": o token troca de cena fora do desfazer das duas (ver `transferToken`).
     // `tamanho`: o Desfazer de uma viagem devolve a ficha com o lado de antes.
-    applyTransfer: ({ tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho }) =>
-      useAdventureStore.getState().transferToken(tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho),
+    applyTransfer: ({ tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho }) => {
+      const de = mapOfScene(useAdventureStore.getState(), useMapStore.getState().map, fromSceneId)
+      const foi = useAdventureStore.getState().transferToken(tokenId, fromSceneId, toSceneId, x, y, piso, hold, tamanho)
+      // FICHA GRANDE: a que não coube inteira, ou a de quem ia a bordo, é avisada ao mestre. No Desfazer não: ela está onde estava.
+      if (foi && tamanho === undefined) avisarCorpoNaParede(toSceneId, [tokenId, ...(de === null ? [] : passengerIdsOf(de, tokenId))])
+      return foi
+    },
+    // O atalho na mesma cena não passa pelo `applyTransfer`: a ponte chama a mesma conferência depois do salto.
+    avisarCorpoNaParede,
     // CABINE DE TRANSPORTE: quem passou pela parada levou a cabine junto.
     applyCabine: ({ cabineId, parada }) => {
       useAdventureStore.getState().moverCabine(cabineId, parada)

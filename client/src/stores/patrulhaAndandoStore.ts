@@ -21,6 +21,7 @@ import { paradasComAsFichasComVida } from '../lib/vida/naCena'
 import type { MapData } from '../types/map'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
+import { emFundo } from './mudancaDeFundo'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { comoPassoDeNpc } from './raizDoMapa'
 import { motorDosNpcs, regarAgenda, useRotinaAndandoStore } from './rotinaAndandoStore'
@@ -105,11 +106,16 @@ function cenaDaFicha(cenas: readonly CenaDaRotina[], tokenId: string): CenaDaRot
   return cenas.find((cena) => cena.map.tokens.some((token) => token.id === tokenId))
 }
 
-/** Uma mudança de mesa (fora do Ctrl+Z) na cena `sceneId`: a aberta pelo mapa vivo, a de fundo pela aventura. */
+/**
+ * Uma mudança de mesa (fora do Ctrl+Z) na cena `sceneId`: a aberta pelo mapa vivo, a de fundo pela aventura. É de fundo
+ * (`emFundo`), como a da vida: a ronda não refaz a tela do mestre num bloco a cada passo.
+ */
 function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
   const aventura = useAdventureStore.getState()
-  if (aventura.adventure === null || sceneId === aventura.activeSceneId) useMapStore.getState().applyPlayerChange(transform)
-  else aventura.applyPlayerChangeToBackgroundScene(sceneId, transform)
+  emFundo(() => {
+    if (aventura.adventure === null || sceneId === aventura.activeSceneId) useMapStore.getState().applyPlayerChange(transform)
+    else aventura.applyPlayerChangeToBackgroundScene(sceneId, transform)
+  })
 }
 
 /** Os avisos de `andando`, cada ficha no mapa da cena onde está agora (como os da rotina andando). */

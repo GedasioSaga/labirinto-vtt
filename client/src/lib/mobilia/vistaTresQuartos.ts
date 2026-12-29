@@ -1,6 +1,6 @@
 import type { MapData, Prop } from '../../types/map'
 import { meioTermoLigado } from '../estiloDoMapa'
-import { ehMovelDoChao, emOrdemDeDesenho, ficaEmCima } from '../mobilia'
+import { ehMovelDoChao, emOrdemDeDesenho, ficaEmCima, moraNoChao } from '../mobilia'
 import { desenhaEmLinhas } from './desenhoDoMovel'
 import { rotationTrig } from '../roomRotation'
 import { BRASEIRO, FORNALHA, fogoDaTochaDePe, fogoDaTochaDeParede } from './fogoDeCasa'
@@ -104,7 +104,7 @@ export function baseDoMovel(prop: Pick<Prop, 'y' | 'width' | 'height' | 'rotatio
 }
 
 /** O que a ordem de desenho lê do objeto: o tipo, a escolha da vista e a pegada. */
-type PropNaOrdem = Pick<Prop, 'mobilia' | 'emCima' | 'mobiliaTresQuartos' | 'y' | 'width' | 'height' | 'rotation'>
+type PropNaOrdem = Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'emCima' | 'mobiliaTresQuartos' | 'y' | 'width' | 'height' | 'rotation'>
 
 /**
  * A ORDEM DE DESENHO COM A VISTA POR OBJETO. O chão (tapete, tapete longo)
@@ -122,9 +122,9 @@ type PropNaOrdem = Pick<Prop, 'mobilia' | 'emCima' | 'mobiliaTresQuartos' | 'y' 
 export function emOrdemDasVistas<T extends PropNaOrdem>(props: readonly T[], vistaDoMapa: VistaDoMapa): readonly T[] {
   const emTresQuartos = (prop: T): boolean => movelEmTresQuartos(prop, vistaDoMapa)
   if (!props.some(emTresQuartos)) return emOrdemDeDesenho(props)
-  const chao = props.filter((p) => ehMovelDoChao(p.mobilia))
-  const doMeio = props.filter((p) => !ehMovelDoChao(p.mobilia) && !ficaEmCima(p))
-  const deCimaDaMesa = props.filter((p) => !ehMovelDoChao(p.mobilia) && ficaEmCima(p))
+  const chao = props.filter(moraNoChao)
+  const doMeio = props.filter((p) => !moraNoChao(p) && !ficaEmCima(p))
+  const deCimaDaMesa = props.filter((p) => !moraNoChao(p) && ficaEmCima(p))
   return [...chao, ...comOsTresQuartosPelaBase(doMeio, emTresQuartos), ...comOsTresQuartosPelaBase(deCimaDaMesa, emTresQuartos)]
 }
 

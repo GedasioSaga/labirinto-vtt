@@ -373,6 +373,8 @@ export interface PlayerViewProps {
    * do piso de baixo (segue, com `vistaDeBaixo`). Referência estável. Ausente = câmera só desta tela.
    */
   espelhoDaCamera?: EspelhoDaCamera
+  /** TERRENO ALTO: o que ela já olhou do piso de baixo (`snapshot.alto.abaixo.explored`): abre a névoa desta tela, para a vista de baixo aparecer lembrada. */
+  exploradoDeBaixo?: Exploration
   /**
    * O CORPO NA TELA: os efeitos de agora da ficha dela (`efeitosDaJogadora`, `regras/corpoNaTela.ts`). Só o balanço
    * e o tremor entram aqui (na câmera, `efeitosDaTela/corpoNaCamera.ts`); a cor é da camada da página. Ausente = parado.

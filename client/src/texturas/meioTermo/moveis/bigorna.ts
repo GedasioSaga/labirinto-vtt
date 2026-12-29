@@ -8,9 +8,9 @@
  * disco do toco: é o que diz "bigorna" e não "mesa". Materiais: `metal` (a
  * bigorna) e `madeira` (o toco); a casca é fixa, a da lenha de carvalho.
  */
-import { caixa, elipse, poligono, uniao, type Ponto } from './formas'
-import { contato, ruido, type Textura } from './motor'
-import { BURACO, materialDaPeca, type MontarMovel } from './contexto'
+import { caixa, capsula, elipse, poligono, uniao, type Ponto } from './formas'
+import { contato, ruido, type Cena, type Textura } from './motor'
+import { BURACO, materialDaPeca, QUARTO, type ContextoDoMovel, type MontarMovel } from './contexto'
 
 /** Alturas em casas: o topo do toco e o da mesa da bigorna. */
 const ALTURA_DO_TOCO = 0.42
@@ -24,7 +24,16 @@ function texAneis(cx: number, cy: number): Textura {
   }
 }
 
-export const montarBigorna: MontarMovel = (c, cena) => {
+/** As duas travessas da bigorna de campo (frações da pegada: o meio de cada uma e a meia largura) e a altura delas, em casas. */
+const TRAVESSAS = [-0.16, 0.3] as const
+const MEIA_TRAVESSA = 0.075
+const ALTURA_DA_TRAVESSA = 0.12
+
+/**
+ * A bigorna, em cima do TOCO (a da forja) ou, na DE CAMPO (29/12/2026, a mina do dono), em cima de duas travessas no chão, com o
+ * martelo largado na mesa: a que o ferreiro leva para a galeria e para o acampamento.
+ */
+function bigorna(c: ContextoDoMovel, cena: Cena, deCampo: boolean): void {
   const { w, h, g, peca: P } = c
   const ferro = c.m.metal
   const mad = c.m.madeira
@@ -56,12 +65,19 @@ export const montarBigorna: MontarMovel = (c, cena) => {
   const formaMesa = caixa(xMesa, -meiaMesa, xCalcanhar, meiaMesa, 1)
   const formaCalcanhar = caixa(xCalcanhar - 0.5, -meiaMesa * 0.74, xFim, meiaMesa * 0.74, 1.2)
   const corpo = uniao(uniao(formaChifre, formaDegrau), uniao(formaMesa, formaCalcanhar))
-  cena.sombras.push({ forma: toco, z: g * ALTURA_DO_TOCO }, { forma: corpo, z: g * ALTURA_DA_BIGORNA, forca: 0.3 }, contato(toco, 0.3))
+  const travessas = TRAVESSAS.map((x) => caixa(X(x - MEIA_TRAVESSA), Y(-0.44), X(x + MEIA_TRAVESSA), Y(0.44), 0.8))
   const L = cena.partes
+  if (deCampo) {
+    for (const travessa of travessas) cena.sombras.push({ forma: travessa, z: g * ALTURA_DA_TRAVESSA }, contato(travessa, 0.3))
+    cena.sombras.push({ forma: corpo, z: g * (ALTURA_DA_BIGORNA - ALTURA_DO_TOCO + ALTURA_DA_TRAVESSA), forca: 0.34 })
+  } else cena.sombras.push({ forma: toco, z: g * ALTURA_DO_TOCO }, { forma: corpo, z: g * ALTURA_DA_BIGORNA, forca: 0.3 }, contato(toco, 0.3))
 
-  // O toco: a casca em volta e o corte com os anéis.
-  L.push(P(toco, casca, { eixo: 0, bisel: rt * 0.25, contorno: 0.25, semente: 501 }))
-  L.push(P(elipse(tx, 0, rt * 0.86, rt * 0.86), mad, { tabua: 0, bisel: 0.8, contorno: 0.15, textura: texAneis(tx, 0), semente: 502 }))
+  // As travessas da de campo; ou o toco: a casca em volta e o corte com os anéis.
+  if (deCampo) travessas.forEach((travessa, i) => L.push(P(travessa, mad, { eixo: QUARTO, tabua: 0, bisel: 1, tom: 0.9 + i * 0.08, contorno: 0.3, semente: 540 + i })))
+  else {
+    L.push(P(toco, casca, { eixo: 0, bisel: rt * 0.25, contorno: 0.25, semente: 501 }))
+    L.push(P(elipse(tx, 0, rt * 0.86, rt * 0.86), mad, { tabua: 0, bisel: 0.8, contorno: 0.15, textura: texAneis(tx, 0), semente: 502 }))
+  }
   // Os quatro pés, saindo por baixo da cintura.
   const pe = Y(0.1)
   for (const [px, py] of [[X(-0.1), -1], [X(-0.1), 1], [X(0.27), -1], [X(0.27), 1]] as const) {
@@ -77,4 +93,17 @@ export const montarBigorna: MontarMovel = (c, cena) => {
   const xFuro = X(0.33)
   L.push(P(caixa(xFuro - lado, -lado, xFuro + lado, lado, 0.3), BURACO, { bisel: 0.3, contorno: 0.1, recesso: { k: 0.8, forca: 0.3 }, semente: 530 }))
   L.push(P(elipse(X(0.24), 0, lado * 0.7, lado * 0.7), BURACO, { bisel: 0.3, contorno: 0.1, semente: 531 }))
+  if (!deCampo) return
+  // O martelo, de través na mesa: o cabo passa da beira e a cabeça fica no meio dela.
+  const [cabecaX, cabecaY] = [X(0.02), Y(-0.02)]
+  L.push(P(capsula(cabecaX, cabecaY, X(0.16), Y(0.42), 1.5), mad, { tabua: 0, bisel: 1.2, tom: 1.08, contorno: 0.3, semente: 550, projeta: { dist: 1.2, forca: 0.36 } }))
+  L.push(P(caixa(cabecaX - 5, cabecaY - 2.6, cabecaX + 5, cabecaY + 2.6, 0.8), ferro, { tabua: 0, bisel: 1, tom: 0.8, metal: 0.4, contorno: 0.34, semente: 551, projeta: { dist: 1.4, forca: 0.4 } }))
+}
+
+export const montarBigorna: MontarMovel = (c, cena) => {
+  bigorna(c, cena, false)
+}
+
+export const montarBigornaDeCampo: MontarMovel = (c, cena) => {
+  bigorna(c, cena, true)
 }

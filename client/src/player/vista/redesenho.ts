@@ -55,6 +55,7 @@ import {
   Z_DO_CORPO,
   placeCompanionLabel,
   separarNomesDasFichas,
+  livrarAsMarcasDaTela,
   syncFacing,
   syncTokenPhoto,
   syncSelosDaVista,
@@ -71,10 +72,11 @@ import { sincronizarChaoDaBatalha, syncAnelDaVez, syncJudge } from './batalhaNaC
 import { startOwnerPulse, setCameraFromApp } from './cameraDaCena'
 import { gradeNoMapaInteiro, gridMaskChanged, contextoDoPiso, esquecerChavesDoEstilo, redrawFloor, redrawNomesDosLugares } from './chaoNaCena'
 import { redrawEscuroDeDentro } from './escuroDeDentroNaCena'
-import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
+import { brilhoDoLembrado, corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTriggers, redrawConcealed } from './nevoaNaCena'
 import { redrawNomesNoGas } from './gasNaCena'
 import { recortarPorCima } from './porCimaDoTunel'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
+import { corDaTinta, salasSoLembradas } from './veuDosTelhados'
 import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
 import { esperaDaAguaQueVolta } from './aguaNaCena'
@@ -249,9 +251,11 @@ export function criarRedesenho(
     // TRILHOS: os blocos do recorte e as plataformas que ela conhece; o que não mudou fica como está.
     naCamada('trilhos', () => scene.trilhos.atualizar(currentMap.trilhosVistos, currentMap.estacoesVistas, currentMap.grid))
     // CIDADE (P30): as casas do recorte; só os azulejos que mudaram são pintados de novo.
+    // O brilho é o da névoa: o telhado lembrado do piso de baixo também escurece uma vez só.
+    const brilhoLembrado = brilhoDoLembrado(scene, currentSettings.exploredBrightness, latestRef.current.vistaDeBaixo !== undefined)
     naCamada('cidade', () => {
-      scene.cidade.atualizar(currentMap, comTerreno && planta.salas)
-      scene.cidade.escurecer(currentMap, currentVision, currentSettings.exploredBrightness)
+      scene.cidade.atualizar(currentMap, comTerreno && planta.salas, { visao: currentVision, porAtravessar: latestRef.current.porAtravessar })
+      scene.cidade.escurecer(currentMap, currentVision, brilhoLembrado)
     })
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
@@ -375,7 +379,8 @@ export function criarRedesenho(
     // Ficha alheia que saiu do pacote vira contorno; a que voltou apaga o dela; cena nova zera. Antes dos nomes das
     // Salas, que desviam dos contornos também.
     const wallNow = Date.now()
-    scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow, latestRef.current.semMarca)
+    // Na vista do piso de baixo, não: a ficha que ela viu de cima some, sem marca de "visto por último".
+    if (latestRef.current.vistaDeBaixo === undefined) scene.lastSeenMemory = rememberSnapshot(scene.lastSeenMemory, currentMap, own, wallNow, latestRef.current.semMarca)
     scene.obstaculosDosNomes = roomLabelObstacles(currentMap, scene.lastSeenMemory.ghosts.values())
     naCamada('roomNames', () => scene.roomNamesRenderer.draw(
       scene.roomNames,
@@ -411,12 +416,15 @@ export function criarRedesenho(
       leve: modoLeve,
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, currentSettings.exploredBrightness, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
     naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
+    naCamada('roofs', () => {
+      redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado })
+      scene.telhados.escurecer(salasSoLembradas(currentMap, currentVision), corDaTinta(brilhoLembrado))
+    })
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
@@ -544,6 +552,7 @@ export function criarRedesenho(
     naCamada('fichas caídas', porCaidasNasTelas)
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
+    naCamada('tokens (falas)', () => livrarAsMarcasDaTela(scene.tokenViews, fichasNaTela, currentMap.grid, latestRef.current.avisosDaVida?.marcas))
     naCamada('barras da jaula', () => redrawBarras(scene))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))

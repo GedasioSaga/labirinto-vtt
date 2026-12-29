@@ -38,6 +38,7 @@ export const OBJETOS_QUE_MUDAM_O_MUNDO: readonly string[] = [
   'mesaDeComunicacoes',
   'mapaComLuzes',
   'caixaDeJuncao',
+  'detonador',
 ]
 
 export function objetoMudaOMundo(mobilia: string | undefined): boolean {

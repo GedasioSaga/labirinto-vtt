@@ -12,6 +12,7 @@ import { montarFolhaDaGradeDeCorredor, montarGradeSemFolha } from './gradeDeCorr
 import { montarFerroDaJaula, montarJaulaSemPorta, montarPortaDaJaula } from './jaulaDeChao'
 import type { Cena } from './motor'
 import { montarFolhaDaGradeDoPortao, montarPortaoSemGrade } from './portaoComGradeLevadica'
+import { montarLajeDoPortao, montarPortaoDeRochaSemLaje } from './portaoDeRocha'
 import { montarPonteSemTabuleiro, montarTabuleiroDaPonte } from './ponteLevadica'
 import { montarFolhaDoPortaoDeJaula, montarPortaoDeJaulaSemFolha } from './portaoDeJaula'
 import { montarCelaSemPorta, montarPortaDaCela } from './versoes/celaComGradeVersoes'
@@ -44,6 +45,7 @@ const PASSAGENS: Readonly<Partial<Record<TipoMobilia, PassagemDesenhada>>> = {
   celaComGrade: { parada: montarCelaSemPorta, folha: montarPortaDaCela },
   celaModerna: { parada: montarCelaModernaSemPorta, folha: montarPortaDaCelaModerna },
   portaoDeJaula: { parada: montarPortaoDeJaulaSemFolha, folha: montarFolhaDoPortaoDeJaula },
+  portaoDeRocha: { parada: montarPortaoDeRochaSemLaje, folha: montarLajeDoPortao },
   gradeDeCorredor: { parada: montarGradeSemFolha, folha: montarFolhaDaGradeDeCorredor },
   cancelaListrada: { parada: montarCancelaSemBraco(false), folha: montarBracoDaCancela },
   ponteLevadica: { parada: montarPonteSemTabuleiro, folha: montarTabuleiroDaPonte },

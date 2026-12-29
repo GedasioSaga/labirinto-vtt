@@ -1,0 +1,113 @@
+/**
+ * A LEMBRANÇA DO PISO DE BAIXO, VISTA DE CIMA (29/12/2026). Quem está na muralha olha o térreo; quando se afasta, o que olhou fica
+ * apagado e sem fichas, como a lembrança do piso em que ela anda. Mora na memória do piso de CIMA (`PlayerMemory.deCima`), à parte
+ * da memória do térreo: ver do alto não é ter estado lá, e nada disto aparece quando ela desce.
+ *
+ * Só vira lembrança a casa inteira que ela enxergou e que o chão dela não cobria. Do que ela só viu andando lá embaixo, de cima
+ * nada aparece até ela olhar daqui: mostrar diria onde o andar dela tem ou não tem chão.
+ */
+import { marcarSoCasas, type Exploration, type ExploredWire } from '../../lib/exploration'
+import { emptyPlanMemory, type PlayerMapView } from '../../lib/fogFilter'
+import { pointInPolygonInclusive } from '../../lib/roomNesting'
+import type { LembrancaDeOutroPiso } from '../../lib/nevoa/tiposDaVista'
+import type { OlharParaBaixo } from '../../lib/terrenoAlto'
+import type { MapData, RegionPoint } from '../../types/map'
+import { blankExploration, dimsOf, rememberDoor, type LembrancaDeCima, type SceneMemory } from '../memoriaNoHost'
+import { encodeExplorationKept } from '../telaEnviadaNoHost'
+
+/** Quanto os cantos da casa entram para dentro dela antes de perguntar pelo chão: o que só encosta na beirada não cobre a casa. */
+const RECUO_DO_CANTO = 0.05
+
+export function lembrancaVazia(map: MapData): LembrancaDeCima {
+  const [exp, telhados, noFio] = [blankExploration(dimsOf(map)), blankExploration(dimsOf(map)), blankExploration(dimsOf(map))]
+  return { exp, telhados, noFio, plan: emptyPlanMemory(), doors: new Map(), doorSeen: new Map(), comodos: new Set() }
+}
+
+/** O que o recorte do piso de baixo lê dela. */
+export const lembrancaParaORecorte = ({ exp, doors, plan, comodos }: LembrancaDeCima): LembrancaDeOutroPiso => ({ explorado: exp, portas: doors, planta: plan, comodos })
+
+/** A porta lembrada é a da vista mais nova, de cima ou de baixo. */
+export function trazerPortasDeBaixo(deCima: LembrancaDeCima, embaixo: SceneMemory | undefined): void {
+  for (const [id, porta] of embaixo?.doors ?? []) {
+    const vistaEm = embaixo?.doorSeen.get(id) ?? 0
+    if ((deCima.doorSeen.get(id) ?? -1) < vistaEm) rememberDoor(deCima, id, porta, vistaEm)
+  }
+}
+
+const casasPorTeto = new WeakMap<readonly RegionPoint[], { grade: string; casas: readonly number[] }>()
+
+/** As casas inteiras dentro do telhado, com a régua de `forgetInside`. O telhado não muda entre um passo e outro: conta uma vez. */
+function casasDoTeto(teto: readonly RegionPoint[], { cell, cols, rows }: Exploration): readonly number[] {
+  const grade = `${cell}|${cols}|${rows}`
+  const guardadas = casasPorTeto.get(teto)
+  if (guardadas?.grade === grade) return guardadas.casas
+  const poligono = teto.map(({ x, y }) => ({ x, y }))
+  const [xs, ys] = [poligono.map((p) => p.x), poligono.map((p) => p.y)]
+  const casas: number[] = []
+  for (let row = Math.max(0, Math.floor(Math.min(...ys) / cell)); row < Math.min(rows, Math.ceil(Math.max(...ys) / cell)); row += 1) {
+    for (let col = Math.max(0, Math.floor(Math.min(...xs) / cell)); col < Math.min(cols, Math.ceil(Math.max(...xs) / cell)); col += 1) {
+      if (pontosDaCasa(col, row, cell, 0).every((p) => pointInPolygonInclusive(p, poligono))) casas.push(row * cols + col)
+    }
+  }
+  casasPorTeto.set(teto, { grade, casas })
+  return casas
+}
+
+const tetosNaGrade = new WeakMap<Exploration, { tetos: readonly (readonly RegionPoint[])[]; bits: Uint8Array }>()
+
+/** As casas sob os telhados fechados de agora, no formato do explorado. Só se refaz quando um deles abre, fecha ou muda. */
+function mascaraDosTetos(exp: Exploration, tetos: readonly (readonly RegionPoint[])[]): Uint8Array {
+  const guardada = tetosNaGrade.get(exp)
+  if (guardada !== undefined && guardada.tetos.length === tetos.length && guardada.tetos.every((teto, i) => teto === tetos[i])) return guardada.bits
+  const bits = new Uint8Array(exp.bits.length)
+  for (const teto of tetos) for (const casa of casasDoTeto(teto, exp)) bits[casa >> 3] |= 1 << (casa & 7)
+  tetosNaGrade.set(exp, { tetos: [...tetos], bits })
+  return bits
+}
+
+/** O centro e os quatro cantos da casa, com os cantos `recuo` (em casas) para dentro. */
+function pontosDaCasa(col: number, row: number, cell: number, recuo: number): RegionPoint[] {
+  const [x0, y0, x1, y1] = [(col + recuo) * cell, (row + recuo) * cell, (col + 1 - recuo) * cell, (row + 1 - recuo) * cell]
+  return [{ x: (col + 0.5) * cell, y: (row + 0.5) * cell }, { x: x0, y: y0 }, { x: x1, y: y0 }, { x: x0, y: y1 }, { x: x1, y: y1 }]
+}
+
+/**
+ * Guarda o que ela olhou agora e devolve o explorado que vai com o piso de baixo; `null` = ela ainda não lembra nada. `mudou`: a
+ * lembrança cresceu ou encolheu, e o próximo recorte já parte dela.
+ */
+export function guardarOlhar(deCima: LembrancaDeCima, { view, cobre }: OlharParaBaixo, seq: number): { explored: ExploredWire | null; mudou: boolean } {
+  const { exp, telhados, noFio } = deCima
+  const { cell, cols } = exp
+  const tetos = mascaraDosTetos(exp, view.roofs)
+  let mudou = false
+  // O teto que fechou apaga o que ela viu lá dentro, como no piso dela; o que abriu apaga o telhado, e a casa volta a contar como
+  // não vista: sem isto, o de dentro que ela olhasse depois não viraria lembrança.
+  for (let i = 0; i < tetos.length; i += 1) {
+    const dentro = exp.bits[i] & ~tetos[i]
+    const telhado = telhados.bits[i] & tetos[i]
+    if (dentro === exp.bits[i] && telhado === telhados.bits[i]) continue
+    exp.bits[i] = dentro
+    telhados.bits[i] = telhado
+    mudou = true
+  }
+  // O telhado visto de cima é lembrado à parte: aberto o teto, o lugar volta a ser preto, porque o de dentro ela nunca viu.
+  const marcou = marcarSoCasas([exp, telhados], view.vision, view.blocked, (col, row) => {
+    if (cobre !== null && pontosDaCasa(col, row, cell, RECUO_DO_CANTO).some(cobre)) return null
+    const casa = row * cols + col
+    return (tetos[casa >> 3] & (1 << (casa & 7))) !== 0 ? telhados : exp
+  })
+  deCima.plan = view.plan
+  lembrarPortas(deCima, view, seq)
+  for (const comodo of view.rememberedRooms) deCima.comodos.add(comodo.id)
+  let lembraAlgo = false
+  for (let i = 0; i < tetos.length; i += 1) {
+    noFio.bits[i] = exp.bits[i] | telhados.bits[i]
+    if (noFio.bits[i] !== 0) lembraAlgo = true
+  }
+  return { explored: lembraAlgo ? encodeExplorationKept(noFio) : null, mudou: marcou || mudou }
+}
+
+function lembrarPortas(deCima: LembrancaDeCima, view: PlayerMapView, seq: number): void {
+  const aVista = new Set(view.visibleDoorIds)
+  for (const w of view.map.walls) if (w.door !== null && aVista.has(w.id)) rememberDoor(deCima, w.id, w.door, seq)
+}

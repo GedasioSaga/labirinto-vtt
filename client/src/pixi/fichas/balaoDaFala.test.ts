@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { Container, Text } from 'pixi.js'
 import { filterMapForPlayer } from '../../lib/fogFilter'
 import { createEmptyMap } from '../../lib/mapFactory'
-import { chaveDaVista, createTokenView, paintTokenView, sizeTokenView } from '../../player/vista/fichas'
+import { chaveDaVista, createTokenView, livrarAsMarcasDaTela, paintTokenView, sizeTokenView } from '../../player/vista/fichas'
 import type { MapData, Token } from '../../types/map'
 import { createTokensRenderer } from '../tokensRenderer'
 import { BALAO_DA_FALA_LABEL } from './balaoDaFala'
+import { caixaDaMarca } from './lugarDoBalao'
 
 vi.mock('@tauri-apps/api/core', () => ({
   convertFileSrc: (path: string) => `mocked://${path}`,
@@ -18,7 +19,10 @@ vi.mock('pixi.js', async (importOriginal) => {
     protected override updateBounds(): void {
       const inteira = this.text.length * 7
       const quebra = this.style.wordWrap ? this.style.wordWrapWidth : inteira
-      this._bounds.set(0, 0, Math.min(inteira, quebra), 16 * Math.max(1, Math.ceil(inteira / Math.max(1, quebra))))
+      const [largura, altura] = [Math.min(inteira, quebra), 16 * Math.max(1, Math.ceil(inteira / Math.max(1, quebra)))]
+      // Contada da âncora, como o Pixi faz: a do balão é o pé do texto.
+      const [x, y] = [-this.anchor.x * largura, -this.anchor.y * altura]
+      this._bounds.set(x, y, x + largura, y + altura)
     }
   }
   return { ...pixi, Text: TextSemMedida }
@@ -45,7 +49,44 @@ function dito(wrapper: Container | undefined): string | null {
   return texto?.text ?? null
 }
 
+/** O guarda e a vizinha que fala, a uma casa e meia dele, com o "?" em cima de cada um. */
+const RONDA = [ficha('guarda', { x: 300, y: 300, fala: FALA }), ficha('vizinha', { x: 300 + 1.5 * GRID, y: 300 }), ficha('alta', { x: 300, y: 300 - 2 * GRID })]
+const MARCADAS = ['guarda', 'vizinha', 'alta']
+
+/** A caixa do balão no mapa e as marcas que ela tapa. */
+function tapadas(wrapper: Container): string[] {
+  const balao = wrapper.children.find((filho) => filho.label === BALAO_DA_FALA_LABEL)
+  if (balao?.visible !== true) throw new Error('sem o balão à vista')
+  const { x, y, width, height } = balao.getLocalBounds()
+  const no = { x1: wrapper.x + balao.x + x * balao.scale.x, y1: wrapper.y + balao.y + y * balao.scale.y, x2: 0, y2: 0 }
+  no.x2 = no.x1 + width * balao.scale.x
+  // A sombra do papel passa 2 px da ponta do bico: quem não pode tapar é o papel.
+  no.y2 = no.y1 + height * balao.scale.y - 2 * balao.scale.y
+  return RONDA.filter((t) => {
+    const m = caixaDaMarca(t, GRID)
+    return m.x1 < no.x2 && m.x2 > no.x1 && m.y1 < no.y2 && m.y2 > no.y1
+  }).map((t) => t.id)
+}
+
 describe('balão da fala da ficha', () => {
+  it.each([0.35, 1, 3])('no zoom %d, o balão não tapa a marca de quem fala nem a das vizinhas, no mestre e na jogadora', (zoom) => {
+    const container = new Container()
+    const renderer = createTokensRenderer()
+    renderer.draw(container, RONDA, GRID, null, 1)
+    const doGuarda = container.children.find((c) => dito(c) !== null)
+    if (doGuarda === undefined) throw new Error('sem o guarda')
+    renderer.setCameraScale(zoom)
+    expect(tapadas(doGuarda), 'sem o aviso das marcas ele tapa').toContain('guarda')
+    renderer.definirMarcasDaVida?.(new Set(MARCADAS))
+    expect(tapadas(doGuarda)).toEqual([])
+
+    const views = new Map(RONDA.map((t) => [t.id, createTokenView(t, GRID, false)]))
+    for (const t of RONDA) views.get(t.id)?.wrapper.position.set(t.x, t.y)
+    livrarAsMarcasDaTela(views, RONDA, GRID, MARCADAS.map((tokenId) => ({ tokenId, sinal: '?' as const })))
+    for (const view of views.values()) sizeTokenView(view, zoom, true)
+    expect(tapadas(views.get('guarda')?.wrapper ?? container)).toEqual([])
+  })
+
   it('no mapa do mestre: aparece com a fala, troca de frase e some quando ela acaba', () => {
     const container = new Container()
     const renderer = createTokensRenderer()

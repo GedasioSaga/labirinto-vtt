@@ -8,13 +8,13 @@
 import type { Bounds } from '../../pixi/world'
 import { papelMovido } from '../../documentos/noMapa'
 import { type BordaDoMapa, dentroDaBorda, ladoDaCaixa } from '../../regras/bordaDoMapa'
-import { gasLevado, retangulosDoGas } from '../../regras/gas'
+import { gasLevado, retangulosDoGas, vagaDoGas } from '../../regras/gas'
 import { raioEmPx } from '../../regras/pocas'
 import type { MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { atualizarDesafio, outroLugarDoDesafio, patchDoOutroLugar, patchDoSeloMovido } from '../desafios'
 import type { SelectionItem } from '../selectionModel'
-import { juntarCaixas } from './caixas'
+import { juntarCaixas } from './encostadas'
 
 export type TipoSemSelecao = 'poca' | 'gas' | 'papel' | 'selo'
 export type TipoDeFora = SelectionKind | TipoSemSelecao
@@ -112,25 +112,48 @@ function seloLevado(map: MapData, id: string, { dx, dy }: Passo): MapData {
   return map
 }
 
-/** O gás anda em casas da grade dele, que pode não ser a do mapa: arredonda para o lado de dentro. */
-function gasesLevados(map: MapData, ids: ReadonlySet<string>, { dx, dy }: Passo): MapData {
-  if (map.gas === undefined) return map
+export interface Levados {
+  readonly map: MapData
+  /** Quantos gases ficaram por cima de outro, por falta de lugar. */
+  readonly gasesJuntos: number
+}
+
+/**
+ * O gás anda em casas da grade dele, que pode não ser a do mapa: arredonda para o lado de dentro. Onde já há outro gás, ele vai para a
+ * vaga mais perto (`vagaDoGas`); sem vaga fica por cima, e as casas dos dois seguem guardadas.
+ */
+function gasesLevados(map: MapData, ids: ReadonlySet<string>, { dx, dy }: Passo): Levados {
+  if (map.gas === undefined) return { map, gasesJuntos: 0 }
   const { casa } = map.gas
   const emCasas = (px: number): number => (px < 0 ? Math.floor(px / casa) : Math.ceil(px / casa))
+  const pedido = [emCasas(dx), emCasas(dy)] as const
+  const area = [Math.floor((map.width * map.grid) / casa), Math.floor((map.height * map.grid) / casa)] as const
   let gas = map.gas
-  for (const g of map.gas.gases) for (const { piso = 0 } of g.casas) if (ids.has(idDoGas(g.id, piso))) gas = gasLevado(gas, g.id, piso, [emCasas(dx), emCasas(dy)])
-  return gas === map.gas ? map : { ...map, gas }
+  let gasesJuntos = 0
+  for (const g of map.gas.gases) {
+    for (const { piso = 0 } of g.casas) {
+      if (!ids.has(idDoGas(g.id, piso))) continue
+      const vaga = vagaDoGas(gas, g.id, piso, pedido, area)
+      gas = gasLevado(gas, g.id, piso, vaga ?? pedido)
+      if (vaga !== null) continue
+      gasesJuntos += 1
+      // O último da lista é o de cima.
+      gas = { ...gas, gases: [...gas.gases.filter((um) => um.id !== g.id), ...gas.gases.filter((um) => um.id === g.id)] }
+    }
+  }
+  return { map: gas === map.gas ? map : { ...map, gas }, gasesJuntos }
 }
 
 /** As que o editor não escolhe, entre `itens`, andando o passo. Nenhuma: o mesmo mapa. */
-export function levarSemSelecao(map: MapData, itens: readonly ItemDeFora[], passo: Passo): MapData {
+export function levarSemSelecao(map: MapData, itens: readonly ItemDeFora[], passo: Passo): Levados {
   const doTipo = (tipo: TipoSemSelecao): ReadonlySet<string> => new Set(itens.flatMap((item) => (item.kind === tipo ? [item.id] : [])))
   const [pocas, papeis, doGas] = [doTipo('poca'), doTipo('papel'), doTipo('gas')]
   let next = map
   if (pocas.size > 0) next = { ...next, pocas: next.pocas?.map((poca) => (pocas.has(poca.id) ? { ...poca, x: poca.x + passo.dx, y: poca.y + passo.dy } : poca)) }
   if (papeis.size > 0)
     next = { ...next, documentos: next.documentos?.map((papel) => (papeis.has(papel.id) && papel.lugar.tipo === 'ponto' ? papelMovido(papel, papel.lugar.x + passo.dx, papel.lugar.y + passo.dy, papel.piso ?? 0) : papel)) }
-  if (doGas.size > 0) next = gasesLevados(next, doGas, passo)
+  const comGas = doGas.size > 0 ? gasesLevados(next, doGas, passo) : { map: next, gasesJuntos: 0 }
+  next = comGas.map
   for (const id of doTipo('selo')) next = seloLevado(next, id, passo)
-  return next
+  return { map: next, gasesJuntos: comGas.gasesJuntos }
 }

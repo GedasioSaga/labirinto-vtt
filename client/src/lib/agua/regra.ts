@@ -58,11 +58,19 @@ const CAMINHOS_SOBRE_A_AGUA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'pranchaDoNavio',
   // Os degraus que descem ao canal (08/12/2026): na Baixa dá para pisar; na Alta a água os cobre.
   'degrausParaOCanal',
+  // A mina e a caverna (29/12/2026): a passarela alta, as tábuas e a ponte de rochas.
+  'andaimeDeMadeira',
+  'tabuasTortas',
+  'ponteDeRochas',
 ])
+
+/** A versão com um buraco no meio do caminho ('tipo/versão'): pela mesma razão das pontes quebradas, ela não leva por cima da água. */
+const COM_BURACO_NO_CAMINHO: ReadonlySet<string> = new Set(['ponteDeRochas/vao', 'andaimeDeMadeira/quebrado', 'tabuasTortas/partida'])
 
 /** O objeto é caminho por cima da água (`CAMINHOS_SOBRE_A_AGUA`)? A ponte levadiça erguida não é: embaixo dela é o fosso. */
 export function ehCaminhoSobreAAgua(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'abreEFecha' | 'passagemNaTela'>): boolean {
-  return prop.mobilia !== undefined && CAMINHOS_SOBRE_A_AGUA.has(prop.mobilia) && !(abreEFechaLigado(prop) && passagemFechada(prop))
+  if (prop.mobilia === undefined || COM_BURACO_NO_CAMINHO.has(`${prop.mobilia}/${prop.mobiliaVersao ?? ''}`)) return false
+  return CAMINHOS_SOBRE_A_AGUA.has(prop.mobilia) && !(abreEFechaLigado(prop) && passagemFechada(prop))
 }
 
 /** As pontes do piso que o jogador recebe, com medidas que servem (arquivo estragado não abre nada). */

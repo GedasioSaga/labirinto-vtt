@@ -142,6 +142,20 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   'bauDeViagem/aberto': [27, 25, 15, 25], 'bauDeViagem/comMaletas': [28, 25, 24, 25], luminariaDeLatao: [16, 14, 12, 14],
   'luminariaDeLatao/deBraco': [22, 16, 12, 19], 'luminariaDeLatao/tombada': [3, 5, 5, 5], lustreDeLanternas: 65, 'lustreDeLanternas/caido': 2,
   lanternaDeLatao: [57, 50, 46, 50], 'lanternaDeLatao/pendurada': 55, feixeDeCabos: 56, 'feixeDeCabos/comCanos': [66, 60, 56, 60], 'feixeDeCabos/partido': [5, 4, 3, 4],
+  // A mina e a caverna (29/12/2026).
+  'escoraDeMina/dupla': [58, 50, 58, 50],
+  veioDeMinerio: [5, 5, 5, 4], 'veioDeMinerio/cristal': [22, 17, 15, 10], guinchoDeMina: [45, 18, 44, 36],
+  'guinchoDeMina/roldana': [35, 9, 34, 7], elevadorDeMina: [63, 63, 62, 63], britador: [19, 17, 18, 16],
+  barrilDePolvora: 23, 'barrilDePolvora/trio': 17, 'barrilDePolvora/estourado': 0,
+  'barrilDePolvora/tombado': [16, 10, 9, 16], 'barrilDePolvora/aberto': [25, 25, 18, 18], dinamite: [7, 4, 6, 6], 'dinamite/caixa': [12, 15, 11, 12],
+  'dinamite/comPavio': [0, 6, 4, 0], detonador: [19, 29, 16, 29], 'detonador/apertado': [5, 16, 5, 16], lampiaoDeMineiro: [13, 12, 13, 12],
+  'lampiaoDeMineiro/pendurado': [55, 43, 44, 43], capaceteDeMineiro: [7, 3, 12, 3], 'capaceteDeMineiro/comLampiao': [7, 0, 9, 0],
+  'capaceteDeMineiro/comPicareta': [5, 0, 5, 2], caixoteDeFerramentas: [10, 21, 12, 21], 'caixoteDeFerramentas/fechado': [13, 13, 15, 13],
+  'caixoteDeFerramentas/tombado': [21, 19, 17, 0], placaDePerigo: [12, 11, 11, 11], plataformaDeMadeira: [52, 53, 24, 53],
+  'plataformaDeMadeira/semEscada': [52, 53, 52, 53], colunaDeCaverna: [64, 62, 64, 68], 'colunaDeCaverna/fina': [55, 58, 58, 59],
+  'colunaDeCaverna/partida': [7, 12, 0, 0], cristaisQueBrilham: [21, 20, 9, 24], cogumeloGigante: [34, 31, 24, 28], 'cogumeloGigante/cortado': [0, 5, 4, 6],
+  cogumelosQueBrilham: [8, 4, 0, 7], arcoNatural: [40, 45, 39, 42], 'arcoNatural/partido': [36, 46, 37, 32], portaoDeRocha: [34, 35, 33, 35],
+  mochilaDeCouro: [12, 12, 7, 12], 'mochilaDeCouro/aberta': [9, 11, 7, 11], 'mochilaDeCouro/pequena': [0, 4, 7, 0], 'mochilaDeCouro/revirada': [9, 10, 0, 6],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 

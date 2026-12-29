@@ -8,7 +8,7 @@
  * A peça que cobre a sombra embaixo dela (o comum) não precisa de mais nada. A que não cobre, porque a camada dela é
  * desenhada abaixo da sombra ou porque deixa ver embaixo, traz também o CORPO, que a sombra contorna.
  */
-import { contornoDeLado, ehMovelDoChao, ehMovelRedondo, ehMovelVazado, vistaDoMovel } from '../../lib/mobilia'
+import { contornoDeLado, ehMovelRedondo, ehMovelVazado, moraNoChao, vistaDoMovel } from '../../lib/mobilia'
 import { meioTermoLigado, versaoDoEstilo } from '../../lib/estiloDoMapa'
 import { espessuraDoMaterial, meiaLarguraDoCorpo, paredeComMaterial } from '../../lib/faixasDaParede'
 import { isHidden } from '../../lib/itemTransform'
@@ -191,7 +191,7 @@ function objetoComPe(prop: Prop, grid: number, lugar: LugarDaPeca): PecaComPe {
   const portaPassa = pecaQueAbre(prop.mobilia)?.portaPassa ?? 0
   return {
     caixa: caixaDe([contornoSimples(prop, FOLGA_DA_CAIXA + 2 * portaPassa)]),
-    doChao: ehMovelDoChao(prop.mobilia),
+    doChao: moraNoChao(prop),
     deBaixo: lugar.deBaixo,
     altura,
     translucida: lugar.alfa < 1 || emLinhas,
@@ -415,7 +415,7 @@ export function criarLeitorDasPecas(): (paredes: readonly Wall[], objetos: reado
     }
     for (const canto of cantos(dePe.filter((w) => alturaDaParede(w) > 0), grid, lugares, dosCantos)) entrar(canto, true)
     for (const prop of objetos) {
-      const doChao = ehMovelDoChao(prop.mobilia)
+      const doChao = moraNoChao(prop)
       const pe = temPeNoChao(prop)
       if ((!doChao && !pe) || isHidden(prop)) continue
       const lugar = lugares.doObjeto(prop)

@@ -9,7 +9,8 @@ import { campoDaCidade } from './campo'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
-import { riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { vidaDaPraca } from './praca'
+import { barradoDoQuintal, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 const VOLTA = Math.PI * 2
 const PASSO_DAS_COPAS = 2.6
@@ -30,6 +31,7 @@ export function quintalDaCidade(cena: CenaDaCidade): QuintalDaCidade {
   const pecas: PecaDoQuintal[] = []
   const patios = new Map<number, number>()
   cena.bairros.forEach((bairro, i) => patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas)))
+  for (const { praca } of cena.bairros) if (praca !== undefined) vidaDaPraca(praca, pecas)
   campoDaCidade(cena, pecas)
   return { pecas, patios }
 }
@@ -40,7 +42,7 @@ function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes: readon
   const M = novaMalha(caixa)
   varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
   for (const outro of antes) varrerContorno(M, outro.contorno, (q) => { M.m[q] = FORA })
-  riscarOBarrado(M, cena.barrado, bairro, false)
+  riscarOBarrado(M, barradoDoQuintal(cena), bairro, false)
   for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + (r.beco ? 0.1 : 0.3), riscar(M, RUA))
   for (const c of cena.casas) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) varrerContorno(M, cantosDaCasa(c, 0.15), riscar(M, CASA))
 

@@ -5,7 +5,10 @@ import { pisoDe } from '../lib/pisos'
 import { removeSelectionItem, selectionHas, type SelectionItem } from '../lib/selectionModel'
 import { tamanhoAoEntrar } from '../lib/tamanhoAoEntrar'
 import { comAsCasasDeQuemVaiABordo, type PedidoDeTravessia } from '../lib/travessiaDaFicha'
+import { passengerIdsOf } from '../lib/vehicle'
+import { quemSenta } from '../regras/assentoDoCorpo'
 import { useAdventureStore } from './adventureStore'
+import { avisarCorpoNaParede } from './avisoDoCorpoNaParede'
 import { chaoNaTelaDela, ligarChaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { perguntarSeJoga, type JogosDaSala } from './perguntaDoEnvio'
@@ -52,7 +55,10 @@ function atravessar(deId: string, paraId: string, pedido: PedidoDeTravessia): bo
   const de = mapaDaCena(deId)
   const para = mapaDaCena(paraId)
   const hold = de === null || para === null ? undefined : comAsCasasDeQuemVaiABordo(de, para, pedido, chaoNaTelaDela)
-  return useAdventureStore.getState().transferToken(tokenId, deId, paraId, x, y, piso, hold, tamanho)
+  const foi = useAdventureStore.getState().transferToken(tokenId, deId, paraId, x, y, piso, hold, tamanho)
+  // `tamanho` é a volta do Ctrl+Z: ela está onde o mestre a tinha.
+  if (foi && tamanho === undefined) avisarCorpoNaParede(paraId, [tokenId, ...(de === null ? [] : passengerIdsOf(de, tokenId))])
+  return foi
 }
 
 /** O mapa de agora da cena: o aberto, ou o guardado de uma de fundo. `null` = não abriu. */
@@ -166,7 +172,7 @@ function ida(tokenIds: readonly string[], destinoId: string, chegada: Chegada): 
       const agora = useAdventureStore.getState().cache[destinoId]
       if (agora === undefined || agora.status !== 'ok') break
       // A casa já no lado com que ela entra lá (TAMANHO AO ENTRAR, `lib/tamanhoAoEntrar.ts`).
-      const casa = casaDeChegada(agora.map, pino, tamanhoAoEntrar(agora.map, token), tokenId)
+      const casa = casaDeChegada(agora.map, pino, quemSenta(token, tamanhoAoEntrar(agora.map, token)), tokenId)
       foi = atravessar(activeSceneId, destinoId, { tokenId, x: casa.x, y: casa.y, piso })
     }
     if (foi) fichas.push({ tokenId, nome: token.name, playerId, antes })

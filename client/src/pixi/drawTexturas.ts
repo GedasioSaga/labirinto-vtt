@@ -525,9 +525,10 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     return escalaDaTextura(id)
   }
 
-  function planoDe(entrada: EntradaDasTexturas): PlanoDasTexturas | null {
+  /** `sangria`: a imagem exportada, em que o chão da beira do mapa passa um pouco dela (`planoDasTexturas.ts`). */
+  function planoDe(entrada: EntradaDasTexturas, sangria?: Caixa): PlanoDasTexturas | null {
     const importadas = new Set((entrada.importadas ?? []).map((t) => t.id))
-    return planoDasTexturas(entrada.passos, entrada.regioes, entrada.desenhos, (id) => importadas.has(id) || texturaDoCatalogo(id) !== null)
+    return planoDasTexturas(entrada.passos, entrada.regioes, entrada.desenhos, (id) => importadas.has(id) || texturaDoCatalogo(id) !== null, { sangria })
   }
 
   /** Ladrilhos e máscaras do plano, prontos para montar; `null` = cancelado no meio. */
@@ -591,6 +592,8 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
     plano.camadas.forEach((c, i) => {
       const doCatalogo = ladrilhoDe.get(c.textura)
       const tela = mascaras[i]
+      // Onde a textura existe: com sangria, a máscara passa do mapa e ela não.
+      const caixa = c.noMapa ?? c.caixa
       if (doCatalogo === null || doCatalogo === undefined || tela === undefined) return
       let tile = doCatalogo
       let lado = ladoDoLadrilhoNoMundo(entrada.mapa, escalaDe(c.textura))
@@ -606,7 +609,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
       repetida.tileScale.set(lado / tile.width)
       // A grade dos ladrilhos parte da origem do mundo (`recortarNaVista`):
       // pintar mais (a caixa cresce) não desliza a floresta que já estava lá.
-      recortarNaVista(repetida, c.caixa, vista)
+      recortarNaVista(repetida, caixa, vista)
       const mascara = new Sprite(mascaraDe(tela))
       mascara.position.set(c.caixa.minX, c.caixa.minY)
       mascara.scale.set(1 / plano.escala)
@@ -616,14 +619,14 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
         cacheDoChao ??= new CacheDoChao({ fora: pedacoNoWorker })
         // A máscara entra como filtro com a área presa à vista (`mascaraNaVista`, pedacosDoChao.ts), não por
         // `setMask`: os pedaços passam da vista, e a textura do filtro chegava a 8192 px por camada a cada quadro.
-        const chao = montarChaoEmPedacos({ cache: cacheDoChao, chaveDoChao: doChao.chave, chao: doChao.chao, caixa: c.caixa, repetida, vista, mascara, aoFicarPronto: () => marcar('chao:pronto'), aoMudar: () => { if (noPalco) vitrine?.sujar('aos-poucos') } })
+        const chao = montarChaoEmPedacos({ cache: cacheDoChao, chaveDoChao: doChao.chave, chao: doChao.chao, caixa, repetida, vista, mascara, aoFicarPronto: () => marcar('chao:pronto'), aoMudar: () => { if (noPalco) vitrine?.sujar('aos-poucos') } })
         alvo.addChild(chao.grupo, mascara)
-        montadas.push({ repetida, caixa: c.caixa, chao })
+        montadas.push({ repetida, caixa, chao })
         return
       }
       alvo.addChild(repetida, mascara)
       repetida.setMask({ mask: mascara, channel: 'alpha' })
-      montadas.push({ repetida, caixa: c.caixa })
+      montadas.push({ repetida, caixa })
     })
     return montadas
   }
@@ -694,7 +697,8 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
 
   async function pintarAParte(entrada: EntradaDasTexturas): Promise<Container | null> {
     if (destruido || entrada.passos === undefined || entrada.passos.length === 0) return null
-    const plano = planoDe(entrada)
+    const { width, height, grid } = entrada.mapa
+    const plano = planoDe(entrada, { minX: 0, minY: 0, maxX: width * grid, maxY: height * grid })
     if (plano === null) return null
     const parado = () => destruido
     const alvo = new Container()

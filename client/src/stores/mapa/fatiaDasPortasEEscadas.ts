@@ -5,6 +5,7 @@ import { abrirVaoDosDoisLados, desabarParede as desabarParedeNoMapa } from '../.
 import { abrirSalaParaCorredores as abrirSalaParaCorredoresNoMapa, bloqueioDaSala } from '../../lib/abrirCorredor'
 import { comAlturaDoPiso, comEscadaNosPisos, comFichaNoPiso, comSelecaoNoPiso, ehPiso, escadaLevariaAoProprioPiso, mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { SALA_SECRETA_SEGURA_O_VAO_TEXT, avisoDaSalaQueNaoAbriu, avisoDoCorredorAberto } from '../../components/labels'
+import { ehPortaoDaMuralha } from '../../regras/cidade/portoes'
 import { useToastStore } from '../toastStore'
 import { comTemaDoAndar, comTemaDoAndarEmTodos } from '../../lib/temasDoAmbiente'
 import { selectionOfItem } from '../../lib/selectionModel'
@@ -55,9 +56,12 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
       avisos.push('info', avisoDoCorredorAberto(sala.room?.name ?? '', abertura.corredores))
       if (abertura.salaSecretaPoupada) avisos.push('info', SALA_SECRETA_SEGURA_O_VAO_TEXT)
     },
-    setWallDoorKind: (wallId, kind) => withHistory((map) =>
-      mapFactory.setWallDoorKind(map, wallId, kind, DOOR_LENGTH_BY_KIND[kind]),
-    ),
+    setWallDoorKind: (wallId, kind) => withHistory((map) => {
+      const wall = map.walls.find((w) => w.id === wallId)
+      // O portão da muralha tem o vão da rua: outro tipo de porta fecha o mesmo vão, sem deixar fresta na pedra.
+      const vao = wall !== undefined && ehPortaoDaMuralha(map, wallId) ? Math.hypot(wall.x2 - wall.x1, wall.y2 - wall.y1) : DOOR_LENGTH_BY_KIND[kind]
+      return mapFactory.setWallDoorKind(map, wallId, kind, vao)
+    }),
     setDoorLocked: (wallId, locked) => withHistory((map) => mapFactory.setDoorLocked(map, wallId, locked)),
     setDoorSecret: (wallId, secret) => withHistory((map) => mapFactory.setDoorSecret(map, wallId, secret)),
     setDoorOpensFrom: (wallId, side) => withHistory((map) => mapFactory.setDoorOpensFrom(map, wallId, side)),

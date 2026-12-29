@@ -8,7 +8,7 @@ import { boxOf, byteLength, MAX_EXPLORED_CELLS, MAX_MEMORY_VERTICES, MEMORY_QUAN
 
 export { MAX_EXPLORED_CELLS, MAX_MEMORY_VERTICES } from './daExploracao/formaDaMemoria'
 export type { Exploration, ExploredWire, MemoryRing } from './daExploracao/formaDaMemoria'
-export { decodeExploration, encodeExploration } from './daExploracao/fio'
+export { bitsRefeitos, decodeExploration, encodeExploration } from './daExploracao/fio'
 
 /**
  * Memória do que um jogador já viu, em duas camadas que valem juntas:
@@ -363,38 +363,79 @@ function zonesOnRow(exp: Exploration, row: number, zones: readonly ZoneBox[]): Z
  * faixa de uma célula que o bitset perde por só aceitar célula inteira.
  */
 export function markRings(exp: Exploration, rings: readonly (readonly RegionPoint[])[], concealed: readonly RegionPoint[][] = []): void {
-  const { cell, cols, rows } = exp
-  const top: number[] = []
-  const mid: number[] = []
-  const bottom: number[] = []
-  const inset = cell * ROW_EDGE_INSET
   const zones = zoneBoxes(concealed)
   for (const ring of rings) {
     if (ring.length < 3) continue
     rememberRing(exp, ring, zones)
-    let minY = Infinity
-    let maxY = -Infinity
-    for (const p of ring) {
-      if (p.y < minY) minY = p.y
-      if (p.y > maxY) maxY = p.y
-    }
-    if (!Number.isFinite(minY) || !Number.isFinite(maxY)) continue
-    const rowStart = Math.max(0, Math.floor(minY / cell))
-    const rowEnd = Math.min(rows - 1, Math.floor(maxY / cell))
-    for (let row = rowStart; row <= rowEnd; row += 1) {
-      const y0 = row * cell
-      const spans = intersectSpans(
-        intersectSpans(insideSpans(ring, y0 + inset, top), insideSpans(ring, y0 + cell / 2, mid)),
-        insideSpans(ring, y0 + cell - inset, bottom),
-      )
-      for (let k = 0; k + 1 < spans.length; k += 2) {
-        // Célula [col * cell, (col + 1) * cell] contida em [spans[k], spans[k+1]].
-        const colStart = Math.max(0, Math.ceil(spans[k] / cell))
-        const colEnd = Math.min(cols, Math.floor(spans[k + 1] / cell))
-        if (colEnd > colStart) setRunOutsideZones(exp, row, colStart, colEnd, zones)
-      }
+    porTrechoInteiro(exp, ring, (row, colStart, colEnd) => setRunOutsideZones(exp, row, colStart, colEnd, zones))
+  }
+}
+
+/** Os trechos de células INTEIRAS dentro do anel (a regra de `markRings`), linha a linha; `colEnd` exclusivo. */
+function porTrechoInteiro({ cell, cols, rows }: Exploration, ring: readonly RegionPoint[], trecho: (row: number, colStart: number, colEnd: number) => void): void {
+  const top: number[] = []
+  const mid: number[] = []
+  const bottom: number[] = []
+  const inset = cell * ROW_EDGE_INSET
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const p of ring) {
+    if (p.y < minY) minY = p.y
+    if (p.y > maxY) maxY = p.y
+  }
+  if (!Number.isFinite(minY) || !Number.isFinite(maxY)) return
+  const rowStart = Math.max(0, Math.floor(minY / cell))
+  const rowEnd = Math.min(rows - 1, Math.floor(maxY / cell))
+  for (let row = rowStart; row <= rowEnd; row += 1) {
+    const y0 = row * cell
+    const spans = intersectSpans(
+      intersectSpans(insideSpans(ring, y0 + inset, top), insideSpans(ring, y0 + cell / 2, mid)),
+      insideSpans(ring, y0 + cell - inset, bottom),
+    )
+    for (let k = 0; k + 1 < spans.length; k += 2) {
+      // Célula [col * cell, (col + 1) * cell] contida em [spans[k], spans[k+1]].
+      const colStart = Math.max(0, Math.ceil(spans[k] / cell))
+      const colEnd = Math.min(cols, Math.floor(spans[k + 1] / cell))
+      if (colEnd > colStart) trecho(row, colStart, colEnd)
     }
   }
+}
+
+/**
+ * SÓ AS CASAS (a lembrança do piso de baixo, vista de cima): marca cada célula inteira dentro de algum anel que `onde` aceita, no
+ * explorado que ele devolve; `null` = não vira lembrança. A que toca `vetadas` nunca entra. Sem o contorno do anel: de cima ele
+ * passa por baixo do chão de quem olha. A já marcada em `jaMarcadas` nem é perguntada. Devolve se marcou alguma.
+ */
+export function marcarSoCasas(
+  jaMarcadas: readonly Exploration[],
+  aneis: readonly (readonly RegionPoint[])[],
+  vetadas: readonly RegionPoint[][],
+  onde: (col: number, row: number) => Exploration | null,
+): boolean {
+  const [grade] = jaMarcadas
+  if (grade === undefined) return false
+  const zones = zoneBoxes(vetadas)
+  let mudou = false
+  for (const anel of aneis) {
+    if (anel.length < 3) continue
+    porTrechoInteiro(grade, anel, (row, colStart, colEnd) => {
+      const naLinha = zonesOnRow(grade, row, zones)
+      const base = row * grade.cols
+      for (let col = colStart; col < colEnd; col += 1) {
+        // Quem anda reencontra quase tudo já marcado: oito células de uma vez.
+        const index = base + col
+        let marcadas = 0
+        for (const exp of jaMarcadas) marcadas |= exp.bits[index >> 3]
+        if (marcadas === 0xff) col += 7 - (index & 7)
+        if ((marcadas & (1 << (index & 7))) !== 0 || (naLinha.length > 0 && cellTouchesZones(grade, col, row, naLinha))) continue
+        const exp = onde(col, row)
+        if (exp === null) continue
+        setRun(exp, row, col, col + 1)
+        mudou = true
+      }
+    })
+  }
+  return mudou
 }
 
 /**

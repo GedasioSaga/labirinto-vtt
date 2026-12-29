@@ -5,6 +5,7 @@ import { nomeDaCamada } from '../../lib/camadas/mover'
 import { meioTermoLigado } from '../../lib/estiloDoMapa'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
 import { objetoPodeTapar, tapaVisaoEscolhida } from '../../lib/obstaculosDeObjeto'
+import { passagemMacica } from '../../regras/abreEFecha/estado'
 import { formaNoChao } from '../../lib/itemNoMapa'
 import { objetoMetalico } from '../../lib/metalDoMapa'
 import { useMapStore } from '../../stores/mapStore'
@@ -275,12 +276,14 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             secret={prop.secret === true}
             {...transform}
           />
-          {/* TAPA A VISÃO: só a construção tem a chave (decisão do mestre de 12/11/2026). */}
+          {/* TAPA A VISÃO: só a construção (decisão do mestre de 12/11/2026) e o portão de rocha têm a chave. */}
           {objetoPodeTapar(prop) && (
             <div className="lb-field">
               <Toggle label="Tapa a visão" checked={tapaVisaoEscolhida(prop)} onChange={(tapa) => setPropTapaVisao(prop.id, tapa)} describedBy={explicacaoDaVisaoId} />
               <p id={explicacaoDaVisaoId} className="lb-field__hint">
-                Os jogadores não veem o que está atrás desta construção, como numa parede. Escondida, ela não tapa nada.
+                {passagemMacica(prop.mobilia)
+                  ? 'Os jogadores não veem o que está atrás da pedra, como numa parede. Aberto, veem pelo vão. Escondido, ele não tapa nada.'
+                  : 'Os jogadores não veem o que está atrás desta construção, como numa parede. Escondida, ela não tapa nada.'}
               </p>
             </div>
           )}
