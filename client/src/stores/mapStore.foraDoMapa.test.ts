@@ -6,6 +6,7 @@ import { chaoDaPrevia } from '../lib/foraDoMapa/chaoDaPrevia'
 import { conjuntosDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../lib/foraDoMapa/fora'
 import { contaDasPecas } from '../lib/foraDoMapa/textos'
+import { MATERIAIS_DO_CHAO } from '../lib/terrenoDoChao'
 import { MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
 import { bytesDe, gravarBits, porBit, quantasCasas, retangulosDoGas } from '../regras/gas'
 import type { MapData } from '../types/map'
@@ -244,7 +245,7 @@ describe('o que fica fora do mapa', () => {
     const trechos = chaoDaPrevia(map, 0)
     const [grama, lajota] = trechos
     expect(trechos).toHaveLength(2)
-    expect(grama?.color).toBe('#7fc468')
+    expect(grama?.color).toBe(MATERIAIS_DO_CHAO.find((material) => material.textura === 'grama')?.amostra)
     expect(lajota?.color).toMatch(/^#[0-9a-f]{6}$/)
     expect(trechos.map((t) => t.color)).not.toContain(map.floorStyle.fillColor)
     // Cada cor só em cima do chão dela.
