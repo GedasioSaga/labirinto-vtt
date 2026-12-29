@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { criarSomDoTrem, maquinaDoCarro, type SomDoTrem, type TremQueSeOuve, volumePelaDistancia } from '../../lib/sons/trem/somDoTrem'
 import type { PortasAbertas } from '../../regras/ferrovia/estacao'
+import type { PreferenciaDeSom } from '../../stores/somStore'
 import type { MapData } from '../../types/map'
 import type { ApitoNaPagina, AvisoDoTremNaPagina, TrensNaPagina } from '../conexao/tremNaConexao'
 
 /**
  * O SOM DO TREM na tela da jogadora (28/12/2026): sem desenho. Ela ouve da ficha dela, e só os vagões que vê. Do apito do mestre em trem que
  * ela não vê chega só a força, em três degraus: nem de que lado, nem de quão longe. O aviso de quem está no trilho apita do lado de onde o
- * trem vem.
+ * trem vem. Na TV da mesa os ouvidos são as fichas do grupo.
  */
 const APITO_SEM_VER = { 1: 0.12, 2: 0.24, 3: 0.4 } as const
 
@@ -17,6 +18,8 @@ interface Props {
   readonly aviso: AvisoDoTremNaPagina | undefined
   readonly map: MapData | undefined
   readonly minhasFichas: readonly string[]
+  /** O volume fixo da TV; ausente = o que ela escolheu nesta página. */
+  readonly volumeFixo?: PreferenciaDeSom
 }
 
 /** O vagão que mais importa ao ouvido dela: o mais perto que anda, ou o mais perto. */
@@ -48,18 +51,18 @@ function portasQueMudaram(trens: TrensNaPagina, antes: ReadonlyMap<number, Porta
   return mudaram.sort((a, b) => b.volume - a.volume)[0] ?? null
 }
 
-export function SomDoTremDela({ trens, apito, aviso, map, minhasFichas }: Props) {
+export function SomDoTremDela({ trens, apito, aviso, map, minhasFichas, volumeFixo }: Props) {
   const som = useRef<SomDoTrem | null>(null)
   const agora = useRef({ trens, map, minhasFichas })
   agora.current = { trens, map, minhasFichas }
   useEffect(() => {
-    const novo = criarSomDoTrem()
+    const novo = criarSomDoTrem(volumeFixo)
     som.current = novo
     return () => {
       som.current = null
       novo.destruir()
     }
-  }, [])
+  }, [volumeFixo])
   useEffect(() => {
     if (trens === undefined) {
       som.current?.atualizar(null)

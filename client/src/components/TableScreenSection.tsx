@@ -1,3 +1,5 @@
+import { SomDoTremNaTv } from './ferrovia/SomDoTremNaTv'
+
 /** Uma cena que a tela da mesa pode mostrar: a chave (`tableSceneKey`) e o nome que o MESTRE lê. */
 export interface TableSceneOption {
   key: string
@@ -68,6 +70,7 @@ export function TableScreenSection({ url, scenes, sceneKey, screens, onSceneChan
         ))}
         {missing && <option value={sceneKey}>Cena fechada</option>}
       </select>
+      <SomDoTremNaTv />
     </div>
   )
 }

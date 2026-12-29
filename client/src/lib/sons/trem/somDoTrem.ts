@@ -1,14 +1,15 @@
 /**
  * O SOM DO TREM (28/12/2026): a roda, o motor e o freio do trem mais perto, e o apito. Segue os "Efeitos de sala" de cada um
- * (`somStore`), sem botão novo; a força de cada um está em "Montar". Parado, o trem não faz som.
+ * (`somStore`), sem botão novo; a força de cada um está em "Montar". A TV da mesa traz o volume fixo dela. Parado, o trem não faz som.
  */
 import { LADOS } from '../../../regras/ferrovia/aviso'
 import { LINHA_DO_CARRO } from '../../../regras/ferrovia/composicao'
 import { VELOCIDADE } from '../../../regras/ferrovia/trem'
-import { estaCalado, preferenciaDoCanal, useSomStore } from '../../../stores/somStore'
+import { estaCalado, preferenciaDoCanal, type PreferenciaDeSom, useSomStore } from '../../../stores/somStore'
 import type { TipoDeVagao } from '../../../types/mapa/trens'
 import { quandoOAudioRodar } from '../contexto'
 import { saidaReal } from '../somDaChuva'
+import { esperarOToque } from '../sonsDosObjetos/esperaDoToque'
 import { TAXA_DOS_LACOS } from '../viagem/lacosDaViagem'
 import { fazerSomDoTrem, type SomDaMaquina } from './lacosDoTrem'
 
@@ -107,16 +108,19 @@ function soar(onda: Float32Array, { ctx, mestre }: { ctx: BaseAudioContext; mest
   return { ctx, fonte, ganho }
 }
 
-export function criarSomDoTrem(): SomDoTrem {
+/** `fixa`: a preferência de quem não tem botão de som, no lugar da guardada na página. */
+export function criarSomDoTrem(fixa?: PreferenciaDeSom): SomDoTrem {
   let trem: TremQueSeOuve | null = null
   let freando = false
   let mediuEm = 0
   let destruido = false
   const vozes = new Map<Laco, Voz>()
   const pedidos = new Set<Laco>()
+  /** Quem é este som na fila da faixinha "Toque para ouvir". */
+  const naEspera = {}
 
   const daMesa = (): number => {
-    const preferencia = preferenciaDoCanal('sala')
+    const preferencia = fixa ?? preferenciaDoCanal('sala')
     return estaCalado(preferencia) ? 0 : preferencia.volume
   }
 
@@ -144,12 +148,14 @@ export function criarSomDoTrem(): SomDoTrem {
   function acertar(): void {
     const mesa = daMesa()
     const mistura = trem === null || mesa === 0 ? null : misturaDoTrem(trem, freando)
+    let seOuve = false
     for (const laco of LACOS) {
       const volume = (mistura?.[laco].volume ?? 0) * mesa
       if (mistura === null || volume <= 0.0005) {
         calar(laco)
         continue
       }
+      seOuve = true
       const voz = vozes.get(laco)
       if (voz === undefined) {
         void abrir(laco)
@@ -158,6 +164,8 @@ export function criarSomDoTrem(): SomDoTrem {
       voz.ganho.gain.setTargetAtTime(volume, voz.ctx.currentTime, RAMPA_S)
       voz.fonte.playbackRate.setTargetAtTime(mistura[laco].afinacao, voz.ctx.currentTime, RAMPA_S)
     }
+    // A TV abre sozinha pelo link, e ninguém toca nela: sem a faixinha ela ficaria muda sem dizer por quê.
+    if (fixa !== undefined) esperarOToque(naEspera, seOuve && saidaReal()?.ctx.state !== 'running' ? acertar : null)
   }
 
   async function bater(som: 'apito' | 'engate' | 'abrir' | 'fechar', volume: number, lado?: number): Promise<void> {
@@ -189,6 +197,7 @@ export function criarSomDoTrem(): SomDoTrem {
       destruido = true
       pararDeOuvirAMesa()
       pararDeEsperar()
+      esperarOToque(naEspera, null)
       for (const laco of LACOS) calar(laco)
     },
   }

@@ -20,6 +20,10 @@ const PARTE_QUE_BATE = 0.92
 const PASSO_CURTO = 0.5
 /** De quanto é a virada que deixa de ser curva e vira meia-volta, em graus. */
 const MEIA_VOLTA = 100
+/** A que distância do meio dele, no máximo, a frente puxa o veículo na curva, em casas: o comprido vira tão depressa quanto a viatura. */
+const MEIO_QUE_PUXA = 1.6
+/** A corda que o arrasto do mestre estica atrás do veículo, em casas: menos que isto é só ajeitar a vaga. */
+const CORDA = 1.5
 /** Quanto ele se ajeita de lado para caber no corredor, em casas: o carro de 1,5 casa no corredor de 2 anda pelo meio. */
 const ENCAIXES = [0, 0.25, -0.25, 0.5, -0.5] as const
 /** De quanto em quanto, em casas, o trajeto é conferido. */
@@ -39,7 +43,7 @@ function rotacaoDesejada(veiculo: Veiculo, para: RegionPoint, grid: number): num
   const dy = para.y - veiculo.y
   const casas = Math.hypot(dx, dy) / grid
   if (casas === 0) return atual
-  const meio = medidasDoCorpo(veiculo, grid).comprimento / 2
+  const meio = Math.min(medidasDoCorpo(veiculo, grid).comprimento / 2, MEIO_QUE_PUXA * grid)
   const reta = direcao(dx, dy)
   if (casas > PASSO_CURTO - 1e-6 && (casas * grid >= meio || diferenca(reta, atual) > MEIA_VOLTA)) return reta
   const traseira = pontoDoCorpo(veiculo, atual, -meio, 0)
@@ -111,6 +115,27 @@ export function rotacaoNoDestino(map: MapData, veiculo: Veiculo, para: RegionPoi
     giroQueCabe(map, veiculo, para, paredesDoVeiculo(map, veiculo, true, escondidos)) ??
     rotacaoDesejada(veiculo, para, map.grid)
   )
+}
+
+/** A ponta solta da corda depois de o veículo ir a `ate`: ela só anda quando ele a estica. */
+export function puxarACorda(ponta: RegionPoint, ate: RegionPoint, grid: number): RegionPoint {
+  const longe = Math.hypot(ate.x - ponta.x, ate.y - ponta.y)
+  if (longe <= CORDA * grid) return ponta
+  const parte = (CORDA * grid) / longe
+  return { x: ate.x + (ponta.x - ate.x) * parte, y: ate.y + (ponta.y - ate.y) * parte }
+}
+
+/**
+ * O mestre soltou o veículo: casa a casa ele só vira um pouco por passo, e aqui acaba a curva, para o lado em que a corda o puxa. `null` =
+ * a corda está frouxa, ele já olha para lá, ou não cabe virado.
+ */
+export function viradaNoLugar(map: MapData, veiculo: Veiculo, corda: RegionPoint): number | null {
+  const [dx, dy] = [veiculo.x - corda.x, veiculo.y - corda.y]
+  if (Math.hypot(dx, dy) < CORDA * map.grid - 1e-6) return null
+  const paredes = paredesDoVeiculo(map, veiculo, true, {})
+  const rumo = direcao(dx, dy)
+  const cabe = [rumo, emOito(rumo)].find((rotation) => corpoCabe({ ...veiculo, rotation }, map, paredes))
+  return cabe === undefined || cabe === veiculo.rotation ? null : cabe
 }
 
 export interface OpcoesDoPasso {

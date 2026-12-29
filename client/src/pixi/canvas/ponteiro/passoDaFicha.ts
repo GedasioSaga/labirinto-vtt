@@ -7,6 +7,8 @@ import { rotuloDoArrastoDaFicha } from '../../../lib/tokenDragDistance'
 import { tokenSizeInSquares } from '../../../lib/tokenSize'
 import { medirRota, rotuloDaRota } from '../../../regras/movimento/rota'
 import { TERRENO_NEUTRO, terrenoDaCena } from '../../../regras/movimento/terreno'
+import { temCorpo } from '../../../regras/veiculo/corpo'
+import { puxarACorda } from '../../../regras/veiculo/passoDoCorpo'
 import { useAdventureStore } from '../../../stores/adventureStore'
 import { useBatalhaStore } from '../../../stores/batalhaStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -58,6 +60,21 @@ export interface ContextoDoPassoDaFicha {
   readonly updateCursor: () => void
 }
 
+/** A corda atrás do veículo com corpo, depois de um passo do arrasto. */
+function esticarACorda(gesto: EstadoDoGesto, tokenId: string): void {
+  const { map } = useMapStore.getState()
+  const veiculo = map.tokens.find((t) => t.id === tokenId)
+  const origem = gesto.tokenDragOrigin
+  if (origem === null || veiculo === undefined || !temCorpo(veiculo)) return
+  const ponta = gesto.tokenDragCorda?.origem === origem ? gesto.tokenDragCorda.ponta : origem
+  gesto.tokenDragCorda = { origem, ponta: puxarACorda(ponta, veiculo, map.grid) }
+}
+
+/** O mestre soltou a ficha: o veículo com corpo acaba a curva, no mesmo Ctrl+Z do arrasto. Chame antes do `commitDragHistory`. */
+export function acabarACurva({ draggingTokenId, tokenDragOrigin, tokenDragCorda }: EstadoDoGesto): void {
+  if (draggingTokenId !== null && tokenDragCorda !== null && tokenDragCorda.origem === tokenDragOrigin) useMapStore.getState().virarNoFimDoArrasto(draggingTokenId, tokenDragCorda.ponta)
+}
+
 export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
   /**
    * Um passo do arrasto da ficha até `worldPoint` (o ponteiro). Vem do
@@ -89,6 +106,7 @@ export function criarPassoDaFicha(ctx: ContextoDoPassoDaFicha) {
     // onde ela é desenhada: `zonasNoMapa` abaixo); o Ctrl passa por cima, como em toda parede.
     const muralha = map.gridShape === 'hex' ? undefined : casasDaMuralha(useBatalhaStore.getState().cenas[useAdventureStore.getState().activeSceneId ?? map.id]?.turnos.zonas)
     useMapStore.getState().moveTokenLive(tokenId, destino.x, destino.y, atravessando, muralha)
+    esticarACorda(ctx.gesto, tokenId)
     // A ficha andou de fato (saiu da célula de origem): sai da mesa. Depois
     // do moveTokenLive, que já desenhou o wrapper — o clone do Alt+arrastar
     // inclusive — no lugar novo.

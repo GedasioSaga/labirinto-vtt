@@ -81,6 +81,8 @@ export interface HostWorld {
   background: HostScene[]
   /** O mestre não tem mapa aberto (apagou o que estava em jogo): `open` é só o vazio, e ninguém o vê. */
   semMapa?: true
+  /** A TV da mesa toca o trem que o grupo vê. Ausente = ela não recebe som nem apito. */
+  somDoTremNaTv?: true
   /**
    * CABINE DE TRANSPORTE: as cabines da aventura (`Adventure.cabines`).
    * Ausente = mapa solto ou aventura sem cabine — todo pino de viagem é o de
