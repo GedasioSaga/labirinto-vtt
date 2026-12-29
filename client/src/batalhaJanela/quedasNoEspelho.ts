@@ -23,7 +23,7 @@ export function quedasDoMestreNoEspelho(mesa: MesaDoMestre): PendenteNoEspelho[]
     desde: null,
     ativa: true,
     respostas: [...queda.tecnicas.map((tecnica) => ({ chave: `${PREFIXO_DO_ATIVAR}${tecnica.cartaoId}`, rotulo: `Ativar ${tecnica.nome}`, bloqueio: tecnica.motivo })), { chave: RESPOSTA_CAIR, rotulo: 'Cair', bloqueio: null }],
-    nota: queda.tecnicas.map((tecnica) => `${tecnica.nome}: ${tecnica.linhas.map((linha) => `${linha.rotulo.toLocaleLowerCase('pt-BR')}, ${linha.texto}`).join('. ')}.`).join(' '),
+    nota: queda.tecnicas.map((tecnica) => `${tecnica.nome}. ${tecnica.linhas.map((linha) => `${linha.rotulo}: ${linha.texto}`).join(' · ')}.`).join(' '),
     golpe: null,
   }))
 }
