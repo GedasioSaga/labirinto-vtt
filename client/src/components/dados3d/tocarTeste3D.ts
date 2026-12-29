@@ -14,7 +14,7 @@
 import './tocarTeste3D.css'
 import type { OrigemDoTeste, TesteNaTela } from '../../lib/batalha/combate'
 import { palavraDoTeste } from '../../lib/batalha/palavraDoTeste'
-import type { DadoPedido } from '../../lib/dados3d/corpos'
+import { LADOS_DOS_DADOS, type DadoPedido } from '../../lib/dados3d/corpos'
 import { corDoAtributo, type EstiloDoDado } from '../../lib/dados3d/estilos'
 import { contaDoTeste, contraDoTeste, quemRolaOTeste } from '../batalha/dadosDoMenu'
 import { criarMesaDeDados } from './mesaDeDados'
@@ -75,7 +75,7 @@ function filho<K extends keyof HTMLElementTagNameMap>(pai: HTMLElement, tag: K, 
 export function dadosDoTeste(testes: readonly TesteNaTela[]): DadoPedido[] {
   const dados: DadoPedido[] = []
   for (const teste of testes) {
-    dados.push({ lados: teste.lados ?? 20, valor: teste.d20 })
+    dados.push({ lados: LADOS_DOS_DADOS.find((opcao) => opcao === teste.lados) ?? 20, valor: teste.d20 })
     if (teste.outro !== undefined) dados.push({ lados: 20, valor: teste.outro })
     if (teste.contra.tipo === 'rolagem') {
       dados.push({ lados: 20, valor: teste.contra.d20 })

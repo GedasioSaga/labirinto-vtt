@@ -1,9 +1,7 @@
-// JORNADA SÓ POR CLIQUES DA QUEDA QUE SE SEGURA (a peça "De pé", 28/12/2026): o mestre monta no editor, a partir do modelo
-// "Overload na queda", uma técnica com a peça De pé e uma Transformação junto; a jogadora cai, vê "Você caiu. Ativar X?",
-// ativa, paga SP, joga o dado, falha no segundo turno e cai de verdade.
-//
-// O DADO SEM SORTE: um d4 que passa com 1 ou mais e fica 4 mais difícil a cada turno. O primeiro turno sempre passa e o
-// segundo (5 num d4) sempre falha: a jornada é a mesma toda vez, sem semente nem setState.
+// JORNADA SÓ POR CLIQUES DO OVERLOAD QUE SÓ ABRE NA QUEDA (a peça "De pé", 28/12/2026): o mestre monta no editor, a partir do
+// modelo "Overload na queda", uma técnica com a peça De pé e uma Transformação junto, e salva na ficha; na luta, a jogadora
+// com vida a vê fechada, cinza. A hora da queda (o golpe, a pergunta e a resposta pela sala) é provada em
+// src/net/batalhaNoHost.queda.test.ts.
 //
 // COMO PROVA: a LAN de mentira (helpers/lanDeMentira.ts), com o app do mestre e o `player.html` inteiros. Uma folha só, com
 // os quadros na ordem, vai para `FOLHA_DA_JORNADA` (ou para a pasta de artefatos do Playwright).
@@ -31,8 +29,6 @@ const TELA = { width: 1280, height: 800 }
 const ESPERA = 15_000
 const LARGURA_DO_QUADRO = 640
 const expect = expectDoPlaywright.configure({ timeout: ESPERA })
-/** Depois da pergunta, o que falhar não para a jornada: a folha sai inteira, e o teste reprova no fim. */
-const confere = expectDoPlaywright.configure({ timeout: ESPERA, soft: true })
 
 function mapa(): MapData {
   const base = createEmptyMap(CHAVE_DO_MAPA, AVENTURA, 16, 10, GRADE)
@@ -65,13 +61,13 @@ test.afterEach(async () => {
 
 const mesaDo = (mestre: Page) => mestre.getByRole('complementary', { name: 'Mesa da batalha' })
 
-/** O mestre passa a vez (Mesa da batalha) até a de `nome`; passa ao menos uma quando `outra`. */
-async function vezDe(mestre: Page, nome: string, outra = false): Promise<void> {
+/** O mestre passa a vez (Mesa da batalha) até a de `nome`. */
+async function vezDe(mestre: Page, nome: string): Promise<void> {
   const quem = mestre.locator('.bt-turno__quem')
   for (let passe = 0; passe < 4; passe += 1) {
     await expect(quem).toHaveText(/▸ \S/)
     const agora = (await quem.textContent()) ?? ''
-    if (agora.includes(nome) && !(outra && passe === 0)) return
+    if (agora.includes(nome)) return
     await mesaDo(mestre).getByRole('button', { name: 'Passar a vez' }).click()
     await expect(quem).not.toHaveText(agora)
   }
@@ -109,7 +105,7 @@ async function montarATecnica(mestre: Page, foto: (page: Page, legenda: string) 
   await expect(ficha).toBeHidden()
 }
 
-test('a jogadora cai, ativa a técnica, paga SP, joga o dado, falha e cai de verdade', async ({ page: mestre, browser, baseURL }, info) => {
+test('o mestre monta o Overload da queda pelo modelo, com uma Transformação junto, e a jogadora o vê fechado', async ({ page: mestre, browser, baseURL }, info) => {
   test.setTimeout(420_000)
   mestre.setDefaultTimeout(ESPERA)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -147,43 +143,6 @@ test('a jogadora cai, ativa a técnica, paga SP, joga o dado, falha e cai de ver
     const fechada = jogadora.getByRole('list', { name: 'Transformações' }).getByRole('button', { name: new RegExp(`^${TECNICA}`) })
     await expect(fechada).toBeDisabled()
     await foto(jogadora, 'Fechada enquanto ela tem vida')
-
-    // O golpe que a leva a 0: a pergunta aparece na hora, na vez do Pirata.
-    await vezDe(mestre, PIRATA)
-    await mesaDo(mestre).getByRole('button', { name: new RegExp(`^Lançar .* em ${HEROINA}$`) }).click()
-    const pergunta = jogadora.getByRole('list', { name: 'Quem caiu' })
-    // O golpe espera a reação dela, como sempre: ela não reage e leva.
-    await jogadora.getByRole('dialog', { name: 'Reação' }).getByRole('button', { name: 'Não reagir' }).click()
-    await expect(pergunta).toBeVisible()
-    await confere(pergunta).toContainText(`Você caiu. Ativar ${TECNICA}?`)
-    await confere(pergunta).toContainText('20 SP')
-    await confere(pergunta).toContainText('3 turnos de pé')
-    await confere(pergunta.getByRole('button', { name: 'Cair', exact: true })).toBeEnabled()
-    await foto(jogadora, 'A pergunta, na hora da queda')
-    await foto(mestre, 'O mestre, enquanto ela decide')
-    await pergunta.getByRole('button', { name: `Ativar ${TECNICA}` }).click()
-    await confere(pergunta).toHaveCount(0)
-    const registro = mesaDo(mestre)
-    await confere(registro).toContainText(`${HEROINA} caiu, usa ${TECNICA} e fica 3 turnos de pé`)
-    await confere(jogadora.getByText(/De pé 3/).first()).toBeVisible()
-    await foto(jogadora, 'De pé: o selo com os 3 turnos')
-
-    // A vez dela: 10 SP e o dado, que passa.
-    await vezDe(mestre, HEROINA)
-    await jogadora.waitForTimeout(900)
-    await foto(jogadora, 'O começo da vez: o dado rola')
-    await confere(registro).toContainText(`${HEROINA} segue de pé (pagou 10 SP; d4`)
-    await foto(jogadora, 'Pagou, passou e segue de pé')
-
-    // A vez seguinte: 5 num d4 falha, e ela cai de verdade.
-    await vezDe(mestre, HEROINA, true)
-    await jogadora.waitForTimeout(900)
-    await foto(jogadora, 'Um turno depois, o dado falha')
-    await confere(registro).toContainText(/contra 5: falhou/)
-    await confere(jogadora.getByText(/De pé \d/)).toHaveCount(0)
-    await jogadora.waitForTimeout(1_500)
-    await foto(jogadora, 'Caiu de verdade')
-    await foto(mestre, 'O registro do mestre')
   } finally {
     if (quadros.length > 0) await folha()
   }

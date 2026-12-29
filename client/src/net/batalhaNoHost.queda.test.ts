@@ -53,7 +53,7 @@ describe('a pergunta da queda pela rede', () => {
     const host = criarBatalhaNoHost({ ponte: ponteDaBatalha, agora: () => 1_000, paraOFio: (personagem) => personagem })
     const daMesa = () => ({ sistema: SISTEMA, personagens: [mesa.copia(HEROINA), mesa.copia(MARUJO.nome)], equipes: [] })
     const aceitou = (saidas: readonly SaidaDaBatalha[]): boolean => saidas.some(({ msg }) => msg.type === 'batalha.resultado' && msg.ok)
-    const perguntaDaAna = (saidas: readonly SaidaDaBatalha[]) => saidas.flatMap(({ clientId, msg }) => (clientId === ana.clientId && msg.type === 'batalha.estado' ? (msg.estado.meus ?? []) : [])).find((meu) => meu.queda !== undefined)?.queda
+    const perguntaDaAna = (saidas: readonly SaidaDaBatalha[]) => saidas.flatMap(({ clientId, msg }) => (clientId === ana.clientId && msg.type === 'batalha.estado' ? (msg.estado?.meus ?? []) : [])).find((meu) => meu.queda !== undefined)?.queda
     host.entrou(ana, daMesa())
 
     mesa.vezDe(MARUJO.nome)
