@@ -13,6 +13,8 @@ import type { MapData } from '../../../types/map'
 import type { criarGestoDoAbismo } from '../../abismoNoEditor'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import { criarGestoDosBlocos } from '../../blocosNoEditor'
+import { FEATURES } from '../../../lib/features'
+import { criarPassadaNasCasas } from '../../bairroNoEditor'
 import { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createCarimbosRenderer } from '../../drawCarimbos'
 import type { createTexturasRenderer } from '../../drawTexturas'
@@ -49,7 +51,27 @@ export interface ContextoDosGestosDoPincel {
 
 export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
   // BORRACHA (`passadaDaBorracha.ts`): uma passada = um Ctrl+Z; o corte no ponto é o `eraseAt` acima.
-  const passadaDaBorracha = criarPassadaDaBorracha({ apagar: (ponto) => ctx.eraseAt(ponto) })
+  // Na casa leve ela tira a casa inteira, e o lote fica vazio (`bairroNoEditor.ts`). O telhado está por cima: o que ele cobre fica.
+  const nasCasas = criarPassadaNasCasas(ctx.draftGraphics)
+  const passada = criarPassadaDaBorracha({
+    apagar: (ponto) => {
+      if (!FEATURES.bairro || !nasCasas.tocar(ponto)) ctx.eraseAt(ponto)
+    },
+  })
+  const passadaDaBorracha: typeof passada = {
+    ...passada,
+    abrir() {
+      nasCasas.abrir()
+      passada.abrir()
+    },
+    fechar() {
+      const { past: antes } = useMapStore.getState()
+      passada.fechar()
+      // As casas saem quando a conta volta: se a passada já gastou um passo do desfazer, elas entram nele.
+      const { past } = useMapStore.getState()
+      nasCasas.fechar(past === antes ? undefined : past)
+    },
+  }
 
   /** Mostra o aviso de um gesto, se ele já não estiver na tela. */
   const avisarSemRepetir = (texto: string) => {

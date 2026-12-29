@@ -75,6 +75,7 @@ export type ModoDoGesto =
   | 'painting-agua'
   // Trilhos: traçar a linha, mexer nos pontos ou marcar um pedaço dela (`trilhosNoEditor.ts`).
   | 'painting-trilhos'
+  | 'painting-bairro'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): a pincelada que leva a zona às salas (`canvas/ponteiro/pincelDaZona.ts`).

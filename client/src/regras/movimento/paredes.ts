@@ -9,6 +9,7 @@ import { paredesParaAndar } from '../../lib/barranco'
 import { mapaParaAndarDoJogador, objetoBarraOPonto, paredesParaAndarDoJogador, type MapaComObjetos, type PassaPorCima } from '../../lib/obstaculosDeObjeto'
 import { pisoDe } from '../../lib/pisos'
 import type { Abismo, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
+import { comAsCasasDeParede, type MapaComCasas } from '../cidade/paredes'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../vaoDaPorta'
 import { alturaDoCarimboQueBarra, alturaDoObjetoQueBarra, alturaQueElaPassa } from './alturaDoQueBarra'
 import { atravessaOBarranco, atravessaOBuraco, type FichaQueAnda } from './jeito'
@@ -20,9 +21,9 @@ export interface EscondidosDoPasso {
   abismo?: (abismo: Abismo) => boolean
 }
 
-/** Parede e barranco, para o mestre e para o jogador. */
-export function paredesDoChaoParaAFicha(walls: Wall[], map: Pick<MapData, 'barranco' | 'grid'>, ficha: FichaQueAnda): Wall[] {
-  const comVao = paredesComVaoDasPortas(walls)
+/** Parede, casa leve do bairro e barranco, para o mestre e para o jogador. */
+export function paredesDoChaoParaAFicha(walls: Wall[], map: Pick<MapData, 'barranco' | 'grid'> & MapaComCasas, ficha: FichaQueAnda): Wall[] {
+  const comVao = comAsCasasDeParede(paredesComVaoDasPortas(walls), map, pisoDe(ficha), ficha)
   return atravessaOBarranco(ficha) ? comVao : paredesParaAndar(comVao, map, pisoDe(ficha))
 }
 
@@ -33,16 +34,20 @@ export function porCimaDoQueElaPassa(ficha: Pick<Token, 'movimento'>, grid: numb
 }
 
 /** Tudo o que segura o passo da jogadora: as de cima, mais objeto, carimbo e abismo. */
-export function paredesParaAndarDaFicha(walls: Wall[], map: MapaComObjetos, ficha: FichaQueAnda, escondidos: EscondidosDoPasso = {}): Wall[] {
+export function paredesParaAndarDaFicha(walls: Wall[], map: MapaComObjetos & MapaComCasas, ficha: FichaQueAnda, escondidos: EscondidosDoPasso = {}): Wall[] {
   const porCima = porCimaDoQueElaPassa(ficha, map.grid)
   const objeto = porCima === undefined ? escondidos.objeto : (p: Prop): boolean => porCima.objeto(p) || escondidos.objeto?.(p) === true
   const carimbo = porCima === undefined ? escondidos.carimbo : (c: Carimbo): boolean => porCima.carimbo(c) || escondidos.carimbo?.(c) === true
-  return paredesParaAndarDoJogador(paredesComVaoDasPortas(walls), oQueElaPisa(map, ficha), pisoDe(ficha), { x: ficha.x, y: ficha.y }, objeto, carimbo, escondidos.abismo)
+  return paredesParaAndarDoJogador(comAsCasasDeParede(paredesComVaoDasPortas(walls), map, pisoDe(ficha), ficha), oQueElaPisa(map, ficha), pisoDe(ficha), { x: ficha.x, y: ficha.y }, objeto, carimbo, escondidos.abismo)
 }
 
 /** O mapa com essas paredes, para quem planeja caminho. */
 export function mapaParaAndarDaFicha(map: MapData, ficha: FichaQueAnda): MapData {
-  if (alturaQueElaPassa(ficha) === 0 && !atravessaOBarranco(ficha)) return mapaParaAndarDoJogador(mapaComVaoDasPortas(map), pisoDe(ficha), { x: ficha.x, y: ficha.y })
+  if (alturaQueElaPassa(ficha) === 0 && !atravessaOBarranco(ficha)) {
+    const comVao = mapaComVaoDasPortas(map)
+    const comCasas = comAsCasasDeParede(comVao.walls, map, pisoDe(ficha), ficha)
+    return mapaParaAndarDoJogador(comCasas === comVao.walls ? comVao : comParedes(comVao, comCasas), pisoDe(ficha), { x: ficha.x, y: ficha.y })
+  }
   const walls = paredesParaAndarDaFicha(map.walls, map, ficha)
   return walls === map.walls ? map : comParedes(map, walls)
 }

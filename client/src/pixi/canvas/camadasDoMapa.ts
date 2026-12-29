@@ -13,6 +13,8 @@ import type { MarDoTraco } from '../areiaNoEditor'
 import { criarGestoDaAgua } from '../aguaNoEditor'
 import { criarGestoDosTrilhos } from '../trilhosNoEditor'
 import { criarTrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
+import { criarGestoDoBairro } from '../bairroNoEditor'
+import { criarCidadeNoMapa } from '../cidade/cidadeNoMapa'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../alcanceDoGolpe'
 import { criarGestoDoBarranco } from '../barrancoNoEditor'
@@ -481,8 +483,12 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const trilhosNoMapa = criarTrilhosNoMapa({ el: ctx.el })
   const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir, prever: trilhosNoMapa.prever })
   pisosNaVista.push(trilhosNoMapa)
+  // CIDADE (P30): os azulejos chegam sozinhos do worker; cada um pede o quadro dele.
+  const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
+  const gestoDoBairro = criarGestoDoBairro({ rascunho: draftGraphics, avisar: avisarSemRepetir })
+  pisosNaVista.push(cidadeNoMapa)
   // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
-  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, poca: pocasNoEditor })
+  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, bairro: gestoDoBairro, poca: pocasNoEditor })
   // MURO DE FOGO (`muroDeFogoNoEditor.ts`, 15/11/2026): com ele escolhido na ferramenta Objeto, o canvas traça
   // (à mão ou ponto a ponto) em vez de pôr caixa; o rascunho usa o draft. `clearDrafts` é declarado mais abaixo:
   // a função só é chamada depois da montagem.
@@ -578,6 +584,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     secretPathsGraphics: secretPathsContainer,
     sombrasDoChao: sombrasNoEditor.chao,
     bordasDoMapa: bordasNoEditor.camada,
+    cidadeQuintal: cidadeNoMapa.quintal,
     carimbos: carimbos.camada,
     wallsGraphics,
     doorsGraphics,
@@ -598,6 +605,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     areasPresasDoMapa,
     genteDaVida,
     trensDoMapa: trensNoMapa.camada,
+    cidadeTelhados: cidadeNoMapa.telhados,
     copasDoMapa: carimbos.copas,
     gradeDaBatalha: gradeDaBatalha.camada,
     nomesDosLugaresContainer,
@@ -736,7 +744,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, cidadeNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
   }

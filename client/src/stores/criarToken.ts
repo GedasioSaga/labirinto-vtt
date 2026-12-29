@@ -18,6 +18,7 @@ import { snapToGridCenter } from '../pixi/tokenInteraction'
 import { viewportCenterWorld, type Point } from '../pixi/world'
 import { seatTokenCenter } from '../lib/tokenSize'
 import type { CarriedItem, Token } from '../types/map'
+import { casaCobreOPonto, comAsCasasDeParede } from '../regras/cidade/paredes'
 import { fichasNoAcervoAtivas, mochilaMoraNaFicha, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
 import { guardarLugarDaFicha } from './fichasNoAcervo'
 import { useMapStore } from './mapStore'
@@ -89,7 +90,9 @@ export function criarToken(name: string, opts: OpcoesDaFichaNova, vista: Tamanho
   const naGrade = currentMap.gridShape === 'square'
   const requested = naGrade ? seatTokenCenter(pedido, snapToGridCenter(pedido.x, pedido.y, currentMap.grid), currentMap.grid, size) : pedido
   const pisoDaFicha = opts.piso ?? 0
-  const spot = findTokenSpawn(requested, currentMap.walls, {
+  const spot = findTokenSpawn(requested, comAsCasasDeParede(currentMap.walls, currentMap, pisoDaFicha, null), {
+    // Dentro de uma casa do bairro ninguém nasce: o telhado a cobriria.
+    recusa: (p) => pisoDaFicha === 0 && casaCobreOPonto(currentMap, p),
     // Caça 12/11 (E8): dois "+ Token" seguidos não nascem um em cima do outro.
     // Cada uma com o disco do tamanho dela: a de 2 casas ocupa mais.
     ocupadas: currentMap.tokens

@@ -1,3 +1,4 @@
+import { cantosDaCasa } from '../regras/cidade/modelos'
 import type { MapData, Drawing } from '../types/map'
 import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
@@ -263,6 +264,11 @@ export function contentBounds(map: MapData): Bounds | null {
   }
   for (const drawing of map.drawings) {
     bounds = extendDrawing(bounds, drawing)
+  }
+  // CIDADE (P30): as casas leves não são sala nem parede da lista.
+  if (map.cidade !== undefined) {
+    const { grade, casas } = map.cidade
+    for (const casa of casas) for (const [x, y] of cantosDaCasa(casa)) bounds = extend(bounds, x * grade, y * grade)
   }
   // O que o mestre pinta e marca no chão também é conteúdo: um mapa feito só
   // de Chão + 1 token enquadrava só o token (zoom a 163%, mapa cortado).

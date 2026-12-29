@@ -30,6 +30,8 @@ export interface FeatureFlags {
    * Desligada, o Ctrl+Alt+P da tela inicial liga só neste PC (`lib/preparo/chave.ts`).
    */
   preparo: boolean
+  /** Ferramenta Bairro (cidade de casas leves). Desligada, o bairro de um mapa que já o tem continua desenhado e segurando. */
+  bairro: boolean
 }
 
 export const FEATURES: Readonly<FeatureFlags> = {
@@ -46,4 +48,6 @@ export const FEATURES: Readonly<FeatureFlags> = {
   perigoDaSala: false,
   // Frente nova de 08/11/2026: escondida até o mestre dizer "pode ligar".
   preparo: false,
+  // Só liga com a vista da jogadora pronta e provada (28/12/2026).
+  bairro: true,
 }

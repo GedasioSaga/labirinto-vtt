@@ -77,6 +77,9 @@ function vaiContornar(map: MapData): boolean {
 /**
  * Calcula, numa tarefa própria, o contorno do chão que a primeira pintura do
  * editor vai pedir (mesma lista, mesmo passo, mesmo recorte de `paintFloor`).
+ * A peça com material fica fora, como lá: ela é do terreno, que conta no
+ * worker. Com as ruas de uma cidade, contorná-las aqui parava a página por
+ * segundos, para um contorno que ninguém pedia.
  * Resolve `true` quando calculou (quem chama começa a montagem noutra tarefa)
  * e `false`, na hora e sem tarefa nova, quando não há o que contornar (mapa
  * sem chão, render fiel). Nunca rejeita: se algo falhar aqui, a pintura refaz

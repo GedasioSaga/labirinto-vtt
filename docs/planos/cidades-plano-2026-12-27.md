@@ -55,6 +55,8 @@ Fora de `regions` e `walls`, porque toda conta do programa percorre essas listas
 | Rede, por passo | n/d | n/d | até 5 KB de casas |
 | Placa | ~2 GB e ~28 s pintando [E] | 3 folhas de 2048, ~64 MB [E] | até 64 MB a mais e 200 MB no total |
 
+Medido em 29/12/2026, numa cidade cheia de 3.000 casas: 191 KB no arquivo com casas, fundos e bairros, mais 164 KB das 657 ruas, que são Caminhos comuns. Sorteio novo, três vezes no modo de desenvolvimento: a tarefa mais longa foi de 181 ms, e a chegada do calçamento, de 200 ms.
+
 **Desenho:** os telhados são carimbos pintados uma vez pelo `pintarTelhado` de hoje (`texturas/telhado.ts:733`), em fatias de 8 ms. As casas vão em `ParticleContainer`, um por folha mais a sombra, com cor e giro por casa (já usado em `pixi/bordas/desenhoDasBordas.ts:88`). De perto, até 40 telhados à vista trocam para o renderer nítido (`pixi/telhadosRenderer.ts:440`).
 
 **Tamanho:** 3.000 casas de 36 quadrados em média tomam 43% de um mapa de 500x500. Cabe apertado, então o teto é 3.000 por cena, com aviso.
@@ -88,8 +90,8 @@ A rua sai cortada em trechos conhecidos, como o rio (`aguaParaJogador`, `lib/agu
 | Fatia | O que ele joga | Pronto quando |
 |---|---|---|
 | **F0 Protótipo**, `docs/design/cidades/` | Página com ~300 telhados num bairro de ~160x150: puxar rua e muralha, apagar casa, mexer nas escolhas, Sorteio novo, "ver como jogadora" | 200 sementes: 0 casas sobrepostas, 0 na rua; 95% ou mais com a frente a até 1 quadrado da rua; 0 vizinhas repetidas; sorteio em até 300 ms |
-| **F1 Bairro e telhados no app** | Contorna e vê 300 casas; salva e reabre | Ida e volta igual no teste da campanha; 3.000 casas com p95 até 20 ms no pan e zoom, nenhuma tarefa de 200 ms, placa e arquivo dentro da tabela |
-| **F2 A jogadora vê** (publica junto com a F1) | Ela anda e descobre telhados | Prova das duas mesas; até 5 KB de casas por passo; até 3 ms a mais no recorte com 3.000 |
+| **F1 Bairro e telhados no app** (feita em 29/12/2026) | Contorna e vê 300 casas; salva e reabre | Ida e volta igual no teste da campanha; 3.000 casas com p95 até 20 ms no pan e zoom, nenhuma tarefa de 200 ms, placa e arquivo dentro da tabela |
+| **F2 A jogadora vê** (publica junto com a F1; feita em 29/12/2026) | Ela anda e descobre telhados | Prova das duas mesas; até 5 KB de casas por passo; até 3 ms a mais no recorte com 3.000 |
 | **F3 Rua viva** | Puxa rua e as casas se afastam | Quarteirões não tocados byte a byte iguais; 0 casas na rua; a isca da rua não vista fora do pacote |
 | **F4 Abrir esta casa** | Clica e entra | 200 casas, 12 modelos, vários giros: cantos a até 1 px, 0 recusas; resposta em até 1 s; Ctrl+Z volta igual |
 | **F5 Muralha** | Muro, torre, portão, andar em cima | 100 traços: torre em toda quina, portão em todo cruzamento, 0 furos por onde a ficha passa |

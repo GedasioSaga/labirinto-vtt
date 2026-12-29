@@ -1,0 +1,658 @@
+/**
+ * O PINTOR DA CIDADE (P30): as casas e os quintais entram, um azulejo de 256 x 256 sai, com a cor já vezes a opacidade e
+ * o resto transparente. Tudo em bytes, sem canvas: corre no worker (`azulejos.worker.ts`) e nos testes.
+ *
+ * São dois andares: o QUINTAL (terra pisada, pátio, mureta, objetos, puxado, copas), embaixo de quem anda, e o TELHADO
+ * (sombra da casa, telhados do mais baixo ao mais alto, chaminé, mansarda), por cima. O telhado é pintado já no giro
+ * final: imagem girada leva a luz para o lado errado. A rua é o Caminho do mapa; aqui ela só abre a terra pisada.
+ */
+import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
+import type { ModeloDoTeto } from '../../lib/telhado/paletas'
+import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, entre, mistura, sorte, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
+import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
+import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
+import { texturaDoCatalogo } from '../catalogo'
+import { LADO_DO_LADRILHO, pixelsDoLadrilho } from '../ladrilhos'
+import { pintarPedaco, sementeDoChao, torcaoDaTextura, type ChaoDaTextura } from '../meioTermo/chaoNoMundo'
+import { comecarTelhado } from '../telhado'
+import { metadeDaImagem, type ImagemDoNivel } from './imagemDoNivel'
+import { PX, ehCopa, giroDaImagem, pecaDoQuintal } from './pecasDoQuintal'
+
+export const LADO_DO_AZULEJO = 256
+const S = LADO_DO_AZULEJO
+/** O nível 0 tem 40 px por casa da grade; cada nível acima, a metade. O -1 é o de perto. */
+export const NIVEL_DE_PERTO = -1
+export const NIVEL_DE_LONGE = 5
+export const ladoEmCasas = (nivel: number): number => (S * 2 ** nivel) / PX
+
+export type AndarDaCidade = 'quintal' | 'telhado'
+
+export interface RuaNoPintor {
+  readonly linha: readonly Ponto[]
+  readonly largura: number
+  /** Rua de terra: o chão em volta dela também é pisado. */
+  readonly terra: boolean
+}
+
+export interface CenaDoPintor {
+  readonly casas: readonly CasaVista['c'][]
+  readonly quintal: readonly BlocoDoQuintal[]
+  readonly ruas: readonly RuaNoPintor[]
+}
+
+const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
+/** O beiral que o programa põe em volta do telhado, em px do nível 0: o contorno entra encolhido para ele caber no lote. */
+const BEIRAL = 8
+const FORCA_DA_SOMBRA = 0.4
+const GUARDA_DE_TELHADOS = 40 * 1024 * 1024
+const GUARDA_DE_CHAO = 60
+const PEDRA = [168, 162, 150] as const
+const SEBE = [92, 128, 74] as const
+/** Até onde a terra em volta da casa é pisada, em casas da grade. */
+const ALCANCE_DA_TERRA = 6.5
+/** Quanto do vizinho uma coisa ainda pinta (sombra e terra), em casas: quem repinta por caixa usa esta folga. */
+export const FOLGA_DA_PINTURA = 7.5
+
+type ChaoDoQuintal = 'terra-batida' | 'cascalho' | 'lajotas'
+
+interface Telhado {
+  readonly cantos: Cantos
+  readonly pintura: number
+  readonly telha: ModeloDoTeto
+  readonly cor: string
+  readonly altura: number
+  readonly claro: number
+  readonly quente: number
+}
+
+interface TrechoDeRua {
+  readonly a: Ponto
+  readonly b: Ponto
+  readonly r: number
+}
+
+interface TerraPisada {
+  readonly x0: number
+  readonly y0: number
+  readonly L: number
+  readonly A: number
+  readonly terra: Float32Array
+}
+
+interface Azulejo {
+  readonly nivel: number
+  readonly i: number
+  readonly j: number
+  readonly passo: number
+  readonly x0: number
+  readonly y0: number
+  readonly caixa: Caixa
+}
+
+const suave = (a: number, b: number, t: number): number => {
+  const v = entre((t - a) / (b - a), 0, 1)
+  return v * v * (3 - 2 * v)
+}
+
+// Ruído de valor em tabela, com período de 256: basta para sujar borda e variar tom.
+const TABELA = Float32Array.from({ length: 65536 }, (_, i) => sorte(11, i) - 0.5)
+function ruido(x: number, y: number): number {
+  const xf = Math.floor(x)
+  const yf = Math.floor(y)
+  let fx = x - xf
+  let fy = y - yf
+  fx = fx * fx * (3 - 2 * fx)
+  fy = fy * fy * (3 - 2 * fy)
+  const x0 = xf & 255
+  const x1 = (xf + 1) & 255
+  const y0 = (yf & 255) << 8
+  const y1 = ((yf + 1) & 255) << 8
+  const a = TABELA[y0 + x0]
+  const c = TABELA[y1 + x0]
+  return mistura(a + (TABELA[y0 + x1] - a) * fx, c + (TABELA[y1 + x1] - c) * fx, fy)
+}
+
+/** O puxado é um telhado mais baixo, encostado no fundo da casa. */
+const TELHAS_DO_PUXADO: readonly (readonly [ModeloDoTeto, string])[] = [['tabuinhas', '#7f7062'], ['madeira', '#7b776e'], ['telhas', '#8a5a46'], ['palha', '#a39478']]
+
+function telhadoDaCasa([x, y, giro, modelo, pintura, tinta]: CasaVista['c']): Telhado {
+  const cantos = cantosDoLugar({ x, y, giro, modelo })
+  const [A, B, , D] = cantos
+  const area = comprimento(B[0] - A[0], B[1] - A[1]) * comprimento(D[0] - A[0], D[1] - A[1])
+  const [kx, ky] = [Math.round(A[0] * 8), Math.round(A[1] * 8)]
+  const h = sorte(3, kx, ky)
+  const [telha, cor] = telhaDaTinta(tinta)
+  return { cantos, pintura, telha, cor, altura: 0.75 + area / 95 + (h < 0.22 ? 0.35 : 0) + h * 0.12, claro: 0.93 + sorte(4, kx, ky) * 0.15, quente: (h - 0.5) * 0.07 }
+}
+
+function telhadoDoPuxado({ x, y, giro, frente, fundo, jeito }: Extract<PecaDoQuintal, { tipo: 'puxado' }>): Telhado {
+  const [telha, cor] = TELHAS_DO_PUXADO[jeito % 4]
+  return { cantos: cantosDoRetangulo(x, y, giro, frente, fundo), pintura: jeito % 3 === 0 ? 0 : 1 + (jeito % 2) * 3, telha, cor, altura: 0.45, claro: 0.92 + (jeito % 10) / 80, quente: 0 }
+}
+
+/** As mansardas de um telhado: duas aguinhas viradas para fora, no meio da descida. */
+function mansardas(t: Telhado): Telhado[] {
+  const { mansarda, atraves, aguas } = lerPintura(t.pintura)
+  if (!mansarda || aguas === 0) return []
+  const [A, B, C, D] = t.cantos
+  const [cx, cy] = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2]
+  const w = comprimento(B[0] - A[0], B[1] - A[1])
+  const d = comprimento(D[0] - A[0], D[1] - A[1])
+  const giro = Math.atan2(B[1] - A[1], B[0] - A[0])
+  // Ao comprido da cumeeira ficam em fila; para baixo, a meio caminho do beiral.
+  const comprido = atraves ? d : w
+  const descida = (atraves ? w : d) / 2
+  const quantas = comprido > 7 ? 2 : 1
+  const lados = sorte(5, Math.round(cx * 8), Math.round(cy * 8)) < 0.4 ? [1, -1] : [1]
+  const fundo = Math.min(1.9, descida * 0.72)
+  return lados.flatMap((lado) =>
+    Array.from({ length: quantas }, (_, k) => {
+      const u = ((k + 0.5) / quantas - 0.5) * comprido * 0.8
+      const v = lado * descida * 0.52
+      const [px, py] = atraves ? [v, u] : [u, v]
+      const [x, y] = [cx + px * Math.cos(giro) - py * Math.sin(giro), cy + px * Math.sin(giro) + py * Math.cos(giro)]
+      const cantos = atraves ? cantosDoRetangulo(x, y, giro, fundo, 1.35) : cantosDoRetangulo(x, y, giro, 1.35, fundo)
+      return { ...t, cantos, pintura: atraves ? 1 : 4, claro: t.claro * 1.03 }
+    }),
+  )
+}
+
+export interface PintorDaCidade {
+  trocarCena: (cena: CenaDoPintor) => void
+  /** RGBA com a cor já vezes a opacidade; `null` = nada ali. */
+  pintarAzulejo: (andar: AndarDaCidade, nivel: number, i: number, j: number) => Uint8Array | null
+}
+
+export function criarPintor(): PintorDaCidade {
+  const chaos = new Map<ChaoDoQuintal, ChaoDaTextura>()
+  const pedacos = new Map<string, Uint8ClampedArray>()
+  const telhadosPintados = new Map<string, ImagemDoNivel>()
+  let bytesDosTelhados = 0
+  let telhados = new Blocos<Telhado>(16)
+  let puxados = new Blocos<Telhado>(16)
+  let pecas = new Blocos<PecaDoQuintal>(16)
+  let ruas = new Blocos<TrechoDeRua>(16)
+  let pisada: TerraPisada = { x0: 0, y0: 0, L: 0, A: 0, terra: new Float32Array(0) }
+
+  // Os mesmos rascunhos para todos os azulejos: alocar 1 MB a cada um seria o trabalho do coletor de lixo.
+  const cor = new Float32Array(S * S * 3)
+  const alfa = new Float32Array(S * S)
+  const sombra = new Float32Array(S * S)
+  const dono = new Int16Array(S * S)
+
+  /** Chama `f(índice, x, y)` em cada pixel do azulejo dentro da caixa (em casas). */
+  function cadaPixel(T: Azulejo, [x0, y0, x1, y1]: Caixa, f: (q: number, x: number, y: number) => void): void {
+    const px0 = Math.max(0, Math.floor((x0 - T.x0) / T.passo))
+    const px1 = Math.min(S - 1, Math.ceil((x1 - T.x0) / T.passo))
+    const py1 = Math.min(S - 1, Math.ceil((y1 - T.y0) / T.passo))
+    for (let py = Math.max(0, Math.floor((y0 - T.y0) / T.passo)); py <= py1; py += 1) {
+      const y = T.y0 + (py + 0.5) * T.passo
+      for (let px = px0; px <= px1; px += 1) f(py * S + px, T.x0 + (px + 0.5) * T.passo, y)
+    }
+  }
+
+  /** Cobre o pixel com uma tinta, na fração `f`. */
+  function por(q: number, r: number, g: number, b: number, f: number): void {
+    const c = q * 3
+    cor[c] = mistura(cor[c], r, f)
+    cor[c + 1] = mistura(cor[c + 1], g, f)
+    cor[c + 2] = mistura(cor[c + 2], b, f)
+    alfa[q] += (1 - alfa[q]) * f
+  }
+  const escurecer = (q: number, f: number): void => por(q, COR_DA_SOMBRA_RGB[0], COR_DA_SOMBRA_RGB[1], COR_DA_SOMBRA_RGB[2], f)
+
+  // -------------------------------------------------------------- a cena
+
+  /** Quanto do chão virou terra, por casa da grade: 1 junto da casa e da rua de terra, some em ~6 casas. */
+  function terraPisada(cena: CenaDoPintor): TerraPisada {
+    const cantos = cena.casas.map(([x, y, giro, modelo]) => cantosDoLugar({ x, y, giro, modelo }))
+    if (cantos.length === 0) return { x0: 0, y0: 0, L: 0, A: 0, terra: new Float32Array(0) }
+    const caixa = caixaDosPontos(cantos.flat(), ALCANCE_DA_TERRA + 2)
+    const [x0, y0] = [Math.floor(caixa[0]), Math.floor(caixa[1])]
+    const [L, A] = [Math.ceil(caixa[2]) - x0 + 1, Math.ceil(caixa[3]) - y0 + 1]
+    const d = new Float32Array(L * A).fill(20)
+    const marcar = (x: number, y: number): void => {
+      const [i, j] = [Math.round(x) - x0, Math.round(y) - y0]
+      if (i >= 0 && j >= 0 && i < L && j < A) d[j * L + i] = 0
+    }
+    for (const [a, b, , e] of cantos) {
+      for (let u = 0; u <= 1.01; u += 0.16) for (let v = 0; v <= 1.01; v += 0.16) marcar(a[0] + (b[0] - a[0]) * u + (e[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (e[1] - a[1]) * v)
+    }
+    for (const r of cena.ruas) if (r.terra) for (const [x, y] of r.linha) marcar(x, y)
+    const passa = (q: number, v: number, custo: number): void => {
+      if (d[v] + custo < d[q]) d[q] = d[v] + custo
+    }
+    for (let j = 1; j < A; j += 1) for (let i = 1; i < L - 1; i += 1) { const q = j * L + i; passa(q, q - 1, 1); passa(q, q - L, 1); passa(q, q - L - 1, 1.41); passa(q, q - L + 1, 1.41) }
+    for (let j = A - 2; j >= 0; j -= 1) for (let i = L - 2; i > 0; i -= 1) { const q = j * L + i; passa(q, q + 1, 1); passa(q, q + L, 1); passa(q, q + L + 1, 1.41); passa(q, q + L - 1, 1.41) }
+    return { x0, y0, L, A, terra: d.map((v) => 1 - suave(0.4, ALCANCE_DA_TERRA, v)) }
+  }
+
+  function trocarCena(cena: CenaDoPintor): void {
+    telhados = new Blocos(16)
+    puxados = new Blocos(16)
+    pecas = new Blocos(16)
+    ruas = new Blocos(16)
+    for (const c of cena.casas) {
+      const t = telhadoDaCasa(c)
+      telhados.por(caixaDosPontos(t.cantos, 2.5), t)
+    }
+    for (const bloco of cena.quintal) {
+      for (const p of lerBlocoDoQuintal(bloco)) {
+        if (p.tipo === 'puxado') {
+          const t = telhadoDoPuxado(p)
+          puxados.por(caixaDosPontos(t.cantos, 1.5), t)
+        } else {
+          const folga = p.tipo === 'patio' ? p.raio + 1 : p.tipo === 'mureta' ? p.comp / 2 + 1 : 4
+          pecas.por([p.x - folga, p.y - folga, p.x + folga, p.y + folga], p)
+        }
+      }
+    }
+    for (const { linha, largura } of cena.ruas) {
+      for (let i = 1; i < linha.length; i += 1) ruas.por(caixaDosPontos([linha[i - 1], linha[i]], largura / 2 + 1), { a: linha[i - 1], b: linha[i], r: largura / 2 })
+    }
+    pisada = terraPisada(cena)
+  }
+
+  // -------------------------------------------------------------- o chão
+
+  function chaoDoPrograma(id: ChaoDoQuintal): ChaoDaTextura {
+    const guardado = chaos.get(id)
+    if (guardado !== undefined) return guardado
+    const t = texturaDoCatalogo(id)
+    if (t === null) throw new Error(`o catálogo não tem o chão ${id}`)
+    const lado = t.lado ?? LADO_DO_LADRILHO
+    const chao: ChaoDaTextura = { ladrilho: { lado, pixels: pixelsDoLadrilho(t.cor, lado) }, ladoNoMundo: t.casas === undefined ? 200 : t.casas * PX, semente: sementeDoChao(id), torcao: torcaoDaTextura(t), manchas: false, vida: t.vida }
+    chaos.set(id, chao)
+    return chao
+  }
+
+  function pedaco(id: ChaoDoQuintal, { nivel, i, j }: Azulejo): Uint8ClampedArray {
+    const chave = `${id}|${nivel}|${i}|${j}`
+    const guardado = pedacos.get(chave)
+    if (guardado !== undefined) return guardado
+    const p = pintarPedaco(chaoDoPrograma(id), { i, j, nivel })
+    pedacos.set(chave, p)
+    for (const velha of pedacos.keys()) {
+      if (pedacos.size <= GUARDA_DE_CHAO) break
+      pedacos.delete(velha)
+    }
+    return p
+  }
+
+  function pintarTerra(T: Azulejo): void {
+    const { x0, y0, L, A, terra } = pisada
+    if (L < 2 || T.caixa[2] < x0 || T.caixa[3] < y0 || T.caixa[0] > x0 + L || T.caixa[1] > y0 + A) return
+    // A rua do mapa fica à vista: a terra para na beira dela.
+    const daRua = sombra
+    daRua.fill(9)
+    for (const { a, b, r } of ruas.perto(T.caixa)) {
+      cadaPixel(T, caixaDosPontos([a, b], r + 0.5), (q, x, y) => {
+        const d = distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) - r
+        if (d < daRua[q]) daRua[q] = d
+      })
+    }
+    let tinta: Uint8ClampedArray | null = null
+    cadaPixel(T, [x0, y0, x0 + L - 1, y0 + A - 1], (q, x, y) => {
+      const ix = entre(Math.floor(x - x0), 0, L - 2)
+      const iy = entre(Math.floor(y - y0), 0, A - 2)
+      const k = iy * L + ix
+      const fx = entre(x - x0 - ix, 0, 1)
+      const quanto = mistura(mistura(terra[k], terra[k + 1], fx), mistura(terra[k + L], terra[k + L + 1], fx), entre(y - y0 - iy, 0, 1))
+      if (quanto <= 0.02) return
+      const n = ruido(x * 0.21, y * 0.21) * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
+      const m = entre(quanto * 0.62 + n * 0.55 * Math.min(1, quanto * 2), 0, 0.86) * suave(-0.12, 0.16, daRua[q])
+      if (m <= 0.004) return
+      tinta ??= pedaco('terra-batida', T)
+      const o = q * 4
+      por(q, tinta[o] * 0.94, tinta[o + 1] * 0.94, tinta[o + 2] * 0.94, m)
+    })
+  }
+
+  function pintarPatio(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'patio' }>): void {
+    const [qual, luzDoChao] = e.jeito % 2 === 1 ? (['lajotas', 0.82] as const) : (['cascalho', 0.98] as const)
+    const nitido = Math.max(T.passo * 0.7, 0.05)
+    const tinta = pedaco(qual, T)
+    cadaPixel(T, [e.x - e.raio - 1, e.y - e.raio - 1, e.x + e.raio + 1, e.y + e.raio + 1], (q, x, y) => {
+      const a = Math.atan2(y - e.y, x - e.x)
+      // A beira come o chão aos poucos: régua no chão é cara de computador.
+      const d = comprimento(x - e.x, y - e.y) - e.raio * (0.94 + 0.1 * Math.sin(a * 3 + e.jeito)) + ruido(x * 1.1, y * 1.1) * 0.16 + ruido(x * 5, y * 5) * 0.1
+      const cobre = 1 - suave(-nitido, nitido, d)
+      if (cobre <= 0) return
+      const luz = luzDoChao * (1 - 0.2 * suave(-0.38, -0.02, d)) * (1 + 0.05 * suave(0.5, 1.6, -d)) * (1 + ruido(x * 0.6, y * 0.6) * 0.09)
+      const o = q * 4
+      por(q, tinta[o] * luz + 3, tinta[o + 1] * luz, tinta[o + 2] * luz - 4, cobre)
+    })
+  }
+
+  /** Mureta de pedra ou sebe entre os lotes. */
+  function pintarMureta(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'mureta' }>): void {
+    const [ux, uy] = [Math.cos(e.giro), Math.sin(e.giro)]
+    const l = e.comp
+    const a: Ponto = [e.x - (ux * l) / 2, e.y - (uy * l) / 2]
+    const b: Ponto = [e.x + (ux * l) / 2, e.y + (uy * l) / 2]
+    const r = e.sebe ? 0.34 : 0.2
+    const tinta = e.sebe ? SEBE : PEDRA
+    cadaPixel(T, caixaDosPontos([a, b], 0.9), (q, x, y) => {
+      const s = (x - a[0]) * ux + (y - a[1]) * uy
+      const v = (y - a[1]) * ux - (x - a[0]) * uy
+      const incha = e.sebe ? ruido(s * 2.6, l) * 0.22 : 0
+      const longe = comprimento(v, Math.max(0, -s, s - l))
+      const f = (1 - suave(r - 0.05, r + 0.16, distanciaAoTrecho(x - SX * 0.22, y - SY * 0.22, a[0], a[1], b[0], b[1]))) * 0.3
+      if (f > 0) escurecer(q, f)
+      const cobre = 1 - suave(r + incha - T.passo * 0.7, r + incha + T.passo * 0.7, longe)
+      if (cobre <= 0) return
+      const junta = e.sebe ? 1 : 1 - 0.2 * suave(0.36, 0.5, Math.abs(((s / 0.62) % 1) - 0.5))
+      const luz = (1 - ((v * (ux * SY - uy * SX)) / r) * 0.16 + ruido(x * 5, y * 5) * 0.22) * junta
+      por(q, tinta[0] * luz, tinta[1] * luz, tinta[2] * luz, cobre)
+    })
+  }
+
+  // -------------------------------------------------------------- as sombras
+
+  /** A sombra de um contorno convexo: o contorno varrido na direção do sol, com a beira macia. */
+  function somarSombra(T: Azulejo, P: Cantos, comprida: number, macia: number, forca: number): void {
+    const varrido = varrer(P, comprida)
+    cadaPixel(T, caixaDosPontos(varrido, macia), (q, x, y) => {
+      const d = distanciaAoConvexo(varrido, x, y)
+      if (d <= -macia) return
+      const f = suave(-macia, macia, d) * forca
+      if (f > sombra[q]) sombra[q] = f
+    })
+  }
+
+  function sombraDosTelhados(T: Azulejo, lista: readonly Telhado[]): void {
+    for (const t of lista) {
+      somarSombra(T, t.cantos, t.altura, 0.16, FORCA_DA_SOMBRA)
+      // A beirada escura em volta assenta a casa no chão.
+      somarSombra(T, t.cantos, 0, 0.55, 0.3)
+    }
+  }
+
+  function sombraDaCopa(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'objeto' }>): void {
+    const { L, A } = pecaDoQuintal(e.peca)
+    const r = (Math.min(L, A) / 2 / PX) * e.tam * 0.86
+    const [cx, cy] = [e.x + SX * r * 0.42, e.y + SY * r * 0.42]
+    cadaPixel(T, [cx - r - 0.4, cy - r - 0.4, cx + r + 0.4, cy + r + 0.4], (q, x, y) => {
+      const f = (1 - suave(r - 0.25, r + 0.3, comprimento(x - cx, y - cy))) * 0.34
+      if (f > sombra[q]) sombra[q] = f
+    })
+  }
+
+  function assentarSombras(): void {
+    for (let q = 0; q < S * S; q += 1) if (sombra[q] > 0.004) escurecer(q, sombra[q])
+  }
+
+  // -------------------------------------------------------------- os telhados
+
+  /** O telhado pronto num nível, com x e y em pixels do nível. */
+  function telhadoNoNivel(t: Telhado, nivel: number): ImagemDoNivel {
+    const chave = `${t.cantos.join()}|${t.pintura}|${t.telha}|${t.cor}|${nivel}`
+    const guardado = telhadosPintados.get(chave)
+    if (guardado !== undefined) {
+      telhadosPintados.delete(chave)
+      telhadosPintados.set(chave, guardado)
+      return guardado
+    }
+    const img = nivel > 2 ? metadeDaImagem(telhadoNoNivel(t, nivel - 1)) : pintarTelhadoNoNivel(t, nivel)
+    telhadosPintados.set(chave, img)
+    bytesDosTelhados += img.px.byteLength
+    for (const [velha, saindo] of telhadosPintados) {
+      if (bytesDosTelhados <= GUARDA_DE_TELHADOS) break
+      telhadosPintados.delete(velha)
+      bytesDosTelhados -= saindo.px.byteLength
+    }
+    return img
+  }
+
+  /**
+   * Quatro águas é o telhado do programa. As outras duas formas saem dele: esticado meia largura para cada ponta da
+   * cumeeira e cortado no tamanho certo, sobram só as duas águas; um quarto, a meia-tacaniça.
+   */
+  function pintarTelhadoNoNivel(t: Telhado, nivel: number): ImagemDoNivel {
+    const u = 2 ** nivel
+    const { aguas, atraves } = lerPintura(t.pintura)
+    const [A, B, C, D] = t.cantos.map(([x, y]): Ponto => [x * PX, y * PX])
+    const w = comprimento(B[0] - A[0], B[1] - A[1])
+    const d = comprimento(D[0] - A[0], D[1] - A[1])
+    const [ux, uy, vx, vy] = [(B[0] - A[0]) / w, (B[1] - A[1]) / w, (D[0] - A[0]) / d, (D[1] - A[1]) / d]
+    const estica = (aguas === 1 ? 0.5 : aguas === 2 ? 0.27 : 0) * (atraves ? w : d)
+    const [eu, ev] = atraves ? [0, estica] : [estica, 0]
+    const encolhe = Math.min(BEIRAL - 2, w / 4, d / 4)
+    const canto = (p: Ponto, su: number, sv: number) => ({ x: p[0] + ux * su * (eu - encolhe) + vx * sv * (ev - encolhe), y: p[1] + uy * su * (eu - encolhe) + vy * sv * (ev - encolhe) })
+    const poligono = [canto(A, -1, -1), canto(B, 1, -1), canto(C, 1, 1), canto(D, -1, 1)]
+    const comeco = comecarTelhado(poligono, t.telha, t.cor, 1 / u).imagem
+    // A imagem cai na grade de pixels do nível: anda menos de um pixel da tela.
+    const [ax, ay] = [Math.round(comeco.origemX / u) * u - comeco.origemX, Math.round(comeco.origemY / u) * u - comeco.origemY]
+    const pintura = comecarTelhado(poligono.map((p) => ({ x: p.x + ax, y: p.y + ay })), t.telha, t.cor, 1 / u)
+    pintura.pintarLinhas(Number.POSITIVE_INFINITY)
+    const { largura, altura, origemX, origemY, pixels } = pintura.imagem
+    const px = new Float32Array(largura * altura * 4)
+    for (let j = 0; j < altura; j += 1) {
+      const y = origemY + (j + 0.5) * u - ay
+      for (let i = 0; i < largura; i += 1) {
+        const o = (j * largura + i) * 4
+        if (pixels[o + 3] === 0) continue
+        const x = origemX + (i + 0.5) * u - ax
+        const pu = (x - A[0]) * ux + (y - A[1]) * uy
+        const pv = (x - A[0]) * vx + (y - A[1]) * vy
+        const borda = Math.min(pu, w - pu, pv, d - pv) + 1.5
+        const a = (pixels[o + 3] / 255) * entre(borda / u + 0.5, 0, 1)
+        if (a <= 0) continue
+        // A ponta da empena leva a tábua escura que arremata a telha cortada.
+        const ponta = atraves ? Math.min(pv, d - pv) : Math.min(pu, w - pu)
+        const luz = aguas === 0 ? 1 : 1 - 0.3 * (1 - suave(0.5, 3.4, ponta))
+        for (let k = 0; k < 3; k += 1) px[o + k] = pixels[o + k] * luz * a
+        px[o + 3] = a
+      }
+    }
+    return { L: largura, A: altura, x: Math.round(origemX / u), y: Math.round(origemY / u), px }
+  }
+
+  function carimbarTelhado(T: Azulejo, t: Telhado, marca: number): void {
+    const img = telhadoNoNivel(t, T.nivel)
+    const ox = img.x - T.i * S
+    const oy = img.y - T.j * S
+    const fr = t.claro * (1 + t.quente)
+    const fb = t.claro * (1 - t.quente)
+    for (let j = Math.max(0, -oy); j < Math.min(img.A, S - oy); j += 1) {
+      for (let i = Math.max(0, -ox); i < Math.min(img.L, S - ox); i += 1) {
+        const o = (j * img.L + i) * 4
+        const a = img.px[o + 3]
+        if (a <= 0) continue
+        const q = (j + oy) * S + i + ox
+        const x = T.x0 + (i + ox) * T.passo
+        const y = T.y0 + (j + oy) * T.passo
+        // Fuligem e limo em manchas largas: cada telhado envelhece no seu lugar.
+        const idade = 1 + ruido(x * 0.55 + 9, y * 0.55) * 0.13 + ruido(x * 1.9, y * 1.9 + 7) * 0.1
+        // Um pouco de cinza em todos: 300 telhas na cor cheia gritam juntas.
+        const cinza = (img.px[o] * 0.3 + img.px[o + 1] * 0.59 + img.px[o + 2] * 0.11) * 0.14
+        const c = q * 3
+        cor[c] = cor[c] * (1 - a) + (img.px[o] * 0.86 + cinza) * fr * idade
+        cor[c + 1] = cor[c + 1] * (1 - a) + (img.px[o + 1] * 0.86 + cinza) * t.claro * idade
+        cor[c + 2] = cor[c + 2] * (1 - a) + (img.px[o + 2] * 0.86 + cinza) * fb * idade
+        alfa[q] += (1 - alfa[q]) * a
+        if (a > 0.5) dono[q] = marca
+      }
+    }
+  }
+
+  function pintarTelhados(T: Azulejo, lista: readonly Telhado[]): void {
+    dono.fill(-1)
+    const ordem = [...lista].sort((a, b) => a.altura - b.altura || a.cantos[0][0] - b.cantos[0][0] || a.cantos[0][1] - b.cantos[0][1])
+    ordem.forEach((t, marca) => {
+      // A casa mais alta faz sombra no telhado do vizinho: é o que tira a cara de carimbo da fila.
+      const varrido = varrer(t.cantos, 0.42)
+      cadaPixel(T, caixaDosPontos(varrido, 0.2), (q, x, y) => {
+        const baixo = dono[q]
+        if (baixo < 0 || t.altura - ordem[baixo].altura < 0.06) return
+        const f = suave(-0.1, 0.1, distanciaAoConvexo(varrido, x, y)) * 0.34
+        if (f > 0) escurecer(q, f)
+      })
+      carimbarTelhado(T, t, marca)
+      if (lerPintura(t.pintura).chamine) pintarChamine(T, t)
+      for (const m of mansardas(t)) {
+        const casco = varrer(m.cantos, 0.3)
+        cadaPixel(T, caixaDosPontos(casco, 0.1), (q, x, y) => {
+          const f = suave(-0.08, 0.08, distanciaAoConvexo(casco, x, y)) * 0.36
+          if (f > 0) escurecer(q, f)
+        })
+        carimbarTelhado(T, m, marca)
+      }
+    })
+  }
+
+  /** Chaminé de pedra junto da cumeeira. A do programa cairia fora do corte da telha de duas águas. */
+  function pintarChamine(T: Azulejo, t: Telhado): void {
+    const [A, B, , D] = t.cantos
+    const h = sorte(9, Math.round(A[0] * 8), Math.round(A[1] * 8))
+    const longe = (h < 0.5 ? 0.26 : 0.74) + (h - 0.5) * 0.1
+    const desce = h * 7 - Math.floor(h * 7) < 0.5 ? 0.36 : 0.64
+    const [u, v] = lerPintura(t.pintura).atraves ? [desce, longe] : [longe, desce]
+    const x = A[0] + (B[0] - A[0]) * u + (D[0] - A[0]) * v
+    const y = A[1] + (B[1] - A[1]) * u + (D[1] - A[1]) * v
+    const giro = Math.atan2(B[1] - A[1], B[0] - A[0])
+    const [co, si] = [Math.cos(giro), Math.sin(giro)]
+    const no = (dx: number, dy: number): number => Math.max(Math.abs(dx * co + dy * si), Math.abs(dy * co - dx * si))
+    cadaPixel(T, [x - 0.7, y - 0.7, x + 1.1, y + 1.3], (q, px, py) => {
+      const d = no(px - x, py - y)
+      if (d > 0.3) {
+        const daSombra = Math.min(no(px - x - SX * 0.25, py - y - SY * 0.25), no(px - x - SX * 0.5, py - y - SY * 0.5))
+        const f = (1 - suave(0.22, 0.36, daSombra)) * 0.36
+        if (f > 0) escurecer(q, f)
+      }
+      const cobre = 1 - suave(0.32 - T.passo * 0.6, 0.32 + T.passo * 0.6, d)
+      if (cobre <= 0) return
+      const boca = 1 - suave(0.13, 0.13 + Math.max(0.05, T.passo), d)
+      const luz = 1.02 - ((px - x) * SX + (py - y) * SY) * 0.5
+      por(q, mistura(PEDRA[0] * luz, 52, boca), mistura(PEDRA[1] * luz, 50, boca), mistura(PEDRA[2] * luz, 48, boca), cobre)
+    })
+  }
+
+  // -------------------------------------------------------------- os objetos
+
+  function desenharPeca(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'objeto' }>): void {
+    const peca = pecaDoQuintal(e.peca)
+    const { x, y, tam } = e
+    const giro = e.giro + giroDaImagem(e.peca)
+    const alcance = (Math.hypot(Math.max(-peca.x, peca.x + peca.L), Math.max(-peca.y, peca.y + peca.A)) / PX) * tam
+    const co = Math.cos(giro) / tam
+    const si = Math.sin(giro) / tam
+    const m = entre(Math.round(Math.log2((2 ** T.nivel / tam) * 0.9)), 0, peca.mips.length - 1)
+    const { L, A, px } = peca.mips[m]
+    const e2 = 1 / 2 ** m
+    cadaPixel(T, [x - alcance, y - alcance, x + alcance, y + alcance], (q, wx, wy) => {
+      const dx = (wx - x) * PX
+      const dy = (wy - y) * PX
+      const u = (dx * co + dy * si - peca.x) * e2 - 0.5
+      const v = (dy * co - dx * si - peca.y) * e2 - 0.5
+      if (u < -1 || v < -1 || u >= L || v >= A) return
+      const iu = Math.floor(u)
+      const iv = Math.floor(v)
+      const [fu, fv] = [u - iu, v - iv]
+      let [r, g, b, a] = [0, 0, 0, 0]
+      for (let k = 0; k < 4; k += 1) {
+        const xx = iu + (k & 1)
+        const yy = iv + (k >> 1)
+        if (xx < 0 || yy < 0 || xx >= L || yy >= A) continue
+        const p = ((k & 1) === 1 ? fu : 1 - fu) * (k >> 1 === 1 ? fv : 1 - fv)
+        const o = (yy * L + xx) * 4
+        r += px[o] * p
+        g += px[o + 1] * p
+        b += px[o + 2] * p
+        a += px[o + 3] * p
+      }
+      if (a <= 0.003) return
+      const c = q * 3
+      cor[c] = cor[c] * (1 - a) + r
+      cor[c + 1] = cor[c + 1] * (1 - a) + g
+      cor[c + 2] = cor[c + 2] * (1 - a) + b
+      alfa[q] += (1 - alfa[q]) * a
+    })
+  }
+
+  // -------------------------------------------------------------- o azulejo
+
+  function pintarQuintal(T: Azulejo): boolean {
+    const daqui = [...pecas.perto(T.caixa)].sort((a, b) => a.y - b.y || a.x - b.x)
+    const baixos = [...puxados.perto(T.caixa)]
+    pintarTerra(T)
+    for (const e of daqui) if (e.tipo === 'patio') pintarPatio(T, e)
+    for (const e of daqui) {
+      if (e.tipo === 'mureta') pintarMureta(T, e)
+      else if (e.tipo === 'objeto' && !ehCopa(e.peca)) desenharPeca(T, e)
+    }
+    const copas = daqui.flatMap((e) => (e.tipo === 'objeto' && ehCopa(e.peca) ? [e] : []))
+    sombra.fill(0)
+    sombraDosTelhados(T, baixos)
+    for (const e of copas) sombraDaCopa(T, e)
+    assentarSombras()
+    pintarTelhados(T, baixos)
+    for (const e of copas) desenharPeca(T, e)
+    return true
+  }
+
+  function pintarCasas(T: Azulejo): boolean {
+    const daqui = [...telhados.perto(T.caixa)]
+    if (daqui.length === 0) return false
+    sombra.fill(0)
+    sombraDosTelhados(T, daqui)
+    assentarSombras()
+    pintarTelhados(T, daqui)
+    return true
+  }
+
+  return {
+    trocarCena,
+    pintarAzulejo(andar, nivel, i, j) {
+      const lado = ladoEmCasas(nivel)
+      const [x0, y0] = [i * lado, j * lado]
+      const T: Azulejo = { nivel, i, j, passo: lado / S, x0, y0, caixa: [x0, y0, x0 + lado, y0 + lado] }
+      cor.fill(0)
+      alfa.fill(0)
+      if (!(andar === 'quintal' ? pintarQuintal(T) : pintarCasas(T))) return null
+      const bytes = new Uint8Array(S * S * 4)
+      let tem = false
+      for (let q = 0; q < S * S; q += 1) {
+        const a = Math.round(alfa[q] * 255)
+        if (a === 0) continue
+        tem = true
+        // A cor nunca passa da opacidade: na beira, o que passasse brilharia.
+        for (let k = 0; k < 3; k += 1) bytes[q * 4 + k] = Math.min(a, Math.max(0, Math.round(cor[q * 3 + k])))
+        bytes[q * 4 + 3] = a
+      }
+      return tem ? bytes : null
+    },
+  }
+}
+
+const varrer = (P: Cantos, quanto: number): Ponto[] => (quanto === 0 ? cascoConvexo(P) : cascoConvexo([...P, ...P.map(([x, y]): Ponto => [x + SX * quanto, y + SY * quanto])]))
+
+/** Distância até a beira de um contorno convexo no sentido horário da tela: positiva dentro. */
+function distanciaAoConvexo(P: readonly Ponto[], x: number, y: number): number {
+  let menor = Infinity
+  for (let i = 0; i < P.length; i += 1) {
+    const a = P[i]
+    const b = P[(i + 1) % P.length]
+    const ex = b[0] - a[0]
+    const ey = b[1] - a[1]
+    const d = (ex * (y - a[1]) - ey * (x - a[0])) / Math.sqrt(ex * ex + ey * ey)
+    if (d < menor) menor = d
+  }
+  return menor
+}
+
+function cascoConvexo(pontos: readonly Ponto[]): Ponto[] {
+  const p = [...pontos].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const vira = (o: Ponto, a: Ponto, b: Ponto): number => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+  const metade = (lista: readonly Ponto[]): Ponto[] => {
+    const h: Ponto[] = []
+    for (const v of lista) {
+      while (h.length > 1 && vira(h[h.length - 2], h[h.length - 1], v) <= 1e-9) h.pop()
+      h.push(v)
+    }
+    h.pop()
+    return h
+  }
+  return [...metade(p), ...metade([...p].reverse())]
+}

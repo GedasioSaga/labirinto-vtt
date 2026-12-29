@@ -40,6 +40,7 @@ import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
 import { semOsPenduradosDaSecreta } from './penduradoNaSecreta'
 import { contornoAntesDaZona } from './salasForaDaZona'
 import { dentroDaSecretaFechada, soltasNaTelaDela } from './soltaNaSecreta'
+import { casaLeveNoPonto } from '../../regras/cidade/paredes'
 
 /**
  * PAREDES, TETOS E VISÃO: as paredes que o jogador conhece, os tetos fechados e os vislumbres, o pincel nas zonas, a escuridão, a visão de cada ficha contra as paredes da autoridade, quem espia por porta e as paredes que o jogador recebe.
@@ -644,10 +645,15 @@ export function faseDasParedesTetosEVisao(ctx: {
    */
   const canhoesQueTapam = propsQueTapam.filter((p) => canhaoLigado(p) && marcaDoCanhao(p, trancadosPeloPuzzle(map)) === 'todos')
   const mapaDaMao = canhoesQueTapam.length === 0 ? map : { ...map, walls: knownWalls.filter((w) => soltasNaTela.has(w) || !isSecretRoomWall(w)) }
+  // A CASA LEVE em que a ficha está (P30), como a construção: ela não fica cega lá dentro.
+  const casaEmQueEsta = (t: Token): string[] => {
+    const casa = casaLeveNoPonto(map, t)
+    return casa === null ? [] : [casa.lugar]
+  }
   const dentroDeConstrucao: readonly string[][] =
-    propsQueTapam.length === 0
+    propsQueTapam.length === 0 && map.cidade === undefined
       ? []
-      : ownTokens.map((t) => [...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, mapaDaMao)).map((p) => p.id)])
+      : ownTokens.map((t) => [...casaEmQueEsta(t), ...construcoesQueContem(propsQueTapam, map.grid, { x: t.x, y: t.y }), ...canhoesQueTapam.filter((p) => encostadaNoCanhao(p, t, mapaDaMao)).map((p) => p.id)])
   /**
    * Os obstáculos de `walls` sem as paredes das Salas `ids` e sem as construções
    * que contêm a ficha. Cacheado pelo conjunto: fichas na mesma situação dividem
