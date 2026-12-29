@@ -11,7 +11,7 @@ import type { Ponto } from '../../../lib/vida/tipos'
 import type { MapData, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../interior/rentesAoPiso'
 import { rochasDoMapa } from '../../caverna/paredes'
-import { casaLeveNoPonto, casasDoMapa, comAsCasasDeParede } from '../../cidade/paredes'
+import { casasDoMapa, comAsCasasDeParede, oQueCobreOPonto } from '../../cidade/paredes'
 import { paredesComVaoDasPortas } from '../../vaoDaPorta'
 
 /*
@@ -125,7 +125,7 @@ export function paredesEmCimaDe(map: MapData, piso: number, p: Ponto): readonly 
   const todas = paredesDoNpc(SEM_PAREDES, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismos)
   const seguram = paredesDoNpc(SEM_PAREDES, map.props, map.grid, piso, p, map.carimbos, abismos)
   const moveis = moveisDaRua(map, piso).flatMap((o) => (pontoNoObstaculo(o, p) ? o.paredes : []))
-  const casa = piso === 0 ? (casaLeveNoPonto(map, p)?.paredes ?? SEM_PAREDES) : SEM_PAREDES
+  const casa = piso === 0 ? oQueCobreOPonto(map, p).flatMap((c) => c.paredes) : SEM_PAREDES
   if (todas === seguram) return casa.length === 0 ? moveis : [...moveis, ...casa]
   const ficam = new Set(seguram)
   return [...todas.filter((w) => !ficam.has(w)), ...moveis, ...casa]

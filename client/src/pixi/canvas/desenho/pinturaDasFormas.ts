@@ -5,6 +5,7 @@ import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { abrivelNoMapa, trancadosPeloPuzzle } from '../../../regras/puzzleNaTampa'
 import { rochasDoMapa, type RochaDePe } from '../../../regras/caverna/paredes'
 import { casasDoMapa, type CidadeDePe } from '../../../regras/cidade/paredes'
+import { semOsPortoesDePe } from '../../../regras/cidade/portoes'
 import { semAsRuasPintadas } from '../../../regras/cidade/ruas'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { ehCofreAberto } from '../../cofresAbertos'
@@ -142,7 +143,8 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
     const selectedWallId = single?.kind === 'wall' ? single.id : null
     // A parede da sala vizinha não corta a porta ao meio. A escolhida aparece inteira: é ela que o mestre está mexendo.
     const comVao = paredesComVaoDasPortas(map.walls, selectedWallId === null ? undefined : { portaAbre: () => true, paredeCede: (w) => w.id !== selectedWallId })
-    const walls = visibleWalls(comVao, map)
+    // O portão da muralha é desenhado por cima da passarela dela, na faixa da cidade.
+    const walls = semOsPortoesDePe(visibleWalls(comVao, map), map)
     const res = ctx.app.renderer.resolution
     // Cada nó da faixa com as paredes da camada dele; mapa de hoje = um nó, a mesma lista.
     for (const { no, itens } of distribuir(walls, ctx.pilha.nosDaFaixa('wallsGraphics'), deParede)) {

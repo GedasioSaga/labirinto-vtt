@@ -2,11 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import { comBairro } from '../../regras/cidade/cidadeGrande.testkit'
 import { retangulosSeTocam, type Ponto } from '../../regras/cidade/contas'
-import { cantosDoLugar } from '../../regras/cidade/modelos'
+import { cantosDoLugar, lugarDaVista } from '../../regras/cidade/modelos'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaVista } from '../../types/mapa/cidade'
 import { createEmptyMap } from '../mapFactory'
-import { lugarDaVista } from './cidadeEscondida'
 import { cidadeInteira, cidadeParaJogador } from './cidadeParaJogador'
 
 const G = 64

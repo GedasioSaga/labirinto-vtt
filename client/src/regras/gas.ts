@@ -240,6 +240,46 @@ export function comPincelada(gas: GasDaCena | undefined, pincelada: PinceladaDeG
 }
 
 /**
+ * Para onde levar o gás sem pisar em outro gás do andar: o passo pedido, se ali está livre; senão o mais perto dele em que a mancha
+ * INTEIRA cabe na `area` do mapa, em casas da grade do gás. `null` = não há vaga. A nuvem do frasco não conta: some sozinha.
+ */
+export function vagaDoGas(gas: GasDaCena, gasId: string, piso: number, [dc, dl]: Casa, [colunas, linhas]: Casa): Casa | null {
+  const total = gas.colunas * gas.linhas
+  const mancha: Casa[] = []
+  const ocupadas = new Set<number>()
+  for (const g of gas.gases) {
+    const casas = casasDoPiso(g, piso)
+    if (casas === undefined || (g.id !== gasId && g.nuvem !== undefined)) continue
+    const bits = lerBits(casas.bits, total)
+    for (let i = 0; i < total; i += 1) {
+      if (!temBit(bits, i)) continue
+      const [c, l] = [i % gas.colunas, Math.floor(i / gas.colunas)]
+      if (g.id === gasId) mancha.push([c, l])
+      // O que está do lado de fora ainda vai andar, ou ninguém vê: só as casas do mapa ocupam.
+      else if (c < colunas && l < linhas) ocupadas.add(l * colunas + c)
+    }
+  }
+  if (mancha.length === 0) return [dc, dl]
+  let [minC, minL, maxC, maxL] = [Infinity, Infinity, 0, 0]
+  for (const [c, l] of mancha) [minC, minL, maxC, maxL] = [Math.min(minC, c), Math.min(minL, l), Math.max(maxC, c), Math.max(maxL, l)]
+  // O canto da grade segura o passo, como em `gasLevado`.
+  const [passoC, passoL] = [Math.max(dc, -minC), Math.max(dl, -minL)]
+  const livre = (pc: number, pl: number): boolean => mancha.every(([c, l]) => c + pc >= colunas || l + pl >= linhas || !ocupadas.has((l + pl) * colunas + c + pc))
+  if (livre(passoC, passoL)) return [passoC, passoL]
+  let vaga: Casa | null = null
+  let perto = Infinity
+  for (let pl = -minL; pl < linhas - maxL; pl += 1) {
+    for (let pc = -minC; pc < colunas - maxC; pc += 1) {
+      const longe = (pc - passoC) ** 2 + (pl - passoL) ** 2
+      if (longe >= perto || !livre(pc, pl)) continue
+      vaga = [pc, pl]
+      perto = longe
+    }
+  }
+  return vaga
+}
+
+/**
  * O gás `gasId` do andar `piso`, levado `casas` (colunas, linhas) dali, inteiro: é o "Trazer" do que ficou fora do mapa. A casa que
  * cairia antes do começo da grade encosta nele. A grade cresce para caber; nada andou = a mesma cena.
  */

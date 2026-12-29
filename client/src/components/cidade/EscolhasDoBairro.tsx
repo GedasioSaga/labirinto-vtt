@@ -55,6 +55,10 @@ export function EscolhasDoBairro({ chave, valor, paleta, novo = false, aoMudar, 
         <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-patio-dica">Largo calçado onde sobra espaço; sem ele, vira pomar</p>
       </div>
       <div className="lb-field">
+        <Toggle label="Praça" checked={valor.praca === true} describedBy="lb-cidade-praca-dica" onChange={(praca) => aoMudar({ praca })} />
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-praca-dica">Fonte, bancos e feira onde as ruas se cruzam no meio</p>
+      </div>
+      <div className="lb-field">
         <Toggle label="Campo em volta" checked={valor.campo ?? novo} describedBy="lb-cidade-campo-dica" onChange={(campo) => aoMudar({ campo })} />
         <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-campo-dica">{novo && valor.campo === undefined ? 'Roças e árvores no capim livre. Perto de outras coisas, nasce desligado' : 'Roças e árvores no capim livre, nunca em cima do que já está no mapa'}</p>
       </div>

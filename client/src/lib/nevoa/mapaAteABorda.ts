@@ -12,9 +12,10 @@
 import { type BordaDoMapa, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { paredesDaCasaDeFora } from '../foraDoMapa/casasNaBorda'
-import { blocosAteABorda, cavernasAteABorda } from './cavernaEscondida'
 import { DESCONHECIDA } from '../../regras/caverna/malha'
-import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lugarDaVista, moraPelaMaioria } from './cidadeEscondida'
+import { lugarDaVista } from '../../regras/cidade/modelos'
+import { blocosAteABorda, cavernasAteABorda } from './cavernaEscondida'
+import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, moraPelaMaioria } from './cidadeEscondida'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import {
   chaoNaBorda,

@@ -6,6 +6,10 @@
  * cheio, sem o interior (o canvas desenha o telhado; aqui, o mapa da imagem).
  */
 import { describe, expect, it } from 'vitest'
+import { caminho } from '../regras/cidade/cidadeGrande.testkit'
+import { PORTAO } from '../regras/cidade/modelos'
+import { MURALHA_PADRAO } from '../regras/cidade/muralha'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../regras/cidade/noMapa'
 import type { MapData, Prop, Region, Token, Wall } from '../types/map'
 import { CAMADAS_PADRAO } from './camadas/padrao'
 import { createEmptyMap } from './mapFactory'
@@ -86,5 +90,16 @@ describe('imagem para os jogadores', () => {
     expect(imagem.regions.find((r) => r.id === 'casa')?.room?.roof).toBe(true)
     expect(imagem.props.map((p) => p.id)).toEqual(['barril-encostado'])
     expect(mapForImageExport(com, COM_MESTRE).props.map((p) => p.id).sort()).toEqual(['barril-encostado', 'bau', 'cadeira', 'tocha'])
+  })
+
+  it('muralha: com os Telhados escondidos dos jogadores o portão sai junto com ela, e o portão secreto é muro liso', () => {
+    const comRua = cena({ floor: [caminho('rua', [[2, 9], [32, 9]], 2, G)] })
+    const murada = comACidade(comRua, contaDoGesto(cenaDoMapa(comRua), { tipo: 'puxarMuralha', traco: [[14, 1], [14, 17.5]], medidas: MURALHA_PADRAO }))
+    const portoes = (map: MapData, options = SEM_MESTRE): number => mapForImageExport(map, options).walls.filter((w) => w.door !== null).length
+    const semTelhados: MapData = { ...murada, ocultasDoJogador: [LIVRE, 'telhados'] }
+    expect([portoes(murada), portoes(semTelhados), portoes(semTelhados, COM_MESTRE)]).toEqual([1, 0, 1])
+    const secreto: MapData = { ...murada, walls: murada.walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, secret: true } })) }
+    const [comPortao, liso] = [murada, secreto].map((map) => (mapForImageExport(map, SEM_MESTRE).cidade?.muralhas ?? []).flatMap((m) => m.pecas))
+    expect([portoes(secreto), comPortao.some(([tipo]) => tipo === PORTAO), liso.some(([tipo]) => tipo === PORTAO), liso.length > 0]).toEqual([0, true, false, true])
   })
 })

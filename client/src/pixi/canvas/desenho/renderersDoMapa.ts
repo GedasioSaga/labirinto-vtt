@@ -16,6 +16,7 @@ import { pecasLisas } from '../../../lib/terrenoDoChao'
 import type { Segment } from '../../../lib/visibility'
 import { horaDoSolDaAventura } from '../../../regras/calendario/horaDaSessao'
 import { ceuDaCena } from '../../../regras/calendario/horaSolar'
+import { pecasDaRocha } from '../../../regras/caverna/paredes'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import { useMapStore } from '../../../stores/mapStore'
@@ -386,7 +387,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       tinta,
       // ITEM QUE ILUMINA: a lista lembrada só muda quando muda o conteúdo (a ficha que leva a luz andou, o item saiu).
       // Os pinos só na prévia "como jogador": o "Oculto para jogadores" de um item no chão muda a luz que ela mostra, e a lista lembrada não o vê.
-      revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa]),
+      revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), ...pecasDaRocha(doPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa]),
       luzes: () => {
         const camadas = contextoDeCamadas(doPiso)
         // PRÉVIA "COMO JOGADOR": as luzes dos itens saem como o jogador as recebe (`doJogador`), sem a do

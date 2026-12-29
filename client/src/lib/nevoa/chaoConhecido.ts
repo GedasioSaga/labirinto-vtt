@@ -25,6 +25,8 @@ const PAREDE_NA_BEIRA = 2
 export interface LimitesDoOlhar {
   grid: number
   paredes: readonly Wall[] | null
+  /** TERRENO ALTO: o chão de quem olha de cima tapa este ponto da peça. Nulo = nada tapa. */
+  coberto: ((p: RegionPoint) => boolean) | null
 }
 
 type AnelComCaixa = Bounds & { pontos: readonly RegionPoint[] }
@@ -51,7 +53,7 @@ function bordaEntra(peca: FloorPiece, caixa: Bounds, anel: AnelComCaixa, limites
   const conta = (p: RegionPoint): boolean => {
     if (p.x < caixa.minX || p.x > caixa.maxX || p.y < caixa.minY || p.y > caixa.maxY) return false
     const distancia = pieceDistance(peca, p.x, p.y)
-    if (distancia < -FLOOR_SEEN_DEPTH) return true
+    if (distancia < -FLOOR_SEEN_DEPTH) return limites.coberto === null || !limites.coberto(p)
     if (folga === 0 || distancia >= folga) return false
     return !(limites.paredes ?? []).some((w) => w.blocksLight && distanceToWall(p, w) <= PAREDE_NA_BEIRA)
   }

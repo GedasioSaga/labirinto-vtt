@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { comMudancaNaViagem, viagemDe } from '../../regras/veiculo/viagem'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { dentroDoTremNoPainel, type DentroDoTremNoPainel } from '../../stores/aventura/fatiaDoDentroDoTrem'
+import { avisarCorpoNaParede } from '../../stores/avisoDoCorpoNaParede'
 import { useFollowStore } from '../../stores/followStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
@@ -73,6 +74,8 @@ function ComMapa({ trem, dentro }: { trem: Trem; dentro: DentroDoTremNoPainel })
   }
   const tirarTodos = (): void => {
     const quantos = useAdventureStore.getState().tirarTodosDoTrem(trem.id)
+    // Quem não saiu não está na cena de fora: o aviso só olha quem está.
+    avisarCorpoNaParede(useAdventureStore.getState().activeSceneId, quem.map(({ token }) => token.id))
     useToastStore.getState().push(quantos === 0 ? 'error' : 'info', quantos === 0 ? 'Não deu para tirar ninguém.' : `${pessoas(quantos)} ao lado do metrô.`)
   }
 

@@ -15,6 +15,8 @@ export interface EscolhasDoBairro {
   patio: boolean
   /** Roças, capões e uma linha de árvores no capim livre em volta. Ausente = desligado; no gesto que cria o bairro, ausente = o bairro longe de tudo liga. */
   campo?: boolean
+  /** A praça calçada onde as ruas se cruzam no meio. Ausente = desligada. */
+  praca?: boolean
 }
 
 export type PaletaDoBairro = 'barro' | 'vinho' | 'ardosia' | 'musgo' | 'palha'
@@ -31,6 +33,19 @@ export type LoteVazio = readonly [x: number, y: number, giro: number, frente: nu
 /** Uma rua que o bairro criou: `[id da peça de chão, chave do sorteio, assinatura]`. Mudou a assinatura, o mestre mexeu: a rua é dele. */
 export type RuaDoBairro = readonly [id: string, chave: number, assinatura: string]
 
+/** O lugar da praça, em casas da grade. Os dois Caminhos de laje dela (a volta e o miolo) estão em `ruasDele`. */
+export interface PracaDoBairro {
+  readonly x: number
+  readonly y: number
+  readonly raio: number
+}
+
+/** De que zona da População saem os moradores, e quantos por casa. Só do mestre. */
+export interface QuemMoraNoBairro {
+  readonly zona: string
+  readonly porCasa: number
+}
+
 export interface BairroDoMapa {
   id: number
   /** Só o mestre vê. */
@@ -42,6 +57,36 @@ export interface BairroDoMapa {
   paleta: PaletaDoBairro
   vazios: readonly LoteVazio[]
   ruasDele: readonly RuaDoBairro[]
+  /** Ausente = sem praça, ou a praça ligada que ainda não achou lugar. */
+  praca?: PracaDoBairro
+  quemMora?: QuemMoraNoBairro
+}
+
+/**
+ * Um pedaço da muralha: `[tipo, x, y, giro, comprimento, largura]`. Tipo 0 = trecho de muro, 1 = torre (redonda: as duas
+ * medidas são o diâmetro), 2 = a passagem do portão. O giro fica sempre em meia volta: não conta para que lado o mestre riscou.
+ */
+export type PecaDoMuro = readonly [tipo: number, x: number, y: number, giro: number, comprimento: number, largura: number]
+
+/**
+ * Um portão: `[id da parede com a porta, x, y, s, vao]`. A parede apagada pelo mestre continua anotada: a passagem fica livre.
+ * `s` (o meio dele, em casas andadas na linha) e `vao` refazem o muro sem o portão que o mestre esconde.
+ */
+export type PortaoDaMuralha = readonly [parede: string, x: number, y: number, s: number, vao: number]
+
+/** A linha é do mestre; as peças e os portões saem dela e das ruas que passam (`regras/cidade/muralha.ts`). */
+export interface MuralhaDoMapa {
+  id: number
+  p: readonly (readonly [number, number])[]
+  /** Dá a volta: a última quina liga na primeira. */
+  fechada: boolean
+  largura: number
+  /** Uma torre a cada tantas casas de muro reto. */
+  cadaTorre: number
+  /** A quina que vira mais que isto, em graus, ganha torre. */
+  quina: number
+  pecas: readonly PecaDoMuro[]
+  portoes: readonly PortaoDaMuralha[]
 }
 
 /** Os fundos das casas (pátio, puxado, horta, copa) de um quadrado de 16 x 16 casas. `id` = `coluna,linha`; `p` = as peças em base64 (`regras/cidade/blocoDoQuintal.ts`). */
@@ -76,13 +121,17 @@ export interface CidadeDoMapa {
   quintal: readonly BlocoDoQuintal[]
   /** Ausente = nenhuma casa aberta. Nunca vai à mesa: `mapaDaMesa` troca cada uma pelo telhado ou pela sala. */
   abertas?: readonly CasaAberta[]
+  /** Ausente = nenhuma. Só do mestre: a mesa recebe as peças que conhece em `casasVistas`. */
+  muralhas?: readonly MuralhaDoMapa[]
 }
 
 /**
  * SÓ NO RECORTE DO JOGADOR: uma casa que ele conhece. `id` = o lugar dela no mapa. `c` = `[x, y, giro, modelo, pintura,
- * tinta]`: o que o telhado mostra, e nada além disso.
+ * tinta]`: o que o telhado mostra, e nada além disso. Com `m`, é uma peça de muralha, e de `c` só valem o lugar e o giro.
  */
 export interface CasaVista {
   id: string
   c: readonly [x: number, y: number, giro: number, modelo: number, pintura: number, tinta: number]
+  /** O tipo e as medidas de `PecaDoMuro`. */
+  m?: readonly [tipo: number, comprimento: number, largura: number]
 }

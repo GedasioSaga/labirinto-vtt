@@ -120,4 +120,6 @@ export interface TokensRenderer {
    * barra de vida só aparece com o mouse em cima ou logo depois de mudar.
    */
   mostrarVidaDe?: (tokenId: string | null) => void
+  /** As fichas com a marca "?" ou "!" da vida agora (`pixi/gente/`): o balão da fala não a tapa (`falasNaCena.ts`). */
+  definirMarcasDaVida?: (ids: ReadonlySet<string>) => void
 }

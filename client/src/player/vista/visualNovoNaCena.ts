@@ -6,6 +6,7 @@ import type { Application, Container, Graphics } from 'pixi.js'
 import type { DesenhoSobPedido } from '../../pixi/desenhoSobPedido'
 import type { ClarosDasJanelasNoMapa } from '../../pixi/luz/clarosDasJanelas'
 import { criarBarrasPorCima, type BarrasPorCima } from '../../pixi/passagens/barrasPorCima'
+import { tocarSomDePorta } from '../../portas/somDePorta'
 import { criarAreasNaCena, criarFaixaDasAreas, type AreasNaCena } from './areasNaCena'
 import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
@@ -87,7 +88,7 @@ export function montarVisualNovoNaCena(
   const { sombrasDoChaoMask, sombrasDoChao, sombrasDasFichas, sombras } = montarSombrasNaCena(el, mascaras.conhecido, { app, leve, pedir: () => desenho.pedir(), buscar, temImagem })
   const { bordasMask, bordasContainer, bordas } = montarBordasNaCena(el, mascaras.conhecido)
   const { trilhosMask, trilhosContainer, trilhos } = montarTrilhosNaCena(el, mascaras.conhecido)
-  const { cidade, ...faixasDaCidade } = montarCidadeNaCena(el, { conhecido: mascaras.conhecido, terreno }, () => desenho.pedir())
+  const { cidade, ...faixasDaCidade } = montarCidadeNaCena(el, { conhecido: mascaras.conhecido, terreno }, () => desenho.pedir(), { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta })
   const { caverna, ...faixasDaCaverna } = montarCavernaNaCena(el, mascaras.conhecido, () => desenho.pedir())
   const { trens, ...faixasDosTrens } = montarTrensNaCena(el, mascaras.visao, { relogio: desenho.relogio, buscar })
   const areasPresasDoMapa = criarFaixaDasAreas()

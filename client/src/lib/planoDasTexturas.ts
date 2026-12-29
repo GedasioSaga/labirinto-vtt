@@ -24,6 +24,8 @@ import { caixaDoCaminho, caixasSeTocam, type Caixa } from './texturas'
 export interface CamadaDoPlano {
   textura: string
   caixa: Caixa
+  /** Com sangria (`Opcoes.sangria`): a parte da caixa que é do mapa, onde a textura precisa existir. Sem ela, a caixa toda. */
+  noMapa?: Caixa
   /** Tamanho da máscara, em pixels. */
   largura: number
   altura: number
@@ -70,9 +72,21 @@ export const ESCALA_MAXIMA = 1
 /** Camadas demais pesam no quadro (cada uma é uma passada de máscara): a partir daqui, a mesma textura volta para a camada dela. */
 export const CAMADAS_MAXIMAS = 24
 
+/**
+ * SANGRIA (a imagem exportada, M43): a máscara é lida com suavização e o Pixi corta meio
+ * pixel dela em cada ponta. A imagem começa e acaba na beira do mapa, e o chão que vai até
+ * lá saía com o fundo cinza na primeira e na última linha. Como no papel impresso, a tinta
+ * que encosta na beira passa uns pixels da máscara para fora, onde a imagem já não mostra.
+ */
+const SANGRIA_EM_PIXELS = 2
+/** Quanto um ponto pode estar da beira e ainda ser nela, em px de mundo (o resto das contas do contorno). */
+const FOLGA_DA_BEIRA = 0.01
+
 interface Opcoes {
   orcamento?: number
   ladoMaximo?: number
+  /** O retângulo do mapa: a pintura que encosta nele passa um pouco para fora. Só a imagem exportada pede. */
+  sangria?: Caixa
 }
 
 function unir(a: Caixa, b: Caixa): Caixa {
@@ -90,6 +104,49 @@ function naGrade(c: Caixa, escala: number): Caixa {
     minY: Math.floor(c.minY * escala) / escala,
     maxX: Math.ceil(c.maxX * escala) / escala,
     maxY: Math.ceil(c.maxY * escala) / escala,
+  }
+}
+
+/** Para onde sai o lado `a`–`b` que corre pela beira do mapa; `null` = o lado não está na beira. */
+function paraForaDaBeira(a: RegionPoint, b: RegionPoint, mapa: Caixa, quanto: number): RegionPoint | null {
+  const naBeira = (p: number, q: number, beira: number) => Math.abs(p - beira) <= FOLGA_DA_BEIRA && Math.abs(q - beira) <= FOLGA_DA_BEIRA
+  if (naBeira(a.x, b.x, mapa.minX)) return { x: -quanto, y: 0 }
+  if (naBeira(a.x, b.x, mapa.maxX)) return { x: quanto, y: 0 }
+  if (naBeira(a.y, b.y, mapa.minY)) return { x: 0, y: -quanto }
+  if (naBeira(a.y, b.y, mapa.maxY)) return { x: 0, y: quanto }
+  return null
+}
+
+/** O contorno com cada lado da beira puxado para fora. Os pontos dele ficam: do lado de dentro a forma é a mesma. */
+function contornoComSangria(pontos: readonly RegionPoint[], mapa: Caixa, quanto: number): RegionPoint[] {
+  return pontos.flatMap((a, i) => {
+    const b = pontos[(i + 1) % pontos.length]
+    const fora = paraForaDaBeira(a, b, mapa, quanto)
+    return fora === null ? [a] : [a, { x: a.x + fora.x, y: a.y + fora.y }, { x: b.x + fora.x, y: b.y + fora.y }]
+  })
+}
+
+function formaComSangria(forma: FormaDoPasso, mapa: Caixa, quanto: number): FormaDoPasso {
+  // O pincel já passa da beira sozinho.
+  if (forma.tipo === 'caminho') return forma
+  const { contorno, recortes, caixa } = forma.forma
+  return {
+    tipo: 'balde',
+    forma: {
+      contorno: contornoComSangria(contorno, mapa, quanto),
+      recortes: recortes.map((r) => (r.tipo === 'area' ? { ...r, pontos: contornoComSangria(r.pontos, mapa, quanto) } : r)),
+      caixa: caixaComSangria(caixa, mapa, quanto),
+    },
+  }
+}
+
+/** A caixa que chega à beira passa dela pelo menos o tanto da sangria. */
+function caixaComSangria(c: Caixa, mapa: Caixa, quanto: number): Caixa {
+  return {
+    minX: c.minX <= mapa.minX + FOLGA_DA_BEIRA ? Math.min(c.minX, mapa.minX - quanto) : c.minX,
+    minY: c.minY <= mapa.minY + FOLGA_DA_BEIRA ? Math.min(c.minY, mapa.minY - quanto) : c.minY,
+    maxX: c.maxX >= mapa.maxX - FOLGA_DA_BEIRA ? Math.max(c.maxX, mapa.maxX + quanto) : c.maxX,
+    maxY: c.maxY >= mapa.maxY - FOLGA_DA_BEIRA ? Math.max(c.maxY, mapa.maxY + quanto) : c.maxY,
   }
 }
 
@@ -183,21 +240,26 @@ export function planoDasTexturas(
   const orcamento = opcoes.orcamento ?? ORCAMENTO_DAS_MASCARAS
   const somaDasAreas = camadas.reduce((soma, c) => soma + area(c.caixa), 0)
   const maiorLado = Math.max(...camadas.map((c) => Math.max(c.caixa.maxX - c.caixa.minX, c.caixa.maxY - c.caixa.minY)))
-  // Dois pixels de folga no lado: a caixa ainda cresce até um pixel em cada ponta ao cair na grade (`naGrade`).
-  const escala = Math.min(ESCALA_MAXIMA, (ladoMaximo - 2) / Math.max(1, maiorLado), Math.sqrt(orcamento / Math.max(1, somaDasAreas)))
+  const { sangria } = opcoes
+  // Dois pixels de folga no lado: a caixa ainda cresce até um pixel em cada ponta ao cair na grade (`naGrade`); com sangria, mais os dela.
+  const folgaDoLado = 2 + (sangria === undefined ? 0 : SANGRIA_EM_PIXELS * 2)
+  const escala = Math.min(ESCALA_MAXIMA, (ladoMaximo - folgaDoLado) / Math.max(1, maiorLado), Math.sqrt(orcamento / Math.max(1, somaDasAreas)))
+  const quanto = SANGRIA_EM_PIXELS / escala
+  const daMascara = (c: Caixa) => naGrade(sangria === undefined ? c : caixaComSangria(c, sangria, quanto), escala)
 
   return {
     escala,
     camadas: camadas.map((c) => {
-      const caixa = naGrade(c.caixa, escala)
+      const caixa = daMascara(c.caixa)
       return {
         textura: c.textura,
         caixa,
+        ...(sangria === undefined ? {} : { noMapa: naGrade(c.caixa, escala) }),
         largura: Math.max(1, Math.round((caixa.maxX - caixa.minX) * escala)),
         altura: Math.max(1, Math.round((caixa.maxY - caixa.minY) * escala)),
       }
     }),
-    passos: brutos.map((passo, i) => ({ camada: destino[i], apagaDe: apagaDe[i], forca: passo.forca, forma: passo.forma, caixa: naGrade(passo.caixa, escala) })),
+    passos: brutos.map((passo, i) => ({ camada: destino[i], apagaDe: apagaDe[i], forca: passo.forca, forma: sangria === undefined ? passo.forma : formaComSangria(passo.forma, sangria, quanto), caixa: daMascara(passo.caixa) })),
   }
 }
 

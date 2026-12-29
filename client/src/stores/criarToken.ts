@@ -18,6 +18,7 @@ import { snapToGridCenter } from '../pixi/tokenInteraction'
 import { viewportCenterWorld, type Point } from '../pixi/world'
 import { seatTokenCenter } from '../lib/tokenSize'
 import type { CarriedItem, Token } from '../types/map'
+import type { CensoDaFicha } from '../types/populacao'
 import { casaCobreOPonto, comAsCasasDeParede } from '../regras/cidade/paredes'
 import { fichasNoAcervoAtivas, mochilaMoraNaFicha, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
 import { guardarLugarDaFicha } from './fichasNoAcervo'
@@ -41,6 +42,10 @@ export interface OpcoesDaFichaNova {
   nomeDoVerbete?: string
   /** O título desse verbete, de onde o nome saiu: o nome o segue enquanto for ele (`regras/tituloCopiado.ts`). */
   tituloCopiado?: string
+  /** A pessoa da População que ela é: nasce sem nome para os jogadores, até o mestre o mostrar. */
+  censo?: CensoDaFicha
+  /** A cor da ficha (`Token.color`); ausente = a de fábrica. */
+  cor?: string
   /** A ficha de personagem ligada (`Token.characterId`); ausente = sem personagem. */
   characterId?: string
   /** O piso em edição; ausente ou 0 = o térreo (o campo não é gravado). */
@@ -128,6 +133,8 @@ export function criarToken(name: string, opts: OpcoesDaFichaNova, vista: Tamanho
     // igual ao mapa salvo antes dele existir.
     ...(opts.npc === true ? { npc: true } : {}),
     ...(opts.nomeDoVerbete === undefined ? {} : { publicName: null, nomeDoVerbete: opts.nomeDoVerbete, tituloCopiado: opts.tituloCopiado ?? name }),
+    ...(opts.censo === undefined ? {} : { publicName: null, censo: opts.censo }),
+    ...(opts.cor === undefined ? {} : { color: opts.cor }),
     ...(opts.piso !== undefined && opts.piso !== 0 ? { piso: opts.piso } : {}),
     ...(opts.mochila !== undefined && opts.mochila.length > 0 ? { mochila: opts.mochila } : {}),
     ...(opts.moedas !== undefined ? { moedas: opts.moedas } : {}),

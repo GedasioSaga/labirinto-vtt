@@ -17,6 +17,7 @@ import { criarGestoDoBairro } from '../bairroNoEditor'
 import { criarCavernaNoMapa } from '../caverna/cavernaNoMapa'
 import { criarGestoDaCaverna } from '../cavernaNoEditor'
 import { criarCidadeNoMapa } from '../cidade/cidadeNoMapa'
+import { tocarSomDePorta } from '../../portas/somDePorta'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../alcanceDoGolpe'
 import { criarGestoDoBarranco } from '../barrancoNoEditor'
@@ -486,7 +487,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const gestoDosTrilhos = criarGestoDosTrilhos({ rascunho: draftGraphics, avisar: avisarSemRepetir, prever: trilhosNoMapa.prever })
   pisosNaVista.push(trilhosNoMapa)
   // CIDADE (P30): os azulejos chegam sozinhos do worker; cada um pede o quadro dele.
-  const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
+  const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir(), movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta } })
   // As ruas da cidade são chão: por cima do terreno e dentro da camada dele, com a altura e o apagador dela.
   terreno.camada.addChild(cidadeNoMapa.ruas)
   const gestoDoBairro = criarGestoDoBairro({ rascunho: draftGraphics, avisar: avisarSemRepetir })

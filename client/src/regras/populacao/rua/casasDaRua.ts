@@ -1,6 +1,6 @@
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import { pointInPolygonInclusive } from '../../../lib/roomNesting'
-import { casaLeveNoPonto, casasDoMapa, type CidadeDePe } from '../../cidade/paredes'
+import { casaCobreOPonto, casasDoMapa, type CidadeDePe } from '../../cidade/paredes'
 import type { MapData, Region } from '../../../types/map'
 import type { ManchaDeGente } from '../../../types/mapa/manchaDeGente'
 import type { Casa } from '../../gas'
@@ -62,7 +62,7 @@ function montar(map: MapData, piso: number, espacos: EspacosDoPiso, agua: AguaDo
   const responder = (coluna: number, linha: number): number => {
     const meio = { x: (coluna + 0.5) * grid, y: (linha + 0.5) * grid }
     if (salas.some((s) => meio.x >= s.x0 && meio.x <= s.x1 && meio.y >= s.y0 && meio.y <= s.y1 && pointInPolygonInclusive(meio, s.points))) return 2
-    if (cidade !== null && casaLeveNoPonto(map, meio) !== null) return 4
+    if (cidade !== null && casaCobreOPonto(map, meio)) return 4
     return agua?.(coluna, linha) === true ? 3 : 1
   }
   return {

@@ -14,10 +14,12 @@ import { chaoQueLimita } from '../lib/offFloor'
 import { luzesDosItensLembradas } from '../lib/luzDoItem'
 import { tokenPatrolOf } from '../lib/npcPatrol'
 import { rondaDaVidaDe, type PontoDaRotaAberto } from './drawNpcPatrol'
+import { pecasDaRocha } from '../regras/caverna/paredes'
 import { relevoLigado } from '../lib/relevo'
 import { nomesDosLugaresLigados } from '../lib/nomesDosLugares'
 import { nuvensLigadas } from '../lib/nuvens'
 import { alcasAparecem } from './drawEditHandles'
+import { assinaturaDasSalasNoTerreno } from './entradasDaPintura'
 
 /**
  * Camadas vetoriais do mapa no editor, NA ORDEM de pintura do PixiCanvas.
@@ -182,7 +184,7 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // O tamanho entra nos dois modos: o chão é recortado na borda do mapa (`mapFloorClip`).
       return rasterMode
         ? ['raster', map.floor, map.lines, map.markers, map.floorStyle, hidden, map.width, map.height, map.grid]
-        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas, map.width, map.height, map.grid]
+        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas, map.width, map.height, map.grid, assinaturaDasSalasNoTerreno(map)]
     case 'gridMask':
       // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem). Da opacidade de Salas e de Chão, só
       // se é 0%: entre 1% e 100% a silhueta é a mesma, e arrastar o slider não a refaz.
@@ -282,13 +284,13 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
     case 'stairs':
       return [map.stairs, hidden, selectedId('stair'), cameraScale, rendererResolution, nos('stairsGraphics'), nos('secretStairsGraphics')]
     case 'lights':
-      // Paredes e chão barram a luz (`visionSegments`): mudou um deles, o recorte muda.
+      // Paredes, chão e a rocha da caverna barram a luz (`visionSegments`): mudou um deles, o recorte muda.
       // O chão que LIMITA (`chaoQueLimita`): trocar o "Fora do Chão" da cena também refaz.
       // ITEM QUE ILUMINA: a lista lembrada (`luzesDosItensLembradas`) muda só quando o claro de um item muda.
-      return [map.lights, luzesDosItensLembradas(map), hidden, selectedId('light'), cameraScale, map.walls, chaoQueLimita(map), nos('lightsContainer')]
+      return [map.lights, luzesDosItensLembradas(map), hidden, selectedId('light'), cameraScale, map.walls, chaoQueLimita(map), nos('lightsContainer'), ...pecasDaRocha(map)]
     case 'watchCones':
-      // OLHOS DO GUARDA: o cone segue o guarda (fichas) e é cortado por paredes e chão.
-      return map.tokens.some((t) => tokenWatchOf(t) !== null) ? [map.tokens, map.walls, chaoQueLimita(map), hidden, map.grid] : ['sem guarda']
+      // OLHOS DO GUARDA: o cone segue o guarda (fichas) e é cortado por paredes, chão e rocha.
+      return map.tokens.some((t) => tokenWatchOf(t) !== null) ? [map.tokens, map.walls, chaoQueLimita(map), hidden, map.grid, ...pecasDaRocha(map)] : ['sem guarda']
     case 'patrolRoutes':
       // ROTA DE PATRULHA: a rota mora na ficha (marcar ponto, avançar), e a camada Fichas esconde junto.
       // O ponto aberto no painel ganha o anel de destaque. A ronda do dia da ficha com vida (R2.4) entra junto.

@@ -1,10 +1,11 @@
 import type { FloorPiece, MapData, Wall } from '../types/map'
+import type { CidadeDoMapa } from '../types/mapa/cidade'
 import { buildFloorOutline, mapFloorClip, type FloorClip, type FloorPolygon } from '../lib/floorContour'
 import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { isHidden } from '../lib/itemTransform'
 import { isLayerVisible, visibleRegions, visibleTokens, visibleWalls } from '../lib/layers'
 import { mapaDoPiso } from '../lib/pisos'
-import { cantosDaCasa } from '../regras/cidade/modelos'
+import { cantosDaCasa, cantosDoLugar, lugarDaPeca } from '../regras/cidade/modelos'
 import { caixaDoCavado } from '../regras/caverna/noMapa'
 import { cavernaNaMiniatura } from './caverna/cavernaNaMiniatura'
 import { tokenFillColor } from '../lib/tokenColor'
@@ -275,9 +276,9 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
   const regions = visibleRegions(map.regions, hidden).filter((region) => region.points.length >= 3)
   for (const region of regions) for (const p of region.points) grow(content, p.x, p.y)
 
-  // CIDADE (P30): todas as casas numa forma só, no tamanho da miniatura a cor de cada uma não se lê.
-  const { casas, grade } = contextoDeCamadas(map).mestreVe('telhados') && map.cidade !== undefined ? map.cidade : { casas: [], grade: 1 }
-  const contornos = casas.map((casa) => cantosDaCasa(casa).map(([x, y]) => ({ x: x * grade, y: y * grade })))
+  // CIDADE (P30): todas as casas numa forma só, no tamanho da miniatura a cor de cada uma não se lê. A muralha vai junto.
+  const { casas, grade, muralhas = [] }: Pick<CidadeDoMapa, 'casas' | 'grade' | 'muralhas'> = contextoDeCamadas(map).mestreVe('telhados') && map.cidade !== undefined ? map.cidade : { casas: [], grade: 1 }
+  const contornos = [...casas.map((casa) => cantosDaCasa(casa)), ...muralhas.flatMap((m) => m.pecas.map((p) => cantosDoLugar(lugarDaPeca(p))))].map((cantos) => cantos.map(([x, y]) => ({ x: x * grade, y: y * grade })))
   for (const contorno of contornos) for (const p of contorno) grow(content, p.x, p.y)
 
   // CAVERNA: o piso cavado e a pedra em duas manchas de cor, por cima do Chão e embaixo das salas.

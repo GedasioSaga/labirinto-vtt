@@ -13,6 +13,7 @@ import { comCarimbos, comCarimbosImportados, importadosParaJogador } from './car
 import { amostrasDaCercaCurva } from './cercaCurva'
 import { objetoEscondidoDosJogadores } from './fogFilter'
 import { floorPieceSamples, mostly } from './nevoa/amostras'
+import { paredesSemPortoes, semPortoesSecretos } from './nevoa/cidadeEscondida'
 import { salasFechadasPara } from './nevoa/escondidoDela'
 import { mapaAteABorda } from './nevoa/mapaAteABorda'
 import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
@@ -102,7 +103,8 @@ export function dataUrlToBytes(dataUrl: string): Uint8Array {
  */
 export function mapForImageExport(cena: MapData, options: ImageExportOptions, piso = 0): MapData {
   // A casa da cidade que só o mestre abriu sai na imagem dos jogadores como o telhado que eles veem.
-  const inteiro = options.masterOnly ? cena : mapaDaMesa(cena)
+  // O portão secreto da muralha sai como o muro liso que eles conhecem.
+  const inteiro = options.masterOnly ? cena : semPortoesSecretos(mapaDaMesa(cena))
   // O MAPA ACABA NA BORDA para os jogadores: nem a ponta do que o mestre guarda do lado de fora sai na imagem deles.
   const map = options.masterOnly ? inteiro : mapaAteABorda(inteiro)
   const shown: MapData = {
@@ -130,10 +132,12 @@ export function mapForImageExport(cena: MapData, options: ImageExportOptions, pi
 function soOQueOsJogadoresVeem(map: MapData): MapData {
   const camadas = contextoDeCamadas(map)
   if ((map.ocultasDoJogador ?? map.hiddenLayers).length === 0) return map
+  // A muralha é da camada dos telhados; os portões dela, paredes com porta, vão junto.
+  const paredes = camadas.jogadorVe('telhados') ? map.walls : paredesSemPortoes(map.walls, map.cidade)
   const terreno = camadas.jogadorVe('terreno')
   return {
     ...map,
-    walls: map.walls.filter((w) => camadas.jogadorVeItem('parede', w)),
+    walls: paredes.filter((w) => camadas.jogadorVeItem('parede', w)),
     floor: map.floor.filter((f) => camadas.jogadorVeItem('peca', f)),
     regions: map.regions.filter((r) => camadas.jogadorVeItem('regiao', r)),
     stairs: map.stairs.filter((s) => camadas.jogadorVeItem('escada', s)),

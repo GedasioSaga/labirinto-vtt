@@ -1,5 +1,5 @@
 import { caixaDoCavado } from '../regras/caverna/noMapa'
-import { cantosDaCasa } from '../regras/cidade/modelos'
+import { cantosDaCasa, cantosDoLugar, lugarDaPeca } from '../regras/cidade/modelos'
 import type { MapData, Drawing } from '../types/map'
 import { pieceBounds } from '../lib/floorSdf'
 import { caixaDoCarimbo } from '../lib/carimbos'
@@ -280,8 +280,9 @@ export function contentBounds(map: MapData): Bounds | null {
   }
   // CIDADE (P30): as casas leves não são sala nem parede da lista.
   if (map.cidade !== undefined) {
-    const { grade, casas } = map.cidade
-    for (const casa of casas) for (const [x, y] of cantosDaCasa(casa)) bounds = extend(bounds, x * grade, y * grade)
+    const { grade, casas, muralhas = [] } = map.cidade
+    const cantos = [...casas.map((casa) => cantosDaCasa(casa)), ...muralhas.flatMap((m) => m.pecas.map((p) => cantosDoLugar(lugarDaPeca(p))))]
+    for (const [x, y] of cantos.flat()) bounds = extend(bounds, x * grade, y * grade)
   }
   // CAVERNA: só o que foi cavado; a rocha pode ir até a borda do mapa.
   const cavado = caixaDoCavado(map.cavernas)

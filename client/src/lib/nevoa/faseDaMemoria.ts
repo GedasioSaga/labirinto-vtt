@@ -383,7 +383,7 @@ export function faseDaMemoria(ctx: {
     if (!olhoDeCima && ownTokens.some((t) => pieceDistance(f, t.x, t.y) <= 0)) return true
     return near.some((r) =>
       r.ring.some(
-        (v) => v.x >= b.minX && v.x <= b.maxX && v.y >= b.minY && v.y <= b.maxY && pieceDistance(f, v.x, v.y) < -FLOOR_SEEN_DEPTH,
+        (v) => v.x >= b.minX && v.x <= b.maxX && v.y >= b.minY && v.y <= b.maxY && pieceDistance(f, v.x, v.y) < -FLOOR_SEEN_DEPTH && (cobertoDeCima === null || !cobertoDeCima(v)),
       ),
     )
   }
@@ -522,15 +522,17 @@ export function faseDaMemoria(ctx: {
   // Sem as da sala secreta fechada, que não seguram o olhar dele: citá-las aqui faria o buraco atrás dela faltar.
   const limitesDoOlhar = {
     grid: map.grid,
+    coberto: cobertoDeCima,
     paredes: foraDoChaoLivre(map) ? null : map.walls.filter((w) => w.regionId === undefined || !secretRoomIds.has(w.regionId)),
   }
   /**
    * A peça que ele nunca viu não vai, nem lisa. Vai a que tem um pedaço no que ele conhece, até a lasca que a visão ou a lembrança
    * dele raspou, que a tela a pinta. A sala secreta fechada conta como chão aberto (`conhecidoSemASalaSecreta`).
+   * TERRENO ALTO: o pedaço embaixo do chão de quem olha não conta.
    */
   const vaiNoFio = (f: FloorPiece): boolean =>
     !nuncaVistas.has(f.id) ||
-    amostrasDaPeca(f, map.grid).some((p) => talvezConheca(p) && conhecidoSemASalaSecreta(p)) ||
+    amostrasDaPeca(f, map.grid).some((p) => talvezConheca(p) && conhecidoSemASalaSecreta(p) && (cobertoDeCima === null || !cobertoDeCima(p))) ||
     bordaDoConhecidoEntraNaPeca(f, rings, explored?.rings ?? [], limitesDoOlhar)
   const chaoPronto = chaoDaCamada.map((f) => ({ vai: vaiNoFio(f), pecas: floorForPlayer(f) }))
   // CIDADE (P30): a rua pintada vai em trechos. Quem decide é a peça do mestre: a que a visão só raspa já perdeu o material em

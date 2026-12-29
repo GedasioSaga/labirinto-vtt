@@ -1,11 +1,12 @@
 import type { EntourageSeat, GatherArrival, HostScene, HostWorld } from '../net/hostSession'
-import type { MapData, Token, Wall } from '../types/map'
+import type { MapData, Token } from '../types/map'
 import { snapPointForTarget } from '../pixi/tokenInteraction'
 import { carrierIdOf } from './carry'
 import type { ChaoDaChegada } from './nevoa/chegadaDela'
+import { corpoLivreDeParede, distanceToSegment, ladoDeQuemSenta, passaDeUmaCasa, quemSenta, WALL_INSIDE_EPSILON, type QuemSenta } from '../regras/assentoDoCorpo'
 import { casaCobreOPonto, comAsCasasDeParede } from '../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
-import { findTokenPath } from './collision'
+import { findTokenPath, wallBlocksToken } from './collision'
 import { compileFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 import type { PartyMember } from './party'
@@ -39,19 +40,6 @@ export const GATHER_MAX_RING = 3
  * não contem como ocupadas; maior que 0,7 para que a mesma casa sempre conte.
  */
 const OVERLAP_FACTOR = 0.9
-
-/** Folga, em px de mundo, para a parede "passar por dentro" da casa: parede na linha da grade não conta. */
-const WALL_INSIDE_EPSILON = 1
-
-/** Distância do ponto ao SEGMENTO da parede. */
-function distanceToSegment(p: Point, wall: Wall): number {
-  const dx = wall.x2 - wall.x1
-  const dy = wall.y2 - wall.y1
-  const lengthSquared = dx * dx + dy * dy
-  if (lengthSquared === 0) return Math.hypot(p.x - wall.x1, p.y - wall.y1)
-  const t = Math.max(0, Math.min(1, ((p.x - wall.x1) * dx + (p.y - wall.y1) * dy) / lengthSquared))
-  return Math.hypot(p.x - (wall.x1 + dx * t), p.y - (wall.y1 + dy * t))
-}
 
 /**
  * Deslocamentos (em casas) dos anéis em volta do pino, do mais perto ao mais
@@ -115,20 +103,25 @@ export function seatIsTaken(map: MapData, p: Point, size: number, movingTokenIds
  * da cena): a ficha de `size` casas cabe em `p` quando ela fica dentro do
  * mundo, no chão, sem parede que barra movimento cortando a casa e sem ficha
  * em cima (fora as de `movingTokenIds`). As mesmas regras de `gatherSpots`,
- * menos o caminho até o pino — não há pino. O chão é compilado uma vez só. `piso`: o andar da casa.
+ * menos o caminho até o pino — não há pino. O chão é compilado uma vez só.
+ *
+ * `regra`: a de mais de uma casa e o veículo só cabem com o corpo inteiro fora da parede; com 'meiaCasa', basta o meio dela, como na
+ * de uma casa (para quem já procurou e não achou onde o corpo caiba). `piso`: o andar da casa.
  */
-export function seatChecker(map: MapData, movingTokenIds: ReadonlySet<string> = new Set(), piso = 0): (p: Point, size: number) => boolean {
+export function seatChecker(map: MapData, movingTokenIds: ReadonlySet<string> = new Set(), regra: 'corpo' | 'meiaCasa' = 'corpo', piso = 0): (p: Point, quem: QuemSenta) => boolean {
   const grid = map.grid
   const width = map.width * grid
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
   const blocking = comAsCasasDeParede(map.walls, map, piso, null).filter((wall) => wall.blocksMove)
+  const queSeguram = blocking.filter(wallBlocksToken)
   const taken = seatedTokens(map, movingTokenIds)
-  return (p, size) => {
+  return (p, quem) => {
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) return false
     if (floor.bounds !== null && floor.sample(p.x, p.y) > 0) return false
     if (!blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON) || casaCobreOPonto(map, p, piso)) return false
-    return !overlapsSeated(taken, p, size, grid)
+    if (regra === 'corpo' && passaDeUmaCasa(quem) && !corpoLivreDeParede(quem, p, map, queSeguram)) return false
+    return !overlapsSeated(taken, p, ladoDeQuemSenta(quem), grid)
   }
 }
 
@@ -136,12 +129,6 @@ export function seatChecker(map: MapData, movingTokenIds: ReadonlySet<string> = 
 function coversKeepClear(keepClear: readonly KeepClear[], p: Point, size: number, grid: number): boolean {
   return keepClear.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < (size * grid) / 2 + c.radius)
 }
-
-/**
- * A ficha que pode cobrir o pino da casa ao lado: a de mais de uma casa e a de corpo comprido. A de uma casa senta como sempre, colada
- * ao pino.
- */
-const cobreOPinoDoLado = (token: Token, lado: number): boolean => lado > 1 || temCorpo(token)
 
 /** Até quantas casas do pino a ficha grande procura: metade do corpo dela fica entre o centro e o pino. */
 const aneisDaGrande = (lado: number): number => GATHER_MAX_RING + Math.ceil(lado / 2)
@@ -155,8 +142,9 @@ function deixaOPinoLivre(token: Token, lado: number, casa: Point, pin: Point, gr
 }
 
 /**
- * As casas livres em volta de `pin`, no andar dele, uma para cada tamanho de ficha em
- * `sizes` (na mesma ordem). `null` = não coube até `GATHER_MAX_RING`.
+ * As casas livres em volta de `pin`, no andar dele, uma para cada ficha de `quantos`
+ * (na mesma ordem): o lado dela em casas, ou o próprio veículo (`QuemSenta`).
+ * `null` = não coube até `GATHER_MAX_RING`.
  *
  * Uma casa serve quando:
  * - fica dentro do mundo;
@@ -172,6 +160,10 @@ function deixaOPinoLivre(token: Token, lado: number, casa: Point, pin: Point, gr
  * - a ficha não cobre nenhum círculo de `keepClear`;
  * - `serve`, de quem chama, a aceita (a saída do veículo recusa a água).
  *
+ * A DE MAIS DE UMA CASA E O VEÍCULO (29/12/2026) sentam onde o corpo inteiro fica fora da parede, e para isso procuram um pouco mais
+ * longe (`aneisDaGrande`). Sem lugar assim (o quarto pequeno), basta o meio dela fora da parede, como na de uma casa: ninguém fica de
+ * fora por ser grande, e o mestre é avisado (`stores/avisoDoCorpoNaParede.ts`).
+ *
  * `aneis`: até quantas casas procurar, para quem precisa ir mais longe que o de sempre (a criatura grande que sai do trilho).
  *
  * O centro segue o assentamento de ficha do editor (`snapPointForTarget` +
@@ -181,14 +173,14 @@ function deixaOPinoLivre(token: Token, lado: number, casa: Point, pin: Point, gr
 export function gatherSpots(
   map: MapData,
   pin: LugarNoPiso,
-  sizes: readonly number[],
+  quantos: readonly QuemSenta[],
   movingTokenIds: ReadonlySet<string> = new Set(),
   keepClear: readonly KeepClear[] = [],
   serve: (p: Point) => boolean = () => true,
   aneis = GATHER_MAX_RING,
 ): (Point | null)[] {
   const seats = seatFinder(map, pin, movingTokenIds, keepClear, serve, undefined, aneis)
-  return sizes.map((size) => seats.takeNearest(size))
+  return quantos.map((quem) => seats.takeNearest(quem))
 }
 
 /** As casas em volta de um ponto, com a regra de `gatherSpots`, e o que já foi ocupado nesta rodada. */
@@ -199,16 +191,17 @@ interface SeatFinder {
   reaches(seat: Point): boolean
   /** Marca a casa como ocupada: a próxima ficha não cai em cima. */
   take(seat: Point, size: number): void
-  /** A casa livre mais perto do ponto (já marcada como ocupada); `null` = não coube até `GATHER_MAX_RING`. */
-  takeNearest(size: number): Point | null
+  /** A casa livre mais perto do ponto (já marcada como ocupada), com o corpo inteiro fora da parede quando há uma; `null` = não coube. */
+  takeNearest(quem: QuemSenta): Point | null
   /**
    * `takeNearest` de quem leva outras fichas junto: a casa só serve se cada
    * uma de `companions(casa)` também cabe (`fits`; a que `stays` só precisa
    * não ter ficha em cima). A casa e as delas ficam ocupadas juntas; as delas
    * não são checadas umas contra as outras (andam em bloco, como estavam).
    * Devolve a casa e as das que vão junto; `null` = não coube até `GATHER_MAX_RING`.
+   * `inteiro`: só a casa em que o corpo dela fica todo fora da parede (`corpoLivreDeParede`), procurada até `aneisDaGrande`.
    */
-  takeNearestWith(size: number, companions: (seat: Point) => Companion[] | null): { seat: Point; along: Companion[] } | null
+  takeNearestWith(quem: QuemSenta, companions: (seat: Point) => Companion[] | null, inteiro?: boolean): { seat: Point; along: Companion[] } | null
 }
 
 /** Uma ficha que vai junto com a que senta: onde ela fica e se só fica onde está. */
@@ -232,20 +225,25 @@ function seatFinder(
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
   const blocking = comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, pisoDe(pin), pin).filter((wall) => wall.blocksMove)
+  const queSeguram = blocking.filter(wallBlocksToken)
   const origin = snapPointForTarget('token', map.gridShape, pin.x, pin.y, grid)
   const originKey = `${Math.round(origin.x)}|${Math.round(origin.y)}`
 
-  const cells: Point[] = []
-  const seen = new Set<string>([originKey])
-  for (const offset of ringOffsets(aneis)) {
-    // Em grade hexagonal o deslocamento cai perto de um hexágono, e o snap
-    // escolhe qual; dois deslocamentos no mesmo hexágono viram um candidato só.
-    const cell = snapPointForTarget('token', map.gridShape, origin.x + offset.x * grid, origin.y + offset.y * grid, grid)
-    const key = `${Math.round(cell.x)}|${Math.round(cell.y)}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    cells.push(cell)
+  const casasAte = (quantosAneis: number): Point[] => {
+    const cells: Point[] = []
+    const seen = new Set<string>([originKey])
+    for (const offset of ringOffsets(quantosAneis)) {
+      // Em grade hexagonal o deslocamento cai perto de um hexágono, e o snap
+      // escolhe qual; dois deslocamentos no mesmo hexágono viram um candidato só.
+      const cell = snapPointForTarget('token', map.gridShape, origin.x + offset.x * grid, origin.y + offset.y * grid, grid)
+      const key = `${Math.round(cell.x)}|${Math.round(cell.y)}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      cells.push(cell)
+    }
+    return cells
   }
+  const cells = casasAte(aneis)
 
   const reaches = (p: Point): boolean => {
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) return false
@@ -259,9 +257,12 @@ function seatFinder(
     taken.push({ point: seat, size })
   }
   const companionFits = (c: Companion): boolean => (c.stays ? !overlapsSeated(taken, c.point, c.size, grid) : fits(c.point, c.size))
-  const takeNearestWith = (size: number, companions: (seat: Point) => Companion[] | null): { seat: Point; along: Companion[] } | null => {
-    for (const cell of cells) {
+  const takeNearestWith = (quem: QuemSenta, companions: (seat: Point) => Companion[] | null, inteiro = false): { seat: Point; along: Companion[] } | null => {
+    const size = ladoDeQuemSenta(quem)
+    for (const cell of inteiro ? casasAte(Math.max(aneis, aneisDaGrande(size))) : cells) {
       const seat = map.gridShape === 'square' ? seatTokenCenter(cell, cell, grid, size) : cell
+      // O corpo antes do resto: é a conta mais barata, e a que mais recusa casa.
+      if (inteiro && !corpoLivreDeParede(quem, seat, map, queSeguram)) continue
       if (!fits(seat, size)) continue
       const along = companions(seat)
       if (along === null || !along.every(companionFits)) continue
@@ -275,7 +276,7 @@ function seatFinder(
     fits,
     reaches,
     take,
-    takeNearest: (size) => takeNearestWith(size, () => [])?.seat ?? null,
+    takeNearest: (quem) => ((passaDeUmaCasa(quem) ? takeNearestWith(quem, () => [], true) : null) ?? takeNearestWith(quem, () => []))?.seat ?? null,
     takeNearestWith,
   }
 }
@@ -581,7 +582,7 @@ export function gatherCandidates(members: readonly PartyMember[], world: HostWor
     const tokenId = member.token.id
     const token = scene?.map.tokens.find((t) => t.id === tokenId)
     const lado = tokenSizeInSquares(token)
-    const aneis = token !== undefined && cobreOPinoDoLado(token, lado) ? aneisDaGrande(lado) : GATHER_MAX_RING
+    const aneis = token !== undefined && passaDeUmaCasa(quemSenta(token)) ? aneisDaGrande(lado) : GATHER_MAX_RING
     return [
       {
         playerId: member.playerId,
@@ -658,7 +659,7 @@ function withTakenSeats(map: MapData, taken: readonly Seated[]): MapData {
  */
 function entourageSpots(chao: ChaoDaReuniao, center: LugarNoPiso, pin: Point, tokens: readonly Token[], moving: ReadonlySet<string>, taken: Seated[], lado: (token: Token) => number): EntourageSeat[] {
   if (tokens.length === 0) return []
-  const seats = gatherSpots(withTakenSeats(chao.mapa, taken), center, tokens.map(lado), moving, pinClearance(pin), (casa) => !chao.cortada(center, casa))
+  const seats = gatherSpots(withTakenSeats(chao.mapa, taken), center, tokens.map((token) => quemSenta(token, lado(token))), moving, pinClearance(pin), (casa) => !chao.cortada(center, casa))
   const placed: EntourageSeat[] = []
   tokens.forEach((token, index) => {
     const seat = seats[index] ?? null
@@ -733,7 +734,8 @@ export function ondeSeReune(ponto: Point, token: Token, viaja: boolean): LugarNo
  * casas entram em `hold` como as de todo mundo.
  *
  * FICHA GRANDE (28/12/2026): a de mais de uma casa e o veículo sentam onde o corpo não cobre a ponta nem a cabeça do pino
- * (`deixaOPinoLivre`), e para isso procuram um pouco mais longe.
+ * (`deixaOPinoLivre`), e para isso procuram um pouco mais longe. Desde 29/12/2026, também com o corpo inteiro fora da parede, e isto
+ * ganha do pino livre: o pino coberto ainda se toca pela borda, e a ficha na parede parece erro.
  *
  * A TELA DE CADA UMA (28/12/2026): `chaoDe` dá a cena como a dona da ficha a
  * tem (`HostSession.chaoDaDona`), com `viaja` para quem vem de outra cena. A
@@ -779,17 +781,19 @@ export function planGather(members: readonly PartyMember[], world: HostWorld, pi
     const size = ladoNaReuniao(j.token, j.travels)
     const aboard = riders[index] ?? []
     const { mapa, cortada } = chaos[index] ?? cenaInteira
-    const procurar = (serve: (casa: Point) => boolean, aneis: number): { seat: Point; along: Companion[] } | null => {
+    const quem = quemSenta(j.token, size)
+    const procurar = (serve: (casa: Point) => boolean, aneis: number, inteiro = false): { seat: Point; along: Companion[] } | null => {
       const seats = seatFinder(mapa, ondeSeReune(pin, j.token, j.travels), moving, [], (casa) => !cortada(pin, casa) && serve(casa), [...seatedTokens(mapa, moving), ...taken], aneis)
       // Primeiro a casa em que todos a bordo acompanham; sem ela, a em que quem a parede barra fica e desce.
       return (
-        seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true)) ??
-        (aboard.length === 0 ? null : seats.takeNearestWith(size, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, false)))
+        seats.takeNearestWith(quem, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, true), inteiro) ??
+        (aboard.length === 0 ? null : seats.takeNearestWith(quem, (seat) => localRiderSeats(openMap, j.token, aboard, seat, pin, false), inteiro))
       )
     }
     // A grande senta com o pino livre em volta do corpo dela; sem espaço para isso (o quarto pequeno), senta como as outras: ninguém fica de fora por ser grande.
-    const comPinoLivre = cobreOPinoDoLado(j.token, size) ? procurar((casa) => deixaOPinoLivre(j.token, size, casa, pin, openMap.grid), aneisDaGrande(size)) : null
-    const found = comPinoLivre ?? procurar(() => true, GATHER_MAX_RING)
+    const pinoLivre = (casa: Point): boolean => deixaOPinoLivre(j.token, size, casa, pin, openMap.grid)
+    const daGrande = (inteiro: boolean) => procurar(pinoLivre, aneisDaGrande(size), inteiro) ?? (inteiro ? procurar(() => true, aneisDaGrande(size), true) : null)
+    const found = (passaDeUmaCasa(quem) ? (daGrande(true) ?? daGrande(false)) : null) ?? procurar(() => true, GATHER_MAX_RING)
     if (found === null) return null
     taken.push({ point: found.seat, size }, ...found.along.map((c) => ({ point: c.point, size: c.size })))
     return found.seat

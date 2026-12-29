@@ -11,6 +11,10 @@ const LARGURA_DA_RUA = 3
 /** A chave do beco conta daqui para não mudar quando o bairro se refaz; a da rua principal vem logo antes. */
 export const PRIMEIRA_CHAVE_DE_BECO = 10000
 export const CHAVE_DA_PRINCIPAL = PRIMEIRA_CHAVE_DE_BECO - 1
+/** As duas ruas da praça: a volta, por onde as casas dela dão a frente, e o miolo calçado. */
+export const CHAVE_DA_VOLTA_DA_PRACA = CHAVE_DA_PRINCIPAL - 1
+export const CHAVE_DO_MIOLO_DA_PRACA = CHAVE_DA_PRINCIPAL - 2
+export const ehDaPraca = ({ bairro, chave }: Pick<RuaDaCena, 'bairro' | 'chave'>): boolean => bairro !== undefined && (chave === CHAVE_DA_VOLTA_DA_PRACA || chave === CHAVE_DO_MIOLO_DA_PRACA)
 /** Teto de becos: 220 num bairro comum, e mais um a cada tantas casas de chão no bairro enorme. */
 const BECOS_NO_MINIMO = 220
 const CHAO_POR_BECO = 160

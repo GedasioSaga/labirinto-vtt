@@ -315,10 +315,10 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   const unsubscribeDonos = useDonosDasFichasStore.subscribe((state, previous) => {
     if (state.posse !== previous.posse) ctx.redrawTokens()
   })
-  // OLHOS DO GUARDA: porta que abre ou parede que muda troca o que o guarda vê, e a
+  // OLHOS DO GUARDA: porta que abre, parede que muda ou rocha cavada troca o que o guarda vê, e a
   // marca (?, !) em cima dele acompanha. Mapa sem guarda não repinta ficha nenhuma.
   const unsubscribeOlharDoGuarda = useMapStore.subscribe((state, previous) => {
-    if (state.map.walls === previous.map.walls && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
+    if (state.map.walls === previous.map.walls && state.map.cavernas === previous.map.cavernas && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
     if (haGuardaNoMapa(state.map)) ctx.redrawTokens()
   })
   // EFEITOS NAS FICHAS (22/12/2026, item 31): a condição que acende luz mora na ficha do sistema, que não está no mapa; sem

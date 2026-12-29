@@ -697,11 +697,19 @@ export function esquecer(fichas: Fichas, guarda: string, agora: number): Map<str
   })
 }
 
-/** "Todos esquecem": todos voltam e as presas ficam soltas (com folga). */
-export function todosEsquecem(fichas: Fichas, agora: number, ajuste: AjusteDoGuarda = GUARDA): Map<string, FichaComVida> {
-  const presas = [...presasDe(fichas).keys()]
+/**
+ * "Todos esquecem": todos voltam e as presas ficam soltas (com folga). `so` = as fichas de uma cena: os guardas e as
+ * presas das outras ficam como estavam (sem ele, o clique soltava, sem avisar, quem estava preso noutra cena).
+ */
+export function todosEsquecem(fichas: Fichas, agora: number, so?: ReadonlySet<string>, ajuste: AjusteDoGuarda = GUARDA): Map<string, FichaComVida> {
+  const vale = (id: string): boolean => so === undefined || so.has(id)
+  const presas = [...presasDe(fichas)].flatMap(([presa, guarda]) => (vale(guarda) ? [presa] : []))
   let depois = new Map<string, FichaComVida>()
   for (const [id, f] of fichas) {
+    if (!vale(id)) {
+      depois.set(id, f)
+      continue
+    }
     const { ignora: _i, ...resto } = f
     depois.set(id, resto.guarda === undefined || resto.guarda.fase === 'volta' ? resto : emVolta(resto, agora))
   }

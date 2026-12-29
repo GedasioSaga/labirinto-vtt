@@ -7,6 +7,7 @@ import type { PlayerInfo } from '../net/hostSession'
 import type { Point } from '../pixi/world'
 import type { MapData } from '../types/map'
 import { hostWorldOf, useAdventureStore, type SceneSlot } from './adventureStore'
+import { avisarCorpoNaParede } from './avisoDoCorpoNaParede'
 import { goToMapObject } from './mapObjectNavigation'
 import { useMapStore } from './mapStore'
 
@@ -132,7 +133,10 @@ export function mandarFichaPara(playerId: string, alvo: AlvoDeMandar, ponte: Pon
   const falhou = applyGatherPlan(plan, {
     sceneId: world.open.sceneId,
     bringFromOtherScene: (id, sceneId, at) => ponte.sendPlayer(id, sceneId, null, at),
-    placeInScene: (positions) => useMapStore.getState().setTokenPositions(positions),
+    placeInScene: (positions) => {
+      useMapStore.getState().setTokenPositions(positions)
+      avisarCorpoNaParede(world.open.sceneId, positions.map((p) => p.id))
+    },
   })
   if (falhou.length > 0) return { ok: false, mensagem: `Não deu para mandar ${player.name}. A cena ou a ficha mudou; tente de novo.` }
   return { ok: true, mensagem: `${player.name} foi para ${alvo.name}.` }

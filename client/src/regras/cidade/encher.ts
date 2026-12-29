@@ -5,7 +5,7 @@
 import type { BairroDoMapa, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
 import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
 import { BAIRRO, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
-import { andarAteBater } from './becos'
+import { andarAteBater, ehDaPraca } from './becos'
 import { cabe, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 /** O teto de casas da cena inteira (a meta de desenho e de arquivo é medida com ele). */
@@ -14,6 +14,10 @@ export const TETO_DE_CASAS = 3000
 const PARTE_DA_SEGUNDA_FILA = 0.045
 /** O maior modelo do repasse, que põe casa pequena nas falhas que as grandes deixaram. */
 const MODELO_DO_REPASSE = 3
+/** Quanto o sorteio puxa para as maiores casas em volta da praça, em qualquer escolha de tamanho do bairro. */
+const PUXA_NA_PRACA = 0.35
+/** O menor modelo de cada passada em volta da praça, antes da comum. */
+const MENORES_DA_PRACA: readonly number[] = [9, 7, 5, 3]
 /** Quanto a frente pode recuar da rua, na ordem em que se tenta. */
 const RECUOS: readonly number[] = [0.2, 0.55, 0.9]
 
@@ -52,9 +56,9 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     guardarCasa(T, casa)
   }
 
-  const tentarLote = (medida: MedidaDaLinha, meia: number, lado: number, s: number, A: Ponto, maior: number, q: Sorteio): number => {
+  const tentarLote = (medida: MedidaDaLinha, meia: number, lado: number, s: number, A: Ponto, maior: number, menor: number, q: Sorteio): number => {
     const entorta = ((q(1) - 0.5) * 2 * torto * 6 * Math.PI) / 180
-    for (let m = maior; m >= 0; m -= 1) {
+    for (let m = maior; m >= menor; m -= 1) {
       const [w, d] = MODELOS[m]
       if (s + w > medida.total) continue
       const Z = medida.em(s + w)
@@ -73,10 +77,11 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     return 0
   }
 
-  const andarPelaRua = (rua: RuaDaCena, lado: number, teto: number): void => {
+  /** `menor` = o menor modelo que serve: sem lugar para ele, o lote fica para a passada seguinte. */
+  const andarPelaRua = (rua: RuaDaCena, lado: number, teto: number, menor = 0): void => {
     const medida = medirLinha(rua.linha)
     const meia = rua.largura / 2
-    const puxa = 1.7 - 1.35 * tamanho
+    const puxa = ehDaPraca(rua) ? PUXA_NA_PRACA : 1.7 - 1.35 * tamanho
     let s = 0
     while (s < medida.total - 3 && novas.length < vagas) {
       const g = Math.round(s * 2)
@@ -90,8 +95,8 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
         s += 0.5
         continue
       }
-      const maior = Math.min(teto, Math.floor(q(0) ** puxa * MODELOS.length))
-      const passo = tentarLote(medida, meia, lado, s, A, maior, q)
+      const maior = Math.max(menor, Math.min(teto, Math.floor(q(0) ** puxa * MODELOS.length)))
+      const passo = tentarLote(medida, meia, lado, s, A, maior, menor, q)
       s += passo > 0 ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
     }
   }
@@ -128,7 +133,11 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     }
   }
 
-  const ruas = [...T.ruas].sort((a, b) => b.largura - a.largura || a.chave - b.chave)
+  // A praça escolhe as casas primeiro, e das maiores para as menores: é por elas que se lê de longe. Os lados dela são curtos,
+  // e a passada comum poria uma casa pequena onde, um passo adiante, cabia uma grande.
+  const praca = T.ruas.filter(ehDaPraca)
+  for (const menor of MENORES_DA_PRACA) for (const rua of praca) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1, menor)
+  const ruas = [...T.ruas].sort((a, b) => Number(ehDaPraca(b)) - Number(ehDaPraca(a)) || b.largura - a.largura || a.chave - b.chave)
   for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1)
   // Sem o repasse a fila apertada fica banguela.
   if (aperto >= 0.5) for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELO_DO_REPASSE)

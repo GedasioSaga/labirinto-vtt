@@ -12,6 +12,7 @@ export const LADO_DO_BLOCO = 16
 export const PECAS_DO_QUINTAL = [
   'poco', 'estatua', 'chafariz', 'laranjeira', 'barril', 'horta0', 'horta90', 'galinheiro0', 'galinheiro90', 'troncos0', 'troncos90', 'varal0', 'varal90',
   'copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6', 'moita0', 'moita1', 'moita2',
+  'barraca0', 'barraca1', 'carroca', 'banco0', 'banco90', 'canteiro',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
 

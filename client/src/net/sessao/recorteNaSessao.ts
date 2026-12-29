@@ -22,7 +22,8 @@ import { strictlyInside } from '../../lib/nevoa/salaSecreta'
 import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
-import { type OlharParaBaixo, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
+import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
+import { guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
 import { comBalcaoParaJogador, horaDaLoja, temBalcao } from '../../regras/populacao/loja/balcao'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
@@ -97,7 +98,7 @@ export interface ContextoDoRecorte {
   rememberedPlaces: (playerId: string) => string[]
   memoryFor: (playerId: string, map: MapData, world: HostWorld) => PlayerMemory
   esquecerForaDoChao: (memory: SceneMemory, floorMap: MapData, chaoDele: () => FloorPiece[], seen?: Exploration) => void
-  esquecerSalasQueAbriram: (map: MapData, memory: PlayerMemory, cut: PlayerMapView) => boolean
+  esquecerSalasQueAbriram: (map: MapData, memory: Pick<PlayerMemory, 'exp' | 'secretasFechadas'>, cut: PlayerMapView) => boolean
   inheritFromTokens: (playerId: string, map: MapData, memory: PlayerMemory, chaoDele: () => FloorPiece[]) => void
   recordTokenMemories: (playerId: string, map: MapData, olhos: PlayerMapView['eyes'], vista: VistaSemOSegredo, doorsById: ReadonlyMap<string, DoorState>, seq: number) => void
   sceneFor: (playerId: string, world: HostWorld) => HostScene | null
@@ -241,7 +242,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
    *
    * `settled`: a marcação não mudou o explorado desde o snapshot anterior desta
    * cena. Só assim refazer o recorte com o mesmo mapa sairia igual — com chão
-   * novo explorado, o filtro seguinte já parte dele.
+   * novo explorado, o filtro seguinte já parte dele. Vale também para o que ela lembra do piso de baixo.
    *
    * `uso`: `'memoria'` é o recorte que só marca o explorado e nunca sai pela rede
    * (o do dono da ficha emprestada, no `broadcast`). Ele não monta a `vida`: os
@@ -479,21 +480,37 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (andares !== undefined) base.andares = andares
     // TERRENO ALTO: o piso de baixo visto de cima e as fichas do piso de cima vistas daqui (`lib/terrenoAlto.ts`).
     // Cena sem pisos, ou nada a mostrar: o campo nem sai, e o snapshot fica igual ao de antes.
-    let olharParaBaixo: OlharParaBaixo | null = null
-    const alto = terrenoAltoDoJogador({
-      mapaInteiro: mapaDoRecorte,
-      playerId,
-      ownership,
-      raio: tokenRadiusIn(playerId, map),
-      loans: loansFor(playerId),
-      recorte: view,
-      only: { pinAudiences, playerId, secretReveals, discoveredSecretRooms: memory.secretRooms, oneWayExits: oneWay, barras, formas, pastilhas, ownership, companions: companionMarks() },
-      aoOlharParaBaixo: (olhar) => (olharParaBaixo = olhar),
-    })
+    const pisoDele = pisoOf(playerId, map)
+    // O que ela já olhou daqui fica lembrado quando ela se afasta (`net/sessao/lembrancaDeCima.ts`).
+    const deCima = pisoDele > 0 ? (memory.deCima ??= lembrancaVazia(map)) : undefined
+    if (deCima !== undefined) trazerPortasDeBaixo(deCima, existingMemory(playerId, map, pisoDele - 1))
+    const olhar = (): { alto: TerrenoAlto | null; abaixo: OlharParaBaixo | null } => {
+      let abaixo: OlharParaBaixo | null = null
+      const alto = terrenoAltoDoJogador({
+        mapaInteiro: mapaDoRecorte,
+        playerId,
+        ownership,
+        raio: tokenRadiusIn(playerId, map),
+        loans: loansFor(playerId),
+        recorte: view,
+        only: { pinAudiences, playerId, secretReveals, discoveredSecretRooms: memory.secretRooms, oneWayExits: oneWay, barras, formas, pastilhas, ownership, companions: companionMarks() },
+        aoOlharParaBaixo: (olhado) => (abaixo = olhado),
+        ...(deCima === undefined ? {} : { lembranca: lembrancaParaORecorte(deCima) }),
+      })
+      return { alto, abaixo }
+    }
+    let olhado = olhar()
+    // A SALA SECRETA QUE ABRE nasce preta também na lembrança de cima: o recorte já a leu, então sai de novo.
+    if (deCima !== undefined && olhado.abaixo !== null) {
+      if (esquecerSalasQueAbriram(map, deCima, olhado.abaixo.view)) olhado = olhar()
+      const fechadas = olhado.abaixo?.view.closedSecretRooms ?? []
+      deCima.secretasFechadas = new Map(fechadas.map((r) => [r.id, r.points]))
+    }
+    const { alto, abaixo: olharParaBaixo } = olhado
+    const lembrado = deCima === undefined || olharParaBaixo === null ? null : guardarOlhar(deCima, olharParaBaixo, seq)
     // DIA/TARDE/NOITE: o período DESTA cena e a tinta dele. De dia (ou sem período no mestre) o campo nem sai.
     // TEMA DO AMBIENTE: a tinta é a do PISO dele (o tema do piso, senão o do mapa), até de dia.
     const sessao = sessionPeriod()
-    const pisoDele = pisoOf(playerId, map)
     // O SOL DO CALENDÁRIO e a troca de período em curso entram na mesma tinta (22/12/2026, itens 13 e 44).
     const ceu = ceuDaCena(map, horaDoSol())
     const luz = luzParaJogador(map, sessao, pisoDele, { passagem: options.getPassagem?.(map) ?? null, ceu })
@@ -503,7 +520,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     if (corpoNaTela !== null) base.corpoNaTela = corpoNaTela
     // A vista do piso de baixo leva a tinta DELE quando é outra (cada piso no seu tema); igual, nada a mais sai.
     const luzDeBaixo = alto?.abaixo === undefined ? undefined : luzDoPisoDeBaixo(map, sessao, pisoDele, ceu)
-    if (alto !== null) base.alto = alto.abaixo === undefined || luzDeBaixo === undefined ? alto : { ...alto, abaixo: { ...alto.abaixo, luz: luzDeBaixo } }
+    const doQueLembra = lembrado?.explored ?? undefined
+    if (alto !== null) base.alto = alto.abaixo === undefined ? alto : { ...alto, abaixo: { ...alto.abaixo, ...(luzDeBaixo === undefined ? {} : { luz: luzDeBaixo }), ...(doQueLembra === undefined ? {} : { explored: doQueLembra }) } }
     // CONE PELO VÃO: campo aditivo, só vai quando há cone.
     if (view.glimpses.length > 0) base.glimpses = view.glimpses
     // QUEDA DO ALCANCE (peça D das sombras): o olhar das fichas DELE; sem ficha com anel de olho, o campo nem sai.
@@ -523,7 +541,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // Sem ficha em outra cena o campo nem sai: o snapshot fica igual ao de sempre.
     const snapshot: TelaSemRev = elsewhere.length > 0 ? { ...base, elsewhere } : base
     const vista = uso === 'tela' ? [...vistaDoPredioPara(playerId, scene, world, view), ...viagemPara(playerId, scene)] : []
-    return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view), ...vista], settled }
+    return { messages: [snapshot, ...waitEnded, ...roomTextCardsFor(playerId, map.id, view), ...vista], settled: settled && lembrado?.mudou !== true }
   }
 
   /**
@@ -643,6 +661,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       last.session === session
     if (!force && sameInputs && last.stable) return []
     const planBefore = before === undefined ? null : before.plan
+    const planDeBaixoAntes = before?.deCima?.plan
     const doorsBefore = before === undefined ? null : doorsKey(before.doors)
     // `snapshotFor` devolve a tela (ainda sem `rev`) e, atrás dela, os cartões.
     const [snapshot, ...cards]: [TelaSemRev | null, ...HostMessage[]] =
@@ -656,7 +675,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const extras = snapshot === null ? null : extrasOf(snapshot)
     const out = messageFor(clientId, last, snapshot, view, extras, force, esperaDoMundo(world))
     const memorySettled =
-      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore))
+      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore && (after.deCima === undefined || (planDeBaixoAntes !== undefined && samePlan(planDeBaixoAntes, after.deCima.plan)))))
     // Nada saiu: a conexão continua com a tela (e o `rev`) de antes. Saiu: o `rev` é o que o `messageFor` carimbou.
     const sentRev = out === null && last !== undefined ? last.rev : revPorConexao.revDaConexao(clientId)
     const snapshotLength = snapshotLengthAfter(clientId, last, out)

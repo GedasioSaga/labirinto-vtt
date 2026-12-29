@@ -418,6 +418,8 @@ export interface Scene extends PartesDoVisualNovo {
   fogDim: Graphics
   visionMask: Graphics
   lastExplored: Exploration | undefined
+  /** TERRENO ALTO: o que ela lembra do piso de baixo, no último `redrawFog`. */
+  lastExploradoDeBaixo: Exploration | undefined
   lastVision: RegionPoint[][] | null
   /** As paredes com textura do último `redrawFog`: lista nova (o recorte do desenho mudou) refaz as máscaras. */
   lastFogCorpos: readonly CorpoDaParede[] | null

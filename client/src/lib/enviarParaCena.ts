@@ -1,4 +1,5 @@
 import type { MapData, Pin } from '../types/map'
+import type { QuemSenta } from '../regras/assentoDoCorpo'
 import type { Adventure } from './adventure'
 import { arrivalSpot, arrivalSpotWithoutPin } from './pinTravel'
 import type { Point } from './tokenSize'
@@ -61,13 +62,13 @@ export function pinoDeChegada(map: MapData): Pin | null {
 }
 
 /**
- * Onde a ficha de `tamanho` casas assenta: na casa livre mais perto do pino de
+ * Onde a ficha `quem` (o lado dela em casas, ou o veículo) assenta: na casa livre mais perto do pino de
  * chegada (`arrivalSpot`) ou, sem pino, no centro livre da cena
  * (`arrivalSpotWithoutPin`). Nas duas, nunca dentro de parede nem em cima de
  * outra ficha: quem chega depois pelo mesmo envio senta na casa ao lado.
  */
-export function casaDeChegada(map: MapData, pino: Pin | null, tamanho: number, tokenId: string): Point {
-  return pino === null ? arrivalSpotWithoutPin(map, tamanho, tokenId) : arrivalSpot(map, pino, tamanho, tokenId)
+export function casaDeChegada(map: MapData, pino: Pin | null, quem: QuemSenta, tokenId: string): Point {
+  return pino === null ? arrivalSpotWithoutPin(map, quem, tokenId) : arrivalSpot(map, pino, quem, tokenId)
 }
 
 /** O aviso do mestre: "Zumbi foi para Térreo" ou "3 fichas foram para Térreo". */

@@ -15,8 +15,39 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 
 ## O que há de novo
 
-Com nada escolhido (tecla Esc), o cartão da direita tem **Tipo de cidade**: Murada, Costeira, Arquipélago, Moderna e Sci-fi. As duas últimas são as
-novas.
+Com nada escolhido (tecla Esc), o cartão da direita tem **Tipo de cidade**: Murada, Costeira, Arquipélago, Moderna,
+Sci-fi, Montanhosa e Subterrânea. As duas últimas são as novas.
+
+1. **Montanhosa:** a cidade sobe a encosta em 3 a 5 terraços, com penhasco entre eles e sombra que cresce com a altura.
+   Quanto mais alto, mais claro e mais seco o chão. Muros de arrimo junto das casas, ladeiras e escadarias de um terraço
+   ao outro, ponte de pedra e ponte de corda por cima da garganta, um rio que nasce no alto e cai em cachoeira, castelo
+   ou mosteiro no topo, torres de vigia, pasto com ovelhas, pinheiros e a boca de uma mina.
+2. **Subterrânea:** dois ou três salões dentro da rocha, com túneis de entrada, portão, pilares enormes, casas escavadas
+   na parede e casas de pedra soltas no chão, pontes por cima do abismo, cristais e cogumelos que brilham, fornalhas,
+   minas e a praça do poço de luz, clareada por uma abertura no teto.
+3. **Ferramenta Terraço** (na montanhosa, tecla 8): comece na beira de um andar e puxe. Para o lado de baixo o andar
+   avança; para o de cima, ele recua. O cartão troca o traço para subir, descer ou fazer um andar novo. Só muda o que está
+   em volta.
+4. **Ferramenta Cavar** (na subterrânea, a mesma tecla 8): pinte a rocha encostada no salão e a caverna abre, com o
+   bairro crescendo para dentro. O cartão troca para abrir um túnel, que já nasce com uma rua no meio, ou para tapar: com o
+   chão saem as casas, o portão e o poço de luz que estavam ali.
+5. **Rua que troca de andar:** vira ladeira ou escadaria sozinha. Por cima do vão ela vira ponte. No cartão da rua dá para
+   trocar uma pela outra. Se o vão é largo demais para uma ponte, ou se a rua acaba dentro da rocha, da serra ou do vão,
+   ela para na beira e a tela avisa.
+6. **Neve** (montanhosa): uma alça, de nenhuma a muita. Ela é mais forte no alto.
+7. **Escuridão e força da luz** (subterrânea): a cidade nasce no escuro, com a luz dela. Desligue a chave para mexer com
+   tudo claro. No fundo do salão há um **lago escuro** ou um **rio de lava**, à sua escolha.
+8. **Encher** também vai até 10.000 nas duas. A encosta cresce em quadras a partir da garganta, e a caverna ganha um salão
+   ao lado do outro.
+9. **Ver como jogadora:** o que está num andar de cima que ela não alcança com os olhos, ou atrás da rocha, não aparece.
+   Do alto ela enxerga mais longe, por cima das casas de baixo.
+
+Para abrir uma **casa escavada**, dê dois cliques na porta ou nas janelas dela, na parede da rocha; mais dois fecham.
+
+O que você escolhe para a cidade inteira fica quando você sorteia outra, começa do vazio, enche ou troca de tipo e volta: a
+noite da moderna e da sci-fi, a neve da montanhosa, a escuridão, a força da luz e o lago ou a lava da subterrânea.
+
+## O que já havia nas cidades de hoje e do futuro
 
 1. **Moderna:** malha de ruas com avenidas em diagonal e uma rotatória, faixa, meio-fio, faixa de pedestre, semáforo e
    poste. Centro de prédios altos, prédios com piscina e garagem, casas com quintal e cerca, fábrica com tanques, mercado
@@ -61,17 +92,22 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Dá para jogar uma aventura nos dias de hoje nesta cidade moderna? Que lugar faltou (banco, bar, cemitério, metrô por
-   dentro)?
-2. À noite, a cidade ficou boa de ler ou escura demais? Em que ponto da alça você deixou a força da luz?
-3. No sci-fi, você quer que a jogadora também suba nas plataformas e ande lá em cima, ou elas servem só de paisagem?
+1. Na montanhosa, dá para sentir a altura olhando a cidade inteira, sem chegar perto? Se não dá, o que falta: sombra mais
+   comprida, penhasco mais largo ou mais diferença de cor entre os andares?
+2. Na subterrânea, em que ponto da alça você deixou a força da luz? Você quer que a jogadora veja a cidade acesa, ou só o
+   que a tocha dela alcança?
+3. O que você quer achar lá embaixo que ainda não tem: templo escavado, mercado, prisão, cidade em ruína, outra coisa?
 
-As próximas cidades (montanhosa, subterrânea e império) entram no mesmo seletor quando existirem.
+A próxima cidade, o império, entra no mesmo seletor quando existir.
 
 ---
 
 Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `index.html`,
-`node docs/design/cidades/fonte/folha.cjs <pasta> [murada|costeira|arquipelago|moderna|scifi] [noite]` pinta as fotos sem navegador,
-`node --test docs/design/cidades/cidade.test.mjs` confere as contas das cidades antigas (uns seis minutos) e
-`node --test docs/design/cidades/cidadeDeHoje.test.mjs`, as da moderna e da sci-fi (uns dois minutos). São 200 sementes de
-cada cidade. O código das duas novas mora em `fonte/hoje/`. As fotos de cidades reais que guiaram o desenho estão em `REFERENCIAS.md`.
+`node docs/design/cidades/fonte/folha.cjs <pasta> [tipo] [noite] [lava]` pinta as fotos sem navegador
+(os tipos são `murada`, `costeira`, `arquipelago`, `moderna`, `scifi`, `montanhosa` e `subterranea`),
+`node --test docs/design/cidades/cidade.test.mjs` confere as contas das cidades antigas (uns seis minutos),
+`node --test docs/design/cidades/cidadeDeHoje.test.mjs`, as da moderna e da sci-fi (uns dois minutos), e
+`node --test docs/design/cidades/cidadesAltas.test.mjs`, as da montanhosa e da subterrânea (uns dez minutos). São 200
+sementes de cada cidade. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
+usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
+`REFERENCIAS.md`.

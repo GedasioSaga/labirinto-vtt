@@ -12,6 +12,7 @@ import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
 import { comDestinosAcertados } from '../../lib/veiculo/pinosQueViajam'
 import { removeSelectionItem, selectionHas, type SelectionItem } from '../../lib/selectionModel'
 import { useMapStore } from '../mapStore'
+import { quemSenta } from '../../regras/assentoDoCorpo'
 import type { MapData } from '../../types/map'
 import type { AdventureState, SceneSlot } from './estado'
 import { cenasCarregadas } from './seletores'
@@ -139,7 +140,7 @@ export function criarFatiaDaTravessia(ctx: ContextoDaTravessia) {
       if (pin === undefined) return null
       // O mesmo assento de quem atravessa pelo "Mandar para…" (`hostSession.sendPlayer`),
       // procurado já no lado com que ela entra lá (TAMANHO AO ENTRAR, `lib/tamanhoAoEntrar.ts`).
-      const spot = pin === null ? arrivalPoint(slot.map) : arrivalSpot(slot.map, pin, tamanhoAoEntrar(slot.map, token))
+      const spot = pin === null ? arrivalPoint(slot.map) : arrivalSpot(slot.map, pin, quemSenta(token, tamanhoAoEntrar(slot.map, token)))
       const hold = comAsCasasDeQuemVaiABordo(useMapStore.getState().map, slot.map, { tokenId, x: spot.x, y: spot.y, piso: pin?.piso }, chaoDe)
       if (!get().transferToken(tokenId, activeSceneId, toSceneId, spot.x, spot.y, pin?.piso, hold)) return null
       // A ficha já não está no mapa aberto: a seleção não pode apontar para ela.

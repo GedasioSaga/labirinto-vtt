@@ -107,9 +107,6 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('gridOutsideGraphics', [], FIXA),
   faixa('gridGraphics', [], FIXA),
   faixa('gridAlignOverlayGraphics', [], FIXA),
-  // A LINHA DA BORDA DO MAPA (28/12/2026, `pixi/drawMapBounds.ts`): morava no `mapBoundsGraphics`, embaixo do chão, e o chão
-  // pintado até a beira a cobria. Por cima dele e da grade, embaixo de paredes, móveis e fichas. Só do mestre.
-  faixa('linhaDaBorda', [], FIXA),
   faixa('regionStrokesContainer', ['regiao'], ['salas']),
   faixa('pathsGraphics', ['desenho'], ['anotacoes']),
   faixa('secretPathsGraphics', ['desenho'], ['anotacoes']),
@@ -125,6 +122,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('doorsGraphics', ['parede'], ['portas']),
   faixa('stairsGraphics', ['escada'], ['escadas']),
   faixa('secretStairsGraphics', ['escada'], ['escadas']),
+  // A LINHA DA BORDA DO MAPA (28/12/2026, `pixi/drawMapBounds.ts`): por cima do chão, da grade e também das paredes e portas, que a
+  // sala encostada na beira punha em cima dela; embaixo de móveis e fichas. Só do mestre.
+  faixa('linhaDaBorda', [], FIXA),
   faixa('nuvensContainer', [], ['terreno']),
   faixa('textLabelsContainer', ['desenho'], ['anotacoes']),
   faixa('propsContainer', ['objeto'], ['objetos', 'decoracao']),

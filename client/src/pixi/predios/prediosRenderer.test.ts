@@ -91,10 +91,22 @@ describe('os prédios na cena', () => {
     m.passar(CORTE_MS)
     expect(emPe(m.no('casa'))).toBe(1)
     m.renderer.definirEstados(new Map([['casa', 'aberto']]))
+    m.passar(16)
     m.passar(CORTE_MS)
     expect(m.no('casa').visible).toBe(false)
     m.passar(1)
     expect(m.ticker.count).toBe(0)
+  })
+
+  it('com uma tarefa pesada entre o passo e o primeiro quadro, o corte ainda começa do começo', () => {
+    const m = montar()
+    m.desenhar([sala('casa', 2, 2)])
+    m.renderer.definirEstados(new Map([['casa', 'fechado']]))
+    m.renderer.definirEstados(new Map([['casa', 'aberto']]))
+    m.passar(100)
+    expect(emPe(m.no('casa')), 'a fachada ainda está de pé').toBeGreaterThan(0.6)
+    m.passar(CORTE_MS)
+    expect(m.no('casa').visible, 'e o corte acaba no tempo dele').toBe(false)
   })
 
   it('o prédio que saiu da lista espera o telhado ir embora; outro mapa limpa na hora e não destrói o telhado alheio', () => {
@@ -103,6 +115,7 @@ describe('os prédios na cena', () => {
     const telhado = new Container()
     m.renderer.camadaDoTelhado('casa')?.addChild(telhado)
     m.desenhar([sala('outra', 10, 1)])
+    m.passar(16)
     m.passar(CORTE_MS * 2)
     expect(m.no('casa').destroyed, 'o telhado dele ainda está sumindo').toBe(false)
     telhado.removeFromParent()

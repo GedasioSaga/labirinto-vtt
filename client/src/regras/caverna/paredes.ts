@@ -78,6 +78,12 @@ export function rochasDoMapa(map: MapaComCaverna): readonly RochaDePe[] {
 
 const semAsDesconhecidas = (regions: MapData['regions'] | undefined, ids: ReadonlySet<string> | undefined): MapData['regions'] | undefined => (ids === undefined ? regions : regions?.filter((r) => !ids.has(r.id)))
 
+/** O que, mudando, muda a rocha: entra na chave de quem guarda o recorte da luz e do olhar. As Salas só contam onde há caverna. */
+export function pecasDaRocha({ cavernas, cavernaVista, regions }: MapaComCaverna): readonly unknown[] {
+  const lista = cavernas ?? cavernaVista
+  return [lista, lista === undefined ? null : regions]
+}
+
 /** Os trechos que seguram o olhar e a luz. */
 export function trechosDaRocha(map: MapaComCaverna): readonly Wall[] {
   const rochas = rochasDoMapa(map)

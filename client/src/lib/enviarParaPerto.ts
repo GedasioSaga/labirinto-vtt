@@ -1,10 +1,10 @@
 import type { MapData, Token } from '../types/map'
+import { quemSenta } from '../regras/assentoDoCorpo'
 import { gatherSpots, vezDeSentar, type ChaoDaReuniao } from './gatherParty'
 import { grupoDaFicha, textoDeBusca } from './pastasDeFichas'
 import type { Personagem } from './personagem'
 import { withPlayerVisibleTokens } from './pinTravel'
 import { mapaDoPiso, pisoDe } from './pisos'
-import { tokenSizeInSquares } from './tokenSize'
 
 /**
  * "ENVIAR PARA PERTO DE ›" do botão direito (pedido de 25/11/2026: "um botão
@@ -104,7 +104,7 @@ export function lugaresPertoDoAlvo(map: MapData, alvoId: string, tokenIds: reado
     const [casa = null] = gatherSpots(
       { ...moradoras, tokens: [...moradoras.tokens, alvo, ...sentadas] },
       alvo,
-      [tokenSizeInSquares(token)],
+      [quemSenta(token)],
       new Set(),
       [],
       (p) => chao === null || !chao.cortada(alvo, p),

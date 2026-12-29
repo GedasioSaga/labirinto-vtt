@@ -24,6 +24,9 @@ import { stairMidpoint } from '../lib/stairCurve'
  *  3. o explorado que o mestre mandou antes ainda lembra o lugar ("Esconder de
  *     novo" apaga a lembrança, e o piscar vai junto).
  *
+ * CONHECER UMA SALA POR DENTRO (29/12/2026) não é mudança: embaixo do teto fechado ela ainda não viu nada, e o que há lá só pisca
+ * a partir da segunda visita.
+ *
  * Cada cena tem a própria memória (por `map.id`): a viagem de volta revê o que
  * mudou lá enquanto o jogador estava em outra cena.
  */
@@ -48,6 +51,8 @@ interface SceneMemory {
   sizeKey: string
   prevVision: RegionPoint[][]
   prevExplored: Exploration | undefined
+  /** As Salas que ela já viu sem o teto por cima, por id. */
+  salasPorDentro: Set<string>
   lastMap: MapData
   lastVision: RegionPoint[][]
 }
@@ -299,10 +304,12 @@ function collectThings(memory: RevisitMemory, map: MapData): ReadonlyMap<string,
   return all
 }
 
-/** Polígonos das salas de teto FECHADO para este jogador (o recorte só manda `roof` nesse caso). */
-function closedRoofs(map: MapData): RegionPoint[][] {
-  return map.regions.filter((r) => r.room?.roof === true && r.points.length >= 3).map((r) => r.points)
+/** Polígonos das salas de teto FECHADO para este jogador (o recorte só manda `roof` nesse caso). `quais`: só estas; ausente = todas. */
+function closedRoofs(map: MapData, quais?: ReadonlySet<string>): RegionPoint[][] {
+  return map.regions.filter((r) => r.room?.roof === true && r.points.length >= 3 && quais?.has(r.id) !== false).map((r) => r.points)
 }
+
+const salasSemTeto = (map: MapData): string[] => map.regions.flatMap((r) => (r.room !== undefined && r.room.roof !== true ? [r.id] : []))
 
 /** Mundo em px (a grade do explorado é a mesma do host: `net/hostSession.ts`). */
 function worldSize(map: MapData): { width: number; height: number; grid: number } {
@@ -332,6 +339,7 @@ function learnScene(memory: RevisitMemory, snapshot: RevisitSnapshot, sizeKey: s
     sizeKey,
     prevVision: vision,
     prevExplored: comparableExplored(explored, seen),
+    salasPorDentro: new Set(salasSemTeto(map)),
     lastMap: map,
     lastVision: vision,
   })
@@ -358,14 +366,23 @@ export function observeRevisit(memory: RevisitMemory, snapshot: RevisitSnapshot)
   const visionRings = ringsOf(vision)
   // Chegou de outra cena: aqui ele não estava olhando para nada.
   const prevRings = ringsOf(arrived ? NO_VISION : scene.prevVision)
-  const hiddenRings = ringsOf([...concealed, ...closedRoofs(map)])
+  const tetosDeAgora = ringsOf(closedRoofs(map))
+  const hiddenRings = [...ringsOf(concealed), ...tetosDeAgora]
   const prevExplored = scene.prevExplored
+  // Embaixo do teto fechado o mestre não manda o explorado: ali, quem diz que ela ainda lembra é o próprio teto na tela, na Sala
+  // que ela já viu por dentro. E o olhar que a porta aberta deixa passar não via nada embaixo dele.
+  const tetosDeAntes = ringsOf(closedRoofs(scene.lastMap))
+  const lembradasPorDentro = ringsOf(closedRoofs(scene.lastMap, scene.salasPorDentro))
   const remembered = (p: RegionPoint): boolean =>
-    isPointExplored(scene.seen, p) && (prevExplored === undefined || isPointExplored(prevExplored, p))
+    isPointExplored(scene.seen, p) && (insideAny(tetosDeAntes, p) ? insideAny(lembradasPorDentro, p) : prevExplored === undefined || isPointExplored(prevExplored, p))
+  const viaAntes = (p: RegionPoint): boolean => insideAny(prevRings, p) && !insideAny(tetosDeAntes, p)
   const inVision = (samples: readonly RegionPoint[]): boolean => samples.some((p) => insideAny(visionRings, p))
-  /** É a volta a um lugar lembrado: na visão agora, fora dela no snapshot anterior, e já visto antes. */
+  /**
+   * É a volta a um lugar lembrado: na visão agora, fora dela no snapshot anterior, e já visto antes. O ponto à vista e o lembrado
+   * têm de ser o MESMO: quem viu a parede só por um lado não sabe o que havia do outro.
+   */
   const revisited = (samples: readonly RegionPoint[]): boolean =>
-    inVision(samples) && !samples.some((p) => insideAny(prevRings, p)) && samples.some(remembered)
+    !samples.some(viaAntes) && samples.some((p) => insideAny(visionRings, p) && remembered(p))
   const hidden = (samples: readonly RegionPoint[]): boolean => samples.some((p) => insideAny(hiddenRings, p))
 
   const changed: Bounds[] = []
@@ -384,6 +401,8 @@ export function observeRevisit(memory: RevisitMemory, snapshot: RevisitSnapshot)
   // O que está na visão agora e não é o que ele lembrava (novo ou mudado).
   for (const [key, current] of things) {
     if (!inVision(current.samples)) continue
+    // Pela porta aberta o móvel chega com o teto ainda por cima: ela não o viu, e a lembrança espera ela entrar.
+    if (current.samples.every((p) => insideAny(tetosDeAgora, p))) continue
     const prior = scene.things.get(key)
     if (prior === undefined || prior.signature !== current.signature) {
       if (!hidden(current.samples) && revisited(current.samples)) changed.push(current.bounds)
@@ -392,6 +411,7 @@ export function observeRevisit(memory: RevisitMemory, snapshot: RevisitSnapshot)
   }
 
   markRings(scene.seen, vision)
+  for (const id of salasSemTeto(map)) scene.salasPorDentro.add(id)
   scene.prevVision = vision
   scene.prevExplored = comparableExplored(explored, scene.seen)
   scene.lastMap = map
