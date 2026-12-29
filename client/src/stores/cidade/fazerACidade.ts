@@ -4,6 +4,7 @@
  * corria, ela é refeita sobre o de agora: a resposta velha apagaria a rua que o mestre acabou de puxar. O gesto só vale na
  * cena em que nasceu: aberta outra, ele sai da fila, com um aviso.
  */
+import { mesmosArredores } from '../../regras/cidade/arredores'
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
 import type { GestoPedido } from '../../regras/cidade/gestos'
@@ -41,8 +42,7 @@ let relogio: ReturnType<typeof setTimeout> | null = null
 let treino: { readonly pronto: Promise<MapData>; readonly ficou: (resposta: RespostaDaCidade) => void } | null = null
 
 /** O que a conta leu do mapa. A ficha que anda não conta: ela só segura uma casa de nascer em cima dela. */
-const mudou = (a: MapData, b: MapData): boolean =>
-  a.id !== b.id || a.cidade !== b.cidade || a.floor !== b.floor || a.walls !== b.walls || a.regions !== b.regions || a.aguas !== b.aguas || a.trilhos !== b.trilhos || a.props !== b.props
+const mudou = (a: MapData, b: MapData): boolean => a.id !== b.id || a.cidade !== b.cidade || !mesmosArredores(a, b)
 
 function abrirWorker(): Worker | null {
   if (semWorker) return null
@@ -193,7 +193,8 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'mudarRua': return contarNaRua(resposta)
     case 'apagarRua': return 'Rua apagada.'
     case 'escolhas': return gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
-    case 'paleta': return ''
+    case 'paleta':
+    case 'arredoresMudaram': return ''
   }
 }
 
@@ -205,7 +206,8 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam:
     if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua') escolher(null)
   }
   const texto = textoDoGesto(gesto, resposta, abertasQueSairam)
-  dizer(texto)
+  // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
+  if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
   // Com a Selecionar o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
   if (texto !== '' && gesto.tipo !== 'ruasMudaram' && useMapStore.getState().activeTool === 'select') {
     useToastStore.getState().push('info', texto.includes('Ctrl+Z') ? texto : `${texto} Ctrl+Z desfaz.`, undefined, { chave: 'cidade-gesto' })

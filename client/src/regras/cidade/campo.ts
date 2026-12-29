@@ -7,13 +7,15 @@ import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa } from '../../types/mapa/cidade'
 import type { PecaDoQuintal } from './blocoDoQuintal'
-import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
+import { BARRADO, CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { cantosDaCasa } from './modelos'
 import { copaDoTamanho, moitaDaSorte } from './copas'
-import { riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { NADA_BARRADO, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 /** Até onde o campo vai, a partir da beira do bairro, em casas. */
 export const LARGURA_DO_CAMPO = 26
+/** O que muda num lugar pode tirar a roça que passa por ali, e a ponta dela fica até aqui, em casas. */
+export const ALCANCE_DA_ROCA = 30
 const PASSO_DAS_ROCAS = 21
 /** Das casas da grade das roças, quantas ficam vazias. */
 const SEM_ROCA = 0.22
@@ -27,19 +29,20 @@ const LADO_DO_CAPAO = 13
 const LINHA_DE_ARVORES: readonly [perto: number, longe: number] = [3, 6]
 const VOLTA = Math.PI * 2
 
-const temCampo = (bairro: BairroDoMapa): boolean => bairro.escolhas.campo === true
+export const temCampo = (bairro: BairroDoMapa): boolean => bairro.escolhas.campo === true
 
 const fechado = (contorno: readonly Ponto[]): readonly Ponto[] => [...contorno, contorno[0]]
 
 /** Não há nada do mestre nem outro bairro em volta deste contorno? É o que liga o campo de um bairro novo. */
-export function longeDeTudo({ bairros, barrado, casas }: Pick<CenaDaCidade, 'bairros' | 'barrado' | 'casas'>, contorno: readonly Ponto[]): boolean {
+export function longeDeTudo({ bairros, barrado, casas, terreno }: Pick<CenaDaCidade, 'bairros' | 'barrado' | 'casas' | 'terreno'>, contorno: readonly Ponto[]): boolean {
+  const doCampo = terreno?.barrado ?? NADA_BARRADO
   const faixa = caixaDosPontos(contorno, LARGURA_DO_CAMPO)
   const longe = (p: readonly Ponto[], r: number): boolean => !caixasSeTocam(caixaDosPontos(p, r), faixa)
   return bairros.every((b) => longe(b.contorno, 0))
     && casas.every((c) => longe(cantosDaCasa(c), 0))
-    && barrado.linhas.every(({ p, r, passageiro }) => passageiro === true || longe(p, r))
+    && [...barrado.linhas, ...doCampo.linhas].every(({ p, r, passageiro }) => passageiro === true || longe(p, r))
     // A sala que contém a faixa inteira é o chão do lugar, não uma vizinha.
-    && barrado.areas.every(({ p, chao }) => longe(p, 0) || (chao === true && cantosDaCaixa(faixa).every(([x, y]) => dentroDoContorno(p, x, y))))
+    && [...barrado.areas, ...doCampo.areas].every(({ p, chao }) => longe(p, 0) || (chao === true && cantosDaCaixa(faixa).every(([x, y]) => dentroDoContorno(p, x, y))))
 }
 
 const cantosDaCaixa = ([x0, y0, x1, y1]: Caixa): Ponto[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
@@ -65,7 +68,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   const M = novaMalha(caixa)
   M.m.fill(LIVRE)
   for (const b of cena.bairros) varrerContorno(M, b.contorno, (q) => { M.m[q] = FORA })
-  riscarOBarrado(M, cena.barrado, { ...com[0], contorno: cantosDaCaixa(caixa) }, false)
+  for (const barrado of [cena.barrado, terreno.barrado]) riscarOBarrado(M, barrado, { ...com[0], contorno: cantosDaCaixa(caixa) }, false)
   for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + 0.6, riscar(M, RUA))
   for (const c of cena.casas) varrerContorno(M, cantosDaCasa(c, 1), riscar(M, CASA))
 
@@ -89,6 +92,11 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
     for (let u = -w / 2; u <= w / 2 + 0.01; u += pw) for (let v = -d / 2; v <= d / 2 + 0.01; v += pd) if (!dentro(...em(u, v))) return false
     // O capim é conta de peça por peça: basta a cada duas casas, com as beiras.
     for (let u = 0; u <= 1.001; u += 1 / Math.ceil(w / 2)) for (let v = 0; v <= 1.001; v += 1 / Math.ceil(d / 2)) if (!noCapim(...em((u - 0.5) * w, (v - 0.5) * d))) return false
+    return true
+  }
+  /** A copa inteira, e não só a beira dela: a poça e o poste cabem entre dois pontos da volta. */
+  const livreDoBarrado = (x: number, y: number, r: number): boolean => {
+    for (let v = -r; v <= r; v += 0.5) for (let u = -r; u <= r; u += 0.5) if (u * u + v * v <= r * r && naMalha(M, x + u, y + v) === BARRADO) return false
     return true
   }
   const cabeCirculo = (x: number, y: number, r: number): boolean => {
@@ -151,7 +159,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         if (h > vontade) continue
         const t = h / vontade
         const raio = mistura(1, 2.5, t * t)
-        const cabido = [raio, 1.5, 1].find((r) => r <= raio && cabeCirculo(x, y, r))
+        const cabido = [raio, 1.5, 1].find((r) => r <= raio && livreDoBarrado(x, y, r) && cabeCirculo(x, y, r))
         if (cabido !== undefined) {
           pecas.push(copaDoTamanho(x, y, cabido, sorte(95, i, j)))
           varrerLinha(M, [[x, y], [x, y]], cabido * 0.75, riscar(M, RESERVADO))

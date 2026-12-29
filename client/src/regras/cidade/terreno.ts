@@ -35,11 +35,13 @@ export interface Barrado {
 
 export const NADA_BARRADO: Barrado = { linhas: [], areas: [] }
 
-/** O mapa em que o campo em volta pode nascer: as peças de chão do térreo que não são rua, na ordem delas, e o tamanho do mapa em casas. */
+/** O mapa em que o campo em volta pode nascer. `chao` = as peças de chão do térreo que não são rua, na ordem delas. */
 export interface TerrenoDoCampo {
   readonly largura: number
   readonly altura: number
   readonly chao: readonly FloorPiece[]
+  /** O que o campo respeita além do que já segura a casa (`obstaculosDoCampo`). */
+  readonly barrado: Barrado
 }
 
 export interface CenaDaCidade {

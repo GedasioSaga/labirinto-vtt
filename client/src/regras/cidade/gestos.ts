@@ -4,6 +4,7 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import { arredoresMudaram, type GestoDosArredores } from './arredores'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
@@ -33,7 +34,7 @@ export type GestoDoBairro =
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDosArredores
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
 
@@ -148,6 +149,7 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
   switch (gesto.tipo) {
     case 'contornar': return contornar(cena, gesto)
     case 'apagarCasas': return apagarCasas(cena, gesto.casas)
+    case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':
     case 'mudarRua':
     case 'apagarRua':
