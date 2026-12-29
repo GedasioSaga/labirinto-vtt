@@ -1,0 +1,156 @@
+/**
+ * OS BLOCOS DE ESCOLHAS do cartão "A cidade": três ou quatro controles à vista, o resto atrás de "Mais escolhas" e o botão
+ * que volta tudo ao de fábrica. Serve às escolhas da cidade e às do estilo das casas. A semente e a receita moram aqui.
+ */
+import { DO_PLANO } from '../ilhas/planoDasIlhas.js'
+import { ESCOLHAS, maximoDaEscolha, valorDaEscolha } from './escolhas.js'
+
+const SETA = 'm6 9 6 6 6-6'
+const NOMES = { murada: 'Por dentro da cidade', costeira: 'Costa e porto', arquipelago: 'Ilhas' }
+/** O que muda o desenho das ilhas no mar: a planta por cima do mapa mostra na hora. */
+const NA_PLANTA = [...DO_PLANO, 'semCasa']
+const SOLTOU = ['pointerup', 'pointercancel', 'blur']
+
+export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, medida, liga }) {
+  /** Os blocos que ele deixou abertos: trocar de cartão não fecha. */
+  const abertos = new Set()
+  return { bloco, daCidade, semente, comNome }
+
+  /** A faixa só diz as duas pontas; aqui ela ganha o nome por cima. */
+  function comNome(nome, campo) {
+    campo.prepend(el('p', { className: 'gr-campo__rot' }, nome))
+    return campo
+  }
+
+  /**
+   * `gestos(item)`: `{ ler, clicar, anda, para }`. `vale` diz se o bloco tem o que escolher agora: `antes` fica sempre à
+   * vista, o resto some.
+   */
+  function bloco({ id, nome, itens, gestos, mudou, deFabrica, vale = () => true, antes = [], depois = [] }) {
+    const controles = (quais) => quais.map((item) => controle(item, gestos(item)))
+    const resto = el('div', { className: 'bloco__resto', id: `resto-${id}` }, controles(itens.filter((i) => !i.aVista)))
+    const mais = el('button', { type: 'button', className: 'bloco__mais', 'aria-controls': resto.id, onclick: abrirOuFechar }, icone(SETA), el('span'))
+    const voltar = el('button', { type: 'button', className: 'bloco__voltar', onclick: deFabrica }, 'Voltar ao de fábrica')
+    const dentro = el('div', { className: 'bloco__resto' }, controles(itens.filter((i) => i.aVista)), el('div', { className: 'bloco__pe' }, mais, voltar), resto, depois)
+    mostrar()
+    aoAcertar(() => {
+      dentro.hidden = !vale()
+      voltar.disabled = !mudou()
+    })
+    return el('section', { className: 'bloco', 'aria-label': nome }, el('h3', { className: 'bloco__nome' }, nome), antes, dentro)
+
+    function abrirOuFechar() {
+      if (!abertos.delete(id)) abertos.add(id)
+      mostrar()
+    }
+    function mostrar() {
+      const aberto = abertos.has(id)
+      resto.hidden = !aberto
+      mais.setAttribute('aria-expanded', String(aberto))
+      mais.lastChild.textContent = aberto ? 'Menos escolhas' : 'Mais escolhas'
+    }
+  }
+
+  function controle(item, { ler, clicar, anda, para }) {
+    const mesmo = (v) => v
+    if (item.controle === 'opcoes') return opcoes(item.nome, item.itens, ler, clicar)
+    if (item.controle === 'liga') return liga(item.nome, item.ajuda, ler, clicar)
+    if (item.controle === 'cor') return cores(item, { ler, clicar, anda, para })
+    if (item.controle === 'faixa') return comNome(item.nome, faixa(item.nome, item.menos, item.mais, ler, mesmo, anda, para))
+    // O teto pode depender das outras escolhas, e a alça precisa dele antes do valor.
+    let alca = null
+    aoAcertar(() => { if (item.maximo) alca.max = String(maximoDaEscolha(item, mesa.estado)) })
+    const campo = medida(item.nome, item.min, item.max, item.passo, item.dizer, ler, mesmo, anda, para)
+    alca = campo.querySelector('input')
+    return campo
+  }
+
+  /** Três tintas prontas e uma livre. */
+  function cores(item, { ler, clicar, anda, para }) {
+    const daLista = () => item.itens.find(([v]) => v === ler())
+    const nome = el('output')
+    const caixa = grupo(item.nome, item.itens, ler, clicar, (valor) => {
+      const tinta = el('i')
+      tinta.style.background = item.itens.find(([v]) => v === valor)[2]
+      return tinta
+    }, 'cores')
+    ;[...caixa.children].forEach((b, i) => Object.assign(b, { className: 'cor', title: item.itens[i][1], ariaLabel: item.itens[i][1] }))
+    const livre = el('input', { type: 'color', className: 'cor cor--livre', title: 'Outra cor', 'aria-label': `${item.nome}: outra cor` })
+    livre.addEventListener('input', () => anda(livre.value))
+    livre.addEventListener('change', () => para(livre.value))
+    aoAcertar(() => {
+      nome.textContent = daLista() ? daLista()[1] : 'Livre'
+      livre.dataset.escolhida = String(!daLista())
+      if (document.activeElement !== livre) livre.value = daLista() ? daLista()[2] : ler()
+    })
+    return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, item.nome, nome), el('div', { className: 'linha-das-cores' }, caixa, livre))
+  }
+
+  /** As escolhas do tipo que está na mesa. */
+  function daCidade() {
+    const { id } = mesa.tipo()
+    const itens = ESCOLHAS[id]
+    if (!itens.length) return []
+    return [bloco({
+      id, nome: NOMES[id], itens, gestos: naCidade,
+      mudou: () => Boolean(mesa.estado.jeito),
+      deFabrica: () => {
+        montando()
+        mesa.mudar('cidade', 0, { fabrica: true })
+      },
+    })]
+  }
+
+  /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o controle parecia não ter feito nada. */
+  function montando() {
+    if (mesa.estado.agua) mesa.dizer('Montando a cidade...')
+  }
+
+  function naCidade(item) {
+    const naPlanta = mesa.tipo().id === 'arquipelago' && NA_PLANTA.includes(item.id)
+    const muda = (v) => ({ jeito: { [item.id]: v } })
+    const ler = () => valorDaEscolha(item, mesa.estado, mesa.planta ? mesa.planta.jeito : mesa.estado.jeito)
+    const clicar = (v) => {
+      if (item.quando === 'monta') montando()
+      if (naPlanta) mesa.mostrarPlanta({ [item.id]: v })
+      mesa.mudar('cidade', 0, muda(v))
+    }
+    if (!naPlanta) return { ler, clicar, anda: (v) => mesa.experimentar('cidade', 0, muda(v)), para: (v) => mesa.firmar('cidade', 0, muda(v)) }
+    return {
+      ler, clicar, para: clicar,
+      anda(v) {
+        mesa.mostrarPlanta({ [item.id]: v })
+        // Quem volta ao valor de antes solta sem `change`: a planta sairia da tela só no gesto seguinte.
+        const alca = document.activeElement
+        for (const soltou of SOLTOU) alca.addEventListener(soltou, () => { if (Number(alca.value) === valorDaEscolha(item, mesa.estado)) mesa.largarPlanta() }, { once: true })
+      },
+    }
+  }
+
+  function semente() {
+    const campo = el('input', { type: 'text', className: 'gr-texto', id: 'semente', spellcheck: false, autocomplete: 'off', 'aria-describedby': 'nota-da-semente' })
+    let mostrada = null
+    aoAcertar(() => {
+      if (mesa.estado.semente === mostrada) return
+      mostrada = mesa.estado.semente
+      campo.value = String(mostrada)
+    })
+    const montar = () => { if (mesa.montarReceita(campo.value)) mostrada = null }
+    campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') montar() })
+    const copiar = async () => {
+      campo.value = mesa.receita()
+      campo.select()
+      try {
+        await navigator.clipboard.writeText(campo.value)
+        mesa.dizer('Receita copiada. Cole no campo da semente para ter esta cidade de volta.')
+      } catch {
+        mesa.dizer('A receita está no campo da semente. Aperte Ctrl+C para copiar.')
+      }
+    }
+    return el('section', { className: 'bloco', 'aria-label': 'Semente' },
+      el('label', { className: 'bloco__nome', htmlFor: 'semente' }, 'Semente'),
+      el('div', { className: 'linha-da-semente' }, campo, el('button', { type: 'button', className: 'gr-bt', onclick: montar }, 'Montar')),
+      el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: copiar }, 'Copiar a receita da cidade'),
+      el('p', { className: 'gr-nota', id: 'nota-da-semente' }, 'A mesma semente com as mesmas escolhas faz a mesma cidade. A receita guarda as duas numa linha; o que você mudou à mão no mapa não vai nela.'))
+  }
+}
