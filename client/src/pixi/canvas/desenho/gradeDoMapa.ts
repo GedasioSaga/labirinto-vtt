@@ -5,7 +5,7 @@ import { CAMPO_VAZIO, type CampoDaBatalha, campoDoMestre } from '../../../lib/ba
 import { cartaDaVez } from '../../../lib/batalha/turnos'
 import { muralhasDasZonas } from '../../../lib/batalha/zona'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
-import { computeAlignedGridLines, type GridAlignResult } from '../../../lib/gridAlign'
+import { computeAlignedGridLines, semLinhaNaBeira, type GridAlignResult } from '../../../lib/gridAlign'
 import { visibleRegions, visibleWalls } from '../../../lib/layers'
 import { fundoGrande } from '../../../regras/fundosGrandes'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../../stores/adventureStore'
@@ -119,7 +119,8 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
       // imagem" muda de aparência.
       // Quadrada: cada linha no pixel físico, `lineWidth` em px de tela.
       const pixel = pixelGrid(ctx.camera.scale, ctx.app.renderer.resolution, map.gridSettings.lineWidth)
-      drawGrid(ctx.gridGraphics, computeAlignedGridLines(map.grid, map.gridOffset ?? { x: 0, y: 0 }, viewport), viewport, lineSettings, pixel)
+      const linhas = computeAlignedGridLines(map.grid, map.gridOffset ?? { x: 0, y: 0 }, viewport)
+      drawGrid(ctx.gridGraphics, ctx.exportScene === null ? linhas : semLinhaNaBeira(linhas, ctx.exportScene.viewport), viewport, lineSettings, pixel)
     }
     applyGridStyle()
   }
