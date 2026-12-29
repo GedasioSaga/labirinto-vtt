@@ -159,7 +159,7 @@
 - Módulo usado pelo jogador e que importa store leva a store junto para a página do jogador. Os de hoje:
   - `drawTexturas.ts` → `chaoLeveStore`;
   - `pilhaDeCamadas.ts` → `telhadosNoEditor`;
-  - `cameraDaBatalha.ts` → `batalha/miraNoMapa`. Toda câmera que ele põe passa por `levar`: `mexeram` compara as câmeras desde `aVezTrocou`, e o gesto do usuário nesse meio tempo ganha da ficha da vez e da mira (B37, `cameraDaBatalha.b37.test.ts`).
+  - `cameraDaBatalha.ts` → `batalha/miraNoMapa`. Toda câmera que ele põe passa por `levar`: `mexeram` compara as câmeras desde `aVezTrocou`, e o gesto do usuário nesse meio tempo ganha da ficha da vez e da mira (B37, `cameraDaBatalha.b37.test.ts`). `trazerQuemCaiu` traz a ficha que a caixa "Você caiu" cobriria, seja de quem for a vez (B44).
 - Não acrescente store do mestre a um módulo que o jogador usa.
 - Daqui para `net/` e `player/` só existem os de hoje: `net/fechaduraDoMestre` (hoje em `canvas/ponteiro/duploClique.ts`), `player/tokenGlide` e `player/edgeFollow`, mais o tipo `FantasmaDeTeste` de `net/visaoDeTeste/tipos` (só `import type`). Não crie novos.
 

@@ -68,7 +68,7 @@ export interface EfeitoDeOutraVersao {
  * Os tipos que esta tela sabe tocar e anunciar. O tipo novo do motor entra aqui junto com o desenho dele; até lá, não entra
  * na fila (sem "NaN" no fim do `tocar`) nem no anúncio. O `satisfies` recusa nome que não é tipo da união.
  */
-const TIPOS_TOCAVEIS = { golpe: true, reacao: true, dano: true, judge: true, transformacao: true, forma: true, selo: true, teste: true } satisfies Partial<Record<EfeitoDaBatalha['tipo'], true>>
+const TIPOS_TOCAVEIS = { golpe: true, reacao: true, dano: true, cura: true, judge: true, transformacao: true, forma: true, selo: true, teste: true } satisfies Partial<Record<EfeitoDaBatalha['tipo'], true>>
 
 /** Um efeito que esta tela sabe tocar. */
 export type EfeitoTocavel = Extract<EfeitoDaBatalha, { tipo: keyof typeof TIPOS_TOCAVEIS }>
@@ -93,6 +93,8 @@ export function anuncioDoEfeito(efeito: EfeitoDaBatalha | EfeitoDeOutraVersao, n
       const palavra = palavraDoDano(efeito.saida)
       return `${nomeDe(efeito.tokenId)}: ${palavra === null ? '' : `${palavra.toLowerCase()}, `}${formatarNumero(efeito.valor)} de dano`
     }
+    case 'cura':
+      return `${nomeDe(efeito.tokenId)}: recuperou ${formatarNumero(efeito.valor)} de vida`
     case 'judge':
       return 'O Judge ergue a carta: jogada desfeita'
     // F3 (fatia T): o texto da região viva (a animação toca em `EfeitosDaBatalha`).

@@ -83,11 +83,21 @@ function juntarNotas(notas: readonly (string | null)[]): string | null {
   return ficam.length === 0 ? null : ficam.join(' ')
 }
 
+const FORCOU = '(o mestre forçou)'
+
 /** O mestre forçou: o que faltava vai à nota; as perguntas sem resposta também foram puladas. */
 function forcado(av: AvaliacaoDosRequisitos): ResultadoDoPortao {
   const pulou = av.veredito !== 'cumpre'
-  const nota = !pulou ? null : av.faltas.length > 0 ? fraseDoForcado(av.faltas) : '(o mestre forçou)'
+  const nota = !pulou ? null : av.faltas.length > 0 ? fraseDoForcado(av.faltas) : FORCOU
   return { tipo: 'passa', avaliacao: av, gastos: av.gastos, nota: juntarNotas([nota, av.declarados.length > 0 ? fraseDoDeclarado(av.declarados) : null]) }
+}
+
+/**
+ * B36: a nota do portão para quem não lê a ficha de NPC: que o mestre forçou, sem o que faltava nem o texto do requisito. Só o forçado passa
+ * sem cumprir.
+ */
+export function notaPublicaDoPortao({ nota, avaliacao }: Extract<ResultadoDoPortao, { tipo: 'passa' }>): string | null {
+  return nota !== null && avaliacao.veredito !== 'cumpre' ? FORCOU : null
 }
 
 function daPergunta(pergunta: PerguntaDosRequisitos, av: AvaliacaoDosRequisitos): ResultadoDoPortao {

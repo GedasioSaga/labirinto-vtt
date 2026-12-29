@@ -92,6 +92,20 @@ export function versaoAcesa(tipo: TipoMobilia | undefined, versao: string | unde
   return emVigor !== undefined && VERSOES_ACESAS.has(emVigor)
 }
 
+/** Daqui para cima a luz tem a força que o mestre pôs; daqui para baixo ela desce mais devagar, até o mínimo que ainda se vê. */
+const FORCA_FIEL_DESDE = 0.5
+const FORCA_MINIMA_A_VISTA = 0.3
+
+/**
+ * D33 (29/12/2026): a força como o olho a vê. Em 10% a luminária parecia apagada: no chão claro, um décimo do brilho some.
+ * Só o brilho e a luz do mapa passam por aqui; o número gravado, o alcance e a velocidade do que gira são os de sempre.
+ */
+export function forcaQueSeVe(forca: number): number {
+  if (forca >= FORCA_FIEL_DESDE) return forca
+  const daqui = (forca - FORCA_DAS_LUZES.minima) / (FORCA_FIEL_DESDE - FORCA_DAS_LUZES.minima)
+  return FORCA_MINIMA_A_VISTA + Math.max(0, daqui) * (FORCA_FIEL_DESDE - FORCA_MINIMA_A_VISTA)
+}
+
 function limitarForca(valor: unknown): number | undefined {
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return undefined
   const forca = Math.round(Math.min(FORCA_DAS_LUZES.maxima, Math.max(FORCA_DAS_LUZES.minima, valor)) * 100) / 100

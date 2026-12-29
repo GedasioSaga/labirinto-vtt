@@ -9,6 +9,7 @@ import { bonusDaBatalha, type SeloQueSoma } from '../../lib/batalha/selos'
 import type { CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
+import type { NoChao } from '../../pixi/impactoNasFichas'
 import { combateDoJogador } from './dadosDoMenu'
 import { nomeDaFicha, type MesaDoMestre } from './mesaDoMestre'
 
@@ -16,6 +17,26 @@ import { nomeDaFicha, type MesaDoMestre } from './mesaDoMestre'
  * A pergunta da queda ("Você caiu. Ativar X?") pronta para a tela: a do jogador lê o recorte dele, a do mestre lê a cena.
  * As duas saem da mesma conta (`tecnicaNaTela`), com as frases que a carta da habilidade usa. Puro.
  */
+
+/**
+ * Quem está no chão agora: a carta com a vida à vista em 0, menos quem segura a queda ("De pé"). A da vez vai à parte: a vez
+ * levanta a ficha que já estava a 0, mas quem cai na própria vez fica no chão, e quem viu a ficha cair foi o mapa. A ficha sem
+ * vida nesta tela (`null`) não entra: a tela não conta o que ela não sabe.
+ */
+export function quemEstaNoChao(
+  cartas: readonly { tokenId: string; bando?: unknown }[],
+  daVez: string | null,
+  vidaDe: (tokenId: string) => { atual: number; maximo: number } | null,
+  segura: (tokenId: string) => boolean,
+): NoChao {
+  const caidas = new Set<string>()
+  for (const { tokenId, bando } of cartas) {
+    if (bando !== undefined || segura(tokenId)) continue
+    const vida = vidaDe(tokenId)
+    if (vida !== null && vida.maximo > 0 && vida.atual <= 0) caidas.add(tokenId)
+  }
+  return { deitadas: [...caidas].filter((tokenId) => tokenId !== daVez).sort(), daVez: daVez !== null && caidas.has(daVez) ? daVez : null }
+}
 
 export interface TecnicaNaQueda {
   cartaoId: string

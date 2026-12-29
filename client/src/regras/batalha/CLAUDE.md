@@ -6,6 +6,7 @@ A conta que o host confere e que a tela do jogador (o app pela LAN e o site do L
   - `mudancaDoSelo(selo)`: o que o selo faz no alcance (a peça montada; sem ela, a condição pelo nome; o "só o nome" não lê nada);
   - `selosDoAlcance(selos, tokenId)`: os selos de quem age que mudam o alcance, sem corte. Quem chama: `lib/batalha/alcance/doGolpe.ts` (`mudancasDoAlcanceDeQuemAge`, a porta do host e do mestre) e `lib/batalha/daVista/cartas.ts` (o `alcance` de cada selo da carta, por `mudancaDoSelo`).
 - `selosDaCarta.ts`: `selosParaACarta(selos, teto)`, o corte dos selos da carta no fio. O selo que a tela confere (alcance, bloqueio, saída da reação) entra antes do teto de 8 e, com nome torto, vai com o nome limpo. Quem chama: `lib/batalha/daVista/cartas.ts` (`formaESelosDaCarta`).
+- `bloqueiosNaTela.ts` (B36): o "Não pode..." de cada selo como a tela dela o lê: a lista inteira do que ela já pode ler, senão `'incertos'`, e aí o botão fica aceso e o host responde. Quem chama: `lib/batalha/daVista/cartas.ts` e `net/batalha/estadoDaBatalhaNoFio.ts`.
 - `cortesDoDano.ts` (B33): quanto de um golpe chega: a marca, a guarda, o que anula, depois as %, depois os números (a marca e a guarda só a mira manda: o golpe já as resolveu antes). É a única conta: o golpe (`stores/batalha/doGolpe/acertoNoAlvo.ts`), a mira (`components/batalha/doMenu/cortesNaMira.ts`), o robô (`lib/treino/roboEsperto.ts`) e o boneco (`lib/condicoes/ensaio.ts`) chamam daqui.
 - `regraDaFicha.ts`: a condição cuja regra mora numa técnica (criada nela, ajustada só nela ou "só o nome"). `regraDaFichaNaTela` diz o que vai a quem olha (o "Anula o dano" e o dano dela, se ele lê aquela ficha; senão `'incerta'`), também quando só o número é da técnica ou a criada mudou depois de posta (a marca com regra própria e toda guarda são sempre `'incerta'`), e `regraDaFichaLida` confere o que chegou. Quem chama: `lib/batalha/daVista/cartas.ts` (`seloNaCarta`) e `net/batalha/estadoDaBatalhaNoFio.ts` (`lerSeloVisto`); quem usa é a mira (`components/batalha/doMenu/cortesNaMira.ts`).
 - `reacao.ts`:
@@ -22,7 +23,7 @@ A conta que o host confere e que a tela do jogador (o app pela LAN e o site do L
 - Os testes (`*.test.ts`) ficam fora do muro: eles montam o host de verdade e a tela de verdade.
 
 ## Pegadinhas
-- O jogador só recebe a carta pelo fio: nome do selo, `alcance` já lido, `criada` (a regra da criada volta na tela por `cartasComAsCriadas`). O "só o nome" (`semRegra`), a própria e a variação vão só como `regraDaFicha` (o que a mira usa): no resto a tela lê esses pelo nome. Mudar isso é mexer em `net/protocoloDaBatalha.ts` (as partes em `net/batalha/`).
+- O jogador só recebe a carta pelo fio: nome do selo, `alcance` já lido, `criada` (a regra da criada volta na tela por `cartasComAsCriadas`). O "só o nome" (`semRegra`), a própria e a variação vão como `regraDaFicha` (o que a mira usa) e `bloqueios` (o que ela não pode fazer): no resto a tela lê esses pelo nome. Mudar isso é mexer em `net/protocoloDaBatalha.ts` (as partes em `net/batalha/`).
 - Mais de 8 selos que a tela confere na mesma ficha ainda passam do teto do fio.
 - O host confere o custo que a tela confirma (`motivoDaReacaoComTecnica`); a caixa usa o custo da ficha. Por isso o portão não usa a lista da caixa.
 

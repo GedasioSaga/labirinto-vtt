@@ -1106,8 +1106,8 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       puxa({ ctrl: true })
       expect(paredes()).toEqual([[192, 128, 437, 128], [448, 136, 448, 376]])
 
-      const contorno = (fim: Point, teclas: Teclas = {}): void => {
-        act(() => prepara(mapa([])))
+      const contorno = (fim: Point, teclas: Teclas = {}, doMapa: Wall[] = []): void => {
+        act(() => prepara(mapa([], doMapa)))
         act(() => useMapStore.setState({ camera: { x: 0, y: 0, scale: 1.74 }, activeTool: 'roomFree', roomFreeKind: 'parede', roomFreeRounded: false }))
         for (const p of [{ x: 128, y: 128 }, { x: 448, y: 128 }, { x: 448, y: 384 }, { x: 128, y: 384 }]) {
           ponteiro('pointerdown', p)
@@ -1124,6 +1124,12 @@ describe('PixiCanvas — guias ao desenhar (pedido 3, fatia 4)', () => {
       expect(paredes()).toEqual([[128, 128, 448, 128], [448, 128, 448, 384], [448, 384, 128, 384], [128, 384, 128, 128]])
       contorno({ x: 128, y: 139 }, { ctrl: true })
       expect(paredes().at(-1)).toEqual([128, 384, 128, 139])
+      // D33: a parede que aponta para o MEIO do lado cresce até ele; com o Ctrl num canto do lado, fica como estava.
+      const aponta = solta('aponta', 40, 260, 120, 260)
+      contorno({ x: 128, y: 139 }, {}, [aponta])
+      expect(paredes()[0]).toEqual([40, 260, 128, 260])
+      contorno({ x: 128, y: 139 }, { ctrl: true }, [aponta])
+      expect(paredes()[0]).toEqual([40, 260, 120, 260])
     })
 
     // O canto de uma parede à vista com uma escondida mostraria onde ela está (`lib/encostoSemSegredo.ts`).

@@ -76,6 +76,10 @@ function lerEfeito(value: unknown): EfeitoParaJogador | 'desconhecido' | null {
       if (!textoAte(tokenId, 1, ID_DA_BATALHA_MAX) || !inteiroAte(valor, 0, DANO_MAX) || saida === null) return null
       return { seq, tipo: 'dano', tokenId, valor, saida }
     }
+    case 'cura': {
+      const { tokenId, valor } = value
+      return textoAte(tokenId, 1, ID_DA_BATALHA_MAX) && inteiroAte(valor, 1, DANO_MAX) ? { seq, tipo: 'cura', tokenId, valor } : null
+    }
     case 'judge':
       // F3 (fatia J): um gesto só por enquanto; outro valor é forjado.
       return value.gesto === 'carta' ? { seq, tipo: 'judge', gesto: 'carta' } : null
