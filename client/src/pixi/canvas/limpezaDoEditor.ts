@@ -16,7 +16,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     redrawFantasmaRef, redrawJudgeRef, redrawTokensRef, resetZoomRequestRef } = ctx
   const { aguaDoMapa, areiaDoFundo, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, estrelasDosItens,
-    fantasmaRenderer, fogos, trensNoMapa, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDosTrilhos, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
+    fantasmaRenderer, fogos, trensNoMapa, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
     avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, prediosNoEditor, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
@@ -131,6 +131,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   desenhoDoAbismo.destroy()
   gestoDaAgua.destruir()
   gestoDosTrilhos.destruir()
+  gestoDoBairro.destruir()
   // Poças: as assinaturas das stores saem com o editor.
   pocasNoEditor.destruir()
   // Gás pintado: a assinatura da store e o relógio do gás saem com o editor.

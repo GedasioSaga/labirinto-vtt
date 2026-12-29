@@ -110,6 +110,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // As bordas vivas (itens 6 e 7, `pixi/bordas/bordasNoEditor.ts`), por cima delas e coladas nos carimbos: contam como Terreno.
   faixa('sombrasDoChao', [], FIXA),
   faixa('bordasDoMapa', [], ['terreno']),
+  // CIDADE (P30, `pixi/cidade/cidadeNoMapa.ts`): a terra pisada e os fundos das casas, embaixo de quem anda.
+  faixa('cidadeQuintal', [], ['terreno']),
   faixa('carimbos', ['carimbo'], ['terreno']),
   // `drawWalls` recebe TODAS as paredes visíveis, com porta ou sem: as portas também desenham aqui.
   faixa('wallsGraphics', ['parede'], ['paredes', 'portas']),
@@ -147,6 +149,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('genteDaVida', [], FIXA),
   // TREM (28/12/2026, `pixi/ferrovia/trensNoMapa.ts`): os vagões, por cima dos trilhos e embaixo das fichas, que vão em cima deles. Fixa.
   faixa('trensDoMapa', [], FIXA),
+  // CIDADE (P30): os telhados das casas leves. Embaixo das fichas do editor: o mestre não perde ninguém de vista.
+  faixa('cidadeTelhados', [], ['telhados']),
   // COPAS (22/12/2026, item 20, `pixi/copas/carimbosComCopas.ts`): a copa da árvore por cima dos móveis, das paredes e da gente.
   faixa('copasDoMapa', [], ['terreno']),
   // MODO BATALHA (B5): a grade de batalha por cima da planta e abaixo de nomes,
@@ -233,6 +237,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // TRILHOS (28/12/2026): como no editor, por cima da água e do abismo, com a máscara do conhecido.
   faixa('trilhosMask', [], ['terreno'], SOB),
   faixa('trilhosContainer', [], ['terreno'], SOB),
+  // CIDADE (P30): os fundos das casas que ela conhece, com a máscara do conhecido.
+  faixa('cidadeQuintalMask', [], ['terreno'], SOB),
+  faixa('cidadeQuintal', [], ['terreno'], SOB),
   // O CLARO DA JANELA (22/12/2026, item 13, `player/vista/clarosDasJanelasNaCena.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelasMask', [], ['chao'], SOB),
   faixa('claroDasJanelas', [], ['chao'], SOB),
@@ -316,6 +323,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // cobrindo o pilar de dentro dela). Só na tela do jogador; no editor ficam com os objetos. Fixa: fora das camadas.
   faixa('construcoes', [], FIXA, SOBRE),
   faixa('farLights', ['luz'], ['iluminacao'], SOBRE),
+  // CIDADE (P30): o telhado da casa leve que ela conhece, inteiro por cima da névoa, como a construção.
+  faixa('cidadeTelhados', [], ['telhados'], SOBRE),
   faixa('roofCut', ['telhado'], ['telhados'], SOBRE),
   faixa('roofs', ['telhado'], ['telhados'], SOBRE),
   faixa('peekedRoofs', ['telhado'], ['telhados'], SOBRE),

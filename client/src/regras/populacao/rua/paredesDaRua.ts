@@ -10,6 +10,7 @@ import { movelServe } from '../../../lib/vida/jeitos/moveis'
 import type { Ponto } from '../../../lib/vida/tipos'
 import type { MapData, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../interior/rentesAoPiso'
+import { casaLeveNoPonto, casasDoMapa, comAsCasasDeParede } from '../../cidade/paredes'
 import { paredesComVaoDasPortas } from '../../vaoDaPorta'
 
 /*
@@ -98,10 +99,11 @@ export function comOsMoveis(base: readonly Wall[], map: MapData, piso: number): 
 /** As paredes do piso para a gente da rua e das Salas. O que não muda nenhuma delas (arrastar uma cadeira) devolve a MESMA lista. */
 export function paredesDaRua(map: MapData, piso: number): Wall[] {
   const abismos = abismosDoMapa(map)
-  const chave = [map.walls, map.props, map.grid, map.carimbos, abismos, map.barranco, ...olhosDosJogadores(map)]
+  const chave = [map.walls, map.props, map.grid, map.carimbos, abismos, map.barranco, casasDoMapa(map), ...olhosDosJogadores(map)]
   const pronta = guardadas.find((g) => g.piso === piso && g.chave.every((v, i) => v === chave[i]))
   if (pronta !== undefined) return pronta.paredes
-  const base = paredesDoNpc(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismos)
+  // A gente contorna a casa leve do bairro como contorna a parede.
+  const base = paredesDoNpc(comAsCasasDeParede(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), map, piso, null), map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismos)
   const barranco = segmentosQueSeguram(geosDoBarranco(map.barranco, piso, map.grid)).map((s, i): Wall => ({
     id: `barranco:${i}`, x1: s.ax, y1: s.ay, x2: s.bx, y2: s.by, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }),
   }))
@@ -122,7 +124,8 @@ export function paredesEmCimaDe(map: MapData, piso: number, p: Ponto): readonly 
   const todas = paredesDoNpc(SEM_PAREDES, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismos)
   const seguram = paredesDoNpc(SEM_PAREDES, map.props, map.grid, piso, p, map.carimbos, abismos)
   const moveis = moveisDaRua(map, piso).flatMap((o) => (pontoNoObstaculo(o, p) ? o.paredes : []))
-  if (todas === seguram) return moveis
+  const casa = piso === 0 ? (casaLeveNoPonto(map, p)?.paredes ?? SEM_PAREDES) : SEM_PAREDES
+  if (todas === seguram) return casa.length === 0 ? moveis : [...moveis, ...casa]
   const ficam = new Set(seguram)
-  return [...todas.filter((w) => !ficam.has(w)), ...moveis]
+  return [...todas.filter((w) => !ficam.has(w)), ...moveis, ...casa]
 }

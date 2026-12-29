@@ -15,6 +15,7 @@ import { mesmasPastilhas, type PastilhasDasFichas } from '../lib/condicoes/pasti
 import { mesmasAurasDasFormas } from '../lib/batalha/transformacao'
 import type { TipoDeAura } from '../lib/auras'
 import { ehConstrucao } from '../lib/mobilia/construcoes'
+import { pecasQueSairam } from '../lib/nevoa/ruaEmTrechos'
 import type { HostMessage } from './protocol'
 import type { PlayerViewContent } from './viewPatch'
 import type { PlayerMemory } from './memoriaNoHost'
@@ -236,13 +237,13 @@ export function samePlan(a: PlanMemory, b: PlanMemory): boolean {
     if (left.size !== right.size) return false
     for (const [id, item] of left) if (right.get(id) !== item) return false
     return true
-  }) && sameConstrucoes(a.construcoes, b.construcoes)
+  }) && mesmosOpcionais(a.construcoes, b.construcoes) && mesmosOpcionais(a.casas, b.casas) && mesmosOpcionais(a.quintal, b.quintal)
 }
 
-/** CONSTRUÇÕES lembradas (12/11/2026, campo opcional da planta): ausente conta como vazio. */
-function sameConstrucoes(a: PlanMemory['construcoes'], b: PlanMemory['construcoes']): boolean {
-  const left = a ?? new Map()
-  const right = b ?? new Map()
+/** Os campos opcionais da planta (construções, casas do bairro e os fundos delas): ausente conta como vazio. */
+function mesmosOpcionais<T>(a: ReadonlyMap<string, T> | undefined, b: ReadonlyMap<string, T> | undefined): boolean {
+  const left = a ?? new Map<string, T>()
+  const right = b ?? new Map<string, T>()
   if (left.size !== right.size) return false
   for (const [id, item] of left) if (right.get(id) !== item) return false
   return true
@@ -302,7 +303,7 @@ export function planOfSent(map: MapData, sent: MapData): PlanMemory {
   }
   return {
     walls: paredesQueSairam(comOVaoQueSaiu(map.walls, sent.walls), sent.walls),
-    floor: keep(map.floor, sent.floor),
+    floor: new Map(pecasQueSairam(map, sent.floor).map((f) => [f.id, f])),
     regions: keep(map.regions, sent.regions),
     drawings: keep(map.drawings, sent.drawings),
     markers: keep(map.markers, sent.markers),
@@ -311,6 +312,9 @@ export function planOfSent(map: MapData, sent: MapData): PlanMemory {
     pins: keep(map.pins ?? [], sent.pins ?? []),
     // CONSTRUÇÕES (12/11/2026): a que saiu no recorte fica lembrada, como o telhado.
     construcoes: keep(map.props.filter((p) => ehConstrucao(p.mobilia)), sent.props),
+    // CIDADE (P30): o que saiu já é o que ela viu.
+    ...(sent.casasVistas === undefined ? {} : { casas: new Map(sent.casasVistas.map((c) => [c.id, c])) }),
+    ...(sent.quintalVisto === undefined ? {} : { quintal: new Map(sent.quintalVisto.map((b) => [b.id, b])) }),
   }
 }
 

@@ -66,6 +66,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // ÁGUA: a prévia do ponto a ponto vai até o ponteiro ocioso.
     if (useMapStore.getState().activeTool === 'agua') ctx.gestoDaAgua.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'trilhos') ctx.gestoDosTrilhos.pairar(worldPoint)
+    if (useMapStore.getState().activeTool === 'bairro') ctx.gestoDoBairro.pairar(worldPoint)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
     const hover = ctx.resolveHoverAtIdle(worldPoint)
@@ -527,6 +528,11 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   if (ctx.gesto.mode === 'painting-trilhos') {
     // Ctrl: o traço à mão sai reto, como o do rio.
     ctx.gestoDosTrilhos.mover(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
+    return
+  }
+
+  if (ctx.gesto.mode === 'painting-bairro') {
+    ctx.gestoDoBairro.mover(ctx.toWorldPoint(event.global.x, event.global.y))
     return
   }
 

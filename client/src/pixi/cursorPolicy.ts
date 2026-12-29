@@ -112,6 +112,7 @@ export type GestureMode =
   // Água: o traço do rio ou o contorno do lago e do mar.
   | 'painting-agua'
   | 'painting-trilhos'
+  | 'painting-bairro'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): o pincel que leva a zona às salas tocadas.
@@ -262,6 +263,8 @@ const CREATION_TOOLS = new Set<DrawingTool>([
   'agua',
   // Trilhos: idem.
   'trilhos',
+  // Bairro: o arrasto contorna, o clique escolhe ou põe uma quina.
+  'bairro',
   // Poça: o clique põe, o arrasto abre o raio.
   'poca',
   // Gás: o pincel pinta casas.
@@ -393,6 +396,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-abismo':
     case 'painting-agua':
     case 'painting-trilhos':
+    case 'painting-bairro':
     case 'painting-poca':
     case 'painting-gas':
     case 'painting-zona':

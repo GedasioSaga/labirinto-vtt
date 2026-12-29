@@ -89,6 +89,7 @@ import { apagarOTrilho } from '../stores/mudarOsTrilhos'
 import { PocaControls } from './PocaControls'
 import { GasControls } from './GasControls'
 import { ZonaControls } from './gente/ZonaControls'
+import { CartaoDoBairro } from './cidade/CartaoDoBairro'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { CarimbosControls } from './CarimbosControls'
 import { PinControls } from './PinControls'
@@ -562,6 +563,9 @@ export function PropertiesPanel({
         </ToolPropertiesSection>
         <ToolPropertiesSection group="gas" groups={groups}>
           <GasControls />
+        </ToolPropertiesSection>
+        <ToolPropertiesSection group="bairro" groups={groups}>
+          <CartaoDoBairro />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="zona" groups={groups}>
           <ZonaControls />

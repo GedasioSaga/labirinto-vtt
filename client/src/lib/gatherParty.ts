@@ -3,6 +3,7 @@ import type { MapData, Token, Wall } from '../types/map'
 import { snapPointForTarget } from '../pixi/tokenInteraction'
 import { carrierIdOf } from './carry'
 import type { ChaoDaChegada } from './nevoa/chegadaDela'
+import { casaCobreOPonto, comAsCasasDeParede } from '../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { findTokenPath } from './collision'
 import { compileFloor } from './floorSdf'
@@ -121,12 +122,12 @@ export function seatChecker(map: MapData, movingTokenIds: ReadonlySet<string> = 
   const width = map.width * grid
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
-  const blocking = map.walls.filter((wall) => wall.blocksMove)
+  const blocking = comAsCasasDeParede(map.walls, map, 0, null).filter((wall) => wall.blocksMove)
   const taken = seatedTokens(map, movingTokenIds)
   return (p, size) => {
     if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) return false
     if (floor.bounds !== null && floor.sample(p.x, p.y) > 0) return false
-    if (!blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON)) return false
+    if (!blocking.every((wall) => distanceToSegment(p, wall) >= grid / 2 - WALL_INSIDE_EPSILON) || casaCobreOPonto(map, p)) return false
     return !overlapsSeated(taken, p, size, grid)
   }
 }
@@ -213,7 +214,7 @@ function seatFinder(
   const width = map.width * grid
   const height = map.height * grid
   const floor = compileFloor(chaoQueLimita(map))
-  const blocking = paredesComVaoDasPortas(map.walls).filter((wall) => wall.blocksMove)
+  const blocking = comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, 0, pin).filter((wall) => wall.blocksMove)
   const origin = snapPointForTarget('token', map.gridShape, pin.x, pin.y, grid)
   const originKey = `${Math.round(origin.x)}|${Math.round(origin.y)}`
 

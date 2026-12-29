@@ -11,9 +11,10 @@ import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { subtreeIds } from '../roomNesting'
-import { cortesPorLista } from './cortesDaZona'
+import { cidadeSemAsDaSecreta, cidadeSemOQueMora } from './cidadeEscondida'
+import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
-import { aguaMoraNaZona } from './moraNaZona'
+import { aguaMoraNaZona, reguaDaZona } from './moraNaZona'
 import { paredesSemAZona } from './paredesForaDaZona'
 import { activeConcealZones, isUsablePolygon, playerHiddenRings, roofRoomsOf, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, withoutSecretMark, type QuemVe } from './salaSecreta'
 import { salasSemAZona } from './salasForaDaZona'
@@ -154,7 +155,27 @@ export function semParedesDaCamadaEscondida(map: MapData): MapData {
     const ficam = paredes.filter((w) => camadas.jogadorVeItem('parede', w))
     return ficam.length === paredes.length ? paredes : ficam
   })
+  // CIDADE (P30): a casa leve é da camada dos telhados. Escondida dela, nenhuma segura.
+  const semCidade = map.cidade !== undefined && !contextoDeCamadas(dela).jogadorVe('telhados')
+  if (semCidade) return { ...map, walls, cidade: undefined }
   return walls === map.walls ? map : { ...map, walls }
+}
+
+/** CIDADE (P30): sem as casas que moram na zona oculta do térreo, a mesma conta do recorte (`cidadeEscondida.ts`). */
+function cidadeForaDaZona(map: MapData, piso: number): MapData['cidade'] {
+  if (map.cidade === undefined || piso !== 0) return map.cidade
+  const zonas = faseDasZonasOcultas({ map: mapaDoPiso(map, piso), revealedToPlayer: () => false })
+  if (zonas.zones.length === 0) return map.cidade
+  return cidadeSemOQueMora(map.cidade, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, reguaDaZona(zonas).mora, zonas.inConcealZone)
+}
+
+/** CIDADE (P30): sem as casas da sala secreta que continua fechada para `quem`. */
+function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }: QuemVe): MapData {
+  if (map.cidade === undefined || piso !== 0 || secretRoomsOf(map).length === 0) return map
+  const doPiso = mapaDoPiso(map, piso)
+  const abertas = new Set(salasSecretasPara(doPiso, olhos, descobertas).abertas.map((sala) => sala.id))
+  const cidade = cidadeSemAsDaSecreta(map.cidade, secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id)))
+  return cidade === map.cidade ? map : { ...map, cidade }
 }
 
 /**
@@ -181,6 +202,8 @@ export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
     // O pedido passa por aqui mais de uma vez (a sessão e o passo): o que já foi cortado volta igual.
     if (walls !== map.walls) paredesDoPasso.set(walls, { zonas: map.concealZones, porSalas: new WeakMap([[map.regions, new Map([[piso, walls]])]]) })
   }
+  const cidade = cidadeForaDaZona(map, piso)
+  if (cidade !== map.cidade) return { ...map, walls, cidade }
   return walls === map.walls ? map : { ...map, walls }
 }
 
@@ -224,7 +247,7 @@ export function comAsSecretasAbertas(map: MapData, piso: number, { olhos, descob
  */
 export function mapaDoPasso(map: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
   const piso = pisoDe(ficha)
-  const semOEscondido = semParedesDaZona(semORelevoEscondido(map, piso, quem), piso)
+  const semOEscondido = semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(map, piso, quem), piso, quem), piso)
   const walls = semAParedeSobEla(semOEscondido.walls, ficha)
   return comAsSecretasAbertas(walls === semOEscondido.walls ? semOEscondido : { ...semOEscondido, walls }, piso, quem)
 }

@@ -9,6 +9,7 @@ import { gravarJogadoresVistos, lerJogadoresVistos, registrarVistos, type Jogado
 import { reclaimText } from '../../lib/savedTable'
 import { tamanhoPadraoDaCena } from '../../lib/tamanhoAoEntrar'
 import { findTokenSpawn, tokenRadiusFor } from '../../lib/tokenPlacement'
+import { casaCobreOPonto, comAsCasasDeParede } from '../../regras/cidade/paredes'
 import { useLivroDaMesaStore } from '../../stores/livroDaMesaStore'
 import type { ToastExtras } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
@@ -121,10 +122,12 @@ export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
     const lado = tamanhoPadraoDaCena(map) ?? 1
     const radius = tokenRadiusFor(map.grid, lado)
     const meio = { x: (map.width * map.grid) / 2, y: (map.height * map.grid) / 2 }
+    // CIDADE (P30): a casa leve segura como parede, e ninguém nasce dentro dela.
+    const paredes = comAsCasasDeParede(map.walls, map, 0, null)
     faltam.forEach((personagem, i) => {
       // Um ao lado do outro, uma casa de distância, para não nascerem empilhados.
       const preferido = { x: meio.x + i * map.grid, y: meio.y }
-      const lugar = findTokenSpawn(preferido, map.walls, { radius }) ?? preferido
+      const lugar = findTokenSpawn(preferido, paredes, { radius, recusa: (p) => casaCobreOPonto(map, p) }) ?? preferido
       const token: Token = { id: crypto.randomUUID(), characterId: personagem.personagemId, name: personagem.nome, x: lugar.x, y: lugar.y, size: lado, image: null }
       deps.restoreToken?.(token)
       if (session !== null) void dispatch(session.assignToken(playerId, token.id))

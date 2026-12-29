@@ -368,6 +368,15 @@ export function hashDaCelula(ix: number, iy: number, semente: number): number {
   return (h >>> 0) / 4294967296
 }
 
+/** Com menos peças que isto, cada ponto pergunta a todas (a conta de sempre). A cidade tem centenas de ruas, e a volta inteira por ponto levava minutos. */
+const PECAS_PARA_REPARTIR = 24
+/** O lado do bloco da repartição, em casas. */
+const LADO_DO_BLOCO = 8
+/** A peça mais longe do bloco que isto (casas) fica fora da lista dele. */
+const ALCANCE_DO_BLOCO = 4
+/** O que o campo diz, no máximo, onde alguma peça ficou fora da lista: sempre menos que a distância certa, para o contorno não pular nada. */
+const TETO_DO_BLOCO = 3
+
 interface Entrada {
   peca: FloorPiece
   soma: boolean
@@ -375,6 +384,8 @@ interface Entrada {
   descarte: Bounds
   borda: number
 }
+
+const NENHUMA: readonly Entrada[] = []
 
 /** Uma pedra solta: centro e raio, em px de mundo. */
 interface Pedra {
@@ -424,23 +435,52 @@ function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: nu
   const fina = textura === 'grama' ? ONDA_FINA_DA_GRAMA : ONDA_FINA
   const comPedras = pedras && bordaMaxima > 0
 
+  const repartido = entradas.length >= PECAS_PARA_REPARTIR
+  const blocos = new Map<number, Entrada[]>()
+  const ladoDoBloco = LADO_DO_BLOCO * grid
+  const teto = TETO_DO_BLOCO * grid
+  const [blocoMinX, blocoMinY] = [Math.floor(caixa.minX / ladoDoBloco) - 1, Math.floor(caixa.minY / ladoDoBloco) - 1]
+  const colunasDeBlocos = Math.floor(caixa.maxX / ladoDoBloco) - blocoMinX + 2
+  if (repartido) {
+    const alcance = ALCANCE_DO_BLOCO * grid
+    for (const e of entradas) {
+      const [i0, i1] = [Math.max(blocoMinX, Math.floor((e.caixa.minX - alcance) / ladoDoBloco)), Math.min(blocoMinX + colunasDeBlocos - 1, Math.floor((e.caixa.maxX + alcance) / ladoDoBloco))]
+      for (let j = Math.floor((e.caixa.minY - alcance) / ladoDoBloco); j <= Math.floor((e.caixa.maxY + alcance) / ladoDoBloco); j += 1) {
+        for (let i = i0; i <= i1; i += 1) {
+          const k = (j - blocoMinY) * colunasDeBlocos + i - blocoMinX
+          const lista = blocos.get(k)
+          if (lista === undefined) blocos.set(k, [e])
+          else lista.push(e)
+        }
+      }
+    }
+  }
+  /** As peças que contam em volta do ponto, na ordem de sempre. Fora da área das peças, todas. */
+  const emVolta = (x: number, y: number): readonly Entrada[] => {
+    if (!repartido) return entradas
+    const i = Math.floor(x / ladoDoBloco) - blocoMinX
+    if (i < 0 || i >= colunasDeBlocos) return entradas
+    return blocos.get((Math.floor(y / ladoDoBloco) - blocoMinY) * colunasDeBlocos + i) ?? NENHUMA
+  }
+
   /** A forma limpa do material (sem borda nem pedras): é dela que as pedras se medem. */
   const limpa = (x: number, y: number): number => {
     let d = Infinity
-    for (const e of entradas) {
+    const daqui = emVolta(x, y)
+    for (const e of daqui) {
       const c = e.descarte
       const fora = x < c.minX || x > c.maxX || y < c.minY || y > c.maxY
       const p = fora ? Math.max(distanciaACaixa(e.caixa, x, y), FOLGA_DO_DESCARTE) : pieceDistance(e.peca, x, y)
       d = e.soma ? minSuave(d, p, fusao) : Math.max(d, -p)
     }
-    return d
+    return daqui.length === entradas.length ? d : Math.min(d, teto)
   }
 
   /** Quanto de borda vale perto do ponto: a da peça do material mais perto (cada traço tem a sua). */
   const bordaPerto = (x: number, y: number): number => {
     let melhor = Infinity
     let borda = 0
-    for (const e of entradas) {
+    for (const e of emVolta(x, y)) {
       if (!e.soma || e.borda === 0) continue
       const d = distanciaACaixa(e.caixa, x, y)
       if (d < melhor) {
@@ -527,11 +567,13 @@ function campoDoMaterial(floor: readonly FloorPiece[], textura: string, grid: nu
 
   const corpo = (x: number, y: number, alcance: number): number => {
     let d = Infinity
-    for (const e of entradas) {
+    const daqui = alcance < teto ? emVolta(x, y) : entradas
+    for (const e of daqui) {
       const ateACaixa = distanciaACaixa(e.caixa, x, y)
       const p = ateACaixa > alcance ? ateACaixa : pieceDistance(e.peca, x, y, alcance)
       d = e.soma ? minSuave(d, p, fusao) : Math.max(d, -p)
     }
+    if (daqui.length !== entradas.length) d = Math.min(d, teto)
     // Além do alcance a onda não muda nada para quem pergunta, e é a parte cara.
     return d > alcance ? d : d + onda(x, y)
   }
