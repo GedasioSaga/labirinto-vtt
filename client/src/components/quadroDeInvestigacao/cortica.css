@@ -82,6 +82,12 @@
   -webkit-user-drag: none;
 }
 
+/* As iniciais são tinta no papel, e não a cor viva da lista de fichas. */
+.qi-papel .lb-ficha__iniciais[data-tom] {
+  color: #4a3b2a;
+  font-size: inherit;
+}
+
 .qi-papel__legenda {
   display: -webkit-box;
   overflow: hidden;
@@ -95,7 +101,7 @@
 
 .qi-papel--bilhete {
   width: max(132px, 14.5cqw);
-  padding: 1.7cqw 1cqw 0.9cqw;
+  padding: 2.5cqw 1cqw 0.9cqw;
   background: linear-gradient(180deg, #f0dc94, #ecd482);
 }
 

@@ -9,7 +9,8 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  padding: max(12px, calc(var(--pp-faixa-fundo, 0px) + 8px)) 20px 12px;
+  /* À direita, os botões da tela dela (som, mão, zoom) ficam por cima: o quadro acaba antes deles. */
+  padding: max(12px, calc(var(--pp-faixa-fundo, 0px) + 8px)) 76px 12px 20px;
   background: rgba(9, 7, 5, 0.78);
   transition: opacity 180ms ease;
 }
@@ -161,14 +162,21 @@
   object-fit: contain;
 }
 
-.qj-perto__papel--foto > .lb-ficha__iniciais {
+.qj-perto__papel .lb-ficha__iniciais[data-tom] {
+  color: #4a3b2a;
+}
+
+.qj-perto__retrato .lb-ficha__iniciais[data-tom] {
+  font-size: inherit;
+}
+
+.qj-perto__papel--foto > .lb-ficha__iniciais[data-tom] {
   display: grid;
   place-items: center;
   width: min(420px, 100%);
   height: 260px;
   margin-bottom: 14px;
   background: #cfc5b1;
-  color: #4a3b2a;
   font-size: 64px;
 }
 

@@ -17,10 +17,10 @@ import './cortica.css'
 /** O barbante é desenhado nesta caixa, da mesma proporção da cortiça. */
 const LARGURA = 1600
 const ALTURA = 900
-const BARRIGA_MIN = 14
-const BARRIGA_MAX = 74
-/** Quanto o barbante cede por comprimento. */
-const PESO = 0.075
+const BARRIGA_MIN = 8
+const BARRIGA_MAX = 52
+/** Quanto o barbante cede por comprimento. Pouco: mais que isto e ele desce do alfinete por cima do que está escrito no papel. */
+const PESO = 0.042
 /** O passo do Alt com a seta. */
 const PASSO_DO_TECLADO = 20
 
