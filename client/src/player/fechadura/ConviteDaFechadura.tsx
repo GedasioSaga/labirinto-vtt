@@ -19,7 +19,7 @@ export function ConviteDaFechadura({ fechadura, falta, onTentar, onFechar }: Con
         {falta === null ? texto : `${texto} ${falta.texto}`}
       </span>
       {falta?.impede !== true && (
-        <button type="button" className="pp-notice__action pp-notice__action--primary" onClick={onTentar}>
+        <button type="button" className="pp-notice__action" onClick={onTentar}>
           Tentar abrir
         </button>
       )}
