@@ -58,6 +58,19 @@ antena parabólica. A cadeira giratória ganha a versão de couro azul com latã
 - **Antena giratória**: o prato dá uma volta em 24 segundos, com liga e desliga e velocidade. Na vista 3/4 ela fica parada.
 - **Tapete e bandeira**: a versão "Imagem sua" recebe a imagem do mestre, com zoom e enquadramento, como a pintura.
 
+## Como ficou
+
+- As 24 peças, com 2 a 4 versões cada, no grupo **Rádio e transmissão** do menu Objeto. As que já existiam e combinam
+  aparecem no mesmo grupo ou na busca dele.
+- A luz apagada, a peça quebrada, tombada ou caída não iluminam o mapa.
+- A imagem do mestre no tapete fica embaixo da mesa e das fichas, no editor e na tela da jogadora.
+- No Mobiliar, a **Sala de rádio** aparece pelo nome (rádio, transmissão, comunicações, telégrafo). Radiologia continua no hospital, e
+  depósito ou armazém de rádios, no depósito. A bancada vem com um ou dois operadores, o radar fica na parede defronte dela, e a mesa
+  de mapas com o tapete só entra a partir de umas 40 casas, para a sala pequena não entupir.
+- O desenho dos 670 objetos de antes não mudou um pixel (`pinturaDoMotor.test.ts`).
+- Ficou para um item novo a casca da base vista de fora: a torre-farol, o torreão, o poste com corrente, a trepadeira e a parede de
+  pedra branca com faixa.
+
 ## Referências
 
 Tudo é desenho nosso, por código. Das fontes saíram só medidas e o jeito das coisas: nenhuma imagem foi copiada, decalcada nem
