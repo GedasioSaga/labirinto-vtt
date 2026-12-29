@@ -144,7 +144,7 @@ describe('a caverna em 200 sementes', () => {
       const { map } = daSemente(semente)
       const [x, y, w, h] = [8 + Math.floor(sorte(semente, 10) * 36), 6 + Math.floor(sorte(semente, 11) * 26), 4 + Math.floor(sorte(semente, 12) * 5), 4 + Math.floor(sorte(semente, 13) * 5)]
       const pontos = ([[x, y], [x + w, y], [x + w, y + h], [x, y + h]] satisfies Ponto[]).map(px)
-      const comSala: MapData = { ...map, regions: [{ id: 'sala', points: pontos, tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { name: 'Sala' } }] }
+      const comSala: MapData = { ...map, regions: [{ id: 'sala', points: pontos, tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Sala' } }] }
       for (let k = 0; k < 12; k += 1) {
         const p = px([x + 0.1 + sorte(semente, k, 14) * (w - 0.2), y + 0.1 + sorte(semente, k, 15) * (h - 0.2)])
         expect(rochaNoPonto(comSala, p), `semente ${semente}`).toBe(false)
@@ -155,7 +155,7 @@ describe('a caverna em 200 sementes', () => {
       expect(visionSegments(map).length).toBe(trechosDaRocha(map).length)
     }
     // Nem o gesto escreve debaixo da Sala.
-    const comSala: MapData = { ...vazio(), regions: [{ id: 's', points: ([[20, 20], [26, 20], [26, 26], [20, 26]] satisfies Ponto[]).map(px), tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { name: 'Sala' } }] }
+    const comSala: MapData = { ...vazio(), regions: [{ id: 's', points: ([[20, 20], [26, 20], [26, 26], [20, 26]] satisfies Ponto[]).map(px), tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Sala' } }] }
     const cavado = fazer(fazer(comSala, 1, encherOResto).map, 1, (c) => cavar(c, [[10, 23], [36, 23]], 3)).map
     const leitura = lerBlocos(blocosDe(cavado))
     expect([celulaEm(leitura, 46, 46) === CHAO, celulaEm(leitura, 46, 46) === ROCHA, celulaEm(leitura, 30, 46) === CHAO, celulaEm(leitura, 30, 20) === ROCHA]).toEqual([false, false, true, true])

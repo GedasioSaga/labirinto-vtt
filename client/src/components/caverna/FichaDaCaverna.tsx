@@ -112,7 +112,7 @@ function CartaoDoModo({ modo, caverna }: { readonly modo: Exclude<ModoDaCaverna,
     <>
       <Cabeca titulo={modo === 'cavar' ? 'Cavar' : 'Encher'}>Vale para a próxima pincelada</Cabeca>
       <Pincel />
-      {modo === 'cavar' && pincel < LARGURA_DA_FICHA && <p className="lb-field__hint">Tão fino, sai só uma fresta: a luz passa, a ficha não.</p>}
+      {modo === 'cavar' && pincel < LARGURA_DA_FICHA && <p className="lb-field__hint">Tão fino, sai só uma fresta: a ficha passa, com o corpo por cima da pedra.</p>}
       <BeiraDoTraco />
       {modo === 'cavar' ? <RochaEmVolta caverna={caverna} /> : caverna !== undefined && <EncherOResto />}
       <p className="lb-field__hint">Ctrl+Z desfaz a pincelada inteira de uma vez.</p>

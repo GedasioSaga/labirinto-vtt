@@ -1,6 +1,5 @@
 /** Fatia da store do mapa: a caverna do andar em edição. A conta do gesto corre no editor (`pixi/cavernaNoEditor.ts`); aqui entra o resultado, num passo só do desfazer. */
-import { setSceneOffFloor } from '../../lib/mapFactory'
-import { cenaTemChao, foraDoChaoLivre } from '../../lib/offFloor'
+import { foraDoChaoLivre } from '../../lib/offFloor'
 import { encherOResto, type GestoFeito } from '../../regras/caverna/gestos'
 import { cavernaDoPiso, cenaDaCaverna, comACara, comOGesto, semACaverna, type CaraNova } from '../../regras/caverna/noMapa'
 import type { AparenciaDaCaverna } from '../../types/mapa/caverna'
@@ -18,13 +17,13 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
     porNaCaverna: (feito, nascer) => {
       const { map, pisoAtivo } = get()
       if (feito.caixa === null || terrenoBarrado()) return 'nada'
-      // Num mapa com Chão, a borda dele segura a ficha: a caverna cavada do lado de fora nasceria sem ninguém poder entrar.
-      const libera = cavernaDoPiso(map, pisoAtivo) === undefined && cenaTemChao(map) && !foraDoChaoLivre(map)
       withHistory((m) => {
         const com = comOGesto(m, pisoAtivo, feito, nascer)
-        return libera ? setSceneOffFloor(com, 'free') : com
+        // A borda do Chão segura a ficha, e ninguém entraria na caverna do lado de fora dele. Gravado em todo gesto, mesmo sem
+        // Chão: o que o mestre puser depois, ou a cena que ele voltar a bloquear, fecharia a caverna do mesmo jeito.
+        return com === m || com.offFloor === 'free' ? com : { ...com, offFloor: 'free' }
       })
-      return libera ? 'liberou' : 'gravou'
+      return foraDoChaoLivre(map) ? 'gravou' : 'liberou'
     },
     mudarACaverna: (muda, juntar) => {
       if (!terrenoBarrado()) passoSeMudou((m) => comACara(m, get().pisoAtivo, muda), juntar)

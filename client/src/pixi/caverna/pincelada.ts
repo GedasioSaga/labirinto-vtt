@@ -41,7 +41,7 @@ export function cenaDoGesto(map: MapData, piso: number, cava: boolean): CenaDoGe
   return { cena: cheia.cena, nasceu: cheia.caixa, nascer }
 }
 
-const AVISO_DA_FRESTA = 'Estreito demais para a ficha passar. Use o pincel a partir de 1,5 quadrado.'
+const AVISO_DA_FRESTA = 'Saiu só uma fresta. A ficha passa, com o corpo por cima da pedra. Para um corredor folgado, use o pincel a partir de 1,5 quadrado.'
 const AVISO_DE_OUTRO = 'Aqui é de uma sala, de um chão ou de um caminho. A caverna não mexe no que você já pôs.'
 const AVISO_DO_LIVRE = 'O Fora do Chão desta cena passou a Livre: sem isso, a ficha não sairia do Chão para entrar na caverna.'
 

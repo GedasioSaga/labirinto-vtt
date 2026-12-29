@@ -162,6 +162,8 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
     // ABISMO: a boca é um buraco no chão; o clique nela é do abismo (`itemDoTerrenoNoClique`), não da peça de baixo.
     // Vale para o contornado e para o pintado por pincel (a ilha dele é chão: o clique nela é da peça).
     if (abismoNoPonto(abismosDoMapa(map), pisoAtivo, point) !== null) return null
+    // CAVERNA: é desenhada por cima do Chão. Onde ela está, o clique, o Delete e a borracha são dela, e não da peça que forra o mapa.
+    if (ctx.gestoDaCaverna.temCavernaEm(point)) return null
     // Só o chão do piso em edição: a peça do térreo não se vê do 1º piso.
     const piece = pecaDeChaoNoPiso(map, pisoAtivo, point)
     return piece ? { kind: 'floor', id: piece.id, draggable: true } : null

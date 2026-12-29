@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
+import { validateTokenMove } from '../lib/moveValidation'
 import { CELULAS, CHAO, ROCHA, SEM, celulaEm, lerBlocos } from '../regras/caverna/malha'
 import { cavernaDoPiso } from '../regras/caverna/noMapa'
 import { useFerramentaDaCaverna } from '../stores/ferramentaDaCaverna'
@@ -13,7 +14,8 @@ import { PixiCanvas } from './PixiCanvas'
 
 /**
  * CAVAR COM O MOUSE, com o PixiCanvas montado e só por gesto: cavar, Alt, Esc, um Ctrl+Z por traço, Encher, Salão, Túnel ponto
- * a ponto, borracha, clique na rocha e Delete. O que o mestre já pôs no mapa não muda. Mesmo arranjo sem navegador de
+ * a ponto, borracha, clique na rocha e Delete, no mapa vazio, no já começado e no forrado de Chão. O que o mestre já pôs no mapa
+ * não muda. Mesmo arranjo sem navegador de
  * `PixiCanvas.cidade.test.tsx`.
  */
 
@@ -174,6 +176,8 @@ it('no mapa vazio a rocha nasce inteira e abre sob o mouse; Alt enche, Esc desis
   arrasta([[4, 5], [8, 5], [14, 6]])
   expect([celula([4, 5]), celula([8, 5]), celula([14, 6]), celula([8, 12]), celula([30, 18])]).toEqual([CHAO, CHAO, CHAO, ROCHA, ROCHA])
   expect(passos()).toBe(1)
+  // Gravado já no primeiro gesto: o Chão que ele puser depois não fecha a caverna para a ficha.
+  expect(agora().offFloor).toBe('free')
 
   arrasta([[8, 3], [8, 7]], { alt: true })
   expect([celula([4, 5]), celula([8, 5]), celula([14, 6])]).toEqual([CHAO, ROCHA, CHAO])
@@ -204,11 +208,20 @@ it('no mapa vazio a rocha nasce inteira e abre sob o mouse; Alt enche, Esc desis
   tecla('Enter')
   expect([celula([8, 8]), celula([20, 9]), celula([28, 8]), celula([20, 14])]).toEqual([CHAO, CHAO, CHAO, ROCHA])
   expect(passos()).toBe(2)
+
+  // O pincel fino abre uma fresta, e o aviso diz o que a ficha faz nela.
+  for (const [pincel, y] of [[1, 16], [0.5, 18]]) {
+    act(() => useFerramentaDaCaverna.setState({ modo: 'cavar', pincel }))
+    arrasta([[6, y], [16, y]])
+    expect(useFerramentaDaCaverna.getState().recado).toContain('A ficha passa')
+    const naFresta: MapData = { ...agora(), tokens: [{ id: 'ana', characterId: null, name: 'Ana', ...em([6, y]), size: 1, image: null }] }
+    expect(validateTokenMove(naFresta, { playerId: 'p1', tokenId: 'ana', ...em([16, y]) }, { p1: ['ana'] }).ok, `pincel ${pincel}`).toBe(true)
+  }
 })
 
 it('com um mapa já começado, a rocha nasce só em volta e nada do que o mestre pôs sai do lugar', async () => {
   const chao: FloorPiece = { id: 'patio', shape: { kind: 'rect', cx: 6 * GRADE, cy: 10 * GRADE, w: 8 * GRADE, h: 8 * GRADE }, op: 'add', modifiers: {}, material: 'grama' }
-  const sala: Region = { id: 'sala', tag: 'room', closed: true, room: { name: '', description: '' }, points: [[24, 4], [32, 4], [32, 12], [24, 12]].map(([x, y]) => ({ x: x * GRADE, y: y * GRADE })) }
+  const sala: Region = { id: 'sala', tag: '', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: '' }, points: [[24, 4], [32, 4], [32, 12], [24, 12]].map(([x, y]) => ({ x: x * GRADE, y: y * GRADE })) }
   const comecado: MapData = { ...createEmptyMap('m_comecado', 'Começado', 36, 20, GRADE), floor: [chao], regions: [sala] }
   await abre(comecado)
 
@@ -245,4 +258,33 @@ it('com um mapa já começado, a rocha nasce só em volta e nada do que o mestre
   const travado = agora()
   arrasta([[18, 15], [22, 15]])
   expect(agora()).toBe(travado)
+})
+
+it('num mapa forrado de Chão, a borracha e o clique pegam a caverna que está por cima, e a ficha pode entrar nela', async () => {
+  const forro: FloorPiece = { id: 'forro', shape: { kind: 'rect', cx: 18 * GRADE, cy: 10 * GRADE, w: 36 * GRADE, h: 20 * GRADE }, op: 'add', modifiers: {} }
+  const forrado: MapData = { ...createEmptyMap('m_forrado', 'Forrado', 36, 20, GRADE), floor: [forro], offFloor: 'blocked' }
+  await abre(forrado)
+  arrasta([[6, 10], [16, 10]])
+  expect([celula([10, 10]), celula([10, 12.5])]).toEqual([CHAO, ROCHA])
+  expect([agora().offFloor, useFerramentaDaCaverna.getState().recado]).toEqual(['free', expect.stringContaining('passou a Livre')])
+  // Bloqueado de novo pelo mestre, o gesto seguinte volta a abrir, com o mesmo aviso.
+  act(() => useMapStore.setState({ map: { ...agora(), offFloor: 'blocked' } }))
+  arrasta([[16, 10], [20, 10]])
+  expect([agora().offFloor, useFerramentaDaCaverna.getState().recado]).toEqual(['free', expect.stringContaining('passou a Livre')])
+
+  act(() => useMapStore.getState().setActiveTool('eraser'))
+  arrasta([[8, 10], [10, 10]])
+  expect([celula([9, 10]), celula([16, 10])]).toEqual([SEM, CHAO])
+  expect(agora().floor).toEqual([forro])
+
+  act(() => useMapStore.getState().setActiveTool('select'))
+  clica(em([16, 12.5]))
+  expect(useMapStore.getState().selection).toEqual([])
+  expect(useFerramentaDaCaverna.getState().escolhida).toBe(true)
+  tecla('Delete')
+  expect(cavernaDoPiso(agora(), 0)).toBeUndefined()
+  expect(agora().floor).toEqual([forro])
+  // Sem caverna por cima, o clique volta a ser do Chão.
+  clica(em([16, 12.5]))
+  expect(useMapStore.getState().selection).toEqual([{ kind: 'floor', id: 'forro' }])
 })
