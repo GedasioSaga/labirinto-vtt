@@ -5,12 +5,12 @@
  */
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
-import { campoDaCidade } from './campo'
-import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Ponto } from './contas'
+import { campoDaCidade, temChaoForaDosBairros } from './campo'
+import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { vidaDaPraca } from './praca'
-import { barradoDoQuintal, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { barradoDoQuintal, caixaDaRua, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 const VOLTA = Math.PI * 2
 const PASSO_DAS_COPAS = 2.6
@@ -27,23 +27,27 @@ export interface QuintalDaCidade {
 
 type Deitavel = 'horta' | 'galinheiro' | 'troncos' | 'varal'
 
-export function quintalDaCidade(cena: CenaDaCidade): QuintalDaCidade {
+/** `onde` = a parte que tem de sair certa: o bairro longe dela não se refaz, e o quintal dele não vem. Ausente = a cidade toda. */
+export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCidade {
   const pecas: PecaDoQuintal[] = []
   const patios = new Map<number, number>()
-  cena.bairros.forEach((bairro, i) => patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas)))
-  for (const { praca } of cena.bairros) if (praca !== undefined) vidaDaPraca(praca, pecas)
-  campoDaCidade(cena, pecas)
+  const conta = ({ contorno }: BairroDoMapa): boolean => onde === undefined || caixasSeTocam(caixaDosPontos(contorno, 2), onde)
+  cena.bairros.forEach((bairro, i) => {
+    if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
+  })
+  for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas)
+  if (onde === undefined || temChaoForaDosBairros(cena, onde)) campoDaCidade(cena, pecas)
   return { pecas, patios }
 }
 
 /** Põe em `pecas` o quintal deste bairro e devolve quantos pátios couberam. `antes` = os que já têm o deles: chão em comum é do primeiro. */
-function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes: readonly BairroDoMapa[], pecas: PecaDoQuintal[]): number {
+export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes: readonly BairroDoMapa[], pecas: PecaDoQuintal[]): number {
   const caixa = caixaDosPontos(bairro.contorno, 2)
   const M = novaMalha(caixa)
   varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
-  for (const outro of antes) varrerContorno(M, outro.contorno, (q) => { M.m[q] = FORA })
+  for (const outro of antes) if (caixasSeTocam(caixaDosPontos(outro.contorno), caixa)) varrerContorno(M, outro.contorno, (q) => { M.m[q] = FORA })
   riscarOBarrado(M, barradoDoQuintal(cena), bairro, false)
-  for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + (r.beco ? 0.1 : 0.3), riscar(M, RUA))
+  for (const r of cena.ruas) if (r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa)) varrerLinha(M, r.linha, r.largura / 2 + (r.beco ? 0.1 : 0.3), riscar(M, RUA))
   for (const c of cena.casas) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) varrerContorno(M, cantosDaCasa(c, 0.15), riscar(M, CASA))
 
   const por = (peca: NomeDaPecaDoQuintal, x: number, y: number, giro = 0, tam = 1): void => {

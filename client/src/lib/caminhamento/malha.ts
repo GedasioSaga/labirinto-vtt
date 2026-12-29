@@ -212,9 +212,11 @@ export function pegarMemoria(m: Malha): MemoriaDaBusca {
 
 /** Teto de memórias guardadas por malha. */
 const SOBRAS_MAX = 4
+/** A rede com mais pontos que isto (mapa de 632 casas de lado) guarda uma só: cada uma já passa de 8 MB. */
+const REDE_ENORME = 400_000
 
 export function devolverMemoria(m: Malha, memoria: MemoriaDaBusca): void {
-  if (m.sobras.length < SOBRAS_MAX) m.sobras.push(memoria)
+  if (m.sobras.length < (memoria.marca.length > REDE_ENORME ? 1 : SOBRAS_MAX)) m.sobras.push(memoria)
 }
 
 /**

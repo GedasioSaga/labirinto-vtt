@@ -284,6 +284,8 @@ export interface MedidaDaLinha {
   readonly total: number
   /** O ponto a `s` casas do começo. */
   readonly em: (s: number) => Ponto
+  /** De onde até onde a linha pode estar na caixa, em casas do começo, na ordem dela. */
+  readonly naCaixa: (caixa: Caixa) => readonly (readonly [de: number, ate: number])[]
 }
 
 export function medirLinha(linha: readonly Ponto[]): MedidaDaLinha {
@@ -298,6 +300,18 @@ export function medirLinha(linha: readonly Ponto[]): MedidaDaLinha {
       while (i < linha.length - 1 && acumulado[i] < s) i += 1
       const t = (s - acumulado[i - 1]) / (acumulado[i] - acumulado[i - 1] || 1)
       return [mistura(linha[i - 1][0], linha[i][0], t), mistura(linha[i - 1][1], linha[i][1], t)]
+    },
+    naCaixa: ([x0, y0, x1, y1]) => {
+      const trechos: [number, number][] = []
+      for (let k = 1; k < linha.length; k += 1) {
+        const [ax, ay] = linha[k - 1]
+        const [bx, by] = linha[k]
+        if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(ay, by) < y0 || Math.min(ay, by) > y1) continue
+        const ultimo = trechos[trechos.length - 1]
+        if (ultimo !== undefined && ultimo[1] === acumulado[k - 1]) ultimo[1] = acumulado[k]
+        else trechos.push([acumulado[k - 1], acumulado[k]])
+      }
+      return trechos
     },
   }
 }

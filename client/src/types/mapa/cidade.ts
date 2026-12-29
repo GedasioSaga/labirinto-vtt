@@ -111,6 +111,39 @@ export interface CasaAberta {
   readonly mostrada?: true
 }
 
+/** O desenho das ruas de uma cidade pronta. `sorteado` = a semente escolhe um dos três. */
+export type TracadoDaCidade = 'sorteado' | 'redonda' | 'grade' | 'torta'
+
+/** As escolhas do cartão "A cidade". `null` = o tamanho dela decide. */
+export interface EscolhasDaCidade {
+  /** Quantas casas o "Encher" pede. */
+  casas: number
+  /** Quantas casas tem a "Outra cidade pronta", mais ou menos. */
+  tamanhoDaPronta: number
+  bairros: number | null
+  tracado: TracadoDaCidade
+  /** As que saem do meio da cidade e chegam à muralha. */
+  ruasGrandes: number | null
+  muralhas: 0 | 1 | 2
+  praca: boolean
+  campo: boolean
+  /** As cores entre os bairros. Vazia = as cinco. */
+  telhados: readonly PaletaDoBairro[]
+  /** 0 = casas espaçadas, 1 = juntas. */
+  juntas: number
+}
+
+/** A cidade que nasceu do botão. Só do mestre: com ela o cartão diz a semente e sabe se ele já mexeu na cidade. */
+export interface CidadePronta {
+  readonly semente: number
+  readonly escolhas: EscolhasDaCidade
+  /** O canto e os lados do terreno em que ela nasceu, em casas da grade da cidade. */
+  readonly origem: readonly [x: number, y: number]
+  readonly lados: readonly [largura: number, altura: number]
+  /** O resumo de como ela nasceu (`regras/cidade/pronta/lugar.ts`): mudou, o mestre mexeu, e ela é dele. */
+  readonly marca: string
+}
+
 export interface CidadeDoMapa {
   /** Tamanho da casa da grade, em px, quando a cidade nasceu. */
   grade: number
@@ -123,6 +156,8 @@ export interface CidadeDoMapa {
   abertas?: readonly CasaAberta[]
   /** Ausente = nenhuma. Só do mestre: a mesa recebe as peças que conhece em `casasVistas`. */
   muralhas?: readonly MuralhaDoMapa[]
+  /** Ausente = a cidade foi feita à mão. Só do mestre. */
+  pronta?: CidadePronta
 }
 
 /**

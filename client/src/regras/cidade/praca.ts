@@ -38,11 +38,16 @@ function raioDaPraca(contorno: readonly Ponto[]): number {
   return curto(entre(Math.sqrt((x1 - x0) * (y1 - y0)) * PARTE_DO_BAIRRO, ...RAIO_DA_PRACA))
 }
 
+/** As caixas dos dois trechos nem se encostam. */
+const longeUmDoOutro = (a: Ponto, b: Ponto, c: Ponto, d: Ponto): boolean =>
+  Math.max(a[0], b[0]) < Math.min(c[0], d[0]) || Math.min(a[0], b[0]) > Math.max(c[0], d[0]) || Math.max(a[1], b[1]) < Math.min(c[1], d[1]) || Math.min(a[1], b[1]) > Math.max(c[1], d[1])
+
 /** As esquinas de duas ruas, também onde a ponta de uma só encosta na outra. */
 function esquinas(a: RuaDaCena, b: RuaDaCena): Ponto[] {
   const achadas: Ponto[] = []
   for (let i = 1; i < a.linha.length; i += 1) {
     for (let j = 1; j < b.linha.length; j += 1) {
+      if (longeUmDoOutro(a.linha[i - 1], a.linha[i], b.linha[j - 1], b.linha[j])) continue
       const p = cruzamentoDosTrechos(a.linha[i - 1], a.linha[i], b.linha[j - 1], b.linha[j])
       if (p !== null) achadas.push(p)
     }
@@ -50,6 +55,11 @@ function esquinas(a: RuaDaCena, b: RuaDaCena): Ponto[] {
   if (achadas.length > 0) return achadas
   return [[a, b], [b, a]].flatMap(([uma, outra]) => [uma.linha[0], uma.linha[uma.linha.length - 1]].filter(([x, y]) => distanciaDaLinha(outra.linha, x, y) <= outra.largura / 2 + FOLGA_DA_ESQUINA))
 }
+
+/** A linha entra no contorno? A rua reta que o atravessa de fora a fora não tem ponto nenhum dentro dele. */
+const passaPor = (contorno: readonly Ponto[], linha: readonly Ponto[]): boolean =>
+  linha.some(([x, y]) => dentroDoContorno(contorno, x, y)) ||
+  linha.some((b, i) => i > 0 && contorno.some((d, j) => cruzamentoDosTrechos(linha[i - 1], b, contorno[(j + contorno.length - 1) % contorno.length], d) !== null))
 
 /** A esquina mais perto do meio do bairro; sem esquina, o ponto da rua mais larga mais perto dele. `null` = nenhuma rua serve. */
 function lugarDaPraca({ ruas, muralhas = [], terreno }: CenaDaCidade, { contorno }: BairroDoMapa): PracaDoBairro | null {
@@ -62,7 +72,7 @@ function lugarDaPraca({ ruas, muralhas = [], terreno }: CenaDaCidade, { contorno
     dentroDoContorno(contorno, x, y) &&
     (terreno === undefined || (x > folga && y > folga && x < terreno.largura - folga && y < terreno.altura - folga)) &&
     muralhas.every((m) => distanciaDaLinha(linhaDaMuralha(m), x, y) > folga)
-  const daqui = ruas.filter((r) => levaGente(r) && r.linha.some(([x, y]) => dentroDoContorno(contorno, x, y)))
+  const daqui = ruas.filter((r) => levaGente(r) && passaPor(contorno, r.linha))
   const nasEsquinas = daqui.flatMap((a, i) => daqui.slice(i + 1).flatMap((b) => esquinas(a, b))).filter(serve).sort((a, b) => doMeio(a) - doMeio(b))
   const largas = [...daqui].sort((a, b) => b.largura - a.largura).map((r): Ponto => {
     const p = pontoMaisPerto(r.linha, cx, cy)

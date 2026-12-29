@@ -4,8 +4,9 @@ import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
+import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import type { MapData } from '../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, RuaDoBairro } from '../../types/mapa/cidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
 import { isRecord } from '../fio/validar'
 
@@ -110,6 +111,12 @@ function lerBloco(v: unknown): BlocoDoQuintal | null {
   return { id: v.id, p: v.p }
 }
 
+/** De que botão a cidade nasceu; torto, ela conta como feita à mão. */
+function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
+  if (!isRecord(v) || !inteiro(v.semente) || typeof v.marca !== 'string' || !numeros(v.origem, 2) || !numeros(v.lados, 2)) return {}
+  return { pronta: { semente: v.semente, escolhas: escolhasLidas(v.escolhas), origem: [v.origem[0], v.origem[1]], lados: [v.lados[0], v.lados[1]], marca: v.marca } }
+}
+
 /** Sem repetir a chave; o que não se leu já saiu. */
 function semRepetir<T>(valores: readonly (T | null)[], chave: (v: T) => number | string): T[] {
   const vistas = new Set<number | string>()
@@ -141,6 +148,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       quintal: semRepetir(lista(valor.quintal).slice(0, TETO_DE_BLOCOS).map(lerBloco), (b) => b.id),
       ...(abertas.length === 0 ? {} : { abertas }),
       ...(muralhas.length === 0 ? {} : { muralhas }),
+      ...lerPronta(valor.pronta),
     },
   }
 }

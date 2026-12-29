@@ -383,12 +383,12 @@ export function setGridCellSize(map: MapData, cellSize: number): MapData {
   return { ...map, grid: cellSize }
 }
 
-/** Teto do lado do mapa, em casas (caça de 12/11/2026, E15, decisão 18: o mestre escolheu 500). */
-export const MAP_SIDE_MAX = 500
+/** Teto do lado do mapa, em casas. Era 500 (12/11/2026, E15, decisão 18); a cidade de 10.000 casas pede perto de 935. */
+export const MAP_SIDE_MAX = 1000
 
 /**
  * Lado digitado acima do teto vira o teto (caça 12/11, P22): "Criar mapa" e a
- * janela "Tamanho do mapa" criam ou aplicam com 500 e dizem isto, em vez de
+ * janela "Tamanho do mapa" criam ou aplicam com o teto e dizem isto, em vez de
  * recusar. Abaixo do teto o valor passa como veio (quem valida é o chamador).
  */
 export function ladoNoTeto(value: number): number {
