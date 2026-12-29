@@ -4,8 +4,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { casaPorDentro, cantosNoMundo, comACasaAberta } from '../regras/cidade/abrirCasa'
-import { mapaDeUmBairro } from '../regras/cidade/cidadeGrande.testkit'
+import { comBairro, mapaDeUmBairro } from '../regras/cidade/cidadeGrande.testkit'
 import { N, X, Y } from '../regras/cidade/modelos'
+import { casasDoMapa } from '../regras/cidade/paredes'
 import type { MapData } from '../types/map'
 import type { CasaLeve } from '../types/mapa/cidade'
 import { createHostSession, type HostSession } from './hostSession'
@@ -18,19 +19,28 @@ type Lugar = readonly [x: number, y: number]
 const ficha = (id: string, x: number, y: number): MapData['tokens'][number] => ({ id, characterId: null, name: id, x, y, size: 1, image: null })
 const comAna = (map: MapData, [x, y]: Lugar): MapData => ({ ...map, tokens: [...map.tokens, ficha('ana', x * G, y * G)] })
 
-/** Tudo o que a Ana recebe por estes mapas, um por passo; em alguns ela tenta entrar na casa ao lado. */
-function fioDaAna(mapas: readonly MapData[], bater: (passo: number) => { x: number; y: number } | null = () => null): HostMessage[] {
+interface Batida {
+  readonly alvo: { readonly x: number; readonly y: number }
+  readonly casa: string
+}
+
+/** Tudo o que a Ana recebe por estes mapas, um por passo; em alguns ela tenta entrar na casa ao lado e bate na porta. */
+function fioDaAna(mapas: readonly MapData[], bater: (passo: number) => Batida | null = () => null, avisos: number[] = []): HostMessage[] {
   let n = 0
-  const s: HostSession = createHostSession({ code: 'CD12AB', visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0 })
+  let agora = 0
+  const s: HostSession = createHostSession({ code: 'CD12AB', visionRadius: RAIO, now: () => agora, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 0 })
   const entrou = s.handleMessage('ana', { type: 'join', code: 'CD12AB', name: 'ana' }, mapas[0]).outbound.map((o) => o.msg)
   const [welcome] = entrou
   if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
   s.assignToken(welcome.playerId, 'ana')
   s.handleMessage('ana', { type: 'view.patches' }, mapas[0])
   return [...entrou, ...mapas.flatMap((m, passo) => {
-    const alvo = bater(passo)
-    const resposta = alvo === null ? [] : s.handleMessage('ana', { type: 'token.move', reqId: `passo-${passo}`, tokenId: 'ana', ...alvo }, m).outbound
-    return [...resposta, ...s.broadcast(m).outbound].map((o) => o.msg)
+    agora = passo * 10_000
+    const batida = bater(passo)
+    const resposta = batida === null ? [] : s.handleMessage('ana', { type: 'token.move', reqId: `passo-${passo}`, tokenId: 'ana', ...batida.alvo }, m).outbound
+    const naPorta = batida === null ? undefined : s.handleMessage('ana', { type: 'casa.bater', casa: batida.casa }, m)
+    if (naPorta?.batidaNaCasa !== undefined) avisos.push(naPorta.batidaNaCasa.casa)
+    return [...resposta, ...(naPorta?.outbound ?? []), ...s.broadcast(m).outbound].map((o) => o.msg)
   })]
 }
 
@@ -49,12 +59,13 @@ function abrirECheia(map: MapData, c: CasaLeve): MapData {
     documentos: [...(aberta.documentos ?? []), { id: id(), docId: 'carta', lugar: { tipo: 'ponto', x, y }, depois: 'fica' }],
     drawings: [...aberta.drawings, { id: id(), kind: 'text', x, y, text: 'esconderijo', color: '#000000', fontSize: 12 }],
     pocas: [...(aberta.pocas ?? []), { id: id(), x, y: y + 10, raio: 10, liquido: 'agua' }],
-    tokens: [...aberta.tokens, ficha(`npc-${id()}`, x, y)],
+    tokens: [...aberta.tokens, ficha(`npc-${(contador += 1)}`, x, y)],
   }
 }
 
 describe('a casa que só o mestre abriu', () => {
-  const bairro: MapData = { ...mapaDeUmBairro(5, { aperto: 1, tamanho: 0 }, G), offFloor: 'free' }
+  const pequenas = { aperto: 1, tamanho: 0 }
+  const bairro: MapData = comBairro({ ...mapaDeUmBairro(5, pequenas, G), width: 130, offFloor: 'free' }, [[70, 9], [120, 10], [121, 50], [69, 51]], 6, pequenas)
   const casas = bairro.cidade?.casas ?? []
   const rota = Array.from({ length: 60 }, (_, i): Lugar => [4 + i * 0.25, 30 + Math.sin(i / 5)])
   const perto = [...casas].sort((a, b) => Math.hypot(a[X] - 10, a[Y] - 30) - Math.hypot(b[X] - 10, b[Y] - 30)).slice(0, 40)
@@ -63,12 +74,22 @@ describe('a casa que só o mestre abriu', () => {
   it('40 casas abertas e cheias: as mensagens de quem anda pela rua e bate nas portas são as da mesa só de telhados', () => {
     expect(comCasas.cidade?.abertas?.length).toBe(40)
     expect(comCasas.props.length).toBeGreaterThan(bairro.props.length + 100)
-    const bate = (passo: number): { x: number; y: number } | null => (passo % 5 === 0 ? { x: perto[passo % 40][X] * G, y: perto[passo % 40][Y] * G } : null)
+    // A casa mais perto de onde ela está; de cinco em cinco passos, uma do outro lado do bairro, que não se ouve.
+    const lugares = casasDoMapa(bairro)?.casas ?? []
+    const bate = (passo: number): Batida => {
+      const [x, y] = rota[passo % 5 === 0 ? (passo + 30) % rota.length : passo]
+      const c = [...perto].sort((a, b) => Math.hypot(a[X] - x, a[Y] - y) - Math.hypot(b[X] - x, b[Y] - y))[0]
+      const casa = lugares.find(({ cantos }) => Math.hypot((cantos[0][0] + cantos[2][0]) / 2 - c[X] * G, (cantos[0][1] + cantos[2][1]) / 2 - c[Y] * G) < 1)
+      return { alvo: { x: c[X] * G, y: c[Y] * G }, casa: casa?.lugar ?? '' }
+    }
     // O NPC fica: ficha nunca some. Na mesa só de telhados ele está no mesmo lugar, embaixo do telhado.
     const soTelhados: MapData = { ...bairro, tokens: comCasas.tokens }
-    const fio = fioDaAna(rota.map((lugar) => comAna(comCasas, lugar)), bate)
+    const avisos: number[] = []
+    const fio = fioDaAna(rota.map((lugar) => comAna(comCasas, lugar)), bate, avisos)
     expect(fio.length).toBeGreaterThan(60)
     expect(fio).toEqual(fioDaAna(rota.map((lugar) => comAna(soTelhados, lugar)), bate))
+    // O mestre ouviu alguma: sem isso, calar não provaria nada.
+    expect(avisos.length).toBeGreaterThan(0)
     expect(JSON.stringify(fio)).not.toMatch(/"(cidade|abertas|sala|mostrada|telhado|room|regionId|planta)":|nova-/)
   })
 

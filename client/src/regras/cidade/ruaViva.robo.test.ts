@@ -64,7 +64,8 @@ describe('a rua puxada por cima do bairro', () => {
     let blocosDeFora = 0
     for (let semente = 1; semente <= SEMENTES; semente += 1) {
       const q = (k: number): number => sorte(semente, 77, k)
-      const bairro = mapaDeUmBairro(semente, {}, G)
+      // Um bairro sim, um não, espaçado: é onde nascem os pátios, e um que some muda os do outro lado do bairro.
+      const bairro = mapaDeUmBairro(semente, semente % 2 === 0 ? { aperto: 0.2, patio: true } : {}, G)
       const traco: Ponto[] = [[10 + q(1) * 5, 11], [12 + q(2) * 6, 28], [10 + q(3) * 5, 49]]
       // Uma casa bem no caminho, já aberta pelo mestre.
       const [noCaminho] = [...casas(bairro)].sort((a, b) => distanciaDaLinha(traco, a[X], a[Y]) - distanciaDaLinha(traco, b[X], b[Y]))

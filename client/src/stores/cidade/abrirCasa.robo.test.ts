@@ -22,6 +22,9 @@ function escolher(casas: readonly CasaLeve[]): CasaLeve[] {
   return Array.from({ length: casas.length }, (_, i) => porModelo[i % MODELOS.length][Math.floor(i / MODELOS.length)]).filter((c) => c !== undefined).slice(0, QUANTAS)
 }
 
+/** Os modelos que têm espaço para mais de um cômodo; os outros são quarto, cozinha e mesa num só. */
+const GRANDES = new Set(['5 x 8', '6 x 7', '6 x 8', '7 x 8', '8 x 6', '10 x 8'])
+
 describe('abrir uma casa da cidade', () => {
   let escolhidas: CasaLeve[] = []
   beforeAll(() => {
@@ -35,7 +38,8 @@ describe('abrir uma casa da cidade', () => {
     expect(new Set(escolhidas.map((c) => c[MODELO])).size).toBe(MODELOS.length)
     expect(new Set(escolhidas.map((c) => Math.round(c[GIRO] * 10))).size).toBeGreaterThan(20)
     const tempos: number[] = []
-    const comComodos: number[] = []
+    /** As casas grandes que abriram num cômodo só. */
+    const semComodos: number[] = []
     for (const c of escolhidas) {
       const antes = agora().map
       const inicio = performance.now()
@@ -63,14 +67,15 @@ describe('abrir uma casa da cidade', () => {
       expect([sala.room?.roof, sala.room?.modeloDoTeto ?? 'telhas']).toEqual([true, telha])
       expect(cor.toLowerCase()).toMatch(sala.room?.corDoTeto ?? /./)
       expect(map.props.length - antes.props.length, `móveis da casa ${c[N]}`).toBeGreaterThan(0)
-      comComodos.push(map.walls.some((w) => w.planta?.casa === sala.id && w.regionId === undefined) ? 1 : 0)
+      if (GRANDES.has(MODELOS[c[MODELO]].join(' x ')) && !map.walls.some((w) => w.planta?.casa === sala.id && w.regionId === undefined)) semComodos.push(c[N])
 
       agora().undo()
       expect(agora().map).toBe(antes)
       agora().redo()
     }
     expect(Math.max(...tempos)).toBeLessThan(1000)
-    expect(comComodos.reduce((a, b) => a + b, 0)).toBeGreaterThan(QUANTAS / 2)
+    // Um canto torto demais para a planta ainda abre, num cômodo só: raro.
+    expect(semComodos.length).toBeLessThanOrEqual(3)
     expect(agora().map.cidade?.abertas?.length).toBe(QUANTAS)
   }, 120_000)
 })
