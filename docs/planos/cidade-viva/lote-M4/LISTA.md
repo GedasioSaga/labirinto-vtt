@@ -29,6 +29,20 @@ atual" e "até que da para melhorar essas categorias".
 | 11 | Sofá moderno (`sofaModerno`) | três lugares: 180 a 230 x 89 cm, 84 de altura | 2 x 0,9 | três lugares, dois lugares (1,6 x 0,9), com manta, rasgado | `sofa` é o antigo e `sofaDeCouro` o de escritório |
 | 12 | Poltrona reclinável (`poltronaReclinavel`) | 84 a 91 x 89 a 99 cm; aberta, 140 cm | 0,9 x 0,9 | fechada, reclinada (0,9 x 1,4) | `poltrona` e `poltronaDeCouro` não reclinam |
 
+## Como ficou (28/12/2026)
+
+- As nove novas entraram em `client/src/lib/mobilia/doMovelDaArteNova/casaModerna.ts`, com 28 versões. O armário de cozinha ganhou
+  duas; o fogão, a boca acesa; a cômoda, só a busca.
+- **O painel ganhou o grupo Tapetes, luz e enfeites**, logo depois de Sala, que passaria do teto de 30 peças. A cadeira alta de bebê foi
+  para Mesas e assentos, para o micro-ondas caber na Cozinha.
+- **O arquivo do mapa não mudou de formato**: a luz, a força e a velocidade usam o campo que o Cassino já tinha.
+- **A luminária não treme**: é lâmpada, não fogo. A mesma chave apaga o brilho dela e a luz no mapa.
+- **O Mobiliar moderno** troca uma peça por outra, nunca soma: sofá, poltrona, cama de casal, estante, abajur, mesa de centro, armário e
+  um cesto de vime que vira ventilador. Vale nas casas médias e ricas; a pobre e a sala vitoriana ficam como eram. O micro-ondas vai em
+  cima do móvel da cozinha, um só. No medieval nada mudou.
+- **A loja e a lanchonete de hoje** perderam barril, saco de grão, baú, cesto de vime, navio na garrafa e a segunda balança. No
+  lugar do barril, a loja empilha caixas.
+
 ## As opções
 
 - **Luminária de chão**: ilumina o mapa de verdade, com liga e desliga e força.

@@ -28,6 +28,17 @@ atual".
 | 9 | Cilindro de oxigênio (`cilindroDeOxigenio`) | o pequeno: 11 cm de diâmetro e 64 cm; o grande é medida nossa | 0,4 x 0,4 | de pé, no carrinho (0,5 x 0,5), par (0,7 x 0,4), caído (1,3 x 0,4) | nada parecido |
 | 10 | Lixeira hospitalar (`lixeiraHospitalar`) | medida nossa: 50 litros de pedal | 0,5 x 0,5 | de pedal, para agulhas, tombada (0,9 x 0,5) | `lixeiraDePedal` é a do banheiro |
 
+## Como ficou (28/12/2026)
+
+- As nove novas entraram em `client/src/lib/mobilia/doMovelDaArteNova/hospital.ts`, com 30 versões. A longarina é o Banco de espera, que
+  já existia.
+- **O batimento** anda da esquerda para a direita, uma passada a cada 2 segundos. Com menos movimento ligado no computador, a linha fica
+  inteira acesa e parada.
+- **O foco da cirurgia** ilumina o mapa em volta da mesa, sem tremer, e a mesma chave apaga os dois.
+- **A longarina com mesinha** passou a ter dois lugares: ninguém mais senta em cima da mesinha.
+- **A enfermaria moderna do Mobiliar** usa o biombo hospitalar e o suporte de soro. Em Muita, também o armário de remédios, a lixeira e a
+  longarina. As velas ficaram só no medieval.
+
 ## As opções
 
 - **Mesa de cirurgia com o foco**: o foco ilumina o mapa de verdade, com liga e desliga e força.
