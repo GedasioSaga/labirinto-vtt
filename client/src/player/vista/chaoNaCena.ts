@@ -47,6 +47,14 @@ export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | '
 }
 
 /**
+ * O que, mudando, refaz o halo e o mapa de luz. O tamanho e a casa entram: a borda do mapa segura a luz (`ladosDoMapa`), e o mapa
+ * maior ou menor muda até onde o brilho vai sem tocar em luz nem em parede.
+ */
+export function pecasDaLuz(map: MapData): readonly unknown[] {
+  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid]
+}
+
+/**
  * A grade vale no mapa inteiro, e não só dentro do piso? No render fiel, e com a imagem do mestre na tela dela (22/12/2026,
  * item 27): o mapa pronto não tem Chão nem sala, e a imagem é o piso. O que ela não conhece segue debaixo da névoa.
  */
