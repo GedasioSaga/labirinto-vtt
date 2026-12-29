@@ -44,7 +44,9 @@ O cone de trânsito, o carrinho de mão, a escada de mão, os paletes e o monte 
 - **O micro-ondas** fica do tamanho dele: usa o fundo inteiro da bancada e nunca encolhe mais de um décimo.
 - **O modelo Hospital** entrou no Mobiliar, sem altar: enfermaria (os leitos em uma ou duas filas), recepção, sala de cirurgia e
   consultório. Na Pouca, o soro sai junto com o leito dele. No medieval ele se chama
-  Enfermaria. O nome da sala o sugere (hospital, enfermaria, clínica, consultório, cirurgia, ambulatório).
+  Enfermaria. O nome da sala o sugere (hospital, enfermaria, clínica, consultório, cirurgia, ambulatório) e, no moderno, diz qual das
+  quatro sai: "Sala de cirurgia" ganha a mesa de cirurgia, e "Recepção do hospital", o balcão. O depósito, o celeiro e o jardim do
+  hospital seguem sendo depósito, celeiro e jardim.
 - **O monitor cardíaco** desligado fica sem linha. **O ventilador** não pula quando a velocidade muda. A versão "A de fora" do
   ar-condicionado se chama **Unidade externa**.
 

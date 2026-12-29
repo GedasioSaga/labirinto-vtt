@@ -103,6 +103,12 @@ function peloQueTem(map: MapaDasPistas, c: ComodoAchado): Omit<Palpite, 'comodoI
   return undefined
 }
 
+/** O que está escrito sobre o cômodo: o texto que deu o palpite ou, sem ele, o nome da Sala dele. Diz a versão do modelo (`comAVersaoDoNome`). */
+export function oEscritoDoComodo(porque: PorqueParece, c: ComodoAchado): string {
+  if (porque.de === 'nome' || porque.de === 'texto' || porque.de === 'casa') return porque.escrito
+  return c.emprestada ? '' : (c.regiao.room?.name ?? '')
+}
+
 function ehCorredor(c: ComodoAchado): boolean {
   const [menor, maior] = [Math.min(c.colunas, c.linhas), Math.max(c.colunas, c.linhas)]
   return menor <= LARGURA_DO_CORREDOR && maior >= menor * PROPORCAO_DO_CORREDOR && c.portas.length >= 2

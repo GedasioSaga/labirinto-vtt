@@ -10,13 +10,15 @@ import {
  *
  * As medidas vêm dos catálogos da LISTA do lote M5 (`docs/planos/cidade-viva/lote-M5/`); a fila de leitos na parede e o posto
  * à vista deles, das fotos de enfermaria da mesma lista. Sem arrumação própria: as peças seguem os papéis delas.
+ *
+ * O nome da sala diz qual delas sai (`PALAVRAS_DA_VERSAO`, em `sugestao.ts`): versão nova aqui pede a palavra dela lá.
  */
 
 const VARIANTES_DO_HOSPITAL: readonly VarianteDoInterior[] = [
   {
     // O balcão no fundo, de frente para quem entra, e os bancos de espera. Só o balcão e a cadeira de quem atende são obrigatórios: com o
     // banco também, ele entrava antes da cadeira e tomava o lugar dela, atrás do balcão.
-    id: 'recepcao', codigo: 'H1', nome: 'Recepção', epoca: 'moderno', minimo: [5, 4], ideal: [8, 6], principal: 'balcao',
+    id: 'recepcao', codigo: 'H1', nome: 'Recepção', epoca: 'moderno', minimo: [3, 3], ideal: [8, 6], principal: 'balcao',
     pecas: [
       peca('balcao', 'balcao', PAREDE_LONGE, [1, 1], [c('balcaoDeAtendimento')], OBRIG),
       peca('atendente', 'assento', atrasSenaoAoLado('balcao'), [1, 1], [c('cadeiraGiratoria')], OBRIG),
@@ -32,7 +34,7 @@ const VARIANTES_DO_HOSPITAL: readonly VarianteDoInterior[] = [
   },
   {
     // A mesa no meio, com lugar em volta: só o monitor e o soro ficam junto dela, o resto encosta.
-    id: 'cirurgia', codigo: 'H2', nome: 'Sala de cirurgia', epoca: 'moderno', minimo: [4, 4], ideal: [6, 6], principal: 'mesa',
+    id: 'cirurgia', codigo: 'H2', nome: 'Sala de cirurgia', epoca: 'moderno', minimo: [3, 3], ideal: [6, 6], principal: 'mesa',
     pecas: [
       peca('mesa', 'bancada', MEIO, [1, 1], [c('mesaDeCirurgia')], OBRIG_UNICA),
       peca('monitor', 'enfeite', junto('mesa'), [1, 1], [c('monitorCardiaco')], OBRIG),
@@ -47,10 +49,12 @@ const VARIANTES_DO_HOSPITAL: readonly VarianteDoInterior[] = [
     ],
   },
   {
-    id: 'consultorio', codigo: 'H3', nome: 'Consultório', epoca: 'moderno', minimo: [4, 3], ideal: [5, 5], principal: 'mesa',
+    // A mesa primeiro, sempre: na sala de 3x3 o leito só cabe em 21 de 48. O leito vai na parede que sobrar, e não na do fundo: a sala
+    // de 6x5 passou de 37 para 44 sem falta na régua, em 48.
+    id: 'consultorio', codigo: 'H3', nome: 'Consultório', epoca: 'moderno', minimo: [3, 3], ideal: [5, 5], principal: 'mesa',
     pecas: [
       peca('mesa', 'mesaComCadeiras', PAREDE, [1, 1], [c('mesaComComputador')], { ...OBRIG_UNICA, cadeiras: cadeiras([c('cadeiraGiratoria')], 1, 1) }),
-      peca('leito', 'cama', PAREDE_LONGE, [1, 1], [c('leitoHospitalar')], OBRIG_UNICA),
+      peca('leito', 'cama', PAREDE, [1, 1], [c('leitoHospitalar')], OBRIG_UNICA),
       peca('paciente', 'assento', PAREDE, [1, 2, 12], [c('cadeiraDePlastico')], OBRIG),
       peca('remedios', 'armario', PAREDE, [1, 1], [c('armarioDeRemedios')]),
       peca('biombo', 'enfeite', junto('leito'), [0, 1, 12], [c('biomboHospitalar')]),
