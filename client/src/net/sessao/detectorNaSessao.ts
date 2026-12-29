@@ -1,7 +1,7 @@
 import { carriedItemsOf } from '../../lib/items'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { passagensPeloPortico, porticosLigados } from '../../regras/detectorDeMetais'
-import { levaMetal } from '../../regras/metalNaMochila'
+import { ehDeMetal, levaMetal } from '../../regras/metalNaMochila'
 import type { MapData, Prop, Token } from '../../types/map'
 import type { HostWorld } from './mundoDaSessao'
 import type { ContextoDasPecasDeUso } from './pecasDeUsoNaSessao'
@@ -47,7 +47,7 @@ export function criarDetectorNaSessao({ options, byClient, statusOf, sceneFor, t
       )
       if (passagens.length === 0) continue
       const acervo = options.acervoDaMochila?.()
-      const comMetal = passagens.filter(({ ficha }) => levaMetal(carriedItemsOf(ficha), (itemId) => acervo?.item(itemId)?.metal === true))
+      const comMetal = passagens.filter(({ ficha }) => levaMetal(carriedItemsOf(ficha), (itemId) => ehDeMetal(acervo?.item(itemId) ?? {})))
       for (const [clientId, playerId] of quem) {
         const tela = telaDoJogador.get(playerId)
         if (tela === undefined || tela.id !== map.id) continue

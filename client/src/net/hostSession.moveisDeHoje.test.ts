@@ -3,6 +3,7 @@ import { criarMovel } from '../lib/doMobilia/catalogo'
 import { setRoomHazard } from '../lib/hazards'
 import { createEmptyMap } from '../lib/mapFactory'
 import { parede, sala } from '../lib/perigoPlanta.fixture'
+import { muroDoTraco } from '../lib/mobilia/muroDeFogo'
 import { acervoDaMochila } from '../lib/mochila/acervoDaMochila'
 import { novoItemDoCatalogo } from '../lib/acervoDeItens'
 import type { MapData, PinItem, Prop, Token } from '../types/map'
@@ -77,7 +78,8 @@ describe('os móveis de hoje na mesa', () => {
   })
 
   it('o pórtico "só com metal" apita só com metal, e só a quem vê passar', () => {
-    const itens = [{ id: 'i-chave', metal: true as const }, { id: 'i-pano' }].map((item) => ({ ...novoItemDoCatalogo(), ...item, nome: item.id }))
+    // A caixa "É de metal" e a etiqueta "Metálico" das armas são a mesma marca.
+    const itens = [{ id: 'i-chave', metal: true as const }, { id: 'i-pano' }, { id: 'i-faca', etiquetas: ['metalico'] }].map((item) => ({ ...novoItemDoCatalogo(), ...item, nome: item.id }))
     const portico: Prop = { ...criarMovel('porticoDetector', { x: 400, y: 400 }, CASA, 'portico'), mobiliaVersao: 'ligado', detector: { soMetal: true } }
     const m = mesa(
       {
@@ -85,13 +87,14 @@ describe('os móveis de hoje na mesa', () => {
         props: [portico],
         // A parede separa a Bia do pórtico.
         walls: [parede('muro', 0, 700, 1000, 700)],
-        tokens: [ficha('ana', 400, 300, { mochila: [{ id: 'v1', nome: 'Pano', itemId: 'i-pano' }] }), ficha('bia', 400, 850), ficha('guarda', 400, 300, { mochila: [{ id: 'v2', nome: 'Chave', itemId: 'i-chave' }] })],
+        tokens: [ficha('ana', 400, 300, { mochila: [{ id: 'v1', nome: 'Pano', itemId: 'i-pano' }] }), ficha('bia', 400, 850), ficha('guarda', 400, 300, { mochila: [{ id: 'v2', nome: 'Chave', itemId: 'i-chave' }] }), ficha('vigia', 400, 300, { mochila: [{ id: 'v3', nome: 'Faca', itemId: 'i-faca' }] })],
       },
       { acervoDaMochila: () => acervoDaMochila(itens) },
     )
     expect(m.vai(comFicha('ana', 400, 500)), 'só pano').toEqual([])
     expect(m.vai(comFicha('guarda', 400, 500)), 'a chave de metal').toEqual(['ana'])
-    expect(m.fio(), 'o que o guarda leva').not.toMatch(/i-chave|"metal"|"Chave"/)
+    expect(m.vai(comFicha('vigia', 400, 500)), 'a faca com a etiqueta').toEqual(['ana'])
+    expect(m.fio(), 'o que os dois levam').not.toMatch(/i-chave|i-faca|"metal"|metalico|"Chave"|"Faca"/)
   })
 
   it('o extintor apaga o fogo que ela vê e gasta uma carga; o fogo que ela não vê não conta nem muda a resposta', () => {
@@ -105,7 +108,8 @@ describe('os móveis de hoje na mesa', () => {
       walls: [parede('muro', 650, 0, 650, 1000)],
       tokens: [ficha('ana', 300, 350), ficha('bia', 250, 300)],
     }
-    const semNada = mesa(mapa)
+    // A lareira já apagada não é fogo: só com ela perto, nenhuma carga sai.
+    const semNada = mesa({ ...mapa, props: [doExtintor, { ...criarMovel('lareiraDeCima', { x: 200, y: 300 }, CASA, 'lareira'), mobiliaVersao: 'apagada' }] })
     const comOculto: MapData = { ...setRoomHazard(mapa, 'atras', 'fogo', () => 'h1'), props: [doExtintor, oculto] }
     const soAtras = mesa(comOculto)
     const pede = { type: 'extintor.usar', propId: 'extintor' } as const
@@ -113,10 +117,15 @@ describe('os móveis de hoje na mesa', () => {
     expect(soAtras.pede('ana', pede)).toEqual(semNada.pede('ana', pede))
     expect(soAtras.peca('extintor')?.extintor?.usadas).toBeUndefined()
 
-    const m = mesa(setRoomHazard(comOculto, 'perto', 'fogo', () => 'h1'))
+    // A fogueira e o muro de fogo, deste só uma ponta: o meio está longe demais e atrás da parede.
+    const traco = muroDoTraco([{ x: 500, y: 800 }, { x: 1150, y: 950 }], CASA)
+    if (traco === null) throw new Error('traço curto demais para virar muro')
+    const muroDeFogo: Prop = { ...criarMovel('muroDeFogo', traco, CASA, 'chamas'), width: traco.width, height: traco.height, tracado: traco.tracado }
+    const comTudo = setRoomHazard(comOculto, 'perto', 'fogo', () => 'h1')
+    const m = mesa({ ...comTudo, props: [...comTudo.props, criarMovel('fogueira', { x: 200, y: 500 }, CASA, 'fogueira'), muroDeFogo] })
     expect(m.pede('ana', pede)).toEqual([{ type: 'extintor.resposta', propId: 'extintor', como: 'apagou' }])
     expect(m.agora().hazards?.flatMap(({ roomIds }) => roomIds)).toEqual(['atras'])
-    expect(m.peca('oculto')?.hidden).toBeUndefined()
+    expect(['oculto', 'fogueira', 'chamas'].map((id) => m.peca(id)?.hidden === true)).toEqual([false, true, true])
     expect(m.peca('extintor')?.extintor?.usadas).toBe(1)
     expect(m.fio()).not.toMatch(/"cargas"|"usadas"|"alcance":12|oculto/)
   })

@@ -1,10 +1,11 @@
+import { amostrasAoLongoDoMuro } from '../lib/cercaCurva'
 import { movelComOutraVersao, movelComOutroFogo } from '../lib/doMobilia/mudancasDoMovel'
 import { isRecord } from '../lib/fio/validar'
 import { pointInRing } from '../lib/floorContour'
 import { hazardOfRoom, setRoomHazard } from '../lib/hazards'
 import { hasLineOfSight, type Segment } from '../lib/linhaDeVisao'
 import { ehMovelQueAcende, rotuloDoAcender } from '../lib/mobilia/fogoDeCasa'
-import { versaoEmVigor } from '../lib/mobilia/versoes'
+import { versaoEmVigor, versaoSemLuz } from '../lib/mobilia/versoes'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { visionSegments } from '../lib/visibility'
 import type { MapData, Prop, RegionPoint } from '../types/map'
@@ -12,8 +13,8 @@ import type { ExtintorDaPeca } from '../types/mapa/quadro'
 
 /**
  * O EXTINTOR QUE APAGA (29/12/2026): a peça ligada apaga o fogo em volta de quem o usa, com parede segurando, e gasta uma carga. É
- * fogo a sala com o perigo Fogo, o fogo solto e o móvel de fogo aceso (a lareira, a tocha, a vela). A lâmpada não é fogo. Pura: o
- * mestre e a mesa usam a mesma conta, e quem chama diz de onde a pessoa apaga e que fogo ela pode contar.
+ * fogo a sala com o perigo Fogo, o fogo solto, a fogueira, o muro de fogo e o móvel de fogo aceso (a lareira, a tocha, a vela). A
+ * lâmpada não é fogo. Pura: o mestre e a mesa usam a mesma conta, e quem chama diz de onde a pessoa apaga e que fogo ela pode contar.
  */
 
 export const TIPO_DO_EXTINTOR = 'extintor'
@@ -22,10 +23,10 @@ export const CARGAS_DO_EXTINTOR = { minimo: 1, maximo: 10, padrao: 3 } as const
 export const ALCANCE_DO_EXTINTOR = { minimo: 1, maximo: 12, padrao: 4 } as const
 const VERSAO_USADA = 'usado'
 const VERSAO_DE_FABRICA = 'noSuporte'
-/** O fogo solto: a peça que não tem estado apagado e some do mapa dos jogadores. */
-const FOGO_SOLTO = 'fogo'
-/** De quanto em quanto se procura um pedaço da sala à vista, em casas. */
-const PASSO_NA_SALA_CASAS = 0.5
+/** O fogo solto: as peças que não têm estado apagado e somem do mapa dos jogadores. */
+const FOGOS_SOLTOS: ReadonlySet<string | undefined> = new Set<string | undefined>(['fogo', 'fogueira', 'muroDeFogo'])
+/** De quanto em quanto se procura um pedaço da sala, ou do muro de fogo, à vista, em casas. */
+const PASSO_CASAS = 0.5
 
 export const ehExtintor = (tipo: string | undefined): boolean => tipo === TIPO_DO_EXTINTOR
 
@@ -86,7 +87,17 @@ export interface FogoQueConta {
 const TODO_FOGO: FogoQueConta = { sala: () => true, peca: () => true }
 
 const queima = (prop: Prop): boolean =>
-  prop.hidden !== true && prop.mobiliaForma !== 'apagado' && ehMovelQueAcende(prop.mobilia) && rotuloDoAcender(prop.mobilia) === 'Fogo'
+  prop.hidden !== true &&
+  prop.mobiliaForma !== 'apagado' &&
+  !versaoSemLuz(prop.mobilia, prop.mobiliaVersao) &&
+  ehMovelQueAcende(prop.mobilia) &&
+  rotuloDoAcender(prop.mobilia) === 'Fogo'
+
+/** De onde se mede o fogo: do meio da peça. O muro de fogo, da linha inteira: o meio dele pode estar a dezenas de casas da ponta. */
+function pontosDoFogo(prop: Prop, grade: number): readonly RegionPoint[] {
+  const linha = amostrasAoLongoDoMuro(prop, PASSO_CASAS * grade)
+  return linha.length === 0 ? [prop] : linha
+}
 
 /** Algum pedaço da sala está à vista e ao alcance? Quem está dentro dela sempre alcança. */
 function alcancaSala(pontos: RegionPoint[], de: RegionPoint, alcance: number, passo: number, livre: (ate: RegionPoint) => boolean): boolean {
@@ -107,13 +118,14 @@ export function fogosAoAlcance(map: MapData, extintor: ExtintorDaPeca, de: Regio
   const alcance = (extintor.alcance ?? ALCANCE_DO_EXTINTOR.padrao) * map.grid
   const segmentos: readonly Segment[] = visionSegments(andar)
   const livre = (ate: RegionPoint): boolean => hasLineOfSight(de, ate, segmentos)
-  const perto = (prop: Prop): boolean => conta.peca(prop.id) && Math.hypot(prop.x - de.x, prop.y - de.y) <= alcance && livre(prop)
+  const perto = (prop: Prop): boolean =>
+    conta.peca(prop.id) && pontosDoFogo(prop, map.grid).some((ponto) => Math.hypot(ponto.x - de.x, ponto.y - de.y) <= alcance && livre(ponto))
   return {
     salas: andar.regions
-      .filter((sala) => hazardOfRoom(map, sala.id)?.kind === 'fogo' && conta.sala(sala.id) && alcancaSala(sala.points, de, alcance, PASSO_NA_SALA_CASAS * map.grid, livre))
+      .filter((sala) => hazardOfRoom(map, sala.id)?.kind === 'fogo' && conta.sala(sala.id) && alcancaSala(sala.points, de, alcance, PASSO_CASAS * map.grid, livre))
       .map(({ id }) => id),
     moveis: andar.props.filter((prop) => queima(prop) && perto(prop)).map(({ id }) => id),
-    soltos: andar.props.filter((prop) => prop.mobilia === FOGO_SOLTO && prop.hidden !== true && perto(prop)).map(({ id }) => id),
+    soltos: andar.props.filter((prop) => FOGOS_SOLTOS.has(prop.mobilia) && prop.hidden !== true && perto(prop)).map(({ id }) => id),
   }
 }
 

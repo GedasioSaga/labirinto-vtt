@@ -30,7 +30,7 @@ export function ExtintorNaFicha({ prop }: { prop: Prop }) {
       <div className="lb-field">
         <Toggle label="Apaga o fogo" checked={ligado} describedBy={dica} onChange={(liga) => updateProp(prop.id, { extintor: comLigaDoExtintor(extintor, liga) })} />
         <p id={dica} className="lb-field__hint">
-          {ligado ? 'O jogador encostado usa e apaga o fogo que vê em volta. Cada uso gasta uma carga.' : 'Desligado, o extintor só enfeita.'}
+          {ligado ? 'O jogador encostado usa e apaga o fogo que vê em volta. Cada uso gasta uma carga. O fogo solto, a fogueira e o muro de fogo, apagados, ficam com “Oculto no editor” ligado: desligue para reacender.' : 'Desligado, o extintor só enfeita.'}
         </p>
       </div>
       {ligado && (

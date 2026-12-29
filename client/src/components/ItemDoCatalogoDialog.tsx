@@ -21,7 +21,6 @@ import {
   ACOES_DO_ITEM,
   alcanceGuardado,
   alcanceLido,
-  comOTipo,
   frasesDoItem,
   itemComOsCamposAntigos,
   itemParaOEditor,
@@ -34,6 +33,7 @@ import {
   type OndeDaPeca,
 } from '../lib/itens/editorDoItem'
 import { primeiroNumero } from '../lib/itens/conversao/comum'
+import { ehDeMetal } from '../regras/metalNaMochila'
 import { CampoDoAlcance } from './batalha/alcance/CampoDoAlcance'
 import { CampoInteiro, Marcar } from './batalha/blocos/controles'
 import { ImagemOuIniciais } from './FichaPecas'
@@ -41,7 +41,7 @@ import { CloseIcon } from './icons'
 import { PinImageDrop } from './PinImageDrop'
 import { DarAFichas } from './DarAFichas'
 // Fase 3 da arrumação: os pedaços da janela moram em janelaDoItem/ (contas, campos, ganchos, luz e peças).
-import { CAMPOS_FIXOS_DO_BONUS, chaveDoAlvo, comEtiquetas, comLuz, comoOpcoes, comPecas, FOCAVEIS, mensagemDe, MODOS_DA_BALA, precoDoTexto, TIPOS_COM_ETIQUETA } from './janelaDoItem/ajudantes'
+import { CAMPOS_FIXOS_DO_BONUS, chaveDoAlvo, comEtiquetas, comLuz, comMetal, comoOpcoes, comOutroTipo, comPecas, FOCAVEIS, mensagemDe, MODOS_DA_BALA, precoDoTexto, TIPOS_COM_ETIQUETA } from './janelaDoItem/ajudantes'
 import { CampoEscolha, CamposDaRecarga, CamposDoAtaque, EscolhaDoTipo, PainelConfira, Secao } from './janelaDoItem/campos'
 import { useMunicoesDoAcervo, useNomesDasCondicoes, useSistemaDoEditor } from './janelaDoItem/ganchos'
 import { LuzDoItemCampos } from './janelaDoItem/LuzDoItemCampos'
@@ -298,7 +298,7 @@ export function ItemDoCatalogoDialog({ item, novo, alvos, onSalvar, onApagar, on
               {aviso}
             </p>
           ))}
-          <EscolhaDoTipo tipo={tipo} onEscolher={(novoTipo) => setRascunho((atual) => (atual.tipo === novoTipo ? atual : comOTipo(atual, novoTipo)))} />
+          <EscolhaDoTipo tipo={tipo} onEscolher={(novoTipo) => setRascunho((atual) => (atual.tipo === novoTipo ? atual : comOutroTipo(atual, novoTipo)))} />
 
           <Secao titulo="Nome, imagem e preço">
             <div className="lb-item-janela__imagem-linha">
@@ -542,9 +542,9 @@ export function ItemDoCatalogoDialog({ item, novo, alvos, onSalvar, onApagar, on
               />
               <Marcar
                 rotulo="É de metal: faz apitar o detector que só apita com metal"
-                marcado={rascunho.metal === true}
+                marcado={ehDeMetal(rascunho)}
                 bloqueio={null}
-                onChange={(metal) => setRascunho(({ metal: _antes, ...atual }) => (metal ? { ...atual, metal: true } : atual))}
+                onChange={(metal) => setRascunho((atual) => comMetal(atual, metal))}
               />
               {/* Kit magnético (D5): o material da arma, da armadura e da munição ("Metálico"), lido pelas regras «só em». */}
               {TIPOS_COM_ETIQUETA.has(tipo) && (

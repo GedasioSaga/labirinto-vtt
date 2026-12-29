@@ -1,7 +1,8 @@
+import { ETIQUETA_DO_METAL, temEtiqueta } from '../lib/batalha/etiquetas'
 import type { CarriedItem, PinItem } from '../types/map'
 
 /**
- * QUEM LEVA METAL (29/12/2026), para o pórtico que "Só apita com metal". A marca "É de metal" mora no item do Acervo, e só lá: vale na
+ * QUEM LEVA METAL (29/12/2026), para o pórtico que "Só apita com metal". A marca mora no item do Acervo, e só lá: vale na
  * hora para as cópias já dadas. Quem conta é o mestre, com a mochila (o que está na mão é uma vaga dela); a mochila de uma jogadora
  * nunca vai a outra. Pura.
  */
@@ -18,6 +19,16 @@ export function levaMetal(mochila: readonly CarriedItem[], ehMetal: (itemId: str
   })
 }
 
-export function idsDeMetal(itens: readonly { id: string; metal?: true }[]): ReadonlySet<string> {
-  return new Set(itens.filter(({ metal }) => metal === true).map(({ id }) => id))
+interface MarcasDoItem {
+  metal?: true
+  etiquetas?: readonly string[]
+}
+
+/** A caixa "É de metal" e a etiqueta "Metálico", que a batalha lê nas armas e na roupa, são uma marca só. */
+export function ehDeMetal({ metal, etiquetas }: MarcasDoItem): boolean {
+  return metal === true || temEtiqueta(etiquetas, ETIQUETA_DO_METAL)
+}
+
+export function idsDeMetal(itens: readonly (MarcasDoItem & { id: string })[]): ReadonlySet<string> {
+  return new Set(itens.filter(ehDeMetal).map(({ id }) => id))
 }
