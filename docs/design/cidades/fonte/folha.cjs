@@ -115,7 +115,8 @@ async function main() {
       for (const l of lances) achar(l.tipo, k + 1, meio(l.linha))
       for (const p of pontes) achar(`ponte-de-${p.tipo}`, k + 1, meio(p.linha))
       for (const m of marcos) achar(m.tipo, k + 1, [m.x, m.y])
-      for (const q of quedas) achar('cachoeira', k + 1, [q.x, q.y])
+      // O rio da garganta também muda de andar fora do mapa: a foto é da que se vê inteira.
+      for (const q of quedas.filter((v) => v.x > 20 && v.y > 14 && v.x < estado.largura - 20 && v.y < estado.altura - 14)) achar('cachoeira', k + 1, [q.x, q.y])
       for (const f of fachadas) achar('fachada', k + 1, [f.x, f.y])
     }
     return [...achados.values()]

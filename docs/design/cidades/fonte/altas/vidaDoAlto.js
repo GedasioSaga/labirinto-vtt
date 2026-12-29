@@ -7,7 +7,6 @@ import { TAMANHO_DO_MARCO } from '../cidade.js'
 import { linhaDaRua, partesDaRua } from '../ruas.js'
 import { ABISMO, ROCHA, SERRA, andaresDoEstado, larguraDaFace, lerAndar, liquidoEm, quedaEntre } from './andares.js'
 
-const VOLTA = Math.PI * 2
 const PINHEIROS = 4
 /** Diâmetro pintado de cada peça, em quadrados. */
 const DIAMETRO_DO_PINHEIRO = 3.2

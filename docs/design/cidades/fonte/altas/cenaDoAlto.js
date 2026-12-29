@@ -15,7 +15,7 @@ const QUARTEIRAO = 12.8
 
 const fachadas = new WeakMap()
 /** A fachada de uma casa escavada fechada: a boca dela na parede, e só. A fundura da casa não vai: ninguém a vê de fora. */
-export function fachadaDaCasa(estado, casa) {
+function fachadaDaCasa(estado, casa) {
   const campo = andaresDoEstado(estado)
   const guardada = fachadas.get(casa)
   if (guardada && guardada.campo === campo) return guardada.fachada
@@ -27,7 +27,7 @@ export function fachadaDaCasa(estado, casa) {
   return fachada
 }
 
-export const fachadasDoEstado = (estado) => estado.casas.filter((c) => ehEscavada(c) && !estaAberta(c)).map((c) => fachadaDaCasa(estado, c))
+const fachadasDoEstado = (estado) => estado.casas.filter((c) => ehEscavada(c) && !estaAberta(c)).map((c) => fachadaDaCasa(estado, c))
 
 const quedasFeitas = new WeakMap()
 /** Onde o rio desce de um andar: o meio da cachoeira e o rumo dela, `[rx, ry]`. */

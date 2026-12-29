@@ -11,7 +11,7 @@ import { comprimento, curto, enxugar, medirLinha, varrerLinha } from '../contas.
 import { espalhar } from '../agua.js'
 import { ABERTA, TAMANHO_DO_MARCO, estaAberta, lugarDaCasa } from '../cidade.js'
 import { MAR, NADA, PAREDE } from '../hoje/vistaDeHoje.js'
-import { ABISMO, ANDAR_MAIS_ALTO, ESCALA, LADO_DA_MALHA_FINA, LONGE, NENHUM, ROCHA, andaresDoEstado, espalharBeira, larguraDaFace, lerAndar, liquidoEm, quedaEntre } from './andares.js'
+import { ABISMO, ANDAR_MAIS_ALTO, ESCALA, LADO_DA_MALHA_FINA, LONGE, NENHUM, ROCHA, andaresDoEstado, espalharBeira, facesDasAlturas, larguraDaFace, lerAndar, liquidoEm, quedaEntre } from './andares.js'
 import { relevoDaCena } from './cenaDoAlto.js'
 
 /** Quanto do andar de cima se vê de baixo, em quadrados. */
@@ -241,7 +241,9 @@ function campoDoPacote({ alturas, tiras, beiras, margem, feitio }, largura, altu
     if (beiras[k + 4] !== NADA_PERTO) [sobe[c], acima[c]] = [beiras[k + 4] / ESCALA, beiras[k + 5]]
   }
   espalharBeira(desce, abaixo, nivel, l, a, passo, 1)
-  espalharBeira(sobe, acima, nivel, l, a, passo, -1)
+  const conhecidas = new Array(ROCHA + 1).fill(null)
+  for (const [n, h] of alturas) conhecidas[n] = h
+  espalharBeira(sobe, acima, nivel, l, a, passo, -1, facesDasAlturas(conhecidas))
   /** Fora da janela, debaixo da névoa, o mapa repete a beira dela: assim nenhum degrau aparece na emenda. */
   const noMapa = (Tipo, lista, escala = 1) => {
     const inteiro = new Tipo(L * A)
@@ -251,8 +253,6 @@ function campoDoPacote({ alturas, tiras, beiras, margem, feitio }, largura, altu
     }
     return inteiro
   }
-  const conhecidas = new Array(ROCHA + 1).fill(null)
-  for (const [n, h] of alturas) conhecidas[n] = h
   const campo = { passo, L, A, nivel: noMapa(Uint8Array, nivel), abaixo: noMapa(Uint8Array, abaixo), acima: noMapa(Uint8Array, acima), desce: noMapa(Int16Array, desce, ESCALA), sobe: noMapa(Int16Array, sobe, ESCALA), liquido: null, alturas: conhecidas, feitio, parcial: true }
   if (temLiquido) {
     const longe = Float32Array.from(molhada, (v) => (v ? SEM_FIM : -SEM_FIM))

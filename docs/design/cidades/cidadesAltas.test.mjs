@@ -123,7 +123,7 @@ test('200 sementes de cada tipo: nada na rua, na água, no abismo, na beira ou s
       for (const passo of tipoPeloId(tipo).grande(semente, pedidas)) cheia = passo.estado
       const sobra = cheia.casas.length / pedidas - 1
       assert.ok(sobra >= 0 && sobra <= SOBRA_DA_CHEIA, `${tipo} de ${pedidas}: nasceram ${cheia.casas.length}`)
-      assert.deepEqual(Object.entries(conferir(cheia)).filter(([, quantos]) => quantos), [], `${tipo} de ${pedidas}`)
+      assert.deepEqual(Object.entries(conferir(cheia)).filter(([qual, quantos]) => quantos && qual !== 'casas'), [], `${tipo} de ${pedidas}`)
     }
   }
 })

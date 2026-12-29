@@ -9,7 +9,7 @@ import { LADO_DO_AZULEJO as S } from '../cena.js'
 import { cadaPixel, suave } from '../pincel.js'
 import { aqui, larguraDaFace, lerAndar } from './andares.js'
 import { criarPintorDaCaverna } from './pintorDaCaverna.js'
-import { criarPintorDaMontanha } from './pintorDaMontanha.js'
+import { criarPintorDaMontanha, deLonge } from './pintorDaMontanha.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** Um pixel a mais de cada lado de baixo: a inclinação se mede contra o vizinho. */
@@ -338,7 +338,9 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
    * segunda conta é para quem está no telhado.
    */
   function sombrear(T) {
-    const longe = campo.feitio === 'caverna' ? SOMBRA_NA_CAVERNA : SOMBRA_MAIS_LONGA
+    const naCaverna = campo.feitio === 'caverna'
+    const longe = naCaverna ? SOMBRA_NA_CAVERNA : SOMBRA_MAIS_LONGA
+    const forca = FORCA * (naCaverna ? 1 : 1 - 0.3 * deLonge(T.passo))
     const passo = Math.max(0.5, T.passo * 4)
     const n = Math.ceil((S * T.passo) / passo) + 3
     const [chao, alto] = [new Float32Array(n * n), new Float32Array(n * n)]
@@ -370,7 +372,7 @@ export function criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca }
         const fu = u - iu
         const lista = dono[q] >= 0 ? alto : chao
         const o = jv * n + iu
-        const f = mistura(mistura(lista[o], lista[o + 1], fu), mistura(lista[o + n], lista[o + n + 1], fu), fv) * FORCA
+        const f = mistura(mistura(lista[o], lista[o + 1], fu), mistura(lista[o + n], lista[o + n + 1], fu), fv) * forca
         if (f > 0.004) escurecer(q * 3, f)
       }
     }

@@ -14,7 +14,7 @@ export const PONTE_DE_PEDRA = 26
 export const PONTE_DE_CORDA = 40
 const LARGA_PARA_PEDRA = 2.5
 /** Desta largura em diante passa carroça: a passagem é ladeira. */
-export const LARGA_PARA_LADEIRA = 3
+const LARGA_PARA_LADEIRA = 3
 /** Quadrados de chão por quadrado de altura. */
 const COMPRIDA = { ladeira: 1.7, escadaria: 0.9 }
 /** Quanto a ponte entra no chão de cada lado, e quanto a escada come do andar de cima. */

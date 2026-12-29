@@ -1,7 +1,7 @@
 /**
  * OS TIPOS DE CIDADE: cada um diz como nasce pronto, como começa vazio e como enche. A tela lista só os que estão aqui:
- * o império entra nesta lista quando existir. `noAlto`: a montanhosa e a subterrânea, que têm andares (`altas/`). `deHoje`: a moderna e a sci-fi, que têm conta,
- * cena e pintura próprias em `hoje/`.
+ * o império entra nesta lista quando existir. `deHoje`: a moderna e a sci-fi, que têm conta, cena e pintura próprias em
+ * `hoje/`. `noAlto`: a montanhosa e a subterrânea, que têm andares (`altas/`).
  */
 import { criarEstado } from './cidade.js'
 import { arquipelago, arquipelagoGrande, arquipelagoVazio } from './arquipelago.js'

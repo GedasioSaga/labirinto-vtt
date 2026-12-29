@@ -9,7 +9,7 @@ import { Blocos, comprimento, entre, mistura, ruido, sorte } from '../contas.js'
 import { cadaPixel, suave } from '../pincel.js'
 import { ABISMO, ROCHA, larguraDaFace, liquidoEm } from './andares.js'
 import { acenderFolha } from './folhaDaLuz.js'
-import { pintarBocaDaMina, pintarCapa, pintarMuro } from './muroDeArrimo.js'
+import { fiosDaQueda, pintarBocaDaMina, pintarCapa, pintarMuro } from './muroDeArrimo.js'
 import { N } from './pintorDoAlto.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -85,7 +85,8 @@ export function criarPintorDaCaverna({ cor, pedaco, escurecer, P, rumo }) {
         }
         if (queda && acima !== ROCHA && daParede < 0) {
           rumo(x, y, acima, fora)
-          pintarMuro(cor, c, x, y, P.sobe[k], w, fora, passo, nivel === ABISMO ? 0.5 : 0.92)
+          pintarMuro(cor, c, x, y, P.sobe[k], w, fora, passo, nivel === ABISMO ? 0.5 : 0.64)
+          if (temLiquido) pintarQueda(c, x, y, P.sobe[k], P.sobe[k] / w, passo, lava)
           continue
         }
         if (nivel === ABISMO) pintarAbismo(c, x, y, daParede, lava)
@@ -103,9 +104,9 @@ export function criarPintorDaCaverna({ cor, pedaco, escurecer, P, rumo }) {
           if (d > -1.1 && nivel !== ABISMO) (lava ? pintarLava : pintarLago)(c, x, y, d, fino)
         }
         const abaixo = P.abaixo[k]
-        if (nivel !== ABISMO && abaixo !== NENHUM && P.desce[k] < 1.1) {
+        if (nivel !== ABISMO && abaixo !== NENHUM && P.desce[k] < 1.1 && !(temLiquido && liquidoEm(campo, x, y) > -0.2)) {
           rumo(x, y, nivel, fora)
-          pintarCapa(cor, c, x, y, P.desce[k], fora, passo, escurecer)
+          pintarCapa(cor, c, x, y, P.desce[k], fora, passo, escurecer, suave(0.07, 0.24, passo))
         }
         if (queda && daParede < 2.6) escurecer(c, 0.5 * (1 - suave(0, 2.6, daParede)) ** 1.5)
       }
@@ -173,6 +174,17 @@ export function criarPintorDaCaverna({ cor, pedaco, escurecer, P, rumo }) {
     const beira = suave(3.2, 0, daParede)
     const base = lava ? [48, 26, 24] : [22, 24, 32]
     for (let e = 0; e < 3; e += 1) cor[c + e] = base[e] * L + beira * [16, 15, 17][e]
+  }
+
+  /** O rio que chega ao abismo cai pela parede e se perde no escuro lá embaixo; a lava cai em brasa. */
+  function pintarQueda(c, x, y, desceu, u, passo, lava) {
+    const queda = cena.relevo.quedas.find((v) => Math.abs(v.x - x) + Math.abs(v.y - y) < 9)
+    // A parede do outro lado do abismo olha contra a corrente: ali não cai nada.
+    if (!queda || fora[0] * queda.rx + fora[1] * queda.ry < 0.1) return
+    const [cobre, branca] = fiosDaQueda(queda, x, y, desceu, u, passo)
+    if (cobre <= 0) return
+    const [funda, viva] = lava ? [[168, 74, 42], [244, 190, 112]] : [[44, 78, 92], [176, 206, 212]]
+    for (let e = 0; e < 3; e += 1) cor[c + e] = mistura(cor[c + e], mistura(funda[e], viva[e], branca) * mistura(1, 0.5, u * u), cobre * 0.95)
   }
 
   function pintarLago(c, x, y, d, fino) {

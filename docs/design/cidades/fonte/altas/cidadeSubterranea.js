@@ -11,9 +11,9 @@ import { novoMarco, semIlhados } from './cidadeMontanhosa.js'
 
 const [LARGURA, ALTURA] = [240, 184]
 const VOLTA = Math.PI * 2
-export const LUZ_DA_CAVERNA = 0.75
+const LUZ_DA_CAVERNA = 0.75
 /** Do abismo ao teto: três andares de chão bastam para a caverna, a cidade cheia usa os mesmos. */
-export const ALTURAS_DA_CAVERNA = [-9, 0, 4.4, 8.6, 12.4, 16, 19.4, 22.6, 25.6, 28.4, 30, 31, 34]
+const ALTURAS_DA_CAVERNA = [-9, 0, 4.4, 8.6, 12.4, 16, 19.4, 22.6, 25.6, 28.4, 30, 31, 34]
 const AVENIDA = { largura: 3.4, chao: 'paralelepipedo' }
 const RUA = { largura: 2.6, chao: 'paralelepipedo' }
 const ESCADA = { largura: 2.2, chao: 'lajotas' }
@@ -188,7 +188,7 @@ export function cidadeSubterranea(semente) {
 }
 
 /** Pilares: os primeiros à beira de uma rua, para terem casas; os outros onde couber. */
-export function porPilares(e, quantos, { x0, y0, x1, y1 }, praca) {
+function porPilares(e, quantos, { x0, y0, x1, y1 }, praca) {
   const campo = andaresDoEstado(e)
   const linhas = e.ruas.filter((r) => !r.beco).map((r) => ({ linha: linhaDaRua(r), meia: r.largura / 2 }))
   const face = larguraDaFace(quedaEntre(campo, ROCHA, 1))
@@ -228,7 +228,7 @@ export function porPilares(e, quantos, { x0, y0, x1, y1 }, praca) {
 }
 
 /** A mina na parede e as fornalhas ao pé dela, no salão de trás, com a trilha até o anel. */
-export function porOficios(e, s, vira) {
+function porOficios(e, s, vira) {
   let feito = e
   let [minas, fornos] = [0, 0]
   for (let k = 0; k < 40 && (minas < 1 || fornos < 2); k += 1) {
@@ -257,7 +257,7 @@ export function porOficios(e, s, vira) {
 }
 
 /** O mapa inteiro repartido: cada salão com a sua fatia, cortada em gomos em volta do meio dele. O patamar é um bairro à parte. */
-export function porBairros(e, saloes, patamar, { semente, praca, jeito, gomos = [5, 3, 2] }) {
+function porBairros(e, saloes, patamar, { semente, praca, jeito, gomos = [5, 3, 2] }) {
   let feito = e
   let vez = 0
   const { largura, altura } = e

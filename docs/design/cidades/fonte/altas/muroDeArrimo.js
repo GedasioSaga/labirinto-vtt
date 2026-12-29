@@ -33,17 +33,29 @@ function claridadeDoMuro(x, y, desceu, u, gx, gy, passo) {
   return L + 6 * (suave(0.4, 0.44, forte) - suave(0.56, 0.6, forte)) - 7 * (suave(0.56, 0.6, forte) - suave(0.66, 0.72, forte))
 }
 
-/** A capa de laje em cima do muro, na beira do andar. */
-export function pintarCapa(cor, c, x, y, dentro, [gx, gy], passo, escurecer) {
-  const cobre = 1 - suave(0.62 - passo, 0.62 + passo, dentro)
+/** A capa de laje em cima do muro, na beira do andar; de `longe` (0 a 1) ela se mostra mais larga e mais clara. */
+export function pintarCapa(cor, c, x, y, dentro, [gx, gy], passo, escurecer, longe = 0) {
+  const larga = 0.62 + 0.5 * longe
+  const cobre = 1 - suave(larga - passo, larga + passo, dentro)
   if (cobre <= 0) {
     escurecer(c, 0.2 * (1 - suave(0.62, 1, dentro)))
     return
   }
   const corre = (Math.abs(gx) > Math.abs(gy) ? y : x) / 1.05
   const f = corre - Math.floor(corre)
-  tingir(CINZA, 77 + (sorte(183, Math.floor(corre)) - 0.5) * 10 + ruido(x * 5, y * 5) * 6 - 16 * (1 - suave(0.02, 0.07 + passo, Math.min(f, 1 - f))) - 8 * suave(0.45, 0.62, dentro), tinta)
+  tingir(CINZA, 77 + 12 * longe + (sorte(183, Math.floor(corre)) - 0.5) * 10 + ruido(x * 5, y * 5) * 6 - 16 * (1 - suave(0.02, 0.07 + passo, Math.min(f, 1 - f))) - 8 * suave(0.45, 0.62, dentro), tinta)
   for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], tinta[k], cobre)
+}
+
+const cai = [0, 0]
+/** O que cai pela parede: `[quanto cobre, quanto é espuma]`, em fios que descem mais fechados no meio. `d`: quanto se está dentro do rio. */
+export function fiosDaQueda(queda, x, y, desceu, u, passo, d = 1) {
+  const deLado = (y - queda.y) * queda.rx - (x - queda.x) * queda.ry
+  const fio = ruido(deLado * 2.6, desceu * 0.3) * 0.9 + ruido(deLado * 7, desceu * 0.5 + 9) * 0.6 * entre(1.3 - passo * 5, 0, 1)
+  // Só a largura do rio que chega: o da garganta passa ao pé da mesma parede e não cai.
+  cai[0] = suave(-0.05, 0.35, d + fio * 0.3) * (1 - suave(1.25, 1.75, Math.abs(deLado) + fio * 0.25))
+  cai[1] = entre(0.6 + fio * 0.9 + 0.3 * u * u, 0, 1)
+  return cai
 }
 
 /** A boca da mina: a moldura de madeira na face e o escuro lá dentro. `giro` aponta para fora. */

@@ -28,6 +28,13 @@ export const NENHUM = 255
 
 /** Quanto do chão de baixo a face do penhasco come, vista de cima. */
 export const larguraDaFace = (queda) => entre(0.7 + 0.42 * queda, 0.9, 4.2)
+const ANDARES = ROCHA + 1
+/** A largura da face entre cada dois andares, `[de baixo * ANDARES + o de cima]`. */
+export function facesDasAlturas(alturas) {
+  const faces = new Float32Array(ANDARES * ANDARES)
+  for (let n = 0; n < ANDARES; n += 1) for (let o = n + 1; o < ANDARES; o += 1) if (alturas[n] !== null && alturas[o] !== null) faces[n * ANDARES + o] = larguraDaFace(alturas[o] - alturas[n])
+  return faces
+}
 /** Folgas da casa: do pé da parede, da beira de onde se cai e do rio. */
 const [FOLGA_DO_PE, FOLGA_DA_BEIRA, FOLGA_DO_LIQUIDO] = [0.3, 0.8, 0.8]
 
@@ -99,9 +106,10 @@ function fazerCampo(relevo, largura, altura) {
   const [L, A] = [Math.ceil(largura / passo), Math.ceil(altura / passo)]
   const formas = relevo.formas.map((f) => ({ andar: f.andar, raio: f.raio, linha: tracoDaForma(f), medir: medidorDaForma(f), caixa: caixaDosPontos(tracoDaForma(f), (f.raio || 0) + 3.5) }))
   const nivel = acharNiveis(relevo.base, formas, passo, L, A)
-  const { desce, abaixo, sobe, acima } = medirBeiras(relevo.base, formas, nivel, passo, L, A)
+  const faces = facesDasAlturas(relevo.alturas)
+  const { desce, abaixo, sobe, acima } = medirBeiras(relevo.base, formas, nivel, passo, L, A, faces)
   espalharBeira(desce, abaixo, nivel, L, A, passo, 1)
-  espalharBeira(sobe, acima, nivel, L, A, passo, -1)
+  espalharBeira(sobe, acima, nivel, L, A, passo, -1, faces)
   const inteiro = (v) => Int16Array.from(v, (d) => Math.round(Math.min(d, LONGE) * ESCALA))
   const campo = { passo, L, A, nivel, abaixo, acima, desce: inteiro(desce), sobe: inteiro(sobe), liquido: null, alturas: relevo.alturas, feitio: relevo.feitio }
   const doLiquido = relevo.liquido ? relevo.liquido.formas : []
@@ -149,7 +157,7 @@ function acharNiveis(base, formas, passo, L, A) {
 }
 
 /** A distância exata das duas beiras, só nas casas coladas nelas. */
-function medirBeiras(base, formas, nivel, passo, L, A) {
+function medirBeiras(base, formas, nivel, passo, L, A, faces) {
   const [desce, sobe] = [new Float32Array(L * A).fill(LONGE), new Float32Array(L * A).fill(LONGE)]
   const [abaixo, acima] = [new Uint8Array(L * A).fill(NENHUM), new Uint8Array(L * A).fill(NENHUM)]
   const volta = passo < 1 ? 2 : 1
@@ -182,7 +190,7 @@ function medirBeiras(base, formas, nivel, passo, L, A) {
           if (d < desce[q]) [desce[q], abaixo[q]] = [d, o]
         } else if (altos & (1 << o)) {
           const d = Math.max(0.02, -ateABeira(o, x, y))
-          if (d < sobe[q]) [sobe[q], acima[q]] = [d, o]
+          if (d - faces[n * ANDARES + o] < sobe[q] - (acima[q] === NENHUM ? 0 : faces[n * ANDARES + acima[q]])) [sobe[q], acima[q]] = [d, o]
         }
       }
     }
@@ -192,9 +200,10 @@ function medirBeiras(base, formas, nivel, passo, L, A) {
 
 /**
  * Leva a distância da beira para o resto do andar, em duas passadas com saltos de cavalo. `sentido` 1 é a beira que
- * desce (só anda por chão igual ou mais alto), -1 a que sobe.
+ * desce (só anda por chão igual ou mais alto), -1 a que sobe. Com `faces`, entre duas paredes ganha a que chega mais perto
+ * com a face, e não com a beira: no canto de um muro baixo com a rocha alta, é a rocha que cobre o chão.
  */
-export function espalharBeira(longe, qual, nivel, L, A, passo, sentido) {
+export function espalharBeira(longe, qual, nivel, L, A, passo, sentido, faces = null) {
   const [xs, ys] = [[-1, 0, -1, 1, -2, 2, -1, 1], [0, -1, -1, -1, -1, -1, -2, -2]]
   const custos = [1, 1, 1.4142, 1.4142, 2.2361, 2.2361, 2.2361, 2.2361].map((c) => c * passo)
   for (const s of [1, -1]) {
@@ -204,7 +213,9 @@ export function espalharBeira(longe, qual, nivel, L, A, passo, sentido) {
         const q = j * L + i
         const n = nivel[q]
         const naMoldura = i < 2 || j < 2 || i >= L - 2 || j >= A - 2
+        const faceDe = (o) => (faces && o !== NENHUM ? faces[n * ANDARES + o] : 0)
         let menor = longe[q]
+        let nota = menor - faceDe(qual[q])
         for (let k = 0; k < 8; k += 1) {
           if (naMoldura) {
             const [u, v] = [i + xs[k] * s, j + ys[k] * s]
@@ -212,8 +223,9 @@ export function espalharBeira(longe, qual, nivel, L, A, passo, sentido) {
           }
           const o = q + pula[k]
           const d = longe[o] + custos[k]
-          if (d >= menor || (nivel[o] - n) * sentido < 0 || (n - qual[o]) * sentido <= 0) continue
+          if (qual[o] === NENHUM || (nivel[o] - n) * sentido < 0 || (n - qual[o]) * sentido <= 0 || d - faceDe(qual[o]) >= nota) continue
           menor = d
+          nota = d - faceDe(qual[o])
           qual[q] = qual[o]
         }
         longe[q] = menor
@@ -302,9 +314,12 @@ export function lerAndar(campo, x, y) {
   if (n0 === n1 && n0 === n2 && n0 === n3) {
     aqui.nivel = n0
     aqui.desce = (desce[q] * w0 + desce[q1] * w1 + desce[q2] * w2 + desce[q3] * w3) / ESCALA
-    aqui.sobe = (sobe[q] * w0 + sobe[q1] * w1 + sobe[q2] * w2 + sobe[q3] * w3) / ESCALA
     aqui.abaixo = abaixo[q]
-    aqui.acima = acima[q]
+    // Onde o chão troca de parede, cada lado mede só a sua: a média das duas distâncias não é de nenhuma.
+    const dela = acima[w0 >= w1 && w0 >= w2 && w0 >= w3 ? q : w1 >= w2 && w1 >= w3 ? q1 : w2 >= w3 ? q2 : q3]
+    const [a, b, c, e] = [acima[q] === dela ? w0 : 0, acima[q1] === dela ? w1 : 0, acima[q2] === dela ? w2 : 0, acima[q3] === dela ? w3 : 0]
+    aqui.sobe = (sobe[q] * a + sobe[q1] * b + sobe[q2] * c + sobe[q3] * e) / (a + b + c + e) / ESCALA
+    aqui.acima = dela
     return aqui
   }
   // Num canto com andares diferentes, a beira passa por dentro da casa: a distância com sinal diz de que lado se está.

@@ -11,7 +11,7 @@ import { casasSemCaminho, ruasSemCaminho } from './conferirAlto.js'
 const [LARGURA, ALTURA] = [250, 230]
 /** A encosta desce para o sul, para o leste ou entre os dois: é o lado que a luz deixa na sombra, e o penhasco se lê. */
 const RUMOS = [0.12, 1.62]
-export const NEVE_PADRAO = 0.35
+const NEVE_PADRAO = 0.35
 const FUNDO_DO_ABISMO = -9
 /** O caminho largo sobe de ladeira; os atalhos, de escada. */
 const ESTRADA = { largura: 3.4, chao: 'paralelepipedo' }
