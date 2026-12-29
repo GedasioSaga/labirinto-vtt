@@ -499,6 +499,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
     } else {
       // Só o piso em edição: o laço não leva o que está no mesmo lugar em outro piso.
+      if (gesture !== 'add') ctx.gestoDoBairro.soltarEscolhido()
       const encontrados = selecaoDoLacoNoPiso(store.map, store.pisoAtivo, rect, ctx.pinosNoToque(store.map))
       if (gesture === 'add') store.somarNaSelecao(encontrados)
       else store.setSelection(selectionFromItems(encontrados))

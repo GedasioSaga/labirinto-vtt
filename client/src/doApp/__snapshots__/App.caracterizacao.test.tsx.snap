@@ -7416,26 +7416,32 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <span class="lb-label" id="lb-terreno-material-rotulo">Material</span>
 <div class="lb-seg lb-seg--grid" role="radiogroup" aria-labelledby="lb-terreno-material-rotulo">
 <button type="button" role="radio" aria-checked="true" class="lb-seg__option">
-<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(201, 196, 184); vertical-align: middle;">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(76, 75, 72); vertical-align: middle;">
 </span>Calçamento</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
-<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(151, 123, 85); vertical-align: middle;">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(147, 139, 127); vertical-align: middle;">
+</span>Paralelepípedo</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(152, 125, 86); vertical-align: middle;">
 </span>Terra batida</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
 <span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(192, 170, 129); vertical-align: middle;">
 </span>Terra pisada</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
-<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(178, 166, 142); vertical-align: middle;">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(167, 153, 126); vertical-align: middle;">
 </span>Cascalho</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
-<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(207, 187, 130); vertical-align: middle;">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(209, 188, 131); vertical-align: middle;">
 </span>Areia</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
-<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(141, 98, 57); vertical-align: middle;">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(46, 27, 12); vertical-align: middle;">
 </span>Tábuas</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
-<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(127, 196, 104); vertical-align: middle;">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(125, 194, 103); vertical-align: middle;">
 </span>Grama</button>
+<button type="button" role="radio" aria-checked="false" class="lb-seg__option">
+<span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(132, 167, 98); vertical-align: middle;">
+</span>Campo</button>
 <button type="button" role="radio" aria-checked="false" class="lb-seg__option">
 <span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: rgb(168, 119, 106); vertical-align: middle;">
 </span>Liso</button>
@@ -15721,6 +15727,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Zona</span>
 </button>
+<button type="button" role="radio" data-valor="bairro" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
+</path>
+</svg>
+<span>Bairro</span>
+</button>
 </div>
 </div>
 <section class="lb-section">
@@ -17844,6 +17857,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>Zona</span>
+</button>
+<button type="button" role="radio" data-valor="bairro" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M3 20V11l4.5-4L12 11v9M12 20v-7l4.5-4L21 13v7M3 20h18M6.5 20v-4h2v4M15.5 20v-3h2v3">
+</path>
+</svg>
+<span>Bairro</span>
 </button>
 </div>
 </div>

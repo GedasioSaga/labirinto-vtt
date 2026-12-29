@@ -11,7 +11,7 @@ import { camadaTravada } from '../lib/camadas/trava'
 import { resolverAtalhoDeSom } from '../lib/keymap'
 import { casaPeloNumero } from '../regras/cidade/abertas'
 import type { Ponto } from '../regras/cidade/contas'
-import { BAIRRO, N } from '../regras/cidade/modelos'
+import { N } from '../regras/cidade/modelos'
 import { ruaDaCidade } from '../regras/cidade/ruas'
 import { alternarTelhado, aquecerCasa } from '../stores/cidade/abrirCasa'
 import { fazerNaCidade, outraSemente } from '../stores/cidade/fazerACidade'
@@ -51,7 +51,7 @@ export interface GestoDoBairroNoEditor {
   redesenhar: () => void
   /** Há um telhado neste ponto para a Selecionar pegar? A ficha por cima dele ganha. */
   telhadoNaSeta: (p: RegionPoint) => boolean
-  /** O clique da Selecionar num telhado: a casa; na que já está escolhida, o bairro dela. */
+  /** O clique da Selecionar num telhado pega a casa, e só ela: o bairro sai do botão do cartão, para o Delete nunca levar 300 casas por um clique a mais. */
   escolherNaSeta: (p: RegionPoint) => void
   /** `true` = havia uma casa, uma rua ou um bairro escolhido, e ele saiu. */
   apagarEscolhido: () => boolean
@@ -345,8 +345,6 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       if (casa === null) return false
       if (impedido()) return true
       alternarTelhado(casa[N])
-      // O segundo clique do duplo tinha passado para o bairro dela.
-      if (activeTool === 'select') useFerramentaDoBairro.getState().escolher({ tipo: 'casa', n: casa[N] })
       return true
     },
     quinasDoTracado: () => quinas.length,
@@ -367,12 +365,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     escolherNaSeta(p) {
       const casa = telhadoNoPonto(useMapStore.getState().map, p)
       if (casa === null) return
-      const { escolhido, escolher } = useFerramentaDoBairro.getState()
-      if (escolhido?.tipo === 'casa' && escolhido.n === casa[N]) {
-        escolher({ tipo: 'bairro', id: casa[BAIRRO] })
-        return
-      }
-      escolher({ tipo: 'casa', n: casa[N] })
+      useFerramentaDoBairro.getState().escolher({ tipo: 'casa', n: casa[N] })
       aquecerCasa(casa[N])
     },
     apagarEscolhido() {

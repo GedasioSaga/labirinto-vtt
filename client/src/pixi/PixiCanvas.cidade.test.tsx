@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
 import { comBairro } from '../regras/cidade/cidadeGrande.testkit'
-import { BAIRRO, N, X, Y } from '../regras/cidade/modelos'
+import { N, X, Y } from '../regras/cidade/modelos'
 import { useFerramentaDoBairro } from '../stores/ferramentaDoBairro'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
@@ -132,7 +132,7 @@ function clica(mundo: { x: number; y: number }): void {
 /** A grama do mestre, debaixo do bairro inteiro. */
 const GRAMA: FloorPiece = { id: 'grama', shape: { kind: 'rect', cx: 24 * GRADE, cy: 20 * GRADE, w: 48 * GRADE, h: 40 * GRADE }, op: 'add', modifiers: {}, material: 'grama' }
 
-it('o clique no telhado pega a casa, o segundo o bairro, e nem o arrasto nem o Delete tocam na grama', async () => {
+it('o clique no telhado pega a casa e só ela, e nem o arrasto nem o Delete tocam na grama', async () => {
   const map = comBairro({ ...createEmptyMap('m_seta', 'Seta', 48, 40, GRADE), floor: [GRAMA] }, [[8, 8], [40, 8], [40, 32], [8, 32]], 7)
   const casa = map.cidade?.casas[0]
   if (casa === undefined) throw new Error('o bairro nasceu sem casa')
@@ -144,12 +144,14 @@ it('o clique no telhado pega a casa, o segundo o bairro, e nem o arrasto nem o D
   clica(meio)
   expect(escolhido()).toEqual({ tipo: 'casa', n: casa[N] })
   clica(meio)
-  expect(escolhido()).toEqual({ tipo: 'bairro', id: casa[BAIRRO] })
+  // Um clique a mais não vira o bairro: o Delete levaria todas as casas dele.
+  expect(escolhido()).toEqual({ tipo: 'casa', n: casa[N] })
 
   ponteiro('pointerdown', meio)
   ponteiro('pointermove', { x: meio.x + 3 * GRADE, y: meio.y + 2 * GRADE })
   ponteiro('pointerup', { x: meio.x + 3 * GRADE, y: meio.y + 2 * GRADE })
   expect(useMapStore.getState().map).toBe(map)
+  expect(escolhido()).toBeNull()
 
   useMapStore.getState().setSelection([])
   useFerramentaDoBairro.getState().escolher(null)

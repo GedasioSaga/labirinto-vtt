@@ -51,12 +51,12 @@ export function EscolhasDoBairro({ chave, valor, paleta, novo = false, aoMudar, 
         <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-becos-dica">Caminhos de terra pelo meio do quarteirão</p>
       </div>
       <div className="lb-field">
-        <Toggle label="Campo em volta" checked={valor.campo ?? novo} describedBy="lb-cidade-campo-dica" onChange={(campo) => aoMudar({ campo })} />
-        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-campo-dica">{novo && valor.campo === undefined ? 'Roças e árvores no capim livre. Perto de outras coisas, nasce desligado' : 'Roças e árvores no capim livre, nunca em cima do que já está no mapa'}</p>
-      </div>
-      <div className="lb-field">
         <Toggle label="Pátio" checked={valor.patio} describedBy="lb-cidade-patio-dica" onChange={(patio) => aoMudar({ patio })} />
         <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-patio-dica">Largo calçado onde sobra espaço; sem ele, vira pomar</p>
+      </div>
+      <div className="lb-field">
+        <Toggle label="Campo em volta" checked={valor.campo ?? novo} describedBy="lb-cidade-campo-dica" onChange={(campo) => aoMudar({ campo })} />
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-campo-dica">{novo && valor.campo === undefined ? 'Roças e árvores no capim livre. Perto de outras coisas, nasce desligado' : 'Roças e árvores no capim livre, nunca em cima do que já está no mapa'}</p>
       </div>
     </>
   )
