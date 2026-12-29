@@ -10,18 +10,19 @@
  * que a borda corta, a parede inteira do lado de fora é cortada com ela.
  *
  * Só o editor do mestre lê daqui: a contagem e os nomes dizem o que há escondido no mapa. O recorte da jogadora usa a
- * mesma borda (`regras/bordaDoMapa.ts`) e, daqui, só `paredesDaCasaDeFora`.
+ * mesma borda (`regras/bordaDoMapa.ts`) e, desta pasta, só `casasNaBorda.ts`: este arquivo conhece as peças do editor, e o
+ * recorte vai no pacote do Worker do Lobby.
  */
 import type { Bounds } from '../../pixi/world'
 import { type BordaDoMapa, bordaDoMapa, dentroDaBorda, ladoDaCaixa, type LadoDaBorda } from '../../regras/bordaDoMapa'
-import type { MapData, Wall } from '../../types/map'
+import type { MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
-import { distanciaAteParede } from '../caminhamento/malha'
 import { pisoDe } from '../pisoDaEntidade'
 import { isStairPin } from '../stairTravel'
 import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
-import { caixaDaPeca, juntarCaixas } from './caixas'
-import { FOLGA, gruposQueSeTocam } from './encostadas'
+import { caixaDaPeca } from './caixas'
+import { casasNaBorda, paredeSegueOutra } from './casasNaBorda'
+import { FOLGA } from './encostadas'
 import { chaveDeFora, foraDaBorda, pecasSemSelecao, type ItemDeFora } from './semSelecao'
 
 /** O tamanho do mapa em casas. Todo `MapData` serve; a prévia passa o que está digitado. */
@@ -54,7 +55,7 @@ const CONTA_CORTADA: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['regio
  * está preso a uma ficha. Contadas à parte, "Trazer" as levaria duas vezes.
  */
 const SEGUE_OUTRA: { readonly [K in SelectionKind]: (item: EntidadePorTipo[K]) => boolean } = {
-  wall: (parede) => parede.regionId !== undefined || parede.desenhoId !== undefined,
+  wall: paredeSegueOutra,
   pin: (pino) => isStairPin(pino) || pino.presoA !== undefined,
   light: (luz) => luz.attachedTokenId !== undefined,
   region: sozinha,
@@ -104,81 +105,15 @@ function separarTipo<K extends SelectionKind>(map: MapData, tipo: K, borda: Bord
   }
 }
 
-interface ParedeSolta extends PecaDeFora {
-  readonly parede: Wall
-  readonly lado: LadoDaBorda
-}
-
-/** Pelos traços, e não pelas caixas: a caixa de uma parede em diagonal cobre a casa ao lado. */
-function paredesEncostam({ parede: a }: ParedeSolta, { parede: b }: ParedeSolta): boolean {
-  return distanciaAteParede({ x: a.x1, y: a.y1 }, { x: a.x2, y: a.y2 }, b) <= FOLGA
-}
-
 function semAsParedes(pecas: readonly PecaDeFora[], tirar: readonly PecaDeFora[]): readonly PecaDeFora[] {
   if (tirar.length === 0) return pecas
   const ids = new Set(tirar.map((peca) => peca.item.id))
   return pecas.filter((peca) => peca.item.kind !== 'wall' || !ids.has(peca.item.id))
 }
 
-interface CasasNaBorda {
-  /** As paredes inteiras do lado de fora da casa que a borda corta. */
-  readonly daCasaCortada: readonly PecaDeFora[]
-  /** As paredes em cima da borda da casa que está toda do lado de fora. */
-  readonly vaoJunto: readonly PecaDeFora[]
-}
-
-const SEM_CASAS: CasasNaBorda = { daCasaCortada: [], vaoJunto: [] }
-
-/**
- * As paredes soltas que se encostam são UMA casa, e trazer só uma parte delas a desmancharia. Na casa que a borda corta,
- * as paredes que sobraram do lado de fora contam como cortadas. Na casa inteira do lado de fora com uma parede em cima
- * da borda, essa parede vai junto com as outras.
- *
- * Só parede com parede. A sala, o chão e o desenho ao lado da casa são peças próprias, e a ficha, o pino e o móvel de
- * dentro da casa cortada continuam FORA: esses o mestre traz, se quiser.
- */
-function casasNaBorda(walls: readonly Wall[], grid: number, borda: BordaDoMapa): CasasNaBorda {
-  const noMiolo = (x: number, y: number): boolean => x > FOLGA && y > FOLGA && x < borda.largura - FOLGA && y < borda.altura - FOLGA
-  const paredes: ParedeSolta[] = []
-  for (const parede of walls) {
-    // A mesma conta de `longeDaBorda`, sem montar a peça: o recorte passa por aqui a cada parede que o mestre mexe.
-    if (noMiolo(parede.x1, parede.y1) && noMiolo(parede.x2, parede.y2)) continue
-    const peca = pecaDoItem('wall', parede, grid)
-    if (peca !== null) paredes.push({ ...peca, parede, lado: ladoDaCaixa(borda, peca.caixa) })
-  }
-  if (!paredes.some((peca) => peca.lado === 'fora')) return SEM_CASAS
-  const daCasaCortada: PecaDeFora[] = []
-  const vaoJunto: PecaDeFora[] = []
-  for (const casa of gruposQueSeTocam(paredes, paredesEncostam)) {
-    const alem = casa.filter((peca) => peca.lado === 'fora')
-    if (alem.length === 0 || alem.length === casa.length) continue
-    const lado = ladoDaCaixa(borda, casa.map((peca) => peca.caixa).reduce(juntarCaixas))
-    if (lado === 'fora') vaoJunto.push(...casa.filter((peca) => peca.lado !== 'fora'))
-    else daCasaCortada.push(...alem)
-  }
-  return { daCasaCortada, vaoJunto }
-}
-
-const NENHUMA: ReadonlySet<string> = new Set()
-const CASAS_DE_FORA = new WeakMap<readonly Wall[], { readonly borda: BordaDoMapa; readonly ids: ReadonlySet<string> }>()
-
-/**
- * As paredes em cima da borda que são de uma casa toda do lado de fora: o recorte da jogadora as deixa lá, com a casa
- * (`lib/nevoa/mapaAteABorda.ts`). Guardadas pela lista: a ficha andando não refaz a conta.
- */
-export function paredesDaCasaDeFora(map: Pick<MapData, 'walls' | 'width' | 'height' | 'grid'>): ReadonlySet<string> {
-  const borda = bordaDoMapa(map)
-  const guardada = CASAS_DE_FORA.get(map.walls)
-  if (guardada !== undefined && guardada.borda.largura === borda.largura && guardada.borda.altura === borda.altura) return guardada.ids
-  const { vaoJunto } = casasNaBorda(map.walls, map.grid, borda)
-  const ids = vaoJunto.length === 0 ? NENHUMA : new Set(vaoJunto.map((peca) => peca.item.id))
-  CASAS_DE_FORA.set(map.walls, { borda, ids })
-  return ids
-}
-
 function comACasaInteira(map: MapData, borda: BordaDoMapa, fora: readonly PecaDeFora[], cortadas: readonly PecaDeFora[]): DeForaDoMapa {
   if (!fora.some((peca) => peca.item.kind === 'wall')) return { fora, cortadas, casaPartida: false }
-  const { daCasaCortada, vaoJunto } = casasNaBorda(map.walls, map.grid, borda)
+  const { daCasaCortada, vaoJunto } = casasNaBorda(map.walls, borda)
   return {
     fora: [...semAsParedes(fora, daCasaCortada), ...vaoJunto],
     cortadas: [...semAsParedes(cortadas, vaoJunto), ...daCasaCortada],

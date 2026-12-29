@@ -11,7 +11,7 @@
  */
 import { type BordaDoMapa, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
-import { paredesDaCasaDeFora } from '../foraDoMapa/fora'
+import { paredesDaCasaDeFora } from '../foraDoMapa/casasNaBorda'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lugarDaVista, moraPelaMaioria } from './cidadeEscondida'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import {

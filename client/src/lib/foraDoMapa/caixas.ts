@@ -1,7 +1,7 @@
 import type { Bounds } from '../../pixi/world'
 import type { SelectionKind } from '../../types/tools'
 import { caixaDoAbismo } from '../abismo'
-import { boundsOfDrawing, boundsOfRegion, boundsOfWall } from '../areaSelection'
+import { boundsOfDrawing, boundsOfRegion } from '../areaSelection'
 import { caixaDoCarimbo } from '../carimbos'
 import { pieceBounds } from '../floorSdf'
 import { propBoundingBox, tokenBoundingBox } from '../objectTransform'
@@ -9,6 +9,8 @@ import { stairCenterlineSamples } from '../stairCurve'
 import { caixaDaAguaNaSelecao, caixaDosPontos } from '../terrenoNaSelecao'
 import type { EntidadePorTipo } from '../tiposDoEditor'
 import { caixaDoTrilho } from '../trilhosNaSelecao'
+import { caixaDaParede } from './casasNaBorda'
+import { juntarCaixas } from './encostadas'
 
 /**
  * A caixa de cada peça do mapa, para saber de que lado da borda ela está. Uma linha por tipo, como em `TIPOS_DO_EDITOR`:
@@ -16,7 +18,7 @@ import { caixaDoTrilho } from '../trilhosNaSelecao'
  * inteira, e com milhares de móveis fora do mapa isso travava a tela.
  */
 const CAIXAS: { readonly [K in SelectionKind]: (item: EntidadePorTipo[K], grid: number) => Bounds | null } = {
-  wall: boundsOfWall,
+  wall: caixaDaParede,
   region: boundsOfRegion,
   light: ponto,
   token: tokenBoundingBox,
@@ -43,11 +45,6 @@ export function caixaDaPeca<K extends SelectionKind>(tipo: K, item: EntidadePorT
   const caixa = medir(item, grid)
   if (caixa === null) return null
   return Number.isFinite(caixa.minX + caixa.minY + caixa.maxX + caixa.maxY) ? caixa : null
-}
-
-/** A caixa que envolve as duas. */
-export function juntarCaixas(a: Bounds, b: Bounds): Bounds {
-  return { minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) }
 }
 
 /** A caixa que envolve todas; `null` sem nenhuma. */
