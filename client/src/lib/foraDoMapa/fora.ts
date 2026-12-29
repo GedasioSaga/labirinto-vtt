@@ -5,20 +5,22 @@
  * FORA: a ficha, o pino, o objeto, o carimbo e a luz com o CENTRO além da borda (a mesa encostada na beira, com um dedo
  * para fora, continua no mapa); o resto só quando está inteiro do lado de fora. CORTADA: a sala, a parede, a escada e o
  * desenho com um pedaço de cada lado. A água, o chão, o trilho, o abismo, o barranco e a zona passam da borda de
- * propósito (o mar vai até o fim da folha): cortados, não são assunto. A parede inteira do lado de fora que encosta numa
- * cortada é da mesma casa, e conta como cortada.
+ * propósito (o mar vai até o fim da folha): cortados, não são assunto. A casa de paredes soltas conta como UMA peça: na
+ * que a borda corta, a parede inteira do lado de fora é cortada com ela.
  *
  * Só o editor do mestre lê daqui: a contagem e os nomes dizem o que há escondido no mapa.
  */
 import type { Bounds } from '../../pixi/world'
-import type { MapData } from '../../types/map'
+import type { MapData, Wall } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
+import { distanciaAteParede } from '../caminhamento/malha'
+import { chaveDoItem } from '../gruposSalvos'
 import { pisoDe } from '../pisoDaEntidade'
 import type { SelectionItem, SelectionSet } from '../selectionModel'
 import { isStairPin } from '../stairTravel'
 import { TIPOS_DO_EDITOR, TODOS_OS_TIPOS, type EntidadePorTipo, type TipoDoEditor } from '../tiposDoEditor'
-import { caixaDaPeca } from './caixas'
-import { gruposQueSeTocam } from './encostadas'
+import { caixaDaPeca, juntarCaixas } from './caixas'
+import { FOLGA, gruposQueSeTocam } from './encostadas'
 
 /** O tamanho do mapa em casas. Todo `MapData` serve; a prévia passa o que está digitado. */
 export interface TamanhoDoMapa {
@@ -35,9 +37,11 @@ export interface PecaDeFora {
 export interface DeForaDoMapa {
   readonly fora: readonly PecaDeFora[]
   readonly cortadas: readonly PecaDeFora[]
+  /** Entre as cortadas há parede inteira do lado de fora: quem só olhasse `fora` diria que está tudo no mapa. */
+  readonly casaPartida: boolean
 }
 
-/** Folga de conta, em px: a peça que encosta na borda está dentro. */
+/** Folga de conta, em px. */
 const EPS = 1e-6
 
 const PELO_CENTRO: ReadonlySet<SelectionKind> = new Set<SelectionKind>(['token', 'pin', 'prop', 'carimbo', 'light'])
@@ -71,10 +75,21 @@ function sozinha(): boolean {
 
 type Lado = 'dentro' | 'cortada' | 'fora'
 
+function ladoNoEixo(min: number, max: number, limite: number): Lado {
+  if (min >= -EPS && max <= limite + EPS) return 'dentro'
+  return max <= EPS || min >= limite - EPS ? 'fora' : 'cortada'
+}
+
+/** Encostar na borda por dentro é dentro, e por fora é fora: da sala colada nela do lado de lá, nada está no mapa. */
 function ladoDaCaixa(caixa: Bounds, limiteX: number, limiteY: number): Lado {
-  if (caixa.maxX < -EPS || caixa.maxY < -EPS || caixa.minX > limiteX + EPS || caixa.minY > limiteY + EPS) return 'fora'
-  const cabe = caixa.minX >= -EPS && caixa.minY >= -EPS && caixa.maxX <= limiteX + EPS && caixa.maxY <= limiteY + EPS
-  return cabe ? 'dentro' : 'cortada'
+  const lados = [ladoNoEixo(caixa.minX, caixa.maxX, limiteX), ladoNoEixo(caixa.minY, caixa.maxY, limiteY)]
+  if (lados.includes('fora')) return 'fora'
+  return lados.includes('cortada') ? 'cortada' : 'dentro'
+}
+
+/** Nem encosta na borda: o grosso do mapa, que a conta das casas não precisa olhar. */
+function longeDaBorda(caixa: Bounds, limiteX: number, limiteY: number): boolean {
+  return caixa.minX > FOLGA && caixa.minY > FOLGA && caixa.maxX < limiteX - FOLGA && caixa.maxY < limiteY - FOLGA
 }
 
 function ladoDaPeca(tipo: SelectionKind, caixa: Bounds, limiteX: number, limiteY: number): Lado {
@@ -103,24 +118,71 @@ function separarTipo<K extends SelectionKind>(map: MapData, tipo: K, tamanho: Ta
   }
 }
 
-/**
- * A casa que a borda corta no meio segue no mapa: trazer só as paredes que sobraram do lado de fora a desmancharia. A
- * ficha, o pino e o móvel de dentro dela continuam FORA: esses o mestre traz, se quiser.
- */
-function comACasaInteira({ fora, cortadas }: DeForaDoMapa): DeForaDoMapa {
-  const estrutura = fora.filter((peca) => !PELO_CENTRO.has(peca.item.kind))
-  if (cortadas.length === 0 || estrutura.length === 0) return { fora, cortadas }
-  const aBordaCorta = new Set(cortadas)
-  const daCasa = new Set(gruposQueSeTocam([...cortadas, ...estrutura]).filter((grupo) => grupo.some((peca) => aBordaCorta.has(peca))).flat())
-  return { fora: fora.filter((peca) => !daCasa.has(peca)), cortadas: [...cortadas, ...estrutura.filter((peca) => daCasa.has(peca))] }
+interface ParedeSolta extends PecaDeFora {
+  readonly parede: Wall
+  readonly lado: Lado
 }
 
-/** O que está além da borda do mapa, ou da borda que ele teria com `tamanho`. Vale para todos os pisos. */
-export function pecasDeFora(map: MapData, tamanho: TamanhoDoMapa = map): DeForaDoMapa {
+/** Pelos traços, e não pelas caixas: a caixa de uma parede em diagonal cobre a casa ao lado. */
+function paredesEncostam({ parede: a }: ParedeSolta, { parede: b }: ParedeSolta): boolean {
+  return distanciaAteParede({ x: a.x1, y: a.y1 }, { x: a.x2, y: a.y2 }, b) <= FOLGA
+}
+
+function semAsParedes(pecas: readonly PecaDeFora[], tirar: readonly PecaDeFora[]): readonly PecaDeFora[] {
+  if (tirar.length === 0) return pecas
+  const ids = new Set(tirar.map((peca) => peca.item.id))
+  return pecas.filter((peca) => peca.item.kind !== 'wall' || !ids.has(peca.item.id))
+}
+
+/**
+ * As paredes soltas que se encostam são UMA casa, e trazer só uma parte delas a desmancharia. Na casa que a borda corta,
+ * as paredes que sobraram do lado de fora contam como cortadas. Na casa inteira do lado de fora com uma parede em cima
+ * da borda, essa parede vai junto com as outras.
+ *
+ * Só parede com parede. A sala, o chão e o desenho ao lado da casa são peças próprias, e a ficha, o pino e o móvel de
+ * dentro da casa cortada continuam FORA: esses o mestre traz, se quiser.
+ */
+function comACasaInteira(map: MapData, { width, height }: TamanhoDoMapa, fora: readonly PecaDeFora[], cortadas: readonly PecaDeFora[]): DeForaDoMapa {
+  if (!fora.some((peca) => peca.item.kind === 'wall')) return { fora, cortadas, casaPartida: false }
+  const [limiteX, limiteY] = [width * map.grid, height * map.grid]
+  const paredes = map.walls.flatMap((parede): ParedeSolta[] => {
+    const peca = pecaDoItem('wall', parede, map.grid)
+    return peca === null || longeDaBorda(peca.caixa, limiteX, limiteY) ? [] : [{ ...peca, parede, lado: ladoDaCaixa(peca.caixa, limiteX, limiteY) }]
+  })
+  const daCasaCortada: PecaDeFora[] = []
+  const vaoJunto: PecaDeFora[] = []
+  for (const casa of gruposQueSeTocam(paredes, paredesEncostam)) {
+    const alem = casa.filter((peca) => peca.lado === 'fora')
+    if (alem.length === 0 || alem.length === casa.length) continue
+    const lado = ladoDaCaixa(casa.map((peca) => peca.caixa).reduce(juntarCaixas), limiteX, limiteY)
+    if (lado === 'fora') vaoJunto.push(...casa.filter((peca) => peca.lado !== 'fora'))
+    else daCasaCortada.push(...alem)
+  }
+  return {
+    fora: [...semAsParedes(fora, daCasaCortada), ...vaoJunto],
+    cortadas: [...semAsParedes(cortadas, vaoJunto), ...daCasaCortada],
+    casaPartida: daCasaCortada.length > 0,
+  }
+}
+
+function contar(map: MapData, tamanho: TamanhoDoMapa): DeForaDoMapa {
   const fora: PecaDeFora[] = []
   const cortadas: PecaDeFora[] = []
   for (const tipo of TODOS_OS_TIPOS) separarTipo(map, tipo, tamanho, fora, cortadas)
-  return comACasaInteira({ fora, cortadas })
+  return comACasaInteira(map, tamanho, fora, cortadas)
+}
+
+/** A conta do tamanho de hoje, guardada por mapa: ao aplicar, o aviso, a prévia, a lista e o cartão pedem a mesma. */
+const DE_HOJE = new WeakMap<MapData, DeForaDoMapa>()
+
+/** O que está além da borda do mapa, ou da borda que ele teria com `tamanho`. Vale para todos os pisos. */
+export function pecasDeFora(map: MapData, tamanho: TamanhoDoMapa = map): DeForaDoMapa {
+  if (tamanho.width !== map.width || tamanho.height !== map.height) return contar(map, tamanho)
+  const guardada = DE_HOJE.get(map)
+  if (guardada !== undefined) return guardada
+  const conta = contar(map, map)
+  DE_HOJE.set(map, conta)
+  return conta
 }
 
 function acharNoTipo<K extends SelectionKind>(map: MapData, tipo: K, ids: ReadonlySet<string>, achadas: PecaDeFora[]): void {
@@ -142,10 +204,12 @@ export function pecasEscolhidas(map: MapData, itens: SelectionSet): readonly Pec
   return achadas
 }
 
-function sairamNoTipo<K extends SelectionKind>(antes: MapData, depois: MapData, tipo: K, sairam: PecaDeFora[]): void {
+/** O que este passo mexeu e pode ter saído do mapa. */
+function mexidasNoTipo<K extends SelectionKind>(antes: MapData, depois: MapData, tipo: K, mexidas: Set<string>): void {
   const linha: TipoDoEditor<K> = TIPOS_DO_EDITOR[tipo]
   const [de, para] = [linha.lista(antes), linha.lista(depois)]
   if (de === para) return
+  const [limiteX, limiteY] = [depois.width * depois.grid, depois.height * depois.grid]
   const eram = new Map(de.map((item) => [item.id, item]))
   for (const item of para) {
     const era = eram.get(item.id)
@@ -153,19 +217,24 @@ function sairamNoTipo<K extends SelectionKind>(antes: MapData, depois: MapData, 
     // A que nasceu agora também não entra: quem desenha do lado de fora sabe onde está desenhando.
     if (era === item || era === undefined) continue
     const agora = pecaDoItem(tipo, item, depois.grid)
-    if (agora === null || ladoDaPeca(tipo, agora.caixa, depois.width * depois.grid, depois.height * depois.grid) !== 'fora') continue
-    const antesDisso = pecaDoItem(tipo, era, antes.grid)
-    if (antesDisso !== null && ladoDaPeca(tipo, antesDisso.caixa, antes.width * antes.grid, antes.height * antes.grid) === 'fora') continue
-    sairam.push(agora)
+    if (agora === null) continue
+    // A parede em cima da borda está fora ou não conforme a casa dela: quem decide é a conta inteira.
+    const podeTerSaido = tipo === 'wall' ? !longeDaBorda(agora.caixa, limiteX, limiteY) : ladoDaPeca(tipo, agora.caixa, limiteX, limiteY) === 'fora'
+    if (podeTerSaido) mexidas.add(chaveDoItem(agora.item))
   }
 }
 
 /**
  * O que saiu do mapa NESTE passo (o arrasto, a seta, o alinhar). O que já estava fora e continua não entra:
- * arrumar a pilha do lado de fora não repete o aviso. Só olha as listas que mudaram.
+ * arrumar a pilha do lado de fora não repete o aviso. A conta inteira só roda quando algo mexido passou da borda.
  */
 export function pecasQueSairam(antes: MapData, depois: MapData): readonly PecaDeFora[] {
-  const sairam: PecaDeFora[] = []
-  for (const tipo of TODOS_OS_TIPOS) sairamNoTipo(antes, depois, tipo, sairam)
-  return sairam
+  const mexidas = new Set<string>()
+  for (const tipo of TODOS_OS_TIPOS) mexidasNoTipo(antes, depois, tipo, mexidas)
+  if (mexidas.size === 0) return []
+  const jaEstavam = new Set(pecasDeFora(antes).fora.map((peca) => chaveDoItem(peca.item)))
+  return pecasDeFora(depois).fora.filter((peca) => {
+    const chave = chaveDoItem(peca.item)
+    return mexidas.has(chave) && !jaEstavam.has(chave)
+  })
 }

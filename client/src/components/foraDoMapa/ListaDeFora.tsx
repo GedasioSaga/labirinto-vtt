@@ -121,7 +121,8 @@ export function ListaDeFora({ mapa, deFora, onIr, onTrazer, focoDeVolta }: Lista
         </>
       )}
       {cortadas.length > 0 && (
-        <details className="lb-de-fora__cortadas">
+        // Sem nada para trazer, a lista das cortadas é o assunto: já vem aberta.
+        <details className="lb-de-fora__cortadas" open={conjuntos.length === 0}>
           <summary>Cortadas pela borda ({cortadas.length})</summary>
           <ul className="lb-de-fora__lista" aria-label="Cortadas pela borda">
             {cortadas.slice(0, quantasCortadas).map((conjunto) => (

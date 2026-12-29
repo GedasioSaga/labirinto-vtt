@@ -3,9 +3,8 @@
  * peça arrastada para além da borda ganha um curto, que o mestre pode desligar. Sem importar a store do mapa, que chama daqui.
  */
 import { conjuntosDeFora } from '../../lib/foraDoMapa/conjuntos'
-import { pecasDeFora, pecasQueSairam } from '../../lib/foraDoMapa/fora'
+import { pecasDeFora, pecasQueSairam, type PecaDeFora } from '../../lib/foraDoMapa/fora'
 import { contaDasPecas } from '../../lib/foraDoMapa/textos'
-import { chaveDoItem } from '../../lib/gruposSalvos'
 import type { SelectionSet } from '../../lib/selectionModel'
 import type { MapData } from '../../types/map'
 import { useAvisarForaDoMapa } from '../avisarForaDoMapaStore'
@@ -25,9 +24,12 @@ const verALista = { label: 'Ver a lista', run: () => useLivroDoMestreStore.getSt
 
 const naTela = () => useToastStore.getState().toasts.find((toast) => toast.chave === CHAVE)
 
+/** O que passa da borda só um pouco não é assunto; a casa que ela partiu, com parede inteira do lado de fora, é. */
 function textoDoTamanho(map: MapData): string | null {
-  const { fora } = pecasDeFora(map)
-  return fora.length === 0 ? null : `Ficou fora do mapa: ${contaDasPecas(fora.map((peca) => peca.item.kind))}. Nada foi apagado.`
+  const { fora, cortadas, casaPartida } = pecasDeFora(map)
+  const conta = (pecas: readonly PecaDeFora[]) => contaDasPecas(pecas.map((peca) => peca.item.kind))
+  const partes = [fora.length === 0 ? '' : `Ficou fora do mapa: ${conta(fora)}.`, casaPartida ? `A borda corta: ${conta(cortadas)}.` : ''].filter((parte) => parte !== '')
+  return partes.length === 0 ? null : `${partes.join(' ')} Nada foi apagado.`
 }
 
 /** Depois de diminuir o mapa: a conta do que ficou além da borda. Fica até o mestre fechar ou resolver. */
@@ -43,11 +45,7 @@ export function avisarDoArrasto(antes: MapData, depois: MapData, trazer: (itens:
   if (antes === depois || antes.id !== depois.id || !useAvisarForaDoMapa.getState().ligado) return
   // O aviso do tamanho já está contando tudo o que está fora: ele se acerta sozinho e não dá lugar ao curto.
   if (contado?.motivo === 'tamanho' && naTela() !== undefined) return
-  const passaram = pecasQueSairam(antes, depois)
-  if (passaram.length === 0) return
-  // Só o que o "Trazer" traz: a parede que saiu mas segue presa a uma casa cortada pela borda fica com a casa.
-  const fora = new Set(pecasDeFora(depois).fora.map((peca) => chaveDoItem(peca.item)))
-  const sairam = passaram.filter((peca) => fora.has(chaveDoItem(peca.item)))
+  const sairam = pecasQueSairam(antes, depois)
   if (sairam.length === 0) return
   const conjuntos = conjuntosDeFora(depois, sairam)
   const itens = sairam.map((peca) => peca.item)

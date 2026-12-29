@@ -1,6 +1,6 @@
 /** E08: diminuir o mapa não apaga nada, diz o que ficou fora, e "Trazer todos" põe de volta com o arranjo, num Ctrl+Z só. */
 import { beforeEach, describe, expect, it } from 'vitest'
-import { buildRoomFromDraft } from '../lib/drawingFactory'
+import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
 import { conjuntosDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../lib/foraDoMapa/fora'
@@ -41,6 +41,8 @@ const arranjo = (map: MapData) => {
   return Object.values(resto).map(({ x, y }) => [x - parede.x, y - parede.y])
 }
 const conta = (map: MapData) => contaDasPecas(pecasDeFora(map).fora.map((peca) => peca.item.kind))
+const contaDasCortadas = (map: MapData) => contaDasPecas(pecasDeFora(map).cortadas.map((peca) => peca.item.kind))
+const trazerTudo = (map: MapData) => trazerNoMapa(map, pecasDeFora(map).fora.map((peca) => peca.item)).map
 
 describe('o que fica fora do mapa', () => {
   beforeEach(() => {
@@ -70,16 +72,50 @@ describe('o que fica fora do mapa', () => {
     useMapStore.getState().undo()
     expect(lugares(useMapStore.getState().map)).toEqual(lugares(antes))
 
-    // A borda no meio da casa: a parede do lado de fora é da casa, e trazê-la sozinha a desmancharia.
-    const cortada = setMapSize(antes, 33, 40)
-    expect(conta(cortada)).toBe('1 pino, 1 ficha')
-    expect(contaDasPecas(pecasDeFora(cortada).cortadas.map((peca) => peca.item.kind))).toBe('3 paredes')
-
     // A sala entra pelo nome que o mestre deu; a região comum, que não tem nome, pela conta.
     const sala = buildRoomFromDraft('sala', ['a', 'b', 'c', 'd'], { x: 500, y: 100 }, { x: 700, y: 300 }, undefined, undefined, 'Cozinha')
     const comum = { ...sala.region, id: 'comum', room: undefined, points: sala.region.points.map(({ x, y }) => ({ x, y: y + 400 })) }
     const comSalas = { ...createEmptyMap('salas', 'Salas', 5, 20, GRADE), regions: [sala.region, comum], walls: sala.walls }
     expect(conjuntosDeFora(comSalas, pecasDeFora(comSalas).fora).map((c) => c.nome)).toEqual(['Cozinha', '1 sala'])
+  })
+
+  it('o que está inteiro além da borda conta como fora, mesmo encostado nela ou numa peça cortada', () => {
+    const diminuir = (map: MapData, largura: number, altura: number): MapData => {
+      useToastStore.setState({ toasts: [] })
+      useMapStore.setState({ map, past: [], future: [] })
+      useMapStore.getState().setMapSize(largura, altura)
+      return useMapStore.getState().map
+    }
+    const avisos = () => useToastStore.getState().toasts.map((t) => t.text)
+
+    // Seis salas em fila, parede com parede, de 5 casas cada.
+    const salas = [0, 1, 2, 3, 4, 5].map((n) => buildRoomFromDraft(`sala${n}`, [`${n}a`, `${n}b`, `${n}c`, `${n}d`], { x: n * 250, y: 0 }, { x: n * 250 + 250, y: 250 }))
+    const masmorra = { ...createEmptyMap('masmorra', 'Masmorra', 30, 10, GRADE), regions: salas.map((sala) => sala.region), walls: salas.flatMap((sala) => sala.walls) }
+    const noMeioDaSala = diminuir(masmorra, 7, 10)
+    expect(conta(noMeioDaSala)).toBe('4 salas')
+    expect(contaDasCortadas(noMeioDaSala)).toBe('1 sala')
+    expect(avisos()).toEqual(['Ficou fora do mapa: 4 salas. Nada foi apagado.'])
+    const naParede = diminuir(masmorra, 5, 10)
+    expect(conta(naParede)).toBe('5 salas')
+    expect(contaDasCortadas(naParede)).toBe('')
+
+    // A borda em cima da parede da casa: ela inteira está fora, e volta inteira.
+    const casa = mapaComCasa()
+    const rente = diminuir(casa, 30, 40)
+    expect(conta(rente)).toBe('1 pino, 1 ficha, 1 móvel, 4 paredes')
+    expect(arranjo(trazerTudo(rente))).toEqual(arranjo(casa))
+
+    // A estrada em diagonal que a borda corta passa ao lado da casa, sem encostar: a casa não é dela.
+    const comEstrada = diminuir({ ...casa, drawings: [buildLineDrawing('estrada', { x: 100, y: 900 }, { x: 1900, y: 1990 }, '#886644', 10)] }, 20, 20)
+    expect(contaDasCortadas(comEstrada)).toBe('1 desenho')
+    expect(arranjo(trazerTudo(comEstrada))).toEqual(arranjo(casa))
+
+    // A borda no meio da casa: a parede do lado de fora é da casa, e trazê-la sozinha a desmancharia. Vazia, o aviso diz.
+    const cortada = diminuir(casa, 33, 40)
+    expect(conta(cortada)).toBe('1 pino, 1 ficha')
+    expect(contaDasCortadas(cortada)).toBe('3 paredes')
+    diminuir({ ...casa, props: [], tokens: [], pins: [] }, 33, 40)
+    expect(avisos()).toEqual(['A borda corta: 3 paredes. Nada foi apagado.'])
   })
 
   it('na cena de fundo, cada mudança é um passo no desfazer dela e a cena aberta não sente', () => {
