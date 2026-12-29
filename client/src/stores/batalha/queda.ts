@@ -20,6 +20,7 @@ import {
   esgotadoCom,
   motivoDeNaoPagarAQueda,
   NOME_DO_ESGOTADO,
+  perguntasDaQueda,
   quedaDeVerdade,
   quedaResolvida,
   seloDePeDe,
@@ -65,13 +66,10 @@ interface Obra {
 
 /** A vez que passou, como o `comecarAVez` a conta. */
 export interface VezNaQueda {
-  /** Os turnos de antes de a vez andar (já com os "Não reagiu" da virada). */
-  antes: TurnosDaCena
-  /** As quedas de antes desses "Não reagiu": a pergunta só vence se já esperava na vez que acabou, nunca a que a virada abriu. */
+  /** As quedas de antes de a vez andar e dos "Não reagiu" da virada: a pergunta só vence se já esperava na vez que acabou, nunca a que a virada abriu. */
   esperavam: TurnosDaCena['quedas']
   sai: CartaDaOrdem | null
   entra: CartaDaOrdem | null
-  acabaram: readonly SeloDaBatalha[]
 }
 
 /** O uso da forma na batalha: o dos "Usos por batalha", o Overload e o SP gasto, como o Ativar da vez os conta (`gastosDoAtivar`). */
@@ -112,7 +110,7 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
   }
 
   const porAQueda = (obra: Obra, { personagemId }: QuemCai, antes: QuedaNaBatalha, depois: QuedaNaBatalha): void => {
-    obra.partes.push({ tipo: 'queda', personagemId, antes })
+    obra.partes.push({ tipo: 'queda', personagemId, antes, segue: true })
     obra.novos = { ...obra.novos, quedas: { ...(obra.novos.quedas ?? {}), [personagemId]: depois } }
   }
 
@@ -144,6 +142,15 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     if (cobranca.dado !== null) obra.efeitos.push(...efeitosDosTestes('dePe', [testeDaQueda(cobranca.dado, quem.tokenId)]))
   }
 
+  /** O selo "De pé" sai nesta linha: o Desfazer dela o devolve junto com a queda. */
+  const tirarOSelo = (obra: Obra, { tokenId }: QuemCai): void => {
+    const selo = (obra.novos.selos ?? []).find((candidato) => candidato.tokenId === tokenId && candidato.dePe !== undefined)
+    if (selo === undefined) return
+    obra.partes.push({ tipo: 'selo', seloId: selo.id, antes: selo })
+    obra.novos = { ...obra.novos, selos: (obra.novos.selos ?? []).filter((candidato) => candidato.id !== selo.id) }
+    obra.efeitos.push({ tipo: 'selo', tokenId, nome: selo.nome, acabou: true })
+  }
+
   /**
    * Cai de verdade: a vida vai a 0, o selo sai, a forma da técnica desliga, os invocados que somem com o dono somem, e o
    * prêmio de quem o derrubou sai agora. Devolve o que a linha diz a mais.
@@ -152,12 +159,7 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     const { sistema } = mesaDoRpg()
     let nota = ''
     porAVida(obra, quem, 0)
-    const selo = (obra.novos.selos ?? []).find((candidato) => candidato.tokenId === quem.tokenId && candidato.dePe !== undefined)
-    if (selo !== undefined) {
-      obra.partes.push({ tipo: 'selo', seloId: selo.id, antes: selo })
-      obra.novos = { ...obra.novos, selos: (obra.novos.selos ?? []).filter((candidato) => candidato.id !== selo.id) }
-      obra.efeitos.push({ tipo: 'selo', tokenId: quem.tokenId, nome: selo.nome, acabou: true })
-    }
+    tirarOSelo(obra, quem)
     porAQueda(obra, quem, antes, quedaDeVerdade(antes))
     if (cartaoId !== undefined && obra.novos.formas?.[quem.personagemId]?.cartaoId === cartaoId) {
       const ficha = fichaDe(quem.personagemId)
@@ -186,6 +188,8 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
   const gravar = (obra: Obra, quem: QuemCai, autor: AutorDaAcao, linha: { texto: string; detalhe?: string }): void => {
     const cena = cenaDe(obra.sceneKey)
     if (cena === undefined) return
+    // A cobrança que passou não muda a queda, mas veio dela: a marca faz o Desfazer do golpe que a derrubou levá-la junto.
+    if (!obra.partes.some((parte) => parte.tipo === 'queda' && parte.personagemId === quem.personagemId)) obra.partes.push({ tipo: 'queda', personagemId: quem.personagemId, segue: true })
     const detalhe = linha.detalhe === undefined || linha.detalhe === '' ? '' : ` (${linha.detalhe})`
     const secreto = detalhe !== '' && fichaDe(quem.personagemId)?.tipo === 'npc'
     const textos = textosComOsTrechos(`${linha.texto}${detalhe}`, secreto ? [{ trecho: detalhe, publico: '', de: quem.personagemId }] : [])
@@ -317,9 +321,9 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
 
   const responderQueda = (sceneKey: string, autor: AutorDaAcao, pedido: RespostaDaQueda): boolean => {
     const cena = cenaDe(sceneKey)
-    const achada = Object.entries(cena?.turnos.quedas ?? {}).find(([, queda]) => queda.tokenId === pedido.tokenId && queda.fase === 'pergunta')
+    const achada = cena === undefined ? undefined : perguntasDaQueda(cena.turnos).find(({ queda }) => queda.tokenId === pedido.tokenId)
     if (cena === undefined || achada === undefined) return false
-    const [personagemId, antes] = achada
+    const { personagemId, queda: antes } = achada
     const quem: QuemCai = { personagemId, tokenId: pedido.tokenId }
     if (pedido.cartaoId !== null) return ativar(sceneKey, cena, quem, antes, pedido.cartaoId, autor)
     cairNaLinha(obraNova(sceneKey, cena.turnos, autor), quem, antes, autor, { porque: 'caiu' })
@@ -334,46 +338,47 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
 
   /**
    * O fim da vez dele: a pergunta que já esperava vence, o "derrubar alguém" é julgado, e o tempo de pé que acabou o deixa
-   * vivo (curado, ou com o "fica com N de vida") ou o derruba. Devolve o que mudou sem linha própria.
+   * vivo (curado, ou com o "fica com N de vida") ou o derruba. O selo que chegou ao fim segura até aqui (`fim`) e sai na
+   * linha que diz como acabou. Devolve o que mudou sem linha própria.
    */
-  const fimDaVez = (sceneKey: string, { antes, esperavam, sai, acabaram }: VezNaQueda): Reversao[] => {
+  const fimDaVez = (sceneKey: string, { esperavam, sai }: VezNaQueda): Reversao[] => {
     const cena = cenaDe(sceneKey)
     if (cena === undefined || sai === null || sai.personagemId === null || sai.bando !== undefined) return []
     const quem: QuemCai = { personagemId: sai.personagemId, tokenId: sai.tokenId }
-    const queda = antes.quedas?.[quem.personagemId]
+    const queda = cena.turnos.quedas?.[quem.personagemId]
     if (queda === undefined) return []
     const obra = obraNova(sceneKey, cena.turnos, MESTRE)
     if (queda.fase === 'pergunta') {
-      const esperava = esperavam?.[quem.personagemId]?.fase === 'pergunta'
-      if (esperava && cena.turnos.quedas?.[quem.personagemId]?.fase === 'pergunta') cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não respondeu até o fim da vez e caiu' })
+      if (esperavam?.[quem.personagemId]?.fase === 'pergunta') cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não respondeu até o fim da vez e caiu' })
       return []
     }
-    const acabado = acabaram.find((selo) => selo.tokenId === quem.tokenId && selo.dePe !== undefined)
-    const selo = acabado ?? seloDePeDe(cena.turnos.selos, quem.tokenId)
-    if (selo?.dePe === undefined || queda.fase !== 'dePe') return []
+    const selo = seloDePeDe(cena.turnos.selos, quem.tokenId)
+    if (selo === null || queda.fase !== 'dePe') return []
     const { dePe } = selo
-    const escapou = escapouDaQueda(dePe, vidaDe(quem.personagemId))
+    const vida = vidaDe(quem.personagemId)
+    const escapou = escapouDaQueda(dePe, vida)
     const daTecnica = selo.cartaoId === undefined ? {} : { cartaoId: selo.cartaoId }
     if (dePe.deve === true && !escapou && derrubadosNaBatalha(cena.turnos.combate?.[quem.personagemId]) <= dePe.derrubadosAntes) {
       cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não derrubou ninguém na vez dele e caiu', ...daTecnica })
       return []
     }
-    if (acabado === undefined) {
+    if (dePe.fim !== true) {
       if (dePe.deve !== true) return []
       const { deve: _deve, ...pago } = dePe
       comOSelo(obra, selo, pago)
       gravarCena(sceneKey, { ...cena, turnos: obra.novos, turnosRev: cena.turnosRev + 1 })
       return obra.partes
     }
-    if (escapou) return []
     const { aoAcabar } = dePe.peca
-    if (aoAcabar === 0) {
+    if (!escapou && aoAcabar === 0) {
       cairNaLinha(obra, quem, queda, MESTRE, { porque: 'chegou ao fim dos turnos de pé e caiu', ...daTecnica })
       return []
     }
-    porAVida(obra, quem, Math.max(vidaDe(quem.personagemId), aoAcabar))
+    tirarOSelo(obra, quem)
+    if (!escapou) porAVida(obra, quem, Math.max(vida, aoAcabar))
     porAQueda(obra, quem, queda, quedaResolvida(queda))
-    gravar(obra, quem, MESTRE, { texto: `${nomeDe(cena.turnos, quem.tokenId)} aguentou até o fim e continua vivo`, detalhe: `${vidaDe(quem.personagemId)} de vida` })
+    const nome = nomeDe(cena.turnos, quem.tokenId)
+    gravar(obra, quem, MESTRE, escapou ? { texto: `${nome}: os turnos de pé acabaram` } : { texto: `${nome} aguentou até o fim e segue de pé`, detalhe: `${vidaDe(quem.personagemId)} de vida` })
     return []
   }
 
@@ -400,7 +405,7 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
       cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não aguentou ficar de pé e caiu', detalhe, cartaoId })
       return
     }
-    const { deve: _deve, ...base } = selo.dePe
+    const { deve: _deve, fim: _fim, ...base } = selo.dePe
     comOSelo(obra, selo, { ...base, rolagens: rolagens + (cobranca.dado === null ? 0 : 1), cobrouEm: nestaVez, derrubadosAntes: derrubadosNaBatalha(turnos.combate?.[quem.personagemId]), ...(cobranca.deve ? { deve: true } : {}) })
     const falta = cobranca.deve ? ' · precisa derrubar alguém nesta vez' : ''
     gravar(obra, quem, MESTRE, { texto: `${nomeDe(turnos, quem.tokenId)} segue de pé${falta}`, detalhe })

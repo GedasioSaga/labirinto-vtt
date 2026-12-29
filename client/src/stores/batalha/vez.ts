@@ -642,7 +642,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     // Rework das condições (E5): o Efeito na vez, o gatilho, o teste para sair e o "Tentar sair" dos selos.
     prazos.push(...condicoesDaVez(sceneKey, sai, vez.entra, vez.acabaram, autor, antes.rodada))
     // A peça "De pé": quem sai sem responder a pergunta cai, o tempo de pé acaba, e quem entra paga o turno dele.
-    prazos.push(...quedasNaVez(sceneKey, { antes, esperavam: vez.quedasDeAntes, sai, entra: vez.entra, acabaram: vez.acabaram }))
+    prazos.push(...quedasNaVez(sceneKey, { esperavam: vez.quedasDeAntes, sai, entra: vez.entra }))
     // Bug do dono (30/11/2026): a técnica mantida cujas condições já saíram todas para sozinha (depois do prazo e do teste de quem saiu).
     mantidasSemACondicao(sceneKey, vez.entra)
     // ITENS REFEITOS, E6a (decisão 3): o pente vazio de quem entra recarrega sozinho, gastando a ação desta vez.

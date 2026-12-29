@@ -286,6 +286,14 @@ export function seloDePeDe(selos: readonly SeloDaBatalha[] | undefined, tokenId:
 }
 
 /**
+ * As perguntas que alguém ainda pode responder: só as de quem segue na ordem. A ficha que saiu da luta deixa a entrada
+ * guardada (o Desfazer da saída a devolve), mas ninguém espera por ela.
+ */
+export function perguntasDaQueda({ quedas, cartas }: Pick<TurnosDaCena, 'quedas' | 'cartas'>): { personagemId: string; queda: QuedaNaBatalha }[] {
+  return Object.entries(quedas ?? {}).flatMap(([personagemId, queda]) => (queda.fase === 'pergunta' && cartas.some((carta) => carta.tokenId === queda.tokenId) ? [{ personagemId, queda }] : []))
+}
+
+/**
  * Por que a ficha com a peça não age agora: responde a pergunta antes, ou já caiu de verdade (o dado que falha no começo da
  * vez a derruba com a vez na mão). `null` = livre. Quem não tem a peça não tem entrada em `quedas`: segue como sempre foi.
  */

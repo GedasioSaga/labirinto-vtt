@@ -3,7 +3,7 @@ import { fraseDasCondicoes, fraseDoFimDoDePe, fraseDosTurnosDePe } from '../../l
 import { primeiraMaiuscula } from '../../lib/batalha/mecanica/doResumo/numerosNaFrase'
 import { temCondicao } from '../../lib/batalha/mecanica/pecas'
 import { bonusDaBatalhaNaCena, comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
-import { atributosDaQueda, custoNaQueda, motivoDeNaoPagarAQueda, tecnicasDaQueda, type TecnicaDaQueda } from '../../lib/batalha/queda'
+import { atributosDaQueda, custoNaQueda, motivoDeNaoPagarAQueda, perguntasDaQueda, tecnicasDaQueda, type TecnicaDaQueda } from '../../lib/batalha/queda'
 import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import { bonusDaBatalha, type SeloQueSoma } from '../../lib/batalha/selos'
 import type { CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
@@ -97,9 +97,9 @@ export function quedasDaCena(mesa: MesaDoMestre, de: 'npc' | 'jogador'): QuedaNa
   const { sistema } = mesa
   const turnos = mesa.cena?.turnos
   if (turnos === undefined || sistema === null) return []
-  return Object.entries(turnos.quedas ?? {}).flatMap(([personagemId, queda]): QuedaNaTela[] => {
+  return perguntasDaQueda(turnos).flatMap(({ personagemId, queda }): QuedaNaTela[] => {
     const personagem = mesa.personagens.find((candidato) => candidato.id === personagemId)
-    if (queda.fase !== 'pergunta' || personagem === undefined || (personagem.tipo === 'npc') !== (de === 'npc')) return []
+    if (personagem === undefined || (personagem.tipo === 'npc') !== (de === 'npc')) return []
     const { tokenId } = queda
     return [quedaNaTela({ tokenId, quem: nomeDaFicha(mesa, tokenId), abertas: queda.tecnicas ?? [], personagem, sistema, combate: turnos.combate?.[personagemId], bonus: bonusDaBatalhaNaCena(turnos, tokenId, personagem, sistema) })]
   })

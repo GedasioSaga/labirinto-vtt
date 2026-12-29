@@ -5,11 +5,14 @@
  * `batalhaFabrica.queda.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
+import { cartaoComAMecanica } from '../components/batalha/editor/gravarNoCartao'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
 import { lerInvocacao } from '../lib/batalha/invocacao'
+import type { MecanicaV1 } from '../lib/batalha/mecanica/modelo'
 import { guardarMecanica, mecanicaDoModelo } from '../lib/batalha/mecanica/modelos'
 import { camposComTextoGerado } from '../lib/batalha/mecanica/textoGerado'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../lib/batalha/requisitos/modelo'
+import type { CondicaoNaHabilidade } from '../lib/condicoes/modelo'
 import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../lib/personagem'
 import { SISTEMA_DO_TESTE } from '../lib/treino/fichasDeTreino.testkit'
 import {
@@ -22,7 +25,9 @@ import {
   cena,
   CENA,
   comMais,
+  comPeca,
   comRequisito,
+  contraUm,
   derrubados,
   doModelo,
   fase,
@@ -37,6 +42,7 @@ import {
   PIRATA,
   queSegura,
   recurso,
+  selosDe,
   token,
   vidaNaFicha,
   type Prova,
@@ -104,6 +110,32 @@ function cartaoDaPeca(id: string, nome: string, mecanica: MecanicaGuardada): Car
 }
 const LOBO = cartaoDaPeca('tec_lobo', 'Lobo', { versao: 15, acao: 'livre', custos: [], alvo: { quem: 'escolha', forma: { tipo: 'um' } }, teste: { tipo: 'reacao' }, pecas: [{ tipo: 'invocacao', nome: 'Lobo', vida: 60, dano: 20, casas: 1, max: 1, concentracao: 0, ultra: false, carga: 3, someComODono: true }] })
 const SANGRIA = cartaoDaPeca('tec_sangria', 'Sangria', guardarMecanica({ ...mecanicaDoModelo('golpe', SISTEMA_DO_TESTE), custos: [{ recurso: 'hp', quanto: { fixo: 20 }, quando: 'aoUsar' }] }))
+
+/** Agarra e não solta; solta só se quem segura cair. */
+const AGARRADO: CondicaoNaHabilidade = { nome: 'Agarrado', cor: '#888888', simbolo: 'rede', tipo: 'negativa', pecas: [{ tipo: 'agarra', segura: 'Segurando', soltaAoCair: true }], prazo: { modo: 'ateTirar', deNovo: 'renova' }, saidas: [] }
+const ABRACO = ((): CartaoDaFicha => {
+  const mecanica: MecanicaV1 = { ...mecanicaDoModelo('golpe', SISTEMA_DO_TESTE), custos: [], teste: { tipo: 'naoErra' }, efeitos: [{ tipo: 'selo', nome: 'Agarrado', duracao: 'ateTirar', propria: AGARRADO }] }
+  const montado = cartaoComAMecanica(novoCartao('Abraço'), mecanica, 'mestre', { personagem: pirata(), sistema: SISTEMA_DO_TESTE })
+  if (montado === null) throw new Error('o editor recusou o Abraço')
+  return montado
+})()
+
+describe('os turnos de pé que acabam', () => {
+  it('"aguentou, fica com N" com 0 de vida: nunca conta como caída, então quem ela agarra segue agarrado', () => {
+    const quemAguenta = queSegura(HEROI, 100, comPeca({ turnos: 1, vida: 0, cadaTurno: { jeito: 'todas' }, aoAcabar: 30 }))
+    const prova = contraUm(comMais(quemAguenta, [ABRACO]))
+    expect(prova.loja.getState().agir(CENA, MESTRE, naVezDe(prova, HEROI), { tipo: 'habilidade', cartaoId: ABRACO.id, armaId: null, alvos: [{ tokenId: token(prova, PIRATA), dano: 10 }], surpresa: false, perfurante: false, custo: null, acao: 'simples' })).toBe(true)
+    const golpeId = cena(prova).turnos.golpes?.[0]?.id
+    if (golpeId !== undefined) prova.loja.getState().reagir(CENA, MESTRE, { tipo: 'naoReagir', golpeId, tokenId: token(prova, PIRATA) })
+    expect(selosDe(prova, PIRATA)).toEqual(['Agarrado'])
+    bater(prova, PIRATA, [HEROI])
+    ativar(prova)
+    expect([recurso(prova, 'hp'), fase(prova)]).toEqual([0, 'dePe'])
+    naVezDe(prova, HEROI)
+    naVezDe(prova, PIRATA)
+    expect([recurso(prova, 'hp'), fase(prova), selosDe(prova, PIRATA)]).toEqual([30, 'inteiro', ['Agarrado']])
+  })
+})
 
 describe('a queda pelo próprio preço em vida', () => {
   it('o invocado que some com o dono espera a resposta: ativando, ele fica; caindo, ele sai', () => {

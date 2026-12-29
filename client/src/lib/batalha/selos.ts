@@ -546,7 +546,7 @@ export function seloDepoisDasVezes(selo: SeloDaBatalha, vezes: number): SeloDaBa
  * VEZ (a carta extra do mesmo token desconta de novo na rodada; a MESMA
  * carta de novo na rodada, pelo "Dar a vez", não). Selo sem `contadoNaCarta`
  * (o de antes) e chamada sem a carta: 1 vez por rodada, como antes. Nada
- * mudou = a MESMA lista em `selos`.
+ * mudou = a MESMA lista em `selos`. O "De pé" que chega a 0 fica, com `fim`: quem o tira é a batalha, na linha da queda.
  */
 export function contarSelos(selos: readonly SeloDaBatalha[], tokenIdQueSai: string, rodada: number, cartaIdQueSai?: string, personagemIdQueSai?: string | null): { selos: readonly SeloDaBatalha[]; acabaram: SeloDaBatalha[] } {
   const acabaram: SeloDaBatalha[] = []
@@ -572,7 +572,9 @@ export function contarSelos(selos: readonly SeloDaBatalha[], tokenIdQueSai: stri
       continue
     }
     const turnos = descido.turnos - 1
-    if (turnos <= 0) acabaram.push(marca(descido, 0))
+    // O "De pé" não sai calado: tirado aqui, a gravação da vez já contaria a ficha como caída, antes de se saber como acaba.
+    if (turnos <= 0 && descido.dePe !== undefined) ficam.push({ ...marca(descido, 1), dePe: { ...descido.dePe, fim: true } })
+    else if (turnos <= 0) acabaram.push(marca(descido, 0))
     else ficam.push(marca(descido, turnos))
   }
   return { selos: mudou ? ficam : selos, acabaram }
