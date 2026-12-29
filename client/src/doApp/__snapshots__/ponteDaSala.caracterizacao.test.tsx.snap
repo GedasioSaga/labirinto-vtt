@@ -23,6 +23,7 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "applyDoor",
   "applyNivelDaAgua",
   "applyPassagem",
+  "applyNaPeca",
   "applyUsoDoAviso",
   "applyTokenEdit",
   "applyLock",
