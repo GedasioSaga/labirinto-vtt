@@ -2,7 +2,7 @@ import { listaComE } from '../../../lib/batalha/mecanica/doResumo/numerosNaFrase
 import { lerMecanica, type MecanicaV1 } from '../../../lib/batalha/mecanica/modelo'
 import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { camposGeradosDoCartao, textoDoCartao } from '../../../lib/batalha/mecanica/textoGerado'
-import type { CartaoDaFicha } from '../../../lib/personagem'
+import type { CartaoDaFicha, MecanicaGuardada } from '../../../lib/personagem'
 import type { ModeloNoEditor } from './modelosDoEditor'
 import { semAHoraDoModeloAnterior } from './requisitosDoCartao'
 
@@ -11,14 +11,22 @@ import { semAHoraDoModeloAnterior } from './requisitosDoCartao'
  * Ctrl+Z, é o editor.
  */
 
+/** A técnica só de texto que o editor converteu ao abrir: o texto de antes e as peças que saíram dele. */
+export interface ConversaoDaAbertura {
+  texto: CartaoDaFicha
+  pecas: MecanicaGuardada | undefined
+}
+
 /**
- * O cartão que o modelo lê. No montado por peças, a Ação, o Custo, o Tempo, o Dano e o Efeito escritos são do app (saíram das
- * peças de agora): lidos como se fossem da pessoa, o modelo novo herdava a ação livre, o SP e o uso do modelo anterior. O
- * cartão só de texto segue inteiro: ali os campos são o que a pessoa escreveu.
+ * A técnica que o modelo lê. Na montada por peças, a Ação, o Custo, o Tempo, o Dano e o Efeito escritos são do app (saíram
+ * das peças de agora): lidos como se fossem da pessoa, o modelo novo herdava a ação livre, o SP e o uso do modelo anterior. A
+ * só de texto segue inteira: ali os campos são o que a pessoa escreveu. A que o editor acabou de converter ainda é ela: com as
+ * peças da conversão intactas (nenhum modelo aplicado, nada mudado à mão, ou tudo desfeito), vale o texto de antes.
  */
-export function cartaoQueOModeloLe(cartao: CartaoDaFicha, ficha: FichaDaPrevia): CartaoDaFicha {
+function tecnicaQueOModeloLe(cartao: CartaoDaFicha, ficha: FichaDaPrevia, conversao: ConversaoDaAbertura | null): CartaoDaFicha {
   const lida = lerMecanica(cartao.mecanica)
   if (lida.tipo !== 'pecas') return cartao
+  if (conversao !== null && !difere(cartao.mecanica, conversao.pecas)) return conversao.texto
   const doApp: ReadonlySet<string> = new Set(camposGeradosDoCartao(lida.mecanica, ficha.sistema))
   const { alcance: _doModeloAnterior, ...resto } = cartao
   return { ...resto, campos: Object.fromEntries(Object.entries(cartao.campos).filter(([campo]) => !doApp.has(campo))) }
@@ -70,6 +78,18 @@ export function oQueMudou(antes: MecanicaV1 | null, depois: MecanicaV1, ficha: F
   return linhas.filter(([, valorAntes, valorDepois]) => difere(valorAntes, valorDepois)).map(([nome]) => nome)
 }
 
+interface PedidoDoModelo {
+  modelo: ModeloNoEditor
+  ficha: FichaDaPrevia
+  cartao: CartaoDaFicha
+  /** O que o editor mostra agora (o rascunho, mesmo com peça pela metade). */
+  antes: MecanicaV1 | null
+  /** Falso = a arma e o item, que não têm os campos de texto da técnica: o aviso deles manda conferir as linhas. */
+  naTecnica: boolean
+  /** Ausente = o cartão abriu como estava. */
+  conversao?: ConversaoDaAbertura | null
+}
+
 export interface ModeloAplicado {
   mecanica: MecanicaV1
   aviso: string
@@ -77,14 +97,12 @@ export interface ModeloAplicado {
   aHoraSai: boolean
 }
 
-/**
- * `antes` = o que o editor mostra agora (o rascunho, mesmo com peça pela metade). `naTecnica` falso = a arma e o item, que não
- * têm os campos de texto da técnica: o aviso deles manda conferir as linhas.
- */
-export function aplicarModeloNoCartao({ modelo, ficha, cartao, antes, naTecnica }: { modelo: ModeloNoEditor; ficha: FichaDaPrevia; cartao: CartaoDaFicha; antes: MecanicaV1 | null; naTecnica: boolean }): ModeloAplicado {
+export function aplicarModeloNoCartao({ modelo, ficha, cartao, antes, naTecnica, conversao = null }: PedidoDoModelo): ModeloAplicado {
   // A evolução e o visual escolhidos à mão não são de modelo nenhum: ficam.
   const { evolucao, visual } = antes ?? {}
-  const mecanica: MecanicaV1 = { ...(evolucao === undefined ? {} : { evolucao }), ...(visual === undefined ? {} : { visual }), ...modelo.montar(ficha, cartaoQueOModeloLe(cartao, ficha)) }
+  // O alcance e o dano da arma são dela, escritos à mão: nenhum modelo os grava, então o cartão vai inteiro.
+  const lido = naTecnica ? tecnicaQueOModeloLe(cartao, ficha, conversao) : cartao
+  const mecanica: MecanicaV1 = { ...(evolucao === undefined ? {} : { evolucao }), ...(visual === undefined ? {} : { visual }), ...modelo.montar(ficha, lido) }
   const comRequisito = modelo.requisitos !== undefined
   const aHoraSai = !comRequisito && semAHoraDoModeloAnterior(cartao) !== cartao
   const saiu = aHoraSai ? ' O "Só abre quando" do modelo anterior saiu.' : ''

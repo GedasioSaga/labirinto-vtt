@@ -1,10 +1,13 @@
-import { expect, it } from 'vitest'
+import { act, createElement, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { expect, it, vi } from 'vitest'
 import { cartaoComTextoGerado } from '../../../lib/batalha/mecanica/textoGerado'
 import { MODELOS_DA_QUEDA } from '../../../lib/batalha/mecanica/modelosDaQueda'
 import { novoCartao, type CartaoDaFicha } from '../../../lib/personagem'
 import { SISTEMA_DO_TESTE } from '../../../lib/treino/fichasDeTreino.testkit'
 import { semTecnica } from '../../../stores/batalhaFabrica.queda.testkit'
 import { aplicarModeloNoCartao } from './aplicarModelo'
+import { EditorDaHabilidade } from './EditorDaHabilidade'
 import { cartaoComAMecanica, mecanicaQueAbre } from './gravarNoCartao'
 import { modelosDoEditor, type ModeloNoEditor } from './modelosDoEditor'
 import { comOsRequisitosDoModelo } from './requisitosDoCartao'
@@ -47,4 +50,44 @@ it('o aviso diz só o que mudou, com a Ação, o Custo e o Limite novos; no cart
   expect(aplicar(golpe, depoisDe('golpe', novoCartao('Técnica'))).aviso).toBe('Modelo Golpe simples: a habilidade já estava assim. Nome, descrição e requisitos ficaram.')
   const escrito = { ...novoCartao('Técnica'), campos: { acao: 'Ação Bônus', custo: '5 SP' } }
   expect(aplicar(golpe, escrito).mecanica).toMatchObject({ acao: 'bonus', custos: [{ quanto: { fixo: 5 } }] })
+})
+
+it('na arma, o alcance que o mestre escreveu nela vale em todo modelo, também depois de outro', () => {
+  const daArma = modelosDoEditor('arma').modelos
+  let rifle: CartaoDaFicha = { ...novoCartao('Rifle'), alcance: { tipo: 'alvo', ate: 6 } }
+  const alcances = ['tiroCerteiro', 'golpePesado'].map((id) => {
+    const modelo = daArma.find((candidato) => candidato.id === id)
+    if (modelo === undefined) throw new Error(`sem o modelo ${id}`)
+    const { mecanica } = aplicarModeloNoCartao({ modelo, ficha, cartao: rifle, antes: mecanicaQueAbre(rifle, 'mestre'), naTecnica: false })
+    const montado = cartaoComAMecanica(rifle, mecanica, 'mestre', ficha, 'arma')
+    if (montado === null) throw new Error(`o editor recusou o modelo ${id}`)
+    rifle = cartaoComTextoGerado(rifle, montado, SISTEMA_DO_TESTE, 'arma')
+    return mecanica.alvo.alcance
+  })
+  expect(alcances).toEqual([6, 6])
+})
+
+it('a técnica só de texto aberta direto nos modelos: o dano, o custo e a ação que a pessoa escreveu entram no modelo, e não o que a conversão deixou', () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  // O jsdom não tem o modal do <dialog>.
+  Reflect.set(HTMLDialogElement.prototype, 'showModal', vi.fn())
+  Reflect.set(HTMLDialogElement.prototype, 'close', vi.fn())
+  const escrita: CartaoDaFicha = { ...novoCartao('Investida'), campos: { acao: 'Ação Bônus', custo: '10 SP', dano: '80' } }
+  let agora = escrita
+  const Janela = () => {
+    const [cartao, setCartao] = useState(escrita)
+    const onChange = (novo: CartaoDaFicha) => {
+      agora = novo
+      setCartao(novo)
+    }
+    return createElement(EditorDaHabilidade, { cartao, ficha, quemEdita: 'mestre', onChange, onFechar: () => undefined, tecnicas: [], podeOcultar: false, aoAbrir: 'modelo' })
+  }
+  const root = createRoot(document.body.appendChild(document.createElement('div')))
+  act(() => root.render(createElement(Janela)))
+  const convertida = mecanicaQueAbre(agora, 'mestre')
+  const golpe = [...document.querySelectorAll('button')].find((botao) => botao.querySelector('b')?.textContent === 'Golpe simples')
+  act(() => golpe?.click())
+  act(() => root.unmount())
+  expect([convertida !== null, golpe !== undefined]).toEqual([true, true])
+  expect(mecanicaQueAbre(agora, 'mestre')).toMatchObject({ acao: 'bonus', custos: [{ recurso: 'sp', quanto: { fixo: 10 } }], dano: { base: { formula: '80' } } })
 })

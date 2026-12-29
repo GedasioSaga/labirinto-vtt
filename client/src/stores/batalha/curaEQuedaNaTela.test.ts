@@ -5,13 +5,14 @@
  */
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
-import type { Container } from 'pixi.js'
+import { Container, Ticker } from 'pixi.js'
 import { expect, it, vi } from 'vitest'
 import { faixaDoJogador } from '../../components/batalha/dadosDaFaixa'
 import { quemEstaNoChao } from '../../components/batalha/dadosDaQueda'
 import { lugarDaQueda } from '../../components/batalha/lugarDaQueda'
 import { cartaoComAMecanica } from '../../components/batalha/editor/gravarNoCartao'
 import { EfeitosDaBatalha } from '../../components/batalha/EfeitosDaBatalha'
+import type { EfeitoDaBatalha } from '../../lib/batalha/combate'
 import { mecanicaDoModelo } from '../../lib/batalha/mecanica/modelos'
 import { efeitosParaJogador, type CartaParaJogador, type EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import { novoCartao } from '../../lib/personagem'
@@ -49,6 +50,33 @@ it('a tela que abre com a luta em curso deita quem está com 0 de vida, e deixa 
   expect([...fichas].filter(([, { rotation }]) => rotation !== 0).map(([tokenId]) => tokenId)).toEqual(['tok_caida'])
   act(() => root.unmount())
   desligar()
+})
+
+it('quem cai na própria vez fica no chão até a vez voltar para ele, e o Desfazer do golpe o levanta', async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  vi.useFakeTimers()
+  // O jsdom não anima: cada animação da camada acaba na hora. O tombo da ficha anda no relógio do mapa.
+  Reflect.set(Element.prototype, 'animate', () => ({ finished: Promise.resolve(), finish: () => undefined, cancel: () => undefined }))
+  const [daLia, relogio] = [new Container(), new Ticker()]
+  const andar = window.setInterval(() => relogio.update(performance.now()), 16)
+  const desligar = registrarFichasDoImpacto((tokenId) => (tokenId === 'tok_lia' ? daLia : null), relogio)
+  const golpe = (seq: number): EfeitoDaBatalha => ({ seq, tipo: 'dano', tokenId: 'tok_lia', valor: 30, saida: 'direto' })
+  const root = createRoot(document.createElement('div'))
+  const deitada = async (vida: number, daVez: string, efeitos: EfeitoDaBatalha[]) => {
+    const vidaDe = (tokenId: string) => ({ atual: tokenId === 'tok_lia' ? vida : 100, maximo: 100 })
+    const noChao = quemEstaNoChao([{ tokenId: 'tok_lia' }, { tokenId: 'tok_orc' }], daVez, vidaDe, () => false)
+    act(() => root.render(createElement(EfeitosDaBatalha, { efeitos, consulta: () => ({ x: 0, y: 0, raio: 20 }), nomeDe: (tokenId: string) => tokenId, imagemDe: () => null, vez: { chave: daVez, nome: daVez, minha: false, tokenId: daVez }, vidaDe, noChao, cameraSegue: false })))
+    // Mais que a fila inteira: o número do dano, a faixa da vez e a conferência de quem está no chão.
+    await act(async () => void (await vi.advanceTimersByTimeAsync(10_000)))
+    return daLia.rotation !== 0
+  }
+  const visto = [await deitada(30, 'tok_lia', []), await deitada(0, 'tok_lia', [golpe(1)]), await deitada(0, 'tok_orc', [golpe(1)]), await deitada(0, 'tok_lia', [golpe(1)]), await deitada(0, 'tok_lia', [golpe(1), golpe(2)]), await deitada(30, 'tok_lia', [golpe(1), golpe(2)])]
+  act(() => root.unmount())
+  desligar()
+  window.clearInterval(andar)
+  Reflect.deleteProperty(Element.prototype, 'animate')
+  vi.useRealTimers()
+  expect(visto).toEqual([false, true, true, false, true, false])
 })
 
 it('a carta do companion fora da vez dele não diz que ele não tem vida: a tela da dona só não recebeu a ficha', () => {

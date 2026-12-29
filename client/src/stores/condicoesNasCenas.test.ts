@@ -135,4 +135,36 @@ describe('condição criada em todas as cenas', () => {
     expect(loja().desfazer(LUTA, linha?.id ?? '', { tipo: 'mestre' })).toBe(true)
     expect([emCampo(), selosComARegraDeAntes(agora)]).toEqual([deAntes, 2])
   })
+
+  it('B36: a condição que pega de novo depois da edição soma a pilha com a regra que o selo já tinha, e só o "Atualizar" leva o selo inteiro à regra nova', () => {
+    const LUTA = 'cena_da_pilha'
+    const corroido = (tira: number): CondicaoPropria => ({ id: 'cond_corroido', nome: 'Corroído', cor: '#7fb8f0', simbolo: 'alvo', tipo: 'negativa', pecas: [{ tipo: 'atributo', atr: ATRIBUTO_DA_CA, faz: 'tira', v: tira, conta: 'fixo', ritmo: 'umaVez' }, { tipo: 'vez', quando: 'comeco', faz: 'tira', v: tira, conta: 'fixo', recurso: 'vida' }], prazo: { modo: 'turnos', n: 3, teto: 5, deNovo: 'pilha' }, saidas: [] })
+    const [antes, agora] = [corroido(5), corroido(10)]
+    const loja = useBatalhaStore.getState
+    const emCampo = () => (loja().cenas[LUTA]?.turnos.selos ?? []).map(({ pilhas, mods, regras }) => [pilhas ?? 1, mods?.[0]?.delta, regras?.vez?.[0]?.v])
+    loja().ligar(LUTA, {}, { combatentes: [{ id: 'carta_goblin', tokenId: 'goblin', personagemId: null, nome: 'goblin' }], regras: null, desempate: 'd20' })
+    const pegar = () => loja().porSelo(LUTA, 'goblin', { nome: 'Corroído', turnos: 3 })
+    useCondicoesPropriasStore.getState().salvar(antes)
+    pegar()
+    useCondicoesPropriasStore.getState().salvar(agora)
+    lembrarVersaoDeAntes(antes)
+    pegar()
+    expect([emCampo(), selosComARegraDeAntes(agora)]).toEqual([[[2, -10, 10]], 1])
+
+    atualizarSelosEmCampo(agora)
+    expect([emCampo(), selosComARegraDeAntes(agora)]).toEqual([[[2, -20, 20]], 0])
+    pegar()
+    expect(emCampo()).toEqual([[3, -30, 30]])
+
+    // Na que só recomeça o prazo, o golpe novo traz a vida por vez dele; o resto do selo não fica preso na regra de antes.
+    const sangrado = (tira: number): CondicaoPropria => ({ ...corroido(tira), id: 'cond_sangrado', nome: 'Sangrado', pecas: [{ tipo: 'atributo', atr: ATRIBUTO_DA_CA, faz: 'tira', v: tira, conta: 'fixo', ritmo: 'umaVez' }, { tipo: 'vez', quando: 'comeco', faz: 'tira', v: tira, conta: 'fixo', recurso: 'vida', direto: true }], prazo: { modo: 'turnos', n: 3, deNovo: 'renova' } })
+    const doSangrado = () => (loja().cenas[LUTA]?.turnos.selos ?? []).flatMap(({ nome, mods, porVez }) => (nome === 'Sangrado' ? [[mods?.[0]?.delta, porVez]] : []))
+    const sangrar = () => loja().porSelo(LUTA, 'goblin', { nome: 'Sangrado', turnos: 3 })
+    useCondicoesPropriasStore.getState().salvar(sangrado(5))
+    sangrar()
+    useCondicoesPropriasStore.getState().salvar(sangrado(10))
+    lembrarVersaoDeAntes(sangrado(5))
+    sangrar()
+    expect([doSangrado(), atualizarSelosEmCampo(sangrado(10)), doSangrado()]).toEqual([[[-5, 10]], 1, [[-10, 10]]])
+  })
 })

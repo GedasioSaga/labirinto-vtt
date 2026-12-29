@@ -161,10 +161,18 @@ export function porCaidasNasTelas() {
   }
 }
 
-/** Só `noChao` fica deitado: quem saiu da lista levanta, quem entrou deita na hora. */
-export function acertarCaidas(noChao: readonly string[], reduzido: boolean) {
-  const devem = new Set(noChao)
-  for (const tokenId of [...caidas]) if (!devem.has(tokenId)) levantarFicha(tokenId)
+/** Quem a tela sabe que está sem vida e sem quem o segure. */
+export interface NoChao {
+  /** Deitados no mapa. */
+  deitadas: readonly string[]
+  /** A ficha da vez, sem vida: de pé se já estava assim quando a vez chegou, no chão se caiu nela. `null` = a da vez tem vida. */
+  daVez: string | null
+}
+
+/** Só `deitadas` fica no chão: quem saiu da lista levanta, quem entrou deita na hora. A da vez fica como está. */
+export function acertarCaidas({ deitadas, daVez }: NoChao, reduzido: boolean) {
+  const devem = new Set(deitadas)
+  for (const tokenId of [...caidas]) if (!devem.has(tokenId) && tokenId !== daVez) levantarFicha(tokenId)
   for (const tokenId of devem) caidas.add(tokenId)
   semGiro = reduzido
   porCaidasNasTelas()

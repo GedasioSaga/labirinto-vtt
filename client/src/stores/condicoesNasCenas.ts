@@ -2,6 +2,7 @@ import type { CondicaoPropria, MapData } from '../types/map'
 import { fichasComCondicao, tirarCondicaoPropriaDasFichas, trocarCondicaoPropriaNasFichas } from '../lib/condicoesProprias'
 import { condicoesDe, tirarCondicao } from '../lib/condicoes/naFicha'
 import { useAdventureStore } from './adventureStore'
+import { versoesDeAntes } from './batalha/versoesDaCondicao'
 import { useBatalhaStore } from './batalhaStore'
 import { useMapStore } from './mapStore'
 import { mesaDaAventura } from './mesaDaAventura'
@@ -95,21 +96,9 @@ export function renomearSelosNasBatalhas(de: string, para: string): number {
   return useBatalhaStore.getState().renomearSelos(de, para)
 }
 
-/**
- * B36: as versões que cada condição criada já teve desde que o app abriu, da mais nova à mais velha. O selo congela a regra
- * ao nascer e não guarda de que versão ela veio; sem as versões, não dá para saber que número é dela e que número o mestre
- * digitou. Não vai a arquivo: na batalha de outro dia, o Atualizar troca a regra e deixa os números como estão.
- */
-const versoesDeAntes = new Map<string, readonly CondicaoPropria[]>()
-/** Mais que isto de edições da mesma condição na mesma sessão: as mais velhas caem. */
-const VERSOES_LEMBRADAS_MAX = 20
+export { lembrarVersaoDeAntes } from './batalha/versoesDaCondicao'
 
-/** O mestre vai trocar (ou acabou de trocar) a condição `antes`: os selos que nasceram dela seguem reconhecidos. */
-export function lembrarVersaoDeAntes(antes: CondicaoPropria): void {
-  versoesDeAntes.set(antes.id, [antes, ...(versoesDeAntes.get(antes.id) ?? [])].slice(0, VERSOES_LEMBRADAS_MAX))
-}
-
-const versoesDe = (condicao: CondicaoPropria): CondicaoPropria[] => [condicao, ...(versoesDeAntes.get(condicao.id) ?? [])]
+const versoesDe = (condicao: CondicaoPropria): CondicaoPropria[] => [condicao, ...versoesDeAntes(condicao.id)]
 
 /** Quantos selos em campo, nas batalhas ligadas, ainda têm a regra de antes da condição salva. */
 export function selosComARegraDeAntes(condicao: CondicaoPropria): number {

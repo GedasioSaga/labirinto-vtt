@@ -46,6 +46,10 @@ import { chaveDaCondicao, type CondicaoMontada, type EfeitoNaVez } from '../../l
 import { condicaoDoPedido, condicaoDoSelo, pedidoComACondicao, PREFIXO_DA_PROPRIA, traducaoDaCondicao, type CondicaoDoPedido } from '../../lib/condicoes/seloResultante'
 import type { AoAcertarDoGolpe } from '../../lib/batalha/aoAcertarDoItem'
 import { condicaoDoCatalogo, condicaoDoCatalogoPeloNome } from '../../lib/condicoes/catalogo'
+import { montarCondicao } from '../../lib/condicoes/montadaDaAntiga'
+import { versaoDoSelo } from '../../lib/batalha/regraNovaNoSelo'
+import { moraNaTecnica } from '../../regras/batalha/regraDaFicha'
+import { versoesDeAntes } from './versoesDaCondicao'
 import { condicoesNaFicha, espelhoNaHora, porCondicoesDoAcerto, tirarDaFichaPeloEspelho } from './condicoesNaFicha'
 import { aliadosNaLuta, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/disputa'
@@ -125,6 +129,7 @@ export function quemPosDoSelo(selo: Pick<SeloDaBatalha, 'marcaDe' | 'posPor'>): 
  * D7: o selo de antes com `pilhas` pilhas, pela condição dele achada de novo (`condicaoDoSeloNaMesa`), com a mesma força
  * de quando pegou (D6: a força não muda quando pega de novo). Exportada para o gatilho também somar a pilha (PENDENCIAS
  * nº 5). `doNovo` = a condição que o pedido novo escolheu (a variação e a própria da técnica que acertou de novo).
+ * B36: a condição editada com o selo em campo soma pela versão de que ele nasceu; só o "Atualizar" o leva à nova.
  */
 export function comPilhasDaMesa(
   criadas: readonly CondicaoPropria[],
@@ -137,8 +142,12 @@ export function comPilhasDaMesa(
     const quemPos = quemPosDoSelo(antes)
     const forca = antes.regras?.forca
     // Agarrão completo (30/11): o Efeito na vez pelo atributo de quem pôs em número dos dois lados, para a pilha nova o multiplicar.
-    const antigo = vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos, forca), atributoDeQuemPos)
-    return seloComPilhas(antes, pilhas, antigo, vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos, forca), atributoDeQuemPos))
+    const com = (montada: CondicaoMontada, quantas: number) => vezEmNumeros(traducaoDaCondicao(montada, antes, criadas, quantas, quemPos, forca), atributoDeQuemPos)
+    const deAntes = antes.regras === undefined || moraNaTecnica(antes) ? [] : versoesDeAntes(antes.regras.condId).map(montarCondicao)
+    const versoes = [condicao, ...deAntes].map((montada) => ({ montada, selo: com(montada, antes.pilhas ?? 1) }))
+    const nasceuDe = antes.regras === undefined ? null : versaoDoSelo(antes, antes.regras, versoes.map(({ selo }) => selo))
+    const { montada, selo: antigo } = versoes.find(({ selo }) => selo === nasceuDe) ?? versoes[0]
+    return seloComPilhas(antes, pilhas, antigo, com(montada, pilhas))
   }
 }
 

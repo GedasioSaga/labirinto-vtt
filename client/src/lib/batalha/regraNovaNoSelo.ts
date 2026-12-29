@@ -43,15 +43,16 @@ const tantoDaQueda = (de: Pick<SeloDoGolpe, 'queda'>): unknown => (de.queda === 
 const numerosDe = (de: SeloDoGolpe | SeloDaBatalha): readonly unknown[] => [de.mods, tantoDaQueda(de), de.porVez, de.regenera, de.drenaSp, de.alcance, de.regra, marcaDe(de), de.regras?.vez]
 
 /**
- * A versão de que o selo nasceu: das que têm a regra congelada igual à dele, a que bate em mais números (empate = a mais
- * nova, que vem primeiro). `null` = nenhuma das conhecidas (a batalha guardada de outro dia): só a regra troca, e todo número fica.
+ * A versão de que o selo nasceu: das que têm a regra congelada igual à dele, a que bate em mais números. Empate = a mais
+ * velha: o selo que pegou de novo depois da edição traz a vida por vez da nova e o resto da antiga, e com a nova escolhida ele
+ * passaria por atualizado. `null` = nenhuma das conhecidas (a batalha guardada de outro dia): só a regra troca, e todo número fica.
  */
-function versaoDoSelo(selo: SeloDaBatalha, regras: RegrasDoSelo, versoes: readonly SeloDoGolpe[]): SeloDoGolpe | null {
+export function versaoDoSelo(selo: SeloDaBatalha, regras: RegrasDoSelo, versoes: readonly SeloDoGolpe[]): SeloDoGolpe | null {
   const deste = numerosDe(selo)
   const batem = (versao: SeloDoGolpe): number => numerosDe(versao).filter((numero, i) => igual(numero, deste[i])).length
   return versoes
     .filter((versao) => versao.regras !== undefined && igual(semOQueAnda(versao.regras), semOQueAnda(regras)))
-    .reduce<SeloDoGolpe | null>((melhor, versao) => (melhor === null || batem(versao) > batem(melhor) ? versao : melhor), null)
+    .reduce<SeloDoGolpe | null>((melhor, versao) => (melhor === null || batem(versao) >= batem(melhor) ? versao : melhor), null)
 }
 
 type DoAtributo = Pick<SeloDaBatalha, 'mods' | 'queda'> & Pick<RegrasDoSelo, 'quedasAMais'>

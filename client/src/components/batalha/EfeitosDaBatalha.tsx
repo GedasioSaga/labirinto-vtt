@@ -6,7 +6,7 @@ import type { EstiloDoDado } from '../../lib/dados3d/estilos'
 import { ehRefDeMidia, type ResolverDeImagem } from '../../lib/midia'
 import { somDoImpacto, tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
 import { aVezTrocou, trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
-import { acertarCaidas, levantarFicha, levantarTodas, recuarFicha, tombarFicha } from '../../pixi/impactoNasFichas'
+import { acertarCaidas, levantarFicha, levantarTodas, recuarFicha, tombarFicha, type NoChao } from '../../pixi/impactoNasFichas'
 import { useEstiloDoDado } from '../../stores/estiloDoDado'
 import { tocarTeste3D } from '../dados3d/tocarTeste3D'
 import { useImagemDaMesa } from '../ImagemDaMesa'
@@ -97,7 +97,7 @@ export interface EfeitosDaBatalhaProps {
    * Quem está no chão agora, pelo que esta tela já sabe (`quemEstaNoChao`): a tela que abre com a luta em curso deita quem
    * já caiu, e a que cura, desfaz ou perde vida fora do golpe acerta sem animação. Ausente = só o golpe tomba.
    */
-  noChao?: readonly string[]
+  noChao?: NoChao
   /**
    * D7: a câmera traz a ficha da vez para a vista (só fora da tela ou na
    * borda, sem zoom). Ausente = a escolha guardada neste computador
@@ -517,7 +517,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
   }, [efeitos])
 
   // Quem está no chão: na hora ao abrir (a página recarregada), e um instante depois quando muda com a luta à vista.
-  const chaveDoNoChao = noChao === undefined ? null : noChao.join(' ')
+  const chaveDoNoChao = noChao === undefined ? null : JSON.stringify([noChao.deitadas, noChao.daVez])
   const abriu = useRef(false)
   useEffect(() => {
     if (chaveDoNoChao === null) return

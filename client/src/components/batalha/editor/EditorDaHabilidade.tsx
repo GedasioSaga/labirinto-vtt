@@ -32,7 +32,7 @@ import { LinhaDoGolpe } from './linhas/LinhaDoGolpe'
 import { LinhaDosCampos } from './linhas/LinhaDosCampos'
 import { efeitosNaTela, LinhaDosEfeitos } from './linhas/LinhaDosEfeitos'
 import { LinhaDosRequisitos } from './linhas/LinhaDosRequisitos'
-import { aplicarModeloNoCartao } from './aplicarModelo'
+import { aplicarModeloNoCartao, type ConversaoDaAbertura } from './aplicarModelo'
 import type { ModeloNoEditor } from './modelosDoEditor'
 import type { MudarNoEditor } from './mudarNoEditor'
 import { PecasDaHabilidade } from './PecasDaHabilidade'
@@ -113,6 +113,8 @@ export type AoAbrirOEditor = 'montar' | 'modelo' | 'nome'
 interface AberturaDoEditor {
   cartao: CartaoDaFicha
   ficouNoTexto: string | null
+  /** O que saiu do texto agora; `null` = o cartão abriu como estava. */
+  conversao: ConversaoDaAbertura | null
 }
 
 /**
@@ -123,11 +125,11 @@ interface AberturaDoEditor {
  * quando a ficha salva.
  */
 function aberturaDoEditor(cartao: CartaoDaFicha, quemEdita: QuemEditaNoEditor, ficha: FichaDaPrevia, aba: string): AberturaDoEditor {
-  if (mecanicaQueAbre(cartao, quemEdita) !== null || lerMecanica(cartao.mecanica).tipo !== 'nenhuma') return { cartao, ficouNoTexto: null }
-  if (temLinhaNaTabela(cartao.id)) return { cartao, ficouNoTexto: 'ela tem regra escrita à mão no app, que continua valendo' }
+  if (mecanicaQueAbre(cartao, quemEdita) !== null || lerMecanica(cartao.mecanica).tipo !== 'nenhuma') return { cartao, ficouNoTexto: null, conversao: null }
+  if (temLinhaNaTabela(cartao.id)) return { cartao, ficouNoTexto: 'ela tem regra escrita à mão no app, que continua valendo', conversao: null }
   const convertido = converterCartao(cartao, aba, { personagem: ficha.personagem, sistema: ficha.sistema }, { mesmoComDiferenca: true })
   const ficou = convertido.relatorio.find((linha) => linha.cartaoId === cartao.id && linha.resultado === 'noTexto')
-  return { cartao: convertido.cartao, ficouNoTexto: ficou === undefined ? null : (ficou.porque ?? 'o leitor não entendeu o texto') }
+  return { cartao: convertido.cartao, ficouNoTexto: ficou === undefined ? null : (ficou.porque ?? 'o leitor não entendeu o texto'), conversao: { texto: cartao, pecas: convertido.cartao.mecanica } }
 }
 
 export interface EditorDaHabilidadeProps {
@@ -191,7 +193,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
   // O "ao abrir" roda uma vez só (o StrictMode do React roda os efeitos duas vezes; a ref fica).
   const jaAbriu = useRef(false)
   // D11: a técnica de antes abre convertida (lida uma vez, ao abrir; a arma e o item abrem como estão).
-  const [abertura] = useState<AberturaDoEditor>(() => (naTecnica ? aberturaDoEditor(cartao, quemEdita, ficha, abaDoCartao ?? ABA_DAS_TECNICAS) : { cartao, ficouNoTexto: null }))
+  const [abertura] = useState<AberturaDoEditor>(() => (naTecnica ? aberturaDoEditor(cartao, quemEdita, ficha, abaDoCartao ?? ABA_DAS_TECNICAS) : { cartao, ficouNoTexto: null, conversao: null }))
   const [rascunho, setRascunho] = useState<MecanicaV1 | null>(() => mecanicaQueAbre(abertura.cartao, quemEdita))
   const [tambemNoCatalogo, setTambemNoCatalogo] = useState(false)
   const [pilha, setPilha] = useState<readonly Passo[]>([])
@@ -287,7 +289,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
     setEscolhendoModelo(false)
     onModelo?.(modelo)
     const { requisitos } = modelo
-    const { mecanica, aviso: oQueMudou, aHoraSai } = aplicarModeloNoCartao({ modelo, ficha: fichaFixa, cartao, antes: rascunho, naTecnica })
+    const { mecanica, aviso: oQueMudou, aHoraSai } = aplicarModeloNoCartao({ modelo, ficha: fichaFixa, cartao, antes: rascunho, naTecnica, conversao: abertura.conversao })
     mudar(mecanica, 'novo', oQueMudou, requisitos !== undefined ? (doModelo) => comOsRequisitosDoModelo(doModelo, requisitos) : aHoraSai ? semAHoraDoModeloAnterior : undefined)
   }
 
