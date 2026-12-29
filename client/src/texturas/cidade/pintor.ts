@@ -22,7 +22,7 @@ import { texturaDoCatalogo } from '../catalogo'
 import { LADO_DO_LADRILHO, pixelsDoLadrilho } from '../ladrilhos'
 import { pintarPedaco, sementeDoChao, torcaoDaTextura, type ChaoDaTextura } from '../meioTermo/chaoNoMundo'
 import { comecarTelhado } from '../telhado'
-import { metadeDaImagem, type ImagemDoNivel } from './imagemDoNivel'
+import { metadeDoTelhado, type TelhadoDoNivel } from './imagemDoNivel'
 import { PX, ehCopa, giroDaImagem, pecaDoQuintal } from './pecasDoQuintal'
 
 export const LADO_DO_AZULEJO = 256
@@ -64,6 +64,8 @@ const FORCA_DA_SOMBRA = 0.4
 const SARJETA = 0.2
 const MEIO_GASTO = 0.07
 const GUARDA_DE_TELHADOS = 40 * 1024 * 1024
+/** Quanto sobra em volta da casa na imagem guardada, em pixels do nível: a beira macia. */
+const SOBRA_DO_TELHADO = 3
 const GUARDA_DE_CHAO = 60
 const PEDRA = [168, 162, 150] as const
 const SEBE = [92, 128, 74] as const
@@ -201,7 +203,7 @@ export interface PintorDaCidade {
 export function criarPintor(): PintorDaCidade {
   const chaos = new Map<ChaoDaRua, ChaoDaTextura>()
   const pedacos = new Map<string, Uint8ClampedArray>()
-  const telhadosPintados = new Map<string, ImagemDoNivel>()
+  const telhadosPintados = new Map<string, TelhadoDoNivel>()
   let bytesDosTelhados = 0
   let telhados = new Blocos<Telhado>(16)
   let puxados = new Blocos<Telhado>(16)
@@ -507,7 +509,7 @@ export function criarPintor(): PintorDaCidade {
   // -------------------------------------------------------------- os telhados
 
   /** O telhado pronto num nível, com x e y em pixels do nível. */
-  function telhadoNoNivel(t: Telhado, nivel: number): ImagemDoNivel {
+  function telhadoNoNivel(t: Telhado, nivel: number): TelhadoDoNivel {
     const chave = `${t.cantos.join()}|${t.pintura}|${t.telha}|${t.cor}|${nivel}`
     const guardado = telhadosPintados.get(chave)
     if (guardado !== undefined) {
@@ -515,7 +517,7 @@ export function criarPintor(): PintorDaCidade {
       telhadosPintados.set(chave, guardado)
       return guardado
     }
-    const img = nivel > 2 ? metadeDaImagem(telhadoNoNivel(t, nivel - 1)) : pintarTelhadoNoNivel(t, nivel)
+    const img = nivel > 2 ? metadeDoTelhado(telhadoNoNivel(t, nivel - 1)) : pintarTelhadoNoNivel(t, nivel)
     telhadosPintados.set(chave, img)
     bytesDosTelhados += img.px.byteLength
     for (const [velha, saindo] of telhadosPintados) {
@@ -530,7 +532,7 @@ export function criarPintor(): PintorDaCidade {
    * Quatro águas é o telhado do programa. As outras duas formas saem dele: esticado meia largura para cada ponta da
    * cumeeira e cortado no tamanho certo, sobram só as duas águas; um quarto, a meia-tacaniça.
    */
-  function pintarTelhadoNoNivel(t: Telhado, nivel: number): ImagemDoNivel {
+  function pintarTelhadoNoNivel(t: Telhado, nivel: number): TelhadoDoNivel {
     const u = 2 ** nivel
     const { aguas, atraves } = lerPintura(t.pintura)
     const [A, B, C, D] = t.cantos.map(([x, y]): Ponto => [x * PX, y * PX])
@@ -546,12 +548,19 @@ export function criarPintor(): PintorDaCidade {
     // A imagem cai na grade de pixels do nível: anda menos de um pixel da tela.
     const [ax, ay] = [Math.round(comeco.origemX / u) * u - comeco.origemX, Math.round(comeco.origemY / u) * u - comeco.origemY]
     const pintura = comecarTelhado(poligono.map((p) => ({ x: p.x + ax, y: p.y + ay })), t.telha, t.cor, 1 / u)
-    pintura.pintarLinhas(Number.POSITIVE_INFINITY)
     const { largura, altura, origemX, origemY, pixels } = pintura.imagem
-    const px = new Float32Array(largura * altura * 4)
-    for (let j = 0; j < altura; j += 1) {
+    // Só o pedaço da casa: guardado inteiro, o telhado esticado de perto enchia a guarda, e cada azulejo o pintava de novo.
+    const [xs, ys] = [[A[0], B[0], C[0], D[0]], [A[1], B[1], C[1], D[1]]]
+    const i0 = Math.max(0, Math.floor((Math.min(...xs) + ax - origemX) / u) - SOBRA_DO_TELHADO)
+    const j0 = Math.max(0, Math.floor((Math.min(...ys) + ay - origemY) / u) - SOBRA_DO_TELHADO)
+    const i1 = Math.min(largura, Math.ceil((Math.max(...xs) + ax - origemX) / u) + SOBRA_DO_TELHADO)
+    const j1 = Math.min(altura, Math.ceil((Math.max(...ys) + ay - origemY) / u) + SOBRA_DO_TELHADO)
+    const [L, H] = [Math.max(0, i1 - i0), Math.max(0, j1 - j0)]
+    pintura.pintarLinhas(j1)
+    const px = new Uint8ClampedArray(L * H * 4)
+    for (let j = j0; j < j1; j += 1) {
       const y = origemY + (j + 0.5) * u - ay
-      for (let i = 0; i < largura; i += 1) {
+      for (let i = i0; i < i1; i += 1) {
         const o = (j * largura + i) * 4
         if (pixels[o + 3] === 0) continue
         const x = origemX + (i + 0.5) * u - ax
@@ -563,11 +572,12 @@ export function criarPintor(): PintorDaCidade {
         // A ponta da empena leva a tábua escura que arremata a telha cortada.
         const ponta = atraves ? Math.min(pv, d - pv) : Math.min(pu, w - pu)
         const luz = aguas === 0 ? 1 : 1 - 0.3 * (1 - suave(0.5, 3.4, ponta))
-        for (let k = 0; k < 3; k += 1) px[o + k] = pixels[o + k] * luz * a
-        px[o + 3] = a
+        const n = ((j - j0) * L + i - i0) * 4
+        for (let k = 0; k < 3; k += 1) px[n + k] = pixels[o + k] * luz * a
+        px[n + 3] = a * 255
       }
     }
-    return { L: largura, A: altura, x: Math.round(origemX / u), y: Math.round(origemY / u), px }
+    return { L, A: H, x: Math.round(origemX / u) + i0, y: Math.round(origemY / u) + j0, px }
   }
 
   function carimbarTelhado(T: Azulejo, t: Telhado, marca: number): void {
@@ -579,7 +589,7 @@ export function criarPintor(): PintorDaCidade {
     for (let j = Math.max(0, -oy); j < Math.min(img.A, S - oy); j += 1) {
       for (let i = Math.max(0, -ox); i < Math.min(img.L, S - ox); i += 1) {
         const o = (j * img.L + i) * 4
-        const a = img.px[o + 3]
+        const a = img.px[o + 3] / 255
         if (a <= 0) continue
         const q = (j + oy) * S + i + ox
         const x = T.x0 + (i + ox) * T.passo

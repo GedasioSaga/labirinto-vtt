@@ -25,6 +25,8 @@ const BYTES_DO_AZULEJO = LADO_DO_AZULEJO * LADO_DO_AZULEJO * 4
 /** Azulejos por andar na vista: escolhe o nível. 1920 x 1080 pede 48 no nível em que um pixel da tela é um do azulejo. */
 const MAIS_NA_VISTA = 54
 const POR_QUADRO = 4
+/** O nível em que se vê um bairro inteiro: é nele que quem pinta treina. */
+const NIVEL_DO_TREINO = 1
 const ESMAECER_MS = 150
 /** A silhueta fica um pouco para dentro do telhado: pronta a pintura, nada dela sobra na beira. */
 const RECUO_DA_SILHUETA = 0.3
@@ -64,6 +66,10 @@ export interface CidadeNoPalco {
   /** `cena`: outra cena joga fora tudo o que estava pintado. `null` = sem cidade. `onda`: de onde o gesto do mestre abre o que mudou. */
   atualizar: (cidade: CidadeParaDesenhar | null, cena: string, onda?: OndaDaCidade | null) => void
   ajustarAVista: (vista: Vista | null) => void
+  /** Abre quem pinta e o treina numa cidade que não aparece. Com cidade no palco, não faz nada: ele já está quente. */
+  aquecer: (deMentira: CidadeParaDesenhar) => void
+  /** Sem cidade nenhuma, manda embora quem pintaria. */
+  esfriar: () => void
   /** Casas desenhadas e azulejos que ainda faltam na vista. */
   conta: () => { readonly casas: number; readonly faltam: number; readonly naPlaca: number }
   destruir: () => void
@@ -119,6 +125,8 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
   let relogio = 0
   let quadro: number | null = null
   let naPlaca = 0
+  /** O que falta pintar do treino: nenhum destes azulejos tem lugar no palco. */
+  let treino: PedidoDeAzulejo[] = []
 
   const falta = (a: Azulejo): boolean => a.versao < a.precisa
 
@@ -335,6 +343,29 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     if (chegados.length > 0 || entrando || onda.viva()) pedirQuadro()
   }
 
+  function abrirMaos(): MaosDaCidade {
+    return abrirMaosDaCidade((pintado) => {
+      if (cidade === null) {
+        treinar()
+        return
+      }
+      chegados.push(pintado)
+      pedirQuadro()
+    })
+  }
+
+  function treinar(): void {
+    if (maos === null || treino.length === 0) return
+    const sairam = new Set(maos.repartir(treino))
+    treino = treino.filter((p) => !sairam.has(p))
+  }
+
+  function fecharMaos(): void {
+    maos?.destruir()
+    maos = null
+    treino = []
+  }
+
   function repartir(): void {
     const faltam = [...lugares.values()].map((l) => l.azulejo).filter(falta)
     // Na onda o velho fica à mostra até o círculo chegar: a silhueta entregaria a casa nova antes da hora.
@@ -413,8 +444,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
         caixa = null
         refazerSilhueta()
         refazerLisas()
-        maos?.destruir()
-        maos = null
+        fecharMaos()
         aoMudar()
         return
       }
@@ -433,10 +463,8 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       }
       if (mudou === null || mudou.telhado.length > 0) refazerSilhueta()
       if (mudou === null || mudou.rua.length > 0) refazerLisas()
-      maos ??= abrirMaosDaCidade((pintado) => {
-        chegados.push(pintado)
-        pedirQuadro()
-      })
+      treino = []
+      maos ??= abrirMaos()
       maos.trocarCena(versao, { casas: nova.casas, quintal: nova.quintal, ruas: nova.ruas, tampas: nova.tampas })
       arrumar()
       aoMudar()
@@ -445,6 +473,20 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       vista = nova
       if (cidade !== null) arrumar()
     },
+    aquecer(deMentira) {
+      const inteira = caixaDaCidade(deMentira)
+      if (cidade !== null || maos !== null || inteira === null) return
+      const l = ladoEmCasas(NIVEL_DO_TREINO)
+      for (let j = Math.floor(inteira[1] / l); j * l < inteira[3]; j += 1) {
+        for (let i = Math.floor(inteira[0] / l); i * l < inteira[2]; i += 1) for (const andarDaVez of ANDARES) treino.push({ chave: `treino|${andarDaVez}|${i}|${j}`, andar: andarDaVez, nivel: NIVEL_DO_TREINO, i, j })
+      }
+      maos = abrirMaos()
+      maos.trocarCena(versao, { casas: deMentira.casas, quintal: deMentira.quintal, ruas: deMentira.ruas, tampas: deMentira.tampas })
+      treinar()
+    },
+    esfriar() {
+      if (cidade === null) fecharMaos()
+    },
     conta: () => ({ casas: cidade?.casas.length ?? 0, faltam: [...lugares.values()].filter((l) => falta(l.azulejo)).length, naPlaca }),
     destruir() {
       if (quadro !== null) cancelAnimationFrame(quadro)
@@ -452,8 +494,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       cidade = null
       limpar()
       onda.destruir()
-      maos?.destruir()
-      maos = null
+      fecharMaos()
       for (const faixa of Object.values(faixas)) if (!faixa.destroyed) faixa.destroy({ children: true })
       silhueta = null
       lisas = null

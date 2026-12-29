@@ -4,7 +4,7 @@
  * corria, ela é refeita sobre o de agora: a resposta velha apagaria a rua que o mestre acabou de puxar. O gesto só vale na
  * cena em que nasceu: aberta outra, ele sai da fila, com um aviso.
  */
-import { cenaDoMapa, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
+import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import type { MapData } from '../../types/map'
@@ -12,6 +12,7 @@ import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
+import { gestoDeMentira, terrenoDeMentira } from './bairroDeMentira'
 import { ONDA_DO_GESTO_MS, marcarOnda } from './onda'
 
 interface Pedido {
@@ -28,12 +29,16 @@ interface Pedido {
 const DEMOROU_MS = 250
 const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de o bairro ficar pronto: o último gesto nela não valeu.'
 
+/** O número do bairro de mentira: gesto nenhum tem este. */
+const DE_MENTIRA = -1
+
 let fila: Pedido[] = []
 let emCurso: Pedido | null = null
 let contador = 0
 let worker: Worker | null = null
 let semWorker = typeof Worker === 'undefined'
 let relogio: ReturnType<typeof setTimeout> | null = null
+let treino: { readonly pronto: Promise<MapData>; readonly ficou: (resposta: RespostaDaCidade) => void } | null = null
 
 /** O que a conta leu do mapa. A ficha que anda não conta: ela só segura uma casa de nascer em cima dela. */
 const mudou = (a: MapData, b: MapData): boolean =>
@@ -49,7 +54,9 @@ function abrirWorker(): Worker | null {
     return null
   }
   worker.onmessage = (evento: MessageEvent<{ numero: number; resposta: RespostaDaCidade }>) => {
-    if (emCurso !== null && emCurso.numero === evento.data.numero) receber(emCurso, evento.data.resposta)
+    const { numero, resposta } = evento.data
+    if (numero === DE_MENTIRA) treino?.ficou(resposta)
+    else if (emCurso !== null && emCurso.numero === numero) receber(emCurso, resposta)
   }
   worker.onerror = (evento) => {
     // O worker que não carrega não cala a ferramenta: a mesma conta corre aqui (segura a tela, mas sai).
@@ -62,6 +69,21 @@ function abrirWorker(): Worker | null {
     andar()
   }
   return worker
+}
+
+/** Abre o worker e treina a conta no bairro de mentira, uma vez só. Devolve ele pronto, para quem pinta treinar também; `null` = sem worker. */
+export function aquecerAConta(): Promise<MapData> | null {
+  if (treino !== null) return treino.pronto
+  const fio = abrirWorker()
+  if (fio === null) return null
+  const terreno = terrenoDeMentira()
+  let ficou: (resposta: RespostaDaCidade) => void = () => undefined
+  const pronto = new Promise<MapData>((entregar) => {
+    ficou = (resposta) => entregar(comACidade(terreno, resposta))
+  })
+  treino = { pronto, ficou }
+  fio.postMessage({ numero: DE_MENTIRA, cena: cenaDoMapa(terreno), gesto: gestoDeMentira } satisfies PedidoDaCidade)
+  return pronto
 }
 
 function mandar(pedido: Pedido): void {

@@ -46,11 +46,11 @@ export function EscolhasDoBairro({ chave, valor, paleta, aoMudar, aoTrocarACor }
       <Regua key={`tamanho-${chave}`} id="lb-cidade-tamanho" rotulo="Tamanho das casas" menos="Pequenas" mais="Grandes" valor={valor.tamanho} aoMudar={(tamanho, juntar) => aoMudar({ tamanho }, juntar)} />
       <div className="lb-field">
         <Toggle label="Becos" checked={valor.becos} describedBy="lb-cidade-becos-dica" onChange={(becos) => aoMudar({ becos })} />
-        <p className="lb-field__hint" id="lb-cidade-becos-dica">Caminhos de terra pelo meio do quarteirão</p>
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-becos-dica">Caminhos de terra pelo meio do quarteirão</p>
       </div>
       <div className="lb-field">
         <Toggle label="Pátio" checked={valor.patio} describedBy="lb-cidade-patio-dica" onChange={(patio) => aoMudar({ patio })} />
-        <p className="lb-field__hint" id="lb-cidade-patio-dica">Largo calçado onde sobra espaço; sem ele, vira pomar</p>
+        <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-patio-dica">Largo calçado onde sobra espaço; sem ele, vira pomar</p>
       </div>
     </>
   )

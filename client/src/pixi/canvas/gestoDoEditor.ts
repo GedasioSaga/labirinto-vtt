@@ -10,7 +10,7 @@ import { gestoMexeNoMapa } from '../modoDoGesto'
 import { criarArrastoDoRotulo } from '../rotuloDaSalaNoEditor'
 import { ligarMenuDaParede } from '../wallGesture'
 import { resolveMapWheel } from '../wheelGesture'
-import { panBy, type Point, zoomAt } from '../world'
+import { escalaMinimaDoMapa, panBy, type Point, zoomAt } from '../world'
 import type { ContextoDasAlcas } from './ponteiro/alcasDaSelecao'
 import { type ContextoDoAlvoDoClique, criarAlvoDoClique } from './ponteiro/alvoDoClique'
 import { apertarOPonteiro } from './ponteiro/apertar'
@@ -552,7 +552,7 @@ export function ligarOGestoDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     if (gesture.kind === 'zoom') {
       // Antes de mover a câmera: a assinatura de escala dispara dentro do applyCamera.
       zoomDaRoda.rodaGirou()
-      applyCamera(zoomAt(cena.camera, pointer, gesture.deltaY), 'gesto')
+      applyCamera(zoomAt(cena.camera, pointer, gesture.deltaY, escalaMinimaDoMapa(useMapStore.getState().map)), 'gesto')
       return
     }
     applyCamera(panBy(cena.camera, -gesture.dx, -gesture.dy), 'gesto')

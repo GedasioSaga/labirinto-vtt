@@ -1,6 +1,7 @@
 import { Container } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import type { Caixa } from '../../lib/texturas'
+import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { pegarOnda } from '../../stores/cidade/onda'
 import { useMapStore } from '../../stores/mapStore'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
@@ -51,7 +52,20 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     quadro = null
     const { map, pisoAtivo } = useMapStore.getState()
     naTela = `${map.id}|${pisoAtivo}`
-    palco.atualizar(pisoAtivo === 0 ? cidadeDoMapa(map) : null, map.id, pegarOnda())
+    const cidade = pisoAtivo === 0 ? cidadeDoMapa(map) : null
+    palco.atualizar(cidade, map.id, pegarOnda())
+    if (cidade === null) preparar()
+  }
+
+  const bairroNaMao = (): boolean => useMapStore.getState().activeTool === 'bairro'
+
+  /** Com a ferramenta Bairro na mão, quem conta e quem pinta já se preparam: o primeiro bairro não espera por eles. */
+  function preparar(): void {
+    if (!bairroNaMao()) return
+    void aquecerAConta()?.then((deMentira) => {
+      const cidade = cidadeDoMapa(deMentira)
+      if (cidade !== null && bairroNaMao() && !telhados.destroyed) palco.aquecer(cidade)
+    })
   }
 
   /** O gesto entra no quadro seguinte: na mesma tarefa dos painéis, a cidade cheia segurava a tela. Outra cena ou piso troca na hora. */
@@ -68,6 +82,11 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     ruas.visible = sim
   })
 
+  const pararDaFerramenta = useMapStore.subscribe((s) => s.activeTool === 'bairro', (naMao) => {
+    if (naMao) preparar()
+    else palco.esfriar()
+  }, { fireImmediately: true })
+
   refazer()
   const parar = useMapStore.subscribe(
     (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo] as const,
@@ -77,6 +96,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
   telhados.on('destroyed', () => {
     parar()
     pararDasRuas()
+    pararDaFerramenta()
     if (quadro !== null) cancelAnimationFrame(quadro)
     palco.destruir()
   })

@@ -8,13 +8,14 @@
 import type { Graphics } from 'pixi.js'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
+import { resolverAtalhoDeSom } from '../lib/keymap'
 import { casaPeloNumero } from '../regras/cidade/abertas'
 import type { Ponto } from '../regras/cidade/contas'
 import { BAIRRO, N } from '../regras/cidade/modelos'
 import { ruaDaCidade } from '../regras/cidade/ruas'
 import { alternarTelhado, aquecerCasa } from '../stores/cidade/abrirCasa'
 import { fazerNaCidade, outraSemente } from '../stores/cidade/fazerACidade'
-import { useFerramentaDoBairro, type EscolhidoNaCidade } from '../stores/ferramentaDoBairro'
+import { TECLA_DO_MODO, useFerramentaDoBairro, type EscolhidoNaCidade, type ModoDoBairro } from '../stores/ferramentaDoBairro'
 import { useMapStore } from '../stores/mapStore'
 import type { RegionPoint } from '../types/map'
 import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, noPonto, telhadoNoPonto } from './bairro/noPonto'
@@ -27,6 +28,7 @@ const TREMOR_PX = 4
 const PASSO_DA_MAO = 0.4
 /** O clique perto da primeira quina fecha o contorno do bairro, em px da tela. */
 const FECHA_ATE_PX = 12
+const MODOS: readonly ModoDoBairro[] = ['mover', 'bairro', 'rua', 'apagar']
 const AVISO_DO_TERREO = 'O bairro fica no térreo. Volte para o térreo e mexa nele lá.'
 
 export interface GestoDoBairroNoEditor {
@@ -73,6 +75,25 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
 
   /** Havia algo da cidade riscado com a Selecionar na mão. */
   let riscadoNaSeta = false
+
+  /**
+   * 1, 2, 3 e 5 trocam o modo do cartão. É a régua das teclas de som (fora de campo de texto, sem modificador nem diálogo), e
+   * quem ouve aqui ouve antes dela: com a Bairro na mão o número é da cidade.
+   */
+  function aoTeclar(evento: KeyboardEvent): void {
+    if (!naMao()) return
+    const alvo = evento.target instanceof HTMLElement ? evento.target : null
+    const tecla = resolverAtalhoDeSom({
+      key: evento.key, code: evento.code, ctrlKey: evento.ctrlKey, metaKey: evento.metaKey, shiftKey: evento.shiftKey, altKey: evento.altKey, repeticao: evento.repeat,
+      targetTagName: alvo?.tagName ?? '', targetInputType: alvo instanceof HTMLInputElement ? alvo.type : undefined, targetContentEditable: alvo?.isContentEditable === true,
+      modalAberto: document.querySelector('[aria-modal="true"]') !== null,
+    })
+    const modo = MODOS.find((m) => TECLA_DO_MODO[m] === tecla)
+    if (modo === undefined) return
+    evento.preventDefault()
+    useFerramentaDoBairro.getState().setModo(modo)
+  }
+  window.addEventListener('keydown', aoTeclar, true)
 
   const naMao = (): boolean => useMapStore.getState().activeTool === 'bairro'
   const naSeta = (): boolean => useMapStore.getState().activeTool === 'select'
@@ -362,6 +383,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     },
     soltarEscolhido: () => useFerramentaDoBairro.getState().escolher(null),
     destruir() {
+      window.removeEventListener('keydown', aoTeclar, true)
       pararDeOuvirOMapa()
       pararDeOuvirAFerramenta()
     },
