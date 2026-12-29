@@ -113,6 +113,8 @@ describe('biblioteca inicial de texturas', () => {
       'lajeado-miudo', 'lajeado-miudo-tabaco', 'lajeado-miudo-ardosia', 'lajeado-miudo-falhado', 'blocos-misturados', 'blocos-misturados-miudo', 'blocos-misturados-mordido', 'blocos-misturados-noite',
       'caverna-lisa', 'caverna-lisa-quase-lisa', 'caverna-lisa-esverdeada', 'caverna-lisa-petroleo', 'caverna-lisa-lilas',
       'caverna-de-lascas', 'caverna-de-lascas-cinza', 'caverna-de-lascas-terra', 'caverna-de-lascas-laranja', 'caverna-de-lascas-clara',
+      // O subsolo (29/12/2026): três cartões de duas formas, logo depois das cavernas de antes.
+      'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo', 'tunel-com-rodas', 'tunel-com-rodas-em-pe',
       'concreto', 'asfalto-faixa', 'lona-camuflagem', 'piso-de-borracha', 'chapa-de-pouso',
       'azulejo-verde', 'azulejo-branco', 'losangos-bege', 'losangos-amarelos', 'escamas-cinza', 'estrelinhas', 'bolinhas-pretas',
       'linoleo-verde', 'rua-de-tijolos', 'tijolo-de-cela', 'granito-salpicado', 'lajeado-poligonal',
@@ -449,7 +451,11 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
     ])
     expect(daArteNova.size).toBe(80)
     expect([...daArteNova].filter((t) => t.vida === undefined)).toEqual([])
-    expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-escura'])
+    expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual([
+      'grama', 'grama-amarela', 'grama-escura',
+      // As duas cavernas do subsolo (29/12/2026); o túnel com marca de roda é o Chão de mina com sulcos, e não tem vida como ele.
+      'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo',
+    ])
   })
 
   it('a Escura (lote das referências, 15/11/2026) é a quarta forma: verde fundo e apagado, com o desenho da Verde', () => {

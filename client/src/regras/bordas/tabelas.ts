@@ -151,7 +151,7 @@ const CHAOS_DE_CADA_CLASSE: ReadonlyArray<readonly [ClasseDoChao, readonly strin
   ['areia', ['areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja', 'laje-gasta-areia']],
   ['neve', ['neve', 'neve-pisada', 'neve-de-cacos', 'neve-de-cacos-grandes', 'neve-de-cacos-manchas', 'neve-de-cacos-luar', 'neve-com-cisco', 'neve-com-cisco-rala', 'neve-com-cisco-cheia', 'neve-rala', 'neve-rala-cheia', 'neve-rala-terra']],
   ['pantano', ['pantano']],
-  ['rocha', ['pedra', 'rocha-de-caverna', 'pedra-musgo', 'chao-de-mina', 'caverna-lisa', 'caverna-lisa-esverdeada', 'caverna-lisa-lilas', 'caverna-lisa-petroleo', 'caverna-lisa-quase-lisa', 'caverna-de-lascas', 'caverna-de-lascas-cinza', 'caverna-de-lascas-clara', 'caverna-de-lascas-laranja', 'caverna-de-lascas-terra']],
+  ['rocha', ['pedra', 'rocha-de-caverna', 'pedra-musgo', 'chao-de-mina', 'caverna-lisa', 'caverna-lisa-esverdeada', 'caverna-lisa-lilas', 'caverna-lisa-petroleo', 'caverna-lisa-quase-lisa', 'caverna-de-lascas', 'caverna-de-lascas-cinza', 'caverna-de-lascas-clara', 'caverna-de-lascas-laranja', 'caverna-de-lascas-terra', 'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo', 'tunel-com-rodas', 'tunel-com-rodas-em-pe']],
   ['cinzas', ['cinzas', 'basalto-com-brasa', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente']],
 ]
 
