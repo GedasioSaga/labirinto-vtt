@@ -137,13 +137,18 @@ function ehPublicoDaLinha(valor: unknown): boolean {
   return isRecord(valor) && ehTexto(valor.texto) && ehListaDeTextos(valor.segredoDe)
 }
 
+/** A linha para quem não vê uma das fichas batidas. */
+function ehSemVistaDaLinha(valor: unknown): boolean {
+  return isRecord(valor) && ehTexto(valor.texto) && ehListaDeTextos(valor.tokenIds) && ausenteOu(valor.publico, ehTexto)
+}
+
 /** Uma linha do registro: o esqueleto que o painel e o Desfazer leem (mesma ressalva de `ehTurnosSalvos` para a `reversao`). */
 function ehLinhaSalva(valor: unknown): valor is LinhaDoRegistro {
   if (!isRecord(valor)) return false
-  const { id, seq, quando, rodada, autor, tipo, texto, publico, envolve, reversao, desfeita } = valor
+  const { id, seq, quando, rodada, autor, tipo, texto, publico, semVista, envolve, reversao, desfeita } = valor
   if (!ehTexto(id) || !ehNumero(seq) || !ehNumero(quando) || !ehNumero(rodada) || !ehAutor(autor) || !ehTexto(tipo) || !ehTexto(texto)) return false
   if (!isRecord(envolve) || !ehListaDeTextos(envolve.tokenIds) || !ehListaDeTextos(envolve.personagemIds)) return false
-  return isRecord(reversao) && ehTexto(reversao.tipo) && ausenteOu(desfeita, isRecord) && ausenteOu(publico, ehPublicoDaLinha)
+  return isRecord(reversao) && ehTexto(reversao.tipo) && ausenteOu(desfeita, isRecord) && ausenteOu(publico, ehPublicoDaLinha) && ausenteOu(semVista, ehSemVistaDaLinha)
 }
 
 function ehCasa(valor: unknown): valor is Casa {

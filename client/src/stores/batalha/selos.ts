@@ -477,22 +477,15 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       }
     }
     const casas = aoAcertar.empurrar ?? 0
-    const segredos: TrechoDaFicha[] = []
     if (casas > 0 && mesa.empurrarToken !== undefined) {
       const empurrao = mesa.empurrarToken(sceneKey, alvo.tokenId, golpe.atacanteTokenId, casas)
-      if (empurrao !== null && empurrao.casas > 0) {
-        partes.push({ tipo: 'empurrao', tokenId: alvo.tokenId, empurrao: { de: empurrao.de, para: empurrao.para, casas: empurrao.casas } })
-        notas.push(`empurrado ${empurrao.casas} ${empurrao.casas === 1 ? 'casa' : 'casas'}`)
-      } else if (empurrao !== null) {
-        const parado = 'não tinha para onde ser empurrado'
-        notas.push(parado)
-        if (empurrao.paredeEscondida === true) segredos.push(...trechosDaParedeEscondida(parado, 0))
-      }
+      if (empurrao !== null && empurrao.casas > 0) partes.push({ tipo: 'empurrao', tokenId: alvo.tokenId, empurrao: { de: empurrao.de, para: empurrao.para, casas: empurrao.casas } })
+      if (empurrao !== null) notas.push(textoDoDeslocamento({ quem: 'alvo', rumo: 'longe' }, empurrao.casas, 'fim', '', ''))
     }
     if (partes.length === 0 && notas.length === 0) return null
     const texto = notas.join('; ')
     const comTexto: AlvoDoGolpe = texto === '' ? alvo : { ...alvo, disputa: alvo.disputa === undefined || alvo.disputa === '' ? texto : `${alvo.disputa}; ${texto}` }
-    return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comOsSegredos(comTexto, segredos) }
+    return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comTexto }
   }
 
   /**
@@ -556,10 +549,11 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const partes: Reversao[] = []
     const notas: string[] = []
     const segredos: TrechoDaFicha[] = []
+    let choques: AlvoDoGolpe['choques'] = alvo.choques
     const fechar = (): { selado: { selos: SeloDaBatalha[]; parte: Reversao }; alvo: AlvoDoGolpe } => {
       const texto = notas.filter((nota) => nota !== '').join('; ')
       const comTexto: AlvoDoGolpe = texto === '' ? alvo : { ...alvo, disputa: alvo.disputa === undefined || alvo.disputa === '' ? texto : `${alvo.disputa}; ${texto}` }
-      return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comOsSegredos(comTexto, segredos) }
+      return { selado: { selos, parte: { tipo: 'composta', partes } }, alvo: comOsSegredos(choques === undefined ? comTexto : { ...comTexto, choques }, segredos) }
     }
     if (mover.quem === 'alvo') {
       const teste = testeDoMover(turnos, golpe, mover, alvo, anotar)
@@ -587,11 +581,16 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const andou = textoDoDeslocamento(mover, feito.casas, feito.parou, nomeDo(golpe.atacanteTokenId), nomeDo(alvo.tokenId))
     notas.push(andou)
     const colisao = mover.colisao ?? 0
-    if (feito.paredeEscondida === true) segredos.push(...trechosDaParedeEscondida(andou, feito.casas, colisao))
+    if (feito.paredeEscondida === true) segredos.push(...trechosDaParedeEscondida(andou, colisao))
     if (colisao > 0 && paradaBate(feito.parou)) {
       const batido = typeof feito.parou === 'object' ? feito.parou.ficha : null
       partes.push(...danoDaColisao(turnos, movidoId, colisao, golpe), ...(batido === null ? [] : danoDaColisao(turnos, batido, colisao, golpe)))
-      notas.push(batido === null ? textoDaBatidaNaParede(colisao) : `${nomeDo(movidoId)} e ${nomeDo(batido)} se chocam: ${colisao} em cada`)
+      if (batido === null) notas.push(textoDaBatidaNaParede(colisao))
+      else {
+        const trecho = `${nomeDo(movidoId)} e ${nomeDo(batido)} se chocam: ${colisao} em cada`
+        notas.push(trecho)
+        choques = [...(choques ?? []), { trecho, tokenId: batido }]
+      }
     }
     const condicao = mover.aoChegarColado
     if (condicao !== undefined && mover.quem === 'alvo' && feito.parou === 'colado') {

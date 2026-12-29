@@ -119,9 +119,16 @@ function escondeOAutor({ autor, envolve }: LinhaDoRegistro, ctx: ContextoDoRegis
   return autor.tipo === 'jogador' && autor.playerId !== ctx.playerId && envolve.tokenIds.some((id) => ctx.disfarcadas?.has(id) === true)
 }
 
-/** O texto da linha para ele: o inteiro, ou o público se falta a ele uma das fichas de `segredoDe` (na Arena, onde todas são de todos, não falta). */
-function textoParaJogador({ texto, publico, envolve }: LinhaDoRegistro, ctx: ContextoDoRegistro): string {
-  const dele = publico === undefined || publico.segredoDe.every((id) => ctx.personagensVisiveis.has(id)) ? texto : publico.texto
+/**
+ * O texto da linha para ele: o inteiro, ou o público se falta a ele uma das fichas de `segredoDe` (na Arena, onde todas são de todos, não
+ * falta); os dois sem os choques se a tela dele não tem uma das fichas batidas.
+ */
+function textoParaJogador({ texto, publico, semVista, envolve }: LinhaDoRegistro, ctx: ContextoDoRegistro): string {
+  const leTudo = publico === undefined || publico.segredoDe.every((id) => ctx.personagensVisiveis.has(id))
+  const semChoque = semVista?.tokenIds.some((id) => !ctx.tokensNoRecorte.has(id)) === true ? semVista : undefined
+  const inteiro = semChoque === undefined ? texto : semChoque.texto
+  const semAsFichas = semChoque === undefined ? publico?.texto : semChoque.publico
+  const dele = leTudo ? inteiro : (semAsFichas ?? inteiro)
   return (ctx.nomes === undefined ? dele : ctx.nomes(dele, envolve.tokenIds)).slice(0, REGISTRO_TEXTO_MAX)
 }
 
@@ -179,13 +186,22 @@ export function textoDaLinha(texto: string): string {
 }
 
 /** Os textos da linha, cada um no teto do fio. */
-export function textosNoTeto({ texto, publico }: TextosDaLinha): TextosDaLinha {
-  return { texto: textoDaLinha(texto), ...(publico === undefined ? {} : { publico: { ...publico, texto: textoDaLinha(publico.texto) } }) }
+export function textosNoTeto(textos: TextosDaLinha): TextosDaLinha {
+  return emCadaTexto(textos, textoDaLinha)
 }
 
-/** Os textos com `mais` no fim de cada um. */
-export function comNoFim({ texto, publico }: TextosDaLinha, mais: string): TextosDaLinha {
-  return { texto: `${texto}${mais}`, ...(publico === undefined ? {} : { publico: { ...publico, texto: `${publico.texto}${mais}` } }) }
+/** `muda` em cada versão da linha; `naSemVista`, na de quem não vê as fichas batidas. */
+function emCadaTexto({ texto, publico, semVista }: TextosDaLinha, muda: (texto: string) => string, naSemVista = muda): TextosDaLinha {
+  return {
+    texto: muda(texto),
+    ...(publico === undefined ? {} : { publico: { ...publico, texto: muda(publico.texto) } }),
+    ...(semVista === undefined ? {} : { semVista: { ...semVista, texto: naSemVista(semVista.texto), ...(semVista.publico === undefined ? {} : { publico: naSemVista(semVista.publico) }) } }),
+  }
+}
+
+/** Os textos com `mais` no fim de cada um; `semAsBatidas`, no de quem não vê as fichas batidas. */
+export function comNoFim(textos: TextosDaLinha, mais: string, semAsBatidas = mais): TextosDaLinha {
+  return emCadaTexto(textos, (texto) => `${texto}${mais}`, (texto) => `${texto}${semAsBatidas}`)
 }
 
 /** Uma nota do rastro no fim da linha ("Carga Magnética +1 (só nos golpes corpo a corpo)"). */
@@ -200,10 +216,12 @@ export function comAsNotas(textos: TextosDaLinha, notas: readonly NotaDoRastro[]
   const juntas = (quais: readonly NotaDoRastro[]): string => (quais.length === 0 ? '' : ` (${quais.map((nota) => nota.texto).join('; ')})`)
   const donos = notas.flatMap((nota) => (nota.segredoDe === null ? [] : [nota.segredoDe]))
   if (donos.length === 0) return comNoFim(textos, juntas(notas))
-  const publico = textos.publico ?? { texto: textos.texto, segredoDe: [] }
+  const { semVista, publico = { texto: textos.texto, segredoDe: [] } } = textos
+  const [todas, deTodos] = [juntas(notas), juntas(notas.filter((nota) => nota.segredoDe === null))]
   return {
-    texto: `${textos.texto}${juntas(notas)}`,
-    publico: { texto: `${publico.texto}${juntas(notas.filter((nota) => nota.segredoDe === null))}`, segredoDe: [...new Set([...publico.segredoDe, ...donos])] },
+    texto: `${textos.texto}${todas}`,
+    publico: { texto: `${publico.texto}${deTodos}`, segredoDe: [...new Set([...publico.segredoDe, ...donos])] },
+    ...(semVista === undefined ? {} : { semVista: { ...semVista, texto: `${semVista.texto}${todas}`, publico: `${semVista.publico ?? semVista.texto}${deTodos}` } }),
   }
 }
 

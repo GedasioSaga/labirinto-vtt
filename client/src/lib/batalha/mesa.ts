@@ -160,7 +160,7 @@ export interface MesaDaBatalha {
   /**
    * E6c (A5): empurra o token `tokenId` até `casas` casas para longe de `deQuemTokenId`, uma por vez, pela
    * casa livre e sem atravessar parede, FORA do Ctrl+Z do mestre (o Desfazer da batalha o volta). `null` =
-   * ficha ou cena fora de alcance; `casas: 0` = não tinha para onde ser empurrado (nada mudou). Opcional:
+   * ficha ou cena fora de alcance; `casas: 0` = não saiu do lugar (nada mudou). Opcional:
    * a mesa sem mapa (a Arena, o duelo) não move ninguém.
    */
   empurrarToken?(sceneKey: string, tokenId: string, deQuemTokenId: string, casas: number): EmpurraoNaMesa | null
