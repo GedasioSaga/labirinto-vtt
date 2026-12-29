@@ -39,7 +39,8 @@ import { TOKEN_FROST_LABEL, drawTokenFrozen } from '../../pixi/drawTokenFrozen'
 import { tokenLabelObstacles, type LabelObstacle } from '../../pixi/drawRoomNames'
 import { applyTokenTouch } from '../tokenTouch'
 import { peDosSelos, topoDaFicha } from '../../pixi/fichas/altoDaFicha'
-import { criarBalaoDaFala, encostarBalao, escreverNoBalao, posarBalao, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
+import { encostarBalao, posarBalao, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
+import { escreverAFala, livrarAsMarcas } from '../../pixi/fichas/falasNaCena'
 import { drawFacingNib, facingLabelOffset, tokenFacing } from '../facingMarker'
 import { syncTurn, type TokenTurns } from '../tokenTurn'
 import { reescalarCorpo, type CorpoNaTela } from '../../pixi/fichas/corpoDoVeiculo'
@@ -47,6 +48,7 @@ import { meiaCaixaDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import { lastSeenLabel, type LastSeenGhost } from '../lastSeen'
 import { rotuloDaFicha } from '../../lib/encontroMarcado'
 import { estaCongelada } from '../../regras/congelado'
+import type { AvisosDaVidaNaTela } from '../../net/protocoloDaVida'
 import { prefersReducedMotion } from './constantes'
 
 export const OWN_TOKEN_COLOR = 0x3b82f6
@@ -484,13 +486,9 @@ function porNoAlto(view: TokenView): void {
   if (view.fala !== null) encostarBalao(view.fala, altoSemFala(view))
 }
 
-function escreverAFala(view: TokenView, fala: string): void {
-  if (view.fala === null) {
-    if (fala === '') return
-    view.fala = criarBalaoDaFala()
-    view.wrapper.addChild(view.fala.raiz)
-  }
-  escreverNoBalao(view.fala, fala)
+/** Os balões das `fichas` fora de cima das marcas "?" e "!" que chegaram a ela (`marcas`, de `avisosDaVida`). */
+export function livrarAsMarcasDaTela(views: ReadonlyMap<string, TokenView>, fichas: readonly Token[], casa: number, marcas: AvisosDaVidaNaTela['marcas'] | undefined): void {
+  livrarAsMarcas({ fichas, vistaDe: (id) => views.get(id), alto: altoSemFala, marcadas: new Set(marcas?.map((m) => m.tokenId)), casa })
 }
 
 /** A chave da pintura com a imagem da forma: ligar ou desligar a forma troca o disco pela foto (e de volta). */

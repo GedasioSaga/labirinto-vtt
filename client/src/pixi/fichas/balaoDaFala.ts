@@ -1,6 +1,7 @@
 import { Container, Graphics, Text } from 'pixi.js'
 import { DEFAULT_TEXT_FONT_FAMILY } from '../../lib/drawingFactory'
 import { screenLabelSizing } from '../screenLabel'
+import { pontaLivre, type Caixa } from './lugarDoBalao'
 
 /*
  * O BALÃO DA FALA (22/12/2026): o que a ficha está dizendo (`Token.fala`, o passo "Falar" da rotina e da patrulha), em
@@ -34,6 +35,13 @@ export interface BalaoDaFala {
   raiz: Container
   fundo: Graphics
   texto: Text
+  /** O papel com o bico, no zoom 1 (px de mundo). */
+  largura: number
+  altura: number
+  /** As marcas "?" e "!" que ele não pode tapar, contadas do centro da ficha (`falasNaCena.ts`). */
+  marcas: readonly Caixa[]
+  /** Subiu pela marca da própria ficha nesta frase, e fica no alto até ela acabar. */
+  subiuPelaDela: boolean
 }
 
 export function criarBalaoDaFala(): BalaoDaFala {
@@ -49,7 +57,7 @@ export function criarBalaoDaFala(): BalaoDaFala {
   })
   texto.anchor.set(0.5, 1)
   raiz.addChild(fundo, texto)
-  return { raiz, fundo, texto }
+  return { raiz, fundo, texto, largura: 0, altura: 0, marcas: [], subiuPelaDela: false }
 }
 
 /** O papel e o bico numa forma só, com a ponta do bico em (0, 0) e o papel em cima. */
@@ -77,10 +85,13 @@ function contornoDoBalao(g: Graphics, largura: number, altura: number, dx: numbe
 export function escreverNoBalao(balao: BalaoDaFala, fala: string): boolean {
   if (balao.texto.text === fala) return false
   balao.texto.text = fala
+  balao.subiuPelaDela = false
   balao.fundo.clear()
   if (fala === '') return true
   const largura = Math.max(balao.texto.width + 2 * MARGEM_X, BICO.largura + 2 * CANTO)
   const altura = balao.texto.height + 2 * MARGEM_Y
+  balao.largura = largura
+  balao.altura = altura + BICO.altura
   balao.texto.position.set(0, -BICO.altura - MARGEM_Y)
   contornoDoBalao(balao.fundo, largura, altura, SOMBRA.dx, SOMBRA.dy).fill({ color: SOMBRA.cor, alpha: SOMBRA.alpha })
   contornoDoBalao(balao.fundo, largura, altura, 0, 0).fill({ color: PAPEL }).stroke({ width: 1.25, color: BEIRA, join: 'round' })
@@ -95,9 +106,10 @@ export function posarBalao(balao: BalaoDaFala, topo: number, cameraScale: number
   balao.raiz.visible = balao.texto.text !== '' && sizing.visible
 }
 
-/** Só o lugar: a ponta do bico logo acima de `topo`, no tamanho que ele já tem. */
+/** Só o lugar: a ponta do bico logo acima de `topo`, no tamanho que ele já tem, ou da marca que ele taparia ali. */
 export function encostarBalao(balao: BalaoDaFala, topo: number): void {
-  balao.raiz.position.set(0, topo - FOLGA)
+  const escala = balao.raiz.scale.y
+  balao.raiz.position.set(0, pontaLivre(topo - FOLGA, { largura: balao.largura * escala, altura: balao.altura * escala }, balao.marcas, FOLGA))
 }
 
 /** O y do alto do papel, contado do centro da ficha. */

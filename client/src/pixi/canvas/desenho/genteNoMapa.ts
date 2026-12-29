@@ -23,6 +23,10 @@ export interface ContextoDaGenteNoMapa {
   camada: Container
   relogio: Pick<Ticker, 'add' | 'remove'>
   reducedMotion: () => boolean
+  /** Onde a ficha está desenhada agora, no meio do deslize inclusive: a marca dela vai junto. */
+  ondeEstaAFicha: (tokenId: string) => { readonly x: number; readonly y: number } | null
+  /** As fichas com marca na tela: o balão da fala sai de cima delas (`TokensRenderer.definirMarcasDaVida`). */
+  aoMarcar: (tokenIds: ReadonlySet<string>) => void
 }
 
 export interface GenteNoMapa {
@@ -74,7 +78,7 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData, piso: numbe
 }
 
 export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
-  const camada = criarCamadaDaGente({ ticker: ctx.relogio, reducedMotion: ctx.reducedMotion })
+  const camada = criarCamadaDaGente({ ticker: ctx.relogio, reducedMotion: ctx.reducedMotion, ondeEstaAFicha: ctx.ondeEstaAFicha })
   ctx.camada.addChild(camada.container)
   registrarNaSonda('vidaMestre', camada)
   let vazia = true
@@ -91,6 +95,7 @@ export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
     if (nada && vazia) return
     vazia = nada
     camada.mostrar(vida, map.grid)
+    ctx.aoMarcar(new Set(vida.marcas.map((m) => m.id)))
   }
   const pararDaVida = useVidaStore.subscribe((estado, antes) => {
     if (estado.gente !== antes.gente || estado.cones !== antes.cones || estado.avisos !== antes.avisos) desenhar()

@@ -44,7 +44,8 @@ import { lerAura } from '../lib/auras'
 import { criarAurasNoMapa } from './auras/vistaDaAura'
 import { AWAY_TOKEN_ALPHA, desenharAroDoJeito, drawAwaySeal, HIDDEN_TOKEN_GHOST_ALPHA, NO_AWAY_TOKENS, poseDaBatida, poseDaChegada, SECRET_RING_GAP, strokeDashedCircle, TOKEN_LABEL_FONT_SIZE, TOKEN_LIFT_MS, TOKEN_LIFT_SCALE, TOKEN_SETTLE_MS, TURN_RING_LABEL, TURN_RING_PULSE_MS, type PulsoDaVez } from './fichas/desenhoDaFicha'
 import { peDosSelos, topoDaFicha } from './fichas/altoDaFicha'
-import { criarBalaoDaFala, escreverNoBalao, posarBalao, topoDoBalao } from './fichas/balaoDaFala'
+import { posarBalao, topoDoBalao } from './fichas/balaoDaFala'
+import { escreverAFala, livrarAsMarcas } from './fichas/falasNaCena'
 import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
 import { raioDaFoto } from './fichas/moldura/medidas'
 import { contornarCorpo, girarCorpos, reescalarCorpo, sincronizarCorpo } from './fichas/corpoDoVeiculo'
@@ -97,6 +98,9 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
   let lastCameraScale = 1
   /** As fichas do último `draw`: `setCameraScale` separa os nomes de novo com elas. */
   let ultimasFichas: readonly Token[] = []
+  let ultimaCasa = 1
+  /** As fichas com a marca "?" ou "!" da vida (`definirMarcasDaVida`): nenhum balão fica por cima dela. */
+  let marcadas: ReadonlySet<string> = new Set()
   /** AURA DA FICHA: as auras acesas, por ficha (`pixi/auras/vistaDaAura.ts`). */
   const auras = criarAurasNoMapa(
     () => lastCameraScale,
@@ -463,14 +467,8 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     if (entry.fala !== null) posarBalao(entry.fala, altoSemFala(entry), lastCameraScale)
   }
 
-  /** O BALÃO DA FALA em cima da ficha (`fichas/balaoDaFala.ts`). Devolve `true` quando a frase mudou. O lugar e o tamanho são do `applyLabelSizing`. */
-  function syncFala(entry: TokenEntry, fala: string): boolean {
-    if (entry.fala === null) {
-      if (fala === '') return false
-      entry.fala = criarBalaoDaFala()
-      entry.wrapper.addChild(entry.fala.raiz)
-    }
-    return escreverNoBalao(entry.fala, fala) && fala !== ''
+  function livrarMarcas(): void {
+    livrarAsMarcas({ fichas: ultimasFichas, vistaDe: (id) => cache.get(id), alto: altoSemFala, marcadas, casa: ultimaCasa })
   }
 
   /**
@@ -558,7 +556,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     entry.marks.clear()
     syncAlerta(entry, null, 0)
     syncSelos(entry, '', 0)
-    syncFala(entry, '')
+    escreverAFala(entry, '')
     selecao.clear()
     if (selected) {
       selecao.ellipse(0, 0, MARCADOR_SELECAO_RX, MARCADOR_SELECAO_RY).fill({ color: SELECTION_COLOR, alpha: 0.18 })
@@ -951,7 +949,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
         if (dona.selos !== null) dona.selos.position.y = peDosSelos(raioDaBorda, dona.marks, dona.moldura?.cabeca ?? null)
         applyLabelSizing(dona)
       }
-      if (syncFala(entry, token.fala ?? '')) {
+      if (escreverAFala(entry, token.fala ?? '')) {
         changedLabels += 1
         comecaramAFalar.push(entry.wrapper)
       }
@@ -982,7 +980,9 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     for (const wrapper of comecaramAFalar) wrapper.parent?.addChild(wrapper)
     // Depois de toda ficha no lugar e com o nome no tamanho do zoom: nenhum nome por cima do outro.
     ultimasFichas = tokens
+    ultimaCasa = gridSize
     separarNomes(tokens)
+    livrarMarcas()
     for (const token of tokens) {
       const entry = cache.get(token.id)
       if (entry !== undefined) posarSinal(entry)
@@ -995,5 +995,6 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     return changedLabels
   }
 
-  return { draw, setCameraScale, levantar, cancelarAnimacoes, involucroDe: (tokenId) => cache.get(tokenId)?.wrapper ?? null, altoDe, mostrarVidaDe }
+  const definirMarcasDaVida = (ids: ReadonlySet<string>): void => { marcadas = ids; livrarMarcas() }
+  return { draw, setCameraScale, levantar, cancelarAnimacoes, involucroDe: (tokenId) => cache.get(tokenId)?.wrapper ?? null, altoDe, mostrarVidaDe, definirMarcasDaVida }
 }

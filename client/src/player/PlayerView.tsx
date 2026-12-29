@@ -41,7 +41,7 @@ import {
   JANELA_DAS_PERDAS_MS,
   lugarDoFundo,
 } from './vista/constantes'
-import { OWN_TOKEN_CSS } from './vista/fichas'
+import { livrarAsMarcasDaTela, OWN_TOKEN_CSS } from './vista/fichas'
 import { avisarCamadaQueFalhou } from './vista/naCamada'
 import { NENHUMA_FICHA_NA_TELA, type PlayerViewProps } from './vista/props'
 import type { Scene } from './vista/cena'
@@ -456,7 +456,8 @@ function PlayerViewDoCanvas({
       // CEGUEIRA: as ondas que já chegaram antes do Pixi ficar pronto.
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
-      genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion })
+      const ondeEstaAFicha = (tokenId: string) => { const no = scene.tokenViews.get(tokenId)?.wrapper; return no?.visible === true ? no.position : null }
+      genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion, ondeEstaAFicha })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
       definirTrens(scene, latestRef.current.trens, latestRef.current.map.grid, latestRef.current.ownTokens, () => redraw(scene))
       // RASTROS: as marcas no chão que ela vê, na faixa `rastrosDoMapa` (sob a névoa, logo abaixo da gente).
@@ -712,6 +713,8 @@ function PlayerViewDoCanvas({
   // A VIDA (R0.3): cada tela nova traz a gente e os avisos já recortados; o deslize entre tiques é da camada.
   useEffect(() => {
     genteRef.current?.mostrar(gente, avisosDaVida, map)
+    // A marca nova pode nascer embaixo de um balão: ele sai de cima dela.
+    if (sceneRef.current) livrarAsMarcasDaTela(sceneRef.current.tokenViews, map.tokens, map.grid, avisosDaVida?.marcas)
   }, [gente, avisosDaVida, map])
 
   // RASTROS: cada tela nova traz as marcas já recortadas; o desbotar é da camada.
