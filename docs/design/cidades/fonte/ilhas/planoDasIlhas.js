@@ -2,7 +2,7 @@
  * O PLANO DAS ILHAS: quantas são, de que tamanho e forma, onde ficam e quem se liga com quem, antes de qualquer casa. É
  * uma conta curta: a tela desenha a planta com ela enquanto a alça anda, e a cidade nasce do mesmo plano ao soltar.
  */
-import { comprimento, entre, mistura, sorte } from '../contas.js'
+import { comprimento, entre, mistura, sorte, dentroDoContorno } from '../contas.js'
 import { alcanceDaIlha, fazerIlha, ilhaDaForma } from './formas.js'
 
 const VOLTA = Math.PI * 2
@@ -145,13 +145,22 @@ function soltarNoMapa(semente, fazer, grande, quantas, largura, altura, vao, arr
   for (let k = 1; k <= quantas; k += 1) {
     const molde = medir(fazer(k, 0, 0))
     const m = molde.alcance + 7
+    const alvo = vao + 6 + sorte(semente, 34, k - 1) * 12
     let melhor = null
     for (let t = 0; t < 90; t += 1) {
       const [x, y] = [mistura(m, largura - m, sorte(semente, 32, k - 1, t)), mistura(m, altura - m, sorte(semente, 33, k - 1, t))]
       if (x < m || y < m || x > largura - m || y > altura - m) continue
-      const longe = Math.min(...postas.map((o) => vaoEntre(o, molde, x, y, vao)))
-      if (longe < vao) continue
-      const nota = arruma === 'soltas' ? sorte(semente, 34, k - 1, t) : Math.abs(longe - vao - 6 - sorte(semente, 34, k - 1) * 12)
+      const solta = arruma === 'soltas' ? sorte(semente, 34, k - 1, t) : null
+      if (solta !== null && melhor && solta >= melhor.nota) continue
+      // Lugar que já não ganha do melhor não precisa ser medido até o fim: a planta acompanha a alça.
+      const basta = solta === null && melhor ? Math.max(vao, alvo - melhor.nota) : vao
+      let longe = Infinity
+      for (const o of postas) {
+        longe = Math.min(longe, vaoEntre(o, molde, x, y, vao))
+        if (longe < basta) break
+      }
+      if (longe < basta) continue
+      const nota = solta ?? Math.abs(longe - alvo)
       if (!melhor || nota < melhor.nota) melhor = { nota, x, y }
     }
     if (!melhor) return ilhas
@@ -169,6 +178,8 @@ function vaoEntre(o, molde, x, y, vao) {
   // Uma dentro da outra também está longe da beira dela.
   const rumo = Math.atan2(y - o.y, x - o.x)
   if (comprimento(o.x - x, o.y - y) < o.ilha.largo(rumo) + molde.ilha.largo(rumo + Math.PI) * 0.5) return 0
+  // Nem na lagoa do atol: a água dela é cavada e levaria um pedaço da outra.
+  if (dentroDoContorno(o.p, x, y) || dentroDoContorno(molde.p, o.x - x, o.y - y)) return 0
   let menor = (vao + 26) ** 2
   const perto = molde.alcance + vao + 26
   for (const [ax, ay] of o.p) {

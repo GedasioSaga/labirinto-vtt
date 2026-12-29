@@ -38,9 +38,10 @@ async function trabalhar(casos) {
     if (!casas) errar('nenhuma casa')
     for (const [qual, quantos] of Object.entries(faltas)) if (quantos) errar(`${quantos} ${qual}`)
     if (tipo === 'arquipelago') asIlhas(e, gosto.jeito.quantas, ligacao, errar)
-    // O anexo branco se lê como casa: também não pode estar na rua nem em cima de outra.
+    // O anexo branco se lê como casa: também não pode estar na rua nem em cima de outra. A beira da rua é irregular, e a
+    // quina dele pode encostar nela.
     if (gosto.estilo && semente % 8 === 0) {
-      const linhas = e.ruas.map((r) => [linhaDaRua(r), r.largura / 2 - 0.25])
+      const linhas = e.ruas.map((r) => [linhaDaRua(r), r.largura / 2 - 0.4])
       const cantos = e.casas.map((casa) => cantosDaCasa(casa))
       for (const { cantos: P } of quintaisDoEstado(e).filter((v) => v.tipo === 'puxado')) {
         const meio = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]
