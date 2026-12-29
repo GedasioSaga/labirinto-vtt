@@ -185,6 +185,8 @@ const CIDADE_DA_VILA: CidadeDoMapa = {
     vazios: [[9, 3, 0, 3, 3]], ruasDele: [['rua_do_bairro', 2, '1x2y']],
   }],
   casas: [[3, 1.8, 11.4, 0, 0, 2, 4, 1, 0], [4, 18, 2.5, 1.57, 1, 1, 0, 1, 2]],
+  // A casa que o mestre abriu, com o telhado posto de volta para ele, e que a mesa já viu por dentro.
+  abertas: [{ c: [5, 14, 9, 0, 0, 1, 0, 1, 0], sala: 'casa_aberta_da_vila', telhado: 'fechado', mostrada: true }],
   quintal: gravarQuintal([{ tipo: 'objeto', peca: 'poco', x: 3.9, y: 10.6, giro: 0, tam: 1 }]),
 }
 
@@ -511,6 +513,7 @@ export function cenaTorta(): Record<string, unknown> {
       grade: CASA, proximo: 'muitos',
       bairros: [{ id: 'sem numero' }, { ...CIDADE_DA_VILA.bairros[0], nome: 7, semente: 'sorte', paleta: 'ouro', escolhas: { ...CIDADE_DA_VILA.bairros[0].escolhas, aperto: 9 }, vazios: [[1, 2]] }],
       casas: [CIDADE_DA_VILA.casas[0], [5, 3, 3, 0, 900, 0, 0, 1, 0], [6, 3, 3, 0, 0, 0, 0, 44, 0]],
+      abertas: ['torta', { c: [8, 3, 3, 0, 0, 0, 0, 1, 0], sala: 12 }],
       quintal: [{ id: 'nada', p: 'AAAA' }],
     },
     trilhos: [{ id: 'sem_pontos', pontos: [] }, { ...TRILHO_DA_VILA, nome: 7, bitola: 99, trechos: [{ jeito: 'voar', de: 0, ate: 0.25 }, { jeito: 'ponte', de: 0.5, ate: 99 }] }],

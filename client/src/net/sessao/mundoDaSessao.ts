@@ -16,6 +16,7 @@ import type { AvisosDaCena } from '../../lib/vida/tiro'
 import type { MarcaDeRastro } from '../../types/mapa/rastros'
 import type { ViagemDaCena } from '../../regras/veiculo/viagem'
 import type { TremNaCena } from '../../regras/ferrovia/naCena'
+import { mapaDaMesa } from '../../regras/cidade/abertas'
 
 // O MUNDO DA SESSÃO: as cenas que o host serve e as contas pequenas sobre elas.
 // Saiu de hostSession.ts (Fase 3); hostSession.ts reexporta o que era público.
@@ -119,9 +120,22 @@ export function singleSceneWorld(map: MapData): HostWorld {
 }
 
 // `open` e não `background`: `MapData` já tem um campo `background` (a imagem de fundo).
+/**
+ * A PORTA ÚNICA DA SESSÃO: a casa da cidade que o mestre abriu e a mesa ainda não viu por dentro entra aqui como telhado
+ * (`mapaDaMesa`), então nenhuma conta da sessão, do eco ou do recorte chega a saber que há uma sala ali.
+ */
 export function toWorld(source: HostMapSource): HostWorld {
-  return 'open' in source ? source : singleSceneWorld(source)
+  if (!('open' in source)) return singleSceneWorld(mapaDaMesa(source))
+  if (allScenes(source).every(({ map }) => mapaDaMesa(map) === map)) return source
+  const pronto = mundosDaMesa.get(source)
+  if (pronto !== undefined) return pronto
+  const daMesa = (cena: HostScene): HostScene => ({ ...cena, map: mapaDaMesa(cena.map) })
+  const mundo: HostWorld = { ...source, open: daMesa(source.open), background: source.background.map(daMesa) }
+  mundosDaMesa.set(source, mundo)
+  return mundo
 }
+
+const mundosDaMesa = new WeakMap<HostWorld, HostWorld>()
 
 /**
  * CHAVE DE CENA = `MapData.id`, e não o id da cena na aventura. O id do mapa

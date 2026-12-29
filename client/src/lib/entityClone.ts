@@ -570,8 +570,11 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   const pins = pinosQueVem.map(cloneLoosePin)
   // GRUPOS SALVOS: todo id da cópia é novo, e os grupos apontariam para os ids da cena original. A cópia sai sem grupo.
   const { grupos: _gruposDaOriginal, cassino, trens, ...semGrupos } = map
+  const abertas = map.cidade?.abertas?.flatMap((a) => (regionIds.has(a.sala) ? [{ ...a, sala: regionIds.get(a.sala) ?? a.sala }] : []))
   const copia: MapData = {
     ...semGrupos,
+    // A casa aberta da cidade aponta para a sala dela na cópia.
+    ...(map.cidade === undefined || abertas === undefined ? {} : { cidade: { ...map.cidade, abertas } }),
     ...ajustesDoCassino(cassino),
     // O metrô da cópia nasce sem mapa de dentro, como o veículo: dois trens não podem ter a mesma cena por dentro.
     ...(trens === undefined ? {} : { trens: trens.map(tremSemMapaDeDentro) }),

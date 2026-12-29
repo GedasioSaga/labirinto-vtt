@@ -16,6 +16,7 @@ import { floorPieceSamples, mostly } from './nevoa/amostras'
 import { salasFechadasPara } from './nevoa/escondidoDela'
 import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
 import { strictlyInside } from './nevoa/salaSecreta'
+import { mapaDaMesa } from '../regras/cidade/abertas'
 import { emCimaDeEscondido } from '../regras/interior/oQueEstaEmCima'
 import { tunelDaFicha } from '../regras/ferrovia/quemVai'
 import { gasOndePassa } from '../regras/gas'
@@ -98,7 +99,9 @@ export function dataUrlToBytes(dataUrl: string): Uint8Array {
  * mestre (ver `ImageExportOptions`). Não muda o mapa recebido.
  * `piso`: o andar que `map` mostra (o gás, o abismo e o barranco guardam os andares juntos).
  */
-export function mapForImageExport(map: MapData, options: ImageExportOptions, piso = 0): MapData {
+export function mapForImageExport(cena: MapData, options: ImageExportOptions, piso = 0): MapData {
+  // A casa da cidade que só o mestre abriu sai na imagem dos jogadores como o telhado que eles veem.
+  const map = options.masterOnly ? cena : mapaDaMesa(cena)
   const shown: MapData = {
     ...map,
     showGrid: options.grid,
