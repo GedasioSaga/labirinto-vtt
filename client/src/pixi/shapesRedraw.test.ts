@@ -301,6 +301,17 @@ describe('createShapesRedrawer', () => {
     expect(redraw(snapshot(moveRegion(comBalde, 'r1', 10, 0)))).toContain('texturas')
   })
 
+  it('CHÃO: a sala que abre o terreno acorda a camada ao nascer e ao mudar de forma; as outras salas, não', () => {
+    const { redraw } = setup()
+    const antes = buildMap()
+    redraw(snapshot(antes))
+    const comCasa: MapData = { ...antes, texturas: [{ id: 's', tipo: 'sala', regiao: 'r1', sobreOChao: true }] }
+    expect(redraw(snapshot(comCasa))).toContain('floor')
+    const outra = moveRegion(comCasa, 'r2', 10, 0)
+    expect(redraw(snapshot(outra))).not.toContain('floor')
+    expect(redraw(snapshot(moveRegion(outra, 'r1', 10, 0)))).toContain('floor')
+  })
+
   it('RELEVO: em cena Continente, mexer na terra ou na chave acorda a camada; em cena Normal, mexer na sala não', () => {
     const { redraw, take } = setup()
     const continente: MapData = { ...buildMap(), continente: true }

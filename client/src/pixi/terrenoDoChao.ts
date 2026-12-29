@@ -7,6 +7,7 @@ import { MATERIAIS_DO_CHAO, temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
 import { pintarLisa, temBuracoDepois } from './chaoLiso'
 import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
+import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
 
 /**
  * TERRENO DO CHÃO no palco (`lib/terrenoDoChao.ts`): as peças de Chão com
@@ -43,7 +44,8 @@ export function tintaDoCaminho(material: string): number | string | undefined {
 export interface EntradaDoTerreno {
   /** Id da cena (com o piso): cena nova solta a pintura da anterior na hora. */
   cena: string
-  mapa: EntradaDasTexturas['mapa']
+  /** O tamanho, e as salas que esta tela tem: a que abre o terreno sai dele (`salasNoTerreno`). */
+  mapa: EntradaDasTexturas['mapa'] & MapaComSalasNoTerreno
   /** As peças de Chão que ESTA tela desenha (no jogador, as do recorte dele). */
   floor: FloorPiece[]
   importadas: readonly TexturaImportada[] | undefined
@@ -69,8 +71,9 @@ function passosDaEntrada(entrada: EntradaDoTerreno): PinceladaDeTextura[] | Prom
 
 function entradaDasTexturas(entrada: EntradaDoTerreno, passos: PinceladaDeTextura[]): EntradaDasTexturas | null {
   if (passos.length === 0) return null
-  // Sem salas nem desenhos: o balde do terreno é a área da forma, sem recorte.
-  return { cena: entrada.cena, mapa: entrada.mapa, passos, importadas: entrada.importadas, regioes: [], desenhos: [] }
+  const salas = salasNoTerreno(entrada.mapa)
+  // Sem desenhos nem outras salas: o balde do terreno é a área da forma, sem recorte.
+  return { cena: entrada.cena, mapa: entrada.mapa, passos: [...passos, ...salas.passos], importadas: entrada.importadas, regioes: salas.regioes, desenhos: [] }
 }
 
 export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoChao {
