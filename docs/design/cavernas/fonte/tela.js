@@ -516,8 +516,28 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar }) {
     if (!caixa) return { pontos, voltas: [] }
     const L = estado.largura * CELULAS
     const abriu = (i, j) => estado.nivel[j * L + i] !== mesa.estado.nivel[j * L + i]
-    return { pontos, voltas: contornos(abriu, caixa.map((v) => v * CELULAS)) }
+    return { pontos, voltas: contornos(abriu, caixa.map((v) => v * CELULAS)).map(amaciar) }
   }
+}
+
+/** Tira a escadinha das células do risco da prévia: cada ponto vira a média da vizinhança dele. */
+function amaciar(volta) {
+  const n = volta.length
+  const janela = Math.min(4, Math.floor(n / 6))
+  let pontos = volta
+  for (let vez = 0; vez < 2; vez += 1) {
+    const de = pontos
+    pontos = de.map((_, i) => {
+      let [x, y] = [0, 0]
+      for (let k = -janela; k <= janela; k += 1) {
+        const p = de[(i + k + n) % n]
+        x += p[0]
+        y += p[1]
+      }
+      return [x / (janela * 2 + 1), y / (janela * 2 + 1)]
+    })
+  }
+  return pontos
 }
 
 function cantosDaLigacao(l) {
