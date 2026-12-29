@@ -93,7 +93,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   ctx.app.stage.hitArea = ctx.app.screen
 
   const backgroundSprite = new Sprite(Texture.EMPTY)
-  const pisoDeBaixo = criarPisoDeBaixoNoEditor()
+  const pisoDeBaixo = criarPisoDeBaixoNoEditor(criarTrensNoMapa({ el: ctx.el, relogio: ctx.desenho.relogio, calmo: prefersReducedMotion, buscar: () => null, embaixo: true }))
   // Onda 3, item 21 (Frente E) — moldura do mapa. Fica atrás da grade e
   // do conteúdo, na frente só do fundo (mesma ordem do CONTRATO).
   const mapBoundsGraphics = new Graphics()

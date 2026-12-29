@@ -134,7 +134,9 @@ export interface ContextoDoTremNaConexao {
 }
 
 export function criarTremNaConexao(ctx: ContextoDoTremNaConexao): { despacharTrem: (data: Record<string, unknown>) => void; pedidosDoTrem: Pick<PlayerConnection, 'subirNoTrem' | 'descerDoTrem'> } {
-  let abertos: ReturnType<typeof criarTrensNaPagina> | null = null
+  /** Os do piso dela, e os que ela vê do alto no piso de baixo. */
+  const abertos: Record<'trens' | 'trensDeBaixo', ReturnType<typeof criarTrensNaPagina> | null> = { trens: null, trensDeBaixo: null }
+  const mostrar = (onde: keyof typeof abertos, trens: TrensNaPagina | undefined): void => ctx.setState(onde === 'trens' ? { trens } : { trensDeBaixo: trens })
   let apitos = 0
   let avisos = 0
   return {
@@ -152,15 +154,19 @@ export function criarTremNaConexao(ctx: ContextoDoTremNaConexao): { despacharTre
       } else if (msg.type === 'trem.aviso') {
         avisos += 1
         ctx.setState({ avisoDoTrem: { vez: avisos, lado: msg.lado, tremor: msg.tremor, apito: msg.apito } })
-      } else if (msg.v.length === 0) {
-        abertos = null
-        if (ctx.state.trens !== undefined) ctx.setState({ trens: undefined })
       } else {
+        const onde = msg.type === 'trem.abaixo' ? 'trensDeBaixo' : 'trens'
+        if (msg.v.length === 0) {
+          abertos[onde] = null
+          if (ctx.state[onde] !== undefined) mostrar(onde, undefined)
+          return
+        }
         // A queda apaga o estado (`NADA_ACESO`): o que se tinha era de outra conexão.
-        const naTela = abertos !== null && ctx.state.trens === abertos ? abertos : criarTrensNaPagina(() => performance.now())
-        abertos = naTela
+        const antes = abertos[onde]
+        const naTela = antes !== null && ctx.state[onde] === antes ? antes : criarTrensNaPagina(() => performance.now())
+        abertos[onde] = naTela
         naTela.receber(msg)
-        if (ctx.state.trens !== naTela) ctx.setState({ trens: naTela })
+        if (ctx.state[onde] !== naTela) mostrar(onde, naTela)
       }
     },
     pedidosDoTrem: {

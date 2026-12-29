@@ -205,6 +205,16 @@ export interface EntradaDoTerrenoAlto {
   /** O recorte do piso DELE (`filterMapForPlayer`): as paredes que seguram o olhar e o chão que cobre saem daqui. */
   recorte: PlayerMapView
   only?: SoDoJogadorNoOutroPiso
+  /** Chamado quando ela olha para baixo, com o que `vistaDeOutroPiso` recortou. */
+  aoOlharParaBaixo?: (olhar: OlharParaBaixo) => void
+}
+
+/** O piso de baixo como ela o vê agora, antes de virar fio: por ele o host corta o que anda sem snapshot (`net/sessao/trensNaSessao.ts`). */
+export interface OlharParaBaixo {
+  readonly piso: number
+  readonly view: PlayerMapView
+  /** O chão do piso DELA tapa este ponto. `null` = não há chão. */
+  readonly cobre: ((p: RegionPoint) => boolean) | null
 }
 
 /**
@@ -212,13 +222,13 @@ export interface EntradaDoTerrenoAlto {
  * sem pisos, jogador sem olho ou nada a mostrar: `null`, e o snapshot não
  * ganha campo.
  */
-export function terrenoAltoDoJogador({ mapaInteiro, playerId, ownership, raio, loans, recorte, only = {} }: EntradaDoTerrenoAlto): TerrenoAlto | null {
+export function terrenoAltoDoJogador({ mapaInteiro, playerId, ownership, raio, loans, recorte, only = {}, aoOlharParaBaixo }: EntradaDoTerrenoAlto): TerrenoAlto | null {
   // `mapaDoPiso` em cache: cena sem pisos volta ELA MESMA, sem varrer nada.
   if (!editandoUmPiso(mapaInteiro, 0)) return null
   const piso = pisoDoJogador(mapaInteiro, playerId, ownership, loans)
   const olhos = playerEyeTokens(mapaInteiro, playerId, ownership, loans).filter((t) => pisoDe(t) === piso)
   if (olhos.length === 0) return null
-  const abaixo = piso > 0 ? vistaDoPisoDeBaixo(mapaInteiro, piso, olhos, raio, recorte, only) : null
+  const abaixo = piso > 0 ? vistaDoPisoDeBaixo(mapaInteiro, piso, olhos, raio, recorte, only, aoOlharParaBaixo) : null
   const acima = fichasDoPisoDeCima(mapaInteiro, piso, olhos, raio, recorte.vision, only)
   if (abaixo === null && acima.length === 0) return null
   return { ...(abaixo === null ? {} : { abaixo }), ...(acima.length === 0 ? {} : { acima }) }
@@ -237,9 +247,11 @@ function vistaDoPisoDeBaixo(
   raio: VisionRadius,
   recorte: PlayerMapView,
   only: SoDoJogadorNoOutroPiso,
+  aoOlhar: EntradaDoTerrenoAlto['aoOlharParaBaixo'],
 ): VistaDoPisoDeBaixo | null {
   const obstaculos = visionSegments({ ...recorte.map, offFloor: 'free' })
-  const vista = vistaDeOutroPiso(mapaInteiro, piso - 1, olhos, raio, { obstaculos, cobre: chaoDeQuemOlhaDeCima(recorte.map) }, only)
+  const cobre = chaoDeQuemOlhaDeCima(recorte.map)
+  const vista = vistaDeOutroPiso(mapaInteiro, piso - 1, olhos, raio, { obstaculos, cobre }, only, (view) => aoOlhar?.({ piso: piso - 1, view, cobre }))
   return vista === null ? null : { ...vista, altura: alturaDoPiso(mapaInteiro, piso) }
 }
 

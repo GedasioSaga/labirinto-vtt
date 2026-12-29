@@ -514,5 +514,8 @@
  * `token.move.rejected`, `trem_portas`. A página antiga vê os vagões sem portas nem plataforma, não desenha os carros do metrô, que não
  * conhece, e desfaz o passo sem frase. O mapa de dentro do metrô: mestre -> jogador, `trem.dentro`, só a quem está lá; `trem.recusa`
  * ganha `a_bordo`. A página antiga entra e vê os vagões como uma cena qualquer, sem o botão de sair: o mestre a tira.
+ *
+ * 29/12/2026 (o trem visto do alto), aditivo. Mestre -> jogador: `trem.abaixo`, na forma de `trem.vista`, com os vagões que ela vê passar
+ * no piso de baixo (`snapshot.alto`). A página antiga ignora o tipo e segue vendo só os trilhos.
  */
 export const PROTOCOL_VERSION = 1
