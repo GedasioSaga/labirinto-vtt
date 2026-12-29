@@ -68,6 +68,7 @@ describe('a pergunta da queda no recorte', () => {
       'Ganha: 3 turnos de pé, com 1 de vida',
       'A cada turno: Pagar 10 SP e tirar 8 ou mais no d20 (sobe 2 a cada turno); se falhar, cai',
       'Depois: No fim dos turnos, cai',
+      'Cansaço: Atributos pela metade até o fim da batalha, como todo Overload',
     ])
   })
 

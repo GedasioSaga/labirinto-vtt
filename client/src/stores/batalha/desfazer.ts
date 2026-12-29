@@ -60,6 +60,33 @@ export function linhasDaDecisaoDe(registro: readonly LinhaDoRegistro[], doPedido
     .reverse()
 }
 
+/** A linha abriu a queda (a pessoa estava inteira), em vez de bater em quem já respondia ou já estava de pé. */
+function abreAQueda(parte: Extract<Reversao, { tipo: 'queda' }>): boolean {
+  return parte.segue !== true && (parte.antes === null || parte.antes?.fase === 'inteiro')
+}
+
+/**
+ * A peça "De pé": as linhas de pé que vieram da queda aberta (ou respondida) na linha `linhaId`, da mais nova para a mais
+ * velha: a resposta, a cobrança de cada turno e o fim. Sem elas desfeitas antes, a ficha voltaria inteira com o SP pago, o
+ * derrubado de quem bateu e o "já caiu" de pé. A queda seguinte da mesma pessoa (a que abre outra vez) não entra.
+ */
+export function linhasQueSeguemAQueda(registro: readonly LinhaDoRegistro[], linhaId: string): string[] {
+  const indice = registro.findIndex((linha) => linha.id === linhaId)
+  const linha = registro[indice]
+  if (linha === undefined || linha.desfeita !== undefined) return []
+  const daQueda = ({ reversao }: LinhaDoRegistro) => partesSoltas(reversao).flatMap((parte) => (parte.tipo === 'queda' ? [parte] : []))
+  const deQuem = new Set(daQueda(linha).flatMap((parte) => (parte.segue === true || abreAQueda(parte) ? [parte.personagemId] : [])))
+  const seguem = new Set<string>()
+  for (const outra of deQuem.size === 0 ? [] : registro.slice(indice + 1)) {
+    if (outra.desfeita !== undefined) continue
+    for (const parte of daQueda(outra)) {
+      if (abreAQueda(parte)) deQuem.delete(parte.personagemId)
+      else if (parte.segue === true && deQuem.has(parte.personagemId)) seguem.add(outra.id)
+    }
+  }
+  return [...seguem].reverse()
+}
+
 /** Desfaz a reversão: a ordem na própria cena; ficha e equipe pela mesa (a aventura); regras na cópia; o invocado pela mesa (mapa e aventura). */
 export function desfazerReversao(mesa: MesaDaBatalha, sceneKey: string, cena: BatalhaDaCena, reversao: Reversao, autor: AutorDaAcao): Desfeito {
   switch (reversao.tipo) {

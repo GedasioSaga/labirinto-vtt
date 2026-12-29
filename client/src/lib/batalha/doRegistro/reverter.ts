@@ -111,7 +111,7 @@ export function reverterTurnos(turnos: TurnosDaCena, reversao: Reversao): Turnos
     case 'composta':
       return [...reversao.partes].reverse().reduce(reverterTurnos, turnos)
     case 'queda':
-      return { ...turnos, quedas: comValor(turnos.quedas ?? {}, reversao.personagemId, reversao.antes) }
+      return reversao.antes === undefined ? turnos : { ...turnos, quedas: comValor(turnos.quedas ?? {}, reversao.personagemId, reversao.antes) }
     case 'forma':
       return { ...turnos, formas: comValor(turnos.formas ?? {}, reversao.personagemId, reversao.antes) }
     case 'selo':

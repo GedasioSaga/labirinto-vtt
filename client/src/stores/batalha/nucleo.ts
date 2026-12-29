@@ -886,7 +886,7 @@ export function criarNucleo(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, se
   const empilharGatilho = (evento: EventoDoGatilho): void => {
     filaDosGatilhos.push(evento)
   }
-  const { rastrear, anotarAcao } = criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, quedaAdiada: quedas.adiada })
+  const { rastrear, anotarAcao } = criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, quedaNaLinha: quedas.naLinha })
   const premioDaQueda = criarPremioDaQueda({ mesaDoRpg, empilharGatilho, mesmoLadoDe })
 
   /**

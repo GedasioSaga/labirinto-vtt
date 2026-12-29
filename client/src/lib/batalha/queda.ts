@@ -9,9 +9,10 @@ import { nomeDoAtributoNoTeste } from './efeitoDoTeste'
 import { leituraDaTecnica, type LeituraDaTecnica } from './leituraDaTecnica'
 import { tecnicasDe, type LeituraDoCusto } from './leituraDaFicha'
 import { modificadorDoTeste } from './marca'
-import { mecanicaDoCartao } from './mecanicasAMao'
+import { mecanicaDoCartao, type ChaveDaMecanica } from './mecanicasAMao'
 import type { CondicoesDoDePe, PecaDePe } from './mecanica/pecas'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez } from './selos'
+import { formaDaFicha } from './transformacao'
 import type { CartaDaOrdem, QuedaNaBatalha, TurnosDaCena } from './turnos'
 
 /**
@@ -134,6 +135,16 @@ export function motivoDeNaoPagarAQueda(tecnica: TecnicaDaQueda, personagem: Pers
   return tem >= perde.n ? null : `${atributos.nomeDe(perde.atributo)} insuficiente: perde ${perde.n}, você tem ${tem}`
 }
 
+/** Ativada na queda, a Overload cansa como na vez e na reação. Com Transformação junto quem cansa é o fim da forma, uma vez só. */
+export function cansaNaQueda({ cartao, leitura }: TecnicaDaQueda, personagem: Personagem, sistema: SistemaDeRpg): boolean {
+  return leitura.overload && !tiraOCansaco(cartao) && formaDaFicha(personagem, sistema, cartao.id) === null
+}
+
+/** A técnica com o "Cansa como todo Overload" desligado não cansa, por onde for usada (a queda, a vez, a reação). */
+export function tiraOCansaco(cartao: ChaveDaMecanica | null): boolean {
+  return cartao !== null && mecanicaDoCartao(cartao)?.dePe?.cansa === false
+}
+
 // ─── As condições ───
 
 /** Os atributos de quem está na queda, como a batalha os lê agora (com os selos). */
@@ -195,7 +206,8 @@ function rolarADaCondicao(dado: NonNullable<CondicoesDoDePe['dado']>, rolagens: 
   return { lados: dado.lados, valor, modificador, total, cd, passou: total >= cd, atributo: dado.soma === undefined ? '' : atributos.nomeDe(dado.soma) }
 }
 
-function textoDoDado(dado: DadoDaQueda): string {
+/** "d20 10 contra 8: passou": o mesmo número que o dado mostra na tela de todos. */
+export function textoDoDado(dado: DadoDaQueda): string {
   const soma = dado.modificador === 0 ? '' : ` ${dado.modificador > 0 ? '+' : '−'} ${Math.abs(dado.modificador)} = ${dado.total}`
   return `d${dado.lados} ${dado.valor}${soma} contra ${dado.cd}: ${dado.passou ? 'passou' : 'falhou'}`
 }
@@ -286,6 +298,14 @@ export function seloDePeDe(selos: readonly SeloDaBatalha[] | undefined, tokenId:
 }
 
 /**
+ * As perguntas que alguém ainda pode responder: só as de quem segue na ordem. A ficha que saiu da luta deixa a entrada
+ * guardada (o Desfazer da saída a devolve), mas ninguém espera por ela.
+ */
+export function perguntasDaQueda({ quedas, cartas }: Pick<TurnosDaCena, 'quedas' | 'cartas'>): { personagemId: string; queda: QuedaNaBatalha }[] {
+  return Object.entries(quedas ?? {}).flatMap(([personagemId, queda]) => (queda.fase === 'pergunta' && cartas.some((carta) => carta.tokenId === queda.tokenId) ? [{ personagemId, queda }] : []))
+}
+
+/**
  * Por que a ficha com a peça não age agora: responde a pergunta antes, ou já caiu de verdade (o dado que falha no começo da
  * vez a derruba com a vez na mão). `null` = livre. Quem não tem a peça não tem entrada em `quedas`: segue como sempre foi.
  */
@@ -324,15 +344,23 @@ function cartasDaQueda(turnos: TurnosDaCena, personagens: readonly Personagem[])
   return lista
 }
 
-function mesmaLista(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
-  return (a ?? []).length === (b ?? []).length && (a ?? []).every((id, indice) => id === b?.[indice])
+/**
+ * A vida chegou a 0 agora: o selo "De pé" segura, a pergunta abre com as técnicas DESTA hora, ou caiu. Uma queda, uma
+ * decisão: a linha que a causou chama aqui (`stores/batalha/doNucleo/quedasDaCena.ts`), e a conferência da gravação só
+ * decide a que não passou por linha nenhuma (o ajuste da ficha). Quem já tinha caído e levantou cai de novo, na mesma conta.
+ */
+export function quedaNaHora(antes: QuedaNaBatalha | undefined, tokenId: string, temSelo: boolean, abertas: () => string[]): QuedaNaBatalha {
+  const base: QuedaNaBatalha = antes === undefined ? { tokenId, fase: 'inteiro' } : antes.fase === 'caiu' ? quedaResolvida(antes) : antes
+  if (temSelo) return base.fase === 'dePe' ? base : { ...quedaResolvida(base), fase: 'dePe' }
+  const tecnicas = abertas()
+  return tecnicas.length === 0 ? quedaDeVerdade(base) : { ...base, fase: 'pergunta', tecnicas }
 }
 
 /**
- * Põe `TurnosDaCena.quedas` em dia com a vida de cada ficha que tem a peça. Roda a cada gravação da cena, então toda
- * queda passa por aqui: golpe, dano por turno, perigo do mapa, o próprio preço, o ajuste do mestre. Quem estava inteiro
- * e chegou a 0 com técnica aberta (`abertas`) ganha a pergunta; sem nenhuma, caiu. A cura no meio da pergunta a desfaz.
- * O selo que acabou com a vida em 0 vira "caiu", nunca outra pergunta. Nada muda = o MESMO objeto.
+ * Põe `TurnosDaCena.quedas` em dia com a vida de cada ficha que tem a peça. Roda a cada gravação da cena: a queda que uma
+ * linha já decidiu passa igual, e a que veio de fora (o perigo do mapa, o ajuste do mestre) é decidida aqui. A pergunta
+ * aberta não é julgada de novo: só a resposta, a vez que acaba ou a cura a fecham. O selo tirado com a vida em 0 vira
+ * "caiu", nunca outra pergunta. Nada muda = o MESMO objeto.
  */
 export function comQuedasEmDia(turnos: TurnosDaCena, personagens: readonly Personagem[], sistema: SistemaDeRpg | null, abertas: (personagem: Personagem, carta: CartaDaOrdem) => string[]): TurnosDaCena {
   const recurso = recursoDeVida(sistema)
@@ -358,11 +386,8 @@ function quedaDeAgora(antes: QuedaNaBatalha | undefined, tokenId: string, vida: 
     return { ...semTecnicas, fase: 'dePe' }
   }
   if (vida > 0) return base.fase === 'inteiro' && base.porQuem === undefined ? base : quedaResolvida(base)
-  if (base.fase === 'caiu') return base
-  if (base.fase === 'dePe') return quedaDeVerdade(base)
-  const tecnicas = abertas()
-  if (base.fase === 'pergunta' && mesmaLista(base.tecnicas, tecnicas)) return base
-  return tecnicas.length === 0 ? quedaDeVerdade(base) : { ...base, fase: 'pergunta', tecnicas }
+  if (base.fase === 'caiu' || base.fase === 'pergunta') return base
+  return base.fase === 'dePe' ? quedaDeVerdade(base) : quedaNaHora(base, tokenId, false, abertas)
 }
 
 /**

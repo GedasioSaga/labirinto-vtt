@@ -6,7 +6,7 @@
 import { acumuladoresComODono, acumuladoresDoPersonagem, comOEventoNosAcumuladores, eventoNosAcumuladores, type EventoDoAcumulador } from '../../../lib/batalha/acumuladorNaBatalha'
 import type { MesmoLadoNaLuta } from '../../../lib/batalha/aura'
 import { comDerrubado } from '../../../lib/batalha/derrubados'
-import { contaQuemDerruba } from '../../../lib/batalha/queda'
+import { contaQuemDerruba, podeFicarDePe } from '../../../lib/batalha/queda'
 import { combateVazio, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type UltimaAcaoDoRastro } from '../../../lib/batalha/combate'
 import { etiquetasDaFicha } from '../../../lib/batalha/etiquetas'
 import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comDanoNoRastro, comGolpeNoRastro, comQueda, comReacaoNoRastro, esquivouDeVerdade } from '../../../lib/batalha/rastro'
@@ -19,7 +19,7 @@ import type { EventoDoGatilho } from '../../../lib/batalha/passivas'
 import { comSeloNovo, novoIdDeSelo, ondeNaVez } from '../../../lib/batalha/selos'
 import { catalogoDaMesa, type MesaDaBatalha } from '../../../lib/batalha/mesa'
 import type { NotaDoRastro, Reversao } from '../../../lib/batalha/registro'
-import { seguraDePe, type QuedaNaBatalha, type TurnosDaCena } from '../../../lib/batalha/turnos'
+import { seguraDePe, type QuedaNaBatalha, type QuemDerrubaNaQueda, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import { nomeNaBatalha } from '../../../lib/habilidadeOculta'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
@@ -73,21 +73,22 @@ export interface ContextoDoRastro {
   empilharGatilho: (evento: EventoDoGatilho) => void
   /** O lado da luta de agora: derrubar alguém do próprio lado não conta. */
   mesmoLadoDe: (turnos: TurnosDaCena) => MesmoLadoNaLuta
-  /** A peça "De pé": a queda que ainda não é queda (`quedasDaCena.ts`). `null` = caiu, como sempre. */
-  quedaAdiada: (turnos: TurnosDaCena, personagemId: string) => QuedaNaBatalha | null
+  /** A peça "De pé": o que esta linha fez da queda dela (`quedasDaCena.ts`). `null` = sem a peça: caiu, como sempre. */
+  quedaNaLinha: (sceneKey: string, turnos: TurnosDaCena, personagemId: string) => { antes: QuedaNaBatalha | null; depois: QuedaNaBatalha } | null
 }
 
 /** O rastro preso à mesa do núcleo e à fila dos gatilhos dele. */
-export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, quedaAdiada }: ContextoDoRastro) {
+export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, quedaNaLinha }: ContextoDoRastro) {
   /**
    * REQUISITOS, fase B3: o rastro do que a linha fez, chamado nos mesmos pontos do
    * `lembrarDepoisDoDano` (antes dele). O dano vem dos efeitos "dano" da linha (o custo de HP da
    * técnica não é dano: não tem efeito); a queda, da parte "ficha" de quem apanhou que levou o HP de
    * mais de 0 a 0; o acerto e o erro, dos alvos de ataque que os `golpes` resolveram agora. Os
    * acumuladores sobem e descem com isso (`acumuladorNaBatalha.ts`). Devolve os turnos novos e as
-   * partes da linha: uma "combate" por personagem que mudou e uma "caiu" por queda.
+   * partes da linha: uma "combate" por personagem que mudou e uma "caiu" por queda. Quem tem a peça "De pé" é julgado no
+   * fim da linha, com tudo o que ela mudou: a decisão sai daqui já nos turnos, e ninguém a toma de novo.
    */
-  const rastrear = (turnos: TurnosDaCena, efeitos: readonly EfeitoNovo[], partes: readonly Reversao[], golpes: readonly GolpeNaLinha[] = []): { turnos: TurnosDaCena; partes: Reversao[]; notas: NotaDoRastro[] } => {
+  const rastrear = (sceneKey: string, turnos: TurnosDaCena, efeitos: readonly EfeitoNovo[], partes: readonly Reversao[], golpes: readonly GolpeNaLinha[] = []): { turnos: TurnosDaCena; partes: Reversao[]; notas: NotaDoRastro[] } => {
     const { personagens, sistema } = mesaDoRpg()
     const vida = sistema === null ? null : recursoDeVida(sistema)
     const doToken = personagemDoTokenNa(turnos)
@@ -146,21 +147,19 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, que
       if (!apanharam.has(personagemId)) apanharam.set(personagemId, efeito.tokenId)
     }
     const cairam = new Set<string>()
+    /** Com a peça "De pé": caiu ou não, só o fim da linha diz (o acumulador que sobe ao apanhar pode abrir a técnica). */
+    const aDecidir = new Set<string>([...apanharam.keys()].filter((personagemId) => seguraDePe(turnos.quedas, personagemId)))
     if (vida !== null) {
       for (const parte of partes.flatMap(partesSoltas)) {
-        if (parte.tipo !== 'ficha' || !apanharam.has(parte.personagemId)) continue
-        if (parte.partes.some((mudou) => mudou.parte === 'recurso' && mudou.chave === vida.id && mudou.de > 0 && mudou.para <= 0)) cairam.add(parte.personagemId)
+        if (parte.tipo !== 'ficha' || !parte.partes.some((mudou) => mudou.parte === 'recurso' && mudou.chave === vida.id && mudou.de > 0 && mudou.para <= 0)) continue
+        const ficha = fichaDe(parte.personagemId)
+        // A que caiu pelo próprio preço em vida também responde aqui, antes de a linha tirar os invocados dela.
+        if (ficha !== null && podeFicarDePe(ficha)) aDecidir.add(parte.personagemId)
+        else if (apanharam.has(parte.personagemId)) cairam.add(parte.personagemId)
       }
     }
-    // A peça "De pé": quem ainda responde a queda, ou já está de pé, não caiu; quem bateu por último fica guardado para o prêmio.
-    const adiadas = new Map<string, QuedaNaBatalha>()
-    for (const personagemId of apanharam.keys()) {
-      if (!cairam.has(personagemId) && !seguraDePe(turnos.quedas, personagemId)) continue
-      const adiada = quedaAdiada(turnos, personagemId)
-      if (adiada === null) continue
-      cairam.delete(personagemId)
-      adiadas.set(personagemId, adiada)
-    }
+    /** Quem acertou cada um dos que esperam a decisão, na ordem dos golpes. */
+    const acertos = new Map<string, QuemDerrubaNaQueda[]>()
     /** Quem já entrou na conta de derrubados nesta linha: dois golpes no mesmo caído contam um. */
     const contados = new Set<string>()
     const contarODerrubado = (quem: string, caido: string): void => {
@@ -185,8 +184,9 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, que
           // Kit magnético (E2): o "apanha" com "só em" sobe aqui, com o golpe que bateu (o laço do dano, sem golpe, só sobe as regras sem filtro).
           if (alvo.personagemId !== null && apanharam.has(alvo.personagemId) && golpe !== undefined) noAcumulador(alvo.personagemId, { quando: 'apanha', golpe, soComFiltro: true })
         } else if (esquivouDeVerdade(alvo) && alvo.personagemId !== null) noAcumulador(alvo.personagemId, { quando: 'esquiva', ...comGolpe })
-        const adiada = alvo.personagemId === null || acertouOAlvo(alvo) !== true ? undefined : adiadas.get(alvo.personagemId)
-        if (alvo.personagemId !== null && adiada !== undefined) adiadas.set(alvo.personagemId, { ...adiada, porQuem: { personagemId: quem, tokenId: depois.atacanteTokenId, ...comGolpe } })
+        if (alvo.personagemId !== null && acertouOAlvo(alvo) === true && aDecidir.has(alvo.personagemId)) {
+          acertos.set(alvo.personagemId, [...(acertos.get(alvo.personagemId) ?? []), { personagemId: quem, tokenId: depois.atacanteTokenId, ...comGolpe }])
+        }
         if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) {
           noAcumulador(quem, { quando: 'derruba', ...comGolpe })
           contarODerrubado(quem, alvo.personagemId)
@@ -198,6 +198,22 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, que
       const primeiroAcertado = agora.find((alvo) => acertouOAlvo(alvo) === true)
       const doPrimeiro = primeiroAcertado === undefined ? undefined : fatosNoAlvo(depois, primeiroAcertado.personagemId)
       if (tecnicaId !== undefined && !jaAcertara && primeiroAcertado !== undefined) noAcumulador(quem, { quando: 'acertaComTecnica', tecnica: { id: tecnicaId, nome: depois.nome }, ...(doPrimeiro === undefined ? {} : { golpe: doPrimeiro }) })
+    }
+    // A decisão da queda, uma vez, com o combate que a linha inteira deixou. Quem segue (pergunta ou de pé) guarda quem bateu
+    // por último, para o prêmio; quem caiu mesmo o dá já, como todo mundo.
+    const comOCombate: TurnosDaCena = mudados.size === 0 ? turnos : { ...turnos, combate: { ...(turnos.combate ?? {}), ...Object.fromEntries(mudados) } }
+    const decididas = new Map<string, { antes: QuedaNaBatalha | null; depois: QuedaNaBatalha }>()
+    for (const personagemId of aDecidir) {
+      const decidida = quedaNaLinha(sceneKey, comOCombate, personagemId)
+      const deQuem = acertos.get(personagemId) ?? []
+      const ultimo = deQuem.at(-1)
+      if (decidida !== null) decididas.set(personagemId, decidida.depois.fase === 'caiu' || ultimo === undefined ? decidida : { ...decidida, depois: { ...decidida.depois, porQuem: ultimo } })
+      if ((decidida !== null && decidida.depois.fase !== 'caiu') || !apanharam.has(personagemId)) continue
+      cairam.add(personagemId)
+      for (const { personagemId: quem, golpe } of deQuem) {
+        noAcumulador(quem, { quando: 'derruba', ...(golpe === undefined ? {} : { golpe }) })
+        contarODerrubado(quem, personagemId)
+      }
     }
     // Rework das habilidades (D6, E5): o que dispara os gatilhos das passivas montadas fica na fila até a linha gravar
     // (`avisarQuemCaiu`): quem acertou ("Ao acertar", com o alvo), quem apanhou ("Ao receber dano", com quem bateu, e
@@ -241,11 +257,10 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, que
       novos = comEla
       novas.push({ tipo: 'caiu', tokenId })
     }
-    for (const [personagemId, adiada] of adiadas) {
-      const antes = turnos.quedas?.[personagemId]
-      if (adiada === antes) continue
-      novas.push({ tipo: 'queda', personagemId, antes: antes ?? null })
-      novos = { ...novos, quedas: { ...(novos.quedas ?? {}), [personagemId]: adiada } }
+    for (const [personagemId, { antes, depois }] of decididas) {
+      if (depois === antes) continue
+      novas.push({ tipo: 'queda', personagemId, antes })
+      novos = { ...novos, quedas: { ...(novos.quedas ?? {}), [personagemId]: depois } }
     }
     // D7: a técnica "Ligar e manter" que a linha ligou (nova em `mantidas`) põe o selo `ligada` no dono.
     if (sistema !== null) {
