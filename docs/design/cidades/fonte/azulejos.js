@@ -3,7 +3,7 @@
  * não chega, a tela mostra o velho; se não há velho, o do nível de cima esticado. Nada aqui espera o pintor.
  */
 import { entre } from './contas.js'
-import { LADO_DO_AZULEJO, NIVEIS, PX, ladoEmQuadrados } from './cena.js'
+import { LADO_DO_AZULEJO, PX, ladoEmQuadrados, niveisDoMapa } from './cena.js'
 
 const GUARDA = 340
 /** Quanto a onda espera por um azulejo atrasado antes de passar por cima dele. */
@@ -19,16 +19,20 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   const naMao = new Set()
   const nova = document.createElement('canvas').getContext('2d')
   let mapa = { largura: 1, altura: 1 }
+  let niveis = niveisDoMapa(mapa)
+  /** A versão que os pintores já têm e a última que se pediu. */
   let versao = 0
+  let pedida = 0
   /** Azulejo pintado antes desta versão é de outra vista (mestre ou jogadora) e vai para o lixo. */
   let valeDesde = 0
   let fila = []
   let onda = null
+  /** O que o último quadro desenhou: é por cima disto que o véu da água é recortado. */
+  let naJanela = []
 
   const maos = abrirMaos()
-  for (const mao of maos) mao.manda({ tipo: 'pecas', pecas })
 
-  return { trocarCena, limpar, desenhar, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
+  return { aprontar, novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
 
   function abrirMaos() {
     const quantas = entre((navigator.hardwareConcurrency || 4) - 1, 1, 3)
@@ -36,7 +40,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
       const url = URL.createObjectURL(new Blob([codigoDoMotor], { type: 'text/javascript' }))
       return Array.from({ length: quantas }, (_, n) => {
         const w = new Worker(url)
-        const mao = { n, livre: true, manda: (msg) => w.postMessage(msg) }
+        const mao = { n, livre: true, manda: (msg, leva) => w.postMessage(msg, leva) }
         w.onmessage = ({ data }) => chegou(mao, data)
         return mao
       })
@@ -50,18 +54,46 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     const mao = { n: 0, livre: true }
     const falso = { postMessage: (data) => chegou(mao, data) }
     new Function('self', codigoDoMotor)(falso)
+    mao.daPagina = true
     mao.manda = (msg) => (msg.tipo === 'pintar' ? requestAnimationFrame(() => falso.onmessage({ data: msg })) : falso.onmessage({ data: msg }))
     return mao
   }
 
+  /** Entrega as peças a cada pintor. São dezenas de megabytes copiados: um por vez, para a página não engasgar ao abrir. */
+  async function aprontar() {
+    for (const mao of maos) {
+      mao.manda({ tipo: 'pecas', pecas })
+      await new Promise((ok) => setTimeout(ok))
+    }
+  }
+
+  /** Um canal da conta direto a cada pintor; `null` quando o pintor roda aqui na página. */
+  function portas() {
+    if (maos.some((m) => m.daPagina)) return null
+    return maos.map((mao) => {
+      const { port1, port2 } = new MessageChannel()
+      mao.manda({ tipo: 'porta', porta: port1 }, [port1])
+      return port2
+    })
+  }
+  function paraODaPagina(msg) {
+    for (const mao of maos) mao.manda(msg)
+  }
+
+  /** O número da próxima cena nasce só aqui: a conta e os pintores o devolvem. */
+  function novaVersao() {
+    pedida += 1
+    return pedida
+  }
+
   /**
-   * Cena nova. `caixas` são os lugares que mudaram (sem elas, tudo). `efeito`: `{ x, y, dura }` abre um círculo a
+   * Cena nova, já entregue aos pintores com o número `qual`. `caixas` são os lugares que mudaram (sem elas, tudo). `efeito`: `{ x, y, dura }` abre um círculo a
    * partir do gesto; sem `dura`, tudo troca de uma vez quando estiver pronto.
    */
-  function trocarCena(cena, caixas, efeito = null) {
-    versao += 1
+  function trocarCena(cena, caixas, efeito, qual) {
+    versao = qual
     mapa = { largura: cena.largura, altura: cena.altura }
-    for (const mao of maos) mao.manda({ tipo: 'cena', versao, cena })
+    niveis = niveisDoMapa(mapa)
     terminarOnda()
     for (const a of guardados.values()) if (!caixas || caixas.some((c) => tocam(c, a.caixa))) a.precisa = versao
     const raio = efeito && caixas ? caixas.reduce((r, c) => Math.max(r, Math.hypot(Math.max(Math.abs(c[0] - efeito.x), Math.abs(c[2] - efeito.x)), Math.max(Math.abs(c[1] - efeito.y), Math.abs(c[3] - efeito.y)))), 0) : 0
@@ -70,8 +102,8 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   }
 
   /** Joga tudo fora: o que a jogadora vê nunca reaproveita um azulejo do mestre. */
-  function limpar() {
-    valeDesde = versao + 1
+  function limpar(desde = pedida + 1) {
+    valeDesde = desde
     for (const a of guardados.values()) soltar(a)
     guardados.clear()
     onda = null
@@ -81,8 +113,10 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   function soltar(a) {
     if (a.img) a.img.close()
     if (a.antes) a.antes.close()
+    if (a.mascara) a.mascara.close()
     a.img = null
     a.antes = null
+    a.mascara = null
   }
 
   function terminarOnda() {
@@ -94,16 +128,25 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
   }
 
-  function chegou(mao, { chave, versao: pintada, imagem }) {
+  function chegou(mao, { chave, versao: pintada, imagem, mascara, erro }) {
     mao.livre = true
     naMao.delete(chave)
     const a = guardados.get(chave)
-    if (!a || pintada < valeDesde) imagem.close()
-    else {
+    if (erro) {
+      console.error(erro)
+      // Fica o desenho de antes (ou o do nível de cima) até a cidade mudar ali: insistir só repetiria o erro.
+      if (a) Object.assign(a, { versao: pintada, falhou: true })
+    } else if (!a || pintada < valeDesde) {
+      imagem.close()
+      if (mascara) mascara.close()
+    } else {
       if (a.img && onda && !a.antes) a.antes = a.img
       else if (a.img) a.img.close()
+      if (a.mascara) a.mascara.close()
       a.img = imagem
+      a.mascara = mascara
       a.versao = pintada
+      a.falhou = false
     }
     distribuir()
     aoMudar()
@@ -117,7 +160,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
       const [a] = fila.splice(Math.max(0, dela), 1)
       mao.livre = false
       naMao.add(a.chave)
-      mao.manda({ tipo: 'pintar', chave: a.chave, nivel: a.nivel, i: a.i, j: a.j })
+      mao.manda({ tipo: 'pintar', versao, chave: a.chave, nivel: a.nivel, i: a.i, j: a.j })
     }
   }
 
@@ -127,14 +170,14 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     if (a) guardados.delete(chave)
     else {
       const l = ladoEmQuadrados(nivel)
-      a = { chave, nivel, i, j, img: null, antes: null, versao: 0, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
+      a = { chave, nivel, i, j, img: null, antes: null, mascara: null, versao: 0, falhou: false, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
     }
     guardados.set(chave, a)
     return a
   }
 
   function falta(a) {
-    return !a.img || a.versao < a.precisa
+    return (!a.img && !a.falhou) || a.versao < a.precisa
   }
 
   /** Os azulejos de um nível que tocam a janela (em quadrados), do meio para fora. */
@@ -150,24 +193,24 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
 
   /** `vista`: o canto de cima à esquerda (em quadrados) e quantos pixels da tela tem um quadrado. */
   function desenhar(ctx, vista) {
+    // Antes da primeira cena não há o que pintar: o pintor que recebesse o pedido morreria sem responder, e o azulejo
+    // dele ficaria preto para sempre.
+    if (!versao) return { prontos: false }
     const { width: L, height: A } = ctx.canvas
     const { x, y, escala } = vista
-    const nivel = entre(Math.round(Math.log2(PX / escala)), 0, NIVEIS - 1)
+    const nivel = entre(Math.round(Math.log2(PX / escala)), 0, niveis - 1)
     const janela = [x, y, x + L / escala, y + A / escala]
-    const longe = daJanela(NIVEIS - 1, [0, 0, mapa.largura, mapa.altura], 0)
+    const longe = daJanela(niveis - 1, [0, 0, mapa.largura, mapa.altura], 0)
     const volta = daJanela(nivel, janela, 1)
     const aVista = daJanela(nivel, janela, 0)
     // Quem está perto do gesto é pintado primeiro: a onda sai dali e só anda até onde já há azulejo novo.
     if (onda && onda.dura) aVista.sort((a, b) => distanciaDaCaixa(a.caixa, onda) - distanciaDaCaixa(b.caixa, onda))
 
+    naJanela = aVista
     fila = [...new Set([...aVista, ...longe, ...volta])].filter((a) => falta(a) && !naMao.has(a.chave))
     distribuir()
 
-    const naTela = (a) => {
-      const l = ladoEmQuadrados(a.nivel)
-      const [px, py] = [Math.round((a.i * l - x) * escala), Math.round((a.j * l - y) * escala)]
-      return [px, py, Math.round(((a.i + 1) * l - x) * escala) - px, Math.round(((a.j + 1) * l - y) * escala) - py]
-    }
+    const naTela = (a) => lugarNaTela(a, vista)
     ctx.save()
     ctx.beginPath()
     ctx.rect(Math.round(-x * escala), Math.round(-y * escala), Math.round(mapa.largura * escala), Math.round(mapa.altura * escala))
@@ -190,12 +233,40 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
         guardados.delete(chave)
       }
     }
-    return { nivel, prontos: aVista.every((a) => !falta(a)) }
+    return { prontos: aVista.every((a) => !falta(a)) }
+  }
+
+  function lugarNaTela(a, { x, y, escala }) {
+    const l = ladoEmQuadrados(a.nivel)
+    const [px, py] = [Math.round((a.i * l - x) * escala), Math.round((a.j * l - y) * escala)]
+    return [px, py, Math.round(((a.i + 1) * l - x) * escala) - px, Math.round(((a.j + 1) * l - y) * escala) - py]
+  }
+
+  /** Pinta em `ctx` o que os azulejos da tela têm por cima da água. Azulejo que ainda não chegou usa o do nível de cima; sem ele, cobre tudo. */
+  function cobrir(ctx, vista) {
+    for (const a of naJanela) {
+      const lugar = lugarNaTela(a, vista)
+      if (a.img) {
+        if (a.mascara) ctx.drawImage(a.mascara, ...lugar)
+        continue
+      }
+      let pai = null
+      let passo = 1
+      for (let n = a.nivel + 1; n < niveis && !(pai && pai.img); n += 1) {
+        passo = 2 ** (n - a.nivel)
+        pai = guardados.get(`${n}|${Math.floor(a.i / passo)}|${Math.floor(a.j / passo)}`)
+      }
+      if (!pai || !pai.img) ctx.fillRect(...lugar)
+      else if (pai.mascara) {
+        const s = pai.mascara.width / passo
+        ctx.drawImage(pai.mascara, (a.i % passo) * s, (a.j % passo) * s, s, s, ...lugar)
+      }
+    }
   }
 
   /** O pedaço que falta, tirado do nível de cima ou, se não há, dos quatro de baixo. */
   function emprestar(ctx, a, [px, py, w, h]) {
-    for (let n = a.nivel + 1; n < NIVEIS; n += 1) {
+    for (let n = a.nivel + 1; n < niveis; n += 1) {
       const passo = 2 ** (n - a.nivel)
       const pai = guardados.get(`${n}|${Math.floor(a.i / passo)}|${Math.floor(a.j / passo)}`)
       if (!pai || !pai.img) continue
