@@ -8,7 +8,7 @@ import type { ContextoDaStore } from './contexto'
  * Cada ação é um passo do Ctrl+Z, com o empurrão junto; o arrasto de um deslizante é um passo só.
  */
 export interface AcoesDoAbreEFecha {
-  /** Abre a peça fechada e fecha a aberta. */
+  /** Abre a peça fechada e fecha a aberta. A ponte que espera esvaziar para subir desiste. */
   moverPassagem: (propId: string) => void
   /** Muda as regras da peça; `undefined` num campo volta ao de fábrica. */
   mudarPassagem: (propId: string, troca: Partial<AbreEFecha>, arrasto?: string) => void
@@ -21,7 +21,7 @@ export function criarFatiaDoAbreEFecha(ctx: ContextoDaStore): AcoesDoAbreEFecha 
     moverPassagem: (propId) => {
       ctx.passoSeMudou((map) => {
         const prop = map.props.find((p) => p.id === propId)
-        return prop === undefined ? map : comPassagemNoMapa(map, propId, passagemFechada(prop))
+        return prop === undefined ? map : comPassagemNoMapa(map, propId, passagemFechada(prop) || prop.abreEFecha?.espera === true)
       })
     },
     mudarPassagem: (propId, troca, arrasto) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cloneSceneMap } from './entityClone'
 import type { MapData } from '../types/map'
+import type { CasaAberta } from '../types/mapa/cidade'
 import { cenaQueApontaParaTudo } from './idsDaCopia.fixture'
 
 /**
@@ -22,6 +23,14 @@ describe('cloneSceneMap: tudo o que aponta para uma peça aponta para a da cópi
     expect(copia.pins[0]?.portaLigada).toBe(porta?.id)
     // A cena de origem não muda.
     expect(original).toEqual(cenaQueApontaParaTudo())
+  })
+
+  it('a casa aberta da cidade: a sala dela e o que já estava em cima do telhado são os da cópia', () => {
+    const casa = (cena: MapData): readonly CasaAberta[] => [{ c: [1, 5, 5, 0, 0, 0, 0, 1, 0], sala: cena.regions[0].id, jaEstavam: [cena.props[0].id, cena.pins[0].id, cena.walls[0].id] }]
+    const original = cenaQueApontaParaTudo()
+    const copia = cloneSceneMap({ ...original, cidade: { grade: 64, proximo: 2, bairros: [], casas: [], quintal: [], abertas: casa(original) } }, 'map_copia', 'Vila (cópia)', new Set())
+    expect(copia.cidade?.abertas).toEqual(casa(copia))
+    expect(casa(copia)).not.toEqual(casa(original))
   })
 
   it('o cassino da cópia leva os ajustes; as fichas compradas e o pote ficam na original', () => {

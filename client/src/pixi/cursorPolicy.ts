@@ -181,6 +181,8 @@ export interface ResolveCursorInput {
    * importar (mas continue passando o valor real; não force `false`).
    */
   spaceHeld: boolean
+  /** O modo do cartão da ferramenta Bairro: Mover e Apagar não traçam nada. */
+  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'apagar'
 }
 
 const CURSOR_DEFAULT = 'default'
@@ -263,7 +265,7 @@ const CREATION_TOOLS = new Set<DrawingTool>([
   'agua',
   // Trilhos: idem.
   'trilhos',
-  // Bairro: o arrasto contorna, o clique escolhe ou põe uma quina.
+  // Bairro: nos modos que traçam; Mover e Apagar têm a mão deles (`modoDoBairro`).
   'bairro',
   // Poça: o clique põe, o arrasto abre o raio.
   'poca',
@@ -361,8 +363,12 @@ function assertNeverHoverKind(value: never): never {
  *  - `idle` → `resolveIdleCursor` (ver tabela no docstring de cada tipo)
  */
 export function resolveCursor(input: ResolveCursorInput): string {
-  const { mode, activeTool, hoverKind, corner, spaceHeld } = input
+  const { mode, activeTool, hoverKind, corner, spaceHeld, modoDoBairro } = input
 
+  if (activeTool === 'bairro' && !spaceHeld && (mode === 'idle' || mode === 'painting-bairro')) {
+    if (modoDoBairro === 'mover') return CURSOR_GRAB
+    if (modoDoBairro === 'apagar') return CURSOR_POINTER
+  }
   switch (mode) {
     case 'idle':
       return resolveIdleCursor(activeTool, hoverKind, corner, spaceHeld)

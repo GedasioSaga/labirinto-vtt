@@ -105,6 +105,10 @@
  * mestre) e, na volta, `door.request.rejected` e `door.request.answer`. Mestre
  * antigo responde `error invalid_message`; jogador antigo ignora as duas.
  *
+ * A CASA DA CIDADE, aditiva pelo mesmo critério: `casa.bater` (jogador ->
+ * mestre), sem volta. Mestre antigo responde `error invalid_message`, que a
+ * tela ignora: ela já disse "Trancada" sozinha.
+ *
  * CHAVE ABRE PORTA, aditiva pelo mesmo critério: `door.useKey` (jogador ->
  * mestre) e o `key` opcional do `door.toggle.rejected`. Mestre antigo responde
  * `error invalid_message`; jogador antigo ignora o campo.
@@ -457,6 +461,12 @@
  * (a peça abre e fecha; `toca` = com a mão dela; o tempo e o som), sem a tranca nem a chave. Jogador -> mestre: `passagem.mover`
  * (com `abrir`). Mestre -> jogador, só a quem tentou: `passagem.recusado`. Página antiga vê a peça trocar de desenho, sem o
  * movimento; o mestre antigo não manda a marca, e a nova não pede.
+ *
+ * 29/12/2026 (o quadro de investigação, o extintor e o pórtico com metal, `protocoloDasPecasDeUso.ts`), tudo aditivo. Campos novos
+ * na peça do recorte: `quadroNaTela` e `extintorNaTela`, só "dá para usar". Jogador -> mestre: `quadro.olhar`, `quadro.fechar`,
+ * `quadro.prender` (com `texto`), `quadro.tirar` (com `itemId`) e `extintor.usar`. Mestre -> jogador: `quadro.vista` (montada para
+ * quem olha), `quadro.recusado`, `quadro.novidade` (sem dizer quantas nem o quê), `extintor.resposta` e `detector.apitou`. No mesmo
+ * dia, `objeto.jogo` ganhou as telas `gaveta` e `armario`. Página antiga ignora; o mestre antigo não manda as marcas, e a nova não pede.
  *
  * 26/12/2026 (o volante dos veículos, `protocoloDoVolante.ts`), tudo aditivo. Jogador -> mestre: `volante.dirigir`,
  * `volante.pedir`, `volante.passar` (com `para`), `volante.responder` (com `pedidoId` e `aceita`) e `volante.largar`. Mestre ->

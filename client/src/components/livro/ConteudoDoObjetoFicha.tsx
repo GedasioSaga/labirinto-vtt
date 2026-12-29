@@ -37,6 +37,7 @@ import { EscolhaDeDocumentoDoBau } from './conteudo/EscolhaDeDocumentoDoBau'
 import { EscolhaDoAcervo } from './conteudo/EscolhaDoAcervo'
 import { Passo } from './conteudo/Passo'
 import { Segmentos } from './conteudo/Segmentos'
+import { ChaveDoObjetoFicha } from './conteudo/ChaveDoObjetoFicha'
 import { SenhaDoObjetoFicha } from './conteudo/SenhaDoObjetoFicha'
 import './conteudoDoObjeto.css'
 
@@ -81,6 +82,9 @@ const TEXTOS: Readonly<Record<MobiliaComConteudo, TextosDoObjeto>> = {
   bau: { dentro: 'Dentro do baú', no: 'no baú', do: 'do baú', poe: 'põe no baú', vazio: 'O baú abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'bau', desenhoAberto: 'bau-aberto', ferramenta: 'cadeado' },
   cofre: { dentro: 'Dentro do cofre', no: 'no cofre', do: 'do cofre', poe: 'põe no cofre', vazio: 'O cofre abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'cofre', desenhoAberto: 'cofre-aberto', ferramenta: 'cofre' },
   caixa: { dentro: 'Dentro da caixa', no: 'na caixa', do: 'da caixa', poe: 'põe na caixa', vazio: 'A caixa quebra e não tem nada', verbo: 'quebrar', passado: 'quebrou', desenho: 'caixa', desenhoAberto: 'caixa', ferramenta: 'pe-de-cabra' },
+  gaveteiroDeArquivo: { dentro: 'Dentro do gaveteiro', no: 'no gaveteiro', do: 'do gaveteiro', poe: 'põe no gaveteiro', vazio: 'O gaveteiro abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'gaveteiro', desenhoAberto: 'gaveteiro-aberto', ferramenta: 'gaveteiro' },
+  armarioDeEvidencias: { dentro: 'Dentro do armário', no: 'no armário', do: 'do armário', poe: 'põe no armário', vazio: 'O armário abre vazio', verbo: 'abrir', passado: 'abriu', desenho: 'armario', desenhoAberto: 'armario-aberto', ferramenta: 'armario' },
+  mesaDeEscritorio: { dentro: 'Dentro da gaveta', no: 'na gaveta', do: 'da gaveta', poe: 'põe na gaveta', vazio: 'A gaveta abre vazia', verbo: 'abrir', passado: 'abriu', desenho: 'gaveteiro', desenhoAberto: 'gaveteiro-aberto', ferramenta: 'gaveteiro' },
   barril: { dentro: 'Dentro do barril', no: 'no barril', do: 'do barril', poe: 'põe no barril', vazio: 'O barril quebra e não tem nada', verbo: 'quebrar', passado: 'quebrou', desenho: 'barril', desenhoAberto: 'barril', ferramenta: 'marreta' },
 }
 
@@ -482,9 +486,10 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
             className="lb-conteudo__bt"
             onClick={() => {
               // O tamanho volta junto: o barril quebrado é maior que o barril (os cacos em volta), no mesmo centro.
-              const antes = { conteudo: prop.conteudo, mobilia: prop.mobilia, width: prop.width, height: prop.height }
+              // A versão também: o gaveteiro e o armário abertos voltam a fechados.
+              const antes = { conteudo: prop.conteudo, mobilia: prop.mobilia, mobiliaVersao: prop.mobiliaVersao, width: prop.width, height: prop.height }
               const reposto = objetoReposto(prop)
-              updateProp(prop.id, { conteudo: reposto.conteudo, mobilia: reposto.mobilia, width: reposto.width, height: reposto.height })
+              updateProp(prop.id, { conteudo: reposto.conteudo, mobilia: reposto.mobilia, mobiliaVersao: reposto.mobiliaVersao, width: reposto.width, height: reposto.height })
               botaoItensRef.current?.focus()
               // Nada mudou depois: o Ctrl+Z devolve também o lugar exato do que está em cima. Mudou: só o objeto volta.
               const depois = useMapStore.getState().map
@@ -649,6 +654,7 @@ export function ConteudoDoObjetoFicha({ prop }: { prop: Prop }) {
       </section>
 
       {ehMobiliaQueAbre(tipo) && <SenhaDoObjetoFicha propId={prop.id} tipo={tipo} conteudo={conteudo} mudar={mudar} />}
+      {ehMobiliaQueAbre(tipo) && <ChaveDoObjetoFicha conteudo={conteudo} mudar={mudar} />}
       <SecaoAoAbrir conteudo={conteudo} tipo={tipo} textos={textos} mudar={mudar} jumpscare={jumpscare} trancado={trancado} />
       <p className="lb-conteudo__nota" data-flip="pe">
         O jogador só descobre o que tem ao {textos.verbo}.

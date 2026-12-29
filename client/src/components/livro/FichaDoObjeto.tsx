@@ -21,12 +21,13 @@ import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { BrilhoESomDoObjetoFicha, resumoDoBrilhoESom } from './BrilhoESomDoObjetoFicha'
 import { ColheitaDoObjetoFicha, resumoDaColheita } from './ColheitaDoObjetoFicha'
 import { ConteudoDoObjetoFicha } from './ConteudoDoObjetoFicha'
+import { GuardaItens } from './conteudo/GuardaItens'
 import { ComportaDoObjetoFicha, resumoDaComporta } from './ComportaDoObjetoFicha'
 import { MudaOMundoFicha } from './MudaOMundoFicha'
 import { AoAcionarFicha } from './AoAcionarFicha'
 import { gestoDoAcionavel } from '../../regras/automacao/nomes'
 import { resumoDaSecao } from '../aoAcionar/rotulosDoAoAcionar'
-import { objetoMudaOMundo } from '../../regras/mundoQueMuda'
+import { objetoComLista, objetoMudaOMundo } from '../../regras/mundoQueMuda'
 import { AlarmeDoObjetoFicha } from '../vida/AlarmeDoObjetoFicha'
 import { resumoDoAlarme, SECAO_DO_ALARME } from '../vida/rotulosDoAlarme'
 import { alarmeLigado, alcanceDoAlarme } from '../../regras/vida/alarme'
@@ -39,7 +40,9 @@ import { resumoDoRalo, SECAO_DO_RALO } from '../ralo/rotulosDoRalo'
 import { ehComporta } from '../../lib/agua/comporta'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { AbreEFechaDoObjeto, resumoDoAbreEFecha } from '../abreEFecha/AbreEFechaDoObjeto'
-import { abreSemJogo, conteudoDe, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
+import { ehPlaca, modoDaPlaca, placaLigada } from '../../regras/placa/estado'
+import { PlacaDoObjeto, resumoDaPlaca } from '../placa/PlacaDoObjeto'
+import { abreSemJogo, conteudoDe, ehMovelQueGuarda, minigameLigado, mobiliaDoConteudo, resumoDoConteudo } from '../../lib/conteudoDoObjeto'
 import { temSecaoDeColheita } from '../../regras/colheita/moveis'
 import { DaquiSePilota, resumoDeOndeSePilota, temDaquiSePilota, useVeiculoDaCena } from '../veiculo/DaquiSePilota'
 import { temVirarVeiculo, VirarVeiculo } from '../veiculo/VirarVeiculo'
@@ -49,6 +52,10 @@ import { AlquimiaDoObjetoFicha, ehMesaDeAlquimia, useResumoDaAlquimia } from './
 import { CassinoDoObjetoFicha, pecaDoCassino, useResumoDoCassino } from './CassinoDoObjetoFicha'
 import { aceitaPintura, corProntaDe, paletaDoObjeto, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { alturaDoObjeto } from '../../regras/sombra/alturas'
+import { ehExtintor } from '../../regras/extintor'
+import { ehQuadro } from '../../regras/quadro/estado'
+import { ExtintorNaFicha, resumoDoExtintor } from '../extintor/ExtintorNaFicha'
+import { QuadroNaFicha, resumoDoQuadroNaFicha } from '../quadroDeInvestigacao/QuadroNaFicha'
 import { AlturaDaSombra } from '../sombra/AlturaDaSombra'
 import { VideoDoObjetoFicha } from './VideoDoObjetoFicha'
 import './fichaDoItem.css'
@@ -176,9 +183,14 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
       <Fichas>
         {/* AO ACIONAR (automação, fatia d1, 19/12/2026): a lista de eventos que a alavanca, a válvula ou a roda roda sozinha.
             No alto, como o canhão: é para isto que a peça existe. */}
-        {objetoMudaOMundo(prop.mobilia) && (
+        {ehPlaca(prop) && (
+          <FichaDoObjetoLembrada id="placa" titulo="Placa de pressão" icone="alavanca" padrao resumo={resumoDaPlaca(prop)}>
+            <PlacaDoObjeto prop={prop} esconder={transform.onSecretChange} />
+          </FichaDoObjetoLembrada>
+        )}
+        {objetoComLista(prop.mobilia) && (!ehPlaca(prop) || placaLigada(prop)) && (
           <FichaDoObjetoLembrada id="ao-acionar" titulo="Ao acionar" icone="alavanca" padrao resumo={resumoDaSecao(prop.automacao?.efeitos.length ?? 0)}>
-            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} />
+            <AoAcionarFicha acionavel={{ tipo: 'objeto', id: prop.id }} gesto={gestoDoAcionavel(prop.mobilia)} enquanto={ehPlaca(prop) && modoDaPlaca(prop) === 'enquanto'} />
           </FichaDoObjetoLembrada>
         )}
         {/* O MUNDO QUE MUDA (ideia 8): alavanca, roda de válvula, painel e disjuntor trocam um estado da aventura. */}
@@ -211,10 +223,23 @@ export function FichaDoObjeto({ prop, mobilia, itemNoChao, transform, player }: 
             <ColheitaDoObjetoFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
-        {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. */}
-        {conteudoDoObjeto !== null && (
-          <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
-            <ConteudoDoObjetoFicha prop={prop} />
+        {/* CONTEÚDO (baú, cofre, caixa, barril e os destroços deles, 15/11/2026): nasce aberta, como no protótipo. O móvel de escritório (29/12/2026) a tem com "Guarda itens". */}
+        {!ehItem && (conteudoDoObjeto !== null || ehMovelQueGuarda(prop.mobilia)) && (
+          <FichaDoObjetoLembrada id="conteudo" titulo="Conteúdo" icone="joia" padrao resumo={conteudoDoObjeto === null ? 'Não guarda itens' : resumoDaFichaDeConteudo(prop, conteudoDoObjeto)}>
+            {ehMovelQueGuarda(prop.mobilia) && <GuardaItens prop={prop} />}
+            {conteudoDoObjeto !== null && <ConteudoDoObjetoFicha prop={prop} />}
+          </FichaDoObjetoLembrada>
+        )}
+        {/* QUADRO DE INVESTIGAÇÃO (29/12/2026): as fotos, os bilhetes e os cartões que o mestre prende e revela aos poucos. */}
+        {!ehItem && ehQuadro(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="quadro" titulo="Quadro" icone="busca" padrao resumo={resumoDoQuadroNaFicha(prop)}>
+            <QuadroNaFicha key={prop.id} prop={prop} />
+          </FichaDoObjetoLembrada>
+        )}
+        {/* O EXTINTOR QUE APAGA (29/12/2026): cargas, alcance e o "Usar agora" do mestre. */}
+        {!ehItem && ehExtintor(prop.mobilia) && (
+          <FichaDoObjetoLembrada id="extintor" titulo="Extintor" icone="degelo" padrao resumo={resumoDoExtintor(prop)}>
+            <ExtintorNaFicha prop={prop} />
           </FichaDoObjetoLembrada>
         )}
         {/* MESA DE ALQUIMIA (23/12/2026, docs/design/alquimia/ENCAIXE.md): liga e desliga o preparo de poções nesta mesa. */}

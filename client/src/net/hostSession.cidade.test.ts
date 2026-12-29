@@ -81,7 +81,7 @@ const casasNaTela = (map: MapData): string[] => (map.casasVistas ?? []).map((c) 
 const quadrado = ([x, y]: Lugar, meio: number): RegionPoint[] => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: (x + a * meio) * G, y: (y + b * meio) * G }))
 
 /** Os segredos do bairro: nenhuma chave destas vai para a jogadora. */
-const PROIBIDAS = /"(cidade|bairros?|casas|total|n|semente|nome|vazios|marcas|escolhas|paleta|contorno|proximo|ruasDele|quintal|modelo|planta)":/
+const PROIBIDAS = /"(cidade|bairros?|casas|total|n|semente|nome|vazios|marcas|escolhas|paleta|contorno|proximo|ruasDele|quintal|modelo|planta|abertas|sala|mostrada|telhado)":/
 
 describe('a cidade no fio da jogadora', () => {
   it('as situações da névoa: só vai a casa que ela viu, lembrada como viu, e a escondida não existe nem segura', () => {

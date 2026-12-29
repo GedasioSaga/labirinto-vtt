@@ -26,6 +26,11 @@ export function duploCliqueNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent): v
   // item; com 2+ selecionados (grupo) não há "o" item pra editar.
   const single = selectionSingle(selection)
 
+  const lugarNaTela = ctx.el.getBoundingClientRect()
+  const lugar = ctx.toWorldPoint(event.clientX - lugarNaTela.left, event.clientY - lugarNaTela.top)
+  // CIDADE (P31): dois cliques num telhado abrem a casa. Na Selecionar, o que já está escolhido vem antes.
+  if ((activeTool === 'bairro' || (activeTool === 'select' && single === null)) && ctx.gestoDoBairro.duploClique(lugar)) return
+
   if (activeTool === 'select') {
     let editRegionId: string | null = null
     if (single?.kind === 'region') {

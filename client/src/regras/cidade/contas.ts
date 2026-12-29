@@ -30,6 +30,11 @@ export function numeroDoTexto(texto: string): number {
 export const comprimento = (x: number, y: number): number => Math.sqrt(x * x + y * y)
 export const entre = (v: number, min: number, max: number): number => (v < min ? min : v > max ? max : v)
 export const mistura = (a: number, b: number, t: number): number => a + (b - a) * t
+/** 0 antes de `a`, 1 depois de `b`, e uma curva macia entre os dois. */
+export const suave = (a: number, b: number, t: number): number => {
+  const v = entre((t - a) / (b - a), 0, 1)
+  return v * v * (3 - 2 * v)
+}
 /** Duas casas decimais bastam (1/100 de casa da grade) e deixam o arquivo do mapa pequeno. */
 export const curto = (v: number): number => Math.round(v * 100) / 100
 
@@ -113,6 +118,22 @@ function separados(P: Cantos, Q: Cantos, folga: number): boolean {
 
 /** Dois retângulos girados se tocam (ou ficam a menos de `folga` nos eixos deles)? */
 export const retangulosSeTocam = (P: Cantos, Q: Cantos, folga = 0): boolean => !separados(P, Q, folga) && !separados(Q, P, folga)
+
+/** O ponto da linha mais perto de (x, y), e a distância até ele. */
+export function pontoMaisPerto(linha: readonly Ponto[], x: number, y: number): { readonly x: number; readonly y: number; readonly d: number } {
+  let melhor = { x: linha[0][0], y: linha[0][1], d: comprimento(linha[0][0] - x, linha[0][1] - y) }
+  for (let i = 1; i < linha.length; i += 1) {
+    const [ax, ay] = linha[i - 1]
+    const [bx, by] = linha[i]
+    const l2 = (bx - ax) ** 2 + (by - ay) ** 2
+    const t = l2 === 0 ? 0 : entre(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l2, 0, 1)
+    const px = ax + (bx - ax) * t
+    const py = ay + (by - ay) * t
+    const d = comprimento(px - x, py - y)
+    if (d < melhor.d) melhor = { x: px, y: py, d }
+  }
+  return melhor
+}
 
 export function caixaDosPontos(pontos: readonly Ponto[], folga = 0): Caixa {
   let x0 = Infinity

@@ -12,7 +12,7 @@
  */
 import { useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { fraseDaLista, partesDoEfeito, type GestoDoAcionavel } from '../../regras/automacao/frases'
+import { fraseDaLista, partesDoEfeito, verboSeguinte, type GestoDoAcionavel } from '../../regras/automacao/frases'
 import { EFEITOS_MAX } from '../../regras/automacao/limites'
 import { nomeDoAlvo } from '../../regras/automacao/nomes'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
@@ -29,15 +29,17 @@ import * as R from '../aoAcionar/rotulosDoAoAcionar'
 import { IconeDoLivro } from './icones'
 import '../aoAcionar/aoAcionar.css'
 
-/** Separa o verbo do resto dentro da lista de textos (nenhum dos dois tem este caractere). */
+/** Separa o verbo, o resto e o verbo seguinte dentro da lista de textos (nenhum dos três tem este caractere). */
 const SEPARADOR = '\u0000'
 
 export interface AoAcionarFichaProps {
   acionavel: AcionavelDoMapa
   gesto: GestoDoAcionavel
+  /** A placa de pressão que só vale enquanto há peso em cima. */
+  enquanto?: boolean
 }
 
-export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
+export function AoAcionarFicha({ acionavel, gesto, enquanto = false }: AoAcionarFichaProps) {
   const automacao = useMapStore((s) => automacaoDe(s.map, acionavel))
   // Os estados da aventura e os relógios da mesa pelo nome (fatia d2: antes a frase dizia só "o relógio").
   const nomes = useNomesDeFora()
@@ -49,9 +51,11 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
     useShallow((s) => {
       const a = automacaoDe(s.map, acionavel)
       const nomeDe = (efeito: Parameters<typeof nomeDoAlvo>[1]) => nomeDoAlvo(s.map, efeito, nomes)
-      return [fraseDaLista(a, nomeDe, gesto), ...(a?.efeitos ?? []).map((efeito) => {
-        const { verbo, resto } = partesDoEfeito(efeito, nomeDe(efeito))
-        return `${verbo}${SEPARADOR}${resto}`
+      return [fraseDaLista(a, nomeDe, gesto, enquanto), ...(a?.efeitos ?? []).map((efeito) => {
+        const nome = nomeDe(efeito)
+        const { verbo, resto } = partesDoEfeito(efeito, nome)
+        const seguinte = verboSeguinte(efeito)
+        return [verbo, resto, seguinte === null ? '' : partesDoEfeito(seguinte, nome).verbo].join(SEPARADOR)
       })]
     }),
   )
@@ -67,8 +71,8 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
       {efeitos.length > 0 && (
         <ol className="lb-ao-acionar__lista">
           {efeitos.map((efeito, indice) => {
-            const [verbo = '', resto = ''] = (linhas[indice] ?? '').split(SEPARADOR)
-            return <LinhaDoEfeito key={`${indice}-${efeito.tipo}-${efeito.alvo}`} acionavel={acionavel} indice={indice} efeito={efeito} verbo={verbo} resto={resto} estados={estados} nomes={nomes} />
+            const [verbo = '', resto = '', proximo = ''] = (linhas[indice] ?? '').split(SEPARADOR)
+            return <LinhaDoEfeito key={`${indice}-${efeito.tipo}-${efeito.alvo}`} acionavel={acionavel} indice={indice} efeito={efeito} verbo={verbo} resto={resto} proximo={proximo} estados={estados} nomes={nomes} />
           })}
         </ol>
       )}
@@ -93,9 +97,10 @@ export function AoAcionarFicha({ acionavel, gesto }: AoAcionarFichaProps) {
         </p>
       )}
       <AcoesDaLista acionavel={acionavel} nomes={nomes} abrirMaisOpcoes={() => setAbrirMais((n) => n + 1)} />
-      <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} estados={estados} abrirMais={abrirMais} />
+      <OpcoesDoAcionavel acionavel={acionavel} automacao={automacao} gesto={gesto} enquanto={enquanto} estados={estados} abrirMais={abrirMais} />
       <EcoDoAcionavel acionavel={acionavel} />
-      <AvisoDeUsoDaPeca key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} />
+      {/* "Dá para usar" é convite para a mão: a placa ninguém usa, pisa. */}
+      {gesto !== 'pisar' && <AvisoDeUsoDaPeca key={`${acionavel.tipo}:${acionavel.id}`} acionavel={acionavel} />}
     </section>
   )
 }

@@ -1,4 +1,4 @@
-import type { DetectorDoObjeto, LuminosoDoObjeto } from '../../types/mapa/objetos'
+import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
@@ -30,7 +30,7 @@ import {
   type TamanhoDaPintura,
 } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
-import { comDetector, detectorEmVigor, lerDetector } from '../mobilia/detector'
+import { comDetector, detectorEmVigor, lerDetector, type MudancaDoDetector } from '../mobilia/detector'
 import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
@@ -125,7 +125,10 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   const movel = comDetector(comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso), prop.detector)
   // O "Abre e fecha" é da grade, da jaula e do portão: a cadeira que era jaula não guarda tranca nem chave.
   const { abreEFecha, ...semRegras } = movel
-  const comRegras = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
+  const daPassagem = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
+  // As escolhas da placa de pressão também são só dela.
+  const { placa, ...semPlaca } = daPassagem
+  const comRegras = placa === undefined || tipo === 'placaDePressao' ? daPassagem : semPlaca
   if (!ehPecaNova(tipo) || !('mobiliaPreenchido' in comRegras)) return comRegras
   const { mobiliaPreenchido: _preenchido, ...semPreenchido } = comRegras
   return semPreenchido
@@ -377,8 +380,8 @@ export interface AparenciaDoMovelPatch {
   desenho?: 'linhas' | null
   /** As luzes que andam e o texto do letreiro (26/12/2026): só o que mudou; o resto fica como estava. */
   luminoso?: LuminosoDoObjeto
-  /** O tempo, a luz e o volume do pórtico detector (28/12/2026): só o que mudou; o resto fica como estava. */
-  detector?: DetectorDoObjeto
+  /** O tempo, a luz e o volume do pórtico detector (28/12/2026), e o "Só apita com metal": só o que mudou; o resto fica como estava. */
+  detector?: MudancaDoDetector
 }
 
 interface AparenciaDoMovel {
@@ -519,6 +522,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('emCima' in prop) &&
     !('desgaste' in prop) &&
     !('abreEFecha' in prop) &&
+    !('placa' in prop) &&
     !('luminoso' in prop) &&
     !('detector' in prop)
   ) {
@@ -541,6 +545,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     emCima: _emCima,
     desgaste: _desgaste,
     abreEFecha: _abreEFecha,
+    placa: _placa,
     luminoso: _luminoso,
     detector: _detector,
     tracado: _tracado,

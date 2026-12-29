@@ -35,14 +35,14 @@ export interface PalcoDosGestos {
 export function ligarGestosNoPalco(
   ctx: Pick<ContextoDaVista, 'latestRef' | 'direitoNaFichaRef'>,
   deps: Pick<ReturnType<typeof criarMedidaERotulos>, 'syncMeasure' | 'syncTokenDrag' | 'preverArrasto' | 'applyMeasureEvent'> &
-    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'portaNaFichaAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'colheitaAtScreen' | 'passagemAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
+    Pick<ReturnType<typeof criarToquesNaTela>, 'tapTargetAtScreen' | 'pinAtScreen' | 'markAtScreen' | 'papelAtScreen' | 'papelNaTela' | 'otherTokenAtScreen' | 'portaNaFichaAtScreen' | 'fichaDaMiraAtScreen' | 'itemNoChaoAtScreen' | 'objetoAbrivelAtScreen' | 'objetoAcionavelAtScreen' | 'canhaoAtScreen' | 'colheitaAtScreen' | 'passagemAtScreen' | 'pecaDeUsoAtScreen' | 'mesaDeJogoAtScreen' | 'pinsAtScreen' | 'roomTextAtScreen' | 'toqueAcionaria'> &
     Pick<ReturnType<typeof criarGestos>, 'endOwnLaser' | 'recenterOnDrop'>,
   palco: PalcoDosGestos,
 ) {
   const { latestRef, direitoNaFichaRef } = ctx
   const {
     syncMeasure, syncTokenDrag, preverArrasto, applyMeasureEvent, tapTargetAtScreen, pinAtScreen, markAtScreen, papelAtScreen,
-    papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, passagemAtScreen, mesaDeJogoAtScreen,
+    papelNaTela, otherTokenAtScreen, portaNaFichaAtScreen, fichaDaMiraAtScreen, itemNoChaoAtScreen, objetoAbrivelAtScreen, objetoAcionavelAtScreen, canhaoAtScreen, colheitaAtScreen, passagemAtScreen, pecaDeUsoAtScreen, mesaDeJogoAtScreen,
     pinsAtScreen, roomTextAtScreen, toqueAcionaria, endOwnLaser, recenterOnDrop,
   } = deps
   const {
@@ -393,6 +393,11 @@ export function ligarGestosNoPalco(
       const peca = passagem === null ? undefined : latestRef.current.map.props.find((p) => p.id === passagem)
       if (peca !== undefined) {
         latestRef.current.onPassagemTocar?.(peca.id, passagemFechada(peca))
+        return
+      }
+      const pecaDeUso = pecaDeUsoAtScreen(scene, drag.startX, drag.startY)
+      if (pecaDeUso !== null) {
+        latestRef.current.onPecaTocar?.(pecaDeUso)
         return
       }
       // JOGOS DE MESA (F6): a mesa de jogo, depois do baú e antes da porta.

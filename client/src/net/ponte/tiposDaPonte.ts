@@ -4,6 +4,7 @@
  * transporte (`InvokeFn`, `ListenFn`, `RoomInfo`, `TunnelState`).
  * `hostBridge.ts` reexporta tudo: quem importa de lá não muda.
  */
+import type { CasasNoApp } from './casasNaPonte'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { DecisaoDoTiro, TiroDoMestre } from '../canhaoNoHost'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
@@ -119,6 +120,8 @@ export interface HostBridgeDeps {
   applyNivelDaAgua?: (aguaId: string, nivel: 'alta' | 'baixa', sceneId?: string) => void
   /** A GRADE, A JAULA E O PORTÃO (26/12/2026): a peça que a jogadora moveu, já validada; `destranca` = foi com a chave. Ausente = ninguém move com a mão. */
   applyPassagem?: (propId: string, abrir: boolean, destranca: boolean, sceneId?: string) => void
+  /** O QUADRO E O EXTINTOR (29/12/2026): a mudança da jogadora numa peça, já validada (`HostResult.applyNaPeca`). Ausente = nada muda. */
+  applyNaPeca?: (mudar: (map: MapData) => MapData, sceneId?: string) => void
   /** A alavanca de porta ou de água foi puxada por uma jogadora: o aviso dela some, se é dos que somem (`regras/avisoDeUso.ts`). */
   applyUsoDoAviso?: (pinId: string, sceneId?: string) => void
   /**
@@ -156,6 +159,8 @@ export interface HostBridgeDeps {
    * jogador lê "O mestre disse não".
    */
   unlockAndOpenDoor?: (wallId: string, sceneId?: string) => void
+  /** AS CASAS DA CIDADE (P31): quais o mestre abriu, e o que os botões do aviso da batida fazem. Ausente = a batida não vira aviso. */
+  casas?: CasasNoApp
   /**
    * ESCONDER-SE: o "Deixar" do mestre liga "Oculto para jogadores" na ficha
    * `tokenId`, na cena `sceneId` (ausente = a aberta). Decisão do mestre: passo

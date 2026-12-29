@@ -3,6 +3,7 @@ import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, Sta
 import type { Trem } from '../types/mapa/trens'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
+import { pecaDeUsoDeCopia } from '../regras/pecaDeUsoDeCopia'
 import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
@@ -502,6 +503,15 @@ function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: st
   return new Map(antes.map((item, i) => [item.id, depois[i].id]))
 }
 
+/** A casa aberta da cidade aponta, na cópia, para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id). */
+function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>): MapData {
+  const { cidade } = copia
+  if (cidade?.abertas === undefined) return copia
+  const novo = (id: string): string => trocados.get(id) ?? id
+  const abertas = cidade.abertas.map((a) => ({ ...a, sala: novo(a.sala), ...(a.jaEstavam === undefined ? {} : { jaEstavam: a.jaEstavam.map(novo) }) }))
+  return { ...copia, cidade: { ...cidade, abertas } }
+}
+
 /** O trem como nasce numa cena copiada. */
 function tremSemMapaDeDentro({ dentro: _cena, ...trem }: Trem): Trem {
   return trem.vagoes.some((v) => v.sala !== undefined) ? { ...trem, vagoes: trem.vagoes.map(({ sala: _sala, ...v }) => v) } : trem
@@ -559,7 +569,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   // O que se colhe vem como no Ctrl+D (`objetoDeCopia`): a lista e as regras, e ninguém colheu na cópia ainda.
   const props = map.props.map((prop) => {
     const copy = comPlantaNaCasaNova(cloneProp(prop, NO_OFFSET), prop.planta, regionIds)
-    return copy.colheita === undefined ? copy : { ...copy, colheita: colheitaReposta(copy.colheita) }
+    return pecaDeUsoDeCopia(copy.colheita === undefined ? copy : { ...copy, colheita: colheitaReposta(copy.colheita) })
   })
   // O pino de uma escada que leva a outro andar NÃO vem: solto, ele não leva a
   // lugar nenhum, e com o `escadaId` da escada original (a cópia ganhou id
@@ -599,7 +609,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     lockedLayers: [...map.lockedLayers],
     scale: { ...map.scale },
   }
-  return comIdsNovos(copia, {
+  const tabelas = {
     region: regionIds,
     wall: idsTrocados(map.walls, walls),
     prop: idsTrocados(map.props, props),
@@ -607,5 +617,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
     token: copiaDaFicha,
     drawing: drawingIds,
     pin: idsTrocados(pinosQueVem, pins),
-  })
+  }
+  const soDaCena = [idsTrocados(map.stairs, copia.stairs), idsTrocados(map.floor, copia.floor), idsTrocados(map.lines, copia.lines), idsTrocados(map.markers, copia.markers), idsTrocados(map.concealZones, copia.concealZones)]
+  return comAsCasasDaCopia(comIdsNovos(copia, tabelas), new Map([...Object.values(tabelas), ...soDaCena].flatMap((tabela) => [...tabela])))
 }

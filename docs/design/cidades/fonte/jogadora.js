@@ -1,14 +1,13 @@
 /**
  * A TELA DA JOGADORA: a ficha dela andando e a névoa por cima. Tudo o que se pinta aqui sai do pacote de
- * `vistaDaJogadora`; a cidade do mestre só é consultada para o passo (o que segura a ficha), como o mestre faria.
+ * `vistaDaJogadora`, que a conta faz no lugar do mestre; daqui só sai onde a ficha está. O passo não espera a conta: a
+ * página tem a malha do que segura a ficha.
  */
 import { dentroDoContorno, entre } from './contas.js'
-import { linhaDaRua } from './cidade.js'
-import { caixasMudadas, cenaDaJogadora, quintaisDoEstado } from './cena.js'
-import { andar, caminhoAte, lugarLivre, semMemoria, vistaDaJogadora } from './vista.js'
+import { INTERVALO_DOS_BARCOS, andarNaMalha, caminhoNaMalha } from './vista.js'
 
-/** Pixels da névoa por quadrado: a beira é macia, não precisa de mais. */
-const PONTOS = 4
+/** Pixels da névoa por quadrado: a beira é macia, não precisa de mais. No mapa grande, menos: são quatro telas do tamanho dele. */
+const pontosDaNevoa = (lado) => (lado > 520 ? 2 : 4)
 const TEMPO_DO_PASSO = 125
 const TEMPO_DA_NEVOA = 180
 const ESCURO = '#0c0c0e'
@@ -18,57 +17,115 @@ const TINTA_DA_FICHA = '#5fb0a8'
 
 const RUMOS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] }
 
-export function criarJogadora({ aoVer, aoMudar, dizer }) {
+export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   const tela = () => document.createElement('canvas').getContext('2d')
   const [explorado, velha, nevoa, mistura] = [tela(), tela(), tela(), tela()]
-  let estado = null
+  let PONTOS = 4
+  let mapa = null
+  /** O que segura o passo e o chão que ela já viu. */
+  let malha = null
+  let pisado = new Set()
   let ficha = null
-  let memoria = semMemoria()
   let pacote = null
-  let cena = null
+  /** Sobe a cada entrada e saída: resposta de uma visita que acabou não vale. */
+  let visita = 0
+  let olhando = false
+  let olharDeNovo = false
   let de = null
   let passo = 0
   let mudouANevoa = 0
   let caminho = []
   const teclas = new Set()
+  /** Os barcos à vista, de um instante a outro, e se a pergunta seguinte já saiu. */
+  let vistos = { t: -1, barcos: [] }
+  let perguntando = false
 
-  return { entrar, sair, tecla, tocar, quadro, onde, desenhar }
+  return { entrar, sair, irEmbora, tecla, tocar, quadro, onde, desenhar, barcos, chegou: () => pacote !== null }
 
   /** Entra (ou volta) com a cidade de agora; a ficha fica onde estava, se o lugar ainda está livre. Outra cidade, outra memória. */
-  function entrar(novo) {
-    const mesmoMapa = estado && estado.semente === novo.semente && estado.largura === novo.largura && estado.altura === novo.altura
-    estado = novo
-    if (!mesmoMapa) {
-      for (const c of [explorado, velha, nevoa, mistura]) Object.assign(c.canvas, { width: novo.largura * PONTOS, height: novo.altura * PONTOS })
-      memoria = semMemoria()
-      ficha = null
-    }
-    if (!ficha) {
-      const [x, y] = novo.pracas.length ? novo.pracas[0].p[0] : novo.ruas.length ? linhaDaRua(novo.ruas[0])[0] : [novo.largura / 2, novo.altura / 2]
-      ficha = lugarLivre(novo, x, y)
-    } else ficha = lugarLivre(novo, ficha.x, ficha.y)
-    de = null
-    cena = null
-    olhar()
-    velha.clearRect(0, 0, velha.canvas.width, velha.canvas.height)
-    velha.drawImage(nevoa.canvas, 0, 0)
-    return ficha
+  function entrar(estado, pronto) {
+    visita += 1
+    const minha = visita
+    olhando = false
+    olharDeNovo = false
+    const versao = novaVersao()
+    conta.entrar(estado, { versao }, (r) => {
+      if (minha !== visita) return
+      if (r.erro) {
+        dizer('Não deu para abrir a tela dela nesta cidade. Volte com o botão ou com Esc.')
+        return
+      }
+      if (r.outroMapa || !mapa) {
+        mapa = { largura: r.largura, altura: r.altura }
+        PONTOS = pontosDaNevoa(Math.max(r.largura, r.altura))
+        for (const c of [explorado, velha, nevoa, mistura]) Object.assign(c.canvas, { width: r.largura * PONTOS, height: r.altura * PONTOS })
+        pisado = new Set()
+      }
+      malha = r.malha
+      ficha = r.ficha
+      de = null
+      receber(r, versao)
+      velha.globalCompositeOperation = 'copy'
+      velha.drawImage(nevoa.canvas, 0, 0)
+      pronto(ficha)
+    })
   }
 
   function sair() {
     teclas.clear()
     caminho = []
   }
+  function irEmbora() {
+    sair()
+    visita += 1
+    pacote = null
+    vistos = { t: -1, barcos: [] }
+    perguntando = false
+  }
 
+  /** Os barcos que ela vê no segundo `t`. A conta só responde pelos que estão à vista; entre duas respostas eles deslizam. */
+  function barcos(t) {
+    if (!pacote || !pacote.agua) return []
+    if (!perguntando && (t < vistos.t || t - vistos.t >= INTERVALO_DOS_BARCOS * 0.8)) {
+      perguntando = true
+      const minha = visita
+      conta.barcos({ ficha, t }, (r) => {
+        if (minha !== visita) return
+        perguntando = false
+        vistos = { t, barcos: r.barcos || [] }
+        aoMudar()
+      })
+    }
+    const k = entre((t - vistos.t) / INTERVALO_DOS_BARCOS, 0, 1.4)
+    return vistos.barcos.map(({ peca, de: a, ate: b }) => ({ peca, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, giro: a.giro + Math.atan2(Math.sin(b.giro - a.giro), Math.cos(b.giro - a.giro)) * k, anda: a.anda }))
+  }
+
+  /** Pergunta à conta o que ela vê daqui. Uma pergunta por vez: andando depressa, só o lugar de agora interessa. */
   function olhar() {
-    const r = vistaDaJogadora(estado, ficha, memoria, { enfeites: quintaisDoEstado(estado) })
-    memoria = r.memoria
+    if (olhando) {
+      olharDeNovo = true
+      return
+    }
+    olhando = true
+    const minha = visita
+    const versao = novaVersao()
+    conta.olhar({ ficha, versao }, (r) => {
+      if (minha !== visita) return
+      olhando = false
+      if (!r.erro) receber(r, versao)
+      if (olharDeNovo) {
+        olharDeNovo = false
+        olhar()
+      }
+    })
+  }
+
+  function receber(r, versao) {
     pacote = r.pacote
+    for (const q of r.pisou) pisado.add(q)
     refazerNevoa()
-    const antes = cena
-    cena = cenaDaJogadora(pacote, estado.largura, estado.altura)
-    const mudou = antes && caixasMudadas(antes, cena)
-    if (!mudou || mudou.length) aoVer(cena, mudou)
+    aoVer(mapa, r, versao)
+    aoMudar()
   }
 
   function refazerNevoa() {
@@ -117,11 +174,12 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
 
   /** Um clique: casa responde que está trancada (qualquer casa); chão conhecido leva a ficha até lá. */
   function tocar(x, y) {
+    if (!pacote) return
     if (pacote.telhados.some((t) => dentroDoContorno(t.cantos, x, y))) {
       dizer('Trancada.')
       return
     }
-    const rota = caminhoAte(estado, memoria, ficha, x, y)
+    const rota = caminhoNaMalha(malha, pisado, ficha, x, y)
     if (!rota) {
       dizer('Ela não consegue ir até aí.')
       return
@@ -132,15 +190,16 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
 
   /** Um quadro da ficha: devolve se ainda há movimento. */
   function quadro(agora) {
+    if (!pacote) return false
     if (de && agora - passo >= TEMPO_DO_PASSO) de = null
     if (!de) {
       const antes = ficha
       if (teclas.size) {
         const [dx, dy] = [...teclas].reduce((s, t) => [s[0] + RUMOS[t][0], s[1] + RUMOS[t][1]], [0, 0]).map((v) => entre(v, -1, 1))
-        ficha = andar(estado, ficha, dx, dy)
+        ficha = andarNaMalha(malha, ficha, dx, dy)
         // Encostou numa parede na diagonal: desliza pelo lado que estiver livre.
-        if (ficha === antes && dx && dy) ficha = andar(estado, ficha, dx, 0)
-        if (ficha === antes && dx && dy) ficha = andar(estado, ficha, 0, dy)
+        if (ficha === antes && dx && dy) ficha = andarNaMalha(malha, ficha, dx, 0)
+        if (ficha === antes && dx && dy) ficha = andarNaMalha(malha, ficha, 0, dy)
       } else if (caminho.length) ficha = caminho.shift()
       if (ficha.x !== antes.x || ficha.y !== antes.y) {
         de = antes
@@ -171,11 +230,11 @@ export function criarJogadora({ aoVer, aoMudar, dizer }) {
       nuvem = mistura.canvas
     }
     ctx.imageSmoothingQuality = 'medium'
-    ctx.drawImage(nuvem, -x * escala, -y * escala, estado.largura * escala, estado.altura * escala)
+    ctx.drawImage(nuvem, -x * escala, -y * escala, mapa.largura * escala, mapa.altura * escala)
     // A beira esticada da névoa deixava um fio claro no fim do mapa.
     ctx.strokeStyle = ESCURO
     ctx.lineWidth = 4
-    ctx.strokeRect(-x * escala, -y * escala, estado.largura * escala, estado.altura * escala)
+    ctx.strokeRect(-x * escala, -y * escala, mapa.largura * escala, mapa.altura * escala)
 
     const p = onde(agora)
     const [px, py, r] = [(p.x - x) * escala, (p.y - y) * escala, Math.max(5, 0.42 * escala)]

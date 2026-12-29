@@ -1,5 +1,5 @@
 import type { AlquimiaDoGrupo } from '../../regras/alquimia/grupo'
-import type { AreaTriggerKind, HazardKind, TokenContract } from '../../types/map'
+import type { AreaTriggerKind, HazardKind, MapData, TokenContract } from '../../types/map'
 import { type MovimentoDeCabine } from '../../lib/cabine'
 import { type AbaloContagem } from '../../lib/abalo'
 import { type HostDiceRoll } from '../../lib/dice'
@@ -53,6 +53,11 @@ export interface HostResult {
   colheitaFeita?: { chave: string; texto: string }
   /** A GRADE, A JAULA E O PORTÃO: a peça que a mão dela moveu; o integrador troca no mapa, difunde e avisa o mestre. */
   applyPassagem?: AppliedPassagem
+  /**
+   * O QUADRO E O EXTINTOR (29/12/2026): a mudança dela numa peça do mapa, já conferida. Pura e reaplicável, fora do Ctrl+Z do mestre
+   * como a porta. O integrador aplica, difunde e, com `aviso`, conta ao mestre.
+   */
+  applyNaPeca?: { sceneId?: string; mudar: (map: MapData) => MapData; aviso?: string }
   /** CASSINO: alguém sentou ou levantou de uma máquina; a ponte manda as telas, com ela acesa ou apagada. */
   acesasMudaram?: true
   /** A recusa mudou a tela de quem pediu (a parede em que ela esbarrou apareceu, `movimentoNaSessao.ts`): a ponte manda as telas. */
@@ -102,6 +107,8 @@ export interface HostResult {
   myNotesChanged?: true
   /** Pedido da porta trancada válido: o integrador pergunta ao mestre. */
   doorRequest?: DoorRequest
+  /** Uma jogadora bateu na porta de uma casa da cidade: o integrador avisa o mestre. Ela não recebe nada. */
+  batidaNaCasa?: BatidaNaCasa
   /** Pedido de esconder-se válido: o integrador pergunta ao mestre. */
   hideRequest?: HideRequest
   /** "Deixar" do esconder-se: o integrador esconde a ficha ANTES do broadcast. */
@@ -580,4 +587,15 @@ export type PlayerNoteDelivery = 'sent' | 'queued' | null
 export interface PinClueState {
   received: string[]
   read: string[]
+}
+
+/** A batida na porta de uma casa da cidade (P31). `casa` = o número dela no mapa do mestre: nunca sai do lado dele. */
+export interface BatidaNaCasa {
+  playerId: string
+  /** O nome da ficha que bateu. */
+  quem: string
+  mapaId: string
+  casa: number
+  /** O nome da cena, só quando o mestre está olhando outra. */
+  cena?: string
 }

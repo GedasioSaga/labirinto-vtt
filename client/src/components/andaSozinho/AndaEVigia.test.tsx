@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { guardAlerts } from '../../lib/npcWatch'
 import { useMapStore } from '../../stores/mapStore'
 import type { Token } from '../../types/map'
 import { AndaEVigia } from './AndaEVigia'
@@ -90,19 +91,25 @@ it('abre na que vale: com as três, o dia dele; a patrulha diz que está guardad
   expect(ficha()?.vida).toEqual(COM_TUDO.vida)
 })
 
-it('"Fazer correr atrás" dá o jeito Guarda, mostra que a Furtividade falta e a liga ali; sozinho ele não a liga', () => {
-  abrir({ ...RUI, vigia: { direcao: 0, abertura: 90, alcance: 6 } })
+it('"Fazer correr atrás" dá o jeito Guarda, cala a vigia, mostra que a Furtividade falta e a liga ali; sozinho ele não a liga', () => {
+  const VIGIA = { direcao: 0, abertura: 90, alcance: 6 }
+  abrir({ ...RUI, vigia: VIGIA })
   expect(aberta()).toBe('Patrulha')
+  const comABia = () => ({ ...useMapStore.getState().map, tokens: [...useMapStore.getState().map.tokens, { ...RUI, id: 'bia', npc: undefined, x: RUI.x + 64 }] })
+  expect(guardAlerts(comABia(), new Set(['bia'])).get('rui')).toBe('!')
   act(() => botao('Fazer correr atrás')?.click())
+  // O Guarda põe a marca dele: a da vigia junto daria "!" e "?" na mesma ficha.
+  expect(guardAlerts(comABia(), new Set(['bia'])).size).toBe(0)
+  expect(ficha()?.vigia).toEqual(VIGIA)
 
   expect(ficha()?.vida?.jeito).toBe('guarda')
   expect(aberta()).toBe('O dia dele')
   expect(document.activeElement?.textContent).toBe('Corre atrás')
   expect(useMapStore.getState().map.vidaDaCena?.furtividade).toBeUndefined()
-  expect(avisos()).toEqual(['Só vale com a Furtividade ligada. Sem ela, este guarda só avisa você.'])
+  expect(avisos()).toEqual(['Só vale com a Furtividade ligada. Sem ela, este guarda só avisa você.', 'A vigia está calada: quem manda é o Guarda.'])
 
   act(() => botao('Ligar a Furtividade')?.click())
   expect(useMapStore.getState().map.vidaDaCena?.furtividade?.ligada).toBe(true)
-  expect(avisos()).toEqual([])
+  expect(avisos()).toEqual(['A vigia está calada: quem manda é o Guarda.'])
   expect(botao('Fazer correr atrás')).toBeUndefined()
 })

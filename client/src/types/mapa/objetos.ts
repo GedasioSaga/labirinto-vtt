@@ -94,6 +94,8 @@ export interface AberturaDoObjeto {
    * objeto (os de antes de 16/11/2026), sem linha de migração.
    */
   pegadaDeAntes?: { width: number; height: number }
+  /** O gaveteiro e o armário de evidências ficam desenhados abertos (29/12/2026): a versão de antes, para o "Fechar e repor". */
+  versaoDeAntes?: string
 }
 
 /**
@@ -127,6 +129,13 @@ export interface ConteudoDoObjeto {
    * o jogador recebe só qual tela abrir e a dica.
    */
   fechadura?: Fechadura
+  /**
+   * "GUARDA ITENS" DESLIGADO (29/12/2026), só no gaveteiro, no armário de evidências e na mesa de escritório: o mestre desligou
+   * sem perder a lista. Ausente = guarda. Grava o formato 36.
+   */
+  naoGuarda?: true
+  /** ABRE COM (29/12/2026), só no que se abre: o nome do item que serve de chave, como na porta. Ausente = sem chave. Só do mestre. Grava o formato 36. */
+  abreCom?: string
 }
 
 /** A luz que sai do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`): nasce no meio dele e anda com ele. */
@@ -334,6 +343,16 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   abreEFecha?: import('./abreEFecha').AbreEFecha
   /** Campo de FIO, só no recorte do jogador: a peça que ele vê abre e fecha. A leitura do disco o descarta. */
   passagemNaTela?: import('./abreEFecha').PassagemNaTela
+  /** O QUADRO DE INVESTIGAÇÃO (29/12/2026, `./quadro.ts`): o que o mestre prendeu. Ausente = enfeite. SÓ DO MESTRE. Grava o formato 36. */
+  quadro?: import('./quadro').QuadroDaPeca
+  /** Campo de FIO, só no recorte do jogador: este quadro se olha. Igual com nada ou com vinte coisas presas. A leitura do disco o descarta. */
+  quadroNaTela?: true
+  /** O EXTINTOR QUE APAGA (29/12/2026, `./quadro.ts`). Ausente = enfeite. Só do mestre. Grava o formato 36. */
+  extintor?: import('./quadro').ExtintorDaPeca
+  /** Campo de FIO, só no recorte do jogador: este extintor ainda apaga. A leitura do disco o descarta. */
+  extintorNaTela?: true
+  /** A PLACA DE PRESSÃO (29/12/2026, `./placa.ts`): as escolhas do mestre. Ausente = só enfeite. O estado é a `mobiliaVersao`. Nunca vai à jogadora. Grava o formato 37. */
+  placa?: import('./placa').PlacaDePressao
   /** "DAQUI SE PILOTA" (V2 dos veículos, 26/12/2026): o timão, o painel, no mapa de dentro. Só do mestre: a página sabe pelo aviso do volante. */
   comando?: true
   /** AVISO DE QUE DÁ PARA USAR (23/12/2026, `./avisoDeUso.ts`), só do objeto que se aciona. Ausente = segue a cena. Só do mestre. */
@@ -549,6 +568,8 @@ export interface DetectorDoObjeto {
   luz?: number
   /** De 0 (sem apito) a 1. */
   som?: number
+  /** SÓ APITA COM METAL (29/12/2026): quem decide é o mestre, pela mochila de quem passou. Ausente = apita para todos. Grava o formato 36. */
+  soMetal?: true
 }
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */

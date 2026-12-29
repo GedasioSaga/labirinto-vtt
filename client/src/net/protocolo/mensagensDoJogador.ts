@@ -31,6 +31,7 @@ import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
+import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { BalcaoFalarMessage, BalcaoVenderMessage } from '../protocoloDoBalcao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
@@ -392,6 +393,15 @@ export interface DoorRequestMessage {
   wallId: string
   how: DoorRequestHow
   texto?: string
+}
+
+/**
+ * CASA DA CIDADE (P31): a jogadora tocou numa casa fechada e leu "Trancada". `casa` = o lugar dela no mapa, o mesmo que a
+ * tela já tem. O host confere e avisa o mestre; ela não recebe resposta nenhuma. Aditiva pelo mesmo critério.
+ */
+export interface CasaBaterMessage {
+  type: 'casa.bater'
+  casa: string
 }
 
 /**
@@ -798,6 +808,7 @@ export type PlayerMessage =
   | DestinationMessage
   | DoorToggleMessage
   | DoorRequestMessage
+  | CasaBaterMessage
   | DoorUseKeyMessage
   | DoorBarMessage
   | PinBarMessage
@@ -813,6 +824,8 @@ export type PlayerMessage =
   | ColheitaPlayerMessage
   // A GRADE, A JAULA E O PORTÃO (26/12/2026): encostada, abrir e fechar (`protocoloDaPassagem.ts`).
   | PassagemPlayerMessage
+  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026): encostada, olhar, prender e usar (`protocoloDasPecasDeUso.ts`).
+  | PecaDeUsoPlayerMessage
   // O VOLANTE (26/12/2026): dirigir, pedir o lugar, passar, responder e largar (`protocoloDoVolante.ts`).
   | VolantePlayerMessage
   | ItemAcenderMessage

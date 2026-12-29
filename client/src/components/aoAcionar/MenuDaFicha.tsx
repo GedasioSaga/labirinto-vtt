@@ -6,8 +6,9 @@
  * - escolher fecha e executa; Esc e o clique fora fecham, e o foco volta ao botão; Tab fecha e segue adiante;
  * - a caixa fica no fluxo da seção, logo embaixo do botão (`aoAcionar.css`): por cima, a borda da seção a cortava.
  */
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyboardEventDoReact, type ReactNode } from 'react'
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as KeyboardEventDoReact, type ReactNode } from 'react'
 import { IconeDoLivro, type NomeDoIcone } from '../livro/icones'
+import type { AoClicar } from '../livro/irPara'
 
 export interface ItemDoMenu {
   id: string
@@ -16,6 +17,8 @@ export interface ItemDoMenu {
   detalhe?: string
   /** Indisponível agora: esmaecido, pulado pelas setas, com o motivo no `detalhe`. */
   indisponivel?: boolean
+  /** O botão que leva aonde o motivo manda ir: um item do menu, logo embaixo do indisponível, que as setas alcançam. */
+  ir?: { rotulo: string; onClick: AoClicar }
   onEscolher: () => void
 }
 
@@ -96,21 +99,35 @@ export function MenuDaFicha({ rotulo, icone, itens, titulo }: MenuDaFichaProps) 
         <div ref={caixa} id={`${ids}-menu`} className="lb-menu-da-ficha__caixa" role="menu" aria-label={rotulo} onKeyDown={teclar}>
           {titulo !== undefined && <p className="lb-menu-da-ficha__titulo">{titulo}</p>}
           {itens.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitem"
-              className="lb-menu-da-ficha__item"
-              aria-disabled={item.indisponivel === true ? 'true' : undefined}
-              onClick={() => {
-                if (item.indisponivel === true) return
-                fechar(true)
-                item.onEscolher()
-              }}
-            >
-              <span>{item.rotulo}</span>
-              {item.detalhe !== undefined && <small>{item.detalhe}</small>}
-            </button>
+            <Fragment key={item.id}>
+              <button
+                type="button"
+                role="menuitem"
+                className="lb-menu-da-ficha__item"
+                aria-disabled={item.indisponivel === true ? 'true' : undefined}
+                onClick={() => {
+                  if (item.indisponivel === true) return
+                  fechar(true)
+                  item.onEscolher()
+                }}
+              >
+                <span>{item.rotulo}</span>
+                {item.detalhe !== undefined && <small>{item.detalhe}</small>}
+              </button>
+              {item.ir !== undefined && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="lb-menu-da-ficha__item lb-menu-da-ficha__ir"
+                  onClick={(evento) => {
+                    fechar(false)
+                    item.ir?.onClick(evento)
+                  }}
+                >
+                  {item.ir.rotulo}
+                </button>
+              )}
+            </Fragment>
           ))}
         </div>
       )}

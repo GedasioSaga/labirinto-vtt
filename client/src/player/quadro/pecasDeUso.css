@@ -1,0 +1,8 @@
+/* O QUADRO E O EXTINTOR: o botão e o recado são os do "Colher" (`colheitaDaJogadora.css`). Com outro botão no mesmo lugar, um embaixo do outro. */
+:root:has(.lb-colheita-dela:not(.lb-peca-dela) > :is(.lb-colheita-dela__bt, .lb-colheita-dela__cartao)) .lb-peca-dela {
+  margin-top: 64px;
+}
+
+:root:has(.lb-colheita-dela:not(.lb-passagem-dela, .lb-peca-dela) > :is(.lb-colheita-dela__bt, .lb-colheita-dela__cartao)):has(.lb-passagem-dela > .lb-colheita-dela__bt) .lb-peca-dela {
+  margin-top: 128px;
+}
