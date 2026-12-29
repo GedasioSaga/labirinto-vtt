@@ -3,6 +3,7 @@
  * o mestre mandou, e os três pedidos. A página não decide nada: a lista, o que entrou na mochila e o "acabou" vêm prontos.
  */
 import type { PlayerMessage } from '../../net/protocol'
+import type { FichaRecusada } from '../../net/protocolo/fichaRecusada'
 import { parseColheitaHostMessage, type RecusaNaColheita } from '../../net/protocoloDaColheita'
 import type { ItemNaVista, VistaDaColheita } from '../../regras/colheita/vista'
 import type { PlayerConnection } from './contrato'
@@ -14,7 +15,7 @@ const ESPERA_DA_RESPOSTA_MS = 4000
 /** O último recado. `n` cresce a cada um: a tela o mostra uma vez por número. */
 export interface AvisoDaColheita {
   readonly n: number
-  readonly recado: { readonly recusa: RecusaNaColheita } | { readonly levou: readonly ItemNaVista[]; readonly sobrou: boolean }
+  readonly recado: { readonly recusa: RecusaNaColheita | FichaRecusada } | { readonly levou: readonly ItemNaVista[]; readonly sobrou: boolean }
 }
 
 export interface ColheitaDaPagina {
@@ -56,7 +57,7 @@ export function criarColheitaNaConexao(ctx: ContextoDaColheitaNaConexao): { desp
       const pedida = esperando?.propId === msg.propId
       if (pedida) esperando = null
       if (msg.type === 'colheita.recusado') {
-        ctx.setState({ colheita: { aviso: avisar({ recusa: msg.motivo }) } })
+        ctx.setState({ colheita: { aviso: avisar({ recusa: msg.fichaRecusada === true ? 'ficha_recusada' : msg.motivo }) } })
         return
       }
       // A lista de um objeto que ela já fechou não reabre a tela.

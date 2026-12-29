@@ -56,7 +56,7 @@ import {
   linhaAtualizada,
   partesDosLembretes,
 } from './cena'
-import { mexerNaFicha, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from './naMesa'
+import { mexerNaFicha, quemSaiuSemAsBatidas, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from './naMesa'
 import type { AceitesDoPedido } from '../../lib/batalha/requisitos/ajuda'
 import { nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
 import type { Personagem } from '../../lib/personagem'
@@ -376,7 +376,7 @@ export function criarGolpe(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBata
       }
       const atual = cenaDe(sceneKey) ?? cena
       // Kit magnético (E2): o que os acumuladores com "só em" ou teto fizeram neste alvo vai no fim da linha do golpe.
-      const textos = comNoFim(comAsNotas(textosDoGolpe(novo, nomeDoToken), rastreado.notas), textoDosQueSairam(caidos?.nomes ?? []))
+      const textos = comNoFim(comAsNotas(textosDoGolpe(novo, nomeDoToken), rastreado.notas), textoDosQueSairam(caidos?.nomes ?? []), quemSaiuSemAsBatidas(caidos?.partes ?? [], novo))
       const registro = comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textos, partes), turnos.golpes, novo, nomeDoToken)
       gravarCena(sceneKey, { ...atual, turnos: novos, registro, efeitos: comEfeitos(atual.efeitos, efeitos), turnosRev: atual.turnosRev + 1 })
       avisarQuemCaiu(sceneKey, autor)

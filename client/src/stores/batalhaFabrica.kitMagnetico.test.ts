@@ -317,6 +317,67 @@ describe('3. Repulsão e Atração: empurra e puxa 2, colisão 10, vantagem no p
     expect(previaDoMover(mover, quemUsa, alvo, comoATelaDela(inteiro), [quemUsa, alvo])).toBe('Goblin: empurrado 2 casas (pode mudar)')
   })
 
+  it('o empurrão que não anda diz a mesma frase contra a parede, a borda e outra ficha; o choque com a ficha que a jogadora não vê não entra na linha dela, também na comprida', () => {
+    const { goblin } = goblinArmado()
+    const empurrar = (casas: Record<string, Casa>, paredes: readonly Casa[] = [], nomeDaTecnica?: string) => {
+      const { vagn, kit } = vagnComOKit()
+      const repulsao = cartaoDo(kit, 'repulsaoViolenta')
+      const doVagn = nomeDaTecnica === undefined ? vagn : { ...vagn, abas: { ...vagn.abas, [ABA_DAS_TECNICAS]: (vagn.abas[ABA_DAS_TECNICAS] ?? []).map((cartao) => (cartao.id === repulsao.id ? { ...cartao, nome: nomeDaTecnica } : cartao)) } }
+      const b = batalhaNoMapa([{ ficha: doVagn, lado: 'a' }, { ficha: goblin, lado: 'b' }, ...(casas.Orc === undefined ? [] : [{ ficha: orc(), lado: 'b' as const }])], casas, paredes)
+      const vez = naVezDe(b, 'Vagn')
+      b.fila.push(5)
+      expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, repulsao, ['Goblin']))).toBe(true)
+      /** A linha do golpe para a jogadora que tem `naTela` na tela. */
+      const jogadora = (naTela: readonly string[]): string =>
+        registroParaJogador(cena(b.loja).registro, { playerId: 'jogador_1', minhaVez: false, tokensNoRecorte: new Set(naTela.map(b.token)), personagensVisiveis: new Set([vagn.id, goblin.id]), npcs: new Set() }).find((linha) => linha.texto.includes('Vagn usa'))?.texto ?? ''
+      return { nome: repulsao.nome, mestre: cena(b.loja).registro.find((linha) => linha.texto.includes('Vagn usa'))?.texto ?? '', jogadora }
+    }
+    const vagnEGoblin = { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 } }
+    const naBorda = { Vagn: { col: LADO - 2, row: 5 }, Goblin: { col: LADO - 1, row: 5 } }
+    const parados = { parede: empurrar(vagnEGoblin, [{ col: 7, row: 5 }]), borda: empurrar(naBorda), ficha: empurrar({ ...vagnEGoblin, Orc: { col: 7, row: 5 } }) }
+    for (const [onde, { mestre, jogadora }] of Object.entries(parados)) {
+      for (const texto of [mestre, jogadora(['Vagn', 'Goblin'])]) {
+        expect.soft(texto, onde).toContain('não saiu do lugar')
+        expect.soft(texto, onde).not.toContain('não tinha')
+      }
+    }
+
+    const choque = 'Goblin e Orc se chocam: 10 em cada'
+    const comOOrc = { ...vagnEGoblin, Orc: { col: 8, row: 5 } }
+    const curta = empurrar(comOOrc)
+    expect(curta.mestre).toContain(`empurrado 1 casa; ${choque}`)
+    expect(curta.jogadora(['Vagn', 'Goblin', 'Orc']), 'à vista').toBe(curta.mestre)
+    const semOChoque = curta.mestre.replace(`; ${choque}`, '')
+    expect(curta.jogadora(['Vagn', 'Goblin'])).toBe(semOChoque)
+    const nomeComprido = curta.nome.padEnd(curta.nome.length + 195 - semOChoque.length, 'a')
+    const comprida = empurrar(comOOrc, [], nomeComprido)
+    expect(comprida.mestre.endsWith('…'), 'a do mestre passa do teto').toBe(true)
+    expect(comprida.jogadora(['Vagn', 'Goblin'])).toBe(semOChoque.replace(curta.nome, nomeComprido))
+  })
+
+  it('o invocado que o choque derruba já saiu de toda tela: a linha diz isso à dona e a quem é do lado dela, e a mais ninguém', () => {
+    const { vagn, kit } = vagnComOKit()
+    const { goblin } = goblinArmado()
+    const lobo = ficha('Lobo', { ...ATRIBUTOS, agilidade: 5 }, { hp: 10, sp: 0, escudo: 0 }, {})
+    const b = batalhaNoMapa([{ ficha: vagn, lado: 'a' }, { ficha: goblin, lado: 'b' }, { ficha: lobo, lado: 'b' }], { Vagn: { col: 5, row: 5 }, Goblin: { col: 6, row: 5 }, Lobo: { col: 8, row: 5 } })
+    const vez = naVezDe(b, 'Vagn')
+    const antes = cena(b.loja)
+    const [doLobo, doGoblin, doVagn] = ['Lobo', 'Goblin', 'Vagn'].map((nome) => antes.turnos.cartas.find((carta) => carta.tokenId === b.token(nome)))
+    if (doLobo === undefined || doLobo.personagemId === null || doGoblin === undefined || doGoblin.personagemId === null || doVagn === undefined || doVagn.personagemId === null) throw new Error('sem a carta de alguém')
+    const invocado = { tokenId: doLobo.tokenId, personagemId: doLobo.personagemId, donoTokenId: doGoblin.tokenId, donoPersonagemId: doGoblin.personagemId, cartaoId: 'lobos', opcao: 'lobos', ultra: false, nome: 'Lobo', blocos: 0, dano: 0, pedidoId: 'pedido', linhaDoPedido: 'linha', linhaId: 'linha' }
+    b.loja.setState({ cenas: { [CENA]: { ...antes, turnos: { ...antes.turnos, cartas: antes.turnos.cartas.filter((carta) => carta !== doLobo), invocados: [invocado] } } } })
+    b.fila.push(5)
+    expect(b.loja.getState().agir(CENA, MESTRE, vez, usar(b, cartaoDo(kit, 'repulsaoViolenta'), ['Goblin']))).toBe(true)
+    expect(cena(b.loja).turnos.invocados, 'o Lobo saiu na mesma ação').toEqual([])
+    /** A linha para quem tem esta ficha (ou é aliada dela); o Lobo, que já saiu do mapa, não está na tela de ninguém. */
+    const paraQuemTem = (personagemId: string): string =>
+      registroParaJogador(cena(b.loja).registro, { playerId: 'jogador_1', minhaVez: false, tokensNoRecorte: new Set(['Vagn', 'Goblin'].map(b.token)), personagensVisiveis: new Set([personagemId]), npcs: new Set() }).map((linha) => linha.texto).join('\n')
+    expect(paraQuemTem(doGoblin.personagemId), 'a dona').toMatch(/empurrado 1 casa; Goblin e Lobo se chocam: 10 em cada.* · Lobo saiu do mapa/)
+    const deOutroLado = paraQuemTem(doVagn.personagemId)
+    expect(deOutroLado).toContain('empurrado 1 casa')
+    expect(deOutroLado).not.toMatch(/Lobo|saiu do mapa/)
+  })
+
   it.each([['na mesa', false], ['fora dela na hora da resposta', true]])('o golpe de área que esperava o sim vale pela tela da jogadora (%s): a parede escondida não tira ninguém, a que ela vê tira', (_onde, saiu) => {
     const { vagn } = vagnComOKit()
     const { goblin } = goblinArmado()

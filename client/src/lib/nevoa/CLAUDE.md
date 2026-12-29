@@ -53,7 +53,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `chegadaDela.ts` (28/12/2026): `chaoDaChegada`, o mapa em que se procura a casa de uma ficha, só com as paredes da tela da
   dona naquele andar, e onde ela não pode ser posta: `cortada` (de um ponto a outro), `naSecreta` e `presa` (`espacoFechado.ts`). A casa cortada é pulada na
   procura (o `serve` de `gatherSpots`), nunca trocada depois; `casasJuntoDe` cuida de quem fica junto de outra ficha. Quem ocupa casa é quem está na
-  tela dela (`seenOnArrival` no host, `chaoNaTelaDela` nas stores). Passar por
+  tela dela (`seenOnArrival` no host, `chaoNaTelaDela` nas stores; `HostSession.chaoDaDona` só tem essas, sem escolha). Cada passageira de um veículo é procurada na tela da dona dela. Passar por
   um pino (também a bordo), Mandar para, Enviar para perto de, Desfazer, Trazer, Reunir, Viajar junto, desembarcar, descer do veículo e a saída do cômodo sem porta usam
   esta conta; ação nova que põe ficha em algum lugar também. Provas:
   `net/hostSession.mestreNaTelaDela.test.ts` e `net/hostSession.ajudanteViagem.test.ts`.

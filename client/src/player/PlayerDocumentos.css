@@ -298,6 +298,14 @@
   color: var(--lb-color-parchment-dim, #a2a09a);
 }
 
+/* Não ficou na lista: âmbar, a cor de quem pede atenção. A frase comprida quebra dentro do pé, sem empurrar o Fechar. */
+.pp-leitura__guardado--nao {
+  max-width: 46ch;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--lb-color-brass-bright, #f3ba66);
+}
+
 /* Os trechos da página (D5): lidos com o item, ou quantos ele não consegue ler. Some na hora enquanto a
    decifração anda e volta em 220 ms quando ela termina (a mesma volta da etiqueta do trecho). */
 .pp-leitura__estado {

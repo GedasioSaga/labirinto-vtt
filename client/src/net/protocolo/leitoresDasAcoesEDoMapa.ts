@@ -11,6 +11,7 @@ import { ESPERA_ONDE_MAX_LENGTH, isFimDaEsperaMotivo, type MinhaEspera } from '.
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, ehNumeroFinito as isFiniteNumber, isRecord } from '../../lib/fio/validar'
 import { type CallReplyMessage, type LaserMessage, type MarkPlaceRefusal, type MarkPlaceResultMessage, type RelayedLaserMessage, type RouteHostMessage, type TokenActionHostMessage, TRADE_CLOSED_RESULTS, type WaitHostMessage } from './mensagensDoMestre'
+import { lerFichaRecusada } from './fichaRecusada'
 import { isNoteTime, isRoomName, NAME_SUFFIX_ROOM } from './leitoresDosRecados'
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH, NOTE_MAX_LENGTH, REQ_ID_MAX_LENGTH, ROUTE_MAX_POINTS, ROUTE_MIN_POINTS } from './limitesDoProtocolo'
 import type { DestinationsMessage, DiceRolledMessage, TradeClosedMessage, TradeOfferMessage } from './mensagensDoJogador'
@@ -292,7 +293,7 @@ export function parseHostTradeMessage(value: unknown): TradeOfferMessage | Trade
   if (!isRecord(value) || !isBoundedString(value.offerId, 1, REQ_ID_MAX_LENGTH)) return null
   if (value.type === 'trade.closed') {
     const result = TRADE_CLOSED_RESULTS.find((known) => known === value.result)
-    return result === undefined ? null : { type: 'trade.closed', offerId: value.offerId, result }
+    return result === undefined ? null : { type: 'trade.closed', offerId: value.offerId, result, ...lerFichaRecusada(value) }
   }
   if (value.type !== 'trade.offer' || !isBoundedString(value.de, 1, TRADE_FROM_MAX_LENGTH)) return null
   if (!isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH)) return null

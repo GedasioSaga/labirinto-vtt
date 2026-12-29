@@ -41,7 +41,7 @@ import { chamarInvocadoPeloAtaque, primeiroGolpeDoInvocado } from '../formaPeloG
 import { saidasNoToken } from '../saidasNoToken'
 import type { BatalhaDaCena } from '../tipos'
 import { comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, nomeDoTokenNa, nomeDoBandoNa, partesDosLembretes } from '../cena'
-import { mexerNaFicha, type CuraDoItemNoAlvo, gastarMunicaoNaMesa, gastarItemNaMesa, gastarConsumivelNaMesa, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from '../naMesa'
+import { mexerNaFicha, type CuraDoItemNoAlvo, gastarMunicaoNaMesa, gastarItemNaMesa, gastarConsumivelNaMesa, quemSaiuSemAsBatidas, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from '../naMesa'
 import { armaNaMesa, gastarDoPenteNaMesa, recargaDepoisDoTiro } from '../recargaDoPente'
 import { arremessoDepoisDoAtaque } from '../arremessoNaMesa'
 import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
@@ -749,7 +749,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     const quemSaiu = textoDosQueSairam(caidos.nomes)
     if (golpe !== null) {
       // Fase 8: o gasto do item (`sobraDoItem`) vem por último, depois de quem saiu: o teto do registro não o come.
-      textos = textosDoGolpe(golpe, nomeDoToken, quemSaiu)
+      textos = textosDoGolpe(golpe, nomeDoToken, quemSaiu, quemSaiuSemAsBatidas(caidos.partes, golpe))
       tipo = pedido.tipo === 'habilidade' ? 'habilidade' : 'golpe'
     } else {
       let texto = pedido.tipo === 'concentrar' ? `${quemAge} concentrou (carga ${lancado.combate?.carga ?? 0}${lancado.acao === 'livre' ? ', sem gastar ação' : ''})` : `${quemAge} usou o contra-ataque para se mover`

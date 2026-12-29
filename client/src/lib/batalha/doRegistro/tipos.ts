@@ -331,6 +331,12 @@ export interface LinhaDoRegistro {
   texto: string
   /** B34: a mesma linha para quem não lê as fichas de `segredoDe` (`registroParaJogador`). Ausente = o `texto` serve a todos. */
   publico?: { texto: string; segredoDe: readonly string[] }
+  /**
+   * O CHOQUE COM A FICHA FORA DA VISTA (29/12/2026): a mesma linha (e o `publico` dela) sem os choques, para quem não tem na tela uma das
+   * `tokenIds` (o invocado que o choque tirou do mapa: para quem não é o dono nem aliado dele). Vai pronta, com o teto dela: cortar o trecho
+   * da linha já no teto mostraria que faltou algo. Ausente = ninguém bateu em ninguém.
+   */
+  semVista?: { tokenIds: readonly string[]; texto: string; publico?: string }
   /** Quem a linha toca, para o recorte do jogador. Vazio = a linha não fala de ninguém (regras). */
   envolve: { tokenIds: readonly string[]; personagemIds: readonly string[] }
   reversao: Reversao
@@ -338,8 +344,8 @@ export interface LinhaDoRegistro {
   desfeita?: { por: string; quando: number }
 }
 
-/** Os textos de uma linha: o inteiro e, quando difere, o de quem não lê todas as fichas. */
-export type TextosDaLinha = Pick<LinhaDoRegistro, 'texto' | 'publico'>
+/** Os textos de uma linha: o inteiro e, quando diferem, o de quem não lê todas as fichas e o de quem não vê todas. */
+export type TextosDaLinha = Pick<LinhaDoRegistro, 'texto' | 'publico' | 'semVista'>
 
 /** O HP (ou o Escudo) de uma ficha antes e depois da linha, com o nome que quem olha dá a ela (`regras/batalha/vidasNoRegistro.ts`). */
 export interface VidaNaLinha {

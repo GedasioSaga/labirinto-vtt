@@ -1,5 +1,7 @@
 import * as mapFactory from '../lib/mapFactory'
 import type { AppliedMove } from '../net/hostSession'
+import { salvarFichasJuntas } from '../net/playerChanges'
+import { listaDeNomes } from '../net/ponte/textosDaPonte'
 import { devolverPecasNoHost, mapaComMochilasDosBonecos } from '../net/puzzleNoHost'
 import type { PecaPosta } from '../puzzles/tipos'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
@@ -43,10 +45,13 @@ const DEVOLUCAO_DO_PUZZLE_TOAST_MS = 8_000
 
 /**
  * PUZZLES (P7 ligada à P6): as peças postas de um puzzle DESTA cena voltam a quem
- * as pôs, antes de o progresso recomeçar: a ficha de personagem pelo caminho de
- * sempre (`salvarPersonagem`), o boneco sem ficha pelo mapa, fora do Ctrl+Z do
- * mestre (como o progresso). A peça de quem não está mais na cena se perde, como
- * no jogo, e o mestre é avisado; recusar travaria o puzzle para sempre.
+ * as pôs, antes de o progresso recomeçar: as fichas de personagem numa gravação
+ * só, o boneco sem ficha pelo mapa, fora do Ctrl+Z do mestre (como o progresso).
+ * A peça de quem não está mais na cena se perde, como no jogo, e o mestre é
+ * avisado; recusar travaria o puzzle para sempre.
+ *
+ * As fichas vão primeiro. Com uma recusada pelo Lobby, lança, e nada mudou em
+ * lugar nenhum: quem chama não recomeça o puzzle e mostra a frase ao mestre.
  */
 export async function devolverPecasAQuemPos(_desafioId: string, pecas: readonly PecaPosta[]): Promise<void> {
   const devolvidas = devolverPecasNoHost({
@@ -55,12 +60,12 @@ export async function devolverPecasAQuemPos(_desafioId: string, pecas: readonly 
     pecas,
     novoId: () => crypto.randomUUID(),
   })
-  const avisos = [...devolvidas.avisos]
-  for (const personagem of devolvidas.personagens) {
-    if (!useAdventureStore.getState().salvarPersonagem(personagem)) avisos.push(`As peças de ${personagem.nome} não voltaram: a ficha não aceitou a gravação.`)
+  if (!salvarFichasJuntas(devolvidas.personagens)) {
+    const nomes = devolvidas.personagens.map(({ nome }) => nome)
+    throw new Error(`O Lobby não aceitou guardar as peças ${nomes.length === 1 ? 'na ficha' : 'nas fichas'} de ${listaDeNomes(nomes)}. Nada mudou: o puzzle segue como estava.`)
   }
   if (devolvidas.mochilasDosBonecos.length > 0) useMapStore.getState().applyPlayerChange((map) => mapaComMochilasDosBonecos(map, devolvidas.mochilasDosBonecos))
-  if (avisos.length > 0) useToastStore.getState().push('error', avisos.join(' '), DEVOLUCAO_DO_PUZZLE_TOAST_MS)
+  if (devolvidas.avisos.length > 0) useToastStore.getState().push('error', devolvidas.avisos.join(' '), DEVOLUCAO_DO_PUZZLE_TOAST_MS)
 }
 
 /**

@@ -1,5 +1,6 @@
 import type { ColheitaDoObjeto, ColheitaFeita, Prop } from '../../types/mapa/objetos'
 import { nomeDoObjeto } from '../automacao/nomes'
+import { TEXTO_DA_FICHA_RECUSADA } from '../fichaRecusada'
 import { nomeParaOMestre } from '../nomeDoVerbete'
 import type { ItemNaVista, VistaDaColheita } from './vista'
 
@@ -23,13 +24,14 @@ export function fraseDaVolta({ volta, para }: Pick<VistaDaColheita, 'volta' | 'p
   return `${acabou} ${volta === 1 ? 'Volta a dar amanhã.' : `Volta a dar em ${volta} dias.`}`
 }
 
-/** Por que ela não colheu. As chaves são as recusas do fio (`net/protocoloDaColheita.ts`). */
+/** Por que ela não colheu. As chaves são as recusas do fio (`net/protocoloDaColheita.ts`), mais a da ficha que o Lobby não aceitou. */
 const RECUSAS = {
   longe: 'Chegue mais perto, sem parede no meio, para colher.',
   parado: 'O mestre parou o jogo: espere para colher.',
   pausa: 'O jogo está em pausa: espere para colher.',
   batalha: 'Na batalha não dá para colher.',
   indisponivel: 'Não há mais o que colher aqui.',
+  ficha_recusada: TEXTO_DA_FICHA_RECUSADA,
 } as const
 
 export function textoDaRecusa(motivo: keyof typeof RECUSAS): string {

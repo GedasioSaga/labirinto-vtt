@@ -339,6 +339,8 @@ export interface ArrivingRider {
   size: number
   /** Ia EM CIMA do casco (não ao lado): o afastamento já vem na medida do casco que chega, e ele fica no casco. */
   noCasco?: true
+  /** O mestre o escondeu: senta depois dos outros (`vezDeSentar`), que não desviam dele. */
+  hidden?: true
 }
 
 /**
@@ -352,9 +354,10 @@ export function passageiroQueChega(rider: Token, vehicle: Token, grid: number, c
   const dy = rider.y - vehicle.y
   const casco = tokenSizeInSquares(vehicle)
   const numaCasaDele = Math.max(Math.abs(dx), Math.abs(dy)) < (casco * grid) / 2
-  if (!numaCasaDele && !overlapsSeated([{ point: vehicle, size: casco }], rider, tokenSizeInSquares(rider), grid)) return { dx, dy, size: chegada.tamanho }
+  const escondido: Pick<ArrivingRider, 'hidden'> = rider.hidden === true || rider.secret === true ? { hidden: true } : {}
+  if (!numaCasaDele && !overlapsSeated([{ point: vehicle, size: casco }], rider, tokenSizeInSquares(rider), grid)) return { dx, dy, size: chegada.tamanho, ...escondido }
   const escala = (chegada.casco * chegada.grid) / (casco * grid)
-  return { dx: dx * escala, dy: dy * escala, size: chegada.tamanho, noCasco: true }
+  return { dx: dx * escala, dy: dy * escala, size: chegada.tamanho, noCasco: true, ...escondido }
 }
 
 /**
@@ -373,6 +376,12 @@ function lugaresNoCasco(reaches: (rider: ArrivingRider, p: Point) => boolean, ve
     lugares.set(rider, livres.sort((a, b) => longe(a, mesmo(rider)) - longe(b, mesmo(rider)))[0] ?? { x: vehicle.x, y: vehicle.y })
   }
   return lugares
+}
+
+/** Onde a casa de um passageiro é procurada: a cena, ou o mapa que a tela da dona tem. */
+interface BuscaDoPassageiro {
+  serve: (casa: Point) => boolean
+  seats: SeatFinder
 }
 
 /**
@@ -399,9 +408,10 @@ function lugaresNoCasco(reaches: (rider: ArrivingRider, p: Point) => boolean, ve
  * como ocupadas, como se a ficha já estivesse lá.
  *
  * `chaoDe`: o mapa como a dona do passageiro `i` o tem na tela, já no piso da
- * chegada (28/12/2026). A casa dele é procurada nele: a parede que a tela dela
- * não mostra não o desvia, e ele nunca fica do outro lado de uma. `null` = sem
- * dona, vale `map`. Todos dividem a mesma lista de casas ocupadas.
+ * chegada (28/12/2026). A casa dele é procurada nele: a parede e a ficha que a
+ * tela dela não mostra não o desviam, e ele nunca fica do outro lado de uma.
+ * `null` = sem dona, vale `map`. O que é ocupado agora (o casco, `held`, quem já
+ * sentou) conta para todos; por isso quem o mestre escondeu senta por último.
  */
 export function vehicleRiderSpots(
   map: MapData,
@@ -411,18 +421,24 @@ export function vehicleRiderSpots(
   held: readonly HeldSeat[] = [],
   chaoDe: (rider: number) => ChaoDaReuniao | null = () => null,
 ): Point[] {
-  const ocupadas = seatedTokens(map, new Set())
-  const seats = seatFinder(map, vehicle, new Set(), keepClear, undefined, ocupadas)
-  seats.take(vehicle, vehicle.size)
-  for (const seat of held) seats.take({ x: seat.x, y: seat.y }, seat.size)
-  const semCorte = (): boolean => true
+  const semDona: BuscaDoPassageiro = { serve: () => true, seats: seatFinder(map, vehicle, new Set(), keepClear) }
+  const vezes = new Map<ArrivingRider, number>()
   const buscas = new Map(
-    riders.map((rider, i) => {
+    riders.map((rider, i): [ArrivingRider, BuscaDoPassageiro] => {
       const chao = chaoDe(i)
-      const serve = chao === null ? semCorte : (casa: Point): boolean => !chao.cortada(vehicle, casa)
-      return [rider, { serve, seats: chao === null ? seats : seatFinder(chao.mapa, vehicle, new Set(), keepClear, serve, ocupadas) }] as const
+      vezes.set(rider, vezDeSentar(rider, chao))
+      if (chao === null) return [rider, semDona]
+      const serve = (casa: Point): boolean => !chao.cortada(vehicle, casa)
+      return [rider, { serve, seats: seatFinder(chao.mapa, vehicle, new Set(), keepClear, serve) }]
     }),
   )
+  const procuras = [semDona, ...[...buscas.values()].filter((busca) => busca !== semDona)]
+  // Quem achou a casa já a tem na lista dele: repetida, não muda nada.
+  const ocupar = (casa: Point, size: number): void => {
+    for (const { seats } of procuras) seats.take(casa, size)
+  }
+  ocupar(vehicle, vehicle.size)
+  for (const seat of held) ocupar({ x: seat.x, y: seat.y }, seat.size)
   const reach = GATHER_MAX_RING * map.grid
   // Os do casco primeiro: quem vai ao lado não senta na casa deles.
   const alcanca = (rider: ArrivingRider, p: Point): boolean => {
@@ -430,18 +446,22 @@ export function vehicleRiderSpots(
     return busca !== undefined && busca.serve(p) && busca.seats.reaches(p)
   }
   const noCasco = lugaresNoCasco(alcanca, vehicle, riders, map.grid)
-  for (const [rider, lugar] of noCasco) seats.take(lugar, rider.size)
-  return riders.map((rider) => {
+  for (const [rider, lugar] of noCasco) if (rider.hidden !== true) ocupar(lugar, rider.size)
+  const casaDe = (rider: ArrivingRider): Point => {
     const doCasco = noCasco.get(rider)
     if (doCasco !== undefined) return doCasco
-    const dele = buscas.get(rider)?.seats ?? seats
+    const { seats } = buscas.get(rider) ?? semDona
     const kept = { x: vehicle.x + rider.dx, y: vehicle.y + rider.dy }
-    if (Math.max(Math.abs(rider.dx), Math.abs(rider.dy)) <= reach && dele.fits(kept, rider.size)) {
-      dele.take(kept, rider.size)
-      return kept
-    }
-    return dele.takeNearest(rider.size) ?? { x: vehicle.x, y: vehicle.y }
-  })
+    if (Math.max(Math.abs(rider.dx), Math.abs(rider.dy)) <= reach && seats.fits(kept, rider.size)) return kept
+    return seats.takeNearest(rider.size) ?? { x: vehicle.x, y: vehicle.y }
+  }
+  const casas = new Map<ArrivingRider, Point>()
+  for (const rider of [...riders].sort((a, b) => (vezes.get(a) ?? 0) - (vezes.get(b) ?? 0))) {
+    const casa = casaDe(rider)
+    casas.set(rider, casa)
+    ocupar(casa, rider.size)
+  }
+  return riders.map((rider) => casas.get(rider) ?? { x: vehicle.x, y: vehicle.y })
 }
 
 /**
@@ -467,9 +487,12 @@ export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore
   return lugar(ondeETerra(map, pisoDe(rider), rider, escondidos)) ?? lugar(daPe) ?? (daPe(here) ? here : null)
 }
 
-/** O MESTRE tira a ficha do veículo: em terra firme se houver, senão na casa livre mais perto, com água ou sem. */
-export function disembarkSpotDoMestre(map: MapData, vehicle: Token, rider: Token): Point {
-  return disembarkSpot(map, vehicle, rider) ?? gatherSpots(map, rider, [tokenSizeInSquares(rider)], new Set([rider.id]))[0] ?? { x: rider.x, y: rider.y }
+/**
+ * O MESTRE tira a ficha do veículo: em terra firme se houver, senão na casa livre mais perto, com água ou sem. `escondidos` e
+ * `podeFicar`, como em `disembarkSpot`: a ficha de jogadora desce pela tela da dona.
+ */
+export function disembarkSpotDoMestre(map: MapData, vehicle: Token, rider: Token, escondidos?: EscondidosDoVeiculo, podeFicar?: (casa: Point) => boolean): Point {
+  return disembarkSpot(map, vehicle, rider, undefined, escondidos, podeFicar) ?? gatherSpots(map, rider, [tokenSizeInSquares(rider)], new Set([rider.id]), [], podeFicar)[0] ?? { x: rider.x, y: rider.y }
 }
 
 /** Uma ficha que a reunião põe em volta do pino. */
@@ -680,7 +703,7 @@ export type ChaoDaReuniao = Pick<ChaoDaChegada, 'mapa' | 'cortada'>
  * A ordem em que as fichas postas pelo mestre sentam: a de jogadora à vista, a de jogadora que o mestre escondeu, a sem dona. Quem não
  * está na tela das outras escolhe depois delas, e desvia.
  */
-export function vezDeSentar(token: Token, chao: ChaoDaReuniao | null): number {
+export function vezDeSentar(token: Pick<Token, 'hidden' | 'secret'>, chao: ChaoDaReuniao | null): number {
   if (chao === null) return 2
   return token.hidden === true || token.secret === true ? 1 : 0
 }

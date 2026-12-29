@@ -44,8 +44,16 @@ async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Re
   let diario: TravelLogEntry[] = []
   let relogio = 0
   const handlers = new Map<string, (event: { payload: unknown }) => void>()
+  /** As trocas de cena que cada uma recebeu. */
+  const trocasDeCena: string[] = []
   const bridge = createHostBridge({
-    invoke: vi.fn(async (cmd: string) => (cmd === 'net_start_room' ? ROOM : undefined)),
+    invoke: vi.fn(async (cmd: string, args?: unknown) => {
+      if (cmd === 'net_start_room') return ROOM
+      if (cmd !== 'net_send' || typeof args !== 'object' || args === null || !('clientId' in args) || !('msg' in args)) return undefined
+      const { clientId, msg } = args
+      if (typeof msg === 'object' && msg !== null && 'type' in msg && msg.type === 'scene.changed') trocasDeCena.push(String(clientId))
+      return undefined
+    }),
     listen: vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
       handlers.set(name, handler)
       return vi.fn()
@@ -82,19 +90,19 @@ async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Re
   const muda = (sceneId: string, id: string, troca: Partial<Token>): void => {
     cenas.set(sceneId, { ...mapa(sceneId), tokens: mapa(sceneId).tokens.map((t) => (t.id === id ? { ...t, ...troca } : t)) })
   }
-  return { bridge, pede, playerId, muda, diario: () => diario, token: (sceneId: string, id: string) => mapa(sceneId).tokens.find((t) => t.id === id) }
+  return { bridge, pede, playerId, muda, trocasDeCena, diario: () => diario, token: (sceneId: string, id: string) => mapa(sceneId).tokens.find((t) => t.id === id) }
 }
 
 describe('a casa de quem vai junto', () => {
-  it.each(['vila', 'estrada'])('a passageira senta pela tela dela na chegada (cena %s): a parede da zona oculta não muda a casa, a sala secreta não a recebe; a parede à vista muda', async (destino) => {
+  it.each(['vila', 'estrada'])('a passageira senta pela tela dela na chegada (cena %s): a parede e a ficha da zona oculta não mudam a casa, a sala secreta não a recebe; à vista, mudam', async (destino) => {
     /** O Beto dirige a carroça com a Ana dentro; ele a leva pelo poço, para a outra cena ou para outro ponto desta. */
-    const chega = async (extra: Partial<MapData>): Promise<Ponto> => {
+    const chega = async (extra: Partial<MapData>, parada: readonly Token[] = []): Promise<Ponto> => {
       const saida = pino('saida', destino === 'vila' ? 1025 : 2025, 375, 'estrada', 'poco')
       const naEstrada: Partial<MapData> = {
-        tokens: [ficha('carroca', 325, 325, { veiculo: { lugares: 3, passageiros: ['beto', 'ana'] } }), ficha('beto', 275, 325), ficha('ana', 375, 325)],
+        tokens: [ficha('carroca', 325, 325, { veiculo: { lugares: 3, passageiros: ['beto', 'ana'] } }), ficha('beto', 275, 325), ficha('ana', 375, 325), ...(destino === 'vila' ? [] : parada)],
         pins: [pino('poco', 325, 375, destino, 'saida'), ...(destino === 'vila' ? [] : [saida])],
       }
-      const m = await mesa(destino === 'vila' ? naEstrada : { ...naEstrada, ...extra }, destino === 'vila' ? { pins: [saida], ...extra } : {}, { Beto: ['beto'], Ana: ['ana'] })
+      const m = await mesa(destino === 'vila' ? naEstrada : { ...naEstrada, ...extra }, destino === 'vila' ? { pins: [saida], tokens: [...parada], ...extra } : {}, { Beto: ['beto'], Ana: ['ana'] })
       m.pede('Beto', { type: 'pin.travel.request', pinId: 'poco' })
       const [ana, carroca] = [m.token(destino, 'ana'), m.token(destino, 'carroca')]
       if (ana === undefined || carroca === undefined || carroca.x < 900) throw new Error('a carroça deveria ter atravessado com a Ana')
@@ -110,6 +118,9 @@ describe('a casa de quem vai junto', () => {
     const zona = { id: 'segredo-zona', name: 'segredo', revealed: false, points: caixa(meio.x - 60, meio.y - 60, meio.x + 60, meio.y + 60) }
     expect(await chega({ walls: [parede] }), 'o controle').not.toEqual(vazia)
     expect(await chega({ walls: [parede], concealZones: [zona] })).toEqual(vazia)
+    const guarda = ficha('guarda', vazia.x, vazia.y)
+    expect(await chega({}, [guarda]), 'o controle, com a ficha').not.toEqual(vazia)
+    expect(await chega({ concealZones: [zona] }, [guarda])).toEqual(vazia)
     const sala = caixa(vazia.x - 20, vazia.y - 25, vazia.x + 25, vazia.y + 25)
     const naSala = await chega({ regions: [{ id: 'segredo-sala', points: sala, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }] })
     expect(strictlyInside(sala, naSala), 'dentro da sala secreta').toBe(false)
@@ -178,5 +189,32 @@ describe('a casa de quem vai junto', () => {
     expect(aoLado).toMatchObject({ piso: 0, size: 0.75, levadoPor: 'ana' })
     expect(Math.hypot(aoLado.x - 361, aoLado.y - 340), 'longe da Bia').toBeGreaterThan(0.75 * G)
     expect((await desfeita({ x: 361, y: 340, hidden: true })).lugar('ferido')).toEqual(lugar('ferido'))
+  })
+
+  it('"Desfazer" traz de volta a ficha de outra jogadora que ela levava, ao ponto exato ou ao lado de quem a dona vê ali; a dona vai junto, menos se deixou outra ficha lá', async () => {
+    /** A Ana leva a Bia; `parada`, uma ficha do mestre no lugar de onde a Bia saiu; `outra`, a segunda ficha da Bia na vila. */
+    const desfeita = async ({ parada, outra = false }: { parada?: Partial<Token>; outra?: boolean } = {}) => {
+      const m = await mesa(
+        {
+          tokens: [ficha('ana', 312, 331), ficha('bia', 361, 340, { levadoPor: 'ana', size: 0.75 }), ficha('guarda', 900, 340)],
+          pins: [pino('poco', 325, 375, 'vila', 'saida')],
+        },
+        { tokens: outra ? [ficha('lobo', 300, 300)] : [], pins: [pino('saida', 1025, 375, 'estrada', 'poco')] },
+        { Ana: ['ana'], Bia: outra ? ['bia', 'lobo'] : ['bia'] },
+      )
+      expect(m.bridge.sendPlayer(m.playerId('Ana'), 'vila', 'saida')).toBe(true)
+      if (parada !== undefined) m.muda('estrada', 'guarda', { x: 361, y: 340, ...parada })
+      m.trocasDeCena.length = 0
+      expect(m.bridge.undoTravel(m.diario()[0].id)).toBe(true)
+      const bia = m.token('estrada', 'bia')
+      return { bia: bia === undefined ? null : { x: bia.x, y: bia.y, size: bia.size, levadoPor: bia.levadoPor }, foram: m.trocasDeCena }
+    }
+    const deAntes = { x: 361, y: 340, size: 0.75, levadoPor: 'ana' }
+    expect(await desfeita()).toEqual({ bia: deAntes, foram: ['c-Ana', 'c-Bia'] })
+    expect((await desfeita({ parada: { hidden: true } })).bia, 'a que a tela dela não mostra não a desvia').toEqual(deAntes)
+    const aoLado = (await desfeita({ parada: {} })).bia
+    expect(aoLado, 'à vista, ela senta ao lado').toMatchObject({ size: 0.75, levadoPor: 'ana' })
+    expect(aoLado).not.toEqual(deAntes)
+    expect(await desfeita({ outra: true })).toEqual({ bia: deAntes, foram: ['c-Ana'] })
   })
 })

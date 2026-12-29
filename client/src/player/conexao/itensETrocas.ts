@@ -10,9 +10,10 @@ import type {
   CallReason,
   SeatClaimState,
 } from '../../net/protocol'
+import type { FichaRecusada } from '../../net/protocolo/fichaRecusada'
 
 /** `devagar`: o host leu o "Dar a…"/"Pagar a…" cedo demais duas vezes (`dar.devagar`, protocoloDoDevagar.ts); não é motivo do `protocol.ts`. */
-export type RecusaDoDar<Motivo> = Motivo | 'devagar'
+export type RecusaDoDar<Motivo> = Motivo | 'devagar' | FichaRecusada
 /** O reenvio sai um pouco depois do que o host pediu: o relógio dele e o setTimeout daqui não batem ao milissegundo. */
 export const FOLGA_DO_REENVIO_MS = 20
 /** Um 2º `dar.devagar` do mesmo pedido só conta como "o reenvio também voltou" até esta idade do reenvio. */
@@ -28,7 +29,7 @@ export type ItemNotice =
   /** `imagem`: a referência de mídia do item pego, para a miniatura do aviso (21/11/2026); ausente = as iniciais. */
   | { id: number; phase: 'taken'; nome: string; imagem?: string }
   | { id: number; phase: 'denied' }
-  | { id: number; phase: 'rejected'; reason: PinTakeRejection }
+  | { id: number; phase: 'rejected'; reason: PinTakeRejection | FichaRecusada }
   | { id: number; phase: 'give_rejected'; reason: RecusaDoDar<ItemGiveRejection> }
   | { id: number; phase: 'coins_rejected'; reason: RecusaDoDar<CoinsGiveRejection> }
   /** DAR ITEM (decisão 8): o item ou as moedas mudaram de mão; `papel` diz se ele deu ou recebeu (`item.given`). */
@@ -53,7 +54,7 @@ export type ItemNotice =
  * MOEDAS E TROCA: `open` espera a resposta dele; `answered` e `countered`
  * esperam o host ou o mestre; o resto é como a troca acabou.
  */
-export type TradePhase = 'open' | 'answered' | 'countered' | TradeClosedResult
+export type TradePhase = 'open' | 'answered' | 'countered' | TradeClosedResult | FichaRecusada
 
 /** A oferta do mestre como a tela a mostra. `id` novo remonta o cartão. */
 export interface TradeOfferState extends Omit<TradeOfferMessage, 'type'> {
@@ -66,7 +67,7 @@ export interface TradeOfferState extends Omit<TradeOfferMessage, 'type'> {
  * o host guarda o pedido até ele responder ou o jogador cair); `sold` e
  * `denied` são a resposta do mestre; o resto é a recusa do host.
  */
-export type CompraPhase = 'sent' | 'sold' | 'denied' | PinBuyRejection
+export type CompraPhase = 'sent' | 'sold' | 'denied' | PinBuyRejection | FichaRecusada
 
 /**
  * O último "Quero": a mercadoria `itemId` da banca `pinId`, com o `nome` que

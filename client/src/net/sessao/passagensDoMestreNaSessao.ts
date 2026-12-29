@@ -61,12 +61,12 @@ export interface ContextoDasPassagensDoMestre {
   forgetSentView: (playerId: string) => void
   loanedFollowers: (playerId: string, fromMap: MapData, chegada: ChaoDaChegada, traveler: Token, spot: RegionPoint, mudaDeCena: boolean) => TransferCompanion[]
   carriedAlong: (carrierPlayerId: string, carrierId: string, from: HostScene, to: HostScene, spot: { x: number; y: number }, world: HostWorld, by: "master" | "gather", chegada: ChaoDaChegada) => { transfer: Pick<AppliedTransfer, "junto">; outbound: Outbound[]; lost: Pick<HostResult, "lostTravels"> }
+  cenaDasDonas: (carrierPlayerId: string, levadas: readonly Token[], saem: ReadonlySet<string>, from: HostScene, to: HostScene, world: HostWorld, by: "master" | "gather") => { outbound: Outbound[]; lost: Pick<HostResult, "lostTravels"> }
   carriedSeats: (transfer: AppliedTransfer, from: MapData, to: MapData) => Seat[]
   withPlannedEntourage: (transfer: AppliedTransfer, from: MapData, lead: Token, planned: readonly EntourageSeat[]) => void
   withoutCarriedInEntourage: (transfer: AppliedTransfer) => void
   caravanAt: Map<string, CaravanMemory>
   onBoardTokens: (map: MapData) => Token[]
-  chaoDeQuemChega: (playerId: string, to: MapData, ficha: Token | null) => ChaoDaChegada
   seenOnArrival: (playerId: string, to: MapData, lead: Token, at: { x: number; y: number; piso?: number }, going: ReadonlySet<string>) => ChaoDaChegada
   casaNoPino: (chegada: ChaoDaChegada, pino: Pin, ficha: Token) => RegionPoint
   casaSemPino: (playerId: string, to: MapData, ficha: Token) => RegionPoint
@@ -84,8 +84,8 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
     sceneFor, lerApi, tokenTargetOf, lastTravelRequestByPlayer, lastTravelRequestAt, companionsOf, currentScene, tellScene,
     withEntourage, findPendingDoor, pendingDoors, doorAnswer, backgroundSceneId, findPendingBarDispute, pendingBarDisputes,
     ferrolhoAtivo, tirarFerrolho, distanceToPinNow, findPendingHide, pendingHides, ownership, hideableTokenOf, loansFor,
-    forgetSentView, loanedFollowers, carriedAlong, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, caravanAt,
-    onBoardTokens, chaoDeQuemChega, seenOnArrival, casaNoPino, casaSemPino,
+    forgetSentView, loanedFollowers, carriedAlong, cenaDasDonas, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, caravanAt,
+    onBoardTokens, seenOnArrival, casaNoPino, casaSemPino,
   } = ctx
 
   /** O lado que ela tinha, se quem desfaz o sabe. */
@@ -425,12 +425,12 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       }
     },
 
-    chaoDaDona(tokenId, to, onde, soAsDaTela = false) {
+    chaoDaDona(tokenId, to, onde) {
       const dona = Object.keys(ownership).find((playerId) => ownership[playerId]?.includes(tokenId))
       if (dona === undefined) return null
       // Da ficha só o lugar conta: a sala secreta em que ela já está dentro é a que está aberta para ela.
       const ficha: Token = { id: tokenId, characterId: null, name: '', size: 1, image: null, ...onde }
-      return soAsDaTela ? seenOnArrival(dona, to, ficha, onde, new Set([tokenId])) : chaoDeQuemChega(dona, to, ficha)
+      return seenOnArrival(dona, to, ficha, onde, new Set([tokenId]))
     },
 
     returnPlayer(playerId, tokenId, back, source) {
@@ -451,12 +451,12 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       const porFicha = (lugares: readonly LugarDeAntes[]): ReadonlyMap<string, LugarDeAntes> => new Map(lugares.map((lugar) => [lugar.tokenId, lugar]))
       const antesDasJuntas = porFicha([...sePerto.filter((lugar) => aoLado.has(lugar.tokenId)), ...juntasNaIda])
       const delaDeVolta = outras.filter((t) => antesDasJuntas.has(t.id))
-      // LEVAR FICHA JUNTO: a que não é de ninguém (o ferido, o NPC escoltado) foi com quem a leva e volta com ela, também a escondida. Vai
-      // depois, para o vínculo seguir. A que o mestre soltou lá, ou prendeu a outra ficha, fica.
+      // LEVAR FICHA JUNTO: a que não é dela (o ferido, o NPC escoltado, a ficha de outra jogadora) foi com quem a leva e volta com ela,
+      // também a escondida. Vai depois, para o vínculo seguir. A que o mestre soltou lá, ou prendeu a outra ficha, fica.
       const quemVolta = new Set([tokenId, ...delaDeVolta.map((t) => t.id), ...passengerIdsOf(from.map, tokenId)])
       const antesDasLevadas = porFicha([...sePerto, ...juntasNaIda])
-      const comDona = allPlayerTokens(ownership)
-      const levadas = from.map.tokens.filter((t) => antesDasLevadas.has(t.id) && !comDona.has(t.id) && !quemVolta.has(t.id) && quemVolta.has(carrierIdOf(t) ?? ''))
+      const dela = new Set(ownership[playerId] ?? [])
+      const levadas = from.map.tokens.filter((t) => antesDasLevadas.has(t.id) && !dela.has(t.id) && !quemVolta.has(t.id) && quemVolta.has(carrierIdOf(t) ?? ''))
       const juntas = [...delaDeVolta, ...levadas]
       const saem = new Set([tokenId, ...juntas.map((t) => t.id)])
       const daFrente = casaDeAntes(playerId, to.map, token, back, saem, [])
@@ -464,7 +464,9 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       const deVolta = [daFrente]
       const casasDasJuntas = juntas.map((junta): EntourageSeat => {
         const antes = antesDasJuntas.get(junta.id) ?? antesDasLevadas.get(junta.id) ?? junta
-        const voltou = casaDeAntes(playerId, to.map, junta, antes, saem, deVolta)
+        // A de outra jogadora senta pela tela da dona: é nela que a casa pulada contaria algo.
+        const dona = Object.keys(ownership).find((id) => ownership[id]?.includes(junta.id)) ?? playerId
+        const voltou = casaDeAntes(dona, to.map, junta, antes, saem, deVolta)
         const { nela } = voltou
         deVolta.push(voltou)
         return { tokenId: junta.id, x: nela.x, y: nela.y, piso: pisoDe(nela), tamanho: nela.size }
@@ -474,6 +476,7 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       tellScene(playerId, to)
       // O pedido que ele tinha na cena de antes perde o sentido: o pino ficou lá.
       pendingTravels.delete(playerId)
+      const donas = cenaDasDonas(playerId, levadas, saem, from, to, world, 'master')
       const applyTransfer: AppliedTransfer = {
         tokenId,
         playerId,
@@ -490,7 +493,8 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       // Quem está perto e a linha não conta volta junto também: o "Desfazer" não deixa o pônei na cena errada.
       const naPlanta = deVolta.flatMap(({ nela }) => (nela === spot || nela.hidden === true || pisoDe(nela) !== pisoDe(spot) ? [] : [{ x: nela.x, y: nela.y, size: nela.size }]))
       withEntourage(applyTransfer, from.map, token, to.map, naPlanta, null)
-      return { outbound: record.clientId === null ? [] : [{ clientId: record.clientId, msg: { type: 'scene.changed', by: 'master' } }], applyTransfer }
+      const aviso: Outbound[] = record.clientId === null ? [] : [{ clientId: record.clientId, msg: { type: 'scene.changed', by: 'master' } }]
+      return { outbound: [...aviso, ...donas.outbound], ...donas.lost, applyTransfer }
     },
 
     bringToken(playerId, tokenId, source) {

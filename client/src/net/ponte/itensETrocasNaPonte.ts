@@ -100,16 +100,20 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
    * ANTES de mandar o "está com você", e o snapshot sai na hora — o pino
    * some para todos que o viam. Sem quem grave, a resposta vira "disse não":
    * "está com você" com a mochila vazia seria mentira. Devolve se gravou.
+   *
+   * A FICHA RECUSADA PELO LOBBY: o mapa e as mochilas não mudaram, então o
+   * gesto não aconteceu. Sai só a recusa (`seNaoGravar`, `naoGravou`), e a
+   * troca diz ao mestre que não fechou. Gesto novo de item traz um dos dois.
    */
   const completeItems = (result: HostResult, change: AppliedItems): boolean => {
-    const { seNaoGravar } = result
+    const { seNaoGravar, naoGravou } = result
     if (deps.applyItems === undefined) {
       void dispatch({ outbound: seNaoGravar?.() ?? result.outbound.map(({ clientId }) => ({ clientId, msg: { type: 'pin.take.answer', answer: 'denied' } })) })
       return false
     }
-    // CASSINO: a ficha recusada não mudou, então a puxada também não aconteceu.
-    if (deps.applyItems(change) === false && seNaoGravar !== undefined) {
-      void dispatch({ outbound: seNaoGravar() })
+    if (deps.applyItems(change) === false && (seNaoGravar !== undefined || naoGravou !== undefined)) {
+      void dispatch({ ...naoGravou, outbound: seNaoGravar?.() ?? [] })
+      if (naoGravou?.tradeUpdate !== undefined) announceTrade(naoGravou.tradeUpdate)
       return false
     }
     void dispatch(result)
@@ -167,13 +171,8 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
       return
     }
     const result = session.aprovarPedidoAoNpc(requestId, world())
-    if (result.applyItems === undefined || deps.applyItems === undefined) {
-      void dispatch(result)
-      return
-    }
-    deps.applyItems(result.applyItems)
-    void dispatch(result)
-    broadcastNow()
+    if (result.applyItems === undefined) void dispatch(result)
+    else completeItems(result, result.applyItems)
   }
 
   /**
@@ -213,13 +212,8 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
       return
     }
     const result = session.approvePurchase(requestId, world())
-    if (result.applyItems === undefined) {
-      void dispatch(result)
-      return
-    }
-    deps.applyItems(result.applyItems)
-    void dispatch(result)
-    broadcastNow()
+    if (result.applyItems === undefined) void dispatch(result)
+    else completeItems(result, result.applyItems)
   }
 
   /**
@@ -261,9 +255,8 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
       return
     }
     const result = session.acceptTradeCounter(offerId, world())
-    if (result.applyItems !== undefined) deps.applyItems(result.applyItems)
-    void dispatch(result)
-    if (result.applyItems !== undefined) broadcastNow()
+    if (result.applyItems === undefined) void dispatch(result)
+    else if (!completeItems(result, result.applyItems)) return
     if (result.tradeUpdate !== undefined) announceTrade(result.tradeUpdate)
   }
 
