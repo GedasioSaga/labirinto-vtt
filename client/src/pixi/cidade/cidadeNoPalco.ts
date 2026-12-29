@@ -431,10 +431,11 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     quintal: faixas.quintal,
     telhados: faixas.telhado,
     atualizar(nova, cena, doGesto = null) {
-      const antes = cena === cenaDeAgora ? cidade : null
-      if (nova === null && cidade === null) return
-      if (cena !== cenaDeAgora || nova === null) limpar()
+      const mesmaCena = cena === cenaDeAgora
+      const antes = mesmaCena ? cidade : null
       cenaDeAgora = cena
+      if (nova === null && cidade === null) return
+      if (!mesmaCena || nova === null) limpar()
       cidade = nova
       for (const andarDaVez of ANDARES) {
         faixas[andarDaVez].visible = nova !== null
@@ -452,12 +453,14 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       if (mudou !== null && ANDARES.every((a) => mudou[a].length === 0) && antes?.grade === nova.grade) return
       versao += 1
       terminarOnda()
-      if (mudou !== null && doGesto !== null && !semMovimento()) {
+      caixa = caixaDaCidade(nova)
+      // O primeiro bairro da cena não tem com que comparar: a onda abre a cidade inteira.
+      const naOnda = mudou !== null ? ANDARES.flatMap((a) => mudou[a]) : mesmaCena && caixa !== null ? [caixa] : []
+      if (doGesto !== null && naOnda.length > 0 && !semMovimento()) {
         origem = doGesto
-        onda.comecar(doGesto, ANDARES.flatMap((a) => mudou[a]))
+        onda.comecar(doGesto, naOnda)
         pedirQuadro()
       }
-      caixa = caixaDaCidade(nova)
       if (mudou !== null) {
         for (const a of guardados.values()) if (mudou[a.andar].some((c) => caixasSeTocam(c, a.caixa))) a.precisa = versao
       }
