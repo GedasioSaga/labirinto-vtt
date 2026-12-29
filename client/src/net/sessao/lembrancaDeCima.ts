@@ -80,10 +80,14 @@ export function guardarOlhar(deCima: LembrancaDeCima, { view, cobre }: OlharPara
   const { cell, cols } = exp
   const tetos = mascaraDosTetos(exp, view.roofs)
   let mudou = false
-  // O teto que fechou apaga o que ela viu lá dentro, como no piso dela.
+  // O teto que fechou apaga o que ela viu lá dentro, como no piso dela; o que abriu apaga o telhado, e a casa volta a contar como
+  // não vista: sem isto, o de dentro que ela olhasse depois não viraria lembrança.
   for (let i = 0; i < tetos.length; i += 1) {
-    if ((exp.bits[i] & tetos[i]) === 0) continue
-    exp.bits[i] &= ~tetos[i]
+    const dentro = exp.bits[i] & ~tetos[i]
+    const telhado = telhados.bits[i] & tetos[i]
+    if (dentro === exp.bits[i] && telhado === telhados.bits[i]) continue
+    exp.bits[i] = dentro
+    telhados.bits[i] = telhado
     mudou = true
   }
   // O telhado visto de cima é lembrado à parte: aberto o teto, o lugar volta a ser preto, porque o de dentro ela nunca viu.
@@ -97,7 +101,7 @@ export function guardarOlhar(deCima: LembrancaDeCima, { view, cobre }: OlharPara
   for (const comodo of view.rememberedRooms) deCima.comodos.add(comodo.id)
   let lembraAlgo = false
   for (let i = 0; i < tetos.length; i += 1) {
-    noFio.bits[i] = exp.bits[i] | (telhados.bits[i] & tetos[i])
+    noFio.bits[i] = exp.bits[i] | telhados.bits[i]
     if (noFio.bits[i] !== 0) lembraAlgo = true
   }
   return { explored: lembraAlgo ? encodeExplorationKept(noFio) : null, mudou: marcou || mudou }

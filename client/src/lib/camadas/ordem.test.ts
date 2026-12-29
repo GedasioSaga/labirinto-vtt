@@ -47,7 +47,6 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['gridOutsideGraphics', []],
   ['gridGraphics', []],
   ['gridAlignOverlayGraphics', []],
-  // 28/12/2026: a linha da borda do mapa, por cima do chão que a cobria.
   ['regionStrokesContainer', ['salas']],
   ['pathsGraphics', ['anotacoes']],
   ['secretPathsGraphics', ['anotacoes']],
@@ -61,6 +60,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['doorsGraphics', ['portas']],
   ['stairsGraphics', ['escadas']],
   ['secretStairsGraphics', ['escadas']],
+  // 28/12/2026: a linha da borda do mapa, por cima do chão que a cobria. 29/12/2026: e das paredes e portas da sala encostada na beira.
   ['linhaDaBorda', []],
   ['nuvensContainer', ['terreno']],
   ['textLabelsContainer', ['anotacoes']],

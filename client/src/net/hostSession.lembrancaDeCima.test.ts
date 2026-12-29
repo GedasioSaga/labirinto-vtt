@@ -202,7 +202,7 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     expect(lembra(aoLado, { x: 460, y: 340 })).toBe(true)
     expect(JSON.stringify(aoLado)).toContain('Oficina')
   },
-  'telhado fechado: ela lembra a casa por fora, nunca o de dentro': () => {
+  'telhado: fechado, ela lembra a casa por fora; aberto, só o de dentro que ela olhou': () => {
     const casa = (m: MapData, roof: boolean): MapData => ({ ...comSala(m, { roof }), drawings: [...m.drawings, texto('bau', 460, 340, 'baú do quarto')] })
     const { mesa, perto, aoLado } = conferirOPasseio((m) => casa(m, true))
     const dentro = { x: 460, y: 340 }
@@ -212,6 +212,15 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     const semTelhado = mesa.passo(casa(cena(LONGE, true), false))
     expect(lembra(semTelhado, dentro)).toBe(false)
     for (const tela of [perto, aoLado, semTelhado]) expect(JSON.stringify(tela)).not.toContain('baú do quarto')
+    // Voltou, olhou o cômodo já aberto e se afastou: agora ela o viu por dentro, e é assim que ele fica lembrado.
+    mesa.passo(casa(cena(PERTO, true), false))
+    const viuPorDentro = mesa.passo(casa(cena(LONGE, true), false))
+    expect(lembra(viuPorDentro, dentro)).toBe(true)
+    expect(JSON.stringify(viuPorDentro)).toContain('baú do quarto')
+    // O teto fechou longe dela: nem o de dentro, nem o telhado que ela não viu voltar.
+    const fechouDeNovo = mesa.passo(casa(cena(LONGE, true), true))
+    expect(lembra(fechouDeNovo, dentro)).toBe(false)
+    expect(JSON.stringify(fechouDeNovo)).not.toContain('baú do quarto')
   },
   'cômodo que passa por baixo do chão dela: só o pedaço de fora': () => {
     const { perto, aoLado } = conferirOPasseio((m) => ({ ...comSala(m, { comodo: true }, false, [360, 160, 480, 360]), drawings: [...m.drawings, texto('fora', 420, 300, 'mesa posta'), texto('dentro', 420, 200, 'cofre no canto')] }))
