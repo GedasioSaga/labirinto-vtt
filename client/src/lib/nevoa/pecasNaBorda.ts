@@ -58,6 +58,8 @@ export function paredesNaBorda(paredes: Wall[], borda: BordaDoMapa, semEstas: { 
 }
 
 const salaNaBorda = guardado<Region>((sala, borda) => {
+  // O contorno com ponto que não é número não tem lado: segue inteiro, e as fases do teto a fecham.
+  if (!sala.points.every((p) => Number.isFinite(p.x + p.y))) return [sala]
   const points = anelNaBorda(borda, sala.points)
   if (points === sala.points) return [sala]
   return points.length === 0 ? [] : [{ ...sala, points }]
