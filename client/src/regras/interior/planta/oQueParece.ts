@@ -55,6 +55,7 @@ const MODELO_DA_FAMILIA: Readonly<Partial<Record<FamiliaDoMovel, string>>> = { c
 /** Os que dizem o cômodo e não estão nas famílias da régua, ou estão numa que não diz (o caixão não faz um templo). */
 const MODELO_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, string>>> = {
   balcao: 'loja', balcaoDeTaverna: 'taverna', altar: 'templo', altarRedondo: 'templo', latrinaDeCela: 'cela', tinaDeMadeira: BANHEIRO, redeDeDormir: QUARTO,
+  leitoHospitalar: 'hospital', mesaDeCirurgia: 'hospital',
 }
 
 const pisoDe = (coisa: { readonly piso?: number }): number => coisa.piso ?? 0
@@ -100,6 +101,12 @@ function peloQueTem(map: MapaDasPistas, c: ComodoAchado): Omit<Palpite, 'comodoI
   const movel = peloMovel(map, c)
   if (movel !== undefined) return { modelo: movel.modelo, porque: { de: 'movel', tipo: movel.tipo } }
   return undefined
+}
+
+/** O que está escrito sobre o cômodo: o texto que deu o palpite ou, sem ele, o nome da Sala dele. Diz a versão do modelo (`comAVersaoDoNome`). */
+export function oEscritoDoComodo(porque: PorqueParece, c: ComodoAchado): string {
+  if (porque.de === 'nome' || porque.de === 'texto' || porque.de === 'casa') return porque.escrito
+  return c.emprestada ? '' : (c.regiao.room?.name ?? '')
 }
 
 function ehCorredor(c: ComodoAchado): boolean {

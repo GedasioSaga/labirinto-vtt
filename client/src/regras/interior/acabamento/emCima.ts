@@ -7,7 +7,7 @@ import type { PecaPosta } from '../colocacao'
 import { COISAS_EM_CIMA } from '../limites'
 import { ACENDEM, miudezaDaEpoca, MIUDEZAS, temaDoModelo, UMA_POR_SALA, type NomeDaMiudeza, type PecaDaMiudeza, type TemaDaSala } from './miudos'
 import { pende, pousaNoTampo } from './penduradas'
-import { dentroDoTampo, doMundoAoTampo, doTampoAoMundo, ehMovelDeApoio, naPegada, tampoNoMundo, type TampoNoMundo } from './superficies'
+import { dentroDoTampo, doMundoAoTampo, doTampoAoMundo, ehMovelDeApoio, naPegada, tampoInteiro, tampoNoMundo, type TampoNoMundo } from './superficies'
 
 /*
  * COISAS EM CIMA DOS MÓVEIS (22/12/2026, item 15). A sala é arrumada como alguém a deixou, não por sorteio: o prato na
@@ -192,9 +192,9 @@ function lugaresDaMesa(a: Pick<Apoio, 'movel' | 'tampo'>, pecas: readonly PecaPo
   return out
 }
 
-/** A coisa cabe ali: inteira no tampo e sem encostar em nada. */
-function cabeNoTampo(a: Apoio, r: RetanguloGirado, lado: number): boolean {
-  if (!dentroDoTampo(a.tampo, r)) return false
+/** A coisa cabe ali: inteira no tampo (ou no móvel, a que vai até a beira dele) e sem encostar em nada. */
+function cabeNoTampo(a: Apoio, r: RetanguloGirado, lado: number, noMovelInteiro: boolean): boolean {
+  if (!dentroDoTampo(noMovelInteiro ? (tampoInteiro(a.movel) ?? a.tampo) : a.tampo, r)) return false
   const folga = 2 * FOLGA_CASAS * lado
   const comFolga = { ...r, largura: r.largura + folga, altura: r.altura + folga }
   // A mesa cheia tenta centenas de lugares: os círculos de dentro e de fora decidem quase todos sem a conta dos cantos.
@@ -212,7 +212,7 @@ function cabeNoTampo(a: Apoio, r: RetanguloGirado, lado: number): boolean {
 
 /** Os tamanhos em que a coisa pode ir para o tampo, em casas, do maior ao menor. */
 export function tamanhosDaMiudeza(m: PecaDaMiudeza): { readonly largura: number; readonly altura: number }[] {
-  return ESCALAS.filter((escala) => Math.min(m.largura, m.altura) * escala >= LADO_MINIMO_CASAS).map((escala) => ({ largura: m.largura * escala, altura: m.altura * escala }))
+  return ESCALAS.filter((escala) => escala >= (m.menorEscala ?? 0) && Math.min(m.largura, m.altura) * escala >= LADO_MINIMO_CASAS).map((escala) => ({ largura: m.largura * escala, altura: m.altura * escala }))
 }
 
 /** Põe a coisa no lugar querido do tampo (px, no quadro dele), ou perto, encolhendo se precisar. */
@@ -222,7 +222,7 @@ function porPerto(a: Apoio, m: PecaDaMiudeza, alvo: RegionPoint, giro: number, l
     const altura = tamanho.altura * lado
     const tentar = (dx: number, dy: number): RetanguloGirado | null => {
       const r = { ...doTampoAoMundo(a.tampo, { x: alvo.x + dx, y: alvo.y + dy }), largura, altura, giro: giroLimpo(giro + a.tampo.giro) }
-      return cabeNoTampo(a, r, lado) ? r : null
+      return cabeNoTampo(a, r, lado, m.noMovelInteiro === true) ? r : null
     }
     const noLugar = tentar(0, 0)
     if (noLugar !== null) return noLugar

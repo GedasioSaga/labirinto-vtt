@@ -262,6 +262,38 @@ import { montarCilindroDeOxigenio } from '../cilindroDeOxigenio'
 import { versoesDoCilindroDeOxigenio } from '../versoes/cilindroDeOxigenioVersoes'
 import { montarLixeiraHospitalar } from '../lixeiraHospitalar'
 import { versoesDaLixeiraHospitalar } from '../versoes/lixeiraHospitalarVersoes'
+import { montarMicroscopio } from '../microscopio'
+import { versoesDoMicroscopio } from '../versoes/microscopioVersoes'
+import { montarCentrifuga } from '../centrifuga'
+import { versoesDaCentrifuga } from '../versoes/centrifugaVersoes'
+import { montarCapelaDeExaustao } from '../capelaDeExaustao'
+import { versoesDaCapelaDeExaustao } from '../versoes/capelaDeExaustaoVersoes'
+import { montarEstanteDeReagentes } from '../estanteDeReagentes'
+import { versoesDaEstanteDeReagentes } from '../versoes/estanteDeReagentesVersoes'
+import { montarGeladeiraDeAmostras } from '../geladeiraDeAmostras'
+import { versoesDaGeladeiraDeAmostras } from '../versoes/geladeiraDeAmostrasVersoes'
+import { montarMesaDeLuz } from '../mesaDeLuz'
+import { versoesDaMesaDeLuz } from '../versoes/mesaDeLuzVersoes'
+import { montarArmarioDeInflamaveis } from '../armarioDeInflamaveis'
+import { versoesDoArmarioDeInflamaveis } from '../versoes/armarioDeInflamaveisVersoes'
+import { montarLavaOlhos } from '../lavaOlhos'
+import { versoesDoLavaOlhos } from '../versoes/lavaOlhosVersoes'
+import { montarAndaime } from '../andaime'
+import { versoesDoAndaime } from '../versoes/andaimeVersoes'
+import { montarBetoneira } from '../betoneira'
+import { versoesDaBetoneira } from '../versoes/betoneiraVersoes'
+import { montarCacambaDeEntulho } from '../cacambaDeEntulho'
+import { versoesDaCacambaDeEntulho } from '../versoes/cacambaDeEntulhoVersoes'
+import { montarTapume } from '../tapume'
+import { versoesDoTapume } from '../versoes/tapumeVersoes'
+import { montarPilhaDeTijolos } from '../pilhaDeTijolos'
+import { versoesDaPilhaDeTijolos } from '../versoes/pilhaDeTijolosVersoes'
+import { montarSacosDeCimento } from '../sacosDeCimento'
+import { versoesDosSacosDeCimento } from '../versoes/sacosDeCimentoVersoes'
+import { montarCavaleteDeObra } from '../cavaleteDeObra'
+import { versoesDoCavaleteDeObra } from '../versoes/cavaleteDeObraVersoes'
+import { montarBanheiroQuimico } from '../banheiroQuimico'
+import { versoesDoBanheiroQuimico } from '../versoes/banheiroQuimicoVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -392,6 +424,22 @@ export const MONTADORES_DA_ARTE_NOVA = {
   mesaDeCirurgia: montarMesaDeCirurgia,
   cilindroDeOxigenio: montarCilindroDeOxigenio,
   lixeiraHospitalar: montarLixeiraHospitalar,
+  microscopio: montarMicroscopio,
+  centrifuga: montarCentrifuga,
+  capelaDeExaustao: montarCapelaDeExaustao,
+  estanteDeReagentes: montarEstanteDeReagentes,
+  geladeiraDeAmostras: montarGeladeiraDeAmostras,
+  mesaDeLuz: montarMesaDeLuz,
+  armarioDeInflamaveis: montarArmarioDeInflamaveis,
+  lavaOlhos: montarLavaOlhos,
+  andaime: montarAndaime,
+  betoneira: montarBetoneira,
+  cacambaDeEntulho: montarCacambaDeEntulho,
+  tapume: montarTapume,
+  pilhaDeTijolos: montarPilhaDeTijolos,
+  sacosDeCimento: montarSacosDeCimento,
+  cavaleteDeObra: montarCavaleteDeObra,
+  banheiroQuimico: montarBanheiroQuimico,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -523,4 +571,20 @@ export const VERSOES_DA_ARTE_NOVA = {
   mesaDeCirurgia: versoesDaMesaDeCirurgia,
   cilindroDeOxigenio: versoesDoCilindroDeOxigenio,
   lixeiraHospitalar: versoesDaLixeiraHospitalar,
+  microscopio: versoesDoMicroscopio,
+  centrifuga: versoesDaCentrifuga,
+  capelaDeExaustao: versoesDaCapelaDeExaustao,
+  estanteDeReagentes: versoesDaEstanteDeReagentes,
+  geladeiraDeAmostras: versoesDaGeladeiraDeAmostras,
+  mesaDeLuz: versoesDaMesaDeLuz,
+  armarioDeInflamaveis: versoesDoArmarioDeInflamaveis,
+  lavaOlhos: versoesDoLavaOlhos,
+  andaime: versoesDoAndaime,
+  betoneira: versoesDaBetoneira,
+  cacambaDeEntulho: versoesDaCacambaDeEntulho,
+  tapume: versoesDoTapume,
+  pilhaDeTijolos: versoesDaPilhaDeTijolos,
+  sacosDeCimento: versoesDosSacosDeCimento,
+  cavaleteDeObra: versoesDoCavaleteDeObra,
+  banheiroQuimico: versoesDoBanheiroQuimico,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

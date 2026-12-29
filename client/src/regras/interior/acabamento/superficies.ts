@@ -80,6 +80,7 @@ const JA_VEM_CHEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'gaveteiroDeBoticario', 'armarioVitrine', 'armarioDeFerro', 'aparadorDeBaixela', 'comoda', 'comodaComEspelho', 'tvComRack', 'altar',
   'altarRedondo', 'lavatorioComJarro', 'pedestalComLivro', 'mesaDeEscritorio', 'mesaDeInterrogatorio', 'balcaoDeAtendimento', 'gaveteiroDeArquivo',
   'armarioDeEvidencias', 'balcaoComCaixa', 'mesaDeCirurgia', 'carrinhoDeEmergencia', 'armarioDeRemedios',
+  'mesaDeLuz', 'estanteDeReagentes', 'armarioDeInflamaveis',
 ])
 
 /** O tampo livre do móvel, ou `undefined` (não tem tampo, ou já vem com coisas desenhadas). */
@@ -127,6 +128,12 @@ export function tampoNoMundo(peca: Pick<PecaPosta, 'tipo' | 'x' | 'y' | 'giro' |
   })
   const livre = noMundo(t)
   return { jeito: t.jeito, x: livre.x, y: livre.y, giro: peca.giro, meioLargura: livre.largura / 2, meiaAltura: livre.altura / 2, redondo: t.redondo === true, jaTem: t.jaTem === undefined ? [] : [noMundo(t.jaTem)] }
+}
+
+/** O móvel inteiro, de beira a beira, no lugar do tampo livre: para a peça tão funda quanto ele. */
+export function tampoInteiro(peca: Pick<PecaPosta, 'tipo' | 'x' | 'y' | 'giro' | 'largura' | 'altura'>): TampoNoMundo | null {
+  const tampo = tampoNoMundo(peca)
+  return tampo === null ? null : { ...tampo, x: peca.x, y: peca.y, meioLargura: peca.largura / 2, meiaAltura: peca.altura / 2 }
 }
 
 /** Folga de conta, em px: a beira em cima da beira conta como dentro. */

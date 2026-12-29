@@ -185,6 +185,9 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   // (`luzesDosModernos.ts`). A mesa sem o foco não ilumina.
   luminariaDeChao: { alcanceEmCasas: 3.5, cor: 0xffecc8, forca: 0.85, fumacaEBrasas: false, semTremer: true },
   mesaDeCirurgia: { alcanceEmCasas: 3, cor: 0xf4faff, forca: 0.9, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comFoco'] },
+  // O laboratório (28/12/2026): curtas e fracas, clareiam a bancada e quem está nela.
+  mesaDeLuz: { alcanceEmCasas: 1.5, cor: 0xf3f9ff, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comNegativos', 'limpa'] },
+  capelaDeExaustao: { alcanceEmCasas: 2, cor: 0xeef7f4, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['acesa', 'vidroFechado', 'derramada'] },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

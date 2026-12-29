@@ -35,6 +35,8 @@ const semMesaDeEscrever = (c: CenaDoMeio): boolean => c.quantas('escrivaninha') 
 const escrivaninha = (c: CenaDoMeio): GrupoDoMeio | null => (semMesaDeEscrever(c) ? mesaNaParede('escrivaninha', cadeiraDaCena(c), { sul: 1 }) : null)
 
 const ENFERMARIA = ['enfermaria']
+/** As salas do Hospital que não são o quarto dos leitos. */
+const DE_ATENDER = ['recepcao', 'consultorio']
 /** A lanchonete de hoje: barril e saco de grão são da taverna. */
 const LANCHONETE = ['lanchonete']
 /** Um só, e nunca na sala de época. */
@@ -79,6 +81,14 @@ export const RECEITAS_DA_MUITA: Readonly<Record<ModeloDaRegua, readonly ReceitaD
     uma('bau', { padroes: DE_POSSE }), uma('aparador', { ...M, variantes: ENFERMARIA }), uma('armarioDeRemedios', { ...X, variantes: ENFERMARIA }), uma('prateleiraDeFrascos', { variantes: ENFERMARIA }), uma('balde', { ...M, variantes: ENFERMARIA }),
     uma('lixeiraHospitalar', { ...X, variantes: ENFERMARIA }), uma('vaso', { vezes: 2, enfeite: true }),
     uma('tapecariaDeParede', { ...M, vezes: 2, enfeite: true }), uma('estandarteDePe', { ...M, padroes: DE_POSSE, enfeite: true }),
+  ],
+  hospital: [
+    uma('armarioDeRemedios', { ...X, fora: ['recepcao'], vezes: 2 }), uma('bancoDeEspera', { ...X, fora: ['cirurgia', 'consultorio'], vezes: 2 }),
+    uma('carrinhoDeEmergencia', { ...X, fora: DE_ATENDER }), uma('cilindroDeOxigenio', { ...X, fora: DE_ATENDER, vezes: 2 }),
+    uma('estanteModerna', { ...X, variantes: DE_ATENDER, seFalta: true }), uma('gaveteiroDeArquivo', { ...X, fora: ['cirurgia'], vezes: 2 }),
+    uma('bebedouro', { ...X, fora: ['cirurgia'], seFalta: true }), uma('extintor', { ...X, seFalta: true }), uma('lixeiraHospitalar', X),
+    uma('prateleiraDeFrascos', { ...M, vezes: 2 }), uma('aparador', M), uma('bancoCorrido', { ...M, vezes: 2 }), uma('balde', M),
+    uma('candelabroDeChao', { ...M, enfeite: true }), uma('vaso', { fora: ['cirurgia'], vezes: 2, enfeite: true }),
   ],
   deposito: [
     uma('caixa', { vezes: 3 }), uma('barril', { vezes: 3 }), uma('sacosDeGrao', { fora: ['garagem', 'adega'], vezes: 2 }), uma('pilhaDeCaixas'), uma('sacosEmPilha', { fora: ['garagem', 'adega'] }), uma('engradados', { ...X, vezes: 2 }),
