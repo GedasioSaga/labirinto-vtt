@@ -14,7 +14,7 @@ import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { subtreeIds } from '../roomNesting'
-import { cidadeSemAsDaSecreta, cidadeSemOQueMora } from './cidadeEscondida'
+import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes } from './cidadeEscondida'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { mapaAteABorda } from './mapaAteABorda'
@@ -162,7 +162,7 @@ export function semParedesDaCamadaEscondida(map: MapData): MapData {
   })
   // CIDADE (P30): a casa leve é da camada dos telhados. Escondida dela, nenhuma segura.
   const semCidade = map.cidade !== undefined && !contextoDeCamadas(dela).jogadorVe('telhados')
-  if (semCidade) return { ...map, walls, cidade: undefined }
+  if (semCidade) return { ...map, walls: paredesSemPortoes(walls, map.cidade), cidade: undefined }
   return walls === map.walls ? map : { ...map, walls }
 }
 

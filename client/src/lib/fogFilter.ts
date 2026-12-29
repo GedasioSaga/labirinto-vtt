@@ -85,7 +85,7 @@ import { bordasParaJogador } from './nevoa/bordasParaJogador'
 import { faseDasSalasSecretas } from './nevoa/faseDasSalasSecretas'
 import { faseDasParedesTetosEVisao } from './nevoa/faseDasParedesTetosEVisao'
 import { faseDosComodos } from './nevoa/faseDosComodos'
-import { cidadeSemAsDaSecreta } from './nevoa/cidadeEscondida'
+import { cidadeSemAsDaSecreta, paredesSemPortoes } from './nevoa/cidadeEscondida'
 import { cidadeInteira, cidadeParaJogador } from './nevoa/cidadeParaJogador'
 import { faseDaMemoria } from './nevoa/faseDaMemoria'
 import { faseDasFichasELuzes } from './nevoa/faseDasFichasELuzes'
@@ -327,7 +327,7 @@ function recorteDoGrupo(
   // CIDADE (P30): a casa escondida dela sai antes da visão. O que não está na tela não faz sombra.
   const telhadosAVista = camadas.jogadorVe('telhados')
   const cidade = mapaSemVao.cidade === undefined || !telhadosAVista ? undefined : cidadeSemAsDaSecreta(mapaSemVao.cidade, secretRooms)
-  const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade ? mapaSemVao : { ...mapaSemVao, walls: paredesComVao, cidade }
+  const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade ? mapaSemVao : { ...mapaSemVao, walls: telhadosAVista ? paredesComVao : paredesSemPortoes(paredesComVao, mapaSemVao.cidade), cidade }
   // O CLARO QUE VEM DE FORA: contado uma vez, e só se o escuro perguntar.
   let claros: ReturnType<typeof clarosDeFora> | null = null
   const luzesDeFora = (): ReturnType<typeof clarosDeFora> =>

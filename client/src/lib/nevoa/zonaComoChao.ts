@@ -12,7 +12,7 @@ import type { Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoi
 import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
-import type { BlocoDoQuintal } from '../../types/mapa/cidade'
+import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
@@ -26,7 +26,9 @@ import { clippedIslandId, drawingAreaRing, floorOutsideZones, zonesRevealedByFlo
 import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
-import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lugarDaVista } from './cidadeEscondida'
+import { lugarDaVista } from '../../regras/cidade/modelos'
+import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
+import { cidadeInteira } from './cidadeParaJogador'
 import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
 
@@ -265,6 +267,17 @@ export function mapaSemOQueMoraNaZona(ctx: {
     return porId
   }
   const gradeDaCidade = map.cidade?.grade ?? map.grid
+  /** A MURALHA (P32) que só passa pela zona fica inteira também na lembrança, com o portão de lá já liso: o buraco no muro mostraria a zona. */
+  const semAZonaNasCasas = (lista: CasaVista[]): CasaVista[] => {
+    const [antes, depois] = [map.cidade, cortado.cidade].map((c) => (c?.muralhas === undefined ? undefined : cidadeInteira(c).casas))
+    const saida = lista.flatMap((c): CasaVista[] => {
+      const [inteira, cortada] = [antes?.get(c.id), depois?.get(c.id)]
+      if (c.m === undefined || inteira === undefined) return casaMora(lugarDaVista(c), gradeDaCidade, mora) ? [] : [c]
+      if (inteira === cortada) return [c]
+      return cortada === undefined ? [] : [cortada]
+    })
+    return saida.length === lista.length && saida.every((c, i) => c === lista[i]) ? lista : saida
+  }
   const semAZonaNoQuintal = (lista: BlocoDoQuintal[]): BlocoDoQuintal[] => {
     const saida = lista.flatMap((b) => blocoSemOEscondido(b, gradeDaCidade, escondido, map.cidade?.bairros ?? []) ?? [])
     return saida.length === lista.length && saida.every((b, i) => b === lista[i]) ? lista : saida
@@ -283,7 +296,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
       : { construcoes: cortarLembranca(r.construcoes, (lista) => ficam(lista, objetoFica), (plan, novo) => ({ ...plan, construcoes: novo }), (plan) => plan.construcoes) }),
     ...(r.casas === undefined
       ? {}
-      : { casas: cortarLembranca(r.casas, (lista) => ficam(lista, (c) => !casaMora(lugarDaVista(c), gradeDaCidade, mora)), (plan, novo) => ({ ...plan, casas: novo }), (plan) => plan.casas) }),
+      : { casas: cortarLembranca(r.casas, semAZonaNasCasas, (plan, novo) => ({ ...plan, casas: novo }), (plan) => plan.casas) }),
     ...(r.quintal === undefined ? {} : { quintal: cortarLembranca(r.quintal, semAZonaNoQuintal, (plan, novo) => ({ ...plan, quintal: novo }), (plan) => plan.quintal) }),
   })
 

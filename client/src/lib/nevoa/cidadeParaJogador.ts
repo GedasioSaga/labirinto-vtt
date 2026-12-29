@@ -3,15 +3,17 @@
  * mestre muda longe dela só muda na tela quando ela vê o lugar de novo. Nada diz quantas casas há, de que bairro são nem em que
  * ordem nasceram: o id é o lugar, e a que chega entra no fim da lista. O que mora na zona oculta, na sala secreta fechada ou na
  * camada escondida já saiu do mapa antes da visão (`cidadeEscondida.ts`); aqui só se corta a lembrança. Pura.
+ *
+ * A MURALHA (P32) vai na mesma lista, peça por peça e só as que ela conhece: a forma, e nada da linha inteira.
  */
 import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { dentroDoContorno, retangulosSeTocam } from '../../regras/cidade/contas'
-import { cantosDoLugar, contornoVisto, tintaDaCasa } from '../../regras/cidade/modelos'
-import { nomeDoLugar } from '../../regras/cidade/paredes'
+import { cantosDoLugar, contornoVisto, lugarDaVista, tintaDaCasa } from '../../regras/cidade/modelos'
+import { nomeDaPeca, nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
-import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa } from '../../types/mapa/cidade'
+import type { BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, PecaDoMuro } from '../../types/mapa/cidade'
 import { amostrasNosAneis, boxOf, type Box, type BoxedRing } from './caixas'
-import { blocoSemOEscondido, caixaDoBloco, casaMora, lugarDaVista, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
+import { blocoSemOEscondido, caixaDoBloco, casaMora, moraPelaMaioria, pontoDaPeca, type Escondido } from './cidadeEscondida'
 import type { PlanMemory } from './tiposDaVista'
 
 /** Quanto uma casa entra na outra para dizer que está no lugar dela, em casas da grade: as geminadas só se encostam. */
@@ -24,6 +26,7 @@ interface CasaNoMundo {
 }
 
 const vistas = new WeakMap<CasaLeve, CasaVista>()
+const pecasVistas = new WeakMap<PecaDoMuro, CasaVista>()
 const noMundo = new WeakMap<CasaVista, CasaNoMundo>()
 
 /** O que se vê de uma casa, sempre no mesmo objeto enquanto ela não muda. */
@@ -32,6 +35,15 @@ function vistaDaCasa(casa: CasaLeve, tinta: number): CasaVista {
   if (antes !== undefined && antes.c[5] === tinta) return antes
   const nova: CasaVista = { id: nomeDoLugar(casa[1], casa[2]), c: [casa[1], casa[2], casa[3], casa[4], casa[5], tinta] }
   vistas.set(casa, nova)
+  return nova
+}
+
+function vistaDaPeca(peca: PecaDoMuro): CasaVista {
+  const antes = pecasVistas.get(peca)
+  if (antes !== undefined) return antes
+  const [tipo, x, y, giro, comprimento, largura] = peca
+  const nova: CasaVista = { id: nomeDaPeca(x, y), c: [x, y, giro, 0, 0, 0], m: [tipo, comprimento, largura] }
+  pecasVistas.set(peca, nova)
   return nova
 }
 
@@ -53,7 +65,8 @@ export function cidadeInteira(cidade: CidadeDoMapa): { readonly casas: ReadonlyM
   const antes = deCadaCidade.get(cidade)
   if (antes !== undefined) return antes
   const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
-  const casas = cidade.casas.map((c) => vistaDaCasa(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))).sort(porLugar)
+  const pecas = (cidade.muralhas ?? []).flatMap((m) => m.pecas.map(vistaDaPeca))
+  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))), ...pecas].sort(porLugar)
   const nova = { casas: new Map(casas.map((c) => [c.id, c])), quintal: new Map([...cidade.quintal].sort(porLugar).map((b) => [b.id, b])) }
   deCadaCidade.set(cidade, nova)
   return nova
@@ -135,14 +148,17 @@ function casasDela({ lembranca, rings, pintado, aVista, explorado, fichas }: Olh
   return dela
 }
 
-/** A casa que ela vê agora está de pé no lugar de uma que não existe mais (o Sorteio novo): a lembrança daquela sai. A que ela não viu nada muda. */
+/**
+ * A casa que ela vê agora está de pé no lugar de uma que não existe mais (o Sorteio novo): a lembrança daquela sai. A que ela não
+ * viu nada muda. Entre duas peças de muralha isto não vale: a torre está sempre em cima do trecho vizinho.
+ */
 function tirarAsDeBaixo(dela: Map<string, CasaVista>, agora: ReadonlyMap<string, CasaVista>, vejo: (casa: CasaVista) => boolean): void {
   const sumidas = [...dela].filter(([id]) => !agora.has(id))
   if (sumidas.length === 0) return
-  const dePe = [...agora].filter(([id, casa]) => dela.get(id) === casa && vejo(casa)).map(([, casa]) => cantosDoLugar(lugarDaVista(casa), -ENTRA / 2))
+  const dePe = [...agora].filter(([id, casa]) => dela.get(id) === casa && vejo(casa)).map(([, casa]) => ({ muro: casa.m !== undefined, P: cantosDoLugar(lugarDaVista(casa), -ENTRA / 2) }))
   for (const [id, antiga] of sumidas) {
     const cantos = cantosDoLugar(lugarDaVista(antiga), -ENTRA / 2)
-    if (dePe.some((P) => retangulosSeTocam(P, cantos))) dela.delete(id)
+    if (dePe.some(({ muro, P }) => !(muro && antiga.m !== undefined) && retangulosSeTocam(P, cantos))) dela.delete(id)
   }
 }
 
