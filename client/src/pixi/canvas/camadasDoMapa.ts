@@ -41,6 +41,7 @@ import { createJudgeDoMapa } from '../judgeDoMapa'
 import { criarGestoDoMuroDeFogo } from '../muroDeFogoNoEditor'
 import { criarGestoDaNeblina } from '../neblinaNoEditor'
 import { criarPocasNoEditor } from '../pocaNoEditor'
+import { criarFrestasNoEditor } from '../frestasNoEditor'
 import { criarPlataformasNoEditor } from '../plataformasNoEditor'
 import { criarGasNoEditor } from '../gasNoEditor'
 import { alfaProprioDaFaixaNoEditor, criarPilha } from '../pilhaDeCamadas'
@@ -505,7 +506,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // refaz os lotes do mapa.
   const paredesTortasGraphics = new Graphics()
   const tracosRetosGraphics = new Graphics()
-  angleIndicatorContainer.addChild(paredesTortasGraphics, tracosRetosGraphics)
+  // FRESTAS (28/12/2026): as marcas do botão "Fechar as frestas deste mapa"; assinam as stores sozinhas.
+  angleIndicatorContainer.addChild(paredesTortasGraphics, criarFrestasNoEditor(), tracosRetosGraphics)
   // O laranja tem grupo de render PRÓPRIO, dentro do grupo dos rótulos: o
   // rótulo e o verde mudam a cada pointermove, e sem isto cada mudança
   // refazia também os lotes de centenas de paredes tortas que não mudaram.

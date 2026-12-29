@@ -1,16 +1,17 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
 import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaBounds, EMPTY_AREA_SELECTION } from '../../../lib/areaSelection'
-import { contextoDeCamadas } from '../../../lib/camadas/consulta'
-import { encostarParede, type ParedeEncostada } from '../../../lib/encostarParede'
+import { buildWallFromDraft } from '../../../lib/drawingFactory'
+import { encostarParede, encostarPonta, pontasQueChegam, type ParedeEncostada, type PontaEncostada, type PontaQueCresce } from '../../../lib/encostarParede'
+import { encostoDaMao, type EncostoDaMao } from '../../../lib/encostoSemSegredo'
 import { guideBoxesForDrag, type GuideBoxesOptions, guidePointsForDrag } from '../../../lib/guideBoxes'
-import { visibleWalls } from '../../../lib/layers'
 import { placeNewRoom } from '../../../lib/roomNesting'
 import { findNearestExistingVertex } from '../../../lib/selectionHitTest'
 import { constrainDraft } from '../../../lib/shapeConstraint'
 import { dragPointWithGuides, type GuideMode, guideModeForDrag, type GuideOverlay, pointBox, screenPxToWorld, SMART_GUIDE_SCREEN_PX, type SmartGuide } from '../../../lib/smartGuides'
 import { useMapStore } from '../../../stores/mapStore'
 import { useToastStore } from '../../../stores/toastStore'
+import { FRESTA_FECHADA_CASAS } from '../../../regras/fresta'
 import type { MapData, Region, Wall } from '../../../types/map'
 import type { SnapTargetKind } from '../../grid'
 import type { Camera, Point } from '../../world'
@@ -151,6 +152,15 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     return { end: final.point, guides: final.guides }
   }
 
+  /** O encosto no piso em edição, sem a parede que está na mão. A que os jogadores não veem não entra na conta da que eles veem. */
+  const encostoNoPiso = (naMao?: string): EncostoDaMao => {
+    const { map, pisoAtivo } = useMapStore.getState()
+    return encostoDaMao(map, pisoAtivo, naMao)
+  }
+
+  /** O trecho que a ferramenta desenha é dos que os jogadores não veem? */
+  const trechoEscondido = (encosto: EncostoDaMao, de: Point, ate: Point): boolean => encosto.escondida(buildWallFromDraft('', de, ate))
+
   /**
    * O traço da Parede: a ponta de `strokeDraftEnd` e, por cima, as paredes que
    * param a até 1/3 de casa se encontram (`lib/encostarParede.ts`). Preview e
@@ -160,13 +170,55 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
   const tracoDaParede = (start: Point, worldPoint: Point, event: GuideKeys): ParedeEncostada & { readonly guides: SmartGuide[] } => {
     const { end, guides } = strokeDraftEnd(start, worldPoint, event)
     if (isFreeMoveModifier(event)) return { inicio: start, fim: end, vizinhas: [], guides }
-    const map = ctx.doPisoEmEdicao(useMapStore.getState().map)
-    const camadas = contextoDeCamadas(map)
-    // A parede de Sala e a de desenho seguem a forma delas, e a porta tem a largura que o mestre deu: a nova é que vai até lá.
-    const cresce = (w: Wall): boolean => w.regionId === undefined && w.desenhoId === undefined && w.door === null && camadas.podeMexer('parede', w)
-    const encostada = encostarParede(start, end, visibleWalls(map.walls, map), map.grid, cresce)
+    const encosto = encostoNoPiso()
+    const { paredes, mexe, podeIr } = encosto.daClasse(trechoEscondido(encosto, start, end))
+    const encostada = encostarParede(start, end, paredes, encosto.casa, mexe, podeIr)
     const mudou = encostada.fim.x !== end.x || encostada.fim.y !== end.y
     return { ...encostada, guides: mudou ? [] : guides }
+  }
+
+  /** A ponta puxada de uma parede já desenhada (28/12/2026): vai até a vizinha como a do traço novo, e a `oposta` não sai do lugar. */
+  const pontaEncostada = (paredeId: string, oposta: Point, ponta: Point): PontaEncostada => {
+    const puxada = useMapStore.getState().map.walls.find((w) => w.id === paredeId)
+    if (puxada === undefined) return { ate: ponta, vizinhas: [] }
+    const encosto = encostoNoPiso(paredeId)
+    const { paredes, mexe, podeIr } = encosto.daClasse(encosto.escondida({ ...puxada, x1: oposta.x, y1: oposta.y, x2: ponta.x, y2: ponta.y }))
+    return encostarPonta(ponta, oposta, paredes, encosto.casa, mexe, podeIr)
+  }
+
+  /**
+   * A linha aberta da Sala livre no modo Parede (28/12/2026): as duas pontas vão até a parede vizinha, menos a clicada com o Ctrl
+   * (`soltos`). Os cantos do meio ficam onde o mestre clicou.
+   */
+  const pontasDaLinhaLivre = (pontos: Point[], soltos: readonly Point[]): Point[] => {
+    if (pontos.length < 2) return pontos
+    const encosto = encostoNoPiso()
+    const solto = (p: Point): boolean => soltos.some((s) => s.x === p.x && s.y === p.y)
+    const nova = [...pontos]
+    const ultima = nova.length - 1
+    for (const [ponta, oposta] of [[0, 1], [ultima, ultima - 1]]) {
+      if (solto(pontos[ponta])) continue
+      const { paredes, mexe, podeIr } = encosto.daClasse(trechoEscondido(encosto, nova[oposta], nova[ponta]))
+      nova[ponta] = encostarPonta(nova[ponta], nova[oposta], paredes, encosto.casa, mexe, podeIr).ate
+    }
+    return nova
+  }
+
+  /**
+   * As paredes soltas que param perto do contorno da Sala livre e crescem até ele, nos dois modos: a sala fica como foi desenhada.
+   * Em volta de um canto clicado com o Ctrl nenhuma cresce.
+   */
+  const vizinhasDoContorno = (pontos: readonly Point[], fechado: boolean, soltos: readonly Point[]): PontaQueCresce[] => {
+    const encosto = encostoNoPiso()
+    const volta = fechado && pontos.length > 2 ? [...pontos, pontos[0]] : pontos
+    const trechos = volta.slice(1).map((ate, i) => [volta[i], ate] as const)
+    const chegam = [false, true].flatMap((escondidos) => {
+      const lados = trechos.filter(([de, ate]) => trechoEscondido(encosto, de, ate) === escondidos)
+      if (lados.length === 0) return []
+      const { paredes, mexe, podeIr } = encosto.daClasse(escondidos)
+      return pontasQueChegam(lados, paredes, encosto.casa, mexe, podeIr)
+    })
+    return chegam.filter(({ ate }) => !soltos.some((s) => Math.hypot(s.x - ate.x, s.y - ate.y) <= encosto.casa * FRESTA_FECHADA_CASAS))
   }
 
   /**
@@ -210,13 +262,14 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
    * sala desenhada dentro de outra vira sub-sala (cor da mãe, sem parede
    * duplicada, desenhada por cima) — `lib/roomNesting.ts`. Com "Criar sala
    * dentro" armado e a sala fora da mãe, avisa e cria sala normal.
+   * `vizinhas`: as paredes soltas que crescem até ela, no mesmo Ctrl+Z.
    */
-  const addRoomWithNesting = (draft: { region: Region; walls: Wall[] }) => {
+  const addRoomWithNesting = (draft: { region: Region; walls: Wall[] }, vizinhas: readonly PontaQueCresce[] = []) => {
     const store = useMapStore.getState()
     // Só as salas do piso em edição acolhem a sala nova: a do térreo, logo abaixo, não vira mãe da do 1º piso.
     const doPiso = ctx.doPisoEmEdicao(store.map)
     const placed = placeNewRoom(doPiso.regions, doPiso.walls, draft, store.pendingParentRoomId)
-    store.addRoom(placed.region, placed.walls)
+    store.addRoom(placed.region, placed.walls, vizinhas)
     store.setPendingParentRoom(null)
     if (placed.missedParent) {
       const name = placed.missedParent.room?.name.trim() ?? ''
@@ -224,5 +277,5 @@ export function criarRascunhoComGuia(ctx: ContextoDoRascunhoComGuia) {
     }
   }
 
-  return { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, shapeDraftEnd, showDraftGuides, addRoomWithNesting }
+  return { vertexMagnetTolerance, draftGuideMode, drawingGuideBoxes, startStrokeDraft, startShapeDraft, draftPointWithGuides, strokeDraftEnd, tracoDaParede, pontaEncostada, pontasDaLinhaLivre, vizinhasDoContorno, shapeDraftEnd, showDraftGuides, addRoomWithNesting }
 }

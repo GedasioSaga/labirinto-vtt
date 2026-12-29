@@ -1,0 +1,41 @@
+/* FECHAR AS FRESTAS DESTE MAPA (`FrestasDoMapa.tsx`): o fim do cartão da ferramenta Parede. Fala do mapa inteiro, e não da
+   próxima parede como os campos de cima: por isso o fio que o separa. Sem movimento: trocar de fresta é um passo de lista. */
+.lb-frestas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--lb-gr-filete);
+}
+
+/* O foco cai na caixa só para não se perder quando o botão clicado some; quem se move com Tab segue dali. */
+.lb-frestas:focus {
+  outline: none;
+}
+
+.lb-frestas__conta {
+  margin: 0;
+  font-size: var(--lb-font-size-md);
+  line-height: 1.4;
+  color: var(--lb-color-parchment);
+}
+
+/* Vazia até haver o que dizer: o leitor de tela só ouve o que muda dentro de uma região que já existia. */
+.lb-frestas__conta:empty {
+  display: none;
+}
+
+.lb-frestas__passo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: var(--lb-font-size-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--lb-color-parchment);
+}
+
+/* As setas de cima e de baixo, deitadas: a lista anda para os lados. */
+.lb-frestas__seta svg {
+  transform: rotate(-90deg);
+}

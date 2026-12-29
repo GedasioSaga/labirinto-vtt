@@ -7,7 +7,7 @@ import { drawStairs } from './drawStairs'
 import { computeMarkerStroke, computePencilSegments, type BrushTexture } from '../lib/brushTexture'
 import { computeDashSegments, dashGeometry } from '../lib/dashPattern'
 import type { PontaQueCresce } from '../lib/encostarParede'
-import { tracadoDaSalaLivre } from '../lib/tracadoDaSalaLivre'
+import { tracadoDaSalaLivre, type EncostarPontas } from '../lib/tracadoDaSalaLivre'
 import type { RoomFreeKind } from '../types/tools'
 
 /** A ponta que os drafts de linha e curva usam — ver `drawLineDraft` abaixo:
@@ -31,6 +31,14 @@ function traceDashedPolyline(graphics: Graphics, points: Point[], width: number,
 export function drawWallDraft(graphics: Graphics, start: Point, end: Point, vizinhas: readonly PontaQueCresce[] = []): void {
   graphics.clear()
   graphics.moveTo(start.x, start.y).lineTo(end.x, end.y)
+  for (const { de, ate } of vizinhas) graphics.moveTo(de.x, de.y).lineTo(ate.x, ate.y)
+  graphics.stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8 })
+}
+
+/** A prévia de quem cresce até a ponta puxada: a parede da mão já se vê no lugar, no próprio mapa. */
+export function drawPontasQueChegam(graphics: Graphics, vizinhas: readonly PontaQueCresce[]): void {
+  graphics.clear()
+  if (vizinhas.length === 0) return
   for (const { de, ate } of vizinhas) graphics.moveTo(de.x, de.y).lineTo(ate.x, ate.y)
   graphics.stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8 })
 }
@@ -77,19 +85,24 @@ export function drawStairDraft(
  * ela nasce; na Parede ele fecha quando o cursor encaixa no primeiro clique.
  * Os pontos continuam nos cliques, que é onde a pessoa mira o próximo.
  * Sem Arredondar (e na Região), é a linha aberta de sempre.
+ *
+ * Na Parede, `encostar` leva as duas pontas da linha aberta até a parede vizinha, como o fim do traçado grava; `vizinhas` são as
+ * paredes já desenhadas que crescem até o contorno (28/12/2026).
  */
 export function drawRegionDraft(
   graphics: Graphics,
   points: Point[],
   cursor: Point | null,
-  salaLivre: { modo: RoomFreeKind; arredondar: boolean } | null = null,
+  salaLivre: { modo: RoomFreeKind; arredondar: boolean; encostar?: EncostarPontas } | null = null,
+  vizinhas: readonly PontaQueCresce[] = [],
 ): void {
   graphics.clear()
   if (points.length === 0) return
 
   const cliques = cursor ? [...points, cursor] : points
-  const { pontos, fechado } = salaLivre?.arredondar
-    ? tracadoDaSalaLivre(cliques, salaLivre.modo, true)
+  const comoGrava = salaLivre !== null && (salaLivre.arredondar || (salaLivre.modo === 'parede' && salaLivre.encostar !== undefined))
+  const { pontos, fechado } = comoGrava
+    ? tracadoDaSalaLivre(cliques, salaLivre.modo, salaLivre.arredondar, salaLivre.encostar)
     : { pontos: cliques, fechado: false }
   const [first, ...rest] = pontos
   graphics.moveTo(first.x, first.y)
@@ -97,6 +110,7 @@ export function drawRegionDraft(
     graphics.lineTo(point.x, point.y)
   }
   if (fechado) graphics.closePath()
+  for (const { de, ate } of vizinhas) graphics.moveTo(de.x, de.y).lineTo(ate.x, ate.y)
   graphics.stroke({ width: 2, color: SELECTION_COLOR, alpha: 0.8 })
 
   for (const point of points) {
