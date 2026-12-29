@@ -1,0 +1,49 @@
+/**
+ * OS TRÊS JEITOS DE VER o mesmo relevo. Toda conta entre mapa e tela passa por aqui: cursor, traço, ficha, etiqueta e
+ * véu. A medida da tela é o quadrado (a câmera multiplica depois).
+ *
+ * pintado: visto de cima, a tela é o mapa. andares: visto de cima, cada altura um pouco maior que a de baixo, a partir
+ * de um centro (a câmera, com a paralaxe ligada). inclinada: a altura sobe na tela.
+ */
+export const VISTAS = ['pintado', 'andares', 'inclinada']
+/** Quanto cresce cada 1 de altura no jeito em andares. */
+export const CRESCE = 0.012
+/** Quanto sobe na tela cada 1 de altura na vista inclinada. */
+export const SUBIDA = 0.6
+/** Espaço por cima do mapa na vista inclinada: a montanha mais alta (20) sobe 12 quadrados. */
+export const MARGEM_DE_CIMA = 12
+const PASSO = 0.1
+
+/** `{ vista, cx, cy }`: o jeito e o centro da paralaxe. */
+export function paraTela({ vista, cx = 0, cy = 0 }, x, y, z) {
+  if (vista === 'inclinada') return [x, y - z * SUBIDA]
+  if (vista === 'andares') return [cx + (x - cx) * (1 + CRESCE * z), cy + (y - cy) * (1 + CRESCE * z)]
+  return [x, y]
+}
+
+/** O ponto do mapa que se vê num ponto da tela: `[x, y]`. `altura(x, y)` é a do chão. */
+export function doMapa({ vista, cx = 0, cy = 0 }, sx, sy, altura) {
+  if (vista === 'inclinada') {
+    // Do que está mais à frente para trás: o primeiro chão que cobre este ponto da tela é o que se vê.
+    for (let y = sy + 20 * SUBIDA; y > sy - 5 * SUBIDA; y -= PASSO) if (y - altura(sx, y) * SUBIDA <= sy) return [sx, y]
+    return [sx, sy]
+  }
+  if (vista === 'andares') {
+    for (let z = 20; z > -5; z -= 0.5) {
+      const k = 1 + CRESCE * z
+      const [x, y] = [cx + (sx - cx) / k, cy + (sy - cy) / k]
+      if (altura(x, y) >= z - 0.01) return [x, y]
+    }
+    const k = 1 - CRESCE * 5
+    return [cx + (sx - cx) / k, cy + (sy - cy) / k]
+  }
+  return [sx, sy]
+}
+
+/** Há montanha na frente deste ponto, na vista inclinada? É quando a ficha vira um anel fraco. */
+export function tapado({ vista }, x, y, z, altura) {
+  if (vista !== 'inclinada') return false
+  const sy = y - z * SUBIDA
+  for (let v = y + 0.6; v < sy + 20 * SUBIDA; v += 0.2) if (v - altura(x, v) * SUBIDA < sy - 0.35) return true
+  return false
+}
