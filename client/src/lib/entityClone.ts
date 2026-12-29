@@ -503,13 +503,14 @@ function idsTrocados(antes: readonly { id: string }[], depois: readonly { id: st
   return new Map(antes.map((item, i) => [item.id, depois[i].id]))
 }
 
-/** A casa aberta da cidade aponta, na cópia, para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id). */
+/** Na cópia, a casa aberta da cidade aponta para a sala dela e para o que já estava em cima do telhado (a água e a textura guardam o id), e a muralha, para os portões dela. */
 function comAsCasasDaCopia(copia: MapData, trocados: ReadonlyMap<string, string>): MapData {
   const { cidade } = copia
-  if (cidade?.abertas === undefined) return copia
+  if (cidade === undefined || (cidade.abertas === undefined && cidade.muralhas === undefined)) return copia
   const novo = (id: string): string => trocados.get(id) ?? id
-  const abertas = cidade.abertas.map((a) => ({ ...a, sala: novo(a.sala), ...(a.jaEstavam === undefined ? {} : { jaEstavam: a.jaEstavam.map(novo) }) }))
-  return { ...copia, cidade: { ...cidade, abertas } }
+  const abertas = cidade.abertas?.map((a) => ({ ...a, sala: novo(a.sala), ...(a.jaEstavam === undefined ? {} : { jaEstavam: a.jaEstavam.map(novo) }) }))
+  const muralhas = cidade.muralhas?.map((m) => ({ ...m, portoes: m.portoes.map(([parede, x, y]) => [novo(parede), x, y] as const) })) // as const: o portão como trio
+  return { ...copia, cidade: { ...cidade, ...(abertas === undefined ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas }) } }
 }
 
 /** O trem como nasce numa cena copiada. */

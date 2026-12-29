@@ -9,9 +9,11 @@ import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
 import { encher, type ZonaDoGesto } from './encher'
+import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
+import { acertarAPraca, acertarAsPracas } from './praca'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
 import { MATERIAL_DA_RUA, MATERIAL_DO_BECO, assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
 import { terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
@@ -31,10 +33,11 @@ export type GestoDoBairro =
   | { readonly tipo: 'paleta'; readonly bairro: number; readonly paleta: PaletaDoBairro }
   | { readonly tipo: 'sortear'; readonly bairro: number; readonly semente: number }
   | { readonly tipo: 'encher'; readonly bairro: number }
-  | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[] }
+  /** `muralhas` = as que a borracha pegou na mesma passada. */
+  | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[]; readonly muralhas?: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDosArredores
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
 
@@ -86,23 +89,29 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   }
 }
 
+/** O bairro refeito, com a praça no lugar dela. */
+const refazerComAPraca = (cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto => acertarAPraca(refazer(cena, bairro), bairro.id, bairro.praca === undefined)
+
 function contornar(cena: CenaDaCidade, gesto: Extract<GestoDoBairro, { tipo: 'contornar' }>): ResultadoDoGesto {
   const contorno = enxugar(gesto.contorno, TOLERANCIA_DO_CONTORNO).map(([x, y]): Ponto => [curto(x), curto(y)])
   const [x0, y0, x1, y1] = contorno.length > 2 ? caixaDosPontos(contorno) : [0, 0, 0, 0]
   if (x1 - x0 < LADO_MINIMO || y1 - y0 < LADO_MINIMO) return semMudar(cena, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
   const escolhas: EscolhasDoBairro = { ...gesto.escolhas, campo: gesto.escolhas.campo ?? longeDeTudo(cena, contorno) }
   const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas, paleta: gesto.paleta, vazios: [], ruasDele: [] }
-  return refazer({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
+  return refazerComAPraca({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
 }
 
 function mudarEscolhas(cena: CenaDaCidade, bairro: BairroDoMapa, muda: Partial<EscolhasDoBairro>): ResultadoDoGesto {
   const escolhas: EscolhasDoBairro = { ...bairro.escolhas, ...muda }
   const antes = bairro.escolhas
   const mudouACasa = antes.aperto !== escolhas.aperto || antes.torto !== escolhas.torto || antes.tamanho !== escolhas.tamanho || antes.becos !== escolhas.becos
-  if (!mudouACasa && antes.patio === escolhas.patio && (antes.campo === true) === (escolhas.campo === true)) return semMudar(cena)
+  const mudouAPraca = (antes.praca === true) !== (escolhas.praca === true)
+  if (!mudouACasa && !mudouAPraca && antes.patio === escolhas.patio && (antes.campo === true) === (escolhas.campo === true)) return semMudar(cena)
   const novo: BairroDoMapa = { ...bairro, escolhas }
-  // O pátio e o campo em volta são só do quintal: refazer o bairro por eles tirava quase todas as casas do lugar.
-  return mudouACasa ? refazer(cena, novo) : { ...semMudar({ ...cena, bairros: comBairro(cena, novo) }), bairro: bairro.id }
+  if (mudouACasa) return refazerComAPraca(cena, novo)
+  // O pátio e o campo em volta são só do quintal, e a praça abre o espaço dela: refazer o bairro por eles tirava quase todas as casas do lugar.
+  const comEscolhas: ResultadoDoGesto = { ...semMudar({ ...cena, bairros: comBairro(cena, novo) }), bairro: bairro.id }
+  return mudouAPraca ? acertarAPraca(comEscolhas, bairro.id, true) : comEscolhas
 }
 
 /** O lote que volta a ter casa, e um pouco em volta dele. */
@@ -121,6 +130,14 @@ function encherVazios(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, novo) }
   const r = encher(base, novo, zonaDosVazios(bairro.vazios))
   return { ...semMudar({ ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo }, ...(r.noTeto ? [AVISO_DO_TETO] : [])), nasceram: r.casas.length, bairro: bairro.id }
+}
+
+/** As casas e, por cima delas, as muralhas: a passada da borracha é um passo só no desfazer. */
+function apagarCasasEMuralhas(cena: CenaDaCidade, casas: readonly number[], muralhas: readonly number[]): ResultadoDoGesto {
+  return muralhas.reduce((r, id): ResultadoDoGesto => {
+    const depois = apagarMuralha(r.cena, id)
+    return { ...r, cena: depois.cena, nasceram: r.nasceram + depois.nasceram, sairam: r.sairam + depois.sairam, avisos: [...r.avisos, ...depois.avisos] }
+  }, apagarCasas(cena, casas))
 }
 
 function apagarCasas(cena: CenaDaCidade, numeros: readonly number[]): ResultadoDoGesto {
@@ -148,12 +165,16 @@ function apagarBairro(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
 export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoDoGesto {
   switch (gesto.tipo) {
     case 'contornar': return contornar(cena, gesto)
-    case 'apagarCasas': return apagarCasas(cena, gesto.casas)
+    case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':
     case 'mudarRua':
     case 'apagarRua':
-    case 'ruasMudaram': return fazerGestoDaRua(cena, gesto)
+    case 'ruasMudaram': return acertarAsPracas(fazerGestoDaRua(cena, gesto))
+    case 'puxarMuralha':
+    case 'muralhaEmVolta':
+    case 'mudarMuralha':
+    case 'apagarMuralha': return fazerGestoDaMuralha(cena, gesto)
     default: return noBairro(cena, gesto)
   }
 }
@@ -164,7 +185,7 @@ function noBairro(cena: CenaDaCidade, gesto: Exclude<GestoDoBairro, { tipo: 'con
   switch (gesto.tipo) {
     case 'escolhas': return mudarEscolhas(cena, bairro, gesto.muda)
     case 'paleta': return gesto.paleta === bairro.paleta ? semMudar(cena) : { ...semMudar({ ...cena, bairros: comBairro(cena, { ...bairro, paleta: gesto.paleta }) }), bairro: bairro.id }
-    case 'sortear': return refazer(cena, { ...bairro, semente: gesto.semente })
+    case 'sortear': return refazerComAPraca(cena, { ...bairro, semente: gesto.semente })
     case 'encher': return encherVazios(cena, bairro)
     case 'apagarBairro': return apagarBairro(cena, bairro)
   }

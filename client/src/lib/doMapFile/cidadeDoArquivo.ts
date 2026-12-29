@@ -2,9 +2,10 @@
 import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
-import { MODELOS, PALETAS, PINTURAS, TONS } from '../../regras/cidade/modelos'
+import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
+import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import type { MapData } from '../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, EscolhasDoBairro, LoteVazio, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, RuaDoBairro } from '../../types/mapa/cidade'
 import { isRecord } from '../fio/validar'
 
 const TETO_DE_PONTOS = 2000
@@ -13,6 +14,11 @@ const TETO_DE_BLOCOS = 20_000
 const TETO_DO_BLOCO = 8192
 /** O que cabe em cima de um telhado não chega perto disto. */
 const TETO_DO_QUE_JA_ESTAVA = 1000
+const TETO_DE_MURALHAS = 200
+const TETO_DE_PECAS = 5000
+/** Maior lado de uma peça de muralha e maior raio de praça, em casas: o portão mais largo não chega perto disto. */
+const TETO_DA_MEDIDA = 100
+const TETO_POR_CASA = 50
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const inteiro = (v: unknown, teto = Number.MAX_SAFE_INTEGER): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < teto
@@ -36,7 +42,37 @@ function lerEscolhas(v: unknown): EscolhasDoBairro {
     becos: e.becos !== false,
     patio: e.patio !== false,
     ...(typeof e.campo === 'boolean' ? { campo: e.campo } : {}),
+    ...(typeof e.praca === 'boolean' ? { praca: e.praca } : {}),
   }
+}
+
+const medida = (v: unknown): v is number => numero(v) && v > 0 && v <= TETO_DA_MEDIDA
+
+function lerPraca(v: unknown): Pick<BairroDoMapa, 'praca'> {
+  return isRecord(v) && numero(v.x) && numero(v.y) && medida(v.raio) ? { praca: { x: v.x, y: v.y, raio: v.raio } } : {}
+}
+
+function lerQuemMora(v: unknown): Pick<BairroDoMapa, 'quemMora'> {
+  return isRecord(v) && typeof v.zona === 'string' && v.zona !== '' && inteiro(v.porCasa, TETO_POR_CASA) && v.porCasa > 0 ? { quemMora: { zona: v.zona, porCasa: v.porCasa } } : {}
+}
+
+function lerMuralha(v: unknown): MuralhaDoMapa | null {
+  if (!isRecord(v) || !inteiro(v.id)) return null
+  const p = lista(v.p).slice(0, TETO_DE_PONTOS).flatMap((q) => (numeros(q, 2) ? [[q[0], q[1]] as const] : [])) // as const: o ponto como par
+  const fechada = v.fechada === true
+  if (p.length < (fechada ? 3 : 2)) return null
+  const daRegua = (qual: keyof MedidasDaMuralha): number => {
+    const [minimo, maximo] = LIMITES_DA_MURALHA[qual]
+    const valor = v[qual]
+    return numero(valor) ? Math.min(maximo, Math.max(minimo, valor)) : MURALHA_PADRAO[qual]
+  }
+  const pecas = lista(v.pecas).slice(0, TETO_DE_PECAS).flatMap((q): PecaDoMuro[] => (numeros(q, 6) && inteiro(q[0], PORTAO + 1) && medida(q[4]) && medida(q[5]) ? [[q[0], q[1], q[2], q[3], q[4], q[5]]] : []))
+  const portoes = lista(v.portoes).slice(0, TETO_DE_PECAS).flatMap((q): PortaoDaMuralha[] => {
+    if (!Array.isArray(q) || q.length !== 3) return []
+    const [parede, x, y]: unknown[] = q
+    return typeof parede === 'string' && parede !== '' && numero(x) && numero(y) ? [[parede, x, y]] : []
+  })
+  return { id: v.id, p, fechada, largura: daRegua('largura'), cadaTorre: daRegua('cadaTorre'), quina: daRegua('quina'), pecas, portoes }
 }
 
 function lerBairro(v: unknown): BairroDoMapa | null {
@@ -57,6 +93,8 @@ function lerBairro(v: unknown): BairroDoMapa | null {
       const [id, chave, assinatura]: unknown[] = r
       return typeof id === 'string' && inteiro(chave) && typeof assinatura === 'string' ? [[id, chave, assinatura]] : []
     }),
+    ...lerPraca(v.praca),
+    ...lerQuemMora(v.quemMora),
   }
 }
 
@@ -85,13 +123,14 @@ function semRepetir<T>(valores: readonly (T | null)[], chave: (v: T) => number |
 export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   if (!isRecord(valor) || !numero(valor.grade) || valor.grade <= 0) return {}
   const bairros = semRepetir(lista(valor.bairros).map(lerBairro), (b) => b.id)
-  if (bairros.length === 0) return {}
+  const muralhas = semRepetir(lista(valor.muralhas).slice(0, TETO_DE_MURALHAS).map(lerMuralha), (m) => m.id)
+  if (bairros.length === 0 && muralhas.length === 0) return {}
   const donos = new Set(bairros.map((b) => b.id))
   // A aberta entra primeiro: ela já é sala no mapa, e o telhado repetido por cima dela é que sobra.
   const abertas = semRepetir(semRepetir(lista(valor.abertas).map(lerAberta), (a) => a.sala), (a) => a.c[0]).filter((a) => donos.has(a.c[7])).slice(0, TETO_DE_CASAS)
   const jaAbertas = new Set(abertas.map((a) => a.c[0]))
   const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7]) && !jaAbertas.has(c[0])).slice(0, TETO_DE_CASAS - abertas.length)
-  const maior = [...bairros.map((b) => b.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
+  const maior = [...bairros.map((b) => b.id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
   return {
     cidade: {
       grade: valor.grade,
@@ -101,6 +140,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       casas,
       quintal: semRepetir(lista(valor.quintal).slice(0, TETO_DE_BLOCOS).map(lerBloco), (b) => b.id),
       ...(abertas.length === 0 ? {} : { abertas }),
+      ...(muralhas.length === 0 ? {} : { muralhas }),
     },
   }
 }

@@ -48,13 +48,15 @@ export function distanciaAoTrecho(px: number, py: number, ax: number, ay: number
 
 const lado = (ax: number, ay: number, bx: number, by: number, px: number, py: number): number => (bx - ax) * (py - ay) - (by - ay) * (px - ax)
 
-function trechosSeCruzam(a: Ponto, b: Ponto, c: Ponto, d: Ponto): boolean {
+/** Onde os dois trechos se cruzam; `null` = não se cruzam. */
+export function cruzamentoDosTrechos(a: Ponto, b: Ponto, c: Ponto, d: Ponto): Ponto | null {
   const den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])
-  if (Math.abs(den) < 1e-9) return false
+  if (Math.abs(den) < 1e-9) return null
   const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den
   const u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den
-  return t >= 0 && t <= 1 && u >= 0 && u <= 1
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [mistura(a[0], b[0], t), mistura(a[1], b[1], t)] : null
 }
+const trechosSeCruzam = (a: Ponto, b: Ponto, c: Ponto, d: Ponto): boolean => cruzamentoDosTrechos(a, b, c, d) !== null
 
 /** Distância exata de um retângulo (4 cantos) a um trecho; 0 quando se tocam. */
 export function distanciaDoRetangulo(P: Cantos, a: Ponto, b: Ponto): number {
