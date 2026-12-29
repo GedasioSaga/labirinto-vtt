@@ -16,6 +16,7 @@ import type { Equipe } from '../equipes'
 import type { Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import type { RegraDaFicha } from '../../../regras/batalha/regraDaFicha'
+import type { BloqueiosNaTela } from '../condicoes'
 
 /**
  * Os tipos do recorte do jogador (corte de `vistaDoJogador.ts`, Fase 3): a carta, o selo, o estado,
@@ -155,6 +156,12 @@ export interface SeloParaJogador {
    * vence os dois (B33: a `criada` que o mestre mudou depois de posta). Aditivo.
    */
   regraDaFicha?: RegraDaFicha
+  /**
+   * B36: o que esta condição proíbe, quando a tela leria outra coisa pelo nome (`regras/batalha/bloqueiosNaTela.ts`);
+   * `'incertos'` = a tela não apaga botão e o host responde. Ausente = vale o nome ou a `criada`. Presente, vence os dois.
+   * Aditivo: o jogador de antes ignora.
+   */
+  bloqueios?: BloqueiosNaTela
   /**
    * LC-2 (i) (o 23): a regra da `criada`, lida NA TELA DO JOGADOR como o host a lê (`cartasComAsCriadas`), para o menu e a
    * mira dele apagarem o que o host recusaria (`seloComBloqueio`, `motivoDoNaoAlvoNosSelos`). Nunca no fio: o host não a

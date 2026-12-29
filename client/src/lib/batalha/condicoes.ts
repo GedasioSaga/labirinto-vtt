@@ -254,7 +254,17 @@ export function comportamentoDoSelo(nomeDoSelo: string): ComportamentoDoSelo | n
 export type SeloPeloNome = Pick<SeloDaBatalha, 'nome'> & Partial<Pick<SeloDaBatalha, 'regras' | 'semRegra'>>
 
 /** O selo para as regras: o nome e, no host, a regra congelada, a própria e o "só o nome" (o jogador só tem o nome). */
-export type SeloComARegra = SeloPeloNome & Partial<Pick<SeloDaBatalha, 'regra'>>
+export type SeloComARegra = SeloPeloNome & Partial<Pick<SeloDaBatalha, 'regra'>> & { bloqueios?: BloqueiosNaTela }
+
+/** O que o selo proíbe: os bloqueios e as exceções de dois deles (as reações que o "Não desvia" tira, o que ainda pega no "Não pode ser alvo"). */
+export interface BloqueiosDoSelo extends Pick<RegrasDoSelo, 'desviaTira' | 'alvoMas'> {
+  lista: readonly BloqueioDaCondicao[]
+}
+
+/** B36: os bloqueios que o recorte da jogadora traz prontos (`regras/batalha/bloqueiosNaTela.ts`); `'incertos'` = a tela não apaga botão, e o host decide. */
+export type BloqueiosNaTela = 'incertos' | BloqueiosDoSelo
+
+const NENHUM_BLOQUEIO: BloqueiosDoSelo = { lista: [] }
 
 /**
  * A regra da condição do selo: a congelada quando ele nasceu (D2) ou, sem ela, a da de fábrica pelo nome
@@ -283,9 +293,16 @@ export function tipoDoSelo(selo: SeloPeloNome): TipoDaCondicao | null {
   return regrasDoSelo(selo)?.tipo ?? null
 }
 
+/** O que o selo proíbe, lido num lugar só: o que veio pronto no recorte ou, sem ele, a condição (a congelada ou a do nome). */
+export function bloqueiosDoSelo(selo: SeloComARegra): BloqueiosDoSelo {
+  if (selo.bloqueios !== undefined) return selo.bloqueios === 'incertos' ? NENHUM_BLOQUEIO : selo.bloqueios
+  const regras = regrasDoSelo(selo)
+  return regras?.bloqueios === undefined ? NENHUM_BLOQUEIO : { lista: regras.bloqueios, ...(regras.desviaTira === undefined ? {} : { desviaTira: regras.desviaTira }), ...(regras.alvoMas === undefined ? {} : { alvoMas: regras.alvoMas }) }
+}
+
 /** O selo tem o bloqueio (pela condição dele)? */
 export function seloComBloqueio(selo: SeloComARegra, bloqueio: BloqueioDaCondicao): boolean {
-  return regrasDoSelo(selo)?.bloqueios?.includes(bloqueio) === true
+  return bloqueiosDoSelo(selo).lista.includes(bloqueio)
 }
 
 /**
@@ -441,9 +458,9 @@ export interface GolpeNoAlvo {
  * ser que desligue (`alvoMas.ajuda: false`). A ajuda em área precisa das duas soltas para pegar.
  */
 function naoAlvoProibe(selo: SeloComARegra, golpe: GolpeNoAlvo): boolean {
-  const regras = regrasDoSelo(selo)
-  if (regras?.bloqueios?.includes('naoAlvo') !== true) return false
-  return (!golpe.area || regras.alvoMas?.area === false) && (!golpe.ajuda || regras.alvoMas?.ajuda === false)
+  const { lista, alvoMas } = bloqueiosDoSelo(selo)
+  if (!lista.includes('naoAlvo')) return false
+  return (!golpe.area || alvoMas?.area === false) && (!golpe.ajuda || alvoMas?.ajuda === false)
 }
 
 /** O motivo do "Não pode ser alvo" entre os selos de UMA ficha, para este golpe (o host e a mira leem daqui). `null` = pode. */
@@ -703,7 +720,11 @@ export function saidasComOsSelos(saidas: readonly SaidaDaReacao[], selos: readon
  * personalizáveis (§1 linha 12): o "Não desvia" de uma reação só tira só ela (`regras.desviaTira`).
  */
 export function saidasTiradas(selos: readonly SeloComARegra[] | undefined): SaidaDaReacao[] {
-  return [...new Set((selos ?? []).flatMap((selo) => (seloComBloqueio(selo, 'naoDesvia') ? (regrasDoSelo(selo)?.desviaTira ?? SAIDAS_DE_QUEM_NAO_DESVIA) : (peloNome(selo)?.tiraSaidas ?? []))))]
+  return [...new Set((selos ?? []).flatMap((selo) => {
+    const { lista, desviaTira } = bloqueiosDoSelo(selo)
+    if (lista.includes('naoDesvia')) return desviaTira ?? SAIDAS_DE_QUEM_NAO_DESVIA
+    return selo.bloqueios === undefined ? (peloNome(selo)?.tiraSaidas ?? []) : []
+  }))]
 }
 
 /**

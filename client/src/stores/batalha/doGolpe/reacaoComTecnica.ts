@@ -25,13 +25,13 @@ import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../../
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import type { VezEsperada } from '../../../lib/batalha/ponte'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../../lib/batalha/requisitos/montar'
-import { motivoDoPortao, portaoDosRequisitos, type ResultadoDoPortao } from '../../../lib/batalha/requisitos/portao'
+import { motivoDoPortao, notaPublicaDoPortao, portaoDosRequisitos, type ResultadoDoPortao } from '../../../lib/batalha/requisitos/portao'
 import type { Personagem } from '../../../lib/personagem'
 import { saidasNoToken } from '../saidasNoToken'
 import type { BatalhaDaCena } from '../tipos'
 import { MESTRE, type LinhaNova, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, linhaAtualizada, partesDosLembretes } from '../cena'
 import { mexerNaFicha, gastarConsumivelNaMesa, reversaoDaFicha } from '../naMesa'
-import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
+import { gastarOsRequisitos, notaDaLinha, trechosDaNota } from '../gastosDosRequisitos'
 import { comOSelado } from '../selos'
 import { acertoComMarca, acertoComOsCortes, danoNoAlvo, efeitosDaCura, notaDosCortes, novoIdDaMarca, saidasDoDano } from './acertoNoAlvo'
 import { comGolpe, comOsSaltosParados, comOsSaltosQueParam } from './listaDeGolpes'
@@ -226,6 +226,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     }
     // REQUISITOS D: os gastos dos requisitos que valem, depois do custo e nesta linha (o Desfazer devolve; o rastro conta o SP).
     let notaDosRequisitos = doPortao.tipo === 'passa' ? doPortao.nota : null
+    const segredosDaNota: TrechoDaFicha[] = doPortao.tipo === 'passa' ? trechosDaNota(personagem, [{ texto: doPortao.nota, publico: notaPublicaDoPortao(doPortao) }]) : []
     if (doPortao.tipo === 'passa') {
       const gastos = gastarOsRequisitos(mesa, sceneKey, personagemId, reageTokenId, novos, doPortao.gastos, autor)
       if (gastos === 'recusada') {
@@ -235,6 +236,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       partes.push(...gastos.partes)
       novos = gastos.turnos
       notaDosRequisitos = notaDaLinha(gastos.texto, notaDosRequisitos)
+      segredosDaNota.push(...trechosDaNota(personagem, [gastos]))
     }
     // FRENTE A (25/11/2026): a técnica que gasta item (o Kit Médico) tira da mochila de quem reage, como no golpe
     // (`gastarConsumivelNaMesa`): o registro diz o mesmo que a mochila, e o Desfazer da linha devolve. O
@@ -445,7 +447,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     const comOGolpe = { ...atual, registro: comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textosDoGolpe(golpeFeito, nomeDoToken), []), turnos.golpes, golpeFeito, nomeDoToken) }
     const quemReage = por === undefined ? textoDaReacaoComTecnica(depois, nomeDoToken) : `${nomeDoToken(por)} reage com ${depois.tecnica?.nome ?? 'técnica'} por ${nomeDoToken(depois.tokenId)}: o golpe não pega`
     const doFim = textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`)
-    const textos = comAsNotas(textosComOsTrechos(quemReage + textoDoRebate + doFim, trechosDoRebate), rastreado.notas)
+    const textos = comAsNotas(textosComOsTrechos(quemReage + textoDoRebate + doFim, [...trechosDoRebate, ...segredosDaNota]), rastreado.notas)
     gravarCena(sceneKey, {
       ...comMudanca(comOGolpe, novos, { id: linhaId, tipo: 'reacao', ...textos, autor, tokenIds: [...new Set([reageTokenId, depois.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'composta', partes } }),
       efeitos: comEfeitos(atual.efeitos, efeitos),

@@ -4,7 +4,7 @@
  * limpeza e a cura, o reviver, as partes seguintes, o rastro e a linha do registro.
  */
 import { bonusDaBatalhaNaCena } from '../../../lib/batalha/passivaEnquanto'
-import { BLOCOS_DO_INVOCADO_MAX, chaveDaVez, GOLPES_PENDENTES_MAX, type AcaoDaAjuda, type GolpeDaBatalha, type PedidoDeAcao, type TesteNaTela, type UltimaAcaoDoRastro } from '../../../lib/batalha/combate'
+import { BLOCOS_DO_INVOCADO_MAX, chaveDaVez, GOLPES_PENDENTES_MAX, type AcaoDaAjuda, type GolpeDaBatalha, type PedidoDeAcao, type TesteNaTela, type TrechoDaFicha, type UltimaAcaoDoRastro } from '../../../lib/batalha/combate'
 import { efeitosDoLote, efeitosDosTestes, testeDaDisputa, type TesteDaOrigem } from '../../../lib/batalha/efeitoDoTeste'
 import { comBandosEmDia } from '../../../lib/batalha/invocacao'
 import { golpeComOAlvo } from '../../../lib/batalha/marca'
@@ -34,7 +34,7 @@ import { comCondicoes, condicoesDaFicha } from '../../../lib/turnoForaDaBatalha'
 import type { AceitesDoPedido } from '../../../lib/batalha/requisitos/ajuda'
 import { basesQueVoltamAoUsar, semEvoluida } from '../../../lib/batalha/escolhaEEvolucao'
 import { nomesDosSelos } from '../../../lib/batalha/requisitos/montar'
-import { testesQuePassam, type RequisitoDeTeste } from '../../../lib/batalha/requisitos/portao'
+import { notaPublicaDoPortao, testesQuePassam, type RequisitoDeTeste } from '../../../lib/batalha/requisitos/portao'
 import { perdeAAcaoNosTestes, rolarOsTestes, testesDoPortao, textoDosTestes, type TesteRolado } from '../../../lib/batalha/requisitos/testes'
 import type { Personagem } from '../../../lib/personagem'
 import { chamarInvocadoPeloAtaque, primeiroGolpeDoInvocado } from '../formaPeloGatilho'
@@ -44,7 +44,7 @@ import { comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, nomeDoTokenNa, no
 import { mexerNaFicha, type CuraDoItemNoAlvo, gastarMunicaoNaMesa, gastarItemNaMesa, gastarConsumivelNaMesa, quemSaiuSemAsBatidas, semOsCaidos, textoDosQueSairam, reversaoDaFicha } from '../naMesa'
 import { armaNaMesa, gastarDoPenteNaMesa, recargaDepoisDoTiro } from '../recargaDoPente'
 import { arremessoDepoisDoAtaque } from '../arremessoNaMesa'
-import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
+import { gastarOsRequisitos, notaDaLinha, trechosDaNota } from '../gastosDosRequisitos'
 import { nomeDaAcaoDaAjuda, pedirAjuda, pedirAoMestre } from '../ajuda'
 import { comOSelado } from '../selos'
 import { tirarDaFichaPeloEspelho } from '../condicoesNaFicha'
@@ -313,6 +313,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     // REQUISITOS C: os gastos dos requisitos que valem, depois do custo normal e nesta linha (o Desfazer devolve tudo).
     // REQUISITOS D: o dado dos testes que passaram vai junto ("(Percepção: teste d20 14+2 = 16 contra CD 15, passou)").
     let notaDosRequisitos = doPortao.tipo === 'passa' ? notaDaLinha(rolados.length === 0 ? null : textoDosTestes(rolados), doPortao.nota) : null
+    const segredosDaNota: TrechoDaFicha[] = doPortao.tipo === 'passa' ? trechosDaNota(ctx.personagem, [{ texto: doPortao.nota, publico: notaPublicaDoPortao(doPortao) }]) : []
     if (doPortao.tipo === 'passa' && carta.personagemId !== null) {
       const gastos = gastarOsRequisitos(mesa, sceneKey, carta.personagemId, carta.tokenId, novos, doPortao.gastos, autor)
       if (gastos === 'recusada') {
@@ -322,6 +323,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       partes.push(...gastos.partes)
       novos = gastos.turnos
       notaDosRequisitos = notaDaLinha(gastos.texto, notaDosRequisitos)
+      segredosDaNota.push(...trechosDaNota(ctx.personagem, [gastos]))
     }
     // REQUISITOS E (G2 aceito): a ajuda sem pagamento também fica na linha.
     const ajudouSemPagar = aceite?.ajuda === true && doPortao.tipo === 'passa' && 'ajudaDe' in pedidoDeQuemAge && pedidoDeQuemAge.ajudaDe !== undefined && !doPortao.gastos.some((gasto) => gasto.recurso === 'doAliado')
@@ -419,7 +421,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     // ITENS REFEITOS, E6b (decisão 13): a técnica sem regra própria gasta o que pede (os requisitos, acima) e o mestre narra o efeito.
     if (golpe !== null && golpe.selo === undefined && doItem === null && cartaoUsado !== null && tecnicaSemRegraPropria(cartaoUsado.cartao)) notaDosRequisitos = notaDaLinha(notaDosRequisitos, '(sem regra própria: o mestre narra)')
     // REQUISITOS C: a nota fica no golpe (a linha reescrita alvo a alvo a mantém).
-    if (golpe !== null && notaDosRequisitos !== null) golpe = { ...golpe, notaDosRequisitos }
+    if (golpe !== null && notaDosRequisitos !== null) golpe = { ...golpe, notaDosRequisitos, ...(segredosDaNota.length === 0 ? {} : { segredosDaNota }) }
     if (golpe !== null) {
       // F2 (fatia F, redoma da Orquídea): o selo que dura "até o próximo golpe" sai dos alvos deste golpe (antes do selo novo dele).
       // Construtor C5 (revisão): o montado não sai com a técnica de ajuda (a cura de um aliado, a técnica "em si").
@@ -460,7 +462,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
         testesDoGolpe.push(...daZona.testes.map((teste): TesteDaOrigem => ({ origem: 'zona', teste })))
         const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, daZona.nota)
         if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
-        if (daZona.segredos.length > 0) golpe = { ...golpe, segredosDaNota: daZona.segredos }
+        if (daZona.segredos.length > 0) golpe = { ...golpe, segredosDaNota: [...(golpe.segredosDaNota ?? []), ...daZona.segredos] }
       }
       // L7 (MOV): a casa escolhida (o salto, o teleporte): quem usa vai até ela agora, com o Desfazer na linha do golpe.
       const doSalto = saltoDoGolpe(sceneKey, novos, golpe)

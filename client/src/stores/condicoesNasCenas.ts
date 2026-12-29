@@ -96,6 +96,32 @@ export function renomearSelosNasBatalhas(de: string, para: string): number {
 }
 
 /**
+ * B36: as versões que cada condição criada já teve desde que o app abriu, da mais nova à mais velha. O selo congela a regra
+ * ao nascer e não guarda de que versão ela veio; sem as versões, não dá para saber que número é dela e que número o mestre
+ * digitou. Não vai a arquivo: na batalha de outro dia, o Atualizar troca a regra e deixa os números como estão.
+ */
+const versoesDeAntes = new Map<string, readonly CondicaoPropria[]>()
+/** Mais que isto de edições da mesma condição na mesma sessão: as mais velhas caem. */
+const VERSOES_LEMBRADAS_MAX = 20
+
+/** O mestre vai trocar (ou acabou de trocar) a condição `antes`: os selos que nasceram dela seguem reconhecidos. */
+export function lembrarVersaoDeAntes(antes: CondicaoPropria): void {
+  versoesDeAntes.set(antes.id, [antes, ...(versoesDeAntes.get(antes.id) ?? [])].slice(0, VERSOES_LEMBRADAS_MAX))
+}
+
+const versoesDe = (condicao: CondicaoPropria): CondicaoPropria[] => [condicao, ...(versoesDeAntes.get(condicao.id) ?? [])]
+
+/** Quantos selos em campo, nas batalhas ligadas, ainda têm a regra de antes da condição salva. */
+export function selosComARegraDeAntes(condicao: CondicaoPropria): number {
+  return useBatalhaStore.getState().selosComARegraDeAntes(versoesDe(condicao))
+}
+
+/** "Atualizar os que estão em campo": eles passam a valer a condição salva. O Desfazer é a linha do registro de cada batalha. */
+export function atualizarSelosEmCampo(condicao: CondicaoPropria): number {
+  return useBatalhaStore.getState().atualizarSelosDaCondicao(versoesDe(condicao))
+}
+
+/**
  * O mestre excluiu a condição: ela sai de toda ficha, em toda cena da aventura, e (E4a) de toda
  * ficha de personagem que a leva. Editar não precisa disto: a ficha de personagem guarda só o id,
  * e o nome e a cor novos valem sozinhos.

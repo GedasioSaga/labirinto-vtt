@@ -122,6 +122,13 @@ export interface UsosNoEditor {
   fichas: number
 }
 
+/** B36: os selos desta condição que já estão nas batalhas ligadas com a regra de antes da última gravação. */
+export interface EmCampoNoEditor {
+  quantos: (salva: CondicaoPropria) => number
+  /** Eles passam a valer a salva; devolve quantos mudaram. */
+  atualizar: (salva: CondicaoPropria) => number
+}
+
 export interface EditorPuroDaCondicaoProps {
   modo: ModoDoEditorDaCondicao
   /** O catálogo em volta (as de fábrica e as criadas): o cartão, o nome repetido e as listas das peças. */
@@ -141,6 +148,8 @@ export interface EditorPuroDaCondicaoProps {
   motor?: MotorDoBoneco
   /** Uma frase a mais em "Onde ela aparece". */
   nota?: string
+  /** Só no catálogo do app: quem já está com a condição na luta. Ausente = sem o aviso. */
+  emCampo?: EmCampoNoEditor
   /** Embaixo do "Efeito na tela" escolhido, só no catálogo: o que falta para ele aparecer na aventura. */
   AvisoDoEfeito?: ComponentType<AvisoDoEfeitoProps>
 }
@@ -445,7 +454,7 @@ function OndeNaHabilidade({ modo }: { modo: Extract<ModoDoEditorDaCondicao, { ti
 
 // ─── O editor ───────────────────────────────────────────────────────────────
 
-export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo, usosDe, nomeDaCondicao = SEM_NOME_DE_CONDICAO, onFechar, onSalvou, onApagar, motor, nota, AvisoDoEfeito }: EditorPuroDaCondicaoProps) {
+export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo, usosDe, nomeDaCondicao = SEM_NOME_DE_CONDICAO, onFechar, onSalvou, onApagar, motor, nota, emCampo, AvisoDoEfeito }: EditorPuroDaCondicaoProps) {
   const janela = useRef<HTMLDialogElement>(null)
   const tituloId = useId()
   const prefixo = useId().replace(/:/g, '')
@@ -461,6 +470,8 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
   const [pecaNova, setPecaNova] = useState<number | null>(null)
   const [renomear, setRenomear] = useState<{ pergunta: PerguntaDoRenomear; final: CondicaoPropria } | null>(null)
   const [fechando, setFechando] = useState(false)
+  // Sobe a cada Atualizar: a conta dos que ainda têm a regra de antes é refeita.
+  const [vezDoAtualizar, setVezDoAtualizar] = useState(0)
   const nova = salvo === null
   const naHabilidade = modo.tipo === 'catalogo' ? null : modo
   const variacao = naHabilidade !== null && naHabilidade.condicao.tipo === 'variacao' ? naHabilidade.condicao : null
@@ -477,6 +488,7 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
   const problema = avisos.find((item) => item.impedeSalvar)?.texto ?? problemaDaHabilidade(naHabilidade, tamanho, espaco)
   const sujo = !mesmaCondicao(rascunho, salvo)
   const usosDaSalva = useMemo(() => (salvo === null || usosDe === undefined ? SEM_USOS : usosDe(salvo)), [salvo, usosDe])
+  const comARegraDeAntes = useMemo(() => (salvo === null || emCampo === undefined ? 0 : emCampo.quantos(salvo)), [salvo, emCampo, vezDoAtualizar])
   const citadaPor = useMemo(() => quemCita(montadaAdiada, contexto).filter((citacao) => ehDaFabrica(citacao.condicao.id)), [montadaAdiada, contexto])
   const pastilhaDe = useCallback((id: string) => {
     const achada = catalogo.find((condicao) => condicao.id === id)
@@ -629,6 +641,13 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
     tratar(modo.gravar(escolha), paraGravar(rascunho))
   }
 
+  const atualizarEmCampo = () => {
+    if (salvo === null || emCampo === undefined) return
+    const mudaram = emCampo.atualizar(salvo)
+    setVezDoAtualizar((vez) => vez + 1)
+    avisar(mudaram === 0 ? 'Ninguém em campo está com a regra de antes.' : `${quantos(mudaram, 'atualizado', 'atualizados')} em campo. Para voltar, desfaça a linha no registro da batalha.`)
+  }
+
   const renomearTambem = async () => {
     if (renomear === null) return
     const { pergunta, final } = renomear
@@ -736,6 +755,14 @@ export function EditorPuroDaCondicao({ modo, catalogo, comSombreadas = catalogo,
             <p className="lb-ed__alerta" role="note">
               Confira: {rascunho.confira}
             </p>
+          )}
+          {comARegraDeAntes > 0 && (
+            <div className="lb-cde-emcampo" role="note">
+              <span>{comARegraDeAntes} em campo com a regra de antes. O que você salvou vale para os próximos.</span>
+              <button type="button" className="lb-ed__bt" onClick={atualizarEmCampo}>
+                {comARegraDeAntes === 1 ? 'Atualizar o que está em campo' : 'Atualizar os que estão em campo'}
+              </button>
+            </div>
           )}
           {pertoDoTeto && (
             <p className="lb-ed__alerta" role="note">

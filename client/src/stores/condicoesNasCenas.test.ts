@@ -4,6 +4,8 @@
  * alcançada: ela é contada, para o aviso dizer. Dados inventados.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ALVO_DA_REACAO } from '../lib/batalha/combate'
+import { ATRIBUTO_DA_CA } from '../lib/condicoes/traducao'
 import type { CondicaoPropria, Token } from '../types/map'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
@@ -27,11 +29,14 @@ vi.mock('@tauri-apps/api/path', () => ({
   dirname: vi.fn(async (path: string) => path.slice(0, path.lastIndexOf('/'))),
 }))
 
-const { alcanceDaCondicao, tirarCondicaoDeTodasAsCenas, trocarCondicaoEmTodasAsCenas } = await import('./condicoesNasCenas')
+const { alcanceDaCondicao, atualizarSelosEmCampo, lembrarVersaoDeAntes, selosComARegraDeAntes, tirarCondicaoDeTodasAsCenas, trocarCondicaoEmTodasAsCenas } = await import('./condicoesNasCenas')
 const { useAdventureStore } = await import('./adventureStore')
 const { useMapStore } = await import('./mapStore')
 const { useSessionStore } = await import('./sessionStore')
 const { createEmptyMap } = await import('../lib/mapFactory')
+const { useBatalhaStore } = await import('./batalhaStore')
+const { useCondicoesPropriasStore } = await import('./condicoesPropriasStore')
+const { registroParaJogador } = await import('../lib/batalha/registro')
 
 const QUEIMANDO: CondicaoPropria = { id: 'cond_queimando', nome: 'Queimando', cor: '#ff8a5c', simbolo: 'chama' }
 const EM_BRASA: CondicaoPropria = { id: 'cond_queimando', nome: 'Em brasa', cor: '#7fb8f0', simbolo: 'chama', texto: '🔥' }
@@ -62,6 +67,7 @@ function valeNoFundoECriptaAberta(): { vale: string; cripta: string } {
 }
 
 beforeEach(() => {
+  useBatalhaStore.setState({ cenas: {} })
   useAdventureStore.getState().reset()
   useMapStore.getState().loadMap(createEmptyMap('map_raiz', 'Vale', 30, 20, 64))
   useSessionStore.getState().markSaved()
@@ -97,5 +103,36 @@ describe('condição criada em todas as cenas', () => {
     expect(useAdventureStore.getState().dirty[vale]).toBe(true)
     expect(useAdventureStore.getState().cache[cripta]).toEqual({ status: 'indisponivel', reason: 'arquivo não existe' })
     expect(alcanceDaCondicao(QUEIMANDO.id)).toEqual({ fichas: 0, cenas: 0, cenasFechadas: 1 })
+  })
+
+  it('B36: a condição editada no meio da luta vale para os próximos selos; "Atualizar" troca a regra dos que já estão em campo, e o Desfazer da linha a devolve', () => {
+    const LUTA = 'cena_da_luta'
+    const travado = (tira: number, itens: { naoReage?: true; naoTecnica?: true }): CondicaoPropria => ({ id: 'cond_travado', nome: 'Travado', cor: '#7fb8f0', simbolo: 'alvo', tipo: 'negativa', pecas: [{ tipo: 'atributo', atr: ATRIBUTO_DA_CA, faz: 'tira', v: tira, conta: 'fixo', ritmo: 'umaVez' }, { tipo: 'bloqueio', itens }], prazo: { modo: 'turnos', n: 3, teto: 5, deNovo: 'renova' }, saidas: [] })
+    const [antes, agora] = [travado(5, { naoReage: true }), travado(10, { naoTecnica: true })]
+    const loja = useBatalhaStore.getState
+    const emCampo = () => Object.fromEntries((loja().cenas[LUTA]?.turnos.selos ?? []).map(({ tokenId, turnos, mods, regras }) => [tokenId, [turnos, mods?.[0]?.delta, regras?.bloqueios]]))
+    const pessoas = ['lia', 'grog', 'caio']
+    loja().ligar(LUTA, {}, { combatentes: pessoas.map((quem) => ({ id: `carta_${quem}`, tokenId: quem, personagemId: null, nome: quem })), regras: null, desempate: 'd20' })
+    useCondicoesPropriasStore.getState().salvar(antes)
+    for (const quem of ['lia', 'grog']) loja().porSelo(LUTA, quem, { nome: 'Travado', turnos: 3 })
+    // O Grog: o mestre mudou o número e os turnos à mão.
+    loja().editarSelo(LUTA, loja().cenas[LUTA]?.turnos.selos?.find((selo) => selo.tokenId === 'grog')?.id ?? '', { nome: 'Travado', turnos: 5, mods: [{ alvo: ALVO_DA_REACAO, delta: -7 }] })
+
+    useCondicoesPropriasStore.getState().salvar(agora)
+    lembrarVersaoDeAntes(antes)
+    loja().porSelo(LUTA, 'caio', { nome: 'Travado', turnos: 3 })
+    const deAntes = { lia: [3, -5, ['naoReage']], grog: [5, -7, ['naoReage']], caio: [3, -10, ['naoTecnica']] }
+    expect([emCampo(), selosComARegraDeAntes(agora)]).toEqual([deAntes, 2])
+
+    expect(atualizarSelosEmCampo(agora)).toBe(2)
+    expect([emCampo(), selosComARegraDeAntes(agora)]).toEqual([{ lia: [3, -10, ['naoTecnica']], grog: [5, -7, ['naoTecnica']], caio: deAntes.caio }, 0])
+    const registro = loja().cenas[LUTA]?.registro ?? []
+    const linha = registro.at(-1)
+    expect(linha?.texto).toBe('Mestre atualizou Travado em lia e grog: vale a regra nova')
+    const dela = registroParaJogador(registro, { playerId: 'jog_bia', minhaVez: true, tokensNoRecorte: new Set(pessoas), personagensVisiveis: new Set(), npcs: new Set() })
+    expect(dela.map(({ id }) => id)).toEqual(registro.slice(0, -1).map(({ id }) => id))
+
+    expect(loja().desfazer(LUTA, linha?.id ?? '', { tipo: 'mestre' })).toBe(true)
+    expect([emCampo(), selosComARegraDeAntes(agora)]).toEqual([deAntes, 2])
   })
 })

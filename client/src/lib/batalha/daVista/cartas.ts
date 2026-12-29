@@ -8,6 +8,7 @@ import { ehAlvoDeMod, type SeloQueSoma, selosDoToken } from '../selos'
 import { selosParaACarta } from '../../../regras/batalha/selosDaCarta'
 import { mudancaDoSelo } from '../../../regras/batalha/alcance'
 import { regraDaFichaNaTela } from '../../../regras/batalha/regraDaFicha'
+import { bloqueiosParaATela } from '../../../regras/batalha/bloqueiosNaTela'
 import { provocacaoDe, tipoDoSelo } from '../condicoes'
 import { PILHAS_MAX, PILHAS_MIN } from '../../condicoes/modelo'
 import type { CondicaoPropria } from '../../../types/map'
@@ -94,7 +95,7 @@ function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos
   const doToken = selosDoToken(turnos.selos, carta.tokenId).filter((selo) => selo.ajuste !== true || saida.lado !== 'outro')
   // Nome torto fica de fora pelo mesmo motivo. Fase 2, item 6: o selo que a tela confere (alcance, bloqueio, saída) vai
   // antes do teto e, torto, com o nome limpo (`selosParaACarta`), para a mira e a caixa dele conferirem como o host.
-  const selos = selosParaACarta(doToken, SELOS_POR_TOKEN_MAX).map(({ selo, nome }) => seloNaCarta(selo, nome, turnos, ctx))
+  const selos = selosParaACarta(doToken, SELOS_POR_TOKEN_MAX).map(({ selo, nome }) => seloNaCarta(selo, nome, saida.lado === 'eu', turnos, ctx))
   if (selos.length > 0) saida.selos = selos
 }
 
@@ -102,8 +103,9 @@ function formaESelosDaCarta(saida: CartaParaJogador, carta: CartaDaOrdem, turnos
  * Um selo como a carta o mostra. Tipos de habilidade F2: os mods vão (são
  * deltas, nunca o número da ficha, também de NPC), nos tetos do fio; a
  * natureza vai fora "condicao" (a ausência). O cartaoId e a origem, não.
+ * `naFichaDele`: quem olha joga esta ficha.
  */
-function seloNaCarta(selo: SeloDaBatalha, nome: string, turnos: TurnosDaCena, ctx: ContextoDoJogador): SeloParaJogador {
+function seloNaCarta(selo: SeloDaBatalha, nome: string, naFichaDele: boolean, turnos: TurnosDaCena, ctx: ContextoDoJogador): SeloParaJogador {
   const saida: SeloParaJogador = { nome, turnos: selo.turnos === null ? null : Math.max(0, Math.min(TURNOS_DO_SELO_MAX, Math.round(selo.turnos))) }
   const mods = (selo.mods ?? [])
     .filter((mod) => ehAlvoDeMod(mod.alvo) && Number.isInteger(mod.delta) && mod.delta !== 0 && Math.abs(mod.delta) <= DANO_MAX)
@@ -129,8 +131,15 @@ function seloNaCarta(selo: SeloDaBatalha, nome: string, turnos: TurnosDaCena, ct
   if (criada !== null) saida.criada = criada.id
   // B34: a regra que mora numa técnica vai lida por quem pode ler aquela ficha. B33: também o dano que a tela dele leria errado.
   const naTela = criada === null ? { nome } : { nome, ...regraDaCriada(condicaoParaOJogador(criada), saida.pilhas) }
-  const daFicha = regraDaFichaNaTela(selo, (personagemId) => leATecnicaDoSelo(personagemId, selo, turnos, ctx), naTela)
+  const leAFicha = (personagemId: string): boolean => leATecnicaDoSelo(personagemId, selo, turnos, ctx)
+  const daFicha = regraDaFichaNaTela(selo, leAFicha, naTela)
   if (daFicha !== undefined) saida.regraDaFicha = daFicha
+  // B36: o que ela proíbe. Quem joga a ficha sabe o que não pode fazer; nas outras, só pela técnica que ele já lê.
+  const podeLer = naFichaDele || (selo.regraDe !== undefined && leAFicha(selo.regraDe))
+  const bloqueios = bloqueiosParaATela(selo, podeLer, naTela)
+  if (bloqueios !== undefined) saida.bloqueios = bloqueios
+  // Sem ler a ficha, os dois campos vão juntos: qual parte da criada mudou não se deduz do que falta.
+  if (!podeLer && criada !== null && (daFicha !== undefined || bloqueios !== undefined)) return { ...saida, regraDaFicha: 'incerta', bloqueios: 'incertos' }
   return saida
 }
 
