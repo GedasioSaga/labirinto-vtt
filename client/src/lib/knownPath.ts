@@ -10,6 +10,7 @@ import { compileFloor, type CompiledFloor } from './floorSdf'
 import { chaoQueLimita } from './offFloor'
 import { pointInRing } from './floorContour'
 import { pisoDe } from './pisoDaEntidade'
+import { bordaDoMapa, dentroDaBorda, noMapaMaisPerto } from '../regras/bordaDoMapa'
 import { saidaDoComodoSemPorta } from '../regras/movimento/saidaDoComodo'
 
 /**
@@ -66,6 +67,8 @@ const MAX_PONTOS_DA_REDE_FINA = 90_000
 const RAIO_NA_REDE = 0.5
 /** Amostras do trecho por casa: o mesmo passo com que o host confere o chão. */
 const AMOSTRAS_POR_CASA = 4
+/** Quanto para dentro da borda do mapa a amostra encosta, em px: em cima dela o ponto já é da casa seguinte, que não existe. */
+const NA_BEIRA = 0.01
 /** Quantas frestas a saída do cômodo sem porta experimenta: cada uma custa duas buscas. A sala tem quatro quinas. */
 const MAX_FRESTAS_TENTADAS = 4
 /** Teto de amostras de um trecho, como no host (`MAX_PATH_SAMPLES`). */
@@ -136,20 +139,22 @@ function chaoDe(pecas: FloorPiece[]): CompiledFloor {
  */
 function mascaraConhecida(map: PathMap, area: KnownArea): Mascara {
   const chao = chaoDe(chaoQueLimita(map))
-  const largura = map.width * map.grid
-  const altura = map.height * map.grid
+  const borda = bordaDoMapa(map)
+  // Rente à borda, a ponta do quadrado da amostra cairia fora do mapa, onde nada é conhecido: ela encosta na borda.
+  const { largura, altura } = borda
+  const ateABeira = { largura: largura - NA_BEIRA, altura: altura - NA_BEIRA }
   const ocultas = comCaixas(area.concealed)
   const visao = comCaixas(area.vision)
   const memoria = area.explored
   const meio = passoDaAmostra(map) / 2
   const conhece = (x: number, y: number): boolean => {
-    const p = { x, y }
+    const p = noMapaMaisPerto(ateABeira, { x, y })
     if (emAlgum(ocultas, p)) return false
     if (memoria !== undefined && isPointExplored(memoria, p)) return true
     return emAlgum(visao, p)
   }
   return (x, y) => {
-    if (!(x >= 0 && y >= 0 && x <= largura && y <= altura)) return false
+    if (!dentroDaBorda(borda, { x, y })) return false
     if (chao.bounds !== null && chao.sample(x, y) > 0) return false
     return conhece(x - meio, y - meio) && conhece(x + meio, y - meio) && conhece(x - meio, y + meio) && conhece(x + meio, y + meio)
   }

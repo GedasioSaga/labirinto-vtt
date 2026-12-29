@@ -17,6 +17,7 @@ import { semParedesDeObjeto } from './obstaculosDeObjeto'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
 import type { Casa, ParedeDoPasso } from './batalha/blocos'
+import { bordaDoMapa, dentroDoMapa, trechoNaBorda } from '../regras/bordaDoMapa'
 import { estaCongelada } from '../regras/congelado'
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../regras/movimento/aguaEVao'
 import { disputamACasa } from '../regras/movimento/altura'
@@ -163,9 +164,17 @@ const MIN_SAMPLE_STEP = 1
 /** Teto de amostras do trajeto: coordenada hostil nunca vira laço gigante no mestre. */
 export const MAX_PATH_SAMPLES = 10_000
 
-/** `!(a && b)` e não `a || b`: NaN falha em toda comparação e precisa cair em "fora". */
 function isInsideMap(map: MapData, x: number, y: number): boolean {
-  return x >= 0 && x <= map.width * map.grid && y >= 0 && y <= map.height * map.grid
+  return dentroDoMapa(map, { x, y })
+}
+
+/** A que distância o raio que sai de `from` entra no mapa: 0 para quem já está nele; `null` = ele não passa por aqui. */
+function entradaNoMapa(map: MapData, from: Point, { dx, dy }: Direction): number | null {
+  if (isInsideMap(map, from.x, from.y)) return 0
+  const borda = bordaDoMapa(map)
+  const longe = Math.abs(from.x) + Math.abs(from.y) + borda.largura + borda.altura
+  const dentro = trechoNaBorda(borda, { x1: from.x, y1: from.y, x2: from.x + dx * longe, y2: from.y + dy * longe })
+  return dentro === null ? null : Math.hypot(dentro.x1 - from.x, dentro.y1 - from.y) + RING_EXIT_EPSILON
 }
 
 /** Direções fixas (espaçadas por igual) em que se procura o chão mais próximo de uma ficha sem chão. */
@@ -242,7 +251,10 @@ function marchToFloor(
   const lipschitz = compiled.lipschitz >= 1 ? compiled.lipschitz : 1
   const inset = map.grid * RESCUE_INSET_CELLS
   const allowed = (x: number, y: number): boolean => !hidden.some((ring) => pointInRing({ x, y }, ring))
-  let t = 0
+  // Quem ficou além da borda procura o chão a partir de onde o raio entra no mapa.
+  const entrada = entradaNoMapa(map, from, { dx, dy })
+  if (entrada === null) return null
+  let t = entrada
   for (let i = 0; i < MAX_RESCUE_SAMPLES_PER_DIRECTION; i += 1) {
     const x = from.x + dx * t
     const y = from.y + dy * t
@@ -431,7 +443,9 @@ export function validateTokenMove(
   // PAREDE NA ZONA, BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
   // O veículo não abre sala: quem abre é a ficha, e o host já sabe quais (`salasAbertas`).
   const map = options.isHost && options.objetosBarram !== true ? mapa : mapaDoPasso(mapa, token, { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
-  if (!isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
+  // Parada onde está não é passo para fora: assim o host pergunta só pela posse e pela trava de quem dirige além da borda.
+  const parada = request.x === token.x && request.y === token.y
+  if (!parada && !isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }
 
   const from = { x: token.x, y: token.y }
   // Passo máximo da cena: o jogador anda até o último ponto do alcance, na

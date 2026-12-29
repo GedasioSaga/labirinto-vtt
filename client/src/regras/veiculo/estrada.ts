@@ -14,12 +14,13 @@ import { chaoQueLimita } from '../../lib/offFloor'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
 import type { PlataformaVista } from '../../types/mapa/plataformas'
+import { bordaDoMapa, dentroDoMapa, noMapaMaisPerto } from '../bordaDoMapa'
 import { atravessaAAgua, atravessaOBuraco } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
 import { vaoQueBarra, vaoVistoQueBarra } from '../plataforma'
 import { medidasDoCorpo, type FichaComCorpo } from './corpo'
 import { ondeBoia, type EscondidosDoVeiculo } from './naAgua'
-import { corpoCabe } from './passoDoCorpo'
+import { corpoCabe, corpoNoMapa, semParedeNoCorpo } from './passoDoCorpo'
 
 /** O lugar e o giro do veículo num ponto do caminho. O giro é o de `Token.rotation`. */
 export interface Pose {
@@ -134,6 +135,12 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   const nasceuPreso = !corpoCabe(veiculo, map, emVolta(veiculo), (ENCOSTADO - sobra) * grid)
   const cede = Math.max(sobra, corpoCabe(veiculo, map, emVolta(veiculo)) ? 0 : ENCOSTADO) * grid
   const nasceuEmTerra = boia !== null && !boia(veiculo)
+  // O mapa diminuiu, ou o mestre o deixou do lado de fora: ele volta, e enquanto o corpo atravessa a borda só parede o segura.
+  const nasceuFora = !dentroDoMapa(map, veiculo)
+  const longeDoMapa = (p: RegionPoint): number => {
+    const beira = noMapaMaisPerto(bordaDoMapa(map), p)
+    return Math.hypot(beira.x - p.x, beira.y - p.y)
+  }
   const poco = atravessaOBuraco(veiculo) ? () => false : (de: RegionPoint, para: RegionPoint): boolean => (vaoQueBarra(map.plataformas, piso, de, para, grid) ?? vaoVistoQueBarra(map.plataformasVistas, de, para, grid)) !== null
 
   /**
@@ -155,7 +162,7 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   }
 
   return (de, para) => {
-    if (para.x < 0 || para.y < 0 || para.x > map.width * grid || para.y > map.height * grid) return 'outside_map'
+    if (!dentroDoMapa(map, para)) return nasceuFora && longeDoMapa(para) < longeDoMapa(de) ? null : 'outside_map'
     const paredes = emVolta(para)
     const cruza = paredes.filter((w) => moveCrossesWall(de, para, w))
     if (cruza.length > 0) return oQueSao(cruza)
@@ -163,7 +170,8 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
     const encosta = saindo && sobra === 0 ? paredes.filter((w) => encostaOMeio(de, para, w)) : []
     if (encosta.length > 0) return oQueSao(encosta)
     const ali = { ...veiculo, ...para }
-    if (!saindo && !corpoCabe(ali, map, paredes, cede)) return corpoCabe(ali, map, [], cede) ? oQueSao(paredes.filter((w) => !corpoCabe(ali, map, [w], cede))) : 'wall'
+    const atravessaABorda = nasceuFora && !corpoNoMapa(ali, map)
+    if (!saindo && !(atravessaABorda ? semParedeNoCorpo(ali, map, paredes, cede) : corpoCabe(ali, map, paredes, cede))) return corpoCabe(ali, map, [], cede) ? oQueSao(paredes.filter((w) => !corpoCabe(ali, map, [w], cede))) : 'wall'
     if (chao.bounds && chao.sample(para.x, para.y) > sobra * grid && conhece(para)) return 'outside_floor'
     if (aguas.some((prova) => prova(de, para) !== null)) return eAguaDaTela(de, para) ? 'agua' : 'wall'
     if (poco(de, para)) return naTela === undefined || vaoVistoQueBarra(naTela.vaos, de, para, grid) !== null ? 'abismo' : 'wall'
