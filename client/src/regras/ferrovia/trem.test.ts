@@ -176,19 +176,24 @@ describe('o trem nos trilhos', () => {
   })
 
   it('avisa quem ele pegaria, e não quem só tem um quarto de casa do corpo debaixo dele; os dois o fazem parar', () => {
-    const percurso = percursoDoTrem([linhaDe('reta', Array.from({ length: 201 }, (_, i) => ({ x: i * G, y: 5 * G })))], 'reta', G)
-    if (percurso === null) throw new Error('sem percurso')
-    const vagoes: Vagao[] = [{ id: 'a', tipo: 'diesel' }]
-    const andando = { ...tremParado(60 * G, 1), v: 6, marcha: 2 as const }
-    const carros = posicionar(percurso, vagoes, andando.s, 1, G)
-    const naFrente = { ...carros[0], x: 75 * G, frente: 75 * G }
-    const visto = (debaixo: number): [avisada: boolean, parou: boolean] => {
-      let y = 5 * G
-      while (folgaDoCarro(naFrente, { x: 75 * G, y, raio: G / 2 }) < -debaixo * G) y += 0.5
-      const ficha = { id: 'bia', x: 75 * G, y, raio: G / 2 }
-      const parou = quemEstaNaFrente(percurso, carros[0], 1, 1, [ficha], 30 * G, G) !== null
-      return [quemAvisar(percurso, { velocidade: 6, aviso: { antesS: 6, tremor: 40 } }, carros, andando, [ficha], G).length > 0, parou]
+    // Um quarto exato em cada rumo: a conta do ângulo erra no último algarismo, e o erro não pode decidir por ela.
+    const visto = (debaixo: number, emPe: boolean, rumo: 1 | -1, grid: number): [avisada: boolean, parou: boolean] => {
+      const em = (longe: number, lado: number): RegionPoint => (emPe ? { x: lado * grid, y: longe * grid } : { x: longe * grid, y: lado * grid })
+      const percurso = percursoDoTrem([linhaDe('reta', Array.from({ length: 201 }, (_, i) => em(i, 5)))], 'reta', grid)
+      if (percurso === null) throw new Error('sem percurso')
+      const andando = { ...tremParado(100 * grid, rumo), v: 6, marcha: 2 as const }
+      const carros = posicionar(percurso, [{ id: 'a', tipo: 'diesel' }], andando.s, rumo, grid)
+      // Do meio do trilho à beira do carro há uma casa e meia, e a ficha tem meia de raio.
+      const ficha = { id: 'bia', ...em(100 + 15 * rumo, 7 - debaixo), raio: grid / 2 }
+      const parou = quemEstaNaFrente(percurso, carros[0], rumo, rumo, [ficha], 30, grid) !== null
+      return [quemAvisar(percurso, { velocidade: 6, aviso: { antesS: 6, tremor: 40 } }, carros, andando, [ficha], grid).length > 0, parou]
     }
-    expect([visto(0.5), visto(0.24), visto(0)]).toEqual([[true, true], [false, true], [false, true]])
+    for (const grid of [50, 70]) {
+      for (const emPe of [false, true]) {
+        for (const rumo of [1, -1] as const) {
+          expect([0.5, 0.3, 0.25, 0].map((d) => visto(d, emPe, rumo, grid)), `${emPe ? 'em pé' : 'deitada'}, ${rumo}, ${grid}`).toEqual([[true, true], [true, true], [false, true], [false, true]])
+        }
+      }
+    }
   })
 })

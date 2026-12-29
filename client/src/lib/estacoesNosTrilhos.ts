@@ -5,10 +5,11 @@
 import type { MapData, RegionPoint, Trilho } from '../types/map'
 import type { Estacao } from '../types/mapa/estacoes'
 import { acompanharALinha } from '../regras/ferrovia/acompanhar'
-import { FOLGA_DA_PONTA } from '../regras/ferrovia/composicao'
+import { cabeNaLinha, comprimentoDoTrem, FOLGA_DA_PONTA } from '../regras/ferrovia/composicao'
 import { ALCANCE_DO_CLIQUE } from '../regras/ferrovia/estacao'
+import { caminhoDoTrem } from '../regras/ferrovia/fila'
 import { linhaDoTrilho, lugarNaLinha, maisPerto, posDoS } from '../regras/ferrovia/linha'
-import { daquiDoPercurso, noPercurso, percursoDoTrem } from '../regras/ferrovia/percurso'
+import { daquiDoPercurso, noPercurso, percursoDoTrem, type Percurso } from '../regras/ferrovia/percurso'
 import { pecasDaEstacao, PLATAFORMA } from '../regras/ferrovia/plataforma'
 
 /** O mapa com estas estações; a lista vazia tira o campo, e o mapa volta a gravar como antes de haver estação. */
@@ -39,19 +40,25 @@ export function nomeDaProximaEstacao(estacoes: readonly Pick<Estacao, 'nome'>[] 
 /** Mexida menor que isto (casas) é só a conta. */
 const JA_ESTA_LA = 0.05
 
+/** O que tem de caber em volta da marca, em casas: a plataforma ou, sendo mais comprido, o maior trem que passa ali. */
+function comprimentoNaMarca(plataforma: number | undefined, percurso: Percurso, { trilhos, trens = [], grid }: Pick<MapData, 'trilhos' | 'trens' | 'grid'>): number {
+  const passamAli = trens.filter((t) => caminhoDoTrem(trilhos, t, grid) === percurso && cabeNaLinha(percurso, t.vagoes, grid))
+  // Sem desenho, a estação vale pela plataforma de fábrica, como para quem espera nela.
+  return Math.max(plataforma === undefined || plataforma === 0 ? PLATAFORMA.fabrica : plataforma, ...passamAli.map((t) => comprimentoDoTrem(t.vagoes, percurso.bitola)))
+}
+
 /**
- * Para onde a estação tem de ir para a plataforma dela caber inteira na linha aberta, e a quantas casas da ponta isso fica: ali o trem para
- * com o meio dele na marca. Na linha curta demais, o meio dela. `null` = já cabe onde está, ou a linha é uma volta.
+ * Para onde a estação tem de ir para a plataforma dela e os trens dali caberem inteiros na linha aberta, e a quantas casas da ponta isso
+ * fica: ali o trem para com o meio dele na marca. Na linha curta demais, o meio dela. `null` = já cabe onde está, ou a linha é uma volta.
  */
-export function longeDaPonta(estacao: Pick<Estacao, 'trilho' | 'pos' | 'lado' | 'plataforma'>, trilhos: readonly Trilho[] | undefined, grid: number): { onde: Pick<Estacao, 'trilho' | 'pos' | 'lado'>; casas: number } | null {
+export function longeDaPonta(estacao: Pick<Estacao, 'trilho' | 'pos' | 'lado' | 'plataforma'>, map: Pick<MapData, 'trilhos' | 'trens' | 'grid'>): { onde: Pick<Estacao, 'trilho' | 'pos' | 'lado'>; casas: number } | null {
+  const { trilhos, grid } = map
   const percurso = percursoDoTrem(trilhos, estacao.trilho, grid)
   // O lado vai como sentido, como em `comEstacoesNosTrilhos`.
   const aqui = percurso === null || trilhos === undefined || percurso.linha.fechada ? null : noPercurso(percurso, trilhos, { trilho: estacao.trilho, pos: estacao.pos, sentido: estacao.lado }, grid)
   if (percurso === null || trilhos === undefined || aqui === null) return null
   const { total } = percurso.linha
-  // Sem desenho, a estação vale pela plataforma de fábrica, como para quem espera nela.
-  const comprimento = estacao.plataforma === undefined || estacao.plataforma === 0 ? PLATAFORMA.fabrica : estacao.plataforma
-  const margem = Math.min(total / 2, (comprimento / 2 + FOLGA_DA_PONTA) * grid)
+  const margem = Math.min(total / 2, (comprimentoNaMarca(estacao.plataforma, percurso, map) / 2 + FOLGA_DA_PONTA) * grid)
   const s = Math.min(total - margem, Math.max(margem, aqui.s))
   const la = Math.abs(s - aqui.s) < JA_ESTA_LA * grid ? null : daquiDoPercurso(percurso, trilhos, s, aqui.rumo, grid)
   return la === null ? null : { onde: { trilho: la.trilho, pos: la.pos, lado: la.sentido }, casas: Math.round(Math.min(s, total - s) / grid) }

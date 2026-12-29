@@ -26,12 +26,11 @@ function armar(trilhoId: string, aoAchar: (onde: Pick<Estacao, 'trilho' | 'pos' 
   })
 }
 
-/** A estação num lugar em que a plataforma dela cabe inteira na linha, com o aviso ao mestre quando isso a tira de onde ele a pôs. */
-export function ondeAPlataformaCabe(estacao: Estacao): Estacao {
-  const { trilhos, grid } = useMapStore.getState().map
-  const la = longeDaPonta(estacao, trilhos, grid)
+/** A estação num lugar em que a plataforma dela e o trem cabem inteiros na linha, com o aviso ao mestre quando isso a tira de onde ele a pôs. */
+export function ondeOTremPara(estacao: Estacao): Estacao {
+  const la = longeDaPonta(estacao, useMapStore.getState().map)
   if (la === null) return estacao
-  useToastStore.getState().push('info', `A estação ficou a ${la.casas} casas da ponta, para o trem caber nela.`, undefined, { chave: 'estacao-na-ponta' })
+  useToastStore.getState().push('info', `A estação ficou a ${la.casas} casas da ponta, para o trem parar com o meio nela.`, undefined, { chave: 'estacao-na-ponta' })
   return { ...estacao, ...la.onde }
 }
 
@@ -40,7 +39,7 @@ export function armarNovaEstacao(trilhoId: string, aoPor: (id: string) => void):
   armar(trilhoId, (onde) => {
     const { map, porEstacao } = useMapStore.getState()
     const id = `estacao_${crypto.randomUUID()}`
-    if (porEstacao(ondeAPlataformaCabe({ id, nome: nomeDaProximaEstacao(map.estacoes), ...onde, esperaS: ESPERA_NA_ESTACAO.fabrica }))) aoPor(id)
+    if (porEstacao(ondeOTremPara({ id, nome: nomeDaProximaEstacao(map.estacoes), ...onde, esperaS: ESPERA_NA_ESTACAO.fabrica }))) aoPor(id)
     else useToastStore.getState().push('info', `Cabem até ${TETO_DE_ESTACOES} estações por cena.`)
   })
 }
@@ -50,7 +49,7 @@ export function armarMudancaDaEstacao({ id, trilho }: Estacao): void {
     const { map, mudarEstacao } = useMapStore.getState()
     const agora = map.estacoes?.find((e) => e.id === id)
     if (agora === undefined) return
-    const nova = ondeAPlataformaCabe({ ...agora, ...onde })
+    const nova = ondeOTremPara({ ...agora, ...onde })
     mudarEstacao(id, () => nova)
   })
 }

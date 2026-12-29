@@ -1,7 +1,7 @@
 /**
- * AS CASAS EM CIMA DA VOLTA DE LUZ (29/12/2026): quem vai no túnel enxerga uma volta curta, e a casa que mora em cima dela, desenhada por cima
- * da pedra, tapava metade do vagão. Um furo do tamanho da volta deixava o resto do telhado cortando a pedra: a casa que a toca sai inteira,
- * com o beiral e o andar de cima; a que não toca fica.
+ * AS CASAS EM CIMA DA VOLTA DE LUZ (29/12/2026): quem vai no tÃºnel enxerga uma volta curta, e a casa que mora em cima dela, desenhada por cima
+ * da pedra, tapava metade do vagÃ£o. Um furo do tamanho da volta deixava o resto do telhado cortando a pedra: a casa que a toca sai inteira,
+ * com o beiral e o andar de cima; a que nÃ£o toca fica.
  */
 import { segmentsIntersect } from '../../lib/collision'
 import { pointInRing } from '../../lib/floorContour'
@@ -15,7 +15,7 @@ import type { MapData, Prop, Region, RegionPoint } from '../../types/map'
 import { FOLGA_DA_FOTO } from './telhadosNaCena'
 
 type Anel = RegionPoint[]
-/** Quanto a construção passa acima da caixa dela na vista 3/4, em casas (a mesma conta de `lib/mobilia/construcaoComFichaAtras.ts`). */
+/** Quanto a construÃ§Ã£o passa acima da caixa dela na vista 3/4, em casas (a mesma conta de `lib/mobilia/construcaoComFichaAtras.ts`). */
 const SUBIDA_DA_CONSTRUCAO = 2
 
 const retangulo = (x0: number, y0: number, x1: number, y1: number): Anel => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
@@ -25,7 +25,7 @@ function caixaDe(anel: Anel): Caixa {
   return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) }
 }
 
-/** O contorno e uma faixa em volta de cada lado dele: juntos, são a casa com o beiral. */
+/** O contorno e uma faixa em volta de cada lado dele: juntos, sÃ£o a casa com o beiral. */
 function comBeiral(contorno: Anel): Anel[] {
   const lados = contorno.flatMap((a, i) => {
     const b = contorno[(i + 1) % contorno.length]
@@ -63,7 +63,7 @@ function daConstrucao(prop: Prop, map: MapData): Anel[] {
   return comBeiral(retangulo(prop.x - meiaLargura, prop.y - meiaAltura - subida, prop.x + meiaLargura, prop.y + meiaAltura))
 }
 
-/** Os anéis que cobrem cada casa e cada construção que encosta na volta que ela enxerga no túnel. `salas`: as que aparecem na tela dela. */
+/** Os anÃ©is que cobrem cada casa e cada construÃ§Ã£o que encosta na volta que ela enxerga no tÃºnel. `salas`: as que aparecem na tela dela. */
 export function casasNaVolta(map: MapData, salas: readonly Region[], volta: readonly Anel[]): Anel[] {
   const olhares = volta.filter((anel) => anel.length >= 3)
   const casas = [
