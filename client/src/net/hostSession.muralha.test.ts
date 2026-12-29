@@ -48,7 +48,6 @@ function ultimaTela(mensagens: readonly HostMessage[]): MapData {
   return telas[telas.length - 1]
 }
 const tela = (...mapas: MapData[]): MapData => ultimaTela(fio(mapas, false).ana)
-const daAna = (...mapas: MapData[]): HostMessage[] => fio(mapas, true).ana
 
 const vazio: MapData = { ...createEmptyMap('m', 'Mapa', 70, 20, G), offFloor: 'free', floor: [caminho('rua', [[2, 9], [66, 9]], 2, G)] }
 const casa = (n: number, [x, y]: Lugar): CasaLeve => [n, x, y, 0, 0, 0, 1, 1, 0]

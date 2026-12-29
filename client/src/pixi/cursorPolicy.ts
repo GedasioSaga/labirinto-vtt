@@ -182,7 +182,7 @@ export interface ResolveCursorInput {
    */
   spaceHeld: boolean
   /** O modo do cartão da ferramenta Bairro: Mover e Apagar não traçam nada. */
-  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'apagar'
+  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar'
 }
 
 const CURSOR_DEFAULT = 'default'
