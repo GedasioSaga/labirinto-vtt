@@ -128,12 +128,19 @@ button:disabled { cursor: not-allowed; }
   .gr-seg__op:hover { color: var(--parchment); }
   .rocha[aria-checked='false']:hover { border-color: var(--filete-latao); color: var(--parchment); }
 }
+/* Daqui para baixo a barra das ferramentas chega ao canto: os botões de aproximar sobem, e depois ela quebra em duas linhas. */
+@media (max-width: 1240px) {
+  .perto { bottom: auto; top: 10px; }
+  .e-a-jogadora .perto { top: auto; bottom: 10px; }
+}
+@media (max-width: 960px) {
+  .ferramentas { width: max-content; max-width: calc(100% - 12px); flex-wrap: wrap; justify-content: center; }
+}
 @media (max-width: 820px) {
+  .e-a-jogadora .perto { top: 10px; bottom: auto; }
   .palco { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 40vh); }
   .topo { flex-wrap: wrap; }
   .recado { order: 9; flex-basis: 100%; border-left: 0; padding: 0; }
-  .perto { bottom: auto; top: 10px; }
-  .ferramentas { max-width: calc(100% - 12px); flex-wrap: wrap; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .balao { transform: none; transition: opacity 160ms ease; }

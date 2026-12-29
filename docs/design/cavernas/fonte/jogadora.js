@@ -152,14 +152,15 @@ export function criarJogadora({ azulejos, aoMudar, dizer }) {
     const naTela = (u, v) => [(u - x) * escala, (v - y) * escala]
     const { largura, altura } = conhecido.cena
     if (p) {
-      // A luz da tocha dela, por cima da pedra e por baixo da névoa.
+      // A luz da tocha dela, por cima da pedra e por baixo da névoa. Ela clareia a pedra sem estourar a que já está clara,
+      // e o preto do abismo continua preto. O cinza médio do fim não muda nada.
       const [px, py] = naTela(p.x, p.y)
       const r = TOCHA_DELA * escala
       const g = ctx.createRadialGradient(px, py, 0, px, py, r)
-      g.addColorStop(0, 'rgba(255, 178, 92, 0.2)')
-      g.addColorStop(0.5, 'rgba(255, 160, 80, 0.08)')
-      g.addColorStop(1, 'rgba(255, 150, 70, 0)')
-      ctx.globalCompositeOperation = 'lighter'
+      g.addColorStop(0, 'rgb(236, 204, 166)')
+      g.addColorStop(0.5, 'rgb(171, 155, 142)')
+      g.addColorStop(1, 'rgb(128, 128, 128)')
+      ctx.globalCompositeOperation = 'soft-light'
       ctx.fillStyle = g
       ctx.fillRect(px - r, py - r, r * 2, r * 2)
       ctx.globalCompositeOperation = 'source-over'

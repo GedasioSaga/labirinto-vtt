@@ -140,9 +140,11 @@ export function enrugar(T, canais, R, { enrugada, s }) {
           // Cada queda do poço é riscada de cima a baixo: o risco nasce num ponto da boca e desce reto. O patamar fica liso.
           const gx = (boca[i < N - 1 ? q + 1 : q] - boca[i < N - 1 ? q : q - 1]) / passo
           const gy = (boca[j < N - 1 ? q + N : q] - boca[j < N - 1 ? q : q - N]) / passo
-          const anda = b / (Math.sqrt(gx * gx + gy * gy) || 1)
+          // No meio de um buraco estreito as duas beiras empatam e não há um "para baixo" só: ali o risco se apaga.
+          const cai = Math.sqrt(gx * gx + gy * gy) || 1
+          const anda = Math.max(b, -1.1) / cai
           const [bx, by] = [x - gx * anda, y - gy * anda]
-          const risco = ruido(bx * 2.1 + 11, by * 2.1) * 0.55 + ruido(bx * 5.2, by * 5.2 + 23) * 0.5
+          const risco = (ruido(bx * 2.1 + 11, by * 2.1) * 0.55 + ruido(bx * 5.2, by * 5.2 + 23) * 0.5) * suave(0.5, 0.95, cai)
           h += risco * (0.5 + 0.35 * suave(-2.4, -3, a)) * queda * media
           fenda = Math.min(fenda, 0.74 + risco * 1.5 + (1 - queda))
         }
