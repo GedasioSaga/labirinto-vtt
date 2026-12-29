@@ -101,6 +101,8 @@ button:disabled { cursor: not-allowed; }
 .pagina__corpo { min-height: 0; padding: 13px 14px 14px; display: flex; flex-direction: column; gap: 14px; }
 .pagina__corpo > * { flex: none; }
 .ficha__fim { margin-top: 2px; padding-top: 13px; border-top: 1px solid var(--filete); }
+/* O cartão que só tem o botão de apagar: o filete já é o do topo. */
+.ficha__fim:first-child { border-top: 0; padding-top: 0; }
 .ficha__fim .gr-bt { background: none; color: var(--ember-claro); }
 .gr-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .gr-campo__rot { font-size: 12px; color: var(--dim); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; }

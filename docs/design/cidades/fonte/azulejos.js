@@ -31,9 +31,8 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   let naJanela = []
 
   const maos = abrirMaos()
-  for (const mao of maos) mao.manda({ tipo: 'pecas', pecas })
 
-  return { novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
+  return { aprontar, novaVersao, portas, paraODaPagina, trocarCena, limpar, desenhar, cobrir, ocupado: () => naMao.size > 0 || fila.length > 0, ondaViva: () => onda !== null }
 
   function abrirMaos() {
     const quantas = entre((navigator.hardwareConcurrency || 4) - 1, 1, 3)
@@ -58,6 +57,14 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     mao.daPagina = true
     mao.manda = (msg) => (msg.tipo === 'pintar' ? requestAnimationFrame(() => falso.onmessage({ data: msg })) : falso.onmessage({ data: msg }))
     return mao
+  }
+
+  /** Entrega as peças a cada pintor. São dezenas de megabytes copiados: um por vez, para a página não engasgar ao abrir. */
+  async function aprontar() {
+    for (const mao of maos) {
+      mao.manda({ tipo: 'pecas', pecas })
+      await new Promise((ok) => setTimeout(ok))
+    }
   }
 
   /** Um canal da conta direto a cada pintor; `null` quando o pintor roda aqui na página. */

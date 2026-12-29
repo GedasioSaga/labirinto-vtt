@@ -26,6 +26,7 @@ async function abrir() {
   let tela = null
   let marcada = 0
   const azulejos = criarAzulejos({ pecas, codigoDoMotor: $('motor').textContent, aoMudar: () => tela && tela.pedir() })
+  await azulejos.aprontar()
   const conta = abrirPonte({ codigo: $('conta').textContent, portasDosPintores: azulejos.portas(), aoPintorDaPagina: azulejos.paraODaPagina })
   const mesa = criarMesa(await conta.comecar('murada', SEMENTE_DA_ABERTURA), conta)
   const jogadora = criarJogadora({
