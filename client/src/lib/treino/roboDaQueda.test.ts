@@ -1,11 +1,13 @@
 /**
- * O robô com a peça "De pé" (pedido de 28/12/2026): 200 lutas de semente fixa com a técnica e 200 sem. Nenhuma trava na
- * pergunta da queda, ninguém fica de pé além dos turnos da peça, e a técnica ajuda quem a tem sem virar vitória certa.
+ * O robô com a peça "De pé" (pedidos de 28/12 e 29/12/2026): 200 lutas de semente fixa sem a técnica e 200 com cada forma
+ * dela, a Overload e a comum. Nenhuma trava na pergunta da queda, ninguém fica de pé além dos turnos da peça, e a técnica
+ * ajuda quem a tem sem virar vitória certa. O golpe comum que abre por derrubados também sai pela mão do robô.
  */
 import { describe, expect, it } from 'vitest'
 import { comOsRequisitosDoModelo } from '../../components/batalha/editor/requisitosDoCartao'
+import { derrubadosNaBatalha } from '../batalha/derrubados'
 import { ABA_DAS_TECNICAS } from '../batalha/leituraDaFicha'
-import { mecanicaDoModeloDaQueda, MODELOS_DA_QUEDA } from '../batalha/mecanica/modelosDaQueda'
+import { mecanicaDoModeloDaQueda, MODELOS_DA_QUEDA, type IdDoModeloDaQueda } from '../batalha/mecanica/modelosDaQueda'
 import { guardarMecanica } from '../batalha/mecanica/modelos'
 import { camposComTextoGerado } from '../batalha/mecanica/textoGerado'
 import { novoCartao, type Personagem } from '../personagem'
@@ -17,10 +19,10 @@ const LUTAS = 200
 const TURNOS_DO_MODELO = 3
 const PASSOS_MAX = 3_000
 
-function comATecnica(ficha: Personagem): Personagem {
-  const mecanica = guardarMecanica(mecanicaDoModeloDaQueda('segurarAQueda', SISTEMA_DO_TESTE))
+function comATecnica(ficha: Personagem, id: IdDoModeloDaQueda): Personagem {
+  const mecanica = guardarMecanica(mecanicaDoModeloDaQueda(id, SISTEMA_DO_TESTE))
   const base = novoCartao('Última Força')
-  const cartao = comOsRequisitosDoModelo({ ...base, mecanica, campos: camposComTextoGerado(base.campos, mecanica, SISTEMA_DO_TESTE, 'tecnica') }, MODELOS_DA_QUEDA[0]?.requisitos ?? [])
+  const cartao = comOsRequisitosDoModelo({ ...base, mecanica, campos: camposComTextoGerado(base.campos, mecanica, SISTEMA_DO_TESTE, 'tecnica') }, MODELOS_DA_QUEDA.find((modelo) => modelo.id === id)?.requisitos ?? [])
   return { ...ficha, abas: { ...ficha.abas, [ABA_DAS_TECNICAS]: [...(ficha.abas[ABA_DAS_TECNICAS] ?? []), cartao] } }
 }
 
@@ -56,15 +58,40 @@ function lutar(doZe: Personagem): Conta {
 }
 
 describe('200 lutas com e sem a técnica que segura a queda', () => {
-  it('todas acabam, ninguém fica de pé além da conta, e quem tem a técnica ganha mais vezes', () => {
+  it('todas acabam, ninguém fica de pé além da conta, e quem tem a técnica (Overload ou não) ganha mais vezes', () => {
     const forca = 75
     const sem = lutar(ze(forca))
-    const com = lutar(comATecnica(ze(forca)))
-    expect([sem.semFim, com.semFim, sem.ativou, sem.maisTurnos]).toEqual([0, 0, 0, 0])
-    expect(com.ativou).toBeGreaterThan(20)
-    expect(com.maisTurnos).toBeGreaterThan(0)
-    expect(com.maisTurnos).toBeLessThanOrEqual(TURNOS_DO_MODELO)
-    expect(com.vitorias).toBeGreaterThan(sem.vitorias)
-    expect(com.vitorias).toBeLessThan(LUTAS)
-  }, 120_000)
+    expect([sem.semFim, sem.ativou, sem.maisTurnos]).toEqual([0, 0, 0])
+    for (const id of ['segurarAQueda', 'segundaChance'] as const) {
+      const com = lutar(comATecnica(ze(forca), id))
+      expect(com.semFim, id).toBe(0)
+      expect(com.ativou, id).toBeGreaterThan(20)
+      expect(com.maisTurnos, id).toBeGreaterThan(0)
+      expect(com.maisTurnos, id).toBeLessThanOrEqual(TURNOS_DO_MODELO)
+      expect(com.vitorias, id).toBeGreaterThan(sem.vitorias)
+      expect(com.vitorias, id).toBeLessThan(LUTAS)
+    }
+  }, 180_000)
+
+  it('o golpe comum por derrubados: o robô só o usa depois do terceiro, uma vez por luta', () => {
+    const dono = comATecnica(ze(75), 'golpePorDerrubados')
+    const cartaoId = (dono.abas[ABA_DAS_TECNICAS] ?? []).at(-1)?.id
+    const fracos = [1, 2, 3].map((n) => ({ ...MARINHEIRO, id: `p_fraco_${n}`, nome: `Fraco ${n}`, recursos: { ...MARINHEIRO.recursos, hp: 1 } }))
+    let usou = 0
+    for (let semente = 1; semente <= 20; semente += 1) {
+      const luta = comecarLuta({ sistema: SISTEMA_DO_TESTE, lutadores: lutadoresDe([{ ficha: dono, lado: 'a' }, ...fracos.map((ficha) => ({ ficha, lado: 'b' as const })), { ficha: MARINHEIRO, lado: 'b' }]), semente })
+      let nestaLuta = 0
+      for (let passos = 0; luta.fim() === null && passos < PASSOS_MAX; passos += 1) {
+        // Só a ficha com a técnica guarda a conta.
+        const derrubados = Math.max(0, ...Object.values(luta.cena().turnos.combate ?? {}).map(derrubadosNaBatalha))
+        const feito = luta.passo()
+        if (feito?.tipo !== 'agir' || feito.pedido.tipo !== 'habilidade' || feito.pedido.cartaoId !== cartaoId) continue
+        nestaLuta += 1
+        expect(derrubados).toBeGreaterThanOrEqual(3)
+      }
+      expect(nestaLuta).toBeLessThanOrEqual(1)
+      usou += nestaLuta
+    }
+    expect(usou).toBeGreaterThan(0)
+  }, 60_000)
 })

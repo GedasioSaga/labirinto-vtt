@@ -86,6 +86,8 @@ interface VezQueComeca {
   ordem?: readonly string[]
   /** As linhas "Não reagiu" que a virada gravou antes da vez. */
   fechados: readonly string[]
+  /** As quedas de quando a vez ainda era de quem sai, antes dos "Não reagiu" da virada: só a pergunta que já esperava aqui vence. */
+  quedasDeAntes: TurnosDaCena['quedas']
   /** Os selos que acabaram com a vez (efeito na tela). */
   acabaram: readonly SeloDaBatalha[]
   /** A rodada virou. */
@@ -449,7 +451,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     if (textos.length === 0) return partes
     const atual = cenaDe(sceneKey) ?? cena
     // REQUISITOS B3: o dano do prazo no começo da vez também é "apanhou" (e pode derrubar).
-    const rastreado = rastrear(atual.turnos, efeitos, partes)
+    const rastreado = rastrear(sceneKey, atual.turnos, efeitos, partes)
     partes.push(...rastreado.partes)
     const caidos = semOsCaidos(mesa, sceneKey, rastreado.turnos)
     partes.push(...caidos.partes)
@@ -640,7 +642,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     // Rework das condições (E5): o Efeito na vez, o gatilho, o teste para sair e o "Tentar sair" dos selos.
     prazos.push(...condicoesDaVez(sceneKey, sai, vez.entra, vez.acabaram, autor, antes.rodada))
     // A peça "De pé": quem sai sem responder a pergunta cai, o tempo de pé acaba, e quem entra paga o turno dele.
-    prazos.push(...quedasNaVez(sceneKey, { antes, sai, entra: vez.entra, acabaram: vez.acabaram }))
+    prazos.push(...quedasNaVez(sceneKey, { esperavam: vez.quedasDeAntes, sai, entra: vez.entra }))
     // Bug do dono (30/11/2026): a técnica mantida cujas condições já saíram todas para sozinha (depois do prazo e do teste de quem saiu).
     mantidasSemACondicao(sceneKey, vez.entra)
     // ITENS REFEITOS, E6a (decisão 3): o pente vazio de quem entra recarrega sozinho, gastando a ação desta vez.
@@ -750,6 +752,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         removidas: passada.removidas,
         ...(movidas.length === 0 ? {} : { ordem: idsDaOrdem(turnos) }),
         fechados,
+        quedasDeAntes: inicio.turnos.quedas,
         acabaram,
         virou: passada.turnos.rodada !== turnos.rodada,
       })
@@ -783,6 +786,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
         tokenIds: para === null ? [] : [para.tokenId],
         removidas,
         fechados: [],
+        quedasDeAntes: antes.quedas,
         acabaram,
         virou: false,
       })

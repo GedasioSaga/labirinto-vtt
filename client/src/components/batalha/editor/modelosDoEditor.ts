@@ -41,7 +41,7 @@ export interface ModelosDoEditor {
   modelos: readonly ModeloNoEditor[]
 }
 
-/** Pedido de 28/12/2026: os dois Overload que ficam fechados até a hora deles, no alto da lista. */
+/** Pedidos de 28/12 e 29/12/2026: os que ficam fechados até a hora deles, como Overload ou não, no alto da lista. */
 const GRUPO_DA_QUEDA = 'queda'
 /** D15: o grupo dos 10 modelos com as mecânicas novas, antes dos 22 de hoje. */
 const GRUPO_DAS_NOVAS = 'novas'
@@ -50,13 +50,15 @@ const GRUPO_DO_KIT_MAGNETICO = 'kitMagnetico'
 
 /** O golpe que não erra, sem peça: o estouro do Overload, na cor do dano. */
 const DESENHO_DO_OVERLOAD = { icone: 'overload', cor: 'var(--lb-peca-dano)' }
+/** O golpe comum que abre por derrubados, sem peça: a mira, na mesma cor. */
+const DESENHO_DO_GOLPE = { icone: 'marca', cor: 'var(--lb-peca-dano)' }
 
 const DA_TECNICA: ModelosDoEditor = {
-  grupos: [{ grupo: GRUPO_DA_QUEDA, nome: 'Overload que só abre numa hora' }, { grupo: GRUPO_DAS_NOVAS, nome: 'Com as mecânicas novas' }, { grupo: GRUPO_DO_KIT_MAGNETICO, nome: NOME_DO_KIT_MAGNETICO }, ...GRUPOS_DOS_MODELOS],
+  grupos: [{ grupo: GRUPO_DA_QUEDA, nome: 'Só abre numa hora' }, { grupo: GRUPO_DAS_NOVAS, nome: 'Com as mecânicas novas' }, { grupo: GRUPO_DO_KIT_MAGNETICO, nome: NOME_DO_KIT_MAGNETICO }, ...GRUPOS_DOS_MODELOS],
   modelos: [
     ...MODELOS_DA_QUEDA.map((modelo) => ({
       ...modelo,
-      ...(modelo.familia === undefined ? { desenho: DESENHO_DO_OVERLOAD } : {}),
+      ...(modelo.familia === undefined ? { desenho: modelo.id === 'depoisDeDerrubar' ? DESENHO_DO_OVERLOAD : DESENHO_DO_GOLPE } : {}),
       grupo: GRUPO_DA_QUEDA,
       montar: (ficha: FichaDaPrevia) => mecanicaDoModeloDaQueda(modelo.id, ficha.sistema),
       previa: (ficha: FichaDaPrevia) => mecanicaDoModeloDaQueda(modelo.id, ficha.sistema),

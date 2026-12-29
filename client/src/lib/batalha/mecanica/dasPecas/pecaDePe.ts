@@ -54,6 +54,8 @@ export interface PecaDePe {
   aoAcabar: number
   /** Curado enquanto está de pé: para de pagar e segue vivo quando o tempo acaba. */
   curado: boolean
+  /** Só na Overload sem Transformação: usada, deixa os atributos pela metade até o fim da batalha, como todo Overload. */
+  cansa: boolean
 }
 
 /** A peça de partida: 3 turnos com 1 de vida, 10 SP por turno, cai no fim e a cura salva. */
@@ -65,6 +67,7 @@ export const DE_PE_DE_PARTIDA: PecaDePe = {
   cadaTurno: { jeito: 'todas', sp: 10 },
   aoAcabar: 0,
   curado: true,
+  cansa: true,
 }
 
 /** Alguma condição ligada (sem nenhuma, o turno passa de graça). */
@@ -102,7 +105,7 @@ function lerCondicoes(valor: unknown, onde: string, aCadaTurno: boolean): Condic
 
 /** O leitor estrito da peça; o campo ausente vale o da partida. */
 export function lerDePe(peca: Cru, onde: string): PecaDePe {
-  soChaves(peca, ['tipo', 'turnos', 'vida', 'entrada', 'cadaTurno', 'aoAcabar', 'curado'], onde)
+  soChaves(peca, ['tipo', 'turnos', 'vida', 'entrada', 'cadaTurno', 'aoAcabar', 'curado', 'cansa'], onde)
   const de = DE_PE_DE_PARTIDA
   return {
     tipo: 'dePe',
@@ -112,5 +115,6 @@ export function lerDePe(peca: Cru, onde: string): PecaDePe {
     cadaTurno: lerCondicoes(peca.cadaTurno ?? de.cadaTurno, `${onde}, a cada turno`, true),
     aoAcabar: inteiro(peca.aoAcabar ?? de.aoAcabar, 0, VIDA_DO_DE_PE_MAX, `${onde} (vida ao acabar)`),
     curado: simOuNao(peca.curado ?? de.curado, `${onde} (se for curado)`),
+    cansa: simOuNao(peca.cansa ?? de.cansa, `${onde} (se cansa)`),
   }
 }

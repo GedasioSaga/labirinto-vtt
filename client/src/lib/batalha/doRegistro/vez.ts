@@ -1,6 +1,6 @@
 import type { AcoesExtras, TurnosDaCena } from '../turnos'
 import type { CombateNaVez, LinhaDoRegistro, MudancasDaVez, Reversao, SeloNaVez } from './tipos'
-import { type CombateDoPersonagem, combateVazio, type SeloDaBatalha } from '../combate'
+import { type CombateDoPersonagem, combateVazio, type DePeNoSelo, type SeloDaBatalha } from '../combate'
 import { campoSemALinha, combateSemALinha, comValor, numeroDe } from './semALinha'
 import { passivasLigadas } from '../passivas'
 
@@ -40,14 +40,21 @@ export function mudancasDaVez(antes: TurnosDaCena, depois: TurnosDaCena): Mudanc
   return Object.keys(mudou).length === 0 ? undefined : mudou
 }
 
+/** O "De pé" cujos turnos a vez tinha esgotado volta a contar. */
+function semOFim(dePe: DePeNoSelo): DePeNoSelo {
+  const { fim: _fim, ...resto } = dePe
+  return resto
+}
+
 /** O selo de agora com o desconto da vez desfeito, campo a campo: o que alguém mudou depois (o mestre editou os turnos) fica. */
 function seloSemAVez(atual: SeloDaBatalha, antes: SeloDaBatalha, depois: SeloDaBatalha): SeloDaBatalha {
   const turnos = campoSemALinha(atual.turnos, antes.turnos, depois.turnos)
   const contado = campoSemALinha(atual.contadoNaRodada, antes.contadoNaRodada, depois.contadoNaRodada)
   const naCarta = campoSemALinha(atual.contadoNaCarta, antes.contadoNaCarta, depois.contadoNaCarta)
-  if (turnos === atual.turnos && contado === atual.contadoNaRodada && naCarta === atual.contadoNaCarta) return atual
-  const { contadoNaRodada: _contado, contadoNaCarta: _naCarta, ...resto } = atual
-  return { ...resto, turnos, ...(contado === undefined ? {} : { contadoNaRodada: contado }), ...(naCarta === undefined ? {} : { contadoNaCarta: naCarta }) }
+  const dePe = atual.dePe?.fim === true && antes.dePe?.fim !== true ? semOFim(atual.dePe) : atual.dePe
+  if (turnos === atual.turnos && contado === atual.contadoNaRodada && naCarta === atual.contadoNaCarta && dePe === atual.dePe) return atual
+  const { contadoNaRodada: _contado, contadoNaCarta: _naCarta, dePe: _dePe, ...resto } = atual
+  return { ...resto, ...(dePe === undefined ? {} : { dePe }), turnos, ...(contado === undefined ? {} : { contadoNaRodada: contado }), ...(naCarta === undefined ? {} : { contadoNaCarta: naCarta }) }
 }
 
 /** Os selos de agora sem o desconto da vez: o descontado volta 1 (se ainda está lá); o que acabou volta no fim (se não voltou por outro caminho). */

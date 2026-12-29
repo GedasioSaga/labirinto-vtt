@@ -180,7 +180,7 @@ async function montarATecnica(mestre: Page, nome: string, foto: Fotografa): Prom
   await editor.getByRole('textbox', { name: 'Nome', exact: true }).fill(nome)
   await editor.getByRole('button', { name: 'Começar de um modelo' }).first().click()
   const modelos = mestre.getByRole('dialog', { name: 'Começar de um modelo' })
-  await modelos.getByRole('group', { name: 'Overload que só abre numa hora' }).scrollIntoViewIfNeeded()
+  await modelos.getByRole('group', { name: 'Só abre numa hora' }).scrollIntoViewIfNeeded()
   await foto(mestre, 'os-dois-modelos')
   await modelos.getByRole('button', { name: /^Overload na queda/ }).click()
   await editor.getByRole('group', { name: 'Pôr peça' }).getByRole('button', { name: /^Transformação/ }).click()

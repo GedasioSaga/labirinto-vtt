@@ -7,6 +7,7 @@ import { bonusDaBatalhaNaCena } from '../../../lib/batalha/passivaEnquanto'
 import { combateVazio, CONTRAS_MAX, DANO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type ContraAtaque, type GolpeDaBatalha, type PedidoDeAcao, type SaidaDaReacao, type SaidaDaTecnica, type TesteNaTela, type TrechoDaFicha } from '../../../lib/batalha/combate'
 import { efeitosDoLote, efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { NOME_DA_MARCA, criarMarca, golpeComOAlvo, marcaDoToken, type AcertoNaMarca } from '../../../lib/batalha/marca'
+import { comODePeNaVez, tiraOCansaco } from '../../../lib/batalha/queda'
 import { comSeloNovo, selosDoToken } from '../../../lib/batalha/selos'
 import { motivoDeQuemReage, saidasTiradasDeQuemReage } from '../../../regras/batalha/reacao'
 import { comOBonusDosAcumuladores } from '../../../lib/batalha/acumuladorNaBatalha'
@@ -186,7 +187,8 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     const rolado = pedido.saida === 'rolar' ? rolarComVantagem(deps.rolarD20, vantagemDaReacao(pedido.vantagem, selosDeQuemReage, golpe, selosDoToken(turnos.selos, golpe.atacanteTokenId), personagemDoTokenNa(turnos)(reageTokenId) ?? null)) : null
     // F2 (revisão da fatia E): o Marcado esquiva com desvantagem também depois da técnica que rola (o Giro da Lança tem a rolagem dele).
     // Fase 4: pelo cartão (não pelo id), para a reação montada que rola o dado (o Aparar) contar como rolagem própria.
-    const cartaoDaReacao = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao ?? pedido.cartaoId
+    const cartaoNaFicha = tecnicaPorId(personagem, sistema, pedido.cartaoId)?.cartao ?? null
+    const cartaoDaReacao = cartaoNaFicha ?? pedido.cartaoId
     const esquiva = rolado !== null && reacaoAMaoDe(cartaoDaReacao)?.rolagem === undefined && esquivaComDesvantagem(selosDeQuemReage, rolado.vantagem?.modo) ? rolarODadoDaEsquiva(deps.rolarD20, rolado.d20) : undefined
     const combateBase = combateAntes ?? combateVazio()
     // L10 (CRI, "Ficou da L10" (d)): a técnica que rola lê o crítico da Marca de quem reage e do Ataca com de quem bate, como o d20 puro.
@@ -249,12 +251,18 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       textoDoItem = ` · gastou ${gastoDaTecnica.porUso} ${gastoDaTecnica.nome}`
     }
     // Conserto das fichas F1 (Overload, resposta da May "nos 2 modos"): reagir com Overload também cansa.
-    if (feita.combate.overload && !combateBase.overload) {
+    if (feita.combate.overload && !combateBase.overload && !tiraOCansaco(cartaoDaReacao)) {
       const cansado = cansarNoOverload(personagemId, reageTokenId, novos)
       if (cansado !== null) {
         partes.push(...cansado.partes)
         novos = cansado.turnos
       }
+    }
+    // A peça "De pé" na técnica que reage: o selo entra antes do dano e segura a queda que este mesmo golpe trouxer.
+    const dePe = cartaoNaFicha === null ? null : comODePeNaVez(novos, { tokenId: reageTokenId, personagemId }, cartaoNaFicha, feita.alvo.tecnica?.nome ?? cartaoNaFicha.nome)
+    if (dePe !== null) {
+      partes.push({ tipo: 'selo', seloId: dePe.seloId, antes: null })
+      novos = dePe.turnos
     }
     const { alvo: depois } = feita
     let golpeFeito = feita.golpe
@@ -420,7 +428,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     }
     // REQUISITOS B3: a técnica da reação entra nas usadas de quem reagiu; o golpe resolvido e o dano, no rastro.
     const reagiu = anotarAcao(novos, personagemId, { tipo: 'reacao', cartaoId: pedido.cartaoId, nome: depois.tecnica?.nome ?? personagem.nome }, null)
-    const rastreado = rastrear(reagiu.turnos, efeitos, partes, [{ antes: golpe, depois: golpeFeito }])
+    const rastreado = rastrear(sceneKey, reagiu.turnos, efeitos, partes, [{ antes: golpe, depois: golpeFeito }])
     partes.push(...reagiu.partes, ...rastreado.partes)
     novos = rastreado.turnos
     // Tipos de habilidade F3: o dano (ou o custo de HP da técnica) pode levar alguém abaixo do gatilho de vida.

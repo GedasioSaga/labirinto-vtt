@@ -171,6 +171,8 @@ export interface DePeNoSelo {
   deve?: true
   /** A vez em que já pagou (`chaveDaVez`): a mesma vez aberta de novo não cobra duas vezes. */
   cobrouEm?: string
+  /** Os turnos chegaram ao fim nesta vez: o selo ainda segura até a batalha julgar como acaba (`fimDaVez`, stores/batalha/queda.ts). */
+  fim?: true
 }
 
 /**

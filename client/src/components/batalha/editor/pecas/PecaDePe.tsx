@@ -106,7 +106,7 @@ function Condicoes({ quando, valor, aCadaTurno, atributos, onChange }: Condicoes
       )}
       {aCadaTurno && (
         <Frase>
-          <Caixa rotulo="Derrubar um inimigo na vez dele" marcado={valor.derrubar === true} onChange={(sim) => onChange(sim ? { ...valor, derrubar: true } : semCondicao(valor, 'derrubar'))} />
+          <Caixa rotulo="Derrubar um inimigo na própria vez" marcado={valor.derrubar === true} onChange={(sim) => onChange(sim ? { ...valor, derrubar: true } : semCondicao(valor, 'derrubar'))} />
         </Frase>
       )}
     </>
@@ -133,11 +133,19 @@ export function PecaDePe({ peca, mecanica, aoMudar, arredores }: PropsDaPeca<'de
       {comForma && <Nota>A Transformação desta habilidade liga junto e dura estes mesmos turnos.</Nota>}
       <Campo rotulo="Para ativar">
         <Condicoes quando="para ativar" valor={peca.entrada} aCadaTurno={false} atributos={atributos} onChange={(entrada) => aoMudar({ ...peca, entrada })} />
-        <Nota>O SP para ativar é o Custo da habilidade. Se o dado falhar, o custo não volta e ele cai.</Nota>
+        <Nota>O SP para ativar é o Custo da habilidade; na queda, a Ação não conta. Se o dado falhar, o custo não volta e ele cai.</Nota>
+        {mecanica.limite.overload === true && !comForma && (
+          <>
+            <Frase>
+              <Caixa rotulo="Cansa como todo Overload" marcado={peca.cansa} onChange={(cansa) => aoMudar({ ...peca, cansa })} />
+            </Frase>
+            <Nota>{peca.cansa ? 'Depois de usada, os atributos ficam pela metade até o fim da batalha.' : 'Usada, não mexe nos atributos de quem usou.'}</Nota>
+          </>
+        )}
       </Campo>
       <Campo rotulo="A cada turno, para seguir de pé">
         <Condicoes quando="a cada turno" valor={peca.cadaTurno} aCadaTurno atributos={atributos} onChange={(cadaTurno) => aoMudar({ ...peca, cadaTurno })} />
-        <Nota>O app cobra no começo da vez dele; o turno em que ativou não cobra. Se falhar, cai.</Nota>
+        <Nota>O app cobra no começo da própria vez; o turno em que ativou não cobra. Se falhar, cai.</Nota>
       </Campo>
       <Campo rotulo="Quando os turnos acabam">
         <Frase>
@@ -146,7 +154,7 @@ export function PecaDePe({ peca, mecanica, aoMudar, arredores }: PropsDaPeca<'de
             valor={peca.aoAcabar === 0 ? 'cai' : 'vive'}
             opcoes={[
               { valor: 'cai', rotulo: 'cai de verdade' },
-              { valor: 'vive', rotulo: 'aguentou: fica vivo' },
+              { valor: 'vive', rotulo: 'aguentou: segue de pé' },
             ]}
             onChange={(como) => aoMudar({ ...peca, aoAcabar: como === 'cai' ? 0 : VIDA_NO_FIM_DE_PARTIDA })}
           />
@@ -159,7 +167,7 @@ export function PecaDePe({ peca, mecanica, aoMudar, arredores }: PropsDaPeca<'de
           )}
         </Frase>
         <Frase>
-          <Caixa rotulo="Se for curado antes, para de pagar e continua vivo" marcado={peca.curado} onChange={(curado) => aoMudar({ ...peca, curado })} />
+          <Caixa rotulo="Se receber cura antes, para de pagar e segue de pé" marcado={peca.curado} onChange={(curado) => aoMudar({ ...peca, curado })} />
         </Frase>
       </Campo>
     </>
