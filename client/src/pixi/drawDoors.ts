@@ -138,6 +138,21 @@ export function drawDoors(
   tintas: ReadonlyMap<string, number> = SEM_TINTA,
 ): void {
   graphics.clear()
+  pintarPortas(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede, tintas)
+}
+
+/** O desenho de `drawDoors` por cima do que já está no `graphics`: o portão da muralha pinta a grade antes (`cidade/portoesNoPalco.ts`). */
+export function pintarPortas(
+  graphics: Graphics,
+  walls: readonly Wall[],
+  selectedWallId: string | null = null,
+  cameraScale = 1,
+  rendererResolution = 1,
+  toCross: ReadonlySet<string> = NO_DOORS_TO_CROSS,
+  animando: ReadonlyMap<string, PortaAnimando> = NENHUMA_ANIMANDO,
+  folhaDaParede: (id: string) => number | null = SEM_FOLHA_DA_PAREDE,
+  tintas: ReadonlyMap<string, number> = SEM_TINTA,
+): void {
   const screenPx = 1 / (Number.isFinite(cameraScale) && cameraScale > 0 ? cameraScale : 1)
   const thicknessPixel = pixelGrid(cameraScale, rendererResolution, DOOR_THICKNESS_SCREEN_PX)
   const edgePixel = pixelGrid(cameraScale, rendererResolution, DOOR_EDGE_SCREEN_PX)

@@ -1,14 +1,25 @@
 import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
+import type { MovimentoDasPortas, PodeSoar } from '../../pixi/animadorDePortas'
 import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidadeNoPalco'
+import { criarPortoesNoPalco, type PortoesNoPalco } from '../../pixi/cidade/portoesNoPalco'
+import { portoesDePe } from '../../regras/cidade/portoes'
 import type { MapData, RegionPoint } from '../../types/map'
+import { portaAVistaAntesEDepois } from '../quandoTocarSom'
 import { prefersReducedMotion } from './constantes'
 import { criarVeuDosTelhados, type VeuDosTelhados } from './veuDosTelhados'
 
+/** O que os portões da muralha seguem das outras portas dela. */
+export interface PortasDela {
+  readonly visao: RegionPoint[][]
+  /** As que dão para o que ela ainda não viu. */
+  readonly porAtravessar: readonly string[]
+}
+
 export interface CidadeNaCena {
   /** `comRuas: false` (o modo leve, a camada sem pintura): a rua fica na cor lisa do chão, como todo Caminho. */
-  atualizar: (map: MapData, comRuas: boolean) => void
+  atualizar: (map: MapData, comRuas: boolean, portas: PortasDela) => void
   /** O telhado que ela só lembra escurece como o chão lembrado. Depois de `atualizar`. */
   escurecer: (map: MapData, visao: RegionPoint[][], brilho: number) => void
   ajustarAVista: (vista: Caixa | null) => void
@@ -43,6 +54,7 @@ export function montarCidadeNaCena(
   el: HTMLElement,
   { conhecido, terreno }: { readonly conhecido: Graphics; readonly terreno: Container },
   pedir: () => void,
+  movimento: MovimentoDasPortas,
 ): { readonly cidadeQuintalMask: Graphics; readonly cidadeQuintal: Container; readonly cidadeTelhados: Container; readonly cidade: CidadeNaCena } {
   const cidadeQuintalMask = new Graphics(conhecido.context)
   const cidadeQuintal = faixa('cidadeQuintal')
@@ -52,45 +64,68 @@ export function montarCidadeNaCena(
   let veu: VeuDosTelhados | null = null
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []
+  // OS PORTÕES DA MURALHA (P32): por cima da passarela e embaixo do véu, com a porta como ela a conhece. Nascem com o palco:
+  // antes dele ficariam debaixo dos telhados.
+  let portoes: PortoesNoPalco | null = null
+  let portoesDesenhados = ''
+  let visaoDeAntes: RegionPoint[][] | undefined
+  function mostrarPortoes(map: MapData, { visao, porAtravessar }: PortasDela): void {
+    // Guardada a cada chamada: é a visão logo antes da troca que diz se ela viu alguém mexer na porta.
+    const visaoAntes = visaoDeAntes
+    visaoDeAntes = visao
+    if (portoes === null) return
+    const [dePe, grade] = [portoesDePe(map), map.gradeDasCasas ?? map.grid]
+    const chave = JSON.stringify([map.id, grade, dePe.size === 0 ? [] : porAtravessar, [...dePe.values()]])
+    if (chave === portoesDesenhados) return
+    portoesDesenhados = chave
+    const podeSoar: PodeSoar = (antes, agora) => portaAVistaAntesEDepois(antes, visaoAntes, agora, visao)
+    portoes.atualizar(map.id, dePe, grade, { porAtravessar: new Set(porAtravessar), podeSoar })
+  }
   const contar = (): void => {
     const conta = palco?.conta()
     el.dataset.casasDaCidade = String(conta?.casas ?? 0)
     el.dataset.cidadeFaltam = String(conta?.faltam ?? 0)
   }
   cidadeTelhados.on('destroyed', () => {
+    portoes?.destruir()
     palco?.destruir()
     veu?.destruir()
   })
+  function mostrarCidade(map: MapData, comRuas: boolean): void {
+    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor]
+    if (agora.every((v, i) => v === desenhado[i])) return
+    desenhado = agora
+    const cidade = cidadeDoMapa(map)
+    if (cidade !== null && palco === null) {
+      palco = criarCidadeNoPalco({
+        semMovimento: prefersReducedMotion,
+        aoMudar: () => {
+          contar()
+          pedir()
+        },
+      })
+      palco.ajustarAVista(vista)
+      terreno.addChild(palco.ruas)
+      cidadeQuintal.addChild(palco.quintal)
+      portoes = criarPortoesNoPalco(movimento)
+      veu = criarVeuDosTelhados(pedir)
+      cidadeTelhados.addChild(palco.telhados, portoes.no, veu.no)
+    }
+    mostrarNoChao(terreno, 'ruas', comRuas && cidade !== null && cidade.ruas.some((r) => r.pintada !== undefined))
+    if (palco !== null) palco.ruas.renderable = comRuas
+    cidadeQuintal.visible = cidade !== null
+    cidadeTelhados.visible = cidade !== null
+    palco?.atualizar(cidade, map.id)
+    contar()
+  }
   return {
     cidadeQuintalMask,
     cidadeQuintal,
     cidadeTelhados,
     cidade: {
-      atualizar(map, comRuas) {
-        const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor]
-        if (agora.every((v, i) => v === desenhado[i])) return
-        desenhado = agora
-        const cidade = cidadeDoMapa(map)
-        if (cidade !== null && palco === null) {
-          palco = criarCidadeNoPalco({
-            semMovimento: prefersReducedMotion,
-            aoMudar: () => {
-              contar()
-              pedir()
-            },
-          })
-          palco.ajustarAVista(vista)
-          terreno.addChild(palco.ruas)
-          cidadeQuintal.addChild(palco.quintal)
-          veu = criarVeuDosTelhados(pedir)
-          cidadeTelhados.addChild(palco.telhados, veu.no)
-        }
-        mostrarNoChao(terreno, 'ruas', comRuas && cidade !== null && cidade.ruas.some((r) => r.pintada !== undefined))
-        if (palco !== null) palco.ruas.renderable = comRuas
-        cidadeQuintal.visible = cidade !== null
-        cidadeTelhados.visible = cidade !== null
-        palco?.atualizar(cidade, map.id)
-        contar()
+      atualizar(map, comRuas, portas) {
+        mostrarCidade(map, comRuas)
+        mostrarPortoes(map, portas)
       },
       escurecer(map, visao, brilho) {
         veu?.atualizar(map, visao, brilho)

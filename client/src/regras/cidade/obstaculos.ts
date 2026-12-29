@@ -30,7 +30,7 @@ const EM_VOLTA_DA_PLACA = 1.5
 /** Largura do rio sem largura guardada, em casas (a mesma de `lib/agua`). */
 const LARGURA_DO_RIO = 2
 
-type MapaDosObstaculos = Pick<MapData, 'grid' | 'walls' | 'regions' | 'props' | 'tokens' | 'pins' | 'stairs' | 'aguas' | 'abismos' | 'abismoPintado' | 'trilhos'>
+type MapaDosObstaculos = Pick<MapData, 'grid' | 'walls' | 'regions' | 'props' | 'tokens' | 'pins' | 'stairs' | 'aguas' | 'abismos' | 'abismoPintado' | 'trilhos'> & Partial<Pick<MapData, 'cidade'>>
 
 function pares(xy: readonly number[], grade: number): Ponto[] {
   const pontos: Ponto[] = []
@@ -45,7 +45,9 @@ export function obstaculosDoMapa(map: MapaDosObstaculos, grade: number): Barrado
   const contorno = (pontos: readonly RegionPoint[]): Ponto[] => pontos.map((q) => p(q.x, q.y))
   const terreo = map.grid / grade
 
-  for (const w of map.walls) if (pisoDe(w) === 0) linhas.push({ p: [p(w.x1, w.y1), p(w.x2, w.y2)], r: FOLGA_DA_PAREDE })
+  // O portão da muralha é parede para o passo, mas quem segura a casa ali é a própria muralha.
+  const portoes = new Set((map.cidade?.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id)))
+  for (const w of map.walls) if (pisoDe(w) === 0 && !portoes.has(w.id)) linhas.push({ p: [p(w.x1, w.y1), p(w.x2, w.y2)], r: FOLGA_DA_PAREDE })
   for (const t of map.trilhos ?? []) if (pisoDe(t) === 0) linhas.push({ p: pares(linhaDoTrilho(t, map.grid).xy, grade), r: (t.bitola / 2 + FOLGA_DO_TRILHO) * terreo })
   for (const regiao of map.regions) if (pisoDe(regiao) === 0) areas.push({ p: contorno(regiao.points), chao: true })
   for (const agua of map.aguas ?? []) {

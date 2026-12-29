@@ -7,6 +7,7 @@ import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetang
 import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoDoMar } from './agua.js'
 import { TAMANHO_DO_MARCO, cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
 import { viradaPara } from './porto.js'
+import { marcarOAlto, vidaDoAlto } from './altas/vidaDoAlto.js'
 
 const VOLTA = Math.PI * 2
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
@@ -64,18 +65,28 @@ export function quintais(estado) {
   const reservar = (P) => varrerContorno(M, P, marca(RESERVADO))
   const reservarCirculo = (x, y, r) => reservar(Array.from({ length: 10 }, (_, k) => [x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r]))
   const copa = (x, y, raio, h) => {
+    if (estado.relevo) {
+      if (estado.relevo.feitio === 'montanha' || raio < 1.2) por(`pinheiro${Math.floor(h * 4)}`, x, y, 0, Math.min(1.2, (raio * 2) / 3.2))
+      else por(COPAS[Math.floor(h * 4)], x, y, 0, Math.min(1.15, (raio * 2) / 3.1))
+      reservarCirculo(x, y, raio * 0.75)
+      return
+    }
     const nome = raio > 1.9 ? COPAS_GRANDES[Math.floor(h * 3)] : COPAS[Math.floor(h * 4)]
     por(nome, x, y, 0, Math.min(1.15, (raio * 2) / DIAMETRO[nome]))
     reservarCirculo(x, y, raio * 0.75)
   }
 
   if (campo) aBeira()
+  if (estado.relevo) marcarOAlto(estado, M, AGUA)
   estado.pracas.forEach(vidaDaPraca)
   estado.bairros.forEach(patios)
   // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
   for (const c of estado.casas) fundosDaCasa(c)
-  lavouras()
-  arvores()
+  if (estado.relevo) vidaDoAlto(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, reservar, reservarCirculo })
+  else {
+    lavouras()
+    arvores()
+  }
   return enfeites
 
   /** Os marcos, e a vida da praia e do pé da falésia; o resto do quintal não chega perto da água. */
@@ -137,7 +148,8 @@ export function quintais(estado) {
       const r = raio * mistura(0.55, 0.72, q(20 + k))
       const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r]
       const s = q(40 + k)
-      if (s < 0.5) por(s < 0.25 ? 'barraca0' : 'barraca1', px, py, 0)
+      if (praca.sossego && s < 0.62) por(s < 0.3 ? 'barril' : 'laranjeira', px, py, 0, 0.9)
+      else if (s < 0.5) por(s < 0.25 ? 'barraca0' : 'barraca1', px, py, 0)
       else if (s < 0.62) por('carroca', px, py, (q(60 + k) - 0.5) * 0.8)
       else if (s < 0.86) por(COPAS[Math.floor(q(80 + k) * 4)], px, py, 0, 0.75)
       else por('barril', px, py)

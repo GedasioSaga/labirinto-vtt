@@ -6,6 +6,8 @@
  * (sombra da casa, telhados do mais baixo ao mais alto, chaminé, mansarda), por cima. O telhado é pintado já no giro
  * final: imagem girada leva a luz para o lado errado.
  *
+ * A MURALHA (P32, `pintorDaMuralha.ts`) é do andar do telhado, por cima das casas: quem passa no portão vai por baixo.
+ *
  * Embaixo dos dois vai a RUA (P45), com a conta do protótipo: a menor distância até todos os trechos, e por isso o
  * cruzamento é uma rua só, sem emenda. O Caminho comum continua sendo do terreno; aqui ele só abre a terra pisada.
  */
@@ -17,13 +19,14 @@ import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrec
 import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
 import { BORDA_DA_RUA, CHAOS_DA_RUA, type ChaoDaRua } from '../../regras/cidade/ruas'
 import type { FloorPiece } from '../../types/map'
-import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
+import type { BlocoDoQuintal, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
 import { texturaDoCatalogo } from '../catalogo'
 import { LADO_DO_LADRILHO, pixelsDoLadrilho } from '../ladrilhos'
 import { pintarPedaco, sementeDoChao, torcaoDaTextura, type ChaoDaTextura } from '../meioTermo/chaoNoMundo'
 import { comecarTelhado } from '../telhado'
 import { metadeDoTelhado, type TelhadoDoNivel } from './imagemDoNivel'
-import { PX, ehCopa, giroDaImagem, pecaDoQuintal } from './pecasDoQuintal'
+import { PX, ehCopa, giroDaImagem, pecaDoQuintal, type NomeDaPecaPintada } from './pecasDoQuintal'
+import { criarPintorDaMuralha } from './pintorDaMuralha'
 
 export const LADO_DO_AZULEJO = 256
 const S = LADO_DO_AZULEJO
@@ -50,6 +53,8 @@ export interface RuaNoPintor {
 export interface CenaDoPintor {
   readonly casas: readonly CasaVista['c'][]
   readonly quintal: readonly BlocoDoQuintal[]
+  /** As peças das muralhas; ausente = nenhuma. */
+  readonly muro?: readonly PecaDoMuro[]
   /** Na ordem do chão do mapa: entre duas de mesma largura, a mais nova fica por cima. */
   readonly ruas: readonly RuaNoPintor[]
   /** As peças de que alguma rua fala em `tampas`, em px do mapa, com `grade` px por casa. */
@@ -124,7 +129,7 @@ interface TerraPisada {
   readonly terra: Float32Array
 }
 
-interface Azulejo {
+export interface Azulejo {
   readonly nivel: number
   readonly i: number
   readonly j: number
@@ -225,6 +230,7 @@ export function criarPintor(): PintorDaCidade {
   const daRua = new Float32Array(S * S)
   const doChao = new Uint8Array(S * S)
   const aOnda = new Float32Array(S * S)
+  const daMuralha = criarPintorDaMuralha({ lado: S, cadaPixel, por, escurecer, somarSombra, desenharPeca, ruido })
 
   /** Chama `f(índice, x, y)` em cada pixel do azulejo dentro da caixa (em casas). */
   function cadaPixel(T: Azulejo, [x0, y0, x1, y1]: Caixa, f: (q: number, x: number, y: number) => void): void {
@@ -245,7 +251,9 @@ export function criarPintor(): PintorDaCidade {
     cor[c + 2] = mistura(cor[c + 2], b, f)
     alfa[q] += (1 - alfa[q]) * f
   }
-  const escurecer = (q: number, f: number): void => por(q, COR_DA_SOMBRA_RGB[0], COR_DA_SOMBRA_RGB[1], COR_DA_SOMBRA_RGB[2], f)
+  function escurecer(q: number, f: number): void {
+    por(q, COR_DA_SOMBRA_RGB[0], COR_DA_SOMBRA_RGB[1], COR_DA_SOMBRA_RGB[2], f)
+  }
 
   // -------------------------------------------------------------- a cena
 
@@ -315,6 +323,7 @@ export function criarPintor(): PintorDaCidade {
         else pintadas.por(caixaDosPontos([a, b], r + 1), { a, b, ...daRuaToda })
       }
     })
+    daMuralha.trocar(cena.muro ?? [])
     pisada = terraPisada(cena)
   }
 
@@ -498,7 +507,7 @@ export function criarPintor(): PintorDaCidade {
   // -------------------------------------------------------------- as sombras
 
   /** A sombra de um contorno convexo: o contorno varrido na direção do sol, com a beira macia. */
-  function somarSombra(T: Azulejo, P: Cantos, comprida: number, macia: number, forca: number): void {
+  function somarSombra(T: Azulejo, P: readonly Ponto[], comprida: number, macia: number, forca: number): void {
     const varrido = varrer(P, comprida)
     cadaPixel(T, caixaDosPontos(varrido, macia), (q, x, y) => {
       const d = distanciaAoConvexo(varrido, x, y)
@@ -686,7 +695,7 @@ export function criarPintor(): PintorDaCidade {
 
   // -------------------------------------------------------------- os objetos
 
-  function desenharPeca(T: Azulejo, e: Extract<PecaDoQuintal, { tipo: 'objeto' }>): void {
+  function desenharPeca(T: Azulejo, e: Omit<Extract<PecaDoQuintal, { tipo: 'objeto' }>, 'tipo' | 'peca'> & { readonly peca: NomeDaPecaPintada }): void {
     const peca = pecaDoQuintal(e.peca)
     const { x, y, tam } = e
     const giro = e.giro + giroDaImagem(e.peca)
@@ -751,11 +760,14 @@ export function criarPintor(): PintorDaCidade {
 
   function pintarCasas(T: Azulejo): boolean {
     const daqui = [...telhados.perto(T.caixa)]
-    if (daqui.length === 0) return false
+    const comMuro = daMuralha.temAqui(T)
+    if (daqui.length === 0 && !comMuro) return false
     sombra.fill(0)
     sombraDosTelhados(T, daqui)
+    if (comMuro) daMuralha.somarSombras(T)
     assentarSombras()
     pintarTelhados(T, daqui)
+    if (comMuro) daMuralha.pintar(T)
     return true
   }
 
@@ -785,7 +797,7 @@ export function criarPintor(): PintorDaCidade {
   }
 }
 
-const varrer = (P: Cantos, quanto: number): Ponto[] => (quanto === 0 ? cascoConvexo(P) : cascoConvexo([...P, ...P.map(([x, y]): Ponto => [x + SX * quanto, y + SY * quanto])]))
+const varrer = (P: readonly Ponto[], quanto: number): Ponto[] => (quanto === 0 ? cascoConvexo(P) : cascoConvexo([...P, ...P.map(([x, y]): Ponto => [x + SX * quanto, y + SY * quanto])]))
 
 /** Distância até a beira de um contorno convexo no sentido horário da tela: positiva dentro. */
 function distanciaAoConvexo(P: readonly Ponto[], x: number, y: number): number {

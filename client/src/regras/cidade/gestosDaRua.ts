@@ -17,7 +17,7 @@ import { pecaDaRua, ruaDoMestre } from './ruas'
 import { FOLGA_DA_RUA, trechosDasRuas, type CenaDaCidade } from './terreno'
 
 /** Até onde do traço o gesto pode trocar casa, em casas da grade. */
-const ALCANCE_DO_GESTO = 14
+export const ALCANCE_DO_GESTO = 14
 /** A ponta que chega a isto da beira de outra rua gruda no meio dela: o cruzamento emenda sozinho. */
 const GRUDA_NA_RUA = 2
 const MENOR_RUA = 4
@@ -47,11 +47,13 @@ export type GestoDaRua =
 export interface TracoDaRua {
   readonly linha: readonly Ponto[]
   readonly largura: number
+  /** Do traço à casa mais perto. Ausente = a da rua. Só a muralha tem, e casa nenhuma dá a frente para ela. */
+  readonly folga?: number
 }
 
 /** As casas que uma rua com este traço tocaria. `perto` = as candidatas da caixa, de um índice ou da lista inteira. */
-export function casasNoCaminho(perto: (caixa: Caixa) => readonly CasaLeve[], { linha, largura }: TracoDaRua): CasaLeve[] {
-  const margem = largura / 2 + FOLGA_DA_RUA
+export function casasNoCaminho(perto: (caixa: Caixa) => readonly CasaLeve[], { linha, largura, folga = FOLGA_DA_RUA }: TracoDaRua): CasaLeve[] {
+  const margem = largura / 2 + folga
   const caixa = caixaDosPontos(linha, margem + MAIOR_CASA)
   return perto(caixa).filter((c) => {
     if (c[X] < caixa[0] || c[X] > caixa[2] || c[Y] < caixa[1] || c[Y] > caixa[3]) return false
@@ -94,18 +96,24 @@ function caixaMexida(bairros: CenaDaCidade['bairros'], sairam: readonly CasaLeve
 }
 const caixaEmPontos = ([x0, y0, x1, y1]: Caixa): Ponto[] => [[x0, y0], [x1, y1]]
 
-function avisoDasPresas(presas: readonly CasaLeve[]): string[] {
+function avisoDasPresas(quem: QuemPassa, presas: readonly CasaLeve[]): string[] {
   if (presas.length === 0) return []
   const soAbertas = presas.every((c) => (c[MARCAS] & MARCA_ABERTA) !== 0)
-  if (presas.length === 1) return [`A rua passa por cima de uma casa ${soAbertas ? 'aberta' : 'mudada à mão'}, que ficou no lugar. Se quiser o espaço dela, apague a casa.`]
-  return [`A rua passa por cima de ${presas.length} casas ${soAbertas ? 'abertas' : 'abertas ou mudadas à mão'}, que ficaram no lugar. Se quiser o espaço delas, apague as casas.`]
+  if (presas.length === 1) return [`${quem} passa por cima de uma casa ${soAbertas ? 'aberta' : 'mudada à mão'}, que ficou no lugar. Se quiser o espaço dela, apague a casa.`]
+  return [`${quem} passa por cima de ${presas.length} casas ${soAbertas ? 'abertas' : 'abertas ou mudadas à mão'}, que ficaram no lugar. Se quiser o espaço delas, apague as casas.`]
 }
 
-/** `cena` já vem com as ruas de depois. Tira quem está no caminho ou ficou sem rua, e enche só a zona do gesto. */
-function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entraram: readonly TracoDaRua[]): Pick<ResultadoDoGesto, 'cena' | 'nasceram' | 'sairam' | 'avisos' | 'mexida'> {
+/** Quem abre espaço, como o aviso diz. */
+export type QuemPassa = 'A rua' | 'A muralha' | 'A praça'
+
+/**
+ * `cena` já vem com as ruas e as muralhas de depois. Tira quem está no caminho ou ficou sem rua, e enche só a zona do gesto.
+ * `daFrente` = as casas que também dão o lote, sem estar no caminho: a que o mestre mexeu fica, e sem aviso.
+ */
+export function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entraram: readonly TracoDaRua[], quem: QuemPassa = 'A rua', daFrente: readonly CasaLeve[] = []): Pick<ResultadoDoGesto, 'cena' | 'nasceram' | 'sairam' | 'avisos' | 'mexida'> {
   const noCaminho = new Set(entraram.flatMap((traco) => casasNoCaminho(() => cena.casas, traco)))
   const presas = [...noCaminho].filter((c) => c[MARCAS] !== 0)
-  const saem = new Set([...noCaminho, ...semFrente(cena, sairam)].filter((c) => c[MARCAS] === 0))
+  const saem = new Set([...noCaminho, ...daFrente, ...semFrente(cena, sairam.filter((t) => t.folga === undefined))].filter((c) => c[MARCAS] === 0))
   const lotes = [...saem]
   const tracos = [...sairam, ...entraram]
   const zona = zonaDoGesto(lotes, tracos)
@@ -121,7 +129,7 @@ function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entrara
     noTeto ||= r.noTeto
     nova = { ...nova, casas: [...nova.casas, ...r.casas], proximo: r.proximo }
   }
-  return { cena: nova, nasceram, sairam: saem.size, avisos: [...avisoDasPresas(presas), ...(noTeto ? [AVISO_DO_TETO] : [])], mexida: caixaMexida(cena.bairros, lotes, tracos) }
+  return { cena: nova, nasceram, sairam: saem.size, avisos: [...avisoDasPresas(quem, presas), ...(noTeto ? [AVISO_DO_TETO] : [])], mexida: caixaMexida(cena.bairros, lotes, tracos) }
 }
 
 /** A ponta perto de outra rua vai para o meio dela. Beco não conta: ele se refaz com o bairro. */

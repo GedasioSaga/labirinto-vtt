@@ -1,14 +1,16 @@
-/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a rua ou, no vão entre elas, o bairro. */
+/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a muralha, a rua ou, no vão entre elas, o bairro. */
 import { camadaOcultaDoMestre } from '../../lib/camadas/trava'
 import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
-import { dentroDoContorno, distanciaDaLinha } from '../../regras/cidade/contas'
-import { N, casaNoPonto } from '../../regras/cidade/modelos'
+import { ehDaPraca } from '../../regras/cidade/becos'
+import { comprimento, dentroDoContorno, distanciaDaLinha } from '../../regras/cidade/contas'
+import { N, PORTAO, TORRE, cantosDoLugar, casaNoPonto, lugarDaPeca } from '../../regras/cidade/modelos'
+import { portoesDePe } from '../../regras/cidade/portoes'
 import { ruasDaTela } from '../../regras/cidade/ruas'
 import type { RuaDaCena } from '../../regras/cidade/terreno'
 import type { EscolhidoNaCidade } from '../../stores/ferramentaDoBairro'
 import type { MapData, RegionPoint } from '../../types/map'
-import type { CasaLeve } from '../../types/mapa/cidade'
+import type { CasaLeve, PecaDoMuro } from '../../types/mapa/cidade'
 
 export const gradeDaCidade = (map: MapData): number => map.cidade?.grade ?? map.grid
 
@@ -31,14 +33,33 @@ export function casaDaCidadeNoPonto(map: MapData, p: RegionPoint): CasaLeve | nu
   return telhadoNoPonto(map, p) ?? casaAbertaNoPonto(map, p.x / grade, p.y / grade)?.c ?? null
 }
 
-/** A rua neste ponto; onde duas se cruzam, a de cima. */
+/** A rua neste ponto; onde duas se cruzam, a de cima. A praça está por cima delas e não é rua: o clique nela pega o bairro. */
 function ruaNoPonto(map: MapData, x: number, y: number): RuaDaCena | null {
   if (camadaOcultaDoMestre(map, 'terreno') !== null) return null
-  const ruas = ruasDaTela(map)
+  if (map.cidade?.bairros.some(({ praca }) => praca !== undefined && comprimento(praca.x - x, praca.y - y) <= praca.raio) === true) return null
+  const ruas = ruasDaTela(map).filter(({ rua }) => !ehDaPraca(rua))
   for (let i = ruas.length - 1; i >= 0; i -= 1) {
     const { rua, caixa } = ruas[i]
     if (x < caixa[0] || y < caixa[1] || x > caixa[2] || y > caixa[3]) continue
     if (distanciaDaLinha(rua.linha, x, y) <= rua.largura / 2) return rua
+  }
+  return null
+}
+
+const naPeca = (peca: PecaDoMuro, x: number, y: number): boolean =>
+  peca[0] === TORRE ? comprimento(peca[1] - x, peca[2] - y) <= peca[4] / 2 : dentroDoContorno(cantosDoLugar(lugarDaPeca(peca)), x, y)
+
+/** A muralha neste ponto e, no vão da rua, a porta que está nele. A torre do lado ganha do vão. */
+export function muralhaNoPonto(map: MapData, p: RegionPoint): { readonly id: number; readonly portao: string | null } | null {
+  const { cidade } = map
+  if (cidade?.muralhas === undefined || camadaOcultaDoMestre(map, 'telhados') !== null) return null
+  const [x, y] = [p.x / cidade.grade, p.y / cidade.grade]
+  for (const { id, pecas } of cidade.muralhas) {
+    const aqui = pecas.filter((peca) => naPeca(peca, x, y))
+    if (aqui.length === 0) continue
+    const vao = aqui.every(([tipo]) => tipo !== TORRE) ? aqui.find(([tipo]) => tipo === PORTAO) : undefined
+    const portao = vao === undefined ? undefined : [...portoesDePe(map).values()].find((a) => a.x === vao[1] && a.y === vao[2])
+    return { id, portao: portao?.parede.id ?? null }
   }
   return null
 }
@@ -48,6 +69,8 @@ export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null 
   const [x, y] = [p.x / grade, p.y / grade]
   const casa = casaDaCidadeNoPonto(map, p)
   if (casa !== null) return { tipo: 'casa', n: casa[N] }
+  const muralha = muralhaNoPonto(map, p)
+  if (muralha !== null) return { tipo: 'muralha', id: muralha.id }
   const rua = ruaNoPonto(map, x, y)
   if (rua !== null) return { tipo: 'rua', id: rua.id }
   // O bairro de cima é o último contornado.

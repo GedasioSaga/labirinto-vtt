@@ -254,7 +254,7 @@ export function criarRedesenho(
     // O brilho é o da névoa: o telhado lembrado do piso de baixo também escurece uma vez só.
     const brilhoLembrado = brilhoDoLembrado(scene, currentSettings.exploredBrightness, latestRef.current.vistaDeBaixo !== undefined)
     naCamada('cidade', () => {
-      scene.cidade.atualizar(currentMap, comTerreno && planta.salas)
+      scene.cidade.atualizar(currentMap, comTerreno && planta.salas, { visao: currentVision, porAtravessar: latestRef.current.porAtravessar })
       scene.cidade.escurecer(currentMap, currentVision, brilhoLembrado)
     })
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem

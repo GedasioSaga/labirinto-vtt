@@ -85,8 +85,8 @@ import { bordasParaJogador } from './nevoa/bordasParaJogador'
 import { faseDasSalasSecretas } from './nevoa/faseDasSalasSecretas'
 import { faseDasParedesTetosEVisao } from './nevoa/faseDasParedesTetosEVisao'
 import { faseDosComodos } from './nevoa/faseDosComodos'
-import { cidadeSemAsDaSecreta } from './nevoa/cidadeEscondida'
-import { cidadeInteira, cidadeParaJogador } from './nevoa/cidadeParaJogador'
+import { cidadeSemAsDaSecreta, paredesSemPortoes, semPortoesSecretos } from './nevoa/cidadeEscondida'
+import { cidadeInteira, cidadeParaJogador, lembrancaSemPortoesSecretos } from './nevoa/cidadeParaJogador'
 import { faseDaMemoria } from './nevoa/faseDaMemoria'
 import { faseDasFichasELuzes } from './nevoa/faseDasFichasELuzes'
 import { faseDosObjetosEPinos } from './nevoa/faseDosObjetosEPinos'
@@ -139,7 +139,8 @@ export function planOfWholeMap(map: MapData): PlanMemory {
     stairs: keepSent(everything.stairs, shown.stairs),
     pins: keepSent(everything.pins, shown.pins),
     construcoes: keepSent(everything.construcoes ?? new Map(), shown.props),
-    ...(everything.casas === undefined ? {} : { casas: keepSent(everything.casas, shown.casasVistas ?? []) }),
+    // O muro refeito sem o portão da zona tem peças que a cidade do mestre não tem: vão como saíram, senão o buraco o mostraria.
+    ...(everything.casas === undefined ? {} : { casas: byId((shown.casasVistas ?? []).map((c) => everything.casas?.get(c.id) ?? c)) }),
     ...(everything.quintal === undefined ? {} : { quintal: keepSent(everything.quintal, shown.quintalVisto ?? []) }),
   }
 }
@@ -243,7 +244,7 @@ const SEM_FICHAS: ReadonlySet<string> = new Set()
  * ainda existe.
  */
 function recorteDoGrupo(
-  mapaDoMestre: MapData,
+  mapaCompleto: MapData,
   viewers: readonly GroupViewer[],
   explored: Exploration | undefined,
   seenDoors: ReadonlyMap<string, DoorState> | undefined,
@@ -266,6 +267,8 @@ function recorteDoGrupo(
 ): PlayerMapView {
   const { pinAudiences, enteredRooms, playerId, loans, seenRooms, secretReveals, discoveredSecretRooms, peekDoorIds, remembered: lembrancaInteira, seenMarks, oneWayExits, companionOf, pinoOf, barras, formas, leituras, papeis, pastilhas, fichasDoPersonagem, preludio, paredesEsbarradas } = only
   const olhoDeCima = deCima !== null
+  // O PORTÃO SECRETO da muralha (P32) sai antes de tudo: daqui para baixo só há muro ali.
+  const mapaDoMestre = semPortoesSecretos(mapaCompleto)
   /**
    * O MAPA ACABA NA BORDA (29/12/2026), antes até do piso: o que está do lado de fora sai aqui, e nada daqui para baixo sabe que
    * existe (`nevoa/mapaAteABorda.ts`). A ficha dela segue no recorte dela onde estiver, com quem vai junto: ela se vê e volta
@@ -278,7 +281,7 @@ function recorteDoGrupo(
   const mapaDaCena = mapaAteABorda(mapaDoMestre, naoSeguraNinguem ? SEM_FICHAS : comQuemVaiAlemDaBorda(mapaDoMestre, new Set(fichasDoGrupo)))
   const delasAlem = naoSeguraNinguem ? [] : fichasDoGrupo.filter((id) => alemDaBorda.has(id))
   const comElaAlemDaBorda = delasAlem.length === 0 ? SEM_FICHAS : comQuemVaiAlemDaBorda(mapaDoMestre, new Set(delasAlem))
-  const lembrancaDaPlanta = lembrancaInteira === undefined ? undefined : lembrancaAteABorda(lembrancaInteira, mapaDoMestre)
+  const lembrancaDaPlanta = lembrancaInteira === undefined ? undefined : lembrancaAteABorda(lembrancaSemPortoesSecretos(lembrancaInteira, mapaCompleto, mapaDoMestre), mapaDoMestre)
   /**
    * PISOS NA MESMA CENA — ANTES de qualquer outra regra: tudo daqui para baixo
    * (visão, raycast, teto, zona, sala secreta, memória) roda só sobre o piso
@@ -327,7 +330,7 @@ function recorteDoGrupo(
   // CIDADE (P30): a casa escondida dela sai antes da visão. O que não está na tela não faz sombra.
   const telhadosAVista = camadas.jogadorVe('telhados')
   const cidade = mapaSemVao.cidade === undefined || !telhadosAVista ? undefined : cidadeSemAsDaSecreta(mapaSemVao.cidade, secretRooms)
-  const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade ? mapaSemVao : { ...mapaSemVao, walls: paredesComVao, cidade }
+  const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade ? mapaSemVao : { ...mapaSemVao, walls: telhadosAVista ? paredesComVao : paredesSemPortoes(paredesComVao, mapaSemVao.cidade), cidade }
   // O CLARO QUE VEM DE FORA: contado uma vez, e só se o escuro perguntar.
   let claros: ReturnType<typeof clarosDeFora> | null = null
   const luzesDeFora = (): ReturnType<typeof clarosDeFora> =>
@@ -625,7 +628,7 @@ function recorteDoGrupo(
   const conheceDaPassagem: OQueElaConhece = { lembranca: lembrancaDaPlanta, portasVistas: seenDoors, aVistaAgora: visibleDoorIds, quemOlha: viewers, piso: pisoDela, explorado: explored, recorte }
   const porAchar = passagensPorAchar(mapaDoMestre, conheceDaPassagem)
   if (porAchar.length > 0) {
-    return recorteDoGrupo(comPassagensPorAchar(mapaDoMestre, porAchar, conheceDaPassagem), viewers, explored, seenDoors, watchTargets, only, ceuDoMundi, deCima, fichasDeJogador)
+    return recorteDoGrupo(comPassagensPorAchar(mapaCompleto, porAchar, conheceDaPassagem), viewers, explored, seenDoors, watchTargets, only, ceuDoMundi, deCima, fichasDeJogador)
   }
   return {
     // LISTA BRANCA (análise 18/11, 2.2): só as chaves que `CHAVES_DO_RECORTE` deixa sair.

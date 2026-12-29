@@ -6,18 +6,21 @@ import { pisoDe } from '../../lib/pisos'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
+import { ehDaPraca } from './becos'
 import { gravarQuintal } from './blocoDoQuintal'
 import { blocosDepoisDoGesto } from './blocosDoGesto'
 import type { Caixa } from './contas'
 import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
-import { MARCAS, MARCA_ABERTA, N } from './modelos'
+import { MARCAS, MARCA_ABERTA, N, PORTAO, TORRE } from './modelos'
+import { mesmasMuralhas } from './muralha'
 import { obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
+import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { quintalDaCidade } from './quintal'
 import { ruasDoMapa, serveDeRua } from './ruas'
 import type { CenaDaCidade } from './terreno'
 
 export interface RespostaDaCidade {
-  /** `null` = a cena ficou sem bairro nenhum. */
+  /** `null` = a cena ficou sem bairro e sem muralha. */
   readonly cidade: CidadeDoMapa | null
   readonly ruasNovas: readonly FloorPiece[]
   readonly ruasTrocadas: readonly FloorPiece[]
@@ -30,6 +33,10 @@ export interface RespostaDaCidade {
   readonly patios: number
   /** Quantos ele tinha antes de o mestre desligar o Pátio. */
   readonly patiosDeAntes?: number
+  /** A muralha que o gesto criou ou mexeu, e o que ela tem agora. */
+  readonly muralha?: { readonly id: number; readonly torres: number; readonly portoes: number }
+  /** Ausente = nenhum portão nasceu, andou ou saiu. */
+  readonly portas?: PortasDoGesto
   /** Até onde o gesto pode ter mudado alguma coisa. Ausente = a cidade toda. */
   readonly mexida?: Caixa
   /** Só o quintal se refez: bairros e casas são os do mapa. */
@@ -57,6 +64,8 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   const casas = cidade?.casas ?? []
   // As abertas entram fechadas: a sala, os móveis e o que há nelas não barram a casa vizinha.
   const fechado = comAsCasasFechadas(map, abertas)
+  const muralhas = cidade?.muralhas ?? []
+  const portoes = new Set(muralhas.flatMap((m) => m.portoes.map(([id]) => id)))
   return {
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],
     ruas: ruasDoMapa(map, bairros, grade), barrado: obstaculosDoMapa(fechado, grade),
@@ -64,6 +73,7 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
       largura: (map.width * map.grid) / grade, altura: (map.height * map.grid) / grade,
       chao: map.floor.filter((p) => pisoDe(p) === 0 && p.hidden !== true && !serveDeRua(p)), barrado: obstaculosDoCampo(fechado, grade),
     },
+    ...(muralhas.length === 0 ? {} : { muralhas, portas: map.walls.filter((w) => portoes.has(w.id)).map(({ id, x1, y1, x2, y2 }) => ({ id, x1, y1, x2, y2 })) }),
   }
 }
 
@@ -74,16 +84,29 @@ export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | 
   return peca === undefined ? null : { ...pedido, peca }
 }
 
-/** O gesto inteiro: as casas, as ruas e o quintal. */
-export function contaDoGesto(cena: CenaDaCidade, gesto: GestoDaCidade): RespostaDaCidade {
-  const r = fazerGesto(cena, gesto)
+/** O que a muralha do gesto tem agora, para o recado. */
+function contarAMuralha(cena: CenaDaCidade, id: number | undefined): Pick<RespostaDaCidade, 'muralha'> {
+  const muralha = cena.muralhas?.find((m) => m.id === id)
+  if (muralha === undefined) return {}
+  const quantas = (qual: number): number => muralha.pecas.filter(([tipo]) => tipo === qual).length
+  return { muralha: { id: muralha.id, torres: quantas(TORRE), portoes: quantas(PORTAO) } }
+}
+
+/** O gesto inteiro: as casas, as ruas, a muralha com os portões e o quintal. */
+export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): RespostaDaCidade {
+  const r = fazerGesto(antes, gesto)
+  // A rua puxada depois ganha portão na muralha que já estava lá, mesmo num mapa sem bairro nenhum.
+  const { cena, portas } = comAsMuralhas(r.cena)
   const { ruasNovas, ruasTrocadas, ruasQueSaem, nasceram, sairam, avisos, bairro, mexida } = r
-  const comum = { ruasNovas, ruasTrocadas, ruasQueSaem, nasceram, sairam, avisos, ...(bairro === undefined ? {} : { bairro }), ...(mexida === undefined ? {} : { mexida }), igual: r.cena === cena }
-  const { grade, proximo, bairros, casas } = r.cena
-  if (bairros.length === 0 && casas.length === 0) return { ...comum, cidade: null, patios: 0 }
-  const quintal = quintalDaCidade(r.cena)
+  const comum = {
+    ruasNovas, ruasTrocadas, ruasQueSaem, nasceram, sairam, avisos, ...(bairro === undefined ? {} : { bairro }), ...(mexida === undefined ? {} : { mexida }),
+    ...contarAMuralha(cena, r.muralha), ...(portas === undefined ? {} : { portas }), igual: cena === antes && portas === undefined,
+  }
+  const { grade, proximo, bairros, casas, muralhas = [] } = cena
+  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0) return { ...comum, cidade: null, patios: 0 }
+  const quintal = quintalDaCidade(cena)
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
-  return { ...comum, ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(cena).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  return { ...comum, ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */
@@ -96,16 +119,23 @@ function mesmasCasas(antes: readonly CasaLeve[], agora: readonly CasaLeve[]): re
   })
 }
 
-/** O beco entra debaixo das ruas do mestre: na esquina, o calçamento cobre a ponta de terra dele. A rua puxada entra por cima, e a mudada fica no lugar. */
-function comAsRuas(floor: FloorPiece[], { ruasNovas, ruasTrocadas, ruasQueSaem }: RespostaDaCidade): FloorPiece[] {
+const ehRua = (p: FloorPiece): boolean => p.shape.kind === 'corridor' && p.material !== undefined
+
+/**
+ * O beco entra debaixo das ruas do mestre: na esquina, o calçamento cobre a ponta de terra dele. A laje da praça entra por cima
+ * das que se cruzam nela, qualquer que seja o chão delas. A rua puxada entra por cima, e a mudada fica no lugar.
+ */
+function comAsRuas(floor: FloorPiece[], { cidade, ruasNovas, ruasTrocadas, ruasQueSaem }: RespostaDaCidade): FloorPiece[] {
   if (ruasNovas.length === 0 && ruasTrocadas.length === 0 && ruasQueSaem.length === 0) return floor
   const saem = new Set(ruasQueSaem)
   const trocadas = new Map(ruasTrocadas.map((p) => [p.id, p]))
   const deAntes = new Set(floor.map((p) => p.id))
   const ficam = [...floor.filter((p) => !saem.has(p.id)).map((p) => trocadas.get(p.id) ?? p), ...ruasTrocadas.filter((p) => !deAntes.has(p.id))]
-  const primeira = ficam.findIndex((p) => p.shape.kind === 'corridor' && p.material !== undefined)
+  const lajes = new Set(cidade?.bairros.flatMap(({ id: bairro, ruasDele }) => ruasDele.flatMap(([id, chave]) => (ehDaPraca({ bairro, chave }) ? [id] : []))))
+  const primeira = ficam.findIndex(ehRua)
   const onde = primeira < 0 ? ficam.length : primeira
-  return [...ficam.slice(0, onde), ...ruasNovas, ...ficam.slice(onde)]
+  const depoisDasRuas = ficam.reduce((ate, p, i) => (ehRua(p) ? i + 1 : ate), onde)
+  return [...ficam.slice(0, onde), ...ruasNovas.filter((p) => !lajes.has(p.id)), ...ficam.slice(onde, depoisDasRuas), ...ruasNovas.filter((p) => lajes.has(p.id)), ...ficam.slice(depoisDasRuas)]
 }
 
 /** O mapa com o quintal da resposta; nada mudou nele: o próprio mapa. */
@@ -124,15 +154,16 @@ export function comACidade(antes: MapData, resposta: RespostaDaCidade): MapData 
   const eramAbertas = new Set(casasAbertas(antes).map((a) => a.c[N]))
   const map = semAsCasasAbertas(antes, casasAbertas(antes).filter((a) => !ficaram.has(a.c[N])))
   const floor = comAsRuas(map.floor, resposta)
+  const walls = comAsPortas(map.walls, resposta.portas)
   if (resposta.cidade === null) {
     const { cidade: _saiu, ...resto } = map
-    return { ...resto, floor }
+    return { ...resto, floor, walls }
   }
-  const { quintal } = resposta.cidade
+  const { quintal, muralhas } = resposta.cidade
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
   const abertas = casasAbertas(map)
   return {
-    ...map, floor,
-    cidade: { ...resposta.cidade, casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }) },
+    ...map, floor, walls,
+    cidade: { ...resposta.cidade, casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
   }
 }
