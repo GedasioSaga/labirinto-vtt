@@ -183,6 +183,12 @@ export interface PlayerMapView {
    */
   olhares?: OlharDaVisao[]
   /**
+   * DEBAIXO DA TERRA (`debaixoDaTerra`, `regras/ferrovia/naCena.ts`): a volta que os olhos dele no túnel do trem alcançam, com os olhares
+   * dela. À parte de `vision` porque ali não há chão de todos: nada disto vira explorado, mostra o que está em cima do morro nem entra em
+   * conta do que ele vê. Só a tela junta as duas (`visaoDaTela`). Ausente = nenhum olho dele no túnel.
+   */
+  noTunel?: { vision: RegionPoint[][]; olhares: OlharDaVisao[] }
+  /**
    * CEGUEIRA (característica da ficha): o centro de cada ficha que um olho
    * cego dele SENTE e não vê — até o raio normal do olho, de centro a centro,
    * atrás de parede inclusive. Só a posição, arredondada, em ordem de posição

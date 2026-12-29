@@ -3,6 +3,7 @@
  * protótipo que o dono aprovou. Um trem é um número só, onde a frente está; o resto sai de `composicao.ts`. Pura, sem relógio próprio.
  */
 import { posicionar, pontasNoPercurso, FOLGA_DA_PONTA, type PoseDoVagao } from './composicao'
+import { LONGE_DA_ESTACAO, paradaAdiante, passoDaParada, type NaEstacao, type ParadaDoPercurso } from './estacao'
 import type { Percurso } from './percurso'
 import type { AvisoNoTrilho, Trem, Vagao } from '../../types/mapa/trens'
 
@@ -23,6 +24,12 @@ const SUBPASSO = 0.05
 const QUASE_PARADO = 0.12
 /** Falta menos que isto (casas): já chegou. */
 export const JA_CHEGOU = 0.02
+/** Mais rápido que isto (casas por segundo) o trem não para na estação que ficou em cima dele agora: a freada seria um tranco. */
+const CORRENDO = 1.5
+/** Quanto o freio pode apertar para parar numa estação, em vezes o de sempre. */
+const APERTO = 1.5
+/** A estação que passou por menos que isto (casas), já quase parado, ainda é a dele. */
+const POR_POUCO = 0.1
 
 /** Casas entre dois trens da mesma linha. */
 export const ENTRE_TRENS = 2
@@ -55,9 +62,13 @@ export interface EstadoDoTrem {
   andou: number
   /** Segundos que faltam parado na ponta da linha; `null` = não está esperando. */
   espera: number | null
+  /** Parado com as portas abertas, abrindo ou fechando; o trem de carga, só esperando. */
+  naEstacao: NaEstacao | null
+  /** As estações de onde ele acabou de sair, e quantas casas andou desde então: nelas ele não para de novo. */
+  saiuDe: { ids: readonly string[]; andado: number } | null
 }
 
-export type FatoDoTrem = 'partiu' | 'parou' | 'inverteu'
+export type FatoDoTrem = 'partiu' | 'parou' | 'inverteu' | 'chegou' | 'saiu'
 
 /** Por que o trem com marcha está parado: a ponta da linha, ou outro trem na frente. */
 export type PorqueParado = 'fim' | 'outro-trem'
@@ -67,6 +78,8 @@ export interface JeitoDoTrem {
   velocidade: number
   /** Segundos de espera na ponta; ausente = ele para lá e fica. */
   esperaS?: number
+  /** As estações em que ele para (`paradasDoPercurso`). */
+  paradas?: readonly ParadaDoPercurso[]
 }
 
 const suave = (t: number): number => {
@@ -90,23 +103,51 @@ export function faltaAteAPonta(percurso: Percurso, poses: readonly PoseDoVagao[]
 export function passoDoTrem(antes: EstadoDoTrem, jeito: JeitoDoTrem, percurso: Percurso, dt: number, obstaculo: number | null, grid: number): { estado: EstadoDoTrem; fatos: FatoDoTrem[] } {
   const e: EstadoDoTrem = { ...antes }
   const fatos: FatoDoTrem[] = []
-  const faltaNaPonta = (): number => faltaAteAPonta(percurso, posicionar(percurso, jeito.vagoes, e.s, e.rumo, grid), e.rumo, e.dir, grid) / grid
-  let ponta = faltaNaPonta()
+  const { paradas = [] } = jeito
+  /** Quanto falta (casas) até a ponta da linha e até a próxima estação. */
+  const medir = (): { ponta: number; parada: ReturnType<typeof paradaAdiante>; comprimento: number } => {
+    const poses = posicionar(percurso, jeito.vagoes, e.s, e.rumo, grid)
+    const { nariz, cauda } = pontasNoPercurso(poses, e.rumo)
+    const aoMenos = e.v < CORRENDO ? -POR_POUCO : (e.v * e.v) / (2 * FREIO * APERTO)
+    const onde = { meio: (nariz + cauda) / 2, sentido: e.rumo * e.dir === 1 ? 1 : -1, aoMenos, menos: e.saiuDe?.ids ?? [] } as const
+    return { ponta: faltaAteAPonta(percurso, poses, e.rumo, e.dir, grid) / grid, parada: paradas.length === 0 ? null : paradaAdiante(percurso, paradas, onde, grid), comprimento: Math.abs(nariz - cauda) / grid }
+  }
+  const { comprimento, ...comeco } = medir()
+  let { ponta, parada } = comeco
+  let estacao = parada?.falta ?? Infinity
   let gente = obstaculo === null ? Infinity : obstaculo / grid
+  /** O caminho à frente mudou. O obstáculo foi medido para o de antes: neste passo o trem não anda, e parte no seguinte. */
+  const outroCaminho = (): void => {
+    ;({ ponta, parada } = medir())
+    estacao = parada?.falta ?? Infinity
+    gente = 0
+  }
+  const inverter = (): void => {
+    e.dir = e.dir === 1 ? -1 : 1
+    outroCaminho()
+    fatos.push('inverteu')
+  }
   const partes = Math.max(1, Math.ceil(dt / SUBPASSO - 1e-9))
   const passo = dt / partes
   for (let k = 0; k < partes; k += 1) {
+    if (e.naEstacao !== null) {
+      const { id } = e.naEstacao
+      e.naEstacao = passoDaParada(e.naEstacao, passo, e.marcha > 0, percurso.tipo === 'metro')
+      if (e.naEstacao !== null) continue
+      fatos.push('saiu')
+      if (id !== null) e.saiuDe = { ids: [...(e.saiuDe?.ids ?? []), id], andado: 0 }
+      outroCaminho()
+      // Quem anda sozinho volta da última estação: adiante dela o trem inteiro não cabe mais.
+      if (id !== null && jeito.esperaS !== undefined && e.marcha > 0 && parada === null && ponta < comprimento) inverter()
+      continue
+    }
     if (e.espera !== null) {
       e.espera -= passo
       if (e.espera > 0) continue
       e.espera = null
-      e.dir = e.dir === 1 ? -1 : 1
-      ponta = faltaNaPonta()
-      // O obstáculo foi medido para o lado de antes: neste passo ele só vira, e parte no seguinte.
-      gente = 0
-      fatos.push('inverteu')
+      inverter()
     }
-    const falta = Math.min(ponta, gente)
+    const falta = Math.min(ponta, gente, estacao)
     const alvo = e.invertendo ? 0 : MARCHAS[e.marcha] * jeito.velocidade
     const antesDoPasso = e.v
     const precisa = (e.v * e.v) / (2 * Math.max(0.004, falta))
@@ -124,13 +165,16 @@ export function passoDoTrem(antes: EstadoDoTrem, jeito: JeitoDoTrem, percurso: P
     e.andou += andado * e.dir
     ponta -= andado
     gente -= andado
+    estacao -= andado
+    if (e.saiuDe !== null && andado > 0) e.saiuDe = e.saiuDe.andado + andado >= LONGE_DA_ESTACAO ? null : { ...e.saiuDe, andado: e.saiuDe.andado + andado }
     if (e.v > 0) continue
     if (e.invertendo) {
       e.invertendo = false
-      e.dir = e.dir === 1 ? -1 : 1
-      ponta = faltaNaPonta()
-      gente = 0
-      fatos.push('inverteu')
+      inverter()
+    } else if (e.marcha > 0 && parada !== null && (estacao <= JA_CHEGOU || ponta <= JA_CHEGOU)) {
+      // Perto da ponta da linha o meio do trem não alcança a estação: parar na ponta é chegar.
+      e.naEstacao = { id: parada.id, lado: parada.lado * e.rumo === 1 ? 1 : -1, esperaS: parada.esperaS, passou: 0 }
+      fatos.push('chegou')
     } else if (jeito.esperaS !== undefined && e.marcha > 0 && ponta <= JA_CHEGOU && gente > JA_CHEGOU) e.espera = jeito.esperaS
   }
   if (percurso.linha.fechada && percurso.linha.total > 0) e.s = ((e.s % percurso.linha.total) + percurso.linha.total) % percurso.linha.total
@@ -145,7 +189,7 @@ export function andaEm({ v, marcha }: Pick<EstadoDoTrem, 'v' | 'marcha'>, veloci
 }
 
 export function tremParado(s: number, rumo: 1 | -1, dir: 1 | -1 = 1): EstadoDoTrem {
-  return { s, rumo, dir, v: 0, marcha: 0, invertendo: false, andou: 0, espera: null }
+  return { s, rumo, dir, v: 0, marcha: 0, invertendo: false, andou: 0, espera: null, naEstacao: null, saiuDe: null }
 }
 
 /** O que falta mover para o último carro ou a locomotiva ficarem a esta distância do outro trem do mesmo percurso, em px; `null` = nenhum. */

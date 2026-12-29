@@ -7,6 +7,7 @@ import { useMapStore } from '../../stores/mapStore'
 import type { MapData, TipoDoTrilho, Trilho } from '../../types/map'
 import { SECRET_ITEM_ALPHA } from '../constants'
 import { aquecerPinturas } from './atlasDosTrilhos'
+import { criarEstacoesDoMapa } from './desenhoDasEstacoes'
 import { criarDesenhoDosTrilhos, type DesenhoDosTrilhos } from './desenhoDosTrilhos'
 
 export interface TrilhosNoMapa {
@@ -90,6 +91,9 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
   camada.interactiveChildren = false
   // As pinturas só nascem quando a cena tem trilho: a que não tem não paga a memória delas.
   let desenho: LinhasDesenhadas | null = null
+  // As plataformas ficam debaixo das linhas: uma que cruza a estação passa por cima do piso.
+  const estacoes = criarEstacoesDoMapa()
+  camada.addChild(estacoes.no)
   let vista: Caixa | null = null
   let previa: readonly Trilho[] | null = null
 
@@ -107,6 +111,7 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
       }
       desenho.atualizar(trilhos, map.grid)
     }
+    estacoes.atualizar({ trilhos: trilhos === map.trilhos ? map.trilhos : [...trilhos], estacoes: map.estacoes, grid: map.grid })
     el.dataset.trilhos = String(desenho?.quantos() ?? 0)
   }
 
@@ -125,7 +130,7 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
   aquecer()
   const pararDeAquecer = [useMapStore.subscribe((s) => s.activeTool, aquecer), useFerramentaDosTrilhos.subscribe(aquecer)]
   const parar = useMapStore.subscribe(
-    (s) => [s.map.trilhos, s.map.grid, s.pisoAtivo] as const,
+    (s) => [s.map.trilhos, s.map.estacoes, s.map.grid, s.pisoAtivo] as const,
     refazer,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
@@ -151,11 +156,18 @@ export function criarTrilhosNoMapa({ el }: { el: HTMLElement }): TrilhosNoMapa {
   }
 }
 
-/** Os trilhos à parte (a imagem exportada, o andar de baixo), de um mapa já de um piso só. Na imagem dos jogadores as linhas ocultas já saíram dele. `null` = nenhum. Quem chama destrói. */
-export function trilhosAParte({ trilhos, grid }: Pick<MapData, 'trilhos' | 'grid'>): Container | null {
-  if (trilhos === undefined || trilhos.length === 0) return null
+/** Os trilhos e as estações à parte (a imagem exportada, o andar de baixo), de um mapa já de um piso só. Na imagem dos jogadores as linhas ocultas já saíram dele. `null` = nenhum. Quem chama destrói. */
+export function trilhosAParte(map: Pick<MapData, 'trilhos' | 'estacoes' | 'estacoesVistas' | 'grid'>): Container | null {
+  const { trilhos = [], grid } = map
+  const estacoes = criarEstacoesDoMapa()
+  const temEstacao = estacoes.atualizar(map)
+  if (trilhos.length === 0 && !temEstacao) {
+    estacoes.no.destroy({ children: true })
+    return null
+  }
   const desenho = desenharAsLinhas(false)
   desenho.atualizar(trilhos, grid)
+  desenho.no.addChildAt(estacoes.no, 0)
   // Quem chama destrói o nó, e com ele o uso das pinturas.
   desenho.no.on('destroyed', () => desenho.destruir())
   return desenho.no

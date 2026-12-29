@@ -445,6 +445,25 @@ export function cartaoCasa(cartao: CartaoDoPuzzle, palavras: readonly string[]):
   return casa(normalizeForSearch([cartao.nome, ...[cartao, ...(cartao.jogos ?? [])].flatMap(({ mapas }) => mapas.map((mapa) => mapa.nome)), ...[...cartao.pecas, ...cartao.outras].map(({ nome }) => nome)].join(' ')), palavras)
 }
 
+/** Uma peça achada pela busca, e de onde ela é: o puzzle dela ou o grupo das que servem a vários. */
+export interface PecaAchada {
+  peca: PecaNoAcervo
+  de: string
+}
+
+/** As peças dos cartões que casam pelo nome DELAS, cada uma uma vez: a busca as mostra soltas, sem ter de abrir o puzzle. A que não está no acervo nem no mapa não se acha. */
+export function pecasQueCasam(cartoes: readonly CartaoDoPuzzle[], palavras: readonly string[]): PecaAchada[] {
+  if (palavras.length === 0) return []
+  const vistas = new Set<string>()
+  return cartoes.flatMap((cartao) =>
+    [...cartao.pecas, ...cartao.outras].flatMap((peca) => {
+      if (vistas.has(peca.itemId) || (peca.item === null && !peca.soNoMapa) || !casa(normalizeForSearch(peca.nome), palavras)) return []
+      vistas.add(peca.itemId)
+      return [{ peca, de: cartao.nome }]
+    }),
+  )
+}
+
 /** O grupo só com as peças que casam (pelo nome delas ou pelo do grupo); nada casa = `null`. */
 export function grupoCasa(grupo: GrupoDePecas, palavras: readonly string[]): GrupoDePecas | null {
   if (palavras.length === 0) return grupo

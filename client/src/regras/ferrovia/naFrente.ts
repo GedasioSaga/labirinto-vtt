@@ -3,7 +3,7 @@
  * varre para fora e a linha sozinha não contaria isso. A conta do protótipo aprovado. Pura.
  */
 import type { RegionPoint } from '../../types/map'
-import { assentar, escalaDoTrem, MEDIDAS, type PoseDoVagao } from './composicao'
+import { assentar, larguraNaLinha, type PoseDoVagao } from './composicao'
 import { maisPerto } from './linha'
 import type { FaixaDoPercurso, Percurso } from './percurso'
 
@@ -31,11 +31,11 @@ export function folgaDoCarro(p: Pick<PoseDoVagao, 'x' | 'y' | 'ang' | 'comprimen
 }
 
 /** Nenhum trem desta linha pega uma ficha de `raio` px neste ponto. `foraDaConta`: as faixas do percurso em que a linha não conta. */
-export function longeDaLinha({ linha, bitola }: Percurso, p: RegionPoint, raio: number, grid: number, foraDaConta: readonly FaixaDoPercurso[] = []): boolean {
-  const perto = maisPerto(linha, p)
+export function longeDaLinha(percurso: Percurso, p: RegionPoint, raio: number, grid: number, foraDaConta: readonly FaixaDoPercurso[] = []): boolean {
+  const perto = maisPerto(percurso.linha, p)
   if (perto === null) return true
   const { s, distancia } = perto
-  return distancia >= ((MEDIDAS.diesel.largura * escalaDoTrem(bitola)) / 2 + RASPA) * grid + raio || foraDaConta.some(([de, ate]) => s >= de && s <= ate)
+  return distancia >= (larguraNaLinha(percurso) / 2 + RASPA) * grid + raio || foraDaConta.some(([de, ate]) => s >= de && s <= ate)
 }
 
 /** Até onde olhar, em casas, para dar tempo de parar. */

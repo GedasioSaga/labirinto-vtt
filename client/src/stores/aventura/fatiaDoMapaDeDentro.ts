@@ -34,15 +34,15 @@ import { cenasCarregadas } from './seletores'
 const LARGURA_DE_DENTRO = 40
 const ALTURA_DE_DENTRO = 30
 
-type EstadoLido = Pick<AdventureState, 'adventure' | 'activeSceneId' | 'cache' | 'pasta'>
+export type EstadoLido = Pick<AdventureState, 'adventure' | 'activeSceneId' | 'cache' | 'pasta'>
 
 /** As cenas carregadas, a aberta primeiro; mapa solto = só ele, sem id de cena. */
-function cenasDe(state: EstadoLido, live: MapData): readonly CenaDaAventura[] {
+export function cenasDe(state: EstadoLido, live: MapData): readonly CenaDaAventura[] {
   return state.activeSceneId === null ? [{ sceneId: null, map: live }] : cenasCarregadas(state.activeSceneId, live, state.cache)
 }
 
 /** A régua da casa de "ficha de jogador", para as fichas de `cenas`: o dono na mesa, a marca, ou o personagem de um jogador. */
-function deJogadorNaAventura(state: EstadoLido, cenas: readonly CenaDaAventura[]): EhDeJogador {
+export function deJogadorNaAventura(state: EstadoLido, cenas: readonly CenaDaAventura[]): EhDeJogador {
   const ids = fichasDeJogadorNoMapa(cenas.flatMap((c) => c.map.tokens), personagensAtivos(state), useDonosDasFichasStore.getState().posse)
   return (token) => ids.has(token.id)
 }
@@ -114,7 +114,7 @@ function comGenteDentro(state: EstadoLido, live: MapData, sceneId: string | null
 }
 
 /** O mesmo `mudar` no mapa e em todo passo do desfazer. */
-const emTodosOsPassos = ({ map, past, future }: SceneHistory, mudar: (map: MapData) => MapData): SceneHistory => ({ map: mudar(map), past: past.map(mudar), future: future.map(mudar) })
+export const emTodosOsPassos = ({ map, past, future }: SceneHistory, mudar: (map: MapData) => MapData): SceneHistory => ({ map: mudar(map), past: past.map(mudar), future: future.map(mudar) })
 
 /** O centro da casa do meio; ocupado por outro pino, o lugar livre de `arrivalPoint`. */
 function casaDoMeio(map: MapData): { x: number; y: number } {

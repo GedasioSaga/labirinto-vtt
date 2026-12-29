@@ -6,20 +6,23 @@
  * - BNMC_DF7G_Baiyin.jpg, CC BY-SA 4.0: o monte de minério dentro da caixa do vagão;
  * - 201805_DF7G-0056_hauls_freight_train_at_Nanxiang.jpg, CC BY-SA 4.0: o teto do vagão fechado;
  * - 2ES10-003_with_freight_train_from_above.webm, CC BY 3.0: o vagão-tanque, a passarela e a boca no meio.
+ * O carro de metrô não teve foto: as medidas são as da tabela, e o teto, as portas e a sanfona são os de qualquer metrô.
  */
 import { MEDIDAS } from '../../../regras/ferrovia/composicao'
 import type { CargaDoMinerio, TipoDeVagao } from '../../../types/mapa/trens'
 import { MEIO_ENGATE, type Pincel, SOBRA_DO_LADO, sorteio } from './comum'
+import { pintarMetro } from './carroDeMetro'
 import { pintarDiesel } from './dieselDeCarga'
 import { pintarMinerio } from './vagaoDeMinerio'
 import { pintarFechado } from './vagaoFechado'
 import { pintarTanque } from './vagaoTanque'
 
+export { PORTAS_DO_CARRO } from './carroDeMetro'
 export { ESCAPE_DO_DIESEL } from './dieselDeCarga'
 export { MEIO_ENGATE, SOBRA_DO_LADO } from './comum'
 
 /** A cor de fábrica de cada tipo. */
-export const COR_DE_FABRICA: Readonly<Record<TipoDeVagao, string>> = { diesel: '#3f6f78', fechado: '#a65f45', minerio: '#6b6c74', tanque: '#8fa9ac' }
+export const COR_DE_FABRICA: Readonly<Record<TipoDeVagao, string>> = { diesel: '#3f6f78', fechado: '#a65f45', minerio: '#6b6c74', tanque: '#8fa9ac', metroPonta: '#4f6f9a', metro: '#4f6f9a', metroCauda: '#4f6f9a' }
 /** As cores do menu, todas da paleta do mapa. */
 export const CORES_DO_TREM = ['#3f6f78', '#4f6f9a', '#7a8f52', '#c08a3e', '#a65f45', '#8d4552', '#6b6c74', '#8fa9ac'] as const
 
@@ -49,7 +52,8 @@ export function pintarCarro(tipo: TipoDeVagao, cor: string, carga: CargaDoMineri
   if (tipo === 'diesel') pintarDiesel(f.g, l, a, cor)
   else if (tipo === 'fechado') pintarFechado(f.g, l, a, cor)
   else if (tipo === 'minerio') pintarMinerio(f.g, l, a, cor, carga)
-  else pintarTanque(f.g, l, a, cor)
+  else if (tipo === 'tanque') pintarTanque(f.g, l, a, cor)
+  else pintarMetro(f.g, l, a, cor, tipo)
   return f.tela
 }
 

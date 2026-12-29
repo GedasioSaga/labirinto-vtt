@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type JSX, type PointerEvent as PointerDoReact, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type JSX, type PointerEvent as PointerDoReact, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { estaCalado, usePreferenciaDoCanal, useSomStore } from '../../../stores/somStore'
 import { abafarJogo, GANHO_SUSTO, tocarSusto } from '../../armadilha/som'
@@ -148,10 +148,11 @@ function usarEncaixeDaCena(palco: RefObject<HTMLElement | null>, cena: RefObject
   }, [palco, cena])
 }
 
-/** A área da dica em % da cena (acompanha qualquer escala). */
-function estiloDaDica([x, y, w, h]: readonly [number, number, number, number]): { left: string; top: string; maxWidth: string; maxHeight: string } {
+/** A área da dica em % da cena (acompanha qualquer escala). A área no meio da cena centra a dica nela, do tamanho que o texto tiver. */
+function estiloDaDica([x, y, w, h]: readonly [number, number, number, number]): Pick<CSSProperties, 'left' | 'top' | 'maxWidth' | 'maxHeight' | 'translate'> {
   const pct = (v: number, total: number): string => `${((v / total) * 100).toFixed(3)}%`
-  return { left: pct(x, W), top: pct(y, H), maxWidth: pct(w, W), maxHeight: pct(h, H) }
+  const noMeio = x * 2 + w === W
+  return { left: noMeio ? '50%' : pct(x, W), top: pct(y, H), maxWidth: pct(w, W), maxHeight: pct(h, H), ...(noMeio ? { translate: '-50%' } : {}) }
 }
 
 /** Foco em botão, link ou campo: a tecla é dele, não do jogo. */

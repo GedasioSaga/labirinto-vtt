@@ -239,7 +239,7 @@ it('cada moldura mostra o que tem: a nota só se lê, e cada miniatura mostra s�
   usePreludio.setState({ lugar: { secao: 'sessoes', sessaoId: null } })
   await act(async () => raiz.render(<Sessoes sessaoId={null} />))
   const daSessao = (id: string) => casa.querySelector(`[data-sessao-id="${id}"]`)?.textContent
-  expect(daSessao('sessao')).toContain('Roteiro escrito, 4 molduras, 1 cartão, 2 imagens, 2 textos')
+  expect(daSessao('sessao')).toContain('Roteiro escrito, 4 molduras, 1 cartão, 1 nota, 1 texto, 2 imagens')
   expect(daSessao('outra')).toMatch(/1 moldura$|1 moldura[^s]/)
   expect(daSessao('outra')).not.toContain('Roteiro escrito')
 })

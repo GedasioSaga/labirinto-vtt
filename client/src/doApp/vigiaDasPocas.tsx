@@ -8,6 +8,7 @@
  */
 import { useEffect } from 'react'
 import type { Token } from '../types/map'
+import { passoNoChao } from '../regras/ferrovia/naCena'
 import { avisoDaPisada, pocaPisada } from '../regras/pocas'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
@@ -27,7 +28,8 @@ export function VigiaDasPocas() {
         for (const ficha of map.tokens) {
           const anterior = deAntes.get(ficha.id)
           if (anterior === undefined || (anterior.x === ficha.x && anterior.y === ficha.y)) continue
-          const poca = pocaPisada(anterior, ficha, map.pocas, map.grid, ficha.piso ?? 0)
+          const passo = passoNoChao(antes.map, map, anterior, ficha)
+          const poca = passo === null ? null : pocaPisada(passo.de, ficha, map.pocas, map.grid, ficha.piso ?? 0)
           if (poca !== null) useToastStore.getState().push('info', avisoDaPisada(ficha.name, poca), null, AVISO_NA_CAIXA)
         }
       }),

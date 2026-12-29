@@ -14,6 +14,7 @@ import { tokenFillColor } from './tokenColor'
 import { isTokenPhotoData } from './tokenPhoto'
 import { entourageNear } from './travelTogether'
 import { isCoinAmount, moedasDe } from './troca'
+import { quemPisaNoChao } from '../regras/ferrovia/naCena'
 
 /**
  * O PAINEL GRUPO (aba Jogo): uma linha por jogador, com a cor da ficha, onde
@@ -526,10 +527,10 @@ export interface SceneRoom {
 /** Sala sem nome ainda vira atalho: o mestre precisa conseguir escolher quem está lá. */
 export const UNNAMED_ROOM_LABEL = 'Sala sem nome'
 
-/** As Salas da ficha do membro, no mapa da cena dele — só as do PISO da ficha. */
+/** As Salas da ficha do membro, no mapa da cena dele — só as do PISO da ficha. No túnel do trem, nenhuma: a de cima não é dela. */
 function roomsOfMember(member: PartyMember, world: HostWorld): SceneRoom[] {
   const scene = allScenes(world).find((s) => s.sceneId === member.sceneId)
-  if (scene === undefined || member.token === null) return []
+  if (scene === undefined || member.token === null || !quemPisaNoChao(scene.map, [member.token.id]).has(member.token.id)) return []
   // PISOS: a Adega do térreo embaixo da ficha no 1º piso não é onde ela está.
   const regions = mapaDoPiso(scene.map, pisoDe(member.token)).regions
   return roomsAt(regions, member.token).map((region) => {

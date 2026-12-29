@@ -126,7 +126,7 @@ export function createSeloNoMapaGesture(folgaDoToquePx: number, store: SeloStore
     comecarAlca(id: string, ponto: Point, sizeScale: number, sizeFloor: number, cameraScale: number): Corner | null {
       const map = store.getState().map
       const desafio = desafioPorId(map, id)
-      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre', [], map.vistaDosMoveis)
+      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre', [], map)
       if (desafio === undefined || pino === null) return null
       const canto = findBoxCornerHandleAt(caixaDoSelo(pino, sizeScale, sizeFloor), ponto, cameraScale)
       if (canto === null) return null
@@ -155,7 +155,7 @@ export function createSeloNoMapaGesture(folgaDoToquePx: number, store: SeloStore
     comecarGiro(id: string, ponto: Point, sizeScale: number, sizeFloor: number, cameraScale: number): boolean {
       const map = store.getState().map
       const desafio = desafioPorId(map, id)
-      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre', [], map.vistaDosMoveis)
+      const pino = desafio === undefined ? null : pinoDoDesafio(desafio, map.props, 'mestre', [], map)
       if (desafio === undefined || pino === null) return false
       const caixa = seloParaGirar(pino, sizeScale, sizeFloor)
       if (!isOnPropRotateHandle(caixa, ponto, cameraScale)) return false

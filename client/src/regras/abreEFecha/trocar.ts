@@ -12,19 +12,20 @@ import { temCorpo } from '../veiculo/corpo'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
 import { abreEFechaLigado, comPassagem, naPlantaDaPeca, noMundoDaPeca, passagemFechada, passagemQuebrada, regrasLimpas } from './estado'
 import { pecaQueAbre } from './tabela'
+import { debaixoDaTerra } from '../ferrovia/naCena'
 
 /** Quanto do raio da ficha sai de baixo da folha: menos que isso, parece que a grade desceu em cima dela. */
 const FORA_DA_FOLHA = 0.9
 /** Folga para duas fichas encostadas não contarem como uma em cima da outra. */
 const FOLGA_DO_ENCOSTO = 0.5
 
-/** As fichas com o meio embaixo da folha da peça, no piso dela. O veículo com corpo não cabe num empurrão: fica. */
-export function fichasSobAFolha(map: Pick<MapData, 'tokens'>, prop: Prop): readonly Token[] {
+/** As fichas com o meio embaixo da folha da peça, no piso dela. O veículo com corpo não cabe num empurrão: fica. Quem vai no túnel do trem passa por baixo da peça. */
+export function fichasSobAFolha(map: Pick<MapData, 'tokens' | 'trens' | 'trilhos' | 'grid'>, prop: Prop): readonly Token[] {
   const peca = pecaQueAbre(prop.mobilia)
   if (peca === undefined) return []
   const { x0, y0, x1, y1 } = peca.folha
   return map.tokens.filter((ficha) => {
-    if (pisoDe(ficha) !== pisoDe(prop) || temCorpo(ficha)) return false
+    if (pisoDe(ficha) !== pisoDe(prop) || temCorpo(ficha) || debaixoDaTerra(map, ficha)) return false
     const p = naPlantaDaPeca(prop, peca.largura, peca.altura, ficha)
     return p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1
   })
@@ -63,7 +64,7 @@ function lugarLivre(map: MapData, ficha: Token, para: RegionPoint): boolean {
   if (obstaculosDeObjeto(map.props, map.grid, piso).some((obstaculo) => pontoNoObstaculo(obstaculo, para))) return false
   const raio = raioDaFicha(ficha, map.grid)
   return !map.tokens.some((outra) => {
-    if (outra.id === ficha.id || pisoDe(outra) !== piso) return false
+    if (outra.id === ficha.id || pisoDe(outra) !== piso || debaixoDaTerra(map, outra)) return false
     return Math.hypot(outra.x - para.x, outra.y - para.y) < raio + raioDaFicha(outra, map.grid) - FOLGA_DO_ENCOSTO
   })
 }

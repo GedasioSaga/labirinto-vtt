@@ -29,6 +29,7 @@ import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { alcancaPino } from '../../regras/alcance'
 import { type ViewInputs } from '../telaEnviadaNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
+import { quemPisaNoChao, semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
 
 // CHEGADAS NA SESSÃO: o que vai junto com quem passa pelo pino (a bordo, a comitiva, quem
 // segue), a resposta do mestre ao pedido, o Volto já, a marca no lugar e a espiada
@@ -195,7 +196,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const lead = veiculo ?? travel.token
     const aBordo = veiculo === null ? [] : passengerIdsOf(travel.from.map, veiculo.id)
     const going = new Set([travel.token.id, lead.id, ...aBordo])
-    const chegada = seenOnArrival(playerId, travel.to.map, travel.token, { x: travel.partner.x, y: travel.partner.y, piso: pisoDoPar }, going)
+    const chegada = soOndeServe(seenOnArrival(playerId, travel.to.map, travel.token, { x: travel.partner.x, y: travel.partner.y, piso: pisoDoPar }, going), travel.serve)
     const { mapa: seen } = chegada
     // TAMANHO AO ENTRAR: a casa da frente (e de quem vai junto) no lado com que ela entra na outra cena.
     const mudaDeCena = travel.from.sceneId !== travel.to.sceneId
@@ -252,7 +253,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     }
     // O veículo já ocupa a casa de chegada inteira: o séquito senta em volta dele.
     const vehicleSeat: Seat[] = veiculo === null ? [] : [{ x: spot.x, y: spot.y, size: leadNaChegada.size }]
-    withEntourage(applyTransfer, acompanham, travel.token, travel.to.map, [...vehicleSeat, ...carriedSeats(applyTransfer, travel.from.map, travel.to.map)], travel.partner, travel.chosen)
+    withEntourage(applyTransfer, acompanham, travel.token, travel.to.map, [...vehicleSeat, ...carriedSeats(applyTransfer, travel.from.map, travel.to.map)], travel.partner, travel.chosen, travel.serve)
     withoutCarriedInEntourage(applyTransfer)
     return {
       outbound: [{ clientId, msg: atalho ? { ...changed, tokenId: travel.token.id } : changed }, ...along.outbound],
@@ -261,6 +262,10 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
       ...(travel.cabine === null ? {} : { applyCabine: travel.cabine }),
     }
   }
+
+  /** A chegada que pula também as casas que esta passagem não serve (`ValidTravel.serve`). */
+  const soOndeServe = (chegada: ChaoDaChegada, serve: ValidTravel['serve']): ChaoDaChegada =>
+    serve === undefined ? chegada : { ...chegada, cortada: (de, casa) => !serve(casa) || chegada.cortada(de, casa) }
 
   /** `map` sem as fichas `ids` (VEÍCULO: quem atravessa a bordo não acompanha de novo). Nenhuma: o mesmo mapa. */
   const semAsFichas = (map: MapData, ids: ReadonlySet<string>): MapData =>
@@ -294,7 +299,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * olhar a distância até `lead`, que o grupo do pino já conferiu — e as não
    * escolhidas ficam, mesmo coladas.
    */
-  function withEntourage(transfer: AppliedTransfer, from: MapData, lead: Token, to: MapData, taken: readonly Seat[], pin: Pin | null, chosen?: readonly Token[]): Seat[] {
+  function withEntourage(transfer: AppliedTransfer, from: MapData, lead: Token, to: MapData, taken: readonly Seat[], pin: Pin | null, chosen?: readonly Token[], serve?: ValidTravel['serve']): Seat[] {
     // AJUDANTE CONTRATADO: quem já vai por `transfer.companions` (emprestado a
     // este jogador) não entra de novo como séquito — senão a mesma ficha
     // atravessaria duas vezes (`applyTransferAlong` aplicaria os dois laços).
@@ -302,13 +307,13 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const jaSentadas = transfer.entourage ?? []
     const companionIds = new Set([...(transfer.companions ?? []), ...jaSentadas].map((c) => c.tokenId))
     const owned = new Set((ownership[transfer.playerId] ?? []).filter((id) => !companionIds.has(id)))
-    const mine = doPisoDe(lead, from, onBoardTokens(from)).filter((t) => owned.has(t.id))
+    const mine = doPisoDe(lead, from, onBoardTokens(semQuemVaiNoTunel(from))).filter((t) => owned.has(t.id))
     const chosenIds = chosen === undefined ? null : new Set(chosen.map((t) => t.id))
     const near = chosenIds === null ? entourageNear(lead, mine, from.grid) : mine.filter((t) => t.id !== lead.id && chosenIds.has(t.id))
     if (near.length === 0) return []
     const keepClear = pin === null ? [] : pinClearance(pin)
     const going = new Set([lead.id, ...near.map((t) => t.id)])
-    const chegada = seenOnArrival(transfer.playerId, to, lead, transfer, going)
+    const chegada = soOndeServe(seenOnArrival(transfer.playerId, to, lead, transfer, going), serve)
     // TAMANHO AO ENTRAR: dono e séquito no lado com que chegam (no atalho, o de sempre).
     const lado = (t: Token): number => noLadoDeChegada(t, to, transfer.fromSceneId !== transfer.toSceneId).size
     // O dono que volta pelo Desfazer chega com o lado de antes (`transfer.tamanho`): o séquito assenta em volta dele.
@@ -401,7 +406,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     // `transfer.companions` não entra de novo pelo plano do séquito.
     const companionIds = new Set((transfer.companions ?? []).map((c) => c.tokenId))
     const owned = new Set((ownership[transfer.playerId] ?? []).filter((id) => !companionIds.has(id)))
-    const near = new Set(entourageNear(lead, onBoardTokens(from).filter((t) => owned.has(t.id)), from.grid).map((t) => t.id))
+    const near = new Set(entourageNear(lead, onBoardTokens(semQuemVaiNoTunel(from)).filter((t) => owned.has(t.id)), from.grid).map((t) => t.id))
     const entourage = planned.filter((seat) => near.delete(seat.tokenId)).map((seat) => ({ tokenId: seat.tokenId, x: seat.x, y: seat.y }))
     if (entourage.length > 0) transfer.entourage = entourage
   }
@@ -509,7 +514,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const memory = memoryFor(playerId, map, world)
     // Luz L3: o raio do período da cena, o mesmo do snapshot (`tokenRadiusIn`).
     const view = filterMapForPlayer({ ...map, marcas: [prova] }, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences)
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(map, ownership[playerId])
     // Fichas do recorte: ficha escondida pelo mestre (ou na camada oculta) não crava nada.
     // Ficha SECRETA também não: o dono a recebe, mas os outros não — a marca
     // nascendo ali contaria a eles onde está a ficha que o mestre esconde.
@@ -606,7 +611,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     // MARCO visto de longe não dá vista: a mesma recusa da passagem (`validTravel`).
     const seen = view.map.pins.find((p) => p.id === pin.id)
     if (seen === undefined || seen.soMarco === true) return reject('unavailable')
-    const owned = new Set(ownership[playerId] ?? [])
+    const owned = quemPisaNoChao(from.map, ownership[playerId])
     // Espiar é VER: só ficha que é olho do jogador serve. Ajudante emprestado
     // "sem visão" anda, mas não enxerga (a regra de `playerEyeTokens`).
     const loans = loansFor(playerId)

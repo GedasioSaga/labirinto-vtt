@@ -39,7 +39,7 @@ function tremEm(map: MapData, s: number, trem: Trem): TremNaCena {
   const percurso = percursoDoTrem(map.trilhos, trem.trilho, G)
   if (percurso === null) throw new Error('sem percurso')
   const parado = { trem, piso: 0, andando: true, quando: Math.round(s * 1000), carros: comAParteAVista(percurso, posicionar(percurso, trem.vagoes, s * G, 1, G)) }
-  return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, G) }
+  return { ...parado, bordo: quemEstaEmCima(map.tokens, parado, G), portas: 0 }
 }
 
 /** O que o relógio do mestre diz da sala com o trem aqui, a toda. */

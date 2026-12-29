@@ -1,6 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { useMapStore } from './mapStore'
 import { subscribeToShapesRedraw } from './shapesSubscription'
+import { novaPecaDoCassino } from '../lib/desafios'
+import { criarMovel } from '../lib/doMobilia/catalogo'
 import * as mapFactory from '../lib/mapFactory'
 import type { Wall, Light, Region, Token, Trilho } from '../types/map'
 
@@ -171,6 +173,32 @@ describe('subscribeToShapesRedraw', () => {
     expect(onChange).toHaveBeenCalledTimes(1)
     useMapStore.getState().setRoomHazardColor(region.id, '#8a4fc4')
     expect(onChange).toHaveBeenCalledTimes(2)
+    unsubscribe()
+  })
+
+  it('o selo do jogo e o do baú seguem o objeto: dispara no arrasto, ao pôr só ele em 3/4 e ao trocar o estilo; o móvel sem selo não dispara', () => {
+    const [cofre, bau, mesa] = [
+      criarMovel('cofre', { x: 320, y: 320 }, 64, 'cofre'),
+      { ...criarMovel('bau', { x: 128, y: 320 }, 64, 'bau'), conteudo: { itens: [], moedas: 5, armadilha: null } },
+      criarMovel('mesa', { x: 512, y: 128 }, 64, 'mesa'),
+    ]
+    useMapStore.setState((state) => ({ map: { ...state.map, props: [cofre, bau, mesa], desafios: [novaPecaDoCassino('jogo', 'cofre', 'keno')] } }))
+    const onChange = vi.fn()
+    const unsubscribe = subscribeToShapesRedraw(onChange)
+    const { movePropLive, definirTresQuartosDosMoveis, definirEstiloVisual } = useMapStore.getState()
+
+    movePropLive('mesa', 512, 140)
+    definirTresQuartosDosMoveis(['mesa'], true)
+    expect(onChange, 'a camada das formas não é a do móvel').not.toHaveBeenCalled()
+    movePropLive('cofre', 320, 340)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    movePropLive('bau', 128, 340)
+    expect(onChange).toHaveBeenCalledTimes(2)
+    definirTresQuartosDosMoveis(['cofre'], true)
+    expect(onChange).toHaveBeenCalledTimes(3)
+    // No Simples ninguém sobe: o selo volta para junto do desenho visto de cima.
+    definirEstiloVisual('simples')
+    expect(onChange).toHaveBeenCalledTimes(4)
     unsubscribe()
   })
 })

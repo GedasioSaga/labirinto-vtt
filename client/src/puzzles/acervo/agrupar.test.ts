@@ -8,7 +8,7 @@ import { idDoItemDaPecaQueFalta, nomeDaPecaQueFalta } from '../deslizantes/desli
 import { PECAS_DESENHADAS, puzzleDoModelo } from '../padroes'
 import { idDoItemDaPlaca, nomeDaPlaca, puzzleDoRelevo, visualDoRelevo } from '../relevo/relevo'
 import { CATEGORIA_DA_PECA_DE_PUZZLE, type CenaDoRelevo, type FiguraDasCamadas, type IdDaPecaDesenhada, type Puzzle } from '../tipos'
-import { cartaoCasa, ehPecaDePuzzle, naOrdem, pecasAPor, placaQueEntra, puzzlesDoAcervo, type EntradaDosPuzzles } from './agrupar'
+import { cartaoCasa, ehPecaDePuzzle, naOrdem, pecasAPor, pecasQueCasam, placaQueEntra, puzzlesDoAcervo, type EntradaDosPuzzles } from './agrupar'
 import { jogosSemUso, pecasCitadas } from './limpar'
 import { PECA_APAGADA } from './pecasDoPuzzle'
 import { contaDasPecas, ondeAPecaEsta, ondeOPuzzleEsta } from '../../components/acervoDePuzzles/frases'
@@ -98,6 +98,10 @@ describe('os puzzles do acervo', () => {
     expect(tudo.grupos.find(({ id }) => id === 'suas')?.pecas.map(({ nome }) => nome)).toEqual(['Cópia da placa'])
     expect(ehPecaDePuzzle(itens[itens.length - 1], PASTA)).toBe(false)
     expect(['dragao', 'dente', 'farol', 'xadrez'].map((palavra) => cartaoCasa(tudo.montados[0], [palavra]))).toEqual([true, true, true, false])
+    // A busca acha a própria peça pelo nome dela, uma vez só e dizendo de que puzzle é; o nome do puzzle não traz as peças todas dele.
+    const cartoes = [...tudo.montados, ...tudo.orfaos, ...tudo.prontos]
+    expect(pecasQueCasam(cartoes, ['dente'])).toMatchObject([{ de: 'A porta do dragão', peca: { item: {} } }])
+    expect(pecasQueCasam(cartoes, ['porta', 'dragao'])).toEqual([])
   })
 
   it('a peça feita só para o mapa tem o nome que tem lá e diz onde está, sem contar como apagada', () => {

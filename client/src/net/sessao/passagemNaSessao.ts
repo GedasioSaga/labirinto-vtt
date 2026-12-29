@@ -11,6 +11,7 @@ import type { PassagemPlayerMessage, RecusaNaPassagem } from '../protocoloDaPass
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
+import { quemPisaNoChao } from '../../regras/ferrovia/naCena'
 
 // A GRADE, A JAULA E O PORTÃO NA SESSÃO (ideia 8 do dono, 26/12/2026): quem pede, se a mão alcança, e se a peça se move. A conta é
 // refeita sobre o mapa de AGORA. DECISÃO DO CLAUDE, 26/12/2026: como a porta, vale também no meio da batalha.
@@ -50,8 +51,9 @@ export function criarPassagemNaSessao(ctx: ContextoDaPassagem): (clientId: strin
     if (!recorte.props.some((p) => p.id === propId && p.passagemNaTela?.toca === true)) return recusa('indisponivel')
     const noRecorte = new Set(recorte.tokens.map(({ id }) => id))
     // A parede que a zona oculta ou a sala secreta fechada escondem não conta: "longe" ao lado da peça diria que há parede ali.
+    const minhas = quemPisaNoChao(map, ownership[playerId])
     const encostadas = map.tokens.filter(
-      (t) => noRecorte.has(t.id) && ownership[playerId]?.includes(t.id) === true && alcancaAColheita(prop, t, chaoDeQuemChega(playerId, map, t).mapa),
+      (t) => noRecorte.has(t.id) && minhas.has(t.id) && alcancaAColheita(prop, t, chaoDeQuemChega(playerId, map, t).mapa),
     )
     if (encostadas.length === 0) return recusa('longe')
     const livres = encostadas.filter((t) => congeladaPresaA(map, [t.id]) === null)

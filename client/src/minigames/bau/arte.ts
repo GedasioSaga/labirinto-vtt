@@ -47,6 +47,8 @@ const PASSOS_DO_ANGULO = 8
 /** Barrinha de nível: 5 px de largura, de BARRA_Y a BARRA_Y + BARRA_H. */
 const BARRA_Y = 77
 const BARRA_H = 20
+/** Onde as barrinhas acabam: a dica do jogo começa logo abaixo, no chão. */
+export const FIM_DAS_BARRINHAS = BARRA_Y + BARRA_H
 /** Recuo de cada linha de cima da tampa, em px de cada lado: o arco da tampa abaulada. */
 const DOMO: readonly number[] = [14, 9, 6, 4, 2, 1]
 /** Quanto a tampa sobe com a tampa cheia, em px (a fresta de luz). */
@@ -255,7 +257,7 @@ function pintarBarrinha(
   g: CanvasRenderingContext2D, cx: number, a: number, d: ParametrosDaDificuldade, borda: string, dy: number,
 ): void {
   const x = cx - 2
-  const base = BARRA_Y + BARRA_H + dy
+  const base = FIM_DAS_BARRINHAS + dy
   const yDe = (v: number): number => base - Math.round(v * BARRA_H)
   pix(g, borda, x - 1, BARRA_Y - 1 + dy, 7, BARRA_H + 2)
   for (const z of zonas(d)) {

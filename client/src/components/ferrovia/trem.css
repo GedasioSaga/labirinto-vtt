@@ -74,6 +74,11 @@ body:has(.lb-toolvariant-menu) .lb-trem-pe {
   gap: 4px;
 }
 
+/* O mapa de dentro é uma seção no meio do cartão: a margem de fora já é a dele. */
+.lb-trem .lb-dentro {
+  padding: 0;
+}
+
 .lb-trem .lb-btn[aria-pressed='true'],
 .lb-trem .lb-btn[aria-expanded='true'] {
   border-color: var(--lb-color-brass);

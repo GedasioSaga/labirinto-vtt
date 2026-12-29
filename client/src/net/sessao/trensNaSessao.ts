@@ -6,8 +6,11 @@
  * mensagem nenhuma. Quem vai a bordo recebe também, dentro do túnel, o vagão em que está e os que a visão curta dela alcança; com todas as
  * fichas dela lá dentro, vai também `tunel`, para a tela pôr pedra em volta. Ninguém mais recebe esse aviso.
  *
+ * Quem está DENTRO do metrô (`dentroDoTremNaSessao.ts`) está noutra cena: daqui recebe só se dá para sair agora.
+ *
  * A TELA DA MESA recebe pelas mesmas contas, cortada pela vista do GRUPO (`guardarVistaDaMesa`): sem "meu vagão", sem `tunel` e sem apito.
  */
+import { pointInRing } from '../../lib/floorContour'
 import type { PlayerMapView } from '../../lib/fogFilter'
 import { disembarkSpot } from '../../lib/gatherParty'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
@@ -18,6 +21,7 @@ import { mapaDoPiso } from '../../lib/pisos'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { FichaAvisada } from '../../regras/ferrovia/aviso'
 import { PARTES_DO_CARRO, type PoseDoVagao } from '../../regras/ferrovia/composicao'
+import { passaPelaPorta } from '../../regras/ferrovia/estacao'
 import { lugarNoTunel, type CarroNaCena, type TremNaCena } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
 import { lugarLivreNoVagao, lugarNoMapa } from '../../regras/ferrovia/quemVai'
@@ -26,6 +30,7 @@ import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { HostMessage } from '../protocol'
 import { type CaraNoFio, PARTE_DA_CASA, PARTES_DO_GIRO, type PassageiroNoFio, type RecusaDoTrem, type TremPlayerMessage, type VagaoNoFio } from '../protocoloDoTrem'
+import { type ContextoDoDentroDoTrem, criarDentroDoTrem, podeSairDoTrem, tremDaCenaDeDentro } from './dentroDoTremNaSessao'
 import { allScenes, type HostMapSource, type HostScene, type HostWorld, sceneKey, toWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PlayerStatus } from './tiposDosPedidos'
@@ -46,7 +51,7 @@ export interface SessaoDoTrem {
   tremAvisou(source: HostMapSource, aviso: QuemOTremAvisa): HostResult
 }
 
-export interface ContextoDoTrem {
+export interface ContextoDoTrem extends ContextoDoDentroDoTrem {
   byClient: ReadonlyMap<string, string>
   /** As TVs da mesa: cada uma tem os números dela. */
   tableClients: ReadonlySet<string>
@@ -63,6 +68,8 @@ export interface ContextoDoTrem {
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
   /** O que cada conexão tem na tela e a última vista de cada jogadora: some com a queda. */
   telas: Map<string, TelaDoTrem>
+  /** O último `trem.dentro` de cada conexão que está dentro de um metrô. */
+  dentros: Map<string, 0 | 1>
   vistas: Map<string, VistaDoTrem>
   /** Quando ela pediu para subir ou descer por último. */
   pedidos: Map<string, number>
@@ -130,7 +137,8 @@ function* bordaDoCarro(carro: PoseDoVagao, [de, ate]: readonly [number, number],
 }
 
 export function criarTrensNaSessao(ctx: ContextoDoTrem) {
-  const { byClient, tableClients, statusOf, sceneFor, inPausedScene, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, telas, vistas, pedidos, now, sorte } = ctx
+  const { byClient, tableClients, statusOf, sceneFor, inPausedScene, ownership, awayPlayers, secretReveals, floorMapOf, pisoOf, telas, dentros, vistas, pedidos, now, sorte } = ctx
+  const { entrar, sair } = criarDentroDoTrem(ctx)
 
   /** A última tela da mesa, a mesma para todas as TVs; `null` = a TV está à espera, ou a cena dela não tem trem. */
   let vistaDaMesa: (VistaDoTrem & { piso: number }) | null = null
@@ -151,9 +159,11 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     const { map } = scene
     if (!contextoDeCamadas(map).jogadorVe('terreno')) return []
     let ve: ReturnType<typeof pontoAVistaDela> | null = null
-    const aVista = (carro: CarroNaCena, parte: readonly [number, number]): boolean => {
+    // Lá embaixo não há teto nem zona de cima: basta a volta de quem vai no túnel (`PlayerMapView.noTunel`).
+    const noTunelDela = (p: RegionPoint): boolean => vista.view.noTunel?.vision.some((volta) => pointInRing(p, volta)) === true
+    const aVista = (carro: CarroNaCena, parte: readonly [number, number], daqui: boolean): boolean => {
       ve ??= pontoAVistaDela({ mapa: mapa(map), vista: vista.view, zonaReveladaAEla })
-      for (const p of bordaDoCarro(carro, parte, map.grid)) if (ve(p)) return true
+      for (const p of bordaDoCarro(carro, parte, map.grid)) if (ve(p) || (daqui && noTunelDela(p))) return true
       return false
     }
     return scene.trens.flatMap((trem) => {
@@ -161,7 +171,7 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const meu = trem.bordo.find((p) => minhas.has(p.tokenId))
       return trem.carros.flatMap((carro, i): VagaoAVista[] => {
         const parte = meu === undefined ? carro.parte : INTEIRO
-        if (parte === null || (i !== meu?.vagao && !aVista(carro, parte))) return []
+        if (parte === null || (i !== meu?.vagao && !aVista(carro, parte, meu !== undefined))) return []
         return [{ chave: `${trem.trem.id}|${carro.vagao.id}`, trem, carro, i, parte }]
       })
     })
@@ -215,7 +225,8 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const n = numeros.get(chave)
       if (n === undefined) continue
       const giro = ((Math.round((carro.ang / (2 * Math.PI)) * PARTES_DO_GIRO) % PARTES_DO_GIRO) + PARTES_DO_GIRO) % PARTES_DO_GIRO
-      v.push([n, fio(carro.x), fio(carro.y), giro, parte[0], parte[1], trem.andando ? 1 : 0])
+      const pose = [n, fio(carro.x), fio(carro.y), giro, parte[0], parte[1], trem.andando ? 1 : 0] as const
+      v.push(trem.portas === 0 ? pose : [...pose, trem.portas])
       const cara = caraDe(n, item, grid)
       const texto = JSON.stringify(cara)
       caras.set(n, texto)
@@ -250,13 +261,21 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     })
   }
 
+  /** Só quando muda: se dá para sair do metrô agora ou, saindo da cena dele, que ela não está mais lá. */
+  function dentroPara(clientId: string, sai: 0 | 1 | null): HostMessage | null {
+    if ((dentros.get(clientId) ?? null) === sai) return null
+    if (sai === null) dentros.delete(clientId)
+    else dentros.set(clientId, sai)
+    return sai === null ? { type: 'trem.dentro' } : { type: 'trem.dentro', pode: sai }
+  }
+
   /** O que cada conexão (ou só uma) recebe dos trens agora. */
   function tremParaElas(world: HostWorld, so?: string): Outbound[] {
     const semTrem = allScenes(world).every((c) => c.trens === undefined)
-    if (semTrem && telas.size === 0) return []
+    if (semTrem && telas.size === 0 && dentros.size === 0) return []
     // A queda da TV não passa pelo registro das conexões: a tela dela sai daqui.
     for (const clientId of telas.keys()) if (!byClient.has(clientId) && !tableClients.has(clientId)) telas.delete(clientId)
-    const feitas = new Map<string, { scene: HostScene | null; aVista: VagaoAVista[]; naTela: ReadonlySet<string>; tunel: boolean }>()
+    const feitas = new Map<string, { scene: HostScene | null; aVista: VagaoAVista[]; naTela: ReadonlySet<string>; tunel: boolean; sai: 0 | 1 | null }>()
     const outbound: Outbound[] = []
     for (const [clientId, playerId] of byClient) {
       if (so !== undefined && so !== clientId) continue
@@ -264,11 +283,10 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       if (feita === undefined) {
         const scene = statusOf(playerId) === 'playing' ? sceneFor(playerId, world) : null
         const aVista = scene === null ? [] : vagoesAVista(scene, olharDela(playerId, scene))
-        feita = { scene, aVista, naTela: fichasNaTela(vistas.get(playerId)), tunel: scene !== null && aVista.length > 0 && vaiNoTunel(playerId, scene) }
+        feita = { scene, aVista, naTela: fichasNaTela(vistas.get(playerId)), tunel: scene !== null && aVista.length > 0 && vaiNoTunel(playerId, scene), sai: scene === null ? null : podeSairDoTrem(ownership[playerId] ?? [], scene, world) }
         feitas.set(playerId, feita)
       }
-      const msg = vistaPara(clientId, feita.scene, feita.aVista, feita.naTela, feita.tunel)
-      if (msg !== null) outbound.push({ clientId, msg })
+      for (const msg of [vistaPara(clientId, feita.scene, feita.aVista, feita.naTela, feita.tunel), dentroPara(clientId, feita.sai)]) if (msg !== null) outbound.push({ clientId, msg })
     }
     outbound.push(...tremParaAsTelas(world, so))
     return outbound
@@ -294,9 +312,11 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     if (at - (pedidos.get(playerId) ?? -Infinity) < ENTRE_PEDIDOS_MS) return NADA
     pedidos.set(playerId, at)
     const recusa = (reason: RecusaDoTrem): HostResult => ({ outbound: [{ clientId, msg: { type: 'trem.recusa', reason } }] })
+    const resposta = (feito: HostResult | RecusaDoTrem): HostResult => (typeof feito === 'string' ? recusa(feito) : feito)
     if (inPausedScene(scene)) return recusa('paused')
-    // Na batalha o trem está parado, e subir ou descer é andar: conta no passo dela.
-    if (ctx.emBatalha(scene)) return recusa('batalha')
+    const deDentro = tremDaCenaDeDentro(scene, world)
+    // Na batalha o trem está parado, e subir ou descer é andar: conta no passo dela. Na cena de dentro o trem segue, e a porta é uma passagem.
+    if (deDentro === null && ctx.emBatalha(scene)) return recusa('batalha')
     if (awayPlayers.has(playerId) || travaDaFichaDoJogador(token) !== null) return recusa('locked')
     const { map } = scene
     const naTela = fichasNaTela(vistas.get(playerId))
@@ -308,20 +328,27 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
       const { trem, carro } = achado
       if (trem.andando) return recusa('andando')
       if (folgaDoCarro(carro, { x: token.x, y: token.y, raio: 0 }) > (ALCANCE_DE_SUBIR + token.size / 2) * map.grid) return recusa('longe')
+      if (!passaPelaPorta(carro, token, trem.portas)) return recusa('portas')
+      const porDentro = entrar({ clientId, playerId, scene, token, world }, trem, trem.carros.indexOf(carro))
+      if (porDentro !== null) return resposta(porDentro)
       // Só a ficha que ela vê ocupa lugar: desviar de uma escondida contaria que há alguém ali.
       const ocupados = map.tokens.filter((t) => t.id !== token.id && naTela.has(t.id) && pisoDe(t) === trem.piso)
       return vai(lugarNoMapa(carro, lugarLivreNoVagao(carro, ocupados, token, map.grid), map.grid))
     }
+    if (deDentro !== null) return resposta(sair({ clientId, playerId, scene, token, world }, deDentro))
     const trem = scene.trens?.find((t) => t.bordo.some((p) => p.tokenId === token.id))
     const lugar = trem?.bordo.find((p) => p.tokenId === token.id)
     if (trem === undefined || lugar === undefined) return NADA
     if (trem.andando) return recusa('andando')
     if (lugarNoTunel(trem.carros[lugar.vagao], lugar.frente, map.grid)) return recusa('tunel')
+    const vagao = trem.carros[lugar.vagao]
+    if (trem.portas === 0 && !passaPelaPorta(vagao, token, 0)) return recusa('portas')
     const { mapa, cortada } = ctx.chaoDeQuemChega(playerId, map, token)
     const andar = mapaDoPiso(mapa, pisoDe(token))
     const naoVe = new Set(map.tokens.filter((t) => !naTela.has(t.id)).map((t) => t.id))
     const raio = (token.size * map.grid) / 2
-    const foraDoTrem = (casa: RegionPoint): boolean => trem.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0)
+    // Do metrô, só pelo lado em que a porta abriu.
+    const foraDoTrem = (casa: RegionPoint): boolean => trem.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0) && passaPelaPorta(vagao, casa, trem.portas)
     // Quem está no vagão está sempre "em cima do veículo": a casa é a livre mais perto, ao lado do trem.
     const casa = disembarkSpot(andar, { ...token, id: `trem-${token.id}` }, token, naoVe, escondidosDosJogadores(andar), (c) => foraDoTrem(c) && !cortada(token, c))
     return casa === null || !foraDoTrem(casa) ? recusa('sem_saida') : vai(casa)
@@ -386,9 +413,40 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     },
   }
 
+  /** Este passo atravessa a porta fechada de um metrô parado? O que a tela dela não mostra não barra: a recusa o contaria. Na batalha se entra e sai andando. */
+  function portaNoCaminho(clientId: string, scene: HostScene, token: Token, para: RegionPoint): boolean {
+    const numeros = telas.get(clientId)?.numeros
+    if (scene.trens === undefined || numeros === undefined || ctx.emBatalha(scene)) return false
+    return scene.trens.some((trem) => {
+      if (trem.piso !== pisoDe(token)) return false
+      const carroEm = ({ x, y }: RegionPoint): CarroNaCena | undefined => trem.carros.find((c) => folgaDoCarro(c, { x, y, raio: 0 }) <= 0)
+      const [deste, aquele] = [carroEm(token), carroEm(para)]
+      const carro = deste ?? aquele
+      // De um carro a outro não há porta no meio.
+      if (carro === undefined || (deste !== undefined && aquele !== undefined)) return false
+      return numeros.has(`${trem.trem.id}|${carro.vagao.id}`) && !passaPelaPorta(carro, deste === undefined ? token : para, trem.portas)
+    })
+  }
+
+  /**
+   * O passo que termina num vagão com mapa de dentro é entrar nele, como no botão: em cima do carro, na cena da rua, ela viajaria por fora.
+   * Vale também para o passo de quem o mestre pôs ali. `null` = é só um passo.
+   */
+  function entraPeloPasso(clientId: string, scene: HostScene, token: Token, para: RegionPoint, world: HostWorld): HostResult | 'a_bordo' | null {
+    const [playerId, numeros] = [byClient.get(clientId), telas.get(clientId)?.numeros]
+    if (playerId === undefined || numeros === undefined || ctx.emBatalha(scene) || portaNoCaminho(clientId, scene, token, para)) return null
+    for (const trem of scene.trens ?? []) {
+      if (trem.trem.dentro === undefined || trem.andando || trem.piso !== pisoDe(token)) continue
+      const vagao = trem.carros.findIndex((c) => numeros.has(`${trem.trem.id}|${c.vagao.id}`) && folgaDoCarro(c, { x: para.x, y: para.y, raio: 0 }) <= 0)
+      if (vagao >= 0) return entrar({ clientId, playerId, scene, token, world }, trem, vagao, para)
+    }
+    return null
+  }
+
   return {
     metodosDoTrem,
     handleTrem,
+    entraPeloPasso,
     tremParaElas,
     /** A tela que acabou de ser montada para ela: é por ela que os vagões são cortados. */
     guardarVista: (playerId: string, scene: HostScene, view: PlayerMapView): void => {
@@ -402,10 +460,18 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     /** Conexão nova começa sem vagão nenhum na tela. */
     tremNaEntrada: (clientId: string, world: HostWorld): Outbound[] => {
       telas.delete(clientId)
+      dentros.delete(clientId)
       return tremParaElas(world, clientId)
     },
-    /** Esta ficha vai num trem de que não dá para sair agora: andando, ou parado dentro do túnel. O oculto não prende: a recusa o contaria. */
-    presaNoTrem: (scene: HostScene, tokenId: string): boolean =>
-      scene.trens?.some((trem) => trem.trem.secret !== true && trem.bordo.some((p) => p.tokenId === tokenId && (trem.andando || lugarNoTunel(trem.carros[p.vagao], p.frente, scene.map.grid)))) === true,
+    /**
+     * Por que o trem não deixa esta ficha dar este passo: ela vai num que anda, ou parado dentro do túnel; ou há uma porta de metrô fechada
+     * no caminho. O oculto não prende: a recusa o contaria.
+     */
+    presaNoTrem: (clientId: string, scene: HostScene, { tokenId, x, y }: { tokenId: string; x: number; y: number }): 'no_trem' | 'trem_portas' | null => {
+      const preso = scene.trens?.some((trem) => trem.trem.secret !== true && trem.bordo.some((p) => p.tokenId === tokenId && (trem.andando || lugarNoTunel(trem.carros[p.vagao], p.frente, scene.map.grid)))) === true
+      if (preso) return 'no_trem'
+      const token = scene.trens === undefined ? undefined : scene.map.tokens.find((t) => t.id === tokenId)
+      return token !== undefined && portaNoCaminho(clientId, scene, token, { x, y }) ? 'trem_portas' : null
+    },
   }
 }

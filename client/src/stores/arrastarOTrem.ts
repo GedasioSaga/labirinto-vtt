@@ -10,6 +10,7 @@ import { lugarNoMapa } from '../regras/ferrovia/quemVai'
 import { tremParado } from '../regras/ferrovia/trem'
 import { mesmoLugar } from '../lib/trensNosTrilhos'
 import type { RegionPoint } from '../types/map'
+import type { Trem } from '../types/mapa/trens'
 import { useMapStore } from './mapStore'
 import { chaveDoTrem, comAMudanca, guardarOsTrensDeAgora, mapaComOsTrensDeAgora, quemVaiNoTrem, semMudanca, type TremVivo, useTrensStore } from './trensStore'
 import { cenaAbertaDaVida } from './vidaStore'
@@ -18,6 +19,8 @@ import { cenaAbertaDaVida } from './vidaStore'
 export interface TremNaMao {
   tremId: string
   folga: number
+  /** Para dizer por que não coube: o metrô e o trem de carga pedem linhas diferentes. */
+  vagoes: Trem['vagoes']
 }
 
 /** Onde a frente do trem fica se o mestre soltar agora, e se cabe ali. */
@@ -34,7 +37,7 @@ export const carrosEm = ({ percurso, trem, estado, grid }: TremVivo, s: number):
 export function pegarOTrem(tremId: string, ponto: RegionPoint): TremNaMao | null {
   const vivo = vivoDaqui(tremId)
   const perto = vivo === undefined ? null : maisPerto(vivo.percurso.linha, ponto)
-  return vivo === undefined || perto === null ? null : { tremId, folga: vivo.estado.s - perto.s }
+  return vivo === undefined || perto === null ? null : { tremId, folga: vivo.estado.s - perto.s, vagoes: vivo.trem.vagoes }
 }
 
 /** A frente do trem com o ponteiro neste ponto, sem passar da ponta da linha; `null` = o trem não está mais aqui. */

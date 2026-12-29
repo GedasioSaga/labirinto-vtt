@@ -3,7 +3,7 @@
 
 import type { usarEstadoEFerramentas } from './usarEstadoEFerramentas'
 import { NO_TOKENS, filtroDaVistaDeBaixo, SEM_FICHAS_DE_CIMA } from './constantes'
-import { useMemo, useState, useRef, useCallback, useEffect } from 'react'
+import { useMemo, useState, useRef, useCallback, useEffect, useSyncExternalStore } from 'react'
 import { chatFacesByName } from '../../lib/chat'
 import { criarEspelhoDaCamera } from '../espelhoDaCamera'
 import type { PlayerCharacter } from '../PlayerPanel'
@@ -22,6 +22,9 @@ import { whereAmI } from '../whereAmI'
 import { acaoDeFerrolho } from '../../lib/ferrolho'
 
 type EntradaDeUsarFichasEInventario = Pick<ReturnType<typeof usarEstadoEFerramentas>, 'state' | 'setFocus' | 'personagensDoJogador' | 'focus'>
+
+/** Cena sem trem: nada a ouvir. */
+const SEM_TREM = () => () => {}
 
 /**
  * Os hooks do `Session` das fichas e do inventário, na mesma ordem de antes.
@@ -221,7 +224,10 @@ export function usarFichasEInventario(ctx: EntradaDeUsarFichasEInventario) {
   // FAIXA "ONDE ESTOU": o caminho da Sala da ficha em foco, lido do mapa que
   // já chegou (o recorte decide o que ela pode dizer). Recalcula a cada
   // snapshot, não a cada quadro do arrasto: o arrasto é local ao `PlayerView`.
-  const where = useMemo(() => (map ? whereAmI(map, ownTokens, focus.tokenId) : null), [map, ownTokens, focus.tokenId])
+  // Os quadros do trem moram fora do estado da página: ela só se refaz quando a ficha entra no túnel ou sai dele.
+  const trens = state.trens
+  const noTunel = useSyncExternalStore(trens === undefined ? SEM_TREM : trens.ouvir, () => trens?.quadros().at(-1)?.tunel === true)
+  const where = useMemo(() => (map ? whereAmI(map, ownTokens, focus.tokenId, noTunel) : null), [map, ownTokens, focus.tokenId, noTunel])
   // "Minha ficha", "Centralizar" e "Onde estou": `animate` diz que o pedido veio do dedo ou do mouse (desliza); sem ele, do teclado (salta).
   const focusToken = useCallback((tokenId: string, animate = false) => setFocus((current) => ({ tokenId, seq: current.seq + 1, animate, snap: false })), [])
   // JOGADOR TRANCA A PORTA: a porta que a ficha dele alcança agora, lida do

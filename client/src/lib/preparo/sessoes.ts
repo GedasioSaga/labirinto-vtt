@@ -1,5 +1,5 @@
 import { compararTitulos, ordemDe } from './enciclopedia'
-import { alvoDaForma, alvoDaSecao, alvoDoVerbete, paraDe, paraNormal, soNomeERetrato, type ParaQuem } from './revelado'
+import { alvoDaForma, alvoDaSecao, alvoDoVerbete, contemPublico, paraDe, paraNormal, soNomeERetrato, type ParaQuem } from './revelado'
 import { ARQUIVO_DO_TEMPO, LIGA_CENA, LIGA_FICHA, PECAS_DO_TEXTO } from './tipos'
 import type { Acontecimento, AlvoDaRevelacao, DadosDaSessao, Evento, Forma, LigaCena, LigaFicha, ParaRevelar, Revelacao, Tempo, TextoRico, Verbete } from './tipos'
 
@@ -143,11 +143,6 @@ export type SituacaoDoItem =
 
 function mesmoPublico(a: ParaQuem, b: ParaQuem): boolean {
   return JSON.stringify(paraNormal(a)) === JSON.stringify(paraNormal(b))
-}
-
-/** Todos os que veem `menor` também veem `maior`? */
-function contemPublico(maior: ParaQuem, menor: ParaQuem): boolean {
-  return maior === 'todos' || (menor !== 'todos' && menor.every((conta) => maior.includes(conta)))
 }
 
 /**

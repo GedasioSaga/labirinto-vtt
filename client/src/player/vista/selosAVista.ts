@@ -25,5 +25,5 @@ export function selosAVista({ map, vision, ownTokens }: RecorteDeAgora, cameraSc
   const naFolhagem = folhagemFechada(map, ownTokens, vision)
   const props = visibleProps(map.props, map.hiddenLayers)
   const objetos = naFolhagem === null ? props : props.filter((p) => !naFolhagem(p))
-  return { objetos, selos: selosDosObjetos(objetos, vision, k, { vistaDosMoveis: map.vistaDosMoveis, props, pinos: visiblePins(map.pins ?? [], map.hiddenLayers) }), k }
+  return { objetos, selos: selosDosObjetos(objetos, vision, k, { vistaDosMoveis: map.vistaDosMoveis, estiloVisual: map.estiloVisual, props, pinos: visiblePins(map.pins ?? [], map.hiddenLayers) }), k }
 }
