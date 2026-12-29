@@ -20,6 +20,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   revelar, e a ficha de colega, que continua à vista lá dentro com quem vai com ela (o veículo e todos a bordo, quem ela
   leva junto, o veículo que ela largou ali, `Token.largadaNaZona`, e o item que ela soltou, `Prop.largadaNaZona`, 28/12/2026: uma régua só, `largadoNaZona.ts`). O passo segue a mesma régua: o que está
   na tela dela segura lá dentro como em volta. Prova: `net/hostSession.veiculoNaZona.test.ts`.
+- **O mapa acaba na borda para todos (29/12/2026).** O corte é UM, no começo de `recorteDoGrupo` (`mapaAteABorda.ts`), no molde da zona oculta: dali para baixo nenhuma fase sabe
+  que existe algo do lado de fora. A pergunta "está dentro do mapa?" é só `dentroDaBorda` (`regras/bordaDoMapa.ts`); campo novo que vai na rede com lugar no mapa entra no corte. A ficha
+  DELA segue no recorte dela onde estiver, com quem vai junto (`quemVaiJunto.ts`). Prova: `net/hostSession.bordaDoMapa.test.ts` (família nova ganha uma linha em `ISCAS`).
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
 - AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA e com o MEIO à vista (o objeto preso na parede, por um lado dela): a que chega só por uma ponta na luz não avisa, porque o aviso se desenha por cima do escuro; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
 
@@ -93,6 +96,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
     hoje vai no número da aparência do figurante (`genteParaJogador.ts`), sem campo novo. Teste: `lib/fogFilter.epoca.test.ts`.
 - `olhos.ts`: as fichas que enxergam, o piso do grupo, as luzes acesas no período e a ficha própria vista em outro lugar.
 
+- `mapaAteABorda.ts` (29/12/2026): o mapa e a memória da planta até a borda, cada lista guardada pela referência; nada do lado de fora = o MESMO mapa. `pecasNaBorda.ts` diz como cada tipo é cortado: ficha,
+  pino, luz, papel e selo pelo centro; parede, sala, desenho e linha no lugar exato; objeto e Chão inteiros se encostam no mapa (a tela dela corta). O que sai ponto a ponto do que ela conhece
+  (água, gás, penhasco…) tem o lado de fora como lugar escondido, em `faseDosComodos.ts`; os trilhos, `trilhosAteABorda` (`trilhosParaJogador.ts`).
+- `clarosDeFora.ts` (29/12/2026): a luz parada do lado de fora só abre visão no escuro; a fonte não vai.
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
 - `moraNaZona.ts` (27/12/2026): a régua do que MORA na zona (`reguaDaZona`), a mesma para o recorte (`zonaComoChao.ts`) e
