@@ -8,4 +8,4 @@
 export { quemTentaNaPorta, tentarComAFicha, TEXTO_SEM_FICHA_ENCOSTADA } from '../net/fechaduraDoMestre'
 export { hostPlayerChanges } from '../net/playerChanges'
 export { textoDaRecusaDoPuzzle } from '../net/protocoloDoPuzzle'
-export { fichaDoBoneco } from '../net/puzzleNoHost'
+export { fichaDoBoneco, mochilaQueConta } from '../net/puzzleNoHost'
