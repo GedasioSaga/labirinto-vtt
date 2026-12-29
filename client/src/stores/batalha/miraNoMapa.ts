@@ -196,14 +196,12 @@ function casaDeFicha(casa: Casa, fichas: readonly PegadaNaGrade[]): boolean {
 }
 
 /**
- * MIRA TRAVADA (pedido de 04/12/2026: "se eu dou lock in em um alvo porque que quando eu movo meu mouse ele tira
- * seleção"): o clique no mapa vira a forma para o lado do clique. Ouve o apertar e o soltar na janela inteira, na
- * captura (antes de quem trata o mapa: a Arena, o mapa do mestre e o do jogador, sem mexer em nenhum), e chama
- * `aoClicar` com o lado do clique quando o ponteiro estava sobre o mapa nos dois (a casa em foco que o `apontar`
- * deixa), não andou (o arrasto da câmera ou da ficha não conta) e a casa não é de ficha nenhuma (o clique na ficha
- * marca o alvo, pelo caminho de sempre). Devolve o desligar.
+ * O clique no mapa com a mira aberta. Ouve o apertar e o soltar na janela inteira, na captura (antes de quem trata o
+ * mapa: a Arena, o mapa do mestre e o do jogador, sem mexer em nenhum), e chama `aoClicar` quando o ponteiro estava
+ * sobre o mapa nos dois (a casa em foco que o `apontar` deixa) e não andou (o arrasto da câmera ou da ficha não conta).
+ * Devolve o desligar.
  */
-export function ouvirCliqueNoMapa(aoClicar: (lado: LadoDaMira) => void): () => void {
+function ouvirCliqueParado(aoClicar: () => void): () => void {
   let apertou: { pointerId: number; x: number; y: number } | null = null
   const aoApertar = (evento: PointerEvent) => {
     apertou = evento.button === 0 && useMiraNoMapa.getState().foco !== null ? { pointerId: evento.pointerId, x: evento.clientX, y: evento.clientY } : null
@@ -212,9 +210,7 @@ export function ouvirCliqueNoMapa(aoClicar: (lado: LadoDaMira) => void): () => v
     const inicio = apertou
     apertou = null
     if (inicio === null || evento.pointerId !== inicio.pointerId || Math.hypot(evento.clientX - inicio.x, evento.clientY - inicio.y) > FOLGA_DO_CLIQUE_PX) return
-    const { local, foco, lado } = useMiraNoMapa.getState()
-    if (local === null || foco === null || lado === null || casaDeFicha(foco, local.fichas)) return
-    aoClicar(lado)
+    aoClicar()
   }
   window.addEventListener('pointerdown', aoApertar, true)
   window.addEventListener('pointerup', aoSoltar, true)
@@ -222,6 +218,27 @@ export function ouvirCliqueNoMapa(aoClicar: (lado: LadoDaMira) => void): () => v
     window.removeEventListener('pointerdown', aoApertar, true)
     window.removeEventListener('pointerup', aoSoltar, true)
   }
+}
+
+/**
+ * MIRA TRAVADA (pedido de 04/12/2026: "se eu dou lock in em um alvo porque que quando eu movo meu mouse ele tira
+ * seleção"): o clique no mapa vira a forma para o lado do clique. A casa de ficha não conta (o clique na ficha marca o
+ * alvo, pelo caminho de sempre).
+ */
+export function ouvirCliqueNoMapa(aoClicar: (lado: LadoDaMira) => void): () => void {
+  return ouvirCliqueParado(() => {
+    const { local, foco, lado } = useMiraNoMapa.getState()
+    if (local === null || foco === null || lado === null || casaDeFicha(foco, local.fichas)) return
+    aoClicar(lado)
+  })
+}
+
+/** A ÁREA NUM PONTO (29/12/2026): o clique no mapa escolhe a casa do centro, a mesma da grade do cartão; a casa com ficha também vale. */
+export function ouvirCasaNoMapa(aoClicar: (casa: Casa) => void): () => void {
+  return ouvirCliqueParado(() => {
+    const { local, foco } = useMiraNoMapa.getState()
+    if (local !== null && foco !== null) aoClicar(foco)
+  })
 }
 
 let guardado: { local: MiraNoMapa | null; remotas: readonly MiraNoMapa[]; foco: Casa | null; miras: readonly MiraNoDesenho[] } | null = null

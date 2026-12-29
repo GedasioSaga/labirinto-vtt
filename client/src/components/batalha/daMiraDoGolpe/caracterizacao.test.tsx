@@ -122,6 +122,30 @@ afterEach(() => {
   raiz.remove()
 })
 
+describe('a área num ponto pelo mapa (29/12/2026)', () => {
+  const clicarNoMapa = (col: number, row: number): void =>
+    act(() => {
+      useMiraNoMapa.getState().apontar((col + 0.5) * GRADE, (row + 0.5) * GRADE)
+      for (const tipo of ['pointerdown', 'pointerup']) window.dispatchEvent(new PointerEvent(tipo, { pointerId: 1, button: 0, clientX: 300, clientY: 300 }))
+    })
+  const escolhida = () => ({ casa: raiz.querySelector('[role="gridcell"][aria-selected="true"]')?.getAttribute('aria-label') ?? null, marcados: [...raiz.querySelectorAll<HTMLInputElement>('input[data-alvo]:checked')].map((caixa) => caixa.dataset.alvo), centro: useMiraNoMapa.getState().local?.centro ?? null })
+
+  it('clicar na casa do mapa escolhe a mesma casa da grade do cartão, com ficha ou sem; fora do alcance avisa e não muda', () => {
+    abrir(areaLongeDeTeste('ponto'), ALVOS)
+    for (const [col, row] of [[7, 4], [6, 5]] as const) {
+      act(() => raiz.querySelector<HTMLElement>(`[role="gridcell"][id$="-${col}-${row}"]`)?.click())
+      const pelaGrade = escolhida()
+      act(() => raiz.querySelector<HTMLElement>('[role="gridcell"][id$="-2-8"]')?.click())
+      expect(escolhida()).not.toEqual(pelaGrade)
+      clicarNoMapa(col, row)
+      expect([escolhida(), pelaGrade.centro], `${col},${row}`).toEqual([pelaGrade, { col, row, tamanho: 1 }])
+    }
+    const antes = escolhida()
+    clicarNoMapa(14, 5)
+    expect([escolhida(), erro()]).toEqual([antes, 'Essa casa está fora do alcance (até 6 casas).'])
+  })
+})
+
 describe('a mira do golpe, antes do corte', () => {
   it('exporta os mesmos nomes', () => {
     expect(Object.keys(Mira).sort()).toMatchInlineSnapshot(`
