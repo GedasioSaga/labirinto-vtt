@@ -5,6 +5,7 @@
  */
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
+import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
 import type { OneWayExits } from '../pinTravel'
@@ -305,6 +306,9 @@ export interface PlanMemory {
    * de antes (mesa retomada, `lib/savedTable.ts`) abre sem ela, e a torre volta à memória na próxima vez que ele a vê.
    */
   construcoes?: ReadonlyMap<string, MapData['props'][number]>
+  /** CIDADE (P30): as casas que ela viu, pelo lugar, e os fundos delas por bloco. Opcionais como as construções. */
+  casas?: ReadonlyMap<string, CasaVista>
+  quintal?: ReadonlyMap<string, BlocoDoQuintal>
 }
 
 /**

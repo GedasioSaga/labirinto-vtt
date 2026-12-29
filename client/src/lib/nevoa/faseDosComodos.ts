@@ -329,5 +329,5 @@ export function faseDosComodos(ctx: {
     const talvezAVista = brushed ? pontos : amostrasNosAneis(pontos, rings)
     return talvezAVista.some(isVisible) || pontos.some(inKnownComodo) || exploradoEmLote(pontos)
   }
-  return { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido }
+  return { cobertoDeCima, isVisible, isStrictlyInsideReadableRoom, knownComodos, knownComodoIds, unseenComodos, unseenComodoIds, inUnseenComodo, roofsInsideComodo, roomsInsideComodo, inKnownComodo, inComodoSeenNow, inHiddenPlace, escondidoSemASalaSecreta, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, chaveDoEscondidoDaAgua, isSeenFromAfar, isShapeVisible, isPointExploredOpen, exploredShapeOpen, isPointKnown, isShapeKnown, carimboConhecido, exploradoEmLote }
 }

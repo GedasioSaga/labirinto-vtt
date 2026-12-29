@@ -1,8 +1,10 @@
 import type { FloorPiece, MapData, Wall } from '../types/map'
 import { buildFloorOutline, mapFloorClip, type FloorClip, type FloorPolygon } from '../lib/floorContour'
+import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { isHidden } from '../lib/itemTransform'
 import { isLayerVisible, visibleRegions, visibleTokens, visibleWalls } from '../lib/layers'
 import { mapaDoPiso } from '../lib/pisos'
+import { cantosDaCasa } from '../regras/cidade/modelos'
 import { tokenFillColor } from '../lib/tokenColor'
 import { DOOR_LENGTH_RATIO, corDaPortaNoMapa } from '../pixi/drawDoors'
 import { buildColorLayers, type FloorColorLayer } from '../pixi/drawFloor'
@@ -45,6 +47,9 @@ const MIN_TOKEN_RADIUS_PX = 3
 const DOOR_THICKNESS_PX = 2
 /** O disco do token sem foto é 2 px menor que a célula (`drawTokenCircle`, tokensRenderer.ts). */
 const TOKEN_INSET = 2
+
+/** O barro do meio da paleta do bairro. */
+const COR_DAS_CASAS = '#8a5a46'
 
 export interface ArtFrame {
   x: number
@@ -268,6 +273,11 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
   const regions = visibleRegions(map.regions, hidden).filter((region) => region.points.length >= 3)
   for (const region of regions) for (const p of region.points) grow(content, p.x, p.y)
 
+  // CIDADE (P30): todas as casas numa forma só, no tamanho da miniatura a cor de cada uma não se lê.
+  const { casas, grade } = contextoDeCamadas(map).mestreVe('telhados') && map.cidade !== undefined ? map.cidade : { casas: [], grade: 1 }
+  const contornos = casas.map((casa) => cantosDaCasa(casa).map(([x, y]) => ({ x: x * grade, y: y * grade })))
+  for (const contorno of contornos) for (const p of contorno) grow(content, p.x, p.y)
+
   const walls = visibleWalls(map.walls, hidden)
   for (const wall of walls) {
     grow(content, wall.x1, wall.y1)
@@ -350,7 +360,7 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
     mapRect,
     worldPerPx,
     background: map.floorStyle.renderMode === 'raster' ? RASTER_BACKGROUND : EDITOR_BACKGROUND,
-    floor,
+    floor: contornos.length === 0 ? floor : [...floor, { key: 'cidade', d: contornos.map((c) => pathOf(c, true)).join(''), color: COR_DAS_CASAS }],
     floorEdge,
     regions: regions.map((region) => ({
       key: region.id,

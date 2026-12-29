@@ -17,6 +17,7 @@ import { REVEAL_BRUSH_CELL } from '../revealBrushCell'
 import { cellKeyAt } from '../concealBrush'
 import { semMaterial, temMaterial } from '../terrenoDoChao'
 import type { PlayerOnlyView } from './tiposDaVista'
+import { ruasQueSaemEmTrechos, trechosConhecidos } from './ruaEmTrechos'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
@@ -33,6 +34,8 @@ export function faseDaMemoria(ctx: {
   authorityByToken: ReturnType<typeof faseDasParedesTetosEVisao>['authorityByToken']
   brokenRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['brokenRoofIds']
   camadas: ReturnType<typeof faseDasCamadasEDosOlhos>['camadas']
+  /** A cena tem bairro, mesmo com as casas numa camada que a jogadora não vê. */
+  cenaComBairro: boolean
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   cobertoDeCima: ReturnType<typeof faseDosComodos>['cobertoDeCima']
@@ -79,7 +82,7 @@ export function faseDaMemoria(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authorityByToken, brokenRoofIds, camadas, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authorityByToken, brokenRoofIds, camadas, cenaComBairro, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   /**
@@ -530,7 +533,14 @@ export function faseDaMemoria(ctx: {
     amostrasDaPeca(f, map.grid).some((p) => talvezConheca(p) && conhecidoSemASalaSecreta(p)) ||
     bordaDoConhecidoEntraNaPeca(f, rings, explored?.rings ?? [], limitesDoOlhar)
   const chaoPronto = chaoDaCamada.map((f) => ({ vai: vaiNoFio(f), pecas: floorForPlayer(f) }))
-  const playerFloor = chaoPronto.flatMap(({ vai, pecas }) => (vai ? pecas : []))
+  // CIDADE (P30): a rua pintada vai em trechos. Quem decide é a peça do mestre: a que a visão só raspa já perdeu o material em
+  // `floorForPlayer`, e iria inteira. O céu das nuvens, abaixo, segue a peça inteira, como sempre.
+  const emTrechos = ruasQueSaemEmTrechos(map, cenaComBairro)
+  const playerFloor = chaoDaCamada.flatMap((f, i) => {
+    const { vai, pecas } = chaoPronto[i]
+    if (!vai) return []
+    return emTrechos(f) && !hiddenFloorIds.has(f.id) ? trechosConhecidos(f, map.grid, conheceOTerreno) : pecas
+  })
   /**
    * O CHÃO DO CÉU das nuvens (`ceuDasNuvensDoRecorte`), só a caixa, nunca o
    * chão: com o que ele nunca viu dentro, senão o céu mudaria a cada lugar

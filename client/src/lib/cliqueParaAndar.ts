@@ -5,6 +5,7 @@ import { frasePassagemFechada } from '../regras/abreEFecha/textos'
 import { caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown, type KnownArea } from './knownPath'
 import { disputamACasa } from '../regras/movimento/altura'
 import { mapaParaAndarDaFicha, objetoSeguraNoPonto } from '../regras/movimento/paredes'
+import { casaLeveNoPonto } from '../regras/cidade/paredes'
 import { MAX_PATH_SAMPLES } from './moveValidation'
 import { findOccupant, tokensOccupy } from './movementRules'
 
@@ -24,10 +25,11 @@ export type MotivoDaCaminhada = 'caminhada_desligada' | 'nevoa'
  * Por que o clique não virou caminhada (o aviso do rodapé). `outside_floor` é
  * o destino que ele vê, mas fica fora do Chão de uma cena em "Fora do Chão:
  * bloqueado" (`lib/offFloor.ts`): a mesma recusa que o arrasto recebe do host.
- * `objeto` é o destino dentro de um objeto que barra (`lib/obstaculosDeObjeto.ts`). `passagem_fechada` é a grade, a cancela ou a
- * ponte à vista no meio do caminho (`passagemNoCaminho`), com a frase dela.
+ * `objeto` é o destino dentro de um objeto que barra (`lib/obstaculosDeObjeto.ts`). `casa_trancada` é a porta da casa do bairro.
+ * `passagem_fechada` é a grade, a cancela ou a ponte à vista no meio do
+ * caminho (`passagemNoCaminho`), com a frase dela.
  */
-export type AvisoDoClique = 'caminhada_desligada' | 'caminho_desconhecido' | 'occupied' | 'outside_floor' | 'objeto' | 'passagem_fechada'
+export type AvisoDoClique = 'caminhada_desligada' | 'caminho_desconhecido' | 'occupied' | 'outside_floor' | 'objeto' | 'casa_trancada' | 'passagem_fechada'
 
 export type PlanoDaCaminhada =
   | { tipo: 'andar'; trechos: Point[]; destino: Point }
@@ -128,6 +130,9 @@ function casasEmVolta(map: Pick<MapData, 'grid' | 'width' | 'height'>, alvo: Poi
  * caminho conhecido, em vez da recusa `occupied` do host.
  */
 export function planejarCaminhada(map: MapData, quemAnda: Token, alvo: Point, area: KnownArea): PlanoDaCaminhada {
+  // CASA DO BAIRRO (P30): bater na porta responde antes de tudo, até com a caminhada desligada. A que contém a ficha não a segura.
+  const casa = casaLeveNoPonto(map, alvo)
+  if (casa !== null && casa.lugar !== casaLeveNoPonto(map, quemAnda)?.lugar) return { tipo: 'aviso', motivo: 'casa_trancada' }
   if (!cliqueParaAndarLigado(map)) return { tipo: 'aviso', motivo: 'caminhada_desligada' }
   // ALTURA (22/12/2026, item 22): a ficha que voa bem acima não ocupa a casa, e a que passa por cima não desvia do móvel.
   const quemDisputa = map.tokens.filter((t) => disputamACasa(t, quemAnda))

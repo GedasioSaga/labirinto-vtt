@@ -63,12 +63,14 @@ const CAMINHADA_NOTICE_TEXT: Record<AvisoDaCaminhada, string> = {
   // A mesma frase do item "Andar até aqui" esmaecido no menu do toque longo.
   caminho_desconhecido: 'Você não conhece o caminho',
   nevoa: 'Esse caminho passa por onde você não conhece',
+  // CASA DO BAIRRO (P30): nenhuma abre ainda, e a resposta é a mesma da porta trancada.
+  casa_trancada: 'Trancada',
   // O aviso leva a frase da peça ("A grade está fechada."): esta é a de quem não a trouxe.
   passagem_fechada: 'A passagem está fechada',
 }
 
 function isAvisoDaCaminhada(reason: MoveNoticeReason): reason is AvisoDaCaminhada {
-  return reason === 'caminhada_desligada' || reason === 'caminho_desconhecido' || reason === 'nevoa' || reason === 'passagem_fechada'
+  return reason === 'caminhada_desligada' || reason === 'caminho_desconhecido' || reason === 'nevoa' || reason === 'casa_trancada' || reason === 'passagem_fechada'
 }
 
 /**

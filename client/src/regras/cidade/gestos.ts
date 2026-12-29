@@ -1,0 +1,173 @@
+/**
+ * OS GESTOS DO BAIRRO (P30): contornar, mudar as escolhas, sortear de novo, trocar a cor, encher os vazios e apagar. Cada
+ * um devolve a cena nova, as ruas que nasceram e as que saem. A casa que o gesto não toca continua a MESMA tupla. Puro.
+ */
+import type { FloorPiece } from '../../types/map'
+import type { BairroDoMapa, CasaLeve, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import { tracarBecos, type FazerRua } from './becos'
+import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
+import { TETO_DE_CASAS, encher, type ZonaDoGesto } from './encher'
+import { BAIRRO, GIRO, MARCAS, MODELO, MODELOS, N, X, Y } from './modelos'
+import { assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
+import { terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
+
+export const ESCOLHAS_PADRAO: Readonly<EscolhasDoBairro> = { aperto: 0.8, torto: 0.35, tamanho: 0.5, becos: true, patio: true }
+export const PALETA_PADRAO: PaletaDoBairro = 'barro'
+/** Letras no nome de um bairro: o cartão e a leitura do arquivo usam a mesma conta. */
+export const TETO_DO_NOME = 60
+/** O menor lado de um bairro, em casas da grade. */
+export const LADO_MINIMO = 8
+/** Desvio que o traço da mão perde, em casas. */
+const TOLERANCIA_DO_CONTORNO = 0.6
+
+export type GestoDoBairro =
+  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro }
+  | { readonly tipo: 'escolhas'; readonly bairro: number; readonly muda: Partial<EscolhasDoBairro> }
+  | { readonly tipo: 'paleta'; readonly bairro: number; readonly paleta: PaletaDoBairro }
+  | { readonly tipo: 'sortear'; readonly bairro: number; readonly semente: number }
+  | { readonly tipo: 'encher'; readonly bairro: number }
+  | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[] }
+  | { readonly tipo: 'apagarBairro'; readonly bairro: number }
+
+export interface ResultadoDoGesto {
+  readonly cena: CenaDaCidade
+  /** Os Caminhos que o bairro criou. */
+  readonly ruasNovas: readonly FloorPiece[]
+  /** Os que saem do chão. */
+  readonly ruasQueSaem: readonly string[]
+  readonly nasceram: number
+  readonly sairam: number
+  readonly avisos: readonly string[]
+  /** O bairro que o gesto criou ou mexeu. */
+  readonly bairro?: number
+}
+
+const semMudar = (cena: CenaDaCidade, ...avisos: string[]): ResultadoDoGesto => ({ cena, ruasNovas: [], ruasQueSaem: [], nasceram: 0, sairam: 0, avisos })
+const comBairro = (cena: CenaDaCidade, novo: BairroDoMapa): readonly BairroDoMapa[] => cena.bairros.map((b) => (b.id === novo.id ? novo : b))
+
+const AVISO_DO_TETO = `A cena chegou ao limite de ${TETO_DE_CASAS.toLocaleString('pt-BR')} casas. Apague algumas ou comece outra cena.`
+
+/** Bairro que terminou sem casa: só conta a rua que passa por dentro dele, não a que existe noutro canto do mapa. */
+function avisoSemCasa(cena: CenaDaCidade, bairro: BairroDoMapa): string {
+  return terrenoDoBairro(cena, bairro, []).M.m.includes(RUA)
+    ? 'Nenhuma casa coube neste bairro: falta lugar livre na beira da rua.'
+    : 'Este bairro não tem rua. Puxe uma rua por dentro dele ou ligue Becos.'
+}
+
+/** Refaz o bairro inteiro com a semente dele. Casa marcada e rua que o mestre mexeu ficam; lote apagado continua vazio. */
+function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
+  const ficam = cena.casas.filter((c) => c[BAIRRO] !== bairro.id || c[MARCAS] !== 0)
+  const becosDeAntes = cena.ruas.filter((r) => r.bairro === bairro.id && r.beco)
+  const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, bairro), casas: ficam, ruas: cena.ruas.filter((r) => !becosDeAntes.includes(r)) }
+  const ocupados = new Set(cena.ruas.map((r) => r.id))
+  const pecas: FloorPiece[] = []
+  let proximo = cena.proximo
+  const fazerRua: FazerRua = (pontos, largura, chave, beco) => {
+    while (ocupados.has(`cidade-rua-${proximo}`)) proximo += 1
+    const peca = pecaDaRua(`cidade-rua-${proximo}`, pontos, largura, beco, cena.grade)
+    const rua = peca === null ? null : ruaDoBairro(peca, chave, bairro.id, cena.grade)
+    if (peca === null || rua === null) return null
+    proximo += 1
+    pecas.push(peca)
+    return rua
+  }
+  const novas = tracarBecos(base, bairro, ficam, fazerRua)
+  // O beco que a conta recusou depois de desenhado (pisava em casa) não vai para o chão.
+  const usadas = new Set(novas.map((r) => r.id))
+  const ruasNovas = pecas.filter((p) => usadas.has(p.id))
+  const deAntes = bairro.ruasDele.filter(([id]) => base.ruas.some((r) => r.id === id))
+  const ruasDele: RuaDoBairro[] = [...deAntes, ...ruasNovas.flatMap((p) => novas.filter((r) => r.id === p.id).map((r): RuaDoBairro => [r.id, r.chave, assinaturaDaRua(p)]))]
+  const pronto: BairroDoMapa = { ...bairro, ruasDele }
+  const comRuas: CenaDaCidade = { ...base, bairros: comBairro(base, pronto), ruas: [...base.ruas, ...novas], proximo }
+  const r = encher(comRuas, pronto)
+  const avisos = [...(r.casas.length === 0 && !r.noTeto ? [avisoSemCasa(comRuas, pronto)] : []), ...(r.noTeto ? [AVISO_DO_TETO] : [])]
+  return {
+    cena: { ...comRuas, casas: [...ficam, ...r.casas], proximo: r.proximo },
+    ruasNovas,
+    ruasQueSaem: becosDeAntes.map((b) => b.id),
+    nasceram: r.casas.length,
+    sairam: cena.casas.length - ficam.length,
+    avisos,
+    bairro: bairro.id,
+  }
+}
+
+function contornar(cena: CenaDaCidade, gesto: Extract<GestoDoBairro, { tipo: 'contornar' }>): ResultadoDoGesto {
+  const contorno = enxugar(gesto.contorno, TOLERANCIA_DO_CONTORNO).map(([x, y]): Ponto => [curto(x), curto(y)])
+  const [x0, y0, x1, y1] = contorno.length > 2 ? caixaDosPontos(contorno) : [0, 0, 0, 0]
+  if (x1 - x0 < LADO_MINIMO || y1 - y0 < LADO_MINIMO) return semMudar(cena, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
+  const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas: { ...gesto.escolhas }, paleta: gesto.paleta, vazios: [], ruasDele: [] }
+  return refazer({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
+}
+
+function mudarEscolhas(cena: CenaDaCidade, bairro: BairroDoMapa, muda: Partial<EscolhasDoBairro>): ResultadoDoGesto {
+  const escolhas: EscolhasDoBairro = { ...bairro.escolhas, ...muda }
+  const antes = bairro.escolhas
+  const mudouACasa = antes.aperto !== escolhas.aperto || antes.torto !== escolhas.torto || antes.tamanho !== escolhas.tamanho || antes.becos !== escolhas.becos
+  if (!mudouACasa && antes.patio === escolhas.patio) return semMudar(cena)
+  const novo: BairroDoMapa = { ...bairro, escolhas }
+  // O pátio é só do quintal: refazer o bairro por ele tirava quase todas as casas do lugar.
+  return mudouACasa ? refazer(cena, novo) : { ...semMudar({ ...cena, bairros: comBairro(cena, novo) }), bairro: bairro.id }
+}
+
+/** O lote que volta a ter casa, e um pouco em volta dele. */
+function zonaDosVazios(vazios: readonly LoteVazio[]): ZonaDoGesto {
+  const lotes = vazios.map(([x, y, giro, w, d]) => ({ x, y, P: cantosDoRetangulo(x, y, giro, w, d, 1) }))
+  return {
+    lotes: vazios,
+    aceita: (x, y) => lotes.some((l) => dentroDoContorno(l.P, x, y)),
+    perto: (x, y) => lotes.some((l) => comprimento(l.x - x, l.y - y) < 9),
+  }
+}
+
+function encherVazios(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
+  if (bairro.vazios.length === 0) return semMudar(cena)
+  const novo: BairroDoMapa = { ...bairro, vazios: [] }
+  const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, novo) }
+  const r = encher(base, novo, zonaDosVazios(bairro.vazios))
+  return { cena: { ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo }, ruasNovas: [], ruasQueSaem: [], nasceram: r.casas.length, sairam: 0, avisos: r.noTeto ? [AVISO_DO_TETO] : [], bairro: bairro.id }
+}
+
+const loteDaCasa = (casa: CasaLeve): LoteVazio => {
+  const [frente, fundo] = MODELOS[casa[MODELO]]
+  return [casa[X], casa[Y], casa[GIRO], frente, fundo]
+}
+
+function apagarCasas(cena: CenaDaCidade, numeros: readonly number[]): ResultadoDoGesto {
+  const pedidas = new Set(numeros)
+  const saem = cena.casas.filter((c) => pedidas.has(c[N]))
+  if (saem.length === 0) return semMudar(cena)
+  const bairros = cena.bairros.map((b) => {
+    const dele = saem.filter((c) => c[BAIRRO] === b.id)
+    return dele.length === 0 ? b : { ...b, vazios: [...b.vazios, ...dele.map(loteDaCasa)] }
+  })
+  return { ...semMudar({ ...cena, bairros, casas: cena.casas.filter((c) => !pedidas.has(c[N])) }), sairam: saem.length, bairro: saem[0][BAIRRO] }
+}
+
+/** O bairro sai com as casas e com as ruas que ele criou; a que o mestre mexeu fica no chão. */
+function apagarBairro(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
+  const saem = cena.ruas.filter((r: RuaDaCena) => r.bairro === bairro.id && r.intacta)
+  const casas = cena.casas.filter((c) => c[BAIRRO] !== bairro.id)
+  return {
+    cena: { ...cena, bairros: cena.bairros.filter((b) => b !== bairro), casas, ruas: cena.ruas.filter((r) => !saem.includes(r)) },
+    ruasNovas: [],
+    ruasQueSaem: saem.map((r) => r.id),
+    nasceram: 0,
+    sairam: cena.casas.length - casas.length,
+    avisos: [],
+  }
+}
+
+export function fazerGesto(cena: CenaDaCidade, gesto: GestoDoBairro): ResultadoDoGesto {
+  if (gesto.tipo === 'contornar') return contornar(cena, gesto)
+  if (gesto.tipo === 'apagarCasas') return apagarCasas(cena, gesto.casas)
+  const bairro = cena.bairros.find((b) => b.id === gesto.bairro)
+  if (bairro === undefined) return semMudar(cena)
+  switch (gesto.tipo) {
+    case 'escolhas': return mudarEscolhas(cena, bairro, gesto.muda)
+    case 'paleta': return gesto.paleta === bairro.paleta ? semMudar(cena) : { ...semMudar({ ...cena, bairros: comBairro(cena, { ...bairro, paleta: gesto.paleta }) }), bairro: bairro.id }
+    case 'sortear': return refazer(cena, { ...bairro, semente: gesto.semente })
+    case 'encher': return encherVazios(cena, bairro)
+    case 'apagarBairro': return apagarBairro(cena, bairro)
+  }
+}

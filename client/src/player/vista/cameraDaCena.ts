@@ -38,6 +38,7 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
   scene.caminhos.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.bordas.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.trilhos.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
+  scene.cidade.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.regionsRenderer.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   ajustarGradeDaBatalhaAVista(scene)
   desenharChaoDaBatalha(scene)

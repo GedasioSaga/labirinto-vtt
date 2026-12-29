@@ -1,5 +1,6 @@
 import type { Point } from '../pixi/world'
 import type { MapData, Token } from '../types/map'
+import { comAsCasasDeParede, type MapaComCasas } from '../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { isTokenPathClear } from './collision'
 
@@ -26,7 +27,7 @@ export const SOLTE_PERTO = 'Solte perto da sua ficha.'
 const FOLGA = 1e-6
 
 type FichaQueSolta = Pick<Token, 'x' | 'y' | 'size'>
-type MapaDoSoltar = Pick<MapData, 'width' | 'height' | 'grid' | 'walls'>
+type MapaDoSoltar = Pick<MapData, 'width' | 'height' | 'grid' | 'walls'> & MapaComCasas
 
 /** O meio da casa, em px do mundo: onde o item cai. */
 export function centroDaCasaDoMapa(casa: CasaDoMapa, grid: number): Point {
@@ -66,7 +67,7 @@ export function motivoParaNaoSoltar(map: MapaDoSoltar, ficha: FichaQueSolta, cas
   const { col, row } = casa
   if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || row < 0 || col >= map.width || row >= map.height) return 'Essa casa fica fora do mapa.'
   if (!casaPertoDaFicha(ficha, casa, map.grid)) return SOLTE_PERTO
-  if (!isTokenPathClear({ x: ficha.x, y: ficha.y }, centroDaCasaDoMapa(casa, map.grid), paredesComVaoDasPortas(map.walls), map.grid)) return 'Tem uma parede no caminho.'
+  if (!isTokenPathClear({ x: ficha.x, y: ficha.y }, centroDaCasaDoMapa(casa, map.grid), comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, 0, ficha), map.grid)) return 'Tem uma parede no caminho.'
   return null
 }
 

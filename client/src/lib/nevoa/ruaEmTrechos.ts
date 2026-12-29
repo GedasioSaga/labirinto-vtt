@@ -1,0 +1,115 @@
+/**
+ * A RUA EM TRECHOS (P30): na cena com bairro, o Caminho que é só pintura vai para a jogadora em pedaços de 8 casas, e só os que têm
+ * um ponto que ela conhece. Inteiro, ele desenharia o mapa das ruas da cidade no primeiro passo. O pedaço tem id opaco: nada diz de
+ * que rua é, nem que ela continua. O Caminho que limita o chão segue inteiro, como o resto do chão. Pura.
+ */
+import type { FloorPiece, MapData, RegionPoint } from '../../types/map'
+import { pontosDoCorredor, shapeCenter } from '../floorSdf'
+import { foraDoChaoLivre } from '../offFloor'
+import { douglasPeucker } from '../pontosChave'
+import { floorPieceForPlayer } from './pincelNoChao'
+import { clippedIslandId } from './recorteNaZona'
+
+const CASAS_DO_TRECHO = 8
+/** Desvio da curva, em px, que ninguém vê: ponto a menos no fio. */
+const TOLERANCIA = 0.5
+
+type PontoDaRua = { x: number; y: number; width: number }
+interface Trecho {
+  readonly peca: FloorPiece
+  /** O eixo e as duas beiras. */
+  readonly amostras: readonly RegionPoint[]
+}
+
+/** Diz se a peça de chão desta cena sai em trechos. `temBairro`: quem já tirou do mapa as casas da camada escondida responde por ele. */
+export function ruasQueSaemEmTrechos(map: Pick<MapData, 'cidade' | 'offFloor' | 'floor'>, temBairro = map.cidade !== undefined): (peca: FloorPiece) => boolean {
+  if (!temBairro) return () => false
+  const livre = foraDoChaoLivre(map)
+  return (peca) => peca.op === 'add' && peca.material !== undefined && peca.shape.kind === 'corridor' && peca.hidden !== true && (peca.soPintura === true || livre)
+}
+
+/** A curva que a tela desenha, já girada, com um ponto a cada casa no máximo. */
+function linhaDaRua(peca: FloorPiece, grid: number): PontoDaRua[] {
+  if (peca.shape.kind !== 'corridor') return []
+  const giro = ((peca.rotation ?? 0) * Math.PI) / 180
+  const centro = shapeCenter(peca.shape)
+  const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
+  const curva = pontosDoCorredor(peca.shape).map(({ x, y, width }): PontoDaRua => {
+    if (giro === 0) return { x, y, width }
+    const [dx, dy] = [x - centro.x, y - centro.y]
+    return { x: centro.x + dx * cos - dy * sin, y: centro.y + dx * sin + dy * cos, width }
+  })
+  return curva.flatMap((b, i) => {
+    if (i === 0) return [b]
+    const a = curva[i - 1]
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / grid))
+    return Array.from({ length: n }, (_, k): PontoDaRua => {
+      const t = (k + 1) / n
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, width: a.width + (b.width - a.width) * t }
+    })
+  })
+}
+
+const meioPx = (v: number): number => Math.round(v * 2) / 2
+
+function pecaDosPontos(base: FloorPiece, pontos: readonly PontoDaRua[], id: string): FloorPiece {
+  // A largura que muda no meio some com o ponto que saiu: aí ficam todos.
+  const larguraIgual = pontos.every((p) => Math.abs(p.width - pontos[0].width) < TOLERANCIA)
+  const ficam = larguraIgual ? douglasPeucker(pontos, TOLERANCIA).map((i) => pontos[i]) : pontos
+  const { rotation: _giroJaFeito, ...semGiro } = base
+  return { ...semGiro, id, shape: { kind: 'corridor', points: ficam.map((p) => ({ x: meioPx(p.x), y: meioPx(p.y), width: meioPx(p.width) })) } }
+}
+
+function amostrasDosPontos(pontos: readonly PontoDaRua[]): RegionPoint[] {
+  return pontos.flatMap((p, i) => {
+    const [a, b] = [pontos[Math.max(0, i - 1)], pontos[Math.min(pontos.length - 1, i + 1)]]
+    const comprimento = Math.hypot(b.x - a.x, b.y - a.y) || 1
+    const [nx, ny] = [(-(b.y - a.y) / comprimento) * p.width * 0.45, ((b.x - a.x) / comprimento) * p.width * 0.45]
+    return [{ x: p.x, y: p.y }, { x: p.x + nx, y: p.y + ny }, { x: p.x - nx, y: p.y - ny }]
+  })
+}
+
+const deCadaRua = new WeakMap<FloorPiece, { readonly grid: number; readonly trechos: readonly Trecho[] }>()
+
+function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
+  const antes = deCadaRua.get(peca)
+  if (antes !== undefined && antes.grid === grid) return antes.trechos
+  const linha = linhaDaRua(peca, grid)
+  const pedacos: PontoDaRua[][] = []
+  let atual: PontoDaRua[] = linha.slice(0, 1)
+  let andado = 0
+  for (let i = 1; i < linha.length; i += 1) {
+    andado += Math.hypot(linha[i].x - linha[i - 1].x, linha[i].y - linha[i - 1].y)
+    atual.push(linha[i])
+    if (andado < CASAS_DO_TRECHO * grid || i === linha.length - 1) continue
+    pedacos.push(atual)
+    atual = [linha[i]]
+    andado = 0
+  }
+  if (atual.length > 1) pedacos.push(atual)
+  const base = floorPieceForPlayer(peca)
+  const trechos = pedacos.map((pontos, i) => ({ peca: pecaDosPontos(base, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1)), amostras: amostrasDosPontos(pontos) }))
+  deCadaRua.set(peca, { grid, trechos })
+  return trechos
+}
+
+/** Os pedaços da rua com algum ponto que ela conhece. O mesmo pedaço volta no MESMO objeto. */
+export const trechosConhecidos = (peca: FloorPiece, grid: number, conhece: (p: RegionPoint) => boolean): FloorPiece[] =>
+  trechosDaRua(peca, grid).flatMap((t) => (t.amostras.some(conhece) ? [t.peca] : []))
+
+/** A rua que entra no lugar escondido acaba na entrada dele; do outro lado, se sair, é outra rua. */
+export function ruaForaDo(peca: FloorPiece, grid: number, escondido: (p: RegionPoint) => boolean): FloorPiece[] {
+  const pedacos: PontoDaRua[][] = [[]]
+  for (const p of linhaDaRua(peca, grid)) {
+    if (!escondido(p)) pedacos[pedacos.length - 1].push(p)
+    else if (pedacos[pedacos.length - 1].length > 0) pedacos.push([])
+  }
+  return pedacos.filter((p) => p.length > 1).map((pontos, i) => pecaDosPontos(peca, pontos, clippedIslandId(`${peca.id}|fora`, i + 1)))
+}
+
+/** As peças de `floor` que saíram em `enviadas`: pelo id delas ou por algum trecho. A lembrança guarda a peça, nunca o pedaço. */
+export function pecasQueSairam(map: Pick<MapData, 'cidade' | 'offFloor' | 'floor' | 'grid'>, enviadas: readonly { readonly id: string }[]): FloorPiece[] {
+  const ids = new Set(enviadas.map((f) => f.id))
+  const emTrechos = ruasQueSaemEmTrechos(map)
+  return map.floor.filter((f) => ids.has(f.id) || (emTrechos(f) && trechosDaRua(f, map.grid).some((t) => ids.has(t.peca.id))))
+}

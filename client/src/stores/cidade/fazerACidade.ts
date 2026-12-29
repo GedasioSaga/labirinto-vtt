@@ -1,0 +1,173 @@
+/**
+ * FAZER A CIDADE (P30): cada gesto do bairro vai para o worker e volta como UM passo do desfazer. Os gestos entram em
+ * fila, na ordem da mão; o arrasto de um controle (`juntar`) só vale pelo último pedido. Se o mapa mudou enquanto a conta
+ * corria, ela é refeita sobre o de agora: a resposta velha apagaria a rua que o mestre acabou de puxar. O gesto só vale na
+ * cena em que nasceu: aberta outra, ele sai da fila, com um aviso.
+ */
+import { cenaDoMapa, contaDoGesto, type RespostaDaCidade } from '../../regras/cidade/noMapa'
+import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
+import type { GestoDoBairro } from '../../regras/cidade/gestos'
+import type { MapData } from '../../types/map'
+import type { ComoGuardar } from '../mapa/acoesDaCena'
+import { useFerramentaDoBairro } from '../ferramentaDoBairro'
+import { useMapStore } from '../mapStore'
+import { useToastStore } from '../toastStore'
+
+interface Pedido {
+  readonly gesto: GestoDoBairro
+  readonly como: ComoFazer
+  /** A cena em que o gesto nasceu. */
+  readonly cena: string
+  numero: number
+  /** O mapa em que a conta foi pedida. */
+  base: MapData
+}
+
+/** Depois disto o cartão diz que está fazendo: antes, a palavra só piscaria. */
+const DEMOROU_MS = 250
+const AVISO_DA_CENA_TROCADA = 'A cena mudou antes de o bairro ficar pronto: o último gesto nela não valeu.'
+
+let fila: Pedido[] = []
+let emCurso: Pedido | null = null
+let contador = 0
+let worker: Worker | null = null
+let semWorker = typeof Worker === 'undefined'
+let relogio: ReturnType<typeof setTimeout> | null = null
+
+/** O que a conta leu do mapa. A ficha que anda não conta: ela só segura uma casa de nascer em cima dela. */
+const mudou = (a: MapData, b: MapData): boolean =>
+  a.id !== b.id || a.cidade !== b.cidade || a.floor !== b.floor || a.walls !== b.walls || a.regions !== b.regions || a.aguas !== b.aguas || a.trilhos !== b.trilhos || a.props !== b.props
+
+function abrirWorker(): Worker | null {
+  if (semWorker) return null
+  if (worker !== null) return worker
+  try {
+    worker = new Worker(new URL('../../regras/cidade/conta.worker.ts', import.meta.url), { type: 'module' })
+  } catch {
+    semWorker = true
+    return null
+  }
+  worker.onmessage = (evento: MessageEvent<{ numero: number; resposta: RespostaDaCidade }>) => {
+    if (emCurso !== null && emCurso.numero === evento.data.numero) receber(emCurso, evento.data.resposta)
+  }
+  worker.onerror = (evento) => {
+    // O worker que não carrega não cala a ferramenta: a mesma conta corre aqui (segura a tela, mas sai).
+    evento.preventDefault()
+    worker?.terminate()
+    worker = null
+    semWorker = true
+    if (emCurso !== null) fila.unshift(emCurso)
+    emCurso = null
+    andar()
+  }
+  return worker
+}
+
+function mandar(pedido: Pedido): void {
+  const { map } = useMapStore.getState()
+  contador += 1
+  pedido.numero = contador
+  pedido.base = map
+  const cena = cenaDoMapa(map)
+  const fio = abrirWorker()
+  if (fio === null) receber(pedido, contaDoGesto(cena, pedido.gesto))
+  else fio.postMessage({ numero: contador, cena, gesto: pedido.gesto } satisfies PedidoDaCidade)
+}
+
+/** O gesto acabou: valeu, não mudou nada, ou a cena dele não está mais aberta. */
+function acabar({ como }: Pedido): void {
+  emCurso = null
+  como.aoAcabar?.()
+}
+
+function avisarDaCenaTrocada(): void {
+  useToastStore.getState().push('info', AVISO_DA_CENA_TROCADA, undefined, { chave: 'cidade-outra-cena' })
+}
+
+/** Tira da fila o que nasceu em outra cena: feito aqui, o bairro apareceria no mapa errado. */
+function soOsDestaCena(): void {
+  const { id } = useMapStore.getState().map
+  const deOutra = fila.filter((p) => p.cena !== id)
+  if (deOutra.length === 0) return
+  fila = fila.filter((p) => p.cena === id)
+  deOutra.forEach(acabar)
+  avisarDaCenaTrocada()
+}
+
+function andar(): void {
+  if (emCurso !== null) return
+  soOsDestaCena()
+  emCurso = fila.shift() ?? null
+  if (emCurso !== null) {
+    relogio ??= setTimeout(() => useFerramentaDoBairro.getState().setFazendo(true), DEMOROU_MS)
+    mandar(emCurso)
+    return
+  }
+  if (relogio !== null) clearTimeout(relogio)
+  relogio = null
+  if (useFerramentaDoBairro.getState().fazendo) useFerramentaDoBairro.getState().setFazendo(false)
+}
+
+function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
+  const { map, porACidade } = useMapStore.getState()
+  if (map.id !== pedido.cena) avisarDaCenaTrocada()
+  else if (mudou(map, pedido.base)) {
+    mandar(pedido)
+    return
+  } else {
+    const aplicou = porACidade(resposta, pedido.como)
+    if (aplicou || resposta.igual) contar(pedido, resposta)
+  }
+  acabar(pedido)
+  andar()
+}
+
+const casas = (n: number): string => (n === 1 ? '1 casa' : `${n.toLocaleString('pt-BR')} casas`)
+
+/** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
+function contarPatios(ligou: boolean, patios: number): string {
+  if (!ligou) return 'Pátio desligado: o espaço vira pomar.'
+  if (patios === 0) return 'Pátio ligado, mas não sobra espaço neste bairro. Deixe as casas mais espaçadas para ele aparecer.'
+  return patios === 1 ? '1 pátio apareceu.' : `${patios} pátios apareceram.`
+}
+
+function textoDoGesto(gesto: GestoDoBairro, { nasceram, sairam, patios, igual }: RespostaDaCidade): string {
+  if (igual) return ''
+  switch (gesto.tipo) {
+    case 'contornar':
+    case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
+    case 'sortear': return 'Sorteio novo: os lotes vazios ficaram.'
+    case 'apagarCasas': return sairam === 1 ? 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.' : `${casas(sairam)} apagadas. Os lotes ficam vazios até você encher os vazios do bairro.`
+    case 'apagarBairro': return 'Bairro apagado.'
+    case 'escolhas': return gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios)
+    case 'paleta': return ''
+  }
+}
+
+function contar({ gesto }: Pedido, resposta: RespostaDaCidade): void {
+  const { escolher, dizer } = useFerramentaDoBairro.getState()
+  if (!resposta.igual) {
+    if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
+    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro') escolher(null)
+  }
+  dizer(textoDoGesto(gesto, resposta))
+  for (const aviso of resposta.avisos) useToastStore.getState().push('info', aviso, undefined, { chave: `cidade-${gesto.tipo}` })
+}
+
+export interface ComoFazer extends ComoGuardar {
+  /** A resposta entrou, ou o gesto não vale mais: quem marcou algo na tela para esperar por ela limpa. */
+  readonly aoAcabar?: () => void
+}
+
+export function fazerNaCidade(gesto: GestoDoBairro, como: ComoFazer = {}): void {
+  const { map } = useMapStore.getState()
+  if (como.juntar !== undefined) {
+    // O arrasto de uma régua: só o último pedido dela vale. A conta que já corre ficou velha, e a resposta não acha dono.
+    fila = fila.filter((p) => p.como.juntar !== como.juntar)
+    if (emCurso?.como.juntar === como.juntar) emCurso = null
+  }
+  fila.push({ gesto, como, cena: map.id, numero: 0, base: map })
+  andar()
+}
+
+export const outraSemente = (): number => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000
