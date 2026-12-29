@@ -64,7 +64,7 @@ describe('RoomPanel', () => {
   })
 
   it('"Remover …" dá o nome da ficha que está numa cena de FUNDO (quem viajou), não o id', () => {
-    // A ficha da Ana foi para a Cripta: sem ela em `tokens`, sobra o id.
+    // A ficha da Ana não está em cena nenhuma (dada e desfeita com Ctrl+Z): sem chip, e nunca o id no lugar do nome.
     const viajou = player({ status: 'playing', tokenIds: ['tok-cripta'] })
     Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
     const container = document.createElement('div')
@@ -72,7 +72,7 @@ describe('RoomPanel', () => {
     const root = createRoot(container)
     try {
       act(() => root.render(<RoomPanel room={ROOM} players={[viajou]} tokens={TOKENS} tunnel={IDLE} {...handlers} />))
-      expect(abrirFicha(container, 'Ana', 'ficha').innerHTML).toContain('Remover tok-cripta')
+      expect(abrirFicha(container, 'Ana', 'ficha').innerHTML).not.toContain('tok-cripta')
       const todasAsCenas = [...TOKENS, { id: 'tok-cripta', name: 'Lanterna', sceneName: 'Cripta' }]
       act(() => root.render(<RoomPanel room={ROOM} players={[viajou]} tokens={todasAsCenas} tunnel={IDLE} {...handlers} />))
       const html = abrirFicha(container, 'Ana', 'ficha').innerHTML
