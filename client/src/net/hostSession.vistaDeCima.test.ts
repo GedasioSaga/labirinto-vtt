@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { documentoNovo } from '../documentos/biblioteca'
+import { strokeCells } from '../lib/concealBrush'
 import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
 import { gravarQuintal } from '../regras/cidade/blocoDoQuintal'
@@ -105,6 +106,12 @@ const FAMILIAS: Readonly<Record<string, Familia>> = {
   'sala com nome': lembrada((m, x, y) => sala(m, x, y, {})),
   'sala escura': lembrada((m, x, y) => sala(m, x, y, { dark: true })),
   'prédio de telhado': lembrada((m, x, y) => sala(m, x, y, { roof: true })),
+  'trecho pintado de uma zona': lembrada((m, x, y) => ({
+    ...sala(m, x, y, {}),
+    lines: [{ id: 'caminho', points: risco(x, y), closed: false, dotted: true, color: '#000000', width: 2 }],
+    drawings: [...m.drawings, buildLineDrawing('risco', { x: x - 60, y }, { x: x + 60, y }, '#886644', 6)],
+    concealZones: [{ id: 'zona', name: 'Zona', revealed: false, points: caixa(x, y, 90, 70), unveiledCells: strokeCells(risco(x, y), 100) }],
+  })),
 }
 
 /** `dela`: a altura dela no mapa. `furo`: um buraco no chão do 1º piso, em volta da isca coberta. */
@@ -147,7 +154,7 @@ const SO_COBERTAS: Readonly<Record<string, Familia>> = {
   'carimbo de fogo encostado na beirada': some((m) => ({ carimbos: [{ id: 'brasa', tipo: 'fenda-em-brasa', x: 600, y: 665, tamanho: 60, giro: 0 }] })),
   papel: some((_, x, y) => ({ documentos: [{ id: 'papel', docId: CARTA.id, lugar: { tipo: 'ponto', x, y }, depois: 'fica' }] })),
   'sala com visão própria embaixo dela': some((m) => sala(m, 600, 620, { raioDeVisao: 2 * G })),
-  'sala com fumaça embaixo dela': some((m) => ({ ...sala(m, 600, 620, {}), hazards: [{ id: 'h', kind: 'fumaca', roomIds: ['sala'] }] })),
+  'sala com fumaça embaixo dela': some((m) => ({ ...sala(m, 600, 620, {}), hazards: [{ id: 'h', kind: 'fumaca', roomIds: ['sala'] }] }), { props: [objeto('acampamento', 'fogueira', 600, 900)] }),
 }
 
 describe('hostSession: a vista de cima segue a mesma conta do chão de cada piso', () => {

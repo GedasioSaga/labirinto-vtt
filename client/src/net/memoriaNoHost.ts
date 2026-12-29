@@ -5,13 +5,12 @@
  * memória continua lá (`memoryFor`, `recordTokenMemories`…).
  */
 import type { WallLine } from '../lib/nevoa/paredesDaPortaSecreta'
-import type { DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
+import type { AberturaParaBaixo, DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
 import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
 import { foraDoChaoLivre } from '../lib/offFloor'
 import { doorStateOf, savedDoorOf, type SavedSceneMemory } from '../lib/savedTable'
-import type { BaixoNoFio } from './protocoloDaVista'
 
 /**
  * O que uma FICHA lembra de um mapa (MEMÓRIA POR FICHA): células exploradas e
@@ -149,7 +148,17 @@ export interface PlayerMemory extends SceneMemory {
    * A SACADA E O BURACO PARA OUTRA CENA (`net/vistaDoPredioNoHost.ts`), por id: a última vista de cada um, sem as fichas. Também não
    * vai para a mesa gravada.
    */
-  aberturas?: Map<string, BaixoNoFio>
+  aberturas?: Map<string, AberturaLembrada>
+}
+
+/** A última vista de uma abertura para outra cena. Só o host a tem: a cada tela a planta passa pelo corte de agora antes de ir. */
+export interface AberturaLembrada {
+  /** A abertura como era: o lugar, a altura e a cena de baixo. */
+  abertura: AberturaParaBaixo
+  /** De onde ela olhou. `null` = sem alcançar: só o fundo escuro. */
+  olho: RegionPoint | null
+  /** As salas e as paredes que caíram na abertura, como ela viu, nas medidas do andar de baixo. */
+  planta: PlanMemory
 }
 
 /** O que ela lembra do piso de baixo por ter olhado dali de cima. Só o host a tem; pela rede vai `noFio`. */

@@ -52,6 +52,17 @@ export function herdarLembrancaDeCima(minha: PlayerMemory, { deCima: dela }: Pla
   for (const comodo of dela.comodos) if (!fechadasSoAMim.has(comodo)) meu.comodos.add(comodo)
 }
 
+/**
+ * A mesma soma para a sacada e o buraco que dão em outra cena: vale a vista de quem recebe, se ela chegou a olhar dali. O que está
+ * escondido dela não passa: a lembrança é cortada a cada tela pelo que ela pode ver (`net/vistaDoPredioNoHost.ts`).
+ */
+export function herdarAberturas(minha: PlayerMemory, { aberturas: dela }: PlayerMemory): void {
+  for (const [id, vista] of dela ?? []) {
+    const jaOlhou = (minha.aberturas?.get(id)?.olho ?? null) !== null
+    if (!jaOlhou) (minha.aberturas ??= new Map()).set(id, vista)
+  }
+}
+
 const casasPorTeto = new WeakMap<readonly RegionPoint[], { grade: string; casas: readonly number[] }>()
 
 /** As casas inteiras dentro do telhado, com a régua de `forgetInside`. O telhado não muda entre um passo e outro: conta uma vez. */

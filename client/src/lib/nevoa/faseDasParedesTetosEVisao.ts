@@ -221,8 +221,13 @@ export function faseDasParedesTetosEVisao(ctx: {
     brushed &&
     zones.some((zone) => point.x >= zone.minX && point.x <= zone.maxX && point.y >= zone.minY && point.y <= zone.maxY && pointInRing(point, zone.ring)) &&
     !inConcealZone(point)
-  /** O pincel NÃO atravessa sala secreta nem teto fechado: o pedaço pintado lá dentro continua escondido pela sala. */
-  const inBrushReveal = (point: RegionPoint): boolean => noPintado(point) && !inRoomHiddenFromPlayer(point)
+  /** TERRENO ALTO: o chão de quem olha de cima passa por cima deste ponto. */
+  const cobertaDeCima = (p: RegionPoint): boolean => deCima?.cobre?.({ x: p.x, y: p.y }) === true
+  /**
+   * O pincel NÃO atravessa sala secreta nem teto fechado: o pedaço pintado lá dentro continua escondido pela sala. Nem o chão de quem
+   * olha de cima.
+   */
+  const inBrushReveal = (point: RegionPoint): boolean => noPintado(point) && !inRoomHiddenFromPlayer(point) && !cobertaDeCima(point)
   /**
    * Forma com algum trecho que o mestre não mostrou (fora do pedaço pintado, ou
    * na sala que o pincel não abre), medido no CONTORNO e no interior, não só nas
@@ -358,8 +363,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   /**
    * PINCEL DE REVELAR — as células pintadas que ele vê. Célula que outra zona
    * ativa ainda esconde fica de fora, e célula sobre sala secreta ou teto
-   * fechado também (ver `inBrushReveal`). A pintada do lado de fora do mapa não
-   * mostra nada: lá não há o que ver.
+   * fechado também (ver `inBrushReveal`), ou embaixo do chão de quem olha de
+   * cima. A pintada do lado de fora do mapa não mostra nada: lá não há o que ver.
    */
   const borda = bordaDoMapa(map)
   const shownCells = [
@@ -367,7 +372,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       zones.flatMap((zone) =>
         [...zone.unveiled].filter((key) => {
           const center = cellCenter(key)
-          return center !== null && dentroDaBorda(borda, center) && pointInRing(center, zone.ring) && !inConcealZone(center) && !inSecretRoom(center) && !inClosedRoof(center)
+          return center !== null && dentroDaBorda(borda, center) && pointInRing(center, zone.ring) && !inConcealZone(center) && !inSecretRoom(center) && !inClosedRoof(center) && !cobertaDeCima(center)
         }),
       ),
     ),
@@ -394,7 +399,6 @@ export function faseDasParedesTetosEVisao(ctx: {
    *   e FX-SEG-A); a parede escondida não segura o claro de ninguém
    *   (`authorityWalls`).
    */
-  const cobertaDeCima = (p: RegionPoint): boolean => deCima?.cobre?.({ x: p.x, y: p.y }) === true
   const darkRoomsOnLayer = regioesNaCamada.filter(
     (r) => salaEscura(r) && !r.secret && !secretRoomIds.has(r.id) && isUsablePolygon(r.points) && (deCima === null || !interiorSamples(r.points, r.points).every(cobertaDeCima)),
   )
@@ -499,12 +503,14 @@ export function faseDasParedesTetosEVisao(ctx: {
    * do DIA dela neste lugar. O raio do dono chega já no período da cena, então
    * a cheia sai pelo caminho de volta (`visaoCheiaDoDia`) e passa pelas mesmas
    * regras do raio (`radiusOf`): a Sala com raio próprio e a fumaça valem de dia também.
+   * TERRENO ALTO: quem olha de outro piso não está na fumaça que há embaixo (ou em cima) dela.
    */
   const periodoDoGrupo = viewers.map((viewer) => periodoDoRaio(viewer.visionRadius)).find((p) => p !== undefined) ?? PERIODO_PADRAO
   const tetoDaLuzDe = (token: Token): number => {
     const at = { x: token.x, y: token.y }
     const cheia = visaoCheiaDoDia(radiusByToken.get(token.id) ?? 0, periodoDoGrupo, map)
-    return TETO_DA_LUZ_EM_VISOES_DO_DIA * visionRadiusAt(map, at, roomVisionRadiusAt(at, radiusRooms, cheia))
+    const daSala = roomVisionRadiusAt(at, radiusRooms, cheia)
+    return TETO_DA_LUZ_EM_VISOES_DO_DIA * (olhoDeCima ? daSala : visionRadiusAt(map, at, daSala))
   }
   /** Olhar de UMA ficha: um anel sem escuro; com escuro, vários (`darkVision`), a luz dos objetos só até o teto dela. */
   const sightFrom = (token: Token, segments: Segment[], dark: Darkness | null): RegionPoint[][] => {

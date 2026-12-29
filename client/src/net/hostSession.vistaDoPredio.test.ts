@@ -118,6 +118,49 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(passo(em(275, DEPOIS))?.salas?.[0]?.cor).toBe(DEPOIS)
   })
 
+  it.each(['secreta', 'zona'] as const)('a sacada lembrada segue o que está aberto a cada uma agora (%s): escondido depois, sai; reaberto, volta; quem recebe a lembrança fica com o que é dela', (esconde) => {
+    const [PERTO, LONGE] = [275, 650]
+    const dentro = quadro(380, 120, 440, 180)
+    const em = (ana: number, escondida = false): HostWorld => {
+      const { open, background } = mundo('aoVivo')
+      const cripta: Region = { ...ADEGA, id: 'r-cripta', room: { shape: 'rect', name: 'Cripta' }, points: dentro, secret: escondida && esconde === 'secreta' }
+      const parede: Wall = { id: 'p-cripta', x1: 380, y1: 120, x2: 440, y2: 120, blocksLight: true, blocksMove: true, door: null, regionId: 'r-cripta' }
+      const zonas = [{ id: 'so-dela', name: 'Toca', points: quadro(380, 200, 440, 260), revealed: false }, ...(escondida && esconde === 'zona' ? [{ id: 'nova', name: 'Emboscada', points: quadro(375, 115, 445, 185), revealed: false }] : [])]
+      const toca: Region = { ...ADEGA, id: 'r-toca', room: { shape: 'rect', name: 'Toca' }, points: quadro(385, 205, 435, 255) }
+      return {
+        open: { ...open, map: { ...open.map, tokens: [ficha('ana', 'Ana', ana, 200), ficha('bia', 'Bia', LONGE, 250)] } },
+        background: background.map((s) => (s.sceneId === 's-n07' ? { ...s, map: { ...s.map, regions: [ADEGA, cripta, toca], walls: [parede], concealZones: zonas } } : s)),
+      }
+    }
+    let n = 0
+    const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => `id-${(n += 1)}` })
+    const [ana, bia] = (['ana', 'bia'] as const).map((id) => {
+      const welcome = s.handleMessage(`c-${id}`, { type: 'join', code: CODE, name: id }, em(PERTO)).outbound[0]?.msg
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, id)
+      return welcome.playerId
+    })
+    s.setSecretReveal('so-dela', [ana])
+    const telas = new Map<string, BaixoNoFio | undefined>()
+    const passo = (w: HostWorld): void => {
+      for (const { clientId, msg } of s.broadcast(w).outbound) if (msg.type === 'vista.predio') telas.set(clientId, msg.baixo?.[0])
+    }
+    const planta = (clientId: string) => [telas.get(clientId)?.lembrada, telas.get(clientId)?.salas?.length ?? 0, telas.get(clientId)?.paredes?.length ?? 0]
+    passo(em(PERTO))
+    expect([planta('c-ana'), planta('c-bia')]).toEqual([[undefined, 3, 1], [undefined, 0, 0]])
+    passo(em(LONGE))
+    expect(planta('c-ana')).toEqual([true, 3, 1])
+    passo(em(LONGE, true))
+    expect(planta('c-ana')).toEqual([true, 2, 0])
+    passo(em(LONGE))
+    expect(planta('c-ana')).toEqual([true, 3, 1])
+    // A Toca foi aberta só à Ana: a Bia fica com a lembrança dela, sem a Toca.
+    s.disconnect('c-ana')
+    expect(s.handOverPlayer(ana, bia)).not.toBeNull()
+    passo(em(LONGE))
+    expect(planta('c-bia')).toEqual([true, 2, 1])
+  })
+
   /** O que a Bia recebe pela abertura "Ao vivo", com o N07 acrescido de `extra`. */
   function pelaAbertura(extra: Partial<MapData>) {
     const base = mundo('aoVivo')

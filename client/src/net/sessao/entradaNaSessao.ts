@@ -23,7 +23,7 @@ import { normalizeName } from './utilidadesDaSessao'
 import { type PlayerMemory, restoredMemoryOf, inheritMemory } from '../memoriaNoHost'
 import { type PlanMemory } from '../../lib/fogFilter'
 import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
-import { herdarLembrancaDeCima } from './lembrancaDeCima'
+import { herdarAberturas, herdarLembrancaDeCima } from './lembrancaDeCima'
 import { MY_NOTES_MIN_INTERVAL_MS, MY_NOTES_MAX, type PersonalNote } from '../../lib/minhasNotas'
 import { personagensDoNome } from '../../lib/livros/jogadores'
 import { type Personagem } from '../../lib/personagem'
@@ -835,13 +835,10 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
     if (inherited === undefined) return
     const own = memories.get(heirId) ?? new Map<string, PlayerMemory>()
     const merged = new Map<string, PlayerMemory>()
-    // A sacada lembrada não diz de que sala veio cada pedaço: se só `fromId` descobriu alguma, as dele não passam.
-    const descobriuSozinho = [...inherited].some(([mapId, { secretRooms }]) => [...secretRooms].some((id) => own.get(mapId)?.secretRooms.has(id) === false))
     for (const [mapId, memory] of inherited) {
       const mine = own.get(mapId)
-      const aberturas = descobriuSozinho ? undefined : memory.aberturas
       if (mine === undefined) {
-        const herdada: PlayerMemory = { ...memory, aberturas, vision: [], seenRooms: new Set(memory.seenRooms), place: nextPlaceId(heirId) }
+        const herdada: PlayerMemory = { ...memory, vision: [], seenRooms: new Set(memory.seenRooms), place: nextPlaceId(heirId) }
         merged.set(mapId, herdada)
         levarPlanta(memory, herdada)
         continue
@@ -856,7 +853,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       if (asDuasEmDia) guardarPlanta(mine, somarPlantasSemAsSalas(mine.plan, memory.plan, fechadasSoAMim))
       for (const room of memory.seenRooms) if (!fechadasSoAMim.has(room)) mine.seenRooms.add(room)
       herdarLembrancaDeCima(mine, memory)
-      if (aberturas !== undefined) mine.aberturas = new Map([...aberturas, ...(mine.aberturas ?? [])])
+      herdarAberturas(mine, memory)
     }
     for (const [mapId, memory] of own) merged.set(mapId, memory)
     memories.set(heirId, merged)
