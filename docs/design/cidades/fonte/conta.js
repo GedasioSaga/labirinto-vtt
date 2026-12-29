@@ -159,5 +159,14 @@ export function criarCorreio({ aosPintores }) {
     barcos: ({ ficha, t }) => ({ barcos: dela ? barcosQueElaVe(dela.estado, ficha, t) : [] }),
   }
   // `carta` é o número da pergunta. Não pode se chamar `id`: esse é o da rua ou do bairro que o gesto criou.
-  return { atender: ({ pedido, carta, ...dados }) => ({ ...PEDIDOS[pedido](dados), carta }) }
+  // Conta que quebra também responde: sem resposta a página ficaria esperando para sempre, sem aceitar outro gesto.
+  return {
+    atender({ pedido, carta, ...dados }) {
+      try {
+        return { ...PEDIDOS[pedido](dados), carta }
+      } catch (erro) {
+        return { carta, erro: `${pedido}: ${erro.stack}` }
+      }
+    },
+  }
 }

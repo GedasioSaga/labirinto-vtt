@@ -140,9 +140,14 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     pendente = null
     mostrando = true
     const { estado } = mesa
-    conta.mostrar(estado, { versao, semQuintal: mesa.obra() !== null, querCampo: Boolean(estado.agua) && !campoPronto(estado) }, ({ largura, altura, caixas, agua, ...resto }) => {
+    conta.mostrar(estado, { versao, semQuintal: mesa.obra() !== null, querCampo: Boolean(estado.agua) && !campoPronto(estado) }, ({ largura, altura, caixas, agua, erro, ...resto }) => {
       if (minha !== estadia) return
       mostrando = false
+      if (erro) {
+        mesa.dizer('Não deu para desenhar a cidade deste jeito. Ctrl+Z traz a de antes.', 'ruim')
+        if (pendente) mostrar()
+        return
+      }
       if (agua && agua.campo) lembrarCampo(estado, agua.campo)
       veu.trocar(agua)
       rotas = resto.rotas

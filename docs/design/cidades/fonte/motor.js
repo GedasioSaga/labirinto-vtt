@@ -21,18 +21,30 @@ self.onmessage = ({ data }) => {
     versao = data.versao
     const { cena } = data
     if (cena && cena.agua) campo = cena.agua.campo ||= campo
-    if (cena) pintor.trocarCena(cena)
-    if (espera && espera.versao <= versao) {
-      const pedido = espera
-      espera = null
-      pintar(pedido)
+    try {
+      if (cena) pintor.trocarCena(cena)
+    } finally {
+      if (espera && espera.versao <= versao) {
+        const pedido = espera
+        espera = null
+        pintar(pedido)
+      }
     }
   } else if (data.versao > versao) espera = data
   else pintar(data)
 }
 
+/** Responde sempre: o pintor que parasse num azulejo ruim deixaria o mapa sem repintar para sempre. */
 async function pintar(data) {
   const pintada = versao
+  try {
+    await entregar(data, pintada)
+  } catch (erro) {
+    self.postMessage({ chave: data.chave, versao: pintada, erro: String(erro.stack) })
+  }
+}
+
+async function entregar(data, pintada) {
   const pixels = pintor.pintarAzulejo(data.nivel, data.i, data.j)
   const cobre = pintor.mascara()
   const imagem = await createImageBitmap(new ImageData(pixels, LADO_DO_AZULEJO, LADO_DO_AZULEJO))

@@ -128,11 +128,15 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     }
   }
 
-  function chegou(mao, { chave, versao: pintada, imagem, mascara }) {
+  function chegou(mao, { chave, versao: pintada, imagem, mascara, erro }) {
     mao.livre = true
     naMao.delete(chave)
     const a = guardados.get(chave)
-    if (!a || pintada < valeDesde) {
+    if (erro) {
+      console.error(erro)
+      // Fica o desenho de antes (ou o do nível de cima) até a cidade mudar ali: insistir só repetiria o erro.
+      if (a) Object.assign(a, { versao: pintada, falhou: true })
+    } else if (!a || pintada < valeDesde) {
       imagem.close()
       if (mascara) mascara.close()
     } else {
@@ -142,6 +146,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
       a.img = imagem
       a.mascara = mascara
       a.versao = pintada
+      a.falhou = false
     }
     distribuir()
     aoMudar()
@@ -165,14 +170,14 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     if (a) guardados.delete(chave)
     else {
       const l = ladoEmQuadrados(nivel)
-      a = { chave, nivel, i, j, img: null, antes: null, mascara: null, versao: 0, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
+      a = { chave, nivel, i, j, img: null, antes: null, mascara: null, versao: 0, falhou: false, precisa: valeDesde, caixa: [i * l, j * l, (i + 1) * l, (j + 1) * l], bairro: Math.floor(((i + 0.5) * l) / 51.2) + Math.floor(((j + 0.5) * l) / 51.2) * 2 }
     }
     guardados.set(chave, a)
     return a
   }
 
   function falta(a) {
-    return !a.img || a.versao < a.precisa
+    return (!a.img && !a.falhou) || a.versao < a.precisa
   }
 
   /** Os azulejos de um nível que tocam a janela (em quadrados), do meio para fora. */

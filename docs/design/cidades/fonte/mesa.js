@@ -25,7 +25,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   const passado = []
   const futuro = []
   let semente = 1
-  /** A alça que está andando e a cidade de antes dela: o arrasto inteiro é um passo só. */
+  /** A alça que está andando e a cidade de antes dela (`null` até os gestos anteriores acabarem): o arrasto inteiro é um passo só. */
   let ensaio = null
   /** A cidade que está enchendo: `{ casas, parte }`. */
   let obra = null
@@ -102,7 +102,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
       mesa.pararAObra()
       const alca = `${tipo} ${id} ${Object.keys(muda)}`
       if (ensaio && ensaio.alca !== alca) fecharEnsaio()
-      ensaio ??= { alca, antes: mesa.estado, relogio: 0, contando: false }
+      ensaio ??= abrirEnsaio(alca)
       Object.assign(ensaio, { args: [tipo, id, muda], feito: null })
       clearTimeout(ensaio.relogio)
       ensaio.relogio = setTimeout(ensaiar, ESPERA_DO_ENSAIO, ensaio)
@@ -138,14 +138,15 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
         obra = minha
         conta.comecarObra(mesa.tipo().id, outraSemente(), minha.casas)
         livre()
-        const passo = () => obra === minha && conta.passoDaObra(mesa.estado, ({ estado, parte, fim }) => {
+        const passo = () => obra === minha && conta.passoDaObra(mesa.estado, ({ estado, parte, fim, avisos }) => {
           // Parar é só não pedir o próximo bairro: fica o que já nasceu, e um desfazer traz a cidade de antes.
           if (obra !== minha) return
           mesa.estado = estado
           minha.parte = parte
           const quantas = casas(estado.casas.length)
           if (fim) obra = null
-          mesa.recado = { texto: fim ? `Pronta: ${quantas}. Ctrl+Z traz a cidade de antes.` : `Enchendo a cidade: ${quantas}...`, tom: '' }
+          if (avisos) mesa.recado = { texto: avisos.join(' '), tom: 'ruim' }
+          else mesa.recado = { texto: fim ? `Pronta: ${quantas}. Ctrl+Z traz a cidade de antes.` : `Enchendo a cidade: ${quantas}...`, tom: '' }
           avisar('cidade')
           if (fim) guardar()
           else setTimeout(passo, FOLGA_DA_OBRA)
@@ -192,9 +193,23 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     })
   }
 
+  /** O gesto de antes ainda pode estar na conta: a alça parte da cidade que ele deixar. Partindo da de agora, ela o apagava. */
+  function abrirEnsaio(alca) {
+    const este = { alca, antes: null, relogio: 0, contando: false }
+    naVez((livre) => {
+      este.antes = mesa.estado
+      livre()
+    })
+    return este
+  }
+
   /** O valor de agora da alça. Enquanto a conta responde a alça já andou: quando ela volta, conta de novo. */
   function ensaiar(este) {
     if (ensaio !== este || este.contando) return
+    if (!este.antes) {
+      este.relogio = setTimeout(ensaiar, ESPERA_DO_ENSAIO, este)
+      return
+    }
     este.contando = true
     const { args } = este
     conta.fazer(este.antes, 'mudar', args, (r) => {
@@ -238,15 +253,20 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
    */
   function fecharEnsaio() {
     if (!ensaio) return
-    const { antes, args, feito, relogio } = ensaio
+    const este = ensaio
+    const { args, feito, relogio } = este
     clearTimeout(relogio)
     ensaio = null
     naVez((livre) => {
+      const { antes } = este
       const terminar = (r) => {
         const mostrava = mesa.estado
         mesa.estado = antes
         if (r.estado !== antes) assentar(r, { texto: null })
-        else if (mostrava !== antes) avisar('cidade')
+        else {
+          if (mostrava !== antes) avisar('cidade')
+          if (r.avisos.length) mesa.dizer(r.avisos.join(' '), 'ruim')
+        }
         livre()
       }
       if (feito) terminar(feito)
@@ -254,9 +274,13 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     })
   }
 
-  /** Pede um gesto à conta. Ele parte da cidade de quando chega a vez dele, nunca de uma velha. */
+  /**
+   * Pede um gesto à conta. Ele parte da cidade de quando chega a vez dele, nunca de uma velha: por isso a cidade que está
+   * enchendo para antes, senão o bairro que nascesse durante a conta sumiria.
+   */
   function gesto(nome, args, jeito) {
     fecharEnsaio()
+    mesa.pararAObra()
     naVez((livre) => conta.fazer(mesa.estado, nome, args, (r) => {
       if (r.estado !== mesa.estado) assentar(r, jeito)
       else if (r.avisos.length) mesa.dizer(r.avisos.join(' '), 'ruim')

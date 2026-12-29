@@ -51,6 +51,10 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     const versao = novaVersao()
     conta.entrar(estado, { versao }, (r) => {
       if (minha !== visita) return
+      if (r.erro) {
+        dizer('Não deu para abrir a tela dela nesta cidade. Volte com o botão ou com Esc.')
+        return
+      }
       if (r.outroMapa || !mapa) {
         mapa = { largura: r.largura, altura: r.altura }
         PONTOS = pontosDaNevoa(Math.max(r.largura, r.altura))
@@ -88,7 +92,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
       conta.barcos({ ficha, t }, (r) => {
         if (minha !== visita) return
         perguntando = false
-        vistos = { t, barcos: r.barcos }
+        vistos = { t, barcos: r.barcos || [] }
         aoMudar()
       })
     }
@@ -108,7 +112,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     conta.olhar({ ficha, versao }, (r) => {
       if (minha !== visita) return
       olhando = false
-      receber(r, versao)
+      if (!r.erro) receber(r, versao)
       if (olharDeNovo) {
         olharDeNovo = false
         olhar()

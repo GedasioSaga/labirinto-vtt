@@ -5,6 +5,8 @@
 import { criarCorreio } from './conta.js'
 import { aplicarRemendo } from './remendo.js'
 
+const QUEBROU = 'Algo deu errado nesta conta. A cidade ficou como estava antes dela.'
+
 export function abrirPonte({ codigo, portasDosPintores, aoPintorDaPagina }) {
   const esperando = new Map()
   /** O número que o Worker deu para cada estado que a página ainda tem na mão. */
@@ -18,9 +20,9 @@ export function abrirPonte({ codigo, portasDosPintores, aoPintorDaPagina }) {
       numeros.set(estado, numero)
       return estado
     },
-    fazer: (estado, nome, args, pronto) => pedir('fazer', { de: numeros.get(estado), nome, args }, (r) => pronto({ ...r, estado: remendar(estado, r) })),
+    fazer: (estado, nome, args, pronto) => pedir('fazer', { de: numeros.get(estado), nome, args }, (r) => pronto(r.erro ? { estado, saiu: [], nasceu: [], avisos: [QUEBROU] } : { ...r, estado: remendar(estado, r) })),
     comecarObra: (tipo, semente, casas) => pedir('obra', { tipo, semente, casas }),
-    passoDaObra: (estado, pronto) => pedir('passo', { de: numeros.get(estado) }, (r) => pronto({ ...r, estado: remendar(estado, r) })),
+    passoDaObra: (estado, pronto) => pedir('passo', { de: numeros.get(estado) }, (r) => pronto(r.erro ? { estado, parte: 1, fim: true, avisos: [QUEBROU] } : { ...r, estado: remendar(estado, r) })),
     guardar: (estados) => pedir('vivos', { numeros: estados.map((e) => numeros.get(e)) }),
     mostrar: (estado, dados, pronto) => pedir('mostrar', { de: numeros.get(estado), ...dados }, pronto),
     limpar: () => pedir('limpar', {}),
@@ -50,6 +52,7 @@ export function abrirPonte({ codigo, portasDosPintores, aoPintorDaPagina }) {
   function chegou({ carta, ...r }) {
     const pronto = esperando.get(carta)
     esperando.delete(carta)
+    if (r.erro) console.error(r.erro)
     if (pronto) pronto(r)
   }
   function remendar(estado, { numero, remendo }) {
