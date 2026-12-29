@@ -158,5 +158,6 @@ export function criarCorreio({ aosPintores }) {
     /** Os barcos que passam na frente dela agora. */
     barcos: ({ ficha, t }) => ({ barcos: dela ? barcosQueElaVe(dela.estado, ficha, t) : [] }),
   }
-  return { atender: ({ pedido, id, ...dados }) => ({ id, ...PEDIDOS[pedido](dados) }) }
+  // `carta` é o número da pergunta. Não pode se chamar `id`: esse é o da rua ou do bairro que o gesto criou.
+  return { atender: ({ pedido, carta, ...dados }) => ({ ...PEDIDOS[pedido](dados), carta }) }
 }

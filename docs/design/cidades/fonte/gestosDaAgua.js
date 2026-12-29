@@ -4,10 +4,10 @@
  */
 import { caixaDosPontos, comprimento, curto, dentroDoContorno, enxugar, medirLinha, retangulosSeTocam } from './contas.js'
 import {
-  RUA_PADRAO, abrirEspaco, avisoDasPresas, cantosDaCasa, comARua, encherZona, estaAberta, grudar, lugarDaCasa, porBairro, porRua, semMudar, zonaDoGesto,
+  FOLGA_DO_MURO, RUA_PADRAO, abrirEspaco, avisoDasPresas, cantosDaCasa, comARua, encherZona, estaAberta, grudar, lugarDaCasa, porBairro, porRua, semMudar, tracosDaMuralha, zonaDoGesto,
 } from './cidade.js'
 import { aguaEm, aguaNoPonto, campoDoEstado, molhaACasa, noNivel, passarDaMoldura, tracoDaForma } from './agua.js'
-import { FEITIOS, casasDasPontes, dizerDaTravessia, linhaDoCais, linhaDoPier } from './ruas.js'
+import { FEITIOS, casasDasPontes, dizerDaTravessia, linhaDaRua, linhaDoCais, linhaDoPier } from './ruas.js'
 
 /** Com esta parte do contorno na água, o bairro novo é uma ilha nova. */
 const PARTE_DE_ILHA = 0.6
@@ -38,6 +38,10 @@ function comAForma(estado, forma) {
   const mudaram = []
   const seco = campoDoEstado(comAgua, false)
   const ruas = estado.ruas.flatMap((r) => {
+    if (r.feitio && r.feitio !== 'cais' && aguaEm(seco, ...r.p[r.p.length - 1]) < 0.5 && aguaEm(seco, ...r.p[0]) < 0.5) {
+      avisos.push(`${FEITIOS[r.feitio].nome} ficou em terra e saiu.`)
+      return []
+    }
     if (r.feitio !== 'cais') return [r]
     const p = linhaDoCais(seco, r.traco, r.largura)
     if (!p) {
@@ -64,10 +68,17 @@ function comAForma(estado, forma) {
     return false
   })
   base = { ...base, casas }
-  for (const r of mudaram) {
-    const espaco = abrirEspaco(base, r.p, r.largura / 2 + 0.15)
+  const abrir = (linha, margem) => {
+    const espaco = abrirEspaco(base, linha, margem)
     base = { ...base, casas: espaco.casas }
     saiu.push(...espaco.saiu)
+    presas.push(...espaco.presas)
+  }
+  for (const r of mudaram) abrir(r.p, r.largura / 2 + 0.15)
+  // A muralha que segue a beira foi atrás dela: abre espaço no caminho novo.
+  for (const m of estado.muralhas) {
+    const linhas = tracosDaMuralha(base, m)
+    if (JSON.stringify(linhas) !== JSON.stringify(tracosDaMuralha(estado, m))) for (const l of linhas) abrir(l, m.largura / 2 + FOLGA_DO_MURO)
   }
   const daPonte = semAsDaPonte(base)
   base = daPonte.estado
@@ -138,18 +149,33 @@ export function porRuaNaAgua(estado, traco, jeito) {
 
 /** Contornar um bairro; se quase tudo é água, nasce antes uma ilha com praia em volta e, depois das casas, um píer. */
 export function porBairroOuIlha(estado, contorno, opcoes) {
+  if (!estado.agua) return porBairro(estado, contorno, opcoes)
   const p = enxugar(contorno, 0.6)
-  if (!estado.agua || p.length < 3 || molhado(estado.agua, p) < PARTE_DE_ILHA) return porBairro(estado, contorno, opcoes)
+  if (p.length < 3 || molhado(estado.agua, p) < PARTE_DE_ILHA) return comEspacoNaRua(porBairro(estado, contorno, opcoes))
   const [x0, y0, x1, y1] = caixaDosPontos(p)
   if (x1 - x0 < 8 || y1 - y0 < 8) return porBairro(estado, contorno, opcoes)
   const ilha = comAForma(estado, { id: estado.proximo, faz: 'terra', p: p.map((v) => v.map(curto)), folga: FOLGA_DA_ILHA, beira: 'praia' })
-  const bairro = porBairro(ilha.estado, contorno, opcoes)
-  if (bairro.estado === ilha.estado) return bairro
+  const bairro = comEspacoNaRua(porBairro(ilha.estado, contorno, opcoes))
+  // Fora do mapa não cabe bairro: a terra também não fica.
+  if (bairro.estado === ilha.estado) return { ...bairro, estado }
   const pier = pierDaIlha(bairro.estado, bairro.id)
   const fim = pier ? porCais(bairro.estado, pier, { feitio: 'pier' }) : bairro
   const saiu = new Set(fim.saiu)
   const nasceu = fim === bairro ? bairro.nasceu : [...bairro.nasceu.filter((n) => !saiu.has(n)), ...fim.nasceu]
   return { estado: fim.estado, saiu: ilha.saiu, nasceu, avisos: bairro.avisos, nota: `Ilha nova com ${nasceu.length} casas e um píer. Puxe uma rua até outra ilha para ligar as duas.`, id: bairro.id }
+}
+
+/** A rua que o bairro novo abriu sozinho passa por cima de um pedaço do bairro vizinho: as casas de lá saem do caminho. */
+function comEspacoNaRua(r) {
+  let { casas } = r.estado
+  const saiu = []
+  for (const rua of r.estado.ruas) {
+    if (rua.bairro === undefined || rua.bairro !== r.id) continue
+    const espaco = abrirEspaco({ ...r.estado, casas }, linhaDaRua(rua), rua.largura / 2)
+    casas = espaco.casas
+    saiu.push(...espaco.saiu.map((c) => lugarDaCasa(c).n))
+  }
+  return saiu.length ? { ...r, estado: { ...r.estado, casas }, saiu: [...r.saiu, ...saiu] } : r
 }
 
 /** Que parte do contorno é água. */

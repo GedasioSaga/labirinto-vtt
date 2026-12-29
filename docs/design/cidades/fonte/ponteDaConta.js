@@ -45,11 +45,11 @@ export function abrirPonte({ codigo, portasDosPintores, aoPintorDaPagina }) {
   function pedir(pedido, dados, pronto) {
     ultimo += 1
     if (pronto) esperando.set(ultimo, pronto)
-    manda({ pedido, id: ultimo, ...dados })
+    manda({ pedido, carta: ultimo, ...dados })
   }
-  function chegou({ id, ...r }) {
-    const pronto = esperando.get(id)
-    esperando.delete(id)
+  function chegou({ carta, ...r }) {
+    const pronto = esperando.get(carta)
+    esperando.delete(carta)
     if (pronto) pronto(r)
   }
   function remendar(estado, { numero, remendo }) {

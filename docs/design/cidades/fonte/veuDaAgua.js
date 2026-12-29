@@ -115,8 +115,8 @@ export function criarVeuDaAgua() {
   const gl = tela.getContext('webgl2', { alpha: true, antialias: false, depth: false, failIfMajorPerformanceCaveat: true })
   const recorte = document.createElement('canvas').getContext('2d')
   let agua = null
-  let programa = gl && ligar()
   let onde = null
+  let programa = gl && ligar()
   if (gl) {
     tela.addEventListener('webglcontextlost', (e) => {
       e.preventDefault()

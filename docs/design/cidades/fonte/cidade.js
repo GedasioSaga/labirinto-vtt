@@ -50,7 +50,7 @@ export const ALCANCE_DO_GESTO = 14
 const GRUDA_NA_RUA = 2
 const FECHA_A_MURALHA = 4
 const FOLGA_DA_RUA = 0.15
-const FOLGA_DO_MURO = 1
+export const FOLGA_DO_MURO = 1
 const LARGURA_DO_BECO = 1.5
 /** A `chave` semeia as casas da rua. A do beco conta daqui para não mudar quando o bairro se refaz; a da principal vem antes. */
 const PRIMEIRA_CHAVE_DE_BECO = 10000

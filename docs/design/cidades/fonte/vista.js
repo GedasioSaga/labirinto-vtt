@@ -9,7 +9,7 @@
  */
 import { comprimento, curto, varrerContorno, varrerLinha } from './contas.js'
 import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
-import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado, itemDaMargem, rumoDoMar } from './agua.js'
+import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado } from './agua.js'
 import { naRota, portoDoEstado } from './porto.js'
 import { partesDaRua } from './ruas.js'
 
@@ -25,8 +25,8 @@ const PAREDE = -1
 const MAR = -2
 /** Até esta fundura ela ainda molha o pé. */
 const DA_PE = 0.7
-/** Mais longe que isto da beira a água é toda da mesma cor. */
-const ALCANCE_DO_RASO = 9.5
+/** Só a esta distância da beira a fundura vai medida; o resto do raso se calcula de cá, com a margem que ela viu. */
+const JUNTO_DA_BEIRA = 1.6
 
 const chaos = new WeakMap()
 
@@ -109,47 +109,34 @@ function olhar(estado, ficha, alcance) {
 }
 
 /**
- * A água dos quadrados que ela já viu. A fundura exata só vai onde a beira mais perto também já foi vista: senão o tom do
- * mar contaria que há uma ilha logo ali.
+ * A água dos quadrados que ela já viu. A fundura só vai medida colada na margem; do resto vai só que é água. Mandar a
+ * fundura do mar aberto contaria, pelo tom dele, que há uma ilha logo ali.
  */
 function aguaConhecida(estado, { campo, margem: feitas }, pisado) {
   const n = casasPorQuadrado(estado.largura, estado.altura)
   const L = estado.largura
   const margem = []
   const fundo = []
-  let algum = false
   for (const q of [...pisado].sort((a, b) => a - b)) {
     let item = feitas.get(q)
-    if (!item) feitas.set(q, (item = medirQuadrado(campo, q % L, Math.floor(q / L), n, L)))
-    if (item.molhado) algum = true
-    if (item.beira !== null && item.beira.every((b) => pisado.has(b))) margem.push(...item.numeros)
-    else if (item.molhado) {
+    if (!item) feitas.set(q, (item = medirQuadrado(campo, q % L, Math.floor(q / L), n)))
+    const { x, y, meio, numeros } = item
+    if (numeros) margem.push(...numeros)
+    else if (meio > 0) {
       const k = fundo.length
-      if (k && fundo[k - 3] === item.y && fundo[k - 1] === item.x) fundo[k - 1] += 1
-      else fundo.push(item.y, item.x, item.x + 1)
+      if (k && fundo[k - 3] === y && fundo[k - 1] === x) fundo[k - 1] += 1
+      else fundo.push(y, x, x + 1)
     }
   }
-  return algum ? { cor: estado.agua.cor, ondas: estado.agua.ondas, margem: Int16Array.from(margem), fundo: Int16Array.from(fundo) } : null
+  return margem.length + fundo.length ? { cor: estado.agua.cor, ondas: estado.agua.ondas, margem: Int16Array.from(margem), fundo: Int16Array.from(fundo) } : null
 }
 
-/** Um quadrado: se é água, e os números dele com os quadrados da beira de que eles dependem (`null` longe de qualquer beira). */
-function medirQuadrado(campo, x, y, n, L) {
+/** Um quadrado: a distância do meio dele até a margem e, colado nela, os números que vão no pacote (ver `itemDaMargem`). */
+function medirQuadrado(campo, x, y, n) {
   const meio = aguaEm(campo, x + 0.5, y + 0.5)
-  const perto = Math.abs(meio) < ALCANCE_DO_RASO
-  const beira = new Set()
-  const numeros = [x, y]
-  for (let v = 0; v < n && perto; v += 1) {
-    for (let u = 0; u < n; u += 1) {
-      const [px, py] = [x + (u + 0.5) / n, y + (v + 0.5) / n]
-      const d = aguaEm(campo, px, py)
-      const rumo = rumoDoMar(campo, px, py)
-      const [bx, by] = rumo ? [px - rumo[0] * d, py - rumo[1] * d] : [px, py]
-      beira.add(Math.floor(by) * L + Math.floor(bx))
-      numeros.push(Math.round(d * 256))
-    }
-  }
-  numeros.push(beiraEm(campo, x + 0.5, y + 0.5))
-  return { x, y, molhado: meio > 0, beira: perto && numeros.length === itemDaMargem(n) ? [...beira] : null, numeros }
+  if (Math.abs(meio) > JUNTO_DA_BEIRA) return { x, y, meio, numeros: null }
+  const ds = Array.from({ length: n * n }, (_, k) => Math.round(aguaEm(campo, x + ((k % n) + 0.5) / n, y + (Math.floor(k / n) + 0.5) / n) * 256))
+  return { x, y, meio, numeros: [x, y, ...ds, beiraEm(campo, x + 0.5, y + 0.5)] }
 }
 
 /** Os barcos que estão à vista dela neste instante; de onde vêm e para onde vão, ninguém conta. */

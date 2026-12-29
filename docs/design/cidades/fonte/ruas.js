@@ -2,7 +2,7 @@
  * AS RUAS e o que elas viram na água. A rua guarda só os pontos do mestre; ponte, balsa e píer são calculados de onde a
  * linha cruza a água, por isso mudar a costa refaz a ponte sozinha. Cais, píer e quebra-mar também são ruas, com `feitio`.
  */
-import { amostrar, cantosDoRetangulo, curto, curva, distanciaAoTrecho, enxugar, medirLinha, retangulosSeTocam, sorte } from './contas.js'
+import { amostrar, cantosDoRetangulo, comprimento, curto, curva, distanciaAoTrecho, enxugar, medirLinha, retangulosSeTocam, sorte } from './contas.js'
 import { aguaEm, campoDoEstado, noNivel, pedacoDaLinha, pelaMargem, trechosNaAgua } from './agua.js'
 
 /** Até aqui, ponte de madeira (se a rua não é larga); até ali, de pedra; mais que isso, balsa. */
@@ -130,6 +130,13 @@ function casasDaPonte(campo, rua, obra) {
   for (const lado of [1, -1]) {
     let s = ENCONTRO + 0.6
     let daVizinha = null
+    let antes = null
+    const lugarEm = (onde, w) => {
+      const [a, b] = [medida.em(onde), medida.em(onde + w)]
+      const giro = Math.atan2(b[1] - a[1], b[0] - a[0])
+      const [x, y] = [curto((a[0] + b[0]) / 2 - Math.sin(giro) * lado * afasta), curto((a[1] + b[1]) / 2 + Math.cos(giro) * lado * afasta)]
+      return [x, y, giro, cantosDoRetangulo(x, y, giro, w, CASA_DA_PONTE)]
+    }
     for (let k = 0; s + 5 < medida.total - ENCONTRO; k += 1) {
       const q = (v) => sorte(rua.chave, 97, lado, k, v)
       // De tantas em tantas casas, um vão: dali quem atravessa vê a água.
@@ -139,9 +146,13 @@ function casasDaPonte(campo, rua, obra) {
       }
       const modelo = q(0) < 0.55 ? 0 : 2
       const w = modelo ? 5 : 4
-      const [a, b] = [medida.em(s), medida.em(s + w)]
-      const rumo = Math.atan2(b[1] - a[1], b[0] - a[0])
-      const [x, y] = [curto((a[0] + b[0]) / 2 - Math.sin(rumo) * lado * afasta), curto((a[1] + b[1]) / 2 + Math.cos(rumo) * lado * afasta)]
+      // Do lado de dentro da curva os fundos se apertam: a casa anda até não encostar na de antes.
+      let [x, y, rumo, P] = lugarEm(s, w)
+      while (antes && retangulosSeTocam(P, antes) && s + w < medida.total) {
+        s += 0.3;
+        [x, y, rumo, P] = lugarEm(s, w)
+      }
+      antes = P
       s += w + 0.15
       // Casa que ficaria com o pé na terra disputaria o lugar com as do bairro.
       const naAgua = [[-w / 2, -2.5], [w / 2, -2.5], [w / 2, 2.5], [-w / 2, 2.5]].every(([u, v]) => aguaEm(campo, x + u * Math.cos(rumo) - v * Math.sin(rumo), y + u * Math.sin(rumo) + v * Math.cos(rumo)) > 0.4)
@@ -160,9 +171,25 @@ export function linhaDoCais(campo, traco, largura) {
   const [a, b] = [traco[0], traco[traco.length - 1]]
   if ([a, b].some(([x, y]) => Math.abs(aguaEm(campo, x, y)) > 14)) return null
   const linha = pelaMargem(campo, a, b, nivel, amostrar(traco, 1))
-  if (!linha || medirLinha(linha).total < 5) return null
+  if (!linha || medirLinha(linha).total < 5 || !temMargemDeVerdade(campo, linha, largura)) return null
   // Cais é obra de pedreiro: trechos retos, com quina onde a costa vira.
   return enxugar(linha, 0.9).map((p) => p.map(curto))
+}
+
+/** Mar na frente e terra atrás, no traço quase todo: num canal estreito, ou numa língua de areia, navio nenhum encosta. */
+function temMargemDeVerdade(campo, linha, largura) {
+  const medida = medirLinha(linha)
+  const f = largura / 2 + 2.2
+  let [bons, todos] = [0, 0]
+  for (let s = 1; s < medida.total - 0.5; s += 1) {
+    const [a, b] = [medida.em(s - 0.5), medida.em(s + 0.5)]
+    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+    const [nx, ny] = [(-(b[1] - a[1]) / l) * f, ((b[0] - a[0]) / l) * f]
+    const [de, ate] = [1, -1].map((lado) => aguaEm(campo, a[0] + nx * lado, a[1] + ny * lado))
+    todos += 1
+    if (Math.max(de, ate) > 0.4 && Math.min(de, ate) < -0.4) bons += 1
+  }
+  return bons >= todos * 0.92
 }
 
 /** O píer começa na terra e vai para o mar: arruma o sentido e leva o pé até a margem. */

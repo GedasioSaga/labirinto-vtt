@@ -2,19 +2,29 @@
  * A CONFERÊNCIA DA ÁGUA, por uma conta à parte da que põe as coisas: olha os traços do mestre direto, sem o campo que as
  * casas leram.
  */
-import { comprimento, medirLinha } from './contas.js'
-import { aguaNoPonto } from './agua.js'
+import { Blocos, caixaDosPontos, comprimento, distanciaAoTrecho, medirLinha } from './contas.js'
+import { aguaNoPonto, tracoDaForma } from './agua.js'
 import { linhaDaRua, partesDaRua } from './ruas.js'
 
 /** `naAgua`: casas fechadas com alguma beira na água. `ilhaSolta`: terra com casas sem caminho até a maior. `caisSolto`: cais longe da margem. */
 export function faltasDaAgua(estado, cantos) {
   const { agua } = estado
-  const naAgua = cantos.filter((P) => P.some((a, i) => {
+  const tracos = new Blocos(16)
+  for (const f of agua.formas) {
+    const linha = tracoDaForma(f)
+    linha.forEach((b, i) => tracos.por(caixaDosPontos([linha[Math.max(0, i - 1)], b], f.raio || f.folga || 0), b))
+  }
+  const naAgua = cantos.filter((P) => (longeDaBeira(P) ? false : P.some((a, i) => {
     const b = P[(i + 1) % 4]
     const n = Math.ceil(comprimento(b[0] - a[0], b[1] - a[1]) / 0.25)
     for (let k = 0; k < n; k += 1) if (aguaNoPonto(agua, a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n)) return true
     return false
-  })).length
+  }))).length
+  function longeDaBeira(P) {
+    // Quem está a mais de 9 quadrados de qualquer traço está de um lado só dele: o meio da casa responde por ela toda.
+    const [x, y] = [(P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2]
+    return !tracos.perto([x - 9, y - 9, x + 9, y + 9]).length && !aguaNoPonto(agua, x, y)
+  }
   return { naAgua, ilhaSolta: ilhasSoltas(estado, cantos), caisSolto: estado.ruas.filter((r) => r.feitio === 'cais' && !encosta(agua, r)).length }
 }
 
@@ -33,11 +43,36 @@ function encosta(agua, cais) {
   return bons >= todos * 0.85
 }
 
+/** Água ou terra no meio de cada quadrado: a mesma resposta de `aguaNoPonto`, uma linha do mapa por vez. */
+function aguaNasLinhas(agua, L, A) {
+  const molhada = new Uint8Array(L * A).fill(agua.base === 'agua' ? 1 : 0)
+  for (const f of agua.formas) {
+    const linha = tracoDaForma(f)
+    const folga = f.raio || f.folga || 0
+    const [x0, y0, x1, y1] = caixaDosPontos(linha, folga)
+    for (let j = Math.max(0, Math.floor(y0)); j <= Math.min(A - 1, y1); j += 1) {
+      const y = j + 0.5
+      const perto = folga ? linha.flatMap((b, i) => (Math.min(b[1], linha[Math.max(0, i - 1)][1]) - folga <= y && Math.max(b[1], linha[Math.max(0, i - 1)][1]) + folga >= y ? [[linha[Math.max(0, i - 1)], b]] : [])) : []
+      const cruza = f.raio ? [] : linha.flatMap((b, i) => {
+        const a = linha[i ? i - 1 : linha.length - 1]
+        return a[1] > y !== b[1] > y ? [a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1])] : []
+      })
+      for (let i = Math.max(0, Math.floor(x0)); i <= Math.min(L - 1, x1); i += 1) {
+        const x = i + 0.5
+        const dentro = cruza.filter((v) => v > x).length % 2 === 1
+        if (dentro || perto.some(([a, b]) => distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]) < folga)) molhada[j * L + i] = f.faz === 'agua' ? 1 : 0
+      }
+    }
+  }
+  return molhada
+}
+
 function ilhasSoltas(estado, cantos) {
   const { agua, largura, altura } = estado
   const [L, A] = [Math.ceil(largura), Math.ceil(altura)]
   const terra = new Int32Array(L * A)
-  for (let q = 0; q < terra.length; q += 1) terra[q] = aguaNoPonto(agua, (q % L) + 0.5, Math.floor(q / L) + 0.5) ? 0 : -1
+  const molhada = aguaNasLinhas(agua, L, A)
+  for (let q = 0; q < terra.length; q += 1) terra[q] = molhada[q] ? 0 : -1
   let quantas = 0
   for (let q = 0; q < terra.length; q += 1) {
     if (terra[q] !== -1) continue
