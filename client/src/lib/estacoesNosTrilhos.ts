@@ -5,9 +5,11 @@
 import type { MapData, RegionPoint, Trilho } from '../types/map'
 import type { Estacao } from '../types/mapa/estacoes'
 import { acompanharALinha } from '../regras/ferrovia/acompanhar'
+import { FOLGA_DA_PONTA } from '../regras/ferrovia/composicao'
 import { ALCANCE_DO_CLIQUE } from '../regras/ferrovia/estacao'
 import { linhaDoTrilho, lugarNaLinha, maisPerto, posDoS } from '../regras/ferrovia/linha'
-import { pecasDaEstacao } from '../regras/ferrovia/plataforma'
+import { daquiDoPercurso, noPercurso, percursoDoTrem } from '../regras/ferrovia/percurso'
+import { pecasDaEstacao, PLATAFORMA } from '../regras/ferrovia/plataforma'
 
 /** O mapa com estas estações; a lista vazia tira o campo, e o mapa volta a gravar como antes de haver estação. */
 export function comEstacoes(map: MapData, estacoes: Estacao[]): MapData {
@@ -25,6 +27,34 @@ export function estacaoNoClique(trilho: Trilho, ponto: RegionPoint, grid: number
   const { x, y, ang } = lugarNaLinha(linha, achou.s)
   const aDireita = (ponto.y - y) * Math.cos(ang) - (ponto.x - x) * Math.sin(ang) >= 0
   return { trilho: trilho.id, pos: posDoS(linha, achou.s), lado: aDireita ? 1 : -1 }
+}
+
+const DE_FABRICA = /^Estação ([0-9]+)$/
+
+/** O maior número mais um, e não quantas há nem o primeiro livre: apagar a Estação 2 não ressuscita o nome dela noutro lugar. */
+export function nomeDaProximaEstacao(estacoes: readonly Pick<Estacao, 'nome'>[] | undefined): string {
+  return `Estação ${1 + Math.max(0, ...(estacoes ?? []).map(({ nome }) => Number(DE_FABRICA.exec(nome.trim())?.[1] ?? 0)))}`
+}
+
+/** Mexida menor que isto (casas) é só a conta. */
+const JA_ESTA_LA = 0.05
+
+/**
+ * Para onde a estação tem de ir para a plataforma dela caber inteira na linha aberta, e a quantas casas da ponta isso fica: ali o trem para
+ * com o meio dele na marca. Na linha curta demais, o meio dela. `null` = já cabe onde está, ou a linha é uma volta.
+ */
+export function longeDaPonta(estacao: Pick<Estacao, 'trilho' | 'pos' | 'lado' | 'plataforma'>, trilhos: readonly Trilho[] | undefined, grid: number): { onde: Pick<Estacao, 'trilho' | 'pos' | 'lado'>; casas: number } | null {
+  const percurso = percursoDoTrem(trilhos, estacao.trilho, grid)
+  // O lado vai como sentido, como em `comEstacoesNosTrilhos`.
+  const aqui = percurso === null || trilhos === undefined || percurso.linha.fechada ? null : noPercurso(percurso, trilhos, { trilho: estacao.trilho, pos: estacao.pos, sentido: estacao.lado }, grid)
+  if (percurso === null || trilhos === undefined || aqui === null) return null
+  const { total } = percurso.linha
+  // Sem desenho, a estação vale pela plataforma de fábrica, como para quem espera nela.
+  const comprimento = estacao.plataforma === undefined || estacao.plataforma === 0 ? PLATAFORMA.fabrica : estacao.plataforma
+  const margem = Math.min(total / 2, (comprimento / 2 + FOLGA_DA_PONTA) * grid)
+  const s = Math.min(total - margem, Math.max(margem, aqui.s))
+  const la = Math.abs(s - aqui.s) < JA_ESTA_LA * grid ? null : daquiDoPercurso(percurso, trilhos, s, aqui.rumo, grid)
+  return la === null ? null : { onde: { trilho: la.trilho, pos: la.pos, lado: la.sentido }, casas: Math.round(Math.min(s, total - s) / grid) }
 }
 
 /** A estação cuja placa está neste ponto, num mapa de um piso só: até uma casa do meio dela. */

@@ -89,7 +89,7 @@ interface TrensState {
   aberto: string | null
   abrir: (tremId: string | null) => void
   definirPausadas: (cenas: ReadonlySet<string>) => void
-  /** Muda a marcha de um trem da cena aberta, uma para cima ou para baixo. */
+  /** Muda a marcha de um trem à mão do mestre (`cenaDoTrem`), uma para cima ou para baixo. */
   acelerar: (tremId: string) => void
   frear: (tremId: string) => void
   inverter: (tremId: string) => void
@@ -145,6 +145,17 @@ function cenasQueAndam(): CenaComTrem[] {
   const cenas = cenasDaVida()
   const olhada = ({ sceneId, map }: CenaComTrem): boolean => sceneId === aberta || map.tokens.some((t) => fichasDosJogadores.has(t.id))
   return cenas.filter((cena) => cena.map.trens !== undefined && (olhada(cena) || cena.map.trens.some(({ dentro }) => dentro !== undefined && cenas.some((la) => la.sceneId === dentro && olhada(la)))))
+}
+
+/**
+ * A cena em que está este trem que o mestre tem à mão: a aberta ou, quando ele foi para dentro do metrô, a dos trilhos. Os comandos do
+ * console valem dos dois lugares. `null` = o trem não está em nenhuma das duas.
+ */
+export function cenaDoTrem(tremId: string): CenaComTrem | null {
+  const aberta = cenaAbertaDaVida()
+  const cenas = cenasDaVida()
+  const tem = (cena: CenaComTrem, serve: (trem: Trem) => boolean): boolean => cena.map.trens?.some((t) => t.id === tremId && serve(t)) === true
+  return cenas.find((c) => c.sceneId === aberta && tem(c, () => true)) ?? cenas.find((c) => tem(c, (t) => t.dentro === aberta)) ?? null
 }
 
 /** A cena está pausada ou em batalha: nenhum trem dela anda. */
@@ -464,13 +475,15 @@ function quemMudouDeLugar(vivo: TremVivo, tokens: readonly Token[], m: Miudezas)
 }
 
 export const useTrensStore = create<TrensState>()((set, get) => {
-  const naAberta = (tremId: string, mudar: (vivo: TremVivo) => TremVivo): void => {
-    const chave = chaveDoTrem(cenaAbertaDaVida(), tremId)
+  const naMao = (tremId: string, mudar: (vivo: TremVivo) => TremVivo): void => {
+    const cena = cenaDoTrem(tremId)
+    if (cena === null) return
+    const chave = chaveDoTrem(cena.sceneId, tremId)
     const vivo = get().trens.get(chave)
     if (vivo !== undefined) set((s) => ({ trens: new Map(s.trens).set(chave, mudar(vivo)) }))
   }
   const comMarcha = (tremId: string, passo: 1 | -1): void =>
-    naAberta(tremId, (vivo) => {
+    naMao(tremId, (vivo) => {
       const marcha = Math.min(2, Math.max(0, vivo.estado.marcha + passo))
       const { espera, naEstacao } = vivo.estado
       // As portas que o mestre abriu só fecham por ele: acelerar é mandar fechar.
@@ -573,18 +586,18 @@ export const useTrensStore = create<TrensState>()((set, get) => {
     acelerar: (tremId) => comMarcha(tremId, 1),
     frear: (tremId) => comMarcha(tremId, -1),
     inverter: (tremId) =>
-      naAberta(tremId, (vivo) => {
+      naMao(tremId, (vivo) => {
         const { v, dir, marcha } = vivo.estado
         // Parado, vira na hora; andando, freia até parar e só então vira.
         return { ...vivo, estado: v > 0 ? { ...vivo.estado, invertendo: true } : { ...vivo.estado, dir: dir === 1 ? -1 : 1, espera: null, marcha }, bloqueio: v > 0 ? vivo.bloqueio : null }
       }),
-    apitar: (tremId) => tocarApito(cenaAbertaDaVida(), tremId, true),
+    apitar: (tremId) => tocarApito(cenaDoTrem(tremId)?.sceneId ?? cenaAbertaDaVida(), tremId, true),
     deixarPassar: (tremId) =>
-      naAberta(tremId, (vivo) => {
+      naMao(tremId, (vivo) => {
         if (vivo.bloqueio !== null) miudezas.get(chaveDoTrem(vivo.sceneId, tremId))?.deixados.set(vivo.bloqueio.tokenId, false)
         return { ...vivo, bloqueio: null }
       }),
-    mexerNasPortas: (tremId) => naAberta(tremId, (vivo) => ({ ...vivo, estado: comAsPortasMexidas(vivo, useMapStore.getState().map.estacoes) })),
+    mexerNasPortas: (tremId) => naMao(tremId, (vivo) => ({ ...vivo, estado: comAsPortasMexidas(vivo, cenaDoTrem(tremId)?.map.estacoes) })),
     darPasso: () => tique(false),
     pararTodos: () => tique(true),
     definirNoEditor: (agora) => {

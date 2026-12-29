@@ -24,6 +24,7 @@ import { PARTES_DO_CARRO, type PoseDoVagao } from '../../regras/ferrovia/composi
 import { passaPelaPorta } from '../../regras/ferrovia/estacao'
 import { lugarNoTunel, type CarroNaCena, type TremNaCena } from '../../regras/ferrovia/naCena'
 import { folgaDoCarro } from '../../regras/ferrovia/naFrente'
+import { naoSeguraOTrem } from '../../regras/ferrovia/plataforma'
 import { lugarLivreNoVagao, lugarNoMapa } from '../../regras/ferrovia/quemVai'
 import { forcaDoEfeito } from '../../regras/ferrovia/trem'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
@@ -350,8 +351,13 @@ export function criarTrensNaSessao(ctx: ContextoDoTrem) {
     // Do metrô, só pelo lado em que a porta abriu.
     const foraDoTrem = (casa: RegionPoint): boolean => trem.carros.every((c) => folgaDoCarro(c, { ...casa, raio }) >= 0) && passaPelaPorta(vagao, casa, trem.portas)
     // Quem está no vagão está sempre "em cima do veículo": a casa é a livre mais perto, ao lado do trem.
-    const casa = disembarkSpot(andar, { ...token, id: `trem-${token.id}` }, token, naoVe, escondidosDosJogadores(andar), (c) => foraDoTrem(c) && !cortada(token, c))
-    return casa === null || !foraDoTrem(casa) ? recusa('sem_saida') : vai(casa)
+    // Primeiro, a casa em que ela não prende o próprio trem na partida.
+    const semSegurar = (c: RegionPoint): boolean => foraDoTrem(c) && naoSeguraOTrem(map, trem, { id: token.id, x: c.x, y: c.y, size: token.size }, 'jogadora')
+    for (const serve of [semSegurar, foraDoTrem]) {
+      const casa = disembarkSpot(andar, { ...token, id: `trem-${token.id}` }, token, naoVe, escondidosDosJogadores(andar), (c) => serve(c) && !cortada(token, c))
+      if (casa !== null && serve(casa)) return vai(casa)
+    }
+    return recusa('sem_saida')
   }
 
   /** O aviso desta jogadora, ou `null`. O que o corte calou agora não conta como avisado: saindo do esconderijo, o trem ainda avisa. */

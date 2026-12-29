@@ -7,6 +7,7 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Trilho } from '../../types/mapa/ferrovia'
 import type { TipoDeVagao, Trem, Vagao } from '../../types/mapa/trens'
+import { quemAvisar } from './aviso'
 import { linhaQueOTremPede, pontasDoCarro, posicionar, sDentroDaLinha } from './composicao'
 import { alcanceDoOlhar, folgaDoCarro, quemEstaNaFrente } from './naFrente'
 import { daquiDoPercurso, lugarNoPercurso, noPercurso, percursoDoTrem, type Percurso } from './percurso'
@@ -172,5 +173,22 @@ describe('o trem nos trilhos', () => {
     const comMaisUm = [...fila, { id: 'f4', tipo: 'tanque' } as const]
     const crescer = (atras: number): string => lugarComEstesVagoes(mapa(trem('a', 100), trem('b', atras)), trem('a', 100), comMaisUm).tipo
     expect([59, 45].map(crescer)).toEqual(['ocupada', 'cabe'])
+  })
+
+  it('avisa quem ele pegaria, e não quem só tem um quarto de casa do corpo debaixo dele; os dois o fazem parar', () => {
+    const percurso = percursoDoTrem([linhaDe('reta', Array.from({ length: 201 }, (_, i) => ({ x: i * G, y: 5 * G })))], 'reta', G)
+    if (percurso === null) throw new Error('sem percurso')
+    const vagoes: Vagao[] = [{ id: 'a', tipo: 'diesel' }]
+    const andando = { ...tremParado(60 * G, 1), v: 6, marcha: 2 as const }
+    const carros = posicionar(percurso, vagoes, andando.s, 1, G)
+    const naFrente = { ...carros[0], x: 75 * G, frente: 75 * G }
+    const visto = (debaixo: number): [avisada: boolean, parou: boolean] => {
+      let y = 5 * G
+      while (folgaDoCarro(naFrente, { x: 75 * G, y, raio: G / 2 }) < -debaixo * G) y += 0.5
+      const ficha = { id: 'bia', x: 75 * G, y, raio: G / 2 }
+      const parou = quemEstaNaFrente(percurso, carros[0], 1, 1, [ficha], 30 * G, G) !== null
+      return [quemAvisar(percurso, { velocidade: 6, aviso: { antesS: 6, tremor: 40 } }, carros, andando, [ficha], G).length > 0, parou]
+    }
+    expect([visto(0.5), visto(0.24), visto(0)]).toEqual([[true, true], [false, true], [false, true]])
   })
 })
