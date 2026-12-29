@@ -5,7 +5,7 @@ import { Cortica } from '../../components/quadroDeInvestigacao/Cortica'
 import { rotuloDaCoisa } from '../../components/quadroDeInvestigacao/nomes'
 import { MARCA_TEXTO_MAX } from '../../lib/marcas'
 import type { VerbeteNaTela } from '../../net/protocolo/verbetesRevelados'
-import { alcancaAColheita } from '../../regras/colheita/alcance'
+import { alcancaNaTela } from '../../regras/colheita/alcance'
 import { QUADRO_VAZIO } from '../../regras/quadro/textos'
 import type { CartaoNaVista, CoisaNaVista } from '../../regras/quadro/vista'
 import type { MapData } from '../../types/map'
@@ -37,7 +37,7 @@ export function QuadroDaJogadora({ map, minhasFichas, usos, verbetes, caiu, conn
   const propId = quadro?.propId
   const noAlcance = useMemo(() => {
     const peca = map?.props.find(({ id }) => id === propId)
-    return map !== null && peca?.quadroNaTela === true && map.tokens.some((t) => minhasFichas.includes(t.id) && alcancaAColheita(peca, t, map))
+    return map !== null && peca?.quadroNaTela === true && map.tokens.some((t) => minhasFichas.includes(t.id) && alcancaNaTela(peca, t, map))
   }, [map, minhasFichas, propId])
 
   // Fecha quando ela SAI de perto. Só na mudança: se o mestre deixou abrir, quem manda é a conta dele.
@@ -132,7 +132,7 @@ function JanelaDoQuadro({ quadro, usos, verbetes, connection }: { quadro: Quadro
           )}
         </div>
         <footer className="qj-pe">
-          {quadro.podePrender && <PrenderBilhete connection={connection} />}
+          {quadro.podePrender && <PrenderBilhete coisas={coisas} connection={connection} />}
           <p role="status">{recado !== null && recado.n > jaLido ? textoDoRecado(recado) : ''}</p>
         </footer>
       </div>
@@ -140,12 +140,25 @@ function JanelaDoQuadro({ quadro, usos, verbetes, connection }: { quadro: Quadro
   )
 }
 
-function PrenderBilhete({ connection }: { connection: Props['connection'] }) {
+/** O texto só sai do campo quando o bilhete aparece preso: recusado, ela não escreve de novo. */
+function PrenderBilhete({ coisas, connection }: { coisas: readonly CoisaNaVista[]; connection: Props['connection'] }) {
   const campo = useId()
   const [texto, setTexto] = useState('')
+  const mandado = useRef<string | null>(null)
+  const meus = coisas.filter((coisa) => coisa.tipo === 'bilhete' && coisa.meu === true).length
+  const meusAntes = useRef(meus)
+  useEffect(() => {
+    const prendeu = meus > meusAntes.current
+    meusAntes.current = meus
+    const deAntes = mandado.current
+    if (!prendeu || deAntes === null) return
+    mandado.current = null
+    // O que ela já começou a escrever depois fica.
+    setTexto((agora) => (agora === deAntes ? '' : agora))
+  }, [meus])
   const prender = (evento: FormEvent): void => {
     evento.preventDefault()
-    if (texto.trim() !== '' && connection.prenderNoQuadro(texto.trim())) setTexto('')
+    if (texto.trim() !== '' && connection.prenderNoQuadro(texto.trim())) mandado.current = texto
   }
   return (
     <form className="qj-bilhete" onSubmit={prender}>

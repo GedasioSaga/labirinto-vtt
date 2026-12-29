@@ -59,21 +59,30 @@ const COLUNAS = [500, 320, 680, 140, 860]
 const LINHAS = [370, 60, 680]
 /** Mais longe que isto já não se encosta em nada: o primeiro lugar assim serve. */
 const LONGE = 320
+/** Mais perto que isto, o papel novo cobre o vizinho: a busca passa a valer na cortiça inteira. */
+const APERTADO = 120
+/** De quanto em quanto se procura na cortiça inteira. */
+const PASSO_DA_BUSCA = 20
 
-/** O lugar mais folgado entre as coisas dadas. Para o bilhete de uma jogadora, só as que ELA vê: o vazio de uma coisa escondida contaria dela. */
-export function vagaLivre(coisas: readonly Pick<ItemDoQuadro, 'x' | 'y'>[]): { x: number; y: number } {
-  let melhor = { x: COLUNAS[0], y: LINHAS[0] }
-  let folga = -1
-  for (const y of LINHAS) {
-    for (const x of COLUNAS) {
-      const perto = Math.min(LONGE, ...coisas.map((coisa) => Math.hypot(coisa.x - x, coisa.y - y)))
-      if (perto > folga) {
-        folga = perto
-        melhor = { x, y }
-      }
+const deAte = (de: number, ate: number): number[] => Array.from({ length: Math.floor((ate - de) / PASSO_DA_BUSCA) + 1 }, (_, i) => de + i * PASSO_DA_BUSCA)
+
+function maisFolgado(colunas: readonly number[], linhas: readonly number[], presas: readonly { x: number; y: number }[]): { x: number; y: number; folga: number } {
+  let melhor = { x: colunas[0], y: linhas[0], folga: -1 }
+  for (const y of linhas) {
+    for (const x of colunas) {
+      const folga = Math.min(LONGE, ...presas.map((presa) => Math.hypot(presa.x - x, presa.y - y)))
+      if (folga > melhor.folga) melhor = { x, y, folga }
     }
   }
   return melhor
+}
+
+/** O lugar mais folgado entre as coisas dadas. Para o bilhete de uma jogadora, só as que ELA vê: o vazio de uma coisa escondida contaria dela. */
+export function vagaLivre(coisas: readonly Pick<ItemDoQuadro, 'x' | 'y'>[]): { x: number; y: number } {
+  const presas = coisas.map(alfineteNaCortica)
+  const marcado = maisFolgado(COLUNAS, LINHAS, presas)
+  const { x, y } = marcado.folga >= APERTADO ? marcado : maisFolgado(deAte(BORDA.esquerda, BORDA.direita), deAte(BORDA.cima, BORDA.baixo), presas)
+  return { x, y }
 }
 
 /** "5 coisas, 2 reveladas". Só do mestre. */

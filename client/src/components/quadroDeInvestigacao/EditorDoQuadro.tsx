@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { escolherImagemDoItem } from '../../lib/imagemDoItem'
+import { escolherImagemDoItem, IMAGEM_DO_ITEM_GRANDE, IMAGEM_DO_ITEM_TIPO } from '../../lib/imagemDoItem'
 import { preparoLigado } from '../../lib/preparo/chave'
 import type { Verbete } from '../../lib/preparo/tipos'
 import { lerPreludioParaAFicha } from '../../lib/vigiaDosPinosLigados'
@@ -42,6 +42,14 @@ const PESSOA = 'pessoa:'
 
 type Coluna = 'coisa' | 'bilhete' | 'cartao'
 
+/** Por que a foto não entrou, e o que fazer. O limite é o da imagem de um item. */
+function porQueAFotoNaoEntrou(erro: unknown): string {
+  const motivo = erro instanceof Error ? erro.message : ''
+  if (motivo === IMAGEM_DO_ITEM_GRANDE) return 'Essa foto passa de 2 MB. Escolha uma menor.'
+  if (motivo === IMAGEM_DO_ITEM_TIPO) return 'Esse arquivo não serve de foto. Escolha um PNG, JPG, WebP ou GIF.'
+  return 'Não deu para usar essa foto. Tente de novo ou escolha outra.'
+}
+
 export function EditorDoQuadro({ propId, quadro, aoFechar }: EditorDoQuadroProps) {
   const updateProp = useMapStore((estado) => estado.updateProp)
   const naMesa = useImagemAosJogadores((estado) => estado.jogadores)
@@ -56,8 +64,9 @@ export function EditorDoQuadro({ propId, quadro, aoFechar }: EditorDoQuadroProps
   const [verComo, setVerComo] = useState(VOCE)
   const [bilhete, setBilhete] = useState('')
   const [erro, setErro] = useState<string | null>(null)
-  // O Ctrl+Z daqui não passa do que foi feito aqui: o resto do mapa está atrás da janela.
-  const passosAntes = useRef(useMapStore.getState().past.length)
+  // O Ctrl+Z daqui não passa do que foi feito aqui: o resto do mapa está atrás da janela. Conta os gestos, e não o tamanho do
+  // histórico, que para de crescer no teto.
+  const gestos = useRef({ feitos: 0, desfeitos: 0 })
 
   useEffect(() => {
     if (comPreludio) lerPreludioParaAFicha()
@@ -67,7 +76,12 @@ export function EditorDoQuadro({ propId, quadro, aoFechar }: EditorDoQuadroProps
   const mudar = (troca: (agora: QuadroDaPeca) => QuadroDaPeca, passo?: string): void => {
     const agora = useMapStore.getState().map.props.find(({ id }) => id === propId)?.quadro ?? quadroVazio()
     const novo = troca(agora)
-    if (novo !== agora) updateProp(propId, { quadro: novo }, passo)
+    if (novo === agora) return
+    const { past } = useMapStore.getState()
+    updateProp(propId, { quadro: novo }, passo)
+    // O gesto que continua o de antes (a seta segurada) é o mesmo passo do desfazer.
+    const { feitos } = gestos.current
+    gestos.current = { feitos: useMapStore.getState().past === past ? Math.max(1, feitos) : feitos + 1, desfeitos: 0 }
   }
   const prender = (nova: CoisaNova): void => {
     const id = crypto.randomUUID()
@@ -96,8 +110,8 @@ export function EditorDoQuadro({ propId, quadro, aoFechar }: EditorDoQuadroProps
     try {
       const imagem = await escolherImagemDoItem()
       if (imagem !== null) prender({ tipo: 'foto', imagem })
-    } catch {
-      setErro('Não deu para usar essa imagem. Escolha um arquivo PNG, JPG, WebP ou GIF.')
+    } catch (erroDaFoto) {
+      setErro(porQueAFotoNaoEntrou(erroDaFoto))
     }
   }
   const prenderBilhete = (): void => {
@@ -125,9 +139,14 @@ export function EditorDoQuadro({ propId, quadro, aoFechar }: EditorDoQuadroProps
     const escrevendo = evento.target instanceof HTMLInputElement || evento.target instanceof HTMLTextAreaElement
     if (escrevendo || !(evento.ctrlKey || evento.metaKey) || evento.key.toLowerCase() !== 'z') return
     evento.preventDefault()
+    const { feitos, desfeitos } = gestos.current
+    if ((evento.shiftKey ? desfeitos : feitos) === 0) return
     const { undo, redo, past } = useMapStore.getState()
     if (evento.shiftKey) redo()
-    else if (past.length > passosAntes.current) undo()
+    else undo()
+    if (useMapStore.getState().past === past) return
+    const passo = evento.shiftKey ? 1 : -1
+    gestos.current = { feitos: feitos + passo, desfeitos: desfeitos - passo }
   }
   const abrirColuna = (qual: Coluna): void => {
     setColuna(coluna === qual ? 'coisa' : qual)

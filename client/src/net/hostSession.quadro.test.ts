@@ -4,6 +4,8 @@ import { createEmptyMap } from '../lib/mapFactory'
 import { montarPreludioDaMesa } from '../lib/preparo/preludioDaMesa'
 import { reveladoVazio } from '../lib/preparo/revelado'
 import type { Verbete } from '../lib/preparo/tipos'
+import { alfineteNaCortica, vagaLivre } from '../regras/quadro/estado'
+import { COISAS_NO_QUADRO_MAX } from '../regras/quadro/leitura'
 import type { MapData, Prop, Token } from '../types/map'
 import type { ItemDoQuadro, QuadroDaPeca } from '../types/mapa/quadro'
 import { createHostSession, type HostResult } from './hostSession'
@@ -89,4 +91,12 @@ it('revelar só à Ana chega a ela na hora, com o barbante, e a Bia não recebe 
   expect(saiu[0].msg).toMatchObject({ type: 'quadro.vista', vista: { coisas: [{ id: 'b1' }, { id: 'fISCA0', imagem: 'midia:ISCA0' }], fios: [{ id: 'l1', de: 'b1', para: 'fISCA0', palavra: 'ISCA-PALAVRA' }] } })
   expect(m.fio.filter((linha) => linha.startsWith('bia ')).join('\n')).not.toMatch(ISCA)
   expect(m.fio.join('\n'), 'quem mais vê não sai nem para ela').not.toContain('vistoPor')
+})
+
+it('com o quadro cheio, cada papel novo ainda cai num lugar só dele', () => {
+  const presos: { x: number; y: number }[] = []
+  for (let i = 0; i < COISAS_NO_QUADRO_MAX; i++) presos.push(vagaLivre(presos))
+  expect(presos.map(alfineteNaCortica), 'inteiros na cortiça').toEqual(presos)
+  const folgas = presos.map((um, i) => Math.min(...presos.filter((_, j) => j !== i).map((outro) => Math.hypot(outro.x - um.x, outro.y - um.y))))
+  expect(Math.min(...folgas)).toBeGreaterThan(50)
 })

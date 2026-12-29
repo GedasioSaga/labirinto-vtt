@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
-import { alcancaAColheita } from '../../regras/colheita/alcance'
+import { alcancaNaTela } from '../../regras/colheita/alcance'
 import { NOVIDADE_NO_QUADRO, textoDaRecusaNoQuadro, textoDoExtintor } from '../../regras/quadro/textos'
 import type { MapData, Prop } from '../../types/map'
 import type { PecasDeUsoDaPagina, RecadoDaPeca } from '../conexao/pecasDeUsoNaConexao'
@@ -27,7 +27,7 @@ function encostada(map: MapData, minhas: readonly string[], marcada: (prop: Prop
   if (marcadas.length === 0) return null
   const fichas = map.tokens.filter((t) => minhas.includes(t.id))
   const perto = marcadas.flatMap((p) => {
-    const longe = Math.min(...fichas.filter((t) => alcancaAColheita(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
+    const longe = Math.min(...fichas.filter((t) => alcancaNaTela(p, t, map)).map((t) => distanciaAoObjeto(p, t)))
     return Number.isFinite(longe) ? [{ p, longe }] : []
   })
   return perto.sort((a, b) => a.longe - b.longe)[0]?.p ?? null
