@@ -26,6 +26,8 @@ const DE_RISCAR = ['bairro', 'rua', 'muralha', 'agua', 'cais']
 const TERRA = '#8fae6b'
 /** A água anda a 30 quadros por segundo: mais que isso ninguém nota, e a página fica livre para o resto. */
 const ESPERA_DA_AGUA = 33
+/** Enchendo a cidade, o mapa mostra os bairros novos neste ritmo: a cada um, desenhar levava três vezes o tempo de construir. */
+const RITMO_DA_OBRA = 700
 
 export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, aoRiscar, aoMostrar }) {
   const ctx = canvas.getContext('2d', { alpha: false })
@@ -44,6 +46,9 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   /** A troca de cena à espera da vez, e quantas vezes a vista mudou (resposta de outra vista não vale). */
   let pendente = null
   let mostrando = false
+  /** Quando a última cena chegou e o relógio da seguinte, que durante a obra espera um pouco. */
+  let mostrou = 0
+  let proxima = 0
   let estadia = 0
   let mouse = null
   let arrasto = null
@@ -129,7 +134,11 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (vendo !== 'mestre') return
     previa = null
     pendente = { efeito }
-    if (!mostrando) mostrar()
+    clearTimeout(proxima)
+    if (mostrando) return
+    const falta = mesa.obra() === null ? 0 : mostrou + RITMO_DA_OBRA - performance.now()
+    if (falta > 0) proxima = setTimeout(mostrar, falta)
+    else mostrar()
   }
 
   /** Pede à conta a cena da cidade de agora. Uma por vez: gestos seguidos viram uma troca só. */
@@ -143,9 +152,10 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     conta.mostrar(estado, { versao, semQuintal: mesa.obra() !== null, querCampo: Boolean(estado.agua) && !campoPronto(estado) }, ({ largura, altura, caixas, agua, erro, ...resto }) => {
       if (minha !== estadia) return
       mostrando = false
+      mostrou = performance.now()
       if (erro) {
         mesa.dizer('Não deu para desenhar a cidade deste jeito. Ctrl+Z traz a de antes.', 'ruim')
-        if (pendente) mostrar()
+        if (pendente) trocarCidade(pendente.efeito)
         return
       }
       if (agua && agua.campo) lembrarCampo(estado, agua.campo)
@@ -160,7 +170,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
         inteira(true)
       }
       azulejos.trocarCena(mapa, outroMapa ? null : caixas, semMovimento.matches && efeito ? { ...efeito, dura: 0 } : efeito, versao)
-      if (pendente) mostrar()
+      if (pendente) trocarCidade(pendente.efeito)
       aoMostrar()
       if (toque && estado === mesa.estado) {
         const p = toque
@@ -183,6 +193,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     estadia += 1
     pendente = null
     mostrando = false
+    clearTimeout(proxima)
     azulejos.limpar()
     veu.trocar(null)
     rotas = []
