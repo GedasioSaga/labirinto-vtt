@@ -83,6 +83,8 @@ export interface LinhaNova extends TextosDaLinha {
   autor?: AutorDaAcao
   /** Só quem se acerta sozinho a cada gravação diz (`sozinha`); a do jogador vem do pedido dele (`causaDeAgora`). */
   causa?: CausaDaLinha
+  /** Nenhum jogador a recebe (`LinhaDoRegistro.soDoMestre`). */
+  soDoMestre?: true
 }
 
 /** A cena com a ordem nova e a linha no registro; `turnosRev` sobe. */
@@ -100,6 +102,7 @@ function linhaDaCena(cena: BatalhaDaCena, turnos: TurnosDaCena, linha: LinhaNova
     rodada: turnos.rodada,
     autor,
     ...(causa === undefined ? {} : { causa }),
+    ...(linha.soDoMestre === true ? { soDoMestre: linha.soDoMestre } : {}),
     tipo: linha.tipo,
     ...textosNoTeto(linha),
     envolve: { tokenIds: linha.tokenIds ?? [], personagemIds: linha.personagemIds ?? [] },

@@ -23,10 +23,19 @@
   pointer-events: none;
   transition: opacity 220ms var(--lb-gr-ease-out, cubic-bezier(0.23, 1, 0.32, 1));
 }
+/* A caixa no pé cobriria a ficha que caiu: ela vai para o alto (`lugarDaQueda.ts`). */
+.bt-quedas[data-lugar='centro'][data-onde='alto'] { align-content: start; }
 /* A caixa REAÇÃO de outra ficha dele mora no pé: a pergunta sobe para o alto e as duas ficam à vista. */
 :root:has(.pp-batalha-reacao, .bt-reacao-no-centro > .bt-reacao) .bt-quedas[data-lugar='centro'] { align-content: start; }
 .bt-quedas[data-lugar='centro'][data-palco='sim'] { opacity: 0; transition-duration: 160ms; }
 .bt-quedas[data-lugar='centro'] > .bt-queda { width: min(440px, 100%); pointer-events: auto; }
+/* Com mais de uma técnica elas ficam lado a lado: a caixa baixa deixa a ficha à vista numa tela de 768. O que passar do mapa
+   rola por dentro, com o título e o Cair sempre à vista. */
+.bt-quedas[data-lugar='centro'] > .bt-queda[data-varias] {
+  width: min(860px, 100%);
+  max-height: calc(100dvh - var(--pp-faixa-fundo, 96px) - var(--pp-chao, 12px) - 84px);
+  grid-template-rows: auto minmax(0, 1fr);
+}
 .bt-quedas[data-lugar='centro'][data-palco='sim'] > .bt-queda { pointer-events: none; }
 
 .bt-queda {
@@ -52,7 +61,9 @@
   overflow-wrap: anywhere;
 }
 .bt-queda__nome { margin: 0; font-size: var(--lb-font-size-md); font-weight: 700; overflow-wrap: anywhere; }
-.bt-queda__tecnica { display: grid; gap: 8px; justify-items: start; padding-top: 10px; border-top: 1px solid var(--lb-color-line-strong); }
+.bt-queda__tecnicas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px 24px; min-height: 0; overflow-y: auto; }
+/* O Ativar no pé de cada coluna: lado a lado, os botões ficam na mesma linha. */
+.bt-queda__tecnica { display: grid; grid-template-rows: auto 1fr; gap: 8px; justify-items: start; align-items: start; padding-top: 10px; border-top: 1px solid var(--lb-color-line-strong); }
 
 .bt-queda__linhas { display: grid; gap: 6px; margin: 0; }
 .bt-queda__linha { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 10px; font-size: var(--lb-font-size-md); line-height: 1.35; }

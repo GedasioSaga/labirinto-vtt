@@ -1,7 +1,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
-import { lerCss, lerPlayerCss, px, regraBase, variaveis } from './cssDoJogador.testkit'
+import { lerCss, lerPlayerCss, px, regraBase, regraNaMidia, variaveis } from './cssDoJogador.testkit'
 import { JogoDeMesaNaTela, type AcoesDoJogoDeMesa } from './JogoDeMesaNaTela'
 import { FOLGA_DA_PILHA_PX, subidasDaPilha, type CaixaDaPilha } from './pilhaDoPe'
 import { PlayerSecretCheckCard } from './PlayerSecretCheckCard'
@@ -14,6 +14,11 @@ import { PlayerTradeCard } from './PlayerTradeCard'
 
 const REACAO_ABERTA = ':has(.pp-batalha-reacao, .dbb-jogador-reacao)'
 const NA_BATALHA = ':has(.pp-batalha-faixa)'
+/** D33 (29/12/2026): em tela baixa quem espera fica lado a lado, em vez de empilhar. */
+const TELA_BAIXA = '(min-width: 900px) and (max-height: 820px)'
+const ALGUEM_ESPERA = ':has(.pp-troca, .pp-note--secret, .pp-jogo-de-mesa-cartoes > .pp-pe__linha, .pp-jogo-de-mesa-cartoes > .pp-notice)'
+/** O d20 da caixa: a linha dele não encolhe abaixo disto. */
+const LADO_DO_D20_PX = 72
 const LINHA = '.pp-pe__linha'
 /** Quem espera: o cartão, o que a folha procura para reservar o lugar dele, e o elemento que vira a linha de uma altura só. */
 const ESPERAM = [
@@ -50,6 +55,9 @@ describe('o rodapé da jogadora', () => {
         const caso = `${largura} x ${altura}, painel ${painel}, ${relogio ? 'com' : 'sem'} relógio, ${quantos} esperando`
         const esperam = ESPERAM.slice(0, quantos)
         const v = new Map([...daTela, ...regraBase(crono, ':root'), ...esperam.flatMap(({ aceso }) => [...regraBase(rodape, `body:has(${aceso})`)])])
+        const baixa = altura <= 820
+        if (baixa) for (const seletor of ['body', ...esperam.map(({ aceso }) => `body:has(${aceso})`), ...(quantos > 0 ? [`body${ALGUEM_ESPERA}`] : [])]) for (const [nome, valor] of regraNaMidia(rodape, TELA_BAIXA, seletor)) v.set(nome, valor)
+        for (const [nome, valor] of v) v.set(nome, valor.replaceAll('100vw', `${largura}px`).replaceAll('50vw', `${largura / 2}px`))
         v.set('--pp-painel-ocupa', `${painel}px`)
         v.set('--pp-faixa-fundo', `${FUNDO_DA_FAIXA_PX}px`)
         const naTela = (valor: string | undefined, cem: number) => px(valor?.replaceAll('100%', `${cem}px`).replaceAll('50%', `${cem / 2}px`), v)
@@ -71,21 +79,30 @@ describe('o rodapé da jogadora', () => {
 
         const meio = largura / 2 + painel / 2
         const linhas = esperam.map(({ cartao, daLinha }): CaixaDaPilha => {
-          const casa = regraBase(rodape, `body${REACAO_ABERTA} ${cartao}`)
-          expect(naTela(casa.get('left'), largura), caso).toBe(meio)
+          const casa = new Map([...regraBase(rodape, `body${REACAO_ABERTA} ${cartao}`), ...(baixa ? regraNaMidia(rodape, TELA_BAIXA, `body${REACAO_ABERTA} ${cartao}`) : [])])
+          const centro = naTela(casa.get('left'), largura)
+          if (!baixa || quantos === 1) expect(centro, caso).toBe(meio)
           const metade = naTela(casa.get('width'), largura) / 2
-          return { esquerda: meio - metade, direita: meio + metade, base: naTela(casa.get('bottom'), altura), altura: px(regraBase(rodape, `body${REACAO_ABERTA} ${daLinha}`).get('height'), v) }
+          // Dentro do mapa à vista: nem no painel, nem na coluna de pedra da direita.
+          expect([centro - metade >= painel, centro + metade <= largura], caso).toEqual([true, true])
+          return { esquerda: centro - metade, direita: centro + metade, base: naTela(casa.get('bottom'), altura), altura: px(regraBase(rodape, `body${REACAO_ABERTA} ${daLinha}`).get('height'), v) }
         })
         const reacao: CaixaDaPilha = { esquerda: meio - 292, direita: meio + 292, base: naTela(daReacao.get('bottom'), altura), altura: naTela(daReacao.get('max-height'), altura) + SOMBRA_DA_REACAO_PX, fixa: true }
         // Cheia, a caixa ainda tem lugar para o dado, as escolhas e o pé dela.
-        expect(reacao.altura, caso).toBeGreaterThan(280)
+        expect(reacao.altura, caso).toBeGreaterThan(baixa ? 340 : 280)
 
         // Quem espera pode vir antes na lista: a REAÇÃO fica na casa dela, e os outros sobem.
         const caixas = [...linhas, reacao]
         const subidas = subidasDaPilha(caixas)
         expect(subidas.at(-1), caso).toBe(0)
-        const postas = caixas.map((c, i) => ({ pe: c.base + subidas[i], topo: c.base + subidas[i] + c.altura })).sort((a, b) => a.pe - b.pe)
-        for (const [i, posta] of postas.slice(1).entries()) expect(posta.pe - postas[i].topo, caso).toBeGreaterThanOrEqual(FOLGA_DA_PILHA_PX)
+        const postas = caixas.map((c, i) => ({ ...c, pe: c.base + subidas[i], topo: c.base + subidas[i] + c.altura })).sort((a, b) => a.pe - b.pe)
+        for (const [i, posta] of postas.entries()) {
+          for (const outra of postas.slice(0, i)) {
+            const aoLado = Math.max(posta.esquerda - outra.direita, outra.esquerda - posta.direita)
+            expect(Math.max(aoLado, posta.pe - outra.topo), caso).toBeGreaterThanOrEqual(FOLGA_DA_PILHA_PX - 0.01)
+          }
+        }
+        if (baixa) expect(new Set(postas.slice(1).map(({ pe }) => pe)).size, caso).toBe(Math.min(quantos, 1))
         const topoDoBotao = naTela(doBotao.get('bottom'), altura) + px('var(--lb-control-touch)', v)
         expect(postas[0].pe, caso).toBeGreaterThanOrEqual(topoDoBotao)
         expect(postas.at(-1)?.topo, caso).toBeLessThanOrEqual(altura - (relogio ? topoDoRelogio + placa : FUNDO_DA_FAIXA_PX))
@@ -96,6 +113,31 @@ describe('o rodapé da jogadora', () => {
       const topoDaMesa = altura - px(daMesa.get('bottom'), v) - 187 - px(daMesa.get('max-height')?.replaceAll('100dvh', `${altura}px`), v)
       expect(topoDaMesa, `${largura} x ${altura}, a mesa acima da oferta`).toBeGreaterThanOrEqual(300)
     }
+    // O d20 cabe inteiro: sem altura para tudo, rola a caixa, não a linha dele.
+    expect(px(regraBase(player, '.pp-batalha-reacao > .bt-reacao > .bt-reacao__linha').get('min-height'))).toBeGreaterThan(LADO_DO_D20_PX)
+
+    // D33: sem a REAÇÃO, em tela baixa, o teste secreto fica ao lado da troca e da mesa, e acaba antes do relógio.
+    const [troca, , secreto] = ESPERAM
+    for (const painel of [0, 340]) {
+      const v = new Map([...daTela, ...regraNaMidia(rodape, TELA_BAIXA, 'body:has(.pp-note--secret):has(.pp-troca, .pp-jogo-de-mesa-cartoes > .pp-pe__linha)'), ['--pp-faixa-fundo', '207px'], ['--pp-crono-fundo', '300px']])
+      for (const [nome, valor] of v) v.set(nome, valor.replaceAll('100vw', '1366px').replaceAll('50vw', '683px'))
+      v.set('--pp-painel-ocupa', `${painel}px`)
+      const [daTroca, doTeste] = [troca, secreto].map(({ cartao }) => {
+        const casa = regraNaMidia(rodape, TELA_BAIXA, `html body ${cartao}`)
+        // O recado mede o conteúdo (`content-box`): o respiro de 14 px e o filete de cada lado somam por fora.
+        return { centro: px(casa.get('left'), v), metade: (px(casa.get('width'), v) + 30) / 2 }
+      })
+      expect(doTeste.centro - doTeste.metade - (daTroca.centro + daTroca.metade), `painel ${painel}`).toBeCloseTo(8)
+      expect([daTroca.metade, daTroca.centro - daTroca.metade > painel, doTeste.centro + doTeste.metade < 1366], `painel ${painel}`).toEqual([210, true, true])
+      const casa = regraBase(player, '.pp-note--secret')
+      const respiroComFilete = 26
+      expect(768 - px(casa.get('bottom'), v) - respiroComFilete - px(casa.get('max-height')?.replaceAll('100%', '768px'), v), `painel ${painel}, o alto do teste`).toBeGreaterThanOrEqual(300)
+    }
+    // Com o relógio, o recado do mestre abre no meio pela folha do cronômetro, carregada depois: a coluna do par tem de pesar mais.
+    const doRecado = 'html:has(.crono-pilha) .pp-note'
+    const peso = (seletor: string): number => (seletor.match(/\.[\w-]+/g) ?? []).length * 100 + (seletor.match(/(?:^|\s)[a-z]+/g) ?? []).length
+    expect(regraBase(crono, doRecado).get('left')).toBeDefined()
+    for (const { cartao } of [troca, secreto]) expect(peso(`html body ${cartao}`), cartao).toBeGreaterThan(peso(doRecado))
     // "O convite foi recusado." mora dentro da caixa da mesa, que já sobe: subindo de novo, saía pelo alto dela, cortado.
     expect(regraBase(player, '.pp-jogo-de-mesa-cartoes > .pp-notice').get('translate')).toBe('none')
   })

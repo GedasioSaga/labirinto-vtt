@@ -53,6 +53,8 @@ const TAMPOS: Readonly<Partial<Record<TipoMobilia, Tampo>>> = {
   // A serra e o cabo da banca ocupam do meio para a direita; na B, o esquadro e a tábua.
   bancaDeCarpinteiro: tampo('bancada', 0.03, 0.07, 0.35, 0.74),
   bancaDeCarpinteiroB: tampo('bancada', 0.03, 0.07, 0.24, 0.74),
+  // Os aparelhos embutidos enchem o fundo; a faixa da frente é a tábua do operador (29/12/2026).
+  bancadaDeRadio: tampo('bancada', 0.03, 0.42, 0.97, 0.97),
   // A tábua de cima e um dedo da frente: o que está em pé nela cobre a ponta das lombadas e dos potes.
   estanteDeLivros: tampo('estante', 0.03, 0.02, 0.97, 0.66, { jaTem: { x1: 0.17, y1: 0.12, x2: 0.3, y2: 0.44 } }),
   prateleiraDeDeposito: tampo('estante', 0.03, 0.02, 0.97, 0.56),
@@ -80,7 +82,7 @@ const JA_VEM_CHEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'gaveteiroDeBoticario', 'armarioVitrine', 'armarioDeFerro', 'aparadorDeBaixela', 'comoda', 'comodaComEspelho', 'tvComRack', 'altar',
   'altarRedondo', 'lavatorioComJarro', 'pedestalComLivro', 'mesaDeEscritorio', 'mesaDeInterrogatorio', 'balcaoDeAtendimento', 'gaveteiroDeArquivo',
   'armarioDeEvidencias', 'balcaoComCaixa', 'mesaDeCirurgia', 'carrinhoDeEmergencia', 'armarioDeRemedios',
-  'mesaDeLuz', 'estanteDeReagentes', 'armarioDeInflamaveis',
+  'mesaDeLuz', 'estanteDeReagentes', 'armarioDeInflamaveis', 'mesaDeMapas', 'consoleDeControle', 'estanteDeRolos',
 ])
 
 /** O tampo livre do móvel, ou `undefined` (não tem tampo, ou já vem com coisas desenhadas). */

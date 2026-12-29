@@ -740,6 +740,10 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
 
   return {
     colocar(prop, tela) {
+      // O mestre trocou o tipo de uma peça com luz (o radar virou antena, a luminária virou chafariz): a luz da peça de antes sai já. O objeto
+      // continua no mapa, e o `podar` não a tiraria.
+      const temLuzPropria = ehLuminoso(prop.mobilia) && !ehMovelQueMexe(prop.mobilia)
+      if (!temLuzPropria) luzes.remover(prop.id)
       // O chafariz tem água, não chama (e o que era fogueira e virou chafariz leva a chama embora).
       if (ehChafariz(prop.mobilia)) {
         remover(prop.id)
@@ -772,11 +776,10 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       }
       removerQueMexe(prop.id)
       // As luzes que andam e o letreiro não têm chama.
-      if (ehLuminoso(prop.mobilia)) {
+      if (temLuzPropria) {
         remover(prop.id)
         return luzes.colocar(prop, agora(), parada, sobeNaTela(prop, tela.vistaDosMoveis))
       }
-      luzes.remover(prop.id)
       const forma = chamaDoMovel(prop)
       if (forma === null || !Number.isFinite(prop.x) || !Number.isFinite(prop.y)) {
         remover(prop.id)

@@ -7,6 +7,7 @@ import { CASA_INTEIRA } from './modelos/casaInteira'
 import { DEPOSITO, LOJA, TAVERNA } from './modelos/comercio'
 import { HOSPITAL } from './modelos/hospital'
 import { CELA, DELEGACIA } from './modelos/misterio'
+import { SALA_DE_RADIO } from './modelos/salaDeRadio'
 import { ESCRITORIO, FERRARIA, TEMPLO } from './modelos/trabalho'
 
 /**
@@ -87,8 +88,9 @@ export type OndeFica =
    * com o lado comprido ao longo da parede dela; `cobre` (0 a 1) é quanto da fundura do tapete fica embaixo dela, e o
    * resto sai pela frente (ausente = `COBRE_DO_TAPETE`). Divide casa só com ela e com as que ficam junto ou defronte
    * dela; é posto depois de todas e, sem a outra, não entra (nunca solto no chão). Só peça de chão (`ehDeChao`).
+   * `guardaOLugar`: entra na vez dela na lista, e o que vem depois não pisa o tapete. Sem isto, na sala cheia sobra pouco chão para ele.
    */
-  | { readonly em: 'sob'; readonly de: string; readonly cobre?: number }
+  | { readonly em: 'sob'; readonly de: string; readonly cobre?: number; readonly guardaOLugar?: true }
 
 /**
  * Quantas peças entram por cômodo: `min` sempre (se couberem), mais uma a cada `porCasas` casas de chão do cômodo, até
@@ -147,6 +149,8 @@ export interface PecaDoModelo {
    * enfermaria). Ausente = uma cama por parede, e numa zona da Casa inteira no meio da parede dela (`arranjo.ts`).
    */
   readonly emFila?: boolean
+  /** Só da peça de parede que se usa ou se lê de frente (o radar, o arquivo): nada entra na frente dela. Ausente = basta alcançar um dos lados. */
+  readonly frenteLivre?: true
 }
 
 /**
@@ -315,6 +319,8 @@ export interface ModeloDeInterior {
    * e quem a arruma é `casaInteira.ts`. Fica fora de `MODELOS_DE_INTERIOR` (os cartões e os testes dos 12).
    */
   readonly casaInteira?: boolean
+  /** A mesa que não coube na conferência leva as cadeiras dela (`semCadeiraPerdida`, em `naFace.ts`). */
+  readonly cadeiraSaiComAMesa?: true
   /** As arrumações do salão da variante de base (`VarianteDoInterior.arrumacao`). */
   readonly arrumacao?: readonly ArrumacaoDoSalao[]
   /** As arrumações da sala de estar da variante de base (`VarianteDoInterior.arrumacaoDaSala`). */
@@ -332,7 +338,7 @@ export interface ModeloDeInterior {
 }
 
 /**
- * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2), o Hospital (28/12/2026) e os 3 anexos da casa grande (P4b
+ * Os modelos, na ordem dos cartões: os 12 da primeira leva (I2), a Sala de rádio (29/12/2026), o Hospital (28/12/2026) e os 3 anexos da casa grande (P4b
  * da parte 5: Estábulo, Paiol e Quintal). Os dados moram em `modelos/`.
  */
 export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
@@ -347,6 +353,7 @@ export const MODELOS_DE_INTERIOR: readonly ModeloDeInterior[] = [
   DELEGACIA,
   CELA,
   TEMPLO,
+  SALA_DE_RADIO,
   HOSPITAL,
   DEPOSITO,
   ESTABULO,

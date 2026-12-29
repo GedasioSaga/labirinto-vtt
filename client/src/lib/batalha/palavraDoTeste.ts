@@ -25,7 +25,8 @@ const PALAVRAS_DO_TESTE: Readonly<Record<OrigemDoTeste, PalavrasPorLado>> = {
   requisito: dosDoisLados(['Passou', 'Falhou']),
   disputa: { quemUsa: ['Venceu', 'Perdeu'], alvo: RESISTIU },
   anular: dosDoisLados(['Anulou', 'Não anulou']),
-  dePe: dosDoisLados(['Fica de pé', 'Não aguentou']),
+  // "Passou/Falhou", como no registro: com "qualquer uma" das condições, quem falha o dado ainda pode ficar de pé pagando.
+  dePe: dosDoisLados(['Passou', 'Falhou']),
   outro: dosDoisLados(['Passou', 'Não passou']),
 }
 

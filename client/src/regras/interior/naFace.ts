@@ -283,3 +283,28 @@ export function conferirNoMundo(grade: GradeDaSala, pecas: readonly PecaPosta[],
   })
   return { pecas: aceitas.filter((p) => p !== null), recusadas }
 }
+
+/** O fim do id da cadeira que veio com a mesa (`cadeirasEmVolta`, em `conjunto.ts`). */
+const DA_CADEIRA = ':cadeira'
+
+/** Do meio da cadeira até a beira da mesa, em pixels. */
+function ateAMesa(cadeira: RetanguloGirado, mesa: RetanguloGirado): number {
+  const a = (mesa.giro * Math.PI) / 180
+  const [dx, dy] = [cadeira.x - mesa.x, cadeira.y - mesa.y]
+  const aoLongo = Math.abs(dx * Math.cos(a) + dy * Math.sin(a)) - mesa.largura / 2
+  const aFrente = Math.abs(dy * Math.cos(a) - dx * Math.sin(a)) - mesa.altura / 2
+  return Math.hypot(Math.max(0, aoLongo), Math.max(0, aFrente))
+}
+
+/**
+ * A mesa que a conferência tirou leva as cadeiras dela (29/12/2026): sozinhas no meio da sala, elas olhavam para o nada. A
+ * cadeira é da mesa mais perto entre as da mesma peça do modelo, a que ficou ou a que saiu.
+ */
+export function semCadeiraPerdida({ pecas, recusadas }: { readonly pecas: readonly PecaPosta[]; readonly recusadas: readonly PecaPosta[] }): PecaPosta[] {
+  return pecas.filter((p) => {
+    if (!p.peca.endsWith(DA_CADEIRA)) return true
+    const mesa = p.peca.slice(0, -DA_CADEIRA.length)
+    const maisPerto = (lista: readonly PecaPosta[]): number => Math.min(Number.POSITIVE_INFINITY, ...lista.filter((m) => m.peca === mesa).map((m) => ateAMesa(p, m)))
+    return maisPerto(pecas) <= maisPerto(recusadas)
+  })
+}

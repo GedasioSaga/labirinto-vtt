@@ -228,6 +228,8 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   tirarSelo: pula(DO_MESTRE),
   tirarSelosPeloUso: pula('usar o item fora da batalha: a luta de teste só usa item dentro dela'),
   renomearSelos: pula('renomear condições: só o catálogo do mestre'),
+  selosComARegraDeAntes: pula('editar condições: só o catálogo do mestre'),
+  atualizarSelosDaCondicao: pula('editar condições: só o catálogo do mestre'),
   passiva: SEMPRE,
   evoluir: pula('evoluir: o custo é digitado na tela, o robô não evolui'),
   motivoDoEvoluir: MOTOR,

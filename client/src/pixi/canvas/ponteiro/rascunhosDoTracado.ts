@@ -104,7 +104,7 @@ export interface ContextoDosRascunhos {
   readonly tokenDragDistanceRenderer: ReturnType<typeof createMeasurementIndicatorRenderer>
   readonly usaTracadoPontoAPonto: (tool: DrawingTool) => boolean
   readonly vertexMagnetTolerance: () => number
-  readonly vizinhasDoContorno: (pontos: readonly Point[], fechado: boolean, soltos: readonly Point[]) => PontaQueCresce[]
+  readonly vizinhasDoContorno: (pontos: readonly Point[], fechado: boolean, cliques: readonly Point[], soltos: readonly Point[]) => PontaQueCresce[]
 }
 
 export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
@@ -338,7 +338,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       return
     }
 
-    addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, fechado, wallKind), ctx.vizinhasDoContorno(pontos, fechado, soltos))
+    addWalls(buildFreeWallsFromPoints(() => crypto.randomUUID(), pontos, fechado, wallKind), ctx.vizinhasDoContorno(pontos, fechado, ctx.gesto.regionDraftPoints, soltos))
     ctx.gesto.regionDraftPoints = []
     ctx.draftGraphics.clear()
     ctx.esconderPontaPuxada()
@@ -384,7 +384,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (!isValidFreeRoomDraft(points)) return
     const wallIds = points.map(() => crypto.randomUUID())
     const result = buildFreeRoomFromPoints(crypto.randomUUID(), wallIds, points, roomFillColor, regionFillPattern)
-    ctx.addRoomWithNesting(result, ctx.vizinhasDoContorno(points, true, ctx.gesto.regionDraftSoltos))
+    ctx.addRoomWithNesting(result, ctx.vizinhasDoContorno(points, true, ctx.gesto.regionDraftPoints, ctx.gesto.regionDraftSoltos))
     // Traçado fechado = gesto terminado, volta para Selecionar. As outras
     // Salas são um arrasto só (soltar o botão já termina, e o próximo
     // arrasto é outra sala); esta tem um FIM explícito — Enter ou duplo
@@ -568,8 +568,9 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
       return
     }
     const encostar = (linha: Point[]): Point[] => ctx.pontasDaLinhaLivre(linha, soltos)
-    const { pontos, fechado } = tracadoDaSalaLivre(cursor === null ? pontosClicados : [...pontosClicados, cursor], roomFreeKind, roomFreeRounded, encostar)
-    drawRegionDraft(ctx.draftGraphics, pontosClicados, cursor, { modo: roomFreeKind, arredondar: roomFreeRounded, encostar }, ctx.vizinhasDoContorno(pontos, fechado, soltos))
+    const cantos = cursor === null ? pontosClicados : [...pontosClicados, cursor]
+    const { pontos, fechado } = tracadoDaSalaLivre(cantos, roomFreeKind, roomFreeRounded, encostar)
+    drawRegionDraft(ctx.draftGraphics, pontosClicados, cursor, { modo: roomFreeKind, arredondar: roomFreeRounded, encostar }, ctx.vizinhasDoContorno(pontos, fechado, cantos, soltos))
   }
 
   /** O traçado de parede que termina a menos de uma fresta do começo quer fechar (28/12/2026). */

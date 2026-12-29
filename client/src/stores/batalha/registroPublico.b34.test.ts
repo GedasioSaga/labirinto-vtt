@@ -11,12 +11,12 @@ import { mecanicaDoModeloNovo } from '../../lib/batalha/mecanica/modelos'
 import type { PecaResiste } from '../../lib/batalha/mecanica/pecas'
 import { REGISTRO_TEXTO_MAX, registroParaJogador } from '../../lib/batalha/registro'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../../lib/batalha/requisitos/modelo'
-import { combatentesIniciais, type AutorDaAcao } from '../../lib/batalha/turnos'
-import { brakka, comAPeleDePedra, comAs, passivaComGatilho, rosa, SISTEMA_DO_LABORATORIO, tecnica } from '../../lib/laboratorio/personas.testkit'
-import type { CartaoDaFicha, Personagem } from '../../lib/personagem'
+import { combatentesIniciais, turnosVazios, type AutorDaAcao } from '../../lib/batalha/turnos'
+import { brakka, comAPeleDePedra, comAs, comDano, formaMontada, passivaComGatilho, rosa, SISTEMA_DO_LABORATORIO, tecnica } from '../../lib/laboratorio/personas.testkit'
+import { novoCartao, type CartaoDaFicha, type Personagem } from '../../lib/personagem'
 import { lutadoresDe } from '../../lib/treino/fichasDeTreino.testkit'
-import { criarMesaEmMemoria } from '../../lib/treino/mesaEmMemoria'
-import { criarBatalhaStore } from '../batalhaFabrica'
+import { criarMesaEmMemoria, type MesaEmMemoria } from '../../lib/treino/mesaEmMemoria'
+import { criarBatalhaStore, type BatalhaDaCena } from '../batalhaFabrica'
 
 const CENA = 'cena_do_registro'
 const MESTRE: AutorDaAcao = { tipo: 'mestre' }
@@ -38,6 +38,16 @@ const queAcumula = (dono: Personagem, nome: string): Personagem => {
   const muro = tecnica(MURO, dono, (bloqueio) => ({ ...bloqueio, custos: [] }), 'bloqueio')
   const acumulador: AcumuladorDaFicha = { v: VERSAO_DO_ACUMULADOR, id: `acu_${dono.id}`, nome, maximo: 5, sobe: [{ quando: 'apanha', quanto: 1, se: { em: 'corpo' }, porRodada: 1 }], desce: [], ganho: { ganho: 'nada' } }
   return comAs(dono, [{ ...muro, acumulador: { ...acumulador } }])
+}
+
+/** A forma que dura duas vezes dele e pega quem está em volta, e a técnica que gasta duas do acumulador (cheio no começo). */
+const queMudaEGasta = (dono: Personagem): Personagem => {
+  const acumulador: AcumuladorDaFicha = { v: VERSAO_DO_ACUMULADOR, id: 'acu_da_vez', nome: 'Couraça', maximo: 5, inicial: 3, sobe: [], desce: [], ganho: { ganho: 'dano', cada: 10 }, bonusPor: 'gasto' }
+  const requisitos = { v: 1, usar: { todos: [{ id: 'req_da_vez', tipo: 'contador', acumulador: { id: acumulador.id, nome: acumulador.nome }, nivel: 2, gasta: true }] } }
+  const descarga = { ...tecnica('Descarga', dono, (golpe) => ({ ...golpe, custos: [], alvo: { ...golpe.alvo, alcance: 12 }, dano: comDano(golpe, DANO) })), id: 'cartao_descarga', requisitos }
+  const urso = { ...formaMontada('Urso', dono, { dura: 2, aoLigar: { casas: 10, quem: 'inimigos', condicao: { nome: 'Amedrontado', turnos: 2 } }, aoAcabar: { casas: 10, quem: 'inimigos', dano: 1 } }), id: 'cartao_urso' }
+  const comTudo = comAs(dono, [descarga, { ...novoCartao('Couraça'), acumulador: { ...acumulador } }])
+  return { ...comTudo, abas: { ...comTudo.abas, transformacoes: [urso] } }
 }
 
 /** Como o golpe da Rosa fecha: na hora (com Surpresa), o alvo passa, reage com a técnica dele, ou ninguém responde até a virada. */
@@ -85,11 +95,43 @@ function linhas(alvos: readonly Personagem[], { fichasAVista = 'soAsDela', tecni
 
   const { registro } = cena()
   const doGolpe = registro.find((linha) => linha.tipo === 'golpe' || linha.tipo === 'habilidade')
+  const recorte = comoElaLe(registro, mesa, fichasAVista)
+  return { doMestre: doGolpe?.texto ?? '', dela: recorte.find((linha) => linha.id === doGolpe?.id)?.texto ?? '', tudoDoMestre: juntas(registro), tudoDela: juntas(recorte) }
+}
+
+const juntas = (todas: readonly { texto: string }[]): string => todas.map((linha) => linha.texto).join('\n')
+
+/** O registro como a jogadora o recebe: ela vê todas as fichas no mapa e lê só as de jogador (ou todas, na Arena). */
+function comoElaLe(registro: BatalhaDaCena['registro'], mesa: MesaEmMemoria, fichasAVista: 'soAsDela' | 'todas' = 'soAsDela') {
   const fichas = mesa.personagens()
   const visiveis = fichas.filter((ficha) => fichasAVista === 'todas' || ficha.tipo === 'jogador').map((ficha) => ficha.id)
-  const recorte = registroParaJogador(registro, { playerId: 'jog_bia', minhaVez: true, tokensNoRecorte: new Set(tokens.map((token) => token.id)), personagensVisiveis: new Set(visiveis), npcs: new Set(fichas.filter((ficha) => ficha.tipo === 'npc').map((ficha) => ficha.id)) })
-  const juntas = (todas: readonly { texto: string }[]): string => todas.map((linha) => linha.texto).join('\n')
-  return { doMestre: doGolpe?.texto ?? '', dela: recorte.find((linha) => linha.id === doGolpe?.id)?.texto ?? '', tudoDoMestre: juntas(registro), tudoDela: juntas(recorte) }
+  return registroParaJogador(registro, { playerId: 'jog_bia', minhaVez: true, tokensNoRecorte: new Set(mesa.tokens().map((token) => token.id)), personagensVisiveis: new Set(visiveis), npcs: new Set(fichas.filter((ficha) => ficha.tipo === 'npc').map((ficha) => ficha.id)) })
+}
+
+/** Quem age é o `dono`: liga a forma, usa a técnica duas vezes (na 2ª falta acumulador, e o mestre força) e a forma acaba sozinha; ligada de novo, ele a desfaz. */
+function naVezDele(dono: Personagem): { doMestre: string; dela: string } {
+  const mesa = criarMesaEmMemoria(SISTEMA_DO_LABORATORIO, lutadoresDe([{ ficha: queMudaEGasta(dono), lado: 'a' }, { ficha: { ...rosa.ficha, tipo: 'jogador' }, lado: 'b' }]), undefined, false, undefined, {})
+  const loja = criarBatalhaStore(mesa, { rolarD20: () => 10, outraBatalhaLigada: () => false })
+  const tokens = mesa.tokens()
+  loja.getState().ligar(CENA, {}, { combatentes: combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id))), regras: null, desempate: 'd20' })
+  const turnos = () => loja.getState().cenas[CENA]?.turnos ?? turnosVazios()
+  const [dele, daRosa] = [dono.nome, 'Rosa'].map((nome) => turnos().cartas.find((carta) => carta.nome === nome))
+  const agir = (pedido: PedidoDeAcao): void => {
+    for (let i = 0; turnos().vez !== dele?.id && i < 3; i += 1) loja.getState().passarVez(CENA)
+    const vez = { cartaId: dele?.id ?? '', rodada: turnos().rodada }
+    expect(loja.getState().agir(CENA, MESTRE, vez, pedido) || loja.getState().motivoDoAgir(CENA, MESTRE, vez, pedido)).toBe(true)
+  }
+  const mudar: PedidoDeAcao = { tipo: 'transformar', cartaoId: 'cartao_urso', acao: 'livre', trocarImagem: false }
+  const descarga = { tipo: 'habilidade', cartaoId: 'cartao_descarga', custo: null, acao: null, armaId: null, alvos: [{ tokenId: daRosa?.tokenId ?? '', dano: DANO }], surpresa: true, perfurante: false } satisfies PedidoDeAcao
+  agir(mudar)
+  agir(descarga)
+  loja.getState().passarVez(CENA)
+  agir({ ...descarga, forcarRequisitos: true })
+  for (let i = 0; i < 4; i += 1) loja.getState().passarVez(CENA)
+  agir(mudar)
+  agir({ tipo: 'destransformar', cartaoId: 'cartao_urso' })
+  const registro = loja.getState().cenas[CENA]?.registro ?? []
+  return { doMestre: juntas(registro), dela: juntas(comoElaLe(registro, mesa)) }
 }
 
 describe('B34: o registro diz o que aconteceu, e cada um lê os nomes das fichas que são dele', () => {
@@ -104,11 +146,11 @@ describe('B34: o registro diz o que aconteceu, e cada um lê os nomes das fichas
     expect(linhas([queAnula(jogadora('Lia'))]).dela).toContain(CORPO)
   })
 
-  it('a forma que o golpe liga e a passiva que pergunta: a forma aparece, a passiva não', () => {
+  it('a forma que o golpe liga e a passiva que pergunta: ela lê que a forma mudou, e a passiva não aparece', () => {
     const daPele = linhas([comAPeleDePedra(npc('Vulto'))])
     expect(daPele.doMestre).toContain('Pele de Pedra: Pedra ligou')
-    expect(daPele.dela).toContain('Pedra ligou')
-    expect(daPele.dela).not.toContain('Pele de Pedra')
+    expect(daPele.dela).toContain('mudou de forma')
+    expect(daPele.dela).not.toContain('Pedra')
 
     const daPergunta = linhas([quePergunta(npc('Vulto'))])
     expect(daPergunta.doMestre).toContain('Alerta do Vulto pergunta: Ativar?')
@@ -162,5 +204,14 @@ describe('B34: o registro diz o que aconteceu, e cada um lê os nomes das fichas
     const osDois = linhas([queAcumula(npc('Vulto'), 'Couraça'), queAcumula(jogadora('Lia'), 'Fôlego')])
     expect(osDois.doMestre).toMatch(/ \(Couraça \+1 .*; Fôlego \+1 .*\)$/)
     expect(osDois.dela).toMatch(/[^;] \(Fôlego \+1 [^;]*\)$/)
+  })
+
+  it('na vez do NPC, ela lê o que ele fez sem o nome da forma nem do acumulador; na do jogador, tudo', () => {
+    const { doMestre, dela } = naVezDele(npc('Vulto'))
+    for (const trecho of ['ativa Urso', 'gastou Couraça 2 (+20)', '(o mestre forçou: faltava Couraça', 'Urso: falta 1 vez', 'Urso acabou', 'desfaz Urso']) expect(doMestre).toContain(trecho)
+    for (const trecho of ['Vulto mudou de forma (sem gastar ação) · a forma (ao ligar): Amedrontado em Rosa', '(o mestre forçou)', 'a forma: falta 1 vez', 'a forma acabou · a forma (ao acabar): 1 de dano em Rosa', 'Vulto desfaz a forma (ação livre)']) expect(dela).toContain(trecho)
+    expect(dela).not.toMatch(/Urso|Couraça| {2}| $/m)
+    const daJogadora = naVezDele(jogadora('Lia'))
+    expect(daJogadora.dela).toBe(daJogadora.doMestre)
   })
 })

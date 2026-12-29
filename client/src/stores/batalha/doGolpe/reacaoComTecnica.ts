@@ -19,21 +19,21 @@ import { chavesDoDono, itemQueATecnicaGasta, mecanicaDoCartao, reacaoAMaoDe, reb
 import { contaDaVolta, motivoDaReacaoComTecnica, motivoDasSaidasTiradas, MOTIVO_FICHA_SEM_PERSONAGEM, quantoVolta, reagirComTecnica, type PedidoDeTecnica } from '../../../lib/batalha/reacaoComTecnica'
 import { pegadaDaFicha } from '../../../lib/batalha/area'
 import { tecnicaPorId } from '../../../lib/batalha/leituraDaFicha'
-import { ajustesDaCura, rolarComVantagem, rolarODadoDaEsquiva } from '../../../lib/batalha/reacao'
+import { ajustesDaCura, curaQueCabe, rolarComVantagem, rolarODadoDaEsquiva } from '../../../lib/batalha/reacao'
 import { comAsNotas, novoIdDeLinha, type Reversao } from '../../../lib/batalha/registro'
 import { contraGanhoAgora, type AutorDaAcao, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import type { VezEsperada } from '../../../lib/batalha/ponte'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../../lib/batalha/requisitos/montar'
-import { motivoDoPortao, portaoDosRequisitos, type ResultadoDoPortao } from '../../../lib/batalha/requisitos/portao'
+import { motivoDoPortao, notaPublicaDoPortao, portaoDosRequisitos, type ResultadoDoPortao } from '../../../lib/batalha/requisitos/portao'
 import type { Personagem } from '../../../lib/personagem'
 import { saidasNoToken } from '../saidasNoToken'
 import type { BatalhaDaCena } from '../tipos'
 import { MESTRE, type LinhaNova, comMudanca, type EfeitoNovo, comEfeitos, quemNaFicha, personagemDoTokenNa, nomeDoTokenNa, linhaAtualizada, partesDosLembretes } from '../cena'
 import { mexerNaFicha, gastarConsumivelNaMesa, reversaoDaFicha } from '../naMesa'
-import { gastarOsRequisitos, notaDaLinha } from '../gastosDosRequisitos'
+import { gastarOsRequisitos, notaDaLinha, trechosDaNota } from '../gastosDosRequisitos'
 import { comOSelado } from '../selos'
-import { acertoComMarca, acertoComOsCortes, danoNoAlvo, notaDosCortes, novoIdDaMarca, saidasDoDano } from './acertoNoAlvo'
+import { acertoComMarca, acertoComOsCortes, danoNoAlvo, efeitosDaCura, notaDosCortes, novoIdDaMarca, saidasDoDano } from './acertoNoAlvo'
 import { comGolpe, comOsSaltosParados, comOsSaltosQueParam } from './listaDeGolpes'
 import type { BaseDoGolpe } from './base'
 
@@ -226,6 +226,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     }
     // REQUISITOS D: os gastos dos requisitos que valem, depois do custo e nesta linha (o Desfazer devolve; o rastro conta o SP).
     let notaDosRequisitos = doPortao.tipo === 'passa' ? doPortao.nota : null
+    const segredosDaNota: TrechoDaFicha[] = doPortao.tipo === 'passa' ? trechosDaNota(personagem, [{ texto: doPortao.nota, publico: notaPublicaDoPortao(doPortao) }]) : []
     if (doPortao.tipo === 'passa') {
       const gastos = gastarOsRequisitos(mesa, sceneKey, personagemId, reageTokenId, novos, doPortao.gastos, autor)
       if (gastos === 'recusada') {
@@ -235,6 +236,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       partes.push(...gastos.partes)
       novos = gastos.turnos
       notaDosRequisitos = notaDaLinha(gastos.texto, notaDosRequisitos)
+      segredosDaNota.push(...trechosDaNota(personagem, [gastos]))
     }
     // FRENTE A (25/11/2026): a técnica que gasta item (o Kit Médico) tira da mochila de quem reage, como no golpe
     // (`gastarConsumivelNaMesa`): o registro diz o mesmo que a mochila, e o Desfazer da linha devolve. O
@@ -385,6 +387,9 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       // F2 (fatia E, Recuperação de forças): 20% do dano que chegava volta em vida (até o máximo); só o mestre usa (ele confirmou o fogo ou a explosão).
       // CURA REDUZIDA (25/11/2026): cortada pelos selos de quem reage, e a linha diz o corte.
       const cura = curaComOsSelos(feita.cura ?? 0, novos.selos, reageTokenId)
+      // O que cabe na vida de quem reage AGORA (depois do dano deste golpe), lido antes de gravar.
+      const quemReageAgora = mesa.personagens().find((candidato) => candidato.id === personagemId)
+      const coube = quemReageAgora === undefined ? 0 : curaQueCabe(quemReageAgora, sistema, cura)
       const curou = cura <= 0 ? null : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDaCura(atual, sistemaDaMesa, cura), quem)
       if (curou === 'recusada') {
         recusarAcao(sceneKey, cena, partes, autor)
@@ -392,6 +397,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
       }
       if (curou !== null) {
         partes.push(...reversaoDaFicha(personagemId, curou))
+        efeitos.push(...efeitosDaCura(reageTokenId, coube))
         textoDoRebate += ` · come o golpe e cura ${cura}${notaDosSelosNaCura(novos.selos, reageTokenId)} (o mestre confirmou: fogo ou explosão)`
         // Rework das condições (E3, sair ao receber cura): a vida que voltou tira o que sai com cura.
         const saiuComACura = saidasNoToken(novos, reageTokenId, { tipo: 'cura' }, nomeDoTokenNa(novos, personagens))
@@ -441,7 +447,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     const comOGolpe = { ...atual, registro: comOsSaltosParados(linhaAtualizada(atual.registro, golpe.linhaId, textosDoGolpe(golpeFeito, nomeDoToken), []), turnos.golpes, golpeFeito, nomeDoToken) }
     const quemReage = por === undefined ? textoDaReacaoComTecnica(depois, nomeDoToken) : `${nomeDoToken(por)} reage com ${depois.tecnica?.nome ?? 'técnica'} por ${nomeDoToken(depois.tokenId)}: o golpe não pega`
     const doFim = textoDoItem + (notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`)
-    const textos = comAsNotas(textosComOsTrechos(quemReage + textoDoRebate + doFim, trechosDoRebate), rastreado.notas)
+    const textos = comAsNotas(textosComOsTrechos(quemReage + textoDoRebate + doFim, [...trechosDoRebate, ...segredosDaNota]), rastreado.notas)
     gravarCena(sceneKey, {
       ...comMudanca(comOGolpe, novos, { id: linhaId, tipo: 'reacao', ...textos, autor, tokenIds: [...new Set([reageTokenId, depois.tokenId, golpe.atacanteTokenId])], reversao: { tipo: 'composta', partes } }),
       efeitos: comEfeitos(atual.efeitos, efeitos),

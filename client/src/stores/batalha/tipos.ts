@@ -25,6 +25,7 @@ import type { AcaoDaMira, AlcanceDaMira } from '../../lib/batalha/golpe'
 import type { RegrasDaBatalha } from '../../lib/batalha/regrasDoCampo'
 import type { AcoesExtras, AutorDaAcao, CartaDaOrdem, Desempate, DuracaoDaExtra } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
+import type { CondicaoPropria } from '../../types/map'
 
 /** O que a fábrica recebe de fora (molde de `DependenciasDaBatalhaDBT`). */
 export interface DependenciasDaBatalha {
@@ -279,6 +280,13 @@ export interface BatalhaState {
    * editor chama de volta com os dois trocados). Devolve quantos selos trocaram.
    */
   renomearSelos: (de: string, para: string) => number
+  /**
+   * B36: quantos selos em campo, em toda batalha ligada, ainda têm a regra de antes da condição criada `versoes[0]`.
+   * `versoes` = as versões dela que o editor lembra, da mais nova (a que vale) à mais velha.
+   */
+  selosComARegraDeAntes: (versoes: readonly CondicaoPropria[]) => number
+  /** B36: esses selos passam a valer a regra de agora (`lib/batalha/regraNovaNoSelo.ts`), numa linha "selo" por cena, só do mestre, com Desfazer. Devolve quantos. */
+  atualizarSelosDaCondicao: (versoes: readonly CondicaoPropria[]) => number
 
   // ---- Tipos de habilidade F3: passivas (o mestre chama direto, por qualquer ficha; o jogador pela ponte, só as dele) ----
   /**

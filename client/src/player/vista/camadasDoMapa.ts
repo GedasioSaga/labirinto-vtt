@@ -170,8 +170,8 @@ export function criarCamadasDoMapa(
     const comLuzes = distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto).map(({ no, itens }) => ({ no, andares: andaresDaLuz(itens, vistaDosMoveis) }))
     const porCima = new Set(comLuzes.flatMap(({ andares }) => andares.slice(1).flat()))
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('props'), deObjeto)) {
-      // Com as sombras novas, o tapete sai antes e a sombra do pé entra entre ele e o resto (`pixi/sombra/moveisComTapete.ts`).
-      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, porCima.size === 0 ? itens : itens.filter((p) => !porCima.has(p)), pintar)
+      // A sombra do pé entra entre o tapete e o resto, e a imagem do mestre, logo acima da peça dela (`pixi/sombra/moveisComTapete.ts`).
+      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, porCima.size === 0 ? itens : itens.filter((p) => !porCima.has(p)), pintar, vistaDosMoveis)
     }
     // Fogueira que sai da visão (ou da camada visível) leva a chama junto.
     for (const { no, andares } of comLuzes) desenhadas += sincronizarPorAndar(scene.chamasPorNo.de(no), no, andares, { tela, pintar })
@@ -181,7 +181,7 @@ export function criarCamadasDoMapa(
     const contagem: PropLooksCount = { images: 0, labels: 0 }
     distribuir(doChao, pares.map((par) => par.imagem), deObjeto).forEach(({ itens }, i) => {
       const { imagem, rotulo } = pares[i]
-      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa)
+      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa, scene.sombras.lugarDaImagem)
       contagem.images += feito.images
       contagem.labels += feito.labels
     })

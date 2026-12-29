@@ -3,8 +3,8 @@ import { ALTURA_DO_GAVETEIRO, CROMADO, GRAFITE, naMedida, PAPEL_BRANCO, PASTA_AZ
 import { ESCURO_NEUTRO } from '../apoioDaPericia'
 import { levada, porNoLugar, type Lugar } from '../apoioDosCaixotes'
 import { liso } from '../apoioDosLivrosEPapeis'
-import { G, type ContextoDoMovel } from '../contexto'
-import { caixa, type Ponto } from '../formas'
+import { G, materialDaPeca, type ContextoDoMovel } from '../contexto'
+import { capsula, caixa, type Ponto } from '../formas'
 import { porArquivo } from '../gaveteiroDeArquivo'
 import type { Cena } from '../motor'
 import type { VersoesDesenhadas } from '.'
@@ -31,6 +31,8 @@ function porGaveta(c: ContextoDoMovel, cena: Cena, lugar: Lugar, m: number, comp
   por(caixa(-m, comprimento - 2.2, m, comprimento, 0.6), c.m.metal, { tabua: 0, bisel: 0.7, contorno: 0.26, metal: 0.3, semente: sem + 24 })
   por(caixa(-4.6, comprimento - 0.2, 4.6, comprimento + 1.2, 0.5), CROMADO, { tabua: 0, bisel: 0.4, contorno: 0.24, semente: sem + 25 })
 }
+
+const DE_MADEIRA = materialDaPeca('nogueira')
 
 const comArquivo = (pegada: Ponto, desenhar: (c: ContextoDoMovel, cena: Cena, a: number, b: number) => void): VersoesDesenhadas[string] => (c, cena) => {
   cena.corDoPiso = ESCURO_NEUTRO
@@ -59,5 +61,14 @@ export const versoesDoGaveteiroDeArquivo = {
     cena.partes.push(c.peca(caixa(-LARGURA / 2 + 1, -b + FUNDO - 2.4, LARGURA / 2 - 1, -b + FUNDO + 0.4, 0.4), liso(GRAFITE), { ...RENTE, contorno: 0.2, semente: 38 }))
     porGaveta(c, cena, { x: 1.6, y: -b + FUNDO - 1, ang: -0.2 }, LARGURA / 2 - 1.4, 25, 50)
     porPasta(c, cena, { x: 7, y: 19, ang: 0.5, a: 6.6, b: 4.8, cor: PASTA_VERDE, sem: 90 })
+  }),
+  // O de escritório antigo (29/12/2026): o mesmo corpo, de madeira, com um mapa enrolado e uma pasta em cima.
+  deMadeira: comArquivo([0.5 * G, 0.65 * G], (c, cena, a, b) => {
+    porArquivo({ ...c, m: { ...c.m, metal: DE_MADEIRA } }, cena, [-a, a], [-b, b - 2], 1)
+    porPasta(c, cena, { x: 0.6, y: 5, ang: -0.1, a: 8, b: 5.4, cor: PASTA_PARDA, sem: 40 })
+    cena.partes.push(
+      c.peca(capsula(-7.6, -7, 7.8, -9.4, 2.4), liso(PAPEL_BRANCO), { tabua: 0, bisel: 1.6, contorno: 0.3, semente: 46, projeta: SOB_A_FOLHA }),
+      c.peca(caixa(-1.2, -10.8, 1, -5.6, 0.6), liso(PASTA_AZUL), { ...RENTE, contorno: 0.24, semente: 47 }),
+    )
   }),
 } as const satisfies VersoesDesenhadas

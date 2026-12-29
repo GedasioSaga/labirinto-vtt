@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
+import { selosEmPilulas, type SeloDeUmaPilula } from '../../lib/batalha/selosDaMesmaPilula'
 import type { TurnosDaCena } from '../../lib/batalha/turnos'
 import type { EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
 import type { ResolverDeImagem } from '../../lib/midia'
@@ -89,17 +90,17 @@ export function formasDoRecorte(tokens: readonly Token[] | undefined): FormasVis
   return formas
 }
 
+/** Os selos de uma ficha como o mapa os desenha: uma marca por efeito (D33: as partes do Cansaço do Overload são uma). */
+const marcasDosSelos = (selos: readonly SeloDeUmaPilula[]): SeloNaFicha[] =>
+  selosEmPilulas(selos).map(({ nome, turnos, natureza }) => (natureza === undefined ? { nome, turnos } : { nome, turnos, natureza }))
+
 /** Mestre: os selos de cada ficha da ordem, na ordem em que foram postos. */
 export function selosNasFichasDoMestre(turnos: TurnosDaCena | undefined): SelosNasFichas | null {
   const selos = turnos?.selos
   if (selos === undefined || selos.length === 0) return null
-  const porFicha = new Map<string, SeloNaFicha[]>()
-  for (const selo of selos) {
-    const lista = porFicha.get(selo.tokenId) ?? []
-    lista.push(selo.natureza === undefined ? { nome: selo.nome, turnos: selo.turnos } : { nome: selo.nome, turnos: selo.turnos, natureza: selo.natureza })
-    porFicha.set(selo.tokenId, lista)
-  }
-  return porFicha
+  const porFicha = new Map<string, SeloDeUmaPilula[]>()
+  for (const selo of selos) porFicha.set(selo.tokenId, [...(porFicha.get(selo.tokenId) ?? []), selo])
+  return new Map([...porFicha].map(([tokenId, dela]) => [tokenId, marcasDosSelos(dela)]))
 }
 
 /** Jogador: os selos que vieram nas cartas (Q5: também de NPC); a carta extra repete os do token, conta uma vez. */
@@ -108,10 +109,7 @@ export function selosNasFichasDoJogador(estado: EstadoParaJogador | null | undef
   const porFicha = new Map<string, SeloNaFicha[]>()
   for (const carta of estado.cartas) {
     if (carta.selos === undefined || carta.selos.length === 0 || porFicha.has(carta.tokenId)) continue
-    porFicha.set(
-      carta.tokenId,
-      carta.selos.map((selo) => (selo.natureza === undefined ? { nome: selo.nome, turnos: selo.turnos } : { nome: selo.nome, turnos: selo.turnos, natureza: selo.natureza })),
-    )
+    porFicha.set(carta.tokenId, marcasDosSelos(carta.selos))
   }
   return porFicha.size === 0 ? null : porFicha
 }

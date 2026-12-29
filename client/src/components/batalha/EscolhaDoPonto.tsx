@@ -53,6 +53,12 @@ export function EscolhaDoPonto({ deQuemAge, alvos, alcance, raio, ponto, onEscol
   const distancia = (casa: Casa): number => distanciaEntreFichas(deQuemAge, pegadaDaCasa(casa))
   const alcanca = (casa: Casa): boolean => alcance === undefined || distancia(casa) <= alcance
   const dentroDaGrade = (casa: Casa): boolean => casa.col >= inicio.col && casa.col < inicio.col + largura && casa.row >= inicio.row && casa.row < inicio.row + largura
+  // A casa também se escolhe clicando no mapa: o cursor do teclado vai junto, para as setas seguirem dali.
+  const [pontoVisto, setPontoVisto] = useState(ponto)
+  if (ponto !== pontoVisto) {
+    setPontoVisto(ponto)
+    if (ponto !== null && dentroDaGrade(ponto)) setCursor(ponto)
+  }
 
   const teclar = (evento: KeyboardEvent<HTMLDivElement>) => {
     const passo = SETAS[evento.key]
@@ -90,7 +96,7 @@ export function EscolhaDoPonto({ deQuemAge, alvos, alcance, raio, ponto, onEscol
 
   return (
     <fieldset className="bt-escolha bt-ponto">
-      <legend>Onde cai: escolha a casa do centro{alcance === undefined ? '' : ` (até ${alcance} ${alcance === 1 ? 'casa' : 'casas'})`}</legend>
+      <legend>Onde cai{alcance === undefined ? '' : ` (até ${alcance} ${alcance === 1 ? 'casa' : 'casas'})`}: clique na casa no mapa ou aqui</legend>
       <div
         className="bt-ponto__grade"
         role="grid"

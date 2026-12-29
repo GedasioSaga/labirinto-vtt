@@ -59,11 +59,11 @@ function distanciaAoVeio(lx: number, ly: number, rx: number, ry: number, frequen
 }
 
 /**
- * A cor do mármore no ponto (u, v) do ladrilho.
+ * A cor do mármore no ponto (u, v) do ladrilho, ainda aberta: o Mármore com faixa (`marmoreComFaixa.ts`) pinta por cima dela.
  * A emenda do ladrilho cai no meio das placas, nunca numa junta. O ruído de cada placa é o do ladrilho deslocado
  * por ela: segue repetindo no ladrilho e muda de placa para placa.
  */
-export function texturaMarmore(u: number, v: number): number {
+export function corDoMarmore(u: number, v: number): Rgb {
   const uu = naVolta(u)
   const vv = naVolta(v)
   const x = uu * CASAS + 0.5
@@ -106,5 +106,9 @@ export function texturaMarmore(u: number, v: number): number {
   const baixo = Math.min(1 - lx, 1 - ly)
   c = luz(c, passoSuave(BEIRADA.largura, 0, cima) * BEIRADA.luz - passoSuave(BEIRADA.largura, 0, baixo) * BEIRADA.luz)
   const borda = Math.min(cima, baixo)
-  return empacotar(misturar(c, COR_DA_JUNTA, passoSuave(JUNTA.fim, JUNTA.fio, borda) * JUNTA.forca))
+  return misturar(c, COR_DA_JUNTA, passoSuave(JUNTA.fim, JUNTA.fio, borda) * JUNTA.forca)
+}
+
+export function texturaMarmore(u: number, v: number): number {
+  return empacotar(corDoMarmore(u, v))
 }

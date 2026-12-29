@@ -54,7 +54,7 @@ export function mexeNoDano(dano: DanoDaRegra): boolean {
 }
 
 /** A regra deste selo mora numa técnica? A de fábrica vale pelo nome, e a criada pelo mestre vai no recorte por outro caminho (`criada`). */
-function moraNaTecnica({ regras, semRegra }: SeloComARegra): boolean {
+export function moraNaTecnica({ regras, semRegra }: Pick<SeloComARegra, 'regras' | 'semRegra'>): boolean {
   return semRegra === true || (regras !== undefined && (regras.base !== undefined || regras.variacao !== undefined || regras.condId.startsWith(PREFIXO_DA_PROPRIA)))
 }
 

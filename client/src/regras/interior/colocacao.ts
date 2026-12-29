@@ -41,6 +41,8 @@ export interface Colocada {
   readonly chao: boolean
   /** Lados do bloco de onde se chega à peça; ao menos uma casa vizinha num deles tem de ser alcançável. Vazio = não confere. */
   readonly chegada: readonly Lado[]
+  /** Da beira do lado da chegada, todas as casas têm de ser alcançáveis (`PecaDoModelo.frenteLivre`). */
+  readonly beiraInteira?: true
   /** O lado do quadro em que as costas encostam na parede (a peça "na parede" e "no canto"); ausente = solta. */
   readonly costas?: Lado
 }
@@ -141,11 +143,14 @@ export function cabe(e: EstadoDoArranjo, pos: Posicao, chao: boolean): boolean {
 
 function alcancaPeloLado(e: EstadoDoArranjo, alcancada: Uint8Array, col: Colocada): boolean {
   for (const lado of col.chegada) {
-    for (const i of beiraDoBloco(e.grade, col.pos, lado)) {
+    const beira = beiraDoBloco(e.grade, col.pos, lado)
+    let alcancadas = 0
+    for (const i of beira) {
       if ((e.grade.barra[i] & BIT_DO_LADO[lado]) !== 0) continue
       const j = vizinha(e.grade, i, lado)
-      if (j >= 0 && alcancada[j] === 1) return true
+      if (j >= 0 && alcancada[j] === 1) alcancadas += 1
     }
+    if (alcancadas > 0 && (col.beiraInteira !== true || alcancadas === beira.length)) return true
   }
   return false
 }

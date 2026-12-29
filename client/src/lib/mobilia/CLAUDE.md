@@ -208,3 +208,10 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - O quadro de investigação guarda o conteúdo na peça (`Prop.quadro`, `regras/quadro/`), o extintor as cargas (`Prop.extintor`, `regras/extintor.ts`), o pórtico o
   "Só apita com metal" (`detector.soMetal`, `regras/metalNaMochila.ts`). Tudo só do mestre e no formato 36: o recorte leva `quadroNaTela` e `extintorNaTela`, sem número.
 - Peça que nasce Oculta avisa o mestre ao ser posta (`../avisoDaPecaOculta.ts`).
+
+## A sala de rádio (29/12/2026)
+- Os 24 aparelhos e móveis do grupo `radioETransmissao` são das duas épocas. A lista, com medidas e opções: `docs/planos/transmissao/LISTA.md`.
+- LUZ E MOVIMENTO por `Prop.luminoso`: o radar corre como `radar` (`luminosos.ts`; os pontos são enfeite fixo do desenho, nunca ficha nem lugar do mapa) e a antena
+  como `peca`, com a chave e a velocidade dela (`vezesDaPeca`, `animadores.ts`). Texto do mestre: `letreiros.ts` (o nome do radar, o visor da bancada).
+- IMAGEM DO MESTRE além da pintura: `aceitaImagemDoMestre` e `janelaDaImagem` (`pintura.ts`) servem à bandeira comprida e ao tapete com barra. Peça nova que
+  receba imagem entra ali e ganha a versão "Imagem sua".

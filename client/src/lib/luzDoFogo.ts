@@ -2,7 +2,7 @@ import type { Carimbo, Prop, TipoMobilia } from '../types/map'
 import type { FachoQueGira } from './fachoDoFarol'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
-import { FORCA_DAS_LUZES } from './mobilia/luminosos'
+import { FORCA_DAS_LUZES, forcaQueSeVe } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 
 /**
@@ -188,6 +188,12 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   // O laboratório (28/12/2026): curtas e fracas, clareiam a bancada e quem está nela.
   mesaDeLuz: { alcanceEmCasas: 1.5, cor: 0xf3f9ff, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comNegativos', 'limpa'] },
   capelaDeExaustao: { alcanceEmCasas: 2, cor: 0xeef7f4, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['acesa', 'vidroFechado', 'derramada'] },
+  // A sala de rádio (29/12/2026): lâmpadas quentes e o verde claro das telas, todas paradas. As versões sem luz dizem isso na ficha delas (`semLuz`).
+  luminariaDeLatao: { alcanceEmCasas: 2, cor: 0xffe8bc, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  lustreDeLanternas: { alcanceEmCasas: 4, cor: 0xffe6b4, forca: 0.85, fumacaEBrasas: false, semTremer: true },
+  lanternaDeLatao: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
+  radarDeParede: { alcanceEmCasas: 1.5, cor: 0xd8f6e0, forca: 0.5, fumacaEBrasas: false, semTremer: true },
+  bancadaDeRadio: { alcanceEmCasas: 1.2, cor: 0xdcf6e0, forca: 0.45, fumacaEBrasas: false, semTremer: true },
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */
@@ -340,7 +346,7 @@ export function raioDaLuzDosCarimbos(luz: Pick<LuzDoCarimbo, 'alcanceEmCasas'>, 
 export const TETO_DA_LUZ_EM_VISOES_DO_DIA = 1
 
 /** Quanto a força da ficha enfraquece a luz da peça: a de fábrica e as mais fortes dão a luz inteira da tabela. */
-const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, (f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
+const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, forcaQueSeVe(f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
 
 /** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {

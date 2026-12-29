@@ -12,6 +12,9 @@
  *   `/media/<id>` da sala) e o enquadramento: o ponto da imagem no meio da janela e a aproximação. Guardar só o
  *   meio e o zoom deixa o enquadramento igual quando o mestre troca a moldura ou o tamanho.
  *
+ * DOIS PANOS também recebem a imagem do mestre (29/12/2026): a bandeira comprida e o tapete com barra, na versão "Imagem sua". O campo e o
+ * encaixe são os da pintura; a janela é o miolo do pano, dentro da barra dourada (`janelaDaImagem`). Moldura e tamanho são só do quadro.
+ *
  * Sem import de Pixi nem de `types/map.ts`: só funções puras, sem ciclo.
  */
 import { ehRefDeMidia } from '../midia'
@@ -141,9 +144,61 @@ function limitar(valor: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, valor))
 }
 
-/** A imagem do mestre que a pintura aceita: só a referência de mídia e números finitos, presos na faixa. */
+// ---------- os panos com a imagem do mestre (29/12/2026) ----------
+
+interface PanoComImagem {
+  /** A pegada de fábrica, em casas: a que vale sem a grade do mapa. */
+  readonly pegada: readonly [number, number]
+  /** Da beira da pegada até o miolo do pano, em casas: `x` dos dois lados, `norte` e `sul`. É a medida do desenho no tamanho de fábrica. */
+  readonly beira: { readonly x: number; readonly norte: number; readonly sul: number }
+  /**
+   * A barra cresce com o pano? A bandeira é uma obra (`comObra`, em `apoioDaLoja.ts`), que cresce inteira pelo lado que menos cresceu; o tapete
+   * mede da beira para dentro, e a barra dele tem sempre a mesma grossura.
+   */
+  readonly cresce: boolean
+  /** Como o encaixe fala da peça. */
+  readonly onde: string
+}
+
+/** `texturas/meioTermo/moveis/tapeteComBarra.ts` e `bandeiraComprida.ts`: a barra dourada, e na bandeira também a vara e o rabo. Mudou lá, mude aqui. */
+const PANOS_COM_IMAGEM = {
+  tapeteComBarra: { pegada: [4, 2.8], beira: { x: 0.375, norte: 0.375, sul: 0.375 }, cresce: false, onde: 'no tapete' },
+  bandeiraComprida: { pegada: [0.8, 2], beira: { x: 0.155, norte: 0.2, sul: 0.36 }, cresce: true, onde: 'na bandeira' },
+} as const satisfies Readonly<Record<string, PanoComImagem>>
+
+/** Os objetos em que o mestre põe uma imagem dele por cima do desenho. */
+export type TipoComImagemDoMestre = 'pintura' | keyof typeof PANOS_COM_IMAGEM
+
+const panoComImagem = (tipo: string | undefined): PanoComImagem | undefined =>
+  tipo === 'tapeteComBarra' || tipo === 'bandeiraComprida' ? PANOS_COM_IMAGEM[tipo] : undefined
+
+export function aceitaImagemDoMestre(tipo: string | undefined): tipo is TipoComImagemDoMestre {
+  return ehPintura(tipo) || panoComImagem(tipo) !== undefined
+}
+
+/** "na pintura", "no tapete", "na bandeira": como o encaixe fala da peça. */
+export const ondeVaiAImagem = (tipo: string | undefined): string => panoComImagem(tipo)?.onde ?? 'na pintura'
+
+/** O quanto a beira pode comer de um lado do pano muito encolhido: sempre sobra janela no meio. */
+const BEIRA_MAXIMA = 0.45
+
+/** A janela da imagem, em frações 0..1 da pegada: a da moldura no quadro, o miolo dentro da barra no pano. Sem a pegada, vale a de fábrica. */
+export function janelaDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): RetanguloEmFracao {
+  const pano = panoComImagem(tipo)
+  if (pano === undefined) {
+    const { moldura, tamanho } = opcoesDaPintura(forma)
+    return geometriaDaPintura(tamanho, moldura, pegadaEmCasas).janela
+  }
+  const [largura, altura] = pegadaEmCasas ?? pano.pegada
+  const k = pano.cresce ? Math.min(largura / pano.pegada[0], altura / pano.pegada[1]) : 1
+  const daBeira = (casas: number, lado: number): number => Math.min(BEIRA_MAXIMA, (casas * k) / lado)
+  const x = daBeira(pano.beira.x, largura)
+  return { x0: x, y0: daBeira(pano.beira.norte, altura), x1: 1 - x, y1: 1 - daBeira(pano.beira.sul, altura) }
+}
+
+/** A imagem do mestre que o objeto aceita: só a referência de mídia e números finitos, presos na faixa. Quem não tem janela não guarda imagem. */
 export function normalizarImagemDaPintura(tipo: string | undefined, valor: unknown): ImagemDaPintura | undefined {
-  if (!ehPintura(tipo) || typeof valor !== 'object' || valor === null) return undefined
+  if (!aceitaImagemDoMestre(tipo) || typeof valor !== 'object' || valor === null) return undefined
   const { midia, fx, fy, zoom } = valor as Record<string, unknown> // lido campo a campo logo abaixo: nada passa sem conferir o tipo
   if (!ehRefDeMidia(midia)) return undefined
   const numero = (n: unknown, padrao: number): number => (typeof n === 'number' && Number.isFinite(n) ? n : padrao)

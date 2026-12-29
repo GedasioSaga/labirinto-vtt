@@ -294,6 +294,54 @@ import { montarCavaleteDeObra } from '../cavaleteDeObra'
 import { versoesDoCavaleteDeObra } from '../versoes/cavaleteDeObraVersoes'
 import { montarBanheiroQuimico } from '../banheiroQuimico'
 import { versoesDoBanheiroQuimico } from '../versoes/banheiroQuimicoVersoes'
+import { montarBancadaDeRadio } from '../bancadaDeRadio'
+import { versoesDaBancadaDeRadio } from '../versoes/bancadaDeRadioVersoes'
+import { montarRadioDeMesa } from '../radioDeMesa'
+import { versoesDoRadioDeMesa } from '../versoes/radioDeMesaVersoes'
+import { montarGravadorDeRolo } from '../gravadorDeRolo'
+import { versoesDoGravadorDeRolo } from '../versoes/gravadorDeRoloVersoes'
+import { montarTelegrafo } from '../telegrafo'
+import { versoesDoTelegrafo } from '../versoes/telegrafoVersoes'
+import { montarMicrofoneDeMesa } from '../microfoneDeMesa'
+import { versoesDoMicrofoneDeMesa } from '../versoes/microfoneDeMesaVersoes'
+import { montarFoneDeOuvido } from '../foneDeOuvido'
+import { versoesDoFoneDeOuvido } from '../versoes/foneDeOuvidoVersoes'
+import { montarTelefoneConcha } from '../telefoneConcha'
+import { versoesDoTelefoneConcha } from '../versoes/telefoneConchaVersoes'
+import { montarCornetaDeSom } from '../cornetaDeSom'
+import { versoesDaCornetaDeSom } from '../versoes/cornetaDeSomVersoes'
+import { montarRadarDeParede } from '../radarDeParede'
+import { versoesDoRadarDeParede } from '../versoes/radarDeParedeVersoes'
+import { montarConsoleDeControle } from '../consoleDeControle'
+import { versoesDoConsoleDeControle } from '../versoes/consoleDeControleVersoes'
+import { montarAntenaGiratoria } from '../antenaGiratoria'
+import { versoesDaAntenaGiratoria } from '../versoes/antenaGiratoriaVersoes'
+import { montarTorreDeHastes } from '../torreDeHastes'
+import { versoesDaTorreDeHastes } from '../versoes/torreDeHastesVersoes'
+import { montarMapaDeParede } from '../mapaDeParede'
+import { versoesDoMapaDeParede } from '../versoes/mapaDeParedeVersoes'
+import { montarMesaDeMapas } from '../mesaDeMapas'
+import { versoesDaMesaDeMapas } from '../versoes/mesaDeMapasVersoes'
+import { montarEstanteDeRolos } from '../estanteDeRolos'
+import { versoesDaEstanteDeRolos } from '../versoes/estanteDeRolosVersoes'
+import { montarBauDeViagem } from '../bauDeViagem'
+import { versoesDoBauDeViagem } from '../versoes/bauDeViagemVersoes'
+import { montarPapeisPregados } from '../papeisPregados'
+import { versoesDosPapeisPregados } from '../versoes/papeisPregadosVersoes'
+import { montarLuminariaDeLatao } from '../luminariaDeLatao'
+import { versoesDaLuminariaDeLatao } from '../versoes/luminariaDeLataoVersoes'
+import { montarLustreDeLanternas } from '../lustreDeLanternas'
+import { versoesDoLustreDeLanternas } from '../versoes/lustreDeLanternasVersoes'
+import { montarLanternaDeLatao } from '../lanternaDeLatao'
+import { versoesDaLanternaDeLatao } from '../versoes/lanternaDeLataoVersoes'
+import { montarFeixeDeCabos } from '../feixeDeCabos'
+import { versoesDoFeixeDeCabos } from '../versoes/feixeDeCabosVersoes'
+import { montarEscadaLarga } from '../escadaLarga'
+import { versoesDaEscadaLarga } from '../versoes/escadaLargaVersoes'
+import { montarTapeteComBarra } from '../tapeteComBarra'
+import { versoesDoTapeteComBarra } from '../versoes/tapeteComBarraVersoes'
+import { montarBandeiraComprida } from '../bandeiraComprida'
+import { versoesDaBandeiraComprida } from '../versoes/bandeiraCompridaVersoes'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -440,6 +488,30 @@ export const MONTADORES_DA_ARTE_NOVA = {
   sacosDeCimento: montarSacosDeCimento,
   cavaleteDeObra: montarCavaleteDeObra,
   banheiroQuimico: montarBanheiroQuimico,
+  bancadaDeRadio: montarBancadaDeRadio,
+  radioDeMesa: montarRadioDeMesa,
+  gravadorDeRolo: montarGravadorDeRolo,
+  telegrafo: montarTelegrafo,
+  microfoneDeMesa: montarMicrofoneDeMesa,
+  foneDeOuvido: montarFoneDeOuvido,
+  telefoneConcha: montarTelefoneConcha,
+  cornetaDeSom: montarCornetaDeSom,
+  radarDeParede: montarRadarDeParede,
+  consoleDeControle: montarConsoleDeControle,
+  antenaGiratoria: montarAntenaGiratoria,
+  torreDeHastes: montarTorreDeHastes,
+  mapaDeParede: montarMapaDeParede,
+  mesaDeMapas: montarMesaDeMapas,
+  estanteDeRolos: montarEstanteDeRolos,
+  bauDeViagem: montarBauDeViagem,
+  papeisPregados: montarPapeisPregados,
+  luminariaDeLatao: montarLuminariaDeLatao,
+  lustreDeLanternas: montarLustreDeLanternas,
+  lanternaDeLatao: montarLanternaDeLatao,
+  feixeDeCabos: montarFeixeDeCabos,
+  escadaLarga: montarEscadaLarga,
+  tapeteComBarra: montarTapeteComBarra,
+  bandeiraComprida: montarBandeiraComprida,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -587,4 +659,28 @@ export const VERSOES_DA_ARTE_NOVA = {
   sacosDeCimento: versoesDosSacosDeCimento,
   cavaleteDeObra: versoesDoCavaleteDeObra,
   banheiroQuimico: versoesDoBanheiroQuimico,
+  bancadaDeRadio: versoesDaBancadaDeRadio,
+  radioDeMesa: versoesDoRadioDeMesa,
+  gravadorDeRolo: versoesDoGravadorDeRolo,
+  telegrafo: versoesDoTelegrafo,
+  microfoneDeMesa: versoesDoMicrofoneDeMesa,
+  foneDeOuvido: versoesDoFoneDeOuvido,
+  telefoneConcha: versoesDoTelefoneConcha,
+  cornetaDeSom: versoesDaCornetaDeSom,
+  radarDeParede: versoesDoRadarDeParede,
+  consoleDeControle: versoesDoConsoleDeControle,
+  antenaGiratoria: versoesDaAntenaGiratoria,
+  torreDeHastes: versoesDaTorreDeHastes,
+  mapaDeParede: versoesDoMapaDeParede,
+  mesaDeMapas: versoesDaMesaDeMapas,
+  estanteDeRolos: versoesDaEstanteDeRolos,
+  bauDeViagem: versoesDoBauDeViagem,
+  papeisPregados: versoesDosPapeisPregados,
+  luminariaDeLatao: versoesDaLuminariaDeLatao,
+  lustreDeLanternas: versoesDoLustreDeLanternas,
+  lanternaDeLatao: versoesDaLanternaDeLatao,
+  feixeDeCabos: versoesDoFeixeDeCabos,
+  escadaLarga: versoesDaEscadaLarga,
+  tapeteComBarra: versoesDoTapeteComBarra,
+  bandeiraComprida: versoesDaBandeiraComprida,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>
