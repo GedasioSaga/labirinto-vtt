@@ -7,10 +7,10 @@
 import { describe, expect, it } from 'vitest'
 import { combatentesIniciais, jaCaiuNaBatalha } from '../lib/batalha/turnos'
 import { quedaDoRobo, temPerguntaDaQueda } from '../lib/treino/doRobo/queda'
-import { ativar, batalha, bater, cair, cena, CENA, contraUm, derrubados, doModelo, fase, HEROI, heroina, MESTRE, naVezDe, pessoa, PIRATA, queSegura, recurso, selosDe, token, type Prova } from './batalhaFabrica.queda.testkit'
+import { ativar, batalha, bater, cair, cena, CENA, comPeca, contraUm, derrubados, doModelo, fase, HEROI, heroina, MESTRE, naVezDe, pessoa, PIRATA, queSegura, recurso, selosDe, token, type Prova } from './batalhaFabrica.queda.testkit'
 
 const RIVAL = 'Rival'
-const contraORival = (): Prova => batalha([{ ficha: queSegura(), lado: 'a' }, { ficha: heroina((dono) => doModelo('depoisDeDerrubar', 'Fúria', dono), RIVAL), lado: 'b' }])
+const contraORival = (vida = 1): Prova => batalha([{ ficha: queSegura(HEROI, 100, comPeca({ vida })), lado: 'a' }, { ficha: heroina((dono) => doModelo('depoisDeDerrubar', 'Fúria', dono), RIVAL), lado: 'b' }])
 
 /** Desfaz a última linha de pé que tem este texto (ou é deste tipo). */
 function desfazer(prova: Prova, qual: string): void {
@@ -26,8 +26,9 @@ const INTEIRA = [300, 100, 'inteiro', false, 0, false]
 const PERGUNTANDO = [0, 100, 'pergunta', false, 0, false]
 
 describe('desfazer', () => {
-  it('a vez em que o tempo de pé acabou: passar de novo a derruba outra vez, com o derrubado contado uma vez', () => {
-    const prova = contraORival()
+  // Com 0 de vida (a peça deixa), a ficha sem o selo já contaria como caída no meio do Desfazer.
+  it.each([1, 0])('a vez em que o tempo de pé acabou, com %i de vida: passar de novo a derruba outra vez, com o derrubado contado uma vez', (vida) => {
+    const prova = contraORival(vida)
     bater(prova, RIVAL, [HEROI])
     ativar(prova)
     for (let vezes = 0; vezes < 3; vezes += 1) naVezDe(prova, HEROI, true)

@@ -50,7 +50,7 @@ describe('a fila dos gatilhos e a ação recusada (L5, sobra E4)', () => {
     const doHector = cena(loja).turnos.cartas.find((carta) => carta.nome === 'Hector')?.tokenId
     if (doHector === undefined) throw new Error('sem a carta do Hector')
     // A ação rastreia o dano no Hector e é recusada antes de gravar a linha.
-    nucleo.rastrear(cena(loja).turnos, [{ tipo: 'dano', tokenId: doHector, valor: 30, saida: 'direto' }], [])
+    nucleo.rastrear(CENA, cena(loja).turnos, [{ tipo: 'dano', tokenId: doHector, valor: 30, saida: 'direto' }], [])
     nucleo.recusarAcao(CENA, cena(loja), [], MESTRE)
     // A próxima ação avisa quem caiu: o gatilho da ação recusada não pode disparar.
     nucleo.avisarQuemCaiu(CENA, MESTRE)

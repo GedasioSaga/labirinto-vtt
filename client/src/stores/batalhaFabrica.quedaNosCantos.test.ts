@@ -160,7 +160,7 @@ describe('o preço e o dado de quem ativa', () => {
     const linha = cena(prova).registro.at(-1)
     expect([linha?.texto.includes('pagou 20 SP; d20 10 contra 8: passou'), linha?.publico?.texto.endsWith('de pé (d20 10 contra 8: passou)'), linha?.publico?.texto.includes('SP')]).toEqual([true, true, false])
     // Sem Transformação, o corte de tela diz "De pé", não "Transformação".
-    expect(cena(prova).efeitos.find((efeito) => efeito.tipo === 'transformacao')).toMatchObject({ forma: 'Última Força', dePe: true })
+    expect(cena(prova).efeitos?.find((efeito) => efeito.tipo === 'transformacao')).toMatchObject({ forma: 'Última Força', dePe: true })
   })
 })
 
