@@ -315,10 +315,18 @@ export function lerAndar(campo, x, y) {
     aqui.nivel = n0
     aqui.desce = (desce[q] * w0 + desce[q1] * w1 + desce[q2] * w2 + desce[q3] * w3) / ESCALA
     aqui.abaixo = abaixo[q]
-    // Onde o chão troca de parede, cada lado mede só a sua: a média das duas distâncias não é de nenhuma.
-    const dela = acima[w0 >= w1 && w0 >= w2 && w0 >= w3 ? q : w1 >= w2 && w1 >= w3 ? q1 : w2 >= w3 ? q2 : q3]
-    const [a, b, c, e] = [acima[q] === dela ? w0 : 0, acima[q1] === dela ? w1 : 0, acima[q2] === dela ? w2 : 0, acima[q3] === dela ? w3 : 0]
-    aqui.sobe = (sobe[q] * a + sobe[q1] * b + sobe[q2] * c + sobe[q3] * e) / (a + b + c + e) / ESCALA
+    const [c0, c1, c2, c3] = [acima[q], acima[q1], acima[q2], acima[q3]]
+    if (c0 === c1 && c0 === c2 && c0 === c3) {
+      aqui.sobe = (sobe[q] * w0 + sobe[q1] * w1 + sobe[q2] * w2 + sobe[q3] * w3) / ESCALA
+      aqui.acima = c0
+      return aqui
+    }
+    // Onde o chão troca de parede vale a que pesa mais em volta, para a emenda não sair em degraus da malha; e cada lado
+    // mede só a sua: a média das duas distâncias não é de nenhuma.
+    const peso = (c) => (c0 === c ? w0 : 0) + (c1 === c ? w1 : 0) + (c2 === c ? w2 : 0) + (c3 === c ? w3 : 0)
+    let dela = c0
+    for (const c of [c1, c2, c3]) if (peso(c) > peso(dela)) dela = c
+    aqui.sobe = ((c0 === dela ? sobe[q] * w0 : 0) + (c1 === dela ? sobe[q1] * w1 : 0) + (c2 === dela ? sobe[q2] * w2 : 0) + (c3 === dela ? sobe[q3] * w3 : 0)) / peso(dela) / ESCALA
     aqui.acima = dela
     return aqui
   }
