@@ -42,6 +42,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'resizing-room-corner' && ctx.gesto.roomCornerDragSnapshot) {
     // Canto arrastado pode tirar a aresta de cima da parede da mãe (ou afastar a mãe das filhas).
     if (ctx.gesto.resizingRoomId !== null) useMapStore.getState().reparentAfterMoveLive(ctx.gesto.roomCornerDragSnapshot, [ctx.gesto.resizingRoomId])
+    ctx.assentarQuemChega()
     useMapStore.getState().commitDragHistory(ctx.gesto.roomCornerDragSnapshot)
   }
   ctx.fecharArrastoDePonta()

@@ -11,9 +11,12 @@ let versao = 0
 let campo = null
 /** O pedido que chegou antes da cena dele: a cena vem da conta, por outra porta. */
 let espera = null
+/** As imagens chegam uma a uma, antes das plantas (ver `aprontar`, em `azulejos.js`). */
+const imagens = { objetos: [], ladrilhos: [] }
 
 self.onmessage = ({ data }) => {
-  if (data.tipo === 'pecas') pintor = criarPintor(data.pecas)
+  if (data.tipo === 'imagem') imagens[data.grupo].push(data.imagem)
+  else if (data.tipo === 'plantas') pintor = criarPintor({ plantas: data.plantas, ...imagens })
   else if (data.tipo === 'porta') data.porta.onmessage = self.onmessage
   else if (data.tipo === 'cena') {
     // Cena atrasada não volta atrás: pintaria a cidade do mestre na tela da jogadora.
@@ -48,8 +51,10 @@ async function entregar(data, pintada) {
   const pixels = pintor.pintarAzulejo(data.nivel, data.i, data.j)
   const cobre = pintor.mascara()
   const imagem = await createImageBitmap(new ImageData(pixels, LADO_DO_AZULEJO, LADO_DO_AZULEJO))
+  const daNoite = pintor.luz()
   const mascara = cobre && await createImageBitmap(comoImagem(cobre))
-  self.postMessage({ chave: data.chave, versao: pintada, imagem, mascara }, mascara ? [imagem, mascara] : [imagem])
+  const luz = daNoite && await createImageBitmap(new ImageData(daNoite, Math.sqrt(daNoite.length / 4)))
+  self.postMessage({ chave: data.chave, versao: pintada, imagem, mascara, luz }, [imagem, mascara, luz].filter(Boolean))
 }
 
 /** O que cobre a água, em transparência: a página recorta o véu das ondas com ela. */

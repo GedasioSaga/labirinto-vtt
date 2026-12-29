@@ -1,5 +1,6 @@
 import { Container } from 'pixi.js'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { definirMovimento } from '../lib/movimento'
 import type { ViagemDaCena } from '../regras/veiculo/viagem'
 import type { DesenhoNoPalco, MovimentoDoFundo, PedidoDoDesenho } from './fundo/desenhoNoPalco'
 import { criarFundoDaCena, type FundoEscolhido } from './fundoDaCena'
@@ -69,7 +70,10 @@ beforeEach(() => {
   agora = 0
   vi.spyOn(performance, 'now').mockImplementation(() => agora)
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  definirMovimento('sistema')
+  vi.restoreAllMocks()
+})
 
 it('parado não gasta; vivo anda até 20 vezes por segundo; na viagem corre para trás do veículo, e na parada, ou com "Fundo correndo" desligado, congela', async () => {
   const quieto = await abrir(MAR)
@@ -130,4 +134,33 @@ it('parado não gasta; vivo anda até 20 vezes por segundo; na viagem corre para
   expect(inscritos, 'quem pede menos movimento vê o fundo parado').toHaveLength(0)
   quieto.destruir()
   semMovimento.destruir()
+})
+
+it('animações reduzidas com o mar na tela: ele para no quadro seguinte, na onda em que estava, e volta dali, com o veículo arrancando', async () => {
+  const mar = await abrir({ ...MAR, vida: 60 })
+  // Já aberto há tempo: o veículo arranca, em vez de aparecer correndo.
+  agora = 10_000
+  mar.viajar(VIAGEM)
+  andar(3)
+  const antes = movimentos.at(-1)
+  expect(antes?.fase).toBeGreaterThan(0)
+
+  // "Efeitos do mapa" desligado não avisa ninguém: quem percebe é a batida seguinte.
+  reduzido = true
+  andar(1 / 60)
+  const parou = movimentos.at(-1)
+  expect(inscritos, 'um quadro depois, nenhum relógio').toHaveLength(0)
+  expect(parou).toMatchObject({ forca: 0.6, velocidade: 0, viajando: false })
+  expect(Math.abs((parou?.fase ?? 0) - (antes?.fase ?? 0)), 'a mesma onda').toBeLessThan(0.1)
+
+  // Ligou de novo: a escolha das animações avisa, e ele volta no mesmo passo.
+  reduzido = false
+  definirMovimento('ligadas')
+  expect(inscritos).toHaveLength(1)
+  expect(movimentos.at(-1)?.fase, 'segue da onda em que parou').toBe(parou?.fase)
+  andar(0.2)
+  expect(movimentos.at(-1)?.velocidade, 'o veículo arranca').toBeLessThan(0.5)
+  andar(3)
+  expect(movimentos.at(-1)?.velocidade).toBeCloseTo(3)
+  mar.destruir()
 })

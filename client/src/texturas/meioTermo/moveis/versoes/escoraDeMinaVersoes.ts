@@ -4,8 +4,10 @@
  * forro serem os mesmos: a trave partida, o esteio torto, as tábuas caídas e o entulho do teto.
  */
 import type { VersoesDesenhadas } from '.'
-import { montarEscoraDeMinaQuebrada } from '../escoraDeMina'
+import { montarEscoraDeMinaDupla, montarEscoraDeMinaQuebrada } from '../escoraDeMina'
 
 export const versoesDoEscoraDeMina: VersoesDesenhadas = {
   quebrada: montarEscoraDeMinaQuebrada,
+  // A mina do dono (29/12/2026).
+  dupla: montarEscoraDeMinaDupla,
 }

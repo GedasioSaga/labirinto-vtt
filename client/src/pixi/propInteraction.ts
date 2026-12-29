@@ -3,7 +3,7 @@ import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { FAIXAS_EDITOR } from '../lib/camadas/ordem'
 import { MODELO_PADRAO } from '../lib/camadas/padrao'
 import { contornoDaCercaCurva } from '../lib/cercaCurva'
-import { ehMovelDoChao, ficaEmCima } from '../lib/mobilia'
+import { ficaEmCima, moraNoChao } from '../lib/mobilia'
 import { ehPosteDeFio, jeitoDoFio } from '../lib/mobilia/fio'
 import { pointInPolygonInclusive } from '../lib/roomNesting'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
@@ -62,14 +62,14 @@ function objetosPorNoDaPilha(mapa: MapData, objetos: Prop[]): Prop[][] {
 
 /**
  * O de cima dentro de um nó, entre os que já estão sob o ponto. O tapete longo
- * (MT5) também mora no chão (`ehMovelDoChao`). A mesa posta (os Pratos) é
+ * (MT5) também mora no chão (`moraNoChao`). A mesa posta (os Pratos) é
  * desenhada por cima da mesa: o clique pega ela primeiro (`ficaEmCima`).
  */
 function topmostInNode(sobOPonto: readonly Prop[]): Prop | null {
   return (
-    lastAccepted(sobOPonto, (prop) => ficaEmCima(prop) && !ehMovelDoChao(prop.mobilia)) ??
-    lastAccepted(sobOPonto, (prop) => !ehMovelDoChao(prop.mobilia)) ??
-    lastAccepted(sobOPonto, (prop) => ehMovelDoChao(prop.mobilia))
+    lastAccepted(sobOPonto, (prop) => ficaEmCima(prop) && !moraNoChao(prop)) ??
+    lastAccepted(sobOPonto, (prop) => !moraNoChao(prop)) ??
+    lastAccepted(sobOPonto, moraNoChao)
   )
 }
 

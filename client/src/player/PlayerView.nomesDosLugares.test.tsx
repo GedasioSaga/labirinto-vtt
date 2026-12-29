@@ -50,6 +50,8 @@ vi.mock('pixi.js', async (importOriginal) => {
     resize(): void {}
     destroy(): void {
       this.canvas.remove()
+      // Como o do Pixi com `children: true`: é a queda do palco que manda embora quem pinta a cidade.
+      this.stage.destroy({ children: true })
     }
   }
   return { ...pixi, Application: ApplicationSemGpu }

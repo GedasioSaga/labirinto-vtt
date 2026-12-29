@@ -40,12 +40,13 @@ export interface LampadasDoObjeto {
    * `radar` (29/12/2026): o 1º ponto é o ponteiro, que dá a volta no meio da tela; os outros são enfeite fixo do desenho, iguais para todos, e
    * cada um acende quando o ponteiro passa; a força é a velocidade. `peca`: quem gira é uma peça do desenho (`pixi/pecasQueMexem.ts`), sem
    * lâmpada nenhuma, e daqui saem só o liga e desliga e a velocidade dela.
+   * `pinga` (29/12/2026): cada ponto é um anel que abre e some na água, o 2º logo atrás do 1º, uma vez por volta; a força é a velocidade.
    * `gira`: cada ponto é uma pá presa pela ponta no meio `x, y`, todas dando a volta juntas (o ventilador, a centrífuga, a betoneira); a força é a velocidade.
    */
-  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa' | 'pulso' | 'gira' | 'radar' | 'peca'
+  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa' | 'pulso' | 'gira' | 'radar' | 'peca' | 'pinga'
   /** O que a força muda, quando não é o claro. Ausente = "Força das luzes". */
   readonly rotuloDaForca?: string
-  /** Do `gira` e do `radar`: quanto leva uma volta na velocidade cheia, em ms. Ausente = a do ventilador. */
+  /** Do `gira`, do `radar` e do `pinga`: quanto leva uma volta na velocidade cheia, em ms. Ausente = a do ventilador. */
   readonly voltaMs?: number
   readonly pontos: readonly PontoDeLuz[]
   /** O desenho enche a pegada esticada (o letreiro, o freezer), e a luz vai de ponta a ponta com ele. Ausente = cresce por igual. */

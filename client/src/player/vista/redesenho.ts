@@ -55,6 +55,7 @@ import {
   Z_DO_CORPO,
   placeCompanionLabel,
   separarNomesDasFichas,
+  livrarAsMarcasDaTela,
   syncFacing,
   syncTokenPhoto,
   syncSelosDaVista,
@@ -75,6 +76,7 @@ import { corposDaNevoa, redrawFog, atualizarPenumbra, redrawHazards, redrawTrigg
 import { redrawNomesNoGas } from './gasNaCena'
 import { recortarPorCima } from './porCimaDoTunel'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
+import { corDaTinta, salasSoLembradas } from './veuDosTelhados'
 import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
 import { esperaDaAguaQueVolta } from './aguaNaCena'
@@ -416,7 +418,10 @@ export function criarRedesenho(
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
+    naCamada('roofs', () => {
+      redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado })
+      scene.telhados.escurecer(salasSoLembradas(currentMap, currentVision), corDaTinta(currentSettings.exploredBrightness))
+    })
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.
@@ -544,6 +549,7 @@ export function criarRedesenho(
     naCamada('fichas caídas', porCaidasNasTelas)
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
+    naCamada('tokens (falas)', () => livrarAsMarcasDaTela(scene.tokenViews, fichasNaTela, currentMap.grid, latestRef.current.avisosDaVida?.marcas))
     naCamada('barras da jaula', () => redrawBarras(scene))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))

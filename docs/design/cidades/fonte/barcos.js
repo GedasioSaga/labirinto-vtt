@@ -11,12 +11,13 @@ const SOMBRA = 'rgba(8, 30, 44, 0.42)'
 /** A sombra cai para baixo e para a direita: a luz do mapa vem de cima, da esquerda. */
 const QUEDA_DA_SOMBRA = [0.32, 0.42]
 
-export function criarBarcos(objetos) {
+/** De um nome de peça, a imagem dela e a da sombra. A mesma coleção serve aos barcos e aos carros. */
+export function criarTelinhas(objetos) {
   const porNome = new Map(objetos.map((o) => [o.nome, o]))
   const prontas = new Map()
 
   /** A peça e a sombra dela, cada uma na sua telinha: feitas na primeira vez que o barco aparece. */
-  function telinhas(nome) {
+  return function telinhas(nome) {
     let feita = prontas.get(nome)
     if (feita) return feita
     const o = porNome.get(nome)
@@ -31,7 +32,9 @@ export function criarBarcos(objetos) {
     prontas.set(nome, (feita = { barco, sombra, x: o.x, y: o.y }))
     return feita
   }
+}
 
+export function criarBarcos(telinhas) {
   /** `barcos`: `{ peca, x, y, giro, anda }` em quadrados. Devolve se algum está na tela. */
   return function desenharBarcos(ctx, { x, y, escala }, barcos) {
     const [L, A] = [ctx.canvas.width, ctx.canvas.height]

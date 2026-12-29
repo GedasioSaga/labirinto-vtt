@@ -113,6 +113,7 @@ export {
   ehMovelVazado,
   aceitaCurva,
   ehMovelDoChao,
+  moraNoChao,
   ehMovelQueBarra,
   ehMovelDeCimaDaMesa,
   ficaEmCima,

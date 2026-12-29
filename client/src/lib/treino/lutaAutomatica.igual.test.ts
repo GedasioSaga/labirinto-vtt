@@ -105,6 +105,13 @@ const CAMPOS_DE_RELOGIO = new Set(['quando', 'ausenteDesde', 'criadoEm', 'atuali
 /** Os ids sorteados (`crypto.randomUUID`): viram o número da primeira aparição, por luta. */
 const ID_SORTEADO = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g
 
+/**
+ * 29/12/2026: o empurrão que não leva a lugar nenhum ganhou uma frase só no registro (`NAO_SAIU_DO_LUGAR`, lib/batalha/deslocamento.ts).
+ * Mudou a frase, não a luta: com a de antes no lugar, os hashes com o mapa são os mesmos, e nenhum foi regravado por isto.
+ */
+const FRASE_DE_AGORA = 'não saiu do lugar'
+const FRASE_DE_ANTES = 'não tinha para onde ser empurrado'
+
 /** O texto de tudo o que a luta mostrou (para o sha256), sem a hora e com os ids sorteados na ordem em que apareceram; `novaLuta` zera a numeração. */
 function novoRegistro(): { somar: (valor: unknown) => void; novaLuta: () => void; fim: () => string } {
   const linhas: string[] = []
@@ -116,7 +123,7 @@ function novoRegistro(): { somar: (valor: unknown) => void; novaLuta: () => void
       ids.set(id, visto)
       return visto
     })
-    linhas.push(`${texto}\n`)
+    linhas.push(`${texto.replaceAll(FRASE_DE_AGORA, FRASE_DE_ANTES)}\n`)
   }
   return { somar, novaLuta: () => { ids = new Map() }, fim: () => linhas.join('') }
 }

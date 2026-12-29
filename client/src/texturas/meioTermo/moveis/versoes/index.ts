@@ -42,6 +42,7 @@ import { versoesDoCarrinhoDeMina } from './carrinhoDeMinaVersoes'
 import { versoesDoTrilhoDeMina } from './trilhoDeMinaVersoes'
 import { versoesDoEscoraDeMina } from './escoraDeMinaVersoes'
 import { versoesDoPilhaDeMinerio } from './pilhaDeMinerioVersoes'
+import { versoesDaBigorna } from './bigornaVersoes'
 import { versoesDoCano } from './canoVersoes'
 import { versoesDoSaidaDeEsgoto } from './saidaDeEsgotoVersoes'
 import { versoesDoComporta } from './comportaVersoes'
@@ -175,6 +176,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   trilhoDeMina: versoesDoTrilhoDeMina,
   escoraDeMina: versoesDoEscoraDeMina,
   pilhaDeMinerio: versoesDoPilhaDeMinerio,
+  // A mina do dono (29/12/2026): a bigorna ganha a de campo.
+  bigorna: versoesDaBigorna,
   // L05 (o esgoto).
   cano: versoesDoCano,
   saidaDeEsgoto: versoesDoSaidaDeEsgoto,

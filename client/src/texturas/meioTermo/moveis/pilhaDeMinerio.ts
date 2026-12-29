@@ -12,6 +12,9 @@
  * - CRISTAL (`montarPilhaDeMinerioDeCristal`): pontas de ametista nascendo das pedras (o violeta dos Cristais,
  *   `carimbos/novos/cristais.ts`), sem luz própria.
  *
+ * Em 29/12/2026 (a mina do dono) entraram a PRATA (o veio claro), o COBRE (o veio de cobre e a nódoa verde dele) e o CARVÃO (a
+ * pedra inteira é preta, com a quebra lustrosa): é a mesma pilha, e as três de antes não mudam.
+ *
  * O PEDAÇO é exportado (`pintarPedacoDeMinerio`): o carrinho de mina leva a mesma carga e a escora quebrada, o mesmo
  * entulho (a pedra sem minério). Cada pedaço é uma pedra de quinas tortas com a FACE DA QUEBRA, mais clara e puxada
  * para a luz (de cima à esquerda), e faz sombra nos de baixo: a pilha é pintada da beira para o alto.
@@ -20,13 +23,13 @@
  * pegada (1 x 1 casa de partida) e os lugares, de frações dela: esticada, a pilha se espalha sem deformar os pedaços.
  * Sem luz.
  */
-import { hash } from '../../ruido'
+import { hash, type Rgb } from '../../ruido'
 import { cadeia, dentroDe, elipse, elipseGirada, poligono, uniao, type Forma, type Ponto } from './formas'
 import { contato, type Cena, type CriarPeca, type MaterialDaPeca } from './motor'
 import type { ContextoDoMovel, MontarMovel } from './contexto'
 import { circulo, ondular, OURO, pintarBrilho, pintarPepita } from './tesouroDeOuro'
 
-export type Minerio = 'ferro' | 'ouro' | 'cristal' | 'entulho'
+export type Minerio = 'ferro' | 'ouro' | 'cristal' | 'entulho' | 'prata' | 'cobre' | 'carvao'
 
 // ---------- as cores fixas do minério ----------
 
@@ -44,6 +47,15 @@ const AMETISTA_ESCURA: MaterialDaPeca = { classe: 'liso', rgb: [76, 54, 116] }
 const AMETISTA: MaterialDaPeca = { classe: 'liso', rgb: [126, 94, 172] }
 const AMETISTA_CLARA: MaterialDaPeca = { classe: 'liso', rgb: [180, 156, 218] }
 const REFLEXO_DA_AMETISTA: MaterialDaPeca = { classe: 'liso', rgb: [228, 218, 242] }
+/** A prata do veio, o cobre dele e a nódoa verde que o cobre deixa na pedra. */
+const PRATA: MaterialDaPeca = { classe: 'metal', rgb: [0xc4, 0xca, 0xd0] }
+const COBRE_NO_VEIO: MaterialDaPeca = { classe: 'metal', rgb: [0xa8, 0x69, 0x48] }
+const NODOA_DO_COBRE: MaterialDaPeca = { classe: 'liso', rgb: [0x68, 0x88, 0x7a] }
+/** O carvão: o preto azulado da pedra e o lustro da quebra. */
+const CARVAO: MaterialDaPeca = { classe: 'pedra', pedra: 'granito', rgb: [0x50, 0x52, 0x5a] }
+/** O mais escuro que a peça com carvão chega: com o pardo do motor, a pilha lia carne em vez de carvão. */
+export const ESCURO_DO_CARVAO: Rgb = [0x2c, 0x2d, 0x33]
+const LUSTRO_DO_CARVAO: MaterialDaPeca = { classe: 'metal', rgb: [0x73, 0x74, 0x7e] }
 
 // ---------- as medidas do pedaço (frações do raio dele) ----------
 
@@ -106,7 +118,7 @@ function pintarFerro(P: CriarPeca, cena: Cena, rocha: Forma, x: number, y: numbe
  * O veio de ouro torto atravessado na pedra e as pintas (a ideia do minério de `tesouroDeOuro.ts`). O veio é uma
  * linha quebrada de quatro lances, fina; na primeira folha, reto e com um galho no meio, cada pedaço lia um X amarelo.
  */
-function pintarOuro(P: CriarPeca, cena: Cena, rocha: Forma, x: number, y: number, r: number, semente: number): void {
+function pintarOuro(P: CriarPeca, cena: Cena, rocha: Forma, x: number, y: number, r: number, semente: number, metal: MaterialDaPeca = OURO): void {
   const a = sorteio(semente, 40) * Math.PI
   const [ca, sa] = [Math.cos(a), Math.sin(a)]
   const [na, nb] = [-sa, ca]
@@ -121,7 +133,27 @@ function pintarOuro(P: CriarPeca, cena: Cena, rocha: Forma, x: number, y: number
     ouro = uniao(ouro, circulo(x + Math.cos(b) * d, y + Math.sin(b) * d, r * (0.06 + 0.06 * sorteio(semente, 53 + i))))
   }
   const dentro: Forma = { b: ouro.b, d: (px, py) => Math.max(ouro.d(px, py), rocha.d(px, py) + r * 0.1) }
-  cena.partes.push(P(dentro, OURO, { bisel: r * 0.06, contorno: 0.14, metal: 0.6, tom: 1.1, semente: semente + 4 }))
+  cena.partes.push(P(dentro, metal, { bisel: r * 0.06, contorno: 0.14, metal: 0.6, tom: 1.1, semente: semente + 4 }))
+}
+
+/** A nódoa verde em volta do veio de cobre, que é como se acha cobre na pedra; o veio vem por cima. */
+function pintarCobre(P: CriarPeca, cena: Cena, rocha: Forma, x: number, y: number, r: number, semente: number): void {
+  const a = sorteio(semente, 40) * Math.PI
+  const nodoa = dentroDe(ondular(elipseGirada(x, y, r * 0.8, r * 0.5, a), r * 0.16, 1.6, semente * 0.7), rocha)
+  cena.partes.push(P(nodoa, NODOA_DO_COBRE, { bisel: r * 0.1, contorno: 0, alfa: 0.82, suave: r * 0.16, ruga: 1.4, semente: semente + 1 }))
+  pintarOuro(P, cena, rocha, x, y, r, semente, COBRE_NO_VEIO)
+}
+
+/** As quebras lisas do carvão: dois cacos que espelham a luz, tortos um para o outro. */
+function pintarCarvao(P: CriarPeca, cena: Cena, rocha: Forma, x: number, y: number, r: number, semente: number): void {
+  for (const i of [0, 1]) {
+    const a = sorteio(semente, 30 + i) * Math.PI
+    const [cx, cy] = [x + (sorteio(semente, 32 + i) - 0.7) * r * 0.7, y + (sorteio(semente, 34 + i) - 0.7) * r * 0.6]
+    const [ca, sa] = [Math.cos(a), Math.sin(a)]
+    const quina = (u: number, v: number): Ponto => [cx + ca * r * u - sa * r * v, cy + sa * r * u + ca * r * v]
+    const caco = poligono([quina(-0.34, -0.06), quina(-0.04, -0.2), quina(0.32, -0.04), quina(0.04, 0.17)])
+    cena.partes.push(P(dentroDe(caco, rocha), LUSTRO_DO_CARVAO, { bisel: r * 0.06, contorno: 0.1, metal: 0.66, tom: 1.04 - i * 0.2, semente: semente + 3 + i }))
+  }
 }
 
 /**
@@ -173,7 +205,8 @@ function pintarCristal(P: CriarPeca, cena: Cena, x: number, y: number, r: number
  * O PEDAÇO de minério em (x, y), raio `r` (px): a pedra no material `pedra`, a face da quebra e o minério. `rumo` é o
  * ângulo para fora do monte (as pontas de cristal apontam para lá). Devolve o contorno da pedra.
  */
-export function pintarPedacoDeMinerio(P: CriarPeca, cena: Cena, x: number, y: number, r: number, pedra: MaterialDaPeca, minerio: Minerio, semente: number, rumo = -Math.PI / 2): Forma {
+export function pintarPedacoDeMinerio(P: CriarPeca, cena: Cena, x: number, y: number, r: number, ganga: MaterialDaPeca, minerio: Minerio, semente: number, rumo = -Math.PI / 2): Forma {
+  const pedra = minerio === 'carvao' ? CARVAO : ganga
   const pontos = quinasDoPedaco(x, y, r, semente)
   const rocha = ondular(poligono(pontos), r * ASPEREZA, 1.3, semente * 0.31)
   const tom = (minerio === 'ferro' ? 0.8 : 0.88) + 0.2 * sorteio(semente, 20)
@@ -188,6 +221,9 @@ export function pintarPedacoDeMinerio(P: CriarPeca, cena: Cena, x: number, y: nu
   const mostra = sorteio(semente, 21)
   if (minerio === 'ferro' && mostra > 0.15) pintarFerro(P, cena, rocha, x, y, r, semente)
   else if (minerio === 'ouro' && mostra > 0.3) pintarOuro(P, cena, rocha, x, y, r, semente)
+  else if (minerio === 'prata' && mostra > 0.3) pintarOuro(P, cena, rocha, x, y, r, semente, PRATA)
+  else if (minerio === 'cobre' && mostra > 0.2) pintarCobre(P, cena, rocha, x, y, r, semente)
+  else if (minerio === 'carvao') pintarCarvao(P, cena, rocha, x, y, r, semente)
   else if (minerio === 'cristal' && sorteio(semente, 70) > 0.3) pintarCristal(P, cena, x, y, r, rumo, semente)
   return rocha
 }
@@ -261,7 +297,8 @@ function paraFora(fx: number, fy: number): number {
 
 function montarPilha(c: ContextoDoMovel, cena: Cena, minerio: Minerio): void {
   const { hw, hh, g, peca: P } = c
-  const pedra = c.m.pedra
+  const pedra = minerio === 'carvao' ? CARVAO : c.m.pedra
+  if (minerio === 'carvao') cena.corDoPiso = ESCURO_DO_CARVAO
   const s = Math.min(c.w, c.h)
   const L = cena.partes
   const lobulos = LOBULOS.map(([fx, fy, rx, ry]) => elipse(fx * hw, fy * hh, rx * hw, ry * hh)).reduce((a, b) => uniao(a, b))
@@ -318,4 +355,16 @@ export const montarPilhaDeMinerioDeOuro: MontarMovel = (c, cena) => {
 
 export const montarPilhaDeMinerioDeCristal: MontarMovel = (c, cena) => {
   montarPilha(c, cena, 'cristal')
+}
+
+export const montarPilhaDeMinerioDePrata: MontarMovel = (c, cena) => {
+  montarPilha(c, cena, 'prata')
+}
+
+export const montarPilhaDeMinerioDeCobre: MontarMovel = (c, cena) => {
+  montarPilha(c, cena, 'cobre')
+}
+
+export const montarPilhaDeCarvao: MontarMovel = (c, cena) => {
+  montarPilha(c, cena, 'carvao')
 }

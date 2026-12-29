@@ -7,7 +7,8 @@
  * quando uma delas é de jogador: o NPC arrastado continua a andar na tela de quem o vê.
  *
  * Quem segura é `fatiaDosArrastos.ts`; quem solta, o começo e o fim de todo gesto (`segurarNoArrasto`, em
- * `pixi/canvas/ponteiro/arrastoDaFicha.ts`); quem lê, as pontes das telas (`mundoComAsFichasNaMao`, por fora do `hostWorldOf`).
+ * `pixi/canvas/ponteiro/arrastoDaFicha.ts`); quem lê, as pontes das telas (`mundoComAsFichasNaMao`, por fora do `hostWorldOf`)
+ * e o que a mesa fica conhecendo pelo lugar da ficha (`mapaComAsFichasNaMao`, em `doApp/casasNoApp.ts`).
  */
 import { create } from 'zustand'
 import { describeBlockedMove } from '../../lib/moveValidation'
@@ -60,11 +61,12 @@ export function soltarAsFichasDaMao(): void {
   if (useNaMaoDoMestreStore.getState().lugares.size > 0) useNaMaoDoMestreStore.setState({ lugares: NENHUM })
 }
 
-/** O mesmo mapa e a mesma mão dão o mesmo objeto: a sessão guarda contas por mapa. */
-let feito: { readonly mapa: MapData; readonly lugares: Lugares; readonly pronto: MapData } | null = null
+/** O mesmo mapa e a mesma mão dão o mesmo objeto: a sessão guarda contas por mapa, e quem marca as casas parte de outro. */
+const feitos = new WeakMap<MapData, { readonly lugares: Lugares; readonly pronto: MapData }>()
 
 function comElasNoLugar(mapa: MapData, lugares: Lugares): MapData {
-  if (feito?.mapa === mapa && feito.lugares === lugares) return feito.pronto
+  const feito = feitos.get(mapa)
+  if (feito?.lugares === lugares) return feito.pronto
   const recuo = new Map<string, { dx: number; dy: number }>()
   const tokens = mapa.tokens.map((t) => {
     const lugar = lugares.get(t.id)
@@ -77,14 +79,20 @@ function comElasNoLugar(mapa: MapData, lugares: Lugares): MapData {
     return passo === undefined ? preso : { ...preso, x: preso.x + passo.dx, y: preso.y + passo.dy }
   }
   const pronto = { ...mapa, tokens, lights: mapa.lights.map((l) => comEla(l, l.attachedTokenId)), pins: mapa.pins.map((p) => comEla(p, p.presoA)) }
-  feito = { mapa, lugares, pronto }
+  feitos.set(mapa, { lugares, pronto })
   return pronto
 }
 
-/** O mundo das telas da mesa com o arrasto em curso. `deJogador`: as fichas que alguém da mesa segura; `null` = todas contam. */
-export function mundoComAsFichasNaMao(mundo: HostWorld, deJogador: ReadonlySet<string> | null): HostWorld {
+/** O mapa aberto como a mesa o vê com o arrasto em curso. `deJogador`: as fichas que alguém da mesa segura; `null` = todas contam. */
+export function mapaComAsFichasNaMao(mapa: MapData, deJogador: ReadonlySet<string> | null): MapData {
   const { lugares } = useNaMaoDoMestreStore.getState()
-  if (lugares.size === 0 || !gestoEmCurso()) return mundo
-  if (deJogador !== null && ![...lugares.keys()].some((id) => deJogador.has(id))) return mundo
-  return { ...mundo, open: { ...mundo.open, map: comElasNoLugar(mundo.open.map, lugares) } }
+  if (lugares.size === 0 || !gestoEmCurso()) return mapa
+  if (deJogador !== null && ![...lugares.keys()].some((id) => deJogador.has(id))) return mapa
+  return comElasNoLugar(mapa, lugares)
+}
+
+/** O mundo das telas da mesa com o arrasto em curso. */
+export function mundoComAsFichasNaMao(mundo: HostWorld, deJogador: ReadonlySet<string> | null): HostWorld {
+  const map = mapaComAsFichasNaMao(mundo.open.map, deJogador)
+  return map === mundo.open.map ? mundo : { ...mundo, open: { ...mundo.open, map } }
 }

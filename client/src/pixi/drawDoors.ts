@@ -1,4 +1,4 @@
-import type { Graphics } from 'pixi.js'
+import { Color, type Graphics } from 'pixi.js'
 import type { DoorState, Wall } from '../types/map'
 import { corPropriaDaPorta } from '../lib/corDaPorta'
 import type { Fechadura, TipoDeFechadura } from '../lib/fechaduras/tipos'
@@ -123,6 +123,8 @@ export const DOOR_TO_CROSS_CORE_FADE_FROM = 0.75
  * meio do abrir/fechar, desenhadas pela animação escolhida em vez do estado.
  * Porta secreta nunca anima: aberta ou fechada, ela é a mesma tracejada.
  * Seleção, seta de um lado e ponto de atravessar continuam por cima, iguais.
+ *
+ * `tintas` (O TELHADO LEMBRADO, só a cópia por cima do telhado passa): a tinta que escurece a porta inteira, por id.
  */
 export function drawDoors(
   graphics: Graphics,
@@ -133,9 +135,10 @@ export function drawDoors(
   toCross: ReadonlySet<string> = NO_DOORS_TO_CROSS,
   animando: ReadonlyMap<string, PortaAnimando> = NENHUMA_ANIMANDO,
   folhaDaParede: (id: string) => number | null = SEM_FOLHA_DA_PAREDE,
+  tintas: ReadonlyMap<string, number> = SEM_TINTA,
 ): void {
   graphics.clear()
-  pintarPortas(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
+  pintarPortas(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede, tintas)
 }
 
 /** O desenho de `drawDoors` por cima do que já está no `graphics`: o portão da muralha pinta a grade antes (`cidade/portoesNoPalco.ts`). */
@@ -148,6 +151,7 @@ export function pintarPortas(
   toCross: ReadonlySet<string> = NO_DOORS_TO_CROSS,
   animando: ReadonlyMap<string, PortaAnimando> = NENHUMA_ANIMANDO,
   folhaDaParede: (id: string) => number | null = SEM_FOLHA_DA_PAREDE,
+  tintas: ReadonlyMap<string, number> = SEM_TINTA,
 ): void {
   const screenPx = 1 / (Number.isFinite(cameraScale) && cameraScale > 0 ? cameraScale : 1)
   const thicknessPixel = pixelGrid(cameraScale, rendererResolution, DOOR_THICKNESS_SCREEN_PX)
@@ -167,6 +171,8 @@ export function pintarPortas(
     const dy = wall.y2 - wall.y1
     const length = Math.hypot(dx, dy)
     if (length === 0) continue
+    const tinta = tintas.get(wall.id)
+    const primeiroTraco = tinta === undefined ? 0 : graphics.context.instructions.length
 
     const cx = alignToPixel((wall.x1 + wall.x2) / 2, outerPixel)
     const cy = alignToPixel((wall.y1 + wall.y2) / 2, outerPixel)
@@ -236,6 +242,14 @@ export function pintarPortas(
 
     // O selo cobre o meio da porta: o ponto de "por atravessar" volta quando ela destranca.
     if (!secreta && fechadura === undefined && toCross.has(wall.id)) drawToCrossDot(graphics, cx, cy, screenPx, color, animou ? emAnimacao.progresso : filled ? 0 : 1)
+    if (tinta !== undefined) tingirOsTracos(graphics, primeiroTraco, tinta)
+  }
+}
+
+/** Folha, contorno, cadeado e ponto de uma vez: os traços pintados de `primeiro` em diante. */
+function tingirOsTracos(graphics: Graphics, primeiro: number, tinta: number): void {
+  for (const traco of graphics.context.instructions.slice(primeiro)) {
+    if (traco.action !== 'texture') traco.data.style.color = new Color(traco.data.style.color).multiply(tinta).toNumber()
   }
 }
 
@@ -280,6 +294,7 @@ export function drawSelosDasPortas(graphics: Graphics, walls: readonly Wall[], c
 
 const NO_DOORS_TO_CROSS: ReadonlySet<string> = new Set()
 const SEM_FOLHA_DA_PAREDE = (): number | null => null
+const SEM_TINTA: ReadonlyMap<string, number> = new Map()
 
 /**
  * O ponto de PORTAS POR ATRAVESSAR em `progresso` (0 = a cara da fechada, 1 = a

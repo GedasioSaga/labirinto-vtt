@@ -11,7 +11,7 @@
  * sombra que ele cobre. Sem tapete com sombra e sem imagem há um trecho só, e a tela é a de antes, sem nó a mais.
  */
 import { Container, Graphics } from 'pixi.js'
-import { ehMovelDoChao } from '../../lib/mobilia'
+import { moraNoChao } from '../../lib/mobilia'
 import { naOrdemDeDesenho } from '../../lib/mobilia/vistaTresQuartos'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import type { MapData, Prop } from '../../types/map'
@@ -39,7 +39,7 @@ interface Trecho {
 function emTrechos(naOrdem: readonly Prop[], sombraNoMeio: boolean): Trecho[] {
   const trechos: Trecho[] = []
   for (const prop of naOrdem) {
-    const noChao = ehMovelDoChao(prop.mobilia)
+    const noChao = moraNoChao(prop)
     let trecho = trechos.at(-1)
     if (trecho === undefined || trecho.imagemDe !== null || (sombraNoMeio && trecho.noChao !== noChao)) {
       trecho = { itens: [], imagemDe: null, noChao }
@@ -86,7 +86,7 @@ export function criarMoveisComTapete({ noTapete }: Pick<SombraDoChao, 'noTapete'
   return {
     moveis(no, itens, pintar, vistaDosMoveis) {
       for (const outro of partes.keys()) if (outro.destroyed) partes.delete(outro)
-      const comSombra = sombrasNovasLigadas() && itens.some((p) => ehMovelDoChao(p.mobilia)) && itens.some((p) => !ehMovelDoChao(p.mobilia))
+      const comSombra = sombrasNovasLigadas() && itens.some(moraNoChao) && itens.some((p) => !moraNoChao(p))
       if (!comSombra && !itens.some((p) => imagemMostradaNaPintura(p) !== undefined)) {
         juntar(no)
         return pintar(no, itens)

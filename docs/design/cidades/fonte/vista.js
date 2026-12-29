@@ -7,11 +7,13 @@
  *
  * A memória (o que ela já viu) fica no mestre e nunca vai no pacote.
  */
-import { comprimento, curto, varrerContorno, varrerLinha } from './contas.js'
+import { comprimento, curto, dentroDoContorno, medirLinha, varrerContorno, varrerLinha } from './contas.js'
 import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, telhadoDaCasa } from './cidade.js'
 import { aguaEm, beiraEm, campoDoEstado, casasPorQuadrado } from './agua.js'
 import { naRota, portoDoEstado } from './porto.js'
 import { partesDaRua } from './ruas.js'
+import { linhaDaVia } from './hoje/vias.js'
+import { MAR, NADA, PAREDE, carrosQueElaVe, chaoDaRua, vistaDeHoje } from './hoje/vistaDeHoje.js'
 
 export const ALCANCE_DOS_OLHOS = 24
 const RAIOS = 480
@@ -19,10 +21,6 @@ const PASSO_DO_RAIO = 0.2
 const VOLTA = Math.PI * 2
 /** Tamanho dos pedaços em que a muralha é vista. */
 const TRECHO_DO_MURO = 2
-const NADA = 0
-const PAREDE = -1
-/** Segura o passo, não o olho. */
-const MAR = -2
 /** Até esta fundura ela ainda molha o pé. */
 const DA_PE = 0.7
 /** Só a esta distância da beira a fundura vai medida; o resto do raso se calcula de cá, com a margem que ela viu. */
@@ -34,6 +32,11 @@ const chaos = new WeakMap()
 function chaoDoEstado(estado) {
   const guardado = chaos.get(estado)
   if (guardado) return guardado
+  if (estado.tema) {
+    const daRua = chaoDaRua(estado)
+    chaos.set(estado, daRua)
+    return daRua
+  }
   const M = { x0: 0, y0: 0, L: Math.ceil(estado.largura) * 2, A: Math.ceil(estado.altura) * 2 }
   M.m = new Int16Array(M.L * M.A)
   const campo = campoDoEstado(estado)
@@ -141,8 +144,9 @@ function medirQuadrado(campo, x, y, n) {
 
 /** Os barcos que estão à vista dela neste instante; de onde vêm e para onde vão, ninguém conta. */
 export function barcosQueElaVe(estado, ficha, t, alcance = ALCANCE_DOS_OLHOS) {
-  if (!estado.agua) return []
+  if (!estado.agua && !estado.tema) return []
   const { ve } = olhar(estado, ficha, alcance)
+  if (estado.tema) return carrosQueElaVe(estado, t, INTERVALO_DOS_BARCOS, ve, [ficha.x - alcance, ficha.y - alcance, ficha.x + alcance, ficha.y + alcance])
   return portoDoEstado(estado).rotas.flatMap((rota) => {
     const agora = naRota(rota, t)
     if (!ve(agora.x, agora.y, 0.5)) return []
@@ -172,8 +176,9 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   const chao = chaoDoEstado(estado)
   const { vista, casas, ve } = olhar(estado, ficha, alcance)
   const lembra = { casas: new Set(memoria.casas), vistos: new Set(memoria.vistos), pisado: new Set(memoria.pisado) }
-  for (const i of casas) lembra.casas.add(chaveDaCasa(chao.casas[i]))
   for (let y = Math.floor(ficha.y - alcance); y <= ficha.y + alcance; y += 1) for (let x = Math.floor(ficha.x - alcance); x <= ficha.x + alcance; x += 1) if (ve(x + 0.5, y + 0.5, 0)) lembra.pisado.add(y * estado.largura + x)
+  if (estado.tema) return vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve })
+  for (const i of casas) lembra.casas.add(chaveDaCasa(chao.casas[i]))
 
   const conhecidos = (lista, chave, visivel) => lista.filter((v) => {
     const k = chave(v)
@@ -227,7 +232,24 @@ export function malhaDoPasso(estado) {
 /** Onde a ficha entra num mapa que ela não conhece: na praça, senão numa rua, senão no meio. */
 export function ondeElaNasce(estado) {
   if (estado.pracas.length) return estado.pracas[0].p[0]
+  if (estado.tema) return ruaDoMeio(estado)
   return estado.ruas.length ? linhaDaRua(estado.ruas[0])[0] : [estado.largura / 2, estado.altura / 2]
+}
+
+/** O ponto de rua mais perto do meio do mapa que não fica embaixo de uma plataforma. */
+function ruaDoMeio(estado) {
+  const [cx, cy] = [estado.largura / 2, estado.altura / 2]
+  const altos = estado.bairros.filter((b) => b.nivel)
+  let melhor = { d: Infinity, p: [cx, cy] }
+  for (const r of estado.ruas) {
+    const m = medirLinha(linhaDaVia(r))
+    for (let s = 0; s < m.total; s += 5) {
+      const p = m.em(s)
+      const d = comprimento(p[0] - cx, p[1] - cy)
+      if (d < melhor.d && !altos.some((b) => dentroDoContorno(b.contorno, ...p))) melhor = { d, p }
+    }
+  }
+  return melhor.p
 }
 
 /** Um passo de um quadrado; casa, muro e a beira do mapa seguram. */

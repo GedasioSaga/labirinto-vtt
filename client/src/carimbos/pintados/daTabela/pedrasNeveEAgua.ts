@@ -149,6 +149,28 @@ export const PEDRAS_NEVE_E_AGUA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Rocha de caverna',
+    grupo: 'pedras',
+    busca: 'pedra bloco monte morro gruta mina enrugada desmoronamento lava vulcao obsidiana gelo neve areia ametista montanha',
+    pecas: {
+      'rocha-de-caverna': { nome: 'Rocha de caverna cinza', casas: 3, altura: 1, sombra: 'deitada' },
+      'rocha-de-caverna-parda': { nome: 'Rocha de caverna parda', casas: 3, altura: 1, sombra: 'deitada' },
+      'rocha-de-caverna-vulcanica': { nome: 'Rocha de caverna vulcânica', casas: 3, altura: 1, sombra: 'deitada' },
+      'rocha-de-caverna-gelo': { nome: 'Rocha de caverna de gelo', casas: 3, altura: 1, sombra: 'deitada' },
+      'rocha-de-caverna-deserto': { nome: 'Rocha de caverna de deserto', casas: 3, altura: 1, sombra: 'deitada' },
+      'rocha-de-caverna-cristal': { nome: 'Rocha de caverna de cristal', casas: 3, altura: 1, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Estalactite caída',
+    grupo: 'pedras',
+    busca: 'caverna gruta teto ponta cone quebrada pedra',
+    pecas: {
+      'estalactite-caida': { nome: 'Estalactite caída', casas: 2.6, altura: 0.3, sombra: 'deitada' },
+      'estalactite-caida-partida': { nome: 'Estalactite caída e partida', casas: 2.6, altura: 0.3, sombra: 'deitada' },
+    },
+  },
+  {
     nome: 'Pedra com neve',
     grupo: 'neve',
     busca: 'rocha pedregulho inverno gelo montanha frio',

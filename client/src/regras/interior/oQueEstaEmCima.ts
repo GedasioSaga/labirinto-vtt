@@ -6,7 +6,7 @@
  */
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { ehMobiliaDeDestrocos } from '../../lib/conteudoDoObjeto'
-import { ehMovelDoChao, ficaEmCima } from '../../lib/doMobilia/catalogo'
+import { ficaEmCima, moraNoChao } from '../../lib/doMobilia/catalogo'
 import { canInteract } from '../../lib/itemTransform'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { propSamplePoints } from '../../lib/nevoa/amostras'
@@ -30,7 +30,7 @@ function centroNaPegada(peca: Pick<Prop, 'x' | 'y'>, movel: Pick<Prop, 'x' | 'y'
 }
 
 /** O objeto segura coisas em cima: não é de chão, não é um prédio inteiro nem está, ele mesmo, em cima de outro. */
-const segura = (p: Prop): boolean => !ficaEmCima(p) && !ehMovelDoChao(p.mobilia) && !ehConstrucao(p.mobilia)
+const segura = (p: Prop): boolean => !ficaEmCima(p) && !moraNoChao(p) && !ehConstrucao(p.mobilia)
 
 /** O móvel em que cada peça marcada `emCima` está, pelo id dela: o mais de cima da pilha, no mesmo piso. */
 export function movelDeCadaCoisa(props: readonly Prop[], quais: (peca: Prop) => boolean): ReadonlyMap<string, Prop> {

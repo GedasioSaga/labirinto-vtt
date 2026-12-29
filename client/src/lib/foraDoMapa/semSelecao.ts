@@ -14,7 +14,7 @@ import type { MapData } from '../../types/map'
 import type { SelectionKind } from '../../types/tools'
 import { atualizarDesafio, outroLugarDoDesafio, patchDoOutroLugar, patchDoSeloMovido } from '../desafios'
 import type { SelectionItem } from '../selectionModel'
-import { juntarCaixas } from './caixas'
+import { juntarCaixas } from './encostadas'
 
 export type TipoSemSelecao = 'poca' | 'gas' | 'papel' | 'selo'
 export type TipoDeFora = SelectionKind | TipoSemSelecao

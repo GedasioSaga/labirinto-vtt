@@ -262,11 +262,13 @@ export function criarPassagensNaPonte(ctx: ContextoDasPassagens) {
     const current = world()
     const scene = [current.open, ...current.background].find((s) => s.sceneId === toSceneId)
     const aberta = current.open.sceneId === toSceneId
+    const aBordo = scene === undefined ? [] : passengerIdsOf(scene.map, tokenId)
     // VEÍCULO: quem atravessa é o veículo da motorista, com gente a bordo — salta com todos.
-    if (scene !== undefined && passengerIdsOf(scene.map, tokenId).length > 0 && deps.applyVehicleHop !== undefined) {
+    if (aBordo.length > 0 && deps.applyVehicleHop !== undefined) {
       deps.applyVehicleHop(tokenId, x, y, aberta ? undefined : toSceneId, hold)
     } else if (aberta) deps.applyMove(tokenId, x, y)
     else deps.applyMove(tokenId, x, y, toSceneId)
+    deps.avisarCorpoNaParede?.(toSceneId, [tokenId, ...aBordo])
     return true
   }
 

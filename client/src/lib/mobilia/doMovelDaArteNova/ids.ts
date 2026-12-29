@@ -70,6 +70,23 @@ export type IdDaRuaModerna = (typeof IDS_DA_RUA_MODERNA)[number]
 export type IdDoTransporte = (typeof IDS_DO_TRANSPORTE)[number]
 export type IdDoEletronico = (typeof IDS_DOS_ELETRONICOS)[number]
 
+/** A mina (29/12/2026): o que é de quem cava. */
+export const IDS_DA_MINA = [
+  'veioDeMinerio', 'guinchoDeMina', 'elevadorDeMina', 'britador', 'barrilDePolvora', 'dinamite',
+  'detonador', 'lampiaoDeMineiro', 'capaceteDeMineiro', 'caixoteDeFerramentas', 'placaDePerigo', 'andaimeDeMadeira',
+  'plataformaDeMadeira', 'tabuasTortas',
+] as const
+
+/** A caverna (29/12/2026): o que é da gruta. */
+export const IDS_DA_CAVERNA = [
+  'colunaDeCaverna', 'rachaduraNoChao', 'buracoComLuz', 'pocaQuePinga', 'cristaisQueBrilham', 'cogumeloGigante',
+  'cogumelosQueBrilham', 'ninhoDeGalhos', 'ossoGigante', 'pinturaRupestre', 'arcoNatural', 'portaoDeRocha',
+  'ponteDeRochas', 'mochilaDeCouro',
+] as const
+
+export type IdDaMina = (typeof IDS_DA_MINA)[number]
+export type IdDaCaverna = (typeof IDS_DA_CAVERNA)[number]
+
 export const IDS_DA_ARTE_NOVA = [
   'caixaReforcada', 'pilhaTortaDeCaixotes', 'caixoteNevado', 'sacosEmPilha', 'vasosDeBarro', 'caixoteAberto',
   'fardoAmarrado', 'tapeteRedondo', 'tapeteLiso', 'tapeteRasgado', 'peleDeAnimal', 'lampiaoDeMesa',
@@ -94,6 +111,8 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_OBRA,
   ...IDS_DA_TRANSMISSAO,
   ...IDS_DA_SALA_DE_RADIO,
+  ...IDS_DA_MINA,
+  ...IDS_DA_CAVERNA,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

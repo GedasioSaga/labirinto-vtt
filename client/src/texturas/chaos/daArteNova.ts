@@ -8,8 +8,10 @@ import * as areiaComOndas from './areiaComOndas'
 import * as assoalhoEmpenado from './assoalhoEmpenado'
 import * as blocosMisturados from './blocosMisturados'
 import * as capimDeOutono from './capimDeOutono'
+import * as cavernaComCristais from './cavernaComCristais'
 import * as cavernaDeLascas from './cavernaDeLascas'
 import * as cavernaLisa from './cavernaLisa'
+import * as cavernaUmida from './cavernaUmida'
 import * as claroDeSol from './claroDeSol'
 import * as folhicoDaMata from './folhicoDaMata'
 import * as gramaComFolhagem from './gramaComFolhagem'
@@ -23,6 +25,7 @@ import * as neveDeCacos from './neveDeCacos'
 import * as neveRala from './neveRala'
 import * as pedraVulcanica from './pedraVulcanica'
 import * as terraBatida from './terraBatida'
+import * as tunelComRodas from './tunelComRodas'
 
 const { textura: laminas, mata, noite, curta, alta } = gramaDeLaminas
 
@@ -52,6 +55,9 @@ export const CAVERNAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   cavernaLisa.textura, cavernaLisa.quaseLisa, cavernaLisa.esverdeada, cavernaLisa.petroleo, cavernaLisa.lilas,
   cavernaDeLascas.textura, cavernaDeLascas.cinza, cavernaDeLascas.terra, cavernaDeLascas.laranja, cavernaDeLascas.clara,
 ]
+
+/** O subsolo (29/12/2026): a caverna com veio de cristal, a úmida e o túnel com marca de roda. */
+export const CHAOS_DO_SUBSOLO: readonly DefinicaoDeTextura[] = [cavernaComCristais.textura, cavernaComCristais.ambar, cavernaUmida.textura, cavernaUmida.comMusgo, tunelComRodas.textura, tunelComRodas.emPe]
 
 export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]
 

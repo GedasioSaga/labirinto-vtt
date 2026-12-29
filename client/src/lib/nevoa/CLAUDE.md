@@ -100,6 +100,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   pino, luz, papel e selo pelo centro; parede, sala, desenho e linha no lugar exato; objeto e Chão inteiros se encostam no mapa (a tela dela corta). O que sai ponto a ponto do que ela conhece
   (água, gás, penhasco…) tem o lado de fora como lugar escondido, em `faseDosComodos.ts`; os trilhos, `trilhosAteABorda` (`trilhosParaJogador.ts`).
   Além da borda seguem com a ficha dela quem vai no carro, pela mão e no mesmo vagão (`comQuemVaiAlemDaBorda`, `quemVaiJunto.ts`). O passo de volta anda no `mapaDoPasso`, sem nada do que está do lado de fora.
+  De `lib/foraDoMapa/` ele só importa `casasNaBorda.ts` (puro): o recorte vai no pacote do Worker do Lobby, e `fora.ts` puxa o editor, com React junto (`lib/nuvem/pureza.test.ts`).
 - `clarosDeFora.ts` (29/12/2026): a luz parada do lado de fora só abre visão no escuro; a fonte não vai. Entra só a que ela receberia, com a sombra das paredes que ela conhece (`pisoComoElaConhece`); quem mede é `lib/darkness.ts` (`DarkLight.deFora`).
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.

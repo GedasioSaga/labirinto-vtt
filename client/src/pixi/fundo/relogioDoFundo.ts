@@ -6,8 +6,12 @@
  * fundo só precisa de uns poucos por segundo. Aqui cada batida pede o quadro dela (`pedir`).
  *
  * Máquina fraca: quadros lentos demais por alguns segundos descem um degrau, até o fundo trocar.
+ *
+ * AS ANIMAÇÕES MUDARAM COM O FUNDO NA TELA (B31, 29/12/2026): ele para, ou volta, no mesmo quadro, e a onda fica onde estava.
+ * Congelado é um quadro parado, e não o desenho da fase zero: trocar de onda ao parar seria um salto.
  */
 import type { Ticker } from 'pixi.js'
+import { ouvirMovimento } from '../../lib/movimento'
 import type { FamiliaDoFundo } from '../../regras/fundoDaCena'
 import { andarRitmo, casasPorSegundo, faseInicial, FORCA_DO_RITMO, mudarRitmo, novoRitmo, passoDaVida } from '../../regras/movimentoDoFundo'
 import { GIRO_DA_FRENTE, RUMO_DA_FRENTE, type ViagemDaCena } from '../../regras/veiculo/viagem'
@@ -34,6 +38,8 @@ export interface RelogioDoFundo {
   /** Outro fundo ou outro mapa: volta ao começo. */
   recomecar(): void
   viajando(): boolean
+  /** Mudou uma opção que o relógio não ouve sozinho ("Efeitos do mapa"): para ou volta já. */
+  conferir(): void
   destruir(): void
 }
 
@@ -47,7 +53,6 @@ const QUADRO_LENTO_MS = 50
 const ABA_ESCONDIDA_MS = 500
 const JANELA_DA_MEDIDA_S = 3
 const PARTE_LENTA = 0.3
-const CONFERE_O_PARADO_MS = 1000
 /** As marcas da prova mudam no máximo tantas vezes por segundo. */
 const MARCAS_POR_SEGUNDO = 2
 /** O relógio da tela não bate exato: um tique um pouco adiantado já vale. */
@@ -70,7 +75,6 @@ export function criarRelogioDoFundo({ ticker, parado, pedir, marcas }: Movimento
   let quieto = parado()
   let misturando = false
   let inscrito = false
-  let conferindo: ReturnType<typeof setInterval> | null = null
   let desdeAUltima = 0
   let desdeAsMarcas = Number.POSITIVE_INFINITY
   let degrau = 0
@@ -90,11 +94,10 @@ export function criarRelogioDoFundo({ ticker, parado, pedir, marcas }: Movimento
   }
 
   function aplicar(dt: number): void {
-    const comVida = vida > 0 && !quieto
     misturando =
       desenho?.mover?.({
-        fase: comVida ? fase : 0,
-        forca: comVida ? vida / 100 : 0,
+        fase: vida > 0 ? fase : 0,
+        forca: vida / 100,
         casas,
         velocidade,
         giro: GIRO_DA_FRENTE[ultima?.frente ?? 'direita'],
@@ -121,6 +124,8 @@ export function criarRelogioDoFundo({ ticker, parado, pedir, marcas }: Movimento
   }
 
   const bater = (t: Pick<Ticker, 'deltaMS' | 'elapsedMS'>): void => {
+    conferirOParado()
+    if (!inscrito) return
     const dt = t.deltaMS / 1000
     medir(t.elapsedMS)
     desdeAUltima += dt
@@ -143,33 +148,28 @@ export function criarRelogioDoFundo({ ticker, parado, pedir, marcas }: Movimento
 
   function arrumar(): void {
     const quer = precisa()
-    if (quer !== inscrito) {
-      inscrito = quer
-      desdeAUltima = 0
-      if (quer) ticker.add(bater)
-      else ticker.remove(bater)
-    }
-    const vigia = vida > 0 || viagem !== null
-    if (vigia && conferindo === null) conferindo = setInterval(conferirOParado, CONFERE_O_PARADO_MS)
-    if (!vigia && conferindo !== null) {
-      clearInterval(conferindo)
-      conferindo = null
-    }
+    if (quer === inscrito) return
+    inscrito = quer
+    desdeAUltima = 0
+    if (quer) ticker.add(bater)
+    else ticker.remove(bater)
   }
 
   const alvo = (): number => (viagem === null || quieto ? 0 : FORCA_DO_RITMO[viagem.ritmo])
 
-  /** Mudou "menos movimento" ou "Efeitos do mapa" com a tela aberta: para de uma vez, ou volta a andar. */
+  /** Mudou "menos movimento" ou "Efeitos do mapa" com a tela aberta: para de uma vez, ou segue de onde parou (o veículo arranca). */
   function conferirOParado(): void {
     const agora = parado()
     if (agora === quieto) return
     quieto = agora
-    ritmo = novoRitmo(alvo())
+    ritmo = novoRitmo(0)
+    mudarRitmo(ritmo, alvo())
     velocidade = 0
     desdeAsMarcas = Number.POSITIVE_INFINITY
-    aplicar(DE_UMA_VEZ_S)
+    aplicar(quieto ? DE_UMA_VEZ_S : 0)
     arrumar()
   }
+  const pararDeOuvirOMovimento = ouvirMovimento(conferirOParado)
 
   return {
     entregar(novo) {
@@ -207,11 +207,11 @@ export function criarRelogioDoFundo({ ticker, parado, pedir, marcas }: Movimento
       medida = { segundos: 0, quadros: 0, lentos: 0 }
     },
     viajando: () => !quieto && corre(),
+    conferir: conferirOParado,
     destruir() {
       if (inscrito) ticker.remove(bater)
-      if (conferindo !== null) clearInterval(conferindo)
+      pararDeOuvirOMovimento()
       inscrito = false
-      conferindo = null
       desenho = null
     },
   }

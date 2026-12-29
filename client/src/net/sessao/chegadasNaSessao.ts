@@ -27,6 +27,7 @@ import { tokenSizeInSquares } from '../../lib/tokenSize'
 import { ESPIAR_INTERVALO_MIN_MS, isDaVista, espiadaCabe, ESPIAR_DURACAO_MS } from '../../lib/espiar'
 import { alcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { alcancaPino } from '../../regras/alcance'
+import { quemSenta } from '../../regras/assentoDoCorpo'
 import { type ViewInputs } from '../telaEnviadaNoHost'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { quemPisaNoChao, semQuemVaiNoTunel } from '../../regras/ferrovia/naCena'
@@ -379,7 +380,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
    * vê é pulada: a do pino é só para quando nenhuma em volta serve.
    */
   const casaNoPino = ({ mapa, cortada }: ChaoDaChegada, pino: Pin, ficha: Token): RegionPoint =>
-    arrivalSpot(mapa, pino, ficha.size, ficha.id, (casa) => !cortada(pino, casa))
+    arrivalSpot(mapa, pino, quemSenta(ficha, ficha.size), ficha.id, (casa) => !cortada(pino, casa))
 
   /**
    * "Mandar para…" SEM PINO: a casa da `ficha` no meio da cena `to`, com as paredes e as fichas da tela dela. Nunca dentro de uma sala
@@ -390,7 +391,7 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
     const { mapa, naSecreta, presa } = chaoDeQuemChega(playerId, to, null)
     const aVista = new Set<Token>()
     for (;;) {
-      const casa = arrivalSpotWithoutPin({ ...mapa, tokens: [...aVista] }, ficha.size, ficha.id, (p) => !naSecreta(p) && !presa(p))
+      const casa = arrivalSpotWithoutPin({ ...mapa, tokens: [...aVista] }, quemSenta(ficha, ficha.size), ficha.id, (p) => !naSecreta(p) && !presa(p))
       const novas = seenOnArrival(playerId, to, ficha, casa, new Set([ficha.id])).mapa.tokens.filter((t) => !aVista.has(t))
       // Cada volta conhece ao menos mais uma ficha: a procura acaba.
       if (!seatIsTaken({ ...mapa, tokens: novas }, casa, ficha.size)) return casa

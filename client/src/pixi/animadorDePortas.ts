@@ -65,6 +65,7 @@ export interface AnimadorDePortas {
     rendererResolution?: number,
     toCross?: ReadonlySet<string>,
     podeSoar?: PodeSoar,
+    tintas?: ReadonlyMap<string, number>,
   ) => void
   /** Desmonte: sai do relógio e esquece toda animação em curso. */
   cancelar: () => void
@@ -89,6 +90,7 @@ interface Pintura {
   cameraScale: number
   rendererResolution: number
   toCross: ReadonlySet<string> | undefined
+  tintas: ReadonlyMap<string, number> | undefined
 }
 
 /** O que o animador lembra de cada porta do desenho anterior. */
@@ -273,22 +275,22 @@ export function createAnimadorDePortas(movimento?: MovimentoDasPortas, opcoes?: 
     }
     // A parede Desenhada pinta só o vão das que andam (pode repintar aqui mesmo, antes das portas).
     if (comParede) publicarPortasAnimando(dono, animando.keys())
-    const { graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross } = pintura
+    const { graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, tintas } = pintura
     const acima = animando.size === 0 ? null : camadaAcima(graphics)
     if (acima === null) {
       // Nada andando, ou Graphics sem pai: todas no mesmo, como sempre foi.
-      pintarTodas(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
+      pintarTodas(graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede, tintas)
       soltarCamada()
     } else {
       if (tudo || !mesmosIds(animando, idsNaCamada)) {
         const paradas: Wall[] = []
         const andando: Wall[] = []
         for (const wall of walls) (animando.has(wall.id) ? andando : paradas).push(wall)
-        pintarTodas(graphics, paradas, selectedWallId, cameraScale, rendererResolution, toCross, undefined, folhaDaParede)
+        pintarTodas(graphics, paradas, selectedWallId, cameraScale, rendererResolution, toCross, undefined, folhaDaParede, tintas)
         naCamada = andando
         idsNaCamada = new Set(animando.keys())
       }
-      pintarTodas(acima, naCamada, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede)
+      pintarTodas(acima, naCamada, selectedWallId, cameraScale, rendererResolution, toCross, animando, folhaDaParede, tintas)
     }
     if (caminhos.size === 0) desligarRelogio()
   }
@@ -314,6 +316,7 @@ export function createAnimadorDePortas(movimento?: MovimentoDasPortas, opcoes?: 
     rendererResolution = 1,
     toCross?: ReadonlySet<string>,
     podeSoar?: PodeSoar,
+    tintas?: ReadonlyMap<string, number>,
   ): void {
     const agora = relogio()
     const presentes = new Set<string>()
@@ -341,7 +344,7 @@ export function createAnimadorDePortas(movimento?: MovimentoDasPortas, opcoes?: 
       caminhos.delete(id)
     }
     if (caminhos.size === 0) desligarRelogio()
-    pintura = { graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross }
+    pintura = { graphics, walls, selectedWallId, cameraScale, rendererResolution, toCross, tintas }
     if (comParede && pararDeOuvirAsFolhas === null) {
       pararDeOuvirAsFolhas = assinarFolhasDesenhadas(() => {
         if (pintura !== null && !pintura.graphics.destroyed) pintar(relogio(), true)
