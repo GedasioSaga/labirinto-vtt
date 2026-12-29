@@ -26,6 +26,9 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   A curva cortada vira o traçado já aberto (`flattenCurve`) e o círculo, um polígono a até 0,25 px do redondo: do lado de dentro o desenho não muda de forma (`pecasNaBorda.test.ts`).
 - **A lembrança do piso de baixo, vista de cima (29/12/2026).** `vistaDeOutroPiso` recebe a `LembrancaDeOutroPiso` (`tiposDaVista.ts`): o que ela já viu dali de cima vai como no piso dela, apagado, sem fichas e sem o que
   mudou depois. Só entra a casa inteira que o chão dela não cobria (`marcarSoCasas` em `lib/exploration.ts`). Quem guarda é `net/sessao/lembrancaDeCima.ts`; as situações juntas estão em `net/hostSession.lembrancaDeCima.test.ts`.
+- **A vista de cima segue a mesma conta do chão de cada piso (29/12/2026).** Uma pergunta só, `cobertoDeCima` (`faseDosComodos.ts`, vinda da `coberturaDoPiso` de `lib/terrenoAlto.ts`), vale para toda família do
+  recorte de outro piso: `isVisible`, `conhecidoForaDoEscondido` e o cone da luz. À vista é o que o chão de quem olha não cobre; o que já é lembrança continua. Peça que aparece por um pedaço vai inteira. Família
+  nova ou fase nova pergunta por ali e ganha uma linha em `FAMILIAS` de `net/hostSession.vistaDeCima.test.ts`. A pergunta é ponto a ponto: `coberturaDoPiso` lê só as peças do bloco (`porBloco`), e nada mais pesado entra nela.
 - Teste da área: `npx vitest run src/lib/fogFilter src/lib/juntarMundo.fogFilter src/lib/espiar.recorte`.
 - AVISO DE QUE DÁ PARA USAR (23/12/2026): `avisoNaTela` entra em `faseDosObjetosEPinos.ts` (objeto) e em `faseDoPacote.ts` (alavanca), só na peça vista AGORA e com o MEIO à vista (o objeto preso na parede, por um lado dela): a que chega só por uma ponta na luz não avisa, porque o aviso se desenha por cima do escuro; `avisosDeUso`, `avisoDeUso` e `avisoUsado` nunca saem. Teste: `lib/fogFilter.avisoDeUso.test.ts`.
 
