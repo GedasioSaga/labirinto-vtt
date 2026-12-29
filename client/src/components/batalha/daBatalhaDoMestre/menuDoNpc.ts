@@ -14,6 +14,7 @@ import type { EvoluirNaTela } from '../ListaDeTecnicas'
 import { acoesDaCarta, sugestaoParaNpc } from '../../../lib/batalha/golpe'
 import { motivoDaInvocacao, quantosNoCampo } from '../../../lib/batalha/invocacao'
 import { travaDoToken } from '../../../lib/batalha/condicoes'
+import { travaDaQueda } from '../../../lib/batalha/queda'
 import { formasNoMenu } from '../../../lib/batalha/transformacao'
 import { formasComODecidirDoMestre } from '../../../lib/batalha/mecanica/formaDoMestre'
 import type { CartaDaOrdem, TurnosDaCena } from '../../../lib/batalha/turnos'
@@ -79,7 +80,7 @@ export function golpesDaVezDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: CartaD
   const arma = armaPadraoNaBatalha(personagem, combate)
   const bonus = bonusDoMenuDoNpc(mesa, turnos, carta, personagem)
   // Conserto das fichas F1 (S4): Atordoado ou Paralisado só passa a vez; tudo apaga com o motivo, menos o Encerrar.
-  const trava = travaDoToken(turnos.selos, carta.tokenId)
+  const trava = travaDoToken(turnos.selos, carta.tokenId) ?? travaDaQueda(turnos.quedas, carta.personagemId)
   // REQUISITOS C e G: o mestre vê tudo: o que falta apaga com o motivo, e ele usa mesmo assim (a leitura da tira).
   const requisitos = retratoDoMestre(mesa, turnos, carta, personagem)
   // Linha 6 da fila do laboratório (o bloqueio de quem age): os selos dele com a regra congelada (a criada também) apagam a técnica como o host.
@@ -105,7 +106,7 @@ export function golpesDoContraDoNpc(mesa: Mesa, turnos: TurnosDaCena, carta: Car
   const arma = armaPadraoNaBatalha(personagem, combate)
   // O bônus do menu da vez: os selos, o Muda atributo das passivas (com a ordem) e os acumuladores.
   const bonus = bonusDoMenuDoNpc(mesa, turnos, carta, personagem)
-  const trava = travaDoToken(turnos.selos, carta.tokenId)
+  const trava = travaDoToken(turnos.selos, carta.tokenId) ?? travaDaQueda(turnos.quedas, carta.personagemId)
   const habilidades = comATrava(personagem !== null && sistema !== null ? golpesDeHabilidade(personagem, sistema, combate, null, arma, bonus, undefined, selosDaFicha(turnos, carta.tokenId)) : [], trava)
   const armas = comATrava(golpesDeAtaque(personagem, sistema, combate, null, bonus, undefined, mesa.criadas), trava)
   return { armas, habilidades }

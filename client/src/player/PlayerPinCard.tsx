@@ -57,6 +57,7 @@ import {
 } from './cartaoDoPino/textos'
 import { CabecaDoPino } from './cartaoDoPino/CabecaDoPino'
 import { PlayerLoja } from './cartaoDoPino/PlayerLoja'
+import { foiFora } from './toqueFora'
 
 // A cabeça do pino mora em `cartaoDoPino/`; quem a importa daqui (`PlayerPinChooser.tsx`) não muda.
 export { CabecaDoPino }
@@ -171,7 +172,7 @@ export function PlayerPinCard({
   useEffect(() => {
     const onPointerDown = (event: PointerEvent) => {
       const alvo = event.target
-      if (alvo instanceof Node && cardRef.current?.contains(alvo)) return
+      if (!foiFora(alvo, cardRef.current)) return
       onClose()
       // No mapa, o toque só fecha. Nos painéis ao lado, ele segue para o
       // controle tocado: quem aperta "Centralizar" com o cartão aberto quer

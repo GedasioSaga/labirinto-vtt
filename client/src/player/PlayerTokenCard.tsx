@@ -3,6 +3,7 @@ import type { CarriedItem, Token } from '../types/map'
 import { TOKEN_ACTIONS, TOKEN_ACTION_LABELS, TOKEN_ACTION_PROMPTS, TOKEN_ACTION_TEXT_MAX_LENGTH, type TokenAction } from '../lib/tokenActions'
 import { ImagemOuIniciais } from '../components/FichaPecas'
 import { tokenCardName } from './tokenCard'
+import { foiFora } from './toqueFora'
 import { NoTeste } from './visaoDeTeste/noTeste'
 
 /**
@@ -124,7 +125,7 @@ export function PlayerTokenCard({ token, onClose, onSend, waiting, give }: Playe
     // Tocar fora fecha. No mapa, o toque só fecha: não arrasta o mapa nem abre outra ficha.
     const onPointerDown = (event: PointerEvent) => {
       const alvo = event.target
-      if (alvo instanceof Node && cardRef.current?.contains(alvo)) return
+      if (!foiFora(alvo, cardRef.current)) return
       onClose()
       if (alvo instanceof HTMLCanvasElement) {
         event.preventDefault()

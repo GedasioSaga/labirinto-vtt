@@ -26,6 +26,7 @@ import {
   type MesaDaLuta,
   type VagaDaLuta,
 } from './mesaEmMemoria'
+import { quedaDoRobo, temPerguntaDaQueda } from './doRobo/queda'
 import { OPCOES_DE_HOJE } from './opcoesDoRobo'
 import { decisoesDasFormasDoMestre, golpesDoRobo, marcaDoRobo, passivasDoRobo } from './robo'
 
@@ -427,6 +428,10 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
     const pedido = reacaoDoBoneco(turnos.golpes, vaga.tokenId, vaga.reage ?? 'd20', bonusDaReacao(bonusDaBatalha(turnos.selos, vaga.tokenId)), turnos.selos)
     if (pedido !== null) return batalha.reagir(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido) ? { jogou: true, golpesDaVez } : ROBO_PAROU
   }
+  // A peça "De pé": a ficha dele que caiu a 0 responde a pergunta (a técnica, ou "Cair", que sempre passa).
+  for (const pedido of quedaDoRobo(turnos, tokenDoRobo, OPCOES_DE_HOJE)?.pedidos ?? []) {
+    if (batalha.responderQueda(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido)) return { jogou: true, golpesDaVez }
+  }
   // O lembrete da marca de uma ficha dele (o teste, o SP ou "Agora não", que sempre passa).
   // B3 do balanceador completo: o robô da luta do site joga sempre com as opções de hoje (tudo ligado), e sem o
   // "rolei fora", que a luta recusa das pessoas (`marcaRoladaFora`); o "Passou" da passiva sem custo é o "Marcar" e fica.
@@ -440,6 +445,8 @@ function passoDoRobo(aberta: LutaNaLoja, doRobo: (vaga: VagaDaLuta) => boolean, 
     if (batalha.passiva(CENA_DA_LUTA, AUTOR_DO_ROBO, pedido)) return { jogou: true, golpesDaVez }
   }
   if ((turnos.golpes ?? []).some((golpe) => golpe.alvos.some((alvo) => alvo.danoFinal === undefined))) return ROBO_PAROU
+  // A pergunta da queda de gente: o robô espera a resposta, como espera a reação.
+  if (temPerguntaDaQueda(turnos)) return ROBO_PAROU
   const carta = cartaDaVez(turnos)
   const vagaDaVez = carta === null ? undefined : aberta.mesa.vagas().find((vaga) => vaga.tokenId === carta.tokenId)
   if (carta === null || vagaDaVez === undefined || !doRobo(vagaDaVez)) return ROBO_PAROU

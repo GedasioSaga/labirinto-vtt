@@ -1,6 +1,7 @@
-import { type AcoesParaJogador, type AjudaParaJogador, AJUDAS_PARA_JOGADOR_MAX, CARTOES_NO_COMBATE_MAX, type CombateParaJogador, type ContextoDoJogador, type FormaEsperandoOMestre, type InvocacaoDoDono, INVOCACOES_DO_DONO_MAX, MEUS_NO_COMBATE_MAX, type SaidaParaJogador, TEXTO_DA_AJUDA_MAX } from './tipos'
+import { type AcoesParaJogador, type AjudaParaJogador, AJUDAS_PARA_JOGADOR_MAX, CARTOES_NO_COMBATE_MAX, type CombateParaJogador, type ContextoDoJogador, type FormaEsperandoOMestre, type InvocacaoDoDono, INVOCACOES_DO_DONO_MAX, MEUS_NO_COMBATE_MAX, type SaidaParaJogador, TECNICAS_DA_QUEDA_MAX, TEXTO_DA_AJUDA_MAX } from './tipos'
 import type { BatalhaEmTurnos } from '../ponte'
-import { type CartaDaOrdem, cartaDaVez, type TurnosDaCena } from '../turnos'
+import { contarDerrubados } from '../derrubados'
+import { type CartaDaOrdem, cartaDaVez, jaCaiuNaBatalha, type TurnosDaCena } from '../turnos'
 import { acoesDaVez, rankDeAgilidade } from '../acoes'
 import { formaNaVez } from '../transformacao'
 import { acoesDosSelos, porcentoDoDeslocamento } from '../condicoes'
@@ -115,9 +116,25 @@ export function meusNoCombate(cena: BatalhaEmTurnos, ctx: ContextoDoJogador, nom
         ? []
         : itensParaJogador(personagem.mochila, sistemaDoItem === null ? undefined : { quemUsa: personagem, sistema: sistemaDoItem, bonus: (quemUsa, cartao) => bonusDeQuemAge({ turnos, carta, personagem: quemUsa, sistema: sistemaDoItem }, golpeDoBonus(cartao, null, null)) })
     if (itens.length > 0) meu.itens = itens
+    if (ctx.meusPersonagens.has(personagemId)) comAQuedaDoDono(meu, combate, turnos, carta.tokenId, visivel)
     meus.push(ctx.meusPersonagens.has(personagemId) ? comSaidasDoDono(comFormasEsperando(comInvocacoesDoDono(comPassivasDoDono(meu, combate, [...passivasLigadas(turnos.selos, personagemId)], visivel), turnos, personagemId), turnos, personagemId), turnos) : meu)
   }
   return meus
+}
+
+/**
+ * A peça "De pé" no recorte do dono: a pergunta da queda (só os ids à vista; a técnica oculta quem responde é o mestre), se
+ * ele já caiu e quantos derrubou (só números). Só do personagem DELE. Campo vazio não sai.
+ */
+function comAQuedaDoDono(meu: CombateParaJogador, combate: CombateDoPersonagem, turnos: TurnosDaCena, tokenId: string, visivel: (cartaoId: string) => boolean): void {
+  const queda = turnos.quedas?.[meu.personagemId]
+  if (queda?.fase === 'pergunta') {
+    const tecnicas = (queda.tecnicas ?? []).filter((cartaoId) => cartaoId.length >= 1 && cartaoId.length <= ID_DO_CARTAO_MAX && visivel(cartaoId))
+    if (tecnicas.length > 0) meu.queda = { tokenId: queda.tokenId, tecnicas: tecnicas.slice(0, TECNICAS_DA_QUEDA_MAX) }
+  }
+  if (jaCaiuNaBatalha(turnos, tokenId, meu.personagemId)) meu.jaCaiu = true
+  const derrubados = contarDerrubados(combate)
+  if (derrubados.tudo > 0) meu.derrubados = derrubados
 }
 
 /**

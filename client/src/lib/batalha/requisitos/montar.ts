@@ -4,11 +4,12 @@ import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
 import { acumuladoresDoPersonagem, nivelDoAcumulador } from '../acumuladorNaBatalha'
 import { atrasDaFrente, distanciaEntreFichas, type Direcao, type PegadaNaGrade } from '../area'
 import { chaveDaVez, type CombateDoPersonagem } from '../combate'
+import { contarDerrubados } from '../derrubados'
 import { armasDe, recursoDoCusto } from '../leituraDaFicha'
 import { marcaDoToken } from '../marca'
 import { formaDaFicha } from '../transformacao'
-import type { TurnosDaCena } from '../turnos'
-import type { AlvoNoContexto, ContextoDosRequisitos, LigadaNoContexto, QuemUsaNoContexto, RastroNoContexto, VizinhoNoContexto } from './contexto'
+import { jaCaiuNaBatalha, seguraDePe, type TurnosDaCena } from '../turnos'
+import type { AlvoNoContexto, ContaDeDerrubados, ContextoDosRequisitos, LigadaNoContexto, QuemUsaNoContexto, RastroNoContexto, VizinhoNoContexto } from './contexto'
 import { lerMarcas } from './ler'
 import type { Referencia } from './modelo'
 
@@ -56,7 +57,10 @@ export interface EntradaDoMontador {
    * `null` = não sei (o requisito de luz sai "o mestre confere").
    */
   naLuz?: (tokenId: string) => boolean | null
+  /** É a hora da queda: a pergunta "Você caiu" julga a técnica agora (o requisito "o dono cair a 0"). */
+  naQueda?: boolean
 }
+
 
 function todosOsCartoes(personagem: Pick<Personagem, 'abas'>): CartaoDaFicha[] {
   const lista: CartaoDaFicha[] = []
@@ -168,6 +172,8 @@ function quemUsaDe(entrada: EntradaDoMontador, combate: CombateDoPersonagem | un
   if (escudo !== undefined) quem.escudo = escudo
   const vida = vidaDe(personagem, sistema)
   if (vida !== undefined) quem.vida = vida
+  quem.derrubados = contarDerrubados(combate)
+  quem.queda = entrada.naQueda === true ? 'agora' : jaCaiuNaBatalha(turnos, tokenId, personagem.id) ? 'antes' : 'nao'
   return quem
 }
 
@@ -177,7 +183,7 @@ function quemUsaDe(entrada: EntradaDoMontador, combate: CombateDoPersonagem | un
  * da ordem e dos outros (ligadas, selos, rastro, aliados, alvos) fica de fora: o avaliador dá "não
  * sei" e o item segue clicável; o host confere tudo de novo.
  */
-export function contextoDoMenuDoJogador(personagem: Personagem, sistema: SistemaDeRpg, tokenId: string, combate: CombateDoPersonagem | undefined): ContextoDosRequisitos {
+export function contextoDoMenuDoJogador(personagem: Personagem, sistema: SistemaDeRpg, tokenId: string, combate: CombateDoPersonagem | undefined, daQueda?: { derrubados?: ContaDeDerrubados; jaCaiu?: true }): ContextoDosRequisitos {
   const nomes = new Map<string, string>()
   for (const cartao of todosOsCartoes(personagem)) if (!nomes.has(cartao.id)) nomes.set(cartao.id, cartao.nome)
   const quem: QuemUsaNoContexto = {
@@ -195,6 +201,9 @@ export function contextoDoMenuDoJogador(personagem: Personagem, sistema: Sistema
   if (escudo !== undefined) quem.escudo = escudo
   const vida = vidaDe(personagem, sistema)
   if (vida !== undefined) quem.vida = vida
+  // O jogador recebe só os números da conta; sem eles, a do combate de quem lê (o "Enquanto" da passiva, no host).
+  quem.derrubados = daQueda?.derrubados ?? contarDerrubados(combate)
+  if (daQueda !== undefined) quem.queda = daQueda.jaCaiu === true ? 'antes' : 'nao'
   return { quemUsa: quem }
 }
 
@@ -274,7 +283,7 @@ export function contextoDosRequisitos(entrada: EntradaDoMontador): ContextoDosRe
     const ficha = fichaDe(personagemId)
     const ehAliado = typeof personagemId === 'string' && entrada.aliados !== undefined && entrada.aliados.has(personagemId)
     const vida = ficha === undefined ? undefined : vidaDe(ficha, sistema)
-    const vizinho: VizinhoNoContexto = { tokenId: carta.tokenId, nome: ficha?.nome.trim() || 'Ficha', dePe: vida === undefined ? true : vida.atual > 0, npc: ficha?.tipo === 'npc' }
+    const vizinho: VizinhoNoContexto = { tokenId: carta.tokenId, nome: ficha?.nome.trim() || 'Ficha', dePe: vida === undefined || vida.atual > 0 || seguraDePe(turnos.quedas, carta.personagemId), npc: ficha?.tipo === 'npc' }
     const casas = distancia(carta.tokenId)
     if (casas !== undefined) vizinho.distancia = casas
     if (ehAliado) {

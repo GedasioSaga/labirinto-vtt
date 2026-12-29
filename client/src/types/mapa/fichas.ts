@@ -365,6 +365,11 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
   /** O título de onde o `name` saiu: enquanto o nome for ele, segue o título de agora (`regras/tituloCopiado.ts`). Só do mestre. */
   tituloCopiado?: string
   /**
+   * A PÁGINA DELE NO PRELÚDIO (28/12/2026), sem mandar em nada: só diz de quem é o boneco. Fica no lugar de `nomeDoVerbete`
+   * quando o nome é do mestre ("Outro", "Nenhum") ou a página ainda não pode dizer quem o lê. NÃO viaja para jogador nenhum.
+   */
+  paginaDoPreludio?: string
+  /**
    * Condições marcadas pelo mestre (envenenado, caído...), desenhadas como
    * pastilhas em cima da ficha no editor e na tela de quem joga.
    * Ausente é nenhuma condição — sem linha de migração, mesmo padrão de

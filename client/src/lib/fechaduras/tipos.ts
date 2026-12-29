@@ -105,6 +105,12 @@ export interface Fechadura {
    * Ausente = o do tipo (Agilidade, Percepção, Força); `false` = nenhum ajuda.
    */
   atributo?: string | false
+  /**
+   * "Chama o minigame ao encostar" (28/12/2026): a ficha encosta na porta trancada e o convite aparece sozinho
+   * (`regras/conviteDaFechadura.ts`). Ausente = não chama: a porta de antes não muda. A fechadura nova nasce com ele no editor da
+   * porta; a de um objeto (a senha do cofre e do baú) não tem onde encostar, e nunca o ganha.
+   */
+  chamaAoEncostar?: true
 }
 
 /** O que a tela do jogador manda ao host no fim (ou a cada tentativa da Senha). */

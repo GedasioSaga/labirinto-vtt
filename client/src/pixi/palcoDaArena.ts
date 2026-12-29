@@ -17,6 +17,7 @@ import { currentRendererResolution, watchDevicePixelRatio } from './rendererReso
 import { createDebouncedTask, syncWorldTextResolution } from './textResolution'
 import { findTokenAt } from './tokenInteraction'
 import { createTokensRenderer } from './tokensRenderer'
+import { guardarAsVagasDoLote } from './vagaNoLote'
 import { registrarFichasDoImpacto } from './impactoNasFichas'
 import { fitCamera, freeArea, panBy, zoomAt, type Bounds, type Camera } from './world'
 
@@ -137,6 +138,7 @@ type Gesto =
   | { tipo: 'pan'; pointerId: number; ultimoX: number; ultimoY: number }
 
 export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): PalcoPixiDaArena {
+  guardarAsVagasDoLote()
   const app = new Application()
   let destruido = false
   let desmontar: (() => void) | null = null

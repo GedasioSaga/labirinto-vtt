@@ -80,7 +80,7 @@ interface MostrarOVerbeteProps {
 
 /** Os dois jeitos de mostrar quem ainda está oculto. */
 export function MostrarOVerbete({ verbete, item, porAlvo, para, parado, aoMostrar }: MostrarOVerbeteProps) {
-  const tudo = mudancasDeTudo(verbete, item, para)
+  const tudo = mudancasDeTudo(verbete, item, porAlvo, para)
   const partes = oQueChega(verbete, porAlvo, tudo)
   return (
     <>

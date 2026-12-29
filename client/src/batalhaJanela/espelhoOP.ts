@@ -30,6 +30,7 @@ import { useBatalhaStore } from '../stores/batalhaStore'
 import { useToastStore } from '../stores/toastStore'
 import { proximoCtrlZ } from './ctrlZDaBatalha'
 import { escolherItemDaCarta, itensNoEspelho } from './menuDaCartaNoEspelho'
+import { quedasDoMestreNoEspelho, respostaDaQuedaNaJanela } from './quedasNoEspelho'
 import { ligarOMenuDoMapa, menuDoMapaAberto } from './telaDaMesa'
 import { cliqueNoMapaDaMesa, ladoDoMouseNaMiraDaMesa, miraDaMesaNoChao, mostrarMiraDaMesa } from './miraDaMesa'
 import type { AjusteDoGolpe, AlcanceDoPedido, AlvoNoEspelho, CartaNoEspelho, ContraNoEspelho, EspelhoDaBatalha, GolpeNoEspelho, LinhaNoEspelho, MiraDaMesa, OutrasAcoesNoEspelho, PedidoDaMesa,PendenteNoEspelho, RecursoNoEspelho, RespostaDaMesa, VezNoEspelho } from './tipos'
@@ -361,7 +362,7 @@ function vezNoEspelho(mesa: MesaDaCena, turnos: TurnosDaCena, carta: CartaDaOrde
   if (doNpc === null) {
     return { ...base, npc: false, descricao: equipe === null ? 'Jogador' : `Jogador · ${equipe}`, golpes: [], alvos: [], aviso: `${quem} joga na tela própria. Daqui você passa a vez, desfaz e responde às reações.`, outras: null }
   }
-  const sugestao = personagem === null || cena === undefined ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos: tokensCaidos(turnos.cartas, personagens, sistema) })
+  const sugestao = personagem === null || cena === undefined ? null : sugestaoParaNpc(personagem, cena, { personagens, sistema, equipes, caidos: tokensCaidos(turnos, personagens, sistema) })
   const naTela = sugestaoNaTela(sugestao)
   const economia = acoes === null ? '' : economiaEmTexto(acoes)
   return {
@@ -412,7 +413,7 @@ function pendentes(mesa: MesaDaCena, turnos: TurnosDaCena, quandoDaLinha: Readon
       })
     }
   }
-  itens.push(...ajudasDoMestre(turnos))
+  itens.push(...quedasDoMestreNoEspelho(mesa), ...ajudasDoMestre(turnos))
   return itens
 }
 
@@ -486,8 +487,11 @@ export function espelhoOP(sceneKey: string): EspelhoDaBatalha | null {
   const faixa = faixaDoMestre({ turnos, fichas: mesa.fichas, personagens: mesa.personagens, equipes: mesa.equipes, sistema: mesa.sistema, registro: cena.registro })
   const contextoDoMenu = { sceneKey, dados: faixa, turnos, personagens: mesa.personagens, equipes: mesa.equipes ?? [], sistema: mesa.sistema }
   const indiceDaVez = faixa.cartas.findIndex((carta) => carta.id === faixa.vez)
+  // A peça "De pé": quem está a 0 e ainda decide (o jogador, na tela dele). Sem isto o mestre via a vida 0 sem saber o que esperar.
+  const decidindo = new Set(Object.values(turnos.quedas ?? {}).flatMap((queda) => (queda.fase === 'pergunta' ? [queda.tokenId] : [])))
   const ordem: CartaNoEspelho[] = faixa.cartas.map((carta, indice) => {
     const marcas = (carta.selos ?? []).map((selo) => selo.texto)
+    if (decidindo.has(carta.tokenId)) marcas.unshift('Caiu a 0: decidindo se ativa')
     if (carta.forma) marcas.unshift(carta.forma)
     if (carta.extra !== null) marcas.push(carta.extra === 'rodada' ? 'Carta extra (rodada)' : 'Carta extra')
     if ((carta.carga ?? 0) > 0) marcas.push(`Carga ${carta.carga}`)
@@ -746,6 +750,9 @@ function responderOP(sceneKey: string, pedido: Extract<PedidoDaMesa, { acao: 're
     const ok = useBatalhaStore.getState().ajuda(sceneKey, MESTRE, { tipo: 'responderAjuda', ajudaId, aceita: pedido.resposta === RESPOSTA_ACEITA })
     return ok ? OK : recusa('O pedido já fechou, venceu o prazo ou não passou mais na regra.')
   }
+  const daQueda = respostaDaQuedaNaJanela(pedido.pendente, pedido.resposta)
+  if (daQueda === 'torta') return recusa('Resposta desconhecida.')
+  if (daQueda !== null) return useBatalhaStore.getState().responderQueda(sceneKey, MESTRE, daQueda) ? OK : recusa('Essa pergunta já fechou, ou falta o preço da técnica.')
   const [golpeId, tokenId] = pedido.pendente.split(SEPARA_ID)
   const mesa = mesaAgora(sceneKey)
   const golpe = mesa.cena?.turnos.golpes?.find((candidato) => candidato.id === golpeId)

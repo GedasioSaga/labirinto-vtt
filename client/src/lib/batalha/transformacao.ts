@@ -321,7 +321,8 @@ export const CAMPO_DA_DURACAO = 'duracao'
 export function duracaoDaForma(cartao: Pick<CartaoDaFicha, 'id' | 'campos'> & Partial<Pick<CartaoDaFicha, 'mecanica'>>): number | null {
   const chave = cartao.mecanica === undefined ? cartao.id : { id: cartao.id, mecanica: cartao.mecanica }
   // Na forma montada vale só a peça: o campo Duração sai dela ao gravar (D5), e o de antes não manda mais.
-  if (formaMontada(cartao) !== null) return vezesDaForma(chave)
+  // Com a peça "De pé" junto, a duração mora nela, num lugar só: a forma dura os turnos de pé.
+  if (formaMontada(cartao) !== null) return (typeof chave === 'string' ? undefined : mecanicaDoCartao(chave)?.dePe?.turnos) ?? vezesDaForma(chave)
   return inteiroDoCampo(cartao, CAMPO_DA_DURACAO) ?? vezesDaForma(chave)
 }
 

@@ -7,7 +7,7 @@ import { comoJson, lerMarcas, mesmaMarca } from '../../../lib/batalha/requisitos
 import { VERSAO_DOS_REQUISITOS, type AcumuladorDaFicha, type ObjetoJson, type ValorJson } from '../../../lib/batalha/requisitos/modelo'
 import { cartoesDaAba, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
-import { ehObjetoJson, type OpcoesDasFontes } from '../blocos/requisitosNaTela'
+import { ehObjetoJson, idNovo, type OpcoesDasFontes } from '../blocos/requisitosNaTela'
 import type { ListasDosRequisitos } from '../blocos/BlocoDosRequisitos'
 import { acumuladoresNaFicha } from '../acumulador/acumuladoresDaFicha'
 
@@ -46,6 +46,13 @@ function comBloco(cartao: CartaoDaFicha, bloco: ObjetoJson): CartaoDaFicha {
 export function comUsar(cartao: CartaoDaFicha, todos: readonly ValorJson[]): CartaoDaFicha {
   const { usar: _antes, ...resto } = blocoCru(cartao) ?? { v: VERSAO_DOS_REQUISITOS }
   return comBloco(cartao, todos.length === 0 ? resto : { ...resto, usar: { todos: [...todos] } })
+}
+
+/** O cartão com os requisitos que um modelo traz, no fim dos que já tinha; o tipo que o cartão já pede não entra de novo. */
+export function comOsRequisitosDoModelo(cartao: CartaoDaFicha, doModelo: readonly ObjetoJson[]): CartaoDaFicha {
+  const todos = todosCru(blocoCru(cartao), 'usar')
+  const novos = doModelo.filter((peca) => !todos.some((outra) => ehObjetoJson(outra) && outra.tipo === peca.tipo))
+  return novos.length === 0 ? cartao : comUsar(cartao, [...todos, ...novos.map((peca) => ({ id: idNovo(), ...peca }))])
 }
 
 /** O cartão com o grupo de evoluir trocado (`null` = a técnica não pede nada para evoluir: a chave sai). */

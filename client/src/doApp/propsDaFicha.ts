@@ -73,8 +73,9 @@ export function propsDaFichaNoPainel(ctx: ContextoDaFichaNoPainel): PropsDaFicha
     tokenName: {
       onNameChange: (name) => selectedToken && useMapStore.getState().renameToken(selectedToken.id, name),
       // Com histórico (`updateToken`): trocar o nome que a mesa lê se desfaz com Ctrl+Z.
-      // Escolher à mão solta o token do Prelúdio: vale o que o mestre escolheu, e não o verbete.
-      onPublicNameChange: (publicName) => selectedToken && updateToken(selectedToken.id, { publicName, nomeDoVerbete: undefined, tituloCopiado: undefined }),
+      // Escolher à mão solta o nome do Prelúdio: vale o que o mestre escolheu, e não o verbete. A página continua sendo a dele.
+      onPublicNameChange: (publicName) =>
+        selectedToken && updateToken(selectedToken.id, { publicName, nomeDoVerbete: undefined, tituloCopiado: undefined, paginaDoPreludio: selectedToken.nomeDoVerbete ?? selectedToken.paginaDoPreludio }),
     },
     tokenImage: {
       onChangeImage: () => selectedToken && handleChangeTokenImage(selectedToken.id),

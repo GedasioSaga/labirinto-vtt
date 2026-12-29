@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Torrada, Torradas } from '../../components/grimorio/Torrada'
-import { mapasNaPasta, mapasQueUsamAPasta, campanhaComPasta, campanhaComSistema, sistemaDaCampanha } from '../../lib/preparo/campanhaESistema'
+import { avisoDaSegundaCampanha, mapasNaPasta, mapasQueUsamAPasta, campanhaComPasta, campanhaComSistema, nomeDaCampanhaLimpo, sistemaDaCampanha } from '../../lib/preparo/campanhaESistema'
 import { lerIndiceDasPastas, lerRpgDaPasta, rpgComSistema } from '../../lib/pastasDeMapas'
 import { SISTEMAS_EMBUTIDOS } from '../../lib/sistemaOnePiece'
 import { tipoDaFichaLigada, type TiposDasFichas } from '../../lib/preparo/fichaDoVerbete'
 import { estaNaLixeira } from '../../lib/preparo/lixeira'
 import type { Campanha, Verbete } from '../../lib/preparo/tipos'
 import { sistemaPorId, useRpgStore } from '../../stores/rpgStore'
+import { criarCampanha, renomearCampanha } from '../estado/campanhas'
 import { usePreludio } from '../estado/preludio'
 import { IconeCadeado } from '../enciclopedia/pastas/icones'
 import { useTiposDasFichasLigadas } from '../enciclopedia/tiposDasFichas'
+import { NomeDaCampanha, NovaCampanha } from './NomeDaCampanha'
 import './campanhas.css'
 
 /**
@@ -68,9 +70,14 @@ export interface CartoesDasCampanhasProps {
   aoCriarPasta: ((campanha: Campanha) => Promise<Resultado>) | null
   aoEscolherSistemaDaCampanha: (campanha: Campanha, sistemaId: string | null) => Promise<Resultado>
   aoEscolherSistemaDaPasta: (pasta: PastaDeMapasNoCartao, sistemaId: string | null) => Promise<Resultado>
+  /** Cria, ou devolve o motivo de não ter criado (o campo o mostra ao lado, com o texto mantido). */
+  aoCriarCampanha: (nome: string) => Promise<string | null>
+  aoRenomearCampanha: (campanhaId: string, nome: string) => Promise<string | null>
 }
 
 const NOVA_PASTA = '__nova'
+/** O aviso da campanha criada diz o que falta fazer: o tempo de sempre não dá para ler. */
+const AVISO_DA_CRIADA_MS = 9000
 
 function plural(n: number, um: string, varios: string): string {
   return n === 1 ? um : varios
@@ -106,7 +113,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
   const { campanhas, pastas, aviso, sistemas, numeros, podeMudarNaPasta, travado } = props
   const [mudando, setMudando] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [torrada, setTorrada] = useState<{ chave: number; texto: string; desfazer?: () => Promise<unknown> } | null>(null)
+  const [torrada, setTorrada] = useState<{ chave: number; texto: string; desfazer?: () => Promise<unknown>; duracaoMs?: number } | null>(null)
 
   const nomeDoSistema = (id: string) => sistemas.find((sistema) => sistema.id === id)?.nome ?? 'um sistema que não está neste computador'
 
@@ -122,6 +129,23 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
     }
   }
 
+  const avisoDaSegunda = avisoDaSegundaCampanha(campanhas)
+  const criarComNome = async (nome: string): Promise<string | null> => {
+    const motivo = await props.aoCriarCampanha(nome)
+    const oQueFalta = avisoDaSegunda ?? 'Escolha uma pasta de mapas para ela e marque-a no filtro Campanha para preparar nela.'
+    if (motivo === null) setTorrada({ chave: Date.now(), texto: `Campanha ${nomeDaCampanhaLimpo(nome)} criada. ${oQueFalta}`, duracaoMs: AVISO_DA_CRIADA_MS })
+    return motivo
+  }
+  const renomear = async (campanha: Campanha, nome: string): Promise<string | null> => {
+    const motivo = await props.aoRenomearCampanha(campanha.id, nome)
+    if (motivo !== null) return motivo
+    const antes = campanha.nome
+    // A que não tinha nome não volta a ficar sem: o nome vazio é recusado.
+    const desfazer = nomeDaCampanhaLimpo(antes) === '' ? undefined : () => props.aoRenomearCampanha(campanha.id, antes).then(lancarSeFalhou)
+    setTorrada({ chave: Date.now(), texto: `${antes || 'A campanha sem nome'} agora se chama ${nomeDaCampanhaLimpo(nome)}.`, desfazer })
+    return null
+  }
+
   return (
     <div className="cp">
       <h2 className="cp__tit">Campanhas e sistemas</h2>
@@ -131,8 +155,9 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
           {aviso}
         </p>
       )}
+      <NovaCampanha parado={travado} aviso={avisoDaSegunda} aoCriar={criarComNome} />
       {campanhas.length === 0 ? (
-        <p className="pr-vazio__texto">Nenhuma campanha ainda. Importe as campanhas do Grimório na tela Início.</p>
+        <p className="pr-vazio__texto">Nenhuma campanha ainda. Crie a primeira aqui, ou importe as do Grimório na tela Início.</p>
       ) : (
         <div className="cp-lista">
           {campanhas.map((campanha) => {
@@ -226,9 +251,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
             return (
               <section key={campanha.id} className={`cp-cartao${sistema.sistemaId === null ? ' e-aberta' : ''}`} aria-labelledby={`cp-${campanha.id}`}>
                 <div className="cp-cartao__cab">
-                  <h3 className="cp-cartao__nome" id={`cp-${campanha.id}`}>
-                    {campanha.nome || 'Campanha sem nome'}
-                  </h3>
+                  <NomeDaCampanha campanha={campanha} tituloId={`cp-${campanha.id}`} parado={desligado} aoRenomear={(nome) => renomear(campanha, nome)} />
                   {sistema.sistemaId !== null ? (
                     <span className="cp-estado">
                       <i aria-hidden="true" />
@@ -275,6 +298,9 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
                       </span>
                     )}
                     {pastas === null && <span className="cp-explica">Lendo as pastas…</span>}
+                    {campanha.pastaId === undefined && campanhas.length > 1 && (
+                      <span className="cp-aviso">Com mais de uma campanha, os jogadores desta só recebem os cartões se ela tiver pasta, ou com uma sessão dela em jogo.</span>
+                    )}
                   </div>
                 </div>
                 <div className="cp-linha">
@@ -315,6 +341,7 @@ export function CartoesDasCampanhas(props: CartoesDasCampanhasProps) {
           <Torrada
             key={torrada.chave}
             mensagem={torrada.texto}
+            duracaoMs={torrada.duracaoMs}
             acao={
               torrada.desfazer === undefined
                 ? undefined
@@ -452,7 +479,7 @@ export function CampanhasESistemas({ naJanela }: { naJanela: boolean }) {
     const antes = campanha
     lancarSeFalhou(await mudarCampanha(campanha.id, (atual) => campanhaComPasta(atual, pastaId, sistemaDe(pastaId))))
     const pasta = dados?.pastas.find((uma) => uma.id === pastaId)
-    const desfazer = () => mudarCampanha(campanha.id, () => antes).then(lancarSeFalhou)
+    const desfazer = () => mudarCampanha(campanha.id, (atual) => ({ ...antes, nome: atual.nome })).then(lancarSeFalhou)
     if (pasta === undefined) return { texto: `${campanha.nome} ficou sem pasta de mapas.`, desfazer }
     return { texto: `${campanha.nome} agora usa ${pasta.nome}${pasta.sistemaId === undefined ? '' : `, com o sistema ${nome(pasta.sistemaId)}`}.`, desfazer }
   }
@@ -502,6 +529,8 @@ export function CampanhasESistemas({ naJanela }: { naJanela: boolean }) {
       aoCriarPasta={naJanela ? null : criarPasta}
       aoEscolherSistemaDaCampanha={escolherSistemaDaCampanha}
       aoEscolherSistemaDaPasta={escolherSistemaDaPasta}
+      aoCriarCampanha={(nome) => criarCampanha(nome).then((criada) => (criada.ok ? null : criada.motivo))}
+      aoRenomearCampanha={renomearCampanha}
     />
   )
 }

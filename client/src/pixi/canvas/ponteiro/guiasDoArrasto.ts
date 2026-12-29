@@ -52,6 +52,7 @@ export interface ContextoDasGuias {
   readonly camera: Camera
   readonly computeViewport: () => { left: number; top: number; right: number; bottom: number; }
   readonly doPisoEmEdicao: (map: MapData) => MapData
+  readonly draftGraphics: Graphics
   readonly guideLabels: ReturnType<typeof createGuideLabelPool>
   readonly guidesGraphics: Graphics
   readonly laserPointer: Point | null
@@ -529,9 +530,15 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
    * começou criando o vértice — o `insertRegionPoint` já é o passo. Não
    * olha o `mode`: o snapshot só existe entre o pointerdown e este fim, e
    * mudança `...Live` sem passo de desfazer é pior que um passo a mais
-   * (`commitDragHistory` não grava nada quando o mapa não mudou).
+   * (`commitDragHistory` não grava nada quando o mapa não mudou). As
+   * paredes que crescem até a ponta puxada entram no mesmo passo.
    */
   const fecharArrastoDePonta = (): void => {
+    if (ctx.gesto.pontasQueChegam.length > 0) {
+      for (const { id, ponta, ate } of ctx.gesto.pontasQueChegam) useMapStore.getState().updateWallPointLive(id, ponta, ate.x, ate.y)
+      ctx.gesto.pontasQueChegam = []
+      ctx.draftGraphics.clear()
+    }
     if (ctx.gesto.pointDragSnapshot !== null) useMapStore.getState().commitDragHistory(ctx.gesto.pointDragSnapshot)
     ctx.gesto.pointDragSnapshot = null
     ctx.gesto.pointDragAnchors = []

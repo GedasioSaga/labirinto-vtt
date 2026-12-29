@@ -9,6 +9,7 @@ import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { type Bloco } from '../../lib/floorBlocks'
 import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
 import type { PontaQueCresce } from '../../lib/encostarParede'
+import type { Fresta } from '../../lib/frestasDoMapa'
 import * as mapFactory from '../../lib/mapFactory'
 import { type MudancaDoMaterialDaEscada } from '../../lib/materialDaEscada'
 import type { FeitioDaEscada } from '../../types/mapa/escadas'
@@ -29,7 +30,12 @@ export interface AcoesDosObjetos {
   /** Várias paredes num passo só de histórico: o traçado da Parede livre
    *  (Sala livre no modo "Parede") é UM desenho, e um Ctrl+Z tira todos os
    *  trechos de uma vez. Lista vazia não mexe no mapa. */
-  addWalls: (walls: Wall[]) => void
+  addWalls: (walls: Wall[], vizinhas?: readonly PontaQueCresce[]) => void
+  /**
+   * "FECHAR AS FRESTAS DESTE MAPA" (28/12/2026): as pontas de parede que quase se tocam se encontram (`lib/frestasDoMapa.ts`), num
+   * passo só de histórico. `fora` = as que o mestre pulou. Devolve quantas fechou; nenhuma = nenhum passo.
+   */
+  fecharFrestas: (fora: readonly Fresta[]) => number
   removeWall: (id: string) => void
   addLight: (light: Light) => void
   removeLight: (id: string) => void
@@ -83,7 +89,7 @@ export interface AcoesDosObjetos {
   applyMinimapTrace: (pieces: FloorPiece[], lines: MapLine[], markers: MapMarker[], style: Partial<FloorStyle>) => void
   addRegion: (region: Region) => void
   removeRegion: (id: string) => void
-  addRoom: (region: Region, walls: Wall[]) => void
+  addRoom: (region: Region, walls: Wall[], vizinhas?: readonly PontaQueCresce[]) => void
   updateWallPoint: (wallId: string, endpoint: 0 | 1, x: number, y: number) => void
   /**
    * Arrasto da ponta da parede e do vértice da sala — SEM histórico, par de
@@ -215,7 +221,7 @@ export interface AcoesDosObjetos {
    */
   updateToken: (
     id: string,
-    patch: Partial<Pick<Token, 'rotation' | 'locked' | 'congelado' | 'hidden' | 'color' | 'size' | 'health' | 'vigia' | 'npc' | 'publicName' | 'nomeDoVerbete' | 'tituloCopiado' | 'playerCharacter' | 'characterId'>>,
+    patch: Partial<Pick<Token, 'rotation' | 'locked' | 'congelado' | 'hidden' | 'color' | 'size' | 'health' | 'vigia' | 'npc' | 'publicName' | 'nomeDoVerbete' | 'tituloCopiado' | 'paginaDoPreludio' | 'playerCharacter' | 'characterId'>>,
   ) => void
   /**
    * LIGAR FICHA AO TOKEN (painel Personagens, menu da seleção): a ficha de

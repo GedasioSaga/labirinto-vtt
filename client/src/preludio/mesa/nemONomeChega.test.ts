@@ -617,7 +617,7 @@ const ANTES_DO_PEDIDO: Readonly<Record<string, (sala: Sala) => void>> = {
 const SEM_PRELUDIO: Readonly<Record<string, readonly string[]>> = {
   'entrada: já feita ao abrir a sala': ['join'],
   'ficha da própria jogadora: não lê o mapa': ['personagem.editar', 'personagem.imagem', 'personagem.ajustar'],
-  'partida andando: o nome de quem luta sai do recorte do mapa, conferido aqui, e do registro (batalhaNoHost.semSegredo.test.ts)': ['batalha.passar', 'batalha.recarregar', 'batalha.desfazer', 'batalha.agir', 'batalha.reagir', 'batalha.dano', 'batalha.armas', 'batalha.zerarCarga', 'batalha.passiva', 'batalha.evoluir', 'batalha.invocar', 'batalha.marcar', 'batalha.ajustar', 'batalha.contador', 'batalha.ajuda', 'batalha.companions', 'batalha.mira', 'batalhaDBT.declarar', 'batalhaDBT.agir', 'batalhaDBT.responder', 'batalhaDBT.passar', 'batalhaDBT.desfazer'],
+  'partida andando: o nome de quem luta sai do recorte do mapa, conferido aqui, e do registro (batalhaNoHost.semSegredo.test.ts)': ['batalha.passar', 'batalha.recarregar', 'batalha.desfazer', 'batalha.agir', 'batalha.reagir', 'batalha.dano', 'batalha.armas', 'batalha.zerarCarga', 'batalha.passiva', 'batalha.evoluir', 'batalha.invocar', 'batalha.marcar', 'batalha.ajustar', 'batalha.contador', 'batalha.ajuda', 'batalha.queda', 'batalha.companions', 'batalha.mira', 'batalhaDBT.declarar', 'batalhaDBT.agir', 'batalhaDBT.responder', 'batalhaDBT.passar', 'batalhaDBT.desfazer'],
   'partida andando: só o andamento do jogo, sem nome de pino, item nem token': ['danca.pronto', 'danca.toques', 'danca.fim', 'danca.desistir', 'fogo.pronto', 'fogo.entradas', 'fogo.hash', 'fogo.fim', 'fogo.desistir', 'bolha.pronto', 'bolha.fim', 'bolha.desistir', 'alavanca.pronto', 'alavanca.giro', 'alavanca.pausa', 'alavanca.continuar', 'alavanca.desistir', 'alquimia.preparar', 'alquimia.fim', 'alquimia.sair', 'pesca.pronto', 'pesca.vivo', 'pesca.lance', 'pesca.fim', 'puzzle.sair', 'tiro.pronto', 'tiro.vivo', 'tiro.fim', 'tiro.desistir', 'jogoDeMesa.desafiar', 'jogoDeMesa.cancelar', 'jogoDeMesa.responder', 'jogoDeMesa.chamar', 'jogoDeMesa.lance', 'jogoDeMesa.desistir', 'jogoDeMesa.sair'],
 }
 const semPreludio = new Set(Object.values(SEM_PRELUDIO).flat())
@@ -825,14 +825,14 @@ it('mostrado só com o nome e o retrato, o resumo e as seções não vão nem no
 
   // Outra forma do mesmo item, revelada inteira: o texto dele é o da primeira, que continua só com o nome e o retrato.
   const comOutraForma = comRetrato.map((um) => (um.tipo === 'item' ? { ...um, formas: [...um.formas, ...um.formas.map((forma) => ({ ...forma, id: 'g', nome: 'Aceso', resumo: 'brilha no escuro', secoes: [] }))] } : um))
-  const aOutraInteira = comOutraForma.flatMap((um) => (um.tipo === 'item' ? mudancasDeTudo(um, { formaId: 'g' }, 'todos') : []))
+  const aOutraInteira = comOutraForma.flatMap((um) => (um.tipo === 'item' ? mudancasDeTudo(um, { formaId: 'g' }, new Map(), 'todos') : []))
   await naMesa(comRevelacoes(soORosto('todos'), aOutraInteira, QUANDO), comOutraForma)
   const comAOutra = abrirSala(SEM_SABER).acabar()
   expect(comAOutra).toContain('brilha no escuro')
   expect(onde(TEXTO_DO_VERBETE, comAOutra)).toBeNull()
 
   // "Revelar o resto": o resumo chega, e o que o cartão da banca conta do item volta para ele.
-  await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, 'todos')), QUANDO))
+  await naMesa(comRevelacoes(soORosto('todos'), comRetrato.flatMap((um) => mudancasDeTudo(um, {}, new Map(), 'todos')), QUANDO))
   const inteiro = abrirSala().acabar()
   for (const chega of ['ISCA-PESSOA-RESUMO', 'ISCA-LUGAR-RESUMO', 'ISCA-ITEM-RESUMO', O_QUE_ELE_FAZ.descricao, O_QUE_ELE_FAZ.efeitoResumo]) expect(inteiro).toContain(chega)
 
@@ -929,7 +929,7 @@ it('"Mostrar esta parte" leva o nome, o retrato e a parte: o resumo, a outra se�
   expect(onde(O_RESTO, abrirSala(SEM_SABER).acabar())).toBeNull()
 
   // Quem já lia tudo continua lendo tudo, e a parte de Eventos que era só dele não passa à Ana.
-  const doCaio = comRevelacoes(antes.revelado, comPartes.flatMap((um) => mudancasDeTudo(um, {}, ['conta-caio'])), QUANDO)
+  const doCaio = comRevelacoes(antes.revelado, comPartes.flatMap((um) => mudancasDeTudo(um, {}, new Map(), ['conta-caio'])), QUANDO)
   await mostrar('s', ['conta-ana'], doCaio)
   for (const secaoId of ['s', 'eventos']) expect(le('conta-caio', secaoId).map((dele) => dele?.texto)).toEqual(comPartes.map((um) => podeIrAoJogador(um)))
   expect(le('conta-ana', 'eventos').map((dela) => dela?.texto)).toEqual(comPartes.map(() => false))

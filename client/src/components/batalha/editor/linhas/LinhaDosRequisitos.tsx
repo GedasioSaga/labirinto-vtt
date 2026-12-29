@@ -8,6 +8,7 @@ import { BlocoDosRequisitos, type ListasDosRequisitos } from '../../blocos/Bloco
 import { blocoComLigacoes, ligacoesAtivas, ligacoesDoBloco, referenciaJson, textoDoJson, type LigacaoDaForma, type LigacoesDoBloco, type OpcoesDasFontes } from '../../blocos/requisitosNaTela'
 import { blocoCru, blocoParaLer, comUsar, todosCru } from '../requisitosDoCartao'
 import { ResumoDosRequisitos } from './ResumoDosRequisitos'
+import { SoAbreQuando } from './SoAbreQuando'
 import '../pecas/pecas.css'
 
 interface LinhaDosRequisitosProps {
@@ -21,6 +22,8 @@ interface LinhaDosRequisitosProps {
   comMarcas?: boolean
   /** A frase do bloco vazio ("Sem requisito: a técnica se usa..."). */
   vazio?: string
+  /** Só na habilidade: o atalho "Só abre quando" (a queda de quem usa, os inimigos derrubados). */
+  comAHora?: boolean
 }
 
 /** As marcas do cartão ("Fogo"): o que o requisito "Ajuda de um aliado com Fogo" procura nas fichas dos aliados. */
@@ -173,10 +176,10 @@ function LigacoesDaForma({ ligacoes, tecnicas, soLigaPedido, onChange, onFecharP
 
 /**
  * LINHA REQUISITOS (EDITOR.md §3.6; REQUISITOS.md §9, fase F): o bloco "Todos estes / Um destes"
- * com a busca nos 41 tipos, "Em palavras" e o "Falta:" ao vivo, e as marcas do cartão. Grava no
+ * com a busca nos 43 tipos, "Em palavras" e o "Falta:" ao vivo, e as marcas do cartão. Grava no
  * campo `requisitos` do cartão, nunca na mecânica: vale também para a técnica que é só texto.
  */
-export function LinhaDosRequisitos({ cartao, personagem, fontes, listas, custoEmSp, onChange, comMarcas = true, vazio = 'Sem requisito: a técnica se usa sempre que tiver o custo.' }: LinhaDosRequisitosProps) {
+export function LinhaDosRequisitos({ cartao, personagem, fontes, listas, custoEmSp, onChange, comMarcas = true, comAHora = false, vazio = 'Sem requisito: a técnica se usa sempre que tiver o custo.' }: LinhaDosRequisitosProps) {
   const bloco = blocoCru(cartao)
   const todos = useMemo(() => todosCru(bloco, 'usar'), [bloco])
   const lidos = useMemo(() => lerRequisitos(blocoParaLer(todos, 'usar')), [todos])
@@ -199,6 +202,7 @@ export function LinhaDosRequisitos({ cartao, personagem, fontes, listas, custoEm
   return (
     <>
       {doCartao.deAppNovo && <p className="lb-ed__alerta">Estes requisitos têm parte de um app mais novo: o que não se lê aqui fica guardado como veio.</p>}
+      {comAHora && <SoAbreQuando todos={todos} fontes={fontes} onPor={(peca) => mudar([...todos, peca])} />}
       <BlocoDosRequisitos
         todos={todos}
         lidos={lidos.bloco?.usar?.todos ?? []}

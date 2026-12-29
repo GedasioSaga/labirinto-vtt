@@ -20,9 +20,9 @@ export function tokenPublicNameMode(publicName: Token['publicName']): TokenPubli
  * Ficha sem o campo volta pela mesma referência.
  */
 export function tokenAsSeenByPlayer(token: Token, isOwner: boolean): Token {
-  if (!('publicName' in token) && !('nomeDoVerbete' in token) && !('tituloCopiado' in token)) return token
-  // `publicName`, `nomeDoVerbete` e `tituloCopiado` descartados de propósito: é só o rest que viaja.
-  const { publicName, nomeDoVerbete: doPreludio, tituloCopiado: _doMestre, ...rest } = token
+  if (!('publicName' in token) && !('nomeDoVerbete' in token) && !('tituloCopiado' in token) && !('paginaDoPreludio' in token)) return token
+  // `publicName`, `nomeDoVerbete`, `tituloCopiado` e `paginaDoPreludio` descartados de propósito: é só o rest que viaja.
+  const { publicName, nomeDoVerbete: doPreludio, tituloCopiado: _doMestre, paginaDoPreludio: _soDoMestre, ...rest } = token
   // Verbete oculto do Prelúdio: nem quem joga com o token lê o nome (a ficha emprestada, o NPC atribuído), até o mestre revelar.
   if (isOwner && !(typeof doPreludio === 'string' && publicName === null)) return rest
   if (publicName === null) return { ...rest, name: '' }
@@ -35,7 +35,7 @@ export function tokenAsSeenByPlayer(token: Token, isOwner: boolean): Token {
  * ou com valor válido volta pela mesma referência, sem ganhar chave nova.
  */
 export function tokenPublicNameFromFile(lido: Token): Token {
-  const token = semLigacaoTorta(lido)
+  const token = semPaginaTorta(semLigacaoTorta(lido))
   const value: unknown = token.publicName
   if (value === undefined || value === null || typeof value === 'string') return token
   const { publicName: _torto, ...rest } = token
@@ -50,4 +50,12 @@ function semLigacaoTorta(token: Token): Token {
   if ((ligacao === undefined || ligado) && (copia === undefined || (ligado && typeof copia === 'string'))) return token
   const { nomeDoVerbete: _torta, tituloCopiado: _torto, ...rest } = token
   return ligado ? { ...rest, nomeDoVerbete: ligacao } : rest
+}
+
+/** O mesmo com a página que só diz de quem é o boneco. */
+function semPaginaTorta(token: Token): Token {
+  const pagina: unknown = token.paginaDoPreludio
+  if (pagina === undefined || (typeof pagina === 'string' && pagina !== '')) return token
+  const { paginaDoPreludio: _torta, ...rest } = token
+  return rest
 }

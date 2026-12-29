@@ -73,7 +73,7 @@ export function faixaComFichaPublica(dados: DadosDaFaixa, fio: FioDaArena, siste
     if (doc === undefined) return carta
     const recursos = recursosDaCarta(doc, sistema)
     const escudo = doc.recursos.escudo ?? 0
-    return { ...carta, vida: recursos.length > 0 ? ('numeros' as const) : ('sem' as const), recursos, caiu: !dePe(doc, sistema), ...(escudo > 0 ? { escudo } : {}) }
+    return { ...carta, vida: recursos.length > 0 ? ('numeros' as const) : ('sem' as const), recursos, caiu: !dePe(doc, sistema, fio.turnos.quedas), ...(escudo > 0 ? { escudo } : {}) }
   })
   return { ...dados, cartas }
 }

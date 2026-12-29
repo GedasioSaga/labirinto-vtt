@@ -14,6 +14,7 @@ import { fraseDoValeEm } from '../../requisitos/frases'
 import { comSinal, type FichaDaPrevia, listaComE, nomeDoAtributoNaFrase, primeiraMaiuscula, turnosNaFrase } from './numerosNaFrase'
 import { condicaoAteTirarNaFrase, condicaoNaFrase, entreParenteses, fraseDaMarca, marcaDaLinhaNaFrase, marcaDaPecaNaFrase, oracoesDoSelo, seloResultante, SO_AS_DE_FABRICA } from './frasesDaCondicao'
 import { fraseDaInvocacao } from './frasesDaInvocacao'
+import { fraseDoDePe } from './frasesDoDePe'
 
 /** As frases das peças da versão 5 (o `frasePeca` do protótipo, sem o HTML): `fraseDaPeca` e as de cada família. */
 
@@ -113,11 +114,13 @@ const ONDE_O_MOD_DA_FORMA_VALE: ReadonlyMap<string, string> = new Map([
 
 function fraseDaTransformacao(peca: PecaTransformacao, mecanica: MecanicaV1, ficha?: FichaDaPrevia): string {
   const usos = mecanica.limite.usosPorBatalha
+  // Com a peça "De pé" na mesma técnica, a duração é a dela (`duracaoDaForma`).
+  const dePe = mecanica.pecas?.find((outra) => outra.tipo === 'dePe')
   // A marca e a fadiga como a forma as põe (`linhaDasPecas`: a marca da peça Marca de partida ou a do `marcaComo`, a `fadigaCond`).
   const { forma } = linhaDasPecas('', { ...mecanica, pecas: [peca] })
   const abre = mecanica.limite.overload === true ? 'Overload de transformação, 1 por batalha; ligar não erra e ninguém desvia. ' : usos === undefined ? '' : `Liga até ${usos} ${usos === 1 ? 'vez' : 'vezes'} por batalha. `
   const partes = [
-    peca.dura === 0 ? 'fica até desligar' : `dura ${turnosNaFrase(peca.dura)}`,
+    dePe !== undefined ? `dura os ${turnosNaFrase(dePe.turnos)} de pé` : peca.dura === 0 ? 'fica até desligar' : `dura ${turnosNaFrase(peca.dura)}`,
     peca.acoes === 0 ? '' : `ataca ${peca.acoes + 1} vezes em cada vez`,
     // M1 (D2): o "multiplica" diz "x1,2 de Agilidade".
     // Item 35: o Dano e o Alcance dizem onde valem ("+20 de Dano nos golpes", "+2 de Alcance nas armas e técnicas").
@@ -304,6 +307,8 @@ export function fraseDaPeca(peca: PecaDaMecanica, mecanica: MecanicaV1, ficha?: 
       return fraseDaLigada(peca, ficha)
     case 'reageComoSempre':
       return fraseDoReageComoSempre(peca.sugerida)
+    case 'dePe':
+      return fraseDoDePe(peca, (atributoId) => nomeDoAtributoNaFrase(atributoId, ficha))
   }
 }
 

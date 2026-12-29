@@ -54,6 +54,7 @@ import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import type { DuracaoDaExtra } from '../../lib/batalha/turnos'
 import { CRITA_ATE_MAX, CRITICO_VEZES_MAX, CRITICO_VEZES_MIN } from '../../lib/condicoes/modelo'
 import {
+  TECNICAS_DA_QUEDA_MAX,
   ACUMULADORES_DO_DONO_MAX,
   cartasComAsCriadas,
   CHAVE_DA_SUBIDA_MAX,
@@ -94,6 +95,8 @@ import {
 import { lerCatalogoDeCondicoes } from '../../lib/condicoesProprias'
 import { condicaoParaOJogador } from '../../lib/condicoes/paraOJogador'
 import { lerPilhas, lerSaidaDaCondicao, lerTipoDaCondicao } from '../../lib/condicoes/leitura'
+import { DERRUBADOS_MAX } from '../../lib/batalha/derrubados'
+import type { ContaDeDerrubados } from '../../lib/batalha/requisitos/contexto'
 import { NIVEL_DO_ACUMULADOR_MAX, SUBIDAS_POR_RODADA_MAX } from '../../lib/batalha/requisitos/modelo'
 import { lerAreaADedo } from '../../regras/areaADedo'
 import { regraDaFichaLida } from '../../regras/batalha/regraDaFicha'
@@ -149,6 +152,7 @@ function lerCarta(value: unknown): CartaParaJogador | null {
   const extra = opcional('extra', value.extra, lerDuracao)
   if (extra !== undefined) carta.extra = extra
   if (opcional('caiu', value.caiu, (item) => (doLado ? lerSoVerdadeiro(item) : null))) carta.caiu = true
+  if (opcional('dePe', value.dePe, lerSoVerdadeiro)) carta.dePe = true
   const escudo = opcional('escudo', value.escudo, (item) => (doLado ? lerInteiro(1, DANO_MAX)(item) : null))
   if (escudo !== undefined) carta.escudo = escudo
   // C10: o cheio da barra só junto do Escudo e acima dele.
@@ -448,7 +452,27 @@ function comPassivasLidas(combate: CombateParaJogador, value: Record<string, unk
   // Fase 8: os itens da mochila dele (frase e mira, sem as peças do efeito).
   const itens = opcional('itens', value.itens, (item) => cheia(lerLista(item, ITENS_PARA_JOGADOR_MAX, lerItemParaJogador)))
   if (itens !== undefined) combate.itens = itens
+  // A peça "De pé" e o "Só abre quando": a pergunta da queda, se ele já caiu e a conta dele.
+  const queda = opcional('queda', value.queda, lerQuedaDoDono)
+  if (queda !== undefined) combate.queda = queda
+  if (opcional('jaCaiu', value.jaCaiu, lerSoVerdadeiro)) combate.jaCaiu = true
+  const derrubados = opcional('derrubados', value.derrubados, lerContaDeDerrubados)
+  if (derrubados !== undefined) combate.derrubados = derrubados
   return combate
+}
+
+/** A pergunta "Você caiu" do personagem dele: a ficha e as técnicas abertas (pelo menos uma). */
+function lerQuedaDoDono(value: unknown): CombateParaJogador['queda'] | null {
+  if (!isRecord(value) || !textoAte(value.tokenId, 1, ID_DA_BATALHA_MAX)) return null
+  const tecnicas = cheia(lerLista(value.tecnicas, TECNICAS_DA_QUEDA_MAX, lerCartaoId))
+  return tecnicas === null ? null : { tokenId: value.tokenId, tecnicas }
+}
+
+function lerContaDeDerrubados(value: unknown): ContaDeDerrubados | null {
+  if (!isRecord(value)) return null
+  const { so, comInvocados, comRepetidos, tudo } = value
+  if (!inteiroAte(so, 0, DERRUBADOS_MAX) || !inteiroAte(comInvocados, 0, DERRUBADOS_MAX) || !inteiroAte(comRepetidos, 0, DERRUBADOS_MAX) || !inteiroAte(tudo, 0, DERRUBADOS_MAX)) return null
+  return { so, comInvocados, comRepetidos, tudo }
 }
 
 const QUEM_DO_ITEM: readonly QuemOAlvoPega[] = ['inimigos', 'aliados', 'todos', 'si', 'escolha']

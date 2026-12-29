@@ -94,7 +94,9 @@ export type QuantoPagaDeVida = { porcento: number; hp?: undefined } | { hp: numb
  *   ausente = qualquer opção). B2 `selo`: um selo em si. B3 `naForma`: na forma `forma` (ausente =
  *   qualquer forma). B4 `parado`: não andou nesta vez. B5 `andou`: andou N casas ou mais nesta vez.
  *   B6 `apanhou`: recebeu dano desde a última vez. B7 `acertou`: acertou alguém nesta vez. B8
- *   `errou`: errou o último ataque.
+ *   `errou`: errou o último ataque. B9 `derrubou`: derrubou N inimigos nesta batalha (`invocado`: invocado conta;
+ *   `repete`: o mesmo derrubado de novo conta; `gasta`: a conta volta a zero ao usar). B10 `caiu`: abre na hora em
+ *   que quem usa cai a 0 de vida (`depois`: segue aberta se ele levantar). Os dois são o "Só abre quando" do editor.
  * - C1 `rodada`: a partir da rodada N (`ate`: até a rodada N). C2 `depoisDe`: logo depois de usar
  *   `cartao` (a ação anterior dele). C3 `jaUsada`: `cartao` já usado nesta batalha. C4
  *   `ordemNaVez`: a primeira (ou a última) ação da vez.
@@ -137,6 +139,8 @@ export type Requisito = ComId &
     | ({ tipo: 'apanhou' } & ComNao)
     | ({ tipo: 'acertou' } & ComNao)
     | ({ tipo: 'errou' } & ComNao)
+    | ({ tipo: 'derrubou'; n: number; invocado?: true; repete?: true } & ComGasto)
+    | { tipo: 'caiu'; depois?: true }
     | { tipo: 'rodada'; n: number; ate?: true }
     | ({ tipo: 'depoisDe'; cartao: Referencia } & ComNao)
     | ({ tipo: 'jaUsada'; cartao: Referencia } & ComNao)
@@ -254,7 +258,7 @@ export interface FichaDoTipo {
 
 const auto = (letra: string, aceitaNao = false, aceitaGasta = false): FichaDoTipo => ({ letra, confere: 'auto', aceitaNao, aceitaGasta })
 
-/** Os 42 tipos, na ordem da lista. `nao` e `gasta` fora daqui = peça de app mais novo. */
+/** Os 44 tipos, na ordem da lista. `nao` e `gasta` fora daqui = peça de app mais novo. */
 export const TIPOS_DE_REQUISITO: Readonly<Record<TipoDeRequisito, FichaDoTipo>> = {
   sp: auto('A1', true, true),
   vida: auto('A2'),
@@ -271,6 +275,8 @@ export const TIPOS_DE_REQUISITO: Readonly<Record<TipoDeRequisito, FichaDoTipo>> 
   apanhou: auto('B6', true),
   acertou: auto('B7', true),
   errou: auto('B8', true),
+  derrubou: auto('B9', false, true),
+  caiu: auto('B10'),
   rodada: auto('C1'),
   depoisDe: auto('C2', true),
   jaUsada: auto('C3', true),

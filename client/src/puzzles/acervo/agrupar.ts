@@ -455,11 +455,16 @@ export interface PecaAchada {
 export function pecasQueCasam(cartoes: readonly CartaoDoPuzzle[], palavras: readonly string[]): PecaAchada[] {
   if (palavras.length === 0) return []
   const vistas = new Set<string>()
+  // Uma figura pode ter mais de um jogo de lâminas: sem dizer de qual a peça é, as linhas saíam iguais.
+  const deOnde = ({ nome, jogos }: CartaoDoPuzzle, itemId: string): string => {
+    const jogo = jogos?.find(({ pecas }) => pecas.some((peca) => peca.itemId === itemId))?.jogo
+    return jogo ? `${nome} (${jogo})` : nome
+  }
   return cartoes.flatMap((cartao) =>
     [...cartao.pecas, ...cartao.outras].flatMap((peca) => {
       if (vistas.has(peca.itemId) || (peca.item === null && !peca.soNoMapa) || !casa(normalizeForSearch(peca.nome), palavras)) return []
       vistas.add(peca.itemId)
-      return [{ peca, de: cartao.nome }]
+      return [{ peca, de: deOnde(cartao, peca.itemId) }]
     }),
   )
 }

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { PinItem } from '../types/map'
 import { quantidadeDe } from '../lib/items'
 import { useImagemDaMesa } from '../components/ImagemDaMesa'
+import { foiFora } from './toqueFora'
 
 /** O que o cartão diz quando nenhuma ficha do jogador alcança o item (a mesma régua do host). */
 export const TEXTO_LONGE_DO_ITEM = 'Chegue mais perto para pegar.'
@@ -67,7 +68,7 @@ export function PlayerItemCard({ item, textoDoPino, onClose, onTake, takeWaiting
     // portal fora do cartão: tocar nela fecha só ela (o botão e o fundo dela).
     const onPointerDown = (event: PointerEvent) => {
       const alvo = event.target
-      if (alvo instanceof Node && (cardRef.current?.contains(alvo) || inteiraRef.current?.contains(alvo))) return
+      if (!foiFora(alvo, cardRef.current, inteiraRef.current)) return
       onClose()
       if (alvo instanceof HTMLCanvasElement) {
         event.preventDefault()

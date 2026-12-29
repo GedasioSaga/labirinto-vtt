@@ -12,18 +12,19 @@ import {
   fichaDoBoneco,
 } from '../../servicos/fechaduras'
 import { fichaNaFechadura } from '../../player/fechadura/FechaduraDoJogador'
-import { hostWorldOf, useAdventureStore } from '../../stores/adventureStore'
-import { useFechaduraDoMestreStore } from '../../stores/fechaduraDoMestreStore'
-import { DOOR_COM_FECHADURA_TEXT, useMapStore } from '../../stores/mapStore'
-import { useRpgStore } from '../../stores/rpgStore'
+import { CHAVE_DO_AVISO_DA_FECHADURA, useFechaduraDoMestreStore } from '../../stores/fechaduraDoMestreStore'
+import { useMapStore } from '../../stores/mapStore'
 import { useTentativasNasFechadurasStore } from '../../stores/tentativasNasFechadurasStore'
 import { useToastStore } from '../../stores/toastStore'
+import { useConviteDoMestre } from './conviteDoMestre'
+import { mundoDoMestre } from './mundoDoMestre'
 
 /**
  * O MESTRE JOGA A FECHADURA PELA FICHA ENCOSTADA (decisão do dono, 01/12/2026; `net/fechaduraDoMestre.ts`). Atende o
  * pedido do gesto do mapa: sem ficha encostada, o aviso diz o que fazer; com ela, a MESMA moldura da jogadora e do
  * "Testar a fechadura", com o atributo e a mochila dessa ficha. A tentativa é de verdade: o resultado entra no mapa
  * pelo mesmo caminho das jogadas da LAN (`hostPlayerChanges.applyPuzzle`, fora do Ctrl+Z) e no registro das tentativas.
+ * A ficha que encosta numa porta que chama recebe o convite antes (`conviteDoMestre.ts`).
  */
 
 interface Tentativa {
@@ -43,21 +44,13 @@ function sementeNova(): number {
 }
 
 /**
- * Os avisos que levam até a fechadura: o "Encoste uma ficha na porta" dos dois cliques sem ficha e o da ficha barrada
- * pela porta (com o "Tentar abrir"). Com a moldura aberta eles já cumpriram o papel: saem da fila, em vez de ficar por
- * cima do minigame até o prazo, e fechar a moldura não os traz de volta (pedido de 02/12/2026).
+ * Os avisos que levam até a fechadura: o "Encoste uma ficha na porta" dos dois cliques sem ficha e, pela chave, o da
+ * ficha barrada pela porta e o convite de quem encostou. Com a moldura aberta eles já cumpriram o papel: saem da fila, em
+ * vez de ficar por cima do minigame até o prazo, e fechar a moldura não os traz de volta (pedido de 02/12/2026).
  */
-const AVISOS_QUE_LEVAM_A_FECHADURA: readonly string[] = [TEXTO_SEM_FICHA_ENCOSTADA, DOOR_COM_FECHADURA_TEXT]
-
 function tirarOsAvisosDaFechadura(): void {
   const { toasts, dismiss } = useToastStore.getState()
-  for (const aviso of toasts) if (AVISOS_QUE_LEVAM_A_FECHADURA.includes(aviso.text)) dismiss(aviso.id)
-}
-
-/** Os personagens e os atributos do sistema da aventura aberta (o mesmo mundo que a ponte do host lê). */
-function mundoDoMestre() {
-  const mundo = hostWorldOf(useAdventureStore.getState(), useMapStore.getState().map, useRpgStore.getState().biblioteca)
-  return { personagens: mundo.rpg?.personagens ?? [], atributosDoSistema: mundo.rpg?.sistema?.atributos ?? [] }
+  for (const aviso of toasts) if (aviso.text === TEXTO_SEM_FICHA_ENCOSTADA || aviso.chave === CHAVE_DO_AVISO_DA_FECHADURA) dismiss(aviso.id)
 }
 
 export function FechaduraDoMestre() {
@@ -69,6 +62,7 @@ export function FechaduraDoMestre() {
   const semFolego = useRef(new Map<string, number>())
   const proximoAviso = useRef(1)
 
+  useConviteDoMestre(tentativa !== null, ultimasFichas)
   useEffect(
     () =>
       useMapStore.subscribe((estado, antes) => {
@@ -126,7 +120,11 @@ export function FechaduraDoMestre() {
         return
       }
       if (resposta.tipo === 'entrou') return
-      if (resposta.aplicado !== null) hostPlayerChanges.applyPuzzle(resposta.aplicado)
+      // A ficha recusada pelo Lobby (a gazua que saiu da mochila): a porta também não mudou.
+      if (resposta.aplicado !== null && hostPlayerChanges.applyPuzzle(resposta.aplicado) === false) {
+        setTentativa({ ...tentativa, estado: { fase: 'recusado', texto: 'O Lobby não aceitou guardar isto na ficha, então nada mudou. O motivo está no aviso.' } })
+        return
+      }
       if (linha !== null) useTentativasNasFechadurasStore.getState().registrar(linha)
       if (resposta.tipo === 'abriu') {
         setTentativa({ ...tentativa, estado: { fase: 'venceu', texto: resposta.texto } })

@@ -48,7 +48,12 @@ function mesa(muda: Partial<BarcoDoPuzzle>) {
   const vistas = new Map<Nome, VistaDoPuzzle>()
   /** O que cada uma leu sobre material que voltou: no cartão do fim (como a página o lê) ou no sussurro do mestre. */
   const voltou: string[] = []
-  const anotar = (r: HostResult): HostResult => {
+  /** O Lobby recusa a ficha na próxima gravação: a ponte lê `seNaoGravar`, e nem o mapa nem as páginas recebem o desfecho. */
+  let recusar = false
+  const anotar = (resultado: HostResult): HostResult => {
+    const recusou = recusar && resultado.applyPuzzle !== undefined
+    if (recusou) recusar = false
+    const r: HostResult = recusou ? { outbound: resultado.seNaoGravar?.() ?? [] } : resultado
     for (const { clientId, msg } of r.outbound) {
       const nome = NOMES.find((qual) => clientId.startsWith(qual))
       if (nome === undefined) continue
@@ -104,6 +109,11 @@ function mesa(muda: Partial<BarcoDoPuzzle>) {
     },
     sair: (nome: Nome) => mandar(nome, { type: 'puzzle.sair', desafioId: 'd1' }),
     voltou,
+    recusarAProxima: (): void => {
+      recusar = true
+    },
+    /** O que ficou guardado na conversa: é o que ela lê quando volta à mesa. */
+    recados: (): string[] => (s.masterChat(mundo()).sussurros ?? []).map(({ para, text }) => `${para}, recado: ${text}`),
     contagem: (nome: Nome) => vistas.get(nome)?.contagem,
     progresso: () => map.desafios?.[0]?.progressoDoPuzzle,
     fio: (nome: Nome): string => (fio.get(nome) ?? []).join(' '),
@@ -147,7 +157,12 @@ describe('Barco no estaleiro, no fio', () => {
       const terminar = (): void => {
         m.agir('Bia', { tipo: 'trabalhar', obra: 'velaMaior', ate: 7 })
       }
-      if (onde === 'saiu') m.sair('Ana')
+      if (onde === 'saiu') {
+        m.sair('Ana')
+        m.recusarAProxima()
+        expect(m.agir('Bia', { tipo: 'trabalhar', obra: 'velaMaior', ate: 7 }), 'a ficha recusada').toEqual(['ficha_recusada'])
+        expect([m.progresso()?.resolvido ?? null, m.recados()], 'nada voltou para ninguém, nem no chat').toEqual([null, []])
+      }
       if (onde === 'caiu') m.cairEVoltar('Ana', terminar)
       else terminar()
       expect(m.progresso()?.resolvido, onde).not.toBeNull()

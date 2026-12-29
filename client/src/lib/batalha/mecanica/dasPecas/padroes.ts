@@ -1,5 +1,6 @@
 import type { Modificador } from '../../../personagem'
 import { ATRIBUTO_DA_VELOCIDADE, atributoNoMotor, type ElementoDaPeca, type FamiliaDaPeca, type IdDoElemento } from './tipos'
+import { DE_PE_DE_PARTIDA } from './pecaDePe'
 import type { PecaDa, PecaDaMecanica } from './tiposDaInvocacaoEDoDevolve'
 
 /** Os padrões das peças: os elementos de fábrica, `PECA_DE_PARTIDA` e `pecaNova` (parte de `pecas.ts`, que reexporta tudo). */
@@ -70,6 +71,7 @@ export const PECA_DE_PARTIDA: { readonly [F in FamiliaDaPeca]: PecaDa<F> } = {
   seloPelasRespostas: { tipo: 'seloPelasRespostas', nome: 'Bênção', natureza: 'buff', turnos: { minimo: 1, maximo: 3 } },
   ligada: { tipo: 'ligada' },
   reageComoSempre: { tipo: 'reageComoSempre' },
+  dePe: DE_PE_DE_PARTIDA,
 }
 
 /**

@@ -18,7 +18,8 @@ const QUALIDADE = 0.85
 /** WebP guarda a transparência e pesa pouco; se a webview não souber, o canvas devolve PNG. */
 const TIPO_PREFERIDO: TipoDaImagem = 'image/webp'
 
-async function bytesDoRetrato(retrato: string): Promise<Uint8Array | null> {
+/** Os bytes do retrato de uma ficha, lidos no computador do mestre; `null` = não é imagem da mesa, ou o arquivo sumiu. */
+export async function bytesDoRetrato(retrato: string): Promise<Uint8Array | null> {
   const embutida = bytesDaDataUrl(retrato)
   if (embutida !== null) return embutida
   const id = idDaRef(retrato)
