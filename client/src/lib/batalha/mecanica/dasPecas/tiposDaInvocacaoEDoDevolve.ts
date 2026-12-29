@@ -1,6 +1,7 @@
 import type { Numero } from '../modelo'
 import type { SoSe } from '../../requisitos/soSe'
 import type { SaidaDaTecnica } from '../../combate'
+import type { PecaDePe } from './pecaDePe'
 import type { CategoriaDoTeste, CondicaoDaPeca, FamiliaDaPeca, ModDaForma, PecaDiminui, PecaGatilho, PecaImbuir, PecaMarca, PecaPergunta, PecaRaca, PecaSeloPelasRespostas, PecaStatus, PecaTransformacao } from './tipos'
 
 /**
@@ -315,7 +316,7 @@ export interface PecaReageComoSempre {
   sugerida?: SaidaDaTecnica
 }
 
-export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas | PecaLigada | PecaReageComoSempre
+export type PecaDaMecanica = PecaPergunta | PecaImbuir | PecaGatilho | PecaRaca | PecaTransformacao | PecaStatus | PecaDiminui | PecaMarca | PecaInvocacao | PecaDevolve | PecaValor | PecaResiste | PecaSeloPelasRespostas | PecaLigada | PecaReageComoSempre | PecaDePe
 
 /** A peça de uma família. */
 export type PecaDa<F extends FamiliaDaPeca> = Extract<PecaDaMecanica, { tipo: F }>

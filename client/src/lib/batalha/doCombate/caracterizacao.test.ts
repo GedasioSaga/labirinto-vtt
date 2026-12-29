@@ -25,7 +25,7 @@ describe('corte de combate.ts: nada muda', () => {
       .sort()
     expect({ quantos: superficie.length, digital: digital(superficie.join(',')) }).toMatchInlineSnapshot(`
       {
-        "digital": "b108fe90",
+        "digital": "cf24944c",
         "quantos": 62,
       }
     `)

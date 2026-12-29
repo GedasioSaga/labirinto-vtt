@@ -52,6 +52,12 @@ export const COBERTURA_DAS_PECAS = {
    * lib/treino/roboDaMigracao.m3.test.ts.
    */
   reageComoSempre: pelaOpcao('reacoes'),
+  /**
+   * A peça "De pé" (28/12): quem chega a 0 com a técnica aberta a ativa pela opção `queda` (`quedaDoRobo` em doRobo/queda.ts);
+   * o preço, o dado e as condições de cada vez são do motor (`stores/batalha/queda.ts`). A técnica aberta só por derrubados é
+   * guardada para a queda, onde a pergunta também a oferece; com uma Transformação junto, a opção das formas a liga na vez.
+   */
+  dePe: pelaOpcao('queda'),
   /** Os eventos e o bônus são do motor; o gasto "na hora" vai pela resposta de partida. */
   acumulador: MOTOR,
 } satisfies Record<FamiliaDaPeca | 'acumulador', Cobertura>

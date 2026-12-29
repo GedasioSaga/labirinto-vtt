@@ -1,16 +1,16 @@
 /** Quem está na luta: de pé, o mais ferido, o invocado que cai logo e quem pode ser alvo, tirado de robo.ts na Fase 3 da arrumação. */
 import { motivoDoNaoAlvo, motivoDoProvocado } from '../../batalha/condicoes'
-import { type TurnosDaCena } from '../../batalha/turnos'
+import { seguraDePe, type TurnosDaCena } from '../../batalha/turnos'
 import { type Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
 import { type VistaDasPassivas, type Lutador } from './tipos'
 
-/** De pé = vida acima de 0, ou sem vida legível (a mesma leitura de `fimDaLuta`). */
-export function dePe(personagem: Personagem, sistema: SistemaDeRpg | null): boolean {
+/** De pé = vida acima de 0, sem vida legível, ou segura pela peça "De pé" (a mesma leitura de `fimDaLuta`). */
+export function dePe(personagem: Personagem, sistema: SistemaDeRpg | null, quedas: TurnosDaCena['quedas']): boolean {
   const recurso = recursoDeVida(sistema)
   const vida = recurso === null ? null : vidaDoPersonagem(personagem, recurso)
-  return vida === null || vida.atual > 0
+  return vida === null || vida.atual > 0 || seguraDePe(quedas, personagem.id)
 }
 
 /** As vagas de pé que estão na ordem, na ordem das vagas. */
@@ -25,7 +25,7 @@ export function lutadoresDePe(vista: VistaDasPassivas): Lutador[] {
     const copia = porId.get(vaga.personagemId)
     if (copia === undefined) continue
     const vida = recurso === null ? null : vidaDoPersonagem(copia, recurso)
-    if (vida !== null && vida.atual <= 0) continue
+    if (vida !== null && vida.atual <= 0 && !seguraDePe(vista.turnos.quedas, vaga.personagemId)) continue
     lista.push({ vaga, copia, vida, proporcao: vida === null ? 1 : vida.atual / vida.maximo })
   }
   return lista
@@ -34,6 +34,12 @@ export function lutadoresDePe(vista: VistaDasPassivas): Lutador[] {
 /** Do mais ferido ao menos (empate: a ordem das vagas; `sort` é estável). */
 export function doMaisFerido(lutadores: readonly Lutador[]): Lutador[] {
   return [...lutadores].sort((a, b) => a.proporcao - b.proporcao)
+}
+
+/** Quem ainda tem vida para perder: bater em quem está de pé com 0 (a peça "De pé") não tira nada. Só eles = todos, para a luta andar. */
+export function comVidaAPerder(inimigos: Lutador[]): Lutador[] {
+  const comVida = inimigos.filter((lutador) => lutador.vida === null || lutador.vida.atual > 0)
+  return comVida.length === 0 ? inimigos : comVida
 }
 
 /** L2: em até quantos golpes do melhor golpe de agora o invocado inimigo cai para valer o alvo no lugar do sugerido. */

@@ -128,7 +128,7 @@ function textosDoRecurso(r: RequisitoDo<'sp' | 'pagaVida' | 'reacaoLivre' | 'con
   }
 }
 
-function textosDoEstado(r: RequisitoDo<'escudo' | 'vida' | 'ligada' | 'selo' | 'naForma' | 'parado' | 'andou' | 'apanhou' | 'acertou' | 'errou'>): TextosDoRequisito {
+function textosDoEstado(r: RequisitoDo<'escudo' | 'vida' | 'ligada' | 'selo' | 'naForma' | 'parado' | 'andou' | 'apanhou' | 'acertou' | 'errou' | 'derrubou' | 'caiu'>): TextosDoRequisito {
   switch (r.tipo) {
     case 'vida':
       return iguais(`vida ${LADO[r.lado]} de ${r.porcento}%`)
@@ -155,6 +155,13 @@ function textosDoEstado(r: RequisitoDo<'escudo' | 'vida' | 'ligada' | 'selo' | '
       return r.nao === true ? { frase: 'sem acertar ninguém nesta vez', curto: 'sem acertar ninguém' } : { frase: 'acertou alguém nesta vez', curto: 'acertar alguém' }
     case 'errou':
       return r.nao === true ? iguais('sem errar o último ataque') : { frase: 'errou o último ataque', curto: 'ter errado o último ataque' }
+    case 'derrubou': {
+      const inimigos = plural(r.n, 'inimigo', 'inimigos')
+      const opcoes = [...(r.invocado === true ? ['invocado conta'] : []), ...(r.repete === true ? ['o mesmo conta de novo'] : []), ...(r.gasta === true ? ['a conta zera ao usar'] : [])]
+      return { frase: `derrubou ${inimigos} nesta batalha${opcoes.length === 0 ? '' : ` (${opcoes.join('; ')})`}`, curto: `derrubar ${inimigos}` }
+    }
+    case 'caiu':
+      return { frase: r.depois === true ? 'caiu a 0 de vida nesta batalha' : 'na hora em que cai a 0 de vida', curto: 'cair a 0 de vida' }
   }
 }
 
@@ -258,6 +265,8 @@ function textosDoRequisito(r: Requisito): TextosDoRequisito {
     case 'apanhou':
     case 'acertou':
     case 'errou':
+    case 'derrubou':
+    case 'caiu':
       return textosDoEstado(r)
     case 'rodada':
     case 'depoisDe':
@@ -372,6 +381,13 @@ function temAlgumDeAppNovo(faltas: readonly FaltaDoRequisito[]): boolean {
   return opcoes.some((opcao) => ehNaoLido(opcao) && opcao.porque === 'appNovo')
 }
 
+/** O pedaço de uma falta. A conta de derrubados sai como conta: "derrubar 3 inimigos (2 de 3)". */
+function textoDaFalta({ peca, tem }: FaltaDoRequisito): string {
+  if (tem === undefined) return curtoDaPeca(peca)
+  if ('tipo' in peca && peca.tipo === 'derrubou') return `${curtoDaPeca(peca)} (${tem} de ${peca.n})`
+  return `${curtoDaPeca(peca)}, tem ${tem}`
+}
+
 /**
  * O motivo curto do cinza: "Falta: Polaridade 2, tem 1"; vários, separados por ";". Peça de app
  * mais novo manda sozinha ("Requisito de app mais novo: atualize o app"). Nada faltando = `null`.
@@ -379,7 +395,7 @@ function temAlgumDeAppNovo(faltas: readonly FaltaDoRequisito[]): boolean {
 export function motivoDaFalta(faltas: readonly FaltaDoRequisito[]): string | null {
   if (faltas.length === 0) return null
   if (temAlgumDeAppNovo(faltas)) return MOTIVO_DE_APP_NOVO
-  return `Falta: ${faltas.map(({ peca, tem }) => (tem === undefined ? curtoDaPeca(peca) : `${curtoDaPeca(peca)}, tem ${tem}`)).join('; ')}`
+  return `Falta: ${faltas.map(textoDaFalta).join('; ')}`
 }
 
 /** A nota do registro quando o mestre usa mesmo assim: "(o mestre forçou: faltava Melodia ligada)". */

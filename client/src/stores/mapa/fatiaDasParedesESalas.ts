@@ -10,11 +10,13 @@ import { comAcesaEm } from '../../lib/periodo'
 import { caminhosComMaterial } from '../../lib/terrenoDoChao'
 import { camadasTravadasDosItens } from '../../lib/camadas/trava'
 import { eraseFromDrawing } from '../../lib/eraseGeometry'
+import { procurarFrestas } from '../../lib/frestasDoMapa'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { avisarDoSegredo } from './apagar'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import { comFeitioDaFerramenta, comMaterialDaFerramenta } from './escolhasDasFerramentas'
+import { barradoPeloGesto } from './gesto'
 import { movedRoomIds } from './selecao'
 import { reparentRooms, semCampoAgua } from './ajudantes'
 
@@ -37,8 +39,8 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
     // parede já vai com o piso dela, que é por onde o vínculo escolhe a Sala.
     // A parede nasce com o Desenho escolhido na ferramenta (`comFeitioDaFerramenta`).
     addWall: (wall, vizinhas = []) =>
-      withHistory((map) => mapFactory.addWall(vizinhas.reduce((m, v) => mapFactory.updateWallPoint(m, v.id, v.ponta, v.ate.x, v.ate.y), map), linkDrawnWallToRoom(mapaDoPiso(map, get().pisoAtivo).regions, comPiso(comMaterialDaFerramenta(get(), comFeitioDaFerramenta(map, get().wallFeitio, wall)), get().pisoAtivo)))),
-    addWalls: (walls) => {
+      withHistory((map) => mapFactory.addWall(mapFactory.comPontasMovidas(map, vizinhas), linkDrawnWallToRoom(mapaDoPiso(map, get().pisoAtivo).regions, comPiso(comMaterialDaFerramenta(get(), comFeitioDaFerramenta(map, get().wallFeitio, wall)), get().pisoAtivo)))),
+    addWalls: (walls, vizinhas = []) => {
       // Traçado vazio não gasta entrada de undo que não desfaz nada.
       if (walls.length === 0) return
       withHistory((map) => {
@@ -46,8 +48,15 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
         // de uma Sala do piso em edição vira parede dela.
         const regions = mapaDoPiso(map, get().pisoAtivo).regions
         const feitio = get().wallFeitio
-        return walls.reduce((next, wall) => mapFactory.addWall(next, linkDrawnWallToRoom(regions, comPiso(comFeitioDaFerramenta(map, feitio, wall), get().pisoAtivo))), map)
+        return walls.reduce((next, wall) => mapFactory.addWall(next, linkDrawnWallToRoom(regions, comPiso(comFeitioDaFerramenta(map, feitio, wall), get().pisoAtivo))), mapFactory.comPontasMovidas(map, vizinhas))
       })
+    },
+    fecharFrestas: (fora) => {
+      if (barradoPeloGesto()) return 0
+      const { frestas } = procurarFrestas(get().map, fora)
+      if (frestas.length === 0) return 0
+      withHistory((map) => mapFactory.comPontasMovidas(map, frestas.flatMap((f) => f.pontas)))
+      return frestas.length
     },
     removeWall: (id) => withHistory((map) => mapFactory.removeWall(map, id)),
     addLight: (light) => withHistory((map) => mapFactory.addLight(map, light)),
@@ -152,8 +161,8 @@ export function criarFatiaDasParedesESalas(ctx: ContextoDaStore) {
       withHistory((map) => mapFactory.removeRegion(map, id, viu))
       avisarDoSegredo(antes, get().map, viu)
     },
-    addRoom: (region, walls) =>
-      withHistory((map) => mapFactory.addRoom(map, region, walls.map((wall) => comFeitioDaFerramenta(map, get().wallFeitio, wall)))),
+    addRoom: (region, walls, vizinhas = []) =>
+      withHistory((map) => mapFactory.addRoom(mapFactory.comPontasMovidas(map, vizinhas), region, walls.map((wall) => comFeitioDaFerramenta(map, get().wallFeitio, wall)))),
     updateWallPoint: (wallId, endpoint, x, y) => {
       const before = get().map
       const after = mapFactory.updateWallPoint(before, wallId, endpoint, x, y)

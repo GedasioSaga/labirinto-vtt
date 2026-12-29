@@ -62,18 +62,33 @@ function relatoDoEvento(e: EventoPoquer, visao: VisaoPoquer, quem: (lugar: numbe
 }
 
 const EVENTOS_NO_RELATO = 2
+const LANCES: readonly EventoPoquer['tipo'][] = ['largou', 'passou', 'pagou', 'apostou', 'aumentou']
+
+/**
+ * O aviso do tempo esgotado, quando foi ele que fechou a rodada: a rua nova (ou o pote) vem logo atrás e o tiraria do relato
+ * sem ninguém ter lido. Na segunda rua que vira já é notícia velha.
+ */
+function tempoQueFechou(eventos: readonly EventoPoquer[]): EventoPoquer | null {
+  const lance = eventos.map((e) => LANCES.includes(e.tipo)).lastIndexOf(true)
+  const antes = eventos[lance - 1]
+  return antes?.tipo === 'tempo' && eventos.slice(lance).filter((e) => e.tipo === 'virou').length <= 1 ? antes : null
+}
 
 /** O que acabou de acontecer, da mais velha para a mais nova; no fim da mão, quem levou quanto e quem mostrou as cartas depois. */
 export function relatoDaMesaDePoquer(visao: VisaoPoquer, nomes: readonly string[]): string {
   const quem = (lugar: number): string => (lugar === visao.meuLugar ? 'Você' : nomeDoLugar(nomes, lugar))
   const daMao = visao.eventos.slice(visao.eventos.map((e) => e.tipo).lastIndexOf('mao') + 1)
   const contar = (lista: readonly EventoPoquer[]): string => lista.map((e) => relatoDoEvento(e, visao, quem)).join(' ')
+  const comOTempo = (lista: readonly EventoPoquer[], deOnde: readonly EventoPoquer[]): string => {
+    const tempo = tempoQueFechou(deOnde)
+    return contar(tempo === null || lista.includes(tempo) ? lista : [tempo, ...lista])
+  }
   const ultimoPote = daMao.map((e) => e.tipo).lastIndexOf('ganhou')
-  if (visao.fase === 'fimDaMao' && ultimoPote >= 0) return contar(daMao.filter((e, i) => e.tipo === 'ganhou' || (e.tipo === 'abriu' && i > ultimoPote)))
+  if (visao.fase === 'fimDaMao' && ultimoPote >= 0) return comOTempo(daMao.filter((e, i) => e.tipo === 'ganhou' || (e.tipo === 'abriu' && i > ultimoPote)), daMao)
   // Quem saiu do torneio e as cegas novas vêm logo antes da mão: ainda são notícia.
   const desdeOUltimoPote = visao.eventos.slice(visao.eventos.map((e) => e.tipo).lastIndexOf('ganhou') + 1)
   const noticias = desdeOUltimoPote.filter((e) => e.tipo !== 'cega' && e.tipo !== 'mao')
-  if (noticias.length > 0) return contar(noticias.slice(-EVENTOS_NO_RELATO))
+  if (noticias.length > 0) return comOTempo(noticias.slice(-EVENTOS_NO_RELATO), noticias)
   return `Mão ${emNumero(visao.mao)}. As cegas são ${emNumero(visao.cegas.menor)} e ${emNumero(visao.cegas.maior)}.`
 }
 

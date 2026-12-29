@@ -7,7 +7,7 @@ import { type ArmaDaFicha } from '../../batalha/leituraDaFicha'
 import { bonusDaBatalha } from '../../batalha/selos'
 import { controleDaForma } from '../../batalha/transformacao'
 import { alvoDoDescontrolado as alvoDoDescontroladoNaBatalha } from '../../batalha/descontrole'
-import { tokensCaidos, type CartaDaOrdem } from '../../batalha/turnos'
+import { seguraDePe, tokensCaidos, type CartaDaOrdem } from '../../batalha/turnos'
 import { type Personagem } from '../../personagem'
 import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { recursoDeVida, vidaDoPersonagem } from '../../vidaDaFicha'
@@ -18,7 +18,7 @@ import { type OpcoesDoRobo } from '../opcoesDoRobo'
 import { comOCustoDePartida, itensDoRobo, respostaDoImbuir, type TecnicaDoRobo } from '../roboDosItens'
 import { alvoDoAbate, quantoFaltaParaCair } from '../roboEsperto'
 import { type VistaDoRobo, type MapaDaVista, type AndarDoRobo, type Lutador, type MenuComArma, type VezDoRobo, type GolpeCandidato, type AbateDaVez } from './tipos'
-import { dePe, lutadoresDePe, doMaisFerido, invocadoQueCaiLogo, podeSerAlvo } from './lutadores'
+import { comVidaAPerder, dePe, lutadoresDePe, doMaisFerido, invocadoQueCaiLogo, podeSerAlvo } from './lutadores'
 import { armasUtilizaveis, utilizavel, papelDaTecnica } from './leituraDaTecnica'
 import { golpesNoAlvo, candidatosNoAlvo, emOrdem } from './golpes'
 import { curas, revives, formas, golpeMaisForteDaFicha, ajudas, dissipares, comandos, maiorEmRecarga } from './apoio'
@@ -46,7 +46,7 @@ export function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta
   if (sistema === null || carta.personagemId === null || carta.bando !== undefined) return null
   const minhaVaga = vista.vagas.find((vaga) => vaga.tokenId === carta.tokenId)
   const personagem = vista.personagens.find((candidato) => candidato.id === carta.personagemId)
-  if (minhaVaga === undefined || personagem === undefined || !dePe(personagem, sistema)) return null
+  if (minhaVaga === undefined || personagem === undefined || !dePe(personagem, sistema, turnos.quedas)) return null
   const naLuta = doMaisFerido(lutadoresDePe(vista))
   // L6 (LAD): o encantado e o erguido lutam pelo lado de quem os pôs; os outros, idem, pelo lado deles agora.
   const ladoDe = (vaga: VagaDaLuta): VagaDaLuta['lado'] => ladoNaLutaDaVaga(vista.vagas, turnos, vaga)
@@ -55,12 +55,12 @@ export function lerACarta<A extends AcoesDaVez | null>(vista: VistaDoRobo, carta
   // com "pode atacar aliados", o aliado também) e ele não apoia ninguém. Na luta de teste o "mestre" joga como o "robô".
   const descontrole = controleDaForma(personagem, sistema)
   const doDescontrolado = descontrole === null ? null : alvoDoDescontrolado(minhaVaga.tokenId, naLuta, ladoDe, meuLado, descontrole.atacaAliados, opcoes.mapa ? (vista.mapa ?? null) : null)
-  const inimigos = descontrole === null ? naLuta.filter((lutador) => ladoDe(lutador.vaga) !== meuLado) : naLuta.filter((lutador) => lutador.vaga.tokenId === doDescontrolado)
+  const inimigos = descontrole === null ? comVidaAPerder(naLuta.filter((lutador) => ladoDe(lutador.vaga) !== meuLado)) : naLuta.filter((lutador) => lutador.vaga.tokenId === doDescontrolado)
   // O alvo e o golpe que o app sugere para o NPC (a escolha do painel do mestre), sobre as equipes da luta.
   const sugestao = sugestaoParaNpc(
     personagem,
     { turnos, registro: [], regras: vista.regras },
-    { personagens: vista.personagens, sistema, equipes: equipesDasVagas(vista.vagas), caidos: tokensCaidos(turnos.cartas, vista.personagens, sistema) },
+    { personagens: vista.personagens, sistema, equipes: equipesDasVagas(vista.vagas), caidos: tokensCaidos(turnos, vista.personagens, sistema) },
   )
   // B5 (`trocarAlvo`): o inimigo que "não pode ser alvo" dá lugar ao próximo (todos proibidos: o de antes, e a regra recusa).
   const validos = opcoes.trocarAlvo ? inimigos.filter((lutador) => podeSerAlvo(turnos, lutador, carta.tokenId)) : inimigos
@@ -121,7 +121,7 @@ function caidosDoLado(vista: VistaDoRobo, doLado: (lado: VagaDaLuta['lado']) => 
     if (!doLado(ladoNaLutaDaVaga(vista.vagas, vista.turnos, vaga)) || !naOrdem.has(vaga.tokenId)) continue
     const copia = vista.personagens.find((personagem) => personagem.id === vaga.personagemId)
     const vida = copia === undefined ? null : vidaDoPersonagem(copia, recurso)
-    if (copia !== undefined && vida !== null && vida.atual <= 0) lista.push({ vaga, copia, vida, proporcao: 0 })
+    if (copia !== undefined && vida !== null && vida.atual <= 0 && !seguraDePe(vista.turnos.quedas, vaga.personagemId)) lista.push({ vaga, copia, vida, proporcao: 0 })
   }
   return lista
 }

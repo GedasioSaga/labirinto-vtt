@@ -95,6 +95,28 @@ export interface QuemUsaNoContexto {
   /** As balas (F3, `municaoDaFicha.ts`). */
   balas?: number
   rastro?: RastroNoContexto
+  /** Quem ele derrubou nesta batalha, desde a última vez que a conta zerou (B9). */
+  derrubados?: ContaDeDerrubados
+  /** Se ele caiu a 0 (B10): `agora` = é a hora da queda; `antes` = já caiu e levantou; `nao` = ainda não caiu. */
+  queda?: 'agora' | 'antes' | 'nao'
+}
+
+/**
+ * Os derrubados contados dos quatro jeitos que o B9 pede. São números, não fichas: o jogador recebe a conta dele
+ * sem saber de quem é cada queda.
+ */
+export interface ContaDeDerrubados {
+  /** Inimigos diferentes, sem os invocados. */
+  so: number
+  comInvocados: number
+  comRepetidos: number
+  tudo: number
+}
+
+/** A conta que vale para um B9, com as opções dele. */
+export function quantosDerrubou(conta: ContaDeDerrubados, opcoes: { invocado?: true; repete?: true }): number {
+  if (opcoes.invocado === true) return opcoes.repete === true ? conta.tudo : conta.comInvocados
+  return opcoes.repete === true ? conta.comRepetidos : conta.so
 }
 
 /**

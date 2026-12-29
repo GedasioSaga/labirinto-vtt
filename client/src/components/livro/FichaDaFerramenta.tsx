@@ -17,6 +17,7 @@ import { CampoSeg } from '../grimorio/CampoSeg'
 import { Nota, type NotaProps } from '../grimorio/Nota'
 import { EscolhaDoObjeto } from './EscolhaDoObjeto'
 import { ehObjetoTracado, jeitoDoFio } from '../../lib/mobilia/fio'
+import { FrestasDoMapa } from './FrestasDoMapa'
 import { TracadoDoMuroDeFogo } from './TracadoDoMuroDeFogo'
 import './fichaDaFerramenta.css'
 
@@ -224,6 +225,7 @@ export function FichaDaFerramenta({ ferramenta, variantes, children }: FichaDaFe
           {ferramenta === 'floor' && (
             <Nota ir={{ rotulo: 'Ir para Cena', onClick: (evento) => irAoChaoDoMapa(evento.detail > 0) }}>{NOTA_DO_CHAO}</Nota>
           )}
+          {ferramenta === 'wall' && <FrestasDoMapa />}
         </div>
       </div>
     </div>

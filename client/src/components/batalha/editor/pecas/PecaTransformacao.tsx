@@ -235,6 +235,7 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
   }
   const ficha = arredores?.fichaAberta
   const invocaNaForma = (mecanica.pecas ?? []).some((outra) => outra.tipo === 'invocacao' && outra.dura === 'forma')
+  const dePe = (mecanica.pecas ?? []).find((outra) => outra.tipo === 'dePe')
   return (
     <>
       <ResumoDaForma frases={fraseDaForma(peca, mecanica, arredores, ficha)} />
@@ -324,24 +325,29 @@ export function PecaTransformacao({ peca, mecanica, aoMudar, aoMudarAMecanica, a
       </ParteDaForma>
 
       <ParteDaForma id={idDa('acaba')} n={4} titulo="Como acaba">
-        <Frase>
-          <Texto forte>Dura</Texto>
-          <Segmentos
-            rotulo="Quanto dura"
-            valor={peca.dura > 0 ? 'turnos' : 'sempre'}
-            opcoes={[
-              { valor: 'turnos', rotulo: 'alguns turnos' },
-              { valor: 'sempre', rotulo: 'até desligar' },
-            ]}
-            onChange={(como) => aoMudar({ ...peca, dura: como === 'sempre' ? 0 : DURA_DE_PARTIDA })}
-          />
-          {peca.dura > 0 && (
-            <>
-              <Numero rotulo="Quantos turnos" valor={peca.dura} minimo={1} maximo={20} onChange={(dura) => aoMudar({ ...peca, dura })} />
-              <Texto>{`${turnos(peca.dura)} do dono depois de ligar`}</Texto>
-            </>
-          )}
-        </Frase>
+        {/* Com a peça "De pé" na mesma habilidade, a duração é a dela (uma coisa, um lugar). */}
+        {dePe !== undefined ? (
+          <Nota>{`A duração é a da peça De pé desta habilidade: ${dePe.turnos} ${turnos(dePe.turnos)}.`}</Nota>
+        ) : (
+          <Frase>
+            <Texto forte>Dura</Texto>
+            <Segmentos
+              rotulo="Quanto dura"
+              valor={peca.dura > 0 ? 'turnos' : 'sempre'}
+              opcoes={[
+                { valor: 'turnos', rotulo: 'alguns turnos' },
+                { valor: 'sempre', rotulo: 'até desligar' },
+              ]}
+              onChange={(como) => aoMudar({ ...peca, dura: como === 'sempre' ? 0 : DURA_DE_PARTIDA })}
+            />
+            {peca.dura > 0 && (
+              <>
+                <Numero rotulo="Quantos turnos" valor={peca.dura} minimo={1} maximo={20} onChange={(dura) => aoMudar({ ...peca, dura })} />
+                <Texto>{`${turnos(peca.dura)} do dono depois de ligar`}</Texto>
+              </>
+            )}
+          </Frase>
+        )}
         <Frase>
           {/* M1 (D12): só o Desfazer fica bloqueado; o "Dura", o "acaba quando", a descida de Parte e o Encerrar desligam. */}
           <Caixa rotulo="Não deixa desligar antes do fim da batalha" marcado={peca.travada === true} onChange={(marcado) => aoMudar(comTravada(peca, marcado))} />

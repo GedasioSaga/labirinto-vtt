@@ -4,6 +4,9 @@
  * "Ligar e manter" e a ação de cada um (`anotarAcao`).
  */
 import { acumuladoresComODono, acumuladoresDoPersonagem, comOEventoNosAcumuladores, eventoNosAcumuladores, type EventoDoAcumulador } from '../../../lib/batalha/acumuladorNaBatalha'
+import type { MesmoLadoNaLuta } from '../../../lib/batalha/aura'
+import { comDerrubado } from '../../../lib/batalha/derrubados'
+import { contaQuemDerruba } from '../../../lib/batalha/queda'
 import { combateVazio, NOME_DO_SELO_MAX, type CombateDoPersonagem, type GolpeDaBatalha, type SeloDaBatalha, type SeloDoGolpe, type UltimaAcaoDoRastro } from '../../../lib/batalha/combate'
 import { etiquetasDaFicha } from '../../../lib/batalha/etiquetas'
 import { acertouOAlvo, alvosResolvidosAgora, chaveDaVezDe, comAcaoNoRastro, comDanoNoRastro, comGolpeNoRastro, comQueda, comReacaoNoRastro, esquivouDeVerdade } from '../../../lib/batalha/rastro'
@@ -16,7 +19,7 @@ import type { EventoDoGatilho } from '../../../lib/batalha/passivas'
 import { comSeloNovo, novoIdDeSelo, ondeNaVez } from '../../../lib/batalha/selos'
 import { catalogoDaMesa, type MesaDaBatalha } from '../../../lib/batalha/mesa'
 import type { NotaDoRastro, Reversao } from '../../../lib/batalha/registro'
-import type { TurnosDaCena } from '../../../lib/batalha/turnos'
+import { seguraDePe, type QuedaNaBatalha, type TurnosDaCena } from '../../../lib/batalha/turnos'
 import { nomeNaBatalha } from '../../../lib/habilidadeOculta'
 import type { Personagem } from '../../../lib/personagem'
 import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
@@ -68,10 +71,14 @@ export interface ContextoDoRastro {
   mesaDoRpg: () => FichasDaMesa
   /** E5 (D6): guarda o evento na fila dos gatilhos do núcleo, que dispara quando a linha grava (`avisarQuemCaiu`). */
   empilharGatilho: (evento: EventoDoGatilho) => void
+  /** O lado da luta de agora: derrubar alguém do próprio lado não conta. */
+  mesmoLadoDe: (turnos: TurnosDaCena) => MesmoLadoNaLuta
+  /** A peça "De pé": a queda que ainda não é queda (`quedasDaCena.ts`). `null` = caiu, como sempre. */
+  quedaAdiada: (turnos: TurnosDaCena, personagemId: string) => QuedaNaBatalha | null
 }
 
 /** O rastro preso à mesa do núcleo e à fila dos gatilhos dele. */
-export function criarRastro({ mesa, mesaDoRpg, empilharGatilho }: ContextoDoRastro) {
+export function criarRastro({ mesa, mesaDoRpg, empilharGatilho, mesmoLadoDe, quedaAdiada }: ContextoDoRastro) {
   /**
    * REQUISITOS, fase B3: o rastro do que a linha fez, chamado nos mesmos pontos do
    * `lembrarDepoisDoDano` (antes dele). O dano vem dos efeitos "dano" da linha (o custo de HP da
@@ -145,6 +152,24 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho }: ContextoDoRast
         if (parte.partes.some((mudou) => mudou.parte === 'recurso' && mudou.chave === vida.id && mudou.de > 0 && mudou.para <= 0)) cairam.add(parte.personagemId)
       }
     }
+    // A peça "De pé": quem ainda responde a queda, ou já está de pé, não caiu; quem bateu por último fica guardado para o prêmio.
+    const adiadas = new Map<string, QuedaNaBatalha>()
+    for (const personagemId of apanharam.keys()) {
+      if (!cairam.has(personagemId) && !seguraDePe(turnos.quedas, personagemId)) continue
+      const adiada = quedaAdiada(turnos, personagemId)
+      if (adiada === null) continue
+      cairam.delete(personagemId)
+      adiadas.set(personagemId, adiada)
+    }
+    /** Quem já entrou na conta de derrubados nesta linha: dois golpes no mesmo caído contam um. */
+    const contados = new Set<string>()
+    const contarODerrubado = (quem: string, caido: string): void => {
+      const ficha = fichaDe(quem)
+      if (contados.has(caido) || ficha === null || !contaQuemDerruba(ficha) || mesmoLadoDe(turnos)(quem, caido)) return
+      contados.add(caido)
+      const invocado = (turnos.invocados ?? []).some((candidato) => candidato.personagemId === caido)
+      anotar(quem, (combate) => comDerrubado(combate, { quem: caido, ...(invocado ? { invocado: true } : {}) }))
+    }
     // O golpe: o último ataque, o "acertou na vez", e os acumuladores de quem acerta, esquiva ou derruba.
     const vezDeAgora = chaveDaVezDe(turnos)
     for (const { antes, depois } of golpes) {
@@ -160,7 +185,12 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho }: ContextoDoRast
           // Kit magnético (E2): o "apanha" com "só em" sobe aqui, com o golpe que bateu (o laço do dano, sem golpe, só sobe as regras sem filtro).
           if (alvo.personagemId !== null && apanharam.has(alvo.personagemId) && golpe !== undefined) noAcumulador(alvo.personagemId, { quando: 'apanha', golpe, soComFiltro: true })
         } else if (esquivouDeVerdade(alvo) && alvo.personagemId !== null) noAcumulador(alvo.personagemId, { quando: 'esquiva', ...comGolpe })
-        if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) noAcumulador(quem, { quando: 'derruba', ...comGolpe })
+        const adiada = alvo.personagemId === null || acertouOAlvo(alvo) !== true ? undefined : adiadas.get(alvo.personagemId)
+        if (alvo.personagemId !== null && adiada !== undefined) adiadas.set(alvo.personagemId, { ...adiada, porQuem: { personagemId: quem, tokenId: depois.atacanteTokenId, ...comGolpe } })
+        if (alvo.personagemId !== null && cairam.has(alvo.personagemId)) {
+          noAcumulador(quem, { quando: 'derruba', ...comGolpe })
+          contarODerrubado(quem, alvo.personagemId)
+        }
       }
       // Fase ED4: o "+N se acertar" da técnica, uma vez por golpe: no primeiro alvo que ele acerta (o de antes já resolvido não conta de novo).
       const tecnicaId = depois.tecnicaId
@@ -210,6 +240,12 @@ export function criarRastro({ mesa, mesaDoRpg, empilharGatilho }: ContextoDoRast
       if (comEla === null || tokenId === undefined) continue
       novos = comEla
       novas.push({ tipo: 'caiu', tokenId })
+    }
+    for (const [personagemId, adiada] of adiadas) {
+      const antes = turnos.quedas?.[personagemId]
+      if (adiada === antes) continue
+      novas.push({ tipo: 'queda', personagemId, antes: antes ?? null })
+      novos = { ...novos, quedas: { ...(novos.quedas ?? {}), [personagemId]: adiada } }
     }
     // D7: a técnica "Ligar e manter" que a linha ligou (nova em `mantidas`) põe o selo `ligada` no dono.
     if (sistema !== null) {

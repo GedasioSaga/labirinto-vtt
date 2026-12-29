@@ -18,7 +18,7 @@ import {
 import { NOME_DO_SELO_MAX } from '../../../lib/batalha/combate'
 
 /**
- * OS 41 TIPOS DE REQUISITO NA TELA (fase F de REQUISITOS.md §9 = ED5 do EDITOR.md): o nome e o
+ * OS 43 TIPOS DE REQUISITO NA TELA (fase F de REQUISITOS.md §9 = ED5 do EDITOR.md): o nome e o
  * exemplo da busca, os campos de cada um em frase (o protótipo aprovado, `requisitos/prototipo.html`,
  * tela 1) e o requisito novo de partida. O MODELO é o de `lib/batalha/requisitos/modelo.ts`; a frase
  * do resumo e o "Falta:" são de `frases.ts` e `avaliar.ts` (uma fonte só). Aqui só a forma de editar.
@@ -80,7 +80,7 @@ const PORCENTO = (rotulo: string): CampoDoRequisito => num('porcento', rotulo, 1
 
 const tipo = (t: TipoDeRequisito, nome: string, exemplo: string, molde: readonly PedacoDoMolde[]): TipoNaTela => ({ tipo: t, letra: TIPOS_DE_REQUISITO[t].letra, nome, exemplo, molde })
 
-/** Os 41 tipos, na ordem da lista. */
+/** Os 43 tipos, na ordem da lista. */
 export const TIPOS_NA_TELA: readonly TipoNaTela[] = [
   tipo('sp', 'SP', 'Ter 50 SP ou mais', ['Ter ', num('n', 'SP', 1, RECURSO_DO_REQUISITO_MAX, 30), ' SP ou mais']),
   tipo('vida', 'Vida de quem usa', 'Só com a vida abaixo de 50%', ['Vida ', LADO, ' de ', PORCENTO('Porcentagem da vida'), '%']),
@@ -97,6 +97,15 @@ export const TIPOS_NA_TELA: readonly TipoNaTela[] = [
   tipo('apanhou', 'Ter apanhado', 'Vingança: só se apanhou', ['Ter recebido dano desde a última vez']),
   tipo('acertou', 'Ter acertado nesta vez', 'Golpe de continuação', ['Ter acertado alguém nesta vez']),
   tipo('errou', 'Ter errado o último ataque', 'Segunda chance', ['Ter errado o último ataque']),
+  tipo('derrubou', 'Derrubou inimigos', 'Só abre com 3 inimigos derrubados', [
+    'Ter derrubado ',
+    num('n', 'Inimigos derrubados', 1, PESSOAS_DO_REQUISITO_MAX, 3),
+    ' inimigos ou mais nesta batalha; ',
+    { tipo: 'bandeira', chave: 'invocado', rotulo: 'Invocado conta', sim: 'invocado conta', nao: 'invocado não conta' },
+    ', ',
+    { tipo: 'bandeira', chave: 'repete', rotulo: 'O mesmo derrubado de novo conta', sim: 'o mesmo duas vezes conta duas', nao: 'o mesmo conta uma vez só' },
+  ]),
+  tipo('caiu', 'Quem usa caiu', 'Overload que só abre na queda', ['Quem usa cair a 0 de vida, ', { tipo: 'bandeira', chave: 'depois', rotulo: 'Até quando abre', sim: 'e segue aberta se ele levantar', nao: 'só na hora da queda' }]),
   tipo('rodada', 'Rodada', 'A partir da rodada 3', [{ tipo: 'bandeira', chave: 'ate', rotulo: 'A partir de ou até', sim: 'Até a', nao: 'A partir da' }, ' rodada ', num('n', 'Rodada', 1, RODADA_DO_REQUISITO_MAX, 3)]),
   tipo('depoisDe', 'Logo depois de outra', 'Logo depois de Investida', ['Logo depois de usar ', ref('cartao', 'Técnica', 'tecnica')]),
   tipo('jaUsada', 'Outra já usada', 'Depois de usar Grito na batalha', [ref('cartao', 'Técnica', 'tecnica'), ' já usada nesta batalha']),

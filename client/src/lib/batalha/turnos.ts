@@ -8,6 +8,7 @@ import { combateVazio, type AjudaPendente, type CombateDoPersonagem, type Contra
 import { recursoDeVida, vidaDoPersonagem } from '../vidaDaFicha'
 import { contarSelos } from './selos'
 import { semODanoDaVez } from './rastro'
+import type { FatosDoGolpe } from './valeEm'
 import { cartoesLigados, fatorDaVelocidade } from './mecanicasAMao'
 
 /**
@@ -145,6 +146,41 @@ export interface TurnosDaCena {
   companions?: readonly CompanionNaBatalha[]
   /** COMPANION: os personagemIds dos donos que ainda escolhem quem vai ("Aira escolhendo…"). Ausente = ninguém. */
   escolhendoCompanions?: readonly string[]
+  /** A peça "De pé" (queda.ts): personagemId → em que pé está a queda dele. Só de quem tem a peça. Ausente = ninguém. */
+  quedas?: Readonly<Record<string, QuedaNaBatalha>>
+}
+
+/** Quem deu o último golpe em quem está na queda: o prêmio por derrubar espera ele cair de verdade. */
+export interface QuemDerrubaNaQueda {
+  personagemId: string
+  tokenId: string
+  /** Os fatos do golpe, para o "só em" dos acumuladores e dos gatilhos. */
+  golpe?: FatosDoGolpe
+}
+
+/**
+ * A queda de uma ficha com a peça "De pé". `inteiro` = com vida; `pergunta` = chegou a 0 e a batalha espera a resposta;
+ * `dePe` = ativou, o selo o segura; `caiu` = caiu de verdade.
+ */
+export interface QuedaNaBatalha {
+  tokenId: string
+  fase: 'inteiro' | 'pergunta' | 'dePe' | 'caiu'
+  /** Na pergunta: os cartões que ele pode ativar agora. */
+  tecnicas?: readonly string[]
+  porQuem?: QuemDerrubaNaQueda
+  /** Quantas vezes já caiu de verdade nesta batalha, mesmo que tenha levantado (o Desfazer tira uma). Ausente = nenhuma. */
+  caiuVezes?: number
+}
+
+/** Já caiu nesta batalha: pela queda de sempre (`jaCairam`) ou pela da peça "De pé" (o requisito "o dono cair a 0", com "e também depois"). */
+export function jaCaiuNaBatalha(turnos: Pick<TurnosDaCena, 'jaCairam' | 'quedas'>, tokenId: string, personagemId: string): boolean {
+  return (turnos.jaCairam ?? []).includes(tokenId) || (turnos.quedas?.[personagemId]?.caiuVezes ?? 0) > 0
+}
+
+/** A ficha está a 0 e mesmo assim não conta como caída: a pergunta espera, ou o "De pé" a segura. */
+export function seguraDePe(quedas: TurnosDaCena['quedas'], personagemId: string | null): boolean {
+  const fase = personagemId === null ? undefined : quedas?.[personagemId]?.fase
+  return fase === 'pergunta' || fase === 'dePe'
 }
 
 /** Quem fez a ação que entra no registro. O `nome` do jogador é o da mesa, na hora. */
@@ -208,8 +244,9 @@ export function turnoNoM(turnos: TurnosDaCena, visivel: (carta: CartaDaOrdem) =>
  * Os tokens cuja ficha está com a vida em 0 (decisão Q3: a carta deles é
  * pulada no "Passar a vez"; o mestre ainda pode dar a vez a ela). Sem sistema
  * de vida, sem personagem ou sem máximo: não caiu — na dúvida a carta joga.
+ * Quem está de pé pela peça "De pé" (`seguraDePe`) também não caiu.
  */
-export function tokensCaidos(cartas: readonly CartaDaOrdem[], personagens: readonly Personagem[], sistema: SistemaDeRpg | null): ReadonlySet<string> {
+export function tokensCaidos({ cartas, quedas }: Pick<TurnosDaCena, 'cartas' | 'quedas'>, personagens: readonly Personagem[], sistema: SistemaDeRpg | null): ReadonlySet<string> {
   const recurso = recursoDeVida(sistema)
   const caidos = new Set<string>()
   if (recurso === null) return caidos
@@ -219,7 +256,7 @@ export function tokensCaidos(cartas: readonly CartaDaOrdem[], personagens: reado
     const personagem = porId.get(carta.personagemId)
     if (personagem === undefined) continue
     const vida = vidaDoPersonagem(personagem, recurso)
-    if (vida !== null && vida.atual <= 0) caidos.add(carta.tokenId)
+    if (vida !== null && vida.atual <= 0 && !seguraDePe(quedas, carta.personagemId)) caidos.add(carta.tokenId)
   }
   return caidos
 }
