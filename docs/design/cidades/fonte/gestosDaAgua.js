@@ -231,7 +231,7 @@ export function porBairroOuIlha(estado, contorno, opcoes) {
 }
 
 /** A rua que o bairro novo abriu sozinho passa por cima de um pedaço do bairro vizinho: as casas de lá saem do caminho. */
-function comEspacoNaRua(r) {
+export function comEspacoNaRua(r) {
   let { casas } = r.estado
   const saiu = []
   for (const rua of r.estado.ruas) {

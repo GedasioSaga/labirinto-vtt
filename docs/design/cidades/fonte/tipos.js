@@ -1,6 +1,6 @@
 /**
  * OS TIPOS DE CIDADE: cada um diz como nasce pronto, como começa vazio e como enche. A tela lista só os que estão aqui:
- * montanhosa, subterrânea e império entram nesta lista quando existirem. `deHoje`: a moderna e a sci-fi, que têm conta,
+ * o império entra nesta lista quando existir. `noAlto`: a montanhosa e a subterrânea, que têm andares (`altas/`). `deHoje`: a moderna e a sci-fi, que têm conta,
  * cena e pintura próprias em `hoje/`.
  */
 import { criarEstado } from './cidade.js'
@@ -8,6 +8,9 @@ import { arquipelago, arquipelagoGrande, arquipelagoVazio } from './arquipelago.
 import { cidadeCosteira, costeiraGrande, costeiraVazia } from './cidadeCosteira.js'
 import { obraDaCidade } from './cidadeGrande.js'
 import { cenaPronta } from './cenaPronta.js'
+import { cidadeMontanhosa, montanhosaVazia } from './altas/cidadeMontanhosa.js'
+import { cidadeSubterranea, subterraneaVazia } from './altas/cidadeSubterranea.js'
+import { montanhosaGrande, subterraneaGrande } from './altas/cidadesAltasGrandes.js'
 import { cidadeModerna, modernaGrande, modernaVazia } from './hoje/cidadeModerna.js'
 import { cidadeScifi, scifiGrande, scifiVazia } from './hoje/cidadeScifi.js'
 
@@ -23,6 +26,8 @@ export const TIPOS = [
   { id: 'arquipelago', nome: 'Arquipélago', temAgua: true, teto: 10000, pronta: arquipelago, vazia: arquipelagoVazio, grande: arquipelagoGrande },
   { id: 'moderna', nome: 'Moderna', deHoje: true, teto: 10000, pronta: cidadeModerna, vazia: modernaVazia, grande: modernaGrande },
   { id: 'scifi', nome: 'Sci-fi', deHoje: true, teto: 10000, pronta: cidadeScifi, vazia: scifiVazia, grande: scifiGrande },
+  { id: 'montanhosa', nome: 'Montanhosa', noAlto: true, teto: 10000, pronta: cidadeMontanhosa, vazia: montanhosaVazia, grande: montanhosaGrande },
+  { id: 'subterranea', nome: 'Subterrânea', noAlto: true, teto: 10000, pronta: cidadeSubterranea, vazia: subterraneaVazia, grande: subterraneaGrande },
 ]
 
 /** O estado sem o campo é a cidade murada: era a única que existia. */

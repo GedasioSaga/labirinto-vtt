@@ -55,7 +55,7 @@ const indices = new WeakMap()
  * A mesma conta de `dentroDaForma`, para milhares de pontos junto da margem: só olha os trechos vizinhos. Longe da beira
  * responde `PERTO_DA_BEIRA`, com o sinal certo.
  */
-function medidorDaForma(forma) {
+export function medidorDaForma(forma) {
   let indice = indices.get(forma)
   if (!indice) {
     const linha = tracoDaForma(forma)

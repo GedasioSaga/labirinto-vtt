@@ -9,14 +9,18 @@ import { abrirCasa, apagar, encherVazios, mudarEscolhas, mudarMuralha, mudarPale
 import { caixasMudadas, cenaDaJogadora, cenaDoMestre, quintaisDoEstado } from './cena.js'
 import { mudarAgua, mudarTravessia, porAgua, porBairroOuIlha, porCais, porMarco, porRuaNaAgua } from './gestosDaAgua.js'
 import { portoDoEstado } from './porto.js'
+import { partesDaRua } from './ruas.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
 import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
 import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
+import { GESTOS_DO_ALTO } from './altas/gestosDoAlto.js'
 import { transitoDoEstado } from './hoje/transito.js'
 import { barcosQueElaVe, lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
 
-const trocaTudo = (estado) => ({ estado, saiu: [], nasceu: [], avisos: [] })
+/** `ceu`: a noite e a luz que o mestre deixou. Só vale para a cidade que tem céu. */
+export const comOCeu = (estado, ceu) => (ceu && 'noite' in estado ? { ...estado, ...ceu } : estado)
+const trocaTudo = (estado, ceu) => ({ estado: comOCeu(estado, ceu), saiu: [], nasceu: [], avisos: [] })
 
 const GESTOS = {
   porBairro: porBairroOuIlha, porRua: porRuaNaAgua, porMuralha, porAgua, porCais, porMarco, apagar, abrirCasa, sortearDeNovo, encherVazios,
@@ -30,8 +34,8 @@ const GESTOS = {
     // Desligar o pátio também conta quantos eram: sem dizer isso, num bairro apertado o botão parecia quebrado.
     return muda.patio === undefined || r.estado === estado ? r : { ...r, patios: contarPatios(muda.patio ? r.estado : estado, id) }
   },
-  pronta: (estado, tipo, semente) => trocaTudo(tipoPeloId(tipo).pronta(semente)),
-  vazia: (estado, semente) => trocaTudo(tipoDoEstado(estado).vazia(estado.largura, estado.altura, semente)),
+  pronta: (estado, tipo, semente, ceu) => trocaTudo(tipoPeloId(tipo).pronta(semente), ceu),
+  vazia: (estado, semente, ceu) => trocaTudo(tipoDoEstado(estado).vazia(estado.largura, estado.altura, semente), ceu),
 }
 
 function contarPatios(estado, id) {
@@ -40,20 +44,29 @@ function contarPatios(estado, id) {
 }
 
 /** Um gesto pelo nome: `{ estado, saiu, nasceu, avisos }`, mais o que cada um acrescenta. */
-export const fazerGesto = (estado, nome, args) => ((estado.tema && GESTOS_DE_HOJE[nome]) || GESTOS[nome])(estado, ...args)
+export function fazerGesto(estado, nome, args) {
+  // No alto só alguns gestos mudam; o que ele devolve `null` é o de todas as cidades.
+  if (estado.relevo && GESTOS_DO_ALTO[nome]) return GESTOS_DO_ALTO[nome](estado, ...args) || GESTOS[nome](estado, ...args)
+  return ((estado.tema && GESTOS_DE_HOJE[nome]) || GESTOS[nome])(estado, ...args)
+}
 
 /** A conta aqui mesmo, sem correio: responde antes de voltar. É a dos testes. */
 export function contaNaHora() {
   let obra = null
   return {
     fazer: (estado, nome, args, pronto) => pronto(fazerGesto(estado, nome, args)),
-    comecarObra(tipo, semente, casas) { obra = tipoPeloId(tipo).grande(semente, casas) },
+    comecarObra(tipo, semente, casas, ceu) { obra = obraComCeu(tipo, semente, casas, ceu) },
     passoDaObra(estado, pronto) {
       const { value, done } = obra.next()
       pronto(done ? { estado, fim: true, parte: 1 } : { ...value, fim: false })
     },
     guardar() {},
   }
+}
+
+/** A cidade que enche, sempre com a noite e a luz de agora. */
+function* obraComCeu(tipo, semente, casas, ceu) {
+  for (const passo of tipoPeloId(tipo).grande(semente, casas)) yield { ...passo, estado: comOCeu(passo.estado, ceu) }
 }
 
 /** Quanto tempo de conta entra em cada leva de bairros da cidade grande, em milissegundos. */
@@ -96,10 +109,11 @@ export function criarCorreio({ aosPintores }) {
     const caixas = pintada && pintada.largura === cena.largura && pintada.altura === cena.altura ? caixasMudadas(pintada, cena) : null
     // Nada mudou, nada a repintar: vai só o número novo, que os azulejos seguintes vão pedir.
     const mudou = !caixas || caixas.length > 0
-    // Os pintores guardam o campo da água: ele só vai de novo quando muda.
-    const mesmaAgua = pintada && pintada.agua && cena.agua && pintada.agua.campo === cena.agua.campo
+    // Os pintores guardam o campo da água e o do relevo: só vão de novo quando mudam.
+    const deAntes = (qual) => pintada && pintada[qual] && cena[qual] && pintada[qual].campo === cena[qual].campo
+    const leve = ['agua', 'relevo'].filter(deAntes).reduce((v, qual) => ({ ...v, [qual]: { ...v[qual], campo: null } }), cena)
     if (mudou) pintada = cena
-    aosPintores({ tipo: 'cena', versao, cena: !mudou ? null : mesmaAgua ? { ...cena, agua: { ...cena.agua, campo: null } } : cena })
+    aosPintores({ tipo: 'cena', versao, cena: mudou ? leve : null })
     return juntarCaixas(caixas)
   }
   /** O que a página precisa para a água se mexer: a cor, as ondas e, se mudou, o campo e a espuma das obras. */
@@ -121,6 +135,12 @@ export function criarCorreio({ aosPintores }) {
     return iguais ? null : rotas
   }
 
+  /** Que ruas têm ladeira ou escadaria e quais têm ponte: o cartão pergunta, e a página não tem o campo para saber. */
+  const passagensDasRuas = (estado) => Object.fromEntries(estado.ruas.flatMap((r) => {
+    const { lances, pontes } = partesDaRua(estado, r)
+    return lances.length || pontes.length ? [[r.id, { lances: lances.length, pontes: pontes.map((p) => Math.round(p.comprida)) }]] : []
+  }))
+
   const PEDIDOS = {
     comecar: ({ tipo, semente }) => {
       const estado = tipoPeloId(tipo).pronta(semente)
@@ -131,12 +151,12 @@ export function criarCorreio({ aosPintores }) {
       const { estado, ...resto } = fazerGesto(antes, nome, args)
       return { numero: estado === antes ? de : guardar(estado), remendo: fazerRemendo(antes, estado), ...resto }
     },
-    obra({ tipo, semente, casas }) { obra = tipoPeloId(tipo).grande(semente, casas) },
+    obra({ tipo, semente, casas, ceu }) { obra = obraComCeu(tipo, semente, casas, ceu) },
     passo({ de }) {
       let { value, done } = obra.next()
       // Nas cidades de hoje os bairros vêm em levas: um a um, encher com dez mil levava meio minuto.
       const comecou = performance.now()
-      while (!done && value.estado.tema && performance.now() - comecou < LEVA_DA_OBRA) {
+      while (!done && (value.estado.tema || value.estado.relevo) && performance.now() - comecou < LEVA_DA_OBRA) {
         const mais = obra.next()
         if (mais.done) break
         ;({ value, done } = mais)
@@ -153,7 +173,7 @@ export function criarCorreio({ aosPintores }) {
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado) }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado), ...(estado.relevo ? { passagens: passagensDasRuas(estado) } : null) }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {

@@ -7,8 +7,8 @@ import { criarPintor } from './pintor.js'
 
 let pintor = null
 let versao = 0
-/** O último campo da água: a cena que não mexeu nela vem sem ele. */
-let campo = null
+/** O último campo da água e o do relevo: a cena que não mexeu neles vem sem eles. */
+const campos = { agua: null, relevo: null }
 /** O pedido que chegou antes da cena dele: a cena vem da conta, por outra porta. */
 let espera = null
 /** As imagens chegam uma a uma, antes das plantas (ver `aprontar`, em `azulejos.js`). */
@@ -23,7 +23,7 @@ self.onmessage = ({ data }) => {
     if (data.versao < versao) return
     versao = data.versao
     const { cena } = data
-    if (cena && cena.agua) campo = cena.agua.campo ||= campo
+    for (const qual of ['agua', 'relevo']) if (cena && cena[qual]) campos[qual] = cena[qual].campo ||= campos[qual]
     try {
       if (cena) pintor.trocarCena(cena)
     } finally {

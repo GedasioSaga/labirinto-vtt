@@ -4,6 +4,7 @@
  */
 import { amostrar, cantosDoRetangulo, comprimento, curto, curva, distanciaAoTrecho, enxugar, medirLinha, retangulosSeTocam, sorte } from './contas.js'
 import { aguaEm, campoDoEstado, noNivel, pedacoDaLinha, pelaMargem, trechosNaAgua } from './agua.js'
+import { partesNoAlto } from './altas/passagens.js'
 
 /** Até aqui, ponte de madeira (se a rua não é larga); até ali, de pedra; mais que isso, balsa. */
 const PONTE_DE_MADEIRA = 14
@@ -36,6 +37,7 @@ const partes = new WeakMap()
  * A rua em pedaços: `chao` são as linhas em terra firme, `obras` o que se constrói na água (`{ tipo, linha, largura }`) e `travessias` o que liga uma margem à outra.
  */
 export function partesDaRua(estado, rua) {
+  if (estado.relevo) return partesNoAlto(estado, rua, linhaDaRua(rua))
   const campo = campoDoEstado(estado)
   if (!campo) return { chao: [linhaDaRua(rua)], obras: [], travessias: [] }
   const guardada = partes.get(rua)
