@@ -1,3 +1,4 @@
+import { bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import type { Carimbo, Light, MapData, RegionPoint } from '../../types/map'
 import { amostrasNosAneis, type Box, type BoxedRing, type BoxedRoom, boxOf, boxRooms, inAnyRing, inRoomInclusive, inRoomStrictly, ringReachesInto } from './caixas'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
@@ -205,8 +206,11 @@ export function faseDosComodos(ctx: {
    * (a autoridade já olha através dela, "Duas visões"). Cortados na parede, desenhavam o retângulo da sala. O que
    * MORA nela (a maioria das amostras lá dentro) continua escondido, como o desenho (`drawingInHiddenPlace`). Teto
    * fechado e cômodo não visto seguem escondendo. Fora da sala, a mesma conta de `isPointKnown`.
+   * O MAPA ACABA NA BORDA (29/12/2026): do lado de fora também é escondido, e o que sai ponto a ponto (o rio, o trilho,
+   * a neblina) para nela.
    */
-  const escondidoSemASalaSecreta = (p: RegionPoint): boolean => roofHides(p) || inUnseenComodo(p)
+  const borda = bordaDoMapa(map)
+  const escondidoSemASalaSecreta = (p: RegionPoint): boolean => !dentroDaBorda(borda, p) || roofHides(p) || inUnseenComodo(p)
   /**
    * A caixa longe de tudo o que `conhecidoForaDoEscondido` aceita: a visão, o explorado e os cômodos lembrados. Com o
    * pincel de revelar ativo, sempre talvez: o pedaço pintado pode estar em qualquer lugar.
@@ -229,7 +233,7 @@ export function faseDosComodos(ctx: {
   )
   /**
    * A CHAVE DO ESCONDIDO DA ÁGUA (M05 da 0.5.62): `escondidoSemASalaSecreta` e `inSecretRoom` só mudam com as salas,
-   * as paredes, o grid, os tetos fechados, os cômodos não vistos e as salas secretas fechadas: a ficha
+   * as paredes, o grid, o tamanho do mapa, os tetos fechados, os cômodos não vistos e as salas secretas fechadas: a ficha
    * andando não muda nada disso, e o recorte da água lembra a resposta de cada ponto (`lib/agua/recorte.ts`). Com o
    * cone pelo vão ou alguém espiando pela porta o teto depende da visão: sem chave, conta tudo de novo.
    */
@@ -239,6 +243,8 @@ export function faseDosComodos(ctx: {
           map.regions,
           map.walls,
           map.grid,
+          map.width,
+          map.height,
           [...closedRoofIds].join(','),
           unseenComodos.map((r) => r.id).join(','),
           secretRooms.map((r) => r.id).join(','),

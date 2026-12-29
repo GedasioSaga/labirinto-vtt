@@ -3,8 +3,9 @@
  * o dormente que falta por causa de uma linha secreta contaria que ela passa ali. Depois saem os BLOCOS prontos, só com o pedaço que
  * ela conhece. Nada diz de que linha é cada pedaço, nem que ela continua. Pura.
  */
-import type { RegionPoint } from '../../types/map'
+import type { MapData, RegionPoint } from '../../types/map'
 import type { BlocoDeTrilhos, TrechoDoTrilho, Trilho } from '../../types/mapa/ferrovia'
+import { bordaDoMapa, dentroDaBorda, trechoNaBorda, type BordaDoMapa } from '../../regras/bordaDoMapa'
 import { CASAS_DO_BLOCO } from '../../regras/bordas/bloco'
 import { blocosDosTrilhos } from '../../regras/ferrovia/blocos'
 import { gravarBlocoDeTrilhos, lerBlocoDeTrilhos, lugarDoBloco, type TiraDeTrilho } from '../../regras/ferrovia/blocoDeTrilhos'
@@ -145,6 +146,56 @@ export function ficouTrechoAVista(trilho: Trilho, { zona, salasDeAntes, salasQue
 /** As linhas sem as secretas e sem o que termina num lugar escondido. A que só passa por ele fica inteira, como o rio e a trilha. */
 export function trilhosSemOSegredo(trilhos: readonly Trilho[], escondido: (p: RegionPoint) => boolean, grid: number): Trilho[] {
   return trilhos.flatMap((t) => semOEscondido(t, escondido, grid) ?? [])
+}
+
+/** Os pedaços da linha dentro do mapa, em `pos`: do lugar exato em que ela entra ao lugar exato em que sai. */
+function pedacosNaBorda(linha: LinhaDoTrilho, borda: BordaDoMapa, grid: number): readonly (readonly [number, number])[] {
+  const n = linha.pos.length - 1
+  const naLista = (i: number): number => (i <= n ? i : i - n)
+  const noPos = (i: number): number => linha.pos[naLista(i)] + (i <= n ? 0 : linha.fim)
+  // A volta começa a ser contada de um ponto de fora: assim nenhum pedaço dela sai partido no começo da lista.
+  const inicio = linha.fechada ? Math.max(0, linha.pos.findIndex((_, i) => !dentroDaBorda(borda, daAmostra(linha, i)))) : 0
+  const pedacos: [number, number][] = []
+  let atual: { de: number; ate: number; px: number } | null = null
+  const fechar = (): void => {
+    if (atual !== null && atual.px >= SOBRA_MINIMA * grid) pedacos.push([atual.de, atual.ate])
+    atual = null
+  }
+  for (let i = inicio; i < inicio + n; i += 1) {
+    const [a, b] = [daAmostra(linha, naLista(i)), daAmostra(linha, naLista(i + 1))]
+    const px = Math.hypot(b.x - a.x, b.y - a.y)
+    const dentro = trechoNaBorda(borda, { x1: a.x, y1: a.y, x2: b.x, y2: b.y })
+    if (dentro === null || px === 0) {
+      if (px > 0) fechar()
+      continue
+    }
+    const fracao = (x: number, y: number): number => Math.hypot(x - a.x, y - a.y) / px
+    const lugar = (f: number): number => noPos(i) + (noPos(i + 1) - noPos(i)) * f
+    const [entra, sai] = [fracao(dentro.x1, dentro.y1), fracao(dentro.x2, dentro.y2)]
+    if (entra > 0) fechar()
+    atual = { de: atual?.de ?? lugar(entra), ate: lugar(sai), px: (atual?.px ?? 0) + (sai - entra) * px }
+    if (!dentroDaBorda(borda, b)) fechar()
+  }
+  fechar()
+  return pedacos
+}
+
+const naBorda = cortesPorLista<Trilho>()
+/**
+ * A LINHA ACABA NA BORDA DO MAPA, antes da conta dos dormentes: eles se ajustam ao tamanho da linha, e o tamanho dela lá fora é
+ * assunto do mestre. O trem segue na linha inteira.
+ */
+export function trilhosAteABorda(trilhos: Trilho[], map: Pick<MapData, 'width' | 'height' | 'grid'>): Trilho[] {
+  const { grid } = map
+  const borda = bordaDoMapa(map)
+  return naBorda(trilhos, `${grid}|${borda.largura}|${borda.altura}`, (lista) => {
+    const cortados = lista.flatMap((trilho): Trilho[] => {
+      const linha = linhaDoTrilho(trilho, grid)
+      if (linha.pos.every((_, i) => dentroDaBorda(borda, daAmostra(linha, i)))) return [trilho]
+      return pedacosNaBorda(linha, borda, grid).map(([de, ate], i) => ({ ...soOPedaco(trilho, de, ate, grid), ...(i === 0 ? {} : { id: `${trilho.id}~${i}` }) }))
+    })
+    return cortados.length === lista.length && cortados.every((trilho, i) => trilho === lista[i]) ? lista : cortados
+  })
 }
 
 const naZona = cortesPorLista<Trilho>()

@@ -7,6 +7,7 @@ import { cenaComVida, fichasQueOuviram, ondaDoRuidoDoMestre } from '../../lib/vi
 import { noiseCueForPlayer, abaloSetaForPlayer, type SceneAlarm } from '../../lib/fogFilter'
 import { type AbaloContagem, type AbaloFaixa, faixaDoAbalo } from '../../lib/abalo'
 import { type MapData } from '../../types/map'
+import { dentroDoMapa } from '../../regras/bordaDoMapa'
 import { type SecretCheckRecord, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
 
@@ -93,11 +94,14 @@ export function criarAvisosDoMestreNaSessao(ctx: ContextoDosAvisosDoMestre) {
     laser(message, source) {
       const world = source === undefined ? null : toWorld(source)
       const outbound: Outbound[] = []
+      // O MAPA ACABA NA BORDA: o que o mestre risca do lado de fora não aponta nada para elas.
+      const msg = 'points' in message && world !== null ? { ...message, points: message.points.filter((p) => dentroDoMapa(world.open.map, p)) } : message
+      if ('points' in msg && msg.points.length === 0) return { outbound }
       for (const [clientId, playerId] of byClient) {
         if (statusOf(playerId) !== 'playing') continue
         // Sem cena (`null`) também fica de fora: não está no mapa em que o mestre aponta.
         if (world !== null && sceneFor(playerId, world) !== world.open) continue
-        outbound.push({ clientId, msg: message })
+        outbound.push({ clientId, msg })
       }
       return { outbound }
     },

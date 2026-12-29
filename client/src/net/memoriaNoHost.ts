@@ -6,7 +6,7 @@
  */
 import type { WallLine } from '../lib/nevoa/paredesDaPortaSecreta'
 import type { DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
-import { createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
+import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
 import { foraDoChaoLivre } from '../lib/offFloor'
@@ -264,6 +264,7 @@ export function restoredMemoryOf(scene: SavedSceneMemory): Omit<PlayerMemory, 'p
   const exp = decodeExploration(scene.explored)
   const blank = blankExploration(dims)
   if (exp === null || exp.cell !== blank.cell || exp.cols !== blank.cols || exp.rows !== blank.rows) return null
+  apararNaBorda(exp, dims.width * dims.grid, dims.height * dims.grid)
   const doors = new Map<string, DoorState>(scene.doors.map((door) => [door.wallId, doorStateOf(door)]))
   // Cômodo lembrado não é gravado na mesa: volta a ser lembrado quando for visto de novo.
   return {

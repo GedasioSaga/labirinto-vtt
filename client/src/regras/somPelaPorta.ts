@@ -7,6 +7,7 @@ import { videoDaFonte } from '../lib/sons/youtube/refDoYoutube'
 import { salaNaZonaOculta } from '../lib/nevoa/salaNaZonaOculta'
 import { mapaDoPiso } from '../lib/pisos'
 import { ancestorsOf, pointInPolygonInclusive } from '../lib/roomNesting'
+import { bordaDoMapa, ladoDaCaixa } from './bordaDoMapa'
 import { youtubeDaVez, type CandidatoDoYoutube } from './umYoutubePorVez'
 import { CUSTO_DA_PORTA_FECHADA, custoAte, ondaDoBarulho, type OndaDoBarulho } from './vida/onda'
 
@@ -97,7 +98,7 @@ export interface ChegadaDoSom {
 }
 
 /** Por que um ouvido fora da sala não ouve (só a ficha do mestre lê; nunca vai ao fio). */
-export type PorQueNaoOuve = 'segredo' | 'zona' | 'portas' | 'longe'
+export type PorQueNaoOuve = 'segredo' | 'zona' | 'fora' | 'portas' | 'longe'
 
 /** O corte do agudo e o "abafado" que se ouvem de verdade: o vídeo do YouTube só tem volume. */
 function comoSoa(som: SomDaSala, filtroHz: number, abafado: boolean): Pick<ChegadaDoSom, 'filtroHz' | 'abafado'> {
@@ -207,6 +208,12 @@ function caixaDe(pontos: readonly Ponto[]): { x1: number; y1: number; x2: number
   return { x1, y1, x2, y2 }
 }
 
+/** O MAPA ACABA NA BORDA (`bordaDoMapa.ts`): a sala inteira do lado de fora é guardada do mestre, e o som dela não chega a ninguém. */
+function salaForaDoMapa(map: MapData, sala: Region): boolean {
+  const { x1, y1, x2, y2 } = caixaDe(sala.points)
+  return ladoDaCaixa(bordaDoMapa(map), { minX: x1, minY: y1, maxX: x2, maxY: y2 }) === 'fora'
+}
+
 /** Um ponto de dentro da sala, de onde a onda sai: o meio, ou o meio da caixa, ou o primeiro canto. */
 function meioDaSala(sala: Region): Ponto {
   const n = sala.points.length
@@ -291,7 +298,7 @@ export interface OpcoesDoOuvido {
  */
 export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): ChegadaDoSom | null {
   const som = somDaSalaLigado(sala)
-  if (som === undefined || !(map.grid > 0) || sala.points.length < 3) return null
+  if (som === undefined || !(map.grid > 0) || sala.points.length < 3 || salaForaDoMapa(map, sala)) return null
   const { aberto, minimo } = SOM_PELA_PORTA
   const naZona = salaNaZonaOculta(map, sala, opcoes.zonaRevelada)
   if (!naZona && pointInPolygonInclusive(ouvido, sala.points)) return { volume: som.volume, filtroHz: aberto, portas: 0, abafado: false, lado: null, dentro: true, vaza: false, casas: 0 }
@@ -323,6 +330,7 @@ export function chegadaDoSom(map: MapData, sala: Region, ouvido: Ponto, opcoes: 
 export function porQueNaoOuve(map: MapData, sala: Region, ouvido: Ponto, opcoes: OpcoesDoOuvido): PorQueNaoOuve {
   const som = somDaSalaLigado(sala)
   if (som === undefined || !(map.grid > 0)) return 'longe'
+  if (salaForaDoMapa(map, sala)) return 'fora'
   const naZona = salaNaZonaOculta(map, sala, opcoes.zonaRevelada)
   const escondida = naZona || (salaEscondida(map.regions, sala) && !opcoes.conhece)
   if (escondida && som.vaza === undefined) return naZona ? 'zona' : 'segredo'

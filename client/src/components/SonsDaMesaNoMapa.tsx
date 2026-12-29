@@ -16,7 +16,7 @@ import './sonsDaMesaNoMapa.css'
  * Só aparece com alguma sala com som no mapa (ou com uma pausa ligada).
  */
 
-const POR_QUE: Record<PorQueNaoOuve | 'outroVideo', string> = { segredo: 'sala secreta', zona: 'na zona oculta', portas: 'portas demais', longe: 'longe', outroVideo: 'outro som do YouTube está na vez' }
+const POR_QUE: Record<PorQueNaoOuve | 'outroVideo', string> = { segredo: 'sala secreta', zona: 'na zona oculta', fora: 'fora do mapa', portas: 'portas demais', longe: 'longe', outroVideo: 'outro som do YouTube está na vez' }
 /** Até quantos nomes cada linha mostra antes do "e mais N". */
 const NOMES_NA_LINHA = 3
 

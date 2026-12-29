@@ -40,7 +40,9 @@ import type { GroupViewer, OlharDeCima, PlayerOnlyView } from './tiposDaVista'
 import { semOsPenduradosDaSecreta } from './penduradoNaSecreta'
 import { contornoAntesDaZona } from './salasForaDaZona'
 import { dentroDaSecretaFechada, soltasNaTelaDela } from './soltaNaSecreta'
+import { anelNaBorda, bordaDoMapa } from '../../regras/bordaDoMapa'
 import { casaLeveNoPonto } from '../../regras/cidade/paredes'
+import { clarosDeFora } from './clarosDeFora'
 
 /**
  * PAREDES, TETOS E VISÃO: as paredes que o jogador conhece, os tetos fechados e os vislumbres, o pincel nas zonas, a escuridão, a visão de cada ficha contra as paredes da autoridade, quem espia por porta e as paredes que o jogador recebe.
@@ -62,6 +64,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   jogadorVeItem: ReturnType<typeof faseDasCamadasEDosOlhos>['jogadorVeItem']
   layerTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['layerTokens']
   map: MapData
+  /** A cena como o mestre a tem, sem corte nenhum: só para o claro que vem de fora do mapa. */
+  mapaDoMestre: MapData
   naCamadaDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJogador']
   nadaOcultoDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['nadaOcultoDoJogador']
   noite: ReturnType<typeof faseDasCamadasEDosOlhos>['noite']
@@ -70,6 +74,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekDoorIds: PlayerOnlyView['peekDoorIds']
+  /** O piso deste recorte. */
+  piso: number
   playerId?: PlayerOnlyView['playerId']
   /** As paredes do piso antes do corte da zona oculta, para o olho do guarda; `null` = sem zona ativa, as de sempre. */
   paredesDeVerdade: MapData['walls'] | null
@@ -86,7 +92,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, noMorro, olhoDeCima, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, map, mapaDoMestre, naCamadaDoJogador, nadaOcultoDoJogador, noite, noMorro, olhoDeCima, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, piso, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -458,7 +464,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       rooms: darkRooms.map(contornoAntesDaZona),
       // Nenhum véu: a borda da zona oculta no corte do escuro desenharia a zona (0.6.39).
       veils: [],
-      lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius, forma: l.forma })), ...luzesDeObjeto, ...luzesDeCarimbo],
+      lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius, forma: l.forma })), ...luzesDeObjeto, ...luzesDeCarimbo, ...clarosDeFora({ mapaDoMestre, map, piso, viewers, naCamadaDoJogador })],
       cell: map.grid,
     }
   }
@@ -500,11 +506,14 @@ export function faseDasParedesTetosEVisao(ctx: {
     return TETO_DA_LUZ_EM_VISOES_DO_DIA * visionRadiusAt(map, at, roomVisionRadiusAt(at, radiusRooms, cheia))
   }
   /** Olhar de UMA ficha: um anel sem escuro; com escuro, vários (`darkVision`), a luz dos objetos só até o teto dela. */
+  const borda = bordaDoMapa(map)
   const sightFrom = (token: Token, segments: Segment[], dark: Darkness | null): RegionPoint[][] => {
     const origin = { x: token.x, y: token.y }
     // TERRENO ALTO: de outro piso, só seguram o olhar as paredes de `deCima.obstaculos` (`OlharDeCima`), nunca a borda do chão.
     const obstaculos = deCima === null ? segments : deCima.obstaculos
-    return dark === null ? [computeVisibility(origin, obstaculos, radiusOf(token))] : darkVision(origin, obstaculos, radiusOf(token), dark, tetoDaLuzDe(token))
+    const aneis = dark === null ? [computeVisibility(origin, obstaculos, radiusOf(token))] : darkVision(origin, obstaculos, radiusOf(token), dark, tetoDaLuzDe(token))
+    // O MAPA ACABA NA BORDA: do lado de fora não há o que ver. A folga de 1 px guarda a parede que corre em cima dela.
+    return aneis.map((anel) => anelNaBorda(borda, anel, 1)).filter((anel) => anel.length > 0)
   }
   /**
    * Anéis de visão de cada ficha (mesmo índice de `ownTokens`). As DUAS

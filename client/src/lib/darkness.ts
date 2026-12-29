@@ -60,6 +60,8 @@ export interface DarkLight {
   capped?: boolean
   /** O cone da luz (`regras/luz/formaDaLuz.ts`): só o que ele acende soma. Ausente = redonda. */
   forma?: Light['forma']
+  /** A área clara já medida: a luz fora do mapa, aparada na borda dele (`nevoa/clarosDeFora.ts`). Ausente = medida aqui. */
+  area?: RegionPoint[]
 }
 
 export interface Darkness {
@@ -323,7 +325,7 @@ function litRings(
   for (const light of lights) {
     if (!overlaps(lightBox(light), far)) continue
     const center = { x: light.x, y: light.y }
-    const litArea = boxed(tidy(areaDaLuz(light, computeVisibility(center, segments, light.radius, 'luz'))))
+    const litArea = boxed(tidy(light.area ?? areaDaLuz(light, computeVisibility(center, segments, light.radius, 'luz'))))
     if (litArea.ring.length < 3 || !overlaps(litArea, far)) continue
     // À NOITE, na rua (longe de sala escura e de véu), o claro que cabe INTEIRO na linha de visão é ele mesmo: sem sementes.
     const openAir = darkness.noite === true && !darkness.sceneDark && ![...rooms, ...veils].some((r) => overlaps(r, litArea))

@@ -24,6 +24,7 @@ import { mapaDoPiso } from '../pisos'
 import { type OQueAbriuParaEla, salasFechadasPara } from './escondidoDela'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { mapaAteABorda } from './mapaAteABorda'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
 import { mapaSemOQueMoraNaZona } from './zonaComoChao'
 
@@ -52,7 +53,7 @@ function paredesDisfarcadas(map: MapData, salas: ReturnType<typeof salasFechadas
 }
 
 export function andarVistoDeCima(andar: MapData, quem: QuemOlhaDeCima = {}): Pick<MapData, 'regions' | 'walls' | 'tokens'> {
-  const comAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(andar), 0))
+  const comAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(mapaAteABorda(andar)), 0))
   const zonas = faseDasZonasOcultas({ map: comAZona, revealedToPlayer: quem.reveladoAEla ?? (() => false) })
   const map =
     zonas.zones.length === 0
