@@ -22,6 +22,7 @@ import type { MapData } from '../types/map'
 import { subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
+import { comoPassoDeNpc } from './raizDoMapa'
 import { motorDosNpcs, regarAgenda, useRotinaAndandoStore } from './rotinaAndandoStore'
 
 /**
@@ -187,7 +188,7 @@ export const usePatrulhaAndandoStore = create<PatrulhaAndandoState>()((set, get)
         if (grupo === undefined) continue
         const tique = darPassoDaPatrulha(cena.map, grupo, now, paradas, passosDaRota, motorDosNpcs)
         const { movimentos, portas } = tique
-        if (movimentos.length > 0 || portas.length > 0) mudarNaCena(cena.sceneId, (map) => comPortasDoNpc(moverPatrulhas(map, movimentos), portas))
+        if (movimentos.length > 0 || portas.length > 0) mudarNaCena(cena.sceneId, comoPassoDeNpc((map) => comPortasDoNpc(moverPatrulhas(map, movimentos), portas)))
         for (const [tokenId, ficha] of tique.andando) depois.set(tokenId, ficha)
       }
       // Na ordem de antes: a lista do painel e a dos avisos não embaralham com fichas em cenas diferentes.

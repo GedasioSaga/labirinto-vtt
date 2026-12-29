@@ -12,6 +12,7 @@ import { comTrensNosTrilhos } from '../../lib/trensNosTrilhos'
 import { comOsAcertosDoPasso } from '../mapa/acertosDoPasso'
 import { pushPast, useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
+import { aoMudarNoFundo } from './daLeitura'
 import { cenasDeFundoComChao, quantasCenasComChao } from './seletores'
 import type { MapData } from '../../types/map'
 import type { AdventureState } from './estado'
@@ -96,7 +97,7 @@ export function criarFatiaDasCenasDeFundo(ctx: ContextoDasCenasDeFundo) {
       if (map === slot.map) return
       const past = slot.past.map(transform)
       const future = slot.future.map(transform)
-      set({ cache: { ...cache, [sceneId]: { ...slot, map, past, future } }, dirty: { ...dirty, [sceneId]: true } })
+      set({ cache: { ...cache, [sceneId]: { ...slot, map, past, future } }, dirty: { ...dirty, [sceneId]: true }, daLeitura: aoMudarNoFundo(get(), sceneId, slot.map, map) })
       // MOCHILA NA FICHA (C1): o jogador da sala ligou a ficha dele ("Criar minha ficha") nesta cena de fundo.
       syncBonecosNaCenaDeFundo(sceneId, slot.map)
     },

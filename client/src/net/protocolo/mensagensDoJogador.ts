@@ -31,6 +31,7 @@ import type { FurtividadePlayerMessage } from '../protocoloDaFurtividade'
 import type { CanhaoPlayerMessage } from '../protocoloDoCanhao'
 import type { ColheitaPlayerMessage } from '../protocoloDaColheita'
 import type { PassagemPlayerMessage } from '../protocoloDaPassagem'
+import type { PecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
 import type { VolantePlayerMessage } from '../protocoloDoVolante'
 import type { BalcaoFalarMessage, BalcaoVenderMessage } from '../protocoloDoBalcao'
 import type { DiceRolarMessage } from '../protocoloDosDados'
@@ -813,6 +814,8 @@ export type PlayerMessage =
   | ColheitaPlayerMessage
   // A GRADE, A JAULA E O PORTÃO (26/12/2026): encostada, abrir e fechar (`protocoloDaPassagem.ts`).
   | PassagemPlayerMessage
+  // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026): encostada, olhar, prender e usar (`protocoloDasPecasDeUso.ts`).
+  | PecaDeUsoPlayerMessage
   // O VOLANTE (26/12/2026): dirigir, pedir o lugar, passar, responder e largar (`protocoloDoVolante.ts`).
   | VolantePlayerMessage
   | ItemAcenderMessage

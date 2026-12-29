@@ -3,6 +3,7 @@ import { ehMobiliaComConteudo, type MobiliaComConteudo } from '../../lib/conteud
 import { desafiosDo } from '../../lib/desafios'
 import { itemOfPin } from '../../lib/items'
 import { contaDe, feitaQueVale, restoDaColheita } from '../../regras/colheita/registro'
+import { idDeVerdade } from '../../regras/metalNaMochila'
 import { nomeParaOMestre } from '../../regras/nomeDoVerbete'
 import type { CarriedItem, MapData, PinItem } from '../../types/map'
 import type { ColheitaDoObjeto, ItemDaColheita } from '../../types/mapa/objetos'
@@ -51,12 +52,12 @@ export type LugarDaPeca =
 
 export type LugaresDasPecas = ReadonlyMap<string, readonly LugarDaPeca[]>
 
-/** O item que os jogadores ainda não conhecem, ou que o mestre chama de outro jeito, também está em uso: sem isto o "Limpar" apagaria do Acervo a peça que alguém leva. */
-const idDeVerdade = (item: ItemDali): string | undefined => item.itemId ?? item.doVerbete?.guardado?.itemId ?? item.doVerbete?.solto?.peca
 
 const copiaDe = (item: ItemDali): CopiaDaPeca => ({ nome: nomeParaOMestre(item), imagem: item.imagem ?? item.doVerbete?.guardado?.imagem })
 
-const DE_DENTRO: Readonly<Record<MobiliaComConteudo, string>> = { bau: 'do baú', cofre: 'do cofre', caixa: 'da caixa', barril: 'do barril' }
+const DE_DENTRO: Readonly<Record<MobiliaComConteudo, string>> = {
+  bau: 'do baú', cofre: 'do cofre', caixa: 'da caixa', barril: 'do barril', gaveteiroDeArquivo: 'do gaveteiro', armarioDeEvidencias: 'do armário', mesaDeEscritorio: 'da mesa de escritório',
+}
 
 /** O que ainda sai daqui. Só a colheita única do grupo acaba: a do dia volta, e a de cada jogador ainda vale para os outros. */
 function porColher(colheita: ColheitaDoObjeto): readonly ItemDaColheita[] {

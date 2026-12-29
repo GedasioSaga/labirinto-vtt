@@ -21,7 +21,7 @@ export const PASSOS_POR_AMOSTRA = 12
 /** Teto da tentativa, em s. Passou disso sem abrir: "não abriu", tenta de novo, sem consequência. */
 export const LIMITE_S = 20
 
-export type IdDoJogo = 'bau' | 'cofre' | 'caixa' | 'barril'
+export type IdDoJogo = 'bau' | 'cofre' | 'caixa' | 'barril' | 'gaveta' | 'armario'
 
 /** Como a tentativa acabou. */
 export type Fim = 'abriu' | 'tempo'
@@ -78,7 +78,7 @@ export interface JogoDeAbrir<E> {
   readonly id: IdDoJogo
   /** Nome curto na vitrine ("Baú"). */
   readonly nome: string
-  /** O cofre (23/12/2026): não há o que jogar; a tela abre direto, sem "Começar" nem vela. */
+  /** O cofre (23/12/2026), a gaveta e o armário (29/12/2026): não há o que jogar; a tela abre direto, sem "Começar" nem vela. */
   readonly semPartida?: true
   /** Uma linha de instrução, para o DOM (o canvas não tem texto). */
   readonly instrucao: string

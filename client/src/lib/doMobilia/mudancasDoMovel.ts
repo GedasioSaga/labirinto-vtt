@@ -1,4 +1,4 @@
-import type { DetectorDoObjeto, LuminosoDoObjeto } from '../../types/mapa/objetos'
+import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
@@ -30,7 +30,7 @@ import {
   type TamanhoDaPintura,
 } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
-import { comDetector, detectorEmVigor, lerDetector } from '../mobilia/detector'
+import { comDetector, detectorEmVigor, lerDetector, type MudancaDoDetector } from '../mobilia/detector'
 import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
@@ -380,8 +380,8 @@ export interface AparenciaDoMovelPatch {
   desenho?: 'linhas' | null
   /** As luzes que andam e o texto do letreiro (26/12/2026): só o que mudou; o resto fica como estava. */
   luminoso?: LuminosoDoObjeto
-  /** O tempo, a luz e o volume do pórtico detector (28/12/2026): só o que mudou; o resto fica como estava. */
-  detector?: DetectorDoObjeto
+  /** O tempo, a luz e o volume do pórtico detector (28/12/2026), e o "Só apita com metal": só o que mudou; o resto fica como estava. */
+  detector?: MudancaDoDetector
 }
 
 interface AparenciaDoMovel {

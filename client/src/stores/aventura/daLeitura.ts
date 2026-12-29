@@ -1,6 +1,7 @@
 import type { Adventure } from '../../lib/adventure'
 import type { PastaAberta } from '../../lib/pastasDeMapas'
 import type { MapData } from '../../types/map'
+import { raizDoMapa } from '../raizDoMapa'
 import type { AdventureState } from './estado'
 
 /**
@@ -9,6 +10,7 @@ import type { AdventureState } from './estado'
  * mudança do mestre, e sozinho não pede para salvar: sem gravar, a próxima abertura refaz a mesma conta.
  *
  * Aqui fica cada parte COMO A LEITURA A DEIXOU. Enquanto ela é o mesmo objeto, ninguém mexeu; toda mudança faz objeto novo.
+ * Na cena, o NPC que andou sozinho também não conta (29/12/2026): comparam-se as raízes (`stores/raizDoMapa.ts`).
  */
 export interface DaLeitura {
   readonly adventure: Adventure | null
@@ -37,7 +39,19 @@ function cenaDoMestre({ cache, dirty, activeSceneId, daLeitura }: Partes, id: st
   if (lida === undefined) return true
   if (id === activeSceneId) return false
   const slot = cache[id]
-  return slot === undefined || slot.status !== 'ok' || slot.map !== lida
+  return slot === undefined || slot.status !== 'ok' || raizDoMapa(slot.map) !== raizDoMapa(lida)
+}
+
+/** Uma cena de fundo mudou de `antes` para `depois`: se foi só um NPC andando, e nada nela esperava pelo Salvar, ela segue sem pedir. */
+export function aoMudarNoFundo(state: Partes, id: string, antes: MapData, depois: MapData): DaLeitura {
+  const { daLeitura } = state
+  if (raizDoMapa(antes) !== raizDoMapa(depois) || daLeitura.cenas[id] !== undefined || cenaDoMestre(state, id)) return daLeitura
+  return { ...daLeitura, cenas: { ...daLeitura.cenas, [id]: depois } }
+}
+
+/** A cena que sai do editor com um NPC noutro lugar, e nada do mestre por salvar: vai no próximo Salvar, sem pedir. */
+export function aoSairDaCena(state: Partes, id: string, map: MapData): DaLeitura {
+  return cenaDoMestre(state, id) ? state.daLeitura : { ...state.daLeitura, cenas: { ...state.daLeitura.cenas, [id]: map } }
 }
 
 /** A cena que vai ao editor: aberta, quem diz se mudou é o `isDirty`; a que já tinha mudança do mestre segue por salvar. */
@@ -50,13 +64,18 @@ export function aoAbrirACena(antes: Partes, id: string, noEditor: MapData): DaLe
 /**
  * As cenas de `gravadas` e a lista foram ao disco: como a leitura as deixou já não diz nada. Voltar àquele mapa pelo
  * Ctrl+Z desfaz o que está gravado, e isso é mudança do mestre. `antes`: a marca no começo da gravação; a lista que a
- * leitura completou no meio dela (cena nova que chegou) segue marcada.
+ * leitura completou no meio dela (cena nova que chegou) segue marcada. `deAgora`: o mapa de cada cena depois da gravação;
+ * onde só um NPC andou enquanto o disco gravava, a cena não volta a pedir.
  */
-export function depoisDeGravar(antes: DaLeitura, agora: DaLeitura, gravadas: ReadonlyMap<string, MapData>): DaLeitura {
+export function depoisDeGravar(antes: DaLeitura, agora: DaLeitura, gravadas: ReadonlyMap<string, MapData>, deAgora: (id: string) => MapData | undefined = () => undefined): DaLeitura {
+  const andaram = [...gravadas].flatMap(([id, gravado]): [string, MapData][] => {
+    const map = deAgora(id)
+    return map !== undefined && map !== gravado && raizDoMapa(map) === raizDoMapa(gravado) ? [[id, map]] : []
+  })
   return {
     ...agora,
     adventure: agora.adventure === antes.adventure ? null : agora.adventure,
-    cenas: Object.fromEntries(Object.entries(agora.cenas).filter(([id]) => !gravadas.has(id))),
+    cenas: Object.fromEntries([...Object.entries(agora.cenas).filter(([id]) => !gravadas.has(id)), ...andaram]),
   }
 }
 

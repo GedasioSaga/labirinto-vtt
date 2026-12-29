@@ -17,6 +17,7 @@ import { debaixoDaTerra, passoNoChao, tremDoMapa } from '../ferrovia/naCena'
 import { distanciaAoSegmento } from '../interior/gradeDaSala'
 import { naoPisaNoChao } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
+import { naoTocaOChao } from '../sombra/peDoMovel'
 import { medidasDoCorpo, pontoNoCorpo, temCorpo } from '../veiculo/corpo'
 
 export interface PesoNaPlaca {
@@ -71,18 +72,18 @@ function fichaEmCima(map: MapData, placa: Prop, ficha: Token): boolean {
   return ficha.size > 1 && Math.hypot(ficha.x - placa.x, ficha.y - placa.y) <= raioDaFicha(ficha, map.grid)
 }
 
-/** O que fica no alto, ou tem vão para quem passa: a placa debaixo dele continua livre. */
+/** O que tem vão para quem passa: a placa debaixo dele continua livre. */
 const COM_VAO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
-  'elevadorAntigo', 'cortinaDePassagem', 'portalMagico', 'toldoListrado', 'arieteComTeto', 'rodaDeEmpurrar', 'cestoDoTeto', 'suporteDeBarrasDoTeto',
+  'elevadorAntigo', 'cortinaDePassagem', 'portalMagico', 'toldoListrado', 'arieteComTeto', 'rodaDeEmpurrar', 'porticoDetector',
 ])
 
 /** A peça em que se entra ou por baixo de que se passa: a grade, a jaula, a tenda, o arco. Ela cerca a placa, não pesa nela. */
 const passaSePorDentro = (tipo: TipoMobilia): boolean => pecaQueAbre(tipo) !== undefined || COM_VAO.has(tipo) || (ehConstrucao(tipo) && !construcaoBarraDeFabrica(tipo))
 
-/** O objeto pesa: um móvel de verdade em cima. O tapete, o item no chão, a imagem solta e o que o mestre escondeu, não. */
+/** O objeto pesa: um móvel de verdade em cima. O tapete, o que pende da parede ou do teto, o item no chão, a imagem solta e o que o mestre escondeu, não. */
 function objetoEmCima(placa: Prop, prop: Prop): boolean {
   if (prop.id === placa.id || prop.mobilia === undefined || prop.item !== undefined || prop.hidden === true || prop.secret === true) return false
-  return pisoDe(prop) === pisoDe(placa) && !ehMovelDoChao(prop.mobilia) && !passaSePorDentro(prop.mobilia) && (naPegada(placa, prop) || naPegada(prop, placa))
+  return pisoDe(prop) === pisoDe(placa) && !ehMovelDoChao(prop.mobilia) && !naoTocaOChao(prop.mobilia) && !passaSePorDentro(prop.mobilia) && (naPegada(placa, prop) || naPegada(prop, placa))
 }
 
 /** Quem está em cima da placa agora: as fichas primeiro, na ordem do mapa, e depois os objetos. */

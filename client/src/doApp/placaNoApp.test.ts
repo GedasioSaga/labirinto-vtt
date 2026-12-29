@@ -48,10 +48,15 @@ describe('placa de pressão', () => {
     // Quem voa, a ficha que o mestre escondeu, quem está noutro piso, o tapete, o item no chão e o objeto escondido não pesam.
     const leves = [ana(EM_CIMA, { movimento: { jeito: 'voar', altura: 1 } }), ficha('Vulto', EM_CIMA, { hidden: true }), ficha('Vizinho', EM_CIMA, { piso: 1 }), ficha('Perto', { x: 262, y: 220 })]
     const enfeites = [objeto('tapete', 'tapete', EM_CIMA), objeto('some', 'barril', EM_CIMA, { hidden: true }), objeto('foto', undefined, EM_CIMA)]
-    // Nem a peça em que se entra ou por baixo de que se passa: o portão, a cela, a tenda, o arco, o elevador.
-    const porDentro = (['portaoComGradeLevadica', 'jaulaDeChao', 'tenda', 'arcoDoPortao', 'elevadorAntigo'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
-    enfeites.push(...porDentro)
+    // Nem a peça em que se entra ou por baixo de que se passa: o portão, a cela, a tenda, o arco, o elevador, o pórtico.
+    const porDentro = (['portaoComGradeLevadica', 'jaulaDeChao', 'tenda', 'arcoDoPortao', 'elevadorAntigo', 'porticoDetector'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
+    // Nem o que está pendurado na parede ou no teto, nem o fogo solto.
+    const semPe = (['quadroDeInvestigacao', 'tochaDeParede', 'lustreDeVelas', 'fogo'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
+    enfeites.push(...porDentro, ...semPe)
     expect(quem(cena(leves, { props: [PLACA, ...enfeites] }))).toEqual([])
+    // O móvel que guarda e o extintor ficam no chão: pesam como a caixa.
+    const moveis = (['gaveteiroDeArquivo', 'mesaDeEscritorio', 'extintor'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
+    expect(moveis.map((movel) => quem(cena([], { props: [PLACA, movel] })).length)).toEqual([1, 1, 1])
     expect(passou(cena([ana(LONGE)]), cena([ana(DO_OUTRO_LADO)]))).toEqual(['Ana'])
     const comMuro = { walls: [parede('muro', 140, 100, 140, 340)] }
     expect(passou(cena([ana(LONGE)], comMuro), cena([ana(DO_OUTRO_LADO)], comMuro))).toEqual([])

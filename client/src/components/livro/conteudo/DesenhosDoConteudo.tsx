@@ -9,7 +9,7 @@ import type { ReactNode } from 'react'
  * Mesma grade de 48 do `IconeDoPapel`, para as vagas ficarem iguais.
  */
 
-export type DesenhoDoConteudo = 'moedas' | 'cadeado' | 'pe-de-cabra' | 'marreta' | 'cobra' | 'aranha' | 'nada' | 'bau' | 'bau-aberto' | 'cofre' | 'cofre-aberto' | 'teclado' | 'disco' | 'caixa' | 'barril'
+export type DesenhoDoConteudo = 'moedas' | 'cadeado' | 'pe-de-cabra' | 'marreta' | 'cobra' | 'aranha' | 'nada' | 'bau' | 'bau-aberto' | 'cofre' | 'cofre-aberto' | 'gaveteiro' | 'gaveteiro-aberto' | 'armario' | 'armario-aberto' | 'teclado' | 'disco' | 'caixa' | 'barril'
 
 const DESENHOS: Record<DesenhoDoConteudo, ReactNode> = {
   moedas: (
@@ -56,6 +56,49 @@ const DESENHOS: Record<DesenhoDoConteudo, ReactNode> = {
       <circle cx="-3" cy="8" r="3" fill="#c98a24" />
       <path d="M8 -15 L20 -20 V18 L8 13 Z" fill="#6f7a82" stroke="#23272a" strokeWidth="2" strokeLinejoin="round" />
       <circle cx="15" cy="-1" r="3" fill="none" stroke="#e0a44a" strokeWidth="2" />
+    </>
+  ),
+  gaveteiro: (
+    <>
+      <rect x="-13" y="-20" width="26" height="40" rx="2" fill="#5a636a" stroke="#23272a" strokeWidth="2" />
+      {[-17, -4.5, 8].map((y) => (
+        <g key={y}>
+          <rect x="-10" y={y} width="20" height="10" rx="1" fill="#6f7a82" stroke="#3a4147" strokeWidth="1.4" />
+          <rect x="-4" y={y + 5} width="8" height="2" rx="1" fill="#c9d1d6" />
+        </g>
+      ))}
+    </>
+  ),
+  'gaveteiro-aberto': (
+    <>
+      <rect x="-13" y="-20" width="26" height="40" rx="2" fill="#5a636a" stroke="#23272a" strokeWidth="2" />
+      <rect x="-10" y="-17" width="20" height="9" rx="1" fill="#1c1f22" />
+      <path d="M-9 -8 V-15 H-3 L-2 -13 H4 V-8 Z M-4 -8 V-12 H8 V-8 Z" fill="#d9c08a" stroke="#7a6436" strokeWidth="1" strokeLinejoin="round" />
+      <rect x="-15" y="-9" width="30" height="12" rx="1.5" fill="#7d8890" stroke="#23272a" strokeWidth="2" />
+      <rect x="-5" y="-4" width="10" height="2.4" rx="1.2" fill="#c9d1d6" />
+      <rect x="-10" y="7" width="20" height="10" rx="1" fill="#6f7a82" stroke="#3a4147" strokeWidth="1.4" />
+      <rect x="-4" y="12" width="8" height="2" rx="1" fill="#c9d1d6" />
+    </>
+  ),
+  armario: (
+    <>
+      <rect x="-19" y="-19" width="38" height="37" rx="2" fill="#5a636a" stroke="#23272a" strokeWidth="2" />
+      {[-16, 1].map((x) => (
+        <g key={x}>
+          <rect x={x} y="-16" width="15" height="31" fill="#2b3034" stroke="#3a4147" strokeWidth="1.4" />
+          <path d={`M${x} -8.5 H${x + 15} M${x} -1 H${x + 15} M${x} 6.5 H${x + 15} M${x + 5} -16 V15 M${x + 10} -16 V15`} stroke="#8c969d" strokeWidth="1" />
+        </g>
+      ))}
+      <rect x="-3.5" y="-1" width="7" height="6" rx="1" fill="#e0a44a" stroke="#6e4610" strokeWidth="1.2" />
+    </>
+  ),
+  'armario-aberto': (
+    <>
+      <rect x="-13" y="-19" width="26" height="37" rx="1" fill="#1c1f22" stroke="#23272a" strokeWidth="2" />
+      <path d="M-13 -5 H13 M-13 8 H13" stroke="#6f7a82" strokeWidth="2" />
+      <rect x="-9" y="-13" width="9" height="7" fill="#c9a46a" stroke="#6e4610" strokeWidth="1" />
+      <rect x="-2" y="1" width="10" height="6" fill="#e6dfcc" stroke="#7a6436" strokeWidth="1" />
+      <path d="M-13 -19 L-21 -22 V21 L-13 18 Z M13 -19 L21 -22 V21 L13 18 Z" fill="#6f7a82" stroke="#23272a" strokeWidth="2" strokeLinejoin="round" />
     </>
   ),
   teclado: (

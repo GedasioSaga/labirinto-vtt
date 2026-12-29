@@ -14,6 +14,8 @@ import { PlayerView } from './PlayerView'
 import { CanhaoDaJogadora } from './vista/CanhaoDaJogadora'
 import { ColheitaDaJogadora } from './vista/ColheitaDaJogadora'
 import { PassagemDaJogadora } from './vista/PassagemDaJogadora'
+import { PecasDeUsoDaJogadora } from './quadro/PecasDeUsoDaJogadora'
+import { QuadroDaJogadora } from './quadro/QuadroDaJogadora'
 import { fichasNoRetrato, VistaDoPredioNaTela } from './vista/VistaDoPredioNaTela'
 import { CampanhaDoJogador } from './pagina/CampanhaDoJogador'
 import { jogoPorCima } from './AvisoDeViagem'
@@ -151,6 +153,8 @@ export function Session(props: SessionProps) {
         <ColheitaDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} colheita={state.colheita} connection={connection} />
         {/* A GRADE, A JAULA E O PORTÃO: o "Abrir" de quem encosta e o "Está trancado". */}
         <PassagemDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} aviso={state.passagem} connection={connection} />
+        {/* AS PEÇAS QUE SE USAM: "Olhar o quadro" e "Usar o extintor" de quem encosta, e os recados. */}
+        <PecasDeUsoDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} usos={state.pecasDeUso} connection={connection} />
         {/* A VISTA DO JOGADOR (item 10): o retrato do prédio, as vistas do alto e as aberturas, já cortados para ela. */}
         <VistaDoPredioNaTela vista={state.vistaDoPredio} fichas={fichasNoRetrato(state.map.tokens, ownTokens)} />
         {otherFloor !== null ? (
@@ -321,6 +325,7 @@ export function Session(props: SessionProps) {
             onCanhaoTocar={(propId) => void connection.pegarCanhao(propId)}
             onColheitaTocar={(propId) => void connection.abrirColheita(propId)}
             onPassagemTocar={(propId, abrir) => void connection.moverPassagem(propId, abrir)}
+            onPecaTocar={(propId) => void (state.map.props.find((p) => p.id === propId)?.quadroNaTela === true ? connection.olharQuadro(propId) : connection.usarExtintor(propId))}
             onMesaTocar={(propId) => connection.abrirMesaDeJogo(propId)}
             onPinsChoose={openPinChoice}
             onRoomOpen={(regionId) => connection.openRoomText(regionId)}
@@ -369,6 +374,7 @@ export function Session(props: SessionProps) {
           fichas={state.map.tokens}
           grid={state.map.grid}
           vistaDosMoveis={state.map.vistaDosMoveis}
+          apito={state.pecasDeUso?.apito}
         />
         <FurtividadeDaJogadora
           furtividade={furtividade}
@@ -377,6 +383,8 @@ export function Session(props: SessionProps) {
           botoes={{ pedra: { ...pedra, alternar: alternarPedra }, onLanterna: (acesa) => void connection.acenderLanterna(acesa) }}
         />
         </div>
+        {/* Fora do mapa que treme, e antes da batalha: a caixa de REAÇÃO fica por cima da cortiça. */}
+        <QuadroDaJogadora map={otherFloor === null ? state.map : null} minhasFichas={ownTokens} usos={state.pecasDeUso} verbetes={state.verbetes} caiu={state.reconnecting !== undefined} connection={connection} />
         {batalhaNoMapa({ ...telaDaMesa, ...fichasEInventario, ...props, ...estadoEFerramentas, state })}
         {painelDoJogador({ ...medidaEConversa, ...fichasEInventario, ...estadoEFerramentas, ...pinoAbertoEPuzzle, ...menusNotasECaminho, ...props, ...telaDaMesa, ...documentos, state })}
         {faixasECantos({ ...props, ...fichasEInventario, ...estadoEFerramentas, ...telaDaMesa, ...menusNotasECaminho, ...documentos, state })}

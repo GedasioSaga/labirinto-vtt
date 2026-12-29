@@ -109,6 +109,8 @@ function idsDosItensNoMapa(mapa: MapData, ids: Set<string>): void {
     guardarId(prop.item?.imagem, ids)
     // A PINTURA DE PAREDE (28/11/2026): a imagem do mestre viaja com a pasta, como o retrato.
     guardarId(prop.mobiliaImagem?.midia, ids)
+    // O QUADRO DE INVESTIGAÇÃO (29/12/2026): a foto presa viaja com a pasta, revelada ou não.
+    for (const coisa of prop.quadro?.itens ?? []) if (coisa.tipo === 'foto') guardarId(coisa.imagem, ids)
   }
 }
 

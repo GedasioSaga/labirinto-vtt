@@ -3,6 +3,7 @@ import type { Wall, Light, Region, Token, Prop, Stair, Drawing, RegionPoint, Sta
 import type { Trem } from '../types/mapa/trens'
 import type { SelectionKind } from '../types/tools'
 import { colheitaReposta } from '../regras/colheita/registro'
+import { pecaDeUsoDeCopia } from '../regras/pecaDeUsoDeCopia'
 import { bancosMovidos } from './agua/bancos'
 import { novoIdDeCarimbo } from './carimbos'
 import { moverCelulas } from './terrenoNaSelecao'
@@ -559,7 +560,7 @@ export function cloneSceneMap(map: MapData, mapId: string, name: string, dropTok
   // O que se colhe vem como no Ctrl+D (`objetoDeCopia`): a lista e as regras, e ninguém colheu na cópia ainda.
   const props = map.props.map((prop) => {
     const copy = comPlantaNaCasaNova(cloneProp(prop, NO_OFFSET), prop.planta, regionIds)
-    return copy.colheita === undefined ? copy : { ...copy, colheita: colheitaReposta(copy.colheita) }
+    return pecaDeUsoDeCopia(copy.colheita === undefined ? copy : { ...copy, colheita: colheitaReposta(copy.colheita) })
   })
   // O pino de uma escada que leva a outro andar NÃO vem: solto, ele não leva a
   // lugar nenhum, e com o `escadaId` da escada original (a cópia ganhou id

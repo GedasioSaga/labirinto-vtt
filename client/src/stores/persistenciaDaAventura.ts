@@ -144,7 +144,7 @@ export async function gravarAventura(get: LerEstado, set: GravarEstado, stored: 
   // A lista gravada é a de antes do `await`: se ela mudou, a nova ainda não foi. A mesa idem.
   // O "Desfazer" de cena apagada vale até gravar (caça 12/11, E3, decisão 13).
   const mesaMudou = mesaDaAventura(after.adventure) !== mesaGravada
-  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null, daLeitura: depoisDeGravar(state.daLeitura, after.daLeitura, written) })
+  set({ dir, rootPath: null, rootMapId: null, dirty, structureDirty: (after.structureDirty && after.adventure !== adventure) || mesaMudou, cenaApagada: null, daLeitura: depoisDeGravar(state.daLeitura, after.daLeitura, written, nowOf) })
   const activeSent = after.activeSceneId === null ? undefined : written.get(after.activeSceneId)
   if (activeSent !== undefined) useSessionStore.getState().markSaved(activeSent)
   return scenePath(dir, activeFile)
