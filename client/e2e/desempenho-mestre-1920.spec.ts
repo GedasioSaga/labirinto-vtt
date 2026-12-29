@@ -1,6 +1,6 @@
 import { test, type CDPSession, type Page } from '@playwright/test'
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { AVENTURA_DA_ROTINA, discoDaRotina } from '../desempenho/mapaDaRotina'
+import { AVENTURA_DA_ROTINA, CENA_A, CENA_B, discoDaRotina } from '../desempenho/mapaDaRotina'
 import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from './helpers/lanDeMentira'
 
 /**
@@ -8,6 +8,9 @@ import { fecharAsJogadoras, jogadoraEntra, mestreAbreAMesa, mestreAtribui } from
  * (`desempenho/mapaDaRotina.ts`, 1 cena, 80 de gente, 30 fichas com vida, a Ana no pátio), sem água. Mede o p95 do
  * quadro e a maior tarefa longa do mestre a 1920 e a 1280 e da Ana a 1920, e grava um perfil de CPU do mestre (as
  * funções que mais gastam). Só roda com PROVA_MESTRE_1920=1; a saída vai para PROVA_SAIDA (fora do repo).
+ *
+ * PROVA_CENAS=2 (B32, 29/12/2026): uma segunda cena igual, aberta uma vez e deixada viva por trás. A Ana e o mestre ficam na
+ * primeira: o que a outra custa às duas telas é o que se mede.
  */
 test.use({ trace: 'off', video: 'off', viewport: { width: 1920, height: 1080 } })
 
@@ -101,6 +104,24 @@ async function medirJanela(mestre: Page, ana: Page, cdp: CDPSession | null): Pro
   return { mestre: doMestre, jogadora: daAna, perfil: resumirPerfil(profile) }
 }
 
+/** A janela com a sonda do Vite de desenvolvimento (`src/lib/sondaDeDesempenho.ts`). */
+type JanelaComSonda = Window & {
+  __labSonda?: {
+    adventureStore?: { getState(): { switchScene(id: string): unknown } }
+    vidaStore?: { getState(): { gente: ReadonlyMap<string, unknown> } }
+  }
+}
+
+/** Abre a cena B e volta: daí em diante a vida dela anda por trás da A. */
+async function deixarASegundaCenaViva(mestre: Page): Promise<void> {
+  for (const id of [CENA_B, CENA_A]) {
+    await mestre.evaluate((cena) => (window as JanelaComSonda).__labSonda?.adventureStore?.getState().switchScene(cena), id)
+    await mestre.waitForTimeout(3_000)
+  }
+  const comGente = await mestre.evaluate(() => [...((window as JanelaComSonda).__labSonda?.vidaStore?.getState().gente.keys() ?? [])])
+  if (!comGente.includes(CENA_B)) throw new Error(`a cena B não ficou viva: ${comGente.join(', ')}`)
+}
+
 test.afterEach(async () => {
   await fecharAsJogadoras()
 })
@@ -114,10 +135,12 @@ test('o mestre a 1920 com a rotina ligada: p95 do quadro, tarefa longa e perfil'
   const saida = process.env.PROVA_SAIDA ?? `${process.env.TEMP ?? '.'}/medida-mestre-1920`
   mkdirSync(saida, { recursive: true })
   await mestre.setViewportSize(TELA_GRANDE)
-  const { arquivos } = discoDaRotina(1)
+  const cenas = process.env.PROVA_CENAS === '2' ? 2 : 1
+  const { arquivos } = discoDaRotina(cenas)
   const rede = await mestreAbreAMesa(mestre, { arquivos, aventura: AVENTURA_DA_ROTINA, codigo: 'ROTI01', guardaAsGravacoes: false })
   const ana = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-ana', nome: 'Ana', viewport: TELA_GRANDE, espera: 10_000 })
   await mestreAtribui(mestre, 'Ana', 'Ficha Ana')
+  if (cenas === 2) await deixarASegundaCenaViva(mestre)
   await mestre.waitForTimeout(3_000)
   const cdp = process.env.PROVA_SEM_PERFIL === '1' ? null : await mestre.context().newCDPSession(mestre)
   const janelas: Array<{ nome: string; mestre: Medida; jogadora: Medida }> = []
@@ -136,5 +159,5 @@ test('o mestre a 1920 com a rotina ligada: p95 do quadro, tarefa longa e perfil'
   }
   const resumo = janelas.map((j) => `${j.nome}: mestre p95 ${j.mestre.p95} ms (p99 ${j.mestre.p99}, mediana ${j.mestre.mediana}, ${j.mestre.perdidos}/${j.mestre.quadros} perdidos, maior tarefa ${j.mestre.tarefaMaisLonga} ms) | Ana p95 ${j.jogadora.p95} ms (${j.jogadora.perdidos}/${j.jogadora.quadros}, maior ${j.jogadora.tarefaMaisLonga} ms)`)
   console.log(resumo.join('\n'))
-  writeFileSync(`${saida}/medida.json`, JSON.stringify({ quando: new Date().toISOString(), janelaMs: JANELA_MS, janelas, perfis }, null, 2))
+  writeFileSync(`${saida}/medida.json`, JSON.stringify({ quando: new Date().toISOString(), cenas, janelaMs: JANELA_MS, janelas, perfis }, null, 2))
 })

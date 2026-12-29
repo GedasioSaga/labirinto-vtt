@@ -21,6 +21,7 @@ import { paradasComAsFichasComVida } from '../lib/vida/naCena'
 import type { MapData } from '../types/map'
 import { periodoDaSessao, subscribeToApito, subscribeToOpenings, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
+import { emFundo } from './mudancaDeFundo'
 import { agoraDosNpcs, assinarPausa, usePausaDosNpcsStore } from './pausaDosNpcsStore'
 import { comoPassoDeNpc } from './raizDoMapa'
 
@@ -177,8 +178,11 @@ export const useRotinaAndandoStore = create<RotinaAndandoState>()((set, get) => 
       // ROTINA POR PERÍODO: o período da sessão a cada tique; a troca chega no tique seguinte, sem assinatura.
       // VIDA (R0.1): a ficha com vida é do relógio da vida; aqui ela fica parada. Sem vida, o mesmo `fixas` de antes.
       const tique = darPassoDaRotina(cenas, andando, estadosDaAventura(), Date.now(), paradasComAsFichasComVida(fixas, cenas), motorDosNpcs, periodoDaSessao(aventura))
-      useAdventureStore.getState().moverFichasDaRotina(tique.movimentos)
-      aplicarPortas(tique.portas)
+      // De fundo, como o tique da vida: a tela do mestre recebe o passo como transição, sem se refazer num bloco.
+      emFundo(() => {
+        useAdventureStore.getState().moverFichasDaRotina(tique.movimentos)
+        aplicarPortas(tique.portas)
+      })
       trocar(tique.andando)
       regarAgenda()
     },
