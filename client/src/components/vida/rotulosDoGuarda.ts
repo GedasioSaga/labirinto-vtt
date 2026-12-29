@@ -47,6 +47,13 @@ export const CORRER_ATRAS = 'Correr atrás'
 export const MANDAR_ATRAS = 'Mandar atrás'
 export const DEIXAR_PASSAR = 'Deixar passar'
 
+/** O que os guardas das cenas de fundo fazem: a frase da linha com o nome da cena ("Tomé viu Ana em Porão"). */
+export const EM_OUTRAS_CENAS = 'Em outras cenas'
+export const emOutraCena = (frase: string, cena: string) => `${frase.replace(/[.]$/, '')} em ${cena}`
+export const IR_ATE = 'Ir até'
+/** O nome do botão para o leitor de tela: há um por linha. */
+export const irAteOGuarda = (guarda: string, cena: string) => `Ir até ${guarda}, em ${cena}`
+
 /** Quantos ficam fora do cartão (no máximo 3 linhas). */
 export const maisGuardas = (n: number) => (n === 1 ? 'mais 1 guarda' : `mais ${n} guardas`)
 

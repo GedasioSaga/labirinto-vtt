@@ -18,6 +18,12 @@ export const NIVEL_DA_CENA = 'Nível da cena'
 export const CALAR_O_ALARME = 'Calar o alarme'
 export const ACALMAR_TAMBEM = 'Acalmar também'
 
+/** Nenhum guarda atrás de ninguém, e a cena ainda não se acalmou: por que o cartão continua aqui. */
+export const NINGUEM_SEGUIDO: Readonly<Record<Exclude<NivelDaCena, 'calmo'>, string>> = {
+  atento: 'Ninguém sendo seguido. Os guardas ainda estão atentos.',
+  cacada: 'Ninguém sendo seguido. A caçada continua.',
+}
+
 export const correAoAlarme = (guarda: string, ficha: string): string => `${guarda} viu ${ficha} e corre ao alarme.`
 export const tocaOAlarme = (guarda: string): string => `${guarda} está tocando o alarme.`
 export const tocou = (quem: string | null): string => (quem === null ? 'Você tocou o alarme.' : `${quem} tocou o alarme.`)

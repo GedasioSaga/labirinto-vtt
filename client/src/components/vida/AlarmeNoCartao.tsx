@@ -87,9 +87,10 @@ function nomeDe(tokens: readonly Token[], id: string | null): string | null {
 /**
  * O ALARME NO CARTÃO DOS GUARDAS (R4.3): o nível da cena, o alarme que toca com "Calar o alarme", a corda que dá para
  * cortar (o guarda tocando e uma ficha de jogador a 1,6 casa do alarme) e "Acalmar também", que pergunta antes quando
- * há ficha presa (como o "Todos esquecem").
+ * há ficha presa (como o "Todos esquecem"). `semLinhas` = nenhum guarda com linha no cartão: com a cena ainda fora do
+ * Calmo, uma frase diz por que ele continua ali. Sem nada a dizer, não desenha nada.
  */
-export function AlarmeNoCartao() {
+export function AlarmeNoCartao({ semLinhas }: { semLinhas: boolean }) {
   const alarme = useAlarmeDaCenaAberta()
   const luta = useLutaDaCenaAberta()
   // O cartão re-desenha quando alguém começa ou para de tocar um alarme.
@@ -107,6 +108,8 @@ export function AlarmeNoCartao() {
     const a = alarmeDoMapa(map, id)
     return a !== null && !alarme.cortadas.includes(id) && podeCortarACorda(a.centro, jogadores, map.grid)
   })
+  const agitada = alarme.tocando === null && alarme.nivel !== 'calmo' ? alarme.nivel : null
+  if (!NIVEL_DA_CENA_NA_TELA && luta === undefined && alarme.tocando === null && cortaveis.length === 0 && agitada === null) return null
   return (
     <div className="lb-alarme">
       <NivelDaCenaEscolha />
@@ -126,8 +129,9 @@ export function AlarmeNoCartao() {
           </button>
         </p>
       ))}
-      {alarme.tocando === null && alarme.nivel !== 'calmo' && (
+      {agitada !== null && (
         <p className="lb-alarme__linha">
+          {semLinhas && luta === undefined && <span>{A.NINGUEM_SEGUIDO[agitada]}</span>}
           {pergunta === null ? (
             <button type="button" className="lb-btn lb-btn--ghost lb-guardas__botao" onClick={acalmar}>
               {A.ACALMAR_TAMBEM}
