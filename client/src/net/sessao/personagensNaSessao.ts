@@ -154,7 +154,7 @@ export function criarPersonagensNaSessao(ctx: ContextoDosPersonagens) {
       fichasNaTela: tela.fichas,
       meusPersonagens,
       personagemDaFicha,
-      tela: { mapaDoAlcance: (tokenId) => mapaDoAlcanceDaTela(playerId, scene.map.id, tokenId) },
+      tela: { mapaDoAlcance: (tokenId) => mapaDoAlcanceDaTela(playerId, scene.map.id, tokenId), fichas: new Set(tela.fichas.map(({ id }) => id)) },
     }
   }
 

@@ -1,7 +1,8 @@
 import type { MapData, Prop, Token } from '../../types/map'
-import { gatherSpots } from '../gatherParty'
+import { gatherSpots, type ChaoDaReuniao } from '../gatherParty'
 import { distanciaAoObjeto } from '../itemNoMapa'
 import { objetoBarraPassagem } from '../obstaculosDeObjeto'
+import { objetoEscondidoDosJogadores } from '../nevoa/escondidoDosJogadores'
 import { arrivalSpot, withPlayerVisibleTokens } from '../pinTravel'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { tamanhoAoEntrar } from '../tamanhoAoEntrar'
@@ -43,11 +44,15 @@ export function comandosDoVeiculo<C extends CenaDaAventura>(cenas: readonly C[],
   return [...deLa.filter((c) => c.sceneId === convesId), ...deLa.filter((c) => c.sceneId !== convesId)].flatMap((cena) => cena.map.props.filter((p) => p.comando === true).map((prop) => ({ cena, prop })))
 }
 
+/** A cena de dentro como a dona de quem volta a tem na tela, com ela em `onde`. `null` = sem dona (o NPC) ou sem sala: a cena inteira. */
+export type ChaoDeQuemVolta = (map: MapData, onde: { x: number; y: number; piso?: number }) => ChaoDaReuniao | null
+
 /** A casa livre mais perto do objeto, do mesmo lado da parede, para quem volta de fora. `null` = nenhuma. */
-function casaJuntoDoComando(map: MapData, prop: Prop, ficha: Token, tamanho: number): { x: number; y: number } | null {
-  const planta = mapaDoPiso(map, pisoDe(prop))
-  const queBarram = planta.props.filter(objetoBarraPassagem)
-  const livre = (p: { x: number; y: number }): boolean => distanciaAoObjeto(prop, p) > 0 && queBarram.every((outro) => distanciaAoObjeto(outro, p) > 0)
+function casaJuntoDoComando(map: MapData, prop: Prop, ficha: Token, tamanho: number, chao: ChaoDaReuniao | null): { x: number; y: number } | null {
+  const planta = mapaDoPiso(chao?.mapa ?? map, pisoDe(prop))
+  const naoVe = chao === null ? () => false : objetoEscondidoDosJogadores(planta)
+  const queBarram = planta.props.filter((p) => objetoBarraPassagem(p) && !naoVe(p))
+  const livre = (p: { x: number; y: number }): boolean => distanciaAoObjeto(prop, p) > 0 && queBarram.every((outro) => distanciaAoObjeto(outro, p) > 0) && chao?.cortada(prop, p) !== true
   return gatherSpots(withPlayerVisibleTokens(planta), prop, [tamanho], new Set([ficha.id]), [], livre)[0] ?? null
 }
 
@@ -72,16 +77,21 @@ export interface LugarDeVolta<C extends CenaDaAventura = CenaDaAventura> {
 /**
  * QUEM DEIXA O VOLANTE VOLTA PARA ONDE ESTAVA (decisão de 26/12/2026): larga, passa, o mestre a tira, ou outra pessoa pega o
  * lugar de quem caiu. `null` = ela veio de fora (ou não há mais mapa de dentro): segue em cima do veículo, como passageira, e na
- * ordem da luta. O objeto de onde ela pegou sumiu, ou está cercado: vale outro de onde se pilota, e por fim a porta.
+ * ordem da luta. O objeto de onde ela pegou sumiu, ou está cercado: vale outro de onde se pilota, e por fim a porta. A casa é a que o
+ * mapa da tela dela dá (`chaoDe`).
  */
-export function lugarDeVolta<C extends CenaDaAventura>(cenas: readonly C[], sceneId: string | null, veiculo: Token, ficha: Token): LugarDeVolta<C> | null {
+export function lugarDeVolta<C extends CenaDaAventura>(cenas: readonly C[], sceneId: string | null, veiculo: Token, ficha: Token, chaoDe: ChaoDeQuemVolta = () => null): LugarDeVolta<C> | null {
   const usado = veiculo.veiculo?.motoristaVeioDe
   if (usado === undefined) return null
   const comandos = comandosDoVeiculo(cenas, sceneId, veiculo)
   for (const { cena, prop } of [...comandos.filter((c) => c.prop.id === usado), ...comandos.filter((c) => c.prop.id !== usado)]) {
-    const casa = casaJuntoDoComando(cena.map, prop, ficha, tamanhoAoEntrar(cena.map, ficha))
+    const casa = casaJuntoDoComando(cena.map, prop, ficha, tamanhoAoEntrar(cena.map, ficha), chaoDe(cena.map, { x: prop.x, y: prop.y, piso: pisoDe(prop) }))
     if (casa !== null) return { cena, ...casa, piso: pisoDe(prop) }
   }
   const la = mapaDeDentro(cenas, sceneId, veiculo)
-  return la === null ? null : { cena: la.cena, ...arrivalSpot(la.cena.map, la.saida, tamanhoAoEntrar(la.cena.map, ficha), ficha.id), piso: la.saida.piso ?? 0 }
+  if (la === null) return null
+  const piso = la.saida.piso ?? 0
+  const chao = chaoDe(la.cena.map, { x: la.saida.x, y: la.saida.y, piso })
+  const casa = arrivalSpot(chao?.mapa ?? la.cena.map, la.saida, tamanhoAoEntrar(la.cena.map, ficha), ficha.id, (p) => chao?.cortada(la.saida, p) !== true)
+  return { cena: la.cena, ...casa, piso }
 }
