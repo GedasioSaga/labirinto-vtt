@@ -1,4 +1,4 @@
-import type { GestoDoBairro } from './gestos'
+import type { GestoDaCidade } from './gestos'
 import { contaDoGesto } from './noMapa'
 import type { CenaDaCidade } from './terreno'
 
@@ -9,7 +9,7 @@ import type { CenaDaCidade } from './terreno'
 export interface PedidoDaCidade {
   readonly numero: number
   readonly cena: CenaDaCidade
-  readonly gesto: GestoDoBairro
+  readonly gesto: GestoDaCidade
 }
 
 self.addEventListener('message', (evento: MessageEvent<PedidoDaCidade>) => {

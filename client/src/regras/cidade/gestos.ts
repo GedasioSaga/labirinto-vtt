@@ -6,9 +6,12 @@ import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import { tracarBecos, type FazerRua } from './becos'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
-import { TETO_DE_CASAS, encher, type ZonaDoGesto } from './encher'
-import { BAIRRO, GIRO, MARCAS, MODELO, MODELOS, N, X, Y } from './modelos'
-import { assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
+import { encher, type ZonaDoGesto } from './encher'
+import { fazerGestoDaRua, type GestoDaRua } from './gestosDaRua'
+import { loteDaCasa } from './casasSeguidas'
+import { BAIRRO, MARCAS, N } from './modelos'
+import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
+import { MATERIAL_DA_RUA, MATERIAL_DO_BECO, assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
 import { terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 export const ESCOLHAS_PADRAO: Readonly<EscolhasDoBairro> = { aperto: 0.8, torto: 0.35, tamanho: 0.5, becos: true, patio: true }
@@ -29,23 +32,9 @@ export type GestoDoBairro =
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
-export interface ResultadoDoGesto {
-  readonly cena: CenaDaCidade
-  /** Os Caminhos que o bairro criou. */
-  readonly ruasNovas: readonly FloorPiece[]
-  /** Os que saem do chão. */
-  readonly ruasQueSaem: readonly string[]
-  readonly nasceram: number
-  readonly sairam: number
-  readonly avisos: readonly string[]
-  /** O bairro que o gesto criou ou mexeu. */
-  readonly bairro?: number
-}
+export type GestoDaCidade = GestoDoBairro | GestoDaRua
 
-const semMudar = (cena: CenaDaCidade, ...avisos: string[]): ResultadoDoGesto => ({ cena, ruasNovas: [], ruasQueSaem: [], nasceram: 0, sairam: 0, avisos })
 const comBairro = (cena: CenaDaCidade, novo: BairroDoMapa): readonly BairroDoMapa[] => cena.bairros.map((b) => (b.id === novo.id ? novo : b))
-
-const AVISO_DO_TETO = `A cena chegou ao limite de ${TETO_DE_CASAS.toLocaleString('pt-BR')} casas. Apague algumas ou comece outra cena.`
 
 /** Bairro que terminou sem casa: só conta a rua que passa por dentro dele, não a que existe noutro canto do mapa. */
 function avisoSemCasa(cena: CenaDaCidade, bairro: BairroDoMapa): string {
@@ -64,7 +53,7 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   let proximo = cena.proximo
   const fazerRua: FazerRua = (pontos, largura, chave, beco) => {
     while (ocupados.has(`cidade-rua-${proximo}`)) proximo += 1
-    const peca = pecaDaRua(`cidade-rua-${proximo}`, pontos, largura, beco, cena.grade)
+    const peca = pecaDaRua(`cidade-rua-${proximo}`, pontos, largura, beco ? MATERIAL_DO_BECO : MATERIAL_DA_RUA, cena.grade)
     const rua = peca === null ? null : ruaDoBairro(peca, chave, bairro.id, cena.grade)
     if (peca === null || rua === null) return null
     proximo += 1
@@ -84,6 +73,7 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   return {
     cena: { ...comRuas, casas: [...ficam, ...r.casas], proximo: r.proximo },
     ruasNovas,
+    ruasTrocadas: [],
     ruasQueSaem: becosDeAntes.map((b) => b.id),
     nasceram: r.casas.length,
     sairam: cena.casas.length - ficam.length,
@@ -125,12 +115,7 @@ function encherVazios(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   const novo: BairroDoMapa = { ...bairro, vazios: [] }
   const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, novo) }
   const r = encher(base, novo, zonaDosVazios(bairro.vazios))
-  return { cena: { ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo }, ruasNovas: [], ruasQueSaem: [], nasceram: r.casas.length, sairam: 0, avisos: r.noTeto ? [AVISO_DO_TETO] : [], bairro: bairro.id }
-}
-
-const loteDaCasa = (casa: CasaLeve): LoteVazio => {
-  const [frente, fundo] = MODELOS[casa[MODELO]]
-  return [casa[X], casa[Y], casa[GIRO], frente, fundo]
+  return { ...semMudar({ ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo }, ...(r.noTeto ? [AVISO_DO_TETO] : [])), nasceram: r.casas.length, bairro: bairro.id }
 }
 
 function apagarCasas(cena: CenaDaCidade, numeros: readonly number[]): ResultadoDoGesto {
@@ -149,18 +134,25 @@ function apagarBairro(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   const saem = cena.ruas.filter((r: RuaDaCena) => r.bairro === bairro.id && r.intacta)
   const casas = cena.casas.filter((c) => c[BAIRRO] !== bairro.id)
   return {
-    cena: { ...cena, bairros: cena.bairros.filter((b) => b !== bairro), casas, ruas: cena.ruas.filter((r) => !saem.includes(r)) },
-    ruasNovas: [],
+    ...semMudar({ ...cena, bairros: cena.bairros.filter((b) => b !== bairro), casas, ruas: cena.ruas.filter((r) => !saem.includes(r)) }),
     ruasQueSaem: saem.map((r) => r.id),
-    nasceram: 0,
     sairam: cena.casas.length - casas.length,
-    avisos: [],
   }
 }
 
-export function fazerGesto(cena: CenaDaCidade, gesto: GestoDoBairro): ResultadoDoGesto {
-  if (gesto.tipo === 'contornar') return contornar(cena, gesto)
-  if (gesto.tipo === 'apagarCasas') return apagarCasas(cena, gesto.casas)
+export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoDoGesto {
+  switch (gesto.tipo) {
+    case 'contornar': return contornar(cena, gesto)
+    case 'apagarCasas': return apagarCasas(cena, gesto.casas)
+    case 'puxarRua':
+    case 'mudarRua':
+    case 'apagarRua':
+    case 'ruasMudaram': return fazerGestoDaRua(cena, gesto)
+    default: return noBairro(cena, gesto)
+  }
+}
+
+function noBairro(cena: CenaDaCidade, gesto: Exclude<GestoDoBairro, { tipo: 'contornar' | 'apagarCasas' }>): ResultadoDoGesto {
   const bairro = cena.bairros.find((b) => b.id === gesto.bairro)
   if (bairro === undefined) return semMudar(cena)
   switch (gesto.tipo) {

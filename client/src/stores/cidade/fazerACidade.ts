@@ -6,15 +6,16 @@
  */
 import { cenaDoMapa, contaDoGesto, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
-import type { GestoDoBairro } from '../../regras/cidade/gestos'
+import type { GestoDaCidade } from '../../regras/cidade/gestos'
 import type { MapData } from '../../types/map'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
+import { ONDA_DO_GESTO_MS, marcarOnda } from './onda'
 
 interface Pedido {
-  readonly gesto: GestoDoBairro
+  readonly gesto: GestoDaCidade
   readonly como: ComoFazer
   /** A cena em que o gesto nasceu. */
   readonly cena: string
@@ -110,56 +111,83 @@ function andar(): void {
 
 function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
   const { map, porACidade } = useMapStore.getState()
+  if (pedido.como.vale?.() === false) {
+    acabar(pedido)
+    andar()
+    return
+  }
   if (map.id !== pedido.cena) avisarDaCenaTrocada()
   else if (mudou(map, pedido.base)) {
     mandar(pedido)
     return
   } else {
+    const { onda } = pedido.como
+    marcarOnda(onda === undefined || resposta.igual ? null : { ...onda, dura: ONDA_DO_GESTO_MS })
     const aplicou = porACidade(resposta, pedido.como)
-    if (aplicou || resposta.igual) contar(pedido, resposta)
+    if (aplicou || resposta.igual) contar(pedido, resposta, quantasAbertas(map) - quantasAbertas(useMapStore.getState().map))
   }
   acabar(pedido)
   andar()
 }
 
+const quantasAbertas = (map: MapData): number => map.cidade?.abertas?.length ?? 0
+
 const casas = (n: number): string => (n === 1 ? '1 casa' : `${n.toLocaleString('pt-BR')} casas`)
 
 /** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
-function contarPatios(ligou: boolean, patios: number): string {
-  if (!ligou) return 'Pátio desligado: o espaço vira pomar.'
+function contarPatios(ligou: boolean, patios: number, antes: number): string {
+  if (!ligou && antes === 0) return 'Pátio desligado. Este bairro não tinha nenhum.'
+  if (!ligou) return antes === 1 ? '1 pátio virou pomar.' : `${antes} pátios viraram pomar.`
   if (patios === 0) return 'Pátio ligado, mas não sobra espaço neste bairro. Deixe as casas mais espaçadas para ele aparecer.'
   return patios === 1 ? '1 pátio apareceu.' : `${patios} pátios apareceram.`
 }
 
-function textoDoGesto(gesto: GestoDoBairro, { nasceram, sairam, patios, igual }: RespostaDaCidade): string {
+/** O que a rua fez com as casas. */
+function contarNaRua({ nasceram, sairam }: RespostaDaCidade): string {
+  if (sairam === 0) return nasceram === 0 ? 'Feito. Nenhuma casa mudou.' : `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
+  const abriram = `${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço`
+  return nasceram === 0 ? `${abriram}. O resto ficou no lugar.` : `${abriram} e ${nasceram.toLocaleString('pt-BR')} ${nasceram === 1 ? 'nasceu' : 'nasceram'} na beira. O resto ficou no lugar.`
+}
+
+function textoDoGesto(gesto: GestoDaCidade, resposta: RespostaDaCidade, abertasQueSairam: number): string {
+  const { nasceram, sairam, patios, patiosDeAntes = 0, igual } = resposta
   if (igual) return ''
   switch (gesto.tipo) {
     case 'contornar':
     case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
-    case 'sortear': return 'Sorteio novo: os lotes vazios ficaram.'
+    case 'sortear': return 'Sorteio novo: as casas abertas e os lotes vazios ficaram.'
     case 'apagarCasas': return sairam === 1 ? 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.' : `${casas(sairam)} apagadas. Os lotes ficam vazios até você encher os vazios do bairro.`
-    case 'apagarBairro': return 'Bairro apagado.'
-    case 'escolhas': return gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios)
+    case 'apagarBairro': return abertasQueSairam === 0 ? 'Bairro apagado.' : `Bairro apagado, com ${abertasQueSairam === 1 ? 'uma casa aberta' : `${abertasQueSairam} casas abertas`}. Ctrl+Z traz tudo de volta.`
+    case 'puxarRua':
+    case 'ruasMudaram':
+    case 'mudarRua': return contarNaRua(resposta)
+    case 'apagarRua': return 'Rua apagada.'
+    case 'escolhas': return gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
     case 'paleta': return ''
   }
 }
 
-function contar({ gesto }: Pedido, resposta: RespostaDaCidade): void {
+function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam: number): void {
   const { escolher, dizer } = useFerramentaDoBairro.getState()
   if (!resposta.igual) {
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
-    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro') escolher(null)
+    if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
+    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua') escolher(null)
   }
-  dizer(textoDoGesto(gesto, resposta))
+  dizer(textoDoGesto(gesto, resposta, abertasQueSairam))
   for (const aviso of resposta.avisos) useToastStore.getState().push('info', aviso, undefined, { chave: `cidade-${gesto.tipo}` })
 }
 
 export interface ComoFazer extends ComoGuardar {
   /** A resposta entrou, ou o gesto não vale mais: quem marcou algo na tela para esperar por ela limpa. */
   readonly aoAcabar?: () => void
+  /** De onde o que mudou se abre na tela, em casas da grade da cidade. */
+  readonly onda?: { readonly x: number; readonly y: number }
+  /** Perguntado quando a resposta chega: `false` = o que a pediu mudou nesse meio tempo, e ela não entra. */
+  readonly vale?: () => boolean
 }
 
-export function fazerNaCidade(gesto: GestoDoBairro, como: ComoFazer = {}): void {
+export function fazerNaCidade(gesto: GestoDaCidade, como: ComoFazer = {}): void {
   const { map } = useMapStore.getState()
   if (como.juntar !== undefined) {
     // O arrasto de uma régua: só o último pedido dela vale. A conta que já corre ficou velha, e a resposta não acha dono.
