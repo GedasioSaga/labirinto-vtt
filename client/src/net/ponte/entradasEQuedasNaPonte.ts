@@ -18,6 +18,9 @@ import { DROP_ANNOUNCE_DELAY_MS, VISTOS_DEBOUNCE_MS } from './limitesDaPonte'
 import { accountJoinText, dropText, namedJoinText, namedTakenText, noTokenText } from './textosDaPonte'
 import type { HostBridgeDeps } from './tiposDaPonte'
 
+/** A ficha que o jogador tinha e que o mestre apagou ou desfez: no aviso, no lugar do nome. */
+const FICHA_QUE_SAIU = 'uma ficha que saiu do mapa'
+
 /**
  * O que as entradas e as quedas leem da ponte. A sessão (`let` do
  * `createHostBridge`) entra como `lerSessao`; as quedas pendentes e o timer
@@ -87,18 +90,16 @@ export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
     )
   }
 
-  /** CONTAS: "Ana entrou com a conta e recebeu Lírio" — as fichas dos personagens que o mestre deu à conta. */
-  const announceAccountJoin = (entrou: ContaEntrou) => {
-    const w = world()
-    const names = entrou.tokenIds.map((tokenId) => [w.open, ...w.background].flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)?.name ?? tokenId)
-    pushJoinToast(accountJoinText(entrou.nome, names))
-  }
-
-  /** O nome de cada token, em qualquer cena; token que sumiu fica com o id. */
+  /** O nome de cada token, em qualquer cena. O id do que não está mais em nenhuma não diz nada a ninguém. */
   const tokenNamesOf = (tokenIds: readonly string[]): string[] => {
     const w = world()
     const tokens = [w.open, ...w.background].flatMap((scene) => scene.map.tokens)
-    return tokenIds.map((tokenId) => tokens.find((t) => t.id === tokenId)?.name ?? tokenId)
+    return tokenIds.map((tokenId) => tokens.find((t) => t.id === tokenId)?.name ?? FICHA_QUE_SAIU)
+  }
+
+  /** CONTAS: "Ana entrou com a conta e recebeu Lírio" — as fichas dos personagens que o mestre deu à conta. */
+  const announceAccountJoin = (entrou: ContaEntrou) => {
+    pushJoinToast(accountJoinText(entrou.nome, tokenNamesOf(entrou.tokenIds)))
   }
 
   /** MUNDO DO LIVRO: "beto entrou com Bruno Ferrolho" — como a conta, pelo nome digitado. */
@@ -176,9 +177,7 @@ export function criarEntradasEQuedasNaPonte(ctx: ContextoDasEntradas) {
    * uma mesa inteira voltando se juntam numa caixa só.
    */
   const announceReclaim = (reclaimed: ReclaimedSeat) => {
-    const w = world()
-    const names = reclaimed.tokenIds.map((tokenId) => [w.open, ...w.background].flatMap((scene) => scene.map.tokens).find((t) => t.id === tokenId)?.name ?? tokenId)
-    pushJoinToast(reclaimText(reclaimed.name, names), {
+    pushJoinToast(reclaimText(reclaimed.name, tokenNamesOf(reclaimed.tokenIds)), {
       grupo: 'Mesa retomada',
       actions: [{ label: 'Desfazer', run: () => undoReclaim(reclaimed.playerId) }],
     })

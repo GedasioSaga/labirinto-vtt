@@ -179,13 +179,14 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
 
   switch (layer) {
     case 'floor':
+      // O tamanho entra nos dois modos: o chão é recortado na borda do mapa (`mapFloorClip`).
       return rasterMode
         ? ['raster', map.floor, map.lines, map.markers, map.floorStyle, hidden, map.width, map.height, map.grid]
-        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas]
+        : ['vetor', floorHidden, floorHidden ? null : map.floor, map.floorStyle, map.bordas, map.width, map.height, map.grid]
     case 'gridMask':
       // Lê os polígonos do chão, que o `floorStyle` também molda (amostragem). Da opacidade de Salas e de Chão, só
       // se é 0%: entre 1% e 100% a silhueta é a mesma, e arrastar o slider não a refaz.
-      return [rasterMode, hidden, map.regions, map.walls, rasterMode || floorHidden ? null : map.floor, map.floorStyle, camadas.aparece('salas'), camadas.aparece('chao')]
+      return [rasterMode, hidden, map.regions, map.walls, rasterMode || floorHidden ? null : map.floor, map.floorStyle, camadas.aparece('salas'), camadas.aparece('chao'), map.width, map.height, map.grid]
     case 'floorSelection': {
       const floorId = selectedId('floor')
       const piece = floorId !== null && !floorHidden ? (map.floor.find((p) => p.id === floorId) ?? null) : null

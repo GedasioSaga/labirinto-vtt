@@ -105,7 +105,7 @@ export const TIPOS_NA_TELA: readonly TipoNaTela[] = [
     ', ',
     { tipo: 'bandeira', chave: 'repete', rotulo: 'O mesmo derrubado de novo conta', sim: 'o mesmo duas vezes conta duas', nao: 'o mesmo conta uma vez só' },
   ]),
-  tipo('caiu', 'Quem usa caiu', 'Overload que só abre na queda', ['Quem usa cair a 0 de vida, ', { tipo: 'bandeira', chave: 'depois', rotulo: 'Até quando abre', sim: 'e segue aberta se ele levantar', nao: 'só na hora da queda' }]),
+  tipo('caiu', 'Quem usa caiu', 'Só abre na hora da queda', ['Quem usa cair a 0 de vida, ', { tipo: 'bandeira', chave: 'depois', rotulo: 'Até quando abre', sim: 'e segue aberta se ele levantar', nao: 'só na hora da queda' }]),
   tipo('rodada', 'Rodada', 'A partir da rodada 3', [{ tipo: 'bandeira', chave: 'ate', rotulo: 'A partir de ou até', sim: 'Até a', nao: 'A partir da' }, ' rodada ', num('n', 'Rodada', 1, RODADA_DO_REQUISITO_MAX, 3)]),
   tipo('depoisDe', 'Logo depois de outra', 'Logo depois de Investida', ['Logo depois de usar ', ref('cartao', 'Técnica', 'tecnica')]),
   tipo('jaUsada', 'Outra já usada', 'Depois de usar Grito na batalha', [ref('cartao', 'Técnica', 'tecnica'), ' já usada nesta batalha']),
