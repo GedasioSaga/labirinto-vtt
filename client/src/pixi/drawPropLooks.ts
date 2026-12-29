@@ -50,7 +50,7 @@ export interface PropLooksRenderer {
    * Redesenha rótulos e imagens dos objetos recebidos; o que saiu da lista sai
    * da tela. `imagemDaMesa` diz de onde vem a imagem do ITEM NO CHÃO (a URL da
    * sala no jogador, a ponte de arquivos na janela de teste); sem ele, o item
-   * no chão fica só no toque, sem desenho. `lugarDaImagem`: o nó da imagem do mestre de um tapete, embaixo dos móveis.
+   * no chão fica só no toque, sem desenho. `lugarDaImagem`: o nó da imagem do mestre logo acima da peça dela, no meio dos móveis.
    */
   draw: (images: Container, labels: Container, props: readonly Prop[], grid: number, cameraScale: number, imagemDaMesa?: ResolverDeImagem, lugarDaImagem?: LugarDaImagem) => PropLooksCount
   /** Só o zoom mudou: reescala e mostra/esconde os rótulos, sem refazer nada. */
@@ -243,8 +243,8 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
 
   /**
    * PINTURA COM A IMAGEM DO MESTRE (28/11/2026): a referência `midia:<id>` resolvida pela tela (a URL da sala
-   * no jogador, como os retratos), recortada na janela da moldura. Sem o resolvedor, só o desenho da moldura. A do tapete vai no lugar
-   * dela, embaixo da sombra e dos móveis (`lugarDaImagem`, de `sombra/moveisComTapete.ts`).
+   * no jogador, como os retratos), recortada na janela da moldura. Sem o resolvedor, só o desenho da moldura. Ela vai logo acima da
+   * peça, no meio dos móveis (`lugarDaImagem`, de `sombra/moveisComTapete.ts`): o que está por cima da peça a cobre, como no editor.
    */
   function drawPinturas(container: Container, props: readonly Prop[], imagemDaMesa: ResolverDeImagem | undefined, lugarDaImagem: LugarDaImagem | undefined): number {
     const wanted = new Map<string, { prop: Prop; url: string }>()

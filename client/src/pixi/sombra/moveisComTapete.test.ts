@@ -8,8 +8,9 @@ import type { Prop, TipoMobilia } from '../../types/map'
 import { criarMoveisComTapete } from './moveisComTapete'
 
 /*
- * A IMAGEM DO MESTRE NO TAPETE, NA TELA DA JOGADORA (29/12/2026). O desenho pinta a si mesmo e depois os filhos, na ordem deles: a mesa
- * posta no tapete tem de sair por último, e a imagem, logo acima do pano.
+ * A IMAGEM DO MESTRE NO TAPETE E NA BANDEIRA, NA TELA DA JOGADORA (29/12/2026). O desenho pinta a si mesmo e depois os filhos, na ordem
+ * deles. A imagem fica logo acima da peça dela, como no editor: o que a lista põe depois (a mancha de sangue no tapete, a mesa na
+ * frente da bandeira) sai por cima.
  */
 
 const GRADE = 40
@@ -20,31 +21,42 @@ function comImagem(tipo: 'tapeteComBarra' | 'bandeiraComprida'): Prop {
   return trocarPintura({ ...createEmptyMap('m', 'Sala', 800, 800, GRADE), props: [peca(tipo)] }, tipo, { versao: 'imagemSua', imagem: IMAGEM }).props[0]
 }
 
-describe('a imagem do tapete na tela da jogadora', () => {
+/** Tudo o que sai no nó, de baixo para cima: as peças de cada desenho e as imagens (`imagem de X`). */
+function deBaixoParaCima(no: Graphics, pintado: ReadonlyMap<Container, readonly string[]>, imagemDe: ReadonlyMap<Container | null, string>): string[] {
+  return [no, ...no.children].flatMap((filho) => pintado.get(filho) ?? [imagemDe.get(filho) ?? filho.label])
+}
+
+describe('a imagem do tapete e da bandeira na tela da jogadora', () => {
   afterEach(() => definirSombrasDaCena(undefined))
 
-  it('fica acima do tapete e abaixo da sombra e da mesa; a da bandeira vai no nó de sempre, e sem imagem o lugar some', () => {
-    definirSombrasDaCena({ ...SOMBRAS_PADRAO, ligado: true })
-    const noTapete = new Container({ label: 'sombraNoTapete' })
-    const doMeio = criarMoveisComTapete({ noTapete })
-    const no = new Graphics({ label: 'tapete' })
-    const pintado = new Map<string, string[]>()
-    const pintar = (desenho: Graphics, itens: readonly Prop[]): number => {
-      pintado.set(desenho.label, itens.map((p) => p.id))
-      return itens.length
+  it('fica logo acima da peça dela: o sangue, a placa e a mesa que vêm depois saem por cima, com e sem sombra; sem imagem o lugar some', () => {
+    const [tapete, bandeira, sangue, placa, mesa] = [comImagem('tapeteComBarra'), comImagem('bandeiraComprida'), peca('sangueNoChao'), peca('placaDePressao'), peca('mesa')]
+    const alcapao = peca('alcapao')
+    for (const comSombra of [true, false]) {
+      definirSombrasDaCena({ ...SOMBRAS_PADRAO, ligado: comSombra })
+      const noTapete = new Container({ label: 'sombra' })
+      const doMeio = criarMoveisComTapete({ noTapete })
+      const no = new Graphics()
+      const pintado = new Map<Container, string[]>()
+      const pintar = (desenho: Graphics, itens: readonly Prop[]): number => {
+        pintado.set(desenho, itens.map((p) => p.id))
+        return itens.length
+      }
+      const naTela = (): string[] => deBaixoParaCima(no, pintado, new Map(['tapeteComBarra', 'bandeiraComprida'].map((id) => [doMeio.lugarDaImagem(id), `imagem de ${id}`])))
+      const sombra = comSombra ? ['sombra'] : []
+
+      // Duas vezes: na segunda, os nós já existem e a ordem tem de ser a mesma.
+      for (let vez = 0; vez < 2; vez += 1) {
+        expect(doMeio.moveis(no, [bandeira, alcapao, tapete, sangue, placa, mesa], pintar)).toBe(6)
+        expect(naTela()).toEqual(['alcapao', 'tapeteComBarra', 'imagem de tapeteComBarra', 'sangueNoChao', 'placaDePressao', ...sombra, 'bandeiraComprida', 'imagem de bandeiraComprida', 'mesa'])
+      }
+
+      // O mestre tira a bandeira e volta ao tapete com emblema: os lugares das imagens saem, e a ordem do resto não muda.
+      doMeio.moveis(no, [peca('tapeteComBarra'), sangue, mesa], pintar)
+      expect(naTela()).toEqual(comSombra ? ['tapeteComBarra', 'sangueNoChao', 'sombra', 'mesa'] : ['tapeteComBarra', 'sangueNoChao', 'mesa'])
+      expect(doMeio.lugarDaImagem('tapeteComBarra')).toBeNull()
+      doMeio.destruir()
+      expect(no.children).toEqual([])
     }
-    const [tapete, bandeira, mesa] = [comImagem('tapeteComBarra'), comImagem('bandeiraComprida'), peca('mesa')]
-
-    expect(doMeio.moveis(no, [mesa, tapete, bandeira], pintar)).toBe(3)
-    expect([...pintado]).toEqual([['tapete', ['tapeteComBarra']], ['moveisSobreOTapete', ['mesa', 'bandeiraComprida']]])
-    expect(no.children.map((filho) => filho.label)).toEqual(['imagensDosTapetes', 'sombraNoTapete', 'moveisSobreOTapete'])
-    expect(doMeio.lugarDaImagem('tapeteComBarra')).toBe(no.children[0])
-    expect(doMeio.lugarDaImagem('bandeiraComprida')).toBeNull()
-
-    // O mestre volta ao tapete com emblema: o lugar da imagem sai, e a ordem do resto não muda.
-    doMeio.moveis(no, [mesa, peca('tapeteComBarra')], pintar)
-    expect(no.children.map((filho) => filho.label)).toEqual(['sombraNoTapete', 'moveisSobreOTapete'])
-    expect(doMeio.lugarDaImagem('tapeteComBarra')).toBeNull()
-    doMeio.destruir()
   })
 })
