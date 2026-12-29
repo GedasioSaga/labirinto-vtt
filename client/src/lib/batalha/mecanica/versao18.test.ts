@@ -1,5 +1,5 @@
 /**
- * A MECÂNICA 18 (28/12/2026): a peça "De pé" e os dois modelos do Overload que só abre na queda ou por derrubados. A leitura é
+ * A MECÂNICA 18 (28/12/2026): a peça "De pé" e os modelos que só abrem na queda ou por derrubados, como Overload ou não. A leitura é
  * estrita; a técnica sem a peça grava na versão de antes; o requisito novo vem com o modelo sem repetir o que já havia.
  */
 import { describe, expect, it } from 'vitest'
@@ -9,7 +9,7 @@ import { novoCartao } from '../../personagem'
 import { SISTEMA_DO_TESTE, ze } from '../../treino/fichasDeTreino.testkit'
 import { lerRequisitos } from '../requisitos/ler'
 import { lerMecanica } from './modelo'
-import { guardarMecanica, mecanicaDoModelo, problemaDaMecanica } from './modelos'
+import { guardarMecanica, mecanicaDoModelo, problemaDaMecanica, trocarUso } from './modelos'
 import { mecanicaDoModeloDaQueda, MODELOS_DA_QUEDA } from './modelosDaQueda'
 import { PECA_DE_PARTIDA } from './pecas'
 
@@ -52,7 +52,13 @@ describe('a mecânica 18', () => {
     expect(Object.entries(tortas).filter(([, valor]) => lerMecanica(valor).tipo !== 'invalida').map(([nome]) => nome)).toEqual([])
   })
 
-  it('os dois modelos valem no editor e trazem o "Só abre quando" uma vez só, sem apagar o requisito que já havia', () => {
+  it('sem Overload, a Passiva é recusada com o porquê, e as outras Ações passam', () => {
+    const segunda = mecanicaDoModeloDaQueda('segundaChance', SISTEMA_DO_TESTE)
+    expect([segunda.limite, problemaDaMecanica(trocarUso(segunda, 'passiva'))]).toEqual([{ usosPorBatalha: 1 }, expect.stringContaining('a batalha pergunta se a pessoa ativa')])
+    expect((['ativa', 'reacao', 'ativaOuReacao', 'manter'] as const).map((uso) => problemaDaMecanica(trocarUso(segunda, uso)))).toEqual([null, null, null, null])
+  })
+
+  it('os modelos valem no editor e trazem o "Só abre quando" uma vez só, sem apagar o requisito que já havia', () => {
     const dono = ze(40)
     for (const { id, requisitos } of MODELOS_DA_QUEDA) {
       const mecanica = mecanicaDoModeloDaQueda(id, SISTEMA_DO_TESTE)

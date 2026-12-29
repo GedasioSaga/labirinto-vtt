@@ -133,7 +133,7 @@ export function PecaDePe({ peca, mecanica, aoMudar, arredores }: PropsDaPeca<'de
       {comForma && <Nota>A Transformação desta habilidade liga junto e dura estes mesmos turnos.</Nota>}
       <Campo rotulo="Para ativar">
         <Condicoes quando="para ativar" valor={peca.entrada} aCadaTurno={false} atributos={atributos} onChange={(entrada) => aoMudar({ ...peca, entrada })} />
-        <Nota>O SP para ativar é o Custo da habilidade. Se o dado falhar, o custo não volta e ele cai.</Nota>
+        <Nota>O SP para ativar é o Custo da habilidade; na queda, a Ação não conta. Se o dado falhar, o custo não volta e ele cai.</Nota>
       </Campo>
       <Campo rotulo="A cada turno, para seguir de pé">
         <Condicoes quando="a cada turno" valor={peca.cadaTurno} aCadaTurno atributos={atributos} onChange={(cadaTurno) => aoMudar({ ...peca, cadaTurno })} />

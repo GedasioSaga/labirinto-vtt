@@ -7,6 +7,7 @@ import { bonusDaBatalhaNaCena } from '../../../lib/batalha/passivaEnquanto'
 import { combateVazio, CONTRAS_MAX, DANO_MAX, type AlvoDoGolpe, type CombateDoPersonagem, type ContraAtaque, type GolpeDaBatalha, type PedidoDeAcao, type SaidaDaReacao, type SaidaDaTecnica, type TesteNaTela, type TrechoDaFicha } from '../../../lib/batalha/combate'
 import { efeitosDoLote, efeitosDosTestes } from '../../../lib/batalha/efeitoDoTeste'
 import { NOME_DA_MARCA, criarMarca, golpeComOAlvo, marcaDoToken, type AcertoNaMarca } from '../../../lib/batalha/marca'
+import { comODePeNaVez } from '../../../lib/batalha/queda'
 import { comSeloNovo, selosDoToken } from '../../../lib/batalha/selos'
 import { motivoDeQuemReage, saidasTiradasDeQuemReage } from '../../../regras/batalha/reacao'
 import { comOBonusDosAcumuladores } from '../../../lib/batalha/acumuladorNaBatalha'
@@ -255,6 +256,12 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
         partes.push(...cansado.partes)
         novos = cansado.turnos
       }
+    }
+    // A peça "De pé" na técnica que reage: o selo entra antes do dano e segura a queda que este mesmo golpe trouxer.
+    const dePe = comODePeNaVez(novos, { tokenId: reageTokenId, personagemId }, cartaoDaReacao, feita.alvo.tecnica?.nome ?? cartaoDaReacao.nome)
+    if (dePe !== null) {
+      partes.push({ tipo: 'selo', seloId: dePe.seloId, antes: null })
+      novos = dePe.turnos
     }
     const { alvo: depois } = feita
     let golpeFeito = feita.golpe
