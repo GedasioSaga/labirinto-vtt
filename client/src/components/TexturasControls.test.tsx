@@ -246,7 +246,8 @@ describe('TexturasControls', () => {
       tecla(radios('Textura')[indice('Pisos de cerâmica')], 'ArrowLeft')
       expect(useMapStore.getState().texturaEscolhida).toBe('concreto')
       // Os pisos da arte nova (22/12/2026) entram depois do parente de cada um: as cavernas e as lajes, entre a pedra e a base.
-      for (const id of ['caverna-de-lascas', 'caverna-lisa', 'blocos-misturados', 'lajeado-miudo', 'laje-de-quina-clara', 'laje-gasta']) {
+      // Depois das cavernas, os do subsolo (29/12/2026).
+      for (const id of ['tunel-com-rodas', 'caverna-umida', 'caverna-com-cristais', 'caverna-de-lascas', 'caverna-lisa', 'blocos-misturados', 'lajeado-miudo', 'laje-de-quina-clara', 'laje-gasta']) {
         tecla(radios('Textura').find((r) => r.getAttribute('aria-checked') === 'true'), 'ArrowLeft')
         expect(useMapStore.getState().texturaEscolhida).toBe(id)
       }

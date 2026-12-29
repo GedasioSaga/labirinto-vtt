@@ -181,7 +181,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
         crypto.randomUUID(),
       ]
       const result = buildRoomFromDraft(crypto.randomUUID(), wallIds, ctx.gesto.roomDraftStart, end, roomFillColor, regionFillPattern)
-      ctx.addRoomWithNesting(result)
+      ctx.addRoomWithNesting(result, ctx.vizinhasDaForma(result.region.points, event))
       // A3 — a Sala nova já nasce selecionada e pede o nome sobre ela
       // mesma (o mesmo campo do duplo clique), com o texto selecionado.
       // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
@@ -245,7 +245,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
         roomFillColor,
         regionFillPattern,
       )
-      ctx.addRoomWithNesting(result)
+      ctx.addRoomWithNesting(result, ctx.vizinhasDaForma(result.region.points, event))
       // Caça 12/11 (E7, decisão 15): nada é selecionado ao pôr; o painel fica na ferramenta.
       ctx.onRoomCreatedRef.current?.(result.region.id)
       if (result.region.room) ctx.openNameEditor({ kind: 'room', regionId: result.region.id, value: result.region.room.name })
@@ -378,6 +378,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       useMapStore.getState().reparentAfterMoveLive(ctx.gesto.roomCornerDragSnapshot, [ctx.gesto.resizingRoomId])
       useMapStore.getState().plantaNoTamanhoNovoLive(ctx.gesto.roomCornerDragSnapshot, ctx.gesto.resizingRoomId)
     }
+    ctx.assentarQuemChega()
     useMapStore.getState().commitDragHistory(ctx.gesto.roomCornerDragSnapshot)
   }
   ctx.fecharArrastoDePonta()
@@ -482,7 +483,13 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
     const rect: AreaRect = { x1: ctx.gesto.areaMarqueeStart.x, y1: ctx.gesto.areaMarqueeStart.y, x2: worldPoint.x, y2: worldPoint.y }
     const gesture = classifyMarqueeGesture(rect, ctx.camera.scale, event.shiftKey)
     const store = useMapStore.getState()
-    if (gesture === 'click' && ctx.gesto.areaMarqueeClickItem !== null) {
+    if (gesture === 'click' && ctx.gesto.casaNoClique) {
+      // A casa é escolha exclusiva, como o papel e o pino: o resto solta.
+      if (store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
+      if (store.selectedPinId !== null) store.setSelectedPin(null)
+      if (store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
+      ctx.gestoDoBairro.escolherNaSeta(ctx.gesto.areaMarqueeStart)
+    } else if (gesture === 'click' && ctx.gesto.areaMarqueeClickItem !== null) {
       const item = ctx.gesto.areaMarqueeClickItem
       if (event.shiftKey) store.alternarNaSelecao(item)
       else store.setSelection(ctx.selectionOnClick(store.map, item))
@@ -493,6 +500,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
     } else {
       // Só o piso em edição: o laço não leva o que está no mesmo lugar em outro piso.
+      if (gesture !== 'add') ctx.gestoDoBairro.soltarEscolhido()
       const encontrados = selecaoDoLacoNoPiso(store.map, store.pisoAtivo, rect, ctx.pinosNoToque(store.map))
       if (gesture === 'add') store.somarNaSelecao(encontrados)
       else store.setSelection(selectionFromItems(encontrados))
@@ -567,6 +575,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   ctx.gesto.resizingPropSnapshot = null
   ctx.gesto.areaMarqueeStart = null
   ctx.gesto.areaMarqueeClickItem = null
+  ctx.gesto.casaNoClique = false
   ctx.gesto.ctrlTokenPress = null
   ctx.gesto.areaSelectionDragBefore = null
   ctx.gesto.tokenDragSnapshot = null

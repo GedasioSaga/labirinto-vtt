@@ -44,4 +44,36 @@ O que saiu delas:
 Burano e Birgu foram vistas com o desenho já pronto, para conferir. Batem com ele: a vila enche a ilha até a beira, e a
 muralha acompanha a costa com um caminho entre ela e o mar.
 
+## Cidade moderna e sci-fi
+
+| Foto | Autor | Licença |
+| --- | --- | --- |
+| [Eixample, em Barcelona, com as diagonais](https://commons.wikimedia.org/wiki/File:Eixample_aire.jpg) | Alhzeiia | CC BY-SA 2.0 |
+| [Sul de Manhattan em 1931](https://commons.wikimedia.org/wiki/File:Manhattan_1931.jpg) | autor desconhecido | domínio público |
+| [Estacionamento em Denver](https://commons.wikimedia.org/wiki/File:Flying_over_Denver_Parking_lot_%284290932798%29.jpg) | Heath Alseike | CC BY 2.0 |
+| [Trevo Jane Byrne, em Chicago](https://commons.wikimedia.org/wiki/File:Jane_M._Byrne_Interchange_4-1-22.jpg) | Sea Cow | CC BY-SA 4.0 |
+| [Bairro de casas em Padre Island](https://commons.wikimedia.org/wiki/File:An_aerial_photo_of_a_residential_neighborhood_on_Padre_Island.jpg) | Matthew T Rader | CC BY-SA 4.0 |
+| [Região metropolitana de Tóquio](https://commons.wikimedia.org/wiki/File:Aerial_View_of_Tokyo_Metropolitan_Area.jpg) | Acm23 | CC BY 4.0 |
+| [Refinaria em Ploiești](https://commons.wikimedia.org/wiki/File:Aerial_view_of_the_Petrotel_refinery,_Ploie%C8%99ti.jpg) | J Brew | CC BY-SA 2.0 |
+| [Terminal de contêineres perto de Houston](https://commons.wikimedia.org/wiki/File:Bayport_Container_Terminal_Aerial_-_Near_Houston_%2843373625235%29.jpg) | formulanone | CC BY-SA 2.0 |
+| [Estufas de Gardens by the Bay, em Singapura](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Cloud_Forest_and_Flower_Dome,_Gardens_by_the_Bay,_Singapore_-_20120503.jpg) | Dhonsky357 | CC BY 2.0 |
+| [Tóquio à noite](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Tokyo_at_night;_2017_%281%29.jpg) | MIKI Yoshihito | CC BY 2.0 |
+| [Refinaria de Moscou à noite](https://commons.wikimedia.org/wiki/File:Night_aerial_view_Moscow_refinery_%2836640828986%29.jpg) | Artem Svetlov | CC BY 2.0 |
+
+O que saiu delas:
+
+- **Grade com corte:** a malha é regular, e são as diagonais que dão nome aos lugares. Onde elas passam sobram quarteirões
+  de três pontas.
+- **O centro se conhece pela sombra:** de cima, prédio alto é um telhado pequeno com sombra comprida, e torre recuada
+  sobre base larga.
+- **Telhado plano nunca é liso:** caixa de máquina, ar-condicionado, claraboia e placa solar, cada prédio com os seus.
+- **Estacionamento é desenho:** asfalto claro, vagas pintadas em fileira e carros de poucas cores, sem encher tudo.
+- **Viaduto é mais claro que a rua:** concreto por cima de asfalto, com sombra dura de um lado só.
+- **Casa de bairro tem fundo verde:** a garagem na frente, a piscina e as árvores atrás, telhados da mesma família.
+- **Contêiner em fileira:** blocos paralelos, de cores que se repetem. Serve ao pátio da fábrica e ao bairro gasto.
+- **Vidro com costela:** é a armação branca que faz uma cúpula de vidro parecer vidro vista de cima.
+- **À noite, a rua grande é a mais quente:** as avenidas brilham em laranja e desenham a cidade; as casas são pontos fracos.
+
+O sci-fi não copia obra nenhuma: as formas saem dessas fotos e do próprio traço do programa.
+
 Os telhados, os pisos, os objetos e as plantas das casas são os do próprio programa.

@@ -1,6 +1,7 @@
 import * as mapFactory from '../lib/mapFactory'
 import { guardarDataUrl } from '../lib/midiaNoDisco'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { emFundo } from '../stores/mudancaDeFundo'
 import { trocaComAFicha } from '../stores/trocasAbertas'
 import { useMapStore } from '../stores/mapStore'
 import type { MapData, MarcaNoLugar, Token } from '../types/map'
@@ -317,7 +318,9 @@ export const hostPlayerChanges = createPlayerChanges({
   melhorarOBarco: (sceneId, transform) => (sceneId === undefined ? useMapStore.getState().mudarBarcoDoPuzzle(transform) : applyToScene(sceneId, transform)),
   // A marca vem ANTES de aplicar: o redraw das fichas roda dentro do `set` da
   // store, e é nele que o editor decide que esta ficha desliza (lib/movimentoRemoto.ts).
-  emVoltaDoPasso: comMovimentoRemoto,
+  // De fundo (B31): o mapa do mestre recebe o passo na hora, e só os painéis se repartem entre os quadros. Num bloco só, o
+  // telhado que abre com o passo perdia os primeiros quadros dele.
+  emVoltaDoPasso: (tokenId, aplicar, caminho) => emFundo(() => comMovimentoRemoto(tokenId, aplicar, caminho)),
   emVoltaDoEmpurrao: comEmpurraoRemoto,
   emVoltaDaTroca: (sceneId, aplicar) => trocaComAFicha(useAdventureStore.getState, sceneId, aplicar),
 })

@@ -1,5 +1,5 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
-import type { ParedeEncostada, PontaEncostada } from '../../../lib/encostarParede'
+import type { ParedeEncostada, PontaEncostada, PontaQueCresce } from '../../../lib/encostarParede'
 import type { CloneableEntity } from '../../../lib/entityClone'
 import type { FloorShapeKind } from '../../../lib/floorTool'
 import type { HoverHit } from '../../../lib/hoverHitTest'
@@ -68,7 +68,7 @@ export interface ContextoDoPonteiro {
   readonly acrescentarAoCaminho: (ponto: Point) => void
   readonly activateLaserKey: () => void
   readonly addPathPoint: (worldPoint: Point, event: GuideKeys) => void
-  readonly addRoomWithNesting: (draft: { region: Region; walls: Wall[]; }) => void
+  readonly addRoomWithNesting: (draft: { region: Region; walls: Wall[]; }, vizinhas?: readonly PontaQueCresce[]) => void
   readonly alcasDaSelecao: ContextoDasAlcas
   /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
   readonly gesto: EstadoDoGesto
@@ -110,6 +110,7 @@ export interface ContextoDoPonteiro {
   readonly eSegundoToqueNoMesmoPonto: (x: number, y: number) => boolean
   readonly fazTracadoPontoAPonto: (tool: DrawingTool) => boolean
   readonly fecharArrastoDePonta: () => void
+  readonly assentarQuemChega: () => void
   readonly fecharTracadoPontoAPonto: (tool: DrawingTool) => boolean
   readonly finishCorridor: (forma?: FloorShapeKind) => void
   readonly floorDraftFromDrag: (start: Point, rawEnd: Point, shiftKey: boolean, altKey: boolean) => { end: Point; piece: FloorPiece | null; dimension: { tool: "rect" | "room"; start: Point; end: Point; } | { tool: "ellipse"; center: Point; end: Point; } | { tool: "polygon-room"; center: Point; end: Point; sides: number; }; } | null
@@ -193,6 +194,7 @@ export interface ContextoDoPonteiro {
   readonly startWallGuideDrag: (wallId: string, pointer: Point) => BodyGuideDrag | null
   readonly strokeDraftEnd: (start: Point, worldPoint: Point, event: GuideKeys) => DraftEnd
   readonly pontaEncostada: (paredeId: string, oposta: Point, ponta: Point) => PontaEncostada
+  readonly vizinhasDaForma: (pontos: readonly Point[], event: GuideKeys) => PontaQueCresce[]
   readonly tracoDaParede: (start: Point, worldPoint: Point, event: GuideKeys) => ParedeEncostada & { readonly guides: SmartGuide[] }
   readonly tipoQueOCliquePoe: () => TipoMobilia | null
   readonly tokenComMenuEm: (ponto: { x: number; y: number; }) => Token | null

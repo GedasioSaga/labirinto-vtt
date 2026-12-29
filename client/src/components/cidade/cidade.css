@@ -117,9 +117,14 @@
   font-size: 12px;
 }
 
+/* Preso no pé da página: o cartão do bairro é mais alto que a tela, e o Apagar ficava fora dela. */
 .lb-cidade-fim {
-  margin-top: 2px;
-  padding-top: 13px;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 2px 0 0;
+  padding: 13px 0 12px;
+  background: var(--lb-gr-cartao);
   border-top: 1px solid var(--lb-color-line);
 }
 

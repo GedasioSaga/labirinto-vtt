@@ -1,6 +1,6 @@
 // Folha de provas sem navegador: a mesma conta e o mesmo pintor da página, direto do node para PNG.
 // Rodar da raiz do repositório:
-//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> [murada|costeira|arquipelago] [semente[:x,y,largura,altura:nível] ...]
+//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> [murada|costeira|arquipelago|moderna|scifi] [noite] [semente[:x,y,largura,altura:nível] ...]
 // Sem sementes: 6 cidades de longe numa folha só e recortes de perto. O balanço das ondas e os barcos que navegam só
 // existem na página; aqui a água sai parada.
 const fs = require('node:fs')
@@ -19,13 +19,15 @@ async function main() {
   const trazer = (nome) => import(pathToFileURL(path.join(PASTA, nome)).href)
   const { TIPOS, tipoPeloId } = await trazer('tipos.js')
   const tipo = tipoPeloId(TIPOS.some((t) => t.id === resto[0]) ? resto.shift() : 'murada')
+  const noite = resto[0] === 'noite' && Boolean(resto.shift())
   const pedidos = resto
   const { cenaPronta } = await trazer('cenaPronta.js')
   const { cenaDoMestre, ladoEmQuadrados } = await trazer('cena.js')
-  const { abrirCasa, conferir } = await trazer('cidade.js')
+  const { abrirCasa, conferir } = await trazer(tipo.deHoje ? 'hoje/ferramentaDaFolha.js' : 'cidade.js')
+  const { escurecerDeNoite } = await trazer('hoje/noite.js')
   const { partesDaRua } = await trazer('ruas.js')
   const { aguaEm, beiraEm, campoDoEstado, PRAIA } = await trazer('agua.js')
-  const pronta = (semente, paleta) => (tipo.temAgua ? tipo.pronta(semente) : cenaPronta(semente, { paleta }))
+  const pronta = (semente, paleta) => (tipo.id !== 'murada' ? tipo.pronta(semente) : cenaPronta(semente, { paleta }))
   const pintor = pintorNoNode().criarPintor(pecas())
 
   /** Um recorte do mapa, em quadrados, num nível do pintor. */
@@ -43,6 +45,7 @@ async function main() {
         const t = performance.now()
         const azulejo = pintor.pintarAzulejo(nivel, i, j)
         ms += performance.now() - t
+        if (noite) escurecerDeNoite(azulejo, pintor.luz())
         quantos += 1
         for (let v = 0; v < LADO; v += 1) {
           const yy = j * LADO + v - oy
@@ -71,7 +74,7 @@ async function main() {
       const onde = caixa ? caixa.split(',').map(Number) : [0, 0, estado.largura, estado.altura]
       if (abrir) for (const c of estado.casas) if (c[1] > onde[0] && c[1] < onde[0] + onde[2] && c[2] > onde[1] && c[2] < onde[1] + onde[3]) estado = abrirCasa(estado, c[0]).estado
       const r = recortar(estado, onde, Number(nivel))
-      const nome = `${tipo.temAgua ? `${tipo.id}-` : ''}s${semente}-n${nivel}${caixa ? `-${onde.join('_')}` : ''}${abrir ? '-aberta' : ''}.png`
+      const nome = `${tipo.id !== 'murada' ? `${tipo.id}-` : ''}${noite ? 'noite-' : ''}s${semente}-n${nivel}${caixa ? `-${onde.join('_')}` : ''}${abrir ? '-aberta' : ''}.png`
       await gravar(r, nome)
       contar(r, nome)
     }
@@ -89,7 +92,8 @@ async function main() {
   const partes = await Promise.all(fotos.map(async (r, k) => ({
     input: await sharp(r.px, { raw: { width: r.L, height: r.A, channels: 3 } }).png().toBuffer(), left: (k % 3) * (L + 8), top: Math.floor(k / 3) * (A + 8),
   })))
-  await sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes).png().toFile(path.join(saida, `folha-6-sementes${tipo.temAgua ? `-${tipo.id}` : ''}.png`))
+  await sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes).png().toFile(path.join(saida, `folha-6-sementes${tipo.id !== 'murada' ? `-${tipo.id}` : ''}${noite ? '-noite' : ''}.png`))
+  if (tipo.deHoje) return
   for (const [nome, semente, x, y] of tipo.temAgua ? dePerto(cidades) : [['perto-1', 1, 104, 91], ['perto-4', 4, 72, 75], ['perto-6', 6, 132, 105]]) {
     const { largura, altura } = cidades[semente - 1]
     const r = recortar(cidades[semente - 1], [Math.max(0, Math.min(largura - 44, x - 22)), Math.max(0, Math.min(altura - 30, y - 15)), 44, 30], 0)

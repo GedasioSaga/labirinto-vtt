@@ -27,6 +27,7 @@ import * as cristaisEmRoseta from './cristaisEmRoseta'
 import * as cristalDeitado from './cristalDeitado'
 import * as crostaDeGelo from './crostaDeGelo'
 import * as entulhoMiudo from './entulhoMiudo'
+import * as estalactiteCaida from './estalactiteCaida'
 import * as estalagmiteDeCima from './estalagmiteDeCima'
 import * as fachoDeLuz from './fachoDeLuz'
 import * as falhaDeTerra from './falhaDeTerra'
@@ -75,6 +76,7 @@ import * as platoDeRocha from './platoDeRocha'
 import * as pocaRasa from './pocaRasa'
 import * as raizComprida from './raizComprida'
 import * as reflexoNaAgua from './reflexoNaAgua'
+import * as rochaDeCaverna from './rochaDeCaverna'
 import * as rochaRente from './rochaRente'
 import * as rochedoFacetado from './rochedoFacetado'
 import * as rochedoNevado from './rochedoNevado'
@@ -140,6 +142,8 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   pedraSubmersa,
   lascasDeRocha,
   estalagmiteDeCima,
+  rochaDeCaverna,
+  estalactiteCaida,
   pedraNevada,
   rochedoNevado,
   placaDeNeve,

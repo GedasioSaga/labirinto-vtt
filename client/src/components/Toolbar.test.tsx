@@ -106,7 +106,7 @@ const gruposDoMenu = (nome: string) =>
 const radiosDe = (nome: string, grupo: string) =>
   Array.from(menu(nome)?.querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${grupo}"] [role="radio"]`) ?? [])
 /** As partes do menu do Objeto, as mesmas da ficha da ferramenta (10/11/2026). */
-const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Tapetes, luz e enfeites', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Lanchonete e café', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Rádio e transmissão', 'Hospital e necrotério', 'Perícia e laboratório', 'Aparelhos e eletrônicos', 'Obra e canteiro', 'Ferraria e mina', 'Fábrica e usina', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
+const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Tapetes, luz e enfeites', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Lanchonete e café', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Rádio e transmissão', 'Hospital e necrotério', 'Perícia e laboratório', 'Aparelhos e eletrônicos', 'Obra e canteiro', 'Ferraria e oficina', 'Mina', 'Caverna e gruta', 'Fábrica e usina', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
 /** Os objetos do menu do Objeto, nas partes, na ordem de leitura. */
 const radiosDoObjeto = () => PARTES_DO_OBJETO.flatMap((parte) => radiosDe('Objeto', parte))
 
@@ -410,10 +410,11 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
       'Mesa de laboratório', 'Luminária articulada', 'Tanque de vidro',
       // Obra e canteiro.
       'Viga treliçada', 'Guindaste de torre',
-      // Ferraria e mina.
+      // Ferraria e oficina.
       'Fornalha de ferreiro', 'Bigorna', 'Balde de água', 'Bancada de ferramentas', 'Pedra de amolar', 'Suporte de armas', 'Fole', 'Manequim com armadura',
-      'Pilha de lingotes', 'Serra', 'Carrinho de mina', 'Trilho de mina', 'Escora de mina', 'Pilha de minério', 'Engrenagem', 'Autômato',
-      'Mostrador de relógio', 'Roda de empurrar',
+      'Pilha de lingotes', 'Serra', 'Engrenagem', 'Autômato', 'Mostrador de relógio', 'Roda de empurrar',
+      // Mina.
+      'Carrinho de mina', 'Trilho de mina', 'Escora de mina', 'Pilha de minério',
       // Fábrica e usina.
       'Caldeira a vapor', 'Painel de válvulas', 'Tubulão', 'Tubulão em pé', 'Feixe de canos', 'Chaminé industrial', 'Caldeira colossal', 'Tambor químico',
       'Guarda-corpo de aço', 'Respiro blindado', 'Bomba de pistão', 'Cadinho de fundição', 'Coluna de descarga', 'Cuba de composto', 'Destilador industrial', 'Dínamo gigante',
@@ -478,8 +479,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // Os 10 da cena do crime (28/12/2026), cada um com o seu: 516. E os 12 da delegacia (28/12/2026): 528.
     // E os 9 do transporte e os 10 aparelhos (28/12/2026), cada um com o seu: 547. E os 20 da loja e da rua (28/12/2026): 567.
     // E os 18 da casa de hoje e do hospital (28/12/2026): 585. E os 16 do laboratório e da obra (28/12/2026): 601.
-    // E os 24 da sala de rádio (29/12/2026): 625.
-    expect(new Set(desenhos).size).toBe(625)
+    // E os 24 da sala de rádio (29/12/2026): 625. E os 28 da mina e da caverna (29/12/2026): 653.
+    expect(new Set(desenhos).size).toBe(653)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

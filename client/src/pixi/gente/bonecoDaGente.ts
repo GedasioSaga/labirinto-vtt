@@ -39,6 +39,8 @@ export function degrauDoCarimbo(ladoNaTelaPx: number): number {
 export const LADO_DA_MARCA_CASAS = 1
 const TOPO_DA_MARCA = -1.4
 export const ANCORA_Y_DA_MARCA = -TOPO_DA_MARCA / LADO_DA_MARCA_CASAS
+/** O que `desenharMarca` pinta de fato nela (o círculo com o contorno e o bico), em casas do meio da ficha: o balão da fala não o tapa. */
+export const MARCA_DESENHADA_CASAS = { meiaLargura: 0.4, topo: -1.38, pe: -0.5 } as const
 const LATAO = '#f3ba66'
 const BRASA = '#e2645a'
 const TINTA_ESCURA = '#15110c'

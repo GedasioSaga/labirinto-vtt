@@ -87,6 +87,22 @@ export function cantosDoLugar({ x, y, giro, modelo }: LugarDaCasa, folga = 0): C
   return cantosDoRetangulo(x, y, giro, w, d, folga)
 }
 
+/** O contorno é visto por fora: a parede da casa segura o olhar bem em cima da linha. Em casas da grade. */
+const FOLGA_DO_CONTORNO = 0.15
+const AMOSTRAS_POR_LADO = 4
+
+/** Os pontos do mundo que dizem se a casa está à vista: um deles basta. O recorte da jogadora e a tela dela usam os mesmos. */
+export function contornoVisto(lugar: LugarDaCasa, grade: number): readonly { readonly x: number; readonly y: number }[] {
+  const cantos = cantosDoLugar(lugar, FOLGA_DO_CONTORNO)
+  return cantos.flatMap(([x, y], i) => {
+    const [fx, fy] = cantos[(i + 1) % cantos.length]
+    return Array.from({ length: AMOSTRAS_POR_LADO }, (_, k) => {
+      const t = k / AMOSTRAS_POR_LADO
+      return { x: (x + (fx - x) * t) * grade, y: (y + (fy - y) * t) * grade }
+    })
+  })
+}
+
 export const cantosDaCasa = (casa: CasaLeve, folga = 0): Cantos => cantosDoLugar(lugarDaCasa(casa), folga)
 
 interface CasaNoIndice {

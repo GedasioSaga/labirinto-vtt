@@ -27,6 +27,12 @@ export function comBairro(map: MapData, contorno: readonly Ponto[], semente: num
   return comACidade(map, contaDoGesto(cenaDoMapa(map), { tipo: 'contornar', contorno, semente, escolhas: { ...ESCOLHAS_PADRAO, ...escolhas }, paleta }))
 }
 
+/** Um mapa quadrado só de capim: é onde o campo em volta nasce. */
+export function mapaDeCapim(lado: number, grid = 64): MapData {
+  const capim: FloorPiece = { id: 'capim', shape: { kind: 'rect', cx: (lado / 2) * grid, cy: (lado / 2) * grid, w: lado * grid, h: lado * grid }, op: 'add', modifiers: {} }
+  return { ...createEmptyMap('capim', 'Capim', lado, lado, grid), floor: [comTerreno(capim, { material: 'grama-calma', larguraEmCasas: 1, borda: 0, contaComoChao: false })] }
+}
+
 /** Um bairro de 46 x 40 com duas ruas do mestre se cruzando dentro dele. */
 export function mapaDeUmBairro(semente: number, escolhas: Partial<EscolhasDoBairro> = {}, grid = 64): MapData {
   const vazio = createEmptyMap('bairro', 'Bairro', 64, 60, grid)

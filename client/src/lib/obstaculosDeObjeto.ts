@@ -12,7 +12,7 @@ import { rotatePointAround, rotationTrig } from './roomRotation'
 import { stairCenterline } from './stairCurve'
 import { circuloDaEscada } from './escadaDeBueiro'
 import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
-import { abreEFechaLigado, contornosDaPassagem } from '../regras/abreEFecha/estado'
+import { abreEFechaLigado, contornosDaPassagem, passagemMacica } from '../regras/abreEFecha/estado'
 import { palavrasDaPassagem } from '../regras/abreEFecha/textos'
 import { maoAlcancaPeca } from '../regras/maoNaPeca'
 
@@ -189,18 +189,25 @@ export function lerBarraPassagem(prop: Prop): Prop {
 
 /**
  * TAPA A VISÃO (construções, 12/11/2026, decisão do mestre: "Deve ter a opção de que sim e de que não"). Só a
- * construção (`lib/mobilia/construcoes.ts`) pode tapar; para as outras a chave nem aparece. A forma é a MESMA da
- * colisão (`contornoDoObjeto`: caixa girada ou polígono da elipse, pegada sólida, menor lado), e mesmo a
- * construção que não barra a passagem pode tapar (o mestre liga as duas chaves como quiser).
+ * construção (`lib/mobilia/construcoes.ts`) e a peça maciça que abre e fecha (o portão de rocha, 29/12/2026) podem
+ * tapar; para as outras a chave nem aparece. A forma é a MESMA da colisão (`contornoDoObjeto`: caixa girada ou
+ * polígono da elipse, pegada sólida, menor lado; na maciça, cada parte que barra agora), e mesmo a construção que não
+ * barra a passagem pode tapar (o mestre liga as duas chaves como quiser).
  */
 export function objetoPodeTapar(prop: Pick<Prop, 'mobilia' | 'item'>): boolean {
-  return prop.item === undefined && ehConstrucao(prop.mobilia)
+  return prop.item === undefined && ficaAcimaDaNevoa(prop)
 }
+
+/**
+ * A peça que pode tapar fica dentro da própria sombra: na tela da jogadora ela sai inteira, por cima da névoa, como o
+ * telhado (`player/vista/camadasDoMapa.ts`).
+ */
+export const ficaAcimaDaNevoa = (prop: Pick<Prop, 'mobilia'>): boolean => ehConstrucao(prop.mobilia) || passagemMacica(prop.mobilia)
 
 /** O que a chave "Tapa a visão" mostra: a escolha do mestre (`Prop.tapaVisao`), senão o padrão do tipo. */
 export function tapaVisaoEscolhida(prop: Pick<Prop, 'mobilia' | 'item' | 'tapaVisao'>): boolean {
-  if (prop.item !== undefined || !ehConstrucao(prop.mobilia)) return false
-  return typeof prop.tapaVisao === 'boolean' ? prop.tapaVisao : construcaoTapaDeFabrica(prop.mobilia)
+  if (!objetoPodeTapar(prop)) return false
+  return typeof prop.tapaVisao === 'boolean' ? prop.tapaVisao : tapaDeFabrica(prop)
 }
 
 /**
@@ -213,9 +220,9 @@ export function objetoTapaVisao(prop: Prop): boolean {
   return tapaVisaoEscolhida(prop)
 }
 
-/** O padrão do tipo para a chave (só construção tem padrão ligado). */
+/** O padrão do tipo para a chave. */
 function tapaDeFabrica(prop: Pick<Prop, 'mobilia'>): boolean {
-  return ehConstrucao(prop.mobilia) && construcaoTapaDeFabrica(prop.mobilia)
+  return ehConstrucao(prop.mobilia) ? construcaoTapaDeFabrica(prop.mobilia) : passagemMacica(prop.mobilia)
 }
 
 /** A construção com a chave em `tapa`; o campo só fica quando difere do padrão. O que já vale devolve o MESMO objeto. */
@@ -251,7 +258,7 @@ export interface TrechoQueTapa {
   readonly y2: number
 }
 
-/** Uma construção que tapa: o objeto, o contorno (o mesmo da colisão) e os trechos dele. */
+/** Uma construção que tapa: o objeto, o contorno (o mesmo da colisão) e os trechos dele. O portão de rocha entra uma vez por parte. */
 export interface ConstrucaoQueTapa {
   readonly prop: Prop
   readonly contorno: readonly RegionPoint[]
@@ -260,6 +267,13 @@ export interface ConstrucaoQueTapa {
 
 const SEM_CONSTRUCOES: readonly ConstrucaoQueTapa[] = []
 const cacheDasQueTapam = new WeakMap<readonly Prop[], Map<number, readonly ConstrucaoQueTapa[]>>()
+
+/** As formas que seguram o olhar: a caixa da construção, ou só o que barra agora na peça que abre e fecha. */
+function contornosQueTapam(prop: Prop, grid: number): readonly (readonly RegionPoint[])[] {
+  if (passagemMacica(prop.mobilia)) return contornosDaPassagem(prop)
+  const contorno = contornoDoObjeto(prop, grid * FOLGA_DO_OBJETO_EM_CASAS)
+  return contorno === null ? [] : [contorno]
+}
 
 /**
  * As construções de `props` que tapam a visão agora (`objetoTapaVisao`), com o contorno e os trechos. Guardado pela
@@ -278,13 +292,13 @@ export function construcoesQueTapam(props: readonly Prop[], grid: number): reado
   const feitas: ConstrucaoQueTapa[] = []
   for (const prop of props) {
     if (!objetoTapaVisao(prop)) continue
-    const contorno = contornoDoObjeto(prop, grid * FOLGA_DO_OBJETO_EM_CASAS)
-    if (contorno === null) continue
-    const trechos = contorno.map((a, k): TrechoQueTapa => {
-      const b = contorno[(k + 1) % contorno.length] ?? a
-      return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
-    })
-    feitas.push({ prop, contorno, trechos })
+    for (const contorno of contornosQueTapam(prop, grid)) {
+      const trechos = contorno.map((a, k): TrechoQueTapa => {
+        const b = contorno[(k + 1) % contorno.length] ?? a
+        return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+      })
+      feitas.push({ prop, contorno, trechos })
+    }
   }
   const resposta = feitas.length === 0 ? SEM_CONSTRUCOES : feitas
   porGrade.set(grid, resposta)
@@ -293,11 +307,11 @@ export function construcoesQueTapam(props: readonly Prop[], grid: number): reado
 
 /**
  * O contorno de uma construção em px de mundo (a forma da colisão e da sombra), para o recorte medir se o jogador
- * vê uma ponta dela (`lib/fogFilter.ts`, a construção como o telhado). Vale para toda construção, tape ou não;
- * `null` para o que não é construção ou tem medida estragada.
+ * vê uma ponta dela (`lib/fogFilter.ts`, a construção como o telhado). Vale para toda construção, tape ou não, e para o
+ * portão de rocha; `null` para o resto ou com a medida estragada.
  */
 export function contornoDaConstrucao(prop: Prop, grid: number): RegionPoint[] | null {
-  return ehConstrucao(prop.mobilia) ? contornoDoObjeto(prop, grid * FOLGA_DO_OBJETO_EM_CASAS) : null
+  return ficaAcimaDaNevoa(prop) ? contornoDoObjeto(prop, grid * FOLGA_DO_OBJETO_EM_CASAS) : null
 }
 
 /**

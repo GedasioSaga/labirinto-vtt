@@ -8,7 +8,7 @@ import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
 import {
-  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
+  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DO_SUBSOLO, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
   GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
 } from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
@@ -252,6 +252,20 @@ const CAMPO_AMARELO: CampoVivo = { meio: rgb('#c4af6f'), base: rgb('#c0af74'), m
  * amarelada, a moita mais funda.
  */
 const CAMPO_ESCURO: CampoVivo = { meio: rgb('#4f7b49'), base: rgb('#4a7a4f'), mancha: rgb('#58803f'), moita: rgb('#3e6941') }
+
+/**
+ * A CALMA (P45): o campo em volta da cidade, do protótipo aprovado. É a Verde com uns 30% de cinza e um décimo a menos de
+ * luz: ao lado de trezentos telhados e da rua de pedra, a Verde cheia gritava. O capim é o mesmo, nos mesmos lugares.
+ */
+const CINZA_DA_CALMA = [0.3, 0.27, 0.3] as const
+const LUZ_DA_CALMA = [0.9, 0.9, 0.81] as const
+const AMARELO_DA_CALMA = 9
+function calmar([r, g, b]: Rgb): Rgb {
+  const cinza = r * 0.3 + g * 0.59 + b * 0.11
+  const [cr, cg, cb] = [r, g, b].map((v, k) => (v + (cinza - v) * CINZA_DA_CALMA[k]) * LUZ_DA_CALMA[k])
+  return [cr + AMARELO_DA_CALMA, cg, cb]
+}
+const CAMPO_CALMO: CampoVivo = { meio: calmar(CAMPO_VERDE.meio), base: calmar(CAMPO_VERDE.base), mancha: calmar(CAMPO_VERDE.mancha), moita: calmar(CAMPO_VERDE.moita) }
 
 /**
  * Tufos de lâminas: a grade deles no ladrilho, a chance de cada célula ter um,
@@ -1457,6 +1471,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'grama-morta', nome: 'Campo', escala: CAMPO_MORTO_ESCALA, lado: LADO_MAIOR, forma: { grupo: 'grama', nome: 'Morto' }, cor: campoMorto },
   // A Escura (lote das referências, 15/11/2026: "grama escura"): o capim da Verde num verde fundo, no fim do cartão.
   { id: 'grama-escura', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Escura' }, cor: gramaNoTom(CAMPO_ESCURO), vida: vidaDoCampo(CAMPO_ESCURO) },
+  { id: 'grama-calma', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Calma' }, cor: gramaNoTom(CAMPO_CALMO), vida: vidaDoCampo(CAMPO_CALMO) },
   ...GRAMAS_DA_ARTE_NOVA,
   { id: 'floresta', nome: 'Floresta', escala: 40, cor: (u, v) => copas(u, v, FLORESTA) },
   { id: 'bosque', nome: 'Bosque', escala: BOSQUE_ESCALA, lado: LADO_GRANDE, cor: bosque },
@@ -1514,6 +1529,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'ladrilho-azulado', nome: 'Pisos de pedra', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'pisos-de-pedra', nome: 'Ladrilho azulado' }, cor: texturaLadrilhoAzulado },
   ...LAJES_DA_ARTE_NOVA,
   ...CAVERNAS_DA_ARTE_NOVA,
+  ...CHAOS_DO_SUBSOLO,
   // Base militar (pedido de 14/11/2026, `chaos/`): cinco formas, o Concreto é a padrão.
   { id: 'concreto', nome: 'Base militar', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'base-militar', nome: 'Concreto' }, cor: texturaConcreto },
   { id: 'asfalto-faixa', nome: 'Base militar', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'base-militar', nome: 'Asfalto com faixa' }, cor: texturaAsfaltoFaixa },

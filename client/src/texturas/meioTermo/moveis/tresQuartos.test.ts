@@ -121,6 +121,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'lanceDeDegraus',
     // A arte nova (22/12/2026, item 16): a pele de animal e os fios de teia, estendidos no chão.
     'peleDeAnimal', 'teiaEsticada',
+    // A mina e a caverna (29/12/2026): a rachadura e a poça, no plano do chão, e a pintura, no plano da parede.
+    'rachaduraNoChao', 'pocaQuePinga', 'pinturaRupestre',
   ]
   // Os quatro MONTES do tesouro (12/11/2026) são chão com altura: o anel e o miolo sobem em degraus baixos (a 3/4
   // muda o desenho), mas a beira de cima da imagem é uma peça solta no chão, que não sobe. A regra do tampo não
@@ -150,7 +152,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // O poste de rede (28/12/2026), porque o fio esticado não sobe na 3/4, e a faixa de pedestre, que é tinta no asfalto.
     'posteDeRede', 'faixaDePedestre',
     // A sala de rádio (29/12/2026): o que se vê de frente na parede, o radar inclinado e a escada, que descem do próprio desenho.
-    'radarDeParede', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'escadaLarga']
+    'radarDeParede', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'escadaLarga',
+    // A mina e a caverna (29/12/2026): as quatro que já trazem a altura e a luz no desenho.
+    'andaimeDeMadeira', 'ninhoDeGalhos', 'ossoGigante', 'ponteDeRochas']
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
   const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da

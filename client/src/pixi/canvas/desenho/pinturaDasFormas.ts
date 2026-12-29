@@ -4,6 +4,7 @@ import { papeisDaBiblioteca } from '../../../documentos/recorte'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { abrivelNoMapa, trancadosPeloPuzzle } from '../../../regras/puzzleNaTampa'
 import { casasDoMapa, type CidadeDePe } from '../../../regras/cidade/paredes'
+import { semAsRuasPintadas } from '../../../regras/cidade/ruas'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { ehCofreAberto } from '../../cofresAbertos'
 import { pinosDosDesafios } from '../../../lib/desafios'
@@ -411,7 +412,7 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
       ctx.floorRenderer.draw(ctx.floorGraphics, pecasLisas(chaoVisivel), map.floorStyle, mapFloorClip(map))
       // A exportação pinta o terreno da imagem à parte (`exportImage`), como as texturas.
       if (ctx.exportScene === null) {
-        ctx.terreno.atualizar({ cena: `${map.id}|${useMapStore.getState().pisoAtivo}`, mapa: map, floor: chaoVisivel, importadas: map.texturasImportadas })
+        ctx.terreno.atualizar({ cena: `${map.id}|${useMapStore.getState().pisoAtivo}`, mapa: map, floor: semAsRuasPintadas(chaoVisivel), importadas: map.texturasImportadas })
       }
       // Desenhado: o mesmo contorno e as mesmas camadas de cor, agora com o piso tingido.
       const contexto = ctx.contextoDoPiso()

@@ -97,6 +97,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'bussolaDePedestal', 'colunaDeDescarga', 'destiladorIndustrial', 'dinamoGigante',
   // O prato da antena (29/12/2026), com chave e velocidade na ficha.
   'antenaGiratoria',
+  // O tambor do guincho e a cuba do britador (29/12/2026), com a mesma chave.
+  'guinchoDeMina', 'britador',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {

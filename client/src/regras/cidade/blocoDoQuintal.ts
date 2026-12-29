@@ -21,11 +21,16 @@ export type PecaDoQuintal =
   | { readonly tipo: 'patio'; readonly x: number; readonly y: number; readonly raio: number; readonly jeito: number }
   | { readonly tipo: 'puxado'; readonly x: number; readonly y: number; readonly giro: number; readonly frente: number; readonly fundo: number; readonly jeito: number }
   | { readonly tipo: 'mureta'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly sebe: boolean }
+  /** Um pedaço de uma tira de roça. `metade`: de que ponta da tira ele é; a outra beira dele emenda no par. */
+  | { readonly tipo: 'roca'; readonly x: number; readonly y: number; readonly giro: number; readonly frente: number; readonly fundo: number; readonly planta: number; readonly metade: -1 | 1 }
 
 const TIPO_PATIO = 200
 const TIPO_PUXADO = 201
 const TIPO_MURO = 202
 const TIPO_SEBE = 203
+const TIPO_ROCA = 204
+/** Quantas plantas de roça o pintor tem (`TINTAS_DA_ROCA`, `texturas/cidade/pintor.ts`). */
+export const PLANTAS_DA_ROCA = 4
 const VOLTA = Math.PI * 2
 /** Frações da casa em que cada medida se guarda. */
 const NO_LUGAR = 100
@@ -47,6 +52,7 @@ function bytesDaPeca(p: PecaDoQuintal, x0: number, y0: number): number[] {
     case 'objeto': return [PECAS_DO_QUINTAL.indexOf(p.peca), ...lugar, voltaEm(p.giro, 256), byte(p.tam * NO_TAMANHO)]
     case 'patio': return [TIPO_PATIO, ...lugar, byte(p.raio * NA_MEDIDA), byte(p.jeito)]
     case 'puxado': return [TIPO_PUXADO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), byte(p.jeito)]
+    case 'roca': return [TIPO_ROCA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), p.planta + (p.metade === 1 ? PLANTAS_DA_ROCA : 0)]
     case 'mureta': return [p.sebe ? TIPO_SEBE : TIPO_MURO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA)]
   }
 }
@@ -131,6 +137,12 @@ function ler(bloco: BlocoDoQuintal): PecaDoQuintal[] {
     const giro = (((b(i + 5) << 8) | b(i + 6)) / 65536) * VOLTA
     if (tipo === TIPO_PUXADO && i + 10 <= cru.length) {
       pecas.push({ tipo: 'puxado', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: b(i + 9) })
+      i += 10
+      continue
+    }
+    if (tipo === TIPO_ROCA && i + 10 <= cru.length) {
+      const jeito = b(i + 9)
+      pecas.push({ tipo: 'roca', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, planta: jeito % PLANTAS_DA_ROCA, metade: jeito >= PLANTAS_DA_ROCA ? 1 : -1 })
       i += 10
       continue
     }

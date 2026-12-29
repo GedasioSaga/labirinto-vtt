@@ -1,5 +1,7 @@
 import { lugaresPertoDoAlvo } from '../lib/enviarParaPerto'
 import { nomeDoPiso, pisoDe } from '../lib/pisos'
+import { useAdventureStore } from './adventureStore'
+import { avisarCorpoNaParede } from './avisoDoCorpoNaParede'
 import { chaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { useToastStore } from './toastStore'
@@ -34,5 +36,6 @@ export function enviarParaPerto(tokenIds: readonly string[], alvoId: string): bo
   const piso = outroPiso ? ` (${nomeDoPiso(plano.piso)})` : ''
   const sobra = plano.semLugar.length === 0 ? '' : `; ${plano.semLugar.length === 1 ? '1 não coube e ficou' : `${plano.semLugar.length} não couberam e ficaram`} onde estava${plano.semLugar.length === 1 ? '' : 'm'}`
   toast.push('info', `${quem} para perto de ${nomeDoAlvo}${piso}${sobra}. Ctrl+Z desfaz.`)
+  avisarCorpoNaParede(useAdventureStore.getState().activeSceneId, plano.lugares.map((lugar) => lugar.id))
   return true
 }

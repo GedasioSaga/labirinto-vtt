@@ -87,7 +87,7 @@ export function criarOndaNoPalco(faixas: Readonly<Record<AndarDaCidade, Containe
     viva: () => onda !== null,
     comecar(nova, mudaram) {
       roda ??= rodaMacia()
-      metades ??= { quintal: montar(faixas.quintal, roda), telhado: montar(faixas.telhado, roda) }
+      metades ??= { rua: montar(faixas.rua, roda), quintal: montar(faixas.quintal, roda), telhado: montar(faixas.telhado, roda) }
       const agora = performance.now()
       onda = { ...nova, raio: mudaram.reduce((r, c) => Math.max(r, ateOFimDaCaixa(c, nova.x, nova.y)), 0) + MACIO, nasceu: agora }
       t = 0

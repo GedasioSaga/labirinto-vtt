@@ -12,9 +12,13 @@ import {
   type FaseDoGuarda,
 } from '../../lib/vida/guarda'
 import type { FichaComVida } from '../../lib/vida/fichas'
+import type { CenaDaVida } from '../../lib/vida/tipos'
+import { pisoDe } from '../../lib/pisos'
+import { useAdventureStore } from '../../stores/adventureStore'
+import { useFollowStore } from '../../stores/followStore'
 import { useLivroDaMesaStore } from '../../stores/livroDaMesaStore'
 import { useMapStore } from '../../stores/mapStore'
-import { useVidaStore } from '../../stores/vidaStore'
+import { cenaAbertaDaVida, cenasDaVida, useVidaStore } from '../../stores/vidaStore'
 import type { Token } from '../../types/map'
 import { BotaoQuePergunta } from './BotaoQuePergunta'
 import { AlarmeNoCartao, useAlarmeDaCenaAberta, useLutaDaCenaAberta } from './AlarmeNoCartao'
@@ -62,6 +66,19 @@ export function linhasDoCartao(fichas: ReadonlyMap<string, FichaComVida>, vistos
   return linhas.sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo))
 }
 
+/** Uma linha de um guarda de cena de fundo, com a cena em que ele está. */
+export interface LinhaDeOutraCena extends LinhaDoCartao {
+  readonly cena: CenaDaVida
+}
+
+/** As linhas dos guardas das cenas de fundo (`cenas`, sem a aberta), na mesma ordem das de cá. Puro. */
+export function linhasDeOutrasCenas(fichas: ReadonlyMap<string, FichaComVida>, vistos: ReturnType<typeof useVidaStore.getState>['vistos'], cenas: readonly CenaDaVida[]): LinhaDeOutraCena[] {
+  if (fichas.size === 0 && vistos.length === 0) return []
+  return cenas
+    .flatMap((cena) => linhasDoCartao(fichas, vistos, new Set(cena.map.tokens.map((t) => t.id))).map((linha) => ({ ...linha, cena })))
+    .sort((a, b) => ORDEM.indexOf(a.tipo) - ORDEM.indexOf(b.tipo))
+}
+
 /** A chave que muda só quando o cartão muda (o tique não re-desenha o cartão à toa). */
 function chaveDoCartao(fichas: ReadonlyMap<string, FichaComVida>, vistos: ReturnType<typeof useVidaStore.getState>['vistos']): string {
   const partes: string[] = []
@@ -75,8 +92,16 @@ function mandar(acao: (fichas: ReadonlyMap<string, FichaComVida>, agora: number)
   useVidaStore.getState().mudarOsGuardas(acao, folga)
 }
 
+/**
+ * O nome da ficha `id`: nas fichas desta cena (`tokens`) e, se ela já não está aqui (fugiu por um pino enquanto a procuram), nas das
+ * outras. Apagada ou sem nome, "alguém": o id não diz nada ao mestre.
+ */
 function nomeDe(tokens: readonly Token[], id: string): string {
-  return tokens.find((t) => t.id === id)?.name ?? id
+  for (const fichas of [tokens, ...cenasDaVida().map((c) => c.map.tokens)]) {
+    const nome = fichas.find((t) => t.id === id)?.name.trim() ?? ''
+    if (nome !== '') return nome
+  }
+  return R.ALGUEM
 }
 
 function Botao({ children, onClick, primario = false }: { children: ReactNode; onClick: () => void; primario?: boolean }) {
@@ -166,6 +191,42 @@ const TEXTO_DA_LINHA: Readonly<Record<TipoDaLinha, (guarda: string, ficha: strin
   procura: R.procura,
 }
 
+/** "Ir até": abre a cena do guarda onde ele está agora, e não onde estava quando a linha apareceu. */
+function irAteOGuarda(sceneId: string, guarda: string): void {
+  const token = cenasDaVida().find((c) => c.sceneId === sceneId)?.map.tokens.find((t) => t.id === guarda)
+  if (token === undefined) return
+  // Escolher para onde olhar desliga o Seguir, como o "Ir até lá" das fichas.
+  useFollowStore.getState().stop()
+  useAdventureStore.getState().goToPointNoPiso(sceneId, { x: token.x, y: token.y }, pisoDe(token))
+}
+
+/** O grupo "Em outras cenas": só avisa e leva até lá. O que se decide sobre um guarda se decide na cena dele. */
+function EmOutrasCenas({ linhas }: { linhas: readonly LinhaDeOutraCena[] }) {
+  const cenas = useAdventureStore((s) => s.adventure?.scenes)
+  if (linhas.length === 0) return null
+  const fora = linhas.length - LINHAS_DO_CARTAO
+  return (
+    <div className="lb-guardas__outras" role="group" aria-label={R.EM_OUTRAS_CENAS}>
+      <h3 className="lb-guardas__titulo">{R.EM_OUTRAS_CENAS}</h3>
+      <ul className="lb-guardas__linhas">
+        {linhas.slice(0, LINHAS_DO_CARTAO).map(({ tipo, guarda, ficha, cena }) => {
+          const nomeDaCena = cenas?.find((s) => s.id === cena.sceneId)?.name ?? cena.map.name
+          const quem = nomeDe(cena.map.tokens, guarda)
+          return (
+            <li key={`${cena.sceneId}:${guarda}`} className="lb-guardas__linha lb-guardas__linha--fora" data-tipo={tipo}>
+              <span className="lb-guardas__texto">{R.emOutraCena(TEXTO_DA_LINHA[tipo](quem, nomeDe(cena.map.tokens, ficha)), nomeDaCena)}</span>
+              <button type="button" className="lb-btn lb-btn--ghost lb-guardas__botao" aria-label={R.irAteOGuarda(quem, nomeDaCena)} onClick={() => irAteOGuarda(cena.sceneId, guarda)}>
+                {R.IR_ATE}
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+      {fora > 0 && <p className="lb-guardas__mais">{R.maisGuardas(fora)}</p>}
+    </div>
+  )
+}
+
 /** R4.2: o "Soltar Cris" do clique direito em cima da ficha presa; solta, ou ficha de ninguém, `undefined`. */
 export function soltarDoMenu(tokenId: string, nome: string): { rotulo: string; onSoltar: () => void } | undefined {
   if (!presasDe(useVidaStore.getState().fichas).has(tokenId)) return undefined
@@ -176,7 +237,8 @@ export function soltarDoMenu(tokenId: string, nome: string): { rotulo: string; o
  * O CARTÃO DOS GUARDAS (R4.2 da rotina de NPC): um cartão só para todos os guardas da cena aberta, no canto de cima à
  * esquerda (longe do Livro), com até 3 linhas. O alcance espera o mestre: "Prender", "Deixar escapar", "Abrir batalha"
  * e "Conversar". Embaixo, "Todos esquecem" pergunta antes quando há alguém preso ou uma caçada (o 1º clique troca o
- * rótulo, o 2º faz). Nada daqui vai ao jogador: a ficha presa só fica congelada, depois da decisão.
+ * rótulo, o 2º faz), e só vale para a cena aberta. Os guardas das cenas de fundo ficam no pé, em "Em outras cenas", com
+ * o "Ir até". Nada daqui vai ao jogador: a ficha presa só fica congelada, depois da decisão.
  */
 export function CartaoDosGuardas() {
   // Só a chave re-desenha o cartão; o resto é lido na hora.
@@ -189,29 +251,33 @@ export function CartaoDosGuardas() {
   const tokens = useMapStore.getState().map.tokens
   const naCena = new Set(tokens.map((t) => t.id))
   const linhas = linhasDoCartao(fichas, vistos, naCena)
+  const aberta = cenaAbertaDaVida()
+  const deFora = linhasDeOutrasCenas(fichas, vistos, cenasDaVida().filter((c) => c.sceneId !== aberta))
   // R4.3: com a cena fora do Calmo ou um alarme tocando, o cartão fica, mesmo sem guarda ativo.
-  if (linhas.length === 0 && cenaSemNada({ ...alarme, cortadas: [] }) && luta === undefined) return null
+  if (linhas.length === 0 && deFora.length === 0 && cenaSemNada({ ...alarme, cortadas: [] }) && luta === undefined) return null
   const presas = [...presasDe(fichas).keys()].filter((id) => naCena.has(id))
   const cacando = linhas.some((l) => l.tipo !== 'viu')
   const pergunta = R.perguntaDoTodosEsquecem(presas.map((id) => nomeDe(tokens, id)), cacando)
   const alvos = [...new Set(linhas.map((l) => l.ficha))]
-  const acalmar = () => mandar((fs, agora) => todosEsquecem(fs, agora), alvos)
+  const acalmar = () => mandar((fs, agora) => todosEsquecem(fs, agora, naCena), alvos)
   const fora = linhas.length - LINHAS_DO_CARTAO
   return (
     <section className="lb-guardas" aria-label={R.TITULO_DO_CARTAO}>
       <h2 className="lb-guardas__titulo">{R.TITULO_DO_CARTAO}</h2>
-      <ul className="lb-guardas__linhas">
-        {linhas.slice(0, LINHAS_DO_CARTAO).map((linha) => (
-          <li key={`${linha.guarda}:${linha.tipo}`} className="lb-guardas__linha" data-tipo={linha.tipo}>
-            <span className="lb-guardas__texto">{TEXTO_DA_LINHA[linha.tipo](nomeDe(tokens, linha.guarda), nomeDe(tokens, linha.ficha))}</span>
-            <span className="lb-guardas__botoes">
-              <BotoesDaLinha linha={linha} tokens={tokens} />
-            </span>
-          </li>
-        ))}
-      </ul>
+      {linhas.length > 0 && (
+        <ul className="lb-guardas__linhas">
+          {linhas.slice(0, LINHAS_DO_CARTAO).map((linha) => (
+            <li key={`${linha.guarda}:${linha.tipo}`} className="lb-guardas__linha" data-tipo={linha.tipo}>
+              <span className="lb-guardas__texto">{TEXTO_DA_LINHA[linha.tipo](nomeDe(tokens, linha.guarda), nomeDe(tokens, linha.ficha))}</span>
+              <span className="lb-guardas__botoes">
+                <BotoesDaLinha linha={linha} tokens={tokens} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       {fora > 0 && <p className="lb-guardas__mais">{R.maisGuardas(fora)}</p>}
-      <AlarmeNoCartao />
+      <AlarmeNoCartao semLinhas={linhas.length === 0} />
       {linhas.length === 0 ? null : pergunta === null ? (
         <button type="button" className="lb-btn lb-btn--ghost lb-guardas__acalmar" onClick={acalmar}>
           {R.TODOS_ESQUECEM}
@@ -219,6 +285,7 @@ export function CartaoDosGuardas() {
       ) : (
         <BotaoQuePergunta rotulo={R.TODOS_ESQUECEM} pergunta={pergunta} onConfirmar={acalmar} className="lb-btn lb-btn--ghost lb-guardas__acalmar" />
       )}
+      <EmOutrasCenas linhas={deFora} />
     </section>
   )
 }

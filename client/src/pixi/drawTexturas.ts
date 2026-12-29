@@ -201,7 +201,12 @@ export function soltarPintura(alvo: Container): void {
 }
 
 /** Os pixels de um ladrilho pronto, lidos da tela dele (o do catálogo e o importado nascem numa tela 2D). */
+/** Os pixels de que o ladrilho foi feito: ler de volta a tela dele custava uns 330 ms ao abrir um mapa. */
+const deOndeVeio = new WeakMap<Texture, ImagemDoLadrilho>()
+
 function pixelsDaTelaDoLadrilho(ladrilho: Texture): ImagemDoLadrilho | null {
+  const feitoDe = deOndeVeio.get(ladrilho)
+  if (feitoDe !== undefined) return feitoDe
   const tela: unknown = ladrilho.source.resource
   if (typeof HTMLCanvasElement === 'undefined' || !(tela instanceof HTMLCanvasElement) || tela.width !== tela.height || tela.width === 0) return null
   const g = tela.getContext('2d')
@@ -282,7 +287,16 @@ async function ladrilhoPadrao(id: string, importada: TexturaImportada | undefine
   const pixels = await pixelsEmFatias(textura.cor, lado, cancelado, FATIA_DO_LADRILHO_MS, 1, fora)
   if (pixels === null) return null
   const tela = telaComPixels(pixels, lado)
-  return tela === null ? null : texturaDoLadrilho(tela)
+  if (tela === null) return null
+  const pronto = texturaDoLadrilho(tela)
+  // Só o ladrilho opaco: no transparente a tela arredonda a cor pela opacidade, e o pedaço sairia outro.
+  if (ehOpaco(pixels)) deOndeVeio.set(pronto, { lado, pixels })
+  return pronto
+}
+
+function ehOpaco(pixels: Uint8ClampedArray): boolean {
+  for (let i = 3; i < pixels.length; i += 4) if (pixels[i] !== 255) return false
+  return true
 }
 
 const SEM_ITENS: readonly never[] = []

@@ -2,6 +2,7 @@ import { Color, type Graphics } from 'pixi.js'
 import type { Point } from './world'
 import type { DrawingCap, DrawingDash } from '../types/map'
 import { SELECTION_COLOR } from './constants'
+import { pontosDoPoligonoRegular } from '../lib/drawingFactory'
 import { buildStairFromDraft } from '../lib/stairs'
 import { drawStairs } from './drawStairs'
 import { computeMarkerStroke, computePencilSegments, type BrushTexture } from '../lib/brushTexture'
@@ -38,6 +39,11 @@ export function drawWallDraft(graphics: Graphics, start: Point, end: Point, vizi
 /** A prévia de quem cresce até a ponta puxada: a parede da mão já se vê no lugar, no próprio mapa. */
 export function drawPontasQueChegam(graphics: Graphics, vizinhas: readonly PontaQueCresce[]): void {
   graphics.clear()
+  tracarQuemChega(graphics, vizinhas)
+}
+
+/** Os pedaços que as paredes já desenhadas vão crescer, por cima do que já está no `graphics`. */
+function tracarQuemChega(graphics: Graphics, vizinhas: readonly PontaQueCresce[]): void {
   if (vizinhas.length === 0) return
   for (const { de, ate } of vizinhas) graphics.moveTo(de.x, de.y).lineTo(ate.x, ate.y)
   graphics.stroke({ width: 4, color: SELECTION_COLOR, alpha: 0.8 })
@@ -287,26 +293,20 @@ export function drawLightDraft(graphics: Graphics, center: Point, radius: number
  * ainda. `sides=24` (Sala Circular) já aproxima um círculo suave; `sides`
  * baixo (Polígono Regular) mostra o polígono de fato.
  */
-export function drawRegularPolygonDraft(graphics: Graphics, center: Point, radiusPoint: Point, sides: number, fillColor: string): void {
+export function drawRegularPolygonDraft(graphics: Graphics, center: Point, radiusPoint: Point, sides: number, fillColor: string, vizinhas: readonly PontaQueCresce[] = []): void {
   graphics.clear()
   if (sides < 3) return
 
-  const radius = Math.hypot(radiusPoint.x - center.x, radiusPoint.y - center.y)
-  const angle0 = Math.atan2(radiusPoint.y - center.y, radiusPoint.x - center.x)
-  const points: Point[] = Array.from({ length: sides }, (_, i) => {
-    const angle = angle0 + (i * 2 * Math.PI) / sides
-    return { x: center.x + radius * Math.cos(angle), y: center.y + radius * Math.sin(angle) }
-  })
-
-  const [first, ...rest] = points
+  const [first, ...rest] = pontosDoPoligonoRegular(center, radiusPoint, sides)
   graphics.moveTo(first.x, first.y)
   for (const point of rest) graphics.lineTo(point.x, point.y)
   graphics.closePath()
   graphics.fill({ color: new Color(fillColor).toNumber(), alpha: 0.35 })
   graphics.stroke({ width: 2, color: SELECTION_COLOR, alpha: 0.8 })
+  tracarQuemChega(graphics, vizinhas)
 }
 
-export function drawRoomDraft(graphics: Graphics, start: Point, end: Point, fillColor: string): void {
+export function drawRoomDraft(graphics: Graphics, start: Point, end: Point, fillColor: string, vizinhas: readonly PontaQueCresce[] = []): void {
   graphics.clear()
   const minX = Math.min(start.x, end.x)
   const minY = Math.min(start.y, end.y)
@@ -315,4 +315,5 @@ export function drawRoomDraft(graphics: Graphics, start: Point, end: Point, fill
   graphics.rect(minX, minY, width, height)
   graphics.fill({ color: new Color(fillColor).toNumber(), alpha: 0.35 })
   graphics.stroke({ width: 2, color: SELECTION_COLOR, alpha: 0.8 })
+  tracarQuemChega(graphics, vizinhas)
 }

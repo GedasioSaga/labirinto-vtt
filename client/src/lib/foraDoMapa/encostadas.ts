@@ -1,7 +1,13 @@
+import type { Bounds } from '../../pixi/world'
 import type { PecaDeFora } from './fora'
 
 /** Folga para "encostado", em px: a parede e a mesa colada nela. */
 export const FOLGA = 1
+
+/** A caixa que envolve as duas. */
+export function juntarCaixas(a: Bounds, b: Bounds): Bounds {
+  return { minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) }
+}
 
 /**
  * As peças em grupos que se tocam (varredura da esquerda para a direita, em vez de comparar todas com todas). A caixa

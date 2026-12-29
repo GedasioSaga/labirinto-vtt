@@ -1,5 +1,5 @@
 import type { NoPiso, Region, RegionPoint, TipoMobilia, Wall } from '../../../types/map'
-import { ficaEmCima } from '../../../lib/doMobilia/catalogo'
+import { ficaEmCima, moraNoChao } from '../../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import { meiaDoCorpo } from '../../posicaoValida'
 import { doMundoAoQuadro, doQuadroAoMundo, gradeDaSala, noPoligono, noQuadro, type GradeDaSala, type MapaDaGrade } from '../gradeDaSala'
@@ -152,7 +152,7 @@ function medirPeca(g: GradeDaSala, p: MapaDaGrade['props'][number], tipo: TipoMo
   const centro = casas({ x: p.x, y: p.y })
   const [w, h] = [p.width / g.lado, p.height / g.lado]
   const canto = (ao: number, fora: number): Ponto => ({ x: centro.x + (eixo.x * ao * w) / 2 + (frente.x * fora * h) / 2, y: centro.y + (eixo.y * ao * w) / 2 + (frente.y * fora * h) / 2 })
-  const classe: ClasseDoMovel = PENDURADAS.has(tipo) ? 'pendurada' : ehRenteAoPiso(tipo) || TAPETES.has(tipo) ? 'rente' : 'firme'
+  const classe: ClasseDoMovel = PENDURADAS.has(tipo) ? 'pendurada' : ehRenteAoPiso(tipo) || TAPETES.has(tipo) || moraNoChao(p) ? 'rente' : 'firme'
   return { id: p.id, tipo, classe, centro, w, h, eixo, frente, cantos: [canto(-1, -1), canto(1, -1), canto(1, 1), canto(-1, 1)] }
 }
 

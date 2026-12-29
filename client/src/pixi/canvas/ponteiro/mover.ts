@@ -2,6 +2,7 @@ import { isFreeMoveModifier } from '../../../lib/alignmentGuides'
 import { type AreaRect, MARQUEE_DRAG_THRESHOLD_SCREEN_PX } from '../../../lib/areaSelection'
 import { rotuloDaCurvaDaCerca } from '../../../lib/cercaCurva'
 import type { PontaQueCresce } from '../../../lib/encostarParede'
+import { pontosDoPoligonoRegular } from '../../../lib/drawingFactory'
 import { dimensionLabel } from '../../../lib/dimensionText'
 import { measureDistance } from '../../../lib/measurement'
 import { resizeTokenSize } from '../../../lib/objectTransform'
@@ -17,6 +18,7 @@ import { drawCircleDraft, drawCurveDraft, drawEllipseDraft, drawFreehandDraft, d
 import { drawFloorDraft } from '../../drawFloor'
 import { drawSelectionMarquee } from '../../drawSelectionMarquee'
 import { panBy } from '../../world'
+import { cantoEncostado, quemChegaAoCanto, verticeEncostado } from './encostoDaSala'
 import { TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
 import type { ContextoDoPonteiro } from './contexto'
@@ -24,7 +26,7 @@ import { girarCone } from './giroDoCone'
 import { moverPincelDaZona } from './pincelDaZona'
 import { moverPincelDoConjunto } from './pincelDoConjunto'
 
-/** As paredes que crescem até a ponta puxada: guardadas para o soltar (`fecharArrastoDePonta`) e mostradas agora. */
+/** As paredes que crescem até a ponta, o vértice ou o canto puxado: guardadas para o soltar (`assentarQuemChega`) e mostradas agora. */
 function mostrarQuemChega(ctx: ContextoDoPonteiro, vizinhas: readonly PontaQueCresce[]): void {
   if (vizinhas.length === 0 && ctx.gesto.pontasQueChegam.length === 0) return
   ctx.gesto.pontasQueChegam = vizinhas
@@ -74,7 +76,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // ÁGUA: a prévia do ponto a ponto vai até o ponteiro ocioso.
     if (useMapStore.getState().activeTool === 'agua') ctx.gestoDaAgua.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'trilhos') ctx.gestoDosTrilhos.pairar(worldPoint)
-    if (useMapStore.getState().activeTool === 'bairro') ctx.gestoDoBairro.pairar(worldPoint)
+    if (useMapStore.getState().activeTool === 'bairro' || useMapStore.getState().activeTool === 'select') ctx.gestoDoBairro.pairar(worldPoint)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
     const hover = ctx.resolveHoverAtIdle(worldPoint)
@@ -266,7 +268,13 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // Grade, guia e o grude de ângulo nos DOIS vizinhos: o vértice vai
     // para o canto reto quando os dois lados dele estão quase retos. As
     // paredes vinculadas seguem no mesmo passo (`updateRegionPoint`).
-    const vertice = ctx.pontaComGuiaEGrude(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
+    const guiado = ctx.pontaComGuiaEGrude(ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), event)
+    // Por cima, a parede vizinha a até 1/3 de casa, como na ponta de parede acima; o Ctrl solta.
+    const { ate: vertice, vizinhas } = isFreeMoveModifier(event)
+      ? { ate: guiado, vizinhas: [] }
+      : verticeEncostado(ctx.gesto.draggingRegionId, ctx.gesto.draggingRegionPointIndex, guiado)
+    if (vertice !== guiado) ctx.showGuides({ guides: [], gaps: [] })
+    mostrarQuemChega(ctx, vizinhas)
     useMapStore.getState().updateRegionPointLive(ctx.gesto.draggingRegionId, ctx.gesto.draggingRegionPointIndex, vertice.x, vertice.y)
     ctx.mostrarPontaPuxada(ctx.gesto.pointDragAnchors, vertice)
     return
@@ -281,10 +289,13 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
       // altura em casas inteiras. O canto na grade do mapa a deixaria em 6,83 x 4,55 casas.
       const passo = ctx.snapLigado('wall', event.altKey) && map.gridShape === 'square' ? map.grid : undefined
       resizeRoomCornerLive(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner, worldPoint.x, worldPoint.y, passo)
+      mostrarQuemChega(ctx, isFreeMoveModifier(event) ? [] : quemChegaAoCanto(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner))
       return
     }
     const snapped = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    resizeRoomCornerLive(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner, snapped.x, snapped.y)
+    const canto = isFreeMoveModifier(event) ? snapped : cantoEncostado(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner, snapped)
+    resizeRoomCornerLive(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner, canto.x, canto.y)
+    mostrarQuemChega(ctx, isFreeMoveModifier(event) ? [] : quemChegaAoCanto(ctx.gesto.resizingRoomId, ctx.gesto.resizingCorner))
     return
   }
 
@@ -508,7 +519,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     // Grade, guia (fatia 4) e, por último, o Shift que trava em quadrado
     // (Onda 2, item 14) — a mesma conta do commit no pointerup.
     const { end, guides } = ctx.shapeDraftEnd(ctx.gesto.roomDraftStart, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), 'room', event)
-    drawRoomDraft(ctx.draftGraphics, ctx.gesto.roomDraftStart, end, roomFillColor)
+    drawRoomDraft(ctx.draftGraphics, ctx.gesto.roomDraftStart, end, roomFillColor, ctx.vizinhasDaForma(rectFromCorners(ctx.gesto.roomDraftStart, end), event))
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(
@@ -648,7 +659,8 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     const { map, roomFillColor } = useMapStore.getState()
     // O ponto do raio é o primeiro vértice: na reta do centro, a sala fica em pé.
     const { end, guides } = ctx.shapeDraftEnd(ctx.gesto.polygonDraftCenter, ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey), null, event)
-    drawRegularPolygonDraft(ctx.draftGraphics, ctx.gesto.polygonDraftCenter, end, ctx.gesto.polygonDraftSides, roomFillColor)
+    const vizinhas = ctx.vizinhasDaForma(pontosDoPoligonoRegular(ctx.gesto.polygonDraftCenter, end, ctx.gesto.polygonDraftSides), event)
+    drawRegularPolygonDraft(ctx.draftGraphics, ctx.gesto.polygonDraftCenter, end, ctx.gesto.polygonDraftSides, roomFillColor, vizinhas)
     ctx.showDraftGuides(guides, event)
     // Onda 2, item 16 (Frente C) — número ao vivo.
     ctx.dimensionLabelRenderer.show(

@@ -21,6 +21,7 @@ const TEXTO_DO_OBJETO: Readonly<Record<string, Readonly<Record<Exclude<LeverPhas
   manivelaDeValvula: { pulled: 'Você girou a válvula', far: 'Chegue mais perto da válvula', stuck: 'A válvula não gira' },
   painelDeValvulas: { pulled: 'Você girou uma válvula do painel', far: 'Chegue mais perto do painel', stuck: 'As válvulas não giram' },
   quadroDeDisjuntores: { pulled: 'Você virou um disjuntor', far: 'Chegue mais perto do quadro', stuck: 'Os disjuntores não se movem' },
+  detonador: { pulled: 'Você apertou o detonador', far: 'Chegue mais perto do detonador', stuck: 'O detonador não desce' },
   rodaDeEmpurrar: { pulled: 'Você empurrou a roda', far: 'Chegue mais perto da roda', stuck: 'A roda não se move' },
 }
 

@@ -108,6 +108,12 @@ export interface HostBridgeDeps {
    */
   applyVehicleHop?: (vehicleId: string, x: number, y: number, sceneId?: string, hold?: SeatHold) => void
   /**
+   * FICHA GRANDE no ATALHO NA MESMA CENA: as fichas `tokenIds` acabaram de saltar para outro ponto de `sceneId`. O app confere se
+   * alguma ficou com o corpo por cima de uma parede e avisa só o mestre; no passo comum, não. De uma cena a outra, quem confere é o
+   * `applyTransfer`. Ausente = ninguém é avisado (a Visão de jogador: ali a ficha não saiu do lugar no mapa do mestre).
+   */
+  avisarCorpoNaParede?: (sceneId: string, tokenIds: readonly string[]) => void
+  /**
    * CARAVANA: fichas do grupo que acompanham a caravana, SEM passar pelo
    * desfazer. Elas são consequência da edição que as disparou (o arrasto do
    * mestre, que já tem o seu passo): com histórico, cada Ctrl+Z desfaria um

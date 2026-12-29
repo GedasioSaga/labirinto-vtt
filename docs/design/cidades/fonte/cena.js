@@ -8,6 +8,7 @@ import { casasDoChao, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telh
 import { portoDoEstado } from './porto.js'
 import { quintais } from './quintal.js'
 import { partesDaRua } from './ruas.js'
+import { caixasDeHoje, cenaDeHoje } from './hoje/cenaDeHoje.js'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
@@ -48,6 +49,7 @@ function telhadoDaCena(estado, casa, paletas) {
 
 /** `semQuintal`: a cidade ainda está enchendo, e o quintal só vale a conta no fim. */
 export function cenaDoMestre(estado, { semQuintal = false } = {}) {
+  if (estado.tema) return cenaDeHoje(estado)
   const paletas = new Map(estado.bairros.map((b) => [b.id, b.paleta]))
   return {
     largura: estado.largura,
@@ -140,6 +142,7 @@ const QUARTEIRAO_DA_AGUA = 12.8
 
 /** As caixas que mudaram entre duas cenas, em quadrados; `null` quando mudou tudo. */
 export function caixasMudadas(antes, depois) {
+  if (antes.tema || depois.tema) return caixasDeHoje(antes, depois)
   if (!antes.agua !== !depois.agua || (antes.agua && antes.agua.cor !== depois.agua.cor)) return null
   const daAgua = antes.agua && antes.agua.campo !== depois.agua.campo ? aguaMudada(antes.agua.campo, depois.agua.campo, QUARTEIRAO_DA_AGUA) : []
   if (!daAgua) return null

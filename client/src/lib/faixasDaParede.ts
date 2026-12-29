@@ -2,7 +2,7 @@ import type { MaterialDaParede, Prop, RegionPoint, Wall } from '../types/map'
 import { ehMaterialDaParede, FORMATO_DA_IMAGEM } from '../texturas/paredes/catalogo'
 import { clampWallWidth, type WallWithStyle } from '../pixi/drawWalls'
 import { CONTORNO_PX } from './contornoDaParede'
-import { ehMovelDoChao } from './mobilia'
+import { moraNoChao } from './mobilia'
 
 /**
  * O CORPO DA PAREDE na tela do jogador (caça de 12/11/2026, achados N1 e N4).
@@ -306,14 +306,14 @@ function segura(centro: RegionPoint, w: ParedeQueSegura): boolean {
 }
 
 /** O centro do objeto, ou `null` quando ele mora no chão (tapete, ponte, monte de ouro: por baixo de tudo, inclusive de parede) ou não é finito. */
-function centroQuePrende(prop: Pick<Prop, 'x' | 'y' | 'mobilia'>): RegionPoint | null {
-  if (ehMovelDoChao(prop.mobilia)) return null
+function centroQuePrende(prop: Pick<Prop, 'x' | 'y' | 'mobilia' | 'mobiliaVersao'>): RegionPoint | null {
+  if (moraNoChao(prop)) return null
   if (!Number.isFinite(prop.x) || !Number.isFinite(prop.y)) return null
   return { x: prop.x, y: prop.y }
 }
 
 /** O objeto está PRESO NA PAREDE: o centro a até meia espessura + 3 px de uma das `paredes`. */
-export function presoNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia'>, paredes: readonly ParedeQueSegura[]): boolean {
+export function presoNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia' | 'mobiliaVersao'>, paredes: readonly ParedeQueSegura[]): boolean {
   const centro = centroQuePrende(prop)
   return centro !== null && paredes.some((w) => segura(centro, w))
 }
@@ -325,7 +325,7 @@ export function presoNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia'>, paredes: 
  * deles está à vista (decisão 20: quem vê a parede vê o que está preso nela,
  * dos dois lados). Lista vazia = não está preso.
  */
-export function ladosDoObjetoNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia'>, paredes: readonly ParedeQueSegura[]): RegionPoint[] {
+export function ladosDoObjetoNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia' | 'mobiliaVersao'>, paredes: readonly ParedeQueSegura[]): RegionPoint[] {
   const centro = centroQuePrende(prop)
   if (centro === null) return []
   const lados: RegionPoint[] = []
@@ -348,7 +348,7 @@ const DE_FRENTE_PARA_FORA = 0.5
  * O lado da parede para onde a FRENTE do objeto preso olha (sem giro, a frente é o sul), um ponto por parede que o segura
  * de costas. Quem usa: o recorte, para saber de que cômodo é o que pende da parede (`lib/nevoa/penduradoNaSecreta.ts`).
  */
-export function ladoDaFrenteNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia' | 'rotation'>, paredes: readonly ParedeQueSegura[]): RegionPoint[] {
+export function ladoDaFrenteNaParede(prop: Pick<Prop, 'x' | 'y' | 'mobilia' | 'mobiliaVersao' | 'rotation'>, paredes: readonly ParedeQueSegura[]): RegionPoint[] {
   const lados = ladosDoObjetoNaParede(prop, paredes)
   if (lados.length === 0) return []
   const giro = ((prop.rotation ?? 0) * Math.PI) / 180

@@ -3,7 +3,7 @@
  * o segredo. O rio secreto não pode aparecer nem pela falta: o mato que ele empurraria nasce como se ele não existisse.
  */
 import { describe, expect, it } from 'vitest'
-import { lerBloco, pecasDaImagem, pecasDasBordas } from '../regras/bordas/pecas'
+import { contaDasBordas, lerBloco, pecasDaImagem, pecasDasBordas } from '../regras/bordas/pecas'
 import type { Agua, Drawing, MapData, PinceladaDeTextura, Region, RegionPoint, Token, Wall } from '../types/map'
 import type { BlocoDeBordas } from '../types/mapa/bordas'
 import { filterMapForPlayer } from './fogFilter'
@@ -122,5 +122,26 @@ describe('bordas vivas no recorte (item 6)', () => {
     expect(pecasDasBordas(COM_SEGREDO)).not.toEqual(pecasDasBordas(SEM_SEGREDO))
     // A semente e a regra ficam com ele.
     expect(JSON.stringify(dela)).not.toMatch(/"semente"|"beira"/)
+  })
+
+  it('na cena grande, a mesa só conta os blocos perto do que ela conhece', () => {
+    const estrada: MapData = {
+      ...createEmptyMap('m-estrada', 'Estrada', 300, 12, G),
+      bordas: { beira: { ligado: true, valor: 100 }, semente: 11 },
+      tokens: [ANA],
+      drawings: [{ ...TRILHA, points: [ponto(0, 6), ponto(300, 6)] }],
+    }
+    const dela = (filterMapForPlayer(estrada, 'p1', POSSE, RAIO).map.bordasVistas ?? []).flatMap((b) => lerBloco(b, G))
+    // O que o mestre ainda tem de contar depois do recorte dela: quase todos os 76 blocos.
+    const conta = contaDasBordas(estrada)
+    let faltavam = 0
+    while (conta.next().done !== true) faltavam += 1
+    expect(faltavam).toBeGreaterThan(60)
+    // E o mato dela é o mesmo do mapa inteiro.
+    const todas = pecasDasBordas(estrada).flatMap((b) => lerBloco(b, G))
+    const perto = todas.filter((p) => Math.hypot(p.x - ANA.x, p.y - ANA.y) < 6 * G)
+    expect(perto.length).toBeGreaterThan(5)
+    expect(dela).toEqual(expect.arrayContaining(perto))
+    expect(todas).toEqual(expect.arrayContaining(dela))
   })
 })

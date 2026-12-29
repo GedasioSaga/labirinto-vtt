@@ -47,8 +47,13 @@ async function mesa(passagem: Pin['passagem']) {
     map = { ...map, tokens: map.tokens.map((t) => (t.id === tokenId ? { ...t, x, y } : t)) }
   })
   const applyTransfer = vi.fn(() => false)
+  /** Quem o app confere depois do salto (a ficha grande por cima de uma parede), e onde ela já está nessa hora. */
+  const conferidas: { sceneId: string; tokenIds: readonly string[]; x: number | undefined }[] = []
+  const avisarCorpoNaParede = (sceneId: string, tokenIds: readonly string[]): void => {
+    conferidas.push({ sceneId, tokenIds, x: map.tokens.find((t) => t.id === tokenIds[0])?.x })
+  }
   const world = (): HostWorld => ({ open: { sceneId: TORRE, name: 'Torre', map }, background: [] })
-  const bridge = createHostBridge({ invoke, listen, getMap: () => map, getWorld: world, applyMove, applyDoor: vi.fn(), applyTransfer, now: () => 0 })
+  const bridge = createHostBridge({ invoke, listen, getMap: () => map, getWorld: world, applyMove, applyDoor: vi.fn(), applyTransfer, avisarCorpoNaParede, now: () => 0 })
   await bridge.start()
   const emit = (payload: unknown) => {
     const handler = handlers.get('net:message')
@@ -67,7 +72,7 @@ async function mesa(passagem: Pin['passagem']) {
       if (envio.clientId !== 'c1' || typeof envio.msg !== 'object' || envio.msg === null || !('type' in envio.msg)) return []
       return typeof envio.msg.type === 'string' ? [envio.msg.type] : []
     })
-  return { bridge, emit, applyMove, applyTransfer, enviados, mapa: () => map }
+  return { bridge, emit, applyMove, applyTransfer, conferidas, enviados, mapa: () => map }
 }
 
 describe('hostBridge: atalho na mesma cena', () => {
@@ -83,6 +88,8 @@ describe('hostBridge: atalho na mesma cena', () => {
     expect(sceneId).toBeUndefined()
     expect(Math.hypot(Number(x) - 1800, Number(y) - 200)).toBeLessThanOrEqual(50)
     expect(Number(x)).toBeGreaterThan(1700)
+    // A ficha grande que não coube inteira do outro lado: o app confere já com ela no lugar novo, e avisa só o mestre.
+    expect(t.conferidas).toEqual([{ sceneId: TORRE, tokenIds: ['heroi'], x: Number(x) }])
     const depois = t.enviados().slice(antes)
     expect(depois[0]).toBe('scene.changed')
     expect(depois).toContain('snapshot')

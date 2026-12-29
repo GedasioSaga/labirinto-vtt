@@ -52,6 +52,7 @@ exports[`App: a ponte da sala > entrega ao createHostBridge as mesmas ligações
   "setPinPassage",
   "applyItems",
   "applyTransfer",
+  "avisarCorpoNaParede",
   "applyCabine",
   "applyChamadaDeCabine",
   "onGoToScene",

@@ -12,6 +12,7 @@ import { createEmptyMap, setMapSize } from '../lib/mapFactory'
 import { mapForImageExport } from '../lib/mapImageExport'
 import { arrivalSpot } from '../lib/pinTravel'
 import { MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
+import { gravarQuintal } from '../regras/cidade/blocoDoQuintal'
 import { ESCOLHAS_PADRAO } from '../regras/cidade/gestos'
 import { posicionar } from '../regras/ferrovia/composicao'
 import { comAParteAVista, tremDoMapa, type TremNaCena } from '../regras/ferrovia/naCena'
@@ -85,6 +86,17 @@ const ISCAS: Readonly<Record<string, Isca>> = {
     cidade: {
       grade: G, proximo: 90, quintal: [], casas: [[1, x / G, 6.5, 0, 0, 0, 1, 1, 0]],
       bairros: [{ id: 1, nome: 'Bairro dos ourives', contorno: [[0, 0], [30, 0], [30, 12], [0, 12]], semente: 77, escolhas: ESCOLHAS_PADRAO, paleta: 'barro', vazios: [], ruasDele: [] }],
+    },
+  }),
+  // A roça e a copa de fora do bairro (P45): a zona oculta as deixa ficar, a borda não.
+  'campo em volta do bairro': (_, x) => ({
+    cidade: {
+      grade: G, proximo: 90, casas: [],
+      quintal: gravarQuintal([
+        { tipo: 'roca', x: x / G, y: 6.5, giro: 0, frente: 2, fundo: 1, planta: 1, metade: 1 },
+        { tipo: 'objeto', peca: 'copa2', x: x / G, y: 5, giro: 0, tam: 1 },
+      ]),
+      bairros: [{ id: 1, nome: 'Bairro dos ourives', contorno: [[0, 0], [3, 0], [3, 3], [0, 3]], semente: 77, escolhas: ESCOLHAS_PADRAO, paleta: 'barro', vazios: [], ruasDele: [] }],
     },
   }),
   'chão, textura, neblina, penhasco e abismo': (_, x) => ({

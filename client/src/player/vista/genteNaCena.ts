@@ -35,9 +35,17 @@ export interface GenteNaCena {
   readonly camada: CamadaDaGente
 }
 
-export function criarGenteNaCena(opcoes: { pai: Container; ticker: Pick<Ticker, 'add' | 'remove'>; reducedMotion: () => boolean }): GenteNaCena {
-  const camada = criarCamadaDaGente({ ticker: opcoes.ticker, reducedMotion: opcoes.reducedMotion })
-  opcoes.pai.addChild(camada.container)
+export interface OpcoesDaGenteNaCena {
+  pai: Container
+  ticker: Pick<Ticker, 'add' | 'remove'>
+  reducedMotion: () => boolean
+  /** Onde a ficha à vista está desenhada agora: a marca dela vai junto (`camadaDaGente.ts`). */
+  ondeEstaAFicha?: (tokenId: string) => { readonly x: number; readonly y: number } | null
+}
+
+export function criarGenteNaCena({ pai, ...opcoes }: OpcoesDaGenteNaCena): GenteNaCena {
+  const camada = criarCamadaDaGente(opcoes)
+  pai.addChild(camada.container)
   registrarNaSonda('vidaJogador', camada)
   /** Cada onda chega numa tela só; a mesma lista entregue de novo (outra prop mudou) não a recomeça. */
   const ondasVistas = new WeakSet<object>()

@@ -31,6 +31,8 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'grama-morta': '032da1ab64fbeca5a99813632a7d7e1269fd23ec11a1f1c4939c98434f054324',
   // As texturas do lote das referências nasceram depois da F5 (16/11/2026): o hash é o do código que as criou.
   'grama-escura': 'e32e84d8b1de7c2902a7d8ed8f569efccbe76e7387c92409f1e2e90096a71247',
+  // A Calma (P45, 29/12/2026), o campo do protótipo da cidade: o hash é o do código que a criou.
+  'grama-calma': 'c8574e10ca5452cd1348e09d99942c232a7a920ac75749ac1784e8a4e9275932',
   floresta: 'd3e6a04ed6ab39fb5d086bd9973bc369503cdbbc4fd011e3e8d594abbf35a9da',
   bosque: '5fc2a6a3de25c32017ab735a103db42cea789881da445e2b6324c5ec8564c95b',
   pinheiros: '279160d3a7f4eea0e5afdb2615b2094cd5752af3439255ac0c138e76c0158c04',
@@ -197,6 +199,13 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'caverna-de-lascas-terra': 'a596b8655fa62ebc959744c5d39736189c6dd3a6c29247163b82cf35ee18a6ca',
   'caverna-de-lascas-laranja': 'f2b5d638f6999a528f273cbe02ad49d2584d10f1f628406539a532502d82b18a',
   'caverna-de-lascas-clara': 'b5c71626cf5be495c4c0ca24efa8d4ae48cff8b84e292e12c456c23f521455ad',
+  // Os do subsolo (29/12/2026), da forma como nasceram.
+  'caverna-com-cristais': 'a13663966ba7e514c33f78eabc615c4e66473d1ea0c59ff715ab77c7c4d7fb62',
+  'caverna-com-cristais-ambar': 'fa883d076bd4dd26db3968515795b2f5f227559262737e08886be433c15bb83e',
+  'caverna-umida': 'da66bb81b05625952371f67def5b46846b31437588740ccac2126774604d005c',
+  'caverna-umida-musgo': 'f508d2612c04c9d390bc417d2331b6e745790a891da8434acaebedba7032c0f4',
+  'tunel-com-rodas': '55d75d973fa3519be665975e082ce547949c093ae39dd172f644c4eb1e1080e5',
+  'tunel-com-rodas-em-pe': 'a9dea9609e6b8d38a5c89db944ba31cb6cdc0e0245b1b610edd03683e9f03a41',
   'neve-de-cacos': '7ee51d93b9ef45a175fdd799b0477672d69af1267a492226a3db3caf8062e37e',
   'neve-de-cacos-grandes': '58020c73ebe33cba0bbe0bbea538aeca747f474cae453463eb71c2c2d00978b1',
   'neve-de-cacos-manchas': 'ec83f4a7531024936eebcd14093d11c5b911c097b05e14731f016adda1030120',

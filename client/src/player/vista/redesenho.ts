@@ -21,6 +21,7 @@ import { chaoPintadoDoPiso } from '../../lib/materialDoBarranco'
 import { entornoDaAgua } from '../../lib/agua/entorno'
 import { secosDasAguas } from '../../lib/agua/comporta'
 import { pecasLisas } from '../../lib/terrenoDoChao'
+import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
 import { nuvensLigadas } from '../../lib/nuvens'
@@ -54,6 +55,7 @@ import {
   Z_DO_CORPO,
   placeCompanionLabel,
   separarNomesDasFichas,
+  livrarAsMarcasDaTela,
   syncFacing,
   syncTokenPhoto,
   syncSelosDaVista,
@@ -146,7 +148,7 @@ export function criarRedesenho(
     naCamada('terreno', () =>
       scene.terreno.atualizar(
         comTerreno && planta.salas
-          ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: drawnFloor, importadas: currentMap.texturasImportadas }
+          ? { cena: `${currentMap.id}|${pisoDe(drawnFloor[0] ?? {})}`, mapa: currentMap, floor: semAsRuasPintadas(drawnFloor), importadas: currentMap.texturasImportadas }
           : null,
       ),
     )
@@ -248,7 +250,10 @@ export function criarRedesenho(
     // TRILHOS: os blocos do recorte e as plataformas que ela conhece; o que não mudou fica como está.
     naCamada('trilhos', () => scene.trilhos.atualizar(currentMap.trilhosVistos, currentMap.estacoesVistas, currentMap.grid))
     // CIDADE (P30): as casas do recorte; só os azulejos que mudaram são pintados de novo.
-    naCamada('cidade', () => scene.cidade.atualizar(currentMap))
+    naCamada('cidade', () => {
+      scene.cidade.atualizar(currentMap, comTerreno && planta.salas)
+      scene.cidade.escurecer(currentMap, currentVision, currentSettings.exploredBrightness)
+    })
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
     // A ficha em cima da plataforma que anda vai na pose dela (encolhe e escurece junto; `pixi/fichasNaPlataforma.ts`).
@@ -541,6 +546,7 @@ export function criarRedesenho(
     naCamada('fichas caídas', porCaidasNasTelas)
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
     naCamada('tokens (nomes)', () => separarNomesDasFichas(scene.tokenViews, currentMap.tokens))
+    naCamada('tokens (falas)', () => livrarAsMarcasDaTela(scene.tokenViews, fichasNaTela, currentMap.grid, latestRef.current.avisosDaVida?.marcas))
     naCamada('barras da jaula', () => redrawBarras(scene))
     // COPAS: depois de toda ficha no lugar; a clareira é das fichas dela, só no que elas enxergam.
     naCamada('copas', () => abrirAsCopas(scene, currentMap, own, currentVision))

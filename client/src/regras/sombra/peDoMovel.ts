@@ -5,7 +5,8 @@
  * outra (o prato pousa na mesa), a pendurada na parede ou no teto, o fogo solto e o que o mestre pôs com altura 0.
  */
 import { luzDoObjeto, type FogoQueIlumina } from '../../lib/luzDoFogo'
-import { ehMovelDoChao, ficaEmCima } from '../../lib/mobilia'
+import { ficaEmCima, moraNoChao } from '../../lib/mobilia'
+import { moradaDaVersao } from '../../lib/mobilia/versoes'
 import type { Prop, TipoMobilia } from '../../types/map'
 
 /** Pendurados na parede ou no teto, esticados de ponta a ponta ou só luz: nada deles encosta no chão. */
@@ -16,7 +17,7 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'mostradorDeRelogio', 'relogioEmblema', 'espelhoDeParede', 'cabideDeParede', 'chapeuECapaNoPrego', 'prateleiraDePratos', 'prateleiraDePotes',
   'prateleiraDeFrascos', 'prateleiraDeToalhas', 'nichoDeCopos', 'painelDeCarpinteiro', 'painelDeFerreiro', 'barraDePanelas', 'aroDeCaca',
   'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'escadaDeMarinheiro', 'panoplia', 'teiaDeAranha', 'timao',
-  'letreiroDeNeon', 'letreiroLuminoso', 'painelDeKeno', 'painelDeBingo', 'arCondicionado', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'lanternaDeLatao',
+  'letreiroDeNeon', 'letreiroLuminoso', 'painelDeKeno', 'painelDeBingo', 'arCondicionado', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'lanternaDeLatao', 'pinturaRupestre',
   // No teto ou esticados no ar.
   'cestoDoTeto', 'lustreDeVelas', 'correntePendurada', 'corrente', 'laminaPendular', 'guinchoDeCorrente', 'ganchoComCarne', 'gaiolaSuspensa',
   'suporteDeBarrasDoTeto', 'eixoDeTransmissao', 'globoDeLuzRubra', 'varalDeBandeirinhas', 'varalDeLanternas', 'dosselDoSenhor', 'lustreDeLanternas',
@@ -26,8 +27,12 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
 ])
 
-/** Pende, estica ou é só luz: a placa de pressão debaixo dele continua livre (`regras/placa/pesos.ts`). */
-export const naoTocaOChao = (tipo: TipoMobilia): boolean => SEM_PE.has(tipo)
+/**
+ * Pende, estica ou é só luz: a placa de pressão debaixo dele continua livre (`regras/placa/pesos.ts`). Vale o tipo, ou só a versão (a
+ * placa de perigo de pé pousa no chão; a pregada na parede, não).
+ */
+export const naoTocaOChao = (prop: Pick<Prop, 'mobilia' | 'mobiliaVersao'>): boolean =>
+  prop.mobilia !== undefined && (SEM_PE.has(prop.mobilia) || moradaDaVersao(prop.mobilia, prop.mobiliaVersao) === 'noAr')
 
 /** Moram no chão dos objetos e mesmo assim sobem dele: o palco, o estrado, os montes. */
 const CHAO_QUE_SOBE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
@@ -44,8 +49,8 @@ export function forcaDoPe(prop: FogoQueIlumina): number {
 }
 
 /** O móvel pousa no chão, e o pé dele escurece em volta? */
-export function temPeNoChao(prop: Pick<Prop, 'mobilia' | 'emCima' | 'alturaDaSombra'>): boolean {
+export function temPeNoChao(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'emCima' | 'alturaDaSombra'>): boolean {
   if (prop.mobilia === undefined || prop.alturaDaSombra === 0) return false
-  if (ehMovelDoChao(prop.mobilia)) return CHAO_QUE_SOBE.has(prop.mobilia)
-  return !SEM_PE.has(prop.mobilia) && !ficaEmCima(prop)
+  if (moraNoChao(prop)) return CHAO_QUE_SOBE.has(prop.mobilia)
+  return !naoTocaOChao(prop) && !ficaEmCima(prop)
 }

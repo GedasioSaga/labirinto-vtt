@@ -57,7 +57,11 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'periciaELaboratorio', titulo: 'Perícia e laboratório' },
   { id: 'eletronicos', titulo: 'Aparelhos e eletrônicos' },
   { id: 'obra', titulo: 'Obra e canteiro' },
-  { id: 'oficina', titulo: 'Ferraria e mina' },
+  { id: 'oficina', titulo: 'Ferraria e oficina' },
+  // Entraram em 29/12/2026 (pedido do dono): a mina saiu da ferraria, que passou a se chamar "Ferraria e oficina", e a gruta
+  // ganhou o grupo dela. As peças de antes que servem aos dois aparecem também aqui (`TAMBEM_NO_GRUPO`, em `grupoPorTipo.ts`).
+  { id: 'mina', titulo: 'Mina' },
+  { id: 'caverna', titulo: 'Caverna e gruta' },
   { id: 'fabricaEUsina', titulo: 'Fábrica e usina' },
   { id: 'fazenda', titulo: 'Fazenda' },
   { id: 'portoENavio', titulo: 'Porto e navio' },

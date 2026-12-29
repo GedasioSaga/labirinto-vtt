@@ -4,9 +4,11 @@
  * serem as mesmas: COM MINÉRIO (pedras de ferro até a borda) e COM OURO (a mesma carga com o veio e as pepitas).
  */
 import type { VersoesDesenhadas } from '.'
-import { montarCarrinhoDeMinaComMinerio, montarCarrinhoDeMinaComOuro } from '../carrinhoDeMina'
+import { montarCarrinhoDeMinaComCarvao, montarCarrinhoDeMinaComMinerio, montarCarrinhoDeMinaComOuro } from '../carrinhoDeMina'
 
 export const versoesDoCarrinhoDeMina: VersoesDesenhadas = {
   comMinerio: montarCarrinhoDeMinaComMinerio,
   comOuro: montarCarrinhoDeMinaComOuro,
+  // A mina do dono (29/12/2026).
+  comCarvao: montarCarrinhoDeMinaComCarvao,
 }
