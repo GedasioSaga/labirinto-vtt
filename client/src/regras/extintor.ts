@@ -6,10 +6,12 @@ import { hazardOfRoom, setRoomHazard } from '../lib/hazards'
 import { hasLineOfSight, type Segment } from '../lib/linhaDeVisao'
 import { ehMovelQueAcende, rotuloDoAcender } from '../lib/mobilia/fogoDeCasa'
 import { versaoEmVigor, versaoSemLuz } from '../lib/mobilia/versoes'
+import { construcoesQueContem } from '../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { visionSegments } from '../lib/visibility'
 import type { MapData, Prop, RegionPoint } from '../types/map'
 import type { ExtintorDaPeca } from '../types/mapa/quadro'
+import { casaLeveNoPonto } from './cidade/paredes'
 
 /**
  * O EXTINTOR QUE APAGA (29/12/2026): a peça ligada apaga o fogo em volta de quem o usa, com parede segurando, e gasta uma carga. É
@@ -116,7 +118,9 @@ function alcancaSala(pontos: RegionPoint[], de: RegionPoint, alcance: number, pa
 export function fogosAoAlcance(map: MapData, extintor: ExtintorDaPeca, de: RegionPoint, piso: number, conta: FogoQueConta = TODO_FOGO): FogosAoAlcance {
   const andar = mapaDoPiso(map, piso)
   const alcance = (extintor.alcance ?? ALCANCE_DO_EXTINTOR.padrao) * map.grid
-  const segmentos: readonly Segment[] = visionSegments(andar)
+  // A construção e a casa leve em volta de quem usa não seguram, como no olhar: ela vê o fogo lá de dentro.
+  const emVolta = new Set([...construcoesQueContem(andar.props, map.grid, de), casaLeveNoPonto(andar, de)?.lugar ?? ''])
+  const segmentos: readonly Segment[] = visionSegments(andar, undefined, emVolta)
   const livre = (ate: RegionPoint): boolean => hasLineOfSight(de, ate, segmentos)
   const perto = (prop: Prop): boolean =>
     conta.peca(prop.id) && pontosDoFogo(prop, map.grid).some((ponto) => Math.hypot(ponto.x - de.x, ponto.y - de.y) <= alcance && livre(ponto))
