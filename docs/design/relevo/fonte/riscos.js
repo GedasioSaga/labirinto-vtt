@@ -14,19 +14,48 @@ const BRASA = '#f0897f'
 const CLARO = 'rgba(255, 250, 238, 0.85)'
 /** Barro da maquete por material: o topo e a parede. */
 const BARRO = {
-  grama: ['#a9b67c', '#7a7264'], terra: ['#c9a47c', '#7d5f49'], pedra: ['#cdc5b6', '#7b736a'], areia: ['#e3cc98', '#97784e'], neve: ['#eaf1f5', '#7f8b97'], vulcanica: ['#9a8d92', '#4f454c'],
+  grama: ['#93a062', '#6d645a'], terra: ['#c9a47c', '#7d5f49'], pedra: ['#cdc5b6', '#7b736a'], areia: ['#e3cc98', '#97784e'], neve: ['#eaf1f5', '#7f8b97'], vulcanica: ['#9a8d92', '#4f454c'],
 }
 const TINTA = { grama: '#7fae4e', terra: '#a47c58', pedra: '#b9b0a1', areia: '#dcc27f', neve: '#f2f7fb', vulcanica: '#5b4f57' }
 
 const metros = (altura) => (altura * METROS_POR_ALTURA).toLocaleString('pt-BR')
 export const dizerQueda = (q) => (q.semFundo ? 'Não dá para ver o fundo' : `Queda de ${metros(q.altura)} m (${q.altura} ${q.altura === 1 ? 'quadrado' : 'quadrados'})`)
 
+/** Quantos pixels da maquete por meio quadrado: a montanha enorme se vê de longe e pede menos. */
+const finura = (L, A) => (L * A > 9000 ? 2 : L * A > 4000 ? 3 : 4)
+
+/** A mancha de um andar sem a escadinha dos meios quadrados: a média da vizinhança, cortada no meio. */
+function contornoMacio({ L, A, degrau }, acima) {
+  const fino = finura(L, A)
+  const img = new ImageData(L * fino, A * fino)
+  const media = new Float32Array(L * A)
+  for (let j = 1; j < A - 1; j += 1) {
+    for (let i = 1; i < L - 1; i += 1) {
+      let n = 0
+      for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) if (degrau[(j + b) * L + i + a] >= acima) n += 1
+      media[j * L + i] = n / 9
+    }
+  }
+  for (let y = 0; y < A * fino; y += 1) {
+    const v = entre((y + 0.5) / fino - 0.5, 0, A - 1.001)
+    const j = Math.floor(v)
+    for (let x = 0; x < L * fino; x += 1) {
+      const u = entre((x + 0.5) / fino - 0.5, 0, L - 1.001)
+      const q = j * L + Math.floor(u)
+      const cima = mistura(media[q], media[q + 1], u % 1)
+      const m = mistura(cima, mistura(media[q + L], media[q + L + 1], u % 1), v % 1)
+      if (m > 0.4) img.data[(y * L * fino + x) * 4 + 3] = entre((m - 0.4) * 5, 0, 1) * 255
+    }
+  }
+  return img
+}
+
 export function criarRiscos({ mesa }) {
   /** A maquete guardada: só se refaz quando o puxão muda de verdade. */
   let maquete = { chave: '', andares: [], d: null }
   let numeros = { M: null, lista: [] }
 
-  return { traco, escolhido, passando, pincel, fichas, alturas, rotulo }
+  return { traco, escolhido, passando, pincel, fichas, anel, alturas, rotulo }
 
   // -------------------------------------------------------------- pena
 
@@ -127,20 +156,21 @@ export function criarRiscos({ mesa }) {
 
     function moldar(nome, m) {
       const conta = degrausDaMontanha(m)
-      const forma = (acima, cor) => {
+      const forma = (molde, cor) => {
         const c = document.createElement('canvas')
-        Object.assign(c, { width: conta.L, height: conta.A })
+        Object.assign(c, { width: molde.width, height: molde.height })
         const cc = c.getContext('2d')
-        const img = cc.createImageData(conta.L, conta.A)
-        for (let q = 0; q < conta.degrau.length; q += 1) if (conta.degrau[q] >= acima) img.data[q * 4 + 3] = 255
-        cc.putImageData(img, 0, 0)
+        cc.putImageData(molde, 0, 0)
         cc.globalCompositeOperation = 'source-in'
         cc.fillStyle = cor
-        cc.fillRect(0, 0, conta.L, conta.A)
+        cc.fillRect(0, 0, c.width, c.height)
         return c
       }
       const cores = BARRO[m.material]
-      return { chave: nome, d: conta, andares: conta.meios.map((a) => ({ altura: a.altura, claro: forma(a.altura, cores[0]), escuro: forma(a.altura, cores[1]), branco: forma(a.altura, '#fff8e4') })) }
+      return { chave: nome, d: conta, andares: conta.meios.map((a) => {
+        const molde = contornoMacio(conta, a.altura)
+        return { altura: a.altura, claro: forma(molde, cores[0]), escuro: forma(molde, cores[1]), branco: forma(molde, '#fff8e4') }
+      }) }
     }
   }
 
@@ -331,21 +361,29 @@ export function criarRiscos({ mesa }) {
    * As fichas de uma camada: `lista` = `[{ x, y, z, cor, dela }]`. Quem está atrás de uma montanha, na vista inclinada,
    * vira um anel fraco: dá para saber que está ali sem parecer que flutua.
    */
+  /** A ficha que está atrás da montanha ou embaixo da ponte: só o contorno, para ninguém a perder de vista. */
+  function anel(ctx, v, f) {
+    const [px, py] = v.naTela(f.x, f.y, f.z)
+    const r = Math.max(5 * v.dpr, 0.44 * v.escala * v.cresce(f.z))
+    ctx.beginPath()
+    ctx.arc(px, py - (v.proj.vista === 'inclinada' ? r * 0.45 : 0), r, 0, Math.PI * 2)
+    ctx.lineWidth = 4 * v.dpr
+    ctx.strokeStyle = 'rgba(12, 10, 8, 0.6)'
+    ctx.stroke()
+    ctx.setLineDash([3.5 * v.dpr, 2.5 * v.dpr])
+    ctx.lineWidth = 2 * v.dpr
+    ctx.strokeStyle = f.cor
+    ctx.stroke()
+    ctx.setLineDash([])
+  }
+
   function fichas(ctx, v, lista) {
     for (const f of [...lista].sort((a, b) => a.y - b.y)) {
       const [px, py] = v.naTela(f.x, f.y, f.z)
       const r = Math.max(5 * v.dpr, 0.44 * v.escala * v.cresce(f.z))
       const deLado = v.proj.vista === 'inclinada'
       if (v.tapado(f.x, f.y, f.z)) {
-        ctx.beginPath()
-        ctx.arc(px, py - r * 0.3, r, 0, Math.PI * 2)
-        ctx.globalAlpha = 0.6
-        ctx.lineWidth = 2 * v.dpr
-        ctx.strokeStyle = f.cor
-        ctx.setLineDash([4 * v.dpr, 4 * v.dpr])
-        ctx.stroke()
-        ctx.setLineDash([])
-        ctx.globalAlpha = 1
+        anel(ctx, v, f)
         continue
       }
       ctx.beginPath()

@@ -169,7 +169,14 @@ export function cenaDaJogadora(pacote) {
     conhecido[q] = 1
     fila[fim++] = q
   })
+  // Quadradinho solto no escuro não informa nada e parece defeito: some da pintura (nunca se acrescenta nada).
+  const sozinho = (q) => {
+    let n = 0
+    for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) n += tem[q + b * L + a] ? 1 : 0
+    return n < 4
+  }
   const tem = conhecido.slice()
+  for (const q of onde) if (sozinho(q)) conhecido[q] = 0
   for (let k = 0; k < fim; k += 1) {
     const q = fila[k]
     const i = q % L

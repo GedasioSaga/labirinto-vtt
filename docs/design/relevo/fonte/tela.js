@@ -167,6 +167,12 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     return { x, y, coisa, ponte, naPonte }
   }
 
+  /** Há uma ponte entre o olho e esta ficha? */
+  function embaixoDaPonte(proj, f) {
+    const [sx, sy] = paraTela(proj, f.x, f.y, f.z)
+    return cena.pontes.some((p) => pisoDaPonte(p, ...doPlano(proj, sx, sy, (p.za + p.zb) / 2), 0.1) !== null)
+  }
+
   // -------------------------------------------------------------- o relevo mudou
 
   function trocarRelevo(efeito) {
@@ -492,6 +498,7 @@ export function criarTela({ canvas, mesa, azulejos, jogadora, aoRiscar, aoQueda 
     const todas = vendo === 'jogadora' ? jogadora.fichas(agora) : fichasDoMestre()
     riscos.fichas(ctx, v, todas.filter((f) => !f.naPonte))
     const pontes = azulejos.pontes(ctx, janela, proj, nivel)
+    for (const f of todas) if (!f.naPonte && embaixoDaPonte(proj, f)) riscos.anel(ctx, v, f)
     riscos.fichas(ctx, v, todas.filter((f) => f.naPonte))
     if (vendo === 'jogadora') porCimaDela(v, janela, todas)
     else porCimaDoMestre(v, todas)

@@ -40,6 +40,8 @@ function penhascos() {
     (e) => porPassagem(e, [32, 30], [17, 29], { tipo: 'escada', largura: 2 }),
     estrada([39, 33], [43, 34], [46, 36]),
     (e) => porPassagem(e, [45, 35.5], [57, 41.5], { tipo: 'rampa', largura: 3 }),
+    // Por cima da estrada: é aqui que se vê uma ficha passar embaixo da outra.
+    (e) => porPassagem(e, [24, 12], [39, 9], { tipo: 'corda' }),
   ])
   return comFichas(estado, [[37.5, 31.5], [18.5, 25.5], [52.5, 26.5]])
 }
