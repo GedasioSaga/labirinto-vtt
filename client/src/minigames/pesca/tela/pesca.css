@@ -61,12 +61,12 @@
 .lb-pesca *::after {
   box-sizing: border-box;
 }
-.lb-pesca button,
-.lb-pesca input {
+/* A regra de base não pesa mais que a classe do botão: com o peso cheio, a letra do botão de latão saía clara sobre o âmbar. */
+.lb-pesca :where(button, input) {
   font: inherit;
   color: inherit;
 }
-.lb-pesca button {
+.lb-pesca :where(button) {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

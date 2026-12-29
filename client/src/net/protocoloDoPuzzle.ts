@@ -187,12 +187,15 @@ const DOCUMENTOS_DO_PREMIO_MAX = 20
 /**
  * Por que o host não deixou. Os do motor e do host (`MotivoDaRecusa`, com o
  * texto em `TEXTO_DA_RECUSA`) mais os da sala: `indisponivel` (cena em pausa,
- * puzzle fora do recorte dele, ele não está dentro) e `congelado` (a ficha está
- * parada).
+ * puzzle fora do recorte dele, ele não está dentro), `congelado` (a ficha está
+ * parada) e `ficha_recusada` (o Lobby não aceitou a ficha, e nada mudou).
  */
-export type PuzzleMotivoDaRecusa = MotivoDaRecusa | 'indisponivel' | 'congelado'
+export type PuzzleMotivoDaRecusa = MotivoDaRecusa | 'indisponivel' | 'congelado' | 'ficha_recusada'
 
-const MOTIVOS_DA_SALA: readonly PuzzleMotivoDaRecusa[] = ['indisponivel', 'congelado']
+const MOTIVOS_DA_SALA: readonly PuzzleMotivoDaRecusa[] = ['indisponivel', 'congelado', 'ficha_recusada']
+
+/** Para a jogadora, no puzzle e no baú: sem o nome do item nem o motivo técnico, que só o mestre lê (no aviso dele). */
+export const TEXTO_DA_FICHA_RECUSADA = 'O Lobby não aceitou guardar isto na sua ficha, então nada mudou. Avise o mestre e tente de novo.'
 
 function ehMotivoDaRecusa(valor: unknown): valor is PuzzleMotivoDaRecusa {
   if (typeof valor !== 'string') return false
@@ -206,6 +209,8 @@ export function textoDaRecusaDoPuzzle(motivo: PuzzleMotivoDaRecusa): string {
       return 'Não dá para mexer neste puzzle agora.'
     case 'congelado':
       return 'Sua ficha está parada agora.'
+    case 'ficha_recusada':
+      return TEXTO_DA_FICHA_RECUSADA
     default:
       return TEXTO_DA_RECUSA[motivo]
   }
