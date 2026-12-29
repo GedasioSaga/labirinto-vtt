@@ -5,6 +5,7 @@
  */
 import { CORES_DA_AGUA, campoPronto } from './agua.js'
 import { PALETAS, estaAberta, lugarDaCasa, tamanhoDaCasa } from './cidade.js'
+import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
 import { DA_AGUA } from './mesa.js'
 import { FEITIOS, TRAVESSIAS, partesDaRua } from './ruas.js'
 import { TIPOS } from './tipos.js'
@@ -72,6 +73,7 @@ export function criarPainel({ mesa, verComo }) {
   /** O que o cartão de agora faz para se acertar com a cidade. */
   let acertos = []
   let assunto = null
+  const hoje = criarCartoesDeHoje({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas })
 
   const botoes = FERRAMENTAS.map(([id, nome, d], i) => el('button', { type: 'button', className: 'ferr', title: `${nome} (tecla ${i + 1})`, onclick: () => mesa.pegar(id) }, icone(d), nome))
   $('ferramentas').append(...botoes)
@@ -93,7 +95,9 @@ export function criarPainel({ mesa, verComo }) {
     botoes.forEach((b, i) => {
       const [id] = FERRAMENTAS[i]
       b.setAttribute('aria-pressed', String(id === mesa.ferramenta))
-      b.hidden = DA_AGUA.includes(id) && !molhada
+      b.hidden = (DA_AGUA.includes(id) && !molhada) || (id === 'muralha' && mesa.estado.tema === 'moderna')
+      if (id === 'muralha') b.lastChild.textContent = mesa.estado.tema ? 'Escudo' : 'Muralha'
+      if (id === 'muralha') b.title = `${b.lastChild.textContent} (tecla ${i + 1})`
     })
     $('desfazer').disabled = !mesa.podeDesfazer()
     $('refazer').disabled = !mesa.podeRefazer()
@@ -104,7 +108,7 @@ export function criarPainel({ mesa, verComo }) {
       $('cartao').replaceChildren(...cartao())
     }
     for (const f of acertos) f()
-    falar(mesa.recado ? mesa.recado.texto : (molhada && DICAS_DO_MAR[mesa.ferramenta]) || DICAS[mesa.ferramenta], mesa.recado ? mesa.recado.tom : '')
+    falar(mesa.recado ? mesa.recado.texto : (molhada && DICAS_DO_MAR[mesa.ferramenta]) || (mesa.estado.tema && DICAS_DE_HOJE[mesa.ferramenta]) || DICAS[mesa.ferramenta], mesa.recado ? mesa.recado.tom : '')
   }
 
   function falar(texto, tom = '') {
@@ -122,6 +126,10 @@ export function criarPainel({ mesa, verComo }) {
 
   function cartao() {
     const e = mesa.escolhido
+    if (mesa.estado.tema) {
+      if (!e) return ({ bairro: hoje.bairroNovo, rua: hoje.viaNova, muralha: hoje.escudoNovo }[mesa.ferramenta] || aCidade)()
+      return { bairro: hoje.oBairro, casa: hoje.aConstrucao, muralha: hoje.oEscudo }[e.tipo]?.(e.id) || hoje.aVia(e.tipo, e.id)
+    }
     if (!e) return ({ bairro: bairroNovo, rua: ruaNova, muralha: muralhaNova, agua: aguaNova, cais: caisNovo }[mesa.ferramenta] || aCidade)()
     return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco }[e.tipo](e.id)
   }
@@ -139,20 +147,22 @@ export function criarPainel({ mesa, verComo }) {
   }
 
   function aCidade() {
+    const [uma, muitas] = mesa.estado.tema ? ['construção', 'construções'] : ['casa', 'casas']
     return [
-      cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, 'casa', 'casas')} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : 'Nenhuma casa ainda')),
+      cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, uma, muitas)} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : `Nenhuma ${uma} ainda`)),
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
-        el('p', { className: 'gr-nota' }, 'Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.'),
+        ...(mesa.estado.tema ? hoje.noite() : []),
+        el('p', { className: 'gr-nota' }, `Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa ${uma} abrem e fecham ${mesa.estado.tema ? 'um andar dela' : 'o telhado'}.`),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.cidadePronta }, 'Outra cidade pronta'),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.comecarVazio }, 'Começar vazio'),
-        ...encherACidade(),
+        ...encherACidade(muitas),
       ),
     ]
   }
 
   /** Quantas casas e o botão que enche; enchendo, a barra do que já foi e o Parar. */
-  function encherACidade() {
+  function encherACidade(coisas) {
     const mil = (v) => v.toLocaleString('pt-BR')
     const muda = ({ casasDaObra }) => {
       mesa.casasDaObra = casasDaObra
@@ -160,7 +170,7 @@ export function criarPainel({ mesa, verComo }) {
     }
     const { teto } = mesa.tipo()
     const pedidas = () => Math.min(mesa.casasDaObra, teto)
-    const quantasCasas = medida('Quantas casas', 1000, teto, 1000, mil, pedidas, (v) => ({ casasDaObra: v }), muda, muda)
+    const quantasCasas = medida(`Quantas ${coisas}`, 1000, teto, 1000, mil, pedidas, (v) => ({ casasDaObra: v }), muda, muda)
     const encher = el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.encherTudo })
     const cheio = el('i')
     const barra = el('div', { className: 'obra__barra', role: 'progressbar', 'aria-label': 'Enchendo a cidade', 'aria-valuemin': '0', 'aria-valuemax': '100' }, cheio)
@@ -173,7 +183,7 @@ export function criarPainel({ mesa, verComo }) {
       const tinhaFoco = document.activeElement === encher || document.activeElement === parar
       antes.hidden = obra !== null
       durante.hidden = obra === null
-      encher.textContent = `Encher com ${mil(pedidas())} casas`
+      encher.textContent = `Encher com ${mil(pedidas())} ${coisas}`
       if (obra) {
         const parte = Math.round(obra.parte * 100)
         barra.setAttribute('aria-valuenow', String(parte))
@@ -183,7 +193,7 @@ export function criarPainel({ mesa, verComo }) {
       // O botão que tinha o foco some: o que tomou o lugar dele o recebe.
       if (tinhaFoco) (obra ? parar : encher).focus()
     })
-    return [antes, durante, el('p', { className: 'gr-nota' }, 'O mapa cresce para caber e os bairros nascem um a um. Um Ctrl+Z traz a cidade de antes.')]
+    return [antes, durante, el('p', { className: 'gr-nota' }, 'O mapa cresce para caber e os bairros nascem aos poucos. Um Ctrl+Z traz a cidade de antes.')]
   }
 
   function bairroNovo() {

@@ -11,6 +11,9 @@ import { mudarAgua, mudarTravessia, porAgua, porBairroOuIlha, porCais, porMarco,
 import { portoDoEstado } from './porto.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
+import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
+import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
+import { transitoDoEstado } from './hoje/transito.js'
 import { barcosQueElaVe, lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
 
 const trocaTudo = (estado) => ({ estado, saiu: [], nasceu: [], avisos: [] })
@@ -37,7 +40,7 @@ function contarPatios(estado, id) {
 }
 
 /** Um gesto pelo nome: `{ estado, saiu, nasceu, avisos }`, mais o que cada um acrescenta. */
-export const fazerGesto = (estado, nome, args) => GESTOS[nome](estado, ...args)
+export const fazerGesto = (estado, nome, args) => ((estado.tema && GESTOS_DE_HOJE[nome]) || GESTOS[nome])(estado, ...args)
 
 /** A conta aqui mesmo, sem correio: responde antes de voltar. É a dos testes. */
 export function contaNaHora() {
@@ -53,6 +56,8 @@ export function contaNaHora() {
   }
 }
 
+/** Quanto tempo de conta entra em cada leva de bairros da cidade grande, em milissegundos. */
+const LEVA_DA_OBRA = 60
 /** Milhares de caixinhas viram quarteirões: a página confere cada azulejo contra cada uma. */
 const CAIXAS_DEMAIS = 300
 const QUARTEIRAO = 25.6
@@ -79,6 +84,8 @@ export function criarCorreio({ aosPintores }) {
   let dela = null
   /** A água que a página já tem: num mapa cheio são megabytes, e quase nenhum gesto a muda. */
   let naPagina = { campo: null, obras: null }
+  /** As rotas que a página já tem: só vão de novo quando mudam. */
+  let rotasNaPagina = null
 
   const guardar = (estado) => {
     ultimo += 1
@@ -107,6 +114,13 @@ export function criarCorreio({ aosPintores }) {
     return { cor: agua.cor, ondas: agua.ondas, ...(igual ? null : { campo: agua.campo, espuma: espumaDasObras(agua.campo, obras) }) }
   }
 
+  const rotasNovas = (estado) => {
+    const rotas = estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : []
+    const iguais = rotas === rotasNaPagina
+    rotasNaPagina = rotas
+    return iguais ? null : rotas
+  }
+
   const PEDIDOS = {
     comecar: ({ tipo, semente }) => {
       const estado = tipoPeloId(tipo).pronta(semente)
@@ -119,7 +133,14 @@ export function criarCorreio({ aosPintores }) {
     },
     obra({ tipo, semente, casas }) { obra = tipoPeloId(tipo).grande(semente, casas) },
     passo({ de }) {
-      const { value, done } = obra.next()
+      let { value, done } = obra.next()
+      // Nas cidades de hoje os bairros vêm em levas: um a um, encher com dez mil levava meio minuto.
+      const comecou = performance.now()
+      while (!done && value.estado.tema && performance.now() - comecou < LEVA_DA_OBRA) {
+        const mais = obra.next()
+        if (mais.done) break
+        ;({ value, done } = mais)
+      }
       if (done) return { numero: de, remendo: null, parte: 1, fim: true }
       return { numero: guardar(value.estado), remendo: fazerRemendo(estados.get(de), value.estado), parte: value.parte, fim: false }
     },
@@ -132,12 +153,13 @@ export function criarCorreio({ aosPintores }) {
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), rotas: estado.agua && !semQuintal ? portoDoEstado(estado).rotas : [] }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado) }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {
       pintada = null
       naPagina = { campo: null, obras: null }
+      rotasNaPagina = null
     },
     entrar({ de, versao }) {
       const estado = estados.get(de)
@@ -148,11 +170,11 @@ export function criarCorreio({ aosPintores }) {
     },
     olhar({ ficha, versao }) {
       const { estado } = dela
-      const r = vistaDaJogadora(estado, ficha, dela.memoria, { enfeites: quintaisDoEstado(estado) })
+      const r = vistaDaJogadora(estado, ficha, dela.memoria, { enfeites: estado.tema ? [] : quintaisDoEstado(estado) })
       const pisou = [...r.memoria.pisado].filter((q) => !dela.pisado.has(q))
       for (const q of pisou) dela.pisado.add(q)
       dela = { ...dela, ficha, memoria: r.memoria }
-      const cena = cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada && pintada.agua)
+      const cena = estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada && pintada.agua)
       return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena) }
     },
     /** Os barcos que passam na frente dela agora. */

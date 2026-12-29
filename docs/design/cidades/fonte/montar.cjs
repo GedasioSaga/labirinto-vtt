@@ -6,6 +6,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const deHoje = require('./hoje/pecasDeHoje.cjs')
 
 const PASTA = __dirname
 const RAIZ = path.resolve(PASTA, '..', '..', '..', '..')
@@ -32,16 +33,18 @@ const MOVEIS = [
   ['rede', 'redeDePesca', 2, 1, 0, 3], ['barrilDePeixe', 'barrilDePeixe', 1, 1, 0, 3], ['caixoteDePeixe', 'caixoteDePeixe', 1, 0.7, 0, 3], ['banca', 'bancaDeFrutas', 2, 1, 0, 3],
   ['toldo', 'toldoListrado', 2, 2, 0, 3], ['cordas', 'cordasEnroladas', 1, 1, 0, 3], ['caixas', 'pilhaDeCaixas', 2, 2, 0, 3], ['sacos', 'sacosDeGrao', 1, 1, 0, 3],
   ['naufragio', 'barcoNaufragado', 7, 4, 0, 3], ['muroEmRuina0', 'muroEmRuina', 3, 2, 0, 3], ['muroEmRuina1', 'muroEmRuina', 2, 2, 90, 6],
+  ...deHoje.POR_DENTRO,
 ]
 /**
  * O que flutua, pintado nos quatro quartos de volta: o barco vira para qualquer lado e a luz nele erra no máximo 45 graus.
- * [nome, módulo, exportação, casasW, casasH, semente]
+ * [nome, módulo, exportação, casasW, casasH, semente, cor da pintura]
  */
 const BARCOS = [
   ['navio', 'navioAtracado', 'montarNavioAtracado', 13, 4.2, 3], ['navioDeDois', 'versoes/navioAtracadoVersoes', 'dois', 10, 3.6, 4],
   ['pesqueiro', 'versoes/navioAtracadoVersoes', 'pesca', 7, 2.8, 5], ['veleiro', 'barcoComVela', 'montarBarcoComVela', 5, 2.4, 3], ['cargueiro', 'versoes/barcoComVelaVersoes', 'carregado', 5.4, 2.6, 6],
   ['velaAberta', 'versoes/barcoComVelaVersoes', 'aberta', 5.4, 2.8, 4], ['balsa', 'jangada', 'montarJangada', 5.5, 3.4, 3], ['bote', 'bote', 'montarBote', 3, 1.4, 3],
   ['guindaste', 'guindasteDePorto', 'montarGuindasteDePorto', 3, 2, 3],
+  ...deHoje.RODAS,
 ]
 /** [nome, módulo, exportação, giro, semente] */
 const COPAS = [
@@ -81,11 +84,11 @@ function pintarObjetos() {
   // O programa devolve a origem na medida da cena (56 por quadrado) e o tamanho já na escala pedida.
   const pronto = (nome, i) => ({ nome, x: i.limites.x0 * ESCALA, y: i.limites.y0 * ESCALA, w: i.limites.W, h: i.limites.H, pixels: Buffer.from(i.pixels.buffer, i.pixels.byteOffset, i.pixels.byteLength) })
   // Estes barcos não estão no índice do programa: a cena deles é montada direto.
-  const barco = ([nome, modulo, qual, casasW, casasH, semente]) => {
+  const barco = ([nome, modulo, qual, casasW, casasH, semente, pintura]) => {
     const m = p[`barcos${dosBarcos.indexOf(modulo)}`]
     const montar = m[qual] || Object.values(m).find((v) => typeof v === 'object' && v[qual])[qual]
     const [w, h] = [casasW * p.G, casasH * p.G]
-    const materiais = { madeira: p.materialDaPeca('carvalho'), pano: p.materialDaPeca('linho'), pedra: p.materialDaPeca('granito'), ferragens: p.materialDaPeca('ferro'), corda: p.materialDaPeca('corda') }
+    const materiais = { madeira: p.materialDaPeca('carvalho'), pano: p.materialDaPeca('linho'), pedra: p.materialDaPeca('granito'), ferragens: p.materialDaPeca('ferro'), corda: p.materialDaPeca('corda'), ...(pintura ? { pintura: p.materialDaPeca(pintura) } : null) }
     return [0, 1, 2, 3].map((quartos) => {
       const cena = { partes: [], sombras: [] }
       montar({ w, h, hw: w / 2, hh: h / 2, g: p.G, lado: 'lado', m: materiais, peca: p.criarPecas(semente), forma: 'retangular', curva: 0, variante: 0, giro: 0 }, cena)
@@ -97,6 +100,8 @@ function pintarObjetos() {
     { ...barco(['', 'torreEmRuina', 'montarTorreEmRuina', 5, 5, 3])[0], nome: 'torreEmRuina' },
     ...MOVEIS.map(([nome, tipo, casasW, casasH, giro, semente]) => pronto(nome, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente }, ESCALA))),
     ...COPAS.map(([nome, modulo, qual, giro, semente]) => pronto(nome, p.pintarCena(p[modulo][qual].cena(giro, semente), ESCALA))),
+    ...deHoje.DA_RUA.flatMap(([nome, tipo, casasW, casasH, semente]) => [0, 90, 180, 270].map((giro) => pronto(`${nome}${giro}`, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente }, ESCALA)))),
+    ...deHoje.pintarNaves(),
   ]
 }
 
@@ -177,7 +182,7 @@ function mobiliar(planta) {
 
 /** As peças pintadas, guardadas na pasta temporária: repintar leva alguns segundos. */
 function pecas(deNovo = false) {
-  const chave = crypto.createHash('sha1').update(fs.readFileSync(__filename)).digest('hex').slice(0, 12)
+  const chave = crypto.createHash('sha1').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(PASTA, 'hoje', 'pecasDeHoje.cjs'))).digest('hex').slice(0, 12)
   const guarda = path.join(os.tmpdir(), `cidades-pecas-${chave}.json`)
   if (!deNovo && fs.existsSync(guarda)) {
     const lido = JSON.parse(fs.readFileSync(guarda, 'utf8'))
