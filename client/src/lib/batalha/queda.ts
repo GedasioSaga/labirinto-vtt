@@ -28,6 +28,7 @@ export const NOME_DO_DE_PE = 'De pé'
 /** O nome do selo do atributo que ele perdeu para continuar de pé. */
 export const NOME_DO_ESGOTADO = 'Esgotado'
 export const MOTIVO_DA_PERGUNTA_DA_QUEDA = 'Caiu a 0 de vida: responda a pergunta da queda antes'
+export const MOTIVO_DE_QUEM_CAIU = 'Caiu de verdade: agora só dá para encerrar a vez'
 
 // ─── O que a ficha tem ───
 
@@ -282,6 +283,15 @@ export function seloDePeDe(selos: readonly SeloDaBatalha[] | undefined, tokenId:
     if (selo.tokenId === tokenId && selo.dePe !== undefined) return { ...selo, dePe: selo.dePe }
   }
   return null
+}
+
+/**
+ * Por que a ficha com a peça não age agora: responde a pergunta antes, ou já caiu de verdade (o dado que falha no começo da
+ * vez a derruba com a vez na mão). `null` = livre. Quem não tem a peça não tem entrada em `quedas`: segue como sempre foi.
+ */
+export function travaDaQueda(quedas: TurnosDaCena['quedas'], personagemId: string | null): string | null {
+  const fase = personagemId === null ? undefined : quedas?.[personagemId]?.fase
+  return fase === 'pergunta' ? MOTIVO_DA_PERGUNTA_DA_QUEDA : fase === 'caiu' ? MOTIVO_DE_QUEM_CAIU : null
 }
 
 /** Está livre da cobrança e do fim: foi curado acima da vida com que ficou (ou nem chegou a 0, na usada antes da queda). */

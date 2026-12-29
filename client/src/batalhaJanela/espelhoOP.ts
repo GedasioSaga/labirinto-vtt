@@ -487,8 +487,11 @@ export function espelhoOP(sceneKey: string): EspelhoDaBatalha | null {
   const faixa = faixaDoMestre({ turnos, fichas: mesa.fichas, personagens: mesa.personagens, equipes: mesa.equipes, sistema: mesa.sistema, registro: cena.registro })
   const contextoDoMenu = { sceneKey, dados: faixa, turnos, personagens: mesa.personagens, equipes: mesa.equipes ?? [], sistema: mesa.sistema }
   const indiceDaVez = faixa.cartas.findIndex((carta) => carta.id === faixa.vez)
+  // A peça "De pé": quem está a 0 e ainda decide (o jogador, na tela dele). Sem isto o mestre via a vida 0 sem saber o que esperar.
+  const decidindo = new Set(Object.values(turnos.quedas ?? {}).flatMap((queda) => (queda.fase === 'pergunta' ? [queda.tokenId] : [])))
   const ordem: CartaNoEspelho[] = faixa.cartas.map((carta, indice) => {
     const marcas = (carta.selos ?? []).map((selo) => selo.texto)
+    if (decidindo.has(carta.tokenId)) marcas.unshift('Caiu a 0: decidindo se ativa')
     if (carta.forma) marcas.unshift(carta.forma)
     if (carta.extra !== null) marcas.push(carta.extra === 'rodada' ? 'Carta extra (rodada)' : 'Carta extra')
     if ((carta.carga ?? 0) > 0) marcas.push(`Carga ${carta.carga}`)

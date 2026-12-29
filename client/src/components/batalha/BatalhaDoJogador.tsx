@@ -40,7 +40,7 @@ import { LembretesDaPassiva, lembretesNaTela, passivasNoRecorte, recursosParaSai
 import type { ConexaoDaBatalha } from './pedidosDaVez'
 import { quedasDoRecorte } from './dadosDaQueda'
 import { PerguntaDaQueda } from './PerguntaDaQueda'
-import { NOME_DO_DE_PE } from '../../lib/batalha/queda'
+import { MOTIVO_DE_QUEM_CAIU, NOME_DO_DE_PE, podeFicarDePe } from '../../lib/batalha/queda'
 import './batalha.css'
 import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
@@ -744,7 +744,8 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
             evoluir={evoluir}
             invocacao={invocacao}
             {...(conexao.semInvocar === undefined ? {} : { motivoSemInvocar: conexao.semInvocar })}
-            travado={travaDosSelos(estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos)}
+            // A peça "De pé": o dado que falha no começo da vez derruba com a vez na mão; o host recusa o resto (`travaDaQueda`).
+            travado={travaDosSelos(estado.cartas.find((carta) => carta.tokenId === cartaQueAge.tokenId)?.selos) ?? (cartaQueAge.caiu === true && personagem !== null && podeFicarDePe(personagem) ? MOTIVO_DE_QUEM_CAIU : null)}
           />
         </div>
       )}

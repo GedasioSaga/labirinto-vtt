@@ -16,7 +16,7 @@ import type { MecanicaV1 } from '../lib/batalha/mecanica/modelo'
 import { mecanicaDoModeloDaQueda, MODELOS_DA_QUEDA, type IdDoModeloDaQueda } from '../lib/batalha/mecanica/modelosDaQueda'
 import { PECA_DE_PARTIDA, type PecaDePe } from '../lib/batalha/mecanica/pecas'
 import type { VezEsperada } from '../lib/batalha/ponte'
-import { NOME_DO_DE_PE } from '../lib/batalha/queda'
+import { MOTIVO_DE_QUEM_CAIU, NOME_DO_DE_PE } from '../lib/batalha/queda'
 import { combatentesIniciais, tokensCaidos, type AutorDaAcao } from '../lib/batalha/turnos'
 import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../lib/personagem'
 import { lutadoresDe, SISTEMA_DO_TESTE } from '../lib/treino/fichasDeTreino.testkit'
@@ -237,6 +237,8 @@ describe('de pé: a cobrança de cada turno', () => {
     expect([fase(prova), caido(prova), recurso(prova, 'hp')]).toEqual(['dePe', false, 0])
     naVezDe(prova, HEROI, true)
     expect([fase(prova), recurso(prova, 'sp')]).toEqual(['caiu', 5])
+    // Caiu com a vez na mão: não ataca mais, nem pelo mestre.
+    expect(prova.loja.getState().motivoDoAgir(CENA, MESTRE, naVezDe(prova, HEROI), atacar([token(prova, PIRATA)]))).toBe(MOTIVO_DE_QUEM_CAIU)
   })
 
   it('curada enquanto está de pé: para de pagar e segue viva quando os turnos acabam', () => {

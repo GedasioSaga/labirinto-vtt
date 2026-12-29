@@ -11,7 +11,7 @@ import { acoesDaCarta, sugestaoParaNpc } from '../../lib/batalha/golpe'
 import { custosDasFormasNaTela } from '../../lib/batalha/custoPorTurno'
 import { lembreteDoSelo, motivoDoBloqueio, regrasDoSelo, saidasTiradas, travaDoToken } from '../../lib/batalha/condicoes'
 import { soOMestreReage } from '../../lib/batalha/mecanicasAMao'
-import { seloDePeDe } from '../../lib/batalha/queda'
+import { seloDePeDe, travaDaQueda } from '../../lib/batalha/queda'
 import { avisoDasReducoes, reducoesDoDanoNaCena } from '../../lib/batalha/reducaoDoDano'
 import { reacoesParaOAlvo, reacoesPorPerto, reacoesSemAsSaidasTiradas } from '../../lib/batalha/reacaoComTecnica'
 import { alvosDeMod, bonusDaReacao, selosDoToken, textoDoSelo, textoDoSeloComMods, textoDosMods } from '../../lib/batalha/selos'
@@ -205,7 +205,7 @@ function ContraDoNpcNoCentro({ mesa, pedidos, turnos, contra, alvoDoMapa, atras 
   const { personagens } = mesa
   const personagem = carta.personagemId === null ? null : (personagens.find((candidato) => candidato.id === carta.personagemId) ?? null)
   const combate = carta.personagemId === null ? undefined : turnos.combate?.[carta.personagemId]
-  const trava = travaDoToken(turnos.selos, carta.tokenId)
+  const trava = travaDoToken(turnos.selos, carta.tokenId) ?? travaDaQueda(turnos.quedas, carta.personagemId)
   // Fora da vez: a ação da vez não conta (`acoes` null), como no contra-ataque do jogador.
   const { armas, habilidades } = golpesDoContraDoNpc(mesa, turnos, carta, personagem)
   return (

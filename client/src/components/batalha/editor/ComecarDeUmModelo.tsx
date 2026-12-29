@@ -3,7 +3,7 @@ import type { FichaDaPrevia } from '../../../lib/batalha/mecanica/resumo'
 import { linhaCurtaDoPapel } from './fraseDoPapel'
 import type { DoQueNoEditor } from './gravarNoCartao'
 import { modelosDoEditor, type ModeloNoEditor } from './modelosDoEditor'
-import { MedalhaoDaPeca } from './PecasDaHabilidade'
+import { Medalhao, MedalhaoDaPeca } from './PecasDaHabilidade'
 
 interface ComecarDeUmModeloProps {
   ficha: FichaDaPrevia
@@ -84,8 +84,9 @@ export function ComecarDeUmModelo({ ficha, doQue, onEscolher, onFechar }: Comeca
                 </p>
                 <div className="lb-ed__modelos">
                   {doGrupo.map((modelo) => (
-                    <button key={modelo.id} type="button" className="lb-ed__modelo" data-novo={modelo.familia === undefined ? undefined : ''} onClick={() => onEscolher(modelo)}>
+                    <button key={modelo.id} type="button" className="lb-ed__modelo" data-novo={modelo.familia === undefined && modelo.desenho === undefined ? undefined : ''} onClick={() => onEscolher(modelo)}>
                       {modelo.familia !== undefined && <MedalhaoDaPeca familia={modelo.familia} />}
+                      {modelo.desenho !== undefined && <Medalhao icone={modelo.desenho.icone} cor={modelo.desenho.cor} />}
                       <b>{modelo.nome}</b>
                       <span>{modelo.dica}</span>
                       <span className="lb-ed__modelo-linha">{linhas.get(modelo.id)}</span>

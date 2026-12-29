@@ -30,6 +30,8 @@ export interface ModeloNoEditor {
   onde?: EfeitoDoItem['onde']
   /** D15: o modelo novo mostra o ícone e a cor da peça que ele monta. */
   familia?: FamiliaDaPeca
+  /** O desenho do modelo que não monta peça nenhuma mas está entre os novos; ausente = o da `familia`, ou nenhum. */
+  desenho?: { icone: string; cor: string }
   /** O modelo traz também o requisito que tranca a técnica (o "Só abre quando"); ausente = os requisitos ficam. */
   requisitos?: readonly ObjetoJson[]
 }
@@ -46,11 +48,15 @@ const GRUPO_DAS_NOVAS = 'novas'
 /** Pedido de 28/11/2026: os cartões do kit magnético de exemplo (kitMagnetico.ts), depois das mecânicas novas. */
 const GRUPO_DO_KIT_MAGNETICO = 'kitMagnetico'
 
+/** O golpe que não erra, sem peça: o estouro do Overload, na cor do dano. */
+const DESENHO_DO_OVERLOAD = { icone: 'overload', cor: 'var(--lb-peca-dano)' }
+
 const DA_TECNICA: ModelosDoEditor = {
   grupos: [{ grupo: GRUPO_DA_QUEDA, nome: 'Overload que só abre numa hora' }, { grupo: GRUPO_DAS_NOVAS, nome: 'Com as mecânicas novas' }, { grupo: GRUPO_DO_KIT_MAGNETICO, nome: NOME_DO_KIT_MAGNETICO }, ...GRUPOS_DOS_MODELOS],
   modelos: [
     ...MODELOS_DA_QUEDA.map((modelo) => ({
       ...modelo,
+      ...(modelo.familia === undefined ? { desenho: DESENHO_DO_OVERLOAD } : {}),
       grupo: GRUPO_DA_QUEDA,
       montar: (ficha: FichaDaPrevia) => mecanicaDoModeloDaQueda(modelo.id, ficha.sistema),
       previa: (ficha: FichaDaPrevia) => mecanicaDoModeloDaQueda(modelo.id, ficha.sistema),

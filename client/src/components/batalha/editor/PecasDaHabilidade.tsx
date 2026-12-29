@@ -281,11 +281,16 @@ function BotaoDoCatalogo({ entrada, motivo, onPor }: { entrada: EntradaNoCatalog
 
 /** O medalhão de uma família (o "Começar de um modelo" mostra a peça que o modelo novo traz). */
 export function MedalhaoDaPeca({ familia }: { familia: FamiliaDaPeca }) {
-  const entrada = entradaDaPeca(familia)
-  const pintar = useVariavelCss('--cor-peca', entrada.cor)
+  const { icone, cor } = entradaDaPeca(familia)
+  return <Medalhao icone={icone} cor={cor} />
+}
+
+/** O medalhão de um desenho solto: o modelo que não monta peça nenhuma (o Overload por derrubados) também tem o seu. */
+export function Medalhao({ icone, cor }: { icone: string; cor: string }) {
+  const pintar = useVariavelCss('--cor-peca', cor)
   return (
     <span ref={pintar} className="lb-pc__med lb-pc__med--p" aria-hidden="true">
-      <Glifo nome={entrada.icone} />
+      <Glifo nome={icone} />
     </span>
   )
 }
