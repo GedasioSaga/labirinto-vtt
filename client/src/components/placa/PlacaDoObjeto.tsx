@@ -43,6 +43,11 @@ export function PlacaDoObjeto({ prop, esconder }: PlacaDoObjetoProps) {
   const gasta = placaGasta(prop)
   const som = Math.round((placa.som ?? 1) * 100)
   const mostraSom = som === 0 ? 'mudo' : `${som}%`
+  const mudarQuemPesa = (chave: (typeof QUEM)[number]['chave'], pesa: boolean): void => {
+    const troca: Partial<PlacaDePressao> = {}
+    troca[chave] = pesa ? undefined : true
+    mudarPlaca(prop.id, troca)
+  }
   return (
     <section className="lb-section">
       <Toggle label="Funciona" checked={ligada} describedBy={`${ids}-liga`} onChange={(sim) => ligarPlaca(prop.id, sim)} />
@@ -72,7 +77,7 @@ export function PlacaDoObjeto({ prop, esconder }: PlacaDoObjetoProps) {
               Quem pesa
             </span>
             {QUEM.map(({ chave, rotulo }) => (
-              <Toggle key={chave} label={rotulo} checked={placa[chave] !== true} onChange={(pesa) => mudarPlaca(prop.id, { [chave]: pesa ? undefined : true })} />
+              <Toggle key={chave} label={rotulo} checked={placa[chave] !== true} onChange={(pesa) => mudarQuemPesa(chave, pesa)} />
             ))}
           </div>
           {esconder !== undefined && (

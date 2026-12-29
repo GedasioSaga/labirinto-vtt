@@ -52,6 +52,8 @@ describe('caracterização do motor dos móveis', () => {
     // 29/12/2026: 654 -> 670, com os 8 do laboratório e os 8 da obra. Só o monitor cardíaco mudou, e de propósito: a linha do batimento
     // passou para a luz. Medida à parte, com ele de volta ao desenho de antes, a digital dos 654 continua 1466415436 de cima e 596970125
     // na 3/4.
+    // 29/12/2026: só a cela com grade, a cela moderna e a gaiola mudaram, de propósito (de cima as barras eram fracas). Comparado móvel
+    // a móvel com o desenho de antes, os outros 667 estão iguais, de cima e na 3/4.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
