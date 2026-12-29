@@ -181,6 +181,9 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
 
   /** `vista`: o canto de cima à esquerda (em quadrados) e quantos pixels da tela tem um quadrado. */
   function desenhar(ctx, vista) {
+    // Antes da primeira cena não há o que pintar: o pintor que recebesse o pedido morreria sem responder, e o azulejo
+    // dele ficaria preto para sempre.
+    if (!versao) return { prontos: false }
     const { width: L, height: A } = ctx.canvas
     const { x, y, escala } = vista
     const nivel = entre(Math.round(Math.log2(PX / escala)), 0, niveis - 1)
@@ -218,7 +221,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
         guardados.delete(chave)
       }
     }
-    return { nivel, prontos: aVista.every((a) => !falta(a)) }
+    return { prontos: aVista.every((a) => !falta(a)) }
   }
 
   function lugarNaTela(a, { x, y, escala }) {
