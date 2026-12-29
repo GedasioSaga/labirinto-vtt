@@ -1,6 +1,6 @@
 /**
  * ONDE O TEXTO DO MESTRE APARECE NA PEÇA DE HOJE (28/12/2026, lotes M2 e M3 da Cidade viva): o nome na placa de rua e o do letreiro
- * luminoso. O texto mora em `Prop.luminoso.texto`, como o do letreiro de néon do Cassino (`luminosos.ts`), que já é limpo, gravado
+ * luminoso; desde 29/12/2026, também o nome na plaqueta do radar e o texto do visor da bancada de rádio. O texto mora em `Prop.luminoso.texto`, como o do letreiro de néon do Cassino (`luminosos.ts`), que já é limpo, gravado
  * e mandado à jogadora com a peça; a peça que ela não recebe não leva o nome a lugar nenhum. Vazio de fábrica: a placa nasce lisa.
  *
  * A chapa sai do desenho SEM letra, e quem escreve por cima é `pixi/luzesQueAndam.ts`. As medidas daqui são as do desenho de cada
@@ -31,8 +31,8 @@ export interface LugarDoLetreiro {
 export interface LetreiroDoTipo {
   /** Como a ficha chama o campo. */
   readonly rotulo: string
-  /** `pintada`: branca na chapa, sem brilho. `caixa`: escura no acrílico, e só clareia com a luz ligada. */
-  readonly estilo: 'pintada' | 'caixa'
+  /** `pintada`: branca na chapa, sem brilho. `caixa`: escura no acrílico, e só clareia com a luz ligada. `visor`: verde no vidro escuro, e acinzentada sem luz. */
+  readonly estilo: 'pintada' | 'caixa' | 'visor'
   /** Letras que a pessoa vê, no máximo. */
   readonly letras: number
   readonly deFabrica: string
@@ -62,6 +62,29 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
       bandeira: { x: 0, y: 0.029, largura: 0.6, altura: 0.3, alto: 0.6, giro: 0 },
       // O pedaço de acrílico que ficou inteiro, à esquerda do buraco.
       quebrado: { x: -0.4, y: 0.01, largura: 0.96, altura: 0.32, alto: 0.6, giro: 0.02, estica: 'oeste' },
+    },
+  },
+  // A plaqueta embaixo da tela. O radar é visto de frente e não sobe na 3/4: a letra fica na altura 0. O grande é o mesmo desenho, uma vez e meia.
+  radarDeParede: {
+    rotulo: 'Nome do radar',
+    estilo: 'pintada',
+    letras: 16,
+    deFabrica: '',
+    lugares: {
+      medio: { x: 0, y: 0.605, largura: 0.82, altura: 0.1, alto: 0, giro: 0 },
+      grande: { x: 0, y: 0.908, largura: 1.23, altura: 0.15, alto: 0, giro: 0 },
+      quebrado: { x: 0, y: 0.605, largura: 0.82, altura: 0.1, alto: 0, giro: 0 },
+    },
+  },
+  bancadaDeRadio: {
+    rotulo: 'Texto do visor',
+    estilo: 'visor',
+    letras: 14,
+    deFabrica: '',
+    lugares: {
+      ligada: { x: 0, y: -0.26, largura: 0.66, altura: 0.2, alto: 0.79, giro: 0 },
+      desligada: { x: 0, y: -0.26, largura: 0.66, altura: 0.2, alto: 0.79, giro: 0 },
+      deMetal: { x: 0, y: -0.26, largura: 0.66, altura: 0.2, alto: 0.79, giro: 0 },
     },
   },
 }
