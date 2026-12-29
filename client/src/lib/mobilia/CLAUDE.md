@@ -227,3 +227,13 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   é pendurada ou na parede, sem sombra de pé nem peso. Para saber se a peça está no chão, pergunte `moraNoChao(prop)`, e não só o tipo.
 - Pedra, estalagmite, raiz e osso solto são CARIMBO. A busca do Objeto mostra o que está em outra ferramenta (`dasOutrasFerramentas`, `components/livro/EscolhaDoObjeto.tsx`).
   Teste: `subsolo.test.ts`.
+
+## A casa de máquinas (29/12/2026)
+- As 20 máquinas do grupo `maquinasAVapor` e o cano grosso e a engrenagem de parede do grupo `canosEEngrenagens` são das duas épocas
+  (`doMovelDaArteNova/maquinas.ts` e `canos.ts`). A lista, com medidas e opções: `docs/planos/steampunk/LISTA.md`. O desenho mora em
+  `texturas/meioTermo/moveis/vapor/`, e o das versões novas de peça antiga, em `vapor/antigas.ts`.
+- EFEITO DA PEÇA (`efeitosDaPeca.ts`, tabela em `doEfeito/tabela.ts`): giro, vapor, fumaça, faísca, fornalha e janela, por versão. `Prop.efeitos` guarda só o que o
+  mestre mudou (formato 43); máquina nova que mexe ou acende entra na tabela, nunca com um campo próprio. O giro obedece `tempo` por peça
+  (`pixi/pecasQueMexem.ts`), e por isso desligar e religar não pula; os pontos que acendem são `pixi/maquinas/luzesDaMaquina.ts`.
+- ENGRENAGEM: o dente tem o mesmo tamanho em todas (`regras/engrenagem/rodas.ts`: módulo, período pelos dentes e `engrenadaEm`).
+- Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).
