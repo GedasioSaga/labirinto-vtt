@@ -83,7 +83,7 @@ latão (engrenagens, losangos) e Madeira com friso de latão (deitada, em pé).
 - **Engrenar na vizinha**: o botão que encosta uma roda na outra e acerta o sentido. A conta está pronta e em uso no desenho do conjunto de
   três (`engrenadaEm`): recebe a roda de referência, o rumo e os dentes, e devolve o lugar, o giro e o sentido.
 - A casa de máquinas no Mobiliar.
-- Na vista 3/4 a cabeça do holofote fica parada; o facho no escuro gira.
+- Na vista 3/4 a cabeça do holofote fica parada, e a luz dele no escuro para junto, no mesmo rumo.
 
 ## Referências
 
