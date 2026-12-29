@@ -13,6 +13,7 @@ import { PlayerTradeCard } from './PlayerTradeCard'
  */
 
 const REACAO_ABERTA = ':has(.pp-batalha-reacao, .dbb-jogador-reacao)'
+const NA_BATALHA = ':has(.pp-batalha-faixa)'
 const LINHA = '.pp-pe__linha'
 /** Quem espera: o cartão, o que a folha procura para reservar o lugar dele, e o elemento que vira a linha de uma altura só. */
 const ESPERAM = [
@@ -31,22 +32,42 @@ describe('o rodapé da jogadora', () => {
     const player = await lerPlayerCss()
     const rodape = await lerCss('rodape.css')
     const crono = await lerCss('pagina/cronometro.css')
+    const dragonBall = await lerCss('../components/dbt/batalha/batalhaDBT.css')
+    // As folhas são grandes: cada regra é lida uma vez, fora dos casos.
+    const daTela = variaveis(player)
+    const daReacao = regraBase(player, '.pp-batalha-reacao')
+    const doBotao = regraBase(player, '.pp-batalha-reacao-botao')
+    const doMenu = regraBase(player, '.pp-batalha-menu')
+    const naColunaDaVez = [
+      { seletor: '.pp-batalha-lembretes', regra: regraBase(player, '.pp-batalha-lembretes') },
+      { seletor: '.pp-batalha-menu', regra: doMenu },
+      { seletor: '.dbb-jogador-menu', regra: regraBase(dragonBall, '.dbb-jogador-menu') },
+    ]
     const casos = [0, 340].flatMap((painel) => [false, true].flatMap((relogio) => [0, 1, 2, 3].map((quantos) => ({ painel, relogio, quantos }))))
+    const daMesa = regraBase(player, '.pp-jogo-de-mesa-cartoes')
     for (const [largura, altura] of [[1366, 768], [1920, 1080]] as const) {
       for (const { painel, relogio, quantos } of casos) {
         const caso = `${largura} x ${altura}, painel ${painel}, ${relogio ? 'com' : 'sem'} relógio, ${quantos} esperando`
         const esperam = ESPERAM.slice(0, quantos)
-        const v = new Map([...variaveis(player), ...regraBase(crono, ':root'), ...esperam.flatMap(({ aceso }) => [...regraBase(rodape, `body:has(${aceso})`)])])
+        const v = new Map([...daTela, ...regraBase(crono, ':root'), ...esperam.flatMap(({ aceso }) => [...regraBase(rodape, `body:has(${aceso})`)])])
         v.set('--pp-painel-ocupa', `${painel}px`)
         v.set('--pp-faixa-fundo', `${FUNDO_DA_FAIXA_PX}px`)
         const naTela = (valor: string | undefined, cem: number) => px(valor?.replaceAll('100%', `${cem}px`).replaceAll('50%', `${cem / 2}px`), v)
 
-        // O relógio desce para baixo da faixa e, com a REAÇÃO aberta, vira uma linha: o número, o respiro e o filete.
+        // O relógio desce para baixo da faixa e, na batalha, vira uma linha: o número, o respiro e o filete.
         const topoDoRelogio = px('var(--pp-crono-topo)', v)
         expect(topoDoRelogio, caso).toBeGreaterThanOrEqual(FUNDO_DA_FAIXA_PX + FOLGA_DA_PILHA_PX)
-        const placa = px(regraBase(crono, `html${REACAO_ABERTA} .crono__numero`).get('font-size')) * 1.1 + 6
+        const placa = px(regraBase(crono, `html${NA_BATALHA} .crono__numero`).get('font-size')) * 1.1 + 6
         const fundoDoRelogio = topoDoRelogio + placa * 1.225 + 8
         if (relogio) v.set('--pp-crono-fundo', `${fundoDoRelogio}px`)
+
+        // Na vez dela, o que mora na coluna do menu também passa por baixo da placa, que fica no meio da janela e o cruza com
+        // o painel aberto: começa depois do pé dela, e sobra altura para agir.
+        for (const { seletor, regra } of naColunaDaVez) {
+          const topo = px(regra.get('top'), new Map([...v, ...regra, ['--pp-faixa-topo', '69px'], ['--pp-faixa-alto', `${FUNDO_DA_FAIXA_PX - 69}px`]]))
+          if (relogio) expect(topo, `${caso}, ${seletor}`).toBeGreaterThanOrEqual(fundoDoRelogio)
+          expect(altura - topo - px(doMenu.get('bottom'), v), `${caso}, ${seletor}`).toBeGreaterThan(420)
+        }
 
         const meio = largura / 2 + painel / 2
         const linhas = esperam.map(({ cartao, daLinha }): CaixaDaPilha => {
@@ -55,7 +76,6 @@ describe('o rodapé da jogadora', () => {
           const metade = naTela(casa.get('width'), largura) / 2
           return { esquerda: meio - metade, direita: meio + metade, base: naTela(casa.get('bottom'), altura), altura: px(regraBase(rodape, `body${REACAO_ABERTA} ${daLinha}`).get('height'), v) }
         })
-        const daReacao = regraBase(player, '.pp-batalha-reacao')
         const reacao: CaixaDaPilha = { esquerda: meio - 292, direita: meio + 292, base: naTela(daReacao.get('bottom'), altura), altura: naTela(daReacao.get('max-height'), altura) + SOMBRA_DA_REACAO_PX, fixa: true }
         // Cheia, a caixa ainda tem lugar para o dado, as escolhas e o pé dela.
         expect(reacao.altura, caso).toBeGreaterThan(280)
@@ -66,17 +86,18 @@ describe('o rodapé da jogadora', () => {
         expect(subidas.at(-1), caso).toBe(0)
         const postas = caixas.map((c, i) => ({ pe: c.base + subidas[i], topo: c.base + subidas[i] + c.altura })).sort((a, b) => a.pe - b.pe)
         for (const [i, posta] of postas.slice(1).entries()) expect(posta.pe - postas[i].topo, caso).toBeGreaterThanOrEqual(FOLGA_DA_PILHA_PX)
-        const topoDoBotao = naTela(regraBase(player, '.pp-batalha-reacao-botao').get('bottom'), altura) + px('var(--lb-control-touch)', v)
+        const topoDoBotao = naTela(doBotao.get('bottom'), altura) + px('var(--lb-control-touch)', v)
         expect(postas[0].pe, caso).toBeGreaterThanOrEqual(topoDoBotao)
         expect(postas.at(-1)?.topo, caso).toBeLessThanOrEqual(altura - (relogio ? topoDoRelogio + placa : FUNDO_DA_FAIXA_PX))
       }
 
       // Sem a REAÇÃO, a oferta e o "Jogar nesta mesa" ficam inteiros: a mesa, em cima, rola em vez de entrar no relógio.
-      const daMesa = regraBase(player, '.pp-jogo-de-mesa-cartoes')
-      const v = new Map([...variaveis(player), ['--pp-faixa-fundo', '207px'], ['--pp-crono-fundo', '300px'], ['--pp-avisos-sobem', '60px'], ['--pp-pe-subida', '187px']])
+      const v = new Map([...daTela, ['--pp-faixa-fundo', '207px'], ['--pp-crono-fundo', '300px'], ['--pp-avisos-sobem', '60px'], ['--pp-pe-subida', '187px']])
       const topoDaMesa = altura - px(daMesa.get('bottom'), v) - 187 - px(daMesa.get('max-height')?.replaceAll('100dvh', `${altura}px`), v)
       expect(topoDaMesa, `${largura} x ${altura}, a mesa acima da oferta`).toBeGreaterThanOrEqual(300)
     }
+    // "O convite foi recusado." mora dentro da caixa da mesa, que já sobe: subindo de novo, saía pelo alto dela, cortado.
+    expect(regraBase(player, '.pp-jogo-de-mesa-cartoes > .pp-notice').get('translate')).toBe('none')
   })
 
   it('cada cartão tem a linha dele, e só o CSS troca um pela outra: a contraproposta começada continua lá', async () => {

@@ -1042,6 +1042,19 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
 }
 
 /*
+ * O alto da coluna da vez (28/12/2026), um valor só para os lembretes e o menu: abaixo da barra, da faixa da ordem e do
+ * cronômetro (`--pp-crono-fundo`), que mora embaixo da faixa, no meio da janela, e com o painel aberto caía em cima dela.
+ */
+.pp-batalha-menu,
+.pp-batalha-lembretes {
+  --pp-vez-topo: max(
+    calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px)),
+    calc(var(--pp-faixa-topo, calc(12px + var(--pp-alarm-space, 0px))) + var(--pp-faixa-alto, 0px) + 12px),
+    var(--pp-crono-fundo, 0px)
+  );
+}
+
+/*
  * O menu da vez (o `.menu--principal` do protótipo): no lado esquerdo,
  * centrado na altura entre a faixa da ordem (medida em `--pp-faixa-alto` por
  * `BatalhaDoJogador`; a faixa também passa por cima da coluna do menu) e o
@@ -1055,11 +1068,7 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
 .pp-batalha-menu {
   position: fixed;
   /* Tipos de habilidade F3: com lembrete de passiva, o menu começa abaixo dele (`--pp-lembretes-alto`, medido por `BatalhaDoJogador`). */
-  --pp-menu-topo: calc(
-    max(calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-topo, calc(12px + var(--pp-alarm-space, 0px))) + var(--pp-faixa-alto, 0px) + 12px)) +
-      var(--pp-lembretes-alto, 0px)
-  );
-  top: var(--pp-menu-topo);
+  top: calc(var(--pp-vez-topo) + var(--pp-lembretes-alto, 0px));
   /* Termina acima do botão REAÇÃO (chão + 8 + 44 de toque + 12 de vão): a mira alta
      descia até o chão e o botão cobria o "Voltar Esc". */
   bottom: calc(var(--pp-chao, 12px) + 64px);
@@ -1081,8 +1090,6 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
  * como bloco). Com a vez dele esperando o contra-ataque de outra ficha, o menu da vez fica montado e escondido.
  */
 .pp-batalha-menu[data-contra='sim'] {
-  /* No meio também mora o cronômetro, embaixo da faixa da ordem: o contra-ataque começa abaixo dele. */
-  top: max(var(--pp-menu-topo), var(--pp-crono-fundo, 0px));
   right: calc(var(--pp-edge, 12px) + 12px);
   align-items: center;
 }
@@ -1218,7 +1225,7 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
  */
 .pp-batalha-lembretes {
   position: fixed;
-  top: max(calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-topo, calc(12px + var(--pp-alarm-space, 0px))) + var(--pp-faixa-alto, 0px) + 12px));
+  top: var(--pp-vez-topo);
   left: calc(var(--pp-edge, 12px) + 12px + var(--pp-painel-ocupa, 0px));
   z-index: 9;
   width: max-content;
@@ -1302,14 +1309,13 @@ body:has(.pp-batalha-reacao-botao):not(:has(.pp-batalha-reacao)) {
 /* Janela estreita: a faixa desce para baixo da barra (largura toda); o menu
    começa abaixo dela e termina acima do botão REAÇÃO. */
 @media (max-width: 999px) {
-  .pp-batalha-menu {
-    top: calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px) + var(--pp-faixa-alto, 0px) + 12px + var(--pp-lembretes-alto, 0px));
-    left: calc(var(--pp-edge, 12px) + var(--pp-painel-ocupa, 0px));
-    bottom: calc(var(--pp-chao, 12px) + 64px);
-  }
+  .pp-batalha-menu,
   .pp-batalha-lembretes {
-    top: calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px) + var(--pp-faixa-alto, 0px) + 12px);
+    --pp-vez-topo: max(calc(var(--pp-abaixo-da-barra) + var(--pp-alarm-space, 0px) + var(--pp-faixa-alto, 0px) + 12px), var(--pp-crono-fundo, 0px));
     left: calc(var(--pp-edge, 12px) + var(--pp-painel-ocupa, 0px));
+  }
+  .pp-batalha-menu {
+    bottom: calc(var(--pp-chao, 12px) + 64px);
   }
 }
 
@@ -8696,4 +8702,8 @@ button.pp-colecao__casa:focus-visible {
 .pp-jogo-de-mesa-cartoes > .pp-notice {
   position: static;
   transform: none;
+  /* Quem sobe na pilha do pé é a caixa: a subida, que ele herda, contava duas vezes e o aviso saía cortado pelo alto dela. */
+  translate: none;
+  /* A entrada dos avisos soltos desliza meia largura, que aqui não é tirada. */
+  animation-name: pp-aviso-no-cartao;
 }

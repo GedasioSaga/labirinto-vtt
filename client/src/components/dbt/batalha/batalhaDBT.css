@@ -743,12 +743,14 @@
 
 /* ---------- Jogador: o menu da vez à esquerda, a reação embaixo no meio ---------- */
 .dbb-jogador-menu {
+  /* Com o cronômetro da mesa na tela, começa abaixo dele (`--pp-crono-fundo`, player/pagina/Cronometro.tsx). */
+  --dbb-menu-topo: max(calc(var(--pp-abaixo-da-barra, 72px) + var(--pp-alarm-space, 0px) + var(--pp-faixa-alto, 0px)), var(--pp-crono-fundo, 0px));
   position: fixed;
-  top: calc(var(--pp-abaixo-da-barra, 72px) + var(--pp-alarm-space, 0px) + var(--pp-faixa-alto, 0px));
+  top: var(--dbb-menu-topo);
   left: calc(var(--pp-edge, 12px) + 12px + var(--pp-painel-ocupa, 0px));
   z-index: 9;
   width: min(360px, calc(100vw - 2 * var(--pp-edge, 12px) - 24px));
-  max-height: calc(100vh - var(--pp-abaixo-da-barra, 72px) - var(--pp-faixa-alto, 0px) - 96px);
+  max-height: calc(100vh - var(--dbb-menu-topo) - 96px);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

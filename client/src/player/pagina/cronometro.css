@@ -1,4 +1,5 @@
-/* O alto do relógio: abaixo da faixa do alarme e, na batalha, da faixa da ordem (`lugarDaFaixa.ts`), que ele cobria. */
+/* O alto do relógio: abaixo da faixa do alarme e, na batalha, da faixa da ordem (`lugarDaFaixa.ts`; no Dragon Ball,
+   `FaixaDoJogadorDBT.tsx`), que ele cobria. */
 :root {
   --pp-crono-topo: max(calc(12px + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-fundo, 0px) + 8px));
 }
@@ -107,28 +108,30 @@ html:has(.crono-pilha) .pp-note {
   );
 }
 
-/* Com a REAÇÃO aberta a altura é dela: as placas ficam lado a lado, cada uma numa linha só. */
-html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono-pilha {
+/* Na batalha a altura é da vez e da REAÇÃO, que começam embaixo daqui: as placas ficam lado a lado, cada uma numa linha só. */
+html:has(.pp-batalha-faixa) .crono-pilha {
   flex-flow: row wrap;
   justify-content: center;
   width: max-content;
   max-width: calc(100% - 24px);
 }
-html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono {
+html:has(.pp-batalha-faixa) .crono {
   flex-direction: row;
   gap: 10px;
   min-width: 0;
   padding: 2px 12px;
 }
-html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono__numero {
+html:has(.pp-batalha-faixa) .crono__numero {
   font-size: 22px;
 }
-html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono-ampulheta {
+html:has(.pp-batalha-faixa) .crono-ampulheta {
   width: 15px;
   height: 20px;
 }
-html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono__frase {
+html:has(.pp-batalha-faixa) .crono__frase {
   margin: 0;
+}
+html:has(.pp-batalha-reacao, .dbb-jogador-reacao) .crono__frase {
   font-size: 14px;
 }
 
