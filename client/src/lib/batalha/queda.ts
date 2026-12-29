@@ -9,9 +9,10 @@ import { nomeDoAtributoNoTeste } from './efeitoDoTeste'
 import { leituraDaTecnica, type LeituraDaTecnica } from './leituraDaTecnica'
 import { tecnicasDe, type LeituraDoCusto } from './leituraDaFicha'
 import { modificadorDoTeste } from './marca'
-import { mecanicaDoCartao } from './mecanicasAMao'
+import { mecanicaDoCartao, type ChaveDaMecanica } from './mecanicasAMao'
 import type { CondicoesDoDePe, PecaDePe } from './mecanica/pecas'
 import { comSeloNovo, criarSelo, novoIdDeSelo, ondeNaVez } from './selos'
+import { formaDaFicha } from './transformacao'
 import type { CartaDaOrdem, QuedaNaBatalha, TurnosDaCena } from './turnos'
 
 /**
@@ -134,6 +135,16 @@ export function motivoDeNaoPagarAQueda(tecnica: TecnicaDaQueda, personagem: Pers
   return tem >= perde.n ? null : `${atributos.nomeDe(perde.atributo)} insuficiente: perde ${perde.n}, você tem ${tem}`
 }
 
+/** Ativada na queda, a Overload cansa como na vez e na reação. Com Transformação junto quem cansa é o fim da forma, uma vez só. */
+export function cansaNaQueda({ cartao, leitura }: TecnicaDaQueda, personagem: Personagem, sistema: SistemaDeRpg): boolean {
+  return leitura.overload && !tiraOCansaco(cartao) && formaDaFicha(personagem, sistema, cartao.id) === null
+}
+
+/** A técnica com o "Cansa como todo Overload" desligado não cansa, por onde for usada (a queda, a vez, a reação). */
+export function tiraOCansaco(cartao: ChaveDaMecanica | null): boolean {
+  return cartao !== null && mecanicaDoCartao(cartao)?.dePe?.cansa === false
+}
+
 // ─── As condições ───
 
 /** Os atributos de quem está na queda, como a batalha os lê agora (com os selos). */
@@ -195,7 +206,8 @@ function rolarADaCondicao(dado: NonNullable<CondicoesDoDePe['dado']>, rolagens: 
   return { lados: dado.lados, valor, modificador, total, cd, passou: total >= cd, atributo: dado.soma === undefined ? '' : atributos.nomeDe(dado.soma) }
 }
 
-function textoDoDado(dado: DadoDaQueda): string {
+/** "d20 10 contra 8: passou": o mesmo número que o dado mostra na tela de todos. */
+export function textoDoDado(dado: DadoDaQueda): string {
   const soma = dado.modificador === 0 ? '' : ` ${dado.modificador > 0 ? '+' : '−'} ${Math.abs(dado.modificador)} = ${dado.total}`
   return `d${dado.lados} ${dado.valor}${soma} contra ${dado.cd}: ${dado.passou ? 'passou' : 'falhou'}`
 }

@@ -8,7 +8,7 @@ import { BLOCOS_DO_INVOCADO_MAX, chaveDaVez, GOLPES_PENDENTES_MAX, type AcaoDaAj
 import { efeitosDoLote, efeitosDosTestes, testeDaDisputa, type TesteDaOrigem } from '../../../lib/batalha/efeitoDoTeste'
 import { comBandosEmDia } from '../../../lib/batalha/invocacao'
 import { golpeComOAlvo } from '../../../lib/batalha/marca'
-import { comODePeNaVez } from '../../../lib/batalha/queda'
+import { comODePeNaVez, tiraOCansaco } from '../../../lib/batalha/queda'
 import { naOrdemDoMover } from '../../../lib/batalha/deslocamento'
 import { curaComOsSelos, notaDosSelosNaCura, seloComBloqueio, selosQueSaemNoGolpe } from '../../../lib/batalha/condicoes'
 import { debuffsDobrados, selosQueALimpezaTira } from '../../../lib/batalha/debuffs'
@@ -397,7 +397,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
     }
     // Conserto das fichas F1 (Overload): quem usou fica com os atributos base pela metade até o fim da batalha.
     // F2b (revisão): só a técnica Overload cansa aqui; o golpe Overload pela forma (A Caçada Começa) cansa no fim dela.
-    if (lancado.gastaOOverload === true && carta.personagemId !== null) {
+    if (lancado.gastaOOverload === true && carta.personagemId !== null && !tiraOCansaco(cartaoDoPedido)) {
       const cansado = cansarNoOverload(carta.personagemId, carta.tokenId, novos)
       if (cansado !== null) {
         partes.push(...cansado.partes)

@@ -3,7 +3,7 @@ import { fraseDasCondicoes, fraseDoFimDoDePe, fraseDosTurnosDePe } from '../../l
 import { primeiraMaiuscula } from '../../lib/batalha/mecanica/doResumo/numerosNaFrase'
 import { temCondicao } from '../../lib/batalha/mecanica/pecas'
 import { bonusDaBatalhaNaCena, comOBonusDasPassivas } from '../../lib/batalha/passivaEnquanto'
-import { atributosDaQueda, custoNaQueda, motivoDeNaoPagarAQueda, perguntasDaQueda, tecnicasDaQueda, type TecnicaDaQueda } from '../../lib/batalha/queda'
+import { atributosDaQueda, cansaNaQueda, custoNaQueda, motivoDeNaoPagarAQueda, perguntasDaQueda, tecnicasDaQueda, type TecnicaDaQueda } from '../../lib/batalha/queda'
 import { nomesDosSelos } from '../../lib/batalha/requisitos/montar'
 import { bonusDaBatalha, type SeloQueSoma } from '../../lib/batalha/selos'
 import type { CombateParaJogador } from '../../lib/batalha/vistaDoJogador'
@@ -37,15 +37,16 @@ function precoDaTecnica({ leitura }: TecnicaDaQueda): string {
   return custo.tipo === 'valor' && custo.valor > 0 ? `${custo.valor} ${custo.recurso.toUpperCase()}` : 'de graça'
 }
 
-function tecnicaNaTela(tecnica: TecnicaDaQueda, personagem: Personagem, sistema: SistemaDeRpg, combate: CombateDoPersonagem | undefined, bonus: BonusDaBatalha | undefined): TecnicaNaQueda {
+function tecnicaNaTela(tecnica: TecnicaDaQueda, { personagem, sistema, combate, bonus, quem }: QuemCaiu): TecnicaNaQueda {
   const { cartao, peca } = tecnica
   const atributos = atributosDaQueda(personagem, sistema, bonus)
   const linhas = [
     { rotulo: 'Preço', texto: precoDaTecnica(tecnica) },
     ...(temCondicao(peca.entrada) ? [{ rotulo: 'Para ativar', texto: primeiraMaiuscula(fraseDasCondicoes(peca.entrada, atributos.nomeDe)) }] : []),
     { rotulo: 'Ganha', texto: fraseDosTurnosDePe(peca) },
-    ...(temCondicao(peca.cadaTurno) ? [{ rotulo: 'A cada turno', texto: `${primeiraMaiuscula(fraseDasCondicoes(peca.cadaTurno, atributos.nomeDe))}; se falhar, cai` }] : []),
+    ...(temCondicao(peca.cadaTurno) ? [{ rotulo: 'A cada turno', texto: `${primeiraMaiuscula(fraseDasCondicoes(peca.cadaTurno, atributos.nomeDe, quem === null ? 'na sua vez' : undefined))}; se falhar, cai` }] : []),
     { rotulo: 'Depois', texto: primeiraMaiuscula(fraseDoFimDoDePe(peca)) },
+    ...(cansaNaQueda(tecnica, personagem, sistema) ? [{ rotulo: 'Cansaço', texto: 'Atributos pela metade até o fim da batalha, como todo Overload' }] : []),
   ]
   return { cartaoId: cartao.id, nome: cartao.nome.trim() || 'a técnica', linhas, motivo: motivoDeNaoPagarAQueda(tecnica, personagem, sistema, combate, atributos) }
 }
@@ -61,9 +62,10 @@ interface QuemCaiu {
   bonus: BonusDaBatalha | undefined
 }
 
-function quedaNaTela({ tokenId, quem, abertas, personagem, sistema, combate, bonus }: QuemCaiu): QuedaNaTela {
+function quedaNaTela(caiu: QuemCaiu): QuedaNaTela {
+  const { tokenId, quem, abertas, personagem, sistema, combate } = caiu
   const tecnicas = tecnicasDaQueda(personagem, sistema, combate).filter((tecnica) => abertas.includes(tecnica.cartao.id))
-  return { tokenId, quem, tecnicas: tecnicas.map((tecnica) => tecnicaNaTela(tecnica, personagem, sistema, combate, bonus)) }
+  return { tokenId, quem, tecnicas: tecnicas.map((tecnica) => tecnicaNaTela(tecnica, caiu)) }
 }
 
 export interface RecorteDaQueda {

@@ -4,6 +4,7 @@
  * bancada de `batalhaFabrica.queda.testkit.ts`. Os cantos (a virada, o Desfazer, a posse) moram em `batalhaFabrica.quedaNosCantos.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
+import { NOME_DO_CANSACO } from '../lib/batalha/recursosDaBatalha'
 import { derrubadosNaBatalha } from '../lib/batalha/derrubados'
 import { MOTIVO_DE_QUEM_CAIU, NOME_DO_DE_PE } from '../lib/batalha/queda'
 import type { CartaoDaFicha, Personagem } from '../lib/personagem'
@@ -120,7 +121,7 @@ describe('de pé: a cobrança de cada turno', () => {
     ativar(prova)
     vidaNaFicha(prova, 50)
     for (let vezes = 0; vezes < 5; vezes += 1) naVezDe(prova, HEROI, true)
-    expect([fase(prova), recurso(prova, 'sp'), recurso(prova, 'hp'), selosDe(prova)]).toEqual(['inteiro', 80, 50, []])
+    expect([fase(prova), recurso(prova, 'sp'), recurso(prova, 'hp'), [...new Set(selosDe(prova))]]).toEqual(['inteiro', 80, 50, [NOME_DO_CANSACO]])
   })
 
   it('os turnos acabam: cai; com o "aguentou, fica com N" ligado, continua viva com N', () => {

@@ -11,6 +11,7 @@ import { lerInvocacao } from '../lib/batalha/invocacao'
 import type { MecanicaV1 } from '../lib/batalha/mecanica/modelo'
 import { guardarMecanica, mecanicaDoModelo } from '../lib/batalha/mecanica/modelos'
 import { camposComTextoGerado } from '../lib/batalha/mecanica/textoGerado'
+import { NOME_DO_CANSACO } from '../lib/batalha/recursosDaBatalha'
 import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../lib/batalha/requisitos/modelo'
 import type { CondicaoNaHabilidade } from '../lib/condicoes/modelo'
 import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../lib/personagem'
@@ -24,6 +25,7 @@ import {
   caido,
   cena,
   CENA,
+  comForma,
   comMais,
   comPeca,
   comRequisito,
@@ -134,6 +136,31 @@ describe('os turnos de pé que acabam', () => {
     naVezDe(prova, HEROI)
     naVezDe(prova, PIRATA)
     expect([recurso(prova, 'hp'), fase(prova), selosDe(prova, PIRATA)]).toEqual([30, 'inteiro', ['Agarrado']])
+  })
+})
+
+describe('o preço e o dado de quem ativa', () => {
+  it('o Overload cansa como os outros, passe ou não no dado; desligado, não cansa; com Transformação, quem cansa é a forma', () => {
+    const cansadaCom = (mudar: (mecanica: MecanicaV1) => MecanicaV1, d20 = 10): boolean => {
+      const prova = contraUm(queSegura(HEROI, 100, mudar))
+      bater(prova, PIRATA, [HEROI])
+      prova.dado.valor = d20
+      expect(ativar(prova)).toBe(true)
+      return selosDe(prova).includes(NOME_DO_CANSACO)
+    }
+    const comDado = comPeca({ entrada: { jeito: 'todas', dado: { lados: 20, passa: 8 } } })
+    expect([cansadaCom((mecanica) => mecanica), cansadaCom(comDado, 1), cansadaCom(comPeca({ cansa: false })), cansadaCom(comForma)]).toEqual([true, true, false, false])
+  })
+
+  it('no NPC, o dado que todos viram rolar vai no texto de todos, e o preço fica com o mestre', () => {
+    const chefe: Personagem = { ...queSegura('Chefe', 100, comPeca({ entrada: { jeito: 'todas', dado: { lados: 20, passa: 8 } } })), tipo: 'npc' }
+    const prova = batalha([{ ficha: chefe, lado: 'b' }, { ficha: ligeiro(), lado: 'a' }])
+    bater(prova, LIGEIRO, ['Chefe'])
+    ativar(prova, 'Chefe')
+    const linha = cena(prova).registro.at(-1)
+    expect([linha?.texto.includes('pagou 20 SP; d20 10 contra 8: passou'), linha?.publico?.texto.endsWith('de pé (d20 10 contra 8: passou)'), linha?.publico?.texto.includes('SP')]).toEqual([true, true, false])
+    // Sem Transformação, o corte de tela diz "De pé", não "Transformação".
+    expect(cena(prova).efeitos.find((efeito) => efeito.tipo === 'transformacao')).toMatchObject({ forma: 'Última Força', dePe: true })
   })
 })
 

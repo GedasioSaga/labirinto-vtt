@@ -13,7 +13,7 @@ import { guardarMecanica, mecanicaDoModelo, problemaDaMecanica, trocarUso } from
 import { mecanicaDoModeloDaQueda, MODELOS_DA_QUEDA } from './modelosDaQueda'
 import { PECA_DE_PARTIDA } from './pecas'
 
-const SO_COM_O_NECESSARIO = { tipo: 'dePe', turnos: 1, vida: 0, entrada: { jeito: 'todas' }, cadaTurno: { jeito: 'uma' }, aoAcabar: 0, curado: false }
+const SO_COM_O_NECESSARIO = { tipo: 'dePe', turnos: 1, vida: 0, entrada: { jeito: 'todas' }, cadaTurno: { jeito: 'uma' }, aoAcabar: 0, curado: false, cansa: true }
 const COMPLETA = {
   ...SO_COM_O_NECESSARIO,
   turnos: 5,
@@ -22,6 +22,7 @@ const COMPLETA = {
   cadaTurno: { jeito: 'uma', sp: 15, dado: { lados: 20, passa: 12, soma: 'espirito', sobe: 2 }, perde: { atributo: 'agilidade', n: 3 }, derrubar: true },
   aoAcabar: 40,
   curado: true,
+  cansa: false,
 }
 const comAPeca = (peca: object, versao = 18): object => ({ ...mecanicaDoModeloDaQueda('segurarAQueda', SISTEMA_DO_TESTE), versao, pecas: [peca] })
 

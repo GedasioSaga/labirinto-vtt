@@ -428,7 +428,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       // A peça "De pé": quem ativou na queda se levanta com o corte (quem já estava de pé não muda).
       levantarFicha(efeito.tokenId)
       const retrato = srcDaImagem(resolverImagem, efeito.imagem) ?? srcDaImagem(resolverImagem, imagem(efeito.tokenId))
-      return tocarTransformacao(motor, nome(efeito.tokenId), retrato, efeito.forma, efeito.numeros ?? [], reduzido)
+      return tocarTransformacao(motor, nome(efeito.tokenId), retrato, efeito.dePe === true ? 'De pé' : 'Transformação', efeito.forma, efeito.numeros ?? [], reduzido)
     }
     if (efeito.tipo === 'golpe') {
       ultimoAtacante.current = efeito.atacanteTokenId
@@ -774,7 +774,7 @@ function contarNumeros(motor: Palco, alvos: readonly { el: HTMLElement; de: numb
  * dos números aos 760 ms (+60 ms cada), contam em 420 ms, seguram 700 ms e
  * tudo sai em 220 ms. Movimento reduzido: aparece, números já no fim, some.
  */
-async function tocarTransformacao(motor: Palco, quem: string, imagem: string | null, forma: string, numeros: readonly NumeroDaForma[], reduzido: boolean) {
+async function tocarTransformacao(motor: Palco, quem: string, imagem: string | null, oQue: string, forma: string, numeros: readonly NumeroDaForma[], reduzido: boolean) {
   const el = motor.criar('bt-ef-transformacao')
   const fundo = filho(el, 'bt-ef-transformacao__fundo')
   const raios = filho(el, 'bt-ef-transformacao__raios')
@@ -794,7 +794,7 @@ async function tocarTransformacao(motor: Palco, quem: string, imagem: string | n
     comIniciais()
   }
   const caixa = filho(el, 'bt-ef-transformacao__texto')
-  const rotulo = texto(caixa, 'bt-ef-transformacao__rot', `${quem} · Transformação`)
+  const rotulo = texto(caixa, 'bt-ef-transformacao__rot', `${quem} · ${oQue}`)
   const nome = texto(caixa, 'bt-ef-transformacao__nome', forma)
   const linhas: HTMLElement[] = []
   const contas: { el: HTMLElement; de: number; para: number }[] = []

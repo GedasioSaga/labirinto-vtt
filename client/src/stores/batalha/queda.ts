@@ -14,6 +14,7 @@ import { temCondicao } from '../../lib/batalha/mecanica/pecas'
 import { bonusDaBatalhaNaCena } from '../../lib/batalha/passivaEnquanto'
 import {
   atributosDaQueda,
+  cansaNaQueda,
   cobrarAQueda,
   custoNaQueda,
   escapouDaQueda,
@@ -27,7 +28,9 @@ import {
   seloDePeNovo,
   tecnicasDaQueda,
   testeDaQueda,
+  textoDoDado,
   type CobrancaDaQueda,
+  type DadoDaQueda,
   type TecnicaDaQueda,
 } from '../../lib/batalha/queda'
 import { ajusteDoRecurso, numeroDoRecurso } from '../../lib/batalha/recursosDaBatalha'
@@ -83,7 +86,7 @@ function depoisDaForma(combate: CombateDoPersonagem, forma: CartaoDaFicha, gasto
 }
 
 /** A queda presa ao núcleo da store e às formas (a da técnica desliga junto com ele). */
-export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<FormasDaBatalha, 'desligarAForma'>) {
+export function criarQueda(nucleo: NucleoDaBatalha, { cansarNoOverload, desligarAForma }: Pick<FormasDaBatalha, 'cansarNoOverload' | 'desligarAForma'>) {
   const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, ocultoParaQuemPede, rastrear, anotarAcao, casasNaCena, quedas, premioDaQueda } = nucleo
 
   const fichaDe = (personagemId: string): Personagem | undefined => mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId)
@@ -184,15 +187,26 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     return nota
   }
 
-  /** Grava a linha. `detalhe` (o preço e o dado) é da ficha: no NPC, só o mestre lê. */
-  const gravar = (obra: Obra, quem: QuemCai, autor: AutorDaAcao, linha: { texto: string; detalhe?: string }): void => {
+  /** O Overload cansa também na queda, pela função de todo Overload, passe ou não no dado (`cansaNaQueda`). */
+  const cansar = (obra: Obra, quem: QuemCai, tecnica: TecnicaDaQueda, personagem: Personagem, sistema: SistemaDeRpg): void => {
+    const cansado = cansaNaQueda(tecnica, personagem, sistema) ? cansarNoOverload(quem.personagemId, quem.tokenId, obra.novos) : null
+    if (cansado === null) return
+    obra.partes.push(...cansado.partes)
+    obra.novos = cansado.turnos
+  }
+
+  /**
+   * Grava a linha. `detalhe` (o preço e o dado) é da ficha: no NPC, o preço só o mestre lê. O `dado` todos leem, como nos
+   * outros testes de NPC: ele já rolou na tela de quem vê a ficha.
+   */
+  const gravar = (obra: Obra, quem: QuemCai, autor: AutorDaAcao, linha: { texto: string; detalhe?: string; dado?: DadoDaQueda | null }): void => {
     const cena = cenaDe(obra.sceneKey)
     if (cena === undefined) return
     // A cobrança que passou não muda a queda, mas veio dela: a marca faz o Desfazer do golpe que a derrubou levá-la junto.
     if (!obra.partes.some((parte) => parte.tipo === 'queda' && parte.personagemId === quem.personagemId)) obra.partes.push({ tipo: 'queda', personagemId: quem.personagemId, segue: true })
     const detalhe = linha.detalhe === undefined || linha.detalhe === '' ? '' : ` (${linha.detalhe})`
     const secreto = detalhe !== '' && fichaDe(quem.personagemId)?.tipo === 'npc'
-    const textos = textosComOsTrechos(`${linha.texto}${detalhe}`, secreto ? [{ trecho: detalhe, publico: '', de: quem.personagemId }] : [])
+    const textos = textosComOsTrechos(`${linha.texto}${detalhe}`, secreto ? [{ trecho: detalhe, publico: linha.dado === undefined || linha.dado === null ? '' : ` (${textoDoDado(linha.dado)})`, de: quem.personagemId }] : [])
     gravarCena(obra.sceneKey, {
       ...comMudanca(cena, obra.novos, { ...textos, tipo: 'habilidade', autor, tokenIds: [quem.tokenId], personagemIds: [quem.personagemId], reversao: { tipo: 'composta', partes: obra.partes } }),
       efeitos: comEfeitos(cena.efeitos, obra.efeitos),
@@ -204,9 +218,9 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
   const nomeDe = (turnos: TurnosDaCena, tokenId: string): string => nomeDoTokenNa(turnos, mesaDoRpg().personagens)(tokenId)
 
   /** Cai numa linha própria: a resposta "Cair", a pergunta sem resposta, o tempo que acabou, a condição que faltou. */
-  const cairNaLinha = (obra: Obra, quem: QuemCai, antes: QuedaNaBatalha, autor: AutorDaAcao, linha: { porque: string; detalhe?: string; cartaoId?: string }): void => {
+  const cairNaLinha = (obra: Obra, quem: QuemCai, antes: QuedaNaBatalha, autor: AutorDaAcao, linha: { porque: string; detalhe?: string; dado?: DadoDaQueda | null; cartaoId?: string }): void => {
     const nota = cairDeVerdade(obra, quem, antes, linha.cartaoId)
-    gravar(obra, quem, autor, { texto: `${nomeDe(obra.novos, quem.tokenId)} ${linha.porque}${nota}`, ...(linha.detalhe === undefined ? {} : { detalhe: linha.detalhe }) })
+    gravar(obra, quem, autor, { texto: `${nomeDe(obra.novos, quem.tokenId)} ${linha.porque}${nota}`, ...(linha.detalhe === undefined ? {} : { detalhe: linha.detalhe }), ...(linha.dado === undefined ? {} : { dado: linha.dado }) })
     avisarQuemCaiu(obra.sceneKey, autor)
   }
 
@@ -252,12 +266,12 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
 
   /**
    * A forma da mesma técnica liga junto, e dura os turnos de pé (`duracaoDaForma`): a conta começa na vez de agora. Sem
-   * forma, o corte de tela da transformação toca igual, com o nome da técnica: é o que diz a todos que ele se levantou.
+   * forma, o corte de tela da transformação toca igual, com o nome da técnica e "De pé" em cima: diz a todos quem se levantou.
    */
   const ligarAForma = (obra: Obra, quem: QuemCai, tecnica: TecnicaDaQueda, sistema: SistemaDeRpg, nomeDaTecnica: string): string => {
     const ficha = fichaDe(quem.personagemId)
     const forma = ficha === undefined ? null : formaDaFicha(ficha, sistema, tecnica.cartao.id)
-    obra.efeitos.push({ tipo: 'transformacao', tokenId: quem.tokenId, forma: nomeDaTecnica, imagem: forma?.imagem ?? null })
+    obra.efeitos.push({ tipo: 'transformacao', tokenId: quem.tokenId, forma: nomeDaTecnica, imagem: forma?.imagem ?? null, ...(forma === null ? { dePe: true } : {}) })
     if (ficha === undefined || forma === null || ficha.cartoesAtivos.includes(forma.id)) return ''
     const ligada = ligarFormaPeloGatilho(mesa, obra.novos, quem.personagemId, forma, { quem: obra.quem, pagar: false, casasEntre: casasNaCena(obra.sceneKey) })
     if (ligada === null) return ''
@@ -297,7 +311,8 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     pagar(obra, quem, cobranca, daTecnica)
     const detalhe = [...pago, ...cobranca.textos].join('; ')
     if (!cobranca.passou) {
-      cairNaLinha(obra, quem, antes, autor, { porque: `caiu e tentou ${nomeDaTecnica}, mas não aguentou`, detalhe })
+      cansar(obra, quem, tecnica, personagem, sistema)
+      cairNaLinha(obra, quem, antes, autor, { porque: `caiu e tentou ${nomeDaTecnica}, mas não aguentou`, detalhe, dado: cobranca.dado })
       return true
     }
     const daForma = ligarAForma(obra, quem, tecnica, sistema, nomeDaTecnica)
@@ -310,10 +325,11 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     }
     obra.partes.push({ tipo: 'selo', seloId: selo.id, antes: null })
     obra.novos = { ...obra.novos, selos }
+    cansar(obra, quem, tecnica, personagem, sistema)
     const { tecnicas: _tecnicas, ...semAPergunta } = antes
     porAQueda(obra, quem, antes, { ...semAPergunta, fase: 'dePe' })
     const turnosDePe = peca.turnos === 1 ? '1 turno' : `${peca.turnos} turnos`
-    gravar(obra, quem, autor, { texto: `${nomeDe(turnos, quem.tokenId)} caiu, usa ${nomeDaTecnica} e fica ${turnosDePe} de pé${daForma}`, detalhe })
+    gravar(obra, quem, autor, { texto: `${nomeDe(turnos, quem.tokenId)} caiu, usa ${nomeDaTecnica} e fica ${turnosDePe} de pé${daForma}`, detalhe, dado: cobranca.dado })
     revelarAoUsar(quem.personagemId, cartaoId)
     avisarQuemCaiu(sceneKey, autor)
     return true
@@ -359,7 +375,7 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     const escapou = escapouDaQueda(dePe, vida)
     const daTecnica = selo.cartaoId === undefined ? {} : { cartaoId: selo.cartaoId }
     if (dePe.deve === true && !escapou && derrubadosNaBatalha(cena.turnos.combate?.[quem.personagemId]) <= dePe.derrubadosAntes) {
-      cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não derrubou ninguém na vez dele e caiu', ...daTecnica })
+      cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não derrubou ninguém na própria vez e caiu', ...daTecnica })
       return []
     }
     if (dePe.fim !== true) {
@@ -402,13 +418,13 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     pagar(obra, quem, cobranca, { cartaoId, origem: selo.origem ?? '' })
     const detalhe = cobranca.textos.join('; ')
     if (!cobranca.passou) {
-      cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não aguentou ficar de pé e caiu', detalhe, cartaoId })
+      cairNaLinha(obra, quem, queda, MESTRE, { porque: 'não aguentou ficar de pé e caiu', detalhe, dado: cobranca.dado, cartaoId })
       return
     }
     const { deve: _deve, fim: _fim, ...base } = selo.dePe
     comOSelo(obra, selo, { ...base, rolagens: rolagens + (cobranca.dado === null ? 0 : 1), cobrouEm: nestaVez, derrubadosAntes: derrubadosNaBatalha(turnos.combate?.[quem.personagemId]), ...(cobranca.deve ? { deve: true } : {}) })
     const falta = cobranca.deve ? ' · precisa derrubar alguém nesta vez' : ''
-    gravar(obra, quem, MESTRE, { texto: `${nomeDe(turnos, quem.tokenId)} segue de pé${falta}`, detalhe })
+    gravar(obra, quem, MESTRE, { texto: `${nomeDe(turnos, quem.tokenId)} segue de pé${falta}`, detalhe, dado: cobranca.dado })
   }
 
   /** A troca de vez: quem sai fecha a conta dele, quem entra paga o turno. Devolve o que vai no Desfazer da vez, sem linha. */
