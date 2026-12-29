@@ -47,9 +47,12 @@ async function mesa(estrada: Partial<MapData>, vila: Partial<MapData>, donas: Re
   /** As trocas de cena que cada uma recebeu. */
   const trocasDeCena: string[] = []
   const bridge = createHostBridge({
-    invoke: vi.fn(async (cmd: string, args?: { clientId?: string; msg?: { type?: string } }) => {
-      if (cmd === 'net_send' && args?.msg?.type === 'scene.changed') trocasDeCena.push(args.clientId ?? '')
-      return cmd === 'net_start_room' ? ROOM : undefined
+    invoke: vi.fn(async (cmd: string, args?: unknown) => {
+      if (cmd === 'net_start_room') return ROOM
+      if (cmd !== 'net_send' || typeof args !== 'object' || args === null || !('clientId' in args) || !('msg' in args)) return undefined
+      const { clientId, msg } = args
+      if (typeof msg === 'object' && msg !== null && 'type' in msg && msg.type === 'scene.changed') trocasDeCena.push(String(clientId))
+      return undefined
     }),
     listen: vi.fn(async (name: string, handler: (event: { payload: unknown }) => void) => {
       handlers.set(name, handler)
