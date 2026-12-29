@@ -116,13 +116,33 @@ export function planoDaCidade(casas: number, { bairros, ruasGrandes, juntas }: P
   }
 }
 
+/** Onde passa a muralha de fora, em parte do raio. */
+export const VOLTA_DA_MURALHA = 1.045
+/** Quanto sobra de mapa depois da muralha: a torre e um passo de campo. */
+const SOBRA_DO_MAPA = 5
+
+/**
+ * Quanto a cidade encolhe para a muralha não passar da beira do mapa: 1 = nada. Só acontece na semente em que as ondas da beira se
+ * somam; as outras ficam iguais às do protótipo. `muralha` = onde ela passa na direção `a`, a partir do meio do mapa.
+ */
+export function escalaQueCabe(muralha: (a: number) => Ponto, [meioX, meioY]: Ponto): number {
+  const volta = Array.from({ length: 360 }, (_, k) => muralha((k / 360) * VOLTA))
+  const alcance = (eixo: 0 | 1): number => Math.max(...volta.map((p) => Math.abs(p[eixo])))
+  return Math.min(1, (meioX - SOBRA_DO_MAPA) / alcance(0), (meioY - SOBRA_DO_MAPA) / alcance(1))
+}
+
 /** A beira da cidade grande: um quadrado bem arredondado, com ondas. `f` = a parte do raio. */
 export function beiraDaCidade(semente: number, { lado, raio }: Pick<PlanoDaCidade, 'lado' | 'raio'>): (a: number, f: number) => Ponto {
   const q = (k: number): number => sorte(semente, 9, k) - 0.5
-  return (a, f) => {
+  const doMeio = (a: number, f: number): Ponto => {
     const onda = 1 + q(1) * 0.08 * Math.sin(2 * a + q(2) * VOLTA) + q(3) * 0.08 * Math.sin(3 * a + q(4) * VOLTA)
     const r = raio * f * onda * (Math.abs(Math.cos(a)) ** 3.2 + Math.abs(Math.sin(a)) ** 3.2) ** (-1 / 3.2)
-    return [lado / 2 + Math.cos(a) * r, lado / 2 + Math.sin(a) * r]
+    return [Math.cos(a) * r, Math.sin(a) * r]
+  }
+  const escala = escalaQueCabe((a) => doMeio(a, VOLTA_DA_MURALHA), [lado / 2, lado / 2])
+  return (a, f) => {
+    const [x, y] = doMeio(a, f)
+    return [lado / 2 + x * escala, lado / 2 + y * escala]
   }
 }
 

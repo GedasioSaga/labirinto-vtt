@@ -6,7 +6,7 @@
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { comprimento, entre, mistura, sorte, type Ponto } from '../contas'
 import { MURALHA_PADRAO } from '../muralha'
-import { VOLTA, corDoBairro, escolhasDoBairro, quantosBairros, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta } from './plano'
+import { VOLTA, corDoBairro, escalaQueCabe, escolhasDoBairro, quantosBairros, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta } from './plano'
 
 const CASAS_DO_PROTOTIPO = 300
 const LADOS_DO_PROTOTIPO: readonly [number, number] = [200, 185]
@@ -15,6 +15,9 @@ const MAIS_TERRENO = 1.3
 /** Da borda do mapa à beira do bairro. */
 const MARGEM_X = 20
 const MARGEM_Y = 17.5
+/** Da beira do bairro à muralha, e quanto ela treme. */
+const FOLGA_DO_MURO = 5.2
+const TREME_DO_MURO = 1.4
 const RUAS_GRANDES = 4
 const MAIS_RUAS_GRANDES = 8
 /** Onde passa a muralha de dentro, em parte do caminho do meio até a beira: antes do anel ou das travessas. */
@@ -27,11 +30,16 @@ export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente
   const [mx, my] = [largura / 2, altura / 2]
   const [cx, cy] = [mx + q(0) * 10, my + q(1) * 10]
   const ondas = [q(2) * 0.17, q(3) * 0.13, q(4) * VOLTA, q(5) * VOLTA]
-  /** Ponto na direção `a`, na beira do bairro, mais `folga` casas para fora. */
-  const beira = (a: number, folga = 0): Ponto => {
+  const doMeio = (a: number, folga: number): Ponto => {
     const r = 1 + ondas[0] * Math.sin(2 * a + ondas[2]) + ondas[1] * Math.sin(3 * a + ondas[3])
     const s = (Math.abs(Math.cos(a)) ** 2.5 + Math.abs(Math.sin(a)) ** 2.5) ** (-1 / 2.5)
-    return [mx + Math.cos(a) * ((mx - MARGEM_X) * r * s * 1.03 + folga), my + Math.sin(a) * ((my - MARGEM_Y) * r * s * 1.03 + folga)]
+    return [Math.cos(a) * ((mx - MARGEM_X) * r * s * 1.03 + folga), Math.sin(a) * ((my - MARGEM_Y) * r * s * 1.03 + folga)]
+  }
+  const encolhe = escalaQueCabe((a) => doMeio(a, FOLGA_DO_MURO + TREME_DO_MURO / 2), [mx, my])
+  /** Ponto na direção `a`, na beira do bairro, mais `folga` casas para fora. */
+  const beira = (a: number, folga = 0): Ponto => {
+    const [x, y] = doMeio(a, folga)
+    return [mx + x * encolhe, my + y * encolhe]
   }
   /** Na direção `a`, na fração `f` do caminho do meio até a beira. */
   const rumo = (a: number, f: number): Ponto => {
@@ -84,7 +92,7 @@ export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente
   }))
 
   const quinas = 13 + Math.floor(sorte(semente, 7) * 4)
-  const muro = Array.from({ length: quinas }, (_, k) => beira((k / quinas) * VOLTA + q(200 + k) * 0.12, 5.2 + q(220 + k) * 1.4))
+  const muro = Array.from({ length: quinas }, (_, k) => beira((k / quinas) * VOLTA + q(200 + k) * 0.12, FOLGA_DO_MURO + q(220 + k) * TREME_DO_MURO))
   const deDentro = Array.from({ length: 10 }, (_, k) => rumo((k / 10) * VOLTA + q(240 + k) * 0.1, MURO_DE_DENTRO[jeito === 0 ? 0 : 1]))
   return { largura, altura, ruas, bairros, muralhas: [muro, deDentro].slice(0, escolhas.muralhas).map((p) => ({ traco: [...p, p[0]], medidas: MURALHA_PADRAO })) }
 }

@@ -222,6 +222,12 @@
   line-height: 1.45;
 }
 
+/* Quatro opções numa linha só cortavam a palavra maior. */
+.lb-cidade-opcoes:has(> :nth-child(4)) {
+  grid-auto-flow: row;
+  grid-template-columns: 1fr 1fr;
+}
+
 .lb-cidade-opcoes {
   display: grid;
   grid-auto-flow: column;

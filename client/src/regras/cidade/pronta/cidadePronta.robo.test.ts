@@ -66,6 +66,14 @@ function faltasDoMuro(map: MapData): { readonly semPortao: number; readonly casa
 }
 
 describe('a cidade pronta', () => {
+  it('a muralha nunca passa da beira do mapa, em nenhuma semente', () => {
+    const passam = [150, 300, 700, 1000, 3000, 10_000].flatMap((casas) => TRACADOS.flatMap(({ id }) => Array.from({ length: 20 }, (_, k) => (k + 1) * 7919).filter((semente) => {
+      const { largura, altura, muralhas } = plantaDaCidade(casas, { ...ESCOLHAS_DA_CIDADE, tracado: id }, semente)
+      return muralhas.some((m) => m.traco.some(([x, y]) => x < 3 || y < 3 || x > largura - 3 || y > altura - 3))
+    }).map((semente) => `${casas} ${id} ${semente}`)))
+    expect(passam).toEqual([])
+  })
+
   it('nos três traçados: nada em cima de nada, portão em toda rua que cruza o muro, e o que era do mestre no lugar', () => {
     const soma = { sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, vazias: 0, semPortoes: 0 }
     let [casas, longe] = [0, 0]

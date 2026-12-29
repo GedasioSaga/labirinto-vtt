@@ -5,7 +5,7 @@
  */
 import type { EscolhasDaCidade, TracadoDaCidade } from '../../../types/mapa/cidade'
 import { dentroDoContorno, entre, mistura, sorte, type Ponto } from '../contas'
-import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, VOLTA, beiraDaCidade, corDoBairro, escolhasDoBairro, lugaresDosLargos, planoDaCidade, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta } from './plano'
+import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, VOLTA, VOLTA_DA_MURALHA, beiraDaCidade, corDoBairro, escolhasDoBairro, lugaresDosLargos, planoDaCidade, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta } from './plano'
 import { plantaEmLinhas } from './plantaEmLinhas'
 import { plantaPequena } from './plantaPequena'
 
@@ -53,7 +53,7 @@ function plantaRedonda(casas: number, escolhas: EscolhasDaCidade, semente: numbe
 
   // A de dentro passa entre a rua de uma coroa e o anel seguinte, longe das duas.
   const meio = Math.floor((coroas.length - 1) / 2)
-  const muros = [volta(1.045, quantos(26)), volta((coroas[meio] + aneis[meio + 1]) / 2, quantos(18))].slice(0, escolhas.muralhas)
+  const muros = [volta(VOLTA_DA_MURALHA, quantos(26)), volta((coroas[meio] + aneis[meio + 1]) / 2, quantos(18))].slice(0, escolhas.muralhas)
   return { largura: lado, altura: lado, ruas, bairros, muralhas: muros.map((traco) => ({ traco, medidas: MURO_DA_CIDADE_GRANDE })) }
 }
 
