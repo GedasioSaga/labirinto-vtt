@@ -420,7 +420,7 @@ export function criarReacaoComTecnica(ctx: ContextoDaReacao) {
     }
     // REQUISITOS B3: a técnica da reação entra nas usadas de quem reagiu; o golpe resolvido e o dano, no rastro.
     const reagiu = anotarAcao(novos, personagemId, { tipo: 'reacao', cartaoId: pedido.cartaoId, nome: depois.tecnica?.nome ?? personagem.nome }, null)
-    const rastreado = rastrear(reagiu.turnos, efeitos, partes, [{ antes: golpe, depois: golpeFeito }])
+    const rastreado = rastrear(sceneKey, reagiu.turnos, efeitos, partes, [{ antes: golpe, depois: golpeFeito }])
     partes.push(...reagiu.partes, ...rastreado.partes)
     novos = rastreado.turnos
     // Tipos de habilidade F3: o dano (ou o custo de HP da técnica) pode levar alguém abaixo do gatilho de vida.

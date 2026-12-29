@@ -162,7 +162,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
       const semOsQueSaem = saem.length === 0 ? atual.turnos : { ...atual.turnos, selos: (atual.turnos.selos ?? []).filter((selo) => !saem.includes(selo)) }
       const textoDasSaidas = saem.length === 0 ? '' : ` · ${textoDasSaidasDoSelo(saem, { tipo: 'dano', tipos: [] }, quem)}`
       // REQUISITOS B3: o dano do selo por vez também é "apanhou" (e pode derrubar).
-      const rastreado = rastrear(comCombate(semOsQueSaem), [{ tipo: 'dano', tokenId: carta.tokenId, valor: dado - segurou, saida: 'direto' }], partes)
+      const rastreado = rastrear(sceneKey, comCombate(semOsQueSaem), [{ tipo: 'dano', tokenId: carta.tokenId, valor: dado - segurou, saida: 'direto' }], partes)
       partes.push(...rastreado.partes)
       const caidos = semOsCaidos(mesa, sceneKey, rastreado.turnos)
       partes.push(...caidos.partes)
@@ -543,7 +543,7 @@ export function criarPassivas(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaB
     const pago = custo.tipo === 'valor' && personagem.tipo === 'jogador' ? ` (${custo.valor} ${recurso})` : ''
     const texto = `${dono} evoluiu ${nome}${destino}${pago}${notaDosRequisitos === null ? '' : ` ${notaDosRequisitos}`}`
     // REQUISITOS C: o SP do Evoluir (o custo e o gasto do requisito) sobe o acumulador "a cada N SP gastos".
-    const rastreado = rastrear(novos, [], partes)
+    const rastreado = rastrear(sceneKey, novos, [], partes)
     partes.push(...rastreado.partes)
     novos = rastreado.turnos
     // A ficha passa pela aventura no meio: grava sobre a cena de agora, com a ordem calculada daqui.

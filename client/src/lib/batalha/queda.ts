@@ -324,15 +324,23 @@ function cartasDaQueda(turnos: TurnosDaCena, personagens: readonly Personagem[])
   return lista
 }
 
-function mesmaLista(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
-  return (a ?? []).length === (b ?? []).length && (a ?? []).every((id, indice) => id === b?.[indice])
+/**
+ * A vida chegou a 0 agora: o selo "De pé" segura, a pergunta abre com as técnicas DESTA hora, ou caiu. Uma queda, uma
+ * decisão: a linha que a causou chama aqui (`stores/batalha/doNucleo/quedasDaCena.ts`), e a conferência da gravação só
+ * decide a que não passou por linha nenhuma (o ajuste da ficha). Quem já tinha caído e levantou cai de novo, na mesma conta.
+ */
+export function quedaNaHora(antes: QuedaNaBatalha | undefined, tokenId: string, temSelo: boolean, abertas: () => string[]): QuedaNaBatalha {
+  const base: QuedaNaBatalha = antes === undefined ? { tokenId, fase: 'inteiro' } : antes.fase === 'caiu' ? quedaResolvida(antes) : antes
+  if (temSelo) return base.fase === 'dePe' ? base : { ...quedaResolvida(base), fase: 'dePe' }
+  const tecnicas = abertas()
+  return tecnicas.length === 0 ? quedaDeVerdade(base) : { ...base, fase: 'pergunta', tecnicas }
 }
 
 /**
- * Põe `TurnosDaCena.quedas` em dia com a vida de cada ficha que tem a peça. Roda a cada gravação da cena, então toda
- * queda passa por aqui: golpe, dano por turno, perigo do mapa, o próprio preço, o ajuste do mestre. Quem estava inteiro
- * e chegou a 0 com técnica aberta (`abertas`) ganha a pergunta; sem nenhuma, caiu. A cura no meio da pergunta a desfaz.
- * O selo que acabou com a vida em 0 vira "caiu", nunca outra pergunta. Nada muda = o MESMO objeto.
+ * Põe `TurnosDaCena.quedas` em dia com a vida de cada ficha que tem a peça. Roda a cada gravação da cena: a queda que uma
+ * linha já decidiu passa igual, e a que veio de fora (o perigo do mapa, o ajuste do mestre) é decidida aqui. A pergunta
+ * aberta não é julgada de novo: só a resposta, a vez que acaba ou a cura a fecham. O selo tirado com a vida em 0 vira
+ * "caiu", nunca outra pergunta. Nada muda = o MESMO objeto.
  */
 export function comQuedasEmDia(turnos: TurnosDaCena, personagens: readonly Personagem[], sistema: SistemaDeRpg | null, abertas: (personagem: Personagem, carta: CartaDaOrdem) => string[]): TurnosDaCena {
   const recurso = recursoDeVida(sistema)
@@ -358,11 +366,8 @@ function quedaDeAgora(antes: QuedaNaBatalha | undefined, tokenId: string, vida: 
     return { ...semTecnicas, fase: 'dePe' }
   }
   if (vida > 0) return base.fase === 'inteiro' && base.porQuem === undefined ? base : quedaResolvida(base)
-  if (base.fase === 'caiu') return base
-  if (base.fase === 'dePe') return quedaDeVerdade(base)
-  const tecnicas = abertas()
-  if (base.fase === 'pergunta' && mesmaLista(base.tecnicas, tecnicas)) return base
-  return tecnicas.length === 0 ? quedaDeVerdade(base) : { ...base, fase: 'pergunta', tecnicas }
+  if (base.fase === 'caiu' || base.fase === 'pergunta') return base
+  return base.fase === 'dePe' ? quedaDeVerdade(base) : quedaNaHora(base, tokenId, false, abertas)
 }
 
 /**

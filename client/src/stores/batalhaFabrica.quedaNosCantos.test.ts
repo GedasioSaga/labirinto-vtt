@@ -6,8 +6,41 @@
  */
 import { describe, expect, it } from 'vitest'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
-import type { Personagem } from '../lib/personagem'
-import { ativar, atacar, batalha, caido, cena, CENA, fase, FRACO, HEROI, MESTRE, naVezDe, passar, pirata, PIRATA, queSegura, token, type Prova } from './batalhaFabrica.queda.testkit'
+import { lerInvocacao } from '../lib/batalha/invocacao'
+import { guardarMecanica, mecanicaDoModelo } from '../lib/batalha/mecanica/modelos'
+import { camposComTextoGerado } from '../lib/batalha/mecanica/textoGerado'
+import { VERSAO_DO_ACUMULADOR, type AcumuladorDaFicha } from '../lib/batalha/requisitos/modelo'
+import { novoCartao, type CartaoDaFicha, type MecanicaGuardada, type Personagem } from '../lib/personagem'
+import { SISTEMA_DO_TESTE } from '../lib/treino/fichasDeTreino.testkit'
+import {
+  ativar,
+  atacar,
+  batalha,
+  bater,
+  cair,
+  caido,
+  cena,
+  CENA,
+  comMais,
+  comRequisito,
+  derrubados,
+  doModelo,
+  fase,
+  FRACO,
+  HEROI,
+  heroina,
+  MESTRE,
+  naVezDe,
+  passar,
+  pessoa,
+  pirata,
+  PIRATA,
+  queSegura,
+  recurso,
+  token,
+  vidaNaFicha,
+  type Prova,
+} from './batalhaFabrica.queda.testkit'
 
 const LIGEIRO = 'Ligeiro'
 /** Joga antes da Heroína: ela fica por último na ordem. */
@@ -40,5 +73,57 @@ describe('cair na virada da rodada, pelo golpe que ninguém respondeu', () => {
     expect([daVez(prova), fase(prova)]).toEqual([HEROI, 'pergunta'])
     passar(prova)
     expect([fase(prova), caido(prova)]).toEqual(['caiu', true])
+  })
+})
+
+/** Quem conta derrubados: a ficha do outro lado com o modelo que abre depois de derrubar. */
+const RIVAL = 'Rival'
+const rival = (): Personagem => heroina((dono) => doModelo('depoisDeDerrubar', 'Fúria', dono), RIVAL)
+
+describe('uma queda, uma decisão só', () => {
+  it('a técnica que pede um acumulador que sobe com este mesmo golpe abre, e o prêmio de quem bateu só sai quando ela cai', () => {
+    const furia = { v: VERSAO_DO_ACUMULADOR, id: 'acu_raiva', nome: 'Raiva', maximo: 3, sobe: [{ quando: 'apanha', quanto: 1 }], desce: [], ganho: { ganho: 'nada' } } satisfies AcumuladorDaFicha
+    const dona = heroina((dono) => comRequisito(doModelo('segurarAQueda', 'Última Força', dono), { id: 'raiva', tipo: 'contador', acumulador: { id: furia.id, nome: furia.nome }, nivel: 1 }))
+    const prova = batalha([{ ficha: comMais(dona, [{ ...novoCartao('Raiva'), acumulador: { ...furia } }]), lado: 'a' }, { ficha: rival(), lado: 'b' }])
+    bater(prova, RIVAL, [HEROI])
+    expect([fase(prova), derrubados(prova, RIVAL)]).toEqual(['pergunta', 0])
+    cair(prova)
+    expect([fase(prova), derrubados(prova, RIVAL)]).toEqual(['caiu', 1])
+  })
+
+  it('a técnica que o mapa fecha (aliado perto demais) não abre pergunta, e quem bateu leva o derrubado na hora', () => {
+    const dona = heroina((dono) => comRequisito(doModelo('segurarAQueda', 'Última Força', dono), { id: 'sozinha', tipo: 'sozinho', casas: 12 }))
+    const prova = batalha([{ ficha: dona, lado: 'a' }, { ficha: pirata('Amiga'), lado: 'a' }, { ficha: rival(), lado: 'b' }], { mapa: true })
+    bater(prova, RIVAL, [HEROI])
+    expect([fase(prova), derrubados(prova, RIVAL)]).toEqual(['caiu', 1])
+  })
+})
+
+function cartaoDaPeca(id: string, nome: string, mecanica: MecanicaGuardada): CartaoDaFicha {
+  return { ...novoCartao(nome), id, campos: camposComTextoGerado({}, mecanica, SISTEMA_DO_TESTE, 'tecnica'), mecanica }
+}
+const LOBO = cartaoDaPeca('tec_lobo', 'Lobo', { versao: 15, acao: 'livre', custos: [], alvo: { quem: 'escolha', forma: { tipo: 'um' } }, teste: { tipo: 'reacao' }, pecas: [{ tipo: 'invocacao', nome: 'Lobo', vida: 60, dano: 20, casas: 1, max: 1, concentracao: 0, ultra: false, carga: 3, someComODono: true }] })
+const SANGRIA = cartaoDaPeca('tec_sangria', 'Sangria', guardarMecanica({ ...mecanicaDoModelo('golpe', SISTEMA_DO_TESTE), custos: [{ recurso: 'hp', quanto: { fixo: 20 }, quando: 'aoUsar' }] }))
+
+describe('a queda pelo próprio preço em vida', () => {
+  it('o invocado que some com o dono espera a resposta: ativando, ele fica; caindo, ele sai', () => {
+    const conta = (resposta: (prova: Prova) => boolean): (string | number | undefined)[] => {
+      const prova = batalha([{ ficha: comMais(queSegura(), [LOBO, SANGRIA]), lado: 'a' }, { ficha: pirata(), lado: 'b' }], { invocados: true })
+      const { loja } = prova
+      const vez = naVezDe(prova, HEROI)
+      const opcao = lerInvocacao(LOBO, { personagem: pessoa(prova), sistema: SISTEMA_DO_TESTE, carga: 0 })?.opcoes[0]?.chave ?? ''
+      expect(loja.getState().invocar(CENA, MESTRE, { tipo: 'invocar', tokenId: token(prova), cartaoId: LOBO.id, opcao, custo: null, acao: 'livre' })).toBe(true)
+      expect(loja.getState().colocarInvocado(CENA, cena(prova).turnos.invocacoes?.[0]?.id ?? '', { x: 25, y: 25 })).not.toBeNull()
+      vidaNaFicha(prova, 20)
+      expect(loja.getState().agir(CENA, MESTRE, vez, { tipo: 'habilidade', cartaoId: SANGRIA.id, armaId: null, alvos: [{ tokenId: token(prova, PIRATA), dano: 10 }], surpresa: false, perfurante: false, custo: null, acao: 'simples' })).toBe(true)
+      const lobos = (): number => (cena(prova).turnos.invocados ?? []).length
+      const naPergunta = [recurso(prova, 'hp'), fase(prova), lobos()]
+      expect(resposta(prova)).toBe(true)
+      return [...naPergunta, fase(prova), lobos()]
+    }
+    expect([conta(ativar), conta(cair)]).toEqual([
+      [0, 'pergunta', 1, 'dePe', 1],
+      [0, 'pergunta', 1, 'caiu', 0],
+    ])
   })
 })

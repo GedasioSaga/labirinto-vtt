@@ -7,12 +7,14 @@ import { cartaoComAMecanica } from '../components/batalha/editor/gravarNoCartao'
 import { comOsRequisitosDoModelo } from '../components/batalha/editor/requisitosDoCartao'
 import { abaDoCartaoNovo } from '../components/habilidades/listaDaFicha'
 import type { PedidoDeAcao } from '../lib/batalha/combate'
+import { derrubadosNaBatalha } from '../lib/batalha/derrubados'
 import { ficha } from '../lib/batalha/fichasDaFatiaB.testkit'
 import { ABA_DAS_TECNICAS } from '../lib/batalha/leituraDaFicha'
 import type { MecanicaV1 } from '../lib/batalha/mecanica/modelo'
 import { mecanicaDoModeloDaQueda, MODELOS_DA_QUEDA, type IdDoModeloDaQueda } from '../lib/batalha/mecanica/modelosDaQueda'
 import { PECA_DE_PARTIDA, type PecaDePe } from '../lib/batalha/mecanica/pecas'
 import type { VezEsperada } from '../lib/batalha/ponte'
+import type { Requisito } from '../lib/batalha/requisitos/modelo'
 import { combatentesIniciais, tokensCaidos, type AutorDaAcao } from '../lib/batalha/turnos'
 import { novoCartao, numeroDaFicha, type CartaoDaFicha, type Personagem } from '../lib/personagem'
 import { lutadoresDe, SISTEMA_DO_TESTE } from '../lib/treino/fichasDeTreino.testkit'
@@ -47,6 +49,15 @@ export function heroina(cartao: (dono: Personagem) => CartaoDaFicha, nome = HERO
   return { ...dono, abas: { ...dono.abas, [abaDoCartaoNovo(novo, ABA_DAS_TECNICAS)]: [novo] } }
 }
 
+/** O cartão pede mais isto para abrir, além do que o modelo já pede. */
+export const comRequisito = (cartao: CartaoDaFicha, requisito: Requisito): CartaoDaFicha => ({ ...cartao, requisitos: { v: 1, usar: { todos: [{ id: 'na_queda', tipo: 'caiu' }, requisito] } } })
+
+/** A ficha com mais cartões na aba das técnicas. */
+export const comMais = (dono: Personagem, cartoes: readonly CartaoDaFicha[]): Personagem => ({ ...dono, abas: { ...dono.abas, [ABA_DAS_TECNICAS]: [...(dono.abas[ABA_DAS_TECNICAS] ?? []), ...cartoes] } })
+
+/** Quantos inimigos a ficha já derrubou, na conta que o prêmio soma. */
+export const derrubados = (prova: Prova, nome: string): number => derrubadosNaBatalha(cena(prova).turnos.combate?.[pessoa(prova, nome).id])
+
 export const queSegura = (nome = HEROI, sp = 100, mudar?: (mecanica: MecanicaV1) => MecanicaV1): Personagem => heroina((dono) => doModelo('segurarAQueda', 'Última Força', dono, mudar), nome, sp)
 
 export interface Prova {
@@ -56,8 +67,9 @@ export interface Prova {
   dado: { valor: number }
 }
 
-export function batalha(escolhas: readonly EscolhaDaVaga[]): Prova {
-  const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe(escolhas))
+/** `mapa`: a mesa sabe onde cada um está (as distâncias valem). `invocados`: aceita a ficha temporária. */
+export function batalha(escolhas: readonly EscolhaDaVaga[], { mapa = false, invocados = false }: { mapa?: boolean; invocados?: boolean } = {}): Prova {
+  const mesa = criarMesaEmMemoria(SISTEMA_DO_TESTE, lutadoresDe(escolhas), undefined, invocados, undefined, mapa ? {} : undefined)
   const dado = { valor: 10 }
   const loja = criarBatalhaStore(mesa, { rolarD20: () => dado.valor, outraBatalhaLigada: () => false })
   const tokens = mesa.tokens()

@@ -451,7 +451,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     if (textos.length === 0) return partes
     const atual = cenaDe(sceneKey) ?? cena
     // REQUISITOS B3: o dano do prazo no começo da vez também é "apanhou" (e pode derrubar).
-    const rastreado = rastrear(atual.turnos, efeitos, partes)
+    const rastreado = rastrear(sceneKey, atual.turnos, efeitos, partes)
     partes.push(...rastreado.partes)
     const caidos = semOsCaidos(mesa, sceneKey, rastreado.turnos)
     partes.push(...caidos.partes)

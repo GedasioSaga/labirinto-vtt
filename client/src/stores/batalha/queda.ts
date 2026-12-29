@@ -24,6 +24,7 @@ import {
   quedaResolvida,
   seloDePeDe,
   seloDePeNovo,
+  tecnicasDaQueda,
   testeDaQueda,
   type CobrancaDaQueda,
   type TecnicaDaQueda,
@@ -85,7 +86,7 @@ function depoisDaForma(combate: CombateDoPersonagem, forma: CartaoDaFicha, gasto
 
 /** A queda presa ao núcleo da store e às formas (a da técnica desliga junto com ele). */
 export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<FormasDaBatalha, 'desligarAForma'>) {
-  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, rastrear, anotarAcao, casasNaCena, quedas, premioDaQueda } = nucleo
+  const { mesa, deps, mesaDoRpg, cenaDe, gravarCena, avisarQuemCaiu, recusarAcao, revelarAoUsar, ocultoParaQuemPede, rastrear, anotarAcao, casasNaCena, quedas, premioDaQueda } = nucleo
 
   const fichaDe = (personagemId: string): Personagem | undefined => mesaDoRpg().personagens.find((candidato) => candidato.id === personagemId)
 
@@ -216,8 +217,9 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     const custoEmSp = custo.tipo === 'valor' && custo.recurso === 'sp' ? custo.valor : 0
     const portao = portaoDosRequisitos(cartao.requisitos, 'usar', { ...quedas.contextoNaQueda(obra.sceneKey, obra.novos, ficha, sistema, carta), custoEmSp }, {}, autor.tipo === 'mestre')
     const avaliacao = portao.tipo === 'livre' ? null : portao.avaliacao
-    // O requisito que pergunta na hora (a declaração, o aliado, o mestre) não segura a queda: não há tela para ele aqui.
-    if (portao.tipo === 'recusa' && avaliacao?.veredito !== 'pergunta') return null
+    // O requisito já foi julgado na queda, e o que pergunta na hora (a declaração, o aliado, o mestre) não tem tela aqui: só
+    // recusa o que se paga e não dá mais para pagar.
+    if (avaliacao?.faltas.some(({ peca }) => 'gasta' in peca) === true) return null
     const pago = custo.tipo === 'nada' ? [] : mexerNaFicha(mesa, personagemId, (atual, sistemaDaMesa) => ajustesDoCusto(atual, sistemaDaMesa, custo), obra.quem)
     if (pago === 'recusada') return null
     const doCusto = reversaoDaFicha(personagemId, pago)
@@ -237,7 +239,7 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     obra.novos = { ...obra.novos, combate: { ...(obra.novos.combate ?? {}), [personagemId]: depois } }
     const anotada = anotarAcao(obra.novos, personagemId, { tipo: 'reacao', cartaoId: cartao.id, nome: cartao.nome }, null)
     obra.partes.push(...anotada.partes)
-    const rastreado = rastrear(anotada.turnos, [], [...doCusto, ...gastos.partes])
+    const rastreado = rastrear(obra.sceneKey, anotada.turnos, [], [...doCusto, ...gastos.partes])
     obra.partes.push(...rastreado.partes)
     obra.novos = rastreado.turnos
     const doPreco = custo.tipo === 'valor' && custo.valor > 0 ? [`pagou ${custo.valor} ${custo.recurso.toUpperCase()}`] : []
@@ -273,7 +275,8 @@ export function criarQueda(nucleo: NucleoDaBatalha, { desligarAForma }: Pick<For
     const { turnos } = cena
     const carta = turnos.cartas.find((candidata) => candidata.tokenId === quem.tokenId && candidata.personagemId === quem.personagemId)
     if (sistema === null || personagem === undefined || carta === undefined) return false
-    const tecnica = quedas.tecnicasAbertas(sceneKey, turnos, personagem, carta).find((candidata) => candidata.cartao.id === cartaoId)
+    // As técnicas são as da hora da queda (`tecnicas`): o aliado que andou depois não fecha a porta que a pergunta mostrou.
+    const tecnica = !(antes.tecnicas ?? []).includes(cartaoId) || ocultoParaQuemPede(autor, personagem, cartaoId) ? undefined : tecnicasDaQueda(personagem, sistema, turnos.combate?.[personagem.id]).find((candidata) => candidata.cartao.id === cartaoId)
     if (tecnica === undefined) return false
     const atributosDeAgora = (deTurnos: TurnosDaCena, ficha: Personagem) => atributosDaQueda(ficha, sistema, bonusDaBatalhaNaCena(deTurnos, quem.tokenId, ficha, sistema))
     if (motivoDeNaoPagarAQueda(tecnica, personagem, sistema, turnos.combate?.[personagem.id], atributosDeAgora(turnos, personagem)) !== null) return false

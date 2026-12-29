@@ -188,7 +188,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       if (doCusto === 'recusada') return false
       partes.push(...reversaoDaFicha(carta.personagemId, doCusto))
       // O SP perdido conta como gasto para o acumulador "a cada N SP gastos".
-      const rastreado = rastrear(novos, [], partes)
+      const rastreado = rastrear(sceneKey, novos, [], partes)
       partes.push(...rastreado.partes)
       novos = rastreado.turnos
     }
@@ -716,7 +716,7 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
       novos = agiu.turnos
     }
     const golpesDaLinha = [...(golpe === null ? [] : [{ antes: null, depois: golpe }]), ...seguintes.map((parte) => ({ antes: null, depois: parte.golpe }))]
-    const rastreado = rastrear(novos, efeitos, [...partes, ...seguintes.flatMap((parte) => parte.partes)], golpesDaLinha)
+    const rastreado = rastrear(sceneKey, novos, efeitos, [...partes, ...seguintes.flatMap((parte) => parte.partes)], golpesDaLinha)
     partes.push(...rastreado.partes)
     novos = rastreado.turnos
     // Invocação (decisão 9): o invocado que o dano levou a 0 sai do mapa e do bando. L6f: sempre em dia (o Erguer marca o
