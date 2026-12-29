@@ -6,6 +6,7 @@ const crypto = require('node:crypto')
 const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
 
 const PASTA = __dirname
 const RAIZ = path.resolve(PASTA, '..', '..', '..', '..')
@@ -114,6 +115,22 @@ async function pecas(deNovo = false) {
   return prontas
 }
 
+/** Um canto de caverna em cada rocha, pintado pelo pintor de verdade: é a amostra do cartão. */
+async function pintarAmostras(prontas) {
+  const trazer = (nome) => import(pathToFileURL(path.join(PASTA, nome)).href)
+  const [{ criarEstado }, gestos, { cenaDoMestre, LADO_DO_AZULEJO }, { ROCHAS }, { criarPintor }] = await Promise.all(['caverna.js', 'gestos.js', 'cena.js', 'cores.js', 'pintor.js'].map(trazer))
+  const pintor = criarPintor(prontas)
+  const canto = gestos.cavar(criarEstado(24, 24, 3), [[-2, 13], [6, 11], [12, 15]], 7).estado
+  const amostras = {}
+  for (const rocha of Object.keys(ROCHAS)) {
+    pintor.trocarCena(cenaDoMestre(gestos.mudarAparencia(canto, { rocha }).estado))
+    const pixels = pintor.pintarAzulejo(1, 0, 0)
+    const webp = await daRaiz('sharp')(Buffer.from(pixels.buffer), { raw: { width: LADO_DO_AZULEJO, height: LADO_DO_AZULEJO, channels: 4 } }).extract({ left: 20, top: 118, width: 216, height: 124 }).resize(162, 93).webp({ quality: 82 }).toBuffer()
+    amostras[rocha] = `data:image/webp;base64,${webp.toString('base64')}`
+  }
+  return amostras
+}
+
 function empacotar(arquivo) {
   return daRaiz('esbuild').buildSync({
     entryPoints: [path.join(PASTA, arquivo)], bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'error',
@@ -122,7 +139,8 @@ function empacotar(arquivo) {
 
 async function montar(deNovo) {
   const sharp = daRaiz('sharp')
-  const { objetos, ladrilhos } = await pecas(deNovo)
+  const prontas = await pecas(deNovo)
+  const { objetos, ladrilhos } = prontas
   const emWebp = async ({ pixels, ...resto }, opcoes, semOpacidade) => {
     let img = sharp(pixels, { raw: { width: resto.w, height: resto.h, channels: 4 } })
     if (semOpacidade) img = img.removeAlpha()
@@ -137,7 +155,7 @@ async function montar(deNovo) {
   for (const codigo of [motor, pagina]) if (/<\/script/i.test(codigo)) throw new Error('o pacote tem "</script" e quebraria a página')
   const partes = {
     '/*ESTILO*/': css,
-    '/*PECAS*/': JSON.stringify({ objetos: imagens, ladrilhos: chaos }),
+    '/*PECAS*/': JSON.stringify({ objetos: imagens, ladrilhos: chaos, amostras: await pintarAmostras(prontas) }),
     '/*MOTOR*/': motor,
     '/*PAGINA*/': pagina,
   }

@@ -105,7 +105,7 @@ export function encher(estado, pontos, largura = 3) {
 }
 
 /** O traço que começou na rocha também cava; o que começou no chão fica no que já foi cavado. */
-const comecaNaRocha = (estado, pontos) => nivelEm(estado, ...pontos[0]) === ROCHA
+export const comecaNaRocha = (estado, pontos) => nivelEm(estado, ...pontos[0]) === ROCHA
 
 /** Um andar de chão: fundo, chão, alto ou mais alto. */
 export function porNivel(estado, pontos, largura, alvo, cavaTambem = comecaNaRocha(estado, pontos)) {

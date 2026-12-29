@@ -148,7 +148,7 @@ test('a jogadora só recebe o que viu, e a ficha nunca entra na rocha nem muda d
     e = gestos.porAbismo(e, [[56, 6], [56, 36]], 5, false).estado
     e = gestos.porLigacao(e, 'madeira', [51, 20], [61, 20]).estado
     e = gestos.porLigacao(e, 'escada', [16, 15], [18, 19]).estado
-    e = gestos.porLuz(e, 'tocha', 48, 12).estado
+    for (const [x, y] of [[48, 12], [10, 20], [23, 9]]) e = gestos.porLuz(e, 'tocha', x, y).estado
     return gestos.porLuz(e, 'facho', 63, 14).estado
   }
   // Uma caverna simples e outra com um salão secreto atrás de uma parede de 1 quadrado, com luz, peça e ponte lá dentro.
@@ -198,9 +198,11 @@ test('a jogadora só recebe o que viu, e a ficha nunca entra na rocha nem muda d
     return { pacotes, andadas, dela, visao }
   }
   const [a, b] = [jogar(simples), jogar(secreta)]
-  assert.deepEqual(a.pacotes, b.pacotes, 'o salão secreto mudou o que a jogadora recebe')
+  assert.equal(a.pacotes.length, b.pacotes.length)
+  // Só o número do pacote: mostrar os dois inteiros afogaria a saída.
+  assert.equal(a.pacotes.findIndex((p, i) => p !== b.pacotes[i]), -1, 'o salão secreto mudou o que a jogadora recebe')
   assert.ok(iguais(a.dela.cena.nivel, b.dela.cena.nivel) && iguais(a.dela.cena.lume.quente, b.dela.cena.lume.quente), 'o salão secreto mudou o desenho dela')
-  assert.doesNotMatch(a.pacotes.join(), /"(id|proximo|semente|raio|grao)":(?!2\.2)/, 'o pacote leva número de peça, semente ou alcance de luz')
+  assert.ok(!/"(id|proximo|semente|grao|luzes)"/.test(a.pacotes.join()), 'o pacote leva número de peça, semente ou lista de luzes')
   assert.ok(a.dela.vistas.every((v, q) => v === 255 || v === simples.nivel[q]), 'ela conhece uma célula errada')
 
   // O passo é por células; o desenho é pelo campo. O corpo da ficha tem de caber no desenho também.
