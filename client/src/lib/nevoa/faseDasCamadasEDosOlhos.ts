@@ -1,5 +1,6 @@
 import { contextoDeCamadas } from '../camadas/consulta'
 import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
+import { dentroDoMapa } from '../../regras/bordaDoMapa'
 import { debaixoDaTerra, morroPorCima, noMesmoVagao } from '../../regras/ferrovia/naCena'
 import { tunelDaFicha, VISAO_NO_TUNEL } from '../../regras/ferrovia/quemVai'
 import { computeVisibility } from '../visibility'
@@ -114,7 +115,8 @@ export function faseDasCamadasEDosOlhos(ctx: {
   // `ownTokens`: as fichas que são OLHOS do recorte (mesma regra de
   // `playerEyeTokens`). O ajudante sem visão fica de fora. O raio de cada uma
   // (`radiusOf`, com a ZONA DE PERIGO) vem abaixo, depois das Salas. Quem vai
-  // debaixo da terra não olha o morro nem está nele: a volta dela é `noTunel`.
-  const ownTokens = layerTokens.filter((t) => enxerga(t) && !noMorro.has(t.id))
+  // debaixo da terra não olha o morro nem está nele: a volta dela é `noTunel`. Quem está além da borda também não olha: ali
+  // não há mapa (`regras/bordaDoMapa.ts`), e ela fica com o que lembra até voltar.
+  const ownTokens = layerTokens.filter((t) => enxerga(t) && !noMorro.has(t.id) && dentroDoMapa(map, t))
   return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, noMorro, comigoNoTunel, noTunel, revealedToPlayer, secretFromPlayer }
 }

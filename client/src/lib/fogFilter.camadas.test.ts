@@ -7,6 +7,7 @@
  * b934f2a1, menos o chão, a linha e o marcador da camada escondida.
  */
 import { describe, expect, it } from 'vitest'
+import { anelNaBorda, bordaDoMapa } from '../regras/bordaDoMapa'
 import type { CamadaId, CamadaPadraoId, LayerId, MapData, ModeloDeCamadas, PinceladaDeTextura, Region, TracoDePenhasco } from '../types/map'
 import { CAMADAS_PADRAO, MODELO_PADRAO } from './camadas/padrao'
 import { pointInRing } from './floorContour'
@@ -441,7 +442,7 @@ function semAbrivel(prop: unknown): unknown {
 }
 
 /**
- * O congelado sem o chão que ninguém vê: desde 27/12/2026 a peça nunca vista não vai
+ * O congelado sem o chão que ninguém vê e com a visão até a borda do mapa. Desde 27/12/2026 a peça nunca vista não vai
  * (`nevoa/chaoConhecido.ts`). Só perdoa a que falta em `agora` e tem o meio fora de toda visão do recorte.
  */
 function semOChaoNaoVisto(congelado: unknown, agora: unknown): unknown {
@@ -451,7 +452,11 @@ function semOChaoNaoVisto(congelado: unknown, agora: unknown): unknown {
   const aneis = congelado.vision as { x: number; y: number }[][] // as: o congelado é o JSON de um recorte
   const pecas = mapa.floor as { id: string; shape: { cx: number; cy: number } }[] // as: idem; as peças dele são retângulos
   const floor = pecas.filter((f) => sairam.has(`"id":"${f.id}"`) || aneis.some((anel) => pointInRing({ x: f.shape.cx, y: f.shape.cy }, anel)))
-  return { ...congelado, map: { ...mapa, floor } }
+  // O MAPA ACABA NA BORDA (29/12/2026): o raio destes mapas passa dela, e a visão agora para ali.
+  const borda = bordaDoMapa(mapa as { width: number; height: number; grid: number }) // as: idem
+  const ateABorda = (anel: { x: number; y: number }[]) => anelNaBorda(borda, anel, 1)
+  const olhos = congelado.eyes as { vision: { x: number; y: number }[] }[] // as: idem
+  return { ...congelado, vision: aneis.map(ateABorda).filter((anel) => anel.length > 0), eyes: olhos.map((olho) => ({ ...olho, vision: ateABorda(olho.vision) })), map: { ...mapa, floor } }
 }
 
 /** O recorte sem a lista `chave` no mapa e na memória da planta. */

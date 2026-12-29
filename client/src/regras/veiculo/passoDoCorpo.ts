@@ -9,6 +9,7 @@ import { moveCrossesWall, wallBlocksToken } from '../../lib/collision'
 import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { MapData, RegionPoint, Token, Wall } from '../../types/map'
+import { dentroDoMapa } from '../bordaDoMapa'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha, type EscondidosDoPasso } from '../movimento/paredes'
 import { cantosDoCorpo, emGraus, medidasDoCorpo, pontoDoCorpo, type FichaComCorpo } from './corpo'
 
@@ -78,10 +79,18 @@ function trechoNoCorpo(corpo: Veiculo, { comprimento, largura }: { comprimento: 
   return true
 }
 
+/** O corpo inteiro está no mapa. */
+export function corpoNoMapa(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>): boolean {
+  return cantosDoCorpo(corpo, map.grid, PARTE_QUE_BATE).every((p) => dentroDoMapa(map, p))
+}
+
 /** O corpo cabe ali: nenhuma parede passa por dentro dele e ele não sai do mapa. `sobra`: quantos px de parede ele pode ter para dentro (negativo: precisa ficar longe dela). */
 export function corpoCabe(corpo: Veiculo, map: Pick<MapData, 'width' | 'height' | 'grid'>, paredes: readonly Wall[], sobra = 0): boolean {
-  const dentro = cantosDoCorpo(corpo, map.grid, PARTE_QUE_BATE).every((p) => p.x >= 0 && p.y >= 0 && p.x <= map.width * map.grid && p.y <= map.height * map.grid)
-  if (!dentro) return false
+  return corpoNoMapa(corpo, map) && semParedeNoCorpo(corpo, map, paredes, sobra)
+}
+
+/** Nenhuma parede passa por dentro do corpo, esteja ele no mapa ou atravessando a borda. */
+export function semParedeNoCorpo(corpo: Veiculo, map: Pick<MapData, 'grid'>, paredes: readonly Wall[], sobra = 0): boolean {
   const medidas = medidasDoCorpo(corpo, map.grid)
   const raio = Math.hypot(medidas.comprimento, medidas.largura) / 2
   // A parede fora do círculo do veículo nem entra na conta: um mapa grande tem milhares, e o arrasto passa aqui a cada casa.

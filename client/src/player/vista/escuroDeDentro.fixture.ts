@@ -156,7 +156,7 @@ export const SITUACOES: readonly Situacao[] = [
 
 /** O que chega à tela dela depois de passar pelo `caminho`: o recorte e a memória da mesa de verdade (`net/sessao/recorteNaSessao.ts`). */
 export function oQueChegaAEla(mapa: MapData, caminho: readonly Casa[]): { map: MapData; vision: RegionPoint[][]; explored: Exploration } {
-  const explored = createExploration(mapa)
+  const explored = createExploration({ width: mapa.width * mapa.grid, height: mapa.height * mapa.grid, grid: mapa.grid })
   const salas = new Set<string>()
   let planta: PlanMemory | undefined
   const recortar = (onde: Casa) =>

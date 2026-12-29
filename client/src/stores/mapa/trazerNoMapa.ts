@@ -4,7 +4,7 @@ import { caixaDeTodas } from '../../lib/foraDoMapa/caixas'
 import { conjuntosDeFora } from '../../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../../lib/foraDoMapa/fora'
 import { passoParaDentro } from '../../lib/foraDoMapa/passo'
-import { chaveDoItem } from '../../lib/gruposSalvos'
+import { chaveDeFora, doEditor, levarSemSelecao, type ItemDeFora } from '../../lib/foraDoMapa/semSelecao'
 import * as mapFactory from '../../lib/mapFactory'
 import { selectionToAreaSelection, type SelectionSet } from '../../lib/selectionModel'
 import { emCimaDosEscolhidos } from '../../regras/interior/oQueEstaEmCima'
@@ -15,7 +15,7 @@ import { movedRoomIds } from './selecao'
 export interface Trazidos {
   readonly map: MapData
   /** O que andou, para a seleção mostrar onde caiu. */
-  readonly itens: SelectionSet
+  readonly itens: readonly ItemDeFora[]
   /** Quantas peças o cadeado segurou do lado de fora. */
   readonly travados: number
 }
@@ -29,11 +29,17 @@ interface Passo {
  * O veículo com corpo sozinho vira para onde anda (`moveAreaSelection`), e o carro estacionado de frente para a garagem
  * chegaria de costas: aqui ele vem com o rumo que tinha.
  */
-function mover(map: MapData, itens: SelectionSet, { dx, dy }: Passo): MapData {
+function moverDoEditor(map: MapData, itens: SelectionSet, { dx, dy }: Passo): MapData {
+  if (itens.length === 0) return map
   const [unico] = itens
   const veiculo = itens.length === 1 && unico.kind === 'token' ? map.tokens.find((t) => t.id === unico.id && t.corpo !== undefined) : undefined
   if (veiculo !== undefined) return mapFactory.setTokenPosition(map, veiculo.id, veiculo.x + dx, veiculo.y + dy, veiculo.rotation ?? 0)
   return moverSelecaoNoArrasto(map, itens, dx, dy, undefined, emCimaDosEscolhidos(map, selectionToAreaSelection(itens).props))
+}
+
+/** O que o editor escolhe e o que ele não escolhe (a poça, o gás, o papel, o selo de jogo) andam juntos, no mesmo passo. */
+function mover(map: MapData, itens: readonly ItemDeFora[], passo: Passo): MapData {
+  return levarSemSelecao(moverDoEditor(map, doEditor(itens), passo), itens, passo)
 }
 
 /**
@@ -42,11 +48,11 @@ function mover(map: MapData, itens: SelectionSet, { dx, dy }: Passo): MapData {
  * Quando tudo junto cabe, o passo é UM só e o arranjo entre as peças fica como estava. Quando não cabe, cada conjunto
  * (as peças que se tocam) vai inteiro até a beira mais perto dele.
  */
-export function trazerNoMapa(map: MapData, pedidos: SelectionSet): Trazidos {
-  const querem = new Set(pedidos.map(chaveDoItem))
-  const fora = pecasDeFora(map).fora.filter((peca) => querem.has(chaveDoItem(peca.item)))
-  const presos = presosNoLugar(map, fora.map((peca) => peca.item))
-  const soltas = fora.filter((peca) => !presos.has(chaveDoItem(peca.item)))
+export function trazerNoMapa(map: MapData, pedidos: readonly ItemDeFora[]): Trazidos {
+  const querem = new Set(pedidos.map(chaveDeFora))
+  const fora = pecasDeFora(map).fora.filter((peca) => querem.has(chaveDeFora(peca.item)))
+  const presos = presosNoLugar(map, doEditor(fora.map((peca) => peca.item)))
+  const soltas = fora.filter((peca) => !presos.has(chaveDeFora(peca.item)))
   const itens = soltas.map((peca) => peca.item)
   const todas = caixaDeTodas(soltas.map((peca) => peca.caixa))
   if (todas === null) return { map, itens: [], travados: presos.size }
@@ -56,7 +62,7 @@ export function trazerNoMapa(map: MapData, pedidos: SelectionSet): Trazidos {
   if (!juntos.maior) next = mover(map, itens, juntos)
   else {
     // Os conjuntos de passo igual andam numa vez só: mil cadeiras soltas não são mil voltas pelo mapa inteiro.
-    const porPasso = new Map<string, { passo: Passo; itens: SelectionSet }>()
+    const porPasso = new Map<string, { passo: Passo; itens: readonly ItemDeFora[] }>()
     for (const conjunto of conjuntosDeFora(map, soltas)) {
       const passo = passoParaDentro(conjunto.caixa, map)
       const chave = `${passo.dx}|${passo.dy}`
@@ -64,5 +70,5 @@ export function trazerNoMapa(map: MapData, pedidos: SelectionSet): Trazidos {
     }
     for (const grupo of porPasso.values()) next = mover(next, grupo.itens, grupo.passo)
   }
-  return { map: next === map ? map : reparentRooms(next, movedRoomIds(next, itens), map), itens, travados: presos.size }
+  return { map: next === map ? map : reparentRooms(next, movedRoomIds(next, doEditor(itens)), map), itens, travados: presos.size }
 }

@@ -1,6 +1,7 @@
 import { Container, Graphics, GraphicsContext } from 'pixi.js'
 import { amostrasDaCercaCurva, type CercaNoMapa } from '../lib/cercaCurva'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
+import { dentroDaBorda } from '../regras/bordaDoMapa'
 
 /**
  * OBJETO QUE PASSA DA BORDA DO MAPA, na tela do jogador (bug do dono de 09/12/2026, "era para aparecer só a parte
@@ -29,7 +30,7 @@ export function objetoPassaDaBorda(prop: CercaNoMapa, largura: number, altura: n
     { x: prop.x + meiaL, y: prop.y + meiaA },
     { x: prop.x - meiaL, y: prop.y + meiaA },
   ].map((canto) => rotatePointAround(canto, centro, trig))
-  return [...cantos, ...amostrasDaCercaCurva(prop)].some((p) => p.x < 0 || p.y < 0 || p.x > largura || p.y > altura)
+  return [...cantos, ...amostrasDaCercaCurva(prop)].some((p) => Number.isFinite(p.x + p.y) && !dentroDaBorda({ largura, altura }, p))
 }
 
 export interface RecorteDosMoveis {

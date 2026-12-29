@@ -14,6 +14,7 @@ import { amostrasDaCercaCurva } from './cercaCurva'
 import { objetoEscondidoDosJogadores } from './fogFilter'
 import { floorPieceSamples, mostly } from './nevoa/amostras'
 import { salasFechadasPara } from './nevoa/escondidoDela'
+import { mapaAteABorda } from './nevoa/mapaAteABorda'
 import { penduradoNaSecreta } from './nevoa/penduradoNaSecreta'
 import { strictlyInside } from './nevoa/salaSecreta'
 import { mapaDaMesa } from '../regras/cidade/abertas'
@@ -101,7 +102,9 @@ export function dataUrlToBytes(dataUrl: string): Uint8Array {
  */
 export function mapForImageExport(cena: MapData, options: ImageExportOptions, piso = 0): MapData {
   // A casa da cidade que só o mestre abriu sai na imagem dos jogadores como o telhado que eles veem.
-  const map = options.masterOnly ? cena : mapaDaMesa(cena)
+  const inteiro = options.masterOnly ? cena : mapaDaMesa(cena)
+  // O MAPA ACABA NA BORDA para os jogadores: nem a ponta do que o mestre guarda do lado de fora sai na imagem deles.
+  const map = options.masterOnly ? inteiro : mapaAteABorda(inteiro)
   const shown: MapData = {
     ...map,
     showGrid: options.grid,
@@ -114,7 +117,7 @@ export function mapForImageExport(cena: MapData, options: ImageExportOptions, pi
     walls: map.walls.filter((w) => !isHidden(w)),
     regions: map.regions.filter((r) => !isHidden(r)),
   }
-  return options.masterOnly ? shown : withoutMasterOnly(shown, map, piso, options.preludio)
+  return options.masterOnly ? shown : withoutMasterOnly(shown, inteiro, piso, options.preludio)
 }
 
 /**

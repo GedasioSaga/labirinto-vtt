@@ -255,7 +255,7 @@ interface CenaDoJogador {
 
 /** O host de mentira: a cada `join` manda a cena (por padrão, visão inteira e nada explorado) e a ficha da Ana. */
 function hostCom({ map, visao = [anel(0, 0, COLUNAS * GRADE, LINHAS * GRADE)], explorado = [] }: CenaDoJogador): (ws: WebSocketRoute) => void {
-  const exploracao = createExploration(map)
+  const exploracao = createExploration({ width: map.width * map.grid, height: map.height * map.grid, grid: map.grid })
   if (explorado.length > 0) markRings(exploracao, [...visao, ...explorado])
   const explored = encodeExploration(exploracao)
   return (ws) => {

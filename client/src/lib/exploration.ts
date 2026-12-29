@@ -1,3 +1,4 @@
+import { anelNaBorda } from '../regras/bordaDoMapa'
 import type { MapData, RegionPoint } from '../types/map'
 import { cruzamentosNaLinha, dentroDoAnel } from './faixasDoPoligono'
 import { pointInRing } from './floorContour'
@@ -92,9 +93,18 @@ export function resizeExploration(exp: Exploration, map: Pick<MapData, 'width' |
   }
   const width = next.cols * next.cell
   const height = next.rows * next.cell
-  next.rings = exp.rings.filter((r) => r.minX >= 0 && r.minY >= 0 && r.maxX <= width && r.maxY <= height)
-  next.ringVertices = next.rings.reduce((total, r) => total + r.points.length, 0)
+  next.rings = exp.rings
+  apararNaBorda(next, width, height)
   return next
+}
+
+/**
+ * O MAPA ACABA NA BORDA (`regras/bordaDoMapa.ts`): o contorno lembrado para nela, também quando o mapa diminui. Muda `exp`.
+ */
+export function apararNaBorda(exp: Exploration, largura = exp.cols * exp.cell, altura = exp.rows * exp.cell): void {
+  const cabe = (r: MemoryRing): boolean => r.minX >= 0 && r.minY >= 0 && r.maxX <= largura && r.maxY <= altura
+  if (!exp.rings.every(cabe)) exp.rings = exp.rings.flatMap((r) => (cabe(r) ? r : (memoryRingOf(anelNaBorda({ largura, altura }, r.points)) ?? [])))
+  exp.ringVertices = exp.rings.reduce((total, r) => total + r.points.length, 0)
 }
 
 function allCellsSet(exp: Exploration, colStart: number, colEnd: number, rowStart: number, rowEnd: number): boolean {
@@ -289,7 +299,7 @@ function ringCovers(outer: MemoryRing, inner: MemoryRing): boolean {
  */
 function rememberRing(exp: Exploration, ring: readonly RegionPoint[], zones: readonly ZoneBox[]): void {
   if (exp.ringVertices >= MAX_MEMORY_VERTICES) return
-  const candidate = memoryRingOf(ring)
+  const candidate = memoryRingOf(anelNaBorda({ largura: exp.cols * exp.cell, altura: exp.rows * exp.cell }, ring))
   if (candidate === null) return
   for (const z of zones) {
     if (candidate.maxX < z.minX || candidate.minX > z.maxX || candidate.maxY < z.minY || candidate.minY > z.maxY) continue

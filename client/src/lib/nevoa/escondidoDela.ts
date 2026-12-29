@@ -7,17 +7,19 @@
  * As contas são as das fases do recorte (`lib/fogFilter.ts`), não cópias: camada, zona oculta (com o pincel de revelar)
  * e sala secreta fechada.
  */
+import { bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import type { Light, MapData, Prop, Region, Token, Wall } from '../../types/map'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { semCarimbosQueTapamEscondidos } from '../carimbosQueBarram'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { objetoTapaVisao } from '../obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../pisos'
-import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints } from './amostras'
+import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wallMidpoint } from './amostras'
 import { comCamadaApagadaOcultaDoJogador, semParedesDaCamadaEscondida } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
+import { mapaAteABorda } from './mapaAteABorda'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
 import { reguaDasParedes } from './paredesForaDaZona'
 import { penduradoNaSecreta } from './penduradoNaSecreta'
@@ -63,6 +65,8 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
   return { ...salas, soltaLaDentro, daSalaSecreta, dentroDaSecreta, portaNaSecreta }
 }
 
+export type SalasFechadas = ReturnType<typeof salasFechadasPara>
+
 /**
  * As paredes de um piso com a sala secreta fechada como está na tela dela: fora, menos o disfarce da borda e o lado em que ela
  * esbarrou. É a conta do recorte para as paredes, e serve ao que o mestre responde a ela sem ser o recorte: a parada da bala, o
@@ -86,15 +90,19 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
   const { inSecretRoom, portaNaSecreta, secretRoomRings } = salasFechadasPara(map, abriu.salasDescobertas)
   const naParedeDaSecreta = penduradoNaSecreta(map.walls, map.grid, secretRoomRings)
   const camadas = contextoDeCamadas(map)
+  // O MAPA ACABA NA BORDA (`mapaAteABorda.ts`): do lado de fora nada chega a ela. O móvel com uma ponta dentro ainda vai.
+  const borda = bordaDoMapa(map)
+  const alem = (p: { x: number; y: number }): boolean => !dentroDaBorda(borda, p)
   const lugarEscondido = (p: { x: number; y: number }): boolean => inConcealZone(p) || inSecretRoom(p)
   const fichaEscondida = (t: Token): boolean =>
-    t.hidden === true || (t.secret === true && !reveladoAEla(t.id)) || pisoDe(t) !== piso || !camadas.jogadorVeItem('ficha', t) || lugarEscondido(t)
+    t.hidden === true || (t.secret === true && !reveladoAEla(t.id)) || pisoDe(t) !== piso || !camadas.jogadorVeItem('ficha', t) || alem(t) || lugarEscondido(t)
   return {
     objeto: (prop) =>
       prop.hidden === true ||
       (prop.secret === true && !reveladoAEla(prop.id)) ||
       pisoDe(prop) !== piso ||
       !camadas.jogadorVeItem('objeto', prop) ||
+      (alem(prop) && propSamplePoints(prop).every(alem)) ||
       propSamplePoints(prop).some(largadoAqui(prop) ? inSecretRoom : lugarEscondido) ||
       naParedeDaSecreta(prop),
     // A porta que a zona esconde, a secreta e a da sala fechada vão como parede lisa, ou não vão.
@@ -103,11 +111,12 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       wall.door?.secret === true ||
       pisoDe(wall) !== piso ||
       !camadas.jogadorVeItem('parede', wall) ||
+      alem(wallMidpoint(wall)) ||
       passagemEscondida(wall) ||
       portaNaSecreta(wall),
     // Apagada pelo estado do mundo não conta: é a mudança que o recado diz. A tocha presa segue a ficha que a leva.
     luz: (light) => {
-      if (light.hidden === true || pisoDe(light) !== piso || !camadas.jogadorVeItem('luz', light) || lugarEscondido(light)) return true
+      if (light.hidden === true || pisoDe(light) !== piso || !camadas.jogadorVeItem('luz', light) || alem(light) || lugarEscondido(light)) return true
       const dono = light.attachedTokenId === undefined ? undefined : mapaInteiro.tokens.find((t) => t.id === light.attachedTokenId)
       return dono !== undefined && fichaEscondida(dono)
     },
@@ -117,11 +126,21 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
 
 /**
  * O PISO COMO ELA O CONHECE, para o que o mestre responde a ela sem ser o recorte: hoje, onde para a bala do canhão. Sem o que
- * mora na zona oculta, com a sala secreta fechada disfarçada como no recorte, e sem a parede, a construção e o carimbo que ela não
+ * mora na zona oculta nem do que está além da borda, com a sala secreta fechada disfarçada como no recorte, e sem a parede, a construção e o carimbo que ela não
  * recebe (os da camada que os jogadores não veem também): parar no que ela não vê contaria que está ali. A parede que só a névoa
  * cobre fica: ela segura a bala, e o que chega a ela é igual. Nada escondido: o mesmo mapa.
  */
-export function comoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): MapData {
+export function comoElaConhece(doMestre: MapData, piso: number, abriu: OQueAbriuParaEla = {}): MapData {
+  const mapaInteiro = mapaAteABorda(doMestre)
+  const { map, igual } = pisoComoElaConhece(mapaInteiro, piso, abriu)
+  return igual ? mapaInteiro : map
+}
+
+/**
+ * A conta de cima sem o corte da borda, com as salas que seguem fechadas para ela. `igual`: nada está escondido neste piso. É dela
+ * que saem as paredes do lado de fora do mapa que fazem sombra na luz de lá (`clarosDeFora.ts`).
+ */
+export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { map: MapData; salas: SalasFechadas; igual: boolean } {
   const doPiso = comCamadaApagadaOcultaDoJogador(comParedesDaImagem(mapaDoPiso(mapaInteiro, piso)))
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
   const semZona = zonas.zones.length === 0
@@ -132,5 +151,5 @@ export function comoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQueAb
   const props = map.props.filter((p) => !objetoTapaVisao(p) || (camadas.jogadorVeItem('objeto', p) && !propSamplePoints(p).some(salas.inSecretRoom)))
   const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
   const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos
-  return igual ? mapaInteiro : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }) }
+  return { map: igual ? map : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }) }, salas, igual }
 }

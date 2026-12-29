@@ -356,6 +356,7 @@ describe('a jogadora no canhão', () => {
         const a = (giro * Math.PI) / 180
         /** A Bia no ponto `ao` × `de` da peça, em casas, no giro dela. */
         const comABia = (ao: number, de: number): MapData => patio({
+          width: 40, height: 40,
           floor: [{ id: 'chao', shape: { kind: 'rect', cx: MEIO * G, cy: MEIO * G, w: 40 * G - 20, h: 40 * G - 20 }, op: 'add', modifiers: {} }],
           props: [arma], tokens: [ficha('tok-bia', 'Bia', MEIO + ao * Math.cos(a) - de * Math.sin(a), MEIO + ao * Math.sin(a) + de * Math.cos(a)), ficha('tok-ana', 'Ana', 1, 1)],
         })
@@ -394,6 +395,7 @@ describe('a jogadora no canhão', () => {
         // A janela de través, no meio da peça: a vista passa, a mão não.
         const muralha: Wall = { ...parede, id: 'w-muralha', blocksLight: false, janela: true, x1: (MEIO - Math.sin(frente) * 25) * G, y1: (MEIO + Math.cos(frente) * 25) * G, x2: (MEIO + Math.sin(frente) * 25) * G, y2: (MEIO - Math.cos(frente) * 25) * G }
         const comABia = (ao: number, de: number): MapData => patio({
+          width: 40, height: 40,
           floor: [{ id: 'chao', shape: { kind: 'rect', cx: MEIO * G, cy: MEIO * G, w: 40 * G - 20, h: 40 * G - 20 }, op: 'add', modifiers: {} }], walls: [muralha],
           props: [arma], tokens: [ficha('tok-bia', 'Bia', MEIO + ao * Math.cos(a) - de * Math.sin(a), MEIO + ao * Math.sin(a) + de * Math.cos(a)), ficha('tok-ana', 'Ana', 1, 1)],
         })

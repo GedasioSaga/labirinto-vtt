@@ -239,6 +239,34 @@ export function comPincelada(gas: GasDaCena | undefined, pincelada: PinceladaDeG
   return gases.length === 0 ? undefined : { ...grade, gases }
 }
 
+/**
+ * O gás `gasId` do andar `piso`, levado `casas` (colunas, linhas) dali, inteiro: é o "Trazer" do que ficou fora do mapa. A casa que
+ * cairia antes do começo da grade encosta nele. A grade cresce para caber; nada andou = a mesma cena.
+ */
+export function gasLevado(gas: GasDaCena, gasId: string, piso: number, [dc, dl]: Casa): GasDaCena {
+  const atual = gas.gases.find((g) => g.id === gasId)
+  const doPiso = atual === undefined ? undefined : casasDoPiso(atual, piso)
+  if (doPiso === undefined || (dc === 0 && dl === 0)) return gas
+  const total = gas.colunas * gas.linhas
+  const bits = lerBits(doPiso.bits, total)
+  const onde: Casa[] = []
+  let [primeiraC, primeiraL] = [Infinity, Infinity]
+  for (let i = 0; i < total; i += 1) {
+    if (!temBit(bits, i)) continue
+    const [c, l] = [i % gas.colunas, Math.floor(i / gas.colunas)]
+    onde.push([c, l])
+    primeiraC = Math.min(primeiraC, c)
+    primeiraL = Math.min(primeiraL, l)
+  }
+  const [passoC, passoL] = [Math.max(dc, -primeiraC), Math.max(dl, -primeiraL)]
+  const levadas = onde.map(([c, l]): Casa => [c + passoC, l + passoL])
+  const grade = gradeQueCabe(gas, levadas, { casa: gas.casa, largura: 0, altura: 0 })
+  const novos = new Uint8Array(bytesDe(grade.colunas * grade.linhas))
+  for (const [c, l] of levadas) if (c < grade.colunas && l < grade.linhas) porBit(novos, l * grade.colunas + c, true)
+  const casasNoAndar = (c: CasasDoGas): CasasDoGas => ((c.piso ?? 0) === piso ? { ...c, bits: gravarBits(novos) } : c)
+  return { ...grade, gases: grade.gases.map((g) => (g.id === gasId ? { ...g, casas: g.casas.map(casasNoAndar) } : g)) }
+}
+
 /* ------------------------------------------------------------ desenho e recorte */
 
 /** As casas do gás no andar, em faixas por linha (uma faixa por trecho seguido), em px do mundo. */
