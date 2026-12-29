@@ -9,8 +9,10 @@
   display: grid;
   place-items: center;
   box-sizing: border-box;
+  /* A barra dela (Painel, Centralizar, Docs, Ficha) fica por cima, no alto: o título começa abaixo dela e da faixa dos turnos. */
+  --qj-alto: max(calc(var(--pp-abaixo-da-barra, 77px) + var(--pp-alarm-space, 0px)), calc(var(--pp-faixa-fundo, 0px) + 8px));
   /* À direita, os botões da tela dela (som, mão, zoom) ficam por cima: o quadro acaba antes deles. */
-  padding: max(12px, calc(var(--pp-faixa-fundo, 0px) + 8px)) 76px 12px 20px;
+  padding: var(--qj-alto) 76px 12px 20px;
   background: rgba(9, 7, 5, 0.78);
   transition: opacity 180ms ease;
 }
@@ -21,7 +23,7 @@
 
 .qj-janela {
   /* O que a janela gasta em altura fora da cortiça. */
-  --qj-resto: calc(max(12px, var(--pp-faixa-fundo, 0px) + 8px) + 132px);
+  --qj-resto: calc(var(--qj-alto) + 132px);
   display: grid;
   gap: 8px;
   width: min(100%, calc((100dvh - var(--qj-resto)) * 16 / 9));

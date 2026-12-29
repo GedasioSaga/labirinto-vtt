@@ -1,6 +1,6 @@
 import { visibleDrawings, visibleRegions } from '../lib/layers'
 import { regioesDaTerra } from '../lib/relevo'
-import type { MapData } from '../types/map'
+import type { MapData, PinceladaDeTextura, Region } from '../types/map'
 import type { EntradaDoRelevo } from './drawRelevo'
 import type { EntradaDasTexturas } from './drawTexturas'
 
@@ -39,4 +39,39 @@ export function entradaDasTexturas(map: MapData, piso: number): EntradaDasTextur
     regioes: visibleRegions(map.regions, map.hiddenLayers),
     desenhos: visibleDrawings(map.drawings, map),
   }
+}
+
+/** O que as salas que abrem o terreno leem do mapa; quem pinta um terreno sem mapa por trás não tem nenhuma. */
+export type MapaComSalasNoTerreno = Partial<Pick<MapData, 'texturas' | 'regions' | 'hiddenLayers'>>
+
+const NENHUM_PASSO: readonly PinceladaDeTextura[] = []
+const passosQueAbrem = new WeakMap<readonly PinceladaDeTextura[], readonly PinceladaDeTextura[]>()
+
+function passosDasSalas(texturas: readonly PinceladaDeTextura[] | undefined): readonly PinceladaDeTextura[] {
+  if (texturas === undefined) return NENHUM_PASSO
+  let passos = passosQueAbrem.get(texturas)
+  if (passos === undefined) {
+    passos = texturas.filter((p) => p.tipo === 'sala' && p.sobreOChao === true)
+    passosQueAbrem.set(texturas, passos)
+  }
+  return passos
+}
+
+/**
+ * AS SALAS QUE ABREM O TERRENO (29/12/2026, a casa aberta da cidade). As peças de Chão com material são pintadas acima das
+ * texturas, e o piso destas salas é textura: o passo delas entra no fim da pintura do terreno e tira dali a forma da sala. O que
+ * se vê na abertura é o que o mestre pintou nela, na ordem de sempre, e nada muda de faixa. Vale igual para o mestre, a jogadora,
+ * a imagem e o andar de baixo: todos passam por aqui (`terrenoDoChao.ts`).
+ */
+export function salasNoTerreno(map: MapaComSalasNoTerreno): { readonly passos: readonly PinceladaDeTextura[]; readonly regioes: readonly Region[] } {
+  const passos = passosDasSalas(map.texturas)
+  if (passos.length === 0) return { passos, regioes: [] }
+  const quais = new Set(passos.flatMap((p) => (p.tipo === 'sala' ? [p.regiao] : [])))
+  return { passos, regioes: visibleRegions(map.regions ?? [], map.hiddenLayers ?? []).filter((r) => quais.has(r.id)) }
+}
+
+/** A forma destas salas num texto: o terreno só se refaz quando ela muda, e não a cada sala do mapa que se mexe. */
+export function assinaturaDasSalasNoTerreno(map: MapaComSalasNoTerreno): string {
+  const { regioes } = salasNoTerreno(map)
+  return regioes.length === 0 ? '' : JSON.stringify(regioes.map((r) => [r.id, r.filled !== false, r.points]))
 }

@@ -76,6 +76,7 @@ import { brilhoDoLembrado, corposDaNevoa, redrawFog, atualizarPenumbra, redrawHa
 import { redrawNomesNoGas } from './gasNaCena'
 import { recortarPorCima } from './porCimaDoTunel'
 import { redrawRoofs, fotografarTelhadosQueFecham } from './telhadosNaCena'
+import { corDaTinta, salasSoLembradas } from './veuDosTelhados'
 import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
 import { esperaDaAguaQueVolta } from './aguaNaCena'
@@ -420,7 +421,10 @@ export function criarRedesenho(
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
     naCamada('farLights', () => redrawFarLights(scene))
-    naCamada('roofs', () => redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado }))
+    naCamada('roofs', () => {
+      redrawRoofs(scene, regions, currentPeek, currentMap, { vision: currentVision, telhado: currentMap.coberturas?.telhado })
+      scene.telhados.escurecer(salasSoLembradas(currentMap, currentVision), corDaTinta(brilhoLembrado))
+    })
     // FOGO (V4, P33): o brilho, as línguas, as fagulhas e a fumaça só onde ele
     // enxerga, ou em cima de um telhado que ele recebeu (o telhado fica acima da
     // névoa: a casa queimando vista de fora); nunca no preto da zona oculta.

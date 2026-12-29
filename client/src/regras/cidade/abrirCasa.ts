@@ -135,7 +135,8 @@ export function comACasaAberta(map: MapData, c: CasaLeve, pronta: CasaPronta, no
   const aberta: CasaAberta = { c, sala: pronta.regiao.id, ...(jaEstavam.length === 0 ? {} : { jaEstavam }) }
   const nova: CidadeDoMapa = { ...cidade, casas: cidade.casas.filter((outra) => outra !== c), abertas: [...(cidade.abertas ?? []), aberta] }
   // O passo da sala tira o que havia pintado no chão, e vem antes do chão dela: o que `salasPorCimaDasTexturas` poria no fim apagaria o da planta.
-  const porBaixo: PinceladaDeTextura = { id: novoId(), tipo: 'sala', regiao: pronta.regiao.id }
+  // A casa nasceu em cima do terreno (o capim, a praça): ele também não cobre o assoalho dela.
+  const porBaixo: PinceladaDeTextura = { id: novoId(), tipo: 'sala', regiao: pronta.regiao.id, sobreOChao: true }
   const comASala: MapData = {
     ...map,
     cidade: nova,
