@@ -6,6 +6,7 @@ import { pisoDe } from '../../lib/pisos'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
+import { ehDaPraca } from './becos'
 import { gravarQuintal } from './blocoDoQuintal'
 import { blocosDepoisDoGesto } from './blocosDoGesto'
 import type { Caixa } from './contas'
@@ -118,16 +119,23 @@ function mesmasCasas(antes: readonly CasaLeve[], agora: readonly CasaLeve[]): re
   })
 }
 
-/** O beco entra debaixo das ruas do mestre: na esquina, o calçamento cobre a ponta de terra dele. A rua puxada entra por cima, e a mudada fica no lugar. */
-function comAsRuas(floor: FloorPiece[], { ruasNovas, ruasTrocadas, ruasQueSaem }: RespostaDaCidade): FloorPiece[] {
+const ehRua = (p: FloorPiece): boolean => p.shape.kind === 'corridor' && p.material !== undefined
+
+/**
+ * O beco entra debaixo das ruas do mestre: na esquina, o calçamento cobre a ponta de terra dele. A laje da praça entra por cima
+ * das que se cruzam nela, qualquer que seja o chão delas. A rua puxada entra por cima, e a mudada fica no lugar.
+ */
+function comAsRuas(floor: FloorPiece[], { cidade, ruasNovas, ruasTrocadas, ruasQueSaem }: RespostaDaCidade): FloorPiece[] {
   if (ruasNovas.length === 0 && ruasTrocadas.length === 0 && ruasQueSaem.length === 0) return floor
   const saem = new Set(ruasQueSaem)
   const trocadas = new Map(ruasTrocadas.map((p) => [p.id, p]))
   const deAntes = new Set(floor.map((p) => p.id))
   const ficam = [...floor.filter((p) => !saem.has(p.id)).map((p) => trocadas.get(p.id) ?? p), ...ruasTrocadas.filter((p) => !deAntes.has(p.id))]
-  const primeira = ficam.findIndex((p) => p.shape.kind === 'corridor' && p.material !== undefined)
+  const lajes = new Set(cidade?.bairros.flatMap(({ id: bairro, ruasDele }) => ruasDele.flatMap(([id, chave]) => (ehDaPraca({ bairro, chave }) ? [id] : []))))
+  const primeira = ficam.findIndex(ehRua)
   const onde = primeira < 0 ? ficam.length : primeira
-  return [...ficam.slice(0, onde), ...ruasNovas, ...ficam.slice(onde)]
+  const depoisDasRuas = ficam.reduce((ate, p, i) => (ehRua(p) ? i + 1 : ate), onde)
+  return [...ficam.slice(0, onde), ...ruasNovas.filter((p) => !lajes.has(p.id)), ...ficam.slice(onde, depoisDasRuas), ...ruasNovas.filter((p) => lajes.has(p.id)), ...ficam.slice(depoisDasRuas)]
 }
 
 /** O mapa com o quintal da resposta; nada mudou nele: o próprio mapa. */

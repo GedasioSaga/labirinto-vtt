@@ -172,6 +172,10 @@ export function acertarAPraca(r: ResultadoDoGesto, numero: number, dizer = false
 export const acertarAsPracas = (r: ResultadoDoGesto): ResultadoDoGesto =>
   r.cena.bairros.filter((b) => b.praca !== undefined || b.escolhas.praca === true).reduce((soma, b) => acertarAPraca(soma, b.id), r)
 
+/** Os canteiros da fonte, em parte do raio, e daí até o meio de uma barraca: as duas peças têm dois quadrados. */
+const DOS_CANTEIROS = 0.46
+const ATE_A_FEIRA = 2.1
+
 /** O chafariz no meio, a feira em volta, bancos e canteiros perto da água e umas árvores na beira. */
 export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[]): void {
   const q = (k: number): number => sorte(61, Math.round(x), Math.round(y), k)
@@ -183,12 +187,12 @@ export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[
   for (let k = 0; k < 4; k += 1) {
     const a = (k / 4) * VOLTA
     por(k % 2 === 0 ? 'banco90' : 'banco0', x + Math.cos(a) * raio * 0.38, y + Math.sin(a) * raio * 0.38)
-    por('canteiro', x + Math.cos(a + VOLTA / 8) * raio * 0.46, y + Math.sin(a + VOLTA / 8) * raio * 0.46)
+    por('canteiro', x + Math.cos(a + VOLTA / 8) * raio * DOS_CANTEIROS, y + Math.sin(a + VOLTA / 8) * raio * DOS_CANTEIROS)
   }
   const quantas = Math.floor(raio * 1.1)
   for (let k = 0; k < quantas; k += 1) {
     const a = ((k + q(k) * 0.5) / quantas) * VOLTA
-    const r = raio * mistura(0.68, 0.8, q(20 + k))
+    const r = Math.max(raio * mistura(0.68, 0.8, q(20 + k)), raio * DOS_CANTEIROS + ATE_A_FEIRA)
     const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r]
     const s = q(40 + k)
     if (s < 0.4) por(s < 0.2 ? 'barraca0' : 'barraca1', px, py)

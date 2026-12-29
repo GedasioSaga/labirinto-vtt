@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import type { MapData } from '../../types/map'
 import type { BairroDoMapa } from '../../types/mapa/cidade'
+import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA } from './becos'
 import { lerBlocoDoQuintal } from './blocoDoQuintal'
 import { comBairro, mapaDeUmBairro } from './cidadeGrande.testkit'
 import { comprimento } from './contas'
@@ -21,6 +22,13 @@ function conferir(map: MapData, bairro: BairroDoMapa | undefined, quem: string):
   const pecas = (map.cidade?.quintal ?? []).flatMap((b) => lerBlocoDoQuintal(b)).flatMap((p) => (p.tipo === 'objeto' && daqui(p.x, p.y) < praca.raio ? [p] : []))
   const quantas = (nome: string): number => pecas.filter((p) => p.peca.startsWith(nome)).length
   expect([quantas('chafariz'), quantas('banco'), quantas('canteiro') >= 4, quantas('poco')], quem).toEqual([1, 4, true, 0])
+  const [feira, daFonte] = [pecas.filter((p) => daqui(p.x, p.y) > praca.raio * 0.5), pecas.filter((p) => p.peca === 'canteiro' && daqui(p.x, p.y) <= praca.raio * 0.5)]
+  const colados = feira.filter((p) => daFonte.some((c) => comprimento(p.x - c.x, p.y - c.y) < 2))
+  expect([daFonte.length, colados], `${quem}: a feira em cima de um canteiro`).toEqual([4, []])
+  // A laje cobre as ruas que se cruzam nela, qualquer que seja o chão delas: a pedra clara é a praça.
+  const lajes = new Set(bairro?.ruasDele.flatMap(([id, chave]) => (chave === CHAVE_DA_VOLTA_DA_PRACA || chave === CHAVE_DO_MIOLO_DA_PRACA ? [id] : [])))
+  const ruas = map.floor.flatMap((p) => (p.shape.kind === 'corridor' ? [lajes.has(p.id)] : []))
+  expect([lajes.size, ruas.slice(-lajes.size)], `${quem}: a laje por cima das ruas`).toEqual([2, [true, true]])
   const casas = (map.cidade?.casas ?? []).map((c) => ({ longe: daqui(c[X], c[Y]), area: tamanho(c[MODELO]) }))
   expect(casas.filter((c) => c.longe < praca.raio), `${quem}: casa na praça`).toEqual([])
   const perto = (c: { readonly longe: number }): boolean => c.longe < praca.raio + NA_FRENTE
