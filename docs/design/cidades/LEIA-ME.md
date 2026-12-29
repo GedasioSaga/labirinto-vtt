@@ -61,7 +61,7 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Dá para jogar a sua investigação do ano atual nesta cidade moderna? Que lugar faltou (banco, bar, cemitério, metrô por
+1. Dá para jogar uma aventura nos dias de hoje nesta cidade moderna? Que lugar faltou (banco, bar, cemitério, metrô por
    dentro)?
 2. À noite, a cidade ficou boa de ler ou escura demais? Em que ponto da alça você deixou a força da luz?
 3. No sci-fi, você quer que a jogadora também suba nas plataformas e ande lá em cima, ou elas servem só de paisagem?
