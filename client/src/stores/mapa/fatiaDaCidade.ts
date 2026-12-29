@@ -20,6 +20,12 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
       else withHistory((m) => comACidade(m, resposta), juntar, 0)
       return true
     },
+    mudarNaObra: (mudar, noPasso) => {
+      if (barrada()) return false
+      if (noPasso !== undefined && noPasso === get().past) set((s) => ({ map: mudar(s.map), future: [] }))
+      else withHistory(mudar, undefined, 0)
+      return true
+    },
     porCasaAberta: (casa, pronta) => {
       if (get().map.cidade?.casas.includes(casa) !== true || barrada()) return false
       // No térreo, como em `porACidade`.

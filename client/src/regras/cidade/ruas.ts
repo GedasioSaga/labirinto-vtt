@@ -71,7 +71,23 @@ export function ruasDosBairros(cidade: CidadeDoMapa): ReadonlySet<string> {
   return ruas
 }
 
-function linhaDaPeca(peca: FloorPiece, grade: number): { linha: Ponto[]; largura: number } | null {
+interface LinhaDaPeca {
+  readonly linha: readonly Ponto[]
+  readonly largura: number
+}
+
+const linhas = new WeakMap<FloorPiece, { readonly grade: number; readonly medida: LinhaDaPeca | null }>()
+
+/** Guardada pela peça: a cidade de 10.000 casas tem duas mil ruas, e cada gesto lê todas. */
+function linhaDaPeca(peca: FloorPiece, grade: number): LinhaDaPeca | null {
+  const pronta = linhas.get(peca)
+  if (pronta !== undefined && pronta.grade === grade) return pronta.medida
+  const medida = medirAPeca(peca, grade)
+  linhas.set(peca, { grade, medida })
+  return medida
+}
+
+function medirAPeca(peca: FloorPiece, grade: number): LinhaDaPeca | null {
   if (peca.shape.kind !== 'corridor') return null
   const pontos = pontosDoCorredor(peca.shape)
   if (pontos.length < 2) return null

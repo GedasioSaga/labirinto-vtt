@@ -1,0 +1,112 @@
+/**
+ * A CIDADE PRONTA EM MUITAS SEMENTES (P35): nos três traçados, por cima de uma sala, de uma parede, de um lago e de uma ficha do mestre,
+ * e a de 10.000 casas. As faltas saem de contas à parte das que erguem a cidade.
+ */
+import { describe, expect, it } from 'vitest'
+import { createEmptyMap } from '../../../lib/mapFactory'
+import { deserializeMap, serializeMap } from '../../../lib/mapFile'
+import type { MapData, RegionPoint } from '../../../types/map'
+import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
+import { conferir } from '../conferir.testkit'
+import { cruzamentoDosTrechos, distanciaDoRetangulo, type Ponto } from '../contas'
+import { cantosDaCasa, PORTAO } from '../modelos'
+import { cenaDoMapa } from '../noMapa'
+import { ESCOLHAS_DA_CIDADE, TRACADOS } from './escolhas'
+import { aindaEComoNasceu, lugarDaCidade, marcaDaCidade, terrenoDaObra } from './lugar'
+import { comALeva, comecarAObra } from './obra'
+import { plantaDaCidade } from './planta'
+
+const G = 64
+const SEMENTES_POR_TRACADO = 8
+
+/** Um mapa com as coisas do mestre bem no caminho das ruas, do muro e das casas. */
+function doMestre(): MapData {
+  const quadro = (x: number, y: number, w: number, h: number): RegionPoint[] => [{ x: x * G, y: y * G }, { x: (x + w) * G, y: y * G }, { x: (x + w) * G, y: (y + h) * G }, { x: x * G, y: (y + h) * G }]
+  return {
+    ...createEmptyMap('mestre', 'Do mestre', 210, 190, G),
+    walls: [{ id: 'muro', x1: 60 * G, y1: 92 * G, x2: 75 * G, y2: 80 * G, blocksLight: true, blocksMove: true, door: null }],
+    regions: [{ id: 'sala', points: quadro(118, 88, 14, 10), tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {} }],
+    aguas: [{ id: 'lago', tipo: 'lago', pontos: quadro(90, 8, 24, 16), cor: '#3377aa' }],
+    tokens: [{ id: 'heroi', characterId: null, name: 'Herói', x: 80.5 * G, y: 120.5 * G, size: 1, image: null }],
+  }
+}
+
+/** Ergue a cidade com `passosPorLeva` bairros em cada leva. */
+function erguer(map: MapData, casas: number, escolhas: EscolhasDaCidade, semente: number, passosPorLeva: number): MapData {
+  const lugar = lugarDaCidade(map, casas, escolhas)
+  if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
+  let agora = terrenoDaObra(map, lugar)
+  const obra = comecarAObra(cenaDoMapa(agora), plantaDaCidade(lugar.casas, escolhas, semente), lugar.origem)
+  for (let anda = true; anda;) {
+    for (let k = 0; k < passosPorLeva && anda; k += 1) anda = obra.passo()
+    agora = comALeva(agora, structuredClone(obra.leva()), G)
+  }
+  return agora
+}
+
+/** As ruas de gente que cruzam o muro sem portão ali perto, e as casas que pisam nele. */
+function faltasDoMuro(map: MapData): { readonly semPortao: number; readonly casasNoMuro: number; readonly portoes: number } {
+  const falta = { semPortao: 0, casasNoMuro: 0, portoes: 0 }
+  const ruas = cenaDoMapa(map).ruas.filter((r) => !r.beco)
+  for (const { p, fechada, largura, pecas } of map.cidade?.muralhas ?? []) {
+    const linha: readonly Ponto[] = fechada ? [...p, p[0]] : p
+    const portoes = pecas.filter(([tipo]) => tipo === PORTAO)
+    falta.portoes += portoes.length
+    for (let i = 1; i < linha.length; i += 1) {
+      for (const casa of map.cidade?.casas ?? []) if (distanciaDoRetangulo(cantosDaCasa(casa), linha[i - 1], linha[i]) < largura / 2) falta.casasNoMuro += 1
+      for (const rua of ruas) {
+        for (let j = 1; j < rua.linha.length; j += 1) {
+          const onde = cruzamentoDosTrechos(linha[i - 1], linha[i], rua.linha[j - 1], rua.linha[j])
+          if (onde !== null && !portoes.some(([, x, y]) => Math.hypot(x - onde[0], y - onde[1]) < 6)) falta.semPortao += 1
+        }
+      }
+    }
+  }
+  return falta
+}
+
+describe('a cidade pronta', () => {
+  it('nos três traçados: nada em cima de nada, portão em toda rua que cruza o muro, e o que era do mestre no lugar', () => {
+    const soma = { sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, vazias: 0, semPortoes: 0 }
+    let [casas, longe] = [0, 0]
+    const antes = doMestre()
+    for (const { id: tracado } of TRACADOS.filter((t) => t.id !== 'sorteado')) {
+      for (let semente = 1; semente <= SEMENTES_POR_TRACADO; semente += 1) {
+        const map = erguer(antes, 300, { ...ESCOLHAS_DA_CIDADE, tracado, muralhas: semente % 3 === 0 ? 2 : 1, juntas: semente % 2 }, semente, semente)
+        const [f, muro] = [conferir(cenaDoMapa(map)), faltasDoMuro(map)]
+        casas += f.casas
+        longe += f.longeDaRua
+        soma.sobrepostas += f.sobrepostas
+        soma.naRua += f.naRua
+        soma.noBarrado += f.noBarrado
+        soma.semPortao += muro.semPortao
+        soma.casasNoMuro += muro.casasNoMuro
+        if (f.casas < 150) soma.vazias += 1
+        if (muro.portoes < 3) soma.semPortoes += 1
+        expect([map.regions, map.aguas, map.tokens, map.walls[0], map.width >= antes.width, map.height >= antes.height]).toEqual([antes.regions, antes.aguas, antes.tokens, antes.walls[0], true, true])
+      }
+    }
+    expect(soma).toEqual({ sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, vazias: 0, semPortoes: 0 })
+    expect(longe / casas).toBeLessThanOrEqual(0.05)
+  }, 240_000)
+
+  it('a mesma semente dá a mesma cidade em qualquer divisão de levas, e a de 10.000 casas volta igual do arquivo', () => {
+    const vazio = createEmptyMap('vazio', 'Vazio', 60, 40, G)
+    const duas = [1, 3].map((passos) => erguer(vazio, 1000, ESCOLHAS_DA_CIDADE, 5, passos))
+    expect(marcaDaCidade(duas[0])).toBe(marcaDaCidade(duas[1]))
+    expect(duas[0].cidade?.quintal).toEqual(duas[1].cidade?.quintal)
+
+    const grande = erguer(vazio, 10_000, ESCOLHAS_DA_CIDADE, 7, 5)
+    const { cidade } = grande
+    if (cidade === undefined) throw new Error('sem cidade')
+    expect(cidade.casas.length).toBeGreaterThan(9_500)
+    expect([grande.width, grande.height].every((lado) => lado > 900 && lado <= 1000)).toBe(true)
+    const f = conferir(cenaDoMapa(grande))
+    expect([f.sobrepostas, f.naRua, f.noBarrado]).toEqual([0, 0, 0])
+    const marcada: MapData = { ...grande, cidade: { ...cidade, pronta: { semente: 7, escolhas: ESCOLHAS_DA_CIDADE, origem: [0, 0], lados: [grande.width, grande.height], marca: marcaDaCidade(grande) } } }
+    const volta = deserializeMap(serializeMap(marcada))
+    expect(volta.cidade?.casas).toEqual(cidade.casas)
+    expect(volta.cidade).toEqual(marcada.cidade)
+    expect(aindaEComoNasceu(volta)).toBe(true)
+  }, 240_000)
+})

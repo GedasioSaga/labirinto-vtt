@@ -77,6 +77,9 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   }
 }
 
+/** A cena como ela vai ao worker: em texto custa à página metade do que custava copiada como objeto. */
+export const cenaEmTexto = (map: MapData): string => JSON.stringify(cenaDoMapa(map))
+
 /** O gesto sobre este mapa. `null` = a rua que ele muda não está mais aqui. */
 export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | null {
   if (pedido.tipo !== 'mudarRua') return pedido

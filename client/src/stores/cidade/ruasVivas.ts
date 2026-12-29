@@ -11,6 +11,7 @@ import type { FloorPiece, MapData } from '../../types/map'
 import { gestoEmCurso } from '../mapa/gesto'
 import { mapChangeCause, useMapStore } from '../mapStore'
 import { fazerNaCidade } from './fazerACidade'
+import { aplicandoAObra } from './obra'
 
 /** Com a mão ainda no arrasto, espera isto e olha de novo. */
 const OLHAR_DE_NOVO_MS = 60
@@ -76,7 +77,8 @@ export function ligarRuasVivas(): () => void {
   }
 
   const parar = useMapStore.subscribe((s, antes) => {
-    if (s.map === antes.map) return
+    // As ruas da cidade pronta já nascem com as casas em volta delas.
+    if (s.map === antes.map || aplicandoAObra()) return
     // Desfazer devolve a rua e as casas juntas: a conta que ainda corria não vale mais.
     if (s.map.id !== antes.map.id || mapChangeCause(s, antes) === 'history') esquecer()
     else if (s.map.cidade !== undefined && s.map.cidade === antes.map.cidade && !mesmosArredores(s.map, antes.map)) {

@@ -186,3 +186,107 @@
     transition-duration: 0ms;
   }
 }
+
+/* A cidade inteira (P35): a barra do que já nasceu, a pergunta de trocar e as escolhas de poucas opções. */
+.lb-cidade-obra,
+.lb-cidade-pergunta {
+  display: grid;
+  gap: 8px;
+}
+
+.lb-cidade-barra {
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 999px;
+  background: var(--lb-color-stone-sunken);
+}
+
+.lb-cidade-barra span {
+  display: block;
+  height: 100%;
+  background: var(--lb-color-brass);
+  transform-origin: left;
+  transition: transform 200ms linear;
+}
+
+.lb-cidade-pergunta {
+  padding: 12px;
+  border: 1px solid var(--lb-color-brass);
+  border-radius: 10px;
+}
+
+.lb-cidade-pergunta p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.lb-cidade-opcoes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 10px;
+  background: var(--lb-color-stone-sunken);
+}
+
+.lb-cidade-opcao {
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--lb-color-parchment-dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: var(--lb-font-weight-medium);
+  cursor: pointer;
+  transition:
+    color var(--lb-motion-fast) var(--lb-motion-ease),
+    background-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-cidade-opcao[aria-checked='true'] {
+  background: var(--lb-color-brass);
+  color: var(--lb-color-brass-contrast);
+}
+
+.lb-cidade-opcao:active {
+  transform: scale(0.97);
+}
+
+.lb-cidade-cor[aria-pressed='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
+}
+
+.lb-cidade-cor[aria-pressed='false'] .lb-cidade-cor__tons {
+  opacity: 0.4;
+}
+
+.lb-cidade-cor:disabled {
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-cidade-opcao[aria-checked='false']:hover {
+    background: var(--lb-color-stone-hover);
+    color: var(--lb-color-parchment);
+  }
+
+  .lb-cidade-cor[aria-pressed='false']:hover {
+    border-color: var(--lb-color-brass);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-cidade-opcao,
+  .lb-cidade-barra span {
+    transition-duration: 0ms;
+  }
+}

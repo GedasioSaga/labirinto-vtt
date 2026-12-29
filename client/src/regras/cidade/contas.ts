@@ -35,8 +35,10 @@ export const suave = (a: number, b: number, t: number): number => {
   const v = entre((t - a) / (b - a), 0, 1)
   return v * v * (3 - 2 * v)
 }
-/** Duas casas decimais bastam (1/100 de casa da grade) e deixam o arquivo do mapa pequeno. */
-export const curto = (v: number): number => Math.round(v * 100) / 100
+/** Duas casas decimais bastam (1/100 de casa da grade) e deixam o arquivo do mapa pequeno. O `+ 0` tira o sinal do zero negativo, que o arquivo não guarda. */
+export const curto = (v: number): number => Math.round(v * 100) / 100 + 0
+/** O giro da casa, em radianos. Sem o sinal do zero, como em `curto`. */
+export const milesimo = (v: number): number => Math.round(v * 1000) / 1000 + 0
 
 export function distanciaAoTrecho(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax

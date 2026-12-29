@@ -3,7 +3,7 @@
  * na rua por construção. Puro.
  */
 import type { BairroDoMapa, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
-import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
+import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, milesimo, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
 import { BAIRRO, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
 import { andarAteBater, ehDaPraca } from './becos'
 import { cabe, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
@@ -65,7 +65,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
       if (s + w > medida.total) continue
       const Z = medida.em(s + w)
       const a = Math.atan2(Z[1] - A[1], Z[0] - A[0])
-      const giro = Math.round((a + (lado > 0 ? Math.PI : 0) + entorta) * 1000) / 1000
+      const giro = milesimo(a + (lado > 0 ? Math.PI : 0) + entorta)
       for (const recuo of RECUOS) {
         const f = meia + recuo + d / 2
         const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
@@ -146,7 +146,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
         const passagens = [-0.75, 0.75].map((v) => andarAteBater(M, x - si * v, y + co * v, co, si, 18))
         if (passagens.some((p) => p.v !== RUA)) continue
         const m = 2 + Math.floor(sorte(semente, 53, Math.round(x), Math.round(y)) * 4)
-        const giro = Math.round((a - Math.PI / 2) * 1000) / 1000
+        const giro = milesimo(a - Math.PI / 2)
         if (!cabe(T, x, y, giro, m, 1)) continue
         por(curto(x), curto(y), giro, m)
         varrerLinha(M, [[x, y], [passagens[0].x, passagens[0].y]], 1, riscar(M, RESERVADO))

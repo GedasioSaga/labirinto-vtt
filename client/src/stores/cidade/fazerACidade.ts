@@ -5,8 +5,8 @@
  * cena em que nasceu: aberta outra, ele sai da fila, com um aviso.
  */
 import { mesmosArredores } from '../../regras/cidade/arredores'
-import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
-import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
+import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
+import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import type { MapData } from '../../types/map'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
@@ -14,6 +14,8 @@ import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
 import { gestoDeMentira, terrenoDeMentira } from './bairroDeMentira'
+import { mandarAoFio, ouvirOFio } from './fioDaConta'
+import { erguer, pararAObra } from './obra'
 import { ONDA_DO_GESTO_MS, marcarOnda } from './onda'
 
 interface Pedido {
@@ -36,53 +38,38 @@ const DE_MENTIRA = -1
 let fila: Pedido[] = []
 let emCurso: Pedido | null = null
 let contador = 0
-let worker: Worker | null = null
-let semWorker = typeof Worker === 'undefined'
+/** O que espera a fila esvaziar. */
+let depois: (() => void)[] = []
 let relogio: ReturnType<typeof setTimeout> | null = null
 let treino: { readonly pronto: Promise<MapData>; readonly ficou: (resposta: RespostaDaCidade) => void } | null = null
 
 /** O que a conta leu do mapa. A ficha que anda não conta: ela só segura uma casa de nascer em cima dela. */
 const mudou = (a: MapData, b: MapData): boolean => a.id !== b.id || a.cidade !== b.cidade || !mesmosArredores(a, b)
 
-function abrirWorker(): Worker | null {
-  if (semWorker) return null
-  if (worker !== null) return worker
-  try {
-    worker = new Worker(new URL('../../regras/cidade/conta.worker.ts', import.meta.url), { type: 'module' })
-  } catch {
-    semWorker = true
-    return null
-  }
-  worker.onmessage = (evento: MessageEvent<{ numero: number; resposta: RespostaDaCidade }>) => {
-    const { numero, resposta } = evento.data
+ouvirOFio({
+  aoVoltar: (volta) => {
+    if (!('resposta' in volta)) return
+    const { numero, resposta } = volta
     if (numero === DE_MENTIRA) treino?.ficou(resposta)
     else if (emCurso !== null && emCurso.numero === numero) receber(emCurso, resposta)
-  }
-  worker.onerror = (evento) => {
-    // O worker que não carrega não cala a ferramenta: a mesma conta corre aqui (segura a tela, mas sai).
-    evento.preventDefault()
-    worker?.terminate()
-    worker = null
-    semWorker = true
+  },
+  aoQuebrar: () => {
     if (emCurso !== null) fila.unshift(emCurso)
     emCurso = null
     andar()
-  }
-  return worker
-}
+  },
+})
 
 /** Abre o worker e treina a conta no bairro de mentira, uma vez só. Devolve ele pronto, para quem pinta treinar também; `null` = sem worker. */
 export function aquecerAConta(): Promise<MapData> | null {
   if (treino !== null) return treino.pronto
-  const fio = abrirWorker()
-  if (fio === null) return null
   const terreno = terrenoDeMentira()
+  if (!mandarAoFio({ numero: DE_MENTIRA, cena: cenaEmTexto(terreno), gesto: gestoDeMentira })) return null
   let ficou: (resposta: RespostaDaCidade) => void = () => undefined
   const pronto = new Promise<MapData>((entregar) => {
     ficou = (resposta) => entregar(comACidade(terreno, resposta))
   })
   treino = { pronto, ficou }
-  fio.postMessage({ numero: DE_MENTIRA, cena: cenaDoMapa(terreno), gesto: gestoDeMentira } satisfies PedidoDaCidade)
   return pronto
 }
 
@@ -97,10 +84,7 @@ function mandar(pedido: Pedido): void {
   contador += 1
   pedido.numero = contador
   pedido.base = map
-  const cena = cenaDoMapa(map)
-  const fio = abrirWorker()
-  if (fio === null) receber(pedido, contaDoGesto(cena, gesto))
-  else fio.postMessage({ numero: contador, cena, gesto } satisfies PedidoDaCidade)
+  if (!mandarAoFio({ numero: contador, cena: cenaEmTexto(map), gesto })) receber(pedido, contaDoGesto(cenaDoMapa(map), gesto))
 }
 
 /** O gesto acabou: valeu, não mudou nada, ou a cena dele não está mais aberta. */
@@ -135,6 +119,9 @@ function andar(): void {
   if (relogio !== null) clearTimeout(relogio)
   relogio = null
   if (useFerramentaDoBairro.getState().fazendo) useFerramentaDoBairro.getState().setFazendo(false)
+  const daVez = depois
+  depois = []
+  for (const fazer of daVez) fazer()
 }
 
 function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
@@ -162,7 +149,6 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
 
 const quantasAbertas = (map: MapData): number => map.cidade?.abertas?.length ?? 0
 
-const casas = (n: number): string => (n === 1 ? '1 casa' : `${n.toLocaleString('pt-BR')} casas`)
 
 /** Bairro apertado não tem onde pôr pátio: sem dizer isso, a chave parecia quebrada. */
 function contarPatios(ligou: boolean, patios: number, antes: number): string {
@@ -253,6 +239,8 @@ export interface ComoFazer extends ComoGuardar {
 }
 
 export function fazerNaCidade(gesto: GestoPedido, como: ComoFazer = {}): void {
+  // A cidade que está nascendo para onde está: o gesto vale sobre ela.
+  pararAObra()
   const { map } = useMapStore.getState()
   if (como.juntar !== undefined) {
     // O arrasto de uma régua: só o último pedido dela vale. A conta que já corre ficou velha, e a resposta não acha dono.
@@ -263,4 +251,10 @@ export function fazerNaCidade(gesto: GestoPedido, como: ComoFazer = {}): void {
   andar()
 }
 
-export const outraSemente = (): number => crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000
+/** Ergue a cidade depois do último gesto pedido: no meio dele, as casas dos dois nasceriam com o mesmo número. */
+export function erguerACidade(casasPedidas: number, trocar = false): void {
+  depois.push(() => erguer(casasPedidas, trocar))
+  andar()
+}
+
+export { outraSemente } from './fioDaConta'

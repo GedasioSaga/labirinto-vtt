@@ -35,6 +35,7 @@ export type LugarDaCidade =
   | {
       readonly tipo: 'nasce'
       readonly origem: Ponto
+      readonly lados: readonly [largura: number, altura: number]
       /** O tamanho do mapa depois, nos quadros dele. */
       readonly largura: number
       readonly altura: number
@@ -62,12 +63,23 @@ export function marcaDaCidade({ cidade, floor }: Pick<MapData, 'cidade' | 'floor
     resumo(casas),
     resumo(muralhas.flatMap((m) => [m.id, m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])),
     resumo(abertas.map((a) => a.sala)),
-    resumo(floor.filter((p) => p.rua === true).flatMap((p) => [p.id, assinaturaDaRua(p)])),
+    // A ordem das ruas no chão depende de quantos bairros vieram em cada leva, e não do que elas são.
+    resumo(floor.filter((p) => p.rua === true).map((p) => `${p.id}${assinaturaDaRua(p)}`).sort()),
   ].join('.')
 }
 
-/** A cidade do mapa nasceu do botão, e o mestre não mexeu nela? */
-export const aindaEComoNasceu = (map: Pick<MapData, 'cidade' | 'floor'>): boolean => map.cidade?.pronta !== undefined && map.cidade.pronta.marca === marcaDaCidade(map)
+const conferidas = new WeakMap<CidadeDoMapa, { readonly floor: MapData['floor']; readonly igual: boolean }>()
+
+/** A cidade do mapa nasceu do botão, sozinha nele, e o mestre não mexeu nela? Guardado: o cartão pergunta a cada mudança do mapa. */
+export function aindaEComoNasceu({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>): boolean {
+  if (cidade?.pronta === undefined || cidade.pronta.marca === '') return false
+  let feita = conferidas.get(cidade)
+  if (feita === undefined || feita.floor !== floor) {
+    feita = { floor, igual: cidade.pronta.marca === marcaDaCidade({ cidade, floor }) }
+    conferidas.set(cidade, feita)
+  }
+  return feita.igual
+}
 
 /** Até onde vai a cidade do mestre, com o campo dela. */
 function caixaDaCidade({ bairros, muralhas = [] }: CidadeDoMapa): Caixa {
@@ -78,7 +90,10 @@ const cantos = ([x0, y0, x1, y1]: Caixa): Ponto[] => [[x0, y0], [x1, y1]]
 /** `trocar` = o mestre já respondeu que sim: a cidade daqui sai. */
 export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: EscolhasDaCidade, trocar = false): LugarDaCidade {
   const { cidade } = map
-  const quadros = (cidade?.grade ?? map.grid) / map.grid
+  const sai = cidade !== undefined && (trocar || aindaEComoNasceu(map))
+  /** Quantos quadros do mapa mede uma casa da grade da cidade de agora; a que sai leva a grade dela junto. */
+  const daCidade = (cidade?.grade ?? map.grid) / map.grid
+  const quadros = sai ? 1 : daCidade
   const [W, H] = [map.width / quadros, map.height / quadros]
   const teto = MAP_SIDE_MAX / quadros
   const pedidas = casasQueCabem(escolhas, casasPedidas)
@@ -86,16 +101,16 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const nasce = ([x, y]: Ponto, [w, h]: readonly [number, number], troca: boolean, casas: number): LugarDaCidade => {
     const largura = Math.min(MAP_SIDE_MAX, Math.max(map.width, Math.ceil((x + w) * quadros)))
     const altura = Math.min(MAP_SIDE_MAX, Math.max(map.height, Math.ceil((y + h) * quadros)))
-    return { tipo: 'nasce', origem: [x, y], troca, casas, largura, altura, grama: comImagem ? [x * quadros, x > 0 ? 0 : y * quadros, largura, altura] : [0, 0, largura, altura] }
+    return { tipo: 'nasce', origem: [x, y], lados: [w, h], troca, casas, largura, altura, grama: comImagem ? [x * quadros, x > 0 ? 0 : y * quadros, largura, altura] : [0, 0, largura, altura] }
   }
   const cabe = ([x, y]: Ponto, [largura, altura]: readonly [number, number]): boolean => x + largura <= teto && y + altura <= teto
 
-  const sai = cidade !== undefined && (trocar || aindaEComoNasceu(map))
   if (cidade === undefined || sai) {
-    const pronta = cidade?.pronta
+    const velha = cidade?.pronta
+    const pronta = velha === undefined ? undefined : { origem: velha.origem.map((v) => v * daCidade), lados: velha.lados.map((v) => v * daCidade) }
     if (comImagem) {
       // A imagem do mestre continua à vista: a cidade nasce ao lado dela, do tamanho que couber.
-      const cantosLivres: readonly Ponto[] = pronta === undefined ? [[Math.ceil(W), 0], [0, Math.ceil(H)]] : [pronta.origem]
+      const cantosLivres: readonly Ponto[] = pronta === undefined ? [[Math.ceil(W), 0], [0, Math.ceil(H)]] : [[pronta.origem[0], pronta.origem[1]]]
       for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= PASSO_DO_ENCOLHER) {
         const lados = terrenoDaPlanta(casas, escolhas)
         const lugar = cantosLivres.find((canto) => cabe(canto, lados))

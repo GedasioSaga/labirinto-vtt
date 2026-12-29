@@ -481,7 +481,11 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     }
     // O conjunto e o pino aberto soltam; a zona aberta fica.
     escolhaNoCanvas.soltarPainelNoEsc()
-    if (nadaParaCancelar) estadoNoEsc.setActiveTool('select')
+    if (!nadaParaCancelar) return
+    // BAIRRO (P35): primeiro solta o modo, e a mão volta a andar no mapa; só depois a ferramenta.
+    const { modo, setModo } = useFerramentaDoBairro.getState()
+    if (estadoNoEsc.activeTool === 'bairro' && modo !== 'mover') setModo('mover')
+    else estadoNoEsc.setActiveTool('select')
   }
 
   const runShortcut = (action: Acao) => {
