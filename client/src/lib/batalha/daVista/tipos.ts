@@ -6,6 +6,7 @@ import type { TipoDaCondicao } from '../../condicoes/modelo'
 import type { SaidaPagando } from '../condicoesNaVez'
 import type { LinhaParaJogador } from '../registro'
 import type { RegrasDaBatalha } from '../regrasDoCampo'
+import type { ContaDeDerrubados } from '../requisitos/contexto'
 import type { ValeEmDoGolpe } from '../requisitos/modelo'
 import type { JudgeNaCena } from '../judge'
 import type { CondicaoPropria } from '../../../types/map'
@@ -36,6 +37,8 @@ export interface CartaParaJogador {
   extra?: DuracaoDaExtra
   /** Só "eu" e "aliado": a vida chegou a 0. */
   caiu?: true
+  /** Só onde a carta já diz a vida (a dele, a do aliado): está com 0 e não caiu, pela peça "De pé" ou pela pergunta da queda. */
+  dePe?: true
   /** F3: o nome da forma ativada pelo menu e ainda ligada ("Punho Negro"). Para todos que veem a carta, também de NPC. */
   forma?: string
   /** F3 (Q5): os selos da ficha ("Atordoado 2"). Para todos que veem a carta, também de NPC (fora o "Ajustar..." do mestre, R4). */
@@ -273,6 +276,8 @@ export interface AjudaParaJogador {
 /** REQUISITOS E: textos do pedido de ajuda no fio. */
 export const TEXTO_DA_AJUDA_MAX = 160
 export const AJUDAS_PARA_JOGADOR_MAX = 8
+/** Quantas técnicas cabem na pergunta da queda, no recorte. */
+export const TECNICAS_DA_QUEDA_MAX = 8
 
 export interface CombateParaJogador {
   personagemId: string
@@ -327,6 +332,15 @@ export interface CombateParaJogador {
    * Ausente = nenhum.
    */
   ajudas?: AjudaParaJogador[]
+  /**
+   * A peça "De pé": o personagem DELE caiu a 0 e a mesa espera a resposta ("Você caiu. Ativar X?"). `tecnicas` = os ids das
+   * técnicas abertas naquela hora; o preço, o dado e os turnos a tela lê da ficha dele. Ausente = nenhuma pergunta.
+   */
+  queda?: { tokenId: string; tecnicas: string[] }
+  /** A peça "De pé": o personagem DELE já caiu a 0 nesta batalha (o "Só abre quando" aberto depois da queda). Ausente = não. */
+  jaCaiu?: true
+  /** O "Só abre quando": quantos ELE já derrubou, só os números (nunca quem). Ausente = nenhum, ou a ficha não conta. */
+  derrubados?: ContaDeDerrubados
   /**
    * Fase 8: os itens com efeito da mochila DESTE personagem (as vagas sem
    * efeito não vêm), com a frase e o que a mira precisa; nunca as peças do

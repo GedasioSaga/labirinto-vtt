@@ -101,6 +101,7 @@ const RECUSA_DA_AJUDA_FECHADA: Recusa = { motivo: 'Esse pedido de ajuda já fech
 const RECUSA_DA_AJUDA_DE_OUTRO: Recusa = { motivo: 'Esse pedido de ajuda não é para você' }
 const RECUSA_DO_ACEITE: Recusa = { motivo: 'O pedido não vale mais: quem pediu já não pode usar' }
 const RECUSA_DA_AJUDA_VENCIDA: Recusa = { motivo: 'O pedido venceu: passou de 60 s' }
+const RECUSA_DA_QUEDA: Recusa = { motivo: 'Essa pergunta já fechou, ou falta o preço da técnica' }
 
 const mesmasReferencias = (a: readonly Personagem[], b: readonly Personagem[]): boolean => a.length === b.length && a.every((personagem, i) => personagem === b[i])
 
@@ -812,6 +813,19 @@ export function criarBatalhaNoHost(deps: DepsDaBatalhaNoHost): BatalhaNoHost {
         // Cancelar (ou fechar o aviso): só quem pediu, pela ficha que pediu.
         if (!fichaDele(lugar, ajuda.deTokenId, ajuda.dePersonagemId)) return RECUSA_DA_AJUDA_DE_OUTRO
         return ponte.ajuda(lugar.sceneKey, autorDe(conexao), msg.pedido) || RECUSA_DA_AJUDA_FECHADA
+      })
+    },
+
+    queda(conexao, msg) {
+      return pedidoUnico(conexao, msg.reqId, () => {
+        const daCena = cenaDa(conexao)
+        if (daCena === null) return RECUSA_FORA_DA_BATALHA
+        const { ponte, lugar, cena } = daCena
+        const { pedido } = msg
+        // O personagem é DELE de verdade (`meusPersonagens`): a ficha de outro nunca responde por aqui.
+        const daFicha = lugar.personagemDaFicha.get(pedido.tokenId)
+        if (ponte.responderQueda === undefined || typeof daFicha !== 'string' || !lugar.meusPersonagens.has(daFicha) || !fichaDeVerdade(lugar, cena, pedido.tokenId)) return RECUSA_DA_FICHA
+        return ponte.responderQueda(lugar.sceneKey, autorDe(conexao), pedido) || RECUSA_DA_QUEDA
       })
     },
 

@@ -50,6 +50,7 @@ export function batalhaNoMapa(ctx: EntradaDeBatalhaNoMapa) {
             agirComInvocado: (vez, tokenId, pedido) => connection.agirComInvocadoNaBatalha(vez, tokenId, pedido),
             marcar: (pedido) => connection.marcarNaBatalha(pedido),
             ajuda: (pedido) => connection.ajudaNaBatalha(pedido),
+            queda: (pedido) => connection.quedaNaBatalha(pedido),
             mirar: (msg) => connection.mirarNaBatalha(msg),
           }}
           tamanhoDaCasa={state.map.grid}

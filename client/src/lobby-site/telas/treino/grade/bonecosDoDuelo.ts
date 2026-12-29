@@ -1,4 +1,4 @@
-import { cartaDaVez } from '../../../../lib/batalha/turnos'
+import { cartaDaVez, seguraDePe } from '../../../../lib/batalha/turnos'
 import { EQUIPE_DA_LUTA, type VagaDaLuta } from '../../../../lib/treino/mesaEmMemoria'
 import type { FioDaArena } from '../hudDaLuta'
 import { recursoDeVida, vidaDoPersonagem } from '../../../../lib/vidaDaFicha'
@@ -34,7 +34,7 @@ export function bonecosDoDuelo(duelo: FioDaArena, demo: boolean, podeAndar: (vag
     // A vaga que saiu da luta (a conta sumiu ou saiu) não fica na grade.
     if (doc === undefined || casa === undefined || vaga.fora === true) continue
     const vida = recursoDaVida === null ? null : vidaDoPersonagem(doc, recursoDaVida)
-    const dePe = vida === null || vida.atual > 0
+    const dePe = vida === null || vida.atual > 0 || seguraDePe(duelo.turnos.quedas, vaga.personagemId)
     bonecos.push({
       ...(vaga.origem === ID_DO_JUIZ ? { juiz: olharDoJuiz(duelo, vaga.tokenId) } : {}),
       tokenId: vaga.tokenId,

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { EfeitoDaBatalha, NumeroDaForma, SaidaDaReacao } from '../../lib/batalha/combate'
+import { NOME_DO_DE_PE } from '../../lib/batalha/queda'
 import { saidasPossiveis } from '../../lib/batalha/reacao'
 import type { EstiloDoDado } from '../../lib/dados3d/estilos'
 import { ehRefDeMidia, type ResolverDeImagem } from '../../lib/midia'
@@ -90,6 +91,8 @@ export interface EfeitosDaBatalhaProps {
    * a queda. Ausente ou `null` = o tremor do meio (7 px) e sem tombo.
    */
   vidaDe?: (tokenId: string) => { atual: number; maximo: number } | null
+  /** A peça "De pé": a ficha está de pé com 0 de vida (o selo dela diz): o golpe não a tomba. Ausente = ninguém. */
+  segura?: (tokenId: string) => boolean
   /**
    * D7: a câmera traz a ficha da vez para a vista (só fora da tela ou na
    * borda, sem zoom). Ausente = a escolha guardada neste computador
@@ -259,7 +262,7 @@ function texto(pai: HTMLElement, classe: string, conteudo: string, tag: 'span' |
   return el
 }
 
-export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onTremor, onPalco, className, vidaDe, cameraSegue, estiloDoDado }: EfeitosDaBatalhaProps) {
+export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onTremor, onPalco, className, vidaDe, segura, cameraSegue, estiloDoDado }: EfeitosDaBatalhaProps) {
   const camada = useRef<HTMLDivElement>(null)
   const palco = useRef<Palco | null>(null)
   const fila = useRef<Tarefa[]>([])
@@ -275,8 +278,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
   const [anuncio, setAnuncio] = useState('')
   const resolver = useImagemDaMesa()
   // As props mudam a cada render; o motor lê sempre as de agora.
-  const atuais = useRef({ consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, cameraSegue, estiloDoDado })
-  atuais.current = { consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, cameraSegue, estiloDoDado }
+  const atuais = useRef({ consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, segura, cameraSegue, estiloDoDado })
+  atuais.current = { consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, segura, cameraSegue, estiloDoDado }
   /** D4: quem bateu por último (o recuo do alvo vai para longe dele). */
   const ultimoAtacante = useRef<string | null>(null)
 
@@ -367,7 +370,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
 
   const tocar = async (motor: Palco, tarefa: Tarefa) => {
     const reduzido = movimentoReduzido()
-    const { consulta: consultar, nomeDe: nome, imagemDe: imagem, onTremor: tremer, resolver: resolverImagem, vidaDe: vidaDaFicha, cameraSegue: cameraLigada, estiloDoDado: estilo } = atuais.current
+    const { consulta: consultar, nomeDe: nome, imagemDe: imagem, onTremor: tremer, resolver: resolverImagem, vidaDe: vidaDaFicha, segura: seguraDePe, cameraSegue: cameraLigada, estiloDoDado: estilo } = atuais.current
     if (tarefa.tipo === 'vez') {
       if (tarefa.tokenId !== null) {
         // D4: quem tem a vez está de pé. D7: a ficha da vez fora da tela ou na borda vem para a vista (decisão 6).
@@ -384,6 +387,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     // F3: o gesto do Judge toca no mapa (`pixi/judgeDoMapa.ts`); aqui só o anúncio da região viva.
     if (efeito.tipo === 'judge') return
     if (efeito.tipo === 'transformacao') {
+      // A peça "De pé": quem ativou na queda se levanta com o corte (quem já estava de pé não muda).
+      levantarFicha(efeito.tokenId)
       const retrato = srcDaImagem(resolverImagem, efeito.imagem) ?? srcDaImagem(resolverImagem, imagem(efeito.tokenId))
       return tocarTransformacao(motor, nome(efeito.tokenId), retrato, efeito.forma, efeito.numeros ?? [], reduzido)
     }
@@ -408,6 +413,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     // F3: a forma desfeita e o selo que acabou: o texto curto sobre a ficha. Rodada 2 (pendência 24, o letreiro): "acabou" para
     // as duas, que não tem gênero ("EXAUSTÃO DESFEITO" saía no masculino para forma de nome feminino).
     if (efeito.tipo === 'forma') return tocarAviso(motor, onde, `${efeito.forma} acabou`, 'forma', reduzido)
+    // O "De pé" acabou sem vida: agora ele cai de verdade no mapa.
+    if (efeito.tipo === 'selo' && efeito.nome === NOME_DO_DE_PE && (vidaDaFicha?.(efeito.tokenId)?.atual ?? 1) <= 0) tombarFicha(efeito.tokenId, reduzido)
     if (efeito.tipo === 'selo') return tocarAviso(motor, onde, `${efeito.nome} acabou`, 'selo', reduzido)
     if (efeito.tipo === 'reacao') tocarNoQuadro('dado')
     if (efeito.tipo === 'reacao') return tocarDado(motor, onde, efeito.d20, efeito.modificador, efeito.total, reduzido)
@@ -423,7 +430,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       const deQuem = ultimoAtacante.current === null ? null : motor.posicao(consultar, ultimoAtacante.current)
       void piscarFicha(motor, onde, reduzido)
       recuarFicha(efeito.tokenId, deQuem === null ? null : { x: onde.x - deQuem.x, y: onde.y - deQuem.y }, reduzido)
-      if (vida !== null && vida.atual <= 0) tombarFicha(efeito.tokenId, reduzido)
+      if (vida !== null && vida.atual <= 0 && seguraDePe?.(efeito.tokenId) !== true) tombarFicha(efeito.tokenId, reduzido)
     }
     return tocarNumero(motor, onde, efeito.valor, efeito.saida, reduzido)
   }

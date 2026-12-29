@@ -104,7 +104,7 @@ export function anuncioDoEfeito(efeito: EfeitoDaBatalha | EfeitoDeOutraVersao, n
       return `${efeito.nome} acabou em ${nomeDe(efeito.tokenId)}`
     // Dados 3D, E4: quem rolou, o atributo, o 20/1 natural (só dito: quem decide é o total), a conta e a palavra.
     case 'teste':
-      return efeito.testes.map((teste) => `${quemRolaOTeste(teste, nomeDe)}: ${naturalDoTeste(teste.d20)}${textoDoTeste(teste, efeito.origem, nomeDe)}`).join('; ')
+      return efeito.testes.map((teste) => `${quemRolaOTeste(teste, nomeDe)}: ${teste.lados === undefined ? naturalDoTeste(teste.d20) : ''}${textoDoTeste(teste, efeito.origem, nomeDe)}`).join('; ')
     default:
       return ''
   }

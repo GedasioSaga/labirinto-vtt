@@ -4,6 +4,7 @@ import type { SistemaDeRpg } from '../../sistemaDeRpg'
 import { recursoDeVida } from '../../vidaDaFicha'
 import { comGastoNoAcumulador, comOEventoNosAcumuladores, textoDoGastoNoAcumulador } from '../acumuladorNaBatalha'
 import type { CombateDoPersonagem } from '../combate'
+import { comAContaZerada } from '../derrubados'
 import { recursoDoCusto, recursoDoEscudo } from '../leituraDaFicha'
 import type { Gasto } from './avaliar'
 import type { AcumuladorDaFicha, RecursoDoAliado, Referencia } from './modelo'
@@ -86,6 +87,10 @@ export function aplicarGastos(combate: CombateDoPersonagem, gastos: readonly Gas
           novo = comOEventoNosAcumuladores({ ...novo, semReacao: true }, definicoes, { quando: 'gastaReacao' }, rodada)
           textos.push('a reação')
         }
+        break
+      case 'derrubados':
+        novo = comAContaZerada(novo)
+        textos.push('a conta de derrubados')
         break
       case 'item':
         itens.push({ item: gasto.item, n: gasto.n })

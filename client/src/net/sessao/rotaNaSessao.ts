@@ -243,6 +243,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'batalha.ajustar':
       case 'batalha.contador':
       case 'batalha.ajuda':
+      case 'batalha.queda':
       case 'batalha.companions':
         return handleBatalha(clientId, msg, world)
       case 'batalhaDBT.declarar':

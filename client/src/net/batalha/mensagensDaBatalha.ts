@@ -14,6 +14,7 @@ import {
   type PedidoDeAjusteNaBatalha,
   type PedidoDoContador,
   type PedidoDeMarca,
+  type RespostaDaQueda,
 } from '../../lib/batalha/combate'
 import { type Casa, type LadoDaMira } from '../../lib/batalha/area'
 import type { CorDoAlcance } from '../../lib/batalha/alcance/cor'
@@ -170,6 +171,13 @@ export interface BatalhaAjudaMessage {
   pedido: RespostaDaAjuda | CancelamentoDaAjuda
 }
 
+/** A peça "De pé": o dono responde "Você caiu. Ativar X?" (a técnica, ou `null` = "Cair"). O host confere a ficha e a pergunta. */
+export interface BatalhaQuedaMessage {
+  type: 'batalha.queda'
+  reqId: string
+  pedido: RespostaDaQueda
+}
+
 /** COMPANION: o dono diz quem vai (`[]` = entrar sozinho). O host confere o grupo, o limite e a vida. */
 export interface BatalhaCompanionsMessage {
   type: 'batalha.companions'
@@ -200,6 +208,7 @@ export type BatalhaAcaoPlayerMessage =
   | BatalhaAjustarMessage
   | BatalhaContadorMessage
   | BatalhaAjudaMessage
+  | BatalhaQuedaMessage
   | BatalhaCompanionsMessage
 
 export interface BatalhaEstadoMessage {

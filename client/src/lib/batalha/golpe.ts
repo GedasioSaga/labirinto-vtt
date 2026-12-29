@@ -22,6 +22,7 @@ import { danoFinal, danoQueChega, perfuracaoValida } from './reacao'
 import { nomeDoSeloNaBatalha, seloPedidoValido } from './selos'
 import { reacaoDoTipo, type ReacaoDoTipo } from './tiposDaHabilidade'
 import { curaDoDanoDosSelos, motivoDoBloqueio, travaDoToken } from './condicoes'
+import { MOTIVO_DA_PERGUNTA_DA_QUEDA } from './queda'
 import { comAtaqueExtra, efeitosDasFormasLigadas, formaDaFicha, formaEhOverload, motivoDaForma, motivoDaFormaTravada, motivoDaOrdemDasPartes, motivoDoCustoDaForma, motivoDosUsosDaForma, subidaDeParte, motivoDoDescontrole } from './transformacao'
 import type { GastoDaVez } from './turnos'
 import type { GolpeLancado, ContextoDoGolpe, TecnicaPedida, IdsDaParte } from './doGolpe/tipos'
@@ -141,6 +142,8 @@ export function podeAgir(ctx: ContextoDoGolpe, pedido: PedidoDeAcao): string | n
   // Conserto das fichas F1 (S4): Atordoado ou Paralisado só passa a vez (nada de agir, nem pelo contra-ataque guardado).
   const trava = travaDoToken(ctx.turnos.selos, ctx.carta.tokenId)
   if (trava !== null) return trava
+  // A peça "De pé": quem caiu a 0 responde a pergunta antes de agir.
+  if (ctx.carta.personagemId !== null && ctx.turnos.quedas?.[ctx.carta.personagemId]?.fase === 'pergunta') return MOTIVO_DA_PERGUNTA_DA_QUEDA
   // Fatia C7: o cartão oculto é só do mestre na batalha (o jogador nem o vê; o pedido dele é forjado).
   if (ctx.autor.tipo === 'jogador') {
     const oculto = motivoDoOcultoParaJogador(ctx.personagem, 'cartaoId' in pedido ? pedido.cartaoId : undefined)

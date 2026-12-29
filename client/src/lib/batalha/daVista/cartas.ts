@@ -1,4 +1,4 @@
-import type { CartaDaOrdem, TurnosDaCena } from '../turnos'
+import { seguraDePe, type CartaDaOrdem, type TurnosDaCena } from '../turnos'
 import type { BatalhaEmTurnos } from '../ponte'
 import { APARENCIAS_MAX, type CartaParaJogador, type ComandoDoBando, type ContextoDoJogador, type LadoNaCarta, type MembroDoBandoParaJogador, NOME_NA_CARTA_MAX, type SeloParaJogador, type VidaNaCarta } from './tipos'
 import { numeroDaFicha, type Personagem } from '../../personagem'
@@ -320,6 +320,8 @@ export function cartaParaJogador(carta: CartaDaOrdem, nome: string, ctx: Context
     const vida = vidaDoNpcDoMeuLado(carta, ctx, lados)
     if (vida !== null) saida.vida = vida
   }
+  // A peça "De pé": só onde a carta já diz a vida. A do inimigo não leva nada (o selo público já diz que ele está de pé).
+  if (seguraDePe(turnos.quedas, carta.personagemId) && (lado !== 'outro' || saida.vida !== undefined)) saida.dePe = true
   formaESelosDaCarta(saida, carta, turnos, ctx)
   return saida
 }

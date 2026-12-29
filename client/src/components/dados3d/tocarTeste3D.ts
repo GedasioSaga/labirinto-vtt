@@ -75,7 +75,7 @@ function filho<K extends keyof HTMLElementTagNameMap>(pai: HTMLElement, tag: K, 
 export function dadosDoTeste(testes: readonly TesteNaTela[]): DadoPedido[] {
   const dados: DadoPedido[] = []
   for (const teste of testes) {
-    dados.push({ lados: 20, valor: teste.d20 })
+    dados.push({ lados: teste.lados ?? 20, valor: teste.d20 })
     if (teste.outro !== undefined) dados.push({ lados: 20, valor: teste.outro })
     if (teste.contra.tipo === 'rolagem') {
       dados.push({ lados: 20, valor: teste.contra.d20 })
@@ -112,6 +112,8 @@ export async function tocarTeste3D(palco: PalcoDoTeste, pedido: PedidoDoTeste3D)
   if (primeiro === undefined) return
   const inicio = performance.now()
   const sozinho = efeito.testes.length === 1
+  // O 20 e o 1 natural só existem no d20: no dado da queda (d6, d10), o 1 é só o número mais baixo.
+  const natural20ou1 = sozinho && primeiro.lados === undefined && (primeiro.d20 === 20 || primeiro.d20 === 1) ? primeiro.d20 : null
   const caixa = palco.criar('dados3d-teste')
   // O que a caixa diz, a região viva já anuncia (anuncioDoEfeito): a caixa é só para os olhos.
   caixa.setAttribute('aria-hidden', 'true')
@@ -121,7 +123,7 @@ export async function tocarTeste3D(palco: PalcoDoTeste, pedido: PedidoDoTeste3D)
   caixa.dataset.quantos = String(efeito.testes.length)
   const passaram = efeito.testes.filter((teste) => teste.passou).length
   caixa.dataset.veredito = passaram === efeito.testes.length ? 'passa' : passaram === 0 ? 'falha' : 'misto'
-  caixa.dataset.natural = sozinho && (primeiro.d20 === 20 || primeiro.d20 === 1) ? String(primeiro.d20) : ''
+  caixa.dataset.natural = natural20ou1 === null ? '' : String(natural20ou1)
   filho(caixa, 'p', 'dados3d-teste__titulo', sozinho ? quemRolaOTeste(primeiro, nomeDe) : `${efeito.testes.length} testes`)
 
   const mesa = criarMesaDeDados(caixa, { reduzido: () => reduzido, pulando: () => palco.pulando, classe: 'dados3d-teste__mesa' })
@@ -141,7 +143,7 @@ export async function tocarTeste3D(palco: PalcoDoTeste, pedido: PedidoDoTeste3D)
     const palavra = filho(linha, 'span', 'dados3d-teste__palavra', palavraDoTeste(efeito.origem, teste.lado, teste.passou))
     return { conta, palavra }
   })
-  const natural = sozinho ? filho(caixa, 'span', 'dados3d-teste__natural', primeiro.d20 === 20 ? '20 natural' : primeiro.d20 === 1 ? '1 natural' : '') : null
+  const natural = sozinho ? filho(caixa, 'span', 'dados3d-teste__natural', natural20ou1 === null ? '' : `${natural20ou1} natural`) : null
 
   const base = posicionar(caixa, palco.camada, pedido.onde)
   caixa.style.transform = base

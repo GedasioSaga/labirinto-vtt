@@ -8,6 +8,7 @@ import { BLOCOS_DO_INVOCADO_MAX, chaveDaVez, GOLPES_PENDENTES_MAX, type AcaoDaAj
 import { efeitosDoLote, efeitosDosTestes, testeDaDisputa, type TesteDaOrigem } from '../../../lib/batalha/efeitoDoTeste'
 import { comBandosEmDia } from '../../../lib/batalha/invocacao'
 import { golpeComOAlvo } from '../../../lib/batalha/marca'
+import { comODePeNaVez } from '../../../lib/batalha/queda'
 import { naOrdemDoMover } from '../../../lib/batalha/deslocamento'
 import { curaComOsSelos, notaDosSelosNaCura, seloComBloqueio, selosQueSaemNoGolpe } from '../../../lib/batalha/condicoes'
 import { debuffsDobrados, selosQueALimpezaTira } from '../../../lib/batalha/debuffs'
@@ -441,6 +442,12 @@ export function criarAgirComACarta(ctx: ContextoDoAgir) {
           const nota = notaDaLinha(golpe.notaDosRequisitos ?? null, proprio.notas.length === 0 ? null : proprio.notas.join('; '))
           if (nota !== null) golpe = { ...golpe, notaDosRequisitos: nota }
         }
+      }
+      // A peça "De pé" usada na vez (a técnica que abre por derrubados): o selo entra agora e segura a queda quando ela vier.
+      const dePe = cartaoUsado === null || carta.personagemId === null ? null : comODePeNaVez(novos, { tokenId: carta.tokenId, personagemId: carta.personagemId }, cartaoUsado.cartao, golpe.nome)
+      if (dePe !== null) {
+        novos = dePe.turnos
+        partes.push({ tipo: 'selo', seloId: dePe.seloId, antes: null })
       }
       // Kit magnético (E4): a Zona no chão nasce agora (quem já está dentro testa), com o Desfazer na linha do golpe.
       const daZona = comAZonaDoGolpe(sceneKey, novos, golpe)

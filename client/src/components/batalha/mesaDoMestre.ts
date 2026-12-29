@@ -17,7 +17,7 @@ import { selosDoToken } from '../../lib/batalha/selos'
 import { motivoDaProvocacao, provocacaoDe } from '../../lib/batalha/condicoes'
 import { etiquetasDaFicha } from '../../lib/batalha/etiquetas'
 import { resistenciasDaFicha } from '../../lib/batalha/resisteNaFicha'
-import { tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
+import { seguraDePe, tokensCaidos, type CartaDaOrdem, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { imagemDaCartaDoMestre, recursosDaCarta } from './dadosDaFaixa'
@@ -117,7 +117,7 @@ function danoNaOrdem({ cena, sistema }: MesaDoMestre, personagem: Personagem | u
 
 /** Os alvos da mira do mestre: uma por ficha na ordem, do ponto de vista de quem age. A carta do bando vira os invocados dela. */
 export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[], quemAge: CartaDaOrdem): AlvoNaMira[] {
-  const caidos = tokensCaidos(cartas, mesa.personagens, mesa.sistema)
+  const caidos = tokensCaidos({ cartas, quedas: mesa.cena?.turnos.quedas }, mesa.personagens, mesa.sistema)
   const ladoDeQuem = ladoDoPersonagem(mesa, quemAge.personagemId)
   const invocados = mesa.cena?.turnos.invocados ?? SEM_INVOCADOS
   // L6 (PRO): o Provocar forte de quem age: os outros alvos levam o motivo (a mira os apaga no golpe de alvo escolhido).
@@ -176,6 +176,7 @@ export function alvosDaOrdem(mesa: MesaDoMestre, cartas: readonly CartaDaOrdem[]
         nome: nomeDaFicha(mesa, carta.tokenId, carta),
         lado: carta.tokenId === quemAge.tokenId ? 'eu' : ladoDeQuem !== null && ladoDoPersonagem(mesa, carta.personagemId) === ladoDeQuem ? 'aliado' : 'outro',
         caiu: caidos.has(carta.tokenId),
+        ...(seguraDePe(mesa.cena?.turnos.quedas, carta.personagemId) ? { segura: true } : {}),
         motivo: carta.personagemId === null ? MOTIVO_SEM_PERSONAGEM : null,
         // A mesma imagem da carta na faixa (`faixaDoMestre`): a forma, o retrato que a ficha dá ao token, a foto dele, o retrato.
         imagem: imagemDaCartaDoMestre(forma, personagem, mesa.fichas.find((ficha) => ficha.id === carta.tokenId)),

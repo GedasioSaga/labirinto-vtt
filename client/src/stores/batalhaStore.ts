@@ -109,6 +109,7 @@ export const ponteDaBatalha: PonteDaBatalha = {
   ajustar: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().ajustar(sceneKey, autor, pedido)),
   contador: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().contador(sceneKey, autor, pedido)),
   ajuda: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().ajuda(sceneKey, autor, pedido)),
+  responderQueda: (sceneKey, autor, pedido) => porCausaDoJogador(() => useBatalhaStore.getState().responderQueda(sceneKey, autor, pedido)),
   escolherCompanions: (sceneKey, autor, donoPersonagemId, escolhidos) => porCausaDoJogador(() => useBatalhaStore.getState().escolherCompanions(sceneKey, autor, donoPersonagemId, escolhidos)),
 }
 

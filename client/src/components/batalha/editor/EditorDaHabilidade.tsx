@@ -35,7 +35,7 @@ import { LinhaDosRequisitos } from './linhas/LinhaDosRequisitos'
 import type { ModeloNoEditor } from './modelosDoEditor'
 import type { MudarNoEditor } from './mudarNoEditor'
 import { PecasDaHabilidade } from './PecasDaHabilidade'
-import { fontesDaFicha, listasDaFicha } from './requisitosDoCartao'
+import { comOsRequisitosDoModelo, fontesDaFicha, listasDaFicha } from './requisitosDoCartao'
 import { TopoDaHabilidade } from './TopoDaHabilidade'
 import './editor.css'
 
@@ -285,8 +285,9 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
   const aplicarModelo = (modelo: ModeloNoEditor) => {
     setEscolhendoModelo(false)
     onModelo?.(modelo)
-    const preencheu = !naTecnica ? 'confira cada linha. Os requisitos ficaram.' : modelo.familia === undefined ? 'preencheu Ação, Alcance, Dano, Acerto, Efeitos e Custo. Nome, descrição e requisitos ficaram.' : 'trouxe a Ação, as peças e o custo do exemplo. Nome, descrição e requisitos ficaram.'
-    mudar(modelo.montar(fichaFixa, cartao), 'novo', `Modelo ${modelo.nome}: ${preencheu}`)
+    const { requisitos } = modelo
+    const preencheu = requisitos !== undefined ? 'trouxe a Ação, as peças, o custo do exemplo e o "Só abre quando" dos Requisitos. Nome e descrição ficaram.' : !naTecnica ? 'confira cada linha. Os requisitos ficaram.' : modelo.familia === undefined ? 'preencheu Ação, Alcance, Dano, Acerto, Efeitos e Custo. Nome, descrição e requisitos ficaram.' : 'trouxe a Ação, as peças e o custo do exemplo. Nome, descrição e requisitos ficaram.'
+    mudar(modelo.montar(fichaFixa, cartao), 'novo', `Modelo ${modelo.nome}: ${preencheu}`, requisitos === undefined ? undefined : (doModelo) => comOsRequisitosDoModelo(doModelo, requisitos))
   }
 
   /** O Salvar da técnica: cada mudança completa já foi ao cartão; aqui vai também ao catálogo, se marcado, e o editor fecha. */
@@ -579,7 +580,7 @@ export function EditorDaHabilidade({ cartao, ficha, quemEdita, onChange, onFecha
                 </Linha>
               )}
               <Linha prefixo={prefixo} linha="requisitos" nome="Requisitos" dica="o que precisa para usar" brilho={brilhoDe('requisitos')}>
-                <LinhaDosRequisitos cartao={cartao} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} comMarcas={doQue !== 'item' && !naTecnica} {...(textos === null ? {} : { vazio: textos.semRequisito })} />
+                <LinhaDosRequisitos cartao={cartao} personagem={fichaFixa.personagem} fontes={fontes} listas={listas} custoEmSp={custoEmSp} onChange={mudarCartao} comMarcas={doQue !== 'item' && !naTecnica} comAHora={naTecnica} {...(textos === null ? {} : { vazio: textos.semRequisito })} />
               </Linha>
               {daFicha && (
                 <Linha prefixo={prefixo} linha="evolucao" nome="Evolução" dica="vira outra versão" brilho={brilhoDe('evolucao')}>

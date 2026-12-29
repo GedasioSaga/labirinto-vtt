@@ -14,6 +14,7 @@ import type {
   PedidoDeMarca,
   PedidoDePassiva,
   PedidoDeReacao,
+  RespostaDaQueda,
   SeloPedido,
 } from '../../lib/batalha/combate'
 import type { JudgeNaCena } from '../../lib/batalha/judge'
@@ -386,6 +387,11 @@ export interface BatalhaState {
   ajuda: (sceneKey: string, autor: AutorDaAcao, pedido: RespostaDaAjuda | CancelamentoDaAjuda) => boolean
   /** REQUISITOS E: o prazo dos pedidos de ajuda (o host chama a cada segundo enquanto algum espera). */
   vencerAjudas: (sceneKey: string, agora: number) => boolean
+  /**
+   * A peça "De pé": a resposta de quem caiu a 0 ("Ativar X" ou "Cair"). Quem pode responder, pela rede, o host confere (o
+   * dono da ficha, ou o mestre); a store confere a pergunta, os requisitos e o preço de novo, e rola o dado.
+   */
+  responderQueda: (sceneKey: string, autor: AutorDaAcao, pedido: RespostaDaQueda) => boolean
 }
 
 /** Invocação: onde o invocado nasce (px do mundo, o centro da casa) e em que piso; `piso` ausente = o térreo. */

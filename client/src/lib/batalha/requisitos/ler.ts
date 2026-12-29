@@ -210,6 +210,8 @@ const CHAVES_DO_TIPO: Readonly<Record<TipoDeRequisito, readonly string[]>> = {
   apanhou: [],
   acertou: [],
   errou: [],
+  derrubou: ['n', 'invocado', 'repete'],
+  caiu: ['depois'],
   rodada: ['n', 'ate'],
   depoisDe: ['cartao'],
   jaUsada: ['cartao'],
@@ -304,6 +306,10 @@ function requisitoLido(valor: unknown): Requisito {
     case 'reacaoLivre':
     case 'parado':
       return { id, tipo }
+    case 'derrubou':
+      return { id, tipo, n: inteiro(peca.n, 1, PESSOAS_DO_REQUISITO_MAX, `${onde} (inimigos derrubados)`), ...(marcaVerdadeira(peca.invocado, `${onde} (invocado conta)`) ? { invocado: true } : {}), ...(marcaVerdadeira(peca.repete, `${onde} (o mesmo conta de novo)`) ? { repete: true } : {}), ...(marcas.gasta === true ? { gasta: true } : {}) }
+    case 'caiu':
+      return { id, tipo, ...(marcaVerdadeira(peca.depois, `${onde} (segue aberta)`) ? { depois: true } : {}) }
     case 'ligada': {
       const opcao = textoOpcional(peca.opcao, NOME_DO_GOLPE_MAX, `${onde} (opção)`)
       return { id, tipo, cartao: referencia(peca.cartao, `${onde} (técnica)`), ...(opcao === undefined ? {} : { opcao }), ...marcas }

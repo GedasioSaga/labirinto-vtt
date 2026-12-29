@@ -248,6 +248,7 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   ajustar: pula(DO_MESTRE),
   contador: pula('contador manual: quem joga o mexe na mesa, o robô não'),
   ajuda: pula('pedir ajuda ao aliado: no treino fica "Só na mesa"'),
+  responderQueda: pelaOpcao('queda'),
   vencerAjudas: MOTOR,
 } satisfies Record<AcaoDaLoja, Cobertura>
 

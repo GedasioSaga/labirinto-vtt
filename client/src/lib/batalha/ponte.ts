@@ -10,6 +10,7 @@ import type {
   PedidoDeEvolucao,
   PedidoDeInvocacao,
   PedidoDeMarca,
+  RespostaDaQueda,
   PedidoDePassiva,
   PedidoDeReacao,
 } from './combate'
@@ -174,6 +175,8 @@ export interface PonteDaBatalha {
   contador?(sceneKey: string, autor: AutorDaAcao, pedido: PedidoDoContador): boolean
   /** REQUISITOS E: responder ou cancelar o pedido de ajuda (quem pode, o host já conferiu). */
   ajuda?(sceneKey: string, autor: AutorDaAcao, pedido: RespostaDaAjuda | CancelamentoDaAjuda): boolean
+  /** A peça "De pé": responder "Você caiu. Ativar X?" (de quem é a ficha, o host já conferiu). `false` = não vale mais. */
+  responderQueda?(sceneKey: string, autor: AutorDaAcao, pedido: RespostaDaQueda): boolean
   /** O tiro de canhão de `tokenId`: a vez e a ação dela. `gastar` falso = só diz se pode. Ausente = a batalha não segura o canhão. */
   tiroDeCanhao?(sceneKey: string, tokenId: string, gastar: boolean): TiroNaVez
   /** COMPANION: o dono diz quem vai (o host já conferiu que o dono é do jogador). `null` = feito; texto = o motivo da recusa. */

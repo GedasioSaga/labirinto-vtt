@@ -288,6 +288,7 @@ export function desfazerReversao(mesa: MesaDaBatalha, sceneKey: string, cena: Ba
     case 'evolucao':
     case 'linhaJunto':
     case 'caiu':
+    case 'queda':
       return { cena: { ...cena, turnos: reverterTurnos(cena.turnos, reversao) }, emParte: false, ok: true }
   }
 }

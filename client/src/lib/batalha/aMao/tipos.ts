@@ -10,7 +10,7 @@ import type { LadoDoEfeito, TipoQueBate, SaltoDoGolpe } from '../mecanica/modelo
 import type { QuaisSelosTira } from '../debuffs'
 import type { SeloDoGolpe, SaidaDaTecnica, SaidaDaReacao, NaturezaDoSelo, SoForaDaVez, ForaDaVezDoGolpe, AcaoDaTecnica, MoverDoGolpe, ZonaDoGolpe } from '../combate'
 import type { TipoDeAura } from '../../auras'
-import type { VoltaDoGolpe, CategoriaDoTeste, MoverDaResposta, CustoDaResposta, QuandoOGatilhoDispara, DeQuemDoGatilho, EfeitoDaForma, FimDaForma, ControleDaForma, ForcaDoUltra, TamanhoDoInvocado, NumeroDaInvocacao, DesvioDoInvocado, CondicaoDaPeca, MoldeDoInvocado, DuracaoDoInvocado } from '../mecanica/pecas'
+import type { VoltaDoGolpe, CategoriaDoTeste, MoverDaResposta, CustoDaResposta, QuandoOGatilhoDispara, DeQuemDoGatilho, EfeitoDaForma, FimDaForma, ControleDaForma, ForcaDoUltra, TamanhoDoInvocado, NumeroDaInvocacao, DesvioDoInvocado, CondicaoDaPeca, MoldeDoInvocado, DuracaoDoInvocado, PecaDePe } from '../mecanica/pecas'
 import type { QuemRola, ContraDaDisputa } from '../disputa'
 import type { FormaDaArea, QuemEntraNaArea } from '../area'
 import type { PerguntaNaHora } from '../perguntaNaHora'
@@ -708,6 +708,8 @@ export interface MecanicaAMao {
   duraVezesDoDono?: number
   /** F2b (A Caçada Começa): com a forma ligada, todo golpe do dono é Overload (não dá para desviar; só outra Overload defende). */
   golpesSaoOverload?: true
+  /** A peça "De pé" (queda.ts): ao chegar a 0 de vida, a ficha pode ativar a técnica e não cair. */
+  dePe?: PecaDePe
 }
 
 /**
