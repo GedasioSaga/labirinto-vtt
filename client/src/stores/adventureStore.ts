@@ -16,7 +16,7 @@ import { comAutor, comoTudoOuNada } from '../net/nuvem/emissor'
 import { linkBack, pinFocusPoint, travelLinkChanges, unlinkBack } from '../lib/pinTravel'
 import { loadPendingScenes, type ArrivedScene } from '../lib/mapFileIO'
 import { pushPast, useMapStore, type MapClipboard } from './mapStore'
-import { useSessionStore } from './sessionStore'
+import { mapaDifereDoArquivo, useSessionStore } from './sessionStore'
 import { useToastStore } from './toastStore'
 import { aberturaComVisual, cenaComVisual } from './visualNovoSempreStore'
 import { donoDosPersonagens, espelhoDasFichas, fichasDonasDaMochila, personagensAtivos, todoBonecoMostraAFicha } from './donoDasFichas'
@@ -25,7 +25,7 @@ import { gravarAventura, temTrabalhoPorSalvar } from './persistenciaDaAventura'
 import { ligacaoComAFicha, trocaComAFicha } from './trocasAbertas'
 import type { SceneSlot, AdventureState } from './aventura/estado'
 import { type SceneState, pinScenesOf, stairTravelOf, travelSceneOptions } from './aventura/seletores'
-import { NADA_DA_LEITURA, aoAbrirACena } from './aventura/daLeitura'
+import { NADA_DA_LEITURA, aoAbrirACena, aoSairDaCena } from './aventura/daLeitura'
 import { SCENE_ARRIVAL_BATCH_MS, slotFor, failLoadingSlots, earlyScenes, arrivedScenes } from './aventura/chegadaDasCenas'
 import { aventuraDoMapaSolto } from './aventura/cenaQueNasce'
 import { criarFatiaDasLigacoes } from './aventura/fatiaDasLigacoes'
@@ -397,7 +397,8 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
 
     // A câmera da cena que sai fica com ela: voltar a essa cena devolve a vista de onde se saiu.
     const { map, past, future, camera } = useMapStore.getState()
-    const leavingDirty = useSessionStore.getState().isDirty || dirty[activeSceneId] === true
+    const { isDirty } = useSessionStore.getState()
+    const leavingDirty = mapaDifereDoArquivo() || dirty[activeSceneId] === true
     const nextCache: Record<string, SceneSlot> = { ...cache, [activeSceneId]: { status: 'ok', map, past, future, camera } }
     delete nextCache[sceneId]
     const nextDirty: Record<string, true> = { ...dirty }
@@ -406,6 +407,8 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
     set({
       cache: nextCache,
       dirty: nextDirty,
+      // Só um NPC andou nela desde o Salvar: vai no próximo, sem pedir.
+      ...(leavingDirty && !isDirty ? { daLeitura: aoSairDaCena(antes, activeSceneId, map) } : {}),
       activeSceneId: sceneId,
       previousSceneId: activeSceneId,
       // Cena nunca vista nesta sessão (camera null) é enquadrada pelo canvas.
@@ -413,7 +416,7 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
       cameraRequest: focus === undefined ? { camera: target.camera } : { camera: target.camera, focus },
     })
     showInEditor(target.map, target.past, target.future)
-    set({ daLeitura: aoAbrirACena(antes, sceneId, useMapStore.getState().map) })
+    set({ daLeitura: aoAbrirACena({ ...antes, daLeitura: get().daLeitura }, sceneId, useMapStore.getState().map) })
     return true
   },
 
