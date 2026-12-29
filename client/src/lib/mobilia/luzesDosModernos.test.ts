@@ -1,10 +1,11 @@
 import { Container } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 import { createPropsRenderer, MESA_POSTA_LABEL } from '../../pixi/drawProps'
-import { claroDoGiroflex, criarLuzesQueAndam, GIROFLEX_MS } from '../../pixi/luzesQueAndam'
+import { claroDoGiroflex, claroDoPulso, criarLuzesQueAndam, GIROFLEX_MS, PASSADA_DO_PULSO_MS, VOLTA_DO_VENTILADOR_MS } from '../../pixi/luzesQueAndam'
 import type { Prop, TipoMobilia } from '../../types/map'
 import { comAparenciaDoMovel, mobiliaParaJogador, movelComOutraVersao, propMobiliaFromFile } from '../doMobilia/mudancasDoMovel'
 import { pegadaDeFabrica } from '../doMobilia/tamanhoDaVersao'
+import { luzDoObjeto } from '../luzDoFogo'
 import { criarMovel } from '../mobilia'
 import { ehLuminoso, lampadasDoTipo, versaoAcesa } from './luminosos'
 import { LUZES_DOS_MODERNOS } from './luzesDosModernos'
@@ -75,6 +76,45 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     const daqui = clarosNaTela(peca('viaturaDePolicia', 'seda', 'uma'), 0.2, 430)
     expect(daqui).toEqual(clarosNaTela(peca('viaturaDePolicia', 'seda', 'outra'), 0.9, 430))
     expect(new Set(daqui).size).toBeGreaterThan(1)
+  })
+
+  it('o batimento anda da esquerda para a direita na tela do monitor, as pás do ventilador giram, e desligado elas param à vista', () => {
+    const oMaisClaro = (tempo: number): number => {
+      const claros = Array.from({ length: 40 }, (_nada, i) => claroDoPulso(i, 40, tempo))
+      return claros.indexOf(Math.max(...claros))
+    }
+    const passada = [0.1, 0.35, 0.6, 0.85].map((parte) => oMaisClaro(parte * PASSADA_DO_PULSO_MS))
+    expect(passada).toEqual([...passada].sort((a, b) => a - b))
+    expect(new Set(passada).size).toBe(4)
+    expect([clarosNaTela(peca('monitorCardiaco', 'desligado'), 0, 0).length, clarosNaTela(peca('monitorCardiaco', 'semPulso'), 0, 0).length > 10]).toEqual([0, true])
+
+    const giros = (prop: Prop, tempo: number): number[] => {
+      const luzes = criarLuzesQueAndam(() => 0)
+      const giro = luzes.colocar(prop, tempo, false)?.children[0]?.children.map((pa) => pa.rotation) ?? []
+      luzes.destruir()
+      return giro
+    }
+    const ventilador = peca('ventiladorDePe', 'dePe')
+    const parado = comAparenciaDoMovel(ventilador, { luminoso: { desligado: true } })
+    expect(giros(ventilador, 0)).toHaveLength(3)
+    expect(giros(ventilador, VOLTA_DO_VENTILADOR_MS / 4)).not.toEqual(giros(ventilador, 0))
+    expect([giros(parado, 0).length, giros(parado, VOLTA_DO_VENTILADOR_MS / 4)]).toEqual([3, giros(parado, 0)])
+  })
+
+  it('a boca do fogão nasce apagada, e a chave da luminária e do foco apaga a luz do mapa junto com o brilho', () => {
+    const fogao = criarMovel('fogaoAGas', { x: 0, y: 0 }, G, 'fogao')
+    expect([ehLuminoso('fogaoAGas'), clarosNaTela(fogao, 0, 0).length]).toEqual([true, 0])
+    expect(clarosNaTela(comAparenciaDoMovel(fogao, { luminoso: { desligado: false } }), 0, 0).length).toBeGreaterThan(0)
+
+    for (const [tipo, versao] of [['luminariaDeChao', 'deCupula'], ['luminariaDeChao', 'arco'], ['mesaDeCirurgia', 'comFoco']] as const) { // o literal é o tipo do catálogo
+      const acesa = peca(tipo, versao)
+      const inteira = luzDoObjeto(acesa)?.forca ?? 0
+      expect(inteira, `${tipo} ${versao}`).toBeGreaterThan(0)
+      expect(luzDoObjeto(comAparenciaDoMovel(acesa, { luminoso: { forca: 0.3 } }))?.forca, `${tipo} fraca`).toBeLessThan(inteira)
+      const apagada = comAparenciaDoMovel(acesa, { luminoso: { desligado: true } })
+      expect([luzDoObjeto(apagada), clarosNaTela(apagada, 0, 0).length], `${tipo} desligada`).toEqual([null, 0])
+    }
+    expect(luzDoObjeto(peca('mesaDeCirurgia', 'coberta'))).toBeNull()
   })
 
   // Visto no programa em 28/12/2026: a tela acesa em cima da mesa derrubava o desenho do mapa inteiro.

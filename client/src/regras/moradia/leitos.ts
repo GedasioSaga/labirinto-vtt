@@ -22,6 +22,7 @@ const DE_UM: Leitos = { vagas: 1, cabeca: 'cima' }
 const LEITOS: Readonly<Partial<Record<TipoMobilia, Leitos>>> = {
   camaDeCasal: { vagas: 2, juntas: 'ladoALado', cabeca: 'cima' },
   camaDeDossel: { vagas: 2, juntas: 'ladoALado', cabeca: 'cima' },
+  camaBox: { vagas: 2, juntas: 'ladoALado', cabeca: 'cima' },
   beliche: { vagas: 2, juntas: 'empilhadas', cabeca: 'cima' },
   catre: DE_UM,
   catreDesarrumado: DE_UM,

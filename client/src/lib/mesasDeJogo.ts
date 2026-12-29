@@ -36,6 +36,8 @@ export const TIPOS_DE_MESA_DE_JOGO: ReadonlySet<TipoMobilia> = new Set<TipoMobil
   'mesaDeEscritorio', 'mesaDeInterrogatorio',
   // A cabine da lanchonete (28/12/2026).
   'mesaDeLanchonete',
+  // A casa de hoje e o hospital (28/12/2026).
+  'mesaDeCentroDeVidro', 'mesaDeCirurgia',
 ])
 
 /** O objeto é uma mesa do catálogo. Item no chão desenhado como mesa não conta: é coisa de pegar. */

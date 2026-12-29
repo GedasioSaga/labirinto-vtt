@@ -23,7 +23,7 @@ import { drawPropSilhouettes } from '../../pixi/drawPropSilhouettes'
 import { comoNoPasso } from '../../pixi/passagens/comoNoPasso'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { construcoesComFichaAtras } from '../../lib/mobilia/construcaoComFichaAtras'
-import { sincronizarChamas } from '../../pixi/chamasDasFogueiras'
+import { andaresDaLuz, sincronizarPorAndar } from '../../pixi/moveisPorCimaDaLuz'
 import { type PropLooksCount } from '../../pixi/drawPropLooks'
 import { pixelGrid } from '../../pixi/pixelAlign'
 import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../../pixi/drawZonas'
@@ -164,14 +164,17 @@ export function criarCamadasDoMapa(
     // opacidade própria separa dos de Objetos); mapa de hoje = um nó por faixa.
     let desenhadas = 0
     const alturas = alturasDasCoisas(props, vistaDosMoveis)
+    const pintar = (desenho: Graphics, lista: readonly Prop[]): number => drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid, undefined, alturas)
+    const tela = { cameraScale: scale, rendererResolution: res, vistaDosMoveis }
+    // Quem está na frente de uma peça que brilha ou tem letra sai do desenho de baixo e vai para o nó das luzes (`moveisPorCimaDaLuz.ts`).
+    const comLuzes = distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto).map(({ no, itens }) => ({ no, andares: andaresDaLuz(itens, vistaDosMoveis) }))
+    const porCima = new Set(comLuzes.flatMap(({ andares }) => andares.slice(1).flat()))
     for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('props'), deObjeto)) {
       // Com as sombras novas, o tapete sai antes e a sombra do pé entra entre ele e o resto (`pixi/sombra/moveisComTapete.ts`).
-      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, itens, (desenho, lista) => drawPropSilhouettes(desenho, lista, scale, res, vistaDosMoveis, currentMap.grid, undefined, alturas))
+      if (no instanceof Graphics) desenhadas += scene.sombras.moveis(no, porCima.size === 0 ? itens : itens.filter((p) => !porCima.has(p)), pintar)
     }
     // Fogueira que sai da visão (ou da camada visível) leva a chama junto.
-    for (const { no, itens } of distribuir(silhuetas, scene.pilha.nosDaFaixa('chamasCamada'), deObjeto)) {
-      sincronizarChamas(scene.chamasPorNo.de(no), no, itens, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
-    }
+    for (const { no, andares } of comLuzes) desenhadas += sincronizarPorAndar(scene.chamasPorNo.de(no), no, andares, { tela, pintar })
     // O objeto Fogo que sai da visão (e do telhado à vista) some junto: fogo na névoa nem é criado.
     scene.fogos.sincronizar(props, { cameraScale: scale, grade: currentMap.grid })
     const pares = nosEmPar(scene.pilha.nosDaFaixa('propImages'), scene.pilha.nosDaFaixa('propLabels'))
@@ -186,8 +189,9 @@ export function criarCamadasDoMapa(
     // Lista vazia também passa: limpa o que saiu.
     const { naParede: noDaParede } = scene
     const silhuetasNaParede = naParede.filter(temSilhueta)
-    desenhadas += drawPropSilhouettes(noDaParede.silhuetas, silhuetasNaParede, scale, res, vistaDosMoveis, currentMap.grid, undefined, alturas)
-    sincronizarChamas(noDaParede.chamas, noDaParede.chamasNo, silhuetasNaParede, { cameraScale: scale, rendererResolution: res, vistaDosMoveis })
+    const andaresNaParede = andaresDaLuz(silhuetasNaParede, vistaDosMoveis)
+    desenhadas += pintar(noDaParede.silhuetas, andaresNaParede[0])
+    desenhadas += sincronizarPorAndar(noDaParede.chamas, noDaParede.chamasNo, andaresNaParede, { tela, pintar })
     const feitoNaParede = noDaParede.looks.draw(noDaParede.imagens, noDaParede.rotulos, naParede, currentMap.grid, scale, latestRef.current.imagemDaMesa)
     contagem.images += feitoNaParede.images
     contagem.labels += feitoNaParede.labels

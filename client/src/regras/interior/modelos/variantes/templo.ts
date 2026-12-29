@@ -45,10 +45,11 @@ export const VARIANTES_DO_TEMPLO: readonly VarianteDoInterior[] = [
     pecas: [
       peca('altar', 'altar', PAREDE_LONGE, [1, 1], [c('altar')], OBRIG),
       peca('camas', 'cama', PAREDE, [4, 12, 6], [c('camaDeDossel', MEDIEVAL, RICO), c('catre', MEDIEVAL), c('leitoHospitalar', MODERNO), c('macaComLencol', MODERNO)], EM_FILA),
-      peca('mesa', 'mesaComCadeiras', MEIO, [0, 2], [c('mesa')], { cadeiras: { candidatos: [c('bancoCorrido')], min: 2, max: 2 } }),
-      peca('biombos', 'enfeite', junto('camas'), [0, 3], [c('biombo')]),
+      peca('mesa', 'mesaComCadeiras', MEIO, [0, 2], [c('mesa')], { cadeiras: { candidatos: [c('bancoCorrido', MEDIEVAL), c('cadeiraDePlastico', MODERNO)], min: 2, max: 2 } }),
+      peca('biombos', 'enfeite', junto('camas'), [0, 3], [c('biombo', MEDIEVAL), c('biomboHospitalar', MODERNO)]),
       peca('lavar', 'banheiro', PAREDE, [0, 2], [c('lavatorioComJarro', MEDIEVAL), c('tinaDeMadeira', MEDIEVAL)]),
-      peca('velas', 'enfeite', junto('altar'), [1, 2], [c('velasEOferendas')]),
+      peca('velas', 'enfeite', junto('altar'), [1, 2], [c('velasEOferendas', MEDIEVAL), c('vaso', MODERNO)]),
+      peca('soro', 'enfeite', junto('camas'), [0, 3], [c('suporteDeSoro', MODERNO)]),
     ],
   },
   {

@@ -43,6 +43,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'muroDeFogo', 'torretaEmDomo', 'destiladorIndustrial', 'bombaDePistao', 'cubaDeComposto', 'bussolaDePedestal',
   // Os veículos fechados e altos e os gabinetes de aparelho (28/12/2026).
   'ambulancia', 'onibus', 'furgao', 'caminhao', 'foodTruck', 'rackDeServidor', 'caixaEletronico',
+  // A estante da casa de hoje e o que é alto no hospital (28/12/2026).
+  'estanteModerna', 'armarioDeRemedios', 'biomboHospitalar',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]

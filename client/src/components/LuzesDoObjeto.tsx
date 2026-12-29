@@ -30,7 +30,7 @@ export function LuzesDoObjeto({ prop, onMudar }: LuzesDoObjetoProps) {
           <CampoLiga rotulo={daRoleta ? 'Bolinha correndo' : (lampadas.nome ?? 'Luzes andando')} ligado={ligado} onChange={(liga) => onMudar({ desligado: !liga })} />
           {ligado && !daRoleta && (
             <CampoFaixa
-              rotulo="Força das luzes"
+              rotulo={lampadas.rotuloDaForca ?? 'Força das luzes'}
               valor={Math.round(forca * POR_CENTO)}
               min={FORCA_DAS_LUZES.minima * POR_CENTO}
               max={FORCA_DAS_LUZES.maxima * POR_CENTO}

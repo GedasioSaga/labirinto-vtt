@@ -41,7 +41,7 @@ Porto e navio), Aventura (Castelo, Cerco e defesa, Base militar, Mar e piratas, 
   (`ruaEJardim` = Jardim e quintal, `feira`, `esporteELazer`, `necroterioELaboratorio` = Hospital e necrotério,
   `oficina` = Ferraria e mina, `temploEMasmorra` = Templo e ruína) guardam o aberto/fechado do painel.
 - Grupo vazio não aparece, e o teste de época prende que nenhum grupo declarado fica vazio. "Aparelhos e eletrônicos"
-  (`eletronicos`, lote M9) e "Lanchonete e café" (`lanchonete`, lote M2) entraram em 28/12/2026.
+  (`eletronicos`, lote M9) e "Lanchonete e café" (`lanchonete`, lote M2) entraram em 28/12/2026. "Tapetes, luz e enfeites" (`enfeites`, lote M4) saiu de Sala, que passava de 30.
 - Quem marca um grupo guarda o id, nunca o título: o atalho da árvore (`PARTE_COM_O_ATALHO_DA_ARVORE` em
   `lib/toolVariants.ts`) é `tituloDoGrupo('ruaEJardim')`.
 - Quem lê o id do grupo fora daqui: `lib/vida/gente/lugar.ts` (`LUGAR_DO_GRUPO`, o voto da roupa do lugar) mapeia
@@ -95,6 +95,8 @@ Pedido do mestre: "mesmo tendo coisa modernas eu posso querer usar algo moderno 
   já a usa: é o caso da viatura e da ambulância do Carro moderno, que viraram peças próprias.
 - A LOJA E A RUA DE HOJE (28/12/2026, `docs/planos/cidade-viva/lote-M2/LISTA.md` e `lote-M3/LISTA.md`): fichas em `lojaEMercado.ts` e `ruaModerna.ts`. O texto da placa e do
   letreiro mora em `../letreiros.ts`. O contêiner virou peça própria, e a versão da Lixeira de rua se aposentou.
+- A CASA E O HOSPITAL DE HOJE (28/12/2026, `lote-M4/LISTA.md` e `lote-M5/LISTA.md`): fichas em `casaModerna.ts` e `hospital.ts`. Fogão a gás, Armário de
+  cozinha, Cômoda e Banco de espera já existiam: ganharam versão, luz ou só a busca.
 - `../detector.ts` é o PÓRTICO DETECTOR: ligado é a versão `ligado` da peça, e `Prop.detector` guarda só o que o mestre mudou (tempo aceso, luz, volume; formato
   28 do mapa, `lib/doMapFile/formato28.ts`). Quem passou entre os postes é conta de `regras/detectorDeMetais.ts`; a luz e o apito moram em `lib/detector/` e a
   tela, em `components/detector/DetectorNoMapa.tsx` (no mestre por `doApp/detectorNoEditor.tsx`, na jogadora por `player/main.tsx`). Nada vai pela rede: cada
@@ -181,6 +183,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   (56 px por casa): `corre: 'alterna'` é o giroflex (1,2 s, todos no mesmo compasso), `'respira'` a luzinha, `'fixa'` a tela.
   `clarao` é a luz em volta, e `alto` a altura da lâmpada, que sobe com a peça em 3/4. `nome` é o rótulo da chave na ficha.
   Versão que já estava em mapa salvo e ganha luz leva `nasceDesligada` (o celular aceso): o mapa antigo abre igual.
+  `'pulso'` é a linha do monitor cardíaco e `'gira'` a hélice do ventilador (a força é a velocidade: `rotuloDaForca`). Móvel de imagem com luz
+  desenhada por código (o fogão) mora em `LUZES_DOS_MOVEIS_DE_IMAGEM`. Peça que também ilumina o mapa ganha linha em `lib/luzDoFogo.ts`.
 - **O nome escrito numa peça desenhada** (28/12/2026, `letreiros.ts`): a tabela diz o rótulo do campo, o teto de letras, o estilo (`pintada` ou
   `caixa`) e, por versão, o retângulo da letra no desenho. Peça nova com texto = uma linha ali; a ficha, a limpeza, o arquivo e a
   rede já leem. `lugarNaPeca` é a conta que sobe a letra e a lâmpada na 3/4. Peça que enche a pegada esticada leva `estica` no lugar
@@ -191,6 +195,6 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   `pinturaDoObjeto.test.ts` e `texturas/moveisDeImagem/repetir.test.ts`.
 
 ## `usoDoObjeto.ts` (Cidade viva, C1, 17/12/2026)
-- `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`.
+- `USO_DO_OBJETO` e `usoDoObjeto(tipo)`: o papel (assento com `lugares`, mesa ou balcão) e a `frente` (`LadoDoObjeto`, sem giro; sul = beira de baixo) dos 28 tipos da parte 1. Mesa e balcão com assento desenhado levam `lugares`. `mesinhaNoMeio` = versões em que o lugar do meio é mesa, e ninguém senta.
 - Quem lê: `regras/interior/` (`conjunto.ts`), `lib/vida/jeitos/moveis.ts` (conversa e atende) e, na V2, `regras/vida/assentos.ts`.
 - Peça nova que senta ou apoia ganha linha aqui, pelo integrador do lote. Teste: `usoDoObjeto.test.ts`.

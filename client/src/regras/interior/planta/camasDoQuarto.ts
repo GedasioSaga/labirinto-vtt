@@ -10,7 +10,7 @@ import type { PecaPosta } from '../colocacao'
  * Mobiliar, que segue como o dono aprovou.
  */
 
-const DE_CASAL: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['camaDeCasal', 'camaDeDossel'])
+const DE_CASAL: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['camaDeCasal', 'camaDeDossel', 'camaBox'])
 /** Onde se dorme fora do quarto de uma casa: na conta do quarto não entram. */
 const FORA_DO_QUARTO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['redeDeDormir', 'sacoDeDormir', 'leitoHospitalar'])
 

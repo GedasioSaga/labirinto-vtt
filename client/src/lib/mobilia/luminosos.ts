@@ -11,7 +11,7 @@ import type { LuminosoDoObjeto, Prop, TipoMobilia } from '../../types/mapa/objet
 import { grafemas, PONTOS_POR_CARACTERE_MAX } from '../camadas/arquivo'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
 import { letreiroDoTipo } from './letreiros'
-import { LUZES_DOS_MODERNOS } from './luzesDosModernos'
+import { LUZES_DOS_MODERNOS, LUZES_DOS_MOVEIS_DE_IMAGEM } from './luzesDosModernos'
 import { versaoEmVigor } from './versoes'
 
 /** O que uma lâmpada tem de diferente das outras da peça. */
@@ -35,9 +35,13 @@ export interface LampadasDoObjeto {
   readonly cor: string
   /**
    * `volta`: um claro passeia de lâmpada em lâmpada. `bola`: um ponto só corre a volta (a bolinha da roleta). `alterna`: as pares
-   * num tempo, as ímpares no outro (o giroflex). `respira`: cada uma sobe e desce devagar. `fixa`: acesa e parada.
+   * num tempo, as ímpares no outro (o giroflex). `respira`: cada uma sobe e desce devagar. `fixa`: acesa e parada. `pulso`: o 1º
+   * ponto é o brilho parado da tela, e um claro corre pelos outros, na ordem, deixando rastro (a linha do monitor cardíaco).
+   * `gira`: cada ponto é uma pá presa pela ponta no meio `x, y`, todas dando a volta juntas (o ventilador); a força é a velocidade.
    */
-  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa'
+  readonly corre: 'volta' | 'bola' | 'alterna' | 'respira' | 'fixa' | 'pulso' | 'gira'
+  /** O que a força muda, quando não é o claro. Ausente = "Força das luzes". */
+  readonly rotuloDaForca?: string
   readonly pontos: readonly PontoDeLuz[]
   /** O desenho enche a pegada esticada (o letreiro, o freezer), e a luz vai de ponta a ponta com ele. Ausente = cresce por igual. */
   readonly estica?: true
@@ -61,7 +65,7 @@ const VERSOES_ACESAS: ReadonlySet<string> = new Set(['jogando', 'girando', 'aces
 
 /** As lâmpadas do tipo. A peça moderna tem uma lista por versão (sem versão gravada vale a 1ª); a do Cassino, uma só. */
 export function lampadasDoTipo(tipo: TipoMobilia | undefined, versao?: string): LampadasDoObjeto | null {
-  if (ehMovelDasSalas(tipo)) return MOVEIS_DAS_SALAS[tipo].lampadas ?? null
+  if (ehMovelDasSalas(tipo)) return MOVEIS_DAS_SALAS[tipo].lampadas ?? LUZES_DOS_MOVEIS_DE_IMAGEM[tipo] ?? null
   const emVigor = versaoEmVigor(tipo, versao)
   return tipo === undefined || emVigor === undefined ? null : (LUZES_DOS_MODERNOS[tipo]?.[emVigor] ?? null)
 }
@@ -78,7 +82,7 @@ export function ehLuminoso(tipo: TipoMobilia | undefined): boolean {
 
 /** A versão gravada acende as lâmpadas? Sem versão gravada vale a 1ª da tabela. */
 export function versaoAcesa(tipo: TipoMobilia | undefined, versao: string | undefined): boolean {
-  if (!ehMovelDasSalas(tipo)) return lampadasDoTipo(tipo, versao) !== null
+  if (!ehMovelDasSalas(tipo) || LUZES_DOS_MOVEIS_DE_IMAGEM[tipo] !== undefined) return lampadasDoTipo(tipo, versao) !== null
   const emVigor = versao ?? MOVEIS_DAS_SALAS[tipo].versoes?.[0].id
   return emVigor !== undefined && VERSOES_ACESAS.has(emVigor)
 }
@@ -111,8 +115,9 @@ function limparTexto(tipo: TipoMobilia | undefined, valor: unknown): string | un
  */
 function lerDesligado(tipo: TipoMobilia | undefined, valor: unknown): boolean | undefined {
   if (valor === true) return true
-  const doTipo = valor !== false || tipo === undefined ? undefined : LUZES_DOS_MODERNOS[tipo]
-  return doTipo !== undefined && Object.values(doTipo).some((lampadas) => lampadas.nasceDesligada === true) ? false : undefined
+  if (valor !== false || tipo === undefined) return undefined
+  const doTipo = [...Object.values(LUZES_DOS_MODERNOS[tipo] ?? {}), LUZES_DOS_MOVEIS_DE_IMAGEM[tipo]]
+  return doTipo.some((lampadas) => lampadas?.nasceDesligada === true) ? false : undefined
 }
 
 /** O que vale do campo lido do disco, da rede ou do painel; nada diferente de como nasce = `undefined`. */
