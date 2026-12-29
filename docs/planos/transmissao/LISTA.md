@@ -63,10 +63,15 @@ antena parabólica. A cadeira giratória ganha a versão de couro azul com latã
 - As 24 peças, com 2 a 4 versões cada, no grupo **Rádio e transmissão** do menu Objeto. As que já existiam e combinam
   aparecem no mesmo grupo ou na busca dele.
 - A luz apagada, a peça quebrada, tombada ou caída não iluminam o mapa.
-- A imagem do mestre no tapete fica embaixo da mesa e das fichas, no editor e na tela da jogadora.
+- A imagem do mestre no tapete fica embaixo da mesa, das fichas e do que está em cima dele (o sangue, a placa), no editor e na tela da
+  jogadora.
 - No Mobiliar, a **Sala de rádio** aparece pelo nome (rádio, transmissão, comunicações, telégrafo). Radiologia continua no hospital, e
-  depósito ou armazém de rádios, no depósito. A bancada vem com um ou dois operadores, o radar fica na parede defronte dela, e a mesa
-  de mapas com o tapete só entra a partir de umas 40 casas, para a sala pequena não entupir.
+  depósito ou armazém de rádios, no depósito. A bancada vem com um ou dois operadores, e o radar fica na parede defronte dela, com a
+  frente livre. A mesa de mapas e o tapete entram a partir de 46 casas de chão (a sala de 8 x 6), e o console, a partir de 60. Medido em
+  dezenas de salas sorteadas de cada tamanho: na de 9 x 7, média ou rica, a mesa, o tapete e o mapa na parede saem sempre, e o feixe de
+  cabos, em 8 de cada 10. Na de 5 x 5 a 7 x 6 não há mesa nem tapete: não cabem com a frente do radar livre.
+- O nome do radar tem até 14 letras e o texto do visor, até 10: é o que se lê na mesa com o zoom em 100%.
+- A imagem do mestre na bandeira esticada continua dentro da barra dourada.
 - O desenho dos 670 objetos de antes não mudou um pixel (`pinturaDoMotor.test.ts`).
 - Ficou para um item novo a casca da base vista de fora: a torre-farol, o torreão, o poste com corrente, a trepadeira e a parede de
   pedra branca com faixa.

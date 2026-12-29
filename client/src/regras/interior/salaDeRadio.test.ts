@@ -6,12 +6,16 @@ import { modeloPeloNome } from './sugestao'
 
 /*
  * A SALA DE RÁDIO DO MOBILIAR (29/12/2026): o nome da sala leva a ela, e ela sai com o que o operador usa: a bancada, a
- * cadeira virada para a bancada e o radar, nas duas épocas, da sala pobre à rica e da vazia à cheia.
+ * cadeira virada para a bancada e o radar, nas duas épocas, da sala pobre à rica e da vazia à cheia. Na sala do tamanho ideal
+ * vem também o que dá a cara dela: a mesa de mapas no tapete, o mapa na parede e o feixe de cabos.
  */
 
 const RIQUEZAS = ['pobre', 'medio', 'rico'] as const
 const QUANTIDADES = ['pouca', 'media', 'cheia'] as const
-const TAMANHOS: readonly (readonly [number, number])[] = [[7, 5], [9, 7]]
+const TAMANHOS: readonly (readonly [number, number])[] = [[5, 5], [7, 5], [7, 6], [8, 6], [8, 7], [9, 7]]
+/** O tamanho ideal do modelo, e em quantas das salas médias e ricas, sem ser "pouca", cada peça de assinatura tem de sair. */
+const IDEAL = '9x7'
+const ASSINATURA = [['mesaDeMapas', 0.9], ['tapeteComBarra', 0.9], ['mapaDeParede', 0.9], ['feixeDeCabos', 0.6]] as const
 
 /** A cadeira olha para a bancada, diante dela e ao alcance da mão: a frente da cadeira é o lado de baixo dela, girado. */
 function cadeiraNaBancada(sala: SalaMobiliada): boolean {
@@ -33,26 +37,28 @@ describe('a Sala de rádio do Mobiliar (29/12/2026)', () => {
     for (const nome of ['Depósito de rádios', 'Armazém da transmissora']) expect(modeloPeloNome(nome), nome).toBe('deposito')
   })
 
-  it('9 em 10 salas têm a bancada, a cadeira virada para ela e o radar, e nenhuma falta na régua', { timeout: 120_000 }, () => {
-    const salas: { onde: string; sala: SalaMobiliada }[] = []
+  it('em cada tamanho, 9 em 10 salas têm a bancada, a cadeira virada para ela e o radar, e nenhuma falta na régua; a ideal vem com o tapete, o mapa e os cabos', { timeout: 180_000 }, () => {
+    const salas: { onde: string; tamanho: string; completa: boolean; sala: SalaMobiliada }[] = []
     for (const epoca of EPOCAS) {
       for (const padrao of RIQUEZAS) {
         for (const quantidade of QUANTIDADES) {
           for (const [largura, altura] of TAMANHOS) {
             for (const semente of [1, 2, 3]) {
-              salas.push({ onde: `${epoca} ${padrao} ${quantidade} ${largura}x${altura} semente ${semente}`, sala: mobiliada({ modelo: 'salaDeRadio', semente, epoca, largura, altura, opcoes: { padrao, quantidade } }) })
+              salas.push({ onde: `${epoca} ${padrao} ${quantidade} ${largura}x${altura} semente ${semente}`, tamanho: `${largura}x${altura}`, completa: padrao !== 'pobre' && quantidade !== 'pouca', sala: mobiliada({ modelo: 'salaDeRadio', semente, epoca, largura, altura, opcoes: { padrao, quantidade } }) })
             }
           }
         }
       }
     }
-    const ruins = (vale: (sala: SalaMobiliada) => boolean): string[] => salas.filter(({ sala }) => !vale(sala)).map(({ onde, sala }) => `${onde}: ${sala.faltas.map((f) => f.regra).join(',')}`)
+    const ruins = (tamanho: string, vale: (sala: SalaMobiliada) => boolean): string[] => salas.filter((s) => s.tamanho === tamanho && !vale(s.sala)).map(({ onde, sala }) => `${onde}: ${sala.faltas.map((f) => f.regra).join(',')}`)
     const tem = (tipo: string) => (sala: SalaMobiliada): boolean => sala.moveis.some((m) => m.mobilia === tipo)
-    const teto = salas.length / 10
-    for (const [nome, vale] of [['a bancada', tem('bancadaDeRadio')], ['a cadeira virada para a bancada', cadeiraNaBancada], ['o radar', tem('radarDeParede')], ['zero falta', (s: SalaMobiliada) => s.faltas.length === 0]] as const) {
-      const fora = ruins(vale)
-      expect(fora.length, `${nome}: ${fora.slice(0, 12).join(' | ')}`).toBeLessThanOrEqual(teto)
+    const porTamanho = salas.length / TAMANHOS.length
+    for (const [largura, altura] of TAMANHOS) for (const [nome, vale] of [['a bancada', tem('bancadaDeRadio')], ['a cadeira virada para a bancada', cadeiraNaBancada], ['o radar', tem('radarDeParede')], ['zero falta', (s: SalaMobiliada) => s.faltas.length === 0]] as const) {
+      const fora = ruins(`${largura}x${altura}`, vale)
+      expect(fora.length, `${largura}x${altura}, ${nome}: ${fora.slice(0, 12).join(' | ')}`).toBeLessThanOrEqual(porTamanho / 10)
     }
+    const completas = salas.filter((s) => s.tamanho === IDEAL && s.completa)
+    for (const [tipo, minimo] of ASSINATURA) expect(completas.filter(({ sala }) => tem(tipo)(sala)).length / completas.length, `${IDEAL}: ${tipo}`).toBeGreaterThanOrEqual(minimo)
     // As duas versões da sala: a cadeira de couro e o arquivo de madeira, nas duas épocas.
     const cadeiras = salas.flatMap(({ sala }) => sala.moveis.filter((m) => m.mobilia === 'cadeiraGiratoria'))
     expect(new Set(cadeiras.map((c) => c.mobiliaVersao))).toEqual(new Set(['deCouro']))

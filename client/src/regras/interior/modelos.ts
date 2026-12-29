@@ -88,8 +88,9 @@ export type OndeFica =
    * com o lado comprido ao longo da parede dela; `cobre` (0 a 1) é quanto da fundura do tapete fica embaixo dela, e o
    * resto sai pela frente (ausente = `COBRE_DO_TAPETE`). Divide casa só com ela e com as que ficam junto ou defronte
    * dela; é posto depois de todas e, sem a outra, não entra (nunca solto no chão). Só peça de chão (`ehDeChao`).
+   * `guardaOLugar`: entra na vez dela na lista, e o que vem depois não pisa o tapete. Sem isto, na sala cheia sobra pouco chão para ele.
    */
-  | { readonly em: 'sob'; readonly de: string; readonly cobre?: number }
+  | { readonly em: 'sob'; readonly de: string; readonly cobre?: number; readonly guardaOLugar?: true }
 
 /**
  * Quantas peças entram por cômodo: `min` sempre (se couberem), mais uma a cada `porCasas` casas de chão do cômodo, até
@@ -148,6 +149,8 @@ export interface PecaDoModelo {
    * enfermaria). Ausente = uma cama por parede, e numa zona da Casa inteira no meio da parede dela (`arranjo.ts`).
    */
   readonly emFila?: boolean
+  /** Só da peça de parede que se usa ou se lê de frente (o radar, o arquivo): nada entra na frente dela. Ausente = basta alcançar um dos lados. */
+  readonly frenteLivre?: true
 }
 
 /**
