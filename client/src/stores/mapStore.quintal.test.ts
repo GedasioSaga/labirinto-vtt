@@ -55,7 +55,8 @@ beforeAll(() => {
   for (const padrao of ['pobre', 'medio'] as const) {
     conjuntos.set(padrao, [1, 2, 3].flatMap((vez) => casaPlanejada('casa', 31, 15, PORTA, 'medieval', padrao, vez)?.conjunto ?? []))
   }
-})
+  // Seis plantas geradas aqui: na máquina lenta do GitHub elas passam dos 10 s de sempre, e o arquivo inteiro caía sem rodar.
+}, 60_000)
 
 beforeEach(() => {
   const sala = salaDeProva({ nome: 'casa', pontos: retangulo(31, 15), portas: [PORTA] })

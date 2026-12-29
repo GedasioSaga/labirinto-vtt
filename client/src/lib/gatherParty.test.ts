@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { HostWorld } from '../net/hostSession'
-import type { MapData, Token, Wall } from '../types/map'
+import type { MapData, Prop, Token, Wall } from '../types/map'
 import { applyGatherPlan, gatherCandidates, gatherGroups, gatherSpots, holdAlongSeats, pinClearance, planGather, vehicleRiderSpots, type GatherPlan } from './gatherParty'
 import { createEmptyMap, setTokenPosition } from './mapFactory'
 import type { PartyMember } from './party'
@@ -164,6 +164,40 @@ describe('planGather e applyGatherPlan', () => {
     })
     expect(ordem).toEqual(['viaja p3 -> salao', 'anda lanterna'])
     expect(falhou).toEqual(['Carla'])
+  })
+})
+
+describe('ficha grande no pino (28/12/2026)', () => {
+  const sozinha = (token: Token, extra: Partial<MapData> = {}) => {
+    const mundo: HostWorld = { open: { sceneId: 'salao', name: 'Salão', map: mapa({ tokens: [token], ...extra }) }, background: [] }
+    const membro: PartyMember = { playerId: 'p1', name: 'Ana', connected: true, sceneId: 'salao', sceneName: null, travelPending: false, mochila: [], token: { id: token.id, color: '#3cff00', x: token.x, y: token.y } }
+    const plano = planGather([membro], mundo, PINO)
+    const [move] = plano.moves
+    const jaAqui = move === undefined ? null : gatherCandidates([{ ...membro, token: { id: token.id, color: '#3cff00', x: move.x, y: move.y } }], mundo, PINO)[0]?.alreadyHere
+    return { move, jaAqui }
+  }
+
+  it('o corpo dela não cobre a ponta nem a cabeça do pino, e quem senta ali já está aqui; sem espaço para isso, ela ainda vem', () => {
+    for (const lado of [2, 3, 4]) {
+      const { move, jaAqui } = sozinha(ficha('grande', casa(2, 2), lado))
+      if (move === undefined) throw new Error(`a de ${lado} não veio`)
+      for (const c of pinClearance(PINO)) expect(Math.hypot(move.x - c.x, move.y - c.y), `lado ${lado}`).toBeGreaterThanOrEqual((lado / 2) * GRADE + c.radius)
+      expect(jaAqui, `lado ${lado}`).toBe(true)
+    }
+    // O carro de 4 por 2, deitado: o que conta é o retângulo dele, não o disco.
+    const objeto: Prop = { id: 'o', x: 0, y: 0, width: 4 * GRADE, height: 2 * GRADE, mobilia: 'carroAntigo' }
+    const carro: Token = { ...ficha('carro', casa(2, 2), 4), rotation: 90, corpo: { objeto } }
+    const { move: doCarro } = sozinha(carro)
+    if (doCarro === undefined) throw new Error('o carro não veio')
+    for (const c of pinClearance(PINO)) {
+      expect(Math.max(Math.abs(doCarro.x - c.x) - 2 * GRADE, Math.abs(doCarro.y - c.y) - GRADE)).toBeGreaterThan(c.radius)
+    }
+    // A de 1 casa segue na casa de sempre, colada ao pino.
+    expect(sozinha(ficha('pequena', casa(2, 2))).move).toMatchObject(gatherSpots(mapa(), PINO, [1])[0] ?? {})
+    // Sala de 3 por 3 com o pino no meio: não há como deixar o pino livre.
+    const [x1, y1, x2, y2] = [450, 200, 600, 350]
+    const quarto = [parede('n', x1, y1, x2, y1), parede('l', x2, y1, x2, y2), parede('s', x2, y2, x1, y2), parede('o', x1, y2, x1, y1)]
+    expect(sozinha(ficha('grande', casa(2, 2), 2), { walls: quarto }).move).toBeDefined()
   })
 })
 
