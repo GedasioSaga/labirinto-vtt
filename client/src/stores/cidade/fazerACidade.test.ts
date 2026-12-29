@@ -26,10 +26,12 @@ const fio = vi.hoisted(() => {
 })
 
 import { createEmptyMap } from '../../lib/mapFactory'
+import { pisoDe } from '../../lib/pisoDaEntidade'
 import { criarGestosDoPincel, type ContextoDosGestosDoPincel } from '../../pixi/canvas/ponteiro/gestosDoPincel'
 import { lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { caminho, comBairro, mapaDeCapim, mapaDeUmBairro } from '../../regras/cidade/cidadeGrande.testkit'
 import { N, X, Y } from '../../regras/cidade/modelos'
+import { MURALHA_PADRAO } from '../../regras/cidade/muralha'
 import { contaDoGesto } from '../../regras/cidade/noMapa'
 import type { MapData } from '../../types/map'
 import { useMapStore } from '../mapStore'
@@ -154,5 +156,16 @@ describe('o gesto do bairro enquanto a conta corre', () => {
     expect([restam(), agora().map.walls.length]).toEqual([sem(0), 1])
     agora().undo()
     expect(restam()).toEqual(sem())
+  })
+
+  it('a cidade é do térreo: o portão nasce nele também com o mestre construindo noutro andar', () => {
+    abrir(mapaDeUmBairro(3))
+    useMapStore.setState({ pisoAtivo: 1 })
+    fazerNaCidade({ tipo: 'puxarMuralha', traco: [[4, 20], [60, 20]], medidas: MURALHA_PADRAO })
+    responderTudo()
+    useMapStore.setState({ pisoAtivo: 0 })
+    const portoes = agora().map.walls.filter((w) => w.door?.kind === 'gate')
+    expect(portoes.length).toBeGreaterThan(0)
+    expect(portoes.filter((w) => pisoDe(w) !== 0)).toEqual([])
   })
 })

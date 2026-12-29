@@ -3,9 +3,12 @@ import type { Graphics } from 'pixi.js'
 import { computeDashSegments } from '../../lib/dashPattern'
 import { casaPeloNumero } from '../../regras/cidade/abertas'
 import { comprimento, enxugar, type Ponto } from '../../regras/cidade/contas'
+import { linhaPuxada } from '../../regras/cidade/gestosDaMuralha'
 import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
-import { pecaDaRua, ruaDaCidade, ruaDoMestre } from '../../regras/cidade/ruas'
+import { partesDaMuralha, type MedidasDaMuralha, type TracoDaMuralha } from '../../regras/cidade/muralha'
+import { pecaDaRua, ruaDaCidade, ruaDoMestre, ruasDaTela } from '../../regras/cidade/ruas'
+import { FOLGA_DO_MURO, linhaDaMuralha } from '../../regras/cidade/terreno'
 import type { EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
 import type { MapData, RegionPoint } from '../../types/map'
 import { tintaDoCaminho } from '../terrenoDoChao'
@@ -18,6 +21,7 @@ const TINTA = 0x0c0a08
 /** A casa que o traço vai tirar, desbotada. */
 const DESBOTADO = { color: 0xece4ce, alpha: 0.62 } as const
 const TINTA_DE_OUTRO_CHAO = 0xa39d92
+const PEDRA = 0xb9b3a6
 /** Traço e vão do contorno do bairro, em px da tela. */
 const TRACEJADO = { traco: 9, vao: 7 }
 
@@ -60,6 +64,21 @@ function paralela(linha: readonly Ponto[], d: number): Ponto[] {
   })
 }
 
+/** A beira do muro, com a quina inteira: ele é feito de retas, e a da rua, que é curva, encolheria nos cantos. */
+function beiraDoMuro({ p, fechada }: Pick<TracoDaMuralha, 'p' | 'fechada'>, d: number): Ponto[] {
+  const n = p.length
+  const normal = (a: Ponto, b: Ponto): Ponto => {
+    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+    return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]
+  }
+  return p.map((v, i): Ponto => {
+    const antes = i > 0 || fechada ? normal(p[(i + n - 1) % n], v) : normal(v, p[1])
+    const depois = i < n - 1 || fechada ? normal(v, p[(i + 1) % n]) : antes
+    const k = d / Math.max(0.5, 1 + antes[0] * depois[0] + antes[1] * depois[1])
+    return [v[0] + (antes[0] + depois[0]) * k, v[1] + (antes[1] + depois[1]) * k]
+  })
+}
+
 function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: number, grossura: number, alpha: number): void {
   const grade = gradeDaCidade(map)
   if (coisa.tipo === 'casa') {
@@ -68,6 +87,9 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else if (coisa.tipo === 'rua') {
     const rua = ruaDaCidade(map, coisa.id)
     if (rua !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(paralela(rua.linha, (lado * rua.largura) / 2), grade), { fechada: false, cor, grossura, alpha })
+  } else if (coisa.tipo === 'muralha') {
+    const muralha = map.cidade?.muralhas?.find((m) => m.id === coisa.id)
+    if (muralha !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(beiraDoMuro(muralha, (lado * muralha.largura) / 2), grade), { fechada: muralha.fechada, cor, grossura, alpha })
   } else {
     const bairro = map.cidade?.bairros.find((b) => b.id === coisa.id)
     if (bairro !== undefined) riscar(pena, naTela(bairro.contorno, grade), { fechada: true, cor, grossura, alpha, tracejado: true })
@@ -94,7 +116,7 @@ export function desbotarNoCaminho(g: Graphics, map: MapData, traco: TracoDaRua):
 }
 
 export interface TracoNaTela {
-  readonly tipo: 'bairro' | 'rua'
+  readonly tipo: 'bairro' | 'rua' | 'muralha'
   readonly pontos: readonly RegionPoint[]
   /** Feito num arrasto só; senão, quina por quina. */
   readonly livre: boolean
@@ -102,7 +124,33 @@ export interface TracoNaTela {
   readonly fecha: boolean
 }
 
-export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fecha }: TracoNaTela, rua: RuaNova): void {
+/** O muro como vai ficar, com as torres e os vãos da mesma conta do gesto, e as casas no caminho dele. */
+export function riscarAMuralha({ g, z }: Pena, map: MapData, muralha: TracoDaMuralha): void {
+  const grade = gradeDaCidade(map)
+  desbotarNoCaminho(g, map, { linha: linhaDaMuralha(muralha), largura: muralha.largura, folga: FOLGA_DO_MURO })
+  const { panos, torres, vaos } = partesDaMuralha(muralha, ruasDaTela(map).map(({ rua }) => rua))
+  const camadas = [{ mais: 3 * z, cor: { color: TINTA, alpha: 0.5 } }, { mais: 0, cor: { color: PEDRA } }]
+  for (const { mais, cor } of camadas) {
+    for (const pano of panos) porALinha(g, naTela(pano, grade), false)
+    g.stroke({ width: muralha.largura * grade + mais, ...cor, cap: 'butt' })
+    for (const { x, y, raio } of torres) g.circle(x * grade, y * grade, raio * grade + mais / 2)
+    g.fill(cor)
+  }
+  // No vão do portão, só a pedra da passagem: a rua continua à vista.
+  for (const { pontas } of vaos) porALinha(g, naTela(pontas, grade), false)
+  g.stroke({ width: muralha.largura * grade, color: PEDRA, alpha: 0.55 })
+}
+
+/** Os pontos que a mão puxa na muralha escolhida; o que está na mão cresce. */
+export function riscarQuinas({ g, z }: Pena, p: readonly Ponto[], grade: number, naMao?: number): void {
+  for (const [i, { x, y }] of naTela(p, grade).entries()) {
+    g.circle(x, y, (i === naMao ? 7 : 5) * z)
+    g.fill({ color: LATAO })
+    g.stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
+  }
+}
+
+export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fecha }: TracoNaTela, rua: RuaNova, medidas: MedidasDaMuralha): void {
   const { g, z } = pena
   if (tipo === 'bairro') {
     if (pontos.length > 2) {
@@ -110,13 +158,22 @@ export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fec
       g.fill({ color: LATAO, alpha: 0.16 })
     }
     riscar(pena, pontos, { fechada: pontos.length > 2, cor: LATAO, tracejado: true })
-  } else riscarARua(pena, map, pontos, rua)
-  if (livre && tipo === 'rua') return
+  } else if (tipo === 'muralha') riscarAMuralhaPuxada(pena, map, pontos, medidas)
+  else riscarARua(pena, map, pontos, rua)
+  if (livre && tipo !== 'bairro') return
   for (const [i, p] of (livre ? pontos.slice(0, 1) : pontos).entries()) {
     g.circle(p.x, p.y, (i === 0 && fecha ? 8 : 4) * z)
     g.fill({ color: LATAO })
     g.stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
   }
+}
+
+/** Curta demais para virar muro, ainda é só um risco. */
+function riscarAMuralhaPuxada(pena: Pena, map: MapData, pontos: readonly RegionPoint[], medidas: MedidasDaMuralha): void {
+  const grade = gradeDaCidade(map)
+  const linha = linhaPuxada(pontos.map((p): Ponto => [p.x / grade, p.y / grade]))
+  if (linha === null) riscar(pena, pontos, { fechada: false, cor: PEDRA })
+  else riscarAMuralha(pena, map, { ...linha, ...medidas })
 }
 
 /** A rua como vai ficar, com a mesma curva do gesto, e as casas no caminho dela. */

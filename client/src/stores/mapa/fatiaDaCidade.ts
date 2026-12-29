@@ -16,12 +16,13 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
     porACidade: (resposta, { juntar, noPasso } = {}) => {
       if (resposta.igual || barrada()) return false
       if (noPasso !== undefined && noPasso === get().past) set((s) => ({ map: comACidade(s.map, resposta), future: [] }))
-      else withHistory((m) => comACidade(m, resposta), juntar)
+      // A cidade só existe no térreo, mesmo com o mestre construindo noutro andar: o portão nasce nele.
+      else withHistory((m) => comACidade(m, resposta), juntar, 0)
       return true
     },
     porCasaAberta: (casa, pronta) => {
       if (get().map.cidade?.casas.includes(casa) !== true || barrada()) return false
-      // A cidade só existe no térreo, mesmo com o mestre construindo noutro andar.
+      // No térreo, como em `porACidade`.
       withHistory((m) => comACasaAberta(m, casa, pronta, () => crypto.randomUUID()), undefined, 0)
       return true
     },
@@ -40,6 +41,14 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
       if (cidade === undefined || bairro === undefined || (bairro.nome ?? '') === nome) return
       const { nome: _antes, ...resto } = bairro
       const novo = nome === '' ? resto : { ...resto, nome }
+      withHistory((m) => ({ ...m, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b === bairro ? novo : b)) } }), juntar)
+    },
+    mudarQuemMora: (id, quemMora, juntar) => {
+      const { cidade } = get().map
+      const bairro = cidade?.bairros.find((b) => b.id === id)
+      if (cidade === undefined || bairro === undefined || (bairro.quemMora?.zona === quemMora?.zona && bairro.quemMora?.porCasa === quemMora?.porCasa)) return
+      const { quemMora: _antes, ...resto } = bairro
+      const novo = quemMora === null ? resto : { ...resto, quemMora }
       withHistory((m) => ({ ...m, cidade: { ...cidade, bairros: cidade.bairros.map((b) => (b === bairro ? novo : b)) } }), juntar)
     },
   } satisfies Partial<MapStoreState>

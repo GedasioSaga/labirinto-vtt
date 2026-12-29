@@ -8,10 +8,12 @@
  * - Porta, janela ou grade com o meio na zona: a parede lisa em volta dela, mesmo aberta; se a parede some, some junto.
  * - Em cima da BEIRA (a ferramenta da zona gruda no mesmo ímã da parede): a que só fecha o escondido sai com ele, seja de uma
  *   Sala ou solta. A que também é parede de um lugar que ela vê fica (`comodoNaBeira.ts`).
+ * - Portão de muralha (P32): some. O muro liso no lugar dele é da cidade (`cidadeEscondida.ts`), e segura.
  */
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { pointInRing } from '../floorContour'
 import { wallMidpoint, wallSamples } from './amostras'
+import { portoesNaZona } from './cidadeEscondida'
 import { type LugarNaZona, paredesDaBeira, type ParedeDaBeira, semOsTrechosDaBeira } from './comodoNaBeira'
 import { chaveDasZonas, chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { reguaDaZona, type ZonasAtivas } from './moraNaZona'
@@ -60,14 +62,17 @@ const ehPassagem = (w: Wall): boolean => w.door !== null || w.janela === true
 const beirasGuardadas = cortesPorLista<Wall, ReadonlyMap<string, ParedeDaBeira>>()
 const NENHUMA_NA_BEIRA: ReadonlyMap<string, ParedeDaBeira> = new Map()
 
-export function reguaDasParedes({ walls: doMapa, regions, grid }: Pick<MapData, 'walls' | 'regions' | 'grid'>, zonas: ZonasAtivas): ReguaDasParedes {
+type MapaDasParedes = Pick<MapData, 'walls' | 'regions' | 'grid'> & Partial<Pick<MapData, 'cidade'>>
+
+export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas): ReguaDasParedes {
   const { zones, inConcealZone: escondido } = zonas
-  const { pintada, noAnel } = reguaDaZona(zonas)
+  const { pintada, noAnel, mora } = reguaDaZona(zonas)
+  const portoesDeLa = portoesNaZona(cidade, mora, escondido)
   const salasQueFicam = salasSemAZona(regions, zonas)
   const ficaram = new Set(salasQueFicam.map((r) => r.id))
   const cobertas = new Set(regions.filter((r) => !ficaram.has(r.id)).map((r) => r.id))
   const daSalaQueSaiu = (w: Wall): boolean => w.regionId !== undefined && cobertas.has(w.regionId)
-  const chave = [chaveDasZonas(zonas.playerConcealZones), [...cobertas].join(), chaveDosObjetos(salasQueFicam.map((r) => r.points)), regions.filter((r) => r.secret === true).map((r) => r.id)].join('|')
+  const chave = [chaveDasZonas(zonas.playerConcealZones), [...cobertas].join(), chaveDosObjetos(salasQueFicam.map((r) => r.points)), regions.filter((r) => r.secret === true).map((r) => r.id), [...portoesDeLa].join()].join('|')
 
   const emVolta = (p: RegionPoint): RegionPoint[] => LADOS.map((lado) => ({ x: p.x + lado.x, y: p.y + lado.y }))
   const lugarDe = (p: RegionPoint): LugarNaZona => {
@@ -178,7 +183,7 @@ export function reguaDasParedes({ walls: doMapa, regions, grid }: Pick<MapData, 
    * feita em dois pedaços ficaria com um vão do tamanho da zona.
    */
   const cortar = (todas: Wall[]): Wall[] => {
-    const walls = semABeira(todas)
+    const walls = semABeira(portoesDeLa.size === 0 ? todas : todas.filter((w) => !portoesDeLa.has(w.id)))
     const dentro = new Set<string>()
     /** As que só têm uma ponta lá: emendam depois, que a corrente com uma de dentro já foi olhada. */
     const entram = new Set<string>()
@@ -205,6 +210,6 @@ export function reguaDasParedes({ walls: doMapa, regions, grid }: Pick<MapData, 
 const paredesCortadas = cortesPorLista<Wall>()
 
 /** As paredes do mapa sem as zonas ativas. A mesma lista quando nada saiu. */
-export function paredesSemAZona(map: Pick<MapData, 'walls' | 'regions' | 'grid'>, zonas: ZonasAtivas, regua: ReguaDasParedes = reguaDasParedes(map, zonas)): Wall[] {
+export function paredesSemAZona(map: MapaDasParedes, zonas: ZonasAtivas, regua: ReguaDasParedes = reguaDasParedes(map, zonas)): Wall[] {
   return paredesCortadas(map.walls, regua.chave, regua.cortar)
 }

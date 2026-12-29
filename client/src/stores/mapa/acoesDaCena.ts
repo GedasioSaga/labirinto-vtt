@@ -36,7 +36,7 @@ import { type ResultadoDaNeblina } from '../../lib/neblina'
 import { type AcertoNoTerreno } from '../../lib/terrenoNaSelecao'
 import type { RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { CasaPronta } from '../../regras/cidade/abrirCasa'
-import type { CasaLeve } from '../../types/mapa/cidade'
+import type { CasaLeve, QuemMoraNoBairro } from '../../types/mapa/cidade'
 import { type EfeitoDeParticula } from '../../lib/particulasDaCena'
 import { type MudancaDoAmbiente } from '../../lib/ambiente'
 import { type MudancaDoCarimbo, type ResultadoDoCarimbo } from '../../lib/carimbos'
@@ -384,6 +384,8 @@ export interface AcoesDaCena {
   mostrarCasa: (n: number) => void
   /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
   nomearBairro: (id: number, nome: string, juntar?: string) => void
+  /** A zona da População que mora no bairro (P32); `null` = ninguém. Com desfazer. */
+  mudarQuemMora: (id: number, quemMora: QuemMoraNoBairro | null, juntar?: string) => void
   /** TRILHOS: tira a linha inteira. Com desfazer. */
   apagarTrilho: (id: string) => void
   /**

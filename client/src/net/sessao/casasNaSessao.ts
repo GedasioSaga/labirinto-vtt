@@ -31,7 +31,7 @@ export function criarCasasNaSessao(ctx: ContextoDasCasas): (clientId: string, ms
     const scene = sceneFor(playerId, world)
     if (scene === null || inPausedScene(scene) || esperaDaJanela(ultimaBatida, playerId) > 0) return null
     const { map } = scene
-    const casa = casasDoMapa(map)?.casas.find((c) => c.lugar === lugar)
+    const casa = casasDoMapa(map)?.casas.find((c) => c.lugar === lugar && c.muro !== true)
     if (casa === undefined || map.cidade === undefined) return null
     const contorno = [...casa.cantos, casa.cantos[0]]
     const minhas = new Set(ownership[playerId] ?? [])
