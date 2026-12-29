@@ -54,6 +54,7 @@ describe('caracterização do motor dos móveis', () => {
     // na 3/4.
     // 29/12/2026: só as pegadas no chão, que ganharam a beira de barro seco para aparecer no calçamento e no asfalto. Comparados um a
     // um, os outros 669 tipos têm a mesma digital de antes, de cima e na 3/4.
+    // 29/12/2026: só a ambulância e o caminhão, e só na 3/4 (a carroceria virada para cima). Comparados um a um, os outros 668 não mudaram.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
@@ -62,7 +63,7 @@ describe('caracterização do motor dos móveis', () => {
       {
         "deCima": 2681269389,
         "tipos": 670,
-        "tresQuartos": 160906584,
+        "tresQuartos": 3492429345,
       }
     `)
   }, 600_000)
