@@ -208,6 +208,15 @@ function separar(map: MapData, selecao: SelectionSet): { readonly soltos: Select
   return { soltos: selecao.filter((item) => !ehPreso(item)), travados: selecao.filter(ehPreso) }
 }
 
+/** Os escolhidos que nenhum gesto move, pela chave: os de cadeado fechado e os de camada travada. */
+export function presosNoLugar(map: MapData, selecao: SelectionSet): ReadonlySet<string> {
+  const presos = new Set<string>()
+  cadaEscolhido(map, selecao, (tipo, item, regra) => {
+    if (regra.cadeado?.travado(item) === true || regra.camadaQueSegura(map, item) !== null) presos.add(chaveDoItem({ kind: tipo, id: item.id }))
+  })
+  return presos
+}
+
 export interface OQueSai {
   /** Os escolhidos que saem. */
   readonly apagar: SelectionSet
