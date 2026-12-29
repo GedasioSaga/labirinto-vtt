@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { MOEDAS_MAX, TRADE_ITEMS_MAX, tradeSideText } from '../lib/troca'
+import { TEXTO_DA_FICHA_RECUSADA } from '../net/protocolo/fichaRecusada'
 import type { CarriedItem } from '../types/map'
 import { EsperaDoPe } from './EsperaDoPe'
 import type { TradePhase, TradeOfferState } from './playerConnection'
@@ -24,11 +25,12 @@ const PHASE_TEXT: Record<Exclude<TradePhase, 'open'>, string> = {
   refused: 'Troca recusada',
   cancelled: 'O mestre desfez a oferta',
   unavailable: 'Não deu: algo mudou desde a oferta',
+  ficha_recusada: TEXTO_DA_FICHA_RECUSADA,
 }
 
 /** Fases em que a troca acabou: o cartão ganha "Fechar". */
 function isClosed(phase: TradePhase): boolean {
-  return phase === 'done' || phase === 'refused' || phase === 'cancelled' || phase === 'unavailable'
+  return phase === 'done' || phase === 'refused' || phase === 'cancelled' || phase === 'unavailable' || phase === 'ficha_recusada'
 }
 
 /**

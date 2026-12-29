@@ -368,9 +368,13 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     if (result.applyTransfer !== undefined) completeTransfer(result, result.applyTransfer)
     // Item livre ou "Dar a…": grava antes de responder, pelo mesmo motivo.
     else if (result.applyItems !== undefined) {
-      const gravou = completeItems(result, result.applyItems)
+      // Não gravou: o gesto não aconteceu, e nada do que vem abaixo (a doação, a colheita, a troca aceita, o caderno) é dito a ninguém.
+      if (!completeItems(result, result.applyItems)) {
+        notifyPlayersIfChanged()
+        return
+      }
       // O LOJISTA ATENDEU sem o mestre: ele lê o que saiu e o que entrou.
-      if (gravou && result.avisoDaLoja !== undefined) toastSink.push('info', result.avisoDaLoja)
+      if (result.avisoDaLoja !== undefined) toastSink.push('info', result.avisoDaLoja)
     }
     // O volante: a ficha vai para cima do veículo (ou volta para dentro) antes de qualquer tela.
     else if (result.volante !== undefined) concluirVolante(result, result.volante)

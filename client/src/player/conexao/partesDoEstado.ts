@@ -145,6 +145,8 @@ export interface DocumentoAberto {
   guardado: GuardadoDoDocumento
   /** Veio do papel no chão (o toque que ele fez); ausente = da lista "Documentos". */
   noMapaId?: string
+  /** O Lobby não aceitou a ficha dela: não ficou guardado, e o papel continua no lugar. */
+  fichaRecusada?: true
 }
 
 /**

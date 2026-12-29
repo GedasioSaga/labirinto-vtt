@@ -75,6 +75,8 @@ export function tradeUpdateLine(update: TradeUpdate): string {
       return `${update.playerName} contrapropõe a ${update.de}: ${update.pedido} por ${update.oferta}`
     case 'failed':
       return `A troca de ${update.playerName} com ${update.de} não deu: faltou o que pagar`
+    case 'recusada':
+      return `A troca de ${update.playerName} com ${update.de} não fechou: o Lobby não aceitou a ficha. Proponha de novo.`
   }
 }
 

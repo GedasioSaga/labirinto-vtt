@@ -7,6 +7,7 @@
 import { ehTextoAte, isRecord } from '../lib/fio/validar'
 import { ehRefDeMidia } from '../lib/midia'
 import type { ItemNaVista, VistaDaColheita } from '../regras/colheita/vista'
+import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 const ID_MAX = 200
 const NOME_MAX = 200
@@ -25,7 +26,8 @@ export type RecusaNaColheita = (typeof RECUSAS_DA_COLHEITA)[number]
 export type ColheitaHostMessage =
   /** `levou`: só na resposta de quem colheu, com o que entrou na mochila (vazio = nada coube); `sobrou` = algo não coube e ficou. */
   | { type: 'colheita.vista'; propId: string; vista: VistaDaColheita; levou?: ItemNaVista[]; sobrou?: true }
-  | { type: 'colheita.recusado'; propId: string; motivo: RecusaNaColheita }
+  /** `fichaRecusada`: o Lobby não aceitou a ficha, e o que se colhia segue lá. */
+  | ({ type: 'colheita.recusado'; propId: string; motivo: RecusaNaColheita } & ComFichaRecusada)
 
 export function parseColheitaPlayerMessage(value: Record<string, unknown>): ColheitaPlayerMessage | null {
   const { type, propId, linha } = value
@@ -61,7 +63,7 @@ export function parseColheitaHostMessage(data: unknown): ColheitaHostMessage | n
   const { propId } = data
   if (data.type === 'colheita.recusado') {
     const motivo = RECUSAS_DA_COLHEITA.find((um) => um === data.motivo)
-    return motivo === undefined ? null : { type: 'colheita.recusado', propId, motivo }
+    return motivo === undefined ? null : { type: 'colheita.recusado', propId, motivo, ...lerFichaRecusada(data) }
   }
   if (data.type !== 'colheita.vista') return null
   const vista = lerVista(data.vista)

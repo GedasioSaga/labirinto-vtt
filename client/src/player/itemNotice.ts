@@ -1,3 +1,4 @@
+import { TEXTO_DA_FICHA_RECUSADA } from '../net/protocolo/fichaRecusada'
 import type { ItemNotice } from './playerConnection'
 import { itemGivenText } from './tokenCard'
 
@@ -17,14 +18,17 @@ export function itemNoticeText(notice: ItemNotice): string {
     case 'denied':
       return 'O mestre disse não'
     case 'rejected':
+      if (notice.reason === 'ficha_recusada') return TEXTO_DA_FICHA_RECUSADA
       if (notice.reason === 'far') return 'Chegue mais perto para pegar'
       if (notice.reason === 'pending') return 'Seu pedido ainda espera o mestre'
       return 'Não dá para pegar isso agora'
     case 'give_rejected':
+      if (notice.reason === 'ficha_recusada') return TEXTO_DA_FICHA_RECUSADA
       // Ficou da F3 dos itens: só depois de um reenvio que também chegou cedo demais (`dar.devagar`).
       if (notice.reason === 'devagar') return ESPERE_E_TENTE_DE_NOVO
       return notice.reason === 'far' ? 'Chegue mais perto para dar' : 'Não dá para dar isso agora'
     case 'coins_rejected':
+      if (notice.reason === 'ficha_recusada') return TEXTO_DA_FICHA_RECUSADA
       if (notice.reason === 'devagar') return ESPERE_E_TENTE_DE_NOVO
       if (notice.reason === 'far') return 'Chegue mais perto para pagar'
       if (notice.reason === 'short') return 'A sua ficha ao lado dele não tem tantas moedas'

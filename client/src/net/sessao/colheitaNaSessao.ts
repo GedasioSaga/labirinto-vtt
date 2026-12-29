@@ -9,6 +9,7 @@ import { fraseDaColheita } from '../../regras/colheita/textos'
 import { vistaDaColheita } from '../../regras/colheita/vista'
 import type { ItemParaElas } from '../../regras/itemDoAcervoParaElas'
 import type { MapData, Prop, Token } from '../../types/map'
+import type { ComFichaRecusada } from '../protocolo/fichaRecusada'
 import type { ColheitaPlayerMessage, RecusaNaColheita } from '../protocoloDaColheita'
 import type { ContextoDosMinijogos } from './minijogosNaSessao'
 import type { HostScene, HostWorld } from './mundoDaSessao'
@@ -87,9 +88,9 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     // Fora do jogo (mesa, removido) morre calado: não há tela para o aviso.
     if (statusOf(playerId) !== 'playing') return { outbound: [] }
     const { propId } = msg
-    const recusa = (motivo: RecusaNaColheita): HostResult => {
+    const recusa = (motivo: RecusaNaColheita, recusada: ComFichaRecusada = {}): HostResult => {
       naTela.delete(playerId)
-      return reply(clientId, { type: 'colheita.recusado', propId, motivo })
+      return reply(clientId, { type: 'colheita.recusado', propId, motivo, ...recusada })
     }
     const achado = noObjeto(playerId, propId, world)
     if (typeof achado === 'string') return recusa(achado)
@@ -112,6 +113,7 @@ export function criarColheitaNaSessao(ctx: ContextoDaColheita): (clientId: strin
     return {
       outbound: [minha, ...(colhido === undefined ? [] : paraAsOutras(playerId, propId, dia, depois))],
       applyItems: { ...backgroundSceneId(scene, world), mochilas: [{ tokenId: token.id, mochila }], ...(colhido === undefined ? {} : { colhido }), ...autoriaDosItens(playerId) },
+      seNaoGravar: () => recusa('indisponivel', { fichaRecusada: true }).outbound,
       ...(levou.length === 0 ? {} : { colheitaFeita: { chave: `colheita:${propId}:${chave}`, texto: fraseDaColheita(prop, nome, levou) } }),
     }
   }

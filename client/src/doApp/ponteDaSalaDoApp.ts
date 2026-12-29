@@ -171,11 +171,13 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       // CASSINO: o prêmio entra no mapa já; o painel do mestre só o conta quando os rolos dela pararem, ou a última bola cair.
       const cena = change.sceneId ?? useAdventureStore.getState().activeSceneId
       const mostrarJa = (change.cassino?.noAr ?? []).map((puxada) => useCassinoDoMestreStore.getState().esconder(puxada, cena))
-      const gravou = applyItemsInScene(change)
-      if (!gravou) for (const mostrar of mostrarJa) mostrar()
+      if (!applyItemsInScene(change)) {
+        for (const mostrar of mostrarJa) mostrar()
+        return false
+      }
       // ITENS REFEITOS, E6b (decisão 9): o "Dar" do jogador na batalha recarrega o pente vazio de quem recebeu munição.
       useBatalhaStore.getState().recebeuNaLuta({ tokenIds: change.mochilas.map((mudanca) => mudanca.tokenId) }, { tipo: 'mestre' }, null)
-      return gravou
+      return true
     },
     // "Deixar ir": o token troca de cena fora do desfazer das duas (ver `transferToken`).
     // `tamanho`: o Desfazer de uma viagem devolve a ficha com o lado de antes.

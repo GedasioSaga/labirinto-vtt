@@ -100,7 +100,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
       applyItems: { ...ctx.backgroundSceneId(scene, world), ...entrega.change },
       seNaoGravar: () => {
         esquecer(playerId, pedido)
-        return [{ clientId, msg: { type: 'pin.buy.rejected', reason: 'unavailable' } }]
+        return [{ clientId, msg: { type: 'pin.buy.rejected', reason: 'unavailable', fichaRecusada: true } }]
       },
       avisoDaLoja: `${ctx.nomeDoJogador(playerId)} comprou ${item.nome} em ${pinMasterLabel(pin)}`,
     }
@@ -183,7 +183,7 @@ export function criarBalcaoNaSessao(ctx: ContextoDoBalcao) {
       },
       seNaoGravar: () => {
         esquecer(playerId, msg.pedido)
-        return [{ clientId, msg: { type: 'balcao.conversa', pinId: pin.id, recusa: 'mudou' } }]
+        return [{ clientId, msg: { type: 'balcao.conversa', pinId: pin.id, recusa: 'mudou', fichaRecusada: true } }]
       },
       avisoDaLoja: `${ctx.nomeDoJogador(playerId)} vendeu ${venda.nome} em ${pinMasterLabel(pin)} por ${precoEmBerries(venda.recebeu)}`,
     }

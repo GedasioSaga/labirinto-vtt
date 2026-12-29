@@ -41,6 +41,7 @@ import type { BatalhaDBTPlayerMessage } from '../protocoloDaBatalhaDBT'
 import type { TremPlayerMessage } from '../protocoloDoTrem'
 // Validadores básicos num lugar só (Fase 2 da arrumação): os mesmos que o jogador usa; os nomes de antes ficam por apelido.
 import { ehTextoAte as isBoundedString, isRecord } from '../../lib/fio/validar'
+import type { ComFichaRecusada } from './fichaRecusada'
 import type { CallReason, CampoDaTela } from './limitesDoProtocolo'
 import type { CenarioLidoMessage, LaserMessage, MyNotesSetMessage, PinReadMessage, SecretCheckAnswerMessage, TradeClosedResult } from './mensagensDoMestre'
 
@@ -526,8 +527,8 @@ export interface TradeOfferMessage {
   peco: { itens: CarriedItem[]; moedas: number }
 }
 
-/** A troca `offerId` acabou, e como. Só a quem ela foi oferecida. */
-export interface TradeClosedMessage {
+/** A troca `offerId` acabou, e como. Só a quem ela foi oferecida. `fichaRecusada` só com `unavailable`. */
+export interface TradeClosedMessage extends ComFichaRecusada {
   type: 'trade.closed'
   offerId: string
   result: TradeClosedResult
