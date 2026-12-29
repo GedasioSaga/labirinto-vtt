@@ -33,6 +33,8 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     stairs: somarItens(antiga.stairs, nova.stairs),
     pins: somarItens(antiga.pins, nova.pins),
     construcoes: somarItens(antiga.construcoes ?? new Map(), nova.construcoes ?? new Map()),
+    casas: somarItens(antiga.casas ?? new Map(), nova.casas ?? new Map()),
+    quintal: somarItens(antiga.quintal ?? new Map(), nova.quintal ?? new Map()),
   }
 }
 

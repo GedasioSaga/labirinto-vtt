@@ -1,0 +1,159 @@
+/**
+ * AS CASAS DO BAIRRO (P30), pela beira da rua: anda pelos dois lados de cada rua pondo casa por casa, então a frente fica
+ * na rua por construção. Puro.
+ */
+import type { BairroDoMapa, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
+import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
+import { BAIRRO, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
+import { andarAteBater } from './becos'
+import { cabe, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
+
+/** O teto de casas da cena inteira (a meta de desenho e de arquivo é medida com ele). */
+export const TETO_DE_CASAS = 3000
+/** No máximo 5% das casas podem ficar na segunda fila (as outras 95% dão para a rua). */
+const PARTE_DA_SEGUNDA_FILA = 0.045
+/** O maior modelo do repasse, que põe casa pequena nas falhas que as grandes deixaram. */
+const MODELO_DO_REPASSE = 3
+/** Quanto a frente pode recuar da rua, na ordem em que se tenta. */
+const RECUOS: readonly number[] = [0.2, 0.55, 0.9]
+
+/** Só deixa nascer casa numa parte do bairro (os lotes que voltam a ter casa). */
+export interface ZonaDoGesto {
+  readonly lotes: readonly LoteVazio[]
+  readonly aceita: (x: number, y: number) => boolean
+  readonly perto: (x: number, y: number) => boolean
+}
+
+export interface CasasNovas {
+  readonly casas: CasaLeve[]
+  readonly proximo: number
+  /** O teto da cena segurou o resto. */
+  readonly noTeto: boolean
+}
+
+type Sorteio = (k: number) => number
+
+/**
+ * Sorteia um modelo, alinha pela corda da frente, entorta um pouco; não coube, tenta um menor; nenhum coube, anda meia
+ * casa. As ruas largas escolhem primeiro, os becos por último.
+ */
+export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGesto | null = null): CasasNovas {
+  const { aperto, torto, tamanho, becos } = bairro.escolhas
+  const { semente } = bairro
+  const T = terrenoDoBairro(cena, bairro, cena.casas)
+  const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
+  const novas: CasaLeve[] = []
+  const vagas = TETO_DE_CASAS - cena.casas.length
+  let n = cena.proximo
+  const por = (x: number, y: number, giro: number, modelo: number): void => {
+    const casa: CasaLeve = [n, x, y, giro, modelo, sortearPintura(semente, x, y, MODELOS[modelo]), 0, bairro.id, 0]
+    n += 1
+    novas.push(casa)
+    guardarCasa(T, casa)
+  }
+
+  const tentarLote = (medida: MedidaDaLinha, meia: number, lado: number, s: number, A: Ponto, maior: number, q: Sorteio): number => {
+    const entorta = ((q(1) - 0.5) * 2 * torto * 6 * Math.PI) / 180
+    for (let m = maior; m >= 0; m -= 1) {
+      const [w, d] = MODELOS[m]
+      if (s + w > medida.total) continue
+      const Z = medida.em(s + w)
+      const a = Math.atan2(Z[1] - A[1], Z[0] - A[0])
+      const giro = Math.round((a + (lado > 0 ? Math.PI : 0) + entorta) * 1000) / 1000
+      for (const recuo of RECUOS) {
+        const f = meia + recuo + d / 2
+        const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
+        const y = curto((A[1] + Z[1]) / 2 + Math.cos(a) * lado * f)
+        if (zona !== null && !zona.aceita(x, y)) continue
+        if (!cabe(T, x, y, giro, m)) continue
+        por(x, y, giro, m)
+        return w
+      }
+    }
+    return 0
+  }
+
+  const andarPelaRua = (rua: RuaDaCena, lado: number, teto: number): void => {
+    const medida = medirLinha(rua.linha)
+    const meia = rua.largura / 2
+    const puxa = 1.7 - 1.35 * tamanho
+    let s = 0
+    while (s < medida.total - 3 && novas.length < vagas) {
+      const g = Math.round(s * 2)
+      const q: Sorteio = (k) => sorte(semente, rua.chave, lado, g, k)
+      const A = medida.em(s)
+      const B = medida.em(s + 2)
+      const a = Math.atan2(B[1] - A[1], B[0] - A[0])
+      const fx = (A[0] + B[0]) / 2 - Math.sin(a) * lado * (meia + 2)
+      const fy = (A[1] + B[1]) / 2 + Math.cos(a) * lado * (meia + 2)
+      if (naMalha(T.M, fx, fy) !== LIVRE || (zona !== null && !zona.perto(fx, fy))) {
+        s += 0.5
+        continue
+      }
+      const maior = Math.min(teto, Math.floor(q(0) ** puxa * MODELOS.length))
+      const passo = tentarLote(medida, meia, lado, s, A, maior, q)
+      s += passo > 0 ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
+    }
+  }
+
+  /** Sem becos, o miolo fundo recebe umas poucas casas de fundo, cada uma com a sua passagem até a rua. */
+  const segundaFila = (): void => {
+    const teto = Math.min(vagas - novas.length, Math.floor((cena.casas.filter((c) => c[BAIRRO] === bairro.id).length + novas.length) * PARTE_DA_SEGUNDA_FILA))
+    const { M } = T
+    const candidatos: [x: number, y: number, vez: number][] = []
+    for (let j = 6; j < M.A - 6; j += 5) {
+      for (let i = 6; i < M.L - 6; i += 5) {
+        if (M.m[j * M.L + i] === LIVRE) candidatos.push([M.x0 + i / 2, M.y0 + j / 2, sorte(semente, 51, i + M.x0 * 2, j + M.y0 * 2)])
+      }
+    }
+    candidatos.sort((a, b) => a[2] - b[2])
+    let postas = 0
+    for (const [x, y] of candidatos) {
+      if (postas >= teto) return
+      if (zona !== null && !zona.aceita(x, y)) continue
+      for (let k = 0; k < 12; k += 1) {
+        const a = (k / 12) * Math.PI * 2
+        const co = Math.cos(a)
+        const si = Math.sin(a)
+        const passagens = [-0.75, 0.75].map((v) => andarAteBater(M, x - si * v, y + co * v, co, si, 18))
+        if (passagens.some((p) => p.v !== RUA)) continue
+        const m = 2 + Math.floor(sorte(semente, 53, Math.round(x), Math.round(y)) * 4)
+        const giro = Math.round((a - Math.PI / 2) * 1000) / 1000
+        if (!cabe(T, x, y, giro, m, 1)) continue
+        por(curto(x), curto(y), giro, m)
+        varrerLinha(M, [[x, y], [passagens[0].x, passagens[0].y]], 1, riscar(M, RESERVADO))
+        postas += 1
+        break
+      }
+    }
+  }
+
+  const ruas = [...T.ruas].sort((a, b) => b.largura - a.largura || a.chave - b.chave)
+  for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1)
+  // Sem o repasse a fila apertada fica banguela.
+  if (aperto >= 0.5) for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELO_DO_REPASSE)
+  if (!becos) segundaFila()
+  // O lote que a caminhada pela rua não encheu recebe a casa do tamanho dele, no lugar exato.
+  for (const [x, y, giro, frente, fundo] of zona?.lotes ?? []) {
+    const modelo = MODELOS.findIndex(([w, d]) => w === frente && d === fundo)
+    if (modelo >= 0 && novas.length < vagas && cabe(T, x, y, giro, modelo)) por(x, y, giro, modelo)
+  }
+  return { casas: pintarSemRepetir(cena.casas, bairro, novas), proximo: n, noTeto: novas.length >= vagas }
+}
+
+/** A cor vem de um sorteio só dela; vizinha a até 2 casas da grade com o mesmo modelo nunca leva a mesma cor. */
+function pintarSemRepetir(jaEstavam: readonly CasaLeve[], bairro: BairroDoMapa, novas: readonly CasaLeve[]): CasaLeve[] {
+  const perto = new Blocos<{ readonly casa: CasaLeve; readonly P: Cantos }>(16)
+  const guardar = (casa: CasaLeve, P: Cantos): void => perto.por(caixaDosPontos(P, 1), { casa, P })
+  for (const c of jaEstavam) guardar(c, cantosDaCasa(c))
+  return novas.map((casa) => {
+    const P = cantosDaCasa(casa)
+    const usadas = new Set<number>()
+    for (const o of perto.perto(caixaDosPontos(P, 1))) if (o.casa[MODELO] === casa[MODELO] && retangulosSeTocam(P, o.P, 2)) usadas.add(o.casa[COR])
+    let cor = Math.floor(sorte(bairro.semente, 77, Math.round(casa[X] * 4), Math.round(casa[Y] * 4)) * TONS)
+    for (let t = 0; t < TONS && usadas.has(cor); t += 1) cor = (cor + 1) % TONS
+    const pronta: CasaLeve = [casa[0], casa[1], casa[2], casa[3], casa[4], casa[5], cor, casa[7], casa[8]]
+    guardar(pronta, P)
+    return pronta
+  })
+}

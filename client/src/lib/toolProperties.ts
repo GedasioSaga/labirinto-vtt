@@ -80,6 +80,8 @@ export type PropertyGroupId =
   | 'agua'
   /** Trilhos (28/12/2026): o que o PRÓXIMO arrasto faz, ou a linha escolhida (`TrilhosControls`). */
   | 'trilhos'
+  /** Bairro (P30): as escolhas do PRÓXIMO, ou o bairro e a casa escolhidos (`CartaoDoBairro`). */
+  | 'bairro'
   | 'poca'
   | 'gas'
   /** Pincel de zona (Cidade viva, B4): a zona da campanha que a PRÓXIMA pincelada põe nas salas (`ZonaControls`). */
@@ -99,7 +101,7 @@ export const PROPERTY_GROUP_IDS: readonly PropertyGroupId[] = [
   'lightControls', 'lightPreset', 'stairControls', 'stairSize', 'room',
   'layers', 'selection',
   'floorPiece', 'floorStyle', 'playerVisibility', 'concealZone', 'pin', 'pathStyle',
-  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'trilhos', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
+  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'trilhos', 'bairro', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
 ]
 
 /**
@@ -397,6 +399,7 @@ export function relevantPropertyGroups(
   // Água: idem — o próximo traço ou a água escolhida.
   if (activeTool === 'agua') groups.add('agua')
   if (activeTool === 'trilhos') groups.add('trilhos')
+  if (activeTool === 'bairro') groups.add('bairro')
   if (activeTool === 'poca') groups.add('poca')
   if (activeTool === 'gas') groups.add('gas')
   if (activeTool === 'zona') groups.add('zona')

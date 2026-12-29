@@ -1,5 +1,6 @@
 import type { Conveyor, ConveyorDirection, MapData, Region, RegionPoint, Token } from '../types/map'
 import { cabinDestinations, cabinTransfers, type CabinTransfer } from './cabins'
+import { comAsCasasDeParede } from '../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { moveCrossesWall } from './collision'
 import { pointInRing, signedArea } from './floorContour'
@@ -172,7 +173,7 @@ function conveyedPosition(
   radii: OwnerVisionRadii,
 ): RegionPoint {
   const { dx, dy } = DIRECTION_VECTOR[belt.conveyor.direction]
-  const paredes = paredesComVaoDasPortas(map.walls)
+  const paredes = comAsCasasDeParede(paredesComVaoDasPortas(map.walls), map, pisoDe(token), token)
   let at: RegionPoint = { x: token.x, y: token.y }
   for (let step = 0; step < belt.conveyor.stepCells; step += 1) {
     const next = { x: at.x + dx * map.grid, y: at.y + dy * map.grid }

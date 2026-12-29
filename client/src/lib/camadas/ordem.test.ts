@@ -55,6 +55,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   // 22/12/2026 (itens 1, 2, 6 e 7): as sombras no chão e as bordas vivas, embaixo de carimbo, parede e móvel.
   ['sombrasDoChao', []],
   ['bordasDoMapa', ['terreno']],
+  // 28/12/2026: a cidade de casas leves, em dois andares.
+  ['cidadeQuintal', ['terreno']],
   ['carimbos', ['terreno']],
   ['wallsGraphics', ['paredes', 'portas']],
   ['doorsGraphics', ['portas']],
@@ -78,6 +80,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['genteDaVida', []],
   // 28/12/2026: os vagões do trem, faixa fixa.
   ['trensDoMapa', []],
+  ['cidadeTelhados', ['telhados']],
   ['copasDoMapa', ['terreno']],
   ['gradeDaBatalha', []],
   ['nomesDosLugaresContainer', ['salas']],
@@ -142,6 +145,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 28/12/2026: os trilhos, com a máscara do conhecido.
   ['trilhosMask', ['terreno']],
   ['trilhosContainer', ['terreno']],
+  ['cidadeQuintalMask', ['terreno']],
+  ['cidadeQuintal', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, com a máscara do conhecido.
   ['claroDasJanelasMask', ['chao']],
   ['claroDasJanelas', ['chao']],
@@ -206,6 +211,7 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // CONSTRUÇÕES (12/11/2026, `dff4162e`): a torre vista sai inteira e lembrada ACIMA da névoa, como o telhado. Fixa.
   ['construcoes', []],
   ['farLights', ['iluminacao']],
+  ['cidadeTelhados', ['telhados']],
   ['roofCut', ['telhados']],
   ['roofs', ['telhados']],
   ['peekedRoofs', ['telhados']],
@@ -260,7 +266,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')
@@ -300,10 +306,10 @@ describe('ordemDeRender', () => {
     ])
     expect(ordem.filter(([id]) => id !== 'tokensContainer')).toEqual(EDITOR_HOJE.filter(([id]) => id !== 'tokensContainer'))
 
-    // Terreno acima de Escadas: as 7 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
+    // Terreno acima de Escadas: as 8 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
     const terreno = pares(ordemDeRender(modelo(moverPara('terreno', 'escadas')), FAIXAS_EDITOR)).map(([id]) => id)
     const depoisDaEscada = terreno.indexOf('secretStairsGraphics')
-    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 8)).toEqual(['secretStairsGraphics', 'texturas', 'relevoContainer', 'trilhosDoMapa', 'bordasDoMapa', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
+    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 9)).toEqual(['secretStairsGraphics', 'texturas', 'relevoContainer', 'trilhosDoMapa', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
   })
 
   it('na troca de duas vizinhas, a de cima na lista é a que mudou; faixa dividida (linhas, paredes) se separa', () => {

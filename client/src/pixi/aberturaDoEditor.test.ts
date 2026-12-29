@@ -28,6 +28,11 @@ describe('preaquecer o contorno do chão ao abrir', () => {
     // A pintura recebe o objeto guardado (cache da F5 pela lista), sem recalcular.
     expect(buildFloorOutline(map.floor, { step: map.floorStyle.sampleStep, clip: mapFloorClip(map) })).toBe(guardado)
     expect(guardado.length).toBeGreaterThan(0)
+    // A rua com material é do terreno, que conta no worker: contornada aqui também, a cidade cheia parava a página por segundos.
+    calculo.mockClear()
+    const rua: MapData['floor'][number] = { id: 'rua', op: 'add', modifiers: {}, material: 'calcamento', shape: { kind: 'corridor', points: [{ x: 0, y: 0, width: 64 }, { x: 640, y: 0, width: 64 }] } }
+    await preaquecerContornoDoChao(() => ({ ...map, floor: [...map.floor, rua] }))
+    expect(calculo.mock.calls[0][0].map((p) => p.id)).toEqual(map.floor.map((p) => p.id))
   })
 
   it('calcula numa tarefa nova (setTimeout), não na de quem chamou', async () => {

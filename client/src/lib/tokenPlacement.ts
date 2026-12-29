@@ -54,6 +54,8 @@ export function wallClearanceForScale(cameraScale: number): number {
 }
 
 export interface TokenSpawnOptions {
+  /** Ponto que não serve mesmo longe de parede (dentro de uma casa do bairro). */
+  recusa?: (point: Point) => boolean
   /** Raio do disco do token em px de mundo — use `tokenRadiusFor`. */
   radius: number
   /** Folga até a linha da parede em px de mundo — use `wallClearanceForScale`. */
@@ -166,7 +168,7 @@ export function findTokenSpawn(preferred: Point, walls: readonly Wall[], options
   const clearance = options.clearance ?? wallClearanceForScale(1)
   const minDistance = options.radius + clearance
   const ocupadas = options.ocupadas ?? []
-  const livre = (point: Point) => fitsAt(point, walls, minDistance) && longeDasFichas(point, ocupadas, options.radius)
+  const livre = (point: Point) => fitsAt(point, walls, minDistance) && longeDasFichas(point, ocupadas, options.radius) && options.recusa?.(point) !== true
   if (options.casa !== undefined && options.casa > 0) {
     const naCasa = procurarCasaLivre(preferred, walls, options.casa, livre)
     if (naCasa !== null) return naCasa

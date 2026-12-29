@@ -40,6 +40,7 @@ import { drawParedesTortas } from '../drawAlinhamento'
 import type { criarDesenhoDoBarranco } from '../drawBarranco'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
+import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
 import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import { haGuardaNoMapa } from '../drawNpcWatch'
@@ -121,6 +122,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly straightenGhostGraphics: Graphics
   readonly bordasNoEditor: Pick<BordasNoEditor, 'camada'>
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
+  readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
@@ -452,8 +454,10 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   // `renderable`, não `visible`: o `visible` dessas camadas é da montagem em
   // fatias da troca de cena, e os dois não podem brigar.
   const aplicarOlhoDoTerreno = () => {
-    const mostra = contextoDeCamadas(ctx.sceneState().map).mestreVe('terreno')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    const camadas = contextoDeCamadas(ctx.sceneState().map)
+    const mostra = camadas.mestreVe('terreno')
+    ctx.cidadeNoMapa.telhados.renderable = camadas.mestreVe('telhados')
+    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

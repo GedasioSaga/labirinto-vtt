@@ -2,6 +2,7 @@ import type { MapData, Token } from '../../types/map'
 import type { VidaDaFicha } from '../../types/mapa/vida'
 import { watchConePolygon } from '../npcWatch'
 import { chaoQueLimita } from '../offFloor'
+import { casasDoMapa, type CidadeDePe } from '../../regras/cidade/paredes'
 import { mapaComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { type Segment, visionSegments } from '../visibility'
@@ -33,6 +34,7 @@ export interface ConeDaFicha {
 interface SegmentosDoPiso {
   readonly floor: unknown
   readonly props: MapData['props']
+  readonly casas: CidadeDePe | null
   readonly segmentos: readonly Segment[]
 }
 
@@ -48,9 +50,10 @@ export function segmentosDoPiso(map: MapData, piso: number): readonly Segment[] 
   }
   const floor = chaoQueLimita(map)
   const antes = porPiso.get(piso)
-  if (antes !== undefined && antes.floor === floor && antes.props === map.props) return antes.segmentos
+  const casas = casasDoMapa(map)
+  if (antes !== undefined && antes.floor === floor && antes.props === map.props && antes.casas === casas) return antes.segmentos
   const segmentos = visionSegments(mapaComVaoDasPortas(mapaDoPiso(map, piso)))
-  porPiso.set(piso, { floor, props: map.props, segmentos })
+  porPiso.set(piso, { floor, props: map.props, casas, segmentos })
   return segmentos
 }
 
