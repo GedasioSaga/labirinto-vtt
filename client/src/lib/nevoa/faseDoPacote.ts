@@ -136,6 +136,8 @@ export function faseDoPacote(ctx: {
    * pelo barranco, que se juntam em formas depois do corte do mapa (`zonaComoChao.ts`).
    */
   const moraEscondido = (p: RegionPoint): boolean => inSecretRoom(p) || inConcealZone(p)
+  /** O ponto que ele conhece, dentro do mapa e fora de lugar escondido: o da poça, do gás e da plataforma, que o corte da borda deixa inteiros. */
+  const conheceNoMapa = (p: RegionPoint): boolean => !inHiddenPlace(p) && !escondidoSemASalaSecreta(p) && isPointKnown(p)
   /** O telhado, fechado ou aberto para ele, é conhecido PELO CONTORNO, nunca pelo interior. Ver `contourSamples`. */
   const conheceOContorno = (points: readonly RegionPoint[]): boolean => {
     const contour = contourSamples([...points])
@@ -289,16 +291,16 @@ export function faseDoPacote(ctx: {
       (c) => !inHiddenPlace(c) && carimboConhecido(c),
     ),
     // POÇAS (14/12/2026, `pocasParaJogador`): a que ele conhece, fora de lugar escondido, inteira e só o desenho; segue o olho do Chão.
-    pocas: camadas.jogadorVe('chao') ? pocasParaJogador(map.pocas, (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
+    pocas: camadas.jogadorVe('chao') ? pocasParaJogador(map.pocas, conheceNoMapa) : undefined,
     // GÁS PINTADO (15/12/2026, `gasParaJogador`): só a casa do andar do grupo que ele conhece, fora de lugar escondido
     // e de sala secreta; sem resposta pronta nem o gás oculto. Sempre presente, para nunca vir pelo `...map`.
     // O RALO QUE SUGA (21/12/2026, `regras/ralo.ts`): só o gás que vale. Os ralos e as salas vêm do `mapaDoMestre`,
     // nunca do mapa cortado: o ralo na zona oculta (ou secreto) também suga para ela, como a comporta seca o rio.
-    gas: camadas.jogadorVe('chao') ? gasParaJogador(gasSugado(map.gas, mapaDoMestre.props, mapaDoMestre.regions), pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !inHiddenPlace(p) && isPointKnown(p)) : undefined,
+    gas: camadas.jogadorVe('chao') ? gasParaJogador(gasSugado(map.gas, mapaDoMestre.props, mapaDoMestre.regions), pisoDoGrupo(mapaInteiro, viewers, loans), conheceNoMapa) : undefined,
     // PLATAFORMAS (mecânica 3b, `plataformasParaJogador`): a do piso do grupo, ou o vão dela, com o meio conhecido e
     // fora de lugar escondido e de zona oculta; sem paradas nem id do mestre. A lista do mestre fica (`CHAVES_DO_RECORTE`).
     plataformasVistas: camadas.jogadorVe('chao')
-      ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && !inHiddenPlace(p) && isPointKnown(p), Date.now())
+      ? plataformasParaJogador(map.plataformas, pisoDoGrupo(mapaInteiro, viewers, loans), (p) => !moraEscondido(p) && conheceNoMapa(p), Date.now())
       : undefined,
     // BORDAS VIVAS (22/12/2026, itens 8 e 9): entram depois, em `fogFilter.ts` (`bordasParaJogador`), que já sabe que
     // texturas são dele. Aqui, sempre ausente, para nunca virem pelo `...map`: a semente, a beira e o pé da parede são do mestre.

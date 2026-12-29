@@ -65,6 +65,8 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
   return { ...salas, soltaLaDentro, daSalaSecreta, dentroDaSecreta, portaNaSecreta }
 }
 
+export type SalasFechadas = ReturnType<typeof salasFechadasPara>
+
 /**
  * As paredes de um piso com a sala secreta fechada como está na tela dela: fora, menos o disfarce da borda e o lado em que ela
  * esbarrou. É a conta do recorte para as paredes, e serve ao que o mestre responde a ela sem ser o recorte: a parada da bala, o
@@ -130,6 +132,15 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
  */
 export function comoElaConhece(doMestre: MapData, piso: number, abriu: OQueAbriuParaEla = {}): MapData {
   const mapaInteiro = mapaAteABorda(doMestre)
+  const { map, igual } = pisoComoElaConhece(mapaInteiro, piso, abriu)
+  return igual ? mapaInteiro : map
+}
+
+/**
+ * A conta de cima sem o corte da borda, com as salas que seguem fechadas para ela. `igual`: nada está escondido neste piso. É dela
+ * que saem as paredes do lado de fora do mapa que fazem sombra na luz de lá (`clarosDeFora.ts`).
+ */
+export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { map: MapData; salas: SalasFechadas; igual: boolean } {
   const doPiso = comCamadaApagadaOcultaDoJogador(comParedesDaImagem(mapaDoPiso(mapaInteiro, piso)))
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
   const semZona = zonas.zones.length === 0
@@ -140,5 +151,5 @@ export function comoElaConhece(doMestre: MapData, piso: number, abriu: OQueAbriu
   const props = map.props.filter((p) => !objetoTapaVisao(p) || (camadas.jogadorVeItem('objeto', p) && !propSamplePoints(p).some(salas.inSecretRoom)))
   const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
   const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos
-  return igual ? mapaInteiro : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }) }
+  return { map: igual ? map : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }) }, salas, igual }
 }

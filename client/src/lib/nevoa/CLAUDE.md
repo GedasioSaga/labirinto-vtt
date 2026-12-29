@@ -99,7 +99,8 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `mapaAteABorda.ts` (29/12/2026): o mapa e a memória da planta até a borda, cada lista guardada pela referência; nada do lado de fora = o MESMO mapa. `pecasNaBorda.ts` diz como cada tipo é cortado: ficha,
   pino, luz, papel e selo pelo centro; parede, sala, desenho e linha no lugar exato; objeto e Chão inteiros se encostam no mapa (a tela dela corta). O que sai ponto a ponto do que ela conhece
   (água, gás, penhasco…) tem o lado de fora como lugar escondido, em `faseDosComodos.ts`; os trilhos, `trilhosAteABorda` (`trilhosParaJogador.ts`).
-- `clarosDeFora.ts` (29/12/2026): a luz parada do lado de fora só abre visão no escuro; a fonte não vai.
+  Além da borda seguem com a ficha dela quem vai no carro, pela mão e no mesmo vagão (`comQuemVaiAlemDaBorda`, `quemVaiJunto.ts`). O passo de volta anda no `mapaDoPasso`, sem nada do que está do lado de fora.
+- `clarosDeFora.ts` (29/12/2026): a luz parada do lado de fora só abre visão no escuro; a fonte não vai. Entra só a que ela receberia, com a sombra das paredes que ela conhece (`pisoComoElaConhece`); quem mede é `lib/darkness.ts` (`DarkLight.deFora`).
 - `zonaComoChao.ts`: o mapa do recorte sem o que mora na zona oculta (parede, chão, Sala, desenho, terreno, objeto, ficha
   do mestre) e a memória da planta com o mesmo corte. Roda uma vez, antes das fases, e só com zona ativa.
 - `moraNaZona.ts` (27/12/2026): a régua do que MORA na zona (`reguaDaZona`), a mesma para o recorte (`zonaComoChao.ts`) e

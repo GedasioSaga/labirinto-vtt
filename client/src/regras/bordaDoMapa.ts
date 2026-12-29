@@ -90,6 +90,36 @@ export function trechoNaBorda(borda: BordaDoMapa, trecho: Trecho): Trecho | null
   return { x1: a.x, y1: a.y, x2: b.x, y2: b.y }
 }
 
+/** Cada peça que é um trecho, até a borda: é o que segura quem entra no mapa vindo do lado de fora. Nada cortado: a mesma lista. */
+export function trechosNaBorda<T extends Trecho>(borda: BordaDoMapa, lista: T[]): T[]
+export function trechosNaBorda<T extends Trecho>(borda: BordaDoMapa, lista: readonly T[]): readonly T[]
+export function trechosNaBorda<T extends Trecho>(borda: BordaDoMapa, lista: readonly T[]): readonly T[] {
+  const saida = lista.flatMap((peca): T[] => {
+    const trecho = trechoNaBorda(borda, peca)
+    if (trecho === null) return []
+    return trecho === peca ? [peca] : [{ ...peca, x1: trecho.x1, y1: trecho.y1, x2: trecho.x2, y2: trecho.y2 }]
+  })
+  return saida.length === lista.length && saida.every((peca, i) => peca === lista[i]) ? lista : saida
+}
+
+/** O que `trechoNaBorda` deixa: os pedaços do trecho que estão do lado de fora. Inteiro fora: ele mesmo. */
+export function trechosForaDaBorda(borda: BordaDoMapa, trecho: Trecho): Trecho[] {
+  const dentro = trechoNaBorda(borda, trecho)
+  if (dentro === null) return [trecho]
+  if (dentro === trecho) return []
+  const { x1, y1, x2, y2 } = trecho
+  return [
+    { x1, y1, x2: dentro.x1, y2: dentro.y1 },
+    { x1: dentro.x2, y1: dentro.y2, x2, y2 },
+  ].filter((pedaco) => Math.hypot(pedaco.x2 - pedaco.x1, pedaco.y2 - pedaco.y1) > EPS)
+}
+
+/** O trecho corre em cima de um lado do mapa, a no máximo `folga` px dele. */
+export function renteABorda({ largura, altura }: BordaDoMapa, { x1, y1, x2, y2 }: Trecho, folga = 1): boolean {
+  const rente = (a: number, b: number, lado: number): boolean => Math.abs(a - lado) <= folga && Math.abs(b - lado) <= folga
+  return rente(x1, x2, 0) || rente(x1, x2, largura) || rente(y1, y2, 0) || rente(y1, y2, altura)
+}
+
 const mesmoPonto = (a: RegionPoint, b: RegionPoint): boolean => a.x === b.x && a.y === b.y
 
 /** Os pedaços de uma linha aberta que estão no mapa, na ordem dela. Inteira dentro: uma lista com a própria linha. */

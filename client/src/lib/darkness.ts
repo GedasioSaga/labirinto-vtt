@@ -1,3 +1,4 @@
+import { anelNaBorda, type BordaDoMapa, renteABorda } from '../regras/bordaDoMapa'
 import { areaDaLuz, noEixoDoCone } from '../regras/luz/formaDaLuz'
 import type { Light, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
@@ -60,8 +61,11 @@ export interface DarkLight {
   capped?: boolean
   /** O cone da luz (`regras/luz/formaDaLuz.ts`): só o que ele acende soma. Ausente = redonda. */
   forma?: Light['forma']
-  /** A área clara já medida: a luz fora do mapa, aparada na borda dele (`nevoa/clarosDeFora.ts`). Ausente = medida aqui. */
-  area?: RegionPoint[]
+  /**
+   * A luz do lado de fora do mapa (`nevoa/clarosDeFora.ts`): os obstáculos de lá, que quem olha não tem, e a borda em que o claro
+   * dela é aparado. Do lado de dentro seguram as mesmas paredes de quem olha. Ausente = a luz do mapa.
+   */
+  deFora?: { readonly borda: BordaDoMapa; readonly trechos: readonly Segment[] }
 }
 
 export interface Darkness {
@@ -301,6 +305,16 @@ function ringInside(inner: Boxed, outer: Boxed): boolean {
   return pointInRing(inner.ring[0], outer.ring)
 }
 
+/** O que a luz clareia entre as paredes de quem olha. A de fora do mapa também para nas de lá, e o claro dela acaba na borda. */
+function claroDaLuz(light: DarkLight, segments: Segment[]): RegionPoint[] {
+  const center = { x: light.x, y: light.y }
+  const { deFora } = light
+  if (deFora === undefined) return areaDaLuz(light, computeVisibility(center, segments, light.radius, 'luz'))
+  // O contorno que o corte do mapa fechou em cima da borda não existe para quem vem de lá; a parede de verdade está em `trechos`.
+  const obstaculos = [...segments.filter((s) => !renteABorda(deFora.borda, s)), ...deFora.trechos]
+  return anelNaBorda(deFora.borda, areaDaLuz(light, computeVisibility(center, obstaculos, light.radius, 'luz')))
+}
+
 /**
  * O claro de cada luz que a ficha em `origin` vê, mesmo além do raio dela.
  * `ceiling` corta a linha de visão nesta distância: nenhum anel passa dela.
@@ -325,7 +339,7 @@ function litRings(
   for (const light of lights) {
     if (!overlaps(lightBox(light), far)) continue
     const center = { x: light.x, y: light.y }
-    const litArea = boxed(tidy(light.area ?? areaDaLuz(light, computeVisibility(center, segments, light.radius, 'luz'))))
+    const litArea = boxed(tidy(claroDaLuz(light, segments)))
     if (litArea.ring.length < 3 || !overlaps(litArea, far)) continue
     // À NOITE, na rua (longe de sala escura e de véu), o claro que cabe INTEIRO na linha de visão é ele mesmo: sem sementes.
     const openAir = darkness.noite === true && !darkness.sceneDark && ![...rooms, ...veils].some((r) => overlaps(r, litArea))

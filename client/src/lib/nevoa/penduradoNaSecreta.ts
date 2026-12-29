@@ -13,7 +13,7 @@
  */
 import type { MapData, Prop, Wall } from '../../types/map'
 import { PENDURADAS } from '../../regras/interior/regua/moveis'
-import { ladoDaFrenteNaParede, type ParedeQueSegura, paredesQueSeguram } from '../faixasDaParede'
+import { ladoDaFrenteNaParede, type ParedeQueSegura, paredesQueSeguram, presoNaParede } from '../faixasDaParede'
 import { type BoxedRing, inAnyRing } from './caixas'
 
 /** Alguém virou a peça: a frente dela diz o lado. */
@@ -27,6 +27,17 @@ export function penduradoNaSecreta(walls: readonly Wall[], grid: number, salas: 
     (perto ??= paredesQueSeguram(walls, grid).filter((w) => salas.some((s) => w.minX <= s.maxX && w.maxX >= s.minX && w.minY <= s.maxY && w.maxY >= s.minY)))
   const ehDaSala = (prop: Prop): boolean => (virada(prop) || inAnyRing(salas, prop)) && ladoDaFrenteNaParede(prop, paredesDasSalas()).some((p) => inAnyRing(salas, p))
   return (prop) => prop.mobilia !== undefined && PENDURADAS.has(prop.mobilia) && ehDaSala(prop)
+}
+
+/**
+ * Os objetos sem os que estão presos SÓ em paredes de camada que ela não vê (`escondida`): eles moram na camada da parede, e somem
+ * com ela. Preso também numa que ela vê, fica. Nenhum = a mesma lista.
+ */
+export function semOsDaParedeEscondida(props: MapData['props'], walls: readonly Wall[], grid: number, escondida: (w: Wall) => boolean): MapData['props'] {
+  const seguramEscondidas = paredesQueSeguram(walls.filter(escondida), grid)
+  if (seguramEscondidas.length === 0) return props
+  const seguramVistas = paredesQueSeguram(walls.filter((w) => !escondida(w)), grid)
+  return props.filter((p) => !presoNaParede(p, seguramEscondidas) || presoNaParede(p, seguramVistas))
 }
 
 /** Os objetos sem os pendurados do lado de dentro das `salas`. Nenhum = a mesma lista. */

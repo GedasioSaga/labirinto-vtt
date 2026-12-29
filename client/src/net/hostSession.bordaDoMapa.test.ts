@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { documentoNovo } from '../documentos/biblioteca'
+import { planejarCaminhada } from '../lib/cliqueParaAndar'
 import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { decodeExploration } from '../lib/exploration'
 import { pointInRing } from '../lib/floorContour'
@@ -13,8 +14,9 @@ import { arrivalSpot } from '../lib/pinTravel'
 import { MINIGAME_BOLHA_PADRAO } from '../minigames/bolha/tipos'
 import { ESCOLHAS_PADRAO } from '../regras/cidade/gestos'
 import { posicionar } from '../regras/ferrovia/composicao'
-import { comAParteAVista, type TremNaCena } from '../regras/ferrovia/naCena'
+import { comAParteAVista, tremDoMapa, type TremNaCena } from '../regras/ferrovia/naCena'
 import { percursoDoTrem } from '../regras/ferrovia/percurso'
+import { lugarNoMapa } from '../regras/ferrovia/quemVai'
 import { bytesDe, gravarBits, porBit } from '../regras/gas'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import type { MapData, Prop, RegionPoint, Token, Wall } from '../types/map'
@@ -65,6 +67,7 @@ const ISCAS: Readonly<Record<string, Isca>> = {
   água: (_, x) => ({ aguas: [{ id: 'lago', tipo: 'lago', reto: true, cor: '#2f7f8f', pontos: caixa(x - 90, 250, x + 90, 400) }] }),
   poça: (_, x) => ({ pocas: [{ id: 'poca', x, y: 325, raio: 1, liquido: 'sangue' }] }),
   gás: (_, x) => ({ gas: gasNasCasas([[Math.floor(x / G), 6], [Math.floor(x / G), 7]]) }),
+  plataforma: (_, x) => ({ plataformas: [{ id: 'elevador', x: x - 50, y: 275, largura: 100, altura: 100, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'madeira' }] }),
   fogo: (_, x) => ({ carimbos: [{ id: 'fogo', tipo: 'fogueira', x, y: 325, tamanho: 60, giro: 0 }] }),
   papel: (_, x) => ({ documentos: [{ id: 'papel', docId: CARTA.id, lugar: { tipo: 'ponto', x, y: 325 }, depois: 'fica' }] }),
   'selo de jogo': (_, x) => ({ desafios: [{ id: 'selo', nome: 'Emboscada', lugar: { tipo: 'ponto', x, y: 325 }, minigame: MINIGAME_BOLHA_PADRAO }] }),
@@ -91,7 +94,7 @@ const ISCAS: Readonly<Record<string, Isca>> = {
   }),
 }
 /** Na imagem estes saem cortados pelo papel, que tem o tamanho do mapa: o que passa dele não é pintado. */
-const CORTADOS_PELO_PAPEL = ['aguas', 'pocas', 'gas', 'trilhos', 'neblinaPintada', 'penhascos', 'abismos', 'texturas'] as const
+const CORTADOS_PELO_PAPEL = ['aguas', 'pocas', 'gas', 'plataformas', 'trilhos', 'neblinaPintada', 'penhascos', 'abismos', 'texturas'] as const
 
 interface Jeito {
   mapa: (m: MapData) => MapData
@@ -99,6 +102,9 @@ interface Jeito {
 }
 const noPrimeiroAndar = <T extends object>(lista: readonly T[] | undefined): (T & { piso: number })[] | undefined => lista?.map((peca) => ({ ...peca, piso: 1 }))
 const PASSARELA: MapData['floor'][number] = { id: 'passarela', shape: { kind: 'rect', cx: 825, cy: 325, w: 200, h: 200 }, op: 'add', modifiers: {}, piso: 1 }
+const zona = (pontos: RegionPoint[], unveiledCells?: string[]): MapData['concealZones'] => [{ id: 'zona', name: 'Zona', points: pontos, revealed: false, ...(unveiledCells === undefined ? {} : { unveiledCells }) }]
+/** O pincel de revelar de x 900 a 1200 e y 250 a 400, em células de 10 px. */
+const PINTADAS = Array.from({ length: 30 * 15 }, (_, i) => `${90 + (i % 30)},${25 + Math.floor(i / 30)}`)
 /** Tudo o que a jogadora pode ter por cima da mesma cena. */
 const JEITOS: Readonly<Record<string, Jeito>> = {
   'na névoa': { mapa: (m) => m },
@@ -110,6 +116,7 @@ const JEITOS: Readonly<Record<string, Jeito>> = {
       ...Object.fromEntries((['tokens', 'pins', 'walls', 'props', 'drawings', 'lights', 'regions', 'aguas', 'pocas', 'carimbos', 'documentos', 'desafios', 'marcas', 'markers', 'lines', 'stairs', 'trilhos', 'floor', 'texturas', 'penhascos', 'abismos'] as const).map((lista) => [lista, noPrimeiroAndar(m[lista])])),
     }),
   },
+  'com o pincel de revelar passando da borda': { mapa: (m) => ({ ...m, concealZones: zona(caixa(900, 250, 1300, 400), PINTADAS) }) },
   'vista de cima': { mapa: (m) => ({ ...m, floor: [...m.floor, PASSARELA], tokens: m.tokens.map((t) => (t.id === 'ana' ? { ...t, piso: 1 } : t)) }) },
 }
 
@@ -134,18 +141,19 @@ function abrirMesa(inicio: MapData | HostWorld, extra: Partial<Parameters<typeof
   }
   guarda(s.handleMessage('tv', { type: 'join', code: CODIGO, name: 'Mesa', role: 'table', tableKey: CHAVE_DA_TV }, inicio))
   s.setTableScene('m')
-  const telaDe = (quem: string): MapData => {
+  const ultimaDe = (quem: string) => {
     const tela = fio.flatMap(({ para, msg }) => (para === quem && msg.type === 'snapshot' ? [msg] : [])).at(-1)
     if (tela === undefined) throw new Error(`esperava a tela de ${quem}`)
-    return tela.map
+    return tela
   }
-  const visaoDe = (quem: string): RegionPoint[][] => fio.flatMap(({ para, msg }) => (para === quem && msg.type === 'snapshot' ? [msg.vision] : [])).at(-1) ?? []
+  const telaDe = (quem: string): MapData => ultimaDe(quem).map
+  const visaoDe = (quem: string): RegionPoint[][] => ultimaDe(quem).vision
   const pede = (msg: Record<string, unknown>, mundo: MapData | HostWorld): HostResult => {
     const r = s.handleMessage('ana', msg, mundo)
     guarda(r)
     return r
   }
-  return { s, fio, guarda, jogadoras, telaDe, visaoDe, pede, fichasDe: (quem: string): string[] => telaDe(quem).tokens.map((t) => t.id).sort() }
+  return { s, fio, guarda, jogadoras, ultimaDe, telaDe, visaoDe, pede, fichasDe: (quem: string): string[] => telaDe(quem).tokens.map((t) => t.id).sort() }
 }
 
 /** Tudo o que sai para as jogadoras e para a TV: a entrada, a Ana andando pela beira e o som das salas. */
@@ -181,6 +189,7 @@ describe('o mapa acaba na borda', () => {
     for (const [jeito, { mapa, planta }] of Object.entries(JEITOS)) {
       const vazio = mapaVazio()
       const sem = fioDaMesa(mapa(vazio), { planta })
+      expect(ateOnde(sem), jeito).toBeLessThanOrEqual(BORDA + 1)
       for (const [familia, isca] of Object.entries(ISCAS)) {
         const com = fioDaMesa(mapa({ ...vazio, ...isca(vazio, BORDA + 125) }), { planta })
         com.forEach((o, i) => expect(o, `${familia}, ${jeito}: mensagem ${i}`).toEqual(sem[i]))
@@ -189,6 +198,26 @@ describe('o mapa acaba na borda', () => {
         if (jeito === 'na névoa') expect(fioDaMesa(mapa({ ...vazio, ...isca(vazio, BORDA - 125) })), `${familia} do lado de dentro`).not.toEqual(sem)
       }
     }
+
+    // No escuro: a luz que a jogadora não recebe não clareia, e a que vem de fora só faz a sombra do que está na tela dela.
+    const POSTE: MapData['lights'][number] = { id: 'poste', x: BORDA + 60, y: 325, radius: 200, color: '#ffcc66', intensity: 1 }
+    const cofre = buildRoomFromDraft('cofre', ['c1', 'c2', 'c3', 'c4'], { x: 850, y: 250 }, { x: 920, y: 400 })
+    const muro = [parede('muro', 950, 250, 950, 400)]
+    const comPoste = { lights: [POSTE] }
+    const braseiro = { carimbos: [{ id: 'fogo', tipo: 'fenda-em-brasa', x: BORDA + 20, y: 325, tamanho: 60, giro: 0 }] } satisfies Partial<MapData>
+    const semAsParedes = { ...comPoste, versaoDasCamadas: 2, ocultasDoJogador: ['paredes'] } satisfies Partial<MapData>
+    const iguais: Readonly<Record<string, readonly [Partial<MapData>, Partial<MapData>]>> = {
+      'fogueira em zona oculta': [{ props: [objeto('fogueira', 'fogueira', 700, 500)], concealZones: zona(caixa(640, 440, 760, 560)) }, { concealZones: zona(caixa(640, 440, 760, 560)) }],
+      'poste de fora em zona oculta': [{ ...comPoste, concealZones: zona(caixa(1020, 280, 1100, 370)) }, { concealZones: zona(caixa(1020, 280, 1100, 370)) }],
+      'fogueira de fora em zona oculta': [{ props: [objeto('fogueira', 'fogueira', BORDA + 60, 325)], concealZones: zona(caixa(1010, 270, 1110, 380)) }, { concealZones: zona(caixa(1010, 270, 1110, 380)) }],
+      'carimbo de fogo de fora em zona oculta': [{ ...braseiro, concealZones: zona(caixa(1005, 270, 1110, 380)) }, { concealZones: zona(caixa(1005, 270, 1110, 380)) }],
+      'sala secreta fechada na frente do poste': [{ ...comPoste, regions: [{ ...cofre.region, secret: true }], walls: cofre.walls }, comPoste],
+      'parede em zona oculta na frente do poste': [{ ...comPoste, walls: muro, concealZones: zona(caixa(930, 240, 970, 410)) }, { ...comPoste, concealZones: zona(caixa(930, 240, 970, 410)) }],
+      'parede de camada escondida na frente do poste': [{ ...semAsParedes, walls: muro }, semAsParedes],
+      'muro de fora entre o poste e o mapa': [{ ...comPoste, walls: [parede('muro', 1030, 50, 1030, 600)] }, {}],
+    }
+    for (const [caso, [com, sem]] of Object.entries(iguais)) expect(fioDaMesa(mapaVazio({ dark: true, ...com })), `${caso}, no escuro`).toEqual(fioDaMesa(mapaVazio({ dark: true, ...sem })))
+    for (const luz of [comPoste, braseiro]) expect(fioDaMesa(mapaVazio({ dark: true, ...luz }))).not.toEqual(fioDaMesa(mapaVazio({ dark: true })))
 
     // A imagem para os jogadores.
     const imagem = (map: MapData): Partial<MapData> => ({ ...mapForImageExport(map, { grid: true, masterOnly: false }), ...Object.fromEntries(CORTADOS_PELO_PAPEL.map((lista) => [lista, undefined])) })
@@ -253,12 +282,20 @@ describe('o mapa acaba na borda', () => {
     expect(olhando.fichasDe('ana')).toEqual(['ana', 'bia'])
 
     // Ela volta: em cena livre, com o Chão barrando, com o que ficou do lado de fora no caminho e em batalha.
+    const lago: MapData['aguas'] = [{ id: 'lago', tipo: 'lago', reto: true, cor: '#2f7f8f', barra: true, pontos: caixa(1020, 0, 1100, 600) }]
+    const abismos: MapData['abismos'] = [{ id: 'abismo', pontos: caixa(1020, 0, 1100, 600) }]
+    const barranco: MapData['barranco'] = { quadrado: G, origem: { x: 0, y: 0 }, riscos: [{ id: 'risco', lado: 1, pontos: [{ x: 1060, y: 0 }, { x: 1060, y: 600 }] }], quadrados: [], rampas: [] }
+    const plataformas: MapData['plataformas'] = [{ id: 'elevador', x: 1020, y: 0, largura: 80, altura: 600, paradas: [0, 1], atual: 1, segundos: 3, aparencia: 'madeira' }]
     const CHAO: MapData['floor'] = [{ id: 'piso', shape: { kind: 'rect', cx: 700, cy: 325, w: 600, h: 400 }, op: 'add', modifiers: {} }]
     const cenas: Record<string, MapData> = {
       livre: comAna(FORA),
       'com o Chão': comAna(FORA, { offFloor: 'blocked', floor: CHAO }),
       'com o Chão e um piso do lado de fora': comAna(FORA, { offFloor: 'blocked', floor: [...CHAO, { id: 'outro', shape: { kind: 'rect', cx: 1400, cy: 325, w: 100, h: 100 }, op: 'add', modifiers: {} }] }),
       'com um muro do lado de fora': comAna(FORA, { walls: [parede('muro', 1060, 0, 1060, 600)], props: [objeto('cama', 'catre', 1030, 325)] }),
+      'com um lago do lado de fora': comAna(FORA, { aguas: lago }),
+      'com um abismo do lado de fora': comAna(FORA, { abismos }),
+      'com um barranco do lado de fora': comAna(FORA, { barranco }),
+      'com o vão de um elevador do lado de fora': comAna(FORA, { plataformas }),
     }
     for (const [nome, map] of Object.entries(cenas)) {
       for (const batalha of [false, true]) {
@@ -270,8 +307,46 @@ describe('o mapa acaba na borda', () => {
       }
     }
 
-    // Dirigindo: o carro vai com ela, com quem está a bordo, e entra no mapa pela mão dela.
-    const naRua = objetoViraVeiculo(mapaVazio({ tokens: [ficha('ana', FORA, 6.5), ficha('bia', FORA, 6.5)], props: [{ ...objeto('carro', 'carroModerno', FORA * G, 6.5 * G), width: 150, height: 75 }] }), 'carro', 'v-carro')
+    // O clique para andar também a traz de volta, direto ou dando a volta na parede, e o mestre aceita cada trecho.
+    for (const walls of [[], [parede('muro', 960, 200, 960, 450)]]) {
+      let map = comAna(FORA, { walls })
+      const mesa = abrirMesa(map)
+      for (const id of Object.values(mesa.jogadoras)) mesa.s.revealPlan(id, map)
+      mesa.guarda(mesa.s.broadcast(map))
+      const { map: tela, vision, explored } = mesa.ultimaDe('ana')
+      const plano = planejarCaminhada(tela, ficha('ana', FORA, 6.5), { x: 900, y: 325 }, { explored: decodeExploration(explored) ?? undefined, vision, concealed: [] })
+      if (plano.tipo !== 'andar') throw new Error(`esperava andar, veio ${plano.motivo}`)
+      for (const [i, { x, y }] of plano.trechos.entries()) {
+        const { applyMove } = mesa.pede({ type: 'token.move', reqId: `c${i}`, tokenId: 'ana', x, y, caminhada: true }, map)
+        expect(applyMove, `trecho ${i}, ${walls.length} parede`).toMatchObject({ tokenId: 'ana', x, y })
+        map = { ...map, tokens: map.tokens.map((t) => (t.id === 'ana' ? { ...t, x, y } : t)) }
+      }
+      expect(map.tokens[0]).toMatchObject({ x: 900, y: 325 })
+    }
+
+    // No trem que passou da borda, quem vai no mesmo vagão continua se vendo. A mesa não vê ninguém lá.
+    const noTrem = mapaVazio({ trilhos: [{ id: 'linha', tipo: 'carga', bitola: 1.4, pontos: Array.from({ length: 40 }, (_, i) => ({ x: (i + 1) * G, y: 6 * G })) }], trens: [{ ...TREM, pos: 36 }] })
+    const vagoes = tremDoMapa(noTrem, { ...TREM, pos: 36 })?.carros ?? []
+    const naLocomotiva = vagoes[0]
+    const noFechado = vagoes[1]
+    if (naLocomotiva === undefined || noFechado === undefined) throw new Error('esperava dois vagões')
+    const viagem: MapData = {
+      ...noTrem,
+      tokens: [
+        { ...ficha('ana', 0, 0), ...lugarNoMapa(noFechado, { frente: -0.5, lado: 0 }, G) },
+        { ...ficha('bia', 0, 0), ...lugarNoMapa(noFechado, { frente: 0.5, lado: 0 }, G) },
+        { ...ficha('maquinista', 0, 0), ...lugarNoMapa(naLocomotiva, { frente: 0, lado: 0 }, G) },
+      ],
+    }
+    expect(Math.min(...viagem.tokens.map((t) => t.x))).toBeGreaterThan(BORDA)
+    const passageiras = abrirMesa(viagem)
+    passageiras.guarda(passageiras.s.broadcast(viagem))
+    expect(passageiras.fichasDe('ana')).toEqual(['ana', 'bia'])
+    expect(passageiras.fichasDe('bia')).toEqual(['ana', 'bia'])
+    expect(passageiras.fichasDe('tv')).toEqual([])
+
+    // Dirigindo: o carro vai com ela, com quem está a bordo, e entra no mapa pela mão dela, com o que há do lado de fora no caminho.
+    const naRua = objetoViraVeiculo(mapaVazio({ aguas: lago, abismos, barranco, plataformas, tokens: [ficha('ana', FORA, 6.5), ficha('bia', FORA, 6.5)], props: [{ ...objeto('carro', 'carroModerno', FORA * G, 6.5 * G), width: 150, height: 75 }] }), 'carro', 'v-carro')
     const comGente: MapData = { ...naRua, tokens: naRua.tokens.map((t) => (t.id === 'v-carro' && t.veiculo !== undefined ? { ...t, veiculo: { ...t.veiculo, passageiros: ['ana', 'bia'], motorista: 'ana' } } : t)) }
     const carona = abrirMesa(comGente)
     carona.guarda(carona.s.broadcast(comGente))
@@ -286,16 +361,21 @@ describe('o mapa acaba na borda', () => {
     expect(chegada.x).toBeLessThanOrEqual(BORDA)
 
     // No escuro, a luz do lado de fora ainda clareia o que alcança dentro; a fonte não vai.
-    const noEscuro = (lights: MapData['lights']): MapData => comAna(12.5, { dark: true, lights })
-    const claro = (lights: MapData['lights']) => {
-      const mesa = abrirMesa(noEscuro(lights))
-      mesa.guarda(mesa.s.broadcast(noEscuro(lights)))
+    const claro = (lights: MapData['lights'], extra: Partial<MapData> = {}) => {
+      const noEscuro = comAna(12.5, { dark: true, lights, ...extra })
+      const mesa = abrirMesa(noEscuro)
+      mesa.guarda(mesa.s.broadcast(noEscuro))
       expect(JSON.stringify(mesa.fio)).not.toContain('poste')
       expect(ateOnde(mesa.fio)).toBeLessThanOrEqual(BORDA + 1)
       return mesa.visaoDe('ana').some((anel) => pointInRing({ x: BORDA - 25, y: 325 }, anel))
     }
+    const poste: MapData['lights'] = [{ id: 'poste', x: BORDA + 60, y: 325, radius: 200, color: '#ffcc66', intensity: 1 }]
     expect(claro([])).toBe(false)
-    expect(claro([{ id: 'poste', x: BORDA + 60, y: 325, radius: 200, color: '#ffcc66', intensity: 1 }])).toBe(true)
+    expect(claro(poste)).toBe(true)
+    // O Chão e a Sala que passam da borda não fecham nela: a luz da parte de fora entra.
+    expect(claro(poste, { offFloor: 'blocked', floor: [{ id: 'piso', shape: { kind: 'rect', cx: 900, cy: 325, w: 1000, h: 400 }, op: 'add', modifiers: {} }] })).toBe(true)
+    const galpao = buildRoomFromDraft('galpao', ['g1', 'g2', 'g3', 'g4'], { x: 600, y: 200 }, { x: 1200, y: 450 })
+    expect(claro(poste, { regions: [galpao.region], walls: galpao.walls })).toBe(true)
 
     // O mapa diminui e cresce de novo: o que ficou do lado de fora ela esquece até ver outra vez.
     const cozinha = buildRoomFromDraft('cozinha', ['a', 'b', 'c', 'd'], { x: 1100, y: 200 }, { x: 1300, y: 450 }, undefined, undefined, 'Cozinha')

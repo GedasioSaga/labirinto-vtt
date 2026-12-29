@@ -14,7 +14,7 @@ import { chaoQueLimita } from '../../lib/offFloor'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
 import type { PlataformaVista } from '../../types/mapa/plataformas'
-import { bordaDoMapa, dentroDoMapa, noMapaMaisPerto } from '../bordaDoMapa'
+import { bordaDoMapa, dentroDaBorda, noMapaMaisPerto, trechosNaBorda } from '../bordaDoMapa'
 import { atravessaAAgua, atravessaOBuraco } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
 import { vaoQueBarra, vaoVistoQueBarra } from '../plataforma'
@@ -119,9 +119,14 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   const piso = pisoDe(veiculo)
   const andar = mapaDoPiso(map, piso)
   const { comprimento, largura } = medidasDoCorpo(veiculo, grid)
-  const emVolta = paredesEmVolta(paredesParaAndarDaFicha(andar.walls, andar, veiculo, escondidos).filter(wallBlocksToken), Math.hypot(comprimento, largura) / 2, grid)
+  // O mapa diminuiu, ou o mestre o deixou do lado de fora: ele volta, e enquanto o corpo atravessa a borda só parede o segura. Do que
+  // está além dela, nada: nem o relevo, nem a água.
+  const borda = bordaDoMapa(map)
+  const nasceuFora = !dentroDaBorda(borda, veiculo)
+  const paredesDele = paredesParaAndarDaFicha(andar.walls, andar, veiculo, escondidos).filter(wallBlocksToken)
+  const emVolta = paredesEmVolta(nasceuFora ? trechosNaBorda(borda, paredesDele) : paredesDele, Math.hypot(comprimento, largura) / 2, grid)
   const chao = compileFloor(chaoQueLimita(andar))
-  const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => atravessaAAgua(veiculo, agua) || escondidos.agua?.(agua, p) === true
+  const aguaEscondida = (agua: Agua, p: RegionPoint): boolean => (nasceuFora && !dentroDaBorda(borda, p)) || atravessaAAgua(veiculo, agua) || escondidos.agua?.(agua, p) === true
   // As duas águas: a inteira (mestre) e a cortada do recorte (a tela dela). Cada mapa só tem uma delas.
   const aguas = [provaDaAguaQueBarra(andar, piso, aguaEscondida, escondidos.ponte), provaDaAguaDoRecorte(andar, piso, (agua) => atravessaAAgua(veiculo, agua))].filter((prova): prova is ProvaDaAgua => prova !== null)
   const eAguaDaTela = (de: RegionPoint, para: RegionPoint): boolean => {
@@ -135,10 +140,8 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   const nasceuPreso = !corpoCabe(veiculo, map, emVolta(veiculo), (ENCOSTADO - sobra) * grid)
   const cede = Math.max(sobra, corpoCabe(veiculo, map, emVolta(veiculo)) ? 0 : ENCOSTADO) * grid
   const nasceuEmTerra = boia !== null && !boia(veiculo)
-  // O mapa diminuiu, ou o mestre o deixou do lado de fora: ele volta, e enquanto o corpo atravessa a borda só parede o segura.
-  const nasceuFora = !dentroDoMapa(map, veiculo)
   const longeDoMapa = (p: RegionPoint): number => {
-    const beira = noMapaMaisPerto(bordaDoMapa(map), p)
+    const beira = noMapaMaisPerto(borda, p)
     return Math.hypot(beira.x - p.x, beira.y - p.y)
   }
   const poco = atravessaOBuraco(veiculo) ? () => false : (de: RegionPoint, para: RegionPoint): boolean => (vaoQueBarra(map.plataformas, piso, de, para, grid) ?? vaoVistoQueBarra(map.plataformasVistas, de, para, grid)) !== null
@@ -162,7 +165,7 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   }
 
   return (de, para) => {
-    if (!dentroDoMapa(map, para)) return nasceuFora && longeDoMapa(para) < longeDoMapa(de) ? null : 'outside_map'
+    if (!dentroDaBorda(borda, para)) return nasceuFora && longeDoMapa(para) < longeDoMapa(de) ? null : 'outside_map'
     const paredes = emVolta(para)
     const cruza = paredes.filter((w) => moveCrossesWall(de, para, w))
     if (cruza.length > 0) return oQueSao(cruza)
