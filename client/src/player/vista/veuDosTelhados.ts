@@ -2,6 +2,7 @@ import { Container, Particle, ParticleContainer, Texture } from 'pixi.js'
 import { amostrasNosAneis, boxRings } from '../../lib/nevoa/caixas'
 import { MODELOS, contornoVisto } from '../../regras/cidade/modelos'
 import { casasDoMapa } from '../../regras/cidade/paredes'
+import { roomHasRoof } from '../../lib/roomOps'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaVista } from '../../types/mapa/cidade'
 import { tintaDoLembrado } from '../../pixi/mapaDePenumbra'
@@ -37,7 +38,39 @@ function aVistaAgora(map: MapData, visao: RegionPoint[][]): ReadonlySet<string> 
   return new Set(vistas.map((c) => c.id))
 }
 
-const corDaTinta = (brilho: number): number => tintaDoLembrado(brilho).reduce((cor, canal) => cor * 256 + Math.round(canal * 255), 0)
+/** A folga para fora do telhado da Sala e os pontos por lado: a parede segura o olhar em cima da linha (a mesma régua de `contornoVisto`). */
+const FOLGA_DA_SALA_EM_CASAS = 0.15
+const AMOSTRAS_POR_LADO = 4
+
+function contornoDaSala(pontos: readonly RegionPoint[], grid: number): RegionPoint[] {
+  const area = pontos.reduce((soma, p, i) => {
+    const q = pontos[(i + 1) % pontos.length]
+    return soma + p.x * q.y - q.x * p.y
+  }, 0)
+  const folga = Math.sign(area) * FOLGA_DA_SALA_EM_CASAS * grid
+  return pontos.flatMap((p, i) => {
+    const q = pontos[(i + 1) % pontos.length]
+    const lado = Math.hypot(q.x - p.x, q.y - p.y)
+    if (lado === 0) return []
+    const [fx, fy] = [((q.y - p.y) / lado) * folga, (-(q.x - p.x) / lado) * folga]
+    return Array.from({ length: AMOSTRAS_POR_LADO }, (_, k) => {
+      const t = (k + 0.5) / AMOSTRAS_POR_LADO
+      return { x: p.x + (q.x - p.x) * t + fx, y: p.y + (q.y - p.y) * t + fy }
+    })
+  })
+}
+
+/**
+ * AS SALAS ENTRE OS TELHADOS DA CIDADE (29/12/2026): a casa que se abriu virou Sala, e o telhado dela é o das Salas
+ * (`telhadosRenderer.ts`), sem o véu daqui. Na tela que tem telhados da cidade, a que ela só lembra escurece como as vizinhas.
+ */
+export function salasSoLembradas(map: Pick<MapData, 'regions' | 'grid' | 'casasVistas' | 'quintalVisto'>, visao: RegionPoint[][]): ReadonlySet<string> {
+  if (map.casasVistas === undefined && map.quintalVisto === undefined) return new Set()
+  const aneis = boxRings(visao)
+  return new Set(map.regions.flatMap((r) => (roomHasRoof(r.room) && r.points.length >= 3 && amostrasNosAneis(contornoDaSala(r.points, map.grid), aneis).length === 0 ? [r.id] : [])))
+}
+
+export const corDaTinta = (brilho: number): number => tintaDoLembrado(brilho).reduce((cor, canal) => cor * 256 + Math.round(canal * 255), 0)
 
 export function criarVeuDosTelhados(pedir: () => void): VeuDosTelhados {
   const no = new Container({ label: 'veuDosTelhados' })

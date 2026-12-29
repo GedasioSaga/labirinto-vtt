@@ -3,6 +3,7 @@ import { N } from '../regras/cidade/modelos'
 import type { CasasNoApp } from '../net/ponte/casasNaPonte'
 import { useAdventureStore } from '../stores/adventureStore'
 import { abrirCasa } from '../stores/cidade/abrirCasa'
+import { mapaComAsFichasNaMao } from '../stores/mapa/naMaoDoMestre'
 import { useMapStore } from '../stores/mapStore'
 import type { MapData } from '../types/map'
 
@@ -31,7 +32,9 @@ export const casasNoApp: CasasNoApp = {
   },
   marcarVistas: (fichas) => {
     const { map, applyPlayerChange } = useMapStore.getState()
-    const daqui = casasQueAparecem(map, fichas)
+    // A ficha na mão do mestre ainda está, para a mesa, no lugar de onde saiu: a casa por cima da qual ela só passa não conta.
+    const daMesa = casasAbertas(map).length === 0 ? map : mapaComAsFichasNaMao(map, fichas())
+    const daqui = casasQueAparecem(daMesa, fichas)
     if (daqui.length > 0) applyPlayerChange((m) => comCasasMostradas(m, daqui))
     for (const { sceneId, map: deFundo } of cenasDeFundo()) {
       const dela = casasQueAparecem(deFundo, fichas)

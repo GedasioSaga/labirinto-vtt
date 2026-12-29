@@ -48,6 +48,8 @@ export const DURACAO_DO_TELHADO_MS = 300
 export const SUBIDA_DO_TELHADO_PX = 6
 /** E cresce isto, em volta do centro. */
 export const CRESCIMENTO_DO_TELHADO = 0.035
+/** O telhado que só se lembra vai para o tom dele nisto: o mesmo tempo do véu das casas da cidade (`player/vista/veuDosTelhados.ts`). */
+export const DURACAO_DO_TOM_MS = 180
 /** A sombra única do mapa (`lib/sombra.ts`, Fase 6): a força, a cor e a direção dela (eram 0,25, `#0a0c06` e 6 × 8). */
 export const ALFA_DA_SOMBRA_DO_TELHADO = FORCA_DA_SOMBRA
 /** Sombra no chão, em px do mapa: 10 px na direção única; ela se afasta mais um tanto igual enquanto o telhado sobe. */
@@ -167,6 +169,11 @@ export interface TelhadosRenderer {
    * caem (`lib/chaoMolhado.ts`). `null` = telhados secos.
    */
   setClima: (clima: ClimaDosTelhados | null) => void
+  /**
+   * O TELHADO LEMBRADO: os destes ids vão para `tinta` (`0xRRGGBB`, multiplicada) e os outros voltam ao tom cheio, aos poucos.
+   * O que acabou de entrar no desenho já nasce no tom dele. Quem nunca chama vê todos no tom cheio.
+   */
+  escurecer: (lembrados: ReadonlySet<string>, tinta: number) => void
   /** O clima de agora (a imagem exportada sai com os telhados secos e o palco volta a ele). */
   clima: () => ClimaDosTelhados | null
   destruir: () => void
@@ -177,6 +184,14 @@ interface Caminho {
   para: 0 | 1
   inicio: number
   duracao: number
+}
+
+/** Quanto do tom do lembrado o telhado tem: 0 = cheio, 1 = o do lembrado. */
+interface Tom {
+  de: number
+  para: 0 | 1
+  agora: number
+  inicio: number
 }
 
 interface Telhado {
@@ -203,6 +218,8 @@ interface Telhado {
   naHora: boolean
   /** O que cai neste telhado (contado pelos pontos dele) e as duas camadas do clima, por cima do corpo. */
   clima: ClimaDoTelhado | null
+  /** `null` = ainda sem tom: o primeiro que `escurecer` disser vale na hora. */
+  tom: Tom | null
 }
 
 interface ClimaDoTelhado {
@@ -471,6 +488,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
   let pintadas = 0
   /** O clima de agora (`setClima`): cada telhado novo já nasce molhado ou com neve. */
   let clima: ClimaDosTelhados | null = null
+  let tintaDaLembranca = 0xffffff
   /** O último `desenhar`: quando um item do Desenhado chega, os telhados que estavam no Atual pintam de novo. */
   let ultimoDesenho: { lista: readonly TelhadoParaDesenhar[]; mapaId: string; grid: number } | null = null
   const pararDeOuvirDesenhado = assinarDesenhado(() => {
@@ -677,6 +695,39 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     for (const t of telhados.values()) if (!t.raiz.destroyed) vestirClima(t)
   }
 
+  // ---------- o tom do lembrado ----------
+
+  /** No `topo`, e não no corpo: a tinta do corpo é do telhado molhado, e as duas se somam. */
+  function aplicarOTom(t: Telhado): void {
+    const quanto = t.tom?.agora ?? 0
+    t.topo.tint = [16, 8, 0].reduce((cor, casa) => cor + (Math.round(255 + (((tintaDaLembranca >> casa) & 255) - 255) * quanto) << casa), 0)
+  }
+
+  /** Devolve `false` quando o tom chegou. */
+  function andarOTom(t: Telhado, agora: number): boolean {
+    const { tom } = t
+    if (tom === null || tom.agora === tom.para) return false
+    const k = Math.min(1, Math.max(0, (agora - tom.inicio) / DURACAO_DO_TOM_MS))
+    tom.agora = k >= 1 ? tom.para : tom.de + (tom.para - tom.de) * CURVAS.saida.f(k)
+    aplicarOTom(t)
+    return k < 1
+  }
+
+  function escurecer(lembrados: ReadonlySet<string>, tinta: number): void {
+    if (destruido) return
+    const mudouATinta = tinta !== tintaDaLembranca
+    tintaDaLembranca = tinta
+    const naHora = movimento?.reducedMotion() ?? true
+    for (const t of telhados.values()) {
+      const para = lembrados.has(t.id) ? 1 : 0
+      if (t.tom?.para === para && !mudouATinta) continue
+      const de = naHora ? para : (t.tom?.agora ?? para)
+      t.tom = { de, para, agora: de, inicio: relogio() }
+      aplicarOTom(t)
+      if (de !== para) ligarRelogio()
+    }
+  }
+
   // ---------- telhados ----------
 
   function criar(t: TelhadoParaDesenhar & PedidoDeTelhado, chave: string, progresso: number): Telhado {
@@ -710,6 +761,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       saindo: false,
       naHora: t.naHora === true,
       clima: null,
+      tom: null,
     }
     vestir(novo, pegarTextura(t, chave).textura)
     return novo
@@ -777,7 +829,9 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
         telhados.delete(t.id)
         continue
       }
-      if (andar(t, agora) && t.caminho !== null) algum = true
+      if (!andar(t, agora)) continue
+      const mudaDeTom = andarOTom(t, agora)
+      if (mudaDeTom || t.caminho !== null) algum = true
     }
     if (!algum) desligarRelogio()
   }
@@ -900,6 +954,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     idsVisiveis: () => new Set([...telhados.values()].filter((t) => t.progresso > 0 && !t.raiz.destroyed).map((t) => t.id)),
     pintadas: () => pintadas,
     setClima,
+    escurecer,
     clima: () => clima,
     destruir: () => {
       pararDeOuvirDesenhado()
