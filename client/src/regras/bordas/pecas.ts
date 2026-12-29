@@ -11,7 +11,8 @@ import { ALCANCE_DO_BLOCO, plantarBeira, receitaDaBeira, type ReceitaDaBeira, ty
 import { CASAS_DO_BLOCO, gravarBloco, lerBloco, BYTES_DA_PECA, PECAS_POR_PISO } from './bloco'
 import { temMatoProprio } from './escolhaDoMato'
 import { forcaDaParte, SEMENTE_MAXIMA } from './limites'
-import { itensDoMapa, medirVizinhanca, pertoDoBloco } from './vizinhanca'
+import type { CaixaDaForma } from './formas'
+import { itensDoMapa, medirVizinhanca, pertoDoBloco, type ItensDoMapa } from './vizinhanca'
 
 export { CASAS_DO_BLOCO, gravarBloco, lerBloco }
 export { TIPOS_DE_PECA, type PecaDaBorda, type TipoDePeca } from './tipos'
@@ -20,7 +21,7 @@ export { TIPOS_DE_PECA, type PecaDaBorda, type TipoDePeca } from './tipos'
 export type MapaDasBordas = Pick<MapData, 'id' | 'width' | 'height' | 'grid' | 'bordas' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'walls' | 'aguas' | 'stairs' | 'penhascos'>
 
 const NENHUMA: readonly BlocoDeBordas[] = []
-/** Quantas listas prontas ficam guardadas: cada piso à vista, no mestre e no recorte da mesa. */
+/** Quantas listas prontas ficam guardadas: cada piso à vista, a imagem exportada e a miniatura. */
 const LISTAS_GUARDADAS = 8
 /** Quantas versões de um mesmo bloco: a do mestre, a da mesa, e a do outro piso. */
 const VERSOES_DO_BLOCO = 4
@@ -77,6 +78,47 @@ function receitasDaCena({ beira }: NonNullable<MapaDasBordas['bordas']>, semente
   }
 }
 
+interface ReceitaDoMapa {
+  readonly receitaDe: ReceitaDaEscolha
+  readonly receitaEmTexto: string
+}
+
+/** O que este mapa planta. `null` = nada nasce nele. */
+function receitaDoMapa(map: MapaDasBordas): ReceitaDoMapa | null {
+  const { width, height, grid, bordas } = map
+  // A chave da cena liga e desliga tudo: a escolha de cada beira fica guardada, esperando.
+  if (bordas?.beira?.ligado !== true || !(grid > 0)) return null
+  const semente = sementeDasBordas(map)
+  const receitaDe = receitasDaCena(bordas, semente)
+  if (receitaDe(undefined) === null && !temMatoProprio(map)) return null
+  const receitaEmTexto = `${semente}|${textoDaReceita(receitaDe(undefined))}|${textoDaReceita(receitaDe(bordas.pintada))}|${width}|${height}|${grid}`
+  return { receitaDe, receitaEmTexto }
+}
+
+const caixaDoBloco = (coluna: number, linha: number, grid: number): CaixaDaForma => {
+  const lado = CASAS_DO_BLOCO * grid
+  return { minX: coluna * lado, minY: linha * lado, maxX: (coluna + 1) * lado, maxY: (linha + 1) * lado }
+}
+
+/** Um bloco do mapa, do guardado ou plantado agora (`novo`). */
+function umBloco(map: MapaDasBordas, { receitaDe, receitaEmTexto }: ReceitaDoMapa, itens: ItensDoMapa, coluna: number, linha: number): { readonly bloco: BlocoDeBordas | null; readonly novo: boolean } {
+  const { width, height, grid } = map
+  const caixa = caixaDoBloco(coluna, linha, grid)
+  const alcance = ALCANCE_DO_BLOCO * grid
+  const perto = pertoDoBloco(itens, caixa, alcance)
+  if (!perto.temBeira) return { bloco: null, novo: false }
+  const chave = `${coluna},${linha}|${receitaEmTexto}`
+  const versoes = porBloco.get(chave) ?? []
+  const pronta = versoes.find((v) => iguais(v.sinais, perto.sinais))
+  if (pronta !== undefined) return { bloco: pronta.bloco, novo: false }
+  const plantadas = plantarBeira({ coluna, linha, grid, largura: width * grid, altura: height * grid }, receitaDe, medirVizinhanca(perto, caixa, alcance))
+  const bloco = plantadas.length === 0 ? null : gravarBloco(coluna, linha, plantadas.map((p) => p.peca), grid)
+  if (bloco !== null) beiras.set(bloco, plantadas.map((p) => p.beira))
+  if (porBloco.size >= BLOCOS_GUARDADOS) porBloco.clear()
+  porBloco.set(chave, [...versoes.slice(1 - VERSOES_DO_BLOCO), { sinais: perto.sinais, bloco }])
+  return { bloco, novo: true }
+}
+
 /** As peças do piso, em blocos. Mesmas referências = o mesmo resultado, sem conta. */
 export function pecasDasBordas(map: MapaDasBordas): readonly BlocoDeBordas[] {
   const conta = contaDasBordas(map)
@@ -91,14 +133,10 @@ export function pecasDasBordas(map: MapaDasBordas): readonly BlocoDeBordas[] {
  * não trava a tela. Largada no meio, o que já foi feito fica guardado.
  */
 export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly BlocoDeBordas[], void> {
-  const { width, height, grid, bordas } = map
-  // A chave da cena liga e desliga tudo: a escolha de cada beira fica guardada, esperando.
-  if (bordas?.beira?.ligado !== true || !(grid > 0)) return NENHUMA
-  const semente = sementeDasBordas(map)
-  const receitaDe = receitasDaCena(bordas, semente)
-  if (receitaDe(undefined) === null && !temMatoProprio(map)) return NENHUMA
-  const receitaEmTexto = `${semente}|${textoDaReceita(receitaDe(undefined))}|${textoDaReceita(receitaDe(bordas.pintada))}|${width}|${height}|${grid}`
-  const chaves = [receitaEmTexto, map.floor, map.texturas, map.regions, map.drawings, map.walls, map.aguas, map.stairs, map.penhascos]
+  const receita = receitaDoMapa(map)
+  if (receita === null) return NENHUMA
+  const { width, height } = map
+  const chaves = [receita.receitaEmTexto, map.floor, map.texturas, map.regions, map.drawings, map.walls, map.aguas, map.stairs, map.penhascos]
   const guardada = listas.findIndex((l) => iguais(l.chaves, chaves))
   if (guardada >= 0) {
     const [lista] = listas.splice(guardada, 1)
@@ -107,36 +145,56 @@ export function* contaDasBordas(map: MapaDasBordas): Generator<void, readonly Bl
   }
 
   const itens = itensDoMapa(map)
-  const lugar = { grid, largura: width * grid, altura: height * grid }
-  const lado = CASAS_DO_BLOCO * grid
-  const alcance = ALCANCE_DO_BLOCO * grid
   const blocos: BlocoDeBordas[] = []
   let quantas = 0
   for (let linha = 0; linha * CASAS_DO_BLOCO < height; linha += 1) {
     for (let coluna = 0; coluna * CASAS_DO_BLOCO < width; coluna += 1) {
-      const caixa = { minX: coluna * lado, minY: linha * lado, maxX: (coluna + 1) * lado, maxY: (linha + 1) * lado }
-      const perto = pertoDoBloco(itens, caixa, alcance)
-      if (!perto.temBeira) continue
-      const chave = `${coluna},${linha}|${receitaEmTexto}`
-      const versoes = porBloco.get(chave) ?? []
-      let versao = versoes.find((v) => iguais(v.sinais, perto.sinais))
-      if (versao === undefined) {
-        const plantadas = plantarBeira({ coluna, linha, ...lugar }, receitaDe, medirVizinhanca(perto, caixa, alcance))
-        const bloco = plantadas.length === 0 ? null : gravarBloco(coluna, linha, plantadas.map((p) => p.peca), grid)
-        if (bloco !== null) beiras.set(bloco, plantadas.map((p) => p.beira))
-        versao = { sinais: perto.sinais, bloco }
-        if (porBloco.size >= BLOCOS_GUARDADOS) porBloco.clear()
-        porBloco.set(chave, [...versoes.slice(1 - VERSOES_DO_BLOCO), versao])
-        yield
-      }
-      if (versao.bloco === null) continue
-      quantas += quantasNoBloco(versao.bloco)
+      const { bloco, novo } = umBloco(map, receita, itens, coluna, linha)
+      if (novo) yield
+      if (bloco === null) continue
+      quantas += quantasNoBloco(bloco)
       if (quantas > PECAS_POR_PISO) break
-      blocos.push(versao.bloco)
+      blocos.push(bloco)
     }
   }
   listas.push({ chaves, blocos })
   if (listas.length > LISTAS_GUARDADAS) listas.shift()
+  return blocos
+}
+
+/** Os blocos que a mesa já pediu de cada mapa: ela pergunta de novo a cada passo de cada jogadora. */
+const pedidos = new WeakMap<MapaDasBordas, { readonly itens: ItensDoMapa; readonly prontos: Map<string, BlocoDeBordas | null> }>()
+/** O centro da peça passa até isto do bloco dela, em casas (`bloco.ts`). */
+const FORA_DO_BLOCO = 1
+
+/**
+ * Só os blocos em que `vai` diz que pode haver peça para mandar. A mesa paga pelo que as jogadoras conhecem: a conta do mapa
+ * inteiro, feita de uma vez, parava a tela do mestre por segundos quando uma cidade grande mudava (29/12/2026).
+ */
+export function pecasDosBlocos(map: MapaDasBordas, vai: (caixa: CaixaDaForma) => boolean): readonly BlocoDeBordas[] {
+  const receita = receitaDoMapa(map)
+  if (receita === null) return NENHUMA
+  const { width, height, grid } = map
+  const { itens, prontos } = pedidos.get(map) ?? { itens: itensDoMapa(map), prontos: new Map<string, BlocoDeBordas | null>() }
+  pedidos.set(map, { itens, prontos })
+  const folga = FORA_DO_BLOCO * grid
+  const blocos: BlocoDeBordas[] = []
+  let quantas = 0
+  for (let linha = 0; linha * CASAS_DO_BLOCO < height; linha += 1) {
+    for (let coluna = 0; coluna * CASAS_DO_BLOCO < width; coluna += 1) {
+      const id = `${coluna},${linha}`
+      const pronto = prontos.get(id)
+      if (pronto === null) continue
+      const { minX, minY, maxX, maxY } = caixaDoBloco(coluna, linha, grid)
+      if (!vai({ minX: minX - folga, minY: minY - folga, maxX: maxX + folga, maxY: maxY + folga })) continue
+      const bloco = pronto ?? umBloco(map, receita, itens, coluna, linha).bloco
+      prontos.set(id, bloco)
+      if (bloco === null) continue
+      quantas += quantasNoBloco(bloco)
+      if (quantas > PECAS_POR_PISO) return blocos
+      blocos.push(bloco)
+    }
+  }
   return blocos
 }
 
