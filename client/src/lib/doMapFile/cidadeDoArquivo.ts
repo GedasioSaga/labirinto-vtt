@@ -4,13 +4,15 @@ import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { MODELOS, PALETAS, PINTURAS, TONS } from '../../regras/cidade/modelos'
 import type { MapData } from '../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, EscolhasDoBairro, LoteVazio, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, EscolhasDoBairro, LoteVazio, RuaDoBairro } from '../../types/mapa/cidade'
 import { isRecord } from '../fio/validar'
 
 const TETO_DE_PONTOS = 2000
 const TETO_DE_BLOCOS = 20_000
 /** Cabem umas 600 peças: num quadrado de 16 x 16 casas o quintal cheio não passa de 160. */
 const TETO_DO_BLOCO = 8192
+/** O que cabe em cima de um telhado não chega perto disto. */
+const TETO_DO_QUE_JA_ESTAVA = 1000
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const inteiro = (v: unknown, teto = Number.MAX_SAFE_INTEGER): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < teto
@@ -57,6 +59,13 @@ function lerBairro(v: unknown): BairroDoMapa | null {
   }
 }
 
+function lerAberta(v: unknown): CasaAberta | null {
+  if (!isRecord(v) || typeof v.sala !== 'string' || v.sala === '') return null
+  const c = lerCasa(v.c)
+  const jaEstavam = lista(v.jaEstavam).filter((id): id is string => typeof id === 'string').slice(0, TETO_DO_QUE_JA_ESTAVA)
+  return c === null ? null : { c, sala: v.sala, ...(jaEstavam.length === 0 ? {} : { jaEstavam }), ...(v.telhado === 'fechado' ? { telhado: 'fechado' } : {}), ...(v.mostrada === true ? { mostrada: true } : {}) }
+}
+
 function lerBloco(v: unknown): BlocoDoQuintal | null {
   if (!isRecord(v) || typeof v.id !== 'string' || typeof v.p !== 'string' || v.p.length > TETO_DO_BLOCO || lugarDoBloco(v.id) === null) return null
   return { id: v.id, p: v.p }
@@ -77,8 +86,11 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   const bairros = semRepetir(lista(valor.bairros).map(lerBairro), (b) => b.id)
   if (bairros.length === 0) return {}
   const donos = new Set(bairros.map((b) => b.id))
-  const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7])).slice(0, TETO_DE_CASAS)
-  const maior = [...bairros.map((b) => b.id), ...casas.map((c) => c[0])].reduce((a, b) => Math.max(a, b), 0)
+  // A aberta entra primeiro: ela já é sala no mapa, e o telhado repetido por cima dela é que sobra.
+  const abertas = semRepetir(semRepetir(lista(valor.abertas).map(lerAberta), (a) => a.sala), (a) => a.c[0]).filter((a) => donos.has(a.c[7])).slice(0, TETO_DE_CASAS)
+  const jaAbertas = new Set(abertas.map((a) => a.c[0]))
+  const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7]) && !jaAbertas.has(c[0])).slice(0, TETO_DE_CASAS - abertas.length)
+  const maior = [...bairros.map((b) => b.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
   return {
     cidade: {
       grade: valor.grade,
@@ -87,6 +99,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       bairros,
       casas,
       quintal: semRepetir(lista(valor.quintal).slice(0, TETO_DE_BLOCOS).map(lerBloco), (b) => b.id),
+      ...(abertas.length === 0 ? {} : { abertas }),
     },
   }
 }

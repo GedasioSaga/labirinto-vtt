@@ -107,7 +107,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 3907713533,
+          "digital": 3467789570,
         },
         "deCimaGirada": {
           "comPreparo": [
@@ -115,7 +115,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 4104429461,
+          "digital": 3241714946,
         },
         "tresQuartos": {
           "comPreparo": [
@@ -123,7 +123,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 501714994,
+          "digital": 970294416,
         },
         "tresQuartosGirada": {
           "comPreparo": [
@@ -131,7 +131,7 @@ describe('caracterização do catálogo de móveis com textura', () => {
             "montanhaMedia",
             "montanhaGrande",
           ],
-          "digital": 611589150,
+          "digital": 4044617538,
         },
       }
     `)

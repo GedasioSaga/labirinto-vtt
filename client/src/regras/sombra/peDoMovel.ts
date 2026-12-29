@@ -26,6 +26,9 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'fogo', 'muroDeFogo', 'canhaoColossalDeFrente',
 ])
 
+/** Pende, estica ou é só luz: a placa de pressão debaixo dele continua livre (`regras/placa/pesos.ts`). */
+export const naoTocaOChao = (tipo: TipoMobilia): boolean => SEM_PE.has(tipo)
+
 /** Moram no chão dos objetos e mesmo assim sobem dele: o palco, o estrado, os montes. */
 const CHAO_QUE_SOBE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',

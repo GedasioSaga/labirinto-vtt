@@ -1,16 +1,22 @@
-// Os três testes do bairro. Rodar da raiz do repositório:
+// Os três testes do bairro e os três da água. Rodar da raiz do repositório:
 //   node --test docs/design/cidades/cidade.test.mjs
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
-import { quintaisDoEstado } from './fonte/cena.js'
+import { Worker } from 'node:worker_threads'
+import { aguaEm, campoDoEstado } from './fonte/agua.js'
+import { cenaDoMestre, quintaisDoEstado } from './fonte/cena.js'
 import { cenaPronta } from './fonte/cenaPronta.js'
 import { cidadeGrande } from './fonte/cidadeGrande.js'
 import {
   abrirCasa, ALCANCE_DO_GESTO, apagar, conferir, criarEstado, linhaDaRua, lugarDaCasa, mudarEscolhas, mudarRua, porBairro, porMuralha, porRua, sortearDeNovo,
 } from './fonte/cidade.js'
 import { pontoMaisPerto, sorte } from './fonte/contas.js'
+import { fazerGesto } from './fonte/conta.js'
 import { criarMesa } from './fonte/mesa.js'
-import { andar, lugarLivre, semMemoria, vistaDaJogadora } from './fonte/vista.js'
+import { abrirPonte } from './fonte/ponteDaConta.js'
+import { tipoPeloId } from './fonte/tipos.js'
+import { ALCANCE_DOS_OLHOS, andar, barcosQueElaVe, lugarLivre, semMemoria, vistaDaJogadora } from './fonte/vista.js'
 
 const PRONTA = { sobrepostas: 0, naRua: 0, noMuro: 0, repetidas: 0, quinaSemTorre: 0, cruzamentoSemPortao: 0 }
 const faltas = (estado) => {
@@ -153,3 +159,196 @@ test('a jogadora recebe o mesmo pacote com casas abertas, nome, semente e númer
     for (const pacote of umas) assert.ok(!proibidas.test(pacote), `semente ${s}: chave que só o mestre pode ter`)
   }
 })
+
+/** Uma volta da ficha pela cidade, com o pacote de cada passo. */
+function andada(estado, s, passos, comeco = estado.pracas[0].p[0]) {
+  let ficha = lugarLivre(estado, ...comeco)
+  let memoria = semMemoria()
+  const [pacotes, fichas] = [[], []]
+  for (let k = 0; k < passos; k += 1) {
+    const r = vistaDaJogadora(estado, ficha, memoria, { enfeites: quintaisDoEstado(estado) })
+    memoria = r.memoria
+    pacotes.push(JSON.stringify(r.pacote))
+    fichas.push(ficha)
+    const rumo = Math.floor(sorte(s, 800, Math.floor(k / 12)) * 4)
+    ficha = andar(estado, ficha, [1, 0, -1, 0][rumo], [0, 1, 0, -1][rumo])
+  }
+  return { pacotes, fichas, memoria }
+}
+
+test('a cidade murada que o mestre aprovou sai igual, letra por letra, com a mesma semente', () => {
+  const soma = createHash('sha256')
+  for (let s = 1; s <= 40; s += 1) soma.update(JSON.stringify(cenaPronta(s)))
+  for (const s of [1, 4, 9]) {
+    const cidade = cenaPronta(s)
+    const mexida = porMuralha(porRua(cidade, [[30, 40], [90, 95], [160, 70]]).estado, [[60, 120], [120, 150], [170, 110]]).estado
+    for (const e of [cidade, mexida]) soma.update(JSON.stringify([e, cenaDoMestre(e)]))
+    soma.update(andada(mexida, s, 40).pacotes.join())
+  }
+  soma.update(JSON.stringify([...cidadeGrande(7)].pop()))
+  assert.equal(soma.digest('hex').slice(0, 20), OURO)
+})
+
+/** O resumo do protótipo de antes da água, tirado do código daquela versão. */
+const OURO = '9dcdf6cc247b5ace8d19'
+
+const SECA = { ...PRONTA, naAgua: 0, ilhaSolta: 0, caisSolto: 0, pracaNaAgua: 0 }
+const EM_PARTES = 4
+test('200 sementes de cada cidade com água: nenhuma casa ou praça no mar, toda ilha ligada, todo cais na margem, porto completo, e cheia de até 10.000', async () => {
+  const partes = ['costeira', 'arquipelago'].flatMap((tipo) => Array.from({ length: EM_PARTES }, (_, k) => ({ tipo, de: k * 50 + 1, ate: (k + 1) * 50, cheias: [[1000], [3000], [10000], []][k] })))
+  const respostas = (await Promise.all([0, 1, 2, 3].map(async (n) => {
+    const minhas = []
+    for (const parte of partes.filter((_, i) => i % 4 === n)) minhas.push(...(await rodar(parte)).map((r) => ({ ...r, tipo: parte.tipo })))
+    return minhas
+  }))).flat()
+  assert.equal(respostas.filter((r) => r.s).length, 400)
+  let [casas, longe] = [0, 0]
+  const ilhas = respostas.flatMap((r) => r.ilhas || [])
+  assert.ok(ilhas.filter(Boolean).length >= ilhas.length * 0.95, `de ${ilhas.length} ilhas novas, só ${ilhas.filter(Boolean).length} ganharam píer`)
+  for (const r of respostas) {
+    if (r.ilhas) continue
+    if (r.s) assert.equal(r.falta, '', `${r.tipo}, semente ${r.s}: falta ${r.falta}`)
+    for (const nome of ['pronta', 'mexida', 'meia', 'toda', 'semMuro', 'cheia']) {
+      if (!r[nome]) continue
+      const { casas: quantas, longeDaRua, ...resto } = r[nome]
+      // Ilha que o mestre acabou de contornar, ou de cortar com mar, ainda não tem ponte: quem liga é ele.
+      if (nome !== 'pronta' && nome !== 'cheia') resto.ilhaSolta = 0
+      assert.deepEqual(resto, SECA, `${r.tipo}, semente ${r.s || r.pedidas}, ${nome}`)
+      casas += quantas
+      longe += longeDaRua
+    }
+    if (r.s) assert.ok(r.pronta.casas >= 100, `${r.tipo}, semente ${r.s}: só ${r.pronta.casas} casas`)
+    else assert.ok(Math.abs(r.feitas / r.pedidas - 1) <= 0.06 && r.lado <= 1400, `${r.tipo}: pediu ${r.pedidas}, vieram ${r.feitas} num mapa de ${r.lado}`)
+  }
+  assert.ok(longe / casas <= 0.05, `${longe} de ${casas} casas com a frente longe da rua`)
+})
+
+const rodar = (workerData) => new Promise((ok, falhou) => {
+  const respostas = []
+  const w = new Worker(new URL('./sementes.mjs', import.meta.url), { workerData })
+  w.on('message', (r) => respostas.push(r))
+  w.on('error', falhou)
+  w.on('exit', () => ok(respostas))
+})
+
+test('na água, a página e a conta guardam a mesma cidade, e a jogadora não sabe da ilha que não viu', async () => {
+  // A ponte da página, com a conta do outro lado do correio: toda resposta tem de achar quem perguntou.
+  const ponte = abrirPonte({ codigo: '', portasDosPintores: null, aoPintorDaPagina: () => {} })
+  const pedir = (estado, nome, args) => new Promise((ok) => ponte.fazer(estado, nome, args, ok))
+  let naPagina = await ponte.comecar('costeira', 5)
+  let direto = tipoPeloId('costeira').pronta(5)
+  const passado = []
+  for (let k = 0; k < 40; k += 1) {
+    const q = (v) => sorte(k, 950, v)
+    const p = (v) => [12 + q(v) * (direto.largura - 24), 12 + q(v + 1) * (direto.altura - 24)]
+    if (k % 7 === 6) {
+      const antes = passado.splice(-2)[0]
+      naPagina = antes.naPagina
+      direto = antes.direto
+      continue
+    }
+    passado.push({ naPagina, direto })
+    const [nome, ...args] = [
+      ['porAgua', [p(1), p(3)], { faz: q(5) < 0.7 ? 'agua' : 'terra', tamanho: 8 + q(6) * 10 }],
+      ['porRua', [p(1), p(3)], { largura: 3, chao: 'cascalho' }],
+      ['porCais', [p(1), p(3)], { feitio: 'quebramar' }],
+      ['porMarco', 'farol', ...p(1)],
+      ['mudar', 'agua', 0, { ondas: q(1), cor: ['rio', 'frio', 'mar'][k % 3] }],
+      ['mudar', 'rua', (direto.ruas.find((r) => !r.feitio && !r.beco) || {}).id, { travessia: ['pedra', 'casas', 'balsa'][k % 3] }],
+    ][k % 6]
+    const r = await pedir(naPagina, nome, args)
+    const certo = fazerGesto(direto, nome, args)
+    naPagina = r.estado
+    direto = certo.estado
+    assert.equal(r.id, certo.id, `gesto ${k}, ${nome}: o cartão abriria outra coisa`)
+    assert.equal(JSON.stringify(ordenar(naPagina)), JSON.stringify(ordenar(direto)), `gesto ${k}: ${nome}`)
+  }
+
+  await aMesaEspera(ponte)
+
+  const proibidas = /"(total|n|id|semente|bairro|nome|vazios|marcas|planta|modelo|aberta|escolhas|praca|beco|chave|formas|tipoDaCidade|travessia|rotas|fase|marcos)":/
+  for (const s of [2, 5, 8]) {
+    const cidade = tipoPeloId('costeira').pronta(s)
+    // Da praça ela desce até o cais: é onde o mar aparece.
+    const cais = cidade.ruas.find((r) => r.feitio === 'cais').p
+    const comeco = cais[Math.floor(cais.length / 2)]
+    const { pacotes, fichas, memoria } = andada(cidade, s, 60, comeco)
+    const ultimo = JSON.parse(pacotes.at(-1))
+    assert.ok(ultimo.agua && ultimo.obras.length, `semente ${s}: ela foi ao cais e não viu o mar`)
+    for (const pacote of pacotes) assert.ok(!proibidas.test(pacote), `semente ${s}: chave que só o mestre pode ter`)
+
+    const longeDela = longeDoVisto(cidade, memoria)
+    assert.ok(longeDela, `semente ${s}: não sobrou mar que ela não viu`)
+    const comIlha = fazerGesto(cidade, 'porAgua', [[longeDela, longeDela], { faz: 'terra', tamanho: 12 }]).estado
+    const outros = andada(comIlha, s, 60, comeco).pacotes
+    const primeiro = pacotes.findIndex((p, k) => p !== outros[k])
+    assert.ok(primeiro < 0, `semente ${s}: o pacote conta que há uma ilha fora da vista dela`)
+
+    for (const [k, ficha] of fichas.entries()) {
+      for (const barco of barcosQueElaVe(cidade, ficha, k * 3)) {
+        assert.deepEqual(Object.keys(barco), ['peca', 'de', 'ate'])
+        assert.ok(Math.hypot(barco.de.x - ficha.x, barco.de.y - ficha.y) <= ALCANCE_DOS_OLHOS + 1, 'barco fora da vista')
+      }
+    }
+  }
+})
+
+/** Com a conta respondendo depois, como o Worker: nenhum gesto some, e conta que quebra não prende a mesa. */
+async function aMesaEspera(ponte) {
+  const [erros, deVerdade] = [[], console.error]
+  console.error = (texto) => erros.push(texto)
+  const conta = { ...ponte, fazer: (estado, nome, args, pronto) => ponte.fazer(estado, nome, args, (r) => setTimeout(pronto, 40, r)) }
+  const mesa = criarMesa(await ponte.comecar('murada', 4), conta)
+  const quieta = async () => {
+    let antes = null
+    while (antes !== mesa.estado) {
+      antes = mesa.estado
+      await new Promise((ok) => setTimeout(ok, 400))
+    }
+  }
+  const [bairro] = mesa.estado.bairros
+  const eram = mesa.estado.ruas
+  const puxada = () => mesa.estado.ruas.some((r) => !r.beco && !eram.includes(r))
+  mesa.sortear(bairro.id)
+  mesa.porRua([[60, 60], [140, 120]])
+  mesa.experimentar('bairro', bairro.id, { torto: 0.9 })
+  mesa.firmar('bairro', bairro.id, { torto: 0.9 })
+  await quieta()
+  assert.ok(puxada() && mesa.estado.bairros[0].semente !== bairro.semente && mesa.estado.bairros[0].escolhas.torto === 0.9, 'a alça mexida com o gesto ainda na conta apagou o gesto')
+  mesa.desfazer()
+  await quieta()
+  assert.ok(puxada() && mesa.estado.bairros[0].escolhas.torto !== 0.9, 'o desfazer da alça levou a rua junto')
+
+  const inteira = mesa.estado
+  mesa.porRua(null)
+  await quieta()
+  assert.ok(mesa.estado === inteira && /errado/.test(mesa.recado.texto) && erros.length === 1, 'a conta quebrou e a mesa não avisou')
+  mesa.porRua([[40, 120], [120, 60]])
+  await quieta()
+  assert.ok(mesa.estado.ruas.length > inteira.ruas.length, 'depois da conta quebrada a mesa não aceita mais gesto')
+  console.error = deVerdade
+
+  const noMar = criarMesa(await ponte.comecar('arquipelago', 7), ponte)
+  noMar.porMuralha([[6, 6], [6, 14], [14, 14]])
+  noMar.novo.muralha.naAgua = 'beira'
+  const ilhas = noMar.estado
+  noMar.porMuralha([[6, 6], [6, 14], [14, 14]])
+  await new Promise((ok) => setTimeout(ok, 300))
+  assert.ok(noMar.estado === ilhas && /só há água/.test(noMar.recado.texto), 'muralha no mar aberto')
+}
+
+const ordenar = (estado) => Object.fromEntries(Object.entries(estado).sort(([a], [b]) => (a < b ? -1 : 1)))
+
+/** Um lugar de mar onde uma ilha de 12 quadrados caberia sem encostar em nada que ela já viu. */
+function longeDoVisto(cidade, { pisado }) {
+  const campo = campoDoEstado(cidade)
+  for (let y = 14; y < cidade.altura - 14; y += 3) {
+    for (let x = 14; x < cidade.largura - 14; x += 3) {
+      if (aguaEm(campo, x, y) < 12) continue
+      let viu = false
+      for (let v = -10; v <= 10 && !viu; v += 1) for (let u = -10; u <= 10 && !viu; u += 1) viu = pisado.has(Math.floor(y + v) * cidade.largura + Math.floor(x + u))
+      if (!viu) return [x, y]
+    }
+  }
+  return null
+}

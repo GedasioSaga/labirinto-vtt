@@ -15,6 +15,10 @@ export interface AbreEFecha {
   jogador?: true
   /** Não empurra quem está embaixo quando fecha. Ausente = empurra. */
   naoEmpurra?: true
+  /** Só na ponte: sobe mesmo com gente em cima, e leva quem está nela para a margem. Ausente = espera esvaziar. */
+  sobeComGente?: true
+  /** A ponte que mandaram erguer com gente em cima: ela sobe sozinha quando esvaziar. */
+  espera?: true
   /** O dano proposto ao mestre para quem foi empurrado. Ausente = sem dano. */
   dano?: number
   /** Quanto tempo a peça leva para abrir, em segundos: o peso dela. Ausente = o do tipo. */

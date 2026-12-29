@@ -215,8 +215,9 @@ export function PinLeverControls({ value, options, aguas = [], onChange, onPull,
         <>
           {/* O botão de latão da ficha do pino (fatia 12): é a ação da alavanca, não um ajuste. */}
           <Acoes>
+            {/* O nome diz o que ele mexe: "Acionar agora" é só o da lista "Ao acionar", logo acima. */}
             <Botao variante="latao" tamanho="p" disabled={pullBlocked !== null} onClick={onPull}>
-              Acionar agora
+              {ligadaAAgua ? 'Mexer na água agora' : 'Mover a porta agora'}
             </Botao>
           </Acoes>
           {pullBlocked !== null && <span className="lb-label">{pullBlocked}</span>}

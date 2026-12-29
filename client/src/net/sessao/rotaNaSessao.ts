@@ -1,5 +1,5 @@
 import type { criarBalcaoNaSessao } from './balcaoNaSessao'
-import { type PlayerMessage, type CenarioLidoMessage, type PinReadMessage, type ViewRejectedMessage, type JoinMessage, type TokenMoveMessage, type SignalMessage, type DoorToggleMessage, type DoorPeekMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, type PinTravelRequestMessage, type CabineCallMessage, type PinPeekRequestMessage, type ClueReadMessage, type ClueShowMessage, type DoorRequestMessage, type PinTakeMessage, type PinBuyMessage, type DoorUseKeyMessage, type PinLeverMessage, type ItemGiveMessage, type CoinsGiveMessage, type TradeAnswerMessage, type TradeCounterMessage, type CallRaiseMessage, type PointActionMessage, type LetterSendMessage, type ChatSendMessage, type DestinationMessage, type DiceRollMessage, type SeatClaimMessage, type ViewSwitchMessage, type MapShareMessage, type PinAnswerMessage, type MarkPlaceMessage, type TokenActionRequestMessage, type WaitSetMessage, type AwayMessage, type RouteShowMessage, type TokenPisoMessage, type TokenHideRequestMessage, type VehicleBoardMessage, type VehicleLeaveMessage, type DoorBarMessage, type PinBarMessage, type MyNotesSetMessage, type SecretCheckAnswerMessage, type LaserMessage, type HostMessage } from '../protocol'
+import { type PlayerMessage, type CenarioLidoMessage, type PinReadMessage, type ViewRejectedMessage, type JoinMessage, type TokenMoveMessage, type SignalMessage, type DoorToggleMessage, type DoorPeekMessage, type TokenEditMessage, type TokenAuraMessage, type ItemAcenderMessage, type ItemUsarMessage, type PinTravelRequestMessage, type CabineCallMessage, type PinPeekRequestMessage, type ClueReadMessage, type ClueShowMessage, type DoorRequestMessage, type CasaBaterMessage, type PinTakeMessage, type PinBuyMessage, type DoorUseKeyMessage, type PinLeverMessage, type ItemGiveMessage, type CoinsGiveMessage, type TradeAnswerMessage, type TradeCounterMessage, type CallRaiseMessage, type PointActionMessage, type LetterSendMessage, type ChatSendMessage, type DestinationMessage, type DiceRollMessage, type SeatClaimMessage, type ViewSwitchMessage, type MapShareMessage, type PinAnswerMessage, type MarkPlaceMessage, type TokenActionRequestMessage, type WaitSetMessage, type AwayMessage, type RouteShowMessage, type TokenPisoMessage, type TokenHideRequestMessage, type VehicleBoardMessage, type VehicleLeaveMessage, type DoorBarMessage, type PinBarMessage, type MyNotesSetMessage, type SecretCheckAnswerMessage, type LaserMessage, type HostMessage } from '../protocol'
 import { type HostWorld } from './mundoDaSessao'
 import { type HostResult } from './resultadoDaSessao'
 import { type LeituraDoPatch } from '../viewPatch'
@@ -48,6 +48,7 @@ export interface ContextoDaRota {
   handleDestination: (clientId: string, msg: DestinationMessage, world: HostWorld) => HostResult
   handleDoorToggle: (clientId: string, msg: DoorToggleMessage, world: HostWorld) => HostResult
   handleDoorRequest: (clientId: string, msg: DoorRequestMessage, world: HostWorld) => HostResult
+  handleCasaBater: (clientId: string, msg: CasaBaterMessage, world: HostWorld) => HostResult
   handleHideRequest: (clientId: string, msg: TokenHideRequestMessage, world: HostWorld) => HostResult
   handleDoorUseKey: (clientId: string, msg: DoorUseKeyMessage, world: HostWorld) => HostResult
   handleDoorPeek: (clientId: string, msg: DoorPeekMessage, world: HostWorld) => HostResult
@@ -136,7 +137,7 @@ export interface ContextoDaRota {
 export function criarRotaNaSessao(ctx: ContextoDaRota) {
   const {
     handleJoin, handleMove, byClient, reply, handleResync, handleViewRejected, patchClients, handleSignal, handleDestination,
-    handleDoorToggle, handleDoorRequest, handleHideRequest, handleDoorUseKey, handleDoorPeek, handleDoorBar, handlePinBar,
+    handleDoorToggle, handleDoorRequest, handleCasaBater, handleHideRequest, handleDoorUseKey, handleDoorPeek, handleDoorBar, handlePinBar,
     handleTokenEdit, handleTokenAura, handleItemAcender, handleItemUsar, handlePersonagemCriar, handlePersonagemEditar,
     handlePersonagemImagem, handlePersonagemAjustar, handleLivroPedir, handleTravelRequest, handlePeek, handleTravelCancel,
     handleCabineCall, handlePlayerLaser, handleMedidaDoJogador, handleMiraDaBatalha, handleBatalha, handleBatalhaDBT,
@@ -179,6 +180,8 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
         return handleDoorToggle(clientId, msg, world)
       case 'door.request':
         return handleDoorRequest(clientId, msg, world)
+      case 'casa.bater':
+        return handleCasaBater(clientId, msg, world)
       case 'token.hide.request':
         return handleHideRequest(clientId, msg, world)
       case 'door.useKey':

@@ -13,6 +13,8 @@ import { planoDoToque, type PassoDoPlano, type RecusaDoToque } from './plano'
 const PASSADO: Readonly<Record<string, string>> = {
   abrir: 'abriu', abre: 'abriu',
   fechar: 'fechou', fecha: 'fechou',
+  erguer: 'ergueu', ergue: 'ergueu',
+  abaixar: 'abaixou', abaixa: 'abaixou',
   trancar: 'trancou', tranca: 'trancou',
   destrancar: 'destrancou', destranca: 'destrancou',
   baixar: 'baixou', baixa: 'baixou',
@@ -49,7 +51,7 @@ function primeiroNoPassado(texto: string): string {
 function fraseDoPasso(passo: PassoDoPlano, nome: NomeNaFrase | null): string {
   const { verbo, resto } = partesDoEfeito(passo.efeito, nome)
   if (passo.sentido === 'ida') return `${noPassado(verbo)} ${resto}`
-  const volta = verboDaVolta(passo.efeito) ?? 'volta ao que era'
+  const volta = verboDaVolta(passo.efeito, nome) ?? 'volta ao que era'
   const alvo = nome === null ? resto : `${nome.artigo} ${nome.nome}`
   // Um verbo só ("abre", "sobe"): ele vai na frente, como na ida. Mais de um ("volta a contar"): o alvo na frente.
   return volta.includes(' ') ? `${alvo} ${primeiroNoPassado(volta)}` : `${noPassado(volta)} ${alvo}`

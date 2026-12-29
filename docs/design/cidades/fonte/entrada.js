@@ -1,42 +1,63 @@
 /** A ENTRADA da página: abre as imagens embutidas, liga as peças umas nas outras e cuida do teclado. */
 import { criarAzulejos } from './azulejos.js'
-import { cenaPronta } from './cenaPronta.js'
 import { criarJogadora } from './jogadora.js'
 import { criarMesa } from './mesa.js'
 import { criarPainel } from './painel.js'
+import { abrirPonte } from './ponteDaConta.js'
 import { criarTela } from './tela.js'
 
 const SEMENTE_DA_ABERTURA = 4
 const $ = (id) => document.getElementById(id)
 
-/** Cada imagem embutida vira bytes: é o que o pintor entende. */
-async function abrirImagem({ url, ...resto }) {
-  const img = new Image()
-  img.src = url
-  await img.decode()
-  const ctx = new OffscreenCanvas(resto.w, resto.h).getContext('2d', { willReadFrequently: true })
-  ctx.drawImage(img, 0, 0)
-  return { ...resto, pixels: ctx.getImageData(0, 0, resto.w, resto.h).data }
+/** Quanto a página trabalha de uma vez ao abrir, em milissegundos, antes de deixar o navegador respirar. */
+const FOLEGO = 24
+
+/** Cada imagem embutida vira bytes: é o que o pintor entende. São cem delas, em pedaços, para a página não travar ao abrir. */
+async function abrirImagens(lista) {
+  const chegando = lista.map(async ({ url, ...resto }) => {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    return { img, resto }
+  })
+  const abertas = []
+  let desde = performance.now()
+  for (const vem of chegando) {
+    const { img, resto } = await vem
+    const ctx = new OffscreenCanvas(resto.w, resto.h).getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(img, 0, 0)
+    abertas.push({ ...resto, pixels: ctx.getImageData(0, 0, resto.w, resto.h).data })
+    if (performance.now() - desde < FOLEGO) continue
+    await new Promise((ok) => setTimeout(ok))
+    desde = performance.now()
+  }
+  return abertas
 }
 
 async function abrir() {
   const { plantas, objetos, ladrilhos } = JSON.parse($('pecas').textContent)
-  const pecas = { plantas, objetos: await Promise.all(objetos.map(abrirImagem)), ladrilhos: await Promise.all(ladrilhos.map(abrirImagem)) }
+  const pecas = { plantas, objetos: await abrirImagens(objetos), ladrilhos: await abrirImagens(ladrilhos) }
 
-  const mesa = criarMesa(cenaPronta(SEMENTE_DA_ABERTURA))
   let tela = null
   let marcada = 0
   const azulejos = criarAzulejos({ pecas, codigoDoMotor: $('motor').textContent, aoMudar: () => tela && tela.pedir() })
+  await azulejos.aprontar()
+  const conta = abrirPonte({ codigo: $('conta').textContent, portasDosPintores: azulejos.portas(), aoPintorDaPagina: azulejos.paraODaPagina })
+  const mesa = criarMesa(await conta.comecar('murada', SEMENTE_DA_ABERTURA), conta)
   const jogadora = criarJogadora({
-    aoVer: azulejos.trocarCena,
+    conta,
+    novaVersao: azulejos.novaVersao,
+    aoVer(mapa, { caixas, agua }, versao) {
+      azulejos.trocarCena(mapa, caixas, null, versao)
+      tela.trocarAgua(agua)
+    },
     aoMudar: () => tela.pedir(),
     dizer: dizerParaEla,
   })
   const painel = criarPainel({ mesa, verComo })
-  tela = criarTela({ canvas: $('mapa'), mesa, azulejos, jogadora, aoRiscar: painel.aoRiscar })
+  tela = criarTela({ canvas: $('mapa'), mesa, conta, azulejos, jogadora, objetos: pecas.objetos, aoRiscar: painel.aoRiscar, aoMostrar: painel.acertar })
   tela.trocarCidade(null)
 
-  // A conta do gesto e a cena nova ficam em tarefas separadas: juntas seguravam um quadro inteiro.
   mesa.escutar((oQue, efeito) => {
     if (oQue === 'cidade') {
       clearTimeout(marcada)
@@ -90,7 +111,7 @@ async function abrir() {
       else if (!tela.largarTraco()) mesa.escolher(null)
       return
     }
-    if (!ela && /^[1-5]$/.test(e.key)) painel.ferramentaNumero(Number(e.key))
+    if (!ela && /^[1-7]$/.test(e.key)) painel.ferramentaNumero(Number(e.key))
     else if (!ela && e.key === 'Delete' && mesa.escolhido) mesa.apagar(mesa.escolhido)
     else if (e.key === '+' || e.key === '=') tela.zoom(1.5)
     else if (e.key === '-') tela.zoom(1 / 1.5)

@@ -16,6 +16,8 @@ import { versoesDoAlcapao } from './alcapaoVersoes'
 import { versoesDoArmadilhaDeEspinhos } from './armadilhaDeEspinhosVersoes'
 import { versoesDoGaiolaSuspensa } from './gaiolaSuspensaVersoes'
 import { versoesDoPlacaDePressao } from './placaDePressaoVersoes'
+import { versoesDoCancelaListrada } from './cancelaListradaVersoes'
+import { versoesDoPonteLevadica } from './ponteLevadicaVersoes'
 import { versoesDoEscadaDeMao } from './escadaDeMaoVersoes'
 import { versoesDoCorrentePendurada } from './correntePenduradaVersoes'
 import { versoesDoPortaoDeJaula } from './portaoDeJaulaVersoes'
@@ -145,6 +147,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   armadilhaDeEspinhos: versoesDoArmadilhaDeEspinhos,
   gaiolaSuspensa: versoesDoGaiolaSuspensa,
   placaDePressao: versoesDoPlacaDePressao,
+  cancelaListrada: versoesDoCancelaListrada,
+  ponteLevadica: versoesDoPonteLevadica,
   escadaDeMao: versoesDoEscadaDeMao,
   correntePendurada: versoesDoCorrentePendurada,
   portaoDeJaula: versoesDoPortaoDeJaula,

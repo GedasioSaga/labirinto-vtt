@@ -13,6 +13,7 @@ import { stairCenterline } from './stairCurve'
 import { circuloDaEscada } from './escadaDeBueiro'
 import type { AlcancePeloObjeto, PontoDoAlcance } from './tipoDoAlcancePeloObjeto'
 import { abreEFechaLigado, contornosDaPassagem } from '../regras/abreEFecha/estado'
+import { palavrasDaPassagem } from '../regras/abreEFecha/textos'
 import { maoAlcancaPeca } from '../regras/maoNaPeca'
 
 /**
@@ -97,7 +98,10 @@ export function objetoPodeBarrar(prop: Pick<Prop, 'mobilia' | 'item'>): boolean 
 
 /** Por que este objeto nunca barra; `null` = ele pode barrar. */
 export function porQueNaoBarra(prop: Pick<Prop, 'mobilia' | 'item' | 'mobiliaVersao' | 'abreEFecha' | 'passagemNaTela'>): string | null {
-  if (abreEFechaLigado(prop)) return 'Quem decide é o “Abre e fecha”: fechada, barra; aberta, deixa passar.'
+  if (abreEFechaLigado(prop)) {
+    const { fechada, aberta } = palavrasDaPassagem(prop)
+    return `Quem decide é o “Abre e fecha”: ${fechada.toLowerCase()}, barra; ${aberta.toLowerCase()}, deixa passar.`
+  }
   if (objetoPodeBarrar(prop)) return null
   return prop.item === undefined ? 'Fica no chão: a ficha pisa em cima dele.' : 'É um item no chão: a ficha pisa nele para pegar.'
 }

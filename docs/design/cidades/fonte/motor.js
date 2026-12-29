@@ -7,19 +7,55 @@ import { criarPintor } from './pintor.js'
 
 let pintor = null
 let versao = 0
+/** O último campo da água: a cena que não mexeu nela vem sem ele. */
+let campo = null
+/** O pedido que chegou antes da cena dele: a cena vem da conta, por outra porta. */
+let espera = null
 
-self.onmessage = async ({ data }) => {
-  if (data.tipo === 'pecas') {
-    pintor = criarPintor(data.pecas)
-    return
-  }
-  if (data.tipo === 'cena') {
+self.onmessage = ({ data }) => {
+  if (data.tipo === 'pecas') pintor = criarPintor(data.pecas)
+  else if (data.tipo === 'porta') data.porta.onmessage = self.onmessage
+  else if (data.tipo === 'cena') {
+    // Cena atrasada não volta atrás: pintaria a cidade do mestre na tela da jogadora.
+    if (data.versao < versao) return
     versao = data.versao
-    pintor.trocarCena(data.cena)
-    return
-  }
+    const { cena } = data
+    if (cena && cena.agua) campo = cena.agua.campo ||= campo
+    try {
+      if (cena) pintor.trocarCena(cena)
+    } finally {
+      if (espera && espera.versao <= versao) {
+        const pedido = espera
+        espera = null
+        pintar(pedido)
+      }
+    }
+  } else if (data.versao > versao) espera = data
+  else pintar(data)
+}
+
+/** Responde sempre: o pintor que parasse num azulejo ruim deixaria o mapa sem repintar para sempre. */
+async function pintar(data) {
   const pintada = versao
+  try {
+    await entregar(data, pintada)
+  } catch (erro) {
+    self.postMessage({ chave: data.chave, versao: pintada, erro: String(erro.stack) })
+  }
+}
+
+async function entregar(data, pintada) {
   const pixels = pintor.pintarAzulejo(data.nivel, data.i, data.j)
+  const cobre = pintor.mascara()
   const imagem = await createImageBitmap(new ImageData(pixels, LADO_DO_AZULEJO, LADO_DO_AZULEJO))
-  self.postMessage({ chave: data.chave, versao: pintada, imagem }, [imagem])
+  const mascara = cobre && await createImageBitmap(comoImagem(cobre))
+  self.postMessage({ chave: data.chave, versao: pintada, imagem, mascara }, mascara ? [imagem, mascara] : [imagem])
+}
+
+/** O que cobre a água, em transparência: a página recorta o véu das ondas com ela. */
+function comoImagem(cobre) {
+  const lado = Math.sqrt(cobre.length)
+  const pixels = new Uint8ClampedArray(cobre.length * 4)
+  for (let q = 0; q < cobre.length; q += 1) pixels[q * 4 + 3] = cobre[q]
+  return new ImageData(pixels, lado, lado)
 }

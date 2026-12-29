@@ -43,6 +43,7 @@ import { criarTunelELaserNaPonte } from './ponte/tunelELaserNaPonte'
 import { criarPaineisDoMestreNaPonte } from './ponte/paineisDoMestreNaPonte'
 import { criarCaravanasEVigiasNaPonte } from './ponte/caravanasEVigiasNaPonte'
 import { criarDifusaoNaPonte } from './ponte/difusaoNaPonte'
+import { criarCasasNaPonte } from './ponte/casasNaPonte'
 import { criarVigiaDasConexoesNaPonte } from './ponte/vigiaDasConexoesNaPonte'
 import { criarChatSalvoNaPonte } from './ponte/chatSalvoNaPonte'
 import { criarAberturaDaSalaNaPonte } from './ponte/aberturaDaSalaNaPonte'
@@ -383,6 +384,9 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     broadcastNow: (partes) => broadcastNow(partes),
   })
 
+  // AS CASAS DA CIDADE (P31): a batida na porta vira aviso, e a casa vista por dentro fica marcada (ponte/casasNaPonte.ts).
+  const { avisarBatida, marcarCasasVistas } = criarCasasNaPonte({ casas: deps.casas, toastSink, lerSessao: () => session })
+
   const {
     cancelPendingBroadcast,
     broadcastNow,
@@ -411,6 +415,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyPuzzlesIfChanged,
     notifyJogosDeMesaIfChanged,
     acertarVolante: () => acertarVolante(),
+    marcarCasasVistas,
   })
 
   /** A TV entrou: sem cena escolhida ela fica esperando, e o aviso diz onde escolher. */
@@ -654,6 +659,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     announceDoacao,
     askBarDispute,
     askDoor,
+    avisarBatida,
     askHide,
     announceCall,
     pruneCallToasts,

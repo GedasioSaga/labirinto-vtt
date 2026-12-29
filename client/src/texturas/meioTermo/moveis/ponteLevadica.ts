@@ -23,6 +23,10 @@
  * mais grosso. Está no ar, sobre o fosso: a sombra do tabuleiro cai solta.
  * Na 3/4 fica como de cima, como a ponte (perfil em pé). Materiais: `madeira`
  * e `ferragens`.
+ *
+ * ERGUIDA (29/12/2026, `regras/abreEFecha/`): o tabuleiro em pé junto do eixo, visto do alto, é uma faixa de pontas de prancha com a
+ * chapa da ponta na beira, e as correntes esticadas voltam para o castelo. O resto da pegada fica vazio: é o fosso. Enquanto anda, a
+ * tela pinta o eixo e o tabuleiro à parte (`passagensDesenhadas.ts`), e o tabuleiro encolhe a partir do eixo.
  */
 import { anel, caixa, capsula, elipse, menos, type Forma, type Ponto } from './formas'
 import { contato, type Cena } from './motor'
@@ -144,25 +148,29 @@ function cintas(c: ContextoDoMovel, cena: Cena, r: Regua): void {
   L.push(P(r.ret(C - 3.4, -A + 0.8, C - 0.3, A - 0.8, 0.5), ferro, { tabua: 0, eixo: r.deTraves, bisel: 0.8, metal: 0.35, contorno: 0.28, tom: 0.9, semente: 9300 }))
 }
 
-/** O eixo de través no lado do castelo, com as pontas de ferro e as três dobradiças cravadas no tabuleiro. */
-function eixo(c: ContextoDoMovel, cena: Cena, r: Regua): void {
+/** O eixo de través no lado do castelo, com as pontas de ferro e as três dobradiças: o nó que abraça a tora fica; a chapa vai com o tabuleiro. */
+function eixo(c: ContextoDoMovel, cena: Cena, r: Regua, partes: 'tudo' | 'tora' | 'chapas' = 'tudo'): void {
   const P = c.peca
   const mad = c.m.madeira
   const ferro = c.m.ferragens
   const { C, A } = r
   const L = cena.partes
   const ue = -C + MEIO_DO_EIXO
+  if (partes !== 'chapas') porTora()
+  for (const v of [-(A - LARGURA_DA_VIGA - 6), 0, A - LARGURA_DA_VIGA - 6]) {
+    // A chapa corre do eixo pelo tabuleiro; o nó abraça a tora.
+    if (partes !== 'tora') L.push(P(r.ret(ue - 1, v - 2.6, -C + COMECO_DO_TABULEIRO + 15, v + 2.6, 0.8), ferro, { tabua: 0, eixo: r.aoLongo, bisel: 0.9, metal: 0.32, contorno: 0.26, semente: 9420 + v, projeta: { dist: 0.6, forca: 0.26 } }))
+    if (partes !== 'chapas') L.push(P(r.ret(ue - RAIO_DO_EIXO - 0.4, v - 3.2, ue + RAIO_DO_EIXO * 0.7, v + 3.2, 2.2), ferro, { tabua: 0, eixo: r.aoLongo, bisel: 2.2, metal: 0.45, contorno: 0.28, tom: 1.06, semente: 9430 + v }))
+    if (partes !== 'tora') for (const du of [8.5, 13]) L.push(P(r.circ(-C + COMECO_DO_TABULEIRO + du, v, RAIO_DO_REBITE), ferro, { bisel: RAIO_DO_REBITE, metal: 0.6, contorno: 0.2, tom: 1.2, semente: 9440 }))
+  }
+
+  function porTora(): void {
   const tora = r.cap(ue, -A + RAIO_DO_EIXO * 0.6, ue, A - RAIO_DO_EIXO * 0.6, RAIO_DO_EIXO)
   cena.sombras.push(contato(tora, 0.34))
   L.push(P(tora, mad, { tabua: 0, eixo: r.deTraves, bisel: RAIO_DO_EIXO * 0.9, tom: 0.74, contorno: 0.28, semente: 9400, projeta: { dist: 1.2, forca: 0.3 } }))
   for (const lado of [-1, 1]) {
     L.push(P(r.circ(ue, lado * (A - 2.6), RAIO_DO_EIXO * 0.62), ferro, { bisel: 2, metal: 0.5, contorno: 0.28, semente: 9410 + lado }))
   }
-  for (const v of [-(A - LARGURA_DA_VIGA - 6), 0, A - LARGURA_DA_VIGA - 6]) {
-    // A chapa corre do eixo pelo tabuleiro; o nó abraça a tora.
-    L.push(P(r.ret(ue - 1, v - 2.6, -C + COMECO_DO_TABULEIRO + 15, v + 2.6, 0.8), ferro, { tabua: 0, eixo: r.aoLongo, bisel: 0.9, metal: 0.32, contorno: 0.26, semente: 9420 + v, projeta: { dist: 0.6, forca: 0.26 } }))
-    L.push(P(r.ret(ue - RAIO_DO_EIXO - 0.4, v - 3.2, ue + RAIO_DO_EIXO * 0.7, v + 3.2, 2.2), ferro, { tabua: 0, eixo: r.aoLongo, bisel: 2.2, metal: 0.45, contorno: 0.28, tom: 1.06, semente: 9430 + v }))
-    for (const du of [8.5, 13]) L.push(P(r.circ(-C + COMECO_DO_TABULEIRO + du, v, RAIO_DO_REBITE), ferro, { bisel: RAIO_DO_REBITE, metal: 0.6, contorno: 0.2, tom: 1.2, semente: 9440 }))
   }
 }
 
@@ -202,9 +210,80 @@ function menosDoMeio(forma: Forma, r: Regua, u: number, v: number): Forma {
   return menos(forma, r.ret(u - ELO.ru + ELO.ferro, v - ELO.rv + ELO.ferro * 0.8, u + ELO.ru - ELO.ferro, v + ELO.rv - ELO.ferro * 0.8, 0.6))
 }
 
+/** O tabuleiro em pé: quanto sobra do comprimento dele, a altura da sombra (casas) e o passo do elo da corrente esticada. */
+const SOBRA_DO_TABULEIRO_EM_PE = 0.13
+const ALTURA_DO_TABULEIRO_EM_PE = 1.4
+
+/** O tabuleiro erguido, visto do alto: as pontas das pranchas entre as duas vigas, a cinta, a chapa da ponta e as duas correntes. */
+function tabuleiroEmPe(c: ContextoDoMovel, cena: Cena, r: Regua): void {
+  const P = c.peca
+  const { madeira: mad, ferragens: ferro } = c.m
+  const { C, A } = r
+  const L = cena.partes
+  const u0 = -C + COMECO_DO_TABULEIRO
+  const u1 = u0 + (2 * C - COMECO_DO_TABULEIRO) * SOBRA_DO_TABULEIRO_EM_PE
+  const dentro = A - LARGURA_DA_VIGA
+  const parede = r.ret(u0 - 1, -A + 0.6, u1, A - 0.6, 1)
+  cena.sombras.push({ forma: parede, z: c.g * ALTURA_DO_TABULEIRO_EM_PE, forca: 0.3 }, contato(parede, 0.3))
+  L.push(P(parede, mad, { tabua: 0, eixo: r.aoLongo, bisel: 0.6, tom: 0.4, contorno: 0.3, semente: 9000 }))
+  const n = Math.max(2, Math.round((2 * dentro) / PRANCHA))
+  const largura = (2 * dentro) / n
+  for (let i = 0; i < n; i += 1) {
+    const v0 = -dentro + i * largura + 0.55
+    L.push(P(r.ret(u0, v0, u1 - 3 - acaso(i, 1), v0 + largura - 1.1, 0.7), mad, { tabua: 0, eixo: r.aoLongo, bisel: 1.1, tom: 0.7 + 0.14 * acaso(i, 3), contorno: 0.24, semente: 9010 + i }))
+  }
+  for (const lado of [-1, 1]) {
+    const [v0, v1] = lado < 0 ? [-A + 0.6, -dentro] : [dentro, A - 0.6]
+    L.push(P(r.ret(u0 - 1, v0, u1 - 0.6, v1, 1.2), mad, { tabua: 0, eixo: r.aoLongo, bisel: 1.6, tom: 0.7, contorno: 0.28, semente: 9100 + lado }))
+  }
+  const meio = (u0 + u1) / 2
+  L.push(P(r.ret(meio - 1.6, -A + 1.2, meio + 1.6, A - 1.2, 0.6), ferro, { tabua: 0, eixo: r.deTraves, bisel: 0.9, metal: 0.3, contorno: 0.26, tom: 0.9, semente: 9200 }))
+  // A chapa da ponta, agora no alto: é a beira mais perto de quem olha, e a mais clara.
+  L.push(P(r.ret(u1 - 3.6, -A + 0.4, u1 + 0.4, A - 0.4, 0.6), ferro, { tabua: 0, eixo: r.deTraves, bisel: 1, metal: 0.42, contorno: 0.32, tom: 1.12, semente: 9300, projeta: { dist: 2.6, forca: 0.34, suave: 1.6 } }))
+  const uArgola = u1 - 1.6
+  const uFim = -C + 2
+  const elos = Math.max(2, Math.floor((uArgola - uFim) / PASSO_DO_ELO))
+  for (const lado of [-1, 1]) {
+    const v = lado * (A - LARGURA_DA_VIGA / 2 - 0.6)
+    for (let i = 0; i < elos; i += 1) {
+      const u = uArgola - (i + 0.5) * PASSO_DO_ELO
+      const projeta = { dist: 4, forca: 0.3, suave: 1.6 }
+      if (i % 2 === 0) L.push(P(menosDoMeio(r.ret(u - ELO.ru, v - ELO.rv, u + ELO.ru, v + ELO.rv, ELO.rv), r, u, v), ferro, { bisel: 0.8, metal: 0.55, contorno: 0.28, tom: 1.14, semente: 9600 + i, projeta }))
+      else L.push(P(r.cap(u - ELO.du * 1.6, v, u + ELO.du * 1.6, v, ELO.dv + 0.15), ferro, { eixo: r.aoLongo, bisel: 0.7, metal: 0.6, contorno: 0.28, semente: 9600 + i, projeta }))
+    }
+    L.push(P(anel(...r.pt(uArgola, v), RAIO_DA_ARGOLA, RAIO_DA_ARGOLA, RAIO_DA_ARGOLA * 0.56, RAIO_DA_ARGOLA * 0.56), ferro, { bisel: 1, metal: 0.6, contorno: 0.28, tom: 1.16, semente: 9502 + lado }))
+  }
+}
+
+/** Pequena demais para o eixo e as duas vigas, a ponte não se desenha. */
+const cabe = (r: Regua): boolean => r.C > COMECO_DO_TABULEIRO && r.A > LARGURA_DA_VIGA
+
+export const montarPonteErguida: MontarMovel = (c, cena) => {
+  const r = reguaDa(c)
+  if (!cabe(r)) return
+  eixo(c, cena, r, 'tora')
+  tabuleiroEmPe(c, cena, r)
+}
+
+/** Só o eixo, que não anda. */
+export const montarPonteSemTabuleiro: MontarMovel = (c, cena) => {
+  const r = reguaDa(c)
+  if (cabe(r)) eixo(c, cena, r, 'tora')
+}
+
+/** O tabuleiro baixado com as cintas, as chapas das dobradiças e as correntes: é ele que sobe e desce na tela. */
+export const montarTabuleiroDaPonte: MontarMovel = (c, cena) => {
+  const r = reguaDa(c)
+  if (!cabe(r)) return
+  tabuleiro(c, cena, r)
+  cintas(c, cena, r)
+  eixo(c, cena, r, 'chapas')
+  correntes(c, cena, r)
+}
+
 export const montarPonteLevadica: MontarMovel = (c, cena) => {
   const r = reguaDa(c)
-  if (!(r.C > COMECO_DO_TABULEIRO) || !(r.A > LARGURA_DA_VIGA)) return
+  if (!cabe(r)) return
   const { C, A } = r
   const deck = r.ret(-C + COMECO_DO_TABULEIRO - 1, -A + 0.6, C - 0.3, A - 0.6, 1)
   cena.sombras.push({ forma: deck, z: c.g * ALTURA_DO_TABULEIRO, forca: 0.3, solta: true }, contato(deck, 0.16))

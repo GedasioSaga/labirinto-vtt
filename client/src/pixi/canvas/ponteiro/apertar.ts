@@ -351,7 +351,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   }
 
   if (activeTool === 'bairro') {
-    // BAIRRO (`bairroNoEditor.ts`): o arrasto contorna, o clique escolhe ou põe uma quina.
+    // BAIRRO (`bairroNoEditor.ts`): o modo do cartão diz se o arrasto traça ou anda no mapa.
     ctx.gestoDoBairro.comecar(worldPoint)
     ctx.gesto.mode = 'painting-bairro'
     return

@@ -4,6 +4,7 @@
  * transporte (`InvokeFn`, `ListenFn`, `RoomInfo`, `TunnelState`).
  * `hostBridge.ts` reexporta tudo: quem importa de lá não muda.
  */
+import type { CasasNoApp } from './casasNaPonte'
 import type { InvokeArgs } from '@tauri-apps/api/core'
 import type { DecisaoDoTiro, TiroDoMestre } from '../canhaoNoHost'
 import type { MudancaDoMundoFeita, PreviaDoMundo } from './mundoQueMudaNaPonte'
@@ -158,6 +159,8 @@ export interface HostBridgeDeps {
    * jogador lê "O mestre disse não".
    */
   unlockAndOpenDoor?: (wallId: string, sceneId?: string) => void
+  /** AS CASAS DA CIDADE (P31): quais o mestre abriu, e o que os botões do aviso da batida fazem. Ausente = a batida não vira aviso. */
+  casas?: CasasNoApp
   /**
    * ESCONDER-SE: o "Deixar" do mestre liga "Oculto para jogadores" na ficha
    * `tokenId`, na cena `sceneId` (ausente = a aberta). Decisão do mestre: passo

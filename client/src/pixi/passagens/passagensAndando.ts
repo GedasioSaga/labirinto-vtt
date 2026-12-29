@@ -5,8 +5,9 @@ import { meioTermoLigado } from '../../lib/estiloDoMapa'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { tocarPassagem } from '../../puzzles/passagem/somDaPassagem'
-import { somDaPassagem } from '../../regras/abreEFecha/estado'
+import { parDaPassagem, somDaPassagem } from '../../regras/abreEFecha/estado'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
+import { ehPlaca, feitioDaPlaca, placaApertada, versaoDaPlaca } from '../../regras/placa/estado'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import { moduloDosMoveisCarregado } from '../drawPropSilhouettes'
 import { tintaDoDesgaste } from '../moveis/tintaDoDesgaste'
@@ -31,6 +32,16 @@ const linhaDaGrade = (w: number): { readonly xb: number; readonly beira: number 
 type DesenhoDaFolha =
   | { readonly jeito: 'sobe'; /** A beira de onde a folha sai e até onde vai, em casas do meio da peça. */ readonly beira: number; readonly fim: number; readonly meiaLargura: number; /** A fenda onde a cabeça da grade aparece quando ela está em cima. */ readonly fenda: { readonly y: number; readonly h: number } }
   | { readonly jeito: 'gira'; /** Onde está a dobradiça, a partir do meio da peça, na pegada de `w` por `h` px de protótipo. */ readonly eixo: (w: number, h: number) => readonly [number, number]; readonly giro: number }
+  | {
+      readonly jeito: 'ponte' | 'cancela'
+      /** Onde ela dobra, a partir do meio da peça e ao comprido, em px de protótipo. */
+      readonly dobra: (comprido: number) => number
+      /** Quanto sobra do comprimento dela em pé, vista do alto: o do desenho em pé, para a troca não pular. */
+      readonly emPe: number
+      /** Em pé é aberta (a cancela) ou fechada (a ponte)? */
+      readonly aberta: boolean
+    }
+  | { readonly jeito: 'afunda' }
   | { readonly jeito: 'corre'; /** Quanto a folha anda para a esquerda, e o vão em que ela aparece, em px de protótipo. */ readonly percurso: (w: number) => number; readonly beira: (w: number) => number }
 
 const GRAUS = Math.PI / 180
@@ -38,7 +49,7 @@ const GRAUS = Math.PI / 180
 const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
   portaoComGradeLevadica: { jeito: 'sobe', beira: 0.5, fim: 0.95, meiaLargura: 0.44, fenda: { y: 0.232, h: 0.034 } },
   jaulaDeChao: { jeito: 'gira', eixo: (w, h) => [2.6 - w / 2, h / 2 - 2.6], giro: 105 * GRAUS },
-  gaiolaSuspensa: { jeito: 'gira', eixo: (w, h) => [0.06 * w - 3.9 * escalaPresa(w, h), 9.4 * escalaPresa(w, h) - 0.125 * h], giro: 165 * GRAUS },
+  gaiolaSuspensa: { jeito: 'gira', eixo: (w, h) => [0.1 * w - 6.6 * escalaPresa(w, h), 16 * escalaPresa(w, h) - 0.1 * h], giro: 165 * GRAUS },
   celaComGrade: { jeito: 'gira', eixo: (w, h) => [-20.16 * escalaDoDesenho(w, h, 2), h / 2 - 5 * escalaDoDesenho(w, h, 2)], giro: -100 * GRAUS },
   // Porta de correr: anda a largura dela, 0,92 da meia peça, e some atrás da metade parada (`celaModerna.ts`).
   celaModerna: { jeito: 'corre', percurso: (w) => 0.46 * w, beira: (w) => w / 2 },
@@ -53,7 +64,18 @@ const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
     },
     beira: (w) => linhaDaGrade(w).beira,
   },
+  cancelaListrada: { jeito: 'cancela', dobra: (comprido) => Math.min(PROTO / 2 - comprido / 2, 0), emPe: 0.15, aberta: true },
+  ponteLevadica: { jeito: 'ponte', dobra: (comprido) => 7.2 - comprido / 2, emPe: 0.13, aberta: false },
+  placaDePressao: { jeito: 'afunda' },
 }
+
+/**
+ * A PLACA QUE AFUNDA (29/12/2026): o desenho de todos já mostra o estado novo; aqui o de antes some por cima, encolhendo um nada dentro da
+ * moldura, que fica parada. As frações do menor lado são as do desenho (`placaDePressao.ts`): a meia placa com a fresta, e o losango.
+ */
+const PLACA_ENCOLHE = 0.06
+const MEIA_PLACA_NA_TELA = 0.336
+const LOSANGO_NA_TELA = MEIA_PLACA_NA_TELA * 0.74 * Math.SQRT2
 
 /** O ferro da cabeça da grade na fenda: a cor média do PREGO no desenho dela erguida. */
 const FERRO_DA_CABECA = 0x5d5f66
@@ -106,10 +128,28 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     const m = rastro.andando.get(prop.id)
     const folha = prop.mobilia === undefined ? undefined : FOLHAS[prop.mobilia]
     const peca = pecaQueAbre(prop.mobilia)
-    if (m === undefined || folha === undefined || peca === undefined) return
+    if (m === undefined || folha === undefined) return
     const abertura = aberturaEm(m, agora())
+    if (folha.jeito === 'afunda') {
+      pivo.scale.set(1 - PLACA_ENCOLHE * abertura)
+      pivo.alpha = m.abrir ? 1 - abertura : abertura
+      return
+    }
+    if (peca === undefined) return
     if (folha.jeito === 'corre') {
       pivo.position.set(-folha.percurso(prop.width / escalaDaImagem.x) * escalaDaImagem.x * abertura, 0)
+      return
+    }
+    // Pelo campo, e não pelo `jeito`: a ponte e a cancela dividem a mesma linha do tipo, e comparar um jeito de cada vez não a descarta.
+    if ('dobra' in folha) {
+      // De pé, só o comprimento encolhe: é a sombra do giro no plano de quem olha do alto.
+      const deitada = prop.width >= prop.height
+      const escala = deitada ? escalaDaImagem.x : escalaDaImagem.y
+      const onde = folha.dobra(Math.max(prop.width, prop.height) / escala) * escala
+      const encolhe = Math.cos((folha.aberta ? abertura : 1 - abertura) * Math.acos(folha.emPe))
+      pivo.pivot.set(deitada ? onde : 0, deitada ? 0 : onde)
+      pivo.position.copyFrom(pivo.pivot)
+      pivo.scale.set(deitada ? encolhe : 1, deitada ? 1 : encolhe)
       return
     }
     if (folha.jeito === 'gira') {
@@ -163,6 +203,15 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     const peca = pecaQueAbre(prop.mobilia)
     mascara.clear()
     cabeca.clear()
+    if (folha?.jeito === 'afunda') {
+      const lado = Math.min(prop.width, prop.height)
+      const [r, l] = [MEIA_PLACA_NA_TELA * lado, LOSANGO_NA_TELA * lado]
+      mascara.visible = true
+      if (feitioDaPlaca(prop).id === 'losango') mascara.poly([0, -l, l, 0, 0, l, -l, 0]).fill(0xffffff)
+      else mascara.rect(-r, -r, r * 2, r * 2).fill(0xffffff)
+      pivo.mask = mascara
+      return
+    }
     if (folha?.jeito === 'corre') {
       const beira = folha.beira(prop.width / escalaDaImagem.x) * escalaDaImagem.x
       mascara.visible = true
@@ -194,7 +243,10 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
       posar(no)
     })
     try {
-      const mostrar = raster.imagemParaDesenhar(comoNoPasso(prop), tela.escala, tela.resolucao, undefined, undefined, 'peca:0')?.mostrar ?? null
+      const mostrar = (ehPlaca(prop)
+        ? raster.imagemParaDesenhar({ ...prop, mobiliaVersao: versaoDaPlaca(prop, !placaApertada(prop)) }, tela.escala, tela.resolucao)
+        : raster.imagemParaDesenhar(comoNoPasso(prop), tela.escala, tela.resolucao, undefined, undefined, 'peca:0')
+      )?.mostrar ?? null
       desenho.clear()
       if (mostrar === null) return
       raster.marcarColada(mostrar)
@@ -211,7 +263,20 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
     }
   }
 
-  const jeitoDe = (prop: Prop): JeitoDaFolha | null => (prop.mobilia === undefined ? null : (FOLHAS[prop.mobilia]?.jeito ?? null))
+  const jeitoDe = (prop: Prop): JeitoDaFolha | null => {
+    const jeito = prop.mobilia === undefined ? undefined : FOLHAS[prop.mobilia]?.jeito
+    if (jeito === 'afunda') return feitioDaPlaca(prop).id === 'metal' ? 'afundaDeMetal' : 'afunda'
+    return jeito === 'cancela' && parDaPassagem(prop)?.fechada === 'deTrem' ? 'cancelaDeTrem' : (jeito ?? null)
+  }
+
+  /** A força do som da placa quando desceu: a da jogadora só vem com a placa afundada (`marcaDaPlaca`), e a volta soa igual. */
+  const somDaPlaca = new Map<string, number>()
+  const forcaDe = (prop: Prop, abrir: boolean): number => {
+    if (!ehPlaca(prop)) return somDaPassagem(prop)
+    const som = prop.placa?.som ?? prop.passagemNaTela?.som
+    if (abrir) somDaPlaca.set(prop.id, som ?? 1)
+    return som ?? somDaPlaca.get(prop.id) ?? 1
+  }
 
   return {
     acompanhar(props, mapaId, animar, vistaDosMoveis) {
@@ -221,7 +286,7 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
         // Na 3/4 e nas linhas a folha não tem desenho à parte: a peça troca de uma vez, com o som.
         jeito: (prop) => (animar && saiComTextura(prop, meioTermoLigado()) && !tresQuartosAtivo(prop, vistaDosMoveis) ? jeitoDe(prop) : null),
       })
-      for (const { prop, abrir, movimento } of mudaram) tocarPassagem(jeitoDe(prop) ?? 'gira', abrir, movimento === null ? 0.4 : movimento.ms / 1000, somDaPassagem(prop))
+      for (const { prop, abrir, movimento } of mudaram) tocarPassagem(jeitoDe(prop) ?? 'gira', abrir, movimento === null ? 0.4 : movimento.ms / 1000, forcaDe(prop, abrir))
       for (const id of [...nos.keys()]) if (!rastro.andando.has(id)) soltarNo(id)
       if (rastro.andando.size > 0 && !noRelogio) {
         opcoes.ticker.add(quadro)

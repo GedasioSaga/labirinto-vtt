@@ -26,15 +26,17 @@ import { useBibliotecaDeSonsStore } from '../stores/bibliotecaDeSonsStore'
 import { pushPast } from '../stores/mapa/historico'
 import { fonteDeSomNaRede } from '../net/ponteDosSons'
 import type { Cronometro } from '../regras/cronometro'
-import type { HostBridge, HostBridgeDeps } from '../net/ponte/tiposDaPonte'
+import type { HostBridgeDeps } from '../net/ponte/tiposDaPonte'
 import { mostrarEcoNoEditor } from './ecoNoApp'
-import { pedidoDoSomDoAviso, type AutomacaoFeita, type RodadaDaAutomacao, type SomDoAviso } from '../net/ponte/automacaoNaPonte'
+import type { AutomacaoFeita, SomDoAviso } from '../net/ponte/automacaoNaPonte'
+import { entregarNaSala, type SalaDaAutomacao } from '../net/ponte/entregaDaRodada'
 import { criarMotorDaAutomacao, ondeDoToque, type AoRodar, type DonoDoMundo, type ModoDoMapa, type OndeAcionar } from '../net/motorDaAutomacao'
 
 export type { OndeAcionar } from '../net/motorDaAutomacao'
+export type { SalaDaAutomacao } from '../net/ponte/entregaDaRodada'
 
 /** O mapa da cena: a aberta, ou a de fundo já carregada. */
-function mapaDaCena(sceneId: string | undefined): MapData | null {
+export function mapaDaCena(sceneId: string | undefined): MapData | null {
   if (sceneId === undefined) return useMapStore.getState().map
   const slot = useAdventureStore.getState().cache[sceneId]
   return slot?.status === 'ok' ? slot.map : null
@@ -82,7 +84,7 @@ export function somDoAvisoNaBiblioteca(id: string): SomDoAviso | undefined {
 }
 
 /** Os estados da aventura aberta; vazio sem aventura (mapa solto). */
-const estadosDaAventura = () => useAdventureStore.getState().adventure?.estados ?? []
+export const estadosDaAventura = () => useAdventureStore.getState().adventure?.estados ?? []
 
 const donoDoApp: DonoDoMundo = {
   mapaDaCena,
@@ -99,10 +101,8 @@ const donoDoApp: DonoDoMundo = {
   },
 }
 
-const motor = criarMotorDaAutomacao(donoDoApp)
-
-/** O que o "Acionar agora" usa da sala aberta (a `HostBridge`): quem joga, o recado só dele, o som e a tela nova. */
-export type SalaDaAutomacao = Pick<HostBridge, 'players' | 'playerNote' | 'notifyMapChanged' | 'tocarSomAoVivo' | 'soltarEco'>
+/** O motor das stores do editor: o do toque, o do "Acionar agora" e o da placa de pressão (`placaNoApp.ts`). */
+export const motorDoApp = criarMotorDaAutomacao(donoDoApp)
 
 /** A sala aberta de agora; `null` = sala fechada. Quem liga é `useSalaAbertaNoEditor` (`ligarSalaAAutomacao`). */
 let salaAberta: () => SalaDaAutomacao | null = () => null
@@ -112,32 +112,25 @@ export function ligarSalaAAutomacao(fonte: (() => SalaDaAutomacao | null) | null
   salaAberta = fonte ?? (() => null)
 }
 
-/**
- * A entrega do "Acionar agora" à sala aberta, no molde da do toque do jogador (`net/ponte/automacaoNaPonte.ts`): a tela
- * nova a todos e cada frase e cada som do Avisar às donas das fichas na sala. O "a quem tocou" não tem a quem ir: foi
- * o mestre.
- */
-function entregaNaSalaAberta(rodada: RodadaDaAutomacao): void {
+/** A entrega de uma rodada à sala aberta. `quemTocou`: quem pisou na placa; foi o mestre: ninguém. */
+export const entregaNaSalaAberta = (quemTocou?: string): AoRodar => (rodada) => {
   const sala = salaAberta()
-  if (sala === null) {
-    // O eco se vê na tela do mestre mesmo com a sala fechada.
-    if (rodada.eco !== undefined) mostrarEcoNoEditor(rodada.eco)
-    return
-  }
-  if (rodada.eco !== undefined) sala.soltarEco(rodada.eco)
-  sala.notifyMapChanged()
-  const jogadores = sala.players()
-  for (const aviso of rodada.avisos) {
-    if (aviso.para !== 'fichas') continue
-    const para = jogadores.filter((j) => j.tokenIds.some((id) => aviso.fichas.includes(id))).map((j) => j.playerId)
-    if (aviso.frase !== '') for (const playerId of para) sala.playerNote(playerId, aviso.frase)
-    if (aviso.som !== undefined && para.length > 0) sala.tocarSomAoVivo(pedidoDoSomDoAviso(aviso.som), { tipo: 'escolhidos', playerIds: para })
-  }
+  if (sala !== null) entregarNaSala(sala, rodada, quemTocou)
+  // O eco se vê na tela do mestre mesmo com a sala fechada.
+  else if (rodada.eco !== undefined) mostrarEcoNoEditor(rodada.eco)
 }
 
 /** As fichas dos jogadores da sala aberta: a rotina de um estado trocado não as leva ao posto (como no toque). */
-function fichasDaSalaAberta(): ReadonlySet<string> {
+export function fichasDaSalaAberta(): ReadonlySet<string> {
   return new Set((salaAberta()?.players() ?? []).flatMap((jogador) => jogador.tokenIds))
+}
+
+/** Quem joga com esta ficha na sala aberta. */
+export const donoDaFicha = (tokenId: string): string | undefined => salaAberta()?.players().find(({ tokenIds }) => tokenIds.includes(tokenId))?.playerId
+
+/** O recado só dela. Sem sala aberta ou sem dono, ninguém lê. */
+export function recadoPara(playerId: string | undefined, texto: string): void {
+  if (playerId !== undefined && texto !== '') salaAberta()?.playerNote(playerId, texto)
 }
 
 /**
@@ -148,11 +141,11 @@ function fichasDaSalaAberta(): ReadonlySet<string> {
  * sala; sem sala, só o mestre vê). Devolve `null` quando não há nada a rodar.
  */
 export function acionarDoMestre(onde: OndeAcionar, opcoes: { aoRodar?: AoRodar; fixas?: ReadonlySet<string> } = {}): AutomacaoFeita | null {
-  return motor.rodar(onde, 'mestre', opcoes.fixas ?? fichasDaSalaAberta(), opcoes.aoRodar ?? entregaNaSalaAberta)
+  return motorDoApp.rodar(onde, 'mestre', opcoes.fixas ?? fichasDaSalaAberta(), opcoes.aoRodar ?? entregaNaSalaAberta())
 }
 
 export const automacaoNoApp: Pick<HostBridgeDeps, 'previaDaAutomacao' | 'rodarAutomacao' | 'getEstadosDoMundo'> = {
-  previaDaAutomacao: (toque) => motor.previa(ondeDoToque(toque)),
-  rodarAutomacao: (toque, fixas, aoRodar) => motor.rodar(ondeDoToque(toque), 'jogador', fixas, aoRodar),
+  previaDaAutomacao: (toque) => motorDoApp.previa(ondeDoToque(toque)),
+  rodarAutomacao: (toque, fixas, aoRodar) => motorDoApp.rodar(ondeDoToque(toque), 'jogador', fixas, aoRodar),
   getEstadosDoMundo: estadosDaAventura,
 }

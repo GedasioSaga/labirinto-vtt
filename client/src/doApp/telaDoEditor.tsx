@@ -41,6 +41,7 @@ import { EcoNoEditor } from './ecoNoEditor'
 import { VigiaDaFeira } from './vigiaDaFeira'
 import { VigiaDoGas } from './vigiaDoGas'
 import { VigiaDaPassagem } from './vigiaDaPassagem'
+import { VigiaDaPlaca } from './vigiaDaPlaca'
 import { ruidoDoMestre, VigiaDosJogadoresDaVida } from './vidaNoEditor'
 import type { useFichaAFrente } from '../components/livro/useFichaAFrente'
 import { MundoDoLivro } from '../components/livros/MundoDoLivro'
@@ -534,6 +535,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       {/* GÁS PINTADO: a ficha de jogador que entra no gás faz a Caixa perguntar (dano, condição ou nada). */}
       <VigiaDoGas />
       <VigiaDaPassagem />
+      <VigiaDaPlaca />
       <VigiaDasAreas />
       <VigiaDaFeira />
       <VigiaDosJogadoresDaVida jogadores={roomPlayers} />

@@ -49,8 +49,10 @@ const MARGEM = 5
 const ALTURA_DA_GRADE = 1.15
 const ESPACO_DAS_BARRAS = 0.18
 /** As grossuras, em px de partida: o raio da barra, o meio trilho, o meio poste de canto, o meio batente e a meia soleira. */
-const RAIO_DA_BARRA = 0.95
-const MEIO_TRILHO = 1.4
+const RAIO_DA_BARRA = 1.7
+const MEIO_TRILHO = 1.9
+/** A porta mais clara que o resto da grade: a 50 px por casa é ela que diz por onde se sai. */
+export const TOM_DA_PORTA = 1.24
 const MEIO_POSTE = 1.9
 const MEIO_BATENTE = 1.5
 const MEIA_SOLEIRA = 1.45
@@ -63,7 +65,9 @@ const ALTURA_DO_CADEADO = 0.44
 /** A cantoneira: o comprimento de cada braço e a meia largura (px de partida). */
 const BRACO_DA_CANTONEIRA = 6.5
 const MEIA_CANTONEIRA = 1.75
-const RAIO_DO_REBITE = 0.72
+const RAIO_DO_REBITE = 0.9
+/** Qual dos `trilhos` é o da porta. */
+const TRILHO_DA_PORTA = 4
 /** O raio do pino (px): só o meio exato da peça cai nele. */
 const RAIO_DO_PINO = 0.1
 
@@ -444,7 +448,7 @@ export const montarCelaComGrade: MontarMovel = (c, cena) => {
     const t = trechos[i]
     const [vx, vy] = vaoDoTrecho(t)
     cena.sombras.push({ forma, z: altura, ...SOMBRA_DO_TRILHO })
-    L.push(P(comMeioEm(forma, vx, vy), ferro, { tabua: 0, bisel: mt * 0.9, tom: TOM_DO_TRILHO, metal: BRILHO_DO_FERRO, contorno: 0.3, semente: 13620 + i }))
+    L.push(P(comMeioEm(forma, vx, vy), ferro, { tabua: 0, bisel: mt * 0.9, tom: i === TRILHO_DA_PORTA ? TOM_DA_PORTA : TOM_DO_TRILHO, metal: BRILHO_DO_FERRO, contorno: 0.3, semente: 13620 + i }))
     if (t.barras.length > 0) {
       L.push(P(comMeioEm(rebites(t.barras, RAIO_DO_REBITE * k), vx, vy), ferro, { tabua: 0, bisel: RAIO_DO_REBITE * k, tom: TOM_DO_REBITE, metal: 0.5, contorno: 0.22, semente: 13630 + i }))
     }

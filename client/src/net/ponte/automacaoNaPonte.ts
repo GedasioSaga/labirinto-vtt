@@ -87,8 +87,8 @@ const AVISO_DA_AUTOMACAO_MS = 12_000
 const chaveDoToque = (toque: ToqueDaAutomacao) => `${toque.sceneId ?? ''}|${toque.origem.tipo}|${toque.origem.id}`
 
 /** "1 coisa mudou" / "3 coisas mudaram", e no presente para o pedido. */
-const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram`)
-const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
+export const mudaram = (n: number) => (n === 1 ? '1 coisa mudou' : `${n} coisas mudaram`)
+export const mudam = (n: number) => (n === 1 ? '1 coisa muda' : `${n} coisas mudam`)
 
 export function criarAutomacaoNaPonte(ctx: ContextoDaAutomacaoNaPonte) {
   const { deps, toastSink, lerSessao, broadcastNow, notifyPlayersIfChanged, world, dispatch, tocarSom, avisarCronometros, ecoDaPonte } = ctx

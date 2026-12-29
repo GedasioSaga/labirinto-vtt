@@ -4,7 +4,7 @@ import { filterMapForPlayer } from '../../lib/fogFilter'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { passagemFechada } from '../../regras/abreEFecha/estado'
 import { fraseDeQuemMoveu } from '../../regras/abreEFecha/textos'
-import { porQueNaoMove } from '../../regras/abreEFecha/trocar'
+import { porQueNaoMove, quemEstaNaPonte } from '../../regras/abreEFecha/trocar'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
 import type { MapData, Token } from '../../types/map'
 import type { PassagemPlayerMessage, RecusaNaPassagem } from '../protocoloDaPassagem'
@@ -65,6 +65,9 @@ export function criarPassagemNaSessao(ctx: ContextoDaPassagem): (clientId: strin
     if (motivo === 'trancado' && chave === null) return recusa('trancado')
     if (motivo === 'quebrado') return recusa('quebrado')
     if (motivo !== null && motivo !== 'trancado') return recusa('indisponivel')
+    // A ponte com gente em cima não sobe pela mão dela. Se quem segura não está na tela dela, a frase não diz que há alguém.
+    const emCima = abrir || prop.abreEFecha?.sobeComGente === true ? [] : quemEstaNaPonte(map, prop)
+    if (emCima.length > 0) return recusa(emCima.every(({ id }) => noRecorte.has(id)) ? 'ocupado' : 'indisponivel')
     return {
       outbound: [],
       applyPassagem: {
