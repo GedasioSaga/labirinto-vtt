@@ -140,7 +140,8 @@ export function criarPassagensAndando(opcoes: { ticker: Pick<Ticker, 'add' | 're
       pivo.position.set(-folha.percurso(prop.width / escalaDaImagem.x) * escalaDaImagem.x * abertura, 0)
       return
     }
-    if (folha.jeito === 'ponte' || folha.jeito === 'cancela') {
+    // Pelo campo, e não pelo `jeito`: a ponte e a cancela dividem a mesma linha do tipo, e comparar um jeito de cada vez não a descarta.
+    if ('dobra' in folha) {
       // De pé, só o comprimento encolhe: é a sombra do giro no plano de quem olha do alto.
       const deitada = prop.width >= prop.height
       const escala = deitada ? escalaDaImagem.x : escalaDaImagem.y

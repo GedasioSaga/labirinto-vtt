@@ -280,7 +280,7 @@ function folhaCaida(c: ContextoDoMovel, cena: Cena, m: MedidasDaCela): void {
   F.travessas.forEach((f, i) => {
     const t = comprido * f
     const [a, b] = [em(-meia, t), em(meia, t)]
-    L.push(P(barra(a[0], a[1], b[0], b[1], F.travessa * k), ferro, { ...lisa, bisel: 0.9 * k, tom: TOM_DO_TRILHO, semente: 14090 + i }))
+    L.push(P(barra(a[0], a[1], b[0], b[1], F.travessa * k), ferro, { ...lisa, bisel: 0.9 * k, tom: TOM_DA_PORTA, semente: 14090 + i }))
     const cabecas = [-meia + F.montante * 0.5 * k, ...F.barras.map((x) => x * largura), meia - F.montante * 0.5 * k].map((s) => {
       const [x, y] = em(s, t)
       return elipse(x, y, RAIO_DO_REBITE * k, RAIO_DO_REBITE * k)
