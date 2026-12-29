@@ -1,4 +1,4 @@
-import { Batcher, Geometry, Shader, Texture, type BatchableMeshElement, type BatchableQuadElement } from 'pixi.js'
+import { Batcher, Geometry, Texture, type BatchableMeshElement, type BatchableQuadElement, type Shader } from 'pixi.js'
 import { beforeEach, expect, it } from 'vitest'
 import { guardarAsVagasDoLote } from './vagaNoLote'
 
@@ -7,7 +7,7 @@ class LoteDeProva extends Batcher {
   name = 'prova'
   protected vertexSize = 1
   geometry = new Geometry()
-  shader = new Shader({ resources: {} })
+  shader = null as unknown as Shader // as: o lote só usa o shader na hora de desenhar, e a prova não desenha
   packAttributes(forma: BatchableMeshElement, vertices: Float32Array, _cores: Uint32Array, vaga: number): void {
     for (let i = 0; i < forma.attributeSize; i += 1) vertices[vaga + i] = forma.attributeOffset
   }

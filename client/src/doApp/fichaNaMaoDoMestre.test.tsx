@@ -50,7 +50,7 @@ describe('a ficha na mão do mestre', () => {
 
   /** Um gesto do mestre: os passos, com tempo de cada um chegar à tela dela, e o soltar. */
   async function arrastar(passos: readonly (() => void)[]): Promise<void> {
-    segurarNoArrasto([ANA])
+    segurarNoArrasto([{ kind: 'token', id: ANA.id }])
     noGesto = true
     for (const passo of passos) {
       act(passo)
