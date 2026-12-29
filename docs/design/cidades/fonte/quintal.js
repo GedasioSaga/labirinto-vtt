@@ -19,6 +19,20 @@ const DIAMETRO = { copa0: 3.1, copa1: 3.1, copa2: 3.1, copa3: 3.2, copa4: 5.5, c
 /** Meio quadrado da malha que é água ou beira: nada de quintal ali. */
 const AGUA = 6
 
+/** Os quadradinhos da malha que são mar ou beira. Guardado pela água: um gesto em terra não refaz a conta do mapa inteiro. */
+const molhados = new WeakMap()
+function molhadosDe(campo, M) {
+  let feito = molhados.get(campo)
+  if (feito) return feito
+  feito = new Uint8Array(M.m.length)
+  for (let q = 0; q < feito.length; q += 1) {
+    const [x, y] = [((q % M.L) + 0.5) / 2, (Math.floor(q / M.L) + 0.5) / 2]
+    if (aguaEm(campo, x, y) > (beiraEm(campo, x, y) === PRAIA ? -LARGURA_DA_AREIA - 0.4 : -1.9)) feito[q] = 1
+  }
+  molhados.set(campo, feito)
+  return feito
+}
+
 /** `enfeites`: tudo com `tipo`, `x` e `y`; é a mesma lista para o mestre e, recortada pelo que ela viu, para a jogadora. */
 export function quintais(estado) {
   const M = novaMalha([0, 0, estado.largura, estado.altura])
@@ -66,10 +80,8 @@ export function quintais(estado) {
 
   /** Os marcos, e a vida da praia e do pé da falésia; o resto do quintal não chega perto da água. */
   function aBeira() {
-    for (let q = 0; q < M.m.length; q += 1) {
-      const [x, y] = [((q % M.L) + 0.5) / 2, (Math.floor(q / M.L) + 0.5) / 2]
-      if (M.m[q] !== CASA && aguaEm(campo, x, y) > (beiraEm(campo, x, y) === PRAIA ? -LARGURA_DA_AREIA - 0.4 : -1.9)) M.m[q] = M.m[q] === RUA || M.m[q] === MURO ? M.m[q] : AGUA
-    }
+    const molhado = molhadosDe(campo, M)
+    for (let q = 0; q < molhado.length; q += 1) if (molhado[q] && M.m[q] !== CASA && M.m[q] !== RUA && M.m[q] !== MURO) M.m[q] = AGUA
     for (const m of estado.marcos || []) {
       const q = (k) => sorte(121, Math.round(m.x), Math.round(m.y), k)
       if (m.tipo === 'farol') por('farol', m.x, m.y, 0, 1.6)
@@ -82,6 +94,7 @@ export function quintais(estado) {
         }
       }
     }
+    const noPorto = estado.ruas.filter((r) => r.feitio)
     const passo = 2.4
     for (let j = 0; j * passo < estado.altura; j += 1) {
       for (let i = 0; i * passo < estado.largura; i += 1) {
@@ -89,7 +102,7 @@ export function quintais(estado) {
         const x = (i + 0.5 + (sorte(124, i, j) - 0.5) * 0.9) * passo
         const y = (j + 0.5 + (sorte(125, i, j) - 0.5) * 0.9) * passo
         const d = aguaEm(campo, x, y)
-        if (d < -LARGURA_DA_AREIA - 0.6 || d > 2.6 || naMalha(M, x, y) !== AGUA || estado.ruas.some((r) => r.feitio && pontoMaisPerto(linhaDaRua(r), x, y).d < r.largura / 2 + 2.5)) continue
+        if (d < -LARGURA_DA_AREIA - 0.6 || d > 2.6 || naMalha(M, x, y) !== AGUA || noPorto.some((r) => pontoMaisPerto(linhaDaRua(r), x, y).d < r.largura / 2 + 2.5)) continue
         const beira = beiraEm(campo, x, y)
         if (beira === FALESIA) {
           if (d > 0.7 && h < 0.42) por(h < 0.13 ? 'rochedo1' : h < 0.3 ? 'rochaDoMar0' : 'rochaDoMar1', x, y, (sorte(127, i, j) - 0.5) * 1.2, h < 0.13 ? 0.8 : mistura(0.8, 1.7, sorte(126, i, j)))
