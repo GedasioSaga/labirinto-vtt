@@ -387,13 +387,16 @@ export function faseDasParedesTetosEVisao(ctx: {
    * - luz que o jogador não recebe não ilumina: a da camada escondida, a
    *   oculta, a de dentro de sala secreta ou teto fechado, e a tocha presa
    *   numa ficha que o mestre esconde (o claro andando entregaria o NPC);
+   * - TERRENO ALTO: a luz e a sala escura que o chão de quem olha de cima
+   *   cobre seguem a mesma regra das que ele não recebe (`cobertaDeCima`);
    * - a tocha presa SÓ em parede de camada escondida dos jogadores mora na
    *   camada dela e não clareia (`objetosDoJogador`, caça de 12/11/2026, F03(d)
    *   e FX-SEG-A); a parede escondida não segura o claro de ninguém
    *   (`authorityWalls`).
    */
+  const cobertaDeCima = (p: RegionPoint): boolean => deCima?.cobre?.({ x: p.x, y: p.y }) === true
   const darkRoomsOnLayer = regioesNaCamada.filter(
-    (r) => salaEscura(r) && !r.secret && !secretRoomIds.has(r.id) && isUsablePolygon(r.points),
+    (r) => salaEscura(r) && !r.secret && !secretRoomIds.has(r.id) && isUsablePolygon(r.points) && (deCima === null || !interiorSamples(r.points, r.points).every(cobertaDeCima)),
   )
   const isInteriorRoom = (r: Region): boolean => underRoofIds.has(r.id) || swallowedByClosedRoof(r)
   const openDarkRooms = darkRoomsOnLayer.filter((r) => !isInteriorRoom(r))
@@ -453,7 +456,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     // fechado sai ANTES de juntar: senão puxaria o ponto da célula para dentro dela.
     const carimbosQueIluminam = naCamadaDoJogador('carimbo', map.carimbos ?? []).filter((c) => {
       const at = { x: c.x, y: c.y }
-      return luzDoCarimbo(c.tipo) !== null && !inSecretRoom(at) && !inClosedRoof(at)
+      return luzDoCarimbo(c.tipo) !== null && !inSecretRoom(at) && !inClosedRoof(at) && !cobertaDeCima(at)
     })
     const luzesDeCarimbo = luzesDosCarimbos(carimbosQueIluminam, map.grid).map((p) => ({ x: p.x, y: p.y, radius: raioDaLuzDosCarimbos(p, map.grid), capped: true }))
     return {
@@ -462,7 +465,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       rooms: darkRooms.map(contornoAntesDaZona),
       // Nenhum véu: a borda da zona oculta no corte do escuro desenharia a zona (0.6.39).
       veils: [],
-      lights: [...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius, forma: l.forma })), ...luzesDeObjeto, ...luzesDeCarimbo, ...luzesDeFora()],
+      lights: [...[...lights.map((l) => ({ x: l.x, y: l.y, radius: l.radius, forma: l.forma })), ...luzesDeObjeto, ...luzesDeFora()].filter((l) => !cobertaDeCima(l)), ...luzesDeCarimbo],
       cell: map.grid,
     }
   }
