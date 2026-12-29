@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { EfeitoDaBatalha, NumeroDaForma, SaidaDaReacao } from '../../lib/batalha/combate'
+import type { EfeitoDaBatalha, NumeroDaForma } from '../../lib/batalha/combate'
 import { NOME_DO_DE_PE } from '../../lib/batalha/queda'
 import { saidasPossiveis } from '../../lib/batalha/reacao'
 import type { EstiloDoDado } from '../../lib/dados3d/estilos'
 import { ehRefDeMidia, type ResolverDeImagem } from '../../lib/midia'
 import { somDoImpacto, tocarNoQuadro } from '../../lib/sons/sonsDoCombate'
 import { aVezTrocou, trazerFichaDaVez } from '../../pixi/cameraDaBatalha'
-import { levantarFicha, levantarTodas, recuarFicha, tombarFicha } from '../../pixi/impactoNasFichas'
+import { acertarCaidas, levantarFicha, levantarTodas, recuarFicha, tombarFicha, type NoChao } from '../../pixi/impactoNasFichas'
 import { useEstiloDoDado } from '../../stores/estiloDoDado'
 import { tocarTeste3D } from '../dados3d/tocarTeste3D'
 import { useImagemDaMesa } from '../ImagemDaMesa'
@@ -94,6 +94,11 @@ export interface EfeitosDaBatalhaProps {
   /** A peça "De pé": a ficha está de pé com 0 de vida (o selo dela diz): o golpe não a tomba. Ausente = ninguém. */
   segura?: (tokenId: string) => boolean
   /**
+   * Quem está no chão agora, pelo que esta tela já sabe (`quemEstaNoChao`): a tela que abre com a luta em curso deita quem
+   * já caiu, e a que cura, desfaz ou perde vida fora do golpe acerta sem animação. Ausente = só o golpe tomba.
+   */
+  noChao?: NoChao
+  /**
    * D7: a câmera traz a ficha da vez para a vista (só fora da tela ou na
    * borda, sem zoom). Ausente = a escolha guardada neste computador
    * (`cameraDaBatalhaLigada`, ligada por padrão); `false` = nunca.
@@ -139,6 +144,8 @@ const BLOQUEIO_MS = 300
 const TECLAS_QUE_PULAM = new Set(['Enter', ' ', 'Escape'])
 /** Depois de soltar, o navegador ainda entrega o clique (no toque, num evento seguinte): só então a caixa pode sumir. */
 const CLIQUE_CHEGA_MS = 50
+/** A vida nova pode chegar um instante antes da animação do golpe: quem caiu espera isto para o golpe o tombar com o movimento. */
+const ESPERA_DO_GOLPE_MS = 300
 /** O texto curto sobre a ficha (forma desfeita, selo que acabou): entra, segura e sai. */
 const AVISO_ENTRA_MS = 220
 const AVISO_SEGURA_MS = 650
@@ -264,7 +271,7 @@ function texto(pai: HTMLElement, classe: string, conteudo: string, tag: 'span' |
   return el
 }
 
-export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onTremor, onPalco, className, vidaDe, segura, cameraSegue, estiloDoDado }: EfeitosDaBatalhaProps) {
+export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onTremor, onPalco, className, vidaDe, segura, noChao, cameraSegue, estiloDoDado }: EfeitosDaBatalhaProps) {
   const camada = useRef<HTMLDivElement>(null)
   const palco = useRef<Palco | null>(null)
   const fila = useRef<Tarefa[]>([])
@@ -282,8 +289,8 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
   const [anuncio, setAnuncio] = useState('')
   const resolver = useImagemDaMesa()
   // As props mudam a cada render; o motor lê sempre as de agora.
-  const atuais = useRef({ consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, segura, cameraSegue, estiloDoDado })
-  atuais.current = { consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, segura, cameraSegue, estiloDoDado }
+  const atuais = useRef({ consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, segura, noChao, cameraSegue, estiloDoDado })
+  atuais.current = { consulta, nomeDe, imagemDe, onTremor, onPalco, resolver, vidaDe, segura, noChao, cameraSegue, estiloDoDado }
   /** D4: quem bateu por último (o recuo do alvo vai para longe dele). */
   const ultimoAtacante = useRef<string | null>(null)
 
@@ -402,8 +409,15 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
         tocando.current = false
         tarefaAtual.current = null
         avisarPalco()
+        if (palco.current === motor) deitarQuemCaiu()
       }
     })()
+  }
+
+  /** Acerta quem está deitado no mapa com quem esta tela sabe que caiu. Com a fila andando, quem mexe nas fichas é ela. */
+  const deitarQuemCaiu = () => {
+    if (tocando.current || atuais.current.noChao === undefined) return
+    acertarCaidas(atuais.current.noChao, movimentoReduzido())
   }
 
   const tocar = async (motor: Palco, tarefa: Tarefa) => {
@@ -454,6 +468,11 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     // O "De pé" acabou sem vida: agora ele cai de verdade no mapa.
     if (efeito.tipo === 'selo' && efeito.nome === NOME_DO_DE_PE && (vidaDaFicha?.(efeito.tokenId)?.atual ?? 1) <= 0) tombarFicha(efeito.tokenId, reduzido)
     if (efeito.tipo === 'selo') return tocarAviso(motor, onde, `${efeito.nome} acabou`, 'selo', reduzido)
+    if (efeito.tipo === 'cura') {
+      // Quem estava no chão e recebeu vida se levanta junto com o número.
+      if ((vidaDaFicha?.(efeito.tokenId)?.atual ?? 0) > 0) levantarFicha(efeito.tokenId)
+      return tocarNumero(motor, onde, { valor: `+${formatarNumero(efeito.valor)}`, palavra: null, tipo: 'cura' }, reduzido)
+    }
     if (efeito.tipo === 'reacao') tocarNoQuadro('dado')
     if (efeito.tipo === 'reacao') return tocarDado(motor, onde, efeito.d20, efeito.modificador, efeito.total, reduzido)
     // Dados 3D, E0: o número só para o dano (o tipo sem desenho aqui não cai na bolha do dano com `valor` ausente: "NaN").
@@ -470,15 +489,16 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
       recuarFicha(efeito.tokenId, deQuem === null ? null : { x: onde.x - deQuem.x, y: onde.y - deQuem.y }, reduzido)
       if (vida !== null && vida.atual <= 0 && seguraDePe?.(efeito.tokenId) !== true) tombarFicha(efeito.tokenId, reduzido)
     }
-    return tocarNumero(motor, onde, efeito.valor, efeito.saida, reduzido)
+    return tocarNumero(motor, onde, { valor: formatarNumero(efeito.valor), palavra: palavraDoDano(efeito.saida), tipo: efeito.valor === 0 ? 'zero' : efeito.saida === 'critico' ? 'critico' : 'dano' }, reduzido)
   }
 
   // Os efeitos novos entram na fila; a lista vazia (batalha acabou) zera o seq.
   useEffect(() => {
     if (efeitos.length === 0) {
       ultimoSeq.current = -1
-      // D4: sem batalha, ninguém fica tombado no mapa.
-      levantarTodas()
+      // D4: sem batalha, ninguém fica tombado no mapa. Quem abre com a luta em curso também começa sem efeito nenhum: aí quem
+      // diz quem caiu é o `noChao`, no efeito de baixo.
+      if (atuais.current.noChao === undefined) levantarTodas()
       return
     }
     if (ultimoSeq.current === null) {
@@ -495,6 +515,30 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
     // `tocarFila` lê tudo por ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [efeitos])
+
+  // Quem está no chão: na hora ao abrir (a página recarregada), e um instante depois quando muda com a luta à vista.
+  const chaveDoNoChao = noChao === undefined ? null : JSON.stringify([noChao.deitadas, noChao.daVez])
+  const abriu = useRef(false)
+  useEffect(() => {
+    if (chaveDoNoChao === null) return
+    if (!abriu.current) {
+      abriu.current = true
+      deitarQuemCaiu()
+      return
+    }
+    const prazo = window.setTimeout(deitarQuemCaiu, ESPERA_DO_GOLPE_MS)
+    return () => window.clearTimeout(prazo)
+    // `deitarQuemCaiu` lê tudo por ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chaveDoNoChao])
+  // A batalha saiu da tela: ninguém fica deitado no mapa.
+  useEffect(
+    () => () => {
+      abriu.current = false
+      levantarTodas()
+    },
+    [],
+  )
 
   // A troca de vez: só quando a vez MUDA (a que já era ao montar não toca). Entra
   // no fim da fila, depois do golpe que ainda passa. Antes da pintura, para o
@@ -692,12 +736,17 @@ async function tocarDado(motor: Palco, onde: { x: number; y: number; raio: numbe
   void motor.animar(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, delay: 500, easing: EASE, fill: 'forwards' }).then(() => el.remove())
 }
 
-async function tocarNumero(motor: Palco, onde: { x: number; y: number; raio: number }, valor: number, saida: SaidaDaReacao | 'direto', reduzido: boolean) {
+interface NumeroNaFicha {
+  valor: string
+  palavra: string | null
+  tipo: 'dano' | 'zero' | 'critico' | 'cura'
+}
+
+async function tocarNumero(motor: Palco, onde: { x: number; y: number; raio: number }, { valor, palavra, tipo }: NumeroNaFicha, reduzido: boolean) {
   const el = motor.criar('bt-ef-numero')
-  const palavra = palavraDoDano(saida)
   if (palavra !== null) texto(el, '', palavra, 'small')
-  el.appendChild(document.createTextNode(formatarNumero(valor)))
-  el.dataset.tipo = valor === 0 ? 'zero' : saida === 'critico' ? 'critico' : 'dano'
+  el.appendChild(document.createTextNode(valor))
+  el.dataset.tipo = tipo
   // Acima da ficha, para o clarão e o recuo dela continuarem à vista.
   const base = `translate(${onde.x}px, ${onde.y - onde.raio - 14}px) translate(-50%, -100%)`
   el.style.transform = base

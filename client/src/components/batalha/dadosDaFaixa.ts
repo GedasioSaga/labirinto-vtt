@@ -5,12 +5,13 @@ import { equipamentoNoAcervo } from '../../lib/batalha/municoesDoAcervo'
 import { bonusDaRoupa } from '../../lib/mochila/bonusDaRoupa'
 import { membrosDoBando } from '../../lib/batalha/invocacao'
 import { escudoMaisAlto, nomeDoAutor, podeDesfazer, type LinhaDoRegistro, type LinhaParaJogador, type VidaNaLinha } from '../../lib/batalha/registro'
-import type { FormaNaBatalha, ModDoSelo, NaturezaDoSelo } from '../../lib/batalha/combate'
+import type { FormaNaBatalha, NaturezaDoSelo } from '../../lib/batalha/combate'
 import { lembreteDoSelo, type SeloPeloNome } from '../../lib/batalha/condicoes'
 import { condicaoDaFabricaDoSelo } from '../../lib/condicoes/fabrica'
 import { fraseCurta } from '../../lib/condicoes/frasesDaCondicao'
 import type { TipoDaCondicao } from '../../lib/condicoes/modelo'
 import { selosDoToken, textoDoSelo, textoDosMods } from '../../lib/batalha/selos'
+import { selosEmPilulas, type SeloDeUmaPilula } from '../../lib/batalha/selosDaMesmaPilula'
 import { aparenciaDaForma, nomeDaFormaLigada } from '../../lib/batalha/transformacao'
 import { proximaCarta, tokensCaidos, turnoNoM, type CartaDaOrdem, type DuracaoDaExtra, type TurnoNoM, type TurnosDaCena } from '../../lib/batalha/turnos'
 import type { CartaParaJogador, EstadoParaJogador } from '../../lib/batalha/vistaDoJogador'
@@ -154,13 +155,8 @@ export interface SeloNaCarta {
 }
 
 /** Um selo como a store (mestre) ou o recorte (jogador) o guardam: só o que a pílula lê. */
-interface SeloLido {
+interface SeloLido extends SeloDeUmaPilula {
   id?: string
-  nome: string
-  turnos: number | null
-  mods?: readonly ModDoSelo[]
-  natureza?: NaturezaDoSelo
-  pilhas?: number
   tipo?: TipoDaCondicao
   /** LC item 2: a regra congelada (a nota da condição criada) e o "só o nome"; o recorte do jogador não os traz. */
   regras?: SeloPeloNome['regras']
@@ -184,7 +180,8 @@ function fraseDoSelo(nome: string): string | null {
 
 /** As cartas do mesmo token mostram os mesmos selos (a extra também). */
 function selosNaCarta(selos: readonly SeloLido[] | undefined, sistema: SistemaDeRpg | null): SeloNaCarta[] {
-  return (selos ?? []).map((selo) => {
+  // D33: o efeito que nasceu em partes (o Cansaço do Overload) é uma pílula só.
+  return selosEmPilulas(selos ?? []).map((selo) => {
     const pilhas = selo.pilhas !== undefined && selo.pilhas > 1 ? selo.pilhas : null
     const naCarta: SeloNaCarta = { id: selo.id ?? null, nome: selo.nome, turnos: selo.turnos, texto: pilhas === null ? textoDoSelo(selo) : `${textoDoSelo(selo)} ×${pilhas}`, mods: textoDosMods(selo.mods, sistema) }
     if (selo.natureza !== undefined && selo.natureza !== 'condicao') naCarta.natureza = selo.natureza
@@ -465,7 +462,9 @@ function turnosAteAMinha(estado: EstadoParaJogador): number | null {
 
 function cartaDoJogador(carta: CartaParaJogador, ficha: FichaNaFaixa | undefined, personagem: Personagem | undefined, sistema: SistemaDeRpg | null, aparencia: string | undefined, retrato: string | undefined): DadosDaCarta {
   const recursos = carta.lado !== 'outro' && personagem !== undefined ? recursosDaCarta(personagem, sistema) : []
-  const vida: VidaNaCarta = carta.lado === 'outro' ? 'oculta' : recursos.length > 0 ? 'numeros' : 'sem'
+  // A ficha do companion só chega na vez dele: até lá esta tela não sabe a vida, e "sem vida na ficha" seria mentira.
+  const naoSabe = carta.lado === 'outro' || (personagem === undefined && carta.personagemId !== undefined)
+  const vida: VidaNaCarta = naoSabe ? 'oculta' : recursos.length > 0 ? 'numeros' : 'sem'
   return {
     id: carta.id,
     tokenId: carta.tokenId,

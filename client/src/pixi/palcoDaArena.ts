@@ -18,7 +18,7 @@ import { createDebouncedTask, syncWorldTextResolution } from './textResolution'
 import { findTokenAt } from './tokenInteraction'
 import { createTokensRenderer } from './tokensRenderer'
 import { guardarAsVagasDoLote } from './vagaNoLote'
-import { registrarFichasDoImpacto } from './impactoNasFichas'
+import { porCaidasNasTelas, registrarFichasDoImpacto } from './impactoNasFichas'
 import { fitCamera, freeArea, panBy, zoomAt, type Bounds, type Camera } from './world'
 
 /**
@@ -323,6 +323,8 @@ export function criarPalcoDaArena(el: HTMLElement, opcoes: OpcoesDoPalco): Palco
         dados.fotoDaForma,
         dados.selos,
       )
+      // Na luta que já estava em curso, quem está no chão nasce deitado.
+      porCaidasNasTelas()
       if (nomesNovos > 0) sincronizarTextos()
       esperarFotos()
       tarefaDoJudge.schedule()

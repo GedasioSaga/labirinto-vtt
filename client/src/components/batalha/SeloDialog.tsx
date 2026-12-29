@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import { NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, type NaturezaDoSelo, type RegrasDoSelo, type SeloPedido } from '../../lib/batalha/combate'
+import { MODS_POR_SELO_MAX, NOME_DO_SELO_MAX, TURNOS_DO_SELO_MAX, type NaturezaDoSelo, type RegrasDoSelo, type SeloPedido } from '../../lib/batalha/combate'
 import { ehNomeDeSelo, naturezaDosMods, textoDoSelo, type AlvoDeMod } from '../../lib/batalha/selos'
 import { prazoCurto, textoDoCriticoDoSelo } from '../../lib/condicoes/frasesDaCondicao'
 import { lerInteiro } from './dadosDoMenu'
@@ -56,7 +56,9 @@ export function SeloDialog({ quem, selo, regras = null, alvosDeMod, corFixa, onC
   const [nome, setNome] = useState(selo?.nome ?? '')
   const [ateTirar, setAteTirar] = useState(selo !== null && selo.turnos === null)
   const [turnosTexto, setTurnosTexto] = useState(selo === null || selo.turnos === null ? TURNOS_PADRAO : String(selo.turnos))
-  const [linhas, setLinhas] = useState<LinhaDeMod[]>(() => linhasDosMods(selo?.mods))
+  // D33: o efeito que nasceu em partes (o Cansaço do Overload) abre com os números de todas.
+  const linhasMax = Math.max(MODS_POR_SELO_MAX, selo?.mods?.length ?? 0)
+  const [linhas, setLinhas] = useState<LinhaDeMod[]>(() => linhasDosMods(selo?.mods, linhasMax))
   /** Rework das condições (D4): os números próprios só aparecem no selo que já os trazia, como "de antes". */
   const [comNumerosDeAntes] = useState(() => (selo?.mods?.length ?? 0) > 0)
   const [erro, setErro] = useState<string | null>(null)
@@ -224,6 +226,7 @@ export function SeloDialog({ quem, selo, regras = null, alvosDeMod, corFixa, onC
               linhas={linhas}
               alvos={alvosDeMod}
               dica="somam na conta enquanto o selo existir"
+              maximo={linhasMax}
               onMudar={(novas) => {
                 setErro(null)
                 setLinhas(novas)

@@ -6,13 +6,13 @@ import { renomearCondicao, type RenomeacaoDaCondicao } from '../../../lib/condic
 import { nomeDaCondicaoPosta, usosDaCondicao, type FontesDosUsos, type UsoDaCondicao } from '../../../lib/condicoes/usos'
 import type { Personagem } from '../../../lib/personagem'
 import { useCatalogoStore } from '../../../stores/catalogoStore'
-import { renomearSelosNasBatalhas, trocarCondicaoEmTodasAsCenas } from '../../../stores/condicoesNasCenas'
+import { atualizarSelosEmCampo, lembrarVersaoDeAntes, renomearSelosNasBatalhas, selosComARegraDeAntes, trocarCondicaoEmTodasAsCenas } from '../../../stores/condicoesNasCenas'
 import { useCondicoesPropriasStore } from '../../../stores/condicoesPropriasStore'
 import { useMundoDoLivroStore } from '../../../stores/mundoDoLivroStore'
 import type { CondicaoPropria } from '../../../types/map'
 import { CONDICOES_DO_KIT_MAGNETICO } from '../../batalha/editor/kitMagnetico'
 import { gravarNoMundo } from '../../livros/comum'
-import { EditorPuroDaCondicao, type AberturaDoEditor, type GravacaoDoEditor, type UsosNoEditor } from './EditorPuroDaCondicao'
+import { EditorPuroDaCondicao, type AberturaDoEditor, type EmCampoNoEditor, type GravacaoDoEditor, type UsosNoEditor } from './EditorPuroDaCondicao'
 import { EfeitoDesligadoNaAventura } from './EfeitoDesligadoNaAventura'
 import type { MotorDoBoneco } from './registro'
 
@@ -82,6 +82,8 @@ async function gravarRenomeacao(original: CondicaoPropria, final: CondicaoPropri
 /** Depois de gravar: a editada vai também aos tokens de todas as cenas, e a renomeada aos selos das batalhas ligadas. */
 function espalharGravada(final: CondicaoPropria, salvo: CondicaoPropria | null): void {
   if (salvo === null) return
+  // B36: o selo em campo segue com a regra de antes até o mestre mandar atualizar; a versão que saiu diz o que era dela.
+  lembrarVersaoDeAntes(salvo)
   trocarCondicaoEmTodasAsCenas(final)
   // PENDENCIAS nº 13: renomeada, os selos dela nas batalhas ligadas levam o nome novo (os tokens, pela linha de cima).
   if (chaveDaCondicao(salvo.nome) !== chaveDaCondicao(final.nome)) renomearSelosNasBatalhas(salvo.nome, final.nome)
@@ -104,6 +106,7 @@ async function renomearNosLugares(salvo: CondicaoPropria, final: CondicaoPropria
     texto: `"${final.nome}" salva e renomeada em ${quantos(feita.trocados.length, 'lugar', 'lugares')}.`,
     desfazer: () => {
       desfazerTudo()
+      lembrarVersaoDeAntes(final)
       // O nome de antes volta também nos tokens (a cópia inteira e o prazo) e nos selos das batalhas ligadas.
       trocarCondicaoEmTodasAsCenas(salvo)
       renomearSelosNasBatalhas(final.nome, salvo.nome)
@@ -111,6 +114,8 @@ async function renomearNosLugares(salvo: CondicaoPropria, final: CondicaoPropria
     },
   }
 }
+
+const EM_CAMPO: EmCampoNoEditor = { quantos: selosComARegraDeAntes, atualizar: atualizarSelosEmCampo }
 
 export function EditorDaCondicao({ abertura, onFechar, onSalvou, onApagar, personagens, motor, nota }: EditorDaCondicaoProps) {
   const criadas = useCondicoesPropriasStore((state) => state.catalogo)
@@ -159,6 +164,7 @@ export function EditorDaCondicao({ abertura, onFechar, onSalvou, onApagar, perso
       onApagar={onApagar}
       motor={motor}
       nota={nota}
+      emCampo={EM_CAMPO}
       AvisoDoEfeito={EfeitoDesligadoNaAventura}
     />
   )

@@ -17,6 +17,7 @@ import type { Equipe } from '../../lib/batalha/equipes'
 import { recursoDoEscudo } from '../../lib/batalha/leituraDaFicha'
 import type { BatalhaEmTurnos } from '../../lib/batalha/ponte'
 import { alvosDeMod, selosDoToken } from '../../lib/batalha/selos'
+import { selosEmPilulas } from '../../lib/batalha/selosDaMesmaPilula'
 import { aparenciaDaForma } from '../../lib/batalha/transformacao'
 import { cartaDaVez } from '../../lib/batalha/turnos'
 import { focoDeixaDesfazerGlobal } from '../../lib/keymap'
@@ -296,7 +297,7 @@ function DialogoNaArena({ dialogo, cena, sessao, mesa, sistema, onFechar }: Dial
   }
   if (dialogo.tipo === 'selo') {
     const { tokenId, seloId } = dialogo
-    const selo = seloId === null ? null : (selosDoToken(turnos.selos, tokenId).find((candidato) => candidato.id === seloId) ?? null)
+    const selo = seloId === null ? null : (selosEmPilulas(selosDoToken(turnos.selos, tokenId)).find((candidato) => candidato.id === seloId) ?? null)
     // O selo saiu (desfeito, acabou) com a janela aberta: ela fecha.
     if (seloId !== null && selo === null) return null
     return (

@@ -46,6 +46,10 @@ import { chaveDaCondicao, type CondicaoMontada, type EfeitoNaVez } from '../../l
 import { condicaoDoPedido, condicaoDoSelo, pedidoComACondicao, PREFIXO_DA_PROPRIA, traducaoDaCondicao, type CondicaoDoPedido } from '../../lib/condicoes/seloResultante'
 import type { AoAcertarDoGolpe } from '../../lib/batalha/aoAcertarDoItem'
 import { condicaoDoCatalogo, condicaoDoCatalogoPeloNome } from '../../lib/condicoes/catalogo'
+import { montarCondicao } from '../../lib/condicoes/montadaDaAntiga'
+import { versaoDoSelo } from '../../lib/batalha/regraNovaNoSelo'
+import { moraNaTecnica } from '../../regras/batalha/regraDaFicha'
+import { versoesDeAntes } from './versoesDaCondicao'
 import { condicoesNaFicha, espelhoNaHora, porCondicoesDoAcerto, tirarDaFichaPeloEspelho } from './condicoesNaFicha'
 import { aliadosNaLuta, quemLutaPeloDono } from '../../lib/batalha/equipes'
 import { quemUsaVence, rolarDisputa, textoDaDisputa } from '../../lib/batalha/disputa'
@@ -55,6 +59,7 @@ import { disputaDoTesteDoSelo } from '../../lib/batalha/mecanica/teste'
 import { novoIdDeLinha, type Reversao } from '../../lib/batalha/registro'
 import { estourosDasPilhas, pedidoDaPecaDoGatilho, textoDoEstouro } from '../../lib/batalha/condicoesNaVez'
 import { selosQueALimpezaTira } from '../../lib/batalha/debuffs'
+import { modsPorParte, partesDaPilula, seloDaPilula } from '../../lib/batalha/selosDaMesmaPilula'
 import type { AutorDaAcao, TurnosDaCena } from '../../lib/batalha/turnos'
 import type { Personagem } from '../../lib/personagem'
 import { textoDoDisparo } from '../../lib/condicoes/gatilho'
@@ -124,6 +129,7 @@ export function quemPosDoSelo(selo: Pick<SeloDaBatalha, 'marcaDe' | 'posPor'>): 
  * D7: o selo de antes com `pilhas` pilhas, pela condição dele achada de novo (`condicaoDoSeloNaMesa`), com a mesma força
  * de quando pegou (D6: a força não muda quando pega de novo). Exportada para o gatilho também somar a pilha (PENDENCIAS
  * nº 5). `doNovo` = a condição que o pedido novo escolheu (a variação e a própria da técnica que acertou de novo).
+ * B36: a condição editada com o selo em campo soma pela versão de que ele nasceu; só o "Atualizar" o leva à nova.
  */
 export function comPilhasDaMesa(
   criadas: readonly CondicaoPropria[],
@@ -136,8 +142,12 @@ export function comPilhasDaMesa(
     const quemPos = quemPosDoSelo(antes)
     const forca = antes.regras?.forca
     // Agarrão completo (30/11): o Efeito na vez pelo atributo de quem pôs em número dos dois lados, para a pilha nova o multiplicar.
-    const antigo = vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, antes.pilhas ?? 1, quemPos, forca), atributoDeQuemPos)
-    return seloComPilhas(antes, pilhas, antigo, vezEmNumeros(traducaoDaCondicao(condicao, antes, criadas, pilhas, quemPos, forca), atributoDeQuemPos))
+    const com = (montada: CondicaoMontada, quantas: number) => vezEmNumeros(traducaoDaCondicao(montada, antes, criadas, quantas, quemPos, forca), atributoDeQuemPos)
+    const deAntes = antes.regras === undefined || moraNaTecnica(antes) ? [] : versoesDeAntes(antes.regras.condId).map(montarCondicao)
+    const versoes = [condicao, ...deAntes].map((montada) => ({ montada, selo: com(montada, antes.pilhas ?? 1) }))
+    const nasceuDe = antes.regras === undefined ? null : versaoDoSelo(antes, antes.regras, versoes.map(({ selo }) => selo))
+    const { montada, selo: antigo } = versoes.find(({ selo }) => selo === nasceuDe) ?? versoes[0]
+    return seloComPilhas(antes, pilhas, antigo, com(montada, pilhas))
   }
 }
 
@@ -774,24 +784,35 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     return venceu ? seloComOTeste(turnos, golpe, comTexto, anotar) : { selado: null, alvo: comTexto }
   }
 
-  /** O selo trocado (`depois`) ou tirado (`null`), com a linha "selo" do mestre. */
-  const mudarSelo = (sceneKey: string, seloId: string, depois: SeloDaBatalha | null): boolean => {
+  /**
+   * O selo trocado ou tirado (`null`), com a linha "selo" do mestre. D33: o efeito que nasceu em partes é uma pílula só na
+   * tela, então `mudar` passa por todas as partes, numa linha só.
+   */
+  const mudarSelo = (sceneKey: string, seloId: string, mudar: (parte: SeloDaBatalha, indice: number) => SeloDaBatalha | null): boolean => {
     const cena = cenaDe(sceneKey)
-    const antes = cena?.turnos.selos?.find((selo) => selo.id === seloId)
+    const partesDele = partesDaPilula(cena?.turnos.selos, seloId)
+    const [antes, ...outras] = partesDele
     if (cena === undefined || antes === undefined) return false
-    const selos = (cena.turnos.selos ?? []).flatMap((selo) => (selo.id !== seloId ? [selo] : depois === null ? [] : [depois]))
+    const mudadas = new Map(partesDele.map((parte, indice) => [parte.id, mudar(parte, indice)]))
+    const [depois = null, ...outrasDepois] = [...mudadas.values()].filter((parte) => parte !== null)
+    const selos = (cena.turnos.selos ?? []).flatMap((selo) => {
+      const mudada = mudadas.get(selo.id)
+      return mudada === undefined ? [selo] : mudada === null ? [] : [mudada]
+    })
     const { personagens, sistema } = mesaDoRpg()
     const nome = nomeDoTokenNa(cena.turnos, personagens)(antes.tokenId)
-    const texto = depois === null ? `Mestre tirou ${textoDoSelo(antes)} de ${nome}` : `Mestre: ${textoDoSeloComMods(antes, sistema)} → ${textoDoSeloComMods(depois, sistema)} em ${nome}`
-    const doSelo: Reversao = depois === null ? { tipo: 'selo', seloId, antes } : { tipo: 'selo', seloId, antes, editado: true }
+    const texto = depois === null ? `Mestre tirou ${textoDoSelo(antes)} de ${nome}` : `Mestre: ${textoDoSeloComMods(seloDaPilula(antes, outras), sistema)} → ${textoDoSeloComMods(seloDaPilula(depois, outrasDepois), sistema)} em ${nome}`
+    // De trás para a frente: o Desfazer começa pela última parte, e cada uma volta na ordem em que estava.
+    const dosSelos = [...partesDele].reverse().map((parte): Reversao => (mudadas.get(parte.id) === null ? { tipo: 'selo', seloId: parte.id, antes: parte } : { tipo: 'selo', seloId: parte.id, antes: parte, editado: true }))
     // Nº 3 do levantamento: tirar o espelho tira a pastilha dele (e o prazo) da ficha do mapa; senão a vez seguinte o poria de volta.
     const daFicha = depois === null && antes.daPastilha === true ? tirarPastilhasNaMesa(mesa, sceneKey, antes.tokenId, [antes.nome]) : null
     // ITENS REFEITOS, E6c: o espelho de uma condição da FICHA de personagem: ela sai da ficha também.
     // L6h (d): o erguido no bando de quem o ergueu não tem carta; a ficha dele vem dos invocados.
     const personagemId = cena.turnos.cartas.find((carta) => carta.tokenId === antes.tokenId)?.personagemId ?? cena.turnos.invocados?.find((membro) => membro.tokenId === antes.tokenId)?.personagemId ?? null
     const daPersonagem = depois === null && antes.daPastilha === true && personagemId !== null ? tirarDaFichaPeloEspelho(mesa, personagemId, antes.nome) : null
-    const partes = [doSelo, ...(daFicha === null ? [] : [daFicha]), ...(daPersonagem === null ? [] : [daPersonagem.parte])]
-    const reversao: Reversao = partes.length === 1 ? doSelo : { tipo: 'composta', partes }
+    const partes = [...dosSelos, ...(daFicha === null ? [] : [daFicha]), ...(daPersonagem === null ? [] : [daPersonagem.parte])]
+    const [unica, ...maisPartes] = partes
+    const reversao: Reversao = unica !== undefined && maisPartes.length === 0 ? unica : { tipo: 'composta', partes }
     // L6f: tirar o selo do Erguer devolve o erguido às cartas dele (e o Desfazer da linha, pelo `desfazerLinha`, o põe de volta no bando).
     const turnos = comBandosEmDia({ ...cena.turnos, selos }, nomeDoBandoNa(cena.turnos, personagens))
     gravarCena(sceneKey, comMudanca(cena, turnos, { tipo: 'selo', texto, tokenIds: [antes.tokenId], reversao }))
@@ -853,14 +874,25 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     },
 
     editarSelo: (sceneKey, seloId, pedido) => {
-      const selo = seloPedidoValido(pedido, mesaDoRpg().sistema)
-      const antes = cenaDe(sceneKey)?.turnos.selos?.find((candidato) => candidato.id === seloId)
-      if (selo === null || antes === undefined) return false
-      if (antes.nome === selo.nome && antes.turnos === selo.turnos && modsIguais(antes.mods, selo.mods)) return false
-      return mudarSelo(sceneKey, seloId, seloEditado(antes, selo))
+      const partes = partesDaPilula(cenaDe(sceneKey)?.turnos.selos, seloId)
+      const { sistema } = mesaDoRpg()
+      const digitados = pedido.mods ?? []
+      const selos = (partes.length === 1 ? [digitados] : modsPorParte(partes, digitados)).flatMap((mods) => seloPedidoValido({ ...pedido, mods }, sistema) ?? [])
+      if (partes.length === 0 || selos.length !== partes.length) return false
+      if (partes.every((parte, i) => parte.nome === selos[i]?.nome && parte.turnos === selos[i]?.turnos && modsIguais(parte.mods, selos[i]?.mods))) return false
+      const mods = selos.flatMap((selo) => selo.mods ?? [])
+      // A parte que ficou sem número nenhum sai; sem número em nenhuma, fica a primeira, como o selo que só marca.
+      const fica = Math.max(0, selos.findIndex((selo) => selo.mods !== undefined))
+      return mudarSelo(sceneKey, seloId, (parte, i) => {
+        const selo = selos[i]
+        if (selo === undefined || (selo.mods === undefined && i !== fica)) return null
+        // A cor sai do sinal de TODOS os números: com cores diferentes, as partes virariam duas pílulas.
+        const { mods: _todos, ...editado } = seloEditado(parte, { ...selo, mods })
+        return selo.mods === undefined ? editado : { ...editado, mods: selo.mods }
+      })
     },
 
-    tirarSelo: (sceneKey, seloId) => mudarSelo(sceneKey, seloId, null),
+    tirarSelo: (sceneKey, seloId) => mudarSelo(sceneKey, seloId, () => null),
 
     tirarSelosPeloUso: (sceneKey, tokenId, nomes, quem) => {
       const cena = cenaDe(sceneKey)

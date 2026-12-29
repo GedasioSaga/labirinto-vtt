@@ -22,7 +22,7 @@ interface ComecarDeUmModeloProps {
  */
 /** O que o modelo preenche, na frase do topo: a arma e o item não têm a ação, o custo e o dano do cartão de texto. */
 const O_QUE_PREENCHE: Readonly<Record<DoQueNoEditor, string>> = {
-  tecnica: 'Os modelos novos trazem as peças do exemplo, com os números dele. Os de hoje preenchem a ação, o alcance, o dano, o acerto, os efeitos e o custo (o custo, a ação e o dano escritos no cartão entram quando dá). O nome, a descrição e os requisitos ficam; o que só abre numa hora traz também o requisito dele. Dá para desfazer.',
+  tecnica: 'Os modelos novos trazem as peças do exemplo, com os números dele. Os de hoje trocam a ação, o alcance, o dano, o acerto, os efeitos, o custo e o limite, sem sobra do modelo de antes (no cartão só de texto, o custo, a ação e o dano que você escreveu entram quando dá). O nome, a descrição e os requisitos ficam; o que só abre numa hora traz também o requisito dele. Dá para desfazer.',
   arma: 'O modelo preenche o que a arma faz no Atacar: o alcance, o dano, o acerto, os efeitos e os usos. O dano soma o que a arma já soma. Os requisitos ficam. Dá para desfazer.',
   item: 'O modelo preenche o que o item faz ao ser usado: o alcance, os efeitos e onde vale. Os requisitos ficam. Dá para desfazer.',
 }

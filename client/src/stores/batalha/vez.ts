@@ -22,7 +22,7 @@ import { comLembretesDaVez, comLembretesDoMomento, type EventoDoGatilho } from '
 import { condicoesQueSairamDaMantida, ehLembreteDoCustoDaForma, mantidasComCusto } from '../../lib/batalha/custoPorTurno'
 import { ehOverload } from '../../lib/batalha/leituraDaFicha'
 import { ajustesDoDano } from '../../lib/batalha/reacao'
-import { mudancasDaVez, novoIdDeLinha, type ParteDaFicha, type Reversao } from '../../lib/batalha/registro'
+import { mudancasDaVez, novoIdDeLinha, textosDaFicha, textosJuntos, type ParteDaFicha, type Reversao, type TextosDaLinha } from '../../lib/batalha/registro'
 import {
   agilidadesDasCartas,
   cartaDaVez,
@@ -310,18 +310,21 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
       textos.push(textoDasSaidasDoSelo(saemComACura, { tipo: 'cura' }, nomeDe(saindo.personagemId)))
     }
     const efeitos: EfeitoNovo[] = []
+    // A forma na linha: a de um NPC sai sem o nome para quem não lê a ficha dele.
+    let daForma: TextosDaLinha | null = null
     // F2b (A Caçada Começa): "5 turnos" = 5 vezes do dono DEPOIS da vez em que ligou (a da carta extra também conta).
     const forma = novos.formas?.[saindo.personagemId]
     const ligada = forma !== undefined && dona !== undefined && dona.cartoesAtivos.includes(forma.cartaoId)
-    if (forma?.duracao !== undefined && ligada && forma.duracao.ligouNa !== chaveDaVez(rodada, saindo.id)) {
-      const cartao = dona === undefined ? null : formaDaFicha(dona, sistema, forma.cartaoId)
+    if (dona !== undefined && forma?.duracao !== undefined && ligada && forma.duracao.ligouNa !== chaveDaVez(rodada, saindo.id)) {
+      const cartao = formaDaFicha(dona, sistema, forma.cartaoId)
       // Fatia C7 (revisão): a forma oculta conta e acaba como "???".
-      const nomeDaForma = cartao === null || dona === undefined ? 'A forma' : nomeNaBatalha(dona, cartao, 'A forma')
+      const nomeDaForma = cartao === null ? 'A forma' : nomeNaBatalha(dona, cartao, 'A forma')
       const faltam = forma.duracao.faltam - 1
       if (faltam > 0) {
         partes.push({ tipo: 'forma', personagemId: saindo.personagemId, antes: forma })
         novos = { ...novos, formas: { ...(novos.formas ?? {}), [saindo.personagemId]: { ...forma, duracao: { ...forma.duracao, faltam } } } }
-        textos.push(`${nomeDaForma}: ${faltam === 1 ? 'falta 1 vez' : `faltam ${faltam} vezes`}`)
+        const conta = faltam === 1 ? 'falta 1 vez' : `faltam ${faltam} vezes`
+        daForma = textosDaFicha(dona, `${nomeDaForma}: ${conta}`, `a forma: ${conta}`)
       } else {
         // Rework das habilidades (D10, E5): a forma montada acaba com a Fadiga da peça (`nota`), nunca com o cansaço de antes.
         const montada = cartao !== null && formaMontada(cartao) !== null
@@ -332,7 +335,8 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
           novos = desligada.turnos
           // L10b (FRM): o dano do "ao acabar" anima junto (o fim da vez avisa quem caiu depois de gravar).
           efeitos.push({ tipo: 'forma', tokenId: saindo.tokenId, forma: nomeDaForma, ligou: false }, ...(desligada.efeitos ?? []))
-          textos.push(`${nomeDaForma} acabou${desligada.nota ?? (overload ? ': atributos pela metade até o fim da batalha (Cansaço do Overload)' : '')}`)
+          const doCansaco = overload ? ': atributos pela metade até o fim da batalha (Cansaço do Overload)' : ''
+          daForma = textosDaFicha(dona, `${nomeDaForma} acabou${desligada.nota ?? doCansaco}`, `a forma acabou${desligada.notaPublica ?? doCansaco}`)
         }
       }
     }
@@ -342,7 +346,7 @@ export function criarVez(nucleo: NucleoDaBatalha, fatiaDasFormas: FormasDaBatalh
     novos = lembrados.turnos
     const atual = cenaDe(sceneKey) ?? cena
     // Explorador 26/11/2026, bug 4: a linha automática é do mestre, não de quem passou a vez (o jogador desfazia a própria penalidade).
-    const linha = comMudanca(atual, novos, { tipo: 'acao', texto: `Fim da vez: ${textos.join(' · ')}`, autor: MESTRE, tokenIds: [...tokenIds], reversao: { tipo: 'composta', partes } })
+    const linha = comMudanca(atual, novos, { tipo: 'acao', ...textosJuntos([...textos.map((texto) => ({ texto })), ...(daForma === null ? [] : [daForma])], 'Fim da vez: '), autor: MESTRE, tokenIds: [...tokenIds], reversao: { tipo: 'composta', partes } })
     gravarCena(sceneKey, efeitos.length === 0 ? linha : { ...linha, efeitos: comEfeitos(atual.efeitos, efeitos) })
     avisarQuemCaiu(sceneKey, autor)
   }

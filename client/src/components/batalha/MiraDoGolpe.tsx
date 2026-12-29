@@ -19,7 +19,7 @@ import { previaDoMover, type FichaNaPrevia } from '../../lib/batalha/previaDoMov
 import { MOTIVO_FORA_DO_ALCANCE } from '../../lib/batalha/alcance/doGolpe'
 import { descreverAlcance, olhaNaDiagonal } from '../../lib/batalha/alcance/forma'
 import type { ForaDasCasas } from '../../lib/batalha/alcance/quemEntra'
-import { ouvirCliqueNoMapa, useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
+import { useMiraNoMapa, type MiraNoMapa } from '../../stores/batalha/miraNoMapa'
 import { ehNomeDeSelo } from '../../lib/batalha/selos'
 import { BotaoDaCalculadora, CalculadoraDeDano } from './CalculadoraDeDano'
 import { ContaComBonus } from './ContaComBonus'
@@ -57,6 +57,7 @@ import { ChavesDosAjustes } from './daMiraDoGolpe/ChavesDosAjustes'
 import { SeloDaMira } from './daMiraDoGolpe/SeloDaMira'
 import { useAlturaDaMira } from './daMiraDoGolpe/alturaDaMira'
 import { miraParaOChao } from './daMiraDoGolpe/miraNoChao'
+import { useCliqueNoMapa } from './daMiraDoGolpe/usarCliqueNoMapa'
 import './batalha.css'
 import './combate.css'
 export { ChipsDaOpcao, type ConsultaDaFicha, MarcasDaMira } from './daMiraDoGolpe/pecasDaMira'
@@ -264,9 +265,11 @@ export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMe
   useEffect(() => {
     if (alvoDoMapa === null || alvoDoMapa === undefined || alvoDoMapa.seq === ultimoSeq.current) return
     ultimoSeq.current = alvoDoMapa.seq
+    // Com a área num ponto, o clique no mapa escolhe a casa (useCliqueNoMapa): a ficha dela não marca nem desmarca.
+    if (golpe.area?.centro === 'ponto' && useMiraNoMapa.getState().foco !== null) return
     setFoco(alvoDoMapa.tokenId)
     alternarAgora.current(alvoDoMapa.tokenId)
-  }, [alvoDoMapa])
+  }, [alvoDoMapa, golpe])
 
   // Achado 6: aberta pelo teclado, o foco entra na mira (o alvo marcado, ou o primeiro que dá para marcar).
   useEffect(() => {
@@ -621,15 +624,8 @@ export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMe
     },
     [],
   )
-  // MIRA TRAVADA (04/12/2026): o clique no mapa (fora das fichas) vira a área para o lado do clique e trava; só a mira que esta tela pôs.
-  const escolherAgora = useRef(escolherLado)
-  escolherAgora.current = escolherLado
-  useEffect(() => {
-    if (!olhaParaUmLado) return undefined
-    return ouvirCliqueNoMapa((lado) => {
-      if (publicada.current !== null && useMiraNoMapa.getState().local === publicada.current) escolherAgora.current(lado)
-    })
-  }, [olhaParaUmLado])
+  const casaDoClique = golpe.area?.centro !== 'ponto' || gradeDeQuemAge === null ? null : { deQuemAge: gradeDeQuemAge.deQuemAge, ate: ateAgora, escolher: (casa: Casa) => escolherCentro({ ponto: casa }), recusar: setErro }
+  useCliqueNoMapa(publicada, olhaParaUmLado ? escolherLado : null, casaDoClique)
 
   const textoDoLancar = textoDoBotaoDeLancar(rotuloDoLancar ?? 'Lançar', marcados.length, quantosFora)
   // D8: com a área ou sem alvo, todos à vista (a área marca pela grade). O marcado nunca some da lista.

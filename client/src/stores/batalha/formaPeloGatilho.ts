@@ -40,6 +40,7 @@ type CasasEntre = (deTokenId: string, ateTokenId: string) => number | null
  * L10e: o dano tira dos pegos os selos que saem com dano (o Confuso) e marca a forma deles que acaba com dano
  * (`saidasNoToken`, o mesmo do golpe); o texto das saídas vai junto na linha.
  * L10d: um lugar só, para o Ativar (`formas.ts`) e para a forma ligada pelo gatilho (`ligarFormaPeloGatilho`).
+ * `oQueFez` = o texto sem a origem (o nome da forma), para a linha de quem não lê a ficha do NPC.
  */
 export function efeitoDaFormaEmVolta(
   mesa: MesaDaBatalha,
@@ -47,7 +48,7 @@ export function efeitoDaFormaEmVolta(
   dono: FichaNaCena,
   efeito: EfeitoDaForma,
   { origem, quem, casasEntre }: { origem: string; quem: string; casasEntre: CasasEntre },
-): { turnos: TurnosDaCena; partes: Reversao[]; texto: string; efeitos: EfeitoNovo[] } {
+): { turnos: TurnosDaCena; partes: Reversao[]; texto: string; oQueFez: string; efeitos: EfeitoNovo[] } {
   const { personagens } = fichasDaMesa(mesa)
   const lados = { equipes: mesa.equipes(), personagens, invocados: quemLutaPeloDono(turnos) }
   const pegos = quemAAreaDaFormaPega(turnos.cartas, dono, efeito, casasEntre, (deQuem, outro) => mesmoLadoNaBatalha(deQuem, outro, lados))
@@ -91,8 +92,8 @@ export function efeitoDaFormaEmVolta(
     comODano.length === 0 || efeito.dano === undefined ? '' : `${efeito.dano} de dano em ${comODano.join(', ')}`,
     ...saidas,
   ].filter((pedaco) => pedaco !== '')
-  const texto = `${origem}: ${pedacos.length === 0 ? `ninguém a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}` : pedacos.join('; ')}`
-  return { turnos: novos, partes, texto, efeitos }
+  const oQueFez = pedacos.length === 0 ? `ninguém a até ${efeito.casas} ${efeito.casas === 1 ? 'casa' : 'casas'}` : pedacos.join('; ')
+  return { turnos: novos, partes, texto: `${origem}: ${oQueFez}`, oQueFez, efeitos }
 }
 
 function mesmoNome(a: string, b: string): boolean {
