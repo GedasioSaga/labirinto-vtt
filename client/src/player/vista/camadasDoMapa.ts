@@ -10,7 +10,6 @@ import { objetoPassaDaBorda } from '../recorteDosMoveis'
 import { portasDeFora, portasNoTelhado, portasSemTelhadoPorCima, salasComTetoDe, type SalaComTeto } from '../../lib/telhado/portasDeFora'
 import { drawSelosDasPortas, fechaduraDoSelo } from '../../pixi/drawDoors'
 import { visibleLights, visibleProps, visibleRegions, visibleStairs, visibleTokens } from '../../lib/layers'
-import { chaoQueLimita } from '../../lib/offFloor'
 import { tokenReachesDoor } from '../../lib/doorReach'
 import { pinSizeFloorFor, pinSizeScale } from '../../lib/pins'
 import { visiblePins } from '../../lib/layers'
@@ -39,7 +38,7 @@ import { createGhostView, paintGhostView } from './fantasma'
 import type { Scene } from './cena'
 import { idDoTetoDeDentro, salaDoTelhado } from './tetosDeDentro'
 import { tintasDasPortas } from './veuDosTelhados'
-import { obstaculosDasLuzes, presosNaParede } from './chaoNaCena'
+import { obstaculosDasLuzes, pecasDaLuz, presosNaParede } from './chaoNaCena'
 import { aImagemPinta } from '../../lib/importarMapa/paredesDaImagem'
 import { temImagemDoMestre } from './fundoNaCena'
 import type { ContextoDaVista } from './contexto'
@@ -376,7 +375,7 @@ export function criarCamadasDoMapa(
     // luzes, paredes e chão a cada snapshot). A sombra usa o chão INTEIRO, não
     // o recortado da tela (`lastFloorKey` muda a cada pedaço explorado e
     // refaria o contorno da cena toda a cada passo).
-    const revisao = scene.revisaoDasLuzes.de([currentMap.lights, currentMap.walls, chaoQueLimita(currentMap), currentMap.hiddenLayers, scene.pilha.assinaturaDa('lights')])
+    const revisao = scene.revisaoDasLuzes.de([...pecasDaLuz(currentMap), scene.pilha.assinaturaDa('lights')])
     // Tarde e noite com tinta: quem acende é o mapa de luz, e o halo de sempre some.
     const semHalo = tintaDoJogador(latestRef.current.luz) !== null
     if (revisao === scene.lightsRev && semHalo === scene.lightsSemHalo) return

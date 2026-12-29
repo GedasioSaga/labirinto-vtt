@@ -104,6 +104,7 @@ type PropsSemPadrao =
   | 'onAcaoNoOlhar'
   | 'arrivalKey'
   | 'vistaDeBaixo'
+  | 'exploradoDeBaixo'
   | 'espelhoDaCamera'
   | 'corpoNaTela'
 

@@ -135,6 +135,9 @@ export interface PatchDoAlto {
   visaoDeBaixo?: RegionPoint[][]
   ocultoDeBaixo?: RegionPoint[][]
   altura?: AlturaDoPiso
+  /** O que ela lembra do piso de baixo: inteiro, ou só os trechos que mudaram (como `explored` e `exploredEdits`; nunca os dois). */
+  exploradoDeBaixo?: ExploredWire
+  trechosDeBaixo?: ExploredEdits
   /** As fichas do piso de cima, ficha a ficha como as do mapa; aplicado sobre a lista de antes (ausente = nenhuma). */
   acima?: TokenListPatch
 }
@@ -642,6 +645,13 @@ function diffAlto(prev: TerrenoAlto | undefined, next: TerrenoAlto | undefined):
     if (!sameValue(antes.abaixo.vision, agora.abaixo.vision)) patch.visaoDeBaixo = agora.abaixo.vision
     if (!sameValue(antes.abaixo.concealed, agora.abaixo.concealed)) patch.ocultoDeBaixo = agora.abaixo.concealed
     if (antes.abaixo.altura !== agora.abaixo.altura) patch.altura = agora.abaixo.altura
+    if (!sameValue(antes.abaixo.explored, agora.abaixo.explored)) {
+      // A lembrança que nasceu ou foi apagada: vai inteiro.
+      if (antes.abaixo.explored === undefined || agora.abaixo.explored === undefined) return { inteiro: agora }
+      const trechos = diffExplored(antes.abaixo.explored, agora.abaixo.explored)
+      if (trechos === null) patch.exploradoDeBaixo = agora.abaixo.explored
+      else patch.trechosDeBaixo = trechos
+    }
   } else if (antes.abaixo !== undefined || agora.abaixo !== undefined) {
     // O piso de baixo apareceu ou sumiu (subiu à muralha, desceu dela): vai inteiro.
     return { inteiro: agora }
@@ -661,12 +671,14 @@ export function applyAltoPatch(prev: TerrenoAlto | undefined, patch: PatchDoAlto
   if (patch.inteiro !== undefined) return altoOuNada(patch.inteiro)
   const antes: TerrenoAlto = prev ?? {}
   let abaixo = antes.abaixo
-  const mexeEmbaixo = patch.mapaDeBaixo !== undefined || patch.visaoDeBaixo !== undefined || patch.ocultoDeBaixo !== undefined || patch.altura !== undefined
+  const mexeEmbaixo = patch.mapaDeBaixo !== undefined || patch.visaoDeBaixo !== undefined || patch.ocultoDeBaixo !== undefined || patch.altura !== undefined || patch.exploradoDeBaixo !== undefined || patch.trechosDeBaixo !== undefined
   if (mexeEmbaixo) {
     // Pedaço do piso de baixo para quem não o tem: patch de outra tela.
     if (abaixo === undefined) return null
     const map = patch.mapaDeBaixo === undefined ? abaixo.map : applyMapPatch(abaixo.map, patch.mapaDeBaixo)
     if (map === null) return null
+    const explored = patch.trechosDeBaixo === undefined ? (patch.exploradoDeBaixo ?? abaixo.explored) : abaixo.explored === undefined ? null : applyExploredEdits(abaixo.explored, patch.trechosDeBaixo)
+    if (explored === null) return null
     // A tinta do piso de baixo (tema) segue a de antes: a que muda vem inteira (`diffAlto`).
     abaixo = {
       map,
@@ -674,6 +686,7 @@ export function applyAltoPatch(prev: TerrenoAlto | undefined, patch: PatchDoAlto
       concealed: patch.ocultoDeBaixo ?? abaixo.concealed,
       altura: patch.altura ?? abaixo.altura,
       ...(abaixo.luz === undefined ? {} : { luz: abaixo.luz }),
+      ...(explored === undefined ? {} : { explored }),
     }
   }
   const acima = patch.acima === undefined ? antes.acima : applyTokenListPatch(antes.acima ?? [], patch.acima)

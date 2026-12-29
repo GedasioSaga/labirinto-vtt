@@ -6,7 +6,7 @@
  */
 import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import type { DoorState, MapData, Wall } from '../types/map'
-import { encodeExploration, type Exploration, type ExploredWire, type MemoryRing } from '../lib/exploration'
+import { bitsRefeitos, encodeExploration, type Exploration, type ExploredWire, type MemoryRing } from '../lib/exploration'
 import { comOVaoQueSaiu, paredesQueSairam, type PlanMemory } from '../lib/fogFilter'
 import { cacheDoRecorte } from '../lib/cacheDoRecorte'
 import type { CabineDeTransporte } from '../lib/cabine'
@@ -352,7 +352,7 @@ export function encodeExplorationKept(exp: Exploration): ExploredWire {
   ) {
     return kept.wire
   }
-  const wire = encodeExploration(exp)
+  const wire = kept === undefined ? encodeExploration(exp) : encodeExploration(exp, bitsRefeitos(kept.bits, kept.wire.bits, exp.bits))
   lastEncoded.set(exp, { cell: exp.cell, cols: exp.cols, rows: exp.rows, bits: exp.bits.slice(), rings: exp.rings, ringCount: exp.rings.length, wire })
   return wire
 }

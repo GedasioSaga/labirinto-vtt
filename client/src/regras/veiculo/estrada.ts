@@ -165,7 +165,12 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
   }
 
   return (de, para) => {
-    if (!dentroDaBorda(borda, para)) return nasceuFora && longeDoMapa(para) < longeDoMapa(de) ? null : 'outside_map'
+    if (!dentroDaBorda(borda, para)) {
+      // Do lado de fora ele anda só para mais perto do mapa. Virar no lugar vale sempre: parado de lado para a borda, sem virar ele
+      // nunca apontaria para dentro.
+      const viraNoLugar = para.x === de.x && para.y === de.y
+      return nasceuFora && (viraNoLugar || longeDoMapa(para) < longeDoMapa(de)) ? null : 'outside_map'
+    }
     const paredes = emVolta(para)
     const cruza = paredes.filter((w) => moveCrossesWall(de, para, w))
     if (cruza.length > 0) return oQueSao(cruza)

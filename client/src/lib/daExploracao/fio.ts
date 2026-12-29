@@ -42,6 +42,21 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
+/**
+ * O `bits` do fio de quem já tinha saído (`antes` virou `fio`), refeito só no trecho que mudou: quem anda acende uma faixa, e o
+ * resto do texto é o mesmo. Três bytes são quatro letras; o trecho começa e acaba em múltiplo de três.
+ */
+export function bitsRefeitos(antes: Uint8Array, fio: string, agora: Uint8Array): string {
+  if (antes.length !== agora.length) return bytesToBase64(agora)
+  let primeiro = 0
+  while (primeiro < agora.length && antes[primeiro] === agora[primeiro]) primeiro += 1
+  if (primeiro === agora.length) return fio
+  let ultimo = agora.length - 1
+  while (antes[ultimo] === agora[ultimo]) ultimo -= 1
+  const [de, ate] = [Math.floor(primeiro / 3), Math.floor(ultimo / 3) + 1]
+  return fio.slice(0, de * 4) + bytesToBase64(agora.subarray(de * 3, ate * 3)) + fio.slice(ate * 4)
+}
+
 function base64ToBytes(value: string, maxBytes: number): Uint8Array | null {
   // Confere o tamanho antes do atob: string gigante não chega a ser decodificada.
   if (value.length % 4 !== 0 || value.length > Math.ceil(maxBytes / 3) * 4 || !BASE64_PATTERN.test(value)) return null
@@ -176,10 +191,10 @@ function decodeFarRings(value: unknown, into: DecodedRings): boolean {
  * Anel que cabe no Int16 vai no campo antigo `rings`, idêntico ao de sempre;
  * só o que passa de 16.383 px vai em `ringsFar`, que nem aparece quando vazio.
  */
-export function encodeExploration(exp: Exploration): ExploredWire {
+export function encodeExploration(exp: Exploration, bits: string = bytesToBase64(exp.bits)): ExploredWire {
   const near = exp.rings.filter(fitsNearField)
   const far = exp.rings.filter((ring) => !fitsNearField(ring))
-  const wire: ExploredWire = { cell: exp.cell, cols: exp.cols, rows: exp.rows, bits: bytesToBase64(exp.bits), rings: encodeRings(near) }
+  const wire: ExploredWire = { cell: exp.cell, cols: exp.cols, rows: exp.rows, bits, rings: encodeRings(near) }
   if (far.length > 0) wire.ringsFar = encodeFarRings(far)
   return wire
 }

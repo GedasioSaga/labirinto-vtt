@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { createHostSession, type HostResult, type HostWorld } from '../net/hostSession'
 import type { HostMessage } from '../net/protocol'
-import type { MapPatch, TokenListPatch } from '../net/viewPatch'
+import { applyExploredEdits, type MapPatch, type TokenListPatch } from '../net/viewPatch'
 import type { ConcealZone, FloorPiece, MapData, Token, Wall } from '../types/map'
 import { createPlayerConnection, type PlayerConnection, type SocketLike, type StorageLike } from './playerConnection'
 
@@ -285,7 +285,7 @@ function conferirRemendo(remendo: Remendo, inteira: Inteira, antes: Inteira): vo
   expect(desconhecido).toEqual({})
   if (map !== undefined) conferirMapa(map, inteira.map, antes.map)
   if (alto !== undefined) {
-    const { inteiro, acima, mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, ...resto } = alto
+    const { inteiro, acima, mapaDeBaixo, visaoDeBaixo, ocultoDeBaixo, altura, exploradoDeBaixo, trechosDeBaixo, ...resto } = alto
     expect(resto).toEqual({})
     const [embaixo, embaixoAntes] = [inteira.alto?.abaixo, antes.alto?.abaixo]
     if (inteiro !== undefined) expect(peloFio(inteiro)).toEqual(peloFio(inteira.alto ?? {}))
@@ -297,6 +297,9 @@ function conferirRemendo(remendo: Remendo, inteira: Inteira, antes: Inteira): vo
     if (visaoDeBaixo !== undefined) expect(peloFio(visaoDeBaixo)).toEqual(peloFio(embaixo?.vision))
     if (ocultoDeBaixo !== undefined) expect(peloFio(ocultoDeBaixo)).toEqual(peloFio(embaixo?.concealed))
     if (altura !== undefined) expect(altura).toBe(embaixo?.altura)
+    if (exploradoDeBaixo !== undefined) expect(peloFio(exploradoDeBaixo)).toEqual(peloFio(embaixo?.explored))
+    // Os trechos em cima da lembrança de antes dão a da tela inteira, letra por letra.
+    if (trechosDeBaixo !== undefined) expect(embaixoAntes?.explored === undefined ? null : applyExploredEdits(embaixoAntes.explored, trechosDeBaixo)).toEqual(embaixo?.explored)
   }
   const iguais: [string, unknown, unknown][] = [
     ['vision', vision, inteira.vision],

@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
+import type { PlanoDasTexturas } from '../lib/planoDasTexturas'
 import { buildCaminhoShape, comTerreno } from '../lib/terrenoDoChao'
 import type { Drawing, FloorPiece, PinceladaDeTextura, Region } from '../types/map'
 import { esquecerTexturasDeFora, registrarTexturaDoPacote } from '../texturas/catalogo'
@@ -25,7 +26,7 @@ function entrada(cena: string, passos: PinceladaDeTextura[], regioes: Region[] =
 
 function falsos() {
   const mascaras: Texture[] = []
-  const rasterizar = vi.fn(async (plano: { camadas: unknown[] }) => plano.camadas.map(() => document.createElement('canvas')))
+  const rasterizar = vi.fn(async (plano: PlanoDasTexturas) => plano.camadas.map(() => document.createElement('canvas')))
   const ladrilho = vi.fn(async () => new Texture())
   const mascara = vi.fn(() => {
     const t = new Texture()
@@ -256,6 +257,42 @@ describe('texturas no palco', () => {
     // Chão de masmorra mede em casas: o mesmo número de casas em qualquer mapa, grande ou pequeno.
     expect(ladoDoLadrilhoNoMundo({ width: 20, height: 20, grid: 64 }, { casas: 8 })).toBe(512)
     expect(ladoDoLadrilhoNoMundo(MAPA, { casas: 8 })).toBe(8 * MAPA.grid)
+  })
+})
+
+describe('a imagem exportada', () => {
+  it('o chão que encosta na beira do mapa a passa um pouco na máscara; por dentro, e no editor, nada muda', async () => {
+    const f = falsos()
+    const r = createTexturasRenderer(f)
+    // Um mapa maior que a máscara (1 pixel dela vale mais que 1 px de mundo), com o chão nele todo.
+    const LARGURA = MAPA.width * MAPA.grid
+    const todo = { ...ilha, points: ilha.points.map((p) => ({ x: p.x === 0 ? 0 : LARGURA, y: p.y === 0 ? 0 : LARGURA })) }
+    const aParte = await r.pintarAParte(entrada('a', [balde], [todo]))
+    const daImagem = aParte?.children.find((c): c is TilingSprite => c instanceof TilingSprite)
+    if (daImagem === undefined || !(daImagem.mask instanceof Sprite)) throw new Error('sem textura na imagem')
+    const plano = f.rasterizar.mock.lastCall?.[0]
+    if (plano === undefined) throw new Error('sem plano')
+    const umPixel = 1 / plano.escala
+    // A máscara passa da beira nos quatro lados (o Pixi corta meio pixel dela em cada ponta)...
+    const { caixa } = plano.camadas[0]
+    expect(daImagem.mask.position.x).toBeLessThanOrEqual(-umPixel)
+    expect(daImagem.mask.position.y).toBeLessThanOrEqual(-umPixel)
+    expect(caixa.maxX).toBeGreaterThanOrEqual(LARGURA + umPixel)
+    expect(caixa.maxY).toBeGreaterThanOrEqual(LARGURA + umPixel)
+    // ...com tinta até lá, e os cantos de antes no lugar.
+    const { forma } = plano.passos[0]
+    if (forma.tipo !== 'balde') throw new Error('não é balde')
+    const xs = forma.forma.contorno.map((p) => p.x)
+    expect(Math.min(...xs)).toBeLessThanOrEqual(-umPixel)
+    expect(Math.max(...xs)).toBeGreaterThanOrEqual(LARGURA + umPixel)
+    expect(forma.forma.contorno).toEqual(expect.arrayContaining(todo.points))
+    // A textura em si só existe no mapa.
+    expect(daImagem.position.x).toBe(0)
+    // No palco a máscara continua começando na beira.
+    r.atualizar(entrada('a', [balde], [todo]))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(f.rasterizar.mock.lastCall?.[0].camadas[0].caixa.minX).toBe(0)
+    r.destruir()
   })
 })
 

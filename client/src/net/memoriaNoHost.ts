@@ -139,6 +139,23 @@ export interface PlayerMemory extends SceneMemory {
    * arquivo do mestre) e volta na retomada (`restoredMemoryOf`).
    */
   secretasFechadas?: Map<string, RegionPoint[]>
+  /**
+   * O PISO DE BAIXO VISTO DESTE (`net/sessao/lembrancaDeCima.ts`). Mora aqui, na memória do piso de cima: "Esconder planta" a
+   * apaga junto. Não vai para a mesa gravada, como a memória de piso nenhum acima do térreo. Ausente = nunca olhou para baixo.
+   */
+  deCima?: LembrancaDeCima
+}
+
+/** O que ela lembra do piso de baixo por ter olhado dali de cima. Só o host a tem; pela rede vai `noFio`. */
+export interface LembrancaDeCima extends Pick<SceneMemory, 'exp' | 'doors' | 'doorSeen'> {
+  plan: PlanMemory
+  secretasFechadas?: Map<string, RegionPoint[]>
+  /** As casas que ela viu como telhado fechado: valem enquanto ele estiver fechado. */
+  telhados: Exploration
+  /** `exp` com os telhados fechados de agora: o explorado que a tela recebe. */
+  noFio: Exploration
+  /** Os cômodos (`RoomMeta.comodo`) que ela já olhou por dentro. Daqui eles não se abrem inteiros: só deixam de contar como nunca vistos. */
+  comodos: Set<string>
 }
 
 export type MemoryDims = Pick<MapData, 'id' | 'width' | 'height' | 'grid'>
@@ -158,7 +175,7 @@ export function touchScene<T>(byScene: Map<string, T>, mapId: string, memory: T,
 }
 
 /** Grava a porta vista agora, no instante `seq`. */
-export function rememberDoor(memory: SceneMemory, doorId: string, door: DoorState, seq: number): void {
+export function rememberDoor(memory: Pick<SceneMemory, 'doors' | 'doorSeen'>, doorId: string, door: DoorState, seq: number): void {
   memory.doors.set(doorId, { ...door })
   memory.doorSeen.set(doorId, seq)
 }

@@ -8,9 +8,11 @@ import type { Renderer } from 'pixi.js'
 import { mapaSintetico } from '../../../desempenho/mapaSintetico'
 import { buildFloorOutline, mapFloorClip } from '../../lib/floorContour'
 import { chaoQueLimita } from '../../lib/offFloor'
+import { criarRevisao } from '../../pixi/mapaDeLuz'
 import { penumbraCompila } from '../../pixi/mapaDePenumbra'
 import { DEFAULT_PLAYER_SETTINGS } from '../painel/ajustes'
 import { compilarAntesDaCena, esperarAVezDoPixi, type VistaQueAbre } from './aberturaDaVista'
+import { pecasDaLuz } from './chaoNaCena'
 
 vi.mock('../../lib/floorContour', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../lib/floorContour')>()
@@ -88,5 +90,15 @@ describe('abrir o mapa da jogadora sem travar', () => {
     // Os mesmos argumentos da pintura (`redrawFloor`) e do mapa de luz (`visionSegments`): os guardados, sem refazer.
     expect(feitos).toContain(buildFloorOutline(map.floor, { step: map.floorStyle.sampleStep, clip: mapFloorClip(map) }))
     expect(feitos).toContain(buildFloorOutline(chaoQueLimita(map)))
+  })
+
+  it('o mapa que muda de tamanho redesenha as luzes, e o que não mexe nelas não', () => {
+    const map = mapaSintetico({ lado: 50 })
+    const revisao = criarRevisao()
+    const primeira = revisao.de(pecasDaLuz(map))
+    expect(revisao.de(pecasDaLuz({ ...map, tokens: [...map.tokens] }))).toBe(primeira)
+    const maisLargo = revisao.de(pecasDaLuz({ ...map, width: map.width + 1 }))
+    expect(maisLargo).not.toBe(primeira)
+    expect(revisao.de(pecasDaLuz({ ...map, width: map.width + 1, height: map.height - 1 }))).not.toBe(maisLargo)
   })
 })

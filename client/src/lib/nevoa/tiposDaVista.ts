@@ -4,7 +4,7 @@
  * sem mudar nada (Fase 3 do plano).
  */
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
-import type { Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
+import type { DoorState, Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
@@ -14,6 +14,7 @@ import type { FormasVisiveis } from '../mudarFicha'
 import type { PastilhasDasFichas } from '../condicoes/pastilhas'
 import type { LeiturasDoJogador } from '../../types/cenarioEFalas'
 import type { PapeisDosDocumentos } from '../../documentos/recorte'
+import type { Exploration } from '../exploration'
 import type { VisionRadius } from './raio'
 import type { Segment } from '../visibility'
 
@@ -436,7 +437,16 @@ export interface VistaDeOutroPiso {
   concealed: RegionPoint[][]
 }
 
-/** O que é DESTE jogador e vale no recorte de outro piso. Memória não entra: de lá, só o que ele vê agora. */
+/** O que ele lembra do piso de baixo por já ter olhado daqui (`net/sessao/lembrancaDeCima.ts`). A memória de quem andou lá não entra. */
+export interface LembrancaDeOutroPiso {
+  readonly explorado: Exploration
+  readonly portas: ReadonlyMap<string, DoorState>
+  readonly planta: PlanMemory
+  /** Cômodos que ele já olhou por dentro. */
+  readonly comodos: ReadonlySet<string>
+}
+
+/** O que é DESTE jogador e vale no recorte de outro piso. O que ele lembra de lá vai à parte (`LembrancaDeOutroPiso`). */
 export type SoDoJogadorNoOutroPiso = Pick<PlayerOnlyView, 'pinAudiences' | 'playerId' | 'secretReveals' | 'discoveredSecretRooms' | 'oneWayExits' | 'barras' | 'formas' | 'pastilhas'> & {
   /** A posse da mesa: com `playerId`, a ficha de colega sai com a marca dele e, no Continente, com a cor do pino (como em `filterMapForPlayer`). */
   ownership?: Record<string, string[]>

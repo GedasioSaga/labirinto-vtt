@@ -8,6 +8,7 @@ import { chatFacesByName } from '../../lib/chat'
 import { criarEspelhoDaCamera } from '../espelhoDaCamera'
 import type { PlayerCharacter } from '../PlayerPanel'
 import { readContract } from '../../lib/tokenLoan'
+import { decodeExploration } from '../../lib/exploration'
 import { giveTargets, carriedItemsOf } from '../../lib/items'
 import { purseToward, moedasDe, ownTradeToken } from '../../lib/troca'
 import type { InventarioDoJogador } from '../PlayerFicha'
@@ -52,6 +53,9 @@ export function usarFichasEInventario(ctx: EntradaDeUsarFichasEInventario) {
     () => (vistaDeBaixo === undefined || state.vision === undefined ? state.vision : [...state.vision, ...vistaDeBaixo.vision]),
     [state.vision, vistaDeBaixo],
   )
+  // O que ela já olhou do piso de baixo: aparece lembrado na tela dele, e abre a névoa na dela.
+  const lembrancaNoFio = vistaDeBaixo?.explored
+  const exploradoDeBaixo = useMemo(() => (lembrancaNoFio === undefined ? undefined : (decodeExploration(lembrancaNoFio) ?? undefined)), [lembrancaNoFio])
   const filtroDaAltura = vistaDeBaixo === undefined ? null : filtroDaVistaDeBaixo(vistaDeBaixo.altura)
   const fichasDeCima = state.alto?.acima ?? SEM_FICHAS_DE_CIMA
 
@@ -234,7 +238,7 @@ export function usarFichasEInventario(ctx: EntradaDeUsarFichasEInventario) {
   // recorte (a marca "do meu lado" só chega a quem está do lado do ferrolho).
   const acaoFerrolho = useMemo(() => (map ? acaoDeFerrolho(map, ownTokens) : null), [map, ownTokens])
   return {
-    map, ownTokens, servePersonagens, vistaDeBaixo, filtroDaAltura, espelhoDaCamera, visaoNaTela, waitingTokens, ownLaserColor, fichasDeCima,
+    map, ownTokens, servePersonagens, vistaDeBaixo, exploradoDeBaixo, filtroDaAltura, espelhoDaCamera, visaoNaTela, waitingTokens, ownLaserColor, fichasDeCima,
     meusNaBatalha, aliadosNaBatalha, characters, focusToken, ownHidden, backpack, inventoryList, canOpenInventory, setInventory, chatFaces, setFicha,
     where, fichaDoToken, acaoFerrolho, inventory, closeInventory, itemTexts, ficha, closeFicha, inventarioDoPersonagem, tradeStock,
   }
