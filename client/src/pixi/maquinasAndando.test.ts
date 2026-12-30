@@ -10,7 +10,7 @@ import { faseDoId } from '../lib/ritmoDaLuz'
 import { movelQueMexe, vaporDoMovel } from '../texturas/meioTermo/moveis/pecasQueMexem'
 import type { Prop, TipoMobilia } from '../types/map'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
-import { andaAlgo, aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, montarPecas, type MovelQueMexeNoPalco } from './pecasQueMexem'
+import { andaAlgo, aplicarPoseDoMovel, criarMovelQueMexe, montarPecas, type MovelQueMexeNoPalco } from './pecasQueMexem'
 
 /**
  * AS MÁQUINAS ANDANDO (29/12/2026): o gráfico do movimento, amostrado a cada 0,1 s sem pintar nada. O motor é o caso mais difícil: o volante
@@ -29,7 +29,7 @@ const SEM_IMAGENS = {
   rasterDosMoveis: () => ({ abrirPassada: () => {}, fecharPassada: () => {}, imagemParaDesenhar: () => null, soltarDono: () => {}, marcarColada: () => {} }),
 } as unknown as ModuloDoRaster
 
-const montar = (movel: MovelQueMexeNoPalco): void => montarPecas(movel, SEM_IMAGENS, criarFormaDaNuvem)
+const montar = (movel: MovelQueMexeNoPalco): void => montarPecas(movel, SEM_IMAGENS)
 const maquina = (tipo: TipoMobilia, efeitos: MudancaDosEfeitos = {}): Prop => comAparenciaDoMovel(criarMovel(tipo, { x: 0, y: 0 }, GRADE, tipo), { efeitos })
 /** A máquina montada no palco. A fase zero põe todas na mesma hora, para as contas de cada uma baterem. */
 function noPalco(tipo: TipoMobilia, efeitos?: MudancaDosEfeitos): MovelQueMexeNoPalco {

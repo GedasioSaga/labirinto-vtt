@@ -58,6 +58,7 @@ export const RECADO_DO_VOLANTE: Record<MotivoDoVolante, string> = {
   semPouso: 'Não dá para pousar aqui',
   semCarga: 'Não há o que erguer nem soltar aqui',
   cargaNaoCabe: 'Não dá para soltar a carga aqui',
+  caiu: 'Destruído, ele não anda mais. Ninguém dirige',
 }
 
 /** O botão do gancho, com o nome do objeto como ela o lê. */

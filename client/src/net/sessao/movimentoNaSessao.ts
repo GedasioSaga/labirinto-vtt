@@ -23,6 +23,7 @@ import { medidasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import type { NaTelaDeQuemDirige, Pose } from '../../regras/veiculo/estrada'
 import { terraNoCaminho } from '../../regras/veiculo/naAgua'
 import { comOsCascos } from '../../regras/veiculo/casco'
+import { estaCaido } from '../../regras/veiculo/caido'
 import { estaNoAr, mapaDoPassoDoVeiculo, podeVoar } from '../../regras/veiculo/noAr'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 import { ateOndeATrilhaVai, caminhoDoDisco, ondeOVeiculoNaoFica } from '../../regras/veiculo/trilha'
@@ -288,6 +289,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (isWorldMap(scene.map)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
     // A FICHA QUE NÃO É DELA: a mesma recusa esteja ela nesta cena ou não. Dizer que não a conhece contaria quais ids estão aqui.
     if (!(ownership[playerId] ?? []).includes(msg.tokenId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'not_owner' })
+    // DESTRUÍDO: o próprio veículo, dado a uma jogadora, fica onde caiu. Só o mestre o move.
+    if (scene.map.tokens.some((t) => t.id === msg.tokenId && estaCaido(t))) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
     // VOLTO JÁ: a ficha de quem saiu da mesa fica travada, como a que o mestre trava.
     if (awayPlayers.has(playerId)) return reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, reason: 'locked' })
     // TREM: de um trem que anda não se pula, do que parou no túnel só se sai quando ele sair de lá, e no metrô só se passa pela porta aberta.

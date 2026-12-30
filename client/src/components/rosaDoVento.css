@@ -1,0 +1,15 @@
+/* As oito setas do vento em volta do meio. */
+.rosa-do-vento {
+  display: grid;
+  grid-template-columns: repeat(3, 2.25rem);
+  gap: 0.25rem;
+}
+
+/* O meio: o vento da cena, sem seta. */
+.rosa-do-vento__meio {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}

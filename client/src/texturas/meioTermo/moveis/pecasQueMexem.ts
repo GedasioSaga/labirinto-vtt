@@ -61,6 +61,8 @@ export interface VaporDoMovel {
   readonly cor: number
   /** Quantas vezes mais cheia que o vapor de sempre. Ausente = 1. */
   readonly densa?: number
+  /** O que queima: uma coluna de fumaça escura no rumo do vento, no lugar dos dois fios (`pixi/maquinas/fumaca.ts`). */
+  readonly coluna?: true
   /** A chave da ficha que o liga (`lib/mobilia/efeitosDaPeca.ts`). Ausente = sem chave: sai sempre. */
   readonly efeito?: 'vapor' | 'fumaca'
 }

@@ -591,7 +591,14 @@ export interface EfeitoDaPeca {
   valor?: number
   /** Só no giro: anda no sentido contrário. */
   aoContrario?: true
+  /** Só no vapor e na fumaça: a cor, quando não é a de fábrica. Grava o formato 58. */
+  cor?: CorDaFumaca
+  /** Só no vapor e na fumaça: para onde o vento os leva. Ausente = o vento da cena. Grava o formato 58. */
+  vento?: import('./ambiente').DirecaoDoVento
 }
+
+/** As cores da fumaça na ficha (`lib/mobilia/efeitosDaPeca.ts`). */
+export type CorDaFumaca = 'escura' | 'cinza' | 'branca'
 
 /** O que o mestre mudou nos efeitos de uma máquina (`lib/mobilia/efeitosDaPeca.ts`). */
 export type EfeitosDaPeca = { [K in NomeDoEfeito]?: EfeitoDaPeca }

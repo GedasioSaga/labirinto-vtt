@@ -52,7 +52,7 @@ import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { criarLuzesQueAndam } from './luzesQueAndam'
 import { criarLuzesDasMaquinas } from './maquinas/luzesDaMaquina'
 import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado } from './drawPropSilhouettes'
-import { andaAlgo, aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, mexeAlgo, montarPecas, podeMexer, type MovelQueMexeNoPalco, type PropQueMexe } from './pecasQueMexem'
+import { andaAlgo, aplicarPoseDoMovel, criarMovelQueMexe, mexeAlgo, montarPecas, podeMexer, type MovelQueMexeNoPalco, type PropQueMexe } from './pecasQueMexem'
 
 /**
  * A CHAMA DAS FOGUEIRAS (protótipo aprovado em 14/10/2026,
@@ -389,7 +389,6 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
   let contextosDoVento: FormasDoVento | null = null
   // Os móveis que mexem (as peças e o vapor, `pecasQueMexem.ts`): um nó por objeto, com peça ou não (a versão parada).
   const mexem = new Map<string, MovelQueMexeNoPalco>()
-  let formaDaNuvem: GraphicsContext | null = null
   // As luzes do Cassino e o letreiro (`luzesQueAndam.ts`): um nó por objeto aceso.
   const luzes = criarLuzesQueAndam(faseDaFogueira)
   // A fornalha, a luz e a faísca das máquinas, no mesmo nó das peças delas.
@@ -442,12 +441,6 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     return false
   }
 
-  /** A forma da nuvem do vapor nasce com o primeiro vapor e fica até o fim. */
-  function nuvem(): GraphicsContext {
-    formaDaNuvem ??= criarFormaDaNuvem()
-    return formaDaNuvem
-  }
-
   /** Algum móvel que mexe com peça ou vapor (o da versão parada e o desligado na ficha não seguram o relógio). */
   function algumQueMexe(): boolean {
     for (const movel of mexem.values()) if (andaAlgo(movel)) return true
@@ -490,7 +483,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     movel.tela = tela
     const modulo = moduloDosMoveisCarregado()
     if (modulo !== null) {
-      montarPecas(movel, modulo, nuvem)
+      montarPecas(movel, modulo)
       aplicarPoseDoMovel(movel, agora(), parada)
       return movel.no
     }
@@ -498,7 +491,7 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
     carregarMoveisDoMeioTermo().then(
       (chegou) => {
         if (destruidas || esperando.no.destroyed || mexem.get(esperando.prop.id) !== esperando) return
-        montarPecas(esperando, chegou, nuvem)
+        montarPecas(esperando, chegou)
         aplicarPoseDoMovel(esperando, agora(), parada)
         acertarRelogio()
         avisar()
@@ -871,10 +864,6 @@ export function createChamasDasFogueiras(opcoes: OpcoesDasChamas = {}): ChamasDa
       maquinas.destruir()
       for (const id of [...mexem.keys()]) removerQueMexe(id)
       luzes.destruir()
-      if (formaDaNuvem !== null) {
-        formaDaNuvem.destroy()
-        formaDaNuvem = null
-      }
       for (const id of [...chamas.keys()]) remover(id)
       for (const id of [...aguas.keys()]) removerAgua(id)
       for (const id of [...fios.keys()]) removerFio(id)
