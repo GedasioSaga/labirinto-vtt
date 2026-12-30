@@ -4,7 +4,6 @@
  * sempre, feita pelo gerador antigo dela.
  */
 import { cruzamentoDosTrechos, entre } from '../contas.js'
-import { partesDaRua } from '../ruas.js'
 import { BAIRROS_DE_FABRICA, caraEmTexto, lerCara } from './manchas.js'
 import { COM_CASTELO, MAIS_BAIRROS, formatoDe, usaFormato } from './qualFormato.js'
 
@@ -25,6 +24,10 @@ export const FORMATOS_DO_TIPO = {
 const RIOS = { centro: [0, 3], rio: [1, 3], circulos: [1, 2], peninsula: [0, 2] }
 const comFormato = (...quais) => ({ vale: ({ jeito }) => quais.includes(formatoDe(jeito)) })
 const temRio = ({ jeito }) => ['volta', 'fortaleza'].includes(formatoDe(jeito)) || (RIOS[formatoDe(jeito)] ? (jeito?.rios ?? RIOS[formatoDe(jeito)][0]) > 0 : false)
+/** Entre os círculos o rio só tem um caminho: quem o desenha são eles. */
+const rioSolto = (estado) => temRio(estado) && formatoDe(estado.jeito) !== 'circulos'
+/** Entre dois muros dos degraus não cabe lago, parque nem praça, e a beira do abismo é sempre a mesma. */
+const semDegraus = ({ jeito }) => formatoDe(jeito) !== 'degraus'
 /** A água que ele mesmo pintou numa cidade de sempre não obedece a estes controles. */
 const temAgua = (estado) => Boolean(estado.agua) && usaFormato(estado.jeito)
 const numero = (v) => v.toLocaleString('pt-BR')
@@ -42,10 +45,10 @@ function pontesDeHoje({ ruas, aguas }) {
 }
 
 const contas = new WeakMap()
-/** Quantas pontes há de verdade no mapa: a conta olha a água inteira, e só se refaz quando as ruas mudam. */
+/** Com quantas pontes a cidade nasceu. Quem a montou já contou: contar aqui, com a água inteira, prenderia a página. */
 function pontesNoMapa(estado) {
-  if (!estado.tema && !estado.agua) return 0
-  if (!contas.has(estado.ruas)) contas.set(estado.ruas, estado.tema ? pontesDeHoje(estado) : estado.ruas.reduce((n, r) => n + (r.feitio ? 0 : partesDaRua(estado, r).travessias.length), 0))
+  if (!estado.tema) return estado.travessias ?? 0
+  if (!contas.has(estado.ruas)) contas.set(estado.ruas, pontesDeHoje(estado))
   return contas.get(estado.ruas)
 }
 
@@ -62,27 +65,27 @@ const DO_FORMATO = [
 const DA_AGUA = [
   medida('rios', 'Rios', [0, 3, 1], ({ jeito }) => (RIOS[formatoDe(jeito)] || [0])[0], { aVista: true, vale: ({ jeito }) => Boolean(RIOS[formatoDe(jeito)]), ler: ({ jeito }) => entre(jeito?.rios ?? 0, ...(RIOS[formatoDe(jeito)] || [0, 0])), maximo: ({ jeito }) => (RIOS[formatoDe(jeito)] || [0, 0])[1], dizer: ouNenhum('Nenhum') }),
   faixa('largRio', 'Largura do rio', ['Estreito', 'Largo'], 0.4, { aVista: true, vale: temRio }),
-  faixa('serpente', 'Curvas da água', ['Reta', 'Sinuosa'], 0.5, { aVista: true, vale: (e) => temRio(e) || ['separados', 'peninsula'].includes(formatoDe(e.jeito)) }),
-  opcoes('entra', 'De onde a água vem', [['sorteado', 'Sorteado'], ['lado', 'Dos lados'], ['cima', 'De cima'], ['diagonal', 'Em diagonal']], 'sorteado', { vale: (e) => temRio(e) || ['degraus', 'peninsula'].includes(formatoDe(e.jeito)) }),
-  liga('afluente', 'Afluente', 'Um rio menor que chega no maior', false, { vale: temRio }),
+  faixa('serpente', 'Curvas da água', ['Reta', 'Sinuosa'], 0.5, { aVista: true, vale: (e) => rioSolto(e) || ['separados', 'peninsula'].includes(formatoDe(e.jeito)) }),
+  opcoes('entra', 'De onde a água vem', [['sorteado', 'Sorteado'], ['lado', 'Dos lados'], ['cima', 'De cima'], ['diagonal', 'Em diagonal']], 'sorteado', { vale: (e) => rioSolto(e) || ['degraus', 'peninsula'].includes(formatoDe(e.jeito)) }),
+  liga('afluente', 'Afluente', 'Um rio menor que chega no maior', false, { vale: (e) => temRio(e) && formatoDe(e.jeito) !== 'fortaleza' }),
   liga('anel', 'Canal em anel', 'De pedra, em volta do meio da cidade', ({ jeito }) => formatoDe(jeito) === 'circulos'),
-  liga('lago', 'Lago', 'Num bairro, com casas em volta', false),
-  opcoes('margem', 'Margem', [['areia', 'Areia'], ['pedra', 'Pedra'], ['cais', 'Cais']], 'areia', { vale: temAgua }),
+  liga('lago', 'Lago', 'Num bairro, com casas em volta', false, { vale: semDegraus }),
+  opcoes('margem', 'Margem', [['areia', 'Areia'], ['pedra', 'Pedra'], ['cais', 'Cais']], 'areia', { vale: (e) => temAgua(e) && semDegraus(e) }),
   medida('pontes', 'Pontes', [1, 9, 1], null, { ...comFormato('rio', 'volta', 'fortaleza'), maximo: ({ jeito }) => (formatoDe(jeito) === 'fortaleza' ? 4 : 9), ler: (estado) => estado.jeito?.pontes ?? Math.min(9, Math.max(1, pontesNoMapa(estado))) }),
-  opcoes('ponte', 'Tipo das pontes', [['mistas', 'Variadas'], ['pedra', 'Pedra'], ['madeira', 'Madeira'], ['casas', 'Com casas'], ['castelo', 'Com torres']], 'mistas', { vale: temAgua }),
+  opcoes('ponte', 'Tipo das pontes', [['mistas', 'Variadas'], ['pedra', 'Pedra'], ['madeira', 'Madeira'], ['casas', 'Com casas'], ['castelo', 'Com torres']], 'mistas', { vale: (e) => temAgua(e) && semDegraus(e) && (formatoDe(e.jeito) !== 'peninsula' || temRio(e)) }),
 ]
 const DOS_BAIRROS = [
   medida('bairros', 'Quantos bairros', [1, MAIS_BAIRROS, 1], BAIRROS_DE_FABRICA, { aVista: true }),
   // Um por bairro, e o sorteio das caras: quem os mostra é o quadro dos bairros, não a lista de controles.
   { id: 'caras', nome: 'Sorteio das caras', controle: 'sorteio', min: 0, max: 999, passo: 1, fabrica: 0, quando: 'monta', noQuadro: true },
   ...Array.from({ length: MAIS_BAIRROS }, (_, k) => ({ id: `b${k + 1}`, nome: `Bairro ${k + 1}`, controle: 'cara', fabrica: undefined, quando: 'monta', noQuadro: true, valida: (texto) => caraEmTexto(lerCara(texto)) })),
-  liga('parque', 'Parque grande', 'Gramado com trilhas e árvores, o mais perto do meio que couber', false),
-  faixa('parqueTam', 'Tamanho do parque', ['Pequeno', 'Grande'], 0.5, { vale: ({ jeito }) => Boolean(jeito?.parque) }),
-  medida('pracas', 'Praças pequenas', [0, 12, 1], null, { dizer: ouNenhum('Nenhuma'), ler: (estado) => estado.jeito?.pracas ?? Math.min(12, Math.max(0, estado.pracas.length - 1)) }),
+  liga('parque', 'Parque grande', 'Gramado com trilhas e árvores, o mais perto do meio que couber', false, { vale: semDegraus }),
+  faixa('parqueTam', 'Tamanho do parque', ['Pequeno', 'Grande'], 0.5, { vale: (e) => Boolean(e.jeito?.parque) && semDegraus(e) }),
+  medida('pracas', 'Praças pequenas', [0, 12, 1], null, { vale: semDegraus, dizer: ouNenhum('Nenhuma'), ler: (estado) => estado.jeito?.pracas ?? Math.min(12, Math.max(0, estado.pracas.length - 1)) }),
 ]
 const EM_VOLTA = [
   medida('aldeias', 'Aldeias', [0, 10, 1], ({ jeito }) => (usaFormato(jeito) ? 3 : 0), { aVista: true, dizer: ouNenhum('Nenhuma') }),
-  medida('favela', 'Favela fora dos muros', [0, 5, 1], 0, { aVista: true, dizer: ouNenhum('Nenhuma') }),
+  medida('favela', 'Favela fora dos muros', [0, 5, 1], 0, { aVista: true, vale: ({ jeito }) => formatoDe(jeito) !== 'peninsula', dizer: ouNenhum('Nenhuma') }),
 ]
 const noBloco = (bloco, itens) => itens.map((i) => ({ ...i, bloco }))
 const ITENS = [...noBloco('formato', DO_FORMATO), ...noBloco('agua', DA_AGUA), ...noBloco('bairros', DOS_BAIRROS), ...noBloco('volta', EM_VOLTA)]

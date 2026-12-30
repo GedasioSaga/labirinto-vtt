@@ -8,6 +8,7 @@ import { comARua, criarEstado, porBairro, porMuralha, porPraca, porRua } from '.
 import { amostrar, comprimento, curto, dentroDoContorno, enxugar } from '../contas.js'
 import { porCais, porMarco } from '../gestosDaAgua.js'
 import { jeitoCompleto } from '../imperio/estilos.js'
+import { linhaDaRua, partesDaRua } from '../ruas.js'
 import { arredores } from './arredores.js'
 import { CHAO_DO_MONUMENTO, criarCapitalNoFormato } from './capitalNoFormato.js'
 import { RAIO_DO_CASTELO } from './castelo.js'
@@ -32,6 +33,8 @@ const POUCAS_CASAS = 3
 const CASAS_POR_CHAO = 0.0168
 /** Na capital as casas são maiores. O raio dela tem um mínimo: abaixo dele o palácio não cabe no meio. */
 const [CASAS_POR_CHAO_DA_CAPITAL, MENOR_CAPITAL] = [0.0135, 236]
+/** Cidade grande tem mais rua para cada casa: quanto de chão a mais ela pede, por tamanho. Medido nas cheias. */
+const [DA_CAPITAL_CHEIA, FOLGA_DAS_CHEIAS] = [0.3, [[1700, 0], [3000, 0.13], [10000, 0.22]]]
 /** Quanto a volta de dentro fica para dentro da de fora, quando ele pede duas muralhas. */
 const SEGUNDA_VOLTA = 0.42
 const COM_SEGUNDA_VOLTA = ['centro', 'rio', 'circulos', 'peninsula']
@@ -40,8 +43,16 @@ const EMENDA = 8
 /** De quantos quadrados é o degrau da muralha: a sombra dela tem este tamanho. */
 const degrauDe = (jeito) => curto(4 + 17 * (jeito.alturaDegrau ?? 0.5))
 
+function folgaDaCheia(casas) {
+  const k = FOLGA_DAS_CHEIAS.findIndex(([n]) => casas <= n)
+  if (k === 0) return 0
+  const [[a, de], [b, ate]] = k < 0 ? [FOLGA_DAS_CHEIAS.at(-1), FOLGA_DAS_CHEIAS.at(-1)] : [FOLGA_DAS_CHEIAS[k - 1], FOLGA_DAS_CHEIAS[k]]
+  return b > a ? de + ((ate - de) * (casas - a)) / (b - a) : ate
+}
+
 /** O plano com o raio em que cabem as casas pedidas: quanto dele é chão seco de bairro, medido numa grade. */
-export function planoParaCasas(formato, casas, semente, jeito, capital = null) {
+export function planoParaCasas(formato, pedidas, semente, jeito, capital = null) {
+  const casas = pedidas * (1 + folgaDaCheia(pedidas) * (capital ? DA_CAPITAL_CHEIA : 1))
   const contas = { ...sorteioDe(semente), jeito, capital: Boolean(capital) }
   const cabem = (plano) => {
     const passo = Math.max(5, plano.L / 64)
@@ -126,7 +137,13 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   const foraDasPracas = (x, y) => redondas.reduce((m, [px, py, r]) => Math.min(m, comprimento(px - x, py - y) - r * 0.9), capital ? capital.foraDele(x, y) : 999)
 
   // ------------------------------------------------ as ruas
-  const vias = criarVias(() => e, (rua, linha) => gesto(rua.reta ? porReta(rua, linha) : porRua(e, linha, rua)))
+  const vias = criarVias(() => e, (rua, linha) => gesto(rua.reta ? porReta(rua, linha) : semEncostar(rua, linha)), capital ? { livre: (x, y) => capital.foraDele(x, y) > -1 } : {})
+  /** A curva de uma rua pode avançar na quina do palácio: aí ela vai de ponto a ponto, sem arredondar. */
+  function semEncostar(rua, linha) {
+    const r = porRua(e, linha, rua)
+    const posta = r.estado.ruas[r.estado.ruas.length - 1]
+    return capital && r.estado.ruas.length > e.ruas.length && amostrar(linhaDaRua(posta), 1).some(([x, y]) => capital.foraDele(x, y) < -1.2) ? porReta(rua, linha) : r
+  }
   /** A rua que não faz curva: a avenida da capital e a que dá a volta no palácio, que arredondada encostaria nele. */
   function porReta({ largura, chao, avenida }, linha) {
     const reta = { id: e.proximo, chave: e.proximo, p: enxugar(linha, 0.6).map((v) => v.map(curto)), largura, chao, reta: true, ...(avenida ? { avenida } : null) }
@@ -213,7 +230,8 @@ export function* construirFormato(tipo, formato, semente, casas, guardado) {
   }
   // O muro que ficou em volta de um pedaço de terra sem casa não guarda ninguém.
   if (e.muralhas.length > 1) e = { ...e, muralhas: e.muralhas.filter((m) => !m.fechada || e.casas.filter((c) => dentroDoContorno(m.p, c[1], c[2])).length > POUCAS_CASAS) }
-  yield { estado: podar(e), parte: 1 }
+  e = podar(e)
+  yield { estado: { ...e, travessias: e.ruas.reduce((n, r) => n + (r.feitio ? 0 : partesDaRua(e, r).travessias.length), 0) }, parte: 1 }
 
   function caraDoLote(p, n) {
     const mancha = manchaDoLote(manchas, p)

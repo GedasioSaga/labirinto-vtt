@@ -14,8 +14,8 @@ const LIGA_ATE = 13
 /** Mais comprida que isto, a ponte seguiria o rio em vez de atravessá-lo. */
 const PONTE_NO_MAXIMO = 2.6
 
-/** As ruas já postas, com o que se pergunta delas ao pôr a próxima. As cidades de hoje, de rua larga, dizem as medidas e a água delas. */
-export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naAgua } = {}) {
+/** As ruas já postas, com o que se pergunta delas ao pôr a próxima. As cidades de hoje, de rua larga, dizem as medidas e a água delas; `livre` diz por onde a emenda da ponta pode passar. */
+export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naAgua, livre = () => true } = {}) {
   const trechos = new Blocos(16)
   const postas = []
   const guardar = (rua) => {
@@ -99,7 +99,7 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
           for (const ponta of [0, -1]) {
             const [x, y] = pontos.at(ponta)
             const perto = pontoNaRua(x, y, liga)
-            if (!perto || perto.d < 0.4) continue
+            if (!perto || perto.d < 0.4 || !amostrar([[x, y], [perto.x, perto.y]], 1).every((p) => livre(...p))) continue
             if (ponta) pontos.push([perto.x, perto.y])
             else pontos.unshift([perto.x, perto.y])
           }

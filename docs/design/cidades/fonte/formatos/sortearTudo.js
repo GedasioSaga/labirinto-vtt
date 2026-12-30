@@ -1,6 +1,6 @@
 /** SORTEAR TUDO: um jeito, um terreno e uma hora para a cidade nova. A conta é pura: o mesmo número dá o mesmo sorteio. */
 import { sorte } from '../contas.js'
-import { ESCOLHAS } from '../escolhas/escolhas.js'
+import { ESCOLHAS, valorDaEscolha } from '../escolhas/escolhas.js'
 import { LUZ_DE_FABRICA } from '../hora.js'
 import { SEM_TERRENO, terrenosDoTipo } from '../terreno/escolhasDoTerreno.js'
 import { tipoPeloId } from '../tipos.js'
@@ -23,7 +23,8 @@ export function sortearTudo(tipo, numero) {
     if (FICAM.includes(item.id) || ['varios', 'cor', 'cara'].includes(item.controle)) continue
     if (item.vale && !item.vale({ jeito, agua: true, semente: numero })) continue
     const v = sortear(item, (i) => h(k, i), { jeito, semente: numero })
-    if (v !== undefined) jeito[item.id] = v
+    // O que saiu igual ao de fábrica não se guarda, como quando é o mestre que volta a alça para lá.
+    if (v !== undefined && v !== valorDaEscolha(item, { jeito, semente: numero }, jeito)) jeito[item.id] = v
   }
   const gosto = { jeito }
   if (!SEM_TERRENO.includes(tipo) && h(901) > GRAMA) {

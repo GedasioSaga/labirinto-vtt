@@ -28,12 +28,13 @@ const doTipo = (tipo, jeito) => Object.fromEntries(Object.entries(jeito).filter(
 const texto = (v) => JSON.stringify(v)
 const ordenar = (v) => (Array.isArray(v) ? v.map(ordenar) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, ordenar(v[k])])) : v)
 const semOJeito = (estado) => texto(cenaDoMestre({ ...estado, jeito: undefined }))
-const outroValor = (item, estado) => {
+/** Os outros valores de uma escolha, do mais longe para o mais perto: um deles pode ser o que o sorteio já tinha dado. */
+const outrosValores = (item, estado) => {
   const agora = valorDaEscolha(item, estado)
-  if (item.controle === 'liga') return !agora
-  if (item.itens) return item.itens.map(([v]) => v).findLast((v) => v !== agora)
+  if (item.controle === 'liga') return [!agora]
+  if (item.itens) return item.itens.map(([v]) => v).filter((v) => v !== agora).reverse()
   const maior = maximoDaEscolha(item, estado)
-  return agora > (item.min + maior) / 2 ? item.min : maior
+  return (agora > (item.min + maior) / 2 ? [item.min, maior] : [maior, item.min]).filter((v) => v !== agora)
 }
 
 test('cem sementes de cada formato: nenhuma casa na água, toda casa dá para a rua, toda margem tem ponte, e cabem dez mil casas', async () => {
@@ -59,16 +60,18 @@ test('em cada formato toda escolha que o cartão mostra muda a cidade, a receita
       const base = prontaDoTipo(oTipo, 5, { jeito: { formato } })
       // A murada passa por todas em todo formato; nos outros tipos, que usam a mesma conta, elas se revezam.
       for (const item of novas.filter((i, k) => (!i.vale || i.vale(base)) && (tipo === 'murada' || k % outros.length === vez))) {
-        const valor = outroValor(item, base)
-        const onde = `${tipo} ${formato}, ${item.id} = ${valor}`
+        const onde = `${tipo} ${formato}, ${item.id}`
         let outra = null
         try {
-          outra = fazerGesto(base, 'mudar', ['cidade', 0, { jeito: { [item.id]: valor } }]).estado
+          for (const valor of outrosValores(item, base)) {
+            outra = fazerGesto(base, 'mudar', ['cidade', 0, { jeito: { [item.id]: valor } }]).estado
+            if (semOJeito(outra) !== semOJeito(base)) break
+          }
         } catch (erro) {
           erros.push(`${onde}: ${erro.message}`)
           continue
         }
-        if (semOJeito(outra) === semOJeito(base)) erros.push(`${onde}: não muda nada`)
+        if (!outra || semOJeito(outra) === semOJeito(base)) erros.push(`${onde}: não muda nada`)
         if (texto(ordenar(prontaDaReceita(lerReceita(receitaEmTexto(outra), tipo)))) !== texto(ordenar(outra))) erros.push(`${onde}: a receita não a refaz`)
       }
     }
