@@ -483,7 +483,7 @@ function recorteDoGrupo(
     // RELEVO: idem. As receitas do mestre ficam aqui, e a ficha na ponte leva o número que a ponte tem para ela.
     alturas: undefined,
     ...relevoDela.noRecorte,
-    tokens: comAPonteQueConhece(comCamadas.tokens, map, relevoDela.noRecorte),
+    tokens: comAPonteQueConhece(comCamadas.tokens, map, { ...relevoDela.noRecorte, ...cavernaDela.noRecorte }),
     // CHUVA DE FOGO: "Acende" e "Dano" são do mestre; vai só o que se vê cair.
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
     ambienteSeco: temAmbiente(map) || temNeblina(map) ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,

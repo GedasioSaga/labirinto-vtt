@@ -9,6 +9,7 @@ import { tokenRadiusOf } from '../../lib/doorReach'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Caixa } from '../../lib/texturas'
 import { LATAO } from '../../pixi/bairro/riscos'
+import { criarPonteSobreAFicha } from '../../pixi/caverna/ponteSobreAFicha'
 import { criarPlacas } from '../../pixi/relevo/placasDoRelevo'
 import { doQueOChaoDepende, quemPassaEmbaixo, reservasDoAndar } from '../../pixi/relevo/relevoDoMapa'
 import { criarRelevoNoPalco, type RelevoNoPalco } from '../../pixi/relevo/relevoNoPalco'
@@ -46,9 +47,12 @@ const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaDaRocha[]>()
 
 const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(soORelevo(map)).at(0))
 
-/** O palmo de chão alto junto de cada beira que ela conhece. O mesmo relevo devolve a MESMA lista. */
+/** O mesmo, com os níveis da caverna: é por ele que ela anda e olha. */
+const alturasDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined && map.cavernaVista === undefined ? undefined : relevosDoMapa(map).at(0))
+
+/** O palmo de chão alto junto de cada beira que ela conhece, do relevo e da caverna. O mesmo relevo devolve a MESMA lista. */
 export function faixasDaBeira(map: MapData): readonly FaixaDaRocha[] {
-  const r = relevoDela(map)
+  const r = alturasDela(map)
   if (r === undefined) return SEM_FAIXAS
   const prontas = deCadaRelevo.get(r)
   if (prontas !== undefined) return prontas
@@ -112,6 +116,10 @@ export function montarAlturasNaCena(el: HTMLElement, mascaras: { readonly conhec
   acimaDasFichas.eventMode = 'none'
   acimaDasFichas.interactiveChildren = false
   acimaDasFichas.addChild(porCima.no, placa.camada)
+  const daCaverna = criarPonteSobreAFicha()
+  porCima.no.addChild(daCaverna.no)
+  let comRelevo = false
+  let naCaverna: readonly unknown[] = []
   let palco: RelevoNoPalco | null = null
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []
@@ -154,13 +162,22 @@ export function montarAlturasNaCena(el: HTMLElement, mascaras: { readonly conhec
     },
     alturas: {
       atualizar(map) {
-        const agora = [map.id, ...pecasDoRelevo(map), ...(map.alturasVistas === undefined ? [] : [map.texturas, map.trilhosVistos, ...doQueOChaoDepende(map)])]
+        const { caraDaCaverna } = map
+        const daVez = [map.id, map.tokens, map.cavernaVista, caraDaCaverna, map.regions]
+        if (daVez.some((v, i) => v !== naCaverna[i])) {
+          naCaverna = daVez
+          if (daCaverna.atualizar(map, null, caraDaCaverna === undefined ? null : { ...caraDaCaverna, passagens: caraDaCaverna.passagens ?? [] })) pedir()
+          porCima.no.visible = comRelevo || daCaverna.no.children.length > 0
+        }
+        const agora = [map.id, ...pecasDoRelevo(soORelevo(map)), ...(map.alturasVistas === undefined ? [] : [map.texturas, map.trilhosVistos, ...doQueOChaoDepende(map)])]
         if (agora.length !== desenhado.length || !agora.every((v, i) => v === desenhado[i])) {
           desenhado = agora
           fichas = null
           const relevo = relevoDoRecorte(map)
           if (relevo !== null) palco ??= nascer()
-          for (const { no } of [base, chao, pedra, pontes, porCima]) no.visible = relevo !== null
+          comRelevo = relevo !== null
+          for (const { no } of [base, chao, pedra, pontes]) no.visible = comRelevo
+          porCima.no.visible = comRelevo || daCaverna.no.children.length > 0
           palco?.atualizar(relevo, map.id)
           contar()
         }
@@ -175,7 +192,7 @@ export function montarAlturasNaCena(el: HTMLElement, mascaras: { readonly conhec
       },
       dizerAQueda(map, arrasto, escala) {
         if (arrasto === null && !comPlaca) return
-        const ficha = arrasto === null || map.alturasVistas === undefined ? undefined : map.tokens.find((t) => t.id === arrasto.tokenId)
+        const ficha = arrasto === null ? undefined : map.tokens.find((t) => t.id === arrasto.tokenId)
         const queda = ficha === undefined || arrasto === null ? null : quedaPerto(map, { ...ficha, x: arrasto.x, y: arrasto.y })
         comPlaca = queda !== null
         if (ficha === undefined || arrasto === null || queda === null) placa.mostrar([], escala)
