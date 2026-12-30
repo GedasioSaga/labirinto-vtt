@@ -1,6 +1,7 @@
 import { Container, Geometry, GlProgram, Graphics, GraphicsContext, Matrix, Mesh, RenderTexture, Shader, UniformGroup, type Renderer, type TextureSource } from 'pixi.js'
 import type { RegionPoint } from '../types/map'
 import { programaPronto } from './aquecerPrograma'
+import { TRANSPARENTE } from './luz/porCima'
 import { erroNoContexto } from './malhaDoTraco'
 
 /**
@@ -50,6 +51,8 @@ export const AJUSTE_DA_PENUMBRA = {
   rampa: [0.5, 0.95] as const,
   /** As paredes em branco nos campos: espessura + isto vezes o desvio. */
   paredeBrancaEmDesvios: 2.6,
+  /** No canal A, a parede entra mais larga e passa disto em cada ponta: cheio até a linha dela e no canto da sala. */
+  paredeFirmeEmDesvios: 2,
   /**
    * A tinta fria do lembrado: brilho vezes isto, por canal, com teto em 1
    * (`#61708c` a 45%, o padrão do painel). O protótipo tinha 1,25 no azul
@@ -269,19 +272,21 @@ export interface ParedeDaPenumbra {
   espessura: number
 }
 
-/** O retângulo do traço branco de uma parede (ponta reta, como `lineCap: 'butt'`); `null` = parede de comprimento 0. */
-export function tracoBrancoDaParede(p: ParedeDaPenumbra, largura: number): RegionPoint[] | null {
+/** O retângulo do traço branco de uma parede (`sobra` = quanto passa de cada ponta); `null` = parede de comprimento 0. */
+export function tracoBrancoDaParede(p: ParedeDaPenumbra, largura: number, sobra = 0): RegionPoint[] | null {
   const dx = p.x2 - p.x1
   const dy = p.y2 - p.y1
   const comprimento = Math.hypot(dx, dy)
   if (!(comprimento > 0) || !(largura > 0)) return null
   const nx = (-dy / comprimento) * (largura / 2)
   const ny = (dx / comprimento) * (largura / 2)
+  const sx = (dx / comprimento) * sobra
+  const sy = (dy / comprimento) * sobra
   return [
-    { x: p.x1 + nx, y: p.y1 + ny },
-    { x: p.x2 + nx, y: p.y2 + ny },
-    { x: p.x2 - nx, y: p.y2 - ny },
-    { x: p.x1 - nx, y: p.y1 - ny },
+    { x: p.x1 - sx + nx, y: p.y1 - sy + ny },
+    { x: p.x2 + sx + nx, y: p.y2 + sy + ny },
+    { x: p.x2 + sx - nx, y: p.y2 + sy - ny },
+    { x: p.x1 - sx - nx, y: p.y1 - sy - ny },
   ]
 }
 
@@ -366,11 +371,11 @@ void main() {
  * bola. `uNoGas[i]` = x, y, raio da ficha e 1 se ela existe: em volta dela o
  * escuro só começa longe, onde o gás já fechou. Vale nos dois modos.
  *
- * FUNDO NO LUGAR DO ESCURO (`uNoFundo` 1): a beira do conhecido se desfaz no fundo, e não em preto. A mesma rampa `k`, no mesmo
- * lugar, sai do fator e vai para o quadrilátero de `uModo` 2, que apaga (erase) `1 - k`. A vista que acaba na mesma beira não
- * escurece à parte (`v / k`), senão sobrava um fio escuro entre ela e o fundo. Onde do outro lado há escuro, e não
- * fundo, quem devolve o preto é `player/vista/escuroDeDentroNaCena.ts`, e ali a beira segue dando nele. Na troca do passo, a foto
- * de antes diz no alfa o quanto cada ponto aparecia, e o apagar anda dali até o de agora.
+ * FUNDO NO LUGAR DO ESCURO (`uNoFundo` 1): a beira ABERTA do conhecido se desfaz no fundo, e não em preto. `fica` é a rampa dela,
+ * tirada do canal A, em que a parede é larga: junto de parede dá 1, nada se apaga e o ponto sai igual ao da chave desligada. O
+ * que `fica` tira, `v` e `k` deixam de escurecer (a divisão), e o quadrilátero de `uModo` 2 apaga (erase). Onde do outro lado há
+ * escuro, e não fundo, quem devolve o preto é `player/vista/escuroDeDentroNaCena.ts`, e ali a beira segue dando nele. Na troca do
+ * passo, a foto de antes diz no alfa o quanto cada ponto aparecia, e o apagar anda dali até o de agora.
  */
 const FATOR = `#version 300 es
 precision highp float;
@@ -392,11 +397,12 @@ void main() {
   vec4 c = texture(uCampos, (vPos - uCampo.xy) * uCampo.zw);
   float k = smoothstep(uRegua.x, uRegua.y, c.g);
   float conhecia = 1.0;
-  float preto = uNoFundo > 0.5 ? 1.0 : k;
+  float fica = uNoFundo > 0.5 ? max(k, smoothstep(uRegua.x, uRegua.y, c.a)) : 1.0;
+  float preto = k / max(fica, 0.001);
   vec3 f = uTinta * preto;
   if (uModo > 0.5) {
     float v = smoothstep(uRegua.x, uRegua.y, c.r);
-    if (uNoFundo > 0.5) v = min(1.0, v / max(k, 0.001));
+    v = min(1.0, v / max(fica, 0.001));
     if (uNOlhos > 0.5) {
       float q = 0.0;
       for (int i = 0; i < ${OLHOS_NA_QUEDA}; i++) {
@@ -426,7 +432,7 @@ void main() {
       f = mix(antes.rgb, f, uRegua.z);
     }
   }
-  finalColor = uModo > 1.5 ? vec4(1.0 - mix(conhecia, k, uRegua.z)) : vec4(f, 1.0) * uColor.a;
+  finalColor = uModo > 1.5 ? vec4(1.0 - mix(conhecia, fica, uRegua.z)) : vec4(f, 1.0) * uColor.a;
 }
 `
 
@@ -475,7 +481,7 @@ export function penumbraCompila(renderer: Renderer): boolean {
 
 /** O pedaço do renderer que a penumbra usa (o `app.renderer`). */
 export interface RenderizadorDaPenumbra {
-  render(opcoes: { container: Container; target: RenderTexture; clear: boolean; clearColor: number; transform: Matrix }): void
+  render(opcoes: { container: Container; target: RenderTexture; clear: boolean; clearColor: number | [number, number, number, number]; transform: Matrix }): void
 }
 
 export interface Borrao {
@@ -621,14 +627,16 @@ function chaveDaVista(v: VistaDaPenumbra): string {
 /** O mapa de penumbra. Só chame com `penumbraCompila(renderer)` verdadeiro (e fora do modo leve). */
 export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
   const { renderizador, camada } = opcoes
-  const borrao = criarBorrao(renderizador)
+  // O canal A é um dos campos: nada de fundo opaco por baixo dele.
+  const borrao = criarBorrao({ render: (pedido) => renderizador.render({ ...pedido, clearColor: TRANSPARENTE }) })
   const medidas: MedidasDaPenumbra = { refeitos: 0, trocas: 0, ultimoMs: 0, maiorMs: 0 }
 
-  // Os campos: R = vejo agora, G = conheço, B = luz que segura a queda do alcance. Somados em `add` sobre o preto.
+  // Os campos: R = vejo agora, G = conheço, B = luz que segura a queda do alcance, A = conheço, com a parede larga. Somados em `add`.
   const campos = novaTextura(1, 1)
   const camposTemp = novaTextura(1, 1)
   const borrado = novaTextura(1, 1)
   const contextoDasParedes = new GraphicsContext()
+  const contextoDasParedesFirmes = new GraphicsContext()
   const contextoDasLuzes = new GraphicsContext()
   const contextoDoGas = new GraphicsContext()
   const palcoDosCampos = new Container()
@@ -645,6 +653,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
     campo(contextoDasParedes, 0x00ff00),
     campo(contextoDasLuzes, 0x0000ff),
     campo(contextoDoGas, 0x0000ff),
+    campo(contextoDasParedesFirmes, 0x000000),
   )
 
   // A foto do escuro de antes (px físicos da tela) e a de troca.
@@ -748,19 +757,25 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
     dentroFoto.malha.visible = temVisao
   }
 
+  function tracarParedes(contexto: GraphicsContext, paredes: readonly ParedeDaPenumbra[], extra: number, sobra: number): void {
+    contexto.clear()
+    let algum = false
+    for (const parede of paredes) {
+      const traco = tracoBrancoDaParede(parede, Math.max(0, parede.espessura) + extra, sobra)
+      if (traco === null) continue
+      contexto.poly(traco, true)
+      algum = true
+    }
+    if (algum) contexto.fill({ color: 0xffffff })
+  }
+
   function redesenharParedes(paredes: readonly ParedeDaPenumbra[], grid: number): void {
     if (paredesDesenhadas !== null && paredesDesenhadas.paredes === paredes && paredesDesenhadas.grid === grid) return
     paredesDesenhadas = { paredes, grid }
-    contextoDasParedes.clear()
-    const extra = AJUSTE_DA_PENUMBRA.paredeBrancaEmDesvios * desvioDaPenumbra(grid)
-    let algum = false
-    for (const parede of paredes) {
-      const traco = tracoBrancoDaParede(parede, Math.max(0, parede.espessura) + extra)
-      if (traco === null) continue
-      contextoDasParedes.poly(traco, true)
-      algum = true
-    }
-    if (algum) contextoDasParedes.fill({ color: 0xffffff })
+    const desvio = desvioDaPenumbra(grid)
+    const sobra = AJUSTE_DA_PENUMBRA.paredeFirmeEmDesvios * desvio
+    tracarParedes(contextoDasParedes, paredes, AJUSTE_DA_PENUMBRA.paredeBrancaEmDesvios * desvio, 0)
+    tracarParedes(contextoDasParedesFirmes, paredes, 2 * sobra, sobra)
   }
 
   /** QUEDA DO ALCANCE: o canal B (as luzes) e os olhos no shader. */
@@ -804,7 +819,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
     }
     const k = 1 / nova.texel
     transformacao.set(k, 0, 0, k, -nova.x * k, -nova.y * k)
-    renderizador.render({ container: palcoDosCampos, target: campos, clear: true, clearColor: 0x000000, transform: transformacao })
+    renderizador.render({ container: palcoDosCampos, target: campos, clear: true, clearColor: TRANSPARENTE, transform: transformacao })
     borrao.borrar(campos, camposTemp, borrado, desvioDaPenumbra(estado.grid) / nova.texel)
     const larguraDaCaixa = nova.texelsX * nova.texel
     const alturaDaCaixa = nova.texelsY * nova.texel
@@ -945,6 +960,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
       palcoDaFoto.destroy({ children: true })
       palcoDosCampos.destroy({ children: true })
       contextoDasParedes.destroy()
+      contextoDasParedesFirmes.destroy()
       contextoDasLuzes.destroy()
       contextoDoGas.destroy()
       shaderDentro.destroy()
