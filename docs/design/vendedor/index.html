@@ -436,6 +436,18 @@ select.gr-texto option, select.gr-texto optgroup { background: #1b1711; color: v
 .junto .gr-texto { border-radius: 6px 0 0 6px; border-right: 0; width: 62px; }
 .junto .gr-bt { border-radius: 0 6px 6px 0; }
 
+/* Tela menor (notebook): as colunas do lado cedem, e o que ficava em linha no meio passa a quebrar em vez de ser cortado. */
+@media (max-width: 1600px) {
+  .mestre { grid-template-columns: 296px minmax(0, 1fr) 330px; }
+  .fala { grid-template-columns: minmax(0, 1fr) auto; }
+  .fala__rot, .fala__caras:nth-of-type(1), .fala__caras:last-child { grid-column: 1 / -1; flex-wrap: wrap; }
+  .dela header { flex-wrap: wrap; }
+  .dela header .gr-bt { margin-left: 0; }
+  .dela__conta { grid-template-columns: auto 1fr; align-items: baseline; }
+  .dela__conta dt, .dela__conta dd { grid-row: auto; }
+  .dela__conta dd { font-size: 17px; text-align: right; }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .peca:hover .peca__foto { transform: translateY(-6px); }
   .peca:hover .peca__nome { opacity: 1; transform: none; }
