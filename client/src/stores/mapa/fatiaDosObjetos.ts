@@ -189,11 +189,14 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
           typeof patch.corDoTravesseiro === 'string' ||
           typeof patch.corDoCobertor === 'string')
       // O mesmo para a força das luzes e o texto do letreiro: o arrasto e as letras seguidas são um passo só.
-      const { luminoso, detector } = patch
+      const { luminoso, detector, efeitos } = patch
       const seguidoDasLuzes = chaves.length === 1 && luminoso !== undefined && luminoso.desligado === undefined
       // E as três barras do pórtico detector: o arrasto de uma é um passo.
       const barraDoDetector = chaves.length === 1 && detector !== undefined ? `prop-detector:${id}:${Object.keys(detector).join('+')}` : undefined
-      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : seguidoDasLuzes ? `prop-luzes:${id}:${Object.keys(luminoso).join('+')}` : barraDoDetector
+      // E a barra de cada efeito da máquina; a chave e o sentido são um passo cada.
+      const doEfeito = Object.entries(efeitos ?? {}).filter(([, mudou]) => mudou?.valor !== undefined).map(([nome]) => nome)
+      const barraDoEfeito = chaves.length === 1 && doEfeito.length > 0 ? `prop-efeito:${id}:${doEfeito.join('+')}` : undefined
+      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : seguidoDasLuzes ? `prop-luzes:${id}:${Object.keys(luminoso).join('+')}` : (barraDoDetector ?? barraDoEfeito)
       withHistory((map) => mapFactory.setAparenciaDoMovel(map, id, patch), typingKey)
     },
     trocarVistaDoMovel: (id, vista) => {

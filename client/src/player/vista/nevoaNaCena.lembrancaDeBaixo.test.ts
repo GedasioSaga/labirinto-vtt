@@ -22,7 +22,7 @@ const visao: RegionPoint[][] = [[[250, 250], [350, 250], [350, 350], [250, 350]]
 
 function cena(penumbra: unknown): Scene {
   const fogUnknown = new Graphics()
-  const partes = { penumbra, fogUnknown, fogDim: new Graphics(), knownMask: new Graphics(), visionMask: new Graphics(), lastVision: null, lastExplored: undefined, lastExploradoDeBaixo: undefined, lastFogCorpos: null, porCimaDoTunel: { aberto: false, naNevoa: false }, revisaoDaNevoa: 0, exploredCells: 0 }
+  const partes = { penumbra, fogUnknown, fogDim: new Graphics(), knownMask: new Graphics(), visionMask: new Graphics(), lastVision: null, lastExplored: undefined, lastExploradoDeBaixo: undefined, lastFogCorpos: null, porCimaDoTunel: { aberto: false, naNevoa: false }, caverna: { naNevoa: [] }, revisaoDaNevoa: 0, exploredCells: 0 }
   return partes as unknown as Scene // as: `redrawFog` só lê e escreve as partes acima; a cena inteira pede um WebGL
 }
 

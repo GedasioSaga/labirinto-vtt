@@ -73,6 +73,16 @@ export function lerBorda(valor: unknown): number | undefined {
 /** A marca de rua da cidade só vale num caminho com material. */
 const ruaServe = (peca: FloorPiece): boolean => peca.rua === undefined || (peca.rua === true && temMaterial(peca) && peca.shape?.kind === 'corridor')
 
+/** O número da pintura de cima (`lib/pinturaDeCima.ts`), se servir: inteiro de 1 em diante. O resto é ausente. */
+export function lerDemao(valor: unknown): number | undefined {
+  return typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0 ? valor : undefined
+}
+
+/** Os números da pintura de cima só valem numa peça com material. */
+const alturaServe = (peca: FloorPiece): boolean =>
+  (peca.sobreAPintura === undefined && peca.naCaverna === undefined) ||
+  (temMaterial(peca) && (peca.sobreAPintura === undefined || lerDemao(peca.sobreAPintura) !== undefined) && (peca.naCaverna === undefined || peca.naCaverna === true))
+
 /**
  * Os campos do terreno de uma peça lida do arquivo: só o que serve fica.
  * Material torto, borda fora de número, `soPintura` que não é `true` e
@@ -86,7 +96,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   const borda = lerBorda(peca.borda)
   const shape = peca.shape
   const suaveTorto = shape?.kind === 'corridor' && shape.suave !== undefined && shape.suave !== true
-  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca)) return peca
+  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && alturaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -94,6 +104,10 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   else limpa.borda = borda
   if (limpa.soPintura !== true) delete limpa.soPintura
   if (!ruaServe(limpa)) delete limpa.rua
+  if (!alturaServe(limpa)) {
+    delete limpa.sobreAPintura
+    delete limpa.naCaverna
+  }
   if (shape?.kind === 'corridor' && suaveTorto) {
     const semSuave = { ...shape }
     delete semSuave.suave
@@ -126,6 +140,8 @@ export function semMaterial(peca: FloorPiece): FloorPiece {
     delete lisa.material
     delete lisa.borda
     delete lisa.rua
+    delete lisa.sobreAPintura
+    delete lisa.naCaverna
     lisaPorPeca.set(peca, lisa)
   }
   return lisa

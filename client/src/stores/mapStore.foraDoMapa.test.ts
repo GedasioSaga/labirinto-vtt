@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
 import { chaoDaPrevia } from '../lib/foraDoMapa/chaoDaPrevia'
+import { corMediaDosPixels } from '../lib/foraDoMapa/corDaImportada'
 import { conjuntosDeFora } from '../lib/foraDoMapa/conjuntos'
 import { pecasDeFora } from '../lib/foraDoMapa/fora'
 import { contaDasPecas } from '../lib/foraDoMapa/textos'
@@ -254,5 +255,17 @@ describe('o que fica fora do mapa', () => {
     expect(Math.min(...colunas(lajota?.d))).toBeGreaterThan(780)
     // No piso de cima não há chão nenhum.
     expect(chaoDaPrevia(map, 1)).toEqual([])
+  })
+
+  it('a prévia do tamanho mostra o chão da textura importada na cor média da imagem dela', () => {
+    const id = 'importada:musgo'
+    const map: MapData = { ...createEmptyMap('praca', 'Praça', 40, 20, GRADE), floor: [{ id: 'clareira', shape: { kind: 'rect', cx: 500, cy: 500, w: 400, h: 400 }, op: 'add', modifiers: {}, material: id }] }
+    // Dois pixels cheios, um pela metade e um transparente, que não conta.
+    const cor = corMediaDosPixels([10, 200, 40, 255, 30, 100, 40, 255, 20, 150, 40, 128, 255, 0, 255, 0])
+    expect(cor).toBe('#149628')
+    // Enquanto a imagem não foi lida, o chão fica na cor da miniatura; a toda transparente não tem cor nenhuma.
+    expect(chaoDaPrevia(map, 0)).toEqual([])
+    expect(chaoDaPrevia(map, 0, new Map([[id, cor ?? '']])).map((t) => t.color)).toEqual(['#149628'])
+    expect(corMediaDosPixels([255, 0, 255, 0])).toBeNull()
   })
 })

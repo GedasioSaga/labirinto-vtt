@@ -181,6 +181,7 @@ Os testes ficam em `desktop/src-tauri/tests/`: `net_server.rs`, `net_sons.rs`, `
 - `regras/sombra/`: o sol da cena, a altura de cada peça e a sombra dela no chão. Quem pinta é `pixi/sombra/`, no editor, na jogadora e na imagem exportada.
 - `regras/bordas/`: o capim, a pedra e a folha que nascem sozinhos na beira de trilha e água. Quem pinta é `pixi/bordas/`; o recorte dela é `lib/nevoa/bordasParaJogador.ts`.
 - `regras/copas.ts`: a copa da árvore que cobre o chão, abre em volta da ficha e, se o mestre ligar, esconde quem está embaixo. Quem pinta é `pixi/copas/`.
+- `regras/caverna/`: a rocha em que o mestre cava com o mouse, a linha da beira dela e o que ela segura (passo, olhar, luz e som). Quem pinta é `texturas/caverna/`, pelos azulejos de `pixi/caverna/`, no editor, na jogadora e na imagem exportada; o cartão é `components/caverna/`; o recorte dela é `lib/nevoa/cavernaParaJogador.ts`.
 - `regras/calendario/`: a data, as luas, as estações e a hora solar da campanha. A tela é `components/calendario/`, e a data vai à jogadora por `net/campanha/dataNoHost.ts`.
 - `regras/interior/regua/`: a régua que diz se uma sala mobiliada faz sentido (a lista de faltas). Só os testes e a medição a usam.
 - `lib/edicaoEmMassa/`: mudar vários de uma vez (cor, material, tamanho, cadeado) e quem sai no Delete. A tela é `components/edicaoEmMassa/`.

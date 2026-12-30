@@ -483,13 +483,13 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   pilarDeOssos: 'masmorraEArmadilha',
   // L10: os mecanismos na Oficina; o relógio de pé na Sala e quarto; a esfera armilar na Magia e alquimia (o estudo
   // dos astros, junto da bola de cristal).
-  engrenagem: 'oficina',
+  engrenagem: 'canosEEngrenagens',
   relogioDePe: 'enfeites',
   caldeiraAVapor: 'fabricaEUsina',
   automato: 'oficina',
-  mostradorDeRelogio: 'oficina',
+  mostradorDeRelogio: 'canosEEngrenagens',
   esferaArmilar: 'magiaEAlquimia',
-  painelDeValvulas: 'fabricaEUsina',
+  painelDeValvulas: 'canosEEngrenagens',
   // L11: a cidade moderna inteira em Cidade e vila, junto do carro antigo.
   posteDeLuzModerno: 'ruaECalcada',
   semaforo: 'ruaECalcada',
@@ -516,15 +516,15 @@ export const GRUPO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, IdDoGrupoDeOb
   // A leva de 14/12/2026: a fábrica na Oficina, junto da caldeira a vapor; os canhões de fortaleza, a torreta e o parapeito
   // em Cerco e defesa (o canhão de navio continua no Porto); a escadaria e o prédio em Cidade e vila; a fachada no Templo
   // e a estufa em Rua e jardim (o torreão é construção).
-  tubulao: 'fabricaEUsina',
-  tubulaoVertical: 'fabricaEUsina',
-  feixeDeCanos: 'fabricaEUsina',
+  tubulao: 'canosEEngrenagens',
+  tubulaoVertical: 'canosEEngrenagens',
+  feixeDeCanos: 'canosEEngrenagens',
   chamineIndustrial: 'fabricaEUsina',
   caldeiraColossal: 'fabricaEUsina',
   tamborQuimico: 'fabricaEUsina',
   vigaTrelicada: 'obra',
   guardaCorpoDeAco: 'fabricaEUsina',
-  respiroBlindado: 'fabricaEUsina',
+  respiroBlindado: 'canosEEngrenagens',
   guindasteDeTorre: 'obra',
   canhaoColossal: 'cercoEDefesa',
   canhaoColossalDeFrente: 'cercoEDefesa',
@@ -608,6 +608,11 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'bocaDeCaverna', 'pedraDesabada', 'teiaDeAranha', 'teiaEsticada', 'casuloDeTeia', 'ossadaGigante', 'ossos', 'fungosPequenos', 'fungosMedios', 'fungosGrandes',
     'lajeDeSacrificio', 'fogueiraApagada', 'sacoDeDormir', 'mochilaDeCouro', 'ponte', 'passarelaDeTabuas', 'andaimeDeMadeira', 'plataformaDeMadeira', 'tabuasTortas',
   ],
+  // O vapor que já existia na fábrica, na oficina, na mina e no esgoto (29/12/2026).
+  maquinasAVapor: [
+    'caldeiraAVapor', 'caldeiraColossal', 'chamineIndustrial', 'bombaDePistao', 'dinamoGigante', 'painelDeAlavancas', 'automato', 'carrinhoDeMina', 'fole', 'ventiladorGigante',
+  ],
+  canosEEngrenagens: ['cano'],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).
   eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha', 'microOndas', 'ventiladorDePe', 'arCondicionado', 'monitorCardiaco'],
   // O que a loja, a lanchonete e a rua de hoje também têm (28/12/2026).

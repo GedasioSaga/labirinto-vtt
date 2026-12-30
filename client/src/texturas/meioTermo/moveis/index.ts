@@ -192,6 +192,8 @@ export interface DesenhoDoMovel {
    * 1ª, o desenho de `MONTADORES`. Separada da `variante` (o fogo, a pilha, a lápide), que segue para o contexto.
    */
   readonly versao?: string
+  /** Só na máquina (29/12/2026): o mestre desligou na ficha um efeito que está pintado nela, e a brasa, o vidro ou a baforada saem apagados. */
+  readonly apagada?: true
   /**
    * Só no MÓVEL QUE MEXE (I0-e ligado em 29/11/2026, `pecasQueMexem.ts`): `parada` = só a parte parada (a que fica no
    * mapa), `peca:<i>` = só a i-ésima peça que mexe, em repouso (a imagem que a tela gira, balança ou acende por cima).
@@ -276,7 +278,7 @@ export function montarCena(d: DesenhoDoMovel): Cena {
   const w = d.casasW * G
   const h = d.casasH * G
   const cena: Cena = { partes: [], sombras: [] }
-  const contexto = { w, h, hw: w / 2, hh: h / 2, g: G, lado: d.lado, m: materiaisDoDesenho(d), peca: criarPecas(d.semente), forma: d.forma ?? 'retangular', curva: d.curva ?? 0, variante: d.variante ?? 0, giro: d.giro ?? 0, tracado: d.tracado, vista: d.vista }
+  const contexto = { w, h, hw: w / 2, hh: h / 2, g: G, lado: d.lado, m: materiaisDoDesenho(d), peca: criarPecas(d.semente), forma: d.forma ?? 'retangular', curva: d.curva ?? 0, variante: d.variante ?? 0, giro: d.giro ?? 0, tracado: d.tracado, vista: d.vista, apagada: d.apagada }
   // A VERSÃO (I0-a, 28/11/2026): o desenho dela, se o tipo tem (`versoes/index.ts`); senão o de sempre. No móvel que
   // mexe (I0-e, 29/11/2026), a parte pedida: a parada ou uma das peças.
   montadorDaParte(d)(contexto, cena)

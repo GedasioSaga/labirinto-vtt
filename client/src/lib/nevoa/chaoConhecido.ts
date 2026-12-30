@@ -53,9 +53,9 @@ function bordaEntra(peca: FloorPiece, caixa: Bounds, anel: AnelComCaixa, limites
   const conta = (p: RegionPoint): boolean => {
     if (p.x < caixa.minX || p.x > caixa.maxX || p.y < caixa.minY || p.y > caixa.maxY) return false
     const distancia = pieceDistance(peca, p.x, p.y)
-    if (distancia < -FLOOR_SEEN_DEPTH) return limites.coberto === null || !limites.coberto(p)
-    if (folga === 0 || distancia >= folga) return false
-    return !(limites.paredes ?? []).some((w) => w.blocksLight && distanceToWall(p, w) <= PAREDE_NA_BEIRA)
+    const porDentro = distancia < -FLOOR_SEEN_DEPTH
+    if ((!porDentro && (folga === 0 || distancia >= folga)) || limites.coberto?.(p) === true) return false
+    return porDentro || !(limites.paredes ?? []).some((w) => w.blocksLight && distanceToWall(p, w) <= PAREDE_NA_BEIRA)
   }
   return anel.pontos.some((b, i) => {
     const a = anel.pontos[(i + anel.pontos.length - 1) % anel.pontos.length] ?? b

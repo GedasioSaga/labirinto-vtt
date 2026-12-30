@@ -19,6 +19,7 @@ import type { EpocaDoObjeto } from '../epocaDoObjeto'
 import type { FichaDaPecaNova } from '../pecasNovas'
 import type { VersoesDoMovel } from '../versoes'
 import { FICHAS_DA_CASA_MODERNA } from './casaModerna'
+import { FICHAS_DOS_CANOS } from './canos'
 import { FICHAS_DA_CAVERNA } from './caverna'
 import { FICHAS_DA_DELEGACIA } from './delegacia'
 import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
@@ -27,6 +28,7 @@ import type { IdDaArteNova } from './ids'
 import { FICHAS_DO_LABORATORIO } from './laboratorio'
 import { FICHAS_DA_LOJA_E_MERCADO } from './lojaEMercado'
 import { FICHAS_DA_OBRA } from './obra'
+import { FICHAS_DAS_MAQUINAS } from './maquinas'
 import { FICHAS_DA_MINA } from './mina'
 import { anel, linha, type Risco } from './riscos'
 import { FICHAS_DA_RUA_MODERNA } from './ruaModerna'
@@ -811,6 +813,8 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DA_SALA_DE_RADIO,
   ...FICHAS_DA_MINA,
   ...FICHAS_DA_CAVERNA,
+  ...FICHAS_DAS_MAQUINAS,
+  ...FICHAS_DOS_CANOS,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {

@@ -1153,7 +1153,9 @@ describe('peças novas: registro', () => {
     // Os 133 das 8 salas (20/12/2026) ficam de fora: o redondo deles vem da curadoria do estúdio. Da arte nova
     // (22/12/2026), o tapete redondo, o poste de tora e a roda da fogueira apagada.
     const redondos = PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && !ehMovelDasSalas(tipo) && !ehMovelDaArteNova(tipo))
-    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo', 'posteDeTora', 'fogueiraApagada', 'cilindroDeOxigenio', 'barrilDePolvora', 'lampiaoDeMineiro', 'colunaDeCaverna', 'buracoComLuz', 'cogumeloGigante', 'ninhoDeGalhos'])
+    expect(PECAS_NOVAS.filter((tipo) => ehMovelRedondo(tipo) && ehMovelDaArteNova(tipo))).toEqual(['tapeteRedondo', 'posteDeTora', 'fogueiraApagada', 'cilindroDeOxigenio', 'barrilDePolvora', 'lampiaoDeMineiro', 'colunaDeCaverna', 'buracoComLuz', 'cogumeloGigante', 'ninhoDeGalhos',
+      // E as da casa de máquinas (29/12/2026).
+      'torreDeResfriamento', 'telegrafoDeOrdens', 'relogioDeEngrenagens', 'engrenagemDeParede'])
     expect(redondos).toEqual(['mesaRedonda', 'vaso', 'poco', 'balde', 'moinho', 'caldeirao', 'banqueta', 'candelabroDeChao', 'cestoDeVime', 'canteiroDeFlores', 'tocoDeArvore', 'arvoreSeca', 'tendaDeAdivinha', 'colmeia', 'braseiro', 'circuloMagico', 'bolaDeCristal', 'moedaDeOuro', 'diamante', 'tochaDePe', 'torreDePedra', 'lustreDeVelas', 'ouricoAntitanque', 'frutaDeEspirais', 'pratoDeCarne', 'lanternaDePedra', 'mastroDeFitas', 'globoTerrestre', 'relogioDeSol', 'farol', 'coreto', 'quiosque', 'siloDeGraos', 'carrossel', 'cestoDeRoupa', 'esterilizador', 'cadeiraGiratoria', 'altarRedondo', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'baldeDeDejetos', 'braseiroComFerros', 'rodaDeTortura', 'fossoDoSalao', 'globoDeLuzRubra', 'seloDeOrbitas', 'plataformaDeRitual', 'colunaLisa', 'braseiroDeChamaFria', 'pedestalEntalhado', 'pocoDeSangue', 'velaNoPires',
       // O esgoto (08/12/2026): os três cachos de fungos e a cisterna.
       'fungosPequenos', 'fungosMedios', 'fungosGrandes', 'cisterna',
@@ -1335,8 +1337,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // E as 10 da cena do crime (28/12/2026), depois da mesa de alquimia. E as 12 da delegacia (28/12/2026), depois dela.
     // E as 9 do transporte e os 10 aparelhos (28/12/2026), no fim das de código. E as 20 da loja, da lanchonete e da rua (28/12/2026).
     // E as 18 da casa de hoje e do hospital (28/12/2026), no fim. E as 16 do laboratório e da obra (28/12/2026), depois delas.
-    // E as 24 da sala de rádio (29/12/2026), depois delas; e as 28 da mina e da caverna, do mesmo dia.
-    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23 + 28)
+    // E as 24 da sala de rádio (29/12/2026), depois delas; as 28 da mina e da caverna e as 22 da casa de máquinas, do mesmo dia.
+    expect(TIPOS_NO_CATALOGO).toHaveLength(532 + 48 + 1 + 10 + 12 + 19 + 20 + 18 + 16 + 24 + 133 + 18 + 23 + 28 + 22)
     // O móvel de imagem (20/12/2026) tem o PNG do estúdio no lugar do desenho com textura.
     for (const tipo of TIPOS_NO_CATALOGO) expect(TIPOS_COM_TEXTURA.some((t) => t === tipo) || ehMovelDeImagem(tipo), tipo).toBe(true)
     expect(new Set(TIPOS_NO_CATALOGO).size).toBe(TIPOS_NO_CATALOGO.length)
@@ -1368,8 +1370,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     expect(acharObjetos(itens, 'navio').map((item) => item.tipo)).toEqual(['pranchaDoNavio', 'navioNaGarrafa', 'mastroDeCima',
       // Da arte nova (22/12/2026), os que têm "navio" nas palavras da busca.
       'lampiaoDeMesa', 'guardaCorpoDeMadeira', 'cordaSolta', 'barcoNaufragado',
-      // E os da sala de rádio (29/12/2026) que também servem a bordo, e o barril de pólvora do mesmo dia.
-      'radarDeParede', 'bauDeViagem', 'lustreDeLanternas', 'lanternaDeLatao', 'barrilDePolvora', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
+      // E os da sala de rádio (29/12/2026) que também servem a bordo, e o barril de pólvora e o telégrafo de ordens do mesmo dia.
+      'radarDeParede', 'bauDeViagem', 'lustreDeLanternas', 'lanternaDeLatao', 'barrilDePolvora', 'telegrafoDeOrdens', 'canhao', 'ancora', 'cordasEnroladas', 'timao', 'bote', 'redeDePesca', 'pier', 'caixoteDePeixe',
       // As bússolas de 15/12/2026, no grupo Porto e navio.
       'bussolaDeAmpulheta', 'bussolaDeEsfera', 'bussolaDePedestal', 'estanteDeBussolas', 'mesaDeCalibragem',
       // E os outros da arte nova no mesmo grupo.
@@ -1454,8 +1456,8 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     // duas pelo nome e, depois, o resto de "Torres e prédios" pelo título do grupo (como "templo" acha o grupo dele).
     // No Objeto, "torre" acha o guindaste de torre e a torreta em domo (14/12/2026), pelo nome, e a escada de marinheiro
     // (15/12/2026) e o parapeito de madeira (22/12/2026), pelas palavras da busca. A torre de hastes e o radar (o da torre de
-    // controle) são da sala de rádio (29/12/2026).
-    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'torreDeHastes', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira', 'radarDeParede'])
+    // controle) são da sala de rádio (29/12/2026). A de resfriamento e o relógio de engrenagens (o da torre do relógio), da casa de máquinas.
+    expect(acharObjetos(dasFichas(TIPOS_DO_OBJETO), 'torre').map((item) => item.tipo)).toEqual(['guindasteDeTorre', 'torretaEmDomo', 'torreDeComunicacoes', 'torrePequenaDeSinal', 'torreDeFichas', 'torreDeHastes', 'torreDeResfriamento', 'escadaDeMarinheiro', 'guardaCorpoDeMadeira', 'radarDeParede', 'relogioDeEngrenagens'])
     // As três torres de 14/11/2026 (a de cerco, a do sino e a de rádio) também pelo nome. A caixa d'água elevada, o
     // pombal e o silo moram nos grupos da lista do dia (base militar e vila e campo), não em "Torres e prédios".
     expect(acharObjetos(dasFichas(TIPOS_DA_CONSTRUCAO), 'torre').map((item) => item.tipo)).toEqual([

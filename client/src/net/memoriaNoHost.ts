@@ -5,7 +5,7 @@
  * memória continua lá (`memoryFor`, `recordTokenMemories`…).
  */
 import type { WallLine } from '../lib/nevoa/paredesDaPortaSecreta'
-import type { DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
+import type { AberturaParaBaixo, DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
 import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
@@ -144,6 +144,21 @@ export interface PlayerMemory extends SceneMemory {
    * apaga junto. Não vai para a mesa gravada, como a memória de piso nenhum acima do térreo. Ausente = nunca olhou para baixo.
    */
   deCima?: LembrancaDeCima
+  /**
+   * A SACADA E O BURACO PARA OUTRA CENA (`net/vistaDoPredioNoHost.ts`), por id: a última vista de cada um, sem as fichas. Também não
+   * vai para a mesa gravada.
+   */
+  aberturas?: Map<string, AberturaLembrada>
+}
+
+/** A última vista de uma abertura para outra cena. Só o host a tem: a cada tela a planta passa pelo corte de agora antes de ir. */
+export interface AberturaLembrada {
+  /** A abertura como era: o lugar, a altura e a cena de baixo. */
+  abertura: AberturaParaBaixo
+  /** De onde ela olhou. `null` = sem alcançar: só o fundo escuro. */
+  olho: RegionPoint | null
+  /** As salas e as paredes que caíram na abertura, como ela viu, nas medidas do andar de baixo. */
+  planta: PlanMemory
 }
 
 /** O que ela lembra do piso de baixo por ter olhado dali de cima. Só o host a tem; pela rede vai `noFio`. */
@@ -189,6 +204,11 @@ export function rememberDoor(memory: Pick<SceneMemory, 'doors' | 'doorSeen'>, do
  */
 export function inheritMemory(target: SceneMemory, source: SceneMemory, forbidden: readonly RegionPoint[][]): void {
   mergeExploration(target.exp, source.exp, forbidden)
+  herdarPortas(target, source)
+}
+
+/** Cada porta fica com a vista mais nova das duas memórias. */
+export function herdarPortas(target: Pick<SceneMemory, 'doors' | 'doorSeen'>, source: Pick<SceneMemory, 'doors' | 'doorSeen'>): void {
   for (const [doorId, door] of source.doors) {
     const seenAt = source.doorSeen.get(doorId) ?? 0
     if ((target.doorSeen.get(doorId) ?? -1) >= seenAt) continue

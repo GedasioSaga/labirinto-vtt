@@ -24,6 +24,7 @@ import { wallWithPlayerDoor, withoutLock } from './nevoa/pecasParaJogador'
 import { estacoesParaJogador } from './nevoa/estacoesParaJogador'
 import { trilhosSemOSegredo } from './nevoa/trilhosParaJogador'
 import { mapaSemOQueMoraNaZona } from './nevoa/zonaComoChao'
+import { cavernasSemASecreta, cavernasSemAZona } from './nevoa/cavernaEscondida'
 import { cidadeSemOQueMora, moraPelaMaioria } from './nevoa/cidadeEscondida'
 import { chaveDosObjetos } from './nevoa/cortesDaZona'
 import { caminhoMoraEm } from './penhasco'
@@ -47,7 +48,7 @@ export function comAsZonasComoChao(map: MapData): { readonly map: MapData; reado
   const zonas = faseDasZonasOcultas({ map, revealedToPlayer: NUNCA })
   // A zona é anotação do mestre: nem o contorno dela sai.
   if (zonas.zones.length === 0) return { map: { ...map, concealZones: [] }, naZona: NUNCA }
-  const cortado = mapaSemOQueMoraNaZona({ map, mapaInteiro: map, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA }).map
+  const cortado = mapaSemOQueMoraNaZona({ map, mapaInteiro: map, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA, delaMesma: NENHUMA_FICHA }).map
   return { map: { ...cortado, concealZones: [] }, naZona: zonas.inConcealZone }
 }
 
@@ -83,7 +84,8 @@ export function chaoDaImagem(
   piso: number,
   naZona: Lugar,
   naSalaSecreta: Lugar,
-): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade'> {
+  fechadas: readonly Region[],
+): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas'> {
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
@@ -107,6 +109,8 @@ export function chaoDaImagem(
     aguas: chao ? map.aguas?.filter((a) => a.secret !== true && (a.pontos.length === 0 || !aguaEscondida(a))) : undefined,
     // CIDADE (P30): as casas são da camada dos telhados, e os fundos, do terreno.
     cidade: cidade === undefined || terreno ? cidade : { ...cidade, quintal: [] },
+    // CAVERNA: o que a zona oculta e a sala secreta tapam vira a pedra em volta, a mesma conta do recorte.
+    cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, []) }, fechadas) : undefined,
     // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).
     ladoDeFora: chao || map.ladoDeFora === undefined ? map.ladoDeFora : { ...map.ladoDeFora, areia: undefined },
   }

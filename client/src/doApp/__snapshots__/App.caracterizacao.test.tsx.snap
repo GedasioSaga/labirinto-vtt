@@ -15734,6 +15734,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Bairro</span>
 </button>
+<button type="button" role="radio" data-valor="caverna" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M2.500 20 4 12.500l3-5.500 5-3.500 5.500 3L20.500 13l1 7M7.500 20v-4.500l1.500-4 2-1.200 1 3.200 1.200-3.400 2 1.400 1.300 4V20M2.500 20h19">
+</path>
+</svg>
+<span>Caverna</span>
+</button>
 </div>
 </div>
 <section class="lb-section">
@@ -17864,6 +17871,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>Bairro</span>
+</button>
+<button type="button" role="radio" data-valor="caverna" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M2.500 20 4 12.500l3-5.500 5-3.500 5.500 3L20.500 13l1 7M7.500 20v-4.500l1.500-4 2-1.200 1 3.200 1.200-3.400 2 1.400 1.300 4V20M2.500 20h19">
+</path>
+</svg>
+<span>Caverna</span>
 </button>
 </div>
 </div>

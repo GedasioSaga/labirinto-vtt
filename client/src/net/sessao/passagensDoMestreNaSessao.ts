@@ -8,7 +8,7 @@ import { passengerIdsOf, vehicleDrivenBy } from '../../lib/vehicle'
 import { type Seat, companionSpots, entourageNear, entourageSeats, type Companion } from '../../lib/travelTogether'
 import { type HostResult } from './resultadoDaSessao'
 import { podeAcompanhar } from '../../lib/congelar'
-import { mapaDoPiso, pisoDe } from '../../lib/pisos'
+import { mapaDoPiso, pisoDe, type LugarNoPiso } from '../../lib/pisos'
 import { seatIsTaken } from '../../lib/gatherParty'
 import { allPlayerTokens } from '../../lib/fogFilter'
 import { isWorldMap, caravanMembers, caravanRegroup, caravanStep, caravanCity, caravanSize, landingSpots, type CaravanMemory } from '../../lib/caravan'
@@ -59,8 +59,8 @@ export interface ContextoDasPassagensDoMestre {
   hideableTokenOf: (playerId: string, tokenId: string, world: HostWorld) => { scene: HostScene; token: Token } | null
   loansFor: (playerId: string) => Map<string, TokenContract>
   forgetSentView: (playerId: string) => void
-  loanedFollowers: (playerId: string, fromMap: MapData, chegada: ChaoDaChegada, traveler: Token, spot: RegionPoint, mudaDeCena: boolean) => TransferCompanion[]
-  carriedAlong: (carrierPlayerId: string, carrierId: string, from: HostScene, to: HostScene, spot: { x: number; y: number }, world: HostWorld, by: "master" | "gather", chegada: ChaoDaChegada) => { transfer: Pick<AppliedTransfer, "junto">; outbound: Outbound[]; lost: Pick<HostResult, "lostTravels"> }
+  loanedFollowers: (playerId: string, fromMap: MapData, chegada: ChaoDaChegada, traveler: Token, spot: LugarNoPiso, mudaDeCena: boolean) => TransferCompanion[]
+  carriedAlong: (carrierPlayerId: string, carrierId: string, from: HostScene, to: HostScene, spot: LugarNoPiso, world: HostWorld, by: "master" | "gather", chegada: ChaoDaChegada) => { transfer: Pick<AppliedTransfer, "junto">; outbound: Outbound[]; lost: Pick<HostResult, "lostTravels"> }
   cenaDasDonas: (carrierPlayerId: string, levadas: readonly Token[], saem: ReadonlySet<string>, from: HostScene, to: HostScene, world: HostWorld, by: "master" | "gather") => { outbound: Outbound[]; lost: Pick<HostResult, "lostTravels"> }
   carriedSeats: (transfer: AppliedTransfer, from: MapData, to: MapData) => Seat[]
   withPlannedEntourage: (transfer: AppliedTransfer, from: MapData, lead: Token, planned: readonly EntourageSeat[]) => void
@@ -228,7 +228,8 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       // Um por vez, na cena como ELE a vê ao chegar: a parede que a tela dele não mostra não o deixa para trás.
       const spots = near.map(({ playerId, token }) => {
         const { mapa, cortada } = seenOnArrival(playerId, travel.to.map, token, { x: travel.partner.x, y: travel.partner.y }, new Set([token.id]))
-        const spot = companionSpots(mapa, travel.partner, leader, [lado(token)], taken.slice(1), (casa) => !cortada(travel.partner, casa))[0] ?? null
+        // Eles chegam no térreo (`applyTransfer`, abaixo): a casa é procurada nele.
+        const spot = companionSpots(mapa, { x: travel.partner.x, y: travel.partner.y }, leader, [lado(token)], taken.slice(1), (casa) => !cortada(travel.partner, casa))[0] ?? null
         if (spot !== null) taken.push({ x: spot.x, y: spot.y, size: lado(token) })
         return spot
       })
@@ -384,9 +385,9 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       if (pin === undefined) return { outbound: [] }
       // TAMANHO AO ENTRAR: sempre outra cena aqui; a casa no lado com que ela entra (a da reunião já vem nele).
       const naChegada = noLadoDeChegada(token, to.map, true)
-      const onde: { x: number; y: number; piso?: number } = gatherAt ?? pin ?? casaSemPino(playerId, to.map, naChegada)
+      const onde: LugarNoPiso = gatherAt ?? pin ?? casaSemPino(playerId, to.map, naChegada)
       const chegada = seenOnArrival(playerId, to.map, naChegada, { x: onde.x, y: onde.y, piso: pin?.piso }, new Set([token.id]))
-      const spot = pin === null ? onde : casaNoPino(chegada, pin, naChegada)
+      const spot: LugarNoPiso = pin === null ? onde : { ...casaNoPino(chegada, pin, naChegada), piso: pin.piso }
       currentScene.set(playerId, sceneKey(to))
       forgetSentView(playerId)
       // O `scene.changed` sai daqui: o broadcast seguinte não o repete.

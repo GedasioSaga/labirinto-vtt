@@ -108,7 +108,7 @@ interface Ponta {
 }
 
 /** O traçado de uma forma: os caminhos do eixo (cada um vira um tubo) e as pontas. */
-interface Tracado {
+export interface Tracado {
   readonly caminhos: readonly (readonly Ponto[])[]
   readonly pontas: readonly Ponta[]
 }
@@ -243,7 +243,7 @@ interface Tubo {
 }
 
 /** O tubo do traçado, com as sombras, a poça do vazamento, o desgaste, o limo e as juntas das pontas. */
-function montarTubo(c: ContextoDoMovel, cena: Cena, tracado: Tracado): Tubo {
+export function montarTubo(c: ContextoDoMovel, cena: Cena, tracado: Tracado): Tubo {
   const { hw, hh, peca: P } = c
   const L = cena.partes
   const mat = c.m.cano
@@ -343,7 +343,7 @@ function bolsaNaPonta(c: ContextoDoMovel, cena: Cena, p: Ponta, r: number, segme
 // ---------- as formas ----------
 
 /** O traçado do RETO: de lado a lado pelo meio, a bolsa na ponta da esquerda. */
-function tracadoReto(hw: number): Tracado {
+export function tracadoReto(hw: number): Tracado {
   return {
     caminhos: [
       [

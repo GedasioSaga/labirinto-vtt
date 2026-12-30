@@ -290,7 +290,8 @@ function caldeira(ligada: boolean): MontarMovel {
   }
 }
 
-/** LIGADA, a 1ª (a de `MONTADORES`): a brasa na grelha e o bafo no chão; o vapor é do animador. */
-export const montarCaldeiraAVapor: MontarMovel = caldeira(true)
 /** FRIA: a cinza na grelha, o ponteiro no zero, sem vapor. */
 export const montarCaldeiraAVaporFria: MontarMovel = caldeira(false)
+const montarComFogo: MontarMovel = caldeira(true)
+/** LIGADA, a 1ª (a de `MONTADORES`): a brasa na grelha e o bafo no chão; o vapor é do animador. Com a fornalha desligada na ficha, o desenho é o da fria. */
+export const montarCaldeiraAVapor: MontarMovel = (c, cena) => (c.apagada === true ? montarCaldeiraAVaporFria : montarComFogo)(c, cena)

@@ -74,6 +74,13 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // TERRENO DO CHÃO (CHÃO E CAMINHO, 12/11/2026): a peça de Chão com material, ACIMA
   // das Texturas e abaixo da luz do relevo (`pixi/terrenoDoChao.ts`). O Liso fica no `floorGraphics`.
   faixa('terrenoDoChao', [], ['chao']),
+  // A PINTURA DE CIMA (29/12/2026, `pixi/pinturaDeCima.ts`): a pincelada dada em cima do Chão com material. Conta como Terreno.
+  faixa('pinturaSobreOChao', [], ['terreno']),
+  // CAVERNA (`pixi/caverna/cavernaNoMapa.ts`): o piso cavado cobre o Chão, com material ou sem, a textura e o caminho que já estavam
+  // ali, e fica embaixo da água e dos trilhos; a massa de pedra, lá em cima, por cima deles. Contam como Terreno, as duas.
+  faixa('cavernaChao', [], ['terreno']),
+  // O que se pintou ou se pôs no cavado DEPOIS de cavar.
+  faixa('pinturaNaCaverna', [], ['terreno']),
   // CHÃO MOLHADO (Ambiente, 12/11/2026): a chuva escurece o chão e a neve junta, por cima do
   // chão, das Texturas e do terreno, abaixo da luz do relevo (`pixi/chaoMolhado.ts`). Clima: fixa.
   faixa('chaoMolhado', [], FIXA),
@@ -87,6 +94,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('relevoContainer', [], ['terreno']),
   // TRILHOS (28/12/2026, `pixi/ferrovia/trilhosNoMapa.ts`): por cima da água e do abismo, que a ponte atravessa. Contam como Terreno.
   faixa('trilhosDoMapa', [], ['terreno']),
+  faixa('cavernaRocha', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
   // AS MARCAS DO MESTRE NO CHÃO (27/12/2026): o gatilho de área, o "Quem manda aqui" e as setas da esteira ficavam logo
@@ -217,6 +225,14 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // TERRENO DO CHÃO (CHÃO E CAMINHO, 12/11/2026): a peça com material, acima das texturas, com a máscara do conhecido.
   faixa('terrenoMask', [], ['chao'], SOB),
   faixa('terrenoContainer', [], ['chao'], SOB),
+  // A PINTURA DE CIMA e o piso da CAVERNA (`player/vista/cavernaNaCena.ts`), como no editor: o cavado cobre o Chão, e a pedra vem por
+  // cima dos trilhos. Todas sob a máscara do conhecido.
+  faixa('pinturaSobreOChaoMask', [], ['terreno'], SOB),
+  faixa('pinturaSobreOChao', [], ['terreno'], SOB),
+  faixa('cavernaChaoMask', [], ['terreno'], SOB),
+  faixa('cavernaChao', [], ['terreno'], SOB),
+  faixa('pinturaNaCavernaMask', [], ['terreno'], SOB),
+  faixa('pinturaNaCaverna', [], ['terreno'], SOB),
   // CHÃO MOLHADO (Ambiente, 12/11/2026): o molhado e a neve sobre o chão, só no que o jogador conhece.
   faixa('chaoMolhadoMask', [], FIXA, SOB),
   faixa('chaoMolhadoContainer', [], FIXA, SOB),
@@ -240,6 +256,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // TRILHOS (28/12/2026): como no editor, por cima da água e do abismo, com a máscara do conhecido.
   faixa('trilhosMask', [], ['terreno'], SOB),
   faixa('trilhosContainer', [], ['terreno'], SOB),
+  faixa('cavernaRochaMask', [], ['terreno'], SOB),
+  faixa('cavernaRocha', [], ['terreno'], SOB),
   // CIDADE (P30): os fundos das casas que ela conhece, com a máscara do conhecido.
   faixa('cidadeQuintalMask', [], ['terreno'], SOB),
   faixa('cidadeQuintal', [], ['terreno'], SOB),

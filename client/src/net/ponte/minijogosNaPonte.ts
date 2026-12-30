@@ -9,7 +9,7 @@ import type { Token } from '../../types/map'
 import { ownTokenIdsOf, type HostResult, type HostSession, type HostWorld } from '../hostSession'
 import { giveNewItemChange } from '../../lib/items'
 import { aplicarDesfecho, type AplicadoresDeDesfecho } from '../../minigames/desfecho'
-import type { DancaDesfechoSinal } from '../dancaNoHost'
+import type { DancaDesfechoSinal, ItemDaDanca } from '../dancaNoHost'
 import type { JogosDeMesaNoMestre } from '../jogoDeMesaNoHost'
 import { ALAVANCA_REPASSE_MS } from '../protocoloDaAlavanca'
 import type { AlavancaDesfechoSinal } from '../alavancaNoHost'
@@ -32,6 +32,8 @@ export interface ContextoDosMinijogos {
 
 /** JOGOS DE MESA: o que a janela do mestre lê sem sala, ou sem convite nem partida. */
 export const SEM_JOGOS_DE_MESA: JogosDeMesaNoMestre = { convites: [], partidas: [], avisos: [] }
+
+const TUDO_ENTREGUE: NonNullable<DancaDesfechoSinal['entrega']> = { semFicha: [], recusadas: [] }
 
 export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   const { deps, toastSink, lerSessao, world, dispatch, broadcastNow, completeItems } = ctx
@@ -304,27 +306,41 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
   }
 
   /**
-   * DANÇA: o desfecho no mapa do mestre. A dança é a chave: com todos
-   * passando, a porta ligada é destrancada e aberta (a alavanca, ao contrário,
-   * não mexe em trancada). O item vai para a mochila de cada um, fora do
-   * desfazer como o "Pegar" — foi a mesa, não o mestre. Os jogadores já
-   * receberam o resultado no `outbound`; o snapshot com a porta aberta vem atrás.
+   * DANÇA: o item do prêmio vai para a mochila de cada um ANTES de alguém ler o desfecho, fora do desfazer como o "Pegar" (foi a
+   * mesa, não o mestre). Quem teve a ficha recusada pelo Lobby lê isso no lugar do prêmio, que fica à espera na sessão; o dos
+   * outros segue. Devolve o que se despacha.
    */
-  const aplicarDesfechoDaDanca = (sinal: DancaDesfechoSinal) => {
-    const porta = sinal.porta
-    if (porta !== undefined) aplicarDesfecho(aplicadoresDeDesfecho, { tipo: 'abrir porta', wallId: porta.wallId, sceneId: porta.sceneId })
+  const entregarPremioDaDanca = (result: HostResult): HostResult => {
+    const sinal = result.dancaDesfecho
+    if (sinal === undefined || sinal.itens.length === 0) return result
     const semFicha: string[] = []
+    const recusados: ItemDaDanca[] = []
     for (const item of sinal.itens) {
       const alvo = fichaDoPremio(item.playerId)
       const change = alvo === null ? null : giveNewItemChange(alvo.token, item.texto, item.itemId)
-      if (alvo === null || change === null || deps.applyItems === undefined) {
-        semFicha.push(item.nome)
-        continue
-      }
-      deps.applyItems(alvo.sceneId === undefined ? change : { ...change, sceneId: alvo.sceneId })
+      if (alvo === null || change === null || deps.applyItems === undefined) semFicha.push(item.nome)
+      else if (deps.applyItems(alvo.sceneId === undefined ? change : { ...change, sceneId: alvo.sceneId }) === false) recusados.push(item)
     }
-    if (porta !== undefined || sinal.itens.length > semFicha.length) broadcastNow()
-    for (const linha of linhasDoDesfechoDaDanca(sinal, semFicha)) toastSink.push('info', linha)
+    const trocados = result.premioQueEspera?.(recusados.map(({ playerId }) => playerId)) ?? []
+    const deQuem = new Set(trocados.map(({ clientId }) => clientId))
+    return {
+      ...result,
+      outbound: [...result.outbound.filter(({ clientId, msg }) => msg.type !== 'danca.desfecho' || !deQuem.has(clientId)), ...trocados],
+      dancaDesfecho: { ...sinal, entrega: { semFicha, recusadas: recusados.map(({ nome }) => nome) } },
+    }
+  }
+
+  /**
+   * DANÇA: o desfecho no mapa do mestre, depois do `entregarPremioDaDanca`. A dança é a chave: com todos
+   * passando, a porta ligada é destrancada e aberta (a alavanca, ao contrário,
+   * não mexe em trancada). Os jogadores já
+   * receberam o resultado no `outbound`; o snapshot com a porta aberta e as mochilas novas vem atrás.
+   */
+  const aplicarDesfechoDaDanca = (sinal: DancaDesfechoSinal) => {
+    const { porta, itens, entrega = TUDO_ENTREGUE } = sinal
+    if (porta !== undefined) aplicarDesfecho(aplicadoresDeDesfecho, { tipo: 'abrir porta', wallId: porta.wallId, sceneId: porta.sceneId })
+    if (porta !== undefined || itens.length > entrega.semFicha.length + entrega.recusadas.length) broadcastNow()
+    for (const linha of linhasDoDesfechoDaDanca(sinal, entrega.semFicha, entrega.recusadas)) toastSink.push('info', linha)
   }
 
   /**
@@ -412,6 +428,7 @@ export function criarMinijogosNaPonte(ctx: ContextoDosMinijogos) {
     notifyJogosDeMesaIfChanged,
     comandoDaMesaDeJogo,
     comandoDaPesca,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
     comandoDaAlavanca,

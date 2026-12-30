@@ -400,6 +400,7 @@ function abrirSala(naMao: readonly CarriedItem[] = []) {
         const { propId, abrir, destranca } = valor as AppliedPassagem // idem
         map = comPassagemNoMapa(map, propId, abrir, destranca)
       }
+      else if (chave === 'depoisDeGravar') saidas.push(JSON.stringify((valor as () => unknown)())) // idem, com a ficha já gravada pelo `applyItems` de cima
       else if (chave === 'result') guardar(valor)
     }
   }

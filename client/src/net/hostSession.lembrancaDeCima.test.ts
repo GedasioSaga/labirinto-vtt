@@ -97,7 +97,7 @@ function abrirMesa(inicio: MapData, patch: boolean, periodo: Periodo | null) {
       telas.set(clientId, depois)
     }
   }
-  return { s, bia, entrar, guardar, tela: (clientId = 'bia') => telas.get(clientId) }
+  return { s, bia, ana, entrar, guardar, tela: (clientId = 'bia') => telas.get(clientId) }
 }
 
 /** Duas mesas iguais, uma com remendos e a outra só com telas inteiras: a cada passo a tela da Bia tem de ser a mesma. */
@@ -266,6 +266,25 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     const voltou = mesa.passo(mundo(cena(LONGE, true), vazia))
     expect(lembra(voltou, VISTO)).toBe(true)
     expect(paredes(voltou)).toContain('muro')
+  },
+  'passar fichas e mapa: quem recebe soma o que a outra olhou, menos a sala que abriu para uma só': () => {
+    const segredo = (m: MapData, secret: boolean): MapData => comSala(m, {}, secret)
+    const asDuas = (bia: number, ana: number, secret = true): MapData => {
+      const m = segredo(cena(bia), secret)
+      return { ...m, tokens: m.tokens.map((t) => (t.id === 'lia' ? ficha('lia', ana, 200, { piso: 1 }) : t)) }
+    }
+    const { s, bia, ana, guardar, tela } = abrirMesa(asDuas(LONGE, PERTO), false, null)
+    const passo = (m: MapData): void => guardar(s.broadcast(m))
+    passo(asDuas(LONGE, PERTO))
+    s.disconnect('ana')
+    passo(asDuas(LONGE, LONGE, false))
+    expect(s.handOverPlayer(ana.playerId, bia.playerId)).not.toBeNull()
+    passo(asDuas(LONGE, LONGE, false))
+    const dela = tela()
+    if (dela === undefined) throw new Error('a Bia não recebeu tela')
+    expect([lembra(dela, VISTO), lembra(dela, { x: 1000, y: 300 }), lembra(dela, { x: 460, y: 340 }), lembra(dela, EMBAIXO_DO_CHAO_DELA)]).toEqual([true, true, false, false])
+    expect(paredes(dela)).toContain('muro')
+    expect(JSON.stringify(dela)).not.toMatch(/Oficina|nome-aldeao/)
   },
   'recarregar a página': () => {
     const mesa = jogar(cena(PERTO))

@@ -17,11 +17,13 @@
  * - `oscilar`: a peça balança em volta do pivô, ida e volta por período (pêndulo, lâmina);
  * - `vapor`: fios que sobem do pivô e somem (caldeira, respiradouro, bolhas);
  * - `fioDeAgua`: a água que cai do pivô (saída de esgoto, fonte de parede);
- * - `piscar`: a peça acende e apaga, um ciclo por período (semáforo).
+ * - `piscar`: a peça acende e apaga, um ciclo por período (semáforo);
+ * - `vaiEVem` (29/12/2026): a peça anda em linha reta, ida e volta por período (os pistões, a prensa);
+ * - `biela` (29/12/2026): a haste presa no pino da roda e, na outra ponta, na cruzeta que só anda em linha reta (o motor a vapor).
  */
-export type Animador = 'girar' | 'oscilar' | 'vapor' | 'fioDeAgua' | 'piscar'
+export type Animador = 'girar' | 'oscilar' | 'vapor' | 'fioDeAgua' | 'piscar' | 'vaiEVem' | 'biela'
 
-export const ANIMADORES: readonly Animador[] = ['girar', 'oscilar', 'vapor', 'fioDeAgua', 'piscar']
+export const ANIMADORES: readonly Animador[] = ['girar', 'oscilar', 'vapor', 'fioDeAgua', 'piscar', 'vaiEVem', 'biela']
 
 export interface AnimacaoDoMovel {
   readonly animador: Animador
@@ -31,6 +33,13 @@ export interface AnimacaoDoMovel {
   readonly periodoMs: number
   /** Só no `oscilar`: a abertura de cada lado, em graus (ausente = 25). */
   readonly amplitudeGraus?: number
+  /** Só no `vaiEVem`: até onde ela anda e de que ponto do ciclo ela parte (0 a 1). `[0, 0]` = a tampa, que fica por cima de quem anda. */
+  readonly curso?: { readonly x: number; readonly y: number; readonly parte?: number }
+  /**
+   * Só na `biela`, tudo em fração da LARGURA da pegada: o raio do pino em volta do eixo da roda, o comprimento da haste e quem é a peça. Em repouso
+   * o pino está à direita do eixo. O pivô da haste é o pino em repouso; o da cruzeta, a ponta da haste.
+   */
+  readonly biela?: { readonly raio: number; readonly haste: number; readonly peca: 'haste' | 'cruzeta' }
 }
 
 /** O período mais curto aceito: abaixo disso a peça treme em vez de mexer, e o quadro paga. */
@@ -61,6 +70,38 @@ export function anguloDaAnimacao(a: AnimacaoDoMovel, ms: number): number {
   return 0
 }
 
+/** Onde a peça está no instante: o giro em volta do pivô, em radianos, e quanto o pivô andou, na régua dele. */
+export interface LugarDaPeca {
+  readonly giro: number
+  readonly dx: number
+  readonly dy: number
+}
+
+const EM_REPOUSO: LugarDaPeca = { giro: 0, dx: 0, dy: 0 }
+
+/** O pino e a cruzeta no ângulo `a` da roda, contados do eixo dela: a cruzeta fica na linha do eixo, sempre a uma haste do pino. */
+export function pinoECruzeta(raio: number, haste: number, a: number): { pino: { x: number; y: number }; cruzeta: { x: number; y: number } } {
+  const pino = { x: raio * Math.cos(a), y: raio * Math.sin(a) }
+  return { pino, cruzeta: { x: pino.x + Math.sqrt(haste * haste - pino.y * pino.y), y: 0 } }
+}
+
+/** O lugar da peça que anda (`vaiEVem`, `biela`) ou gira, no instante `ms`; `parada` = o repouso, como no desenho. */
+export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, parada: boolean): LugarDaPeca {
+  if (parada) return EM_REPOUSO
+  if (a.animador === 'vaiEVem') {
+    const { x, y, parte = 0 } = a.curso ?? { x: 0, y: 0 }
+    const onde = (1 - Math.cos(2 * Math.PI * (faseDaAnimacao(a, ms) + parte))) / 2
+    return { giro: 0, dx: x * onde, dy: y * onde }
+  }
+  if (a.animador === 'biela' && a.biela !== undefined) {
+    const { raio, haste, peca } = a.biela
+    const { pino, cruzeta } = pinoECruzeta(raio, haste, sentido * faseDaAnimacao(a, ms) * 2 * Math.PI)
+    if (peca === 'cruzeta') return { giro: 0, dx: cruzeta.x - (raio + haste), dy: 0 }
+    return { giro: Math.atan2(-pino.y, cruzeta.x - pino.x), dx: pino.x - raio, dy: pino.y }
+  }
+  return { giro: (sentido * anguloDaAnimacao(a, ms) * Math.PI) / 180, dx: 0, dy: 0 }
+}
+
 /** `piscar`: aceso na primeira metade do ciclo. Os outros animadores ficam sempre acesos. */
 export function acesoNaAnimacao(a: AnimacaoDoMovel, ms: number): boolean {
   return a.animador !== 'piscar' || faseDaAnimacao(a, ms) < 0.5
@@ -70,16 +111,24 @@ export function acesoNaAnimacao(a: AnimacaoDoMovel, ms: number): boolean {
  * Como o pivô (em fração 0..1) vira distância na pegada do objeto:
  * - `quadrada`: o desenho é um quadrado que escala com o MENOR lado e fica no meio (engrenagem, relógios, esfera,
  *   portal, respiradouro, caldeirão): o pivô anda o menor lado nos dois eixos;
- * - `pegada`: o desenho estica com a pegada (a lâmina, o semáforo, a caldeira): cada eixo anda o seu lado.
+ * - `pegada`: o desenho estica com a pegada (a lâmina, o semáforo, a caldeira): cada eixo anda o seu lado;
+ * - a pegada de fábrica em casas (29/12/2026, as máquinas): o desenho cresce por igual dentro da pegada, e o pivô é fração da de fábrica.
+ *   Esticada só para um lado, a máquina e a peça que gira continuam do mesmo tamanho.
  */
-export type EscalaDoPivo = 'quadrada' | 'pegada'
+export type EscalaDoPivo = 'quadrada' | 'pegada' | { readonly largura: number; readonly altura: number }
+
+/** Quanto vale 1 na régua do pivô, em cada eixo, em px de mundo. */
+export function reguaDoPivo(escala: EscalaDoPivo, largura: number, altura: number): { x: number; y: number } {
+  if (escala === 'pegada') return { x: largura, y: altura }
+  if (escala === 'quadrada') return { x: Math.min(largura, altura), y: Math.min(largura, altura) }
+  const porCasa = Math.min(largura / escala.largura, altura / escala.altura)
+  return { x: escala.largura * porCasa, y: escala.altura * porCasa }
+}
 
 /** O pivô em px de mundo a partir do meio do objeto, no plano dele (antes do giro). */
 export function pivoNoObjeto(a: AnimacaoDoMovel, escala: EscalaDoPivo, largura: number, altura: number): { x: number; y: number } {
-  const menor = Math.min(largura, altura)
-  const lx = escala === 'quadrada' ? menor : largura
-  const ly = escala === 'quadrada' ? menor : altura
-  return { x: (a.pivo.x - 0.5) * lx, y: (a.pivo.y - 0.5) * ly }
+  const regua = reguaDoPivo(escala, largura, altura)
+  return { x: (a.pivo.x - 0.5) * regua.x, y: (a.pivo.y - 0.5) * regua.y }
 }
 
 /**
@@ -99,6 +148,9 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'antenaGiratoria',
   // O tambor do guincho e a cuba do britador (29/12/2026), com a mesma chave.
   'guinchoDeMina', 'britador',
+  // As máquinas a vapor e as engrenagens de parede (29/12/2026), e as versões que vazam das peças de antes.
+  'motorAVapor', 'turbinaAVapor', 'geradorDeCobre', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'ventiladorDeChao', 'holofoteGiratorio', 'relogioDeEngrenagens', 'engrenagemDeParede',
+  'caldeiraDeFornalha', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -109,7 +161,10 @@ export function ehMovelQueMexe(tipo: string | undefined): boolean {
  * Os tipos com VAPOR em alguma versão (29/11/2026). Na 3/4 a imagem é a inteira, com as peças paradas nela: dos
  * móveis que mexem, só o vapor sobe por cima, da boca levantada pela altura dela. O teste confere com o registro.
  */
-export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = ['caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial']
+export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
+  'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial',
+  'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
+]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {
   return tipo !== undefined && TIPOS_COM_VAPOR_NA_TELA.includes(tipo)

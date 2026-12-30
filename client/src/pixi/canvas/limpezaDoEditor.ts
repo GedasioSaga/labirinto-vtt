@@ -16,11 +16,11 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     redrawFantasmaRef, redrawJudgeRef, redrawTokensRef, resetZoomRequestRef } = ctx
   const { aguaDoMapa, areiaDoFundo, alcanceDoGolpe, animadorDePortas, aurasDaBatalha, cachoeiraDoMapa, caminhos, carimbos,
     contaGotasGesture, containerResizeObserver, desenho, desenhoDoAbismo, desenhoDoBarranco, estrelasDosItens,
-    fantasmaRenderer, fogos, trensNoMapa, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
+    fantasmaRenderer, fogos, trensNoMapa, genteNoMapa, rastrosNoMapa, areasNoMapa, sombrasNoEditor, videosDosObjetos, gestoDaAgua, gestoDosTrilhos, gestoDoBairro, gestoDaCaverna, gestoDaNeblina, pocasNoEditor, gasNoEditor, gestoDoAbismo, gestoDoBarranco, gestoDoMuroDeFogo,
     glideDaCamera, judgeDoMapa, judgeGesture, laserGesture, lightsRenderer, mapaDeLuz, montagemDaCena,
     neblinaDoEditor, noiseGesture, nomesDosLugares, nuvens, onCanvasPointerLeave, onWindowBlur, pararDeOuvirAMira,
     avisosNoEditor, paredesPorNo, particulasDoMapa, perigosDasSalas, pilha, pisoDoChao, prediosNoEditor, propsRenderer, releaseLaserKey, relevo, soltarCameraDaBatalha,
-    soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, textResolutionTask,
+    soltarImpactoDasFichas, sonsDosObjetos, fundoDaCena, stopWatchingResolution, straightenGhost, telhadosRenderer, terreno, pinturaDeCima, textResolutionTask,
     texturas, tickDestinations, tickLaser, tickMapaDeLuz, tickMedidasDosJogadores, tickPlayerLasers, tickSignals,
     tokensRenderer, unsubscribeAbismo, unsubscribeAlturaDoPiso, unsubscribeAwayTokens, unsubscribeBackground,
     unsubscribeBarranco, unsubscribeBibliotecaDosDocumentos, unsubscribeCamadas, unsubscribeCameraScaleForWalls,
@@ -34,7 +34,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
     unsubscribeVistaDosMoveis, unsubscribeSombras, wallsGraphics, zoomDaRoda } = cena
   const { desligarMenuDaParede, desligarSinalDeGesto, onContextMenu, onDblClick, onDraftKeyDown, onKeyDown, onKeyUp,
     onWheel, pararDeOuvirOAlt, unsubscribeActiveTool, unsubscribeCenaDoRascunho, unsubscribeContaGotasCursor,
-    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribePisoDoRascunho,
+    unsubscribeFloorShape, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribeModoDaCaverna, unsubscribePisoDoRascunho,
     unsubscribeRascunhoDaZona } = ligado
   app.ticker.remove(tickSignals)
   app.ticker.remove(tickDestinations)
@@ -54,6 +54,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   unsubscribeLaserCursor()
   unsubscribeNoiseCursor()
   unsubscribeModoDoBairro()
+  unsubscribeModoDaCaverna()
   unsubscribeContaGotasCursor()
   noiseGesture.cancel()
   contaGotasGesture.cancel()
@@ -133,6 +134,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   gestoDaAgua.destruir()
   gestoDosTrilhos.destruir()
   gestoDoBairro.destruir()
+  gestoDaCaverna.destruir()
   // Poças: as assinaturas das stores saem com o editor.
   pocasNoEditor.destruir()
   // Gás pintado: a assinatura da store e o relógio do gás saem com o editor.
@@ -144,6 +146,7 @@ export function limparOEditor(ctx: ContextoDoEditor, cena: CenaDoEditor, ligado:
   pisoDoChao.destruir()
   caminhos.destruir()
   terreno.destruir()
+  pinturaDeCima.destruir()
   aguaDoMapa.destruir()
   areiaDoFundo.agua.destruir()
   cachoeiraDoMapa.destruir()

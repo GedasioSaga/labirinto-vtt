@@ -20,7 +20,7 @@ Uma página, fonte única. Quando uma memória antiga do Claude disser outra coi
 ## Onde e como gravar
 - **FLECHAS E MAIN PROTEGIDA (ordem do dono, 27/12/2026 16:00; vence as linhas de baixo):** cada parte do programa tem uma equipe dona, a flecha. Cada item é um trabalho só, com ramo `flecha/<nome>` e worktree próprios, nas etapas Análise, Construir, Testar e Pull request. No máximo 5 itens ao mesmo tempo, e dois itens que precisam do mesmo arquivo rodam um depois do outro.
   - A main só recebe pull request com o teste curto do GitHub verde e o ramo em dia com ela, um por vez. "Feito" é estar na main com o teste curto verde.
-  - Teste curto (`.github/workflows/curto.yml`, até 10 min): tipos, guarda e os testes de código mais perto da mudança, mais os de puzzle, minigame, campanha e segredo. Falhou duas vezes: o item fica bloqueado, com o motivo.
+  - Teste curto (`.github/workflows/curto.yml`, até 10 min): tipos, guarda e os testes de código mais perto da mudança, mais os de puzzle, minigame, campanha e segredo. A pureza da nuvem (`lib/nuvem/pureza.test.ts`) roda sempre, em todo envio. Falhou duas vezes: o item fica bloqueado, com o motivo.
   - A foto ou o vídeo na tela vem depois de entrar na main, no PC, um por vez, até 10 min. Passou do tempo é "não testado", nunca "passou".
   - Quebrou a main: desfazer na hora, também por pull request.
   - A fila, o mapa de arquivos e os defeitos ficam em `FILA.md`, `MAPA.md` e `BUGS.md`, na pasta principal, fora do git. Só quem conduz escreve neles.

@@ -31,6 +31,7 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
   // A textura repetida cobre só o que está à vista (`ajustarAVista`, drawTexturas.ts).
   scene.texturas.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.terreno.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
+  scene.pinturaDeCima.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.agua.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.areiaDoFundo.agua.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.cachoeira.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
@@ -39,6 +40,7 @@ export function applyCamera(scene: Scene, zoomLayers: ZoomLayersTiming = 'agora'
   scene.bordas.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.trilhos.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.cidade.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
+  scene.caverna.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   scene.regionsRenderer.ajustarAVista(vistaDaCamera(scene.camera, scene.app.screen))
   ajustarGradeDaBatalhaAVista(scene)
   desenharChaoDaBatalha(scene)

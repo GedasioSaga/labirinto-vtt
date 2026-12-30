@@ -40,6 +40,7 @@ import { drawParedesTortas } from '../drawAlinhamento'
 import type { criarDesenhoDoBarranco } from '../drawBarranco'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
+import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
 import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
 import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
@@ -47,6 +48,7 @@ import { haGuardaNoMapa } from '../drawNpcWatch'
 import type { createNuvensRenderer } from '../drawNuvens'
 import type { createRoomNamesRenderer } from '../drawRoomNames'
 import { type createTexturasRenderer, vistaDaCamera } from '../drawTexturas'
+import type { PinturaDeCima } from '../pinturaDeCima'
 import type { createFantasmaDeTesteRenderer } from '../fantasmaDeTeste'
 import type { createFogosDoMapa } from '../fogosDoMapa'
 import { createGlideDaCamera } from '../glideDaCamera'
@@ -81,6 +83,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly app: Application
   readonly destroyed: boolean
   readonly texturas: ReturnType<typeof createTexturasRenderer>
+  readonly pinturaDeCima: PinturaDeCima
   readonly camera: Camera
   readonly fogos: ReturnType<typeof createFogosDoMapa>
   readonly judgeDoMapa: ReturnType<typeof createJudgeDoMapa>
@@ -123,6 +126,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly bordasNoEditor: Pick<BordasNoEditor, 'camada'>
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
+  readonly cavernaNoMapa: Pick<CavernaNoMapa, 'chao' | 'rocha'>
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
@@ -313,10 +317,10 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   const unsubscribeDonos = useDonosDasFichasStore.subscribe((state, previous) => {
     if (state.posse !== previous.posse) ctx.redrawTokens()
   })
-  // OLHOS DO GUARDA: porta que abre ou parede que muda troca o que o guarda vê, e a
+  // OLHOS DO GUARDA: porta que abre, parede que muda ou rocha cavada troca o que o guarda vê, e a
   // marca (?, !) em cima dele acompanha. Mapa sem guarda não repinta ficha nenhuma.
   const unsubscribeOlharDoGuarda = useMapStore.subscribe((state, previous) => {
-    if (state.map.walls === previous.map.walls && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
+    if (state.map.walls === previous.map.walls && state.map.cavernas === previous.map.cavernas && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
     if (haGuardaNoMapa(state.map)) ctx.redrawTokens()
   })
   // EFEITOS NAS FICHAS (22/12/2026, item 31): a condição que acende luz mora na ficha do sistema, que não está no mapa; sem
@@ -457,7 +461,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     const camadas = contextoDeCamadas(ctx.sceneState().map)
     const mostra = camadas.mestreVe('terreno')
     ctx.cidadeNoMapa.telhados.renderable = camadas.mestreVe('telhados')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.pinturaDeCima.camadas.sobreOChao, ctx.pinturaDeCima.camadas.naCaverna, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

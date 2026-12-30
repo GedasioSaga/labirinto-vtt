@@ -34,6 +34,7 @@ export interface ContextoDaVigiaDasConexoes {
   esquecerConexaoDosSons: (clientId: string) => void
   tirarDasLargadas: (clientId: string) => void
   dispatch: (result: HostResult) => Promise<void>
+  entregarPremioDaDanca: (result: HostResult) => HostResult
   aplicarDesfechoDaDanca: (sinal: DancaDesfechoSinal) => void
   notifyDancaIfChanged: () => void
   notifyFogoIfChanged: () => void
@@ -68,6 +69,7 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     esquecerConexaoDosSons,
     tirarDasLargadas,
     dispatch,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyDancaIfChanged,
     notifyFogoIfChanged,
@@ -129,7 +131,7 @@ export function criarVigiaDasConexoesNaPonte(ctx: ContextoDaVigiaDasConexoes) {
     // como caída — não acha jogador: não há quem avisar de novo.
     const dropped = session.listPlayers().find((p) => p.clientId === clientId)
     // DANÇA: quem dançava saiu; os colegas leem o estado novo e, se era o último, sai o desfecho.
-    const result = session.disconnect(clientId, at)
+    const result = entregarPremioDaDanca(session.disconnect(clientId, at))
     void dispatch(result)
     // COMPARTILHAR COM O MESTRE: a medida de quem caiu some da tela do mestre.
     if (result.medidaDoJogador !== undefined) deps.onMedidaDoJogador?.(result.medidaDoJogador)

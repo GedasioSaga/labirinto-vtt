@@ -212,13 +212,13 @@ export function lugarDaBola(pontos: LampadasDoObjeto['pontos'], tempoMs: number)
 
 type Parada = readonly [number, number]
 /** O halo da lâmpada: miolo cheio e borda que some, branco, tingido em cada sprite. */
-const HALO_DA_LAMPADA: readonly Parada[] = [[0, 1], [0.26, 0.95], [0.42, 0.42], [1, 0]]
+export const HALO_DA_LAMPADA: readonly Parada[] = [[0, 1], [0.26, 0.95], [0.42, 0.42], [1, 0]]
 /** O clarão não tem miolo: some do meio para fora sem nenhum degrau. */
-const CLARAO: readonly Parada[] = [[0, 0.8], [0.35, 0.6], [0.7, 0.18], [1, 0]]
+export const CLARAO: readonly Parada[] = [[0, 0.8], [0.35, 0.6], [0.7, 0.18], [1, 0]]
 /** A pá do ventilador é uma peça, não uma luz: cheia quase até a beira. */
 const PA: readonly Parada[] = [[0, 0.92], [0.66, 0.86], [0.88, 0.6], [1, 0]]
 
-function texturaRedonda(paradas: readonly Parada[]): Texture {
+export function texturaRedonda(paradas: readonly Parada[]): Texture {
   const tela = document.createElement('canvas')
   tela.width = LADO_DA_TEXTURA
   tela.height = LADO_DA_TEXTURA

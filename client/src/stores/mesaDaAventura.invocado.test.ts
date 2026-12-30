@@ -3,7 +3,7 @@
  * no dono (`casaAoLadoDoDono`) e, quando a imagem do cartão é `midia:`, põe a foto no token depois que ela carrega
  * (`fotoDoInvocado`): antes o token nascido sozinho ficava com o disco de iniciais.
  */
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import type { PedidoDeDeslocamento } from '../lib/batalha/mesa'
 import type { Region, Token, Wall } from '../types/map'
@@ -33,6 +33,7 @@ vi.mock('../lib/batalha/fotoDoCartao', () => ({ fotoDoCartao: vi.fn(async (image
 
 const { useMapStore } = await import('./mapStore')
 const { mesaDaAventura } = await import('./mesaDaAventura')
+const { ligarChaoNaTelaDela } = await import('./chaoNaTelaDela')
 const { createEmptyMap } = await import('../lib/mapFactory')
 
 const CENA = 'cena_do_colado'
@@ -52,6 +53,41 @@ describe('a mesa do app: o invocado que nasce colado no dono (G1)', () => {
     mesaDaAventura.fotoDoInvocado?.(CENA, 'kael', 'midia:sumiu.png')
     await new Promise((pronto) => setTimeout(pronto, 0))
     expect(useMapStore.getState().map.tokens.find((candidato) => candidato.id === 'kael')?.imageData).toBeUndefined()
+  })
+})
+
+describe('a mesa do app: o invocado e o companion nascem onde a tela da dona deixa (29/12/2026)', () => {
+  afterEach(() => ligarChaoNaTelaDela(() => null))
+
+  const parede = (id: string, x1: number, y1: number, x2: number, y2: number): Wall => ({ id, x1: x1 * GRADE, y1: y1 * GRADE, x2: x2 * GRADE, y2: y2 * GRADE, blocksLight: true, blocksMove: true, door: null })
+  /** As duas casas em que eles nascem com a volta livre: o invocado em (1, 1), o companion em (3, 2). */
+  const asDuas = [token('uma', 1, 1), token('duas', 3, 2)]
+  interface Caso {
+    dono?: Token
+    tokens?: Token[]
+    /** O que a tela da dona tem, em cima do dono. `undefined` = ficha sem dona. */
+    dela?: { tokens?: Token[]; walls?: Wall[]; cortadas?: Token[] }
+    invocado: [col: number, row: number]
+    companion: [col: number, row: number]
+  }
+  const CASOS: Record<string, Caso> = {
+    'ficha que ela não vê: não desvia': { tokens: asDuas, dela: {}, invocado: [1, 1], companion: [3, 2] },
+    'ficha à vista: desvia': { tokens: asDuas, dela: { tokens: asDuas }, invocado: [2, 1], companion: [1, 2] },
+    'parede à vista: do lado de cá': { dela: { walls: [parede('de pé', 3, 0, 3, 10), parede('deitada', 0, 2, 16, 2)] }, invocado: [1, 2], companion: [1, 2] },
+    'casa em que ela não chega: a próxima': { dela: { cortadas: asDuas }, invocado: [2, 1], companion: [1, 2] },
+    'sem dona, no canto do mapa: dentro dele': { dono: token('kael', 15, 9), tokens: [token('a', 14, 8), token('b', 15, 8), token('c', 14, 9)], invocado: [13, 7], companion: [13, 7] },
+  }
+  it.each(Object.entries(CASOS))('%s', (_caso, { dono = token('kael', 2, 2), tokens = [], dela, invocado, companion }) => {
+    const mapa = { ...createEmptyMap(CENA, 'Colado', 16, 10, GRADE), tokens: [dono, ...tokens] }
+    useMapStore.setState({ map: mapa })
+    if (dela !== undefined) {
+      const { tokens: aVista = [], walls = [], cortadas = [] } = dela
+      ligarChaoNaTelaDela((tokenId) => (tokenId === 'kael' ? { mapa: { ...mapa, tokens: aVista, walls }, cortada: (_de, casa) => cortadas.some(({ x, y }) => x === casa.x && y === casa.y) } : null))
+    }
+    const centro = ([col, row]: [number, number]) => ({ x: (col + 0.5) * GRADE, y: (row + 0.5) * GRADE })
+    expect(mesaDaAventura.casaAoLadoDoDono?.(CENA, 'kael', 1), 'o invocado').toEqual(centro(invocado))
+    const [posto] = mesaDaAventura.porCompanionsAoLado?.(CENA, 'kael', [{ personagemId: 'p-mimi', nome: 'Mimi' }]) ?? []
+    expect(useMapStore.getState().map.tokens.find(({ id }) => id === posto?.tokenId), 'o companion').toMatchObject(centro(companion))
   })
 })
 

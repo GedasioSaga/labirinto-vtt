@@ -38,6 +38,8 @@ export interface QuemChega {
   secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   salasDescobertas: ReadonlySet<string> | undefined
   paredesEsbarradas: ReadonlySet<string> | undefined
+  /** Os ids das fichas dela: as que já estão no mapa também mantêm aberto o túnel em que pisam. */
+  fichasDela: readonly string[]
 }
 
 const NUNCA = (): boolean => false
@@ -71,9 +73,11 @@ function oQuePrende(map: MapData, piso: number, playerId: string, secretReveals:
  * `ficha`: a dela, já no pino ou na casa de chegada. A sala secreta em que ela já chega dentro está aberta para ela, e segura. `null` =
  * o mestre ainda não disse onde (a cena sem pino): o térreo, só com o que ela já descobriu.
  */
-export function chaoDaChegada(map: MapData, ficha: Token | null, { playerId, secretReveals, salasDescobertas, paredesEsbarradas }: QuemChega): ChaoDaChegada {
+export function chaoDaChegada(map: MapData, ficha: Token | null, { playerId, secretReveals, salasDescobertas, paredesEsbarradas, fichasDela }: QuemChega): ChaoDaChegada {
   const piso = ficha === null ? 0 : pisoDe(ficha)
-  const dela = comAsSecretasAbertas(semParedesDaZonaPara(map, piso, playerId, secretReveals), piso, { olhos: ficha === null ? [] : [ficha], descobertas: salasDescobertas })
+  const quemChega = ficha === null ? [] : [ficha]
+  const asOutras = map.tokens.filter((t) => t.id !== ficha?.id && fichasDela.includes(t.id))
+  const dela = comAsSecretasAbertas(semParedesDaZonaPara(map, piso, playerId, secretReveals, [...quemChega, ...asOutras]), piso, { olhos: quemChega, descobertas: salasDescobertas })
   const andar = mapaDoPiso(dela, piso)
   const presa = oQuePrende(map, piso, playerId, secretReveals)
   // As que abriram já perderam a marca: as que sobram estão fechadas.

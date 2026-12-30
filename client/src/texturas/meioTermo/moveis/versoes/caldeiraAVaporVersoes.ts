@@ -6,7 +6,9 @@
  */
 import type { VersoesDesenhadas } from '.'
 import { montarCaldeiraAVaporFria } from '../caldeiraAVapor'
+import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
 
 export const versoesDoCaldeiraAVapor: VersoesDesenhadas = {
   fria: montarCaldeiraAVaporFria,
+  ...soOsDesenhos(VERSOES_NOVAS_DE_ANTES.caldeiraAVapor),
 }

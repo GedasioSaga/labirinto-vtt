@@ -279,26 +279,34 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (mira.recusa !== null) return recusar(PORQUE_DA_MIRA[mira.recusa])
     const gasta = canhao.municao === null ? undefined : gastarBala(carriedItemsOf(ficha), canhao.municao)
     if (gasta === null) return recusar('municao')
-    const naVez = ctx.tiroNaVez(scene, ficha.id, true)
-    if ('recusa' in naVez) return recusar(naVez.recusa)
-    const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
-    // A bala dela para no que a tela dela mostra, e na parede que a névoa cobre: cair antes da hora no vazio contaria o que o mestre escondeu.
-    const mapaDaBala = (m: MapData): MapData => mapaDaBalaPara(m, pisoDe(peca), [playerId])
-    const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(mapaDaBala(map), peca))
-    mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
-    const tiro: TiroDoMestre = {
-      id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
-      tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas, rumos: solto.rumos, atiradora: playerId,
+    /** O tiro de verdade: gasta a vez, conta a recarga e sai no mapa. */
+    const disparar = (): Outbound[] => {
+      const naVez = ctx.tiroNaVez(scene, ficha.id, true)
+      if ('recusa' in naVez) return recusar(naVez.recusa).outbound
+      const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
+      // A bala dela para no que a tela dela mostra, e na parede que a névoa cobre: cair antes da hora no vazio contaria o que o mestre escondeu.
+      const mapaDaBala = (m: MapData): MapData => mapaDaBalaPara(m, pisoDe(peca), [playerId])
+      const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(mapaDaBala(map), peca))
+      mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
+      const tiro: TiroDoMestre = {
+        id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,
+        tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo', efeitos: canhao.efeitos, origem, boca: bocaNoDesenho(peca, tresQuartosAtivo(peca, map.vistaDosMoveis)), quedas: solto.quedas, miradas: solto.miradas, rumos: solto.rumos, atiradora: playerId,
+      }
+      acoes.tiroDaJogadora({
+        tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, mapaDaBala, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
+        ...(naVez.linha === null ? {} : { acao: { cena: tableSceneKey(scene), linha: naVez.linha } }),
+        ...(gasta === undefined ? {} : { bala: { mapId: map.id, sceneId: scene.sceneId, tokenId: ficha.id, vaga: gasta.vaga } }),
+      })
+      const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })
+      return [...foi.outbound, ...metodosDoCanhao.tiroDeCanhao(tiro, world).outbound]
     }
-    acoes.tiroDaJogadora({
-      tiro, playerId, nome: ctx.nomeDe(playerId), ultimaQueda: solto.ultimaQueda, canhao, mapaDaBala, caiu: (pegos) => caiu(tiro.id, playerId, map.id, pegos),
-      ...(naVez.linha === null ? {} : { acao: { cena: tableSceneKey(scene), linha: naVez.linha } }),
-      ...(gasta === undefined ? {} : { bala: { mapId: map.id, sceneId: scene.sceneId, tokenId: ficha.id, vaga: gasta.vaga } }),
-    })
-    const foi = ctx.reply(clientId, { type: 'canhao.foi', peca: peca.id, esperaS: solto.espera, ultimaQuedaS: solto.ultimaQueda })
+    if (gasta === undefined) return { outbound: disparar() }
+    // Com munição, a ficha sem a bala grava primeiro: recusada pelo Lobby, a bala, a vez e a recarga ficam como estavam, e ela segue com o canhão na mão.
     return {
-      outbound: [...foi.outbound, ...metodosDoCanhao.tiroDeCanhao(tiro, world).outbound],
-      ...(gasta === undefined ? {} : { applyItems: { ...ctx.backgroundSceneId(scene, world), mochilas: [{ tokenId: ficha.id, mochila: gasta.mochila }], ...ctx.autoriaDosItens(playerId) } }),
+      outbound: [],
+      applyItems: { ...ctx.backgroundSceneId(scene, world), mochilas: [{ tokenId: ficha.id, mochila: gasta.mochila }], ...ctx.autoriaDosItens(playerId) },
+      depoisDeGravar: disparar,
+      seNaoGravar: () => ctx.reply(clientId, { type: 'canhao.nao', peca: peca.id, porque: 'indisponivel', fichaRecusada: true }).outbound,
     }
   }
 
@@ -348,10 +356,11 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const salas = new Set(memorias.flatMap((m) => [...(m?.secretRooms ?? [])]))
     const esbarradas = new Set(memorias.flatMap((m) => [...(esbarradasNoLugar(map.walls, m?.paredesReveladas) ?? [])]))
     const reveladas = new Set([...ctx.secretReveals].flatMap(([id, a]) => (quem.some((playerId) => a.has(playerId)) ? [id] : [])))
-    const chave = JSON.stringify([piso, ...[salas, esbarradas, reveladas].map((ids) => [...ids].sort())])
+    const fichasDela = new Set(quem.flatMap((playerId) => ctx.ownership[playerId] ?? []))
+    const chave = JSON.stringify([piso, ...[salas, esbarradas, reveladas, fichasDela].map((ids) => [...ids].sort())])
     const doMapa = mapasDaBala.get(map) ?? new Map<string, MapData>()
     mapasDaBala.set(map, doMapa)
-    const feito = doMapa.get(chave) ?? comoElaConhece(map, piso, { salasDescobertas: salas, reveladoAEla: (id) => reveladas.has(id), paredesEsbarradas: esbarradas })
+    const feito = doMapa.get(chave) ?? comoElaConhece(map, piso, { salasDescobertas: salas, reveladoAEla: (id) => reveladas.has(id), paredesEsbarradas: esbarradas, fichasDela })
     doMapa.set(chave, feito)
     return feito
   }

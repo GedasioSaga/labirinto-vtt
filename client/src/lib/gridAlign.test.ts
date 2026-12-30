@@ -4,10 +4,13 @@ import {
   computeGridFromCount,
   detectGridCountFromFilename,
   MAX_DETECTED_DIMENSION,
+  correNaBeira,
   semLinhaNaBeira,
   wrapGridOffset,
 } from './gridAlign'
-import type { GridLine } from '../pixi/grid'
+import type { GridLine, Viewport } from '../pixi/grid'
+import { computeVisibleHexCenters, hexCorners } from '../pixi/hexGrid'
+import { computeVisibleTriEdges, type TriEdge } from '../pixi/triGrid'
 
 describe('computeGridFromCount', () => {
   it('deriva cellSize da média entre largura/cols e altura/rows, offset em (0,0)', () => {
@@ -113,5 +116,31 @@ describe('computeAlignedGridLines', () => {
     expect([em(doPapel({ x: 10, y: 0 }), 'x'), em(doPapel({ x: 10, y: 0 }), 'y')]).toEqual([[-40, 10, 60, 110], [50]])
     // Alinhada à imagem de fundo por uma fração de pixel: ainda é a beira. Na imagem ampliada, a mesma fração já é uma linha de dentro.
     expect([em(doPapel({ x: 0.5, y: 0 }), 'x'), em(doPapel({ x: 0.5, y: 0 }, 0.25), 'x')]).toEqual([[-49.5, 50.5], [-49.5, 0.5, 50.5, 100.5]])
+  })
+
+  it('na imagem exportada, a grade de triângulos e a de hexágonos também saem sem a aresta da beira, com as de dentro intactas', () => {
+    const casa = 50
+    const raiz = Math.sqrt(3)
+    const hexagonos = (papel: Viewport): TriEdge[] =>
+      computeVisibleHexCenters(casa, papel).flatMap((centro) => hexCorners(centro, casa).map((a, i, cantos) => ({ a, b: cantos[(i + 1) % cantos.length] })))
+    const juntas = (a: number, b: number, beira: number): boolean => Math.abs(a - beira) < 0.01 && Math.abs(b - beira) < 0.01
+    // Papéis em que as duas beiras do par caem em cima de uma aresta: a de triângulos deitada, a de hexágonos em pé.
+    const formas: { papel: Viewport; todas: (papel: Viewport) => TriEdge[]; naBeira: (aresta: TriEdge, papel: Viewport) => boolean[] }[] = [
+      {
+        papel: { left: 0, top: 0, right: 310, bottom: 2 * casa * raiz },
+        todas: (papel) => computeVisibleTriEdges(casa, papel),
+        naBeira: ({ a, b }, papel) => [juntas(a.y, b.y, papel.top), juntas(a.y, b.y, papel.bottom)],
+      },
+      {
+        papel: { left: 0, top: 0, right: 6 * casa * raiz, bottom: 310 },
+        todas: hexagonos,
+        naBeira: ({ a, b }, papel) => [juntas(a.x, b.x, papel.left), juntas(a.x, b.x, papel.right)],
+      },
+    ]
+    for (const { papel, todas, naBeira } of formas) {
+      const arestas = todas(papel)
+      for (const lado of [0, 1]) expect(arestas.some((aresta) => naBeira(aresta, papel)[lado])).toBe(true)
+      expect(arestas.filter(({ a, b }) => !correNaBeira(a, b, papel, 1))).toEqual(arestas.filter((aresta) => !naBeira(aresta, papel).includes(true)))
+    }
   })
 })

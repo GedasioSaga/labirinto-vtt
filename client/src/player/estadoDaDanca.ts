@@ -47,6 +47,8 @@ export interface DancaDoJogador {
   placares: Record<string, DancaPlacarAoVivo>
   /** O `danca.fim` deste jogador já saiu: nenhum lote depois dele. */
   fimEnviado: boolean
+  /** O Lobby não aceitou a ficha com o prêmio, e ela tentou de novo: falta a resposta do mestre. */
+  pedindoPremio?: boolean
   encerrada?: DancaMotivoDoFim
   desfecho?: Omit<DancaDesfechoMessage, 'type' | 'sessao'>
 }
@@ -87,7 +89,7 @@ export function receberDanca(atual: DancaDoJogador | undefined, msg: DancaHostMe
     }
     case 'danca.desfecho': {
       const { type: _type, sessao: _sessao, ...desfecho } = msg
-      return { ...atual, desfecho }
+      return { ...atual, desfecho, pedindoPremio: false }
     }
   }
 }
@@ -105,4 +107,9 @@ export function dancaAceitaDesistir(danca: DancaDoJogador | undefined): danca is
 /** Ainda dá para mandar toques e o fim: a música começou para ESTE aparelho e nada a encerrou. */
 export function dancaNaPista(danca: DancaDoJogador | undefined): danca is DancaDoJogador {
   return danca !== undefined && danca.comecar !== undefined && danca.encerrada === undefined && danca.desfecho === undefined && !danca.fimEnviado
+}
+
+/** O prêmio espera no mestre por outra tentativa: o mesmo `danca.fim`, uma vez por resposta. */
+export function dancaEsperaPremio(danca: DancaDoJogador | undefined): boolean {
+  return danca?.desfecho?.seu.fichaRecusada === true && danca.pedindoPremio !== true
 }

@@ -57,6 +57,6 @@ export function corpoNaParede(map: MapData, token: Token): boolean {
   const quem = quemSenta(token)
   if (!passaDeUmaCasa(quem)) return false
   const andar = mapaDoPiso(map, pisoDe(token))
-  const paredes = comAsCasasDeParede(paredesComVaoDasPortas(andar.walls), andar, 0, token).filter(wallBlocksToken)
+  const paredes = comAsCasasDeParede(paredesComVaoDasPortas(andar.walls), andar, pisoDe(token), token).filter(wallBlocksToken)
   return typeof quem === 'number' ? redondoBateNaParede(quem, token, map.grid, paredes) : !semParedeNoCorpo(quem, map, paredes)
 }

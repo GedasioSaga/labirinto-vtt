@@ -22,6 +22,7 @@ import { criarDesenhoDoBarranco } from '../../pixi/drawBarranco'
 import { criarDesenhoDoAbismo } from '../../pixi/drawAbismo'
 import { createTexturasRenderer } from '../../pixi/drawTexturas'
 import { criarTerrenoDoChao } from '../../pixi/terrenoDoChao'
+import { montarPinturaDeCimaNaCena } from './pinturaDeCimaNaCena'
 import { createNomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../../pixi/drawNuvens'
 import { createNeblinaRenderer } from '../../pixi/drawNeblina'
@@ -238,6 +239,7 @@ export function montarCena(
   })
   terrenoContainer.addChild(terreno.camada)
   terrenoContainer.mask = terrenoMask
+  const { pinturaDeCima, ...faixasDaPinturaDeCima } = montarPinturaDeCimaNaCena(knownMask, { palco: { renderer: app.renderer, ticker: app.ticker }, cacheDoChao: texturas.cacheDoChao() })
   // CHÃO MOLHADO (Ambiente): a camada do Ambiente mora logo acima do terreno, com a mesma
   // máscara do conhecido: fora do que o jogador viu não molha nem junta neve.
   const chaoMolhadoMask = new Graphics(knownMask.context)
@@ -409,6 +411,7 @@ export function montarCena(
   // Grade acima do chão e das salas, abaixo de paredes e portas.
   const containerDaFaixa = new Map<string, Container>(Object.entries({
     ...visualNovo.faixas,
+    ...faixasDaPinturaDeCima,
     copasDoMapa,
     mapBackground: faixaDoFundo,
     areiaDoFundo: areiaDoFundo.agua.camada,
@@ -831,6 +834,7 @@ export function montarCena(
     barrancoContainer,
     texturas,
     terreno,
+    pinturaDeCima,
     agua,
     areiaDoFundo,
     gradeDaBatalha,

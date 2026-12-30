@@ -18,6 +18,8 @@ import { trensNaImagem } from '../ferrovia/trensNaImagem'
 import { trilhosAParte, type TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import { cidadeDaImagem as pintarACidade } from '../cidade/cidadeNaImagem'
 import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
+import { cavernaDaImagem as pintarACaverna } from '../caverna/cavernaNaImagem'
+import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
 import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
@@ -36,6 +38,9 @@ import { paintedTextLayer } from '../shapesRedraw'
 import type { PrediosDoEditor } from '../predios/prediosNoEditor'
 import type { createTelhadosRenderer } from '../telhadosRenderer'
 import type { SombrasNoEditor } from '../sombra/noEditor'
+import { ALTURAS_DA_PINTURA } from '../../lib/pinturaDeCima'
+import { entradaDaPinturaDeCima } from '../entradasDaPintura'
+import type { PinturaDeCima } from '../pinturaDeCima'
 import type { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
@@ -59,6 +64,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly texturas: ReturnType<typeof createTexturasRenderer>
   readonly entradaDasTexturas: (map: MapData) => EntradaDasTexturas
   readonly terreno: ReturnType<typeof criarTerrenoDoChao>
+  readonly pinturaDeCima: PinturaDeCima
   readonly destroyed: boolean
   readonly montagemDaCena: ReturnType<typeof createMontadorEmFatias>
   readonly syncTextResolution: () => void
@@ -102,6 +108,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly bordasNoEditor: BordasNoEditor
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
+  readonly cavernaNoMapa: Pick<CavernaNoMapa, 'chao' | 'rocha'>
   readonly sombrasNoEditor: SombrasNoEditor
 }
 
@@ -158,7 +165,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     // ele, como antes), e o que deu certo ainda chega ao `finally` e é destruído.
     const fundo = arquivoDoFundo(mapaDaImagem)
     const fundoDoPalco = fundo !== null && fundo === arquivoDoFundo(useMapStore.getState().map)
-    const [relevoGerado, texturasPintadas, terrenoPintado, fundoTapado, trensPintados] = await Promise.allSettled([
+    const [relevoGerado, texturasPintadas, terrenoPintado, fundoTapado, trensPintados, deCimaPintada] = await Promise.allSettled([
       relevoLigado(mapaDaImagem) ? ctx.relevo.gerarAParte(ctx.entradaDoRelevo(mapaDaImagem)) : Promise.resolve(null),
       mapaDaImagem.texturas === undefined ? Promise.resolve(null) : ctx.texturas.pintarAParte(ctx.entradaDasTexturas(mapaDaImagem)),
       // TERRENO DO CHÃO: o da imagem sai das peças DELA (sem as escondidas e as da zona oculta).
@@ -167,10 +174,17 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       tapaOSegredo && fundoDoPalco ? fundoSemOSegredo(mapaDoPiso(pedido.cena, 0), fundo) : Promise.resolve(null),
       // TRENS (28/12/2026): do mapa sem corte, e na dos jogadores só o que eles podem ver.
       pedido.comTrens ? trensNaImagem(trensDaImagem(pedido.cena, piso, paraJogadores), pedido.cena.grid, paraJogadores) : Promise.resolve(null),
+      // A PINTURA DE CIMA (29/12/2026): a do mapa DELA, como as texturas.
+      ctx.pinturaDeCima.pintarAParte(entradaDaPinturaDeCima(mapaDaImagem, piso)),
     ])
     const relevoDaImagem = valorOuNada(relevoGerado, '[exportar] o relevo da imagem falhou')
     const texturasDaImagem = valorOuNada(texturasPintadas, '[exportar] as texturas da imagem falharam')
     const terrenoDaImagem = valorOuNada(terrenoPintado, '[exportar] o terreno do chão da imagem falhou')
+    const deCima = valorOuNada(deCimaPintada, '[exportar] a pintura de cima da imagem falhou')
+    const deCimaDaImagem = ALTURAS_DA_PINTURA.flatMap((altura) => {
+      const pintura = deCima?.[altura] ?? null
+      return pintura === null ? [] : [{ pintura, doPalco: ctx.pinturaDeCima.camadas[altura] }]
+    })
     const trensParados = valorOuNada(trensPintados, '[exportar] os trens da imagem falharam')
     const telaDoFundo = valorOuNada(fundoTapado, '[exportar] a imagem de fundo sem o segredo falhou')
     const fundoDaImagem = telaDoFundo === null ? null : Texture.from(telaDoFundo, true)
@@ -180,6 +194,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const aguaDaImagem = ctx.destroyed ? null : await aguaProntaParaImagem(ctx.app.renderer, mapaDaImagem, `${mapaDaImagem.id}|imagem`)
     // CIDADE (P30): na nitidez da imagem, do mapa DELA. A miniatura leva só a cor de cada casa.
     const cidadePintada = ctx.destroyed || piso !== 0 ? null : await pintarACidade(mapaDaImagem, quadro, scale, pedido.fundoNitido)
+    // CAVERNA: idem, do andar da imagem e do mapa DELA.
+    const cavernaPintada = ctx.destroyed ? null : await pintarACaverna(mapaDaImagem, piso, quadro, scale, pedido.fundoNitido)
     const daImagem = new Rectangle(0, 0, Math.max(1, Math.round(quadro.width * scale)), Math.max(1, Math.round(quadro.height * scale)))
     // O canto do quadro vai para o canto da imagem.
     const cameraDaImagem: Camera = { x: -quadro.x * scale, y: -quadro.y * scale, scale }
@@ -197,9 +213,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       aguaDaImagem?.destruir()
       trensParados?.destruir()
       cidadePintada?.destruir()
+      cavernaPintada?.destruir()
       bordasDaImagem?.destroy({ children: true })
       fundoDaImagem?.destroy(true)
-      for (const pintura of [texturasDaImagem, terrenoDaImagem]) {
+      for (const pintura of [texturasDaImagem, terrenoDaImagem, ...deCimaDaImagem.map((d) => d.pintura)]) {
         if (pintura === null) continue
         soltarPintura(pintura)
         pintura.destroy()
@@ -243,6 +260,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // O relevo e as texturas do palco são os do mestre: na imagem entram os gerados à parte.
       ctx.texturas.camada,
       ctx.terreno.camada,
+      ...ALTURAS_DA_PINTURA.map((altura) => ctx.pinturaDeCima.camadas[altura]),
       ctx.relevo.camada,
       // A parede Desenhada do palco também é a do mestre: a imagem leva a do relevo gerado à parte (no Atual).
       ctx.relevo.penhasco,
@@ -256,6 +274,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // A cidade do palco: na imagem entra a pintada à parte.
       ctx.cidadeNoMapa.quintal,
       ctx.cidadeNoMapa.telhados,
+      ctx.cavernaNoMapa.chao,
+      ctx.cavernaNoMapa.rocha,
       ...FAIXAS_DOS_TRENS.map(ctx.baseDaFaixa),
       // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor). E o sol da janela.
       ...ctx.mapaDeLuz.nos,
@@ -307,6 +327,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // As ruas da cidade entram antes para acabar por cima do terreno.
       if (cidadePintada !== null && contextoDeCamadas(mapaDaImagem).mestreVe('chao')) ctx.terreno.camada.parent?.addChildAt(cidadePintada.ruas, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
       if (terrenoDaImagem !== null) ctx.terreno.camada.parent?.addChildAt(terrenoDaImagem, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
+      for (const { pintura, doPalco } of deCimaDaImagem) doPalco.parent?.addChildAt(pintura, doPalco.parent.getChildIndex(doPalco) + 1)
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)
       if (aguaDaImagem !== null) {
         const noLugarDe: [Container, Container][] = [
@@ -323,6 +344,11 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (trilhosDaImagem !== null) trilhosDoPalco.parent?.addChildAt(trilhosDaImagem, trilhosDoPalco.parent.getChildIndex(trilhosDoPalco) + 1)
       if (cidadePintada !== null) {
         for (const [doPalco, pintada] of [[ctx.cidadeNoMapa.quintal, cidadePintada.quintal], [ctx.cidadeNoMapa.telhados, cidadePintada.telhados]]) {
+          if (doPalco.renderable || paraJogadores) doPalco.parent?.addChildAt(pintada, doPalco.parent.getChildIndex(doPalco) + 1)
+        }
+      }
+      if (cavernaPintada !== null) {
+        for (const [doPalco, pintada] of [[ctx.cavernaNoMapa.chao, cavernaPintada.chao], [ctx.cavernaNoMapa.rocha, cavernaPintada.rocha]]) {
           if (doPalco.renderable || paraJogadores) doPalco.parent?.addChildAt(pintada, doPalco.parent.getChildIndex(doPalco) + 1)
         }
       }
@@ -368,6 +394,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       bordasDaImagem?.destroy({ children: true })
       trilhosDaImagem?.destroy({ children: true })
       cidadePintada?.destruir()
+      cavernaPintada?.destruir()
       aguaDaImagem?.destruir()
       trensParados?.destruir()
       ctx.sombrasNoEditor.desenharJa(null)
@@ -378,6 +405,10 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       if (terrenoDaImagem !== null) {
         soltarPintura(terrenoDaImagem)
         terrenoDaImagem.destroy()
+      }
+      for (const { pintura } of deCimaDaImagem) {
+        soltarPintura(pintura)
+        pintura.destroy()
       }
       if (relevoDaImagem !== null) {
         const textura = relevoDaImagem.texture

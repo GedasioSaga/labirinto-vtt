@@ -4,6 +4,8 @@ import { createEmptyMap, moveRegion } from '../lib/mapFactory'
 import { setRoomHazard } from '../lib/hazards'
 import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { EMPTY_SELECTION, selectionOfItem } from '../lib/selectionModel'
+import { CHAO, LADO_DO_BLOCO, ROCHA, gravarBloco } from '../regras/caverna/malha'
+import { aparenciaNova } from '../regras/caverna/noMapa'
 import {
   SHAPES_LAYERS,
   contornoDoGrupoAparece,
@@ -442,6 +444,17 @@ describe('createShapesRedrawer', () => {
     expect(redraw(snapshot(andou))).toEqual(['watchCones'])
     // A sala do fogo se move: o perigo segue a sala, e a parede nova corta o cone.
     expect(redraw(snapshot(moveRegion(andou, 'r1', 10, 0)))).toEqual(['gridMask', 'regions', 'hazards', 'roomNames', 'walls', 'lights', 'watchCones'])
+  })
+
+  it('CAVERNA: cavar refaz a luz e o cone do guarda, que param na rocha', () => {
+    const { redraw } = setup()
+    const guarda: Token = { id: 'g1', characterId: null, name: 'Guarda', x: 50, y: 50, size: 1, image: null, vigia: { direcao: 0, abertura: 90, alcance: 4 } }
+    const caverna = { grade: 50, grao: 1, aparencia: aparenciaNova(), blocos: [gravarBloco('0,0', new Uint8Array(LADO_DO_BLOCO * LADO_DO_BLOCO).fill(ROCHA))] }
+    const map: MapData = { ...buildMap(), tokens: [guarda], cavernas: [caverna] }
+    redraw(snapshot(map))
+    const aberta = new Uint8Array(LADO_DO_BLOCO * LADO_DO_BLOCO).fill(ROCHA)
+    aberta[0] = CHAO
+    expect(redraw(snapshot({ ...map, cavernas: [{ ...caverna, blocos: [gravarBloco('0,0', aberta)] }] }))).toEqual(['lights', 'watchCones'])
   })
 
   it('gatilho de área e rota de patrulha (grupo mundo, onda 3) entram no redesenho parcial: repintam só quando o que é deles muda', () => {

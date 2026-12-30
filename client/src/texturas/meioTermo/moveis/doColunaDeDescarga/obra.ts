@@ -57,6 +57,8 @@ export interface Coluna {
   readonly kd: number
   readonly quartos: number
   readonly versao: VersaoDaColuna
+  /** Os arcos e o brilho dentro da esfera: só na ativa, e não com a descarga desligada na ficha. */
+  readonly acesa: boolean
   readonly cobre: TonsDoMetal
   readonly ferro: TonsDoMetal
   readonly louca: TonsDoMetal

@@ -6,9 +6,15 @@
  */
 import type { VersoesDesenhadas } from '.'
 import { montarCanoComValvula, montarCanoCotovelo, montarCanoJuncaoEmT } from '../cano'
+import { montarCanoComJuntaVazando, montarCanoComRegistro, montarCanoCruz, montarCanoDeBocaAberta } from '../vapor/canoFino'
 
 export const versoesDoCano: VersoesDesenhadas = {
   cotovelo: montarCanoCotovelo,
   juncaoEmT: montarCanoJuncaoEmT,
   comValvula: montarCanoComValvula,
+  // O céu steampunk (29/12/2026, `../vapor/canoFino.ts`).
+  cruz: montarCanoCruz,
+  comRegistro: montarCanoComRegistro,
+  juntaVazando: montarCanoComJuntaVazando,
+  bocaAberta: montarCanoDeBocaAberta,
 }

@@ -1,0 +1,81 @@
+/* O cartão da caverna: só o que as peças do programa e as do cartão da cidade não têm. */
+.lb-caverna-modos {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.lb-caverna-rotulo {
+  margin: 0 0 2px;
+}
+
+.lb-caverna-rochas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-caverna-rocha {
+  min-width: 0;
+  padding: 3px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 9px;
+  background: var(--lb-color-stone-sunken);
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-caverna-rocha img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+}
+
+.lb-caverna-rocha[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
+}
+
+.lb-caverna-rocha:active {
+  transform: scale(0.97);
+}
+
+.lb-field.lb-caverna-cor {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-caverna-cor .lb-label {
+  flex: 1 1 88px;
+}
+
+.lb-caverna-cara {
+  border-top: 1px solid var(--lb-color-line);
+}
+
+.lb-caverna-cara summary {
+  min-height: 40px;
+  padding: 10px 0;
+  color: var(--lb-color-parchment);
+  font-weight: var(--lb-font-weight-medium);
+  cursor: pointer;
+}
+
+.lb-caverna-cara__dentro {
+  display: grid;
+  gap: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-caverna-rocha[aria-checked='false']:hover {
+    border-color: var(--lb-color-brass);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-caverna-rocha {
+    transition-duration: 0ms;
+  }
+}

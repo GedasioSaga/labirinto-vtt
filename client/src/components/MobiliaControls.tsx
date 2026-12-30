@@ -70,9 +70,11 @@ import { MaterialDaPeca } from './MaterialDaPeca'
 import { PinturaDaPeca } from './PinturaDaPeca'
 import { camposDaPintura, paletaDoObjeto, pinturaEmVigor } from '../lib/mobilia/pinturaDoObjeto'
 import { ehDetector } from '../lib/mobilia/detector'
+import { temEfeitos } from '../lib/mobilia/efeitosDaPeca'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { lembrarCorDoObjeto } from '../stores/corLembrada'
 import { DetectorDoObjeto } from './DetectorDoObjeto'
+import { EfeitosDaPeca } from './EfeitosDaPeca'
 import { LuzesDoObjeto } from './LuzesDoObjeto'
 
 function hexDaCor(cor: number): string {
@@ -691,6 +693,8 @@ export function MobiliaControls({
         )}
         {/* AS LUZES QUE ANDAM e o texto do letreiro (26/12/2026, o Cassino). */}
         {ehLuminoso(tipo) && <LuzesDoObjeto prop={prop} onMudar={(luminoso) => onAparenciaChange(prop.id, { luminoso })} />}
+        {/* OS EFEITOS DA MÁQUINA (29/12/2026): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz. */}
+        {temEfeitos(tipo) && <EfeitosDaPeca prop={prop} onMudar={(efeitos) => onAparenciaChange(prop.id, { efeitos })} />}
         {/* O PÓRTICO DETECTOR (28/12/2026): em todo estilo, porque o apito não depende do desenho. */}
         {ehDetector(tipo) && onVersaoChange !== undefined && (
           <DetectorDoObjeto prop={prop} onVersao={(versao) => onVersaoChange(prop.id, versao)} onMudar={(detector) => onAparenciaChange(prop.id, { detector })} />

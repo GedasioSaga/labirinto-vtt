@@ -5,6 +5,7 @@ import { gatherSpots } from './gatherParty'
 import { arrivalSpot, isArrivalOnly, resolvePinTravel, type TravelScene } from './pinTravel'
 import type { ChaoDaChegada } from './nevoa/chegadaDela'
 import { passageOf } from './pins'
+import { comPiso } from './pisos'
 import { TOKEN_SIZE_DEFAULT, tokenSizeInSquares, type Point } from './tokenSize'
 import { withSeats, type Seat } from './travelTogether'
 
@@ -200,12 +201,14 @@ export function caravanCity(
  */
 export function landingSpots(city: MapData, partner: Pin, members: readonly Token[], chaoDe?: (member: Token) => Pick<ChaoDaChegada, 'mapa' | 'cortada'>): Point[] {
   const dadas: Seat[] = []
+  // A caravana desembarca no térreo, seja qual for o andar do pino.
+  const noTerreo = comPiso(partner, 0)
   return members.map((member) => {
     const size = tokenSizeInSquares(member)
     const { mapa, cortada }: Pick<ChaoDaChegada, 'mapa' | 'cortada'> = chaoDe?.(member) ?? { mapa: city, cortada: () => false }
     const serve = (casa: Point): boolean => !cortada(partner, casa)
-    const [livre] = gatherSpots(withSeats(mapa, dadas), partner, [size], new Set(), [], serve)
-    if (livre === undefined || livre === null) return arrivalSpot(mapa, partner, size, undefined, serve)
+    const [livre] = gatherSpots(withSeats(mapa, dadas), noTerreo, [size], new Set(), [], serve)
+    if (livre === undefined || livre === null) return arrivalSpot(mapa, noTerreo, size, undefined, serve)
     dadas.push({ x: livre.x, y: livre.y, size })
     return livre
   })

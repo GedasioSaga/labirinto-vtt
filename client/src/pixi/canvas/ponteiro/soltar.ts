@@ -218,6 +218,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-agua') ctx.gestoDaAgua.soltar(ctx.toWorldPoint(event.global.x, event.global.y), { shift: event.shiftKey, ctrl: event.ctrlKey })
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-muro-de-fogo') {
     const pontoDoMuro = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.gestoDoMuroDeFogo.soltar(pontoDoMuro, ctx.applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
@@ -495,6 +496,8 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
       else store.setSelection(ctx.selectionOnClick(store.map, item))
     } else if (gesture === 'click') {
       if (!event.shiftKey && store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
+      // CAVERNA: na rocha, sem mais nada ali, o clique escolhe a do andar.
+      if (!event.shiftKey) ctx.gestoDaCaverna.escolherNaSeta(ctx.gesto.areaMarqueeStart)
       // A zona aberta pelo Selecionar (ver `findConcealZoneForSelect` no
       // pointerdown) fecha no clique no vazio, como fecha na ferramenta Zona.
       if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)

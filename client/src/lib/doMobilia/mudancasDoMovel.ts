@@ -32,6 +32,7 @@ import {
 } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
 import { comDetector, detectorEmVigor, lerDetector, type MudancaDoDetector } from '../mobilia/detector'
+import { comEfeitos, efeitosComAMudanca, lerEfeitos, type MudancaDosEfeitos } from '../mobilia/efeitosDaPeca'
 import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
@@ -121,9 +122,9 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   // A versão em linhas só existe nos 11 de antes (MT12): a peça nova sai sempre com textura.
   // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
   const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
-  // As luzes que andam, o letreiro e as escolhas do pórtico só ficam no tipo que também os tem.
+  // As luzes que andam, o letreiro, as escolhas do pórtico e os efeitos da máquina só ficam no tipo que também os tem.
   const comPassagem = comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo)
-  const movel = comDetector(comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso), prop.detector)
+  const movel = comEfeitos(comDetector(comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso), prop.detector), prop.efeitos)
   // O "Abre e fecha" é da grade, da jaula e do portão: a cadeira que era jaula não guarda tranca nem chave.
   const { abreEFecha, ...semRegras } = movel
   const daPassagem = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
@@ -385,6 +386,8 @@ export interface AparenciaDoMovelPatch {
   luminoso?: LuminosoDoObjeto
   /** O tempo, a luz e o volume do pórtico detector (28/12/2026), e o "Só apita com metal": só o que mudou; o resto fica como estava. */
   detector?: MudancaDoDetector
+  /** Os efeitos da máquina (29/12/2026): de cada um, só o que mudou; o resto fica como estava. */
+  efeitos?: MudancaDosEfeitos
 }
 
 interface AparenciaDoMovel {
@@ -436,7 +439,8 @@ export function comAparenciaDoMovel(prop: Prop, patch: AparenciaDoMovelPatch): P
     corDoCobertor: normalizarCorDeTecido(prop.mobilia, corDepoisDoPedido(prop.mobiliaCorDoCobertor, patch.corDoCobertor)),
   })
   const desenhado = comDesenhoGravado(pintado, desenhoDepoisDoPedido(prop, patch.desenho))
-  const detectado = patch.detector === undefined ? desenhado : comDetector(desenhado, { ...detectorEmVigor(prop), ...patch.detector })
+  const comOEfeito = patch.efeitos === undefined ? desenhado : comEfeitos(desenhado, efeitosComAMudanca(prop.efeitos, patch.efeitos))
+  const detectado = patch.detector === undefined ? comOEfeito : comDetector(comOEfeito, { ...detectorEmVigor(prop), ...patch.detector })
   if (patch.luminoso === undefined) return detectado
   // `lerLuminoso` só guarda o que difere de como nasce: ligar de novo e voltar ao texto de fábrica tiram o campo.
   const { texto, forca } = luminosoEmVigor(prop)
@@ -463,7 +467,8 @@ export function mesmaAparenciaDoMovel(a: Prop, b: Prop): boolean {
     a.emCima === b.emCima &&
     a.desgaste === b.desgaste &&
     a.luminoso === b.luminoso &&
-    a.detector === b.detector
+    a.detector === b.detector &&
+    a.efeitos === b.efeitos
   )
 }
 
@@ -472,10 +477,11 @@ export function normalizarDesgaste(valor: unknown): DesgasteDoObjeto | undefined
   return valor === 'velho' || valor === 'queimado' ? valor : undefined
 }
 
-/** COISA EM CIMA, DESGASTE, as luzes que andam (`luminosos.ts`) e o pórtico (`detector.ts`) lidos do disco: só o conhecido. Nada a consertar: o mesmo objeto. */
+/** COISA EM CIMA, DESGASTE, as luzes que andam (`luminosos.ts`) o pórtico (`detector.ts`) e os efeitos da máquina (`efeitosDaPeca.ts`) lidos do disco: só o conhecido. Nada a consertar: o mesmo objeto. */
 function comAcabamentoGravado(bruto: Prop): Prop {
   const aceso = 'luminoso' in bruto ? comLuminoso(bruto, bruto.luminoso) : bruto
-  const prop = 'detector' in aceso ? comDetector(aceso, aceso.detector) : aceso
+  const doPortico = 'detector' in aceso ? comDetector(aceso, aceso.detector) : aceso
+  const prop = 'efeitos' in doPortico ? comEfeitos(doPortico, doPortico.efeitos) : doPortico
   const desgaste = normalizarDesgaste(prop.desgaste)
   if ((!('emCima' in prop) || prop.emCima === true) && (!('desgaste' in prop) || desgaste !== undefined)) return prop
   const { emCima, desgaste: _bruto, ...resto } = prop
@@ -527,7 +533,8 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('abreEFecha' in prop) &&
     !('placa' in prop) &&
     !('luminoso' in prop) &&
-    !('detector' in prop)
+    !('detector' in prop) &&
+    !('efeitos' in prop)
   ) {
     return prop
   }
@@ -551,6 +558,7 @@ function semNadaDeMovel(prop: Prop): Prop {
     placa: _placa,
     luminoso: _luminoso,
     detector: _detector,
+    efeitos: _efeitos,
     tracado: _tracado,
     ...comum
   } = prop
@@ -662,5 +670,8 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // O PÓRTICO DETECTOR (28/12/2026): só os três números; a tela dela decide o apito pelas fichas que ela vê.
   const detector = lerDetector(prop.mobilia, prop.detector)
   if (detector !== undefined) paraJogador.detector = detector
+  // OS EFEITOS DA MÁQUINA (29/12/2026): só as chaves e os números que ela vê no desenho.
+  const efeitos = lerEfeitos(prop.mobilia, prop.efeitos)
+  if (efeitos !== undefined) paraJogador.efeitos = efeitos
   return paraJogador
 }

@@ -34,6 +34,8 @@ export interface OQueAbriuParaEla {
   reveladoAEla?: (id: string) => boolean
   /** As paredes em que ela esbarrou, no lugar de então (`esbarradasNoLugar`): o lado da sala secreta fechada já está na tela dela. */
   paredesEsbarradas?: ReadonlySet<string>
+  /** As fichas dela: o túnel da caverna em que uma pisa está aberto na tela, mesmo dentro da zona oculta. */
+  fichasDela?: ReadonlySet<string>
 }
 
 const NADA_REVELADO = (): boolean => false
@@ -78,6 +80,14 @@ export function paredesComASecretaFechada(map: MapData, { salasDescobertas, pare
   const conhecidas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas, soltaLaDentro)
   const naTela = soltasNaTelaDela(map.walls, conhecidas, paredesEsbarradas, soltaLaDentro)
   return conhecidas.filter((w) => naTela.has(w) || !daSalaSecreta(w))
+}
+
+/** O lugar deste piso que está fechado a ela: a zona oculta, fora do pedaço pintado, e a sala secreta fechada. */
+export function lugarEscondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): (p: { x: number; y: number }) => boolean {
+  const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
+  const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
+  const { inSecretRoom } = salasFechadasPara(map, abriu.salasDescobertas)
+  return (p) => inConcealZone(p) || inSecretRoom(p)
 }
 
 /** As perguntas por peça num piso do mapa do mestre. `true` = o recorte dela não a entrega. */
@@ -144,7 +154,7 @@ export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQ
   const doPiso = comCamadaApagadaOcultaDoJogador(comParedesDaImagem(mapaDoPiso(mapaInteiro, piso)))
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
   const semZona = zonas.zones.length === 0
-  const map = semZona ? doPiso : mapaSemOQueMoraNaZona({ map: doPiso, mapaInteiro: doPiso, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA }).map
+  const map = semZona ? doPiso : mapaSemOQueMoraNaZona({ map: doPiso, mapaInteiro: doPiso, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA, delaMesma: abriu.fichasDela ?? NENHUMA_FICHA }).map
   const salas = salasFechadasPara(map, abriu.salasDescobertas)
   const camadas = contextoDeCamadas(map)
   const { walls } = semParedesDaCamadaEscondida({ ...map, walls: paredesComASecretaFechada(map, abriu) })
