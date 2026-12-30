@@ -258,7 +258,7 @@ function materiaisDoDesenho(d: DesenhoDoMovel): MateriaisDoMovel {
     m[lugar.id] = materialDaPeca(ehMaterial(id) ? id : madeira)
   })
   // A pedra branca com faixa: as duas tintas do mestre entram como mais dois materiais.
-  const tintas = ehDesenhadaComTinta(d.tipo) ? (d.tintas ?? paletaDoObjeto(d.tipo).prontas[0]) : null
+  const tintas = ehDesenhadaComTinta(d.tipo, d.versao) ? (d.tintas ?? paletaDoObjeto(d.tipo).prontas[0]) : null
   if (tintas !== null) {
     m.corpo = { classe: 'liso', rgb: tintaContida(tintas.corpo) }
     m.faixa = { classe: 'liso', rgb: tintaContida(tintas.faixa) }

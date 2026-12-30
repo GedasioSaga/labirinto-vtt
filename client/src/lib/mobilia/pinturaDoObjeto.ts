@@ -87,11 +87,15 @@ const DESENHADAS_COM_TINTA: ReadonlySet<string> = new Set<IdDaBasePorFora>([
   'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   'portaoDaBase', 'muretaDaBase', 'circuloDePouso',
 ])
-export const ehDesenhadaComTinta = (tipo: string | undefined): boolean => tipo !== undefined && DESENHADAS_COM_TINTA.has(tipo)
+/** As peças de antes que só têm as duas tintas na versão que nasceu com a base de pedra e a faixa. */
+const COM_TINTA_NA_VERSAO: ReadonlyMap<string, string> = new Map([['antenaGiratoria', 'colossal'], ['torreDeHastes', 'grande']])
 
-/** O tipo tem as duas tintas? */
-export function aceitaPintura(tipo: string | undefined): boolean {
-  return ehDesenhadaComTinta(tipo) || (ehMovelDasSalas(tipo) && MOVEIS_DAS_SALAS[tipo].pinta === true)
+export const ehDesenhadaComTinta = (tipo: string | undefined, versao: string | undefined): boolean =>
+  tipo !== undefined && (DESENHADAS_COM_TINTA.has(tipo) || (versao !== undefined && COM_TINTA_NA_VERSAO.get(tipo) === versao))
+
+/** O objeto tem as duas tintas? A versão só decide nas peças de `COM_TINTA_NA_VERSAO`; sem ela, vale a 1ª. */
+export function aceitaPintura(tipo: string | undefined, versao: string | undefined): boolean {
+  return ehDesenhadaComTinta(tipo, versao) || (ehMovelDasSalas(tipo) && MOVEIS_DAS_SALAS[tipo].pinta === true)
 }
 
 export function idDaPaleta(tipo: string | undefined): IdDaPaleta {
@@ -117,8 +121,8 @@ export function lerPintura(valor: unknown): PinturaDoObjeto | null {
 }
 
 /** As tintas que valem agora no objeto; `null` = ele não tem cor à escolha. */
-export function pinturaEmVigor(prop: { readonly mobilia?: string; readonly mobiliaCor?: string; readonly mobiliaCorDaLinha?: string }): PinturaDoObjeto | null {
-  if (!aceitaPintura(prop.mobilia)) return null
+export function pinturaEmVigor(prop: { readonly mobilia?: string; readonly mobiliaVersao?: string; readonly mobiliaCor?: string; readonly mobiliaCorDaLinha?: string }): PinturaDoObjeto | null {
+  if (!aceitaPintura(prop.mobilia, prop.mobiliaVersao)) return null
   const [deFabrica] = paletaDoObjeto(prop.mobilia).prontas
   return { corpo: lida(prop.mobiliaCor, deFabrica.corpo), faixa: lida(prop.mobiliaCorDaLinha, deFabrica.faixa) }
 }

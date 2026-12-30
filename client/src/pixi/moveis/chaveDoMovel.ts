@@ -207,7 +207,7 @@ function sementeDoTexto(texto: string): number {
 
 /** As duas tintas da peça desenhada com elas, só quando o mestre trocou alguma: de fábrica, a chave e a imagem ficam as de antes. */
 function tintasDaPeca(prop: MovelParaImagem): Pick<DesenhoDoMovel, 'tintas'> {
-  const tintas = ehDesenhadaComTinta(prop.mobilia) ? pinturaEmVigor(prop) : null
+  const tintas = ehDesenhadaComTinta(prop.mobilia, prop.mobiliaVersao) ? pinturaEmVigor(prop) : null
   if (tintas === null) return {}
   const [deFabrica] = paletaDoObjeto(prop.mobilia).prontas
   return tintas.corpo === deFabrica.corpo && tintas.faixa === deFabrica.faixa ? {} : { tintas }

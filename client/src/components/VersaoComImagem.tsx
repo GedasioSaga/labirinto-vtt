@@ -13,7 +13,7 @@ interface VersaoComImagemProps {
 
 /**
  * A VERSÃO DE QUEM ACEITA A IMAGEM DO MESTRE (a pintura de parede em 28/11/2026; a bandeira comprida e o tapete com barra em
- * 29/12/2026): as versões de fábrica e a "Imagem sua", que abre o encaixe (`EncaixeDaPintura`). A imagem encaixada fica guardada
+ * 29/12/2026; a torre-farol e o círculo de pouso em 30/12/2026): as versões de fábrica e a "Imagem sua", que abre o encaixe (`EncaixeDaPintura`). A imagem encaixada fica guardada
  * no objeto: voltar à "Imagem sua" depois de outra versão a traz de novo.
  */
 export function VersaoComImagem({ prop, onChange }: VersaoComImagemProps) {

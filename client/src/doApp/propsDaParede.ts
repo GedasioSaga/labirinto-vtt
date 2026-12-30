@@ -3,7 +3,7 @@ import type { PropertiesPanel } from '../components/PropertiesPanel'
 import { chaveDaCorDaPorta, portaComCor } from '../lib/corDaPorta'
 import { setDoorKey } from '../lib/doorKey'
 import { estiloDoMapa } from '../lib/estiloDoMapa'
-import { paredesLigadas } from '../lib/fabricaDoMapa/paredes'
+import { temParedeLigada } from '../lib/fabricaDoMapa/paredes'
 import { portaTemParedeEmVolta } from '../lib/mapFactory'
 import { portaComAnimacao } from '../portas/animacoesDePorta'
 import type { MapStoreState } from '../stores/mapa/estado'
@@ -185,7 +185,7 @@ export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaPar
         ? {
             color: selectedWall.color ?? null,
             onColorChange: (color: string | null) => acoes.setWallColor(selectedWall.id, color),
-            onUsarNasLigadas: paredesLigadas(map.walls, selectedWall.id).size > 1 ? () => acoes.setWallColor(selectedWall.id, selectedWall.color ?? null, true) : undefined,
+            onUsarNasLigadas: temParedeLigada(map.walls, selectedWall) ? () => acoes.setWallColor(selectedWall.id, selectedWall.color ?? null, true) : undefined,
           }
         : undefined,
       // Pedra ou Linha só na parede selecionada e só no Desenhado: no Atual e no

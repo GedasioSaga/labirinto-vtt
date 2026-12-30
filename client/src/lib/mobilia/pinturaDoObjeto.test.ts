@@ -27,7 +27,7 @@ describe('a cor à escolha do objeto (25/12/2026)', () => {
     expect(corProntaDe(pinturaEmVigor({ mobilia: 'torreDeComunicacoes' }) ?? VERMELHO)?.nome).toBe('Branco e azul')
     expect(camposDaPintura(CORES_PRONTAS[0])).toEqual({ cor: null, corDaLinha: null })
     // 16 da Marinha, 22 do Cassino e 12 da base de transmissão por fora (30/12/2026).
-    expect(TIPOS_MOBILIA.filter(aceitaPintura)).toHaveLength(50)
+    expect(TIPOS_MOBILIA.filter((tipo) => aceitaPintura(tipo, undefined))).toHaveLength(50)
   })
 
   it('vários selecionados: só os que pintam e estão soltos mudam, de uma vez, e o resto do mapa é o mesmo', () => {

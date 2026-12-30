@@ -4,10 +4,13 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { chaveDoMovel, textoDaChave } from '../../pixi/moveis/chaveDoMovel'
+import { imagemMostradaNaPintura } from '../../pixi/imagemDaPintura'
 import { malhasDosMateriais } from '../../pixi/paredesComMaterial'
 import { useMapStore } from '../../stores/mapStore'
 import { temTextura } from '../../texturas/meioTermo/moveis'
 import type { Prop, TipoMobilia, Wall } from '../../types/map'
+import { temParedeLigada } from '../fabricaDoMapa/paredes'
+import { filterMapForPlayer } from '../fogFilter'
 import { createEmptyMap } from '../mapFactory'
 import { deserializeMap, serializeMap } from '../mapFile'
 import { criarMovel, ROTULO_MOBILIA } from '../mobilia'
@@ -62,6 +65,12 @@ describe('a base de transmissão por fora (30/12/2026)', () => {
     const deFabrica = chave({})
     expect(chave({ mobiliaCorDaLinha: '#a0463b' })).not.toBe(deFabrica)
     expect(chave({ mobiliaCor: '#6d7a55' })).not.toBe(chave({ mobiliaCorDaLinha: '#6d7a55' }))
+    // Nas duas peças de antes que ganharam versão grande, só ela tem as tintas: as outras versões ignoram a cor.
+    for (const [tipo, grande] of [['antenaGiratoria', 'colossal'], ['torreDeHastes', 'grande']] as const) {
+      const peca = criarMovel(tipo, { x: 300, y: 300 }, 50, tipo)
+      const nome = (mobiliaVersao: string | undefined, faixa?: string): string => texto({ ...peca, ...(mobiliaVersao === undefined ? {} : { mobiliaVersao }), ...(faixa === undefined ? {} : { mobiliaCorDaLinha: faixa }) })
+      expect([nome(grande, '#a0463b') === nome(grande), nome('enferrujada', '#a0463b') === nome('enferrujada'), nome(undefined, '#a0463b') === nome(undefined)], tipo).toEqual([false, true, true])
+    }
     // A peça sem as duas tintas pede a mesma imagem de antes, letra por letra.
     expect(texto(criarMovel('barril', { x: 0, y: 0 }, 50, 'barril'))).toBe('barril|de-cima|frente|carvalho,ferro|retangular|r|7|7|1')
 
@@ -71,6 +80,28 @@ describe('a base de transmissão por fora (30/12/2026)', () => {
     // Do muro inteiro: as ligadas ponta com ponta levam a cor juntas, e a solta não.
     useMapStore.setState((s) => ({ map: { ...s.map, walls: [muro('a', 0, 600), muro('b', 600, 900), muro('solta', 1000, 1400)] } }))
     useMapStore.getState().setWallColor('a', '#a0463b', true)
-    expect(useMapStore.getState().map.walls.map((w) => w.color)).toEqual(['#a0463b', '#a0463b', undefined])
+    const { walls } = useMapStore.getState().map
+    expect(walls.map((w) => w.color)).toEqual(['#a0463b', '#a0463b', undefined])
+    // O botão só existe na parede com faixa que encosta noutra: na comum, nem procura.
+    const comuns = walls.map(({ material: _material, ...comum }): Wall => comum)
+    expect([...walls, comuns[0]].map((w) => temParedeLigada(w === comuns[0] ? comuns : walls, w))).toEqual([true, true, false, false])
+  })
+
+  it('o emblema do mestre entra na torre-farol e no círculo de pouso, volta do arquivo e chega à jogadora só na "Imagem sua"', () => {
+    const imagem = { midia: `midia:${'ab'.repeat(32)}.webp`, fx: 0.4, fy: 0.6, zoom: 1.5 }
+    const naTela = (tipo: TipoMobilia): (typeof imagem | undefined)[] => {
+      const { map } = useMapStore.getState()
+      const mesa = { ...deserializeMap(serializeMap(map)), tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 500, y: 700, size: 1, image: null }] }
+      const { props } = filterMapForPlayer(mesa, 'p1', { p1: ['ana'] }, 3000).map
+      return [mesa.props, props].map((lista) => { const peca = lista.find((p) => p.mobilia === tipo); return peca === undefined ? undefined : imagemMostradaNaPintura(peca) })
+    }
+    for (const [i, tipo] of (['torreFarol', 'circuloDePouso'] as const).entries()) {
+      useMapStore.setState((s) => ({ map: { ...s.map, props: [...s.map.props, criarMovel(tipo, { x: 300 + i * 500, y: 300 }, 64, tipo)] } }))
+      useMapStore.getState().trocarPintura(tipo, { versao: 'imagemSua', imagem })
+      expect(naTela(tipo), tipo).toEqual([imagem, imagem])
+      // A outra versão guarda a imagem no mapa do mestre, e ela não viaja.
+      useMapStore.getState().trocarPintura(tipo, { versao: 'comEmblema' })
+      expect([useMapStore.getState().map.props[i].mobiliaImagem, ...naTela(tipo)], tipo).toEqual([imagem, undefined, undefined])
+    }
   })
 })

@@ -2,12 +2,11 @@
  * AS ANTENAS DE FORA (30/12/2026, base de transmissão): o mastro fino com os cabos esticados em três rumos, e as duas versões grandes de peças
  * que já existiam, a antena giratória Colossal e a torre de hastes Grande. As duas últimas moram aqui porque dividem a base de pedra com faixa.
  */
-import type { Rgb } from '../../../ruido'
 import { porPrato } from '../antenaGiratoria'
 import { entre, naRepeticao, type Obra } from '../apoioDaLoja'
-import { CHAPA, CHAPA_CLARA, COBRE, dentro, DO_PONTEIRO, LATAO, porBotao, porMostrador } from '../apoioDaTransmissao'
+import { CHAPA, CHAPA_CLARA, COBRE, dentro, DO_PONTEIRO, LATAO, porBotao, porMostrador, puxar } from '../apoioDaTransmissao'
 import { VOLTA } from '../basesNoCeu/apoio'
-import type { Cor } from '../dirigiveis/apoio'
+import { rgbDe, type Cor } from '../dirigiveis/apoio'
 import { anel, caixa, capsula, cadeia, elipse, menos, uniao, type Ponto } from '../formas'
 import { porTorreDeHastes } from '../torreDeHastes'
 import {
@@ -120,9 +119,6 @@ export const antenaMastro: VersoesDaMaquina = { comTravessas: mastro('travessas'
 
 // ---------- a antena giratória Colossal ----------
 
-/** Pedra clara e azul da casa: a antena giratória não tem cor à escolha, então estas são fixas. */
-const PEDRA_CLARA: Rgb = [0xd8, 0xd6, 0xcc]
-const AZUL: Rgb = [0x5c, 0x7c, 0xa0]
 const Z_DO_PRATO = 78
 const T_DO_PRATO = 1.96
 
@@ -134,22 +130,20 @@ function porGarfo(o: Obra): void {
   o.bloco(uniao(caixa(-20, -116, 12, -52, 3), caixa(-20, 52, 12, 116, 3)), 48, 60, LATAO, 8, { camada: 4, bisel: 2.4, contorno: 0.5, metal: 0.3 })
 }
 
-export const antenaColossal: VersaoDaMaquina = colossal.versao((o) => {
+export const antenaColossal: VersaoDaMaquina = colossal.versao((o, _a, _b, { m }) => {
+  const [corpo, faixa] = [m.corpo, rgbDe(m.faixa)]
   const casa = caixa(-160, -160, 160, 160, 12)
   o.sombra(casa, 40)
   o.sombra(elipse(0, 0, 132, 146), Z_DO_PRATO, 0.22, true)
   // A casa de máquinas: a laje do telhado com a faixa em volta, os respiros, o alçapão e os canos.
-  o.bloco(casa, 0, 36, PEDRA_CLARA, 20, {
+  o.bloco(casa, 0, 36, corpo, 20, {
     camada: 1, bisel: 3, contorno: 0.54, frente: 0.95,
     pincel: juntos((x, y, s, z, topo) => {
       const d = Math.max(Math.abs(x), Math.abs(y))
       if (topo) {
         s[3] -= 0.13 * dentro(Math.min(26 - Math.abs(naRepeticao(x, 52) - 26), 26 - Math.abs(naRepeticao(y, 52) - 26)) - 0.6, 1)
-        const q = dentro(Math.abs(d - 145) - 6, 1.2) * 0.92
-        s[0] += (AZUL[0] - s[0]) * q
-        s[1] += (AZUL[1] - s[1]) * q
-        s[2] += (AZUL[2] - s[2]) * q
-      } else if (entre(z, 16, 27)) { s[0] = AZUL[0]; s[1] = AZUL[1]; s[2] = AZUL[2] }
+        puxar(s, faixa, dentro(Math.abs(d - 145) - 6, 1.2) * 0.92)
+      } else if (entre(z, 16, 27)) puxar(s, faixa, 1)
     }, comTempo(0.35, 21)),
   })
   for (const [i, [x, y]] of ([[-114, -118], [112, 116]] as const).entries()) {
@@ -169,15 +163,15 @@ export const antenaColossal: VersaoDaMaquina = colossal.versao((o) => {
 // ---------- a torre de hastes Grande ----------
 
 /** A mesma torre da peça de sempre, crescida, no pátio dela: a base de pedra com a faixa, os quatro cabos e o armário. */
-export const torreDeHastesGrande: VersaoDaMaquina = naMedida(6, 6).versao((o) => {
+export const torreDeHastesGrande: VersaoDaMaquina = naMedida(6, 6).versao((o, _a, _b, { m }) => {
   const pe = caixa(-112, -112, 112, 112, 10)
   o.sombra(pe, 8)
-  o.bloco(pe, 0, 8, PEDRA_CLARA, 1, {
+  o.bloco(pe, 0, 8, m.corpo, 1, {
     bisel: 2.8, contorno: 0.52,
     pincel: juntos((x, y, s, _z, topo) => { if (topo) s[3] -= 0.13 * dentro(Math.min(22 - Math.abs(naRepeticao(x, 44) - 22), 22 - Math.abs(naRepeticao(y, 44) - 22)) - 0.6, 1) }, comTempo(0.35, 2)),
   })
-  o.chapa(menos(caixa(-104, -104, 104, 104, 7), caixa(-93, -93, 93, 93, 5)), 8.4, AZUL, 3, { camada: 1, contorno: 0.34, pincel: comTempo(0.3, 4) })
-  o.bloco(caixa(-40, 72, 6, 90, 2), 8, 30, CHAPA_CLARA, 5, { camada: 2, bisel: 1.8, contorno: 0.5, pincel: faixaReta(3, AZUL) })
+  o.chapa(menos(caixa(-104, -104, 104, 104, 7), caixa(-93, -93, 93, 93, 5)), 8.4, m.faixa, 3, { camada: 1, contorno: 0.34, pincel: comTempo(0.3, 4) })
+  o.bloco(caixa(-40, 72, 6, 90, 2), 8, 30, CHAPA_CLARA, 5, { camada: 2, bisel: 1.8, contorno: 0.5, pincel: faixaReta(3, m.faixa) })
   for (const [i, [sx, sy]] of ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).entries()) {
     const [x, y] = [sx * 146, sy * 146]
     o.sombra(elipse(x, y, 11, 11), 6)

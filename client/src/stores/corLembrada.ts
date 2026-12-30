@@ -38,9 +38,9 @@ export function lembrarCorDoObjeto(pintura: PinturaDoObjeto, tipo?: string): voi
   }
 }
 
-/** Os campos de cor do objeto novo deste tipo; vazio = nasce na cor de fábrica. */
+/** Os campos de cor do objeto novo deste tipo, que nasce na 1ª versão; vazio = nasce na cor de fábrica. */
 export function corDoProximo(tipo: TipoMobilia): Pick<Prop, 'mobiliaCor' | 'mobiliaCorDaLinha'> {
-  const pintura = aceitaPintura(tipo) ? atual(idDaPaleta(tipo)) : null
+  const pintura = aceitaPintura(tipo, undefined) ? atual(idDaPaleta(tipo)) : null
   if (pintura === null) return {}
   const { cor, corDaLinha } = camposDaPintura(pintura, tipo)
   return { ...(cor === null ? {} : { mobiliaCor: cor }), ...(corDaLinha === null ? {} : { mobiliaCorDaLinha: corDaLinha }) }
