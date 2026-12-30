@@ -613,8 +613,8 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'caldeiraAVapor', 'caldeiraColossal', 'chamineIndustrial', 'bombaDePistao', 'dinamoGigante', 'painelDeAlavancas', 'automato', 'carrinhoDeMina', 'fole', 'ventiladorGigante',
   ],
   canosEEngrenagens: ['cano'],
-  // Os cabos de atracar que já existiam na transmissão e na mina (30/12/2026).
-  ceu: ['feixeDeCabos', 'cordaEsticada'],
+  // Os cabos de atracar e o que a base no céu tem e já existia na fábrica, no porto e na praça (30/12/2026).
+  ceu: ['feixeDeCabos', 'cordaEsticada', 'guindasteDeTorre', 'antenaGiratoria', 'farol', 'holofoteGiratorio', 'elevadorDeGrade', 'posteComRelogio'],
   // Os aparelhos que já existiam em outros grupos (28/12/2026).
   eletronicos: ['tvComRack', 'celularNoChao', 'mesaComComputador', 'radioComRetratos', 'radioDeCampanha', 'microOndas', 'ventiladorDePe', 'arCondicionado', 'monitorCardiaco'],
   // O que a loja, a lanchonete e a rua de hoje também têm (28/12/2026).

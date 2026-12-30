@@ -27,6 +27,12 @@ export const PEGAR = 'Pegar o canhão'
 export const LARGAR = 'Largar'
 export const TECLA_LARGAR = 'Esc'
 export const VOLTAR_AO_PADRAO = 'Voltar ao padrão'
+/** Os canhões de bordo, no cartão do veículo. */
+export const CANHOES_DE_BORDO = 'Canhões que atiram'
+export const DICA_DOS_CANHOES_DE_BORDO = 'Cada canhão do casco tem a recarga dele e leva uma pessoa. No ar, a altura soma no alcance (3 casas no Baixo, 8 no Alto) e a bala passa por cima dos muros, sem arrombar porta.'
+export const PEGAR_DO_LADO = { esquerda: 'Pegar à esquerda', direita: 'Pegar à direita' } as const
+export const LARGAR_O_CANHAO = 'Largar o canhão'
+export const comQuemABordo = (nome: string) => `${nome} está num dos canhões`
 
 export const GUIA_DA_MIRA = 'Pare o mouse, sem apertar. Quando a mira fechar, clique para atirar.'
 export const GUIA_DO_JATO = 'O jato segue a mira. Clique para soltar o fogo.'

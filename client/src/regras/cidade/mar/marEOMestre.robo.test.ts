@@ -13,7 +13,9 @@ import { ESCOLHAS_PADRAO, type GestoDaCidade } from '../gestos'
 import { N, X, Y, naPonte } from '../modelos'
 import { cenaDoMapa, comACidade, contaDoGesto } from '../noMapa'
 import { casasDaComum } from '../pronta/planta'
-import { lugarDaCidade, marcaDaCidade, ruasDaObra } from '../pronta/lugar'
+import { ficaNoLugarDela, lugarDaCidade, marcaDaCidade, ruasDaObra } from '../pronta/lugar'
+import { aguaEm } from './campo'
+import { campoDaCena } from './campoDaCena'
 import { TAMANHO_DAS_OUTRAS, TAMANHO_DA_PRINCIPAL, MAR_ENTRE_ELAS, QUANTAS_ILHAS } from './escolhas'
 import { COSTEIRA, GRADE as G, cidadeErguida, comIlhas } from './mar.testkit'
 
@@ -22,14 +24,21 @@ const vazio = (): MapData => createEmptyMap('daqui', 'Daqui', 60, 60, G)
 const PAREDE: Wall = { id: 'w', x1: 20 * G, y1: 20 * G, x2: 30 * G, y2: 20 * G, blocksLight: true, blocksMove: true, door: null }
 const OBJETO: Prop = { id: 'mesa', src: '', x: 40 * G, y: 40 * G, width: G, height: G, linkedMapPath: null, mobilia: 'mesa' }
 
-/** A cidade do botão, em que ele não mexeu. */
-function comACidadeDoBotao(escolhas: EscolhasDaCidade, semente: number): MapData {
-  const map = cidadeErguida(escolhas, semente)
+const ondeNasce = (map: MapData, escolhas: EscolhasDaCidade, semente = 5) => {
+  const lugar = lugarDaCidade(map, casasDaComum(escolhas), escolhas, false, semente)
+  if (lugar.tipo !== 'nasce') throw new Error(`${escolhas.tipo}: ${lugar.tipo}`)
+  return lugar
+}
+
+/** A cidade do botão, em que ele não mexeu. `antes` = o mapa em que ela nasceu. */
+function comACidadeDoBotao(escolhas: EscolhasDaCidade, semente: number, antes = vazio()): MapData {
+  const map = cidadeErguida(escolhas, semente, antes)
   const { cidade } = map
   if (cidade === undefined) throw new Error('sem cidade')
-  const objetos = [...map.props, ...map.lights].map((p) => p.id)
-  const lados: readonly [number, number] = [map.width, map.height]
-  return { ...map, cidade: { ...cidade, pronta: { semente, escolhas, botao: 'pronta', casas: 300, origem: [0, 0], lados, ruas: ruasDaObra(map, new Set()), grama: 'grama', objetos, marca: marcaDaCidade(map, objetos) } } }
+  const eram = new Set(antes.props.map((p) => p.id))
+  const objetos = [...map.props, ...map.lights].map((p) => p.id).filter((id) => !eram.has(id))
+  const { origem, lados } = ondeNasce(antes, escolhas, semente)
+  return { ...map, cidade: { ...cidade, pronta: { semente, escolhas, botao: 'pronta', casas: 300, origem, lados, ruas: ruasDaObra(map, new Set()), grama: 'grama', objetos, marca: marcaDaCidade(map, objetos) } } }
 }
 
 describe('a cidade com mar e o que é do mestre', () => {
@@ -37,8 +46,7 @@ describe('a cidade com mar e o que é do mestre', () => {
     const bairro = fazer(vazio(), { tipo: 'contornar', contorno: [[8, 8], [50, 8], [50, 50], [8, 50]], semente: 3, escolhas: ESCOLHAS_PADRAO, paleta: 'barro' })
     expect(bairro.cidade?.casas.length).toBeGreaterThan(0)
     const refeita = comACidadeDoBotao(comIlhas({ quantas: 4 }), 5)
-    // Refeita, ela volta ao terreno que já era dela: o objeto que ele pôs na cidade continua no lugar, e o resto do mapa também.
-    const terrenoDela = refeita.cidade?.pronta?.lados ?? [0, 0]
+    // Refeita ou trocada por outra maior, ela fica no terreno que já era dela: o objeto que ele pôs na cidade continua no lugar, e o resto do mapa também.
     const doMestre: Readonly<Record<string, readonly [map: MapData, pontos: readonly Ponto[], naDela?: boolean]>> = {
       'uma parede': [{ ...vazio(), walls: [PAREDE] }, [[20, 20], [30, 20]]],
       'o bairro dele': [bairro, (bairro.cidade?.casas ?? []).map((c): Ponto => [c[X], c[Y]])],
@@ -47,13 +55,8 @@ describe('a cidade com mar e o que é do mestre', () => {
     const faltas: string[] = []
     for (const [qual, [map, pontos, naDela = false]] of Object.entries(doMestre)) {
       for (const escolhas of [COSTEIRA, comIlhas({ quantas: 4 })]) {
-        const lugar = lugarDaCidade(map, casasDaComum(escolhas), escolhas, false, 5)
-        if (lugar.tipo !== 'nasce') {
-          faltas.push(`${qual}, ${escolhas.tipo}: ${lugar.tipo}`)
-          continue
-        }
-        const { origem: [x0, y0], lados: [w, h] } = lugar
-        if (naDela && x0 + w <= terrenoDela[0] && y0 + h <= terrenoDela[1]) continue
+        const { origem: [x0, y0], lados: [w, h] } = ondeNasce(map, escolhas)
+        if (naDela && x0 === 0 && y0 === 0) continue
         if (pontos.some(([x, y]) => x > x0 && x < x0 + w && y > y0 && y < y0 + h)) faltas.push(`${qual}, ${escolhas.tipo}: por cima dele`)
       }
     }
@@ -64,6 +67,40 @@ describe('a cidade com mar e o que é do mestre', () => {
     const fora = (grande.cidade?.casas ?? []).filter((c) => c[X] < 0 || c[Y] < 0 || c[X] > grande.width || c[Y] > grande.height)
     if (fora.length > 0 || (grande.cidade?.casas.length ?? 0) < 100) faltas.push(`${fora.length} casas fora do mapa, de ${grande.cidade?.casas.length}`)
     expect(faltas).toEqual([])
+  }, 240_000)
+
+  // Uma ilha só, ao lado do que é dele: a parede fica à esquerda do mar.
+  const sozinha = comIlhas({ quantas: 1 })
+  const aoLadoDaParede = (): MapData => comACidadeDoBotao(sozinha, 5, { ...vazio(), walls: [PAREDE] })
+
+  it('a outra cidade, maior, fica no lugar da que sai; se cobriria o que é do mestre, passa só dele', () => {
+    const comOMestre = aoLadoDaParede()
+    const daPrimeira = comOMestre.cidade?.pronta
+    expect(daPrimeira?.origem).toEqual([60, 0])
+    const maiores = [COSTEIRA, comIlhas({ quantas: 9 }), comIlhas({ quantas: 14 })].map((e) => ondeNasce(comOMestre, e))
+    expect(maiores.map((l) => [l.origem, ficaNoLugarDela(comOMestre, l)])).toEqual([[[60, 0], true], [[60, 0], true], [[60, 0], true]])
+
+    // Com outra parede encostada na cidade, a maior passa dela, e só dela: sem o vão de um mapa inteiro.
+    const beira = 60 + (daPrimeira?.lados[0] ?? 0)
+    const cercada: MapData = { ...comOMestre, width: comOMestre.width + 300, walls: [...comOMestre.walls, { ...PAREDE, id: 'w2', x1: (beira + 2) * G, y1: 20 * G, x2: (beira + 12) * G, y2: 20 * G }] }
+    const passouDele = ondeNasce(cercada, comIlhas({ quantas: 14 }))
+    const [x] = passouDele.origem
+    expect([x > beira + 12, x < beira + 30, ficaNoLugarDela(cercada, passouDele)]).toEqual([true, true, false])
+  }, 240_000)
+
+  it('o mar vai até a borda do mapa; do lado do que é do mestre, acaba em praia', () => {
+    // No mapa que já foi de um arquipélago grande, o mar da ilha sozinha é do mapa todo.
+    expect(ondeNasce(createEmptyMap('daqui', 'Daqui', 500, 400, G), sozinha)).toMatchObject({ origem: [0, 0], lados: [500, 400], largura: 500, altura: 400 })
+
+    // Entre o que é dele e o mar há uma praia torta, e não o corte reto do contorno da água.
+    const comOMestre = aoLadoDaParede()
+    const { origem: [x0, y0], lados: [w, h] } = comOMestre.cidade?.pronta ?? { origem: [0, 0], lados: [0, 0] }
+    expect([x0, y0, x0 + w, y0 + h]).toEqual([60, 0, comOMestre.width, comOMestre.height])
+    const campo = campoDaCena(cenaDoMapa(comOMestre))
+    if (campo === null) throw new Error('sem mar')
+    const margem = Array.from({ length: 12 }, (_, k) => 10 + k * 9).map((y) => Array.from({ length: 80 }, (_, i) => 60 + i / 4).find((px) => aguaEm(campo, px, y) > 0) ?? 0)
+    expect(Math.min(...margem)).toBeGreaterThan(62)
+    expect(Math.max(...margem) - Math.min(...margem)).toBeGreaterThan(1)
   }, 240_000)
 
   it('o laço e o arrasto deixam o mar no lugar, a casa apagada da ponte não volta sozinha, e o quebra-mar tem o farol na ponta', () => {

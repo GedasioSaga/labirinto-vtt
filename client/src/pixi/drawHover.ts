@@ -57,7 +57,8 @@ import type { Graphics } from 'pixi.js'
 import type { MapData } from '../types/map'
 import type { Point } from './world'
 import type { HoverTarget } from '../lib/hoverHitTest'
-import { tokenBoundingBox, propBoundingBox, propCorners } from '../lib/objectTransform'
+import { alcasDaFicha, tokenBoundingBox, propBoundingBox, propCorners } from '../lib/objectTransform'
+import { temCorpo } from '../regras/veiculo/corpo'
 import { contornoDaCercaCurva } from '../lib/cercaCurva'
 import { LIGHT_HIT_RADIUS, estimateTextWidth } from '../lib/selectionHitTest'
 import { STROKE_WEIGHT } from './constants'
@@ -128,6 +129,8 @@ export function resolveHoverGeometry(map: MapData, target: HoverTarget, pinos?: 
         const area = areaDoPino(token, pinos.cameraScale)
         return { shape: 'rect', x: area.minX, y: area.minY, w: area.maxX - area.minX, h: area.maxY - area.minY }
       }
+      // VEÍCULO COM CORPO: o contorno é o do casco girado, onde o clique pega.
+      if (temCorpo(token)) return { shape: 'polygon', points: alcasDaFicha(token, map.grid).cantos }
       const box = tokenBoundingBox(token, map.grid)
       return { shape: 'circle', cx: token.x, cy: token.y, radius: (box.maxX - box.minX) / 2 }
     }

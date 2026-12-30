@@ -17,6 +17,18 @@ export interface FormaDoDirigivel {
   emblema: EmblemaDoDirigivel
 }
 
+/** O desenho dos que voam tem estes px por casa: o lugar de cada canhão no casco sai da mesma conta na arte e na regra. */
+export const PX_DO_CASCO_POR_CASA = 56
+/** Do eixo do casco à casamata de cada canhão de bordo, em px do desenho. */
+export const LADO_DOS_CANHOES_PX = 92
+const CANHOES_DE_CADA_LADO = [-176, -108, -40, 28, 96, 160]
+/** Com seis hélices, os braços delas tomam o lugar de um. */
+const CANHOES_COM_SEIS_HELICES = [-150, -78, -6, 66, 138]
+
+export const temCanhoesDeBordo = (tipo: string | undefined): boolean => tipo === 'dirigivelDeGuerra'
+/** Onde fica cada canhão de um lado do casco, da popa à proa, em px do desenho a partir do meio. Peça sem canhão de bordo: nenhum. */
+export const canhoesDoCasco = (tipo: string | undefined, helices: number): readonly number[] => (!temCanhoesDeBordo(tipo) ? [] : helices === 6 ? CANHOES_COM_SEIS_HELICES : CANHOES_DE_CADA_LADO)
+
 /** O texto que o arquivo guarda. */
 export type FormaGravadaDoDirigivel = `voo:${string}`
 

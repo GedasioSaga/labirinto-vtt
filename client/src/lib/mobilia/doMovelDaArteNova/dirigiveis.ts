@@ -117,7 +117,7 @@ export const FICHAS_DO_CEU: Readonly<Record<IdDoCeu, MovelDaArteNova>> = {
     artigo: 'uma âncora de céu',
     tamanho: { largura: 1.6, altura: 1.2 },
     alturaDaSombra: 0.2,
-    palavras: ['âncora', 'gancho', 'atracar', 'prender', ...DO_DIRIGIVEL],
+    palavras: ['âncora', 'âncora de nuvem', 'gancho', 'atracar', 'prender', ...DO_DIRIGIVEL],
     versoes: [{ id: 'deFerro', nome: 'De ferro' }, { id: 'deLatao', nome: 'De latão' }, { id: 'enferrujada', nome: 'Enferrujada' }],
     riscos: [linha(-0.8, 0, 0.7, 0), linha(0.3, -0.84, 0.7, 0, 0.3, 0.84), anel(-0.86, 0, 0.1, 0.14)],
   },

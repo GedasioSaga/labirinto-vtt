@@ -2,9 +2,9 @@ import type { EstadoDoGesto } from '../estadoDoGesto'
 import type { AreaBounds, AreaSelection } from '../../../lib/areaSelection'
 import type { GuidePointKind } from '../../../lib/guideBoxes'
 import { vizinhosDoVertice } from '../../../lib/alinhamento'
-import { findBoxCornerHandleAt, findNearestVertexHandleAt, findRoomCornerHandleAt, findVertexHandleAt, isOnRadiusHandle } from '../../../lib/handleHitArea'
+import { cantoDaFichaNoPonto, findBoxCornerHandleAt, findNearestVertexHandleAt, findRoomCornerHandleAt, findVertexHandleAt, isOnRadiusHandle } from '../../../lib/handleHitArea'
 import { canInteract } from '../../../lib/itemTransform'
-import { drawingBoundingBox, tokenBoundingBox } from '../../../lib/objectTransform'
+import { drawingBoundingBox } from '../../../lib/objectTransform'
 import { alcasDoDesenho, editavelPorPontos, type DesenhoPorPontos } from '../../../lib/pontosChave'
 import { regionEdgeMidpoints } from '../../../lib/roomLink'
 import { hasRoomCornerHandles } from '../../../lib/roomOps'
@@ -346,7 +346,7 @@ export function pegarAlcaDaSelecaoUnica(ctx: ContextoDasAlcas, aperto: ApertoNaA
     const token = map.tokens.find((t) => t.id === single.id)
     // Ficha-pino (MAPA DE CONTINENTE) não tem alça de canto (`drawEditHandles`): o aperto ali arrasta o pino.
     if (token && canInteract(token) && !ctx.pinosDaCena(map).has(token.id)) {
-      const corner = findBoxCornerHandleAt(tokenBoundingBox(token, map.grid), worldPoint, ctx.escala)
+      const corner = cantoDaFichaNoPonto(token, map.grid, worldPoint, ctx.escala)
       if (corner !== null) {
         ctx.gesto.mode = 'resizing-token'
         ctx.gesto.resizingTokenId = token.id

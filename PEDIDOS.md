@@ -7,6 +7,8 @@ Regras de trabalho (agentes, testes, publicação, main): `docs/REGRAS-DE-TRABAL
 
 ## Em andamento
 
+- **DESERTO E AREIA DE FERRO EM VOLTA DA CIDADE (30/12/2026 12:42 (date); por escrito, com 1 foto do Império no protótipo, literal):** "gostei dos imperiose tudo das construções cidade, agora eu quero que você faça a opção de e se for em um deserto ? melhor e se for em um deserto de areia de ferro?" O Império está aprovado e vai para o programa (P57). Item P59: a escolha do terreno em volta, para todos os tipos de cidade: grama, deserto e deserto de areia de ferro, primeiro no protótipo.
+- **DIRIGÍVEIS DESTRUÍDOS (30/12/2026 12:39 (date); por escrito, com 1 foto da folha dos dirigíveis, literal):** "adorei isso, faz a versão deles toda destruida." A frota está aprovada. Item M67: a versão "Destruído" dos seis, caída no chão, com fogo e fumaça que ligam e desligam.
 - **0.6.80 PUBLICADA (30/12/2026 07:42):** montanhas e penhascos com altura (Relevo), água, lava e luz na caverna, cidade de até 10.000 casas. Na principal, para a próxima: dirigíveis que voam (M41).
 - **COSTEIRA BRANCA E AZUL APROVADA (30/12/2026 02:45 (date); por escrito, com 1 foto do protótipo, literal):** "gostei demais aprovo esse e os outros prototipos". Costeira, ilhas com escolhas e o estilo branco e azul entram no programa (P46, em obra). Falta mostrar a ele só o Império (P38).
 - **0.6.79 PUBLICADA (30/12/2026 01:36):** cavar cavernas com o mouse, muralha, praça e quem mora em cada casa, 40 máquinas a vapor, lembrança do andar de baixo, pincel que aparece sobre o chão.

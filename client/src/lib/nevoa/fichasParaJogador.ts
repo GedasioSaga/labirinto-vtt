@@ -4,7 +4,7 @@
  * (Fase 3 do plano de arrumação).
  */
 import type { CompanionMarks } from './tiposDaVista'
-import type { Light, MapData, RegionPoint, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, WatchAlert } from '../../types/map'
+import type { Light, MapData, Prop, RegionPoint, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, WatchAlert } from '../../types/map'
 import type { PastilhasDoToken } from '../condicoes/pastilhas'
 import { tokenAsSeenByPlayer } from '../tokenPublicName'
 import { isTokenPhotoData } from '../tokenPhoto'
@@ -84,8 +84,13 @@ export function asShadow(token: Token): Token {
   return { ...semAparencia, name: '', color: null, image: null, imageData: null }
 }
 
+/** De um objeto guardado na ficha, o que o desenho sabe pintar e as medidas. */
+const soODesenho = (objeto: Prop): Prop => ({ id: '', src: '', x: 0, y: 0, width: objeto.width, height: objeto.height, linkedMapPath: null, ...mobiliaParaJogador(objeto) })
+
 /** O que o recorte já decidiu sobre UMA ficha antes de montá-la (`tokenForPlayer`). */
 interface TokenCut {
+  /** O objeto no gancho do guindaste aparece a quem joga (`cargaVistaPorTodos`); ausente = não. */
+  cargaAVista?: boolean
   /** A ficha é de quem recebe o recorte (própria ou emprestada): a mochila vai. */
   isOwner: boolean
   /** O dono lê o nome de trabalho; o resto — a emprestada inclusive — lê o "Nome para os jogadores". */
@@ -162,7 +167,7 @@ interface TokenCut {
  * - `companion`: só a marca deste recorte (`cut.companion`, nome e cor de quem
  *   está na mesa); a gravada no mapa do mestre nunca.
  * - `fala`: o que o NPC diz agora (passo "Falar" da patrulha), só texto e no teto.
- * - `aBordo`: só na ficha do DONO e só `{ motorista, soNaAgua, leva }` (`cut.aBordo`) — a tela
+ * - `aBordo`: só na ficha do DONO e só `{ motorista, soNaAgua, movimento, leva }` (`cut.aBordo`) — a tela
  *   dele diz "No veículo · motorista" e oferece "Descer"; quem mais vai a bordo, só ao motorista do
  *   veículo de disco e só quem ele já vê (`leva`, `quemAndaComEla` em `regras/veiculo.ts`).
  * - `embarcavel`: só a marca deste recorte (`cut.embarcavel`) no veículo que ele
@@ -198,7 +203,11 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (token.imageData !== undefined) forPlayer.imageData = isTokenPhotoData(token.imageData) ? token.imageData : null
   if (token.rotation !== undefined) forPlayer.rotation = token.rotation
   // VEÍCULO COM CORPO (V3, 26/12/2026): só o que o desenho sabe pintar e as medidas; o id do objeto, o rótulo do mestre e o resto ficam.
-  if (token.corpo !== undefined) forPlayer.corpo = { objeto: { id: '', src: '', x: 0, y: 0, width: token.corpo.objeto.width, height: token.corpo.objeto.height, linkedMapPath: null, ...mobiliaParaJogador(token.corpo.objeto) } }
+  if (token.corpo !== undefined) {
+    const { objeto, carga } = token.corpo
+    // A CARGA DO GUINDASTE (30/12/2026): o mesmo recorte do casco, com o giro; a que o mestre esconde não vai.
+    forPlayer.corpo = { objeto: soODesenho(objeto), ...(carga === undefined || cut.cargaAVista !== true ? {} : { carga: { objeto: { ...soODesenho(carga.objeto), ...(carga.objeto.rotation === undefined ? {} : { rotation: carga.objeto.rotation }) }, giro: carga.giro } }) }
+  }
   if (parseHexColor(token.color) !== null) forPlayer.color = token.color
   // CONDIÇÕES NA FICHA (E4a): com ficha de personagem ligada, as pastilhas vêm dela (`cut.pastilhas`,
   // montadas pelo host com as do token juntas); sem, as do próprio token, como sempre.
@@ -239,7 +248,7 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   // FALA DO NPC (passo "Falar" da patrulha): vai junto com a ficha que ele vê,
   // só texto, no teto do balão. A macro que a produziu (`patrulha`) fica, e a causa da fala do guarda (`falaPor`) também.
   if (cut.calada !== true && typeof token.fala === 'string' && token.fala !== '') forPlayer.fala = token.fala.slice(0, FALA_MAX_LETRAS)
-  if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista, ...(cut.aBordo.soNaAgua === true ? { soNaAgua: true } : {}), ...(cut.aBordo.leva === undefined ? {} : { leva: cut.aBordo.leva }) }
+  if (cut.aBordo !== undefined) forPlayer.aBordo = { motorista: cut.aBordo.motorista, ...(cut.aBordo.soNaAgua === true ? { soNaAgua: true } : {}), ...(cut.aBordo.movimento === undefined ? {} : { movimento: { ...cut.aBordo.movimento } }), ...(cut.aBordo.leva === undefined ? {} : { leva: cut.aBordo.leva }) }
   if (cut.embarcavel === true) forPlayer.embarcavel = true
   if (cut.passoDoBarco !== undefined && cut.passoDoBarco > 0) forPlayer.passoDoBarco = cut.passoDoBarco
   if (cut.pino !== undefined) forPlayer.pino = cut.pino

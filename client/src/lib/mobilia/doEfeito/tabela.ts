@@ -34,6 +34,8 @@ export interface DoEfeito {
   readonly soNoAr?: true
   /** Só no giro: a peça vai e volta em linha reta, e andar ao contrário daria no mesmo. */
   readonly semSentido?: true
+  /** Só no giro: o nome de cada sentido, quando a peça não roda (a nuvem que passa). */
+  readonly sentidos?: readonly [direto: string, aoContrario: string]
 }
 
 export type EfeitosDaVersao = Readonly<Partial<Record<NomeDoEfeito, DoEfeito>>>
@@ -68,6 +70,14 @@ const MESA_ACESA: EfeitosDaVersao = { janela: vidroAceso('Vidros acesos', ponto(
 const LUMINARIA: EfeitosDaVersao = { janela: luz('Luminária', ponto(41, -14, 32, 30)) }
 const HOLOFOTE: EfeitosDaVersao = { giro: GIRA, janela: vidroAceso('Luz do holofote', ponto(0, 26, 24, 42, { noGiro: true })) }
 
+/** As bases no céu (30/12/2026): as janelas em volta, o clarão do lanternim, a água que brilha e a nuvem, que têm chave e barra próprias. */
+const noLanternim = (k: number): EfeitosDaVersao => ({ janela: vidroAceso('Janelas acesas', ponto(16.8 * k, 7 * k, 32 * k, 30), ponto(-16.8 * k, -7 * k, 32 * k, 30)) })
+const NO_DOMO: EfeitosDaVersao = { janela: vidroAceso('Janelas acesas', ponto(-18, -16, 66, 66)) }
+const LUZ_DO_POCO: DoEfeito = vidroAceso('Luz da torre', ponto(-38, 14, 44, 10), ponto(38, -14, 44, 10))
+const QUEDA: EfeitosDaVersao = { agua: { nome: 'Água', barra: 'Força da água', ilumina: true }, giro: { nome: 'Correnteza', semSentido: true } }
+const PASSA: EfeitosDaVersao = { nuvem: { nome: 'Nuvem' }, giro: { nome: 'Passa', sentidos: ['Para a direita', 'Para a esquerda'] } }
+const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: true } }
+
 /** Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. */
 const HELICES: DoEfeito = { nome: 'Hélices', barra: 'Velocidade das hélices' }
 const TREMULA: DoEfeito = { nome: 'Bandeira tremula', barra: 'Força do vento' }
@@ -77,7 +87,7 @@ const quemVoa = (efeitos: EfeitosDaVersao): Readonly<Record<string, EfeitosDaVer
   const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
   return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA } }
 }
-const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Lanternas', pontos })
+const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => luz('Lanternas', ...pontos)
 
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------
@@ -123,4 +133,12 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   planadorAVapor: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(78, 0, 18, 22)) }),
   heliceDeAeronave: { girando: GIRO_SO },
   motorDeAeronave: { ligado: GIRA_E_SOLTA_VAPOR, gasto: GIRA_E_SOLTA_VAPOR, avariado: FUMACA_SO },
+  // ---------- as bases no céu ----------
+  cupulaDeCobre: { media: noLanternim(1), pequena: noLanternim(0.6), grande: noLanternim(1.5), gasta: noLanternim(1) },
+  predioRedondo: { baixo: NO_DOMO, comTorre: { janela: vidroAceso('Janelas acesas', ponto(32, 13.4, 34, 60), ponto(-32, -13.4, 34, 60)) }, gasto: NO_DOMO },
+  campanario: { comSino: { giro: { nome: 'O sino toca', barra: 'Rapidez', semSentido: true }, janela: LUZ_DO_POCO }, gasto: { janela: LUZ_DO_POCO } },
+  turbinaDeSustentacao: { aberta: GIRO_SO, comGrade: GIRO_SO },
+  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
+  nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
+  passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
 }

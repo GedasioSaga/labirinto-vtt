@@ -1,5 +1,5 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
-import { CORRIDOR_DISCARDED_TEXT } from '../../../components/labels'
+import { CORRIDOR_DISCARDED_TEXT, FORMA_LIVRE_DESCARTADA_TEXT } from '../../../components/labels'
 import type { PapelDesenhado } from '../../../documentos/noMapa'
 import { corridorDraftOnShapeChange } from '../../../lib/floorTool'
 import { findBoxCornerHandleAt } from '../../../lib/handleHitArea'
@@ -257,7 +257,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   // ou some COM aviso se tinha um ponto só. A regra é pura e testada em
   // `corridorDraftOnShapeChange`.
   const unsubscribeFloorShape = useMapStore.subscribe((state) => state.floorShapeKind, (_forma, formaAnterior) => {
-    const decisao = corridorDraftOnShapeChange(ctx.gesto.corridorDraftPoints)
+    const decisao = corridorDraftOnShapeChange(ctx.gesto.corridorDraftPoints, formaAnterior)
     if (decisao === 'finalizar') {
       ctx.finishCorridor(formaAnterior)
       return
@@ -265,7 +265,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     if (decisao === 'descartar') {
       ctx.gesto.corridorDraftPoints = []
       ctx.draftGraphics.clear()
-      useToastStore.getState().push('info', CORRIDOR_DISCARDED_TEXT)
+      useToastStore.getState().push('info', formaAnterior === 'livre' ? FORMA_LIVRE_DESCARTADA_TEXT : CORRIDOR_DISCARDED_TEXT)
     }
   })
 

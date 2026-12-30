@@ -9,6 +9,7 @@ import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, frenteDaPeca, resolverCanhao, type CanhaoResolvido } from '../../regras/canhao'
 import { paredesDoTiro } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
+import { acharCanhao, naveDoCanhao } from '../../regras/veiculo/canhoesDeBordo'
 import type { Bounds } from '../../pixi/world'
 import type { MapData, Prop } from '../../types/map'
 import type { CanhaoDaPagina, RecadoDoCanhao } from '../conexao/canhaoNaConexao'
@@ -81,24 +82,27 @@ export function CanhaoDaJogadora({ map, grid, minhasFichas, canhao, connection, 
   const coice = naMao?.coice
   const abre = naMao?.vista
   const atravessa = naMao?.atravessa
+  const altura = naMao?.altura ?? 0
+  // O alcance já chega com a altura somada.
   const resolvido = useMemo<CanhaoResolvido | null>(
-    () => (modelo === undefined ? null : resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance, efeitos: { som, coice, vista: abre }, paraNaParede: atravessa === true ? false : undefined })),
-    [modelo, alcance, som, coice, abre, atravessa],
+    () => (modelo === undefined ? null : { ...resolverCanhao({ modelo, lado: 'grupo', quem: 'todos', alcance, efeitos: { som, coice, vista: abre }, paraNaParede: atravessa === true ? false : undefined }), altura }),
+    [modelo, alcance, som, coice, abre, atravessa, altura],
   )
   const recado = useRecado(canhao?.aviso)
   const encostado = useMemo(() => (map === null ? null : canhaoEncostado(map, minhasFichas)), [map, minhasFichas])
 
   const lerPeca = (id: string): PecaNaMao | null => {
-    const p = map?.props.find((x) => x.id === id)
+    const p = map === null ? undefined : acharCanhao(map, id)
     if (map === null || p === undefined || resolvido === null) return null
     return { canhao: resolvido, origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(map, p) }
   }
-  const pega = naMao === undefined ? undefined : map?.props.find((x) => x.id === naMao.peca)
+  const pega = naMao === undefined || map === null ? undefined : acharCanhao(map, naMao.peca)
+  const aBordo = map !== null && naMao !== undefined && naveDoCanhao(map, naMao.peca) !== null
   useFichasAtingidas(canhao?.aviso, map, grid, pega === undefined ? null : bocaDoCanhao(pega))
   /** O que tem de aparecer inteiro com o alcance: a peça e a ficha dela que está nela. */
   const junto = map === null || pega === undefined ? [] : [
     caixaDaPeca(pega, bocaNoDesenho(pega, tresQuartosAtivo(pega, map.vistaDosMoveis))),
-    ...map.tokens.filter((t) => minhasFichas.includes(t.id) && encostadaNoCanhao(pega, t, map)).map((t) => caixaDaFicha(t, grid)),
+    ...map.tokens.filter((t) => minhasFichas.includes(t.id) && (aBordo || encostadaNoCanhao(pega, t, map))).map((t) => caixaDaFicha(t, grid)),
   ]
   useVistaDoCanhao({
     peca: pega?.id ?? null, mapId: map?.id ?? null, canhao: resolvido, origem: pega === undefined ? null : bocaDoCanhao(pega),

@@ -4,6 +4,7 @@ import { axialToPixel, hexCorners, pixelToAxial, snapToHexGrid } from './hexGrid
 import type { SnapTargetKind } from './grid'
 import { tocaNoPino, type PinosNoToque } from '../lib/marcadorDeContinente'
 import { pontoNoCorpo, temCorpo } from '../regras/veiculo/corpo'
+import { fichasNoAr, ordemNoAr } from '../regras/veiculo/noAr'
 
 /**
  * Gruda x/y no VÉRTICE (canto) da célula quadrada mais próxima — arredonda
@@ -85,25 +86,27 @@ export function snapPointForTarget(target: SnapTargetKind, gridShape: GridShape,
  * A ficha sob `point`, a de cima primeiro. `pinos`: MAPA DE CONTINENTE — a
  * ficha desenhada como pino responde na área do pino inteiro (cabeça acima do
  * ponto e nome embaixo, `lib/marcadorDeContinente.ts`), não no disco.
+ *
+ * NO AR (30/12/2026): o que voa é desenhado por cima de tudo, então responde antes do que está no chão embaixo dele, na ordem do desenho
+ * (`ordemNoAr`): o casco mais alto primeiro, e quem vai nele antes dele.
  */
 export function findTokenAt(tokens: Token[], point: Point, gridSize: number, pinos?: PinosNoToque): Token | null {
-  const baseRadius = gridSize / 2
+  const mapa = { tokens, grid: gridSize }
+  const toca = (token: Token): boolean => {
+    if (pinos !== undefined && pinos.ids.has(token.id)) return tocaNoPino(token, point, pinos.cameraScale)
+    if (temCorpo(token)) return pontoNoCorpo(token, gridSize, point)
+    return Math.hypot(point.x - token.x, point.y - token.y) <= (gridSize / 2) * token.size
+  }
+  const noAr = fichasNoAr(mapa)
+  if (noAr.size > 0) {
+    // De trás para a frente antes de ordenar: na mesma altura, o último da lista é o de cima.
+    const voando = tokens.filter((t) => noAr.has(t.id)).reverse()
+    voando.sort((a, b) => ordemNoAr(mapa, b) - ordemNoAr(mapa, a))
+    const deCima = voando.find(toca)
+    if (deCima !== undefined) return deCima
+  }
   for (let i = tokens.length - 1; i >= 0; i -= 1) {
-    const token = tokens[i]
-    if (pinos !== undefined && pinos.ids.has(token.id)) {
-      if (tocaNoPino(token, point, pinos.cameraScale)) return token
-      continue
-    }
-    if (temCorpo(token)) {
-      if (pontoNoCorpo(token, gridSize, point)) return token
-      continue
-    }
-    const hitRadius = baseRadius * token.size
-    const dx = point.x - token.x
-    const dy = point.y - token.y
-    if (Math.hypot(dx, dy) <= hitRadius) {
-      return token
-    }
+    if (!noAr.has(tokens[i].id) && toca(tokens[i])) return tokens[i]
   }
   return null
 }

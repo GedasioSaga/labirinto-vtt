@@ -10,7 +10,7 @@ import { ehPintura, varianteDaPintura } from '../../lib/mobilia/pintura'
 import { formaDoMoinho } from '../../lib/mobilia/cataVento'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { ehDirigivel, varianteDoDirigivel } from '../../lib/mobilia/dirigivel'
-import { ehDoCeu } from '../../lib/mobilia/doMovelDaArteNova/ids'
+import { temQuatroCores } from '../../lib/mobilia/doMovelDaArteNova/ids'
 import { desenhoApagado } from '../../lib/mobilia/efeitosDaPeca'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../../lib/stairCurve'
@@ -136,7 +136,7 @@ export function materiaisDoMovel(prop: MovelParaImagem, tipo: DesenhoDoMovel['ti
       ? [normalizarCorDoMovel(prop.mobiliaCor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoCobertor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoTravesseiro)]
       : [
           normalizarCorDoMovel(prop.mobiliaCor), normalizarCorDoMovel(prop.mobiliaCorDaLinha),
-          ...(ehDoCeu(tipo) ? [normalizarCorDeTecido(tipo, prop.mobiliaCorDoCobertor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoTravesseiro)] : []),
+          ...(temQuatroCores(tipo) ? [normalizarCorDeTecido(tipo, prop.mobiliaCorDoCobertor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoTravesseiro)] : []),
         ]
   return LUGARES_DE_MATERIAL[tipo].map((lugar, i) => materialMaisPerto(cores[i], lugar))
 }

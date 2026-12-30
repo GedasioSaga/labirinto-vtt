@@ -9,16 +9,18 @@ import { gastarBala, quantasBalas } from '../../lib/canhao/municaoNaMochila'
 import { distanciaAoObjeto } from '../../lib/itemNoMapa'
 import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { bocaDoCanhao, bocaNoDesenho, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, marcaDoCanhao, mirar, resolverCanhao, soltarTiro, ultimaQuedaDoTiro, type RecusaDaMira } from '../../regras/canhao'
+import { bocaDoCanhao, bocaNoDesenho, canhaoDaPeca, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, marcaDoCanhao, mirar, soltarTiro, ultimaQuedaDoTiro, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
 import { paredesDoTiro, quedasNoMapa } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao, FOLGA_DE_QUEM_SEGURA_CASAS, podePegar } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
+import { passengerIdsOf, vehicleCarrying } from '../../lib/vehicle'
+import { acharCanhao, livreDoLado, naveDoCanhao } from '../../regras/veiculo/canhoesDeBordo'
 import type { MapData, Prop, Token } from '../../types/map'
 import { tiroParaJogadora, tremorParaJogadora, type AcoesDoCanhao, type DecisaoDoTiro, type TiroDoMestre } from '../canhaoNoHost'
 import type { PlayerMemory } from '../memoriaNoHost'
 import type { HostMessage } from '../protocol'
-import type { CanhaoPlayerMessage, PorqueLargou, RecusaDoCanhao, TremorNoFio } from '../protocoloDoCanhao'
+import { ladoPedido, type CanhaoPlayerMessage, type PorqueLargou, type RecusaDoCanhao, type TremorNoFio } from '../protocoloDoCanhao'
 import type { ApagavelPorChave } from '../registroDeEstado'
 import { type HostMapSource, type HostScene, type HostWorld, tableSceneKey, toWorld } from './mundoDaSessao'
 import type { HostSessionOptions } from './opcoesDaSessao'
@@ -47,6 +49,9 @@ import { inAnyRing } from './utilidadesDaSessao'
  * quantas ELA tem.
  *
  * NA BATALHA, só na vez dela, e o tiro gasta a ação (`TiroNaVez`): quem sabe a regra é a store da batalha.
+ *
+ * OS CANHÕES DE BORDO (30/12/2026, `regras/veiculo/canhoesDeBordo.ts`): quem está a bordo pede um LADO, e o mestre dá o 1º livre. Vale estar a
+ * bordo, não a distância: o casco anda e gira com ela no canhão. A nave que a tela dela não mostra responde `indisponivel`.
  *
  * ONDE A BALA PARA (28/12/2026): só em parede que está na tela de quem olha (`mapaDaBalaPara`). A bala do mestre para na que
  * pelo menos uma jogadora da cena conhece, e cada tela a vê parar pelas paredes que ELA tem (`tiroDeCanhao`).
@@ -151,7 +156,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
   /** Quando este canhão pode atirar de novo, com a recarga que a ficha dele tem agora. */
   function prontoEm(peca: Prop): number {
     const ultimo = disparos.get(peca.id)
-    return ultimo === undefined || !canhaoLigado(peca) ? 0 : ultimo.em + esperaDoCanhao(resolverCanhao(peca.canhao), ultimo.ultimaQueda) * 1000
+    return ultimo === undefined || !canhaoLigado(peca) ? 0 : ultimo.em + esperaDoCanhao(canhaoDaPeca(peca), ultimo.ultimaQueda) * 1000
   }
 
   const avisar = () => ctx.acoes()?.mudouQuemUsa([...maos].map(([playerId, m]) => ({ peca: m.peca, playerId, nome: ctx.nomeDe(playerId) })))
@@ -168,6 +173,17 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
 
   /** O mapa em que a mão dela alcança: a parede que a tela dela não mostra não fica entre ela e o canhão que ela vê. */
   const mapaDaMao = (playerId: string, map: MapData, ficha: Token): MapData => ctx.chaoDeQuemChega(playerId, map, ficha).mapa
+
+  /** A nave deste canhão está na tela dela? */
+  const naveNaTela = (playerId: string, mapId: string, nave: Token): boolean => {
+    const tela = ctx.telaDoJogador.get(playerId)
+    return tela?.id === mapId && tela.tokens.some((t) => t.id === nave.id)
+  }
+  /** O canhão está na tela dela: a peça, pelo mapa que ela tem; o de bordo, pela nave. */
+  function canhaoNaTelaDela(playerId: string, map: MapData, peca: Prop): boolean {
+    const nave = naveDoCanhao(map, peca.id)
+    return nave === null ? ctx.objetoNaTela(playerId, map.id)(peca) : naveNaTela(playerId, map.id, nave)
+  }
 
   /** Os nomes que a tela dela mostra agora, entre estas fichas. O vulto sem nome não conta. */
   function naTelaDela(playerId: string, mapId: string, ids: ReadonlySet<string>): Token[] {
@@ -189,12 +205,12 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
    */
   function naMao(peca: Prop, ficha: Token): { readonly msg: HostMessage; readonly sabe: string } | null {
     if (!canhaoLigado(peca)) return null
-    const c = resolverCanhao(peca.canhao)
+    const c = canhaoDaPeca(peca)
     const municao = c.municao === null ? undefined : { nome: c.municao, tem: quantasBalas(carriedItemsOf(ficha), c.municao) }
     const esperaS = Math.max(0, prontoEm(peca) - ctx.now()) / 1000
     return {
-      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som', 'coice', 'vista']), ...(c.paraNaParede ? {} : { atravessa: true }) },
-      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som, c.efeitos.coice, c.efeitos.vista, c.paraNaParede]),
+      msg: { type: 'canhao.naMao', peca: peca.id, modelo: c.modelo, alcance: c.max, esperaS, ...(municao === undefined ? {} : { municao }), ...efeitosMudados(c.efeitos, ['som', 'coice', 'vista']), ...(c.paraNaParede ? {} : { atravessa: true }), ...(c.altura > 0 ? { altura: c.altura } : {}) },
+      sabe: JSON.stringify([c.modelo, c.max, c.recarga, municao, c.efeitos.som, c.efeitos.coice, c.efeitos.vista, c.paraNaParede, c.altura]),
     }
   }
 
@@ -205,8 +221,12 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     if (scene.sceneId !== null && mao.sceneId !== null && scene.sceneId !== mao.sceneId) return 'cena'
     const ficha = minhasFichas(playerId, scene.map).find((t) => t.id === mao.tokenId)
     if (ficha === undefined) return 'cena'
-    const peca = scene.map.props.find((p) => p.id === mao.peca)
+    const peca = acharCanhao(scene.map, mao.peca)
     if (peca === undefined) return 'mudou'
+    const marca = marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map))
+    const pelaMarca = marca === 'todos' ? null : marca === 'mestre' ? 'soMestre' : 'mudou'
+    const nave = naveDoCanhao(scene.map, peca.id)
+    if (nave !== null) return !passengerIdsOf(scene.map, nave.id).includes(ficha.id) ? 'andou' : naveNaTela(playerId, scene.map.id, nave) ? pelaMarca : 'mudou'
     // Antes do "mudou": quem desce a escada também deixa de ver o canhão, e o que ela fez foi andar.
     if (pisoDe(ficha) !== pisoDe(peca) || !encostadaNoCanhao(peca, ficha, mapaDaMao(playerId, scene.map, ficha), FOLGA_DE_QUEM_SEGURA_CASAS)) {
       if (ficha.x !== mao.ficha.x || ficha.y !== mao.ficha.y || pisoDe(ficha) !== pisoDe(mao.ficha)) return 'andou'
@@ -215,35 +235,45 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       // Nenhum dos dois andou: a porta entre eles fechou.
       return parado ? 'mudou' : 'moveu'
     }
-    if (!ctx.objetoNaTela(playerId, scene.map.id)(peca)) return 'mudou'
-    const marca = marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map))
-    return marca === 'todos' ? null : marca === 'mestre' ? 'soMestre' : 'mudou'
+    return ctx.objetoNaTela(playerId, scene.map.id)(peca) ? pelaMarca : 'mudou'
   }
 
-  function pegar(clientId: string, playerId: string, propId: string, world: HostWorld): HostResult {
-    const recusar = (porque: RecusaDoCanhao) => ctx.reply(clientId, { type: 'canhao.nao', peca: propId, porque })
+  /** O canhão que ela pediu: a peça pelo id ou, a bordo, o 1º livre do lado. Todos com gente, o do meio: a resposta é "outra pessoa está usando". */
+  function canhaoPedido(playerId: string, pedido: string, map: MapData, comGente: (peca: string) => boolean): Prop | undefined {
+    const lado = ladoPedido(pedido)
+    if (lado === null) return acharCanhao(map, pedido)
+    const nave = minhasFichas(playerId, map).map((t) => vehicleCarrying(map, t.id)).find((v) => v !== null)
+    if (nave === null || nave === undefined) return undefined
+    return livreDoLado(nave, map.grid, lado, comGente) ?? livreDoLado(nave, map.grid, lado, () => false) ?? undefined
+  }
+
+  function pegar(clientId: string, playerId: string, pedido: string, world: HostWorld): HostResult {
+    const recusar = (porque: RecusaDoCanhao) => ctx.reply(clientId, { type: 'canhao.nao', peca: pedido, porque })
     const acoes = ctx.acoes()
     const scene = ctx.sceneFor(playerId, world)
-    const peca = scene?.map.props.find((p) => p.id === propId)
-    if (acoes === undefined || scene === null || peca === undefined || !ctx.objetoNaTela(playerId, scene.map.id)(peca)) return recusar('indisponivel')
+    const comGente = (id: string): boolean => acoes?.mestreEstaCom(id) === true || [...maos].some(([outra, m]) => outra !== playerId && m.peca === id)
+    const peca = scene === null ? undefined : canhaoPedido(playerId, pedido, scene.map, comGente)
+    if (acoes === undefined || scene === null || peca === undefined || !canhaoNaTelaDela(playerId, scene.map, peca)) return recusar('indisponivel')
     const marca = marcaDoCanhao(peca, trancadosPeloPuzzle(scene.map))
     if (marca === undefined || !canhaoLigado(peca)) return recusar('indisponivel')
     if (marca === 'mestre') return recusar('soMestre')
+    const nave = naveDoCanhao(scene.map, peca.id)
+    const aBordo = nave === null ? [] : passengerIdsOf(scene.map, nave.id)
     const perto = minhasFichas(playerId, scene.map)
-      .filter((t) => pisoDe(t) === pisoDe(peca) && podePegar(peca, t, mapaDaMao(playerId, scene.map, t)) === null)
+      .filter((t) => (nave !== null ? aBordo.includes(t.id) : pisoDe(t) === pisoDe(peca) && podePegar(peca, t, mapaDaMao(playerId, scene.map, t)) === null))
       .sort((a, b) => distanciaAoObjeto(peca, a) - distanciaAoObjeto(peca, b))
     const ficha = perto.find((t) => !estaCongelada(t))
     if (perto.length === 0) return recusar('longe')
     if (ficha === undefined) return recusar('congelada')
     if (marca === 'trancado') return recusar('trancado')
     if (ctx.inPausedScene(scene)) return recusar('pausa')
-    if (acoes.mestreEstaCom(propId) || [...maos].some(([outra, m]) => outra !== playerId && m.peca === propId)) return recusar('emUso')
+    if (comGente(peca.id)) return recusar('emUso')
     const dela = naMao(peca, ficha)
     if (dela === null) return recusar('indisponivel')
     const agora = ctx.now()
     maos.set(playerId, {
-      peca: propId, mapId: scene.map.id, sceneId: scene.sceneId, tokenId: ficha.id, ficha, noChao: peca,
-      firmando: { desde: agora, de: 0 }, pronta: agora + resolverCanhao(peca.canhao).entrada * 1000, sabe: dela.sabe,
+      peca: peca.id, mapId: scene.map.id, sceneId: scene.sceneId, tokenId: ficha.id, ficha, noChao: peca,
+      firmando: { desde: agora, de: 0 }, pronta: agora + canhaoDaPeca(peca).entrada * 1000, sabe: dela.sabe,
     })
     avisar()
     return ctx.reply(clientId, dela.msg)
@@ -262,7 +292,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       return ctx.reply(clientId, { type: 'canhao.largou', peca: msg.propId, porque })
     }
     const scene = ctx.sceneFor(playerId, world)
-    const peca = scene?.map.props.find((p) => p.id === mao.peca)
+    const peca = scene === null ? undefined : acharCanhao(scene.map, mao.peca)
     const ficha = scene?.map.tokens.find((t) => t.id === mao.tokenId)
     if (scene === null || peca === undefined || ficha === undefined || !canhaoLigado(peca)) return recusar('indisponivel')
     if (ctx.inPausedScene(scene)) return recusar('pausa')
@@ -273,7 +303,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
     const pronto = Math.max(mao.pronta, prontoEm(peca))
     if (agora + FOLGA_DO_RELOGIO_MS < pronto) return recusar('recarga', pronto - agora)
     const { map } = scene
-    const canhao = resolverCanhao(peca.canhao)
+    const canhao = canhaoDaPeca(peca)
     const origem = bocaDoCanhao(peca)
     const mira = mirar(canhao, origem, frenteDaPeca(peca), { x: msg.x, y: msg.y }, map.grid)
     if (mira.recusa !== null) return recusar(PORQUE_DA_MIRA[mira.recusa])
@@ -335,7 +365,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
         continue
       }
       const map = ctx.sceneFor(playerId, world)?.map
-      const peca = map?.props.find((p) => p.id === mao.peca)
+      const peca = map === undefined ? undefined : acharCanhao(map, mao.peca)
       const ficha = map?.tokens.find((t) => t.id === mao.tokenId)
       if (ficha !== undefined) mao.ficha = ficha
       if (peca !== undefined) mao.noChao = peca
@@ -383,19 +413,22 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
         const memoria = ctx.existingMemory(playerId, scene.map)
         if (memoria === undefined) continue
         const fichas = minhasFichas(playerId, scene.map)
-        const peca = scene.map.props.find((p) => p.id === tiro.peca)
+        const peca = acharCanhao(scene.map, tiro.peca)
+        const nave = naveDoCanhao(scene.map, tiro.peca)
         const pisoDela = pisoDoJogador(scene.map, playerId, ctx.ownership)
         // A bala cai no andar do canhão. Quem está noutro andar vê o mesmo x e y do andar DELA: nada disto está à vista.
         const noAndarDela = peca === undefined || pisoDe(peca) === pisoDela
         const naLuz = (p: { x: number; y: number }) => noAndarDela && inAnyRing(memoria.vision, p) && !inAnyRing(memoria.covered, p)
         const temOCanhao =
-          peca !== undefined &&
-          !escondidoDela(scene.map, pisoDela, {
-            salasDescobertas: memoria.secretRooms,
-            reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals),
-          }).objeto(peca)
+          nave !== null
+            ? naveNaTela(playerId, scene.map.id, nave)
+            : peca !== undefined &&
+              !escondidoDela(scene.map, pisoDela, {
+                salasDescobertas: memoria.secretRooms,
+                reveladoAEla: zonaAbertaA(playerId, ctx.secretReveals),
+              }).objeto(peca)
         // Parar no vazio, ou seguir por uma parede que ela conhece, contaria o que outra tela mostra: as quedas dela saem das paredes dela.
-        const dela = !noAndarDela || peca?.canhao === undefined ? tiro : { ...tiro, quedas: quedasNoMapa(resolverCanhao(peca.canhao), tiro, mapaDaBalaPara(scene.map, pisoDela, [playerId]), peca) }
+        const dela = !noAndarDela || peca === undefined || !canhaoLigado(peca) ? tiro : { ...tiro, quedas: quedasNoMapa(canhaoDaPeca(peca), tiro, mapaDaBalaPara(scene.map, pisoDela, [playerId]), peca) }
         const corte = tiroParaJogadora(dela, naLuz, fichas, scene.map.grid, temOCanhao, tiro.atiradora === playerId)
         if (corte !== null) {
           outbound.push({ clientId, msg: { type: 'canhao.tiro', tiro: corte } })

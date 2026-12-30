@@ -58,6 +58,9 @@ export interface LuzDoObjeto {
   soNasVersoes?: readonly string[]
 }
 
+const LANTERNAS_DO_CASCO: LuzDoObjeto = { alcanceEmCasas: 4, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true }
+const LANTERNAS_DO_PEQUENO: LuzDoObjeto = { ...LANTERNAS_DO_CASCO, alcanceEmCasas: 3 }
+
 /**
  * Os objetos que são fonte de luz, cada um com o seu alcance e o seu tom.
  * Objeto fora desta tabela não ilumina. Os alcances seguem os da ferramenta
@@ -211,9 +214,22 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   paraRaios: { alcanceEmCasas: 1.5, cor: 0xd8ecff, forca: 0.5, fumacaEBrasas: false, soNasVersoes: ['comGlobo'] },
   holofoteGiratorio: { alcanceEmCasas: 7, cor: 0xfff0d0, forca: 0.4, fumacaEBrasas: false, semTremer: true, facho: { fachos: 1, abertura: 0.5, voltaEmSegundos: 10, forca: 0.75 } },
   bancadaDeInventor: { alcanceEmCasas: 2, cor: 0xffe8bc, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  // As bases no céu (30/12/2026): as janelas em volta e a água que brilha, no azul claro dela.
+  cupulaDeCobre: { alcanceEmCasas: 2, cor: 0xffe4b0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  predioRedondo: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
+  campanario: { alcanceEmCasas: 1.5, cor: 0xffe4b0, forca: 0.55, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comSino', 'gasto'] },
+  cascataDoCeu: { alcanceEmCasas: 1.5, cor: 0xc8ecff, forca: 0.65, fumacaEBrasas: false, semTremer: true },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },
+  // Os que voam (30/12/2026): as lanternas do casco, no tom da de latão. A chave e a força são as do efeito "Lanternas"; andando, a luz vai presa
+  // à ficha (`luzDoVeiculo.ts`).
+  dirigivelDeGomos: LANTERNAS_DO_CASCO,
+  dirigivelDeCarga: LANTERNAS_DO_CASCO,
+  dirigivelDeGuerra: LANTERNAS_DO_CASCO,
+  dirigivelPequeno: LANTERNAS_DO_PEQUENO,
+  balaoDeCesto: LANTERNAS_DO_PEQUENO,
+  planadorAVapor: LANTERNAS_DO_PEQUENO,
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */

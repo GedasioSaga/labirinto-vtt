@@ -324,6 +324,10 @@ const FLOOR_SHAPE_GROUP: ToolVariantGroup = {
     { id: 'rect', label: 'Retângulo', value: 'rect', description: 'Arraste de um canto ao outro. Shift faz quadrado.' },
     { id: 'ellipse', label: 'Elipse', value: 'ellipse', description: 'Arraste do centro para fora. Shift faz círculo.' },
     { id: 'polygon', label: 'Polígono regular', value: 'polygon', description: 'Arraste do centro até um vértice.' },
+    // BASES NO CÉU (30/12/2026): as formas que a plataforma pedia, e que servem a qualquer Chão.
+    { id: 'emL', label: 'Em L', value: 'emL', description: 'Arraste de um canto ao outro: o canto do L fica onde você apertou.' },
+    { id: 'anel', label: 'Em anel', value: 'anel', description: 'Arraste do centro para fora. Shift faz o anel redondo.' },
+    { id: 'livre', label: 'Livre', value: 'livre', description: 'Clique canto a canto; duplo clique ou Enter fecha.' },
     { id: 'corridor', label: 'Corredor', value: 'corridor', description: 'Clique ponto a ponto; duplo clique ou Enter termina.' },
     {
       id: 'blocos',

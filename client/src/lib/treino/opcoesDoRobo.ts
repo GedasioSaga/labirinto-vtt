@@ -117,6 +117,13 @@ export interface OpcoesDoRobo {
   /** O valor da opção `canhao`: o dano de um tiro de cada lado (`canhoesDaCena`). Ausente = sem canhão na cena. */
   readonly canhoes?: CanhoesDaLuta
   /**
+   * A QUEDA DO VEÍCULO (30/12/2026): ligada, com um veículo no ar na cena aberta e o dano da queda ligado nele, todos começam a luta tendo
+   * caído uma vez (`quedaNaLuta.ts`). Sem dano no pedido, nada muda.
+   */
+  readonly quedaDoVeiculo: boolean
+  /** O valor da opção `quedaDoVeiculo`: o que a queda tira na cena aberta (`danoDaQuedaNaCena`). Ausente ou 0 = ninguém caiu. */
+  readonly danoDaQueda?: number
+  /**
    * Bloco 18 ("Para o bloco 18: o robô parado no mapa", do balanceador): DÁ A VOLTA. Com o mapa, o robô anda para a casa
    * que fica mais perto do alvo na conta do xadrez; quando nenhuma fica (as do meio ocupadas, a ficha caída inclusive, que
    * segue na casa dela como na Arena), ele passava a vez parado, e a luta empatava no teto (o Bastião contra 6 Presas
@@ -169,10 +176,10 @@ export const ESTRATEGIAS_NO_MENU: readonly { readonly estrategia: EstrategiaDoRo
 ]
 
 /** As chaves liga/desliga do menu (todas as opções menos a estratégia, que é o seletor). */
-export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu' | 'canhoes'>
+export type ChaveDoMenu = Exclude<keyof OpcoesDoRobo, 'estrategia' | 'danoDoCeu' | 'canhoes' | 'danoDaQueda'>
 
 /** Exatamente o robô de hoje (tudo o que ele já fazia, ligado): o site, a Arena e a aba das 100 lutas usam este. */
-export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, canhao: false, contornar: false, queda: true, escudoAcimaDoMaximo: true, estrategia: 'simples' }
+export const OPCOES_DE_HOJE: OpcoesDoRobo = { cura: true, apoio: true, concentrar: true, passivas: true, marca: true, formas: true, invocacao: false, companions: false, condicoesDoMestre: false, reacoes: false, contraAtaque: false, consumiveis: false, imbuir: false, custoPerguntado: false, variosAlvos: false, trocarAlvo: false, reviver: false, armaMontada: false, mapa: false, pisaNaArmadilha: false, chuvaDeFogo: false, canhao: false, quedaDoVeiculo: false, contornar: false, queda: true, escudoAcimaDoMaximo: true, estrategia: 'simples' }
 
 /**
  * O balanceador e as 100 lutas da Arena (L2): o robô de hoje mais a invocação e as condições do mestre (estas só valem
@@ -208,6 +215,8 @@ export const OPCOES_DO_BALANCEADOR: OpcoesDoRobo = {
   chuvaDeFogo: true,
   // 25/12: o canhão ligado na cena aberta, só aqui.
   canhao: true,
+  // 30/12: a queda do veículo que está no ar na cena aberta, só aqui.
+  quedaDoVeiculo: true,
   // Bloco 18: o robô que não acha casa mais perto dá a volta nas ocupadas (o robô parado no mapa), só aqui.
   contornar: true,
   // B9 (01/12): a Esperta é o padrão da tela (PLANO §3.1); o site, o duelo, a luta v4 e as 100 lutas da Arena seguem Simples.
@@ -253,6 +262,7 @@ export const OPCOES_NO_MENU: readonly OpcaoNoMenu[] = [
   // Mecânica 7 (15/12): a chuva de fogo da cena aberta.
   { chave: 'chuvaDeFogo', rotulo: 'Chuva de fogo', frase: 'com o "Dano a céu aberto" ligado na cena aberta, todo mundo perde esse dano no começo da vez (a arena não tem teto)' },
   { chave: 'canhao', rotulo: 'Canhão', frase: 'com um canhão ligado na cena aberta, cada lado atira com o dele uma vez por rodada, quando o tiro tira mais que o golpe (gasta a ação simples)' },
+  { chave: 'quedaDoVeiculo', rotulo: 'Queda do dirigível', frase: 'com um veículo no ar na cena aberta e o dano da queda ligado nele, todo mundo começa a luta tendo caído uma vez' },
   { chave: 'contornar', rotulo: 'Dá a volta', frase: 'com o mapa, quando quem está no caminho (o caído também) tapa as casas mais perto do alvo, anda dando a volta em vez de passar a vez' },
   { chave: 'queda', rotulo: 'De pé na queda', frase: 'quem chega a 0 de vida com a técnica aberta a ativa e paga as condições de cada turno para ficar de pé; desligada, cai' },
   // R1 (bloco 15): a leitura do Escudo da B10f (a), atrás de opção para o guarda antigo voltar a passar desligado.

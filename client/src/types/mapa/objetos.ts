@@ -580,7 +580,7 @@ export interface DetectorDoObjeto {
   soMetal?: true
 }
 
-export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela' | 'bandeira' | 'balanco'
+export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela' | 'bandeira' | 'balanco' | 'agua' | 'nuvem'
 
 /** O que o mestre mudou num efeito da máquina. Campo ausente = como nasce. */
 export interface EfeitoDaPeca {

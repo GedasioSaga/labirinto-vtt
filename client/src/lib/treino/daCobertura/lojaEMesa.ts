@@ -206,7 +206,8 @@ export const COBERTURA_DAS_ACOES_DA_LOJA = {
   desfazer: pula('desfazer: a luta de teste não volta atrás'),
   agir: SEMPRE,
   reagir: SEMPRE,
-  darDano: pula(DO_MESTRE),
+  /** 30/12: o dano da queda do veículo no ar da cena aberta, em todos, antes da 1ª vez (`quedaNaLuta.ts`). */
+  darDano: pelaOpcao('quedaDoVeiculo'),
   darAcoesExtras: pula(DO_MESTRE),
   escolherArmas: pula('escolher as armas da luta: o robô usa as equipadas'),
   zerarCarga: pula(DO_MESTRE),

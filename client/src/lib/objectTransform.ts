@@ -1,7 +1,7 @@
 import type { Drawing, DrawingPoint, Token, Prop } from '../types/map'
 import type { Point } from '../pixi/world'
 import { rotatePointAround, rotationTrig } from './roomRotation'
-import { meiaCaixaDoCorpo, temCorpo } from '../regras/veiculo/corpo'
+import { meiaCaixaDoCorpo, objetoNoLugar, temCorpo } from '../regras/veiculo/corpo'
 
 /**
  * Agente B3 — dossiê `docs/DOSSIE-FEEDBACK-F4.md`, seção "bug3 mover e
@@ -294,6 +294,19 @@ export function propCorners(prop: Prop): [Point, Point, Point, Point] {
   return [pointFromPropAxis(prop, a), pointFromPropAxis(prop, b), pointFromPropAxis(prop, c), pointFromPropAxis(prop, d)]
 }
 
+/**
+ * Onde ficam as alças de canto da ficha e a medida que as separa: nos cantos do CORPO girado, para o veículo que nasceu de um objeto, como no
+ * objeto parado; na caixa do disco, para as outras. A caixa em pé (`tokenBoundingBox`) serve a quem alinha e lista, não a quem agarra.
+ */
+export function alcasDaFicha(token: Token, gridSize: number): { cantos: [Point, Point, Point, Point]; largura: number; altura: number } {
+  if (temCorpo(token)) {
+    const objeto = objetoNoLugar(token, gridSize)
+    return { cantos: propCorners(objeto), largura: objeto.width, altura: objeto.height }
+  }
+  const box = tokenBoundingBox(token, gridSize)
+  return { cantos: boxCorners(box), largura: box.maxX - box.minX, altura: box.maxY - box.minY }
+}
+
 type RectDrawing = Extract<Drawing, { kind: 'rect' }>
 type EllipseDrawing = Extract<Drawing, { kind: 'ellipse' }>
 type PolygonDrawing = Extract<Drawing, { kind: 'polygon' }>
@@ -404,10 +417,19 @@ export function resizePolygonDrawing(
  * qualquer um dos 4 cantos produz o mesmo raio para o mesmo ponto do cursor,
  * por simetria. `gridSize <= 0` (mapa sem grade válida) devolve o tamanho
  * atual sem mudança, em vez de dividir por zero.
+ *
+ * O veículo com corpo é um retângulo girado: a mesma conta no eixo dele, com cada lado medido contra o seu, para o canto acompanhar o ponteiro.
  */
 export function resizeTokenSize(token: Token, gridSize: number, x: number, y: number): number {
   const baseRadius = gridSize / 2
   if (baseRadius <= 0) return token.size
+  if (temCorpo(token)) {
+    const objeto = objetoNoLugar(token, gridSize)
+    if (objeto.width <= 0 || objeto.height <= 0) return token.size
+    const ponteiro = pointInPropAxis(objeto, { x, y })
+    const vezes = Math.max(Math.abs(ponteiro.x - token.x) / (objeto.width / 2), Math.abs(ponteiro.y - token.y) / (objeto.height / 2))
+    return Math.max(token.size * vezes, MIN_TOKEN_SIZE)
+  }
   const half = Math.max(Math.abs(x - token.x), Math.abs(y - token.y))
   return Math.max(half / baseRadius, MIN_TOKEN_SIZE)
 }
