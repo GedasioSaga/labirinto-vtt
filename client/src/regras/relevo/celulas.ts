@@ -90,13 +90,16 @@ function decifrarMancha({ i, j, w, p }: ManchaDeCelulas): number[] | null {
 
 /** O que há numa célula conhecida: a altura e o resto (`material | beira << 3 | face << 5 | passagem << 6 | sob a ponte << 7`). */
 export interface CelulasVistas {
-  /** Altura + 6; 0 = ela não conhece. */
+  /** Altura + 6, com `DA_AGUA` onde há rio ou lago do relevo; 0 = ela não conhece. */
   readonly alturas: Uint8Array
   readonly resto: Uint8Array
 }
 
 const NO_BLOCO = LADO_DO_BLOCO * LADO_DO_BLOCO
 export const SOMA_DA_ALTURA = 6
+/** A altura somada vai até 26 e cabe em 5 bits: o seguinte diz que ali há água. */
+export const DA_AGUA = 32
+export const semAAgua = (byte: number): number => byte & (DA_AGUA - 1)
 
 const blocosLidos = new WeakMap<BlocoDoRelevo, CelulasVistas>()
 

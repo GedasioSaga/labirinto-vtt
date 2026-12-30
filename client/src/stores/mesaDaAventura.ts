@@ -21,6 +21,7 @@ import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, 
 import { chaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
+import { casaCobreOPonto, comAsCasasDeParede } from '../regras/cidade/paredes'
 import { pedraNoPonto } from '../regras/relevo/paredes'
 import { caminhoDoDeslocamento, ehQueda, mesmoFim, passoComAMuralha, passosNoRelevo, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { hasLineOfSight } from '../lib/linhaDeVisao'
@@ -104,9 +105,11 @@ function voltaDoDono(mapa: MapData, dono: Token): VoltaDoDono {
   const chao = chaoNaTelaDela(dono.id, mapa, { x: dono.x, y: dono.y, piso: dono.piso })
   if (chao === null) return { ocupam: mapa.tokens.filter((token) => pisoDe(token) === piso), serve: (ponto) => dentroDoMapa(mapa, ponto) }
   const dela = withPlayerVisibleTokens(mapaDoPiso(chao.mapa, piso))
+  // A casa do bairro, a pedra do relevo e a rocha da caverna que a dona conhece: a invocação não nasce dentro delas nem do outro lado.
+  const paredes = comAsCasasDeParede(dela.walls, dela, piso, dono)
   return {
     ocupam: [...dela.tokens, dono],
-    serve: (ponto) => dentroDoMapa(mapa, ponto) && !chao.cortada(dono, ponto) && !dela.walls.some((parede) => moveCrossesWall(dono, ponto, parede)),
+    serve: (ponto) => dentroDoMapa(mapa, ponto) && !chao.cortada(dono, ponto) && !casaCobreOPonto(dela, ponto, piso) && !paredes.some((parede) => moveCrossesWall(dono, ponto, parede)),
   }
 }
 

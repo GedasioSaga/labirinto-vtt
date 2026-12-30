@@ -1,4 +1,5 @@
 import type { MapData, Token } from '../../types/map'
+import { comAsPontes } from '../../regras/relevo/altura'
 import { temCorpo } from '../../regras/veiculo/corpo'
 import { carrierIdOf, followStep } from '../carry'
 import { carryAttachedLights } from '../lightAttachment'
@@ -33,7 +34,8 @@ function fichasComCarga(map: MapData): ReadonlySet<string> {
 /**
  * `depois` é o mapa com as fichas já no lugar novo, calculado de `antes` por quem as anda (só x, y e o que mais ele mudou
  * nelas). Devolve `depois` quando nenhuma das que andaram leva nada, que é o caso de sempre e o do relógio de 200 ms;
- * senão, refaz o passo das que levam, com tudo junto. O passageiro que anda por conta própria desce, como no arrasto.
+ * senão, refaz o passo das que levam, com tudo junto. O passageiro que anda por conta própria desce, como no arrasto. Cada uma
+ * fica por cima ou por baixo da ponte do relevo conforme a altura de onde veio (`comAsPontes`).
  */
 export function levandoOQueEDelas(antes: MapData, depois: MapData): MapData {
   if (antes === depois) return depois
@@ -45,7 +47,7 @@ export function levandoOQueEDelas(antes: MapData, depois: MapData): MapData {
   if (andaram.length === 0) return depois
   const comCarga = fichasComCarga(antes)
   const levam = andaram.filter((t) => comCarga.has(t.id))
-  if (levam.length === 0) return depois
+  if (levam.length === 0) return comAsPontes(antes, depois)
   // Elas voltam ao lugar de antes e andam uma por uma, o veículo antes de quem vai nele: o passageiro que também tem o
   // próprio passo neste tique anda depois, e desce.
   const voltam = new Map(levam.map((t): [string, Token] => [t.id, t]))
@@ -57,7 +59,7 @@ export function levandoOQueEDelas(antes: MapData, depois: MapData): MapData {
     }),
   }
   const ordem = [...levam].sort((a, b) => Number(vehicleOf(b) !== null) - Number(vehicleOf(a) !== null))
-  return ordem.reduce((map, t) => setTokenPosition(map, t.id, t.x, t.y), parado)
+  return ordem.reduce((map, t) => setTokenPosition(map, t.id, t.x, t.y), comAsPontes(antes, parado))
 }
 
 /** Quem vai junto com as fichas `ids`, e com qual delas: os passageiros de cada veículo e a ficha que cada uma leva (`levadoPor`). */

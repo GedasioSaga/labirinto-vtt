@@ -10,11 +10,11 @@ import { idDoBloco, janelaEmVolta, LADO_DO_BLOCO, lugarDoBloco, medidaDaMalha, t
 import { ligacaoNaMalha } from '../../regras/caverna/apoio'
 import type { Ponto } from '../../regras/cidade/contas'
 import { alturaDeQuemEsta, type FichaNoRelevo } from '../../regras/relevo/altura'
-import { gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
+import { gravarBlocoVisto, lerBlocoVisto, semAAgua, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
 import { relevosDoMapa, soORelevo, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
-import { restoDaCelula } from '../../regras/relevo/vista'
+import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
 import type { BoxedRing } from './caixas'
 import { marcarAVista, type Pedaco } from './cavernaParaJogador'
 import type { RelevoLembrado } from './relevoEscondido'
@@ -94,7 +94,8 @@ function doRecorte(M: MalhaDoRelevo): MalhaDoRecorte {
   const cheio = new Uint8Array(colunas * linhas)
   const [alturas, resto, beira] = [new Uint8Array(M.H.length), new Uint8Array(M.H.length), new Uint8Array(M.H.length)]
   for (let q = 0; q < M.H.length; q += 1) {
-    alturas[q] = M.H[q] + SOMA_DA_ALTURA
+    // A água só vai junto do relevo: um rio no chão plano não é relevo nenhum, e o bloco dele não entra por isso.
+    alturas[q] = alturaDaCelula(M, q)
     resto[q] = restoDaCelula(M, q)
     if (M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0) beira[q] = 1
     if (M.H[q] !== 0 || M.mat[q] !== 0 || M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0) cheio[Math.floor(q / M.L / LADO_DO_BLOCO) * colunas + Math.floor((q % M.L) / LADO_DO_BLOCO)] = 1
@@ -254,7 +255,7 @@ function temRelevo(bloco: BlocoDoRelevo): boolean {
   const sabido = comRelevo.get(bloco)
   if (sabido !== undefined) return sabido
   const celulas = lerBlocoVisto(bloco)
-  const tem = celulas !== null && celulas.alturas.some((v, c) => v !== 0 && (v !== SOMA_DA_ALTURA || celulas.resto[c] !== 0))
+  const tem = celulas !== null && celulas.alturas.some((v, c) => v !== 0 && (semAAgua(v) !== SOMA_DA_ALTURA || celulas.resto[c] !== 0))
   comRelevo.set(bloco, tem)
   return tem
 }

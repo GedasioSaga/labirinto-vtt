@@ -101,6 +101,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('trilhosDoMapa', [], ['terreno']),
   faixa('cavernaRocha', [], ['terreno']),
   faixa('relevoPedra', [], ['terreno']),
+  // A CACHOEIRA DO RELEVO (30/12/2026, `pixi/cachoeiraDoMapa.ts`): cai por cima da pedra, embaixo das pontes. É água: conta como Chão.
+  faixa('cachoeiraDoRelevo', [], ['chao']),
   faixa('relevoPontes', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
@@ -278,6 +280,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('cavernaRocha', [], ['terreno'], SOB),
   faixa('relevoPedraMask', [], ['terreno'], SOB),
   faixa('relevoPedra', [], ['terreno'], SOB),
+  faixa('cachoeiraDoRelevoMask', [], ['chao'], SOB),
+  faixa('cachoeiraDoRelevo', [], ['chao'], SOB),
   faixa('relevoPontesMask', [], ['terreno'], SOB),
   faixa('relevoPontes', [], ['terreno'], SOB),
   // CIDADE (P30): os fundos das casas que ela conhece, com a máscara do conhecido.
