@@ -13,7 +13,7 @@ export type PedidoDaObra =
   | {
       readonly numero: number
       readonly obra: 'comecar'
-      /** O `cenaEmTexto` do mapa. */
+      /** O `cenaDaObra` do mapa, em texto. */
       readonly cena: string
       readonly casas: number
       readonly escolhas: EscolhasDaCidade
@@ -31,7 +31,7 @@ export function criarAtendente(agora: () => number): (pedido: PedidoDaObra) => L
   let obra: ObraDaCidade | null = null
   return (pedido) => {
     if (pedido.obra === 'comecar') {
-      // O texto é o `cenaEmTexto` que a própria página acabou de montar.
+      // O texto é o do `cenaDaObra`, que a própria página acabou de montar.
       const cena = JSON.parse(pedido.cena) as CenaDaCidade
       obra = comecarAObra(cena, plantaDaCidade(pedido.casas, pedido.escolhas, pedido.semente, pedido.lados), pedido.origem)
     }

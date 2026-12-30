@@ -7,8 +7,8 @@ import { create } from 'zustand'
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import type { VoltaDaConta } from '../../regras/cidade/conta.worker'
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
-import { cenaEmTexto } from '../../regras/cidade/noMapa'
 import { criarAtendente, type PedidoDaObra } from '../../regras/cidade/pronta/atender'
+import { cenaDaObra } from '../../regras/cidade/pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai } from '../../regras/cidade/pronta/lugar'
 import { comALeva, type LevaDaObra } from '../../regras/cidade/pronta/obra'
@@ -173,7 +173,7 @@ export function pararAObra(): void {
 /** O mestre mudou o mapa no meio? A porta que abre e a ficha que anda não contam. */
 function mesmoTerreno(a: MapData, b: MapData): boolean {
   const paredes = (map: MapData): string => map.walls.map((w) => `${w.id}|${w.x1}|${w.y1}|${w.x2}|${w.y2}`).join()
-  return a.cidade === b.cidade && (mesmosArredores(a, b) || (mesmosArredores(a, { ...b, walls: a.walls }) && paredes(a) === paredes(b)))
+  return a.cidade === b.cidade && a.cavernas === b.cavernas && (mesmosArredores(a, b) || (mesmosArredores(a, { ...b, walls: a.walls }) && paredes(a) === paredes(b)))
 }
 
 function ouvirOMestre(): () => void {
@@ -211,7 +211,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean): void {
   const { map: terreno, past } = useMapStore.getState()
   const daVez = semente ?? outraSemente()
   contador += 1
-  const pedido: PedidoDaObra = { numero: contador, obra: 'comecar', cena: cenaEmTexto(terreno), casas: lugar.casas, escolhas, semente: daVez, origem: lugar.origem, lados: lugar.lados }
+  const pedido: PedidoDaObra = { numero: contador, obra: 'comecar', cena: JSON.stringify(cenaDaObra(terreno)), casas: lugar.casas, escolhas, semente: daVez, origem: lugar.origem, lados: lugar.lados }
   obra = {
     numero: contador, cena: terreno.id, grade: terreno.cidade?.grade ?? terreno.grid, deAntes: contarACidade(terreno), total: lugar.casas, sozinha: terreno.cidade === undefined,
     ruasDeAntes: new Set(terreno.floor.flatMap((p) => (p.rua === true ? [p.id] : []))),

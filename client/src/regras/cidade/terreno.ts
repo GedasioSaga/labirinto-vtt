@@ -133,7 +133,7 @@ export const riscar = (M: Malha, codigo: number) => (q: number): void => {
 }
 
 /** As áreas que seguram casa neste bairro: a sala que o contém inteiro é o chão dele. */
-function areasNoBairro(barrado: Barrado, bairro: Pick<BairroDoMapa, 'contorno'>): Barrado['areas'] {
+export function areasNoBairro(barrado: Barrado, bairro: Pick<BairroDoMapa, 'contorno'>): Barrado['areas'] {
   return barrado.areas.filter(({ p, chao }) => p.length > 2 && !(chao === true && bairro.contorno.every(([x, y]) => dentroDoContorno(p, x, y))))
 }
 

@@ -1,16 +1,20 @@
 /**
- * A CIDADE PRONTA EM MUITAS SEMENTES (P35): nos três traçados, por cima de uma sala, de uma parede, de um lago e de uma ficha do mestre,
- * e a de 10.000 casas. As faltas saem de contas à parte das que erguem a cidade.
+ * A CIDADE PRONTA EM MUITAS SEMENTES (P35): nos três traçados, por cima de uma sala, de uma parede, de um lago, de uma caverna e de uma
+ * ficha do mestre, e a de 10.000 casas. As faltas saem de contas à parte das que erguem a cidade.
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../../lib/mapFile'
 import type { MapData, RegionPoint } from '../../../types/map'
 import type { CidadePronta, EscolhasDaCidade } from '../../../types/mapa/cidade'
+import { porTunel } from '../../caverna/gestos'
+import { SEM, celulaEm, lerBlocos } from '../../caverna/malha'
+import { aparenciaNova, cenaDaCaverna, comOGesto } from '../../caverna/noMapa'
 import { conferir } from '../conferir.testkit'
 import { cruzamentoDosTrechos, distanciaDoRetangulo, type Ponto } from '../contas'
 import { cantosDaCasa, PORTAO } from '../modelos'
 import { cenaDoMapa } from '../noMapa'
+import { cenaDaObra } from './caverna'
 import { ESCOLHAS_DA_CIDADE, TRACADOS } from './escolhas'
 import { aindaEComoNasceu, lugarDaCidade, marcaDaCidade, terrenoDaObra } from './lugar'
 import { comALeva, comecarAObra } from './obra'
@@ -22,13 +26,24 @@ const SEMENTES_POR_TRACADO = 8
 /** Um mapa com as coisas do mestre bem no caminho das ruas, do muro e das casas. */
 function doMestre(): MapData {
   const quadro = (x: number, y: number, w: number, h: number): RegionPoint[] => [{ x: x * G, y: y * G }, { x: (x + w) * G, y: y * G }, { x: (x + w) * G, y: (y + h) * G }, { x: x * G, y: (y + h) * G }]
-  return {
+  const map: MapData = {
     ...createEmptyMap('mestre', 'Do mestre', 210, 190, G),
     walls: [{ id: 'muro', x1: 60 * G, y1: 92 * G, x2: 75 * G, y2: 80 * G, blocksLight: true, blocksMove: true, door: null }],
-    regions: [{ id: 'sala', points: quadro(118, 88, 14, 10), tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {} }],
+    regions: [{ id: 'sala', points: quadro(96, 86, 18, 12), tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {} }],
     aguas: [{ id: 'lago', tipo: 'lago', pontos: quadro(90, 8, 24, 16), cor: '#3377aa' }],
     tokens: [{ id: 'heroi', characterId: null, name: 'Herói', x: 80.5 * G, y: 120.5 * G, size: 1, image: null }],
   }
+  const tunel = porTunel(cenaDaCaverna(map, 0, { casca: 3, irregular: 1 }), [[128, 120], [146, 132], [150, 150]], 8)
+  return comOGesto(map, 0, tunel, { grao: 1, aparencia: aparenciaNova() })
+}
+
+/** As casas, as ruas e as praças que pisam na caverna do mestre, no chão dela ou na rocha, ou na sala dele. */
+function emCimaDoMestre(map: MapData): number {
+  const blocos = lerBlocos(map.cavernas?.[0].blocos ?? [])
+  const [canto, , oposto] = map.regions[0].points
+  const naSala = (x: number, y: number): boolean => x * G > canto.x && x * G < oposto.x && y * G > canto.y && y * G < oposto.y
+  const pisa = (pontos: readonly Ponto[]): boolean => pontos.some(([x, y]) => naSala(x, y) || celulaEm(blocos, Math.floor(x * 2), Math.floor(y * 2)) !== SEM)
+  return (map.cidade?.casas ?? []).filter((c) => pisa(cantosDaCasa(c))).length + cenaDoMapa(map).ruas.filter((r) => !r.beco && pisa(r.linha)).length
 }
 
 /** Ergue a cidade com `passosPorLeva` bairros em cada leva. */
@@ -36,7 +51,7 @@ function erguer(map: MapData, casas: number, escolhas: EscolhasDaCidade, semente
   const lugar = lugarDaCidade(map, casas, escolhas)
   if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
   let agora = terrenoDaObra(map, lugar, 'chao-novo').map
-  const obra = comecarAObra(cenaDoMapa(agora), plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados), lugar.origem)
+  const obra = comecarAObra(cenaDaObra(agora), plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados), lugar.origem)
   for (let anda = true; anda;) {
     for (let k = 0; k < passosPorLeva && anda; k += 1) anda = obra.passo()
     agora = comALeva(agora, structuredClone(obra.leva()), G)
@@ -83,7 +98,7 @@ describe('a cidade pronta', () => {
   })
 
   it('nos três traçados: nada em cima de nada, portão em toda rua que cruza o muro, e o que era do mestre no lugar', () => {
-    const soma = { sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, vazias: 0, semPortoes: 0 }
+    const soma = { sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, emCimaDoMestre: 0, vazias: 0, semPortoes: 0 }
     let [casas, longe] = [0, 0]
     const antes = doMestre()
     for (const { id: tracado } of TRACADOS.filter((t) => t.id !== 'sorteado')) {
@@ -97,12 +112,13 @@ describe('a cidade pronta', () => {
         soma.noBarrado += f.noBarrado
         soma.semPortao += muro.semPortao
         soma.casasNoMuro += muro.casasNoMuro
+        soma.emCimaDoMestre += emCimaDoMestre(map)
         if (f.casas < 150) soma.vazias += 1
         if (muro.portoes < 3) soma.semPortoes += 1
-        expect([map.regions, map.aguas, map.tokens, map.walls[0], map.width >= antes.width, map.height >= antes.height]).toEqual([antes.regions, antes.aguas, antes.tokens, antes.walls[0], true, true])
+        expect([map.regions, map.aguas, map.cavernas, map.tokens, map.walls[0], map.width >= antes.width, map.height >= antes.height]).toEqual([antes.regions, antes.aguas, antes.cavernas, antes.tokens, antes.walls[0], true, true])
       }
     }
-    expect(soma).toEqual({ sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, vazias: 0, semPortoes: 0 })
+    expect(soma).toEqual({ sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, emCimaDoMestre: 0, vazias: 0, semPortoes: 0 })
     expect(longe / casas).toBeLessThanOrEqual(0.05)
   }, 240_000)
 
