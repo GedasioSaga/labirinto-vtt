@@ -312,9 +312,9 @@ export function montarCena(
   const fogDim = new Graphics()
   const visionMask = new Graphics()
   // ÁGUA E CACHOEIRA (`aguaNaCena.ts`): a viva na visão de agora, a parada no resto, a cachoeira logo acima do abismo.
-  const { agua, areiaDoFundo, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
+  const { agua, areiaDoFundo, cachoeira, faixasDaQueda, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer } = montarAguaNaCena(
     { app, el, desenho },
-    { visionMask, barrancoContainer, abismo: abismo.camada },
+    { visionMask, knownMask, barrancoContainer, abismo: abismo.camada },
   )
   // POÇAS DE LÍQUIDO (`pocasNaCena.ts`): acima da água, sob a máscara do conhecido.
   const { pocasMask, pocasContainer, pocas } = montarPocasNaCena(el, knownMask)
@@ -399,6 +399,7 @@ export function montarCena(
   const containerDaFaixa = new Map<string, Container>(Object.entries({
     ...visualNovo.faixas,
     ...faixasDaPinturaDeCima,
+    ...faixasDaQueda,
     copasDoMapa,
     mapBackground: faixaDoFundo,
     areiaDoFundo: areiaDoFundo.agua.camada,

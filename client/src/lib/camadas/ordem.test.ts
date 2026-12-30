@@ -44,6 +44,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['trilhosDoMapa', ['terreno']],
   ['cavernaRocha', ['terreno']],
   ['relevoPedra', ['terreno']],
+  // 30/12/2026: a cachoeira do relevo, por cima da pedra e embaixo das pontes.
+  ['cachoeiraDoRelevo', ['chao']],
   ['relevoPontes', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
   ['claroDasJanelas', ['chao']],
@@ -177,6 +179,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['cavernaRocha', ['terreno']],
   ['relevoPedraMask', ['terreno']],
   ['relevoPedra', ['terreno']],
+  ['cachoeiraDoRelevoMask', ['chao']],
+  ['cachoeiraDoRelevo', ['chao']],
   ['relevoPontesMask', ['terreno']],
   ['relevoPontes', ['terreno']],
   ['cidadeQuintalMask', ['terreno']],

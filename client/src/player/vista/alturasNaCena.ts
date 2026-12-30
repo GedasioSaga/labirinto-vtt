@@ -5,6 +5,8 @@
  * De baixo, a névoa corta na beira do chão de cima; `faixasDaBeira` descobre um palmo do outro lado, onde passa a borda clara.
  */
 import { Container, Graphics } from 'pixi.js'
+import type { Cortina } from '../../lib/agua/cachoeira'
+import { quedasDoAndar } from '../../lib/agua/cachoeiraNoRelevo'
 import { tokenRadiusOf } from '../../lib/doorReach'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Caixa } from '../../lib/texturas'
@@ -48,6 +50,9 @@ export interface AlturasNaCena {
 const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaNaNevoa[]>()
 
 const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(soORelevo(map)).at(0))
+
+/** As quedas dos rios do recorte, no relevo que ela já viu: a que ela não conhece não existe aqui. */
+export const quedasDela = (map: MapData): readonly Cortina[] => quedasDoAndar(relevoDela(map), map.grid, map.aguas)
 
 /** O mesmo, com os níveis da caverna: é por ele que ela anda e olha. */
 const alturasDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined && map.cavernaVista === undefined ? undefined : relevosDoMapa(map).at(0))

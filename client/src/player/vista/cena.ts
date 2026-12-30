@@ -34,7 +34,7 @@ import type { PinturaDeCima } from '../../pixi/pinturaDeCima'
 import type { TerrenoDoChao } from '../../pixi/terrenoDoChao'
 import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
 import type { AreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
-import type { CachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
+import type { CachoeirasDaCena } from '../../pixi/cachoeiraDoMapa'
 import type { CarimbosComCopas } from '../../pixi/copas/carimbosComCopas'
 import type { PocasNaCena } from './pocasNaCena'
 import type { PartesDoVisualNovo } from './visualNovoNaCena'
@@ -302,8 +302,8 @@ export interface Scene extends PartesDoVisualNovo {
   barranco: DesenhoDoBarranco
   /** ABISMO (`pixi/drawAbismo.ts`): só o que o recorte trouxe, no contêiner do barranco. */
   abismo: DesenhoDoAbismo
-  /** CACHOEIRA (`pixi/cachoeiraDoMapa.ts`, 08/12/2026): só da água do recorte, logo acima do abismo, no contêiner do barranco. */
-  cachoeira: CachoeiraDoMapa
+  /** CACHOEIRA (`pixi/cachoeiraDoMapa.ts`, 08/12/2026): só da água do recorte. A do abismo logo acima dele, no contêiner do barranco; a do relevo na faixa dela. */
+  cachoeira: CachoeirasDaCena
   barrancoContainer: Container
   /**
    * TEXTURAS (`pixi/drawTexturas.ts`): pintadas SÓ dos passos do recorte deste

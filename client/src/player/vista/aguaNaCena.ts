@@ -4,9 +4,10 @@ import { larguraDoRio } from '../../lib/agua/dados'
 import { curvaGuardada, pontoMaisPerto } from '../../lib/agua/forma'
 import { criarAguaDoMapa, type AguaDoMapa } from '../../pixi/aguaDoMapa'
 import { criarAreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
-import { criarCachoeiraDoMapa } from '../../pixi/cachoeiraDoMapa'
+import { criarCachoeiras } from '../../pixi/cachoeiraDoMapa'
 import type { Agua } from '../../types/map'
 import type { GlidePoint } from '../tokenGlide'
+import { faixaDaCaverna } from './cavernaNaCena'
 import { prefersReducedMotion } from './constantes'
 import type { Scene } from './cena'
 
@@ -20,6 +21,8 @@ export interface PalcoDaAgua {
 /** Onde a água se pendura na cena: a visão de agora (as máscaras), o contêiner do barranco e a camada do abismo. */
 export interface ApoiosDaAgua {
   visionMask: Graphics
+  /** O que ela conhece: a cachoeira do relevo nunca cai fora daqui. */
+  knownMask: Graphics
   barrancoContainer: Container
   abismo: Container
 }
@@ -32,7 +35,8 @@ export interface ApoiosDaAgua {
  *   lembrado, que a escurece. O nunca visto fica sob o preto da névoa, e o recorte nem manda a água de lá. As duas
  *   máscaras são a visão (contexto compartilhado).
  * - CACHOEIRA: logo acima do abismo, sob a mesma máscara do conhecido; só da água que ele conhece. Seca junto com o
- *   rio cortado pela comporta (`secoNoRio`, `secando`).
+ *   rio cortado pela comporta (`secoNoRio`, `secando`). A que desce o RELEVO (30/12/2026) tem faixa própria, acima da pedra
+ *   dele (`faixasDaQueda`), com a máscara do conhecido: de baixo ela vê a água cair, e do andar de cima, nada.
  *
  * - AREIA NO MAR DO FUNDO (28/12/2026): embaixo de todo o Chão, sem máscara: o recorte já vem cortado no que ela conhece,
  *   e o mar do fundo em volta também anda no lembrado.
@@ -42,7 +46,7 @@ export interface ApoiosDaAgua {
  */
 export function montarAguaNaCena(palco: PalcoDaAgua, apoios: ApoiosDaAgua) {
   const { app, el, desenho } = palco
-  const { visionMask, barrancoContainer, abismo } = apoios
+  const { visionMask, knownMask, barrancoContainer, abismo } = apoios
   const aguaParadaMask = new Graphics(visionMask.context)
   const aguaParadaContainer = new Container()
   aguaParadaContainer.eventMode = 'none'
@@ -65,7 +69,8 @@ export function montarAguaNaCena(palco: PalcoDaAgua, apoios: ApoiosDaAgua) {
   })
   aguaContainer.addChild(agua.camada)
   aguaContainer.mask = aguaVivaMask
-  const cachoeira = criarCachoeiraDoMapa({
+  const queda = faixaDaCaverna('cachoeiraDoRelevo', knownMask)
+  const cachoeira = criarCachoeiras({
     renderer: app.renderer,
     ticker: app.ticker,
     pedir: () => desenho.pedir(),
@@ -74,16 +79,19 @@ export function montarAguaNaCena(palco: PalcoDaAgua, apoios: ApoiosDaAgua) {
     secoNoRio: (id, s) => agua.secoNoRio(id, s),
     secando: () => agua.secando(),
     aoMudar: (estado) => {
+      queda.no.visible = estado.doRelevo > 0
       el.dataset.cachoeiras = String(estado.cortinas)
+      el.dataset.cachoeirasDoRelevo = String(estado.doRelevo)
       el.dataset.cachoeiraAnimando = String(estado.animando)
       el.dataset.cachoeiraMaiorTarefa = String(Math.round(estado.maiorTarefaMs))
     },
   })
   barrancoContainer.addChildAt(cachoeira.camada, barrancoContainer.getChildIndex(abismo) + 1)
+  queda.no.addChild(cachoeira.camadaDoRelevo)
   const areiaDoFundo = criarAreiaDoFundoNoMapa({ renderer: app.renderer, ticker: app.ticker, pedir: () => desenho.pedir(), reducedMotion: prefersReducedMotion })
   if (agua.camadaParada !== null) aguaParadaContainer.addChild(agua.camadaParada)
   aguaParadaContainer.setMask({ mask: aguaParadaMask, inverse: true })
-  return { agua, areiaDoFundo, cachoeira, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer }
+  return { agua, areiaDoFundo, cachoeira, faixasDaQueda: { cachoeiraDoRelevoMask: queda.mascara, cachoeiraDoRelevo: queda.no }, aguaParadaMask, aguaParadaContainer, aguaVivaMask, aguaContainer }
 }
 
 /**

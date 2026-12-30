@@ -23,7 +23,7 @@ import { tocarSomDePorta } from '../../portas/somDePorta'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
 import { criarAlcanceDoGolpe } from '../alcanceDoGolpe'
 import { criarGestoDoBarranco } from '../barrancoNoEditor'
-import { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
+import { criarCachoeiras } from '../cachoeiraDoMapa'
 import { criarCaminhosDesenhados } from '../caminhoDesenhado'
 import { SECRET_ITEM_ALPHA } from '../constants'
 import type { criarDesenhoSobPedido } from '../desenhoSobPedido'
@@ -230,7 +230,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   })
   pisosNaVista.push(areiaDoFundo.agua)
   // CACHOEIRA (08/12/2026, `cachoeiraDoMapa.ts`): onde a água encosta no abismo, ela cai pela beira; logo acima do abismo.
-  const cachoeiraDoMapa = criarCachoeiraDoMapa({
+  // A do relevo (30/12/2026) vai na faixa dela, acima da pedra.
+  const cachoeiraDoMapa = criarCachoeiras({
     renderer: ctx.app.renderer,
     ticker: ctx.app.ticker,
     pedir: () => ctx.desenho.pedir(),
@@ -240,6 +241,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     secando: () => aguaDoMapa.secando(),
     aoMudar: (estado) => {
       ctx.el.dataset.cachoeiras = String(estado.cortinas)
+      ctx.el.dataset.cachoeirasDoRelevo = String(estado.doRelevo)
       ctx.el.dataset.cachoeiraAnimando = String(estado.animando)
       ctx.el.dataset.cachoeiraMaiorTarefa = String(Math.round(estado.maiorTarefaMs))
     },
@@ -618,6 +620,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     relevoBase: relevoNoMapa.base,
     relevoChao: relevoNoMapa.chao,
     relevoPedra: relevoNoMapa.pedra,
+    cachoeiraDoRelevo: cachoeiraDoMapa.camadaDoRelevo,
     relevoPontes: relevoNoMapa.pontes,
     relevoPontesPorCima: relevoNoMapa.pontesPorCima,
     claroDasJanelas: claroDasJanelasContainer,

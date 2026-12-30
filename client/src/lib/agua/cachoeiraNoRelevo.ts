@@ -2,8 +2,8 @@
  * A CACHOEIRA DO RELEVO (30/12/2026): onde o rio desce um andar, a mesma cortina do abismo (`cachoeira.ts`) cai no rumo da corrente. O
  * mestre anda pela linha inteira do rio; a jogadora, só pelos trechos do recorte dela e pela malha do que ela já viu. Pura.
  */
-import type { MalhaDoRelevo } from '../../regras/relevo/malha'
-import { celulaEm } from '../../regras/relevo/malha'
+import type { RelevoDePe } from '../../regras/relevo/dePe'
+import { celulaEm, type MalhaDoRelevo } from '../../regras/relevo/malha'
 import { quedasNaLinha } from '../../regras/relevo/agua'
 import type { Agua } from '../../types/map'
 import { PASSO_DA_CACHOEIRA, rgb01, type ColunaDaQueda, type Cortina } from './cachoeira'
@@ -15,6 +15,19 @@ import { curvaGuardada } from './forma'
 export const DEPOIS_DO_PE = 1.1
 /** A queda mais curta que ainda se vê, em casas. */
 const MENOR_QUEDA = 0.9
+
+const SEM_QUEDAS: readonly Cortina[] = []
+const daMalha = new WeakMap<MalhaDoRelevo, { readonly aguas: readonly Agua[]; readonly quedas: readonly Cortina[] }>()
+
+/** As quedas do andar. A mesma malha com as mesmas águas devolve a MESMA lista: o palco e o som perguntam a cada mudança do mapa. */
+export function quedasDoAndar(relevo: RelevoDePe | undefined, grid: number, aguas: readonly Agua[] | undefined): readonly Cortina[] {
+  if (relevo === undefined || aguas === undefined) return SEM_QUEDAS
+  const pronta = daMalha.get(relevo.malha)
+  if (pronta !== undefined && pronta.aguas === aguas) return pronta.quedas
+  const quedas = relevo.malha.agua.includes(1) ? quedasDoRelevo(relevo.malha, relevo.grade, grid, aguas) : SEM_QUEDAS
+  daMalha.set(relevo.malha, { aguas, quedas })
+  return quedas
+}
 
 /** As quedas de cada rio. `grade` = px de mundo por quadrado do relevo; `grid` = a casa do mapa. */
 export function quedasDoRelevo(M: MalhaDoRelevo, grade: number, grid: number, aguas: readonly Agua[]): Cortina[] {
