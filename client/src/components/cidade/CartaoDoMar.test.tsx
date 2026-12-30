@@ -8,8 +8,9 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { ESTILO_DE_FABRICA } from '../../regras/cidade/estilo'
-import { ILHAS_DE_FABRICA } from '../../regras/cidade/mar/escolhas'
+import { COSTA_DE_FABRICA, ILHAS_DE_FABRICA } from '../../regras/cidade/mar/escolhas'
 import { travessiasDa } from '../../regras/cidade/mar/travessias'
+import { brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { aindaEComoNasceu } from '../../regras/cidade/pronta/lugar'
 import { MAR_DO_SUL } from '../../regras/cidade/pronta/marDaObra'
@@ -140,12 +141,17 @@ it('no cartão da rua, uma travessia só muda, o bote nasce na água pronto para
 
 it('a costeira branca e azul nasce pelo botão, com as escolhas nos controles; cada uma muda a cidade na hora, e o Ctrl+Z traz o cartão junto', async () => {
   clicar('Costeira')
+  // Sem escolha o lado é sorteado; o que ele escolheu antes, a branca respeita.
+  expect(brancaEAzul(escolhas(), 'costeira').costa?.lado).toBeNull()
+  clicar('Embaixo')
+  act(() => useObraDaCidade.getState().mudarEscolhas({ costa: { ...(escolhas().costa ?? COSTA_DE_FABRICA), beira: 'falesia' } }))
   clicar('Costeira branca e azul')
   await esperar(parada)
   const nasceu = agora().map
   const daCidade = () => agora().map.cidade
   expect([daCidade()?.estilo, daCidade()?.moinhos?.lugares.length, daCidade()?.muralhas]).toEqual([ESTILO_DE_FABRICA, 3, undefined])
   expect([escolhas().costa?.pierEmL, escolhas().costa?.navio, escolhas().costa?.armazens, escolhas().muralhas]).toEqual([true, true, 6, 0])
+  expect([escolhas().costa?.lado, escolhas().costa?.beira, daCidade()?.pronta?.escolhas.costa?.lado]).toEqual([0, 'falesia', 0])
   expect([agora().map.aguas?.[0]?.cor, agora().past.length]).toEqual([MAR_DO_SUL.cor, 1])
 
   // A parede creme: só a cara muda, a cidade segue sendo a do botão.

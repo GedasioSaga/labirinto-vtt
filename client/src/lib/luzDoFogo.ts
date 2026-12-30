@@ -212,6 +212,11 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   paraRaios: { alcanceEmCasas: 1.5, cor: 0xd8ecff, forca: 0.5, fumacaEBrasas: false, soNasVersoes: ['comGlobo'] },
   holofoteGiratorio: { alcanceEmCasas: 7, cor: 0xfff0d0, forca: 0.4, fumacaEBrasas: false, semTremer: true, facho: { fachos: 1, abertura: 0.5, voltaEmSegundos: 10, forca: 0.75 } },
   bancadaDeInventor: { alcanceEmCasas: 2, cor: 0xffe8bc, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  // As bases no céu (30/12/2026): as janelas em volta e a água que brilha, no azul claro dela.
+  cupulaDeCobre: { alcanceEmCasas: 2, cor: 0xffe4b0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
+  predioRedondo: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
+  campanario: { alcanceEmCasas: 1.5, cor: 0xffe4b0, forca: 0.55, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comSino', 'gasto'] },
+  cascataDoCeu: { alcanceEmCasas: 1.5, cor: 0xc8ecff, forca: 0.65, fumacaEBrasas: false, semTremer: true },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },

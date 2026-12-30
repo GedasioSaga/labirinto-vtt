@@ -1,7 +1,7 @@
 import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
 import { comMudancaNaForma, mostraImagemNoDirigivel, type FormaDoDirigivel } from '../mobilia/dirigivel'
-import { ehDoCeu } from '../mobilia/doMovelDaArteNova/ids'
+import { temQuatroCores } from '../mobilia/doMovelDaArteNova/ids'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
 import { nasceOculto } from '../mobilia/doMovelDaArteNova/moveis'
@@ -344,12 +344,12 @@ export function normalizarCorDoMovel(valor: unknown): string | undefined {
 
 /**
  * Cor de TECIDO da cama (travesseiro e cobertor): só nas camas (`ehCama`: a de
- * solteiro e a de casal) e nas peças do céu, que guardam nela a 3ª e a 4ª cor (`ehDoCeu`), e só `#rrggbb` normalizada (a mesma porta da "Cor").
+ * solteiro e a de casal) e nas peças do céu, que guardam nela a 3ª e a 4ª cor (`temQuatroCores`), e só `#rrggbb` normalizada (a mesma porta da "Cor").
  * Em outro tipo, ou cor torta, vira `undefined`. É a porta da leitura do
  * arquivo, da edição, da travessia para o jogador e do desenho.
  */
 export function normalizarCorDeTecido(tipo: TipoMobilia | undefined, valor: unknown): string | undefined {
-  return ehCama(tipo) || ehDoCeu(tipo) ? normalizarCorDoMovel(valor) : undefined
+  return ehCama(tipo) || temQuatroCores(tipo) ? normalizarCorDoMovel(valor) : undefined
 }
 
 /**
@@ -507,7 +507,7 @@ function comAcabamentoGravado(bruto: Prop): Prop {
 
 /** `prop` sem as cores de tecido quando ele não é uma cama (`ehCama`): elas só valem nas camas. */
 function semTecidoForaDaCama(prop: Prop): Prop {
-  if (ehCama(prop.mobilia) || ehDoCeu(prop.mobilia) || (!('mobiliaCorDoTravesseiro' in prop) && !('mobiliaCorDoCobertor' in prop))) return prop
+  if (ehCama(prop.mobilia) || temQuatroCores(prop.mobilia) || (!('mobiliaCorDoTravesseiro' in prop) && !('mobiliaCorDoCobertor' in prop))) return prop
   const { mobiliaCorDoTravesseiro: _corDoTravesseiro, mobiliaCorDoCobertor: _corDoCobertor, ...semTecido } = prop
   return semTecido
 }

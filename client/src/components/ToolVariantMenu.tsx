@@ -523,8 +523,8 @@ function PartesDoObjeto({
 }
 
 /**
- * Teto de colunas. Duas resolvem o menu mais alto que existe (Chão: 4 grupos,
- * 18 opções) e ainda deixam o popover mais estreito que um terço da janela;
+ * Teto de colunas. Duas resolvem o menu mais alto que existe (Chão: 5 grupos,
+ * 27 opções) e ainda deixam o popover mais estreito que um terço da janela;
  * daí em diante um menu de ferramenta viraria painel, e quem assume é a
  * rolagem. Não é "quantas cabem": é quantas ainda parecem um menu.
  */
@@ -537,9 +537,11 @@ const MAXIMO_DE_COLUNAS = 2
  *
  * O peso de cada grupo é o número de opções dele, não a altura medida: é a
  * conta que dá para fazer ANTES de desenhar, sem um ciclo medir-redesenhar-
- * medir. No menu de Chão ela cai em [Forma, Tamanho do pincel] | [Operação,
- * Lados do polígono] — 9 opções de cada lado, a mesma divisão que o
- * balanceador de colunas do navegador escolhe quando se pede a ele.
+ * medir. A coluna fecha onde o peso dela fica mais perto da parte que lhe cabe,
+ * e não no último grupo que ainda não passa dela: com as 10 formas do Chão
+ * (30/12/2026), parar antes da Tinta deixaria 10 opções de um lado e 17 do outro.
+ * Assim cai em [Forma, Tinta] | [Tamanho do pincel, Operação, Lados do polígono],
+ * 15 e 12. No empate, a primeira coluna é a menor.
  *
  * Um grupo nunca é partido ao meio: título e opções migram juntos, senão a
  * segunda coluna começaria com opções órfãs de legenda.
@@ -547,12 +549,13 @@ const MAXIMO_DE_COLUNAS = 2
 export function dividirEmColunas(groups: ToolVariantGroup[], quantas: number): ToolVariantGroup[][] {
   if (quantas <= 1 || groups.length < 2) return [groups]
   const totalDeOpcoes = groups.reduce((soma, group) => soma + group.options.length, 0)
-  const alvoPorColuna = Math.ceil(totalDeOpcoes / quantas)
+  const alvoPorColuna = totalDeOpcoes / quantas
   const colunas: ToolVariantGroup[][] = [[]]
   let acumulado = 0
   for (const group of groups) {
     const atual = colunas[colunas.length - 1] ?? []
-    const abrirOutra = atual.length > 0 && colunas.length < quantas && acumulado + group.options.length > alvoPorColuna
+    const passariaDoAlvo = acumulado + group.options.length - alvoPorColuna
+    const abrirOutra = atual.length > 0 && colunas.length < quantas && passariaDoAlvo >= alvoPorColuna - acumulado
     if (abrirOutra) {
       colunas.push([group])
       acumulado = group.options.length

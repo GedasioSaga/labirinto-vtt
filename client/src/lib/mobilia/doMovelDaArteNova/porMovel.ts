@@ -239,5 +239,15 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     ancoraDeCeu: valor(m.ancoraDeCeu),
     escadaDeCorda: valor(m.escadaDeCorda),
     sacosDeLastro: valor(m.sacosDeLastro),
+    cupulaDeCobre: valor(m.cupulaDeCobre),
+    predioRedondo: valor(m.predioRedondo),
+    campanario: valor(m.campanario),
+    balaoDeSustentacao: valor(m.balaoDeSustentacao),
+    turbinaDeSustentacao: valor(m.turbinaDeSustentacao),
+    escadaEmCaracol: valor(m.escadaEmCaracol),
+    jardimSuspenso: valor(m.jardimSuspenso),
+    cascataDoCeu: valor(m.cascataDoCeu),
+    nuvemSolta: valor(m.nuvemSolta),
+    passarosLonge: valor(m.passarosLonge),
   }
 }

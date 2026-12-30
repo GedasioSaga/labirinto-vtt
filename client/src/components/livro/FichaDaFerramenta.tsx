@@ -10,6 +10,10 @@ import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { DICAS_DA_FICHA, DICA_DA_FICHA_PENHASCO_FORA_DO_CONTINENTE, DICA_DA_FICHA_SALA_LIVRE_PAREDE, TOOL_LABELS, clusterOfTool } from '../labels'
 import { isContinente } from '../../lib/marcadorDeContinente'
 import { useMapStore } from '../../stores/mapStore'
+import { useTerrenoStore } from '../../stores/terrenoStore'
+import { MATERIAL_DA_CARA } from '../../regras/ceu/plataforma'
+import { acharPlataformasProntas, PLATAFORMAS_PRONTAS } from '../ceu/plataformasProntas'
+import { FormaEmAnelIcon, FormaEmLIcon, FormaLivreIcon } from '../ceu/icones'
 import { eixoDaVariante, type ToolVariantBindings } from '../ToolVariantMenu'
 import { BLOCOS_VISTOS_DE_CIMA, acharNosBlocos } from '../carimbos/biblioteca'
 import { TOOL_ICONS } from '../toolIcons'
@@ -93,6 +97,9 @@ const ICONES_DA_FORMA_DO_CHAO: Partial<Record<string, ComponentType<{ size?: num
   rect: RoomIcon,
   ellipse: EllipseIcon,
   polygon: RegularPolygonIcon,
+  emL: FormaEmLIcon,
+  anel: FormaEmAnelIcon,
+  livre: FormaLivreIcon,
   corridor: PathIcon,
   blocos: FloorIcon,
   balde: BaldeIcon,
@@ -145,7 +152,8 @@ function acharCarimbos(consulta: string): AchadoDeOutraFerramenta[] {
 /**
  * O que a busca do Objeto acha em outras ferramentas. As construções são decisão do mestre (12/11/2026): escolher uma leva
  * à ferramenta Construção com ela escolhida, para quem procura "torre" onde sempre procurou não achar que sumiu. Os
- * carimbos entraram em 29/12/2026, pela mesma razão: a pedra solta, a raiz e a estalagmite são carimbo.
+ * carimbos entraram em 29/12/2026, pela mesma razão: a pedra solta, a raiz e a estalagmite são carimbo. A plataforma no
+ * ar (30/12/2026) é uma peça de Chão: quem procura "ilha" ou "passarela" sai com o Chão armado para desenhar uma.
  */
 function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] {
   const construcoes = eixoDaVariante(CONSTRUCAO_TIPO_GROUP, variantes, iconeDaOpcao)
@@ -167,6 +175,20 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
         // Com a Borracha como última escolha, o clique no mapa apagaria carimbos em vez de pôr este (o atalho da árvore).
         setCarimboModo('carimbo')
         variantes.drawShape.onChange(ATALHO_DA_ARVORE.ferramenta)
+      },
+    },
+    {
+      nome: TOOL_LABELS.floor ?? 'Chão',
+      achar: (consulta) => acharPlataformasProntas(consulta).map(({ id, nome }) => ({ id, label: nome, icon: <FloorIcon size={TAMANHO_DA_OPCAO} /> })),
+      escolher: (id) => {
+        const pronta = PLATAFORMAS_PRONTAS.find((p) => p.id === id)
+        if (pronta === undefined) return
+        const { setFloorShapeKind, setFloorOp, setActiveTool } = useMapStore.getState()
+        useTerrenoStore.getState().definirFlutua({ cara: pronta.cara }, { material: MATERIAL_DA_CARA[pronta.cara], borda: 0 })
+        useTerrenoStore.getState().definirLargura(pronta.larguraEmCasas)
+        setFloorOp('add')
+        setFloorShapeKind(pronta.forma)
+        setActiveTool('floor')
       },
     },
   ]

@@ -77,6 +77,7 @@ export function floorInCells(piece: FloorPiece, cells: readonly string[]): Floor
   if (piece.material !== undefined) out.material = piece.material
   if (piece.soPintura === true) out.soPintura = true
   if (piece.noFundo === true) out.noFundo = true
+  // A moldura da plataforma no ar fica de fora: a beira seria a do pedaço pintado, e não a da plataforma.
   return out
 }
 

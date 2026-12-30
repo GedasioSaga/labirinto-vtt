@@ -1,12 +1,14 @@
 /**
  * A PINTURA POR CIMA DO CHÃO COM MATERIAL (29/12/2026), da ferramenta do mestre até o que cada tela mostra em cada ponto: a pincelada
- * nova aparece, o caminho posto depois a cobre, e no cavado da caverna vale o que se pôs lá depois de cavar.
+ * nova aparece, o caminho posto depois a cobre, e no cavado da caverna vale o que se pôs lá depois de cavar. A plataforma no ar posta
+ * depois abre a pintura até a faixa do Chão, onde estão a moldura e o piso de grade vazada dela.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Texture } from 'pixi.js'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { FAIXAS_EDITOR } from '../lib/camadas/ordem'
 import { pointInRing } from '../lib/floorContour'
+import { createEmptyMap } from '../lib/mapFactory'
 import { passosDeBaixo } from '../lib/pinturaDeCima'
 import type { PlanoDasTexturas } from '../lib/planoDasTexturas'
 import { createTexturasRenderer, type OpcoesDasTexturas } from '../pixi/drawTexturas'
@@ -20,7 +22,7 @@ import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { caminho, mapaDeCapim } from '../regras/cidade/cidadeGrande.testkit'
 import { distanciaDoTrecho } from '../regras/fresta'
 import { useMapStore } from '../stores/mapStore'
-import type { MapData, RegionPoint } from '../types/map'
+import type { FloorPiece, MapData, PlataformaNoAr, RegionPoint } from '../types/map'
 
 const G = 50
 const CAPIM = 'grama-calma'
@@ -50,7 +52,7 @@ describe('a pintura por cima do Chão com material', () => {
   }
 
   /** O que se vê em cada ponto, com as faixas na ordem do programa; 'caverna' = o piso cavado. */
-  async function aVista(map: MapData, pontos: readonly RegionPoint[]): Promise<(string | null)[]> {
+  async function aVista(map: MapData, pontos: readonly RegionPoint[], quais: readonly { id: string }[] = FAIXAS_EDITOR): Promise<(string | null)[]> {
     const pintor = <T extends { atualizar: (e: never) => void }>(criar: (falsos: Pick<OpcoesDasTexturas, 'rasterizar' | 'ladrilho' | 'mascara'>) => T): { planos: PlanoDasTexturas[]; feito: T } => {
       const planos: PlanoDasTexturas[] = []
       const rasterizar = async (plano: PlanoDasTexturas) => {
@@ -77,7 +79,7 @@ describe('a pintura por cima do Chão com material', () => {
       pinturaNaCaverna: (p) => (alta === undefined ? null : noPlano(alta, p)),
     }
     for (const { feito } of [texturas, terreno, cima]) feito.destruir()
-    return pontos.map((p) => FAIXAS_EDITOR.reduce<string | null>((antes, { id }) => faixas[id]?.(p) ?? antes, null))
+    return pontos.map((p) => quais.reduce<string | null>((antes, { id }) => faixas[id]?.(p) ?? antes, null))
   }
 
   const daAna = (map: MapData, onde: RegionPoint): MapData => filterMapForPlayer({ ...map, tokens: [{ id: 'ana', characterId: null, name: 'ana', ...onde, size: 1, image: null }] }, 'ana', { ana: ['ana'] }, 100 * G).map
@@ -102,6 +104,20 @@ describe('a pintura por cima do Chão com material', () => {
     expect(store().past).toHaveLength(2)
     store().undo()
     expect(await aVista(store().map, ONDE)).toEqual(SE_VE)
+  })
+
+  it('a plataforma no ar e a passarela de grade postas depois abrem a pintura: nada por cima da moldura delas', async () => {
+    store().loadMap({ ...createEmptyMap('ceu', 'Céu', 40, 40, G), offFloor: 'free' })
+    const noAr = (id: string, x: number, material: string, flutua: PlataformaNoAr): FloorPiece => ({ id, op: 'add', modifiers: {}, shape: { kind: 'ellipse', cx: x * G, cy: 10 * G, rx: 3 * G, ry: 3 * G }, material, flutua })
+    store().addFloorPiece(noAr('a', 8, 'ferro-rebitado-latao', { cara: 'ferro' }))
+    pincelada('floresta', em(8, 10), em(30, 10))
+    store().addFloorPiece(noAr('b', 16, 'ferro-rebitado-latao', { cara: 'ferro' }))
+    store().addFloorPiece(noAr('grade', 24, 'grade-sobre-a-nuvem', { cara: 'passarela' }))
+    const onde = [em(9, 10), em(16, 10), em(24, 10)]
+    for (const map of [store().map, daAna(store().map, em(16, 10))]) {
+      expect(await aVista(map, onde, [{ id: 'pinturaSobreOChao' }])).toEqual(['floresta', null, null])
+      expect(await aVista(map, onde)).toEqual(['floresta', 'ferro-rebitado-latao', null])
+    }
   })
 
   it('os números que ela recebe não contam a pintura, o chão nem a caverna que ela não viu', () => {

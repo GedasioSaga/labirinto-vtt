@@ -257,6 +257,10 @@ const PREFIXO_DA_PAREDE = 'abismo:'
 /** O abismo da caverna é altura do relevo: as linhas dele se chamam `relevo:<piso>:abismo:<n>` (`regras/relevo/beira.ts`). */
 const DO_ABISMO_DA_CAVERNA = /^relevo:\d+:abismo:/
 export const ehBeiraDaCaverna = (id: string): boolean => DO_ABISMO_DA_CAVERNA.test(id)
+/** A beira da plataforma no ar, que nasce da peça de Chão: `abismo:ceu:<peça>:<n>` (`regras/ceu/beirada.ts`). */
+export const PREFIXO_DA_BEIRA_DO_CEU = `${PREFIXO_DA_PAREDE}ceu:`
+/** A beira contada na hora, e não desenhada: o número do id é a ordem na lista de quem a contou. */
+const ehBeiraContada = (id: string): boolean => ehBeiraDaCaverna(id) || id.startsWith(PREFIXO_DA_BEIRA_DO_CEU)
 
 /** O id é de uma beira de abismo (e não de uma parede do mapa)? */
 export function ehParedeDeAbismo(id: string): boolean {
@@ -268,15 +272,15 @@ const MESMA_BEIRA = 0.3
 
 /**
  * "Este lado está na tela dela?", para o que segura o passo e não é parede do mapa. O objeto, o carimbo e o abismo desenhado são os
- * mesmos nos dois mapas, e respondem pelo id. A beira do abismo da caverna leva no id a ordem na lista de quem a contou, e a lista da
- * tela dela é mais curta: responde pelo lugar, do começo ao fim. `daTela` só é pedida na primeira pergunta.
+ * mesmos nos dois mapas, e respondem pelo id. A beira do abismo da caverna e a da plataforma no ar levam no id a ordem na lista de quem
+ * as contou, e a lista da tela dela é mais curta: respondem pelo lugar, do começo ao fim. `daTela` só é pedida na primeira pergunta.
  */
 export function ladoNaTela(daTela: () => readonly Wall[], grid: number): (lado: Wall) => boolean {
   let ids: ReadonlySet<string> | null = null
   let beiras: readonly Wall[] | null = null
   return (lado) => {
-    if (!ehBeiraDaCaverna(lado.id)) return (ids ??= new Set(daTela().map((w) => w.id))).has(lado.id)
-    const dela = (beiras ??= daTela().filter((w) => ehBeiraDaCaverna(w.id)))
+    if (!ehBeiraContada(lado.id)) return (ids ??= new Set(daTela().map((w) => w.id))).has(lado.id)
+    const dela = (beiras ??= daTela().filter((w) => ehBeiraContada(w.id)))
     return [0, 0.5, 1].every((t) => {
       const [x, y] = [lado.x1 + (lado.x2 - lado.x1) * t, lado.y1 + (lado.y2 - lado.y1) * t]
       return dela.some((w) => distanciaAoTrecho(x, y, w) < MESMA_BEIRA * grid)

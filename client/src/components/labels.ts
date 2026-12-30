@@ -135,7 +135,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   measure: 'Clique e arraste para medir a distância entre dois pontos.',
   eraser: 'Clique ou arraste sobre um item do mapa para apagá-lo.',
   path: 'Escolha a cor DESTE caminho no painel e clique ponto a ponto. Duplo clique ou Enter termina; Backspace tira o último ponto; Esc cancela. Cada caminho guarda a cor dele.',
-  floor: 'Arraste para criar uma peça de chão (forma e Somar/Subtrair na setinha). Corredor: clique ponto a ponto, duplo clique ou Enter termina, Esc cancela.',
+  floor: 'Arraste para criar uma peça de chão (forma e Somar/Subtrair na setinha). Corredor e forma livre: clique ponto a ponto, duplo clique ou Enter termina, Esc cancela.',
   concealZone: 'Arraste para marcar uma área que os jogadores não veem. Clique numa zona para editar o nome ou revelá-la.',
   revealBrush:
     'Arraste sobre uma zona oculta para mostrar aos jogadores só o pedaço pintado. Segure Alt (ou escolha Esconder no painel) para esconder de volta.',
@@ -612,6 +612,7 @@ export const AVISO_PENHASCO_SEM_RELEVO =
  */
 export const CORRIDOR_DISCARDED_TEXT =
   'O traço do corredor foi descartado: com um ponto só ainda não havia chão. Escolha Corredor e clique pelo menos dois pontos.'
+export const FORMA_LIVRE_DESCARTADA_TEXT = 'A forma livre foi descartada: ela só vira chão com três cantos. Escolha Livre e clique pelo menos três pontos.'
 
 /**
  * Ferramentas que expõem os controles de cor/espessura/preenchimento.

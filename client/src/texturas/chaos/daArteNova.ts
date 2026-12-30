@@ -28,6 +28,9 @@ import * as neveDeCacos from './neveDeCacos'
 import * as neveRala from './neveRala'
 import * as pedraVulcanica from './pedraVulcanica'
 import * as pisoDeLatao from './pisoDeLatao'
+import * as gradeSobreANuvem from './gradeSobreANuvem'
+import * as mosaicoDoCeu from './mosaicoDoCeu'
+import * as pedraDoCeu from './pedraDoCeu'
 import * as terraBatida from './terraBatida'
 import * as tunelComRodas from './tunelComRodas'
 
@@ -67,6 +70,11 @@ export const CHAOS_DO_SUBSOLO: readonly DefinicaoDeTextura[] = [cavernaComCrista
 export const CHAOS_DA_CASA_DE_MAQUINAS: readonly DefinicaoDeTextura[] = [
   ferroRebitado.textura, ferroRebitado.comFrisoDeLatao, gradeSobreOVao.textura, gradeSobreOVao.comCanosEmbaixo,
   pisoDeLatao.textura, pisoDeLatao.comLosangos, madeiraComFriso.textura, madeiraComFriso.emPe,
+]
+
+/** As bases no céu (30/12/2026): a laje clara, o mosaico de latão e pedra e a grade sobre a nuvem. */
+export const CHAOS_DO_CEU: readonly DefinicaoDeTextura[] = [
+  pedraDoCeu.textura, pedraDoCeu.emFiadas, mosaicoDoCeu.textura, mosaicoDoCeu.emEscamas, gradeSobreANuvem.textura, gradeSobreANuvem.comRemendos,
 ]
 
 export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]

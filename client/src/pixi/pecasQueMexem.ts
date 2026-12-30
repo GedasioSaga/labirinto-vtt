@@ -3,7 +3,7 @@ import type { MapData, Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
 import { anguloDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { fachoDoObjeto } from '../lib/luzDoFogo'
-import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, claroDaTravessia, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
 import { varianteDoDirigivel } from '../lib/mobilia/dirigivel'
 import { parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
@@ -16,6 +16,7 @@ import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
 import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
+import type { PecaQueMexe } from '../texturas/meioTermo/moveis/pecasQueMexem'
 
 /**
  * AS PEÇAS QUE MEXEM e o VAPOR dos móveis (I0-e ligado na tela em 29/11/2026; plano de arte por tema,
@@ -197,7 +198,7 @@ interface Camada {
 interface PecaNoPalco extends Camada {
   /** Quanto ela aparece pela chave da ficha (os arcos da coluna); 1 = como nasce. */
   aparece: number
-  readonly efeito: 'faisca' | 'bandeira' | undefined
+  readonly efeito: PecaQueMexe['efeito']
   /** O pivô dela e o da sombra em repouso: a peça que anda soma o passo dela aos dois. */
   base: { x: number; y: number }
   baseDaSombra: { x: number; y: number }
@@ -268,11 +269,14 @@ export function mexeAlgo(movel: MovelQueMexeNoPalco): boolean {
   return movel.pecas.length > 0 || movel.vapor !== null
 }
 
+/** A água e a nuvem somem pela chave delas e param pela do giro ("Correnteza", "Passa"). */
+const comAsDuasChaves = (efeito: PecaQueMexe['efeito']): boolean => efeito === 'agua' || efeito === 'nuvem'
+
 /** Tem algo andando agora? A peça desligada na ficha fica à vista, parada, e não segura o relógio. */
 export function andaAlgo(movel: MovelQueMexeNoPalco): boolean {
   const { pecas, vapor, vezes } = movel
   if (vapor !== null && vapor.parte > 0) return true
-  return pecas.some(({ efeito, aparece }) => (efeito === undefined ? vezes !== 0 : aparece > 0))
+  return pecas.some(({ efeito, aparece }) => (efeito === undefined ? vezes !== 0 : aparece > 0 && (!comAsDuasChaves(efeito) || vezes !== 0)))
 }
 
 function desmontar(movel: MovelQueMexeNoPalco): void {
@@ -481,7 +485,8 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
       const giro = daBandeira ? aberto * peca.aparece : aberto
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
-      if (peca.animacao.animador !== 'vaiEVem' && peca.animacao.animador !== 'biela') continue
+      if (comAsDuasChaves(peca.efeito)) peca.desenho.alpha = claroDaTravessia(peca.animacao, t, parada) * Math.min(1, peca.aparece)
+      if (peca.animacao.animador !== 'vaiEVem' && peca.animacao.animador !== 'passa' && peca.animacao.animador !== 'biela') continue
       // A biela conta tudo pela largura: o pino dá a volta em círculo, e não em oval.
       const [andouX, andouY] = [dx * peca.regua.x, dy * (peca.animacao.animador === 'biela' ? peca.regua.x : peca.regua.y)]
       peca.pivo.position.set(peca.base.x + andouX, peca.base.y + andouY)

@@ -13,7 +13,7 @@ import type { TipoMobilia } from './tipos'
 import { versaoEmVigor } from './versoes'
 
 /** A ordem deles na ficha. */
-export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'fogo', 'bandeira', 'balanco']
+export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'fogo', 'bandeira', 'balanco', 'agua', 'nuvem']
 
 export interface FaixaDoEfeito {
   readonly minimo: number
@@ -26,7 +26,10 @@ export const VELOCIDADE_DO_GIRO: FaixaDoEfeito = { minimo: 0.25, maximo: 3, padr
 /** A força dos outros, na mesma régua das luzes. */
 export const FORCA_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, maximo: FORCA_DAS_LUZES.maxima, padrao: FORCA_DAS_LUZES.padrao }
 
-export const faixaDoEfeito = (nome: NomeDoEfeito): FaixaDoEfeito => (nome === 'giro' ? VELOCIDADE_DO_GIRO : FORCA_DO_EFEITO)
+/** A água e a nuvem nascem inteiras: a barra só as deixa mais ralas. */
+export const OPACIDADE_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, maximo: 1, padrao: 1 }
+
+export const faixaDoEfeito = (nome: NomeDoEfeito): FaixaDoEfeito => (nome === 'giro' ? VELOCIDADE_DO_GIRO : nome === 'agua' || nome === 'nuvem' ? OPACIDADE_DO_EFEITO : FORCA_DO_EFEITO)
 
 type PecaComEfeito = Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'efeitos'>
 
@@ -73,14 +76,14 @@ export function vezesDoGiro(prop: PecaComEfeito): number | null {
 /** A força do efeito como o olho a vê, em partes da de fábrica: 1 = como nasce, 0 = desligado ou a versão não o tem. */
 export function parteDoEfeito(prop: PecaComEfeito, nome: Exclude<NomeDoEfeito, 'giro'>): number {
   const efeito = efeitoEmVigor(prop, nome)
-  return efeito === null || !efeito.ligado ? 0 : forcaQueSeVe(efeito.valor) / FORCA_DO_EFEITO.padrao
+  return efeito === null || !efeito.ligado ? 0 : forcaQueSeVe(efeito.valor) / faixaDoEfeito(nome).padrao
 }
 
 /** A peça é pintada apagada: a chave de um efeito que faz parte do desenho dela está desligada. */
 export const desenhoApagado = (prop: PecaComEfeito): boolean => prop.efeitos !== undefined && efeitosEmVigor(prop).some(({ doEfeito, ligado }) => doEfeito.pintado === true && !ligado)
 
 /** Os efeitos que podem clarear a sala. */
-const QUE_CLAREIAM = ['fornalha', 'janela', 'faisca', 'fogo'] as const
+const QUE_CLAREIAM = ['fornalha', 'janela', 'faisca', 'fogo', 'agua'] as const
 
 /**
  * Quanto a máquina ilumina agora, em partes da luz de fábrica: vale o mais forte dos efeitos que clareiam. `null` = a versão em vigor não
@@ -92,7 +95,7 @@ export function luzDosEfeitos(prop: PecaComEfeito): number | null {
   return clareiam.length === 0 ? null : Math.min(1, Math.max(...clareiam.map((nome) => parteDoEfeito(prop, nome))))
 }
 
-/** A força da luz desta peça é a barra de um efeito dela (a fornalha, os vidros, a faísca). */
+/** A força da luz desta peça é a barra de um efeito dela (a fornalha, os vidros, a faísca, a água que brilha). */
 export const clareiaPeloEfeito = (tipo: TipoMobilia | undefined): boolean =>
   tipo !== undefined && Object.values(EFEITOS_DA_PECA[tipo] ?? {}).some((daVersao) => QUE_CLAREIAM.some((nome) => daVersao[nome]?.ilumina === true))
 

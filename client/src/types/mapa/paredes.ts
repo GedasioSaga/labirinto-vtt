@@ -90,6 +90,8 @@ export type MaterialDaParede =
   | 'ferro-com-friso'
   | 'ferro-com-canos'
   | 'vitral-de-engrenagem'
+  | 'ferro-com-vitral-ambar'
+  | 'parapeito-de-latao'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'
