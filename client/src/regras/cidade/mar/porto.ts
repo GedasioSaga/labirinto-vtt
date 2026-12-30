@@ -27,6 +27,8 @@ const NO_MAR_DE_FABRICA = 12
 const LONGE_DO_OUTRO = 26
 /** No meio da régua, as rochas de fábrica. */
 const MEIO = 0.5
+/** O farolete da ponta do quebra-mar é maior que o do píer: é por ele que o navio acha a entrada. */
+const FAROLETE_DO_QUEBRAMAR = 1.3
 /** Travessia de barco mais comprida que isto, em casas, tem um veleiro no lugar do bote. */
 const LONGA_PARA_BOTE = 34
 
@@ -175,12 +177,18 @@ export function portoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   })
   for (const obra of obras) {
     const { total } = obra.medida
+    if (obra.tipo === 'quebramar') {
+      const [a, b] = [obra.medida.em(0.4), obra.medida.em(total - 0.4)]
+      const [x, y] = aguaEm(campo, ...a) > aguaEm(campo, ...b) ? a : b
+      if (livreDoMestre(x, y, 0.6)) por('farolete', x, y, 0, FAROLETE_DO_QUEBRAMAR)
+      continue
+    }
     // A rampa da balsa também é píer, mas ali quem encosta é a balsa.
     if (obra.tipo !== 'pier' || obra.rua.obra?.feitio !== 'pier' || total <= 7) continue
     const q = (k: number): number => sorte(obra.rua.chave, 103, k)
     for (const lado of [1, -1]) fila(obra, lado, NO_PIER, (k) => q(k + (lado + 1) * 300), 2)
     // O píer que dobra acaba num farolete: é ele que se vê do mar.
-    if (cena.estilo !== undefined && viraNoMeio(obra.linha)) {
+    if (viraNoMeio(obra.linha)) {
       const [px, py] = obra.medida.em(total - 1)
       if (livreDoMestre(px, py, 0.6)) por('farolete', px, py)
       continue

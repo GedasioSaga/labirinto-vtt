@@ -42,7 +42,7 @@ export interface EnfeitesBrancos {
   arco: (T: Azulejo, e: DeTraves, tintas: TintasDaCasa) => void
   toldo: (T: Azulejo, e: NoLugar & { readonly giro: number }, tintas: TintasDaCasa) => void
   sol: (T: Azulejo, e: NoLugar & { readonly giro: number }, listra: boolean, tintas: TintasDaCasa) => void
-  farolete: (T: Azulejo, e: NoLugar, tintas: TintasDaCasa) => void
+  farolete: (T: Azulejo, e: NoLugar & { readonly tam: number }, tintas: TintasDaCasa) => void
   campanario: (T: Azulejo, e: NoLugar, tintas: TintasDaCasa) => void
   /** `parado` = as pás entram no desenho, neste giro. `null` = a página as desenha girando. */
   moinho: (T: Azulejo, e: NoLugar & { readonly tam: number }, tintas: TintasDaCasa | null, parado: number | null) => void
@@ -193,16 +193,17 @@ export function criarEnfeitesBrancos({ cadaPixel, por, escurecer, cor, alfa }: F
 
     farolete(T, e, { parede, tinta }) {
       const casa = { tinta, claro: parede, sx: SX, sy: SY, u: T.passo }
-      cadaPixel(T, [e.x - 1.6, e.y - 1.6, e.x + 3.4, e.y + 3.8], (q, x, y) => {
-        const f = distanciaAoTrecho(x, y, e.x, e.y, e.x + SX * 2.2, e.y + SY * 2.2) - 0.75
+      const r = e.tam
+      cadaPixel(T, [e.x - 1.6 * r, e.y - 1.6 * r, e.x + 3.4 * r, e.y + 3.8 * r], (q, x, y) => {
+        const f = distanciaAoTrecho(x, y, e.x, e.y, e.x + SX * 2.2 * r, e.y + SY * 2.2 * r) - 0.75 * r
         if (f < 0.1) escurecer(q, (1 - suave(-0.1, 0.1, f)) * 0.42)
         noTom(q, () => {
           const [dx, dy] = [x - e.x, y - e.y]
-          const r = comprimento(dx, dy)
-          pinta(parede, 1.02 - (dx * SX + dy * SY) * 0.12, 1 - suave(1.1 - T.passo, 1.1 + T.passo, r))
-          pinta(tinta, 1, (1 - suave(0.05, 0.07 + T.passo, Math.abs(r - 0.98))) * 0.9)
-          bola(casa, e.x, e.y, 0.62, x, y)
-          lanternim(casa, e.x, e.y, 0.16, x, y)
+          const longe = comprimento(dx, dy)
+          pinta(parede, 1.02 - ((dx * SX + dy * SY) / r) * 0.12, 1 - suave(1.1 * r - T.passo, 1.1 * r + T.passo, longe))
+          pinta(tinta, 1, (1 - suave(0.05 * r, 0.07 * r + T.passo, Math.abs(longe - 0.98 * r))) * 0.9)
+          bola(casa, e.x, e.y, 0.62 * r, x, y)
+          lanternim(casa, e.x, e.y, 0.16 * r, x, y)
         })
       })
     },

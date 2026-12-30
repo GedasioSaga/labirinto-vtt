@@ -13,6 +13,7 @@ import { comArmazens, encher, type ZonaDoGesto } from './encher'
 import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
 import { mudarMoinhos, type GestoDosMoinhos } from './gestosDosMoinhos'
+import { comAsObras } from './mar/travessias'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
 import { acertarAPraca, acertarAsPracas } from './praca'
@@ -145,7 +146,9 @@ function encherVazios(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   const novo: BairroDoMapa = { ...bairro, vazios: [] }
   const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, novo) }
   const r = encher(base, novo, zonaDosVazios(bairro.vazios))
-  return { ...semMudar({ ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo }, ...(r.noTeto ? [AVISO_DO_TETO] : [])), nasceram: r.casas.length, bairro: bairro.id }
+  // A casa apagada de cima de uma ponte volta com a conta das pontes: ali não há beira de rua para encher.
+  const comPontes = comAsObras({ ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo })
+  return { ...semMudar(comPontes.cena, ...(r.noTeto ? [AVISO_DO_TETO] : [])), nasceram: r.casas.length + comPontes.nasceram, bairro: bairro.id }
 }
 
 /** As casas e, por cima delas, as muralhas: a passada da borracha é um passo só no desfazer. */

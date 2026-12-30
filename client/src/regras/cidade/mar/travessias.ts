@@ -5,7 +5,7 @@
 import type { CasaLeve } from '../../../types/mapa/cidade'
 import type { FeitioDaObra, ObraDaRua, TipoDaObra, TravessiaDaRua, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
 import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaDaLinha, distanciaDoRetangulo, enxugar, medirLinha, milesimo, retangulosSeTocam, sorte, type Cantos, type Ponto } from '../contas'
-import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa } from '../modelos'
+import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa, naPonte } from '../modelos'
 import type { ChaoDaRua } from '../ruas'
 import { trechosDasRuas, type CenaDaCidade } from '../terreno'
 import { aguaEm, ladoDaAgua, type CampoDoMar } from './campo'
@@ -98,18 +98,18 @@ export function comAsObras(cena: CenaDaCidade, antes: CenaDaCidade = cena): Obra
   return { obras, ...comAsCasasDasPontes({ ...cena, ruas }, campo) }
 }
 
-const naPonte = (c: CasaLeve): boolean => (c[MARCAS] & MARCA_DA_PONTE) !== 0
-
-/** As casas em cima de cada ponte com casas, do bairro mais perto. A que já estava no lugar continua a mesma. */
+/** As casas em cima de cada ponte com casas, do bairro mais perto. A que já estava no lugar continua a mesma, e a que o mestre apagou não volta. */
 function comAsCasasDasPontes(cena: CenaDaCidade, campo: CampoDoMar): Omit<ObrasDaCena, 'obras'> {
   const velhas = new Map(cena.casas.filter(naPonte).map((c) => [`${c[X]}|${c[Y]}`, c]))
   const pontes = cena.ruas.flatMap((r) => (r.obra === undefined || !r.obra.trechos.some(([tipo]) => tipo === 'casas') ? [] : pedacosEmCasas(r.linha, r.obra.trechos, cena.grade).flatMap(({ tipo, linha }) => (tipo === 'casas' ? [{ r, linha }] : []))))
   if ((velhas.size === 0 && pontes.length === 0) || cena.bairros.length === 0) return { cena, nasceram: 0, sairam: 0 }
   let proximo = cena.proximo
+  const vazios = new Set(cena.bairros.flatMap((b) => b.vazios.map(([x, y]) => `${x}|${y}`)))
   const daPonte = pontes.flatMap(({ r, linha }) => {
     // Onde outra rua, um píer ou o quebra-mar passa por ali, a casa não nasce.
     const vizinhas = trechosDasRuas(cena.ruas.filter((outra) => outra !== r))
     const livre = (c: CasaLeve): boolean => {
+      if (vazios.has(`${c[X]}|${c[Y]}`)) return false
       const P = cantosDaCasa(c)
       return !vizinhas.perto(caixaDosPontos(P, 0.2)).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r)
     }
