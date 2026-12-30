@@ -21,7 +21,7 @@ import { desceComoEsta } from './agua'
 import { cabeDePe, lugarPerto } from './altura'
 import { celula, gravarMancha, lerMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
-import { LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
+import { dizerQuemPerdeuOApoio, LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo, type QuePassagem } from './gestos'
 import { cadaUma, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { CARA_PADRAO, dizerAltura } from './medidas'
 import { pisoDaPonte } from './passagens'
@@ -88,6 +88,13 @@ function oQueSobeInteiro(map: MapData, piso: number, grade: number, medida: Medi
   return blocos.filter((b) => b.celulas.length > 0).sort((a, b) => b.celulas.length - a.celulas.length)
 }
 
+/** 1 = a célula é de uma Sala, de um cômodo só de paredes ou de uma casa do bairro. */
+export function celulasOcupadas(map: MapData, piso: number, { piso: { grade }, medida }: CenaDoRelevo): Uint8Array {
+  const o = new Uint8Array(medida.L * medida.A)
+  for (const { celulas } of oQueSobeInteiro(map, piso, grade, medida)) for (const q of celulas) o[q] = 1
+  return o
+}
+
 const nomeDaSala = (nome: string): string => (nome.trim() === '' ? 'Uma Sala' : /^sala\b/i.test(nome.trim()) ? `A ${nome.trim()}` : `A Sala ${nome.trim()}`)
 
 /** Cortada, a sala fica na altura mais alta que ocupa pelo menos esta parte dela: a que só perdeu um canto não sobe, a pedra recua. */
@@ -106,11 +113,21 @@ function semPatamares(piso: AlturasDoPiso): AlturasDoPiso {
   return liso
 }
 
-/** O bloco e o que o relevo fez dele: as formas (pelo número na malha) que vivem lá dentro e, se foi cortado, a altura em que fica inteiro. */
+const secos = new WeakMap<AlturasDoPiso, AlturasDoPiso>()
+/** O andar sem os rios. A sala se assenta no chão de antes deles: a altura dela não pode contar de um rio que a jogadora não vê. */
+function semRios(piso: AlturasDoPiso): AlturasDoPiso {
+  if (!piso.formas.some((f) => f.tipo === 'rio')) return piso
+  const seco = secos.get(piso) ?? { ...piso, formas: piso.formas.filter((f) => f.tipo !== 'rio') }
+  secos.set(piso, seco)
+  return seco
+}
+
+/** O bloco e o que o relevo fez dele: as formas (pelo número na malha sem os rios) que vivem lá dentro e, se foi cortado, a altura em que fica inteiro. */
 interface Assentado {
   readonly bloco: Bloco
   readonly dentro: ReadonlySet<number>
   readonly h?: number
+  readonly semRio?: true
 }
 
 /** O andar com o que fica inteiro nele, e os blocos que ficaram noutra altura por causa de uma beira. */
@@ -118,9 +135,10 @@ function comPatamares(map: MapData, numero: number, { piso, medida }: CenaDoRele
   const liso = semPatamares(piso)
   const blocos = piso.formas.length === 0 ? [] : oQueSobeInteiro(map, numero, piso.grade, medida)
   if (blocos.length === 0) return { piso: liso, planos: [] }
-  const com = (assentados: Assentado[]): AlturasDoPiso => (assentados.length === 0 ? liso : { ...liso, patamares: assentados.sort(maiorPrimeiro).flatMap((a) => patamarDe(a, liso, medida)) })
-  const M = malhaDoPiso(liso, medida)
-  const tamanhos = new Uint32Array(piso.formas.length + 1)
+  const seco = semRios(liso)
+  const com = (andar: AlturasDoPiso, assentados: readonly Assentado[]): AlturasDoPiso => (assentados.length === 0 ? andar : { ...andar, patamares: [...assentados].sort(maiorPrimeiro).flatMap((a) => patamarDe(a, seco, medida)) })
+  const M = malhaDoPiso(seco, medida)
+  const tamanhos = new Uint32Array(seco.formas.length + 1)
   for (const d of M.dona) tamanhos[d] += 1
   const jaPlano = new Uint8Array(M.H.length)
   const planos: Assentado[] = []
@@ -135,11 +153,15 @@ function comPatamares(map: MapData, numero: number, { piso, medida }: CenaDoRele
     planos.push(assentado)
     for (const q of bloco.celulas) jaPlano[q] = 1
   }
-  const comOsPlanos = com(planos)
-  const depois = malhaDoPiso(comOsPlanos, medida)
+  const depois = malhaDoPiso(com(seco, planos), medida)
   const carimbo = new Uint32Array(M.H.length)
-  const tocados = inteiros.filter((a, k) => pedraDeForaEntra(depois, a, carimbo, k + 1))
-  return { piso: tocados.length === 0 ? comOsPlanos : com([...planos, ...tocados]), planos }
+  const tocados = new Set(inteiros.filter((a, k) => pedraDeForaEntra(depois, a, carimbo, k + 1)))
+  const semCorte = com(liso, [...planos, ...tocados])
+  if (seco === liso) return { piso: semCorte, planos }
+  const { H } = malhaDoPiso(semCorte, medida)
+  const cortados = new Set(inteiros.filter(({ bloco, dentro }) => bloco.celulas.some((q) => H[q] !== depois.H[q] && !dentro.has(depois.dona[q]))))
+  if (cortados.size === 0) return { piso: semCorte, planos }
+  return { piso: com(liso, [...planos, ...inteiros.flatMap((a): Assentado[] => (cortados.has(a) ? [{ ...a, semRio: true }] : tocados.has(a) ? [a] : []))]), planos }
 }
 
 const maiorPrimeiro = (a: Assentado, b: Assentado): number => b.bloco.celulas.length - a.bloco.celulas.length
@@ -170,10 +192,10 @@ function pedraDeForaEntra({ face, origem, dona }: MalhaDoRelevo, { bloco: { celu
   return celulas.some((q) => face[q] === 1 && origem[q] >= 0 && carimbo[origem[q]] !== numero && !dentro.has(dona[origem[q]]))
 }
 
-function patamarDe({ bloco: { celulas, sala }, dentro, h }: Assentado, { formas }: AlturasDoPiso, { L }: MedidaDaMalha): PatamarDoRelevo[] {
+function patamarDe({ bloco: { celulas, sala }, dentro, h, semRio }: Assentado, { formas }: AlturasDoPiso, { L }: MedidaDaMalha): PatamarDoRelevo[] {
   const mancha = gravarMancha(celulas.map((q) => celula(q % L, Math.floor(q / L))))
   const ids = formas.flatMap((f, n) => (dentro.has(n + 1) ? [f.id] : []))
-  return mancha === null ? [] : [{ ...(h === undefined ? {} : { h }), celulas: mancha, ...(sala === undefined ? {} : { sala }), ...(ids.length === 0 ? {} : { dentro: ids }) }]
+  return mancha === null ? [] : [{ ...(h === undefined ? {} : { h }), ...(semRio === undefined ? {} : { semRio }), celulas: mancha, ...(sala === undefined ? {} : { sala }), ...(ids.length === 0 ? {} : { dentro: ids }) }]
 }
 
 /** Até quantos recados com nome; mais que isto, um só conta todos. */
@@ -200,6 +222,7 @@ interface Molhado {
 }
 
 const SEM_AGUAS: readonly Agua[] = []
+const LAGO_QUE_SAIU = 'Um lago ficou sem chão plano e saiu.'
 const AGUAS_DEMAIS = 'O mapa já tem o máximo de águas. Apague uma para pôr outra.'
 /** Dois pontos a menos disto, em px, são o mesmo: a forma guarda o rio em quadrados, e a água, em px. */
 const MESMO_LUGAR = 0.06
@@ -212,11 +235,15 @@ function pontosDoRio(M: MalhaDoRelevo, { linha }: RioDoRelevo, grade: number): R
   return desceComoEsta(M, linha) === false ? pontos.reverse() : pontos
 }
 
-/** O lago só fica no chão plano do andar em que está a maior parte dele, num pedaço só. A mesma mancha = nada mudou; `null` = não sobrou lago. */
-function lagoNoChao(M: MalhaDoRelevo, { celulas }: LagoDoRelevo, daSala: Uint8Array): ManchaDeCelulas | null {
+/**
+ * O lago só fica no chão plano do andar em que está a maior parte dele, num pedaço só. A ponte por cima não o corta. A mesma mancha =
+ * nada a tirar; `null` = não sobrou lago. `daSala` ausente = como se não houvesse Sala nenhuma.
+ */
+function lagoNoChao(M: MalhaDoRelevo, pintado: ManchaDeCelulas, daSala?: Uint8Array): ManchaDeCelulas | null {
+  const inteiro = lerMancha(pintado) ?? []
   const dele: number[] = []
-  cadaUma(M, lerMancha(celulas), (q) => dele.push(q))
-  const secas = dele.filter((q) => M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0 && daSala[q] === 0)
+  cadaUma(M, inteiro, (q) => dele.push(q))
+  const secas = dele.filter((q) => M.face[q] === 0 && M.pass[q] === 0 && daSala?.[q] !== 1)
   const [nivel] = [...contar(secas.map((q) => M.H[q]))].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0])
   const falta = new Set(secas.filter((q) => M.H[q] === nivel))
   let maior: number[] = []
@@ -231,7 +258,21 @@ function lagoNoChao(M: MalhaDoRelevo, { celulas }: LagoDoRelevo, daSala: Uint8Ar
     if (pedaco.length > maior.length) maior = pedaco
   }
   if (maior.length < MENOR_LAGO) return null
-  return maior.length === dele.length ? celulas : gravarMancha(maior.map((q) => celula(q % M.L, Math.floor(q / M.L))))
+  return maior.length === inteiro.length ? pintado : gravarMancha(maior.map((q) => celula(q % M.L, Math.floor(q / M.L))))
+}
+
+/** Só a Sala por cima dele, ou o mapa que diminuiu, tira o chão deste lago? Então ele fica guardado como está. */
+const soEstaCoberto = (M: MalhaDoRelevo, pintado: ManchaDeCelulas): boolean => {
+  let noMapa = 0
+  cadaUma(M, lerMancha(pintado), () => (noMapa += 1))
+  return noMapa < MENOR_LAGO || lagoNoChao(M, pintado) !== null
+}
+
+const mesmaMancha = (a: ManchaDeCelulas, b: ManchaDeCelulas): boolean => a === b || (a.i === b.i && a.j === b.j && a.w === b.w && a.p === b.p)
+
+/** A forma do lago com a parte que o chão deixou, lembrando o que o mestre pintou. A mesma forma = nada mudou. */
+function lagoCom({ pintado: _antes, ...lago }: LagoDoRelevo, inteiro: ManchaDeCelulas, celulas: ManchaDeCelulas): LagoDoRelevo {
+  return celulas === inteiro ? { ...lago, celulas } : { ...lago, celulas, pintado: inteiro }
 }
 
 function contornoDoLago(medida: MedidaDaMalha, celulas: ManchaDeCelulas, grade: number): RegionPoint[] {
@@ -245,7 +286,9 @@ function contornoDoLago(medida: MedidaDaMalha, celulas: ManchaDeCelulas, grade: 
   return contornos(medida, molhadas, [celulas.i / 2, celulas.j / 2, i1 / 2, j1 / 2], grade)[0] ?? []
 }
 
-function comAsAguas(map: MapData, numero: number, { piso, medida }: CenaDoRelevo, { aguas: novas = [], tiraAguas = [] }: Pick<FeitoNoRelevo, 'aguas' | 'tiraAguas'>): Molhado {
+/** `feito` ausente = o passo não foi um gesto do Relevo, e então ele não tira lago nenhum. */
+function comAsAguas(map: MapData, numero: number, { piso, medida }: CenaDoRelevo, feito?: Pick<FeitoNoRelevo, 'aguas' | 'tiraAguas'>): Molhado {
+  const { aguas: novas = [], tiraAguas = [] } = feito ?? {}
   const tinha = map.aguas ?? SEM_AGUAS
   if (tiraAguas.length === 0 && !piso.formas.some((f) => f.tipo === 'rio' || f.tipo === 'lago')) return { piso, aguas: tinha, avisos: [] }
   const M = malhaDoPiso(piso, medida)
@@ -283,14 +326,17 @@ function comAsAguas(map: MapData, numero: number, { piso, medida }: CenaDoRelevo
   const formas = piso.formas.flatMap((f): FormaDoRelevo[] => {
     if (f.tipo === 'rio') return assentarAgua(f, { pontos: pontosDoRio(M, f, grade), largura: Math.round((f.largura * grade * 100) / map.grid) / 100 }) ? [f] : []
     if (f.tipo !== 'lago') return [f]
-    const celulas = lagoNoChao(M, f, celulasDeSala())
+    const inteiro = f.pintado ?? f.celulas
+    const jaHavia = guardadas.has(f.agua)
+    const celulas = lagoNoChao(M, inteiro, celulasDeSala())
     if (celulas === null) {
+      if (jaHavia && (feito === undefined || soEstaCoberto(M, inteiro))) return [f]
       saem.add(f.agua)
-      avisos.push(guardadas.has(f.agua) ? 'Um lago ficou sem chão plano e saiu.' : LAGO_SEM_CHAO)
+      avisos.push(jaHavia ? LAGO_QUE_SAIU : LAGO_SEM_CHAO)
       return []
     }
-    if (celulas === f.celulas && guardadas.has(f.agua)) return [f]
-    return assentarAgua(f, { pontos: contornoDoLago(medida, celulas, grade), reto: true }) ? [celulas === f.celulas ? f : { ...f, celulas }] : []
+    if (jaHavia && mesmaMancha(celulas, f.celulas)) return [f]
+    return assentarAgua(f, { pontos: contornoDoLago(medida, celulas, grade), reto: true }) ? [lagoCom(f, inteiro, celulas)] : []
   })
   const mudouAForma = formas.length !== piso.formas.length || formas.some((f, k) => f !== piso.formas[k])
   const mudouAAgua = trocam.size > 0 || nascem.length > 0 || tinha.some((a) => saem.has(a.id))
@@ -388,7 +434,7 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
   const medida = medidaDaMalha(map, alturas.grade)
   const { piso: novo } = comPatamares(map, piso, { piso: alturas, medida })
   const firme = JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares) ? alturas : semOQuePerdeuOApoio({ piso: novo, medida }).piso
-  const molhado = comAsAguas(map, piso, { piso: firme, medida }, {})
+  const molhado = comAsAguas(map, piso, { piso: firme, medida })
   if (molhado.piso === alturas && molhado.aguas === (map.aguas ?? SEM_AGUAS)) return map
   return comFichasDePe(comAsPontesNoLugar(comOMolhado(map, piso, molhado), piso).map, piso).map
 }
@@ -401,6 +447,28 @@ export function comORelevoSeguido(antes: MapData, depois: MapData): MapData {
   const comAgua = antes.aguas === depois.aguas && antes.grid === depois.grid ? depois : comAsFormasDaAgua(antes, depois)
   if (comAgua.alturas === undefined || SOBEM.every((k) => antes[k] === depois[k])) return comAgua
   return comAgua.alturas.reduce((map, a) => comORelevoAcertado(map, pisoDe(a)), comAgua)
+}
+
+/**
+ * O recado do que saiu do relevo num passo que não é dele (a Sala, a parede, a água redesenhada, o tamanho do mapa): a escada e a ponte
+ * sem apoio, e o lago sem chão. `pedido`: o mapa como o passo o deixou. `null` = nada saiu.
+ */
+export function avisoDoQueSaiuDoRelevo(pedido: Pick<MapData, 'alturas' | 'aguas'>, feito: Pick<MapData, 'alturas' | 'aguas'>): string | null {
+  if (pedido.alturas === feito.alturas) return null
+  const semApoio = new Map<QuePassagem, number>()
+  let lagos = 0
+  const havia = new Set((pedido.aguas ?? []).map((a) => a.id))
+  const ha = new Set((feito.aguas ?? []).map((a) => a.id))
+  for (const andar of pedido.alturas ?? []) {
+    const ficaram = new Set(alturasDoAndar(feito, pisoDe(andar))?.formas.map((f) => f.id))
+    for (const f of andar.formas) {
+      if (ficaram.has(f.id)) continue
+      if (f.tipo === 'passagem' || f.tipo === 'ponte') semApoio.set(f.que, (semApoio.get(f.que) ?? 0) + 1)
+      else if (f.tipo === 'lago' && havia.has(f.agua) && !ha.has(f.agua)) lagos += 1
+    }
+  }
+  const frases = [...dizerQuemPerdeuOApoio(semApoio), ...(lagos === 0 ? [] : [lagos === 1 ? LAGO_QUE_SAIU : `${lagos} lagos ficaram sem chão plano e saíram.`])]
+  return frases.length === 0 ? null : `${frases.join(' ')} Ctrl+Z traz de volta.`
 }
 
 const SO_PINTA: readonly (keyof CaraDoRelevo)[] = ['sombra', 'beiraClara', 'mato', 'nevoa', 'veLonge', 'corDaPedra', 'neveAcimaDe']

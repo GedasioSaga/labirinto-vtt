@@ -199,8 +199,10 @@ export function semOQuePerdeuOApoio({ piso, medida }: CenaDoRelevo): { readonly 
     for (const f of atual.formas) if ((f.tipo === 'passagem' || f.tipo === 'ponte') && semApoio.includes(f.id)) conta.set(f.que, (conta.get(f.que) ?? 0) + 1)
     atual = { ...atual, formas: atual.formas.filter((f) => !semApoio.includes(f.id)) }
   }
-  return { piso: atual, avisos: [...conta].map(([que, n]) => `${n} ${NOMES[que][n === 1 ? 0 : 1]} ${n === 1 ? 'perdeu o apoio e saiu' : 'perderam o apoio e saíram'}.`) }
+  return { piso: atual, avisos: dizerQuemPerdeuOApoio(conta) }
 }
+
+export const dizerQuemPerdeuOApoio = (conta: ReadonlyMap<QuePassagem, number>): string[] => [...conta].map(([que, n]) => `${n} ${NOMES[que][n === 1 ? 0 : 1]} ${n === 1 ? 'perdeu o apoio e saiu' : 'perderam o apoio e saíram'}.`)
 
 // ---------------------------------------------------------------- mexer no que já existe
 

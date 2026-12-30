@@ -37,7 +37,8 @@ function lerMolhada(v: Record<string, unknown>, id: string, aguas: ReadonlySet<s
   if (typeof v.agua !== 'string' || !aguas.has(v.agua)) return null
   if (v.tipo === 'lago') {
     const celulas = lerCelulas(v.celulas)
-    return celulas === null ? null : { id, tipo: 'lago', agua: v.agua, celulas }
+    const pintado = lerCelulas(v.pintado)
+    return celulas === null ? null : { id, tipo: 'lago', agua: v.agua, celulas, ...(pintado === null ? {} : { pintado }) }
   }
   const linha = lerLinha(v.linha)
   return linha.length < 2 ? null : { id, tipo: 'rio', agua: v.agua, linha, largura: dentroDe(v.largura, ...LARGURA_DO_LEITO, 2) }
@@ -87,6 +88,8 @@ function lerCara(v: unknown): CaraDoRelevo {
   }
 }
 
+const SEM_RIO: Pick<PatamarDoRelevo, 'semRio'> = { semRio: true }
+
 function lerAndar(v: unknown, aguas: ReadonlySet<string>): AlturasDoPiso | null {
   if (!isRecord(v)) return null
   const vistos = new Set<string>()
@@ -104,7 +107,7 @@ function lerAndar(v: unknown, aguas: ReadonlySet<string>): AlturasDoPiso | null 
     const celulas = isRecord(p) ? lerCelulas(p.celulas) : null
     if (!isRecord(p) || celulas === null) return []
     const dentro = lista(p.dentro).filter((id): id is string => typeof id === 'string' && vistos.has(id))
-    return [{ ...(numero(p.h) ? { h: Math.round(dentroDe(p.h, FUNDO, TETO, 0)) } : {}), celulas, ...(typeof p.sala === 'string' ? { sala: p.sala } : {}), ...(dentro.length === 0 ? {} : { dentro }) }]
+    return [{ ...(numero(p.h) ? { h: Math.round(dentroDe(p.h, FUNDO, TETO, 0)) } : {}), ...(p.semRio === true ? SEM_RIO : {}), celulas, ...(typeof p.sala === 'string' ? { sala: p.sala } : {}), ...(dentro.length === 0 ? {} : { dentro }) }]
   })
   const maior = formas.reduce((n, f) => Math.max(n, Number(f.id) || 0), 0)
   return {

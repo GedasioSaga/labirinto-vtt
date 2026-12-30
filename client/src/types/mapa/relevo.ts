@@ -104,6 +104,8 @@ export interface LagoDoRelevo {
   tipo: 'lago'
   agua: string
   celulas: ManchaDeCelulas
+  /** O que o mestre pintou, enquanto uma Sala ou a pedra cobre parte dele: o lago volta para cá quando o chão deixar. Ausente = `celulas`. */
+  pintado?: ManchaDeCelulas
 }
 
 export type FormaDoRelevo = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoRelevo | TintaDoRelevo | PassagemDoRelevo | PonteDoRelevo | RioDoRelevo | LagoDoRelevo
@@ -126,6 +128,8 @@ export interface CaraDoRelevo {
 export interface PatamarDoRelevo {
   /** Ausente = ninguém o cortou: o chão dele é o de sempre, e só a pedra ao lado recua. */
   h?: number
+  /** Um rio passaria por dentro dele: a garganta para na parede, e o chão segue na altura que já tinha. */
+  semRio?: true
   celulas: ManchaDeCelulas
   /** As formas que o mestre fez lá dentro (`FormaDoRelevo.id`): sobem a partir do chão da sala. */
   dentro?: string[]

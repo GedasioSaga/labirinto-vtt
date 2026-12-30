@@ -178,7 +178,7 @@ export function cadaUma({ L, A }: MedidaDaMalha, celulas: readonly number[] | nu
 /** Os patamares na malha: de qual é cada célula (a ordem em `lista`, mais 1) e o número das formas que vivem em cada um. */
 interface SalasNaMalha {
   readonly de: Int16Array
-  readonly lista: readonly { readonly h?: number; readonly celulas: readonly number[]; readonly dentro: ReadonlySet<number> }[]
+  readonly lista: readonly { readonly h?: number; readonly semRio?: true; readonly celulas: readonly number[]; readonly dentro: ReadonlySet<number> }[]
 }
 
 const SEM_SALAS: SalasNaMalha = { de: new Int16Array(0), lista: [] }
@@ -187,13 +187,13 @@ function salasDoPiso(M: MalhaDoRelevo, { patamares, formas }: AlturasDoPiso): Sa
   if (patamares === undefined) return SEM_SALAS
   const de = new Int16Array(M.H.length)
   const numeroDa = new Map(formas.map((f, n) => [f.id, n + 1]))
-  const lista = patamares.map(({ h, celulas, dentro = [] }, k) => {
+  const lista = patamares.map(({ h, semRio, celulas, dentro = [] }, k) => {
     const dela: number[] = []
     cadaUma(M, lerMancha(celulas), (q) => {
       dela.push(q)
       de[q] = k + 1
     })
-    return { h, celulas: dela, dentro: new Set(dentro.flatMap((id) => numeroDa.get(id) ?? [])) }
+    return { h, semRio, celulas: dela, dentro: new Set(dentro.flatMap((id) => numeroDa.get(id) ?? [])) }
   })
   return { de, lista }
 }
@@ -218,9 +218,10 @@ function erguerTudo(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { lista 
   })
 }
 
-/** O rio vale sempre por último: a montanha erguida depois dele também ganha a garganta. */
+/** O rio vale sempre por último: a montanha erguida depois dele também ganha a garganta. A sala que fica inteira, não. */
 function molharTudo(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { de, lista }: SalasNaMalha): void {
-  const naSala = (q: number): boolean => lista.length > 0 && de[q] !== 0 && lista[de[q] - 1].h !== undefined
+  const inteira = lista.map(({ h, semRio }) => h !== undefined || semRio === true)
+  const naSala = (q: number): boolean => lista.length > 0 && de[q] !== 0 && inteira[de[q] - 1]
   for (const f of formas) if (f.tipo === 'rio') riscarRio(M, f, naSala)
   for (const f of formas) if (f.tipo === 'lago') riscarLago(M, f, naSala)
 }
