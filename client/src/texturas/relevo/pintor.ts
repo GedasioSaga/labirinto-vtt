@@ -153,7 +153,8 @@ export function criarPintor(): PintorDoRelevo {
 
   function relevar(daqui: PedacoComSombra, x: number, y: number, n: number, menor: number): void {
     const { q, ax, ay } = e
-    e.rocha = daqui.rocha[q + (ax > 0.5 ? 1 : 0) + (ay > 0.5 ? N : 0)]
+    const vizinho = q + (ax > 0.5 ? 1 : 0) + (ay > 0.5 ? N : 0)
+    e.rocha = daqui.rocha[vizinho]
     const parado = daqui.temParada ? campo.chaoParado(x, y) : null
     if (parado !== null) {
       e.h = parado
@@ -173,6 +174,7 @@ export function criarPintor(): PintorDoRelevo {
     e.h = h
     e.z = h
     if (k > 0) {
+      if (daqui.rochas !== null) e.rocha = daqui.rochas[k - 1][vizinho]
       e.dentro = -sdf[k - 1] - torto
       // Até onde se cai dali: o primeiro andar de baixo cuja beira não é esta mesma.
       let b = k - 1
@@ -205,8 +207,10 @@ export function criarPintor(): PintorDoRelevo {
       e.fundo = v
       ativa = m
     }
-    if (ativa >= 0) inclinar(daqui.sdf[ativa])
-    else if (k > 0) inclinar(daqui.sdf[k - 1])
+    if (ativa >= 0) {
+      if (daqui.rochas !== null) e.rocha = daqui.rochas[ativa][vizinho]
+      inclinar(daqui.sdf[ativa])
+    } else if (k > 0) inclinar(daqui.sdf[k - 1])
   }
 
   /** Para onde a distância cresce (para fora da montanha), com tamanho 1. Devolve quanto ela cresce de um ponto da grade ao outro. */

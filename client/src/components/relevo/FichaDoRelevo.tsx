@@ -149,16 +149,25 @@ function CartaoDaAltura() {
   )
 }
 
+/** O tipo da próxima. Fica também no cartão da que acabou de nascer: trocar de escada para ponte não pede um clique a mais. */
+function TipoDaProxima({ rotulo }: { readonly rotulo: string }) {
+  const que = useFerramentaDoRelevo((s) => s.novo.passagem.que)
+  const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
+  return (
+    <div className="lb-field">
+      <p className="lb-label lb-cidade-titulo">{rotulo}</p>
+      <GrupoDeEscolha rotulo={rotulo} className="lb-seg lb-relevo-dois" opcaoClassName="lb-seg__option" opcoes={PASSAGENS} valor={que} aoEscolher={(v) => mudarNovo('passagem', { que: v })} />
+    </div>
+  )
+}
+
 function CartaoDaPassagem() {
   const { que, largura } = useFerramentaDoRelevo((s) => s.novo.passagem)
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
   return (
     <>
       <Cabeca titulo="Passagem nova">Vale para a próxima que você puxar</Cabeca>
-      <div className="lb-field">
-        <p className="lb-label lb-cidade-titulo">O que é</p>
-        <GrupoDeEscolha rotulo="O que é" className="lb-seg lb-relevo-dois" opcaoClassName="lb-seg__option" opcoes={PASSAGENS} valor={que} aoEscolher={(v) => mudarNovo('passagem', { que: v })} />
-      </div>
+      <TipoDaProxima rotulo="O que é" />
       <Largura valor={largura} aoMudar={(v) => mudarNovo('passagem', { largura: v })} />
       <p className="lb-field__hint">
         {que === 'pedra' || que === 'corda'
@@ -186,6 +195,8 @@ function CartaoDoMaterial() {
 /** O cartão da forma escolhida no mapa. */
 function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
   const mudar = useMudarForma()
+  const noModo = useFerramentaDoRelevo((s) => s.modo === 'passagem')
+  const noRelevo = useMapStore((s) => s.activeTool === 'relevo')
   if (forma.tipo === 'montanha') return <CartaoDaMontanha key={forma.id} forma={forma} />
   if (forma.tipo === 'penhasco') return <CartaoDoPenhasco key={forma.id} forma={forma} />
   if (forma.tipo === 'pincel' || forma.tipo === 'tinta') {
@@ -198,12 +209,14 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
     )
   }
   const largura = <Largura valor={forma.largura} aoMudar={(v, juntar) => mudar(forma.id, { largura: v }, juntar)} />
+  const proxima = noModo && noRelevo ? <TipoDaProxima rotulo="A próxima que você puxar" /> : null
   if (forma.tipo === 'ponte') {
     return (
       <>
         <Cabeca titulo={forma.que === 'pedra' ? 'Ponte de pedra' : 'Ponte de corda'}>{`${quadrados(Math.round(Math.hypot(forma.b[0] - forma.a[0], forma.b[1] - forma.a[1])))} de vão`}</Cabeca>
         {largura}
         <p className="lb-field__hint">A ficha passa por cima ou por baixo conforme o andar de onde vem. Solte com Ctrl para ela ficar em cima, e com Ctrl e Shift para ficar embaixo. Os moradores e a gente da rua, que andam sozinhos, ainda não atravessam pontes: dão a volta.</p>
+        {proxima}
         <ApagarAForma id={forma.id}>Apagar a ponte</ApagarAForma>
       </>
     )
@@ -214,6 +227,7 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
       <Cabeca titulo={escada ? 'Escada' : 'Rampa'}>{`Do andar ${dizerAltura(forma.de)} ao ${dizerAltura(forma.para)}`}</Cabeca>
       {largura}
       <p className="lb-field__hint">Se um dos dois andares sair do lugar, ela sai junto e o recado avisa.</p>
+      {proxima}
       <ApagarAForma id={forma.id}>{escada ? 'Apagar a escada' : 'Apagar a rampa'}</ApagarAForma>
     </>
   )

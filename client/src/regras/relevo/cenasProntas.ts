@@ -2,7 +2,8 @@
  * AS CENAS PRONTAS DO RELEVO: os mesmos gestos do mestre, em fila. O que está aqui, ele também faz à mão. A cena entra por cima do
  * que existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
-import type { MapData } from '../../types/map'
+import { pisoDe } from '../../lib/pisoDaEntidade'
+import type { FloorPiece, MapData } from '../../types/map'
 import type { Ponto } from '../cidade/contas'
 import { pintar, porMontanha, porPassagem, porPenhasco, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
 import { cenaDoRelevo, comABase, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
@@ -45,9 +46,36 @@ const PENHASCOS: CenaPronta = {
 
 export const CENAS_PRONTAS: readonly CenaPronta[] = [PENHASCOS]
 
+/**
+ * O Chão que ia de ponta a ponta do mapa pequeno vai de ponta a ponta do que cresceu: sem isso sobra uma emenda reta onde o mapa
+ * acabava, e a parte nova fica fora do Chão.
+ */
+function comOChaoAteABorda(antes: MapData, maior: MapData, piso: number): MapData {
+  const { grid } = antes
+  const [largura, altura] = [maior.width * grid, maior.height * grid]
+  const cobria = (x0: number, y0: number, x1: number, y1: number): boolean => x0 <= grid / 2 && y0 <= grid / 2 && x1 >= antes.width * grid - grid / 2 && y1 >= antes.height * grid - grid / 2
+  const crescer = (peca: FloorPiece): FloorPiece => {
+    const { shape, op, rotation = 0 } = peca
+    if (pisoDe(peca) !== piso || op !== 'add' || rotation !== 0) return peca
+    if (shape.kind === 'rect') {
+      const [x0, y0, x1, y1] = [shape.cx - shape.w / 2, shape.cy - shape.h / 2, shape.cx + shape.w / 2, shape.cy + shape.h / 2]
+      if (!cobria(x0, y0, x1, y1)) return peca
+      const [w, h] = [Math.max(x1, largura) - x0, Math.max(y1, altura) - y0]
+      return { ...peca, shape: { ...shape, cx: x0 + w / 2, cy: y0 + h / 2, w, h } }
+    }
+    if (shape.kind !== 'blocos') return peca
+    const { cell, cells } = shape
+    const tem = new Set(cells.map(({ col, row }) => `${col},${row}`))
+    const novas = Array.from({ length: Math.ceil(altura / cell) }, (_, row) => Array.from({ length: Math.ceil(largura / cell) }, (_v, col) => ({ col, row }))).flat().filter(({ col, row }) => !tem.has(`${col},${row}`))
+    // Um buraco no mapa de antes: ele não ia de ponta a ponta, e a forma é do mestre.
+    return novas.some(({ col, row }) => (col + 0.5) * cell < antes.width * grid && (row + 0.5) * cell < antes.height * grid) ? peca : { ...peca, shape: { ...shape, cells: [...cells, ...novas] } }
+  }
+  return { ...maior, floor: maior.floor.map(crescer) }
+}
+
 /** O mapa com a cena por cima. O gesto que não coube no que já existia fica de fora, com o recado dele. */
 export function comACenaPronta(map: MapData, piso: number, { largura, altura, gestos }: CenaPronta): RelevoNoMapa {
-  const maior = map.width >= largura && map.height >= altura ? map : { ...map, width: Math.max(map.width, largura), height: Math.max(map.height, altura) }
+  const maior = map.width >= largura && map.height >= altura ? map : comOChaoAteABorda(map, { ...map, width: Math.max(map.width, largura), height: Math.max(map.height, altura) }, piso)
   const comChao = cenaDoRelevo(maior, piso).piso.base === undefined ? comABase(maior, piso, 'grama') : maior
   const inicio = cenaDoRelevo(comChao, piso)
   const avisos: string[] = []
