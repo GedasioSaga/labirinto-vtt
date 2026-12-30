@@ -4,6 +4,7 @@
  */
 import type { RegionPoint, Wall } from '../../types/map'
 import { alturaDeQuemEsta, type FichaNoRelevo } from './altura'
+import { ehPeDaPonte } from './beira'
 import { chaoNoPonto, relevoDoAndar, type MapaComAlturas, type RelevoDePe } from './dePe'
 import { ehParedeDeAbismo } from '../../lib/abismo'
 import { DEGRAU_DE_ANDAR, naFaixa } from './medidas'
@@ -53,6 +54,9 @@ function foraDaPonte(w: Wall, { a, b, largura }: PonteNaMalha, grade: number): W
 /** A linha da beira não corre rente à célula: até isto em volta do lado do piso ela ainda pode ter entrado nele. */
 const RENTE_AO_PISO = 0.4
 
+/** Quanto além da ponta se olha para saber se ali há chão. */
+const LOGO_ALEM = 0.1
+
 /** Os dois lados do piso, que seguram quem está em cima. Onde o piso encosta no chão da mesma altura não há lado: por ali se entra e se sai. */
 function guardaCorpos(M: MalhaDoRelevo, { id, a, b, largura, za, zb }: PonteNaMalha, grade: number, piso: number): Wall[] {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
@@ -79,6 +83,37 @@ function guardaCorpos(M: MalhaDoRelevo, { id, a, b, largura, za, zb }: PonteNaMa
   })
 }
 
+/** O pedaço da ponta que passa da beira: a quina do piso no ar não é porta. O resto da ponta é por onde se entra e se sai. */
+function pontasNoAr(M: MalhaDoRelevo, { id, a, b, largura, za, zb }: PonteNaMalha, grade: number, piso: number): Wall[] {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
+  const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+  const passos = Math.max(1, Math.round(largura * 4))
+  return [{ de: a, z: za, fora: -1 }, { de: b, z: zb, fora: 1 }].flatMap(({ de, z, fora }) => {
+    const em = (n: number, alem = 0): readonly [number, number] => {
+      const v = (largura * n) / passos - largura / 2
+      return [de[0] + ux * alem * fora - uy * v, de[1] + uy * alem * fora + ux * v]
+    }
+    const noAr = (n: number): boolean => {
+      const q = celulaEm(M, ...em(n + 0.5, LOGO_ALEM))
+      return q < 0 || M.face[q] === 1 || Math.abs(z - M.Z[q]) > DEGRAU_DE_ANDAR
+    }
+    const pedacos: Wall[] = []
+    for (let n = 0; n < passos; n += 1) {
+      if (!noAr(n)) continue
+      const comeco = n
+      while (n + 1 < passos && noAr(n + 1)) n += 1
+      const [[x1, y1], [x2, y2]] = [em(comeco), em(n + 1)]
+      pedacos.push({ id: `relevo:${piso}:ponte:${id}:ponta${fora}:${pedacos.length}`, x1: x1 * grade, y1: y1 * grade, x2: x2 * grade, y2: y2 * grade, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }) })
+    }
+    return pedacos
+  })
+}
+
+function naFace({ malha: M, grade }: RelevoDePe, ficha: FichaNoRelevo): boolean {
+  const q = celulaEm(M, ficha.x / grade, ficha.y / grade)
+  return q < 0 || M.face[q] === 1
+}
+
 /** Está no fundo do abismo da caverna, ou na pedra que desce para ele? */
 function noAbismo({ malha: M, grade }: RelevoDePe, ficha: FichaNoRelevo): boolean {
   if (M.caverna === undefined || ficha.naPonte !== undefined) return false
@@ -94,16 +129,18 @@ function paredesDela(r: RelevoDePe, ficha: FichaNoRelevo | null): { readonly cha
   const { beiras, pes } = r.linhas
   if (ficha === null) return { chave: '', fazer: () => [...beiras, ...pes] }
   const naPedra = chaoNoPonto(r, ficha) < 0 && ficha.naPonte === undefined
+  // Quem desceu do lado baixo da ponte está no chão, só que debaixo dela: a pedra em volta o segura como a qualquer um.
+  const debaixo = naPedra && !naFace(r, ficha)
   const pontes = naPedra ? [] : pontesDela(r, ficha, alturaDeQuemEsta(r, ficha))
   // O abismo não prende: quem caiu, ou foi posto lá, sai por qualquer beira.
   const caiu = noAbismo(r, ficha)
   return {
-    chave: `${naPedra ? 'pedra' : ''}${caiu ? 'abismo' : ''}|${pontes.map((p) => p.id).join(',')}`,
+    chave: `${debaixo ? 'debaixo' : naPedra ? 'pedra' : ''}${caiu ? 'abismo' : ''}|${pontes.map((p) => p.id).join(',')}`,
     fazer: () => {
-      const todas: readonly Wall[] = naPedra ? beiras : [...beiras, ...pes]
+      const todas: readonly Wall[] = debaixo ? [...beiras, ...pes.filter((w) => !ehPeDaPonte(w.id))] : naPedra ? beiras : [...beiras, ...pes]
       const paredes = caiu ? todas.filter((w) => !ehParedeDeAbismo(w.id)) : todas
       const abertas = pontes.reduce((lista, p) => lista.flatMap((w) => foraDaPonte(w, p, r.grade)), paredes)
-      return [...abertas, ...pontes.flatMap((p) => guardaCorpos(r.malha, p, r.grade, r.piso ?? 0))]
+      return [...abertas, ...pontes.flatMap((p) => [...guardaCorpos(r.malha, p, r.grade, r.piso ?? 0), ...pontasNoAr(r.malha, p, r.grade, r.piso ?? 0)])]
     },
   }
 }

@@ -23,6 +23,8 @@ export interface LinhasDoRelevo {
 const NADA = 0
 const BEIRA = 1
 const PE = 2
+/** O limite do lugar baixo demais debaixo da ponte: segura quem vem de fora, e quem ficou lá dentro sai por ele. */
+const PE_DA_PONTE = 3
 const SEM_TOPO = -100
 
 const PASSADAS = 3
@@ -34,6 +36,9 @@ const RETA = 0.05
  * mestre é a da jogadora, que só conhece um pedaço dela, e nada que haja longe dali a muda.
  */
 const LADO_DO_PEDACO = 4
+
+/** A linha é o limite do lugar baixo debaixo de uma ponte, e não pedra? */
+export const ehPeDaPonte = (id: string): boolean => id.split(':').at(-2) === String(PE_DA_PONTE)
 
 export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olhoEm: (p: { readonly x: number; readonly y: number }) => number): LinhasDoRelevo {
   const arestas = acharArestas(M)
@@ -52,7 +57,7 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
     if (topo !== SEM_TOPO) olhar.push({ ...trecho, topo, olhoEm })
     const passo = arestas.passo[e]
     if (passo === NADA) return
-    const lista = passo === PE ? pes : beiras
+    const lista = passo === BEIRA ? beiras : pes
     // Quem é segurado pelo abismo da caverna lê o aviso do abismo: `ehParedeDeAbismo` o conhece por este nome.
     lista.push({ id: `relevo:${piso}:${arestas.abismo[e] === 1 ? 'abismo:' : ''}${passo}:${lista.length}`, ...trecho, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }) })
   }
@@ -134,11 +139,11 @@ function acharArestas(M: MalhaDoRelevo): Arestas {
   const segura = (a: number, b: number): number => {
     const [ra, rb] = [face[a] === 1 || sob[a] === 1, face[b] === 1 || sob[b] === 1]
     // Debaixo do fim baixo da ponte não se fica de pé, mas ali ainda há chão: o degrau ao lado dele segura quem saiu dela.
-    if (ra && rb) return H[a] !== H[b] && (face[a] === 0 || face[b] === 0) ? BEIRA : NADA
+    if (ra && rb) return face[a] === face[b] ? (face[a] === 0 && H[a] !== H[b] ? BEIRA : NADA) : H[a] === H[b] ? PE : BEIRA
     // A escada da caverna pode ser íngreme: dentro dela, degrau nenhum segura.
     if (!ra && !rb) return Math.abs(Z[a] - Z[b]) > DEGRAU_DE_ANDAR && (pass[a] === 0 || pass[a] !== pass[b]) ? BEIRA : NADA
     const [rocha, chao] = ra ? [a, b] : [b, a]
-    return pass[chao] === 0 && H[chao] <= H[rocha] ? PE : BEIRA
+    return pass[chao] !== 0 || H[chao] > H[rocha] ? BEIRA : face[rocha] === 1 ? PE : PE_DA_PONTE
   }
   const ver = (e: number, a: number, b: number): void => {
     // Chão plano dos dois lados: é quase o mapa inteiro.

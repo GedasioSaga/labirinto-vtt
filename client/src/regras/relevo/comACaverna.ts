@@ -123,7 +123,13 @@ function entrarNaRocha({ L, A }: { readonly L: number; readonly A: number }, cod
     for (let q = 0; q < rocha.length; q += 1) {
       if (rocha[q] !== 2) continue
       const i = q % L
-      const de = q >= L && deFora(q - L) ? q - L : i > 0 && deFora(q - 1) ? q - 1 : i < L - 1 && deFora(q + 1) ? q + 1 : q < L * (A - 1) && deFora(q + L) ? q + L : -1
+      let de = -1
+      // Entre um alto e um buraco ela é do alto: a linha da rocha corta os cantos, e quem pisa na sobra não pode estar no buraco.
+      const provar = (v: number): void => { if (deFora(v) && (de < 0 || H[v] > H[de])) de = v }
+      if (q >= L) provar(q - L)
+      if (i > 0) provar(q - 1)
+      if (i < L - 1) provar(q + 1)
+      if (q < L * (A - 1)) provar(q + L)
       if (de < 0) continue
       H[q] = H[de]
       Z[q] = H[de]
