@@ -1,8 +1,10 @@
 // node --test .github/testes/escolher-curto.test.cjs
 'use strict'
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 const { test } = require('node:test')
-const { distancias, escolher } = require('./escolher-curto.cjs')
+const { distancias, escolher, SEMPRE } = require('./escolher-curto.cjs')
 
 test('a distância segue quem importa quem, sem dar volta', () => {
   const donos = new Map([
@@ -22,6 +24,14 @@ test('o que mudou e o núcleo entram antes do que está longe, e o que não cabe
   assert.equal(maquinas[0].arquivos.includes('src/nadaAVer.test.ts'), false)
   assert.equal(maquinas[0].arquivos.length + fora.length, 402)
   assert.ok(maquinas[0].gasto <= 240)
+})
+
+test('a pureza da nuvem roda sempre, mesmo com a conta cheia de testes que mudaram', () => {
+  const mudaram = Array.from({ length: 400 }, (_, i) => `src/mudou${i}.test.ts`)
+  const { maquinas, fora } = escolher({ testes: [...mudaram, ...SEMPRE], longe: new Map(mudaram.map((a) => [a, 0])), tempos: {}, partes: 1 })
+  assert.deepEqual([maquinas[0].arquivos[0], fora.length > 0], ['src/lib/nuvem/pureza.test.ts', true])
+  // Mudou de nome ou de pasta? A lista tem de ir junto, senão ela para de rodar sem ninguém notar.
+  for (const arquivo of SEMPRE) assert.ok(fs.existsSync(path.join(__dirname, '../../client', arquivo)), arquivo)
 })
 
 test('arquivo demorado só roda se ele mesmo mudou', () => {

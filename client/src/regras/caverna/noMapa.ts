@@ -7,7 +7,7 @@ import type { MapData } from '../../types/map'
 import type { AparenciaDaCaverna, CavernaDoMapa } from '../../types/mapa/caverna'
 import { APARENCIA_PADRAO } from './aparencia'
 import type { CenaDaCaverna, GestoFeito } from './gestos'
-import { CELULAS, CHAO, LADO_DO_BLOCO, comCelulas, lerBlocos, malhaInteira, medidaDaMalha } from './malha'
+import { comCelulas, malhaInteira, medidaDaMalha } from './malha'
 import { fichasNoCaminho, reservasDoMapa } from './reservas'
 
 /** Rocha no mapa todo, ou só em volta do que se cava. */
@@ -29,26 +29,6 @@ export function cenaDaCaverna(map: MapData, piso: number, { casca, irregular }: 
   const grade = caverna?.grade ?? map.grid
   const medida = medidaDaMalha(map, grade)
   return { ...medida, celulas: malhaInteira(caverna?.blocos, medida), reservas: reservasDoMapa(map, piso, grade, medida), fichas: fichasNoCaminho(map, piso, grade), casca, irregular }
-}
-
-/** A caixa do que se cavou neste mapa, em px do mundo: a rocha em volta não é conteúdo para enquadrar. `null` = nada cavado. */
-export function caixaDoCavado(cavernas: MapData['cavernas']): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
-  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const { grade, blocos } of cavernas ?? []) {
-    const lado = grade / CELULAS
-    for (const [chave, { celulas }] of lerBlocos(blocos).blocos) {
-      const [coluna, linha] = [chave % 10_000, Math.floor(chave / 10_000)]
-      for (let q = celulas.indexOf(CHAO); q >= 0; q = celulas.indexOf(CHAO, q + 1)) {
-        const i = q % LADO_DO_BLOCO
-        const [x, y] = [(coluna * LADO_DO_BLOCO + i) * lado, (linha * LADO_DO_BLOCO + (q - i) / LADO_DO_BLOCO) * lado]
-        minX = Math.min(minX, x)
-        minY = Math.min(minY, y)
-        maxX = Math.max(maxX, x + lado)
-        maxY = Math.max(maxY, y + lado)
-      }
-    }
-  }
-  return maxX > minX ? { minX, minY, maxX, maxY } : null
 }
 
 /** O mapa em que o mestre ainda não pôs nada no andar: é onde "Rocha em volta" começa em "No mapa todo". */
