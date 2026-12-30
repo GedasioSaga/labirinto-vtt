@@ -7,12 +7,12 @@ import type { TerraDoMar } from '../../../../types/mapa/cidadeDoMar'
 import { Blocos, caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDaLinha, medirLinha, numeroDoTexto, type Caixa, type Ponto } from '../../contas'
 import { fechado, pares, type MarEmCasas } from '../aneisDoMar'
 
-/** O menor mar entre duas ilhas, e entre a ilha e a borda do mapa. */
+/** O menor mar entre duas ilhas, e entre a ilha e a borda do mar. */
 export const MAR_ENTRE_ILHAS = 4
 const ATE_A_BORDA = 2.6
 /** Ilhota menor que isto, em casas quadradas, é pedra: não tem cartão. */
 const MENOR_ILHA = 26
-/** Com esta parte da margem na borda do mapa, a terra é o continente. */
+/** Com esta parte da margem na borda do mar, a terra é o continente. */
 const NA_BORDA_DO_CONTINENTE = 0.2
 /** Até onde da margem a areia ainda é desta terra. */
 const ALCANCE_DA_AREIA = 6
@@ -31,7 +31,7 @@ export interface Terra {
   readonly lagoas: readonly number[]
   /** Os anéis da areia dela, em `mar.bancos`. */
   readonly areias: readonly number[]
-  /** Terra que encosta na borda do mapa é continente, e a pequena demais é pedra. */
+  /** Terra que encosta na borda do mar é continente, e a pequena demais é pedra. */
   readonly ehIlha: boolean
 }
 
@@ -39,27 +39,35 @@ export interface TerrasDoMar {
   readonly todas: readonly Terra[]
   /** A terra debaixo do ponto ou, até `alcance` casas dele, a mais perto. `null` = mar. */
   readonly donoDe: (x: number, y: number, alcance?: number) => Terra | null
-  /** O contorno `beira` de `terra` cabe ali, com mar até as outras terras e até a borda do mapa, e sem nenhuma delas debaixo dele? */
+  /** O contorno `beira` de `terra` cabe ali, com mar até as outras terras e até a borda dele, e sem nenhuma delas debaixo dele? */
   readonly cabeAli: (terra: Terra | null, beira: readonly Ponto[]) => boolean
 }
 
-/** Quanto da margem corre pela borda do mapa, de 0 a 1. A ilha que a borda cortou um pouco segue ilha; o continente, não. */
-function parteNaBorda(p: readonly Ponto[], largura: number, altura: number): number {
-  const naBorda = (v: number, fim: number): boolean => v <= 0.05 || v >= fim - 0.05
+/** Até onde o mar vai. Do lado em que há coisa do mestre ele acaba antes da borda do mapa, por baixo de uma praia, e essa praia é continente. */
+function bordaDoMar({ contorno, largura, altura }: MarMedido): Caixa {
+  const [x0, y0, x1, y1] = caixaDosPontos(pares(contorno))
+  return [Math.max(0, x0), Math.max(0, y0), Math.min(largura, x1), Math.min(altura, y1)]
+}
+
+/** Quanto da margem corre pela borda do mar, ou para lá dela, de 0 a 1. A ilha que a borda cortou um pouco segue ilha; o continente, não. */
+function parteNaBorda(p: readonly Ponto[], [x0, y0, x1, y1]: Caixa): number {
+  const naBorda = (v: number, comeco: number, fim: number): boolean => v <= comeco + 0.05 || v >= fim - 0.05
   const volta = fechado(p)
   let [total, encostado] = [0, 0]
   for (let i = 1; i < volta.length; i += 1) {
     const [[ax, ay], [bx, by]] = [volta[i - 1], volta[i]]
     const l = comprimento(bx - ax, by - ay)
     total += l
-    if ((Math.abs(ax - bx) < 0.05 && naBorda(ax, largura)) || (Math.abs(ay - by) < 0.05 && naBorda(ay, altura))) encostado += l
+    if ((Math.abs(ax - bx) < 0.05 && naBorda(ax, x0, x1)) || (Math.abs(ay - by) < 0.05 && naBorda(ay, y0, y1))) encostado += l
   }
   return total === 0 ? 0 : encostado / total
 }
 
 const naCaixa = ([x0, y0, x1, y1]: Caixa, x: number, y: number, folga = 0): boolean => x >= x0 - folga && y >= y0 - folga && x <= x1 + folga && y <= y1 + folga
 
-function medirAsTerras({ ilhas, bancos, largura, altura }: MarMedido): TerrasDoMar {
+function medirAsTerras(mar: MarMedido): TerrasDoMar {
+  const { ilhas, bancos } = mar
+  const borda = bordaDoMar(mar)
   const aneis = ilhas.map((xy, qual) => {
     const p = pares(xy)
     return { qual, p, caixa: caixaDosPontos(p), area: areaComSinal(xy) }
@@ -83,7 +91,7 @@ function medirAsTerras({ ilhas, bancos, largura, altura }: MarMedido): TerrasDoM
   })
   const terras = deFora.map(({ qual, p, caixa, area }): Terra => ({
     qual, p, caixa, area, lagoas: lagoasDe.get(qual) ?? [], areias: areiasDe.get(qual) ?? [],
-    ehIlha: area >= MENOR_ILHA && parteNaBorda(p, largura, altura) < NA_BORDA_DO_CONTINENTE,
+    ehIlha: area >= MENOR_ILHA && parteNaBorda(p, borda) < NA_BORDA_DO_CONTINENTE,
   }))
   const trechos = new Blocos<{ readonly a: Ponto; readonly b: Ponto; readonly terra: Terra }>(12)
   for (const terra of terras) {
@@ -113,7 +121,7 @@ function medirAsTerras({ ilhas, bancos, largura, altura }: MarMedido): TerrasDoM
       return dona
     },
     cabeAli: (terra, beira) => !terras.some((t) => t !== terra && dentroDoContorno(beira, t.p[0][0], t.p[0][1])) && beira.every(([x, y]) => {
-      if (x < ATE_A_BORDA || y < ATE_A_BORDA || x > largura - ATE_A_BORDA || y > altura - ATE_A_BORDA) return false
+      if (x < borda[0] + ATE_A_BORDA || y < borda[1] + ATE_A_BORDA || x > borda[2] - ATE_A_BORDA || y > borda[3] - ATE_A_BORDA) return false
       const aqui = debaixo(x, y)
       if (aqui !== null && aqui !== terra) return false
       return !trechos.perto([x, y, x, y]).some((t) => t.terra !== terra && distanciaAoTrecho(x, y, t.a[0], t.a[1], t.b[0], t.b[1]) < MAR_ENTRE_ILHAS)

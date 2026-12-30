@@ -17,6 +17,7 @@ import { ficaNoLugarDela, lugarDaCidade, marcaDaCidade, ruasDaObra } from '../pr
 import { aguaEm } from './campo'
 import { campoDaCena } from './campoDaCena'
 import { TAMANHO_DAS_OUTRAS, TAMANHO_DA_PRINCIPAL, MAR_ENTRE_ELAS, QUANTAS_ILHAS } from './escolhas'
+import { terrasDaTela } from './ilhas/noMapa'
 import { COSTEIRA, GRADE as G, cidadeErguida, comIlhas } from './mar.testkit'
 
 const fazer = (map: MapData, gesto: GestoDaCidade): MapData => comACidade(map, contaDoGesto(cenaDoMapa(map), gesto))
@@ -101,6 +102,18 @@ describe('a cidade com mar e o que é do mestre', () => {
     const margem = Array.from({ length: 12 }, (_, k) => 10 + k * 9).map((y) => Array.from({ length: 80 }, (_, i) => 60 + i / 4).find((px) => aguaEm(campo, px, y) > 0) ?? 0)
     expect(Math.min(...margem)).toBeGreaterThan(62)
     expect(Math.max(...margem) - Math.min(...margem)).toBeGreaterThan(1)
+  }, 240_000)
+
+  it('a praia do lado do que é do mestre é continente, e nenhuma ilha cabe para lá dela', () => {
+    const comOMestre = aoLadoDaParede()
+    const terras = terrasDaTela(comOMestre)
+    if (terras === null) throw new Error('sem mar')
+    // A praia começa em 60; a parede dele fica entre 20 e 30, em chão que não é mar.
+    expect([terras.donoDe(62, 60)?.ehIlha, terras.todas.filter((t) => t.ehIlha).length]).toEqual([false, 1])
+    const redonda = (x: number, y: number): Ponto[] => Array.from({ length: 12 }, (_, k) => [x + 6 * Math.cos((k * Math.PI) / 6), y + 6 * Math.sin((k * Math.PI) / 6)])
+    const ondeCabe = Array.from({ length: Math.floor(comOMestre.width / 5) }, (_, k) => k * 5).filter((x) => terras.cabeAli(null, redonda(x, 12)))
+    expect(ondeCabe.length).toBeGreaterThan(0)
+    expect(Math.min(...ondeCabe)).toBeGreaterThan(62)
   }, 240_000)
 
   it('o laço e o arrasto deixam o mar no lugar, a casa apagada da ponte não volta sozinha, e o quebra-mar tem o farol na ponta', () => {
