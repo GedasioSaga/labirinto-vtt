@@ -17,7 +17,7 @@ import { SONDA_LIGADA } from '../../lib/sondaDeDesempenho'
 
 /**
  * A CAMADA DA VIDA (R0.3 da rotina de NPC): a gente de fundo, os cones dos guardas, as ondas do barulho e as marcas
- * "?"/"!" sobre a cabeça, num container só. É a MESMA camada no mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e na
+ * "?"/"!" sobre a cabeça, num container só (as marcas podem ir para outra faixa, acima das fichas: `paiDasMarcas`). É a MESMA camada no mestre (`pixi/canvas/desenho/genteNoMapa.ts`) e na
  * jogadora (`player/vista/genteNaCena.ts`); quem chama já entrega tudo em px de mundo, recortado para quem vê.
  *
  * Por tique (5 por segundo) entra a lista nova; entre um tique e o outro, cada boneco desliza em linha reta e balança
@@ -99,7 +99,9 @@ export interface OpcoesDaCamadaDaGente {
   ticker: Pick<Ticker, 'add' | 'remove'>
   reducedMotion: () => boolean
   agora?: () => number
-  /** Onde a ficha `id` está desenhada agora; `null` = fora da tela, e a marca desliza sozinha entre os tiques. */
+  /** Onde as marcas moram. Ausente = junto com a gente, embaixo das fichas. */
+  paiDasMarcas?: Container
+  /** Onde a ficha `id` está desenhada agora; `null` = fora da tela, e a marca dela some no mesmo quadro. */
   ondeEstaAFicha?: (id: string) => { readonly x: number; readonly y: number } | null
 }
 
@@ -180,7 +182,8 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
   const ondasNo = new Container()
   const pessoasNo = new Container()
   const marcasNo = new Container()
-  container.addChild(cones, ondasNo, pessoasNo, marcasNo)
+  container.addChild(cones, ondasNo, pessoasNo)
+  ;(opcoes.paiDasMarcas ?? container).addChild(marcasNo)
 
   const pessoas = new Map<number, Pessoa>()
   const sobra: Sprite[] = []
@@ -262,12 +265,13 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
   }
   /**
    * A marca vai na cabeça da ficha DESENHADA, a cada quadro que sai: no deslize próprio, no compasso do tique, ela se
-   * adiantava ou se atrasava da ficha e entrava por baixo do balão da fala.
+   * adiantava ou se atrasava da ficha e entrava por baixo do balão da fala. Sem a ficha na tela, a marca também não fica.
    */
   const seguirAsFichas = (): void => {
     if (opcoes.ondeEstaAFicha === undefined) return
     for (const [id, m] of marcas) {
       const la = opcoes.ondeEstaAFicha(id)
+      m.sprite.visible = la !== null
       if (la !== null) m.sprite.position.set(la.x, la.y)
     }
   }
@@ -517,6 +521,7 @@ export function criarCamadaDaGente(opcoes: OpcoesDaCamadaDaGente): CamadaDaGente
     },
     destruir() {
       desligar()
+      marcasNo.destroy({ children: true })
       container.destroy({ children: true })
       for (const s of sobra) s.destroy()
       for (const o of ondas.values()) o.fonte?.destroy()
