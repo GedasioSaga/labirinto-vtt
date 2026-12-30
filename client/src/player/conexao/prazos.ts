@@ -69,12 +69,14 @@ export const MOVE_NOTICE_TEXT: Record<TokenMoveLanding, string> = {
   nearest_floor: 'O chão sumiu debaixo da ficha: ela foi para o chão mais perto',
 }
 /** VEÍCULO: por que o "Subir" ou o "Descer" não valeu, em uma linha curta. O resto das recusas (trava, vez) reusa a frase do passo. */
-export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida' | 'veiculo_no_ar' | 'trem_andando' | 'trem_longe' | 'trem_cheio' | 'trem_no_tunel' | 'trem_na_batalha' | 'trem_portas' | 'no_trem'
+export type VehicleNotice = 'veiculo_cheio' | 'veiculo_longe' | 'veiculo_sem_saida' | 'veiculo_no_ar' | 'voce_caiu' | 'trem_andando' | 'trem_longe' | 'trem_cheio' | 'trem_no_tunel' | 'trem_na_batalha' | 'trem_portas' | 'no_trem'
 export const VEHICLE_NOTICE_TEXT: Record<VehicleNotice, string> = {
   veiculo_cheio: 'Veículo cheio',
   veiculo_longe: 'Chegue mais perto do veículo',
   veiculo_sem_saida: 'Não dá para sair aqui agora: não há terra firme por perto',
   veiculo_no_ar: 'Ele está no ar: espere baixar, ou pule',
+  // O aviso leva a altura ("Você caiu de 8 casas", `player/quedaNaTela.ts`): esta é a de quem não a trouxe.
+  voce_caiu: 'Você caiu',
   // TREM (28/12/2026).
   trem_andando: 'Espere o trem parar',
   trem_longe: 'Chegue mais perto do vagão',
