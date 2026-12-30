@@ -43,6 +43,7 @@ import { isDegenerateRegion } from '../../pixi/shapes'
 import { efeitosDoMapaLigados } from '../PlayerPanel'
 import { MEASURE_OFF, withMeasureArmed } from '../playerMeasure'
 import { syncGlide } from '../tokenGlide'
+import { tokenOrder } from '../tokenTouch'
 import { observeRevisit } from '../revisitChanges'
 import { rememberSnapshot } from '../lastSeen'
 import { planoVisivel } from '../../regras/camadas'
@@ -552,8 +553,7 @@ export function criarRedesenho(
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)
-      if (noAr.has(token.id)) view.wrapper.zIndex = Z_NO_AR + ordemNoAr(currentMap, token)
-      else if (view.corpo !== null) view.wrapper.zIndex = Z_DO_CORPO
+      view.wrapper.zIndex = noAr.has(token.id) ? Z_NO_AR + ordemNoAr(currentMap, token) : view.corpo !== null ? Z_DO_CORPO : tokenOrder(isOwn)
       sizeTokenView(view, scene.camera.scale, currentSettings.showNames)
       syncOwnerRing(view, scene.camera.scale)
       syncFacing(view, token, scene.tokenTurns, { shown: shownFacing, now, animate: sameScene && !reducedMotion, cameraScale: scene.camera.scale })
