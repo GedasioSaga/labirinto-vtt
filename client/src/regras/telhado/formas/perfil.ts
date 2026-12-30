@@ -86,7 +86,7 @@ function cortes(graus: number, beiral: number, sentido: number, grade: number): 
       s.lado = lado(t)
       s.tan = (2 * alto * r) / larga
       s.v = (larga - Math.abs(t)) * 1.12
-      s.luzExtra = 0.05 - 0.13 * r * r
+      s.luzExtra = 0.09 - 0.2 * r * r
       s.emenda = 'nenhuma'
       s.ate = Infinity
     },
@@ -275,6 +275,8 @@ export function perfil(forma: FormaDoTelhado, geo: GeometriaDasAguas, planta: Pl
       saida.forca = 1
       saida.luzExtra = aqui.luzExtra
       saida.aoLongo = a
+      // A abóbada não tem cumeeira: a chapa passa por cima inteira, e as juntas dos dois lados se encontram.
+      if (forma === 'berco') saida.u = a + i * 41
     }
     porRincao(x, y, saida, segundoZ, segundoGx, segundoGy)
     return true

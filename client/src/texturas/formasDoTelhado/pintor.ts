@@ -39,7 +39,8 @@ const REBOCO = rgb(PALETA_MEIO_TERMO.reboco.base)
 const PEDRA = rgb(PALETA_MEIO_TERMO.pedra.base)
 const FERRO = rgb(PALETA_MEIO_TERMO.ferro.base)
 const GRAMA = rgb(PALETA_MEIO_TERMO.telhaVerde.base)
-const FOLHA = rgb(PALETA_MEIO_TERMO.folhaEscura.base)
+/** O verde da moita, puxado para o da grama: sozinho ele fica azulado e salta do resto do mapa. */
+const FOLHA = misturar(rgb(PALETA_MEIO_TERMO.folhaEscura.base), GRAMA, 0.4)
 const FLORES: readonly Rgb[] = [rgb(PALETA_MEIO_TERMO.rosa.base), rgb(PALETA_MEIO_TERMO.amarelo.base), rgb(PALETA_MEIO_TERMO.branco.base)]
 /** O vidro de dia: azul-acinzentado, com o céu mais claro numa ponta. */
 export const VIDRO: Rgb = [108, 137, 146]

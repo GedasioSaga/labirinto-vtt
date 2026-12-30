@@ -86,7 +86,11 @@ const daLucarna = (e: PecaNoTelhado, l: number, c: number): number => {
   return Math.max(doRetangulo(l, c, e.larg / 2, e.comp / 2), bico)
 }
 
-const FRENTE_DA_LUCARNA_PX = 5.5
+/**
+ * Quanto da parede da frente se vê: o mapa é visto de cima e um pouco do sul, então a virada para o sul mostra a janela
+ * inteira, a de lado metade, e a do fundo só o beiral.
+ */
+export const frenteDaLucarna = (dy: number): number => (dy > 0.5 ? 7 : dy > -0.5 ? 4 : 2)
 
 const lucarna: Desenho = (tela, o, e, { l, c, luzL, luzC }, material, base) => {
   const { k } = tela
@@ -98,12 +102,13 @@ const lucarna: Desenho = (tela, o, e, { l, c, luzL, luzC }, material, base) => {
   const luz = (l < 0 ? -luzL : luzL) * 0.3 + materialNaFace(material, false)(e.larg / 2 - Math.abs(l) + 2, c + 300, l < 0 ? luzC : -luzC) * 0.7
   por(tela, o, naLuz(base, luz + (Math.abs(l) < 1 ? 0.2 : Math.abs(l) < 1.9 ? -0.12 : 0) - (d > -1.1 ? 0.22 : 0)), cobre(d, k))
   // A frente, com a janela: é por ela que se sabe que há alguém no sótão.
+  const frente = frenteDaLucarna(e.dy)
   const naFrente = e.comp / 2 - c
-  if (naFrente > FRENTE_DA_LUCARNA_PX + 0.5) return
-  const dFrente = doRetangulo(l, c - e.comp / 2 + FRENTE_DA_LUCARNA_PX / 2, e.larg / 2 - 1.4, FRENTE_DA_LUCARNA_PX / 2)
-  por(tela, o, naLuz(REBOCO, naFrente > FRENTE_DA_LUCARNA_PX - 1 ? -0.3 : -0.05), cobre(dFrente, k))
-  const dJanela = doRetangulo(l, c - e.comp / 2 + FRENTE_DA_LUCARNA_PX / 2 - 0.2, e.larg / 2 - 3.6, 1.6)
-  por(tela, o, Math.abs(l) < 0.5 ? REBOCO : JANELA, cobre(dJanela, k))
+  if (naFrente > frente + 0.5) return
+  const dFrente = doRetangulo(l, c - e.comp / 2 + frente / 2, e.larg / 2 - 1.4, frente / 2)
+  por(tela, o, naLuz(misturar(REBOCO, base, 0.3), naFrente > frente - 1 ? -0.34 : -0.08), cobre(dFrente, k))
+  const dJanela = doRetangulo(l, c - e.comp / 2 + frente / 2 - 0.2, e.larg / 2 - 3.4, frente / 2 - 1.1)
+  por(tela, o, Math.abs(l) < 0.6 ? REBOCO : JANELA, cobre(dJanela, k))
 }
 
 const claraboia: Desenho = (tela, o, e, { l, c, luzL, luzC }) => {

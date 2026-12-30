@@ -53,6 +53,7 @@ export const franjaNaBeira = (u: number): number => 0.8 + 0.8 * Math.sin(u * 1.3
 const SEMENTE_DO_CANTEIRO = 4447
 /** Uma moita a cada tantos px do mapa, em média. */
 const CELULA_DA_MOITA_PX = 26
+const PASSO_DA_FLOR_PX = 3.6
 
 /** O canteiro do teto-jardim no ponto: a luz, e quanto dele é folha (0 = grama, 1 = moita) e flor. */
 export interface NoCanteiro {
@@ -112,7 +113,14 @@ export function canteiroNoPonto(u: number, v: number, luzU: number, luzV: number
       saida.sorteio = m.sorte
       // O lado da luz clareia, o outro escurece: a moita é uma bola.
       saida.luz = (0.24 * (x * luzU + y * luzV)) / m.r - (0.1 * longe) / (m.r * m.r) + (hash(Math.floor(u / 2), Math.floor(v / 2), SEMENTE_DO_CANTEIRO + 5) - 0.5) * 0.16
-      saida.flor = m.sorte > 0.62 && hash(Math.floor(u / 3.2), Math.floor(v / 3.2), SEMENTE_DO_CANTEIRO + 6) > 0.8 ? 1 : 0
+      if (m.sorte > 0.62) {
+        // Florzinhas redondas, uma em cada cinco células de 3,6 px.
+        const cu = Math.floor(u / PASSO_DA_FLOR_PX)
+        const cv = Math.floor(v / PASSO_DA_FLOR_PX)
+        const fu = u - (cu + 0.5) * PASSO_DA_FLOR_PX
+        const fv = v - (cv + 0.5) * PASSO_DA_FLOR_PX
+        if (fu * fu + fv * fv < 2.1 && hash(cu, cv, SEMENTE_DO_CANTEIRO + 6) > 0.76) saida.flor = 1
+      }
       return
     }
     // A sombra da moita na grama cai para o lado oposto da luz.

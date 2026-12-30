@@ -5,6 +5,7 @@
  * em casa.
  */
 import { Graphics } from 'pixi.js'
+import { frenteDaLucarna } from '../../texturas/formasDoTelhado/enfeites'
 import type { EnfeitesNoTelhado, FaixaDeVidro, PecaNoTelhado, PontoDoEnfeite } from '../../regras/telhado/enfeites'
 import type { Light, Periodo } from '../../types/map'
 
@@ -38,8 +39,9 @@ interface VidroAceso {
 function vidrosAcesos({ pecas }: EnfeitesNoTelhado, serra: readonly FaixaDeVidro[], lucarnasApagadas: boolean, grade: number): VidroAceso[] {
   const saida: VidroAceso[] = []
   for (const e of pecas) {
-    // As medidas da janela são as do desenho dela (`texturas/formasDoTelhado/enfeites.ts`).
-    const pontos = e.tipo === 'lucarna' && !lucarnasApagadas ? cantos(e, e.comp / 2 - 2.95, e.larg / 2 - 3.6, 1.8) : e.tipo === 'claraboia' ? cantos(e, 0, e.larg / 2 - 2, e.comp / 2 - 2) : null
+    // As medidas da janela são as do desenho dela (`texturas/formasDoTelhado/enfeites.ts`); a do fundo acende só o beiral.
+    const frente = frenteDaLucarna(e.dy)
+    const pontos = e.tipo === 'lucarna' && !lucarnasApagadas ? cantos(e, e.comp / 2 - frente / 2 - 0.2, e.larg / 2 - 3.4, Math.max(0.7, frente / 2 - 1)) : e.tipo === 'claraboia' ? cantos(e, 0, e.larg / 2 - 2, e.comp / 2 - 2) : null
     if (pontos !== null) saida.push({ pontos, luzes: [centro(pontos)] })
   }
   for (const faixa of serra) {

@@ -40,7 +40,7 @@ export interface EnfeitesNoTelhado {
 
 const LADO_DA_CHAMINE = { maior: 20, menor: 11 }
 /** Tamanhos em casas do mapa, e o quanto cada um pode encolher para caber. */
-const LUCARNA = { larg: 0.42, comp: 0.5 }
+const LUCARNA = { larg: 0.5, comp: 0.56 }
 const CLARABOIA = { larg: 0.42, comp: 0.36 }
 const ENCOLHE = [1, 0.8, 0.64]
 /** Quanto da fundura da água o enfeite pode ocupar. */
