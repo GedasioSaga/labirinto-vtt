@@ -41,7 +41,14 @@ const CASA = sala('casa', caixa(16, 16, 24, 24), { room: { shape: 'rect', name: 
 const PATIO = peca('patio', ret(8, 27, 34, 36))
 
 const PLATAFORMA: Partial<FloorPiece> = { flutua: { cara: 'ferro', altura: 60 }, material: 'ferro-rebitado-latao', fillColor: '#445566' }
-/** Cada peça e quanto dela está debaixo do teto: a forma, um ponto dela do lado de fora, e outra forma igual por fora e diferente lá dentro. */
+/** A forma, um ponto dela do lado de fora, e outra forma igual por fora e diferente lá dentro. */
+interface Linha {
+  forma: FloorShape
+  fora: Ponto
+  extra?: Partial<FloorPiece>
+  outra?: FloorShape
+}
+/** Cada peça e quanto dela está debaixo do teto. */
 const PECAS = {
   'chão liso, a casa no meio': { forma: ret(14, 14, 26, 27.5), fora: [20, 26] },
   'pintura, metade': { forma: ret(12, 20, 28, 28), fora: [14, 26], extra: { soPintura: true, material: 'grama' }, outra: poly([12, 20], [16.5, 20], [18, 18], [22, 18], [23, 20], [28, 20], [28, 28], [12, 28]) },
@@ -52,7 +59,7 @@ const PECAS = {
   'plataforma redonda, um pedaço': { forma: { kind: 'ellipse', cx: 14 * G, cy: 22 * G, rx: 6 * G, ry: 6 * G }, fora: [11, 25], extra: PLATAFORMA },
   'ponte que acaba lá dentro': { forma: caminho(2, [20, 18], [20, 28]), fora: [20, 26], extra: { flutua: { cara: 'ponte' } }, outra: caminho(2, [18, 20], [20, 22], [20, 28]) },
   'passarela que atravessa': { forma: caminho(1.5, [16.8, 26], [18, 22], [30, 22]), fora: [27, 22], extra: { flutua: { cara: 'passarela' } } },
-} satisfies Record<string, { forma: FloorShape; fora: Ponto; extra?: Partial<FloorPiece>; outra?: FloorShape }>
+} satisfies Record<string, Linha>
 type NomeDaPeca = keyof typeof PECAS
 const NOMES = Object.keys(PECAS).filter((nome): nome is NomeDaPeca => nome in PECAS)
 
@@ -132,7 +139,7 @@ function abrirMesa({ chao, ana = [20, 30], bia, teto = true, noite = false, piso
 }
 
 const daPeca = (nome: NomeDaPeca, forma: FloorShape = PECAS[nome].forma): FloorPiece => {
-  const linha: { extra?: Partial<FloorPiece> } = PECAS[nome]
+  const linha: Linha = PECAS[nome]
   return peca('base', forma, linha.extra)
 }
 
@@ -194,7 +201,7 @@ describe('o chão e o teto fechado', () => {
   it('duas casas iguais por fora dão as mesmas mensagens, seja qual for o chão do cômodo', { timeout: SEM_PRESSA_MS }, () => {
     const erros: string[] = []
     for (const nome of NOMES) {
-      const linha: { outra?: FloorShape } = PECAS[nome]
+      const linha: Linha = PECAS[nome]
       for (const noite of [false, true]) {
         const passeio = (chao: FloorPiece[], recheio: boolean): string => {
           const mesa = abrirMesa({ chao, recheio, noite, tv: true })
