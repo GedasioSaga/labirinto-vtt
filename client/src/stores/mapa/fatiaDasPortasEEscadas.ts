@@ -24,7 +24,7 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
     setWallJanela: (id, janela) => withHistory((map) => mapFactory.setWallJanela(map, id, janela)),
     setJanelaDePerto: (id, casas, typingKey) => passoSeMudou((map) => mapFactory.definirJanelaDePerto(map, id, casas), typingKey),
     setWallPassagem: (id, patch) => withHistory((map) => mapFactory.setWallPassagem(map, id, patch)),
-    setWallColor: (id, color) => withHistory((map) => mapFactory.setWallColor(map, id, color)),
+    setWallColor: (id, color, noMuroInteiro) => withHistory((map) => mapFactory.setWallColor(map, id, color, noMuroInteiro)),
     addDoorOnWall: (wallId, point, kind) => withHistory((map) =>
       mapFactory.addDoorOnWall(map, wallId, point, DOOR_LENGTH_BY_KIND[kind], kind),
     ),

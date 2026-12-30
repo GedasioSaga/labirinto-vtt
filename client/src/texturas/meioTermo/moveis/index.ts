@@ -8,8 +8,10 @@
 import { IDS_DA_ARTE_NOVA } from '../../../lib/mobilia/doMovelDaArteNova/ids'
 import type { TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { PontoDoMuro } from '../../../lib/mobilia/muroDeFogo'
+import { ehDesenhadaComTinta, paletaDoObjeto, type PinturaDoObjeto } from '../../../lib/mobilia/pinturaDoObjeto'
 import type { FormaDoTapete } from '../../../types/map'
 import { LUGARES_DE_MATERIAL, ehMaterial, type OpcaoDeMaterial } from '../materiais'
+import { tintaContida } from '../tintaContida'
 import { G, materialDaPeca, type LadoDoMovel, type MateriaisDoMovel, type MontarMovel, type PrepararCena } from './contexto'
 import { criarPecas, pintarCena, type Cena, type LimitesDaImagem, type MaterialDaPeca } from './motor'
 import { montadorDaVersao } from './versoes'
@@ -194,6 +196,8 @@ export interface DesenhoDoMovel {
   readonly versao?: string
   /** Só na máquina (29/12/2026): o mestre desligou na ficha um efeito que está pintado nela, e a brasa, o vidro ou a baforada saem apagados. */
   readonly apagada?: true
+  /** Só na peça desenhada com as duas tintas do mestre (30/12/2026), e só quando não são as de fábrica (`lib/mobilia/pinturaDoObjeto.ts`). */
+  readonly tintas?: PinturaDoObjeto
   /**
    * Só no MÓVEL QUE MEXE (I0-e ligado em 29/11/2026, `pecasQueMexem.ts`): `parada` = só a parte parada (a que fica no
    * mapa), `peca:<i>` = só a i-ésima peça que mexe, em repouso (a imagem que a tela gira, balança ou acende por cima).
@@ -253,6 +257,12 @@ function materiaisDoDesenho(d: DesenhoDoMovel): MateriaisDoMovel {
     const id = ids[i]
     m[lugar.id] = materialDaPeca(ehMaterial(id) ? id : madeira)
   })
+  // A pedra branca com faixa: as duas tintas do mestre entram como mais dois materiais.
+  const tintas = ehDesenhadaComTinta(d.tipo, d.versao) ? (d.tintas ?? paletaDoObjeto(d.tipo).prontas[0]) : null
+  if (tintas !== null) {
+    m.corpo = { classe: 'liso', rgb: tintaContida(tintas.corpo) }
+    m.faixa = { classe: 'liso', rgb: tintaContida(tintas.faixa) }
+  }
   return m
 }
 

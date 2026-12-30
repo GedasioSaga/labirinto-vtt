@@ -7,6 +7,7 @@ import { varianteDaPonte } from '../../lib/mobilia/ponte'
 import { varianteDaCova } from '../../lib/mobilia/cova'
 import { ehMontanha, varianteDaMontanha } from '../../lib/mobilia/montanha'
 import { ehPintura, varianteDaPintura } from '../../lib/mobilia/pintura'
+import { ehDesenhadaComTinta, paletaDoObjeto, pinturaEmVigor } from '../../lib/mobilia/pinturaDoObjeto'
 import { formaDoMoinho } from '../../lib/mobilia/cataVento'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { ehDirigivel, varianteDoDirigivel } from '../../lib/mobilia/dirigivel'
@@ -154,6 +155,8 @@ function textoDoDesenho(chave: Omit<ChaveDoMovel, 'nivel'>): string {
   if (d.versao !== undefined) partes.push(`w${d.versao}`)
   // A máquina com o fogo ou o vidro desligado na ficha: é outra imagem. Ligada não leva nada, e a chave dela fica a mesma.
   if (d.apagada === true) partes.push('a0')
+  // As duas tintas do mestre na peça desenhada por código (30/12/2026). As de fábrica não levam nada.
+  if (d.tintas !== undefined) partes.push(`t${d.tintas.corpo}${d.tintas.faixa}`)
   // A PARTE do móvel que mexe (I0-e): a parada ou uma peça; a imagem inteira não leva nada, e a chave dela fica a mesma.
   if (d.parte !== undefined) partes.push(`p${d.parte}`)
   return partes.join('|')
@@ -200,6 +203,14 @@ function sementeDoTexto(texto: string): number {
   let h = FNV_BASE
   for (let i = 0; i < texto.length; i += 1) h = Math.imul(h ^ texto.charCodeAt(i), FNV_PRIMO)
   return (h >>> 0) % SEMENTES
+}
+
+/** As duas tintas da peça desenhada com elas, só quando o mestre trocou alguma: de fábrica, a chave e a imagem ficam as de antes. */
+function tintasDaPeca(prop: MovelParaImagem): Pick<DesenhoDoMovel, 'tintas'> {
+  const tintas = ehDesenhadaComTinta(prop.mobilia, prop.mobiliaVersao) ? pinturaEmVigor(prop) : null
+  if (tintas === null) return {}
+  const [deFabrica] = paletaDoObjeto(prop.mobilia).prontas
+  return tintas.corpo === deFabrica.corpo && tintas.faixa === deFabrica.faixa ? {} : { tintas }
 }
 
 /** A chave da imagem do móvel, ou `null` se o tipo ainda não tem desenho com textura. */
@@ -255,7 +266,7 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   // A VERSÃO (I0-a) entra DEPOIS da semente: trocar a versão não troca o veio da madeira nem o desenho das pedras.
   const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
   // A PARTE (I0-e) e o fogo desligado (a máquina) também entram depois da semente: o veio é o da imagem inteira e acesa.
-  const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}), ...(desenhoApagado(prop) ? { apagada: true as const } : {}), ...(parte !== undefined ? { parte } : {}) }
+  const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}), ...(desenhoApagado(prop) ? { apagada: true as const } : {}), ...tintasDaPeca(prop), ...(parte !== undefined ? { parte } : {}) }
   const nivel = nivelDeResolucao(cameraScale, rendererResolution)
   // Depois da semente também: ligar as sombras não troca o veio.
   const chao: Pick<ChaveDoMovel, 'semChao'> = sombrasNovasLigadas() ? { semChao: true } : {}

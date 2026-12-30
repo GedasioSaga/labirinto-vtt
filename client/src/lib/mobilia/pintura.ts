@@ -203,6 +203,9 @@ const PECAS_COM_DISCOS: Readonly<Partial<Record<string, PecaComDiscos>>> = {
   dirigivelDeGuerra: { pegada: [14, 7], onde: 'no balão e na bandeira', discos: [disco(122, 0, 29), disco(279.8, 0, 9.7)], caidos: [disco(160, 18.4, 29, 0.075)] },
   balaoDeCesto: { pegada: [5, 5], onde: 'no balão e na bandeira', discos: [disco(12, 0, 30), disco(115, 0, 6.2)], caidos: [disco(52, 10, 27, 0.5)] },
   planadorAVapor: { pegada: [4, 5], onde: 'nas asas', discos: [disco(8, 74, 19), disco(8, -74, 19)], caidos: [disco(-67.9, 96.4, 18, 0.5)] },
+  // A base de transmissão por fora (30/12/2026): o medalhão da galeria e o meio do círculo (`basePorFora/torres.ts` e `patio.ts`).
+  torreFarol: { pegada: [6, 6], onde: 'na torre', discos: [disco(0, 102, 29)], caidos: [] },
+  circuloDePouso: { pegada: [6, 6], onde: 'no meio do círculo', discos: [disco(0, 0, 106)], caidos: [] },
 }
 
 const pecaComDiscos = (tipo: string | undefined): PecaComDiscos | undefined => (tipo === undefined ? undefined : PECAS_COM_DISCOS[tipo])
@@ -210,20 +213,24 @@ const pecaComDiscos = (tipo: string | undefined): PecaComDiscos | undefined => (
 /** Os discos da peça, para o desenho dela; vazio = ela não tem. */
 export const discosDaImagem = (tipo: string): readonly DiscoDaImagem[] => pecaComDiscos(tipo)?.discos ?? []
 
-/** A janela é redonda: a imagem vai em disco, no dirigível. */
+/** A janela é redonda: a imagem vai em disco, no dirigível, na torre-farol e no círculo de pouso. */
 export const temMedalhao = (tipo: string | undefined): boolean => pecaComDiscos(tipo) !== undefined
 
 /** A peça guarda uma imagem do mestre: a que a mostra numa versão (`aceitaImagemDoMestre`) e a que a mostra no emblema. */
 export const guardaImagemDoMestre = (tipo: string | undefined): boolean => aceitaImagemDoMestre(tipo) || temMedalhao(tipo)
 
-/** Os objetos em que o mestre põe uma imagem dele por cima do desenho. */
-export type TipoComImagemDoMestre = 'pintura' | keyof typeof PANOS_COM_IMAGEM
+/** As peças com disco em que "Imagem sua" é uma VERSÃO, como na bandeira (30/12/2026). No dirigível ela é um dos emblemas da forma dele. */
+type DiscoPorVersao = 'torreFarol' | 'circuloDePouso'
+const ehDiscoPorVersao = (tipo: string | undefined): tipo is DiscoPorVersao => tipo === 'torreFarol' || tipo === 'circuloDePouso'
+
+/** Os objetos em que o mestre põe uma imagem dele por cima do desenho, escolhendo a versão "Imagem sua". */
+export type TipoComImagemDoMestre = 'pintura' | keyof typeof PANOS_COM_IMAGEM | DiscoPorVersao
 
 const panoComImagem = (tipo: string | undefined): PanoComImagem | undefined =>
   tipo === 'tapeteComBarra' || tipo === 'bandeiraComprida' ? PANOS_COM_IMAGEM[tipo] : undefined
 
 export function aceitaImagemDoMestre(tipo: string | undefined): tipo is TipoComImagemDoMestre {
-  return ehPintura(tipo) || panoComImagem(tipo) !== undefined
+  return ehPintura(tipo) || panoComImagem(tipo) !== undefined || ehDiscoPorVersao(tipo)
 }
 
 /** "na pintura", "no tapete", "nas asas": como o encaixe fala da peça. */
@@ -237,7 +244,7 @@ export interface JanelaDaImagem extends RetanguloEmFracao {
   readonly giro: number
 }
 
-/** Todo lugar da peça em que a imagem aparece: o dirigível tem um disco por emblema; as outras, uma janela só. O 1º é o do encaixe. */
+/** Todo lugar da peça em que a imagem aparece: o dirigível tem um disco por emblema; a torre-farol e o círculo, um; as outras, uma janela só. O 1º é o do encaixe. */
 export function janelasDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number], versao?: string): readonly JanelaDaImagem[] {
   const peca = pecaComDiscos(tipo)
   if (peca === undefined) return [{ ...janelaDoPano(tipo, forma, pegadaEmCasas), giro: 0 }]

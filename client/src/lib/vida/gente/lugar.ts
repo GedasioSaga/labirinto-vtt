@@ -48,6 +48,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   // Trabalho.
   escritorioEDelegacia: 'cidade',
   radioETransmissao: 'militar',
+  baseDeTransmissao: 'militar',
   necroterioELaboratorio: 'cidade',
   periciaELaboratorio: 'cidade',
   eletronicos: 'cidade',

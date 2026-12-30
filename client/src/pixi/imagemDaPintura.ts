@@ -21,7 +21,7 @@ import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado } from './drawPropS
  * deixa a janela escura por baixo: a imagem que ainda carrega (ou que não abriu) mostra a tela vazia, não um buraco.
  *
  * Desde 29/12/2026 a bandeira comprida e o tapete com barra também: a janela deles é o miolo do pano (`janelasDaImagem`). O dirigível tem
- * vários lugares para ela, um por emblema (30/12/2026): um sprite em cada, com o mesmo recorte.
+ * vários lugares para ela, um por emblema (30/12/2026): um sprite em cada, com o mesmo recorte. A torre-farol e o círculo de pouso têm um.
  *
  * A imagem viaja como as dos retratos: a referência `midia:<id>` no objeto, o arquivo na mídia da mesa.
  */
@@ -109,7 +109,7 @@ export function trocarMidiaDaPintura(no: ImagemNaPintura, midia: string): void {
 
 /**
  * Na 3/4 o alto da peça sobe na tela, e a imagem com ele: quanto, só o desenho sabe. `null` = o módulo dos móveis ainda não chegou.
- * Só o dirigível tem altura; o quadro, o tapete e a bandeira ficam onde estão.
+ * Só quem tem disco tem altura (o dirigível, a torre-farol); o quadro, o tapete e a bandeira ficam onde estão.
  */
 function subidasDaImagem(no: ImagemNaPintura, prop: Prop, grade: number | undefined, vistaDosMoveis: MapData['vistaDosMoveis']): readonly number[] | null {
   if (!temMedalhao(prop.mobilia) || !sobeNaTela(prop, vistaDosMoveis)) return []

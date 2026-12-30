@@ -303,7 +303,7 @@ export interface MudancaDaPintura {
 /**
  * A PINTURA com a mudança do painel (28/11/2026): a pintura (a versão), a moldura, o tamanho e a imagem do mestre.
  * O TAMANHO troca a pegada pela da folha (`MEDIDAS_DO_TAMANHO`), no mesmo centro; a moldura, a pintura e a imagem
- * não mexem nela. Os panos com imagem (a bandeira comprida e o tapete com barra) trocam só a versão e a imagem. Outro tipo, ou
+ * não mexem nela. Os outros com imagem (a bandeira comprida, o tapete com barra, a torre-farol e o círculo de pouso) trocam só a versão e a imagem. Outro tipo, ou
  * nada mudando, devolve o mesmo objeto.
  */
 export function movelComOutraPintura(prop: Prop, mudanca: MudancaDaPintura, grade: number): Prop {
