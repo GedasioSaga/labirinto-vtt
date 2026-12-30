@@ -8,6 +8,7 @@ import { lugarNaPeca } from '../../lib/mobilia/letreiros'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { giroDaImagem } from '../moveis/chaveDoMovel'
 import { CLARAO, HALO_DA_LAMPADA, texturaRedonda } from '../luzesQueAndam'
+import { criarFormasDaLabareda, criarLabareda, type FormasDaLabareda, type Labareda } from './labareda'
 
 /**
  * O NÓ DA MÁQUINA (29/12/2026, `lib/mobilia/efeitosDaPeca.ts`): junta num nó só as peças que giram e o vapor (`pixi/pecasQueMexem.ts`) e, por
@@ -20,18 +21,23 @@ import { CLARAO, HALO_DA_LAMPADA, texturaRedonda } from '../luzesQueAndam'
  *
  * SEM PISCAR: a fornalha respira devagar, a janela fica parada, e a faísca salta no máximo 1,4 vez por segundo em cada ponta. Com "menos
  * movimento" a fornalha fica acesa por igual e a faísca não salta: sobra o brilho fraco da ponta.
+ *
+ * O FOGO dos destroços (30/12/2026) respira como a fornalha e põe a labareda (`labareda.ts`) por cima, em pé na tela em qualquer giro.
  */
 
-type QueAcende = Extract<NomeDoEfeito, 'fornalha' | 'janela' | 'faisca'>
-const QUE_ACENDEM: readonly QueAcende[] = ['fornalha', 'janela', 'faisca']
+type QueAcende = Extract<NomeDoEfeito, 'fornalha' | 'janela' | 'faisca' | 'fogo'>
+const QUE_ACENDEM: readonly QueAcende[] = ['fornalha', 'janela', 'faisca', 'fogo']
 
 const COR: Readonly<Record<QueAcende, { readonly clarao: number; readonly miolo: number }>> = {
   fornalha: { clarao: 0xff9a3c, miolo: 0xffe2a0 },
   janela: { clarao: 0xffcf7a, miolo: 0xfff0c4 },
   faisca: { clarao: 0x9fd2ff, miolo: 0xeaf7ff },
+  fogo: { clarao: 0xf08a3a, miolo: 0xffd08a },
 }
 /** O claro do clarão e do miolo no auge, na força de fábrica. */
-const ALFA: Readonly<Record<QueAcende, readonly [number, number]>> = { fornalha: [0.62, 0.8], janela: [0.5, 0.62], faisca: [0.7, 0.9] }
+const ALFA: Readonly<Record<QueAcende, readonly [number, number]>> = { fornalha: [0.62, 0.8], janela: [0.5, 0.62], faisca: [0.7, 0.9], fogo: [0.55, 0.5] }
+/** A labareda tem esta altura, em raios do clarão. */
+const ALTURA_DA_LABAREDA = 1.6
 /** O miolo tem este tanto do raio do clarão. */
 const MIOLO = 0.46
 /** De uma faísca à seguinte na força cheia, e quanto uma dura. */
@@ -65,6 +71,9 @@ interface Aceso {
   readonly clarao: Sprite
   readonly miolo: Sprite
   readonly raio: Graphics | null
+  readonly labareda: Labareda | null
+  /** A altura da labareda, em px do mapa. */
+  altura: number
 }
 
 /** A peça que leva a lente: o giro dela, lido a cada quadro, e se ela anda agora. `null` = as luzes não giram com nada. */
@@ -76,6 +85,8 @@ export interface GiroDaCabeca {
 interface LuzDaMaquina {
   readonly no: Container
   readonly luzes: Container
+  /** As labaredas, no meio do objeto e sem o giro dele. */
+  readonly chamas: Container
   readonly acesos: Aceso[]
   chave: string
   partes: Readonly<Record<QueAcende, number>>
@@ -123,13 +134,14 @@ function formasDoRaio(): GraphicsContext[] {
   })
 }
 
-const PARTES_APAGADAS: Readonly<Record<QueAcende, number>> = { fornalha: 0, janela: 0, faisca: 0 }
+const PARTES_APAGADAS: Readonly<Record<QueAcende, number>> = { fornalha: 0, janela: 0, faisca: 0, fogo: 0 }
 
 export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasMaquinas {
   const nos = new Map<string, LuzDaMaquina>()
   let halo: Texture | null = null
   let clarao: Texture | null = null
   let raios: GraphicsContext[] | null = null
+  let daLabareda: FormasDaLabareda | null = null
 
   function remover(id: string): void {
     const luz = nos.get(id)
@@ -137,12 +149,12 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
     nos.delete(id)
     if (luz.no.destroyed) return
     // As peças são de quem as montou (`chamasDasFogueiras.ts`): saem daqui inteiras.
-    for (const filho of [...luz.no.children]) if (filho !== luz.luzes) luz.no.removeChild(filho)
+    for (const filho of [...luz.no.children]) if (filho !== luz.luzes && filho !== luz.chamas) luz.no.removeChild(filho)
     luz.no.destroy({ children: true })
   }
 
   function montar(luz: LuzDaMaquina, pontos: readonly (readonly [QueAcende, PontoDoEfeito])[]): void {
-    for (const filho of luz.luzes.removeChildren()) filho.destroy()
+    for (const filho of [...luz.luzes.removeChildren(), ...luz.chamas.removeChildren()]) filho.destroy({ children: true })
     luz.acesos.length = 0
     halo ??= texturaRedonda(HALO_DA_LAMPADA)
     clarao ??= texturaRedonda(CLARAO)
@@ -158,7 +170,13 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
         raio = new Graphics(raios[0])
         luz.luzes.addChild(raio)
       }
-      luz.acesos.push({ efeito, ponto, clarao: largo, miolo, raio })
+      let labareda: Labareda | null = null
+      if (efeito === 'fogo') {
+        daLabareda ??= criarFormasDaLabareda()
+        labareda = criarLabareda(daLabareda)
+        luz.chamas.addChild(labareda.no)
+      }
+      luz.acesos.push({ efeito, ponto, clarao: largo, miolo, raio, labareda, altura: 0 })
     }
   }
 
@@ -166,10 +184,13 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
     luz.luzes.rotation = luz.rotacao + (luz.giro?.deAgora() ?? 0)
     const faiscas = luz.acesos.filter(({ efeito }) => efeito === 'faisca').length
     let daFaisca = 0
-    for (const { efeito, clarao: largo, miolo, raio } of luz.acesos) {
+    for (const [i, { efeito, clarao: largo, miolo, raio, labareda, altura }] of luz.acesos.entries()) {
       const parte = luz.partes[efeito]
       let claro = 1
-      if (efeito === 'fornalha' && !parada) claro = claroDaFornalha(tempoMs, luz.fase)
+      // Cada labareda no compasso dela: juntas, pareciam uma só.
+      const fase = luz.fase + (labareda === null ? 0 : i * 0.29)
+      if ((efeito === 'fornalha' || efeito === 'fogo') && !parada) claro = claroDaFornalha(tempoMs, fase)
+      labareda?.posar(altura, Math.min(1, parte), parada ? null : tempoMs, fase)
       if (efeito === 'faisca') {
         const { qual, claro: doSalto } = parada ? { qual: 0, claro: 0 } : faiscaDaPonta(daFaisca, faiscas, tempoMs, luz.fase, luz.forcaDaFaisca)
         daFaisca += 1
@@ -209,11 +230,12 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
         const no = new Container({ label: 'maquina' })
         const luzes = new Container({ label: 'luzesDaMaquina' })
         no.eventMode = 'none'
-        no.addChild(luzes)
-        luz = { no, luzes, acesos: [], chave: '', partes, forcaDaFaisca: 0, fase: faseDe(prop.id), giro: null, rotacao: 0 }
+        const chamas = new Container({ label: 'chamasDaMaquina' })
+        no.addChild(luzes, chamas)
+        luz = { no, luzes, chamas, acesos: [], chave: '', partes, forcaDaFaisca: 0, fase: faseDe(prop.id), giro: null, rotacao: 0 }
         nos.set(prop.id, luz)
       }
-      for (const filho of [...luz.no.children]) if (filho !== luz.luzes && filho !== pecas) luz.no.removeChild(filho)
+      for (const filho of [...luz.no.children]) if (filho !== luz.luzes && filho !== luz.chamas && filho !== pecas) luz.no.removeChild(filho)
       if (pecas !== null && pecas.parent !== luz.no) luz.no.addChildAt(pecas, 0)
       const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
       const chave = [prop.mobilia, versao, ...QUE_ACENDEM.map((efeito) => partes[efeito] > 0)].join('|')
@@ -227,7 +249,10 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
       // A máquina cresce por igual dentro da pegada, e a luz vai com ela.
       const casa = Math.min(prop.width / deFabrica.width, prop.height / deFabrica.height)
       const pintado = giroDaImagem(prop)
-      for (const { ponto, clarao: largo, miolo, raio } of luz.acesos) {
+      const doObjeto = rotationToRadians(prop.rotation)
+      const [cos, sen] = [Math.cos(doObjeto), Math.sin(doObjeto)]
+      for (const aceso of luz.acesos) {
+        const { ponto, clarao: largo, miolo, raio } = aceso
         const { x, y, raio: r, alto, achata = 1 } = ponto
         const onde = lugarNaPeca([x, y, sobe ? alto : 0], casa, casa, pintado)
         for (const [sprite, tanto] of [[largo, 1], [miolo, MIOLO]] as const) {
@@ -236,9 +261,13 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
         }
         raio?.position.copyFrom(onde)
         raio?.scale.set(r * casa)
+        aceso.altura = ALTURA_DA_LABAREDA * r * casa
+        // O pé dela desce um pouco do ponto: o clarão fica no meio da labareda.
+        aceso.labareda?.no.position.set(onde.x * cos - onde.y * sen, onde.x * sen + onde.y * cos + 0.3 * r * casa)
       }
       luz.luzes.position.set(prop.x, prop.y)
-      luz.rotacao = rotationToRadians(prop.rotation)
+      luz.chamas.position.set(prop.x, prop.y)
+      luz.rotacao = doObjeto
       luz.giro = luz.acesos.some(({ ponto }) => ponto.noGiro === true) ? giro : null
       acender(luz, tempoMs, parada)
       return luz.no
@@ -267,6 +296,9 @@ export function criarLuzesDasMaquinas(faseDe: (id: string) => number): LuzesDasM
       for (const id of [...nos.keys()]) remover(id)
       for (const textura of [halo, clarao]) if (textura !== null && textura !== Texture.WHITE) textura.destroy(true)
       for (const raio of raios ?? []) raio.destroy()
+      daLabareda?.lingua.destroy()
+      daLabareda?.fagulha.destroy()
+      daLabareda = null
       halo = null
       clarao = null
       raios = null

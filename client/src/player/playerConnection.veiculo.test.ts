@@ -194,6 +194,28 @@ describe('veículo no cliente do jogador', () => {
     expect(travelPhaseOfSceneChange('carroça')).toBe('arrived')
   })
 
+  it('quem estava no ar e chega ao chão Caída lê de quantas casas caiu, por 6 segundos; pela escada, em pé, nada aparece', () => {
+    const nave = (altura?: number): Token => ({
+      ...ficha('nave', 250, { size: 7, embarcavel: true, ...(altura === undefined ? {} : { movimento: { altura } }) }),
+      corpo: { objeto: { id: 'o', src: '', x: 0, y: 0, width: 350, height: 175, linkedMapPath: null, mobilia: 'dirigivelPequeno' } },
+    })
+    const lia = (extra: Partial<Token> = {}): Token => ficha('lia', 250, extra)
+    const { connection, socket } = conectado()
+    socket.receive(snapshot(1, [nave(8), lia({ movimento: { altura: 8 } })], ['lia']))
+    socket.receive(snapshot(2, [nave(8), lia({ conditions: ['caido'] })], ['lia']))
+    expect(aviso(connection)).toBe('Você caiu de 8 casas')
+    // A tela seguinte não repete nem apaga o aviso.
+    vi.advanceTimersByTime(4000)
+    socket.receive(snapshot(3, [nave(8), lia({ conditions: ['caido'] })], ['lia']))
+    expect(aviso(connection)).toBe('Você caiu de 8 casas')
+    vi.advanceTimersByTime(2100)
+    expect(aviso(connection)).toBeNull()
+
+    socket.receive(snapshot(4, [nave(3), lia({ movimento: { altura: 3 } })], ['lia']))
+    socket.receive(snapshot(5, [nave(3), lia()], ['lia']))
+    expect(aviso(connection)).toBeNull()
+  })
+
   it('a recusa "a_bordo" da passagem usa a mesma frase do cartão do pino', () => {
     expect(travelNoticeText({ id: 1, phase: 'rejected', reason: 'a_bordo' })).toBe('A bordo: desça para viajar')
   })

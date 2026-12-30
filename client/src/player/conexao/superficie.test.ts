@@ -122,6 +122,7 @@ describe('superfície do playerConnection', () => {
           "veiculo_longe": "Chegue mais perto do veículo",
           "veiculo_no_ar": "Ele está no ar: espere baixar, ou pule",
           "veiculo_sem_saida": "Não dá para sair aqui agora: não há terra firme por perto",
+          "voce_caiu": "Você caiu",
         },
         "WAIT_ENDED_NOTICE_TTL_MS": 60000,
         "WAKE_PROBE_MS": 800,

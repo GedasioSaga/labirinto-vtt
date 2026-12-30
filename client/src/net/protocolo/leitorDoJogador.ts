@@ -532,6 +532,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'volante.responder':
     case 'volante.largar':
     case 'volante.altura':
+    case 'volante.guindaste':
       return parseVolantePlayerMessage(value)
     case 'puzzle.entrar':
     case 'puzzle.acao':

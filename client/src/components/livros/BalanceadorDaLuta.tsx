@@ -12,6 +12,7 @@ import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMapStore } from '../../stores/mapStore'
 import { danoDaChuvaDeFogo } from '../../regras/chuvaDeFogo'
 import { canhoesDaCena } from '../../lib/treino/canhaoNaLuta'
+import { danoDaQuedaNaCena } from '../../lib/treino/quedaNaLuta'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
 import { useToastStore } from '../../stores/toastStore'
 import { formatarNumero, gravarNoMundo, Retrato } from './comum'
@@ -107,7 +108,9 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   // 25/12: o canhão ligado na cena aberta é o valor da opção "Canhão", com as paredes dela no caminho.
   const mapa = useMapStore((s) => s.map)
   const canhoes = useMemo(() => canhoesDaCena(mapa), [mapa])
-  const opcoesDaLuta = useMemo<OpcoesDoRobo>(() => ({ ...opcoes, canhoes, ...(danoDoCeu > 0 ? { danoDoCeu } : {}) }), [opcoes, danoDoCeu, canhoes])
+  // 30/12: o veículo no ar da cena aberta, com o dano da queda ligado, é o valor da opção "Queda do dirigível".
+  const danoDaQueda = useMemo(() => danoDaQuedaNaCena(mapa), [mapa])
+  const opcoesDaLuta = useMemo<OpcoesDoRobo>(() => ({ ...opcoes, canhoes, ...(danoDoCeu > 0 ? { danoDoCeu } : {}), ...(danoDaQueda > 0 ? { danoDaQueda } : {}) }), [opcoes, danoDoCeu, canhoes, danoDaQueda])
   const [rodando, setRodando] = useState<Rodando | null>(null)
   const [progresso, setProgresso] = useState<Progresso | null>(null)
   const [erroDaMeta, setErroDaMeta] = useState<string | null>(null)
@@ -123,7 +126,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   // Ficha que sumiu da pasta (apagada em outra página) sai da mesa.
   const ladosVivos = useMemo(() => ({ a: lados.a.filter((ficha) => porId.has(ficha.id)), b: lados.b.filter((ficha) => porId.has(ficha.id)) }), [lados, porId])
   // As opções e o catálogo entram na chave: mudar uma opção deixa o resultado de antes marcado como velho.
-  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}|ceu:${danoDoCeu}|canhao:${canhoes.a ?? 0},${canhoes.b ?? 0}`
+  const extraDaChave = `${chaveDasOpcoes(opcoes)}|${catalogo.map((condicao) => condicao.id).join(',')}|ceu:${danoDoCeu}|canhao:${canhoes.a ?? 0},${canhoes.b ?? 0}|queda:${danoDaQueda}`
   const chave = chaveDaMontagem(ladosVivos, semente, extraDaChave)
   const nA = vagasNoLado(ladosVivos.a)
   const nB = vagasNoLado(ladosVivos.b)

@@ -3,9 +3,9 @@
  *
  * CARGA: dois balões lado a lado e, no vão entre eles, o convés à mostra com a boca do porão, os caixotes e o guindaste da popa.
  * GUERRA: um balão só, encouraçado de chapas rebitadas entre os gomos, o esporão na proa, os canhões nos dois bordos e a torre em cima.
- * Os canhões são do desenho: quem atira na mesa é o canhão do catálogo, posto no convés do mapa de dentro.
+ * Cada canhão desenhado atira na mesa: o lugar deles no casco é o mesmo da regra (`canhoesDoCasco`, `regras/veiculo/canhoesDeBordo.ts`).
  */
-import type { FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
+import { canhoesDoCasco, LADO_DOS_CANHOES_PX, type FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
 import { discosDaImagem } from '../../../../lib/mobilia/pintura'
 import type { Obra } from '../apoioDaLoja'
 import { naRepeticao, sorteado } from '../apoioDaLoja'
@@ -118,7 +118,7 @@ const FERRO_DO_CANO: readonly [number, number, number] = [0x54, 0x56, 0x5c]
 
 /** O canhão de bordo: a casamata encostada no casco e o cano para fora. */
 function porCanhao(o: Obra, x: number, lado: 1 | -1, n: number, chapa: Cor, latao: Cor): void {
-  const q = o.em(x, lado * 92, (lado * Math.PI) / 2)
+  const q = o.em(x, lado * LADO_DOS_CANHOES_PX, (lado * Math.PI) / 2)
   q.sombra(caixa(0, -5, 58, 5, 3), 26, 0.16, true)
   q.bloco(barra(4, 0, 54, 0, 10), 30, 38, FERRO_DO_CANO, n, { camada: 3, bisel: 3, contorno: 0.52, metal: 0.34 })
   q.bloco(barra(44, 0, 55, 0, 14), 29, 39, FERRO_DO_CANO, n + 1, { camada: 3, bisel: 2.4, contorno: 0.52, metal: 0.34 })
@@ -145,8 +145,7 @@ export function dirigivelDeGuerra(estado: Estado, forma: FormaDoDirigivel): Vers
       porBraco(o, [x + (x > 0 ? -8 : 22), Math.sign(y) * 60], [x - 10, y], 34, chapa, 20 + i, 6, 2)
       if (!(i === 0 && estado === 'quebrada')) porMotor(o, x, y, r * 1.5, r * 0.36, [36, 52], { casco: chapa, nariz: m.detalhes, latao: m.detalhes }, 24 + i * 12, estado, 4)
     }
-    const naLinha = forma.helices === 6 ? [-150, -78, -6, 66, 138] : [-176, -108, -40, 28, 96, 160]
-    for (const [i, x] of naLinha.entries()) for (const lado of [1, -1] as const) porCanhao(o, x, lado, 100 + i * 12 + lado * 6, chapa, m.detalhes)
+    for (const [i, x] of canhoesDoCasco('dirigivelDeGuerra', forma.helices).entries()) for (const lado of [1, -1] as const) porCanhao(o, x, lado, 100 + i * 12 + lado * 6, chapa, m.detalhes)
     // O balão encouraçado: gomo de pano e chapa rebitada, um sim e um não.
     const passo = 616 / forma.gomos
     porCorpo(o, COURACA, [30, 66], m.balao, 180, { camada: 5, forca: 0.56, reflexo: 20, pincel: juntos(entreAros(-312, passo), panoUsado(estado, 181)) })

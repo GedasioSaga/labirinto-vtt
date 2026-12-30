@@ -18,6 +18,7 @@
  * Sem import de Pixi nem de `types/map.ts`: só funções puras, sem ciclo.
  */
 import { ehRefDeMidia } from '../midia'
+import { DESTRUIDO } from './destrocos'
 
 export type MolduraDaPintura = 'madeira' | 'dourada' | 'ferro'
 export type TamanhoDaPintura = 'pequeno' | 'medio' | 'grande'
@@ -180,6 +181,8 @@ interface PecaComDiscos {
   readonly onde: string
   /** O 1º é o principal, o que o encaixe mostra. */
   readonly discos: readonly DiscoDaImagem[]
+  /** Onde o emblema foi parar no destruído: o medalhão caiu com o balão, e a bandeira sumiu. */
+  readonly caidos: readonly DiscoDaImagem[]
 }
 
 /** A casa do protótipo, em px: a régua do desenho das peças. */
@@ -194,12 +197,12 @@ const disco = (x: number, y: number, raio: number, giro = 0): DiscoDaImagem => (
  * os medalhões repetem os números dele: mudou lá, mude aqui.
  */
 const PECAS_COM_DISCOS: Readonly<Partial<Record<string, PecaComDiscos>>> = {
-  dirigivelDeGomos: { pegada: [14, 7], onde: 'no balão, nas velas e na bandeira', discos: [disco(104, 0, 30), disco(-268, 100, 21, -0.55), disco(-296, -90, 26, 0.54), disco(333.7, 0, 10.7)] },
-  dirigivelPequeno: { pegada: [7, 3.5], onde: 'no balão e na bandeira', discos: [disco(62, 0, 19), disco(137.8, 0, 5.9)] },
-  dirigivelDeCarga: { pegada: [14, 7], onde: 'nos dois balões e na bandeira', discos: [disco(92, 104, 28), disco(92, -104, 28), disco(239.3, 0, 9)] },
-  dirigivelDeGuerra: { pegada: [14, 7], onde: 'no balão e na bandeira', discos: [disco(122, 0, 29), disco(279.8, 0, 9.7)] },
-  balaoDeCesto: { pegada: [5, 5], onde: 'no balão e na bandeira', discos: [disco(12, 0, 30), disco(115, 0, 6.2)] },
-  planadorAVapor: { pegada: [4, 5], onde: 'nas asas', discos: [disco(8, 74, 19), disco(8, -74, 19)] },
+  dirigivelDeGomos: { pegada: [14, 7], onde: 'no balão, nas velas e na bandeira', discos: [disco(104, 0, 30), disco(-268, 100, 21, -0.55), disco(-296, -90, 26, 0.54), disco(333.7, 0, 10.7)], caidos: [disco(147.1, 29.1, 28, 0.25), disco(-302, -112, 24, 0.2)] },
+  dirigivelPequeno: { pegada: [7, 3.5], onde: 'no balão e na bandeira', discos: [disco(62, 0, 19), disco(137.8, 0, 5.9)], caidos: [disco(64, 10, 18, 0.2)] },
+  dirigivelDeCarga: { pegada: [14, 7], onde: 'nos dois balões e na bandeira', discos: [disco(92, 104, 28), disco(92, -104, 28), disco(239.3, 0, 9)], caidos: [disco(74, -128, 28, -0.4), disco(183.7, 123.1, 28, -0.13)] },
+  dirigivelDeGuerra: { pegada: [14, 7], onde: 'no balão e na bandeira', discos: [disco(122, 0, 29), disco(279.8, 0, 9.7)], caidos: [disco(160, 18.4, 29, 0.075)] },
+  balaoDeCesto: { pegada: [5, 5], onde: 'no balão e na bandeira', discos: [disco(12, 0, 30), disco(115, 0, 6.2)], caidos: [disco(52, 10, 27, 0.5)] },
+  planadorAVapor: { pegada: [4, 5], onde: 'nas asas', discos: [disco(8, 74, 19), disco(8, -74, 19)], caidos: [disco(-67.9, 96.4, 18, 0.5)] },
 }
 
 const pecaComDiscos = (tipo: string | undefined): PecaComDiscos | undefined => (tipo === undefined ? undefined : PECAS_COM_DISCOS[tipo])
@@ -235,12 +238,12 @@ export interface JanelaDaImagem extends RetanguloEmFracao {
 }
 
 /** Todo lugar da peça em que a imagem aparece: o dirigível tem um disco por emblema; as outras, uma janela só. O 1º é o do encaixe. */
-export function janelasDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): readonly JanelaDaImagem[] {
+export function janelasDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number], versao?: string): readonly JanelaDaImagem[] {
   const peca = pecaComDiscos(tipo)
   if (peca === undefined) return [{ ...janelaDoPano(tipo, forma, pegadaEmCasas), giro: 0 }]
   const [w, h] = pegadaEmCasas ?? peca.pegada
   const vezes = Math.min(w / peca.pegada[0], h / peca.pegada[1]) / PX_POR_CASA
-  return peca.discos.map(({ x, y, raio, giro }) => {
+  return (versao === DESTRUIDO ? peca.caidos : peca.discos).map(({ x, y, raio, giro }) => {
     const [meioX, meioY, raioX, raioY] = [0.5 + (x * vezes) / w, 0.5 + (y * vezes) / h, (raio * vezes) / w, (raio * vezes) / h]
     return { x0: meioX - raioX, y0: meioY - raioY, x1: meioX + raioX, y1: meioY + raioY, giro }
   })

@@ -1,7 +1,9 @@
 import { hasLineOfSight, MIN_HIT_DISTANCE, PARALLEL_EPSILON, type Segment } from '../lib/linhaDeVisao'
+import { temCanhoesDeBordo } from '../lib/mobilia/dirigivel'
 import type { MapData, Prop } from '../types/map'
 import type { CanhaoDoObjeto, EfeitoDoCanhao, ModeloDoCanhao } from '../types/mapa/objetos'
 import { distanciaAteQuemSegura, type TrechoDoTiro } from './muretaDoCanhao'
+import { canhaoDoCasco, naveDoCanhao } from './veiculo/canhoesDeBordo'
 
 export { bocaDoCanhao, bocaNoDesenho, frenteDaPeca } from './bocaDoCanhao'
 export { pegosPelasBalas } from './paradaDoTiro'
@@ -18,6 +20,8 @@ export type { TrechoDoTiro } from './muretaDoCanhao'
  * - Onde a bala cai é sorteado no clique: quanto mais firme a mira (parada), menos espalha.
  * - PAREDE (25/12/2026): só o arco passa por cima. Os outros param na primeira parede do caminho, e a área não a atravessa.
  *   Quem lê as paredes do mapa é `regras/paradaDoTiro.ts`; aqui a conta é sobre os trechos.
+ * - DO AR (30/12/2026): o canhão de bordo (`veiculo/canhoesDeBordo.ts`) soma a altura no alcance e passa por cima dos muros; a bala desce, e
+ *   só o muro que está perto do alvo a segura. Do ar ela não arromba porta. Pousado, tudo como no chão.
  * - O dano NUNCA sai sozinho: a regra só PROPÕE quem foi atingido e quanto; quem aplica é o mestre, na carta.
  * - A faixa do aviso do canhão inimigo vai à jogadora só nos pedaços que caem na luz dela (`pedacosNaLuz`).
  */
@@ -151,6 +155,8 @@ export interface CanhaoResolvido extends FichaDoModelo {
   readonly paraNaParede: boolean
   /** A porta em que a bala bate abre arrombada. Não vale no arco, que passa por cima. */
   readonly arrombaPorta: boolean
+  /** De quantas casas acima do chão ele atira. 0 = do chão. */
+  readonly altura: number
 }
 
 export function ehPecaDeCanhao(mobilia: string | undefined): boolean {
@@ -162,8 +168,9 @@ export function canhaoPadraoDaPeca(mobilia: string | undefined): CanhaoDoObjeto 
   return { modelo: (mobilia !== undefined ? MODELO_PELA_PECA[mobilia] : undefined) ?? 'muralha', lado: 'grupo', quem: 'todos' }
 }
 
-export function canhaoLigado(p: Pick<Prop, 'canhao'>): p is Pick<Prop, 'canhao'> & { canhao: CanhaoDoObjeto } {
-  return p.canhao !== undefined && p.canhao.desligado !== true
+/** Esta peça atira? O dirigível de guerra parado guarda o ajuste dos canhões de bordo, mas ele mesmo não é um canhão. */
+export function canhaoLigado(p: Pick<Prop, 'canhao' | 'mobilia'>): p is Pick<Prop, 'canhao' | 'mobilia'> & { canhao: CanhaoDoObjeto } {
+  return p.canhao !== undefined && p.canhao.desligado !== true && !temCanhoesDeBordo(p.mobilia)
 }
 
 const prender = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
@@ -196,14 +203,19 @@ export function lerEfeitos(bruto: unknown): CanhaoDoObjeto['efeitos'] {
   return efeitosMudados(forcaDosEfeitos(Object.fromEntries(numeros)))
 }
 
-export function resolverCanhao(c: CanhaoDoObjeto): CanhaoResolvido {
+/** `altura`: as casas acima do chão de onde ele atira, que somam no alcance. */
+export function resolverCanhao(c: CanhaoDoObjeto, altura = 0): CanhaoResolvido {
   const m = MODELO_DO_CANHAO[c.modelo]
-  const max = c.alcance !== undefined ? prender(c.alcance, alcanceMinimoDaFicha(c.modelo), ALCANCE_DO_CANHAO.max) : m.max
+  const doChao = c.alcance !== undefined ? prender(c.alcance, alcanceMinimoDaFicha(c.modelo), ALCANCE_DO_CANHAO.max) : m.max
+  const max = altura > 0 ? Math.min(doChao + altura, Math.max(doChao, ALCANCE_DO_CANHAO.max)) : doChao
   const dano = c.dano !== undefined ? prender(Math.round(c.dano), DANO_DO_CANHAO.min, DANO_DO_CANHAO.max) : m.dano
   const recarga = c.recarga !== undefined ? prender(c.recarga, RECARGA_DO_CANHAO.min, RECARGA_DO_CANHAO.max) : 0
   const municao = c.municao?.trim() ?? ''
-  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao, efeitos: forcaDosEfeitos(c.efeitos), paraNaParede: c.paraNaParede !== false, arrombaPorta: c.arrombaPorta !== false }
+  return { ...m, max, dano, tremor: c.tremor ?? m.tremor, modelo: c.modelo, lado: c.lado, quem: c.quem, recarga, municao: municao === '' ? null : municao, efeitos: forcaDosEfeitos(c.efeitos), paraNaParede: c.paraNaParede !== false, arrombaPorta: c.arrombaPorta !== false, altura }
 }
+
+/** O canhão desta peça, com a altura do de bordo que está no ar. */
+export const canhaoDaPeca = (p: { readonly canhao: CanhaoDoObjeto; readonly alturaDoTiro?: number }): CanhaoResolvido => resolverCanhao(p.canhao, p.alturaDoTiro)
 
 const anguloEntre = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
 
@@ -345,6 +357,8 @@ export function bateNaPorta(origem: Ponto, ate: Ponto, porta: Segment, paredes: 
  * secreta é parede: nada muda ali, e ela não se denuncia.
  */
 function rumosDoTiro(c: CanhaoResolvido, origem: Ponto, mira: Ponto, miradas: readonly Ponto[], paredes: readonly TrechoDoTiro[], grid: number): readonly Ponto[] {
+  // Do ar a bala cai em cima do ponto: mirar na parede não é um tiro nela.
+  if (c.altura > 0) return miradas
   const naMira = naReta(origem, mira, Math.hypot(mira.x - origem.x, mira.y - origem.y) + EM_CIMA_DA_PAREDE_CASAS * grid)
   const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteQuemSegura(origem, naMira, paredes, grid)
   if (parede === null) return miradas
@@ -358,8 +372,19 @@ function rumosDoTiro(c: CanhaoResolvido, origem: Ponto, mira: Ponto, miradas: re
   })
 }
 
+/** A altura do muro que segura a bala que vem do ar, em casas. */
+const MURO_CASAS = 2.5
+
+/** A bala do ar desce em linha reta até o chão: só o muro do trecho em que ela já passa mais baixo que ele a segura. */
+function paradaVindoDoAr(altura: number, origem: Ponto, ate: Ponto, paredes: readonly TrechoDoTiro[], grid: number): Ponto {
+  const baixo = Math.hypot(ate.x - origem.x, ate.y - origem.y) * Math.max(0, 1 - MURO_CASAS / altura)
+  const parede = distanciaAteAParede(naReta(origem, ate, baixo), ate, paredes)
+  return parede === null ? ate : naReta(origem, ate, Math.max(0, baixo + parede - RECUO_DA_PAREDE_CASAS * grid))
+}
+
 /** Onde a bala para de verdade a caminho de `ate`: o arco passa por cima; as outras, na parede que segura (a mureta da peça não, `muretaDoCanhao.ts`), se a ficha deixa. */
-export function paradaDaBala(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede'>, origem: Ponto, ate: Ponto, paredes: readonly TrechoDoTiro[], grid: number): Ponto {
+export function paradaDaBala(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede'> & Partial<Pick<CanhaoResolvido, 'altura'>>, origem: Ponto, ate: Ponto, paredes: readonly TrechoDoTiro[], grid: number): Ponto {
+  if (c.altura !== undefined && c.altura > 0 && c.forma !== 'arco' && c.paraNaParede) return paradaVindoDoAr(c.altura, origem, ate, paredes, grid)
   const parede = c.forma === 'arco' || !c.paraNaParede ? null : distanciaAteQuemSegura(origem, ate, paredes, grid)
   if (parede === null) return ate
   return naReta(origem, ate, Math.max(0, parede - RECUO_DA_PAREDE_CASAS * grid))
@@ -453,7 +478,7 @@ export function tremorDaQueda(nivel: 0 | 1 | 2 | 3, casas: number): { readonly p
  * O que a tela da jogadora sabe da peça (campo de fio, `Prop.canhaoNaTela`): que este canhão do grupo se pega, que é só
  * do mestre ou que um puzzle o tranca. O inimigo, o desligado e o de enfeite não dizem nada: seguem um objeto comum.
  */
-export function marcaDoCanhao(p: Pick<Prop, 'id' | 'canhao'>, trancados: ReadonlySet<string>): Prop['canhaoNaTela'] {
+export function marcaDoCanhao(p: Pick<Prop, 'id' | 'canhao' | 'mobilia'>, trancados: ReadonlySet<string>): Prop['canhaoNaTela'] {
   if (!canhaoLigado(p) || p.canhao.lado !== 'grupo') return undefined
   if (p.canhao.quem !== 'todos') return 'mestre'
   return trancados.has(p.id) ? 'trancado' : 'todos'
@@ -509,19 +534,24 @@ export function lerCanhaoDoArquivo(prop: Prop): Prop {
   return { ...sem, canhao }
 }
 
-/** O mapa com o canhão da peça `id` trocado (`undefined` tira o campo). Sem a peça ou sem mudança, o mesmo mapa. */
+function comCanhao(p: Prop, canhao: CanhaoDoObjeto | undefined): Prop {
+  if (canhao !== undefined) return { ...p, canhao }
+  const { canhao: _fora, ...sem } = p
+  return sem
+}
+
+/**
+ * O mapa com o canhão da peça `id` trocado (`undefined` tira o campo). `id` pode ser o da ficha com canhões de bordo, ou o de um deles: o ajuste
+ * é um só para todos, e volta a não ocupar lugar no arquivo quando é o de fábrica. Sem a peça ou sem mudança, o mesmo mapa.
+ */
 export function comCanhaoNaPeca(map: MapData, id: string, canhao: CanhaoDoObjeto | undefined): MapData {
+  const mudou = (antes: CanhaoDoObjeto | undefined, depois: CanhaoDoObjeto | undefined): boolean => JSON.stringify(antes ?? null) !== JSON.stringify(depois ?? null)
   const atual = map.props.find((p) => p.id === id)
-  if (atual === undefined || JSON.stringify(atual.canhao ?? null) === JSON.stringify(canhao ?? null)) return map
-  return {
-    ...map,
-    props: map.props.map((p) => {
-      if (p.id !== id) return p
-      if (canhao === undefined) {
-        const { canhao: _fora, ...sem } = p
-        return sem
-      }
-      return { ...p, canhao }
-    }),
-  }
+  if (atual !== undefined) return mudou(atual.canhao, canhao) ? { ...map, props: map.props.map((p) => (p === atual ? comCanhao(p, canhao) : p)) } : map
+  const nave = naveDoCanhao(map, id) ?? map.tokens.find((t) => t.id === id)
+  if (nave?.corpo === undefined || !temCanhoesDeBordo(nave.corpo.objeto.mobilia)) return map
+  const { corpo } = nave
+  const novo = canhao === undefined || !mudou(canhaoDoCasco({}), canhao) ? undefined : canhao
+  if (!mudou(corpo.objeto.canhao, novo)) return map
+  return { ...map, tokens: map.tokens.map((t) => (t === nave ? { ...t, corpo: { ...corpo, objeto: comCanhao(corpo.objeto, novo) } } : t)) }
 }

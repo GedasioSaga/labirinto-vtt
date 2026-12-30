@@ -1,7 +1,7 @@
 import { useId, useRef, type CSSProperties } from 'react'
 import type { AparenciaDoMovelPatch } from '../lib/mobilia'
 import { ehCama, normalizarCorDeTecido, normalizarCorDoMovel } from '../lib/mobilia'
-import { ehDoCeu } from '../lib/mobilia/doMovelDaArteNova/ids'
+import { temQuatroCores } from '../lib/mobilia/doMovelDaArteNova/ids'
 import { formaDaPonte, lugarDaPonteNaForma } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import {
@@ -37,7 +37,7 @@ function destino(tecla: string, i: number, ultimo: number): number | null {
 export type CampoDoMaterial = 'cor' | 'corDaLinha' | 'corDoCobertor' | 'corDoTravesseiro'
 
 function camposDosLugares(tipo: TipoMobilia): readonly CampoDoMaterial[] {
-  if (ehDoCeu(tipo)) return ['cor', 'corDaLinha', 'corDoCobertor', 'corDoTravesseiro']
+  if (temQuatroCores(tipo)) return ['cor', 'corDaLinha', 'corDoCobertor', 'corDoTravesseiro']
   return ehCama(tipo) ? ['cor', 'corDoCobertor', 'corDoTravesseiro'] : ['cor', 'corDaLinha']
 }
 

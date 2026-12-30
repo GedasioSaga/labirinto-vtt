@@ -37,13 +37,13 @@ import type { MapData } from '../types/map'
 import type { Selection, SelectionKind, DrawingTool } from '../types/tools'
 import type { Point } from '../pixi/world'
 import type { HoverKind, ResizeCorner } from '../pixi/cursorPolicy'
-import { drawingBoundingBox, tokenBoundingBox } from './objectTransform'
+import { drawingBoundingBox } from './objectTransform'
 import { hasRoomCornerHandles } from './roomOps'
 import { isOnPropRotateHandle, isOnRoomRotateHandle, roomRotationOf } from './roomRotation'
 import { isOnStairRotateHandle } from './stairRotation'
 import { findSelectableAt } from './selectionHitTest'
 import type { PinosNoToque } from './marcadorDeContinente'
-import { findBoxCornerHandleAt, findDoorEndHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findStairHandleAt, findVertexHandleAt, isOnConeHandle, isOnFenceCurveHandle, isOnRadiusHandle } from './handleHitArea'
+import { cantoDaFichaNoPonto, findBoxCornerHandleAt, findDoorEndHandleAt, findNearestVertexHandleAt, findPropCornerHandleAt, findRoomCornerHandleAt, findStairHandleAt, findVertexHandleAt, isOnConeHandle, isOnFenceCurveHandle, isOnRadiusHandle } from './handleHitArea'
 import { canInteractInLayer, propLayer, stairLayer, wallLayer } from './layers'
 import { alcasDoDesenho, editavelPorPontos } from './pontosChave'
 import { areaSelectionBounds, type AreaSelection } from './areaSelection'
@@ -156,7 +156,7 @@ export function resolveHoverHit(input: HoverHitInput): HoverHit {
       const token = map.tokens.find((t) => t.id === selection.id)
       // Ficha-pino (MAPA DE CONTINENTE) não tem alça de canto: `drawEditHandles` não a desenha.
       if (token && canInteract(token) && input.pinos?.ids.has(token.id) !== true) {
-        const corner = findBoxCornerHandleAt(tokenBoundingBox(token, map.grid), worldPoint, scale)
+        const corner = cantoDaFichaNoPonto(token, map.grid, worldPoint, scale)
         if (corner !== null) return { kind: 'resize-corner', corner, target: null }
       }
     }

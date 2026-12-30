@@ -16,8 +16,11 @@ import { aparenciaParaJogador } from './pecasParaJogador'
 
 type Prop = MapData['props'][number]
 
-/** O que a memória da planta guarda. O item do chão outro leva embora, e o fogo é só de agora: os dois ficam de fora. */
-export const ficaNaLembranca = (p: Prop): boolean => ehConstrucao(p.mobilia) || (itemDoObjeto(p) === null && p.mobilia !== 'fogo' && p.mobilia !== 'muroDeFogo')
+/** O fogo apaga e o que passa no céu já passou: lembrados, ficariam parados na planta. */
+const SO_DE_AGORA: ReadonlySet<Prop['mobilia']> = new Set(['fogo', 'muroDeFogo', 'nuvemSolta', 'passarosLonge'])
+
+/** O que a memória da planta guarda. O item do chão outro leva embora, e o fogo, a nuvem e os pássaros são só de agora: ficam de fora. */
+export const ficaNaLembranca = (p: Prop): boolean => ehConstrucao(p.mobilia) || (itemDoObjeto(p) === null && !SO_DE_AGORA.has(p.mobilia))
 
 /** Em ordem de id: na ordem do mapa, o que já saiu dele iria para o fim da lista. */
 export function moveisParaALembranca(lembrados: readonly Prop[]): Prop[] | undefined {

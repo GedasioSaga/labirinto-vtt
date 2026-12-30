@@ -1,5 +1,5 @@
 /**
- * OS CINCO ANIMADORES (I0-e do plano de arte por tema, 28/11/2026, `docs/design/arte-temas/PLANO.md`, Decisão 7): toda
+ * OS ANIMADORES (I0-e do plano de arte por tema, 28/11/2026, `docs/design/arte-temas/PLANO.md`, Decisão 7): toda
  * peça que mexe usa um destes, ou a chama que já existe. Nenhum lote inventa motor de animação.
  *
  * Este arquivo é o CONTRATO com o desenhista: a peça que mexe exporta `montar<Tipo>` (a parte parada),
@@ -19,11 +19,12 @@
  * - `fioDeAgua`: a água que cai do pivô (saída de esgoto, fonte de parede);
  * - `piscar`: a peça acende e apaga, um ciclo por período (semáforo);
  * - `vaiEVem` (29/12/2026): a peça anda em linha reta, ida e volta por período (os pistões, a prensa);
+ * - `passa` (30/12/2026): a peça atravessa o curso sempre no mesmo rumo, aparece no começo, some no fim e recomeça (a nuvem, os fios da cascata);
  * - `biela` (29/12/2026): a haste presa no pino da roda e, na outra ponta, na cruzeta que só anda em linha reta (o motor a vapor).
  */
-export type Animador = 'girar' | 'oscilar' | 'vapor' | 'fioDeAgua' | 'piscar' | 'vaiEVem' | 'biela'
+export type Animador = 'girar' | 'oscilar' | 'vapor' | 'fioDeAgua' | 'piscar' | 'vaiEVem' | 'passa' | 'biela'
 
-export const ANIMADORES: readonly Animador[] = ['girar', 'oscilar', 'vapor', 'fioDeAgua', 'piscar', 'vaiEVem', 'biela']
+export const ANIMADORES: readonly Animador[] = ['girar', 'oscilar', 'vapor', 'fioDeAgua', 'piscar', 'vaiEVem', 'passa', 'biela']
 
 export interface AnimacaoDoMovel {
   readonly animador: Animador
@@ -33,7 +34,10 @@ export interface AnimacaoDoMovel {
   readonly periodoMs: number
   /** Só no `oscilar`: a abertura de cada lado, em graus (ausente = 25). */
   readonly amplitudeGraus?: number
-  /** Só no `vaiEVem`: até onde ela anda e de que ponto do ciclo ela parte (0 a 1). `[0, 0]` = a tampa, que fica por cima de quem anda. */
+  /**
+   * No `vaiEVem`, até onde ela anda e de que ponto do ciclo ela parte (0 a 1); `[0, 0]` = a tampa, que fica por cima de quem anda. No `passa`, o
+   * caminho inteiro da travessia, com o desenho em repouso no meio dele.
+   */
   readonly curso?: { readonly x: number; readonly y: number; readonly parte?: number }
   /**
    * Só na `biela`, tudo em fração da LARGURA da pegada: o raio do pino em volta do eixo da roda, o comprimento da haste e quem é a peça. Em repouso
@@ -93,6 +97,11 @@ export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, par
     const onde = (1 - Math.cos(2 * Math.PI * (faseDaAnimacao(a, ms) + parte))) / 2
     return { giro: 0, dx: x * onde, dy: y * onde }
   }
+  if (a.animador === 'passa') {
+    const { x, y } = a.curso ?? { x: 0, y: 0 }
+    const onde = travessia(a, ms) - 0.5
+    return { giro: 0, dx: x * onde, dy: y * onde }
+  }
   if (a.animador === 'biela' && a.biela !== undefined) {
     const { raio, haste, peca } = a.biela
     const { pino, cruzeta } = pinoECruzeta(raio, haste, sentido * faseDaAnimacao(a, ms) * 2 * Math.PI)
@@ -100,6 +109,16 @@ export function lugarDaPeca(a: AnimacaoDoMovel, sentido: 1 | -1, ms: number, par
     return { giro: Math.atan2(-pino.y, cruzeta.x - pino.x), dx: pino.x - raio, dy: pino.y }
   }
   return { giro: (sentido * anguloDaAnimacao(a, ms) * Math.PI) / 180, dx: 0, dy: 0 }
+}
+
+/** Em que ponto da travessia a peça do `passa` está, de 0 a 1. */
+function travessia(a: AnimacaoDoMovel, ms: number): number {
+  return (faseDaAnimacao(a, ms) + (a.curso?.parte ?? 0)) % 1
+}
+
+/** Quanto a peça do `passa` aparece: nasce e some nas pontas do caminho. Nos outros animadores, sempre inteira. */
+export function claroDaTravessia(a: AnimacaoDoMovel, ms: number, parada: boolean): number {
+  return a.animador !== 'passa' || parada ? 1 : Math.sin(Math.PI * travessia(a, ms))
 }
 
 /** `piscar`: aceso na primeira metade do ciclo. Os outros animadores ficam sempre acesos. */
@@ -153,6 +172,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'caldeiraDeFornalha', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
   // Os que voam, a hélice e o motor lateral (30/12/2026).
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'heliceDeAeronave', 'motorDeAeronave',
+  // As bases no céu (30/12/2026): o sino, a turbina, a água que cai, a nuvem e os pássaros.
+  'campanario', 'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -166,7 +187,7 @@ export function ehMovelQueMexe(tipo: string | undefined): boolean {
 export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial',
   'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
-  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'planadorAVapor', 'motorDeAeronave',
+  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

@@ -14,6 +14,7 @@ import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe, type LugarNoPiso } from '../pisos'
 import { subtreeIds } from '../roomNesting'
+import { terrenoDeQuemJoga } from './chaoEscondido'
 import { cavernasSemASecreta, cavernasSemAZona } from './cavernaEscondida'
 import { alturasSemASecreta, alturasSemAZona } from './relevoEscondido'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
@@ -449,23 +450,23 @@ export interface EscondidosDosJogadores {
   carimbo: (carimbo: Carimbo) => boolean
   abismo: (abismo: Abismo) => boolean
   agua: (agua: Agua) => boolean
+  terreno: ReturnType<typeof terrenoDeQuemJoga>
 }
 
 /** As quatro contas acima de uma vez, para quem precisa de todas: o veículo que o jogador dirige e o "Descer" dele. */
 export function escondidosDosJogadores(map: MapData): EscondidosDosJogadores {
   const objeto = objetoEscondidoDosJogadores(map)
-  return { objeto, ponte: objeto, carimbo: carimboEscondidoDosJogadores(map), abismo: abismoEscondidoDosJogadores(map), agua: aguaEscondidaDosJogadores(map) }
+  return { objeto, ponte: objeto, carimbo: carimboEscondidoDosJogadores(map), abismo: abismoEscondidoDosJogadores(map), agua: aguaEscondidaDosJogadores(map), terreno: terrenoDeQuemJoga(map) }
 }
 
 /**
  * O QUE HÁ EMBAIXO DO QUE VOA, para quem joga (30/12/2026): os telhados da tela dela e o que não conta. `map`: já sem as paredes que ela não vê
- * e com a sala secreta que abriu como sala comum (`mapaDoPouso`, ou o chão de quem chega). A secreta fechada conta como telhado: ninguém
- * pousa nem cai dentro dela.
+ * e com a sala secreta que abriu como sala comum (`pousoDela.ts`, ou o chão de quem chega).
  */
 export function embaixoParaQuemJoga(map: MapData, piso: number): { escondidos: EscondidosDosJogadores; telhados: RegionPoint[][] } {
   const doPiso = mapaDoPiso(map, piso)
   const dela = comAsSalasDela(doPiso)
-  return { escondidos: escondidosDosJogadores(doPiso), telhados: [...tetosNaTela(dela, { olhos: [] }), ...secretRoomsOf(dela).map((sala) => sala.points)] }
+  return { escondidos: escondidosDosJogadores(doPiso), telhados: tetosNaTela(dela, { olhos: [] }) }
 }
 
 /**

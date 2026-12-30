@@ -37,14 +37,14 @@ import { WATCH_ALERT_LABEL, drawWatchAlert } from '../../pixi/drawNpcWatch'
 import { TOKEN_LOCK_LABEL, drawTokenLock } from '../../pixi/drawTokenLock'
 import { TOKEN_FROST_LABEL, drawTokenFrozen } from '../../pixi/drawTokenFrozen'
 import { tokenLabelObstacles, type LabelObstacle } from '../../pixi/drawRoomNames'
-import { applyTokenTouch } from '../tokenTouch'
+import { applyTokenTouch, syncTokenTouch } from '../tokenTouch'
 import { peDosSelos, topoDaFicha } from '../../pixi/fichas/altoDaFicha'
 import { encostarBalao, posarBalao, type BalaoDaFala } from '../../pixi/fichas/balaoDaFala'
 import { escreverAFala, livrarAsMarcas } from '../../pixi/fichas/falasNaCena'
 import { drawFacingNib, facingLabelOffset, tokenFacing } from '../facingMarker'
 import { syncTurn, type TokenTurns } from '../tokenTurn'
 import { reescalarCorpo, type CorpoNaTela } from '../../pixi/fichas/corpoDoVeiculo'
-import { meiaCaixaDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
+import { altoDoCorpoNoMeio, temCorpo } from '../../regras/veiculo/corpo'
 import { lastSeenLabel, type LastSeenGhost } from '../lastSeen'
 import { rotuloDaFicha } from '../../lib/encontroMarcado'
 import { estaCongelada } from '../../regras/congelado'
@@ -58,10 +58,9 @@ export const TOKEN_OUTLINE = 0xffffff
 export const LABEL_FONT_SIZE = 12
 /** O veículo com corpo fica por baixo de toda ficha: quem vai a bordo aparece em cima dele e pega o dedo primeiro. */
 export const Z_DO_CORPO = -1
-/** No ar passa por cima de toda ficha do chão, e quem vai nele, por cima dele (30/12/2026). */
-export const Z_DO_CORPO_NO_AR = 1
-export const Z_DE_QUEM_VAI_NO_AR = 2
-/** Acima da própria (`tokenTouch.ts`, que o repõe a cada tela): o balão nunca fica por baixo de outra ficha. */
+/** No ar passa por cima de toda ficha do chão, a própria também; o mais alto por cima, e quem vai nele logo acima dele (`ordemNoAr`, 30/12/2026). */
+export const Z_NO_AR = 1.5
+/** Acima da própria (o `redesenho.ts` repõe a ordem a cada tela): o balão nunca fica por baixo de outra ficha. */
 const Z_DE_QUEM_FALA = 2
 
 export interface TokenView {
@@ -176,7 +175,7 @@ export function roomLabelObstacles(map: MapData, contornos: Iterable<LastSeenGho
  * `forma`: BATALHA F3 — a imagem da forma que vence a foto (e o disco); `null` = a de sempre.
  */
 export function paintTokenView(view: TokenView, token: Token, grid: number, own: boolean, waiting = false, forma: string | null = null): void {
-  const radius = temCorpo(token) ? Math.max(meiaCaixaDoCorpo(token, grid).y, 4) : tokenRadius(token, grid)
+  const radius = temCorpo(token) ? Math.max(altoDoCorpoNoMeio(token, grid), 4) : tokenRadius(token, grid)
   // MAPA DE CONTINENTE: o recorte só põe `pino` em ficha de jogador numa cena Continente.
   const pino = typeof token.pino === 'string' ? token.pino : null
   view.pino = pino
@@ -671,11 +670,11 @@ export const TOKEN_HELD_CURSOR = 'grabbing'
 /**
  * PEGAR A PRÓPRIA FICHA: agarrada (`lifted`), ela cresce um pouco e o cursor
  * vira a mão fechada, na hora — é resposta ao toque, sem tween. Solta, volta
- * ao tamanho e ao toque de `applyTokenTouch` (a mão aberta). Com movimento
- * reduzido, só o cursor muda.
+ * ao tamanho e ao toque de `syncTokenTouch` (a mão aberta). Com movimento
+ * reduzido, só o cursor muda. A ordem dela é do `redesenho.ts`: quem vai na nave no ar segue por cima do casco.
  */
 export function syncTokenLift(wrapper: Container, own: boolean, lifted: boolean): void {
-  applyTokenTouch(wrapper, own)
+  syncTokenTouch(wrapper, own)
   wrapper.scale.set(lifted && !prefersReducedMotion() ? TOKEN_LIFT_SCALE : 1)
   if (lifted) wrapper.cursor = TOKEN_HELD_CURSOR
 }

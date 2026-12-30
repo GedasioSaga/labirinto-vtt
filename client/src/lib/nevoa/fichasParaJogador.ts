@@ -4,7 +4,7 @@
  * (Fase 3 do plano de arrumação).
  */
 import type { CompanionMarks } from './tiposDaVista'
-import type { Light, MapData, RegionPoint, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, WatchAlert } from '../../types/map'
+import type { Light, MapData, Prop, RegionPoint, Token, TokenAboard, TokenCompanion, TokenContract, TokenHealth, WatchAlert } from '../../types/map'
 import type { PastilhasDoToken } from '../condicoes/pastilhas'
 import { tokenAsSeenByPlayer } from '../tokenPublicName'
 import { isTokenPhotoData } from '../tokenPhoto'
@@ -84,8 +84,13 @@ export function asShadow(token: Token): Token {
   return { ...semAparencia, name: '', color: null, image: null, imageData: null }
 }
 
+/** De um objeto guardado na ficha, o que o desenho sabe pintar e as medidas. */
+const soODesenho = (objeto: Prop): Prop => ({ id: '', src: '', x: 0, y: 0, width: objeto.width, height: objeto.height, linkedMapPath: null, ...mobiliaParaJogador(objeto) })
+
 /** O que o recorte já decidiu sobre UMA ficha antes de montá-la (`tokenForPlayer`). */
 interface TokenCut {
+  /** O objeto no gancho do guindaste aparece a quem joga (`cargaVistaPorTodos`); ausente = não. */
+  cargaAVista?: boolean
   /** A ficha é de quem recebe o recorte (própria ou emprestada): a mochila vai. */
   isOwner: boolean
   /** O dono lê o nome de trabalho; o resto — a emprestada inclusive — lê o "Nome para os jogadores". */
@@ -198,7 +203,11 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (token.imageData !== undefined) forPlayer.imageData = isTokenPhotoData(token.imageData) ? token.imageData : null
   if (token.rotation !== undefined) forPlayer.rotation = token.rotation
   // VEÍCULO COM CORPO (V3, 26/12/2026): só o que o desenho sabe pintar e as medidas; o id do objeto, o rótulo do mestre e o resto ficam.
-  if (token.corpo !== undefined) forPlayer.corpo = { objeto: { id: '', src: '', x: 0, y: 0, width: token.corpo.objeto.width, height: token.corpo.objeto.height, linkedMapPath: null, ...mobiliaParaJogador(token.corpo.objeto) } }
+  if (token.corpo !== undefined) {
+    const { objeto, carga } = token.corpo
+    // A CARGA DO GUINDASTE (30/12/2026): o mesmo recorte do casco, com o giro; a que o mestre esconde não vai.
+    forPlayer.corpo = { objeto: soODesenho(objeto), ...(carga === undefined || cut.cargaAVista !== true ? {} : { carga: { objeto: { ...soODesenho(carga.objeto), ...(carga.objeto.rotation === undefined ? {} : { rotation: carga.objeto.rotation }) }, giro: carga.giro } }) }
+  }
   if (parseHexColor(token.color) !== null) forPlayer.color = token.color
   // CONDIÇÕES NA FICHA (E4a): com ficha de personagem ligada, as pastilhas vêm dela (`cut.pastilhas`,
   // montadas pelo host com as do token juntas); sem, as do próprio token, como sempre.

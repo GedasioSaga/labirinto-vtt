@@ -2,6 +2,7 @@ import type { MapData, Prop, Region } from '../../types/map'
 import { type AjusteDosAssentos, type Assento, assentosDaSala } from '../../regras/vida/assentos'
 import { type AlcanceDaSala, type AlcanceMedido, alcanceDaSala, PASSO_DA_BUSCA_CASAS, seAlcancam } from '../../regras/vida/alcanceDaSala'
 import { areaDaRua, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
+import { temPlataformaNoAr } from '../../regras/ceu/beirada'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { type SalaDaVida, salaDaGente, salaDaVida } from './sala'
 import { CORPO_DO_FIGURANTE, type Ponto } from './tipos'
@@ -28,7 +29,7 @@ interface ChaveDaCena {
   readonly abismos: MapData['abismos']
   readonly abismoPintado: MapData['abismoPintado']
   readonly aguas: MapData['aguas']
-  /** O Chão Liso que passa por cima da água; `null` = a cena não tem água, e pintar o Chão não refaz nada. */
+  /** O Chão Liso que passa por cima da água, e o que flutua no céu; `null` = a cena não tem nenhum dos dois, e pintar o Chão não refaz nada. */
   readonly floor: MapData['floor'] | null
   readonly grid: number
   readonly hiddenLayers: MapData['hiddenLayers']
@@ -61,7 +62,7 @@ function chaveDe(map: MapData): ChaveDaCena {
     abismos: map.abismos,
     abismoPintado: map.abismoPintado,
     aguas: map.aguas,
-    floor: map.aguas === undefined || map.aguas.length === 0 ? null : map.floor,
+    floor: (map.aguas === undefined || map.aguas.length === 0) && !temPlataformaNoAr(map.floor) ? null : map.floor,
     grid: map.grid,
     hiddenLayers: map.hiddenLayers,
     ocultasDoJogador: map.ocultasDoJogador,

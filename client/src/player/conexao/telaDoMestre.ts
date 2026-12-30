@@ -15,6 +15,7 @@ import { withTokenAt } from './ajudantesDoEstado'
 import { rememberPlace } from '../playerPlaces'
 import { isRecord, ehNumeroFinito as isFiniteNumber, ehListaDeTextos as isStringList } from '../../lib/fio/validar'
 import { lembrar } from '../objetosLembrados'
+import { QUEDA_TTL_MS, caiuAgora, textoDaQueda } from '../quedaNaTela'
 import { isMapPatchShape, isMapShape, isExploredEdits, isVision, lerOlhares, lerOndas, aplicarPatchDoAlto, lerGenteDaVida, lerAvisosDaVida, avisosQueValemNaTela } from './leitoresDaVista'
 import type { AvisosDaVidaNaTela, FiguranteNoFio } from '../../net/protocoloDaVida'
 import { lerRastrosNoFio, type RastrosRecebidos } from '../../regras/rastrosNoFio'
@@ -37,6 +38,7 @@ export interface ContextoDaTela extends Pick<VariaveisDaConexao, 'pending' | 'st
   readonly resetOwnLaser: ReturnType<typeof criarNotasAcoesELaser>['resetOwnLaser']
   readonly clearDoorNotice: ReturnType<typeof criarAvisosDoMapa>['clearDoorNotice']
   readonly clearMoveNotice: ReturnType<typeof criarAvisosDoMapa>['clearMoveNotice']
+  readonly showMoveNotice: ReturnType<typeof criarAvisosDoMapa>['showMoveNotice']
   readonly setState: (patch: Partial<PlayerState>) => void
   readonly stopWalk: () => void
   readonly walkMovedByOthers: (map: MapData) => boolean
@@ -146,6 +148,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
     const objetosLembrados = lembrar(ctx.state.objetosLembrados, map, vision)
     // AVISTAMENTO: quem voltou ao mapa pode deixar o contorno de novo na próxima vez que sair. Outra cena começa sem lista.
     const semMarca = ctx.state.map?.id === map.id ? ctx.state.semMarca?.filter((id) => !map.tokens.some((t) => t.id === id)) : undefined
+    const caiu = caiuAgora(ctx.state.map, next, ownTokens)
     // O mapa chegou: quem pedia ficha já tem uma, e o pedido termina aqui.
     ctx.setState({
       status: 'playing',
@@ -189,6 +192,7 @@ export function criarTelaDoMestre(ctx: ContextoDaTela) {
       ...ctx.passageWatchAfter(next),
       ...(hideDone || hideLost ? { hide: undefined } : {}),
     })
+    if (caiu !== null) ctx.showMoveNotice('voce_caiu', textoDaQueda(caiu), QUEDA_TTL_MS)
   }
 
   /**

@@ -18,7 +18,7 @@
  * 0,024); o cobre novo é a mais forte (0,076) e fica abaixo do vermelho celeiro.
  */
 
-export type ModeloDoTeto = 'telhas' | 'madeira' | 'palha' | 'ardosia' | 'metal' | 'tabuinhas'
+export type ModeloDoTeto = 'telhas' | 'madeira' | 'palha' | 'ardosia' | 'metal' | 'tabuinhas' | 'cupula'
 
 export interface CorDoTeto {
   readonly id: string
@@ -27,8 +27,8 @@ export interface CorDoTeto {
   readonly hex: string
 }
 
-/** A ordem do painel (grade de 3 por linha): os três de antes e, embaixo, os de 12/11/2026. */
-export const MODELOS_DO_TETO: readonly ModeloDoTeto[] = ['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas']
+/** A ordem do painel (grade de 3 por linha): os três de antes, os de 12/11/2026 e a cúpula das bases no céu (30/12/2026). */
+export const MODELOS_DO_TETO: readonly ModeloDoTeto[] = ['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas', 'cupula']
 
 export const NOME_DO_MODELO: Readonly<Record<ModeloDoTeto, string>> = {
   telhas: 'Telhas',
@@ -37,6 +37,7 @@ export const NOME_DO_MODELO: Readonly<Record<ModeloDoTeto, string>> = {
   ardosia: 'Ardósia',
   metal: 'Metal',
   tabuinhas: 'Tabuinhas',
+  cupula: 'Cúpula',
 }
 
 export const PALETA_DO_TETO: Readonly<Record<ModeloDoTeto, readonly CorDoTeto[]>> = {
@@ -98,6 +99,15 @@ export const PALETA_DO_TETO: Readonly<Record<ModeloDoTeto, readonly CorDoTeto[]>
     { id: 'cinza-de-chuva', nome: 'Cinza de chuva', hex: '#858078' },
     { id: 'verde-musgo', nome: 'Verde-musgo', hex: '#5e6649' },
     { id: 'queimado', nome: 'Queimado', hex: '#3d3631' },
+  ],
+  // A mesma régua do metal: o cobre polido é o mais forte, e o azinhavre desceu de luz.
+  cupula: [
+    { id: 'cobre-polido', nome: 'Cobre polido', hex: '#a06a4a' },
+    { id: 'latao', nome: 'Latão', hex: '#94794a' },
+    { id: 'cobre-velho', nome: 'Cobre velho', hex: '#6b4a3c' },
+    { id: 'azinhavre', nome: 'Azinhavre', hex: '#58756c' },
+    { id: 'ferro', nome: 'Ferro', hex: '#53575d' },
+    { id: 'pedra-clara', nome: 'Pedra clara', hex: '#9a948a' },
   ],
 }
 

@@ -19,11 +19,12 @@
  * (`lib/hoverHitTest.ts`) — os dois têm de concordar, senão o cursor promete
  * um gesto que o clique não faz.
  */
-import type { DrawingPoint, Prop, RegionPoint, Stair, Wall } from '../types/map'
+import type { DrawingPoint, Prop, RegionPoint, Stair, Token, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
 import { stairHandles, type StairHandleKind } from './stairHandles'
 import { alcaDaCurvaDaCerca } from './cercaCurva'
-import { findBoxCornerAt, boxCorners, pointInPropAxis, propBoundingBox, RESIZE_HANDLE_TOLERANCE, type Box, type Corner } from './objectTransform'
+import { objetoNoLugar, temCorpo } from '../regras/veiculo/corpo'
+import { findBoxCornerAt, boxCorners, pointInPropAxis, propBoundingBox, tokenBoundingBox, RESIZE_HANDLE_TOLERANCE, type Box, type Corner } from './objectTransform'
 import { findRoomCornerAt, ROOM_CORNER_HIT_TOLERANCE, type RoomCorner } from './roomOps'
 import { findCurveControlPointAt } from './selectionHitTest'
 import { cornerHandleExtent } from '../pixi/drawRoomHandles'
@@ -88,6 +89,11 @@ export function findBoxCornerHandleAt(box: Box, point: Point, cameraScale: numbe
  */
 export function findPropCornerHandleAt(prop: Prop, point: Point, cameraScale: number): Corner | null {
   return findBoxCornerHandleAt(propBoundingBox(prop), pointInPropAxis(prop, point), cameraScale)
+}
+
+/** Canto da FICHA sob o ponteiro: o do corpo girado, para o veículo que nasceu de um objeto, e o da caixa do disco para as outras (`alcasDaFicha`). */
+export function cantoDaFichaNoPonto(token: Token, grid: number, point: Point, cameraScale: number): Corner | null {
+  return temCorpo(token) ? findPropCornerHandleAt(objetoNoLugar(token, grid), point, cameraScale) : findBoxCornerHandleAt(tokenBoundingBox(token, grid), point, cameraScale)
 }
 
 /**

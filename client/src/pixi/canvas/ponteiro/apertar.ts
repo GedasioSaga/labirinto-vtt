@@ -675,7 +675,7 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
       return
     }
     const point = ctx.applySnap(worldPoint, map.grid, 'wall', event.altKey)
-    if (floorShapeKind === 'corridor') {
+    if (floorShapeKind === 'corridor' || floorShapeKind === 'livre') {
       ctx.gesto.corridorDraftPoints = [...ctx.gesto.corridorDraftPoints, point]
       ctx.drawCorridorDraft(null)
       return
