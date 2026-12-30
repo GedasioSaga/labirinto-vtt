@@ -3,8 +3,10 @@
  * as fichas). Tudo em px do mapa dela, multiplicado por `k` (px do canvas por px do mapa) a partir de `(ox, oy)`.
  * Como a foto 6 do protótipo: o chão de baixo com as salas e as paredes, azulado e mais escuro quanto mais longe, a
  * sombra da fundura na beira e o parapeito claro em volta. No "Ao vivo", as fichas de lá ficam sob a tinta, apagadas.
+ * A `lembrada` (à vista, longe da beira) leva por cima o escuro do que ela já viu, o mesmo da névoa.
  */
 import type { BaixoNoFio } from '../../net/protocoloDaVista'
+import { DEFAULT_PLAYER_SETTINGS } from '../painel/ajustes'
 import { FUNDO_DO_ANDAR_DE_BAIXO, PAREDE_CLARA_DE_BAIXO, TINTA_AZUL_DE_BAIXO } from '../../lib/vista/coresDaVista'
 
 const FUNDOS: Record<BaixoNoFio['fundo'], [string, string]> = {
@@ -126,6 +128,10 @@ export function desenharAbertura(c: CanvasRenderingContext2D, b: BaixoNoFio, k: 
   c.fillStyle = g
   c.fillRect(0, 0, largura, altura)
   if (b.alcanca && b.fundo === 'andar') desenharAndarDeBaixo(c, b, k, ox, oy, largura, altura)
+  if (b.lembrada === true) {
+    c.fillStyle = `rgb(0 0 0 / ${1 - DEFAULT_PLAYER_SETTINGS.exploredBrightness})`
+    c.fillRect(0, 0, largura, altura)
+  }
   // A fundura: uma sombra larga na beira, borrada para dentro (só a metade de dentro fica, pelo recorte).
   caminho(c, b.pontos, k, ox, oy)
   c.shadowColor = 'rgb(0 0 0 / 0.9)'

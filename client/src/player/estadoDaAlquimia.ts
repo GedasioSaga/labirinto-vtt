@@ -60,8 +60,11 @@ export function receberAlquimia(atual: AlquimiaDoJogador | undefined, msg: Alqui
   }
   if (msg.type === 'alquimia.recusado') {
     if (atual?.convite.pinId !== msg.pinId) return atual
-    const { preparo: _preparo, ...resto } = atual
-    return { ...resto, fimEnviado: false, recusa: { id: (atual.recusa?.id ?? 0) + 1, motivo: msg.fichaRecusada === true ? 'ficha_recusada' : msg.motivo } }
+    const { preparo, ...resto } = atual
+    const id = (atual.recusa?.id ?? 0) + 1
+    // A ficha recusada não perde o preparo jogado: o mestre o guardou com o mesmo número, e as notas podem ir de novo.
+    if (msg.fichaRecusada === true) return { ...resto, ...(preparo === undefined ? {} : { preparo }), fimEnviado: false, recusa: { id, motivo: 'ficha_recusada' } }
+    return { ...resto, fimEnviado: false, recusa: { id, motivo: msg.motivo } }
   }
   if (atual === undefined || atual.sessao !== msg.sessao) return atual
   if (msg.type === 'alquimia.caderno') return { ...atual, convite: { ...atual.convite, caderno: msg.caderno } }

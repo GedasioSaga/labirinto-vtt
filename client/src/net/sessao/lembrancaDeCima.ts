@@ -6,14 +6,15 @@
  * Só vira lembrança a casa inteira que ela enxergou e que o chão dela não cobria. Do que ela só viu andando lá embaixo, de cima
  * nada aparece até ela olhar daqui: mostrar diria onde o andar dela tem ou não tem chão.
  */
-import { marcarSoCasas, type Exploration, type ExploredWire } from '../../lib/exploration'
+import { marcarSoCasas, mergeExploration, type Exploration, type ExploredWire } from '../../lib/exploration'
 import { emptyPlanMemory, type PlayerMapView } from '../../lib/fogFilter'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { LembrancaDeOutroPiso } from '../../lib/nevoa/tiposDaVista'
 import type { OlharParaBaixo } from '../../lib/terrenoAlto'
 import type { MapData, RegionPoint } from '../../types/map'
-import { blankExploration, dimsOf, rememberDoor, type LembrancaDeCima, type SceneMemory } from '../memoriaNoHost'
+import { blankExploration, dimsOf, herdarPortas, rememberDoor, type LembrancaDeCima, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
 import { encodeExplorationKept } from '../telaEnviadaNoHost'
+import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
 
 /** Quanto os cantos da casa entram para dentro dela antes de perguntar pelo chão: o que só encosta na beirada não cobre a casa. */
 const RECUO_DO_CANTO = 0.05
@@ -28,9 +29,37 @@ export const lembrancaParaORecorte = ({ exp, doors, plan, comodos }: LembrancaDe
 
 /** A porta lembrada é a da vista mais nova, de cima ou de baixo. */
 export function trazerPortasDeBaixo(deCima: LembrancaDeCima, embaixo: SceneMemory | undefined): void {
-  for (const [id, porta] of embaixo?.doors ?? []) {
-    const vistaEm = embaixo?.doorSeen.get(id) ?? 0
-    if ((deCima.doorSeen.get(id) ?? -1) < vistaEm) rememberDoor(deCima, id, porta, vistaEm)
+  if (embaixo !== undefined) herdarPortas(deCima, embaixo)
+}
+
+/**
+ * "Passar fichas e mapa a…": quem recebe soma o que a outra olhou deste mesmo piso, como já soma o piso em que as duas andaram. Vale
+ * a versão de quem recebe, e a sala secreta que só uma das duas tinha aberta fica de fora. Quem nunca olhou daqui fica com a dela.
+ */
+export function herdarLembrancaDeCima(minha: PlayerMemory, { deCima: dela }: PlayerMemory): void {
+  if (dela === undefined) return
+  const meu = minha.deCima
+  if (meu?.secretasFechadas === undefined) {
+    minha.deCima = dela
+    return
+  }
+  const abertasAMim = [...salasFechadasSoPara(dela, meu).values()]
+  mergeExploration(meu.exp, dela.exp, abertasAMim)
+  mergeExploration(meu.telhados, dela.telhados, abertasAMim)
+  herdarPortas(meu, dela)
+  const fechadasSoAMim = salasFechadasSoPara(meu, dela)
+  meu.plan = somarPlantasSemAsSalas(meu.plan, dela.plan, fechadasSoAMim)
+  for (const comodo of dela.comodos) if (!fechadasSoAMim.has(comodo)) meu.comodos.add(comodo)
+}
+
+/**
+ * A mesma soma para a sacada e o buraco que dão em outra cena: vale a vista de quem recebe, se ela chegou a olhar dali. O que está
+ * escondido dela não passa: a lembrança é cortada a cada tela pelo que ela pode ver (`net/vistaDoPredioNoHost.ts`).
+ */
+export function herdarAberturas(minha: PlayerMemory, { aberturas: dela }: PlayerMemory): void {
+  for (const [id, vista] of dela ?? []) {
+    const jaOlhou = (minha.aberturas?.get(id)?.olho ?? null) !== null
+    if (!jaOlhou) (minha.aberturas ??= new Map()).set(id, vista)
   }
 }
 

@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import type { MapData, Region, Token, Wall } from '../../types/map'
 import type { ParedeDaImagem } from '../importarMapa/paredesDaImagem'
 import { createEmptyMap } from '../mapFactory'
-import { andarVistoDeCima } from './andarVistoDeCima'
+import { andarVistoDeCima, lembrancaDoAndarDeCima } from './andarVistoDeCima'
+import { emptyPlanMemory } from './memoriaDaPlanta'
 
 const quadro = (x0: number, y0: number, x1: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
 const guarda = (x: number): Token => ({ id: 'guarda', characterId: null, name: 'Guarda', x, y: 200, size: 1, image: null })
@@ -48,5 +49,15 @@ describe('o andar visto de cima não refaz o disfarce das paredes a cada tela', 
     const daImagem = (w: Wall): ParedeDaImagem => ({ ...w, naImagem: true, ...(w.door === null ? { hidden: true } : {}) })
     const importado = andarVistoDeCima({ ...andar, walls: [...andar.walls.slice(0, 3).map(daImagem), parede('barreira', 100, 400, 250, { hidden: true })] })
     expect(importado.walls.map((w) => [w.x1, w.x2, w.y1, w.door])).toEqual([[100, 400, 50, null]])
+  })
+
+  it('a planta lembrada volta a MESMA enquanto só o guarda anda, e se refaz quando a sala é achada ou o mestre põe uma zona', () => {
+    const planta = { ...emptyPlanMemory(), walls: new Map(andar.walls.map((w) => [w.id, w])) }
+    const lembra = (mapa: MapData, salasDescobertas = new Set<string>()) => lembrancaDoAndarDeCima(mapa, { salasDescobertas })(planta)
+    const antes = lembra(andar)
+    expect(antes.walls.map((w) => w.id)).toEqual(['muro-a'])
+    expect(lembra({ ...andar, tokens: [guarda(300)] })).toBe(antes)
+    expect(lembra(andar, new Set(['r-cripta'])).walls.map((w) => w.id)).toEqual(['muro-a', 'p-cripta'])
+    expect(lembra({ ...andar, concealZones: [{ id: 'z', name: 'Zona', points: quadro(50, 20, 450, 80), revealed: false }] }).walls).toEqual([])
   })
 })

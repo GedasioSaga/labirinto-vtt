@@ -36,6 +36,7 @@ export interface ContextoDasFichas {
   notifyBolhaIfChanged: () => void
   notifyTiroIfChanged: () => void
   notifyJogosDeMesaIfChanged: () => void
+  entregarPremioDaDanca: (result: HostResult) => HostResult
   aplicarDesfechoDaDanca: (sinal: DancaDesfechoSinal) => void
   notifyAlavancaIfChanged: () => void
   notifySecretChecksIfChanged: () => void
@@ -72,6 +73,7 @@ export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostB
     notifyBolhaIfChanged,
     notifyTiroIfChanged,
     notifyJogosDeMesaIfChanged,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
     notifySecretChecksIfChanged,
@@ -120,7 +122,7 @@ export function criarMetodosDasFichasNaPonte(ctx: ContextoDasFichas): Pick<HostB
     async kick(clientId) {
       const session = lerSessao()
       if (session === null) return
-      const result = session.kick(clientId)
+      const result = entregarPremioDaDanca(session.kick(clientId))
       if (result.medidaDoJogador !== undefined) deps.onMedidaDoJogador?.(result.medidaDoJogador)
       if (result.dancaDesfecho !== undefined) aplicarDesfechoDaDanca(result.dancaDesfecho)
       notifyDancaIfChanged()

@@ -22,7 +22,8 @@ import { type SavedSeat, type SavedSeatExploration, type SavedSeatNotes } from '
 import { normalizeName } from './utilidadesDaSessao'
 import { type PlayerMemory, restoredMemoryOf, inheritMemory } from '../memoriaNoHost'
 import { type PlanMemory } from '../../lib/fogFilter'
-import { somarPlantas } from './plantaLembradaNaSessao'
+import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
+import { herdarAberturas, herdarLembrancaDeCima } from './lembrancaDeCima'
 import { MY_NOTES_MIN_INTERVAL_MS, MY_NOTES_MAX, type PersonalNote } from '../../lib/minhasNotas'
 import { personagensDoNome } from '../../lib/livros/jogadores'
 import { type Personagem } from '../../lib/personagem'
@@ -827,7 +828,7 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
    * (`place` é contador de cada jogador) e antes das de `heirId` na ordem de
    * uso, para o teto esquecer primeiro o que ele nunca viu. Cena dos dois com
    * a mesma planta soma células, portas e cômodos; planta diferente fica a de
-   * `heirId`.
+   * `heirId`. A sala secreta que só um dos dois tinha aberta não entra na soma.
    */
   function inheritPlayerMemories(heirId: string, fromId: string): void {
     const inherited = memories.get(fromId)
@@ -845,11 +846,14 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
       if (mine.key !== memory.key) continue
       // A planta soma junto com as células: sem ela, o que só `fromId` viu chegaria como está agora no mapa do mestre.
       const asDuasEmDia = plantaEmDia(mine) && plantaEmDia(memory)
-      inheritMemory(mine, memory, [])
+      inheritMemory(mine, memory, [...salasFechadasSoPara(memory, mine).values()])
       // FORA DO CHÃO (N6): a herdada que ainda não foi conferida leva a conferência junto.
       if (memory.chaoLimitava !== true) mine.chaoLimitava = memory.chaoLimitava
-      if (asDuasEmDia) guardarPlanta(mine, somarPlantas(mine.plan, memory.plan))
-      for (const room of memory.seenRooms) mine.seenRooms.add(room)
+      const fechadasSoAMim = salasFechadasSoPara(mine, memory)
+      if (asDuasEmDia) guardarPlanta(mine, somarPlantasSemAsSalas(mine.plan, memory.plan, fechadasSoAMim))
+      for (const room of memory.seenRooms) if (!fechadasSoAMim.has(room)) mine.seenRooms.add(room)
+      herdarLembrancaDeCima(mine, memory)
+      herdarAberturas(mine, memory)
     }
     for (const [mapId, memory] of own) merged.set(mapId, memory)
     memories.set(heirId, merged)

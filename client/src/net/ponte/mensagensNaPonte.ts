@@ -62,6 +62,7 @@ export interface ContextoDasMensagens {
   notifyBolhaIfChanged: () => void
   notifyTiroIfChanged: () => void
   notifyJogosDeMesaIfChanged: () => void
+  entregarPremioDaDanca: (result: HostResult) => HostResult
   aplicarDesfechoDaDanca: (sinal: DancaDesfechoSinal) => void
   notifyAlavancaIfChanged: () => void
   /** Grava o baú, o puzzle e o documento antes da resposta; `false` = a ficha foi recusada e nada mudou (`desafiosNaPonte.ts`). */
@@ -153,6 +154,7 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
     notifyBolhaIfChanged,
     notifyTiroIfChanged,
     notifyJogosDeMesaIfChanged,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
     gravarDesafio,
@@ -348,9 +350,10 @@ export function criarMensagensNaPonte(ctx: ContextoDasMensagens) {
   }
 
   /** O que vem depois da resposta da sessão: despachar, avisar o mestre, gravar, refazer o mapa de todos. */
-  const concludeMessage = (clientId: string, result: HostResult, before: PlayerInfo[], wasJoined: boolean) => {
+  const concludeMessage = (clientId: string, respondido: HostResult, before: PlayerInfo[], wasJoined: boolean) => {
     const session = lerSessao()
     if (session === null) return
+    const result = entregarPremioDaDanca(respondido)
     const rejectedJoin =
       !wasJoined && result.outbound.some((o) => (o.msg.type === 'error' && KICK_ON_JOIN_ERROR.has(o.msg.reason)) || o.msg.type === 'account.refused')
     if (rejectedJoin) {
