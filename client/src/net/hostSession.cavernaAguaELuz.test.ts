@@ -28,7 +28,7 @@ import { CELULAS, CHAO, DESCONHECIDA, celulaEm, lerBlocos } from '../regras/cave
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { rochaNoPonto } from '../regras/caverna/paredes'
 import { luzesDaLava } from '../regras/luz/lavaQueClareia'
-import type { Agua, FloorPiece, MapData, Pin, Token } from '../types/map'
+import type { FloorPiece, MapData, Pin, Token } from '../types/map'
 import { createHostSession, type HostSession, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 
