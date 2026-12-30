@@ -6,7 +6,7 @@
  * rocha que o gesto põe sozinha (a casca em volta do que se cava, o mapa todo) desvia também de água, ficha, objeto e pino.
  */
 import { comprimento, dentroDoContorno, distanciaAoTrecho, caixaDosPontos, entre, enxugar, sorte, type Caixa, type Ponto } from '../cidade/contas'
-import { CELULAS, CHAO, ROCHA, SEM, cadaCelula, caixaDasMudancas, manchas, type MedidaDaMalha } from './malha'
+import { CELULAS, CHAO, ROCHA, SEM, cadaCelula, caixaDasMudancas, ehAberta, ehChaoDePe, manchas, type MedidaDaMalha } from './malha'
 import { alargar, curva, ruido, tamanhoDaLinha } from './ruido'
 
 /** A célula é do que o mestre já tem ali: nenhum gesto escreve nela. */
@@ -54,7 +54,7 @@ export interface GestoFeito {
   readonly aviso?: string
 }
 
-const nada = (cena: CenaDaCaverna, aviso?: string): GestoFeito => ({ cena, caixa: null, ...(aviso === undefined ? {} : { aviso }) })
+export const nada = (cena: CenaDaCaverna, aviso?: string): GestoFeito => ({ cena, caixa: null, ...(aviso === undefined ? {} : { aviso }) })
 
 /** A beira viva: quanto o raio do pincel cresce ou encolhe neste lugar, de -1 a 1. */
 const vivo = (x: number, y: number): number => entre(ruido(x * 0.55 + 71, y * 0.55 + 9) * 1.5 + ruido(x * 1.5 + 7, y * 1.5 + 43) * 0.8, -1, 1)
@@ -103,7 +103,7 @@ export function pincelar(cena: CenaDaCaverna, pontos: readonly Ponto[], largura:
 }
 
 /** A malha nova com o que `muda` escreveu. `muda` devolve a caixa em que pode ter escrito. */
-function refazer(cena: CenaDaCaverna, muda: (celulas: Uint8Array) => Caixa): GestoFeito {
+export function refazer(cena: CenaDaCaverna, muda: (celulas: Uint8Array) => Caixa): GestoFeito {
   const celulas = cena.celulas.slice()
   const caixa = caixaDasMudancas(cena, cena.celulas, celulas, muda(celulas))
   return caixa === null ? nada(cena) : { cena: { ...cena, celulas }, caixa }
@@ -118,9 +118,9 @@ function porCasca(cena: CenaDaCaverna, celulas: Uint8Array, dentro: Caixa): Caix
   const { L, A, casca } = cena
   const novas: number[] = []
   cadaCelula(cena, dentro, (q) => {
-    if (celulas[q] !== CHAO || cena.celulas[q] === CHAO) return
+    if (!ehAberta(celulas[q]) || ehAberta(cena.celulas[q])) return
     const i = q % L
-    const naBeira = (i > 0 && celulas[q - 1] !== CHAO) || (i < L - 1 && celulas[q + 1] !== CHAO) || (q >= L && celulas[q - L] !== CHAO) || (q < L * (A - 1) && celulas[q + L] !== CHAO)
+    const naBeira = (i > 0 && !ehAberta(celulas[q - 1])) || (i < L - 1 && !ehAberta(celulas[q + 1])) || (q >= L && !ehAberta(celulas[q - L])) || (q < L * (A - 1) && !ehAberta(celulas[q + L]))
     if (naBeira) novas.push(q)
   })
   const treme = 0.45 * cena.irregular
@@ -152,7 +152,9 @@ function semMigalhas({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array, den
       }
       if (ilha.length > MIGALHA) return
     }
-    for (const q of ilha) celulas[q] = CHAO
+    // Ela sai para o nível que tem em volta: no alto, vira alto.
+    const nivel = celulas[ilha[0] + (celulas[ilha[0] - 1] === ROCHA ? 1 : -1)]
+    for (const q of ilha) celulas[q] = ehAberta(nivel) ? nivel : CHAO
   })
   return alargar(volta, 1)
 }
@@ -193,7 +195,7 @@ function pisoNasClareiras({ L, A, reservas }: CenaDaCaverna, celulas: Uint8Array
 }
 
 /** O que todo gesto que abre faz no fim, na caixa em que mexeu. */
-const arrematar = (cena: CenaDaCaverna, celulas: Uint8Array, dentro: Caixa): Caixa => pisoNasClareiras(cena, celulas, porCasca(cena, celulas, semMigalhas(cena, celulas, dentro)))
+export const arrematar = (cena: CenaDaCaverna, celulas: Uint8Array, dentro: Caixa): Caixa => pisoNasClareiras(cena, celulas, porCasca(cena, celulas, semMigalhas(cena, celulas, dentro)))
 
 /** Cava: rocha vira chão. O que já estava aberto fica como está. */
 export function cavar(cena: CenaDaCaverna, pontos: readonly Ponto[], largura = 3): GestoFeito {
@@ -228,12 +230,12 @@ export function soFresta(antes: CenaDaCaverna, depois: CenaDaCaverna): boolean {
   const cabe = (q: number): boolean => {
     const i = q % L
     if (i < 1 || i > L - 2 || q < L || q >= L * (A - 1)) return false
-    for (let v = -L; v <= L; v += L) for (let u = -1; u <= 1; u += 1) if (celulas[q + v + u] !== CHAO) return false
+    for (let v = -L; v <= L; v += L) for (let u = -1; u <= 1; u += 1) if (!ehChaoDePe(celulas[q + v + u])) return false
     return true
   }
   let [novas, largas] = [0, 0]
   cadaCelula(depois, caixa, (q) => {
-    if (antes.celulas[q] === CHAO || celulas[q] !== CHAO) return
+    if (ehAberta(antes.celulas[q]) || !ehAberta(celulas[q])) return
     novas += 1
     if ([0, 1, -1, L, -L, L + 1, L - 1, 1 - L, -L - 1].some((d) => cabe(q + d))) largas += 1
   })
@@ -279,7 +281,7 @@ function porColunas(cena: CenaDaCaverna, celulas: Uint8Array, caixa: Caixa, chan
       const coluna: number[] = []
       cadaCelula(cena, [x - raio * 1.4, y - raio * 1.4, x + raio * 1.4, y + raio * 1.4], (q, u, v) => {
         if (comprimento(u - x, v - y) > raio * (1 + vivo(u, v) * 0.35)) return
-        if (cena.celulas[q] === CHAO || cena.reservas[q] !== 0) cabe = false
+        if (ehAberta(cena.celulas[q]) || cena.reservas[q] !== 0) cabe = false
         coluna.push(q)
       })
       if (cabe) for (const q of coluna) celulas[q] = ROCHA
@@ -306,9 +308,9 @@ export function porTunel(cena: CenaDaCaverna, pontos: readonly Ponto[], largura 
 /** O que acabou de nascer encosta em alguma coisa que já existia? Solto, só avisa: pode ser um salão secreto. */
 function avisarSolto(antes: CenaDaCaverna, r: GestoFeito): GestoFeito {
   const { celulas } = r.cena
-  const dono = manchas(r.cena, (q) => celulas[q] === CHAO)
+  const dono = manchas(r.cena, (q) => ehAberta(celulas[q]))
   const novas = new Set<number>()
   const velhas = new Set<number>()
-  for (let q = 0; q < celulas.length; q += 1) if (celulas[q] === CHAO) (antes.celulas[q] === CHAO ? velhas : novas).add(dono[q])
+  for (let q = 0; q < celulas.length; q += 1) if (ehAberta(celulas[q])) (ehAberta(antes.celulas[q]) ? velhas : novas).add(dono[q])
   return velhas.size === 0 || [...novas].some((n) => velhas.has(n)) ? r : { ...r, aviso: 'Não está ligado a nada. Puxe um túnel até ele.' }
 }

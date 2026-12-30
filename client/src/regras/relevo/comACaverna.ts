@@ -1,0 +1,150 @@
+/**
+ * OS NÍVEIS DA CAVERNA NA MALHA DO RELEVO: o fundo, o alto e o abismo que o mestre cavou viram altura de verdade, pela mesma conta das
+ * montanhas. Passo, olhar, luz, queda e batalha leem daqui sem saber que é caverna. O que o relevo do mestre já tinha fica embaixo:
+ * cada nível soma à altura dele, e só o abismo vai direto ao fundo. Debaixo de uma Sala não há nível. Pura.
+ */
+import type { LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { TrechoDePassagem } from '../../types/mapa/relevo'
+import { ligacaoNaMalha, medirLigacao } from '../caverna/apoio'
+import { ABISMO, CHAO, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, celulaEm, ehAberta, lugarDoBloco, type LeituraDaCaverna } from '../caverna/malha'
+import { naSala, type SalaEmCelulas } from '../caverna/salas'
+import { entre } from '../cidade/contas'
+import { descerDaBeira, type CavernaNaMalha, type MalhaDoRelevo } from './malha'
+import { BEIRAS, FUNDO, TETO } from './medidas'
+import { marcarPassagem, marcarPonte } from './passagens'
+
+/** Quanto vale um nível, em alturas, enquanto o mestre não escolhe. */
+export const DEGRAU_DE_FABRICA = 2
+
+/** A caverna de um andar, pronta para entrar na malha. */
+export interface CavernaDeNiveis {
+  readonly leitura: LeituraDaCaverna
+  readonly salas: readonly SalaEmCelulas[]
+  readonly grade: number
+  readonly degrau: number
+  /** As do mestre: só entra a que ainda tem chão nas duas pontas. */
+  readonly ligacoes: readonly LigacaoDaCaverna[]
+  /** Os pedaços que a jogadora já viu, com as alturas que ela viu. */
+  readonly passagens: readonly TrechoDePassagem[]
+}
+
+const comNivel = new WeakMap<Uint8Array, boolean>()
+/** Há fundo, alto ou abismo nesta caverna? Sem nenhum, a malha é a de sempre. */
+export function temNivel({ blocos }: LeituraDaCaverna): boolean {
+  for (const { celulas } of blocos.values()) {
+    let tem = comNivel.get(celulas)
+    if (tem === undefined) comNivel.set(celulas, (tem = celulas.some((c) => ehAberta(c) && c !== CHAO)))
+    if (tem) return true
+  }
+  return false
+}
+
+/** O código da caverna em cada célula de uma malha de quadriculado `grade`. */
+function codigosNaMalha({ L, A }: MalhaDoRelevo, grade: number, { leitura, salas, grade: dela }: CavernaDeNiveis): Uint8Array {
+  const codigo = new Uint8Array(L * A).fill(leitura.falta)
+  if (dela === grade) {
+    for (const { bloco, celulas } of leitura.blocos.values()) {
+      const [coluna, linha] = lugarDoBloco(bloco.id) ?? [0, 0]
+      const [i0, j0] = [coluna * LADO_DO_BLOCO, linha * LADO_DO_BLOCO]
+      const n = Math.min(LADO_DO_BLOCO, L - i0)
+      for (let j = 0; n > 0 && j < LADO_DO_BLOCO && j0 + j < A; j += 1) codigo.set(celulas.subarray(j * LADO_DO_BLOCO, j * LADO_DO_BLOCO + n), (j0 + j) * L + i0)
+    }
+  } else {
+    for (let j = 0; j < A; j += 1) for (let i = 0; i < L; i += 1) codigo[j * L + i] = celulaEm(leitura, Math.floor(((i + 0.5) * grade) / dela), Math.floor(((j + 0.5) * grade) / dela))
+  }
+  if (salas.length === 0) return codigo
+  for (let j = 0; j < A; j += 1) {
+    for (let i = 0; i < L; i += 1) {
+      const q = j * L + i
+      if (codigo[q] !== leitura.falta && naSala(salas, Math.floor(((i + 0.5) * grade) / dela), Math.floor(((j + 0.5) * grade) / dela))) codigo[q] = SEM
+    }
+  }
+  return codigo
+}
+
+/** A beira cavada cai a pique: é estreita, para um corredor de caverna continuar tendo chão. */
+const A_PIQUE = BEIRAS.indexOf('aPique')
+
+/** Uma malha nova com a caverna por cima da do relevo `R` (que não muda). `vista` = a da jogadora, que só sabe o que já viu. */
+export function comACaverna(R: MalhaDoRelevo, grade: number, caverna: CavernaDeNiveis, vista: boolean, sozinha: boolean): MalhaDoRelevo {
+  const { L, A } = R
+  const n = L * A
+  const codigo = codigosNaMalha(R, grade, caverna)
+  const { degrau } = caverna
+  const [H, Z, abismo] = [R.H.slice(), R.Z.slice(), new Uint8Array(n)]
+  const conhecido = vista ? (R.conhecido?.slice() ?? new Uint8Array(n)) : undefined
+  // O chão antes da caverna: onde a jogadora viu a caverna e o relevo não disse nada, ele é o de sempre.
+  const antes = R.H.slice()
+  for (let q = 0; q < n; q += 1) {
+    const c = codigo[q]
+    if (c === DESCONHECIDA) continue
+    if (conhecido !== undefined && conhecido[q] === 0) {
+      conhecido[q] = 1
+      antes[q] = H[q] = Z[q] = 0
+    }
+    if (!ehAberta(c) || c === CHAO) continue
+    H[q] = c === ABISMO ? FUNDO : entre(antes[q] + (c - CHAO) * degrau, FUNDO, TETO)
+    Z[q] = c === ABISMO ? FUNDO : Z[q] + H[q] - antes[q]
+    if (c === ABISMO) abismo[q] = 1
+  }
+  const rocha = entrarNaRocha({ L, A }, codigo, H, Z, abismo)
+  const daCaverna: CavernaNaMalha = { codigo, rocha, abismo, degrau, sozinha }
+  const M: MalhaDoRelevo = {
+    ...R, H, Z, face: R.face.slice(), origem: R.origem.slice(), pass: R.pass.slice(), sob: R.sob.slice(),
+    passagens: [...R.passagens], pontes: [...R.pontes], semApoio: [...R.semApoio],
+    ...(conhecido === undefined ? {} : { conhecido }),
+    caverna: daCaverna,
+  }
+  porAsFacesDaCaverna(M, daCaverna, antes)
+  const escala = caverna.grade / grade
+  for (const l of caverna.ligacoes) {
+    const f = ligacaoNaMalha(l, escala)
+    const medida = medirLigacao(M, f)
+    if (typeof medida === 'string') M.semApoio.push(l.id)
+    else ligar(M, { ...f, ...medida })
+  }
+  for (const t of caverna.passagens) ligar(M, ligacaoNaMalha(t, escala))
+  return M
+}
+
+function ligar(M: MalhaDoRelevo, { id, que, a, b, largura, za, zb, cor }: Pick<TrechoDePassagem, 'id' | 'que' | 'a' | 'b' | 'largura' | 'za' | 'zb' | 'cor'>): void {
+  const comum = { id, a, b, largura, za, zb, ...(cor === undefined ? {} : { cor }) }
+  if (que === 'escada' || que === 'rampa') marcarPassagem(M, { ...comum, que })
+  else marcarPonte(M, { ...comum, que })
+}
+
+/** A rocha junto do que se cavou copia a altura do chão ao lado, até 2 células para dentro: a linha do degrau entra na pedra, e não sobra fresta. */
+function entrarNaRocha({ L, A }: { readonly L: number; readonly A: number }, codigo: Uint8Array, H: Int8Array, Z: Float32Array, abismo: Uint8Array): Uint8Array {
+  const rocha = new Uint8Array(L * A)
+  for (let q = 0; q < rocha.length; q += 1) if (codigo[q] === ROCHA) rocha[q] = 2
+  let deFora = (v: number): boolean => rocha[v] === 0 && codigo[v] !== DESCONHECIDA
+  for (let vez = 0; vez < 2; vez += 1) {
+    const novas: number[] = []
+    for (let q = 0; q < rocha.length; q += 1) {
+      if (rocha[q] !== 2) continue
+      const i = q % L
+      const de = q >= L && deFora(q - L) ? q - L : i > 0 && deFora(q - 1) ? q - 1 : i < L - 1 && deFora(q + 1) ? q + 1 : q < L * (A - 1) && deFora(q + L) ? q + L : -1
+      if (de < 0) continue
+      H[q] = H[de]
+      Z[q] = H[de]
+      abismo[q] = abismo[de]
+      novas.push(q)
+    }
+    for (const q of novas) rocha[q] = 1
+    deFora = (v) => rocha[v] === 1
+  }
+  return rocha
+}
+
+/** A pedra em pé dos degraus que a caverna fez. As do relevo já estão na malha. */
+function porAsFacesDaCaverna(M: MalhaDoRelevo, { rocha }: CavernaNaMalha, antes: Int8Array): void {
+  const { L, A, H, pass, conhecido } = M
+  const sabe = (q: number): boolean => rocha[q] === 0 && (conhecido === undefined || conhecido[q] === 1)
+  const barra = (_c: number, t: number): boolean => pass[t] !== 0 || rocha[t] === 2 || (conhecido !== undefined && conhecido[t] === 0)
+  const desce = (c: number, t: number): boolean => H[t] < H[c] && H[c] - H[t] !== antes[c] - antes[t] && sabe(t)
+  for (let c = 0; c < H.length; c += 1) {
+    if (!sabe(c)) continue
+    const i = c % L
+    if ((i > 0 && desce(c, c - 1)) || (i < L - 1 && desce(c, c + 1)) || (c >= L && desce(c, c - L)) || (c < L * (A - 1) && desce(c, c + L))) descerDaBeira(M, c, A_PIQUE, FUNDO, barra)
+  }
+}

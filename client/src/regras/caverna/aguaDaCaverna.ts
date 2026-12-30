@@ -4,7 +4,9 @@
  * existe e se refaz a cada pincelada.
  *
  * O contorno é preso às células (`CEDE`): lido de volta, dá as mesmas. Por isso repintar o mesmo lugar não encolhe nem estica a água.
- * Medidas em quadrados da caverna, salvo onde diz px. Pura.
+ *
+ * A água fica no nível em que o traço começou: para as contas daqui, só ele é chão (`cenaDoNivel`), e os outros níveis são lugar seco. No abismo
+ * ela só nasce depois dos degraus da beira. Medidas em quadrados da caverna, salvo onde diz px. Pura.
  */
 import { areaComSinal, invertido } from '../../lib/agua/aneis'
 import { AGUAS_MAX, LARGURA_DO_RIO, PONTOS_MAX, larguraDoRio, liquidoDa, semCamposVazios } from '../../lib/agua/dados'
@@ -13,7 +15,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, RegionPoint } from '../../types/map'
 import { caixaDosPontos, caixasSeTocam, comprimento, distanciaAoTrecho, entre, enxugar, type Caixa, type Ponto } from '../cidade/contas'
 import { DE_OUTRO, cavar, pincelar, type CenaDaCaverna } from './gestos'
-import { CELULAS, CHAO, ROCHA, cadaCelula, type MedidaDaMalha } from './malha'
+import { ABISMO, CELULAS, CHAO, ROCHA, SEM, cadaCelula, ehAberta, type MedidaDaMalha } from './malha'
 import { voltasCruas } from './previa'
 import { alargar, curva, tamanhoDaLinha } from './ruido'
 
@@ -68,6 +70,39 @@ const nada = ({ cena, aguas }: CenaDaAgua, aviso?: string): AguaFeita => ({ cena
 export const ehDaqui = (agua: Agua, piso: number): boolean => agua.daCaverna === true && pisoDe(agua) === piso
 
 const molhavel = ({ celulas, reservas }: CenaDaCaverna, q: number): boolean => celulas[q] === CHAO && reservas[q] !== DE_OUTRO
+
+/** A água do abismo começa a esta distância da beira, em células: os degraus dela ficam à vista. Na fenda estreita, à segunda. */
+const LONGE_DA_BEIRA: readonly number[] = [5, 2]
+
+/** A cena em que só o nível `nivel` é chão. */
+function cenaDoNivel(cena: CenaDaCaverna, nivel: number, longe = 0): CenaDaCaverna {
+  if (nivel === CHAO && !cena.celulas.some((v) => ehAberta(v) && v !== CHAO)) return cena
+  let celulas = cena.celulas.map((v) => (v === nivel ? CHAO : ehAberta(v) ? SEM : v))
+  for (let k = 0; k < longe; k += 1) celulas = semABeira(cena, celulas)
+  return { ...cena, celulas }
+}
+
+/** Tira do chão a fileira de células que encosta no que não é chão. */
+function semABeira({ L, A }: MedidaDaMalha, celulas: Uint8Array): Uint8Array {
+  return celulas.map((v, q) => {
+    if (v !== CHAO) return v
+    const i = q % L
+    return (i > 0 && celulas[q - 1] !== CHAO) || (i < L - 1 && celulas[q + 1] !== CHAO) || (q >= L && celulas[q - L] !== CHAO) || (q < L * (A - 1) && celulas[q + L] !== CHAO) ? SEM : v
+  })
+}
+
+/** O nível em que este lago está: o que mais aparece debaixo dele. */
+function cenaDoLago(c: CenaDaAgua, cena: CenaDaCaverna, lago: Agua): CenaDaCaverna {
+  const dentro = celulasDoLago(lago, cena, c.grade, c.grid)
+  const quantas = [0, 0, 0, 0, 0]
+  for (let q = 0; q < dentro.length; q += 1) if (dentro[q] === 1 && ehAberta(cena.celulas[q])) quantas[cena.celulas[q]] += 1
+  const maior = Math.max(...quantas)
+  return cenaDoNivel(cena, maior === 0 ? CHAO : quantas.indexOf(maior))
+}
+
+/** No abismo a cor escurece com a fundura. */
+const FUNDURA = 0.55
+const maisEscura = (cor: string): string => (/^#[0-9a-f]{6}$/i.test(cor) ? `#${[1, 3, 5].map((k) => Math.round(parseInt(cor.slice(k, k + 2), 16) * FUNDURA).toString(16).padStart(2, '0')).join('')}` : cor)
 
 const celulaDe = ({ L, A }: MedidaDaMalha, [x, y]: Ponto): number => {
   const [i, j] = [Math.floor(x * CELULAS), Math.floor(y * CELULAS)]
@@ -247,9 +282,22 @@ const CHEIO = 'O mapa já tem o máximo de águas. Apague uma para pintar outra.
 export function pintarAgua(c: CenaDaAgua, pontos: readonly Ponto[], pincel: PincelDaAgua): AguaFeita {
   const comeco = pontos.length === 0 ? -1 : celulaDe(c.cena, pontos[0])
   if (comeco < 0) return nada(c)
-  const cavado = c.cena.celulas[comeco] === CHAO || c.cena.reservas[comeco] === DE_OUTRO ? { cena: c.cena, caixa: null } : cavar(c.cena, pontos, pincel.largura)
-  const { cena, caixa } = cavado
-  if (pincel.tipo === 'rio') return porRio(c, cena, caixa, pontos, pincel)
+  const cavado = ehAberta(c.cena.celulas[comeco]) || c.cena.reservas[comeco] === DE_OUTRO ? { cena: c.cena, caixa: null } : cavar(c.cena, pontos, pincel.largura)
+  const nivel = ehAberta(cavado.cena.celulas[comeco]) ? cavado.cena.celulas[comeco] : CHAO
+  if (nivel !== ABISMO) return pintarNoNivel(c, cavado.cena, cenaDoNivel(cavado.cena, nivel), cavado.caixa, pontos, pincel)
+  const noFundo = { ...pincel, cara: { ...pincel.cara, cor: maisEscura(pincel.cara.cor) } }
+  for (const longe of LONGE_DA_BEIRA) {
+    const cena = cenaDoNivel(cavado.cena, ABISMO, longe)
+    let cabe = false
+    pincelar(cena, pontos, pincel.largura, (q) => { cabe ||= molhavel(cena, q) })
+    if (cabe) return pintarNoNivel(c, cavado.cena, cena, cavado.caixa, pontos, noFundo)
+  }
+  return nada(c, 'O abismo é estreito demais aqui: pinte mais para o meio dele.')
+}
+
+/** `cena` é `inteira` com só o nível do traço como chão. */
+function pintarNoNivel(c: CenaDaAgua, inteira: CenaDaCaverna, cena: CenaDaCaverna, caixa: Caixa | null, pontos: readonly Ponto[], pincel: PincelDaAgua): AguaFeita {
+  if (pincel.tipo === 'rio') return { ...porRio(c, cena, caixa, pontos, pincel), cena: inteira }
   const cobertas = new Set<number>()
   const dentro = pincelar(cena, pontos, pincel.largura, (q) => { if (molhavel(cena, q)) cobertas.add(q) })
   if (cobertas.size === 0) return nada(c, 'Pinte no chão da caverna, ou comece na rocha para cavar junto.')
@@ -276,7 +324,7 @@ export function pintarAgua(c: CenaDaAgua, pontos: readonly Ponto[], pincel: Pinc
   if (caixa === null && por.size === 1 && juntas.length === 1 && lagos.length === 1 && mesmaForma(lagos[0], base)) return { ...nada(c), tocada: base.id }
   const aguas = trocar(c.aguas, por, juntas.length === 0 ? lagos : [])
   if (aguas.length > AGUAS_MAX) return nada(c, CHEIO)
-  return { cena, caixa, aguas, tocada: base.id, ...(coberto > CISCO ? { aviso: 'O chão cercado virou água também. Para uma ilha, encha de rocha.' } : {}) }
+  return { cena: inteira, caixa, aguas, tocada: base.id, ...(coberto > CISCO ? { aviso: 'O chão cercado virou água também. Para uma ilha, encha de rocha.' } : {}) }
 }
 
 const mesmaForma = (a: Agua, b: Agua): boolean => a.pontos.length === b.pontos.length && a.pontos.every(({ x, y }, k) => x === b.pontos[k].x && y === b.pontos[k].y)
@@ -351,9 +399,10 @@ export function tirarAgua(c: CenaDaAgua, pontos: readonly Ponto[], largura: numb
   const por = new Map<string, readonly Agua[]>()
   let fechou = 0
   for (const lago of lagosPerto(c, dentro)) {
-    const dele = abertasDoLago(c, cena, lago)
+    const noNivel = cenaDoLago(c, cena, lago)
+    const dele = abertasDoLago(c, noNivel, lago)
     if (!descontar(dele, fora)) continue
-    const { lagos, coberto } = formar(c, cena, dele, lago, novoId)
+    const { lagos, coberto } = formar(c, noNivel, dele, lago, novoId)
     fechou += coberto
     if (lagos.length !== 1 || !mesmaForma(lagos[0], lago)) por.set(lago.id, lagos)
   }

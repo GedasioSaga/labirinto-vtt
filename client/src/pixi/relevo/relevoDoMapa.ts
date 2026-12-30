@@ -2,7 +2,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { tokenSizeInSquares } from '../../lib/tokenSize'
 import { medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
 import { reservasDoMapa } from '../../regras/caverna/reservas'
-import { relevoDoAndar, type RelevoDePe } from '../../regras/relevo/dePe'
+import { relevoDoAndar, soORelevo, type RelevoDePe } from '../../regras/relevo/dePe'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
@@ -27,7 +27,8 @@ const maisAlto = ({ malha: { H } }: RelevoDePe): number => H.reduce((a, b) => Ma
 /** O relevo de um andar do mapa do mestre, pronto para pintar; `null` = sem relevo ali. */
 export function relevoDoMapa(map: MapData, piso: number): RelevoParaPintar | null {
   const alturas = alturasDoAndar(map, piso)
-  const dePe = relevoDoAndar(map, piso)
+  // Os níveis da caverna são pintados por ela.
+  const dePe = relevoDoAndar(soORelevo(map), piso)
   if (alturas === undefined || dePe === undefined) return null
   const { grade, base, cara } = alturas
   const { sombra, beiraClara, mato, nevoa, corDaPedra } = cara

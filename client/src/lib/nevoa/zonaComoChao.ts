@@ -29,7 +29,7 @@ import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
 import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, type CavernaLembrada } from './cavernaEscondida'
 import { DESCONHECIDA } from '../../regras/caverna/malha'
-import { relevosDoMapa } from '../../regras/relevo/dePe'
+import { relevosDoMapa, soORelevo } from '../../regras/relevo/dePe'
 import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembrado } from './relevoEscondido'
 import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
@@ -299,7 +299,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     return tapada
   }
   const relevoCortado = (lembrado: RelevoLembrado): RelevoLembrado => {
-    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(m).at(0)?.malha)
+    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(soORelevo(m)).at(0)?.malha)
     if (inteira === undefined || semEla === undefined || inteira === semEla) return lembrado
     const tapado = lembradoSemAZona(lembrado, inteira, semEla)
     if (tapado !== lembrado) voltas.push((plan) => ({ ...plan, relevo: comORelevoDeVolta(plan.relevo, lembrado, tapado, semEla) }))

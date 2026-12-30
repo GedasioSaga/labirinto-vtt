@@ -22,7 +22,7 @@ import type { MapaDoAlcance } from './quemEntra'
 const guardados = new WeakMap<MapData, MapaDoAlcance>()
 
 const doRelevo = (map: MapData, piso: number): Pick<MapaDoAlcance, 'relevo'> =>
-  relevosDoMapa(map).length === 0 ? {} : { relevo: { alturas: map.alturas, alturasVistas: map.alturasVistas, caraDasAlturas: map.caraDasAlturas, width: map.width, height: map.height, grid: map.grid, piso } }
+  relevosDoMapa(map).length === 0 ? {} : { relevo: { alturas: map.alturas, alturasVistas: map.alturasVistas, caraDasAlturas: map.caraDasAlturas, cavernas: map.cavernas, cavernaVista: map.cavernaVista, caraDaCaverna: map.caraDaCaverna, regions: map.regions, width: map.width, height: map.height, grid: map.grid, piso } }
 
 /** O mapa da conta das casas no piso `piso`. `map.width` e `map.height` são as casas da grade. */
 export function mapaDoAlcance(map: MapData, piso: number): MapaDoAlcance {

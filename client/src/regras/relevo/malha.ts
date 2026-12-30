@@ -24,16 +24,32 @@ export interface PassagemNaMalha {
   readonly zb: number
   /** A escada que a própria montanha achou. */
   readonly daMontanha?: boolean
+  readonly cor?: string
 }
 
 export interface PonteNaMalha {
   readonly id: string
-  readonly que: PonteDoRelevo['que']
+  /** A tábua e a ponte de madeira são só da caverna. */
+  readonly que: PonteDoRelevo['que'] | 'tabua' | 'madeira'
   readonly a: Ponto
   readonly b: Ponto
   readonly largura: number
   readonly za: number
   readonly zb: number
+  readonly cor?: string
+}
+
+/** O que a caverna do andar pôs na malha (`comACaverna.ts`), célula por célula. */
+export interface CavernaNaMalha {
+  /** O código de `regras/caverna/malha.ts`; debaixo de uma Sala, SEM. */
+  readonly codigo: Uint8Array
+  /** 0 = não é rocha; 1 = rocha junto do que se cavou, com a altura do chão ao lado; 2 = miolo da rocha. */
+  readonly rocha: Uint8Array
+  /** 1 = o abismo, ou a rocha que desce para ele. */
+  readonly abismo: Uint8Array
+  readonly degrau: number
+  /** O andar não tem relevo do mestre: toda altura daqui é da caverna. */
+  readonly sozinha: boolean
 }
 
 export interface MalhaDoRelevo extends MedidaDaMalha {
@@ -61,6 +77,7 @@ export interface MalhaDoRelevo extends MedidaDaMalha {
   readonly coube: Map<string, { readonly base: number; readonly coube: number }>
   /** Só na malha da jogadora: 1 = ela já viu. */
   readonly conhecido?: Uint8Array
+  readonly caverna?: CavernaNaMalha
 }
 
 /** Os vizinhos de uma célula, do mais perto ao mais longe: a face mais larga tem 4,2 quadrados. */
@@ -243,7 +260,12 @@ function peDoPenhasco({ linha, lado }: PenhascoDoRelevo): Ponto {
 
 /** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. A pedra para na porta de cada sala. */
 export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_SALAS): void {
-  const { L, A, H, Z, face, beira, origem, parada, dona } = M
+  const { L, A, H, Z, beira, parada, dona } = M
+  const naPortaDaSala = (c: number, t: number): boolean => {
+    if (lista.length === 0 || de[t] === 0 || de[t] === de[c] || lista[de[t] - 1].dentro.has(dona[c])) return false
+    parada[t] = 1
+    return true
+  }
   let menor = TETO
   for (let q = 0; q < H.length; q += 1) {
     Z[q] = H[q]
@@ -254,31 +276,33 @@ export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_S
       const c = j * L + i
       const alto = H[c]
       if (!((i > 0 && H[c - 1] < alto) || (i < L - 1 && H[c + 1] < alto) || (j > 0 && H[c - L] < alto) || (j < A - 1 && H[c + L] < alto))) continue
-      const maior = LARGURAS[beira[c]][alto - menor]
-      let [deQueda, desce] = [-1, DISCO_D]
-      for (let k = 0; k < DISCO.length && DISCO_D[k] < maior; k += 1) {
-        const ii = i + DISCO[k][0]
-        const jj = j + DISCO[k][1]
-        if (ii < 0 || jj < 0 || ii >= L || jj >= A) continue
-        const t = jj * L + ii
-        const queda = alto - H[t]
-        if (queda <= 0) continue
-        if (queda !== deQueda) {
-          deQueda = queda
-          desce = descida(beira[c], queda)
-        }
-        if (k >= desce.length) continue
-        if (lista.length > 0 && de[t] !== 0 && de[t] !== de[c] && !lista[de[t] - 1].dentro.has(dona[c])) {
-          parada[t] = 1
-          continue
-        }
-        const z = H[t] + queda * desce[k]
-        if (z <= Z[t] && face[t] === 1) continue
-        if (z > Z[t]) Z[t] = z
-        face[t] = 1
-        origem[t] = c
-      }
+      descerDaBeira(M, c, beira[c], menor, naPortaDaSala)
     }
+  }
+}
+
+/** A pedra que desce da célula `c`. `menor` = a altura mais baixa que pode haver em volta; `barra(c, t)` = em `t` ela não entra. */
+export function descerDaBeira({ L, A, H, Z, face, origem }: MalhaDoRelevo, c: number, beira: number, menor: number, barra: (c: number, t: number) => boolean): void {
+  const [i, j, alto] = [c % L, Math.floor(c / L), H[c]]
+  const maior = LARGURAS[beira][alto - menor]
+  let [deQueda, desce] = [-1, DISCO_D]
+  for (let k = 0; k < DISCO.length && DISCO_D[k] < maior; k += 1) {
+    const ii = i + DISCO[k][0]
+    const jj = j + DISCO[k][1]
+    if (ii < 0 || jj < 0 || ii >= L || jj >= A) continue
+    const t = jj * L + ii
+    const queda = alto - H[t]
+    if (queda <= 0) continue
+    if (queda !== deQueda) {
+      deQueda = queda
+      desce = descida(beira, queda)
+    }
+    if (k >= desce.length || barra(c, t)) continue
+    const z = H[t] + queda * desce[k]
+    if (z <= Z[t] && face[t] === 1) continue
+    if (z > Z[t]) Z[t] = z
+    face[t] = 1
+    origem[t] = c
   }
 }
 

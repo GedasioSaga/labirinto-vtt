@@ -5,6 +5,7 @@
  * Medida em quadrados do mapa em que ela nasceu (`grade`), para mudar o quadriculado depois não encolher caverna nenhuma.
  */
 import type { NoPiso } from './pisos'
+import type { PontoDoRelevo, TrechoDePassagem } from './relevo'
 
 export type RochaDaCaverna = 'cinza' | 'parda' | 'vulcanica' | 'gelo' | 'arenito' | 'cristal'
 
@@ -22,7 +23,26 @@ export interface AparenciaDaCaverna {
   escuro?: number
   /** `#rrggbb` do escuro. Ausente = o azul fundo de sempre. */
   corDoEscuro?: string
+  /** Quantos patamares a beira do abismo mostra antes do escuro. Só desenho. Ausente = o de fábrica. */
+  patamares?: number
 }
+
+export type TipoDeLigacao = 'tabua' | 'madeira' | 'pedra' | 'corda' | 'escada' | 'rampa'
+
+/** O que liga dois níveis ou as duas bordas do abismo, em quadrados da caverna. As alturas das pontas saem do chão em que elas estão. */
+export interface LigacaoDaCaverna {
+  /** `c1`, `c2`...: nunca o de uma ponte do relevo. */
+  id: string
+  que: TipoDeLigacao
+  a: PontoDoRelevo
+  b: PontoDoRelevo
+  largura: number
+  /** `#rrggbb`. Ausente = a cor do material. */
+  cor?: string
+}
+
+/** Quanto vale cada nível, em alturas do relevo. */
+export type DegrauDaCaverna = 1 | 2 | 3
 
 /** 16 x 16 quadrados, ou 32 x 32 células. `id` = `coluna,linha`; `p` = os códigos em base64 (`regras/caverna/malha.ts`). */
 export interface BlocoDaCaverna {
@@ -36,9 +56,14 @@ export interface CaraDaCaverna {
   /** O sorteio das dobras, das pedras e das plantas ("Sorteio novo"). */
   grao: number
   aparencia: AparenciaDaCaverna
+  /** Ausente = 2. */
+  degrau?: DegrauDaCaverna
+  /** Só no recorte de quem joga: os pedaços de ponte, escada e rampa que ela já viu. */
+  passagens?: TrechoDePassagem[]
 }
 
 /** A caverna de um andar. Bloco que não está na lista é um bloco sem caverna nenhuma. */
 export interface CavernaDoMapa extends CaraDaCaverna, NoPiso {
   blocos: readonly BlocoDaCaverna[]
+  ligacoes?: LigacaoDaCaverna[]
 }

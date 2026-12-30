@@ -1,8 +1,11 @@
 /** A leitura tolerante da CAVERNA (`types/mapa/caverna.ts`) do `map.json`: o bloco torto sai, e o resto dela fica. */
 import { APARENCIA_PADRAO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
+import { LIGACOES, TIPOS_DE_LIGACAO } from '../../regras/caverna/apoio'
+import { caberNaLargura, LIGACOES_MAX } from '../../regras/caverna/ligacoes'
 import { lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
 import type { MapData } from '../../types/map'
-import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, LigacaoDaCaverna } from '../../types/mapa/caverna'
+import type { PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 
 const TETO_DE_BLOCOS = 20_000
@@ -26,7 +29,25 @@ function lerAparencia(v: unknown): AparenciaDaCaverna {
     // Sem valor padrão: a caverna gravada antes do escuro abre clara, como estava.
     ...(numero(a.escuro) ? { escuro: fracao(a.escuro, 0) } : {}),
     ...(typeof a.corDoEscuro === 'string' && COR.test(a.corDoEscuro) ? { corDoEscuro: a.corDoEscuro } : {}),
+    ...(numero(a.patamares) ? { patamares: fracao(a.patamares, 0) } : {}),
   }
+}
+
+/** Longe disto, em quadrados, nenhum mapa chega. */
+const LONGE_DEMAIS = 10_000
+const ponto = (v: unknown): PontoDoRelevo | null => (Array.isArray(v) && v.length === 2 && numero(v[0]) && numero(v[1]) && Math.abs(v[0]) < LONGE_DEMAIS && Math.abs(v[1]) < LONGE_DEMAIS ? [v[0], v[1]] : null)
+
+/** As pontes e escadas: a torta e a de id repetido saem. Se ela ainda tem chão embaixo, quem diz é a malha. */
+function lerLigacoes(v: unknown): LigacaoDaCaverna[] {
+  const vistas = new Set<string>()
+  return lista(v).slice(0, LIGACOES_MAX).flatMap((l): LigacaoDaCaverna[] => {
+    if (!isRecord(l) || typeof l.id !== 'string' || !/^c\d{1,6}$/.test(l.id) || vistas.has(l.id)) return []
+    const que = TIPOS_DE_LIGACAO.find((t) => t === l.que)
+    const [a, b] = [ponto(l.a), ponto(l.b)]
+    if (que === undefined || a === null || b === null) return []
+    vistas.add(l.id)
+    return [{ id: l.id, que, a, b, largura: caberNaLargura(numero(l.largura) ? l.largura : LIGACOES[que].largura), ...(typeof l.cor === 'string' && COR.test(l.cor) ? { cor: l.cor } : {}) }]
+  })
 }
 
 function lerCaverna(v: unknown): CavernaDoMapa | null {
@@ -40,12 +61,16 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
     return [bloco]
   })
   if (blocos.length === 0) return null
+  const ligacoes = lerLigacoes(v.ligacoes)
   return {
     ...(numero(v.piso) && Math.trunc(v.piso) !== 0 ? { piso: Math.trunc(v.piso) } : {}),
     grade: numero(v.grade) && v.grade > 0 ? v.grade : 64,
     grao: numero(v.grao) ? Math.trunc(v.grao) : 1,
     aparencia: lerAparencia(v.aparencia),
+    // O 2 é o de fábrica, e quem o tem não o guarda.
+    ...(v.degrau === 1 || v.degrau === 3 ? { degrau: v.degrau } : {}),
     blocos,
+    ...(ligacoes.length === 0 ? {} : { ligacoes }),
   }
 }
 

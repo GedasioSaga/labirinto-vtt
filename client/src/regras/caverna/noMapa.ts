@@ -3,12 +3,21 @@
  * que mudaram são outros. Pura.
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { MapData } from '../../types/map'
-import type { AparenciaDaCaverna, CavernaDoMapa } from '../../types/mapa/caverna'
+import type { MapData, RegionPoint, Token } from '../../types/map'
+import type { AparenciaDaCaverna, CavernaDoMapa, DegrauDaCaverna } from '../../types/mapa/caverna'
+import { cabeDePe, lugarPerto } from '../relevo/altura'
+import { DEGRAU_DE_FABRICA } from '../relevo/comACaverna'
+import { chaoNoPonto, relevoDoAndar } from '../relevo/dePe'
+import { celulaEm as celulaDaMalha } from '../relevo/malha'
+import { pisoDaPonte } from '../relevo/passagens'
 import { APARENCIA_PADRAO } from './aparencia'
+import { LIGACOES } from './apoio'
 import type { CenaDaCaverna, GestoFeito } from './gestos'
-import { comCelulas, malhaInteira, medidaDaMalha } from './malha'
+import { semApoio, tirarLigacoes } from './ligacoes'
+import { CELULAS, SEM, celulaEm, comCelulas, lerBlocos, malhaInteira, medidaDaMalha } from './malha'
+import { rochaNoPonto } from './paredes'
 import { fichasNoCaminho, reservasDoMapa } from './reservas'
+import { naSala, salasDaCaverna } from './salas'
 
 /** Rocha no mapa todo, ou só em volta do que se cava. */
 export type RochaEmVolta = 'tudo' | 'volta'
@@ -29,6 +38,15 @@ export function cenaDaCaverna(map: MapData, piso: number, { casca, irregular }: 
   const grade = caverna?.grade ?? map.grid
   const medida = medidaDaMalha(map, grade)
   return { ...medida, celulas: malhaInteira(caverna?.blocos, medida), reservas: reservasDoMapa(map, piso, grade, medida), fichas: fichasNoCaminho(map, piso, grade), casca, irregular }
+}
+
+/** O código da caverna do andar neste ponto do mapa (px de mundo); debaixo de uma Sala não há caverna. */
+export function celulaDoMapa(map: Pick<MapData, 'cavernas' | 'regions'>, piso: number, p: RegionPoint): number {
+  const caverna = cavernaDoPiso(map, piso)
+  if (caverna === undefined) return SEM
+  const { grade, blocos } = caverna
+  const [i, j] = [Math.floor((p.x / grade) * CELULAS), Math.floor((p.y / grade) * CELULAS)]
+  return naSala(salasDaCaverna(map.regions, piso, grade), i, j) ? SEM : celulaEm(lerBlocos(blocos), i, j)
 }
 
 /** O mapa em que o mestre ainda não pôs nada no andar: é onde "Rocha em volta" começa em "No mapa todo". */
@@ -64,7 +82,56 @@ export function comOGesto(map: MapData, piso: number, { cena, caixa }: GestoFeit
   return blocos === base.blocos ? map : comCaverna(map, piso, { ...base, blocos })
 }
 
-const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro']
+/** O mapa com o gesto e com tudo em cima dele no lugar: a ponte que perdeu o chão sai, e a ficha que ficaria no ar ou na pedra vai para o lado. */
+export function gestoNoMapa(map: MapData, piso: number, feito: GestoFeito, nascer: CaraNova): { readonly map: MapData; readonly avisos: readonly string[] } {
+  const com = comOGesto(map, piso, feito, nascer)
+  return com === map ? { map, avisos: [] } : comTudoNoLugar(com, piso)
+}
+
+/** Acerta as ligações e as fichas depois que o chão do andar mudou. Nada a acertar: o próprio mapa. */
+export function comTudoNoLugar(map: MapData, piso: number): { readonly map: MapData; readonly avisos: readonly string[] } {
+  const caidas = semApoio(map, piso)
+  const semAsCaidas = tirarLigacoes(map, piso, new Set(caidas.map((l) => l.id)))
+  const { map: feito, levadas } = comFichasNoChao(semAsCaidas, piso)
+  const nomes = [...new Set(caidas.map((l) => LIGACOES[l.que].nome.toLowerCase()))].join(', ')
+  return { map: feito, avisos: [
+    ...(caidas.length === 0 ? [] : [`Ficou sem lugar e saiu: ${nomes}${caidas.length > 1 ? ` (${caidas.length})` : ''}. Ctrl+Z traz de volta.`]),
+    ...(levadas === 0 ? [] : [levadas === 1 ? '1 ficha ficaria sem chão e foi para o lado.' : `${levadas} fichas ficariam sem chão e foram para o lado.`]),
+  ] }
+}
+
+function comFichasNoChao(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
+  const r = relevoDoAndar(map, piso)
+  const noAbismo = (p: RegionPoint): boolean => r !== undefined && r.malha.caverna?.abismo[celulaDaMalha(r.malha, p.x / r.grade, p.y / r.grade)] === 1
+  let levadas = 0
+  const acertar = (t: Token): Token => {
+    if (pisoDe(t) !== piso) return t
+    const ponte = t.naPonte === undefined ? undefined : r?.malha.pontes.find((p) => p.id === t.naPonte)
+    if (r !== undefined && ponte !== undefined && pisoDaPonte(ponte, t.x / r.grade, t.y / r.grade, 0.3) !== null) return t
+    const { naPonte: _saiu, ...noChao } = t
+    const depois: Token = t.naPonte === undefined ? t : noChao
+    if (r === undefined || t.movimento?.jeito === 'voar') return depois
+    // Quem já estava no fundo do abismo fica: o mestre o pôs ali. Quem estava na ponte que saiu, não.
+    if (chaoNoPonto(r, t) >= 0 && !(t.naPonte !== undefined && noAbismo(t))) return depois
+    if (rochaNoPonto(map, t, piso)) return depois
+    const lugar = lugarPerto(r, t, (p) => cabeDePe(r, p) && chaoNoPonto(r, p) >= 0 && !noAbismo(p) && !rochaNoPonto(map, p, piso))
+    if (lugar === null) return depois
+    levadas += 1
+    return { ...depois, ...lugar }
+  }
+  const tokens = map.tokens.map(acertar)
+  return { map: tokens.some((t, i) => t !== map.tokens[i]) ? { ...map, tokens } : map, levadas }
+}
+
+/** Quanto vale cada nível do andar. `2` é o de fábrica, e não vai para o arquivo. */
+export function comODegrau(map: MapData, piso: number, degrau: DegrauDaCaverna): { readonly map: MapData; readonly avisos: readonly string[] } {
+  const caverna = cavernaDoPiso(map, piso)
+  if (caverna === undefined || (caverna.degrau ?? DEGRAU_DE_FABRICA) === degrau) return { map, avisos: [] }
+  const { degrau: _antes, ...resto } = caverna
+  return comTudoNoLugar(comCaverna(map, piso, degrau === DEGRAU_DE_FABRICA ? resto : { ...resto, degrau }), piso)
+}
+
+const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro', 'patamares']
 
 /** Muda a aparência ou o sorteio. O que se cavou não muda. */
 export function comACara(map: MapData, piso: number, muda: { readonly grao?: number; readonly aparencia?: Partial<AparenciaDaCaverna> }): MapData {
@@ -75,6 +142,7 @@ export function comACara(map: MapData, piso: number, muda: { readonly grao?: num
   if (aparencia.corDaPedra === undefined) delete aparencia.corDaPedra
   if (aparencia.corDoChao === undefined) delete aparencia.corDoChao
   if (aparencia.corDoEscuro === undefined) delete aparencia.corDoEscuro
+  if (aparencia.patamares === undefined) delete aparencia.patamares
   const grao = muda.grao ?? caverna.grao
   const igual = grao === caverna.grao && CAMPOS_DA_APARENCIA.every((k) => aparencia[k] === caverna.aparencia[k])
   return igual ? map : comCaverna(map, piso, { ...caverna, grao, aparencia })

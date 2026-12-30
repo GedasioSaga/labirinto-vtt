@@ -16,7 +16,7 @@ import { SEM_ROCHA_SOZINHA } from '../../regras/caverna/gestos'
 import { cadaCelula, medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
 import { lerBlocoDeTrilhos } from '../../regras/ferrovia/blocoDeTrilhos'
 import { quedaPerto } from '../../regras/relevo/altura'
-import { pecasDoRelevo, relevosDoMapa, type RelevoDePe } from '../../regras/relevo/dePe'
+import { pecasDoRelevo, relevosDoMapa, soORelevo, type RelevoDePe } from '../../regras/relevo/dePe'
 import { celulaEm } from '../../regras/relevo/malha'
 import { dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
@@ -44,7 +44,7 @@ export interface AlturasNaCena {
 
 const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaDaRocha[]>()
 
-const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(map).at(0))
+const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(soORelevo(map)).at(0))
 
 /** O palmo de chão alto junto de cada beira que ela conhece. O mesmo relevo devolve a MESMA lista. */
 export function faixasDaBeira(map: MapData): readonly FaixaDaRocha[] {

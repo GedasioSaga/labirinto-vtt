@@ -253,10 +253,12 @@ export function moverAbismos(lista: Abismo[], ids: ReadonlySet<string>, dx: numb
 // ─────────────────────────────────────────────────────────────
 
 const PREFIXO_DA_PAREDE = 'abismo:'
+/** O abismo da caverna é altura do relevo: as linhas dele se chamam `relevo:<piso>:abismo:<n>` (`regras/relevo/beira.ts`). */
+const DO_ABISMO_DA_CAVERNA = /^relevo:\d+:abismo:/
 
 /** O id é de uma beira de abismo (e não de uma parede do mapa)? */
 export function ehParedeDeAbismo(id: string): boolean {
-  return id.startsWith(PREFIXO_DA_PAREDE)
+  return id.startsWith(PREFIXO_DA_PAREDE) || DO_ABISMO_DA_CAVERNA.test(id)
 }
 
 const SEM_PAREDES: readonly Wall[] = []

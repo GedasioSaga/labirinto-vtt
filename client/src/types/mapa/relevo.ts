@@ -136,7 +136,8 @@ export interface BlocoDoRelevo {
 /** O pedaço visto de uma escada, rampa ou ponte: `za` e `zb` são as alturas das duas pontas dele. */
 export interface TrechoDePassagem {
   id: string
-  que: 'escada' | 'rampa' | 'pedra' | 'corda'
+  /** A tábua e a ponte de madeira são só da caverna. */
+  que: 'escada' | 'rampa' | 'pedra' | 'corda' | 'tabua' | 'madeira'
   a: PontoDoRelevo
   b: PontoDoRelevo
   largura: number
@@ -145,6 +146,8 @@ export interface TrechoDePassagem {
   /** A ponta de verdade da passagem está neste pedaço. */
   comeca: boolean
   acaba: boolean
+  /** `#rrggbb`. Ausente = a cor do material. */
+  cor?: string
 }
 
 export interface CaraDasAlturas {

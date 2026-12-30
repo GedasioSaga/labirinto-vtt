@@ -5,8 +5,9 @@
 import type { RegionPoint, Wall } from '../../types/map'
 import { alturaDeQuemEsta, type FichaNoRelevo } from './altura'
 import { chaoNoPonto, relevoDoAndar, type MapaComAlturas, type RelevoDePe } from './dePe'
-import { naFaixa } from './medidas'
-import type { PonteNaMalha } from './malha'
+import { ehParedeDeAbismo } from '../../lib/abismo'
+import { DEGRAU_DE_ANDAR, naFaixa } from './medidas'
+import { celulaEm, type MalhaDoRelevo, type PonteNaMalha } from './malha'
 
 export const ehParedeDoRelevo = (id: string): boolean => id.startsWith('relevo:')
 
@@ -23,6 +24,9 @@ function pontesDela({ malha }: RelevoDePe, ficha: FichaNoRelevo, z: number): Pon
   return malha.pontes.filter((p) => p.id === ficha.naPonte || Math.abs(z - p.za) <= RENTE || Math.abs(z - p.zb) <= RENTE)
 }
 
+/** Junto da ponta o piso já é chão: a beira que passe pelo canto dele ali continua segurando. */
+const PONTA_FECHADA = 0.3
+
 /** O pedaço do trecho fora do piso da ponte. */
 function foraDaPonte(w: Wall, { a, b, largura }: PonteNaMalha, grade: number): Wall[] {
   const p = [w.x1 / grade, w.y1 / grade, w.x2 / grade, w.y2 / grade]
@@ -30,7 +34,7 @@ function foraDaPonte(w: Wall, { a, b, largura }: PonteNaMalha, grade: number): W
   const [s1, v1] = naFaixa(a, b, p[2], p[3])
   let [entra, sai] = [0, 1]
   // Corta a reta pelos quatro lados do piso.
-  for (const [de, para, min, max] of [[s0, s1, 0, l], [v0, v1, -largura / 2, largura / 2]]) {
+  for (const [de, para, min, max] of [[s0, s1, PONTA_FECHADA, l - PONTA_FECHADA], [v0, v1, -largura / 2, largura / 2]]) {
     const anda = para - de
     if (Math.abs(anda) < 1e-9) {
       if (de < min || de > max) return [w]
@@ -46,15 +50,40 @@ function foraDaPonte(w: Wall, { a, b, largura }: PonteNaMalha, grade: number): W
   return [...(entra > 0 ? [{ ...w, x2: e.x, y2: e.y }] : []), ...(sai < 1 ? [{ ...w, id: `${w.id}b`, x1: s.x, y1: s.y }] : [])]
 }
 
-/** Os dois lados do piso, que seguram quem está em cima. */
-function guardaCorpos({ id, a, b, largura }: PonteNaMalha, grade: number, piso: number): Wall[] {
+/** A linha da beira não corre rente à célula: até isto em volta do lado do piso ela ainda pode ter entrado nele. */
+const RENTE_AO_PISO = 0.4
+
+/** Os dois lados do piso, que seguram quem está em cima. Onde o piso encosta no chão da mesma altura não há lado: por ali se entra e se sai. */
+function guardaCorpos(M: MalhaDoRelevo, { id, a, b, largura, za, zb }: PonteNaMalha, grade: number, piso: number): Wall[] {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1
-  const [nx, ny] = [(-(b[1] - a[1]) / l) * (largura / 2), ((b[0] - a[0]) / l) * (largura / 2)]
-  return [1, -1].map((lado) => ({
-    id: `relevo:${piso}:ponte:${id}:${lado}`,
-    x1: (a[0] + nx * lado) * grade, y1: (a[1] + ny * lado) * grade, x2: (b[0] + nx * lado) * grade, y2: (b[1] + ny * lado) * grade,
-    blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }),
-  }))
+  const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+  const passos = Math.max(1, Math.round(l * 4))
+  return [1, -1].flatMap((lado) => {
+    const em = (n: number, fora = 0): readonly [number, number] => [a[0] + (ux * l * n) / passos - uy * (largura / 2 + fora) * lado, a[1] + (uy * l * n) / passos + ux * (largura / 2 + fora) * lado]
+    const alem = (RENTE_AO_PISO * passos) / l
+    // Quem abre a beira debaixo do piso fecha o lado por onde se cairia dela: a queda a um palmo dele também conta.
+    const noVao = (n: number): boolean =>
+      [em(n + 0.5), em(n + 0.5, RENTE_AO_PISO), em(n + 0.5 - alem), em(n + 0.5 + alem)].some(([x, y]) => {
+        const q = celulaEm(M, x, y)
+        return q < 0 || M.face[q] === 1 || Math.abs(za + ((zb - za) * (n + 0.5)) / passos - M.Z[q]) > DEGRAU_DE_ANDAR
+      })
+    const lados: Wall[] = []
+    for (let n = 0; n < passos; n += 1) {
+      if (!noVao(n)) continue
+      const de = n
+      while (n + 1 < passos && noVao(n + 1)) n += 1
+      const [[x1, y1], [x2, y2]] = [em(de), em(n + 1)]
+      lados.push({ id: `relevo:${piso}:ponte:${id}:${lado}${lados.length === 0 ? '' : `:${lados.length}`}`, x1: x1 * grade, y1: y1 * grade, x2: x2 * grade, y2: y2 * grade, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }) })
+    }
+    return lados
+  })
+}
+
+/** Está no fundo do abismo da caverna, ou na pedra que desce para ele? */
+function noAbismo({ malha: M, grade }: RelevoDePe, ficha: FichaNoRelevo): boolean {
+  if (M.caverna === undefined || ficha.naPonte !== undefined) return false
+  const q = celulaEm(M, ficha.x / grade, ficha.y / grade)
+  return q >= 0 && M.caverna.abismo[q] === 1
 }
 
 /**
@@ -66,12 +95,15 @@ function paredesDela(r: RelevoDePe, ficha: FichaNoRelevo | null): { readonly cha
   if (ficha === null) return { chave: '', fazer: () => [...beiras, ...pes] }
   const naPedra = chaoNoPonto(r, ficha) < 0 && ficha.naPonte === undefined
   const pontes = naPedra ? [] : pontesDela(r, ficha, alturaDeQuemEsta(r, ficha))
+  // O abismo não prende: quem caiu, ou foi posto lá, sai por qualquer beira.
+  const caiu = noAbismo(r, ficha)
   return {
-    chave: `${naPedra ? 'pedra' : ''}|${pontes.map((p) => p.id).join(',')}`,
+    chave: `${naPedra ? 'pedra' : ''}${caiu ? 'abismo' : ''}|${pontes.map((p) => p.id).join(',')}`,
     fazer: () => {
-      const paredes: readonly Wall[] = naPedra ? beiras : [...beiras, ...pes]
+      const todas: readonly Wall[] = naPedra ? beiras : [...beiras, ...pes]
+      const paredes = caiu ? todas.filter((w) => !ehParedeDeAbismo(w.id)) : todas
       const abertas = pontes.reduce((lista, p) => lista.flatMap((w) => foraDaPonte(w, p, r.grade)), paredes)
-      return [...abertas, ...pontes.flatMap((p) => guardaCorpos(p, r.grade, r.piso ?? 0))]
+      return [...abertas, ...pontes.flatMap((p) => guardaCorpos(r.malha, p, r.grade, r.piso ?? 0))]
     },
   }
 }
