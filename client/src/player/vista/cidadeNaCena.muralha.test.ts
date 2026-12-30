@@ -42,7 +42,7 @@ it('a peça chega inteira ao pintor, o portão fica entre a passarela e o véu, 
   const sons: EventoDeSomDaPorta['tipo'][] = []
   const ticker = new Ticker()
   let agora = 1000
-  const { cidade, cidadeTelhados } = montarCidadeNaCena(document.createElement('div'), { conhecido: new Graphics(), terreno: new Container() }, () => undefined, {
+  const { cidade, cidadeTelhados } = montarCidadeNaCena(document.createElement('div'), { conhecido: new Graphics(), terreno: new Container(), terrenoDeBaixo: new Container() }, () => undefined, {
     ticker,
     reducedMotion: () => false,
     now: () => agora,

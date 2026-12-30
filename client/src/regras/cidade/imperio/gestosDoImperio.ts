@@ -105,6 +105,15 @@ export function mudarMonumento(cena: CenaDaCidade, gesto: GestoDoMonumento): Res
   const [menor, maior] = limitesDoMonumento(tipo)
   const nele: MonumentoDoMapa = { ...comNome, tipo, x, y, giro }
   // Trocado, ele entra no maior tamanho que cabe no lugar do outro.
+  // Virado, ele raramente cabe no mesmo vão: vai para o lugar livre mais perto, e só encolhe se nenhum servir.
+  if (giro !== antes.giro) {
+    const ficou = tamanhoDoMonumento(nele)
+    for (const escala of [ficou, ...ESCALAS.filter((e) => e >= menor && e < ficou)]) for (const [dx, dy] of emVolta) {
+      const m = { ...noTamanho(nele, escala), x: x + dx, y: y + dy }
+      if (cabeOMonumento(cena, m, antes)) return assentar(cena, m)
+    }
+    return semMudar(cena, NAO_CABE)
+  }
   const tentativas = tipo !== antes.tipo ? ESCALAS.filter((e) => e >= menor).map((e) => noTamanho(nele, e)) : [tamanho === undefined ? nele : noTamanho(nele, Math.min(maior, Math.max(menor, tamanho)))]
   const cabida = tentativas.find((m) => cabeOMonumento(cena, m, antes))
   return cabida === undefined ? semMudar(cena, NAO_CABE) : assentar(cena, cabida)

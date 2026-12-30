@@ -16,8 +16,8 @@ const QUADRAS_POR_BAIRRO = 4
 /** Casas por quadra de 46 x 46 (a do oriental é maior), medido em 60 sementes por estilo; o que cada monumento toma sai à parte. */
 const CASAS_POR_QUADRA = { classico: 27.4, oriental: 32.2, deserto: 26.2 }
 const QUADRAS_POR_MONUMENTO = { classico: 0.54, oriental: 0.55, deserto: 0.24 }
-/** Abaixo disto a quadra fica pequena demais para a rua e duas filas de casas. */
-const MENOR_ESTICA = 0.94
+/** Abaixo disto a quadra fica pequena demais para a rua e duas filas de casas; acima, sobram poucas quadras, e falta lugar para monumento. */
+const [MENOR_ESTICA, MAIOR_ESTICA] = [0.94, 1.1]
 /** O palácio cresce com a cidade cheia até isto. */
 const MAIOR_PALACIO = 1.3
 const CASAS_DO_PALACIO_COMUM = 3000
@@ -42,7 +42,7 @@ export function porteDaCheia(casas: number, E: EscolhasCompletas, apertada?: tru
       const estica = Math.sqrt(quadras / (2 * colunas * (linhas + fundos + 2) - 4))
       const porte: PorteEmGrade = { colunas, linhas, fundos, estica, ...jeito }
       // No maior mapa vale a planta mais quadrada; fora dele, a que menos estica a quadra.
-      const dela = apertada ? (estica < MENOR_ESTICA ? Infinity : Math.max(...ladosDaCapital(1, E, porte))) : Math.abs(estica - 1)
+      const dela = apertada ? (estica < MENOR_ESTICA || estica > MAIOR_ESTICA ? Infinity : Math.max(...ladosDaCapital(1, E, porte))) : Math.abs(estica - 1)
       if (melhor === null || dela < nota) [melhor, nota] = [porte, dela]
     }
   }

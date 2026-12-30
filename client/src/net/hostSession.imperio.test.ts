@@ -20,13 +20,13 @@ import { ehPortaDeObra } from '../regras/cidade/imperio/portasDasObras'
 import { dentroDoPredio, prediosComGente, prediosDoMapa } from '../regras/cidade/imperio/tetosDasObras'
 import { GRADE as G, levasDaCidade } from '../regras/cidade/mar/mar.testkit'
 import { TRECHO } from '../regras/cidade/modelos'
-import { asObras, cenaDoMapa } from '../regras/cidade/noMapa'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../regras/cidade/noMapa'
+import type { GestoDoMonumento } from '../regras/cidade/imperio/gestosDoImperio'
 import { escolhasLidas } from '../regras/cidade/pronta/escolhas'
 import { casasDaComum, casasNaCidade } from '../regras/cidade/pronta/planta'
 import { celula, gravarMancha } from '../regras/relevo/celulas'
 import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { MapData, Region, Token, Wall } from '../types/map'
-import type { MonumentoDoMapa } from '../types/mapa/imperio'
 import { createHostSession, type HostSession } from './hostSession'
 
 const RAIO = 8
@@ -43,7 +43,7 @@ const cidadeDe = (map: MapData) => {
   return map.cidade
 }
 /** Cada monumento com um nome que não aparece em mais lugar nenhum. */
-const NOMEADO: MapData = { ...erguida, offFloor: 'free', cidade: { ...cidadeDe(erguida), monumentos: (cidadeDe(erguida).monumentos ?? []).map((m, i) => ({ ...m, nome: `Nome${i}Daqui` })) } }
+const NOMEADO: MapData = { ...erguida, offFloor: 'free', cidade: { ...cidadeDe(erguida), pronta: { botao: 'pronta', semente: SEMENTE, escolhas, casas: 1, origem: [0, 0], lados: [1, 1], ruas: [], grama: '', marca: '' }, monumentos: (cidadeDe(erguida).monumentos ?? []).map((m, i) => ({ ...m, nome: `Nome${i}Daqui` })) } }
 
 /** Uma porta do palácio, o lado de dentro e o de fora dela. */
 const palacio = (cidadeDe(NOMEADO).monumentos ?? [])[0]
@@ -213,10 +213,15 @@ describe('o Império na tela da jogadora', () => {
     expect(diferentes).toEqual([])
 
     // 13: o que muda no palácio com ela longe não chega: outro nome, virado, trocado ou fora do mapa. O nome que o mestre esconde sai na hora.
-    const mudado = (muda: (m: MonumentoDoMapa) => MonumentoDoMapa[]): MapData => { const cena = { ...cenaDoMapa(NOMEADO), monumentos: (cidadeDe(NOMEADO).monumentos ?? []).flatMap((m) => (m.id === palacio.id ? muda(m) : [m])) }; return { ...NOMEADO, cidade: { ...cidadeDe(NOMEADO), monumentos: cena.monumentos, ...asObras(cena) } } }
+    const mudado = (gesto: GestoDoMonumento): MapData => {
+      const depois = comACidade(NOMEADO, contaDoGesto(cenaDoMapa(NOMEADO), gesto))
+      if (JSON.stringify(depois.cidade?.monumentos) === JSON.stringify(NOMEADO.cidade?.monumentos)) throw new Error(`nada mudou: ${JSON.stringify(gesto)}`)
+      return depois
+    }
+    const comMuda = (muda: Extract<GestoDoMonumento, { tipo: 'mudarMonumento' }>['muda']): MapData => mudado({ tipo: 'mudarMonumento', id: palacio.id, muda })
     const deLonge = (depois: MapData): string => fio([com(NOMEADO, fora(3)), com(NOMEADO, DEPOIS), com(depois, DEPOIS)])[2]
     const igual = deLonge(NOMEADO)
-    const mudancas: Record<string, MapData> = { 'outro nome': mudado((m) => [{ ...m, nome: 'Outro' }]), virado: mudado((m) => [{ ...m, giro: m.giro + Math.PI }]), trocado: mudado((m) => [{ ...m, tipo: 'jardim' }]), apagado: mudado(() => []) }
+    const mudancas: Record<string, MapData> = { 'outro nome': comMuda({ nome: 'Outro' }), virado: comMuda({ giro: palacio.giro + Math.PI }), trocado: comMuda({ tipo: 'jardim' }), apagado: mudado({ tipo: 'apagarMonumento', id: palacio.id }) }
     expect(Object.entries(mudancas).filter(([, m]) => deLonge(m) !== igual).map(([nome]) => nome)).toEqual([])
     // Ao lado do prédio principal, que é o que leva o nome.
     const principal = pilhasDaCidade(cidadeDe(NOMEADO)).find((p) => p.nome === palacio.nome)?.pilha[0]
@@ -225,7 +230,7 @@ describe('o Império na tela da jogadora', () => {
     const naFrente = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]): Lugar => [px + a * (pw / 2 + 2), py + b * (pd / 2 + 2)]).find((p) => JSON.stringify(vista(com(NOMEADO, p))).includes(palacio.nome ?? ''))
     if (naFrente === undefined) throw new Error('o nome do palácio não aparece de lado nenhum')
     const lembrado = (map: MapData): boolean => { const s = abrirMesa(com(NOMEADO, naFrente)); s.broadcast(com(NOMEADO, naFrente)); return JSON.stringify(s.handleMessage('ana', { type: 'view.resync' }, com(map, DEPOIS)).outbound.concat(s.broadcast(com(map, DEPOIS)).outbound)).includes(palacio.nome ?? '') }
-    expect([lembrado(NOMEADO), lembrado(mudado((m) => [{ ...m, nomeEscondido: true }]))], 'o nome lembrado').toEqual([true, false])
+    expect([lembrado(NOMEADO), lembrado(comMuda({ nomeEscondido: true }))], 'o nome lembrado').toEqual([true, false])
 
     // 14: a página recarregada e a mesa que voltou.
     const deVolta = (map: MapData): string => {
