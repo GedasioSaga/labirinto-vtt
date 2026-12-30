@@ -31,6 +31,7 @@ import * as pisoDeLatao from './pisoDeLatao'
 import * as gradeSobreANuvem from './gradeSobreANuvem'
 import * as mosaicoDoCeu from './mosaicoDoCeu'
 import * as pedraDoCeu from './pedraDoCeu'
+import * as lajeDeBase from './lajeDeBase'
 import * as terraBatida from './terraBatida'
 import * as tunelComRodas from './tunelComRodas'
 
@@ -76,6 +77,9 @@ export const CHAOS_DA_CASA_DE_MAQUINAS: readonly DefinicaoDeTextura[] = [
 export const CHAOS_DO_CEU: readonly DefinicaoDeTextura[] = [
   pedraDoCeu.textura, pedraDoCeu.emFiadas, mosaicoDoCeu.textura, mosaicoDoCeu.emEscamas, gradeSobreANuvem.textura, gradeSobreANuvem.comRemendos,
 ]
+
+/** A base de transmissão (30/12/2026): a laje clara do pátio, lisa e com a faixa pintada. */
+export const CHAOS_DA_BASE: readonly DefinicaoDeTextura[] = [lajeDeBase.textura, ...lajeDeBase.comFaixa]
 
 export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]
 

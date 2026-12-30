@@ -2,7 +2,7 @@ import { css, type DefinicaoDeCarimbo, type Rgb } from '../embutidos'
 
 /**
  * Árvore de doces (item 152 da lista de 14/11/2026, Pântano e fantasia):
- * inspirada na ilha de doce do One Piece, desenho nosso. O tronco é um
+ * de uma ilha de doce, desenho nosso. O tronco é um
  * bastão de bala listrado (creme com faixas vermelhas largas em diagonal); a
  * copa é uma nuvem de algodão-doce em lóbulos fofos, com um pirulito de
  * espiral espetado no alto e balas de goma coloridas espalhadas por cima. O
