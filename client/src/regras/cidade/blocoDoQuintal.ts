@@ -13,8 +13,19 @@ export const PECAS_DO_QUINTAL = [
   'poco', 'estatua', 'chafariz', 'laranjeira', 'barril', 'horta0', 'horta90', 'galinheiro0', 'galinheiro90', 'troncos0', 'troncos90', 'varal0', 'varal90',
   'copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6', 'moita0', 'moita1', 'moita2',
   'barraca0', 'barraca1', 'carroca', 'banco0', 'banco90', 'canteiro',
+  // O porto e a beira do mar (`mar/porto.ts`). O barco tem os quatro rumos pintados.
+  'navio0', 'navio90', 'navio180', 'navio270', 'navioDeDois0', 'navioDeDois90', 'navioDeDois180', 'navioDeDois270',
+  'pesqueiro0', 'pesqueiro90', 'pesqueiro180', 'pesqueiro270', 'veleiro0', 'veleiro90', 'veleiro180', 'veleiro270',
+  'cargueiro0', 'cargueiro90', 'cargueiro180', 'cargueiro270', 'velaAberta0', 'velaAberta90', 'velaAberta180', 'velaAberta270',
+  'balsa0', 'balsa90', 'balsa180', 'balsa270', 'bote0', 'bote90', 'bote180', 'bote270', 'guindaste0', 'guindaste90', 'guindaste180', 'guindaste270',
+  'caixas', 'sacos', 'cordas', 'barrilDePeixe', 'caixoteDePeixe', 'banca', 'toldo', 'rede',
+  'palmeira0', 'palmeira1', 'rochaDoMar0', 'rochaDoMar1', 'rochedo', 'pedraDaPraia',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
+export type BarcoDoPorto = 'navio' | 'navioDeDois' | 'pesqueiro' | 'veleiro' | 'cargueiro' | 'velaAberta' | 'balsa' | 'bote'
+
+/** Quanto o desenho de uma peça passa do meio dela, em casas: o mastro e a sombra do navio vão longe. */
+export const alcanceDaPeca = (nome: NomeDaPecaDoQuintal): number => (nome.startsWith('navio') ? 7.5 : 4)
 
 /** Tudo em casas da grade da cidade; `giro` em radianos. */
 export type PecaDoQuintal =

@@ -6,25 +6,44 @@ import { carimbo as abertaVerde } from '../../carimbos/pintados/copaAberta'
 import { carimbo as grandeVerde, tresLobulos } from '../../carimbos/pintados/copaGrande'
 import { aneis, carimbo as redondaVerde, meiaLuz, oliva } from '../../carimbos/pintados/copaRedonda'
 import { bolinha, carimbo as moitaVerde, comprida } from '../../carimbos/pintados/moitaDensa'
+import { carimbo as palmeira } from '../../carimbos/pintados/palmeiraDeCima'
+import { ardosia as pedraDeArdosia, carimbo as pedraDeMargem } from '../../carimbos/pintados/pedraDeMargem'
+import { areia as pedraDeAreia } from '../../carimbos/pintados/pedraMedia'
+import { terra as rochedoDeTerra } from '../../carimbos/pintados/rochedoFacetado'
 import type { NomeDaPecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import type { TipoMobilia } from '../../lib/mobilia/tipos'
 import { LUGARES_DE_MATERIAL, ehMaterial } from '../meioTermo/materiais'
 import { montarBancoDePraca } from '../meioTermo/moveis/bancoDePraca'
+import { montarBancaDeFrutas } from '../meioTermo/moveis/bancaDeFrutas'
+import { montarBarcoComVela } from '../meioTermo/moveis/barcoComVela'
 import { montarBarraca } from '../meioTermo/moveis/barraca'
 import { montarBarril } from '../meioTermo/moveis/barril'
+import { montarBarrilDePeixe } from '../meioTermo/moveis/barrilDePeixe'
+import { montarBote } from '../meioTermo/moveis/bote'
+import { montarCaixoteDePeixe } from '../meioTermo/moveis/caixoteDePeixe'
 import { montarCanteiroDeFlores } from '../meioTermo/moveis/canteiroDeFlores'
 import { montarCarroca } from '../meioTermo/moveis/carroca'
 import { montarChafariz } from '../meioTermo/moveis/chafariz'
 import { G, materialDaPeca, type MateriaisDoMovel, type MontarMovel } from '../meioTermo/moveis/contexto'
+import { montarCordasEnroladas } from '../meioTermo/moveis/cordasEnroladas'
 import { montarEstatua } from '../meioTermo/moveis/estatua'
 import { montarGalinheiro } from '../meioTermo/moveis/galinheiro'
+import { montarGuindasteDePorto } from '../meioTermo/moveis/guindasteDePorto'
 import { montarHorta } from '../meioTermo/moveis/horta'
+import { montarJangada } from '../meioTermo/moveis/jangada'
 import { montarLaranjeiraEmCanteiro } from '../meioTermo/moveis/laranjeiraEmCanteiro'
 import { criarPecas, pintarCena, type Cena } from '../meioTermo/moveis/motor'
+import { montarNavioAtracado } from '../meioTermo/moveis/navioAtracado'
+import { montarPilhaDeCaixas } from '../meioTermo/moveis/pilhaDeCaixas'
 import { montarPoco } from '../meioTermo/moveis/poco'
+import { montarRedeDePesca } from '../meioTermo/moveis/redeDePesca'
+import { montarSacosDeGrao } from '../meioTermo/moveis/sacosDeGrao'
+import { montarToldoListrado } from '../meioTermo/moveis/toldoListrado'
 import { montarTorreDePedra } from '../meioTermo/moveis/torreDePedra'
 import { montarTroncos } from '../meioTermo/moveis/troncos'
 import { montarVaralDeRoupa } from '../meioTermo/moveis/varalDeRoupa'
+import { versoesDoBarcoComVela } from '../meioTermo/moveis/versoes/barcoComVelaVersoes'
+import { versoesDoNavioAtracado } from '../meioTermo/moveis/versoes/navioAtracadoVersoes'
 import { metadeDaImagem, type ImagemDoNivel } from './imagemDoNivel'
 
 /** Pixels por casa da grade no nível 0 do azulejo. */
@@ -50,11 +69,28 @@ function materiaisDeFabrica(tipo: TipoDoMovel): MateriaisDoMovel {
   return Object.fromEntries(lugares.map((l) => [l.id, materialDaPeca(ehMaterial(l.padrao) ? l.padrao : madeira !== undefined && ehMaterial(madeira) ? madeira : 'carvalho')]))
 }
 
-const movel = (tipo: TipoDoMovel, montar: MontarMovel, casasW: number, casasH: number, giro: number, semente: number) => (): Cena => {
+function montada(montar: MontarMovel, casasW: number, casasH: number, giro: number, semente: number, m: MateriaisDoMovel): Cena {
   const [w, h] = [casasW * G, casasH * G]
   const cena: Cena = { partes: [], sombras: [] }
-  montar({ w, h, hw: w / 2, hh: h / 2, g: G, lado: 'lado', m: materiaisDeFabrica(tipo), peca: criarPecas(semente), forma: 'retangular', curva: 0, variante: 0, giro, tracado: undefined, vista: undefined }, cena)
+  montar({ w, h, hw: w / 2, hh: h / 2, g: G, lado: 'lado', m, peca: criarPecas(semente), forma: 'retangular', curva: 0, variante: 0, giro, tracado: undefined, vista: undefined }, cena)
   return cena
+}
+
+const movel = (tipo: TipoDoMovel, montar: MontarMovel, casasW: number, casasH: number, giro: number, semente: number) => (): Cena => montada(montar, casasW, casasH, giro, semente, materiaisDeFabrica(tipo))
+
+/** Os materiais dos barcos: eles não estão no catálogo de móveis com os lugares de material deles. */
+const DOS_BARCOS: MateriaisDoMovel = {
+  madeira: materialDaPeca('carvalho'), pano: materialDaPeca('linho'), pedra: materialDaPeca('granito'), ferragens: materialDaPeca('ferro'), corda: materialDaPeca('corda'),
+}
+
+type Rumos<N extends string> = Readonly<Record<`${N}${0 | 90 | 180 | 270}`, () => Cena>>
+
+const emGraus = (montar: MontarMovel, casasW: number, casasH: number, giro: number, semente: number) => (): Cena => montada(montar, casasW, casasH, giro, semente, DOS_BARCOS)
+
+/** O barco e o guindaste nos quatro quartos de volta: viram para qualquer lado, e a luz neles erra no máximo 45 graus. */
+function nosQuatroRumos<N extends string>(nome: N, montar: MontarMovel, casasW: number, casasH: number, semente: number): Rumos<N> {
+  const rumo = (giro: number): (() => Cena) => emGraus(montar, casasW, casasH, giro, semente)
+  return { [`${nome}0`]: rumo(0), [`${nome}90`]: rumo(90), [`${nome}180`]: rumo(180), [`${nome}270`]: rumo(270) } as Rumos<N> // as: o TypeScript não junta o nome genérico às quatro chaves escritas aqui
 }
 
 /** As do quintal, que vão no arquivo pelo número, e as torres da muralha, que não são quintal. */
@@ -93,11 +129,34 @@ const CENAS: Readonly<Record<NomeDaPecaPintada, () => Cena>> = {
   moita0: () => moitaVerde.cena(0.3, 2),
   moita1: () => comprida.cena(0.1, 4),
   moita2: () => bolinha.cena(0, 3),
+  ...nosQuatroRumos('navio', montarNavioAtracado, 13, 4.2, 3),
+  ...nosQuatroRumos('navioDeDois', versoesDoNavioAtracado.dois, 10, 3.6, 4),
+  ...nosQuatroRumos('pesqueiro', versoesDoNavioAtracado.pesca, 7, 2.8, 5),
+  ...nosQuatroRumos('veleiro', montarBarcoComVela, 5, 2.4, 3),
+  ...nosQuatroRumos('cargueiro', versoesDoBarcoComVela.carregado, 5.4, 2.6, 6),
+  ...nosQuatroRumos('velaAberta', versoesDoBarcoComVela.aberta, 5.4, 2.8, 4),
+  ...nosQuatroRumos('balsa', montarJangada, 5.5, 3.4, 3),
+  ...nosQuatroRumos('bote', montarBote, 3, 1.4, 3),
+  ...nosQuatroRumos('guindaste', montarGuindasteDePorto, 3, 2, 3),
+  caixas: movel('pilhaDeCaixas', montarPilhaDeCaixas, 2, 2, 0, 3),
+  sacos: movel('sacosDeGrao', montarSacosDeGrao, 1, 1, 0, 3),
+  cordas: movel('cordasEnroladas', montarCordasEnroladas, 1, 1, 0, 3),
+  barrilDePeixe: movel('barrilDePeixe', montarBarrilDePeixe, 1, 1, 0, 3),
+  caixoteDePeixe: movel('caixoteDePeixe', montarCaixoteDePeixe, 1, 0.7, 0, 3),
+  banca: movel('bancaDeFrutas', montarBancaDeFrutas, 2, 1, 0, 3),
+  toldo: movel('toldoListrado', montarToldoListrado, 2, 2, 0, 3),
+  rede: movel('redeDePesca', montarRedeDePesca, 2, 1, 0, 3),
+  palmeira0: () => palmeira.cena(0.3, 2),
+  palmeira1: () => palmeira.cena(2.1, 5),
+  rochaDoMar0: () => pedraDeMargem.cena(0.2, 2),
+  rochaDoMar1: () => pedraDeArdosia.cena(1.4, 5),
+  rochedo: () => rochedoDeTerra.cena(1.2, 4),
+  pedraDaPraia: () => pedraDeAreia.cena(0, 3),
 }
 
 /** O giro que falta à imagem: a peça em pé guarda só o que sobra do quarto de volta. */
-export const giroDaImagem = (nome: NomeDaPecaPintada): number => (nome.endsWith('90') ? Math.PI / 2 : 0)
-export const ehCopa = (nome: NomeDaPecaDoQuintal): boolean => nome.startsWith('copa') || nome.startsWith('moita')
+export const giroDaImagem = (nome: NomeDaPecaPintada): number => (Number(/(?:90|180|270)$/.exec(nome)?.[0] ?? 0) * Math.PI) / 180
+export const ehCopa = (nome: NomeDaPecaDoQuintal): boolean => nome.startsWith('copa') || nome.startsWith('moita') || nome.startsWith('palmeira')
 
 const prontas = new Map<NomeDaPecaPintada, PecaPintada>()
 

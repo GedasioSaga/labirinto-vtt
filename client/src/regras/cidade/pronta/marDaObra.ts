@@ -46,7 +46,7 @@ export interface MarErguido {
 }
 
 /** Põe na cena o mar da planta e as obras que o mestre chama de cais: cais, píer e quebra-mar. */
-export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho: NonNullable<PlantaDaCidade['mar']>, origem: Ponto, ocupados: Set<string>): MarErguido {
+export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho: NonNullable<PlantaDaCidade['mar']>, enfeites: Omit<MarDaCidade, 'agua'>, origem: Ponto, ocupados: Set<string>): MarErguido {
   const [ox, oy] = origem
   const levar = (xy: readonly number[]): number[] => xy.map((v, i) => curto(v + (i % 2 === 0 ? ox : oy)))
   const { ilhas, bancos } = aneisDoCampo(fazerCampo(desenho, planta.largura, planta.altura))
@@ -54,7 +54,7 @@ export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho:
   const aneis: MarEmCasas = { contorno: [x0, y0, x1, y0, x1, y1, x0, y1], ilhas: ilhas.map(levar), bancos: bancos.map(levar) }
   let cena: CenaDaCidade = {
     ...antes,
-    mar: { ...aneis, largura: antes.terreno?.largura ?? x1, altura: antes.terreno?.altura ?? y1, ...(desenho.armazens === undefined ? {} : { armazens: desenho.armazens }) },
+    mar: { ...aneis, largura: antes.terreno?.largura ?? x1, altura: antes.terreno?.altura ?? y1, enfeites, ...(desenho.armazens === undefined ? {} : { armazens: desenho.armazens }) },
   }
   const feitas = planta.ruas.flatMap(({ traco, largura, chao, feitio }) => {
     if (feitio === undefined) return []

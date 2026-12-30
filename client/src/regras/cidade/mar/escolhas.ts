@@ -2,7 +2,7 @@
  * AS ESCOLHAS DA CIDADE COM MAR (P46): os padrões, que são os do protótipo aprovado, os limites das réguas e a leitura
  * tolerante do arquivo. Pura.
  */
-import type { BeiraDoMar, EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, FormaDaCosta, FormaDaIlha, LigacaoDasIlhas, ArrumacaoDasIlhas, TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
+import type { BeiraDoMar, EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, FormaDaCosta, FormaDaIlha, LigacaoDasIlhas, ArrumacaoDasIlhas, MarDaCidade, TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
@@ -69,6 +69,9 @@ export function lerMar(v: unknown): EscolhasDoMar {
   const e = campos(v)
   return { barcos: daFaixa(BARCOS_NO_MAR, e.barcos), mata: deZeroAUm(e.mata, MAR_DE_FABRICA.mata), rochas: deZeroAUm(e.rochas, MAR_DE_FABRICA.rochas) }
 }
+
+/** O que enfeita o mar da cidade que nasce com estas escolhas. */
+export const enfeitesDoMar = ({ costa, noMar }: Pick<EscolhasDaCidade, 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => ({ navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
 
 export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'>
 

@@ -11,6 +11,7 @@ import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
 import { BARRADO, LIVRE, curto, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
 import { fazerGesto, type GestoDaCidade } from '../gestos'
 import { linhaPuxada } from '../gestosDaMuralha'
+import { enfeitesDoMar } from '../mar/escolhas'
 import { comAsObras } from '../mar/travessias'
 import { N } from '../modelos'
 import { comAsRuas } from '../noMapa'
@@ -68,7 +69,7 @@ function ondeHaChao({ barrado, terreno }: CenaDaCidade, [x0, y0, x1, y1]: Caixa,
 
 
 /** Começa a erguer `planta` com o canto dela em `origem`, em casas da grade da cidade. `inicial` = a cena já com o terreno e a grama. */
-export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto): ObraDaCidade {
+export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto, enfeites: Omit<MarDaCidade, 'agua'> = enfeitesDoMar({})): ObraDaCidade {
   const zona: Caixa = [ox, oy, ox + planta.largura, oy + planta.altura]
   const noLugar = (p: readonly Ponto[]): Ponto[] => p.map(([x, y]): Ponto => [curto(x + ox), curto(y + oy)])
   let cena = inicial
@@ -114,7 +115,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
   function* passos(): Generator<void, void, void> {
     const ocupados = new Set(cena.ruas.map((r) => r.id))
     if (planta.mar !== undefined) {
-      const erguido = erguerOMar(cena, planta, planta.mar, [ox, oy], ocupados)
+      const erguido = erguerOMar(cena, planta, planta.mar, enfeites, [ox, oy], ocupados)
       cena = erguido.cena
       mar = erguido.mar
       ruasDaCidade.push(...erguido.doCais)

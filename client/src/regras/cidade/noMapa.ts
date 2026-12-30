@@ -65,9 +65,10 @@ function casaFixa(c: CasaLeve): CasaLeve {
 export function marDaCena({ pontos, ilhas = [], bancos = [] }: Agua, map: Pick<MapData, 'width' | 'height' | 'grid' | 'cidade'>, grade: number): MarDaCena {
   const emCasas = (xy: readonly number[]): number[] => xy.map((v) => v / grade)
   const armazens = map.cidade?.pronta?.escolhas.costa?.armazens ?? undefined
+  const enfeites = map.cidade?.mar
   return {
     contorno: emCasas(pontos.flatMap((p) => [p.x, p.y])), ilhas: ilhas.map(emCasas), bancos: bancos.map(emCasas),
-    largura: (map.width * map.grid) / grade, altura: (map.height * map.grid) / grade, ...(armazens === undefined ? {} : { armazens }),
+    largura: (map.width * map.grid) / grade, altura: (map.height * map.grid) / grade, ...(armazens === undefined ? {} : { armazens }), ...(enfeites === undefined ? {} : { enfeites }),
   }
 }
 

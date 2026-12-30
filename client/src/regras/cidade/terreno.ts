@@ -3,7 +3,7 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
-import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
@@ -37,6 +37,8 @@ export interface MarDaCena extends MarEmCasas {
   readonly altura: number
   /** Quantos armazéns o mestre pediu. Ausente = o tamanho do cais decide. */
   readonly armazens?: number
+  /** O que enfeita o porto e a beira (`mar/porto.ts`). Ausente = o mar não é de uma cidade, e nada nasce nele. */
+  readonly enfeites?: Omit<MarDaCidade, 'agua'>
 }
 
 /** Casa dá a frente para esta rua? Para o píer, o quebra-mar e as pedras do penhasco, não. */

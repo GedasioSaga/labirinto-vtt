@@ -1,9 +1,10 @@
-import { ARRUMACOES, BEIRAS, FORMAS_DAS_ILHAS, ILHAS_DE_FABRICA, ILHAS_SEM_CASA, LIGACOES, MAR_ENTRE_ELAS, QUANTAS_ILHAS, TAMANHO_DAS_OUTRAS, TAMANHO_DA_PRINCIPAL, marEntreElas, quantasIlhas } from '../../regras/cidade/mar/escolhas'
+import { ARRUMACOES, BEIRAS, FORMAS_DAS_ILHAS, ILHAS_DE_FABRICA, ILHAS_SEM_CASA, LIGACOES, MAR_DE_FABRICA, MAR_ENTRE_ELAS, QUANTAS_ILHAS, TAMANHO_DAS_OUTRAS, TAMANHO_DA_PRINCIPAL, marEntreElas, quantasIlhas } from '../../regras/cidade/mar/escolhas'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { useMapStore } from '../../stores/mapStore'
 import type { EscolhasDasIlhas as Ilhas, LigacaoDasIlhas } from '../../types/mapa/cidadeDoMar'
 import { CollapsibleSection } from '../CollapsibleSection'
+import { EnfeitesDoMar } from './EnfeitesDoMar'
 import { Chave, Escolha, ReguaOuAutomatica, emQuadrados } from './Escolha'
 import { MuralhaDoMar } from './MuralhaDoMar'
 import { PlantaDasIlhas } from './PlantaDasIlhas'
@@ -40,7 +41,8 @@ export function EscolhasDasIlhas() {
         <Escolha rotulo="Beira das ilhas" opcoes={BEIRAS} valor={ilhas.beira} aoEscolher={(beira) => mudar({ beira })} />
         <MuralhaDoMar ajuda="Fecha a cidade da ilha principal, com um portão em cada rua." />
         <Chave nome="Farol nas ilhas sem casa" ajuda="Uma sim, outra não: a outra tem uma ruína." valor={ilhas.farol} aoMudar={(farol) => mudar({ farol })} />
-        <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEscolhas({ ilhas: ILHAS_DE_FABRICA })}>Voltar ao de fábrica</button>
+        <EnfeitesDoMar />
+        <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEscolhas({ ilhas: ILHAS_DE_FABRICA, noMar: MAR_DE_FABRICA })}>Voltar ao de fábrica</button>
       </CollapsibleSection>
     </>
   )

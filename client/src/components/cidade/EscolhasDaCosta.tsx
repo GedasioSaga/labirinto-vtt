@@ -1,7 +1,8 @@
-import { ARMAZENS, BEIRAS, COSTAS, COSTA_DE_FABRICA, LADOS_DO_MAR, PIERES } from '../../regras/cidade/mar/escolhas'
+import { ARMAZENS, BEIRAS, COSTAS, COSTA_DE_FABRICA, LADOS_DO_MAR, MAR_DE_FABRICA, PIERES } from '../../regras/cidade/mar/escolhas'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import type { EscolhasDaCosta as Costa } from '../../types/mapa/cidadeDoMar'
 import { CollapsibleSection } from '../CollapsibleSection'
+import { EnfeitesDoMar } from './EnfeitesDoMar'
 import { Chave, Escolha, ReguaOuAutomatica } from './Escolha'
 import { MuralhaDoMar } from './MuralhaDoMar'
 
@@ -26,7 +27,9 @@ export function EscolhasDaCosta() {
         <Chave nome="Píer em L" ajuda="Um píer comprido que dobra na ponta." valor={costa.pierEmL} aoMudar={(pierEmL) => mudar({ pierEmL })} />
         <Chave nome="Quebra-mar" ajuda="Fecha o porto, com um farol na ponta." valor={costa.quebraMar} aoMudar={(quebraMar) => mudar({ quebraMar })} />
         <Chave nome="Farol" ajuda="Na ponta de pedra. Acende à tarde e à noite." valor={costa.farol} aoMudar={(farol) => mudar({ farol })} />
-        <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEscolhas({ costa: COSTA_DE_FABRICA })}>Voltar ao de fábrica</button>
+        <Chave nome="Navio grande no cais" ajuda="O maior deles fica sempre encostado." valor={costa.navio} aoMudar={(navio) => mudar({ navio })} />
+        <EnfeitesDoMar />
+        <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarEscolhas({ costa: COSTA_DE_FABRICA, noMar: MAR_DE_FABRICA })}>Voltar ao de fábrica</button>
       </CollapsibleSection>
     </>
   )

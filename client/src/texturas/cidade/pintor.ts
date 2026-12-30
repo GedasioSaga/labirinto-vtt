@@ -14,7 +14,7 @@
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
-import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { alcanceDaPeca, lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, distanciaDaLinha, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
 import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
 import { LADO_DAS_CASAS } from '../../regras/cidade/mar/travessias'
@@ -351,7 +351,7 @@ export function criarPintor(): PintorDaCidade {
           const t = telhadoDoPuxado(p)
           puxados.por(caixaDosPontos(t.cantos, 1.5), t)
         } else {
-          const folga = p.tipo === 'patio' ? p.raio + 1 : p.tipo === 'mureta' ? p.comp / 2 + 1 : p.tipo === 'roca' ? comprimento(p.frente, p.fundo) / 2 + 0.5 : 4
+          const folga = p.tipo === 'patio' ? p.raio + 1 : p.tipo === 'mureta' ? p.comp / 2 + 1 : p.tipo === 'roca' ? comprimento(p.frente, p.fundo) / 2 + 0.5 : alcanceDaPeca(p.peca)
           pecas.por([p.x - folga, p.y - folga, p.x + folga, p.y + folga], p)
         }
       }

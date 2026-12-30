@@ -12,7 +12,7 @@ import { cenaDaObra } from '../../regras/cidade/pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { MAR_DE_FABRICA, comOTipo, type DoTipo } from '../../regras/cidade/mar/escolhas'
+import { comOTipo, enfeitesDoMar, type DoTipo } from '../../regras/cidade/mar/escolhas'
 import { aindaEComoNasceu, contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai } from '../../regras/cidade/pronta/lugar'
 import { idsDosMarcos } from '../../regras/cidade/pronta/marDaObra'
 import { comALeva, type LevaDaObra } from '../../regras/cidade/pronta/obra'
@@ -258,7 +258,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   const { map: terreno, past } = useMapStore.getState()
   // A que foi usada sai do cartão: o próximo clique dá outra cidade.
   if (daMesma === undefined) useObraDaCidade.setState({ sorteada: outraSemente() })
-  const mar: MarDaCidade | undefined = escolhas.tipo === undefined ? undefined : { agua: crypto.randomUUID(), navio: escolhas.costa?.navio ?? false, ...(escolhas.noMar ?? MAR_DE_FABRICA) }
+  const mar: MarDaCidade | undefined = escolhas.tipo === undefined ? undefined : { agua: crypto.randomUUID(), ...enfeitesDoMar(escolhas) }
   contador += 1
   const pedido: PedidoDaObra = { numero: contador, obra: 'comecar', cena: JSON.stringify(cenaDaObra(terreno)), casas: lugar.casas, escolhas, semente: daVez, origem: lugar.origem, lados: lugar.lados }
   obra = {

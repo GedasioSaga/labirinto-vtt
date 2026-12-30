@@ -9,6 +9,7 @@ import { campoDaCidade, temChaoForaDosBairros } from './campo'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
 import { campoDaCena } from './mar/campoDaCena'
+import { portoDaCidade } from './mar/porto'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { vidaDaPraca } from './praca'
 import { barradoDoQuintal, caixaDaRua, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
@@ -41,7 +42,9 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
   for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas)
   const nosBairros = pecas.length
   if (onde === undefined || temChaoForaDosBairros(cena, onde)) campoDaCidade(cena, pecas)
-  return { pecas, patios, noCampo: pecas.length - nosBairros }
+  const noCampo = pecas.length - nosBairros
+  portoDaCidade(cena, pecas)
+  return { pecas, patios, noCampo }
 }
 
 /** Põe em `pecas` o quintal deste bairro e devolve quantos pátios couberam. `antes` = os que já têm o deles: chão em comum é do primeiro. */

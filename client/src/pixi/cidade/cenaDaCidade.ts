@@ -4,7 +4,7 @@
  */
 import { MODELOS, cantosDoLugar, lugarDaPeca, tintaDaCasa } from '../../regras/cidade/modelos'
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
-import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
+import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
 import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type RuaNoPintor } from '../../texturas/cidade/pintor'
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
@@ -226,7 +226,9 @@ export function caixasMudadas(antes: CenaDoPintor, depois: CenaDoPintor): Caixas
   const casas = diferentes(antes.casas, depois.casas, (c) => c.join(), (c) => [caixaDosPontos(cantosNaTela(c), FOLGA_DA_PINTURA)])
   const quintal = diferentes(antes.quintal, depois.quintal, (b) => `${b.id}|${b.p}`, (b) => {
     const cantos = cantosDoBloco(b)
-    return cantos.length === 0 ? [] : [caixaDosPontos(cantos, ALCANCE_DO_QUINTAL)]
+    // O navio passa mais que a roça, e só ele: a cidade sem mar repinta o de sempre.
+    const alcance = lerBlocoDoQuintal(b).reduce((maior, p) => (p.tipo === 'objeto' ? Math.max(maior, alcanceDaPeca(p.peca)) : maior), ALCANCE_DO_QUINTAL)
+    return cantos.length === 0 ? [] : [caixaDosPontos(cantos, alcance)]
   })
   const muro = diferentes(antes.muro ?? SEM_MURO, depois.muro ?? SEM_MURO, (p) => p.join(), (p) => [caixaDosPontos(cantosDoLugar(lugarDaPeca(p)), FOLGA_DO_MURO_PINTADO)])
   const ruas = diferentes(antes.ruas, depois.ruas, textoDaRua, caixasDaRua(FOLGA_DA_PINTURA))
