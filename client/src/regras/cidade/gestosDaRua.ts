@@ -5,13 +5,17 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { CasaLeve } from '../../types/mapa/cidade'
+import type { FeitioDaObra, LigacaoDasIlhas, ObraDaRua, TravessiaDaRua } from '../../types/mapa/cidadeDoMar'
 import { ALCANCE_DA_ROCA, LARGURA_DO_CAMPO, temCampo } from './campo'
 import {
   caixaDosPontos, caixasSeTocam, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDaLinha, distanciaDoRetangulo, enxugar, medirLinha, pontoMaisPerto,
   type Caixa, type Cantos, type Ponto,
 } from './contas'
-import { encher, type ZonaDoGesto } from './encher'
-import { BAIRRO, MARCAS, MARCA_ABERTA, X, Y, cantosDaCasa } from './modelos'
+import { comArmazens, encher, type ZonaDoGesto } from './encher'
+import { campoDaCena, campoSemCais } from './mar/campoDaCena'
+import { DITOS_DA_LIGACAO, travessiaDaRua, trocarALigacao } from './mar/ilhas/ligacao'
+import { FEITIOS_DO_CAIS, comAsObras, dizerDaTravessia, linhaDoCais, linhaDoPier, obraNoMar } from './mar/travessias'
+import { BAIRRO, MARCAS, MARCA_ABERTA, MARCA_DA_PONTE, X, Y, cantosDaCasa } from './modelos'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
 import { pecaDaRua, ruaDoMestre } from './ruas'
 import { FOLGA_DA_RUA, trechosDasRuas, type CenaDaCidade } from './terreno'
@@ -21,6 +25,7 @@ export const ALCANCE_DO_GESTO = 14
 /** A ponta que chega a isto da beira de outra rua gruda no meio dela: o cruzamento emenda sozinho. */
 const GRUDA_NA_RUA = 2
 const MENOR_RUA = 4
+const MENOR_CAIS = 5
 /** Desvio que o traço da mão perde, em casas. */
 const TOLERANCIA_DO_TRACO = 0.6
 /** A frente da casa a mais que isto da beira já não dá para a rua. */
@@ -34,10 +39,14 @@ export interface MudancaDaRua {
   readonly id: string
   readonly largura?: number
   readonly chao?: string
+  /** `auto` = a largura da água decide. */
+  readonly travessia?: TravessiaDaRua | 'auto'
 }
 
 export type GestoDaRua =
-  | { readonly tipo: 'puxarRua'; readonly id: string; readonly traco: readonly Ponto[]; readonly largura: number; readonly chao: string }
+  | { readonly tipo: 'puxarRua'; readonly id: string; readonly traco: readonly Ponto[]; readonly largura: number; readonly chao: string; readonly feitio?: Exclude<FeitioDaObra, 'costao'>; readonly travessia?: TravessiaDaRua }
+  /** Como se vai de uma ilha à outra, em todas as ruas que cruzam a água. */
+  | { readonly tipo: 'mudarLigacao'; readonly ligacao: LigacaoDasIlhas }
   /** `peca` = o Caminho como está no mapa em que a conta corre (`gestoNoMapa`). */
   | (MudancaDaRua & { readonly peca: FloorPiece })
   | { readonly tipo: 'apagarRua'; readonly id: string }
@@ -112,7 +121,7 @@ export type QuemPassa = 'A rua' | 'A muralha' | 'A praça'
  */
 export function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], entraram: readonly TracoDaRua[], quem: QuemPassa = 'A rua', daFrente: readonly CasaLeve[] = []): Pick<ResultadoDoGesto, 'cena' | 'nasceram' | 'sairam' | 'avisos' | 'mexida'> {
   const noCaminho = new Set(entraram.flatMap((traco) => casasNoCaminho(() => cena.casas, traco)))
-  const presas = [...noCaminho].filter((c) => c[MARCAS] !== 0)
+  const presas = [...noCaminho].filter((c) => (c[MARCAS] & ~MARCA_DA_PONTE) !== 0)
   const saem = new Set([...noCaminho, ...daFrente, ...semFrente(cena, sairam.filter((t) => t.folga === undefined))].filter((c) => c[MARCAS] === 0))
   const lotes = [...saem]
   const tracos = [...sairam, ...entraram]
@@ -124,8 +133,10 @@ export function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], 
   for (const bairro of cena.bairros) {
     const caixa = caixaDosPontos(bairro.contorno)
     if (!caixas.some((outra) => caixasSeTocam(caixa, outra)) && !lotes.some((c) => c[BAIRRO] === bairro.id)) continue
+    const doCais = comArmazens(nova, bairro, zona)
+    if (doCais.casas.length > 0) nova = { ...nova, casas: [...nova.casas, ...doCais.casas], proximo: doCais.proximo }
     const r = encher(nova, bairro, zona)
-    nasceram += r.casas.length
+    nasceram += doCais.casas.length + r.casas.length
     noTeto ||= r.noTeto
     nova = { ...nova, casas: [...nova.casas, ...r.casas], proximo: r.proximo }
   }
@@ -136,25 +147,69 @@ export function abrirEEncher(cena: CenaDaCidade, sairam: readonly TracoDaRua[], 
 function grudar(cena: CenaDaCidade, [x, y]: Ponto): Ponto {
   let melhor: { readonly x: number; readonly y: number; readonly d: number } | null = null
   for (const r of cena.ruas) {
-    if (r.beco) continue
+    if (r.beco || r.obra?.feitio === 'quebramar') continue
     const p = pontoMaisPerto(r.linha, x, y)
     if (p.d <= r.largura / 2 + GRUDA_NA_RUA && (melhor === null || p.d < melhor.d)) melhor = p
   }
   return melhor === null ? [curto(x), curto(y)] : [curto(melhor.x), curto(melhor.y)]
 }
 
-function puxarRua(cena: CenaDaCidade, { id, traco, largura, chao }: Extract<GestoDaRua, { tipo: 'puxarRua' }>): ResultadoDoGesto {
+const comObra = (peca: FloorPiece, obra: ObraDaRua | undefined): FloorPiece => {
+  const { obra: _antes, ...resto } = peca
+  return obra === undefined ? resto : { ...resto, obra }
+}
+
+/** O traço do cais, do píer ou do quebra-mar arrumado na margem, ou o recado de por que ele não cabe. */
+function tracoNaAgua(cena: CenaDaCidade, traco: readonly Ponto[], feitio: Exclude<FeitioDaObra, 'costao'>): readonly Ponto[] | string {
+  const { nome, largura } = FEITIOS_DO_CAIS[feitio]
+  const campo = campoDaCena(cena)
+  const semCais = campoSemCais(cena)
+  const p = enxugar(traco, 0.5).map(([x, y]): Ponto => [curto(x), curto(y)])
+  if (campo === null || semCais === null) return 'Não há mar neste mapa. Faça uma cidade costeira ou um arquipélago.'
+  if (p.length < 2 || medirLinha(p).total < MENOR_CAIS) return `${nome} curto demais: puxe pelo menos ${MENOR_CAIS} quadrados.`
+  if (feitio === 'quebramar') return p
+  if (feitio === 'cais') return linhaDoCais(semCais, p, largura) ?? 'O cais precisa ficar na margem: puxe o traço ao longo da beira da água.'
+  const linha = linhaDoPier(campo, p)
+  return linha === null ? 'O píer vai da terra para o mar: comece o traço na margem e solte na água.' : [grudar(cena, linha[0]), ...linha.slice(1)]
+}
+
+/** Cais, píer e quebra-mar são Caminhos com feitio. O cais novo muda a margem: as outras obras se acertam com ela. */
+function puxarCais(cena: CenaDaCidade, id: string, traco: readonly Ponto[], feitio: Exclude<FeitioDaObra, 'costao'>): ResultadoDoGesto {
+  const { largura, chao } = FEITIOS_DO_CAIS[feitio]
+  const pontos = tracoNaAgua(cena, traco, feitio)
+  if (typeof pontos === 'string') return semMudar(cena, pontos)
+  const crua = pecaDaRua(id, pontos, largura, chao, cena.grade, feitio === 'cais')
+  const campo = campoDaCena(cena)
+  const rua = crua === null ? null : ruaDoMestre(crua, cena.grade)
+  if (crua === null || rua === null || campo === null) return semMudar(cena, `${FEITIOS_DO_CAIS[feitio].nome} curto demais: puxe pelo menos ${MENOR_CAIS} quadrados.`)
+  const obra = obraNoMar(campo, { linha: rua.linha, largura, feitio }, cena.grade)
+  const comEla = comAsObras({ ...cena, ruas: [...cena.ruas, { ...rua, ...(obra === undefined ? {} : { obra }) }] })
+  const cheio = abrirEEncher(comEla.cena, [], [rua])
+  return { ...semMudar(cena), ...cheio, ruasTrocadas: [comObra(crua, obra)], obras: comEla.obras.filter(([qual]) => qual !== id) }
+}
+
+function puxarRua(cena: CenaDaCidade, { id, traco, largura, chao, feitio, travessia }: Extract<GestoDaRua, { tipo: 'puxarRua' }>): ResultadoDoGesto {
+  if (feitio !== undefined) return puxarCais(cena, id, traco, feitio)
   const enxuto = enxugar(traco, TOLERANCIA_DO_TRACO)
   if (enxuto.length < 2 || medirLinha(enxuto).total < MENOR_RUA) return semMudar(cena, 'A rua ficou curta demais: puxe pelo menos 4 quadrados.')
   const pontos = enxuto.map(([x, y], i): Ponto => (i === 0 || i === enxuto.length - 1 ? grudar(cena, [x, y]) : [curto(x), curto(y)]))
   const peca = pecaDaRua(id, pontos, largura, chao, cena.grade)
   const rua = peca === null ? null : ruaDoMestre(peca, cena.grade)
   if (peca === null || rua === null) return semMudar(cena, 'A rua ficou curta demais: puxe pelo menos 4 quadrados.')
-  return { ...semMudar(cena), ...abrirEEncher({ ...cena, ruas: [...cena.ruas, rua] }, [], [rua]), ruasTrocadas: [peca] }
+  const campo = campoDaCena(cena)
+  if (campo === null) return { ...semMudar(cena), ...abrirEEncher({ ...cena, ruas: [...cena.ruas, rua] }, [], [rua]), ruasTrocadas: [peca] }
+  const obra = obraNoMar(campo, { linha: rua.linha, largura, travessia }, cena.grade)
+  const comRua: CenaDaCidade = { ...cena, ruas: [...cena.ruas, { ...rua, ...(obra === undefined ? {} : { obra }) }] }
+  const cheio = abrirEEncher(comRua, [], [rua])
+  // Só a ponte com casas tem mais o que pôr no lugar.
+  const naPonte = obra?.trechos.some(([tipo]) => tipo === 'casas') === true ? comAsObras(cheio.cena) : { cena: cheio.cena, nasceram: 0, sairam: 0 }
+  const dito = dizerDaTravessia(obra, cena.grade)
+  return { ...semMudar(cena), ...cheio, cena: naPonte.cena, nasceram: cheio.nasceram + naPonte.nasceram, sairam: cheio.sairam + naPonte.sairam, avisos: [...cheio.avisos, ...(dito === null ? [] : [dito])], ruasTrocadas: [comObra(peca, obra)] }
 }
 
 /** Só a largura mexe em casa. O beco mudado à mão deixa de se refazer com o bairro: perderia o que o mestre escolheu. */
-function mudarRua(cena: CenaDaCidade, { peca, largura, chao }: Extract<GestoDaRua, { tipo: 'mudarRua' }>): ResultadoDoGesto {
+function mudarRua(cena: CenaDaCidade, { peca, largura, chao, travessia }: Extract<GestoDaRua, { tipo: 'mudarRua' }>): ResultadoDoGesto {
+  if (travessia !== undefined) return trocarTravessias(cena, [{ rua: peca.id, travessia: travessia === 'auto' ? undefined : travessia, deAntes: undefined }])
   const antes = cena.ruas.find((r) => r.id === peca.id)
   if (antes === undefined || peca.shape.kind !== 'corridor') return semMudar(cena)
   const alargou = largura !== undefined && Math.abs(largura - antes.largura) > 0.01
@@ -163,13 +218,39 @@ function mudarRua(cena: CenaDaCidade, { peca, largura, chao }: Extract<GestoDaRu
   const rua = ruaDoMestre(nova, cena.grade)
   if (rua === null || (!alargou && nova.material === peca.material)) return semMudar(cena)
   const comRua: CenaDaCidade = { ...cena, ruas: cena.ruas.map((r) => (r === antes ? { ...rua, chave: antes.chave, bairro: antes.bairro } : r)) }
-  return { ...semMudar(comRua), ...(alargou ? abrirEEncher(comRua, [antes], [rua]) : {}), ruasTrocadas: [nova] }
+  // A ponte de madeira que alargou pode virar de pedra: a obra se mede de novo.
+  const comAgua = comAsObras(comRua)
+  const daRua = comAgua.cena.ruas.find((r) => r.id === peca.id)?.obra
+  return { ...semMudar(comAgua.cena), ...(alargou ? abrirEEncher(comAgua.cena, [antes], [rua]) : {}), ruasTrocadas: [comObra(nova, daRua)], obras: comAgua.obras.filter(([qual]) => qual !== peca.id) }
 }
 
 function apagarRua(cena: CenaDaCidade, id: string): ResultadoDoGesto {
   const rua = cena.ruas.find((r) => r.id === id)
   if (rua === undefined) return semMudar(cena)
-  return { ...semMudar(cena), ...abrirEEncher({ ...cena, ruas: cena.ruas.filter((r) => r !== rua) }, [rua], []), ruasQueSaem: [id] }
+  const semEla = comAsObras({ ...cena, ruas: cena.ruas.filter((r) => r !== rua) })
+  return { ...semMudar(cena), ...abrirEEncher(semEla.cena, [rua], []), obras: semEla.obras, ruasQueSaem: [id] }
+}
+
+/** Troca só o que há em cima da água: nenhuma casa em terra sai do lugar. */
+function trocarTravessias(cena: CenaDaCidade, trocas: readonly { readonly rua: string; readonly travessia: TravessiaDaRua | undefined; readonly deAntes: ObraDaRua['deAntes'] }[]): ResultadoDoGesto {
+  const porId = new Map(trocas.map((t) => [t.rua, t]))
+  const ruas = cena.ruas.map((r) => {
+    const troca = porId.get(r.id)
+    if (troca === undefined) return r
+    const { travessia: _travessia, deAntes: _deAntes, ...fica } = r.obra ?? { trechos: [] }
+    return { ...r, obra: { ...fica, ...(troca.travessia === undefined ? {} : { travessia: troca.travessia }), ...(troca.deAntes === undefined ? {} : { deAntes: troca.deAntes }) } }
+  })
+  const r = comAsObras({ ...cena, ruas }, cena)
+  const linhas = r.obras.flatMap(([id]) => r.cena.ruas.filter((rua) => rua.id === id).flatMap((rua) => rua.linha))
+  if (r.obras.length === 0) return semMudar(cena)
+  return { ...semMudar(r.cena), obras: r.obras, nasceram: r.nasceram, sairam: r.sairam, mexida: caixaDosPontos(linhas, ALCANCE_DO_GESTO) }
+}
+
+function mudarLigacao(cena: CenaDaCidade, ligacao: LigacaoDasIlhas): ResultadoDoGesto {
+  const trocas = trocarALigacao(cena.ruas.flatMap((r) => travessiaDaRua(r.id, r.largura, r.obra)), ligacao, cena.grade)
+  if (typeof trocas === 'string') return semMudar(cena, trocas)
+  const r = trocarTravessias(cena, trocas)
+  return r.cena === cena ? r : { ...r, avisos: [...r.avisos, DITOS_DA_LIGACAO[ligacao]] }
 }
 
 /** O chão já mudou. A rua longe de todo bairro, e do campo em volta dele, não mexe em nada. */
@@ -177,8 +258,9 @@ function ruasMudaram(cena: CenaDaCidade, antes: readonly TracoDaRua[], agora: re
   const novas = cena.ruas.filter((r) => agora.includes(r.id))
   const caixas = [...antes, ...novas].map(({ linha }) => caixaDosPontos(linha, ALCANCE_DO_GESTO + 6))
   if (!cena.bairros.some((b) => caixas.some((caixa) => caixasSeTocam(caixaDosPontos(b.contorno, temCampo(b) ? LARGURA_DO_CAMPO : 0), caixa)))) return semMudar(cena)
-  const r = abrirEEncher(cena, antes, novas)
-  return { ...semMudar(cena, ...r.avisos), ...r }
+  const comAgua = comAsObras(cena)
+  const r = abrirEEncher(comAgua.cena, antes, novas)
+  return { ...semMudar(cena, ...r.avisos), ...r, obras: comAgua.obras }
 }
 
 export function fazerGestoDaRua(cena: CenaDaCidade, gesto: GestoDaRua): ResultadoDoGesto {
@@ -186,6 +268,7 @@ export function fazerGestoDaRua(cena: CenaDaCidade, gesto: GestoDaRua): Resultad
     case 'puxarRua': return puxarRua(cena, gesto)
     case 'mudarRua': return mudarRua(cena, gesto)
     case 'apagarRua': return apagarRua(cena, gesto.id)
+    case 'mudarLigacao': return mudarLigacao(cena, gesto.ligacao)
     case 'ruasMudaram': return ruasMudaram(cena, gesto.antes, gesto.agora)
   }
 }

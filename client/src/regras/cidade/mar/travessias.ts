@@ -4,10 +4,12 @@
  */
 import type { CasaLeve } from '../../../types/mapa/cidade'
 import type { FeitioDaObra, ObraDaRua, TipoDaObra, TravessiaDaRua, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
-import { cantosDoRetangulo, comprimento, curto, enxugar, medirLinha, milesimo, retangulosSeTocam, sorte, type Cantos, type Ponto } from '../contas'
-import { MARCA_DA_PONTE } from '../modelos'
+import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaDaLinha, distanciaDoRetangulo, enxugar, medirLinha, milesimo, retangulosSeTocam, sorte, type Cantos, type Ponto } from '../contas'
+import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa } from '../modelos'
 import type { ChaoDaRua } from '../ruas'
+import { trechosDasRuas, type CenaDaCidade } from '../terreno'
 import { aguaEm, ladoDaAgua, type CampoDoMar } from './campo'
+import { campoDaCena } from './campoDaCena'
 import { amostrar } from './curvas'
 import { noNivel, pelaMargem, trechosNaAgua } from './margem'
 
@@ -69,6 +71,70 @@ export function obraNoMar(campo: CampoDoMar, { linha, largura, feitio, travessia
     else por(qual, s0, s1)
   }
   return trechos.length === 0 && feitio === undefined && travessia === undefined ? undefined : { ...doMestre, trechos }
+}
+
+const mesmaObra = (a: ObraDaRua | undefined, b: ObraDaRua | undefined): boolean => a === b || JSON.stringify(a) === JSON.stringify(b)
+
+export interface ObrasDaCena {
+  readonly cena: CenaDaCidade
+  /** As ruas em que a obra mudou desde `antes`. */
+  readonly obras: readonly (readonly [id: string, obra: ObraDaRua | null])[]
+  /** Casas em cima de ponte. */
+  readonly nasceram: number
+  readonly sairam: number
+}
+
+/** Mede de novo o que cada rua é na água e põe as casas em cima das pontes. A rua que não mudou continua a mesma. Mapa sem mar: nada. */
+export function comAsObras(cena: CenaDaCidade, antes: CenaDaCidade = cena): ObrasDaCena {
+  const campo = campoDaCena(cena)
+  if (campo === null) return { cena, obras: [], nasceram: 0, sairam: 0 }
+  const eram = new Map(antes.ruas.map((r) => [r.id, r.obra]))
+  const obras: (readonly [string, ObraDaRua | null])[] = []
+  const ruas = cena.ruas.map((r) => {
+    const medida = obraNoMar(campo, { linha: r.linha, largura: r.largura, feitio: r.obra?.feitio, travessia: r.obra?.travessia }, cena.grade)
+    const obra = medida === undefined || r.obra?.deAntes === undefined ? medida : { ...medida, deAntes: r.obra.deAntes }
+    if (!mesmaObra(obra, eram.get(r.id))) obras.push([r.id, obra ?? null])
+    if (mesmaObra(obra, r.obra)) return r
+    const { obra: _velha, ...resto } = r
+    return obra === undefined ? resto : { ...resto, obra }
+  })
+  return { obras, ...comAsCasasDasPontes({ ...cena, ruas }, campo) }
+}
+
+const naPonte = (c: CasaLeve): boolean => (c[MARCAS] & MARCA_DA_PONTE) !== 0
+
+/** As casas em cima de cada ponte com casas, do bairro mais perto. A que já estava no lugar continua a mesma. */
+function comAsCasasDasPontes(cena: CenaDaCidade, campo: CampoDoMar): Omit<ObrasDaCena, 'obras'> {
+  const velhas = new Map(cena.casas.filter(naPonte).map((c) => [`${c[X]}|${c[Y]}`, c]))
+  const pontes = cena.ruas.flatMap((r) => (r.obra?.trechos ?? []).flatMap(([tipo, de, ate]) => (tipo === 'casas' ? [{ r, de: de / cena.grade, ate: ate / cena.grade }] : [])))
+  if ((velhas.size === 0 && pontes.length === 0) || cena.bairros.length === 0) return { cena, nasceram: 0, sairam: 0 }
+  let proximo = cena.proximo
+  const daPonte = pontes.flatMap(({ r, de, ate }) => {
+    // Onde outra rua, um píer ou o quebra-mar passa por ali, a casa não nasce.
+    const vizinhas = trechosDasRuas(cena.ruas.filter((outra) => outra !== r))
+    const livre = (c: CasaLeve): boolean => {
+      const P = cantosDaCasa(c)
+      return !vizinhas.perto(caixaDosPontos(P, 0.2)).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r)
+    }
+    return casasDaPonte(campo, r, r.chave, de, ate).filter(livre)
+  }).map((c): CasaLeve => {
+    const velha = velhas.get(`${c[X]}|${c[Y]}`)
+    if (velha !== undefined) return velha
+    proximo += 1
+    return [proximo - 1, c[1], c[2], c[3], c[4], c[5], c[6], bairroMaisPerto(cena.bairros, c[X], c[Y]), c[8]]
+  })
+  const ficaram = daPonte.filter((c) => velhas.get(`${c[X]}|${c[Y]}`) === c).length
+  if (ficaram === velhas.size && ficaram === daPonte.length) return { cena, nasceram: 0, sairam: 0 }
+  // Uma casa da beira que ficaria debaixo da casa da ponte dá o lugar.
+  const cantos = daPonte.map((c) => ({ x: c[X], y: c[Y], P: cantosDaCasa(c) }))
+  const emTerra = cena.casas.filter((c) => !naPonte(c) && (c[MARCAS] !== 0 || !cantos.some((o) => Math.abs(o.x - c[X]) < PERTO_DA_CASA && Math.abs(o.y - c[Y]) < PERTO_DA_CASA && retangulosSeTocam(cantosDaCasa(c), o.P, 0.1))))
+  return { cena: { ...cena, proximo, casas: [...emTerra, ...daPonte] }, nasceram: daPonte.length - ficaram, sairam: cena.casas.length - emTerra.length - ficaram }
+}
+/** A metade dos dois maiores telhados, com folga. */
+const PERTO_DA_CASA = 16
+
+function bairroMaisPerto(bairros: CenaDaCidade['bairros'], x: number, y: number): number {
+  return bairros.map((b) => ({ id: b.id, d: distanciaDaLinha([...b.contorno, b.contorno[0]], x, y) })).reduce((a, b) => (b.d < a.d ? b : a)).id
 }
 
 const ATRAVESSAM: ReadonlySet<TipoDaObra> = new Set(['madeira', 'pedra', 'casas', 'balsa', 'barco', 'nada'])

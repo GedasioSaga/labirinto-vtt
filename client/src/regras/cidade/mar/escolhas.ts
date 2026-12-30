@@ -17,7 +17,7 @@ export const BEIRAS: readonly Opcao<BeiraDoMar>[] = [{ id: 'mistura', nome: 'Mis
 export const LIGACOES: readonly Opcao<LigacaoDasIlhas>[] = [{ id: 'pontes', nome: 'Pontes' }, { id: 'algumas', nome: 'Algumas pontes' }, { id: 'barco', nome: 'Só barco' }]
 export const ARRUMACOES: readonly Opcao<ArrumacaoDasIlhas>[] = [{ id: 'volta', nome: 'Em volta' }, { id: 'fila', nome: 'Em fila' }, { id: 'soltas', nome: 'Espalhadas' }]
 export const FORMAS_DAS_ILHAS: readonly Opcao<FormaDaIlha | 'sortidas'>[] = [
-  { id: 'natural', nome: 'Natural' }, { id: 'redonda', nome: 'Redonda' }, { id: 'comprida', nome: 'Comprida' }, { id: 'recortada', nome: 'Recortada' }, { id: 'lua', nome: 'Lua' }, { id: 'atol', nome: 'Atol' }, { id: 'sortidas', nome: 'Sortidas' },
+  { id: 'natural', nome: 'Natural' }, { id: 'redonda', nome: 'Redonda' }, { id: 'comprida', nome: 'Comprida' }, { id: 'recortada', nome: 'Recortada' }, { id: 'lua', nome: 'Meia-lua' }, { id: 'atol', nome: 'Atol' }, { id: 'sortidas', nome: 'Sortidas' },
 ]
 
 export const PIERES: Faixa = { minimo: 0, maximo: 9, padrao: 2 }

@@ -1,0 +1,119 @@
+/**
+ * O MAR DA CIDADE QUE NASCE (P46): a planta desenha o mar em formas; aqui ele vira os anéis que o mapa guarda, com o cais, os píeres e
+ * o penhasco. Os anéis são a primeira coisa a ficar pronta: tudo o que vem depois mede a beira neles. Pura.
+ */
+import { corProntaDaAgua } from '../../../lib/agua/dados'
+import type { Agua, FloorPiece, Light, MapData, Prop } from '../../../types/map'
+import type { MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
+import { curto, medirLinha, numeroDoTexto, type Ponto } from '../contas'
+import { aneisDoCampo, trechosDePenhasco, type MarEmCasas } from '../mar/aneisDoMar'
+import { fazerCampo } from '../mar/campo'
+import { campoDaCena } from '../mar/campoDaCena'
+import { obraNoMar } from '../mar/travessias'
+import { pecaDaRua, ruaDoMestre } from '../ruas'
+import type { CenaDaCidade, RuaDaCena } from '../terreno'
+import type { MarcoDaPlanta, PlantaDaCidade } from './plano'
+
+/** Entre o que o mestre já tinha e o mar que nasce ao lado, uma tira de terra, em casas. */
+const TERRA_NA_EMENDA = 2
+/** Só para a peça existir como Caminho: quem pinta o penhasco é o pintor das obras. */
+const LARGURA_DO_PENHASCO = 2
+const CHAO_DO_PENHASCO = 'cascalho'
+
+/** O mar da primeira leva, em casas da grade da cidade. */
+export interface MarDaLeva extends MarEmCasas {
+  readonly penhascos: readonly FloorPiece[]
+  readonly marcos: readonly MarcoDaPlanta[]
+}
+
+/** O id sai do lugar na planta, para a mesma semente dar as mesmas ruas: um número em fila contaria à mesa quantas a cidade tem. */
+export function idDaRua(traco: readonly Ponto[], [ox, oy]: Ponto, ocupados: Set<string>): string {
+  const lugar = traco.map(([x, y]) => `${Math.round((x - ox) * 10)}|${Math.round((y - oy) * 10)}`).join()
+  for (let vez = 0; ; vez += 1) {
+    const id = `cidade-rua-${numeroDoTexto(`${lugar}|${vez}`).toString(36)}`
+    if (ocupados.has(id)) continue
+    ocupados.add(id)
+    return id
+  }
+}
+
+const comAObra = (peca: FloorPiece, obra: ObraDaRua | undefined): FloorPiece => (obra === undefined ? peca : { ...peca, obra })
+
+export interface MarErguido {
+  readonly cena: CenaDaCidade
+  readonly doCais: readonly FloorPiece[]
+  readonly mar: MarDaLeva
+}
+
+/** Põe na cena o mar da planta e as obras que o mestre chama de cais: cais, píer e quebra-mar. */
+export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho: NonNullable<PlantaDaCidade['mar']>, origem: Ponto, ocupados: Set<string>): MarErguido {
+  const [ox, oy] = origem
+  const levar = (xy: readonly number[]): number[] => xy.map((v, i) => curto(v + (i % 2 === 0 ? ox : oy)))
+  const { ilhas, bancos } = aneisDoCampo(fazerCampo(desenho, planta.largura, planta.altura))
+  const [x0, y0, x1, y1] = [ox > 0 ? ox + TERRA_NA_EMENDA : 0, oy > 0 ? oy + TERRA_NA_EMENDA : 0, ox + planta.largura, oy + planta.altura]
+  const aneis: MarEmCasas = { contorno: [x0, y0, x1, y0, x1, y1, x0, y1], ilhas: ilhas.map(levar), bancos: bancos.map(levar) }
+  let cena: CenaDaCidade = {
+    ...antes,
+    mar: { ...aneis, largura: antes.terreno?.largura ?? x1, altura: antes.terreno?.altura ?? y1, ...(desenho.armazens === undefined ? {} : { armazens: desenho.armazens }) },
+  }
+  const feitas = planta.ruas.flatMap(({ traco, largura, chao, feitio }) => {
+    if (feitio === undefined) return []
+    const noLugar = traco.map(([x, y]): Ponto => [curto(x + ox), curto(y + oy)])
+    const peca = pecaDaRua(idDaRua(noLugar, origem, ocupados), noLugar, largura, chao, cena.grade, feitio === 'cais')
+    const rua = peca === null ? null : ruaDoMestre(peca, cena.grade)
+    return peca === null || rua === null ? [] : [{ peca, rua, feitio }]
+  })
+  // Primeiro todos entram, e só então cada um se mede: o cais muda a margem dos píeres.
+  cena = { ...cena, ruas: [...cena.ruas, ...feitas.map(({ rua, feitio }): RuaDaCena => ({ ...rua, obra: { feitio, trechos: [] } }))] }
+  const campo = campoDaCena(cena)
+  if (campo === null) return { cena, doCais: [], mar: { ...aneis, penhascos: [], marcos: [] } }
+  const obras = new Map(feitas.map(({ rua, feitio }) => [rua.id, obraNoMar(campo, { linha: rua.linha, largura: rua.largura, feitio }, cena.grade)]))
+  cena = { ...cena, ruas: cena.ruas.map((r) => (obras.has(r.id) ? { ...r, obra: obras.get(r.id) } : r)) }
+  const penhascos = trechosDePenhasco(campo, aneis.ilhas).flatMap((linha): FloorPiece[] => {
+    const peca = pecaDaRua(idDaRua(linha, origem, ocupados), linha, LARGURA_DO_PENHASCO, CHAO_DO_PENHASCO, cena.grade, true)
+    return peca === null ? [] : [{ ...peca, obra: { feitio: 'costao', trechos: [['costao', 0, Math.round(medirLinha(linha).total * cena.grade * 10) / 10]] } }]
+  })
+  return {
+    cena, doCais: feitas.map(({ peca, rua }) => comAObra(peca, obras.get(rua.id))),
+    mar: { ...aneis, penhascos, marcos: desenho.marcos.map((m) => ({ ...m, x: curto(m.x + ox), y: curto(m.y + oy) })) },
+  }
+}
+
+/** O objeto que o programa já tem para cada marco, e o tamanho dele, em casas. */
+const OBJETO_DO_MARCO: Readonly<Record<MarcoDaPlanta['tipo'], Pick<Prop, 'mobilia'> & { readonly largura: number; readonly altura: number }>> = {
+  farol: { mobilia: 'farol', largura: 3.2, altura: 3.2 },
+  ruina: { mobilia: 'muroEmRuina', largura: 4, altura: 4 },
+  naufragio: { mobilia: 'barcoNaufragado', largura: 6, altura: 3.6 },
+}
+/** Até onde a luz do farol clareia, em casas, e a cor dela: a do objeto (`LUZ_DOS_OBJETOS`). */
+const LUZ_DO_FAROL = { alcance: 11, cor: '#ffe6b0', forca: 0.7 }
+
+/** O id do marco sai do lugar dele: não conta à mesa quantos há. */
+const idDoMarco = ({ tipo, x, y }: MarcoDaPlanta): string => `cidade-marco-${numeroDoTexto(`${tipo}|${x}|${y}`).toString(36)}`
+const idDaLuz = (marco: string): string => `${marco}-luz`
+
+/** Os ids de tudo o que os marcos puseram no mapa. */
+export const idsDosMarcos = (marcos: readonly MarcoDaPlanta[]): string[] => marcos.flatMap((m) => (m.tipo === 'farol' ? [idDoMarco(m), idDaLuz(idDoMarco(m))] : [idDoMarco(m)]))
+
+/** Um farol no mapa: o objeto, e a luz que se vê de longe à tarde e à noite. */
+function comOsMarcos(map: MapData, marcos: readonly MarcoDaPlanta[], grade: number): Pick<MapData, 'props' | 'lights'> {
+  const props = marcos.map((m): Prop => {
+    const { mobilia, largura, altura } = OBJETO_DO_MARCO[m.tipo]
+    return { id: idDoMarco(m), src: '', x: m.x * grade, y: m.y * grade, width: largura * grade, height: altura * grade, linkedMapPath: null, mobilia }
+  })
+  const lights = marcos.filter((m) => m.tipo === 'farol').map((m): Light => (
+    { id: idDaLuz(idDoMarco(m)), x: m.x * grade, y: m.y * grade, radius: LUZ_DO_FAROL.alcance * grade, color: LUZ_DO_FAROL.cor, intensity: LUZ_DO_FAROL.forca, vistaDeLonge: true, acesaEm: ['tarde', 'noite'] }
+  ))
+  return { props: [...map.props, ...props], lights: [...map.lights, ...lights] }
+}
+
+/** O mapa com a água, o penhasco e os marcos. A água é um mar comum do programa, que barra quem anda a pé. */
+export function comOMar(map: MapData, { contorno, ilhas, bancos, penhascos, marcos }: MarDaLeva, grade: number, { agua: id }: Pick<MarDaCidade, 'agua'>): MapData {
+  const emPx = (xy: readonly number[]): number[] => xy.map((v) => Math.round(v * grade * 10) / 10)
+  const cantos = emPx(contorno)
+  const agua: Agua = {
+    id, tipo: 'mar', cor: corProntaDaAgua('mar'), corPronta: 'mar', reto: true, barra: true, ilhas: ilhas.map(emPx), bancos: bancos.map(emPx),
+    pontos: cantos.flatMap((x, i) => (i % 2 === 0 ? [{ x, y: cantos[i + 1] }] : [])),
+  }
+  return { ...map, ...comOsMarcos(map, marcos, grade), aguas: [...(map.aguas ?? []), agua], floor: [...map.floor, ...penhascos] }
+}

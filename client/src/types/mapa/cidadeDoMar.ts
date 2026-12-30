@@ -21,6 +21,8 @@ export interface ObraDaRua {
   feitio?: FeitioDaObra
   /** A escolha do mestre. Só dele. Ausente = a largura da água decide. */
   travessia?: TravessiaDaRua
+  /** A que ela tinha antes de "De uma ilha à outra" mudar todas. Só do mestre. */
+  deAntes?: TravessiaDaRua | 'auto'
   trechos: readonly TrechoDaObra[]
   /** No cais: de que lado da linha fica a água. */
   mar?: 1 | -1

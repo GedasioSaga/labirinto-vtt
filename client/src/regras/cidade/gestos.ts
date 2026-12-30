@@ -8,7 +8,7 @@ import { arredoresMudaram, type GestoDosArredores } from './arredores'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
-import { encher, type ZonaDoGesto } from './encher'
+import { comArmazens, encher, type ZonaDoGesto } from './encher'
 import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
 import { loteDaCasa } from './casasSeguidas'
@@ -54,10 +54,12 @@ function avisoSemCasa(cena: CenaDaCidade, bairro: BairroDoMapa): string {
 function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   const ficam = cena.casas.filter((c) => c[BAIRRO] !== bairro.id || c[MARCAS] !== 0)
   const becosDeAntes = cena.ruas.filter((r) => r.bairro === bairro.id && r.beco)
-  const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, bairro), casas: ficam, ruas: cena.ruas.filter((r) => !becosDeAntes.includes(r)) }
+  const semBecos: CenaDaCidade = { ...cena, bairros: comBairro(cena, bairro), casas: ficam, ruas: cena.ruas.filter((r) => !becosDeAntes.includes(r)) }
+  const doCais = comArmazens(semBecos, bairro)
+  const base: CenaDaCidade = { ...semBecos, casas: [...ficam, ...doCais.casas], proximo: doCais.proximo }
   const ocupados = new Set(cena.ruas.map((r) => r.id))
   const pecas: FloorPiece[] = []
-  let proximo = cena.proximo
+  let proximo = base.proximo
   const fazerRua: FazerRua = (pontos, largura, chave, beco) => {
     const { id, numero } = idDaRuaDoBairro(bairro.semente, proximo, ocupados)
     proximo = numero
@@ -68,7 +70,7 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
     pecas.push(peca)
     return rua
   }
-  const novas = tracarBecos(base, bairro, ficam, fazerRua)
+  const novas = tracarBecos(base, bairro, base.casas, fazerRua)
   // O beco que a conta recusou depois de desenhado (pisava em casa) não vai para o chão.
   const usadas = new Set(novas.map((r) => r.id))
   const ruasNovas = pecas.filter((p) => usadas.has(p.id))
@@ -77,13 +79,14 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   const pronto: BairroDoMapa = { ...bairro, ruasDele }
   const comRuas: CenaDaCidade = { ...base, bairros: comBairro(base, pronto), ruas: [...base.ruas, ...novas], proximo }
   const r = encher(comRuas, pronto)
-  const avisos = [...(r.casas.length === 0 && !r.noTeto ? [avisoSemCasa(comRuas, pronto)] : []), ...(r.noTeto ? [AVISO_DO_TETO] : [])]
+  const nasceram = doCais.casas.length + r.casas.length
+  const avisos = [...(nasceram === 0 && !r.noTeto ? [avisoSemCasa(comRuas, pronto)] : []), ...(r.noTeto ? [AVISO_DO_TETO] : [])]
   return {
-    cena: { ...comRuas, casas: [...ficam, ...r.casas], proximo: r.proximo },
+    cena: { ...comRuas, casas: [...base.casas, ...r.casas], proximo: r.proximo },
     ruasNovas,
     ruasTrocadas: [],
     ruasQueSaem: becosDeAntes.map((b) => b.id),
-    nasceram: r.casas.length,
+    nasceram,
     sairam: cena.casas.length - ficam.length,
     avisos,
     bairro: bairro.id,
@@ -172,6 +175,7 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
     case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':
+    case 'mudarLigacao':
     case 'mudarRua':
     case 'apagarRua':
     case 'ruasMudaram': return acertarAsPracas(fazerGestoDaRua(cena, gesto))

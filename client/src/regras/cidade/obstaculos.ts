@@ -11,7 +11,7 @@ import { geosDoBarranco } from '../../lib/barranco'
 import { obstaculosDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { pisoDe } from '../../lib/pisos'
 import { tokenSizeInSquares } from '../../lib/tokenSize'
-import type { MapData, RegionPoint } from '../../types/map'
+import type { Agua, MapData, RegionPoint } from '../../types/map'
 import { linhaDoTrilho } from '../ferrovia/linha'
 import { pecasDaEstacao } from '../ferrovia/plataforma'
 import type { Ponto } from './contas'
@@ -38,6 +38,9 @@ function pares(xy: readonly number[], grade: number): Ponto[] {
   return pontos
 }
 
+/** O mar com terra do térreo: a conta da cidade o lê como campo (`regras/cidade/mar/`), e não como uma área inteira de água. */
+export const marComTerra = ({ aguas }: Pick<MapData, 'aguas'>): Agua | undefined => aguas?.find((a) => a.tipo === 'mar' && a.ilhas !== undefined && pisoDe(a) === 0)
+
 export function obstaculosDoMapa(map: MapaDosObstaculos, grade: number): Barrado {
   const linhas: Barrado['linhas'][number][] = []
   const areas: Barrado['areas'][number][] = []
@@ -50,8 +53,9 @@ export function obstaculosDoMapa(map: MapaDosObstaculos, grade: number): Barrado
   for (const w of map.walls) if (pisoDe(w) === 0 && !portoes.has(w.id)) linhas.push({ p: [p(w.x1, w.y1), p(w.x2, w.y2)], r: FOLGA_DA_PAREDE })
   for (const t of map.trilhos ?? []) if (pisoDe(t) === 0) linhas.push({ p: pares(linhaDoTrilho(t, map.grid).xy, grade), r: (t.bitola / 2 + FOLGA_DO_TRILHO) * terreo })
   for (const regiao of map.regions) if (pisoDe(regiao) === 0) areas.push({ p: contorno(regiao.points), chao: true })
+  const mar = marComTerra(map)
   for (const agua of map.aguas ?? []) {
-    if (pisoDe(agua) !== 0) continue
+    if (pisoDe(agua) !== 0 || agua === mar) continue
     const forma = pares(curvaGuardada(agua, map.grid), grade)
     if (agua.tipo === 'rio') linhas.push({ p: forma, r: ((agua.largura ?? LARGURA_DO_RIO) / 2 + 0.2) * terreo })
     else areas.push({ p: forma })

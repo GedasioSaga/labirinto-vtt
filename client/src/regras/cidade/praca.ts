@@ -10,6 +10,8 @@ import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA, ehDaPraca } from './b
 import { caixaDosPontos, caixasSeTocam, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, mistura, pontoMaisPerto, sorte, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho } from './copas'
 import { abrirEEncher, casasNoCaminho } from './gestosDaRua'
+import { aguaEm } from './mar/campo'
+import { campoDaCena } from './mar/campoDaCena'
 import { BAIRRO } from './modelos'
 import type { ResultadoDoGesto } from './resultado'
 import { assinaturaDaRua, idDaRuaDoBairro, pecaDaRua, ruaDoBairro } from './ruas'
@@ -33,7 +35,7 @@ const LONGE_DO_MURO = 4
 const AVISO_SEM_LUGAR = 'A praça precisa de uma rua. Puxe uma por dentro do bairro, e ela aparece onde as ruas se cruzam.'
 
 /** A praça fica no meio do caminho de quem passa: beco não conta, e as ruas dela também não. */
-const levaGente = (rua: RuaDaCena): boolean => !rua.beco && !ehDaPraca(rua) && rua.linha.length > 1
+const levaGente = (rua: RuaDaCena): boolean => !rua.beco && !ehDaPraca(rua) && rua.linha.length > 1 && rua.obra?.feitio === undefined
 
 function raioDaPraca(contorno: readonly Ponto[]): number {
   const [x0, y0, x1, y1] = caixaDosPontos(contorno)
@@ -74,8 +76,10 @@ function cobreAlgo(barrado: Barrado, bairro: BairroDoMapa, raio: number): (p: Po
 }
 
 /** A esquina mais perto do meio do bairro em que a praça não cobre nada; sem esquina, o ponto da rua mais larga mais perto dele. `null` = nenhuma rua serve. */
-function lugarDaPraca({ ruas, muralhas = [], terreno, barrado }: CenaDaCidade, bairro: BairroDoMapa): PracaDoBairro | null {
+function lugarDaPraca(cena: CenaDaCidade, bairro: BairroDoMapa): PracaDoBairro | null {
+  const { ruas, muralhas = [], terreno, barrado } = cena
   const { contorno } = bairro
+  const mar = campoDaCena(cena)
   const raio = raioDaPraca(contorno)
   const cobre = cobreAlgo(barrado, bairro, raio)
   const [x0, y0, x1, y1] = caixaDosPontos(contorno)
@@ -86,7 +90,7 @@ function lugarDaPraca({ ruas, muralhas = [], terreno, barrado }: CenaDaCidade, b
     dentroDoContorno(contorno, x, y) &&
     (terreno === undefined || (x > folga && y > folga && x < terreno.largura - folga && y < terreno.altura - folga)) &&
     muralhas.every((m) => distanciaDaLinha(linhaDaMuralha(m), x, y) > folga) &&
-    !cobre([x, y])
+    !cobre([x, y]) && (mar === null || aguaEm(mar, x, y) < -folga)
   const daqui = ruas.filter((r) => levaGente(r) && passaPor(contorno, r.linha))
   const nasEsquinas = daqui.flatMap((a, i) => daqui.slice(i + 1).flatMap((b) => esquinas(a, b))).filter(serve).sort((a, b) => doMeio(a) - doMeio(b))
   const largas = [...daqui].sort((a, b) => b.largura - a.largura).map((r): Ponto => {

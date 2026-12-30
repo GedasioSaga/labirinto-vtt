@@ -7,12 +7,31 @@ import type { EscolhasDaCidade, EscolhasDoBairro, PaletaDoBairro } from '../../.
 import { entre, mistura, sorte, type Ponto } from '../contas'
 import { ESCOLHAS_PADRAO } from '../gestos'
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../muralha'
+import type { FeitioDaObra, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
+import type { MarDoPlano } from '../mar/campo'
 import type { ChaoDaRua } from '../ruas'
 
 export interface RuaDaPlanta {
   readonly traco: readonly Ponto[]
   readonly largura: number
   readonly chao: ChaoDaRua
+  /** Cais, píer ou quebra-mar. */
+  readonly feitio?: Exclude<FeitioDaObra, 'costao'>
+  /** Como ela cruza a água, quando não é a largura que decide. */
+  readonly travessia?: TravessiaDaRua
+}
+
+/** Um farol, uma ruína ou um barco naufragado, no lugar dele. */
+export interface MarcoDaPlanta {
+  readonly tipo: 'farol' | 'ruina' | 'naufragio'
+  readonly x: number
+  readonly y: number
+}
+
+export interface MarDaPlanta extends MarDoPlano {
+  readonly marcos: readonly MarcoDaPlanta[]
+  /** Quantos armazéns o mestre pediu atrás do cais. Ausente = os que couberem. */
+  readonly armazens?: number
 }
 
 export interface BairroDaPlanta {
@@ -39,6 +58,8 @@ export interface PlantaDaCidade {
   readonly ruas: readonly RuaDaPlanta[]
   readonly bairros: readonly BairroDaPlanta[]
   readonly muralhas: readonly MuroDaPlanta[]
+  /** Só na costeira e no arquipélago. */
+  readonly mar?: MarDaPlanta
 }
 
 export const VOLTA = Math.PI * 2
@@ -67,8 +88,10 @@ export function corDoBairro({ telhados }: Pick<EscolhasDaCidade, 'telhados'>, k:
 
 export const escolhasDoBairro = ({ campo }: Pick<EscolhasDaCidade, 'campo'>, muda: Pick<EscolhasDoBairro, 'aperto' | 'tamanho' | 'praca'>): EscolhasDoBairro => ({ ...ESCOLHAS_PADRAO, ...muda, campo })
 
+/** Das casas que caberiam bem juntas, que parte cabe com esta escolha. */
+export const parteDasJuntas = (juntas: number): number => mistura(PARTE_DAS_ESPACADAS, 1, Math.sqrt(juntas))
 /** Quantas casas cabem num quadrado do mapa com esta escolha. */
-const casasPorQuadrado = ({ juntas }: Pick<EscolhasDaCidade, 'juntas'>): number => CASAS_POR_QUADRADO * mistura(PARTE_DAS_ESPACADAS, 1, Math.sqrt(juntas))
+const casasPorQuadrado = ({ juntas }: Pick<EscolhasDaCidade, 'juntas'>): number => CASAS_POR_QUADRADO * parteDasJuntas(juntas)
 
 /** Das casas pedidas, quantas cabem no maior mapa. */
 export const casasQueCabem = (escolhas: Pick<EscolhasDaCidade, 'juntas'>, pedidas: number): number => Math.min(pedidas, Math.floor((MAIOR_LADO ** 2 * casasPorQuadrado(escolhas)) / 100) * 100)
@@ -106,7 +129,7 @@ export function planoDaCidade(casas: number, { bairros, ruasGrandes, juntas }: P
   if (casas === 3000 && bairros === null && juntas === 1) return { raio: 241, coroas: [0.34, 0.67, 1], setores: [1, 4, 8], avenidas, aneis: [0.19, 0.51, 0.84], largos: 4, pontos: 1 }
   // Na cidade pequena a muralha e a praça comem uma parte maior do mapa.
   const lado = Math.min(MAIOR_LADO, Math.round((Math.sqrt(casas / casasPorQuadrado({ juntas })) * (casas < 1500 ? 1.025 : 1)) / 5) * 5)
-  const raio = lado * 0.4635
+  const raio = lado * RAIO_NO_LADO
   const quantas = Math.max(2, Math.round(raio / LARGURA_DA_COROA))
   const coroas = Array.from({ length: quantas }, (_, k) => (k + 1.08) / (quantas + 0.08))
   const areas = coroas.map((f, k) => f ** 2 - (k > 0 ? coroas[k - 1] ** 2 : 0))
@@ -118,6 +141,13 @@ export function planoDaCidade(casas: number, { bairros, ruasGrandes, juntas }: P
     pontos: Math.max(1, raio / 241),
   }
 }
+
+/** O lado da cidade em raios dela. */
+const RAIO_NO_LADO = 0.4635
+
+/** O plano para uma cidade que já tem o raio certo: o da ilha onde ela vai. */
+export const planoDoRaio = (raio: number, { ruasGrandes, juntas }: Pick<EscolhasDaCidade, 'ruasGrandes' | 'juntas'>): PlanoDaCidade =>
+  ({ ...planoDaCidade(Math.max(40, Math.round((raio / RAIO_NO_LADO) ** 2 * casasPorQuadrado({ juntas }))), { bairros: null, ruasGrandes, juntas }), raio })
 
 /** Onde passa a muralha de fora, em parte do raio. */
 export const VOLTA_DA_MURALHA = 1.045
