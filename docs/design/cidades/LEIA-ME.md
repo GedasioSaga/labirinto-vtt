@@ -221,4 +221,4 @@ Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `
 cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/`, o estilo branco em `fonte/branca/` e o terreno em `fonte/terreno/`: a conta dele (`escolhasDoTerreno.js`, `relevoDaAreia.js`, `magnetismo.js`, `vidaDoTerreno.js`) é pura, sem tela, para ir inteira ao programa depois. Uma
 receita também vira foto: `folha.cjs <pasta> receita "arquipelago 5 ligacao=barco estilo=branca" jpg`. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
 usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
-`REFERENCIAS.md`.
+`REFERENCIAS.md`. O `index.html` pode ter até 3,75 MiB (eram 3,25): as peças do deserto e da areia de ferro entraram nele.
