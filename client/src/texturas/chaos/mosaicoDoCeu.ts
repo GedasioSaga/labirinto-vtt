@@ -15,6 +15,7 @@ const RAIOS = 12
 /** Os aros do medalhão, em casas do centro. */
 const AROS = [0.34, 1.18, 1.72] as const
 const ARO = 0.035
+const PEDRINHA = 0.4
 
 const deUma = (cores: readonly Rgb[], n: number, uu: number, vv: number): Rgb =>
   luz(cores[Math.floor(hash(n, 1, 5321) * cores.length) % cores.length] ?? cores[0], (hash(n, 2, 5322) - 0.5) * 0.1 + fbm(uu, vv, 9, 3, 5323) * 0.05 + (valor(uu * 320, vv * 320, 320, 5324) - 0.5) * 0.04)
@@ -25,7 +26,7 @@ function comFio(c: Rgb, d: number, meia: number, nx: number, ny: number, uu: num
   if (longe > meia + 0.03) return c
   const lado = d > 0 ? 1 : -1
   const latao = comRelevo(metal(LATAO, LATAO_GASTO, uu, vv, n, 0.7), nx * lado * 0.6, ny * lado * 0.6, 0.3)
-  return misturar(latao, longe > meia ? luz(c, -0.3) : LATAO_FUNDO, passoSuave(meia * 0.75, meia + 0.012, longe))
+  return misturar(latao, longe > meia ? luz(c, -0.22) : LATAO_FUNDO, passoSuave(meia * 0.75, meia + 0.012, longe))
 }
 
 function raios(u: number, v: number): number {
@@ -43,14 +44,14 @@ function raios(u: number, v: number): number {
   let c: Rgb
   if (r > AROS[2]) {
     // Fora do aro, pedrinhas quadradas em fiada.
-    const [px, py] = [Math.floor(x / 0.25), Math.floor(y / 0.25)]
-    c = misturar(deUma(PEDRA, px + py * 32, uu, vv), MASSA, 0.8 * passoSuave(0.02, 0.006, Math.min(Math.abs(ateALinha(x, 0.25)), Math.abs(ateALinha(y, 0.25)))))
+    const [px, py] = [Math.floor(x / PEDRINHA), Math.floor(y / PEDRINHA)]
+    c = misturar(deUma(PEDRA, px + py * 32, uu, vv), MASSA, 0.5 * passoSuave(0.034, 0.006, Math.min(Math.abs(ateALinha(x, PEDRINHA)), Math.abs(ateALinha(y, PEDRINHA)))))
   } else {
     // O raio afina do aro de dentro para o de fora; entre dois raios fica a ardósia, cortada em anéis.
     const meia = 0.2 * (1 - passoSuave(AROS[0], AROS[1] + 0.16, r)) + 0.012
     const anelDaPedra = Math.floor(r / 0.28)
     c = deUma(ARDOSIA, k + anelDaPedra * 16 + n * 99, uu, vv)
-    c = misturar(c, MASSA, 0.75 * passoSuave(0.02, 0.006, Math.min(Math.abs(ateALinha(r, 0.28)), r > 0.5 ? Math.abs(ateALinha(a + setor / 2, setor)) * r : 9)))
+    c = misturar(c, MASSA, 0.6 * passoSuave(0.03, 0.006, Math.min(Math.abs(ateALinha(r, 0.28)), r > 0.5 ? Math.abs(ateALinha(a + setor / 2, setor)) * r : 9)))
     if (r > AROS[1]) c = misturar(c, deUma(PEDRA, k * 3 + n, uu, vv), (k + anelDaPedra) % 2 === 0 ? 0.85 : 0)
     if (r > AROS[0] && r < AROS[1] + 0.12 && daPonta < meia + 0.02) {
       const lado = ateALinha(a, setor) > 0 ? 1 : -1
@@ -62,7 +63,9 @@ function raios(u: number, v: number): number {
   return empacotar(c)
 }
 
-const ESCAMA = 1
+/** A escama cabe cinco vezes na largura do ladrilho e tem três anéis de pedra. */
+const ESCAMA = 1.6
+const ANEL = 0.26
 function escamas(u: number, v: number): number {
   const [uu, vv] = [naVolta(u), naVolta(v)]
   const [x, y] = [uu * CASAS, vv * CASAS]
@@ -75,10 +78,10 @@ function escamas(u: number, v: number): number {
     const [dx, dy] = [x - m * ESCAMA - desvio, y - k * passoY]
     const r = Math.hypot(dx, dy)
     if (r > ESCAMA / 2) continue
-    const n = mod(m, CASAS) + mod(k, CASAS * 2) * 32
-    const anelDela = Math.floor(r / 0.15)
+    const n = mod(m, CASAS / ESCAMA) + mod(k, CASAS / passoY) * 32
+    const anelDela = Math.floor(r / ANEL)
     c = deUma((n * 7 + anelDela) % 5 === 0 ? PEDRA : ARDOSIA, n * 4 + anelDela, uu, vv)
-    c = misturar(c, MASSA, 0.6 * passoSuave(0.018, 0.005, Math.min(Math.abs(ateALinha(r, 0.15)), Math.abs(ateALinha(Math.atan2(dy, dx), 0.42)) * r)))
+    c = misturar(c, MASSA, 0.45 * passoSuave(0.032, 0.005, Math.min(Math.abs(ateALinha(r, ANEL)), Math.abs(ateALinha(Math.atan2(dy, dx), 0.62)) * r)))
     c = luz(c, 0.12 * (0.5 - r / ESCAMA))
     c = comFio(c, r - ESCAMA / 2 + 0.03, 0.026, dx / Math.max(r, 1e-6), dy / Math.max(r, 1e-6), uu, vv, n)
     break

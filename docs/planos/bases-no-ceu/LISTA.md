@@ -32,7 +32,7 @@ As formas novas da ferramenta Chão, com ou sem a moldura: **Em L**, **Em anel**
 |---|---|---|---|---|---|
 | 6 | Cúpula de cobre (`cupulaDeCobre`) | 4,5 a 13 m | 5 x 5 (3 e 9) | média, pequena, grande, gasta | `cupulaDeVidro` |
 | 7 | Prédio redondo (`predioRedondo`) | 10 m | 7 x 7 | baixo, com torre, gasto | `torreRedonda` |
-| 8 | Campanário (`campanario`) | 4,5 m | 3 x 3 | com o sino à mostra, coberta, gasta | `sinoGrande` |
+| 8 | Campanário (`campanario`) | 4,5 m | 3 x 3 | com o sino à mostra, coberto, gasto | `sinoGrande` |
 | 9 | Cascata do céu (`cascataDoCeu`) | 3 m de largo | 2 x 6, estica nos dois rumos | cortina, em fios, com calha de latão | a Cachoeira do mapa (só na beira de água pintada) |
 | 10 | Nuvem solta (`nuvemSolta`) | 9 m | 6 x 3 | branca, da noite, carregada, rente | o fundo "Nuvens" |
 | 11 | Pássaros longe (`passarosLonge`) | bando | 4 x 3 | gaivotas, escuros, revoada | nada |

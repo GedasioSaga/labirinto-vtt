@@ -50,7 +50,7 @@ export const FICHAS_DAS_BASES_NO_CEU: Readonly<Record<IdDaBaseNoCeu, MovelDaArte
     tamanho: { largura: 3, altura: 3 },
     alturaDaSombra: 1.6,
     palavras: ['sino', 'torre alta', 'torre do sino', 'torre com sino', 'igreja', 'relógio', 'badalada', ...DA_BASE_NO_CEU],
-    versoes: [{ id: 'comSino', nome: 'Com o sino à mostra' }, { id: 'coberta', nome: 'Coberta' }, { id: 'gasto', nome: 'Gasta' }],
+    versoes: [{ id: 'comSino', nome: 'Com o sino à mostra' }, { id: 'coberta', nome: 'Coberto' }, { id: 'gasto', nome: 'Gasto' }],
     riscos: [linha(-0.9, -0.9, 0.9, -0.9, 0.9, 0.9, -0.9, 0.9, -0.9, -0.9), anel(0, 0, 0.36, 0.36), anel(0, 0, 0.12, 0.12), linha(-0.9, 0, -0.36, 0), linha(0.36, 0, 0.9, 0)],
   },
   balaoDeSustentacao: {

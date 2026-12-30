@@ -7,14 +7,17 @@ import { CASAS, formaDoChao, naVolta } from './_chaosDeMaquina'
  * outros, com a nuvem pintada; na peça de Chão que flutua, `pixi/ceu/plataformasNoAr.ts` pinta só as barras, e a nuvem é a do fundo da cena.
  */
 
-const NUVEM = rgb('#7d8fa3')
-const FUNDA = rgb('#5f738a')
+const NUVEM = rgb('#717f8f')
+const FUNDA = rgb('#58687a')
+/** O ferro visto contra a nuvem clara, um tanto lavado: as barras se repetem no chão inteiro e não podem piscar aos olhos. */
+const LAVADO = 0.3
 
 function comNuvem(u: number, v: number, remendos: boolean): number {
   const [uu, vv] = [naVolta(u), naVolta(v)]
   const nuvem = misturar(FUNDA, NUVEM, passoSuave(-0.35, 0.45, fbm(uu, vv, 3, 4, 5341)))
-  const grade = pontoDaGrade(uu * CASAS, vv * CASAS, remendos)
-  return empacotar(grade === null ? nuvem : misturar(nuvem, grade.cor, grade.alfa))
+  // O ladrilho emenda no meio do painel, e não na moldura.
+  const grade = pontoDaGrade(uu * CASAS + 1, vv * CASAS + 1, remendos)
+  return empacotar(grade === null ? nuvem : misturar(nuvem, grade.cor, grade.alfa * (1 - LAVADO)))
 }
 
 const forma = formaDoChao('grade-sobre-a-nuvem', 'Grade sobre a nuvem')

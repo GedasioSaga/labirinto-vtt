@@ -8,7 +8,7 @@ import { FERRO_CLARO, FERRO_NEGRO } from './cores'
 import { cobre, porCima, type Tinta } from './faixa'
 
 const PAINEL = 2
-const BARRA = { passo: 0.2, meia: 0.036 } as const
+const BARRA = { passo: 0.25, meia: 0.042 } as const
 const TRAVESSA = { passo: 0.5, meia: 0.026 } as const
 const MOLDURA = 0.085
 
@@ -26,7 +26,7 @@ export function pontoDaGrade(x: number, y: number, remendos: boolean): Tinta | n
   if (t === null) {
     const travessa = ateALinha(y - 0.25, TRAVESSA.passo)
     t = { cor: luz(misturar(FERRO_NEGRO, FERRO_CLARO, 0.3), travessa < 0 ? 0.06 : -0.26), alfa: cobre(Math.abs(travessa) - TRAVESSA.meia) }
-    const barra = ateALinha(x - 0.1, BARRA.passo)
+    const barra = ateALinha(x - BARRA.passo / 2, BARRA.passo)
     t = porCima(t, { cor: luz(misturar(FERRO_NEGRO, FERRO_CLARO, 0.62 + gasto * 0.3), barra < -0.006 ? 0.16 : -0.2), alfa: cobre(Math.abs(barra) - BARRA.meia) })
   }
   if (naMoldura < 0.03) {
