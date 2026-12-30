@@ -28,6 +28,8 @@ export type { HostBridge, RoomInfo, TunnelState } from '../net/hostBridge'
 export type { ChatEntry } from '../net/protocol'
 export type { RecusaDaPedra } from '../net/protocoloDaFurtividade'
 export type { MunicaoNaMao, PorqueLargou, RecusaDoCanhao, ResultadoDoTiro } from '../net/protocoloDoCanhao'
+/** O motivo da tela quando o Lobby não aceita a ficha (`FichaRecusada`, mais abaixo, é o do vigia da nuvem do mestre). */
+export type { FichaRecusada as MotivoDaFichaRecusada } from '../net/protocolo/fichaRecusada'
 
 // Visão de jogador (o mestre testa a tela do jogador).
 export type { FichaParaTeste, VisaoDeJogadorNoPainel } from '../net/visaoDeTeste/tipos'

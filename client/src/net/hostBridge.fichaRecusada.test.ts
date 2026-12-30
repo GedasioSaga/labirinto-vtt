@@ -8,19 +8,28 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { armadilhaPadrao } from '../lib/conteudoDoObjeto'
+import { itemParaDar } from '../lib/itemParaDar'
 import { applyItemChange } from '../lib/items'
 import { buildPin, createEmptyMap } from '../lib/mapFactory'
 import { novoPersonagem, type Personagem } from '../lib/personagem'
 import { SISTEMA_ONE_PIECE } from '../lib/sistemaOnePiece'
+import { recadoDoCanhao } from '../components/canhao/rotulosDoCanhao'
 import { documentoNovo } from '../documentos/biblioteca'
+import { MINIGAME_ALQUIMIA_PADRAO } from '../minigames/alquimia/tipos'
+import { textoDoDesfecho } from '../minigames/danca/tela/textos'
+import { MINIGAME_PADRAO } from '../minigames/danca/tipos'
 import { compraNoticeText } from '../player/compraNotice'
+import { textoDaRecusaDaAlquimia } from '../player/estadoDaAlquimia'
 import { itemNoticeText } from '../player/itemNotice'
 import { LeituraDoDocumento } from '../player/PlayerDocumentos'
 import { createPlayerConnection, type PlayerConnection, type SocketLike } from '../player/playerConnection'
+import { ITENS_DE_FABRICA } from '../regras/alquimia/itens'
+import { INGREDIENTES, RECEITAS } from '../regras/alquimia/tabela'
 import { useDocumentosStore } from '../stores/documentosStore'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData, Prop, Token } from '../types/map'
 import { createHostBridge } from './hostBridge'
+import type { TiroDaJogadora } from './canhaoNoHost'
 import type { AppliedItems, HostWorld } from './hostSession'
 import type { AppliedObjetoAberto } from './objetoNoHost'
 import { parseObjetoHostMessage, type ObjetoHostMessage } from './protocoloDoObjeto'
@@ -147,10 +156,11 @@ const ondeEsta = (mapa: MapData) => ({
   caidos: mapa.props.length,
 })
 
-/** `papel`: a ficha de personagem da Ana, encostada num papel que ela pode guardar. */
-async function feiraNaMesa(papel = false) {
-  let mapa = papel ? comOPapel(feira()) : feira()
+/** `papel`: a ficha de personagem da Ana, encostada num papel que ela pode guardar. `arruma`: o que mais há na feira. */
+async function feiraNaMesa(papel = false, arruma = (mapa: MapData): MapData => mapa) {
+  let mapa = arruma(papel ? comOPapel(feira()) : feira())
   let agora = 0
+  const tiros: TiroDaJogadora[] = []
   const recusar = { proxima: false }
   const ouvintes = new Map<string, (evento: { payload: unknown }) => void>()
   const telas = new Map<string, (msg: unknown) => void>()
@@ -181,6 +191,7 @@ async function feiraNaMesa(papel = false) {
       recusar.proxima = false
       return aceita
     },
+    canhao: { mestreEstaCom: () => false, mudouQuemUsa: () => undefined, tiroDaJogadora: (tiro) => void tiros.push(tiro), sorte: () => 0.5 },
     onPlayersChange: vi.fn(),
     now: () => agora,
   })
@@ -231,6 +242,7 @@ async function feiraNaMesa(papel = false) {
     ponte,
     recusar,
     applyItems,
+    tiros,
     toque,
     lido,
     ondeEsta: () => ondeEsta(mapa),
@@ -336,5 +348,125 @@ describe('hostBridge: a ficha recusada em cada gesto de item', () => {
     expect(recusado).toContain('O barco sai cedo.')
     expect(recusado).toContain('Não ficou guardado: o Lobby não aceitou a sua ficha. Avise o mestre e leia de novo.')
     expect(await ler()).toContain('Guardado em Documentos')
+  })
+})
+
+/** Os gestos que gastam mais do que a mochila: o tiro, o preparo e a dança. */
+interface JogoComFicha {
+  poe: (mapa: MapData) => MapData
+  /** Até a hora do gesto, sem ele. */
+  ate: (m: Feira) => Promise<void>
+  gesto: (m: Feira) => boolean
+  /** O que a página dela diz do gesto. */
+  leu: (m: Feira) => string
+  /** O que ela carrega, e o que o gesto gasta fora da mochila. */
+  conta: (m: Feira) => unknown
+  valeu: unknown
+}
+
+const JOGO = 'pino-jogo'
+const [RECEITA] = RECEITAS
+const INGREDIENTES_DELA = ITENS_DE_FABRICA.filter(({ id }) => INGREDIENTES.some((ingrediente) => ingrediente.itemId === id && RECEITA.ingredientes.includes(ingrediente.id)))
+const PLACAR = { precisao: 0.95, letra: 'S', falhou: false, perfeito: 50, bom: 8, ok: 2, errou: 1, comboMax: 40, segOk: 0, segTotal: 0 } as const
+const mochilaDe = (m: Feira, nome: string): string | undefined => m.ondeEsta().carregam.find((linha) => linha.startsWith(nome))
+const comAAna = (mapa: MapData, muda: Partial<Token>): MapData['tokens'] => mapa.tokens.map((ficha) => (ficha.id === 't_ana' ? { ...ficha, ...muda } : ficha))
+
+const JOGOS: ReadonlyArray<[jogo: string, JogoComFicha]> = [
+  [
+    'o tiro do canhão com munição',
+    {
+      poe: (mapa) => ({
+        ...mapa,
+        tokens: comAAna(mapa, { x: 140, y: 600 }),
+        props: [{ id: 'canhao', src: '', x: 200, y: 600, width: 120, height: 60, rotation: 0, linkedMapPath: null, mobilia: 'canhaoDeMuralha', canhao: { modelo: 'muralha', lado: 'grupo', quem: 'todos', municao: 'Faca', recarga: 20 } }],
+      }),
+      ate: async (m) => {
+        m.ana.pagina.pegarCanhao('canhao')
+        await umaVolta()
+        m.espera()
+      },
+      gesto: (m) => m.ana.pagina.atirarDoCanhao(680, 600, 1),
+      leu: (m) => {
+        const recado = m.ana.pagina.getState().canhao?.aviso?.recado
+        return recado === undefined || 'resultado' in recado ? '' : recadoDoCanhao(recado.porque, recado.faltaS)
+      },
+      conta: (m) => [mochilaDe(m, 'Ana'), m.tiros.length, m.ana.pagina.getState().canhao?.naMao?.peca],
+      valeu: ['Ana:  e 50', 1, 'canhao'],
+    },
+  ],
+  [
+    'o frasco do preparo jogado',
+    {
+      poe: (mapa) => ({
+        ...mapa,
+        tokens: comAAna(mapa, { mochila: INGREDIENTES_DELA.map((item) => ({ ...itemParaDar(item, []), id: `v_${item.id}` })) }),
+        pins: [{ ...buildPin(JOGO, { x: 180, y: 180 }, 'minigame'), minigame: { ...MINIGAME_ALQUIMIA_PADRAO } }],
+      }),
+      ate: async (m) => {
+        m.ana.pagina.pedirAlquimia(JOGO)
+        await umaVolta()
+        m.ana.pagina.prepararAlquimia({ receita: RECEITA.id })
+        await umaVolta()
+        m.espera()
+      },
+      gesto: (m) => m.ana.pagina.fimAlquimia(RECEITA.preparo.map(() => 1)),
+      leu: (m) => {
+        const { recusa, frasco } = m.ana.pagina.getState().alquimia ?? {}
+        return recusa === undefined || frasco !== undefined ? '' : textoDaRecusaDaAlquimia(recusa.motivo)
+      },
+      conta: (m) => mochilaDe(m, 'Ana'),
+      valeu: `Ana: ${RECEITA.nome} e 50`,
+    },
+  ],
+  [
+    'o prêmio da dança',
+    {
+      poe: (mapa) => ({ ...mapa, pins: [{ ...buildPin(JOGO, { x: 180, y: 180 }, 'minigame'), minigame: { ...MINIGAME_PADRAO, notaMin: 'C', premio: { tipo: 'item', texto: 'Chave de latão' } } }] }),
+      ate: async (m) => {
+        m.ponte.convidarParaDanca(JOGO, [m.ana.playerId, m.bruno.playerId])
+        await umaVolta()
+        for (const { pagina } of [m.ana, m.bruno]) pagina.dancaPronto('expert')
+        m.ponte.comecarDanca()
+        await umaVolta()
+        m.bruno.pagina.dancaFim(PLACAR)
+      },
+      gesto: (m) => m.ana.pagina.dancaFim(PLACAR),
+      leu: (m) => {
+        const desfecho = m.ana.pagina.getState().danca?.desfecho
+        // O colega recebe o dele na primeira vez, e o dela não segura ninguém.
+        expect(mochilaDe(m, 'Bruno')).toBe('Bruno: Chave de latão e 0')
+        return desfecho === undefined ? '' : textoDoDesfecho(desfecho).texto
+      },
+      conta: (m) => mochilaDe(m, 'Ana'),
+      valeu: 'Ana: Faca, Chave de latão e 50',
+    },
+  ],
+]
+
+describe('hostBridge: a ficha recusada no tiro, no preparo e na dança', () => {
+  beforeEach(() => {
+    useToastStore.setState({ toasts: [] })
+  })
+
+  it.each(JOGOS)('%s: recusado, ela lê por quê e nada se gasta; de novo com a ficha aceita, vale uma vez', async (_jogo, { poe, ate, gesto, leu, conta, valeu }) => {
+    const m = await feiraNaMesa(false, poe)
+    await ate(m)
+    const antes = conta(m)
+
+    m.recusar.proxima = true
+    expect(gesto(m)).toBe(true)
+    await umaVolta()
+    expect(m.recusar.proxima, 'a ficha chegou a ser gravada').toBe(false)
+    expect(leu(m)).toBe(RECUSADA)
+    expect(conta(m)).toEqual(antes)
+
+    expect(gesto(m)).toBe(true)
+    await umaVolta()
+    expect(leu(m)).not.toBe(RECUSADA)
+    expect(conta(m)).toEqual(valeu)
+
+    gesto(m)
+    await umaVolta()
+    expect(conta(m), 'uma vez só').toEqual(valeu)
   })
 })

@@ -169,15 +169,18 @@ export function listaDeNomes(names: readonly string[]): string {
  * MINIGAME DE DANÇA: os avisos do mestre no desfecho. Bônus e consequência
  * "no próximo teste" o app não aplica sozinho (a rolagem não sabe de
  * atributo): o aviso diz para aplicar à mão. `semFicha`: quem ficou sem o
- * item porque a ficha dele não está numa cena aberta.
+ * item porque a ficha dele não está numa cena aberta. `recusadas`: a ficha que
+ * o Lobby não aceitou, com o prêmio ainda à espera na tela do resultado dela.
  */
-export function linhasDoDesfechoDaDanca(sinal: DancaDesfechoSinal, semFicha: readonly string[] = []): string[] {
+export function linhasDoDesfechoDaDanca(sinal: DancaDesfechoSinal, semFicha: readonly string[] = [], recusadas: readonly string[] = []): string[] {
   const npc = sinal.npc.trim()
   const quem = npc === '' ? 'Dança' : `Dança de ${npc}`
   const todos = sinal.mesa.map((linha) => linha.nome)
   const naoPassaram = sinal.mesa.filter((linha) => !linha.passou).map((linha) => linha.nome)
   const linhas: string[] = []
-  if (sinal.todosPassaram) {
+  if (sinal.soPremio === true) {
+    if (semFicha.length + recusadas.length === 0) linhas.push(`${quem}: "${sinal.premio.texto}" agora está com ${listaDeNomes(sinal.itens.map(({ nome }) => nome))}.`)
+  } else if (sinal.todosPassaram) {
     const onde = sinal.porta?.sceneName === undefined ? '' : ` em ${sinal.porta.sceneName}`
     linhas.push(`${quem}: todos passaram${sinal.porta === undefined ? '' : ` — a porta abriu${onde}`}`)
     if (sinal.premio.tipo === 'bonus') linhas.push(`Bônus para ${listaDeNomes(todos)}: ${sinal.premio.texto}. Aplique à mão no próximo teste.`)
@@ -187,6 +190,7 @@ export function linhasDoDesfechoDaDanca(sinal: DancaDesfechoSinal, semFicha: rea
     if (sinal.consequencia.tipo === 'barulho') linhas.push('O barulho chamou atenção.')
   }
   if (semFicha.length > 0) linhas.push(`Não deu para entregar "${sinal.premio.texto}" a ${listaDeNomes(semFicha)}: a ficha não está numa cena aberta.`)
+  if (recusadas.length > 0) linhas.push(`O Lobby não guardou "${sinal.premio.texto}" na ficha de ${listaDeNomes(recusadas)}. Dá para tentar de novo na tela da dança; se ela fechar, dê o item pelo Acervo.`)
   return linhas
 }
 

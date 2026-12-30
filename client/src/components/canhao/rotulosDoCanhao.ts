@@ -1,6 +1,7 @@
-import type { PorqueLargou, RecusaDoCanhao, ResultadoDoTiro } from '../../tipos/rede'
+import type { MotivoDaFichaRecusada, PorqueLargou, RecusaDoCanhao, ResultadoDoTiro } from '../../tipos/rede'
 import type { MiraNaTela } from '../../lib/canhao/desenhoDoTiro'
 import type { EfeitoDoCanhao } from '../../types/mapa/objetos'
+import { TEXTO_DA_FICHA_RECUSADA } from '../../regras/fichaRecusada'
 
 /**
  * Os textos do CANHÃO QUE ATIRA (ideia 18), num lugar só, com as palavras do protótipo aprovado
@@ -75,7 +76,7 @@ export const TIRAR = 'Tirar'
 export const TIRAR_DO_CANHAO = (nome: string) => `Tirar ${nome} do canhão`
 
 /** O que a jogadora lê quando o mestre não deixa, ou quando o canhão se solta da mão dela. Nada fala do alvo. */
-const RECADOS: Readonly<Record<RecusaDoCanhao | PorqueLargou, string>> = {
+const RECADOS: Readonly<Record<RecusaDoCanhao | PorqueLargou | MotivoDaFichaRecusada, string>> = {
   indisponivel: 'Este canhão não pode ser usado agora.',
   soMestre: 'Só o mestre usa este canhão.',
   longe: 'Chegue mais perto do canhão.',
@@ -97,8 +98,9 @@ const RECADOS: Readonly<Record<RecusaDoCanhao | PorqueLargou, string>> = {
   mestre: 'O mestre tirou você do canhão.',
   mudou: 'Este canhão parou de funcionar.',
   moveu: 'O mestre moveu o canhão.',
+  ficha_recusada: TEXTO_DA_FICHA_RECUSADA,
 }
-export function recadoDoCanhao(porque: RecusaDoCanhao | PorqueLargou, faltaS?: number): string {
+export function recadoDoCanhao(porque: RecusaDoCanhao | PorqueLargou | MotivoDaFichaRecusada, faltaS?: number): string {
   return faltaS === undefined ? RECADOS[porque] : `${RECADOS[porque]} Faltam ${Math.ceil(faltaS)} s.`
 }
 

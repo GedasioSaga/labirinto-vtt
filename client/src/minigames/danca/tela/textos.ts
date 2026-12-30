@@ -1,4 +1,5 @@
 import type { DancaDesfechoMessage, DancaMotivoDoFim, DancaStatus } from '../../../net/protocoloDaDanca'
+import { TEXTO_DA_FICHA_RECUSADA } from '../../../regras/fichaRecusada'
 import type { MotivoDoFim } from '../partida'
 import { BPM_DEMO } from '../som'
 import type { MinigameDanca, MusicaDaDanca } from '../tipos'
@@ -104,6 +105,7 @@ const FRASE_DA_CONSEQUENCIA: Record<MinigameDanca['consequencia']['tipo'], (text
 /** O que coube a ESTE jogador, e o tom do bloco (bom, ruim). */
 export function textoDoDesfecho(desfecho: Omit<DancaDesfechoMessage, 'type' | 'sessao'>): { texto: string; tom: 'bom' | 'ruim' | 'neutro' } {
   const { seu } = desfecho
+  if (seu.fichaRecusada === true) return { texto: TEXTO_DA_FICHA_RECUSADA, tom: 'ruim' }
   if (seu.passou && desfecho.todosPassaram) {
     const premio = seu.premio ?? { tipo: 'nada' as const, texto: '' }
     return { texto: FRASE_DO_PREMIO[premio.tipo](premio.texto), tom: 'bom' }

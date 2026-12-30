@@ -23,6 +23,10 @@ interface ResultadoProps {
   participantes: readonly { playerId: string; nome: string }[]
   status: Readonly<Record<string, DancaStatus>>
   placares: Readonly<Record<string, DancaPlacarAoVivo>>
+  /** Só com a ficha do prêmio recusada pelo Lobby: pede o prêmio outra vez, sem dançar de novo. */
+  aoTentarDeNovo?: () => void
+  /** O pedido de novo saiu, e o mestre ainda não respondeu. */
+  tentando: boolean
   aoFechar: () => void
 }
 
@@ -32,7 +36,7 @@ interface ResultadoProps {
  * os outros terminarem…") e se completam quando o desfecho chega, sem trocar
  * de tela.
  */
-export function Resultado({ resultado, dif, notaMin, desfecho, euId, participantes, status, placares, aoFechar }: ResultadoProps) {
+export function Resultado({ resultado, dif, notaMin, desfecho, euId, participantes, status, placares, aoTentarDeNovo, tentando, aoFechar }: ResultadoProps) {
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const minhaLinha = desfecho?.mesa.find((l) => l.playerId === euId)
   const motivo = resultado?.motivo ?? (minhaLinha?.letra === 'Falhou' ? 'falhou' : 'fim')
@@ -139,7 +143,12 @@ export function Resultado({ resultado, dif, notaMin, desfecho, euId, participant
               })}
         </ol>
       </div>
-      <button type="button" className="dz-btn dz-btn--primario dz-btn--bloco" onClick={aoFechar}>
+      {aoTentarDeNovo !== undefined && (
+        <button type="button" className="dz-btn dz-btn--primario dz-btn--bloco" disabled={tentando} onClick={aoTentarDeNovo}>
+          {tentando ? 'Esperando o mestre…' : 'Tentar de novo'}
+        </button>
+      )}
+      <button type="button" className={`dz-btn ${aoTentarDeNovo === undefined ? 'dz-btn--primario ' : ''}dz-btn--bloco`} onClick={aoFechar}>
         Voltar ao mapa
       </button>
       {!passou && <BotaoVerComoE jogo="danca" className="dz-btn dz-btn--fantasma dz-btn--pequeno" />}
