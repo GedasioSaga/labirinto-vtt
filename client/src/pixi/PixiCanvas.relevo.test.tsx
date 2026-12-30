@@ -156,6 +156,8 @@ function altura([x, y]: Lugar): number {
   return r === undefined ? 0 : r.malha.H[celulaEm(r.malha, x, y)]
 }
 
+const pico = (): number => Math.max(0, ...(relevoDoAndar(agora(), 0)?.malha.H ?? []))
+
 async function abre(map: MapData): Promise<void> {
   useFerramentaDoRelevo.setState({ ...useFerramentaDoRelevo.getInitialState() })
   useMapStore.setState({ map, selection: [], selectedPinId: null, past: [], future: [], pisoAtivo: 0, activeTool: 'relevo', camera: { x: 0, y: 0, scale: 1 } })
@@ -163,44 +165,44 @@ async function abre(map: MapData): Promise<void> {
 }
 
 it('puxa a montanha, vira o penhasco com F e cava com Alt: só muda ao soltar, Esc desiste e cada gesto é um Ctrl+Z', async () => {
-  await abre(createEmptyMap('m_relevo', 'Relevo', 60, 44, GRADE))
+  await abre(createEmptyMap('m_relevo', 'Relevo', 90, 64, GRADE))
   const vazio = agora()
 
-  // Raio de 18: abaixo de uns 16 não cabem os três andares, e o recado diz.
-  const MEIO: Lugar = [18, 16]
-  const PUXA: readonly Lugar[] = [MEIO, [26, 16], [36, 16]]
+  // Raio de 20: cabem os três andares em qualquer sorteio. O alto não fica no meio, por isso a conta é pelo pico.
+  const MEIO: Lugar = [22, 22]
+  const PUXA: readonly Lugar[] = [MEIO, [30, 22], [42, 22]]
   arrasta(PUXA, { solta: false })
   expect(agora()).toBe(vazio)
   tecla('Escape')
-  ponteiro('pointerup', em([36, 16]))
+  ponteiro('pointerup', em([42, 22]))
   expect(agora()).toBe(vazio)
   expect(passos()).toBe(0)
 
   arrasta(PUXA)
-  expect([altura(MEIO), altura([44, 16])]).toEqual([9, 0])
+  expect([pico(), altura([46, 22])]).toEqual([9, 0])
   expect(passos()).toBe(1)
   const montanha = useFerramentaDoRelevo.getState().escolhido
   expect(montanha).not.toBeNull()
 
   // A pedra segura a ficha que vem do chão: só se sobe por passagem.
-  const embaixo: MapData = { ...agora(), tokens: [{ id: 'ana', characterId: null, name: 'Ana', ...em([40, 16]), size: 1, image: null }] }
+  const embaixo: MapData = { ...agora(), tokens: [{ id: 'ana', characterId: null, name: 'Ana', ...em([46, 22]), size: 1, image: null }] }
   expect(validateTokenMove(embaixo, { playerId: 'p1', tokenId: 'ana', ...em(MEIO) }, { p1: ['ana'] }).ok).toBe(false)
 
   // O lado de cima do traço nasce alto; com F no meio dele, o de baixo.
   tecla('4', 'Digit4')
-  arrasta([[34, 30], [44, 30], [54, 30]])
-  expect([altura([44, 26]), altura([44, 34])]).toEqual([5, 0])
+  arrasta([[56, 30], [66, 30], [76, 30]])
+  expect([altura([66, 26]), altura([66, 34])]).toEqual([5, 0])
   desfaz()
-  arrasta([[34, 30], [44, 30], [54, 30]], { solta: false })
+  arrasta([[56, 30], [66, 30], [76, 30]], { solta: false })
   tecla('f', 'KeyF')
-  ponteiro('pointerup', em([54, 30]))
-  expect([altura([44, 26]), altura([44, 34])]).toEqual([0, 5])
+  ponteiro('pointerup', em([76, 30]))
+  expect([altura([66, 26]), altura([66, 34])]).toEqual([0, 5])
   expect(passos()).toBe(2)
 
   tecla('3', 'Digit3')
-  arrasta([[6, 40], [12, 40]])
-  arrasta([[18, 40], [24, 40]], { alt: true })
-  expect([altura([9, 40]), altura([21, 40])]).toEqual([2, -2])
+  arrasta([[6, 56], [12, 56]])
+  arrasta([[18, 56], [24, 56]], { alt: true })
+  expect([altura([9, 56]), altura([21, 56])]).toEqual([2, -2])
   expect(passos()).toBe(4)
 
   // Com a Selecionar, o clique na pedra escolhe a montanha, e Delete a tira. Um Ctrl+Z a traz de volta.
@@ -208,17 +210,17 @@ it('puxa a montanha, vira o penhasco com F e cava com Alt: só muda ao soltar, E
   const r = relevoDoAndar(agora(), 0)
   let beira = MEIO[0]
   while (r !== undefined && beira < 40 && r.malha.face[celulaEm(r.malha, beira, MEIO[1])] === 0) beira += 0.5
-  clica(em([beira + 0.25, 16.25]))
+  clica(em([beira + 0.25, 22.25]))
   expect(useFerramentaDoRelevo.getState().escolhido).toBe(montanha)
   tecla('Delete')
-  expect([altura(MEIO), altura([9, 40])]).toEqual([0, 2])
+  expect([pico(), altura(MEIO), altura([9, 56])]).toEqual([5, 0, 2])
   desfaz()
-  expect(altura(MEIO)).toBe(9)
+  expect(pico()).toBe(9)
 
   // A borracha que começa na pedra tira essa forma e mais nada.
   act(() => useMapStore.getState().setActiveTool('eraser'))
-  arrasta([[beira + 0.25, 16.25], [44, 33]])
-  expect([altura(MEIO), altura([44, 34])]).toEqual([0, 5])
+  arrasta([[beira + 0.25, 22.25], [66, 33]])
+  expect([altura(MEIO), altura([66, 34])]).toEqual([0, 5])
 })
 
 it('num mapa cheio, sala, parede, caminho, bairro, caverna, objeto, luz e ficha continuam lá, e a sala cortada sobe inteira', async () => {

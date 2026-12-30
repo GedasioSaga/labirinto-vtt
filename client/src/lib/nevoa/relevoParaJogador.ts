@@ -74,15 +74,28 @@ interface BlocoPossivel {
   readonly id: string
   readonly lugar: readonly [coluna: number, linha: number]
 }
-const blocosDaMalha = new WeakMap<MalhaDoRelevo, readonly BlocoPossivel[]>()
+/** A malha pronta para o recorte: a conta de cada célula é feita uma vez por relevo, e não a cada passo dela. */
+interface MalhaDoRecorte {
+  /** Os blocos que têm relevo, e os vizinhos deles. */
+  readonly blocos: readonly BlocoPossivel[]
+  /** Por célula, o que vai no bloco: a altura somada e o resto. */
+  readonly alturas: Uint8Array
+  readonly resto: Uint8Array
+  /** 1 = pedra, passagem ou ponte: vê-la conta também a beira de cima e as encostadas. */
+  readonly beira: Uint8Array
+}
+const malhasDoRecorte = new WeakMap<MalhaDoRelevo, MalhaDoRecorte>()
 
-/** Os blocos da malha que têm relevo, e os vizinhos deles. */
-function ondeHaRelevo(M: MalhaDoRelevo): readonly BlocoPossivel[] {
-  const pronto = blocosDaMalha.get(M)
+function doRecorte(M: MalhaDoRelevo): MalhaDoRecorte {
+  const pronto = malhasDoRecorte.get(M)
   if (pronto !== undefined) return pronto
   const [colunas, linhas] = [Math.ceil(M.L / LADO_DO_BLOCO), Math.ceil(M.A / LADO_DO_BLOCO)]
   const cheio = new Uint8Array(colunas * linhas)
+  const [alturas, resto, beira] = [new Uint8Array(M.H.length), new Uint8Array(M.H.length), new Uint8Array(M.H.length)]
   for (let q = 0; q < M.H.length; q += 1) {
+    alturas[q] = M.H[q] + SOMA_DA_ALTURA
+    resto[q] = restoDaCelula(M, q)
+    if (M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0) beira[q] = 1
     if (M.H[q] !== 0 || M.mat[q] !== 0 || M.face[q] !== 0 || M.pass[q] !== 0 || M.sob[q] !== 0) cheio[Math.floor(q / M.L / LADO_DO_BLOCO) * colunas + Math.floor((q % M.L) / LADO_DO_BLOCO)] = 1
   }
   const o: BlocoPossivel[] = []
@@ -92,15 +105,16 @@ function ondeHaRelevo(M: MalhaDoRelevo): readonly BlocoPossivel[] {
       if (temPerto) o.push({ id: idDoBloco(c, l), lugar: [c, l] })
     }
   }
-  blocosDaMalha.set(M, o)
-  return o
+  const feita = { blocos: o, alturas, resto, beira }
+  malhasDoRecorte.set(M, feita)
+  return feita
 }
 
 const SEM_LUGAR: readonly BlocoPossivel[] = []
 
 /** Os blocos em que vale a pena olhar: os que têm relevo por perto e os que ela lembra. */
 function blocosPossiveis(M: MalhaDoRelevo | undefined, lembrados: ReadonlyMap<string, BlocoDoRelevo>): readonly BlocoPossivel[] {
-  const daMalha = M === undefined ? SEM_LUGAR : ondeHaRelevo(M)
+  const daMalha = M === undefined ? SEM_LUGAR : doRecorte(M).blocos
   const postos = new Set(daMalha.map(({ id }) => id))
   const soLembrados = [...lembrados.keys()].filter((id) => !postos.has(id)).flatMap((id): BlocoPossivel[] => {
     const lugar = lugarDoBloco(id)
@@ -133,17 +147,28 @@ function pedacoAVista({ rings, pintado, lembranca }: OlharNoRelevo, blocos: read
   return janela === null ? null : { ...janela, di: janela.coluna * LADO_DO_BLOCO, dj: janela.linha * LADO_DO_BLOCO, lado }
 }
 
-/** Chama `f` nas células do bloco que caem no pedaço e no mapa: a célula no pedaço, a na malha e a no bloco. */
-function noBloco({ lugar: [coluna, linha] }: BlocoPossivel, { L, A, di, dj }: Pedaco, medida: MedidaDaMalha, f: (k: number, q: number, c: number) => void): void {
+/** Uma fileira do bloco: a primeira célula dela no pedaço, na malha e no bloco, e quantas são. */
+interface FileiraDoBloco {
+  readonly k: number
+  readonly q: number
+  readonly c: number
+  readonly n: number
+}
+
+/**
+ * As fileiras do bloco que caem no pedaço e no mapa. Quem chama anda pelas células dentro da própria conta: são milhares por
+ * recorte, e uma função por célula custava mais que o resto do recorte.
+ */
+function fileirasDoBloco({ lugar: [coluna, linha] }: BlocoPossivel, { L, A, di, dj }: Pedaco, medida: MedidaDaMalha): FileiraDoBloco[] {
   const i0 = coluna * LADO_DO_BLOCO
   const j0 = linha * LADO_DO_BLOCO
-  const iFim = Math.min(LADO_DO_BLOCO, medida.L - i0, L + di - i0)
-  const jFim = Math.min(LADO_DO_BLOCO, medida.A - j0, A + dj - j0)
-  for (let j = Math.max(0, dj - j0); j < jFim; j += 1) {
-    const k = (j0 + j - dj) * L + i0 - di
-    const q = (j0 + j) * medida.L + i0
-    for (let i = Math.max(0, di - i0); i < iFim; i += 1) f(k + i, q + i, j * LADO_DO_BLOCO + i)
+  const de = Math.max(0, di - i0)
+  const n = Math.min(LADO_DO_BLOCO, medida.L - i0, L + di - i0) - de
+  const o: FileiraDoBloco[] = []
+  for (let j = Math.max(0, dj - j0); j < Math.min(LADO_DO_BLOCO, medida.A - j0, A + dj - j0); j += 1) {
+    o.push({ k: (j0 + j - dj) * L + i0 - di + de, q: (j0 + j) * medida.L + i0 + de, c: j * LADO_DO_BLOCO + de, n })
   }
+  return o
 }
 
 function oQueEstaAVista({ rings, pintado, temTampa, aVista, explorado, lembranca }: OlharNoRelevo, pedaco: Pedaco, blocos: readonly BlocoPossivel[], medida: MedidaDaMalha): Uint8Array {
@@ -152,12 +177,14 @@ function oQueEstaAVista({ rings, pintado, temTampa, aVista, explorado, lembranca
   if (!pintado && !temTampa && lembranca !== undefined) return vistas
   const { lado } = pedaco
   for (const bloco of blocos) {
-    noBloco(bloco, pedaco, medida, (k, q) => {
-      const meio = { x: ((q % medida.L) + 0.5) * lado, y: (Math.floor(q / medida.L) + 0.5) * lado }
-      if (vistas[k] === 1) {
-        if (temTampa && !aVista(meio)) vistas[k] = 0
-      } else if ((pintado && aVista(meio)) || (lembranca === undefined && explorado([meio]))) vistas[k] = 1
-    })
+    for (const f of fileirasDoBloco(bloco, pedaco, medida)) {
+      for (let n = 0; n < f.n; n += 1) {
+        const meio = { x: (((f.q + n) % medida.L) + 0.5) * lado, y: (Math.floor(f.q / medida.L) + 0.5) * lado }
+        if (vistas[f.k + n] === 1) {
+          if (temTampa && !aVista(meio)) vistas[f.k + n] = 0
+        } else if ((pintado && aVista(meio)) || (lembranca === undefined && explorado([meio]))) vistas[f.k + n] = 1
+      }
+    }
   }
   return vistas
 }
@@ -166,23 +193,26 @@ function oQueEstaAVista({ rings, pintado, temTampa, aVista, explorado, lembranca
 function oQueConhece(vistas: Uint8Array, pedaco: Pedaco, blocos: readonly BlocoPossivel[], M: MalhaDoRelevo): Uint8Array {
   const conhece = new Uint8Array(vistas.length)
   const { L, A, di, dj } = pedaco
+  const { beira } = doRecorte(M)
   const marcar = (i: number, j: number): void => {
     if (i >= 0 && j >= 0 && i < M.L && j < M.A && i - di >= 0 && j - dj >= 0 && i - di < L && j - dj < A) conhece[(j - dj) * L + i - di] = 1
   }
   for (const bloco of blocos) {
-    noBloco(bloco, pedaco, M, (k, q) => {
-      if (vistas[k] === 0) return
-      conhece[k] = 1
-      if (M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0) return
-      const [i, j] = [q % M.L, Math.floor(q / M.L)]
-      const de = M.origem[q]
-      if (de >= 0) marcar(de % M.L, Math.floor(de / M.L))
-      if (i > di && j > dj && i < di + L - 1 && j < dj + A - 1 && i > 0 && j > 0 && i < M.L - 1 && j < M.A - 1) {
-        for (let b = k - L; b <= k + L; b += L) conhece[b - 1] = conhece[b] = conhece[b + 1] = 1
-        return
+    for (const f of fileirasDoBloco(bloco, pedaco, M)) {
+      for (let n = 0; n < f.n; n += 1) {
+        if (vistas[f.k + n] === 0) continue
+        conhece[f.k + n] = 1
+        const q = f.q + n
+        if (beira[q] === 0) continue
+        const i = q % M.L
+        const j = (q - i) / M.L
+        const de = M.origem[q]
+        if (de >= 0) marcar(de % M.L, Math.floor(de / M.L))
+        const [x0, x1] = [Math.max(i - 1, 0, di), Math.min(i + 1, M.L - 1, di + L - 1)]
+        const [y0, y1] = [Math.max(j - 1, 0, dj), Math.min(j + 1, M.A - 1, dj + A - 1)]
+        for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) conhece[(y - dj) * L + x - di] = 1
       }
-      for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) marcar(i + a, j + b)
-    })
+    }
   }
   return conhece
 }
@@ -192,20 +222,29 @@ const NO_BLOCO = LADO_DO_BLOCO * LADO_DO_BLOCO
 /** O bloco lembrado com o que ela vê agora. O mesmo bloco quando nada muda; `null` = nada conhecido nele. */
 function comOQueViu(bloco: BlocoPossivel, antes: BlocoDoRelevo | undefined, conhece: Uint8Array, pedaco: Pedaco, medida: MedidaDaMalha, M: MalhaDoRelevo | undefined, jaPlano: ((q: number) => boolean) | null): BlocoDoRelevo | null {
   const lidas = antes === undefined ? null : lerBlocoVisto(antes)
+  const daMalha = M === undefined ? null : doRecorte(M)
   let novas: { readonly alturas: Uint8Array; readonly resto: Uint8Array } | null = null
-  const por = (c: number, altura: number, resto: number): void => {
-    if (novas === null) {
-      if (lidas !== null && lidas.alturas[c] === altura && lidas.resto[c] === resto) return
-      novas = lidas === null ? { alturas: new Uint8Array(NO_BLOCO), resto: new Uint8Array(NO_BLOCO) } : { alturas: lidas.alturas.slice(), resto: lidas.resto.slice() }
+  for (const f of fileirasDoBloco(bloco, pedaco, medida)) {
+    for (let n = 0; n < f.n; n += 1) {
+      const q = f.q + n
+      const c = f.c + n
+      let altura = SOMA_DA_ALTURA
+      let resto = 0
+      if (conhece[f.k + n] === 1) {
+        if (daMalha !== null) {
+          altura = daMalha.alturas[q]
+          resto = daMalha.resto[q]
+        }
+        // O primeiro relevo que ela vê neste bloco: o que ela já tinha explorado aqui era chão plano, senão ele já estaria na lembrança.
+      } else if (lidas !== null || jaPlano === null || !jaPlano(q)) continue
+      if (novas === null) {
+        if (lidas !== null && lidas.alturas[c] === altura && lidas.resto[c] === resto) continue
+        novas = lidas === null ? { alturas: new Uint8Array(NO_BLOCO), resto: new Uint8Array(NO_BLOCO) } : { alturas: lidas.alturas.slice(), resto: lidas.resto.slice() }
+      }
+      novas.alturas[c] = altura
+      novas.resto[c] = resto
     }
-    novas.alturas[c] = altura
-    novas.resto[c] = resto
   }
-  noBloco(bloco, pedaco, medida, (k, q, c) => {
-    if (conhece[k] === 1) por(c, (M === undefined ? 0 : M.H[q]) + SOMA_DA_ALTURA, M === undefined ? 0 : restoDaCelula(M, q))
-    // O primeiro relevo que ela vê neste bloco: o que ela já tinha explorado aqui era chão plano, senão ele já estaria na lembrança.
-    else if (lidas === null && jaPlano !== null && jaPlano(q)) por(c, SOMA_DA_ALTURA, 0)
-  })
   return novas === null ? (antes ?? null) : gravarBlocoVisto(bloco.id, novas)
 }
 

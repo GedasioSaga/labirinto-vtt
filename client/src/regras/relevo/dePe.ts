@@ -43,9 +43,26 @@ function levantar(malha: MalhaDoRelevo, grade: number, piso: number | null): Rel
     }
     return ultima
   }
-  const linhas = linhasDaMalha(malha, grade, piso ?? 0, olhoEm)
+  let linhas: LinhasDoRelevo | null = null
+  let porLugar: ReadonlyMap<number, readonly Trecho[]> | null = null
+  const feito: RelevoDePe = {
+    piso,
+    grade,
+    malha,
+    // As linhas só saem na primeira pergunta: quem só pinta não paga por elas, e num mapa grande as duas contas não caem na mesma tarefa.
+    get linhas() {
+      return (linhas ??= linhasDaMalha(malha, grade, piso ?? 0, olhoEm))
+    },
+    get porLugar() {
+      return (porLugar ??= trechosPorLugar(feito.linhas, grade))
+    },
+  }
+  return feito
+}
+
+function trechosPorLugar({ beiras, pes }: LinhasDoRelevo, grade: number): Map<number, Trecho[]> {
   const porLugar = new Map<number, Trecho[]>()
-  for (const w of [...linhas.beiras, ...linhas.pes]) {
+  for (const w of [...beiras, ...pes]) {
     const t = { x1: w.x1 / grade, y1: w.y1 / grade, x2: w.x2 / grade, y2: w.y2 / grade }
     for (let j = Math.floor(Math.min(t.y1, t.y2) / LADO); j <= Math.floor(Math.max(t.y1, t.y2) / LADO); j += 1) {
       for (let i = Math.floor(Math.min(t.x1, t.x2) / LADO); i <= Math.floor(Math.max(t.x1, t.x2) / LADO); i += 1) {
@@ -55,8 +72,7 @@ function levantar(malha: MalhaDoRelevo, grade: number, piso: number | null): Rel
       }
     }
   }
-  const feito: RelevoDePe = { piso, grade, malha, linhas, porLugar }
-  return feito
+  return porLugar
 }
 
 const caixas = new WeakMap<RelevoDePe, { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null>()
