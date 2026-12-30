@@ -60,6 +60,13 @@ export interface CarimboPintado extends DefinicaoDeCarimbo {
   readonly cena: (giro: number, semente: number) => Cena
 }
 
+/** A peça que não é uma cena do motor: outro pintor entrega os pixels prontos (a `pedraDaCaverna.ts`, do pintor da caverna). */
+export interface CarimboDePixels extends Omit<FichaDoPintado, 'montar'> {
+  readonly traco?: DefinicaoDeCarimbo['traco']
+  /** O desenho `variante` (0 a 7) no quadro centrado, `lado` x `lado` texels, RGBA de cor pura. */
+  readonly pixels: (variante: number, lado: number) => Generator<void, Uint8ClampedArray, void>
+}
+
 /**
  * Segura o realce: acima do joelho os três canais descem juntos, então a quina que pega luz clareia sem estourar nem
  * mudar de cor. Num objeto miúdo o chanfro do motor passava do branco, e a pedra e a folha liam como plástico.

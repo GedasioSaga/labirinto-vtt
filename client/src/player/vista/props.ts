@@ -5,6 +5,7 @@ import type { RastrosRecebidos } from '../../regras/rastrosNoFio'
 import type { TrilhaNoFio } from '../../net/protocol'
 import type { BaixoNoFio, ForaNoFio } from '../../net/protocoloDaVista'
 import type { SomPelaPortaNoFio } from '../../net/protocoloDoSomPelaPorta'
+import type { FaixaDaRocha } from './cavernaNaCena'
 import type { AvisosDaVidaNaTela } from './genteNaCena'
 import type { TrensNaPagina } from '../conexao/tremNaConexao'
 import type { Exploration } from '../../lib/exploration'
@@ -375,6 +376,8 @@ export interface PlayerViewProps {
   espelhoDaCamera?: EspelhoDaCamera
   /** TERRENO ALTO: o que ela já olhou do piso de baixo (`snapshot.alto.abaixo.explored`): abre a névoa desta tela, para a vista de baixo aparecer lembrada. */
   exploradoDeBaixo?: Exploration
+  /** TERRENO ALTO: a face da pedra da caverna do piso de baixo (`faixasDaRocha` do mapa dele). A névoa desta tela abre nela também, senão a pedra de baixo sai cortada na linha da vista. */
+  rochaDeBaixo?: readonly FaixaDaRocha[]
   /**
    * O CORPO NA TELA: os efeitos de agora da ficha dela (`efeitosDaJogadora`, `regras/corpoNaTela.ts`). Só o balanço
    * e o tremor entram aqui (na câmera, `efeitosDaTela/corpoNaCamera.ts`); a cor é da camada da página. Ausente = parado.

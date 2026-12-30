@@ -92,6 +92,10 @@ export function luzDosEfeitos(prop: PecaComEfeito): number | null {
   return clareiam.length === 0 ? null : Math.min(1, Math.max(...clareiam.map((nome) => parteDoEfeito(prop, nome))))
 }
 
+/** A força da luz desta peça é a barra de um efeito dela (a fornalha, os vidros, a faísca). */
+export const clareiaPeloEfeito = (tipo: TipoMobilia | undefined): boolean =>
+  tipo !== undefined && Object.values(EFEITOS_DA_PECA[tipo] ?? {}).some((daVersao) => QUE_CLAREIAM.some((nome) => daVersao[nome]?.ilumina === true))
+
 function lerValor(nome: NomeDoEfeito, valor: unknown): number | undefined {
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return undefined
   const { minimo, maximo, padrao } = faixaDoEfeito(nome)

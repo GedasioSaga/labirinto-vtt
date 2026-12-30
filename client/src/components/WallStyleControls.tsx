@@ -12,7 +12,7 @@ import { Toggle } from './Toggle'
 import { MotivoDeEstarParado } from './controleParado/ControleParado'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { AmostraDoMaterial } from './AmostraDoMaterial'
-import { MATERIAIS_DA_PAREDE } from '../texturas/paredes/catalogo'
+import { materiaisParaEscolher } from '../texturas/paredes/catalogo'
 import { espessuraDoMaterial } from '../pixi/paredesComMaterial'
 import { JanelaDePertoControls, type JanelaDePertoControlsProps } from './luzViva/JanelaDePertoControls'
 import './TexturasControls.css'
@@ -280,7 +280,7 @@ export function WallStyleControls({
         <div className="lb-field">
           <span className="lb-label">Material</span>
           <div className="lb-texturas__grade lb-acabamento__grade" role="radiogroup" aria-label="Material da parede">
-            {MATERIAIS_DA_PAREDE.map((m) => (
+            {materiaisParaEscolher(acabamento.material).map((m) => (
               <button
                 key={m.id}
                 type="button"

@@ -1,6 +1,6 @@
 import type { DrawingTool, RoomFreeKind } from '../types/tools'
 import type { AcabamentoDaParede, DoorKind, FeitioDaParede, FloorPiece, FreehandTexture, MaterialDaParede, Region, TipoMobilia, Wall } from '../types/map'
-import { MATERIAIS_DA_PAREDE } from '../texturas/paredes/catalogo'
+import { materiaisParaEscolher } from '../texturas/paredes/catalogo'
 import type { StairSizePreset } from './stairs'
 import type { FloorShapeKind } from './floorTool'
 import { TAMANHOS_DE_PINCEL, type TamanhoDePincel } from './floorBlocks'
@@ -224,7 +224,7 @@ const WALL_ACABAMENTO_GROUP: ToolVariantGroup = {
 const WALL_MATERIAL_GROUP: ToolVariantGroup = {
   storeKey: 'wallMaterial',
   label: 'Material',
-  options: MATERIAIS_DA_PAREDE.map((m) => ({ id: m.id, label: m.nome, value: m.id, description: m.descricao })),
+  options: materiaisParaEscolher(null).map((m) => ({ id: m.id, label: m.nome, value: m.id, description: m.descricao })),
   inativoQuando: {
     storeKey: 'wallAcabamento',
     value: 'linhas',
@@ -581,7 +581,7 @@ const OPCAO_DO_BAIRRO: ToolVariantOption<DrawingTool>[] = FEATURES.bairro
 
 /** A Caverna, depois do Bairro. */
 const OPCAO_DA_CAVERNA: ToolVariantOption<DrawingTool>[] = FEATURES.caverna
-  ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora, em qualquer curva', 'caverna') }]
+  ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora. Tem água, lava e luz', 'caverna') }]
   : []
 
 export const SALA_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape' }> = {

@@ -16,6 +16,7 @@ import { assinaturaDosLugares, lugaresComNome, lugaresConhecidos } from '../../l
 import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis, planoVisivel } from '../../regras/camadas'
 import { pecasDaRocha } from '../../regras/caverna/paredes'
+import { lavaAcesa } from '../../regras/luz/lavaQueClareia'
 import { isRasterMode, floorKey, emptyContentKey, sameRefs, contentChanged, rasterizeMap, visibleWalls } from './chaoDoMapa'
 import { temImagemDoMestre } from './fundoNaCena'
 import type { Scene } from './cena'
@@ -49,10 +50,11 @@ export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | '
 
 /**
  * O que, mudando, refaz o halo e o mapa de luz. O tamanho e a casa entram: a borda do mapa segura a luz (`ladosDoMapa`), e o mapa
- * maior ou menor muda até onde o brilho vai sem tocar em luz nem em parede. A caverna também, com as Salas, que ganham da rocha.
+ * maior ou menor muda até onde o brilho vai sem tocar em luz nem em parede. A caverna também, com as Salas, que ganham da rocha, e a
+ * lava que clareia.
  */
 export function pecasDaLuz(map: MapData): readonly unknown[] {
-  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid, ...pecasDaRocha(map)]
+  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid, ...pecasDaRocha(map), lavaAcesa(map.aguas)]
 }
 
 /**
