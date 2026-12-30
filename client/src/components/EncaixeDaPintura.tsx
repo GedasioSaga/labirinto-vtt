@@ -7,6 +7,7 @@ import {
   normalizarImagemDaPintura,
   ondeVaiAImagem,
   prenderFocoDaImagem,
+  temMedalhao,
   type ImagemDaPintura,
 } from '../lib/mobilia/pintura'
 import type { Prop } from '../types/map'
@@ -90,6 +91,8 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const J = janelaNoCanvas(prop, grade)
+  /** No dirigível a janela é o medalhão, um disco. */
+  const redonda = temMedalhao(prop.mobilia)
 
   // A imagem escolhida, pela URL da mesa (a ponte do mestre); a que falha deixa o aviso.
   useEffect(() => {
@@ -126,6 +129,7 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
   useEffect(() => {
     const g = canvasRef.current?.getContext('2d')
     if (g === null || g === undefined) return
+    const contornar = () => (redonda ? g.ellipse(J.x + J.w / 2, J.y + J.h / 2, J.w / 2, J.h / 2, 0, 0, 2 * Math.PI) : g.rect(J.x, J.y, J.w, J.h))
     g.clearRect(0, 0, LARGURA, ALTURA)
     g.fillStyle = FUNDO
     g.fillRect(0, 0, LARGURA, ALTURA)
@@ -140,13 +144,16 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
       g.fillStyle = VEU
       g.beginPath()
       g.rect(0, 0, LARGURA, ALTURA)
-      g.rect(J.x, J.y, J.w, J.h)
+      if (redonda) g.moveTo(J.x + J.w, J.y + J.h / 2)
+      contornar()
       g.fill('evenodd')
     }
     g.strokeStyle = FIO_DA_JANELA
     g.lineWidth = 1.5
-    g.strokeRect(J.x, J.y, J.w, J.h)
-  }, [imagem, iw, ih, preso.fx, preso.fy, zoom, J.x, J.y, J.w, J.h])
+    g.beginPath()
+    contornar()
+    g.stroke()
+  }, [imagem, iw, ih, preso.fx, preso.fy, zoom, redonda, J.x, J.y, J.w, J.h])
 
   // A roda aproxima sem rolar o painel: o ouvinte nativo não é passivo (o do React é).
   useEffect(() => {

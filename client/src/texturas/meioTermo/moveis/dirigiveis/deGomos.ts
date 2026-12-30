@@ -8,9 +8,9 @@
 import type { FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
 import type { MateriaisDoMovel } from '../contexto'
 import { cadeia, elipse, poligono, uniao, type Ponto } from '../formas'
-import { juntos, naCupula, naMedida, porVigia, type Desenho, type Estado, type VersaoDaMaquina } from '../vapor/apoio'
+import { juntos, naCupula, naMedida, porVigia, type Desenho, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
-  beira, CLARO, doLombo, entreAros, ESCURO, lombo, mais, noLombo, panoUsado, PEDRA_CLARA, pintura, porArabesco, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice,
+  beira, CLARO, doLombo, entreAros, ESCURO, flamula, lombo, mais, noLombo, panoUsado, PEDRA_CLARA, pintura, porArabesco, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice,
   porMedalhao, porMotor, porRombo, porVela, tabuado, tintaUsada, VIDRO_DA_CABINE,
 } from './apoio'
 
@@ -120,10 +120,11 @@ const parada = (estado: Estado, forma: FormaDoDirigivel): Desenho => (o, a, b, c
 const MEDALHAO = { x: 104, r: 30 } as const
 
 /** As hélices que giram: as dos motores e a da popa. No avariado, a 1ª quebrou e fica parada. */
-function helices(estado: Estado, forma: FormaDoDirigivel) {
+function helices(estado: Estado, forma: FormaDoDirigivel): PecaDaVersao[] {
   const deLado = motoresDe(forma.helices).flatMap((motor, i) => ([-1, 1] as const).map((lado) => ({ ...motor, y: lado * NO_BORDO, lado, i })))
   const inteiras = estado === 'quebrada' ? deLado.slice(1) : deLado
   return [
+    flamula(DE_GOMOS, 356, 0, 62, 62, forma.emblema),
     { desenhar: ((o, _a, _b, { m }) => porHelice(o, HELICE_DA_POPA.x, 0, HELICE_DA_POPA.raio, 46, daPa(m), 180, { pas: 8, cubo: m.detalhes })) as Desenho, animacao: DE_GOMOS.gira(HELICE_DA_POPA.x, 0, 1.6) },
     ...inteiras.map(({ x, y, raio, lado, i }) => ({
       desenhar: ((o, _a, _b, { m }) => porHelice(o, x, y, raio, 40, daPa(m), 220 + i * 30 + lado, { cubo: m.detalhes })) as Desenho,

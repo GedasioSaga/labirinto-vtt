@@ -1,11 +1,13 @@
-import { Rectangle, Sprite, Texture } from 'pixi.js'
+import { Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
 import { rotationToRadians } from '../lib/itemTransform'
+import { mostraImagemNoDirigivel } from '../lib/mobilia/dirigivel'
 import {
   VERSAO_IMAGEM_SUA,
   aceitaImagemDoMestre,
   janelaDaImagem,
   normalizarImagemDaPintura,
   recorteDaImagem,
+  temMedalhao,
   type ImagemDaPintura,
 } from '../lib/mobilia/pintura'
 import type { Prop } from '../types/map'
@@ -21,8 +23,9 @@ import type { Prop } from '../types/map'
  * A imagem viaja como as dos retratos: a referência `midia:<id>` no objeto, o arquivo na mídia da mesa.
  */
 
-/** A imagem que o objeto mostra agora: só na versão "Imagem sua" e com a referência válida. */
-export function imagemMostradaNaPintura(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'mobiliaImagem'>): ImagemDaPintura | undefined {
+/** A imagem que o objeto mostra agora: só na versão (no dirigível, no emblema) "Imagem sua" e com a referência válida. */
+export function imagemMostradaNaPintura(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'mobiliaImagem' | 'mobiliaForma'>): ImagemDaPintura | undefined {
+  if (mostraImagemNoDirigivel(prop)) return normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
   if (!aceitaImagemDoMestre(prop.mobilia) || prop.mobiliaVersao !== VERSAO_IMAGEM_SUA) return undefined
   return normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
 }
@@ -113,6 +116,14 @@ export function encaixarImagemNaPintura(no: ImagemNaPintura, prop: Prop, imagem:
   sprite.height = janela.h
   sprite.rotation = janela.rotacao
   sprite.visible = true
+  // O medalhão do dirigível é um disco: a máscara vai dentro do sprite, em px do recorte, e cresce e gira com ele.
+  if (temMedalhao(prop.mobilia)) recortarEmDisco(sprite, Math.min(r.w, r.h) / 2)
+}
+
+function recortarEmDisco(sprite: Sprite, raio: number): void {
+  const disco = sprite.mask instanceof Graphics ? sprite.mask : sprite.addChild(new Graphics())
+  disco.clear().circle(0, 0, raio).fill(0xffffff)
+  sprite.mask = disco
 }
 
 /** O objeto saiu (ou deixou de mostrar a imagem): o sprite e o recorte saem; a textura inteira fica. */
@@ -121,6 +132,6 @@ export function destruirImagemNaPintura(no: ImagemNaPintura): void {
   no.base = null
   if (!no.sprite.destroyed) {
     no.sprite.removeFromParent()
-    no.sprite.destroy()
+    no.sprite.destroy({ children: true })
   }
 }

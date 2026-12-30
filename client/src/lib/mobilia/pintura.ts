@@ -166,6 +166,24 @@ const PANOS_COM_IMAGEM = {
   bandeiraComprida: { pegada: [0.8, 2], beira: { x: 0.155, norte: 0.2, sul: 0.36 }, cresce: true, onde: 'na bandeira' },
 } as const satisfies Readonly<Record<string, PanoComImagem>>
 
+/**
+ * O MEDALHÃO DO DIRIGÍVEL (30/12/2026): o disco no dorso do balão que recebe a imagem do mestre quando o emblema é "Imagem sua". O meio e o
+ * raio em casas, a partir do meio da peça, na pegada de fábrica: os de `texturas/meioTermo/moveis/dirigiveis/`. Mudou lá, mude aqui.
+ */
+const MEDALHOES: Readonly<Partial<Record<string, { readonly pegada: readonly [number, number]; readonly x: number; readonly y: number; readonly raio: number }>>> = {
+  dirigivelDeGomos: { pegada: [14, 7], x: 104 / 56, y: 0, raio: 30 / 56 },
+  dirigivelPequeno: { pegada: [7, 3.5], x: 62 / 56, y: 0, raio: 19 / 56 },
+  dirigivelDeCarga: { pegada: [14, 7], x: 92 / 56, y: 104 / 56, raio: 28 / 56 },
+  dirigivelDeGuerra: { pegada: [14, 7], x: 122 / 56, y: 0, raio: 29 / 56 },
+  balaoDeCesto: { pegada: [5, 5], x: 12 / 56, y: 0, raio: 30 / 56 },
+}
+
+/** A janela é redonda: o medalhão do dirigível. O planador não tem uma, e o emblema dele é só os de fábrica. */
+export const temMedalhao = (tipo: string | undefined): boolean => tipo !== undefined && MEDALHOES[tipo] !== undefined
+
+/** A peça guarda uma imagem do mestre: a que a mostra numa versão (`aceitaImagemDoMestre`) e a que a mostra no emblema. */
+export const guardaImagemDoMestre = (tipo: string | undefined): boolean => aceitaImagemDoMestre(tipo) || temMedalhao(tipo)
+
 /** Os objetos em que o mestre põe uma imagem dele por cima do desenho. */
 export type TipoComImagemDoMestre = 'pintura' | keyof typeof PANOS_COM_IMAGEM
 
@@ -177,13 +195,20 @@ export function aceitaImagemDoMestre(tipo: string | undefined): tipo is TipoComI
 }
 
 /** "na pintura", "no tapete", "na bandeira": como o encaixe fala da peça. */
-export const ondeVaiAImagem = (tipo: string | undefined): string => panoComImagem(tipo)?.onde ?? 'na pintura'
+export const ondeVaiAImagem = (tipo: string | undefined): string => (temMedalhao(tipo) ? 'no balão' : (panoComImagem(tipo)?.onde ?? 'na pintura'))
 
 /** O quanto a beira pode comer de um lado do pano muito encolhido: sempre sobra janela no meio. */
 const BEIRA_MAXIMA = 0.45
 
 /** A janela da imagem, em frações 0..1 da pegada: a da moldura no quadro, o miolo dentro da barra no pano. Sem a pegada, vale a de fábrica. */
 export function janelaDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): RetanguloEmFracao {
+  const medalhao = tipo === undefined ? undefined : MEDALHOES[tipo]
+  if (medalhao !== undefined) {
+    const [w, h] = pegadaEmCasas ?? medalhao.pegada
+    const vezes = Math.min(w / medalhao.pegada[0], h / medalhao.pegada[1])
+    const [x, y, raioX, raioY] = [0.5 + (medalhao.x * vezes) / w, 0.5 + (medalhao.y * vezes) / h, (medalhao.raio * vezes) / w, (medalhao.raio * vezes) / h]
+    return { x0: x - raioX, y0: y - raioY, x1: x + raioX, y1: y + raioY }
+  }
   const pano = panoComImagem(tipo)
   if (pano === undefined) {
     const { moldura, tamanho } = opcoesDaPintura(forma)
@@ -198,7 +223,7 @@ export function janelaDaImagem(tipo: string | undefined, forma: unknown, pegadaE
 
 /** A imagem do mestre que o objeto aceita: só a referência de mídia e números finitos, presos na faixa. Quem não tem janela não guarda imagem. */
 export function normalizarImagemDaPintura(tipo: string | undefined, valor: unknown): ImagemDaPintura | undefined {
-  if (!aceitaImagemDoMestre(tipo) || typeof valor !== 'object' || valor === null) return undefined
+  if (!guardaImagemDoMestre(tipo) || typeof valor !== 'object' || valor === null) return undefined
   const { midia, fx, fy, zoom } = valor as Record<string, unknown> // lido campo a campo logo abaixo: nada passa sem conferir o tipo
   if (!ehRefDeMidia(midia)) return undefined
   const numero = (n: unknown, padrao: number): number => (typeof n === 'number' && Number.isFinite(n) ? n : padrao)

@@ -9,9 +9,9 @@ import type { FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
 import { naRepeticao, tinta, type Pincel } from '../apoioDaLoja'
 import { dentro } from '../apoioDaTransmissao'
 import { cadeia, caixa, elipse, menos, poligono, uniao, type Ponto } from '../formas'
-import { juntos, naCupula, naMedida, porCanoFino, porRebites, rebitesEmRoda, type Desenho, type Estado, type VersaoDaMaquina } from '../vapor/apoio'
+import { juntos, naCupula, naMedida, porCanoFino, porRebites, rebitesEmRoda, type Desenho, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
-  beira, comCava, doLombo, ESCURO, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEmblema, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRombo, rgbDe,
+  beira, comCava, doLombo, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEmblema, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRombo, rgbDe,
   tabuado, tintaUsada,
 } from './apoio'
 
@@ -64,11 +64,11 @@ export function dirigivelPequeno(estado: Estado, forma: FormaDoDirigivel): Versa
   const { parada, motores } = doPequeno(estado, forma)
   const daPopa = forma.helices === 1
   return PEQUENO.versao(parada, {
-    pecas: motores.map(({ x, y, r }, i) => ({
+    pecas: [flamula(PEQUENO, 150, 0, 34, 66, forma.emblema), ...motores.map(({ x, y, r }, i): PecaDaVersao => ({
       desenhar: (o, _a, _b, { m }) => porHelice(o, x, y, r, 30, mais(m.casco, ESCURO, 0.4), 90 + i * 20, { pas: daPopa ? 6 : 4, cubo: m.detalhes, ...(estado === 'quebrada' && i === 0 ? { faltam: [2] } : {}) }),
       animacao: PEQUENO.gira(x, y, 1.1),
       sentido: i === 0 ? -1 : 1,
-    })),
+    }))],
     vapor: estado === 'quebrada' ? { x: -70, y: -28, fumaca: true } : { x: daPopa ? -128 : -36, y: daPopa ? 0 : 72 },
   })
 }
@@ -116,7 +116,7 @@ export const balaoDeCesto = (estado: Estado, forma: FormaDoDirigivel): VersaoDaM
   porRombo(o, [[58, 40], [76, 34], [90, 52], [80, 70], [70, 60], [58, 66]], 58, 40, m.gondola)
   // O remendo costurado, de outra cor.
   o.em(-40, -58, 0.5).chapa(caixa(-15, -12, 15, 12, 3), 58, [0x9c, 0x7a, 0x58], 44, { camada: 6, bisel: 0.6, contorno: 0.44, pincel: (x, y, s) => { s[3] += 0.24 * dentro(Math.max(Math.abs(Math.max(Math.abs(x) / 15, Math.abs(y) / 12) - 0.84) * 12 - 0.6, 1.2 - naRepeticao(x + y, 5)), 1) } })
-})
+}, { pecas: [flamula(DE_CESTO, 128, 0, 36, 66, forma.emblema)] })
 
 // ---------- o planador a vapor ----------
 

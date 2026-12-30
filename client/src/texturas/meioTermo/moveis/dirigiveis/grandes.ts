@@ -10,9 +10,9 @@ import type { Obra } from '../apoioDaLoja'
 import { naRepeticao, sorteado } from '../apoioDaLoja'
 import { dentro } from '../apoioDaTransmissao'
 import { barra, cadeia, caixa, elipse, poligono, uniao, type Ponto } from '../formas'
-import { juntos, naCupula, naMedida, porRebites, porSombraEmCima, porVigia, rebitesNaReta, type Desenho, type Estado, type VersaoDaMaquina } from '../vapor/apoio'
+import { juntos, naCupula, naMedida, porRebites, porSombraEmCima, porVigia, rebitesNaReta, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
-  beira, comCava, doLombo, entreAros, ESCURO, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRombo, tabuado,
+  beira, comCava, doLombo, entreAros, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRombo, tabuado,
   tintaUsada, type Cor,
 } from './apoio'
 
@@ -20,11 +20,14 @@ const GRANDE = naMedida(14, 7)
 
 interface Rotor { readonly x: number; readonly y: number; readonly r: number }
 
-const dasHelices = (rotores: readonly Rotor[], estado: Estado, segundos: number, pas: number, cor: (casco: Cor) => Cor) => (estado === 'quebrada' ? rotores.slice(1) : rotores).map(({ x, y, r }, i) => ({
-  desenhar: ((o, _a, _b, { m }) => porHelice(o, x, y, r, 74, cor(m.casco), 300 + i * 20, { pas, cubo: m.detalhes })) as Desenho,
+const dasHelices = (rotores: readonly Rotor[], estado: Estado, segundos: number, pas: number, cor: (casco: Cor) => Cor): PecaDaVersao[] => (estado === 'quebrada' ? rotores.slice(1) : rotores).map(({ x, y, r }, i) => ({
+  desenhar: (o, _a, _b, { m }) => porHelice(o, x, y, r, 74, cor(m.casco), 300 + i * 20, { pas, cubo: m.detalhes }),
   animacao: GRANDE.gira(x, y, segundos),
-  sentido: y < 0 ? 1 as const : -1 as const,
+  sentido: y < 0 ? 1 : -1,
 }))
+
+/** Onde o avariado queimou: em cima do balão, do lado da 1ª hélice, que é a que quebrou. */
+const queimado = (rotores: readonly Rotor[], x: number, y: number): Ponto => [Math.sign(rotores[0].x) * x, y]
 
 // ---------- o de carga ----------
 
@@ -72,7 +75,7 @@ export function dirigivelDeCarga(estado: Estado, forma: FormaDoDirigivel): Versa
     if (forma.escada) porEscadaEnrolada(o, 344, 0, Math.PI / 2, 16, 54, 2)
     // As vigas de través, por cima do vão: é nelas que os dois balões se prendem.
     for (const [i, x] of [-236, -30, 196].entries()) o.bloco(caixa(x - 4, -NO_LADO, x + 4, NO_LADO, 2), 40, 44, m.detalhes, 58 + i, { camada: 3, bisel: 1.2, contorno: 0.48, metal: 0.28 })
-    for (const [i, { x, y, r }] of rotores.entries()) if (!(i === 0 && estado === 'quebrada')) porBraco(o, [x + (x > 0 ? -60 : x < 0 ? 60 : 0), y * 0.62], [x, y], 60, m.detalhes, 64 + i + r, 4, 4)
+    for (const [i, { x, y, r }] of rotores.entries()) porBraco(o, [x + (x > 0 ? -60 : x < 0 ? 60 : 0), y * 0.62], [x, y], 60, m.detalhes, 64 + i + r, 4, 4)
     for (const b of [1, -1] as const) {
       const q = o.em(0, b * NO_LADO)
       const passo = 610 / forma.gomos
@@ -91,11 +94,11 @@ export function dirigivelDeCarga(estado: Estado, forma: FormaDoDirigivel): Versa
     o.bloco(cadeia([[lanca[0] + 3, lanca[1] + 22], [lanca[0] + 7, lanca[1] + 28], [lanca[0] + 1, lanca[1] + 31]], 1.8), 40, 43, [0x50, 0x52, 0x56], 191, { camada: 5, contorno: 0.5 })
     if (estado !== 'quebrada') return
     porRombo(o, [[-150, 84], [-128, 76], [-112, 90], [-122, 112], [-138, 104], [-154, 108]], 64, 200, m.detalhes)
-    porChamuscado(o, rotores[0].x - 40, rotores[0].y + 10, 46, 34, 64, 204)
+    porChamuscado(o, ...queimado(rotores, 236, -NO_LADO), 44, 28, 64, 204)
     porHelice(o, rotores[0].x, rotores[0].y, rotores[0].r, 66, mais(m.casco, ESCURO, 0.5), 206, { pas: 4, cubo: m.detalhes, faltam: [1], parada: true })
   }, {
-    pecas: dasHelices(rotores, estado, 1.5, 4, (casco) => mais(casco, ESCURO, 0.42)),
-    vapor: estado === 'quebrada' ? { x: rotores[0].x - 40, y: rotores[0].y + 10, fumaca: true } : { x: -262, y: 0 },
+    pecas: [flamula(GRANDE, 258, 0, 52, 50, forma.emblema), ...dasHelices(rotores, estado, 1.5, 4, (casco) => mais(casco, ESCURO, 0.42))],
+    vapor: estado === 'quebrada' ? { x: queimado(rotores, 236, 0)[0], y: -NO_LADO, fumaca: true } : { x: -262, y: 0 },
   })
 }
 
@@ -161,11 +164,11 @@ export function dirigivelDeGuerra(estado: Estado, forma: FormaDoDirigivel): Vers
     porMedalhao(o, forma.emblema, MEDALHAO_DA_GUERRA, 0, 29, 70, m.balao, m.detalhes, 274)
     if (estado !== 'quebrada') return
     porRombo(o, [[-120, 26], [-98, 18], [-78, 30], [-84, 54], [-102, 48], [-124, 56]], 72, 280, m.detalhes)
-    porChamuscado(o, rotores[0].x - 34, rotores[0].y + 14, 46, 34, 54, 284)
+    porChamuscado(o, ...queimado(rotores, 196, -46), 46, 28, 72, 284)
     porHelice(o, rotores[0].x, rotores[0].y, rotores[0].r, 60, FERRO_DO_CANO, 288, { pas: 4, cubo: m.detalhes, faltam: [0, 1], parada: true })
   }, {
-    pecas: dasHelices(rotores, estado, 1.1, 4, () => FERRO_DO_CANO),
-    vapor: estado === 'quebrada' ? { x: rotores[0].x - 34, y: rotores[0].y + 14, fumaca: true } : { x: -334, y: 0 },
+    pecas: [flamula(GRANDE, 300, 0, 56, 78, forma.emblema), ...dasHelices(rotores, estado, 1.1, 4, () => FERRO_DO_CANO)],
+    vapor: estado === 'quebrada' ? { x: queimado(rotores, 196, 0)[0], y: -46, fumaca: true } : { x: -334, y: 0 },
   })
 }
 const MEDALHAO_DA_GUERRA = 122

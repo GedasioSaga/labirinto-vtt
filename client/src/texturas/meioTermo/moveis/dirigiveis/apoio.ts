@@ -13,7 +13,7 @@ import { naRepeticao, type DaFatia, type Obra, type Pincel } from '../apoioDaLoj
 import { dentro, puxar } from '../apoioDaTransmissao'
 import { cadeia, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { ruido, type MaterialDaPeca } from '../motor'
-import { FULIGEM, juntos, naCupula, porRebites, porSombraEmCima, rebitesEmRoda, type Estado } from '../vapor/apoio'
+import { FULIGEM, juntos, naCupula, porRebites, porSombraEmCima, rebitesEmRoda, type Estado, type naMedida, type PecaDaVersao } from '../vapor/apoio'
 
 export type Cor = Rgb | MaterialDaPeca
 export const rgbDe = (cor: Cor): Rgb => ('classe' in cor ? cor.rgb : cor)
@@ -258,6 +258,27 @@ export function porBraco(o: Obra, [ax, ay]: Ponto, [bx, by]: Ponto, z: number, c
 export function porCabo(o: Obra, a: Ponto, b: Ponto, z: number, n: number, camada = 5, r = 0.7): void {
   o.chapa(cadeia([a, b], r), z, [0x4a, 0x42, 0x3a], n, { camada, contorno: 0.2, bisel: 0 })
 }
+
+// ---------- a bandeira ----------
+
+/** A flâmula de duas pontas no alto do mastro, com o vento vindo da frente: ela corre para trás, e o emblema vai no pano. */
+function porFlamula(o: Obra, x: number, y: number, comprimento: number, z: number, pano: Cor, metal: Cor, emblema: EmblemaDoDirigivel, n: number): void {
+  const [l, h] = [comprimento, comprimento * 0.24]
+  const q = o.em(x, y)
+  const forma = poligono(comCava([[-2, -h, 0], [-2, h, l * 0.05], [-l, h * 0.86, 0], [-l * 0.74, 0, 0], [-l, -h * 0.86, l * -0.05]]))
+  porSombraEmCima(q.em(5, 5), forma, z - 8, n, 7, 0.26)
+  // As dobras do pano ao vento, mais fundas para a ponta.
+  q.chapa(forma, z, pano, n + 1, { camada: 7, bisel: 0.9, contorno: 0.46, pincel: (px, _py, s) => { s[3] += 0.12 * Math.sin(px * 0.3) * Math.min(1, -px / l + 0.2) } })
+  porEmblema(q, emblema, -l * 0.36, 0, h * 0.7, Math.PI / 2, z + 0.4, metal, n + 2, 7)
+  q.bloco(elipse(0, 0, 3.4, 3.4), z - 6, z + 3, metal, n + 3, { camada: 7, bisel: 1.2, contorno: 0.5, metal: 0.4 })
+}
+
+/** A bandeira como peça que tremula em volta do mastro; a chave dela na ficha é a "Bandeira tremula". */
+export const flamula = (medida: ReturnType<typeof naMedida>, x: number, y: number, comprimento: number, z: number, emblema: EmblemaDoDirigivel): PecaDaVersao => ({
+  desenhar: (o, _a, _b, { m }) => porFlamula(o, x, y, comprimento, z, pintura(m.casco, 0.04), m.detalhes, emblema, 400),
+  animacao: medida.tremula(x, y, 1.7, 8),
+  efeito: 'bandeira',
+})
 
 // ---------- a vela ----------
 

@@ -39,6 +39,9 @@ export interface LetreiroDoTipo {
   readonly lugares: Readonly<Record<string, LugarDoLetreiro>>
 }
 
+/** O nome fica no mesmo lugar nas três versões. */
+const nomeNoCasco = (lugar: LugarDoLetreiro): LetreiroDoTipo => ({ rotulo: 'Nome no casco', estilo: 'pintada', letras: 24, deFabrica: '', lugares: { novo: lugar, gasto: lugar, avariado: lugar } })
+
 const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   placaDeRua: {
     rotulo: 'Nome da rua',
@@ -88,6 +91,13 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
       deMetal: { x: 0, y: -0.26, largura: 1.06, altura: 0.24, alto: 0.79, giro: 0 },
     },
   },
+  // O NOME NO CASCO de quem voa (30/12/2026): na beira de baixo do convés da proa ou no dorso do balão, na linha do comprimento.
+  dirigivelDeGomos: nomeNoCasco({ x: -0.62, y: 0.86, largura: 3.6, altura: 0.5, alto: 1.2, giro: 0 }),
+  dirigivelPequeno: nomeNoCasco({ x: -0.6, y: 0.42, largura: 1.9, altura: 0.32, alto: 0.9, giro: 0 }),
+  dirigivelDeCarga: nomeNoCasco({ x: -1, y: 1.86, largura: 3.6, altura: 0.5, alto: 1.1, giro: 0 }),
+  dirigivelDeGuerra: nomeNoCasco({ x: -2.4, y: 0.86, largura: 3, altura: 0.5, alto: 1.2, giro: 0 }),
+  balaoDeCesto: nomeNoCasco({ x: 0.21, y: 1.02, largura: 2, altura: 0.36, alto: 1, giro: 0 }),
+  planadorAVapor: nomeNoCasco({ x: 0.5, y: 0.02, largura: 0.9, altura: 0.2, alto: 0.4, giro: 0 }),
 }
 
 /** O letreiro do tipo, ou `undefined`: o de néon do Cassino é de imagem e tem o texto dele em `doMovelDeImagem/`. */

@@ -435,7 +435,7 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  Clássico. A PONTE (03/11/2026) guarda `'pedra'` ou `'corda'`; ausente =
    *  a ponte de madeira. A COVA (07/11/2026) guarda a versão do Atual:
    *  `'antiga'` ou `'pedras'`; ausente = a fresca. */
-  mobiliaForma?: Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha | FormaGravadaDaPintura
+  mobiliaForma?: import('../../lib/mobilia/dirigivel').FormaGravadaDoDirigivel | Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha | FormaGravadaDaPintura
   /** VERSÃO DENTRO DO OBJETO (I0-a do plano de arte por tema, 28/11/2026,
    *  `docs/design/arte-temas/PLANO.md`): o id de uma das versões do tipo na
    *  tabela `lib/mobilia/versoes.ts` (nicho funerário `'aberto'`, pirâmide em
@@ -575,7 +575,7 @@ export interface DetectorDoObjeto {
   soMetal?: true
 }
 
-export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela'
+export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela' | 'bandeira' | 'balanco'
 
 /** O que o mestre mudou num efeito da máquina. Campo ausente = como nasce. */
 export interface EfeitoDaPeca {
