@@ -21,7 +21,7 @@ import type { GestoPedido } from '../regras/cidade/gestos'
 import type { RegionPoint } from '../types/map'
 import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
 import { criarPontosDaMuralha } from './bairro/pontosDaMuralha'
-import { riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
+import { riscarAsBalsas, riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
 
 export { criarPassadaNasCasas } from './bairro/passadaNasCasas'
 
@@ -144,6 +144,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       return
     }
     if (pisoAtivo !== 0) return
+    riscarAsBalsas(pena, map)
     if (escolhido !== null) riscarEscolhido(pena, map, escolhido)
     if (sobOMouse !== null && !mesmaCoisa(sobOMouse, modo === 'mover' ? escolhido : null)) riscarSobOMouse(pena, map, sobOMouse, modo === 'apagar')
     pontosDaMuralha.riscar(pena, map)

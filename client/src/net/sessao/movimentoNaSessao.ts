@@ -1,6 +1,7 @@
 import { ateOndeOFolegoDeixa, casasDoPasso } from '../../regras/vida/folego'
 import { criarFolegoNaSessao } from './folegoNaSessao'
-import { type MapData, type Token, type Wall, type Prop, type Abismo, type Agua } from '../../types/map'
+import { type MapData, type Token, type Wall, type Prop, type Abismo, type Agua, type RegionPoint } from '../../types/map'
+import { naCelulaDoRecorte } from '../../lib/agua/regra'
 import { trechoNoConhecido, cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
 import { type TokenMoveMessage, type HostMessage, type PinTravelCancelReason, type TrilhaNoFio } from '../protocol'
 import { findTokenPath } from '../../lib/collision'
@@ -220,11 +221,15 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
    * `mapId`? Se não está (névoa, escuro, teto fechado), a recusa do passo é a da parede que ele não vê
    * (`aguaAVista` em `lib/moveValidation.ts`): "A água barra a passagem" contaria que ali há água.
    */
-  function aguaNaTela(playerId: string, mapId: string): (agua: Agua) => boolean {
+  function aguaNaTela(playerId: string, mapId: string): (agua: Agua, p?: RegionPoint) => boolean {
     const recorte = telaDoJogador.get(playerId)
     if (recorte === undefined || recorte.id !== mapId) return () => false
-    let ids: Set<string> | null = null
-    return (agua) => (ids ??= new Set((recorte.aguas ?? []).map((a) => a.id))).has(agua.id)
+    let porId: Map<string, Agua> | null = null
+    return (agua, p) => {
+      const naTela = (porId ??= new Map((recorte.aguas ?? []).map((a) => [a.id, a]))).get(agua.id)
+      // O mar com terra enche o mapa, e ela só conhece um pedaço dele: fora desse pedaço a recusa é a de sempre.
+      return naTela !== undefined && (p === undefined || agua.ilhas === undefined || (naTela.recorte !== undefined && naCelulaDoRecorte(naTela.recorte, p.x, p.y)))
+    }
   }
 
   /** ABISMO: o par de `aguaNaTela` (`abismoAVista` em `lib/moveValidation.ts`). O recorte manda o pintado a pincel na mesma lista, com o mesmo id. */
@@ -501,7 +506,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // No mapa do passo a sala secreta que ela abriu já é sala comum: o que há nela segura o veículo, como a ela a pé.
     const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(vehicle)))
     const emTerra = (para: { x: number; y: number }): { ok: false; reason: 'wall' | 'fora_da_agua' } | null => {
-      const terra = terraNoCaminho(map, vehicle, para, escondidos)
+      const terra = terraNoCaminho(doPasso, vehicle, para, escondidos)
       return terra === null ? null : { ok: false, reason: lugarConhecido(terra) ? 'fora_da_agua' : 'wall' }
     }
     if (!temCorpo(vehicle)) return emTerra(target) ?? { ok: true, ...target }

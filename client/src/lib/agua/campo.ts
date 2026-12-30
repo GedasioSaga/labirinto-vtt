@@ -69,6 +69,8 @@ export interface CorpoDoCampo {
    * conhece (com a areia do lado positivo) e as células com areia, do lado de `celulas`. A água nunca cobre a areia.
    */
   bancos?: { aneis: number[][] } | { margens: number[][]; lado: number; chaves: ReadonlySet<string> }
+  /** No editor, a terra no mar (`Agua.ilhas`): os anéis dela (u, par ou ímpar), de onde a água sai. */
+  ilhas?: number[][]
   /** No editor, com areia pintada: a beira de verdade (u, linhas abertas), de onde sai a distância no lugar do `contorno`. `margem` e `semAreia` seguem estas linhas. */
   beiras?: number[][]
   /** O retângulo do mapa (u): o campo não passa dele (mais 2 texels, para o filtro da borda). Ausente = sem corte. */
@@ -505,7 +507,14 @@ function campoDaArea(c: CorpoDoCampo, texel: number): CampoDoCorpo {
     }
   }
   const dentro = new Uint8Array(n)
-  if (doEditor) preencherAneis([c.contorno ?? []], cx, texel, dentro)
+  if (doEditor) {
+    preencherAneis([c.contorno ?? []], cx, texel, dentro)
+    if (c.ilhas !== undefined) {
+      const terra = new Uint8Array(n)
+      preencherAneis(c.ilhas, cx, texel, terra)
+      for (let k = 0; k < n; k += 1) if (terra[k] !== 0) dentro[k] = 0
+    }
+  }
   else if (c.aberto === true) for (let k = 0; k < n; k += 1) dentro[k] = lado[k] >= 0 ? 1 : 0
   else if (c.celulas !== undefined) {
     // No jogador: dentro = célula conhecida com água e, perto de uma margem conhecida, do lado da água.

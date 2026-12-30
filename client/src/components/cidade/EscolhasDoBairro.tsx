@@ -1,4 +1,5 @@
 import { PALETAS } from '../../regras/cidade/modelos'
+import { useMapStore } from '../../stores/mapStore'
 import type { EscolhasDoBairro as Escolhas, PaletaDoBairro } from '../../types/mapa/cidade'
 import { Toggle } from '../Toggle'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
@@ -40,9 +41,11 @@ export function EscolhasDoBairro({ chave, valor, paleta, novo = false, aoMudar, 
   readonly aoMudar: (muda: Partial<Escolhas>, juntar?: string) => void
   readonly aoTrocarACor: (paleta: PaletaDoBairro) => void
 }) {
+  // Na cidade branca e azul a cor é uma só, a do cartão da cidade.
+  const deTelhas = useMapStore((s) => s.map.cidade?.estilo === undefined)
   return (
     <>
-      <CorDosTelhados valor={paleta} aoMudar={aoTrocarACor} />
+      {deTelhas && <CorDosTelhados valor={paleta} aoMudar={aoTrocarACor} />}
       <Regua key={`aperto-${chave}`} id="lb-cidade-distancia" rotulo="Distância" menos="Espaçado" mais="Apertado" valor={valor.aperto} aoMudar={(aperto, juntar) => aoMudar({ aperto }, juntar)} />
       <Regua key={`torto-${chave}`} id="lb-cidade-tracado" rotulo="Traçado" menos="Reto" mais="Torto" valor={valor.torto} aoMudar={(torto, juntar) => aoMudar({ torto }, juntar)} />
       <Regua key={`tamanho-${chave}`} id="lb-cidade-tamanho" rotulo="Tamanho das casas" menos="Pequenas" mais="Grandes" valor={valor.tamanho} aoMudar={(tamanho, juntar) => aoMudar({ tamanho }, juntar)} />

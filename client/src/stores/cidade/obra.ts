@@ -7,13 +7,24 @@ import { create } from 'zustand'
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import type { VoltaDaConta } from '../../regras/cidade/conta.worker'
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
+import { comAAparencia } from '../../regras/cidade/noMapa'
+import { escolhasDosMoinhosDaqui } from '../../regras/cidade/gestosDosMoinhos'
 import { criarAtendente, type PedidoDaObra } from '../../regras/cidade/pronta/atender'
+import { brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
 import { cenaDaObra } from '../../regras/cidade/pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
-import { contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai } from '../../regras/cidade/pronta/lugar'
+import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
+import { pisoDe } from '../../lib/pisoDaEntidade'
+import { comOTipo, enfeitesDoMar, type DoTipo } from '../../regras/cidade/mar/escolhas'
+import { qualLigacao } from '../../regras/cidade/mar/ilhas/ligacao'
+import { travessiasDa } from '../../regras/cidade/mar/travessias'
+import { aindaEComoNasceu, contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai } from '../../regras/cidade/pronta/lugar'
+import { idsDosMarcos } from '../../regras/cidade/pronta/marDaObra'
 import { comALeva, type LevaDaObra } from '../../regras/cidade/pronta/obra'
+import { casasDaComum } from '../../regras/cidade/pronta/planta'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade, CidadeDoMapa, CidadePronta, EscolhasDaCidade } from '../../types/mapa/cidade'
+import type { MarDaCidade, TipoDaCidade } from '../../types/mapa/cidadeDoMar'
 import { useAdventureStore } from '../adventureStore'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { mapChangeCause, useMapStore } from '../mapStore'
@@ -23,6 +34,8 @@ import { mandarAoFio, outraSemente, ouvirOFio } from './fioDaConta'
 /** Não há lugar ao lado da cidade do mestre: o cartão pergunta antes de trocar. */
 export interface PerguntaDaCidade {
   readonly botao: BotaoDaCidade
+  /** A semente de quem vai nascer, quando não é a do cartão ("Refazer esta cidade"). */
+  readonly semente?: number
   readonly sai: CidadeQueSai
   /** A cena e a cidade de que ela fala. */
   readonly cena: string
@@ -31,35 +44,101 @@ export interface PerguntaDaCidade {
 
 interface EstadoDaObra {
   escolhas: EscolhasDaCidade
-  /** `null` = sorteia uma a cada cidade. */
+  /** A que o mestre escreveu. `null` = a próxima cidade usa a `sorteada`. */
   semente: number | null
+  /** Já sorteada antes do clique: o cartão a mostra, e o tamanho e a planta que ele diz são os dela. */
+  sorteada: number
+  /** O que ele escolheu nos outros tipos de cidade, para voltar como estava. */
+  deOutroTipo: DoTipo
   /** A cidade que está nascendo. */
   obra: { readonly feitas: number; readonly total: number } | null
   pergunta: PerguntaDaCidade | null
   mudarEscolhas: (muda: Partial<EscolhasDaCidade>) => void
+  mudarTipo: (tipo: TipoDaCidade | 'murada') => void
+  /** Põe no cartão as escolhas da cidade branca e azul deste tipo. */
+  usarABranca: (tipo: TipoDaCidade) => void
   usarSemente: (semente: number | null) => void
+  sortearOutra: () => void
   /** Põe no cartão o que repete esta cidade: a semente e as escolhas dela. */
   usarAsDe: (pronta: CidadePronta) => void
   largarAPergunta: () => void
 }
 
+/** O que ele escolheu no tipo de agora fica guardado para quando voltar a ele. */
+const guardarOTipo = ({ escolhas: { costa, ilhas, noMar }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => ({ costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar })
+
+/**
+ * As escolhas com a cara da cidade que está no mapa: é a dela que o cartão mostra e muda. Dos moinhos, quantos estão de pé. Sem cidade,
+ * ficam as da mão.
+ */
+function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefined): EscolhasDaCidade {
+  if (cidade === undefined) return escolhas
+  const moinhos = cidade.moinhos !== undefined ? escolhasDosMoinhosDaqui(cidade) : escolhas.moinhos === undefined ? undefined : { ...escolhas.moinhos, quantos: 0 }
+  const novas = { ...escolhas, estilo: cidade.estilo, moinhos }
+  return JSON.stringify([novas.estilo, moinhos]) === JSON.stringify([escolhas.estilo, escolhas.moinhos]) ? escolhas : novas
+}
+
+/** O tipo e as escolhas do mar da cidade do botão que está no mapa. A ligação é a das travessias de pé. `null` = não há, ou ela foi feita à mão. */
+function doTipoDaqui({ cidade, floor }: MapData): DoTipo | null {
+  const nasceu = cidade?.pronta?.escolhas
+  if (nasceu === undefined) return null
+  const { tipo, costa, ilhas, noMar } = nasceu
+  const ligacao = qualLigacao(floor.map(({ obra }) => ({ tipos: travessiasDa(obra).map(([qual]) => qual) })))
+  return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar }
+}
+
+const soOTipo = ({ tipo, costa, ilhas, noMar }: DoTipo): string => JSON.stringify([tipo, costa, ilhas, noMar])
+
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
 export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   escolhas: ESCOLHAS_DA_CIDADE,
   semente: null,
+  sorteada: outraSemente(),
+  deOutroTipo: {},
   obra: null,
   pergunta: null,
   mudarEscolhas: (muda) => set((s) => ({ escolhas: { ...s.escolhas, ...muda }, pergunta: null })),
+  mudarTipo: (tipo) => set((s) => {
+    const deOutroTipo = guardarOTipo(s)
+    return { escolhas: comOTipo(s.escolhas, tipo, deOutroTipo), deOutroTipo, pergunta: null }
+  }),
+  usarABranca: (tipo) => set((s) => ({ escolhas: brancaEAzul(s.escolhas, tipo), deOutroTipo: guardarOTipo(s), pergunta: null })),
   usarSemente: (semente) => set({ semente }),
+  sortearOutra: () => set({ semente: null, sorteada: outraSemente(), pergunta: null }),
   usarAsDe: ({ semente, escolhas }) => set({ semente, escolhas, pergunta: null }),
-  largarAPergunta: () => set({ pergunta: null }),
+  largarAPergunta: () => {
+    set({ pergunta: null })
+    acertarACara()
+  },
 }))
+
+/** O cartão volta a mostrar a cara da cidade do mapa. No meio de uma obra, não: ela ainda não tem os moinhos dela. */
+export function acertarACara(): void {
+  if (obra !== null) return
+  const { escolhas } = useObraDaCidade.getState()
+  const novas = comACaraDaqui(escolhas, useMapStore.getState().map.cidade)
+  if (novas !== escolhas) useObraDaCidade.setState({ escolhas: novas })
+}
+
+/** O cartão mostra a cidade do mapa inteira, com o tipo e as escolhas do mar: ela mudou sem ele (outra cena, o desfazer, o fim da obra). */
+function acertarOCartao(): void {
+  if (obra !== null) return
+  const daqui = doTipoDaqui(useMapStore.getState().map)
+  const cartao = useObraDaCidade.getState()
+  if (daqui !== null && soOTipo(daqui) !== soOTipo(cartao.escolhas)) useObraDaCidade.setState({ escolhas: comOTipo(cartao.escolhas, daqui.tipo ?? 'murada', daqui), deOutroTipo: guardarOTipo(cartao) })
+  acertarACara()
+}
 
 /** A pergunta ainda vale? Trocada a cena, ou mexida a cidade de que ela falava, não: a resposta mudaria outra coisa. */
 export const perguntaDeAgora = (pergunta: PerguntaDaCidade | null, { id, cidade }: Pick<MapData, 'id' | 'cidade'>): PerguntaDaCidade | null =>
   pergunta !== null && pergunta.cena === id && pergunta.cidade === cidade ? pergunta : null
 
-export const casasDoBotao = ({ casas, tamanhoDaPronta }: EscolhasDaCidade, botao: BotaoDaCidade): number => (botao === 'encher' ? casas : tamanhoDaPronta)
+/** Quantas casas o botão pede. A pronta com mar tem o tamanho da costa ou das ilhas dela. */
+export const casasDoBotao = (escolhas: EscolhasDaCidade, botao: BotaoDaCidade): number =>
+  botao === 'encher' ? escolhas.casas : escolhas.tipo === undefined ? escolhas.tamanhoDaPronta : casasDaComum(escolhas)
+
+/** A semente que a próxima cidade vai usar. */
+export const sementeDaProxima = ({ semente, sorteada }: Pick<EstadoDaObra, 'semente' | 'sorteada'>): number => semente ?? sorteada
 
 interface Obra {
   readonly numero: number
@@ -67,7 +146,11 @@ interface Obra {
   readonly grade: number
   readonly deAntes: CidadeQueSai
   readonly total: number
-  readonly pronta: Omit<CidadePronta, 'marca' | 'ruas'>
+  readonly pronta: Omit<CidadePronta, 'marca' | 'ruas' | 'objetos'>
+  /** O mar que nasce com ela. Ausente = murada. */
+  readonly mar?: MarDaCidade
+  /** Os faróis e as ruínas que vieram com o mar, na primeira leva. */
+  objetos: readonly string[]
   /** As ruas que o mapa já tinha. */
   readonly ruasDeAntes: ReadonlySet<string>
   /** Só a cidade que nasceu sozinha no mapa dá lugar a outra sem pergunta. */
@@ -83,7 +166,10 @@ interface Obra {
 }
 
 const AVISO_DO_TERREO = 'A cidade fica no térreo. Volte para o térreo e faça ela lá.'
-const AVISO_SEM_LUGAR = 'A imagem de fundo ocupa o maior mapa que existe, e a cidade não cabe ao lado dela.'
+const AVISO_SEM_LUGAR = {
+  imagem: 'A imagem de fundo ocupa o maior mapa que existe, e a cidade não cabe ao lado dela.',
+  coisas: 'A cidade com mar nasce ao lado do que já está no mapa, e no maior mapa que existe não cabem os dois. Diminua a cidade ou faça ela num mapa vazio.',
+} as const // as const: uma frase para cada motivo
 
 let obra: Obra | null = null
 let contador = 0
@@ -121,6 +207,7 @@ function largar(): void {
   obra?.pararDeOuvir()
   obra = null
   useObraDaCidade.setState({ obra: null })
+  acertarOCartao()
 }
 
 function voltou(volta: VoltaDaConta): void {
@@ -128,14 +215,18 @@ function voltou(volta: VoltaDaConta): void {
   const esta = obra
   const { leva } = volta
   esta.comecou = true
+  if (leva.mar !== undefined) esta.objetos = idsDosMarcos(leva.mar.marcos)
   // A conta da próxima corre enquanto esta entra no mapa.
   if (!leva.fim && !esta.acabando) mandar(esta, { numero: esta.numero, obra: 'seguir' })
   const mudou = mudarOMapa((map) => {
-    const comEla = comALeva(map, leva, esta.grade)
+    const comEla = comALeva(map, leva, esta.grade, esta.mar)
     if (!leva.fim || comEla.cidade === undefined) return comEla
+    const { objetos } = esta
+    // Repetir a cidade pede os moinhos que couberam. A que ele parou no meio não chegou a eles: fica o pedido.
+    const escolhas = esta.acabando ? esta.pronta.escolhas : comAAparencia(esta.pronta.escolhas, comEla.cidade)
     // Ao lado de outra cidade do botão, as ruas daquela continuam sendo do botão: sem elas, a pergunta de troca as contava como do mestre.
     const ruas = [...new Set([...(comEla.cidade.pronta?.ruas ?? []), ...ruasDaObra(comEla, esta.ruasDeAntes)])]
-    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, ruas, marca: esta.sozinha ? marcaDaCidade(comEla) : '' } } }
+    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, escolhas, ...(objetos.length === 0 ? {} : { objetos }), ruas, marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
   }, esta.passo)
   if (!mudou) {
     largar()
@@ -153,7 +244,16 @@ function voltou(volta: VoltaDaConta): void {
   }
   const parou = esta.acabando
   largar()
-  dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}. Ctrl+Z traz de volta o que havia.`)
+  for (const aviso of leva.avisos ?? []) useToastStore.getState().push('info', aviso, undefined, { chave: 'cidade-moinhos' })
+  dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.`)
+}
+
+/** As fichas que o mar pegou embaixo: elas não são empurradas, e saem andando. */
+function asQueFicaramNoMar(map: MapData): string {
+  if (map.cidade?.mar === undefined) return ''
+  const aguaEm = aguaQueBarraNoPonto(map, 0)
+  const quantas = map.tokens.filter((t) => pisoDe(t) === 0 && t.aBordo === undefined && aguaEm(t) !== null).length
+  return quantas === 0 ? '' : quantas === 1 ? ' 1 ficha ficou no mar: ela sai andando, ou você a arrasta.' : ` ${quantas} fichas ficaram no mar: elas saem andando, ou você as arrasta.`
 }
 
 ouvirOFio({
@@ -179,6 +279,14 @@ function mesmoTerreno(a: MapData, b: MapData): boolean {
   return a.cidade === b.cidade && a.cavernas === b.cavernas && (mesmosArredores(a, b) || (mesmosArredores(a, { ...b, walls: a.walls }) && paredes(a) === paredes(b)))
 }
 
+// Outra cena, ou o desfazer: a cidade de agora pode ter outra cara. O gesto do cartão não passa aqui, senão a resposta de um apagaria o seguinte.
+useMapStore.subscribe((s, antes) => {
+  if (s.map !== antes.map && (s.map.id !== antes.map.id || mapChangeCause(s, antes) === 'history')) acertarOCartao()
+})
+
+// O cartão pode abrir depois do mapa: a cidade que já estava nele vale desde o começo.
+acertarOCartao()
+
 function ouvirOMestre(): () => void {
   return useMapStore.subscribe((s, antes) => {
     // A ficha que ele solta guarda o passo dela sem trocar o mapa: ela já estava no lugar.
@@ -193,32 +301,49 @@ function ouvirOMestre(): () => void {
   })
 }
 
-/** Ergue a cidade do botão, com as escolhas do cartão. `trocar` = o mestre já disse que a daqui pode sair. Peça por `erguerACidade` (`fazerACidade.ts`), que espera os gestos. */
-export function erguer(botao: BotaoDaCidade, trocar: boolean): void {
+/** O cartão guarda o tamanho e o vento mesmo com nenhum moinho; a cidade que nasce sem eles não leva o campo. */
+function semMoinhosAZero(escolhas: EscolhasDaCidade): EscolhasDaCidade {
+  if (escolhas.moinhos === undefined || escolhas.moinhos.quantos > 0) return escolhas
+  const { moinhos: _nenhum, ...resto } = escolhas
+  return resto
+}
+
+/**
+ * Ergue a cidade do botão, com as escolhas do cartão. `trocar` = o mestre já disse que a daqui pode sair. `daMesma` = a semente da cidade
+ * que se refaz; ausente = a do cartão. Peça por `erguerACidade` (`fazerACidade.ts`), que espera os gestos.
+ */
+export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number): void {
   if (obra !== null) return
   const { map, pisoAtivo } = useMapStore.getState()
-  const { escolhas, semente } = useObraDaCidade.getState()
+  const escolhas = semMoinhosAZero(useObraDaCidade.getState().escolhas)
   if (pisoAtivo !== 0) {
     dizer(AVISO_DO_TERREO)
+    acertarACara()
     return
   }
-  const lugar = lugarDaCidade(map, casasDoBotao(escolhas, botao), escolhas, trocar)
-  useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, sai: lugar.sai, cena: map.id, cidade: map.cidade } : null })
+  const daVez = daMesma ?? sementeDaProxima(useObraDaCidade.getState())
+  // Refazer é no lugar da que está aqui: mexida por ele, ela só sai com a resposta dele.
+  const mexida = daMesma !== undefined && !trocar && map.cidade !== undefined && !aindaEComoNasceu(map)
+  const lugar = mexida ? { tipo: 'perguntar', sai: contarACidade(map) } as const : lugarDaCidade(map, casasDoBotao(escolhas, botao), escolhas, trocar, daVez) // as const: o tipo da resposta
+  useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, ...(daMesma === undefined ? {} : { semente: daMesma }), sai: lugar.sai, cena: map.id, cidade: map.cidade } : null })
   if (lugar.tipo === 'perguntar') return
   if (lugar.tipo === 'semLugar') {
-    dizer(AVISO_SEM_LUGAR)
+    dizer(AVISO_SEM_LUGAR[lugar.porCausaDe])
+    acertarACara()
     return
   }
-  const comeco = terrenoDaObra(map, lugar, crypto.randomUUID())
+  const comeco = terrenoDaObra(map, lugar, crypto.randomUUID(), escolhas.estilo === undefined ? 'grama-calma' : 'grama-seca')
   if (!mudarOMapa(() => comeco.map)) return
   const { map: terreno, past } = useMapStore.getState()
-  const daVez = semente ?? outraSemente()
+  // A que foi usada sai do cartão: o próximo clique dá outra cidade.
+  if (daMesma === undefined) useObraDaCidade.setState({ sorteada: outraSemente() })
+  const mar: MarDaCidade | undefined = escolhas.tipo === undefined ? undefined : { agua: crypto.randomUUID(), ...enfeitesDoMar(escolhas) }
   contador += 1
   const pedido: PedidoDaObra = { numero: contador, obra: 'comecar', cena: JSON.stringify(cenaDaObra(terreno)), casas: lugar.casas, escolhas, semente: daVez, origem: lugar.origem, lados: lugar.lados }
   obra = {
     numero: contador, cena: terreno.id, grade: terreno.cidade?.grade ?? terreno.grid, deAntes: contarACidade(terreno), total: lugar.casas, sozinha: terreno.cidade === undefined,
     ruasDeAntes: new Set(terreno.floor.flatMap((p) => (p.rua === true ? [p.id] : []))),
-    pronta: { semente: daVez, escolhas, botao, casas: lugar.casas, origem: lugar.origem, lados: lugar.lados, grama: comeco.grama }, pedido, passo: past, naPagina: null, comecou: false, acabando: false, pararDeOuvir: ouvirOMestre(),
+    pronta: { semente: daVez, escolhas, botao, casas: lugar.casas, origem: lugar.origem, lados: lugar.lados, grama: comeco.grama }, ...(mar === undefined ? {} : { mar }), objetos: [], pedido, passo: past, naPagina: null, comecou: false, acabando: false, pararDeOuvir: ouvirOMestre(),
   }
   useFerramentaDoBairro.getState().escolher(null)
   useObraDaCidade.setState({ obra: { feitas: 0, total: lugar.casas } })

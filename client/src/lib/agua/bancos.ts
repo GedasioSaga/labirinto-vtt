@@ -247,7 +247,7 @@ export function naAreiaPintada(bancos: Aneis | undefined, grid: number, x: numbe
 
 /** A beira da água com areia pintada, em linhas abertas e com a água do lado positivo (`campo.ts`). */
 export interface BeirasDaAgua {
-  /** O contorno desenhado, onde a areia não o cobre. O mar do fundo não tem: a água dele não acaba. */
+  /** O contorno desenhado e a beira da terra (`Agua.ilhas`), onde a areia não os cobre. O mar do fundo não tem: a água dele não acaba. */
   naturais: number[][]
   /** A borda da areia, onde ela dá na água. */
   daAreia: number[][]
@@ -310,10 +310,16 @@ export function beirasDaAgua(agua: Agua, grid: number): BeirasDaAgua {
   const orientada = areaComSinal(curva) >= 0 ? curva : invertido(curva)
   const areia = indiceGuardado(bancos, grid)
   const agua0 = indiceDosAneis([curva], grid)
+  const ilhas = agua.ilhas ?? []
+  const terra = indiceGuardado(ilhas, grid)
+  // O anel tem a areia, ou a terra, do lado positivo; a beira tem a água.
+  const daBeira = (xy: readonly number[]): number[] => anelAdensado(invertido(xy), grid * AMOSTRA_DA_CURVA)
   const beiras: BeirasDaAgua = {
-    naturais: agua.doFundo === true ? [] : trechosEmQue(orientada, (x, y) => !areia.dentro(x, y)),
-    // O anel tem a areia do lado positivo; a beira tem a água.
-    daAreia: bancos.flatMap((xy) => trechosEmQue(anelAdensado(invertido(xy), grid * AMOSTRA_DA_CURVA), agua0.dentro)),
+    naturais: [
+      ...(agua.doFundo === true ? [] : trechosEmQue(orientada, (x, y) => !areia.dentro(x, y) && !terra.dentro(x, y))),
+      ...ilhas.flatMap((xy) => trechosEmQue(daBeira(xy), (x, y) => agua0.dentro(x, y) && !areia.dentro(x, y))),
+    ],
+    daAreia: bancos.flatMap((xy) => trechosEmQue(daBeira(xy), (x, y) => agua0.dentro(x, y) && !terra.dentro(x, y))),
   }
   beirasPorAgua.set(agua, { grid, beiras })
   return beiras

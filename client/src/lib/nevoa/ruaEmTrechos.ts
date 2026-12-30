@@ -2,8 +2,14 @@
  * A RUA EM TRECHOS (P30): na cena com bairro, o Caminho que é só pintura vai para a jogadora em pedaços de 8 casas, e só os que têm
  * um ponto que ela conhece. Inteiro, ele desenharia o mapa das ruas da cidade no primeiro passo. O pedaço tem id opaco: nada diz de
  * que rua é, nem que ela continua. O Caminho que limita o chão segue inteiro, como o resto do chão. Pura.
+ *
+ * A PONTE E O PÍER (P46): o pedaço também acaba onde a obra muda, e leva só o que ele mesmo é. A balsa e o barco que o mestre
+ * escolheu são ideia dele: ali não há o que ver, e nenhum pedaço sai.
  */
+import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
+import { seVe } from '../../regras/cidade/mar/obraDaRua'
 import type { FloorPiece, MapData, RegionPoint } from '../../types/map'
+import type { TipoDaObra, TrechoDaObra } from '../../types/mapa/cidadeDoMar'
 import { pieceBounds, pontosDoCorredor, shapeCenter } from '../floorSdf'
 import { foraDoChaoLivre } from '../offFloor'
 import { douglasPeucker } from '../pontosChave'
@@ -56,12 +62,14 @@ function linhaDaRua(peca: FloorPiece, grid: number): PontoDaRua[] {
 }
 
 const meioPx = (v: number): number => Math.round(v * 2) / 2
+const entrePontos = (a: PontoDaRua, b: PontoDaRua, t: number): PontoDaRua => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, width: a.width + (b.width - a.width) * t })
+const medir = (pontos: readonly PontoDaRua[]): number => pontos.slice(1).reduce((soma, p, i) => soma + Math.hypot(p.x - pontos[i].x, p.y - pontos[i].y), 0)
 
 function pecaDosPontos(base: FloorPiece, pontos: readonly PontoDaRua[], id: string): FloorPiece {
   // A largura que muda no meio some com o ponto que saiu: aí ficam todos.
   const larguraIgual = pontos.every((p) => Math.abs(p.width - pontos[0].width) < TOLERANCIA)
   const ficam = larguraIgual ? douglasPeucker(pontos, TOLERANCIA).map((i) => pontos[i]) : pontos
-  const { rotation: _giroJaFeito, ...semGiro } = base
+  const { rotation: _giroJaFeito, obra: _daRuaInteira, ...semGiro } = base
   return { ...semGiro, id, shape: { kind: 'corridor', points: ficam.map((p) => ({ x: meioPx(p.x), y: meioPx(p.y), width: meioPx(p.width) })) } }
 }
 
@@ -74,28 +82,38 @@ function amostrasDosPontos(pontos: readonly PontoDaRua[]): RegionPoint[] {
   })
 }
 
-const deCadaRua = new WeakMap<FloorPiece, { readonly grid: number; readonly trechos: readonly Trecho[] }>()
-
-function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
-  const antes = deCadaRua.get(peca)
-  if (antes !== undefined && antes.grid === grid) return antes.trechos
-  const linha = linhaDaRua(peca, grid)
+/** A linha em pedaços de `tamanho` px, emendados ponta com ponta. */
+function emPedacos(linha: readonly PontoDaRua[], tamanho: number): PontoDaRua[][] {
   const pedacos: PontoDaRua[][] = []
   let atual: PontoDaRua[] = linha.slice(0, 1)
   let andado = 0
   for (let i = 1; i < linha.length; i += 1) {
     andado += Math.hypot(linha[i].x - linha[i - 1].x, linha[i].y - linha[i - 1].y)
     atual.push(linha[i])
-    if (andado < CASAS_DO_TRECHO * grid || i === linha.length - 1) continue
+    if (andado < tamanho || i === linha.length - 1) continue
     pedacos.push(atual)
     atual = [linha[i]]
     andado = 0
   }
   if (atual.length > 1) pedacos.push(atual)
+  return pedacos
+}
+
+const deCadaRua = new WeakMap<FloorPiece, { readonly grid: number; readonly trechos: readonly Trecho[] }>()
+
+function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
+  const antes = deCadaRua.get(peca)
+  if (antes !== undefined && antes.grid === grid) return antes.trechos
+  const linha = linhaDaRua(peca, grid)
+  const { obra } = peca
+  const partes: readonly { readonly tipo: TipoDaObra | null; readonly pontos: PontoDaRua[] }[] = obra === undefined ? [{ tipo: null, pontos: linha }] : linhaPorTipo(linha, obra.trechos, entrePontos)
+  const pedacos = partes.flatMap(({ tipo, pontos }) => (tipo !== null && !seVe(tipo) ? [] : emPedacos(pontos, CASAS_DO_TRECHO * grid).map((pedaco) => ({ tipo, pontos: pedaco }))))
   const base = floorPieceForPlayer(peca)
-  const trechos = pedacos.map((pontos, i): Trecho => {
+  const trechos = pedacos.map(({ tipo, pontos }, i): Trecho => {
     const amostras = amostrasDosPontos(pontos)
-    return { peca: pecaDosPontos(base, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1)), amostras, caixa: boxOf(amostras) }
+    const nua = pecaDosPontos(base, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1))
+    const comObra: FloorPiece = tipo === null ? nua : { ...nua, obra: { trechos: [[tipo, 0, Math.ceil(medir(pontos))]], ...(obra?.mar === undefined ? {} : { mar: obra.mar }) } }
+    return { peca: comObra, amostras, caixa: boxOf(amostras) }
   })
   deCadaRua.set(peca, { grid, trechos })
   return trechos
@@ -123,12 +141,27 @@ export const trechosConhecidos = (peca: FloorPiece, grid: number, conhece: (p: R
 
 /** A rua que entra no lugar escondido acaba na entrada dele; do outro lado, se sair, é outra rua. */
 export function ruaForaDo(peca: FloorPiece, grid: number, escondido: (p: RegionPoint) => boolean): FloorPiece[] {
-  const pedacos: PontoDaRua[][] = [[]]
+  const pedacos: { de: number; ate: number; readonly pontos: PontoDaRua[] }[] = [{ de: 0, ate: 0, pontos: [] }]
+  let [andado, antes]: [number, PontoDaRua | null] = [0, null]
   for (const p of linhaDaRua(peca, grid)) {
-    if (!escondido(p)) pedacos[pedacos.length - 1].push(p)
-    else if (pedacos[pedacos.length - 1].length > 0) pedacos.push([])
+    if (antes !== null) andado += Math.hypot(p.x - antes.x, p.y - antes.y)
+    antes = p
+    const atual = pedacos[pedacos.length - 1]
+    if (escondido(p)) {
+      if (atual.pontos.length > 0) pedacos.push({ de: 0, ate: 0, pontos: [] })
+      continue
+    }
+    if (atual.pontos.length === 0) atual.de = andado
+    atual.ate = andado
+    atual.pontos.push(p)
   }
-  return pedacos.filter((p) => p.length > 1).map((pontos, i) => pecaDosPontos(peca, pontos, clippedIslandId(`${peca.id}|fora`, i + 1)))
+  const { obra } = peca
+  return pedacos.filter((p) => p.pontos.length > 1).map(({ pontos, de, ate }, i) => {
+    const cortada = pecaDosPontos(peca, pontos, clippedIslandId(`${peca.id}|fora`, i + 1))
+    if (obra === undefined) return cortada
+    const trechos = obra.trechos.flatMap(([tipo, a, b]): TrechoDaObra[] => (Math.min(b, ate) > Math.max(a, de) ? [[tipo, Math.max(a, de) - de, Math.min(b, ate) - de]] : []))
+    return { ...cortada, obra: { ...obra, trechos } }
+  })
 }
 
 /** As peças de `floor` que saíram em `enviadas`: pelo id delas ou por algum trecho. A lembrança guarda a peça, nunca o pedaço. */

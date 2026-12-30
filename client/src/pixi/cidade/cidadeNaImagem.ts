@@ -35,7 +35,7 @@ export async function cidadeDaImagem(map: MapData, quadro: Pick<Rectangle, 'x' |
   }
   const telhados = new Container()
   telhados.scale.set(cidade.grade)
-  telhados.addChild(silhuetaDasCasas(cidade.casas, cidade.muro))
+  telhados.addChild(silhuetaDasCasas(cidade))
   comPortoes(telhados)
   const ruas = new Container()
   ruas.scale.set(cidade.grade)

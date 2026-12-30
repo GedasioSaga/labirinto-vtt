@@ -3,10 +3,10 @@
  * na rua por construção. Puro.
  */
 import type { BairroDoMapa, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
-import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, milesimo, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
-import { BAIRRO, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
+import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, comprimento, curto, medirLinha, milesimo, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
+import { BAIRRO, CASAS_COMUNS, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
 import { andarAteBater, ehDaPraca } from './becos'
-import { cabe, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
+import { cabe, daFrente, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 /** O teto de casas da cena inteira (a meta de desenho e de arquivo é medida com ele). */
 export const TETO_DE_CASAS = 10_000
@@ -22,6 +22,10 @@ const MENORES_DA_PRACA: readonly number[] = [9, 7, 5, 3]
 const ALCANCE_DA_FRENTE = 5
 /** Quanto a frente pode recuar da rua, na ordem em que se tenta. */
 const RECUOS: readonly number[] = [0.2, 0.55, 0.9]
+/** Um armazém a cada tantas casas de cais. */
+const CAIS_POR_ARMAZEM = 24
+/** O armazém sai de um sorteio que as casas da rua não usam. */
+const SORTE_DO_ARMAZEM = 7000
 
 /** Só deixa nascer casa numa parte do bairro (os lotes que voltam a ter casa). */
 export interface ZonaDoGesto {
@@ -41,9 +45,9 @@ type Sorteio = (k: number) => number
 
 /**
  * Sorteia um modelo, alinha pela corda da frente, entorta um pouco; não coube, tenta um menor; nenhum coube, anda meia
- * casa. As ruas largas escolhem primeiro, os becos por último.
+ * casa. As ruas largas escolhem primeiro, os becos por último. `armazem` = só os armazéns da beira do cais, deste modelo para baixo.
  */
-export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGesto | null = null): CasasNovas {
+export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGesto | null = null, armazem = 0): CasasNovas {
   const { aperto, torto, tamanho, becos } = bairro.escolhas
   const { semente } = bairro
   const T = terrenoDoBairro(cena, bairro, cena.casas)
@@ -118,7 +122,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
         s += 0.5
         continue
       }
-      const maior = Math.max(menor, Math.min(teto, Math.floor(q(0) ** puxa * MODELOS.length)))
+      const maior = Math.max(menor, Math.min(teto, Math.floor(q(0) ** puxa * CASAS_COMUNS)))
       const passo = tentarLote(medida, meia, lado, s, A, maior, menor, q)
       s += passo > 0 ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
     }
@@ -156,12 +160,51 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     }
   }
 
+  const vizinhas = cena.casas.filter((c) => c[X] > caixa[0] - PERTO_DA_COR && c[X] < caixa[2] + PERTO_DA_COR && c[Y] > caixa[1] - PERTO_DA_COR && c[Y] < caixa[3] + PERTO_DA_COR)
+  const armazemEm = (rua: RuaDaCena, medida: MedidaDaLinha, s: number, maior: number, q: Sorteio): number => {
+    const passo = tentarLote(medida, rua.largura / 2, 1, s, medida.em(s), maior, CASAS_COMUNS, q)
+    return passo > 0 ? passo : tentarLote(medida, rua.largura / 2, -1, s, medida.em(s), maior, CASAS_COMUNS, q)
+  }
+  const armazens = (rua: RuaDaCena): void => {
+    const { medida } = medidaDaRua(rua)
+    const passos = Math.floor((medida.total - MODELOS[CASAS_COMUNS][0]) * 2) + 1
+    const jaTem = cena.casas.filter((c) => c[BAIRRO] === bairro.id && c[MODELO] >= CASAS_COMUNS).length
+    const quantos = Math.max(medida.total < CAIS_POR_ARMAZEM ? 1 : 2, Math.round(medida.total / CAIS_POR_ARMAZEM)) - jaTem
+    for (let k = 0; k < quantos; k += 1) {
+      const q: Sorteio = (v) => sorte(semente, rua.chave, SORTE_DO_ARMAZEM + k, v)
+      // O primeiro perto de uma ponta do cais, o segundo perto da outra: do meio, um tomava o lugar dos dois.
+      const comeco = k < 2 ? 0 : Math.floor(q(3) * passos)
+      for (let g = 0; g < passos; g += 1) if (armazemEm(rua, medida, (k === 1 ? passos - 1 - g : (comeco + g) % passos) / 2, Math.min(armazem, CASAS_COMUNS + Math.floor(q(0) * 2)), q) > 0) break
+    }
+  }
+  /** Tantos quantos o mestre pediu, contando os de todos os bairros: lado a lado, a partir do meio do cais. */
+  const armazensPedidos = (rua: RuaDaCena, pedidos: number): void => {
+    const faltam = pedidos - [...cena.casas, ...novas].filter((c) => c[MODELO] >= CASAS_COMUNS).length
+    const { medida } = medidaDaRua(rua)
+    const antes = novas.length
+    for (let s = 0; faltam > 0 && s < medida.total - 3;) {
+      const passo = armazemEm(rua, medida, s, CASAS_COMUNS, (v) => sorte(semente, rua.chave, SORTE_DO_ARMAZEM + Math.round(s * 2), v))
+      s += passo > 0 ? passo + 0.3 : 0.5
+    }
+    const [x, y] = medida.em(medida.total / 2)
+    const doMeio = (c: CasaLeve): number => comprimento(c[X] - x, c[Y] - y)
+    novas.push(...novas.splice(antes).sort((a, b) => doMeio(a) - doMeio(b)).slice(0, Math.max(0, faltam)))
+  }
+  if (armazem > 0) {
+    const pedidos = cena.mar?.armazens
+    for (const rua of T.ruas.filter((r) => r.obra?.feitio === 'cais')) {
+      if (pedidos === undefined) armazens(rua)
+      else armazensPedidos(rua, pedidos)
+    }
+    return { casas: pintarSemRepetir(vizinhas, bairro, novas), proximo: n, noTeto: novas.length >= vagas }
+  }
+
   // A praça escolhe as casas primeiro, e das maiores para as menores: é por elas que se lê de longe. Os lados dela são curtos,
   // e a passada comum poria uma casa pequena onde, um passo adiante, cabia uma grande.
   const praca = T.ruas.filter(ehDaPraca)
-  for (const menor of MENORES_DA_PRACA) for (const rua of praca) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1, menor)
-  const ruas = [...T.ruas].sort((a, b) => Number(ehDaPraca(b)) - Number(ehDaPraca(a)) || b.largura - a.largura || a.chave - b.chave)
-  for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELOS.length - 1)
+  for (const menor of MENORES_DA_PRACA) for (const rua of praca) for (const lado of [1, -1]) andarPelaRua(rua, lado, CASAS_COMUNS - 1, menor)
+  const ruas = T.ruas.filter(daFrente).sort((a, b) => Number(ehDaPraca(b)) - Number(ehDaPraca(a)) || b.largura - a.largura || a.chave - b.chave)
+  for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, CASAS_COMUNS - 1)
   // Sem o repasse a fila apertada fica banguela.
   if (aperto >= 0.5) for (const rua of ruas) for (const lado of [1, -1]) andarPelaRua(rua, lado, MODELO_DO_REPASSE)
   if (!becos) segundaFila()
@@ -170,7 +213,20 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     const modelo = MODELOS.findIndex(([w, d]) => w === frente && d === fundo)
     if (modelo >= 0 && novas.length < vagas && cabe(T, x, y, giro, modelo)) por(x, y, giro, modelo)
   }
-  return { casas: pintarSemRepetir(cena.casas.filter((c) => c[X] > caixa[0] - PERTO_DA_COR && c[X] < caixa[2] + PERTO_DA_COR && c[Y] > caixa[1] - PERTO_DA_COR && c[Y] < caixa[3] + PERTO_DA_COR), bairro, novas), proximo: n, noTeto: novas.length >= vagas }
+  return { casas: pintarSemRepetir(vizinhas, bairro, novas), proximo: n, noTeto: novas.length >= vagas }
+}
+
+/**
+ * Os armazéns do bairro que toca um cais. Escolhem o lote antes dos becos e das casas: pedem 12 casas de frente, e num cais já
+ * cheio de casinhas não cabia nenhum. Sem cais por perto, nada.
+ */
+export function comArmazens(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGesto | null = null): CasasNovas {
+  const caixa = caixaDosPontos(bairro.contorno)
+  const nada: CasasNovas = { casas: [], proximo: cena.proximo, noTeto: false }
+  if (cena.mar === undefined || !cena.ruas.some((r) => r.obra?.feitio === 'cais' && caixasSeTocam(caixaDosPontos(r.linha, r.largura), caixa))) return nada
+  const r = encher(cena, bairro, zona, CASAS_COMUNS + 1)
+  // Um comprido que tomou o cais sozinho cede a vez a dois dos menores.
+  return r.casas.length === 1 ? encher(cena, bairro, zona, CASAS_COMUNS) : r
 }
 
 /** Mais longe que isto do bairro, em casas, telhado nenhum é vizinho de um dele: a metade dos dois maiores e as 2 de vão. */

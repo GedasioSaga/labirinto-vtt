@@ -10,13 +10,14 @@ import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type Re
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade } from '../../types/mapa/cidade'
+import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
 import { gestoDeMentira, terrenoDeMentira } from './bairroDeMentira'
 import { mandarAoFio, ouvirOFio } from './fioDaConta'
-import { erguer, pararAObra } from './obra'
+import { acertarACara, erguer, pararAObra, useObraDaCidade } from './obra'
 import { ONDA_DO_GESTO_MS, marcarOnda } from './onda'
 
 interface Pedido {
@@ -74,9 +75,15 @@ export function aquecerAConta(): Promise<MapData> | null {
   return pronto
 }
 
+/** O primeiro bairro do mapa nasce com o estilo que está no cartão. */
+function comOEstiloDoCartao(map: MapData, gesto: GestoPedido): GestoPedido {
+  const { estilo } = useObraDaCidade.getState().escolhas
+  return gesto.tipo === 'contornar' && map.cidade === undefined && estilo !== undefined ? { ...gesto, estilo } : gesto
+}
+
 function mandar(pedido: Pedido): void {
   const { map } = useMapStore.getState()
-  const gesto = gestoNoMapa(map, pedido.gesto)
+  const gesto = gestoNoMapa(map, comOEstiloDoCartao(map, pedido.gesto))
   if (gesto === null) {
     acabar(pedido)
     andar()
@@ -168,7 +175,7 @@ function contarAPraca(ligou: boolean, { sairam, avisos }: RespostaDaCidade): str
 }
 
 /** O que a rua fez com as casas. */
-function contarNaRua({ nasceram, sairam }: RespostaDaCidade): string {
+function contarNaRua({ nasceram, sairam }: Pick<RespostaDaCidade, 'nasceram' | 'sairam'>): string {
   if (sairam === 0) return nasceram === 0 ? 'Feito. Nenhuma casa mudou.' : `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
   const abriram = `${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço`
   return nasceram === 0 ? `${abriram}. O resto ficou no lugar.` : `${abriram} e ${nasceram.toLocaleString('pt-BR')} ${nasceram === 1 ? 'nasceu' : 'nasceram'} na beira. O resto ficou no lugar.`
@@ -190,6 +197,13 @@ function contarApagadas(nCasas: number, nMuralhas: number, sairam: number): stri
   return nCasas === 0 ? `${muros}.` : `${muros}, e mais ${casas(nCasas)}.`
 }
 
+/** Só o vento muda as pás, e isso se vê no mapa. */
+function contarOsMoinhos({ sairam, nasceram, cidade }: RespostaDaCidade): string {
+  if (sairam + nasceram === 0) return ''
+  const n = cidade?.moinhos?.lugares.length ?? 0
+  return `${n === 0 ? 'Nenhum moinho' : n === 1 ? '1 moinho' : `${n} moinhos`} de pé. ${contarNaRua({ sairam, nasceram })}`
+}
+
 function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQueSairam: number): string {
   const { nasceram, sairam, patios, patiosDeAntes = 0, semCampo, igual } = resposta
   if (igual) return ''
@@ -201,13 +215,17 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'apagarBairro': return abertasQueSairam === 0 ? 'Bairro apagado.' : `Bairro apagado, com ${abertasQueSairam === 1 ? 'uma casa aberta' : `${abertasQueSairam} casas abertas`}. Ctrl+Z traz tudo de volta.`
     case 'puxarRua':
     case 'ruasMudaram':
-    case 'mudarRua': return contarNaRua(resposta)
+    case 'mudarRua': return resposta.nasceram + resposta.sairam === 0 && gesto.tipo === 'mudarRua' && gesto.travessia !== undefined ? 'Travessia trocada. Nenhuma casa mudou.' : contarNaRua(resposta)
+    // O aviso do gesto já diz como ficou.
+    case 'mudarLigacao': return ''
     case 'apagarRua': return 'Rua apagada.'
     case 'puxarMuralha':
     case 'muralhaEmVolta': return contarNaMuralha(resposta, 'Muralha com')
     case 'mudarMuralha': return contarNaMuralha(resposta, 'A muralha ficou com')
     case 'apagarMuralha': return contarApagadas(0, 1, sairam)
     case 'escolhas': return semCampo === true ? SEM_CAMPO : gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
+    case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
+    case 'mudarMoinhos': return contarOsMoinhos(resposta)
     case 'paleta':
     case 'arredoresMudaram': return ''
   }
@@ -221,6 +239,8 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam:
     if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
     if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha') escolher(null)
   }
+  // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
+  if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()
   const texto = textoDoGesto(gesto, resposta, abertasQueSairam)
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
   if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
@@ -254,8 +274,17 @@ export function fazerNaCidade(gesto: GestoPedido, como: ComoFazer = {}): void {
 }
 
 /** Ergue a cidade depois do último gesto pedido: no meio dele, as casas dos dois nasceriam com o mesmo número. */
-export function erguerACidade(botao: BotaoDaCidade, trocar = false): void {
-  depois.push(() => erguer(botao, trocar))
+export function erguerACidade(botao: BotaoDaCidade, trocar = false, daMesma?: number): void {
+  depois.push(() => erguer(botao, trocar, daMesma))
+  andar()
+}
+
+/** O botão da cidade branca e azul deste tipo: as escolhas dela vão para o cartão, e ela nasce com elas. */
+export function erguerABranca(tipo: TipoDaCidade): void {
+  depois.push(() => {
+    useObraDaCidade.getState().usarABranca(tipo)
+    erguer('pronta', false)
+  })
   andar()
 }
 

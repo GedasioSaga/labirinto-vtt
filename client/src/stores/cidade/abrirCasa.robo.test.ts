@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { cantosNoMundo } from '../../regras/cidade/abrirCasa'
 import { mapaDaCidadeGrande } from '../../regras/cidade/cidadeGrande.testkit'
-import { BAIRRO, COR, GIRO, MODELO, MODELOS, N, telhaDaTinta, tintaDaCasa } from '../../regras/cidade/modelos'
+import { BAIRRO, CASAS_COMUNS, COR, GIRO, MODELO, MODELOS, N, telhaDaTinta, tintaDaCasa } from '../../regras/cidade/modelos'
 import type { CasaLeve } from '../../types/mapa/cidade'
 import { useMapStore } from '../mapStore'
 
@@ -18,8 +18,8 @@ const agora = () => useMapStore.getState()
 
 /** Uma de cada modelo por vez, até ter as 200: todo modelo entra, em muitos giros. */
 function escolher(casas: readonly CasaLeve[]): CasaLeve[] {
-  const porModelo = MODELOS.map((_, m) => casas.filter((c) => c[MODELO] === m))
-  return Array.from({ length: casas.length }, (_, i) => porModelo[i % MODELOS.length][Math.floor(i / MODELOS.length)]).filter((c) => c !== undefined).slice(0, QUANTAS)
+  const porModelo = MODELOS.slice(0, CASAS_COMUNS).map((_, m) => casas.filter((c) => c[MODELO] === m))
+  return Array.from({ length: casas.length }, (_, i) => porModelo[i % CASAS_COMUNS][Math.floor(i / CASAS_COMUNS)]).filter((c) => c !== undefined).slice(0, QUANTAS)
 }
 
 /** Os modelos que têm espaço para mais de um cômodo; os outros são quarto, cozinha e mesa num só. */
@@ -35,7 +35,7 @@ describe('abrir uma casa da cidade', () => {
 
   it('200 casas, 12 modelos, vários giros: todas abrem no mesmo canto, em até 1 s, e o Ctrl+Z devolve o telhado', async () => {
     expect(escolhidas.length).toBe(QUANTAS)
-    expect(new Set(escolhidas.map((c) => c[MODELO])).size).toBe(MODELOS.length)
+    expect(new Set(escolhidas.map((c) => c[MODELO])).size).toBe(CASAS_COMUNS)
     expect(new Set(escolhidas.map((c) => Math.round(c[GIRO] * 10))).size).toBeGreaterThan(20)
     const tempos: number[] = []
     /** As casas grandes que abriram num cômodo só. */

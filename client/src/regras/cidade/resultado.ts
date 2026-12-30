@@ -1,5 +1,6 @@
 /** O que um gesto da cidade devolve, seja ele do bairro (`gestos.ts`) ou da rua (`gestosDaRua.ts`). */
 import type { FloorPiece } from '../../types/map'
+import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { Caixa } from './contas'
 import { TETO_DE_CASAS } from './encher'
 import type { CenaDaCidade } from './terreno'
@@ -10,6 +11,8 @@ export interface ResultadoDoGesto {
   readonly ruasNovas: readonly FloorPiece[]
   /** Os Caminhos do mestre que o gesto pôs ou mudou. */
   readonly ruasTrocadas: readonly FloorPiece[]
+  /** O que mudou na água de um Caminho que já estava lá, pelo id: a mesma peça, com outra obra. `null` = voltou a ser chão inteiro. */
+  readonly obras?: readonly (readonly [id: string, obra: ObraDaRua | null])[]
   /** Os que saem do chão. */
   readonly ruasQueSaem: readonly string[]
   readonly nasceram: number

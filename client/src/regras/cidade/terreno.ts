@@ -3,11 +3,16 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
+import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import type { EstiloBranco, MoinhosDaCidade } from '../../types/mapa/estiloDaCidade'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
   type Caixa, type Cantos, type Malha, type Ponto,
 } from './contas'
+import type { MarEmCasas } from './mar/aneisDoMar'
+import { aguaEm, molhaACasa, type CampoDoMar } from './mar/campo'
+import { campoDaCena } from './mar/campoDaCena'
 import { MODELOS, TORRE, X, Y, cantosDaCasa } from './modelos'
 
 /** Uma rua ou beco, já com a curva amostrada, em casas da grade da cidade. */
@@ -23,7 +28,22 @@ export interface RuaDaCena {
   readonly intacta: boolean
   /** Beco intacto: o único que se refaz com o bairro. */
   readonly beco: boolean
+  /** Onde ela é ponte, píer ou cais. Ausente = chão inteiro. */
+  readonly obra?: ObraDaRua
 }
+
+/** O mar do térreo, na medida da cidade, com o tamanho do mapa. */
+export interface MarDaCena extends MarEmCasas {
+  readonly largura: number
+  readonly altura: number
+  /** Quantos armazéns o mestre pediu. Ausente = o tamanho do cais decide. */
+  readonly armazens?: number
+  /** O que enfeita o porto e a beira (`mar/porto.ts`). Ausente = o mar não é de uma cidade, e nada nasce nele. */
+  readonly enfeites?: Omit<MarDaCidade, 'agua'>
+}
+
+/** Casa dá a frente para esta rua? Para o píer, o quebra-mar e as pedras do penhasco, não. */
+export const daFrente = ({ obra }: Pick<RuaDaCena, 'obra'>): boolean => obra?.feitio === undefined || obra.feitio === 'cais'
 
 /** O que não é rua nem casa e não pode ficar debaixo de uma: parede, trilho, sala, água, abismo, objeto, ficha. */
 export interface Barrado {
@@ -74,12 +94,21 @@ export interface CenaDaCidade {
   readonly casas: readonly CasaLeve[]
   readonly ruas: readonly RuaDaCena[]
   readonly barrado: Barrado
+  /** Ausente = mapa sem mar com terra (`Agua.ilhas`); a água comum está em `barrado`. */
+  readonly mar?: MarDaCena
   readonly muralhas?: readonly MuralhaDoMapa[]
   /** Os portões que estão no mapa: a parede que o mestre apagou não vem. */
   readonly portas?: readonly ParedeDoPortao[]
+  /** Ausente = as casas de telha. Só o quintal e o pintor o leem. */
+  readonly estilo?: EstiloBranco
+  /** Ausente = nenhum. Eles seguram casa e quintal, como a muralha. */
+  readonly moinhos?: MoinhosDaCidade
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }
+
+/** O chão que o moinho de tamanho 1 toma em volta da torre, em casas. */
+export const RAIO_DO_MOINHO = 7
 
 /** Da pedra ao telhado, em casas. A torre passa do muro em até 1,05 e também cabe. */
 export const FOLGA_DO_MURO = 1.1
@@ -90,12 +119,17 @@ const EM_VOLTA_DA_TORRE = 0.4
 /** A linha da muralha; a fechada repete a primeira quina no fim. */
 export const linhaDaMuralha = ({ p, fechada }: Pick<MuralhaDoMapa, 'p' | 'fechada'>): readonly Ponto[] => (fechada ? [...p, p[0]] : p)
 
-/** O que barra, mais o muro com esta folga. */
-const comOMuro = ({ barrado, muralhas = [] }: Pick<CenaDaCidade, 'barrado' | 'muralhas'>, folga: number): Barrado =>
-  muralhas.length === 0 ? barrado : { ...barrado, linhas: [...barrado.linhas, ...muralhas.map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 + folga }))] }
+type OQueBarra = Pick<CenaDaCidade, 'barrado' | 'muralhas' | 'moinhos'>
+
+/** O que barra, mais o muro com esta folga e os moinhos. */
+function comOMuro({ barrado, muralhas = [], moinhos }: OQueBarra, folga: number): Barrado {
+  if (muralhas.length === 0 && moinhos === undefined) return barrado
+  const doMoinho = (moinhos?.lugares ?? []).map(([, x, y, tam]) => ({ p: [[x, y]] as const, r: RAIO_DO_MOINHO * tam })) // as const: o ponto como tupla
+  return { ...barrado, linhas: [...barrado.linhas, ...muralhas.map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 + folga })), ...doMoinho] }
+}
 
 /** O que barra o quintal e o campo: o muro com folga menor, e as torres dele. */
-export function barradoDoQuintal(cena: Pick<CenaDaCidade, 'barrado' | 'muralhas'>): Barrado {
+export function barradoDoQuintal(cena: OQueBarra): Barrado {
   const { muralhas = [] } = cena
   const comMuro = comOMuro(cena, FOLGA_DO_MURO_NO_QUINTAL)
   const torres = muralhas.flatMap((m) => m.pecas.filter(([tipo]) => tipo === TORRE).map(([, x, y, , lado]) => ({ p: [[x, y]] as const, r: lado / 2 + EM_VOLTA_DA_TORRE }))) // as const: o ponto como tupla
@@ -127,6 +161,19 @@ export interface Terreno {
   readonly trechos: Blocos<TrechoDeRua>
   readonly barras: Blocos<TrechoDeRua>
   readonly lotes: Blocos<{ readonly P: Cantos; readonly folga: number }>
+  readonly campo: CampoDoMar | null
+}
+
+/** Canto de casa mais perto da água que isto não serve, mesmo no calçamento do cais. */
+const CANTO_NA_AGUA = -0.6
+
+/** Risca na malha onde a água, a areia ou a borda do penhasco não deixam nada nascer. */
+export function riscarAAgua(M: Malha, campo: CampoDoMar | null): void {
+  if (campo === null) return
+  const por = riscar(M, BARRADO)
+  for (let j = 0; j < M.A; j += 1) {
+    for (let i = 0; i < M.L; i += 1) if (M.m[j * M.L + i] !== FORA && molhaACasa(campo, M.x0 + (i + 0.5) / 2, M.y0 + (j + 0.5) / 2)) por(j * M.L + i)
+  }
 }
 
 /** Escreve o código na malha, sem sair do contorno do bairro. */
@@ -163,10 +210,12 @@ export function terrenoDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, casas:
   const caixa = caixaDosPontos(bairro.contorno, 2)
   const M = novaMalha(caixa)
   varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
+  const campo = campoDaCena(cena)
+  riscarAAgua(M, campo)
   const barras = riscarOBarrado(M, comOMuro(cena, FOLGA_DO_MURO), bairro, true)
   const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa))
   for (const r of ruas) varrerLinha(M, r.linha, r.largura / 2, riscar(M, RUA))
-  const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16) }
+  const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16), campo }
   for (const [x, y, giro, w, d] of bairro.vazios) {
     const P = cantosDoRetangulo(x, y, giro, w, d)
     T.lotes.por(caixaDosPontos(P), { P, folga: 0 })
@@ -194,7 +243,7 @@ export function cabe(T: Terreno, x: number, y: number, giro: number, modelo: num
       if (naMalha(T.M, mistura(px, x, 0.12), mistura(py, y, 0.12)) !== LIVRE) return false
     }
   }
-  for (const [px, py] of P) if (!dentroDoContorno(T.bairro.contorno, px, py)) return false
+  for (const [px, py] of P) if (!dentroDoContorno(T.bairro.contorno, px, py) || (T.campo !== null && aguaEm(T.campo, px, py) > CANTO_NA_AGUA)) return false
   const caixa = caixaDosPontos(P, 0.2)
   for (const o of T.lotes.perto(caixa)) if (retangulosSeTocam(P, o.P, o.folga)) return false
   for (const s of T.trechos.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + folgaDaRua) return false

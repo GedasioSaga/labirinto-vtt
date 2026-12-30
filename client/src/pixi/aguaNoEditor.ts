@@ -5,7 +5,7 @@ import { useFerramentaDaAgua, type FormaDaAgua } from '../stores/ferramentaDaAgu
 import { mapaDoPiso } from '../lib/pisos'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
-import { areiaMovida, CAMADA_DA_AGUA } from '../lib/terrenoNaSelecao'
+import { areiaMovida, CAMADA_DA_AGUA, ehOMarDaCidade } from '../lib/terrenoNaSelecao'
 import { bancosComPincel, bancosMovidos } from '../lib/agua/bancos'
 import { ehCorProntaDaAgua, larguraDoRio, pontosMinimos, PONTOS_MAX } from '../lib/agua/dados'
 import { curvaDaAgua, curvaGuardada, curvaPelosPontos, decimarTraco, AMOSTRA_DA_CURVA } from '../lib/agua/forma'
@@ -110,7 +110,7 @@ export interface GestoDaAgua {
 }
 
 /** A areia de uma água, a da beira e a pintada: só o que ela tem. */
-type AreiaDaAgua = Pick<Agua, 'areia' | 'bancos'>
+type AreiaDaAgua = Pick<Agua, 'areia' | 'bancos' | 'ilhas'>
 
 /** O gesto do botão apertado. */
 type Gesto =
@@ -218,12 +218,13 @@ function pincelDa(agua: Agua): 'agua' | 'areia' | null {
   return null
 }
 
-const areiaDa = (agua: Agua): AreiaDaAgua => ({ ...(agua.areia === undefined ? {} : { areia: agua.areia }), ...(agua.bancos === undefined ? {} : { bancos: agua.bancos }) })
+const areiaDa = (agua: Agua): AreiaDaAgua => ({ ...(agua.areia === undefined ? {} : { areia: agua.areia }), ...(agua.bancos === undefined ? {} : { bancos: agua.bancos }), ...(agua.ilhas === undefined ? {} : { ilhas: agua.ilhas }) })
 
 /** A areia deslocada, sempre a partir da do começo (o arrasto não acumula erro). */
-const areiaAndando = ({ areia, bancos }: AreiaDaAgua, dx: number, dy: number): AreiaDaAgua => ({
+const areiaAndando = ({ areia, bancos, ilhas }: AreiaDaAgua, dx: number, dy: number): AreiaDaAgua => ({
   ...(areia === undefined ? {} : { areia: areiaMovida(areia, dx, dy) }),
   ...(bancos === undefined ? {} : { bancos: bancosMovidos(bancos, dx, dy) }),
+  ...(ilhas === undefined ? {} : { ilhas: bancosMovidos(ilhas, dx, dy) }),
 })
 
 export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: string) => void; areiaAoVivo?: AreiaAoVivo }): GestoDaAgua {
@@ -381,6 +382,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       return true
     }
     if (aguaOuAreiaNoPonto([agua], grid(), p.x, p.y) !== null) {
+      if (ehOMarDaCidade(useMapStore.getState().map, agua.id)) {
+        dep.avisar('O mar da cidade fica no lugar: as casas e as ruas estão nele.')
+        gesto = { tipo: 'feito' }
+        return true
+      }
       gesto = { tipo: 'mover', id: agua.id, base: agua.pontos, antes: agua.pontos, areia: areiaDa(agua), marcadas, de: { x: p.x, y: p.y }, chave, mexeu: false }
       return true
     }

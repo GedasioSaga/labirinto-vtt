@@ -1,0 +1,142 @@
+/**
+ * O ESTILO BRANCO E AZUL (P46): as escolhas dele com os padrões do protótipo aprovado, a leitura tolerante do arquivo e a VESTE de
+ * cada casa: telhado reto, cúpula, cone, abóbada ou armazém, a altura e o que há no terraço. A veste sai só do lugar da casa e das
+ * escolhas: trocar de estilo não mexe em nenhum lote. Pura.
+ */
+import type { CasaLeve } from '../../types/mapa/cidade'
+import type { CorDoDetalhe, EscolhasDosMoinhos, EstiloBranco, MoinhoDaCidade, MoinhosDaCidade, ParedeBranca, PierDoEstilo, TintasDoEstilo } from '../../types/mapa/estiloDaCidade'
+import { isRecord } from '../../lib/fio/validar'
+import { limitarNaFaixa, type Faixa } from '../faixa'
+import { entre, sorte } from './contas'
+import { ruido } from './mar/curvas'
+import { CASAS_COMUNS, MODELO, MODELOS, X, Y } from './modelos'
+
+export type Cor = readonly [r: number, g: number, b: number]
+type Opcao<T> = { readonly id: T; readonly nome: string }
+
+export const ESTILOS: readonly Opcao<'telhas' | 'branca'>[] = [{ id: 'telhas', nome: 'Telhas' }, { id: 'branca', nome: 'Branca e azul' }]
+export const PAREDES: readonly (Opcao<ParedeBranca> & { readonly rgb: Cor })[] = [
+  { id: 'branca', nome: 'Branca', rgb: [237, 232, 221] }, { id: 'creme', nome: 'Creme', rgb: [236, 222, 192] }, { id: 'areia', nome: 'Areia', rgb: [224, 199, 158] },
+]
+export const CORES_DO_DETALHE: readonly (Opcao<'azul' | 'agua' | 'terracota'> & { readonly cor: `#${string}` })[] = [
+  { id: 'azul', nome: 'Azul', cor: '#4270b0' }, { id: 'agua', nome: 'Verde-água', cor: '#3f9a94' }, { id: 'terracota', nome: 'Terracota', cor: '#b8613f' },
+]
+export const PIERES_DO_ESTILO: readonly Opcao<PierDoEstilo>[] = [{ id: 'pedra', nome: 'Pedra clara' }, { id: 'madeira', nome: 'Madeira' }]
+
+export const ESTILO_DE_FABRICA: EstiloBranco = { parede: 'branca', cor: 'azul', cupulas: 0.35, cones: 0.35, abobadas: 0.35, terracos: 0.5, flores: 0.5, palmeiras: 0.5, sino: true, pier: 'pedra' }
+
+export const QUANTOS_MOINHOS: Faixa = { minimo: 0, maximo: 12, padrao: 0 }
+export const TAMANHO_DO_MOINHO = { minimo: 0.4, maximo: 1.6, padrao: 1 }
+export const VENTO_DE_FABRICA = 0.4
+export const MOINHOS_DE_FABRICA: EscolhasDosMoinhos = { quantos: QUANTOS_MOINHOS.padrao, tamanho: TAMANHO_DO_MOINHO.padrao, vento: VENTO_DE_FABRICA }
+
+const daLista = <T>(lista: readonly Opcao<T>[], v: unknown, padrao: T): T => lista.find((o) => o.id === v)?.id ?? padrao
+const fracao = (v: unknown, padrao: number): number => (typeof v === 'number' && Number.isFinite(v) ? entre(v, 0, 1) : padrao)
+
+const HEX = /^#[0-9a-f]{6}$/i
+const ehHex = (v: unknown): v is `#${string}` => typeof v === 'string' && HEX.test(v)
+/** Um dos três prontos, um `#rrggbb` ou, para o que não se entende, o azul. */
+const lerCor = (v: unknown): CorDoDetalhe => (ehHex(v) ? v : daLista<CorDoDetalhe>(CORES_DO_DETALHE, v, 'azul'))
+
+export const lerTintas = (v: unknown): TintasDoEstilo | undefined =>
+  isRecord(v) ? { parede: daLista(PAREDES, v.parede, 'branca'), cor: lerCor(v.cor), pier: daLista(PIERES_DO_ESTILO, v.pier, 'pedra') } : undefined
+
+export function lerEstilo(v: unknown): EstiloBranco | undefined {
+  const tintas = lerTintas(v)
+  if (tintas === undefined || !isRecord(v)) return undefined
+  const f = ESTILO_DE_FABRICA
+  return {
+    ...tintas, cupulas: fracao(v.cupulas, f.cupulas), cones: fracao(v.cones, f.cones), abobadas: fracao(v.abobadas, f.abobadas), terracos: fracao(v.terracos, f.terracos),
+    flores: fracao(v.flores, f.flores), palmeiras: fracao(v.palmeiras, f.palmeiras), sino: v.sino !== false,
+  }
+}
+
+const tamanhoLido = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? entre(v, TAMANHO_DO_MOINHO.minimo, TAMANHO_DO_MOINHO.maximo) : TAMANHO_DO_MOINHO.padrao)
+/** Menor que isto deixa de parecer moinho: é até onde ele encolhe para caber. */
+export const MENOR_MOINHO = 0.35
+
+export function lerEscolhasDosMoinhos(v: unknown): EscolhasDosMoinhos | undefined {
+  if (!isRecord(v)) return undefined
+  return { quantos: typeof v.quantos === 'number' ? limitarNaFaixa(v.quantos, QUANTOS_MOINHOS) : QUANTOS_MOINHOS.padrao, tamanho: tamanhoLido(v.tamanho), vento: fracao(v.vento, VENTO_DE_FABRICA) }
+}
+
+/** Sem nenhum de pé, a cidade fica sem o campo. */
+export function lerMoinhos(v: unknown): MoinhosDaCidade | undefined {
+  if (!isRecord(v) || !Array.isArray(v.lugares)) return undefined
+  const lidos: readonly unknown[] = v.lugares
+  const vistos = new Set<number>()
+  const lugares = lidos.flatMap((m): MoinhoDaCidade[] => {
+    if (!Array.isArray(m) || m.length !== 4) return []
+    const [id, x, y, tam]: unknown[] = m
+    if (typeof id !== 'number' || !Number.isInteger(id) || id < 0 || vistos.has(id)) return []
+    if (typeof x !== 'number' || typeof y !== 'number' || typeof tam !== 'number' || ![x, y, tam].every(Number.isFinite)) return []
+    vistos.add(id)
+    return [[id, x, y, entre(tam, MENOR_MOINHO, TAMANHO_DO_MOINHO.maximo)]]
+  }).slice(0, QUANTOS_MOINHOS.maximo)
+  return lugares.length === 0 ? undefined : { vento: fracao(v.vento, VENTO_DE_FABRICA), tamanho: tamanhoLido(v.tamanho), lugares }
+}
+
+/** Onde as pás deste moinho partem, em radianos: as de cada um param num jeito diferente. */
+export const giroDoMoinho = (x: number, y: number): number => sorte(121, Math.round(x), Math.round(y), 0) * 1.5
+
+const emNumeros = (hex: string): Cor => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]
+
+/** A cor dos detalhes em `#rrggbb`. */
+export const corDoDetalhe = (cor: CorDoDetalhe): string => CORES_DO_DETALHE.find((c) => c.id === cor)?.cor ?? cor
+
+/** As duas cores do estilo, prontas para o pintor. */
+export const tintasEmNumeros = ({ parede, cor }: Pick<TintasDoEstilo, 'parede' | 'cor'>): { readonly parede: Cor; readonly tinta: Cor } => (
+  { parede: (PAREDES.find((p) => p.id === parede) ?? PAREDES[0]).rgb, tinta: emNumeros(corDoDetalhe(cor)) }
+)
+
+/** O que a mesa recebe do estilo, sem o resto das escolhas. */
+export const soAsTintas = ({ parede, cor, pier }: TintasDoEstilo): TintasDoEstilo => ({ parede, cor, pier })
+
+export type FormaDaVeste = 'reto' | 'cupula' | 'cone' | 'abobada' | 'armazem'
+const FORMAS: readonly FormaDaVeste[] = ['reto', 'cupula', 'cone', 'abobada', 'armazem']
+
+export interface VesteDaCasa {
+  readonly forma: FormaDaVeste
+  /** Em casas. */
+  readonly alto: number
+  /** Semeia o que há em cima. */
+  readonly h: number
+  readonly terraco: boolean
+  /** A faixa pintada em volta da beirada. */
+  readonly faixa: boolean
+}
+
+/** O sorteio da casa branca: `k` de 0 a 4. */
+const sorteDaVeste = (x: number, y: number, k: number): number => sorte(131, Math.round(x * 8), Math.round(y * 8), k)
+
+/** A tinta das casas de telha vai até 29: daqui em diante ela diz a forma da casa branca. */
+const PRIMEIRA_BRANCA = 100
+const [COM_TERRACO, COM_FAIXA] = [FORMAS.length, FORMAS.length * 2]
+
+/** A tinta que se vê da casa branca: a forma, o terraço e a faixa, e nada das escolhas. É ela que vai no telhado que a jogadora conhece. */
+export function tintaBranca(estilo: EstiloBranco, casa: CasaLeve): number {
+  const [x, y, modelo] = [casa[X], casa[Y], casa[MODELO]]
+  const [w, d] = MODELOS[modelo]
+  const quadrada = Math.abs(w - d) <= 2
+  const h = sorteDaVeste(x, y, 0)
+  const cupula = estilo.cupulas * (quadrada ? 0.34 : 0.1)
+  const cone = quadrada && Math.min(w, d) >= 5 ? estilo.cones * 0.36 : 0
+  const forma: FormaDaVeste = modelo >= CASAS_COMUNS ? 'armazem' : h < cupula ? 'cupula' : h < cupula + cone ? 'cone' : h < cupula + cone + estilo.abobadas * 0.36 ? 'abobada' : 'reto'
+  const terraco = forma === 'reto' && sorteDaVeste(x, y, 3) < estilo.terracos * 1.1
+  return PRIMEIRA_BRANCA + FORMAS.indexOf(forma) + (terraco ? COM_TERRACO : 0) + (sorteDaVeste(x, y, 4) < 0.4 ? COM_FAIXA : 0)
+}
+
+export const ehTintaBranca = (tinta: number): boolean => tinta >= PRIMEIRA_BRANCA
+
+/** A veste da casa neste lugar, com esta tinta. A encosta sobe e desce em ondas largas: a fileira de cima passa por cima da de baixo. */
+export function vesteDaTinta(tinta: number, x: number, y: number): VesteDaCasa {
+  const v = tinta - PRIMEIRA_BRANCA
+  const forma = FORMAS[v % FORMAS.length] ?? 'reto'
+  const alto = 1.15 + (ruido(x * 0.045, y * 0.045) + 0.5) * 1.5 + sorteDaVeste(x, y, 1) * 0.55 + (forma === 'cone' ? 0.8 : forma === 'armazem' ? 0.3 : 0)
+  return { forma, alto: Math.round(alto * 100) / 100, h: Math.floor(sorteDaVeste(x, y, 2) * 1e6), terraco: v % COM_FAIXA >= COM_TERRACO, faixa: v >= COM_FAIXA }
+}
+
+/** O anexo baixo que enche o vão entre as casas. `jeito` é o número que ele já traz do quintal. */
+export const vesteDoAnexo = (jeito: number): VesteDaCasa => (
+  { forma: jeito % 7 === 0 ? 'abobada' : 'reto', alto: 0.55 + (jeito % 10) / 22, h: jeito * 7919, terraco: jeito % 5 === 1, faixa: jeito % 4 === 0 }
+)

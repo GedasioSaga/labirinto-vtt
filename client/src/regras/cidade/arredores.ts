@@ -31,7 +31,7 @@ function oQueHa(map: MapData): ReadonlyMap<unknown, Caixa> {
   }
   // A rua tem o gesto dela (`gestosDaRua.ts`).
   for (const peca of map.floor) {
-    if (pisoDe(peca) !== 0 || serveDeRua(peca)) continue
+    if (pisoDe(peca) !== 0 || serveDeRua(peca) || peca.obra !== undefined) continue
     const b = pieceBounds(peca)
     coisas.set(peca, [b.minX / grade, b.minY / grade, b.maxX / grade, b.maxY / grade])
   }

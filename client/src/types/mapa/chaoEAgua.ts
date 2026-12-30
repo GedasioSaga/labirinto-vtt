@@ -2,6 +2,7 @@
 
 import type { MatoDaBeira } from './bordas'
 import type { NaCamada, PlayerSecret } from './camadas'
+import type { ObraDaRua } from './cidadeDoMar'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
 
@@ -112,6 +113,8 @@ export interface FloorPiece extends NoPiso, NaCamada {
   sobreAPintura?: number
   /** Posta em cima do piso da caverna, que não a cobre. Ausente = ele a cobre onde passa. */
   naCaverna?: true
+  /** A rua da cidade que passa pela água, ou que é cais, píer ou quebra-mar (P46): onde ela é obra, e não chão. Ausente = chão inteiro. */
+  obra?: ObraDaRua
   /** O mato na beira só desta trilha. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
 }
@@ -132,13 +135,17 @@ export interface RecorteDaAgua {
   celula: number
   /** Lago e mar: as células conhecidas com água ("col,lin"). */
   celulas?: string[]
+  /** O mar com terra (`Agua.ilhas`), no lugar das `celulas`: linha, primeira e última coluna de cada faixa (`lib/agua/celulasDoRecorte.ts`). */
+  faixas?: number[]
   /** Lago e mar: os trechos da margem que ele conhece (x, y, x, y...), com a água à esquerda de quem anda neles. */
   margens?: number[][]
+  /** O mar com terra (`Agua.ilhas`): as praias dele são só as pintadas; a beira não ganha areia sozinha. */
+  semPraia?: true
   /**
    * Lago e mar com areia pintada (`Agua.bancos`): o pedaço dela que ele conhece, como o da água. As células com areia e
    * os trechos da borda da areia, com ela do lado em que a água fica nas `margens`.
    */
-  areia?: { celulas: string[]; margens: number[][] }
+  areia?: { celulas?: string[]; faixas?: number[]; margens: number[][] }
   /** Rio: os trechos do traço perto do que ele conhece (x, y, x, y...) e a distância, ao longo do rio, do primeiro ponto. */
   trechos?: { s0: number; pontos: number[] }[]
   /**
@@ -251,6 +258,12 @@ export interface Agua extends PlayerSecret, NoPiso {
    * cruza outro. A água de verdade é o contorno menos esta areia. Pede o formato 22 do mapa. Ausente = nenhuma.
    */
   bancos?: number[][]
+  /**
+   * TERRA NO MAR (P46): as ilhas e a costa, em anéis como os de `bancos` ([x, y, x, y...] em px de mundo, a terra do lado de
+   * dentro do de fora, e o anel dentro de outro é lagoa). Aqui aparece o chão do mapa; a areia de `bancos` pinta a praia por
+   * cima. A água de verdade é o contorno, menos a terra, menos a areia. Pode passar do contorno. Só no mar; pede o formato 48.
+   */
+  ilhas?: number[][]
   /** Lago e mar: o contorno liga os pontos por linhas retas (retângulo, ponto a ponto). Ausente = curva suave. */
   reto?: true
   /**
