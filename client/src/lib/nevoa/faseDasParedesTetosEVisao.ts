@@ -45,7 +45,6 @@ import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMap
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
 import { pisoDe } from '../pisoDaEntidade'
-import { olhosDentroDe, tetosDosMonumentos } from './tetosDosMonumentos'
 import { comOOlho } from '../../regras/relevo/altura'
 
 const SEM_OBSTACULOS: Segment[] = []
