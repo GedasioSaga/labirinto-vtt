@@ -42,6 +42,8 @@ export function faseDosComodos(ctx: {
   map: MapData
   olhoDeCima: boolean
   openSamples: ReturnType<typeof faseDasParedesTetosEVisao>['openSamples']
+  noAr: ReturnType<typeof faseDasCamadasEDosOlhos>['noAr']
+  olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekRings: ReturnType<typeof faseDasParedesTetosEVisao>['peekRings']
   regioesNaCamada: ReturnType<typeof faseDasCamadasEDosOlhos>['regioesNaCamada']
@@ -54,7 +56,7 @@ export function faseDosComodos(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, noAr, olhoDeCima, olhosNoChao, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   // Ponto na sala secreta FECHADA nunca está à vista: a autoridade olha através dela (F09, "Duas visões"), e o de dentro continua escondido.
@@ -102,7 +104,7 @@ export function faseDosComodos(ctx: {
   const comodoSamples = (room: BoxedRoom): readonly RegionPoint[] => openSamples(interiorSamples(room.points, room.points), { points: room.points, closed: true })
   /** Ele vê dentro do cômodo AGORA: ficha dentro, amostra à vista ou anel de visão entrando nele (sem o explorado). */
   const seesIntoNow = (room: BoxedRoom): boolean => {
-    if (!olhoDeCima && ownTokens.some((t) => isStrictlyInsideReadableRoom(room.points, { x: t.x, y: t.y }))) return true
+    if (!olhoDeCima && olhosNoChao.some((t) => isStrictlyInsideReadableRoom(room.points, { x: t.x, y: t.y }))) return true
     if (comodoSamples(room).some(isVisible)) return true
     // TERRENO ALTO: o anel de quem olha de cima entra no cômodo de baixo só por onde o chão dele não cobre
     // (sem isto, do 1º piso de um prédio fechado saía o nome da sala do térreo).
@@ -269,7 +271,9 @@ export function faseDosComodos(ctx: {
     if (light.vistaDeLonge !== true) return false
     const point = { x: light.x, y: light.y }
     // TERRENO ALTO: de outro piso, o olhar só para nas paredes do piso de quem olha, e no chão dele.
-    if (inHiddenPlace(point) || cobertoDeCima?.(point) === true) return false
+    // NO AR: a lanterna do que voa não está no lugar que passa embaixo dela.
+    const noCeu = light.attachedTokenId !== undefined && noAr.has(light.attachedTokenId)
+    if ((!noCeu && inHiddenPlace(point)) || cobertoDeCima?.(point) === true) return false
     return ownTokens.some((t, i) => hasLineOfSight({ x: t.x, y: t.y }, point, deCima === null ? authoritySegmentsOf(i) : deCima.obstaculos))
   }
 
