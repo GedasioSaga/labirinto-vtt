@@ -1,12 +1,15 @@
 /**
  * O RELEVO NO MAPA: leva o gesto para o mapa e acerta o que está em cima. A Sala, o cômodo e a casa que uma beira corta de fora para
  * dentro ficam inteiros numa altura só, com recado; o que ele faz dentro da Sala é relevo como no chão; a passagem sem apoio sai, com
- * recado; a ficha que ficaria na pedra vai para o lugar livre mais perto. Objeto, parede, caminho e pino nunca saem. Tudo no mesmo
- * gesto, para um Ctrl+Z só. Puro.
+ * recado; a ficha que ficaria na pedra vai para o lugar livre mais perto. Objeto, parede, caminho e pino nunca saem. O rio e o lago
+ * levam a `Agua` deles junto: o rio corre para baixo, e o lago fica só no andar dele. Tudo no mesmo gesto, para um Ctrl+Z só. Puro.
  */
+import { AGUAS_MAX, comAguas, larguraDoRio, semCamposVazios } from '../../lib/agua/dados'
+import { noFioDaAgua } from '../../lib/agua/forma'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { MapData, RegionPoint, Token } from '../../types/map'
-import type { AlturasDoPiso, CaraDoRelevo, MaterialDoRelevo, PatamarDoRelevo } from '../../types/mapa/relevo'
+import type { Agua, MapData, RegionPoint, Token } from '../../types/map'
+import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, LagoDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo, RioDoRelevo } from '../../types/mapa/relevo'
+import { contornos } from '../caverna/aguaDaCaverna'
 import { ligacoesDoPiso } from '../caverna/ligacoes'
 import { medidaDaMalha, type MedidaDaMalha } from '../caverna/malha'
 import { comTudoNoLugar } from '../caverna/noMapa'
@@ -14,11 +17,12 @@ import { comodosDeParedes } from '../caverna/reservas'
 import { celulasDoContorno } from '../caverna/salas'
 import { casasDoMapa } from '../cidade/paredes'
 import { veiculoNoArDe } from '../veiculo/noAr'
+import { desceComoEsta } from './agua'
 import { cabeDePe, lugarPerto } from './altura'
-import { celula, gravarMancha } from './celulas'
+import { celula, gravarMancha, lerMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
-import { semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
-import { malhaDoPiso, type MalhaDoRelevo } from './malha'
+import { LAGO_SEM_CHAO, MENOR_LAGO, semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
+import { cadaUma, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { CARA_PADRAO, dizerAltura } from './medidas'
 import { pisoDaPonte } from './passagens'
 
@@ -63,21 +67,23 @@ interface Bloco {
   readonly inteiro: 'inteiro' | 'inteira'
 }
 
+function doContorno(pontos: readonly RegionPoint[], grade: number, { L, A }: MedidaDaMalha): number[] {
+  const s = celulasDoContorno(pontos, grade)
+  const o: number[] = []
+  if (s !== null) for (let j = 0; j < s.h && s.j0 + j < A; j += 1) for (let i = 0; i < s.w && s.i0 + i < L; i += 1) if (s.bits[j * s.w + i] === 1) o.push((s.j0 + j) * L + s.i0 + i)
+  return o
+}
+const salasDoAndar = ({ regions }: Pick<MapData, 'regions'>, piso: number): MapData['regions'] => regions.filter((r) => r.room !== undefined && pisoDe(r) === piso)
+
 /** As Salas, os cômodos só de paredes e as casas do bairro deste andar, em células. */
 function oQueSobeInteiro(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Bloco[] {
   const { L, A } = medida
-  const doContorno = (pontos: readonly RegionPoint[]): number[] => {
-    const s = celulasDoContorno(pontos, grade)
-    const o: number[] = []
-    if (s !== null) for (let j = 0; j < s.h && s.j0 + j < A; j += 1) for (let i = 0; i < s.w && s.i0 + i < L; i += 1) if (s.bits[j * s.w + i] === 1) o.push((s.j0 + j) * L + s.i0 + i)
-    return o
-  }
-  const blocos: Bloco[] = map.regions.filter((r) => r.room !== undefined && pisoDe(r) === piso).map((r) => ({ celulas: doContorno(r.points), sala: r.id, nome: nomeDaSala(r.room?.name ?? ''), inteiro: 'inteira' }))
+  const blocos: Bloco[] = salasDoAndar(map, piso).map((r) => ({ celulas: doContorno(r.points, grade, medida), sala: r.id, nome: nomeDaSala(r.room?.name ?? ''), inteiro: 'inteira' }))
   // A parede da Sala também fecha um cômodo: é a mesma sala, e quem manda é ela.
   const daSala = new Uint8Array(L * A)
   for (const { celulas } of blocos) for (const q of celulas) daSala[q] = 1
   for (const celulas of comodosDeParedes(map, piso, grade, medida, L * A * 0.5)) if (celulas.filter((q) => daSala[q] === 1).length * 2 < celulas.length) blocos.push({ celulas, nome: 'Um cômodo', inteiro: 'inteiro' })
-  if (piso === 0) for (const { cantos, muro } of casasDoMapa(map)?.casas ?? []) if (muro !== true) blocos.push({ celulas: doContorno(cantos.map(([x, y]) => ({ x, y }))), nome: 'Uma casa', inteiro: 'inteira' })
+  if (piso === 0) for (const { cantos, muro } of casasDoMapa(map)?.casas ?? []) if (muro !== true) blocos.push({ celulas: doContorno(cantos.map(([x, y]) => ({ x, y })), grade, medida), nome: 'Uma casa', inteiro: 'inteira' })
   // A sala dentro da outra vem depois dela, e vale.
   return blocos.filter((b) => b.celulas.length > 0).sort((a, b) => b.celulas.length - a.celulas.length)
 }
@@ -184,6 +190,146 @@ function avisosDoQueMudou(antes: AlturasDoPiso | undefined, medida: MedidaDaMalh
   return mudaram.length <= NOMES_NO_RECADO ? mudaram : [`${mudaram.length} salas e casas foram inteiras para outra altura: ponha uma escada na porta de cada uma.`]
 }
 
+// ---------------------------------------------------------------- o rio e o lago
+
+/** O andar, com a forma de cada água no que o chão deixou, e as águas do mapa no lugar das formas. */
+interface Molhado {
+  readonly piso: AlturasDoPiso
+  readonly aguas: readonly Agua[]
+  readonly avisos: readonly string[]
+}
+
+const SEM_AGUAS: readonly Agua[] = []
+const AGUAS_DEMAIS = 'O mapa já tem o máximo de águas. Apague uma para pôr outra.'
+/** Dois pontos a menos disto, em px, são o mesmo: a forma guarda o rio em quadrados, e a água, em px. */
+const MESMO_LUGAR = 0.06
+
+const mesmosPontos = (a: readonly RegionPoint[], b: readonly RegionPoint[]): boolean => a === b || (a.length === b.length && a.every((p, k) => Math.abs(p.x - b[k].x) <= MESMO_LUGAR && Math.abs(p.y - b[k].y) <= MESMO_LUGAR))
+
+/** O lugar da água do rio: a linha da forma, no sentido em que ele desce. */
+function pontosDoRio(M: MalhaDoRelevo, { linha }: RioDoRelevo, grade: number): RegionPoint[] {
+  const pontos = linha.map(([x, y]) => ({ x: noFioDaAgua(x * grade), y: noFioDaAgua(y * grade) }))
+  return desceComoEsta(M, linha) === false ? pontos.reverse() : pontos
+}
+
+/** O lago só fica no chão plano do andar em que está a maior parte dele, num pedaço só. A mesma mancha = nada mudou; `null` = não sobrou lago. */
+function lagoNoChao(M: MalhaDoRelevo, { celulas }: LagoDoRelevo, daSala: Uint8Array): ManchaDeCelulas | null {
+  const dele: number[] = []
+  cadaUma(M, lerMancha(celulas), (q) => dele.push(q))
+  const secas = dele.filter((q) => M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0 && daSala[q] === 0)
+  const [nivel] = [...contar(secas.map((q) => M.H[q]))].reduce((a, b) => (b[1] > a[1] ? b : a), [0, 0])
+  const falta = new Set(secas.filter((q) => M.H[q] === nivel))
+  let maior: number[] = []
+  for (const q0 of falta) {
+    falta.delete(q0)
+    const pedaco = [q0]
+    for (let k = 0; k < pedaco.length; k += 1) {
+      const q = pedaco[k]
+      const i = q % M.L
+      for (const v of [i > 0 ? q - 1 : -1, i < M.L - 1 ? q + 1 : -1, q - M.L, q + M.L]) if (falta.delete(v)) pedaco.push(v)
+    }
+    if (pedaco.length > maior.length) maior = pedaco
+  }
+  if (maior.length < MENOR_LAGO) return null
+  return maior.length === dele.length ? celulas : gravarMancha(maior.map((q) => celula(q % M.L, Math.floor(q / M.L))))
+}
+
+function contornoDoLago(medida: MedidaDaMalha, celulas: ManchaDeCelulas, grade: number): RegionPoint[] {
+  const molhadas = new Uint8Array(medida.L * medida.A)
+  let [i1, j1] = [0, 0]
+  cadaUma(medida, lerMancha(celulas), (q) => {
+    molhadas[q] = 1
+    i1 = Math.max(i1, (q % medida.L) + 1)
+    j1 = Math.max(j1, Math.floor(q / medida.L) + 1)
+  })
+  return contornos(medida, molhadas, [celulas.i / 2, celulas.j / 2, i1 / 2, j1 / 2], grade)[0] ?? []
+}
+
+function comAsAguas(map: MapData, numero: number, { piso, medida }: CenaDoRelevo, { aguas: novas = [], tiraAguas = [] }: Pick<FeitoNoRelevo, 'aguas' | 'tiraAguas'>): Molhado {
+  const tinha = map.aguas ?? SEM_AGUAS
+  if (tiraAguas.length === 0 && !piso.formas.some((f) => f.tipo === 'rio' || f.tipo === 'lago')) return { piso, aguas: tinha, avisos: [] }
+  const M = malhaDoPiso(piso, medida)
+  const { grade } = piso
+  const guardadas = new Map(tinha.map((a) => [a.id, a]))
+  const caras = new Map(novas.map(({ id, cara }) => [id, cara]))
+  const trocam = new Map<string, Agua>()
+  const saem = new Set(tiraAguas)
+  const nascem: Agua[] = []
+  const avisos: string[] = []
+  let daSala: Uint8Array | null = null
+  const celulasDeSala = (): Uint8Array => {
+    if (daSala !== null) return daSala
+    daSala = new Uint8Array(M.H.length)
+    for (const r of salasDoAndar(map, numero)) for (const q of doContorno(r.points, grade, medida)) daSala[q] = 1
+    return daSala
+  }
+  /** Põe a água da forma no lugar; `false` = ela não existe nem pode nascer. */
+  const assentarAgua = (f: RioDoRelevo | LagoDoRelevo, jeito: Pick<Agua, 'pontos' | 'largura' | 'reto'>): boolean => {
+    const guardada = guardadas.get(f.agua)
+    if (guardada !== undefined) {
+      const larga = jeito.largura === undefined || Math.abs(jeito.largura - larguraDoRio(guardada)) < 0.01
+      if (!larga || !mesmosPontos(guardada.pontos, jeito.pontos)) trocam.set(f.agua, semCamposVazios({ ...guardada, ...jeito }))
+      return true
+    }
+    const cara = caras.get(f.agua)
+    if (cara === undefined) return false
+    if (tinha.length - saem.size + nascem.length >= AGUAS_MAX) {
+      avisos.push(AGUAS_DEMAIS)
+      return false
+    }
+    nascem.push(semCamposVazios({ ...cara, id: f.agua, tipo: f.tipo, ...jeito, ...(numero === 0 ? {} : { piso: numero }) }))
+    return true
+  }
+  const formas = piso.formas.flatMap((f): FormaDoRelevo[] => {
+    if (f.tipo === 'rio') return assentarAgua(f, { pontos: pontosDoRio(M, f, grade), largura: Math.round((f.largura * grade * 100) / map.grid) / 100 }) ? [f] : []
+    if (f.tipo !== 'lago') return [f]
+    const celulas = lagoNoChao(M, f, celulasDeSala())
+    if (celulas === null) {
+      saem.add(f.agua)
+      avisos.push(guardadas.has(f.agua) ? 'Um lago ficou sem chão plano e saiu.' : LAGO_SEM_CHAO)
+      return []
+    }
+    if (celulas === f.celulas && guardadas.has(f.agua)) return [f]
+    return assentarAgua(f, { pontos: contornoDoLago(medida, celulas, grade), reto: true }) ? [celulas === f.celulas ? f : { ...f, celulas }] : []
+  })
+  const mudouAForma = formas.length !== piso.formas.length || formas.some((f, k) => f !== piso.formas[k])
+  const mudouAAgua = trocam.size > 0 || nascem.length > 0 || tinha.some((a) => saem.has(a.id))
+  return {
+    piso: mudouAForma ? { ...piso, formas } : piso,
+    aguas: mudouAAgua ? [...tinha.flatMap((a) => (saem.has(a.id) ? [] : [trocam.get(a.id) ?? a])), ...nascem] : tinha,
+    avisos,
+  }
+}
+
+/** O mapa com o andar e as águas dele no lugar. */
+const comOMolhado = (map: MapData, numero: number, { piso, aguas }: Molhado): MapData => comAlturas(aguas === (map.aguas ?? SEM_AGUAS) ? map : comAguas(map, [...aguas]), numero, piso)
+
+/**
+ * Ele mexeu na água pela ferramenta Água: a linha e a largura do rio passam para a forma dele, e a garganta acompanha. A água apagada
+ * tira a forma; o lago redesenhado à mão deixa de ser do relevo. Mudar cor, espuma ou som não refaz nada.
+ */
+function comAsFormasDaAgua(antes: MapData, depois: MapData): MapData {
+  const [velhas, novas] = [antes, depois].map(({ aguas = SEM_AGUAS }) => new Map(aguas.map((a) => [a.id, a])))
+  return (depois.alturas ?? []).reduce((map, andar) => {
+    // O passo que mudou o relevo já pôs a água no lugar.
+    if (antes.alturas?.includes(andar) !== true) return map
+    const formas = andar.formas.flatMap((f): FormaDoRelevo[] => {
+      if (f.tipo !== 'rio' && f.tipo !== 'lago') return [f]
+      const [era, agua] = [velhas.get(f.agua), novas.get(f.agua)]
+      if (agua === undefined || agua.tipo !== f.tipo || agua.anel === true || pisoDe(agua) !== pisoDe(andar)) return []
+      const largura = (larguraDoRio(agua) * depois.grid) / andar.grade
+      const mudouALinha = era === undefined || !mesmosPontos(era.pontos, agua.pontos)
+      if (f.tipo === 'lago') return mudouALinha ? [] : [f]
+      return mudouALinha || Math.abs(largura - f.largura) > 0.01 ? [{ ...f, linha: linhaDaAgua(agua, andar.grade), largura }] : [f]
+    })
+    if (formas.length === andar.formas.length && formas.every((f, k) => f === andar.formas[k])) return map
+    return comOGestoNoRelevo(map, pisoDe(andar), { piso: { ...andar, formas }, id: null, avisos: [] }).map
+  }, depois)
+}
+
+/** A linha de um rio do mapa, em quadrados do relevo. */
+export const linhaDaAgua = ({ pontos }: Pick<Agua, 'pontos'>, grade: number): PontoDoRelevo[] => pontos.map(({ x, y }) => [Math.round((x / grade) * 1e4) / 1e4, Math.round((y / grade) * 1e4) / 1e4])
+
 // ---------------------------------------------------------------- quem está em cima
 
 function comFichasDePe(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
@@ -215,15 +361,19 @@ export interface RelevoNoMapa {
 }
 
 /** O mapa com o que o gesto fez e com tudo em cima dele no lugar. O mesmo relevo: o próprio mapa. */
-export function comOGestoNoRelevo(map: MapData, piso: number, { piso: novo, id, avisos }: FeitoNoRelevo): RelevoNoMapa {
+export function comOGestoNoRelevo(map: MapData, piso: number, feito: FeitoNoRelevo): RelevoNoMapa {
+  const { piso: novo, id, avisos } = feito
   if (novo === alturasDoAndar(map, piso) || (novo.formas.length === 0 && novo.base === undefined && alturasDoAndar(map, piso) === undefined)) return { map, id: null, avisos }
   const medida = medidaDaMalha(map, novo.grade)
   const { piso: comSalas, planos } = comPatamares(map, piso, { piso: novo, medida })
   const firme = semOQuePerdeuOApoio({ piso: comSalas, medida })
-  const { map: comPontes, avisos: daCaverna } = comAsPontesNoLugar(comAlturas(map, piso, firme.piso), piso)
-  const { map: feito, levadas } = comFichasDePe(comPontes, piso)
+  const molhado = comAsAguas(map, piso, { piso: firme.piso, medida }, feito)
+  const { map: comPontes, avisos: daCaverna } = comAsPontesNoLugar(comOMolhado(map, piso, molhado), piso)
+  const { map: pronto, levadas } = comFichasDePe(comPontes, piso)
   const recado = levadas === 0 ? [] : [levadas === 1 ? '1 ficha ficaria na pedra e foi para o lado.' : `${levadas} fichas ficariam na pedra e foram para o lado.`]
-  return { map: feito, id: firme.piso.formas.some((f) => f.id === id) ? id : null, avisos: [...avisos, ...firme.avisos, ...avisosDoQueMudou(alturasDoAndar(map, piso), medida, planos), ...daCaverna, ...recado] }
+  const nasceu = id === null || molhado.piso.formas.some((f) => f.id === id)
+  // O lago que não coube não conta a cachoeira nem o que mais ele faria.
+  return { map: pronto, id: nasceu ? id : null, avisos: [...(nasceu ? avisos : []), ...firme.avisos, ...molhado.avisos, ...avisosDoQueMudou(alturasDoAndar(map, piso), medida, planos), ...daCaverna, ...recado] }
 }
 
 /** Mapa em branco: nem imagem, nem chão, nem desenho. Ali o material Automático não teria o que mostrar no alto da montanha. */
@@ -236,16 +386,20 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
   if (alturas === undefined) return map
   const medida = medidaDaMalha(map, alturas.grade)
   const { piso: novo } = comPatamares(map, piso, { piso: alturas, medida })
-  if (JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares)) return map
-  return comFichasDePe(comAsPontesNoLugar(comAlturas(map, piso, semOQuePerdeuOApoio({ piso: novo, medida }).piso), piso).map, piso).map
+  const firme = JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares) ? alturas : semOQuePerdeuOApoio({ piso: novo, medida }).piso
+  const molhado = comAsAguas(map, piso, { piso: firme, medida }, {})
+  if (molhado.piso === alturas && molhado.aguas === (map.aguas ?? SEM_AGUAS)) return map
+  return comFichasDePe(comAsPontesNoLugar(comOMolhado(map, piso, molhado), piso).map, piso).map
 }
 
 const SOBEM: readonly (keyof MapData)[] = ['regions', 'walls', 'cidade', 'floor', 'width', 'height', 'grid']
 
-/** O passo que mexeu em sala, parede, casa ou no tamanho do mapa refaz o que sobe inteiro, em todo andar com relevo. */
+/** O passo que mexeu em sala, parede, casa, água ou no tamanho do mapa refaz o que sobe inteiro e a garganta, em todo andar com relevo. */
 export function comORelevoSeguido(antes: MapData, depois: MapData): MapData {
-  if (depois.alturas === undefined || SOBEM.every((k) => antes[k] === depois[k])) return depois
-  return depois.alturas.reduce((map, a) => comORelevoAcertado(map, pisoDe(a)), depois)
+  if (depois.alturas === undefined) return depois
+  const comAgua = antes.aguas === depois.aguas && antes.grid === depois.grid ? depois : comAsFormasDaAgua(antes, depois)
+  if (comAgua.alturas === undefined || SOBEM.every((k) => antes[k] === depois[k])) return comAgua
+  return comAgua.alturas.reduce((map, a) => comORelevoAcertado(map, pisoDe(a)), comAgua)
 }
 
 const SO_PINTA: readonly (keyof CaraDoRelevo)[] = ['sombra', 'beiraClara', 'mato', 'nevoa', 'veLonge', 'corDaPedra', 'neveAcimaDe']

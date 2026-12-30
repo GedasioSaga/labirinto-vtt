@@ -4,7 +4,7 @@
  */
 import type { BlocoDoRelevo, CaraDasAlturas } from '../../types/mapa/relevo'
 import { LADO_DO_BLOCO, lugarDoBloco, type MedidaDaMalha } from '../caverna/malha'
-import { lerBlocoVisto, SOMA_DA_ALTURA } from './celulas'
+import { DA_AGUA, lerBlocoVisto, semAAgua, SOMA_DA_ALTURA } from './celulas'
 import { malhaVazia, porAsFaces, type MalhaDoRelevo } from './malha'
 import { marcarPassagem } from './passagens'
 
@@ -16,6 +16,9 @@ export const DO_VAO_BAIXO = 128
 /** Material, beira, face, passagem e vão baixo de uma célula num byte. */
 export const restoDaCelula = (M: MalhaDoRelevo, q: number): number =>
   M.mat[q] | (M.beira[q] << DA_BEIRA) | (M.face[q] === 1 ? DA_FACE : 0) | (M.pass[q] !== 0 ? DA_PASSAGEM : 0) | (M.sob[q] === 1 ? DO_VAO_BAIXO : 0)
+
+/** A altura de uma célula e se há água nela, no outro byte. */
+export const alturaDaCelula = (M: MalhaDoRelevo, q: number): number => (M.H[q] + SOMA_DA_ALTURA) | (M.agua[q] === 1 ? DA_AGUA : 0)
 
 export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick<CaraDasAlturas, 'passagens'>, medida: MedidaDaMalha): MalhaDoRelevo {
   const { L, A } = medida
@@ -36,7 +39,8 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
         const q = (j0 + j) * L + i0 + i
         const resto = celulas.resto[c]
         conhecido[q] = 1
-        M.H[q] = celulas.alturas[c] - SOMA_DA_ALTURA
+        M.H[q] = semAAgua(celulas.alturas[c]) - SOMA_DA_ALTURA
+        M.agua[q] = celulas.alturas[c] & DA_AGUA ? 1 : 0
         M.mat[q] = resto & 7
         M.beira[q] = (resto >> DA_BEIRA) & 3
         naPedra[q] = resto & DA_FACE ? 1 : 0

@@ -10,10 +10,11 @@ import type { MapData, Region, RegionPoint } from '../../types/map'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas, FormaDoRelevo, ManchaDeCelulas, PatamarDoRelevo } from '../../types/mapa/relevo'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/caverna/malha'
 import type { Ponto } from '../../regras/cidade/contas'
-import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
+import { fioDoRio } from '../../regras/relevo/agua'
+import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe } from '../../regras/relevo/celulas'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montanha'
-import { restoDaCelula } from '../../regras/relevo/vista'
+import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
 import { lugaresDaLinha, mesmaPassagem, mora } from './trechosDoRelevo'
@@ -38,9 +39,12 @@ function espalhadas(mancha: ManchaDeCelulas): Ponto[] {
   return o
 }
 
+const emPares = (xy: readonly number[]): Ponto[] => Array.from({ length: xy.length / 2 }, (_, k): Ponto => [xy[k * 2], xy[k * 2 + 1]])
+
 /** Lugares da forma, em quadrados. */
 function lugaresDe(f: FormaDoRelevo): Ponto[] {
-  if (f.tipo === 'pincel' || f.tipo === 'tinta') return espalhadas(f.celulas)
+  if (f.tipo === 'pincel' || f.tipo === 'tinta' || f.tipo === 'lago') return espalhadas(f.celulas)
+  if (f.tipo === 'rio') return emPares(fioDoRio(f.linha))
   if (f.tipo === 'passagem' || f.tipo === 'ponte') return lugaresDaLinha(f)
   const { i0, j0, L, A, degrau } = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
   const passo = Math.max(1, Math.ceil(Math.sqrt((L * A) / AMOSTRAS)))
@@ -112,8 +116,8 @@ function trocarNoBloco(bloco: BlocoDoRelevo, { L, A }: MalhaDoRelevo, troca: (q:
 
 /** A lembrança de um lugar que a zona passou a esconder: onde o relevo do mestre muda sem ela, vale o de sem ela. */
 export function lembradoSemAZona(lembrado: RelevoLembrado, inteira: MalhaDoRelevo, semEla: MalhaDoRelevo): RelevoLembrado {
-  const mudou = (q: number): boolean => inteira.H[q] !== semEla.H[q] || restoDaCelula(inteira, q) !== restoDaCelula(semEla, q)
-  const blocos = lembrado.blocos.map((b) => trocarNoBloco(b, semEla, (q) => (mudou(q) ? [semEla.H[q] + SOMA_DA_ALTURA, restoDaCelula(semEla, q)] : null)))
+  const mudou = (q: number): boolean => alturaDaCelula(inteira, q) !== alturaDaCelula(semEla, q) || restoDaCelula(inteira, q) !== restoDaCelula(semEla, q)
+  const blocos = lembrado.blocos.map((b) => trocarNoBloco(b, semEla, (q) => (mudou(q) ? [alturaDaCelula(semEla, q), restoDaCelula(semEla, q)] : null)))
   const sairam = [...inteira.passagens, ...inteira.pontes].filter((p) => ![...semEla.passagens, ...semEla.pontes].some((o) => mesmaPassagem(p, o)))
   const passagens = lembrado.cara.passagens.filter((t) => !sairam.some((p) => mesmaPassagem(t, p)))
   if (blocos.every((b, i) => b === lembrado.blocos[i]) && passagens.length === lembrado.cara.passagens.length) return lembrado

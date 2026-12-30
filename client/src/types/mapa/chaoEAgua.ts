@@ -3,6 +3,7 @@
 import type { MatoDaBeira } from './bordas'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { ObraDaRua } from './cidadeDoMar'
+import type { SomDoObjeto } from './objetos'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
 
@@ -294,6 +295,8 @@ export interface Agua extends PlayerSecret, NoPiso {
   margemMolhada?: number
   /** Só na lava: o claro que ela joga em volta, 0 a 100. Ausente = nenhum, como sempre. Grava o formato 45. */
   brilhoDaLava?: number
+  /** O som das quedas deste rio no relevo (30/12/2026). Ausente = caladas, como sempre. Quem joga só o recebe se conhece uma queda. */
+  som?: SomDoObjeto
   /** SÓ NO APP, nunca no arquivo: a água de mentira do mar do fundo da cena (`lib/agua/areiaDoFundo.ts`): só a areia e o raso em volta dela se desenham. */
   doFundo?: true
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */

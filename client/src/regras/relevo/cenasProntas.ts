@@ -2,13 +2,29 @@
  * AS CENAS PRONTAS DO RELEVO: os mesmos gestos do mestre, em fila. O que está aqui, ele também faz à mão. A cena entra por cima do
  * que existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
+import { CORES_DA_AGUA } from '../../lib/agua/dados'
+import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { FloorPiece, MapData } from '../../types/map'
+import { comPiso } from '../../lib/pisos'
+import type { FloorPiece, MapData, Prop, TipoMobilia } from '../../types/map'
+import type { MaterialDoRelevo } from '../../types/mapa/relevo'
+import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
 import type { Ponto } from '../cidade/contas'
-import { pintar, porMontanha, porPassagem, porPenhasco, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
-import { cenaDoRelevo, comABase, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
+import { dentroDoPoligono } from '../olharParaBaixo'
+import { passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, type AguaDoGesto, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
+import { malhaDoPiso } from './malha'
+import { alturasDoAndar, cenaDoRelevo, comABase, comACaraDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
 
-type Gesto = (cena: CenaDoRelevo) => FeitoNoRelevo
+/** `novoId`: a água que nasce com o rio e o lago é do mapa, e duas cenas postas não podem ter a mesma. */
+type Gesto = (cena: CenaDoRelevo, novoId: () => string) => FeitoNoRelevo
+
+/** Um objeto da cena, em quadrados a partir do meio do andar mais alto. */
+interface ObjetoDaCena {
+  readonly tipo: TipoMobilia
+  readonly x: number
+  readonly y: number
+  readonly giro?: number
+}
 
 export interface CenaPronta {
   readonly id: string
@@ -17,9 +33,21 @@ export interface CenaPronta {
   readonly largura: number
   readonly altura: number
   readonly gestos: readonly Gesto[]
+  /** O chão do piso que ainda não tem um. Ausente = grama. */
+  readonly base?: MaterialDoRelevo
+  /** Névoa nos andares de baixo, só no piso que ainda não tinha relevo. */
+  readonly nevoa?: number
+  readonly objetos?: readonly ObjetoDaCena[]
+  /** O que o cartão diz depois de pôr. */
+  readonly recado?: string
 }
 
 const estrada = (...p: Ponto[]): Gesto => (c) => pintar(c, p, { tamanho: 3, material: 'terra' })
+const CARA_DA_AGUA: CaraDaAgua = { cor: CORES_DA_AGUA[0].cor, corPronta: CORES_DA_AGUA[0].id, barra: true }
+const aguaNova = (novoId: () => string): AguaDoGesto => ({ id: novoId(), cara: CARA_DA_AGUA })
+const rio = (...p: Ponto[]): Gesto => (c, novoId) => porRio(c, p, { largura: 4, agua: aguaNova(novoId) })
+/** Um alto de um andar só, sem escada: as mesas do desfiladeiro. */
+const mesa = (x: number, y: number, raio: number, altura: number, semente: number, material: MaterialDoRelevo = 'pedra'): Gesto => (c) => porMontanha(c, { x, y, raio, altura, andares: 1, irregular: 0.5, escadas: false, semente, material })
 
 const PENHASCOS: CenaPronta = {
   id: 'penhascos',
@@ -44,7 +72,99 @@ const PENHASCOS: CenaPronta = {
   ],
 }
 
-export const CENAS_PRONTAS: readonly CenaPronta[] = [PENHASCOS]
+const DESFILADEIRO: CenaPronta = {
+  id: 'desfiladeiro',
+  nome: 'Desfiladeiro com rio',
+  dica: 'Um rio cai em cachoeira entre altos de pedra e outro se junta a ele no fundo, com três pontes por cima.',
+  largura: 72,
+  altura: 54,
+  nevoa: 0.2,
+  gestos: [
+    (c) => passarPincel(c, [[16, -1], [40, -1]], { tamanho: 13, sobe: 4 }),
+    mesa(12, 13, 13, 8, 31),
+    mesa(40, 16, 11, 8, 32),
+    mesa(18, 39, 13, 8, 33),
+    mesa(47, 42, 12, 7, 34),
+    mesa(67, 14, 10, 4, 35, 'grama'),
+    mesa(68, 48, 9, 5, 36, 'grama'),
+    (c) => porMontanha(c, { x: 6, y: 9, raio: 7, altura: 4, andares: 1, irregular: 0.4, escadas: true, semente: 37, material: 'pedra' }),
+    rio([27, -1], [27, 8], [26, 17], [29, 26], [33, 33], [32, 42], [35, 55]),
+    rio([73, 31], [62, 30], [52, 27], [42, 29], [33, 33]),
+    (c) => porPassagem(c, [18, 13.5], [37, 14.5], { que: 'pedra', largura: 2 }),
+    (c) => porPassagem(c, [39, 23], [23, 34], { que: 'corda', largura: 1.5 }),
+    (c) => porPassagem(c, [24, 41], [45, 41], { que: 'pedra', largura: 2 }),
+  ],
+}
+
+const ACAMPAMENTO: CenaPronta = {
+  id: 'acampamento',
+  nome: 'Acampamento no topo',
+  dica: 'Barracas e fogueira no alto de uma montanha de três andares, com um lago no caminho e névoa lá embaixo.',
+  recado: 'Fica mais bonito à noite: troque a hora na Luz do mapa.',
+  largura: 94,
+  altura: 74,
+  base: 'pedra',
+  nevoa: 0.85,
+  gestos: [
+    (c) => porMontanha(c, { x: 54, y: 39, raio: 30, altura: 20, andares: 3, irregular: 0.4, escadas: true, semente: 14, material: 'pedra' }),
+    (c) => porMontanha(c, { x: 13, y: 47, raio: 12, altura: 9, andares: 2, irregular: 0.4, escadas: true, semente: 45, material: 'pedra' }),
+    (c) => porPassagem(c, [15, 44], [33, 44], { que: 'corda', largura: 1.5 }),
+    (c, novoId) => porLago(c, [[44.5, 49.2], [50.5, 50.4]], { tamanho: 5, agua: aguaNova(novoId) }),
+    (c) => porMontanha(c, { x: 11, y: 11, raio: 9, altura: 7, andares: 1, irregular: 0.6, escadas: false, semente: 46, material: 'pedra' }),
+  ],
+  objetos: [
+    { tipo: 'fogueira', x: 0, y: 0 },
+    { tipo: 'bancoDeTronco', x: -2.2, y: 0.5, giro: 90 },
+    { tipo: 'bancoDeTronco', x: 2.2, y: 1, giro: 90 },
+    { tipo: 'tenda', x: -5.6, y: 0.2 },
+    { tipo: 'tenda', x: -3.8, y: -4.2 },
+    { tipo: 'tenda', x: 0.4, y: -5.2 },
+    { tipo: 'tenda', x: 4.6, y: -3.8 },
+    { tipo: 'tenda', x: 5.8, y: 0.6 },
+    { tipo: 'barril', x: 2.6, y: -5.4 },
+    { tipo: 'barril', x: -5.6, y: 3 },
+    { tipo: 'mastroComBandeira', x: -4.4, y: 4.6 },
+    { tipo: 'mastroComBandeira', x: 4.6, y: 4 },
+  ],
+}
+
+export const CENAS_PRONTAS: readonly CenaPronta[] = [PENHASCOS, DESFILADEIRO, ACAMPAMENTO]
+
+/** O meio do andar mais alto do piso, em quadrados. */
+function meioDoTopo({ piso, medida }: CenaDoRelevo): Ponto {
+  const M = malhaDoPiso(piso, medida)
+  const topo = M.H.reduce((a, b) => Math.max(a, b), 0)
+  let [n, x, y] = [0, 0, 0]
+  for (let q = 0; q < M.H.length; q += 1) {
+    if (M.H[q] !== topo || M.face[q] === 1) continue
+    n += 1
+    x += q % M.L
+    y += Math.floor(q / M.L)
+  }
+  return n === 0 ? [0, 0] : [x / n / 2, y / n / 2]
+}
+
+/** O objeto só entra em lugar livre: nada do que já estava ali sai nem fica por baixo dele. */
+function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena[], novoId: () => string): { readonly map: MapData; readonly faltaram: number } {
+  const cena = cenaDoRelevo(map, piso)
+  const { grade } = cena.piso
+  const [cx, cy] = meioDoTopo(cena)
+  const daqui = <T extends { readonly piso?: number }>(lista: readonly T[]): T[] => lista.filter((v) => pisoDe(v) === piso)
+  const salas = daqui(map.regions).filter((r) => r.room !== undefined)
+  const cheios = [
+    ...daqui(map.props).map((p) => ({ x: p.x, y: p.y, meio: Math.max(p.width, p.height) / 2 })),
+    ...daqui(map.tokens).map((t) => ({ x: t.x, y: t.y, meio: (t.size * map.grid) / 2 })),
+    ...daqui(map.pins).map((p) => ({ x: p.x, y: p.y, meio: map.grid / 2 })),
+  ]
+  const novos: Prop[] = []
+  for (const { tipo, x, y, giro } of objetos) {
+    const movel = criarMovel(tipo, { x: (cx + x) * grade, y: (cy + y) * grade }, grade, novoId())
+    const meio = Math.max(movel.width, movel.height) / 2
+    const livre = !cheios.some((c) => Math.abs(c.x - movel.x) < c.meio + meio && Math.abs(c.y - movel.y) < c.meio + meio) && !salas.some((r) => dentroDoPoligono(movel, r.points))
+    if (livre) novos.push(comPiso(giro === undefined ? movel : { ...movel, rotation: giro }, piso))
+  }
+  return { map: novos.length === 0 ? map : { ...map, props: [...map.props, ...novos] }, faltaram: objetos.length - novos.length }
+}
 
 /**
  * O Chão que ia de ponta a ponta do mapa pequeno vai de ponta a ponta do que cresceu: sem isso sobra uma emenda reta onde o mapa
@@ -74,15 +194,23 @@ function comOChaoAteABorda(antes: MapData, maior: MapData, piso: number): MapDat
 }
 
 /** O mapa com a cena por cima. O gesto que não coube no que já existia fica de fora, com o recado dele. */
-export function comACenaPronta(map: MapData, piso: number, { largura, altura, gestos }: CenaPronta): RelevoNoMapa {
+export function comACenaPronta(map: MapData, piso: number, { largura, altura, gestos, base = 'grama', nevoa, objetos = [], recado }: CenaPronta, novoId: () => string = () => crypto.randomUUID()): RelevoNoMapa {
   const maior = map.width >= largura && map.height >= altura ? map : comOChaoAteABorda(map, { ...map, width: Math.max(map.width, largura), height: Math.max(map.height, altura) }, piso)
-  const comChao = cenaDoRelevo(maior, piso).piso.base === undefined ? comABase(maior, piso, 'grama') : maior
+  const comChao = cenaDoRelevo(maior, piso).piso.base === undefined ? comABase(maior, piso, base) : maior
   const inicio = cenaDoRelevo(comChao, piso)
   const avisos: string[] = []
+  const aguas: AguaDoGesto[] = []
   const pronto = gestos.reduce<CenaDoRelevo>((cena, gesto) => {
-    const feito = gesto(cena)
+    const feito = gesto(cena, novoId)
     avisos.push(...feito.avisos)
+    aguas.push(...(feito.aguas ?? []))
     return { ...cena, piso: feito.piso }
   }, inicio)
-  return comOGestoNoRelevo(comChao, piso, { piso: pronto.piso, id: null, avisos })
+  const comRelevo = comOGestoNoRelevo(comChao, piso, { piso: pronto.piso, id: null, avisos, aguas })
+  // A névoa é a cara do piso inteiro: a de quem já tem relevo fica como o mestre deixou.
+  const semRelevoAntes = (alturasDoAndar(map, piso)?.formas.length ?? 0) === 0
+  const comCara = nevoa !== undefined && semRelevoAntes ? comACaraDoRelevo(comRelevo.map, piso, { nevoa }) : comRelevo.map
+  const { map: feito, faltaram } = comOsObjetos(comCara, piso, objetos, novoId)
+  const dosObjetos = faltaram === 0 ? [] : [faltaram === 1 ? '1 objeto da cena não achou lugar livre.' : `${faltaram} objetos da cena não acharam lugar livre.`]
+  return { ...comRelevo, map: feito, avisos: [...comRelevo.avisos, ...dosObjetos, ...(recado === undefined ? [] : [recado])] }
 }

@@ -1,7 +1,7 @@
 /**
  * O RELEVO (29/12/2026): o chão com altura, de -5 a +20. O andar guarda as RECEITAS do mestre (montanha, penhasco, pincelada,
- * tinta, passagem e ponte), e as contas de `regras/relevo/` tiram delas a malha de meio quadrado que segura o passo, o olhar e
- * a luz e que o pintor desenha. 1 de altura é 1 quadrado. Medido em quadrados do mapa em que nasceu (`grade`), como a caverna.
+ * tinta, passagem, ponte, rio e lago), e as contas de `regras/relevo/` tiram delas a malha de meio quadrado que segura o passo, o
+ * olhar e a luz e que o pintor desenha. 1 de altura é 1 quadrado. Medido em quadrados do mapa em que nasceu (`grade`), como a caverna.
  *
  * O campo do mapa chama-se `alturas`: `map.relevo` já é outra coisa (o continente desenhado com relevo).
  */
@@ -85,7 +85,28 @@ export interface PonteDoRelevo {
   largura: number
 }
 
-export type FormaDoRelevo = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoRelevo | TintaDoRelevo | PassagemDoRelevo | PonteDoRelevo
+/**
+ * O rio que desce pelo relevo. A água é uma `Agua` comum do mapa (`agua` = o id dela), e é lá que moram a cor, a correnteza, o som e
+ * "Barra a passagem". Aqui fica só a cópia da linha e da largura, para a malha cortar a garganta.
+ */
+export interface RioDoRelevo {
+  id: string
+  tipo: 'rio'
+  agua: string
+  /** Os pontos de controle. */
+  linha: PontoDoRelevo[]
+  largura: number
+}
+
+/** O lago num andar só, também ligado a uma `Agua`. */
+export interface LagoDoRelevo {
+  id: string
+  tipo: 'lago'
+  agua: string
+  celulas: ManchaDeCelulas
+}
+
+export type FormaDoRelevo = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoRelevo | TintaDoRelevo | PassagemDoRelevo | PonteDoRelevo | RioDoRelevo | LagoDoRelevo
 
 /** O que os controles do andar mudam. Os números vão de 0 a 1. */
 export interface CaraDoRelevo {

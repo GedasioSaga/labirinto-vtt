@@ -12,6 +12,7 @@ import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 import '../cidade/cidade.css'
 import { AparenciaDoRelevo } from './AparenciaDoRelevo'
+import { CartaoDaAguaEscolhida, CartaoDaAguaNova } from './CartaoDaAguaNoRelevo'
 import { Beira, Chave, Material, Opcoes } from './EscolhasDoRelevo'
 import { ModosDoRelevo } from './ModosDoRelevo'
 import './relevo.css'
@@ -28,7 +29,8 @@ const DICAS: Readonly<Record<ModoDoRelevo, string>> = {
   penhasco: 'Puxe a beira. O lado de cima nasce alto; F troca o lado.',
   passagem: 'Puxe de um andar até o outro. É só por aqui que a ficha muda de andar.',
   material: 'Pinte o chão. A parede de baixo pega a cor da rocha do material.',
-  apagar: 'Clique numa montanha, penhasco, passagem, ponte ou pincelada.',
+  apagar: 'Clique numa montanha, penhasco, passagem, ponte, rio, lago ou pincelada.',
+  agua: 'Puxe o rio pelo caminho dele: ele corta a garganta e cai em cachoeira em cada degrau. Clique num rio que já existe para escolher.',
 }
 const DICA_DO_AUTOMATICO = 'O chão fica com o que o mapa já tem, e o relevo só ganha a pedra em volta.'
 const CONTORNOS = { menos: 'Redondo', mais: 'Irregular' }
@@ -199,6 +201,7 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
   const noRelevo = useMapStore((s) => s.activeTool === 'relevo')
   if (forma.tipo === 'montanha') return <CartaoDaMontanha key={forma.id} forma={forma} />
   if (forma.tipo === 'penhasco') return <CartaoDoPenhasco key={forma.id} forma={forma} />
+  if (forma.tipo === 'rio' || forma.tipo === 'lago') return <CartaoDaAguaEscolhida aguaId={forma.agua} forma={forma} apagar={<ApagarAForma id={forma.id}>{forma.tipo === 'rio' ? 'Apagar o rio' : 'Apagar o lago'}</ApagarAForma>} />
   if (forma.tipo === 'pincel' || forma.tipo === 'tinta') {
     const pintura = forma.tipo === 'tinta'
     return (
@@ -238,6 +241,7 @@ function CartaoDoModo({ modo }: { readonly modo: ModoDoRelevo }) {
   if (modo === 'penhasco') return <CartaoDoPenhasco />
   if (modo === 'altura') return <CartaoDaAltura />
   if (modo === 'passagem') return <CartaoDaPassagem />
+  if (modo === 'agua') return <CartaoDaAguaNova />
   return modo === 'material' ? <CartaoDoMaterial /> : null
 }
 
@@ -275,12 +279,13 @@ export function FichaDoRelevo() {
   const modo = useFerramentaDoRelevo((s) => s.modo)
   const recado = useFerramentaDoRelevo((s) => s.recado)
   const puxando = useFerramentaDoRelevo((s) => s.puxando)
+  const aguaTocada = useFerramentaDoRelevo((s) => s.aguaTocada)
   const forma = useFormaEscolhida()
   return (
     <section className="lb-section" aria-label="Relevo">
       <ModosDoRelevo />
       <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
-      {forma === undefined ? <CartaoDoModo modo={modo} /> : <CartaoDaForma forma={forma} />}
+      {forma !== undefined ? <CartaoDaForma forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
       <details className="lb-relevo-cara" open={modo === 'mover' && forma === undefined}>
         <summary>O relevo deste andar</summary>
         <div className="lb-relevo-cara__dentro">
