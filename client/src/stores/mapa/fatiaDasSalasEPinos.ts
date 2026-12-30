@@ -4,6 +4,7 @@ import { adicionarDesafio, atualizarDesafio, removerDesafio } from '../../lib/de
 import { comBarcoEmDia } from '../../puzzles/barco/noMapa'
 import { paintRevealBrush as paintRevealBrushOnMap } from '../../lib/concealBrush'
 import * as mapFactory from '../../lib/mapFactory'
+import { mudarTelhado, telhadoDeFabrica, vestirTelhado } from '../../lib/telhado/telhadoDaSala'
 import { amarrarAoEstado as amarrarNoMapa } from '../../lib/estadoDoMundo'
 import { pullLever } from '../../lib/lever'
 import { advanceHazard as advanceHazardOnMap, setRoomHazard as setRoomHazardOnMap, setRoomHazardColor as setRoomHazardColorOnMap } from '../../lib/hazards'
@@ -48,6 +49,20 @@ export function criarFatiaDasSalasEPinos(ctx: ContextoDaStore) {
     definirChamine: (id, ligada) => {
       if (mapFactory.definirChamine(get().map, id, ligada) === get().map) return
       withHistory((map) => mapFactory.definirChamine(map, id, ligada))
+    },
+    mudarTelhado: (id, mudanca) => {
+      if (mudarTelhado(get().map, id, mudanca) === get().map) return
+      // Só o que se arrasta junta os passos: duas formas escolhidas em seguida são dois Ctrl+Z.
+      const arrasta = (['inclinacao', 'beiral'] as const).find((campo) => mudanca[campo] !== undefined)
+      withHistory((map) => mudarTelhado(map, id, mudanca), arrasta === undefined ? undefined : `telhado:${id}:${arrasta}`)
+    },
+    vestirTelhado: (id, pronto) => {
+      if (vestirTelhado(get().map, id, pronto) === get().map) return
+      withHistory((map) => vestirTelhado(map, id, pronto))
+    },
+    telhadoDeFabrica: (id) => {
+      if (telhadoDeFabrica(get().map, id) === get().map) return
+      withHistory((map) => telhadoDeFabrica(map, id))
     },
     definirGrade: (id, ligada) => {
       if (mapFactory.definirGrade(get().map, id, ligada) === get().map) return

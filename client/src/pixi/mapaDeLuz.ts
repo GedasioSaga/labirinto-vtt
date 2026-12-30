@@ -13,6 +13,7 @@ import { criarLuzesNoPalco } from './cidade/luzesNoPalco'
 import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import type { Arco } from './fichas/moldura/texturasDaMoldura'
 import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
+import { criarClarosDosTelhados, type JanelasNoMapa } from './luz/clarosDosTelhados'
 import { criarClaroVivo, criarTexturasDosDesenhos, type ClaroVivo } from './luz/claroVivo'
 import { criarEscuroDaCaverna, TINTA_SO_DA_CAVERNA } from './luz/escuroDaCaverna'
 import {
@@ -110,6 +111,8 @@ export interface QuadroDoMapaDeLuz {
   revisao: number
   /** Lidas só quando a revisão ou o período mudam. */
   luzes: () => readonly Light[]
+  /** As janelas acesas dos telhados: valem no telhado inteiro, fora do recorte do `conhecido`. Entram na `revisao`. Ausente = nenhuma. */
+  janelas?: JanelasNoMapa
   obstaculos: () => Segment[]
   /** Tamanho do mapa em px de mundo: fora dele a tela não escurece, salvo com `alemDaBorda`. */
   mapa: { largura: number; altura: number }
@@ -262,7 +265,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let borraoComOpacidade: Borrao | null = null
   const folhas = new Map<'cru' | 'temp' | 'borrada', RenderTexture>()
   let chaveDoConhecido = ''
-  palco.addChild(fundo, recorte, mascaraDoConhecido)
+  const clarosDosTelhados = criarClarosDosTelhados(queda)
+  palco.addChild(fundo, recorte, mascaraDoConhecido, clarosDosTelhados.no)
   let luzesDosFogosNoPalco: { desenho: Graphics; fase: number; forca: number; treme: boolean; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
   // As luzes que crepitam (refeitas com a geometria das luzes, não com a dos fogos): tremem no mesmo passo.
   let luzesQueCrepitamNoPalco: { desenho: Graphics; fase: number; forca: number; brilho: Graphics | null; caixa: { minX: number; minY: number; maxX: number; maxY: number } }[] = []
@@ -338,6 +342,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     // O cache só guarda as poses de agora: luz que andou não deixa o raycast velho para trás.
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))
     for (const chaveDaLuz of poligonos.keys()) if (!vivas.has(chaveDaLuz)) poligonos.delete(chaveDaLuz)
+    clarosDosTelhados.refazer(quadro.janelas, escuro.fatorDaLuz)
     claros.clear()
     clarosDeDentro.clear()
     for (const crepitante of luzesQueCrepitamNoPalco) {
