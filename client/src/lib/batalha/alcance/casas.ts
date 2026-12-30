@@ -15,7 +15,7 @@
  * Puro: sem store, sem rede, sem Pixi.
  */
 
-import { hasLineOfSight, type Segment } from '../../linhaDeVisao'
+import { hasLineOfSight, type Olho, type Segment } from '../../linhaDeVisao'
 import { PASSO_DO_LADO, ehDiagonal, ladoReto, type Casa, type Diagonal, type Direcao, type LadoDaMira, type PegadaNaGrade } from '../area'
 import { centroDaCasa } from '../blocos'
 import { raioDaExplosao, type FormaDaAreaLonge, type FormaDoAlcance } from './forma'
@@ -176,11 +176,12 @@ function segmentosNaCaixa(segmentos: readonly Segment[], caixa: Caixa, grade: nu
   return segmentos.filter((s) => Math.max(s.x1, s.x2) >= xMin && Math.min(s.x1, s.x2) <= xMax && Math.max(s.y1, s.y2) >= yMin && Math.min(s.y1, s.y2) <= yMax)
 }
 
-/** Os centros, em px, das casas da ficha (de onde sai a linha da parede). */
-function centrosDaFicha(ficha: PegadaNaGrade, grade: number): { x: number; y: number }[] {
-  const centros: { x: number; y: number }[] = []
+/** Os centros, em px, das casas da ficha (de onde sai a linha da parede), com a altura dos olhos de quem está na ponte ou no ar. */
+export function centrosDaFicha(ficha: PegadaNaGrade, grade: number): Olho[] {
+  const olho = ficha.foraDoChao === undefined ? {} : { olho: ficha.foraDoChao.olho }
+  const centros: Olho[] = []
   for (let row = ficha.row; row < ficha.row + ficha.tamanho; row += 1) {
-    for (let col = ficha.col; col < ficha.col + ficha.tamanho; col += 1) centros.push(centroDaCasa({ col, row }, grade))
+    for (let col = ficha.col; col < ficha.col + ficha.tamanho; col += 1) centros.push({ ...centroDaCasa({ col, row }, grade), ...olho })
   }
   return centros
 }

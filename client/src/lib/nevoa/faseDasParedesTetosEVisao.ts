@@ -43,6 +43,7 @@ import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMap
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
 import { pisoDe } from '../pisoDaEntidade'
+import { comOOlho } from '../../regras/relevo/altura'
 
 /**
  * PAREDES, TETOS E VISÃO: as paredes que o jogador conhece, os tetos fechados e os vislumbres, o pincel nas zonas, a escuridão, a visão de cada ficha contra as paredes da autoridade, quem espia por porta e as paredes que o jogador recebe.
@@ -516,7 +517,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   }
   /** Olhar de UMA ficha: um anel sem escuro; com escuro, vários (`darkVision`), a luz dos objetos só até o teto dela. */
   const sightFrom = (token: Token, segments: Segment[], dark: Darkness | null): RegionPoint[][] => {
-    const origin = { x: token.x, y: token.y }
+    // RELEVO: ela olha da altura em que está (o chão, a ponte ou o ar).
+    const origin = comOOlho(map, token, { x: token.x, y: token.y })
     // TERRENO ALTO: de outro piso, só seguram o olhar as paredes de `deCima.obstaculos` (`OlharDeCima`), nunca a borda do chão.
     const obstaculos = deCima === null ? segments : deCima.obstaculos
     const aneis = dark === null ? [computeVisibility(origin, obstaculos, radiusOf(token))] : darkVision(origin, obstaculos, radiusOf(token), dark, tetoDaLuzDe(token))

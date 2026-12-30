@@ -20,6 +20,7 @@ import { mapaDoPiso, pisoDe } from './pisos'
 import { leaveVehicle, moveTokenWithVehicle, passengerIdsOf } from './vehicle'
 import { withRoomLabelStyle, type RoomLabelStylePatch } from './roomLabelStyle'
 import { relevoLigado } from './relevo'
+import { comAsPontes } from '../regras/relevo/altura'
 import { nomesDosLugaresLigados } from './nomesDosLugares'
 import { nuvensLigadas } from './nuvens'
 import { isContinente } from './marcadorDeContinente'
@@ -254,8 +255,11 @@ export function removeToken(map: MapData, tokenId: string): MapData {
  * ponte do host não agenda snapshot para os jogadores (`mapChangeCause`).
  *
  * `rumo`: para onde o veículo com corpo ficou olhando no fim do arrasto da jogadora; ausente = o do passo reto.
+ *
+ * PONTE DO RELEVO: cada ficha que andou fica por cima ou por baixo conforme a altura de onde veio (`comAsPontes`); `camada` é a
+ * escolha do mestre no teclado.
  */
-export function setTokenPosition(map: MapData, tokenId: string, x: number, y: number, rumo?: number): MapData {
+export function setTokenPosition(map: MapData, tokenId: string, x: number, y: number, rumo?: number, camada?: 'cima' | 'baixo'): MapData {
   const moving = map.tokens.find((t) => t.id === tokenId)
   if (moving === undefined) return map
   if (moving.x === x && moving.y === y && (moving.corpo === undefined || rumo === undefined || rumo === moving.rotation)) return map
@@ -278,7 +282,7 @@ export function setTokenPosition(map: MapData, tokenId: string, x: number, y: nu
   if (moving.corpo === undefined) for (const id of group) pinned = carryAttachedPins(pinned, id, dx, dy)
   // O pino preso à ficha LEVADA anda o passo real dela (zero se a parede a barrou).
   const followerIds = new Set(map.tokens.filter(follows).map((t) => t.id))
-  return carryPinsByTokenSteps(pinned, map.tokens, followerIds)
+  return comAsPontes(map, carryPinsByTokenSteps(pinned, map.tokens, followerIds), camada)
 }
 
 /**

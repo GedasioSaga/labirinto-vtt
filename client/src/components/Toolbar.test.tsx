@@ -245,21 +245,21 @@ describe('Toolbar — botão Sala (as quatro salas e a Região)', () => {
   })
 })
 
-describe('Toolbar — botão Desnível (Barranco e Penhasco, Fase 6)', () => {
-  it('um botão "Desnível" no lugar dos dois; o primeiro clique arma o Barranco', () => {
+describe('Toolbar — botão Desnível (Relevo, Penhasco da costa e Abismo)', () => {
+  it('um botão "Desnível" no lugar deles; o primeiro clique arma o Relevo', () => {
     const onSelectTool = render('select', 'brush')
     expect(buttonsNamed('Penhasco')).toHaveLength(0)
     expect(buttonsNamed('Barranco')).toHaveLength(0)
     act(() => botao('Desnível').click())
-    expect(onSelectTool).toHaveBeenCalledWith('barranco')
+    expect(onSelectTool).toHaveBeenCalledWith('relevo')
   })
 
   it('o menu oferece as três caras; escolher Penhasco arma o Penhasco, e o botão fica marcado com ele', () => {
     const onSelectTool = render('barranco', 'brush')
     act(() => botao('Opções de Desnível').click())
     // 16/11/2026: a terceira cara, o Abismo (`lib/abismo.ts`).
-    expect(radiosDe('Desnível', 'Cara').map((r) => r.getAttribute('aria-label'))).toEqual(['Barranco', 'Penhasco', 'Abismo'])
-    act(() => radiosDe('Desnível', 'Cara').find((r) => r.getAttribute('aria-label') === 'Penhasco')?.click())
+    expect(radiosDe('Desnível', 'Cara').map((r) => r.getAttribute('aria-label'))).toEqual(['Relevo', 'Penhasco da costa', 'Abismo'])
+    act(() => radiosDe('Desnível', 'Cara').find((r) => r.getAttribute('aria-label') === 'Penhasco da costa')?.click())
     expect(onSelectTool).toHaveBeenCalledWith('penhasco')
     render('penhasco', 'brush', onSelectTool)
     expect(botao('Desnível').getAttribute('aria-pressed')).toBe('true')

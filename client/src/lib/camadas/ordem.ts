@@ -63,6 +63,10 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // AREIA NO MAR DO FUNDO (28/12/2026, `pixi/areiaDoFundoNoMapa.ts`): logo acima do fundo da cena, embaixo de todo o Chão.
   // Fixa como o mar embaixo dela: não sobe com a camada Chão, mas some com o olho dela.
   faixa('areiaDoFundo', [], FIXA),
+  // RELEVO COM ALTURA (`pixi/relevo/relevoNoMapa.ts`): o chão do andar inteiro embaixo de tudo; o que ele pintou e a neve por cima
+  // das Texturas e do Chão com material; a pedra por cima da água e dos trilhos; as pontes por cima dela. Contam como Terreno. A ponte com alguém passando
+  // embaixo sobe para cima das fichas (`relevoPontesPorCima`).
+  faixa('relevoBase', [], ['terreno']),
   faixa('mapRasterSprite', ['peca'], ['chao']),
   faixa('floorGraphics', ['peca'], ['chao']),
   faixa('mapLinesGraphics', ['linha', 'marcador'], ['paredes', 'portas']),
@@ -76,6 +80,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('terrenoDoChao', [], ['chao']),
   // A PINTURA DE CIMA (29/12/2026, `pixi/pinturaDeCima.ts`): a pincelada dada em cima do Chão com material. Conta como Terreno.
   faixa('pinturaSobreOChao', [], ['terreno']),
+  faixa('relevoChao', [], ['terreno']),
   // CAVERNA (`pixi/caverna/cavernaNoMapa.ts`): o piso cavado cobre o Chão, com material ou sem, a textura e o caminho que já estavam
   // ali, e fica embaixo da água e dos trilhos; a massa de pedra, lá em cima, por cima deles. Contam como Terreno, as duas.
   faixa('cavernaChao', [], ['terreno']),
@@ -95,6 +100,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // TRILHOS (28/12/2026, `pixi/ferrovia/trilhosNoMapa.ts`): por cima da água e do abismo, que a ponte atravessa. Contam como Terreno.
   faixa('trilhosDoMapa', [], ['terreno']),
   faixa('cavernaRocha', [], ['terreno']),
+  faixa('relevoPedra', [], ['terreno']),
+  faixa('relevoPontes', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
   // AS MARCAS DO MESTRE NO CHÃO (27/12/2026): o gatilho de área, o "Quem manda aqui" e as setas da esteira ficavam logo
@@ -171,6 +178,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA),
   faixa('tokensContainer', ['ficha'], ['tokens']),
+  faixa('relevoPontesPorCima', [], ['terreno']),
   // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
   faixa('barrasDasJaulas', [], FIXA),
   // A FUMAÇA DO TREM (28/12/2026): por cima das fichas que vão nele. Fixa.
@@ -214,6 +222,10 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('mapBackground', [], FIXA, SOB),
   // AREIA NO MAR DO FUNDO (28/12/2026): o recorte já vem cortado no que ela conhece, e a névoa cobre o resto. Fixa, como no editor.
   faixa('areiaDoFundo', [], FIXA, SOB),
+  // RELEVO COM ALTURA (`player/vista/alturasNaCena.ts`): as mesmas cinco faixas do editor, com a máscara do conhecido; a ponte que passa
+  // por cima de alguém, com a da visão. Essa é fixa: precisa ficar logo acima das fichas.
+  faixa('relevoBaseMask', [], ['terreno'], SOB),
+  faixa('relevoBase', [], ['terreno'], SOB),
   faixa('raster', ['peca'], ['chao'], SOB),
   faixa('floor', ['peca'], ['chao'], SOB),
   faixa('mapLines', ['linha', 'marcador'], ['paredes', 'portas'], SOB),
@@ -229,6 +241,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // cima dos trilhos. Todas sob a máscara do conhecido.
   faixa('pinturaSobreOChaoMask', [], ['terreno'], SOB),
   faixa('pinturaSobreOChao', [], ['terreno'], SOB),
+  faixa('relevoChaoMask', [], ['terreno'], SOB),
+  faixa('relevoChao', [], ['terreno'], SOB),
   faixa('cavernaChaoMask', [], ['terreno'], SOB),
   faixa('cavernaChao', [], ['terreno'], SOB),
   faixa('pinturaNaCavernaMask', [], ['terreno'], SOB),
@@ -258,6 +272,10 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('trilhosContainer', [], ['terreno'], SOB),
   faixa('cavernaRochaMask', [], ['terreno'], SOB),
   faixa('cavernaRocha', [], ['terreno'], SOB),
+  faixa('relevoPedraMask', [], ['terreno'], SOB),
+  faixa('relevoPedra', [], ['terreno'], SOB),
+  faixa('relevoPontesMask', [], ['terreno'], SOB),
+  faixa('relevoPontes', [], ['terreno'], SOB),
   // CIDADE (P30): os fundos das casas que ela conhece, com a máscara do conhecido.
   faixa('cidadeQuintalMask', [], ['terreno'], SOB),
   faixa('cidadeQuintal', [], ['terreno'], SOB),
@@ -364,6 +382,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA, SOBRE),
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
+  faixa('relevoPontesPorCimaMask', [], FIXA, SOBRE),
+  faixa('relevoPontesPorCima', [], FIXA, SOBRE),
   // AS BARRAS DA JAULA (27/12/2026): por cima da ficha presa, só com a ficha que o recorte dela trouxe. Fixa.
   faixa('barrasDasJaulas', [], FIXA, SOBRE),
   // A FUMAÇA DO TREM (28/12/2026): por cima de quem vai nele, com a mesma visão de agora. Fixa.

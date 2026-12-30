@@ -595,6 +595,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
   fotoDaForma?: string
   /** COMO ANDA E A QUE ALTURA (22/12/2026, item 22). Ausente = no chão, andando. Aos colegas vai só a altura. Grava o formato 8. */
   movimento?: MovimentoDaFicha
+  /** EM CIMA DE UMA PONTE do relevo (29/12/2026): o id dela. Ausente = no chão, mesmo com uma ponte por cima. Grava o formato 42. */
+  naPonte?: string
   /** A MOLDURA DESTA FICHA (22/12/2026, item 33). Ausente = a da cena. Só do mestre. Grava o formato 8. */
   moldura?: MolduraDaFicha
   /** Campo de FIO, só no recorte do jogador: a moldura já resolvida. O arquivo que a trouxer a perde (`fichaDoFormato8`). */

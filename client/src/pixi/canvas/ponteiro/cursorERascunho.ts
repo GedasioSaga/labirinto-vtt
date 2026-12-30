@@ -11,6 +11,7 @@ import { isOnPropRotateHandle } from '../../../lib/roomRotation'
 import { selectionSingle, selectionToAreaSelection } from '../../../lib/selectionModel'
 import { useContaGotasStore } from '../../../stores/contaGotasStore'
 import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
+import { useFerramentaDoRelevo } from '../../../stores/ferramentaDoRelevo'
 import { useFerramentaDoBairro } from '../../../stores/ferramentaDoBairro'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -146,6 +147,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       spaceHeld: ctx.gesto.spaceHeld,
       modoDoBairro: useFerramentaDoBairro.getState().modo,
       modoDaCaverna: useFerramentaDaCaverna.getState().modo,
+      modoDoRelevo: useFerramentaDoRelevo.getState().modo,
     })
   }
   updateCursor()
@@ -167,6 +169,9 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     if (state.modo !== previous.modo) updateCursor()
   })
   const unsubscribeModoDaCaverna = useFerramentaDaCaverna.subscribe((state, previous) => {
+    if (state.modo !== previous.modo) updateCursor()
+  })
+  const unsubscribeModoDoRelevo = useFerramentaDoRelevo.subscribe((state, previous) => {
     if (state.modo !== previous.modo) updateCursor()
   })
   // O anel de hover sai também por isto: ele é desenhado no stage e a
@@ -279,7 +284,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   const unsubscribePisoDoRascunho = useMapStore.subscribe((state) => state.pisoAtivo, descartarRascunhoDeOutroLugar)
   const unsubscribeRascunhoDaZona = ligarRascunhoDaZona(ctx)
   return {
-    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribeModoDaCaverna,
+    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribeModoDaCaverna, unsubscribeModoDoRelevo,
     unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
     unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho, unsubscribeRascunhoDaZona,
   }

@@ -8,6 +8,7 @@ import { visionRadiusAt } from '../hazards'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { PlayerOnlyView } from './tiposDaVista'
 import { contornoAntesDaZona } from './salasForaDaZona'
+import { veMaisLonge } from '../../regras/relevo/altura'
 
 /**
  * SALAS SECRETAS: quais abrem para este jogador (ficha dentro ou já descoberta), quais seguem fechadas com as sub-salas, e o raio de visão de cada ficha.
@@ -21,11 +22,12 @@ export function faseDasSalasSecretas(ctx: {
   discoveredSecretRooms: PlayerOnlyView['discoveredSecretRooms']
   limitesDaVisao: ReturnType<typeof faseDasCamadasEDosOlhos>['limitesDaVisao']
   map: MapData
+  noite: boolean
   olhoDeCima: boolean
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
 }) {
-  const { cegas, discoveredSecretRooms, limitesDaVisao, map, olhoDeCima, ownTokens, radiusByToken } = ctx
+  const { cegas, discoveredSecretRooms, limitesDaVisao, map, noite, olhoDeCima, ownTokens, radiusByToken } = ctx
 
 
   // Sala "Oculta para jogadores" leva junto as paredes dela e o que está dentro dela.
@@ -81,7 +83,9 @@ export function faseDasSalasSecretas(ctx: {
   const raioNormalDe = (token: Token): number => roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0)
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
-    const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
+    // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela, e o olho de outro piso não está neste chão.
+    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : veMaisLonge(map, token)
+    const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal + doAlto, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
     return olhoDeCima ? comACondicao : visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
   }
   return { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf }

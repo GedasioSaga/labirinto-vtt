@@ -275,6 +275,8 @@ export function criarRedesenho(
     })
     // CAVERNA: idem, as células que ela conhece.
     naCamada('caverna', () => scene.caverna.atualizar(currentMap))
+    // RELEVO COM ALTURA: idem, com os pedaços de escada e de ponte.
+    naCamada('alturas', () => scene.alturas.atualizar(currentMap))
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
     // A ficha em cima da plataforma que anda vai na pose dela (encolhe e escurece junto; `pixi/fichasNaPlataforma.ts`).

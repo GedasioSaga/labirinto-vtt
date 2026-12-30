@@ -4,6 +4,7 @@ import { papeisDaBiblioteca } from '../../../documentos/recorte'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
 import { abrivelNoMapa, trancadosPeloPuzzle } from '../../../regras/puzzleNaTampa'
 import { rochasDoMapa, type RochaDePe } from '../../../regras/caverna/paredes'
+import { relevosDoMapa, type RelevoDePe } from '../../../regras/relevo/dePe'
 import { casasDoMapa, type CidadeDePe } from '../../../regras/cidade/paredes'
 import { semOsPortoesDePe } from '../../../regras/cidade/portoes'
 import { semAsRuasPintadas } from '../../../regras/cidade/ruas'
@@ -168,18 +169,19 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
    * de luzes pular o halo inteiro e refazer só o marcador.
    */
   const SEM_OBSTACULOS_DE_LUZ: Segment[] = []
-  let lightOccluders: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; casas: CidadeDePe | null; rochas: readonly RochaDePe[]; segments: Segment[] } | null = null
+  let lightOccluders: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; casas: CidadeDePe | null; rochas: readonly RochaDePe[]; relevos: readonly RelevoDePe[]; segments: Segment[] } | null = null
   const lightOccludersOf = (map: MapData): Segment[] => {
     // O chão que LIMITA (`chaoQueLimita`): trocar o "Fora do Chão" da cena troca a referência e refaz.
     const floor = chaoQueLimita(map)
     // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão segura a luz; mexer num objeto (a chave, o lugar) refaz.
     const casas = casasDoMapa(map)
     const rochas = rochasDoMapa(map)
-    if (lightOccluders !== null && lightOccluders.walls === map.walls && lightOccluders.floor === floor && lightOccluders.props === map.props && lightOccluders.casas === casas && lightOccluders.rochas === rochas) {
+    const relevos = relevosDoMapa(map)
+    if (lightOccluders !== null && lightOccluders.relevos === relevos && lightOccluders.walls === map.walls && lightOccluders.floor === floor && lightOccluders.props === map.props && lightOccluders.casas === casas && lightOccluders.rochas === rochas) {
       return lightOccluders.segments
     }
     const segments = visionSegments(mapaComVaoDasPortas(map))
-    lightOccluders = { walls: map.walls, floor, props: map.props, casas, rochas, segments }
+    lightOccluders = { walls: map.walls, floor, props: map.props, casas, rochas, relevos, segments }
     return segments
   }
 

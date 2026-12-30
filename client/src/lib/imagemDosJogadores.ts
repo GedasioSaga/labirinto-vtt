@@ -25,6 +25,7 @@ import { estacoesParaJogador } from './nevoa/estacoesParaJogador'
 import { trilhosSemOSegredo } from './nevoa/trilhosParaJogador'
 import { mapaSemOQueMoraNaZona } from './nevoa/zonaComoChao'
 import { cavernasSemASecreta, cavernasSemAZona } from './nevoa/cavernaEscondida'
+import { alturasSemASecreta, alturasSemAZona } from './nevoa/relevoEscondido'
 import { cidadeSemOQueMora, moraPelaMaioria } from './nevoa/cidadeEscondida'
 import { chaveDosObjetos } from './nevoa/cortesDaZona'
 import { caminhoMoraEm } from './penhasco'
@@ -85,7 +86,7 @@ export function chaoDaImagem(
   naZona: Lugar,
   naSalaSecreta: Lugar,
   fechadas: readonly Region[],
-): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas'> {
+): Pick<MapData, 'pocas' | 'gas' | 'plataformas' | 'abismos' | 'abismoPintado' | 'barranco' | 'penhascos' | 'aguas' | 'trilhos' | 'estacoes' | 'estacoesVistas' | 'ladoDeFora' | 'cidade' | 'cavernas' | 'alturas'> {
   const camadas = contextoDeCamadas(map)
   const [chao, terreno] = [camadas.jogadorVe('chao'), camadas.jogadorVe('terreno')]
   const mora: Lugar = (p) => naSalaSecreta(p) || naZona(p)
@@ -111,6 +112,8 @@ export function chaoDaImagem(
     cidade: cidade === undefined || terreno ? cidade : { ...cidade, quintal: [] },
     // CAVERNA: o que a zona oculta e a sala secreta tapam vira a pedra em volta, a mesma conta do recorte.
     cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, []) }, fechadas) : undefined,
+    // RELEVO: idem, o morro como se o escondido não estivesse nele.
+    alturas: terreno ? alturasSemASecreta({ alturas: alturasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona) }, fechadas) : undefined,
     // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).
     ladoDeFora: chao || map.ladoDeFora === undefined ? map.ladoDeFora : { ...map.ladoDeFora, areia: undefined },
   }

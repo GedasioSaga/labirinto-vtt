@@ -1678,7 +1678,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
     const donos = { p1: [HEROINA.id] }
     const recorte = (mapa: MapData): string => JSON.stringify(filterMapForPlayer(mapa, 'p1', donos, 700))
     const pacotes = { torre: recorte(useMapStore.getState().map), vila: recorte(mapaDaCenaDeFundo(VILA_NOVA)), farol: recorte(mapaDaCenaDeFundo(FAROL)) }
-    const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"bordasVistas"', '"trilhosVistos"', '"estacoesVistas"', NOME_DA_ESTACAO, '"casasVistas"', '"quintalVisto"', '"cavernaVista"', '"caraDaCaverna"', '"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3', '"abrivel":"fechado"'] }
+    const daJogadora = { torre: ['"sombras"', '"coberturas"', '"altura":3', '"terreno"', '"molduraNaTela":{"id":"osso","grossura":130,"sai":0}'], vila: ['"bordasVistas"', '"trilhosVistos"', '"estacoesVistas"', NOME_DA_ESTACAO, '"casasVistas"', '"quintalVisto"', '"cavernaVista"', '"caraDaCaverna"', '"alturasVistas"', '"caraDasAlturas"', '"emCima"', '"desgaste"', '"custoDeAndar"', '"encontro"', '"video"'], farol: ['"luzViva"', '"forma"', '"janelaDePerto":3', '"abrivel":"fechado"'] }
     const doMestre = [
       'estadoDoInterior', '"semente"', '"beira"', '"parede"', 'efeitosNasFichas', 'naFicha', 'doDono', 'visualDasFichas', '"moldura"', '"golpes"', '"areas"', 'aoEntrar',
       NOME_DA_NUVEM, NOME_DO_OLHO, 'fundoDoJogador', 'agua_rio_secreto', 'p_mesa_escondida', 'p_banco', '"segundaBarra"', '"minuto"', '"calendario"', 'versaoDoFormato', '"tetoAberto"',
@@ -1688,6 +1688,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       '"estacoes"', NOME_DA_ESTACAO_OCULTA, 'estacao_da_vila', 'estacao_oculta', '"esperaS"', '"passaDireto"', 'metro_da_vila', 'carro_da_ponta',
       '"cidade"', '"bairros"', NOME_DO_BAIRRO, 'rua_do_bairro', '"vazios"', '"proximo"', '"paleta"', '"marcas"',
       '"cavernas"',
+      '"alturas"', '"formas"', '"patamares"', '"neveAcimaDe"', '"veLonge"', 't_guarda_da_ponte',
       '"eco"', FRASES_DO_ECO.manivela.frase, FRASES_DO_ECO.manivela.oQue, FRASES_DO_ECO.alavanca.frase,
       '"conteudo"', '"fechadura"', 'farol1887', 'O ano da lâmpada', 'Mapa do tesouro', 'doc_do_cofre', '"combinacao"',
     ]

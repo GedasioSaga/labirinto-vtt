@@ -23,6 +23,7 @@ import type { GestoDoAbismo } from './abismoNoEditor'
 import type { GestoDosTrilhos } from './trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from './bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from './cavernaNoEditor'
+import type { GestoDoRelevoNoEditor } from './relevoNoEditor'
 import type { PocasNoEditor } from './pocaNoEditor'
 import { useFerramentaDaPoca } from '../stores/ferramentaDaPoca'
 import type { GestoDaAgua } from './aguaNoEditor'
@@ -184,6 +185,7 @@ export function criarEscolhaNoCanvas(dep: {
   trilhos: Pick<GestoDosTrilhos, 'apagarEscolhido' | 'soltarEscolhido'>
   bairro: Pick<GestoDoBairroNoEditor, 'apagarEscolhido' | 'soltarEscolhido'>
   caverna: Pick<GestoDaCavernaNoEditor, 'apagarEscolhida' | 'soltarEscolhida'>
+  relevo: Pick<GestoDoRelevoNoEditor, 'apagarEscolhido' | 'soltarEscolhido'>
   poca: Pick<PocasNoEditor, 'apagarEscolhida'>
 }): EscolhaNoCanvas {
   return {
@@ -195,6 +197,7 @@ export function criarEscolhaNoCanvas(dep: {
       dep.trilhos.soltarEscolhido()
       dep.bairro.soltarEscolhido()
       dep.caverna.soltarEscolhida()
+      dep.relevo.soltarEscolhido()
       // Poça: Esc solta a escolhida.
       useFerramentaDaPoca.getState().escolher(null)
     },
@@ -230,6 +233,7 @@ export function criarEscolhaNoCanvas(dep: {
       if (activeTool === 'trilhos' && dep.trilhos.apagarEscolhido()) return
       if ((activeTool === 'bairro' || activeTool === 'select') && dep.bairro.apagarEscolhido()) return
       if (activeTool === 'select' && dep.caverna.apagarEscolhida()) return
+      if ((activeTool === 'relevo' || activeTool === 'select') && dep.relevo.apagarEscolhido()) return
       if (activeTool === 'poca' && dep.poca.apagarEscolhida()) return
       // Daqui em diante nada mudou: o retrato vale para o pino, a zona e o conjunto.
       const escolha = lerEscolhaDoEditor()

@@ -78,6 +78,8 @@ export type ModoDoGesto =
   | 'painting-bairro'
   // Caverna: a pincelada que cava ou enche, e o traço do salão e do túnel (`cavernaNoEditor.ts`).
   | 'painting-caverna'
+  // Relevo: a montanha, o penhasco e a passagem que se puxam, e o pincel (`relevoNoEditor.ts`).
+  | 'painting-relevo'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): a pincelada que leva a zona às salas (`canvas/ponteiro/pincelDaZona.ts`).

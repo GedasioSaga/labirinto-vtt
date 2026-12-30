@@ -50,6 +50,11 @@ export type DrawingTool =
    */
   | 'barranco'
   /**
+   * Relevo: o chão com altura, de -5 a +20 (`pixi/relevoNoEditor.ts`): montanha, penhasco, pincel que sobe e desce, escada, rampa,
+   * ponte e o material do chão. No botão Desnível ele ficou no lugar do Barranco, que continua como o modo Barranco de terra.
+   */
+  | 'relevo'
+  /**
    * Abismo (terceira cara do Desnível, 16/11/2026): o mestre contorna à mão a
    * boca de um buraco fundo (`lib/abismo.ts`). Segura o andar da ficha do
    * jogador, não a visão; o fundo pode brilhar em brasa ou verde.

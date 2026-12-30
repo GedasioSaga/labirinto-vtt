@@ -1,6 +1,7 @@
 import { segmentsIntersect } from '../../lib/collision'
 import { estaCongelada } from '../../lib/congelar'
 import { filterMapForPlayer } from '../../lib/fogFilter'
+import { trechoSegura } from '../../lib/linhaDeVisao'
 import { visionSegments } from '../../lib/visibility'
 import type { MapData, TokenContract } from '../../types/map'
 import type { PlayerMemory } from '../memoriaNoHost'
@@ -71,7 +72,7 @@ export function criarFurtividadeNaSessao(ctx: ContextoDaFurtividadeNaSessao) {
     // SEGREDO: a parede no meio e o "não vê" saem do recorte DELA (a sala secreta chega como parede comum), nunca do mapa.
     const memory = memoryFor(playerId, map, world)
     const view = filterMapForPlayer(map, playerId, ownership, tokenRadiusIn(playerId, map), memory.exp, memory.doors, pinAudiences, undefined, loansFor(playerId), undefined, secretReveals)
-    if (visionSegments(view.map).some((s) => segmentsIntersect(ela, alvo, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))) return recusar('parede')
+    if (visionSegments(view.map).some((s) => (s.topo === undefined || trechoSegura(s, 0, 'olho', ela)) && segmentsIntersect(ela, alvo, { x: s.x1, y: s.y1 }, { x: s.x2, y: s.y2 }))) return recusar('parede')
     if (!inAnyRing(view.vision, alvo) || inAnyRing(memory.covered, alvo)) return recusar('naoVe')
     const jogada = feitos.jogarPedra(msg.tokenId, alvo, { jogadoresQueOuviram: [playerId], ...(scene.sceneId === null ? {} : { sceneId: scene.sceneId }) })
     if (!jogada.ok) return jogada.porque === 'espera' || jogada.porque === 'longe' ? recusar(jogada.porque, jogada.faltaMs) : recusar('indisponivel')

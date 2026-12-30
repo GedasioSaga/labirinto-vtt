@@ -4,11 +4,12 @@ import * as mapFactory from '../../lib/mapFactory'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { carrierIdOf } from '../../lib/carry'
 import { describeBlockedMove } from '../../lib/moveValidation'
-import { BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT } from '../../components/labels'
+import { BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT, RELEVO_SEGURA_A_FICHA_TEXT } from '../../components/labels'
 import { useToastStore, type ToastExtras } from '../toastStore'
 import { CHAVE_DO_AVISO_DA_FECHADURA, useFechaduraDoMestreStore } from '../fechaduraDoMestreStore'
 import { fechaduraParaOMestre } from '../../net/fechaduraDoMestre'
 import { ehParedeDoBarranco } from '../../lib/barranco'
+import { ehParedeDoRelevo } from '../../regras/relevo/paredes'
 import type { Casa } from '../../lib/batalha/area'
 import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../../lib/batalha/zona'
 import { paredesDoChaoParaAFicha } from '../../regras/movimento/paredes'
@@ -138,7 +139,7 @@ export function moveTokenExplaining(map: MapData, token: Token, targetX: number,
 
   noticeMoveOnce(
     `${blocked.reason}:${blocked.wallId}`,
-    ehParedeDaMuralha(blocked.wallId) ? MURALHA_SEGURA_A_FICHA_TEXT : ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
+    ehParedeDaMuralha(blocked.wallId) ? MURALHA_SEGURA_A_FICHA_TEXT : ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : ehParedeDoRelevo(blocked.wallId) ? RELEVO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
   )
   return map
 }
