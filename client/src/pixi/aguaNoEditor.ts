@@ -13,6 +13,8 @@ import { aguaComPincel, cantosDoPontoAPonto, naBordaDoMapa, retanguloDaAgua, typ
 import { apertoNaLinha, arrastarBolinha, bolinhaNaLinha, bolinhasDaForma, meiosDasBolinhas, moverForma, pontoDoMeio, pontoNoMeio, tirarBolinha } from '../lib/agua/bolinhas'
 import { aguaRedonda, anelDoRio, raioMinimoDoAnel, tracoComReta } from '../lib/agua/formasRapidas'
 import { escolhaParaGravar, matoDaAguaNova } from '../regras/bordas/escolhaDoMato'
+import { marComTerra } from '../regras/cidade/obstaculos'
+import { fazerNaCidade } from '../stores/cidade/fazerACidade'
 import { findNearestVertexHandleAt, VERTEX_HANDLE_TOLERANCE } from '../lib/handleHitArea'
 import { aguaOuAreiaNoPonto, marDebaixo, pintandoOFundo, pintarAreia, tracoAoVivo, type AreiaAoVivo, type MarDoTraco } from './areiaNoEditor'
 import { mapBoundsRect } from './drawMapBounds'
@@ -550,6 +552,13 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
   function aplicarPincelDeAgua(id: string, mais: boolean, raio: number, traco: readonly RegionPoint[]): void {
     const agua = aguasDoPiso().find((a) => a.id === id)
     if (agua === undefined) return
+    const { map } = useMapStore.getState()
+    if (marComTerra(map)?.id === id) {
+      // O mar da cidade é o mapa inteiro com as terras dentro: o traço muda a margem, e a cidade se acerta com ela.
+      const casa = map.cidade?.grade ?? map.grid
+      fazerNaCidade({ tipo: 'puxarABeira', traco: traco.map((p): readonly [number, number] => [p.x / casa, p.y / casa]), faz: mais ? 'agua' : 'terra', jeito: 'pincel', tamanho: (raio * 2) / casa, beira: 'praia' })
+      return
+    }
     const nome = agua.tipo === 'mar' ? 'O mar' : 'O lago'
     const r = aguaComPincel(curvaDaAgua(agua, grid()), traco, raio, mais, grid(), borda(), PONTOS_MAX)
     if (r.pontos === null) {

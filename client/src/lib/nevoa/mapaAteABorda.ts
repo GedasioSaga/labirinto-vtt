@@ -204,6 +204,8 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     ...(plan.caverna === undefined ? {} : { caverna: cavernaLembradaAteABorda(plan.caverna, map) }),
     // RELEVO: a lembrança dele se corta na borda a cada recorte (`relevoParaJogador.ts`).
     ...(plan.relevo === undefined ? {} : { relevo: plan.relevo }),
+    // MAR COM TERRA: guarda o mar inteiro, e é o recorte da água que para na borda.
+    ...(plan.mar === undefined ? {} : { mar: plan.mar }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&

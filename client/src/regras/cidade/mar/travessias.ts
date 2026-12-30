@@ -32,6 +32,9 @@ export const FEITIOS_DO_CAIS: Readonly<Record<Exclude<FeitioDaObra, 'costao'>, {
   pier: { nome: 'Píer de madeira', largura: 2.5, chao: 'terra-batida' },
   quebramar: { nome: 'Quebra-mar', largura: 4, chao: 'cascalho' },
 }
+export type FeitioDoCais = keyof typeof FEITIOS_DO_CAIS
+/** A menor e a maior largura de cada um, em casas. */
+export const LARGURAS_DO_CAIS: Readonly<Record<FeitioDoCais, readonly [minimo: number, maximo: number]>> = { cais: [3, 10], pier: [1.5, 6], quebramar: [2, 8] }
 
 /** O que esta conta precisa saber da rua. */
 export interface RuaNaAgua {
