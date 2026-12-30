@@ -63,19 +63,17 @@ const noRumo = (volta: Float32Array, a: number): number => {
 /** Distância, em quadrados, de cada célula de dentro até a de fora mais perto; 0 fora. */
 function paraDentro(dentro: Uint8Array, L: number, A: number): Float32Array {
   const d = new Float32Array(L * A)
-  for (let q = 0; q < d.length; q += 1) d[q] = dentro[q] === 1 ? 1e3 : 0
-  for (let j = 1; j < A - 1; j += 1) {
-    for (let i = 1; i < L - 1; i += 1) {
-      const q = j * L + i
-      if (d[q] > 0) d[q] = Math.min(d[q], d[q - 1] + 0.5, d[q - L] + 0.5, d[q - L - 1] + 0.707, d[q - L + 1] + 0.707)
-    }
+  for (let q = 0; q < d.length; q += 1) if (dentro[q] === 1) d[q] = 1e3
+  // Ida e volta. A menor das quatro à mão: num mapa grande `Math.min` com cinco valores por célula pesava na abertura.
+  const passada = (q: number, de: number): void => {
+    const reto = Math.min(d[q + de], d[q + de * L]) + 0.5
+    const torto = Math.min(d[q + de * L + 1], d[q + de * L - 1]) + 0.707
+    const menor = reto < torto ? reto : torto
+    if (menor < d[q]) d[q] = menor
   }
-  for (let j = A - 2; j > 0; j -= 1) {
-    for (let i = L - 2; i > 0; i -= 1) {
-      const q = j * L + i
-      if (d[q] > 0) d[q] = Math.min(d[q], d[q + 1] + 0.5, d[q + L] + 0.5, d[q + L + 1] + 0.707, d[q + L - 1] + 0.707)
-    }
-  }
+  const ultima = (A - 1) * L - 1
+  for (let q = L; q < ultima; q += 1) if (dentro[q] === 1) passada(q, -1)
+  for (let q = ultima - 1; q >= L; q -= 1) if (dentro[q] === 1) passada(q, 1)
   return d
 }
 

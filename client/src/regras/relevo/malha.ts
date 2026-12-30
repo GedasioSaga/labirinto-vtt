@@ -68,7 +68,21 @@ DISCO.sort((a, b) => a[2] - b[2])
 /** Folga, em células, em volta do que mudou: até onde uma beira muda a face. */
 export const ALCANCE_DA_FACE = 9
 
+const DISCO_D = Float64Array.from(DISCO, ([, , d]) => d)
+
 const LARGURAS = BEIRAS.map((_, beira) => Float32Array.from({ length: TETO - FUNDO + 1 }, (_v, queda) => larguraDaFace(queda, beira)))
+
+const descidas = new Map<number, Float64Array>()
+/** Quanto da queda ainda falta em cada vizinho do `DISCO` que a face alcança. A conta do perfil sai uma vez por beira e queda. */
+function descida(beira: number, queda: number): Float64Array {
+  const chave = beira * 64 + queda
+  const pronta = descidas.get(chave)
+  if (pronta !== undefined) return pronta
+  const w = LARGURAS[beira][queda]
+  const feita = DISCO_D.filter((d) => d < w).map((d) => 1 - perfil(d / w, beira, queda))
+  descidas.set(chave, feita)
+  return feita
+}
 
 export function malhaVazia({ L, A }: MedidaDaMalha, material = 0): MalhaDoRelevo {
   const n = L * A
@@ -194,17 +208,21 @@ export function porAsFaces(M: MalhaDoRelevo): void {
       const c = j * L + i
       const alto = H[c]
       if (!((i > 0 && H[c - 1] < alto) || (i < L - 1 && H[c + 1] < alto) || (j > 0 && H[c - L] < alto) || (j < A - 1 && H[c + L] < alto))) continue
-      const w = LARGURAS[beira[c]]
-      const maior = w[alto - menor]
-      for (const [di, dj, d] of DISCO) {
-        if (d >= maior) break
-        const ii = i + di
-        const jj = j + dj
+      const maior = LARGURAS[beira[c]][alto - menor]
+      let [deQueda, desce] = [-1, DISCO_D]
+      for (let k = 0; k < DISCO.length && DISCO_D[k] < maior; k += 1) {
+        const ii = i + DISCO[k][0]
+        const jj = j + DISCO[k][1]
         if (ii < 0 || jj < 0 || ii >= L || jj >= A) continue
         const t = jj * L + ii
         const queda = alto - H[t]
-        if (queda <= 0 || d >= w[queda]) continue
-        const z = H[t] + queda * (1 - perfil(d / w[queda], beira[c], queda))
+        if (queda <= 0) continue
+        if (queda !== deQueda) {
+          deQueda = queda
+          desce = descida(beira[c], queda)
+        }
+        if (k >= desce.length) continue
+        const z = H[t] + queda * desce[k]
         if (z <= Z[t] && face[t] === 1) continue
         if (z > Z[t]) Z[t] = z
         face[t] = 1

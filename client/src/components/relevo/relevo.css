@@ -1,6 +1,6 @@
 /* O cartão do relevo: só o que as peças do programa e as do cartão da cidade não têm. */
 .lb-relevo-modos {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
 }
 
 .lb-relevo-rotulo {

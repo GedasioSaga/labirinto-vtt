@@ -16,6 +16,9 @@ export const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** A cor de cada material no pincel, na amostra do cartão e na miniatura. */
 export const TINTA_DO_MATERIAL: Readonly<Record<MaterialDoRelevo, number>> = { grama: 0x7fae4e, terra: 0xa47c58, pedra: 0xb9b0a1, areia: 0xdcc27f, neve: 0xf2f7fb, vulcanica: 0x5b4f57, gelo: 0xa9d8ea }
 
+/** A tinta do material como o CSS a lê. */
+export const tintaEmHex = (tinta: number): string => `#${tinta.toString(16).padStart(6, '0')}`
+
 /** De que cor é o mato, a rocha e o chão de cada célula: `plano * 8 + material`. */
 export const NA_BASE = 1
 export const NO_CHAO = 2

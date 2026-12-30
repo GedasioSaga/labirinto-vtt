@@ -75,8 +75,8 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
     let n = de
     for (;;) {
       vista[e] = 1
-      const [a, b] = [canto[e >> 1], canto[noFim(e)]]
-      n = a === n ? b : a
+      const a = canto[e >> 1]
+      n = a === n ? canto[noFim(e)] : a
       linha.push(n)
       if (grau[n] !== 2) break
       const outra = aresta[n * 4] === e ? aresta[n * 4 + 1] : aresta[n * 4]
@@ -91,9 +91,8 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
   }
   const comeca = (n: number, e: number): boolean => grau[n] !== 2 || !igual(e, aresta[n * 4] === e ? aresta[n * 4 + 1] : aresta[n * 4])
   for (const e of arestas.ativas) {
-    const [a, b] = [canto[e >> 1], canto[noFim(e)]]
-    if (vista[e] === 0 && comeca(a, e)) seguir(e, a)
-    if (vista[e] === 0 && comeca(b, e)) seguir(e, b)
+    if (vista[e] === 0 && comeca(canto[e >> 1], e)) seguir(e, canto[e >> 1])
+    if (vista[e] === 0 && comeca(canto[noFim(e)], e)) seguir(e, canto[noFim(e)])
   }
   for (const e of arestas.ativas) if (vista[e] === 0) seguir(e, canto[e >> 1])
   return { beiras, pes, olhar }
@@ -178,18 +177,22 @@ function cantosAlisados(M: MalhaDoRelevo, { ativas }: Arestas): Cantos {
     }
     return canto[v]
   }
-  const pontas = ativas.map((e): readonly [number, number] => [numero(e >> 1), numero((e >> 1) + (e % 2 === 0 ? 1 : W))])
+  const pontas = new Int32Array(ativas.length * 2)
+  for (let k = 0; k < ativas.length; k += 1) {
+    const e = ativas[k]
+    pontas[k * 2] = numero(e >> 1)
+    pontas[k * 2 + 1] = numero((e >> 1) + (e % 2 === 0 ? 1 : W))
+  }
   const n = lugar.length
   const aresta = new Int32Array(n * 4)
   const vizinho = new Int32Array(n * 4)
   const grau = new Uint8Array(n)
-  pontas.forEach(([a, b], k) => {
-    for (const [de, para] of [[a, b], [b, a]]) {
-      aresta[de * 4 + grau[de]] = ativas[k]
-      vizinho[de * 4 + grau[de]] = para
-      grau[de] += 1
-    }
-  })
+  for (let p = 0; p < pontas.length; p += 1) {
+    const de = pontas[p]
+    aresta[de * 4 + grau[de]] = ativas[p >> 1]
+    vizinho[de * 4 + grau[de]] = pontas[p ^ 1]
+    grau[de] += 1
+  }
   let x = Float32Array.from(lugar, (v) => (v % W) / 2)
   let y = Float32Array.from(lugar, (v) => Math.floor(v / W) / 2)
   for (let vez = 0; vez < PASSADAS; vez += 1) {
@@ -197,7 +200,8 @@ function cantosAlisados(M: MalhaDoRelevo, { ativas }: Arestas): Cantos {
     for (let c = 0; c < n; c += 1) {
       const g = grau[c]
       if (g < 2) continue
-      let [sx, sy] = [0, 0]
+      let sx = 0
+      let sy = 0
       for (let k = 0; k < g; k += 1) {
         sx += x[vizinho[c * 4 + k]]
         sy += y[vizinho[c * 4 + k]]

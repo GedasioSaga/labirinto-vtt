@@ -76,7 +76,7 @@ function CartaoDaMontanha({ forma }: { readonly forma?: MontanhaDoRelevo }) {
       {forma === undefined ? <Cabeca titulo="Montanha nova">Vale para a próxima que você puxar</Cabeca> : <Cabeca titulo="Montanha">{`${andares(forma.andares)}, ${metrosDe(forma.altura)} de altura`}</Cabeca>}
       <Regua id="lb-relevo-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={altura} valor={valor.altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />
       <Regua id="lb-relevo-andares" rotulo="Andares" limites={[1, ANDARES_MAX]} passo={1} dizer={String} valor={valor.andares} aoMudar={(v, juntar) => mudar({ andares: v }, juntar)} />
-      <Regua id="lb-relevo-raio" rotulo="Tamanho" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${quadrados(r * 2)} de ponta a ponta`} valor={valor.raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />
+      <Regua id="lb-relevo-raio" rotulo="Tamanho" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${(r * 2).toLocaleString('pt-BR')} de ponta a ponta`} valor={valor.raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />
       <div>
         <p className="lb-label lb-relevo-rotulo" aria-hidden="true">Contorno</p>
         <Regua id="lb-relevo-contorno" rotulo="Contorno" {...CONTORNOS} valor={valor.irregular} aoMudar={(v, juntar) => mudar({ irregular: v }, juntar)} />

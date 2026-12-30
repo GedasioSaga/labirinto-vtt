@@ -1,8 +1,7 @@
 import { relevosDoMapa } from '../../regras/relevo/dePe'
 import { materialDoNumero } from '../../regras/relevo/medidas'
-import { TINTA_DO_MATERIAL } from '../../texturas/relevo/medidas'
+import { TINTA_DO_MATERIAL, tintaEmHex } from '../../texturas/relevo/medidas'
 import type { MapData } from '../../types/map'
-import { emHex } from '../caverna/corDaCaverna'
 
 /** Mais que isto de colunas não se lê numa caixa de 200 px. */
 const COLUNAS_NA_MINIATURA = 160
@@ -45,5 +44,5 @@ export function relevoNaMiniatura(map: MapData): { readonly key: string; readonl
       atual = cor
     }
   }
-  return [...caminhos].map(([cor, d]) => ({ key: `relevo-${cor}`, d, color: emHex(cor) }))
+  return [...caminhos].map(([cor, d]) => ({ key: `relevo-${cor}`, d, color: tintaEmHex(cor) }))
 }

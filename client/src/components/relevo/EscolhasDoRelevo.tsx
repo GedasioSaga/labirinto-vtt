@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { MATERIAIS } from '../../regras/relevo/medidas'
-import { TINTA_DO_MATERIAL } from '../../texturas/relevo/medidas'
+import { TINTA_DO_MATERIAL, tintaEmHex } from '../../texturas/relevo/medidas'
 import type { BeiraDoRelevo, MaterialDoRelevo } from '../../types/mapa/relevo'
-import { emHex } from '../caverna/corDaCaverna'
+
 import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 
 const NOMES_DOS_MATERIAIS: Readonly<Record<MaterialDoRelevo, string>> = { grama: 'Grama', terra: 'Terra', pedra: 'Pedra', areia: 'Areia', neve: 'Neve', vulcanica: 'Vulcão', gelo: 'Gelo' }
@@ -42,7 +42,7 @@ export function Material({ rotulo = 'Material', semNenhum, valor, aoEscolher, ch
         opcoes={opcoes}
         valor={valor ?? 'nenhum'}
         aoEscolher={(m) => aoEscolher(m === 'nenhum' ? undefined : m)}
-        desenhar={(m) => <span className="lb-relevo-amostra" style={m === 'nenhum' ? undefined : { background: emHex(TINTA_DO_MATERIAL[m]) }} />}
+        desenhar={(m) => <span className="lb-relevo-amostra" style={m === 'nenhum' ? undefined : { background: tintaEmHex(TINTA_DO_MATERIAL[m]) }} />}
       />
       {children}
     </div>
