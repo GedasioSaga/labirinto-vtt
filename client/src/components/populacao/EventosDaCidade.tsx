@@ -112,6 +112,9 @@ function AgoraDaFeira({ cidade }: { cidade: Cidade }) {
       {zona !== undefined && efeito.salas === 0 && <PintarASala zona={zona} texto={E.semSalaDaZona(zona.nome)} />}
       {zona !== undefined && efeito.soCasaOuLoja && <PintarASala zona={zona} texto={E.SO_CASA_OU_LOJA} />}
       {efeito.semVao.length > 0 && <Falta texto={E.semVaoParaBancas(efeito.semVao)} />}
+      {efeito.faltaram.map((f) => (
+        <Falta key={f.nome} texto={E.faltouVao(f)} />
+      ))}
     </>
   )
 }

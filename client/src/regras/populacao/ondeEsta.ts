@@ -8,6 +8,7 @@ import { chaveDoMorador, type MoradiaDaCena, moradiaDaCena } from '../moradia/qu
 import { type PessoaDoCenso, pessoaDoCenso } from './censo'
 import { eventosDaCena } from './eventosNaCena'
 import type { PapelNaLoja } from './loja/pessoas'
+import { oficioNaTela } from './oficioNoGenero'
 import { censoDasCasas, cidadeDaPessoa, pessoaDaCasa } from './quemE'
 import { nomeDoLugar } from './rua/nome'
 import { ruaViva } from './rua/ruaViva'
@@ -119,7 +120,7 @@ function fichasDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { sceneId,
     if (token.censo === undefined || daqui?.cidade.id !== cidade.id) return []
     const pessoa = pessoaDoCenso(cidade, daqui.zona, token.censo.n)
     const ponto = { x: token.x, y: token.y, piso: pisoDe(token) }
-    return [{ chave: pessoa.id, nome: token.name.trim() || pessoa.nome, oficio: pessoa.oficio, conhecida: conhecidas.has(pessoa.id), faz: 'ficha', chegou: true, onde: { sceneId, lugar: lugarDoPonto(map, moradia, ponto), destino: { tipo: 'ficha', tokenId: token.id, ...ponto } } }]
+    return [{ chave: pessoa.id, nome: token.name.trim() || pessoa.nome, oficio: oficioNaTela(pessoa, token.name), conhecida: conhecidas.has(pessoa.id), faz: 'ficha', chegou: true, onde: { sceneId, lugar: lugarDoPonto(map, moradia, ponto), destino: { tipo: 'ficha', tokenId: token.id, ...ponto } } }]
   })
 }
 
@@ -135,7 +136,7 @@ function moradoresDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { scene
       const morador = { casa: casa.id, n }
       const pessoa: PessoaDoCenso | null = pessoaDaCasa(censo, morador)
       if (pessoa === null) return []
-      const quemE = { chave: pessoa.id, nome: pessoa.nome, oficio: pessoa.oficio, conhecida: conhecidas.has(pessoa.id) }
+      const quemE = { chave: pessoa.id, nome: pessoa.nome, oficio: oficioNaTela(pessoa), conhecida: conhecidas.has(pessoa.id) }
       const f = andam.get(chaveDoMorador(morador))
       if (f?.morador !== undefined) {
         const ponto = { x: f.x, y: f.y, piso: f.morador.piso }
@@ -156,7 +157,7 @@ function conhecidosSemCorpo(cidade: Cidade, cenas: readonly CenaComGente[]): Pes
     const zona = cidade.zonas.find((z) => z.id === zonaId)
     if (zona === undefined) return []
     const pessoa = pessoaDoCenso(cidade, zona, n)
-    const quemE = { chave: pessoa.id, nome: pessoa.nome, oficio: pessoa.oficio, conhecida: true, faz: 'vive', chegou: true } as const
+    const quemE = { chave: pessoa.id, nome: pessoa.nome, oficio: oficioNaTela(pessoa), conhecida: true, faz: 'vive', chegou: true } as const
     for (const { sceneId, map } of cenas) {
       for (const area of map.gente ?? []) {
         const destino = area.zona === zonaId ? destinoDaSala(map, area.sala) : null

@@ -5,7 +5,7 @@
 import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { moradiaDaCena } from '../../regras/moradia/quemMoraOnde'
-import { bancasPedidas, salasSemVao } from '../../regras/populacao/bancasDaFeira'
+import { bancasPedidas, faltasDeVao, salasSemVao } from '../../regras/populacao/bancasDaFeira'
 import { zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { bancasPorSala, ondeDaFesta, USO_DA_FEIRA, USO_SEM_TOQUE } from '../../regras/populacao/eventos'
 import { cidadeDosEventos, eventosDaCena } from '../../regras/populacao/eventosNaCena'
@@ -49,6 +49,8 @@ export interface EfeitoDaFeira extends GenteDoEvento {
   readonly bancas: number
   /** Os nomes das salas em que nenhuma banca coube. */
   readonly semVao: readonly string[]
+  /** Os lugares em que só parte das bancas coube. */
+  readonly faltaram: readonly { readonly nome: string; readonly pediu: number; readonly coube: number }[]
   /** Nenhuma banca, porque todas as salas do Comércio daqui são casas ou lojas. */
   readonly soCasaOuLoja: boolean
   readonly lojasComFila: number
@@ -67,6 +69,7 @@ export function efeitoDaFeira(cena: CenaDaqui, cidade: Cidade): EfeitoDaFeira {
     // A banca que o mestre apagou continua anotada (para não voltar), mas já não está no mapa.
     bancas: postas.reduce((soma, { ids }) => soma + ids.filter((id) => objetos.has(id)).length, 0),
     semVao: salasSemVao(map).flatMap((id) => (salas.has(id) ? [nomeDoLugar(map, id)] : [])),
+    faltaram: faltasDeVao(map).flatMap(({ sala, pediu, coube }) => (salas.has(sala) && coube > 0 ? [{ nome: nomeDoLugar(map, sala), pediu, coube }] : [])),
     soCasaOuLoja: bancasPorSala(cidade) > 0 && salas.size > 0 && postas.length === 0 && ![...bancasPedidas(map, zonasDaCampanha(populacao)).keys()].some((id) => salas.has(id)),
     lojasComFila: new Set(naFila.map((p) => p.lojaId)).size,
   }

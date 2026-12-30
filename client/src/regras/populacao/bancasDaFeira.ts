@@ -350,6 +350,25 @@ function ruaDaConta(map: MapData, id: string): RuaDaConta | null {
   return mancha === null ? null : { mancha, casas: ruaViva(map, id)?.quantas ?? 0 }
 }
 
+/** O lugar em que a feira queria mais bancas do que couberam. A que o mestre apagou conta como posta: ele a tirou porque quis. */
+export interface FaltaDeVao {
+  readonly sala: string
+  readonly pediu: number
+  readonly coube: number
+}
+
+/** Os lugares em que faltou vão para as bancas, com as barracas que o mestre já tinha ali descontadas do pedido. */
+export function faltasDeVao(map: MapData): FaltaDeVao[] {
+  return (map.bancasDaFeira ?? []).flatMap(({ sala: id, pedidas, ids, casas }) => {
+    const sala = salaDaVida(map, id)
+    if (sala === null) return []
+    // A anotação de antes do tamanho da rua é de uma fileira só.
+    const querem = sala.rua === undefined || casas === undefined ? pedidas : quantasNaRua(pedidas, casas === POR_CONFERIR ? sala.rua.quantas : casas)
+    const pediu = querem - barracasNaSala(map, sala, ids)
+    return pediu > ids.length ? [{ sala: id, pediu, coube: ids.length }] : []
+  })
+}
+
 /** As Salas em que a feira quis bancas e nenhuma coube. A que já tinha barracas do mestre não está aqui. */
 export function salasSemVao(map: MapData): string[] {
   return (map.bancasDaFeira ?? []).flatMap(({ sala: id, ids }) => {

@@ -44,7 +44,10 @@ export const agoraNaFeira = (e: EfeitoDaFeira): string | null =>
 
 /** Por que a feira não pôs banca nenhuma naquelas salas. */
 export const semVaoParaBancas = (salas: readonly string[]): string =>
-  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha.`
+  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha. Tire o que está no meio, ou pinte um lugar maior.`
+/** Coube só uma parte: quantas, onde, e o que fazer. */
+export const faltouVao = ({ nome, pediu, coube }: EfeitoDaFeira['faltaram'][number]): string =>
+  `${coube === 1 ? 'Coube' : 'Couberam'} ${coube} de ${pediu} bancas em ${nome || SALA_SEM_NOME}: falta um vão livre. Tire o objeto do meio, ou peça menos bancas.`
 export const SO_CASA_OU_LOJA = 'Nenhuma banca: aqui as salas de Comércio são casas ou lojas. Pinte também a rua ou a praça do mercado.'
 
 export const agoraNaFesta = (e: GenteDoEvento, moradores: number): string | null =>

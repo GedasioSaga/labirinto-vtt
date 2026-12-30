@@ -174,7 +174,10 @@ it('a feira enche o Mercado, põe as bancas e dá fila à loja; desligada, tudo 
   const beco = mapa.regions.map((r) => (r.id === 'mercado' ? sala('mercado', 'Beco', 100, 700, 250, 850) : r))
   expect(efeito({ ...mapa, regions: beco })).toMatchObject({ bancas: 0, semVao: ['Beco'], soCasaOuLoja: false })
   expect(efeito({ ...mapa, walls: [...mapa.walls, ...casa('g', 100, 700, 1100, 1300)] })).toMatchObject({ bancas: 0, semVao: [], soCasaOuLoja: true })
-  expect(efeito(mapa)).toMatchObject({ bancas: 3, semVao: [], soCasaOuLoja: false })
+  expect(efeito(mapa)).toMatchObject({ bancas: 3, semVao: [], faltaram: [], soCasaOuLoja: false })
+  // Coube só uma: a aba diz quantas faltaram e onde.
+  const apertado = mapa.regions.map((r) => (r.id === 'mercado' ? sala('mercado', 'Viela', 100, 700, 400, 1100) : r))
+  expect(efeito({ ...mapa, regions: apertado })).toMatchObject({ bancas: 1, semVao: [], faltaram: [{ nome: 'Viela', pediu: 3, coube: 1 }] })
   // O vai e vem da rua para no Mercado em feira, e segue na Praça.
   expect(mapa.gente?.map((a) => efetivoDaArea(a, zonasDaCampanha(populacao)).passagem.ligada)).toEqual([false, true])
 })

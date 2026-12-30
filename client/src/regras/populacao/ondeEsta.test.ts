@@ -44,6 +44,19 @@ const morador = (n: number, x: number, y: number, extra: Partial<NonNullable<Fig
 })
 const nomeDe = (zona: typeof largo | typeof casas, n: number): string => pessoaDoCenso(cidade, zona, n).nome
 
+it('o ofício guardado de antes combina com quem o tem, menos o da ficha a que o mestre deu outro nome', () => {
+  // Uma mulher e um homem do Largo, guardados com o ofício na forma errada.
+  const pessoas = Array.from({ length: 20 }, (_, n) => pessoaDoCenso(cidade, largo, n))
+  const [ela, ele] = [pessoas.find((p) => p.dela), pessoas.find((p) => !p.dela)]
+  if (ela === undefined || ele === undefined) throw new Error('faltou gente no Largo')
+  const antiga: Cidade = { ...cidade, consultados: [conheceu('z-largo', ela.n, 'costureiro'), conheceu('z-largo', ele.n, 'costureira')] }
+  const populacao = { sessao: 1, cidades: [antiga] }
+  const comFicha = (name: string): MapData => ({ ...fundo, tokens: [{ ...ferreiro, name, censo: { semente: 'casas', zona: 'z-largo', n: ele.n } }] })
+  const oficios = (map: MapData) => Object.fromEntries(ondeCadaUmEsta(antiga, populacao, [{ sceneId: 'fundo', map, gente: [] }]).pessoas.map((p) => [p.chave, p.oficio]))
+  expect(oficios(comFicha(ele.nome))).toEqual({ [ela.id]: 'costureira', [ele.id]: 'costureiro' })
+  expect(oficios(comFicha('Dona Rosa'))).toEqual({ [ela.id]: 'costureira', [ele.id]: 'costureira' })
+})
+
 it('cada pessoa aparece uma vez, no lugar certo, com nome e aonde ir; a gente de fundo vira uma linha por sala; ninguém some', () => {
   const populacao = { sessao: 1, cidades: [cidade] }
   // O morador 0 dorme, o 1 volta para casa pela rua, o 2 está em casa; o 3 ainda não apareceu na cena.
