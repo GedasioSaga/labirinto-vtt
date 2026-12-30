@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { pontoNaAgua } from '../../lib/agua/forma'
 import { moveCrossesWall } from '../../lib/collision'
 import { hasLineOfSight } from '../../lib/linhaDeVisao'
 import { createEmptyMap, setTokenPosition } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
+import { criarMovel } from '../../lib/mobilia'
 import { visionSegments } from '../../lib/visibility'
-import type { MapData, RegionPoint, Token, Wall } from '../../types/map'
-import type { TipoDeLigacao } from '../../types/mapa/caverna'
+import type { MapData, Region, RegionPoint, Token, Wall } from '../../types/map'
+import type { EscolhasDaPronta, TipoDaPronta, TipoDeLigacao } from '../../types/mapa/caverna'
 import { sorte, type Ponto } from '../cidade/contas'
 import { paredesDoChaoParaAFicha } from '../movimento/paredes'
 import { alturaDaFichaNoMapa, oQueHaNoPasso, ponteDepoisDoPasso } from '../relevo/altura'
@@ -13,16 +15,20 @@ import { chaoNoPonto, relevoDoAndar, relevosDoMapa } from '../relevo/dePe'
 import { LIGACOES } from './apoio'
 import { cavar, encher, encherOResto, porSalao, porTunel, tirar, type CenaDaCaverna, type GestoFeito } from './gestos'
 import { ligacoesDoPiso, porLigacao, semApoio } from './ligacoes'
-import { ABISMO, ALTO, CHAO, FUNDO_DA_CAVERNA, MAIS_ALTO, ROCHA } from './malha'
+import { ABISMO, ALTO, CHAO, FUNDO_DA_CAVERNA, MAIS_ALTO, ROCHA, SEM } from './malha'
 import { porNivel } from './niveis'
-import { aparenciaNova, celulaDoMapa, cenaDaCaverna, gestoNoMapa } from './noMapa'
+import { aparenciaNova, celulaDoMapa, cenaDaCaverna, comoNasce, gestoNoMapa } from './noMapa'
 import { rochaNoPonto } from './paredes'
+import { CAVERNAS_PRONTAS, ESCOLHAS_DE_FABRICA } from './pronta/escolhas'
+import { comAPronta, fazerAPronta, semAPronta } from './pronta/fazer'
+import { lugarDaPronta } from './pronta/lugar'
 
 /** O robô dos níveis: salões com alto, fundo e abismo, pontes e escadas entre eles, e as contas que a mesa usa. */
 const SEMENTES = 40
 const GRID = 64
 const [LARGURA, ALTURA] = [52, 40]
 const JEITO = { casca: 3, irregular: 1 }
+const CARAS = { agua: { cor: '#2f6670', largura: 1 }, lava: { liquido: 'lava', barra: true, cor: '#d8491a', largura: 1 } } as const // as const: 'lava' é um dos líquidos
 const vazio = (): MapData => createEmptyMap('niveis', 'Níveis', LARGURA, ALTURA, GRID)
 const px = ([x, y]: Ponto): RegionPoint => ({ x: x * GRID, y: y * GRID })
 const ficha = (id: string, p: Ponto): Token => ({ id, characterId: null, name: id, ...px(p), size: 1, image: null })
@@ -74,7 +80,7 @@ function perto(paredes: readonly Wall[], [x, y]: Ponto): readonly Wall[] {
 }
 
 /** Tudo o que se alcança a pé, de meio em meio de quadrado, por cima e por baixo das pontes. */
-function andarATeOFim(map: MapData, de: Ponto): { readonly niveis: ReadonlySet<number>; readonly erros: string[]; readonly passos: number } {
+function andarATeOFim(map: MapData, de: Ponto): { readonly niveis: ReadonlySet<number>; readonly erros: string[]; readonly passos: number; readonly vistos: ReadonlySet<string> } {
   const r = relevoDoAndar(map, 0)
   const naPassagem = ({ x, y }: RegionPoint): boolean => r !== undefined && [-1, 0, 1].some((j) => [-1, 0, 1].some((i) => r.malha.pass[chaoNoPonto(r, { x: x + (i * GRID) / 2, y: y + (j * GRID) / 2 })] > 0))
   const niveis = new Set<number>()
@@ -88,9 +94,10 @@ function andarATeOFim(map: MapData, de: Ponto): { readonly niveis: ReadonlySet<n
     const altura = alturaDaFichaNoMapa(map, eu)
     // Rente à parede a célula já é de rocha: quem diz que ele está fora dela é a linha.
     if (naPonte === undefined && celulaDoMapa(map, 0, eu) !== ROCHA) niveis.add(celulaDoMapa(map, 0, eu))
-    for (const [dx, dy] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.5, 0.5], [-0.5, -0.5]]) {
+    for (const [dx, dy] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5], [0.5, 0.5], [-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]]) {
       const v: Ponto = [p[0] + dx, p[1] + dy]
-      if (paredes.some((w) => moveCrossesWall(eu, px(v), w))) continue
+      // O rio da gruta corre até a borda: dali para fora não há mapa.
+      if (v[0] < 0 || v[1] < 0 || v[0] > map.width || v[1] > map.height || paredes.some((w) => moveCrossesWall(eu, px(v), w))) continue
       const ponte = ponteDepoisDoPasso(map, eu, px(v))
       const chave = `${v.join()}|${ponte ?? ''}`
       if (vistos.has(chave)) continue
@@ -104,12 +111,12 @@ function andarATeOFim(map: MapData, de: Ponto): { readonly niveis: ReadonlySet<n
       fila.push({ p: v, ...(ponte === undefined ? {} : { naPonte: ponte }) })
     }
   }
-  return { niveis, erros, passos: fila.length }
+  return { niveis, erros, passos: fila.length, vistos: new Set(fila.map((f) => f.p.join())) }
 }
 
 /** Um lugar de chão plano, longe de tudo, onde a ficha começa. */
-function chaoParaComecar(map: MapData): Ponto {
-  for (let y = 8; y < 34; y += 1) for (let x = 6; x < 46; x += 1) if ([-1, 0, 1].every((v) => [-1, 0, 1].every((u) => celulaDoMapa(map, 0, px([x + 0.25 + u, y + 0.25 + v])) === CHAO))) return [x + 0.25, y + 0.25]
+function chaoParaComecar(map: MapData, serve: (p: Ponto) => boolean = () => true): Ponto {
+  for (let y = 8; y < map.height - 6; y += 1) for (let x = 6; x < map.width - 6; x += 1) if ([-1, 0, 1].every((v) => [-1, 0, 1].every((u) => celulaDoMapa(map, 0, px([x + 0.25 + u, y + 0.25 + v])) === CHAO)) && serve([x + 0.25, y + 0.25])) return [x + 0.25, y + 0.25]
   throw new Error('a semente não deixou chão')
 }
 
@@ -166,6 +173,51 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
         map = fazer(map, (c) => (n % 5 === 0 ? encher(c, traco, 2.5) : n % 5 === 1 ? cavar(c, traco, 3) : n % 5 === 2 ? tirar(c, traco, 2) : porNivel(c, traco, 3, [ABISMO, FUNDO_DA_CAVERNA, ALTO, CHAO][n % 4], n % 2 === 0)))
         expect(semApoio(map, 0), `semente ${semente}, gesto ${n}`).toEqual([])
         for (const t of map.tokens) if (t.naPonte === undefined) expect([celulaDoMapa(map, 0, t) === ABISMO, celulaDoMapa(map, 0, t) === ROCHA && rochaNoPonto(map, t)], `semente ${semente}, gesto ${n}, ${t.id}`).toEqual([false, false])
+      }
+    }
+  }, 240_000)
+
+  it('as cinco prontas: tudo se alcança a pé, nenhuma ponte no ar, a mesma semente repete a mesma, e o que é do mestre fica como estava', () => {
+    // O mapa do mestre: uma sala, uma ficha e um objeto, e a caverna contorna os três.
+    const sala: Region = { id: 'sala', points: bola(14, 12, 5).map(px) }
+    const barril = criarMovel('barril', px([40, 30]), GRID, 'do-mestre')
+    const doMestre: MapData = { ...vazio(), regions: [sala], tokens: [ficha('Ana', [30, 20])], props: [barril] }
+    const agora = (tipo: TipoDaPronta, semente: number, escolhas: EscolhasDaPronta, antes: MapData): MapData => {
+      const lugar = lugarDaPronta(antes, 0, escolhas.tamanho)
+      if (lugar === null) throw new Error('não coube')
+      const base = { ...antes, width: lugar.largura, height: lugar.altura }
+      let n = 0
+      return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, null), caras: CARAS }, () => `p${(n += 1)}`)).map
+    }
+    const tudo: EscolhasDaPronta = { tamanho: 120, saloes: 1, agua: 2, luz: 2, abismo: 2, niveis: 2, pontes: 2, teias: 2, ossadas: 2, pecas: 2 }
+    for (const { id: tipo } of CAVERNAS_PRONTAS) {
+      for (const [semente, escolhas, antes] of [[11, { ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, vazio()], [12, { ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, doMestre], [13, tudo, vazio()]] as const) { // as const: cada linha é um trio
+        const qual = `${tipo}, semente ${semente}`
+        const map = agora(tipo, semente, escolhas, antes)
+        expect(semApoio(map, 0), qual).toEqual([])
+        expect(agora(tipo, semente, escolhas, antes), qual).toEqual(map)
+        expect([map.regions, map.tokens, map.props.slice(0, antes.props.length)], qual).toEqual([antes.regions, antes.tokens, antes.props])
+        if (antes === doMestre) expect([celulaDoMapa(map, 0, px([14, 12])), celulaDoMapa(map, 0, px([17, 12])), ...[px([30, 20]), px([40, 30])].map((p) => celulaDoMapa(map, 0, p) === ROCHA)], qual).toEqual([SEM, SEM, false, false])
+        const seco = (p: Ponto): boolean => !(map.aguas ?? []).some((a) => pontoNaAgua(a, GRID, p[0] * GRID, p[1] * GRID))
+        const { vistos, erros } = andarATeOFim(map, chaoParaComecar(map, seco))
+        expect(erros, qual).toEqual([])
+        const semCaminho: string[] = []
+        let [chao, longe] = [0, 0]
+        for (let y = 1.25; y < map.height - 1; y += 0.5) {
+          for (let x = 1.25; x < map.width - 1; x += 0.5) {
+            const nivel = celulaDoMapa(map, 0, px([x, y]))
+            if (nivel < FUNDO_DA_CAVERNA || nivel > MAIS_ALTO || !seco([x, y]) || ![-0.5, 0, 0.5].every((v) => [-0.5, 0, 0.5].every((u) => celulaDoMapa(map, 0, px([x + u, y + v])) === nivel))) continue
+            chao += 1
+            if (vistos.has([x, y].join())) continue
+            longe += 1
+            if (semCaminho.length < 5) semCaminho.push(`${x},${y}`)
+          }
+        }
+        expect(chao, qual).toBeGreaterThan(900)
+        expect(longe / chao, `${qual}: sem caminho em ${semCaminho.join(' e ')}`).toBeLessThan(0.01)
+        const pronta = map.cavernas?.[0].pronta
+        expect(deserializeMap(serializeMap(map)).cavernas?.[0].pronta, qual).toEqual(pronta)
+        expect(semAPronta(map, 0).props, qual).toEqual(antes.props)
       }
     }
   }, 240_000)

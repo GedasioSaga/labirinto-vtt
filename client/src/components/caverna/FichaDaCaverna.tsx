@@ -14,6 +14,7 @@ import { AparenciaDaCaverna } from './AparenciaDaCaverna'
 import { CartaoDaAgua } from './CartaoDaAgua'
 import { CartaoDaLuz } from './CartaoDaLuz'
 import { CartaoDaPonte } from './CartaoDaPonte'
+import { CartaoDaPronta } from './CartaoDaPronta'
 import { CartaoDoAbismo, CartaoDosNiveis } from './CartaoDosNiveis'
 import './caverna.css'
 import { ModosDaCaverna } from './ModosDaCaverna'
@@ -157,9 +158,14 @@ function CabecaDaCaverna({ caverna }: { readonly caverna: CavernaDoMapa | undefi
 
 const useCavernaDoAndar = (): CavernaDoMapa | undefined => useMapStore((s) => cavernaDoPiso(s.map, s.pisoAtivo))
 
-function Tirar() {
+function Tirar({ caverna }: { readonly caverna: CavernaDoMapa }) {
   const apagarACaverna = useMapStore((s) => s.apagarACaverna)
-  return <ApagarNoFim onClick={() => apagarACaverna()}>Tirar a caverna deste andar</ApagarNoFim>
+  return (
+    <>
+      {caverna.pronta !== undefined && <p className="lb-field__hint">Ao tirar, saem junto a água, as luzes e os objetos que nasceram com ela.</p>}
+      <ApagarNoFim onClick={() => apagarACaverna()}>Tirar a caverna deste andar</ApagarNoFim>
+    </>
+  )
 }
 
 /** Com a Selecionar na mão: o cartão da caverna que o clique na rocha escolheu, ou o que a ficha mostraria sem isso. */
@@ -171,7 +177,7 @@ export function CartaoDaSetaNaCaverna({ senao }: { readonly senao: ReactNode }) 
     <section className="lb-section" aria-label="Caverna">
       <CabecaDaCaverna caverna={caverna} />
       <AparenciaDaCaverna caverna={caverna} />
-      <Tirar />
+      <Tirar caverna={caverna} />
     </section>
   )
 }
@@ -193,12 +199,21 @@ export function FichaDaCaverna() {
       {daMao ?? (modo === 'mover' ? (
         <>
           <CabecaDaCaverna caverna={caverna} />
+          <CartaoDaPronta caverna={caverna} />
           <AparenciaDaCaverna caverna={caverna} />
-          {caverna !== undefined && <Tirar />}
+          {caverna !== undefined && <Tirar caverna={caverna} />}
         </>
       ) : (
         <>
           <CartaoDoModo modo={modo} caverna={caverna} />
+          {modo === 'cavar' && caverna === undefined && (
+            <details className="lb-caverna-cara">
+              <summary>Cavernas prontas</summary>
+              <div className="lb-caverna-cara__dentro">
+                <CartaoDaPronta caverna={caverna} />
+              </div>
+            </details>
+          )}
           <details className="lb-caverna-cara">
             <summary>Aparência da caverna</summary>
             <div className="lb-caverna-cara__dentro">

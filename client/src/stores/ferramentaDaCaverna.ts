@@ -36,6 +36,8 @@ const AGUA_DE_FABRICA: AguaNaMaoDoMestre = {
     lava: { liquido: 'lava', barra: true, cor: corProntaDaLava(COR_PRONTA_DA_LAVA), largura: LARGURA_DO_RIO.padrao, velocidade: 25, ondas: AJUSTE_PADRAO.ondas, margemMolhada: 70, brilhoDaLava: 70, mato: SEM_MATO },
   },
 }
+/** A água e a lava com que a caverna pronta nasce. */
+export const CARAS_DE_FABRICA = AGUA_DE_FABRICA.caras
 const LUZ_DE_FABRICA: LuzNaMao = { tamanho: 1 }
 
 /** A largura e a cor da próxima ponte de cada tipo; `cor` ausente = a do material. */

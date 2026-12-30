@@ -3,6 +3,7 @@ import { APARENCIA_PADRAO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparen
 import { LIGACOES, TIPOS_DE_LIGACAO } from '../../regras/caverna/apoio'
 import { caberNaLargura, LIGACOES_MAX } from '../../regras/caverna/ligacoes'
 import { lugarDoBloco, lerBloco } from '../../regras/caverna/malha'
+import { prontaDoArquivo } from '../../regras/caverna/pronta/escolhas'
 import type { MapData } from '../../types/map'
 import type { AparenciaDaCaverna, BlocoDaCaverna, CavernaDoMapa, LigacaoDaCaverna } from '../../types/mapa/caverna'
 import type { PontoDoRelevo } from '../../types/mapa/relevo'
@@ -62,6 +63,7 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
   })
   if (blocos.length === 0) return null
   const ligacoes = lerLigacoes(v.ligacoes)
+  const pronta = prontaDoArquivo(v.pronta)
   return {
     ...(numero(v.piso) && Math.trunc(v.piso) !== 0 ? { piso: Math.trunc(v.piso) } : {}),
     grade: numero(v.grade) && v.grade > 0 ? v.grade : 64,
@@ -71,6 +73,7 @@ function lerCaverna(v: unknown): CavernaDoMapa | null {
     ...(v.degrau === 1 || v.degrau === 3 ? { degrau: v.degrau } : {}),
     blocos,
     ...(ligacoes.length === 0 ? {} : { ligacoes }),
+    ...(pronta === null ? {} : { pronta }),
   }
 }
 

@@ -1,13 +1,16 @@
 /** Fatia da store do mapa: a caverna do andar em edição, com a água e a luz dela. A conta do gesto corre no editor (`pixi/cavernaNoEditor.ts`); aqui entra o resultado, num passo só do desfazer. */
 import { comAguas } from '../../lib/agua/dados'
 import { camadasTravadasDosItens } from '../../lib/camadas/trava'
+import { isLayerLocked } from '../../lib/layers'
 import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { foraDoChaoLivre } from '../../lib/offFloor'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { encherOResto, type GestoFeito } from '../../regras/caverna/gestos'
 import { ligacoesDoPiso, mudarLigacao, porLigacao, tirarLigacoes, type LigacaoNaMao, type MudaNaLigacao } from '../../regras/caverna/ligacoes'
 import { comALuz, type DaCaverna, type MudaNaLuz } from '../../regras/caverna/luzDaCaverna'
-import { cavernaDoPiso, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, gestoNoMapa, semACaverna, type CaraNova } from '../../regras/caverna/noMapa'
+import { cavernaDoPiso, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, gestoNoMapa, type CaraNova } from '../../regras/caverna/noMapa'
+import { comAPronta, semAPronta, type ProntaFeita } from '../../regras/caverna/pronta/fazer'
+import type { LugarDaPronta } from '../../regras/caverna/pronta/lugar'
 import type { Ponto } from '../../regras/cidade/contas'
 import type { Agua, MapData } from '../../types/map'
 import type { AparenciaDaCaverna, DegrauDaCaverna } from '../../types/mapa/caverna'
@@ -31,6 +34,8 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
     const { map: com, avisos } = gestoNoMapa(m, get().pisoAtivo, feito, nascer)
     return { map: com === m || com.offFloor === 'free' ? com : { ...com, offFloor: 'free' }, avisos }
   }
+  /** A pronta mexe no terreno, na água e nos objetos de uma vez. */
+  const prontaBarrada = (): boolean => terrenoBarrado() || aguaBarrada() || barradoPelaCamada(isLayerLocked(get().map.lockedLayers, 'objetos') ? ['objetos'] : [])
   const NADA: GravouNaCaverna = { como: 'nada', avisos: [] }
   return {
     porNaCaverna: (feito, nascer) => {
@@ -119,9 +124,17 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
     },
     apagarACaverna: () => {
       const { map, pisoAtivo } = get()
-      if (cavernaDoPiso(map, pisoAtivo) === undefined || terrenoBarrado()) return false
-      withHistory((m) => comTudoNoLugar(semACaverna(m, pisoAtivo), pisoAtivo).map)
+      const caverna = cavernaDoPiso(map, pisoAtivo)
+      if (caverna === undefined || (caverna.pronta === undefined ? terrenoBarrado() : prontaBarrada())) return false
+      withHistory((m) => comTudoNoLugar(semAPronta(m, pisoAtivo), pisoAtivo).map)
       return true
+    },
+    cavernaProntaBarrada: prontaBarrada,
+    porACavernaPronta: (feita, { largura, altura }, piso) => {
+      if (prontaBarrada()) return null
+      const { map: novo, avisos } = comAPronta({ ...semAPronta(get().map, piso), width: largura, height: altura }, piso, feita)
+      withHistory(() => novo, undefined, piso)
+      return avisos
     },
   } satisfies Partial<MapStoreState>
 }
@@ -152,5 +165,10 @@ export interface AcoesDaCaverna {
   mudarACaverna: (muda: MudaNaCaverna, juntar?: string) => void
   /** `false` = não havia onde pôr rocha. */
   encherORestoDaCaverna: () => boolean
+  /** A pronta leva junto a água, as luzes e os objetos que nasceram com ela. */
   apagarACaverna: () => boolean
+  /** Uma das camadas que a caverna pronta usa está com o cadeado? Avisa qual. */
+  cavernaProntaBarrada: () => boolean
+  /** A caverna do botão no lugar da que havia, com o mapa no tamanho dela, num passo só. `null` = barrada; senão, quem saiu do lugar. */
+  porACavernaPronta: (feita: ProntaFeita, lugar: Pick<LugarDaPronta, 'largura' | 'altura'>, piso: number) => readonly string[] | null
 }

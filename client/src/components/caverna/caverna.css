@@ -7,6 +7,22 @@
   margin: 0 0 2px;
 }
 
+.lb-caverna-prontas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-caverna-prontas .lb-btn {
+  min-width: 0;
+  white-space: normal;
+}
+
+.lb-caverna-prontas .lb-btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 .lb-caverna-rochas {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

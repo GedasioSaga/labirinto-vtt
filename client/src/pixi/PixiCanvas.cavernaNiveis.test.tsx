@@ -3,9 +3,12 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { createEmptyMap } from '../lib/mapFactory'
+import { encher } from '../regras/caverna/gestos'
 import { ABISMO, ALTO, CELULAS, CHAO, ROCHA, SEM, celulaEm, lerBlocos } from '../regras/caverna/malha'
 import { ligacoesDoPiso } from '../regras/caverna/ligacoes'
-import { cavernaDoPiso } from '../regras/caverna/noMapa'
+import { aparenciaNova, cavernaDoPiso, cenaDaCaverna } from '../regras/caverna/noMapa'
+import { ESCOLHAS_DE_FABRICA } from '../regras/caverna/pronta/escolhas'
+import { fazerACavernaPronta, outraCavernaPronta, useCavernaPronta } from '../stores/cavernaPronta'
 import { useFerramentaDaCaverna } from '../stores/ferramentaDaCaverna'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
@@ -209,11 +212,37 @@ it('6 levanta o chão, 7 abre o abismo desviando das fichas, 8 liga as pontas; A
 
   // Encher debaixo de uma ponta leva a ponte junto, no mesmo passo; o Ctrl+Z traz as duas coisas.
   tecla('3', 'Digit3')
-  arrasta([[14.5, 9], [14.5, 10.5]])
+  arrasta([[14.5, 8], [14.5, 9]])
   expect([pontes(), passos(), recado() === '']).toEqual([['corda'], 9, false])
   act(() => useMapStore.getState().undo())
   expect([pontes(), celula([14.5, 9.5])]).toEqual([['madeira', 'corda'], CHAO])
   tecla('x', 'KeyX')
   clica(em([18.5, 12]))
   expect(pontes()).toEqual(['madeira'])
+})
+
+it('o botão da pronta: caverna, água e objetos num Ctrl+Z só, o mapa cresce, Outra troca sozinha, a mudada à mão pergunta, e tirar leva o que nasceu com ela', async () => {
+  const pronta = () => cavernaDoPiso(agora(), 0)?.pronta
+  useMapStore.setState({ map: createEmptyMap('m_pronta', 'Caverna', 36, 20, GRADE), selection: [], past: [], future: [], pisoAtivo: 0 })
+  useCavernaPronta.setState({ escolhas: { ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, semente: 7, fazendo: null, pergunta: null })
+  await fazerACavernaPronta('cristal')
+  expect([agora().width, agora().height, passos(), pronta()?.tipo, pronta()?.semente]).toEqual([80, 60, 1, 'cristal', 7])
+  const daPrimeira = agora().props.map((p) => p.id)
+  expect([daPrimeira.length > 5, pronta()?.pecas]).toEqual([true, daPrimeira])
+  act(() => useMapStore.getState().undo())
+  expect([agora().width, agora().props, agora().cavernas]).toEqual([36, [], undefined])
+  act(() => useMapStore.getState().redo())
+
+  await outraCavernaPronta('cristal')
+  expect([passos(), pronta()?.semente === 7, agora().props.some((p) => daPrimeira.includes(p.id)), useCavernaPronta.getState().pergunta]).toEqual([2, false, false, null])
+
+  // Uma pincelada do mestre em cima dela: agora trocar pede um sim.
+  act(() => useMapStore.getState().porNaCaverna(encher(cenaDaCaverna(agora(), 0, { casca: 0, irregular: 0 }), [[20, 20], [60, 40]], 3), { grao: 1, aparencia: aparenciaNova() }))
+  expect(passos()).toBe(3)
+  await fazerACavernaPronta('toca')
+  expect([passos(), pronta()?.tipo, useCavernaPronta.getState().pergunta?.tipo]).toEqual([3, 'cristal', 'toca'])
+  await fazerACavernaPronta('toca', { trocar: true })
+  expect([passos(), pronta()?.tipo, useCavernaPronta.getState().pergunta]).toEqual([4, 'toca', null])
+  act(() => { useMapStore.getState().apagarACaverna() })
+  expect([agora().props, agora().aguas, cavernaDoPiso(agora(), 0), agora().width]).toEqual([[], undefined, undefined, 80])
 })

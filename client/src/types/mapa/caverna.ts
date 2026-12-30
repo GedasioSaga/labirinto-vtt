@@ -66,4 +66,38 @@ export interface CaraDaCaverna {
 export interface CavernaDoMapa extends CaraDaCaverna, NoPiso {
   blocos: readonly BlocoDaCaverna[]
   ligacoes?: LigacaoDaCaverna[]
+  /** De que botão ela nasceu: é o que "Outra" troca sem perguntar. Nunca vai para quem joga. */
+  pronta?: CavernaPronta
+}
+
+export type TipoDaPronta = 'mina' | 'lago' | 'abismo' | 'toca' | 'cristal'
+/** Nenhum, o de sempre, mais. */
+export type Quanto = 0 | 1 | 2
+
+/** O que o cartão da caverna pronta deixa escolher. */
+export interface EscolhasDaPronta {
+  /** A largura, em quadrados. */
+  tamanho: number
+  saloes: Quanto
+  /** Água e lava. */
+  agua: Quanto
+  luz: Quanto
+  abismo: Quanto
+  niveis: Quanto
+  pontes: Quanto
+  teias: Quanto
+  ossadas: Quanto
+  /** Barril, caixa, trilho, minério. */
+  pecas: Quanto
+}
+
+export interface CavernaPronta {
+  tipo: TipoDaPronta
+  semente: number
+  escolhas: EscolhasDaPronta
+  /** Os objetos, as luzes e as águas que nasceram com ela. */
+  pecas: readonly string[]
+  aguas: readonly string[]
+  /** Um resumo de como ela nasceu: se não bate mais, o mestre a mudou, e trocá-la pede um sim. */
+  marca: number
 }
