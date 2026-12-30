@@ -8,8 +8,8 @@ import { comecarTelhadoDeForma } from '../../texturas/formasDoTelhado/pintor'
 import type { ImagemDoTelhado } from '../../texturas/telhado'
 import type { FormaDoTelhado } from '../../types/mapa/telhados'
 
-/** Px do mapa por casa na casinha: pequena assim, a telha e a tábua ainda se leem. */
-const GRADE = 21
+/** Px do mapa por casa na casinha: pequena assim, a telha e a tábua ainda se leem, e as três casas do pagode e do duplo cabem. */
+const GRADE = 19
 /** Pixels por px do mapa: nítida em tela de densidade 2. */
 const ESCALA = 1.4
 const CASA: readonly PontoDoTelhado[] = [
@@ -21,9 +21,9 @@ const CASA: readonly PontoDoTelhado[] = [
 /** Em pé, a empena aparece embaixo: é o que diz que são duas águas, e não um telhado liso. */
 const CASA_EM_PE: readonly PontoDoTelhado[] = [
   { x: 0, y: 0 },
-  { x: 66, y: 0 },
-  { x: 66, y: 60 },
-  { x: 0, y: 60 },
+  { x: 60, y: 0 },
+  { x: 60, y: 66 },
+  { x: 0, y: 66 },
 ]
 const REDONDA: readonly PontoDoTelhado[] = Array.from({ length: 24 }, (_, i) => ({ x: 32 + 32 * Math.cos((i / 24) * 2 * Math.PI), y: 32 + 32 * Math.sin((i / 24) * 2 * Math.PI) }))
 const EM_PE: readonly FormaDoTelhado[] = ['duasAguas', 'celeiro', 'duploM', 'berco', 'borboleta']

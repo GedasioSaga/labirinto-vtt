@@ -18,7 +18,9 @@ const FORCA_DA_LUZ = 0.75
 const FORCA_DO_VIDRO = 0.92
 const FORCA_DA_FAIXA = 0.55
 /** A faixa de vidro da serra acende um ponto a cada tantas casas. */
-const PASSO_DO_VIDRO_EM_CASAS = 1.6
+const PASSO_DO_VIDRO_EM_CASAS = 1
+/** O clarão passa isto do vidro, em px: nunca sai do telhado. */
+const CLARAO_PX = 2.2
 
 /** Quanto as janelas acendem em cada hora: de dia nada, à tarde meia força. Sem período é dia. */
 export const nivelDasJanelas = (periodo: Periodo | undefined): number => (periodo === 'noite' ? 1 : periodo === 'tarde' ? 0.45 : 0)
@@ -74,9 +76,10 @@ export function janelasDoTelhado(id: string, enfeites: EnfeitesNoTelhado, serra:
   for (const { pontos, forca } of vidros) {
     const m = centro(pontos)
     // Um clarão um pouco maior que o vidro, e o vidro por cima.
-    no.poly(pontos.map((p) => ({ x: m.x + (p.x - m.x) * 1.16, y: m.y + (p.y - m.y) * 1.3 }))).fill({ color: COR_DO_CLARAO, alpha: 0.35 })
+    const maior = (d: number) => d + Math.sign(d) * CLARAO_PX
+    no.poly(pontos.map((p) => ({ x: m.x + maior(p.x - m.x), y: m.y + maior(p.y - m.y) }))).fill({ color: COR_DO_CLARAO, alpha: 0.35 })
     no.poly(pontos.map(({ x, y }) => ({ x, y }))).fill({ color: COR_DO_VIDRO, alpha: forca })
   }
-  const luzes = vidros.flatMap((v) => v.luzes).map((p, i): Light => ({ id: `janela:${id}:${i}`, x: p.x, y: p.y, radius: ALCANCE_EM_CASAS * grade, color: COR_DA_LUZ, intensity: FORCA_DA_LUZ }))
+  const luzes = vidros.flatMap((v) => v.luzes.map((p) => ({ ...p, intensity: FORCA_DA_LUZ * v.forca }))).map((p, i): Light => ({ id: `janela:${id}:${i}`, ...p, radius: ALCANCE_EM_CASAS * grade, color: COR_DA_LUZ }))
   return { no, luzes }
 }

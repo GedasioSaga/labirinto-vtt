@@ -14,10 +14,12 @@ const VIDA_DA_NUVEM_MS = 4600
 /** Quanto a nuvem sobe na tela e quanto o vento a leva para a direita, em px do mapa. */
 const SUBIDA_PX = 34
 const VENTO_PX = 20
-const RAIO_DA_NUVEM_PX = 6
+const RAIO_DA_NUVEM_PX = 7
 const COR_DA_FUMACA = 0xe6e2d8
-const COR_DA_SETA = 0x3a3d44
-const COR_DA_PONTA = 0xc9a24a
+/** Latão claro com contorno escuro: lê-se em cima da telha, da ardósia e da palha. */
+const COR_DA_SETA = 0xe3c47c
+const COR_DO_CONTORNO = 0x2c2620
+const COR_DA_PONTA = 0xf0d890
 /** O cata-vento aponta contra o vento e balança estes graus para cada lado. */
 const RUMO_DO_CATA_VENTO = -0.32
 const BALANCO = (20 * Math.PI) / 180
@@ -65,12 +67,13 @@ function desenhoDaNuvem(): GraphicsContext {
 
 function desenharSeta(p: PontoDoEnfeite): Graphics {
   const seta = new Graphics()
-  // A sombra curta, a haste, a rabeira e a ponta de latão.
-  seta.poly([-9, 2.6, 8, 2.6, 8, 4, -9, 4]).fill({ color: 0x000000, alpha: 0.22 })
-  seta.poly([-9, -0.8, 8, -0.8, 8, 0.8, -9, 0.8]).fill(COR_DA_SETA)
-  seta.poly([-12, -4, -7, -0.8, -7, 0.8, -12, 4, -9.6, 0]).fill(COR_DA_SETA)
-  seta.poly([13, 0, 7, -3.6, 7, 3.6]).fill(COR_DA_PONTA)
-  seta.circle(0, 0, 2).fill(COR_DA_PONTA)
+  const contorno = { color: COR_DO_CONTORNO, width: 1.4, alignment: 0 }
+  // A sombra curta, a haste, a rabeira e a ponta.
+  seta.poly([-12, 4, 12, 4, 12, 6.4, -12, 6.4]).fill({ color: 0x000000, alpha: 0.24 })
+  seta.poly([-12, -1.2, 11, -1.2, 11, 1.2, -12, 1.2]).fill(COR_DA_SETA).stroke(contorno)
+  seta.poly([-17, -6, -10, -1.2, -10, 1.2, -17, 6, -13.4, 0]).fill(COR_DA_SETA).stroke(contorno)
+  seta.poly([19, 0, 10, -5.4, 10, 5.4]).fill(COR_DA_PONTA).stroke(contorno)
+  seta.circle(0, 0, 3).fill(COR_DA_PONTA).stroke(contorno)
   seta.position.set(p.x, p.y)
   return seta
 }
