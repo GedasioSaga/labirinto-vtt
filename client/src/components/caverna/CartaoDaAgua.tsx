@@ -2,7 +2,7 @@ import { corProntaDaLavaPelaCor, ehCorProntaDaAgua, LARGURA_DO_RIO, liquidoDa, n
 import type { CaraDaAgua, PincelDaAgua } from '../../regras/caverna/aguaDaCaverna'
 import { PINCEL_DA_CAVERNA } from '../../regras/caverna/gestos'
 import { aguaTocada } from '../../regras/caverna/luzDaCaverna'
-import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
+import { SEM_MATO, useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { Agua } from '../../types/map'
 import { SeletorDeCor } from '../AguaControls'
@@ -44,7 +44,7 @@ function CaraDaAguaNoCartao({ cara, tipo, mudar }: { readonly cara: CaraDaAgua; 
       <ReguaDaAgua id="margem" rotulo={lava ? 'Chão torrado na beira' : 'Chão molhado na beira'} valor={cara.margemMolhada ?? 0} aoMudar={medida('margemMolhada')} />
       {lava && <ReguaDaAgua id="brilho" rotulo="Brilho da lava" valor={cara.brilhoDaLava ?? 0} aoMudar={medida('brilhoDaLava')} />}
       {tipo === 'lago' && !lava && <Toggle label="Água parada" checked={cara.parada === true} onChange={(liga) => mudar({ parada: liga ? true : undefined })} />}
-      {!lava && <Toggle label="Mato na beira" checked={cara.mato?.ligado !== false} onChange={(liga) => mudar({ mato: liga ? undefined : { ligado: false } })} />}
+      {!lava && <Toggle label="Mato na beira" checked={cara.mato?.ligado !== false} onChange={(liga) => mudar({ mato: liga ? undefined : SEM_MATO })} />}
       <Toggle label="Barra a passagem" checked={cara.barra === true} onChange={(liga) => mudar({ barra: liga ? true : undefined })} />
       <p className="lb-field__hint">{cara.barra === true ? 'A ficha do jogador não entra; a visão passa por cima.' : `Desligada, a ficha entra na ${lava ? 'lava' : 'água'}.`}</p>
     </>

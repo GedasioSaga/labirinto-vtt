@@ -1,10 +1,12 @@
 import { create } from 'zustand'
 import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, LARGURA_DO_RIO, corProntaDaLava, type Liquido } from '../lib/agua/dados'
+import { FORCA_DAS_BORDAS } from '../regras/bordas/limites'
 import type { CaraDaAgua, PincelDaAgua } from '../regras/caverna/aguaDaCaverna'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { LARGURAS_DO_TUNEL, LARGURA_LIVRE_DO_TUNEL, PINCEL_DA_CAVERNA, ROCHA_EM_VOLTA, type ColunasDoSalao } from '../regras/caverna/gestos'
 import type { DaCaverna, LuzNaMao, MudaNaLuz, TipoDeLuz } from '../regras/caverna/luzDaCaverna'
 import type { RochaEmVolta } from '../regras/caverna/noMapa'
+import type { MatoDaBeira } from '../types/mapa/bordas'
 import type { AparenciaDaCaverna } from '../types/mapa/caverna'
 
 /** O modo da ferramenta Caverna, o que a próxima pincelada, salão e túnel vão ter, e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
@@ -22,7 +24,7 @@ export interface AguaNaMaoDoMestre {
 }
 
 /** Dentro da rocha nada nasce na beira da água: o mato começa desligado, e o cartão da Água o liga. */
-const SEM_MATO = { ligado: false } as const
+export const SEM_MATO: MatoDaBeira = { ligado: false, valor: FORCA_DAS_BORDAS.padrao }
 const AGUA_DE_FABRICA: AguaNaMaoDoMestre = {
   tipo: 'lago',
   liquido: 'agua',
