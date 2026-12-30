@@ -108,7 +108,7 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
-    patrolRoutesGraphics, rastrosDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
+    patrolRoutesGraphics, rastrosDoMapa, genteDaVida, marcasDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
     calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
@@ -533,9 +533,10 @@ export function montarACenaDoEditor(ctx: ContextoDoEditor, gesto: EstadoDoGesto,
   // A VIDA (R0.3): a gente de fundo, os cones e o barulho da cena aberta, pelo `vidaStore`. Sem vida, parada.
   const genteNoMapa = criarGenteNoMapa({
     camada: genteDaVida,
+    marcas: marcasDaVida,
     relogio: desenho.relogio,
     reducedMotion: prefersReducedMotion,
-    ondeEstaAFicha: (tokenId) => tokensRenderer.involucroDe?.(tokenId)?.position ?? null,
+    ondeEstaAFicha: (tokenId) => { const no = tokensRenderer.involucroDe?.(tokenId); return no?.visible === true ? no.position : null },
     aoMarcar: (tokenIds) => tokensRenderer.definirMarcasDaVida?.(tokenIds),
   })
   // RASTROS: as marcas da cena aberta no piso em edição, pelo `rastrosStore`; `data-rastros` conta as marcas e

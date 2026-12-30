@@ -100,6 +100,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['relevoPontesPorCima', ['terreno']],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
+  // 30/12/2026: as marcas "?" e "!" da vida, por cima de todas as fichas, faixa fixa.
+  ['marcasDaVida', []],
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
   ['fumacaDosTrens', []],
   ['prediosDoMapa', ['telhados']],
@@ -196,6 +198,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['carimbosContainer', ['terreno']],
   // 09/12/2026: as máscaras do retângulo do mapa para o objeto que passa da borda (`player/recorteDosMoveis.ts`). Fixa.
   ['mascarasDosMoveis', []],
+  // 30/12/2026: os móveis na lembrança, embaixo dos que ela vê agora (`player/vista/moveisLembrados.ts`). Fixa.
+  ['moveisLembrados', []],
   ['props', ['objetos', 'decoracao']],
   ['chamasCamada', ['objetos', 'decoracao']],
   ['propImages', ['objetos', 'decoracao']],
@@ -265,6 +269,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['relevoPontesPorCima', []],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
+  // 30/12/2026: as marcas "?" e "!" da vida, por cima de todas as fichas, faixa fixa.
+  ['marcasDaVida', []],
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
   ['fumacaMask', []],
   ['fumacaDosTrens', []],
@@ -301,7 +307,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'relevoPontesPorCimaMask', 'relevoPontesPorCima', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'relevoPontesPorCimaMask', 'relevoPontesPorCima', 'barrasDasJaulas', 'marcasDaVida', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')

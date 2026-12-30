@@ -292,6 +292,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   visaoPorPeriodo: 'fica',
   luzViva: 'vai',
   vistaDosMoveis: 'vai',
+  // MÓVEIS NA LEMBRANÇA (30/12/2026): só a aparência dos que ela já viu e não vê agora (`moveisLembrados.ts`).
+  moveisLembrados: 'vai',
   manchasDoChao: 'vai',
   sombras: 'vai',
   // AVISO DE USO (23/12/2026): a chave da cena contaria que há evento; o que desenhar vai pronto em cada peça vista.

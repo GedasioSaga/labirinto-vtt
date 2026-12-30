@@ -517,7 +517,7 @@ export function EfeitosDaBatalha({ efeitos, consulta, nomeDe, imagemDe, vez, onT
   }, [efeitos])
 
   // Quem está no chão: na hora ao abrir (a página recarregada), e um instante depois quando muda com a luta à vista.
-  const chaveDoNoChao = noChao === undefined ? null : JSON.stringify([noChao.deitadas, noChao.daVez])
+  const chaveDoNoChao = noChao === undefined ? null : JSON.stringify([noChao.deitadas, noChao.daVez, noChao.naLuta, noChao.foraDePe])
   const abriu = useRef(false)
   useEffect(() => {
     if (chaveDoNoChao === null) return

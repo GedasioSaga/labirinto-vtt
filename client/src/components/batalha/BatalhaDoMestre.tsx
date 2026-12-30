@@ -774,7 +774,7 @@ export function EfeitosDoMestre({ sceneKey, onTremor }: { sceneKey: string; onTr
           dono: ehDoMestre(carta.personagemId, personagens) ? 'mestre' : null,
           ...(carta.bando === undefined ? { tokenId: carta.tokenId } : {}),
         }
-  const noChao = useMemo(() => quemEstaNoChao(cartas ?? [], tokenDaVez, vidaDe, segura), [cartas, tokenDaVez, vidaDe, segura])
+  const noChao = useMemo(() => quemEstaNoChao(cartas ?? [], tokenDaVez, vidaDe, segura, fichas.map((ficha) => ficha.id)), [cartas, tokenDaVez, vidaDe, segura, fichas])
   // D7: `cameraSegue` fica ausente de propósito: ausente = a chave guardada neste computador (`BotaoDaCameraDaBatalha`), lida na hora.
   return <EfeitosDaBatalha efeitos={efeitos} consulta={consultaDoMestre} nomeDe={nomeDe} imagemDe={imagemDe} vez={vez} onTremor={onTremor} vidaDe={vidaDe} segura={segura} noChao={noChao} />
 }

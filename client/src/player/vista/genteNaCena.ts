@@ -37,6 +37,8 @@ export interface GenteNaCena {
 
 export interface OpcoesDaGenteNaCena {
   pai: Container
+  /** A faixa `marcasDaVida`, acima das fichas. */
+  paiDasMarcas?: Container
   ticker: Pick<Ticker, 'add' | 'remove'>
   reducedMotion: () => boolean
   /** Onde a ficha à vista está desenhada agora: a marca dela vai junto (`camadaDaGente.ts`). */

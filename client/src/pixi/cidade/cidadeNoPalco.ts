@@ -413,7 +413,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     const faltam = [...lugares.values()].map((l) => l.azulejo).filter(falta)
     // Na onda o velho fica à mostra até o círculo chegar: a silhueta entregaria a casa nova antes da hora.
     if (silhueta !== null) silhueta.visible = !onda.viva() && faltam.some((a) => a.andar === 'telhado')
-    if (lisas !== null) lisas.no.visible = !onda.viva() && (faltam.some((a) => a.andar === 'rua') || [...lugares.values()].some((l) => l.entrando !== null && l.azulejo.andar === 'rua'))
+    if (lisas !== null) lisas.no.visible = onda.viva() || faltam.some((a) => a.andar === 'rua') || [...lugares.values()].some((l) => l.entrando !== null && l.azulejo.andar === 'rua')
     if (maos === null) return
     for (const p of maos.repartir(faltam.filter((a) => a.precisa <= mandada && !noAr.has(a.chave)).sort((a, b) => (origem === null ? a.usadoEm - b.usadoEm : distanciaDaCaixa(a.caixa, origem.x, origem.y) - distanciaDaCaixa(b.caixa, origem.x, origem.y))))) noAr.add(p.chave)
   }

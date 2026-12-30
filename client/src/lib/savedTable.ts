@@ -150,6 +150,11 @@ export interface SavedSceneMemory {
    * gravada em "Livre": em "Bloqueado", o que está fora do Chão ainda tem de sair. Ausente = mesa de antes de 27/12/2026.
    */
   chaoLimitava?: boolean
+  /**
+   * OS MÓVEIS E AS CONSTRUÇÕES que ele lembra (30/12/2026): o id e a cara de cada um (`lib/nevoa/moveisLembrados.ts`), para a retomada
+   * devolver os que seguem iguais no mapa. Ausente = nenhum, ou mesa de antes. Só no arquivo do mestre.
+   */
+  moveis?: [string, string][]
 }
 
 /** Uma sala secreta fechada da memória gravada: o id e o polígono do último recorte em que estava fechada. */
@@ -215,6 +220,8 @@ const MAX_SAVED_DOORS = 4096
 /** Teto de salas secretas fechadas lidas por cena, e de pontos por sala, pelo mesmo motivo. */
 const MAX_SAVED_SECRET_ROOMS = 1024
 const MAX_SAVED_ROOM_POINTS = 4096
+/** Teto de móveis lembrados lidos por cena, pelo mesmo motivo. */
+const MAX_SAVED_PROPS = 4096
 const DOOR_KINDS: readonly DoorKind[] = ['normal', 'double', 'gate']
 
 export function savedExplorationKey(tableId: string): string {
@@ -304,9 +311,19 @@ function parseSecretRooms(value: unknown): SavedSecretRoom[] | undefined {
   return rooms
 }
 
+/** Os móveis lembrados que dão para ler. O torto sai sozinho: ela só deixa de lembrar dele. */
+function parseSavedProps(value: unknown): [string, string][] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, MAX_SAVED_PROPS).flatMap((par: unknown): [string, string][] => {
+    if (!Array.isArray(par)) return []
+    const [id, cara]: unknown[] = par
+    return typeof id === 'string' && id !== '' && typeof cara === 'string' ? [[id, cara]] : []
+  })
+}
+
 function parseSceneMemory(value: unknown): SavedSceneMemory | null {
   if (!isRecord(value)) return null
-  const { mapId, width, height, grid, explored, doors, secretasFechadas, chaoLimitava } = value
+  const { mapId, width, height, grid, explored, doors, secretasFechadas, chaoLimitava, moveis } = value
   if (typeof mapId !== 'string' || mapId === '') return null
   if (!isPositiveNumber(width) || !isPositiveNumber(height) || !isPositiveNumber(grid)) return null
   const wire = parseExploredWire(explored)
@@ -317,10 +334,12 @@ function parseSceneMemory(value: unknown): SavedSceneMemory | null {
     .filter((door): door is SavedDoor => door !== null)
   // Mesa gravada por versão antiga não tem o campo: abre igual, sem ele.
   const fechadas = secretasFechadas === undefined ? undefined : parseSecretRooms(secretasFechadas)
+  const lembrados = parseSavedProps(moveis)
   return {
     mapId, width, height, grid, explored: wire, doors: seen,
     ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }),
     ...(typeof chaoLimitava === 'boolean' ? { chaoLimitava } : {}),
+    ...(lembrados.length === 0 ? {} : { moveis: lembrados }),
   }
 }
 

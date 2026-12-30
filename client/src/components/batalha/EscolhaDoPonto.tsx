@@ -31,6 +31,8 @@ interface EscolhaDoPontoProps {
   raio: number
   ponto: Casa | null
   onEscolher: (casa: Casa) => void
+  /** Há um mapa atrás da mira que ouve o clique na casa. No treino e no duelo do site só há esta grade. */
+  noMapa: boolean
 }
 
 /** A ficha que ocupa a casa (a primeira da lista); `null` = casa vazia. */
@@ -38,7 +40,7 @@ function fichaNaCasa(alvos: readonly AlvoNaMira[], casa: Casa): AlvoNaMira | nul
   return alvos.find((alvo) => alvo.naGrade !== undefined && distanciaEntreFichas(alvo.naGrade.ficha, pegadaDaCasa(casa)) === 0) ?? null
 }
 
-export function EscolhaDoPonto({ deQuemAge, alvos, alcance, raio, ponto, onEscolher }: EscolhaDoPontoProps) {
+export function EscolhaDoPonto({ deQuemAge, alvos, alcance, raio, ponto, onEscolher, noMapa }: EscolhaDoPontoProps) {
   const idBase = useId()
   // Uma volta além do alcance, apagada: quem está logo fora aparece fora (e não some da grade).
   const lado = Math.min(alcance === undefined ? LADO_DA_GRADE_MAX : alcance + 1, LADO_DA_GRADE_MAX)
@@ -96,7 +98,7 @@ export function EscolhaDoPonto({ deQuemAge, alvos, alcance, raio, ponto, onEscol
 
   return (
     <fieldset className="bt-escolha bt-ponto">
-      <legend>Onde cai{alcance === undefined ? '' : ` (até ${alcance} ${alcance === 1 ? 'casa' : 'casas'})`}: clique na casa no mapa ou aqui</legend>
+      <legend>Onde cai{alcance === undefined ? '' : ` (até ${alcance} ${alcance === 1 ? 'casa' : 'casas'})`}: clique na casa{noMapa ? ' no mapa ou aqui' : ''}</legend>
       <div
         className="bt-ponto__grade"
         role="grid"
