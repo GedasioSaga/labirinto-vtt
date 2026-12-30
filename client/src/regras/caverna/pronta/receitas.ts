@@ -417,7 +417,8 @@ function forja(obra: Obra): void {
   const rumo = -Math.PI / 2 + dado(-0.7, 0.7)
   const rio = leitoDoRio(obra, vala[Math.floor(vala.length / 2)], [grande.x + Math.cos(rumo) * 120 * k, grande.y + Math.sin(rumo) * 120 * k])
   // A lava ninguém atravessa: o pino que cairia nela ganha uma língua de pedra até a metade de baixo do salão.
-  const naLava = ([x, y]: Ponto): boolean => [[vala, largura], [rio, LARGURA_DO_RIO]].some(([linha, l]) => linha.some(([u, v]) => comprimento(u - x, v - y) < (l + PRACA) / 2 + 1))
+  const encosta = ([x, y]: Ponto, linha: readonly Ponto[], larga: number): boolean => linha.some(([u, v]) => comprimento(u - x, v - y) < (larga + PRACA) / 2 + 1)
+  const naLava = (p: Ponto): boolean => encosta(p, vala, largura) || encosta(p, rio, LARGURA_DO_RIO)
   const linguas = escolhas.agua > 0 ? obra.chegadas.filter(naLava).map((p) => aosPassos(p, noGrande(0, 0.4))) : []
   if (escolhas.niveis > 0) nivel(obra, vala, largura + BEIRA_DA_VALA * 2, FUNDO_DA_CAVERNA)
   if (escolhas.agua > 0) molhar(obra, vala, largura, 'lava', 'lago', linguas.flat())
