@@ -143,6 +143,16 @@ export function navioComPorta(aberta: boolean): MapData {
   })
 }
 
+/** Uma plataforma no ar, de noite: uma sala fechada na beira de cima, e a vista alcança pouco. */
+function plataforma(): MapData {
+  const sala = caixa(16, 3, 22, 7)
+  return cena('Plataforma', 40, 18, 5, {
+    floor: [{ id: 'plataforma', op: 'add', modifiers: {}, shape: { kind: 'poly', points: caixa(4, 3, 36, 15).map(ponto) }, flutua: { cara: 'ferro' } }],
+    regions: [forma('sala', CABINE, sala)],
+    walls: paredesDe('s', sala),
+  })
+}
+
 export const SITUACOES: readonly Situacao[] = [
   { nome: 'navio com salas fechadas, uma na beira', mapa: navio(), caminho: VOLTA, escuros: NAS_CABINES, fundos: [[24, 18.2]] },
   { nome: 'o mesmo navio com o casco de parede', mapa: navio({}, true), caminho: VOLTA, escuros: NAS_CABINES, fundos: [[24, 18.2], [10, 18], [2, 11], [38.5, 6.5], [36, 17]] },
@@ -152,6 +162,7 @@ export const SITUACOES: readonly Situacao[] = [
   { nome: 'corredor entre duas salas', mapa: duasSalas(), caminho: [[8, 9], [16, 9], [24, 9]], escuros: [[16, 7], [16, 11.5]], fundos: [[16, 3], [16, 15.5], [3.5, 9], [28.5, 9]] },
   { nome: 'masmorra sem chão em volta', mapa: masmorra(), caminho: [[7.75, 8], [10, 6.75], [14, 6.75], [18, 6.75], [21.75, 8], [21.75, 11], [21.75, 15], [20, 16.75], [14, 16.75], [9, 16.75], [7.75, 15], [7.75, 11]], escuros: [[14, 11.5], [14, 8.5], [16.5, 14], [5.5, 11.5]], fundos: [[2.5, 6], [14, 2], [27, 6], [14, 21], [28, 12]] },
   { nome: 'convés aberto, com a vista curta', mapa: cena('Conves', 40, 18, 5, { regions: [forma('casco', MADEIRA, caixa(4, 3, 36, 15))], walls: paredesDe('casco-', caixa(4, 3, 36, 15)) }), caminho: [[7, 9], [12, 9]], escuros: [[17.6, 9]], fundos: [[21.5, 9], [33, 9], [10, 0.4], [2.5, 9]] },
+  { nome: 'plataforma no ar vista em parte', mapa: plataforma(), caminho: [[8, 9], [14, 5], [14, 10], [19, 10], [24, 10], [24, 5]], escuros: [[19, 5], [17, 3.6]], fundos: [[29.4, 6], [29.6, 9], [33, 9], [19, 1.6], [2.4, 9]] },
 ]
 
 /** O que chega à tela dela depois de passar pelo `caminho`: o recorte e a memória da mesa de verdade (`net/sessao/recorteNaSessao.ts`). */
