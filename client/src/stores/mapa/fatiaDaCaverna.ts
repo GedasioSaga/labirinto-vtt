@@ -5,10 +5,12 @@ import { separarOsTravados } from '../../lib/edicaoEmMassa/mudarVarios'
 import { foraDoChaoLivre } from '../../lib/offFloor'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { encherOResto, type GestoFeito } from '../../regras/caverna/gestos'
+import { ligacoesDoPiso, mudarLigacao, porLigacao, tirarLigacoes, type LigacaoNaMao, type MudaNaLigacao } from '../../regras/caverna/ligacoes'
 import { comALuz, type DaCaverna, type MudaNaLuz } from '../../regras/caverna/luzDaCaverna'
-import { cavernaDoPiso, cenaDaCaverna, comACara, comOGesto, semACaverna, type CaraNova } from '../../regras/caverna/noMapa'
+import { cavernaDoPiso, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, gestoNoMapa, semACaverna, type CaraNova } from '../../regras/caverna/noMapa'
+import type { Ponto } from '../../regras/cidade/contas'
 import type { Agua, MapData } from '../../types/map'
-import type { AparenciaDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, DegrauDaCaverna } from '../../types/mapa/caverna'
 import { avisarDoSegredo, avisarDosTravados, semOsItens } from './apagar'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
@@ -25,25 +27,50 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
    * O mapa com o gesto. A borda do Chão segura a ficha, e ninguém entraria na caverna do lado de fora dele. Gravado em todo gesto, mesmo
    * sem Chão: o que o mestre puser depois, ou a cena que ele voltar a bloquear, fecharia a caverna do mesmo jeito.
    */
-  const comACaverna = (m: MapData, feito: GestoFeito, nascer: CaraNova): MapData => {
-    const com = comOGesto(m, get().pisoAtivo, feito, nascer)
-    return com === m || com.offFloor === 'free' ? com : { ...com, offFloor: 'free' }
+  const comACaverna = (m: MapData, feito: GestoFeito, nascer: CaraNova): { readonly map: MapData; readonly avisos: readonly string[] } => {
+    const { map: com, avisos } = gestoNoMapa(m, get().pisoAtivo, feito, nascer)
+    return { map: com === m || com.offFloor === 'free' ? com : { ...com, offFloor: 'free' }, avisos }
   }
+  const NADA: GravouNaCaverna = { como: 'nada', avisos: [] }
   return {
     porNaCaverna: (feito, nascer) => {
       const { map } = get()
-      if (feito.caixa === null || terrenoBarrado()) return 'nada'
-      withHistory((m) => comACaverna(m, feito, nascer))
-      return foraDoChaoLivre(map) ? 'gravou' : 'liberou'
+      if (feito.caixa === null || terrenoBarrado()) return NADA
+      const { map: novo, avisos } = comACaverna(map, feito, nascer)
+      withHistory(() => novo)
+      return { como: foraDoChaoLivre(map) ? 'gravou' : 'liberou', avisos }
     },
     porAguaNaCaverna: (feito, aguas, nascer) => {
       const { map } = get()
-      if ((feito.caixa === null && aguas === null) || terrenoBarrado() || (aguas !== null && aguaBarrada())) return 'nada'
-      withHistory((m) => {
-        const cavado = feito.caixa === null ? m : comACaverna(m, feito, nascer)
-        return aguas === null ? cavado : comAguas(cavado, [...aguas])
-      })
-      return feito.caixa === null || foraDoChaoLivre(map) ? 'gravou' : 'liberou'
+      if ((feito.caixa === null && aguas === null) || terrenoBarrado() || (aguas !== null && aguaBarrada())) return NADA
+      const { map: cavado, avisos } = feito.caixa === null ? { map, avisos: [] } : comACaverna(map, feito, nascer)
+      withHistory(() => (aguas === null ? cavado : comAguas(cavado, [...aguas])))
+      return { como: feito.caixa === null || foraDoChaoLivre(map) ? 'gravou' : 'liberou', avisos }
+    },
+    porLigacaoNaCaverna: (mao, a, b) => {
+      const { map, pisoAtivo } = get()
+      if (terrenoBarrado()) return { motivo: '' }
+      const posta = porLigacao(map, pisoAtivo, mao, a, b)
+      if ('motivo' in posta) return posta
+      withHistory(() => posta.map)
+      return { id: posta.id }
+    },
+    mudarLigacaoDaCaverna: (id, muda, juntar) => {
+      const { map, pisoAtivo } = get()
+      if (terrenoBarrado()) return ''
+      const mudada = mudarLigacao(map, pisoAtivo, id, muda)
+      if ('motivo' in mudada) return mudada.motivo
+      if (mudada.map === map) return ''
+      const { map: novo, avisos } = comTudoNoLugar(mudada.map, pisoAtivo)
+      passoSeMudou(() => novo, juntar === undefined ? undefined : `ligacao-da-caverna-${id}-${juntar}`)
+      return avisos.join(' ')
+    },
+    mudarODegrauDaCaverna: (degrau) => {
+      const { map, pisoAtivo } = get()
+      if (terrenoBarrado()) return ''
+      const { map: novo, avisos } = comODegrau(map, pisoAtivo, degrau)
+      passoSeMudou(() => novo)
+      return avisos.join(' ')
     },
     mudarALuzDaCaverna: (id, muda, juntar) => {
       const { map } = get()
@@ -57,7 +84,12 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
       }, juntar === undefined ? undefined : `luz-da-caverna-${id}-${juntar}`)
     },
     apagarDaCaverna: ({ que, id }, juntar) => {
-      const { map } = get()
+      const { map, pisoAtivo } = get()
+      if (que === 'ligacao') {
+        if (!ligacoesDoPiso(map, pisoAtivo).some((l) => l.id === id) || terrenoBarrado()) return false
+        withHistory((m) => comTudoNoLugar(tirarLigacoes(m, pisoAtivo, new Set([id])), pisoAtivo).map, juntar)
+        return true
+      }
       if (que === 'agua') {
         if (!(map.aguas ?? []).some((a) => a.id === id) || aguaBarrada()) return false
         withHistory((m) => comAguas(m, (m.aguas ?? []).filter((a) => a.id !== id)), juntar)
@@ -82,13 +114,13 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
       if (caverna === undefined || terrenoBarrado()) return false
       const feito = encherOResto(cenaDaCaverna(map, pisoAtivo, { casca: 0, irregular: 0 }))
       if (feito.caixa === null) return false
-      withHistory((m) => comOGesto(m, pisoAtivo, feito, caverna))
+      withHistory((m) => gestoNoMapa(m, pisoAtivo, feito, caverna).map)
       return true
     },
     apagarACaverna: () => {
       const { map, pisoAtivo } = get()
       if (cavernaDoPiso(map, pisoAtivo) === undefined || terrenoBarrado()) return false
-      withHistory((m) => semACaverna(m, pisoAtivo))
+      withHistory((m) => comTudoNoLugar(semACaverna(m, pisoAtivo), pisoAtivo).map)
       return true
     },
   } satisfies Partial<MapStoreState>
@@ -97,10 +129,22 @@ export function criarFatiaDaCaverna({ get, withHistory, passoSeMudou, terrenoBar
 /** `liberou`: gravou, e o Fora do Chão passou a livre no mesmo passo. */
 export type ComoGravouACaverna = 'nada' | 'gravou' | 'liberou'
 
+export interface GravouNaCaverna {
+  readonly como: ComoGravouACaverna
+  /** O que saiu do lugar junto: a ponte que perdeu o chão, a ficha que ficaria no ar. */
+  readonly avisos: readonly string[]
+}
+
 export interface AcoesDaCaverna {
-  porNaCaverna: (feito: GestoFeito, nascer: CaraNova) => ComoGravouACaverna
+  porNaCaverna: (feito: GestoFeito, nascer: CaraNova) => GravouNaCaverna
   /** O pincel de Água: o que cavou e a lista de águas que ficou, num passo só. `null` = nenhuma água mudou. */
-  porAguaNaCaverna: (feito: GestoFeito, aguas: readonly Agua[] | null, nascer: CaraNova) => ComoGravouACaverna
+  porAguaNaCaverna: (feito: GestoFeito, aguas: readonly Agua[] | null, nascer: CaraNova) => GravouNaCaverna
+  /** A ponte, a escada ou a rampa de um ponto a outro, em quadrados da caverna; ou por que não dá. */
+  porLigacaoNaCaverna: (mao: LigacaoNaMao, a: Ponto, b: Ponto) => { readonly id: string } | { readonly motivo: string }
+  /** O que dizer ao mestre: por que não mudou, ou quem saiu do lugar. Vazio = nada. */
+  mudarLigacaoDaCaverna: (id: string, muda: MudaNaLigacao, juntar?: string) => string
+  /** Quanto vale cada nível do andar. */
+  mudarODegrauDaCaverna: (degrau: DegrauDaCaverna) => string
   mudarALuzDaCaverna: (id: string, muda: MudaNaLuz, juntar?: string) => void
   /** O Apagar da Caverna, com a chave do gesto: tudo o que ele levou volta num Ctrl+Z. `false` = não saiu. */
   apagarDaCaverna: (qual: DaCaverna, juntar: string) => boolean
