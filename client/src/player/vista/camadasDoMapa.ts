@@ -118,7 +118,7 @@ export function criarCamadasDoMapa(
     const presos = presosNaParede(scene, currentMap)
     // FICHA ATRÁS DA CONSTRUÇÃO (3/4): só os ids entram na chave; a ficha andando sem mudar quem está atrás não repinta.
     const comFichaAtras = construcoesComFichaAtras(props, currentMap.tokens, currentMap.grid, vistaDosMoveis)
-    const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando], assinaturaDasPoses()])
+    const key = JSON.stringify([props, scale, res, currentMap.grid, currentMap.width, currentMap.height, nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando], assinaturaDasPoses(), currentMap.moveisLembrados ?? null])
     if (key === scene.lastPropsKey) return
     scene.lastPropsKey = key
     if (andando.size > 0) {
@@ -215,8 +215,10 @@ export function criarCamadasDoMapa(
     // (o cano que entra na sala pela parede da borda) se recorta nele. A construção sai inteira, acima da névoa.
     const largura = currentMap.width * currentMap.grid
     const altura = currentMap.height * currentMap.grid
-    const passaDaBorda = todos.some((p) => !ficaAcimaDaNevoa(p) && objetoPassaDaBorda(p, largura, altura))
-    const nosDosMoveis = FAIXAS_DOS_MOVEIS.flatMap((faixa) => scene.pilha.nosDaFaixa(faixa).map(({ no }) => no))
+    // OS MÓVEIS NA LEMBRANÇA (30/12/2026): numa faixa logo embaixo, com o mesmo recorte.
+    const lembradoPassa = scene.moveisLembrados.desenhar(currentMap, { escala: scale, resolucao: res, imagemDaMesa: latestRef.current.imagemDaMesa })
+    const passaDaBorda = lembradoPassa || todos.some((p) => !ficaAcimaDaNevoa(p) && objetoPassaDaBorda(p, largura, altura))
+    const nosDosMoveis = [scene.moveisLembrados.camada, ...FAIXAS_DOS_MOVEIS.flatMap((faixa) => scene.pilha.nosDaFaixa(faixa).map(({ no }) => no))]
     const conteinerDaParede = noDaParede.silhuetas.parent
     scene.recorteDosMoveis.aplicar(conteinerDaParede === null ? nosDosMoveis : [...nosDosMoveis, conteinerDaParede], largura, altura, passaDaBorda)
     scene.propsCount = desenhadas

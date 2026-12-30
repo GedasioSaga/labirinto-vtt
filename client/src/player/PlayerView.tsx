@@ -461,7 +461,7 @@ function PlayerViewDoCanvas({
       camadaDasOndas.mostrar(latestRef.current.ondas, latestRef.current.map.grid)
       // A VIDA (R0.3): a gente de fundo e o que ela vê, na faixa `genteDaVida` (sob a névoa e a penumbra desde o R1.3, abaixo dos telhados, das fichas e da luz).
       const ondeEstaAFicha = (tokenId: string) => { const no = scene.tokenViews.get(tokenId)?.wrapper; return no?.visible === true ? no.position : null }
-      genteRef.current = criarGenteNaCena({ pai: genteDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion, ondeEstaAFicha })
+      genteRef.current = criarGenteNaCena({ pai: genteDaVida, paiDasMarcas: scene.marcasDaVida, ticker: app.ticker, reducedMotion: prefersReducedMotion, ondeEstaAFicha })
       genteRef.current.mostrar(latestRef.current.gente, latestRef.current.avisosDaVida, latestRef.current.map)
       definirTrens(scene, latestRef.current.trens, latestRef.current.map.grid, latestRef.current.ownTokens, () => redraw(scene))
       // RASTROS: as marcas no chão que ela vê, na faixa `rastrosDoMapa` (sob a névoa, logo abaixo da gente).
@@ -635,6 +635,7 @@ function PlayerViewDoCanvas({
         scene.estatuasDeslizando.destruir()
         scene.passagensAndando.destruir()
         scene.barrasPorCima.destruir()
+        scene.moveisLembrados.destruir()
         scene.fogos.destruir()
         scene.estrelas.destruir()
         scene.videos.destruir()

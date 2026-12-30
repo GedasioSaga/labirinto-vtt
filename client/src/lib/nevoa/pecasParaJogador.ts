@@ -208,6 +208,39 @@ export function wallWithPlayerDoor(wall: Wall): Wall {
   return wall.door === null ? wall : { ...wall, door: doorForPlayer(wall.door) }
 }
 
+/** A APARÊNCIA do objeto, e só ela: o que o móvel visto agora e o lembrado (`moveisLembrados.ts`) têm em comum. */
+export function aparenciaParaJogador(prop: MapData['props'][number]): MapData['props'][number] {
+  const aparencia: MapData['props'][number] = {
+    id: prop.id,
+    x: prop.x,
+    y: prop.y,
+    width: prop.width,
+    height: prop.height,
+    src: '',
+    linkedMapPath: null,
+  }
+  if (prop.rotation !== undefined) aparencia.rotation = prop.rotation
+  if (prop.layer !== undefined) aparencia.layer = prop.layer
+  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
+  if (prop.camada !== undefined) aparencia.camada = prop.camada
+  // MOBÍLIA DESENHADA: o tipo é o desenho que a tela do jogador pinta por cima
+  // da silhueta. Só chega aqui o móvel que ele enxerga (o filtro acima tirou o
+  // resto), então o tipo não diz nada que a silhueta na tela já não diga. A
+  // aparência, a vista, a curva, a forma, o tecido e o desenho (Meio-Termo) vão
+  // junto, pela PORTA ÚNICA de `lib/mobilia.ts`: só o que o desenho sabe pintar.
+  Object.assign(aparencia, mobiliaParaJogador(prop))
+  // OBJETO COM RÓTULO OU IMAGEM: só chega aqui objeto que o jogador enxerga
+  // (oculto, secreto, sob teto fechado e fora da visão já saíram acima), então
+  // o nome e a cópia pequena vão junto dele e de mais nenhum. Passam pela regra
+  // de `propPlayerLook.ts`: rótulo aparado e curto, imagem só em data URL.
+  const label = propPlayerLabel(prop.playerLabel)
+  if (label !== undefined) aparencia.playerLabel = label
+  const image = propPlayerImage(prop.playerImage)
+  if (image !== undefined) aparencia.playerImage = image
+  // ALTURA DA SOMBRA (22/12/2026, item 1): torta não sai.
+  return Object.assign(aparencia, alturaLida(prop.alturaDaSombra))
+}
+
 /**
  * O objeto (cama, baú, mesa) como o jogador pode recebê-lo: a SILHUETA e mais
  * nada. A tela dele pinta o retângulo chapado no lugar do móvel, com o tamanho
@@ -226,33 +259,7 @@ export function wallWithPlayerDoor(wall: Wall): Wall {
  * `trancados`: os objetos com puzzle por resolver (`trancadosPeloPuzzle`).
  */
 export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap<string, 'empurrar' | 'puxar'>, trancados: ReadonlySet<string>): MapData['props'][number] {
-  const forPlayer: MapData['props'][number] = {
-    id: prop.id,
-    x: prop.x,
-    y: prop.y,
-    width: prop.width,
-    height: prop.height,
-    src: '',
-    linkedMapPath: null,
-  }
-  if (prop.rotation !== undefined) forPlayer.rotation = prop.rotation
-  if (prop.layer !== undefined) forPlayer.layer = prop.layer
-  // CAMADA: só o id, como na ficha (`tokenForPlayer`).
-  if (prop.camada !== undefined) forPlayer.camada = prop.camada
-  // MOBÍLIA DESENHADA: o tipo é o desenho que a tela do jogador pinta por cima
-  // da silhueta. Só chega aqui o móvel que ele enxerga (o filtro acima tirou o
-  // resto), então o tipo não diz nada que a silhueta na tela já não diga. A
-  // aparência, a vista, a curva, a forma, o tecido e o desenho (Meio-Termo) vão
-  // junto, pela PORTA ÚNICA de `lib/mobilia.ts`: só o que o desenho sabe pintar.
-  Object.assign(forPlayer, mobiliaParaJogador(prop))
-  // OBJETO COM RÓTULO OU IMAGEM: só chega aqui objeto que o jogador enxerga
-  // (oculto, secreto, sob teto fechado e fora da visão já saíram acima), então
-  // o nome e a cópia pequena vão junto dele e de mais nenhum. Passam pela regra
-  // de `propPlayerLook.ts`: rótulo aparado e curto, imagem só em data URL.
-  const label = propPlayerLabel(prop.playerLabel)
-  if (label !== undefined) forPlayer.playerLabel = label
-  const image = propPlayerImage(prop.playerImage)
-  if (image !== undefined) forPlayer.playerImage = image
+  const forPlayer = aparenciaParaJogador(prop)
   // ITEM NO CHÃO (entrega 5): a tela do jogador desenha a imagem do item e o
   // toque abre o cartão dele. Cópia limpa e pela lista do que vai
   // (`itemParaJogador`): imagem só por referência de mídia — o snapshot nunca
@@ -296,8 +303,7 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   // com as outras luzes, com a visão conferida (`luzesDosItens`).
   const som = somParaJogador(prop)
   if (som !== undefined) forPlayer.som = som
-  // ALTURA DA SOMBRA e VÍDEO (22/12/2026, itens 1 e 29): aparência da peça que ele já vê. Torto não sai.
-  Object.assign(forPlayer, alturaLida(prop.alturaDaSombra))
+  // VÍDEO (22/12/2026, item 29): aparência da peça que ele já vê. Torto não sai.
   const video = videoParaJogador(prop)
   if (video !== undefined) forPlayer.video = video
   return forPlayer
