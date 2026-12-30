@@ -54,8 +54,8 @@ const novoDoAlto = () => ({
  */
 const novoDoImperio = () => ({ bairro: { classe: 'artesaos' }, rua: { ...RUA_PADRAO, via: 'rua' }, monumento: { tipo: 'templo' }, agua: { faz: 'agua', jeito: 'pincel', tamanho: MEIO_CANAL * 2, beira: 'cais' } })
 /** O que cada cidade escolhe inteira. A moderna e a sci-fi dividem a mesma noite; o escuro da caverna é outro. */
-const DO_MAR = ['jeito', 'estilo', 'hora', 'luz', 'agua']
-const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo'], costeira: DO_MAR, arquipelago: DO_MAR, imperio: ['jeito', 'hora', 'luz', 'agua'] }
+const DO_MAR = ['jeito', 'estilo', 'terreno', 'hora', 'luz', 'agua']
+const GOSTOS = { deHoje: ['noite', 'luz', 'terreno'], montanhosa: ['neve', 'terreno', 'hora', 'luz'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo', 'terreno', 'hora', 'luz'], costeira: DO_MAR, arquipelago: DO_MAR, imperio: ['jeito', 'terreno', 'hora', 'luz', 'agua'] }
 const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id)
 
 /** O erro de quem escuta a mesa continua aparecendo como erro da página, só que fora da vez do gesto. */
