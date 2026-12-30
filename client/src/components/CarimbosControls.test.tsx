@@ -13,6 +13,8 @@ import { CarimbosControls } from './CarimbosControls'
  * controle sem efeito na tela: a borracha não tem objeto, tamanho nem densidade.
  */
 
+/** Os vistos de cima que a lista mostra: a família que já tem outra no lugar só desenha o mapa antigo. */
+const NA_LISTA = FAMILIAS_VISTAS_DE_CIMA.filter((familia) => familia.antiga !== true)
 const IMAGEM = 'data:image/webp;base64,UklGRhIAAABXRUJQVlA4TAYAAAAvAAAAAAA='
 let raiz: Root
 let palco: HTMLDivElement
@@ -219,7 +221,7 @@ describe('CarimbosControls', () => {
     montar()
     expect(palco.textContent).not.toContain('Copas de árvore')
     act(() => radios('Vista')[0].click())
-    expect(radios('Objeto')).toHaveLength(FAMILIAS_VISTAS_DE_CIMA.length)
+    expect(radios('Objeto')).toHaveLength(NA_LISTA.length)
     expect(Array.from(palco.querySelectorAll('h3')).map((h) => h.textContent)).toEqual(GRUPOS_VISTOS_DE_CIMA.map((g) => g.nome))
 
     // A copa: escolhe a primeira versão, abre a tira, e a tira diz o nome da versão da mão.
@@ -232,7 +234,7 @@ describe('CarimbosControls', () => {
     expect(palco.querySelector('.lb-carimbos__qual')?.textContent).toContain('Copa redonda nevada')
 
     // A última linha das copas não está cheia: descer dali cai na primeira das moitas, não três azulejos adiante.
-    const copas = FAMILIAS_VISTAS_DE_CIMA.filter((f) => f.grupo === 'copas').length
+    const copas = NA_LISTA.filter((f) => f.grupo === 'copas').length
     act(() => palco.querySelectorAll<HTMLButtonElement>('.lb-carimbos__opcao')[copas - 1 - ((copas - 1) % 3)].click())
     act(() => palco.querySelector('[role="radiogroup"][aria-label="Objeto"]')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })))
     expect(useMapStore.getState().carimboEscolhido).toBe('moita-pontuda')
@@ -249,7 +251,7 @@ describe('CarimbosControls', () => {
     expect(achados).not.toContain('Tufo de capim')
     act(() => botaoDeNome('Limpar busca').click())
     // Só os azulejos: com uma família escolhida, a tira de versões dela também mora na grade.
-    expect(palco.querySelectorAll('.lb-carimbos__opcao')).toHaveLength(FAMILIAS_VISTAS_DE_CIMA.length)
+    expect(palco.querySelectorAll('.lb-carimbos__opcao')).toHaveLength(NA_LISTA.length)
   })
 
   it('a borracha não mostra objeto, tamanho nem densidade; a largura vira a da borracha', () => {

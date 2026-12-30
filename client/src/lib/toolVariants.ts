@@ -1,6 +1,6 @@
 import type { DrawingTool, RoomFreeKind } from '../types/tools'
 import type { AcabamentoDaParede, DoorKind, FeitioDaParede, FloorPiece, FreehandTexture, MaterialDaParede, Region, TipoMobilia, Wall } from '../types/map'
-import { MATERIAIS_DA_PAREDE } from '../texturas/paredes/catalogo'
+import { materiaisParaEscolher } from '../texturas/paredes/catalogo'
 import type { StairSizePreset } from './stairs'
 import type { FloorShapeKind } from './floorTool'
 import { TAMANHOS_DE_PINCEL, type TamanhoDePincel } from './floorBlocks'
@@ -224,7 +224,7 @@ const WALL_ACABAMENTO_GROUP: ToolVariantGroup = {
 const WALL_MATERIAL_GROUP: ToolVariantGroup = {
   storeKey: 'wallMaterial',
   label: 'Material',
-  options: MATERIAIS_DA_PAREDE.map((m) => ({ id: m.id, label: m.nome, value: m.id, description: m.descricao })),
+  options: materiaisParaEscolher(null).map((m) => ({ id: m.id, label: m.nome, value: m.id, description: m.descricao })),
   inativoQuando: {
     storeKey: 'wallAcabamento',
     value: 'linhas',

@@ -36,7 +36,7 @@ export function azulejoDeUma(peca: PecaDoAzulejo): Azulejo {
 
 export const BLOCOS_VISTOS_DE_CIMA: readonly Bloco[] = GRUPOS_VISTOS_DE_CIMA.map((grupo) => ({
   titulo: grupo.nome,
-  azulejos: FAMILIAS_VISTAS_DE_CIMA.filter((familia) => familia.grupo === grupo.id).map((familia) => {
+  azulejos: FAMILIAS_VISTAS_DE_CIMA.filter((familia) => familia.grupo === grupo.id && familia.antiga !== true).map((familia) => {
     const versoes = Object.entries(familia.pecas).map(([id, { nome }]) => ({ id, nome }))
     return { nome: familia.nome, cara: versoes[0], versoes, palavras: `${familia.nome} ${grupo.nome} ${familia.busca}` }
   }),

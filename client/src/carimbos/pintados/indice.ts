@@ -3,7 +3,7 @@
  * todas as famílias. Só o trabalhador que pinta (`pintados.worker.ts`), a volta em fatias (`arteDosPintados.ts`, por
  * `import()`) e os testes o abrem; nada do pacote de partida importa daqui.
  */
-import type { CarimboPintado } from './pintura'
+import type { CarimboDePixels, CarimboPintado } from './pintura'
 import * as anelDeFolhas from './anelDeFolhas'
 import * as anelDeOnda from './anelDeOnda'
 import * as arvoreNuaDeCima from './arvoreNuaDeCima'
@@ -60,6 +60,7 @@ import * as nuvemDeFolhinhas from './nuvemDeFolhinhas'
 import * as ossoAvulso from './ossoAvulso'
 import * as palmeiraDeCima from './palmeiraDeCima'
 import * as papeisSoltos from './papeisSoltos'
+import * as pedraDaCaverna from './pedraDaCaverna'
 import * as pedraDeMargem from './pedraDeMargem'
 import * as pedraGrande from './pedraGrande'
 import * as pedraMedia from './pedraMedia'
@@ -142,6 +143,7 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   pedraSubmersa,
   lascasDeRocha,
   estalagmiteDeCima,
+  pedraDaCaverna,
   rochaDeCaverna,
   estalactiteCaida,
   pedraNevada,
@@ -182,10 +184,10 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   sombraDeNuvem,
 ]
 
-function ehPintado(valor: unknown): valor is CarimboPintado {
-  return typeof valor === 'object' && valor !== null && 'cena' in valor && 'casas' in valor
+function ehPintado(valor: unknown): valor is CarimboPintado | CarimboDePixels {
+  return typeof valor === 'object' && valor !== null && ('cena' in valor || 'pixels' in valor) && 'casas' in valor
 }
 
-export const PINTADOS: ReadonlyMap<string, CarimboPintado> = new Map(
+export const PINTADOS: ReadonlyMap<string, CarimboPintado | CarimboDePixels> = new Map(
   ARQUIVOS.flatMap((arquivo) => Object.values(arquivo)).flatMap((valor) => (ehPintado(valor) ? [[valor.id, valor] as const] : [])),
 )
