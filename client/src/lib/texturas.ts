@@ -3,6 +3,7 @@ import { distanceToWall } from './doorReach'
 import { pointInRing } from './floorContour'
 import { caminhosParaJogador, passoDoRisco, tracosSeTocam } from './penhasco'
 import { comPiso, pisoDe, pisoLido } from './pisos'
+import { lerDemao } from './terrenoDoChao'
 
 /**
  * TEXTURAS (fatia 4 do plano do relevo de 09/10/2026): a ferramenta em que o
@@ -148,6 +149,13 @@ function plantaLida(valor: object): { planta?: { casa: string } } {
   return typeof planta.casa === 'string' && planta.casa !== '' ? { planta: { casa: planta.casa } } : {}
 }
 
+/** A demão da tinta e a marca de cima da caverna, que só vale com ela. */
+function alturaLida(valor: object): { sobreOChao?: number; naCaverna?: true } {
+  const sobreOChao = lerDemao('sobreOChao' in valor ? valor.sobreOChao : undefined)
+  if (sobreOChao === undefined) return {}
+  return { sobreOChao, ...('naCaverna' in valor && valor.naCaverna === true ? { naCaverna: true as const } : {}) }
+}
+
 function lerPincelada(valor: unknown): PinceladaDeTextura | null {
   if (typeof valor !== 'object' || valor === null || !('id' in valor) || !('tipo' in valor)) return null
   const { id, tipo } = valor
@@ -167,7 +175,7 @@ function lerPincelada(valor: unknown): PinceladaDeTextura | null {
     const textura = 'textura' in valor ? valor.textura : undefined
     const alvo = lerAlvo('alvo' in valor ? valor.alvo : undefined)
     if (!ehIdDeTextura(textura) || alvo === null) return null
-    return { id, tipo, textura, forca, alvo, ...plantaLida(valor), ...pisoLido(valor) }
+    return { id, tipo, textura, forca, alvo, ...plantaLida(valor), ...alturaLida(valor), ...pisoLido(valor) }
   }
   if (tipo !== 'pincel' && tipo !== 'borracha') return null
   const raio = 'raio' in valor ? valor.raio : undefined
@@ -176,7 +184,7 @@ function lerPincelada(valor: unknown): PinceladaDeTextura | null {
   if (tipo === 'borracha') return { id, tipo, forca, raio, pontos, ...pisoLido(valor) }
   const textura = 'textura' in valor ? valor.textura : undefined
   if (!ehIdDeTextura(textura)) return null
-  return { id, tipo, textura, forca, raio, pontos, ...pisoLido(valor) }
+  return { id, tipo, textura, forca, raio, pontos, ...alturaLida(valor), ...pisoLido(valor) }
 }
 
 /** Os passos do arquivo, ou `undefined` (sem o campo). Passo quebrado sai; o resto fica na ordem. */
@@ -313,8 +321,9 @@ export function somarPincelada(
     // O mesmo balde de novo na mesma forma não muda nada (o último já cobriu igual).
     const ultimoNaForma = [...lista].reverse().find((item) => item.tipo === 'balde' && mesmoAlvo(item.alvo, pincelada.alvo))
     const ultimo = lista[lista.length - 1]
+    // O de antes, embaixo do Chão com material, não é igual ao que vai por cima dele.
     if (ultimoNaForma !== undefined && ultimoNaForma === ultimo && ultimo.tipo === 'balde' && ultimo.textura === pincelada.textura && ultimo.forca === pincelada.forca) {
-      return { lista, resultado: 'igual' }
+      if ((ultimo.sobreOChao ?? 0) >= (pincelada.sobreOChao ?? 0) && ultimo.naCaverna === pincelada.naCaverna) return { lista, resultado: 'igual' }
     }
   }
   return { lista: [...lista, pincelada], resultado: 'pintou' }

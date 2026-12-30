@@ -19,6 +19,7 @@ function montar(mapa: MapData, opcoes: Partial<OpcoesDaCena> = {}) {
     relevo: { gerarAParte: async () => null },
     texturas: { pintarPorPartes, cacheDoChao: () => { throw new Error('o piso do Desenhado não entra aqui') } },
     terreno: { pintarPorPartes: async () => null },
+    pinturaDeCima: { pintarPorPartes: async () => [] },
     bordas: { pintarAParte: async () => null },
   }
   return { cena: montarCenaDoAndar(pintores, mapa, { piso: 0, nitido: false, escala: 0.5, ceder: async () => true, ...opcoes }), pintarPorPartes, soltar }
