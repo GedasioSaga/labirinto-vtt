@@ -49,7 +49,8 @@ export interface RelevoParaPintar extends MedidaDaMalha {
   readonly face: Uint8Array
   /** `PAROU_AQUI`, `NA_SALA` ou 0. */
   readonly parada: Uint8Array
-  readonly pass: Uint8Array
+  /** O número da passagem em cada célula, como na malha. */
+  readonly pass: Int16Array
   /** O material de onde nasce mato e pedra solta; 0 = ali não nasce nada. */
   readonly mato: Uint8Array
   /** Só na tela da jogadora: 1 = ela já viu. */

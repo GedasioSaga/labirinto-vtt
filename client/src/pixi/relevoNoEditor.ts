@@ -317,7 +317,7 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     else if (t.tipo === 'penhasco') gravar((cena) => porPenhasco(cena, t.pontos, { ...comChao(novo.penhasco), ...(t.pontos.length < 2 ? {} : { lado: ladoDoPenhasco(t) }) }), true)
     else if (t.tipo === 'passagem') gravar((cena) => porPassagem(cena, t.a, t.b, novo.passagem), true)
     else if (t.tipo === 'altura') gravar((cena) => passarPincel(cena, t.pontos, { tamanho: novo.altura.tamanho, sobe: t.desce ? -novo.altura.degrau : novo.altura.degrau }), false)
-    else if (t.tipo === 'material') gravar((cena) => pintar(cena, t.pontos, novo.material), false)
+    else if (t.tipo !== 'toque') gravar((cena) => pintar(cena, t.pontos, novo.material), false)
     else if (t.andou !== null && t.forma !== null) {
       const [{ id }, [dx, dy]] = [t.forma, t.andou]
       gravar((cena) => moverForma(cena, id, dx, dy), true)

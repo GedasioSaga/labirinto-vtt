@@ -172,14 +172,14 @@ describe('a mesa do app: o empurrão no relevo (30/12/2026)', () => {
     useMapStore.setState({ map: mapa })
     const alcance = mapaDoAlcance(mapa, 0)
     const atinge = (id: string): boolean => {
-      const quemUsa = mesaDaAventura.posicaoDoToken(CENA, id)?.pegada
+      const quemUsa = mesaDaAventura.posicaoDoToken?.(CENA, id)?.pegada
       return quemUsa !== undefined && casasDoAlcance({ ...alcance, forma: { tipo: 'linha', ate: 8 }, quemUsa, direcao: 'oeste' }).some((c) => c.col === 3)
     }
     // Do alto da ponte o tiro chega ao alto do penhasco; de baixo dela, a pedra o segura.
     expect([atinge('rosa'), atinge('bia')]).toEqual([true, false])
 
     const naMira = (id: string): FichaNaPrevia => {
-      const ficha = mesaDaAventura.posicaoDoToken(CENA, id)?.pegada
+      const ficha = mesaDaAventura.posicaoDoToken?.(CENA, id)?.pegada
       if (ficha === undefined) throw new Error(`sem ${id}`)
       return { tokenId: id, nome: id, ficha }
     }

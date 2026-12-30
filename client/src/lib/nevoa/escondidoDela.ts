@@ -50,6 +50,7 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
     discoveredSecretRooms: salasDescobertas,
     limitesDaVisao: new Map(),
     map,
+    noite: false,
     olhoDeCima: true,
     ownTokens: [],
     radiusByToken: new Map(),

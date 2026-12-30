@@ -5,7 +5,7 @@
 import { consultaDoChaoPintado } from '../../lib/chaoPintado'
 import { classeDoChao } from '../../regras/bordas/tabelas'
 import { DE_OUTRO } from '../../regras/caverna/gestos'
-import type { MalhaDoRelevo } from '../../regras/relevo/malha'
+import type { MalhaDoRelevo, PonteNaMalha } from '../../regras/relevo/malha'
 import { AUTOMATICO, numeroDoMaterial } from '../../regras/relevo/medidas'
 import type { MapData } from '../../types/map'
 import type { AlturasDoPiso, MaterialDoRelevo, TrechoDePassagem } from '../../types/mapa/relevo'
@@ -70,7 +70,7 @@ export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe,
     rocha[q] = material
     if (reservas[q] === 0) mato[q] = material
   }
-  const inteiras = (t: { readonly comeca?: boolean; readonly acaba?: boolean }): { comeca: boolean; acaba: boolean } => ({ comeca: t.comeca ?? true, acaba: t.acaba ?? true })
+  const inteiras = (t: PonteNaMalha | TrechoDePassagem): { comeca: boolean; acaba: boolean } => ('comeca' in t ? { comeca: t.comeca, acaba: t.acaba } : { comeca: true, acaba: true })
   const lances = (trechos?.filter((t) => t.que === 'escada' || t.que === 'rampa') ?? M.passagens).map(({ que, a, b, largura, za, zb }): LanceParaPintar => ({ que: que === 'rampa' ? 'rampa' : 'escada', a, b, largura, za, zb }))
   const pontes = (trechos?.filter((t) => t.que === 'pedra' || t.que === 'corda') ?? M.pontes).map((p): PonteParaPintar => ({ id: p.id, que: p.que === 'corda' ? 'corda' : 'pedra', a: p.a, b: p.b, largura: p.largura, za: p.za, zb: p.zb, ...inteiras(p) }))
   return { L, A, grade, H, tinta, rocha, beira, face, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe }
