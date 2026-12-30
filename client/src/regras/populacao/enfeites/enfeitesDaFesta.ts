@@ -10,6 +10,7 @@ import type { EnfeitesNaCena } from '../eventosNaCena'
 import { pontoNaPintura } from '../rua/mancha'
 import { areaDaRua, ruaViva } from '../rua/ruaViva'
 import { type EnfeitesQueFaltam, type PecaDaFesta, pecasNovas } from './lugaresDosEnfeites'
+import { comAMusicaPassada, pecaDaMusica } from './musicaDaFesta'
 
 /*
  * OS ENFEITES DA FESTA (30/12/2026): com a festa ligada e a chave dos enfeites, os lugares da zona dela ganham o palco, a roda e os varais; na
@@ -21,16 +22,11 @@ import { type EnfeitesQueFaltam, type PecaDaFesta, pecasNovas } from './lugaresD
  */
 
 const NADA_FALTA: EnfeitesQueFaltam = { palco: false, roda: 'nada', bandeirinhas: 0, lanternas: 0 }
-/** A roda no meio do palco e dos varais: quem segura a música é o palco ou, sem ele, ela. */
-const DA_MUSICA: readonly PapelNaFesta[] = ['palco', 'roda']
 
 const pedidosDe = ({ palco, roda, bandeirinhas, lanternas, musicos }: EnfeitesDaFesta): EnfeitesPedidos => ({ palco, roda, bandeirinhas, lanternas, musicos })
 const mesmaMusica = (a: SomDoObjeto | undefined, b: SomDoObjeto | undefined): boolean => JSON.stringify(a) === JSON.stringify(b)
 const mesmosPedidos = (a: EnfeitesPedidos, b: EnfeitesPedidos): boolean =>
   a.palco === b.palco && a.roda === b.roda && a.bandeirinhas === b.bandeirinhas && a.lanternas === b.lanternas && a.musicos === b.musicos
-
-/** O id da peça de onde a música sai; `undefined` = a festa não tem nenhuma. */
-export const pecaDaMusica = ({ pecas }: Pick<FestaNoLugar, 'pecas'>): string | undefined => DA_MUSICA.flatMap((papel) => pecas.filter((p) => p.papel === papel))[0]?.id
 
 /** A área da festa neste lugar: a pergunta barata, que vale em cada mapa do Ctrl+Z. */
 const ehDaFesta = (map: MapData, sala: string, zona: string | null): boolean => zona !== null && temOLugar(map, sala) && map.gente?.some((a) => a.sala === sala && a.zona === zona) === true
@@ -85,7 +81,7 @@ function festaNova(map: MapData, sala: string, { enfeites, zona }: EnfeitesNaCen
   const [lugar, pedidas] = [ondeEla(map, sala, zona), pedidosDe(enfeites)]
   const pecas = lugar === null ? [] : pecasNovas(map, lugar, pedidas, [], sorteDo({ sala, vez }, 0), novoId)
   const festa: FestaNoLugar = { sala, pecas: pecas.map(({ papel, prop }) => ({ papel, id: prop.id })), pedidas, cor: enfeites.cor, musica: enfeites.musica, ...(vez === 0 ? {} : { vez }) }
-  const comMusica = pecaDaMusica(festa)
+  const comMusica = pecaDaMusica(festa, pecas.map((p) => p.prop))?.id
   return { festa, props: pecas.map((p) => vestida(p, enfeites, p.prop.id === comMusica).prop) }
 }
 
@@ -134,9 +130,11 @@ function festaQueVolta(map: MapData, { festa, props }: Extract<ArrumacaoGuardada
   const comElas = { ...map, props: [...map.props, ...ficam] }
   const faltam: EnfeitesQueFaltam = { palco: quantas('palco') > 0, roda: quantas('roda') > 0 ? festa.pedidas.roda : 'nada', bandeirinhas: quantas('bandeirinhas'), lanternas: quantas('lanternas') }
   const novas = pecasNovas(comElas, lugar, faltam, pecasDe(comElas, semElas), sorteDo(festa, fora.size), novoId)
-  const agora = { ...semElas, pecas: [...semElas.pecas, ...novas.map(({ papel, prop }) => ({ papel, id: prop.id }))] }
-  const comMusica = pecaDaMusica(agora)
-  return { festa: agora, props: [...ficam, ...novas.map((p) => vestida(p, enfeites, p.prop.id === comMusica).prop)] }
+  const chegam = novas.map(({ papel, prop }) => ({ papel, id: prop.id }))
+  const agora = { ...semElas, pecas: [...semElas.pecas, ...chegam] }
+  const comMusica = pecaDaMusica(agora, [...ficam, ...novas.map((p) => p.prop)])?.id
+  const juntas = [...ficam, ...novas.map((p) => vestida(p, enfeites, p.prop.id === comMusica).prop)]
+  return { festa: agora, props: comAMusicaPassada({ pecas: [...festa.pecas, ...chegam] }, props, juntas) }
 }
 
 /** O que falta para a cena ter os enfeites que a festa quer agora (`null` = nenhum); `null` = nada a mudar. */
@@ -169,11 +167,12 @@ function comAcerto(map: MapData, festa: FestaNoLugar, { saem, entram, pedidas, c
   const tem = new Set(festa.pecas.map((p) => p.id))
   const chegam = entram.filter((p) => !tem.has(p.prop.id))
   const agora: FestaNoLugar = { ...festa, pecas: [...festa.pecas.filter((p) => !saem.includes(p.id)), ...chegam.map(({ papel, prop }) => ({ papel, id: prop.id }))], pedidas, cor, musica }
-  const [tocava, toca] = [pecaDaMusica(festa), pecaDaMusica(agora)]
+  const todas = [...map.props.filter((p) => !saem.includes(p.id)), ...chegam.map((p) => p.prop)]
+  const [tocava, toca] = [pecaDaMusica(festa, map.props)?.id, pecaDaMusica(agora, todas)?.id]
   const mudouACor = festa.cor !== cor
   const mudouAMusica = tocava !== toca || !mesmaMusica(festa.musica, musica)
   const lanternas = new Set(agora.pecas.filter((p) => p.papel === 'lanternas').map((p) => p.id))
-  const props = [...map.props.filter((p) => !saem.includes(p.id)), ...chegam.map((p) => p.prop)].map((p): Prop => {
+  const props = todas.map((p): Prop => {
     if (mudouACor && lanternas.has(p.id)) return { ...p, luz: { ...p.luz, cor } }
     if (!mudouAMusica || (p.id !== toca && p.id !== tocava)) return p
     if (p.id === toca) return { ...p, som: { ...musica } }

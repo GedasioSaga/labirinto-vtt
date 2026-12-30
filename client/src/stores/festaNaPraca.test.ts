@@ -19,6 +19,8 @@ const { parede, porta, sala } = await import('../lib/perigoPlanta.fixture')
 const { PASSO_DA_VIDA_MS } = await import('../lib/vida/tipos')
 const { sentado } = await import('../lib/vida/gente/senta')
 const { festaDoLugar } = await import('../regras/populacao/enfeites/festaViva')
+const { comOsDeCima } = await import('../regras/interior/oQueEstaEmCima')
+const { efeitoDaFesta } = await import('../components/populacao/efeitoDosEventos')
 
 const G = 50
 const GENTE = 24
@@ -179,4 +181,59 @@ it('o que o mestre arruma na festa e na feira volta igual quando elas voltam, na
   expect(soUma(daFesta('palco'))).not.toMatchObject({ x: 450, y: 1200 })
   useMapStore.getState().undo()
   expect(porId(mapa().props)).toEqual(porId(doMestre))
+})
+
+it('os tambores vão com o palco; sem ele a música passa para a fogueira, e a ficha da festa diz o que falta', () => {
+  mudar('festa', { ligado: true })
+  andar(1, 'noite')
+  const [palco, tambores, fogo] = [soUma(daFesta('palco')), soUma(daFesta('tambores')), soUma(daFesta('roda'))]
+  const { updateProp, removeProp, undo } = useMapStore.getState()
+  const aviso = () => {
+    const { adventure } = useAdventureStore.getState()
+    const daqui = adventure?.populacao?.cidades[0]
+    if (daqui === undefined) throw new Error('faltou a cidade')
+    return efeitoDaFesta({ sceneId: cenaAbertaDaVida(), map: mapa(), periodo: 'noite', populacao: adventure?.populacao }, daqui).musicaSemPeca
+  }
+  const som = (id: string) => mapa().props.find((p) => p.id === id)?.som
+
+  // O que anda com ele no arrasto, e o giro pela ficha.
+  expect(comOsDeCima(mapa(), [palco.id])).toEqual([palco.id, tambores.id])
+  updateProp(palco.id, { rotation: ((palco.rotation ?? 0) + 90) % 360 })
+  const giradas = [soUma(daFesta('palco')), soUma(daFesta('tambores'))]
+  expect(((giradas[1]?.rotation ?? 0) - (tambores.rotation ?? 0) + 360) % 360).toBeCloseTo(90)
+  expect(giradas[0] !== undefined && giradas[1] !== undefined && emCima(giradas[0], giradas[1], 0), 'continuam em cima').toBe(true)
+
+  // A música do palco, com o volume que o mestre pôs, sai da fogueira quando ele apaga o palco.
+  const dele = { fonte: 'pronto:danca', volume: 0.2, alcance: 9 }
+  updateProp(palco.id, { som: dele })
+  expect(aviso()).toBeNull()
+  removeProp(palco.id)
+  andar(1, 'noite')
+  expect({ palco: daFesta('palco'), tambores: daFesta('tambores'), fogo: som(fogo.id), aviso: aviso() }).toEqual({ palco: [], tambores: [], fogo: dele, aviso: null })
+  // Desligada e ligada de novo, sem o palco, ela volta como estava.
+  mudar('festa', { ligado: false })
+  andar(1, 'noite')
+  mudar('festa', { ligado: true })
+  andar(1, 'noite')
+  expect({ palco: daFesta('palco'), fogo: som(fogo.id) }).toEqual({ palco: [], fogo: dele })
+
+  removeProp(fogo.id)
+  andar(1, 'noite')
+  expect(aviso(), 'pedidos no cartão e fora do mapa').toBe('arrume')
+  undo()
+  expect(som(fogo.id)).toEqual(dele)
+  arrumarDeNovo('festa')
+  expect([daFesta('palco').length, daFesta('tambores').length, aviso()]).toEqual([1, 1, null])
+  expect(som(soUma(daFesta('roda')).id), 'só uma toca').toBeUndefined()
+})
+
+it('um Ctrl+Z devolve o palco apagado, com os tambores e a música nele', () => {
+  mudar('festa', { ligado: true })
+  andar(1, 'noite')
+  const antes = structuredClone(mapa().props)
+  useMapStore.getState().removeProp(soUma(daFesta('palco')).id)
+  expect(mapa().props).not.toEqual(antes)
+  useMapStore.getState().undo()
+  andar(1, 'noite')
+  expect(mapa().props).toEqual(antes)
 })

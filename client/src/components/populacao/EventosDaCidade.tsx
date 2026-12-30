@@ -135,7 +135,7 @@ function AgoraDaFesta({ cidade }: { cidade: Cidade }) {
       {efeito.faltas.map((f) => (
         <Falta key={f.nome} texto={E.naoCoube(f, roda)} />
       ))}
-      {efeito.musicaSemPeca && <Falta texto={E.MUSICA_SEM_PECA} />}
+      {efeito.musicaSemPeca !== null && <Falta texto={E.MUSICA_SEM_PECA[efeito.musicaSemPeca]} />}
       {zona === undefined && (
         <Falta texto={E.SEM_LUGAR_DE_FESTA}>
           <CriarZona cidade={cidade} nome={E.ZONA_DA_PRACA} uso="parque" />

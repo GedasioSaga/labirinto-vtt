@@ -63,10 +63,10 @@ export const agoraNaFeira = (e: EfeitoDaFeira): string | null =>
 
 /** Por que a feira não pôs banca nenhuma naquelas salas. */
 export const semVaoParaBancas = (salas: readonly string[]): string =>
-  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha. Tire o que está no meio, ou pinte um lugar maior.`
+  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha. Tire o que está no meio, ou pinte um lugar maior, e clique em ${ARRUMAR_DE_NOVO}.`
 /** Coube só uma parte: quantas, onde, e o que fazer. */
 export const faltouVao = ({ nome, pediu, coube }: EfeitoDaFeira['faltaram'][number]): string =>
-  `${coube === 1 ? 'Coube' : 'Couberam'} ${coube} de ${pediu} bancas em ${nome || SALA_SEM_NOME}: falta um vão livre. Tire o objeto do meio, ou peça menos bancas.`
+  `${coube === 1 ? 'Coube' : 'Couberam'} ${coube} de ${pediu} bancas em ${nome || SALA_SEM_NOME}: falta um vão livre. Tire o objeto do meio e clique em ${ARRUMAR_DE_NOVO}, ou peça menos bancas.`
 export const SO_CASA_OU_LOJA = 'Nenhuma banca: aqui as salas de Comércio são casas ou lojas. Pinte também a rua ou a praça do mercado.'
 
 export const agoraNaFesta = (e: GenteDoEvento, moradores: number): string | null =>
@@ -85,7 +85,10 @@ export function naoCoube({ nome, palco, roda, varais }: EfeitoDaFesta['faltas'][
   const varios = ditos.length > 1 || (!palco && !roda && varais > 1)
   return `${quem} não ${varios ? 'couberam' : 'coube'} em ${nome || SALA_SEM_NOME}: falta um vão sem parede, objeto nem ficha. Tire o que está no meio e clique em ${ARRUMAR_DE_NOVO}, ou peça menos.`
 }
-export const MUSICA_SEM_PECA = 'A música não toca: ela sai do palco ou do que fica no meio da roda, e a festa está sem os dois. Ponha um deles em Mais escolhas.'
+export const MUSICA_SEM_PECA: Readonly<Record<'escolha' | 'arrume', string>> = {
+  escolha: 'A música não toca: ela sai do palco ou do que fica no meio da roda, e a festa está sem os dois. Ponha um deles em Mais escolhas.',
+  arrume: `A música não toca: ela sai do palco ou do que fica no meio da roda, e nenhum dos dois está no mapa. Clique em ${ARRUMAR_DE_NOVO} para a festa montar tudo outra vez, ou desligue a ${MUSICA}.`,
+}
 
 export const agoraNoToque = (e: EfeitoDoToque): string | null =>
   agora([
