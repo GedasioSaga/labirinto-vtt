@@ -2,6 +2,7 @@
  * O PLANO DAS ILHAS (P46): quantas são, de que tamanho e forma, onde ficam e quem se liga com quem, antes de qualquer casa. É
  * uma conta curta: o cartão desenha a planta com ela enquanto a régua anda, e a cidade nasce do mesmo plano. Pura.
  */
+import { MAP_SIDE_MAX } from '../../../../lib/mapFactory'
 import type { EscolhasDasIlhas, FormaDaIlha } from '../../../../types/mapa/cidadeDoMar'
 import { comprimento, dentroDoContorno, entre, mistura, sorte, type Ponto } from '../../contas'
 import { VOLTA, alcanceDaIlha, fazerIlha, ilhaDaForma, type Ilha } from './formas'
@@ -102,7 +103,10 @@ export function ligarIlhas(ilhas: readonly Ilha[]): LigaDasIlhas[] {
 const guardados = new Map<string, PlanoDasIlhas>()
 const PLANOS_GUARDADOS = 6
 
-/** O plano desta semente. `semCasa: null` = ficam sem casa as pequenas. O mapa cresce até caberem todas. */
+/**
+ * O plano desta semente. `semCasa: null` = ficam sem casa as pequenas. O mapa cresce até caberem todas; passou do maior que existe, a conta
+ * para com a principal só, e o tamanho diz que não coube.
+ */
 export function planoDasIlhas(semente: number, medidas: MedidasDasIlhas, semCasa: number | null): PlanoDasIlhas {
   const chave = JSON.stringify([semente, medidas.quantas, medidas.principal, medidas.outras, medidas.varia, medidas.distancia, medidas.forma, medidas.arruma, semCasa])
   let plano = guardados.get(chave)
@@ -115,17 +119,29 @@ export function planoDasIlhas(semente: number, medidas: MedidasDasIlhas, semCasa
   return plano
 }
 
+/** As ilhas deste pedido sem lugar no mapa, e quais ficam sem casa: o tamanho e a forma não dependem de onde cada uma cai. */
+export function ilhasSemLugar(semente: number, medidas: MedidasDasIlhas, pedidas: number | null): { readonly ilhas: readonly Ilha[]; readonly semCasa: ReadonlySet<number> } {
+  const { fazer, tamanhos } = fabricaDeIlhas(semente, medidas)
+  const ilhas = deFabrica(medidas) ? planoDeFabrica(semente).ilhas : Array.from({ length: tamanhos.length + 1 }, (_, k) => fazer(k, 0, 0))
+  return { ilhas, semCasa: quemFicaSemCasa(ilhas.slice(1), pedidas).semCasa }
+}
+
 const deFabrica = (m: MedidasDasIlhas): boolean => m.quantas === FABRICA_DAS_ILHAS.quantas && m.principal === FABRICA_DAS_ILHAS.principal && m.outras === FABRICA_DAS_ILHAS.outras && m.varia === FABRICA_DAS_ILHAS.varia && m.distancia === FABRICA_DAS_ILHAS.distancia && m.forma === FABRICA_DAS_ILHAS.forma && m.arruma === FABRICA_DAS_ILHAS.arruma
 
 function fazerPlano(semente: number, medidas: MedidasDasIlhas, pedidas: number | null): PlanoDasIlhas {
   const mexido = !deFabrica(medidas)
   const { largura, altura, ilhas } = mexido ? planoMexido(semente, medidas) : planoDeFabrica(semente)
-  const outras = ilhas.slice(1)
+  const { semCasa, pequenas, pediu } = quemFicaSemCasa(ilhas.slice(1), pedidas)
+  return { largura, altura, ilhas, ligas: ligarIlhas(ilhas), semCasa, pequenas, mexido: mexido || pediu }
+}
+
+/** As menores ficam sem casa: quantas ele pediu, ou as pequenas demais. */
+function quemFicaSemCasa(outras: readonly Ilha[], pedidas: number | null): Pick<PlanoDasIlhas, 'semCasa' | 'pequenas'> & { readonly pediu: boolean } {
   const pequenas = outras.filter((i) => i.tamanho < PEQUENA_PARA_CASAS)
   // Pedir o número que ela já teria não é mexer: a cidade sai igual à de sempre.
   const pediu = pedidas !== null && pedidas !== pequenas.length
   const semCasa = pediu ? [...outras].sort((a, b) => a.tamanho - b.tamanho).slice(0, Math.min(outras.length, pedidas)) : pequenas
-  return { largura, altura, ilhas, ligas: ligarIlhas(ilhas), semCasa: new Set(semCasa.map((i) => i.k)), pequenas: pequenas.length, mexido: mexido || pediu }
+  return { semCasa: new Set(semCasa.map((i) => i.k)), pequenas: pequenas.length, pediu }
 }
 
 const sorteio = (semente: number) => (k: number): number => sorte(semente, 36, k) - 0.5
@@ -147,8 +163,15 @@ function tamanhosDasOutras(semente: number, { quantas, outras, varia }: MedidasD
 
 type FazerIlha = (k: number, x: number, y: number, giro?: number) => Ilha
 
-function planoMexido(semente: number, medidas: MedidasDasIlhas): NoLugar {
-  const { principal, distancia, arruma, forma } = medidas
+interface FabricaDeIlhas {
+  /** Os raios da principal. */
+  readonly raios: readonly [rx: number, ry: number]
+  readonly tamanhos: readonly number[]
+  readonly fazer: FazerIlha
+}
+
+function fabricaDeIlhas(semente: number, medidas: MedidasDasIlhas): FabricaDeIlhas {
+  const { principal, forma } = medidas
   const q = sorteio(semente)
   const tamanhos = tamanhosDasOutras(semente, medidas)
   const formaDa = (k: number): FormaDaIlha => (forma === 'sortidas' ? SORTIDAS[Math.floor(sorte(semente, 39, k, 9) * SORTIDAS.length)] : forma)
@@ -160,6 +183,13 @@ function planoMexido(semente: number, medidas: MedidasDasIlhas): NoLugar {
     const cresce = k > 0 && (qual === 'lua' || qual === 'atol') ? 1.25 : 1
     return ilhaDaForma({ forma: qual, semente, k, x, y, rx: a * cresce, ry: b * cresce, ...(giro === undefined ? {} : { giro }), tamanho: k > 0 ? tamanhos[k - 1] : rx })
   }
+  return { raios: [rx, ry], tamanhos, fazer }
+}
+
+function planoMexido(semente: number, medidas: MedidasDasIlhas): NoLugar {
+  const { distancia, arruma, forma } = medidas
+  const q = sorteio(semente)
+  const { raios: [rx, ry], tamanhos, fazer } = fabricaDeIlhas(semente, medidas)
   if (arruma === 'fila') return emFila(semente, fazer, tamanhos.length + 1, distancia)
   const alcance = alcanceDaIlha(fazer(0, 0, 0))
   const area = ([(rx + ry) / 2, ...tamanhos].reduce((s, r) => s + Math.PI * (r + distancia / 2 + 6) ** 2, 0) / PARTE_CHEIA) * (arruma === 'soltas' ? 1.3 : 1)
@@ -170,6 +200,7 @@ function planoMexido(semente: number, medidas: MedidasDasIlhas): NoLugar {
   let [largura, altura] = [Math.max(LARGURA * lado, minimo), Math.max(ALTURA * lado, minimo)]
   for (;;) {
     [largura, altura] = [Math.round(largura), Math.round(altura)]
+    if (Math.max(largura, altura) > MAP_SIDE_MAX) return { largura, altura, ilhas: [fazer(0, largura / 2, altura / 2)] }
     const folga = alcance + MAR_DO_PORTO * 0.8
     const dentroDe = (v: number, limite: number): number => entre(v, folga, limite - folga)
     const grande = arruma === 'soltas'
@@ -187,7 +218,11 @@ interface IlhaMedida {
   readonly x: number
   readonly y: number
   readonly p: readonly Ponto[]
+  /** Os mesmos pontos em x, y seguidos: a conta de beira a beira passa por eles aos milhões. */
+  readonly xy: Float64Array
   readonly alcance: number
+  /** O ponto da beira mais longe do meio. */
+  readonly maisLonge: number
 }
 
 /** Como `espalharIlhas`, medindo de beira a beira: serve para ilha de qualquer forma. */
@@ -195,7 +230,8 @@ function soltarNoMapa(semente: number, fazer: FazerIlha, grande: Ilha, quantas: 
   const medir = (ilha: Ilha): IlhaMedida => {
     const alcance = alcanceDaIlha(ilha)
     // Um ponto a cada 4 ou 5 casas da beira: com menos, duas ilhas grandes se tocavam no meio de dois pontos.
-    return { ilha, x: ilha.x, y: ilha.y, p: ilha.contorno(Math.round(entre(alcance * 1.4, 30, 160)), 1), alcance }
+    const p = ilha.contorno(Math.round(entre(alcance * 1.4, 30, 160)), 1)
+    return { ilha, x: ilha.x, y: ilha.y, p, xy: Float64Array.from(p.flat()), alcance, maisLonge: Math.max(...p.map(([x, y]) => comprimento(x - ilha.x, y - ilha.y))) }
   }
   const ilhas = [grande]
   const postas = [medir(grande)]
@@ -211,9 +247,11 @@ function soltarNoMapa(semente: number, fazer: FazerIlha, grande: Ilha, quantas: 
       if (solta !== null && melhor !== null && solta >= melhor.nota) continue
       // Lugar que já não ganha do melhor não precisa ser medido até o fim: a planta acompanha a régua.
       const basta = solta === null && melhor !== null ? Math.max(vao, alvo - melhor.nota) : vao
+      // Quase todo lugar sorteado cai em cima de outra ilha, e isso se vê sem medir beira nenhuma.
+      if (postas.some((o) => emCima(o, molde, x, y))) continue
       let longe = Infinity
       for (const o of postas) {
-        longe = Math.min(longe, vaoEntre(o, molde, x, y, vao))
+        longe = Math.min(longe, vaoEntre(o, molde, x, y, vao, basta))
         if (longe < basta) break
       }
       if (longe < basta) continue
@@ -228,23 +266,42 @@ function soltarNoMapa(semente: number, fazer: FazerIlha, grande: Ilha, quantas: 
   return ilhas
 }
 
-/** O mar entre a ilha posta e o molde da outra, se ela ficasse em `x, y`; de longe basta a conta das duas rodas. */
-function vaoEntre(o: IlhaMedida, molde: IlhaMedida, x: number, y: number, vao: number): number {
-  const roda = comprimento(o.x - x, o.y - y) - o.alcance - molde.alcance
-  if (roda > vao + 26) return roda
-  // Uma dentro da outra também está longe da beira dela.
+/** Uma dentro da outra também está longe da beira dela: esta conta é pelo meio das duas. */
+const emCima = (o: IlhaMedida, molde: IlhaMedida, x: number, y: number): boolean => {
+  const longe = comprimento(o.x - x, o.y - y)
+  if (longe > (o.maisLonge + molde.maisLonge) * 1.01) return false
   const rumo = Math.atan2(y - o.y, x - o.x)
-  if (comprimento(o.x - x, o.y - y) < o.ilha.largo(rumo) + molde.ilha.largo(rumo + Math.PI) * 0.5) return 0
+  return longe < o.ilha.largo(rumo) + molde.ilha.largo(rumo + Math.PI) * 0.5
+}
+
+/** De ponto a ponto a conta sobra um pouco: a beira passa por fora deles. */
+const SOBRA_DOS_PONTOS = 1.5
+
+/**
+ * O mar entre a ilha posta e o molde da outra, se ela ficasse em `x, y`; de longe basta a conta das duas rodas. Com menos que `basta` o
+ * lugar não serve, e a conta para no meio.
+ */
+function vaoEntre(o: IlhaMedida, molde: IlhaMedida, x: number, y: number, vao: number, basta: number): number {
+  const longe = comprimento(o.x - x, o.y - y)
+  const roda = longe - o.alcance - molde.alcance
+  if (roda > vao + 26) return roda
+  const rumo = Math.atan2(y - o.y, x - o.x)
   // Nem na lagoa do atol: a água dela é cavada e levaria um pedaço da outra.
-  if (dentroDoContorno(o.p, x, y) || dentroDoContorno(molde.p, o.x - x, o.y - y)) return 0
-  let menor = (vao + 26) ** 2
-  const perto = molde.alcance + vao + 26
-  for (const [ax, ay] of o.p) {
-    if (comprimento(ax - x, ay - y) > perto) continue
-    for (const [bx, by] of molde.p) menor = Math.min(menor, (ax - bx - x) ** 2 + (ay - by - y) ** 2)
+  if ((longe <= o.maisLonge && dentroDoContorno(o.p, x, y)) || (longe <= molde.maisLonge && dentroDoContorno(molde.p, o.x - x, o.y - y))) return 0
+  let menor = vao + 26
+  const n = o.p.length
+  const deFrente = Math.round((rumo / VOLTA) * n) + n
+  // Do ponto de frente para os lados: a menor distância aparece logo, e o ponto longe demais para ganhar dela não é medido.
+  for (let i = 0; i < n; i += 1) {
+    const a = ((deFrente + (i % 2 === 0 ? i / 2 : -(i + 1) / 2)) % n) * 2
+    const [ax, ay] = [o.xy[a] - x, o.xy[a + 1] - y]
+    if (comprimento(ax, ay) - molde.maisLonge >= menor) continue
+    let desta = menor * menor
+    for (let b = 0; b < molde.xy.length; b += 2) desta = Math.min(desta, (ax - molde.xy[b]) ** 2 + (ay - molde.xy[b + 1]) ** 2)
+    menor = Math.sqrt(desta)
+    if (menor - SOBRA_DOS_PONTOS < basta) break
   }
-  // De ponto a ponto a conta sobra um pouco: a beira passa por fora deles.
-  return Math.sqrt(menor) - 1.5
+  return menor - SOBRA_DOS_PONTOS
 }
 
 interface CaixaNaFila {

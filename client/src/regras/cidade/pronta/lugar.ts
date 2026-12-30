@@ -15,8 +15,8 @@ import { caixaDosPontos, entre, numeroDoTexto, type Caixa, type Ponto } from '..
 import { TETO_DE_CASAS } from '../encher'
 import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
-import type { Terreno } from './plano'
-import { casasNaCidade, terrenoDaPlanta } from './planta'
+import { CASAS_DA_GRANDE, type Terreno } from './plano'
+import { casasDaComum, casasNaCidade, maiorQueCabe, terrenoDaPlanta } from './planta'
 
 /** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
 export type GramaDaCidade = 'grama-calma' | 'grama-seca'
@@ -60,8 +60,8 @@ export type LugarDaCidade =
       readonly grama: Caixa
     }
   | { readonly tipo: 'perguntar'; readonly sai: CidadeQueSai }
-  /** A imagem de fundo enche o maior mapa. */
-  | { readonly tipo: 'semLugar' }
+  /** O que o mestre já tem enche o maior mapa: a imagem de fundo dele ou, para a cidade com mar, o que ele pôs. */
+  | { readonly tipo: 'semLugar'; readonly porCausaDe: 'imagem' | 'coisas' }
 
 /** O que a cidade do mapa tem. */
 export function contarACidade({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>): CidadeQueSai {
@@ -167,6 +167,8 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const teto = MAP_SIDE_MAX / quadros
   const pedidas = casasNaCidade(escolhas, casasPedidas, semente)
   const comImagem = map.background.type === 'image'
+  /** A cidade comum com mar tem um tamanho só, o da costa ou o das ilhas: ela nasce desse tamanho ou não nasce, por pequena que seja. */
+  const comum = escolhas.tipo !== undefined && pedidas < CASAS_DA_GRANDE
   // O mar cobriria o que o mestre fez: a cidade com mar nasce ao lado, como a que encontra uma imagem de fundo.
   const aoLadoDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(sai === 'nada' ? map : semACidade(map, sai)))
   const nasce = ([x, y]: Ponto, [w, h]: Terreno, casas: number, [livreX, livreY]: readonly [boolean, boolean]): LugarDaCidade => {
@@ -182,15 +184,28 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
     if (aoLadoDeTudo) {
       // A imagem do mestre continua à vista: a cidade nasce ao lado dela, do tamanho que couber.
       const doLado: readonly Ponto[] = [[Math.ceil(W), 0], [0, Math.ceil(H)]]
-      for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= PASSO_DO_ENCOLHER) {
+      // Sem imagem, o lugar da outra só serve se esta couber nele: em volta há coisa do mestre.
+      const cantosLivres = ([largura, altura]: Terreno): readonly Ponto[] =>
+        pronta !== undefined && (comImagem || (largura <= pronta.lados[0] && altura <= pronta.lados[1])) ? [[pronta.origem[0], pronta.origem[1]]] : doLado
+      const comEstas = (casas: number): LugarDaCidade | undefined => {
         const lados = terrenoDaPlanta(casas, escolhas, semente)
-        // Sem imagem, o lugar da outra só serve se esta couber nele: em volta há coisa do mestre.
-        const noDaOutra = pronta !== undefined && (comImagem || (lados[0] <= pronta.lados[0] && lados[1] <= pronta.lados[1]))
-        const cantosLivres: readonly Ponto[] = pronta !== undefined && noDaOutra ? [[pronta.origem[0], pronta.origem[1]]] : doLado
-        const lugar = cantosLivres.find((canto) => cabe(canto, lados))
-        if (lugar !== undefined) return nasce(lugar, lados, casas, [false, false])
+        const lugar = cantosLivres(lados).find((canto) => cabe(canto, lados))
+        return lugar === undefined ? undefined : nasce(lugar, lados, casas, [false, false])
       }
-      return { tipo: 'semLugar' }
+      const semLugar: LugarDaCidade = { tipo: 'semLugar', porCausaDe: comImagem ? 'imagem' : 'coisas' }
+      if (escolhas.tipo !== undefined) {
+        const sobra = (casas: number): number => {
+          const lados = terrenoDaPlanta(casas, escolhas, semente)
+          return Math.max(...cantosLivres(lados).map(([x, y]) => Math.min((teto - x) / lados[0], (teto - y) / lados[1])))
+        }
+        // Nem a menor das grandes coube: sobra a comum, do tamanho dela.
+        return comEstas(comum ? pedidas : maiorQueCabe(pedidas, sobra) ?? casasDaComum(escolhas)) ?? semLugar
+      }
+      for (let casas = pedidas; casas >= MENOS_QUE_ISTO_NAO_VALE; casas -= PASSO_DO_ENCOLHER) {
+        const lugar = comEstas(casas)
+        if (lugar !== undefined) return lugar
+      }
+      return semLugar
     }
     const lados = terrenoDaPlanta(pedidas, escolhas, semente)
     // A outra nasce em volta do mesmo meio; sem cidade nenhuma, no meio do mapa. No mapa menor que ela, no canto de cima.
@@ -201,10 +216,12 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const deAgora = contarACidade(map)
   const casas = Math.min(pedidas, TETO_DE_CASAS - deAgora.casas)
   // Um mapa tem um mar com terra só: a segunda cidade com mar toma o lugar da primeira.
-  if (casas < MENOS_QUE_ISTO_NAO_VALE || (escolhas.tipo !== undefined && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
+  if (casas < (comum ? pedidas : MENOS_QUE_ISTO_NAO_VALE) || (escolhas.tipo !== undefined && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
   const lados = terrenoDaPlanta(casas, escolhas, semente)
   const [x0, y0, x1, y1] = caixaDaCidade(cidade)
-  const [direita, embaixo] = comImagem ? [W, H] : [entre(x1 + ENTRE_AS_CIDADES, 0, teto), entre(y1 + ENTRE_AS_CIDADES, 0, teto)]
+  // Além da cidade dele, o mapa tem parede, objeto ou rua à mão? O mar passa ao lado disso também.
+  const longeDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(semACidade(map, 'aDoBotao')))
+  const [direita, embaixo] = longeDeTudo ? [W, H] : [entre(x1 + ENTRE_AS_CIDADES, 0, teto), entre(y1 + ENTRE_AS_CIDADES, 0, teto)]
   const aoLado: Ponto = [Math.ceil(direita), Math.floor(entre((y0 + y1 - lados[1]) / 2, 0, Math.max(0, H - lados[1])))]
   const abaixo: Ponto = [Math.floor(entre((x0 + x1 - lados[0]) / 2, 0, Math.max(0, W - lados[0]))), Math.ceil(embaixo)]
   if (cabe(aoLado, lados)) return nasce(aoLado, lados, casas, [false, true])

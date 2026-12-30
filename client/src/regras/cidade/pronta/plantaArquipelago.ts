@@ -3,6 +3,7 @@
  * barco. A comum é a do protótipo aprovado (`docs/design/cidades/fonte/arquipelago.js`); a cheia faz as mesmas ilhas crescerem até a
  * terra comportar as casas pedidas (`ilhas/arquipelagoCheio.js`). Pura.
  */
+import { MAP_SIDE_MAX } from '../../../lib/mapFactory'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import type { EscolhasDasIlhas } from '../../../types/mapa/cidadeDoMar'
 import { comprimento, mistura, sorte, type Ponto } from '../contas'
@@ -10,7 +11,7 @@ import { comecarODesenho, secoNoCampo, type DesenhoDoMar } from '../mar/desenho'
 import { ILHAS_DE_FABRICA, marEntreElas, quantasIlhas } from '../mar/escolhas'
 import { VOLTA, afasta, alcanceDaIlha, type Ilha } from '../mar/ilhas/formas'
 import { travessiaDaRua, trocarALigacao, type Travessia } from '../mar/ilhas/ligacao'
-import { PEQUENA_PARA_CASAS, planoDasIlhas, type LigaDasIlhas, type PlanoDasIlhas } from '../mar/ilhas/plano'
+import { PEQUENA_PARA_CASAS, ilhasSemLugar, planoDasIlhas, type LigaDasIlhas, type PlanoDasIlhas } from '../mar/ilhas/plano'
 import { caisDaVila, cidadeNaIlha, cidadeNoAnel, ladoDaVila, marcoNaIlha, muroDoAnel, porTerra, rumosDasLigas, vilaNaIlha, type RuaDaIlha, type Sorteio } from '../mar/ilhas/povoar'
 import { discoDaCidade } from './disco'
 import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, parteDasJuntas, planoDoRaio, type PlantaDaCidade, type Terreno } from './plano'
@@ -31,13 +32,16 @@ const LARGOS_DA_ILHA = 2
 
 const roda = <T>(n: number, f: (k: number) => T): T[] => Array.from({ length: n }, (_, k) => f(k))
 
-const medidasDe = (ilhas: EscolhasDasIlhas, cheia: boolean, escala: number): Parameters<typeof planoDasIlhas>[1] => ({
-  quantas: quantasIlhas(ilhas, cheia), arruma: ilhas.arruma, forma: ilhas.forma, principal: ilhas.principal * escala, outras: ilhas.outras * escala, varia: ilhas.varia, distancia: marEntreElas(ilhas, cheia),
+/** `encolhe` diminui também o mar entre as ilhas: é o que falta para o arquipélago caber no maior mapa. */
+const medidasDe = (ilhas: EscolhasDasIlhas, cheia: boolean, escala: number, encolhe: number): Parameters<typeof planoDasIlhas>[1] => ({
+  quantas: quantasIlhas(ilhas, cheia), arruma: ilhas.arruma, forma: ilhas.forma, principal: ilhas.principal * escala * encolhe, outras: ilhas.outras * escala * encolhe, varia: ilhas.varia, distancia: marEntreElas(ilhas, cheia) * encolhe,
 })
 
 interface PlanoDoArquipelago extends PlanoDasIlhas {
   /** As ilhas que são uma vila, na cidade cheia. */
   readonly vilas: ReadonlySet<number>
+  /** Que parte do tamanho pedido elas têm: menos que 1 = do tamanho pedido não cabiam no maior mapa. */
+  readonly encolhe: number
 }
 
 /** A terra da ilha e a volta que a margem dá nela, contando a lagoa ou a baía. */
@@ -58,34 +62,60 @@ function casasDaIlha(ilha: Ilha, chao: (raio: number) => number): number {
   return Math.max(0, area - beira * MARGEM) / chao(Math.sqrt(area / Math.PI))
 }
 
-/** O plano com as ilhas do tamanho que as casas pedem, e quais delas são vilas. */
-function planoDasCasas(semente: number, pedidas: number, ilhas: EscolhasDasIlhas, juntas: number): PlanoDoArquipelago {
+/** O tamanho das ilhas que as casas pedem, e quais delas são vilas. A conta é só da terra: as ilhas ganham lugar no mapa uma vez, depois dela. */
+function tamanhoDasCasas(semente: number, pedidas: number, ilhas: EscolhasDasIlhas, juntas: number): { readonly escala: number; readonly vilas: ReadonlySet<number> } {
   // Bem espaçadas, as mesmas casas pedem mais terra.
   const casas = pedidas / parteDasJuntas(juntas)
   let escala = Math.sqrt(casas / CASAS_DA_COMUM)
   let vilas: ReadonlySet<number> | null = null
-  for (let volta = 0; ; volta += 1) {
-    const plano = planoDasIlhas(semente, medidasDe(ilhas, true, escala), ilhas.semCasa ?? 0)
-    const comCasas = plano.ilhas.filter((i) => !plano.semCasa.has(i.k))
+  for (let volta = 0; volta < VOLTAS_DO_TAMANHO; volta += 1) {
+    const terras = ilhasSemLugar(semente, medidasDe(ilhas, true, escala, 1), ilhas.semCasa ?? 0)
+    const comCasas = terras.ilhas.filter((i) => !terras.semCasa.has(i.k))
     // Quem é vila se decide uma vez só: trocando a cada volta, o tamanho nunca assentava.
     vilas ??= new Set(comCasas.slice(1).filter((i) => casasDaIlha(i, chaoDaCidade) < CASAS_DE_UMA_VILA).map((i) => i.k))
     const deVila = vilas
-    if (volta === VOLTAS_DO_TAMANHO) return { ...plano, vilas }
     const cabem = comCasas.reduce((s, i) => s + casasDaIlha(i, deVila.has(i.k) ? chaoDaVila : chaoDaCidade), 0)
     escala *= Math.sqrt(casas / Math.max(1, cabem))
   }
+  return { escala, vilas: vilas ?? new Set() }
 }
 
+type PedidoDoArquipelago = Pick<EscolhasDaCidade, 'ilhas' | 'juntas'>
+
+function fazerOPlano(casas: number, { ilhas = ILHAS_DE_FABRICA, juntas }: PedidoDoArquipelago, semente: number, encolhe: number): PlanoDoArquipelago {
+  if (casas < CASAS_DA_GRANDE) return { ...planoDasIlhas(semente, medidasDe(ilhas, false, 1, encolhe), ilhas.semCasa), vilas: new Set(), encolhe }
+  const { escala, vilas } = tamanhoDasCasas(semente, casas, ilhas, juntas)
+  return { ...planoDasIlhas(semente, medidasDe(ilhas, true, escala, encolhe), ilhas.semCasa ?? 0), vilas, encolhe }
+}
+
+/** Os três botões do cartão e a busca do tamanho que cabe pedem planos diferentes na mesma volta: guardando um só, cada um era refeito a cada régua. */
+const PLANOS_GUARDADOS = 24
 const guardados = new Map<string, PlanoDoArquipelago>()
 
-/** O plano é pedido pelo cartão, pelo lugar e pela obra, sempre igual: só o último fica guardado. */
-export function planoDoArquipelago(casas: number, { ilhas = ILHAS_DE_FABRICA, juntas }: Pick<EscolhasDaCidade, 'ilhas' | 'juntas'>, semente: number): PlanoDoArquipelago {
-  const chave = JSON.stringify([casas, ilhas, juntas, semente])
-  const pronto = guardados.get(chave)
-  if (pronto !== undefined) return pronto
-  const plano = casas >= CASAS_DA_GRANDE ? planoDasCasas(semente, casas, ilhas, juntas) : { ...planoDasIlhas(semente, medidasDe(ilhas, false, 1), ilhas.semCasa), vilas: new Set<number>() }
-  guardados.clear()
-  guardados.set(chave, plano)
+function planoGuardado(casas: number, pedido: PedidoDoArquipelago, semente: number, encolhe: number): PlanoDoArquipelago {
+  const chave = JSON.stringify([casas < CASAS_DA_GRANDE ? 0 : casas, pedido.ilhas, pedido.juntas, semente, encolhe])
+  let plano = guardados.get(chave)
+  if (plano === undefined) {
+    plano = fazerOPlano(casas, pedido, semente, encolhe)
+    guardados.set(chave, plano)
+    const [maisVelho] = guardados.keys()
+    if (guardados.size > PLANOS_GUARDADOS) guardados.delete(maisVelho)
+  }
+  return plano
+}
+
+const maiorLado = ({ largura, altura }: PlanoDasIlhas): number => Math.max(largura, altura)
+
+/** Quantas vezes as ilhas do tamanho pedido cabem no maior mapa que existe: com menos que 1, não cabem. */
+export const sobraNoMaiorMapa = (casas: number, pedido: PedidoDoArquipelago, semente: number): number => MAP_SIDE_MAX / maiorLado(planoGuardado(casas, pedido, semente, 1))
+
+/** A cada volta em que ainda não coube, encolhe pelo menos isto. */
+const PASSO_DO_ENCOLHER = 0.97
+
+/** O plano que nasce. O que não cabe no maior mapa encolhe por igual, ilhas e mar, até caber: cortado na borda, metade das casas sumiria. */
+export function planoDoArquipelago(casas: number, pedido: PedidoDoArquipelago, semente: number): PlanoDoArquipelago {
+  let plano = planoGuardado(casas, pedido, semente, 1)
+  while (maiorLado(plano) > MAP_SIDE_MAX) plano = planoGuardado(casas, pedido, semente, plano.encolhe * Math.min(PASSO_DO_ENCOLHER, MAP_SIDE_MAX / maiorLado(plano)))
   return plano
 }
 

@@ -5,11 +5,11 @@
  */
 import type { EscolhasDaCidade, TracadoDaCidade } from '../../../types/mapa/cidade'
 import { MAP_SIDE_MAX } from '../../../lib/mapFactory'
-import { sorte, type Ponto } from '../contas'
+import { entre, sorte, type Ponto } from '../contas'
 import { ILHAS_DE_FABRICA, quantasIlhas } from '../mar/escolhas'
 import { discoDaCidade } from './disco'
 import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, casasQueCabem, planoDaCidade, terrenoDoPlano, type PlantaDaCidade, type Terreno } from './plano'
-import { plantaArquipelago, terrenoDoArquipelago } from './plantaArquipelago'
+import { plantaArquipelago, sobraNoMaiorMapa, terrenoDoArquipelago } from './plantaArquipelago'
 import { plantaCosteira, terrenoDaCosteira } from './plantaCosteira'
 import { plantaEmLinhas } from './plantaEmLinhas'
 import { plantaPequena, terrenoDaPequena } from './plantaPequena'
@@ -38,8 +38,9 @@ export function terrenoDaPlanta(casas: number, escolhas: EscolhasDaCidade, semen
   return casas < CASAS_DA_GRANDE ? terrenoDaPequena(casas, escolhas) : terrenoDoPlano(planoDaCidade(casas, escolhas))
 }
 
-/** De quantas em quantas casas o tamanho que cabe é procurado. */
+/** De quantas em quantas casas o tamanho que cabe é procurado, e com quanta sobra ele já serve. */
 const PASSO_DO_QUE_CABE = 100
+const SOBRA_QUE_SERVE = 1.04
 /** Quantas casas a cidade comum com mar costuma ter: a da costa; a da ilha principal, e a de cada ilha a mais. */
 const CASAS_DA_COSTA = 140
 const CASAS_DA_PRINCIPAL = 85
@@ -49,20 +50,32 @@ const CASAS_POR_ILHA = 7
 export const casasDaComum = ({ tipo, ilhas }: Pick<EscolhasDaCidade, 'tipo' | 'ilhas'>): number =>
   tipo === 'costeira' ? CASAS_DA_COSTA : CASAS_DA_PRINCIPAL + CASAS_POR_ILHA * (quantasIlhas(ilhas ?? ILHAS_DE_FABRICA, false) - 1)
 
+/**
+ * A maior cidade grande com mar que cabe, da menor grande até a pedida, ou `null` se nem a menor. `sobra` = quantas vezes o terreno de
+ * tantas casas cabe no lugar. O mar em volta não cresce com as casas, e por isso a regra de três só dá o palpite: cada um é conferido.
+ */
+export function maiorQueCabe(pedidas: number, sobra: (casas: number) => number): number | null {
+  if (sobra(pedidas) >= 1) return pedidas
+  let [sim, nao] = [CASAS_DA_GRANDE, pedidas]
+  let folga = pedidas > sim ? sobra(sim) : 0
+  if (folga < 1) return null
+  for (let errou = false; nao - sim > PASSO_DO_QUE_CABE && folga > SOBRA_QUE_SERVE;) {
+    // O palpite que passou não ensina nada: a volta seguinte vai ao meio.
+    const palpite = errou ? (sim + nao) / 2 : sim * folga * folga
+    const casas = Math.floor(entre(palpite, sim + PASSO_DO_QUE_CABE, nao - 1) / PASSO_DO_QUE_CABE) * PASSO_DO_QUE_CABE
+    const dela = sobra(casas)
+    errou = dela < 1
+    if (errou) nao = casas
+    else [sim, folga] = [casas, dela]
+  }
+  return sim
+}
+
 /** Das casas pedidas, quantas cabem no maior mapa. A comum com mar tem um tamanho só, e cabe sempre. */
 export function casasNaCidade(escolhas: EscolhasDaCidade, pedidas: number, semente: number): number {
   if (escolhas.tipo === undefined || pedidas < CASAS_DA_GRANDE) return casasQueCabem(escolhas, pedidas)
-  const cabe = (casas: number): boolean => Math.max(...terrenoDaPlanta(casas, escolhas, semente)) <= MAP_SIDE_MAX
-  if (cabe(pedidas)) return pedidas
-  // A maior que cabe, entre a menor grande e a pedida: o mar em volta não cresce com as casas, e uma regra de três erraria para menos.
-  let [sim, nao] = [CASAS_DA_GRANDE, pedidas]
-  while (nao - sim > PASSO_DO_QUE_CABE) {
-    const meio = Math.round((sim + nao) / 2 / PASSO_DO_QUE_CABE) * PASSO_DO_QUE_CABE
-    if (meio <= sim || meio >= nao) break
-    if (cabe(meio)) sim = meio
-    else nao = meio
-  }
-  return sim
+  const sobra = (casas: number): number => (escolhas.tipo === 'arquipelago' ? sobraNoMaiorMapa(casas, escolhas, semente) : MAP_SIDE_MAX / Math.max(...terrenoDaPlanta(casas, escolhas, semente)))
+  return maiorQueCabe(pedidas, sobra) ?? CASAS_DA_GRANDE
 }
 
 /** A ponta da rua a menos que isto da borda do desenho sai da cidade, em casas. */

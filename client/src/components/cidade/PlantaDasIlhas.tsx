@@ -17,7 +17,8 @@ export function PlantaDasIlhas() {
   const plano = useMemo(() => planoDoArquipelago(casasDoBotao(escolhas, 'pronta'), escolhas, semente), [escolhas, semente])
   const { largura, altura, semCasa, ligas } = plano
   const comCasa = plano.ilhas.length - semCasa.size
-  const frase = `${plano.ilhas.length === 1 ? '1 ilha' : `${plano.ilhas.length} ilhas`}, ${comCasa === plano.ilhas.length ? 'todas com casas' : `${comCasa} com casas`}. O mapa pede ${Math.ceil(largura)} × ${Math.ceil(altura)} quadrados.`
+  const encolheram = plano.encolhe < 1 ? ` Do tamanho pedido não cabem no maior mapa que existe: ${plano.ilhas.length === 1 ? 'ela nasce' : 'elas nascem'} com ${Math.round(plano.encolhe * 100)}% dele.` : ''
+  const frase = `${plano.ilhas.length === 1 ? '1 ilha' : `${plano.ilhas.length} ilhas`}, ${comCasa === plano.ilhas.length ? 'todas com casas' : `${comCasa} com casas`}. O mapa pede ${Math.ceil(largura)} × ${Math.ceil(altura)} quadrados.${encolheram}`
   return (
     <figure className="lb-cidade-planta">
       <svg viewBox={`0 0 ${largura} ${altura}`} role="img" aria-label={`Planta da próxima cidade pronta: ${frase}`}>

@@ -16,6 +16,8 @@ import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comOTipo, enfeitesDoMar, type DoTipo } from '../../regras/cidade/mar/escolhas'
+import { qualLigacao } from '../../regras/cidade/mar/ilhas/ligacao'
+import { travessiasDa } from '../../regras/cidade/mar/travessias'
 import { aindaEComoNasceu, contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai } from '../../regras/cidade/pronta/lugar'
 import { idsDosMarcos } from '../../regras/cidade/pronta/marDaObra'
 import { comALeva, type LevaDaObra } from '../../regras/cidade/pronta/obra'
@@ -76,6 +78,17 @@ function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefi
   return JSON.stringify([novas.estilo, moinhos]) === JSON.stringify([escolhas.estilo, escolhas.moinhos]) ? escolhas : novas
 }
 
+/** O tipo e as escolhas do mar da cidade do botão que está no mapa. A ligação é a das travessias de pé. `null` = não há, ou ela foi feita à mão. */
+function doTipoDaqui({ cidade, floor }: MapData): DoTipo | null {
+  const nasceu = cidade?.pronta?.escolhas
+  if (nasceu === undefined) return null
+  const { tipo, costa, ilhas, noMar } = nasceu
+  const ligacao = qualLigacao(floor.map(({ obra }) => ({ tipos: travessiasDa(obra).map(([qual]) => qual) })))
+  return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar }
+}
+
+const soOTipo = ({ tipo, costa, ilhas, noMar }: DoTipo): string => JSON.stringify([tipo, costa, ilhas, noMar])
+
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
 export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   escolhas: ESCOLHAS_DA_CIDADE,
@@ -105,6 +118,15 @@ export function acertarACara(): void {
   const { escolhas } = useObraDaCidade.getState()
   const novas = comACaraDaqui(escolhas, useMapStore.getState().map.cidade)
   if (novas !== escolhas) useObraDaCidade.setState({ escolhas: novas })
+}
+
+/** O cartão mostra a cidade do mapa inteira, com o tipo e as escolhas do mar: ela mudou sem ele (outra cena, o desfazer, o fim da obra). */
+function acertarOCartao(): void {
+  if (obra !== null) return
+  const daqui = doTipoDaqui(useMapStore.getState().map)
+  const cartao = useObraDaCidade.getState()
+  if (daqui !== null && soOTipo(daqui) !== soOTipo(cartao.escolhas)) useObraDaCidade.setState({ escolhas: comOTipo(cartao.escolhas, daqui.tipo ?? 'murada', daqui), deOutroTipo: guardarOTipo(cartao) })
+  acertarACara()
 }
 
 /** A pergunta ainda vale? Trocada a cena, ou mexida a cidade de que ela falava, não: a resposta mudaria outra coisa. */
@@ -144,7 +166,10 @@ interface Obra {
 }
 
 const AVISO_DO_TERREO = 'A cidade fica no térreo. Volte para o térreo e faça ela lá.'
-const AVISO_SEM_LUGAR = 'A imagem de fundo ocupa o maior mapa que existe, e a cidade não cabe ao lado dela.'
+const AVISO_SEM_LUGAR = {
+  imagem: 'A imagem de fundo ocupa o maior mapa que existe, e a cidade não cabe ao lado dela.',
+  coisas: 'A cidade com mar nasce ao lado do que já está no mapa, e no maior mapa que existe não cabem os dois. Diminua a cidade ou faça ela num mapa vazio.',
+} as const // as const: uma frase para cada motivo
 
 let obra: Obra | null = null
 let contador = 0
@@ -182,7 +207,7 @@ function largar(): void {
   obra?.pararDeOuvir()
   obra = null
   useObraDaCidade.setState({ obra: null })
-  acertarACara()
+  acertarOCartao()
 }
 
 function voltou(volta: VoltaDaConta): void {
@@ -256,8 +281,11 @@ function mesmoTerreno(a: MapData, b: MapData): boolean {
 
 // Outra cena, ou o desfazer: a cidade de agora pode ter outra cara. O gesto do cartão não passa aqui, senão a resposta de um apagaria o seguinte.
 useMapStore.subscribe((s, antes) => {
-  if (s.map !== antes.map && (s.map.id !== antes.map.id || mapChangeCause(s, antes) === 'history')) acertarACara()
+  if (s.map !== antes.map && (s.map.id !== antes.map.id || mapChangeCause(s, antes) === 'history')) acertarOCartao()
 })
+
+// O cartão pode abrir depois do mapa: a cidade que já estava nele vale desde o começo.
+acertarOCartao()
 
 function ouvirOMestre(): () => void {
   return useMapStore.subscribe((s, antes) => {
@@ -300,7 +328,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, ...(daMesma === undefined ? {} : { semente: daMesma }), sai: lugar.sai, cena: map.id, cidade: map.cidade } : null })
   if (lugar.tipo === 'perguntar') return
   if (lugar.tipo === 'semLugar') {
-    dizer(AVISO_SEM_LUGAR)
+    dizer(AVISO_SEM_LUGAR[lugar.porCausaDe])
     acertarACara()
     return
   }
