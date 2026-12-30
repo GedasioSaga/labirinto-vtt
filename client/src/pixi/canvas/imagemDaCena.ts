@@ -488,7 +488,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const height = source.height * source.grid
     const mapa = mapForImageExport(source, options, pisoAtivo)
     const scale = imageExportScale(width, height)
-    const desenhar = (): Promise<string> => desenharImagemDaCena({
+    const desenhar = async (): Promise<string> => await desenharImagemDaCena({
       mapa,
       piso: pisoAtivo,
       cena: map,

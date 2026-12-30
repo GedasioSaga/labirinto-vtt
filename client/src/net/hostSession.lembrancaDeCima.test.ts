@@ -295,7 +295,7 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     comoSeNaoHouvesse((m) => ({ ...m, concealZones: [{ id: 'zona', name: 'Zona', revealed: false, points: quadrado }] }))
     comoSeNaoHouvesse((m) => comSala(m, {}, true, [220, 330, 300, 400]))
     // Sob o telhado: fechado não vai; aberto e olhado, fica; fechou de novo, sai; abriu, volta.
-    const casa = (m: MapData, roof: boolean): MapData => ({ ...comSala(m, { roof }), props: [movel('cama-do-quarto', 460, 340, { mobilia: 'cama' })] })
+    const casa = (m: MapData, roof: boolean): MapData => ({ ...comSala(m, { roof }), props: [movel('cama-do-quarto', 460, 340, { mobilia: 'catre' })] })
     const mesa = jogar(casa(cena(PERTO), true))
     expect(JSON.stringify(mesa.passo(casa(cena(PERTO), true)))).not.toContain('cama-do-quarto')
     expect(idsNaTela(mesa.passo(casa(cena(PERTO), false)))).toEqual(['cama-do-quarto'])
