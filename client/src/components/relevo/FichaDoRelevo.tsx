@@ -287,7 +287,7 @@ export function FichaDoRelevo() {
       <p className={`lb-field__hint lb-cidade-recado${puxando?.ruim === true ? ' lb-relevo-recusa' : ''}`} role="status">{puxando?.texto ?? (recado === '' ? DICAS[modo] : recado)}</p>
       {forma !== undefined ? <CartaoDaForma forma={forma} /> : aguaTocada !== null ? <CartaoDaAguaEscolhida aguaId={aguaTocada} /> : <CartaoDoModo modo={modo} />}
       <details className="lb-relevo-cara" open={modo === 'mover' && forma === undefined}>
-        <summary>O relevo deste andar</summary>
+        <summary>O relevo deste piso</summary>
         <div className="lb-relevo-cara__dentro">
           <AparenciaDoRelevo />
         </div>
