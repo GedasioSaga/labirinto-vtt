@@ -87,6 +87,8 @@ async function pechinchar(p, mao, r) {
   await mao.pausa(1900)
 }
 async function visita(p, mao, r) {
+  // A pessoa de mentira pode ter deixado uma pechincha no meio, e com ela aberta nada mais se pega.
+  if (await p.locator(k('largar')).count()) { await mao.clicar(p.locator(k('largar'))); await mao.pausa(500) }
   const livres = p.locator('.nicho[data-estado="livre"] .peca')
   const qual = livres.nth(Math.floor(r() * (await livres.count())))
   if (r() < 0.5) { await mao.clicar(qual); await mao.pausa(700); await mao.clicar(p.locator('.carta .bt--forte').first()) } else { const t = await p.locator('.palco').boundingBox(); await mao.arrastar(qual, t.x + t.width / 2, t.y + t.height * 0.7) }
@@ -194,12 +196,13 @@ async function medir(navegador, pasta) {
   await p.click(k('Tela-jogadora'))
   await p.waitForTimeout(900)
   const antes = await p.evaluate(() => window.medida.amostras.length)
-  for (let i = 0; i < 6; i++) await visita(p, mao, r)
+  // Se o robô se perder no fim, o que já foi medido não se perde junto.
+  try { for (let i = 0; i < 6; i++) await visita(p, mao, r) } catch (e) { conta.travou = e.message.split('\n').slice(0, 3).join(' ') }
   conta.jogadora = await trecho()
   const amostras = (await p.evaluate(() => window.medida.amostras)).slice(antes)
   await daRaiz('sharp')(Buffer.from(grafico(amostras))).jpeg({ quality: 88 }).toFile(path.join(pasta, 'movimento.jpg'))
   await p.close()
-  const passou = conta.erros.length === 0 && [conta.porItens, conta.mestre, conta.jogadora].every((c) => c.p95 <= TETO.p95 && c.tarefaMaisLonga < TETO.tarefa) && Object.values(conta.vinte).every((v) => v.segundos < TETO.vinte && v.coisas >= QUANTAS)
+  const passou = !conta.travou && conta.erros.length === 0 && [conta.porItens, conta.mestre, conta.jogadora].every((c) => c.p95 <= TETO.p95 && c.tarefaMaisLonga < TETO.tarefa) && Object.values(conta.vinte).every((v) => v.segundos < TETO.vinte && v.coisas >= QUANTAS)
   return { ...conta, passou }
 }
 

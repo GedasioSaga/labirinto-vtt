@@ -34,7 +34,7 @@ function avisar(texto, tom = '') {
 }
 
 const jogadora = criarJogadora(nucleo, palco, avisar)
-const mestre = criarMestre(nucleo, palco, avisar, { verComo(quem) { nucleo.quem = quem; jogadora.trocarDePessoa(); mudarDeTela('jogadora') } })
+const mestre = criarMestre(nucleo, palco, avisar, { verComo(quem) { nucleo.quem = quem; jogadora.trocarDePessoa(); mudarDeTela('jogadora', quem) } })
 
 // ---------------------------------------------------------------- pessoas de mentira
 let comRobos = true
@@ -54,13 +54,24 @@ function andarRobos(agora) {
 }
 
 // ---------------------------------------------------------------- as telas
-function mudarDeTela(tela) {
+/** `vendo`: de quem o mestre pediu para ver a tela. A conversa dessa pessoa continua aberta. */
+function mudarDeTela(tela, vendo = null) {
   if (tela === nucleo.tela && corpo.childElementCount) return
+  if (tela === 'jogadora') pararRobos(vendo)
   nucleo.tela = tela
   document.body.dataset.tela = tela
-  if (tela === 'mestre') { jogadora.desmontar(); corpo.replaceChildren(mestre.no); mestre.montar() } else { for (const k of Object.keys(robos)) delete robos[k]; jogadora.montar(); corpo.replaceChildren(palco.no) }
+  if (tela === 'mestre') { jogadora.desmontar(); corpo.replaceChildren(mestre.no); mestre.montar() } else { jogadora.montar(); corpo.replaceChildren(palco.no) }
   palco.ajustar()
   pintar()
+  const conversa = vendo && nucleo.mundo.pessoas[vendo].negocio
+  if (conversa && conversa.fim === null) avisar(`${nucleo.mundo.pessoas[vendo].nome} está no meio de uma pechincha. Siga por ela, ou deixe no preço da etiqueta.`)
+}
+/** Fora da tela do mestre as pessoas de mentira param. A pechincha delas se encerra junto: aberta, ela trancaria a vitrine de quem chega. */
+function pararRobos(menos) {
+  for (const quem of Object.keys(robos)) {
+    delete robos[quem]
+    if (quem !== menos && nucleo.mundo.pessoas[quem].negocio) nucleo.fazer({ t: 'largarPechincha', quem })
+  }
 }
 const igualA = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const seg = (nome, opcoes, atual, mudar) => el('div', { class: 'gr-seg', role: 'radiogroup', 'aria-label': nome }, opcoes.map(([id, texto, ic]) => botao({ class: 'gr-seg__op', role: 'radio', k: `${nome}-${id}`, 'aria-checked': id === atual, ao: { click: () => mudar(id) } }, ic && icone(ic), texto)))

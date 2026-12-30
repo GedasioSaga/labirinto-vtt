@@ -176,7 +176,8 @@ export function criarJogadora(nucleo, palco, avisar) {
 
   // ------------------------------------------------------------------ olhar de perto
   function abrirCarta(m) {
-    if (!v.aberta || conversando()) return
+    if (!v.aberta) return
+    if (conversando()) { lembrarDaConversa(); return }
     if (carta === m) { fecharCarta(); return }
     carta = m
     caderno = false
@@ -193,6 +194,13 @@ export function criarJogadora(nucleo, palco, avisar) {
     }
     som.tocar('pega', 0.6)
     cartao.querySelector('[data-k="por"], [data-k="fechar"]')?.focus({ preventScroll: true })
+  }
+  /** Com a balança na mesa nada se pega: diz por quê e mostra a saída, em vez de não responder ao clique. */
+  function lembrarDaConversa() {
+    const saida = fazeres.querySelector('[data-k="largar"]')
+    if (!saida) return
+    avisar('Há uma pechincha aberta. Para sair dela, aperte “Deixar no preço da etiqueta”.')
+    movimento.recusar(saida)
   }
   function fecharCarta() {
     if (carta === null) return
