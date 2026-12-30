@@ -9,6 +9,8 @@ import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
 import { parseSavedExploration, type SavedSeat, type SavedSeatExploration } from '../lib/savedTable'
+import { celula, gravarMancha } from '../regras/relevo/celulas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { Drawing, FloorPiece, MapData, Periodo, Prop, RoomMeta, Token, Wall } from '../types/map'
 import { createHostSession, tableSceneKey, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -179,6 +181,10 @@ const comMoveis = (m: MapData, muda: (p: Prop) => Prop[] = (p) => [p]): MapData 
     movel('arca-da-ana', 640, 1000),
   ].flatMap(muda),
 })
+/** Três quadrados de chão erguido em volta do baú, do 5 ao 8 e do 7 ao 10. */
+const MORRO: MapData['alturas'] = [gravarMancha(Array.from({ length: 36 }, (_, k) => celula(10 + (k % 6), 14 + Math.floor(k / 6))))].flatMap((celulas) =>
+  celulas === null ? [] : [{ grade: 40, proximo: 2, formas: [{ id: '1', tipo: 'pincel' as const, sobe: 3, celulas }], cara: CARA_PADRAO }],
+)
 const lembrados = (tela: PlayerViewContent): readonly Prop[] => baixo(tela)?.map.moveisLembrados ?? []
 const idsLembrados = (tela: PlayerViewContent): string[] => lembrados(tela).map((p) => p.id)
 const idsNaTela = (tela: PlayerViewContent): string[] => (baixo(tela)?.map.props ?? []).map((p) => p.id)
@@ -220,6 +226,13 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     const seAfastou = aPe.passo(noTerreo(1100))
     expect((seAfastou.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['bau-visto', 'caixa-vista', 'embaixo-dela'])
     expect(seAfastou.map.props.map((p) => p.id)).toEqual(['arca-da-ana'])
+    // No alto do morro: de baixo ela não vê o baú, e nada fica; de cima, fica como os outros.
+    const noMorro = (x: number, y: number): MapData => ({ ...noTerreo(y), alturas: MORRO, tokens: noTerreo(y).tokens.map((t) => (t.id === 'guarda' ? { ...t, x } : t)) })
+    const deBaixo = jogar(noMorro(400, 420))
+    expect(JSON.stringify(deBaixo.passo(noMorro(400, 420)))).not.toContain('bau-visto')
+    expect((deBaixo.passo(noMorro(400, 1100)).map.moveisLembrados ?? []).map((p) => p.id)).not.toContain('bau-visto')
+    deBaixo.passo(noMorro(220, 340))
+    expect((deBaixo.passo(noMorro(400, 1100)).map.moveisLembrados ?? []).map((p) => p.id)).toContain('bau-visto')
     // A página recarregada abre com ela de volta ao começo: o que está ali é de agora, e a arca de antes de recarregar continua lembrada.
     const recarregada = aPe.nasDuas(({ s, bia, entrar }) => (s.disconnect('bia'), entrar('bia', 'Bia', bia.resumeToken).r))
     expect((recarregada.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['arca-da-ana'])
