@@ -49,10 +49,10 @@ export async function comAsPecasProntas<T>(fonte: FonteDasPecas, aviso: AvisoDaE
     while (faltam > 0 && Date.now() - ultimaNova < DESISTE_PARADO_MS && Date.now() - comeco < DESISTE_DE_VEZ_MS) {
       avisarSeDemora()
       await passar(CONFERE_A_CADA_MS)
-      // Chegaram todas: ensaia de novo, porque um desenho que esperava outro pede o dele só agora.
-      const agora = raster.faltam(dono) === 0 ? ensaiar() : raster.faltam(dono)
-      if (agora !== faltam) ultimaNova = Date.now()
-      faltam = agora
+      const restam = raster.faltam(dono)
+      if (restam !== faltam) ultimaNova = Date.now()
+      // Chegaram todas: ensaia de novo, porque a peça que esperava um arquivo pede o desenho dela só agora.
+      faltam = restam === 0 ? ensaiar() : restam
     }
     const imagem = await desenhar()
     if (faltam > 0) aviso?.faltaram(faltam)
