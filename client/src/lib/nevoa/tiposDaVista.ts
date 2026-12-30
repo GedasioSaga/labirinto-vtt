@@ -8,6 +8,7 @@ import type { DoorState, Drawing, FloorPiece, HazardKind, MapData, MapLine, MapM
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
 import type { AguasLembradas } from './aguaLembrada'
+import type { TerrenoLembrado } from './terrenoLembrado'
 import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
@@ -319,6 +320,8 @@ export interface PlanMemory {
   relevo?: RelevoLembrado
   /** ÁGUA (P58; toda água desde 30/12/2026): onde o mestre mexeu sem ela ver, a que ela viu. */
   aguas?: AguasLembradas
+  /** TERRENO (30/12/2026): idem, para a tinta, a neblina, o penhasco, o carimbo, a poça, o abismo, o trilho e o gás. */
+  terreno?: TerrenoLembrado
 }
 
 /**

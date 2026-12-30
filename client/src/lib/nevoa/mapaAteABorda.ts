@@ -206,6 +206,8 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     ...(plan.relevo === undefined ? {} : { relevo: plan.relevo }),
     // ÁGUA: guarda a água inteira, e é o recorte dela que para na borda.
     ...(plan.aguas === undefined ? {} : { aguas: plan.aguas }),
+    // TERRENO: guarda as listas do mapa já cortado na borda.
+    ...(plan.terreno === undefined ? {} : { terreno: plan.terreno }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&

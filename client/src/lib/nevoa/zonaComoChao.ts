@@ -14,6 +14,7 @@ import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
 import type { GasDaCena } from '../../types/mapa/gas'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
+import type { Terreno } from './terrenoLembrado'
 import type { PlanMemory } from './tiposDaVista'
 import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
@@ -51,6 +52,8 @@ export interface MapaSemAZona {
   devolverALembranca: (plan: PlanMemory) => PlanMemory
   /** A água que ela lembra de antes (`aguaLembrada.ts`), sem a ilha que a zona de hoje esconde; `null` = ela mora na zona. */
   cortarAgua: (agua: Agua) => Agua | null
+  /** O terreno que ela lembra de antes (`terrenoLembrado.ts`), com o corte do de agora. */
+  cortarTerreno: (terreno: Terreno) => Terreno
 }
 
 const chaoCortado = cortesPorLista<FloorPiece>()
@@ -193,7 +196,21 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const floor = chaoCortado(map.floor, chave, semAZonaNoChao)
   const regions = salasSemAZona(map.regions, ctx.zonas, reguaSalas)
   const drawings = desenhosCortados(map.drawings, chave, (lista) => ficam(lista, desenhoFica))
-  const texturas = map.texturas === undefined ? undefined : texturasCortadas(map.texturas, chave, semAZonaNasTexturas)
+  /** O pintado, as poças, os trilhos e o gás sem o que mora na zona. Campo ausente continua ausente. */
+  const cortarTerreno = (terreno: Terreno): Terreno => ({
+    ...(terreno.texturas === undefined ? {} : { texturas: texturasCortadas(terreno.texturas, chave, semAZonaNasTexturas) }),
+    ...(terreno.neblinaPintada === undefined ? {} : { neblinaPintada: semAZonaNosCaminhos(terreno.neblinaPintada) }),
+    ...(terreno.ambientePintado === undefined ? {} : { ambientePintado: semAZonaNosCaminhos(terreno.ambientePintado) }),
+    ...(terreno.penhascos === undefined ? {} : { penhascos: semAZonaNosCaminhos(terreno.penhascos) }),
+    ...(terreno.carimbos === undefined ? {} : { carimbos: ficam(terreno.carimbos, foraDaZona) }),
+    ...(terreno.abismos === undefined ? {} : { abismos: terreno.abismos }),
+    // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
+    ...(terreno.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(terreno.trilhos, escondido, chave, map.grid) }),
+    ...(terreno.pocas === undefined ? {} : { pocas: ficam(terreno.pocas, foraDaZona) }),
+    // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
+    ...(terreno.gas === undefined ? {} : comGasForaDaZona(terreno.gas, foraDaZona)),
+  })
+  const terreno = cortarTerreno(map)
   const cortado: MapData = {
     ...map,
     walls,
@@ -208,29 +225,19 @@ export function mapaSemOQueMoraNaZona(ctx: {
     stairs: ficam(map.stairs, escadaFica),
     lines: ficam(map.lines, linhaFica),
     markers: ficam(map.markers, marcadorFica),
-    // Campo opcional ausente continua ausente.
-    ...(texturas === undefined ? {} : { texturas }),
-    ...(map.neblinaPintada === undefined ? {} : { neblinaPintada: semAZonaNosCaminhos(map.neblinaPintada) }),
-    ...(map.ambientePintado === undefined ? {} : { ambientePintado: semAZonaNosCaminhos(map.ambientePintado) }),
-    ...(map.penhascos === undefined ? {} : { penhascos: semAZonaNosCaminhos(map.penhascos) }),
+    ...terreno,
     ...(map.aguas === undefined
       ? {}
       : {
           // O mar com terra (P46) perde a ilha que mora na zona: ali ele segue liso.
           aguas: aguasSemAsIlhasDe(ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)), chave, ladoDaCasa(map), escondido),
         }),
-    ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
-    // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
-    ...(map.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(map.trilhos, escondido, chave, map.grid) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
     ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, bordaDoMapa(map)) }),
     // CAVERNA: o túnel fechado que passa por ela vira rocha, e o pedaço de salão aberto segue chão (`cavernaEscondida.ts`).
     ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, chave, escondido, dela) }),
     // RELEVO: o que mora na zona sai, e o morro que só passa por ela fica inteiro (`relevoEscondido.ts`).
     ...(map.alturas === undefined ? {} : { alturas: alturasSemAZona(map, chave, escondido, (agua) => aguaMora(agua, map.grid)) }),
-    ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
-    // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
-    ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
     ...(map.marcas === undefined ? {} : { marcas: ficam(map.marcas, foraDaZona) }),
     ...(map.documentos === undefined ? {} : { documentos: ficam(map.documentos, noLugarFica) }),
     // O selo do desafio é um pino no lugar dele (`pinosDosDesafios`); o posto num objeto some com o objeto.
@@ -249,9 +256,9 @@ export function mapaSemOQueMoraNaZona(ctx: {
     floor: naCenaInteira(mapaInteiro.floor, map.floor, floor),
     regions: naCenaInteira(mapaInteiro.regions, map.regions, regions),
     drawings: naCenaInteira(mapaInteiro.drawings, map.drawings, drawings),
-    ...(mapaInteiro.texturas === undefined || map.texturas === undefined || texturas === undefined
+    ...(mapaInteiro.texturas === undefined || map.texturas === undefined || terreno.texturas === undefined
       ? {}
-      : { texturas: naCenaInteira(mapaInteiro.texturas, map.texturas, texturas) }),
+      : { texturas: naCenaInteira(mapaInteiro.texturas, map.texturas, terreno.texturas) }),
   }
 
   // ------------------------------------------------------------------ a memória da planta
@@ -330,6 +337,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.relevo === undefined ? {} : { relevo: relevoCortado(r.relevo) }),
     // A água lembrada vai inteira: quem tira dela o que a zona esconde é `cortarAgua`, no recorte dela.
     ...(r.aguas === undefined ? {} : { aguas: r.aguas }),
+    // O terreno lembrado também: quem o corta é `cortarTerreno`.
+    ...(r.terreno === undefined ? {} : { terreno: r.terreno }),
   })
 
   return {
@@ -338,5 +347,6 @@ export function mapaSemOQueMoraNaZona(ctx: {
     remembered: remembered === undefined ? undefined : lembrancaCortada(remembered),
     devolverALembranca: (plan) => voltas.reduce((atual, volta) => volta(atual), plan),
     cortarAgua: (agua) => (aguaMora(agua, map.grid) ? null : marSemAZona(agua, chave, ladoDaCasa(map), escondido)),
+    cortarTerreno,
   }
 }

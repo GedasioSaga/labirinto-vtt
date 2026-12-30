@@ -7,6 +7,8 @@ import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { cavernaSemAsSalas, cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
 import { aguasSomadas } from '../../lib/nevoa/aguaLembrada'
+import { somadas as somarItens } from '../../lib/nevoa/memoriaDaPlanta'
+import { terrenosSomados } from '../../lib/nevoa/terrenoLembrado'
 import { relevosSomados } from '../../lib/nevoa/relevoEscondido'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
 import { allScenes, type HostWorld } from './mundoDaSessao'
@@ -21,11 +23,6 @@ export interface ContextoDaPlantaLembrada {
   enteredRooms: Map<string, Map<string, Set<string>>>
   /** A sala nasceu de uma mesa guardada com explorado: só aí importa como os andares estavam na volta. */
   mesaGuardada: boolean
-}
-
-/** A lembrança de `antiga` vale; `nova` só acrescenta o que ela não tem. */
-function somarItens<T>(antiga: ReadonlyMap<string, T>, nova: ReadonlyMap<string, T>): Map<string, T> {
-  return new Map([...antiga, ...[...nova].filter(([id]) => !antiga.has(id))])
 }
 
 export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
@@ -44,6 +41,7 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     ...(antiga.caverna === undefined && nova.caverna === undefined ? {} : { caverna: cavernasSomadas(antiga.caverna, nova.caverna) }),
     ...(antiga.relevo === undefined && nova.relevo === undefined ? {} : { relevo: relevosSomados(antiga.relevo, nova.relevo) }),
     ...(antiga.aguas === undefined && nova.aguas === undefined ? {} : { aguas: aguasSomadas(antiga.aguas, nova.aguas) }),
+    ...(antiga.terreno === undefined && nova.terreno === undefined ? {} : { terreno: terrenosSomados(antiga.terreno, nova.terreno) }),
   }
 }
 

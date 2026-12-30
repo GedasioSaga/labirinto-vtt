@@ -28,7 +28,8 @@ describe('filterMapForPlayer — zona de perigo', () => {
     expect(view.hazards).toEqual([{ kind: 'fogo', points: map.regions[0]?.points }])
     // Nada do objeto do mestre: nem o campo, nem o id da zona, nem o tipo da zona que ele não vê.
     expect('hazards' in view.map).toBe(false)
-    const pacote = JSON.stringify(view)
+    // A memória da planta fica no mestre, e tem um campo com este nome.
+    const pacote = JSON.stringify({ ...view, plan: undefined })
     expect(pacote).not.toContain('z-fogo-segredo')
     expect(pacote).not.toContain('agua')
   })

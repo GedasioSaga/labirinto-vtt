@@ -126,6 +126,11 @@ export function recallItems<T extends { id: string }>(
   return { items: ordem.flatMap((id) => daLista.get(id) ?? []), plan: planoEmOrdem }
 }
 
+/** A lembrança de `antiga` vale; `nova` só acrescenta o que ela não tem. */
+export function somadas<T>(antiga: ReadonlyMap<string, T>, nova: ReadonlyMap<string, T>): Map<string, T> {
+  return new Map([...antiga, ...[...nova].filter(([id]) => !antiga.has(id))])
+}
+
 /** A ordem de agora com cada apagado que ela lembra (`fica`) logo depois do vizinho que o antecedia. */
 export function ordemComOsApagados(agora: readonly string[], antes: readonly string[], fica: (id: string) => boolean): string[] {
   const presentes = new Set(agora)

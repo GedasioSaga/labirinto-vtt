@@ -61,7 +61,8 @@ export function faseDoPacote(ctx: {
   chaveDoEscondidoDaAgua: ReturnType<typeof faseDosComodos>['chaveDoEscondidoDaAgua']
   /** Onde ela ainda lembra outro mar. `undefined` = em lugar nenhum. */
   aguasVelhas: AguasVelhas | undefined
-  closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
+  /** Como ela os viu (`telhadoLembrado.ts`). */
+  closedRoofIds: ReadonlySet<string>
   conhecidoForaDoEscondido: ReturnType<typeof faseDosComodos>['conhecidoForaDoEscondido']
   conhecidoSemASalaSecreta: ReturnType<typeof faseDosComodos>['conhecidoSemASalaSecreta']
   currentRegions: ReturnType<typeof faseDaMemoria>['currentRegions']

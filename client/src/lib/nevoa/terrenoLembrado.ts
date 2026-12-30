@@ -1,0 +1,263 @@
+/**
+ * O TERRENO COMO ELA O VIU (30/12/2026): a tinta, a neblina e o ambiente pintados, o penhasco, o carimbo, a poça, o abismo contornado,
+ * o trilho e o gás. O mestre muda um deles longe dela, e a tela dela segue com o que ela viu até ela ver o lugar, como a parede e a
+ * água (`aguaLembrada.ts`).
+ *
+ * Peça por peça: o que mudou fica na versão dela até algum ponto da velha ou da nova estar à vista; a peça nova espera, e a apagada
+ * fica no lugar que tinha. O gás é casa por casa, porque um gás só cobre o mapa inteiro. O que hoje é secreto ou está desligado some
+ * na hora. Sem mudança, as listas são as MESMAS do mapa, e isto não custa nada.
+ */
+import type { MapData, PinceladaDeTextura, RegionPoint } from '../../types/map'
+import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
+import { bytesDe, casasDoPiso, gravarBits, lerBits, porBit, temBit } from '../../regras/gas'
+import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
+import { pointInPolygonInclusive } from '../roomNesting'
+import { type Box, boxOf } from './caixas'
+import { ordemComOsApagados, somadas } from './memoriaDaPlanta'
+
+/** As listas do mapa que são terreno: as que a zona oculta corta e a lembrança troca. */
+export type Terreno = Pick<MapData, 'texturas' | 'neblinaPintada' | 'ambientePintado' | 'penhascos' | 'carimbos' | 'pocas' | 'abismos' | 'trilhos' | 'gas'>
+type ItemDe<T> = T extends readonly (infer Item)[] ? Item : never
+
+interface Parte<T> {
+  /** A lista do mapa no último recorte: outra no seguinte, e algo mudou. */
+  readonly ultima: readonly T[]
+  /** O que ela lembra diferente do mapa de agora; `null` = para ela, não há nada ali. */
+  readonly dela: ReadonlyMap<string, T | null>
+  /** A lista como ela a conhece. */
+  readonly lista: T[]
+}
+interface GasLembrado {
+  readonly ultimo: GasDaCena | undefined
+  readonly dela: GasDaCena | undefined
+}
+export interface TerrenoLembrado {
+  readonly texturas: Parte<PinceladaDeTextura>
+  readonly neblinaPintada: Parte<ItemDe<NonNullable<MapData['neblinaPintada']>>>
+  readonly ambientePintado: Parte<ItemDe<NonNullable<MapData['ambientePintado']>>>
+  readonly penhascos: Parte<ItemDe<NonNullable<MapData['penhascos']>>>
+  readonly carimbos: Parte<ItemDe<NonNullable<MapData['carimbos']>>>
+  readonly pocas: Parte<ItemDe<NonNullable<MapData['pocas']>>>
+  readonly abismos: Parte<ItemDe<NonNullable<MapData['abismos']>>>
+  readonly trilhos: Parte<ItemDe<NonNullable<MapData['trilhos']>>>
+  readonly gas: GasLembrado
+  /** Só as listas em que ela lembra outra coisa; `null` = nenhuma. */
+  readonly listas: Terreno | null
+}
+
+/** Onde uma peça fica: a área de um contorno, ou o caminho e quanto ele tem de cada lado. */
+interface Lugar {
+  readonly pontos: readonly RegionPoint[]
+  readonly area?: true
+  readonly folga?: number
+}
+
+export interface OlharNoTerreno {
+  /** O terreno do piso, também o que a zona oculta tapa. */
+  readonly terreno: Terreno
+  readonly lembrado: TerrenoLembrado | undefined
+  readonly grid: number
+  readonly piso: number
+  readonly conhece: Conhecido
+  readonly aVista: (p: RegionPoint) => boolean
+  /** As caixas, em px, de tudo o que ela vê agora. */
+  readonly olhares: readonly Box[]
+  /** O contorno da sala ou do desenho que o balde enche; `undefined` = não existe mais nem para ela. */
+  readonly formaDoBalde: (tipo: 'regiao' | 'desenho', id: string) => readonly RegionPoint[] | undefined
+}
+
+const VAZIA: never[] = []
+const NADA: ReadonlyMap<string, never> = new Map()
+
+/** Para ela, a peça secreta não está lá. */
+const some = (item: object): boolean => 'secret' in item && item.secret === true
+const mesmaPeca = (a: object | null, b: object | null): boolean => a === b || (a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b))
+
+/** Algum ponto do lugar está à vista? A área é olhada de meia em meia casa; o caminho, no meio e nas beiras. */
+function estaAVista({ pontos, area, folga = 0 }: Lugar, { grid, aVista, olhares }: OlharNoTerreno): boolean {
+  const caixa = boxOf(pontos)
+  if (caixa === null) return false
+  const passo = grid / 2
+  for (const olho of olhares) {
+    const [x0, y0] = [Math.max(caixa.minX - folga, olho.minX), Math.max(caixa.minY - folga, olho.minY)]
+    const [x1, y1] = [Math.min(caixa.maxX + folga, olho.maxX), Math.min(caixa.maxY + folga, olho.maxY)]
+    if (x0 > x1 || y0 > y1) continue
+    if (area === true) {
+      for (let y = y0; y <= y1; y += passo) {
+        for (let x = x0; x <= x1; x += passo) if (pointInPolygonInclusive({ x, y }, pontos) && aVista({ x, y })) return true
+      }
+      continue
+    }
+    const naCaixa = (x: number, y: number): boolean => x >= x0 && x <= x1 && y >= y0 && y <= y1 && aVista({ x, y })
+    for (let i = 0; i < pontos.length; i += 1) {
+      const [a, b] = [pontos[i], pontos[Math.min(i + 1, pontos.length - 1)]]
+      const quantos = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / passo))
+      for (let k = 0; k < quantos; k += 1) {
+        const [x, y] = [a.x + ((b.x - a.x) * k) / quantos, a.y + ((b.y - a.y) * k) / quantos]
+        if (naCaixa(x, y) || (folga > 0 && (naCaixa(x - folga, y) || naCaixa(x + folga, y) || naCaixa(x, y - folga) || naCaixa(x, y + folga)))) return true
+      }
+    }
+  }
+  return false
+}
+
+/** Longe de tudo o que ela conhece não há o que lembrar: nada dali chega a ela. */
+function podeConhecer({ pontos, folga = 0 }: Lugar, conhece: Conhecido): boolean {
+  const caixa = boxOf(pontos)
+  return caixa !== null && talvezConhecido(conhece, { minX: caixa.minX - folga, minY: caixa.minY - folga, maxX: caixa.maxX + folga, maxY: caixa.maxY + folga })
+}
+
+/** A lista de agora com a versão dela no lugar do que mudou longe. */
+function comAVersaoDela<T extends { id: string }>(agora: T[], ultima: readonly T[], dela: ReadonlyMap<string, T | null>): T[] {
+  if (dela.size === 0) return agora
+  const porId = new Map(agora.map((item) => [item.id, item]))
+  const ordem = ordemComOsApagados([...porId.keys()], [...new Set([...ultima.map((item) => item.id), ...dela.keys()])], (id) => dela.has(id))
+  return ordem.flatMap((id): T[] => {
+    const item = dela.has(id) ? dela.get(id) : porId.get(id)
+    return item === undefined || item === null ? [] : [item]
+  })
+}
+
+function parte<T extends { id: string }>(olhar: OlharNoTerreno, agora: T[] = VAZIA, lembrada: Parte<T> | undefined, ondeFica: (item: T) => Lugar | undefined): Parte<T> {
+  // Sem lembrança (a tela da mesa, a mesa retomada), vale o de agora.
+  if (lembrada === undefined) return { ultima: agora, dela: NADA, lista: agora }
+  if (lembrada.ultima === agora && lembrada.dela.size === 0) return lembrada
+  const [antes, hoje] = [new Map(lembrada.ultima.map((item) => [item.id, item])), new Map(agora.map((item) => [item.id, item]))]
+  const dela = new Map<string, T | null>()
+  const talvezMudaram = lembrada.ultima === agora ? lembrada.dela.keys() : new Set([...lembrada.dela.keys(), ...antes.keys(), ...hoje.keys()])
+  for (const id of talvezMudaram) {
+    const eh = hoje.get(id) ?? null
+    if (eh !== null && some(eh)) continue
+    const viu = lembrada.dela.get(id) ?? (lembrada.dela.has(id) ? null : (antes.get(id) ?? null))
+    const era = viu !== null && some(viu) ? null : viu
+    if (mesmaPeca(era, eh)) continue
+    const lugares = [era, eh].flatMap((item) => (item === null ? [] : (ondeFica(item) ?? [])))
+    if (lugares.some((lugar) => estaAVista(lugar, olhar)) || !lugares.some((lugar) => podeConhecer(lugar, olhar.conhece))) continue
+    dela.set(id, era)
+  }
+  const igual = lembrada.ultima === agora && dela.size === lembrada.dela.size && [...dela].every(([id, item]) => lembrada.dela.get(id) === item)
+  return igual ? lembrada : { ultima: agora, dela, lista: comAVersaoDela(agora, lembrada.lista, dela) }
+}
+
+/** A nuvem que some sozinha não fica na lembrança; o gás oculto e o desligado também não. */
+const semLembranca = (g: GasPintado | undefined): boolean => g !== undefined && (g.secret === true || g.desligado === true || g.nuvem !== undefined)
+
+/** O gás casa por casa: onde ela vê, o de agora; onde só conhece, o que ela viu. */
+function gasDela({ terreno: { gas: agora }, lembrado, piso, conhece, aVista, olhares }: OlharNoTerreno): GasLembrado {
+  const antes = lembrado?.gas
+  if (antes === undefined || (antes.ultimo === agora && antes.dela === agora)) return antes ?? { ultimo: agora, dela: agora }
+  const grade = agora ?? antes.dela
+  // A grade mudou de medida (o mapa cresceu): as casas de antes não se comparam.
+  if (grade === undefined || (antes.dela !== undefined && (antes.dela.colunas !== grade.colunas || antes.dela.linhas !== grade.linhas || antes.dela.casa !== grade.casa))) return { ultimo: agora, dela: agora }
+  const { casa, colunas, linhas } = grade
+  const mudou = antes.ultimo !== agora
+  const bitsDe = (g: GasPintado | undefined): Uint8Array => {
+    const casas = g === undefined ? undefined : casasDoPiso(g, piso)
+    return casas === undefined ? new Uint8Array(bytesDe(colunas * linhas)) : lerBits(casas.bits, colunas * linhas)
+  }
+  const centro = (i: number): RegionPoint => ({ x: ((i % colunas) + 0.5) * casa, y: (Math.floor(i / colunas) + 0.5) * casa })
+  const perto = olhares.map((olho) => ({ c0: Math.max(0, Math.floor(olho.minX / casa)), c1: Math.min(colunas - 1, Math.floor(olho.maxX / casa)), l0: Math.max(0, Math.floor(olho.minY / casa)), l1: Math.min(linhas - 1, Math.floor(olho.maxY / casa)) }))
+  const [viu, hoje] = [new Map(antes.dela?.gases.map((g) => [g.id, g])), new Map(agora?.gases.map((g) => [g.id, g]))]
+  const gases = ordemComOsApagados([...hoje.keys()], [...viu.keys()], () => true).flatMap((id): GasPintado[] => {
+    const [era, eh] = [viu.get(id), hoje.get(id)]
+    if (era === eh || semLembranca(eh) || (era !== undefined && semLembranca(era))) return eh === undefined ? [] : [eh]
+    const [antesDele, deHoje] = [bitsDe(era), bitsDe(eh)]
+    const bits = antesDele.slice()
+    for (const { c0, c1, l0, l1 } of perto) {
+      for (let l = l0; l <= l1; l += 1) {
+        for (let c = c0; c <= c1; c += 1) {
+          const i = l * colunas + c
+          if (temBit(bits, i) !== temBit(deHoje, i) && aVista(centro(i))) porBit(bits, i, temBit(deHoje, i))
+        }
+      }
+    }
+    // Só quando o mestre mexe: a casa longe de tudo o que ela conhece já fica como está agora.
+    for (let k = 0; mudou && k < bits.length; k += 1) {
+      if (bits[k] === deHoje[k]) continue
+      for (let i = k * 8; i < k * 8 + 8; i += 1) if (temBit(bits, i) !== temBit(deHoje, i) && !conhece(centro(i))) porBit(bits, i, temBit(deHoje, i))
+    }
+    // A cor é de todas as casas: enquanto alguma ainda é a de antes, a cor também é.
+    if (eh !== undefined && bits.every((b, k) => b === deHoje[k])) return [eh]
+    if (era !== undefined && bits.every((b, k) => b === antesDele[k])) return [era]
+    if (bits.every((b) => b === 0)) return []
+    const cara = era ?? eh
+    return cara === undefined ? [] : [{ ...cara, casas: [{ ...(piso === 0 ? {} : { piso }), bits: gravarBits(bits) }] }]
+  })
+  const mesmos = (gas: GasDaCena | undefined): boolean => (gas?.gases.length ?? 0) === gases.length && gases.every((g, i) => g === gas?.gases[i])
+  const dela = mesmos(agora) ? agora : mesmos(antes.dela) ? antes.dela : { casa, colunas, linhas, gases }
+  return !mudou && dela === antes.dela ? antes : { ultimo: agora, dela }
+}
+
+/** O terreno que ela lembra depois deste olhar. O mesmo objeto, quando nada mudou. */
+export function terrenoComoElaViu(olhar: OlharNoTerreno): TerrenoLembrado {
+  const { terreno, lembrado, grid, formaDoBalde } = olhar
+  const area = (pontos: readonly RegionPoint[] | undefined): Lugar | undefined => (pontos === undefined ? undefined : { pontos, area: true })
+  const caminho = ({ pontos, raio }: { pontos: readonly RegionPoint[]; raio: number }): Lugar => ({ pontos, folga: raio })
+  const texturas = parte(olhar, terreno.texturas, lembrado?.texturas, (t) => {
+    if (t.tipo === 'pincel' || t.tipo === 'borracha') return caminho(t)
+    if (t.tipo === 'sala') return area(formaDoBalde('regiao', t.regiao))
+    return area(t.alvo.tipo === 'area' ? t.alvo.pontos : formaDoBalde(t.alvo.tipo, t.alvo.id))
+  })
+  const neblinaPintada = parte(olhar, terreno.neblinaPintada, lembrado?.neblinaPintada, caminho)
+  const ambientePintado = parte(olhar, terreno.ambientePintado, lembrado?.ambientePintado, caminho)
+  const penhascos = parte(olhar, terreno.penhascos, lembrado?.penhascos, caminho)
+  const carimbos = parte(olhar, terreno.carimbos, lembrado?.carimbos, (c) => ({ pontos: [c], folga: c.tamanho / 2 }))
+  const pocas = parte(olhar, terreno.pocas, lembrado?.pocas, (p) => ({ pontos: [p], folga: p.raio * grid }))
+  const abismos = parte(olhar, terreno.abismos, lembrado?.abismos, ({ pontos }) => area(pontos))
+  const trilhos = parte(olhar, terreno.trilhos, lembrado?.trilhos, ({ pontos, bitola, anel }) => ({ pontos: anel === true ? [...pontos, ...pontos.slice(0, 1)] : pontos, folga: (bitola * grid) / 2 }))
+  const gas = gasDela(olhar)
+  const novo = { texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas }
+  if (
+    lembrado !== undefined && texturas === lembrado.texturas && neblinaPintada === lembrado.neblinaPintada && ambientePintado === lembrado.ambientePintado &&
+    penhascos === lembrado.penhascos && carimbos === lembrado.carimbos && pocas === lembrado.pocas && abismos === lembrado.abismos && trilhos === lembrado.trilhos && gas === lembrado.gas
+  ) return lembrado
+  return { ...novo, listas: listasDe(novo) }
+}
+
+function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas }: Omit<TerrenoLembrado, 'listas'>): Terreno | null {
+  const listas: Terreno = {
+    ...(texturas.dela.size === 0 ? {} : { texturas: texturas.lista }),
+    ...(neblinaPintada.dela.size === 0 ? {} : { neblinaPintada: neblinaPintada.lista }),
+    ...(ambientePintado.dela.size === 0 ? {} : { ambientePintado: ambientePintado.lista }),
+    ...(penhascos.dela.size === 0 ? {} : { penhascos: penhascos.lista }),
+    ...(carimbos.dela.size === 0 ? {} : { carimbos: carimbos.lista }),
+    ...(pocas.dela.size === 0 ? {} : { pocas: pocas.lista }),
+    ...(abismos.dela.size === 0 ? {} : { abismos: abismos.lista }),
+    ...(trilhos.dela.size === 0 ? {} : { trilhos: trilhos.lista }),
+    ...(gas.dela === gas.ultimo ? {} : { gas: gas.dela }),
+  }
+  return Object.keys(listas).length === 0 ? null : listas
+}
+
+const comLembranca = new WeakMap<Terreno, { readonly map: MapData; readonly dela: MapData }>()
+/** O mapa com o terreno dela, só para o que vai na mensagem: a visão e o passo seguem com o de agora. `cortar`: a zona de hoje. */
+export function mapaComOTerrenoDela(map: MapData, { listas }: TerrenoLembrado, cortar: (terreno: Terreno) => Terreno = (terreno) => terreno): MapData {
+  if (listas === null) return map
+  const pronto = comLembranca.get(listas)
+  if (pronto?.map === map) return pronto.dela
+  const dela: MapData = { ...map, ...cortar(listas) }
+  comLembranca.set(listas, { map, dela })
+  return dela
+}
+
+/** A lembrança de duas jogadoras numa só: onde qualquer uma guardava a peça de antes, ela fica até ser vista. */
+export function terrenosSomados(antiga: TerrenoLembrado | undefined, nova: TerrenoLembrado | undefined): TerrenoLembrado | undefined {
+  if (antiga === undefined || nova === undefined || nova.listas === null) return antiga ?? nova
+  const juntas = <T extends { id: string }>(a: Parte<T>, b: Parte<T>): Parte<T> => {
+    if (b.dela.size === 0) return a
+    const dela = somadas(a.dela, b.dela)
+    return { ultima: a.ultima, dela, lista: comAVersaoDela([...a.ultima], a.lista, dela) }
+  }
+  const novo = {
+    texturas: juntas(antiga.texturas, nova.texturas),
+    neblinaPintada: juntas(antiga.neblinaPintada, nova.neblinaPintada),
+    ambientePintado: juntas(antiga.ambientePintado, nova.ambientePintado),
+    penhascos: juntas(antiga.penhascos, nova.penhascos),
+    carimbos: juntas(antiga.carimbos, nova.carimbos),
+    pocas: juntas(antiga.pocas, nova.pocas),
+    abismos: juntas(antiga.abismos, nova.abismos),
+    trilhos: juntas(antiga.trilhos, nova.trilhos),
+    gas: antiga.gas.dela === antiga.gas.ultimo ? nova.gas : antiga.gas,
+  }
+  return { ...novo, listas: listasDe(novo) }
+}

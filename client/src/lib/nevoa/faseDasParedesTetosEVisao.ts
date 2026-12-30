@@ -349,22 +349,9 @@ export function faseDasParedesTetosEVisao(ctx: {
   }
   const isUnderClosedRoof = wallUnderRoofs(closedRoofs)
 
-  /**
-   * Polígonos dos prédios de teto fechado. Vão SEPARADOS de `blocked`, e essa
-   * separação é a correção de um defeito grande: `blocked` alimenta
-   * `rememberRing` (`lib/exploration.ts`), cuja regra é "anel de visão que
-   * ENCOSTA em área proibida não é guardado". Com o teto ali dentro, bastava um
-   * prédio no campo de visão para o jogador PERDER a borda da memória em todo o
-   * resto do mapa — e, pior, para a própria silhueta sumir quando ele se
-   * afastava. O contorno de um prédio não é segredo: ele já sai desenhado. O
-   * veto do teto é só sobre a grade de células, e quem o aplica é
-   * `forgetInside` (`net/hostSession.ts`).
-   */
-  const roofs = closedRoofs.map((roof) => roof.points)
-
   // O chão de dentro da sala secreta fechada e do prédio de teto fechado não sai; o que passa para fora continua, sem o que
   // está dentro (`chaoSobOTeto.ts`). O que mora na zona oculta já não está no mapa (`zonaComoChao.ts`). O teto não está em
-  // `blocked`: ver o comentário de `roofs` acima.
+  // `blocked`: ver `telhadoLembrado.ts`.
   const chaoSob = (tetos: readonly ClosedRoof[], sobTeto: (p: RegionPoint) => boolean): ChaoSobOTeto =>
     chaoSobOTeto({ tetos, sobTeto, segredos: secretRoomRings, emSegredo: (p) => inAnyRing(secretRoomRings, p), grid: map.grid })
   const sobOsFechados = chaoSob(closedRoofs, underClosedRoof)
@@ -962,5 +949,5 @@ export function faseDasParedesTetosEVisao(ctx: {
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { chaoDaVisao, paredesAparadas, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, chaoDeFora: sobOsFechados.deFora, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { chaoDaVisao, paredesAparadas, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, hiddenFloorIds, chaoDeFora: sobOsFechados.deFora, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }
