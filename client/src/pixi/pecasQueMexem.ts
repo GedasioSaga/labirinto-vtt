@@ -227,7 +227,8 @@ interface VaporNoNo {
   /** A pegada em que a subida foi medida: outra pegada, outra conta. */
   subidaEm: string
   readonly efeito: 'vapor' | 'fumaca' | undefined
-  /** A força da ficha em partes da de fábrica: 0 = desligado. */
+  readonly densa: number
+  /** A força da ficha em partes da de fábrica, vezes o quanto ela é densa: 0 = desligado. */
   parte: number
 }
 
@@ -340,12 +341,12 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
       })
       no.addChild(...nuvens)
       movel.no.addChild(no)
-      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor(), subida: 0, subidaEm: '', efeito: vapor.efeito, parte: 1 }
+      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor(), subida: 0, subidaEm: '', efeito: vapor.efeito, densa: vapor.densa ?? 1, parte: 1 }
     }
     const periodos = [...movel.pecas.map((p) => p.animacao.periodoMs), ...(movel.vapor === null ? [] : [movel.vapor.animacao.periodoMs])]
     movel.atrasoMs = movel.fase * Math.max(0, ...periodos)
   }
-  if (movel.vapor !== null) movel.vapor.parte = movel.vapor.efeito === undefined ? 1 : parteDoEfeito(prop, movel.vapor.efeito)
+  if (movel.vapor !== null) movel.vapor.parte = movel.vapor.densa * (movel.vapor.efeito === undefined ? 1 : parteDoEfeito(prop, movel.vapor.efeito))
   for (const peca of movel.pecas) if (peca.efeito !== undefined) peca.aparece = parteDoEfeito(prop, peca.efeito)
   // Na 3/4 a boca sobe pela altura em que o desenho a pinta (medida uma vez por pegada).
   if (movel.vapor !== null && tresQuartos) {

@@ -91,8 +91,17 @@
   pointer-events: none;
 }
 
+/* Destruído, ele só tem o chão: as outras paradas ficam apagadas, e a mão não promete arrasto. */
+.lb-alca-altura[data-no-chao] .lb-alca-altura__trilho {
+  cursor: not-allowed;
+}
+
+.lb-alca-altura[data-no-chao] .lb-alca-altura__parada:not([data-agora]) {
+  opacity: 0.45;
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .lb-alca-altura__parada:hover:not([data-agora]) {
+  .lb-alca-altura:not([data-no-chao]) .lb-alca-altura__parada:hover:not([data-agora]) {
     color: var(--lb-color-parchment);
   }
 }

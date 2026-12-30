@@ -3,6 +3,7 @@
  * viaja inteiro na ficha (`CorpoDoVeiculo.carga`); soltar o devolve ao mapa embaixo do gancho, virado como o casco virou. O que outra coisa do
  * mapa usa não sobe: a alavanca ligada a ele ficaria sem ele. Pura, igual no mestre e na jogadora: o que muda é o mapa em que se pergunta (`tela`).
  */
+import { estaDestruido } from '../../lib/mobilia/destrocos'
 import { ficaEmCima, ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { mobiliaParaJogador } from '../../lib/mobilia'
@@ -23,7 +24,7 @@ const ALCANCE_DO_GANCHO = 3
 const GANCHO = { frente: -6.8 / 14, lado: 1.7 / 7 }
 
 export const temGuindaste = (token: Pick<Token, 'corpo'>): boolean => token.corpo?.objeto.mobilia === 'dirigivelDeCarga'
-export const guindasteLigado = (token: Pick<Token, 'corpo' | 'veiculo'>): boolean => temGuindaste(token) && token.veiculo?.voo?.guindaste?.desligado !== true
+export const guindasteLigado = (token: Pick<Token, 'corpo' | 'veiculo'>): boolean => temGuindaste(token) && !estaDestruido(token.corpo?.objeto ?? {}) && token.veiculo?.voo?.guindaste?.desligado !== true
 export const pesoQueErgue = (token: Pick<Token, 'veiculo'>): number => token.veiculo?.voo?.guindaste?.peso ?? PESO_DO_GUINDASTE.partida
 
 /** O guindaste como vem do disco ou do cartão: o de fábrica e o torto não ocupam lugar no arquivo. */

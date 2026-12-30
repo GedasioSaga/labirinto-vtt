@@ -109,7 +109,7 @@ function NoVeiculo({ dela, volante, paused, noCanhao, connection }: Props & { re
           <span className="pp-rotulo-resto">{semBotao.resto}</span>
         </span>
       )}
-      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} />}
+      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} caido={dela.altura.caido === true} />}
       {dela.canhoes === true && !paused && noCanhao !== true &&
         LADOS_DO_CASCO.map((lado) => (
           <button key={lado} type="button" className="pp-escada__button" onClick={() => connection.pegarCanhao(pedidoDoLado(lado))}>

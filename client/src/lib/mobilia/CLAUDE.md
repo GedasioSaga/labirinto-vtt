@@ -244,6 +244,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   lanternas clareiam o mapa (`lib/luzDoFogo.ts` na peça parada, `lib/luzDoVeiculo.ts` andando), e o lugar dos canhões do de guerra é uma medida só, para o desenho e para o tiro (`canhoesDoCasco`).
   A imagem do mestre no emblema vai em todo lugar dele (`janelasDaImagem`, em `pintura.ts`): um disco por balão, vela, asa e bandeira.
   O nome no casco é o letreiro de sempre, e o balanço (`soNoAr`) só aparece no cartão do veículo. Quem voa é dito em `regras/veiculo/corpo.ts`.
+  A 4ª versão, "Destruído" (`destrocos.ts`, formato 55), é a nave caída: desenhos em `texturas/meioTermo/moveis/dirigiveis/destrocos*.ts`, sem sair do chão
+  (`regras/veiculo/caido.ts`), com a fumaça fraca e o fogo, que nasce apagado (`nasceDesligado` e `forca`, em `doEfeito/tabela.ts`).
 - BASES NO CÉU (30/12/2026, `docs/planos/bases-no-ceu/LISTA.md`): fichas em `doMovelDaArteNova/basesNoCeu.ts`, desenho em `texturas/meioTermo/moveis/basesNoCeu/`, o mesmo grupo
   `ceu`. O animador `passa` é a peça que atravessa a pegada e some nas pontas (a nuvem, a água, os pássaros), e os efeitos `agua` e `nuvem` têm chave, transparência e velocidade.
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).

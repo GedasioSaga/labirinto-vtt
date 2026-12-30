@@ -58,6 +58,8 @@ export interface VaporDoMovel {
   readonly escala: EscalaDoPivo
   /** O tom claro do vapor (24 bits), tingindo a forma branca. */
   readonly cor: number
+  /** Quantas vezes mais cheia que o vapor de sempre. Ausente = 1. */
+  readonly densa?: number
   /** A chave da ficha que o liga (`lib/mobilia/efeitosDaPeca.ts`). Ausente = sem chave: sai sempre. */
   readonly efeito?: 'vapor' | 'fumaca'
 }
