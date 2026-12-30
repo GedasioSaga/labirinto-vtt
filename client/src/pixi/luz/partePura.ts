@@ -1,5 +1,5 @@
 import type { Matrix } from 'pixi.js'
-import type { Light, MapData, Periodo, RegionPoint, RitmoDaLuz } from '../../types/map'
+import type { Light, MapData, Periodo, Prop, RegionPoint, RitmoDaLuz } from '../../types/map'
 import {
   luzDoObjeto,
   raioDaLuzDoObjeto,
@@ -9,6 +9,7 @@ import {
 } from '../../lib/luzDoFogo'
 import type { FachoQueGira } from '../../lib/fachoDoFarol'
 import { LUZ_POR_PERIODO, ambienteDaHora, ambienteDoPeriodo, periodoDaCena, type Ambiente, type ExtrasDaLuz, type LuzDoJogador, type PeriodoLido } from '../../lib/periodo'
+import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { faseDoId } from '../../lib/ritmoDaLuz'
 import { ambienteComTema, type AmbienteComTema, type EscolhaDoTema } from '../../lib/temasDoAmbiente'
 import { computeVisibility, type Segment } from '../../lib/visibility'
@@ -243,11 +244,11 @@ export interface LuzDoFogo extends LuzNoMapa {
  */
 export function conteudoDosFogos(fogos: readonly FogoQueIlumina[] | undefined): string {
   let chave = ''
-  // O tipo entra na chave: cada objeto de luz tem o seu alcance e o seu tom, e a lareira apagada sai da lista. A cor e a força mudam
+  // O tipo entra na chave: cada objeto de luz tem o seu alcance e o seu tom, e a lareira apagada sai da lista. A cor, a força e o giro mudam
   // com a versão e com a ficha, sem nada mudar de lugar.
   for (const f of fogos ?? []) {
     const luz = luzDoObjeto(f)
-    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca};`
+    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca}|${luz.facho?.rumo ?? ''}|${luz.facho?.vezes ?? ''};`
   }
   return chave
 }
@@ -283,6 +284,11 @@ export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segm
     })
   }
   return saida
+}
+
+/** O facho na vista em que a peça está: na 3/4 a cabeça do holofote fica parada na imagem inteira, e a luz para com ela, no mesmo rumo. */
+export function fachoNaVista(facho: FachoQueGira, peca: Pick<Prop, 'mobiliaTresQuartos'>, vistaDosMoveis: MapData['vistaDosMoveis']): FachoQueGira {
+  return facho.rumo !== undefined && tresQuartosAtivo(peca, vistaDosMoveis) ? { ...facho, vezes: 0 } : facho
 }
 
 /** Uma luz pronta no palco dos fogos: `treme` = segue o tremor do fogo (a da rocha vulcânica); senão, parada (a dos cogumelos). */

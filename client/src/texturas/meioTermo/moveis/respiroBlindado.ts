@@ -62,8 +62,9 @@ export const montarRespiroBlindadoPersiana: MontarMovel = (c, cena) => {
   montarRespiro(c, cena, caixa.d, { sombras: (o) => sombraDaPersiana(o, caixa), pecas: (o) => persianaNaVista(o, caixa, false) })
 }
 
-/** A persiana soltando gás. */
+/** A persiana soltando gás. Com o gás desligado na ficha, é a persiana. */
 export const montarRespiroBlindadoSoltandoGas: MontarMovel = (c, cena) => {
+  if (c.apagada === true) return montarRespiroBlindadoPersiana(c, cena)
   const caixa = caixaDaPersiana(c.hw, c.hh)
   montarRespiro(c, cena, caixa.d, {
     sombras: (o) => sombraDaPersiana(o, caixa),

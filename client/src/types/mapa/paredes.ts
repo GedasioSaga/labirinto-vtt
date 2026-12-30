@@ -81,6 +81,9 @@ export type MaterialDaParede =
   | 'rocha-enrugada-arenito'
   | 'rocha-enrugada-cristal'
   | 'rocha-escorada'
+  | 'ferro-com-friso'
+  | 'ferro-com-canos'
+  | 'vitral-de-engrenagem'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'

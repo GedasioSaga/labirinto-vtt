@@ -24,8 +24,9 @@ import { naOrdemDeDesenho } from './vistaTresQuartos'
  */
 
 const GRADE = 40
-/** As seis cores da rocha enrugada e a escorada. */
+/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`). */
 const PAREDES_DO_SUBSOLO = 7
+const PAREDES_DEPOIS = 3
 
 /** Os nomes do pedido que são peça do menu Objeto. Vários são nomes do dia a dia de uma versão, não o rótulo da peça. */
 const NA_BUSCA_DO_OBJETO: readonly (readonly [string, TipoMobilia])[] = [
@@ -65,8 +66,8 @@ describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
       expect(versoesDoMovel(tipo)?.opcoes.length ?? 0, tipo).toBeGreaterThanOrEqual(2)
     }
     // No fim da lista: a posição do material entra na semente das juntas, e um no meio mudaria a parede já desenhada.
-    const paredes = MATERIAIS_DA_PAREDE.slice(-PAREDES_DO_SUBSOLO).map((material) => material.id)
-    expect(MATERIAIS_DA_PAREDE.at(-PAREDES_DO_SUBSOLO - 1)?.id).toBe('sebe')
+    const paredes = MATERIAIS_DA_PAREDE.slice(-PAREDES_DO_SUBSOLO - PAREDES_DEPOIS, -PAREDES_DEPOIS).map((material) => material.id)
+    expect(MATERIAIS_DA_PAREDE.at(-PAREDES_DO_SUBSOLO - PAREDES_DEPOIS - 1)?.id).toBe('sebe')
     for (const id of paredes) {
       expect(id).toMatch(/^rocha-(enrugada-|escorada$)/)
       expect([urlDoMaterial(id), urlDaAmostra(id)], id).not.toContain(null)

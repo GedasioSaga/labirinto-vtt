@@ -270,8 +270,8 @@ function montarVersao(c: ContextoDoMovel, cena: Cena, versao: Caldeira['versao']
   if (c.vista === undefined && quartosDoGiro(c.giro) === 0) pregar(cena, { x: 0, y: 0, z: ALTURA_DA_VALVULA * k, ordem: -c.hh })
 }
 
-/** A acesa: o fogo atrás das barras, a válvula no ponto de abrir e o ferro quente em volta da porta. */
-export const montarCaldeiraColossal: MontarMovel = (c, cena) => montarVersao(c, cena, 'acesa')
+/** A acesa: o fogo atrás das barras, a válvula no ponto de abrir e o ferro quente em volta da porta. Com a fornalha desligada na ficha, o desenho é o da fria. */
+export const montarCaldeiraColossal: MontarMovel = (c, cena) => montarVersao(c, cena, c.apagada === true ? 'fria' : 'acesa')
 /** A fria: a grade erguida, a cinza derramada, o braço da válvula caído e os ponteiros no zero. */
 export const montarCaldeiraFria: MontarMovel = (c, cena) => montarVersao(c, cena, 'fria')
 /** A rachada: a fenda do pescoço à borda, o remendo e a borra roxa até o chão. */

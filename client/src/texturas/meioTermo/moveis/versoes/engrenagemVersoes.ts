@@ -6,9 +6,13 @@
  * Desenhadas no arquivo do tipo, para o pé, o mancal e a roda serem os mesmos nas três.
  */
 import type { VersoesDesenhadas } from '.'
-import { montarEngrenagemComCatraca, montarEngrenagemPar } from '../engrenagem'
+import { montarEngrenagemComCatraca, montarEngrenagemGigante, montarEngrenagemGrande, montarEngrenagemPar, montarEngrenagemPequena, montarEngrenagemQuebrada } from '../engrenagem'
 
 export const versoesDoEngrenagem: VersoesDesenhadas = {
   par: montarEngrenagemPar,
   catraca: montarEngrenagemComCatraca,
+  pequena: montarEngrenagemPequena,
+  grande: montarEngrenagemGrande,
+  gigante: montarEngrenagemGigante,
+  quebrada: montarEngrenagemQuebrada,
 }

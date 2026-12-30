@@ -3,9 +3,11 @@
  * apagada. Cada uma tem a sua construção, e não só outra cor.
  */
 import { montarChamineApagada, montarChamineDeTijolo } from '../chamineIndustrial'
+import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
 import type { VersoesDesenhadas } from '.'
 
 export const versoesDaChamineIndustrial: VersoesDesenhadas = {
   tijolo: montarChamineDeTijolo,
   apagada: montarChamineApagada,
+  ...soOsDesenhos(VERSOES_NOVAS_DE_ANTES.chamineIndustrial),
 }

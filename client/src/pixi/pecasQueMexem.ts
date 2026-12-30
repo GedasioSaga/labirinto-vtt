@@ -1,10 +1,14 @@
 import { Container, Graphics, GraphicsContext } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
-import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, pivoNoObjeto, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { anguloDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
+import { fachoDoObjeto } from '../lib/luzDoFogo'
+import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
+import { faseDoId } from '../lib/ritmoDaLuz'
 import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
@@ -41,12 +45,16 @@ import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
  * A ANTENA GIRATÓRIA (29/12/2026) é a peça com CHAVE E VELOCIDADE na ficha (`luminosos.ts`, o corre `peca`): o relógio dela é o tempo que ela
  * já andou, e não a hora. Desligada, para onde está; mudar a velocidade vale dali em diante, sem pulo. As outras seguem na hora de sempre.
  *
+ * AS MÁQUINAS (29/12/2026, `lib/mobilia/efeitosDaPeca.ts`): o giro tem velocidade e sentido, e o vapor, chave e força. O vapor segue sempre a
+ * hora: com a roda ao contrário ele não desce. Desligada, a peça não pede quadro. A peça que anda em linha reta (`vaiEVem`) e a haste do
+ * motor (`biela`) levam o pivô junto, e a sombra anda igual. A cabeça do holofote gira pela conta do facho dele, e não pelo tempo andado.
+ *
  * As peças de um objeto andam no mesmo relógio (`atrasoMs`, um só por objeto): as rodas do Par engrenam e os
  * ponteiros do mostrador guardam a razão de 12 para 1. Dois objetos, cada um no seu atraso, não mexem juntos.
  */
 
 /** O que o nó lê do objeto: o lugar, a vista e o que a imagem da peça precisa (o tamanho, os materiais, a versão). */
-export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste' | 'luminoso'> & MovelParaImagem
+export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste' | 'luminoso' | 'efeitos'> & MovelParaImagem
 
 export interface TelaDasPecas {
   cameraScale: number
@@ -141,8 +149,10 @@ export interface TempoDaPeca {
   ateMs: number | null
 }
 
-/** Quantas vezes a velocidade de fábrica a peça anda agora (0 = desligada); `null` = o tipo não tem chave: segue na hora de sempre. */
-export function vezesDaPeca(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'luminoso'>): number | null {
+/** Quantas vezes a velocidade de fábrica a peça anda agora (0 = desligada, negativa ao contrário); `null` = o tipo não tem chave: segue na hora de sempre. */
+export function vezesDaPeca(prop: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'luminoso' | 'efeitos'>): number | null {
+  const doGiro = vezesDoGiro(prop)
+  if (doGiro !== null) return doGiro
   if (lampadasDoTipo(prop.mobilia, prop.mobiliaVersao)?.corre !== 'peca') return null
   const { forca, ligado } = luminosoEmVigor(prop)
   return ligado ? forca / FORCA_DAS_LUZES.padrao : 0
@@ -184,6 +194,14 @@ interface Camada {
 }
 
 interface PecaNoPalco extends Camada {
+  /** Quanto ela aparece pela chave da ficha (os arcos da coluna); 1 = como nasce. */
+  aparece: number
+  readonly efeito: 'faisca' | undefined
+  /** O pivô dela e o da sombra em repouso: a peça que anda soma o passo dela aos dois. */
+  base: { x: number; y: number }
+  baseDaSombra: { x: number; y: number }
+  /** Quanto vale 1 na régua da animação, em px de mundo. */
+  regua: { x: number; y: number }
   readonly animacao: AnimacaoDoMovel
   readonly sentido: 1 | -1
   readonly escala: EscalaDoPivo
@@ -206,6 +224,9 @@ interface VaporNoNo {
   subida: number
   /** A pegada em que a subida foi medida: outra pegada, outra conta. */
   subidaEm: string
+  readonly efeito: 'vapor' | 'fumaca' | undefined
+  /** A força da ficha em partes da de fábrica: 0 = desligado. */
+  parte: number
 }
 
 export interface MovelQueMexeNoPalco {
@@ -220,6 +241,10 @@ export interface MovelQueMexeNoPalco {
   atrasoMs: number
   /** Quanto anda a peça que tem chave na ficha (`null` = não tem), e o tempo que ela já andou. */
   vezes: number | null
+  /** A velocidade em que ela veio até agora: a mudança da ficha só vale do instante em que chega. */
+  vezesAteAqui: number | null
+  /** O facho do holofote: a cabeça gira pela conta dele. */
+  facho: FachoQueGira | undefined
   readonly tempo: TempoDaPeca
   prop: PropQueMexe
   tela: TelaDasPecas
@@ -233,12 +258,19 @@ export function criarMovelQueMexe(prop: PropQueMexe, tela: TelaDasPecas, fase: n
   const plano = new Container()
   plano.label = 'plano'
   no.addChild(plano)
-  return { no, plano, pecas: [], vapor: null, montado: '', fase, atrasoMs: 0, vezes: null, tempo: { andadoMs: 0, ateMs: null }, prop, tela }
+  return { no, plano, pecas: [], vapor: null, montado: '', fase, atrasoMs: 0, vezes: null, vezesAteAqui: null, facho: undefined, tempo: { andadoMs: 0, ateMs: null }, prop, tela }
 }
 
 /** Tem algo que pede quadro (uma peça ou o vapor)? */
 export function mexeAlgo(movel: MovelQueMexeNoPalco): boolean {
   return movel.pecas.length > 0 || movel.vapor !== null
+}
+
+/** Tem algo andando agora? A peça desligada na ficha fica à vista, parada, e não segura o relógio. */
+export function andaAlgo(movel: MovelQueMexeNoPalco): boolean {
+  const { pecas, vapor, vezes } = movel
+  if (vapor !== null && vapor.parte > 0) return true
+  return pecas.some(({ efeito, aparece }) => (efeito === undefined ? vezes !== 0 : aparece > 0))
 }
 
 function desmontar(movel: MovelQueMexeNoPalco): void {
@@ -262,6 +294,7 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
   if (prop.mobilia === undefined) return
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
   movel.vezes = vezesDaPeca(prop)
+  movel.facho = fachoDoObjeto(prop)
   // Na 3/4 as peças ficam paradas na imagem inteira: o nó só tem o vapor (`podeMexer`).
   const tresQuartos = tresQuartosAtivo(prop, movel.tela.vistaDosMoveis)
   const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}`
@@ -285,7 +318,7 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
     for (const peca of mexe?.pecas ?? []) {
       // A sombra antes da peça: a de cima escurece a de baixo, como na imagem inteira.
       const sombra = camada('sombra', movel.plano)
-      movel.pecas.push({ ...camada('peca', movel.plano), animacao: peca.animacao, sentido: peca.sentido, escala: peca.escala, sombra, desvio: null, desvioEm: '' })
+      movel.pecas.push({ ...camada('peca', movel.plano), animacao: peca.animacao, sentido: peca.sentido, escala: peca.escala, efeito: peca.efeito, aparece: 1, base: { x: 0, y: 0 }, baseDaSombra: { x: 0, y: 0 }, regua: { x: 1, y: 1 }, sombra, desvio: null, desvioEm: '' })
     }
     const vapor = modulo.vaporDoMovel(prop.mobilia, versao)
     if (vapor !== null) {
@@ -300,11 +333,13 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
       })
       no.addChild(...nuvens)
       movel.no.addChild(no)
-      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor(), subida: 0, subidaEm: '' }
+      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor(), subida: 0, subidaEm: '', efeito: vapor.efeito, parte: 1 }
     }
     const periodos = [...movel.pecas.map((p) => p.animacao.periodoMs), ...(movel.vapor === null ? [] : [movel.vapor.animacao.periodoMs])]
     movel.atrasoMs = movel.fase * Math.max(0, ...periodos)
   }
+  if (movel.vapor !== null) movel.vapor.parte = movel.vapor.efeito === undefined ? 1 : parteDoEfeito(prop, movel.vapor.efeito)
+  for (const peca of movel.pecas) if (peca.efeito !== undefined) peca.aparece = parteDoEfeito(prop, peca.efeito)
   // Na 3/4 a boca sobe pela altura em que o desenho a pinta (medida uma vez por pegada).
   if (movel.vapor !== null && tresQuartos) {
     const em = `${prop.width}x${prop.height}`
@@ -324,6 +359,8 @@ function posicionar(movel: MovelQueMexeNoPalco): void {
   movel.plano.rotation = rotationToRadians(prop.rotation)
   for (const peca of movel.pecas) {
     const pv = pivoNoObjeto(peca.animacao, peca.escala, prop.width, prop.height)
+    peca.base = pv
+    peca.regua = reguaDoPivo(peca.escala, prop.width, prop.height)
     peca.pivo.position.set(pv.x, pv.y)
     peca.corpo.position.set(-pv.x, -pv.y)
     posicionarSombra(peca, pv)
@@ -347,7 +384,8 @@ function posicionarSombra(peca: PecaNoPalco, pv: { x: number; y: number }): void
   const sin = Math.sin(giro)
   const dx = d.x * cos - d.y * sin
   const dy = d.x * sin + d.y * cos
-  peca.sombra.pivo.position.set(pv.x + dx, pv.y + dy)
+  peca.baseDaSombra = { x: pv.x + dx, y: pv.y + dy }
+  peca.sombra.pivo.position.copyFrom(peca.baseDaSombra)
   peca.sombra.corpo.position.set(-pv.x - dx, -pv.y - dy)
   peca.sombra.corpo.rotation = giro
 }
@@ -418,28 +456,40 @@ function colar(movel: MovelQueMexeNoPalco, camada: Camada, parte: `peca:${number
 /** Só números: o giro de cada pivô, o alpha das peças que piscam e as nuvens do vapor, no instante `tempoMs`. */
 export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, parada: boolean): void {
   // Parada (o "menos movimento"), a peça vai para o repouso, e o tempo dela não anda.
-  const t = movel.atrasoMs + (movel.vezes === null || parada ? tempoMs : andarAPeca(movel.tempo, tempoMs, movel.vezes))
+  const hora = movel.atrasoMs + tempoMs
+  // Até aqui ela veio na velocidade de antes: ligar, desligar e mudar a barra valem do lugar em que ela está.
+  const t = movel.vezes === null || parada ? hora : movel.atrasoMs + andarAPeca(movel.tempo, tempoMs, movel.vezesAteAqui ?? movel.vezes)
+  movel.vezesAteAqui = movel.vezes
   for (const peca of movel.pecas) {
     // A sombra anda junto: o mesmo giro (em volta do pivô dela) e o mesmo aceso.
     if (peca.animacao.animador === 'piscar') {
-      const alpha = alphaDaPeca(peca.animacao, t, parada)
+      const alpha = alphaDaPeca(peca.animacao, t, parada) * Math.min(1, peca.aparece)
       peca.desenho.alpha = alpha
       peca.sombra.desenho.alpha = alpha
-    } else {
-      const giro = giroDaPeca(peca.animacao, peca.sentido, t, parada)
+    } else if (peca.animacao.animador === 'girar' && movel.facho?.rumo !== undefined) {
+      const giro = anguloDoFacho(parada ? null : tempoMs, movel.facho, faseDoId(movel.prop.id)) - movel.facho.rumo
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
+    } else {
+      const { giro, dx, dy } = lugarDaPeca(peca.animacao, peca.sentido, t, parada)
+      peca.pivo.rotation = giro
+      peca.sombra.pivo.rotation = giro
+      if (peca.animacao.animador !== 'vaiEVem' && peca.animacao.animador !== 'biela') continue
+      // A biela conta tudo pela largura: o pino dá a volta em círculo, e não em oval.
+      const [andouX, andouY] = [dx * peca.regua.x, dy * (peca.animacao.animador === 'biela' ? peca.regua.x : peca.regua.y)]
+      peca.pivo.position.set(peca.base.x + andouX, peca.base.y + andouY)
+      peca.sombra.pivo.position.set(peca.baseDaSombra.x + andouX, peca.baseDaSombra.y + andouY)
     }
   }
   const vapor = movel.vapor
   if (vapor === null) return
   const menor = Math.min(movel.prop.width, movel.prop.height)
-  escreverPoseDoVapor(vapor.animacao, t, menor, parada, vapor.pose)
+  escreverPoseDoVapor(vapor.animacao, hora, menor, parada, vapor.pose)
   for (let i = 0; i < vapor.nuvens.length; i += 1) {
     const p = vapor.pose[i]
     const g = vapor.nuvens[i]
     g.position.set(p.x, p.y)
     g.scale.set(p.diametro / (2 * RAIO_DA_NUVEM))
-    g.alpha = p.alpha
+    g.alpha = Math.min(1, p.alpha * vapor.parte)
   }
 }

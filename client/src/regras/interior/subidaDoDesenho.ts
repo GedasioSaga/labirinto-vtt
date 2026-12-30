@@ -156,6 +156,14 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   'colunaDeCaverna/partida': [7, 12, 0, 0], cristaisQueBrilham: [21, 20, 9, 24], cogumeloGigante: [34, 31, 24, 28], 'cogumeloGigante/cortado': [0, 5, 4, 6],
   cogumelosQueBrilham: [8, 4, 0, 7], arcoNatural: [40, 45, 39, 42], 'arcoNatural/partido': [36, 46, 37, 32], portaoDeRocha: [34, 35, 33, 35],
   mochilaDeCouro: [12, 12, 7, 12], 'mochilaDeCouro/aberta': [9, 11, 7, 11], 'mochilaDeCouro/pequena': [0, 4, 7, 0], 'mochilaDeCouro/revirada': [9, 10, 0, 6],
+  // A casa de máquinas, os canos e as engrenagens (29/12/2026, o céu steampunk).
+  caldeiraDeFornalha: [35, 41, 34, 59], motorAVapor: [31, 7, 6, 27], turbinaAVapor: 19, geradorDeCobre: 15, compressorDeAr: 27, prensaAVapor: 43,
+  pistoesEmFila: [30, 29, 11, 29], tanqueDeVapor: 37, 'tanqueDeVapor/emPe': [54, 53, 66, 53], torreDeResfriamento: [44, 60, 38, 66],
+  'torreDeResfriamento/quebrada': [44, 60, 50, 66], condensador: 26, mesaDeComando: 38, telegrafoDeOrdens: 51, bobinaDeCobre: 28, paraRaios: 59,
+  'paraRaios/torto': [23, 0, 0, 25], holofoteGiratorio: 28, 'holofoteGiratorio/quebrado': 32, guindasteDeCorrente: [19, 46, 18, 40],
+  'guindasteDeCorrente/quebrado': [3, 21, 2, 0], bancadaDeInventor: 39, elevadorDeGrade: [38, 54, 38, 54], 'elevadorDeGrade/caido': 43, canoGrosso: 30,
+  'canoGrosso/comValvula': 34, 'canoGrosso/comRegistro': 35, 'canoGrosso/juntaVazando': 34, 'respiroBlindado/soltandoVapor': 10, 'bombaDePistao/vazando': [53, 72, 60, 59], 'chamineIndustrial/deLatao': 78, 'cano/cruz': 18,
+  'cano/comRegistro': [7, 18, 18, 18], 'cano/juntaVazando': [8, 18, 8, 18], 'engrenagem/pequena': 7, 'engrenagem/grande': 5, 'engrenagem/gigante': 7,
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 

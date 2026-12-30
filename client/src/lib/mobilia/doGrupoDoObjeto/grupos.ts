@@ -63,6 +63,9 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'mina', titulo: 'Mina' },
   { id: 'caverna', titulo: 'Caverna e gruta' },
   { id: 'fabricaEUsina', titulo: 'Fábrica e usina' },
+  // Entraram em 29/12/2026 (pedido do dono, o céu steampunk). As peças de vapor de antes aparecem também aqui (`TAMBEM_NO_GRUPO`).
+  { id: 'maquinasAVapor', titulo: 'Máquinas a vapor' },
+  { id: 'canosEEngrenagens', titulo: 'Canos e engrenagens' },
   { id: 'fazenda', titulo: 'Fazenda' },
   { id: 'portoENavio', titulo: 'Porto e navio' },
   // Aventura.

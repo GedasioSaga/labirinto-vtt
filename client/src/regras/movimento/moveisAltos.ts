@@ -53,6 +53,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'capelaDeExaustao', 'estanteDeReagentes', 'geladeiraDeAmostras', 'armarioDeInflamaveis', 'andaime', 'tapume', 'banheiroQuimico',
   // A sala de rádio (29/12/2026).
   'radarDeParede', 'estanteDeRolos', 'cornetaDeSom', 'antenaGiratoria',
+  // As máquinas a vapor (29/12/2026).
+  'caldeiraDeFornalha', 'prensaAVapor', 'guindasteDeCorrente', 'elevadorDeGrade', 'paraRaios',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -65,8 +67,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'dinamoGigante', 'ventiladorGigante', 'cupulaBlindada', 'canhaoColossal',
   // A transmissão (29/12/2026).
   'torreDeHastes', 'feixeDeCabos',
-  // A caverna (29/12/2026).
-  'colunaDeCaverna',
+  // A caverna e a casa de máquinas (29/12/2026).
+  'colunaDeCaverna', 'torreDeResfriamento',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

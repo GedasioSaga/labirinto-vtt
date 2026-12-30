@@ -10,6 +10,7 @@ import { chaveDoMovel, NIVEL_MAXIMO, textoDaChave, type ChaveDoMovel, type Movel
 import { chaveDaPlanta, chaveDesenhada, ehPlanta, textoDaChaveDesenhada, type ChaveDaPlanta, type ChaveDesenhada } from './moveis/chaveDesenhada'
 import { chaveDoMovelDeImagem } from './moveis/chaveDeImagem'
 import { ehMovelDeImagem } from '../lib/mobilia/moveisDeImagem'
+import { temEfeitos } from '../lib/mobilia/efeitosDaPeca'
 
 // A CHAVE DA IMAGEM (Fase 3, 11/12/2026) mora em `moveis/chaveDoMovel.ts` e a do Desenhado em
 // `moveis/chaveDesenhada.ts`; o raster reexporta o que era público daqui.
@@ -396,13 +397,18 @@ function niveisVizinhos(nivel: number): number[] {
 
 /**
  * As imagens que servem no lugar da pedida enquanto ela pinta: a de outro nível e, sem nenhuma, a mesma peça com (ou
- * sem) a sombra no chão. Ligar as sombras da cena troca a chave de todas as peças de uma vez.
+ * sem) a sombra no chão. Ligar as sombras da cena troca a chave de todas as peças de uma vez. Na máquina, também a acesa no lugar da
+ * apagada: ligar ou desligar o fogo na ficha não a troca pela mancha.
  */
 function chavesParecidas(chave: ChaveDoMovel): ChaveDoMovel[] {
   const { semChao, ...comChao } = chave
   const outroChao: ChaveDoMovel = semChao === true ? comChao : { ...chave, semChao: true }
   const vizinhos = niveisVizinhos(chave.nivel)
-  return [...vizinhos.map((nivel) => ({ ...chave, nivel })), outroChao, ...vizinhos.map((nivel) => ({ ...outroChao, nivel }))]
+  const daMesma = [...vizinhos.map((nivel) => ({ ...chave, nivel })), outroChao, ...vizinhos.map((nivel) => ({ ...outroChao, nivel }))]
+  if (!temEfeitos(chave.desenho.tipo)) return daMesma
+  const { apagada, ...acesa } = chave.desenho
+  const outraLuz: ChaveDoMovel = { ...chave, desenho: apagada === true ? acesa : { ...acesa, apagada: true } }
+  return [...daMesma, outraLuz, ...vizinhos.map((nivel) => ({ ...outraLuz, nivel }))]
 }
 
 export class RasterDosMoveis {
