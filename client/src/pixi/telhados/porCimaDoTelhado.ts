@@ -1,6 +1,8 @@
 /** O que o telhado de forma tem por cima da textura: a fumaça e o cata-vento (`vivosDoTelhado.ts`) e as janelas da noite (`janelasAcesas.ts`). */
 import type { Container } from 'pixi.js'
-import type { Light, RegionPoint } from '../../types/map'
+import type { RegionPoint } from '../../types/map'
+import { LIMITES_DO_TELHADO } from '../../types/mapa/telhados'
+import type { JanelasNoMapa } from '../luz/clarosDosTelhados'
 import { janelasDoTelhado, type JanelasDeUm } from './janelasAcesas'
 import { enfeitesNoLugar, type FormaPedida } from './telhadoDeForma'
 import { criarVivosDosTelhados, type RelogioDosVivos } from './vivosDoTelhado'
@@ -25,10 +27,11 @@ export interface PorCimaDoTelhado {
   /** 0 = janelas apagadas (dia), 1 = noite. */
   acender: (nivel: number) => void
   /**
-   * As luzes das janelas: a MESMA lista enquanto nada muda (o mapa de luz compara por referência). `menosNestas`: os nós em que
-   * o telhado tem um buraco (o espiado, o de quem está dentro). A máscara deles tapa o telhado, mas não a luz.
+   * As luzes das janelas e os telhados delas: o MESMO objeto enquanto nada muda (o mapa de luz compara por referência).
+   * `menosNestas`: os nós em que o telhado tem um buraco (o espiado, o de quem está dentro). A máscara deles tapa o telhado,
+   * mas não a luz.
    */
-  luzes: (telhados: Iterable<TelhadoPorBaixo>, menosNestas: readonly Container[]) => readonly Light[]
+  luzes: (telhados: Iterable<TelhadoPorBaixo>, menosNestas: readonly Container[]) => JanelasNoMapa
   /** A imagem exportada sai sem a hora da sessão: as janelas apagam, como a tinta da noite, e a fumaça some. */
   naImagem: (sim: boolean) => void
   destruir: () => void
@@ -42,20 +45,22 @@ function aVistaInteiro(camada: Container, menosNestas: readonly Container[]): bo
 
 export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): PorCimaDoTelhado {
   const vivos = relogio === undefined ? null : criarVivosDosTelhados(relogio)
-  const janelas = new Map<string, JanelasDeUm>()
+  /** As janelas de cada telhado; `noMapa` = o que elas dão ao mapa de luz na força cheia, no lugar da sala. */
+  const janelas = new Map<string, JanelasDeUm & { noMapa: JanelasNoMapa }>()
   let nivel = 0
   let exportando = false
-  let dadas: { de: readonly (readonly Light[])[]; nivel: number; luzes: readonly Light[] } = { de: [], nivel: 0, luzes: [] }
+  let dadas: { de: readonly JanelasNoMapa[]; nivel: number; todas: JanelasNoMapa } = { de: [], nivel: 0, todas: { luzes: [], telhados: [] } }
 
-  // No prédio o telhado pousa no alto da fachada: a luz sobe com a camada dele. A lista erguida é guardada pela de baixo.
-  const erguidas = new WeakMap<readonly Light[], { x: number; y: number; luzes: readonly Light[] }>()
-  function naAltura(luzes: readonly Light[], { x, y }: Container): readonly Light[] {
-    if (x === 0 && y === 0) return luzes
-    const antes = erguidas.get(luzes)
-    if (antes !== undefined && antes.x === x && antes.y === y) return antes.luzes
-    const novas = luzes.map((l) => ({ ...l, x: l.x + x, y: l.y + y }))
-    erguidas.set(luzes, { x, y, luzes: novas })
-    return novas
+  // No prédio o telhado pousa no alto da fachada: a luz sobe com a camada dele. O que subiu é guardado pelo de baixo.
+  const erguidas = new WeakMap<JanelasNoMapa, { x: number; y: number; noAlto: JanelasNoMapa }>()
+  function naAltura(noMapa: JanelasNoMapa, { x, y }: Container): JanelasNoMapa {
+    if (x === 0 && y === 0) return noMapa
+    const antes = erguidas.get(noMapa)
+    if (antes !== undefined && antes.x === x && antes.y === y) return antes.noAlto
+    const subir = <P extends RegionPoint>(p: P): P => ({ ...p, x: p.x + x, y: p.y + y })
+    const noAlto: JanelasNoMapa = { luzes: noMapa.luzes.map(subir), telhados: noMapa.telhados.map((t) => ({ ...t, pontos: t.pontos.map(subir) })) }
+    erguidas.set(noMapa, { x, y, noAlto })
+    return noAlto
   }
 
   function mostrar({ no }: JanelasDeUm): void {
@@ -80,7 +85,8 @@ export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): Por
       const { telhado } = t.forma.escolha
       const j = janelasDoTelhado(t.id, lugar.enfeites, lugar.vidros, telhado.lucarnasApagadas === true, t.forma.grade)
       if (j !== null) {
-        janelas.set(t.id, j)
+        const beiral = telhado.beiral ?? LIMITES_DO_TELHADO.beiral.fabrica
+        janelas.set(t.id, { ...j, noMapa: { luzes: j.luzes, telhados: [{ pontos: t.points, beiral }] } })
         t.topo.addChild(j.no)
         mostrar(j)
       }
@@ -93,16 +99,17 @@ export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): Por
       for (const j of janelas.values()) mostrar(j)
     },
     luzes(telhados, menosNestas) {
-      const de: (readonly Light[])[] = []
+      const de: JanelasNoMapa[] = []
       if (nivel > 0 && janelas.size > 0)
         for (const t of telhados) {
           const j = janelas.get(t.id)
           // O lembrado, o que está sumindo e o que tem buraco não dão luz: ela contaria mais do que a pessoa vê.
-          if (j !== undefined && t.progresso === 1 && !t.saindo && t.tom?.para !== 1 && aVistaInteiro(t.camada, menosNestas)) de.push(naAltura(j.luzes, t.camada))
+          if (j !== undefined && t.progresso === 1 && !t.saindo && t.tom?.para !== 1 && aVistaInteiro(t.camada, menosNestas)) de.push(naAltura(j.noMapa, t.camada))
         }
-      if (dadas.nivel === nivel && dadas.de.length === de.length && de.every((l, i) => l === dadas.de[i])) return dadas.luzes
-      dadas = { de, nivel, luzes: de.flatMap((l) => l.map((luz) => ({ ...luz, intensity: luz.intensity * nivel }))) }
-      return dadas.luzes
+      if (dadas.nivel === nivel && dadas.de.length === de.length && de.every((d, i) => d === dadas.de[i])) return dadas.todas
+      const luzes = de.flatMap((d) => d.luzes.map((luz) => ({ ...luz, intensity: luz.intensity * nivel })))
+      dadas = { de, nivel, todas: { luzes, telhados: de.flatMap((d) => d.telhados) } }
+      return dadas.todas
     },
     naImagem(sim) {
       exportando = sim

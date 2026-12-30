@@ -411,8 +411,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
         const todas = [...doPiso.lights, ...dosItens]
         const daCamada = comoJogador ? todas.filter((l) => camadas.jogadorVeItem('luz', l)) : visibleLights(todas, doPiso)
         // `hidden` não vai ao jogador (`fogFilter.ts`); `acesaEm` decide se acende no período (L3).
-        return [...daCamada.filter((l) => l.hidden !== true && luzAcesaNoPeriodo(l, cena, sessao)), ...luzesDaLava(aguasDoPiso, map, pisoAtivo), ...janelas]
+        return [...daCamada.filter((l) => l.hidden !== true && luzAcesaNoPeriodo(l, cena, sessao)), ...luzesDaLava(aguasDoPiso, map, pisoAtivo)]
       },
+      janelas,
       // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
       obstaculos: () => ctx.lightOccludersOf(doPiso),
       mapa: { largura: map.width * map.grid, altura: map.height * map.grid },

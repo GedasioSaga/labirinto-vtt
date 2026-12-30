@@ -117,7 +117,7 @@ describe('a forma do telhado no renderer', () => {
       { id: 'dentro', telhado, camada: deDentro },
     ])
     m.renderer.acenderJanelas(1)
-    expect(m.renderer.luzesDasJanelas(espiados, deDentro).map((luz) => luz.id)).toEqual(['janela:fora:0', 'janela:fora:1'])
+    expect(m.renderer.luzesDasJanelas(espiados, deDentro).luzes.map((luz) => luz.id)).toEqual(['janela:fora:0', 'janela:fora:1'])
   })
 
   it('a neve fica embaixo do que se mexe e do que acende, e a imagem exportada sai com as janelas apagadas', () => {

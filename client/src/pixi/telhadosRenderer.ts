@@ -1,5 +1,5 @@
 import { CanvasSource, Container, Graphics, Sprite, Texture, type FillGradient, type Ticker } from 'pixi.js'
-import type { Light, Region, RegionPoint } from '../types/map'
+import type { Region, RegionPoint } from '../types/map'
 import type { TelhadoDaSala } from '../types/mapa/telhados'
 import { AJUSTE_DO_CHAO_MOLHADO, type ClimaDosTelhados } from '../lib/chaoMolhado'
 import { CURVAS } from '../cenario/revelacao/tempo'
@@ -15,6 +15,7 @@ import { brilhoDoTelhado, neveDoTelhado, tintaMolhada } from './telhados/climaDo
 import { criarPorCimaDoTelhado, type PorCimaDoTelhado } from './telhados/porCimaDoTelhado'
 import { chaveDaForma, comecarAForma, formaPedida, mesmasOpcoes, tamanhoDaSombra, type FormaPedida } from './telhados/telhadoDeForma'
 import type { RelogioDosVivos } from './telhados/vivosDoTelhado'
+import type { JanelasNoMapa } from './luz/clarosDosTelhados'
 
 /*
  * TELHADOS DESENHADOS (pedido de 19/10/2026, protótipo aprovado em
@@ -193,8 +194,8 @@ export interface TelhadosRenderer {
   tintaDe: (id: string) => number
   /** AS JANELAS DO TELHADO (`telhados/porCimaDoTelhado.ts`): 0 = apagadas (dia), 1 = noite. */
   acenderJanelas: PorCimaDoTelhado['acender']
-  /** As luzes delas para o mapa de luz: a MESMA lista enquanto nada muda. O telhado lembrado, sumindo ou dentro destes nós (o espiado, o de dentro) não dá luz. */
-  luzesDasJanelas: (...menosNestas: readonly Container[]) => readonly Light[]
+  /** As luzes delas para o mapa de luz: o MESMO objeto enquanto nada muda. O telhado lembrado, sumindo ou dentro destes nós (o espiado, o de dentro) não dá luz. */
+  luzesDasJanelas: (...menosNestas: readonly Container[]) => JanelasNoMapa
   /** Na imagem exportada a fumaça das chaminés sai e as janelas apagam: a tinta da noite também não vai nela. */
   naImagem: PorCimaDoTelhado['naImagem']
   /** O clima de agora (a imagem exportada sai com os telhados secos e o palco volta a ele). */

@@ -64,6 +64,7 @@ function vidrosAcesos({ pecas }: EnfeitesNoTelhado, serra: readonly FaixaDeVidro
 
 export interface JanelasDeUm {
   readonly no: Graphics
+  /** Na força cheia; a hora as enfraquece. */
   readonly luzes: readonly Light[]
 }
 

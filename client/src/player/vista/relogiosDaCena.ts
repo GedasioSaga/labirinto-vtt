@@ -406,7 +406,8 @@ export function ligarRelogiosDaCena(
       escuro,
       revisao: scene.revisaoDoMapaDeLuz.de([...pecasDaLuz(m), janelas]),
       // A da lava sai só da lava que ela recebeu.
-      luzes: () => [...visibleLights(m.lights, m.hiddenLayers), ...luzesDaLava(m.aguas, m, 0), ...janelas],
+      luzes: () => [...visibleLights(m.lights, m.hiddenLayers), ...luzesDaLava(m.aguas, m, 0)],
+      janelas,
       deOnde: (peca) => foraDaRocha(peca, m, 0),
       obstaculos: () => obstaculosDasLuzes(scene, m),
       mapa: { largura: m.width * m.grid, altura: m.height * m.grid },
