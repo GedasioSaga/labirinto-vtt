@@ -10,6 +10,7 @@ import type { PecaDoQuintal } from './blocoDoQuintal'
 import { BARRADO, CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { cantosDaCasa } from './modelos'
 import { copaDoTamanho, moitaDaSorte } from './copas'
+import { arvoreDoImperio } from './imperio/vidaDoImperio'
 import { arvoreDoSul } from './vidaBranca'
 import { campoDaCena } from './mar/campoDaCena'
 import { anotacaoDaIlha, terrasDoMar } from './mar/ilhas/terras'
@@ -214,7 +215,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         const raio = mistura(1, 2.5, t * t)
         const cabido = [raio, 1.5, 1].find((r) => r <= raio && livreDoBarrado(x, y, r) && cabeCirculo(x, y, r))
         if (cabido !== undefined) {
-          pecas.push((cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, cabido)) ?? copaDoTamanho(x, y, cabido, sorte(95, i, j)))
+          pecas.push((cena.imperio !== undefined ? arvoreDoImperio(cena.imperio.estilo, x, y, cabido, sorte(95, i, j)) : cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, cabido)) ?? copaDoTamanho(x, y, cabido, sorte(95, i, j)))
           varrerLinha(M, [[x, y], [x, y]], cabido * 0.75, riscar(M, RESERVADO))
         } else if (cabeCirculo(x, y, 0.55)) pecas.push(moitaDaSorte(x, y, sorte(96, i, j), sorte(97, i, j)))
       }

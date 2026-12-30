@@ -17,6 +17,7 @@ export function estiloParaJogador({ cidade }: Pick<MapData, 'cidade'>, dela: Pic
   const vento = cidade?.moinhos === undefined || !quintalVisto.some(temMoinho) ? undefined : cidade.moinhos.vento
   // Apagadas, o campo não vai: a mesa recebe o de sempre.
   const luz = !conhece || cidade?.luzes === 0 ? undefined : cidade?.luzes
-  if (tintas === undefined && vento === undefined && luz === undefined) return { estiloDasCasas: undefined }
-  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }) } }
+  const imperio = cidade?.imperio === undefined || !conhece ? undefined : { estilo: cidade.imperio.estilo, riqueza: cidade.imperio.riqueza }
+  if (tintas === undefined && vento === undefined && luz === undefined && imperio === undefined) return { estiloDasCasas: undefined }
+  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }), ...(imperio === undefined ? {} : { imperio }) } }
 }

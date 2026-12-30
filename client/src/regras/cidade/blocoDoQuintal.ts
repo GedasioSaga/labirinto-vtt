@@ -4,6 +4,7 @@
  */
 import type { BlocoDoQuintal } from '../../types/mapa/cidade'
 import { gravarBits } from '../gas'
+import { bytesDoPiso, lerPiso, type PisoNoQuintal } from './imperio/pecasEmBytes'
 
 /** De 8 para 16, o nome e as aspas de cada bloco custam menos da metade: 22 KB no arquivo de 3.000 casas. */
 export const LADO_DO_BLOCO = 16
@@ -22,6 +23,8 @@ export const PECAS_DO_QUINTAL = [
   'palmeira0', 'palmeira1', 'rochaDoMar0', 'rochaDoMar1', 'rochedo', 'pedraDaPraia',
   // A cidade branca e azul (`vidaBranca.ts`). O guarda-sol traz a cor da lona no nome; o moinho, o tamanho em `tam`.
   'moitaFlor0', 'moitaFlor1', 'moitaFlor2', 'copaManso0', 'copaManso1', 'copaOliva0', 'copaOliva1', 'sol0', 'sol1', 'farolete', 'campanario', 'moinho',
+  // A capital do império (`imperio/vidaDoImperio.ts`).
+  'pinheiro0', 'pinheiro1', 'pinheiro2', 'pinheiro3', 'guindaste', 'muroEmRuina0', 'muroEmRuina1',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
 export type BarcoDoPorto = 'navio' | 'navioDeDois' | 'pesqueiro' | 'veleiro' | 'cargueiro' | 'velaAberta' | 'balsa' | 'bote'
@@ -43,6 +46,8 @@ export type PecaDoQuintal =
   | { readonly tipo: 'anexo'; readonly x: number; readonly y: number; readonly giro: number; readonly frente: number; readonly fundo: number; readonly jeito: number }
   /** O arco de uma parede a outra, por cima do beco, e a escada que toma a largura dele. O `x, y` é o meio. */
   | { readonly tipo: 'arco' | 'escada'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly larga: number }
+  /** Um pedaço do chão de um monumento. */
+  | PisoNoQuintal
 
 const TIPO_PATIO = 200
 const TIPO_PUXADO = 201
@@ -52,6 +57,7 @@ const TIPO_ROCA = 204
 const TIPO_ANEXO = 205
 const TIPO_ARCO = 206
 const TIPO_ESCADA = 207
+const TIPO_PISO = 208
 /** Quantas plantas de roça o pintor tem (`TINTAS_DA_ROCA`, `texturas/cidade/pintor.ts`). */
 export const PLANTAS_DA_ROCA = 4
 const VOLTA = Math.PI * 2
@@ -79,6 +85,7 @@ function bytesDaPeca(p: PecaDoQuintal, x0: number, y0: number): number[] {
     case 'anexo': return [TIPO_ANEXO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), ...dois(p.jeito)]
     case 'arco':
     case 'escada': return [p.tipo === 'arco' ? TIPO_ARCO : TIPO_ESCADA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA), byte(p.larga * NA_MEDIDA)]
+    case 'piso': return [TIPO_PISO, ...lugar, ...bytesDoPiso(p)]
     case 'mureta': return [p.sebe ? TIPO_SEBE : TIPO_MURO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA)]
   }
 }
@@ -158,6 +165,14 @@ function ler(bloco: BlocoDoQuintal): PecaDoQuintal[] {
     if (tipo === TIPO_PATIO) {
       pecas.push({ tipo: 'patio', x, y, raio: b(i + 5) / NA_MEDIDA, jeito: b(i + 6) })
       i += 7
+      continue
+    }
+    if (tipo === TIPO_PISO) {
+      const de = i + 5
+      const lido = lerPiso((k) => b(de + k), cru.length - de, x, y)
+      if (lido === null) break
+      pecas.push(lido.piso)
+      i = de + lido.bytes
       continue
     }
     const giro = (((b(i + 5) << 8) | b(i + 6)) / 65536) * VOLTA

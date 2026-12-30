@@ -107,7 +107,7 @@ function lugares(semente: number, E: EscolhasCompletas, plano: PlanoDaCapital): 
       continue
     }
     const nota = (c: Quadra): number => {
-      const s = sorte(semente, 421, k, Math.round(c.centro[0]), Math.round(c.centro[1])) * 0.12
+      const s = sorte(semente, 421, k, Math.round(noPlano(plano, c.centro)[0]), Math.round(noPlano(plano, c.centro)[1])) * 0.12
       const naAvenida = c.naAvenida ? 0 : 3
       if (tipo === 'forum') return naAvenida + c.longe + s * 0.2 + (c.dentro ? 0 : 0.2)
       if (tipo === 'templo') return naAvenida + c.longe + (c.lado === doForum ? 0.6 : 0) + s * 0.2
@@ -140,6 +140,11 @@ function lugares(semente: number, E: EscolhasCompletas, plano: PlanoDaCapital): 
   return postos
 }
 
+/** O ponto como ele é na cidade sem terreno sobrando em volta. */
+function noPlano({ sobra: [ox, oy] }: Pick<PlanoDaCapital, 'sobra'>, [x, y]: Ponto): Ponto {
+  return [curto(x - ox), curto(y - oy)]
+}
+
 /** No maior mapa, apertada, a beira onde mora o povo começa antes. */
 const [LONGE_DO_POVO, LONGE_NA_APERTADA] = [0.72, 0.5]
 
@@ -167,8 +172,9 @@ function bairrosDaCapital<Q extends Quadra>(plano: PlanoComQuadras<Q>): BairroDa
       }
     }
   }
-  const [x, y] = plano.palacio.centro
-  return grupos.map(({ c, classe }) => ({ classe, contorno: plano.contornoDe(c), perto: comprimento(c.centro[0] - x, c.centro[1] - y) })).sort((a, b) => a.perto - b.perto).map(({ classe, contorno }) => ({ classe, contorno }))
+  const [x, y] = noPlano(plano, plano.palacio.centro)
+  const longeDoPalacio = ([cx, cy]: Ponto): number => comprimento(cx - x, cy - y)
+  return grupos.map(({ c, classe }) => ({ classe, contorno: plano.contornoDe(c), perto: longeDoPalacio(noPlano(plano, c.centro)) })).sort((a, b) => a.perto - b.perto).map(({ classe, contorno }) => ({ classe, contorno }))
 }
 
 /** Quanto a avenida e o portão saem do eixo do palácio, em quadrados (0 = alinhados). */

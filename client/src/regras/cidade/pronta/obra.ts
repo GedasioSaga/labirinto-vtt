@@ -19,7 +19,7 @@ import { porMais } from '../gestosDosMoinhos'
 import { enfeitesDoMar } from '../mar/escolhas'
 import { comAsObras } from '../mar/travessias'
 import { BAIRRO, N, X, Y } from '../modelos'
-import { aparenciaDe, capitalDe, comAsRuas } from '../noMapa'
+import { aparenciaDe, asObras, capitalDe, comAsRuas } from '../noMapa'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from '../portoes'
 import { vidaDaPraca } from '../praca'
 import { quintalDaCidade, quintalDoBairro } from '../quintal'
@@ -50,7 +50,7 @@ export interface LevaDaObra {
   /** O estilo das casas, o terreno em volta e, na última, os moinhos. */
   readonly aparencia: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'terreno'>
   /** Vai em toda leva, como `terras`. Vazia fora do império. */
-  readonly capital: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'>
+  readonly capital: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos' | 'obras'>
   readonly avisos?: readonly string[]
   readonly proximo: number
   readonly fim: boolean
@@ -234,6 +234,8 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
     return blocos
   }
 
+  /** O que está de pé nos monumentos: sai na primeira leva e se acerta na última, com os becos de todos os bairros no lugar. */
+  let dePe: Pick<CidadeDoMapa, 'obras'> | undefined
   const leva = (): LevaDaObra => {
     const [casasDeAntes, casasDeAgora, bairrosDeAntes] = [new Set(enviada.casas), new Set(cena.casas), new Set(enviada.bairros)]
     const viva = (p: FloorPiece): boolean => !sairam.has(p.id)
@@ -249,7 +251,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       blocos: blocosDaLeva(),
       ...(quintalInteiro ? { zona: JSON.stringify([estiloDeAntes, terrenoDeAntes]) === JSON.stringify([aparencia.estilo, aparencia.terreno]) ? zona : O_MAPA_TODO, muralhas: cena.muralhas ?? [] } : {}),
       aparencia: aparenciaDe(cena),
-      capital: capitalDe(cena),
+      capital: { ...capitalDe(cena), ...(dePe = quintalInteiro || dePe === undefined ? asObras(cena) : dePe) },
       ...(avisos.length === 0 ? {} : { avisos }),
       ...(portas === undefined ? {} : { portas }),
       proximo: cena.proximo,

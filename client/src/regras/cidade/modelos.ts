@@ -62,8 +62,6 @@ export function tintaDaCasa(paleta: PaletaDoBairro, cor: number): number {
   return Math.max(0, PALETAS.findIndex((p) => p.id === paleta)) * TONS + cor
 }
 
-export const TETO_DA_TINTA_DO_IMPERIO = TINTA_DO_IMPERIO + PALETAS_DO_IMPERIO.length * TONS
-
 export function telhaDaTinta(tinta: number): readonly [telha: TelhaDaCasa, cor: string] {
   if (tinta >= TINTA_DO_IMPERIO) return PALETAS_DO_IMPERIO[Math.floor((tinta - TINTA_DO_IMPERIO) / TONS)].tons[(tinta - TINTA_DO_IMPERIO) % TONS]
   return PALETAS[Math.floor(tinta / TONS)].tons[tinta % TONS]
@@ -112,7 +110,8 @@ export const lugarDaCasa = (casa: CasaLeve): LugarDaCasa => ({ x: casa[X], y: ca
 export const lugarDaPeca = ([tipo, x, y, giro, comprimento, largura]: PecaDoMuro): LugarDaCasa => ({ x, y, giro, modelo: 0, medida: [comprimento, largura], ...(tipo === TORRE ? { redonda: true } : {}) })
 
 /** O lugar do que a jogadora conhece: casa ou peça de muralha. */
-export const lugarDaVista = ({ c: [x, y, giro, modelo], m }: CasaVista): LugarDaCasa => (m === undefined ? { x, y, giro, modelo } : lugarDaPeca([m[0], x, y, giro, m[1], m[2]]))
+export const lugarDaVista = ({ c: [x, y, giro, modelo], m, o }: CasaVista): LugarDaCasa =>
+  (o !== undefined ? { x, y, giro, modelo, medida: [o[0][4], o[0][5]] } : m === undefined ? { x, y, giro, modelo } : lugarDaPeca([m[0], x, y, giro, m[1], m[2]]))
 
 export function cantosDoLugar({ x, y, giro, modelo, medida }: LugarDaCasa, folga = 0): Cantos {
   const [w, d] = medida ?? MODELOS[modelo]

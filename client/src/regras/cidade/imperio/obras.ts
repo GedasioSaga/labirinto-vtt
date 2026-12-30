@@ -36,8 +36,8 @@ interface Espaco { readonly x: number; readonly y: number; readonly w: number; r
 const seCobrem = (a: Espaco, b: Espaco): boolean => Math.hypot(a.x - b.x, a.y - b.y) < (Math.hypot(a.w, a.d) + Math.hypot(b.w, b.d)) / 2
 
 /** Que cores do estilo cada piso usa. */
-type NomeDaCorDoPiso = 'tom' | 'detalhe' | 'verde' | 'areia' | 'agua' | 'pedra' | 'chao' | 'flor' | 'flor2'
-const CORES_DO_PISO: Readonly<Record<TipoDePiso, readonly NomeDaCorDoPiso[]>> = {
+export type NomeDaCorDoPiso = 'tom' | 'detalhe' | 'verde' | 'areia' | 'agua' | 'pedra' | 'chao' | 'flor' | 'flor2'
+export const CORES_DO_PISO: Readonly<Record<TipoDePiso, readonly NomeDaCorDoPiso[]>> = {
   lajota: ['tom'], marmore: ['tom', 'detalhe'], mosaico: ['tom', 'detalhe'], grama: ['verde'], terra: [], areia: ['areia'], agua: ['agua', 'pedra'], lago: ['agua'],
   parterre: ['verde', 'chao', 'flor', 'flor2'], canteiro: ['verde', 'flor'], madeira: [],
 }

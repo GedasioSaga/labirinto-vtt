@@ -58,6 +58,8 @@ export interface PlanoComQuadras<Q extends Quadra> {
   readonly giro: number
   readonly largura: number
   readonly altura: number
+  /** Quanto a cidade andou para ficar no meio do terreno. As escolhas da semente descontam isto: num mapa maior ela é a mesma. */
+  readonly sobra: Ponto
   readonly ruas: readonly RuaDoPlano[]
   readonly muros: readonly MuroDoPlano[]
   readonly celulas: readonly Q[]
@@ -249,7 +251,7 @@ function plantaEmGrade(semente: number, E: EscolhasCompletas, porte: PorteEmGrad
   for (const s of [1, -1]) for (const [a, b] of semCortes(meiaQuadra, ultimaU, faixa ? [[deDentroU, deForaU]] : [])) por([s * a, fundoDaQuadra / 2], [s * b, fundoDaQuadra / 2], RUA)
   const diagonais: Reta[] = E.avenida === 'estrela' ? [1, -1].map((s): Reta => ({ a: [0, fundoDaQuadra], b: [s * ultimaU * 0.78, ultimaV], largura: DIAGONAL })) : []
 
-  const { para, largura, altura } = molde(caixa, giro, maior, terreno)
+  const { para, largura, altura, sobra } = molde(caixa, giro, maior, terreno)
   const rumo = (du: number, dv: number): Ponto => [du * Math.cos(giro) - dv * Math.sin(giro), du * Math.sin(giro) + dv * Math.cos(giro)]
 
   const [chao, nobre] = CHAO_DAS_RUAS[E.estilo]
@@ -298,7 +300,7 @@ function plantaEmGrade(semente: number, E: EscolhasCompletas, porte: PorteEmGrad
   const aqueduto = E.aqueduto && termas ? { v: termas.meio[1] } : null
   if (aqueduto && termas) for (const c of celulas) if (Math.abs(c.meio[1] - aqueduto.v) < (c.v1 - c.v0) / 2 && c !== termas && c.meio[0] * lado < termas.meio[0] * lado) c.passaAgua = true
   return {
-    tipo: 'grade', giro, celulas, juntar, contornoDe, largura, altura, ruas, muros, lado, termas,
+    tipo: 'grade', giro, celulas, juntar, contornoDe, largura, altura, sobra, ruas, muros, lado, termas,
     palacio: { centro: para([0, meioDoPalacio]), giro, ...tamanhoDoPalacio(porte) }, apertada: porte?.apertada === true,
     canal: canalEm === null ? null : [[para([caixa[0] - ALEM_DA_BORDA, canalEm]), para([caixa[2] + ALEM_DA_BORDA, canalEm])]],
     aqueduto: aqueduto && { de: ateABeira(para([-lado * muroU, aqueduto.v]), rumo(-lado, 0), largura, altura), rumo: rumo(lado, 0) },
@@ -371,14 +373,14 @@ function cruzaACaixa([ax, ay]: Ponto, [bx, by]: Ponto, [x0, y0, x1, y1]: Caixa):
 }
 
 /** Do eixo para o mapa: a caixa girada inteira cabe nele, menos os cantos que passariam de `maior`. */
-function molde([u0, v0, u1, v1]: Caixa, giro: number, maior: number, terreno: LadosDoTerreno | null): { largura: number; altura: number; para: (p: Ponto) => Ponto } {
+function molde([u0, v0, u1, v1]: Caixa, giro: number, maior: number, terreno: LadosDoTerreno | null): { largura: number; altura: number; sobra: Ponto; para: (p: Ponto) => Ponto } {
   const [co, si] = [Math.cos(giro), Math.sin(giro)]
   const [w, d] = [u1 - u0, v1 - v0]
   const largura = Math.min(maior, Math.ceil(Math.abs(co) * w + Math.abs(si) * d))
   const altura = Math.min(maior, Math.ceil(Math.abs(si) * w + Math.abs(co) * d))
   const [mu, mv] = [(u0 + u1) / 2, (v0 + v1) / 2]
   const { lados, sobra: [ox, oy] } = noTerreno([largura, altura], terreno)
-  return { largura: lados[0], altura: lados[1], para: ([u, v]) => [curto(largura / 2 + ox + (u - mu) * co - (v - mv) * si), curto(altura / 2 + oy + (u - mu) * si + (v - mv) * co)] }
+  return { largura: lados[0], altura: lados[1], sobra: [ox, oy], para: ([u, v]) => [curto(largura / 2 + ox + (u - mu) * co - (v - mv) * si), curto(altura / 2 + oy + (u - mu) * si + (v - mv) * co)] }
 }
 
 // ---- A cidade redonda.
@@ -419,7 +421,8 @@ function aneisDaRoda(semente: number, E: EscolhasCompletas, porte: PorteEmRoda |
 function plantaEmRoda(semente: number, E: EscolhasCompletas, porte: PorteEmRoda | null, terreno: LadosDoTerreno | null): PlanoDaCapital {
   const { muroDoMeio, primeiroAnel, fundoDoPalacio } = medidasDoPalacio(porte?.palacio)
   const { q, aneis, cidade, doPalacio, dentroDe, aneisFeitos, ultimo, muroInterno, muro, canal, cais, doLado, lados } = aneisDaRoda(semente, E, porte)
-  const { lados: [largura, altura], sobra: [ox, oy] } = noTerreno(lados, terreno)
+  const { lados: [largura, altura], sobra } = noTerreno(lados, terreno)
+  const [ox, oy] = sobra
   const [cx, cy] = [doLado + ox, doLado - 1 + oy]
   // O eixo é sempre norte e sul; o que a semente troca é de que lado cada coisa fica.
   const lado = q(1) < 0.5 ? 1 : -1
@@ -506,7 +509,7 @@ function plantaEmRoda(semente: number, E: EscolhasCompletas, porte: PorteEmRoda 
   // Fora de tudo: o circo de través num canto do mapa; a legião, os túmulos e o porto diante do portão.
   const naMargem = (a: (w: number, d: number) => number) => (w: number, d: number): LugarDaObra => ({ ponto: em(cais + 2.4 + d / 2, a(w, d)), giro: a(w, d) + Math.PI })
   return {
-    tipo: 'roda', giro: 0, largura, altura, ruas, muros, celulas, juntar, contornoDe, lado, termas,
+    tipo: 'roda', giro: 0, largura, altura, sobra, ruas, muros, celulas, juntar, contornoDe, lado, termas,
     palacio: { centro: [cx, cy], giro: 0, ...tamanhoDoPalacio(porte) }, apertada: porte?.apertada === true,
     canal: canal === null ? null : [arco(canal, 0, VOLTA), [em(canal, -lado * 1.9), em(canal + ALEM_DA_BORDA, -lado * 1.9)]],
     aqueduto,

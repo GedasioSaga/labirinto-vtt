@@ -115,8 +115,9 @@ export interface VesteDaCasa {
 /** O sorteio da casa branca: `k` de 0 a 4. */
 const sorteDaVeste = (x: number, y: number, k: number): number => sorte(131, Math.round(x * 8), Math.round(y * 8), k)
 
-/** A tinta das casas de telha vai até 29: daqui em diante ela diz a forma da casa branca. */
+/** A tinta das casas de telha vai até 29. Entre estas duas ela diz a forma da casa branca, e dali em diante é da capital (`modelos.ts`). */
 const PRIMEIRA_BRANCA = 100
+const DEPOIS_DA_BRANCA = 200
 const [COM_TERRACO, COM_FAIXA] = [FORMAS.length, FORMAS.length * 2]
 
 /** A tinta que se vê da casa branca: a forma, o terraço e a faixa, e nada das escolhas. É ela que vai no telhado que a jogadora conhece. */
@@ -132,7 +133,7 @@ export function tintaBranca(estilo: EstiloBranco, casa: CasaLeve): number {
   return PRIMEIRA_BRANCA + FORMAS.indexOf(forma) + (terraco ? COM_TERRACO : 0) + (sorteDaVeste(x, y, 4) < 0.4 ? COM_FAIXA : 0)
 }
 
-export const ehTintaBranca = (tinta: number): boolean => tinta >= PRIMEIRA_BRANCA
+export const ehTintaBranca = (tinta: number): boolean => tinta >= PRIMEIRA_BRANCA && tinta < DEPOIS_DA_BRANCA
 
 /** A veste da casa neste lugar, com esta tinta. A encosta sobe e desce em ondas largas: a fileira de cima passa por cima da de baixo. */
 export function vesteDaTinta(tinta: number, x: number, y: number): VesteDaCasa {

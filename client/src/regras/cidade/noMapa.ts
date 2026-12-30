@@ -22,6 +22,8 @@ import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
 import { enfeitesDoImperio } from './imperio/escolhas'
+import { mesmasObras } from './imperio/pilhasDaCidade'
+import { pilhasDaCapital } from './imperio/vidaDoImperio'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
 import type { MarcoDaPlanta } from './pronta/plano'
 import { quintalDaCidade } from './quintal'
@@ -96,6 +98,12 @@ export const aparenciaDe = ({ estilo, moinhos, emVolta }: Pick<CenaDaCidade, 'es
 export const capitalDe = ({ imperio, monumentos, aquedutos }: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> = {}): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> =>
   (imperio === undefined ? {} : { imperio, monumentos: monumentos ?? [], aquedutos: aquedutos ?? [] })
 
+/** O que está de pé na capital, ou nada. */
+export function asObras(cena: CenaDaCidade): Pick<CidadeDoMapa, 'obras'> {
+  const obras = pilhasDaCapital(cena)
+  return obras.length === 0 ? {} : { obras }
+}
+
 export function cenaDoMapa(map: MapData): CenaDaCidade {
   const { cidade } = map
   const grade = cidade?.grade ?? map.grid
@@ -166,7 +174,7 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
   const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)
-  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(SO_APARENCIA.has(gesto.tipo) ? { soAparencia: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena), ...capitalDe(cena) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(SO_APARENCIA.has(gesto.tipo) ? { soAparencia: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena), ...capitalDe(cena), ...asObras(cena) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */
@@ -233,7 +241,7 @@ export function comACidade(doMapa: MapData, resposta: RespostaDaCidade): MapData
     const { cidade: _saiu, ...resto } = map
     return { ...resto, floor, walls }
   }
-  const { quintal, muralhas } = resposta.cidade
+  const { quintal, muralhas, obras } = resposta.cidade
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
   const abertas = casasAbertas(map)
   const antiga = map.cidade?.pronta
@@ -245,7 +253,7 @@ export function comACidade(doMapa: MapData, resposta: RespostaDaCidade): MapData
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga
   const depois: MapData = {
     ...map, floor, walls,
-    cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
+    cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
   }
   return mesma && depois.cidade !== undefined && pronta !== undefined ? { ...depois, cidade: { ...depois.cidade, pronta: { ...pronta, marca: marcaDaCidade(depois) } } } : depois
 }

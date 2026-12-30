@@ -201,6 +201,8 @@ export interface CidadeDoMapa {
   imperio?: EscolhasDoImperio
   /** Só do mestre: a mesa recebe as partes que conhece em `casasVistas`. */
   monumentos?: readonly MonumentoDoMapa[]
+  /** O que está de pé neles, como o `quintal`: sai da conta a cada gesto, e o desenho e as paredes o leem daqui. */
+  obras?: readonly ObraDaCapital[]
   /** Só do mestre, pelo mesmo motivo. */
   aquedutos?: readonly AquedutoDoMapa[]
   /** Ausente = grama em volta. Só do mestre: a mesa recebe `terrenoVisto`. */
@@ -208,6 +210,9 @@ export interface CidadeDoMapa {
   /** A força das janelas e das lanternas acesas à tarde e à noite, de 0 a 1. Ausente = apagadas. A mesa a recebe em `estiloDasCasas`. */
   luzes?: number
 }
+
+/** Uma parte de um monumento, do aqueduto ou da avenida: a base e o que está empilhado nela, em números (`regras/cidade/imperio/corpos.ts`). */
+export type ObraDaCapital = readonly (readonly number[])[]
 
 /**
  * SÓ NO RECORTE DO JOGADOR: uma casa que ele conhece. `id` = o lugar dela no mapa. `c` = `[x, y, giro, modelo, pintura,
@@ -218,4 +223,8 @@ export interface CasaVista {
   c: readonly [x: number, y: number, giro: number, modelo: number, pintura: number, tinta: number]
   /** O tipo e as medidas de `PecaDoMuro`. */
   m?: readonly [tipo: number, comprimento: number, largura: number]
+  /** Uma parte de um monumento, com o que está empilhado nela (`regras/cidade/imperio/corpos.ts`). De `c` só vale o lugar e o giro. */
+  o?: ObraDaCapital
+  /** O nome no mapa, só na parte principal de um monumento e só quando o mestre deixa ver. */
+  nome?: string
 }

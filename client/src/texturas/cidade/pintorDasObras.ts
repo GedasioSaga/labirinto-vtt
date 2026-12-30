@@ -13,7 +13,8 @@ import type { FerramentasDoPintor } from './pintorDaMuralha'
 /** Da menor para a maior: onde duas obras se cruzam, a de pedra passa por cima da de tábua. */
 const ORDEM = ['quebramar', 'pier', 'madeira', 'pedra', 'casas', 'cais'] as const // as const: os nomes viram o tipo
 type ObraDePe = (typeof ORDEM)[number]
-export type ObraPintada = ObraDePe | 'costao'
+/** `canal` = a parede de pedra na beira do canal: quem a pinta é o pintor da capital. */
+export type ObraPintada = ObraDePe | 'costao' | 'canal'
 
 export interface ObraNoPintor {
   readonly tipo: ObraPintada
@@ -24,7 +25,7 @@ export interface ObraNoPintor {
 }
 
 /** A obra que tem o que desenhar; a balsa e o barco do mestre não têm. */
-export const obraPintada = (tipo: TipoDaObra): ObraPintada | null => (tipo === 'costao' ? tipo : (ORDEM.find((o) => o === tipo) ?? null))
+export const obraPintada = (tipo: TipoDaObra): ObraPintada | null => (tipo === 'costao' || tipo === 'canal' ? tipo : (ORDEM.find((o) => o === tipo) ?? null))
 
 export interface PintorDasObras {
   /** `clara` = tudo de pedra clara, com o píer de blocos no lugar das tábuas: o porto da cidade branca. */
@@ -97,7 +98,8 @@ export function criarPintorDasObras({ lado, cadaPixel, por, escurecer, pedaco, r
 
   const pintarUm = (q: number, tinta: Tinta, luz: number, cobre: number): void => { if (cobre > 0) por(q, tinta[0] * luz, tinta[1] * luz, tinta[2] * luz, cobre) }
 
-  function trocar(obras: readonly ObraNoPintor[], clara = false): void {
+  function trocar(todas: readonly ObraNoPintor[], clara = false): void {
+    const obras = todas.flatMap(({ tipo, ...resto }) => (tipo === 'canal' ? [] : [{ tipo, ...resto }]))
     branco = clara
     dePe.clear()
     penhasco = new Blocos(16)

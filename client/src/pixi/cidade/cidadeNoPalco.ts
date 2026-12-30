@@ -107,9 +107,9 @@ export interface OpcoesDaCidadeNoPalco {
 }
 
 /** O que quem pinta precisa da cidade; o resto não atravessa para o worker. `aoVivo`: as pás dos moinhos ficam para a tela. */
-const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, estilo, moinhos }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
+const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, estilo, imperio, pilhas, moinhos }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
   casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }), ...(estilo === undefined ? {} : { estilo }),
-  ...(aoVivo && moinhos !== undefined ? { girando: true } : {}),
+  ...(imperio === undefined ? {} : { imperio }), ...(pilhas === undefined ? {} : { pilhas }), ...(aoVivo && moinhos !== undefined ? { girando: true } : {}),
 })
 
 function criarFaixa(nome: string): Container {
