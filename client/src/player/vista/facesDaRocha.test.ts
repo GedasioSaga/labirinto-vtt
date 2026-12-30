@@ -1,6 +1,15 @@
-/** A FACE DA PEDRA NA NÉVOA: afina até nada onde a beira conhecida acaba, sem nunca passar da face inteira. */
+/** A FACE DA PEDRA E A BEIRA DO CHÃO ALTO NA NÉVOA: afinam até nada onde a beira conhecida acaba, sem nunca passar da face inteira. */
 import { describe, expect, it } from 'vitest'
-import type { RegionPoint } from '../../types/map'
+import { dentroDoAnel } from '../../lib/faixasDoPoligono'
+import { planOfWholeMap } from '../../lib/fogFilter'
+import { createEmptyMap } from '../../lib/mapFactory'
+import { celula, gravarMancha } from '../../regras/relevo/celulas'
+import { relevosDoMapa } from '../../regras/relevo/dePe'
+import { CARA_PADRAO } from '../../regras/relevo/medidas'
+import { lancesNaLinha } from '../../regras/relevo/passagens'
+import type { MapData, RegionPoint } from '../../types/map'
+import type { FormaDoRelevo } from '../../types/mapa/relevo'
+import { faixasDaBeira } from './alturasNaCena'
 import { desfazerPontas, faixasDasParedes, type FaixaDaRocha } from './facesDaRocha'
 
 const GRADE = 40
@@ -11,7 +20,7 @@ function beira(x0: number, x1: number, y = 400): FaixaDaRocha[] {
   const trechos: FaixaDaRocha[] = []
   for (let x = x0; x < x1; x += GRADE / 2) {
     const [a, b] = [{ x, y }, { x: x + GRADE / 2, y }]
-    trechos.push({ deCa: [], beira: [a, b], grade: GRADE, face: [{ ...a, y: y - 2 }, { ...b, y: y - 2 }, { ...b, y: y + FUNDO }, { ...a, y: y + FUNDO }] })
+    trechos.push({ deCa: [], beira: [a, b], grade: GRADE, fundo: 1.4, firmes: [], face: [{ ...a, y: y - 2 }, { ...b, y: y - 2 }, { ...b, y: y + FUNDO }, { ...a, y: y + FUNDO }] })
   }
   return trechos
 }
@@ -52,5 +61,32 @@ describe('desfazerPontas', () => {
     for (const { face } of estreita) for (const p of face.slice(2)) expect(Math.hypot(p.x - 420, p.y - 420)).toBeLessThan(1e-6)
     const deBordaABorda = beira(0, 800)
     expect(desfazerPontas(deBordaABorda, 800, 2000)).toBe(deBordaABorda)
+  })
+})
+
+describe('a beira do chão alto do relevo', () => {
+  const vazio = createEmptyMap('m', 'Mapa', 60, 40, GRADE)
+  const com = (formas: FormaDoRelevo[]): MapData => ({ ...vazio, alturas: [{ grade: GRADE, proximo: 9, formas, cara: CARA_PADRAO }] })
+  /** Um morro em L: a quina de dentro fica em (30, 16). */
+  const mancha = gravarMancha(Array.from({ length: 28 * 48 }, (_, n) => [40 + (n % 48), 20 + Math.floor(n / 48)]).filter(([i, j]) => i < 60 || j < 32).map(([i, j]) => celula(i, j)))
+  if (mancha === null) throw new Error('mancha vazia')
+  const morro: FormaDoRelevo = { id: '1', tipo: 'pincel', sobe: 6, celulas: mancha }
+  const [escada] = lancesNaLinha(relevosDoMapa(com([morro]))[0].malha, [14, 18], [24, 18], 2, 'escada').lances
+  const { relevo } = planOfWholeMap(com([morro, { ...escada, id: '2', tipo: 'passagem' }]))
+  /** O que ela conhece do morro, até a coluna `colunas` de blocos de 16 quadrados. */
+  const beiraDela = (colunas: number): readonly FaixaDaRocha[] =>
+    faixasDaBeira({ ...vazio, alturasVistas: relevo?.blocos.filter((b) => Number(b.id.split(',')[0]) < colunas), caraDasAlturas: relevo?.cara })
+  const aberto = (faixas: readonly FaixaDaRocha[], x: number, y: number): boolean => faixas.some(({ face }) => dentroDoAnel({ x: x * GRADE, y: y * GRADE }, face))
+
+  it('não deixa bico preto na quina de dentro, some onde ela não conhece o resto e fica inteira junto da escada', () => {
+    const inteira = desfazerPontas(beiraDela(4), 60 * GRADE, 40 * GRADE)
+    expect([0.2, 0.3, 0.4, 0.5].map((d) => aberto(inteira, 30 - d, 16 - d))).toEqual([true, true, true, true])
+    // A escada corta a beira do oeste entre y = 17 e y = 19.
+    expect([16.4, 19.6].map((y) => aberto(inteira, 20.5, y))).toEqual([true, true])
+
+    // Só até x = 32: a beira do norte segue para lá, e a face dela afina antes do corte.
+    const parte = desfazerPontas(beiraDela(2), 60 * GRADE, 40 * GRADE)
+    expect([29, 31.9].map((x) => aberto(parte, x, 10.5))).toEqual([true, false])
+    expect(aberto(inteira, 31.9, 10.5)).toBe(true)
   })
 })
