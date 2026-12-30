@@ -8,6 +8,7 @@
  */
 import type { MapData, Wall, FeitioDaParede, MaterialDaParede } from '../../types/map'
 import { alturaLida } from '../../regras/sombra/leitura'
+import { ehMaterialDaParede, materialDoCatalogo } from '../../texturas/paredes/catalogo'
 import type { PontaQueCresce } from '../encostarParede'
 import { canInteract } from '../itemTransform'
 import { lerJanelaDePerto } from '../luzViva'
@@ -285,9 +286,31 @@ export function setWallPassagem(map: MapData, wallId: string, patch: { blocksMov
   return { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, blocksMove, blocksLight } : w)) }
 }
 
-/** Cor da parede (`#rrggbb`); `null` volta à cor padrão e tira o campo. */
-export function setWallColor(map: MapData, wallId: string, color: string | null): MapData {
-  const ids = idsDoAjuste(map.walls, wallId)
+/** A parede com textura que leva uma faixa pintada (`texturas/paredes/catalogo.ts`): nela, a cor da parede é a da faixa. */
+const temFaixa = (w: Wall): boolean => ehMaterialDaParede(w.material) && materialDoCatalogo(w.material).faixa !== undefined
+
+/**
+ * As paredes LIGADAS a esta (30/12/2026): do mesmo piso e do mesmo material, de ponta em ponta, o muro inteiro. É a quem "Usar nas paredes
+ * ligadas" leva a cor da faixa.
+ */
+export function paredesLigadas(walls: readonly Wall[], wallId: string): ReadonlySet<string> {
+  const ids = new Set([wallId])
+  const fila = walls.filter((w) => w.id === wallId)
+  for (let i = 0; i < fila.length; i += 1) {
+    for (const outra of walls) {
+      if (ids.has(outra.id) || outra.material !== fila[i].material || (outra.piso ?? 0) !== (fila[i].piso ?? 0) || !pontasSeTocam(fila[i], outra)) continue
+      ids.add(outra.id)
+      fila.push(outra)
+    }
+  }
+  return ids
+}
+
+/** Cor da parede (`#rrggbb`); `null` volta à cor padrão e tira o campo. Na parede com faixa ela é a da faixa, e `noMuroInteiro` a leva às ligadas. */
+export function setWallColor(map: MapData, wallId: string, color: string | null, noMuroInteiro = false): MapData {
+  const alvo = map.walls.find((w) => w.id === wallId)
+  if (alvo === undefined) return map
+  const ids = !temFaixa(alvo) ? idsDoAjuste(map.walls, wallId) : noMuroInteiro ? paredesLigadas(map.walls, wallId) : pedacosDaMesmaParede(map.walls, alvo)
   const muda = (w: Wall): boolean => ids.has(w.id) && (w.color ?? null) !== color
   if (!map.walls.some(muda)) return map
   return {

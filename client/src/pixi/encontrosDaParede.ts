@@ -18,6 +18,8 @@ export interface TrechoDeEntrada {
   readonly h: number
   readonly alpha: number
   readonly material: MaterialDaParede
+  /** A cor da faixa pintada, no material que tem uma (`faixaDaParede.ts`). */
+  readonly corDaFaixa?: string
   /** Sai na tela? As outras só dão forma aos encontros (o jogador recebe todas as do nó). */
   readonly desenha: boolean
 }
@@ -58,6 +60,7 @@ export interface Pilar {
   readonly oy: number
   readonly h: number
   readonly material: MaterialDaParede
+  readonly corDaFaixa?: string
   readonly alpha: number
   readonly desenha: boolean
 }
@@ -224,7 +227,7 @@ function levantarPilar(x: number, y: number, chegadas: Chegada[]): Pilar | null 
   })
   // A dona do pilar: a mais grossa (no empate, a primeira da lista); dela saem o material e o quadro da tampa.
   const dona = chegadas.reduce((m, c) => (c.t.h > m.t.h + PERTO ? c : m))
-  return { pontos, interna, x, y, ox: dona.ox, oy: dona.oy, h: dona.t.h, material: dona.t.entrada.material, alpha: dona.t.entrada.alpha, desenha: chegadas.some((c) => c.t.entrada.desenha) }
+  return { pontos, interna, x, y, ox: dona.ox, oy: dona.oy, h: dona.t.h, material: dona.t.entrada.material, corDaFaixa: dona.t.entrada.corDaFaixa, alpha: dona.t.entrada.alpha, desenha: chegadas.some((c) => c.t.entrada.desenha) }
 }
 
 /** A ponta sozinha que cai no meio de outra parede acaba rente à borda dela (o T sem nó). */
