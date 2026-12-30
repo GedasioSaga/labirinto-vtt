@@ -223,6 +223,28 @@ it('puxa a montanha, vira o penhasco com F e cava com Alt: só muda ao soltar, E
   expect([altura(MEIO), altura([66, 34])]).toEqual([0, 5])
 })
 
+it('no Mover, arrastar por cima da montanha anda no mapa; só a que já está escolhida vai com a mão', async () => {
+  await abre(createEmptyMap('m_relevo', 'Relevo', 90, 64, GRADE))
+  act(() => useFerramentaDoRelevo.getState().mudarNovo('montanha', { andares: 1, escadas: false }))
+  arrasta([[22, 22], [30, 22]])
+  const comMontanha = agora()
+  const montanha = comMontanha.alturas?.[0].formas[0]
+  if (montanha?.tipo !== 'montanha') throw new Error('esperava a montanha')
+  act(() => {
+    useFerramentaDoRelevo.getState().setModo('mover')
+    useFerramentaDoRelevo.getState().escolher(null)
+  })
+  arrasta([[22, 22], [25, 22], [32, 22]])
+  expect(agora()).toBe(comMontanha)
+  expect(useFerramentaDoRelevo.getState().escolhido).toBeNull()
+
+  clica(em([22, 22]))
+  expect(useFerramentaDoRelevo.getState().escolhido).toBe(montanha.id)
+  arrasta([[22, 22], [25, 22], [32, 22]])
+  expect(agora().alturas?.[0].formas[0]).toMatchObject({ id: montanha.id, x: montanha.x + 10 })
+  expect(passos()).toBe(2)
+})
+
 it('num mapa cheio, sala, parede, caminho, bairro, caverna, objeto, luz e ficha continuam lá, e a sala cortada sobe inteira', async () => {
   const nova = cenaDaVilaNova()
   const vila: MapData = { ...nova, alturas: undefined, tokens: nova.tokens.filter((t) => t.naPonte === undefined), walls: cenaAntiga().walls, drawings: cenaDoFarol().drawings, lights: cenaDoFarol().lights }

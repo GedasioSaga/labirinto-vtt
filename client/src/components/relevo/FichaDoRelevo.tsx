@@ -22,7 +22,7 @@ import './relevo.css'
  */
 
 const DICAS: Readonly<Record<ModoDoRelevo, string>> = {
-  mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique numa montanha, penhasco, escada ou ponte para mexer nela.',
+  mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique numa montanha, penhasco, escada ou ponte para escolher; arraste a montanha ou o penhasco já escolhido para mudar de lugar.',
   montanha: 'Aperte no meio e puxe até o tamanho que quiser. Um clique põe a montanha do cartão.',
   altura: 'Pinte para subir um andar por passada. Segure Alt para descer.',
   penhasco: 'Puxe a beira. O lado de cima nasce alto; F troca o lado.',
@@ -203,7 +203,7 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
       <>
         <Cabeca titulo={forma.que === 'pedra' ? 'Ponte de pedra' : 'Ponte de corda'}>{`${quadrados(Math.round(Math.hypot(forma.b[0] - forma.a[0], forma.b[1] - forma.a[1])))} de vão`}</Cabeca>
         {largura}
-        <p className="lb-field__hint">A ficha passa por cima ou por baixo conforme o andar de onde vem. Solte com Ctrl para ela ficar em cima, e com Ctrl e Shift para ficar embaixo.</p>
+        <p className="lb-field__hint">A ficha passa por cima ou por baixo conforme o andar de onde vem. Solte com Ctrl para ela ficar em cima, e com Ctrl e Shift para ficar embaixo. Os moradores e a gente da rua, que andam sozinhos, ainda não atravessam pontes: dão a volta.</p>
         <ApagarAForma id={forma.id}>Apagar a ponte</ApagarAForma>
       </>
     )

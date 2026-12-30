@@ -117,12 +117,12 @@ export function malhaDoPiso(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDo
 
 function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
   const M = malhaVazia(medida, numeroDoMaterial(piso.base))
-  piso.formas.forEach((f, n) => erguer(M, f, n + 1))
-  for (const { h, celulas } of piso.patamares ?? []) cadaUma(M, lerMancha(celulas), (q) => (M.H[q] = entre(h, FUNDO, TETO)))
+  const salas = salasDoPiso(M, piso)
+  erguerTudo(M, piso.formas, salas)
   const neve = numeroDoMaterial('neve')
   const acimaDe = piso.cara.neveAcimaDe
   if (acimaDe !== undefined) for (let q = 0; q < M.H.length; q += 1) if (M.H[q] >= acimaDe) M.mat[q] = neve
-  porAsFaces(M)
+  porAsFaces(M, salas)
   piso.formas.forEach((f, n) => {
     if (f.tipo !== 'montanha' || !f.escadas) return
     const base = M.coube.get(f.id)?.base ?? 0
@@ -148,6 +148,49 @@ export function cadaUma({ L, A }: MedidaDaMalha, celulas: readonly number[] | nu
     const j = linhaDe(c)
     if (i < L && j < A) f(j * L + i)
   }
+}
+
+/** Os patamares na malha: de qual é cada célula (a ordem em `lista`, mais 1) e o número das formas que vivem em cada um. */
+interface SalasNaMalha {
+  readonly de: Int16Array
+  readonly lista: readonly { readonly h?: number; readonly celulas: readonly number[]; readonly dentro: ReadonlySet<number> }[]
+}
+
+const SEM_SALAS: SalasNaMalha = { de: new Int16Array(0), lista: [] }
+
+function salasDoPiso(M: MalhaDoRelevo, { patamares, formas }: AlturasDoPiso): SalasNaMalha {
+  if (patamares === undefined) return SEM_SALAS
+  const de = new Int16Array(M.H.length)
+  const numeroDa = new Map(formas.map((f, n) => [f.id, n + 1]))
+  const lista = patamares.map(({ h, celulas, dentro = [] }, k) => {
+    const dela: number[] = []
+    cadaUma(M, lerMancha(celulas), (q) => {
+      dela.push(q)
+      de[q] = k + 1
+    })
+    return { h, celulas: dela, dentro: new Set(dentro.flatMap((id) => numeroDa.get(id) ?? [])) }
+  })
+  return { de, lista }
+}
+
+/** As formas de fora, as salas planas por cima delas e, por fim, o que o mestre fez dentro de cada sala, a partir do chão dela. */
+function erguerTudo(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { lista }: SalasNaMalha): void {
+  const planas = lista.filter((s) => s.h !== undefined)
+  const deDentro = new Set(planas.flatMap(({ dentro }) => [...dentro]))
+  formas.forEach((f, n) => {
+    if (!deDentro.has(n + 1)) erguer(M, f, n + 1)
+  })
+  for (const { h = 0, celulas } of planas) for (const q of celulas) M.H[q] = entre(h, FUNDO, TETO)
+  const primeira = Math.min(...deDentro)
+  formas.forEach((f, n) => {
+    // A tinta passa de novo: a montanha de dentro acabou de cobrir a que veio depois dela.
+    if (n + 1 > primeira && f.tipo === 'tinta') erguer(M, f, n + 1)
+    if (!deDentro.has(n + 1)) return
+    const antes = M.H.slice()
+    erguer(M, f, n + 1)
+    // A sala vizinha que ela só encosta continua plana.
+    for (const { celulas, dentro } of planas) if (!dentro.has(n + 1)) for (const q of celulas) M.H[q] = antes[q]
+  })
 }
 
 function erguer(M: MalhaDoRelevo, f: FormaDoRelevo, numero: number): void {
@@ -195,9 +238,9 @@ function peDoPenhasco({ linha, lado }: PenhascoDoRelevo): Ponto {
   return [linha[k][0] - ((b[1] - a[1]) / l) * lado, linha[k][1] + ((b[0] - a[0]) / l) * lado]
 }
 
-/** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. */
-export function porAsFaces(M: MalhaDoRelevo): void {
-  const { L, A, H, Z, face, beira, origem } = M
+/** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. A pedra para na porta de cada sala. */
+export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_SALAS): void {
+  const { L, A, H, Z, face, beira, origem, dona } = M
   let menor = TETO
   for (let q = 0; q < H.length; q += 1) {
     Z[q] = H[q]
@@ -217,6 +260,7 @@ export function porAsFaces(M: MalhaDoRelevo): void {
         const t = jj * L + ii
         const queda = alto - H[t]
         if (queda <= 0) continue
+        if (lista.length > 0 && de[t] !== 0 && de[t] !== de[c] && !lista[de[t] - 1].dentro.has(dona[c])) continue
         if (queda !== deQueda) {
           deQueda = queda
           desce = descida(beira[c], queda)

@@ -121,6 +121,10 @@ describe(`o relevo em ${SEMENTES} sementes`, () => {
     const beira = { ...ficha('b', [24.5, 20.5]) }
     const passo = oQueHaNoPasso(map, beira, px([27.5, 20.5]))
     expect(passo).toMatchObject({ cai: 6 })
+    // O degrau de 1 segura quem vem de baixo e derruba quem vem de cima, sem escada no meio.
+    const degrau = fazer(vazio(), (c) => passarPincel(c, [[10, 10], [20, 10]], { tamanho: 8, sobe: 1 }))
+    expect(oQueHaNoPasso(degrau, ficha('c', [15.5, 13.5]), px([15.5, 14.5]))).toMatchObject({ cai: 1 })
+    expect(oQueHaNoPasso(degrau, ficha('c', [15.5, 14.5]), px([15.5, 13.5]))).toBe('sobe')
   })
 
   it('a sala cortada pela beira sobe inteira, a ficha sai da pedra, e o mapa sem relevo fica como era', () => {
@@ -135,5 +139,28 @@ describe(`o relevo em ${SEMENTES} sementes`, () => {
     // Sem relevo, as paredes são a MESMA lista: o mapa antigo, com Barranco ou sem, não muda em nada.
     expect(visionSegments(antes)).toEqual(visionSegments({ ...antes, alturas: undefined }))
     expect(montanhaDe({ x: 1, y: 1, raio: 90, semente: 1 }).raio).toBe(40)
+  })
+
+  it('dentro da Sala o relevo é como no chão; só a Sala que a beira corta sobe, com o recado, e a vizinha fica onde estava', () => {
+    const sala = (id: string, name: string, x0: number, y0: number, x1: number, y1: number): Region => ({ id, points: ([[x0, y0], [x1, y0], [x1, y1], [x0, y1]] satisfies Ponto[]).map(px), tag: 'Sala', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { shape: 'rect', name } })
+    const alturas = (map: MapData, ...lugares: Ponto[]): number[] => lugares.map((p) => alturaNoPonto(map, px(p)))
+    const pico = (map: MapData): number => Math.max(...(relevoDoAndar(map, 0)?.malha.H ?? []))
+    for (const [x0, y0, x1, y1] of [[10, 8, 50, 40], [22, 17, 38, 31]]) {
+      const gruta: MapData = { ...vazio(), regions: [sala('gruta', 'Gruta', x0, y0, x1, y1)] }
+      const { map, avisos } = comOGestoNoRelevo(gruta, 0, porMontanha(cenaDoRelevo(gruta, 0), { x: 30, y: 24, raio: 6, altura: 4, andares: 1, irregular: 0, escadas: false, semente: 3 }))
+      expect([pico(map), ...alturas(map, [x0 + 0.5, y0 + 0.5], [x1 - 0.5, y1 - 0.5]), avisos]).toEqual([4, 0, 0, []])
+    }
+
+    const casa: MapData = { ...vazio(), regions: [sala('cozinha', 'Cozinha', 20, 20, 28, 26), sala('despensa', 'Despensa', 20, 26, 28, 32)] }
+    const cortou = comOGestoNoRelevo(casa, 0, porPenhasco(cenaDoRelevo(casa, 0), [[4, 24], [44, 24]], { lado: 1, fundo: 12, altura: 6 }))
+    expect(cortou.avisos).toEqual(['A Sala Cozinha subiu inteira para +6: ponha uma escada na porta.'])
+    const relevo = relevoDoAndar(cortou.map, 0)
+    const naDespensa = Array.from({ length: 12 * 8 }, (_, k): Ponto => [20.5 + (k % 8), 26.5 + Math.floor(k / 8) / 2])
+    expect(new Set(alturas(cortou.map, ...naDespensa))).toEqual(new Set([0]))
+    expect(relevo !== undefined && naDespensa.every((p) => chaoNoPonto(relevo, px(p)) >= 0)).toBe(true)
+    // O que ele faz dentro dela sobe do chão dela, sem recado de novo, e volta igual do arquivo.
+    const comPalco = comOGestoNoRelevo(cortou.map, 0, passarPincel(cenaDoRelevo(cortou.map, 0), [[23, 23], [25, 23]], { tamanho: 2, sobe: 2 }))
+    expect([...alturas(comPalco.map, [24, 23], [20.5, 20.5], [27.5, 25.5], [24, 29]), comPalco.avisos]).toEqual([8, 6, 6, 0, []])
+    expect(deserializeMap(serializeMap(comPalco.map)).alturas).toEqual(comPalco.map.alturas)
   })
 })

@@ -101,10 +101,13 @@ export interface CaraDoRelevo {
   corDaPedra?: string
 }
 
-/** A Sala, o cômodo ou a casa que a beira cortaria: sobe inteiro para a altura `h`. */
+/** A Sala, o cômodo ou a casa em que a pedra de fora não entra. O que a beira cortaria fica inteiro na altura `h`. */
 export interface PatamarDoRelevo {
-  h: number
+  /** Ausente = ninguém o cortou: o chão dele é o de sempre, e só a pedra ao lado recua. */
+  h?: number
   celulas: ManchaDeCelulas
+  /** As formas que o mestre fez lá dentro (`FormaDoRelevo.id`): sobem a partir do chão da sala. */
+  dentro?: string[]
   /** A Sala (`Region.id`) de onde saiu; ausente = cômodo só de paredes ou casa do bairro. */
   sala?: string
 }

@@ -1,7 +1,8 @@
 /**
- * O RELEVO NO MAPA: leva o gesto para o mapa e acerta o que está em cima. A Sala, o cômodo e a casa cortados por uma beira sobem
- * inteiros; a passagem sem apoio sai, com recado; a ficha que ficaria na pedra vai para o lugar livre mais perto. Objeto, parede,
- * caminho e pino nunca saem. Tudo no mesmo gesto, para um Ctrl+Z só. Puro.
+ * O RELEVO NO MAPA: leva o gesto para o mapa e acerta o que está em cima. A Sala, o cômodo e a casa que uma beira corta de fora para
+ * dentro ficam inteiros numa altura só, com recado; o que ele faz dentro da Sala é relevo como no chão; a passagem sem apoio sai, com
+ * recado; a ficha que ficaria na pedra vai para o lugar livre mais perto. Objeto, parede, caminho e pino nunca saem. Tudo no mesmo
+ * gesto, para um Ctrl+Z só. Puro.
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
@@ -15,7 +16,7 @@ import { celula, gravarMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
 import { semOQuePerdeuOApoio, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
 import { malhaDoPiso, type MalhaDoRelevo } from './malha'
-import { CARA_PADRAO } from './medidas'
+import { CARA_PADRAO, dizerAltura } from './medidas'
 import { pisoDaPonte } from './passagens'
 
 export const alturasDoAndar = (map: Pick<MapData, 'alturas'>, piso: number): AlturasDoPiso | undefined => map.alturas?.find((a) => pisoDe(a) === piso)
@@ -54,6 +55,9 @@ function comAlturas(map: MapData, piso: number, nova: AlturasDoPiso): MapData {
 interface Bloco {
   readonly celulas: readonly number[]
   readonly sala?: string
+  /** Como o recado o chama: "A Sala Cozinha subiu inteira". */
+  readonly nome: string
+  readonly inteiro: 'inteiro' | 'inteira'
 }
 
 /** As Salas, os cômodos só de paredes e as casas do bairro deste andar, em células. */
@@ -65,7 +69,7 @@ function oQueSobeInteiro(map: MapData, piso: number, grade: number, medida: Medi
     if (s !== null) for (let j = 0; j < s.h && s.j0 + j < A; j += 1) for (let i = 0; i < s.w && s.i0 + i < L; i += 1) if (s.bits[j * s.w + i] === 1) o.push((s.j0 + j) * L + s.i0 + i)
     return o
   }
-  const blocos: Bloco[] = map.regions.filter((r) => r.room !== undefined && pisoDe(r) === piso).map((r) => ({ celulas: doContorno(r.points), sala: r.id }))
+  const blocos: Bloco[] = map.regions.filter((r) => r.room !== undefined && pisoDe(r) === piso).map((r) => ({ celulas: doContorno(r.points), sala: r.id, nome: nomeDaSala(r.room?.name ?? ''), inteiro: 'inteira' }))
   const deParedes = comodosDeParedes(map, piso, grade, medida, L * A * 0.5)
   if (deParedes.length > 0) {
     const dentro = new Uint8Array(L * A)
@@ -77,14 +81,19 @@ function oQueSobeInteiro(map: MapData, piso: number, grade: number, medida: Medi
       if (dele === undefined) porMancha.set(dono[q], [q])
       else dele.push(q)
     }
-    blocos.push(...[...porMancha.values()].map((celulas) => ({ celulas })))
+    blocos.push(...[...porMancha.values()].map((celulas): Bloco => ({ celulas, nome: 'Um cômodo', inteiro: 'inteiro' })))
   }
-  if (piso === 0) for (const { cantos, muro } of casasDoMapa(map)?.casas ?? []) if (muro !== true) blocos.push({ celulas: doContorno(cantos.map(([x, y]) => ({ x, y }))) })
-  return blocos.filter((b) => b.celulas.length > 0)
+  if (piso === 0) for (const { cantos, muro } of casasDoMapa(map)?.casas ?? []) if (muro !== true) blocos.push({ celulas: doContorno(cantos.map(([x, y]) => ({ x, y }))), nome: 'Uma casa', inteiro: 'inteira' })
+  // A sala dentro da outra vem depois dela, e vale.
+  return blocos.filter((b) => b.celulas.length > 0).sort((a, b) => b.celulas.length - a.celulas.length)
 }
 
-/** Subir uma Sala põe pedra em volta dela, que pode pegar a vizinha: depois de umas voltas nada mais muda. */
-const VOLTAS_DO_PATAMAR = 4
+const nomeDaSala = (nome: string): string => (nome.trim() === '' ? 'Uma Sala' : /^sala\b/i.test(nome.trim()) ? `A ${nome.trim()}` : `A Sala ${nome.trim()}`)
+
+/** Cortada, a sala fica na altura mais alta que ocupa pelo menos esta parte dela: a que só perdeu um canto não sobe, a pedra recua. */
+const PARTE_QUE_MANDA = 0.25
+/** Tantas vezes maior que a forma, a sala é o terreno dela: o relevo entra e sai pela parede como no chão. */
+const SALA_GRANDE = 6
 
 const lisos = new WeakMap<AlturasDoPiso, AlturasDoPiso>()
 /** O andar sem o que sobe inteiro, sempre o mesmo objeto por andar: a malha dele sai uma vez. */
@@ -97,44 +106,88 @@ function semPatamares(piso: AlturasDoPiso): AlturasDoPiso {
   return liso
 }
 
-function comPatamares(map: MapData, numero: number, { piso, medida }: CenaDoRelevo): AlturasDoPiso {
-  const liso = semPatamares(piso)
-  if (piso.formas.length === 0) return liso
-  const blocos = oQueSobeInteiro(map, numero, piso.grade, medida)
-  const subiram = new Map<Bloco, number>()
-  let atual: AlturasDoPiso = liso
-  for (let volta = 0; blocos.length > 0 && volta < VOLTAS_DO_PATAMAR; volta += 1) {
-    const M = malhaDoPiso(atual, medida)
-    let mudou = false
-    for (const bloco of blocos) {
-      const h = alturaDoPatamar(M, bloco.celulas)
-      if (h === null || subiram.get(bloco) === h) continue
-      subiram.set(bloco, h)
-      mudou = true
-    }
-    if (!mudou) break
-    atual = { ...liso, patamares: [...subiram].flatMap(([{ celulas, sala }, h]): PatamarDoRelevo[] => {
-      const mancha = gravarMancha(celulas.map((q) => celula(q % medida.L, Math.floor(q / medida.L))))
-      return mancha === null ? [] : [{ h, celulas: mancha, ...(sala === undefined ? {} : { sala }) }]
-    }) }
-  }
-  return atual
+/** O bloco e o que o relevo fez dele: as formas (pelo número na malha) que vivem lá dentro e, se foi cortado, a altura em que fica inteiro. */
+interface Assentado {
+  readonly bloco: Bloco
+  readonly dentro: ReadonlySet<number>
+  readonly h?: number
 }
 
-/** A altura para onde o bloco sobe, ou `null` se ele já está inteiro num andar só. */
-function alturaDoPatamar({ H, face, origem }: MalhaDoRelevo, celulas: readonly number[]): number | null {
-  const primeira = H[celulas[0]]
-  let maior = primeira
-  let cortado = false
-  for (const q of celulas) {
-    if (H[q] !== primeira) cortado = true
-    if (H[q] > maior) maior = H[q]
-    if (face[q] === 0) continue
-    // A pedra do vizinho de cima caiu dentro da sala: ela sobe até ele.
-    cortado = true
-    if (origem[q] >= 0 && H[origem[q]] > maior) maior = H[origem[q]]
+/** O andar com o que fica inteiro nele, e os blocos que ficaram noutra altura por causa de uma beira. */
+function comPatamares(map: MapData, numero: number, { piso, medida }: CenaDoRelevo): { readonly piso: AlturasDoPiso; readonly planos: readonly Assentado[] } {
+  const liso = semPatamares(piso)
+  const blocos = piso.formas.length === 0 ? [] : oQueSobeInteiro(map, numero, piso.grade, medida)
+  if (blocos.length === 0) return { piso: liso, planos: [] }
+  const com = (assentados: Assentado[]): AlturasDoPiso => (assentados.length === 0 ? liso : { ...liso, patamares: assentados.sort(maiorPrimeiro).flatMap((a) => patamarDe(a, liso, medida)) })
+  const M = malhaDoPiso(liso, medida)
+  const tamanhos = new Uint32Array(piso.formas.length + 1)
+  for (const d of M.dona) tamanhos[d] += 1
+  const jaPlano = new Uint8Array(M.H.length)
+  const planos: Assentado[] = []
+  const inteiros: Assentado[] = []
+  for (const bloco of blocos) {
+    const assentado = assentar(M, bloco, tamanhos)
+    // O que está dentro de uma sala que já ficou plana vai com ela.
+    if (assentado.h === undefined || bloco.celulas.filter((q) => jaPlano[q] === 1).length * 2 >= bloco.celulas.length) {
+      inteiros.push({ bloco, dentro: assentado.dentro })
+      continue
+    }
+    planos.push(assentado)
+    for (const q of bloco.celulas) jaPlano[q] = 1
   }
-  return cortado ? maior : null
+  const comOsPlanos = com(planos)
+  const depois = malhaDoPiso(comOsPlanos, medida)
+  const carimbo = new Uint32Array(M.H.length)
+  const tocados = inteiros.filter((a, k) => pedraDeForaEntra(depois, a, carimbo, k + 1))
+  return { piso: tocados.length === 0 ? comOsPlanos : com([...planos, ...tocados]), planos }
+}
+
+const maiorPrimeiro = (a: Assentado, b: Assentado): number => b.bloco.celulas.length - a.bloco.celulas.length
+
+function assentar({ H, dona }: MalhaDoRelevo, bloco: Bloco, tamanhos: Uint32Array): Assentado {
+  const { celulas } = bloco
+  const quantas = new Map<number, number>()
+  for (const q of celulas) if (dona[q] !== 0) quantas.set(dona[q], (quantas.get(dona[q]) ?? 0) + 1)
+  const dentro = new Set([...quantas].filter(([forma, n]) => n * 2 >= tamanhos[forma] || celulas.length >= tamanhos[forma] * SALA_GRANDE).map(([forma]) => forma))
+  const deFora = celulas.filter((q) => !dentro.has(dona[q]))
+  const alturas = [...contar(deFora.map((q) => H[q]))].sort(([a], [b]) => b - a)
+  if (alturas.length < 2) return { bloco, dentro }
+  let acima = 0
+  const manda = alturas.find(([, n]) => (acima += n) >= deFora.length * PARTE_QUE_MANDA)
+  return { bloco, dentro, h: manda?.[0] ?? alturas[0][0] }
+}
+
+function contar(valores: readonly number[]): Map<number, number> {
+  const quantos = new Map<number, number>()
+  for (const v of valores) quantos.set(v, (quantos.get(v) ?? 0) + 1)
+  return quantos
+}
+
+/** A pedra de um vizinho mais alto caiu dentro do bloco? A de uma forma que vive nele é dele. `carimbo` marca as células dele com `numero`. */
+function pedraDeForaEntra({ face, origem, dona }: MalhaDoRelevo, { bloco: { celulas }, dentro }: Assentado, carimbo: Uint32Array, numero: number): boolean {
+  if (!celulas.some((q) => face[q] === 1)) return false
+  for (const q of celulas) carimbo[q] = numero
+  return celulas.some((q) => face[q] === 1 && origem[q] >= 0 && carimbo[origem[q]] !== numero && !dentro.has(dona[origem[q]]))
+}
+
+function patamarDe({ bloco: { celulas, sala }, dentro, h }: Assentado, { formas }: AlturasDoPiso, { L }: MedidaDaMalha): PatamarDoRelevo[] {
+  const mancha = gravarMancha(celulas.map((q) => celula(q % L, Math.floor(q / L))))
+  const ids = formas.flatMap((f, n) => (dentro.has(n + 1) ? [f.id] : []))
+  return mancha === null ? [] : [{ ...(h === undefined ? {} : { h }), celulas: mancha, ...(sala === undefined ? {} : { sala }), ...(ids.length === 0 ? {} : { dentro: ids }) }]
+}
+
+/** Até quantos recados com nome; mais que isto, um só conta todos. */
+const NOMES_NO_RECADO = 2
+
+/** Quem foi inteiro para outra altura perdeu a porta para o chão de fora: o mestre precisa saber qual, e o que fazer. */
+function avisosDoQueMudou(antes: AlturasDoPiso | undefined, medida: MedidaDaMalha, planos: readonly Assentado[]): string[] {
+  const H = antes === undefined ? undefined : malhaDoPiso(antes, medida).H
+  const alturaDeAntes = ({ celulas }: Bloco): number => [...contar(celulas.map((q) => H?.[q] ?? 0))].reduce((a, b) => (b[1] > a[1] ? b : a))[0]
+  const mudaram = planos.flatMap(({ bloco, h = 0 }) => {
+    const era = alturaDeAntes(bloco)
+    return h === era ? [] : [`${bloco.nome} ${h > era ? 'subiu' : 'desceu'} ${bloco.inteiro} para ${dizerAltura(h)}: ponha uma escada na porta.`]
+  })
+  return mudaram.length <= NOMES_NO_RECADO ? mudaram : [`${mudaram.length} salas e casas foram inteiras para outra altura: ponha uma escada na porta de cada uma.`]
 }
 
 // ---------------------------------------------------------------- quem está em cima
@@ -168,10 +221,11 @@ export interface RelevoNoMapa {
 export function comOGestoNoRelevo(map: MapData, piso: number, { piso: novo, id, avisos }: FeitoNoRelevo): RelevoNoMapa {
   if (novo === alturasDoAndar(map, piso) || (novo.formas.length === 0 && novo.base === undefined && alturasDoAndar(map, piso) === undefined)) return { map, id: null, avisos }
   const medida = medidaDaMalha(map, novo.grade)
-  const firme = semOQuePerdeuOApoio({ piso: comPatamares(map, piso, { piso: novo, medida }), medida })
+  const { piso: comSalas, planos } = comPatamares(map, piso, { piso: novo, medida })
+  const firme = semOQuePerdeuOApoio({ piso: comSalas, medida })
   const { map: feito, levadas } = comFichasDePe(comAlturas(map, piso, firme.piso), piso)
   const recado = levadas === 0 ? [] : [levadas === 1 ? '1 ficha ficaria na pedra e foi para o lado.' : `${levadas} fichas ficariam na pedra e foram para o lado.`]
-  return { map: feito, id: firme.piso.formas.some((f) => f.id === id) ? id : null, avisos: [...avisos, ...firme.avisos, ...recado] }
+  return { map: feito, id: firme.piso.formas.some((f) => f.id === id) ? id : null, avisos: [...avisos, ...firme.avisos, ...avisosDoQueMudou(alturasDoAndar(map, piso), medida, planos), ...recado] }
 }
 
 /** Mapa em branco: nem imagem, nem chão, nem desenho. Ali o material Automático não teria o que mostrar no alto da montanha. */
@@ -183,7 +237,7 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
   const alturas = alturasDoAndar(map, piso)
   if (alturas === undefined) return map
   const medida = medidaDaMalha(map, alturas.grade)
-  const novo = comPatamares(map, piso, { piso: alturas, medida })
+  const { piso: novo } = comPatamares(map, piso, { piso: alturas, medida })
   return JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares) ? map : comFichasDePe(comAlturas(map, piso, semOQuePerdeuOApoio({ piso: novo, medida }).piso), piso).map
 }
 

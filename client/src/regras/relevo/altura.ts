@@ -5,14 +5,18 @@
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { alturaDoChao, chaoNoPonto, relevoDoAndar, type MapaComAlturas, type RelevoDePe } from './dePe'
-import { celulaEm, ehPedra } from './malha'
+import { celulaEm, ehPedra, type PonteNaMalha } from './malha'
 import { ALTURA_DO_OLHO } from './medidas'
 import { pisoDaPonte } from './passagens'
 
 export type FichaNoRelevo = RegionPoint & Partial<Pick<Token, 'movimento' | 'naPonte' | 'piso'>>
 
-/** A diferença de altura que um passo de um quadrado vence. */
-const DEGRAU_DO_PASSO = 1.25
+/** A diferença que ainda é o mesmo chão: um degrau de 1 já segura e já derruba. */
+const MESMO_CHAO = 0.5
+/** Na escada e na rampa a altura muda andando: até isto num passo de um quadrado, na diagonal também. */
+const FOLGA_NA_ESCADA = 1.5
+/** De quanto acima ou abaixo do piso da ponte ainda se está nele. */
+const FOLGA_NA_PONTE = 1
 /** Até onde a ficha sente a beira, em quadrados. */
 const PERTO_DA_BEIRA = 1.6
 
@@ -40,6 +44,15 @@ export function alturaDaFichaNoMapa(map: MapaComAlturas, ficha: FichaNoRelevo): 
 export function olhoDaFicha(map: MapaComAlturas, ficha: FichaNoRelevo): number | undefined {
   const r = relevoDoAndar(map, pisoDe(ficha))
   return r === undefined ? undefined : alturaDeQuemEsta(r, ficha) + ALTURA_DO_OLHO
+}
+
+export type ForaDoChao = { readonly olho: number } & Pick<Token, 'movimento' | 'naPonte'>
+
+/** A ficha que não está de pé no chão do lugar dela, para quem só guarda a casa: os olhos, a ponte e o voo. De pé no chão, `undefined`. */
+export function foraDoChao(map: MapaComAlturas, ficha: FichaNoRelevo): ForaDoChao | undefined {
+  const { naPonte, movimento } = ficha
+  const olho = naPonte === undefined && voo(ficha) === 0 ? undefined : olhoDaFicha(map, ficha)
+  return olho === undefined ? undefined : { olho, ...(naPonte === undefined ? {} : { naPonte }), ...(movimento === undefined ? {} : { movimento }) }
 }
 
 /** De onde ela olha: o ponto e, havendo relevo, a altura dos olhos. */
@@ -86,36 +99,62 @@ export function quedaPerto(map: MapaComAlturas, ficha: FichaNoRelevo): QuedaPert
 
 export type NoPasso = 'nada' | 'sobe' | { readonly cai: number; readonly para: RegionPoint }
 
-/** O que o relevo faz com quem é levado de um quadrado ao vizinho, sem ter escolhido o passo: o empurrão da batalha. */
-export function oQueHaNoPasso(map: MapaComAlturas, ficha: FichaNoRelevo, para: RegionPoint): NoPasso {
+/** Dá para ir parar ali, visto de `de`? Quem chama conhece as fichas e as paredes; o relevo, não. */
+export type LugarLivre = (de: RegionPoint & { readonly olho?: number }, p: RegionPoint) => boolean
+
+/**
+ * O que o relevo faz com quem é levado de um quadrado ao vizinho, sem ter escolhido o passo: o empurrão da batalha. Sem lugar livre
+ * embaixo ninguém cai: bate, como numa parede.
+ */
+export function oQueHaNoPasso(map: MapaComAlturas, ficha: FichaNoRelevo, para: RegionPoint, livre: LugarLivre = () => true): NoPasso {
   const r = relevoDoAndar(map, pisoDe(ficha))
   if (r === undefined || ficha.movimento?.jeito === 'voar') return 'nada'
   const { malha: M, grade } = r
   const q = celulaEm(M, para.x / grade, para.y / grade)
   if (q < 0) return 'nada'
   const z = alturaDeQuemEsta(r, ficha)
-  const ponte = M.pontes.find((p) => p.id === ficha.naPonte)
-  if (ponte !== undefined && pisoDaPonte(ponte, para.x / grade, para.y / grade, 0.2) !== null) return 'nada'
+  const pisoAli = (p: PonteNaMalha): number | null => pisoDaPonte(p, para.x / grade, para.y / grade, 0.2)
+  if (M.pontes.some((p) => Math.abs((pisoAli(p) ?? Infinity) - z) <= FOLGA_NA_PONTE)) return 'nada'
   const chao = chaoNoPonto(r, para)
-  if (chao >= 0 && Math.abs(M.Z[chao] - z) <= DEGRAU_DO_PASSO) return 'nada'
-  if ((chao < 0 ? M.H[q] : M.Z[chao]) > z - DEGRAU_DO_PASSO) return 'sobe'
-  const pe = peDaQueda(r, ficha, para, z)
+  const naEscada = [chao, chaoNoPonto(r, ficha)].some((c) => c >= 0 && M.pass[c] !== 0)
+  const desnivel = chao < 0 ? alemDaPedra(r, ficha, para, q, z) : M.Z[chao] - z
+  if (Math.abs(desnivel) <= (chao >= 0 && naEscada ? FOLGA_NA_ESCADA : MESMO_CHAO)) return chao < 0 ? 'sobe' : 'nada'
+  const pe = desnivel > 0 ? null : peDaQueda(r, ficha, para, z, livre)
   return pe === null ? 'sobe' : { cai: Math.round(z - alturaDoChao(r, pe)), para: pe }
 }
 
 const QUEDA_VAI_ATE = 8
 
-/** O primeiro quadrado de chão firme na direção da queda; sem nenhum, o mais perto dali. */
-function peDaQueda(r: RelevoDePe, de: RegionPoint, para: RegionPoint, z: number): RegionPoint | null {
-  const { grade } = r
+/** `f` nos pontos de `para` em diante, no rumo de quem vem de `de`, até a primeira resposta. */
+function adiante<T>({ grade }: RelevoDePe, de: RegionPoint, para: RegionPoint, passo: number, f: (p: RegionPoint) => T | null): T | null {
   const l = Math.hypot(para.x - de.x, para.y - de.y) || 1
-  const [ux, uy] = [(para.x - de.x) / l, (para.y - de.y) / l]
-  const embaixo = (p: RegionPoint): boolean => cabeDePe(r, p) && alturaDoChao(r, p) < z - DEGRAU_DO_PASSO
-  for (let s = 0; s <= QUEDA_VAI_ATE; s += 0.5) {
-    const p = meioDoQuadrado(para.x + ux * s * grade, para.y + uy * s * grade, grade)
-    if (embaixo(p)) return p
+  for (let s = 0; s <= QUEDA_VAI_ATE; s += passo) {
+    const o = f({ x: para.x + ((para.x - de.x) / l) * s * grade, y: para.y + ((para.y - de.y) / l) * s * grade })
+    if (o !== null) return o
   }
-  return lugarPerto(r, para, embaixo)
+  return null
+}
+
+/** Quanto sobe (ou desce) quem atravessa a pedra que está em `q`: a pedra sobe de um chão, e quem está nele não a vence. */
+function alemDaPedra(r: RelevoDePe, de: RegionPoint, para: RegionPoint, q: number, z: number): number {
+  const { malha: M } = r
+  if (z <= M.H[q] + MESMO_CHAO) return 0
+  const chao = adiante(r, de, para, 0.25, (p) => {
+    const c = chaoNoPonto(r, p)
+    return c < 0 ? null : c
+  })
+  return (chao === null ? M.H[q] : M.Z[chao]) - z
+}
+
+/** O primeiro quadrado livre de chão mais baixo no rumo da queda; sem nenhum, o mais perto dali. */
+function peDaQueda(r: RelevoDePe, de: FichaNoRelevo, para: RegionPoint, z: number, livre: LugarLivre): RegionPoint | null {
+  const daqui = { x: de.x, y: de.y, olho: z + ALTURA_DO_OLHO }
+  const serve = (p: RegionPoint): boolean => cabeDePe(r, p) && alturaDoChao(r, p) < z - MESMO_CHAO && livre(daqui, p)
+  const noRumo = adiante(r, de, para, 0.5, ({ x, y }) => {
+    const p = meioDoQuadrado(x, y, r.grade)
+    return serve(p) ? p : null
+  })
+  return noRumo ?? lugarPerto(r, para, serve, QUEDA_VAI_ATE)
 }
 
 export const meioDoQuadrado = (x: number, y: number, grade: number): RegionPoint => ({ x: (Math.floor(x / grade) + 0.5) * grade, y: (Math.floor(y / grade) + 0.5) * grade })
@@ -130,10 +169,10 @@ export function cabeDePe({ malha: M, grade }: RelevoDePe, p: RegionPoint): boole
 }
 
 const PROCURA_ATE = 40
-/** O meio de quadrado mais perto que serve, em anéis; `null` = nenhum a 40 quadrados. */
-export function lugarPerto({ grade }: RelevoDePe, p: RegionPoint, serve: (p: RegionPoint) => boolean): RegionPoint | null {
+/** O meio de quadrado mais perto que serve, em anéis; `null` = nenhum a `ate` quadrados. */
+export function lugarPerto({ grade }: RelevoDePe, p: RegionPoint, serve: (p: RegionPoint) => boolean, ate = PROCURA_ATE): RegionPoint | null {
   const [i0, j0] = [Math.floor(p.x / grade), Math.floor(p.y / grade)]
-  for (let r = 0; r < PROCURA_ATE; r += 1) {
+  for (let r = 0; r < ate; r += 1) {
     let melhor: RegionPoint | null = null
     let perto = Infinity
     for (let j = -r; j <= r; j += 1) {

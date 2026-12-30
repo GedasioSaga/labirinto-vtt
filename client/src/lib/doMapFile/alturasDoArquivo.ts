@@ -86,8 +86,9 @@ function lerAndar(v: unknown): AlturasDoPiso | null {
   if (formas.length === 0 && base === undefined) return null
   const patamares = lista(v.patamares).slice(0, TETO_DE_PATAMARES).flatMap((p): PatamarDoRelevo[] => {
     const celulas = isRecord(p) ? lerCelulas(p.celulas) : null
-    if (!isRecord(p) || celulas === null || !numero(p.h)) return []
-    return [{ h: Math.round(dentroDe(p.h, FUNDO, TETO, 0)), celulas, ...(typeof p.sala === 'string' ? { sala: p.sala } : {}) }]
+    if (!isRecord(p) || celulas === null) return []
+    const dentro = lista(p.dentro).filter((id): id is string => typeof id === 'string' && vistos.has(id))
+    return [{ ...(numero(p.h) ? { h: Math.round(dentroDe(p.h, FUNDO, TETO, 0)) } : {}), celulas, ...(typeof p.sala === 'string' ? { sala: p.sala } : {}), ...(dentro.length === 0 ? {} : { dentro }) }]
   })
   const maior = formas.reduce((n, f) => Math.max(n, Number(f.id) || 0), 0)
   return {

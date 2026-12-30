@@ -57,7 +57,10 @@ function guardaCorpos({ id, a, b, largura }: PonteNaMalha, grade: number, piso: 
   }))
 }
 
-/** O que segura esta ficha, e a chave de quem é segurado igual. */
+/**
+ * O que segura esta ficha, e a chave de quem é segurado igual. Sem ficha (morador, gente da rua, som) é uma lista só para o andar
+ * inteiro, que não sabe em que altura cada um está: aberta em cima da ponte, ela seguraria quem passa por baixo. Fica fechada.
+ */
 function paredesDela(r: RelevoDePe, ficha: FichaNoRelevo | null): { readonly chave: string; readonly fazer: () => readonly Wall[] } {
   const { beiras, pes } = r.linhas
   if (ficha === null) return { chave: '', fazer: () => [...beiras, ...pes] }

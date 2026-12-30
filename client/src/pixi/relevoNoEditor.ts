@@ -287,7 +287,9 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       return t
     }
     const forma = formaNoPonto(cenaDeAgora(), p[0], p[1])
-    return { tipo: 'toque', de: p, forma, leva: modo === 'mover' && (forma?.tipo === 'montanha' || forma?.tipo === 'penhasco'), andou: null }
+    // Só a que ele já escolheu vai com a mão: quem arrasta para andar no mapa não leva a montanha junto.
+    const leva = modo === 'mover' && forma?.id === ferramenta().escolhido && (forma?.tipo === 'montanha' || forma?.tipo === 'penhasco')
+    return { tipo: 'toque', de: p, forma, leva, andou: null }
   }
 
   function puxar(t: Traco, p: Ponto): boolean {
@@ -298,7 +300,6 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     else if (t.tipo === 'toque') {
       if (t.andou === null && tremeu(t.de, p)) return false
       if (!t.leva || t.forma === null) return true
-      if (t.andou === null) ferramenta().escolher(t.forma.id)
       t.andou = [p[0] - t.de[0], p[1] - t.de[1]]
       noMapa.arrastarEscolhida(...t.andou)
     } else {
