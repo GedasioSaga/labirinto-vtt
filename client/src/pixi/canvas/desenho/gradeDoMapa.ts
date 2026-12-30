@@ -31,7 +31,7 @@ import type { criarFiosDaBatalha } from '../../fiosDaBatalha'
 import { buildFloorMask } from '../../floorMask'
 import type { criarGradeDaBatalha } from '../../gradeDaBatalha'
 import { computeVisibleHexCenters } from '../../hexGrid'
-import { pixelGrid } from '../../pixelAlign'
+import { pixelGrid, presencaDaGrade } from '../../pixelAlign'
 import { computeVisibleTriEdges } from '../../triGrid'
 import { criarPortaoDaVista } from '../../vistaCoberta'
 import type { Camera } from '../../world'
@@ -127,12 +127,13 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
 
   /** Cor/opacidade das duas camadas da grade e máscara ligada só com piso. */
   const applyGridStyle = () => {
-    const { gridSettings } = ctx.sceneState().map
+    const { gridSettings, grid } = ctx.sceneState().map
+    const presenca = presencaDaGrade(grid * ctx.camera.scale)
     ctx.gridGraphics.tint = gridSettings.color
-    ctx.gridGraphics.alpha = gridSettings.opacity
+    ctx.gridGraphics.alpha = gridSettings.opacity * presenca
     ctx.gridOutsideGraphics.visible = ctx.gridHasFloor
     ctx.gridOutsideGraphics.tint = OUTSIDE_FLOOR_GRID_COLOR
-    ctx.gridOutsideGraphics.alpha = gridSettings.opacity > 0 ? OUTSIDE_FLOOR_GRID_ALPHA : 0
+    ctx.gridOutsideGraphics.alpha = gridSettings.opacity > 0 ? OUTSIDE_FLOOR_GRID_ALPHA * presenca : 0
   }
 
   /**
