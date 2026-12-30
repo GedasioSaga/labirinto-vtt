@@ -35,6 +35,8 @@ export interface CavernaNaCena {
   ajustarAVista: (vista: Caixa | null) => void
   /** As faixas da pedra que a última névoa descobriu. */
   naNevoa: readonly FaixaDaRocha[]
+  /** As da caverna do piso de baixo, vistas de cima. */
+  deBaixoNaNevoa?: readonly FaixaDaRocha[]
 }
 
 export interface FaixaDaRocha {
@@ -43,7 +45,7 @@ export interface FaixaDaRocha {
   readonly face: RegionPoint[]
 }
 
-const SEM_FAIXAS: readonly FaixaDaRocha[] = []
+export const SEM_FAIXAS: readonly FaixaDaRocha[] = []
 const deCadaRocha = new WeakMap<RochaDePe, readonly FaixaDaRocha[]>()
 
 const rochaDela = (map: MapData): RochaDePe | undefined => (map.cavernaVista === undefined ? undefined : rochasDoMapa(map)[0])

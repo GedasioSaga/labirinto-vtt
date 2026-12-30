@@ -12,6 +12,7 @@ import {
 } from './fogFilter'
 import type { ExploredWire } from './exploration'
 import { porBloco } from './nevoa/caixas'
+import { chaoDaCaverna } from '../regras/caverna/chaoDaCaverna'
 import type { LembrancaDeOutroPiso } from './nevoa/tiposDaVista'
 import { pieceBounds, pieceDistance, type Bounds } from './floorSdf'
 import type { LuzDoJogador } from './periodo'
@@ -101,17 +102,24 @@ function pecaContaComoChao(f: FloorPiece): boolean {
   return f.hidden !== true && f.soPintura !== true
 }
 
+type ComChao = Pick<MapData, 'floor' | 'regions' | 'drawings' | 'cavernas' | 'cavernaVista' | 'caraDaCaverna'>
+
 /**
  * O CHÃO de um piso, como pergunta: o ponto está sobre uma peça de Chão que
  * conta (a última peça que o contém soma) ou dentro de uma forma cheia que é
  * chão — Sala, região com fundo ou desenho cheio (`formasDeChao`,
- * `lib/chaoPintado.ts`). É o que cobre o piso de baixo para quem está em cima
+ * `lib/chaoPintado.ts`) — ou na caverna dele, no chão e na pedra
+ * (`chaoDaCaverna`). É o que cobre o piso de baixo para quem está em cima
  * e o que tapa o céu de quem está embaixo. Sem o desenho cheio, o andar de
  * cima feito a Pincel ou Balde era céu aberto (levantamento de 25/11/2026, Nº
  * 6). Piso sem nada disso: `null` (nada cobre). O recorte pergunta ponto a ponto:
  * só as peças do bloco dele são lidas (`porBloco`), na ordem do mapa.
  */
-export function coberturaDoPiso(map: Pick<MapData, 'floor' | 'regions' | 'drawings'>): ((p: RegionPoint) => boolean) | null {
+export function coberturaDoPiso(map: ComChao): ((p: RegionPoint) => boolean) | null {
+  return cobreUmaOuOutra(chaoDaCaverna(map), chaoEmPecas(map))
+}
+
+function chaoEmPecas(map: ComChao): ((p: RegionPoint) => boolean) | null {
   const pecas = map.floor.filter(pecaContaComoChao).map((f) => ({ f, ...pieceBounds(f) }))
   const formas = formasDeChao(map.regions, map.drawings).map(({ pontos }) => ({ pontos, ...caixaDe(pontos) }))
   if (pecas.length === 0 && formas.length === 0) return null
@@ -194,7 +202,7 @@ function cobreUmaOuOutra(
  * exata, sem meia casa. Também é o teto que tira a chuva de baixo
  * (`cobertasDoPisoDeCima`, `lib/abrigoDoAmbiente.ts`).
  */
-export function tetoDoPiso(map: Pick<MapData, 'floor' | 'regions' | 'texturas' | 'drawings'>): ((p: RegionPoint) => boolean) | null {
+export function tetoDoPiso(map: ComChao & Pick<MapData, 'texturas'>): ((p: RegionPoint) => boolean) | null {
   return cobreUmaOuOutra(coberturaDoPiso(map), chaoPintadoDoPiso(map))
 }
 
@@ -204,7 +212,7 @@ export function tetoDoPiso(map: Pick<MapData, 'floor' | 'regions' | 'texturas' |
  * pergunta ponto a ponto. Sem a textura, quem estava sobre um piso feito de
  * paredes e Balde via o de baixo através do próprio chão (bug de 25/11/2026).
  */
-function chaoDeQuemOlhaDeCima(map: Pick<MapData, 'floor' | 'regions' | 'texturas' | 'drawings' | 'grid' | 'gridOffset'>): ((p: RegionPoint) => boolean) | null {
+function chaoDeQuemOlhaDeCima(map: ComChao & Pick<MapData, 'texturas' | 'grid' | 'gridOffset'>): ((p: RegionPoint) => boolean) | null {
   return cobreUmaOuOutra(chaoPintadoPorMeiaCasa(map), coberturaDoPiso(map))
 }
 

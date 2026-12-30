@@ -418,7 +418,7 @@ export function criarRedesenho(
       leve: modoLeve,
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo, latestRef.current.rochaDeBaixo))
     naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))

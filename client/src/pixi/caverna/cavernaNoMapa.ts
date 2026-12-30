@@ -1,6 +1,4 @@
 import { Container, Graphics } from 'pixi.js'
-import { contextoDeCamadas } from '../../lib/camadas/consulta'
-import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Caixa } from '../../lib/texturas'
 import { CHAO, lerBlocos, celulaEm, ROCHA } from '../../regras/caverna/malha'
 import { voltasDasCelulas } from '../../regras/caverna/previa'
@@ -9,10 +7,10 @@ import { ONDA_DO_GESTO_MS } from '../../stores/cidade/onda'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
-import type { Agua, MapData } from '../../types/map'
+import type { MapData } from '../../types/map'
 import { LATAO } from '../bairro/riscos'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
-import { cavernaDoMapa } from './cavernaDoMapa'
+import { aguasAVista, cavernaDoMapa } from './cavernaDoMapa'
 import { criarCavernaNoPalco, type JeitoDeAparecer } from './cavernaNoPalco'
 import { criarMargemMolhada } from './margemMolhada'
 
@@ -41,9 +39,6 @@ function faixaDaCaverna(nome: string, ...dentro: Container[]): Container {
   no.addChild(...dentro)
   return no
 }
-
-/** As águas do andar que o mestre está vendo: com a camada Chão escondida, a umidade delas some junto. */
-const aguasAVista = (map: MapData, piso: number): readonly Agua[] => (contextoDeCamadas(map).mestreVe('chao') ? (map.aguas ?? []).filter((a) => pisoDe(a) === piso) : [])
 
 /** Tudo o que é caverna, para a linha em volta dela. */
 function voltasDaCaverna(caverna: CavernaParaPintar, qual: number): ReturnType<typeof voltasDasCelulas> {

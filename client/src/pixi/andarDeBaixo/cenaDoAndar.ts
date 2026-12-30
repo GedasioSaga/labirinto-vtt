@@ -15,6 +15,9 @@ import type { Drawing, FloorPiece, MapData } from '../../types/map'
 import { criarAguaParada } from '../aguaParada'
 import { createAnimadorDePortas } from '../animadorDePortas'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
+import { aguasAVista, cavernaDoMapa } from '../caverna/cavernaDoMapa'
+import { cavernaPorPartes } from '../caverna/cavernaNoPalco'
+import { criarMargemMolhada } from '../caverna/margemMolhada'
 import { trilhosAParte } from '../ferrovia/trilhosNoMapa'
 import { criarCaminhosDesenhados } from '../caminhoDesenhado'
 import { SECRET_ITEM_ALPHA } from '../constants'
@@ -115,7 +118,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   const contexto: ContextoDoPiso | null = nitido && desenhadoLigado() ? { cena: mapa.id, grid, cache: p.texturas.cacheDoChao() } : null
   const aoSoltar: (() => void)[] = []
   const esperas: (() => boolean)[] = []
-  const porPartes: PinturaPorPartes[] = []
+  const porPartes: Pick<PinturaPorPartes, 'preparar' | 'soltar'>[] = []
 
   const areiaDoFundo = camada('areia-do-fundo')
   const chao = camada('chao')
@@ -123,10 +126,12 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   const salas = camada('salas')
   const desenhos = camada('desenhos')
   const texturas = camada('texturas')
+  const chaoDaCaverna = camada('chao-da-caverna')
   const agua = camada('agua')
   const pocas = camada('pocas')
   const relevo = camada('relevo')
   const trilhos = camada('trilhos')
+  const rochaDaCaverna = camada('rocha-da-caverna')
   const bordaDasSalas = camada('borda-das-salas')
   const caminhos = camada('caminhos')
   const bordas = camada('bordas')
@@ -238,6 +243,17 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     const pintados = comTerreno ? trilhosAParte(mapa) : null
     if (pintados !== null) trilhos.addChild(pintados)
   }
+  /** Sem o escuro, que é da luz: de cima ela se vê como a pedra é. */
+  const pintarCaverna = (): void => {
+    const caverna = comTerreno ? cavernaDoMapa(mapa, piso) : null
+    if (caverna === null) return
+    const pintada = cavernaPorPartes(caverna, escala)
+    const margem = criarMargemMolhada()
+    margem.atualizar(aguasAVista(mapa, piso), grid)
+    porPartes.push(pintada)
+    chaoDaCaverna.addChild(pintada.chao, margem.no)
+    rochaDaCaverna.addChild(pintada.rocha)
+  }
   const pintarBordas = async (): Promise<void> => {
     const pintadas = comTerreno ? await p.bordas.pintarAParte(mapa) : null
     if (pintadas !== null) bordas.addChild(pintadas)
@@ -309,7 +325,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   }
 
   const fatias: (() => void | Promise<void>)[] = [
-    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos,
+    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos, pintarCaverna,
     pintarCaminhos, pintarBordas, pintarCarimbos, pintarParedes, pintarPortas, pintarEscadas,
   ]
   for (let n = MOVEIS_POR_FATIA; n < osObjetos.length + MOVEIS_POR_FATIA; n += MOVEIS_POR_FATIA) fatias.push(pintarObjetosAte(n))
