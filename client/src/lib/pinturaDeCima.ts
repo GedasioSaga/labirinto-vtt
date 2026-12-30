@@ -315,7 +315,8 @@ export function pinturaDeCimaParaJogador<T extends MapaComPintura>(recorte: T): 
     }),
     floor: floor.map((peca) => {
       if (peca.sobreAPintura === undefined && peca.naCaverna === undefined) return peca
-      const [numero, alta] = entraNaOrdem(peca) ? [posto(nivelDe(peca)), altos.has(peca)] : [0, false]
+      const dela = entraNaOrdem(peca)
+      const [numero, alta] = [dela ? posto(nivelDe(peca)) : 0, dela && altos.has(peca)]
       return pecaDela(peca, numero, alta, () => comAltura(peca, numero, alta))
     }),
   }
