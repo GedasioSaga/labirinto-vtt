@@ -2,6 +2,7 @@ import { Graphics } from 'pixi.js'
 import { versaoDoEstilo } from '../../lib/estiloDoMapa'
 import { versaoDaSombraPintada } from '../../lib/sombra'
 import { shortestTurn, stepTurns, syncTurn, type TokenTurns } from '../../player/tokenTurn'
+import { estaCaido } from '../../regras/veiculo/caido'
 import { cantosDoCorpo, objetoNoLugar, temCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
 import { alturaDaFicha } from '../../regras/movimento/altura'
 import { cargaNoLugar } from '../../regras/veiculo/guindaste'
@@ -40,7 +41,9 @@ const emRadianos = (graus: number | undefined): number => ((graus ?? 0) * Math.P
 
 function pintar(vista: CorpoNaTela): void {
   const { escala, resolucao, vistaDosMoveis } = vista.pintura
-  drawPropSilhouettes(vista.desenho, [{ ...objetoNoLugar(vista.token, vista.grid), x: 0, y: 0, viraParaTodoLado: true }], escala, resolucao, vistaDosMoveis, vista.grid)
+  // O caído não vira para onde anda: ele não anda, e as artes dos outros lados seriam três pinturas à toa.
+  const vira = estaCaido(vista.token) ? {} : { viraParaTodoLado: true as const }
+  drawPropSilhouettes(vista.desenho, [{ ...objetoNoLugar(vista.token, vista.grid), x: 0, y: 0, ...vira }], escala, resolucao, vistaDosMoveis, vista.grid)
 }
 
 /** A arte de agora é a de antes? Cada tela que chega à jogadora traz o objeto numa cópia nova: ele se compara pelo valor. */

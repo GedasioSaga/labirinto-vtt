@@ -487,7 +487,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
     }
     const mudou = texto.text !== conteudo
     pintarTextoDosSelos(texto, conteudo, outlineRadius, lastCameraScale)
-    texto.position.y = peDosSelos(outlineRadius, entry.marks, entry.moldura?.cabeca ?? null)
+    texto.position.y = peDosSelos(outlineRadius, entry.marks, entry.moldura?.cabeca ?? null, entry.corpo !== null)
     return mudou && conteudo !== ''
   }
 
@@ -707,7 +707,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       const isTurn = token.id === vezTokenId
       // BATALHA F3: a forma e os selos, como a vida, não vão no pino do continente.
       const forma = pino === null ? (fotoDaForma.get(token.id) ?? null) : null
-      const textoDosSelos = pino === null ? textoComAltura(textoDosSelosNaFicha(selos.get(token.id)), token) : ''
+      const textoDosSelos = pino === null ? textoComAltura(textoDosSelosNaFicha(selos.get(token.id)), token, { tokens, grid: gridSize }) : ''
       // OLHOS DO GUARDA: o pino do continente não leva balão, como não leva condição.
       const alerta = pino === null ? (alertas.get(token.id) ?? null) : null
       // CAMPO DE BATALHA: o pino do continente não leva marca de batalha.
@@ -946,7 +946,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       entry.raio = outlineRadius
       entry.porNoAlto = () => {
         marcar()
-        if (dona.selos !== null) dona.selos.position.y = peDosSelos(raioDaBorda, dona.marks, dona.moldura?.cabeca ?? null)
+        if (dona.selos !== null) dona.selos.position.y = peDosSelos(raioDaBorda, dona.marks, dona.moldura?.cabeca ?? null, comCorpo)
         applyLabelSizing(dona)
       }
       if (escreverAFala(entry, token.fala ?? '')) {

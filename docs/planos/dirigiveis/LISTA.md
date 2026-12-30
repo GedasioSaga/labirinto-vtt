@@ -62,8 +62,8 @@ muda é a **altura**, em três paradas:
 ## O que ele faz (30/12/2026)
 
 - **Canhões do dirigível de guerra**: os doze atiram, seis de cada lado. Quem está a bordo pega o de um lado e mira com o mouse; cada um tem a
-  própria recarga e uma pessoa por vez. Do ar o alcance cresce com a altura (3 no Baixo, 8 no Alto, até 40), e a bala passa por cima dos muros,
-  menos o que está colado ao alvo. Pousado, vale tudo como no chão. O cartão Veículo tem a chave e o mesmo ajuste dos outros canhões, um para todos.
+  própria recarga e uma pessoa por vez. Do ar o alcance cresce com a altura (3 no Baixo, 8 no Alto, até 40), e do Alto a bala passa por cima dos muros
+  até perto do alvo; no Baixo o muro a segura, menos o colado na nave. Pousado, vale tudo como no chão. O cartão Veículo tem a chave e o mesmo ajuste dos outros canhões, um para todos.
 - **Lanternas**: clareiam em volta, voando ou parado. Usam a chave e a força "Lanternas" dos Efeitos; o cartão dá a cor e o alcance.
 - **Guindaste do dirigível de carga**: ergue um objeto de até 9 casas de área (o cartão muda, até 36), Pousado ou no Baixo, e o solta onde
   couber. Usa quem dirige ou o mestre. O objeto que outra coisa do mapa usa não sobe.
@@ -75,7 +75,9 @@ muda é a **altura**, em três paradas:
   nome no casco. Comprimento é o tamanho da ficha. A imagem do mestre vai em todo lugar do emblema: o balão (os dois, no de carga), as velas, as
   asas do planador e a bandeira.
 - **Materiais**: balão, casco, detalhes e gôndola.
-- **Destruído** (30/12): a nave caída, cada uma de um jeito. Fica no chão e barra a passagem; de fábrica sai fumaça fraca, e o fogo é uma chave que o mestre liga.
+- **Destruído** (30/12): a nave caída, cada uma de um jeito. Fica no chão e barra a passagem; de fábrica sai uma coluna de fumaça fraca, e o fogo é uma chave que o mestre liga.
+  Ninguém mais o dirige, e só o mestre o move. No ar, quem está nele cai junto e fica Caído ao lado dos destroços, e a vida segue a chave "Quem cai dele perde vida"; no chão ninguém cai.
+- **Fumaça e vapor**: força, cor (escura, cinza ou branca) e para onde o vento a leva; sem escolha, vai com o vento da cena.
 - **Efeitos**, cada um com chave e força: hélices (velocidade e sentido), vapor (fumaça, no avariado), lanternas, bandeira que tremula; no ar, o balanço. Com
   "reduzir animações" ligado no sistema tudo fica parado, na pose de repouso.
 - **Velocidade**: de 0 a 20 casas a mais em cada movimento. Só se nota no mapa com "Passo máximo (casas)"; sem ele o cartão diz isso.
