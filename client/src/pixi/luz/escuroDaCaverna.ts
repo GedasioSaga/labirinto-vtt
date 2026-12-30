@@ -41,8 +41,9 @@ export interface CamadaDoEscuro {
 
 function textura({ L, A }: CelulasDoEscuro, alfa: (q: number) => number): Texture {
   const pixels = new Uint8Array(L * A * 4)
-  // Branco já multiplicado pela opacidade: a cor vem do `tint`.
-  for (let q = 0; q < L * A; q += 1) pixels.fill(alfa(q), q * 4, q * 4 + 4)
+  // Branco já multiplicado pela opacidade: a cor vem do `tint`. Os quatro bytes de uma vez: no mapa de 1.000 casas de lado são 4 milhões de células.
+  const porCelula = new Uint32Array(pixels.buffer)
+  for (let q = 0; q < porCelula.length; q += 1) porCelula[q] = alfa(q) * 0x01010101
   return new Texture({ source: new BufferImageSource({ resource: pixels, width: L, height: A, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'linear' }) })
 }
 
