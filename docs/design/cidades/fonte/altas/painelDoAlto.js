@@ -48,7 +48,12 @@ export function criarCartoesDoAlto({ mesa, acertar, aoAcertar, el, cabeca, corpo
       f.prepend(el('p', { className: 'gr-campo__rot' }, rotulo))
       return f
     }
-    if (mesa.estado.relevo.feitio === 'montanha') return [alca('Neve', 'Sem neve', 'Muita neve', 'neve')]
+    if (mesa.estado.relevo.feitio === 'montanha') {
+      const neve = alca('Neve', 'Sem neve', 'Muita neve', 'neve')
+      // No deserto não neva: o controle sai da frente e o que ele escolheu espera a grama voltar.
+      aoAcertar(() => { neve.hidden = Boolean(mesa.estado.terreno) })
+      return [neve]
+    }
     const forca = alca('Força da luz', 'Fraca', 'Forte', 'luz')
     aoAcertar(() => { forca.hidden = !mesa.estado.noite })
     return [

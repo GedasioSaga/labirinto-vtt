@@ -21,6 +21,8 @@ const ALTURA = { quebramar: 0.6, pier: 0.75, madeira: 1.1, pedra: 1.3, casas: 1.
 const CADA_PEGAO = 7
 /** A pedra das obras no estilo branco, e o que cada areia e cada rocha faz com a cor de sempre. */
 const PEDRA_CLARA = [226, 218, 201]
+/** A praia da areia de ferro é preta. */
+const AREIA_DE_FERRO = [0.4, 0.39, 0.45]
 const TINTAS_DA_AREIA = { dourada: [1.05, 0.96, 0.78], rosada: [1.05, 0.91, 0.84] }
 const TINTAS_DA_ROCHA = { rosada: [182, 142, 122] }
 const CLAREIA = [1.2, 1.17, 1.1]
@@ -43,6 +45,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
   let rocha = null
   let doCais = null
   let temAgua = false
+  let deFerro = false
   let branco = false
   let pierClaro = false
 
@@ -51,6 +54,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
   function trocarCena(cena) {
     agua = cena.agua || null
     branco = Boolean(cena.estilo)
+    deFerro = Boolean(cena.terreno && cena.terreno.qual === 'ferro')
     pierClaro = branco && cena.estilo.pier === 'pedra'
     if (!agua) return
     rocha = pesoDaBeira(agua.campo, FALESIA)
@@ -93,7 +97,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     const { tom, ...deMais } = CORES_DA_AGUA.find((c) => c.id === agua.cor) || CORES_DA_AGUA[0]
     const raso = deMais.raso || tom.map((v, k) => v * 1.17 + [6, 9, 8][k])
     const fundo = deMais.fundo || tom.map((v) => v * 0.7)
-    const daAreia = TINTAS_DA_AREIA[agua.areia] || [1, 1, 1]
+    const daAreia = deFerro ? AREIA_DE_FERRO : TINTAS_DA_AREIA[agua.areia] || [1, 1, 1]
     const daRocha = TINTAS_DA_ROCHA[agua.rocha] || ROCHA_CINZA
     const { passo } = T
     const fina = entre(1.5 - passo * 3, 0, 1)

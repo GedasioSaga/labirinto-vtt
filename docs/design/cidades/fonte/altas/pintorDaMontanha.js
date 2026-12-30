@@ -26,6 +26,10 @@ const FAIXA_DA_BEIRA = 1.35
 /** Junto da rua o penhasco é muro de arrimo: até esta distância dela. */
 const PERTO_DA_RUA = 7.2
 const [NEVE_NA_LUZ, NEVE_NA_SOMBRA] = [[233, 238, 242], [168, 184, 206]]
+/** Por quanto a claridade da pedra se multiplica em cada cor. */
+const ROCHA_DO_TERRENO = { deserto: [1.12, 0.89, 0.66], ferro: [1, 0.95, 1.03] }
+const MURO_DO_TERRENO = { deserto: [1.02, 0.88, 0.7], ferro: [0.66, 0.61, 0.62] }
+const ROCHA_ENFERRUJADA = [1.7, 0.86, 0.5]
 const [AGUA_RASA, AGUA_FUNDA, ESPUMA] = [[128, 164, 158], [70, 116, 128], [226, 236, 236]]
 
 /** O ruído em malha girada: na malha reta, a mancha grande mostra os quadrados dela quando se chega perto. */
@@ -44,8 +48,27 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
 
   return { trocarCena, pintarChao, vestirTelhado, pecaVestida, pintarMarco }
 
+  /** A pedra na cor da terra: parda ou cinza na grama, arenito no deserto, escória com ferrugem na areia de ferro. */
+  function tingirRocha(qual, L, x, y) {
+    const { terreno } = cena
+    if (!terreno) {
+      tingir(qual, L, tinta)
+      return
+    }
+    const deFerro = terreno.qual === 'ferro'
+    const luz = Math.max(6, L) * 2.4 * (deFerro ? 0.56 : 1)
+    const veio = deFerro ? terreno.ferrugem * suave(0.12, 0.44, torto(x, y, 0.09, 3) + torto(y, x, 0.5, 9) * 0.34) : 0
+    for (let k = 0; k < 3; k += 1) tinta[k] = luz * mistura(ROCHA_DO_TERRENO[terreno.qual][k], ROCHA_ENFERRUJADA[k], veio)
+  }
+
+  /** O muro de arrimo é da pedra daqui também. */
+  function sujarOMuro(c) {
+    if (cena.terreno) for (let k = 0; k < 3; k += 1) cor[c + k] *= MURO_DO_TERRENO[cena.terreno.qual][k]
+  }
+
   function trocarCena(nova) {
-    cena = nova
+    // No deserto não neva.
+    cena = nova.terreno ? { ...nova, relevo: { ...nova.relevo, neve: 0 } } : nova
     campo = cena.relevo.campo
     gente = distanciaDaGente()
     altoDaCidade = campo.parcial ? ALTO_DE_COSTUME : Math.max(8, campo.alturas[SERRA] - 6)
@@ -125,6 +148,10 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
   /** O andar: quanto mais alto, mais claro, mais seco e com mais pedra à mostra. */
   function pintarAndar(c, x, y, altura, passo) {
     const alto = entre(altura / altoDaCidade, 0, 1)
+    if (cena.terreno) {
+      for (let k = 0; k < 3; k += 1) cor[c + k] *= 0.92 + alto * 0.18
+      return
+    }
     // O tom do pasto seco vem por baixo do capim: a textura dele continua, só a cor muda.
     const seco = entre(0.2 + alto * 0.42 + torto(y, x, 0.17, 3) * 0.5 + torto(x, y, 0.9, 3) * 0.12, 0, 0.74)
     const luz = 0.88 + alto * 0.24
@@ -160,13 +187,14 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
     const muro = nivel > 0 && acima < SERRA && longeDaGente(x + gx * (w - desceu), y + gy * (w - desceu)) + ruido(x * 0.05, y * 0.05 + 5) * 1.6 < PERTO_DA_RUA
     if (muro) {
       pintarMuro(cor, c, x, y, desceu, w, fora, passo, 1 + CLAREIA * deLonge(passo))
+      sujarOMuro(c)
       return
     }
     let L = 5 + claridadeDaFace(x, y, desceu * 1.35, u, gx, gy, passo, false)
     // No abismo a descida continua até quase o preto.
     if (nivel === 0) L = mistura(L, L * 0.5, suave(0.15, 1, u))
     else L *= 1 + CLAREIA * deLonge(passo)
-    tingir(campo.alturas[acima] > 13 || acima >= SERRA ? CINZA : PARDA, L, tinta)
+    tingirRocha(campo.alturas[acima] > 13 || acima >= SERRA ? CINZA : PARDA, L, x, y)
     for (let k = 0; k < 3; k += 1) cor[c + k] = tinta[k]
     // Neve nas prateleiras da pedra, só na parte de cima.
     if (nivel > 0) porNeve(c, neveEm(x, y, campo.alturas[acima]) * suave(0.62, 0.2, u + ruido(x * 1.6, y * 1.6) * 0.7) * 0.7, x, y, sol > 0 ? 0 : 0.3)
@@ -180,6 +208,7 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
     const longe = longeDaGente(x, y)
     if (longe + ruido(x * 0.05, y * 0.05 + 5) * 1.6 < PERTO_DA_RUA) {
       pintarCapa(cor, c, x, y, dentro, fora, passo, escurecer, deLonge(passo))
+      if (dentro < FAIXA_DA_BEIRA) sujarOMuro(c)
       return
     }
     blocoDaBeira(x, y)
@@ -187,7 +216,7 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
     const cobre = 1 - suave(faixa - 0.18 - passo, faixa + 0.12 + passo, dentro)
     if (cobre <= 0) return
     const alta = campo.alturas[nivel] > 13
-    tingir(alta ? CINZA : PARDA, claridadeDoTopo(x, y, dentro, faixa, gx, gy, passo, (alta ? 71 : 68) + 12 * deLonge(passo)), tinta)
+    tingirRocha(alta ? CINZA : PARDA, claridadeDoTopo(x, y, dentro, faixa, gx, gy, passo, (alta ? 71 : 68) + 12 * deLonge(passo)), x, y)
     for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], tinta[k], cobre)
     porNeve(c, neveEm(x, y, campo.alturas[nivel]) * cobre * suave(0.1, 0.5, dentro) * 0.8, x, y)
   }
@@ -268,7 +297,7 @@ export function criarPintorDaMontanha({ cor, pedaco, escurecer, P, rumo }) {
     const sol = -(nx * SX + ny * SY) / l
     const ingreme = 1 - 1.05 / l
     const L = 48 + sol * 36 + torto(x, y, 2.2, 14) * 9 + torto(y, x, 6.3, 5) * 8 * entre(1.3 - passo * 6, 0, 1) + entre(H[k], 0, 26) * 0.5
-    tingir(CINZA, L, tinta)
+    tingirRocha(CINZA, L, x, y)
     for (let e = 0; e < 3; e += 1) cor[c + e] = tinta[e]
     const { neve } = cena.relevo
     if (neve <= 0) return
