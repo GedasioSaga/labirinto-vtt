@@ -1,8 +1,10 @@
 import type { BrilhoDoObjeto, CarriedItem, Light, LuzDoItem, MapData, NaCamada, NoPiso, Prop, Token } from '../types/map'
 import { brilhoAceso } from './brilhoESomDoObjeto'
+import { luzDaLanterna } from './luzDoVeiculo'
 import { chaveDaForma } from './luzViva'
 import { chaveDoRitmo } from './ritmoDaLuz'
 import { idOpaco } from './nevoa/idOpaco'
+import { temCorpo } from '../regras/veiculo/corpo'
 
 /**
  * ITEM QUE ILUMINA (pedido de 18/11/2026: "na criação do item dê para colocar
@@ -144,6 +146,12 @@ function luzesDaFicha(token: Token, grid: number): Light[] {
   })
 }
 
+/** A LANTERNA DO VEÍCULO: a luz da peça que anda, presa à ficha como a do item na mão. */
+function luzDoCorpo(token: Token, grid: number): Light[] {
+  const lanterna = temCorpo(token) && token.hidden !== true ? luzDaLanterna(token, grid) : null
+  return lanterna === null ? [] : [{ ...lanterna, id: `${PREFIXO}lanterna:${token.id}`, ...ondeEsta(token) }]
+}
+
 export interface OpcoesDasLuzesDosItens {
   /**
    * O recorte do jogador: o item "Oculto para jogadores" não ilumina (o claro
@@ -154,7 +162,8 @@ export interface OpcoesDasLuzesDosItens {
 
 /**
  * As luzes dos itens de `map`, na ordem: os do chão (objeto e pino, id
- * `item:<id>`), depois os acesos na mochila (id `item:<ficha>:<vaga>`). Item
+ * `item:<id>`), depois os acesos na mochila (id `item:<ficha>:<vaga>`) e a
+ * lanterna do veículo (id `item:lanterna:<ficha>`). Item
  * escondido no editor (`hidden`) não ilumina; o baú fechado nem é lido.
  */
 export function luzesDosItens(map: Pick<MapData, 'props' | 'pins' | 'tokens' | 'grid'>, opcoes: OpcoesDasLuzesDosItens = {}): Light[] {
@@ -173,7 +182,7 @@ export function luzesDosItens(map: Pick<MapData, 'props' | 'pins' | 'tokens' | '
     if (luz === undefined || pin.hidden === true || (doJogador && pin.secret === true)) continue
     luzes.push(luzNoPonto(`${PREFIXO}${pin.id}`, pin.x, pin.y, luz, grid, pin))
   }
-  for (const token of map.tokens) luzes.push(...luzesDaFicha(token, grid))
+  for (const token of map.tokens) luzes.push(...luzesDaFicha(token, grid), ...luzDoCorpo(token, grid))
   return luzes
 }
 

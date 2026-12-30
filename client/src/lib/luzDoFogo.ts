@@ -58,6 +58,9 @@ export interface LuzDoObjeto {
   soNasVersoes?: readonly string[]
 }
 
+const LANTERNAS_DO_CASCO: LuzDoObjeto = { alcanceEmCasas: 4, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true }
+const LANTERNAS_DO_PEQUENO: LuzDoObjeto = { ...LANTERNAS_DO_CASCO, alcanceEmCasas: 3 }
+
 /**
  * Os objetos que são fonte de luz, cada um com o seu alcance e o seu tom.
  * Objeto fora desta tabela não ilumina. Os alcances seguem os da ferramenta
@@ -214,6 +217,14 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },
+  // Os que voam (30/12/2026): as lanternas do casco, no tom da de latão. A chave e a força são as do efeito "Lanternas"; andando, a luz vai presa
+  // à ficha (`luzDoVeiculo.ts`).
+  dirigivelDeGomos: LANTERNAS_DO_CASCO,
+  dirigivelDeCarga: LANTERNAS_DO_CASCO,
+  dirigivelDeGuerra: LANTERNAS_DO_CASCO,
+  dirigivelPequeno: LANTERNAS_DO_PEQUENO,
+  balaoDeCesto: LANTERNAS_DO_PEQUENO,
+  planadorAVapor: LANTERNAS_DO_PEQUENO,
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */
