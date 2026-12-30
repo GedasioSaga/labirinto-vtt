@@ -104,7 +104,7 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   }
   if (escolhido?.tipo === 'ilha') {
     const ilha = ilhaDaTela(map, [escolhido.x, escolhido.y])
-    if (ilha !== null) return <CartaoDaIlha ilha={ilha} />
+    if (ilha !== null) return <CartaoDaIlha ilha={ilha} doClique={escolhido.bairro} />
   }
   if (escolhido?.tipo === 'bairro') {
     const bairro = cidade?.bairros.find((b) => b.id === escolhido.id)

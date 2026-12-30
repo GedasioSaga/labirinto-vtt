@@ -17,6 +17,7 @@ import { MATERIAL_DA_RUA, assinaturaDaRua, pecaDaRua, ruasDaTela, serveDeRua } f
 import type { RuaDaCena } from '../../terreno'
 import { longeDaMargem, oQueHa } from './gestosDasIlhas'
 import { levarPonto, type IlhaMexida, type PassoDaIlha } from './mexida'
+import { levarAsZonas, levarOResto, maioriaDela, temElevador, zonasDela, type LugarDaIlha, type PassoNaTela } from './oResto'
 import { ilhaNoPonto, medidaDaIlha, pontoNaTerra, terrasDoMar, type MarMedido, type Terra, type TerrasDoMar } from './terras'
 import { montarAneis } from './trocarTerra'
 
@@ -63,8 +64,8 @@ export interface IlhaDaTela {
   readonly terra: Terra
   readonly medida: TerraDoMar
   readonly casas: number
-  /** O bairro que está nela. */
-  readonly bairro?: number
+  /** Os bairros que estão nela. */
+  readonly bairros: readonly number[]
   readonly tem: ConteudoDaIlha
 }
 
@@ -78,9 +79,9 @@ export function ilhaDaTela(map: MapData, onde: Ponto): IlhaDaTela | null {
   const maioria = (p: readonly Ponto[], alcance: number): boolean => p.filter((v) => daqui(v, alcance)).length > p.length / 2
   const casas = [...(cidade?.casas ?? []), ...(cidade?.abertas ?? []).map((a) => a.c)].filter((c) => !naPonte(c) && daqui([c[X], c[Y]], 1)).length
   const medida = medidaDaIlha(terras, terra, cidade?.mar?.terras)
-  const bairro = cidade?.bairros.find((b) => maioria(b.contorno, 5))?.id
+  const bairros = (cidade?.bairros ?? []).filter((b) => maioria(b.contorno, 5)).map((b) => b.id)
   const tem = medida.tem ?? oQueHa(casas, (cidade?.muralhas ?? []).filter((m) => maioria(m.p, 3)).length, marcosDoMapa(map, gradeDaqui(map)).map(({ marco }) => marco).filter((m) => daqui([m.x, m.y], 3)))
-  return { em, terra, medida, casas, tem, ...(bairro === undefined ? {} : { bairro }) }
+  return { em, terra, medida, casas, tem, bairros }
 }
 
 /** Onde cada rua que sai da ilha a deixa: o ponto que fica e o que vai com ela. Só para a tela mostrar a ligação se esticando. */
@@ -129,32 +130,45 @@ function meioDaPeca({ shape }: FloorPiece): RegionPoint {
 
 /** Quanto uma peça pode passar da caixa da ilha e ainda ser dela, em casas. */
 const PASSA_DA_ILHA = 2
-/** Quantas provas por lado decidem se uma zona esconde a ilha. */
-const PROVAS_DA_ZONA = 14
+/** De quantos em quantos pontos, por lado, se prova se uma zona esconde a ilha. */
+const PROVAS_DA_ZONA = 24
 
-/** Tudo o que está na ilha e não é da cidade, de qualquer andar: a cidade leva o que é dela. */
-export function oQueVaiJunto(map: MapData, anel: readonly Ponto[], obras: readonly Pick<RuaDaCena, 'linha' | 'largura'>[]): AreaSelection {
+/** O lugar da ilha na tela. Quem está no píer dela vai com o píer. */
+function lugarDaIlha(map: MapData, anel: readonly Ponto[], obras: readonly Pick<RuaDaCena, 'linha' | 'largura'>[]): LugarDaIlha {
   const grade = gradeDaqui(map)
   const caixa = caixaDosPontos(anel)
   const dentro = ({ x, y }: RegionPoint): boolean => {
     const [u, v] = [x / grade, y / grade]
     const noAnel = u >= caixa[0] && v >= caixa[1] && u <= caixa[2] && v <= caixa[3] && dentroDoContorno(anel, u, v)
-    // Quem está no píer dela vai com o píer.
     return noAnel || obras.some((o) => distanciaDaLinha(o.linha, u, v) <= o.largura / 2)
   }
-  const maioria = (p: readonly RegionPoint[]): boolean => p.length > 0 && p.filter(dentro).length > p.length / 2
+  const lado = (a: number, b: number): number[] => Array.from({ length: PROVAS_DA_ZONA }, (_, k) => a + ((b - a) * (k + 0.5)) / PROVAS_DA_ZONA)
+  const nela = lado(caixa[1], caixa[3]).flatMap((v) => lado(caixa[0], caixa[2]).filter((u) => dentroDoContorno(anel, u, v)).map((u): Ponto => [u, v]))
+  const pontas = obras.flatMap((o) => o.linha)
+  const daTerra = terrasDaTela(map)
+  const naTela = (p: readonly Ponto[]): Ponto[] => p.map(([x, y]) => [x * grade, y * grade])
+  return {
+    dentro, grade, provas: naTela([...nela, ...anel, ...pontas]), caixa: caixaDosPontos(naTela([...anel, ...pontas])),
+    // A grama do mapa inteiro tem o meio na ilha do meio, e não é dela.
+    cabeNela: ({ minX, minY, maxX, maxY }) => minX / grade >= caixa[0] - PASSA_DA_ILHA && minY / grade >= caixa[1] - PASSA_DA_ILHA && maxX / grade <= caixa[2] + PASSA_DA_ILHA && maxY / grade <= caixa[3] + PASSA_DA_ILHA,
+    outras: (daTerra?.todas ?? []).filter((t) => t.p !== anel && !mesmoAnel(t.p, anel)).map((t) => naTela(t.p)),
+  }
+}
+
+/** A resposta do worker traz a margem em cópia. */
+const mesmoAnel = (a: readonly Ponto[], b: readonly Ponto[]): boolean => a.length === b.length && a.every(([x, y], i) => x === b[i][0] && y === b[i][1])
+
+/** Tudo o que está na ilha, não é da cidade e a seleção por área sabe levar, de qualquer andar. O resto é de `oResto.ts`. */
+function oQueVaiJunto(map: MapData, ilha: LugarDaIlha): AreaSelection {
+  const { dentro, cabeNela } = ilha
+  const maioria = (p: readonly RegionPoint[]): boolean => maioriaDela(ilha, p)
   const ids = <T extends { readonly id: string }>(itens: readonly T[] | undefined, serve: (item: T) => boolean): string[] => (itens ?? []).filter(serve).map((i) => i.id)
-  // O que é maior que a ilha não é dela: a grama do mapa inteiro tem o meio na ilha do meio.
-  const cabeNela = ({ minX, minY, maxX, maxY }: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }): boolean =>
-    minX / grade >= caixa[0] - PASSA_DA_ILHA && minY / grade >= caixa[1] - PASSA_DA_ILHA && maxX / grade <= caixa[2] + PASSA_DA_ILHA && maxY / grade <= caixa[3] + PASSA_DA_ILHA
   const peloMeio = (so: Partial<AreaSelection>): boolean => {
     const caixaDele = areaSelectionBounds(map, { ...EMPTY_AREA_SELECTION, ...so })
     return caixaDele !== null && cabeNela(caixaDele) && dentro({ x: (caixaDele.minX + caixaDele.maxX) / 2, y: (caixaDele.minY + caixaDele.maxY) / 2 })
   }
   const portoes = new Set((map.cidade?.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id)))
   const regions = ids(map.regions, (r) => maioria(r.points))
-  const lado = (a: number, b: number): number[] => Array.from({ length: PROVAS_DA_ZONA }, (_, k) => a + ((b - a) * (k + 0.5)) / PROVAS_DA_ZONA)
-  const provas = lado(caixa[1], caixa[3]).flatMap((v) => lado(caixa[0], caixa[2]).filter((u) => dentroDoContorno(anel, u, v)).map((u): Ponto => [u * grade, v * grade]))
   const mar = marComTerra(map)
   return {
     regions,
@@ -162,25 +176,21 @@ export function oQueVaiJunto(map: MapData, anel: readonly Ponto[], obras: readon
     lights: ids(map.lights, dentro), tokens: ids(map.tokens, dentro), props: ids(map.props, dentro),
     stairs: ids(map.stairs, (s) => peloMeio({ stairs: [s.id] })), drawings: ids(map.drawings, (d) => peloMeio({ drawings: [d.id] })),
     carimbos: ids(map.carimbos, dentro), pins: ids(map.pins, dentro),
-    // A que esconde a ilha e a que esconde só um canto dela: deixada para trás, qualquer uma mostraria à mesa o que tapava.
-    zonas: ids(map.concealZones, ({ points }) => {
-      const p = points.map((q): Ponto => [q.x, q.y])
-      return maioria(points) || provas.filter(([x, y]) => dentroDoContorno(p, x, y)).length > provas.length / 2
-    }),
     aguas: ids(map.aguas, (a) => a !== mar && maioria(a.pontos)),
     riscosDoBarranco: ids(map.barranco?.riscos, (r) => maioria(r.pontos)), abismos: ids(map.abismos, (a) => maioria(a.pontos)), trilhos: ids(map.trilhos, (t) => maioria(t.pontos)),
     pecasDeChao: ids(map.floor, (p) => !serveDeRua(p) && p.obra === undefined && cabeNela(pieceBounds(p)) && dentro(meioDaPeca(p))),
   }
 }
 
-/** Há na ilha algo do mestre que só anda reto: parede, sala, desenho, escada, lago, trilho, chão desenhado ou zona já aberta em parte? */
+/** Há na ilha algo do mestre que só anda reto: parede, sala, desenho, escada, elevador, lago, trilho, chão desenhado ou zona já aberta em parte? */
 export function prendeOGiro(map: MapData, em: Ponto): boolean {
   const terras = terrasDaTela(map)
   const terra = terras === null ? null : ilhaNoPonto(terras, em)
   if (terra === null) return false
-  const { walls, regions, drawings, stairs, zonas, aguas, riscosDoBarranco, abismos, trilhos, pecasDeChao } = oQueVaiJunto(map, terra.p, [])
+  const lugar = lugarDaIlha(map, terra.p, [])
+  const { walls, regions, drawings, stairs, aguas, riscosDoBarranco, abismos, trilhos, pecasDeChao } = oQueVaiJunto(map, lugar)
   return [walls, regions, drawings, stairs, aguas, riscosDoBarranco, abismos, trilhos, pecasDeChao].some((lista) => lista !== undefined && lista.length > 0)
-    || map.concealZones.some((z) => zonas?.includes(z.id) === true && (z.unveiledCells?.length ?? 0) > 0)
+    || temElevador(map, lugar) || zonasDela(map, lugar).some((z) => (z.unveiledCells?.length ?? 0) > 0)
 }
 
 interface ComCadeado {
@@ -208,9 +218,8 @@ function levarReto(map: MapData, junto: AreaSelection, dx: number, dy: number): 
   }
 }
 
-/** Gira com a ilha o que pode girar: fichas, objetos, luzes, pinos, carimbos e a zona que a esconde. */
-function levarGirando(map: MapData, junto: AreaSelection, leva: (p: Ponto) => Ponto, giro: number): MapData {
-  const graus = (giro * 180) / Math.PI
+/** Gira com a ilha o que pode girar: fichas, objetos, luzes, pinos e carimbos. */
+function levarGirando(map: MapData, junto: AreaSelection, { leva, giroEmGraus: graus }: PassoNaTela): MapData {
   const ir = <T extends { readonly id: string; readonly x: number; readonly y: number }>(itens: T[], quais: readonly string[] = []): T[] => {
     const ids = new Set(quais)
     return itens.map((i) => {
@@ -224,14 +233,10 @@ function levarGirando(map: MapData, junto: AreaSelection, leva: (p: Ponto) => Po
     return itens.map((i) => (ids.has(i.id) ? { ...i, rotation: ((((i.rotation ?? 0) + graus) % 360) + 360) % 360 } : i))
   }
   const { carimbos } = map
-  const [carimbados, zonas] = [new Set(junto.carimbos), new Set(junto.zonas)]
+  const carimbados = new Set(junto.carimbos)
   return {
     ...map, tokens: virar(ir(map.tokens, junto.tokens), junto.tokens), props: virar(ir(map.props, junto.props), junto.props), lights: ir(map.lights, junto.lights), pins: ir(map.pins, junto.pins),
     ...(carimbos === undefined ? {} : { carimbos: ir(carimbos, junto.carimbos).map((c) => (carimbados.has(c.id) ? { ...c, giro: c.giro + graus } : c)) }),
-    concealZones: map.concealZones.map((z) => (zonas.has(z.id) ? { ...z, points: z.points.map((p) => {
-      const [x, y] = leva([p.x, p.y])
-      return { x, y }
-    }) } : z)),
   }
 }
 
@@ -259,8 +264,11 @@ export function comAIlha(map: MapData, ilha: IlhaMexida): MapData {
 
   let levado = map
   if (naTela !== undefined && leva !== null && eram.length > 0) {
-    const junto = oQueVaiJunto(map, eram[0], ruasDaTela(map).map(({ rua }) => rua).filter((r) => r.obra !== undefined && andam.has(r.id)))
-    levado = naTela.giro === 0 ? levarReto(map, junto, naTela.dx, naTela.dy) : levarGirando(map, junto, leva, naTela.giro)
+    const lugar = lugarDaIlha(map, eram[0], ruasDaTela(map).map(({ rua }) => rua).filter((r) => r.obra !== undefined && andam.has(r.id)))
+    const passo: PassoNaTela = { leva, dx: naTela.dx, dy: naTela.dy, giroEmGraus: (naTela.giro * 180) / Math.PI }
+    const junto = oQueVaiJunto(map, lugar)
+    const comOLaco = naTela.giro === 0 ? levarReto(map, junto, naTela.dx, naTela.dy) : levarGirando(map, junto, passo)
+    levado = { ...levarOResto(comOLaco, lugar, passo), concealZones: levarAsZonas(map, lugar, passo) }
   }
 
   const margens = eram.map((p) => ({ p, caixa: caixaDosPontos(p, NA_MARGEM) }))
@@ -291,15 +299,15 @@ export function comAIlha(map: MapData, ilha: IlhaMexida): MapData {
     ...levado, ...comMarcos,
     floor: [...floor.slice(0, onde), ...ilha.pedras, ...floor.slice(onde)],
     aguas: (levado.aguas ?? []).map((a) => (a.id === mar.id ? { ...a, ilhas: montarAneis(ilha.ilhas, mar.ilhas ?? [], emPx), bancos: montarAneis(ilha.bancos, mar.bancos ?? [], emPx) } : a)),
-    ...(cidade === undefined ? {} : { cidade: comAsNotas(cidade, ilha) }),
+    ...(cidade === undefined ? {} : { cidade: comAsNotas(cidade, mar.id, ilha) }),
   }
 }
 
 /** A cidade com o que o cartão guarda das ilhas, e com as casas abertas onde a ilha as deixou. */
-function comAsNotas(cidade: NonNullable<MapData['cidade']>, { terras, anda, eram }: IlhaMexida): NonNullable<MapData['cidade']> {
+function comAsNotas(cidade: NonNullable<MapData['cidade']>, agua: string, { terras, anda, eram }: IlhaMexida): NonNullable<MapData['cidade']> {
   const { mar, abertas } = cidade
   // A cidade sem enfeite nenhum no mar não guarda `mar`: a anotação da ilha o faz nascer.
-  const { terras: _antes, ...semNotas } = mar ?? enfeitesDoMar({})
+  const { terras: _antes, ...semNotas } = mar ?? { agua, ...enfeitesDoMar({}) }
   const leva = anda === undefined ? null : levarPonto(anda)
   return {
     ...cidade,

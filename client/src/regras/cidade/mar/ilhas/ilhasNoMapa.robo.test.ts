@@ -1,13 +1,15 @@
 /**
  * CADA ILHA DO SEU JEITO (P58): em cidades de 1, 9 e 24 ilhas, uma delas é levada, girada, refeita em todas as formas e com tudo o que
  * pode haver nela, e apagada; e no mar nasce uma ilha nova. As outras ilhas não mudam um número; nenhuma casa fica na água, na rua ou em cima de outra;
- * a ponte que ligava continua ligando; e a ficha, a sala, o objeto com cadeado, a ficha do andar de cima e a zona oculta vão junto.
+ * a ponte que ligava continua ligando; e a ficha, a sala, o objeto com cadeado, a ficha do andar de cima, a poça, o elevador, a pintura e
+ * a zona oculta vão junto. A ilha grande não cai em cima da pequena, a mata pedida nasce, e o caminho do mestre e a anotação não somem.
  */
 import { describe, expect, it } from 'vitest'
-import type { MapData, Prop, Region, Token, Wall } from '../../../../types/map'
+import type { FloorPiece, MapData, Prop, Region, Token, Wall } from '../../../../types/map'
 import type { ConteudoDaIlha, FormaDaIlha } from '../../../../types/mapa/cidadeDoMar'
 import { conferir } from '../../conferir.testkit'
-import { comprimento, type Ponto } from '../../contas'
+import { lerBlocoDoQuintal } from '../../blocoDoQuintal'
+import { comprimento, dentroDoContorno, type Ponto } from '../../contas'
 import { ESCOLHAS_PADRAO, PALETA_PADRAO, type GestoPedido } from '../../gestos'
 import { X, Y, cantosDaCasa, naPonte } from '../../modelos'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa } from '../../noMapa'
@@ -78,6 +80,8 @@ function comAsCoisasDele(map: MapData, terra: Terra, sala: boolean): { readonly 
     em,
     map: {
       ...map, tokens: [ficha('embaixo', em), ficha('em-cima', em, { piso: 1 })], props: [...map.props, cofre],
+      pocas: [{ id: 'poca', x: em[0] * G, y: em[1] * G, raio: 20, liquido: 'agua' }], texturas: [{ id: 'pintura', tipo: 'pincel', textura: 'areia', forca: 1, raio: 20, pontos: [{ x: em[0] * G, y: em[1] * G }] }],
+      ...(sala ? { plataformas: [{ id: 'elevador', x: em[0] * G - 32, y: em[1] * G - 32, largura: 64, altura: 64, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'metal' }] } : {}),
       concealZones: [{ id: 'zona', name: 'Névoa', revealed: false, points: [{ x: x0 - G, y: y0 - G }, { x: x1 + G, y: y0 - G }, { x: x1 + G, y: y1 + G }, { x: x0 - G, y: y1 + G }] }],
       ...(sala ? { regions: [regiao], walls: [...map.walls, ...paredes] } : {}),
     },
@@ -132,10 +136,15 @@ describe('uma ilha muda, e só ela', () => {
         conferirTudo('levada', depois, ilhas.length)
         const andou = ([x, y]: Ponto): string => `${Math.round((x + passo[0]) * G)},${Math.round((y + passo[1]) * G)}`
         for (const id of ['embaixo', 'em-cima', 'cofre']) if (lugarDe(depois, id) !== andou(em)) erros.push(`semente ${semente}, levada: ${id} foi a ${lugarDe(depois, id)}, e não a ${andou(em)}`)
+        const pintado = depois.texturas?.[0]
+        const [poca, elevador] = [depois.pocas?.[0], depois.plataformas?.[0]]
+        const onde = [poca, elevador === undefined ? undefined : { x: elevador.x + 32, y: elevador.y + 32 }, pintado?.tipo === 'pincel' ? pintado.pontos[0] : undefined].map((p) => (p === undefined ? 'sumiu' : `${Math.round(p.x)},${Math.round(p.y)}`))
+        if (onde.some((o) => o !== andou(em))) erros.push(`semente ${semente}, levada: a poça, o elevador e a pintura foram a ${onde.join(' e ')}, e não a ${andou(em)}`)
         if (depois.props.find((p) => p.id === 'cofre')?.locked !== true) erros.push(`semente ${semente}: o cadeado do cofre abriu`)
         const [antes, sala] = [map.regions[0].points[0], depois.regions[0].points[0]]
         if (sala.x - antes.x !== passo[0] * G || sala.y - antes.y !== passo[1] * G) erros.push(`semente ${semente}: a sala não foi junto`)
-        if (depois.concealZones[0].points[0].x - map.concealZones[0].points[0].x !== passo[0] * G) erros.push(`semente ${semente}: a zona que a esconde não foi junto`)
+        // A que também tapa a ilha vizinha fica lá, e um pedaço dela segue com esta.
+        if (!depois.concealZones.some(({ points }) => dentroDoContorno(points.map((p): Ponto => [p.x, p.y]), (em[0] + passo[0]) * G, (em[1] + passo[1]) * G))) erros.push(`semente ${semente}: a zona que a esconde não foi junto`)
         const portoes = (m: MapData): string => (m.cidade?.muralhas ?? []).flatMap((w) => w.portoes.map(([id]) => id)).sort().join()
         const doFundo = (m: MapData): string => JSON.stringify(m.floor.filter((p) => p.noFundo === true))
         if (doFundo(depois) !== doFundo(map)) erros.push(`semente ${semente}: o chão do mapa inteiro andou com a ilha`)
@@ -185,6 +194,49 @@ describe('uma ilha muda, e só ela', () => {
     expect(refeitas).toBeGreaterThan(40)
     expect(novas).toBeGreaterThan(2)
   }, 600_000)
+})
+
+describe('o que o mestre põe na ilha não some', () => {
+  it('a grande não cai em cima da pequena; a mata nasce; o caminho e a anotação ficam', () => {
+    const erros: string[] = []
+    let [porCima, medidasDeMata] = [0, 0]
+    for (let semente = 1; semente <= 9; semente += 1) {
+      const pronta = cidadeErguida(comIlhas({ quantas: semente % 3 === 0 ? 1 : 9 }), semente)
+      const ilhas = [...ilhasDe(pronta)].sort((a, b) => a.area - b.area)
+      const [menor, maior] = [ilhas[0], ilhas[ilhas.length - 1]]
+      const em = pontoDela(pronta, maior)
+      if (menor !== maior) {
+        const [dx, dy] = [0, 1].map((k) => (menor.caixa[k] + menor.caixa[k + 2] - maior.caixa[k] - maior.caixa[k + 2]) / 2)
+        // Só conta quando a pequena some inteira debaixo da grande: a que encosta na margem já era recusada.
+        if (menor.p.every(([x, y]) => dentroDoContorno(maior.p, x - dx, y - dy))) porCima += 1
+        if (fazer(pronta, { tipo: 'moverIlha', em, dx, dy }) !== pronta) erros.push(`semente ${semente}: a ilha grande caiu em cima da pequena`)
+      }
+      const copas = (tem: ConteudoDaIlha): number => {
+        const depois = fazer(pronta, { tipo: 'refazerIlha', em, muda: { tem } })
+        const p = ilhasDe(depois).find((t) => ilhaDaTela(depois, pontoDela(depois, t))?.medida.tem === tem)?.p ?? []
+        return (depois.cidade?.quintal ?? []).flatMap((b) => lerBlocoDoQuintal(b)).filter((peca) => peca.tipo === 'objeto' && (peca.peca.startsWith('copa') || peca.peca.startsWith('moita')) && dentroDoContorno(p, peca.x, peca.y)).length
+      }
+      medidasDeMata += 1
+      const [comMata, semNada] = [copas('mata'), copas('nada')]
+      if (comMata < 20 || semNada > 0) erros.push(`semente ${semente}: a ilha com mata tem ${comMata} copas, e a sem nada, ${semNada}`)
+
+      // A cidade de uma ilha só, virada em mata, continua cidade depois de o mestre puxar uma rua nela.
+      const [x, y] = [em[0] * G, em[1] * G]
+      const caminho: FloorPiece = { id: 'caminho', op: 'add', material: 'terra-batida', modifiers: {}, shape: { kind: 'corridor', points: [{ x: x - 200, y, width: 64 }, { x: x + 200, y, width: 64 }] } }
+      const comCaminho: MapData = { ...pronta, floor: [...pronta.floor, caminho] }
+      const mata = fazer(comCaminho, { tipo: 'refazerIlha', em, muda: { tem: 'mata' } })
+      const apagada = fazer(comCaminho, { tipo: 'apagarIlha', em })
+      if ([mata, apagada].some((m) => m.floor.every((p) => p.id !== 'caminho'))) erros.push(`semente ${semente}: o caminho do mestre sumiu`)
+      const comRua = fazer(mata, { tipo: 'puxarRua', id: 'rua-nova', traco: [[em[0] - 3, em[1]], [em[0] + 3, em[1]]], largura: 2, chao: 'terra-batida' })
+      if (comRua.cidade?.mar?.terras?.some((t) => t.tem === 'mata') !== true || comRua.cidade.mar.agua !== pronta.aguas?.[0].id) erros.push(`semente ${semente}: a rua puxada levou a anotação da ilha`)
+      const { mar: _mar, ...semMar } = pronta.cidade ?? { grade: G, proximo: 1, bairros: [], casas: [], quintal: [] }
+      const anotada = fazer({ ...pronta, cidade: semMar }, { tipo: 'refazerIlha', em, muda: { tem: 'mata' } })
+      if (anotada.cidade?.mar?.agua !== pronta.aguas?.[0].id) erros.push(`semente ${semente}: a anotação não diz de que água é, e o arquivo a jogaria fora`)
+    }
+    expect(erros).toEqual([])
+    expect(porCima).toBeGreaterThan(2)
+    expect(medidasDeMata).toBe(9)
+  }, 300_000)
 })
 
 /** Um ponto do mar com espaço para uma ilha nova em volta. */

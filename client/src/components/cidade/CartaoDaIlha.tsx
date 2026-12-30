@@ -24,13 +24,15 @@ const graus = (v: number): string => (Math.abs(v) === 1 ? `${v} grau` : `${v} gr
 /** O giro guardado, em radianos, no lugar dele na régua. */
 const naRegua = (giro: number): number => Math.round((Math.atan2(Math.sin(giro), Math.cos(giro)) * 180) / Math.PI)
 
-/** O cartão da ilha escolhida: levar, girar, mudar o tamanho, a forma e o que há nela. As outras ilhas não se mexem. */
-export function CartaoDaIlha({ ilha: { em, medida, casas, bairro, tem } }: { readonly ilha: IlhaDaTela }) {
+/** O cartão da ilha escolhida: levar, girar, mudar o tamanho, a forma e o que há nela. As outras ilhas não se mexem. `doClique` = o bairro debaixo do clique. */
+export function CartaoDaIlha({ ilha: { em, medida, casas, bairros, tem }, doClique }: { readonly ilha: IlhaDaTela; readonly doClique?: number }) {
   const escolher = useFerramentaDoBairro((s) => s.escolher)
   const passo = useMapStore((s) => (PASSO * s.map.grid) / (s.map.cidade?.grade ?? s.map.grid))
   const onda = { x: medida.x, y: medida.y }
   const refazer = (muda: RefazerIlha['muda'], juntar?: string): void => fazerNaCidade({ tipo: 'refazerIlha', em, muda }, juntar === undefined ? { onda } : { juntar })
   const chave = String(medida.k)
+  // Com dois bairros na ilha e o clique fora deles, não se sabe de qual ele fala.
+  const bairro = bairros.find((b) => b === doClique) ?? (bairros.length === 1 ? bairros[0] : undefined)
   return (
     <>
       <Cabeca titulo="Ilha">{casas === 0 ? 'Sem casa' : contarCasas(casas)}</Cabeca>

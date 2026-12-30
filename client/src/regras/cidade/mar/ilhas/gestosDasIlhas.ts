@@ -123,6 +123,19 @@ function pertences(cena: CenaDaCidade, { terras, ilha }: Pick<DaVez, 'terras' | 
   }
 }
 
+/** Só o que é da cidade: o Caminho que o mestre desenhou na ilha fica onde está quando ela se refaz ou sai. */
+function semOsDoMestre(cena: CenaDaCidade, dela: Pertences): Pertences {
+  const doMestre = new Set(cena.ruas.filter((r) => r.doMestre === true).map((r) => r.id))
+  return { ...dela, inteiras: new Set([...dela.inteiras].filter((id) => !doMestre.has(id))), ligam: dela.ligam.filter((r) => !doMestre.has(r.id)) }
+}
+
+/** O Caminho do mestre que ficou por cima da água quando a terra saiu debaixo dele. */
+function caminhosNaAgua(antes: CenaDaCidade, agora: CenaDaCidade): string[] {
+  const jaEstavam = new Set(antes.ruas.filter((r) => r.obra !== undefined).map((r) => r.id))
+  const n = agora.ruas.filter((r) => r.doMestre === true && r.obra !== undefined && !jaEstavam.has(r.id)).length
+  return n === 0 ? [] : [n === 1 ? 'Um caminho seu ficou por cima da água. Apague-o se não quiser mais.' : `${n} caminhos seus ficaram por cima da água. Apague-os se não quiser mais.`]
+}
+
 /** A rua com outro traçado, com a curva que o Caminho vai ter. */
 function comOTracado(rua: RuaDaCena, pontos: readonly Ponto[], grade: number): RuaDaCena {
   const peca = pecaDaRua(rua.id, pontos, rua.largura, MATERIAL_DA_RUA, grade)
@@ -320,7 +333,7 @@ function refazerIlha(cena: CenaDaCidade, { em, muda, semente: daCidade, escolhas
   const daVez = acharAIlha(cena, em)
   if (daVez === null) return semMudar(cena, SAIU_DAQUI)
   const { mar, terras, ilha: terra, medida } = daVez
-  const dela = pertences(cena, daVez)
+  const dela = semOsDoMestre(cena, pertences(cena, daVez))
   if ([...dela.casas].some((c) => (c[MARCAS] & MARCA_ABERTA) !== 0)) return semMudar(cena, HA_CASA_ABERTA)
   const marcosDela = marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === terra)
   const tem = muda.tem ?? medida.tem ?? oQueHa(dela.casas.size, dela.muralhas.size, marcosDela)
@@ -398,7 +411,8 @@ function refazerIlha(cena: CenaDaCidade, { em, muda, semente: daCidade, escolhas
     nota: nascidas > 0 ? `A ilha foi refeita com ${dizerCasas(nascidas)}. As outras não mudaram.` : 'A ilha foi refeita. As outras não mudaram.',
   }
   const mudouAObra = new Map([...comPontes.obras, ...comAsObras(fim, cena).obras.filter(([id]) => cena.ruas.some((r) => r.id === id))])
-  return { ...semMudar(comAsObras(fim).cena, ...avisos), obras: [...mudouAObra], ruasTrocadas: erguida.trocadas, ruasNovas: erguida.novas, ruasQueSaem: [...dela.inteiras], nasceram: nascidas, sairam: dela.casas.size, ilha: mexida }
+  const inteira = comAsObras(fim).cena
+  return { ...semMudar(inteira, ...avisos, ...caminhosNaAgua(cena, inteira)), obras: [...mudouAObra], ruasTrocadas: erguida.trocadas, ruasNovas: erguida.novas, ruasQueSaem: [...dela.inteiras], nasceram: nascidas, sairam: dela.casas.size, ilha: mexida }
 }
 
 /** O que se vê na ilha que o cartão nunca mexeu. */
@@ -445,7 +459,7 @@ function apagarIlha(cena: CenaDaCidade, { em, marcos }: ApagarIlha & Pick<OQueOM
   const daVez = acharAIlha(cena, em)
   if (daVez === null) return semMudar(cena, SAIU_DAQUI)
   const { mar, terras, ilha } = daVez
-  const dela = pertences(cena, daVez)
+  const dela = semOsDoMestre(cena, pertences(cena, daVez))
   if ([...dela.casas].some((c) => (c[MARCAS] & MARCA_ABERTA) !== 0)) return semMudar(cena, HA_CASA_ABERTA)
   const aneis = trocarTerra(mar, new Set([ilha]), [])
   const anotadas = anotar(mar.enfeites?.terras, anotacaoDaIlha(terras, ilha, mar.enfeites?.terras))
@@ -476,7 +490,7 @@ function apagarIlha(cena: CenaDaCidade, { em, marcos }: ApagarIlha & Pick<OQueOM
   })
   const soltas = terras.todas.filter((t) => t.ehIlha).length > 2 ? [...vizinhas].filter((t) => !ligadas(t)).length : 0
   const nota = `Ilha apagada.${soltas === 0 ? '' : soltas === 1 ? ' Uma ilha ficou sem ligação: puxe uma rua até ela.' : ` ${soltas} ilhas ficaram sem ligação: puxe uma rua até elas.`}`
-  return { ...semMudar(r.cena), obras: r.obras, ruasQueSaem: [...dela.inteiras, ...acabam], sairam: dela.casas.size, ilha: { ...aneis, terras: anotadas, eram: margensDe(daVez), pedras: [], ruas: [], ligam, saem: marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === ilha), marcos: [], nota } }
+  return { ...semMudar(r.cena, ...caminhosNaAgua(cena, r.cena)), obras: r.obras, ruasQueSaem: [...dela.inteiras, ...acabam], sairam: dela.casas.size, ilha: { ...aneis, terras: anotadas, eram: margensDe(daVez), pedras: [], ruas: [], ligam, saem: marcos.filter((m) => terras.donoDe(m.x, m.y, 3) === ilha), marcos: [], nota } }
 }
 
 export function fazerGestoNaIlha(cena: CenaDaCidade, gesto: GestoNaIlha): ResultadoDoGesto {

@@ -74,9 +74,9 @@ export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null 
   if (muralha !== null) return { tipo: 'muralha', id: muralha.id }
   const rua = ruaNoPonto(map, x, y)
   if (rua !== null) return { tipo: 'rua', id: rua.id }
-  const ilha = pontoDaIlha(map, [x, y])
-  if (ilha !== null) return { tipo: 'ilha', x: ilha[0], y: ilha[1] }
   // O bairro de cima é o último contornado.
   const bairro = [...(map.cidade?.bairros ?? [])].reverse().find((b) => dentroDoContorno(b.contorno, x, y))
+  const ilha = pontoDaIlha(map, [x, y])
+  if (ilha !== null) return { tipo: 'ilha', x: ilha[0], y: ilha[1], ...(bairro === undefined ? {} : { bairro: bairro.id }) }
   return bairro === undefined ? null : { tipo: 'bairro', id: bairro.id }
 }

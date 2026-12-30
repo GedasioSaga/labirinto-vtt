@@ -250,12 +250,13 @@ function contarFichasNaAgua(antes: MapData, { ilha }: RespostaDaCidade): string 
 }
 
 function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): void {
-  const { escolher, dizer } = useFerramentaDoBairro.getState()
+  const { escolher, dizer, escolhido } = useFerramentaDoBairro.getState()
   const { map } = useMapStore.getState()
   if (!resposta.igual) {
     if (gesto.tipo === 'moverIlha' || gesto.tipo === 'refazerIlha' || gesto.tipo === 'apagarIlha') {
       const em = resposta.ilha?.em === undefined ? null : pontoDaIlha(map, resposta.ilha.em)
-      escolher(em === null ? null : { tipo: 'ilha', x: em[0], y: em[1] })
+      const bairro = escolhido?.tipo === 'ilha' ? escolhido.bairro : undefined
+      escolher(em === null ? null : { tipo: 'ilha', x: em[0], y: em[1], ...(bairro === undefined ? {} : { bairro }) })
     }
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })

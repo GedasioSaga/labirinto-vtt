@@ -149,7 +149,7 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
   }
   const { grade, proximo, bairros, casas, muralhas = [] } = cena
   // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela.
-  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (comum.ilha?.terras.length ?? 0) === 0) return { ...comum, cidade: null, patios: 0 }
+  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
   const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)

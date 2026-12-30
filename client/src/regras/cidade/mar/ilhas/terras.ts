@@ -39,7 +39,7 @@ export interface TerrasDoMar {
   readonly todas: readonly Terra[]
   /** A terra debaixo do ponto ou, até `alcance` casas dele, a mais perto. `null` = mar. */
   readonly donoDe: (x: number, y: number, alcance?: number) => Terra | null
-  /** Estes pontos da beira de `terra` cabem ali, com mar até as outras terras e até a borda do mapa? */
+  /** O contorno `beira` de `terra` cabe ali, com mar até as outras terras e até a borda do mapa, e sem nenhuma delas debaixo dele? */
   readonly cabeAli: (terra: Terra | null, beira: readonly Ponto[]) => boolean
 }
 
@@ -112,7 +112,7 @@ function medirAsTerras({ ilhas, bancos, largura, altura }: MarMedido): TerrasDoM
       }
       return dona
     },
-    cabeAli: (terra, beira) => beira.every(([x, y]) => {
+    cabeAli: (terra, beira) => !terras.some((t) => t !== terra && dentroDoContorno(beira, t.p[0][0], t.p[0][1])) && beira.every(([x, y]) => {
       if (x < ATE_A_BORDA || y < ATE_A_BORDA || x > largura - ATE_A_BORDA || y > altura - ATE_A_BORDA) return false
       const aqui = debaixo(x, y)
       if (aqui !== null && aqui !== terra) return false
