@@ -14,6 +14,8 @@ import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
  *      é uma mordida retangular e pequena num canto (a sala da quina);
  *   3. fica logo depois de onde a vista dela acabou no meio do chão, sem parede: escuro cheio na primeira casa, some até a terceira.
  * O resto é o lado de fora: o fundo.
+ * PLATAFORMA NO AR (30/12/2026): em volta dela o que há é céu. Onde a vista acabou no meio do piso dela, sem parede, começa o fundo, e o
+ * piso se desfaz nele; o que está cercado, ou atrás de parede, segue escuro.
  *
  * SÓ O QUE ELA JÁ CONHECE ENTRA NA CONTA. O pacote traz a sala inteira mesmo quando ela só viu um canto, então o chão e as
  * paredes valem apenas onde ela já viu (o chão, um passo da grade além, para saber se a vista parou na beira dele). Perguntar
@@ -76,7 +78,7 @@ interface Janela {
   readonly casa: number
 }
 
-/** De que a conta sai: a classe de cada passo da grade, onde há chão e onde há parede. */
+/** De que a conta sai: a classe de cada passo da grade, onde há chão (`FIRME` ou `NO_AR`) e onde há parede. */
 interface Desenho {
   readonly classe: Uint8Array
   readonly chao: Uint8Array
@@ -87,6 +89,10 @@ const NUNCA = 0
 /** Ela conhece e não há chão: o lado de fora que ela viu. */
 const VAZIO = 1
 const CHAO = 2
+
+const FIRME = 1
+/** O piso de uma plataforma no ar. */
+const NO_AR = 2
 
 function janelaDe(o: OQueElaConhece): Janela | null {
   const { largura, altura, grid } = o
@@ -153,13 +159,13 @@ function encherRetangulo(onde: Uint8Array, j: Janela, x0: number, y0: number, x1
   for (let l = de; l <= ate; l += 1) encherLinha(onde, j, l, x0, x1, valor)
 }
 
-/** 1 onde há chão, contando só os passos da grade que ela conhece e os encostados neles. */
+/** `FIRME` ou `NO_AR` onde há chão, contando só os passos da grade que ela conhece e os encostados neles. */
 function rasterDoChao(chao: readonly FloorPiece[], j: Janela, conhecido: Uint8Array): Uint8Array {
   const { cols, lins, passo } = j
   const tem = new Uint8Array(cols * lins)
   for (const peca of chao) {
     if (peca.hidden === true) continue
-    const valor = peca.op === 'add' ? 1 : 0
+    const valor = peca.op !== 'add' ? 0 : peca.flutua === undefined ? FIRME : NO_AR
     const { shape } = peca
     const simples = (peca.rotation ?? 0) === 0 && Object.keys(peca.modifiers).length === 0
     if (simples && shape.kind === 'poly') {
@@ -243,7 +249,7 @@ interface LadosComChao {
 }
 
 /** De que lados cada nunca visto tem chão conhecido até o `ALCANCE`, sem céu conhecido no meio; e as frestas já escuras. */
-function ladosComChao(classe: Uint8Array, j: Janela, escuro: Uint8Array): LadosComChao {
+function ladosComChao({ classe, chao, paredes }: Desenho, j: Janela, escuro: Uint8Array): LadosComChao {
   const { cols, lins } = j
   const alcance = Math.round(ALCANCE * j.casa)
   const fresta = Math.round(FRESTA * j.casa) + 1
@@ -251,11 +257,14 @@ function ladosComChao(classe: Uint8Array, j: Janela, escuro: Uint8Array): LadosC
   const atePerto = new Uint8Array(cols * lins)
   /** Passos desde o último chão, na ida; na volta soma com a ida, e a soma é a largura da abertura. */
   const ida = new Uint16Array(Math.max(cols, lins))
-  const varrer = (inicio: number, pulo: number, quantos: number, naIda: number, naVolta: number) => {
+  const varrer = (inicio: number, pulo: number, quantos: number, parede: Uint8Array, naIda: number, naVolta: number) => {
+    /** O piso no ar só conta como lado através de uma parede. */
+    const acabouNoAr = (piso: number, divisa: number): boolean => chao[piso] === NO_AR && parede[divisa] === 0
     let desde = 0
     for (let k = 0, i = inicio; k < quantos; k += 1, i += pulo) {
       const qual = classe[i]
       if (qual === NUNCA) {
+        if (desde === 1 && acabouNoAr(i - pulo, i)) desde = 0
         if (desde > 0) desde += 1
         const vale = desde > 1 && desde - 1 <= alcance
         ida[k] = vale ? desde - 1 : 0
@@ -275,6 +284,7 @@ function ladosComChao(classe: Uint8Array, j: Janela, escuro: Uint8Array): LadosC
         desde = qual === CHAO ? 1 : 0
         continue
       }
+      if (desde === 1 && acabouNoAr(i + pulo, i + pulo)) desde = 0
       if (desde > 0) desde += 1
       if (desde <= 1 || desde - 1 > alcance) continue
       lados[i] |= naVolta
@@ -282,8 +292,8 @@ function ladosComChao(classe: Uint8Array, j: Janela, escuro: Uint8Array): LadosC
       if (ida[k] > 0 && ida[k] + desde - 1 <= fresta) escuro[i] = 1
     }
   }
-  for (let l = 0; l < lins; l += 1) varrer(l * cols, 1, cols, ESQUERDA, DIREITA)
-  for (let c = 0; c < cols; c += 1) varrer(c, cols, lins, CIMA, BAIXO)
+  for (let l = 0; l < lins; l += 1) varrer(l * cols, 1, cols, paredes.aEsquerda, ESQUERDA, DIREITA)
+  for (let c = 0; c < cols; c += 1) varrer(c, cols, lins, paredes.acima, CIMA, BAIXO)
   return { lados, atePerto }
 }
 
@@ -423,7 +433,7 @@ function manchaDaBeira({ classe, chao, paredes }: Desenho, j: Janela, escuro: Ui
   const olhar = (i: number, vizinho: number, parede: number) => {
     const qual = classe[vizinho]
     if (qual === NUNCA) return
-    if (qual === CHAO && parede === 0 && chao[i] === 1) doChao[i] = 1
+    if (qual === CHAO && parede === 0 && chao[i] !== 0 && chao[vizinho] !== NO_AR) doChao[i] = 1
     else doFundo[i] = 1
   }
   for (let l = 0; l < lins; l += 1) for (let c = 0; c < cols; c += 1) {
@@ -539,7 +549,7 @@ export function escuroDeDentro(o: OQueElaConhece, anterior: EscuroDeDentro | nul
   if (anterior !== null && mesmoDesenho(anterior, j, desenho)) return anterior
   const escuro = new Uint8Array(classe.length)
   const fila = new Int32Array(classe.length)
-  const comChao = ladosComChao(classe, j, escuro)
+  const comChao = ladosComChao(desenho, j, escuro)
   for (let i = 0; i < classe.length; i += 1) if (QUANTOS_LADOS[comChao.lados[i]] >= 3) escuro[i] = 1
   escurecerAsMordidas(comChao, j, escuro, fila)
   escurecerOCercado(classe, j, escuro, fila)
