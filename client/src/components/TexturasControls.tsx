@@ -19,6 +19,7 @@ import { agruparPorForma, assinarTexturas, listarTexturas, type GrupoDeFormas, t
 import { theme } from '../theme'
 import { FATIA_DO_LADRILHO_MS, LADO_DA_MINIATURA, parteDoLadrilho, pixelsEmFatias } from '../texturas/ladrilhos'
 import { ladrilhoNoWorker } from '../texturas/ladrilhosNoWorker'
+import { temPinturaEmbaixoDoChao } from '../lib/pinturaDeCima'
 import { mapaDoPiso } from '../lib/pisos'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
@@ -304,6 +305,8 @@ export function TexturasControls() {
   const importadas = useMapStore((s) => s.map.texturasImportadas ?? SEM_IMPORTADAS)
   // PISOS: "apagar todas" só alcança o piso em edição; o botão aparece pelo mesmo recorte.
   const temTextura = useMapStore((s) => (mapaDoPiso(s.map, s.pisoAtivo).texturas?.length ?? 0) > 0)
+  const temEmbaixo = useMapStore((s) => temPinturaEmbaixoDoChao(s.map, s.pisoAtivo))
+  const trazerParaCima = useMapStore((s) => s.trazerAPinturaParaCima)
   const importar = useMapStore((s) => s.importarTextura)
   const remover = useMapStore((s) => s.removerTexturaImportada)
   const apagarTodas = useMapStore((s) => s.apagarTodasAsTexturas)
@@ -584,6 +587,14 @@ export function TexturasControls() {
           onChange={(event) => setForca(Number(event.target.value))}
         />
       </div>
+      {temEmbaixo && (
+        <div className="lb-field">
+          <button type="button" className="lb-btn lb-btn--block" onClick={trazerParaCima}>
+            Trazer a pintura para cima do chão
+          </button>
+          <p className="lb-field__hint">Há textura pintada embaixo de uma peça de Chão com material. O que você pintar agora já nasce por cima.</p>
+        </div>
+      )}
       {temTextura && (
         <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact" onClick={apagarTodas}>
           Apagar todas as texturas

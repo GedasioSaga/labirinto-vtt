@@ -43,7 +43,7 @@
 
 .lb-caverna-cor {
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   align-items: center;
   gap: 8px;
 }

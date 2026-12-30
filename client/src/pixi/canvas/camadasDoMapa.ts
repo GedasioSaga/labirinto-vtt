@@ -54,6 +54,7 @@ import { criarPintorDoAndar } from '../andarDeBaixo/pinturaDoAndar'
 import { criarPisoDeBaixoNoEditor } from '../pisoDeBaixoNoEditor'
 import { type ContextoDoPiso, criarCamadaDePiso } from '../pisoDesenhado'
 import { ENDIREITAR_FANTASMA_LABEL } from '../straightenGhost'
+import { criarPinturaDeCima } from '../pinturaDeCima'
 import { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { Camera } from '../world'
 import { criarBarrasPorCima } from '../passagens/barrasPorCima'
@@ -188,6 +189,15 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   pisosNaVista.push(terreno)
+  // A PINTURA DE CIMA (29/12/2026, `pinturaDeCima.ts`): as pinceladas por cima do Chão com material e do piso da caverna.
+  const pinturaDeCima = criarPinturaDeCima({
+    palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
+    cacheDoChao: texturas.cacheDoChao(),
+    aoGerar: (medida) => {
+      ctx.el.dataset.pinturaDeCimaMs = String(Math.round(medida.ms))
+    },
+  })
+  pisosNaVista.push(pinturaDeCima)
   // CHÃO MOLHADO (Ambiente, `chaoMolhado.ts`): a chuva escurece o chão e abre poças, a neve junta
   // devagar; logo acima do terreno e abaixo do relevo. A camada vem do Ambiente (`neblinaNoEditor.ts`).
   const chaoMolhadoContainer = new Container()
@@ -582,6 +592,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     secretDrawingsGraphics,
     texturas: texturas.camada,
     terrenoDoChao: terreno.camada,
+    pinturaSobreOChao: pinturaDeCima.camadas.sobreOChao,
+    pinturaNaCaverna: pinturaDeCima.camadas.naCaverna,
     chaoMolhado: chaoMolhadoContainer,
     aguaDoMapa: aguaDoMapa.camada,
     areiaDoFundo: areiaDoFundo.agua.camada,
@@ -737,7 +749,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // no meio do arrasto seria engasgo (ver `createGuideLabelPool`).
   const guideLabels = createGuideLabelPool(guideLabelsContainer)
   // O ANDAR DE BAIXO com tudo o que ele tem: as pinturas caras vêm dos mesmos desenhistas do andar em edição (e dos caches deles).
-  pisoDeBaixo.ligarPintor(criarPintorDoAndar({ renderer: ctx.app.renderer, relevo, texturas, terreno, bordas: bordasNoEditor }), (ms, oQue) => {
+  pisoDeBaixo.ligarPintor(criarPintorDoAndar({ renderer: ctx.app.renderer, relevo, texturas, terreno, pinturaDeCima, bordas: bordasNoEditor }), (ms, oQue) => {
     ctx.el.dataset[oQue === 'andar' ? 'andarDeBaixoMs' : 'andarDeBaixoDetalheMs'] = String(Math.round(ms))
     ctx.desenho.pedir()
   })
@@ -747,7 +759,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     world, signalsLayer, backgroundSprite, pisoDeBaixo, mapBoundsGraphics, gridGraphics, gridOutsideGraphics,
     gridFloorMask, gridOutsideMask, gridAlignOverlayGraphics, linhaDaBorda, floorGraphics, pisoDoChao, pisosNaVista,
     contextoDoPiso, mapFrameContainer, mapRasterSprite, regionLayers, relevo, relevoContainer, claroDasJanelasContainer, desenhoDoAbismo,
-    desenhoDoBarranco, texturas, terreno, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
+    desenhoDoBarranco, texturas, terreno, pinturaDeCima, chaoMolhadoContainer, aguaDoMapa, areiaDoFundo, cachoeiraDoMapa, fogos, judgeDoMapa,
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,

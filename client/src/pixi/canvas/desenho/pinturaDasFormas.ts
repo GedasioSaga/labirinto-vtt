@@ -57,6 +57,8 @@ import { createSeloNoMapaGesture } from '../../seloNoMapaGesture'
 import { type criarSelosDosObjetos, selosAcimaDosObjetos } from '../../selosDosObjetos'
 import { createStairHandleGesture } from '../../stairHandleGesture'
 import type { createTelhadosRenderer } from '../../telhadosRenderer'
+import { entradaDaPinturaDeCima } from '../../entradasDaPintura'
+import type { PinturaDeCima } from '../../pinturaDeCima'
 import type { criarTerrenoDoChao } from '../../terrenoDoChao'
 import type { Camera } from '../../world'
 import { EMPTY_FLOOR, prefersReducedMotion } from '../apoioDoCanvas'
@@ -106,6 +108,7 @@ export interface ContextoDaPinturaDasFormas {
   readonly redrawMapRaster: (map: MapData) => void
   readonly pisoDoChao: ReturnType<typeof criarCamadaDePiso>
   readonly terreno: ReturnType<typeof criarTerrenoDoChao>
+  readonly pinturaDeCima: PinturaDeCima
   readonly clearMapRaster: () => void
   readonly floorRenderer: ReturnType<typeof createFloorRenderer>
   readonly floorSelectionGraphics: Graphics
@@ -404,6 +407,8 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
   // Chão por peças fica na camada 'salas', junto das Regiões.
   const paintFloor = () => {
     const { map } = ctx.sceneState()
+    // A peça posta depois de uma pincelada de cima é desenhada de novo por cima dela.
+    if (ctx.exportScene === null) ctx.pinturaDeCima.atualizar(entradaDaPinturaDeCima(map, useMapStore.getState().pisoAtivo))
     if (map.floorStyle.renderMode === 'raster') {
       ctx.floorGraphics.clear()
       ctx.redrawMapRaster(map)
