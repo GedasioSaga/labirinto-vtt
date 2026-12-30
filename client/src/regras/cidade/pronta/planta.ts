@@ -74,6 +74,8 @@ export const terrenoDaPlanta = (casas: number, escolhas: EscolhasDaCidade): Terr
 /** A planta de uma cidade de umas `casas` casas. No terreno maior que o dela a cidade não cresce: só as ruas que saem vão mais longe. */
 export function plantaDaCidade(casas: number, escolhas: EscolhasDaCidade, semente: number, terreno: Terreno = terrenoDaPlanta(casas, escolhas)): PlantaDaCidade {
   const jeito = tracadoDaPlanta(casas, escolhas.tracado, semente)
-  if (casas < CASAS_DA_GRANDE) return plantaPequena(casas, escolhas, semente, jeito, terreno)
-  return jeito === 0 ? plantaRedonda(casas, escolhas, semente, terreno) : plantaEmLinhas(casas, escolhas, semente, jeito === 2, terreno)
+  const planta = casas < CASAS_DA_GRANDE ? plantaPequena(casas, escolhas, semente, jeito, terreno)
+    : jeito === 0 ? plantaRedonda(casas, escolhas, semente, terreno) : plantaEmLinhas(casas, escolhas, semente, jeito === 2, terreno)
+  // A automática de casas juntas não leva teto: a semente que o mestre guardou dá a mesma cidade de sempre.
+  return escolhas.tracado === 'sorteado' && escolhas.juntas === 1 ? planta : { ...planta, teto: casas }
 }

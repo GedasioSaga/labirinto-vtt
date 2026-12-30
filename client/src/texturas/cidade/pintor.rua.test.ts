@@ -20,8 +20,8 @@ const rua = (id: string, pontos: [number, number][], largura: number, material =
 const pintor = criarPintor()
 
 /** O azulejo de 6,4 casas da rua, no nível 0 (40 px por casa), com o canto na origem. */
-function pintar(floor: FloorPiece[]): Uint8Array {
-  const cidade = cidadeDoMapa({ grid: G, floor })
+function pintar(floor: FloorPiece[], width = 40): Uint8Array {
+  const cidade = cidadeDoMapa({ grid: G, width, height: 40, floor })
   if (cidade === null) throw new Error('nada para o pintor')
   pintor.trocarCena(cidade)
   return pintor.pintarAzulejo('rua', 0, 0, 0) ?? new Uint8Array(S * S * 4)
@@ -57,6 +57,14 @@ describe('a rua do pintor da cidade', () => {
     expect([media(tapada, S, [2.4, 2.4, 3.6, 3.6], 40)[3], Math.round(media(tapada, S, [5, 2.4, 6, 3.6], 40)[3])]).toEqual([0, 255])
     // O chão que já estava lá quando a rua passou fica embaixo dela.
     expect(Math.round(media(pintar([canteiro, deitada]), S, [2.4, 2.4, 3.6, 3.6], 40)[3])).toBe(255)
+  })
+
+  it('a rua que chega à borda do mapa acaba nela, reta e sem sarjeta; a que o mestre puxou para fora continua inteira', () => {
+    const [fora, naBorda, noMeio] = [[5.1, 2.4, 6, 3.6], [4.6, 2.4, 4.95, 3.6], [3, 2.4, 4, 3.6]]
+    const ateABorda = pintar([rua('a', [[0, 3], [5, 3]], 3)], 5)
+    expect([media(ateABorda, S, fora, 40)[3], Math.round(media(ateABorda, S, naBorda, 40)[3])]).toEqual([0, 255])
+    expect(luz(media(ateABorda, S, naBorda, 40)) / luz(media(ateABorda, S, noMeio, 40))).toBeGreaterThan(0.93)
+    expect(Math.round(media(pintar([rua('a', [[0, 3], [14, 3]], 3)], 5), S, fora, 40)[3])).toBe(255)
   })
 
   it('a amostra do painel do Caminho é a cor que o chão tem no mapa', () => {

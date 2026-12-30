@@ -3,7 +3,7 @@ import type { FloorPiece, PinceladaDeTextura, TexturaImportada } from '../types/
 import { mapFloorClip } from '../lib/floorContour'
 import { movimentoReduzido } from '../lib/movimento'
 import type { Caixa } from '../lib/texturas'
-import { MATERIAIS_DO_CHAO, temMaterial } from '../lib/terrenoDoChao'
+import { MATERIAIS_DO_CHAO, ehChaoDeFundo, temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
 import { pintarLisa, temBuracoDepois } from './chaoLiso'
 import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
@@ -76,7 +76,6 @@ export interface OpcoesDoTerreno extends OpcoesDasTexturas {
   aoMudarVisibilidadeDoFundo?: (visivel: boolean) => void
 }
 
-const vaiNoFundo = (peca: FloorPiece): boolean => peca.noFundo === true && temMaterial(peca)
 const faixasDoChao = new WeakMap<FloorPiece[], Readonly<Record<FaixaDoTerreno, FloorPiece[]>>>()
 const SEM_PECAS: FloorPiece[] = []
 
@@ -84,7 +83,7 @@ const SEM_PECAS: FloorPiece[] = []
 function chaoDaFaixa(floor: FloorPiece[], faixa: FaixaDoTerreno): FloorPiece[] {
   let partes = faixasDoChao.get(floor)
   if (partes === undefined) {
-    partes = floor.some(vaiNoFundo) ? { cima: floor.filter((p) => !vaiNoFundo(p)), fundo: floor.filter((p) => vaiNoFundo(p) || p.op === 'subtract') } : { cima: floor, fundo: SEM_PECAS }
+    partes = floor.some(ehChaoDeFundo) ? { cima: floor.filter((p) => !ehChaoDeFundo(p)), fundo: floor.filter((p) => ehChaoDeFundo(p) || p.op === 'subtract') } : { cima: floor, fundo: SEM_PECAS }
     faixasDoChao.set(floor, partes)
   }
   return partes[faixa]
