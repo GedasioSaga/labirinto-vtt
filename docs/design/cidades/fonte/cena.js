@@ -13,6 +13,8 @@ import { estiloDe, tintasDoEstilo } from './branca/estiloBranco.js'
 import { caixasDeHoje, cenaDeHoje } from './hoje/cenaDeHoje.js'
 import { caixasDoAlto, relevoDaCena } from './altas/cenaDoAlto.js'
 import { relevoDoPacote } from './altas/vistaDoAlto.js'
+import { mesmoTerreno, soltosDoTerreno, terrenoDaCena } from './terreno/escolhasDoTerreno.js'
+import { DUNA_INTEIRA } from './terreno/relevoDaAreia.js'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels do mapa por quadrado (o do programa) no nível 0; cada nível tem a metade do anterior. */
@@ -25,7 +27,7 @@ export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura,
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
 /** O que o quintal lê das escolhas do mestre: o resto delas não mexe em nenhuma planta. */
-const daVida = ({ jeito, estilo, ilhas }) => (jeito || estilo || ilhas ? JSON.stringify([jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio, jeito.estilo, jeito.riqueza], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
+const daVida = ({ jeito, estilo, ilhas, terreno }) => (jeito || estilo || ilhas || terreno ? JSON.stringify([terreno && soltosDoTerreno(terreno), jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio, jeito.estilo, jeito.riqueza], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
 /** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
 const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && a.monumentos === b.monumentos && a.aquedutos === b.aquedutos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length && daVida(a) === daVida(b)
   && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
@@ -79,14 +81,15 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
     ...(estado.estilo ? { estilo: tintasDoEstilo(estiloDe(estado)) } : null),
     ...(estado.hora ? { hora: estado.hora } : null),
     ...(estado.relevo ? { relevo: relevoDaCena(estado, enfeites) } : null),
+    ...(estado.terreno ? { terreno: terrenoDaCena(estado) } : null),
   }
 }
 
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 /** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { margem, fundo } = agua
   const daAgua = antes && antes.agua
@@ -161,6 +164,12 @@ const QUARTEIRAO_DA_AGUA = 12.8
 
 /** As caixas que mudaram entre duas cenas, em quadrados; `null` quando mudou tudo. */
 export function caixasMudadas(antes, depois) {
+  if (!mesmoTerreno(antes.terreno, depois.terreno)) return null
+  const caixas = caixasSemTerreno(antes, depois)
+  // A duna se afasta da casa nova, e a areia da rua muda junto: o que mudou é maior que ela.
+  return caixas && depois.terreno ? caixas.map(([x0, y0, x1, y1]) => [x0 - DUNA_INTEIRA, y0 - DUNA_INTEIRA, x1 + DUNA_INTEIRA, y1 + DUNA_INTEIRA]) : caixas
+}
+function caixasSemTerreno(antes, depois) {
   if (antes.tema || depois.tema) return caixasDeHoje(antes, depois)
   if (!antes.agua !== !depois.agua || (antes.agua && ['cor', 'areia', 'rocha'].some((k) => antes.agua[k] !== depois.agua[k]))) return null
   if (antes.hora !== depois.hora || JSON.stringify(antes.estilo) !== JSON.stringify(depois.estilo) || JSON.stringify(antes.imperio) !== JSON.stringify(depois.imperio)) return null

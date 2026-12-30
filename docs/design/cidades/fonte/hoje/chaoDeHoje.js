@@ -15,6 +15,12 @@ const ESQUINA = 2.2
 const TINTA = [226, 219, 200]
 /** Cada cerca: meia largura e cor. */
 const CERCAS = { muro: [0.13, 190, 182, 166], madeira: [0.09, 158, 128, 96], tela: [0.06, 132, 134, 130], sebe: [0.3, 92, 122, 72] }
+/** O que a areia de ferro faz com o que era verde e com o lago: [quintal], [sebe e canteiro], [água rasa], [água funda]. */
+const NO_FERRO = { quintal: [84, 76, 78], sebe: [92, 62, 56], rasa: [142, 78, 46], funda: [92, 46, 33] }
+const QUINTAL_NO_DESERTO = [212, 178, 132]
+
+/** A água rasa e a funda. */
+const AGUA_DAQUI = [[116, 156, 156], [70, 114, 128]]
 
 /** Distância com sinal (dentro = negativa) até a beira de um contorno qualquer. */
 export function longeDoContorno(p, x, y) {
@@ -34,6 +40,8 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   const desta = new Float32Array(S * S)
   const doLago = new Uint8Array(S * S)
   const P = [0, 0, 0, 1]
+  /** 'deserto', 'ferro' ou nada. */
+  let terreno = null
   const misturar = (q, a) => {
     if (a <= 0) return
     const c = q * 3
@@ -47,10 +55,10 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
     cor[c + 1] += (g - cor[c + 1]) * a
     cor[c + 2] += (b - cor[c + 2]) * a
   }
-  return { pintarBase, pintarAguas, pintarTrilhas, pintarRuas, pintarRiscos, pintarPiso, pintarCerca }
+  return { trocarTerreno: (qual) => { terreno = qual }, pintarBase, pintarAguas, pintarTrilhas, pintarRuas, pintarRiscos, pintarPiso, pintarCerca }
 
-  /** A base: grama do programa no verde, e o piso do bairro onde ele é pavimentado. A fronteira treme um pouco. */
-  function pintarBase(T, { L, A, m }) {
+  /** A base: grama do programa no verde, e o piso do bairro onde ele é pavimentado. A fronteira treme um pouco. `regado(x, y)`: no deserto a areia já está pintada, e a grama só pega onde há água. */
+  function pintarBase(T, { L, A, m }, regado = null) {
     const grama = pedaco('grama', T.nivel, T.i, T.j)
     const terra = pedaco('terra-batida', T.nivel, T.i, T.j)
     const treme = T.passo < 0.5
@@ -64,15 +72,15 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
         const codigo = sx >= 0 && sy >= 0 && sx < L && sy < A ? m[Math.floor(sy) * L + Math.floor(sx)] : 0
         const qual = CHAOS_DE_HOJE[codigo & 15]
         const o = q * 4
+        const pega = !regado ? 1 : qual === 'mato' ? 0 : qual === 'gramado' ? regado(x, y) : 1
+        if (pega <= 0) continue
         if (qual === 'mato' || qual === 'gramado') {
           const [r, g, b] = [grama[o], grama[o + 1], grama[o + 2]]
           const cinza = r * 0.3 + g * 0.59 + b * 0.11
           const luz = (qual === 'gramado' ? 0.93 : 0.88) + largo * 0.14
           // O gramado cortado tem as listras largas da máquina.
           const listra = qual === 'gramado' && T.passo < 0.3 ? 1 + 0.013 * Math.sign(Math.sin((x + y * 0.35) * 1.7)) : 1
-          cor[q * 3] = (mistura(r, cinza, 0.42) + 11) * luz * listra
-          cor[q * 3 + 1] = mistura(g, cinza, 0.4) * luz * listra
-          cor[q * 3 + 2] = mistura(b, cinza, 0.38) * luz * 0.9 * listra
+          tingir(q, (mistura(r, cinza, 0.42) + 11) * luz * listra, mistura(g, cinza, 0.4) * luz * listra, mistura(b, cinza, 0.38) * luz * 0.9 * listra, pega)
         } else if (qual === 'terra') {
           const pisada = 0.93 + largo * 0.2
           cor[q * 3] = mistura(terra[o], 132, 0.36) * pisada
@@ -81,7 +89,7 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
         } else {
           PISOS[qual](P, { w: 999, d: 999 }, x, y, 99, x, y, T.passo)
           // Mato nas juntas do pátio da fábrica; na calçada do centro, não.
-          const folha = qual === 'concreto' ? entre(largo * 1.6 - 0.3, 0, 0.3) : 0
+          const folha = qual === 'concreto' && !terreno ? entre(largo * 1.6 - 0.3, 0, 0.3) : 0
           for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = mistura(P[k] * (0.95 + largo * 0.1), grama[o + k], folha)
         }
       }
@@ -119,12 +127,12 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
       }
       const fundo = suave(0, lago ? 3.2 : 5, -d)
       const onda = ruido(x * 0.8, y * 1.9) + ruido(x * 2.2 + 7, y * 4.4) * 0.6
-      const luz = 1 + onda * 0.12
-      P[0] = mistura(116, 70, fundo) * luz
-      P[1] = mistura(156, 114, fundo) * luz
-      P[2] = mistura(156, 128, fundo) * luz
+      const deFerrugem = lago && terreno === 'ferro'
+      const luz = 1 + onda * (deFerrugem ? 0.05 : 0.12)
+      const [deCima, deBaixo] = deFerrugem ? [NO_FERRO.rasa, NO_FERRO.funda] : AGUA_DAQUI
+      for (let k = 0; k < 3; k += 1) P[k] = mistura(deCima[k], deBaixo[k], fundo) * luz
       // O brilho em riscos curtos e a sombra do cais na água.
-      const brilho = (1 - suave(0, 0.05 + T.passo * 0.6, Math.abs(onda - 0.12))) * entre(1.2 - T.passo * 2, 0, 1) * 0.28
+      const brilho = (1 - suave(0, 0.05 + T.passo * 0.6, Math.abs(onda - 0.12))) * entre(1.2 - T.passo * 2, 0, 1) * (deFerrugem ? 0.1 : 0.28)
       P[0] = mistura(P[0], 206, brilho)
       P[1] = mistura(P[1], 226, brilho)
       P[2] = mistura(P[2], 222, brilho)
@@ -249,6 +257,7 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
             const ponta = Math.min(s, l - s, c.canteiro - Math.abs(t) + 0.12)
             if (ponta < 0) return
             if (ponta < 0.16) tingir(q, 208, 200, 184, 1)
+            else if (terreno === 'ferro') tingir(q, NO_FERRO.sebe[0] + ruido(x * 3, y * 3) * 40, NO_FERRO.sebe[1] + ruido(x * 3, y * 3) * 30, NO_FERRO.sebe[2] + ruido(x * 3, y * 3) * 24, 1)
             else tingir(q, 112 + ruido(x * 3, y * 3) * 40, 138 + ruido(x * 3, y * 3) * 40, 84, 1)
             return
           }
@@ -298,7 +307,9 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
         // Cada quintal tem a grama dele: uma regada, outra seca, outra por cortar.
         const [seca, viva] = [sorte(c.jeito || 1, 81), sorte(c.jeito || 1, 82)]
         const f = ruido(x * 1.1, y * 1.1) * 16 + ruido(x * 6, y * 6) * 14 + (viva - 0.5) * 16
-        tingir(q, 114 + seca * 44 + f, 142 + seca * 12 + f, 88 + seca * 14 + f * 0.6, a * (c.redonda ? 0.92 : 0.72))
+        const [r, g, b] = terreno === 'ferro' ? NO_FERRO.quintal : QUINTAL_NO_DESERTO
+        if (!terreno || (terreno === 'deserto' && (c.redonda || viva > 0.68))) tingir(q, 114 + seca * 44 + f, 142 + seca * 12 + f, 88 + seca * 14 + f * 0.6, a * (c.redonda ? 0.92 : 0.72))
+        else tingir(q, r + f * 0.6 + seca * 14, g + f * 0.6 + seca * 8, b + f * 0.6, a * (c.redonda ? 0.8 : 0.5))
         if (dentro < 0.16 && c.redonda) tingir(q, 204, 197, 181, a)
       }
       if (c.chao === 'canalRedondo') emitir(q, 92, 226, 226, risco(comprimento(u, v) - c.w * 0.46, 0.12, T.passo) * a)
@@ -307,7 +318,7 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   }
 
   function pintarCerca(T, { p, tipo }) {
-    const [meia, r, g, b] = CERCAS[tipo]
+    const [meia, r, g, b] = tipo === 'sebe' && terreno === 'ferro' ? [CERCAS.sebe[0], ...NO_FERRO.sebe] : CERCAS[tipo]
     for (let i = 1; i < p.length; i += 1) {
       const [A, B] = [p[i - 1], p[i]]
       const l = comprimento(B[0] - A[0], B[1] - A[1]) || 1

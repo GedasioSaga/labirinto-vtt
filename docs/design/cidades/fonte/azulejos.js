@@ -17,6 +17,14 @@ const suaviza = (t) => 1 - (1 - t) ** 3
 
 /** Quanto a página trabalha de uma vez ao abrir, em milissegundos, antes de deixar o navegador respirar. */
 const FOLEGO = 24
+/** O resto que serve também para o azulejo de além do mapa, de número negativo. */
+const resto = (v, n) => ((v % n) + n) % n
+
+/** O que se pinta, em pixels da tela: o mapa e, em volta dele, a paisagem. */
+export function paisagemNaTela({ largura, altura, borda = 0 }, { x, y, escala }) {
+  return [(-borda - x) * escala, (-borda - y) * escala, (largura + borda * 2) * escala, (altura + borda * 2) * escala].map(Math.round)
+}
+
 /** Para chamar entre um pedaço e outro de um trabalho comprido: só espera quando o fôlego acabou. */
 export function comFolego() {
   let desde = performance.now()
@@ -31,7 +39,8 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   const guardados = new Map()
   const naMao = new Set()
   const nova = document.createElement('canvas').getContext('2d')
-  let mapa = { largura: 1, altura: 1 }
+  /** `borda`: quantos quadrados de paisagem se pintam além do mapa, de cada lado. */
+  let mapa = { largura: 1, altura: 1, borda: 0 }
   let niveis = niveisDoMapa(mapa)
   /** A versão que os pintores já têm e a última que se pediu. */
   let versao = 0
@@ -109,7 +118,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
    */
   function trocarCena(cena, caixas, efeito, qual) {
     versao = qual
-    mapa = { largura: cena.largura, altura: cena.altura }
+    mapa = { largura: cena.largura, altura: cena.altura, borda: cena.borda || 0 }
     niveis = niveisDoMapa(mapa)
     terminarOnda()
     for (const a of guardados.values()) if (!caixas || caixas.some((c) => tocam(c, a.caixa))) a.precisa = versao
@@ -178,7 +187,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   function distribuir() {
     for (const mao of maos) {
       if (!mao.livre || !fila.length) continue
-      const dela = fila.findIndex((a) => a.bairro % maos.length === mao.n)
+      const dela = fila.findIndex((a) => resto(a.bairro, maos.length) === mao.n)
       const [a] = fila.splice(Math.max(0, dela), 1)
       mao.livre = false
       naMao.add(a.chave)
@@ -206,7 +215,8 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   function daJanela(nivel, [x0, y0, x1, y1], folga) {
     const l = ladoEmQuadrados(nivel)
     const lista = []
-    const ate = (v, limite) => entre(v, 0, Math.ceil(limite / l) - 1)
+    const { borda } = mapa
+    const ate = (v, limite) => entre(v, Math.floor(-borda / l), Math.ceil((limite + borda) / l) - 1)
     for (let j = ate(Math.floor(y0 / l) - folga, mapa.altura); j <= ate(Math.floor(y1 / l) + folga, mapa.altura); j += 1) {
       for (let i = ate(Math.floor(x0 / l) - folga, mapa.largura); i <= ate(Math.floor(x1 / l) + folga, mapa.largura); i += 1) lista.push([i, j, Math.hypot((i + 0.5) * l - (x0 + x1) / 2, (j + 0.5) * l - (y0 + y1) / 2)])
     }
@@ -222,7 +232,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     const { x, y, escala } = vista
     const nivel = entre(Math.round(Math.log2(PX / escala)), 0, niveis - 1)
     const janela = [x, y, x + L / escala, y + A / escala]
-    const longe = daJanela(niveis - 1, [0, 0, mapa.largura, mapa.altura], 0)
+    const longe = daJanela(niveis - 1, [-mapa.borda, -mapa.borda, mapa.largura + mapa.borda, mapa.altura + mapa.borda], 0)
     const volta = daJanela(nivel, janela, 1)
     const aVista = daJanela(nivel, janela, 0)
     // Quem está perto do gesto é pintado primeiro: a onda sai dali e só anda até onde já há azulejo novo.
@@ -235,7 +245,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     const naTela = (a) => lugarNaTela(a, vista)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(Math.round(-x * escala), Math.round(-y * escala), Math.round(mapa.largura * escala), Math.round(mapa.altura * escala))
+    ctx.rect(...paisagemNaTela(mapa, vista))
     ctx.clip()
     ctx.imageSmoothingQuality = 'medium'
     for (const a of aVista) {
@@ -274,7 +284,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
     const { x, y, escala } = vista
     ctx.save()
     ctx.beginPath()
-    ctx.rect(Math.round(-x * escala), Math.round(-y * escala), Math.round(mapa.largura * escala), Math.round(mapa.altura * escala))
+    ctx.rect(...paisagemNaTela(mapa, vista))
     ctx.clip()
     ctx.globalCompositeOperation = 'multiply'
     ctx.fillStyle = `rgb(${tinta.map((v) => Math.round(255 + (v - 255) * escuro))})`
@@ -302,7 +312,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
       if (!pai || !pai.img) semNada(lugar)
       else if (pai[qual]) {
         const s = pai[qual].width / passo
-        ctx.drawImage(pai[qual], (a.i % passo) * s, (a.j % passo) * s, s, s, ...lugar)
+        ctx.drawImage(pai[qual], resto(a.i, passo) * s, resto(a.j, passo) * s, s, s, ...lugar)
       }
     }
   }
@@ -314,7 +324,7 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
       const pai = guardados.get(`${n}|${Math.floor(a.i / passo)}|${Math.floor(a.j / passo)}`)
       if (!pai || !pai.img) continue
       const s = LADO_DO_AZULEJO / passo
-      ctx.drawImage(pai.antes || pai.img, (a.i % passo) * s, (a.j % passo) * s, s, s, px, py, w, h)
+      ctx.drawImage(pai.antes || pai.img, resto(a.i, passo) * s, resto(a.j, passo) * s, s, s, px, py, w, h)
       break
     }
     if (a.nivel === 0) return
