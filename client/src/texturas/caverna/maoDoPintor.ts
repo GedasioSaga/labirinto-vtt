@@ -6,6 +6,7 @@ import type { Caixa } from '../../regras/cidade/contas'
 import { lerBlocos, type MedidaDaMalha } from '../../regras/caverna/malha'
 import type { SalaEmCelulas } from '../../regras/caverna/salas'
 import type { AparenciaDaCaverna, BlocoDaCaverna } from '../../types/mapa/caverna'
+import type { TrechoDePassagem } from '../../types/mapa/relevo'
 import { criarPintor, type AzulejoDaCaverna } from './pintor'
 
 /** A caverna muda por pedaços: só vão os blocos que mudaram. O que é `null` está como estava. */
@@ -20,6 +21,8 @@ export interface MudancaDaCena extends MedidaDaMalha {
   readonly sairam: readonly string[]
   readonly cara: { readonly grao: number; readonly aparencia: AparenciaDaCaverna } | null
   readonly salas: readonly SalaEmCelulas[] | null
+  readonly degrau: number
+  readonly passagens: readonly TrechoDePassagem[] | null
   /** Onde o relevo se refaz, em quadrados. */
   readonly sujas: readonly Caixa[]
 }
@@ -44,6 +47,7 @@ export function criarMaoDoPintor(): (pedido: PedidoAoPintor) => AzulejoPintado |
   const pintor = criarPintor()
   const blocos = new Map<string, BlocoDaCaverna>()
   let salas: readonly SalaEmCelulas[] = []
+  let passagens: readonly TrechoDePassagem[] = []
   let cara: MudancaDaCena['cara'] = null
   let versao = 0
   return (p) => {
@@ -53,8 +57,9 @@ export function criarMaoDoPintor(): (pedido: PedidoAoPintor) => AzulejoPintado |
     for (const id of p.sairam) blocos.delete(id)
     for (const bloco of p.blocos) blocos.set(bloco.id, bloco)
     salas = p.salas ?? salas
+    passagens = p.passagens ?? passagens
     cara = p.cara ?? cara
-    if (cara !== null) pintor.trocarCena({ leitura: lerBlocos([...blocos.values()], p.falta), salas, L: p.L, A: p.A, ...cara }, p.doZero ? null : p.sujas)
+    if (cara !== null) pintor.trocarCena({ leitura: lerBlocos([...blocos.values()], p.falta), salas, L: p.L, A: p.A, degrau: p.degrau, patamares: cara.aparencia.patamares ?? 1, passagens, ...cara }, p.doZero ? null : p.sujas)
     return null
   }
 }

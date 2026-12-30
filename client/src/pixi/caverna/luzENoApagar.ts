@@ -5,31 +5,36 @@
 import type { Graphics } from 'pixi.js'
 import { propCorners } from '../../lib/objectTransform'
 import { contornoDaAgua } from '../../regras/caverna/aguaDaCaverna'
-import { aguaTocada, daCavernaNoPonto, luzTocada, type DaCaverna } from '../../regras/caverna/luzDaCaverna'
+import { aguaTocada, daCavernaNoPonto, ligacaoTocada, luzTocada, type DaCaverna } from '../../regras/caverna/luzDaCaverna'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { RegionPoint } from '../../types/map'
 import { LATAO } from '../bairro/riscos'
+import { gradeDaCaverna } from '../../regras/caverna/noMapa'
+import { cantosDaLigacao } from './riscosDaCaverna'
 
-export const noPonto = (p: RegionPoint): DaCaverna | null => {
+/** `comPontes: false` = quem põe luz ou pinta água em cima da ponte não a escolhe. */
+export const noPonto = (p: RegionPoint, comPontes = true): DaCaverna | null => {
   const { map, pisoAtivo } = useMapStore.getState()
-  return daCavernaNoPonto(map, pisoAtivo, p)
+  return daCavernaNoPonto(map, pisoAtivo, p, comPontes)
 }
 
-/** Escolhe para o cartão a água ou a luz deste ponto. `false` = não há nenhuma. */
-export function escolherNoPonto(p: RegionPoint): boolean {
-  const achada = noPonto(p)
+/** Escolhe para o cartão a água, a luz ou a ponte deste ponto. `false` = não há nenhuma. */
+export function escolherNoPonto(p: RegionPoint, comPontes = true): boolean {
+  const achada = noPonto(p, comPontes)
   useFerramentaDaCaverna.getState().tocar(achada)
   return achada !== null
 }
 
-/** O contorno dourado em volta da água ou da luz. `z` = um px da tela em px de mundo. */
+/** O contorno dourado em volta da água, da luz ou da ponte. `z` = um px da tela em px de mundo. */
 export function riscarDaCaverna(g: Graphics, z: number, qual: DaCaverna | null): void {
-  const { map } = useMapStore.getState()
+  const { map, pisoAtivo } = useMapStore.getState()
   const luz = luzTocada(map, qual)
+  const ligacao = ligacaoTocada(map, pisoAtivo, qual)
   const agua = aguaTocada(map, qual)
   const traco = { width: 2 * z, color: LATAO, join: 'round' as const }
   if (luz !== null) g.poly(propCorners(luz), true).stroke(traco)
+  if (ligacao !== null) g.poly(cantosDaLigacao(ligacao, gradeDaCaverna(map, pisoAtivo)), true).stroke(traco)
   if (agua !== null) g.poly([...contornoDaAgua(agua, map.grid)], agua.tipo !== 'rio').stroke(traco)
 }
 
@@ -62,7 +67,7 @@ export function criarApagarNaMao(): ApagarNaMao {
       if (gesto === null) return
       const { tirou } = gesto
       gesto = null
-      useFerramentaDaCaverna.getState().dizer(tirou > 0 ? '' : 'Aqui não há água nem luz da Caverna. A rocha sai com o Encher e o Cavar; os outros objetos, com a Borracha.')
+      useFerramentaDaCaverna.getState().dizer(tirou > 0 ? '' : 'Aqui não há ponte, água nem luz da Caverna. A rocha sai com o Encher e o Cavar; os outros objetos, com a Borracha.')
     },
     desistir() {
       gesto = null

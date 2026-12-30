@@ -1,8 +1,10 @@
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { pisoDe } from '../../lib/pisoDaEntidade'
+import { trechosDaCaverna } from '../../regras/caverna/ligacoes'
 import { cavernaDoPiso } from '../../regras/caverna/noMapa'
 import { SEM, medidaDaMalha } from '../../regras/caverna/malha'
 import { salasDaCaverna, type SalaEmCelulas } from '../../regras/caverna/salas'
+import { DEGRAU_DE_FABRICA } from '../../regras/relevo/comACaverna'
 import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
 import type { Agua, MapData } from '../../types/map'
 
@@ -21,6 +23,6 @@ export const aguasAVista = (map: MapData, piso: number): readonly Agua[] => (con
 export function cavernaDoMapa(map: MapData, piso: number): CavernaParaPintar | null {
   const caverna = cavernaDoPiso(map, piso)
   if (caverna === undefined) return null
-  const { grade, grao, aparencia, blocos } = caverna
-  return { ...medidaDaMalha(map, grade), grade, blocos, falta: SEM, grao, aparencia, salas: salasDoAndar(map.regions, piso, grade) }
+  const { grade, grao, aparencia, blocos, degrau = DEGRAU_DE_FABRICA } = caverna
+  return { ...medidaDaMalha(map, grade), grade, blocos, falta: SEM, grao, aparencia, salas: salasDoAndar(map.regions, piso, grade), degrau, passagens: trechosDaCaverna(caverna) }
 }

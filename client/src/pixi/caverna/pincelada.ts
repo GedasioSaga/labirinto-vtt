@@ -1,13 +1,14 @@
 import { avisarCamadaTravada } from '../../lib/avisoCamadaTravada'
 import { camadaTravada } from '../../lib/camadas/trava'
 import { DE_OUTRO, LARGURA_DA_FICHA, cavar, encher, encherOResto, soFresta, tirar, type CenaDaCaverna, type GestoFeito } from '../../regras/caverna/gestos'
-import { CELULAS } from '../../regras/caverna/malha'
+import { ABISMO, CELULAS, CHAO } from '../../regras/caverna/malha'
+import { CODIGO_DO_NIVEL, cavaJunto, porNivel } from '../../regras/caverna/niveis'
 import { cavernaDoPiso, cenaDaCaverna, comOGesto, comoNasce, gradeDaCaverna, type CaraNova } from '../../regras/caverna/noMapa'
 import { juntar } from '../../regras/caverna/ruido'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
 import { outraSemente } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
-import type { ComoGravouACaverna } from '../../stores/mapa/fatiaDaCaverna'
+import type { GravouNaCaverna } from '../../stores/mapa/fatiaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CavernaNoMapa } from './cavernaNoMapa'
@@ -16,7 +17,19 @@ import type { CavernaNoMapa } from './cavernaNoMapa'
 const RITMO_DO_PINCEL = 50
 
 const GESTOS = { cavar, encher, tirar } as const
-export type OQuePincela = keyof typeof GESTOS
+/** `planar` devolve o nível de sempre: é o Alt dos Níveis e do Abismo. */
+export type OQuePincela = keyof typeof GESTOS | 'nivel' | 'abismo' | 'planar'
+const CAVAM: ReadonlySet<OQuePincela> = new Set(['cavar', 'nivel', 'abismo'])
+
+type PassoDoPincel = (cena: CenaDaCaverna, pontos: readonly Ponto[], largura: number) => GestoFeito
+
+/** Um traço dos Níveis ou do Abismo diz na primeira célula se cava junto, e não muda de ideia no meio. */
+function passoDe(oQue: OQuePincela, cena: CenaDaCaverna, comeco: Ponto): PassoDoPincel {
+  if (oQue === 'cavar' || oQue === 'encher' || oQue === 'tirar') return GESTOS[oQue]
+  const alvo = oQue === 'abismo' ? ABISMO : oQue === 'planar' ? CHAO : CODIGO_DO_NIVEL[useFerramentaDaCaverna.getState().nivel]
+  const cava = oQue !== 'planar' && cavaJunto(cena, comeco)
+  return (atual, pontos, largura) => porNivel(atual, pontos, largura, alvo, cava)
+}
 
 /** A camada Terreno está travada? O gesto para antes de começar, com o aviso dela. */
 export function terrenoTravado(map: MapData): boolean {
@@ -48,13 +61,13 @@ const AVISO_DO_LIVRE = 'O Fora do Chão desta cena passou a Livre: sem isso, a f
 
 /** Grava o que o gesto fez e diz no cartão o que o mestre precisa saber. `false` = nada mudou no mapa. */
 export function gravarNaCaverna(feito: GestoFeito, nascer: CaraNova, avisos: readonly (string | undefined)[]): boolean {
-  const como = useMapStore.getState().porNaCaverna(feito, nascer)
-  dizerDaCaverna(avisos, como)
-  return como !== 'nada'
+  const gravou = useMapStore.getState().porNaCaverna(feito, nascer)
+  dizerDaCaverna(avisos, gravou)
+  return gravou.como !== 'nada'
 }
 
-export function dizerDaCaverna(avisos: readonly (string | undefined)[], como: ComoGravouACaverna): void {
-  const dizer = [...avisos, como === 'liberou' ? AVISO_DO_LIVRE : undefined].filter((aviso) => aviso !== undefined)
+export function dizerDaCaverna(avisos: readonly (string | undefined)[], { como, avisos: doMapa }: GravouNaCaverna): void {
+  const dizer = [...avisos, ...doMapa, como === 'liberou' ? AVISO_DO_LIVRE : undefined].filter((aviso) => aviso !== undefined)
   useFerramentaDaCaverna.getState().dizer(dizer.join(' '))
 }
 
@@ -85,6 +98,9 @@ export function criarPincelada(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): Pincel
     readonly piso: number
     readonly grade: number
     readonly largura: number
+    readonly passo: PassoDoPincel
+    /** Por que o traço não pegou nada, enquanto não pega. */
+    aviso: string | undefined
     atual: CenaDaCaverna
     mudou: Caixa | null
     /** O último ponto já pincelado. */
@@ -101,8 +117,11 @@ export function criarPincelada(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): Pincel
     const pontos = [traco.de, ...traco.espera]
     traco.espera = []
     traco.de = pontos[pontos.length - 1]
-    const { cena, caixa } = GESTOS[traco.oQue](traco.atual, pontos, traco.largura)
-    if (caixa === null) return
+    const { cena, caixa, aviso } = traco.passo(traco.atual, pontos, traco.largura)
+    if (caixa === null) {
+      traco.aviso = aviso
+      return
+    }
     traco.atual = cena
     traco.mudou = juntar(traco.mudou, caixa)
     const [x, y] = traco.de
@@ -125,8 +144,8 @@ export function criarPincelada(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): Pincel
       acabar()
       const grade = gradeDaCaverna(map, pisoAtivo)
       const comeco: Ponto = [p.x / grade, p.y / grade]
-      const doGesto = cenaDoGesto(map, pisoAtivo, oQue === 'cavar')
-      traco = { ...doGesto, oQue, map, piso: pisoAtivo, grade, largura: useFerramentaDaCaverna.getState().pincel, atual: doGesto.cena, mudou: null, de: comeco, espera: [comeco], relogio: null }
+      const doGesto = cenaDoGesto(map, pisoAtivo, CAVAM.has(oQue))
+      traco = { ...doGesto, oQue, map, piso: pisoAtivo, grade, largura: useFerramentaDaCaverna.getState().pincel, passo: passoDe(oQue, doGesto.cena, comeco), aviso: undefined, atual: doGesto.cena, mudou: null, de: comeco, espera: [comeco], relogio: null }
       passar()
       return true
     },
@@ -142,8 +161,8 @@ export function criarPincelada(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): Pincel
       if (feito === null) return
       const { oQue, cena, atual, largura, de } = feito
       const fino = oQue === 'cavar' && largura < LARGURA_DA_FICHA && feito.mudou !== null && soFresta(cena, atual)
-      const barrado = oQue === 'cavar' && feito.mudou === null && deOutro(cena, de)
-      gravarNaCaverna(feitoAteAqui(feito), feito.nascer, [fino ? AVISO_DA_FRESTA : undefined, barrado ? AVISO_DE_OUTRO : undefined])
+      const barrado = CAVAM.has(oQue) && feito.mudou === null && deOutro(cena, de)
+      gravarNaCaverna(feitoAteAqui(feito), feito.nascer, [fino ? AVISO_DA_FRESTA : undefined, barrado ? AVISO_DE_OUTRO : feito.mudou === null && oQue !== 'cavar' ? feito.aviso : undefined])
       noMapa.rascunhar(null, null)
     },
     desistir() {
