@@ -4,6 +4,8 @@ import { temCorpo } from '../../regras/veiculo/corpo'
 import { porOndeDesce } from '../../regras/veiculo/embarque'
 import { estaNoAr, podeVoar } from '../../regras/veiculo/noAr'
 import { alturaDaFicha } from '../../regras/movimento/altura'
+import { danoDaQueda } from '../../regras/veiculo/queda'
+import { avisarQueda } from '../../stores/avisoDaQueda'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { veiculoNoPainel } from '../../stores/aventura/fatiaDoMapaDeDentro'
 import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
@@ -12,6 +14,8 @@ import type { Token } from '../../types/map'
 import { TokenVehicleControls, type TokenVehicleControlsProps } from '../TokenVehicleControls'
 import { AparenciaDoVeiculo } from './AparenciaDoVeiculo'
 import { CaixaDePergunta } from './CaixaDePergunta'
+import { CanhoesDoVeiculo } from './CanhoesDoVeiculo'
+import { GuindasteDoVeiculo } from './GuindasteDoVeiculo'
 import { LuzesDoVeiculo } from './LuzesDoVeiculo'
 import { MapaDeDentroDoVeiculo } from './MapaDeDentroDoVeiculo'
 import { QuemDirige } from './QuemDirige'
@@ -53,7 +57,11 @@ export function VeiculoDaFicha({ token, caminhoDoMapa = null, onPassengerChange,
           fazer="Tirar mesmo assim"
           responder={(tira) => {
             setVaiCair(null)
-            if (tira) onPassengerChange(vaiCair, false)
+            if (!tira) return
+            onPassengerChange(vaiCair, false)
+            // O mapa de agora, com ela já no chão; a altura e o dano são os do veículo de antes do passo.
+            const { map: agora } = useMapStore.getState()
+            avisarQueda(agora, { tokenId: vaiCair, nome: agora.tokens.find(({ id }) => id === vaiCair)?.name.trim() ?? '', casas: altura, dano: danoDaQueda(token) })
           }}
         />
       )}
@@ -61,6 +69,8 @@ export function VeiculoDaFicha({ token, caminhoDoMapa = null, onPassengerChange,
       {painel !== null && <QuemDirige token={token} painel={painel} />}
       {painel !== null && voa === null && <SoNaAgua token={token} />}
       {painel !== null && <MapaDeDentroDoVeiculo key={`dentro-${token.id}`} token={token} painel={painel} caminhoDoMapa={caminhoDoMapa} />}
+      {voa !== null && <GuindasteDoVeiculo key={`guindaste-${token.id}`} token={voa} />}
+      {voa !== null && <CanhoesDoVeiculo key={`canhoes-${token.id}`} token={voa} />}
       {voa !== null && <AparenciaDoVeiculo key={`cara-${token.id}`} token={voa} />}
       {token.corpo !== undefined && <LuzesDoVeiculo key={`luzes-${token.id}`} tokenId={token.id} objeto={token.corpo.objeto} />}
       {token.corpo !== undefined && <VirarObjeto key={`objeto-${token.id}`} token={token} />}

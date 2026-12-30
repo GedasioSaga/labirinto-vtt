@@ -1,24 +1,27 @@
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
-import { embaixoParaQuemJoga, fichasNaCamadaDoJogador, mapaDoPouso } from '../../lib/nevoa/escondidoDosJogadores'
+import { fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
+import type { PousoDela } from '../../lib/nevoa/pousoDela'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
-import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { pisoDe } from '../../lib/pisos'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
 import { driverOf, vehicleCarrying, vehicleOf } from '../../lib/vehicle'
 import { comandosDoVeiculo, deOndePegou, lugarDeVolta } from '../../lib/veiculo/comando'
 import { cenasDeDentro, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
+import { avisoDaCarga, avisoDoPouso, avisoDoQueSobe } from '../../lib/veiculo/avisoDoPouso'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
+import { marcaDoCanhao } from '../../regras/canhao'
+import { canhoesDeBordo } from '../../regras/veiculo/canhoesDeBordo'
 import { temCorpo } from '../../regras/veiculo/corpo'
 import { estaCaido } from '../../regras/veiculo/caido'
 import { nivelDe, podeVoar, type NivelDoVoo } from '../../regras/veiculo/noAr'
 import { porQueNaoPousa } from '../../regras/veiculo/pouso'
 import type { MapData, Prop, Token } from '../../types/map'
 import type { HostMessage } from '../protocol'
-import type { PlayerMemory } from '../memoriaNoHost'
 import type { ColegaNoVeiculo, MotivoDoVolante, PedidoDoVolante, VolanteDela, VolantePlayerMessage } from '../protocoloDoVolante'
 import type { ApagavelPorChave } from '../registroDeEstado'
+import { criarGuindasteNaSessao } from './guindasteNaSessao'
 import { allScenes, sceneKey, toWorld, type HostMapSource, type HostScene, type HostWorld } from './mundoDaSessao'
 import type { HostResult } from './resultadoDaSessao'
 import type { Outbound, PassoDoVolante, PlayerStatus } from './tiposDosPedidos'
@@ -53,6 +56,9 @@ import { deJogador } from './veiculosNaSessao'
 export const PEDIDO_DO_VOLANTE_MS = 30_000
 /** Depois de um "Agora não", ela espera isto para pedir de novo. */
 export const CALMA_DO_VOLANTE_MS = 10_000
+
+/** Puzzle nenhum tranca o canhão de bordo: ele não é uma peça do mapa. */
+const NADA_TRANCADO: ReadonlySet<string> = new Set()
 
 /** O pedido na Caixa do mestre: ela quer o lugar do NPC. */
 export interface PedidoAoMestre {
@@ -118,9 +124,8 @@ export interface ContextoDoVolante {
   /** O mesmo, só com as fichas da tela dela: a casa em que ela assenta. */
   seenOnArrival: (playerId: string, to: MapData, lead: Token, at: { x: number; y: number; piso?: number }, going: ReadonlySet<string>) => ChaoDaChegada
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
-  /** O que ela já descobriu e o que o mestre abriu só a ela: o chão em que ela pousa é o da tela dela. */
-  existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
-  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
+  /** O chão em que ela pousa é o da tela dela (`chegadasNaSessao.ts`). */
+  pousoDe: (playerId: string, map: MapData, veiculo: Token) => PousoDela
   /** O último recorte de cada jogadora: é dele que saem os nomes que ela conhece. */
   telaDoJogador: ReadonlyMap<string, MapData>
   currentScene: Map<string, string>
@@ -260,7 +265,8 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
 
   /**
    * QUEM DIRIGE MUDA A ALTURA (29/12/2026). Subir e baixar valem sempre; pousar, só onde ele cabe. O "não" é um só, qualquer que seja o motivo: dizer
-   * qual contaria o que há embaixo. O chão é o mesmo do passo dela, sem o que o recorte não entrega, e as fichas são as da última tela dela.
+   * qual contaria o que há embaixo. O pouso segue o que a tela dela mostra (`pousoDe`), com as fichas da última; o que o mestre vê a mais ali vai
+   * só no aviso dele (`embaixo`).
    */
   function mudarAltura(dela: NoVeiculo, nivel: NivelDoVoo, nao: (motivo: MotivoDoVolante) => HostResult, world: HostWorld): HostResult {
     const { veiculo, fora, playerId } = dela
@@ -269,16 +275,26 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     if (nivel === 'pousado') {
       const tela = ctx.telaDoJogador.get(playerId)
       const aVista = new Set(tela?.id === fora.map.id ? tela.tokens.map((t) => t.id) : [])
-      const piso = pisoDe(veiculo)
-      const chao = mapaDoPouso(semAsZonasAbertasA(fora.map, playerId, ctx.secretReveals), veiculo, {
-        olhos: [],
-        descobertas: ctx.existingMemory(playerId, fora.map, piso)?.secretRooms,
-        dela: fora.map.tokens.filter((t) => ctx.ownership[playerId]?.includes(t.id)),
-      })
-      if (porQueNaoPousa(chao, veiculo, { ocupantes: fora.map.tokens.filter((t) => aVista.has(t.id)), ...embaixoParaQuemJoga(chao, piso) }) !== null) return nao('semPouso')
+      const { mapa, ...embaixo } = ctx.pousoDe(playerId, fora.map, veiculo)
+      if (porQueNaoPousa(mapa, veiculo, { ocupantes: fora.map.tokens.filter((t) => aVista.has(t.id)), ...embaixo }) !== null) return nao('semPouso')
     }
-    return { outbound: [], volante: [{ tipo: 'altura', change: { op: 'altura', vehicleId: veiculo.id, nivel, ...ctx.backgroundSceneId(fora, world) } }] }
+    const aviso = nivel === 'pousado' ? avisoDoPouso(fora.map, veiculo) : null
+    return { outbound: [], volante: [{ tipo: 'altura', change: { op: 'altura', vehicleId: veiculo.id, nivel, ...(aviso === null ? {} : { embaixo: aviso }), ...ctx.backgroundSceneId(fora, world) } }] }
   }
+
+  const guindaste = criarGuindasteNaSessao(ctx)
+
+  /** Quem dirige ergue o objeto que a tela ofereceu, ou solta a carga (`guindasteNaSessao.ts`). */
+  function usarGuindaste({ playerId, veiculo, fora }: NoVeiculo, nao: (motivo: MotivoDoVolante) => HostResult, world: HostWorld): HostResult {
+    const feito = guindaste.usar(playerId, fora.map, veiculo)
+    if ('nao' in feito) return nao(feito.nao)
+    const sobe = fora.map.props.find((p) => p.id === feito.propId)
+    const aviso = sobe === undefined ? avisoDaCarga(fora.map, veiculo) : avisoDoQueSobe(fora.map, sobe)
+    return { outbound: [], volante: [{ tipo: 'guindaste', change: { op: 'guindaste', vehicleId: veiculo.id, propId: feito.propId, ...(aviso === null ? {} : { embaixo: aviso }), ...ctx.backgroundSceneId(fora, world) } }] }
+  }
+
+  /** A bordo, os canhões que o mestre deixou para todos. Com um só para ele, desligado ou do inimigo, ela não lê nada. */
+  const atiraDaqui = ({ lugar, veiculo, fora }: NoVeiculo): boolean => lugar === 'fora' && canhoesDeBordo(veiculo, fora.map.grid).some((canhao) => marcaDoCanhao(canhao, NADA_TRANCADO) === 'todos')
 
   /** O que a tela dela mostra, e a chave que diz se mudou. */
   function volanteDela(dela: NoVeiculo, world: HostWorld): { volante: VolanteDela; chave: string } {
@@ -291,6 +307,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     const quemPediu = recebido === undefined ? null : noVeiculo(recebido.playerId, world)
     const recebi: PedidoDoVolante | undefined =
       recebido === undefined || quemPediu === null ? undefined : { id: recebido.id, tipo: recebido.tipo, faltaS: faltaS(recebido), ...nomePara(playerId, quemPediu.token, quemPediu.aqui.map) }
+    const noGancho = meu ? guindaste.oferta(playerId, fora.map, veiculo) : null
     const base: VolanteDela = {
       lugar,
       leme: meu ? 'eu' : leme.tipo === 'vago' ? 'vago' : 'alguem',
@@ -303,6 +320,8 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       ...(meu && veiculo.veiculo?.motoristaVeioDe !== undefined && temDentro(dela, world) ? { volta: true } : {}),
       ...(foraDaOrdem(dela, world) ? { foraDaOrdem: true } : {}),
       ...(podeVoar(veiculo) ? { altura: { agora: nivelDe(veiculo), ...(meu && podeMudarAltura(dela) ? { pode: true } : {}), ...(estaCaido(veiculo) ? { caido: true } : {}) } } : {}),
+      ...(atiraDaqui(dela) ? { canhoes: true } : {}),
+      ...(noGancho === null ? {} : { guindaste: noGancho }),
     }
     return {
       volante: { ...base, ...(pedi === undefined ? {} : { pedi: { faltaS: faltaS(pedi) } }), ...(recebi === undefined ? {} : { recebi }) },
@@ -490,6 +509,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     const meu = leme.tipo === 'jogador' && leme.playerId === playerId
     if (msg.type === 'volante.largar') return meu ? largar(dela.veiculo, dela.fora, world) : { outbound: [] }
     if (msg.type === 'volante.altura') return meu ? mudarAltura(dela, msg.nivel, nao, world) : nao('indisponivel')
+    if (msg.type === 'volante.guindaste') return meu ? usarGuindaste(dela, nao, world) : nao('indisponivel')
     if (msg.type === 'volante.passar') {
       if (!meu) return nao('indisponivel')
       if (msg.para === undefined) return temDentro(dela, world) ? pedir(clientId, dela, { tipo: 'oferecer', recusaram: new Set() }, dela.token.id, world) : nao('indisponivel')

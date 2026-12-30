@@ -4,6 +4,7 @@ import { versaoDaSombraPintada } from '../../lib/sombra'
 import { shortestTurn, stepTurns, syncTurn, type TokenTurns } from '../../player/tokenTurn'
 import { cantosDoCorpo, objetoNoLugar, temCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
 import { alturaDaFicha } from '../../regras/movimento/altura'
+import { cargaNoLugar } from '../../regras/veiculo/guindaste'
 import { estaNoAr, podeVoar } from '../../regras/veiculo/noAr'
 import type { Token } from '../../types/map'
 import { drawPropSilhouettes } from '../drawPropSilhouettes'
@@ -72,7 +73,8 @@ function porVoo(vista: CorpoNaTela): void {
     desenho.position.set(x, y)
     luzes.no.position.set(x, y)
   })
-  vista.voo.por({ ...objetoNoLugar(token, grid), x: 0, y: 0 }, estaNoAr(token) ? alturaDaFicha(token) : 0, grid, pintura)
+  const carga = cargaNoLugar(token, grid)
+  vista.voo.por({ ...objetoNoLugar(token, grid), x: 0, y: 0 }, estaNoAr(token) ? alturaDaFicha(token) : 0, grid, pintura, carga && { ...carga, x: carga.x - token.x, y: carga.y - token.y })
 }
 
 export interface GiroDoCorpo {

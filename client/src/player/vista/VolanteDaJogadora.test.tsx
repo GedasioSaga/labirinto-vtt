@@ -36,7 +36,7 @@ function tela(paused = false) {
   const chega = (data: Record<string, unknown>): void => {
     despacharVolante(data)
     const volante = ctx.state.volante
-    if (volante !== undefined) act(() => raiz.render(<VolanteDaJogadora volante={volante} paused={paused} connection={pedidosDoVolante} />))
+    if (volante !== undefined) act(() => raiz.render(<VolanteDaJogadora volante={volante} paused={paused} connection={{ ...pedidosDoVolante, pegarCanhao: () => false }} />))
   }
   return {
     estado: (volante: VolanteDela) => chega({ type: 'volante.estado', volante }),

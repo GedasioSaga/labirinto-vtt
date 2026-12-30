@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
+import { pedidoDoLado } from '../../net/protocoloDoCanhao'
 import type { VolanteDela } from '../../net/protocoloDoVolante'
+import { LADOS_DO_CASCO } from '../../regras/veiculo/canhoesDeBordo'
 import type { VolanteDaPagina } from '../conexao/volanteNaConexao'
 import type { PlayerConnection } from '../playerConnection'
 import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
 import { AlturaDoVeiculo } from './AlturaDoVeiculo'
-import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDaPausa, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido, textoForaDaOrdem } from './textosDoVolante'
+import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDoGuindaste, textoDaPausa, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido, textoForaDaOrdem } from './textosDoVolante'
 import { useRecado } from './useRecado'
 import './volanteDaJogadora.css'
 
@@ -17,7 +19,9 @@ interface Props {
   readonly volante: VolanteDaPagina
   /** Cena pausada: ela lê quem dirige e que o jogo está em pausa; nenhum botão promete o que o mestre recusaria. */
   readonly paused: boolean
-  readonly connection: Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante' | 'mudarAltura'>
+  /** Ela já está num canhão: a barra dele manda na tela, e os botões de pegar outro somem até ela largar. */
+  readonly noCanhao?: boolean
+  readonly connection: Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante' | 'mudarAltura' | 'usarGuindaste' | 'pegarCanhao'>
 }
 
 /** Os segundos que faltam, contados na tela a partir da chegada. */
@@ -32,12 +36,12 @@ function useFaltam(faltaS: number | undefined, desde: number): number {
   return Math.max(0, Math.ceil((faltaS ?? 0) - Math.max(0, agora - desde) / 1000))
 }
 
-export function VolanteDaJogadora({ volante, paused, connection }: Props) {
+export function VolanteDaJogadora({ volante, paused, noCanhao = false, connection }: Props) {
   const recado = useRecado(volante.aviso)
   if (volante.dela === null && recado === null) return null
   return (
     <div className="lb-volante-dela">
-      {volante.dela !== null && <NoVeiculo dela={volante.dela} volante={volante} paused={paused} connection={connection} />}
+      {volante.dela !== null && <NoVeiculo dela={volante.dela} volante={volante} paused={paused} noCanhao={noCanhao} connection={connection} />}
       <p className="lb-volante-dela__recado" role="status">
         {recado === null ? '' : RECADO_DO_VOLANTE[recado.motivo]}
       </p>
@@ -45,7 +49,7 @@ export function VolanteDaJogadora({ volante, paused, connection }: Props) {
   )
 }
 
-function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly dela: VolanteDela }) {
+function NoVeiculo({ dela, volante, paused, noCanhao, connection }: Props & { readonly dela: VolanteDela }) {
   // O pedido que saiu espera o estado novo ou o "não"; sem resposta, o botão volta a valer (`PlayerVeiculo.tsx`).
   const [esperando, setEsperando] = useState(false)
   const [escolhendo, setEscolhendo] = useState(false)
@@ -106,6 +110,13 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
         </span>
       )}
       {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} caido={dela.altura.caido === true} />}
+      {dela.canhoes === true && !paused && noCanhao !== true &&
+        LADOS_DO_CASCO.map((lado) => (
+          <button key={lado} type="button" className="pp-escada__button" onClick={() => connection.pegarCanhao(pedidoDoLado(lado))}>
+            Canhão da {lado}
+          </button>
+        ))}
+      {dela.guindaste !== undefined && !paused && botao(textoDoGuindaste(dela.guindaste), connection.usarGuindaste)}
       {alcanca && dela.leme === 'vago' && botao(textoDePegar(dela), connection.dirigir)}
       {alcanca && dela.leme === 'alguem' && dela.pedi === undefined && dela.recebi === undefined && botao(textoDePedir(dela), connection.pedirVolante)}
       {dela.pedi !== undefined && (

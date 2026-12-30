@@ -4,12 +4,14 @@ import { construcoesQueContem } from '../lib/obstaculosDeObjeto'
 import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { visionSegments } from '../lib/visibility'
 import type { DoorState, MapData, Prop, Wall } from '../types/map'
-import { atingidos, bateNaPorta, bocaDoCanhao, canhaoLigado, distanciaAteAParede, frenteDaPeca, paradaDaBala, resolverCanhao, type Atingido, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from './canhao'
+import { atingidos, bateNaPorta, bocaDoCanhao, canhaoDaPeca, canhaoLigado, distanciaAteAParede, frenteDaPeca, paradaDaBala, type Atingido, type CanhaoResolvido, type Ponto, type TrechoDoTiro } from './canhao'
 import { culatraDoCanhao } from './bocaDoCanhao'
 import { marcarMureta } from './muretaDoCanhao'
 import { oQueCobreOPonto } from './cidade/paredes'
 import { mapaComVaoDasPortas } from './vaoDaPorta'
 import { semQuemVaiNoTunel } from './ferrovia/naCena'
+import { acharCanhao, naveDoCanhao } from './veiculo/canhoesDeBordo'
+import { cascoDe, fichasNoAr } from './veiculo/noAr'
 
 /**
  * ONDE A BALA PARA (25/12/2026): as paredes que seguram o tiro do canhão, tiradas do mapa. A regra é a do golpe à distância
@@ -77,21 +79,27 @@ export function quedasNoMapa(c: CanhaoResolvido, tiro: TiroNoMapa & { readonly m
 }
 
 /** Os ids das portas em que as balas bateram e que este canhão arromba, no mapa de agora. `daBala`: o mapa com as paredes que a seguram. */
-export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede' | 'arrombaPorta'>, tiro: TiroNoMapa, map: MapData, daBala: MapData = map): string[] {
-  const peca = map.props.find((p) => p.id === tiro.peca)
-  if (peca === undefined || !c.arrombaPorta || !c.paraNaParede || c.forma === 'arco') return []
+export function portasArrombadas(c: Pick<CanhaoResolvido, 'forma' | 'paraNaParede' | 'arrombaPorta'> & Partial<Pick<CanhaoResolvido, 'altura'>>, tiro: TiroNoMapa, map: MapData, daBala: MapData = map): string[] {
+  const peca = acharCanhao(map, tiro.peca)
+  if (peca === undefined || !c.arrombaPorta || !c.paraNaParede || c.forma === 'arco' || (c.altura ?? 0) > 0) return []
   const paredes = paredesDoTiro(daBala, peca)
   const portas = mapaDoPiso(daBala, pisoDe(peca)).walls.filter((w): w is Wall & { door: DoorState } => w.door !== null && arrombavel(w.door))
   const batidas = (tiro.rumos ?? tiro.quedas).flatMap((ate) => portas.filter((w) => bateNaPorta(tiro.origem, ate, w, paredes, map.grid)))
   return [...new Set(batidas.map((w) => w.id))]
 }
 
-/** Quem as balas pegam no mapa de agora: as fichas do piso da peça que atirou, sem parede de `daBala` entre a queda e elas. No túnel do trem, ninguém. */
+/**
+ * Quem as balas pegam no mapa de agora: as fichas do piso da peça que atirou, sem parede de `daBala` entre a queda e elas. No túnel do trem,
+ * ninguém. Quem está no ar só leva de quem também está no ar, ou do antiaéreo; e o canhão de bordo nunca pega o próprio casco nem quem vai nele.
+ */
 export function pegosPelasBalas(c: CanhaoResolvido, tiro: TiroNoMapa, map: MapData, daBala: MapData = map): Atingido[] {
-  const peca = map.props.find((p) => p.id === tiro.peca)
+  const peca = acharCanhao(map, tiro.peca)
   if (peca === undefined) return []
   const piso = pisoDe(peca)
-  return atingidos(c, tiro.origem, tiro.quedas, semQuemVaiNoTunel(map).tokens.filter((t) => pisoDe(t) === piso), map.grid, paredesDoTiro(daBala, peca))
+  const nave = naveDoCanhao(map, tiro.peca)
+  const noAr = c.altura > 0 || c.modelo === 'antiaereo' ? null : fichasNoAr(map)
+  const alvos = semQuemVaiNoTunel(map).tokens.filter((t) => pisoDe(t) === piso && noAr?.has(t.id) !== true && (nave === null || cascoDe(map, t.id) !== nave))
+  return atingidos(c, tiro.origem, tiro.quedas, alvos, map.grid, paredesDoTiro(daBala, peca))
 }
 
 /** Passo da procura de um rumo livre dentro da abertura do cano, em graus. */
@@ -103,8 +111,8 @@ const PASSO_DO_RUMO_GRAUS = 5
  */
 export function temRumoLivre(map: MapData, peca: Prop): boolean {
   if (!canhaoLigado(peca)) return false
-  const c = resolverCanhao(peca.canhao)
-  if (c.forma === 'arco' || !c.paraNaParede) return true
+  const c = canhaoDaPeca(peca)
+  if (c.forma === 'arco' || !c.paraNaParede || c.altura > 0) return true
   const comPortasAbertas = !c.arrombaPorta ? map : { ...map, walls: map.walls.map((w) => (w.door !== null && arrombavel(w.door) ? { ...w, door: { ...w.door, open: true, locked: false } } : w)) }
   const paredes = paredesDoTiro(comPortasAbertas, peca)
   const origem = bocaDoCanhao(peca)

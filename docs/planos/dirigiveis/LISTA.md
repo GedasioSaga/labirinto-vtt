@@ -47,8 +47,8 @@ muda é a **altura**, em três paradas:
 - O mestre muda a altura pela alça ao lado do casco ou pelo cartão Veículo, e pousa onde quiser (o cartão avisa se há telhado, água, parede
   ou alguém embaixo, ou se ali não há Chão). Quem dirige muda na tela dela, e só pousa onde o casco cabe. "Só o mestre muda a altura" tira isso dela.
 - A sombra fica no chão e se afasta com a altura: 0,42 casa por casa de altura, mais rala e mais larga no alto.
-- Quem desce sem escada e sem torre cai: a tela pergunta antes, a ficha chega ao chão com a condição Caído, e o mestre lê a altura. O dano é
-  dele.
+- Quem desce sem escada e sem torre cai: a tela pergunta antes, a ficha chega ao chão com a condição Caído, e ela lê de quantas casas caiu. O
+  mestre lê o mesmo. Com "Quem cai dele perde vida" ligado em "Mais escolhas" do cartão, o aviso dele traz o botão que tira a vida (altura x o valor por casa), com Desfazer.
 - Embaixo, a luta e as paredes continuam as de sempre. No ar ninguém alcança porta, pino, item, alavanca nem placa do chão, só a porta do
   próprio veículo.
 
@@ -58,6 +58,16 @@ muda é a **altura**, em três paradas:
   aparece.
 - De baixo o dirigível e a sombra aparecem pela visão de sempre. "Oculto" na ficha dele o esconde.
 - Quem dirige e tenta pousar num lugar que não serve lê sempre a mesma frase, qualquer que seja o motivo.
+
+## O que ele faz (30/12/2026)
+
+- **Canhões do dirigível de guerra**: os doze atiram, seis de cada lado. Quem está a bordo pega o de um lado e mira com o mouse; cada um tem a
+  própria recarga e uma pessoa por vez. Do ar o alcance cresce com a altura (3 no Baixo, 8 no Alto, até 40), e a bala passa por cima dos muros,
+  menos o que está colado ao alvo. Pousado, vale tudo como no chão. O cartão Veículo tem a chave e o mesmo ajuste dos outros canhões, um para todos.
+- **Lanternas**: clareiam em volta, voando ou parado. Usam a chave e a força "Lanternas" dos Efeitos; o cartão dá a cor e o alcance.
+- **Guindaste do dirigível de carga**: ergue um objeto de até 9 casas de área (o cartão muda, até 36), Pousado ou no Baixo, e o solta onde
+  couber. Usa quem dirige ou o mestre. O objeto que outra coisa do mapa usa não sobe.
+- **No balanceador**: "Queda do dirigível", em "O que considerar", faz a luta começar com a queda já tomada quando a cena tem um deles no ar.
 
 ## As opções
 
@@ -74,17 +84,13 @@ muda é a **altura**, em três paradas:
 ## Onde mora
 
 - A regra: `client/src/regras/veiculo/noAr.ts` (as paradas e o céu aberto), `embarque.ts` (escada e torre), `pouso.ts` (onde pousa e onde quem
-  desce assenta), `aparencia.ts` (as escolhas com ele andando).
+  desce assenta), `aparencia.ts` (as escolhas com ele andando), `canhoesDeBordo.ts`, `guindaste.ts` e `queda.ts`. A luz: `client/src/lib/luzDoVeiculo.ts`.
 - As escolhas da peça: `client/src/lib/mobilia/dirigivel.ts`. As fichas: `client/src/lib/mobilia/doMovelDaArteNova/dirigiveis.ts`.
 - O desenho: `client/src/texturas/meioTermo/moveis/dirigiveis/`. A sombra e o balanço: `client/src/pixi/fichas/vooDoCorpo.ts`.
 - As telas: `client/src/components/veiculo/` (`VooDoVeiculo`, `AparenciaDoVeiculo`, `AlcaDaAltura`) e `client/src/player/vista/AlturaDoVeiculo.tsx`.
 
 ## O que ficou para outro item
 
-- **O canhão do dirigível de guerra atirar.** Hoje o objeto com canhão ligado não vira veículo (`client/src/regras/veiculo/conversao.ts`). A
-  receita: levar `Prop.canhao` para o objeto guardado na ficha e fazer a mira partir do veículo, com a altura somada ao alcance.
-- **O guindaste de carga descer e pegar um objeto.** É desenho. A receita: o mesmo "levar junto" da ficha, com o objeto embaixo dele.
-- **As lanternas clarearem a noite.** Hoje são brilho no desenho; quem quiser luz de verdade prende uma tocha à ficha, como em qualquer uma.
 - **Um mapa de dentro pronto** (convés, cabines e porão já desenhados). O botão "Criar mapa de dentro" já abre o vazio, como no barco.
 
 ## Referências

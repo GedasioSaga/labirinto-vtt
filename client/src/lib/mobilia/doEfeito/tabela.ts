@@ -95,7 +95,7 @@ const quemVoa = (efeitos: EfeitosDaVersao, ...fogo: readonly PontoDoEfeito[]): R
   const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
   return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA }, [DESTRUIDO]: { fogo: { nome: 'Fogo', pontos: fogo, ilumina: true, nasceDesligado: true }, fumaca: { ...FUMACA, forca: 0.6 } } }
 }
-const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Lanternas', pontos })
+const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => luz('Lanternas', ...pontos)
 
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------

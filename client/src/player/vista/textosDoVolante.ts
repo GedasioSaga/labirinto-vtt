@@ -56,4 +56,9 @@ export const RECADO_DO_VOLANTE: Record<MotivoDoVolante, string> = {
   agoraNao: 'Agora não: o lugar continua ocupado',
   semResposta: 'Ninguém respondeu. Dá para tentar de novo',
   semPouso: 'Não dá para pousar aqui',
+  semCarga: 'Não há o que erguer nem soltar aqui',
+  cargaNaoCabe: 'Não dá para soltar a carga aqui',
 }
+
+/** O botão do gancho, com o nome do objeto como ela o lê. */
+export const textoDoGuindaste = ({ acao, nome }: NonNullable<VolanteDela['guindaste']>): string => `${acao === 'erguer' ? 'Erguer' : 'Soltar'}: ${nome}`

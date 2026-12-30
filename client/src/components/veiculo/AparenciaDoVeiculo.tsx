@@ -1,4 +1,5 @@
 import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
+import { efeitoEmVigor } from '../../lib/mobilia/efeitosDaPeca'
 import { opcoesDoPainel, versaoEmVigor, versoesDoMovel } from '../../lib/mobilia/versoes'
 import { DESTRUIDO } from '../../lib/mobilia/destrocos'
 import type { FichaComCorpo } from '../../regras/veiculo/corpo'
@@ -7,11 +8,12 @@ import { useMapStore } from '../../stores/mapStore'
 import { useToastStore } from '../../stores/toastStore'
 import type { Token } from '../../types/map'
 import { EfeitosDaPeca } from '../EfeitosDaPeca'
+import { LuzDaPeca } from '../LuzDaPeca'
 import { MaterialDaPeca } from '../MaterialDaPeca'
 import { FormaDoDirigivelControls } from './FormaDoDirigivelControls'
 import '../TokenControls.css'
 
-/** A CARA DO QUE VOA (30/12/2026), no cartão Veículo: a versão, os gomos, as hélices, o emblema, os efeitos e os materiais, sem voltar a objeto. */
+/** A CARA DO QUE VOA (30/12/2026), no cartão Veículo: a versão, os gomos, as hélices, o emblema, os efeitos, a luz das lanternas e os materiais, sem voltar a objeto. */
 export function AparenciaDoVeiculo({ token }: { token: Token & FichaComCorpo }) {
   const { objeto } = token.corpo
   const mudar = (patch: AparenciaDoMovelPatch) => useMapStore.getState().mudarAparenciaDoVeiculo(token.id, patch)
@@ -45,6 +47,7 @@ export function AparenciaDoVeiculo({ token }: { token: Token & FichaComCorpo }) 
         )}
         <FormaDoDirigivelControls prop={objeto} onMudar={mudar} />
         <EfeitosDaPeca prop={objeto} onMudar={(efeitos) => mudar({ efeitos })} noVeiculo />
+        {efeitoEmVigor(objeto, 'janela')?.ligado === true && <LuzDaPeca prop={{ ...objeto, id: token.id }} semForca onMudar={(luz) => mudar({ luz })} />}
       </section>
       {objeto.mobilia !== undefined && <MaterialDaPeca prop={objeto} tipo={objeto.mobilia} onAparenciaChange={(_id, patch) => mudar(patch)} />}
     </>

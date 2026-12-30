@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { findWallAt, findLightAt, isPointInPolygon, findRegionAt, findDrawingAt, findSelectableAt, findErasableAt, findCurveControlPointAt, estimateTextWidth, findNearestExistingVertex } from './selectionHitTest'
 import type { Wall, Light, Region, Drawing, MapData, Stair } from '../types/map'
 import { createEmptyMap, addWall, addLight, addRegion, addToken, addProp, addDrawing } from './mapFactory'
+import { cantoDaFichaNoPonto } from './handleHitArea'
+import { resizeTokenSize } from './objectTransform'
+import { altoDoCorpoNoMeio, pontoDoCorpo } from '../regras/veiculo/corpo'
+import type { Token } from '../types/map'
 
 const wall: Wall = { id: 'w1', x1: 0, y1: 0, x2: 100, y2: 0, blocksLight: true, blocksMove: true, door: null }
 const light: Light = { id: 'l1', x: 200, y: 200, radius: 300, color: '#ffaa33', intensity: 0.8 }
@@ -424,5 +428,36 @@ describe('findSelectableAt — parede por cima da pintura do botão Desenho', ()
   it('a BORRACHA (findErasableAt) continua achando a pintura antes da parede — apagar tinta não derruba parede', () => {
     expect(findErasableAt(mapaPintado(), { x: 100, y: 2 })).toEqual({ kind: 'drawing', id: 'balde', draggable: true })
     expect(findErasableAt(mapaPintado([]), { x: 100, y: 2 })).toEqual({ kind: 'wall', id: 'parede', draggable: false })
+  })
+})
+
+describe('a nave no ar e o que está embaixo dela', () => {
+  const G = 50
+  const nave = (id: string, altura: number, rotation = 90): Token & { corpo: NonNullable<Token['corpo']> } => ({
+    id, characterId: null, name: id, x: 500, y: 500, size: 7, image: null, rotation,
+    ...(altura === 0 ? {} : { movimento: { altura } }),
+    corpo: { objeto: { id: `${id}-objeto`, src: '', x: 0, y: 0, width: 7 * G, height: 3.5 * G, linkedMapPath: null, mobilia: 'dirigivelPequeno' } },
+    veiculo: { lugares: 4, passageiros: ['piloto'] },
+  })
+  const pessoa = (id: string, x: number): Token => ({ id, characterId: null, name: id, x, y: 500, size: 1, image: null })
+  const noMeio = (...tokens: Token[]): string | undefined => findSelectableAt({ ...createEmptyMap('m', 'M', 40, 40, G), tokens }, { x: 500, y: 500 })?.id
+
+  it('no ar o clique no meio pega a nave, e não o guarda embaixo dela; pousada, pega o guarda; a mais alta vem antes, e quem vai a bordo antes dela', () => {
+    expect(noMeio(nave('nave', 3), pessoa('guarda', 500))).toBe('nave')
+    expect(noMeio(nave('nave', 0), pessoa('guarda', 500))).toBe('guarda')
+    expect(noMeio(nave('alta', 8), nave('baixa', 3), pessoa('guarda', 500))).toBe('alta')
+    expect(noMeio(nave('nave', 8), pessoa('piloto', 500), pessoa('guarda', 500))).toBe('piloto')
+  })
+
+  it('girada a 40 graus, a alça responde no canto do casco, puxá-la dobra o tamanho, e o nome encosta no casco', () => {
+    const girada = nave('nave', 3, 40)
+    const canto = pontoDoCorpo(girada, 40, 3.5 * G, 1.75 * G)
+    expect(cantoDaFichaNoPonto(girada, G, canto, 1)).not.toBeNull()
+    expect(cantoDaFichaNoPonto(girada, G, { x: canto.x + 30, y: canto.y + 30 }, 1)).toBeNull()
+    const longe = pontoDoCorpo(girada, 40, 7 * G, 3.5 * G)
+    expect(resizeTokenSize(girada, G, longe.x, longe.y)).toBeCloseTo(14, 6)
+    // Deitada, o alto é a meia largura; em pé, a proa inteira.
+    expect(altoDoCorpoNoMeio(nave('nave', 3, 90), G)).toBeCloseTo(1.75 * G, 6)
+    expect(altoDoCorpoNoMeio(nave('nave', 3, 0), G)).toBeCloseTo(3.5 * G, 6)
   })
 })

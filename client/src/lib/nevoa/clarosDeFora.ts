@@ -34,8 +34,8 @@ type NaCamadaDoJogador = ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJ
 /** A peça de Chão cortada volta na mesma lista: o contorno dela é caro, e fica guardado por lista. */
 const chaoSemASecreta = cortesPorLista<FloorPiece>()
 
-/** O Chão que limita a luz é só o que ela conhece: a passagem por dentro de uma forma escondida contaria que ela está lá. */
-function comOChaoDela(cena: MapData, { inSecretRoom, isClosedSecret, secretRoomIds, dentroDaSecreta }: SalasFechadas, naCamadaDoJogador: NaCamadaDoJogador): MapData {
+/** O Chão que limita a luz, e o de quem pousa, é só o que ela conhece: a passagem por dentro de uma forma escondida contaria que ela está lá. */
+export function comOChaoDela(cena: MapData, { inSecretRoom, isClosedSecret, secretRoomIds, dentroDaSecreta }: SalasFechadas, naCamadaDoJogador: NaCamadaDoJogador): MapData {
   if (foraDoChaoLivre(cena)) return cena
   const daSecreta = (amostras: readonly RegionPoint[]): boolean => mostly(amostras, inSecretRoom)
   const saem = new Set(cena.floor.filter((f) => (cena.versaoDasCamadas === 2 && naCamadaDoJogador('peca', [f]).length === 0) || daSecreta(floorPieceSamples(f))).map((f) => f.id))

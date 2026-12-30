@@ -1,24 +1,27 @@
-import { Container, Graphics, type GraphicsContext, type Texture } from 'pixi.js'
+import { Container, type Graphics, type GraphicsContext, type Texture } from 'pixi.js'
 import { parteDoEfeito } from '../../lib/mobilia/efeitosDaPeca'
 import { sobeNaTela } from '../../lib/mobilia/vistaTresQuartos'
 import { DIRECAO_DA_SOMBRA, solDaCenaAgora } from '../../lib/sombra'
 import type { MapData, Prop } from '../../types/map'
-import { carregarMoveisDoMeioTermo, drawPropSilhouettes, moduloDosMoveisCarregado, type ModuloDoRaster } from '../drawPropSilhouettes'
+import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado, type ModuloDoRaster } from '../drawPropSilhouettes'
 import { criarImagemNaPintura, destruirImagemNaPintura, encaixarImagemNaPintura, imagemMostradaNaPintura, trocarMidiaDaPintura, type ImagemNaPintura } from '../imagemDaPintura'
 import { criarLuzesDasMaquinas } from '../maquinas/luzesDaMaquina'
 import { andaAlgo, aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, montarPecas, podeMexer, type MovelQueMexeNoPalco } from '../pecasQueMexem'
+import { criarCargaDoVoo } from './cargaDoVoo'
 import type { RelogioDasLuzes } from './luzesDoCorpo'
+import { criarSombraDoVoo } from './sombraDoVoo'
 
 /**
  * O VEÍCULO QUE VOA, NA TELA (30/12/2026): o que o dirigível, o balão e o planador têm além da arte de todo veículo. No invólucro da ficha,
  * de baixo para cima:
  *
  *   a SOMBRA no chão, que se afasta e fica mais rala com a altura
+ *   a CARGA do guindaste, no gancho (`cargaDoVoo.ts`)
  *   a arte (`corpoDoVeiculo.ts`)
  *   as PEÇAS: o emblema do mestre, as hélices, a bandeira, o vapor ou a fumaça e as lanternas, as mesmas do objeto parado
  *
- * A sombra é a silhueta da própria arte tingida de preto, em quatro cópias deslocadas um pouco para cada lado: a soma delas esfuma a borda sem
- * filtro, que custaria um alvo de desenho por veículo. Ela cai para onde cai a do sol da cena. Pousado não há sombra solta: vale a do desenho.
+ * A sombra é uma mancha só, de borda macia, com o contorno da própria arte (`sombraDoVoo.ts`): no alto ela cresce e clareia. Ela cai para onde
+ * cai a do sol da cena. Pousado não há sombra solta: vale a do desenho.
  *
  * PARADO NO AR ele balança de leve, e só no desenho: a ficha e quem vai nele ficam no lugar que a regra diz. Com "menos movimento" as hélices
  * param no repouso, não há balanço, e a sombra muda de lugar de uma vez.
@@ -36,7 +39,7 @@ export interface TelaDoVoo {
 
 export interface VooDoCorpo {
   /** Em dia com o objeto como ele está agora (no meio do invólucro) e com a altura, em casas. */
-  por: (objeto: Prop, altura: number, grid: number, tela: TelaDoVoo) => void
+  por: (objeto: Prop, altura: number, grid: number, tela: TelaDoVoo, carga: Prop | null) => void
   /** O resto do giro em curso, o mesmo da arte. */
   virar: (giro: number) => void
   /** Larga o relógio; o próximo `por` o põe de volta. */
@@ -51,10 +54,9 @@ const suave = (parte: number): number => parte * parte * (3 - 2 * parte)
 
 /** Quantas casas a sombra anda por casa de altura. */
 const SOMBRA_POR_CASA = 0.42
-const COPIAS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]]
-/** O escuro de cada cópia no baixo e no alto, e o quanto elas se afastam, em casas. */
-const ESCURO = { perto: 0.13, longe: 0.095 }
-const BORDA = { perto: 0.05, longe: 0.22 }
+/** O escuro e o tamanho dela rente ao chão e no alto. */
+const ESCURO = { perto: 0.34, longe: 0.2 }
+const TAMANHO = { perto: 1, longe: 1.18 }
 /** Daqui para cima a sombra já está o mais rala que fica. */
 const ALTURA_DA_MAIS_RALA = 8
 /** Subir ou descer: um tempo fixo mais um tanto por casa. */
@@ -66,14 +68,14 @@ const BALANCO = { x: 0.035, y: 0.055, voltaX: 5300, voltaY: 3700 }
 /** Do chão até esta altura o balanço cresce. */
 const ALTURA_DO_BALANCO_CHEIO = 2
 
-export interface Sombra { readonly x: number; readonly y: number; readonly borda: number; readonly escuro: number }
+export interface Sombra { readonly x: number; readonly y: number; readonly cresce: number; readonly escuro: number }
 
 /** Onde a sombra cai para esta altura, em casas, para o lado do sol `sol`. */
 export function sombraNaAltura(altura: number, sol: { readonly x: number; readonly y: number }): Sombra {
   const quanto = Math.min(1, Math.max(0, altura) / ALTURA_DA_MAIS_RALA)
   const entre = ({ perto, longe }: { perto: number; longe: number }): number => perto + (longe - perto) * quanto
   // Rente ao chão a sombra solta ainda não se separou da do desenho: ela aparece aos poucos na primeira casa.
-  return { x: sol.x * altura * SOMBRA_POR_CASA, y: sol.y * altura * SOMBRA_POR_CASA, borda: entre(BORDA), escuro: entre(ESCURO) * Math.min(1, Math.max(0, altura)) }
+  return { x: sol.x * altura * SOMBRA_POR_CASA, y: sol.y * altura * SOMBRA_POR_CASA, cresce: entre(TAMANHO), escuro: entre(ESCURO) * Math.min(1, Math.max(0, altura)) }
 }
 
 /** O balanço no instante, em casas. `forca` 1 = a de fábrica. */
@@ -86,15 +88,13 @@ export function balancoNoAr(tempoMs: number, altura: number, forca: number): { x
 /** `aoBalancar` leva o desenho e as luzes do corpo junto, em px do mapa. */
 export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: number) => void): VooDoCorpo {
   const sombra = new Container({ label: 'sombra-do-voo', eventMode: 'none' })
-  const silhueta = new Graphics()
-  // As outras três dividem a pintura com a primeira: a imagem que chega depois aparece nas quatro.
-  const copias = [silhueta, new Graphics(silhueta.context), new Graphics(silhueta.context), new Graphics(silhueta.context)]
-  for (const copia of copias) copia.tint = 0x000000
-  sombra.addChild(...copias)
+  const mancha = criarSombraDoVoo()
+  sombra.addChild(mancha.no)
   const pecas = new Container({ label: 'pecas-do-voo', eventMode: 'none' })
   const pai = arte.parent
   pai?.addChildAt(pecas, pai.getChildIndex(arte) + 1)
   pai?.addChildAt(sombra, pai.getChildIndex(arte))
+  const carga = criarCargaDoVoo(arte)
 
   const luzes = criarLuzesDasMaquinas(() => 0)
   let movel: MovelQueMexeNoPalco | null = null
@@ -118,15 +118,13 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
   function posar(t: number, quieto: boolean): void {
     if (objeto === null) return
     const altura = quieto ? subida.ate : alturaEm(t)
-    const { x, y, borda, escuro } = sombraNaAltura(altura, solDaCenaAgora() ?? DIRECAO_DA_SOMBRA)
+    const { x, y, cresce, escuro } = sombraNaAltura(altura, solDaCenaAgora() ?? DIRECAO_DA_SOMBRA)
     sombra.visible = escuro > 0
     sombra.position.set(x * grid, y * grid)
-    copias.forEach((copia, i) => {
-      copia.position.set(COPIAS[i][0] * borda * grid, COPIAS[i][1] * borda * grid)
-      copia.alpha = escuro
-    })
+    mancha.posar(cresce, escuro)
     const no = quieto ? { x: 0, y: 0 } : balancoNoAr(t, altura, parteDoEfeito(objeto, 'balanco'))
     pecas.position.set(no.x * grid, no.y * grid)
+    carga.balancar(no.x * grid, no.y * grid)
     aoBalancar(no.x * grid, no.y * grid)
     if (movel !== null && !movel.no.destroyed) aplicarPoseDoMovel(movel, t, quieto)
     if (quieto) luzes.parar()
@@ -238,6 +236,8 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
     if (emblema !== null) destruirImagemNaPintura(emblema)
     // As luzes devolvem o nó das peças inteiro: ele é daqui.
     luzes.destruir()
+    mancha.destruir()
+    carga.destruir()
     for (const no of [movel?.no, pecas, sombra]) if (no !== undefined && !no.destroyed) no.destroy({ children: true })
     nuvem?.destroy()
   }
@@ -245,7 +245,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
   pecas.on('destroyed', destruir)
 
   return {
-    por(novo, altura, novaGrade, novaTela) {
+    por(novo, altura, novaGrade, novaTela, noGancho) {
       const nasceu = objeto === null
       const t = agora()
       if (nasceu) subida = { de: altura, ate: altura, desde: t, ms: 0 }
@@ -258,14 +258,16 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
       const pintura = JSON.stringify([novo, novaGrade, escala, resolucao, vistaDosMoveis, noAr])
       if (pintura !== pintada) {
         pintada = pintura
-        if (noAr) drawPropSilhouettes(silhueta, [{ ...novo, viraParaTodoLado: true }], escala, resolucao, vistaDosMoveis, novaGrade)
+        if (noAr) mancha.por(novo, novaGrade)
         porPecas(novo, novaTela)
         porEmblema(novo, novaTela)
       }
+      carga.por(noGancho, novaGrade, novaTela)
       acertarRelogio()
     },
     virar(giro) {
-      for (const copia of copias) copia.rotation = giro
+      mancha.virar(giro)
+      carga.virar(giro)
       pecas.rotation = giro
     },
     parar: sair,

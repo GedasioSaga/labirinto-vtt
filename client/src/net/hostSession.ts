@@ -417,7 +417,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
     loanedFollowers, carriedAlong, cenaDasDonas, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
-    seenOnArrival, casaNoPino, casaSemPino,
+    seenOnArrival, casaNoPino, casaSemPino, pousoDe,
   } = criarChegadasNaSessao({
     now, randomId, players, byClient, ownership, currentScene, viajouNoVeiculo, pendingTravels, awayPlayers,
     lastPeekAt, lastLockAnswerAt, lastMarkAt, pinAudiences, secretReveals, lastViews, loansFor, mudarBarra, radiusIn,
@@ -522,7 +522,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   porJogador.registrar('conexao', maosPorJogador)
   // O VOLANTE (sessao/volanteNaSessao.ts): quem dirige o veículo, quem pede, quem passa e quem larga.
   const { metodosDoVolante, handleVolante, comOVolante, volantePorJogador, memoriaDoVolante, esvaziarVolante, pedidosAbertosDoVolante } = criarVolanteNaSessao({
-    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, seenOnArrival, backgroundSceneId, existingMemory, secretReveals, telaDoJogador, currentScene, tellScene, now, randomId, reply,
+    players, byClient, ownership, awayPlayers, statusOf, sceneFor, inPausedScene, chaoDeQuemChega, seenOnArrival, backgroundSceneId, pousoDe, telaDoJogador, currentScene, tellScene, now, randomId, reply,
     saiuDaOrdem: (scene, tokenId) => Object.hasOwn(options.ponteDaBatalha?.cena(tableSceneKey(scene))?.foraDoMapa ?? {}, tokenId),
     esquecerTela: (playerId) => {
       forgetSentView(playerId)
@@ -569,7 +569,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     options, now, players, byClient, ownership, awayPlayers, lastPisoChangeAt, lastVehicleActionAt, lastTokenPhotoAt, lastTokenJeitoAt,
     pinAudiences, loans, helperLoans, lastViews, loansFor, tokenRadiusIn, statusOf, memoryFor, sceneFor,
     inPausedScene, backgroundSceneId, resendView, reply, fichasDoPersonagem, personagensDeJogador, npcDoMestre,
-    autoriaDosItens, masterChatSend, chaoDeQuemChega,
+    autoriaDosItens, masterChatSend, chaoDeQuemChega, pousoDe,
   })
 
   // PISTAS, MAPAS E VISTA (sessao/pistasEMapasNaSessao.ts). Depois do correio: usa o chatSceneUpdate.
