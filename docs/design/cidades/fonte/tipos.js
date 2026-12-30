@@ -12,16 +12,27 @@ import { cidadeMontanhosa, montanhosaVazia } from './altas/cidadeMontanhosa.js'
 import { cidadeSubterranea, subterraneaVazia } from './altas/cidadeSubterranea.js'
 import { montanhosaGrande, subterraneaGrande } from './altas/cidadesAltasGrandes.js'
 import { capitalGrande, capitalPronta, capitalVazia } from './imperio/capital.js'
+import { construirFormato } from './formatos/construir.js'
+import { casasDaPronta, formatoDe, usaFormato } from './formatos/escolhasDoFormato.js'
 import { cidadeModerna, modernaGrande, modernaVazia } from './hoje/cidadeModerna.js'
 import { cidadeScifi, scifiGrande, scifiVazia } from './hoje/cidadeScifi.js'
+
+/** O formato que ele escolheu tem gerador próprio; com tudo de fábrica quem faz a cidade é o de sempre, `antigo`. */
+const comFormato = (tipo, antigo) => (semente, jeito) => {
+  if (!usaFormato(jeito)) return antigo(semente, jeito)
+  let pronta = null
+  for (const { estado } of construirFormato(tipo, formatoDe(jeito), semente, casasDaPronta(jeito), jeito)) pronta = estado
+  return pronta
+}
+const cheiaComFormato = (tipo, antigo) => (semente, casas, jeito) => (usaFormato(jeito) ? construirFormato(tipo, formatoDe(jeito), semente, casas, jeito) : antigo(semente, casas, jeito))
 
 /** `teto`: até quantas casas o tipo enche liso, medido no navegador. `pronta` e `grande` recebem por último o que ele escolheu (`escolhas/`). */
 export const TIPOS = [
   {
     id: 'murada', nome: 'Murada', teto: 10000,
-    pronta: cidadeMurada,
+    pronta: comFormato('murada', cidadeMurada),
     vazia: (largura, altura, semente) => criarEstado(largura, altura, semente),
-    grande: obraDaCidade,
+    grande: cheiaComFormato('murada', obraDaCidade),
   },
   { id: 'costeira', nome: 'Costeira', temAgua: true, teto: 10000, pronta: cidadeCosteira, vazia: costeiraVazia, grande: costeiraGrande },
   { id: 'arquipelago', nome: 'Arquipélago', temAgua: true, teto: 10000, pronta: arquipelago, vazia: arquipelagoVazio, grande: arquipelagoGrande },

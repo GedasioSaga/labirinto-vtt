@@ -158,7 +158,7 @@ export function casaNoPonto(estado, x, y) {
 
 /** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */
 export const casasDoChao = (estado) => (estado.agua ? [...estado.casas, ...casasDasPontes(estado)] : estado.casas)
-export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 7 }
+export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 7, castelo: 18 }
 /** O chão que o marco toma; o moinho pode ter outro tamanho. */
 export const raioDoMarco = (m) => TAMANHO_DO_MARCO[m.tipo] * (m.tam || 1)
 

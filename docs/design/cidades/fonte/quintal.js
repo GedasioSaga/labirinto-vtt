@@ -5,6 +5,7 @@
  */
 import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, entre, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
 import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoDoMar } from './agua.js'
+import { vidaDoParque } from './formatos/parque.js'
 import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, raioDoMarco, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
 import { viradaPara } from './porto.js'
 import { marcarOAlto, vidaDoAlto } from './altas/vidaDoAlto.js'
@@ -111,7 +112,8 @@ export function quintais(estado) {
   const { mata = MEIO, rochas = MEIO } = estado.jeito || {}
   if (campo) aBeira()
   if (estado.relevo) marcarOAlto(estado, M, AGUA)
-  estado.pracas.forEach(vidaDaPraca)
+  for (const p of estado.pracas) if (p.parque) vidaDoParque(p, { por, copa })
+  else vidaDaPraca(p)
   estado.bairros.forEach(patios)
   // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
   if (estilo) vidaBranca(estado, estilo, { M, enfeites, por, cabeRetangulo, livre, reservar })

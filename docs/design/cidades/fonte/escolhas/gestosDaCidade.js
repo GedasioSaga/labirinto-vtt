@@ -96,11 +96,8 @@ function voltarAoDeFabrica(estado) {
 /** A noite da moderna, a neve e o fundo da caverna continuam com quem já cuidava deles. */
 export const ehDasEscolhas = (estado, muda) => ['jeito', 'fabrica', 'estilo', 'hora', 'terreno'].some((k) => k in muda) || ('luz' in muda && Boolean(estado.hora))
 
-/**
- * As cidades do mar e a capital têm hora do dia. A murada e a montanhosa ganham a delas junto com o deserto: na grama
- * continuam como sempre foram.
- */
-export const temHora = (tipo, { terreno }) => Boolean(tipo.temAgua || (terreno && ['murada', 'montanhosa'].includes(tipo.id)))
+/** Toda cidade tem hora do dia. A moderna e a sci-fi têm a noite própria delas, e na caverna não há sol. */
+export const temHora = (tipo) => !tipo.deHoje && tipo.id !== 'subterranea'
 
 /** `muda`: `{ jeito }`, `{ fabrica: true }`, `{ estilo }`, `{ terreno }`, `{ hora }` ou `{ luz }`. */
 export function mudarACidade(estado, muda) {

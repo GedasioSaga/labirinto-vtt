@@ -11,6 +11,7 @@ import { MODELO, semMudar } from '../cidade.js'
 import { pieresDaCheia, pieresDaCidade } from '../cidadeCosteira.js'
 import { entre } from '../contas.js'
 import { ladosDosAneis, maisPlataformas, plataformasDaCidade } from '../hoje/cidadeScifi.js'
+import { ITENS_DO_FORMATO, escolheAMuralha, soNumCentro } from '../formatos/escolhasDoFormato.js'
 import { FORMAS } from '../ilhas/formas.js'
 import { LIGACOES, mudarLigacao, qualLigacao } from '../ilhas/ligacao.js'
 import { VENTO_DE_FABRICA, contarMoinhos, mudarMoinhos, mudarTamanhoDosMoinhos } from '../ilhas/moinhos.js'
@@ -32,7 +33,7 @@ const liga = (id, nome, ajuda, fabrica, resto = {}) => ({ id, nome, controle: 'l
 const BEIRAS = [['mistura', 'Mistura'], ['praia', 'Praia'], ['falesia', 'Penhasco']]
 /** `vale`: sem moinho, sem muralha ou com uma ilha só, estes controles não mudariam nada, e saem da tela. */
 const temMoinho = { vale: (estado) => contarMoinhos(estado) > 0 }
-const temMuralha = { vale: (estado) => estado.jeito?.muralhas !== 0 }
+const temMuralha = { vale: (estado) => estado.jeito?.muralhas !== 0 || !escolheAMuralha(estado) }
 const temOutraIlha = { vale: (estado) => (estado.jeito?.quantas ?? FABRICA_DAS_ILHAS.quantas) > 1 }
 /** Cheia, a cidade tem o tamanho das casas pedidas. */
 const temTamanho = { vale: (estado) => !estado.cheia }
@@ -59,11 +60,12 @@ export const contarArmazens = (estado) => estado.casas.filter((c) => c[MODELO] >
 
 export const ESCOLHAS = {
   murada: [
+    ...ITENS_DO_FORMATO,
     medida('tamanho', 'Tamanho da cidade', [70, 150, 5], 100, { ...temTamanho, aVista: true, dizer: (v) => `${v}%` }),
-    opcoes('tracado', 'Traçado', [['sorteado', 'Sorteado'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']], 'sorteado', { aVista: true }),
-    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true }),
+    opcoes('tracado', 'Traçado', [['sorteado', 'Sorteado'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']], 'sorteado', { aVista: true, vale: soNumCentro }),
+    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true, vale: escolheAMuralha }),
     medida('torres', 'Torre a cada', [10, 40, 1], 20, { ...temMuralha, dizer: quadrados }),
-    medida('ruas', 'Ruas grandes', [2, 8, 1], 4),
+    medida('ruas', 'Ruas grandes', [2, 8, 1], 4, { vale: soNumCentro }),
     medida('praca', 'Tamanho da praça', [60, 180, 10], 100, { dizer: (v) => `${v}%` }),
     medida('campo', 'Campo em volta', [0, 60, 5], 0, { dizer: (v) => (v ? `mais ${v} quadrados` : 'O de sempre') }),
   ],
@@ -159,13 +161,14 @@ export function comValor(itens, estado, guardado, muda) {
 /** Um valor vindo de fora (receita colada) posto dentro do que o controle aceita; `undefined` se não serve. */
 export function valorValido(item, texto) {
   if (item.controle === 'liga') return texto === 'sim' ? true : texto === 'nao' ? false : undefined
-  if (item.controle === 'opcoes') return item.itens.map(([v]) => v).find((v) => String(v) === texto)
+  if (item.controle === 'opcoes' || item.controle === 'formato') return item.itens.map(([v]) => v).find((v) => String(v) === texto)
   if (item.controle === 'cor') return /^#[0-9a-f]{6}$/i.test(texto) ? texto.toLowerCase() : item.itens.map(([v]) => v).find((v) => v === texto)
   if (item.controle === 'varios') {
     const pedidos = texto.split('+')
     const servem = item.itens.map(([v]) => v).filter((v) => pedidos.includes(v))
     return servem.length || texto === 'nenhum' ? servem.join('+') : undefined
   }
+  if (item.valida) return item.valida(texto)
   const v = Number(texto)
   return Number.isFinite(v) && texto !== '' ? entre(v, item.min, item.max) : undefined
 }
