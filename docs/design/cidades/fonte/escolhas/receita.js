@@ -1,15 +1,17 @@
 /**
  * A RECEITA: uma linha de texto que faz a mesma cidade em qualquer página, com o tipo, a semente e o que ele escolheu.
  * Exemplo: `arquipelago 123456 quantas=12 forma=atol estilo=branca estilo.parede=creme hora=tarde luz=0.7`.
+ * O terreno em volta vai como `terreno=ferro terreno.dunas=0.8`; sem ele, é grama.
  * `cheia=5000` é a cidade do botão de encher. O que ele mudou à mão no mapa não cabe nela.
  */
 import { AGUA_PADRAO, AREIAS, CORES_DA_AGUA, ROCHAS } from '../agua.js'
 import { COM_ESTILO, ESCOLHAS_DO_ESTILO } from '../branca/escolhasDoEstilo.js'
 import { entre } from '../contas.js'
 import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
+import { ESCOLHAS_DO_TERRENO, SEM_TERRENO } from '../terreno/escolhasDoTerreno.js'
 import { TIPOS, tipoDoEstado, tipoPeloId } from '../tipos.js'
 import { ESCOLHAS, comValor, valorValido } from './escolhas.js'
-import { cheiaDoTipo, prontaDoTipo } from './gestosDaCidade.js'
+import { cheiaDoTipo, prontaDoTipo, temHora } from './gestosDaCidade.js'
 
 const MAIOR_SEMENTE = 1e9
 /** O botão de encher começa em mil casas. */
@@ -32,6 +34,7 @@ export function receitaEmTexto(estado) {
   if (estado.cheia) partes.push(`cheia=${estado.cheia}`)
   for (const [id, v] of Object.entries(estado.jeito || {})) partes.push(`${id}=${emTexto(v)}`)
   if (estado.estilo) for (const [id, v] of Object.entries(estado.estilo)) partes.push(id === 'qual' ? `estilo=${v}` : `estilo.${id}=${emTexto(v)}`)
+  if (estado.terreno) for (const [id, v] of Object.entries(estado.terreno)) partes.push(id === 'qual' ? `terreno=${v}` : `terreno.${id}=${emTexto(v)}`)
   if (estado.hora) partes.push(`hora=${estado.hora}`, `luz=${estado.luz}`)
   if (estado.agua) for (const id of ['cor', 'areia', 'rocha']) if (estado.agua[id]) partes.push(`agua.${id}=${estado.agua[id]}`)
   if (estado.agua && estado.agua.ondas !== AGUA_PADRAO.ondas) partes.push(`agua.ondas=${estado.agua.ondas}`)
@@ -49,31 +52,34 @@ export function lerReceita(texto, tipoDaMesa = 'murada') {
   if (!comTipo && !partes.length) return { tipo, semente, gosto: null, soSemente: true }
   const jeito = {}
   const estilo = {}
+  const terreno = {}
   const agua = {}
   const gosto = { jeito: null }
   const { teto } = tipoPeloId(tipo)
   let cheia = 0
   for (const parte of partes) {
     const [nome, valor = ''] = parte.split('=')
-    const chave = nome.startsWith('estilo.') ? ESCOLHAS_DO_ESTILO : ESCOLHAS[tipo]
-    const item = chave.find((i) => i.id.toLowerCase() === nome.replace('estilo.', ''))
+    const [grupo, chave, guarda] = nome.startsWith('estilo.') ? ['estilo.', ESCOLHAS_DO_ESTILO, estilo] : nome.startsWith('terreno.') ? ['terreno.', ESCOLHAS_DO_TERRENO[terreno.qual] || [], terreno] : ['', ESCOLHAS[tipo], jeito]
+    const item = chave.find((i) => i.id.toLowerCase() === nome.slice(grupo.length))
     if (nome === 'cheia' && Number(valor) > 0) cheia = Math.round(entre(Number(valor), MENOR_CHEIA, teto))
     else if ((DO_LUGAR[tipo] || []).includes(nome) && LER[nome](valor) !== undefined) gosto[nome] = LER[nome](valor)
     else if (nome === 'agua.ondas' && deZeroAUm(valor) !== undefined) agua.ondas = deZeroAUm(valor)
     else if (nome === 'hora' && TINTAS_DA_HORA[valor]) gosto.hora = valor
     else if (nome === 'luz' && Number.isFinite(Number(valor))) gosto.luz = entre(Number(valor), 0, 1)
     else if (nome === 'estilo' && valor === 'branca') estilo.qual = 'branca'
+    else if (nome === 'terreno' && ESCOLHAS_DO_TERRENO[valor]) terreno.qual = valor
     else if (nome === 'agua.cor' && CORES_DA_AGUA.some((c) => c.id === valor)) agua.cor = valor
     else if (nome === 'agua.areia' && AREIAS.some(([v]) => v === valor)) agua.areia = valor
     else if (nome === 'agua.rocha' && ROCHAS.some(([v]) => v === valor)) agua.rocha = valor
-    else if (item && valorValido(item, valor) !== undefined) (nome.startsWith('estilo.') ? estilo : jeito)[item.id] = valorValido(item, valor)
+    else if (item && valorValido(item, valor) !== undefined) guarda[item.id] = valorValido(item, valor)
     else return { erro: `Não entendi "${parte}". Confira se a receita foi colada inteira.` }
   }
   gosto.jeito = comValor(ESCOLHAS[tipo], { semente, cheia }, null, jeito)
   if (estilo.qual && COM_ESTILO.includes(tipo)) gosto.estilo = estilo
-  if (gosto.hora && !tipoPeloId(tipo).temAgua) delete gosto.hora
+  if (terreno.qual && !SEM_TERRENO.includes(tipo)) gosto.terreno = terreno
+  if (gosto.hora && !temHora(tipoPeloId(tipo), gosto)) delete gosto.hora
   if (gosto.hora) gosto.luz ??= LUZ_DE_FABRICA
-  else if (tipoPeloId(tipo).temAgua || tipo === 'murada') delete gosto.luz
+  else if (tipoPeloId(tipo).temAgua || ['murada', 'montanhosa'].includes(tipo)) delete gosto.luz
   if (Object.keys(agua).length) gosto.agua = agua
   return { tipo, semente, gosto, cheia }
 }

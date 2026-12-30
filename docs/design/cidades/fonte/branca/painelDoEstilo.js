@@ -1,5 +1,6 @@
 /** O ESTILO DAS CASAS e A HORA DO DIA no cartão "A cidade", e o botão que põe a cidade branca e azul inteira de uma vez. */
 import { HORAS } from '../hora.js'
+import { temHora } from '../escolhas/gestosDaCidade.js'
 import { COM_ESTILO, ESCOLHAS_DO_ESTILO, ESTILOS } from './escolhasDoEstilo.js'
 
 /** As cidades prontas do estilo: cada uma é um conjunto das mesmas escolhas que estão nos controles. */
@@ -41,11 +42,14 @@ export function criarPainelDoEstilo({ mesa, aoAcertar, el, opcoes, faixa, bloco,
   }
 
   function aHora() {
-    if (!mesa.tipo().temAgua) return []
+    // Na murada e na montanhosa a hora vem com o deserto: o bloco fica pronto e some na grama.
+    if (mesa.estado.tema || mesa.tipo().id === 'subterranea') return []
     const muda = (luz) => ({ luz })
     const forca = comNome('Força da luz', faixa('Força da luz', 'Fraca', 'Forte', () => mesa.estado.luz ?? 0, muda, (m) => mesa.experimentar('cidade', 0, m), (m) => mesa.firmar('cidade', 0, m)))
     aoAcertar(() => { forca.hidden = !mesa.estado.hora })
-    return [el('section', { className: 'bloco', 'aria-label': 'Hora do dia' }, opcoes('Hora do dia', HORAS, () => mesa.estado.hora || 'dia', (hora) => mesa.mudar('cidade', 0, { hora })), forca)]
+    const caixa = el('section', { className: 'bloco', 'aria-label': 'Hora do dia' }, opcoes('Hora do dia', HORAS, () => mesa.estado.hora || 'dia', (hora) => mesa.mudar('cidade', 0, { hora })), forca)
+    aoAcertar(() => { caixa.hidden = !temHora(mesa.tipo(), mesa.estado) })
+    return [caixa]
   }
 
   function aPronta() {

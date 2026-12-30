@@ -42,10 +42,11 @@ async function abrir() {
   const jogadora = criarJogadora({
     conta,
     novaVersao: azulejos.novaVersao,
-    aoVer(mapa, { caixas, agua, moinhos }, versao) {
+    aoVer(mapa, { caixas, agua, moinhos, tempestade }, versao) {
       azulejos.trocarCena(mapa, caixas, null, versao)
       tela.trocarAgua(agua)
       tela.trocarMoinhos(moinhos)
+      tela.trocarTempestade(tempestade)
     },
     aoMudar: () => tela.pedir(),
     dizer: dizerParaEla,

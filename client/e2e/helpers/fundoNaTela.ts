@@ -8,7 +8,8 @@
  *   - `nunca`: dentro do mapa e fora das salas e do chão que ela conhece, o que ela nunca viu;
  *   - `nuncaNoChao`: o nunca visto por dentro de uma sala ou de um chão que ela conhece (pode ficar escuro, `escuroDeDentro.ts`);
  *   - `foraDoMapa`: além da borda do mapa.
- * A beira entre o conhecido e o nunca visto (`BEIRA_PX`) fica à parte: ali o ponto é meio um, meio outro. O que mexe sozinho
+ * A beira entre o conhecido e o nunca visto fica à parte: do lado de lá são `BEIRA_PX`, e do lado conhecido é a faixa em que o
+ * desenho se desfaz no fundo (`BEIRA_EM_CASAS`; quem cobra ponto a ponto até a parede é `fundo-no-escuro.spec.ts`). O que mexe sozinho
  * na tela (duas fotos com a chave ligada que não batem) também sai da conta, em `mexeSozinho`.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -133,13 +134,15 @@ export interface Fotos {
 const IGUAL = 2
 /** A beira, em px da tela, entre o que ela conhece e o que nunca viu. */
 const BEIRA_PX = 3
+/** A faixa, em casas, em que o conhecido se desfaz no fundo: a rampa de `AJUSTE_DA_PENUMBRA` (0,45 / 1,5 de desvio, cheia a uns 2 desvios no canto). */
+const BEIRA_EM_CASAS = 0.6
 /** O corpo da parede passa um pouco do que ela vê: a conta dos pretos do nunca visto só começa daqui. */
 const LONGE_PX = 14
 const QUASE_PRETO = 24
 
 /** `semAFaixa` (px do mapa): o corredor por onde a ficha anda, no meio do passo. Conta as classes e, com `arquivo`, grava a folha: ligada, desligada e a diferença (vermelho = mudou o que não podia). */
 export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto: boolean, semAFaixa?: { y0: number; y1: number }): Promise<Conta> {
-  const { conta, folha } = await page.evaluate(async ({ fotos, seletor, ler, igual, beiraPx, longePx, quasePreto, noAlto, semAFaixa, comFolha }) => {
+  const { conta, folha } = await page.evaluate(async ({ fotos, seletor, ler, igual, beiraPx, beiraEmCasas, longePx, quasePreto, noAlto, semAFaixa, comFolha }) => {
     const props = (0, eval)(ler)
     const canvas = document.querySelector<HTMLCanvasElement>(seletor)
     if (canvas === null || canvas.parentElement === null) throw new Error('sem o mapa dela na tela')
@@ -227,7 +230,8 @@ export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto
     const conhecido = new Uint8Array(w * h)
     for (let i = 0; i < conhecido.length; i += 1) conhecido[i] = vista[i] || lembrado[i] ? 1 : 0
     const pertoDoConhecido = crescer(conhecido, beiraPx, 1)
-    const pertoDoNunca = crescer(conhecido, beiraPx, 0)
+    // No andar de cima o fundo não entra: ali vale a beira fina.
+    const pertoDoNunca = crescer(conhecido, noAlto ? beiraPx : Math.max(beiraPx, Math.ceil(beiraEmCasas * p.map.grid * escala)), 0)
     const quaseConhecido = crescer(conhecido, longePx, 1)
     // O que é botão, texto ou janela por cima do mapa não conta: de 4 em 4 px, com os quatro cantos no canvas.
     const PASSO = 4
@@ -285,7 +289,7 @@ export async function comparar(page: Page, fotos: Fotos, arquivo: string, noAlto
     if (gf === null) throw new Error('sem canvas 2d')
     ;[iLigada, iDesligada, telaDif].forEach((img, n) => gf.drawImage(img, n * (Math.round(w * REDUZ) + 10), 0, Math.round(w * REDUZ), f.height))
     return { conta, folha: f.toDataURL('image/jpeg', 0.82).split(',')[1] ?? '' }
-  }, { fotos, seletor: MAPA_DELA, ler: LER_PROPS, igual: IGUAL, beiraPx: BEIRA_PX, longePx: LONGE_PX, quasePreto: QUASE_PRETO, noAlto, semAFaixa, comFolha: arquivo !== '' })
+  }, { fotos, seletor: MAPA_DELA, ler: LER_PROPS, igual: IGUAL, beiraPx: BEIRA_PX, beiraEmCasas: BEIRA_EM_CASAS, longePx: LONGE_PX, quasePreto: QUASE_PRETO, noAlto, semAFaixa, comFolha: arquivo !== '' })
   if (arquivo !== '') {
     mkdirSync(arquivo.slice(0, arquivo.lastIndexOf('/')), { recursive: true })
     writeFileSync(arquivo, Buffer.from(folha, 'base64'))

@@ -36,7 +36,7 @@ export function vidaDoAlto(estado, f) {
 function vidaDaEncosta(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, reservar, reservarCirculo }) {
   const campo = andaresDoEstado(estado)
   const s = estado.semente
-  pastos()
+  if (!estado.terreno) pastos()
   const passo = 2.3
   for (let j = 0; j * passo < estado.altura; j += 1) {
     for (let i = 0; i * passo < estado.largura; i += 1) {
@@ -52,6 +52,8 @@ function vidaDaEncosta(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, r
         por(`pedra${Math.floor(sorte(194, i, j) * 3)}`, x, y, (sorte(195, i, j) - 0.5) * 1.4, mistura(0.45, 1.05, sorte(196, i, j) ** 1.6))
         continue
       }
+      // No deserto o campo é do terreno: aqui só o que a cidade planta.
+      if (estado.terreno && onde === FORA) continue
       // O bosque vem em manchas; junto da beira do andar há sempre alguns de guarda.
       const mancha = sorte(197, Math.floor(x / 17 + sorte(198, Math.floor(y / 11)) * 0.7), Math.floor(y / 17), s)
       const naBeira = abaixo <= ROCHA && desce < 3.4
