@@ -150,7 +150,7 @@ describe('a água, a lava e a luz da caverna no fio da jogadora', () => {
     const semCaverna = (recorte?.celulas ?? []).map((c) => c.split(',').map(Number)).filter(([i, j]) => celula(naBeira, [((i + 0.5) * (recorte?.celula ?? 0)) / G, ((j + 0.5) * (recorte?.celula ?? 0)) / G]) === DESCONHECIDA)
     expect(semCaverna).toEqual([])
 
-    // 4. O rio que passa por baixo da pedra e sai no outro salão: ela recebe até onde a ponta redonda dele cai na névoa, e nada do que segue.
+    // 4. O rio que passa por baixo da pedra e sai no outro salão.
     const doRio = telaDaAna([comAna(molha(mina, [[8, 9.5], [44, 9.5]], 1.5, { id: 'rio', tipo: 'rio' }), [15, 9])])
     const pontosDoRio = (doRio.aguas?.[0].recorte?.trechos ?? []).flatMap((t) => t.pontos.filter((_, k) => k % 2 === 0)).map((x) => x / G)
     expect([doRio.aguas?.[0].recorte?.trechos?.length, Math.min(...pontosDoRio) < 9, Math.max(...pontosDoRio) < 20]).toEqual([1, true, true])
@@ -164,16 +164,14 @@ describe('a água, a lava e a luz da caverna no fio da jogadora', () => {
     expect(brilhos.length).toBeGreaterThan(0)
     expect(brilhos.filter(({ x, y }) => !molhado(daLava, [x / G, y / G]))).toEqual([])
 
-    // 6. Posta, mudada e apagada longe dela. A tocha só aparece quando ela olha. A água segue a regra de toda Água do programa: no lugar
-    // que ela já conhece, vale a de agora.
+    // 6. Posta, mudada e apagada longe dela.
     const viu = [comAna(mina, AQUI), comAna(mina, LONGE)]
     expect(luzesDe(telaDaAna([...viu, comAna(comAsDela, LONGE)]))).toEqual([])
     expect([luzesDe, aguasDe].map((quais) => quais(telaDaAna([...viu, comAna(comAsDela, LONGE), comAna(comAsDela, AQUI)])))).toEqual([['tocha-dela'], ['lago-dela']])
     const apagou = telaDaAna([comAna(comAsDela, AQUI), comAna(comAsDela, LONGE), comAna(mina, LONGE), comAna(mina, AQUI)])
     expect([aguasDe(apagou), luzesDe(apagou)]).toEqual([[], []])
 
-    // 7. A zona oculta: em cima da água inteira ela não existe; no túnel que a zona fechou, o pedaço de lá de dentro não muda nada. No meio do
-    // salão aberto, a água que só passa pela zona segue inteira, como toda Água: cortada ali, a borda reta diria onde a zona está.
+    // 7. A zona oculta: em cima da água inteira, e no túnel que ela fechou.
     const comZona = (map: MapData): MapData => ({ ...map, concealZones: [zonaEm([7, 9], 1.6)] })
     nadaMuda(comZona(mina), comZona(acende(molha(mina, [[6.6, 9], [7.4, 9]], 1.5, { id: 'na-zona' }), [7, 9], 'na-zona', 'lampiao')), 'zona em cima da água inteira')
     const comTunel: MapData = { ...abre(so, [[14, 9], [24, 9]], 2.5), concealZones: [zonaEm([21, 9], 4.5)] }
