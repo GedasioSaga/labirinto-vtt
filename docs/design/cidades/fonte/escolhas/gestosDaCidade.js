@@ -8,7 +8,7 @@ import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
 import { avisoDosMonumentos } from '../imperio/capital.js'
 import { mudarLigacao } from '../ilhas/ligacao.js'
 import { mudarMoinhos } from '../ilhas/moinhos.js'
-import { ESCOLHAS_DO_TERRENO, SEM_TERRENO } from '../terreno/escolhasDoTerreno.js'
+import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, terrenosDoTipo } from '../terreno/escolhasDoTerreno.js'
 import { tipoDoEstado } from '../tipos.js'
 import { ESCOLHAS, comValor, contarArmazens, mudarJeito } from './escolhas.js'
 
@@ -124,7 +124,7 @@ function mudarEstilo(estado, tipo, muda) {
 
 /** Troca o que há em volta da cidade, ou uma escolha do terreno que já está lá. Nenhuma casa sai do lugar. */
 function mudarTerreno(estado, tipo, muda) {
-  if (SEM_TERRENO.includes(tipo.id)) return semMudar(estado)
+  if (SEM_TERRENO.includes(tipo.id) || (muda.qual && !terrenosDoTipo(tipo.id).some(([v]) => v === muda.qual))) return semMudar(estado)
   const { terreno: antes, ...sem } = estado
   const qual = muda.qual || antes?.qual
   if (!ESCOLHAS_DO_TERRENO[qual]) {

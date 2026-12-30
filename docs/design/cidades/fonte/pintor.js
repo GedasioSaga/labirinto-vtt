@@ -23,6 +23,7 @@ import { SOMBRA_DA_TARDE, luzesDoMar } from './hora.js'
 import { criarPintorDoImperio, ehDoImperio, luzesDoImperio, pintarTelhadoDoImperio } from './imperio/pintorDoImperio.js'
 import { criarPintorDosDegraus } from './formatos/pintorDosDegraus.js'
 import { cidadeDaCena } from './terreno/cidadeDaCena.js'
+import { criarPintorDoCampo } from './terreno/pintorDoCampo.js'
 import { criarPintorDoTerreno } from './terreno/pintorDoTerreno.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -78,7 +79,8 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   const daAgua = criarPintorDaAgua({ cor, sombra, pedaco, escurecer })
 
   const doTerreno = criarPintorDoTerreno({ cor, desenharPeca })
-  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno })
+  const doCampo = criarPintorDoCampo({ cor, daRua })
+  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo })
   const doAlto = criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca })
   const brancos = criarEnfeitesBrancos({ cor, escurecer })
   const imperial = criarPintorDoImperio({ cor, escurecer })
@@ -89,6 +91,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   function trocarCena(nova) {
     cena = nova
+    doCampo.trocarCena(cena)
     if (cena.tema) {
       deHoje.trocarCena(cena)
       return
@@ -895,12 +898,14 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       if (cena.terreno) doTerreno.guardarChao()
     }
     for (const e of T.enfeites) if (e.tipo === 'lavoura') pintarLavoura(T, e)
+    if (cena.campo) doCampo.pintarChao(T, pisadaEm)
     daAgua.pintarMargem(T)
     if (cena.imperio) imperial.pintarBeiraDoCanal(T)
-    if (cena.terreno) daRua.fill(9)
+    if (cena.terreno || cena.campo) daRua.fill(9)
     const temDegrau = degraus.medir(T)
     if (temDegrau) degraus.pintarTalude(T)
     pintarRuas(T)
+    if (cena.campo) doCampo.pintarRuas(T)
     daAgua.pintarObras(T)
     if (cena.relevo) doAlto.pintarPassagens(T)
     if (cena.imperio) for (const pinta of [imperial.pintarAvenidas, imperial.pintarPisos]) pinta(T)
@@ -929,6 +934,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       pintarSombras(T)
       pintarTelhados(T)
     }
+    if (cena.campo) doCampo.nevarNosTelhados(T)
     for (const e of T.enfeites) if (e.tipo === 'objeto' && ehCopa(e.peca)) desenharPeca(T, cena.relevo ? doAlto.pecaVestida(e) : e.peca, e.x, e.y, e.giro, e.tam)
     if (!deLonge) for (const e of T.enfeites) if (e.tipo === 'arco') brancos.arco(T, e, cena.estilo)
     if (temDegrau) degraus.sombrear()
@@ -937,6 +943,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
     for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
     if (cena.terreno) doTerreno.porCima(T)
+    if (cena.campo) doCampo.porCima(T)
     if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })
     if (cena.hora && cena.terreno) doTerreno.acender(T, folhaDaLuz)
     // Por último: a sombra do penhasco cai em cima de tudo o que há embaixo dele, telhado incluído.

@@ -4,7 +4,8 @@
  */
 import { ateOHorizonte } from '../terreno/cidadeDaCena.js'
 import { FORA, RESERVADO, caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from '../contas.js'
-import { terrenoDaCena } from '../terreno/escolhasDoTerreno.js'
+import { campoDaCena } from '../terreno/campos.js'
+import { terrenoDaCena, terrenoDe } from '../terreno/escolhasDoTerreno.js'
 import { vidaDoTerreno } from '../terreno/vidaDoTerreno.js'
 import { portoesDoEscudo } from './gestosDeHoje.js'
 import { ESPECIES, PRIMEIRA_ESPECIE, cantosDoLote, usoDoBairro } from './lotes.js'
@@ -216,7 +217,8 @@ export function cenaDeHoje(estado) {
     muros: murosDoEscudo(estado.muralhas, [estado.ruas], estado),
     partes: avulsas(estado.elevadas, [estado.ruas, estado.muralhas, estado.bairros], estado),
     lotes: estado.casas.map((c) => [c, ...bairros.get(c[7])]),
-    ...(estado.terreno ? { terreno: terrenoDaCena(estado), enfeites: vidaDeFora(estado.terreno, [estado.ruas, estado.aguas, estado.muralhas, estado.elevadas, estado.bairros, trilhas, lagos], estado) } : null),
+    ...(estado.terreno ? { campo: campoDaCena(estado) } : null),
+    ...(terrenoDe(estado) ? { terreno: terrenoDaCena(estado), enfeites: vidaDeFora(estado.terreno, [estado.ruas, estado.aguas, estado.muralhas, estado.elevadas, estado.bairros, trilhas, lagos], estado) } : null),
   }
 }
 

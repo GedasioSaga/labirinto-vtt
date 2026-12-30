@@ -162,11 +162,47 @@ button:disabled { cursor: not-allowed; }
 .paleta__cores { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; border-radius: 4px; overflow: hidden; }
 .paleta__cores i { display: block; height: 13px; }
 
+.cores--cinco { grid-template-columns: repeat(5, 1fr); }
+/* O formato da cidade: cada escolha é um mapa visto de longe. */
+.formatos, .prontas { --m-terra: #76904f; --m-agua: #4b8b8a; --m-casas: #b4664b; --m-muro: #e6dcc8; display: grid; gap: 5px; }
+.formatos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.prontas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[data-tipo='moderna'] { --m-casas: #a9a49a; --m-muro: #cfcabf; }
+[data-tipo='scifi'] { --m-terra: #4c5866; --m-casas: #8fa6b4; --m-muro: #6fd3e0; }
+.formato, .pronta { padding: 3px; border-radius: 7px; border: 1px solid var(--filete-forte); background: var(--campo); color: var(--dim); font: 500 11px/1.15 var(--utility); text-align: center; transition: border-color var(--fast) ease, color var(--fast) ease, transform var(--fast) var(--ease-out); }
+.formato { display: grid; grid-template-rows: auto minmax(27px, auto); align-items: center; gap: 2px; }
+.pronta { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 7px; min-height: 42px; text-align: left; font-size: 12px; color: var(--parchment); }
+.formato:active, .pronta:active { transform: scale(0.97); }
+.formato[aria-checked='true'] { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); color: var(--parchment); }
+.formato:focus-visible, .pronta:focus-visible { box-shadow: var(--foco); }
+.formato__mapa { display: block; width: 100%; border-radius: 4px; }
+.m-terra { fill: var(--m-terra); }
+.m-agua { fill: var(--m-agua); }
+.m-casas { fill: var(--m-casas); }
+.m-pedra { fill: var(--m-muro); }
+.m-sombra { fill: rgba(20, 22, 14, 0.42); }
+.m-muro { fill: none; stroke: var(--m-muro); stroke-width: 1.5; stroke-linejoin: round; }
+.m-rua { fill: none; stroke: rgba(236, 226, 206, 0.6); stroke-width: 0.8; }
+.m-ponte { fill: none; stroke: var(--m-muro); stroke-width: 2; }
+.m-traco { fill: none; }
+.m-agua.m-traco { stroke: var(--m-agua); }
+.m-casas.m-traco { stroke: var(--m-casas); }
+/* O quadro dos bairros: a cidade pequena com um número em cada um. */
+.miniatura { --m-terra: #55683c; --m-agua: #3d7573; position: relative; border-radius: 8px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--filete-forte); }
+.miniatura__mapa { display: block; width: 100%; height: auto; }
+.miniatura__muro { fill: none; stroke: #e6dcc8; stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+.miniatura__numero { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; background: rgba(19, 16, 12, 0.86); border: 1px solid var(--filete-forte); color: var(--parchment); font: 600 12px/1 var(--utility); font-variant-numeric: tabular-nums; transition: transform var(--fast) var(--ease-out); }
+.miniatura__numero[aria-pressed='true'] { background: var(--brass); border-color: rgba(0, 0, 0, 0.4); color: var(--brass-contrast); }
+.miniatura__numero:active { transform: scale(0.94); }
+.miniatura__numero:focus-visible { box-shadow: var(--foco); }
+.miniatura[hidden] { display: none; }
+
 @media (hover: hover) and (pointer: fine) {
   .gr-bt:hover:not(:disabled):not(.gr-bt--primario) { border-color: var(--filete-latao); }
   .gr-bt--primario:hover { background: linear-gradient(180deg, #ffd998, #eab25a 60%, #d9a04c); }
   .ferr[aria-pressed='false']:hover, .perto button:hover { background: var(--hover); color: var(--parchment); }
   .gr-seg__op:hover:not(:disabled), .bloco__voltar:hover:not(:disabled) { color: var(--parchment); }
+  .formato[aria-checked='false']:hover, .pronta:hover { border-color: var(--filete-latao); color: var(--parchment); }
   .paleta[aria-checked='false']:hover { border-color: var(--filete-latao); }
 }
 @media (max-width: 820px) {
@@ -177,5 +213,5 @@ button:disabled { cursor: not-allowed; }
 }
 @media (prefers-reduced-motion: reduce) {
   .balao { transform: none; transition: opacity 160ms ease; }
-  .gr-liga__trilho::after, .ferr, .gr-bt, .perto button, .paleta, .gr-seg__op, .cor, .bloco__mais, .bloco__mais .ic, .bloco__voltar { transition-duration: 0ms; }
+  .gr-liga__trilho::after, .ferr, .gr-bt, .perto button, .paleta, .gr-seg__op, .cor, .formato, .pronta, .miniatura__numero, .bloco__mais, .bloco__mais .ic, .bloco__voltar { transition-duration: 0ms; }
 }

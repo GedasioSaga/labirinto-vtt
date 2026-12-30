@@ -8,6 +8,8 @@ import { NOME_DO_TERRENO, criarCartoesDoAlto, dicaDoAlto } from './altas/painelD
 import { ehEscavada, estaAberta, lugarDaCasa, paletasDoEstado, tamanhoDaCasa } from './cidade.js'
 import { criarPainelDoEstilo } from './branca/painelDoEstilo.js'
 import { criarBlocos } from './escolhas/painelDasEscolhas.js'
+import { FORMATOS_DO_TIPO } from './formatos/escolhasDoFormato.js'
+import { criarPainelDoFormato } from './formatos/painelDoFormato.js'
 import { criarCartaoDaIlha } from './ilhas/painelDasIlhas.js'
 import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
 import { imperioDe } from './imperio/estilos.js'
@@ -50,7 +52,7 @@ const O_QUE_FAZ_O_CAIS = {
   quebramar: 'Puxe pela água. As ondas batem nele, e a ponta de fora ganha um farol.',
   farol: 'Clique no lugar dele: na ponta de uma pedra, numa ilha pequena.',
 }
-const NOMES_DOS_MARCOS = { farol: 'Farol', ruina: 'Ruína', naufragio: 'Naufrágio', vigia: 'Torre de vigia', menagem: 'Torre do castelo', sineira: 'Torre do sino', mina: 'Mina', fornalha: 'Fornalha', claraboia: 'Abertura do teto', moinho: 'Moinho' }
+const NOMES_DOS_MARCOS = { farol: 'Farol', ruina: 'Ruína', naufragio: 'Naufrágio', vigia: 'Torre de vigia', menagem: 'Torre do castelo', castelo: 'Castelo', sineira: 'Torre do sino', mina: 'Mina', fornalha: 'Fornalha', claraboia: 'Abertura do teto', moinho: 'Moinho' }
 const LETRAS_DE_UMA_LINHA = 30
 const LARGURAS_DA_RUA = [[2, 'Estreita'], [3, 'Média'], [4, 'Larga']]
 const CHAOS_DA_RUA = [['paralelepipedo', 'Pedra'], ['cascalho', 'Cascalho'], ['terra-batida', 'Terra'], ['lajotas', 'Laje']]
@@ -88,7 +90,8 @@ export function criarPainel({ mesa, verComo }) {
 
   const imperio = criarCartoesDoImperio({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, fim })
 
-  const blocos = criarBlocos({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, grupo, opcoes, faixa, medida, liga })
+  const formato = criarPainelDoFormato({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, grupo, opcoes, faixa })
+  const blocos = criarBlocos({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, grupo, opcoes, faixa, medida, liga, formato })
   const terreno = criarPainelDoTerreno({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, ...blocos })
   const estilo = criarPainelDoEstilo({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, faixa, ...blocos })
   const aIlha = criarCartaoDaIlha({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, medida, fim, quantas })
@@ -180,16 +183,21 @@ export function criarPainel({ mesa, verComo }) {
 
   function aCidade() {
     const [uma, muitas] = mesa.estado.tema ? ['construção', 'construções'] : ['casa', 'casas']
+    // O formato vem primeiro no cartão, e o terreno depois dele: é a cidade que ele desenha antes do campo.
+    const temFormatos = Boolean(FORMATOS_DO_TIPO[mesa.tipo().id])
+    const daCidade = blocos.daCidade()
+    if (temFormatos) daCidade.splice(1, 0, ...terreno.emVolta())
     return [
       cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, uma, muitas)} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : `Nenhuma ${uma} ainda`)),
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
-        ...terreno.emVolta(),
+        ...(temFormatos ? [] : terreno.emVolta()),
         ...(mesa.estado.tema ? hoje.noite() : mesa.estado.relevo ? alto.daCidade() : []),
-        ...blocos.daCidade(),
+        ...daCidade,
         ...estilo.asCasas(),
         ...estilo.aHora(),
         el('p', { className: 'gr-nota' }, `Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa ${uma} abrem e fecham ${mesa.estado.tema ? 'um andar dela' : 'o telhado'}.`),
+        ...formato.asProntas(),
         ...estilo.aPronta(),
         ...terreno.asProntas(),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.cidadePronta }, 'Outra cidade pronta'),

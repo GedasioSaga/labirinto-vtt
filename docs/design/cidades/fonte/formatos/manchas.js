@@ -3,19 +3,19 @@
  * O que o mestre escolheu para um bairro vale; o resto a semente sorteia, e "Sortear as caras" troca o sorteio.
  */
 import { caixaDosPontos, comprimento } from '../contas.js'
+import { CLASSES } from '../imperio/estilos.js'
 import { emGrade, emRoda, espalhar } from './tracados.js'
 
 const VOLTA = Math.PI * 2
-export const MAIS_BAIRROS = 9
 export const CORES_DO_BAIRRO = ['vinho', 'ardosia', 'palha', 'musgo', 'barro']
 export const TRACADOS_DO_BAIRRO = [['x', 'Do formato'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']]
 export const BAIRROS_DE_FABRICA = 5
 
-/** A cara de um bairro num texto curto, `vinho-80-grade`; `x` é o que ficou para o sorteio. */
+/** A cara de um bairro num texto curto, `vinho-80-grade`; `x` é o que ficou para o sorteio. No império a cor é a classe de quem mora ali. */
 export const caraEmTexto = ({ cor = 'x', aperto = 'x', traca = 'x' }) => ([cor, aperto, traca].every((v) => v === 'x') ? undefined : `${cor}-${aperto}-${traca}`)
 export function lerCara(texto) {
   const [cor, aperto, traca] = String(texto || 'x-x-x').split('-')
-  const cara = { cor: CORES_DO_BAIRRO.includes(cor) ? cor : 'x', aperto: aperto !== 'x' && Number(aperto) >= 0 && Number(aperto) <= 100 ? Number(aperto) : 'x', traca: TRACADOS_DO_BAIRRO.some(([v]) => v === traca) ? traca : 'x' }
+  const cara = { cor: CORES_DO_BAIRRO.includes(cor) || CLASSES.some(([id]) => id === cor) ? cor : 'x', aperto: aperto !== 'x' && Number(aperto) >= 0 && Number(aperto) <= 100 ? Number(aperto) : 'x', traca: TRACADOS_DO_BAIRRO.some(([v]) => v === traca) ? traca : 'x' }
   return cara
 }
 
@@ -25,7 +25,7 @@ export function caraDoBairro(k, jeito, h) {
   const s = (jeito.caras || 0) * 31
   const traca = pedida.traca === 'x' ? (jeito.caras ? ['x', 'redondo', 'grade', 'torto'][Math.floor(h(840 + k + s) * 4)] : 'x') : pedida.traca
   return {
-    paleta: pedida.cor === 'x' ? CORES_DO_BAIRRO[(k + Math.floor(h(800 + s) * 5)) % 5] : pedida.cor,
+    paleta: !CORES_DO_BAIRRO.includes(pedida.cor) ? CORES_DO_BAIRRO[(k + Math.floor(h(800 + s) * 5)) % 5] : pedida.cor,
     aperto: pedida.aperto === 'x' ? 1 - h(830 + k + s) * 0.12 : pedida.aperto / 100,
     torto: 0.15 + h(810 + k + s) * 0.5,
     tamanho: 0.08 + h(820 + k + s) * 0.3,
@@ -39,7 +39,7 @@ const meioDe = (p) => {
 }
 
 /** As manchas da cidade, espalhadas; cada uma sabe quanto um ponto é dela (`regiao`, positivo dentro). */
-export function manchasDaCidade(nucleos, { jeito, h, q, R, serve }) {
+export function manchasDaCidade(nucleos, { jeito, h, q, R, serve, quadra = 1 }) {
   const lugares = nucleos.flatMap((n) => n.traca.celas.map(meioDe).filter(([x, y]) => n.f(x, y) > 6 && serve(x, y)))
   const manchas = espalhar(lugares, jeito.bairros ?? BAIRROS_DE_FABRICA, () => true).map((onde, k) => ({ onde, ...caraDoBairro(k, jeito, h) }))
   manchas.forEach((m, k) => {
@@ -51,8 +51,8 @@ export function manchasDaCidade(nucleos, { jeito, h, q, R, serve }) {
     const alcance = R * 0.9
     const meu = (v) => q(v + 400 + k * 53)
     m.ruas = m.traca === 'redondo'
-      ? emRoda({ x: m.onde[0], y: m.onde[1], de: 13, ate: alcance, q: meu, angulos: Array.from({ length: 6 }, (_, i) => ((i + meu(i) * 0.4) / 6) * VOLTA), passo: 31 })
-      : emGrade({ x: m.onde[0], y: m.onde[1], alcance, q: meu, giro: h(850 + k) * 1.5, torto: m.traca === 'torto' ? 1 : 0 })
+      ? emRoda({ quadra, x: m.onde[0], y: m.onde[1], de: 13, ate: alcance, q: meu, angulos: Array.from({ length: 6 }, (_, i) => ((i + meu(i) * 0.4) / 6) * VOLTA), passo: 31 })
+      : emGrade({ quadra, x: m.onde[0], y: m.onde[1], alcance, q: meu, giro: h(850 + k) * 1.5, torto: m.traca === 'torto' ? 1 : 0 })
   })
   return manchas
 }

@@ -11,7 +11,8 @@ import { MODELO, semMudar } from '../cidade.js'
 import { pieresDaCheia, pieresDaCidade } from '../cidadeCosteira.js'
 import { entre } from '../contas.js'
 import { ladosDosAneis, maisPlataformas, plataformasDaCidade } from '../hoje/cidadeScifi.js'
-import { ITENS_DO_FORMATO, escolheAMuralha, soNumCentro } from '../formatos/escolhasDoFormato.js'
+import { escolheAMuralha, itensDoFormato, soNaDeSempre, soNumCentro } from '../formatos/escolhasDoFormato.js'
+import { usaFormato } from '../formatos/qualFormato.js'
 import { FORMAS } from '../ilhas/formas.js'
 import { LIGACOES, mudarLigacao, qualLigacao } from '../ilhas/ligacao.js'
 import { VENTO_DE_FABRICA, contarMoinhos, mudarMoinhos, mudarTamanhoDosMoinhos } from '../ilhas/moinhos.js'
@@ -58,9 +59,12 @@ const DOS_BAIRROS = [
 const PRIMEIRO_ARMAZEM = 12
 export const contarArmazens = (estado) => estado.casas.filter((c) => c[MODELO] >= PRIMEIRO_ARMAZEM).length
 
+/** O porto fica no canal da capital de sempre: nos formatos a muralha passa entre a rua e a água. */
+const temPorto = (estado) => !usaFormato(estado.jeito) && imperioDe(estado).canal
+
 export const ESCOLHAS = {
   murada: [
-    ...ITENS_DO_FORMATO,
+    ...itensDoFormato('murada'),
     medida('tamanho', 'Tamanho da cidade', [70, 150, 5], 100, { ...temTamanho, aVista: true, dizer: (v) => `${v}%` }),
     opcoes('tracado', 'Traçado', [['sorteado', 'Sorteado'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']], 'sorteado', { aVista: true, vale: soNumCentro }),
     opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true, vale: escolheAMuralha }),
@@ -98,19 +102,21 @@ export const ESCOLHAS = {
     ...DO_MAR,
   ],
   imperio: [
+    ...itensDoFormato('imperio'),
     opcoes('estilo', 'Estilo', ESTILOS_DO_IMPERIO, FABRICA_DO_IMPERIO.estilo, { aVista: true }),
-    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas'], [3, 'Três']], FABRICA_DO_IMPERIO.muralhas, { aVista: true }),
-    opcoes('avenida', 'Avenida', AVENIDAS, FABRICA_DO_IMPERIO.avenida, { aVista: true }),
+    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas'], [3, 'Três']], FABRICA_DO_IMPERIO.muralhas, { aVista: true, vale: soNaDeSempre }),
+    opcoes('voltas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true, vale: (estado) => usaFormato(estado.jeito) && escolheAMuralha(estado) }),
+    opcoes('avenida', 'Avenida', AVENIDAS, FABRICA_DO_IMPERIO.avenida, { aVista: true, vale: soNaDeSempre }),
     medida('monumentos', 'Quantos monumentos', [3, 40, 1], FABRICA_DO_IMPERIO.monumentos, { aVista: true, maximo: (estado) => (estado.cheia ? 40 : 16), naCheia: (estado) => monumentosDaCheia(estado.cheia) }),
     {
       id: 'quais', nome: 'Quais monumentos', controle: 'varios', itens: QUAIS_MONUMENTOS, fabrica: FABRICA_DO_IMPERIO.quais, quando: 'monta',
       // O botão que não mudaria nada fica apagado, com o motivo na frase de baixo.
-      presos: (estado) => (imperioDe(estado).canal ? [] : ['porto']),
-      ajuda: (estado) => `O palácio está sempre na cidade.${imperioDe(estado).canal ? '' : ' O porto de rio precisa do Canal ligado.'}`,
+      presos: (estado) => (temPorto(estado) ? [] : ['porto']),
+      ajuda: (estado) => `O palácio está sempre na cidade.${temPorto(estado) ? '' : usaFormato(estado.jeito) ? ' O porto de rio só cabe na capital de um centro, com o Canal ligado.' : ' O porto de rio precisa do Canal ligado.'}`,
     },
     medida('tamanho', 'Tamanho da cidade', [70, MAIOR_TAMANHO, 5], FABRICA_DO_IMPERIO.tamanho, { ...temTamanho, dizer: (v) => `${v}%` }),
-    liga('aqueduto', 'Aqueduto', 'Passa por cima das ruas e acaba nas termas', FABRICA_DO_IMPERIO.aqueduto),
-    liga('canal', 'Canal', 'De pedra, com uma ponte em cada rua grande', FABRICA_DO_IMPERIO.canal),
+    liga('aqueduto', 'Aqueduto', 'Passa por cima das ruas e acaba nas termas', FABRICA_DO_IMPERIO.aqueduto, { vale: soNaDeSempre }),
+    liga('canal', 'Canal', 'De pedra, com uma ponte em cada rua grande', FABRICA_DO_IMPERIO.canal, { vale: soNaDeSempre }),
     faixa('mata', 'Verde', ['Pouco', 'Muito'], FABRICA_DO_IMPERIO.mata, { quando: 'naHora' }),
     faixa('riqueza', 'Riqueza', ['Decadente', 'Reluzente'], FABRICA_DO_IMPERIO.riqueza, { quando: 'naHora' }),
     faixa('bandeiras', 'Bandeiras', ['Nenhuma', 'Muitas'], FABRICA_DO_IMPERIO.bandeiras, { quando: 'naHora' }),

@@ -15,6 +15,7 @@ import { estiloDe, tintasDoEstilo } from './branca/estiloBranco.js'
 import { caixasDeHoje, cenaDeHoje } from './hoje/cenaDeHoje.js'
 import { caixasDoAlto, relevoDaCena } from './altas/cenaDoAlto.js'
 import { relevoDoPacote } from './altas/vistaDoAlto.js'
+import { campoDaCena } from './terreno/campos.js'
 import { mesmoTerreno, soltosDoTerreno, terrenoDaCena } from './terreno/escolhasDoTerreno.js'
 import { DUNA_INTEIRA } from './terreno/relevoDaAreia.js'
 
@@ -88,15 +89,15 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
     ...(estado.estilo ? { estilo: tintasDoEstilo(estiloDe(estado)) } : null),
     ...(estado.hora ? { hora: estado.hora } : null),
     ...(estado.relevo ? { relevo: relevoDaCena(estado, enfeites) } : null),
-    ...(estado.terreno ? { terreno: terrenoDaCena(estado) } : null),
+    ...(estado.terreno ? { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) } : null),
   }
 }
 
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 /** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio, terreno, campo } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(terreno ? { terreno } : null), ...(campo ? { campo } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { margem, fundo } = agua
   const daAgua = antes && antes.agua
@@ -171,7 +172,7 @@ const QUARTEIRAO_DA_AGUA = 12.8
 
 /** As caixas que mudaram entre duas cenas, em quadrados; `null` quando mudou tudo. */
 export function caixasMudadas(antes, depois) {
-  if (!mesmoTerreno(antes.terreno, depois.terreno)) return null
+  if (!mesmoTerreno(antes.terreno, depois.terreno) || JSON.stringify(antes.campo) !== JSON.stringify(depois.campo)) return null
   const caixas = caixasSemTerreno(antes, depois)
   // A duna se afasta da casa nova, e a areia da rua muda junto: o que mudou é maior que ela.
   return caixas && depois.terreno ? caixas.map(([x0, y0, x1, y1]) => [x0 - DUNA_INTEIRA, y0 - DUNA_INTEIRA, x1 + DUNA_INTEIRA, y1 + DUNA_INTEIRA]) : caixas

@@ -11,6 +11,7 @@ import { contaNaHora } from './conta.js'
 import { ESCOLHAS_DE_HOJE, nivelDoBairro } from './hoje/bairroDeHoje.js'
 import { USOS } from './hoje/lotes.js'
 import { CLASSES } from './hoje/vias.js'
+import { usaFormato } from './formatos/qualFormato.js'
 import { FEITIOS } from './ruas.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
 import { ESCOLHAS, comValor } from './escolhas/escolhas.js'
@@ -207,7 +208,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = joga
     receita: () => receitaEmTexto(mesa.estado),
     /** Um conjunto de escolhas de uma vez, numa cidade nova. */
     montarConjunto(tipo, gosto, texto) {
-      montando(tipo)
+      montando(tipo, gosto.jeito)
       gesto('pronta', () => {
         gostoPara(mesa.tipo())
         return [tipo, outraSemente(), gosto]
@@ -220,7 +221,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = joga
     comecarVazio: () => gesto('vazia', () => [outraSemente(), gostoPara(mesa.tipo())], { texto: mesa.estado.relevo ? mesa.estado.relevo.feitio === 'montanha' ? 'Só a encosta. Puxe uma rua ou contorne um bairro num andar.' : 'Só a caverna. Puxe uma rua ou contorne um bairro no salão.' : 'Mapa vazio. Puxe uma rua ou contorne um bairro.' }),
     cidadePronta() {
       const { id } = mesa.tipo()
-      montando(id)
+      montando(id, mesa.estado.jeito)
       gesto('pronta', () => [id, outraSemente(), gostoPara(tipoPeloId(id))], { texto: 'Outra cidade pronta. Ctrl+Z traz a de antes.' })
     },
     trocarTipo(id) {
@@ -314,9 +315,9 @@ export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = joga
   }
 
   /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o botão parecia não ter feito nada. */
-  function montando(id) {
+  function montando(id, jeito) {
     const { temAgua, noAlto } = tipoPeloId(id)
-    if (temAgua || noAlto) mesa.dizer('Montando a cidade...')
+    if (temAgua || noAlto || usaFormato(jeito)) mesa.dizer('Montando a cidade...')
   }
 
   function outraSemente() {

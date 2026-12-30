@@ -6,6 +6,8 @@
 import { comprimento, curva, distanciaAoTrecho, entre, mistura } from '../contas.js'
 import { amaciar, dentroDaVolta, malhaDe, manchaDoRio, voltasDaMalha, areaDaVolta } from './contorno.js'
 import { RAIO_DO_CASTELO } from './castelo.js'
+import { RAIO_DO_PALACIO } from './capitalNoFormato.js'
+import { COM_CASTELO } from './qualFormato.js'
 import { aoLongoDoRio, emGrade, emRoda, espalhar, ondaDaVolta } from './tracados.js'
 
 const VOLTA = Math.PI * 2
@@ -105,7 +107,7 @@ function rio(c) {
   const [fa, fb] = [q(22) * VOLTA, q(23) * VOLTA]
   const eixo = (u) => amp * (Math.sin(u / (R * 0.4) + fa) + 0.32 * Math.sin(u / (R * 0.17) + fb))
   const pontes = jeito.pontes ?? Math.max(3, Math.round(meiaU / 62))
-  const traca = aoLongoDoRio({ x, y, rumo, eixo, meiaU, meiaV, q, pontes, sai: (k) => k % 2 === 0 || pontes < 3, longe: c.L + c.A })
+  const traca = aoLongoDoRio({ quadra: c.quadra, x, y, rumo, eixo, meiaU, meiaV, q, pontes, sai: (k) => k % 2 === 0 || pontes < 3, longe: c.L + c.A })
   const lugares = n === 1 ? [q(24) * R * 0.3] : n === 2 ? [-R * 0.36, R * 0.38] : [-R * 0.6, q(24) * R * 0.1, R * 0.6]
   const longe = c.L + c.A
   const aguas = lugares.map((v, k) => {
@@ -117,7 +119,7 @@ function rio(c) {
   const f = oval(x, y, meiaU, meiaV, rumo, ondaDaVolta(q))
   // A praça grande fica na margem de cá, na cabeça de uma ponte.
   const lado = q(25) > 0 ? 1 : -1
-  return { aguas, nucleos: [{ f, traca, praca: traca.em(q(26) * R * 0.3, lugares[0] + lado * (meia + R * 0.3)) }], muros: [f] }
+  return { aguas, nucleos: [{ f, traca, praca: traca.em(q(26) * R * 0.3, lugares[0] + lado * (meia + Math.max(R * 0.3, c.castelo + 26))) }], muros: [f] }
 }
 
 /** O núcleo velho, redondo e murado, na volta do rio; os bairros de fora continuam as voltas dele. */
@@ -148,8 +150,8 @@ function voltaDoRio(c) {
   return {
     aguas,
     nucleos: [
-      { f: dentro, traca: emRoda({ x: cx, y: cy, de: c.meio, ate: velha - 11, q, onda, angulos, passo: 30 }), praca: [cx, cy], velho: true },
-      { f: fora, traca: emRoda({ x: cx, y: cy, de: doRio + meia + 34, desde: velha * 0.8, ate: R * 1.12, q: (k) => q(k + 500), onda: (a) => mistura(onda(a), 1, 0.5), angulos, sai: (k) => k % 2 === 0, alcance: c.L + c.A }), semMuro: true },
+      { f: dentro, traca: emRoda({ quadra: c.quadra, x: cx, y: cy, de: c.meio, ate: velha - 11, q, onda, angulos, passo: 30 }), praca: [cx, cy], velho: true },
+      { f: fora, traca: emRoda({ quadra: c.quadra, x: cx, y: cy, de: doRio + meia + 34, desde: velha * 0.8, ate: R * 1.12, q: (k) => q(k + 500), onda: (a) => mistura(onda(a), 1, 0.5), angulos, sai: (k) => k % 2 === 0, alcance: c.L + c.A }), semMuro: true },
     ],
     muros: [dentro, ...((jeito.muralhas ?? 1) > 1 ? [daCidade] : [])],
     avenidas: angulos.map((a) => ({ p: [[cx + Math.cos(a) * (velha - 14) * onda(a), cy + Math.sin(a) * (velha - 14) * onda(a)], [cx + Math.cos(a) * (doRio + meia + 40), cy + Math.sin(a) * (doRio + meia + 40)]] })),
@@ -197,7 +199,7 @@ function circulos(c) {
     const deFora = Math.atan2(o.y - c.y, o.x - c.x)
     return {
       f, praca: [o.x, o.y], anel: k === 0 ? o : null, onda: ondas[k],
-      traca: emRoda({ x: o.x, y: o.y, de: k ? 14 : c.meio, ate: o.r - 11, q: (v) => q(v + 40 * k), onda: ondas[k], angulos, passo: k ? 29 : 33, sai: (i) => i >= vizinhos.length && Math.cos(angulos[i] - deFora) > 0.3 && i % 2 === vizinhos.length % 2, alcance: c.L + c.A }),
+      traca: emRoda({ quadra: c.quadra, x: o.x, y: o.y, de: k ? 14 : c.meio, ate: o.r - 11, q: (v) => q(v + 40 * k), onda: ondas[k], angulos, passo: k ? 29 : 33, sai: (i) => i >= vizinhos.length && Math.cos(angulos[i] - deFora) > 0.3 && i % 2 === vizinhos.length % 2, alcance: c.L + c.A }),
     }
   })
   const avenidas = postos.slice(1).map((o) => ({ p: [[o.de.x, o.de.y], [o.x, o.y]] }))
@@ -260,7 +262,7 @@ function degraus(c) {
     const f = (px, py) => Math.min(discos[k](px, py), k + 1 < n ? -discos[k + 1](px, py) - 5 : Infinity)
     return {
       f, praca: k === n - 1 ? [cx, cy] : null, altura: k,
-      traca: emRoda({ x: cx, y: cy, de: dentro ? dentro + 15 : c.meio, desde: dentro * 0.9, ate: r - 11, q: (v) => q(v + 30 * k), onda, angulos, passo: 31, sai: (i) => !k && (i === 0 || i % 3 === 0), alcance: c.L + c.A }),
+      traca: emRoda({ quadra: c.quadra, x: cx, y: cy, de: dentro ? dentro + 15 : c.meio, desde: dentro * 0.9, ate: r - 11, q: (v) => q(v + 30 * k), onda, angulos, passo: 31, sai: (i) => !k && (i === 0 || i % 3 === 0), alcance: c.L + c.A }),
     }
   }).reverse()
   const aguas = []
@@ -321,12 +323,12 @@ function fortaleza(c) {
   }
   const pontes = entre(jeito.pontes ?? 2, 1, 4)
   const lugares = Array.from({ length: pontes }, (_, k) => (pontes === 1 ? 0 : mistura(-1, 1, k / (pontes - 1))) * a * 0.6 + q(180 + k) * 12)
-  const daMargem = (lado) => aoLongoDoRio({ x: em(0, lado * (b + braco))[0], y: em(0, lado * (b + braco))[1], rumo, eixo: () => 0, meiaU: R * 1.12, meiaV: R * 0.8, q: (k) => q(k + lado * 7 + 30), pontes: 3, sai: (k) => k !== 1, longe })
+  const daMargem = (lado) => aoLongoDoRio({ quadra: c.quadra, x: em(0, lado * (b + braco))[0], y: em(0, lado * (b + braco))[1], rumo, eixo: () => 0, meiaU: R * 1.12, meiaV: R * 0.8, q: (k) => q(k + lado * 7 + 30), pontes: 3, sai: (k) => k !== 1, longe })
   return {
     aguas: [lago, ilha],
     nucleos: [
-      { f: nucleoDaIlha, traca: emGrade({ x: em(0, 0)[0], y: em(0, 0)[1], alcance: a * 1.1, q, giro: rumo, torto: 0.25 }), praca: em(q(181) * a * 0.3, entorta(0)), velho: true },
-      ...pontas.map((p, k) => ({ f: (px, py) => Math.min(discosDasPontas[k](px, py), -nucleoDaIlha(px, py) - 4), traca: emRoda({ x: p.c[0], y: p.c[1], de: 10, ate: p.r - 6, q: (v) => q(v + 60 * k), angulos: angulosEmVolta(5, q, 190 + k * 9, [rumo + (p.l > 0 ? Math.PI : 0)]), passo: 26 }), praca: p.c, pracaMenor: true, semMuro: true, pieres: { c: p.c, r: p.r, rumo: rumo + (p.l > 0 ? 0 : Math.PI) } })),
+      { f: nucleoDaIlha, traca: emGrade({ quadra: c.quadra, x: em(0, 0)[0], y: em(0, 0)[1], alcance: a * 1.1, q, giro: rumo, torto: 0.25 }), praca: em(q(181) * a * 0.3, entorta(0)), velho: true },
+      ...pontas.map((p, k) => ({ f: (px, py) => Math.min(discosDasPontas[k](px, py), -nucleoDaIlha(px, py) - 4), traca: emRoda({ quadra: c.quadra, x: p.c[0], y: p.c[1], de: 10, ate: p.r - 6, q: (v) => q(v + 60 * k), angulos: angulosEmVolta(5, q, 190 + k * 9, [rumo + (p.l > 0 ? Math.PI : 0)]), passo: 26 }), praca: p.c, pracaMenor: true, semMuro: true, pieres: { c: p.c, r: p.r, rumo: rumo + (p.l > 0 ? 0 : Math.PI) } })),
       ...[-1, 1].map((lado) => ({ f: naMargem(lado), traca: daMargem(lado), praca: em(q(182 + lado) * R * 0.4, lado * (b + braco + R * 0.24)), margem: true })),
     ],
     muros: [nucleoDaIlha, naMargem(-1), naMargem(1)],
@@ -379,9 +381,9 @@ function peninsula(c) {
   return {
     base: 'agua', aguas,
     nucleos: [
-      { f: (px, py) => Math.min(cidade(px, py), velho(px, py)), muro: cidade, divisa: velho, traca: emRoda({ x: centro[0], y: centro[1], de: 14, ate: R * 0.46 - 2, q, angulos, passo: 31, onda: ondaDaVolta((k) => q(k + 3), 0.5) }), praca: centro, velho: true },
-      { f: (px, py) => Math.min(cidade(px, py), doMeio(px, py)), muro: cidade, divisa: doMeio, recuo: 19, traca: emGrade({ x: em(-R * 0.05, 0)[0], y: em(-R * 0.05, 0)[1], alcance: R * 1.1, q: (k) => q(k + 90), giro: rumo + q(211) * 0.5 }), largo: true },
-      { f: (px, py) => Math.min(cidade(px, py), doPescoco(px, py)), muro: cidade, divisa: doPescoco, traca: emGrade({ x: em(-R * 0.75, 0)[0], y: em(-R * 0.75, 0)[1], alcance: R * 0.9, q: (k) => q(k + 190), giro: rumo + 0.4, torto: 1, sai: (qual, k) => qual === 'u' && k % 4 === 0, longe: c.L + c.A }), largo: true },
+      { f: (px, py) => Math.min(cidade(px, py), velho(px, py)), muro: cidade, divisa: velho, traca: emRoda({ quadra: c.quadra, x: centro[0], y: centro[1], de: 14, ate: R * 0.46 - 2, q, angulos, passo: 31, onda: ondaDaVolta((k) => q(k + 3), 0.5) }), praca: centro, velho: true },
+      { f: (px, py) => Math.min(cidade(px, py), doMeio(px, py)), muro: cidade, divisa: doMeio, recuo: 19, traca: emGrade({ quadra: c.quadra, x: em(-R * 0.05, 0)[0], y: em(-R * 0.05, 0)[1], alcance: R * 1.1, q: (k) => q(k + 90), giro: rumo + q(211) * 0.5 }), largo: true },
+      { f: (px, py) => Math.min(cidade(px, py), doPescoco(px, py)), muro: cidade, divisa: doPescoco, traca: emGrade({ quadra: c.quadra, x: em(-R * 0.75, 0)[0], y: em(-R * 0.75, 0)[1], alcance: R * 0.9, q: (k) => q(k + 190), giro: rumo + 0.4, torto: 1, sai: (qual, k) => qual === 'u' && k % 4 === 0, longe: c.L + c.A }), largo: true },
     ],
     muros: [cidade],
     avenidas: [{ p: [centro, em(-R * 0.2, 0), em(-R * 0.85, q(212) * 20), em(-(c.L + c.A), q(212) * 30)], sai: true }],
@@ -425,8 +427,8 @@ function separados(c) {
       const f = pedacos[k]
       const roda = k === 0 || h(260 + k) < 0.34
       const traca = roda
-        ? emRoda({ x: p[0], y: p[1], de: 13, ate: R * 0.56, q: (v) => q(v + 37 * k), angulos: angulosEmVolta(6, q, 270 + 7 * k), passo: 31 })
-        : emGrade({ x: p[0], y: p[1], alcance: R * 0.6, q: (v) => q(v + 37 * k), giro: h(280 + k) * 1.5, torto: h(290 + k) < 0.45 ? 1 : 0 })
+        ? emRoda({ quadra: c.quadra, x: p[0], y: p[1], de: 13, ate: R * 0.56, q: (v) => q(v + 37 * k), angulos: angulosEmVolta(6, q, 270 + 7 * k), passo: 31 })
+        : emGrade({ quadra: c.quadra, x: p[0], y: p[1], alcance: R * 0.6, q: (v) => q(v + 37 * k), giro: h(280 + k) * 1.5, torto: h(290 + k) < 0.45 ? 1 : 0 })
       return { f, traca, praca: k === 0 || roda ? p : null, pracaMenor: k > 0, largo: !roda, semMuro: k >= murados }
     }),
     muros: pedacos.slice(0, murados),
@@ -449,27 +451,27 @@ function centro(c) {
   const aguas = Array.from({ length: rios }, (_, k) => rioSolto(c, k, [R * 0.42, -R * 0.45, R * 0.66][k] * (q(30) > 0 ? 1 : -1)))
   if (jeito.afluente && aguas.length) aguas.push(afluente(c, aguas[0].eixo))
   const angulos = angulosEmVolta((jeito.ruas ?? 4) * 2, q, 100)
-  const emQuadras = ['grade', 'torto'].includes(jeito.tracado) && emGrade({ x, y, alcance: R * 1.15, q, giro: q(101) * 0.6, torto: jeito.tracado === 'torto' ? 1 : 0, sai: (_qual, k) => k % 4 === 0, longe: c.L + c.A })
-  return { aguas, nucleos: [{ f, traca: emQuadras || emRoda({ x, y, de: c.meio + 1, ate: R - 10, q, onda, angulos, sai: (k) => k % 2 === 0, alcance: c.L + c.A }), praca: [x, y] }], muros: [f] }
+  const emQuadras = ['grade', 'torto'].includes(jeito.tracado) && emGrade({ quadra: c.quadra, x, y, alcance: R * 1.15, q, giro: q(101) * 0.6, torto: jeito.tracado === 'torto' ? 1 : 0, sai: (_qual, k) => k % 4 === 0, longe: c.L + c.A })
+  return { aguas, nucleos: [{ f, traca: emQuadras || emRoda({ quadra: c.quadra, x, y, de: c.meio + 1, ate: R - 10, q, onda, angulos, sai: (k) => k % 2 === 0, alcance: c.L + c.A }), praca: [x, y] }], muros: [f] }
 }
 
 const PLANOS = { centro, rio, volta: voltaDoRio, circulos, degraus, fortaleza, peninsula, separados }
 /** Quanto do lado do mapa cada formato pede em volta do raio dele. */
 const MAPAS = { centro: [2.3, 2.2], rio: [2.62, 2.28], volta: [2.5, 2.35], circulos: [2.5, 2.3], degraus: [2.75, 2.6], fortaleza: [2.7, 2.5], peninsula: [2.75, 2.35], separados: [2.75, 2.5] }
 
-/** Nestes o castelo faz parte do formato; nos outros é escolha. */
-export const COM_CASTELO = ['circulos', 'degraus', 'fortaleza']
+/** A quadra da capital é maior: um monumento tem de caber entre duas ruas. */
+const QUADRA_DA_CAPITAL = 1.34
 
 /** O plano de um formato com o raio `R`: `q` sorteia de -0,5 a 0,5 e `h` de 0 a 1. */
-export function planoDoFormato(formato, { R, q, h, jeito }) {
+export function planoDoFormato(formato, { R, q, h, jeito, capital = false }) {
   const campo = 14 + (jeito.campo ?? 0)
   const [L, A] = MAPAS[formato].map((f) => Math.round((R * f) / 5) * 5 + campo * 2)
   const escala = Math.sqrt(R / RAIO_DE_FABRICA)
   const serpente = jeito.serpente ?? 0.5
   // O castelo toma o meio do primeiro pedaço: a primeira rua dá a volta nele.
-  const castelo = jeito.castelo ?? COM_CASTELO.includes(formato) ? RAIO_DO_CASTELO * Math.min(1.7, Math.max(1, escala)) : 0
-  const c = { L, A, x: L / 2, y: A / 2, R, q, h, jeito, escala, serpente, castelo, meio: castelo ? castelo + 4 : 14, meia: mistura(3.5, 19, jeito.largRio ?? 0.4) * escala }
-  const plano = { L, A, base: 'terra', avenidas: [], vilas: [], ...PLANOS[formato](c), escala, raio: R, castelo }
+  const castelo = capital ? RAIO_DO_PALACIO : jeito.castelo ?? COM_CASTELO.includes(formato) ? RAIO_DO_CASTELO * Math.min(1.7, Math.max(1, escala)) : 0
+  const c = { L, A, x: L / 2, y: A / 2, R, q, h, jeito, escala, serpente, castelo, meio: castelo ? castelo + 4 : 14, quadra: capital ? QUADRA_DA_CAPITAL : 1, meia: mistura(3.5, 19, jeito.largRio ?? 0.4) * escala }
+  const plano = { L, A, base: 'terra', avenidas: [], vilas: [], ...PLANOS[formato](c), escala, raio: R, castelo, quadra: c.quadra }
   aguasDeMais(c, formato, plano)
   return plano
 }
@@ -478,7 +480,8 @@ export function planoDoFormato(formato, { R, q, h, jeito }) {
 function aguasDeMais(c, formato, plano) {
   const [meio] = plano.nucleos.filter((n) => n.praca)
   if (c.jeito.anel ?? (formato === 'circulos')) {
-    const r = Math.max(46, quantoCabe(plano, meio) * 0.52)
+    // Em volta do palácio ainda cabe uma rua de casas antes do canal.
+    const r = Math.max(46, c.quadra > 1 ? c.meio + 26 : 0, quantoCabe(plano, meio) * 0.52)
     plano.aguas.push(...canalEmAnel(c, ...meio.praca, r, meio.onda || (() => 1)))
     plano.canal = { x: meio.praca[0], y: meio.praca[1], r }
   }

@@ -7,7 +7,9 @@ import { AGUA_PADRAO, aguaEm, beiraEm, campoDoEstado } from '../agua.js'
 import { criarEstado, porBairro, porMuralha, porPraca, porRua } from '../cidade.js'
 import { amostrar, comprimento, curto, enxugar, sorte } from '../contas.js'
 import { porCais, porMarco } from '../gestosDaAgua.js'
+import { jeitoCompleto } from '../imperio/estilos.js'
 import { arredores } from './arredores.js'
+import { CHAO_DO_MONUMENTO, criarCapitalNoFormato } from './capitalNoFormato.js'
 import { RAIO_DO_CASTELO } from './castelo.js'
 import { amaciar, areaDaVolta, malhaDe, recortar, voltasDaMalha } from './contorno.js'
 import { SEMPRE_MURADOS } from './escolhasDoFormato.js'
@@ -25,6 +27,8 @@ const [RONDA, CASA_DO_MURO] = [11.5, 2.4]
 const LARGURA_DO_MURO = 3.2
 /** Casas por quadrado de chão seco dentro da cidade, medido nas prontas. */
 const CASAS_POR_CHAO = 0.0168
+/** Na capital as casas são maiores. O raio dela tem um mínimo: abaixo dele o palácio não cabe no meio. */
+const [CASAS_POR_CHAO_DA_CAPITAL, MENOR_CAPITAL] = [0.0135, 236]
 /** Quanto a volta de dentro fica para dentro da de fora, quando ele pede duas muralhas. */
 const SEGUNDA_VOLTA = 0.42
 const COM_SEGUNDA_VOLTA = ['centro', 'rio', 'circulos', 'peninsula']
@@ -36,26 +40,31 @@ const degrauDe = (jeito) => curto(4 + 17 * (jeito.alturaDegrau ?? 0.5))
 export const sorteioDe = (semente) => ({ q: (k) => sorte(semente, 63, k) - 0.5, h: (k) => sorte(semente, 64, k) })
 
 /** O plano com o raio em que cabem as casas pedidas: quanto dele é chão seco de bairro, medido numa grade. */
-export function planoParaCasas(formato, casas, semente, jeito) {
-  const contas = { ...sorteioDe(semente), jeito }
+export function planoParaCasas(formato, casas, semente, jeito, capital = null) {
+  const contas = { ...sorteioDe(semente), jeito, capital: Boolean(capital) }
   const cabem = (plano) => {
     const passo = Math.max(5, plano.L / 64)
     let n = 0
     for (let y = passo / 2; y < plano.A; y += passo) for (let x = passo / 2; x < plano.L; x += passo) if (plano.nucleos.some((v) => v.f(x, y) > 0) && secoNoPlano(plano, x, y) > 6) n += 1
-    return (n * passo * passo - (plano.castelo + 3) ** 2 * Math.PI) * CASAS_POR_CHAO
+    const livre = n * passo * passo - (plano.castelo + 3) ** 2 * Math.PI
+    return capital ? (livre - (jeito.monumentos ?? capital.monumentos) * CHAO_DO_MONUMENTO) * CASAS_POR_CHAO_DA_CAPITAL : livre * CASAS_POR_CHAO
   }
   // A área cresce com o quadrado do raio: em poucas voltas a conta assenta.
   let R = 11 * Math.sqrt(casas / 2)
   for (let k = 0; k < 4; k += 1) R *= Math.sqrt(casas / Math.max(20, cabem(planoDoFormato(formato, { R, ...contas }))))
-  return planoDoFormato(formato, { R, ...contas })
+  return planoDoFormato(formato, { R: capital ? Math.max(R, MENOR_CAPITAL) : R, ...contas })
 }
 
 /** Ergue a cidade; cada passo devolve `{ estado, parte }`, com `parte` de 0 a 1. */
-export function* construirFormato(tipo, formato, semente, casas, jeito) {
+export function* construirFormato(tipo, formato, semente, casas, guardado) {
+  const E = tipo === 'imperio' ? jeitoCompleto(guardado) : null
+  // As muralhas da capital de sempre são três, em volta do eixo dela; aqui quem conta são as do formato.
+  const jeito = E ? { ...guardado, muralhas: guardado.voltas ?? 1 } : guardado
   const { q, h } = sorteioDe(semente)
-  const plano = planoParaCasas(formato, casas, semente, jeito)
+  const plano = planoParaCasas(formato, casas, semente, jeito, E)
+  const capital = E && criarCapitalNoFormato({ E, plano, jeito, h, q, semente })
   const { L, A, nucleos } = plano
-  let e = { ...criarEstado(L, A, semente), ...(tipo === 'murada' ? null : { tipo }), jeito }
+  let e = { ...criarEstado(L, A, semente), ...(tipo === 'murada' ? null : { tipo }), jeito: guardado, ...(capital ? { monumentos: [{ id: 1, ...capital.palacio }], aquedutos: [], proximo: 2 } : null) }
   const novo = () => {
     e = { ...e, proximo: e.proximo + 1 }
     return e.proximo - 1
@@ -92,7 +101,8 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
   const longeDosOutros = (x, y, r) => pracas.every(([px, py, pr]) => comprimento(px - x, py - y) > pr + r + 16)
   const cabePraca = (n, x, y, r) => n.f(x, y) > r + (n.divisa ? 8 : RONDA + 6) && seco(x, y) > r + 20 && longeDosOutros(x, y, r)
   const largos = nucleos.flatMap((n) => n.traca.largos)
-  if (plano.castelo) {
+  if (capital) pracas.push([...nucleos[0].praca, plano.castelo])
+  else if (plano.castelo) {
     const [x, y] = nucleos[0].praca
     const r = porMarco(e, 'castelo', x, y)
     const rumo = plano.rumoDoCastelo ?? Math.floor(h(610) * 8) * (VOLTA / 8)
@@ -111,7 +121,8 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
   }
   const quantas = jeito.pracas ?? Math.max(2, Math.round(casas / 420))
   for (const [k, onde] of espalhar(largos, quantas, (x, y) => nucleos.some((n) => cabePraca(n, x, y, 9)), pracas).entries()) largo(...onde, 7.5 + h(640 + k) * 2.5, 700 + k * 20)
-  const foraDasPracas = (x, y) => pracas.reduce((m, [px, py, r]) => Math.min(m, comprimento(px - x, py - y) - r * 0.9), 999)
+  const redondas = capital ? pracas.slice(1) : pracas
+  const foraDasPracas = (x, y) => redondas.reduce((m, [px, py, r]) => Math.min(m, comprimento(px - x, py - y) - r * 0.9), capital ? capital.foraDele(x, y) : 999)
 
   // ------------------------------------------------ as ruas
   const vias = criarVias(() => e, (rua, linha) => gesto(porRua(e, linha, rua)))
@@ -125,11 +136,16 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
     n.ronda = daRonda(n)
     for (const v of voltasDe(n.ronda, 500)) vias.por([...v, v[0]], { ...RUA, largura: n.murado ? 2.5 : 3 }, { inteira: true })
   }
-  if (plano.castelo) {
+  const noMapa = (x, y) => Math.min(x + 3, y + 3, L + 3 - x, A + 3 - y)
+  if (capital) {
+    vias.por(capital.volta, { ...RUA, chao: 'lajotas' }, { inteira: true })
+    const { p, rua } = capital.avenida(L + A)
+    // Com o mar em volta ela acaba na muralha; com o abismo na frente, quem segue é a ponte dele.
+    vias.por(p, rua, { corte: (x, y) => Math.min(noMapa(x, y), foraDasPracas(x, y), plano.base === 'agua' || plano.rumoDoCastelo !== undefined ? dentro(x, y) - RONDA : 99), nasAguas: true, ponte: 'pedra' })
+  } else if (plano.castelo) {
     const [x, y, r] = pracas[0]
     vias.por(Array.from({ length: 33 }, (_, k) => [x + Math.cos((k / 32) * VOLTA) * (r + 2.6), y + Math.sin((k / 32) * VOLTA) * (r + 2.6)]), { ...RUA, chao: 'lajotas' }, { inteira: true })
   }
-  const noMapa = (x, y) => Math.min(x + 3, y + 3, L + 3 - x, A + 3 - y)
   for (const a of plano.avenidas) vias.por(a.p, { ...AVENIDA, largura: a.largura || AVENIDA.largura }, { corte: (x, y) => Math.min(foraDasPracas(x, y), noMapa(x, y)), nasAguas: true, ponte: a.ponte })
   for (const n of nucleos) {
     /** Fora do pedaço dela, a avenida que vira estrada não entra na cidade do vizinho. */
@@ -142,7 +158,10 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
       vias.por(p, rua, n.margem ? { corte: (x, y) => Math.min(corte(x, y), seco(x, y) - (n.f(x, y) > -8 ? folga('muro', x, y) + (n.murado ? RONDA : 0) : 1)) } : { corte, nasAguas: true })
     }
   }
-  const manchas = manchasDaCidade(nucleos, { jeito, h, q, R: plano.raio, serve: (x, y) => seco(x, y) > 8 })
+  const manchas = manchasDaCidade(nucleos, { jeito, h, q, R: plano.raio, serve: (x, y) => seco(x, y) > 8, quadra: plano.quadra })
+  if (capital) capital.classes(manchas, seco)
+  // Onde fica cada bairro e a cor dele: é por aqui que o quadro do cartão os mostra.
+  e = { ...e, manchas: manchas.map((m) => [curto(m.onde[0]), curto(m.onde[1]), m.paleta]) }
   const proprias = manchas.filter((m) => m.ruas)
   /** O chão que ficou com o traçado do formato: o que nenhum bairro de traçado próprio tomou. */
   const doFormato = (x, y) => proprias.reduce((m, v) => Math.min(m, -v.regiao(x, y)), 999)
@@ -150,7 +169,7 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
   const pedacos = nucleos.flatMap((n) => [{ n, traca: n.traca, meu: doFormato }, ...proprias.map((m) => ({ n, traca: m.ruas, meu: m.regiao, beira: true }))])
   for (const { n, meu, beira } of pedacos) if (beira) for (const v of voltasDe((x, y) => Math.min(meu(x, y), n.ronda(x, y)), 700)) vias.por([...v, v[0]], RUA, {})
   for (const { n, traca, meu, beira } of pedacos) for (const { avenida, sai: _sai, p, ...rua } of traca.ruas) if (!avenida || beira) vias.por(p, beira && avenida ? RUA : rua, { corte: (x, y) => Math.min(foraDasPracas(x, y), n.ronda(x, y), meu(x, y)) })
-  const deFora = arredores({ plano, jeito, q, h, dentro, seco, vias, ruas: () => e.ruas })
+  const deFora = arredores({ plano, jeito, q, h, dentro, seco, vias, ruas: () => e.ruas }).map((v) => (capital ? { ...v, cara: capital.deFora(v.cara) } : v))
   ligarOQueSobrou()
   // Antes das casas: a ponte com casas em cima ocupa a cabeceira dela.
   e = vestirPontes(e, jeito.ponte, h)
@@ -171,6 +190,7 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
     }
   }
   for (const linha of comMuro ? plano.divisas || [] : []) if (linha.every(([x, y]) => seco(x, y) > 6)) gesto(porMuralha(e, linha, { largura: LARGURA_DO_MURO * 0.8, cadaTorre: 60, quina: 38 }))
+  if (capital) e = capital.monumentos(e, { dentro, seco, naBorda: (x, y) => Math.min(x, y, L - x, A - y) })
   yield { estado: e, parte: 0.06 }
 
   // ------------------------------------------------ os bairros
@@ -179,8 +199,8 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
     const chao = (x, y) => Math.min((n.muro || n.f)(x, y) + (n.murado ? -CASA_DO_MURO : 8), n.divisa ? n.divisa(x, y) + 8 : Infinity, seco(x, y) - folga('casa', x, y), meu(x, y))
     for (const cela of traca.celas) for (const p of recortar(cela, chao)) if (areaDaVolta(p) > 240) lotes.push({ p, cara: caraDoLote(p, n) })
   }
-  for (const [k, { p, cara: { paleta, ...escolhas } }] of [...lotes, ...deFora].entries()) {
-    const r = porBairro(e, enxugar(p, 0.5), { semente: semente + k, paleta, escolhas })
+  for (const [k, { p, cara: { paleta, classe, ...escolhas } }] of [...lotes, ...deFora].entries()) {
+    const r = porBairro(e, enxugar(p, 0.5), { semente: semente + k, paleta, classe, escolhas })
     // O bairro sem rua nenhuma abre uma só dele; se ela não chega às outras, ninguém chegaria naquelas casas.
     if (r.estado.ruas.every((rua) => rua.bairro !== r.id || !rua.fixa || vias.encosta(rua))) gesto(r)
     yield { estado: e, parte: 0.06 + (0.93 * (k + 1)) / (lotes.length + deFora.length) }
@@ -188,7 +208,9 @@ export function* construirFormato(tipo, formato, semente, casas, jeito) {
   yield { estado: podar(e), parte: 1 }
 
   function caraDoLote(p, n) {
-    const { paleta, aperto, torto, tamanho, pedida } = manchaDoLote(manchas, p)
+    const mancha = manchaDoLote(manchas, p)
+    if (capital) return capital.lote(mancha, manchas.indexOf(mancha))
+    const { paleta, aperto, torto, tamanho, pedida } = mancha
     return n.velho && !pedida ? { paleta, aperto: 1, torto, tamanho: 0.12 } : { paleta, aperto, torto, tamanho }
   }
 

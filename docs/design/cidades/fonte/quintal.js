@@ -14,6 +14,8 @@ import { arvoreDoSul, vidaBranca } from './branca/vidaBranca.js'
 import { terrasDoEstado } from './ilhas/terras.js'
 import { marcarOImperio } from './imperio/obstaculos.js'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio.js'
+import { campoDe, plantaDoCampo, vontadeDeMata } from './terreno/campos.js'
+import { terrenoDe } from './terreno/escolhasDoTerreno.js'
 import { plantaDoTerreno, vidaDoTerreno } from './terreno/vidaDoTerreno.js'
 
 const VOLTA = Math.PI * 2
@@ -49,6 +51,9 @@ function molhadosDe(campo, M) {
 const [PRACA_COM_TORRE, LONGE_DA_TORRE] = [6.7, 4.2]
 
 /** `enfeites`: tudo com `tipo`, `x` e `y`; é a mesma lista para o mestre e, recortada pelo que ela viu, para a jogadora. */
+/** Onde não se planta: a roça nem nasce. */
+const SEM_ROCA = ['neve', 'pantano']
+
 export function quintais(estado) {
   const M = novaMalha([0, 0, estado.largura, estado.altura])
   const marca = (codigo) => (q) => { M.m[q] = codigo }
@@ -61,9 +66,10 @@ export function quintais(estado) {
   for (const c of casasDoChao(estado)) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
   if (estado.monumentos) marcarOImperio(estado, M)
   const enfeites = []
-  const { terreno } = estado
+  const terreno = terrenoDe(estado)
+  const doCampo = campoDe(estado)
   const por = (nome, x, y, giro = 0, tam = 1, daRua = false) => {
-    const outra = terreno && plantaDoTerreno(estado, nome, x, y, tam, daRua)
+    const outra = terreno ? plantaDoTerreno(estado, nome, x, y, tam, daRua) : doCampo && plantaDoCampo(doCampo, nome, x, y, tam)
     if (outra) [nome, tam] = outra
     enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
   }
@@ -84,28 +90,28 @@ export function quintais(estado) {
   }
   const reservar = (P) => varrerContorno(M, P, marca(RESERVADO))
   const reservarCirculo = (x, y, r) => reservar(Array.from({ length: 10 }, (_, k) => [x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r]))
-  const copa = (x, y, raio, h) => {
+  const copa = (x, y, raio, h, aperto = 0.75) => {
     if (estado.relevo) {
       if (estado.relevo.feitio === 'montanha' || raio < 1.2) por(`pinheiro${Math.floor(h * 4)}`, x, y, 0, Math.min(1.2, (raio * 2) / 3.2))
       else por(COPAS[Math.floor(h * 4)], x, y, 0, Math.min(1.15, (raio * 2) / 3.1))
-      reservarCirculo(x, y, raio * 0.75)
+      reservarCirculo(x, y, raio * aperto)
       return
     }
     const doSul = estilo && arvoreDoSul(estilo, x, y, raio)
     if (doSul) {
       por(doSul.peca, x, y, 0, doSul.tam)
-      reservarCirculo(x, y, raio * 0.75)
+      reservarCirculo(x, y, raio * aperto)
       return
     }
     const daTerra = estado.monumentos && arvoreDoImperio(estado, x, y, raio, h)
     if (daTerra) {
       por(daTerra.peca, x, y, 0, daTerra.tam)
-      reservarCirculo(x, y, raio * 0.75)
+      reservarCirculo(x, y, raio * aperto)
       return
     }
     const nome = raio > 1.9 ? COPAS_GRANDES[Math.floor(h * 3)] : COPAS[Math.floor(h * 4)]
     por(nome, x, y, 0, Math.min(1.15, (raio * 2) / DIAMETRO[nome]))
-    reservarCirculo(x, y, raio * 0.75)
+    reservarCirculo(x, y, raio * aperto)
   }
 
   const estilo = estiloDe(estado)
@@ -122,7 +128,7 @@ export function quintais(estado) {
   if (estado.relevo) vidaDoAlto(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, reservar, reservarCirculo })
   else {
     if (estado.monumentos) vidaDoImperio(estado, (nome, x, y, giro, tam) => por(nome, x, y, giro, tam, true))
-    if (!terreno) lavouras()
+    if (!terreno && !SEM_ROCA.includes(doCampo?.qual)) lavouras()
     arvores()
   }
   return enfeites
@@ -401,16 +407,18 @@ export function quintais(estado) {
           let doMuro = Infinity
           for (const linha of muros) doMuro = Math.min(doMuro, pontoMaisPerto(linha, x, y).d)
           const capao = sorte(94, Math.floor(x / 13), Math.floor(y / 13), estado.semente)
-          vontade = doMuro > 3 && doMuro < 8 ? 0.6 : capao > 0.72 ? 0.5 : 0.045
+          vontade = doMuro > 3 && doMuro < 8 ? 0.6 : doCampo ? vontadeDeMata(doCampo, x, y, estado.semente, MAIOR_VONTADE) : capao > 0.72 ? 0.5 : 0.045
         }
         const daIlha = terras && deMata.get(terras.quem(x, y))
         vontade = daIlha === 'mata' ? MAIOR_VONTADE : daIlha === 'nada' ? 0 : Math.min(MAIOR_VONTADE, vontade * (mata / MEIO))
         if (h > vontade) continue
         const t = h / vontade
-        const raio = mistura(1, 2.5, t * t)
+        // Na mata fechada uma copa entra na outra e não sobra chão; no resto cada árvore tem o lugar dela.
+        const fechada = onde === FORA && doCampo?.qual === 'mata'
+        const raio = fechada ? mistura(1.7, 2.6, t) : mistura(1, 2.5, t * t)
         if (torres.some((v) => comprimento(v.x - x, v.y - y) < v.raio + raio + 0.4)) continue
         const cabe = [raio, 1.5, 1].find((r) => r <= raio && cabeCirculo(x, y, r))
-        if (cabe) copa(x, y, cabe, sorte(95, i, j))
+        if (cabe) copa(x, y, cabe, sorte(95, i, j), fechada ? 0.42 : 0.75)
         else if (cabeCirculo(x, y, 0.55)) {
           const nome = MOITAS[Math.floor(sorte(96, i, j) * MOITAS.length)]
           por(nome, x, y, 0, mistura(0.65, 1, sorte(97, i, j)))

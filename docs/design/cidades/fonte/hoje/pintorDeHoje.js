@@ -57,7 +57,7 @@ const dentroDe = (c, u, v) => {
   return Math.min(c.w / 2 - Math.abs(u), c.d / 2 - Math.abs(v))
 }
 
-export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno }) {
+export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo }) {
   const alt = new Float32Array(S * S)
   const sombra = new Float32Array(S * S)
   const contato = new Float32Array(S * S)
@@ -143,6 +143,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       doTerreno.pintarChao(T, () => 0)
     }
     chao.pintarBase(T, cena.chao, cena.terreno ? regadoEm(T) : null)
+    if (cena.campo) doCampo.pintarChao(T, () => 0)
     chao.pintarAguas(T, pega('aguas'), ruas)
     chao.pintarTrilhas(T, pega('trilhas'))
     const lotes = pega('lotes').filter((d) => tocam(comSombra(d.caixa), T.caixa)).map(partesDe)
@@ -183,6 +184,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     for (const [, pintar] of altos) pintar()
 
     if (cena.terreno) doTerreno.porCima(T)
+    if (cena.campo) doCampo.porCima(T)
     sombrear(T, corpos, lajes, trechos, arvores)
     acender(T, corpos, postes)
     return entregar(T)

@@ -24,12 +24,12 @@ const passos = (n, f) => Array.from({ length: n + 1 }, (_, k) => f(k / n))
 
 /**
  * Em roda: anéis em volta de um meio, avenidas em raio e travessas que se multiplicam para fora, onde o quarteirão
- * alargaria demais. `angulos`: por onde as avenidas saem; `sai(k)`: a que segue estrada afora; `desde`: onde o chão dos
+ * alargaria demais; `quadra` estica tudo isso (a capital tem monumentos para pôr entre as ruas). `angulos`: por onde as avenidas saem; `sai(k)`: a que segue estrada afora; `desde`: onde o chão dos
  * bairros começa, quando é antes do primeiro anel.
  */
-export function emRoda({ x, y, de = 0, ate, q, onda = () => 1, angulos, passo = ENTRE_RUAS, alcance = ate, sai = () => false, desde = de }) {
+export function emRoda({ x, y, de = 0, ate, q, onda = () => 1, angulos, passo = ENTRE_RUAS, alcance = ate, sai = () => false, desde = de, quadra = 1 }) {
   const em = (a, r) => [x + Math.cos(a) * r * onda(a), y + Math.sin(a) * r * onda(a)]
-  const quantos = Math.max(1, Math.round((ate - de) / passo))
+  const quantos = Math.max(1, Math.round((ate - de) / (passo * quadra)))
   const aneis = Array.from({ length: quantos + 1 }, (_, k) => mistura(de, ate, k / quantos))
   const ruas = []
   const celas = []
@@ -49,7 +49,7 @@ export function emRoda({ x, y, de = 0, ate, q, onda = () => 1, angulos, passo = 
     const [r0, r1] = [aneis[k], aneis[k + 1]]
     for (let s = 0; s < n; s += 1) {
       const [a0, a1] = fatia(s)
-      const partes = Math.max(1, Math.round(((a1 - a0) * (r0 + r1)) / 2 / ENTRE_TRAVESSAS))
+      const partes = Math.max(1, Math.round(((a1 - a0) * (r0 + r1)) / 2 / (ENTRE_TRAVESSAS * quadra)))
       for (let i = 1; i < partes; i += 1) {
         const a = mistura(a0, a1, (i + q(340 + k * 17 + s * 5 + i) * 0.34) / partes)
         ruas.push({ p: [em(a, r0), em(a + q(341 + k * 11 + s * 3 + i) * 0.03, (r0 + r1) / 2), em(a, r1)], ...TRAVESSA })
@@ -73,7 +73,7 @@ export function emRoda({ x, y, de = 0, ate, q, onda = () => 1, angulos, passo = 
       celas.push([...arco(a0, a1, r1), ...(r0 > 2 ? arco(a0, a1, r0).reverse() : [[x, y]])])
     }
   }
-  return { ruas, celas, largos }
+  return { ruas, celas, largos, rumo: angulos[0] }
 }
 
 /** As linhas de um quadriculado qualquer: `em(u, v)` diz onde cada ponto dele cai no mapa. */
@@ -110,7 +110,7 @@ function vaos(alcance, vao, q, k0) {
 }
 
 /** Em grade, ou torto: a mesma grade com as linhas entortadas por ondas compridas. */
-export function emGrade({ x, y, alcance, q, giro = q(370) * 1.2, torto = 0, sai = () => false, longe = 0 }) {
+export function emGrade({ x, y, alcance, q, giro = q(370) * 1.2, torto = 0, sai = () => false, longe = 0, quadra = 1 }) {
   const [co, si] = [Math.cos(giro), Math.sin(giro)]
   const [fa, fb] = [q(371) * VOLTA, q(372) * VOLTA]
   const em = (u, v) => {
@@ -118,7 +118,7 @@ export function emGrade({ x, y, alcance, q, giro = q(370) * 1.2, torto = 0, sai 
     const b = v + torto * (Math.sin(u / 52 + fb) * 12 + Math.sin(u / 23 + fa) * 3)
     return [x + a * co - b * si, y + a * si + b * co]
   }
-  const [us, vs] = [vaos(alcance, ENTRE_TRAVESSAS, q, 380), vaos(alcance, ENTRE_RUAS, q, 420)]
+  const [us, vs] = [vaos(alcance, ENTRE_TRAVESSAS * quadra, q, 380), vaos(alcance, ENTRE_RUAS * quadra, q, 420)]
   const meio = (lista) => lista.reduce((m, v, k) => (Math.abs(v) < Math.abs(lista[m]) ? k : m), 0)
   const [mu, mv] = [meio(us), meio(vs)]
   return quadricular({ em, us, vs, avenida: (qual, k) => (qual === 'u' ? (k - mu) % 4 === 0 : (k - mv) % 5 === 0), sai, alcance: longe, amostra: torto ? 9 : 30 })
@@ -128,7 +128,7 @@ export function emGrade({ x, y, alcance, q, giro = q(370) * 1.2, torto = 0, sai 
  * Acompanhando o rio: umas ruas correm com a margem, as outras a atravessam. `eixo(u)`: quanto o rio se afasta da reta dele a
  * `u` quadrados do meio; a curva se desfaz longe da água.
  */
-export function aoLongoDoRio({ x, y, rumo, eixo, meiaU, meiaV, q, pontes, sai, longe }) {
+export function aoLongoDoRio({ x, y, rumo, eixo, meiaU, meiaV, q, pontes, sai, longe, quadra = 1 }) {
   const [co, si] = [Math.cos(rumo), Math.sin(rumo)]
   const [fa, fb] = [q(373) * VOLTA, q(374) * VOLTA]
   const em = (u, v) => {
@@ -142,13 +142,13 @@ export function aoLongoDoRio({ x, y, rumo, eixo, meiaU, meiaV, q, pontes, sai, l
   const cercas = [-meiaU, ...dasPontes, meiaU]
   cercas.forEach((u, k) => {
     if (k) {
-      const n = Math.max(1, Math.round((u - cercas[k - 1]) / ENTRE_TRAVESSAS))
+      const n = Math.max(1, Math.round((u - cercas[k - 1]) / (ENTRE_TRAVESSAS * quadra)))
       for (let i = 1; i < n; i += 1) us.push(mistura(cercas[k - 1], u, (i + q(470 + k * 7 + i) * 0.36) / n))
     }
     if (k && k + 1 < cercas.length) ehPonte.add(us.length)
     us.push(u)
   })
-  const vs = vaos(meiaV, ENTRE_RUAS, q, 490)
+  const vs = vaos(meiaV, ENTRE_RUAS * quadra, q, 490)
   return { ...quadricular({ em, us, vs, avenida: (qual, k) => qual === 'u' && ehPonte.has(k), sai: (qual, k) => sai([...ehPonte].indexOf(k)), alcance: longe }), em }
 }
 

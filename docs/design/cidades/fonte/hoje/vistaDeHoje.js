@@ -6,6 +6,7 @@
  * bairro, lote, semente, número, andar, contorno, total nem rota, e a construção que o mestre abriu sai igual à fechada.
  */
 import { comprimento, curto, varrerContorno, varrerLinha } from '../contas.js'
+import { terrenoDe } from '../terreno/escolhasDoTerreno.js'
 import { cenaDeHoje } from './cenaDeHoje.js'
 import { partesDaCasa } from './lotes.js'
 import { noTransito, rotasNaJanela, transitoDoEstado } from './transito.js'
@@ -141,7 +142,7 @@ export function vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve }) {
     vao[e.campo].push(e)
   }
   // Em ordem de lugar e forma, a lista não conta quem o mestre fez primeiro.
-  for (const k of CAMPOS) if (k !== 'enfeites' || estado.terreno) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
+  for (const k of CAMPOS) if (k !== 'enfeites' || terrenoDe(estado)) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
   return { pacote, memoria: lembra }
 }
 
@@ -190,8 +191,8 @@ export function cenaDelaHoje(pacote, largura, altura) {
   for (const p of pacote.pecas) monte(p.x, p.y).pecas.push(p)
   for (const a of pacote.copas) monte(a.x, a.y).arvores.push(a)
   for (const c of pacote.cercas) monte(...c.p[0]).cercas.push(c)
-  const { ruas, aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, muros, enfeites, terreno } = pacote
-  return { ...(terreno ? { terreno, enfeites } : null), tema: pacote.hoje, largura, altura, telhados: [], chao: { L, A, m, visto }, ruas, fios: fiosDasRuas(ruas), aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, lajes: [], muros, partes: [...montes.values()], lotes: [] }
+  const { ruas, aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, muros, enfeites, terreno, campo } = pacote
+  return { ...(terreno ? { terreno, enfeites } : null), ...(campo ? { campo } : null), tema: pacote.hoje, largura, altura, telhados: [], chao: { L, A, m, visto }, ruas, fios: fiosDasRuas(ruas), aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, lajes: [], muros, partes: [...montes.values()], lotes: [] }
 }
 
 /** Os pedaços que se emendam numa rua só: sem isso, cada emenda ganharia uma esquina redonda. */

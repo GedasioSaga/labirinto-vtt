@@ -13,7 +13,8 @@ import { cidadeSubterranea, subterraneaVazia } from './altas/cidadeSubterranea.j
 import { montanhosaGrande, subterraneaGrande } from './altas/cidadesAltasGrandes.js'
 import { capitalGrande, capitalPronta, capitalVazia } from './imperio/capital.js'
 import { construirFormato } from './formatos/construir.js'
-import { casasDaPronta, formatoDe, usaFormato } from './formatos/escolhasDoFormato.js'
+import { casasDaPronta } from './formatos/escolhasDoFormato.js'
+import { formatoDe, usaFormato } from './formatos/qualFormato.js'
 import { cidadeModerna, modernaGrande, modernaVazia } from './hoje/cidadeModerna.js'
 import { cidadeScifi, scifiGrande, scifiVazia } from './hoje/cidadeScifi.js'
 
@@ -21,7 +22,7 @@ import { cidadeScifi, scifiGrande, scifiVazia } from './hoje/cidadeScifi.js'
 const comFormato = (tipo, antigo) => (semente, jeito) => {
   if (!usaFormato(jeito)) return antigo(semente, jeito)
   let pronta = null
-  for (const { estado } of construirFormato(tipo, formatoDe(jeito), semente, casasDaPronta(jeito), jeito)) pronta = estado
+  for (const { estado } of construirFormato(tipo, formatoDe(jeito), semente, casasDaPronta(jeito, tipo), jeito)) pronta = estado
   return pronta
 }
 const cheiaComFormato = (tipo, antigo) => (semente, casas, jeito) => (usaFormato(jeito) ? construirFormato(tipo, formatoDe(jeito), semente, casas, jeito) : antigo(semente, casas, jeito))
@@ -37,7 +38,7 @@ export const TIPOS = [
   { id: 'costeira', nome: 'Costeira', temAgua: true, teto: 10000, pronta: cidadeCosteira, vazia: costeiraVazia, grande: costeiraGrande },
   { id: 'arquipelago', nome: 'Arquipélago', temAgua: true, teto: 10000, pronta: arquipelago, vazia: arquipelagoVazio, grande: arquipelagoGrande },
   // O canal é escolha: sem ele não há água, mas a hora do dia e a luz continuam.
-  { id: 'imperio', nome: 'Império', temAgua: true, teto: 10000, pronta: capitalPronta, vazia: capitalVazia, grande: capitalGrande },
+  { id: 'imperio', nome: 'Império', temAgua: true, teto: 10000, pronta: comFormato('imperio', capitalPronta), vazia: capitalVazia, grande: cheiaComFormato('imperio', capitalGrande) },
   { id: 'moderna', nome: 'Moderna', deHoje: true, teto: 10000, pronta: cidadeModerna, vazia: modernaVazia, grande: modernaGrande },
   { id: 'scifi', nome: 'Sci-fi', deHoje: true, teto: 10000, pronta: cidadeScifi, vazia: scifiVazia, grande: scifiGrande },
   { id: 'montanhosa', nome: 'Montanhosa', noAlto: true, teto: 10000, pronta: (semente) => cidadeMontanhosa(semente), vazia: montanhosaVazia, grande: (semente, casas) => montanhosaGrande(semente, casas) },

@@ -5,8 +5,8 @@
  */
 import { entre } from '../contas.js'
 import { partesDaRua } from '../ruas.js'
-import { BAIRROS_DE_FABRICA, MAIS_BAIRROS, caraEmTexto, lerCara } from './manchas.js'
-import { COM_CASTELO } from './planos.js'
+import { BAIRROS_DE_FABRICA, caraEmTexto, lerCara } from './manchas.js'
+import { COM_CASTELO, MAIS_BAIRROS, formatoDe, usaFormato } from './qualFormato.js'
 
 export const FORMATOS = [
   ['centro', 'Um centro'], ['rio', 'Rio no meio'], ['volta', 'Na volta do rio'], ['circulos', 'Círculos'],
@@ -15,17 +15,15 @@ export const FORMATOS = [
 /** Onde cada formato cabe. */
 export const FORMATOS_DO_TIPO = {
   murada: FORMATOS.map(([id]) => id),
+  // Na ilha-fortaleza e nos pedaços entre canais o palácio não acha chão para ele.
+  imperio: ['centro', 'rio', 'volta', 'circulos', 'degraus', 'peninsula'],
 }
-
-export const formatoDe = (jeito) => jeito?.formato || 'centro'
-const NOVAS = ['formato', 'castelo', 'rios', 'anel', 'lago', 'bairros', 'caras', 'parque', 'pracas', 'favela', 'aldeias', ...Array.from({ length: MAIS_BAIRROS }, (_, k) => `b${k + 1}`)]
-/** Ele pediu algo que só o gerador novo faz? */
-export const usaFormato = (jeito) => Boolean(jeito) && NOVAS.some((k) => jeito[k] !== undefined && jeito[k] !== false && !(k === 'formato' && jeito[k] === 'centro') && !(jeito[k] === 0 && k !== 'pracas'))
 
 const RIOS = { centro: [0, 3], rio: [1, 3], circulos: [1, 2], peninsula: [0, 2] }
 const comFormato = (...quais) => ({ vale: ({ jeito }) => quais.includes(formatoDe(jeito)) })
 const temRio = ({ jeito }) => ['volta', 'fortaleza'].includes(formatoDe(jeito)) || (RIOS[formatoDe(jeito)] ? (jeito?.rios ?? RIOS[formatoDe(jeito)][0]) > 0 : false)
-const temAgua = (estado) => Boolean(estado.agua)
+/** A água que ele mesmo pintou numa cidade de sempre não obedece a estes controles. */
+const temAgua = (estado) => Boolean(estado.agua) && usaFormato(estado.jeito)
 const numero = (v) => v.toLocaleString('pt-BR')
 const ouNenhum = (nenhum) => (v) => (v ? numero(v) : nenhum)
 
@@ -78,14 +76,22 @@ const EM_VOLTA = [
   medida('favela', 'Favela fora dos muros', [0, 5, 1], 0, { aVista: true, dizer: ouNenhum('Nenhuma') }),
 ]
 const noBloco = (bloco, itens) => itens.map((i) => ({ ...i, bloco }))
-export const ITENS_DO_FORMATO = [...noBloco('formato', DO_FORMATO), ...noBloco('agua', DA_AGUA), ...noBloco('bairros', DOS_BAIRROS), ...noBloco('volta', EM_VOLTA)]
+const ITENS = [...noBloco('formato', DO_FORMATO), ...noBloco('agua', DA_AGUA), ...noBloco('bairros', DOS_BAIRROS), ...noBloco('volta', EM_VOLTA)]
+/** Na capital o palácio já é o castelo. */
+const SEM = { imperio: ['castelo'] }
+/** Os itens deste tipo: só os formatos que cabem nele. */
+export const itensDoFormato = (tipo) => ITENS.filter((i) => !(SEM[tipo] || []).includes(i.id)).map((i) => (i.id === 'formato' ? { ...i, itens: FORMATOS.filter(([id]) => FORMATOS_DO_TIPO[tipo].includes(id)) } : i))
 
 /** As escolhas do gerador antigo que só dizem algo num centro só. */
 export const soNumCentro = ({ jeito }) => formatoDe(jeito) === 'centro'
+/** As que só o gerador antigo obedece. */
+export const soNaDeSempre = ({ jeito }) => !usaFormato(jeito)
 /** Nestes dois a muralha é o próprio formato. */
 export const SEMPRE_MURADOS = ['degraus', 'fortaleza']
 export const escolheAMuralha = ({ jeito }) => !SEMPRE_MURADOS.includes(formatoDe(jeito))
 
 /** Quantas casas a cidade pronta de cada formato tem: os degraus pedem mais chão que os outros. */
 const CASAS_DA_PRONTA = { centro: 700, rio: 1200, volta: 1200, circulos: 1250, degraus: 1500, fortaleza: 1250, peninsula: 1150, separados: 1150 }
-export const casasDaPronta = (jeito) => Math.round(CASAS_DA_PRONTA[formatoDe(jeito)] * ((jeito.tamanho ?? 100) / 100) ** 2)
+/** A capital já nasce grande: metade do que ela tem é palácio, avenida e monumento. */
+const CASAS_DA_CAPITAL = 1700
+export const casasDaPronta = (jeito, tipo) => Math.round((tipo === 'imperio' ? CASAS_DA_CAPITAL : CASAS_DA_PRONTA[formatoDe(jeito)]) * ((jeito.tamanho ?? 100) / 100) ** 2)
