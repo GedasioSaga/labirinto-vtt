@@ -158,7 +158,7 @@ export function casaNoPonto(estado, x, y) {
 
 /** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */
 export const casasDoChao = (estado) => (estado.agua ? [...estado.casas, ...casasDasPontes(estado)] : estado.casas)
-export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 7 }
+export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 7, castelo: 18 }
 /** O chão que o marco toma; o moinho pode ter outro tamanho. */
 export const raioDoMarco = (m) => TAMANHO_DO_MARCO[m.tipo] * (m.tam || 1)
 
@@ -456,6 +456,7 @@ function encher(estado, bairro, zona = null, armazem = 0) {
   // A segunda fila sorteia pela malha do bairro inteiro: sem becos, nada de recorte.
   const T = terrenoDoBairro(estado, bairro, estado.casas, zona && becos ? zona.caixa : null)
   const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
+  const portaNaRua = estado.monumentos || estado.jeito?.formato
   const novas = []
   let n = estado.proximo
   const por = (x, y, giro, modelo, marcas = 0) => {
@@ -558,8 +559,8 @@ function encher(estado, bairro, zona = null, armazem = 0) {
         const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
         const y = curto((A[1] + Z[1]) / 2 + Math.cos(a) * lado * f)
         if (zona && !zona.aceita(x, y)) continue
-        // Num beco que dobra a casa larga corta a quina, e a porta fica longe dele: na capital ela não serve.
-        if (cabe(T, x, y, giro, w, d) && (!estado.monumentos || distanciaNosTrechos([x - (Math.sin(giro) * d) / 2, y + (Math.cos(giro) * d) / 2], T.segs) <= 1)) {
+        // Num beco que dobra a casa larga corta a quina, e a porta fica longe dele: ali ela não serve.
+        if (cabe(T, x, y, giro, w, d) && (!portaNaRua || distanciaNosTrechos([x - (Math.sin(giro) * d) / 2, y + (Math.cos(giro) * d) / 2], T.segs) <= 1)) {
           por(x, y, giro, m)
           return w
         }

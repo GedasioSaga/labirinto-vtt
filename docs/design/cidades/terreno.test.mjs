@@ -10,14 +10,14 @@ import { prontaDoTipo } from './fonte/escolhas/gestosDaCidade.js'
 import { lerReceita, prontaDaReceita, receitaEmTexto } from './fonte/escolhas/receita.js'
 import { criarMesa } from './fonte/mesa.js'
 import { criarPainel } from './fonte/painel.js'
-import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, TERRENOS } from './fonte/terreno/escolhasDoTerreno.js'
+import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, terrenosDoTipo } from './fonte/terreno/escolhasDoTerreno.js'
 import { tempestadeDaCena } from './fonte/terreno/tempestadeDaCena.js'
 import { TIPOS, tipoPeloId } from './fonte/tipos.js'
 import { lugarLivre, ondeElaNasce, semMemoria, vistaDaJogadora } from './fonte/vista.js'
 import { conferirTerrenos } from './sementesDoTerreno.mjs'
 
 const SEMENTES = Array.from({ length: Number(process.env.SEMENTES) || 100 }, (_, k) => k + 1)
-const AREIAS = TERRENOS.map(([id]) => id).filter((id) => id !== 'grama')
+const AREIAS = ['deserto', 'ferro']
 const COM_AREIA = TIPOS.filter((t) => !SEM_TERRENO.includes(t.id))
 const mudar = (estado, terreno) => fazerGesto(estado, 'mudar', ['cidade', 0, { terreno }]).estado
 const texto = (v) => JSON.stringify(v)
@@ -44,7 +44,7 @@ test('o terreno não mexe em casa nem em rua, cada escolha muda alguma coisa, a 
       assert.equal(mudar(base, { qual: 'deserto' }), base, `${tipo.id} ganhou terreno`)
       continue
     }
-    for (const qual of AREIAS) {
+    for (const [qual] of terrenosDoTipo(tipo.id).slice(1)) {
       const areia = mudar(base, { qual })
       for (const k of Object.keys(base)) assert.equal(areia[k], base[k], `${tipo.id} em ${qual}: mexeu em ${k}`)
       assert.equal(texto(ordenar(prontaDaReceita(lerReceita(receitaEmTexto(areia), tipo.id)))), texto(ordenar(areia)), `${tipo.id} em ${qual}: a receita`)

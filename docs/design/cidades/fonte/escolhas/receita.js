@@ -8,7 +8,7 @@ import { AGUA_PADRAO, AREIAS, CORES_DA_AGUA, ROCHAS } from '../agua.js'
 import { COM_ESTILO, ESCOLHAS_DO_ESTILO } from '../branca/escolhasDoEstilo.js'
 import { entre } from '../contas.js'
 import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
-import { ESCOLHAS_DO_TERRENO, SEM_TERRENO } from '../terreno/escolhasDoTerreno.js'
+import { ESCOLHAS_DO_TERRENO, terrenosDoTipo } from '../terreno/escolhasDoTerreno.js'
 import { TIPOS, tipoDoEstado, tipoPeloId } from '../tipos.js'
 import { ESCOLHAS, comValor, valorValido } from './escolhas.js'
 import { cheiaDoTipo, prontaDoTipo, temHora } from './gestosDaCidade.js'
@@ -76,7 +76,7 @@ export function lerReceita(texto, tipoDaMesa = 'murada') {
   }
   gosto.jeito = comValor(ESCOLHAS[tipo], { semente, cheia }, null, jeito)
   if (estilo.qual && COM_ESTILO.includes(tipo)) gosto.estilo = estilo
-  if (terreno.qual && !SEM_TERRENO.includes(tipo)) gosto.terreno = terreno
+  if (terreno.qual && tipo !== 'subterranea' && terrenosDoTipo(tipo).some(([v]) => v === terreno.qual)) gosto.terreno = terreno
   if (gosto.hora && !temHora(tipoPeloId(tipo), gosto)) delete gosto.hora
   if (gosto.hora) gosto.luz ??= LUZ_DE_FABRICA
   else if (tipoPeloId(tipo).temAgua || ['murada', 'montanhosa'].includes(tipo)) delete gosto.luz

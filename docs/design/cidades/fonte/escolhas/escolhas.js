@@ -11,6 +11,8 @@ import { MODELO, semMudar } from '../cidade.js'
 import { pieresDaCheia, pieresDaCidade } from '../cidadeCosteira.js'
 import { entre } from '../contas.js'
 import { ladosDosAneis, maisPlataformas, plataformasDaCidade } from '../hoje/cidadeScifi.js'
+import { escolheAMuralha, itensDoFormato, soNaDeSempre, soNumCentro } from '../formatos/escolhasDoFormato.js'
+import { usaFormato } from '../formatos/qualFormato.js'
 import { FORMAS } from '../ilhas/formas.js'
 import { LIGACOES, mudarLigacao, qualLigacao } from '../ilhas/ligacao.js'
 import { VENTO_DE_FABRICA, contarMoinhos, mudarMoinhos, mudarTamanhoDosMoinhos } from '../ilhas/moinhos.js'
@@ -32,7 +34,7 @@ const liga = (id, nome, ajuda, fabrica, resto = {}) => ({ id, nome, controle: 'l
 const BEIRAS = [['mistura', 'Mistura'], ['praia', 'Praia'], ['falesia', 'Penhasco']]
 /** `vale`: sem moinho, sem muralha ou com uma ilha só, estes controles não mudariam nada, e saem da tela. */
 const temMoinho = { vale: (estado) => contarMoinhos(estado) > 0 }
-const temMuralha = { vale: (estado) => estado.jeito?.muralhas !== 0 }
+const temMuralha = { vale: (estado) => estado.jeito?.muralhas !== 0 || !escolheAMuralha(estado) }
 const temOutraIlha = { vale: (estado) => (estado.jeito?.quantas ?? FABRICA_DAS_ILHAS.quantas) > 1 }
 /** Cheia, a cidade tem o tamanho das casas pedidas. */
 const temTamanho = { vale: (estado) => !estado.cheia }
@@ -57,13 +59,17 @@ const DOS_BAIRROS = [
 const PRIMEIRO_ARMAZEM = 12
 export const contarArmazens = (estado) => estado.casas.filter((c) => c[MODELO] >= PRIMEIRO_ARMAZEM).length
 
+/** O porto fica no canal da capital de sempre: nos formatos a muralha passa entre a rua e a água. */
+const temPorto = (estado) => !usaFormato(estado.jeito) && imperioDe(estado).canal
+
 export const ESCOLHAS = {
   murada: [
+    ...itensDoFormato('murada'),
     medida('tamanho', 'Tamanho da cidade', [70, 150, 5], 100, { ...temTamanho, aVista: true, dizer: (v) => `${v}%` }),
-    opcoes('tracado', 'Traçado', [['sorteado', 'Sorteado'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']], 'sorteado', { aVista: true }),
-    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true }),
+    opcoes('tracado', 'Traçado', [['sorteado', 'Sorteado'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']], 'sorteado', { aVista: true, vale: soNumCentro }),
+    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true, vale: escolheAMuralha }),
     medida('torres', 'Torre a cada', [10, 40, 1], 20, { ...temMuralha, dizer: quadrados }),
-    medida('ruas', 'Ruas grandes', [2, 8, 1], 4),
+    medida('ruas', 'Ruas grandes', [2, 8, 1], 4, { vale: soNumCentro }),
     medida('praca', 'Tamanho da praça', [60, 180, 10], 100, { dizer: (v) => `${v}%` }),
     medida('campo', 'Campo em volta', [0, 60, 5], 0, { dizer: (v) => (v ? `mais ${v} quadrados` : 'O de sempre') }),
   ],
@@ -96,38 +102,42 @@ export const ESCOLHAS = {
     ...DO_MAR,
   ],
   imperio: [
+    ...itensDoFormato('imperio'),
     opcoes('estilo', 'Estilo', ESTILOS_DO_IMPERIO, FABRICA_DO_IMPERIO.estilo, { aVista: true }),
-    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas'], [3, 'Três']], FABRICA_DO_IMPERIO.muralhas, { aVista: true }),
-    opcoes('avenida', 'Avenida', AVENIDAS, FABRICA_DO_IMPERIO.avenida, { aVista: true }),
+    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas'], [3, 'Três']], FABRICA_DO_IMPERIO.muralhas, { aVista: true, vale: soNaDeSempre }),
+    opcoes('voltas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 1, { aVista: true, vale: (estado) => usaFormato(estado.jeito) && escolheAMuralha(estado) }),
+    opcoes('avenida', 'Avenida', AVENIDAS, FABRICA_DO_IMPERIO.avenida, { aVista: true, vale: soNaDeSempre }),
     medida('monumentos', 'Quantos monumentos', [3, 40, 1], FABRICA_DO_IMPERIO.monumentos, { aVista: true, maximo: (estado) => (estado.cheia ? 40 : 16), naCheia: (estado) => monumentosDaCheia(estado.cheia) }),
     {
       id: 'quais', nome: 'Quais monumentos', controle: 'varios', itens: QUAIS_MONUMENTOS, fabrica: FABRICA_DO_IMPERIO.quais, quando: 'monta',
       // O botão que não mudaria nada fica apagado, com o motivo na frase de baixo.
-      presos: (estado) => (imperioDe(estado).canal ? [] : ['porto']),
-      ajuda: (estado) => `O palácio está sempre na cidade.${imperioDe(estado).canal ? '' : ' O porto de rio precisa do Canal ligado.'}`,
+      presos: (estado) => (temPorto(estado) ? [] : ['porto']),
+      ajuda: (estado) => `O palácio está sempre na cidade.${temPorto(estado) ? '' : usaFormato(estado.jeito) ? ' O porto de rio só cabe na capital de um centro, com o Canal ligado.' : ' O porto de rio precisa do Canal ligado.'}`,
     },
     medida('tamanho', 'Tamanho da cidade', [70, MAIOR_TAMANHO, 5], FABRICA_DO_IMPERIO.tamanho, { ...temTamanho, dizer: (v) => `${v}%` }),
-    liga('aqueduto', 'Aqueduto', 'Passa por cima das ruas e acaba nas termas', FABRICA_DO_IMPERIO.aqueduto),
-    liga('canal', 'Canal', 'De pedra, com uma ponte em cada rua grande', FABRICA_DO_IMPERIO.canal),
+    liga('aqueduto', 'Aqueduto', 'Passa por cima das ruas e acaba nas termas', FABRICA_DO_IMPERIO.aqueduto, { vale: soNaDeSempre }),
+    liga('canal', 'Canal', 'De pedra, com uma ponte em cada rua grande', FABRICA_DO_IMPERIO.canal, { vale: soNaDeSempre }),
     faixa('mata', 'Verde', ['Pouco', 'Muito'], FABRICA_DO_IMPERIO.mata, { quando: 'naHora' }),
     faixa('riqueza', 'Riqueza', ['Decadente', 'Reluzente'], FABRICA_DO_IMPERIO.riqueza, { quando: 'naHora' }),
     faixa('bandeiras', 'Bandeiras', ['Nenhuma', 'Muitas'], FABRICA_DO_IMPERIO.bandeiras, { quando: 'naHora' }),
     { id: 'bandeira', nome: 'Cor da bandeira', controle: 'cor', itens: CORES_DA_BANDEIRA, fabrica: FABRICA_DO_IMPERIO.bandeira, quando: 'naHora' },
   ],
   moderna: [
+    ...itensDoFormato('moderna'),
     medida('tamanho', 'Tamanho da cidade', [70, 160, 10], 100, { ...temTamanho, aVista: true, dizer: (v) => `${v}%` }),
-    opcoes('diagonais', 'Avenidas em diagonal', [['sorteado', 'Sorteado'], [0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 'sorteado', { aVista: true }),
+    opcoes('diagonais', 'Avenidas em diagonal', [['sorteado', 'Sorteado'], [0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 'sorteado', { aVista: true, vale: soNumCentro }),
     ...DOS_BAIRROS,
-    liga('rio', 'Rio', 'Corta a cidade, com pontes nas ruas', true),
-    liga('viaduto', 'Viaduto', 'Passa por cima das ruas de uma avenida', true),
+    liga('rio', 'Rio', 'Corta a cidade, com pontes nas ruas', true, { vale: soNumCentro }),
+    liga('viaduto', 'Viaduto', 'Passa por cima das ruas de uma avenida', true, { vale: soNumCentro }),
     liga('trilho', 'Trem', 'Um trilho no alto, com estação', true),
   ],
   scifi: [
+    ...itensDoFormato('scifi'),
     medida('tamanho', 'Tamanho da cidade', [70, 160, 10], 100, { ...temTamanho, aVista: true, dizer: (v) => `${v}%` }),
-    opcoes('lados', 'Lados dos anéis', [['sorteado', 'Sorteado'], [6, 'Seis'], [7, 'Sete'], [8, 'Oito']], 'sorteado', { aVista: true }),
+    opcoes('lados', 'Lados dos anéis', [['sorteado', 'Sorteado'], [6, 'Seis'], [7, 'Sete'], [8, 'Oito']], 'sorteado', { aVista: true, vale: soNumCentro }),
     medida('plataformas', 'Plataformas suspensas', [0, 8, 1], (estado, jeito) => plataformasDaCidade(ladosDosAneis(estado.semente, jeito)), { aVista: true, maximo: (estado, jeito) => maisPlataformas(ladosDosAneis(estado.semente, jeito)), dizer: (v) => (v ? numero(v) : 'Nenhuma') }),
     ...DOS_BAIRROS,
-    liga('trilho', 'Trilho aéreo', 'Dá a volta por cima do segundo anel', true),
+    liga('trilho', 'Trilho aéreo', 'Passa por cima de uma avenida grande', true),
     liga('escudo', 'Escudo de energia', 'Fecha a cidade, com um portão em cada rua', true),
   ],
   montanhosa: [], subterranea: [],
@@ -159,13 +169,14 @@ export function comValor(itens, estado, guardado, muda) {
 /** Um valor vindo de fora (receita colada) posto dentro do que o controle aceita; `undefined` se não serve. */
 export function valorValido(item, texto) {
   if (item.controle === 'liga') return texto === 'sim' ? true : texto === 'nao' ? false : undefined
-  if (item.controle === 'opcoes') return item.itens.map(([v]) => v).find((v) => String(v) === texto)
+  if (item.controle === 'opcoes' || item.controle === 'formato') return item.itens.map(([v]) => v).find((v) => String(v) === texto)
   if (item.controle === 'cor') return /^#[0-9a-f]{6}$/i.test(texto) ? texto.toLowerCase() : item.itens.map(([v]) => v).find((v) => v === texto)
   if (item.controle === 'varios') {
     const pedidos = texto.split('+')
     const servem = item.itens.map(([v]) => v).filter((v) => pedidos.includes(v))
     return servem.length || texto === 'nenhum' ? servem.join('+') : undefined
   }
+  if (item.valida) return item.valida(texto)
   const v = Number(texto)
   return Number.isFinite(v) && texto !== '' ? entre(v, item.min, item.max) : undefined
 }

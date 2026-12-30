@@ -5,6 +5,8 @@
  */
 import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, sorte } from '../contas.js'
 import { ESCOLHAS_DE_HOJE, areaDoContorno, comOJeito, ladosDoTamanho, lotear, montarTerreno } from './bairroDeHoje.js'
+import { formatoDe } from '../formatos/qualFormato.js'
+import { planoDeHojeNoFormato } from './formatoDeHoje.js'
 import { estadoDeHoje, parteCoberta } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
 import { CLASSES, RAMPA } from './vias.js'
@@ -15,6 +17,11 @@ const MAPA_POR_CASA = [293, 3300]
 /** Uma em tantas partes dos bairros ganha a escola, o mercado e o posto só dela: a cidade já tem os seus. */
 const CHANCE_DO_ESPECIAL = 0.25
 const RAIO_DA_ROTATORIA = 12
+/** O que há um só por cidade, e em que bairro entra. */
+const UNICOS = [['praca', 'centro'], ['hospital', 'centro', 'moradia'], ['delegacia', 'centro', 'comercio'], ['mercado', 'comercio'], ['posto', 'comercio'], ['escola', 'casas'], ['fabrica', 'fabrica'], ['tanques', 'fabrica'], ['residencial', 'moradia'], ['obra', 'centro', 'moradia']]
+/** Num formato a cidade precisa de mais chão para ele aparecer; cheia, a borda torta e a marginal pedem uma sobra. */
+const MAIOR_NO_FORMATO = 2
+export const folgaDoFormato = (jeito) => (formatoDe(jeito) === 'peninsula' ? 1.55 : 1.3)
 const RIO = CLASSES.rio.largura + 12.6
 /** O que cada leva de 32 quarteirões ganha: o uso, onde fica e os tamanhos aceitos (colunas por linhas), do melhor ao que couber. */
 const ZONAS = [
@@ -25,15 +32,23 @@ const QUARTEIROES_POR_ZONA = 32
 
 export const modernaVazia = (largura, altura, semente) => estadoDeHoje('moderna', largura, altura, semente)
 
+const planoNoFormato = (semente, area, jeito) => planoDeHojeNoFormato({ tema: 'moderna', formato: formatoDe(jeito), semente, area, jeito, unicos: UNICOS })
+const noFormato = (jeito) => formatoDe(jeito) !== 'centro'
+
 export function cidadeModerna(semente, jeito = null) {
   let estado = null
-  for (const passo of encherOPlano(planoModerno(semente, ...ladosDoTamanho(LADOS, jeito?.tamanho), jeito))) ({ estado } = passo)
+  const [largura, altura] = ladosDoTamanho(LADOS, jeito?.tamanho)
+  for (const passo of encherOPlano(noFormato(jeito) ? planoNoFormato(semente, largura * altura * MAIOR_NO_FORMATO, jeito) : planoModerno(semente, largura, altura, jeito))) ({ estado } = passo)
   return estado
 }
 
 /** A cidade cheia: o mesmo plano num mapa do tamanho pedido, um bairro por passo. */
 export function* modernaGrande(semente, casas, jeito = null) {
   const area = casas * MAPA_POR_CASA[0] + Math.sqrt(casas) * MAPA_POR_CASA[1]
+  if (noFormato(jeito)) {
+    yield* encherOPlano(planoNoFormato(semente, area * folgaDoFormato(jeito), jeito), casas)
+    return
+  }
   const largura = Math.round(Math.sqrt(area * 1.12))
   yield* encherOPlano(planoModerno(semente, largura, Math.round(area / largura), jeito), casas)
 }
@@ -231,7 +246,7 @@ function planoModerno(semente, largura, altura, jeito) {
   proximo += bairros.length
   return {
     estado: { ...modernaVazia(largura, altura, semente), ...(jeito ? { jeito } : null), proximo, ruas, elevadas, aguas, bairros },
-    unicos: [['praca', 'centro'], ['hospital', 'centro', 'moradia'], ['delegacia', 'centro', 'comercio'], ['mercado', 'comercio'], ['posto', 'comercio'], ['escola', 'casas'], ['fabrica', 'fabrica'], ['tanques', 'fabrica'], ['residencial', 'moradia'], ['obra', 'centro', 'moradia']],
+    unicos: UNICOS,
   }
 
   /** Reparte os quarteirões: primeiro o centro em volta da rotatória, depois as zonas, e o que sobra é casa. */
