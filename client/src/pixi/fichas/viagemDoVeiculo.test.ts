@@ -25,7 +25,7 @@ function viagem(antes: Pose, fim: Pose, caminho?: readonly Pose[]) {
     const wrapper = new Container()
     wrapper.position.set(t.x, t.y)
     const desenho = new Graphics()
-    return [t.id, { wrapper, corpo: t.id === 'carro' ? { desenho, luzes: criarLuzesDoCorpo(desenho, undefined), frente: rad, token: { ...carro, corpo }, grid: G, pintura: { escala: 1, resolucao: 1 } } : null }]
+    return [t.id, { wrapper, corpo: t.id === 'carro' ? { desenho, luzes: criarLuzesDoCorpo(desenho, undefined), voo: null, frente: rad, token: { ...carro, corpo }, grid: G, pintura: { escala: 1, resolucao: 1 } } : null }]
   }))
   const viagens = criarViagens()
   const andou = () => fichas.forEach((t) => seguirViagem(viagens, t, fichas, G, t.id === 'carro' ? antes : null, { desliza: true, andou: true, now: 0 }))

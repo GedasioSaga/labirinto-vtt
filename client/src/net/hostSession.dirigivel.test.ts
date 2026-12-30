@@ -80,7 +80,7 @@ function abrirMesa({ segredo = false, escuro = false, caverna = false }: { segre
     offFloor: 'free',
     dark: escuro,
     props: [DIRIGIVEL],
-    walls: [parede('muro', 12, 0, 12, 30), parede('porta', 3, 13, 5, 13, { door: { open: false, locked: false } }), ...emVolta('casa', 13, 7, 18, 13)],
+    walls: [parede('muro', 12, 0, 12, 30), parede('porta', 3, 13, 5, 13, { door: { open: false, locked: false, kind: 'normal' } }), ...emVolta('casa', 13, 7, 18, 13)],
     regions: [sala('casa', caixa(13, 7, 18, 13), { room: { shape: 'rect', name: 'Casa', roof: true } })],
     pins: [CARTA],
     alturas: comAltura(G, MORRO),

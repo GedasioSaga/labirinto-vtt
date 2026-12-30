@@ -104,10 +104,10 @@ function emVolta(meio: RegionPoint, grid: number): RegionPoint[] {
 export function ondeAssenta(map: MapData, veiculo: Token, ficha: Token, meio: RegionPoint, { escondidos = {}, ocupantes = map.tokens, telhados, fechada = () => false }: OQueHaEmbaixo & { fechada?: (casa: RegionPoint) => boolean } = {}): RegionPoint | null {
   const piso = pisoDe(veiculo)
   const andar = mapaDoPiso(map, piso)
-  const { movimento: _aBordo, ...aPe } = ficha
   const telhado = comTelhado(andar, telhados)
   const temChao = comChao(andar)
-  const daPe = ondeDaPe(andar, piso, aPe, escondidos)
+  // A pé: a altura que ela tinha era a do veículo, e não a deixa mais ficar sobre a água nem sobre o buraco.
+  const daPe = ondeDaPe(andar, piso, {}, escondidos)
   const obstaculos = obstaculosDeObjeto(andar.props.filter((p) => escondidos.objeto?.(p) !== true), map.grid, piso)
   const raio = (tokenSizeInSquares(ficha) * map.grid) / 2
   const noAr = fichasNoAr(map)

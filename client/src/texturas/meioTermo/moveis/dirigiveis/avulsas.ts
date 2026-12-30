@@ -91,7 +91,8 @@ const doMotor = (estado: Estado): VersaoDaMaquina => MOTOR.versao((o, _a, _b, { 
   porMotor(o, 56, 0, 162, 34, [8, 26], { casco: pintura(m.casco), nariz: mais(m.casco, CLARO, 0.8), latao: m.latao }, 10, estado, 3)
   if (estado === 'quebrada') porRombo(o, [[-60, -10], [-40, -20], [-26, -6], [-34, 12], [-56, 10]], 28, 40, m.latao, 6)
 }, {
-  pecas: [{ desenhar: (o, _a, _b, { m }) => porHelice(o, 56, 0, 50, 28, mais(m.casco, ESCURO, 0.42), 50, { cubo: m.latao, parada: estado === 'quebrada', ...(estado === 'quebrada' ? { faltam: [2] } : {}) }), animacao: MOTOR.gira(56, 0, estado === 'gasta' ? 2.2 : 1.2) }].slice(0, estado === 'quebrada' ? 0 : 1),
+  // O avariado perdeu a hélice.
+  pecas: estado === 'quebrada' ? [] : [{ desenhar: (o, _a, _b, { m }) => porHelice(o, 56, 0, 50, 28, mais(m.casco, ESCURO, 0.42), 50, { cubo: m.latao }), animacao: MOTOR.gira(56, 0, estado === 'gasta' ? 2.2 : 1.2) }],
   vapor: { x: -104, y: 0, ...(estado === 'quebrada' ? { fumaca: true as const } : {}) },
 })
 export const motorDeAeronave: VersoesDaMaquina = { ligado: doMotor('nova'), gasto: doMotor('gasta'), avariado: doMotor('quebrada') }

@@ -65,7 +65,7 @@ function quemEstaNoAr(map: Pick<MapData, 'tokens' | 'grid'>): { quem: NoAr; ids:
     for (const t of map.tokens) if (vaiNele(t) && !noAr.has(t.id)) noAr.set(t.id, veiculo)
   }
   const levadas = noAr.size === 0 ? [] : map.tokens.flatMap((t): [string, Token][] => {
-    const veiculo = temCorpo(t) || noAr.has(t.id) || t.levadoPor === undefined ? undefined : noAr.get(t.levadoPor)
+    const veiculo = temCorpo(t) || noAr.has(t.id) || typeof t.levadoPor !== 'string' ? undefined : noAr.get(t.levadoPor)
     return veiculo === undefined ? [] : [[t.id, veiculo]]
   })
   for (const [id, veiculo] of levadas) noAr.set(id, veiculo)

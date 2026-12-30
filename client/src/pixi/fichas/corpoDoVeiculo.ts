@@ -24,7 +24,7 @@ export interface CorpoNaTela {
   voo: VooDoCorpo | null
   /** Para onde a ficha olha, em radianos: a arte é pintada nela, e `desenho.rotation` é só o resto do giro em curso. */
   frente: number
-  token: FichaComCorpo
+  token: FichaComCorpo & Pick<Token, 'movimento'>
   grid: number
   pintura: PinturaDoCorpo
 }
