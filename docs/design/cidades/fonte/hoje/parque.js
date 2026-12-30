@@ -50,7 +50,7 @@ function oQueEstaNoMeio(estado, b, porCima) {
   const altos = new Set(estado.bairros.filter((o) => o.nivel).map((o) => o.id))
   return [
     ...estado.ruas.filter(entra),
-    ...estado.aguas.filter(entra),
+    ...estado.aguas.filter((a) => !a.lago && entra(a)),
     ...estado.casas.filter((c) => c[1] > caixa[0] - 20 && c[1] < caixa[2] + 20 && c[2] > caixa[1] - 20 && c[2] < caixa[3] + 20 && !altos.has(c[7]) && cantosDoLote(c).some(([x, y]) => dentroDoContorno(b.contorno, x, y))),
     ...porCima.filter((o) => seCruzam(caixaDosPontos(o.contorno), caixa) && cobre(o.contorno, b.contorno)),
   ]

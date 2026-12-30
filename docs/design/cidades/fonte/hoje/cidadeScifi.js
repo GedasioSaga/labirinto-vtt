@@ -5,7 +5,9 @@
  */
 import { comprimento, curto, sorte } from '../contas.js'
 import { ESCOLHAS_DE_HOJE, areaDoContorno, comOJeito, ladosDoTamanho } from './bairroDeHoje.js'
-import { cortarContorno, cortarNoMapa, encherOPlano } from './cidadeModerna.js'
+import { cortarContorno, cortarNoMapa, encherOPlano, folgaDoFormato } from './cidadeModerna.js'
+import { formatoDe } from '../formatos/qualFormato.js'
+import { planoDeHojeNoFormato } from './formatoDeHoje.js'
 import { PASSEIO, encolher, estadoDeHoje } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
 import { ALTURA_DO_NIVEL, CLASSES } from './vias.js'
@@ -17,6 +19,9 @@ const PRIMEIRO_ANEL = 43
 const ENTRE_ANEIS = [47.4, 44.4]
 /** Lado de quarteirão mais comprido que isto ganha uma rua no meio. */
 const LADO_COMPRIDO = 74
+/** O que há um só por cidade, e em que bairro entra. */
+const UNICOS = [['usina', 'usina'], ['pouso', 'porto'], ['controle', 'porto'], ['hangar', 'porto'], ['feira', 'gasto'], ['hologramas', 'torres'], ['cupula', 'cupulas', 'torres']]
+const MAIOR_NO_FORMATO = 1.8
 
 export const scifiVazia = (largura, altura, semente) => estadoDeHoje('scifi', largura, altura, semente)
 
@@ -26,13 +31,22 @@ export const plataformasDaCidade = (lados) => (lados === 8 ? 5 : 4)
 /** Uma por setor do primeiro vão; com oito lados o setor é estreito, e elas só cabem um sim, outro não. */
 export const maisPlataformas = (lados) => (lados === 8 ? 5 : lados + 1)
 
+const planoNoFormato = (semente, area, jeito) => planoDeHojeNoFormato({ tema: 'scifi', formato: formatoDe(jeito), semente, area, jeito, unicos: UNICOS })
+const noFormato = (jeito) => formatoDe(jeito) !== 'centro'
+
 export function cidadeScifi(semente, jeito = null) {
   let estado = null
-  for (const passo of encherOPlano(planoDoFuturo(semente, ...ladosDoTamanho(LADOS, jeito?.tamanho), jeito))) ({ estado } = passo)
+  const [largura, altura] = ladosDoTamanho(LADOS, jeito?.tamanho)
+  for (const passo of encherOPlano(noFormato(jeito) ? planoNoFormato(semente, largura * altura * MAIOR_NO_FORMATO, jeito) : planoDoFuturo(semente, largura, altura, jeito))) ({ estado } = passo)
   return estado
 }
 export function* scifiGrande(semente, casas, jeito = null) {
-  const lado = Math.round(Math.sqrt(casas * MAPA_POR_CASA[0] + Math.sqrt(casas) * MAPA_POR_CASA[1]))
+  const area = casas * MAPA_POR_CASA[0] + Math.sqrt(casas) * MAPA_POR_CASA[1]
+  if (noFormato(jeito)) {
+    yield* encherOPlano(planoNoFormato(semente, area * folgaDoFormato(jeito), jeito), casas)
+    return
+  }
+  const lado = Math.round(Math.sqrt(area))
   yield* encherOPlano(planoDoFuturo(semente, Math.round(lado * 1.05), Math.round(lado / 1.05), jeito), casas)
 }
 
@@ -171,6 +185,6 @@ function planoDoFuturo(semente, largura, altura, jeito) {
   proximo += 1
   return {
     estado: { ...scifiVazia(largura, altura, semente), ...(jeito ? { jeito } : null), proximo, ruas, elevadas, muralhas, bairros },
-    unicos: [['usina', 'usina'], ['pouso', 'porto'], ['controle', 'porto'], ['hangar', 'porto'], ['feira', 'gasto'], ['hologramas', 'torres'], ['cupula', 'cupulas', 'torres']],
+    unicos: UNICOS,
   }
 }

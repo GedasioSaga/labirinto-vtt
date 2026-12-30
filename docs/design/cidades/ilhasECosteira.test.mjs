@@ -72,10 +72,22 @@ const conferirQualquer = (tipo, estado) => {
   const { casas, faltas } = conferirHoje(estado)
   return { casas, ...faltas }
 }
+/** A cidade em que esta escolha aparece no cartão: a de fábrica, ou a primeira destas em que ela vale. */
+const ONDE_VALE = [{}, { moinhos: 2 }, { parque: true }, { rios: 1 }, { formato: 'rio' }, { formato: 'circulos' }, { formato: 'volta' }, { formato: 'degraus' }, { formato: 'separados' }, { formato: 'peninsula' }]
+const comEscolha = (item, montar) => {
+  // O quadro só mostra os bairros que a cidade tem.
+  if (item.noQuadro) return montar({ bairros: 12 })
+  for (const jeito of ONDE_VALE) {
+    const estado = montar(jeito)
+    if (!item.vale || item.vale(estado)) return estado
+  }
+  return null
+}
 /** Outro valor que o controle aceita; `naPonta`, o extremo mais longe do de agora. */
 function outroValor(item, estado, naPonta = false) {
   const agora = valorDaEscolha(item, estado)
   if (item.controle === 'liga') return !agora
+  if (item.controle === 'cara') return 'musgo-60-grade'
   // O último: o primeiro pode ser o Sorteado, que é o que a cidade já tem.
   if (item.itens) return item.itens.map(([v]) => v).findLast((v) => v !== agora)
   const maior = maximoDaEscolha(item, estado)
@@ -104,7 +116,11 @@ test('de fábrica tudo sai igual, cada escolha muda alguma coisa e volta, é um 
   for (const tipo of COM_ESCOLHAS) {
     const deFabrica = tipoPeloId(tipo).pronta(6)
     for (const item of ESCOLHAS[tipo]) {
-      const base = item.vale && !item.vale(deFabrica) ? mudar(deFabrica, { jeito: { moinhos: 2 } }) : deFabrica
+      const base = comEscolha(item, (jeito) => (Object.keys(jeito).length ? mudar(deFabrica, { jeito }) : deFabrica))
+      if (!base) {
+        erros.push(`${tipo}, ${item.nome}: não aparece em cidade nenhuma`)
+        continue
+      }
       const outra = mudar(base, { jeito: { [item.id]: outroValor(item, base) } })
       const onde = `${tipo}, ${item.nome}`
       if (resumo([{ ...outra, jeito: 0 }, oQueAnda(outra), cenaDoMestre(outra)]) === resumo([{ ...base, jeito: 0 }, oQueAnda(base), cenaDoMestre(base)])) erros.push(`${onde}: o controle não muda nada`)
@@ -126,8 +142,9 @@ test('de fábrica tudo sai igual, cada escolha muda alguma coisa e volta, é um 
   // A cidade cheia obedece a toda escolha que o cartão dela mostra.
   for (const tipo of COM_ESCOLHAS) {
     const deSempre = cheiaDe(tipo, 1000, null)
+    const repartida = ESCOLHAS[tipo].some((i) => i.noQuadro) && cheiaDe(tipo, 1000, { jeito: { bairros: 12 } })
     for (const item of ESCOLHAS[tipo].filter((i) => i.quando === 'monta')) {
-      const base = item.vale && !item.vale(deSempre) ? cheiaDe(tipo, 1000, { jeito: { semCasa: 3 } }) : deSempre
+      const base = item.noQuadro ? repartida : item.vale && !item.vale(deSempre) ? cheiaDe(tipo, 1000, { jeito: { semCasa: 3 } }) : deSempre
       if (item.vale && !item.vale(base)) continue
       const valor = outroValor(item, base, true)
       const outra = cheiaDe(tipo, 1000, { jeito: { ...base.jeito, [item.id]: valor } })

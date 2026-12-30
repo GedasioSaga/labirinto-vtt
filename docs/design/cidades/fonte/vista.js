@@ -19,6 +19,7 @@ import { linhaDaVia } from './hoje/vias.js'
 import { imperioConhecido, marcarCorpos, ondeElaChega } from './imperio/vistaDoImperio.js'
 import { altoDosOlhos, ateOndeNoAlto, marcarOPasso, relevoConhecido } from './altas/vistaDoAlto.js'
 import { MAR, NADA, PAREDE, carrosQueElaVe, chaoDaRua, vistaDeHoje } from './hoje/vistaDeHoje.js'
+import { campoDaCena } from './terreno/campos.js'
 import { terrenoDaCena } from './terreno/escolhasDoTerreno.js'
 
 export const ALCANCE_DOS_OLHOS = 24
@@ -196,7 +197,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   for (let y = Math.floor(ficha.y - alcance); y <= ficha.y + alcance; y += 1) for (let x = Math.floor(ficha.x - alcance); x <= ficha.x + alcance; x += 1) if (ve(x + 0.5, y + 0.5, 0)) lembra.pisado.add(y * estado.largura + x)
   if (estado.tema) {
     const r = vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve })
-    if (estado.terreno) r.pacote.terreno = terrenoDaCena(estado)
+    if (estado.terreno) Object.assign(r.pacote, { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) })
     return r
   }
   const tocados = new Set()
@@ -242,7 +243,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   if (chao.daCapital) Object.assign(pacote, imperioConhecido(estado, chao.daCapital, tocados, lembra.vistos, ve))
   const estilo = estiloDe(estado)
   if (estilo) pacote.estilo = tintasDoEstilo(estilo)
-  if (estado.terreno) pacote.terreno = terrenoDaCena(estado)
+  if (estado.terreno) Object.assign(pacote, { terreno: terrenoDaCena(estado), campo: campoDaCena(estado) })
   if (estado.hora) Object.assign(pacote, { hora: estado.hora, luz: estado.luz })
   // Quanto venta só se nota num moinho: antes de ver um, o pacote não fala nele.
   if (pacote.enfeites.some((e) => e.tipo === 'moinho')) pacote.vento = ventoDoEstado(estado)

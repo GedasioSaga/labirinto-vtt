@@ -13,7 +13,36 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 7. **Abrir uma casa:** dois cliques nela, ou o botão do cartão. Só você vê os cômodos.
 8. **Ver como jogadora:** a mesma cidade pela névoa. As setas andam, e toda casa responde "Trancada".
 
-## O que há de novo: o terreno em volta
+## O que há de novo: o formato da cidade, a água, os bairros e o ambiente
+
+Tudo está no cartão **A cidade** (tecla Esc, com nada escolhido). As cidades de antes continuam iguais: o formato
+**Um centro** é o de sempre, casa por casa.
+
+**O jeito mais rápido de ver:** em **Cidades prontas**, clique em cada desenho. Depois aperte **Sortear tudo** algumas
+vezes. Os dois põem as escolhas deles nos controles, para você continuar dali, e um Ctrl+Z traz a cidade de antes.
+
+1. **Formato da cidade**, com um desenho de cada um: um centro, rio no meio, cidade velha na volta do rio, círculos que se
+   encostam (de 2 a 5), muralhas em degraus, ilha-fortaleza no lago, península e baía, e bairros separados por água. A
+   murada tem os oito. O império tem seis, com o palácio no lugar do castelo. A moderna e a sci-fi têm cinco: não há degrau
+   nem fortaleza nelas, e a escolha some.
+2. **Água dentro da cidade:** quantos rios, largura, curvas, de onde a água vem, afluente, canal em anel, lago, margem de
+   areia, de pedra ou cais, quantas pontes e o tipo delas (pedra, madeira, com casas, com torres). As ruas, as casas e a
+   muralha seguem a curva da margem, e toda margem tem ponte.
+3. **Bairros:** quantos são e a cara de cada um. A miniatura mostra a cidade com um número em cada bairro: toque num deles e
+   escolha a cor dos telhados, a distância entre as casas e as ruas dele. No império você escolhe quem mora ali. **Sortear as
+   caras** troca todas. Há também parque grande, praças pequenas, aldeias em volta e casas pobres do lado de fora do muro.
+4. **Terreno em volta** ganhou **Neve**, **Mata fechada**, **Pântano** e **Terra seca**, cada um com os controles dele: camada
+   de neve no chão e nos telhados, mata e clareiras, poças e bruma, terra rachada e capim.
+5. **Hora do dia** ganhou **Ruas acesas**: de longe a cidade se desenha pelas ruas, com o reflexo na água. Na moderna e na
+   sci-fi é a própria **Noite** que faz isso, quando você se afasta.
+6. **A muralha acaba na borda do mapa:** ao escolher a muralha de uma cidade costeira, o contorno dela não passa mais para
+   fora.
+7. **Encher** vai até 10.000 casas em todos os formatos, e a **receita** guarda todas estas escolhas.
+
+O que fica de fora por enquanto: a costeira, o arquipélago, a montanhosa e a subterrânea continuam com as formas próprias
+delas. Pontos turísticos e telhados novos são outras peças.
+
+## O que já havia no terreno: o deserto e a areia de ferro
 
 Toda cidade a céu aberto ganhou, no cartão **A cidade**, a escolha **Terreno em volta**: **Grama**, **Deserto** e **Areia de
 ferro**. Na subterrânea ela não aparece. A cidade continua a mesma, casa por casa e rua por rua: muda o chão em volta e o que
@@ -202,10 +231,10 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Abra o Império na areia de ferro e olhe de longe e de perto: isto já é um lugar que não existe em outro mapa? O que mais
-   você queria ver nele?
-2. Ligue e desligue a tempestade, com a força no meio e no máximo: ela dá clima ou atrapalha olhar a cidade?
-3. Quanta areia dentro da cidade ficou bom para você, no deserto e no de ferro? Diga onde parou a alça em cada um.
+1. Qual formato ficou mais bonito e qual ficou mais fraco? Diga o que falta no mais fraco.
+2. Abra os bairros na miniatura e mude dois ou três: cada um parece um lugar diferente do outro, ou ainda é a mesma cidade
+   com outra cor?
+3. Em Ruas acesas, com a cidade inteira na tela, a luz está boa, fraca ou forte demais? Diga onde parou a alça.
 
 ---
 
@@ -217,8 +246,9 @@ Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `
 `node --test docs/design/cidades/cidadesAltas.test.mjs`, as da montanhosa e da subterrânea (uns dez minutos), e
 `node --test docs/design/cidades/ilhasECosteira.test.mjs`, as escolhas, as ilhas e o estilo branco, e
 `node --test docs/design/cidades/imperio.test.mjs`, as da capital imperial (uns dez minutos), e
-`node --test docs/design/cidades/terreno.test.mjs`, as do deserto e da areia de ferro (100 sementes de cada um em três tipos). São 200 sementes de cada
-cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/`, o estilo branco em `fonte/branca/` e o terreno em `fonte/terreno/`: a conta dele (`escolhasDoTerreno.js`, `relevoDaAreia.js`, `magnetismo.js`, `vidaDoTerreno.js`) é pura, sem tela, para ir inteira ao programa depois. Uma
+`node --test docs/design/cidades/terreno.test.mjs`, as do terreno em volta (100 sementes de cada areia em três tipos), e
+`node --test docs/design/cidades/formatos.test.mjs`, as dos formatos (100 sementes de cada um em cada tipo, e a cheia de 10.000; `SEMENTES=6` encurta). São 200 sementes de cada
+cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/`, o estilo branco em `fonte/branca/` os formatos em `fonte/formatos/` (o plano de cada um é conta pura, em `planos.js`; o da moderna e da sci-fi sai do mesmo plano em `fonte/hoje/formatoDeHoje.js`) e o terreno em `fonte/terreno/`: a conta dele (`escolhasDoTerreno.js`, `relevoDaAreia.js`, `magnetismo.js`, `vidaDoTerreno.js`) é pura, sem tela, para ir inteira ao programa depois. Uma
 receita também vira foto: `folha.cjs <pasta> receita "arquipelago 5 ligacao=barco estilo=branca" jpg`. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
 usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
 `REFERENCIAS.md`. O `index.html` pode ter até 3,75 MiB (eram 3,25): as peças do deserto e da areia de ferro entraram nele.

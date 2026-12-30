@@ -23,6 +23,7 @@ export const CORES_DA_AGUA = [
   { id: 'recife', nome: 'Recife', tom: [92, 160, 152] },
   { id: 'frio', nome: 'Mar frio', tom: [84, 116, 138] },
   { id: 'rio', nome: 'Rio', tom: [104, 134, 112] },
+  { id: 'abismo', nome: 'Abismo', tom: [46, 50, 60], raso: [70, 70, 74], fundo: [17, 20, 29] },
   { id: 'turquesa', nome: 'Turquesa', tom: [58, 158, 172], raso: [132, 212, 204], fundo: [48, 134, 160] },
 ]
 /** A areia e a pedra da beira: a primeira de cada lista é a de sempre, e não fica guardada. */
@@ -380,7 +381,7 @@ export function espumaDasObras(campo, obras) {
   const M = { x0: 0, y0: 0, L: campo.L, A: campo.A }
   const e = 0.5 / campo.passo
   for (const o of obras) {
-    if (o.tipo !== 'quebramar' && o.tipo !== 'pedra' && o.tipo !== 'casas') continue
+    if (o.tipo !== 'quebramar' && o.tipo !== 'pedra' && o.tipo !== 'casas' && o.tipo !== 'castelo') continue
     const alcance = o.tipo === 'quebramar' ? 1.6 : 0.8
     varrerLinha(M, o.linha.map(([x, y]) => [x * e, y * e]), (o.largura / 2 + alcance) * e, (q) => {
       const { d } = pontoMaisPerto(o.linha, ((q % campo.L) + 0.5) * campo.passo, (Math.floor(q / campo.L) + 0.5) * campo.passo)

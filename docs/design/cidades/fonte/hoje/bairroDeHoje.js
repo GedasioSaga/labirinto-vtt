@@ -84,17 +84,19 @@ const tocaOContorno = (P, { p, caixa }) => {
   return p.some((a, i) => distanciaDoRetangulo(P, a, p[(i + 1) % p.length]) < 0.4)
 }
 
-function cabe(T, contorno, tomado, P) {
+function cabe(T, contorno, daCaixa, tomado, P) {
   const { largura, altura } = T.estado
-  for (let i = 0; i < 4; i += 1) {
-    const [x, y] = P[i]
-    if (x < 0.4 || y < 0.4 || x > largura - 0.4 || y > altura - 0.4) return false
-    const [u, v] = P[(i + 1) % 4]
-    if (!dentroDoContorno(contorno, x, y) || !dentroDoContorno(contorno, (x + u) / 2, (y + v) / 2)) return false
-  }
+  if (P.some(([x, y]) => x < 0.4 || y < 0.4 || x > largura - 0.4 || y > altura - 0.4)) return false
   const caixa = caixaDosPontos(P)
+  // A maior parte dos lugares fica do outro lado da rua, fora do bairro: isso se vê sem olhar rua nenhuma.
+  if (caixa[0] < daCaixa[0] || caixa[1] < daCaixa[1] || caixa[2] > daCaixa[2] || caixa[3] > daCaixa[3]) return false
   for (const s of T.segs.perto(caixa)) if (distanciaDoRetangulo(P, s.a, s.b) < s.r + (s.via ? FOLGA_DA_RUA - 0.02 : 0)) return false
   for (const l of T.lotes.perto(caixa)) if (retangulosSeTocam(P, l.P, ENCOSTADOS)) return false
+  // O contorno por último: é a pergunta mais cara, e quase sempre a rua ou o vizinho já disseram não.
+  for (let i = 0; i < 4; i += 1) {
+    const [[x, y], [u, v]] = [P[i], P[(i + 1) % 4]]
+    if (!dentroDoContorno(contorno, x, y) || !dentroDoContorno(contorno, (x + u) / 2, (y + v) / 2)) return false
+  }
   return ![T.lagos, T.lajes, tomado].some((lista) => lista.some((l) => tocaOContorno(P, l)))
 }
 
@@ -202,7 +204,7 @@ export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, especi
         for (let s = 0; s < ate - de; s += 2) {
           const onde = de + ((s + comeco) % (ate - de))
           const lugar = lugarNaFila(f.anda, f.via, lado, onde, w, d)
-          if (!lugar || !cabe(T, bairro.contorno, tomado, lugar.P)) continue
+          if (!lugar || !cabe(T, bairro.contorno, daCaixa, tomado, lugar.P)) continue
           guardar(n, lugar)
           return
         }
@@ -219,7 +221,7 @@ export function lotear(T, bairro, { proximo, vias = T.vias, caixa = null, especi
         for (const n of [sortear(h), ...resto]) {
           const [w, d] = medidas(n)
           const lugar = lugarNaFila(anda, via, lado, s, w, d)
-          if (!lugar || !cabe(T, bairro.contorno, tomado, lugar.P)) continue
+          if (!lugar || !cabe(T, bairro.contorno, daCaixa, tomado, lugar.P)) continue
           guardar(n, lugar)
           andou = w + escolhas.espaco * (escolhas.espaco > 0.05 ? 1 + sorte(semente, via.id, lado, Math.round(s * 4), 1) * 7 : 0)
           break
