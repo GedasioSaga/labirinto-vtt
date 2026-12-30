@@ -64,6 +64,8 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
   const inclinado = materialNaFace(modelo, false)
   const noPiso = materialNaFace(modelo, true)
   const brilho = modelo === 'metal' ? BRILHO_DA_AGUA_DO_METAL : 1
+  // No alto da abóbada a chapa está deitada e os dois lados têm a mesma luz: um mínimo de contraste marcaria uma cumeeira que não há.
+  const menorContraste = t.forma === 'berco' ? 0 : CONTRASTE.menor
   const palha = modelo === 'palha'
   const neutro = (base[0] + base[1] + base[2]) / 3
   const tabua = misturar(base, LINHO, 0.62)
@@ -132,7 +134,7 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
           por(tabua, (a.testeira < 0.7 ? -0.2 : beira < 0.5 ? -0.12 : 0.08) + grao, cobre)
           return beira
         }
-        const contraste = Math.min(CONTRASTE.maior, Math.max(CONTRASTE.menor, a.tan / TAN_DE_FABRICA))
+        const contraste = Math.min(CONTRASTE.maior, Math.max(menorContraste, a.tan / TAN_DE_FABRICA))
         const naLuz = a.dx * LUZ_X + a.dy * LUZ_Y
         const aoLongo = a.dx * LUZ_Y - a.dy * LUZ_X
         const contas = comContas ? luzDasContas(a) : 0

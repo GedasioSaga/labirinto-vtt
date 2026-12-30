@@ -41,7 +41,8 @@ export function luzDaEmenda(a: AmostraDoTelhado): number {
     case 'degrau': {
       if (forca === 0) return 0
       if (a.acima) return ate < 1.5 ? 0.16 : 0
-      const longeDaLuz = Math.max(0, -(a.dx * LUZ_X + a.dy * LUZ_Y))
+      // Quanto mais deitada a água, mais curta a sombra: no alto da abóbada os dois lados se encontram sem degrau.
+      const longeDaLuz = Math.max(0, -(a.dx * LUZ_X + a.dy * LUZ_Y)) * Math.min(1, a.tan * 3)
       const comprida = SOMBRA_CURTA_PX + (SOMBRA_COMPRIDA_PX - SOMBRA_CURTA_PX) * longeDaLuz
       return -0.38 * (1 - passoSuave(comprida * 0.35, comprida, ate))
     }

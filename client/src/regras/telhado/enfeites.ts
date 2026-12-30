@@ -9,7 +9,7 @@ import { novaAmostraDoTelhado } from './amostra'
 import { ehLaje } from './catalogo'
 import { passoDoDente, TELHA_DO_DENTE } from './formas/perfil'
 import type { TelhadoMontado } from './montar'
-import { correNoX, larguraDe } from './planta'
+import { larguraDe } from './planta'
 
 export interface PontoDoEnfeite {
   readonly x: number
@@ -331,6 +331,3 @@ export function vidrosDaSerra(t: TelhadoMontado): FaixaDeVidro[] {
   }
   return saida
 }
-
-/** A sala corre deitada na tela? O painel usa para desenhar as setas da descida. */
-export const salaDeitada = (t: TelhadoMontado): boolean => correNoX(t.planta.caixa)
