@@ -149,6 +149,7 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
       set({ selectedPinId: null, selection: selectionOfItem({ kind: 'token', id }) })
       return null
     },
+    porVeiculo: (prop) => withHistory((map) => objetoViraVeiculo(mapFactory.addProp(map, prop), prop.id, crypto.randomUUID()), undefined, pisoDe(prop)),
     virarObjeto: (tokenId) => {
       const { map } = get()
       const token = map.tokens.find((t) => t.id === tokenId)
