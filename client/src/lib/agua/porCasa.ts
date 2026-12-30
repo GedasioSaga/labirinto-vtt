@@ -105,13 +105,14 @@ function rioPorCasa(tracos: readonly { s0: number; pontos: readonly number[] }[]
  */
 const TRIZ_DA_BORDA_PX = 1e-3
 
-/** O lago e o mar do mestre: dentro do contorno, par ou ímpar (`dentroDoContorno`), só com os trechos da linha do ponto. A areia pintada (`Agua.bancos`) é terra. */
-function contornoPorCasa(xy: readonly number[], casa: number, bancos: Aneis | undefined): AguaPorCasa {
+/** O lago e o mar do mestre: dentro do contorno, par ou ímpar (`dentroDoContorno`), só com os trechos da linha do ponto. A terra (`Agua.ilhas`) e a areia pintada (`Agua.bancos`) ficam de fora. */
+function contornoPorCasa(xy: readonly number[], casa: number, bancos: Aneis | undefined, ilhas: Aneis | undefined): AguaPorCasa {
   const n = xy.length / 2
   const daLinha = new Map<number, number[]>()
   // O contorno fecha: o último ponto volta ao primeiro.
-  const { daCasa } = repartir([xy, ...(bancos ?? [])].map((anel) => [...anel, anel[0], anel[1]]), casa, 0)
+  const { daCasa } = repartir([xy, ...(bancos ?? []), ...(ilhas ?? [])].map((anel) => [...anel, anel[0], anel[1]]), casa, 0)
   const areia = bancos === undefined ? null : indiceGuardado(bancos, casa)
+  const terra = ilhas === undefined ? null : indiceGuardado(ilhas, casa)
   for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
     const l1 = Math.floor(Math.max(xy[i * 2 + 1], xy[j * 2 + 1]) / casa)
     for (let lin = Math.floor(Math.min(xy[i * 2 + 1], xy[j * 2 + 1]) / casa); lin <= l1; lin += 1) {
@@ -128,7 +129,7 @@ function contornoPorCasa(xy: readonly number[], casa: number, bancos: Aneis | un
       const yj = xy[j * 2 + 1]
       if (yi > y !== yj > y && x < ((xy[j * 2] - xy[i * 2]) * (y - yi)) / (yj - yi) + xy[i * 2]) sim = !sim
     }
-    return sim && areia?.dentro(x, y) !== true
+    return sim && terra?.dentro(x, y) !== true && areia?.dentro(x, y) !== true
   }
   return {
     // Casa sem beira dentro é toda água ou toda terra: o meio dela responde.
@@ -206,7 +207,7 @@ function montar(agua: Agua, casa: number): AguaPorCasa {
   }
   const curva = curvaGuardada(agua, casa)
   if (agua.tipo === 'rio') return rioPorCasa([{ s0: 0, pontos: curva }], meia, casa)
-  return curva.length >= 6 ? contornoPorCasa(curva, casa, agua.bancos) : SEM_AGUA
+  return curva.length >= 6 ? contornoPorCasa(curva, casa, agua.bancos, agua.ilhas) : SEM_AGUA
 }
 
 /** Guardada pela própria água, como a curva (`curvaGuardada`): a água editada é outro objeto. */

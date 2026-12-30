@@ -132,11 +132,15 @@ export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): 
   }
   const curva = curvaGuardada(agua, grid)
   if (curva.length < 6) return null
-  const beiras = agua.bancos === undefined ? null : beirasDaAgua(agua, grid)
+  const beiras = agua.bancos === undefined && agua.ilhas === undefined ? null : beirasDaAgua(agua, grid)
   const linhas = beiras === null ? [curva] : [...beiras.naturais, ...beiras.daAreia]
   const margem = margemDasLinhas(linhas, entorno, grid, lisas, fundo)
   const semAreia = semAreiaDasLinhas(linhas, agua, grid)
-  const areia = beiras === null ? {} : { beiras: linhas.map((xy) => escalar(xy, k)), bancos: { aneis: (agua.bancos ?? []).map((xy) => escalar(xy, k)) } }
+  const areia = beiras === null ? {} : {
+    beiras: linhas.map((xy) => escalar(xy, k)),
+    ...(agua.bancos === undefined ? {} : { bancos: { aneis: agua.bancos.map((xy) => escalar(xy, k)) } }),
+    ...(agua.ilhas === undefined ? {} : { ilhas: agua.ilhas.map((xy) => escalar(xy, k)) }),
+  }
   return { ...base, contorno: escalar(curva, k), ...areia, ...(margem === undefined ? {} : { margem }), ...(semAreia === undefined ? {} : { semAreia }) }
 }
 
@@ -145,6 +149,8 @@ export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): 
  * areia (a beira dela é rocha queimada): o pincel de antes, do tempo em que era água, fica guardado e não vale.
  */
 function semAreiaDasLinhas(linhas: readonly (readonly number[])[], agua: Agua, grid: number): (Float32Array | null)[] | undefined {
+  // No mar com terra a praia é a pintada: o penhasco e o cais não ganham areia sozinhos.
+  if (agua.ilhas !== undefined || agua.recorte?.semPraia === true) return linhas.map((xy) => new Float32Array(xy.length / 2).fill(1))
   if (agua.liquido === 'lava' || agua.areia === undefined || agua.areia.length === 0) return undefined
   const valores = linhas.map((xy) => semAreiaDaBeira(xy, agua.areia, grid))
   return valores.some((v) => v !== null) ? valores : undefined
@@ -180,7 +186,7 @@ export function chaveDoCorpo(agua: Agua, corpo: CorpoDoCampo): string {
 
 /** A chave que muda quando o campo desta água muda (forma, largura, linha reta, pincel de areia, areia pintada, recorte); cor e ajustes só recompõem. */
 export function chaveDaForma(agua: Agua): string {
-  return JSON.stringify([agua.tipo, agua.pontos, agua.tipo === 'rio' ? larguraDoRio(agua) : 0, agua.reto === true, agua.areia ?? null, agua.recorte ?? null, agua.bancos ?? null])
+  return JSON.stringify([agua.tipo, agua.pontos, agua.tipo === 'rio' ? larguraDoRio(agua) : 0, agua.reto === true, agua.areia ?? null, agua.recorte ?? null, agua.bancos ?? null, ...(agua.ilhas === undefined ? [] : [agua.ilhas])])
 }
 
 /** O corpo com a vaga dos uniforms (`VAGAS_DO_CAMPO`): a posição da água na lista do piso, se couber. */

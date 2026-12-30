@@ -110,7 +110,7 @@ export interface GestoDaAgua {
 }
 
 /** A areia de uma água, a da beira e a pintada: só o que ela tem. */
-type AreiaDaAgua = Pick<Agua, 'areia' | 'bancos'>
+type AreiaDaAgua = Pick<Agua, 'areia' | 'bancos' | 'ilhas'>
 
 /** O gesto do botão apertado. */
 type Gesto =
@@ -218,12 +218,13 @@ function pincelDa(agua: Agua): 'agua' | 'areia' | null {
   return null
 }
 
-const areiaDa = (agua: Agua): AreiaDaAgua => ({ ...(agua.areia === undefined ? {} : { areia: agua.areia }), ...(agua.bancos === undefined ? {} : { bancos: agua.bancos }) })
+const areiaDa = (agua: Agua): AreiaDaAgua => ({ ...(agua.areia === undefined ? {} : { areia: agua.areia }), ...(agua.bancos === undefined ? {} : { bancos: agua.bancos }), ...(agua.ilhas === undefined ? {} : { ilhas: agua.ilhas }) })
 
 /** A areia deslocada, sempre a partir da do começo (o arrasto não acumula erro). */
-const areiaAndando = ({ areia, bancos }: AreiaDaAgua, dx: number, dy: number): AreiaDaAgua => ({
+const areiaAndando = ({ areia, bancos, ilhas }: AreiaDaAgua, dx: number, dy: number): AreiaDaAgua => ({
   ...(areia === undefined ? {} : { areia: areiaMovida(areia, dx, dy) }),
   ...(bancos === undefined ? {} : { bancos: bancosMovidos(bancos, dx, dy) }),
+  ...(ilhas === undefined ? {} : { ilhas: bancosMovidos(ilhas, dx, dy) }),
 })
 
 export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: string) => void; areiaAoVivo?: AreiaAoVivo }): GestoDaAgua {

@@ -3,6 +3,7 @@
  * nem parede: é uma tupla curta, e quem a transforma em parede, em telhado ou em recusa são as contas de `regras/cidade/`.
  * Medida em casas da grade em que a cidade nasceu (`grade`), para mudar o quadriculado do mapa não encolher casa nenhuma.
  */
+import type { EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, MarDaCidade, TipoDaCidade } from './cidadeDoMar'
 
 /** As escolhas do cartão do bairro. `aperto`, `torto` e `tamanho` vão de 0 a 1. */
 export interface EscolhasDoBairro {
@@ -116,6 +117,11 @@ export type TracadoDaCidade = 'sorteado' | 'redonda' | 'grade' | 'torta'
 
 /** As escolhas do cartão "A cidade". `null` = o tamanho dela decide. */
 export interface EscolhasDaCidade {
+  /** Ausente = murada. Com ele vêm `noMar` e as escolhas do tipo; sem ele, nenhuma das três. */
+  tipo?: TipoDaCidade
+  costa?: EscolhasDaCosta
+  ilhas?: EscolhasDasIlhas
+  noMar?: EscolhasDoMar
   /** Quantas casas o "Encher" pede. */
   casas: number
   /** Quantas casas tem a "Outra cidade pronta", mais ou menos. */
@@ -150,6 +156,8 @@ export interface CidadePronta {
   readonly ruas: readonly string[]
   /** A peça de Chão que ela pôs embaixo de tudo. */
   readonly grama: string
+  /** Os ids dos faróis que vieram com ela. Ausente = nenhum. */
+  readonly objetos?: readonly string[]
   /** O resumo de como ela nasceu (`regras/cidade/pronta/lugar.ts`): mudou, o mestre mexeu, e ela é dele. */
   readonly marca: string
 }
@@ -168,6 +176,8 @@ export interface CidadeDoMapa {
   muralhas?: readonly MuralhaDoMapa[]
   /** Ausente = a cidade foi feita à mão. Só do mestre. */
   pronta?: CidadePronta
+  /** Ausente = cidade sem mar. Só do mestre. */
+  mar?: MarDaCidade
 }
 
 /**

@@ -139,6 +139,7 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.nome !== undefined && agua.nome.trim() !== '') limpa.nome = agua.nome
   if (agua.tipo !== 'rio' && agua.areia !== undefined && agua.areia.length > 0) limpa.areia = agua.areia
   if (agua.tipo !== 'rio' && agua.bancos !== undefined && agua.bancos.length > 0) limpa.bancos = agua.bancos
+  if (agua.tipo === 'mar' && agua.ilhas !== undefined && agua.ilhas.length > 0) limpa.ilhas = agua.ilhas
   if (agua.tipo !== 'rio' && agua.reto === true) limpa.reto = true
   // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): só o valor fora do padrão, e só no tipo em que vale.
   if (agua.nivel === 'alta') limpa.nivel = 'alta'
@@ -233,6 +234,8 @@ export function lerAgua(raw: unknown): Agua | null {
     if (areia !== undefined) agua.areia = areia
     const bancos = lerBancos(r.bancos)
     if (bancos !== undefined) agua.bancos = bancos
+    const ilhas = tipo === 'mar' ? lerBancos(r.ilhas) : undefined
+    if (ilhas !== undefined) agua.ilhas = ilhas
     if (r.reto === true) agua.reto = true
   }
   // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): só o valor conhecido, no tipo em que vale; o resto é o padrão.

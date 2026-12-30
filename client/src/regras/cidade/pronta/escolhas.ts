@@ -6,6 +6,7 @@ import type { EscolhasDaCidade, PaletaDoBairro, TracadoDaCidade } from '../../..
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
 import { entre } from '../contas'
+import { doTipoLido } from '../mar/escolhas'
 import { PALETAS } from '../modelos'
 
 export const CASAS_PARA_ENCHER: Faixa = { minimo: 1000, maximo: 10_000, padrao: 5000 }
@@ -33,6 +34,7 @@ export function escolhasLidas(valor: unknown): EscolhasDaCidade {
   const pedidas: readonly unknown[] = Array.isArray(e.telhados) ? e.telhados : []
   const telhados = TODAS_AS_CORES.filter((cor) => pedidas.includes(cor))
   return {
+    ...doTipoLido(e),
     casas: inteiroNa(CASAS_PARA_ENCHER, e.casas),
     tamanhoDaPronta: inteiroNa(TAMANHO_DA_PRONTA, e.tamanhoDaPronta),
     bairros: ouAutomatico(QUANTOS_BAIRROS, e.bairros),

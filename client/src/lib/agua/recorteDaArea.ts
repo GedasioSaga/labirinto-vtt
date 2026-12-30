@@ -76,18 +76,20 @@ function areasDaAgua(agua: Agua, xy: readonly number[], grid: number): AreasDaAg
 }
 
 function montarAreas(agua: Agua, xy: readonly number[], grid: number): AreasDaAgua {
-  const { bancos } = agua
+  const { bancos, ilhas } = agua
   // A água do lado em que o produto vetorial é positivo (`campo.ts`): o contorno no sentido da área positiva.
   const orientado = areaComSinal(xy) >= 0 ? xy : invertido(xy)
   const doContorno = indiceDosAneis([xy], grid)
-  if (bancos === undefined) return { grid, agua: montarArea([{ xy: orientado, fechada: true }], [xy], doContorno.cruzamentos, null, grid, 0), areia: null }
-  const daAreia = indiceGuardado(bancos, grid)
+  if (bancos === undefined && ilhas === undefined) return { grid, agua: montarArea([{ xy: orientado, fechada: true }], [xy], doContorno.cruzamentos, [], grid, 0), areia: null }
+  const daAreia = indiceGuardado(bancos ?? [], grid)
+  const daTerra = indiceGuardado(ilhas ?? [], grid)
   const beiras = beirasDaAgua(agua, grid)
   const abertas = [...beiras.naturais, ...beiras.daAreia].map((linha): LinhaDaMargem => ({ xy: linha, fechada: false }))
-  const daAgua = montarArea(abertas, [xy], doContorno.cruzamentos, daAreia.cruzamentos, grid, 0)
+  const daAgua = montarArea(abertas, [xy], doContorno.cruzamentos, [daAreia.cruzamentos, daTerra.cruzamentos], grid, 0)
+  if (bancos === undefined) return { grid, agua: daAgua, areia: null }
   const linhas = bancos.map((anel): LinhaDaMargem => ({ xy: anelAdensado(anel, grid * AMOSTRA_DA_CURVA), fechada: true }))
   const depois = daAgua.baseDasCelulas + provasDasCelulas(daAgua)
-  return { grid, agua: daAgua, areia: montarArea(linhas, bancos, daAreia.cruzamentos, null, grid, depois) }
+  return { grid, agua: daAgua, areia: montarArea(linhas, bancos, daAreia.cruzamentos, [], grid, depois) }
 }
 
 /** Quantos índices de prova as células da área ocupam. */
@@ -102,7 +104,7 @@ function provasDasCelulas(area: AreaGuardada): number {
  * ponto da linha está dentro com um número ímpar de cruzamentos à direita dele: a conta de `dentroDoContorno`, feita uma
  * vez para a linha inteira de células.
  */
-function montarArea(linhas: readonly LinhaDaMargem[], aneis: readonly (readonly number[])[], com: (y: number) => number[], sem: ((y: number) => number[]) | null, grid: number, base: number): AreaGuardada {
+function montarArea(linhas: readonly LinhaDaMargem[], aneis: readonly (readonly number[])[], com: (y: number) => number[], sem: readonly ((y: number) => number[])[], grid: number, base: number): AreaGuardada {
   const { x0, y0, x1, y1 } = caixaDosAneis(aneis) ?? { x0: 0, y0: 0, x1: -1, y1: -1 }
   const lin0 = Math.floor(y0 / grid)
   const col0 = Math.floor(x0 / grid)
@@ -110,14 +112,14 @@ function montarArea(linhas: readonly LinhaDaMargem[], aneis: readonly (readonly 
   const porBloco = new Map<string, number[]>()
   for (let lin = lin0; lin <= Math.floor(y1 / grid); lin += 1) {
     // Cada prova anda pela linha dela da esquerda para a direita, contando os cruzamentos que já ficaram para trás.
-    const provasDaLinha = PROVAS.map(([fx, fy]) => ({ fx, xs: com((lin + fy) * grid), passou: 0, fora: sem === null ? [] : sem((lin + fy) * grid), passouFora: 0 }))
+    const provasDaLinha = PROVAS.map(([fx, fy]) => ({ fx, xs: com((lin + fy) * grid), passou: 0, foras: sem.map((qual) => ({ xs: qual((lin + fy) * grid), passou: 0 })) }))
     for (let col = col0; col <= col1; col += 1) {
       let provas = 0
       provasDaLinha.forEach((linha, k) => {
         const x = (col + linha.fx) * grid
         while (linha.passou < linha.xs.length && linha.xs[linha.passou] <= x) linha.passou += 1
-        while (linha.passouFora < linha.fora.length && linha.fora[linha.passouFora] <= x) linha.passouFora += 1
-        if ((linha.xs.length - linha.passou) % 2 === 1 && (linha.fora.length - linha.passouFora) % 2 === 0) provas |= 1 << k
+        for (const fora of linha.foras) while (fora.passou < fora.xs.length && fora.xs[fora.passou] <= x) fora.passou += 1
+        if ((linha.xs.length - linha.passou) % 2 === 1 && linha.foras.every((fora) => (fora.xs.length - fora.passou) % 2 === 0)) provas |= 1 << k
       })
       if (provas === 0) continue
       const chave = `${Math.floor((col - col0) / CELULAS_POR_BLOCO)},${Math.floor((lin - lin0) / CELULAS_POR_BLOCO)}`
@@ -239,5 +241,5 @@ export function recorteDaArea(agua: Agua, grid: number, livre: PorProva, talvez:
     return { celula: grid, celulas: daAgua.celulas.filter((c) => perto.has(c)), margens: daAgua.margens, areia: daAreia }
   }
   if (daAgua.celulas.length === 0 && !temAreia) return null
-  return { celula: grid, ...daAgua, ...(temAreia ? { areia: daAreia } : {}) }
+  return { celula: grid, ...daAgua, ...(agua.ilhas === undefined ? {} : { semPraia: true }), ...(temAreia ? { areia: daAreia } : {}) }
 }

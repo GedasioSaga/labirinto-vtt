@@ -3,6 +3,7 @@ import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
+import { lerMar } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import type { MapData } from '../../types/map'
@@ -117,17 +118,22 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
   const escolhas = escolhasLidas(v.escolhas)
   const botao = v.botao === 'encher' ? 'encher' : 'pronta'
   const ruas = lista(v.ruas).filter((id): id is string => typeof id === 'string')
+  const objetos = lista(v.objetos).filter((id): id is string => typeof id === 'string')
   return {
     pronta: {
       semente: v.semente, escolhas, botao, ruas,
       casas: inteiro(v.casas, TETO_DE_CASAS + 1) ? v.casas : botao === 'encher' ? escolhas.casas : escolhas.tamanhoDaPronta,
       origem: [v.origem[0], v.origem[1]], lados: [v.lados[0], v.lados[1]],
       grama: typeof v.grama === 'string' ? v.grama : '',
+      ...(objetos.length === 0 ? {} : { objetos }),
       // Sem as ruas dela, trocar a cidade levaria as do mestre junto: ela passa a ser dele.
       marca: Array.isArray(v.ruas) ? v.marca : '',
     },
   }
 }
+
+/** O mar da cidade. Sem a água dele no mapa, ele não vale: quem usa confere o id. */
+const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true } } : {})
 
 /** Sem repetir a chave; o que não se leu já saiu. */
 function semRepetir<T>(valores: readonly (T | null)[], chave: (v: T) => number | string): T[] {
@@ -161,6 +167,7 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       ...(abertas.length === 0 ? {} : { abertas }),
       ...(muralhas.length === 0 ? {} : { muralhas }),
       ...lerPronta(valor.pronta),
+      ...lerMarDaCidade(valor.mar),
     },
   }
 }
