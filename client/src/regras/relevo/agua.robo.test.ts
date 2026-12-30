@@ -121,5 +121,16 @@ describe('o rio e o lago do relevo', () => {
       if (cena.id !== 'penhascos') expect(comAgua.length, cena.nome).toBeGreaterThan(0)
     }
     expect(CENAS_PRONTAS.map((c) => c.id)).toEqual(['penhascos', 'desfiladeiro', 'acampamento'])
+
+    // Uma casa só de paredes no meio do topo: nenhum móvel entra nela nem atravessa a parede dela.
+    const acampamento = CENAS_PRONTAS[2]
+    const [x0, y0, x1, y1] = [51, 32, 60, 36].map((v) => v * GRID)
+    const cantos = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+    const comCasa: MapData = { ...createEmptyMap('casa', 'Casa', 94, 74, GRID), walls: cantos.map(([x, y], k) => ({ id: `p${k}`, x1: x, y1: y, x2: cantos[(k + 1) % 4][0], y2: cantos[(k + 1) % 4][1], blocksLight: true, blocksMove: true, door: null })) }
+    const { map: comOAcampamento, avisos } = comACenaPronta(comCasa, 0, acampamento)
+    const naCasa = comOAcampamento.props.filter((p) => p.x + p.width / 2 > x0 && p.x - p.width / 2 < x1 && p.y + p.height / 2 > y0 && p.y - p.height / 2 < y1)
+    expect(naCasa.map((p) => p.mobilia)).toEqual([])
+    expect(comOAcampamento.props.length).toBeGreaterThan(2)
+    expect(avisos.some((a) => /objetos da cena não acharam lugar livre/.test(a))).toBe(true)
   })
 })

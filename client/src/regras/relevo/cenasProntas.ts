@@ -6,14 +6,13 @@ import { corProntaDaAgua } from '../../lib/agua/dados'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comPiso } from '../../lib/pisos'
-import type { FloorPiece, MapData, Prop, TipoMobilia } from '../../types/map'
+import type { FloorPiece, MapData, Prop, TipoMobilia, Wall } from '../../types/map'
 import type { MaterialDoRelevo } from '../../types/mapa/relevo'
 import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
 import type { Ponto } from '../cidade/contas'
-import { dentroDoPoligono } from '../olharParaBaixo'
 import { passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, type AguaDoGesto, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
 import { malhaDoPiso } from './malha'
-import { alturasDoAndar, cenaDoRelevo, comABase, comACaraDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
+import { alturasDoAndar, celulasOcupadas, cenaDoRelevo, comABase, comACaraDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
 
 /** `novoId`: a água que nasce com o rio e o lago é do mapa, e duas cenas postas não podem ter a mesma. */
 type Gesto = (cena: CenaDoRelevo, novoId: () => string) => FeitoNoRelevo
@@ -144,13 +143,32 @@ function meioDoTopo({ piso, medida }: CenaDoRelevo): Ponto {
   return n === 0 ? [0, 0] : [x / n / 2, y / n / 2]
 }
 
-/** O objeto só entra em lugar livre: nada do que já estava ali sai nem fica por baixo dele. */
+type Caixa = readonly [x0: number, y0: number, x1: number, y1: number]
+
+/** A parede passa por dentro da caixa? Só encostar no lado de fora não conta. */
+function paredeNaCaixa({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>, [cx0, cy0, cx1, cy1]: Caixa): boolean {
+  let [entra, sai] = [0, 1]
+  for (const [passo, folga] of [[x1 - x2, x1 - cx0], [x2 - x1, cx1 - x1], [y1 - y2, y1 - cy0], [y2 - y1, cy1 - y1]]) {
+    if (passo === 0 && folga <= 0) return false
+    if (passo < 0) entra = Math.max(entra, folga / passo)
+    if (passo > 0) sai = Math.min(sai, folga / passo)
+  }
+  return entra < sai
+}
+
+/** O objeto só entra em lugar livre, com a caixa inteira: nada do que já estava ali sai nem fica por baixo dele, e ele não invade Sala, casa nem cômodo. */
 function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena[], novoId: () => string): { readonly map: MapData; readonly faltaram: number } {
   const cena = cenaDoRelevo(map, piso)
   const { grade } = cena.piso
   const [cx, cy] = meioDoTopo(cena)
   const daqui = <T extends { readonly piso?: number }>(lista: readonly T[]): T[] => lista.filter((v) => pisoDe(v) === piso)
-  const salas = daqui(map.regions).filter((r) => r.room !== undefined)
+  const paredes = daqui(map.walls)
+  const ocupadas = celulasOcupadas(map, piso, cena)
+  const { L, A } = cena.medida
+  const naCasaDeAlguem = ([x0, y0, x1, y1]: Caixa): boolean => {
+    for (let j = Math.max(0, Math.floor((y0 / grade) * 2)); j < Math.min(A, (y1 / grade) * 2); j += 1) for (let i = Math.max(0, Math.floor((x0 / grade) * 2)); i < Math.min(L, (x1 / grade) * 2); i += 1) if (ocupadas[j * L + i] === 1) return true
+    return false
+  }
   const cheios = [
     ...daqui(map.props).map((p) => ({ x: p.x, y: p.y, meio: Math.max(p.width, p.height) / 2 })),
     ...daqui(map.tokens).map((t) => ({ x: t.x, y: t.y, meio: (t.size * map.grid) / 2 })),
@@ -160,7 +178,8 @@ function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena
   for (const { tipo, x, y, giro } of objetos) {
     const movel = criarMovel(tipo, { x: (cx + x) * grade, y: (cy + y) * grade }, grade, novoId())
     const meio = Math.max(movel.width, movel.height) / 2
-    const livre = !cheios.some((c) => Math.abs(c.x - movel.x) < c.meio + meio && Math.abs(c.y - movel.y) < c.meio + meio) && !salas.some((r) => dentroDoPoligono(movel, r.points))
+    const caixa: Caixa = [movel.x - meio, movel.y - meio, movel.x + meio, movel.y + meio]
+    const livre = !cheios.some((c) => Math.abs(c.x - movel.x) < c.meio + meio && Math.abs(c.y - movel.y) < c.meio + meio) && !naCasaDeAlguem(caixa) && !paredes.some((w) => paredeNaCaixa(w, caixa))
     if (livre) novos.push(comPiso(giro === undefined ? movel : { ...movel, rotation: giro }, piso))
   }
   return { map: novos.length === 0 ? map : { ...map, props: [...map.props, ...novos] }, faltaram: objetos.length - novos.length }
