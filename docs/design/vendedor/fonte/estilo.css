@@ -163,7 +163,9 @@ select.gr-texto option, select.gr-texto optgroup { background: #1b1711; color: v
 .placa::before { left: 40px; } .placa::after { right: 40px; }
 .placa strong { font: 400 29px/1.1 var(--display); text-shadow: 0 2px 0 #38230f; text-wrap: balance; }
 .placa span { font-size: 17px; color: #e9cf9f; }
-.jornal { position: absolute; left: 1724px; top: 152px; width: 252px; padding: 9px 14px 11px; background: linear-gradient(180deg, #f4e8ca, #e3d1a8); color: var(--tinta); font-size: 16px; line-height: 1.3; box-shadow: 0 0 0 1px rgba(80, 52, 28, 0.5), 0 6px 10px rgba(20, 10, 6, 0.4); rotate: -1.4deg; z-index: 1; }
+/* Pregado na porta do armário, onde não tampa mercadoria; no leilão não há armário deste lado. */
+.jornal { position: absolute; left: 529px; top: 508px; width: 252px; padding: 9px 14px 11px; background: linear-gradient(180deg, #f4e8ca, #e3d1a8); color: var(--tinta); font-size: 16px; line-height: 1.3; box-shadow: 0 0 0 1px rgba(80, 52, 28, 0.5), 0 6px 10px rgba(20, 10, 6, 0.4); rotate: -1.4deg; z-index: 1; }
+.cena[data-leilao='true'] .jornal { left: 1724px; top: 152px; }
 .jornal[hidden] { display: none; }
 .jornal p { margin: 0; } .jornal p + p { margin-top: 4px; padding-top: 4px; border-top: 1px dashed rgba(80, 52, 28, 0.4); }
 .balao { position: absolute; left: 1344px; bottom: 868px; width: max-content; max-width: 334px; padding: 14px 20px 16px; border-radius: 20px 20px 20px 4px; background: #fbf4e2; color: #2f2118; font: 400 23px/1.3 var(--display); text-wrap: balance; box-shadow: 0 0 0 2px rgba(59, 42, 30, 0.75), 0 8px 18px rgba(20, 10, 6, 0.4); transform-origin: 0 100%; opacity: 0; user-select: text; z-index: 2; }

@@ -180,7 +180,7 @@ test('nada do que é do mestre chega à tela dela', () => {
     let mundo = criarMundo({ tipo, semente: 11, escolhas })
     const senha = 'corvo de vidro'
     mundo = agir(mundo, { t: 'mudarLoja', senha }).mundo
-    for (let i = 0; i < 220; i++) {
+    for (let i = 0; i < 400; i++) {
       const acao = gestoAoAcaso(r, mundo, i * 900)
       if (['trocarTipo', 'dizerSenha', 'configurar', 'mudarPessoa', 'juntarMercadoria'].includes(acao.t)) continue
       mundo = agir(mundo, acao).mundo

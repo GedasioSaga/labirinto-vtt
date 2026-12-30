@@ -150,8 +150,10 @@ export function criarJogadora(nucleo, palco, avisar) {
 
   function pintarPrateleira() {
     palco.arrumar(v.loja.tipo, v.prateleira.map((m) => {
-      const estado = m.barrado ? 'barrada' : m.acabou ? 'acabou' : 'livre'
-      const aviso = m.barrado ? 'hoje não' : m.encomendada ? 'encomendada' : m.com ? `com ${m.com}` : m.acabou ? (v.leilao?.m === m.id && v.leilao.fim === null ? 'no lance' : 'acabou') : null
+      // A última, se está com ela, saiu da prateleira: o lugar fica vazio.
+      const levou = m.minha > 0 && m.resta < 1
+      const estado = m.barrado ? 'barrada' : m.acabou || levou ? 'acabou' : 'livre'
+      const aviso = m.barrado ? 'hoje não' : m.encomendada ? 'encomendada' : levou ? 'na bandeja' : m.com ? `com ${m.com}` : m.acabou ? (v.leilao?.m === m.id && v.leilao.fim === null ? 'no lance' : 'acabou') : null
       return {
         id: m.id, item: m.item, resta: m.resta, estado, noTampo: m.doBalcao,
         rotulo: `${m.nome}, ${aviso ?? `${m.preco} moedas`}. Olhar de perto.`,
@@ -279,9 +281,9 @@ export function criarJogadora(nucleo, palco, avisar) {
     const novas = v.encomendas.filter((e) => e.chegou).length + (v.eu.deve > 0 ? 1 : 0)
     const temCaderno = v.tem.encomenda || v.tem.fiado || v.tem.recompra || v.tem.senha
     const alvo = b.leva.length ? b.leva : b.entrega
-    const valePechincha = v.tem.pechincha && !vazia && !espera && !v.acordo && alvo.some((x) => !(b.leva.length ? v.prateleira.find((m) => m.id === x.m)?.conversado : false)) && (b.leva.length ? c.etiqueta : c.entrega) >= 4
+    const valePechincha = v.tem.pechincha && !vazia && !espera && !v.acordo && alvo.some((x) => !(b.leva.length ? v.prateleira.find((m) => m.id === x.m)?.conversado : false)) && (b.leva.length ? c.etiqueta : c.entrega) >= 4 && (b.leva.length === 0 || v.eu.bolsa >= Math.floor(c.etiqueta * 0.5))
     trocar(fazeres, [v.tem.leilao, c.saldo, c.sobra, vazia, espera, v.fila, temCaderno, novas, caderno, valePechincha, v.tem.fiado, v.tem.pericia], () => [
-      espera && el('p', { class: 'fazeres__fila', texto: `${v.fila.atendida ?? 'Alguém'} está no balcão. Escolha com calma, sua vez é a ${v.fila.lugar + 1}ª.` }),
+      espera && v.fila.lugar > 0 && el('p', { class: 'fazeres__fila', texto: `${v.fila.atendida ?? 'Alguém'} está no balcão. Escolha com calma, sua vez é a ${v.fila.lugar + 1}ª.` }),
       !v.tem.leilao && botao({ class: 'bt bt--forte bt--alto', k: 'pagar', disabled: vazia || espera || c.sobra < 0, ao: { click: () => pagar(false) } }, c.saldo > 0 ? ['Pagar ', moedas(c.saldo)] : c.saldo < 0 ? ['Vender e receber ', moedas(-c.saldo)] : vazia ? 'Pagar' : 'Trocar'),
       v.tem.pechincha && botao({ class: 'bt bt--alto', k: 'pechinchar', disabled: !valePechincha, ao: { click: abrirConversa } }, icone(v.tem.pericia ? 'dado' : 'boca'), 'Pechinchar'),
       el('div', { class: 'fazeres__pe' },
@@ -340,7 +342,7 @@ export function criarJogadora(nucleo, palco, avisar) {
     caderno = false
     if (faz({ t: 'abrirPechincha' }).erro) return
     const n = nucleo.recorte().negocio
-    oferta = n.lado === 'compra' ? Math.max(1, Math.round(n.etiqueta * 0.85)) : Math.round(n.etiqueta * 1.15)
+    oferta = n.lado === 'compra' ? Math.min(v.eu.bolsa, Math.max(1, Math.round(n.etiqueta * 0.85))) : Math.round(n.etiqueta * 1.15)
     som.tocar('pega', 0.5)
     pintar()
     meio.querySelector('input')?.focus({ preventScroll: true })
@@ -348,7 +350,8 @@ export function criarJogadora(nucleo, palco, avisar) {
   const daRegua = (n) => (n.lado === 'compra' ? { de: Math.max(1, Math.floor(n.etiqueta * 0.5)), ate: n.etiqueta } : { de: n.etiqueta, ate: Math.max(n.etiqueta + 2, Math.ceil(n.etiqueta * 1.7)) })
   function mexerNaOferta(valor, n) {
     const { de, ate } = daRegua(n)
-    oferta = Math.max(de, Math.min(ate, Math.round(valor)))
+    const cabe = n.lado === 'compra' ? Math.min(ate, v.eu.bolsa) : ate
+    oferta = Math.max(de, Math.min(cabe, Math.round(valor)))
     const p = (x) => `${((x - de) / Math.max(1, ate - de)) * 100}%`
     const no = meio.querySelector('.regua')
     no.style.setProperty('--dela', p(oferta))
@@ -356,7 +359,7 @@ export function criarJogadora(nucleo, palco, avisar) {
     no.querySelector('input').value = String(oferta)
     no.querySelector('.regua__dela b').textContent = String(oferta)
     const d = Math.round((Math.abs(n.etiqueta - oferta) / n.etiqueta) * 100)
-    no.querySelector('.regua__dela span').textContent = d === 0 ? 'o preço dele' : n.lado === 'compra' ? `${d}% a menos` : `${d}% a mais`
+    no.querySelector('.regua__dela span').textContent = oferta === v.eu.bolsa && n.lado === 'compra' ? 'tudo o que você tem' : d === 0 ? 'o preço dele' : n.lado === 'compra' ? `${d}% a menos` : `${d}% a mais`
     const b = fazeres.querySelector('[data-k="oferecer"] .moedas span')
     if (b) b.textContent = String(oferta)
     if (v.tem.lerCara && n.fim === null) vivo.ficar(caraDaOferta(n, oferta))

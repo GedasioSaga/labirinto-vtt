@@ -131,7 +131,10 @@ export function criarPalco(nucleo, som) {
       const lugar = JSON.stringify([m.item, l, Math.min(2, m.resta)])
       let b = cena.querySelector(`.peca[data-m="${m.id}"]`)
       if (b && b.dataset.lugar !== lugar) { b.remove(); b = null }
-      if (!b) { b = novaPeca(m, l); b.dataset.lugar = lugar; (m.noTampo ? tampo : estante).append(b) }
+      if (!b) { b = novaPeca(m, l); b.dataset.lugar = lugar }
+      // A ordem no código é a ordem dos lugares: é por ela que a tecla Tab anda.
+      const [pai, vez] = m.noTampo ? [tampo, j - 1] : [estante, i - 1]
+      if (pai.children[vez] !== b) pai.insertBefore(b, pai.children[vez] ?? null)
       b.dataset.estado = m.estado
       b.setAttribute('aria-label', m.rotulo)
       trocar(b.querySelector('.etiqueta'), m.etiqueta.chave, m.etiqueta.fazer)

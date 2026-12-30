@@ -53,7 +53,7 @@ export function montarLoja(tipo, semente) {
 }
 
 export function criarMundo({ tipo = 'ferreiro', semente = 7, escolhas = deFabrica(), pessoas = pessoasDeExemplo() } = {}) {
-  return { semente, vez: 0, dia: 1, loja: montarLoja(tipo, semente), pessoas, fila: ['garoa'], falas: [{ de: 'ele', texto: escolher(sorteio(misturar(semente, 0, 'ola')), TIPOS[tipo].ola), vez: 0 }], leilao: null, escolhas }
+  return { semente, vez: 0, dia: 1, loja: montarLoja(tipo, semente), pessoas, fila: Object.keys(pessoas), falas: [{ de: 'ele', texto: escolher(sorteio(misturar(semente, 0, 'ola')), TIPOS[tipo].ola), vez: 0 }], leilao: null, escolhas }
 }
 
 // ------------------------------------------------------------------------------------------------ perguntas
@@ -330,10 +330,6 @@ const ACOES = {
     diz('senha')
     conta({ t: 'balcao' })
   },
-  entrarNaFila({ mundo, quem, diz }) {
-    if (!mundo.fila.includes(quem)) mundo.fila.push(quem)
-    if (liga(mundo, 'fila') && mundo.fila[0] !== quem) diz('espere')
-  },
   passarAVez({ mundo, quem, diz }) {
     if (mundo.fila[0] !== quem) return 'Não é a sua vez.'
     mundo.fila.push(mundo.fila.shift())
@@ -355,6 +351,7 @@ const ACOES = {
     conta({ t: 'entrou', quem })
     const deve = dividaDe(mundo, quem)
     if (liga(mundo, 'fiado') && deve > 0) diz('cobra', { p: deve })
+    else if (liga(mundo, 'fila') && mundo.fila[0] !== quem) diz('espere')
     else if (vePorBaixo(mundo, quem) && !p.sabeSenha) diz('amigaBalcao')
     else mundo.falas.push({ de: 'ele', texto: escolher(sorteio(misturar(mundo.semente, mundo.vez, 'ola')), TIPOS[mundo.loja.tipo].ola), vez: mundo.vez })
   },
