@@ -166,22 +166,25 @@ it('puxa a montanha, vira o penhasco com F e cava com Alt: só muda ao soltar, E
   await abre(createEmptyMap('m_relevo', 'Relevo', 60, 44, GRADE))
   const vazio = agora()
 
-  arrasta([[16, 14], [20, 14], [26, 14]], { solta: false })
+  // Raio de 18: abaixo de uns 16 não cabem os três andares, e o recado diz.
+  const MEIO: Lugar = [18, 16]
+  const PUXA: readonly Lugar[] = [MEIO, [26, 16], [36, 16]]
+  arrasta(PUXA, { solta: false })
   expect(agora()).toBe(vazio)
   tecla('Escape')
-  ponteiro('pointerup', em([26, 14]))
+  ponteiro('pointerup', em([36, 16]))
   expect(agora()).toBe(vazio)
   expect(passos()).toBe(0)
 
-  arrasta([[16, 14], [20, 14], [26, 14]])
-  expect([altura([16, 14]), altura([40, 14])]).toEqual([9, 0])
+  arrasta(PUXA)
+  expect([altura(MEIO), altura([44, 16])]).toEqual([9, 0])
   expect(passos()).toBe(1)
   const montanha = useFerramentaDoRelevo.getState().escolhido
   expect(montanha).not.toBeNull()
 
   // A pedra segura a ficha que vem do chão: só se sobe por passagem.
-  const embaixo: MapData = { ...agora(), tokens: [{ id: 'ana', characterId: null, name: 'Ana', ...em([34, 14]), size: 1, image: null }] }
-  expect(validateTokenMove(embaixo, { playerId: 'p1', tokenId: 'ana', ...em([16, 14]) }, { p1: ['ana'] }).ok).toBe(false)
+  const embaixo: MapData = { ...agora(), tokens: [{ id: 'ana', characterId: null, name: 'Ana', ...em([40, 16]), size: 1, image: null }] }
+  expect(validateTokenMove(embaixo, { playerId: 'p1', tokenId: 'ana', ...em(MEIO) }, { p1: ['ana'] }).ok).toBe(false)
 
   // O lado de cima do traço nasce alto; com F no meio dele, o de baixo.
   tecla('4', 'Digit4')
@@ -195,31 +198,32 @@ it('puxa a montanha, vira o penhasco com F e cava com Alt: só muda ao soltar, E
   expect(passos()).toBe(2)
 
   tecla('3', 'Digit3')
-  arrasta([[6, 36], [12, 36]])
-  arrasta([[18, 36], [24, 36]], { alt: true })
-  expect([altura([9, 36]), altura([21, 36])]).toEqual([2, -2])
+  arrasta([[6, 40], [12, 40]])
+  arrasta([[18, 40], [24, 40]], { alt: true })
+  expect([altura([9, 40]), altura([21, 40])]).toEqual([2, -2])
   expect(passos()).toBe(4)
 
   // Com a Selecionar, o clique na pedra escolhe a montanha, e Delete a tira. Um Ctrl+Z a traz de volta.
   act(() => useMapStore.getState().setActiveTool('select'))
   const r = relevoDoAndar(agora(), 0)
-  let beira = 16
-  while (r !== undefined && beira < 40 && r.malha.face[celulaEm(r.malha, beira, 14)] === 0) beira += 0.5
-  clica(em([beira + 0.25, 14.25]))
+  let beira = MEIO[0]
+  while (r !== undefined && beira < 40 && r.malha.face[celulaEm(r.malha, beira, MEIO[1])] === 0) beira += 0.5
+  clica(em([beira + 0.25, 16.25]))
   expect(useFerramentaDoRelevo.getState().escolhido).toBe(montanha)
   tecla('Delete')
-  expect([altura([16, 14]), altura([9, 36])]).toEqual([0, 2])
+  expect([altura(MEIO), altura([9, 40])]).toEqual([0, 2])
   desfaz()
-  expect(altura([16, 14])).toBe(9)
+  expect(altura(MEIO)).toBe(9)
 
   // A borracha que começa na pedra tira essa forma e mais nada.
   act(() => useMapStore.getState().setActiveTool('eraser'))
-  arrasta([[beira + 0.25, 14.25], [44, 33]])
-  expect([altura([16, 14]), altura([44, 34])]).toEqual([0, 5])
+  arrasta([[beira + 0.25, 16.25], [44, 33]])
+  expect([altura(MEIO), altura([44, 34])]).toEqual([0, 5])
 })
 
 it('num mapa cheio, sala, parede, caminho, bairro, caverna, objeto, luz e ficha continuam lá, e a sala cortada sobe inteira', async () => {
-  const vila: MapData = { ...cenaDaVilaNova(), width: 40, height: 30, walls: cenaAntiga().walls, drawings: cenaDoFarol().drawings, lights: cenaDoFarol().lights }
+  const nova = cenaDaVilaNova()
+  const vila: MapData = { ...nova, alturas: undefined, tokens: nova.tokens.filter((t) => t.naPonte === undefined), walls: cenaAntiga().walls, drawings: cenaDoFarol().drawings, lights: cenaDoFarol().lights }
   await abre(vila)
   const { map: antes } = useMapStore.getState()
   act(() => useFerramentaDoRelevo.getState().mudarNovo('montanha', { andares: 1, escadas: false }))

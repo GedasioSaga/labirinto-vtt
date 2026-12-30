@@ -29,16 +29,22 @@ const PASSADAS = 3
 const ANDA_NO_MAXIMO = 0.19
 /** Quanto a linha pode sair do lugar para juntar trechos quase retos, em quadrados. */
 const RETA = 0.05
+/**
+ * Só se juntam trechos do mesmo pedaço de 2 quadrados do mapa, a contar da mesma ponta. Assim a linha de um lugar é uma só: a do
+ * mestre é a da jogadora, que só conhece um pedaço dela, e nada que haja longe dali a muda.
+ */
+const LADO_DO_PEDACO = 4
 
 export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olhoEm: (p: { readonly x: number; readonly y: number }) => number): LinhasDoRelevo {
   const arestas = acharArestas(M)
   if (arestas.ativas.length === 0) return { beiras: [], pes: [], olhar: [] }
-  const { x, y, aresta, grau, canto } = cantosAlisados(M, arestas)
+  const { x, y, aresta, grau, canto, lugar } = cantosAlisados(M, arestas)
   const beiras: Wall[] = []
   const pes: Wall[] = []
   const olhar: Segment[] = []
   const W = M.L + 1
   const noFim = (e: number): number => (e >> 1) + (e % 2 === 0 ? 1 : W)
+  const pedaco = (e: number): number => Math.floor((e >> 1) / W / LADO_DO_PEDACO) * W + Math.floor(((e >> 1) % W) / LADO_DO_PEDACO)
 
   const por = (e: number, a: number, b: number): void => {
     const trecho = { x1: x[a] * grade, y1: y[a] * grade, x2: x[b] * grade, y2: y[b] * grade }
@@ -52,9 +58,19 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
 
   const vista = new Uint8Array(arestas.passo.length)
   const igual = (e: number, f: number): boolean => arestas.passo[e] === arestas.passo[f] && arestas.topo[e] === arestas.topo[f]
-  /** Do canto `de`, pela aresta `e`, até a linha se dividir ou mudar de altura; os pontos quase retos saem. */
+  /** Um pedaço da linha, sem os pontos quase retos. */
+  const porTrechos = (e: number, pontos: readonly number[]): void => {
+    const linha = lugar[pontos[0]] <= lugar[pontos[pontos.length - 1]] ? pontos : pontos.slice().reverse()
+    for (let k = 0; k < linha.length - 1; ) {
+      let ate = k + 1
+      while (ate + 1 < linha.length && quaseReta(x, y, linha, k, ate + 1)) ate += 1
+      por(e, linha[k], linha[ate])
+      k = ate
+    }
+  }
+  /** Do canto `de`, pela aresta `e`, até a linha se dividir ou mudar de altura. */
   const seguir = (primeira: number, de: number): void => {
-    const linha = [de]
+    let linha = [de]
     let e = primeira
     let n = de
     for (;;) {
@@ -65,14 +81,13 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
       if (grau[n] !== 2) break
       const outra = aresta[n * 4] === e ? aresta[n * 4 + 1] : aresta[n * 4]
       if (vista[outra] === 1 || !igual(e, outra)) break
+      if (pedaco(outra) !== pedaco(e)) {
+        porTrechos(primeira, linha)
+        linha = [n]
+      }
       e = outra
     }
-    for (let k = 0; k < linha.length - 1; ) {
-      let ate = k + 1
-      while (ate + 1 < linha.length && quaseReta(x, y, linha, k, ate + 1)) ate += 1
-      por(primeira, linha[k], linha[ate])
-      k = ate
-    }
+    porTrechos(primeira, linha)
   }
   const comeca = (n: number, e: number): boolean => grau[n] !== 2 || !igual(e, aresta[n * 4] === e ? aresta[n * 4 + 1] : aresta[n * 4])
   for (const e of arestas.ativas) {
@@ -148,6 +163,8 @@ interface Cantos {
   readonly grau: Uint8Array
   /** Do canto da malha para o número dele nas listas acima. */
   readonly canto: Int32Array
+  /** E a volta. */
+  readonly lugar: readonly number[]
 }
 
 function cantosAlisados(M: MalhaDoRelevo, { ativas }: Arestas): Cantos {
@@ -197,7 +214,7 @@ function cantosAlisados(M: MalhaDoRelevo, { ativas }: Arestas): Cantos {
     x[c] = vx + entre(x[c] - vx + tx, -ANDA_NO_MAXIMO, ANDA_NO_MAXIMO)
     y[c] = vy + entre(y[c] - vy + ty, -ANDA_NO_MAXIMO, ANDA_NO_MAXIMO)
   })
-  return { x, y, aresta, grau, canto }
+  return { x, y, aresta, grau, canto, lugar }
 }
 
 /** Para onde a beira entorta neste canto. Junto da escada, reta: ela foi talhada. */

@@ -17,6 +17,9 @@ import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
 import { CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
+import type { AlturasDoPiso, ManchaDeCelulas } from '../../types/mapa/relevo'
+import { celula, gravarMancha } from '../../regras/relevo/celulas'
+import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import type { Estacao } from '../../types/mapa/estacoes'
@@ -193,6 +196,32 @@ const CAVERNA_DA_VILA: CavernaDoMapa = {
 }
 const CAVERNA_DO_ANDAR: CavernaDoMapa = { ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1 } }
 
+/** Um retângulo de células do relevo, em quadrados. */
+function manchaDe(x: number, y: number, largura: number, altura: number): ManchaDeCelulas {
+  const mancha = gravarMancha(Array.from({ length: largura * altura * 4 }, (_, k) => celula(x * 2 + (k % (largura * 2)), y * 2 + Math.floor(k / (largura * 2)))))
+  if (mancha === null) throw new Error('a mancha do relevo saiu vazia')
+  return mancha
+}
+/** O RELEVO COM ALTURA: uma forma de cada, e o degrau que a Nara pisa. O resto fica longe dela. */
+const ALTURAS_DA_VILA: AlturasDoPiso = {
+  grade: CASA,
+  proximo: 9,
+  formas: [
+    { id: '1', tipo: 'pincel', sobe: 1, celulas: manchaDe(6, 11, 3, 2) },
+    { id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 8, andares: 2, irregular: 0.35, beira: 'emDegraus', material: 'neve', escadas: true, semente: 77 },
+    { id: '3', tipo: 'penhasco', linha: [[22, 20], [30, 21], [38, 20]], lado: -1, altura: 5, fundo: 9, beira: 'aPique', material: 'vulcanica' },
+    { id: '4', tipo: 'pincel', sobe: 5, celulas: manchaDe(24, 26, 10, 3) },
+    { id: '5', tipo: 'ponte', que: 'corda', a: [28, 20], b: [28, 26.5], largura: 1.5 },
+    { id: '6', tipo: 'passagem', que: 'rampa', a: [36, 24], b: [36, 20], largura: 2, de: 0, para: 5 },
+    { id: '7', tipo: 'tinta', celulas: manchaDe(24, 27, 2, 1), material: 'gelo' },
+    { id: '8', tipo: 'tinta', celulas: manchaDe(28, 27, 2, 1) },
+  ],
+  patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }],
+  base: 'terra',
+  cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
+}
+const ALTURAS_DO_ANDAR: AlturasDoPiso = { piso: 1, grade: CASA, proximo: 2, formas: [{ id: '1', tipo: 'pincel', sobe: -2, celulas: manchaDe(2, 2, 3, 3) }], cara: CARA_PADRAO }
+
 const CIDADE_DA_VILA: CidadeDoMapa = {
   grade: CASA,
   proximo: 9,
@@ -213,7 +242,8 @@ const CIDADE_DA_VILA: CidadeDoMapa = {
 
 export function cenaDaVilaNova(): MapData {
   return {
-    ...createEmptyMap('map_vila_nova', 'Vila nova', LARGURA, ALTURA, CASA),
+    // Em quadrados: o relevo é uma malha do mapa inteiro.
+    ...createEmptyMap('map_vila_nova', 'Vila nova', 40, 30, CASA),
     background: { type: 'image', src: 'data:image/webp;base64,UklGRg==' },
     fundoDoJogador: { ligado: true },
     bordas: {
@@ -234,7 +264,8 @@ export function cenaDaVilaNova(): MapData {
     estacoes: [ESTACAO_DA_VILA, ESTACAO_OCULTA],
     cidade: CIDADE_DA_VILA,
     cavernas: [CAVERNA_DA_VILA, CAVERNA_DO_ANDAR],
-    tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' })],
+    alturas: [ALTURAS_DA_VILA, ALTURAS_DO_ANDAR],
+    tokens: [ficha('t_nara', 'Nara', 5, 12, { characterId: 'p_nara' }), ficha('t_guarda_da_ponte', 'Guarda da ponte', 27.5, 23, { naPonte: '5' })],
     regions: [CASA_QUEIMADA, sala('r_porao_da_vila', 'Porão', retangulo(12, 9, 4, 4), { custoDeAndar: 1.5 })],
     props: [
       movel('p_mesa', 'mesa', 3, 8),
@@ -533,6 +564,17 @@ export function cenaTorta(): Record<string, unknown> {
     gradeDasCasas: 64,
     cavernaVista: [{ id: '0,0', p: 'AAAA' }],
     caraDaCaverna: { grade: 64, grao: 1, aparencia: {} },
+    alturasVistas: [{ id: '0,0', p: 'AAAA' }],
+    caraDasAlturas: { grade: 64, cara: {}, nevoaDe: 0, passagens: [] },
+    alturas: [
+      7,
+      {
+        ...ALTURAS_DA_VILA, grade: -3, proximo: 'muitos', base: 'queijo', cara: { sombra: 9, beiraClara: 'forte', nevoa: -1, neveAcimaDe: 99, veLonge: 'sim', corDaPedra: 'marrom' },
+        formas: [{ id: '20', tipo: 'nuvem' }, { ...ALTURAS_DA_VILA.formas[1], altura: 900, beira: 'mole', material: 'queijo', semente: 'sorte' }, { ...ALTURAS_DA_VILA.formas[0], id: '2' }, { ...ALTURAS_DA_VILA.formas[0], celulas: { i: 0, j: 0, w: 1, p: '!' } }],
+        patamares: [{ h: 1 }],
+      },
+      { ...ALTURAS_DO_ANDAR, piso: 0 },
+    ],
     cavernas: [
       7,
       { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33' }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
@@ -552,7 +594,7 @@ export function cenaTorta(): Record<string, unknown> {
     areasVistas: [{ id: 'area-0', cor: '#ffffff', forca: 1, faixas: [[0, 0, 1]] }],
     tokens: [
       { ...HEROINA, movimento: 'voa' },
-      { ...GUARDA, ...MARCAS_DE_FIO_NA_FICHA, moldura: { id: 'gelo' }, movimento: { jeito: 'correr', altura: 99 }, areas: [{ ...nuvem, forma: { tipo: 'bola' } }, { ...olho, forma: { tipo: 'leque', casas: 50 } }] },
+      { ...GUARDA, ...MARCAS_DE_FIO_NA_FICHA, naPonte: 7, moldura: { id: 'gelo' }, movimento: { jeito: 'correr', altura: 99 }, areas: [{ ...nuvem, forma: { tipo: 'bola' } }, { ...olho, forma: { tipo: 'leque', casas: 50 } }] },
     ],
     walls: [{ ...MURO_DA_TORRE[0], alturaDaSombra: 'alta' }, { ...JANELA_DO_FAROL, janelaDePerto: 'longe' }],
     lights: [{ ...LAMPADA, forma: { claro: 'muito', cone: 3, giro: 45 } }],
@@ -587,6 +629,11 @@ export function cenaTortaAberta(): Partial<MapData> {
     trilhos: [{ ...TRILHO_DA_VILA, bitola: 2, trechos: [{ jeito: 'ponte', de: 0.5, ate: 3 }] }],
     cidade: { grade: CASA, proximo: 4, bairros: [{ ...bairro, semente: 1, paleta: 'barro', escolhas: { ...bairro.escolhas, aperto: 1 }, vazios: [] }], casas: [CIDADE_DA_VILA.casas[0]], quintal: [] },
     cavernas: [{ grade: CASA, grao: 1, aparencia: { rocha: APARENCIA_PADRAO.rocha, enrugada: 1, pedras: 0, plantas: APARENCIA_PADRAO.plantas, umidade: 0.45, corDoChao: '#5d4a33' }, blocos: CAVERNA_DA_VILA.blocos }],
+    alturas: [{
+      grade: CASA, proximo: 3,
+      formas: [{ id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 20, andares: 2, irregular: 0.35, beira: 'rochosa', escadas: true, semente: 1 }],
+      cara: { ...CARA_PADRAO, sombra: 1, nevoa: 0, neveAcimaDe: 20 },
+    }],
     estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
     walls: [muro, janela],

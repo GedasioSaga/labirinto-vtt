@@ -1,7 +1,7 @@
 /** A leitura tolerante do RELEVO (`types/mapa/relevo.ts`) do `map.json`: a forma torta sai, e o resto do andar fica. */
 import { lerMancha } from '../../regras/relevo/celulas'
 import { ANDARES_MAX, BEIRAS, CARA_PADRAO, ESTREITA, FUNDO, FUNDO_DO_PENHASCO, LARGA, MATERIAIS, MONTANHA_PADRAO, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
-import type { MapData } from '../../types/map'
+import type { MapData, Token } from '../../types/map'
 import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
@@ -99,6 +99,12 @@ function lerAndar(v: unknown): AlturasDoPiso | null {
     ...(base === undefined ? {} : { base }),
     cara: lerCara(v.cara),
   }
+}
+
+/** A ponte em que a ficha está: só o número de uma forma. */
+export function fichaComPonteDoArquivo(ficha: Token): Token {
+  const { naPonte, ...resto } = ficha
+  return naPonte === undefined || (typeof naPonte === 'string' && naPonte !== '') ? ficha : resto
 }
 
 /** Os campos do relevo do arquivo, prontos para entrar no mapa. Um por andar: o segundo do mesmo andar sai. */

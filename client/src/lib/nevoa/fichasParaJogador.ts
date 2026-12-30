@@ -253,6 +253,8 @@ export function tokenForPlayer(token: Token, cut: TokenCut): Token {
   if (cut.moldura !== undefined) forPlayer.molduraNaTela = { id: cut.moldura.id, grossura: cut.moldura.grossura, sai: cut.moldura.sai }
   const movimento = movimentoParaOJogador(token.movimento, cut.isOwner)
   if (movimento !== undefined) forPlayer.movimento = movimento
+  // RELEVO: em cima da ponte. O recorte troca pelo número que a ponte tem para quem olha (`comAPonteQueConhece`).
+  if (token.naPonte !== undefined) forPlayer.naPonte = token.naPonte
   // CAMADA: só o id (o nome fica no modelo do mestre), para a tela do jogador
   // pôr a ficha no nó da camada; a torta sai em `recorteSemCamadaTorta`.
   if (token.camada !== undefined) forPlayer.camada = token.camada

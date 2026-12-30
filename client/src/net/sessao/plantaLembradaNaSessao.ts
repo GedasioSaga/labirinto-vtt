@@ -3,6 +3,7 @@ import { type Exploration } from '../../lib/exploration'
 import { filterFloorMemory, type FloorMemoryView, type PlanMemory } from '../../lib/fogFilter'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
+import { relevosSomados } from '../../lib/nevoa/relevoEscondido'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
 import { allScenes, type HostWorld } from './mundoDaSessao'
 
@@ -37,6 +38,7 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     casas: somarItens(antiga.casas ?? new Map(), nova.casas ?? new Map()),
     quintal: somarItens(antiga.quintal ?? new Map(), nova.quintal ?? new Map()),
     ...(antiga.caverna === undefined && nova.caverna === undefined ? {} : { caverna: cavernasSomadas(antiga.caverna, nova.caverna) }),
+    ...(antiga.relevo === undefined && nova.relevo === undefined ? {} : { relevo: relevosSomados(antiga.relevo, nova.relevo) }),
   }
 }
 

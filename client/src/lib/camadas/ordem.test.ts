@@ -94,6 +94,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['nomesDosLugaresContainer', ['salas']],
   ['sombrasDasFichas', []],
   ['tokensContainer', ['tokens']],
+  ['relevoPontesPorCima', ['terreno']],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
@@ -123,6 +124,9 @@ const EDITOR_HOJE: [string, string[]][] = [
 const JOGADOR_HOJE: [string, string[]][] = [
   ['mapBackground', []],
   ['areiaDoFundo', []],
+  // 29/12/2026: o relevo com altura, em cinco faixas como no editor, cada uma com a sua máscara.
+  ['relevoBaseMask', ['terreno']],
+  ['relevoBase', ['terreno']],
   ['raster', ['chao']],
   ['floor', ['chao']],
   // 29/12/2026: a caverna, em dois andares, cada um com a máscara do conhecido.
@@ -134,6 +138,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['drawings', ['desenhos']],
   ['texturasMask', ['terreno']],
   ['texturasContainer', ['terreno']],
+  ['relevoChaoMask', ['terreno']],
+  ['relevoChao', ['terreno']],
   // 12/11/2026: o terreno do chão (`a996b022`), o chão molhado (`05835764`) e a água parada (lembrada) e viva
   // (`fbe828ab`), cada um com a máscara do conhecido, todos sob a névoa.
   ['terrenoMask', ['chao']],
@@ -158,6 +164,10 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['trilhosContainer', ['terreno']],
   ['cavernaRochaMask', ['terreno']],
   ['cavernaRocha', ['terreno']],
+  ['relevoPedraMask', ['terreno']],
+  ['relevoPedra', ['terreno']],
+  ['relevoPontesMask', ['terreno']],
+  ['relevoPontes', ['terreno']],
   ['cidadeQuintalMask', ['terreno']],
   ['cidadeQuintal', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, com a máscara do conhecido.
@@ -241,6 +251,9 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 22/12/2026 (item 4): a sombra das fichas, logo embaixo delas.
   ['sombrasDasFichas', []],
   ['tokens', ['tokens']],
+  // 29/12/2026: a ponte por cima de quem passa embaixo dela. Fixa: não sai de cima das fichas.
+  ['relevoPontesPorCimaMask', []],
+  ['relevoPontesPorCima', []],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
@@ -279,7 +292,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'relevoPontesPorCimaMask', 'relevoPontesPorCima', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')
@@ -358,7 +371,7 @@ describe('ordemDeRender', () => {
   it('item de outro tipo numa camada padrão no lugar fica logo acima da âncora dela', () => {
     const ordem = pares(ordemDeRender(MODELO_PADRAO, FAIXAS_EDITOR, [{ faixa: 'wallsGraphics', camada: 'tokens' }]))
     const i = ordem.findIndex(([id]) => id === 'tokensContainer')
-    expect(ordem.slice(i, i + 3)).toEqual([['tokensContainer', ['tokens']], ['wallsGraphics', ['tokens']], ['barrasDasJaulas', []]])
+    expect(ordem.slice(i, i + 4)).toEqual([['tokensContainer', ['tokens']], ['wallsGraphics', ['tokens']], ['relevoPontesPorCima', ['terreno']], ['barrasDasJaulas', []]])
   })
 
   it('par que já é nativo, de faixa fixa ou de camada inexistente é ignorado', () => {

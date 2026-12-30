@@ -85,7 +85,7 @@ function temCavernaPerto(malha: Uint8Array, { L, A }: MedidaDaMalha, q: number):
 }
 
 /** Um pedaço da malha e onde ele começa, em células. */
-interface Pedaco extends JanelaDaMalha {
+export interface Pedaco extends JanelaDaMalha {
   readonly di: number
   readonly dj: number
   /** Px de mundo por célula. */
@@ -93,7 +93,7 @@ interface Pedaco extends JanelaDaMalha {
 }
 
 /** Marca as células que os anéis da visão tocam, fileira por fileira: por célula, cada anel seria lido milhares de vezes. */
-function marcarAVista(vistas: Uint8Array, { L, A, di, dj, lado }: Pedaco, { ring }: BoxedRing): void {
+export function marcarAVista(vistas: Uint8Array, { L, A, di, dj, lado }: Pedaco, { ring }: BoxedRing): void {
   const linhas: number[][] = []
   const porCelula = LINHAS_NA_CELULA.length
   for (let k = 0; k < ring.length; k += 1) {

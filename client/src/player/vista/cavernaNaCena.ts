@@ -122,7 +122,8 @@ function cavernaDoRecorte(map: MapData): CavernaParaPintar | null {
   return { ...medidaDaMalha(map, grade), grade, grao, aparencia, blocos: cavernaVista, falta: DESCONHECIDA, salas: salasDaCaverna(map.regions, null, grade) }
 }
 
-function faixa(nome: string, conhecido: Graphics): { readonly mascara: Graphics; readonly no: Container } {
+/** Uma faixa da cena dela sob uma máscara. O relevo com altura (`alturasNaCena.ts`) usa a mesma. */
+export function faixaDaCaverna(nome: string, conhecido: Graphics): { readonly mascara: Graphics; readonly no: Container } {
   const mascara = new Graphics(conhecido.context)
   const no = new Container({ label: nome })
   no.eventMode = 'none'
@@ -138,8 +139,8 @@ export function montarCavernaNaCena(
   conhecido: Graphics,
   pedir: () => void,
 ): { readonly cavernaChaoMask: Graphics; readonly cavernaChao: Container; readonly cavernaRochaMask: Graphics; readonly cavernaRocha: Container; readonly caverna: CavernaNaCena } {
-  const chao = faixa('cavernaChao', conhecido)
-  const rocha = faixa('cavernaRocha', conhecido)
+  const chao = faixaDaCaverna('cavernaChao', conhecido)
+  const rocha = faixaDaCaverna('cavernaRocha', conhecido)
   let palco: CavernaNoPalco | null = null
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []

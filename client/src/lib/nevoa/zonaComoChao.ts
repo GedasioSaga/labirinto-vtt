@@ -29,6 +29,8 @@ import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
 import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, type CavernaLembrada } from './cavernaEscondida'
 import { DESCONHECIDA } from '../../regras/caverna/malha'
+import { relevosDoMapa } from '../../regras/relevo/dePe'
+import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembrado } from './relevoEscondido'
 import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
 import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
@@ -220,6 +222,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, bordaDoMapa(map)) }),
     // CAVERNA: o túnel fechado que passa por ela vira rocha, e o pedaço de salão aberto segue chão (`cavernaEscondida.ts`).
     ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, chave, escondido, dela) }),
+    // RELEVO: o que mora na zona sai, e o morro que só passa por ela fica inteiro (`relevoEscondido.ts`).
+    ...(map.alturas === undefined ? {} : { alturas: alturasSemAZona(map, chave, escondido) }),
     ...(map.pocas === undefined ? {} : { pocas: ficam(map.pocas, foraDaZona) }),
     // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
     ...(map.gas === undefined ? {} : comGasForaDaZona(map.gas, foraDaZona)),
@@ -294,6 +298,13 @@ export function mapaSemOQueMoraNaZona(ctx: {
     voltas.push((plan) => (plan.caverna === undefined ? plan : { ...plan, caverna: comOTapadoDeVolta(plan.caverna, lembrada, tapada, map) }))
     return tapada
   }
+  const relevoCortado = (lembrado: RelevoLembrado): RelevoLembrado => {
+    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(m).at(0)?.malha)
+    if (inteira === undefined || semEla === undefined || inteira === semEla) return lembrado
+    const tapado = lembradoSemAZona(lembrado, inteira, semEla)
+    if (tapado !== lembrado) voltas.push((plan) => ({ ...plan, relevo: comORelevoDeVolta(plan.relevo, lembrado, tapado, semEla) }))
+    return tapado
+  }
   const lembrancaCortada = (r: PlanMemory): PlanMemory => ({
     walls: cortarLembranca(r.walls, reguaParedes.cortar, (plan, novo) => ({ ...plan, walls: novo }), (plan) => plan.walls),
     floor: cortarLembranca(r.floor, semAZonaNoChao, (plan, novo) => ({ ...plan, floor: novo }), (plan) => plan.floor),
@@ -311,6 +322,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
       : { casas: cortarLembranca(r.casas, semAZonaNasCasas, (plan, novo) => ({ ...plan, casas: novo }), (plan) => plan.casas) }),
     ...(r.quintal === undefined ? {} : { quintal: cortarLembranca(r.quintal, semAZonaNoQuintal, (plan, novo) => ({ ...plan, quintal: novo }), (plan) => plan.quintal) }),
     ...(r.caverna === undefined ? {} : { caverna: cavernaCortada(r.caverna) }),
+    ...(r.relevo === undefined ? {} : { relevo: relevoCortado(r.relevo) }),
   })
 
   return {

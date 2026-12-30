@@ -226,6 +226,7 @@ export function criarMedidaERotulos(
     const label = tokenDragLabelRef.current
     if (drag?.kind !== 'token' || drag.label === null) {
       if (scene.lastTokenDragKey === null) return
+      scene.alturas.dizerAQueda(latestRef.current.map, null, scene.camera.scale)
       scene.lastTokenDragKey = null
       scene.tokenDragLayer.clear()
       if (label) {
@@ -240,6 +241,7 @@ export function criarMedidaERotulos(
     const key = JSON.stringify([start, end, drag.label, scene.camera.scale, drag.reach === null, drag.caminho?.length ?? 0])
     if (key === scene.lastTokenDragKey) return
     scene.lastTokenDragKey = key
+    scene.alturas.dizerAQueda(latestRef.current.map, drag, scene.camera.scale)
     // MODO BATALHA (B6): o caminho da prévia, casa a casa, no lugar da reta (e sem o contorno do alcance: o passo máximo já corta o caminho).
     const alcance = drag.reach?.map((p) => measureWorldToScreen(scene.camera, p)) ?? null
     if (drag.caminho === null) drawPlayerTokenDrag(scene.tokenDragLayer, start, end, alcance)

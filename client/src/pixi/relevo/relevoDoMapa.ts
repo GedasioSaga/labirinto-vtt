@@ -15,7 +15,7 @@ const PECAS = ['regions', 'floor', 'walls', 'stairs', 'aguas', 'abismos', 'abism
 export const doQueOChaoDepende = (map: MapData): readonly unknown[] => PECAS.map((k) => map[k])
 
 let ultimas: { readonly pecas: readonly unknown[]; readonly piso: number; readonly grade: number; readonly bits: Uint8Array } | null = null
-function reservasDoAndar(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Uint8Array {
+export function reservasDoAndar(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Uint8Array {
   const pecas = doQueOChaoDepende(map)
   if (ultimas === null || ultimas.piso !== piso || ultimas.grade !== grade || !ultimas.pecas.every((p, i) => p === pecas[i])) ultimas = { pecas, piso, grade, bits: reservasDoMapa({ ...map, tokens: [], props: [], pins: [] }, piso, grade, medida) }
   return ultimas.bits
