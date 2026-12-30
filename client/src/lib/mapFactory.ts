@@ -18,6 +18,7 @@ import { carryAttachedPins, carryPinsByTokenSteps } from './pinAttach'
 import { carrierIdOf, followStep } from './carry'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { leaveVehicle, moveTokenWithVehicle, passengerIdsOf } from './vehicle'
+import { mapaEmQueElaAnda } from '../regras/veiculo/noAr'
 import { withRoomLabelStyle, type RoomLabelStylePatch } from './roomLabelStyle'
 import { relevoLigado } from './relevo'
 import { nomesDosLugaresLigados } from './nomesDosLugares'
@@ -233,7 +234,8 @@ export function removeToken(map: MapData, tokenId: string): MapData {
  * lembrar dele. Cada ficha levada tem o PRÓPRIO trajeto checado
  * (`followStep`): parede no caminho dela a deixa para trás, mesmo que quem
  * leva tenha passado. PISOS: só a planta do piso DELA (`mapaDoPiso`) barra —
- * no 1º piso, a parede do térreo não é parede. Ficha inexistente: mapa intocado.
+ * no 1º piso, a parede do térreo não é parede. Quem é levada por alguém que
+ * voa (`mapaEmQueElaAnda`) só tem a borda. Ficha inexistente: mapa intocado.
  *
  * VEÍCULO (`lib/vehicle.ts`): quem está a bordo anda o MESMO deslocamento,
  * com a tocha e o pino presos nele, se o trajeto DELE é livre pela mesma
@@ -266,7 +268,7 @@ export function setTokenPosition(map: MapData, tokenId: string, x: number, y: nu
   }
   const moved: MapData = {
     ...withVehicle,
-    tokens: withVehicle.tokens.map((t) => (follows(t) ? followStep(mapaDoPiso(map, pisoDe(t)), t, dx, dy) : t)),
+    tokens: withVehicle.tokens.map((t) => (follows(t) ? followStep(mapaDoPiso(mapaEmQueElaAnda(map, t), pisoDe(t)), t, dx, dy) : t)),
   }
   let pinned = moved
   // V3 dos veículos: no que tem corpo, o pino dele e os de quem vai a bordo já giraram com ele (`andarComOCorpo`).

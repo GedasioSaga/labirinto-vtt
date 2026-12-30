@@ -19,7 +19,8 @@ import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
 import { medidasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import type { NaTelaDeQuemDirige, Pose } from '../../regras/veiculo/estrada'
 import { terraNoCaminho } from '../../regras/veiculo/naAgua'
-import { estaNoAr, mapaDoPassoDoVeiculo } from '../../regras/veiculo/noAr'
+import { comOsCascos } from '../../regras/veiculo/casco'
+import { estaNoAr, mapaDoPassoDoVeiculo, podeVoar } from '../../regras/veiculo/noAr'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 import { ateOndeATrilhaVai, caminhoDoDisco, ondeOVeiculoNaoFica } from '../../regras/veiculo/trilha'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
@@ -126,6 +127,8 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
       aguaAVista: aVista.aguaAVista,
       terreno: aVista.terreno,
       salasAbertas: aVista.salasAbertas,
+      // Os cascos pousados já vêm em `paredesDoJogador`.
+      cascos: [],
       batalha: { paredesDoJogador, comCaminho: true, muralha, vaosDoJogador: aVista.vaosDoJogador },
     })
     if (!soConhecidas.ok || soConhecidas.blocos === undefined || soConhecidas.blocos <= blocosNoHost || soConhecidas.caminho === undefined) return []
@@ -164,7 +167,17 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // BARRANCO: o que ele vê do barranco (o do recorte) também segura a conta dele.
     // OBJETO QUE BARRA: e o objeto grande que ele vê (os do recorte), menos o que contém a ficha.
     // JEITO DE ANDAR (22/12/2026, item 22): e menos o que ela sobrevoa ou escala.
-    return recorte === undefined || recorte.id !== mapId ? null : paredesParaAndarDaFicha(semAParedeSobEla(mapaDoPiso(recorte, pisoDe(ficha)).walls, ficha), recorte, ficha)
+    // CASCO POUSADO (30/12/2026): e com o dirigível no chão que ele vê.
+    return recorte === undefined || recorte.id !== mapId ? null : comOsCascos(paredesParaAndarDaFicha(semAParedeSobEla(mapaDoPiso(recorte, pisoDe(ficha)).walls, ficha), recorte, ficha), recorte, ficha)
+  }
+
+  /** O CASCO POUSADO: os que voam e estão na última tela que saiu para o jogador da cena; o que ele não vê não segura. */
+  function cascosNaTela(playerId: string, map: MapData): readonly Token[] {
+    const voam = map.tokens.filter(podeVoar)
+    const recorte = voam.length === 0 ? undefined : telaDoJogador.get(playerId)
+    if (recorte === undefined || recorte.id !== map.id) return []
+    const ids = new Set(recorte.tokens.map((t) => t.id))
+    return voam.filter((t) => ids.has(t.id))
   }
 
   /**
@@ -319,6 +332,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const aguaAVista = aguaNaTela(playerId, scene.map.id)
     const abismoAVista = abismoNaTela(playerId, scene.map.id)
     const pecaAVista = pecaNaTela(playerId, scene.map.id, carrier)
+    const cascos = cascosNaTela(playerId, scene.map)
     // O FÔLEGO DA FURTIVIDADE (23/12/2026, `folegoNaSessao.ts`): fora da batalha e a pé, o passo para no último ponto que
     // ele paga, como no passo máximo. Sem nenhuma casa, a recusa de sempre: a página antiga já sabe ler.
     const folego = ficha === undefined || carrier !== null || batalha !== undefined ? null : folegoDoPasso(scene, msg.tokenId)
@@ -335,7 +349,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
       // trava, no lugar em que está. Sem trilha que sirva (página antiga, o mapa mudou no meio do gesto), o passo reto de sempre.
       const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapa, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarConhecido, salasAbertas, dela })
       const alvo = arrasto === null || ficha === undefined ? { x: ate.x, y: ate.y, occupants } : { x: ficha.x, y: ficha.y, occupants: [] }
-      const result = validateTokenMove(mapa === mapaDela ? floorMap : mapaDaFicha(mapa), { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, terreno, salasAbertas, ...saida })
+      const result = validateTokenMove(mapa === mapaDela ? floorMap : mapaDaFicha(mapa), { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, cascos, terreno, salasAbertas, ...saida })
       if (!result.ok) return { ok: false, recusa: { reason: result.reason } }
       const semFolego = ate !== msg && ate.x === ficha?.x && ate.y === ficha.y
       if (folego !== null && semFolego && result.landing === undefined) return { ok: false, recusa: { reason: 'locked', folego: folego.noFio() } }

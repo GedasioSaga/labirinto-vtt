@@ -6,7 +6,7 @@
 import { temEscadaDeCorda } from '../../lib/mobilia/dirigivel'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { tokenSizeInSquares } from '../../lib/tokenSize'
-import type { MapData, Prop, Token } from '../../types/map'
+import type { MapData, Prop, RegionPoint, Token } from '../../types/map'
 import { casasAteOCorpo, temCorpo } from './corpo'
 import { nivelDe } from './noAr'
 
@@ -47,5 +47,9 @@ export function porOndeDesce(map: Pick<MapData, 'props' | 'grid'>, veiculo: Toke
   return torresNoAlcance(map, veiculo).length > 0 ? 'torre' : null
 }
 
-/** Os lugares do mapa onde quem desce pela torre pisa: em volta dela, e não embaixo do casco. */
-export const torreDaDescida = (map: Pick<MapData, 'props' | 'grid'>, veiculo: Token): Prop | null => torresNoAlcance(map, veiculo)[0] ?? null
+/** Por onde a ficha desce e em volta de onde ela assenta: da torre, e não embaixo do casco; pela escada ou pulando, embaixo dela mesma. */
+export function deOndeDesce(map: Pick<MapData, 'props' | 'grid'>, veiculo: Token, ficha: Token): { por: PorOndeSeEmbarca | null; meio: RegionPoint } {
+  const por = porOndeDesce(map, veiculo)
+  const { x, y } = (por === 'torre' ? torresNoAlcance(map, veiculo)[0] : undefined) ?? ficha
+  return { por, meio: { x, y } }
+}

@@ -1,6 +1,7 @@
 import * as mapFactory from '../lib/mapFactory'
 import { guardarDataUrl } from '../lib/midiaNoDisco'
 import { personagensAtivos, useAdventureStore } from '../stores/adventureStore'
+import { chaoNaTelaDela } from '../stores/chaoNaTelaDela'
 import { emFundo } from '../stores/mudancaDeFundo'
 import { trocaComAFicha } from '../stores/trocasAbertas'
 import { useMapStore } from '../stores/mapStore'
@@ -19,7 +20,7 @@ import { comFichaNoPiso, mapaDoPiso, pisoDe } from '../lib/pisos'
 import { comEmpurraoRemoto, comMovimentoRemoto } from '../lib/movimentoRemoto'
 import { aBordoNoVolante, boardVehicle, comMotorista, leaveVehicle, passengerIdsOf, vehicleCarrying } from '../lib/vehicle'
 import { hopVehicleSeated } from '../lib/vehicleHop'
-import { comACondicaoDaQueda } from '../lib/veiculo/descerDoVeiculo'
+import { comACondicaoDaQueda, comQuemElaLeva } from '../lib/veiculo/descerDoVeiculo'
 import { comNivel } from '../regras/veiculo/noAr'
 import type { SeatHold } from '../lib/gatherParty'
 import type { Personagem } from '../lib/personagem'
@@ -112,7 +113,7 @@ function largarNaZona(map: MapData, veiculo: Token | null): MapData {
  * VEÍCULO: o jogador subiu (`boardVehicle`, que recusa de novo se o mapa
  * mudou entre a validação e aqui — encheu, ela se afastou) ou desceu: sai da
  * lista ANTES de andar até o ponto que a sessão escolheu — `setTokenPosition`
- * leva então só ela (com a tocha e quem ela leva), e o veículo fica.
+ * leva então só ela (com a tocha e quem ela leva), e o veículo fica. Do ar, quem ela leva assenta ao lado dela (`comQuemElaLeva`).
  */
 function applyVehicleChange(change: AppliedVehicle): MapTransform {
   return (map) => {
@@ -125,8 +126,8 @@ function applyVehicleChange(change: AppliedVehicle): MapTransform {
     const saiu = largarNaZona(leaveVehicle(map, change.tokenId), vehicleCarrying(map, change.tokenId))
     const off = change.cair === undefined ? saiu : comACondicaoDaQueda(saiu, change.tokenId)
     const token = off.tokens.find((t) => t.id === change.tokenId)
-    if (token === undefined || (token.x === change.x && token.y === change.y)) return off
-    return mapFactory.setTokenPosition(off, change.tokenId, change.x, change.y)
+    if (token === undefined) return off
+    return comQuemElaLeva(map, mapFactory.setTokenPosition(off, change.tokenId, change.x, change.y), change.tokenId, change.cair !== undefined, chaoNaTelaDela)
   }
 }
 

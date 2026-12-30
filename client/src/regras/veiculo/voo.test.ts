@@ -3,7 +3,10 @@
  * escada ou pela torre, e quem sai no alto cai.
  */
 import { describe, expect, it } from 'vitest'
-import { createEmptyMap } from '../../lib/mapFactory'
+import { entradaDaFicha } from '../../lib/caminhamento/daFicha'
+import { planejarCaminhada } from '../../lib/cliqueParaAndar'
+import { createEmptyMap, setTokenPosition } from '../../lib/mapFactory'
+import { validateTokenMove } from '../../lib/moveValidation'
 import { boardVehicle } from '../../lib/vehicle'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
 import type { MapData, Prop, RegionPoint, Token } from '../../types/map'
@@ -37,6 +40,14 @@ function atravessar(map: MapData, nivel: NivelDoVoo, x = 30): string | null {
   return noTrechoInteiro(estradaDoVeiculo(mapaDoPassoDoVeiculo(map, v), v), pose, { ...pose, x: x * G }, G)
 }
 
+const fichaDe = (m: MapData, id: string): Token => m.tokens.find((t) => t.id === id) ?? ficha('ninguém', 0, 0)
+/** A Ana a bordo, no alto. */
+function noAlto(map: MapData): MapData {
+  const subiu = boardVehicle(map, 'v', 'ana')
+  if (!subiu.ok) throw new Error('não embarcou')
+  return comNivel(subiu.map, 'v', 'alto')
+}
+
 const NO_CAMINHO: Record<string, Partial<MapData>> = {
   parede: { walls: [{ id: 'w', x1: 18 * G, y1: 0, x2: 18 * G, y2: 20 * G, blocksMove: true, blocksLight: true, door: null }] },
   água: { aguas: [{ id: 'rio', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: caixa(15, 0, 22, 20) }] },
@@ -53,7 +64,7 @@ describe('o veículo que voa', () => {
     expect(atravessar(map, 'alto', 39), 'a borda do mapa segura sempre').toBe('outside_map')
   })
 
-  it('pousa no campo, e não em cima de parede, água, telhado nem de alguém', () => {
+  it('pousa no campo, e não em cima de parede, água, telhado nem de alguém, nem onde não há Chão', () => {
     const telhado: Partial<MapData> = { regions: [{ id: 'casa', points: caixa(4, 8, 9, 12), tag: '', fillColor: '#888888', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Casa', roof: true } }] }
     const aqui = (extra: Partial<MapData>): string | null => {
       const map = comNivel(campo(extra), 'v', 'baixo')
@@ -64,24 +75,51 @@ describe('o veículo que voa', () => {
     expect(aqui({ aguas: [{ id: 'rio', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: caixa(3, 6, 10, 14) }] })).toBe('agua')
     expect(aqui(telhado)).toBe('telhado')
     expect(aqui({ tokens: [ficha('gato', 7, 10)] })).toBe('ficha')
+    const chaoEm = (cx: number): Partial<MapData> => ({ offFloor: 'blocked', floor: [{ id: 'chao', shape: { kind: 'rect', cx: cx * G, cy: 10 * G, w: 12 * G, h: 12 * G }, op: 'add', modifiers: {} }] })
+    expect(aqui(chaoEm(6))).toBeNull()
+    expect(aqui(chaoEm(20)), 'fora do Chão da cena').toBe('foraDoChao')
+    // Quem desce fora do Chão vai para a beira dele.
+    const beira = noAlto(campo({ ...chaoEm(14), tokens: [ficha('ana', 6, 13)] }))
+    expect(fichaDe(descerDoVeiculo(beira, 'v', 'ana'), 'ana').x).toBeGreaterThan(8 * G)
   })
 
   it('sobe-se pela escada com ele baixo ou pela torre em qualquer altura; sair no alto, sem torre, é cair', () => {
     const map = campo({ tokens: [ficha('ana', 6, 13), ficha('bia', 14, 10)] })
-    const de = (m: MapData, id: string): Token => m.tokens.find((t) => t.id === id) ?? ficha('ninguém', 0, 0)
     const [baixo, alto] = [comNivel(map, 'v', 'baixo'), comNivel(map, 'v', 'alto')]
-    expect(porOndeEmbarca(baixo, veiculo(baixo), de(baixo, 'ana'))).toBe('escada')
-    expect(porOndeEmbarca(baixo, veiculo(baixo), de(baixo, 'bia')), 'longe da escada').toBeNull()
-    expect(porOndeEmbarca(alto, veiculo(alto), de(alto, 'ana'))).toBeNull()
+    expect(porOndeEmbarca(baixo, veiculo(baixo), fichaDe(baixo, 'ana'))).toBe('escada')
+    expect(porOndeEmbarca(baixo, veiculo(baixo), fichaDe(baixo, 'bia')), 'longe da escada').toBeNull()
+    expect(porOndeEmbarca(alto, veiculo(alto), fichaDe(alto, 'ana'))).toBeNull()
     const naTorre: MapData = { ...alto, props: [objeto('torre', 'torreDeAtracar', 12, 10, 3, 3)] }
-    expect(porOndeEmbarca(naTorre, veiculo(naTorre), de(naTorre, 'bia'))).toBe('torre')
+    expect(porOndeEmbarca(naTorre, veiculo(naTorre), fichaDe(naTorre, 'bia'))).toBe('torre')
 
-    const subiu = boardVehicle(baixo, 'v', 'ana')
-    if (!subiu.ok) throw new Error('não embarcou')
-    const la = comNivel(subiu.map, 'v', 'alto')
+    const la = noAlto(baixo)
     expect([...fichasNoAr(la)].sort()).toEqual(['ana', 'v'])
     expect(porOndeDesce(la, veiculo(la))).toBeNull()
-    expect(de(descerDoVeiculo(la, 'v', 'ana'), 'ana').conditions).toEqual(['caido'])
-    expect(de(descerDoVeiculo(subiu.map, 'v', 'ana'), 'ana').conditions, 'pela escada ela não cai').toBeUndefined()
+    expect(fichaDe(descerDoVeiculo(la, 'v', 'ana'), 'ana').conditions).toEqual(['caido'])
+    expect(fichaDe(descerDoVeiculo(comNivel(la, 'v', 'baixo'), 'v', 'ana'), 'ana').conditions, 'pela escada ela não cai').toBeUndefined()
+  })
+
+  it('quem vai nele voa por inteiro: a ferida que ela leva passa a parede, o clique e o personagem do mestre não contam o chão, e na queda as duas caem', () => {
+    const ferida: Token = { ...ficha('ferida', 6, 13), levadoPor: 'ana' }
+    const la = noAlto(campo({ ...NO_CAMINHO['parede'], tokens: [ficha('ana', 5, 13), ferida, ficha('gato', 4, 16)] }))
+    const longe = setTokenPosition(la, 'v', 30 * G, 10 * G)
+    expect(fichaDe(longe, 'ferida').x, 'a parede do chão não a deixa para trás').toBe(30 * G)
+    const tudo = { explored: undefined, vision: [caixa(0, 0, 40, 20)], concealed: [] }
+    expect(planejarCaminhada(la, fichaDe(la, 'ana'), { x: 30 * G, y: 10 * G }, tudo)).toMatchObject({ tipo: 'andar', trechos: [{ x: 30 * G, y: 10 * G }] })
+    expect(entradaDaFicha(la, 'v'), 'ele em patrulha').toMatchObject({ mapa: { walls: [] }, fichas: [] })
+    expect(entradaDaFicha(la, 'gato')?.fichas, 'embaixo dele não se desvia').toEqual([])
+    const caiu = descerDoVeiculo(longe, 'v', 'ana')
+    expect(fichaDe(caiu, 'ferida').conditions).toEqual(['caido'])
+    const [ana, dela] = [fichaDe(caiu, 'ana'), fichaDe(caiu, 'ferida')]
+    expect(Math.hypot(ana.x - dela.x, ana.y - dela.y) / G, 'caem juntas').toBeLessThan(2)
+  })
+
+  it('pousado, o casco barra quem anda a pé, e de cima dele se sai; no ar, ninguém o sente', () => {
+    const map = campo({ tokens: [ficha('ana', 6, 14)] })
+    const andar = (m: MapData, y: number) => validateTokenMove(m, { playerId: 'p', tokenId: 'ana', x: 6 * G, y: y * G }, { p: ['ana'] })
+    expect(andar(map, 6)).toEqual({ ok: false, reason: 'objeto' })
+    expect(andar(comNivel(map, 'v', 'baixo'), 6)).toMatchObject({ ok: true })
+    const emCima: MapData = { ...map, tokens: map.tokens.map((t) => (t.id === 'ana' ? { ...t, y: 10 * G } : t)) }
+    expect(andar(emCima, 6), 'nunca prende').toMatchObject({ ok: true })
   })
 })

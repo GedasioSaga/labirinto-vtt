@@ -41,42 +41,51 @@ export function comNivel(map: MapData, vehicleId: string, nivel: NivelDoVoo): Ma
   return { ...map, tokens: map.tokens.map((t) => (t === veiculo ? novo : t)) }
 }
 
+/** Cada ficha que está no ar e o veículo que a leva; o próprio veículo leva a si mesmo. */
+type NoAr = ReadonlyMap<string, Token>
 const NINGUEM: ReadonlySet<string> = new Set()
-const guardadas = new WeakMap<readonly Token[], ReadonlySet<string>>()
+const guardadas = new WeakMap<readonly Token[], { quem: NoAr; ids: ReadonlySet<string> }>()
 
 /**
- * As fichas que estão no ar: cada veículo que voa e quem vai nele. No mapa do mestre quem vai é a lista de quem embarcou; na tela da
- * jogadora, que não a recebe, é quem está em cima do corpo na mesma altura. Pergunta-se a cada ficha: fica guardado por lista.
+ * Cada veículo que voa, quem vai nele e quem essas fichas levam no colo (`Token.levadoPor`, um nível só). No mapa do mestre quem vai é a lista de
+ * quem embarcou; na tela da jogadora, que não a recebe, é quem está em cima do corpo na mesma altura. Pergunta-se a cada ficha: fica guardado.
  */
-export function fichasNoAr(map: Pick<MapData, 'tokens' | 'grid'>): ReadonlySet<string> {
+function quemEstaNoAr(map: Pick<MapData, 'tokens' | 'grid'>): { quem: NoAr; ids: ReadonlySet<string> } {
   const pronta = guardadas.get(map.tokens)
   if (pronta !== undefined) return pronta
-  const noAr = new Set<string>()
+  const noAr = new Map<string, Token>()
   for (const veiculo of map.tokens) {
     if (!temCorpo(veiculo) || !estaNoAr(veiculo)) continue
-    noAr.add(veiculo.id)
+    noAr.set(veiculo.id, veiculo)
     const altura = alturaDaFicha(veiculo)
     const vaiNele =
       veiculo.veiculo !== undefined
         ? (t: Token): boolean => t.veiculo === undefined && veiculo.veiculo?.passageiros?.includes(t.id) === true
         : (t: Token): boolean => !temCorpo(t) && pisoDe(t) === pisoDe(veiculo) && alturaDaFicha(t) === altura && pontoNoCorpo(veiculo, map.grid, t)
-    for (const t of map.tokens) if (vaiNele(t)) noAr.add(t.id)
+    for (const t of map.tokens) if (vaiNele(t) && !noAr.has(t.id)) noAr.set(t.id, veiculo)
   }
-  const resposta = noAr.size === 0 ? NINGUEM : noAr
+  const levadas = noAr.size === 0 ? [] : map.tokens.flatMap((t): [string, Token][] => {
+    const veiculo = temCorpo(t) || noAr.has(t.id) || t.levadoPor === undefined ? undefined : noAr.get(t.levadoPor)
+    return veiculo === undefined ? [] : [[t.id, veiculo]]
+  })
+  for (const [id, veiculo] of levadas) noAr.set(id, veiculo)
+  const resposta = { quem: noAr, ids: noAr.size === 0 ? NINGUEM : new Set(noAr.keys()) }
   guardadas.set(map.tokens, resposta)
   return resposta
 }
 
+/** As fichas que estão no ar: os veículos que voam, quem vai neles e quem elas levam. */
+export const fichasNoAr = (map: Pick<MapData, 'tokens' | 'grid'>): ReadonlySet<string> => quemEstaNoAr(map).ids
+
 /** O veículo no ar que leva esta ficha, pelo que o mapa de quem pergunta mostra; `null` = ela está no chão, ou no próprio veículo. */
-export function veiculoNoArDe(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Token): Token | null {
-  if (temCorpo(ficha) || !fichasNoAr(map).has(ficha.id)) return null
-  const deCima = map.tokens.filter((v) => temCorpo(v) && estaNoAr(v) && pisoDe(v) === pisoDe(ficha))
-  return deCima.find((v) => v.veiculo?.passageiros?.includes(ficha.id) === true) ?? deCima.find((v) => temCorpo(v) && alturaDaFicha(v) === alturaDaFicha(ficha) && pontoNoCorpo(v, map.grid, ficha)) ?? null
+export function veiculoNoArDe(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Pick<Token, 'id'>): Token | null {
+  const veiculo = quemEstaNoAr(map).quem.get(ficha.id)
+  return veiculo === undefined || veiculo.id === ficha.id ? null : veiculo
 }
 
 /** Tudo o que segura ou atrasa quem anda no chão. */
 const SO_NO_CHAO = [
-  'aguas', 'areiaDoFundo', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'ladoDeFora', 'cidade', 'cavernas', 'cavernaVista', 'gas', 'pocas',
+  'aguas', 'areiaDoFundo', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'ladoDeFora', 'cidade', 'casasVistas', 'cavernas', 'cavernaVista', 'gas', 'pocas',
 ] as const satisfies readonly (keyof MapData)[]
 
 const ceus = new WeakMap<MapData, MapData>()
@@ -91,8 +100,13 @@ export function ceuAberto(map: MapData): MapData {
   const ceu: MapData = { ...map, walls: [], props: [], floor: [], regions: [], drawings: [], offFloor: 'free' }
   for (const campo of SO_NO_CHAO) delete ceu[campo]
   ceus.set(map, ceu)
+  // O céu do céu é ele mesmo: quem planeja o caminho passa por aqui duas vezes, e guarda conta pelo mapa.
+  ceus.set(ceu, ceu)
   return ceu
 }
 
 /** O mapa em que o passo desta ficha se mede: o céu para o veículo no ar, o chão de sempre para o resto. */
 export const mapaDoPassoDoVeiculo = (map: MapData, veiculo: Pick<Token, 'corpo' | 'movimento'> | null | undefined): MapData => (veiculo !== null && veiculo !== undefined && estaNoAr(veiculo) ? ceuAberto(map) : map)
+
+/** O mesmo para uma ficha qualquer: o céu para quem está no ar (o veículo, quem vai nele e quem elas levam). */
+export const mapaEmQueElaAnda = (map: MapData, ficha: Pick<Token, 'id'>): MapData => (fichasNoAr(map).has(ficha.id) ? ceuAberto(map) : map)

@@ -1,7 +1,8 @@
 import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
-import { escondidosDosJogadores, fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
+import { embaixoParaQuemJoga, fichasNaCamadaDoJogador, mapaDoPouso } from '../../lib/nevoa/escondidoDosJogadores'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import { semAsZonasAbertasA } from '../../lib/nevoa/salaSecreta'
 import { pisoDe } from '../../lib/pisos'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
 import { driverOf, vehicleCarrying, vehicleOf } from '../../lib/vehicle'
@@ -14,6 +15,7 @@ import { nivelDe, podeVoar, type NivelDoVoo } from '../../regras/veiculo/noAr'
 import { porQueNaoPousa } from '../../regras/veiculo/pouso'
 import type { MapData, Prop, Token } from '../../types/map'
 import type { HostMessage } from '../protocol'
+import type { PlayerMemory } from '../memoriaNoHost'
 import type { ColegaNoVeiculo, MotivoDoVolante, PedidoDoVolante, VolanteDela, VolantePlayerMessage } from '../protocoloDoVolante'
 import type { ApagavelPorChave } from '../registroDeEstado'
 import { allScenes, sceneKey, toWorld, type HostMapSource, type HostScene, type HostWorld } from './mundoDaSessao'
@@ -115,6 +117,9 @@ export interface ContextoDoVolante {
   /** O mesmo, só com as fichas da tela dela: a casa em que ela assenta. */
   seenOnArrival: (playerId: string, to: MapData, lead: Token, at: { x: number; y: number; piso?: number }, going: ReadonlySet<string>) => ChaoDaChegada
   backgroundSceneId: (scene: HostScene, world: HostWorld) => { sceneId?: string }
+  /** O que ela já descobriu e o que o mestre abriu só a ela: o chão em que ela pousa é o da tela dela. */
+  existingMemory: (playerId: string, map: MapData, piso?: number) => PlayerMemory | undefined
+  secretReveals: ReadonlyMap<string, ReadonlySet<string>>
   /** O último recorte de cada jogadora: é dele que saem os nomes que ela conhece. */
   telaDoJogador: ReadonlyMap<string, MapData>
   currentScene: Map<string, string>
@@ -254,7 +259,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
 
   /**
    * QUEM DIRIGE MUDA A ALTURA (29/12/2026). Subir e baixar valem sempre; pousar, só onde ele cabe. O "não" é um só, qualquer que seja o motivo: dizer
-   * qual contaria o que há embaixo. As fichas que contam são as da última tela dela.
+   * qual contaria o que há embaixo. O chão é o mesmo do passo dela, sem o que o recorte não entrega, e as fichas são as da última tela dela.
    */
   function mudarAltura(dela: NoVeiculo, nivel: NivelDoVoo, nao: (motivo: MotivoDoVolante) => HostResult, world: HostWorld): HostResult {
     const { veiculo, fora, playerId } = dela
@@ -263,9 +268,13 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     if (nivel === 'pousado') {
       const tela = ctx.telaDoJogador.get(playerId)
       const aVista = new Set(tela?.id === fora.map.id ? tela.tokens.map((t) => t.id) : [])
-      const achadas = new Set(tela?.id === fora.map.id ? tela.regions.map((r) => r.id) : [])
-      const recusa = porQueNaoPousa(fora.map, veiculo, { ocupantes: fora.map.tokens.filter((t) => aVista.has(t.id)), escondidos: escondidosDosJogadores(fora.map), salaFechada: (id) => !achadas.has(id) })
-      if (recusa !== null) return nao('semPouso')
+      const piso = pisoDe(veiculo)
+      const chao = mapaDoPouso(semAsZonasAbertasA(fora.map, playerId, ctx.secretReveals), veiculo, {
+        olhos: [],
+        descobertas: ctx.existingMemory(playerId, fora.map, piso)?.secretRooms,
+        dela: fora.map.tokens.filter((t) => ctx.ownership[playerId]?.includes(t.id)),
+      })
+      if (porQueNaoPousa(chao, veiculo, { ocupantes: fora.map.tokens.filter((t) => aVista.has(t.id)), ...embaixoParaQuemJoga(chao, piso) }) !== null) return nao('semPouso')
     }
     return { outbound: [], volante: [{ tipo: 'altura', change: { op: 'altura', vehicleId: veiculo.id, nivel, ...ctx.backgroundSceneId(fora, world) } }] }
   }
