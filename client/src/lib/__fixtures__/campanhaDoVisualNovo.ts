@@ -245,7 +245,23 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
   base: 'terra',
   cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
-const ALTURAS_DO_ANDAR: AlturasDoPiso = { piso: 1, grade: CASA, proximo: 2, formas: [{ id: '1', tipo: 'pincel', sobe: -2, celulas: manchaDe(2, 2, 3, 3) }], cara: CARA_PADRAO }
+/** Em cima, um vulcão em erupção, com tudo o que o mestre pode mudar nela. */
+const ALTURAS_DO_ANDAR: AlturasDoPiso = {
+  piso: 1,
+  grade: CASA,
+  proximo: 3,
+  formas: [
+    { id: '1', tipo: 'pincel', sobe: -2, celulas: manchaDe(2, 2, 3, 3) },
+    {
+      id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', material: 'cinza', semente: 31,
+      vulcao: {
+        cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
+        erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5 },
+      },
+    },
+  ],
+  cara: CARA_PADRAO,
+}
 
 const CIDADE_DA_VILA: CidadeDoMapa = {
   grade: CASA,
@@ -613,6 +629,7 @@ export function cenaTorta(): Record<string, unknown> {
     caraDaCaverna: { grade: 64, grao: 1, aparencia: {} },
     alturasVistas: [{ id: '0,0', p: 'AAAA' }],
     caraDasAlturas: { grade: 64, cara: {}, nevoaDe: 0, passagens: [] },
+    erupcaoNaTela: [{ grade: 64, boca: { x: 1, y: 1, raio: 1 }, tremor: 1 }],
     alturas: [
       7,
       {
@@ -621,6 +638,7 @@ export function cenaTorta(): Record<string, unknown> {
         patamares: [{ h: 1 }],
       },
       { ...ALTURAS_DO_ANDAR, piso: 0 },
+      { ...ALTURAS_DO_ANDAR, piso: 2, formas: [{ ...ALTURAS_DO_ANDAR.formas[1], vulcao: { cratera: 'enorme', atividade: 'brava', partes: 'todas', erupcao: { forca: 'muita', dano: 'sim', corDaFumaca: 'preta' } } }] },
     ],
     cavernas: [
       7,

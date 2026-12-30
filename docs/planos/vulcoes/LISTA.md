@@ -52,6 +52,23 @@ em brasa) e Cascata do céu (de lava).
 - Chãos, no fim do catálogo: **Crosta rachada com brasa**, **Cinza funda** e **Obsidiana**.
 - Paredes, no fim do catálogo: **Basalto em colunas com brasa** e **Obsidiana com brasa**.
 
+## Como ficou (30/12/2026)
+
+- **O vulcão, a lava que cai e a erupção:** como na lista de cima. O dano das pedras soma com o da chuva de fogo em 'Dano a céu aberto' e
+  nasce desligado.
+- **Peças:** as dez, cada uma com 3 ou 4 versões, no grupo 'Vulcão e lava'. A luz delas liga, desliga e muda de força na ficha
+  ('Lava acesa' ou 'Brasa'). Só a coluna de basalto e a casa na cinza nascem barrando a passagem; nenhuma machuca sozinha.
+- **Peças antigas com versão nova:** Cristais que brilham ('Em brasa') e Cascata do céu ('De lava'). A ponte de rochas já tinha a versão em
+  brasa. Ficaram para depois: respiradouro só com fumaça, ponte de corrente em brasa e partida, ossada petrificada e em brasa e árvore
+  seca carbonizada e em brasa. A receita é a do cristal: uma cor nova no desenho, uma linha na ficha
+  (`lib/mobilia/doMovelDaArteNova/`), uma no efeito (`lib/mobilia/doEfeito/tabela.ts`) e, se acende, uma em `lib/luzDoFogo.ts`.
+- **Chãos:** três cartões de duas formas (Crosta rachada: Quase fechada e Viva; Cinza funda: Lisa e Com pedra-pomes; Obsidiana: Lascada e
+  Com brasa), em `texturas/chaos/doVulcao.ts`.
+- **Paredes:** Basalto em colunas com brasa (corrida, como a rocha enrugada) e Obsidiana com brasa (em blocos, como a Obsidiana).
+- **Cena pronta:** 'Forja no vulcão' é a sexta caverna pronta: o salão com a vala de lava, a praça da forja, o templo no alto com o altar
+  entre duas estátuas e as salas de minério. O controle 'Água e lava' tira ou aumenta a lava dela.
+- **Fora da lista:** a lava ainda não fere quem pisa nela; ela barra a passagem e cobra o passo, como antes.
+
 ## Referências
 
 Tudo é desenho nosso, por código. Das fotos saíram só o jeito e a proporção das coisas: nenhuma imagem foi copiada, decalcada nem
