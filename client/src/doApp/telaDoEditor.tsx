@@ -517,6 +517,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
         <ExportImageDialog
           defaultGrid={map.showGrid}
           busy={exportImageState.busy}
+          esperandoPecas={exportImageState.esperandoPecas === true}
           fundoComSegredo={pisoAtivo === 0 && fundoTrazSegredo(map)}
           error={exportImageState.error}
           onExport={(options) => void handleExportImage(options)}

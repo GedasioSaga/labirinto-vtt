@@ -501,6 +501,20 @@ export class RasterDosMoveis {
     this.trocarContagens(antes.coladas, new Set(), 'colagens')
   }
 
+  /** Segura para `dono` tudo o que os outros donos pedem agora: a imagem exportada espera por elas (`canvas/esperaDasPecas.ts`). */
+  segurarPedidas(dono: object): void {
+    this.fecharPassada()
+    const antes = this.donos.get(dono)
+    const pedidas = new Set([...this.donos.values()].flatMap((d) => (d === antes ? [] : [...d.pedidas])))
+    this.trocarContagens(antes?.pedidas, pedidas, 'pedidos')
+    this.donos.set(dono, { pedidas, coladas: new Set(), repintar: () => undefined })
+  }
+
+  /** Quantas das que o dono pediu ainda não ficaram prontas. */
+  faltam(dono: object): number {
+    return [...(this.donos.get(dono)?.pedidas ?? [])].filter((e) => !e.pronta && !e.retirada).length
+  }
+
   private trocarContagens(antes: ReadonlySet<Entrada> | undefined, depois: ReadonlySet<Entrada>, campo: 'pedidos' | 'colagens'): void {
     for (const e of depois) if (antes === undefined || !antes.has(e)) e[campo] += 1
     if (antes === undefined) return

@@ -202,6 +202,8 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
       occluders: luzes.length === 0 ? SEM_OBSTACULOS_DE_LUZ : lightOccludersOf(map),
       semHalo: ctx.luzesSemHalo,
       semMarcador: ehLuzDeItem,
+      // A bolinha é marca do editor: a imagem dos jogadores leva só o claro.
+      showMarkers: ctx.exportScene?.paraJogadores !== true,
     }
     for (const { no, itens } of distribuir(luzes,ctx.pilha.nosDaFaixa('lightsContainer'), (l: Light) => camadas.camadaDe('luz', l))) {
       ctx.luzesPorNo.de(no).draw(no, itens, opcoes)
