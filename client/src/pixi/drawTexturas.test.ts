@@ -7,7 +7,8 @@
  * origem do mundo; a máscara de cada pintura é destruída quando sai.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
+import { createEmptyMap, reorderFloorPiece, updateFloorPiece } from '../lib/mapFactory'
 import type { PlanoDasTexturas } from '../lib/planoDasTexturas'
 import { buildCaminhoShape, comTerreno } from '../lib/terrenoDoChao'
 import type { Drawing, FloorPiece, PinceladaDeTextura, Region } from '../types/map'
@@ -104,6 +105,28 @@ describe('texturas no palco', () => {
     comRuas(caminho('r1', 400), caminho('r3', 900))
     await assentar()
     expect(lisos()).toBe(0)
+    terreno.destruir()
+  })
+
+  it('a peça "embaixo das salas e das texturas" vai para o começo da lista e pinta na faixa de baixo, longe da outra', async () => {
+    const quadrado = (id: string, cx: number): FloorPiece =>
+      comTerreno({ id, shape: { kind: 'rect', cx, cy: 300, w: 200, h: 200 }, op: 'add', modifiers: {} }, { material: 'cascalho', larguraEmCasas: 1, borda: 0, contaComoChao: false })
+    const pintadas = (no: Container): number => no.children.reduce((n, c) => n + (c instanceof TilingSprite ? 1 : pintadas(c)), 0)
+    const terreno = criarTerrenoDoChao(falsos())
+    const comChao = async (floor: FloorPiece[]) => {
+      terreno.atualizar({ cena: 'a', mapa: MAPA, floor, importadas: undefined })
+      await vi.advanceTimersByTimeAsync(1000)
+      return [pintadas(terreno.fundo), pintadas(terreno.camada)]
+    }
+    const mapa = { ...createEmptyMap('m', 'Mapa', 200, 200, 64), floor: [quadrado('de cima', 300), quadrado('embaixo', 900)] }
+    expect(await comChao(mapa.floor)).toEqual([0, 1])
+    const marcado = updateFloorPiece(mapa, 'embaixo', { noFundo: true })
+    const { floor } = marcado
+    expect(floor.map((p) => p.id)).toEqual(['embaixo', 'de cima'])
+    expect(reorderFloorPiece(marcado, 'embaixo', 1), 'Subir na lista do Chão não a tira de lá').toBe(marcado)
+    expect(await comChao(floor)).toEqual([1, 1])
+    expect(await comChao(floor.slice(0, 1))).toEqual([1, 0])
+    expect(await comChao([])).toEqual([0, 0])
     terreno.destruir()
   })
 

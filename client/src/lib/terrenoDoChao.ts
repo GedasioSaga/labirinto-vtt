@@ -10,6 +10,7 @@ import { pieceBounds, pieceDistance, pontosDoCorredor, valueNoise, type Bounds, 
  *
  * - A peça sem material é o Liso de sempre: cor lisa, desenhada embaixo das
  *   Texturas (`floorGraphics`), como todo mapa de antes abre.
+ * - A peça com material e `noFundo` ("Embaixo de tudo", P35) é pintada numa segunda faixa, embaixo até do Liso.
  * - A peça com material sai da cor lisa e vai para o TERRENO, uma faixa acima
  *   das Texturas e abaixo da luz do relevo (`lib/camadas/ordem.ts`): a textura
  *   dela vista pela forma, pintada pelo mesmo motor das Texturas
@@ -73,6 +74,9 @@ export function lerBorda(valor: unknown): number | undefined {
 /** A marca de rua da cidade só vale num caminho com material. */
 const ruaServe = (peca: FloorPiece): boolean => peca.rua === undefined || (peca.rua === true && temMaterial(peca) && peca.shape?.kind === 'corridor')
 
+/** "Embaixo de tudo" é do material: a peça Lisa já é pintada embaixo. */
+const fundoServe = (peca: FloorPiece): boolean => peca.noFundo === undefined || (peca.noFundo === true && temMaterial(peca))
+
 /**
  * Os campos do terreno de uma peça lida do arquivo: só o que serve fica.
  * Material torto, borda fora de número, `soPintura` que não é `true` e
@@ -86,7 +90,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   const borda = lerBorda(peca.borda)
   const shape = peca.shape
   const suaveTorto = shape?.kind === 'corridor' && shape.suave !== undefined && shape.suave !== true
-  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca)) return peca
+  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && fundoServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -94,6 +98,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   else limpa.borda = borda
   if (limpa.soPintura !== true) delete limpa.soPintura
   if (!ruaServe(limpa)) delete limpa.rua
+  if (!fundoServe(limpa)) delete limpa.noFundo
   if (shape?.kind === 'corridor' && suaveTorto) {
     const semSuave = { ...shape }
     delete semSuave.suave
@@ -126,6 +131,7 @@ export function semMaterial(peca: FloorPiece): FloorPiece {
     delete lisa.material
     delete lisa.borda
     delete lisa.rua
+    delete lisa.noFundo
     lisaPorPeca.set(peca, lisa)
   }
   return lisa

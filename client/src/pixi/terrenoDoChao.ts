@@ -29,6 +29,9 @@ import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
  * por nada: aparecem no tom liso do material até a pintura chegar, e a pintura entra por
  * baixo dele, que esmaece. Numa cidade grande ela leva segundos, e sem isto a rua nova
  * era um rasgo escuro e o mapa abria preto.
+ *
+ * EMBAIXO DE TUDO (P35): a peça com `noFundo` vai para uma segunda faixa, igual a esta, que
+ * quem monta o palco põe embaixo do Liso (`fundo`). Ela só nasce no mapa que tem uma.
  */
 
 export const ESPERA_DO_TERRENO_MS = 150
@@ -51,16 +54,40 @@ export interface EntradaDoTerreno {
   importadas: readonly TexturaImportada[] | undefined
 }
 
+/** Onde a peça é pintada: acima das Texturas, ou embaixo de tudo (`noFundo`). */
+export type FaixaDoTerreno = 'cima' | 'fundo'
+
 export interface TerrenoDoChao {
   readonly camada: Container
+  /** As peças de "embaixo de tudo": vai no palco antes do Chão Liso. Vazio enquanto o mapa não tem nenhuma. */
+  readonly fundo: Container
   atualizar: (entrada: EntradaDoTerreno | null) => void
   /** O pedaço do mundo à vista (`vistaDaCamera`), como o das Texturas. */
   ajustarAVista: (vista: Caixa | null) => void
-  /** A pintura desta entrada num contêiner NOVO (a imagem exportada); `null` = nada a pintar. */
-  pintarAParte: (entrada: EntradaDoTerreno) => Promise<Container | null>
+  /** A pintura desta entrada num contêiner NOVO (a imagem exportada); `null` = nada a pintar nesta faixa. */
+  pintarAParte: (entrada: EntradaDoTerreno, faixa: FaixaDoTerreno) => Promise<Container | null>
   /** A mesma, para desenhar aos pedaços do mundo (o andar de baixo do editor, `andarDeBaixo/`). */
-  pintarPorPartes: (entrada: EntradaDoTerreno, opcoes: OpcoesPorPartes) => Promise<PinturaPorPartes | null>
+  pintarPorPartes: (entrada: EntradaDoTerreno, faixa: FaixaDoTerreno, opcoes: OpcoesPorPartes) => Promise<PinturaPorPartes | null>
   destruir: () => void
+}
+
+export interface OpcoesDoTerreno extends OpcoesDasTexturas {
+  /** O mesmo aviso de `aoMudarVisibilidade`, da faixa de baixo. */
+  aoMudarVisibilidadeDoFundo?: (visivel: boolean) => void
+}
+
+const vaiNoFundo = (peca: FloorPiece): boolean => peca.noFundo === true && temMaterial(peca)
+const faixasDoChao = new WeakMap<FloorPiece[], Readonly<Record<FaixaDoTerreno, FloorPiece[]>>>()
+const SEM_PECAS: FloorPiece[] = []
+
+/** O chão de cada faixa; o buraco vale nas duas. Sem peça nenhuma embaixo, a de cima é a própria lista. */
+function chaoDaFaixa(floor: FloorPiece[], faixa: FaixaDoTerreno): FloorPiece[] {
+  let partes = faixasDoChao.get(floor)
+  if (partes === undefined) {
+    partes = floor.some(vaiNoFundo) ? { cima: floor.filter((p) => !vaiNoFundo(p)), fundo: floor.filter((p) => vaiNoFundo(p) || p.op === 'subtract') } : { cima: floor, fundo: SEM_PECAS }
+    faixasDoChao.set(floor, partes)
+  }
+  return partes[faixa]
 }
 
 /** Os passos desta entrada: na hora, ou a promessa do worker; `null` = nenhuma peça com material. */
@@ -69,14 +96,71 @@ function passosDaEntrada(entrada: EntradaDoTerreno): PinceladaDeTextura[] | Prom
   return pedirTerreno(entrada.floor, entrada.mapa.grid, mapFloorClip(entrada.mapa))
 }
 
-function entradaDasTexturas(entrada: EntradaDoTerreno, passos: PinceladaDeTextura[]): EntradaDasTexturas | null {
+function entradaDasTexturas(entrada: EntradaDoTerreno, passos: PinceladaDeTextura[], faixa: FaixaDoTerreno): EntradaDasTexturas | null {
   if (passos.length === 0) return null
-  const salas = salasNoTerreno(entrada.mapa)
+  // Embaixo de tudo não há sala para abrir: ela é pintada por cima.
+  const salas = faixa === 'fundo' ? { passos: [], regioes: [] } : salasNoTerreno(entrada.mapa)
   // Sem desenhos nem outras salas: o balde do terreno é a área da forma, sem recorte.
   return { cena: entrada.cena, mapa: entrada.mapa, passos: [...passos, ...salas.passos], importadas: entrada.importadas, regioes: salas.regioes, desenhos: [] }
 }
 
-export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoChao {
+interface FaixaNoPalco {
+  readonly camada: Container
+  readonly atualizar: (entrada: EntradaDoTerreno | null) => void
+  readonly ajustarAVista: (vista: Caixa | null) => void
+  readonly pintarAParte: (entrada: EntradaDoTerreno) => Promise<Container | null>
+  readonly pintarPorPartes: (entrada: EntradaDoTerreno, opcoes: OpcoesPorPartes) => Promise<PinturaPorPartes | null>
+  readonly destruir: () => void
+}
+
+export function criarTerrenoDoChao(opcoes: OpcoesDoTerreno = {}): TerrenoDoChao {
+  const { aoMudarVisibilidadeDoFundo, ...daDeCima } = opcoes
+  const cima = criarFaixa('cima', daDeCima)
+  const fundo = new Container()
+  fundo.label = 'terrenoDoFundo'
+  fundo.eventMode = 'none'
+  let deBaixo: FaixaNoPalco | null = null
+  let vista: Caixa | null = null
+  const abrirADeBaixo = (): FaixaNoPalco => {
+    if (deBaixo !== null) return deBaixo
+    deBaixo = criarFaixa('fundo', { ...daDeCima, aoGerar: undefined, aoMudarVisibilidade: aoMudarVisibilidadeDoFundo })
+    if (vista !== null) deBaixo.ajustarAVista(vista)
+    fundo.addChild(deBaixo.camada)
+    return deBaixo
+  }
+  const naFaixa = (entrada: EntradaDoTerreno, faixa: FaixaDoTerreno): EntradaDoTerreno => ({ ...entrada, floor: chaoDaFaixa(entrada.floor, faixa) })
+  const pintora = (faixa: FaixaDoTerreno, { floor }: EntradaDoTerreno): FaixaNoPalco | null => (faixa === 'cima' ? cima : floor.length === 0 ? null : abrirADeBaixo())
+  return {
+    camada: cima.camada,
+    fundo,
+    atualizar: (entrada) => {
+      cima.atualizar(entrada === null ? null : naFaixa(entrada, 'cima'))
+      const embaixo = entrada === null ? null : naFaixa(entrada, 'fundo')
+      if (embaixo !== null && embaixo.floor.length > 0) abrirADeBaixo().atualizar(embaixo)
+      else deBaixo?.atualizar(null)
+    },
+    ajustarAVista: (agora) => {
+      vista = agora
+      cima.ajustarAVista(agora)
+      deBaixo?.ajustarAVista(agora)
+    },
+    pintarAParte: async (entrada, faixa) => {
+      const dela = naFaixa(entrada, faixa)
+      return (await pintora(faixa, dela)?.pintarAParte(dela)) ?? null
+    },
+    pintarPorPartes: async (entrada, faixa, opcoesDaPintura) => {
+      const dela = naFaixa(entrada, faixa)
+      return (await pintora(faixa, dela)?.pintarPorPartes(dela, opcoesDaPintura)) ?? null
+    },
+    destruir: () => {
+      cima.destruir()
+      deBaixo?.destruir()
+      fundo.destroy()
+    },
+  }
+}
+
+function criarFaixa(faixa: FaixaDoTerreno, opcoes: OpcoesDasTexturas): FaixaNoPalco {
   // A espera é daqui (antes da conta do contorno), não do pintor.
   const pintor = createTexturasRenderer({
     ...opcoes,
@@ -94,7 +178,7 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
   /** As peças que ainda não têm pintura, lisas, por cima dela: a rua nova cruza as que já estavam lá. */
   const lisos = new Graphics()
   const camada = new Container()
-  camada.label = 'terrenoDoChao'
+  camada.label = faixa === 'cima' ? 'terrenoDoChao' : 'terrenoDoFundo'
   camada.eventMode = 'none'
   camada.addChild(pintor.camada, lisos)
   let pintado = false
@@ -162,7 +246,7 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
 
   const entregar = (entrada: EntradaDoTerreno, passos: PinceladaDeTextura[]) => {
     entregue = entrada.floor
-    pintor.atualizar(entradaDasTexturas(entrada, passos))
+    pintor.atualizar(entradaDasTexturas(entrada, passos, faixa))
   }
 
   const cancelar = () => {
@@ -212,7 +296,7 @@ export function criarTerrenoDoChao(opcoes: OpcoesDasTexturas = {}): TerrenoDoCha
 
   const entradaContada = async (entrada: EntradaDoTerreno): Promise<EntradaDasTexturas | null> => {
     const passos = passosDaEntrada(entrada)
-    const daEntrada = passos === null ? null : entradaDasTexturas(entrada, await passos)
+    const daEntrada = passos === null ? null : entradaDasTexturas(entrada, await passos, faixa)
     return destruido ? null : daEntrada
   }
 

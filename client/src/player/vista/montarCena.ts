@@ -21,7 +21,6 @@ import { createRelevoRenderer } from '../../pixi/drawRelevo'
 import { criarDesenhoDoBarranco } from '../../pixi/drawBarranco'
 import { criarDesenhoDoAbismo } from '../../pixi/drawAbismo'
 import { createTexturasRenderer } from '../../pixi/drawTexturas'
-import { criarTerrenoDoChao } from '../../pixi/terrenoDoChao'
 import { createNomesDosLugaresRenderer } from '../../pixi/drawNomesDosLugares'
 import { createNuvensRenderer, definirOpacidadeDasNuvens, lerOpacidadeDasNuvens } from '../../pixi/drawNuvens'
 import { createNeblinaRenderer } from '../../pixi/drawNeblina'
@@ -71,7 +70,7 @@ import { avisarCamadaQueFalhou } from './naCamada'
 import { montarAguaNaCena } from './aguaNaCena'
 import { criarCarimbosNaCena } from './carimbosNaCena'
 import { criarFaixaDoFundo, temImagemDoMestre } from './fundoNaCena'
-import { mostrarNoChao } from './cidadeNaCena'
+import { criarTerrenoNaCena } from './terrenoNaCena'
 import { montarVisualNovoNaCena } from './visualNovoNaCena'
 import { montarPocasNaCena } from './pocasNaCena'
 import { montarPlataformasNaCena } from './plataformasNaCena'
@@ -225,19 +224,7 @@ export function montarCena(
   texturasContainer.mask = texturasMask
   // TERRENO DO CHÃO (CHÃO E CAMINHO, 12/11/2026): o mesmo molde das texturas, logo acima
   // delas: o caminho com material aparece só onde o jogador já viu (máscara do conhecido).
-  const terrenoMask = new Graphics(knownMask.context)
-  const terrenoContainer = new Container()
-  terrenoContainer.eventMode = 'none'
-  terrenoContainer.visible = false
-  const terreno = criarTerrenoDoChao({
-    palco: { renderer: app.renderer, ticker: app.ticker },
-    cacheDoChao: texturas.cacheDoChao(),
-    aoMudarVisibilidade: (visivel) => {
-      mostrarNoChao(terrenoContainer, 'terreno', visivel)
-    },
-  })
-  terrenoContainer.addChild(terreno.camada)
-  terrenoContainer.mask = terrenoMask
+  const { terreno, terrenoMask, terrenoContainer } = criarTerrenoNaCena(knownMask, floorContainer, { palco: { renderer: app.renderer, ticker: app.ticker }, cacheDoChao: texturas.cacheDoChao() })
   // CHÃO MOLHADO (Ambiente): a camada do Ambiente mora logo acima do terreno, com a mesma
   // máscara do conhecido: fora do que o jogador viu não molha nem junta neve.
   const chaoMolhadoMask = new Graphics(knownMask.context)

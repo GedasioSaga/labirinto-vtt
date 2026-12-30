@@ -124,7 +124,10 @@ export function addFloorPieces(map: MapData, pieces: FloorPiece[]): MapData {
 }
 
 export function updateFloorPiece(map: MapData, pieceId: string, patch: Partial<Omit<FloorPiece, 'id'>>): MapData {
-  if (!map.floor.some((piece) => piece.id === pieceId)) return map
+  const daVez = map.floor.find((piece) => piece.id === pieceId)
+  if (daVez === undefined) return map
+  // "Embaixo de tudo" também na lista: quem pergunta o que está por cima num ponto lê a ordem dela.
+  if (patch.noFundo === true) return { ...map, floor: [{ ...daVez, ...patch }, ...map.floor.filter((piece) => piece !== daVez)] }
   return { ...map, floor: map.floor.map((piece) => (piece.id === pieceId ? { ...piece, ...patch } : piece)) }
 }
 
@@ -133,11 +136,13 @@ export function removeFloorPiece(map: MapData, pieceId: string): MapData {
   return { ...map, floor: map.floor.filter((piece) => piece.id !== pieceId) }
 }
 
-/** Move a peça `delta` posições na ordem de aplicação (negativo = mais cedo). */
+/** Move a peça `delta` posições na ordem de aplicação (negativo = mais cedo). As de "embaixo de tudo" ficam sempre antes das outras. */
 export function reorderFloorPiece(map: MapData, pieceId: string, delta: number): MapData {
   const from = map.floor.findIndex((piece) => piece.id === pieceId)
   if (from < 0) return map
-  const to = Math.max(0, Math.min(map.floor.length - 1, from + delta))
+  const embaixo = map.floor.filter((piece) => piece.noFundo === true).length
+  const [comeco, fim] = map.floor[from]?.noFundo === true ? [0, embaixo - 1] : [embaixo, map.floor.length - 1]
+  const to = Math.max(comeco, Math.min(fim, from + delta))
   if (to === from) return map
   const floor = [...map.floor]
   const [piece] = floor.splice(from, 1)

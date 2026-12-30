@@ -186,6 +186,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   pisosNaVista.push(terreno)
+  // A peça de "embaixo de tudo" (P35): antes do Liso, e com ele embaixo das salas e dos desenhos.
+  floorContainer.addChildAt(terreno.fundo, 0)
   // CHÃO MOLHADO (Ambiente, `chaoMolhado.ts`): a chuva escurece o chão e abre poças, a neve junta
   // devagar; logo acima do terreno e abaixo do relevo. A camada vem do Ambiente (`neblinaNoEditor.ts`).
   const chaoMolhadoContainer = new Container()
