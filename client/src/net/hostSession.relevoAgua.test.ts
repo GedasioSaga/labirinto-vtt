@@ -3,13 +3,13 @@
  * névoa vão todas na mesma prova, porque consertadas uma por vez uma abre a outra:
  *
  *  1. de baixo: a cachoeira cai, e nada do andar de cima;          2. o rio nasce onde ela não vê, e a queda na beira da visão;
- *  3. a ponte por cima e a passagem por baixo;                     4. o som: o da queda vista, sem nome; o da não vista, não;
+ *  3. a ponte por cima e a passagem por baixo;                     4. o som: o da queda vista, sem nome; o da não vista, não; o vídeo, só a quem o ouve agora;
  *  5. noite;                                                       6. zona oculta em que o rio mora, e em que ele só passa;
  *  7. água secreta;                                                8. sala secreta em que o rio mora;
  *  9. camada Chão escondida;                                      10. borda do mapa que diminuiu;
  * 11. o 1º piso por cima dele;                                    12. o rio que nasce longe dela;
  * 13. mesa retomada;                                              14. TV e Visão de jogador;
- * 15. planta revelada e imagem exportada.
+ * 15. planta revelada e imagem exportada;                          16. a Sala à vista que o rio secreto cortaria.
  * Em cada segredo o fio é igual com e sem ele, e a mesa recusa o passo onde o desenho dela o recusa.
  */
 import { describe, expect, it } from 'vitest'
@@ -23,7 +23,7 @@ import { celula as celulaDe, gravarMancha } from '../regras/relevo/celulas'
 import { relevosDoMapa } from '../regras/relevo/dePe'
 import { celulaEm, type MalhaDoRelevo } from '../regras/relevo/malha'
 import { CARA_PADRAO } from '../regras/relevo/medidas'
-import { linhaDaAgua } from '../regras/relevo/noMapa'
+import { comORelevoAcertado, linhaDaAgua } from '../regras/relevo/noMapa'
 import { encaixarPonte } from '../regras/relevo/passagens'
 import type { Agua, MapData } from '../types/map'
 import type { AlturasDoPiso, FormaDoRelevo } from '../types/mapa/relevo'
@@ -166,6 +166,10 @@ describe('o rio do relevo no fio da jogadora', () => {
     expect(tela(comAna(comSom, EMBAIXO)).aguas?.[0].som).toEqual({ fonte: `${PREFIXO_DO_SOM_PRONTO}agua`, volume: 0.6, alcance: 12 })
     expect(fio([comAna(comSom, [5, 14])])).toEqual(fio([comAna(cachoeira, [5, 14])]))
     expect(fio([comAna(comSom, LONGE)])).toEqual(fio([comAna(cachoeira, LONGE)]))
+    // O id do vídeo só está no fio enquanto ela o ouve: longe da queda que já viu, a água vai como se fosse muda.
+    const comVideo = comRio(morro, DO_ALTO, { som: { fonte: 'youtube:abcdefghijk', volume: 0.6, alcance: 12 } })
+    expect(tela(comAna(comVideo, EMBAIXO)).aguas?.[0].som?.fonte).toBe('youtube:abcdefghijk')
+    expect(tela(comAna(comVideo, EMBAIXO), comAna(comVideo, LONGE)).aguas).toEqual(tela(comAna(cachoeira, EMBAIXO), comAna(cachoeira, LONGE)).aguas)
 
     // 5. Noite, com a luz no pé da queda.
     const deNoite = (map: MapData): MapData => ({ ...map, dark: true, lights: [{ id: 'luz', x: 18 * G, y: 14 * G, radius: 9 * G, color: '#ffcc66', intensity: 1 }] })
@@ -224,5 +228,11 @@ describe('o rio do relevo no fio da jogadora', () => {
     expect(planOfWholeMap(secreto).relevo).toEqual(planOfWholeMap(morro).relevo)
     const daImagem = (map: MapData): number => malhaDe(mapForImageExport(comAna(map, EMBAIXO), { grid: false, masterOnly: false })).H[celulaEm(malhaDe(morro), 28, 12)]
     expect([daImagem(garganta), daImagem(secreto)]).toEqual([0, 6])
+
+    // 16. A Sala que o rio cortaria fica na altura do morro, com o rio ou sem ele: noutra, ela contaria que ele passa ali.
+    const comSala = (map: MapData): MapData => comORelevoAcertado({ ...map, regions: [{ id: 's', points: quadrado([28, 15], 2), tag: '', fillColor: '#333333', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Mirante' } }] }, 0)
+    igual(comSala(secreto), comSala(morro), noAlto, 'a sala que o rio secreto cortaria, de cima')
+    igual(comSala(secreto), comSala(morro), passeio, 'a sala que o rio secreto cortaria, de baixo')
+    expect(malhaDe(comSala(garganta)).H[celulaEm(malhaDe(morro), 28, 14)]).toBe(6)
   }, 90_000)
 })
