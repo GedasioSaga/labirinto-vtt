@@ -13,6 +13,8 @@ const [COLADA, CORRE_COLADA] = [9, 12]
 const LIGA_ATE = 13
 /** Mais comprida que isto, a ponte seguiria o rio em vez de atravessá-lo. */
 const PONTE_NO_MAXIMO = 2.6
+/** A emenda entre duas ruas tem pelo menos este tamanho, e a cidade recebe no máximo tantas. */
+const [EMENDA, LIGACOES] = [8, 24]
 
 /** As ruas já postas, com o que se pergunta delas ao pôr a próxima. As cidades de hoje, de rua larga, dizem as medidas e a água delas; `livre` diz por onde a emenda da ponta pode passar. */
 export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naAgua, livre = () => true } = {}) {
@@ -20,7 +22,7 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
   const postas = []
   const guardar = (rua) => {
     const linha = amostrar(linhaDaRua(rua), 4)
-    const via = { linha, r: rua.largura / 2 }
+    const via = { id: rua.id, linha, r: rua.largura / 2 }
     postas.push(via)
     for (let i = 1; i < linha.length; i += 1) trechos.por(caixaDosPontos([linha[i - 1], linha[i]], via.r + Math.max(liga, colada)), { a: linha[i - 1], b: linha[i], via })
   }
@@ -86,6 +88,18 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
     }
     return pedacos.filter((p) => p.length > 2)
   }
+  function grupos() {
+    const dono = new Map(postas.map((v) => [v, v]))
+    const raiz = (v) => {
+      while (dono.get(v) !== v) v = dono.get(v)
+      return v
+    }
+    for (const via of postas) for (const [x, y] of amostrar(via.linha, 2)) for (const t of vizinhos(x, y)) if (raiz(t.via) !== raiz(via) && distanciaAoTrecho(x, y, ...t.a, ...t.b) < t.via.r + via.r + 0.2) dono.set(raiz(t.via), raiz(via))
+    const juntas = new Map()
+    for (const via of postas) juntas.set(raiz(via), [...(juntas.get(raiz(via)) || []), via])
+    const pontos = (g) => g.reduce((n, via) => n + via.linha.length, 0)
+    return [...juntas.values()].sort((a, b) => pontos(b) - pontos(a))
+  }
   return {
     /** Põe uma rua, recortada e sem o que corre colado noutra. `inteira`: como veio. Devolve se algo nasceu. */
     por(linha, rua, { corte = null, inteira = false, nasAguas = false, ponte } = {}) {
@@ -119,17 +133,32 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
     /** Esta rua chega em alguma das que já estão no lugar? */
     encosta: (rua) => amostrar(linhaDaRua(rua), 1).some(([x, y]) => vizinhos(x, y).some((t) => distanciaAoTrecho(x, y, ...t.a, ...t.b) < t.via.r + rua.largura / 2)),
     /** Os pontos das ruas, separados por quem está ligado a quem: o grupo maior primeiro. */
-    grupos() {
-      const dono = new Map(postas.map((v) => [v, v]))
-      const raiz = (v) => {
-        while (dono.get(v) !== v) v = dono.get(v)
-        return v
-      }
-      for (const via of postas) for (const [x, y] of amostrar(via.linha, 2)) for (const t of vizinhos(x, y)) if (raiz(t.via) !== raiz(via) && distanciaAoTrecho(x, y, ...t.a, ...t.b) < t.via.r + via.r + 0.2) dono.set(raiz(t.via), raiz(via))
-      const grupos = new Map()
-      for (const via of postas) grupos.set(raiz(via), [...(grupos.get(raiz(via)) || []), ...via.linha])
-      return [...grupos.values()].sort((a, b) => b.length - a.length)
-    },
+    grupos: () => grupos().map((g) => g.flatMap((via) => via.linha)),
+    /** Os números das ruas que não chegam às do grupo maior. */
+    soltas: () => new Set(grupos().slice(1).flatMap((g) => g.map((via) => via.id))),
+  }
+}
+
+/**
+ * Junta com pontes e ruas curtas os pedaços da cidade que nenhuma avenida ligou. `serve`: de que ponto pode sair uma rua;
+ * `livre`: por onde ela pode passar; `rua(a, b)`: como ela é.
+ */
+export function ligarGrupos(vias, { serve, livre, rua }) {
+  for (let volta = 0; volta < LIGACOES; volta += 1) {
+    const grupos = vias.grupos().map((g) => g.filter((p) => serve(...p))).filter((g) => g.length)
+    if (grupos.length < 2) return
+    const [maior, ...outros] = grupos
+    let melhor = null
+    for (const g of outros) for (const a of g) for (const b of maior) {
+      const d = comprimento(a[0] - b[0], a[1] - b[1])
+      if ((!melhor || d < melhor.d) && amostrar([a, b], 3).every((p) => livre(...p))) melhor = { d, a, b }
+    }
+    if (!melhor) return
+    // Rua muito curta não nasce: a emenda pequena entra um pouco em cada uma das duas.
+    const { a, b, d } = melhor
+    const f = Math.max(0, EMENDA - d) / 2 / (d || 1)
+    const [dx, dy] = d ? [(b[0] - a[0]) * f, (b[1] - a[1]) * f] : [EMENDA / 2, 0]
+    if (!vias.por([[a[0] - dx, a[1] - dy], [b[0] + dx, b[1] + dy]], rua(a, b), { inteira: true })) return
   }
 }
 
