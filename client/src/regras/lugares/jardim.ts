@@ -46,10 +46,6 @@ export function plantaDoJardim(tamanho: TamanhoDoLugar, semente: number): Planta
     return [lx + Math.cos(a + torto) * r, ly + Math.sin(a + torto) * r]
   }
   const beira = Array.from({ length: 22 }, (_, i) => naBeira(i, 22))
-  const daMargem: Ponto[] = Array.from({ length: 60 }, (_, i) => {
-    const [x, y] = naBeira(i, 60)
-    return [lx + (x - lx) * 1.1, ly + (y - ly) * 1.16]
-  })
 
   // As alamedas.
   const cintura = t.raioDoLago * 0.36
@@ -67,8 +63,7 @@ export function plantaDoJardim(tamanho: TamanhoDoLugar, semente: number): Planta
   o.largo(t.mirante, 1.9, LAJES, 0.3)
   o.largo(t.fonte, t.raioDaFonte, LAJES, 0.3)
 
-  // A água, com a ponte na cintura. As bacias ficam reservadas.
-  o.canteiro(daMargem, 'areia', 0.7)
+  // A água, com a ponte na cintura; a areia da beira é da própria água. As bacias ficam reservadas.
   o.agua(beira)
   for (const lado of [-1, 1]) {
     for (const [longe, r] of [[0.34, 0.36], [0.66, 0.46]] as const) o.reservar([lx + Math.cos(torto) * lado * t.raioDoLago * longe, ly + Math.sin(torto) * lado * t.raioDoLago * longe], t.raioDoLago * r + 0.4)

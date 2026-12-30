@@ -112,7 +112,12 @@ export function plantaDoParque(tamanho: TamanhoDoLugar, semente: number): Planta
   o.beiraDeArvores(porTamanho(tamanho, 11, 15, 22), 3.8)
   o.moitasSoltas(porTamanho(tamanho, 3, 6, 12), 3.2)
 
-  const visitas = [t.daRoda, t.feira, [cx, cy + t.largo - 0.7] as Ponto, ...outros.map((a) => a[2])]
+  // Quem visita a fonte para na beira dela, do lado de quem chega do carrossel.
+  const naFonte = ([x, y]: Ponto): Ponto => {
+    const l = Math.hypot(cx - x, cy - y)
+    return [x + ((cx - x) / l) * 3.2, y + ((cy - y) / l) * 3.2]
+  }
+  const visitas = [t.daRoda, t.feira, [cx, cy + t.largo - 0.7] as Ponto, t.doTrilho, t.doBarco, t.fonte && naFonte(t.fonte)].flatMap((p) => (p === undefined ? [] : [p]))
   return o.pronta(
     [
       { onde: { casas: o.casasDosCaminhos() }, parte: 1, fazer: 'passeia', nome: 'Passeio do parque' },

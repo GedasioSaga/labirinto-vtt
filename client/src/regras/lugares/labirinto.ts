@@ -28,6 +28,8 @@ export function fazerLabirinto(colunas: number, linhas: number, bocaEm: 'baixo' 
   }
   const pilha: [number, number][] = [[mc, ml]]
   vista[mc][ml] = 1
+  // A cela da estátua fica fora da caça ao caminho: ela é o fundo da clareira, e a estátua nunca tampa o único corredor.
+  vista[mc + 1][ml] = 1
   while (pilha.length > 0) {
     const [c, l] = pilha[pilha.length - 1]
     const livres = ([[c + 1, l], [c - 1, l], [c, l + 1], [c, l - 1]] as const).filter(([a, b]) => a >= 0 && b >= 0 && a < colunas && b < linhas && vista[a][b] === 0)
