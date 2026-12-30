@@ -83,6 +83,12 @@ export function veiculoNoArDe(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Pick
   return veiculo === undefined || veiculo.id === ficha.id ? null : veiculo
 }
 
+/** O lugar dela na pilha de quem está no ar: o casco mais alto por cima, e quem vai nele logo acima dele. 0 = está no chão. */
+export function ordemNoAr(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Pick<Token, 'id'>): number {
+  const veiculo = quemEstaNoAr(map).quem.get(ficha.id)
+  return veiculo === undefined ? 0 : alturaDaFicha(veiculo) / 100 + (veiculo.id === ficha.id ? 0 : 0.001)
+}
+
 /** A ficha na altura em que está: quem vai no que voa, na do veículo. É a que o relevo soma ao chão embaixo dela (`regras/relevo/altura.ts`). */
 export function comOVoo<T extends Pick<Token, 'id' | 'movimento'>>(map: Pick<MapData, 'tokens' | 'grid'>, ficha: T): T {
   const veiculo = veiculoNoArDe(map, ficha)
