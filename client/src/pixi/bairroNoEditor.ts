@@ -1,7 +1,8 @@
 /**
  * O BAIRRO no editor (P30, P31, P32), com os modos do cartão: Mover escolhe no clique e anda no arrasto; Bairro, Rua e Muralha
  * traçam, à mão ou quina por quina; Apagar tira a casa, a rua ou a muralha do clique. Onde há mar (P58), Cais traça o cais e põe o
- * farol no clique, e Água pinta mar ou terra. A conta corre fora da página
+ * farol no clique, e Água pinta mar ou terra; na capital (P57), Monumento põe um
+ * monumento no clique. A conta corre fora da página
  * (`stores/cidade/fazerACidade.ts`): o traço fica na tela até as casas chegarem.
  *
  * Na SELECIONAR (P45) a casa também se pega: o telhado está por cima do chão, e o clique nele levava a grama.
@@ -13,6 +14,7 @@ import { resolverAtalhoDeSom } from '../lib/keymap'
 import { casaPeloNumero } from '../regras/cidade/abertas'
 import type { Ponto } from '../regras/cidade/contas'
 import { N } from '../regras/cidade/modelos'
+import { MONUMENTOS } from '../regras/cidade/imperio/monumentos'
 import { ruaDaCidade } from '../regras/cidade/ruas'
 import { alternarTelhado, aquecerCasa } from '../stores/cidade/abrirCasa'
 import { fazerNaCidade, outraSemente } from '../stores/cidade/fazerACidade'
@@ -23,7 +25,7 @@ import type { RegionPoint } from '../types/map'
 import { pontoDaIlha } from '../regras/cidade/mar/ilhas/noMapa'
 import { FEITIOS_DO_CAIS } from '../regras/cidade/mar/travessias'
 import { marComTerra } from '../regras/cidade/obstaculos'
-import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
+import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, monumentoNaSeta, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
 import { criarPontosDaIlha } from './bairro/pontosDaIlha'
 import { criarPontosDaMuralha } from './bairro/pontosDaMuralha'
 import { riscarARoda, riscarAsBalsas, riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
@@ -35,7 +37,7 @@ const TREMOR_PX = 4
 const PASSO_DA_MAO = 0.4
 /** O clique perto da primeira quina fecha o contorno do bairro e a volta da muralha, em px da tela. */
 const FECHA_ATE_PX = 12
-const MODOS: readonly ModoDoBairro[] = ['mover', 'bairro', 'rua', 'muralha', 'apagar', 'cais', 'agua']
+const MODOS: readonly ModoDoBairro[] = ['mover', 'bairro', 'rua', 'muralha', 'apagar', 'cais', 'agua', 'monumento']
 /** O chão que o farol abre em volta dele, em casas. */
 const RODA_DO_FAROL = 2.8
 const AVISO_DO_TERREO = 'O bairro fica no térreo. Volte para o térreo e mexa nele lá.'
@@ -79,7 +81,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   let cursor: RegionPoint | null = null
   /** O traço entregue, enquanto a conta corre. */
   let esperando: TracoNaTela | null = null
-  /** Onde está o pincel, ou o farol que o clique vai pôr. */
+  /** Onde está o pincel, ou o farol ou o monumento que o clique vai pôr. */
   let roda: RegionPoint | null = null
   /** O que o clique pegaria agora. */
   let sobOMouse: EscolhidoNaCidade | null = null
@@ -90,7 +92,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   let riscadoNaSeta = false
 
   /**
-   * De 1 a 7 trocam o modo do cartão. É a régua das teclas de som (fora de campo de texto, sem modificador nem diálogo), e
+   * De 1 a 8 trocam o modo do cartão. É a régua das teclas de som (fora de campo de texto, sem modificador nem diálogo), e
    * quem ouve aqui ouve antes dela: com a Bairro na mão o número é da cidade.
    */
   function aoTeclar(evento: KeyboardEvent): void {
@@ -102,7 +104,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       modalAberto: document.querySelector('[aria-modal="true"]') !== null,
     })
     const modo = MODOS.find((m) => TECLA_DO_MODO[m] === tecla)
-    if (modo === undefined || (SO_COM_MAR.has(modo) && !temMar())) return
+    if (modo === undefined || (SO_COM_MAR.has(modo) && !temMar()) || (modo === 'monumento' && !ehCapital())) return
     evento.preventDefault()
     useFerramentaDoBairro.getState().setModo(modo)
   }
@@ -111,6 +113,8 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   const naMao = (): boolean => useMapStore.getState().activeTool === 'bairro'
   const naSeta = (): boolean => useMapStore.getState().activeTool === 'select'
   const temMar = (): boolean => marComTerra(useMapStore.getState().map) !== undefined
+  const ehCapital = (): boolean => useMapStore.getState().map.cidade?.imperio !== undefined
+  const poeMonumento = (): boolean => useFerramentaDoBairro.getState().modo === 'monumento'
   const poeFarol = (): boolean => {
     const { modo, caisNovo } = useFerramentaDoBairro.getState()
     return modo === 'cais' && caisNovo.oQue === 'farol'
@@ -122,7 +126,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   /** `null` = o arrasto anda no mapa, e quem vale é o clique. */
   const oQueTraca = (): TracoNaTela['tipo'] | null => {
     const { modo } = useFerramentaDoBairro.getState()
-    return modo === 'mover' || modo === 'apagar' || poeFarol() ? null : modo
+    return modo === 'mover' || modo === 'apagar' || modo === 'monumento' || poeFarol() ? null : modo
   }
   const pxDaTela = (): number => 1 / useMapStore.getState().camera.scale
 
@@ -155,7 +159,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (!naMao()) return
     rascunho.clear()
     const { map, pisoAtivo } = useMapStore.getState()
-    const { escolhido, ruaNova, muralhaNova, caisNovo, aguaNova, modo } = useFerramentaDoBairro.getState()
+    const { escolhido, ruaNova, muralhaNova, caisNovo, aguaNova, monumentoNovo, modo } = useFerramentaDoBairro.getState()
     const pena = { g: rascunho, z: pxDaTela() }
     const traco = tracoDeAgora()
     if (traco !== null) {
@@ -164,7 +168,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       return
     }
     if (pisoAtivo !== 0) return
-    if (roda !== null) riscarARoda(pena, roda, gradeDaCidade(map) * (poeFarol() ? RODA_DO_FAROL : aguaNova.tamanho / 2))
+    if (roda !== null) riscarARoda(pena, roda, gradeDaCidade(map) * (poeFarol() ? RODA_DO_FAROL : modo === 'monumento' ? Math.min(MONUMENTOS[monumentoNovo].w, MONUMENTOS[monumentoNovo].d) / 2 : aguaNova.tamanho / 2))
     riscarAsBalsas(pena, map)
     if (escolhido !== null) riscarEscolhido(pena, map, escolhido)
     if (sobOMouse !== null && !mesmaCoisa(sobOMouse, modo === 'mover' ? escolhido : null)) riscarSobOMouse(pena, map, sobOMouse, modo === 'apagar')
@@ -233,12 +237,13 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     else if (coisa.tipo === 'rua') fazerNaCidade({ tipo: 'apagarRua', id: coisa.id }, como)
     else if (coisa.tipo === 'muralha') fazerNaCidade({ tipo: 'apagarMuralha', id: coisa.id }, como)
     else if (coisa.tipo === 'ilha') fazerNaCidade({ tipo: 'apagarIlha', em: [coisa.x, coisa.y] }, como)
+    else if (coisa.tipo === 'monumento') fazerNaCidade({ tipo: 'apagarMonumento', id: coisa.id }, como)
     else fazerNaCidade({ tipo: 'apagarBairro', bairro: coisa.id }, como)
   }
 
   const telhadoNaSeta = (p: RegionPoint): boolean => {
     const { map, pisoAtivo } = useMapStore.getState()
-    return pisoAtivo === 0 && map.cidade !== undefined && (telhadoNoPonto(map, p) !== null || muralhaNoPonto(map, p) !== null) && !fichaNoPonto(map, p)
+    return pisoAtivo === 0 && map.cidade !== undefined && (telhadoNoPonto(map, p) !== null || muralhaNoPonto(map, p) !== null || monumentoNaSeta(map, p) !== null) && !fichaNoPonto(map, p)
   }
 
   /** O que a Selecionar pega da cidade aqui: a casa ou a muralha. No vão do portão, a porta dele. */
@@ -247,7 +252,10 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const casa = telhadoNoPonto(map, p)
     if (casa !== null) return { coisa: { tipo: 'casa', n: casa[N] }, portao: null }
     const muralha = muralhaNoPonto(map, p)
-    if (muralha === null) return { coisa: null, portao: null }
+    if (muralha === null) {
+      const monumento = monumentoNaSeta(map, p)
+      return { coisa: monumento === null ? null : { tipo: 'monumento', id: monumento }, portao: null }
+    }
     return muralha.portao === null ? { coisa: { tipo: 'muralha', id: muralha.id }, portao: null } : { coisa: null, portao: muralha.portao }
   }
 
@@ -278,6 +286,11 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       fazerNaCidade({ tipo: 'porFarol', em: [p.x / g, p.y / g] }, { onda: { x: p.x / g, y: p.y / g } })
       return
     }
+    if (modo === 'monumento') {
+      const [g, { monumentoNovo }] = [gradeDaCidade(map), useFerramentaDoBairro.getState()]
+      fazerNaCidade({ tipo: 'porMonumento', qual: monumentoNovo, em: [p.x / g, p.y / g] }, { onda: { x: p.x / g, y: p.y / g } })
+      return
+    }
     if (coisa === null) dizer('Não há nada para apagar aqui.')
     // Um bairro inteiro nunca some num clique solto: o botão dele fica no cartão.
     else if (coisa.tipo === 'bairro' || coisa.tipo === 'ilha') dizer(`Clique numa casa, numa rua ou na muralha. Para apagar ${coisa.tipo === 'ilha' ? 'a ilha inteira, escolha a ilha' : 'o bairro inteiro, escolha o bairro'} com Mover.`)
@@ -293,7 +306,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const { escolhido, escolher } = useFerramentaDoBairro.getState()
     const { map } = useMapStore.getState()
     if (escolhido === null) return
-    const existe = escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
+    const existe = escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : escolhido.tipo === 'monumento' ? map.cidade?.monumentos?.some((m) => m.id === escolhido.id) === true : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
     if (!existe) escolher(null)
   }
 
@@ -323,6 +336,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     }
     // O mar saiu do mapa: o Cais e a Água saem do cartão com ele.
     if (s.map.aguas !== antes.map.aguas && SO_COM_MAR.has(useFerramentaDoBairro.getState().modo) && !temMar()) useFerramentaDoBairro.getState().setModo('mover')
+    if (s.map.cidade !== antes.map.cidade && poeMonumento() && !ehCapital()) useFerramentaDoBairro.getState().setModo('mover')
     soltarNaSeta(s, antes)
     if (s.activeTool !== antes.activeTool) sobOMouse = null
     if (s.activeTool !== 'bairro' && s.activeTool !== 'select') return
@@ -400,7 +414,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
         redesenhar()
         return
       }
-      if (naMao() && (poeFarol() || pincelaAgua())) {
+      if (naMao() && (poeFarol() || poeMonumento() || pincelaAgua())) {
         roda = { x: p.x, y: p.y }
         redesenhar()
         return

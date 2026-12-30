@@ -3,16 +3,18 @@ import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { selectionSingle } from '../../lib/selectionModel'
 import type { Caixa } from '../../lib/texturas'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
+import { prediosComGente, prediosDoMapa, prediosNoMonumento, type PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 import { portoesDePe, type PortaoDePe } from '../../regras/cidade/portoes'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { pegarOnda } from '../../stores/cidade/onda'
+import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import type { MovimentoDasPortas } from '../animadorDePortas'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
+import { criarNomesDosMonumentos, nomesDaCidade } from './nomesDosMonumentos'
 import { criarPortoesNoPalco } from './portoesNoPalco'
 import { criarTelhadosAbertos } from './telhadosAbertos'
 
@@ -129,18 +131,37 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
 
-  // O TELHADO DO MONUMENTO (P57) some com qualquer ficha lá dentro.
+  // O TELHADO DO MONUMENTO (P57) some com qualquer ficha lá dentro, e com a chave Ver por dentro do cartão dele.
   const abertos = criarTelhadosAbertos(palco.telhados)
-  const abrir = ({ map, pisoAtivo }: ReturnType<typeof useMapStore.getState>): readonly PredioDaObra[] => (pisoAtivo !== 0 || map.cidade?.obras === undefined ? [] : prediosComGente(prediosDoMapa(map), map.tokens.filter((t) => pisoDe(t) === 0)))
-  abertos.abrir(abrir(useMapStore.getState()))
+  const abrir = ({ map, pisoAtivo }: ReturnType<typeof useMapStore.getState>): readonly PredioDaObra[] => {
+    if (pisoAtivo !== 0 || map.cidade?.obras === undefined) return []
+    const { escolhido, verPorDentro } = useFerramentaDoBairro.getState()
+    const olhado = verPorDentro && escolhido?.tipo === 'monumento' ? map.cidade.monumentos?.find((m) => m.id === escolhido.id) : undefined
+    const comGente = prediosComGente(prediosDoMapa(map), map.tokens.filter((t) => pisoDe(t) === 0))
+    return olhado === undefined ? comGente : [...new Set([...comGente, ...prediosNoMonumento(map, olhado)])]
+  }
+  const nomes = criarNomesDosMonumentos()
+  telhados.addChild(nomes.no)
+  function mostrarOsAbertos(): void {
+    const [agora, daqui] = [useMapStore.getState(), abrir(useMapStore.getState())]
+    abertos.abrir(daqui)
+    nomes.mostrar(agora.pisoAtivo === 0 ? nomesDaCidade(agora.map) : [], daqui)
+  }
+  mostrarOsAbertos()
   const pararDosTelhados = useMapStore.subscribe(
-    (s) => [s.map.cidade?.obras, s.map.tokens, s.pisoAtivo] as const, // as const: a lista do que se compara
+    (s) => [s.map.cidade?.obras, s.map.cidade?.monumentos, s.map.tokens, s.pisoAtivo] as const, // as const: a lista do que se compara
     () => {
-      abertos.abrir(abrir(useMapStore.getState()))
+      mostrarOsAbertos()
       pedirQuadro()
     },
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
+
+  const pararDeOlhar = useFerramentaDoBairro.subscribe((s, antes) => {
+    if (s.verPorDentro === antes.verPorDentro && (s.escolhido === antes.escolhido || !s.verPorDentro)) return
+    mostrarOsAbertos()
+    pedirQuadro()
+  })
 
   refazer()
   const parar = useMapStore.subscribe(
@@ -154,9 +175,16 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     pararDasRuas()
     pararDaFerramenta()
     pararDosTelhados()
+    pararDeOlhar()
     if (quadro !== null) cancelAnimationFrame(quadro)
     portoes.destruir()
     palco.destruir()
   })
-  return { terreno, ruas, quintal, telhados, ajustarAVista: palco.ajustarAVista }
+  return {
+    terreno, ruas, quintal, telhados,
+    ajustarAVista: (vista) => {
+      palco.ajustarAVista(vista)
+      nomes.ajustarOZoom(vista, el.clientWidth)
+    },
+  }
 }

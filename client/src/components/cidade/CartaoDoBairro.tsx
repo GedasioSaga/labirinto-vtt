@@ -19,6 +19,7 @@ import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { CartaoDaAgua } from './CartaoDaAgua'
 import { CartaoDoCaisNovo } from './CartaoDoCais'
+import { CartaoDoMonumento, CartaoDoMonumentoNovo } from './CartaoDoMonumento'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
 import { ModosDaCidade } from './ModosDaCidade'
 import { QuemMoraNoBairro } from './QuemMoraNoBairro'
@@ -37,6 +38,7 @@ const DICAS: Readonly<Record<ModoDoBairro, string>> = {
   apagar: 'Clique numa casa, numa rua ou na muralha. O lote da casa apagada fica vazio.',
   cais: 'Puxe o cais ao longo da margem, ou o píer da terra para o mar. Os barcos encostam sozinhos.',
   agua: 'Pinte mar ou terra por cima do mapa. A praia, as pontes e o cais se acertam sozinhos.',
+  monumento: 'Clique onde o monumento vai ficar. Ele vira a frente para a rua mais perto, e as casas do lugar abrem espaço.',
 }
 /** O que muda na mão onde há mar. */
 const DICAS_DO_MAR: Partial<typeof DICAS> = {
@@ -112,6 +114,10 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
     const muralha = cidade?.muralhas?.find((m) => m.id === escolhido.id)
     if (muralha !== undefined) return <CartaoDaMuralha muralha={muralha} />
   }
+  if (escolhido?.tipo === 'monumento') {
+    const monumento = cidade?.monumentos?.find((m) => m.id === escolhido.id)
+    if (monumento !== undefined) return <CartaoDoMonumento monumento={monumento} />
+  }
   if (escolhido?.tipo === 'ilha') {
     const ilha = ilhaDaTela(map, [escolhido.x, escolhido.y])
     if (ilha !== null) return <CartaoDaIlha ilha={ilha} doClique={escolhido.bairro} />
@@ -131,6 +137,7 @@ function CartaoDoModo() {
   if (modo === 'muralha') return <CartaoDaMuralhaNova />
   if (modo === 'cais') return <CartaoDoCaisNovo />
   if (modo === 'agua') return <CartaoDaAgua />
+  if (modo === 'monumento') return <CartaoDoMonumentoNovo />
   return <CartaoDaCidade />
 }
 

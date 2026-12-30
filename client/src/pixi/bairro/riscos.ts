@@ -5,6 +5,7 @@ import { casaPeloNumero } from '../../regras/cidade/abertas'
 import { comprimento, enxugar, mistura, type Ponto } from '../../regras/cidade/contas'
 import { linhaPuxada } from '../../regras/cidade/gestosDaMuralha'
 import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
+import { cantosDoMonumento } from '../../regras/cidade/imperio/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
@@ -96,6 +97,9 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else if (coisa.tipo === 'muralha') {
     const muralha = map.cidade?.muralhas?.find((m) => m.id === coisa.id)
     if (muralha !== undefined) for (const lado of [1, -1]) riscar(pena, naTela(beiraDoMuro(muralha, (lado * muralha.largura) / 2), grade), { fechada: muralha.fechada, cor, grossura, alpha })
+  } else if (coisa.tipo === 'monumento') {
+    const monumento = map.cidade?.monumentos?.find((m) => m.id === coisa.id)
+    if (monumento !== undefined) riscar(pena, naTela(cantosDoMonumento(monumento), grade), { fechada: true, cor, grossura, alpha })
   } else {
     const bairro = map.cidade?.bairros.find((b) => b.id === coisa.id)
     if (bairro !== undefined) riscar(pena, naTela(bairro.contorno, grade), { fechada: true, cor, grossura, alpha, tracejado: true })

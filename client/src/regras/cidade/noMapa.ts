@@ -25,6 +25,7 @@ import { enfeitesDoImperio } from './imperio/escolhas'
 import { mesmasObras } from './imperio/pilhasDaCidade'
 import { comOChaoEmVolta } from './emVolta/chaoEmVolta'
 import { tempestadeSoNoFerro } from './emVolta/tempestade'
+import { comAsPortasDeAntes, comOQueHaNosMonumentos, prendeOGiroDoMonumento } from './imperio/levarJunto'
 import { comAsPortasDasObras, semAsPortasDasObras } from './imperio/portasDasObras'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
@@ -144,6 +145,7 @@ export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | 
       return peca === undefined ? null : { ...pedido, peca }
     }
     case 'moverIlha': return (pedido.giro ?? pedido.giroAte) !== undefined && prendeOGiro(map, pedido.em) ? { ...pedido, naoGira: true } : pedido
+    case 'mudarMonumento': return pedido.muda.giro !== undefined && prendeOGiroDoMonumento(map, pedido.id) ? { ...pedido, naoGira: true } : pedido
     case 'refazerIlha': return { ...pedido, semente: map.cidade?.pronta?.semente ?? 1, escolhas: map.cidade?.pronta?.escolhas ?? ESCOLHAS_DA_CIDADE, marcos: marcos() }
     case 'puxarABeira':
     case 'porFarol':
@@ -237,7 +239,7 @@ export const comACidade = (doMapa: MapData, resposta: RespostaDaCidade): MapData
 function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   if (resposta.soOQuintal === true) return soComOQuintal(doMapa, resposta)
   const comFarol: MapData = resposta.marcos === undefined ? doMapa : { ...doMapa, ...comOsMarcos(doMapa, resposta.marcos, doMapa.cidade?.grade ?? doMapa.grid) }
-  const antes = resposta.ilha === undefined ? comFarol : comAIlha(comFarol, resposta.ilha)
+  const antes = comOQueHaNosMonumentos(resposta.ilha === undefined ? comFarol : comAIlha(comFarol, resposta.ilha), resposta.cidade?.monumentos)
   const ficaram = new Set(resposta.cidade?.casas.map((c) => c[N]))
   const eramAbertas = new Set(casasAbertas(antes).map((a) => a.c[N]))
   const map = semAsCasasAbertas(antes, casasAbertas(antes).filter((a) => !ficaram.has(a.c[N])))
@@ -258,9 +260,9 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   // Trocar a cara da cidade do botão não a faz do mestre: a próxima ainda pode tomar o lugar dela, e repetir esta traz a cara de agora.
   const mesma = resposta.soAparencia === true && antiga !== undefined && aindaEComoNasceu(antes)
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga
-  const depois = comAsPortasDasObras({
+  const depois = comAsPortasDeAntes(comAsPortasDasObras({
     ...map, floor, walls,
     cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
-  }, doMapa.cidade?.obras)
+  }, doMapa.cidade?.obras), doMapa)
   return mesma && depois.cidade !== undefined && pronta !== undefined ? { ...depois, cidade: { ...depois.cidade, pronta: { ...pronta, marca: marcaDaCidade(depois) } } } : depois
 }

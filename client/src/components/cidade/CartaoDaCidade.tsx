@@ -1,7 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import { casasAbertas } from '../../regras/cidade/abertas'
 import { CASAS_PARA_ENCHER, QUANTAS_RUAS_GRANDES, QUANTOS_BAIRROS, TAMANHO_DA_PRONTA, TRACADOS } from '../../regras/cidade/pronta/escolhas'
-import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
+import { bairrosEmTexto, casasEmTexto, monumentosEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
 import { TIPOS_DE_CIDADE } from '../../regras/cidade/mar/escolhas'
 import { PALETAS } from '../../regras/cidade/modelos'
 import { NOME_DA_BRANCA, brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
@@ -209,7 +209,7 @@ export function CartaoDaCidade() {
   const ocupado = obra !== null
   return (
     <>
-      <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}`}</Cabeca>
+      <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}${cidade?.imperio === undefined ? '' : `, com ${monumentosEmTexto(cidade.monumentos?.length ?? 0)}`}`}</Cabeca>
       <p className="lb-field__hint">Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.</p>
       <Escolha rotulo="Tipo de cidade" opcoes={TIPOS_DE_CIDADE} valor={escolhas.tipo ?? 'murada'} aoEscolher={mudarTipo} />
       {tipo === 'imperio' && !ocupado && <ImperiosProntos />}

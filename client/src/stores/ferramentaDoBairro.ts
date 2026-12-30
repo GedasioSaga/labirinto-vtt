@@ -5,17 +5,19 @@ import { FEITIOS_DO_CAIS, type FeitioDoCais } from '../regras/cidade/mar/travess
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../regras/cidade/muralha'
 import { MATERIAL_DA_RUA } from '../regras/cidade/ruas'
 import type { EscolhasDoBairro, PaletaDoBairro } from '../types/mapa/cidade'
+import type { TipoDoMonumento } from '../types/mapa/imperio'
 
 /** O modo da ferramenta, o que o próximo bairro, a próxima rua e a próxima muralha vão ter, o que está escolhido e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
 
 /** A tecla de cada modo, com a ferramenta Bairro na mão. */
-export const TECLA_DO_MODO: Readonly<Record<ModoDoBairro, number>> = { mover: 1, bairro: 2, rua: 3, muralha: 4, apagar: 5, cais: 6, agua: 7 }
+export const TECLA_DO_MODO: Readonly<Record<ModoDoBairro, number>> = { mover: 1, bairro: 2, rua: 3, muralha: 4, apagar: 5, cais: 6, agua: 7, monumento: 8 }
 
 /** O Cais e a Água só existem na cidade com mar (`SO_COM_MAR`). */
-export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | 'cais' | 'agua'
+export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | 'cais' | 'agua' | 'monumento'
 export const SO_COM_MAR: ReadonlySet<ModoDoBairro> = new Set<ModoDoBairro>(['cais', 'agua'])
 
 export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string } | { readonly tipo: 'muralha'; readonly id: number }
+  | { readonly tipo: 'monumento'; readonly id: number }
   /** A ilha não tem número: é a que está neste ponto, em casas da grade da cidade. `bairro` = o que estava debaixo do clique. */
   | { readonly tipo: 'ilha'; readonly x: number; readonly y: number; readonly bairro?: number }
 
@@ -40,6 +42,10 @@ interface FerramentaDoBairro {
   muralhaNova: MedidasDaMuralha
   caisNovo: CaisNovo
   aguaNova: AguaNova
+  /** O que o modo Monumento põe no clique. */
+  monumentoNovo: TipoDoMonumento
+  /** O telhado do monumento escolhido está aberto só para o mestre olhar dentro. */
+  verPorDentro: boolean
   escolhido: EscolhidoNaCidade | null
   /** O que o último gesto fez ("312 casas nasceram."); vazio = nada a dizer. */
   recado: string
@@ -54,6 +60,8 @@ interface FerramentaDoBairro {
   setMuralhaNova: (muda: Partial<MedidasDaMuralha>) => void
   setCaisNovo: (muda: Partial<CaisNovo>) => void
   setAguaNova: (muda: Partial<AguaNova>) => void
+  setMonumentoNovo: (qual: TipoDoMonumento) => void
+  setVerPorDentro: (sim: boolean) => void
   escolher: (escolhido: EscolhidoNaCidade | null) => void
   dizer: (recado: string) => void
   setFazendo: (fazendo: boolean) => void
@@ -69,6 +77,8 @@ export const useFerramentaDoBairro = create<FerramentaDoBairro>((set) => ({
   muralhaNova: MURALHA_PADRAO,
   caisNovo: { oQue: 'cais', larguras: { cais: FEITIOS_DO_CAIS.cais.largura, pier: FEITIOS_DO_CAIS.pier.largura, quebramar: FEITIOS_DO_CAIS.quebramar.largura } },
   aguaNova: { faz: 'agua', jeito: 'pincel', tamanho: PINCEL_DO_MAR.padrao, beira: 'praia' },
+  monumentoNovo: 'templo',
+  verPorDentro: false,
   escolhido: null,
   recado: '',
   fazendo: false,
@@ -81,6 +91,8 @@ export const useFerramentaDoBairro = create<FerramentaDoBairro>((set) => ({
   setMuralhaNova: (muda) => set((s) => ({ muralhaNova: { ...s.muralhaNova, ...muda } })),
   setCaisNovo: (muda) => set((s) => ({ caisNovo: { ...s.caisNovo, ...muda } })),
   setAguaNova: (muda) => set((s) => ({ aguaNova: { ...s.aguaNova, ...muda } })),
+  setMonumentoNovo: (monumentoNovo) => set({ monumentoNovo }),
+  setVerPorDentro: (verPorDentro) => set({ verPorDentro }),
   escolher: (escolhido) => set({ escolhido, recado: '' }),
   dizer: (recado) => set({ recado }),
   setFazendo: (fazendo) => set({ fazendo }),

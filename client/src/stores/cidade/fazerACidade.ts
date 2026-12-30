@@ -236,6 +236,9 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
     case 'mudarMoinhos': return contarOsMoinhos(resposta)
     case 'mudarImperio': return 'A capital mudou de cara. Nenhuma casa saiu do lugar.'
+    case 'mudarMonumento': return `Monumento mudado.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
+    case 'porMonumento': return `Monumento no lugar.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
+    case 'apagarMonumento': return 'Monumento apagado. O que era seu lá dentro ficou no chão.'
     case 'mudarTerreno': return 'O terreno em volta mudou. Nenhuma casa saiu do lugar.'
     case 'porFarol': return `Farol no lugar. A luz dele se vê de longe à tarde e à noite.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
     // Quem fala é a nota da terra que mudou.
@@ -264,9 +267,11 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): 
       escolher(em === null ? null : { tipo: 'ilha', x: em[0], y: em[1], ...(bairro === undefined ? {} : { bairro }) })
     }
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
+    const posto = gesto.tipo === 'porMonumento' ? map.cidade?.monumentos?.at(-1) : undefined
+    if (posto !== undefined) escolher({ tipo: 'monumento', id: posto.id })
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
     if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
-    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha') escolher(null)
+    if (gesto.tipo === 'apagarCasas' || gesto.tipo === 'apagarBairro' || gesto.tipo === 'apagarRua' || gesto.tipo === 'apagarMuralha' || gesto.tipo === 'apagarMonumento') escolher(null)
   }
   // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
   if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()

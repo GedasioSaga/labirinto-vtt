@@ -54,3 +54,10 @@
     transition: none;
   }
 }
+
+.lb-imperio-setas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin-top: 6px;
+}

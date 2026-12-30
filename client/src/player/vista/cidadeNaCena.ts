@@ -3,6 +3,7 @@ import type { Caixa } from '../../lib/texturas'
 import type { MovimentoDasPortas, PodeSoar } from '../../pixi/animadorDePortas'
 import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
 import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidadeNoPalco'
+import { criarNomesDosMonumentos, nomesDaCidade } from '../../pixi/cidade/nomesDosMonumentos'
 import { criarPortoesNoPalco, type PortoesNoPalco } from '../../pixi/cidade/portoesNoPalco'
 import { criarTelhadosAbertos, type TelhadosAbertos } from '../../pixi/cidade/telhadosAbertos'
 import { prediosComGente, prediosDoMapa } from '../../regras/cidade/imperio/tetosDasObras'
@@ -67,6 +68,7 @@ export function montarCidadeNaCena(
   let vista: Caixa | null = null
   let desenhado: readonly unknown[] = []
   let abertos: TelhadosAbertos | null = null
+  const nomes = criarNomesDosMonumentos()
   // OS PORTÕES DA MURALHA (P32): por cima da passarela e embaixo do véu, com a porta como ela a conhece. Nascem com o palco:
   // antes dele ficariam debaixo dos telhados.
   let portoes: PortoesNoPalco | null = null
@@ -115,7 +117,7 @@ export function montarCidadeNaCena(
       cidadeQuintal.addChild(palco.quintal)
       portoes = criarPortoesNoPalco(movimento)
       veu = criarVeuDosTelhados(pedir)
-      cidadeTelhados.addChild(palco.telhados, portoes.no, veu.no)
+      cidadeTelhados.addChild(palco.telhados, portoes.no, veu.no, nomes.no)
     }
     mostrarNoChao(terreno, 'ruas', comRuas && cidade !== null && cidade.ruas.some((r) => r.pintada !== undefined))
     if (palco !== null) {
@@ -135,7 +137,9 @@ export function montarCidadeNaCena(
       atualizar(map, comRuas, portas) {
         mostrarCidade(map, comRuas)
         // Só as fichas que ela recebe: uma lá dentro que ela vê é a dela, ou a que está no cone da porta aberta.
-        abertos?.abrir(prediosComGente(prediosDoMapa(map), map.tokens))
+        const comGente = prediosComGente(prediosDoMapa(map), map.tokens)
+        abertos?.abrir(comGente)
+        nomes.mostrar(nomesDaCidade(map), comGente)
         mostrarPortoes(map, portas)
       },
       escurecer(map, visao, brilho) {
@@ -144,6 +148,7 @@ export function montarCidadeNaCena(
       ajustarAVista(nova) {
         vista = nova
         palco?.ajustarAVista(nova)
+        nomes.ajustarOZoom(nova, el.clientWidth)
       },
     },
   }

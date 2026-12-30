@@ -1,3 +1,4 @@
+import { monumentosEmTexto } from '../../regras/cidade/emTexto'
 import { ESTILOS_DO_IMPERIO, AVENIDAS, CORES_DA_BANDEIRA, FABRICA_DO_IMPERIO, MAIOR_TAMANHO, MAIS_MONUMENTOS, MENOR_TAMANHO, QUAIS_MONUMENTOS, corDaBandeira } from '../../regras/cidade/imperio/estilos'
 import { MONUMENTOS } from '../../regras/cidade/imperio/monumentos'
 import { IMPERIOS_PRONTOS } from '../../regras/cidade/pronta/imperiosProntos'
@@ -14,7 +15,7 @@ const MURALHAS: readonly { readonly id: Imperio['muralhas']; readonly nome: stri
 const MENOS_MONUMENTOS = 3
 /** Um passo antes do menor: a cidade decide, e a cheia tem mais que a comum. */
 const POR_CONTA_DELA = MENOS_MONUMENTOS - 1
-const monumentosEmTexto = (n: number): string => (n === POR_CONTA_DELA ? 'Automático' : `${n} monumentos`)
+const quantosEmTexto = (n: number): string => (n === POR_CONTA_DELA ? 'Automático' : monumentosEmTexto(n))
 
 /** Os três botões. Cada um nasce pronto, e as escolhas dele vão para os controles do cartão. */
 export function ImperiosProntos() {
@@ -79,7 +80,7 @@ export function EscolhasDoImperio() {
       <Escolha rotulo="Estilo" opcoes={ESTILOS_DO_IMPERIO} valor={imperio.estilo} aoEscolher={(estilo) => mudar({ estilo })} />
       <Escolha rotulo="Muralhas" opcoes={MURALHAS} valor={imperio.muralhas} aoEscolher={(muralhas) => mudar({ muralhas })} />
       <Escolha rotulo="Avenida" opcoes={AVENIDAS} valor={imperio.avenida} aoEscolher={(avenida) => mudar({ avenida })} />
-      <Regua id="lb-imperio-monumentos" rotulo="Quantos monumentos" limites={[POR_CONTA_DELA, MAIS_MONUMENTOS]} passo={1} dizer={monumentosEmTexto} valor={imperio.monumentos ?? POR_CONTA_DELA} aoMudar={(v) => mudar({ monumentos: v === POR_CONTA_DELA ? null : v })} />
+      <Regua id="lb-imperio-monumentos" rotulo="Quantos monumentos" limites={[POR_CONTA_DELA, MAIS_MONUMENTOS]} passo={1} dizer={quantosEmTexto} valor={imperio.monumentos ?? POR_CONTA_DELA} aoMudar={(v) => mudar({ monumentos: v === POR_CONTA_DELA ? null : v })} />
       <CollapsibleSection id="cidade-imperio-mais" title="Mais escolhas" defaultOpen={false} headingLevel={3} lazy>
         <QuaisMonumentos imperio={imperio} mudar={mudar} />
         <Regua id="lb-imperio-tamanho" rotulo="Tamanho da cidade" limites={[MENOR_TAMANHO, MAIOR_TAMANHO]} passo={5} dizer={(v) => `${v}%`} valor={imperio.tamanho} aoMudar={(tamanho) => mudar({ tamanho })} />

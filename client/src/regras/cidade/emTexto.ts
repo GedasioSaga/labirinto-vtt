@@ -3,6 +3,7 @@ import type { CidadeQueSai } from './pronta/lugar'
 /** As contas da cidade por extenso: as mesmas no recado e nos cartões. */
 export const casasEmTexto = (n: number): string => (n === 1 ? '1 casa' : `${n.toLocaleString('pt-BR')} casas`)
 export const bairrosEmTexto = (n: number): string => (n === 1 ? '1 bairro' : `${n.toLocaleString('pt-BR')} bairros`)
+export const monumentosEmTexto = (n: number): string => (n === 1 ? '1 monumento' : `${n.toLocaleString('pt-BR')} monumentos`)
 
 /** O que sai com a cidade, para a pergunta e para o recado: a casa aberta leva o que o mestre pôs dentro dela. */
 export function oQueSaiEmTexto({ casas, bairros, abertas, ruasDele }: CidadeQueSai): string {

@@ -8,6 +8,7 @@ import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import type { ClasseDoBairro, EnfeitesDoImperio } from '../../types/mapa/imperio'
 import type { TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
 import { arredoresMudaram, type GestoDosArredores } from './arredores'
+import { avisoDosMonumentos, mudarMonumento, porMonumento, type GestoDoMonumento, type PorMonumento } from './imperio/gestosDoImperio'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
@@ -64,7 +65,7 @@ export interface GestoDoTerreno {
   readonly terreno: TerrenoDaCidade | null
 }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoDosEnfeites | GestoDoTerreno | GestoNaIlha | GestoNoMar
+export type GestoDaCidade = GestoDoMonumento | PorMonumento | GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoDosEnfeites | GestoDoTerreno | GestoNaIlha | GestoNoMar
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' | 'moverIlha' | 'refazerIlha' | 'apagarIlha' | GestoNoMar['tipo'] }> | MudancaDaRua | PedidoNaIlha | PedidoNoMar
 
@@ -219,6 +220,9 @@ function mudarTerreno(cena: CenaDaCidade, { terreno }: GestoDoTerreno): Resultad
 export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoDoGesto {
   switch (gesto.tipo) {
     case 'mudarImperio': return mudarImperio(cena, gesto)
+    case 'mudarMonumento':
+    case 'apagarMonumento': return mudarMonumento(cena, gesto)
+    case 'porMonumento': return porMonumento(cena, gesto)
     case 'mudarTerreno': return mudarTerreno(cena, gesto)
     case 'mudarEstilo': return mudarEstilo(cena, gesto)
     case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
@@ -236,7 +240,10 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
     case 'puxarRua':
     case 'mudarLigacao':
     case 'mudarRua':
-    case 'apagarRua':
+    case 'apagarRua': {
+      const r = acertarAsPracas(fazerGestoDaRua(cena, gesto))
+      return { ...r, avisos: [...r.avisos, ...avisoDosMonumentos(cena, r.cena)] }
+    }
     case 'ruasMudaram': return acertarAsPracas(fazerGestoDaRua(cena, gesto))
     case 'puxarMuralha':
     case 'muralhaEmVolta':

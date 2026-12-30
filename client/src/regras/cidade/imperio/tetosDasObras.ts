@@ -5,7 +5,9 @@
  */
 import type { MapData, RegionPoint } from '../../../types/map'
 import type { ObraDaCapital } from '../../../types/mapa/cidade'
+import type { MonumentoDoMapa } from '../../../types/mapa/imperio'
 import { dentroDoContorno } from '../contas'
+import { cantosDoMonumento } from './obstaculos'
 import { gruposDePredios, obrasDoMapa, partesDePe } from './obrasDePe'
 
 /** Os corpos de um prédio: estar em qualquer um deles é estar nele. */
@@ -33,3 +35,9 @@ export const dentroDoPredio = ({ contornos }: PredioDaObra, p: RegionPoint): boo
 
 /** Os prédios em que há alguém. */
 export const prediosComGente = (predios: readonly PredioDaObra[], quem: readonly RegionPoint[]): readonly PredioDaObra[] => predios.filter((p) => quem.some((f) => dentroDoPredio(p, f)))
+
+/** Os prédios deste monumento. */
+export function prediosNoMonumento(map: MapData, m: MonumentoDoMapa): readonly PredioDaObra[] {
+  const [P, grade] = [cantosDoMonumento(m), map.cidade?.grade ?? map.grid]
+  return prediosDoMapa(map).filter(({ contornos: [[p]] }) => dentroDoContorno(P, p.x / grade, p.y / grade))
+}
