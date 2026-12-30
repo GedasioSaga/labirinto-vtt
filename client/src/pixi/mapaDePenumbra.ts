@@ -30,7 +30,7 @@ import { erroNoContexto } from './malhaDoTraco'
  * A REGRA QUE PROTEGE A NÉVOA: tudo isto fica DEBAIXO de `fogUnknown` e de
  * `concealed`, que não mudam de forma nem de lugar, e SÓ ESCURECE (o fator vai
  * de 0 a 1 e entra em multiply). Com o fundo da cena no lugar do escuro, a beira que
- * iria a preto é apagada na mesma medida (`uNoFundo`): nunca aparece mais que antes.
+ * iria a preto é apagada na mesma medida (`uNoFundo`), e o fator continua de 0 a 1.
  * Nada aqui lê além de `vision`, da memória e das paredes do pacote, e nada escreve neles.
  *
  * Modo leve e placa sem WebGL2: `criarMapaDePenumbra` devolve `null` e a névoa
@@ -367,8 +367,9 @@ void main() {
  * escuro só começa longe, onde o gás já fechou. Vale nos dois modos.
  *
  * FUNDO NO LUGAR DO ESCURO (`uNoFundo` 1): a beira do conhecido se desfaz no fundo, e não em preto. A mesma rampa `k`, no mesmo
- * lugar, sai do fator e vai para o quadrilátero de `uModo` 2, que apaga (erase) `1 - k`. Onde do outro lado há escuro, e não
- * fundo, quem devolve o preto é `player/vista/escuroDeDentroNaCena.ts`, e a conta dá a de sempre. Na troca do passo, a foto
+ * lugar, sai do fator e vai para o quadrilátero de `uModo` 2, que apaga (erase) `1 - k`. A vista que acaba na mesma beira não
+ * escurece à parte (`v / k`), senão sobrava um fio escuro entre ela e o fundo. Onde do outro lado há escuro, e não
+ * fundo, quem devolve o preto é `player/vista/escuroDeDentroNaCena.ts`, e ali a beira segue dando nele. Na troca do passo, a foto
  * de antes diz no alfa o quanto cada ponto aparecia, e o apagar anda dali até o de agora.
  */
 const FATOR = `#version 300 es
@@ -395,6 +396,7 @@ void main() {
   vec3 f = uTinta * preto;
   if (uModo > 0.5) {
     float v = smoothstep(uRegua.x, uRegua.y, c.r);
+    if (uNoFundo > 0.5) v = min(1.0, v / max(k, 0.001));
     if (uNOlhos > 0.5) {
       float q = 0.0;
       for (int i = 0; i < ${OLHOS_NA_QUEDA}; i++) {
