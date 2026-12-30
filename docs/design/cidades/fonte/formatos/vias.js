@@ -15,11 +15,7 @@ const LIGA_ATE = 13
 const PONTE_NO_MAXIMO = 2.6
 
 /** As ruas já postas, com o que se pergunta delas ao pôr a próxima. As cidades de hoje, de rua larga, dizem as medidas e a água delas. */
-export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naAgua = daAguaDoEstado } = {}) {
-  function daAguaDoEstado(p) {
-    const e = estado()
-    return e.agua ? aguaEm(campoDoEstado(e), ...p) : -99
-  }
+export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naAgua } = {}) {
   const trechos = new Blocos(16)
   const postas = []
   const guardar = (rua) => {
@@ -65,18 +61,22 @@ export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naA
     }
     return pedacos.filter((p) => p.length > 1)
   }
+  const quantoDentro = naAgua || ((p) => {
+    const e = estado()
+    return e.agua ? aguaEm(campoDoEstado(e), ...p) : -99
+  })
   /** Da avenida sobra o que atravessa a água; o que corre dentro dela, ou acaba nela, não. */
   const soTravessias = (linha) => {
     const pontos = amostrar(linha, 2)
     const pedacos = [[]]
     for (let i = 0; i < pontos.length; i += 1) {
-      if (naAgua(pontos[i]) <= -1) {
+      if (quantoDentro(pontos[i]) <= -1) {
         pedacos[pedacos.length - 1].push(pontos[i])
         continue
       }
       let [ate, fundo] = [i, 0]
-      while (ate < pontos.length && naAgua(pontos[ate]) > -1) {
-        fundo = Math.max(fundo, naAgua(pontos[ate]))
+      while (ate < pontos.length && quantoDentro(pontos[ate]) > -1) {
+        fundo = Math.max(fundo, quantoDentro(pontos[ate]))
         ate += 1
       }
       const vale = i > 0 && ate < pontos.length && (ate - i) * 2 < fundo * 2 * PONTE_NO_MAXIMO + 12

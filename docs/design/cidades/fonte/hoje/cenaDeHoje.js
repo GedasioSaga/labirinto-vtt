@@ -208,7 +208,7 @@ export function cenaDeHoje(estado) {
     telhados: [],
     chao: malhaDoChao(estado.bairros, [estado.largura], estado),
     ruas: estado.ruas.map((r) => ({ linha: linhaDaVia(r), largura: r.largura, classe: r.classe })),
-    aguas: [...estado.aguas.map((v) => (v.lago ? { p: v.p, lago: true, mar: true } : { linha: linhaDaVia(v), largura: v.largura })), ...lagos],
+    aguas: [...estado.aguas.map((v) => (v.lago ? { p: v.p, ...(v.outros ? { outros: v.outros } : null), lago: true, mar: true } : { linha: linhaDaVia(v), largura: v.largura, ...(v.noMar ? { noMar: true } : null) })), ...lagos],
     trilhas,
     ...marcas,
     postes: postes.length ? [...marcas.postes, ...postes] : marcas.postes,

@@ -30,7 +30,7 @@ export function sortearTudo(tipo, numero) {
     const outros = terrenosDoTipo(tipo).slice(1)
     gosto.terreno = { qual: outros[Math.floor(h(902) * outros.length)][0] }
   }
-  if (temHora(tipoPeloId(tipo)) && h(903) > DE_DIA) Object.assign(gosto, { hora: h(904) < 0.5 ? 'tarde' : 'noite', luz: LUZ_DE_FABRICA })
+  if (temHora(tipoPeloId(tipo)) && h(903) > DE_DIA) Object.assign(gosto, { hora: ['tarde', 'noite', 'acesa'][Math.floor(h(904) * 3)], luz: LUZ_DE_FABRICA })
   return gosto
 }
 
@@ -43,6 +43,6 @@ function sortear(item, h, estado) {
   const teto = item.maximo ? Math.min(item.max, item.maximo(estado, estado.jeito)) : item.max
   const folga = (teto - item.min) * 0.15
   const [de, ate] = ENTRE[item.id] || (item.controle === 'faixa' ? [item.min + folga, teto - folga] : [item.min, teto])
-  const passo = item.passo || (item.controle === 'sorteio' ? 1 : 0.05)
+  const passo = item.passo || 0.05
   return Number((Math.round((de + h(1) * (Math.min(ate, teto) - de)) / passo) * passo).toFixed(2))
 }

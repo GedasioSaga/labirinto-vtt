@@ -10,6 +10,7 @@ const VOLTA = Math.PI * 2
 export const CORES_DO_BAIRRO = ['vinho', 'ardosia', 'palha', 'musgo', 'barro']
 export const TRACADOS_DO_BAIRRO = [['x', 'Do formato'], ['redondo', 'Redondo'], ['grade', 'Em grade'], ['torto', 'Torto']]
 export const BAIRROS_DE_FABRICA = 5
+const PASSO_DO_CHAO = 18
 
 /** A cara de um bairro num texto curto, `vinho-80-grade`; `x` é o que ficou para o sorteio. No império a cor é a classe de quem mora ali. */
 export const caraEmTexto = ({ cor = 'x', aperto = 'x', traca = 'x' }) => ([cor, aperto, traca].every((v) => v === 'x') ? undefined : `${cor}-${aperto}-${traca}`)
@@ -39,9 +40,13 @@ const meioDe = (p) => {
 }
 
 /** As manchas da cidade, espalhadas; cada uma sabe quanto um ponto é dela (`regiao`, positivo dentro). */
-export function manchasDaCidade(nucleos, { jeito, h, q, R, serve, quadra = 1 }) {
+export function manchasDaCidade(nucleos, { jeito, h, q, R, serve, L, A, quadra = 1 }) {
+  const quantas = jeito.bairros ?? BAIRROS_DE_FABRICA
+  const cabe = ([x, y]) => nucleos.some((n) => n.f(x, y) > 6) && serve(x, y)
   const lugares = nucleos.flatMap((n) => n.traca.celas.map(meioDe).filter(([x, y]) => n.f(x, y) > 6 && serve(x, y)))
-  const manchas = espalhar(lugares, jeito.bairros ?? BAIRROS_DE_FABRICA, () => true).map((onde, k) => ({ onde, ...caraDoBairro(k, jeito, h) }))
+  // Com muitos rios o meio das quadras cai na água: aí vale qualquer chão seco da cidade.
+  if (lugares.length < quantas * 2) for (let y = PASSO_DO_CHAO / 2; y < A; y += PASSO_DO_CHAO) for (let x = PASSO_DO_CHAO / 2; x < L; x += PASSO_DO_CHAO) if (cabe([x, y])) lugares.push([x, y])
+  const manchas = espalhar(lugares, quantas, () => true).map((onde, k) => ({ onde, ...caraDoBairro(k, jeito, h) }))
   manchas.forEach((m, k) => {
     m.regiao = (x, y) => {
       const d = comprimento(m.onde[0] - x, m.onde[1] - y)

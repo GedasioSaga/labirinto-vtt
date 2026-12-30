@@ -197,9 +197,11 @@ export class Blocos {
   constructor(tamanho = 12) {
     this.tamanho = tamanho
     this.blocos = new Map()
+    this.lidos = new Map()
   }
 
   por([x0, y0, x1, y1], coisa) {
+    if (this.lidos.size) this.lidos.clear()
     const l = this.tamanho
     for (let i = Math.floor(x0 / l); i <= Math.floor(x1 / l); i += 1) {
       for (let j = Math.floor(y0 / l); j <= Math.floor(y1 / l); j += 1) {
@@ -218,9 +220,15 @@ export class Blocos {
     const j0 = Math.floor(y0 / l)
     const j1 = Math.floor(y1 / l)
     if (i0 === i1 && j0 === j1) return this.blocos.get(i0 * 4096 + j0) || []
+    // Quem procura lugar pergunta mil vezes pelos mesmos blocos: a lista junta fica guardada até entrar coisa nova.
+    const chave = i1 - i0 < 64 && j1 - j0 < 64 ? ((i0 * 4096 + j0) * 64 + i1 - i0) * 64 + j1 - j0 : null
+    const pronta = chave !== null && this.lidos.get(chave)
+    if (pronta) return pronta
     const o = new Set()
     for (let i = i0; i <= i1; i += 1) for (let j = j0; j <= j1; j += 1) for (const c of this.blocos.get(i * 4096 + j) || []) o.add(c)
-    return [...o]
+    const lista = [...o]
+    if (chave !== null) this.lidos.set(chave, lista)
+    return lista
   }
 }
 

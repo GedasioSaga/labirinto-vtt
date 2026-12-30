@@ -1,5 +1,5 @@
 // As sementes dos formatos de cidade, repartidas em Workers: cada um monta a sua fatia e devolve o que achou de errado.
-// Um caso: `{ tipo, semente, jeito, casas }`; com `casas`, a cidade é a cheia desse tamanho.
+// Um caso: `{ tipo, semente, jeito, terreno, casas }`; com `casas`, a cidade é a cheia desse tamanho.
 import { availableParallelism } from 'node:os'
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
 
@@ -20,17 +20,22 @@ if (!isMainThread && workerData && workerData.formatos) await trabalhar(workerDa
 async function trabalhar(casos) {
   const { cantosDaCasa, conferir, linhaDaRua } = await import('./fonte/cidade.js')
   const { aguaEm, campoDoEstado } = await import('./fonte/agua.js')
-  const { amostrar, comprimento } = await import('./fonte/contas.js')
+  const { Blocos, amostrar, caixaDosPontos, comprimento, dentroDoContorno } = await import('./fonte/contas.js')
+  const { cenaDoMestre } = await import('./fonte/cena.js')
+  const { conferirHoje } = await import('./fonte/hoje/conferirHoje.js')
+  const { linhaDaVia } = await import('./fonte/hoje/vias.js')
+  const { faltasDoImperio } = await import('./fonte/imperio/conferirImperio.js')
   const { cheiaDoTipo, prontaDoTipo } = await import('./fonte/escolhas/gestosDaCidade.js')
   const { tipoPeloId } = await import('./fonte/tipos.js')
   const erros = []
   const menores = {}
   let total = 0
-  for (const { tipo, semente, jeito, casas } of casos) {
-    const errar = (oQue) => erros.push(`${tipo} ${semente} ${JSON.stringify(jeito)} ${casas || ''}: ${oQue}`)
+  for (const { tipo, semente, jeito, terreno, casas } of casos) {
+    const gosto = { jeito, ...(terreno ? { terreno: { qual: terreno } } : null) }
+    const errar = (oQue) => erros.push(`${tipo} ${semente} ${JSON.stringify(gosto)} ${casas || ''}: ${oQue}`)
     let estado = null
     try {
-      estado = casas ? cheiaDoTipo(tipoPeloId(tipo), semente, casas, { jeito }) : prontaDoTipo(tipoPeloId(tipo), semente, { jeito })
+      estado = casas ? cheiaDoTipo(tipoPeloId(tipo), semente, casas, gosto) : prontaDoTipo(tipoPeloId(tipo), semente, gosto)
     } catch (erro) {
       errar(erro.stack.split('\n').slice(0, 3).join(' '))
       continue
@@ -39,11 +44,25 @@ async function trabalhar(casos) {
     const nome = `${tipo} ${jeito.formato}${casas ? ' cheia' : ''}`
     menores[nome] = Math.min(menores[nome] ?? Infinity, estado.casas.length)
     if (casas && estado.casas.length < casas * 0.95) errar(`nasceram ${estado.casas.length} casas`)
-    for (const [falta, n] of Object.entries(conferir(estado))) if (falta !== 'casas' && n) errar(`${falta} = ${n}`)
-    const campo = campoDoEstado(estado)
+    const { casas: _casas, ...faltas } = estado.tema ? conferirHoje(estado).faltas : { ...conferir(estado), ...(estado.monumentos ? faltasDoImperio(estado) : null) }
+    for (const [falta, n] of Object.entries(faltas)) if (n) errar(`${falta} = ${n}`)
+    const numeros = [...estado.ruas, ...estado.muralhas, ...(estado.bairros || []), ...(estado.elevadas || []), ...(estado.aguas || [])].map((v) => v.id).concat(estado.casas.map((c) => c[0]))
+    if (new Set(numeros).size !== numeros.length) errar('duas coisas com o mesmo número')
+    const campo = !estado.tema && campoDoEstado(estado)
     // A água de `conferir` olha os traços; esta lê o campo, que é o que se vê pintado.
     if (campo) for (const c of estado.casas) if (cantosDaCasa(c).some(([x, y]) => aguaEm(campo, x, y) > 0)) errar(`casa na água em ${c[1]}, ${c[2]}`)
-    const soltas = ruasSoltas(estado, linhaDaRua, amostrar, comprimento)
+    // Nas de hoje a árvore do quintal é do lote dela, e o terreno só muda o chão; nas outras, tronco nenhum sai do telhado.
+    if (terreno && !estado.tema) {
+      const paredes = new Blocos(16)
+      for (const c of estado.casas) {
+        const p = cantosDaCasa(c)
+        paredes.por(caixaDosPontos(p), p)
+      }
+      const enfeites = cenaDoMestre(estado).enfeites.filter((v) => v.tipo !== 'mureta')
+      const dentro = enfeites.filter((e) => paredes.perto([e.x, e.y, e.x, e.y]).some((p) => dentroDoContorno(p, e.x, e.y))).length
+      if (dentro) errar(`${dentro} enfeites do campo dentro de casa`)
+    }
+    const soltas = ruasSoltas(estado, estado.tema ? linhaDaVia : linhaDaRua, amostrar, comprimento)
     if (soltas) errar(`${soltas} ruas da cidade sem caminho até as outras`)
   }
   parentPort.postMessage({ erros, casas: total, menores })
@@ -65,6 +84,5 @@ function ruasSoltas(estado, linhaDaRua, amostrar, comprimento) {
       pilha.push(k)
     }
   }
-  if (process.env.VER) ruas.forEach((r, i) => { if (!visto.has(i)) console.log('solta', r.r, JSON.stringify([r.p[0], r.p[r.p.length - 1]])) })
   return ruas.length - visto.size
 }

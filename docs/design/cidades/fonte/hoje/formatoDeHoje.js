@@ -2,7 +2,7 @@
  * A MODERNA E A SCI-FI NUM FORMATO DA CIDADE: o plano é o mesmo das outras (`formatos/planos.js`), com quadra maior, rua larga
  * e rio de largura certa. Os quarteirões saem das próprias ruas: o que sobra entre elas, medido numa malha, é um bairro.
  */
-import { Blocos, amostrar, caixaDosPontos, comprimento, curto, distanciaAoTrecho, entre, enxugar, medirLinha, mistura } from '../contas.js'
+import { Blocos, amostrar, caixaDosPontos, comprimento, curto, distanciaAoTrecho, entre, enxugar, medirLinha, mistura, pontoMaisPerto } from '../contas.js'
 import { areaDaVolta, cortarLinha, malhaDe, voltasDaMalha } from '../formatos/contorno.js'
 import { planoDoFormato, secoNoPlano } from '../formatos/planos.js'
 import { sorteioDe } from '../formatos/sorteio.js'
@@ -10,6 +10,7 @@ import { criarVias } from '../formatos/vias.js'
 import { ESCOLHAS_DE_HOJE, comOJeito } from './bairroDeHoje.js'
 import { PASSEIO, encolher, estadoDeHoje } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
+import { marDasVoltas } from './mar.js'
 import { ALTURA_DO_NIVEL, CLASSES } from './vias.js'
 
 const VOLTA = Math.PI * 2
@@ -24,6 +25,7 @@ const NA_CALCADA = 2.5
 const MENOR_QUADRA = 300
 /** A rua em roda vira lados retos: prédio nenhum acompanha uma curva. */
 const RETIFICA = 1.5
+const TOCO = 60
 /** Raio do meio da cidade: a rotatória da moderna, e na sci-fi o anel por fora da plataforma. Os outros círculos têm rotatória nos dois. */
 const ROTATORIA = 12
 const MEIO = { moderna: ROTATORIA, scifi: 44 }
@@ -86,6 +88,7 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
   const meios = plano.nucleos.filter((n) => n.praca && n.traca.rumo !== undefined).map((n) => daqui([n.praca])[0])
   const vias = criarVias(() => e, por, { colada: 19, liga: 20, naAgua: (p) => -seco(...p) })
   asRuas()
+  tirarSoltas()
   if (tema === 'scifi') plataformas()
   bairros()
   if (jeito?.trilho ?? true) trilho()
@@ -94,11 +97,12 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
 
   function aguas() {
     if (plano.base === 'agua') {
-      // O mar é o que não é terra: uma volta só, que passa por fora da moldura.
+      // O mar é o que não é terra, com o rio que sai nele; passa por fora da moldura.
       const m = malhaDe([-30, -30, L + 30, A + 30], 4, (x, y) => -seco(x, y))
-      for (const v of voltasDaMalha(m)) if (areaDaVolta(v) > 900) guardar('aguas', { p: enxugar(v, 0.6).map((p) => p.map(curto)), lago: true, mar: true })
+      const mar = marDasVoltas(voltasDaMalha(m))
+      if (mar) guardar('aguas', mar)
     }
-    for (const a of plano.aguas) if (a.eixo) for (const { p } of cortarLinha(daqui(a.eixo), (x, y) => noMapa(x, y, a.meia + 24), 6)) guardar('aguas', { p: enxugar(p, 0.4).map((v) => v.map(curto)), largura: curto(a.meia * 2), classe: 'rio' })
+    for (const a of plano.aguas) if (a.eixo) for (const { p } of cortarLinha(daqui(a.eixo), (x, y) => noMapa(x, y, a.meia + 24), 6)) guardar('aguas', { p: enxugar(p, 0.4).map((v) => v.map(curto)), largura: curto(a.meia * 2), classe: 'rio', ...(plano.base === 'agua' ? { noMar: true } : null) })
   }
 
   function por({ largura, classe = largura >= 4.5 ? 'avenida' : 'rua' }, pontos) {
@@ -126,6 +130,12 @@ export function planoDeHojeNoFormato({ tema, formato, semente, area, jeito, unic
       const corte = larga ? (x, y) => Math.min(naTela(x, y), sai && n.f(x + ox, y + oy) < -8 ? 99 : n.f(x + ox, y + oy) - BEIRA) : (x, y) => Math.min(naTela(x, y), daCidade(x, y))
       vias.por(daqui(p), { largura }, { corte, nasAguas: larga })
     }
+  }
+
+  /** O toco de marginal que a quina do mapa separou do resto não leva a lugar nenhum. */
+  function tirarSoltas() {
+    const toca = (r, o) => amostrar(r.p, 2).some(([x, y]) => pontoMaisPerto(o.p, x, y).d < (o.largura + r.largura) / 2)
+    e = { ...e, ruas: e.ruas.filter((r) => medirLinha(r.p).total > TOCO || e.ruas.some((o) => o !== r && toca(r, o))) }
   }
 
   /** Cada pedaço de chão entre as ruas é um quarteirão; o uso vem da distância até o meio. */

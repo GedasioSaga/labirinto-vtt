@@ -2,10 +2,11 @@
  * O CHÃO das cidades de hoje: a base de cada bairro, a água, o parque, a rua com calçada e meio-fio, os riscos no asfalto e
  * os pisos de cada lote. Escreve na mesma folha de cor do pintor da cidade; quem tem altura vem depois.
  */
-import { caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, entre, mistura, ruido, sorte } from '../contas.js'
+import { caixaDosPontos, comprimento, distanciaAoTrecho, entre, mistura, ruido, sorte } from '../contas.js'
 import { LADO_DO_AZULEJO as S } from '../cena.js'
 import { cadaPixel, suave } from '../pincel.js'
 import { CHAOS_DE_HOJE } from './cenaDeHoje.js'
+import { aneisDoMar, noMar } from './mar.js'
 import { PISOS, risco, riscos } from './topos.js'
 import { CLASSES } from './vias.js'
 
@@ -105,7 +106,8 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
     desta.fill(LONGE)
     const mar = aguas.find((a) => a.mar)
     const [aoLargo, praia] = mar ? [6.5, 3.4] : [2.4, 0]
-    for (const a of aguas) cadaPixel(T, a.mar ? caixaDosPontos(a.p, aoLargo) : a.lago ? caixaDosPontos(a.p, 2.4) : caixaDosPontos([a.a, a.b], a.r + 2.6), (q, x, y) => {
+    // O rio que sai no mar já está na mancha dele: pintado de novo, a foz ganharia uma emenda.
+    for (const a of aguas) if (!a.noMar) cadaPixel(T, a.mar ? caixaDosPontos(aneisDoMar(a).flat(), aoLargo) : a.lago ? caixaDosPontos(a.p, 2.4) : caixaDosPontos([a.a, a.b], a.r + 2.6), (q, x, y) => {
       const d = a.mar ? longeDoMar(T, a, x, y) + ruido(x * 0.16, y * 0.16) * 1.3 + ruido(x * 0.6, y * 0.6) * 0.5 : a.lago ? longeDoContorno(a.p, x, y) + ruido(x * 0.5, y * 0.5) * 0.7 + 0.001 : distanciaAoTrecho(x, y, a.a[0], a.a[1], a.b[0], a.b[1]) - a.r
       if (d >= desta[q]) return
       desta[q] = d
@@ -170,14 +172,14 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   function longeDoMar(T, mar, x, y) {
     if (T.mar !== mar) {
       const [x0, y0, x1, y1] = [T.x0 - PERTO_DA_PRAIA, T.y0 - PERTO_DA_PRAIA, T.x0 + S * T.passo + PERTO_DA_PRAIA, T.y0 + S * T.passo + PERTO_DA_PRAIA]
-      const trechos = mar.p.map((b, i) => [mar.p[(i + mar.p.length - 1) % mar.p.length], b])
+      const trechos = aneisDoMar(mar).flatMap((p) => p.map((b, i) => [p[(i + p.length - 1) % p.length], b]))
       T.mar = mar
-      T.noMar = dentroDoContorno(mar.p, T.x0, T.y0)
+      T.noMar = noMar(mar, T.x0, T.y0)
       T.daPraia = trechos.filter(([a, b]) => Math.min(a[0], b[0]) < x1 && Math.max(a[0], b[0]) > x0 && Math.min(a[1], b[1]) < y1 && Math.max(a[1], b[1]) > y0)
     }
     // Sem praia por perto o azulejo inteiro está do mesmo lado.
     if (!T.daPraia.length) return PERTO_DA_PRAIA * (T.noMar ? -1 : 1)
-    const lado = dentroDoContorno(mar.p, x, y) ? -1 : 1
+    const lado = noMar(mar, x, y) ? -1 : 1
     let d = PERTO_DA_PRAIA
     for (const [a, b] of T.daPraia) d = Math.min(d, distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]))
     return d * lado

@@ -83,6 +83,13 @@ function afluente(c, eixo, k = 0, foge = null) {
   return { tipo: 'rio', eixo: linha, meia: meia * 0.62, p: manchaDoRio(linha, respira(meia * 0.62, q, 76 + k)), beira: beiraDe(c.jeito) }
 }
 
+/** Afasta o rio, de passo em passo, até o castelo do meio caber inteiro com a rua em volta dele. */
+function longeDoCastelo(c, fazer) {
+  let rio = fazer(0)
+  for (let passo = 6; c.castelo && passo < c.R && distanciaAoEixo(rio.eixo, c.x, c.y) < c.castelo + rio.meia * 1.2 + 14; passo += 6) rio = fazer(passo)
+  return rio
+}
+
 /** O canal de pedra em volta de um meio. */
 export function canalEmAnel(c, x, y, r, onda) {
   const meia = 3.6 * Math.min(1.5, c.escala)
@@ -119,7 +126,21 @@ function rio(c) {
   const f = oval(x, y, meiaU, meiaV, rumo, ondaDaVolta(q))
   // A praça grande fica na margem de cá, na cabeça de uma ponte.
   const lado = q(25) > 0 ? 1 : -1
-  return { aguas, nucleos: [{ f, traca, praca: traca.em(q(26) * R * 0.3, lugares[0] + lado * (meia + Math.max(R * 0.3, c.castelo + 26))) }], muros: [f] }
+  const praca = [q(26) * R * 0.3, lugares[0] + lado * (meia + Math.max(R * 0.3, c.castelo + 26))]
+  return { aguas, nucleos: [{ f, traca, praca: traca.em(...(c.castelo ? ondeOCasteloCabe(praca) : praca)) }], muros: [f] }
+
+  /** Entre o rio e o muro, o lugar mais perto do pedido em que o castelo cabe inteiro, com uma rua em volta. */
+  function ondeOCasteloCabe([u, v]) {
+    const livre = (p) => Math.min(f(...p), ...aguas.map((a) => distanciaAoEixo(a.eixo, ...p) - a.meia * 1.15)) - c.castelo - 12
+    const lugar = (a, b) => ({ a, b, livre: livre(traca.em(a, b)), longe: comprimento(a - u, b - v) })
+    const pedido = lugar(u, v)
+    if (pedido.livre >= 0) return [u, v]
+    const outros = [pedido]
+    for (let a = -R * 0.8; a <= R * 0.8; a += R * 0.1) for (let b = -R * 0.8; b <= R * 0.8; b += R * 0.08) outros.push(lugar(a, b))
+    const cabem = outros.filter((o) => o.livre >= 0).sort((a, b) => a.longe - b.longe)
+    const melhor = cabem[0] || outros.sort((a, b) => b.livre - a.livre)[0]
+    return [melhor.a, melhor.b]
+  }
 }
 
 /** O núcleo velho, redondo e murado, na volta do rio; os bairros de fora continuam as voltas dele. */
@@ -166,24 +187,32 @@ function circulos(c) {
   const rios = entre(jeito.rios ?? 1, 0, 2)
   const agua = rios ? (meia + 7) * 2 : 0
   const postos = [{ x: 0, y: 0, r: tamanhos[0] }]
+  // Como bolhas: na outra margem ficam vizinhos que se mordem; na mesma, um que morde o maior pelo lado livre.
+  const MORDIDA = 0.3
+  const segundo = rios > 1 || (rios && jeito.afluente) ? agua * 0.8 : 0
+  const mesmaMargem = (k) => !rios || k === 3
+  const vao = (de, k) => {
+    if (de === 0) return mesmaMargem(k) ? -MORDIDA * tamanhos[k] : agua
+    if (rios && (k === 3 || de === 3)) return agua
+    return de === 1 && k === 2 && segundo ? segundo : -MORDIDA * tamanhos[k]
+  }
   const giro = h(111) * VOLTA
   for (let k = 1; k < n; k += 1) {
-    let melhor = null
-    for (let g = 0; g < 72; g += 1) {
-      const de = postos[g % postos.length]
-      const a = giro + (g / 72) * VOLTA * 5
-      // Do outro lado do rio, ou encostado: o terceiro divide a margem com o primeiro.
-      const vao = rios && (k !== 3 || de !== postos[0]) ? agua : 4
-      const d = de.r + tamanhos[k] + vao
-      const [x, y] = [de.x + Math.cos(a) * d, de.y + Math.sin(a) * d]
-      let nota = comprimento(x, y) * 0.3 + h(120 + k * 80 + g) * R * 0.1
-      for (const o of postos) {
-        const falta = comprimento(x - o.x, y - o.y) - o.r - tamanhos[k]
-        nota += o === de ? 0 : falta < vao - 1 ? (vao - falta) * 40 : falta * 0.35
-      }
-      if (!melhor || nota < melhor.nota) melhor = { nota, x, y, r: tamanhos[k], de }
+    const d = tamanhos[0] + tamanhos[k] + vao(0, k)
+    const no = (a) => ({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: tamanhos[k], de: postos[0] })
+    if (k === 1) postos.push(no(giro))
+    else if (rios && k === 3) postos.push(no(Math.atan2(-postos[1].y - postos[2].y, -postos[1].x - postos[2].x) + (h(123) - 0.5) * 0.7))
+    else {
+      // Rente ao maior e a mais um: os dois lados de cada vizinho, e fica o que não entra em ninguém.
+      const lados = postos.slice(1).flatMap((o, i) => {
+        const [de, ate] = [comprimento(o.x, o.y), o.r + tamanhos[k] + vao(i + 1, k)]
+        const abre = Math.acos(entre((d * d + de * de - ate * ate) / (2 * d * de), -1, 1))
+        return [abre, -abre].map((v) => no(Math.atan2(o.y, o.x) + v))
+      })
+      const aperto = (p) => postos.slice(1).reduce((soma, o, i) => soma + Math.max(0, o.r + p.r + vao(i + 1, k) - comprimento(p.x - o.x, p.y - o.y) - 0.5), 0)
+      const notas = lados.map((p, i) => aperto(p) * 40 + h(120 + k * 80 + i) * R * 0.1)
+      postos.push(lados[notas.indexOf(Math.min(...notas))])
     }
-    postos.push(melhor)
   }
   const caixa = postos.reduce((b, o) => [Math.min(b[0], o.x - o.r), Math.min(b[1], o.y - o.r), Math.max(b[2], o.x + o.r), Math.max(b[3], o.y + o.r)], [0, 0, 0, 0])
   const [dx, dy] = [c.x - (caixa[0] + caixa[2]) / 2, c.y - (caixa[1] + caixa[3]) / 2]
@@ -368,7 +397,9 @@ function peninsula(c) {
   const aguas = [...formas]
   const rios = entre(jeito.rios ?? 0, 0, 2)
   for (let k = 0; k < rios; k += 1) {
-    const linha = curva(linhaDe(12, (t) => em(mistura(-R * 1.7, R * 0.2, t ** 0.9), -flanco * mistura(R * 0.1, R * 1.1, t ** 2.2) + (k ? flanco * R * 0.5 : 0) + c.serpente * 18 * Math.sin(t * 9 + k))), 6)
+    // Um sai no mar, do lado aberto; o outro, na baía.
+    const [boca, de, ate] = k ? [-R * 0.3, flanco * R * 0.3, flanco * R * 0.9] : [R * 0.2, -flanco * R * 0.1, -flanco * R * 1.1]
+    const linha = curva(linhaDe(12, (t) => em(mistura(-R * 1.7, boca, t ** 0.9), mistura(de, ate, t ** 2.2) + c.serpente * 18 * Math.sin(t * 9 + k))), 6)
     aguas.push({ tipo: 'rio', eixo: linha, meia: c.meia * 0.8, p: manchaDoRio(linha, respira(c.meia * 0.8, q, 50 + k)), beira: beiraDe(jeito) })
   }
   // O centro velho na ponta, um bairro em grade no meio e outro torto no pescoço.
@@ -448,8 +479,8 @@ function centro(c) {
   const onda = ondaDaVolta(q)
   const f = oval(x, y, R * 1.02, R, 0, onda, 3)
   const rios = entre(jeito.rios ?? 0, 0, 3)
-  const aguas = Array.from({ length: rios }, (_, k) => rioSolto(c, k, [R * 0.42, -R * 0.45, R * 0.66][k] * (q(30) > 0 ? 1 : -1)))
-  if (jeito.afluente && aguas.length) aguas.push(afluente(c, aguas[0].eixo))
+  const aguas = Array.from({ length: rios }, (_, k) => longeDoCastelo(c, (passo) => rioSolto(c, k, [R * 0.42 + passo, -R * 0.45 - passo, R * 0.66 + passo][k] * (q(30) > 0 ? 1 : -1))))
+  if (jeito.afluente && aguas.length) aguas.push(longeDoCastelo(c, (passo) => afluente(c, aguas[0].eixo, 0, passo ? [x, y] : null)))
   const angulos = angulosEmVolta((jeito.ruas ?? 4) * 2, q, 100)
   const emQuadras = ['grade', 'torto'].includes(jeito.tracado) && emGrade({ quadra: c.quadra, x, y, alcance: R * 1.15, q, giro: q(101) * 0.6, torto: jeito.tracado === 'torto' ? 1 : 0, sai: (_qual, k) => k % 4 === 0, longe: c.L + c.A })
   return { aguas, nucleos: [{ f, traca: emQuadras || emRoda({ quadra: c.quadra, x, y, de: c.meio + 1, ate: R - 10, q, onda, angulos, sai: (k) => k % 2 === 0, alcance: c.L + c.A }), praca: [x, y] }], muros: [f] }

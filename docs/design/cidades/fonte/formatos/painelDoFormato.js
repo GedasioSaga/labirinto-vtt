@@ -53,6 +53,9 @@ export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opco
     const mapa = el('div', { className: 'miniatura', role: 'group', 'aria-label': 'Escolha um bairro' })
     const titulo = el('p', { className: 'gr-campo__rot' }, el('span'), el('button', { type: 'button', className: 'bloco__voltar', onclick: () => mudar(null) }, 'Voltar ao sorteio'))
     const daqui = paletasDoEstado(mesa.estado)
+    // No império cada paleta é a de uma classe: quem mora ali diz a cor do telhado e o jeito das casas.
+    const deClasse = Boolean(daqui[0].classe)
+    const naCara = (p) => p.classe || p.id
     const tom = (id) => (daqui.find((p) => p.id === id) || daqui[0]).tons[1][1]
     const chave = () => `b${naMao + 1}`
     const pedida = () => lerCara(mesa.estado.jeito?.[chave()])
@@ -62,9 +65,9 @@ export function criarPainelDoFormato({ mesa, acertar, aoAcertar, el, grupo, opco
       mesa.dizer('Montando a cidade...')
       mesa.mudar('cidade', 0, jeitoCom(muda))
     }
-    const cores = grupo('Cor dos telhados deste bairro', daqui.map((p) => [p.id, p.nome]), () => cara().paleta, (cor) => mudar({ cor }), (id) => {
+    const cores = grupo(deClasse ? 'Quem mora neste bairro' : 'Cor dos telhados deste bairro', daqui.map((p) => [naCara(p), p.nome]), () => naCara(daqui.find((p) => p.id === mesa.estado.manchas?.[naMao]?.[2]) || daqui[0]), (cor) => mudar({ cor }), (cor) => {
       const i = el('i')
-      i.style.background = tom(id)
+      i.style.background = tom(daqui.find((p) => naCara(p) === cor).id)
       return i
     }, 'cores cores--cinco')
     ;[...cores.children].forEach((b, i) => Object.assign(b, { className: 'cor', title: daqui[i].nome, ariaLabel: daqui[i].nome }))

@@ -13,6 +13,7 @@ import { viradaPara } from '../porto.js'
 import { SOMBRA_MAIOR, caixaDasPartes, caixaDoLote, pistaDaClasse } from './cenaDeHoje.js'
 import { criarChaoDeHoje, longeDoContorno } from './chaoDeHoje.js'
 import { partesDaCasa } from './lotes.js'
+import { aneisDoMar, longeDaPraia } from './mar.js'
 import { corpoDoAndar, plantaDoLote } from './plantas.js'
 import { TOPOS, risco, riscos } from './topos.js'
 import { CLASSES } from './vias.js'
@@ -91,8 +92,8 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       for (let i = 1; i < r.linha.length; i += 1) perto.ruas.por(caixaDosPontos([r.linha[i - 1], r.linha[i]], r.largura / 2 + 2), { a: r.linha[i - 1], b: r.linha[i], r: r.largura / 2, meia: pistaDaClasse(r.classe), id: cena.fios ? cena.fios[id] : id, roda })
     })
     for (const a of cena.aguas) {
-      if (a.lago) perto.aguas.por(caixaDosPontos(a.p, 3), a)
-      else for (let i = 1; i < a.linha.length; i += 1) perto.aguas.por(caixaDosPontos([a.linha[i - 1], a.linha[i]], a.largura / 2 + 3), { a: a.linha[i - 1], b: a.linha[i], r: a.largura / 2 })
+      if (a.lago) perto.aguas.por(caixaDosPontos(aneisDoMar(a).flat(), 3), a)
+      else for (let i = 1; i < a.linha.length; i += 1) perto.aguas.por(caixaDosPontos([a.linha[i - 1], a.linha[i]], a.largura / 2 + 3), { a: a.linha[i - 1], b: a.linha[i], r: a.largura / 2, noMar: a.noMar })
     }
     for (const t of cena.trilhas) perto.trilhas.por(caixaDosPontos([[t[0], t[1]], [t[2], t[3]]], t[4] + 1), t)
     for (const f of cena.faixas) perto.faixas.por(caixaDosPontos([[f[0], f[1]], [f[2], f[3]]], 6), f)
@@ -200,7 +201,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
   function regadoEm(T) {
     if (cena.terreno.qual === 'ferro') return () => 0
     const folga = [T.caixa[0] - REGA, T.caixa[1] - REGA, T.caixa[2] + REGA, T.caixa[3] + REGA]
-    const lagos = [...perto.aguas.perto(folga)].filter((a) => a.lago)
+    const lagos = [...perto.aguas.perto(folga)].filter((a) => a.lago && !a.mar)
     const trilhas = [...perto.trilhas.perto(folga)]
     return (x, y) => {
       let d = REGA * 2
@@ -498,13 +499,13 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       const [qual, verde] = [codigo & 15, (codigo >> 4) / 15]
       if (cena.terreno && (qual === 0 || q(6) < 0.45 || perto.enfeites.perto([x - 2, y - 2, x + 2, y + 2]).length)) return null
       // Fora dos bairros elas se juntam em moitas; no parque, seguem o quanto de verde o mestre pediu.
-      const beiraDoRio = qual === 0 && perto.aguas.perto([x - 4, y - 4, x + 4, y + 4]).length > 0
+      const beiraDoRio = qual === 0 && perto.aguas.perto([x - 4, y - 4, x + 4, y + 4]).some((a) => !a.mar)
       const chance = beiraDoRio ? 0.62 : qual === 0 ? entre(ruido(x * 0.045, y * 0.045) * 2.6 - 0.1, 0.04, 0.8) : qual === 2 ? verde * 0.95 : verde * 0.7
       if (q(3) > chance) return null
       const r = 0.9 + q(4) * q(4) * 1.5
       const caixa = [x - r, y - r, x + r, y + r]
       if (perto.ruas.perto(caixa).some((s) => distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) < s.r + r * 0.4)) return null
-      if (perto.aguas.perto(caixa).some((s) => (s.lago ? longeDoContorno(s.p, x, y) : distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) - s.r - 1.4) < r * 0.4 + 0.4)) return null
+      if (perto.aguas.perto(caixa).some((s) => (s.mar ? longeDaPraia(s, x, y) - 2 : s.lago ? longeDoContorno(s.p, x, y) : distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) - s.r - 1.4) < r * 0.4 + 0.4)) return null
       if (perto.trilhas.perto(caixa).some((t) => distanciaAoTrecho(x, y, t[0], t[1], t[2], t[3]) < t[4] + r * 0.5)) return null
       if (perto.trechos.perto(caixa).some((t) => distanciaAoTrecho(x, y, t[0], t[1], t[2], t[3]) < t[7] / 2 + r)) return null
       if (perto.lajes.perto(caixa).some((l) => longeDoContorno(l.p, x, y) < r)) return null

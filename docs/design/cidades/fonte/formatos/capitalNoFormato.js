@@ -12,7 +12,7 @@ import { lerCara } from './manchas.js'
 
 const VOLTA = Math.PI * 2
 /** Do palácio até a rua que dá a volta nele, e até onde as outras ruas chegam. */
-const [ATE_A_VOLTA, ATE_O_FIM] = [2.6, 1.6]
+const [ATE_A_VOLTA, ATE_O_FIM] = [2.6, 2.9]
 /** A que distância do palácio cada monumento quer ficar: 0 é na porta dele, 1 é no muro. */
 const ONDE = { forum: 0.32, templo: 0.36, jardim: 0.42, biblioteca: 0.46, termas: 0.56, mercado: 0.62, arena: 0.68, circo: 0.7, quartel: 0.86 }
 const [TENTATIVAS, LONGE_UM_DO_OUTRO] = [9, 74]
@@ -31,7 +31,8 @@ export function criarCapitalNoFormato({ E, plano, jeito, h, q, semente }) {
 
   function volta() {
     const [a, b] = [w / 2 + ATE_A_VOLTA, d / 2 + ATE_A_VOLTA]
-    const c = 5
+    // A quina cortada um pouco só: com mais que isto a rua encostaria na quina do palácio.
+    const c = 1.6
     return [[-a + c, b], [a - c, b], [a, b - c], [a, -b + c], [a - c, -b], [-a + c, -b], [-a, -b + c], [-a, b - c], [-a + c, b]].map((p) => em(...p))
   }
 
@@ -49,16 +50,19 @@ export function criarCapitalNoFormato({ E, plano, jeito, h, q, semente }) {
     const daCidade = naRua.filter(([px, py]) => dentro(px, py) > 22 && longe(px, py) > 16)
     const doCampo = naRua.filter(([px, py]) => dentro(px, py) < -26)
     const postos = []
+    const semLugar = new Set()
     let repetidos = 0
     for (const [k, tipo] of fila.entries()) {
       if (e.monumentos.length >= quantos) break
-      if (tipo === 'palacio') continue
+      // O que já não achou lugar uma vez não acha depois, com a cidade mais cheia.
+      if (tipo === 'palacio' || semLugar.has(tipo)) continue
       const nota = ([px, py]) => {
         const perto = postos.reduce((m, o) => Math.min(m, comprimento(o[0] - px, o[1] - py)), LONGE_UM_DO_OUTRO) / LONGE_UM_DO_OUTRO
         return Math.abs(comprimento(px - x, py - y) / plano.raio - (REPETEM.includes(tipo) && repetidos > REPETEM.length ? 0.6 : ONDE[tipo] ?? 0.6)) + sorte(semente, 421, k, Math.round(px), Math.round(py)) * 0.35 + (1 - perto) * 1.4
       }
       const lugares = (DE_FORA.includes(tipo) ? doCampo : daCidade).map((p) => ({ p, n: nota(p) })).sort((a, b) => a.n - b.n)
       if (REPETEM.includes(tipo)) repetidos += 1
+      const tinha = e.monumentos.length
       for (const { p } of lugares.slice(0, TENTATIVAS)) {
         const r = GESTOS_DO_IMPERIO.porMonumento(e, tipo, ...p)
         if (r.estado === e) continue
@@ -66,6 +70,7 @@ export function criarCapitalNoFormato({ E, plano, jeito, h, q, semente }) {
         postos.push(p)
         break
       }
+      if (e.monumentos.length === tinha) semLugar.add(tipo)
     }
     return e
   }

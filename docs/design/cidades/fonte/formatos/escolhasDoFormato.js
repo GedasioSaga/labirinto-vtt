@@ -74,7 +74,7 @@ const DA_AGUA = [
 const DOS_BAIRROS = [
   medida('bairros', 'Quantos bairros', [1, MAIS_BAIRROS, 1], BAIRROS_DE_FABRICA, { aVista: true }),
   // Um por bairro, e o sorteio das caras: quem os mostra é o quadro dos bairros, não a lista de controles.
-  { id: 'caras', nome: 'Sorteio das caras', controle: 'sorteio', min: 0, max: 999, fabrica: 0, quando: 'monta', noQuadro: true },
+  { id: 'caras', nome: 'Sorteio das caras', controle: 'sorteio', min: 0, max: 999, passo: 1, fabrica: 0, quando: 'monta', noQuadro: true },
   ...Array.from({ length: MAIS_BAIRROS }, (_, k) => ({ id: `b${k + 1}`, nome: `Bairro ${k + 1}`, controle: 'cara', fabrica: undefined, quando: 'monta', noQuadro: true, valida: (texto) => caraEmTexto(lerCara(texto)) })),
   liga('parque', 'Parque grande', 'Gramado com trilhas e árvores, o mais perto do meio que couber', false),
   faixa('parqueTam', 'Tamanho do parque', ['Pequeno', 'Grande'], 0.5, { vale: ({ jeito }) => Boolean(jeito?.parque) }),
