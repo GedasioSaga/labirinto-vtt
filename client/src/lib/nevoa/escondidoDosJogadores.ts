@@ -18,6 +18,7 @@ import { cavernasSemASecreta, cavernasSemAZona } from './cavernaEscondida'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { comOMarDela } from './marEscondido'
 import { mapaAteABorda } from './mapaAteABorda'
 import { aguaMoraNaZona, reguaDaZona } from './moraNaZona'
 import { paredesSemAZona } from './paredesForaDaZona'
@@ -309,7 +310,7 @@ export function mapaDoPasso(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'p
     const abertas = new Set(salasSecretasPara(doPiso, quem.olhos, quem.descobertas).abertas.map((sala) => sala.id))
     return secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id))
   }
-  const comARocha = comACavernaDela(map, piso, quem.dela ?? quem.olhos, fechadas, quem.zonaAberta)
+  const comARocha = comOMarDela(comACavernaDela(map, piso, quem.dela ?? quem.olhos, fechadas, quem.zonaAberta), piso, fechadas, contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)), quem.zonaAberta)
   const semOEscondido = semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso)
   const walls = semAParedeSobEla(semOEscondido.walls, ficha)
   return comAsSecretasAbertas(walls === semOEscondido.walls ? semOEscondido : { ...semOEscondido, walls }, piso, quem)

@@ -1,9 +1,10 @@
-import type { Agua, MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
+import type { Agua, MapData, Prop, RecorteDaAgua, RegionPoint, TipoMobilia } from '../../types/map'
 import { pointInPropAxis, propBoundingBox } from '../objectTransform'
 import { pisoDe } from '../pisos'
 import { aguaDoFundo, type MapaComFundo, naAreiaDoFundo } from './areiaDoFundo'
 import { corteDoRio, noTrechoSecoDoRecorte } from './comporta'
 import { aguasNoInstante } from './enchente'
+import { chavesDasCelulas } from './celulasDoRecorte'
 import { larguraDoRio } from './dados'
 import { curvaGuardada, distanciaAoTraco } from './forma'
 import { abreEFechaLigado, passagemFechada } from '../../regras/abreEFecha/estado'
@@ -325,9 +326,12 @@ export function pontoNoLeitoDoRecorte(agua: Agua, grid: number, x: number, y: nu
     const meia = (larguraDoRio(agua) * grid) / 2
     return (r.trechos ?? []).some((t) => distanciaAoTraco(t.pontos, x, y) <= meia)
   }
-  if (!(r.celula > 0) || r.celulas === undefined) return false
-  return r.celulas.includes(`${Math.floor(x / r.celula)},${Math.floor(y / r.celula)}`)
+  return naCelulaDoRecorte(r, x, y)
 }
+
+/** O ponto cai numa célula de água que ela conhece. Vale para o lago e o mar. */
+export const naCelulaDoRecorte = (r: Pick<RecorteDaAgua, 'celula' | 'celulas' | 'faixas'>, x: number, y: number): boolean =>
+  r.celula > 0 && chavesDasCelulas(r).has(`${Math.floor(x / r.celula)},${Math.floor(y / r.celula)}`)
 
 /**
  * O par de `provaDaAguaQueBarra` na tela da jogadora, com as águas cortadas do recorte: a prévia do passo em batalha

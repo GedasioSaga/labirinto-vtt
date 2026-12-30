@@ -1,6 +1,7 @@
 import type { Agua } from '../../types/map'
 import { caixaDosAneis } from './aneis'
 import { beirasDaAgua, RASO_DO_FUNDO_EM_CASAS } from './bancos'
+import { chavesDasCelulas } from './celulasDoRecorte'
 import { ajustesDaAgua, corProntaDaAgua, larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 import { formaDaLisa, formasNaCaixa, lisasDaAgua, margemDaBeira, salasDeFundo, semAreiaDaBeira, type EntornoDaAgua, type FormaDoEntorno, type PecaLisa } from './entorno'
@@ -121,10 +122,10 @@ export function corpoDaAgua(agua: Agua, grid: number, entorno?: EntornoDaAgua): 
   // A sala que guarda mais da metade DESTA água fica por baixo dela: a beira junto dela segue margem.
   const fundo = salasDeFundo(agua, grid, entorno)
   if (recorte !== undefined) {
-    const chaves = new Set(recorte.celulas ?? [])
+    const chaves = chavesDasCelulas(recorte)
     const { areia } = recorte
     if (chaves.size === 0 && areia === undefined) return null
-    const bancos = areia === undefined ? undefined : { margens: areia.margens.filter((m) => m.length >= 4).map((m) => escalar(m, k)), lado: recorte.celula * k, chaves: new Set(areia.celulas) }
+    const bancos = areia === undefined ? undefined : { margens: areia.margens.filter((m) => m.length >= 4).map((m) => escalar(m, k)), lado: recorte.celula * k, chaves: chavesDasCelulas(areia) }
     const linhas = (recorte.margens ?? []).filter((m) => m.length >= 4)
     const margem = margemDasLinhas(linhas, entorno, grid, lisas, fundo)
     const semAreia = semAreiaDasLinhas(linhas, agua, grid)

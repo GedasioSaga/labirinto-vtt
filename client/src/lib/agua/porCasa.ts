@@ -1,5 +1,6 @@
 import type { Agua, RecorteDaAgua, RegionPoint } from '../../types/map'
 import { type Aneis, indiceGuardado } from './aneis'
+import { chavesDasCelulas } from './celulasDoRecorte'
 import { larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 
@@ -145,9 +146,9 @@ const EMPATE_DA_MARGEM_PX = 1e-6
  * da margem conhecida mais perto, a até uma diagonal de casa (a água fica do lado positivo de quem anda na margem:
  * `areaComSinal`, `aneis.ts`). Sem margem perto, a célula é toda água.
  */
-function celulasPorCasa({ celula, celulas, margens }: RecorteDaAgua, casa: number): AguaPorCasa {
+function celulasPorCasa({ celula, celulas, faixas, margens }: RecorteDaAgua, casa: number): AguaPorCasa {
   const molhadas = new Set<number>()
-  for (const texto of celulas ?? []) {
+  for (const texto of chavesDasCelulas({ celulas, faixas })) {
     const [col, lin] = texto.split(',').map(Number)
     molhadas.add(chaveDaCasaDaAgua(col, lin))
   }

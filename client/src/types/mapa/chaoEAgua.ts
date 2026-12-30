@@ -135,6 +135,8 @@ export interface RecorteDaAgua {
   celula: number
   /** Lago e mar: as células conhecidas com água ("col,lin"). */
   celulas?: string[]
+  /** O mar com terra (`Agua.ilhas`), no lugar das `celulas`: linha, primeira e última coluna de cada faixa (`lib/agua/celulasDoRecorte.ts`). */
+  faixas?: number[]
   /** Lago e mar: os trechos da margem que ele conhece (x, y, x, y...), com a água à esquerda de quem anda neles. */
   margens?: number[][]
   /** O mar com terra (`Agua.ilhas`): as praias dele são só as pintadas; a beira não ganha areia sozinha. */
@@ -143,7 +145,7 @@ export interface RecorteDaAgua {
    * Lago e mar com areia pintada (`Agua.bancos`): o pedaço dela que ele conhece, como o da água. As células com areia e
    * os trechos da borda da areia, com ela do lado em que a água fica nas `margens`.
    */
-  areia?: { celulas: string[]; margens: number[][] }
+  areia?: { celulas?: string[]; faixas?: number[]; margens: number[][] }
   /** Rio: os trechos do traço perto do que ele conhece (x, y, x, y...) e a distância, ao longo do rio, do primeiro ponto. */
   trechos?: { s0: number; pontos: number[] }[]
   /**
