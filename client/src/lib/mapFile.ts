@@ -51,7 +51,7 @@ import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
 import { withoutContract, withoutLentMark } from './tokenLoan'
 import { fichaComRotinaDoArquivo } from './rotinaDoNpc'
-import { bancasDaFeiraDoArquivo } from './doMapFile/bancasDaFeiraDoArquivo'
+import { eventosNoMapaDoArquivo } from './doMapFile/eventosNoMapaDoArquivo'
 import { moradiaDoArquivo } from './doMapFile/moradiaDoArquivo'
 import { cassinoDoArquivo } from './doMapFile/cassinoDoArquivo'
 import { fichaComCensoDoArquivo, fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
@@ -722,7 +722,7 @@ function deserializeMapFields(json: string): MapData {
     // GENTE DE FUNDO (R0.1): as áreas, pelo leitor tolerante; ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
     ...genteDoArquivo(parsed.gente),
     ...moradiaDoArquivo(parsed.moradia), // QUEM MORA ONDE: as casas e as lojas (`doMapFile/moradiaDoArquivo.ts`); ausente continua ausente.
-    ...bancasDaFeiraDoArquivo(parsed.bancasDaFeira), // AS BANCAS DA FEIRA: quais objetos ela pôs, para sair com ela; ausente continua ausente.
+    ...eventosNoMapaDoArquivo(parsed, (props) => entityList(props).map(lerObjetoDoArquivo)), // A FEIRA E A FESTA: quais objetos cada uma pôs, e a arrumação guardada; ausente continua ausente.
     ...cassinoDoArquivo(parsed.cassino), // O CASSINO: as fichas de cada um e o prêmio que cresce (`doMapFile/cassinoDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
     ...epocaDoArquivo(parsed.epoca), // A ÉPOCA DA CENA: ausente continua ausente.

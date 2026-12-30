@@ -57,9 +57,11 @@ describe('os sons prontos dos objetos', () => {
     // A curvatura da onda na emenda não passa da que o próprio som tem no meio do laço: estalo é curva fora do comum.
     const n = onda.length
     const curva = (i: number): number => Math.abs((onda[(i + 1) % n] ?? 0) - 2 * (onda[i % n] ?? 0) + (onda[(i - 1 + n) % n] ?? 0))
-    const comum = Array.from({ length: n }, (_, i) => curva(i)).sort((a, b) => a - b)[Math.floor(n * 0.999)] ?? 0
+    // A lista de números tipada e a comparação número a número: a música tem 17 s, e do jeito comum a conta passava dos 5 s do teste.
+    const comum = Float64Array.from({ length: n }, (_, i) => curva(i)).sort()[Math.floor(n * 0.999)] ?? 0
     expect(Math.max(curva(n - 2), curva(n - 1), curva(0), curva(1)), 'a emenda faz uma curva fora do comum').toBeLessThanOrEqual(comum)
-    expect(gerarSomPronto(id, TAXA)).toEqual(onda)
+    const outra = gerarSomPronto(id, TAXA)
+    expect(outra.length === n && outra.every((x, i) => x === onda[i]), 'a segunda vez saiu diferente').toBe(true)
   })
 
   it('o alarme e a sirene crescem quando a luz deles acende, na hora do mundo de cada tela', () => {

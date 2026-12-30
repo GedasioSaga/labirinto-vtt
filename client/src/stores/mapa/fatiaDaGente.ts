@@ -7,7 +7,9 @@ import type { MapData } from '../../types/map'
 import { SENTA_LIGADO, type NivelDaGente } from '../../types/mapa/genteDeFundo'
 import { areaDaSala, comAreaMudada, comGenteNaSala, comZonaNasSalas, type MudancaDaArea, semArea, semZonaNaArea } from '../../lib/vida/gente/area'
 import { comFichaDoMorador, type MoradorQueViraFicha } from '../../lib/vida/gente/moradorViraFicha'
+import { comPedacoPintado, semPedaco, semPedacos } from '../../lib/vida/gente/pedaco'
 import { comFichaDoFigurante, type FiguranteQueViraFicha } from '../../lib/vida/gente/virarFicha'
+import type { Casa } from '../../regras/gas'
 import { comBancasSoNaRua } from '../../regras/populacao/bancasDaFeira'
 import { comRuaPintada, type PinceladaDaRua, semCasasDaRua } from '../../regras/populacao/rua/mancha'
 import type { ContextoDaStore } from './contexto'
@@ -39,9 +41,13 @@ export interface AcoesDaGente extends AcoesDaMoradia {
   /**
    * O PINCEL DE ZONA (Cidade viva, B4): a pincelada inteira (todas as salas tocadas) é UM passo do Ctrl+Z. Cada sala
    * passa a apontar para a zona; desde a parte 6, fatia c, a sala sem gente ganha a área no mesmo passo. Devolve as
-   * salas que ganharam gente agora (para o aviso).
+   * salas que ganharam gente agora (para o aviso). A Sala que tinha pedaços volta a ser toda da zona.
    */
   pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => string[]
+  /** "Só onde eu pintar": as casas de UMA Sala em que a gente da zona fica (`lib/vida/gente/pedaco.ts`), num passo do Ctrl+Z. */
+  pintarPedaco: (salaId: string, zonaId: string, casas: readonly Casa[]) => void
+  /** A borracha do pedaço: as casas saem de todas as zonas da Sala, num passo do Ctrl+Z. */
+  apagarPedaco: (salaId: string, casas: readonly Casa[]) => void
   /**
    * O PINCEL DE ZONA NA RUA (B5): o traço inteiro é um passo do Ctrl+Z. As casas entram na rua da zona (que nasce, se não
    * existe) e saem das outras, com as bancas da feira nelas. `cercada`: o traço começou dentro de um lugar fechado por paredes.
@@ -49,6 +55,8 @@ export interface AcoesDaGente extends AcoesDaMoradia {
   pintarRua: (zonaId: string, pincelada: PinceladaDaRua, cercada: boolean) => void
   /** A borracha do pincel de zona: as casas saem da rua de qualquer zona, com as bancas da feira nelas, e as salas tocadas ficam sem gente, num passo só. */
   apagarDaZona: (pincelada: PinceladaDaRua, salaIds: readonly string[]) => void
+  /** "Arrumar de novo": a feira ou a festa desta cena arrumada outra vez, num passo do Ctrl+Z. Quem sabe a conta é `stores/bancasDaFeira.ts`. */
+  arrumarOEvento: (arruma: (map: MapData) => MapData) => void
   /** "Só esta área": a área solta da zona (um passo do Ctrl+Z). */
   soltarDaZona: (areaId: string) => void
 }
@@ -75,23 +83,29 @@ export function criarFatiaDaGente(ctx: ContextoDaStore) {
       ctx.passoSeMudou((map) => comFichaDoMorador(map, e))
       return ctx.get().map !== antes
     },
+    arrumarOEvento: (arruma: (map: MapData) => MapData) => {
+      ctx.passoSeMudou(arruma)
+    },
     pintarZonaNasSalas: (salaIds: readonly string[], zonaId: string) => {
       let novas: string[] = []
       ctx.passoSeMudou((map) => {
-        const feito = comZonaNasSalas(map, salaIds, zonaId)
+        const feito = comZonaNasSalas(semPedacos(map, salaIds, zonaId), salaIds, zonaId)
         novas = feito.novas
         return feito.map
       })
       return novas
     },
+    pintarPedaco: (salaId: string, zonaId: string, casas: readonly Casa[]) => {
+      ctx.passoSeMudou((map) => comPedacoPintado(map, zonaId, salaId, casas))
+    },
+    apagarPedaco: (salaId: string, casas: readonly Casa[]) => {
+      ctx.passoSeMudou((map) => semPedaco(map, salaId, casas))
+    },
     pintarRua: (zonaId: string, pincelada: PinceladaDaRua, cercada: boolean) => {
       ctx.passoSeMudou((map) => comBancasSoNaRua(map, comRuaPintada(map, zonaId, pincelada, cercada)))
     },
     apagarDaZona: (pincelada: PinceladaDaRua, salaIds: readonly string[]) => {
-      ctx.passoSeMudou((map) => salaIds.reduce((m, salaId) => {
-        const area = areaDaSala(m, salaId)
-        return area === null ? m : semArea(m, area.id)
-      }, comBancasSoNaRua(map, semCasasDaRua(map, pincelada))))
+      ctx.passoSeMudou((map) => (map.gente ?? []).filter((a) => salaIds.includes(a.sala)).reduce((m, a) => semArea(m, a.id), comBancasSoNaRua(map, semCasasDaRua(map, pincelada))))
     },
     soltarDaZona: (areaId: string) => {
       ctx.passoSeMudou((map) => semZonaNaArea(map, areaId))
