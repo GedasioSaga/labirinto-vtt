@@ -9,7 +9,7 @@ export function criarRobo({ quem, perfil = 'calmo', semente = 1 }) {
   const r = sorteio(semente)
   const passo = { disse: false, ofertas: 0 }
   const tremida = (v) => v * (1 + entre(r, -0.03, 0.03))
-  /** Quanto tempo a pessoa leva: reage, lê a frase dele (umas quatro palavras por segundo) e mexe a mão. */
+  /** Quanto tempo a pessoa leva: reage, lê o bilhete (umas quatro palavras por segundo) e mexe a mão. */
   const demora = (mao) => Math.round(ATRASO + entre(r, 80, 420) + entre(r, 900, 1900) + mao)
 
   function daPechincha(v) {
@@ -55,16 +55,16 @@ export function criarRobo({ quem, perfil = 'calmo', semente = 1 }) {
     }
     if (v.bandeja.leva.length === 0 && v.bandeja.entrega.length === 0) {
       passo.disse = false; passo.ofertas = 0; passo.oferta = undefined; passo.blefou = false
-      const cabe = v.prateleira.filter((m) => !m.acabou && !m.barrado && !m.conversado && m.minha === 0 && m.preco > 4 && m.preco <= v.eu.bolsa)
+      const cabe = v.vitrine.filter((m) => !m.acabou && !m.barrado && !m.conversado && m.minha === 0 && m.preco > 4 && m.preco <= v.eu.bolsa)
       if (cabe.length === 0) return null
       const alvo = escolher(r, cabe)
       if (!passo.olhou) { passo.olhou = true; return { t: 'olhar', m: alvo.id, perto: true, mao: 900 } }
       passo.olhou = false
-      const visto = v.prateleira.find((m) => m.vista && m.minha === 0 && cabe.includes(m)) ?? alvo
+      const visto = v.vitrine.find((m) => m.vista && m.minha === 0 && cabe.includes(m)) ?? alvo
       return { t: 'porNaBandeja', m: visto.id, mao: 500 }
     }
     if (v.fila && !v.fila.minhaVez) return null
-    if (v.tem.pechincha && v.acordo === null && v.bandeja.leva.some((l) => !v.prateleira.find((m) => m.id === l.m).conversado)) return { t: 'abrirPechincha', mao: 200 }
+    if (v.tem.pechincha && v.acordo === null && v.bandeja.leva.some((l) => !v.vitrine.find((m) => m.id === l.m).conversado)) return { t: 'abrirPechincha', mao: 200 }
     return v.conta.saldo <= v.eu.bolsa ? { t: 'fechar', mao: 300 } : { t: 'tirarDaBandeja', m: v.bandeja.leva[0].m, mao: 300 }
   }
 
