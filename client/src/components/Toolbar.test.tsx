@@ -106,7 +106,7 @@ const gruposDoMenu = (nome: string) =>
 const radiosDe = (nome: string, grupo: string) =>
   Array.from(menu(nome)?.querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${grupo}"] [role="radio"]`) ?? [])
 /** As partes do menu do Objeto, as mesmas da ficha da ferramenta (10/11/2026). */
-const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Tapetes, luz e enfeites', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Lanchonete e café', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Rádio e transmissão', 'Hospital e necrotério', 'Perícia e laboratório', 'Aparelhos e eletrônicos', 'Obra e canteiro', 'Ferraria e oficina', 'Mina', 'Caverna e gruta', 'Fábrica e usina', 'Máquinas a vapor', 'Canos e engrenagens', 'Céu e dirigíveis', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
+const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Tapetes, luz e enfeites', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Lanchonete e café', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Diversão e passeio', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Rádio e transmissão', 'Hospital e necrotério', 'Perícia e laboratório', 'Aparelhos e eletrônicos', 'Obra e canteiro', 'Ferraria e oficina', 'Mina', 'Caverna e gruta', 'Fábrica e usina', 'Máquinas a vapor', 'Canos e engrenagens', 'Céu e dirigíveis', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
 /** Os objetos do menu do Objeto, nas partes, na ordem de leitura. */
 const radiosDoObjeto = () => PARTES_DO_OBJETO.flatMap((parte) => radiosDe('Objeto', parte))
 
@@ -483,7 +483,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // E os 18 da casa de hoje e do hospital (28/12/2026): 585. E os 16 do laboratório e da obra (28/12/2026): 601.
     // E os 24 da sala de rádio (29/12/2026): 625. E os 28 da mina e da caverna (29/12/2026): 653.
     // E os 22 da casa de máquinas (29/12/2026): 675. E os 12 do céu (30/12/2026): 687. E os 10 das bases no céu (30/12/2026): 697.
-    expect(new Set(desenhos).size).toBe(697)
+    // E as 11 dos pontos turísticos (30/12/2026): 708.
+    expect(new Set(desenhos).size).toBe(708)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

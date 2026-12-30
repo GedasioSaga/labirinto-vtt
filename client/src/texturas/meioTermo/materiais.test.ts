@@ -981,6 +981,18 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       cascataDoCeu: ['agua:azul', 'metal:latao'],
       nuvemSolta: ['nuvem:linho'],
       passarosLonge: [],
+      // Os pontos turísticos (30/12/2026).
+      montanhaRussa: ['pano:vinho', 'estrutura:pinho'],
+      barcoQueBalanca: ['pano:azul', 'estrutura:carvalho'],
+      carrinhoDeDoces: ['pano:vinho', 'estrutura:nogueira'],
+      bilheteria: ['pano:vinho', 'estrutura:pinho'],
+      portalDoPasseio: ['pano:vinho', 'estrutura:pinho'],
+      picadeiro: ['pano:vinho', 'estrutura:arenito'],
+      arquibancadaEmArco: ['pano:vinho', 'estrutura:pinho'],
+      jaulaDoCirco: ['pano:vinho', 'estrutura:nogueira'],
+      fonteDancante: ['pano:cobreVerde', 'estrutura:arenito'],
+      palcoDeTeatro: ['pano:vinho', 'estrutura:carvalho'],
+      poltronasDeTeatro: ['pano:vinho', 'estrutura:nogueira'],
     })
   })
 
