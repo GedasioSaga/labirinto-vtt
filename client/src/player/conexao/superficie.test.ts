@@ -120,6 +120,7 @@ describe('superfície do playerConnection', () => {
           "trem_portas": "A porta do metrô está fechada deste lado",
           "veiculo_cheio": "Veículo cheio",
           "veiculo_longe": "Chegue mais perto do veículo",
+          "veiculo_no_ar": "Ele está no ar: espere baixar, ou pule",
           "veiculo_sem_saida": "Não dá para sair aqui agora: não há terra firme por perto",
         },
         "WAIT_ENDED_NOTICE_TTL_MS": 60000,
