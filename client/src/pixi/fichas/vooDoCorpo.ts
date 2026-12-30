@@ -53,7 +53,7 @@ const suave = (parte: number): number => parte * parte * (3 - 2 * parte)
 const SOMBRA_POR_CASA = 0.42
 const COPIAS: readonly (readonly [number, number])[] = [[1, 0], [-1, 0], [0, 1], [0, -1]]
 /** O escuro de cada cópia no baixo e no alto, e o quanto elas se afastam, em casas. */
-const ESCURO = { perto: 0.13, longe: 0.075 }
+const ESCURO = { perto: 0.13, longe: 0.095 }
 const BORDA = { perto: 0.05, longe: 0.22 }
 /** Daqui para cima a sombra já está o mais rala que fica. */
 const ALTURA_DA_MAIS_RALA = 8

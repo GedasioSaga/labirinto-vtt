@@ -325,7 +325,8 @@ export function porVela(o: Obra, cantos: readonly (readonly [number, number, num
       s[3] -= 0.12 * dentro(Math.abs(naRepeticao(ao, 34) - 17) - 0.5, 0.9)
     }, panoUsado(estado, n)),
   })
-  porEmblema(o, emblema, brasao[0], brasao[1], brasao[2], brasao[3], z + 0.6, tinta, n + 2, camada, 0.86)
+  // Uma camada acima da vela: na 3/4 quem está na mesma sai pela altura na tela, e o pano cobria o emblema.
+  porEmblema(o, emblema, brasao[0], brasao[1], brasao[2], brasao[3], z + 0.6, tinta, n + 2, camada + 1, 0.86)
   o.bloco(cadeia([[ax, ay], [bx, by]], 2.6), z + 0.6, z + 3, verga, n + 3, { camada, bisel: 1, contorno: 0.48 })
 }
 
