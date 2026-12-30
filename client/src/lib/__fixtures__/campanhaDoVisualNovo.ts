@@ -18,7 +18,7 @@ import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../.
 import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
-import type { AlturasDoPiso, ManchaDeCelulas } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, ManchaDeCelulas, MontanhaDoRelevo } from '../../types/mapa/relevo'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import { linhaDaAgua } from '../../regras/relevo/noMapa'
@@ -246,19 +246,20 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
   cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
 /** Em cima, um vulcão em erupção, com tudo o que o mestre pode mudar nela. */
+const VULCAO_DO_ANDAR: MontanhaDoRelevo = {
+  id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', escadas: true, material: 'cinza', semente: 31,
+  vulcao: {
+    cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
+    erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5 },
+  },
+}
 const ALTURAS_DO_ANDAR: AlturasDoPiso = {
   piso: 1,
   grade: CASA,
   proximo: 3,
   formas: [
     { id: '1', tipo: 'pincel', sobe: -2, celulas: manchaDe(2, 2, 3, 3) },
-    {
-      id: '2', tipo: 'montanha', x: 30, y: 20, raio: 7, altura: 6, andares: 3, irregular: 0.45, beira: 'rochosa', material: 'cinza', semente: 31,
-      vulcao: {
-        cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'erupcao', partes: ['agua_do_vulcao'],
-        erupcao: { forca: 80, duracao: 20, intervalo: 60, desde: 1_767_000_000_000, corDaFumaca: '#333333', tempoDaMarca: 12, longe: false, dano: true, quantoDano: 5 },
-      },
-    },
+    VULCAO_DO_ANDAR,
   ],
   cara: CARA_PADRAO,
 }
@@ -638,7 +639,7 @@ export function cenaTorta(): Record<string, unknown> {
         patamares: [{ h: 1 }],
       },
       { ...ALTURAS_DO_ANDAR, piso: 0 },
-      { ...ALTURAS_DO_ANDAR, piso: 2, formas: [{ ...ALTURAS_DO_ANDAR.formas[1], vulcao: { cratera: 'enorme', atividade: 'brava', partes: 'todas', erupcao: { forca: 'muita', dano: 'sim', corDaFumaca: 'preta' } } }] },
+      { ...ALTURAS_DO_ANDAR, piso: 2, formas: [{ ...VULCAO_DO_ANDAR, vulcao: { cratera: 'enorme', atividade: 'brava', partes: 'todas', erupcao: { forca: 'muita', dano: 'sim', corDaFumaca: 'preta' } } }] },
     ],
     cavernas: [
       7,
@@ -701,6 +702,10 @@ export function cenaTortaAberta(): Partial<MapData> {
       grade: CASA, proximo: 3,
       formas: [{ id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 20, andares: 2, irregular: 0.35, beira: 'rochosa', escadas: true, semente: 1 }],
       cara: { ...CARA_PADRAO, sombra: 1, nevoa: 0, neveAcimaDe: 20 },
+    }, {
+      // O vulcão torto volta aos valores de fábrica e só fumega: valor quebrado nunca começa uma erupção.
+      ...ALTURAS_DO_ANDAR, piso: 2,
+      formas: [{ ...VULCAO_DO_ANDAR, vulcao: { cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6, atividade: 'fumegando', partes: [] } }],
     }],
     estacoes: [{ id: ESTACAO_DA_VILA.id, nome: '', trilho: ESTACAO_DA_VILA.trilho, pos: 0, lado: 1, esperaS: 120, plataforma: 80 }],
     tokens: [nara, { ...guarda, movimento: { altura: 20 }, areas: [{ ...olho, forma: { tipo: 'leque', casas: 10 } }] }],
