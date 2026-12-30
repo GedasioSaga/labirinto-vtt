@@ -19,6 +19,7 @@ import { linhaDaVia } from './hoje/vias.js'
 import { imperioConhecido, marcarCorpos, ondeElaChega } from './imperio/vistaDoImperio.js'
 import { altoDosOlhos, ateOndeNoAlto, marcarOPasso, relevoConhecido } from './altas/vistaDoAlto.js'
 import { MAR, NADA, PAREDE, carrosQueElaVe, chaoDaRua, vistaDeHoje } from './hoje/vistaDeHoje.js'
+import { terrenoDaCena } from './terreno/escolhasDoTerreno.js'
 
 export const ALCANCE_DOS_OLHOS = 24
 const RAIOS = 480
@@ -193,7 +194,11 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   const { vista, casas, ve } = olhar(estado, ficha, alcance)
   const lembra = { casas: new Set(memoria.casas), vistos: new Set(memoria.vistos), pisado: new Set(memoria.pisado) }
   for (let y = Math.floor(ficha.y - alcance); y <= ficha.y + alcance; y += 1) for (let x = Math.floor(ficha.x - alcance); x <= ficha.x + alcance; x += 1) if (ve(x + 0.5, y + 0.5, 0)) lembra.pisado.add(y * estado.largura + x)
-  if (estado.tema) return vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve })
+  if (estado.tema) {
+    const r = vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve })
+    if (estado.terreno) r.pacote.terreno = terrenoDaCena(estado)
+    return r
+  }
   const tocados = new Set()
   for (const i of casas) if (i < chao.casas.length) lembra.casas.add(chaveDaCasa(chao.casas[i]))
   else tocados.add(i - chao.casas.length)
@@ -237,6 +242,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   if (chao.daCapital) Object.assign(pacote, imperioConhecido(estado, chao.daCapital, tocados, lembra.vistos, ve))
   const estilo = estiloDe(estado)
   if (estilo) pacote.estilo = tintasDoEstilo(estilo)
+  if (estado.terreno) pacote.terreno = terrenoDaCena(estado)
   if (estado.hora) Object.assign(pacote, { hora: estado.hora, luz: estado.luz })
   // Quanto venta só se nota num moinho: antes de ver um, o pacote não fala nele.
   if (pacote.enfeites.some((e) => e.tipo === 'moinho')) pacote.vento = ventoDoEstado(estado)

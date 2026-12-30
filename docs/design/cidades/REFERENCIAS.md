@@ -157,4 +157,35 @@ O que saiu delas:
 
 São três impérios inventados. As formas vêm dessas plantas e fotos; nenhum palácio, templo ou muro é cópia de um que existiu.
 
+## O deserto e a areia de ferro
+
+| Foto | Autor | Licença |
+| --- | --- | --- |
+| [Dunas da Arábia vistas do alto](https://commons.wikimedia.org/wiki/File:Aerial_View_of_Saudi_Arabia_Sand_Dunes_by_Ray_Stevens_5436070337.jpg) | Ray Stevens | Domínio público |
+| [Mar de dunas do Rub al-Khali, do espaço](https://commons.wikimedia.org/wiki/File:Rub'_al_Khali_%28Arabian_Empty_Quarter%29_sand_dunes_imaged_by_Terra_%28EOS_AM-1%29.jpg) | NASA/GSFC/METI/ERSDAC/JAROS e U.S./Japan ASTER Science Team | Domínio público |
+| [Crista de duna no Marrocos](https://commons.wikimedia.org/wiki/File:Morocco_Africa_Flickr_Rosino_December_2005_84514010.jpg) | Rosino | CC BY-SA 2.0 |
+| [Lençóis Maranhenses](https://commons.wikimedia.org/wiki/File:Len%C3%A7%C3%B3is_Maranhenses_2018.jpg) | Julius Dadalti | CC BY-SA 4.0 |
+| [Ondas de vento na areia, Sossusvlei](https://commons.wikimedia.org/wiki/File:Sossusvlei_Dune_Rippled_cropped.jpg) | Daniel Kraft | CC BY-SA 3.0 |
+| [Duna estrela de manhã](https://commons.wikimedia.org/wiki/File:Morning_LIght_on_Star_Dune_%2834764638713%29.jpg) | Great Sand Dunes National Park and Preserve | Domínio público |
+| [Limalha de ferro entre ímãs que se repelem](https://commons.wikimedia.org/wiki/File:Bar-magnets-repelling-iron-filings-max.jpg) | MikeRun e Vera Wurmsdobler | CC BY-SA 4.0 |
+| [Limalha de ferro entre ímãs que se atraem](https://commons.wikimedia.org/wiki/File:Bar-magnets-attracting-iron-filings_max.jpg) | MikeRun e Vera Wurmsdobler | CC BY-SA 4.0 |
+| [Limalha de ferro em volta de um ímã](https://commons.wikimedia.org/wiki/File:Bar-magnet-iron-filings_max.jpg) | MikeRun e Vera Wurmsdobler | CC BY-SA 4.0 |
+| [Limalha em pé num ímã ferradura](https://commons.wikimedia.org/wiki/File:A-1_horseshoe-magnet-red-silver-iron-filings-AHD.jpg) | Oguraclutch | CC BY-SA 3.0 |
+| [Limalha num ímã ferradura, de cima](https://commons.wikimedia.org/wiki/File:Horseshoe_Magnetic_Filings_%28Flipped_180%29.jpg) | Noguarde | CC BY-SA 4.0 |
+| [Dunas escuras com a beira cor de ferrugem, em Marte (PIA12112)](https://images.nasa.gov/details/PIA12112) | NASA/JPL/University of Arizona | Domínio público |
+| [Mar de dunas Olympia Undae, em Marte (PIA22294)](https://images.nasa.gov/details/PIA22294) | NASA/JPL-Caltech/ASU | Domínio público |
+
+O que saiu delas:
+
+- **Duna é uma linha:** o que se lê de cima é a crista, fina e torta, com um lado claro e liso e o outro na sombra. Sem a crista, vira mancha.
+- **Dunas se juntam e se dividem:** as cristas correm quase paralelas, atravessadas ao vento, e de repente uma encontra a outra em Y.
+- **Entre duas dunas há um chão liso:** é nele que ficam a água, a trilha e a cidade. O mar de dunas começa longe da casa.
+- **As ondas de vento são miúdas e seguem o vento, não a duna:** somem na sombra e aparecem no lado do sol.
+- **Areia escura não é preta por igual:** nas dunas de Marte o azulado fica na face, e a cor de ferrugem se junta na beira de baixo. Os veios da areia de ferro vêm daí.
+- **Limalha desenha o campo:** agulhas curtas, em fila, saindo de um polo e entrando no outro, densas perto da pedra e ralas no meio do arco. Os espinhos em volta da pedra magnética seguem essa conta.
+- **No polo a limalha fica de pé:** vira ouriço. O tufo grande fica sempre encostado na ponta da pedra.
+
+Areia vulcânica e ferrofluido entraram só como ideia: não achei foto livre deles que desse para abrir e conferir. A areia de
+ferro é um lugar inventado, e nenhum traço foi copiado de foto.
+
 Os telhados, os pisos, os objetos e as plantas das casas são os do próprio programa.

@@ -42,7 +42,7 @@ export interface JanelaNoMapa {
   readonly rotacao: number
 }
 
-type PropComImagem = Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaForma'>
+type PropComImagem = Pick<Prop, 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao'>
 
 /**
  * As janelas da imagem no mapa: a mesma conta do desenho (`janelasDaImagem`, com a pegada em casas), postas na
@@ -61,7 +61,7 @@ function janelasNoMapa(prop: PropComImagem, grade: number | undefined, subidas: 
 
 function janelasDoObjeto(prop: PropComImagem, grade: number | undefined): ReturnType<typeof janelasDaImagem> {
   const comGrade = grade !== undefined && Number.isFinite(grade) && grade > 0
-  return janelasDaImagem(prop.mobilia, prop.mobiliaForma, comGrade ? [prop.width / grade, prop.height / grade] : undefined)
+  return janelasDaImagem(prop.mobilia, prop.mobiliaForma, comGrade ? [prop.width / grade, prop.height / grade] : undefined, prop.mobiliaVersao)
 }
 
 /** Uma janela no palco: o sprite e, na janela redonda, o disco que o recorta. */

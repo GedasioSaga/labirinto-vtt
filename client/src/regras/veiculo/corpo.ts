@@ -150,6 +150,26 @@ export function meiaCaixaDoCorpo(token: FichaComCorpo, grid: number): { x: numbe
   return { x: Math.max(...cantos.map((p) => Math.abs(p.x - token.x))), y: Math.max(...cantos.map((p) => Math.abs(p.y - token.y))) }
 }
 
+/**
+ * Quanto o corpo sobe na tela logo acima do meio dele: o ponto mais alto da borda numa faixa de `faixa` casas para cada lado do meio. É onde o
+ * nome, a barra e o número da altura encostam; com o casco girado, a caixa inteira os deixaria longe do desenho.
+ */
+export function altoDoCorpoNoMeio(token: FichaComCorpo, grid: number, faixa = 1): number {
+  const cantos = cantosDoCorpo(token, grid).map((p) => ({ x: p.x - token.x, y: p.y - token.y }))
+  const lado = faixa * grid
+  const alturas = cantos.flatMap((a, i) => {
+    const b = cantos[(i + 1) % cantos.length] ?? a
+    const naBorda = [a, b].filter((p) => Math.abs(p.x) <= lado).map((p) => -p.y)
+    // A borda reta cruza as duas beiras da faixa: ali ela pode estar mais alta que nos cantos de dentro.
+    const nasBeiras = [-lado, lado].flatMap((x) => {
+      const t = b.x === a.x ? Number.NaN : (x - a.x) / (b.x - a.x)
+      return t >= 0 && t <= 1 ? [-(a.y + (b.y - a.y) * t)] : []
+    })
+    return [...naBorda, ...nasBeiras]
+  })
+  return alturas.length === 0 ? meiaCaixaDoCorpo(token, grid).y : Math.max(...alturas)
+}
+
 /** Os arranjos de bancos, do mais folgado ao mais apertado: fileiras de través e o espaço entre os bancos, em casas. */
 const ARRANJOS = [
   { fileiras: 1, passo: 1 },

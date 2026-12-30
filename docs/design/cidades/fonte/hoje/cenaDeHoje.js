@@ -2,9 +2,12 @@
  * A CENA das cidades de hoje: o que o pintor recebe. A do mestre leva os lotes na tupla (o pintor abre as partes); a da
  * jogadora leva só as partes que ela viu, na mesma forma. Também diz quais caixas mudaram de uma cena para outra.
  */
-import { caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, sorte, varrerContorno } from '../contas.js'
+import { ateOHorizonte } from '../terreno/cidadeDaCena.js'
+import { FORA, RESERVADO, caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from '../contas.js'
+import { terrenoDaCena } from '../terreno/escolhasDoTerreno.js'
+import { vidaDoTerreno } from '../terreno/vidaDoTerreno.js'
 import { portoesDoEscudo } from './gestosDeHoje.js'
-import { ESPECIES, PRIMEIRA_ESPECIE, usoDoBairro } from './lotes.js'
+import { ESPECIES, PRIMEIRA_ESPECIE, cantosDoLote, usoDoBairro } from './lotes.js'
 import { parquesDe } from './parque.js'
 import { ALTURA_DO_NIVEL, CLASSES, alturaDaVia, andarNaLinha, linhaDaVia, longeDaVia, niveisDaVia, pintadoNaRua } from './vias.js'
 
@@ -159,6 +162,39 @@ const murosDoEscudo = guardar((muralhas, ruas, estado) => muralhas.flatMap((m) =
   })
 }))
 
+/** O que há no deserto em volta da cidade e nos parques, onde não chega casa, rua, rio, caminho ou escudo. */
+const vidaDeFora = guardar((terreno, ruas, aguas, muralhas, elevadas, bairros, trilhas, lagos, estado) => {
+  const M = novaMalha([0, 0, estado.largura, estado.altura])
+  const reservado = (q) => { M.m[q] = RESERVADO }
+  for (const b of bairros) if (b.nivel || !usoDoBairro(estado, b).semCasa) varrerContorno(M, b.contorno, reservado)
+  for (const c of estado.casas) varrerContorno(M, cantosDoLote(c), reservado)
+  for (const [ax, ay, bx, by, r] of trilhas) varrerLinha(M, [[ax, ay], [bx, by]], r + 0.5, reservado)
+  for (const l of lagos) {
+    varrerContorno(M, l.p, reservado)
+    varrerLinha(M, [...l.p, l.p[0]], 1.4, reservado)
+  }
+  for (const r of ruas) varrerLinha(M, linhaDaVia(r), r.largura / 2 + 1.2, reservado)
+  for (const v of [...aguas, ...elevadas]) varrerLinha(M, linhaDaVia(v), v.largura / 2 + 2.4, reservado)
+  for (const m of muralhas) {
+    varrerContorno(M, m.p, reservado)
+    varrerLinha(M, [...m.p, m.p[0]], 2.4, reservado)
+  }
+  const enfeites = []
+  const rios = aguas.map((v) => ({ linha: ateOHorizonte(linhaDaVia(v), estado), r: v.largura / 2 + 1.6 }))
+  const noRio = (x, y) => Math.max(...rios.map(({ linha, r }) => r - pontoMaisPerto(linha, x, y).d))
+  vidaDoTerreno(estado, {
+    enfeites,
+    por: (peca, x, y, giro, tam) => enfeites.push({ tipo: 'objeto', peca, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) }),
+    livre: (x, y) => x > 0 && y > 0 && x < estado.largura && y < estado.altura && naMalha(M, x, y) === FORA,
+    reservar: (x, y, r) => varrerContorno(M, Array.from({ length: 10 }, (_, k) => [x + Math.cos((k / 10) * Math.PI * 2) * r, y + Math.sin((k / 10) * Math.PI * 2) * r]), reservado),
+    jardins: bairros.filter((b) => !b.nivel && usoDoBairro(estado, b).semCasa).map((b) => caixaDosPontos(b.contorno)),
+    estradas: ruas.filter((r) => r.classe !== 'rotatoria').map(linhaDaVia), meiaEstrada: Math.max(0, ...ruas.map((r) => r.largura)) / 2,
+    seco: (x, y) => !rios.length || noRio(x, y) < -1,
+    agua: rios.length ? noRio : null,
+  })
+  return enfeites
+})
+
 export function cenaDeHoje(estado) {
   const bairros = new Map(estado.bairros.map((b) => [b.id, [b.nivel ? ALTURA_DO_NIVEL[b.nivel] : 0, b.escolhas.idade]]))
   const { trilhas, lagos, postes } = parquesDe(estado)
@@ -180,6 +216,7 @@ export function cenaDeHoje(estado) {
     muros: murosDoEscudo(estado.muralhas, [estado.ruas], estado),
     partes: avulsas(estado.elevadas, [estado.ruas, estado.muralhas, estado.bairros], estado),
     lotes: estado.casas.map((c) => [c, ...bairros.get(c[7])]),
+    ...(estado.terreno ? { terreno: terrenoDaCena(estado), enfeites: vidaDeFora(estado.terreno, [estado.ruas, estado.aguas, estado.muralhas, estado.elevadas, estado.bairros, trilhas, lagos], estado) } : null),
   }
 }
 
@@ -225,6 +262,7 @@ const PINTAM = [
   ['trechos', ([a, b, c, d, , , , largura]) => [comSombra(caixaDosPontos([[a, b], [c, d]], largura / 2 + 1))]],
   ['lajes', (l) => [comSombra(caixaDosPontos(l.p, 1))]],
   ['muros', ([a, b, c, d]) => [caixaDosPontos([[a, b], [c, d]], 3)]],
+  ['enfeites', (e) => [caixaDosPontos(e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), (e.raio || 4) + 0.5)]],
   ['partes', (P) => [comSombra(caixaDasPartes(P))]],
 ]
 

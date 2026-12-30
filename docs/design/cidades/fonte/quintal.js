@@ -3,7 +3,7 @@
  * cada coisa nasce do lugar dela (a casa, o ponto da grade), nunca de uma fila, para um gesto num canto não
  * trocar o quintal do outro. Nada daqui se grava nem segura passo: é só o que se vê.
  */
-import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
+import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, entre, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
 import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoDoMar } from './agua.js'
 import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, raioDoMarco, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
 import { viradaPara } from './porto.js'
@@ -13,6 +13,7 @@ import { arvoreDoSul, vidaBranca } from './branca/vidaBranca.js'
 import { terrasDoEstado } from './ilhas/terras.js'
 import { marcarOImperio } from './imperio/obstaculos.js'
 import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio.js'
+import { plantaDoTerreno, vidaDoTerreno } from './terreno/vidaDoTerreno.js'
 
 const VOLTA = Math.PI * 2
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
@@ -20,6 +21,8 @@ const COPAS_GRANDES = ['copa4', 'copa5', 'copa6']
 const MOITAS = ['moita0', 'moita0', 'moita1', 'moita2']
 /** A maior chance de uma árvore nascer num ponto da grade: a de dentro do bairro. */
 const MAIOR_VONTADE = 0.62
+/** Na areia a árvore da cidade é rala. */
+const VONTADE_NA_AREIA = 0.3
 /** O meio de um controle que vai de nenhum a muito: é o de fábrica, e não muda nada. */
 const MEIO = 0.5
 /** Diâmetro pintado de cada peça que muda de tamanho, em quadrados. */
@@ -57,7 +60,12 @@ export function quintais(estado) {
   for (const c of casasDoChao(estado)) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
   if (estado.monumentos) marcarOImperio(estado, M)
   const enfeites = []
-  const por = (nome, x, y, giro = 0, tam = 1) => enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
+  const { terreno } = estado
+  const por = (nome, x, y, giro = 0, tam = 1, daRua = false) => {
+    const outra = terreno && plantaDoTerreno(estado, nome, x, y, tam, daRua)
+    if (outra) [nome, tam] = outra
+    enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
+  }
   const livre = (x, y) => {
     const v = naMalha(M, x, y)
     return v === LIVRE || v === FORA
@@ -108,13 +116,27 @@ export function quintais(estado) {
   // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
   if (estilo) vidaBranca(estado, estilo, { M, enfeites, por, cabeRetangulo, livre, reservar })
   else for (const c of estado.casas) fundosDaCasa(c)
+  if (terreno) aoTerreno()
   if (estado.relevo) vidaDoAlto(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, reservar, reservarCirculo })
   else {
-    if (estado.monumentos) vidaDoImperio(estado, por)
-    lavouras()
+    if (estado.monumentos) vidaDoImperio(estado, (nome, x, y, giro, tam) => por(nome, x, y, giro, tam, true))
+    if (!terreno) lavouras()
     arvores()
   }
   return enfeites
+
+  /** Deserto ou areia de ferro: o campo é do terreno. O chão entre o muro e os bairros continua sendo da cidade. */
+  function aoTerreno() {
+    for (const m of estado.muralhas) if (m.fechada) varrerContorno(M, m.p, (q) => { if (M.m[q] === FORA) M.m[q] = LIVRE })
+    // Os marcos de pedra da capital ficam rentes à estrada, do lado de fora dela.
+    if (estado.monumentos) for (const r of estado.ruas) if (r.largura > 5 && !r.beco) varrerLinha(M, linhaDaRua(r), r.largura / 2 + 1.6, (q) => { if (M.m[q] === FORA) M.m[q] = RESERVADO })
+    vidaDoTerreno(estado, {
+      por, enfeites, livre: (x, y) => naMalha(M, x, y) === FORA, reservar: reservarCirculo,
+      seco: (x, y) => naMalha(M, entre(x, 0.3, estado.largura - 0.3), entre(y, 0.3, estado.altura - 0.3)) !== AGUA,
+      estradas: estado.ruas.filter((r) => !r.beco && r.praca === undefined && !r.feitio).map(linhaDaRua), meiaEstrada: Math.max(0, ...estado.ruas.map((r) => r.largura)) / 2,
+      agua: campo && estado.agua.base === 'terra' ? (x, y) => aguaEm(campo, x, y) : null,
+    })
+  }
 
   /** Os marcos, e a vida da praia e do pé da falésia; o resto do quintal não chega perto da água. */
   function aBeira() {
@@ -371,8 +393,8 @@ export function quintais(estado) {
         const x = (i + 0.5 + (sorte(92, i, j) - 0.5) * 0.9) * passo
         const y = (j + 0.5 + (sorte(93, i, j) - 0.5) * 0.9) * passo
         const onde = naMalha(M, x, y)
-        if (onde !== LIVRE && onde !== FORA) continue
-        let vontade = MAIOR_VONTADE
+        if (onde !== LIVRE && (terreno || onde !== FORA)) continue
+        let vontade = terreno ? VONTADE_NA_AREIA : MAIOR_VONTADE
         if (onde === FORA) {
           let doMuro = Infinity
           for (const linha of muros) doMuro = Math.min(doMuro, pontoMaisPerto(linha, x, y).d)

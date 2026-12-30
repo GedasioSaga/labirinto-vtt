@@ -29,6 +29,7 @@ import { alquimiaDoGrupo, guardarAlquimiaDoGrupo } from '../stores/alquimiaDoGru
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { mapOfScene } from '../stores/aventura/seletores'
 import { avisarCorpoNaParede } from '../stores/avisoDoCorpoNaParede'
+import { avisarOQueHaEmbaixo } from '../stores/avisoDoPouso'
 import { avisarQueda } from '../stores/avisoDaQueda'
 import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { andarDoJogadorNaBatalha } from '../stores/batalha/passoDoJogador'
@@ -148,7 +149,13 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       hostPlayerChanges.applyVehicle(change)
       // O VOLANTE: a jogadora pegou o veículo que patrulhava sozinho. Quem o leva agora é ela.
       if (change.op === 'leme' && change.tokenId !== null) usePatrulhaAndandoStore.getState().desligar(change.vehicleId)
-      if (change.op === 'leave' && change.cair !== undefined) avisarQueda(change.cair)
+      if (change.op !== 'altura' && change.op !== 'leave' && change.op !== 'guindaste') return
+      const cena = change.sceneId === undefined ? useMapStore.getState().map : mapOfScene(useAdventureStore.getState(), useMapStore.getState().map, change.sceneId)
+      if (change.op === 'leave' && change.cair !== undefined) avisarQueda(cena, { tokenId: change.tokenId, ...change.cair })
+      if (change.embaixo !== undefined) {
+        const fez = change.op === 'altura' ? 'pousou' : change.op === 'leave' ? 'desceu' : change.propId === null ? 'soltou a carga' : 'ergueu um objeto'
+        avisarOQueHaEmbaixo(cena, change.op === 'leave' ? change.tokenId : change.vehicleId, fez, change.embaixo)
+      }
     },
     // CARAVANA: os seguidores andam sem desfazer (`applyCaravanMoves`, em `doApp/pedidosDoJogador.ts`).
     applyCaravanMoves,

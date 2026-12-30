@@ -5,6 +5,7 @@
  * o motivo.
  */
 import { ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
+import { temCanhoesDeBordo } from '../../lib/mobilia/dirigivel'
 import { removeToken } from '../../lib/mapFactory'
 import { comPiso } from '../../lib/pisos'
 import { comSoNaAgua, setVehicleSeats, vehicleOf } from '../../lib/vehicle'
@@ -41,7 +42,8 @@ export const podeTerVolante = (prop: Pick<Prop, 'mobilia'>): boolean => pecaQueA
 export function porQueNaoVira(map: MapData, propId: string): string | null {
   const prop = map.props.find((p) => p.id === propId)
   if (prop === undefined || !podeTerVolante(prop)) return 'Este objeto não vira veículo.'
-  const faz = SO_O_OBJETO_FAZ.find(([campo]) => prop[campo] !== undefined)
+  // O ajuste dos canhões de bordo é da ficha: o dirigível de guerra o leva junto.
+  const faz = SO_O_OBJETO_FAZ.find(([campo]) => prop[campo] !== undefined && !(campo === 'canhao' && temCanhoesDeBordo(prop.mobilia)))
   if (faz !== undefined) return `Não dá para virar veículo: ${faz[1]}. Tire isso dele antes.`
   if (prop.linkedMapPath !== null) return 'Não dá para virar veículo: ele leva a outro mapa. Tire isso dele antes.'
   if (prop.emCima === true) return 'Não dá para virar veículo: ele está em cima de outro objeto. Ponha-o no chão antes.'
@@ -94,6 +96,7 @@ export function porQueNaoVolta(map: MapData, tokenId: string): string | null {
   if (token === undefined || !temCorpo(token)) return 'Esta ficha não nasceu de um objeto.'
   if (vehicleOf(token)?.entrada !== undefined) return 'Este veículo tem um mapa de dentro. Tire o mapa de dentro antes de virar objeto.'
   if (estaNoAr(token)) return 'Este veículo está no ar. Pouse antes de virar objeto.'
+  if (token.corpo.carga !== undefined) return 'Há um objeto no gancho deste veículo. Solte a carga antes.'
   const guarda = oQueSoAFichaTem(map, token)
   if (guarda.length > 0) return `Esta ficha tem ${emLista.format(guarda)}, e o objeto não guarda isso. Tire antes de virar objeto.`
   return null

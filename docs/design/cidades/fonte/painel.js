@@ -11,6 +11,7 @@ import { criarBlocos } from './escolhas/painelDasEscolhas.js'
 import { criarCartaoDaIlha } from './ilhas/painelDasIlhas.js'
 import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
 import { imperioDe } from './imperio/estilos.js'
+import { criarPainelDoTerreno } from './terreno/painelDoTerreno.js'
 import { roupaDaClasse } from './imperio/gestosDoImperio.js'
 import { DICAS_DO_IMPERIO, criarCartoesDoImperio } from './imperio/painelDoImperio.js'
 import { DA_AGUA, DO_ALTO, DO_IMPERIO, FORA_DO_IMPERIO, podeTerAgua } from './mesa.js'
@@ -88,6 +89,7 @@ export function criarPainel({ mesa, verComo }) {
   const imperio = criarCartoesDoImperio({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, fim })
 
   const blocos = criarBlocos({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, grupo, opcoes, faixa, medida, liga })
+  const terreno = criarPainelDoTerreno({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, ...blocos })
   const estilo = criarPainelDoEstilo({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, faixa, ...blocos })
   const aIlha = criarCartaoDaIlha({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, medida, fim, quantas })
 
@@ -182,12 +184,14 @@ export function criarPainel({ mesa, verComo }) {
       cabeca('A cidade', () => (mesa.estado.casas.length ? `${quantas(mesa.estado.casas.length, uma, muitas)} em ${quantas(mesa.estado.bairros.length, 'bairro', 'bairros')}` : `Nenhuma ${uma} ainda`)),
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
+        ...terreno.emVolta(),
         ...(mesa.estado.tema ? hoje.noite() : mesa.estado.relevo ? alto.daCidade() : []),
         ...blocos.daCidade(),
         ...estilo.asCasas(),
         ...estilo.aHora(),
         el('p', { className: 'gr-nota' }, `Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa ${uma} abrem e fecham ${mesa.estado.tema ? 'um andar dela' : 'o telhado'}.`),
         ...estilo.aPronta(),
+        ...terreno.asProntas(),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.cidadePronta }, 'Outra cidade pronta'),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.comecarVazio }, 'Começar vazio'),
         blocos.semente(),

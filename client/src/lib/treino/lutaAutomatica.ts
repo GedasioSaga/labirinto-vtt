@@ -13,6 +13,7 @@ import { casaParaOInvocado, criarMesaEmMemoria, GRADE_DO_TREINO, mapaDaGrade, po
 import { caminhoDoAndar } from './movimentoDoRobo'
 import { OPCOES_DE_HOJE, type OpcoesDoRobo } from './opcoesDoRobo'
 import { alvoDoCanhao } from './canhaoNaLuta'
+import { comecarCaidos } from './quedaNaLuta'
 import { quedaDoRobo } from './doRobo/queda'
 import { contraDoRobo, decisoesDasFormasDoMestre, jogadaDoRobo, marcaDoRobo, passivasDoRobo, type AndarDoRobo, type JogadaDoRobo, type MapaDaVista, type VistaDoRobo } from './robo'
 import { pegadaDaCasa, type Casa } from '../batalha/area'
@@ -609,6 +610,7 @@ export function comecarLuta<L extends LadoDaLuta = LadoDoTreino>(pedido: PedidoD
   const combatentes = combatentesIniciais(tokens, mesa.personagens(), mesa.sistema(), new Set(tokens.map((token) => token.id)))
   loja.getState().ligar(CENA_DO_TREINO, {}, { combatentes, regras: null, desempate: 'd20' })
   levarOsCompanions(loja, mesa)
+  comecarCaidos(loja, CENA_DO_TREINO, AUTOR_DO_ROBO, tokens, opcoes)
   return lutaSobre(mesa, sorteio, loja, { passos: 0, tetos, golpesDaVez: null }, opcoes)
 }
 

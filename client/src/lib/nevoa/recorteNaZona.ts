@@ -148,6 +148,13 @@ function zoneRuns(outline: readonly RegionPoint[], ring: RegionPoint[]): ZoneRun
   return runs
 }
 
+/** O contorno e a zona: não entra nela, entra e sai, ou está inteiro lá dentro. Aqui o trecho que só continua reto também conta. */
+export function contornoNaZona(outline: readonly RegionPoint[], ring: RegionPoint[]): 'fora' | 'cruza' | 'dentro' {
+  const runs = zoneRuns(outline, ring)
+  if (runs === null) return 'dentro'
+  return runs.length === 0 ? 'fora' : 'cruza'
+}
+
 function distanceToSegment(p: RegionPoint, a: RegionPoint, b: RegionPoint): number {
   const dx = b.x - a.x
   const dy = b.y - a.y
@@ -231,7 +238,7 @@ export function zonesRevealedByOutline(outline: readonly RegionPoint[], probes: 
  * 'subtract' tem a forma dela). A moldura da janela vira aresta artificial,
  * mas fica na margem, fora da zona, e nunca entra na conta.
  */
-function floorOutlinesAroundZone(piece: FloorPiece, zone: ZoneProbe): { rings: RegionPoint[][]; step: number } {
+export function floorOutlinesAroundZone(piece: FloorPiece, zone: ZoneProbe): { rings: RegionPoint[][]; step: number } {
   const step = Math.max(ZONE_FLOOR_STEP, (zone.maxX - zone.minX) / ZONE_FLOOR_MAX_CELLS, (zone.maxY - zone.minY) / ZONE_FLOOR_MAX_CELLS)
   const margin = step * ZONE_FLOOR_MARGIN_STEPS
   const originX = zone.minX - margin
@@ -346,7 +353,7 @@ function outlineWithoutZones(outline: readonly RegionPoint[], zones: readonly Zo
 }
 
 /** Agrupa anéis de marching squares em polígonos com buracos, maior primeiro (a regra de `buildFloorOutline`). */
-function polygonsOfRings(rings: RegionPoint[][]): ClippedPolygon[] {
+export function polygonsOfRings(rings: RegionPoint[][]): ClippedPolygon[] {
   if (rings.length === 0) return []
   const withArea = rings.map((ring) => ({ ring, area: signedArea(ring) }))
   const outerSign = Math.sign(withArea.reduce((a, b) => (Math.abs(b.area) > Math.abs(a.area) ? b : a)).area)
@@ -366,7 +373,7 @@ function polygonsOfRings(rings: RegionPoint[][]): ClippedPolygon[] {
  * têm um anel só, e a regra par-ímpar de `polygonSdf`/`pointInRing` mantém o
  * buraco fora.
  */
-function ringWithHoles(polygon: ClippedPolygon): RegionPoint[] {
+export function ringWithHoles(polygon: ClippedPolygon): RegionPoint[] {
   let ring = polygon.outer
   for (const hole of polygon.holes) {
     let best = { i: 0, j: 0, d: Infinity }
