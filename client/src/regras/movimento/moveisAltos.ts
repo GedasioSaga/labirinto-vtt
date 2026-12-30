@@ -75,6 +75,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
   // As bases no céu (30/12/2026).
   'cupulaDeCobre', 'predioRedondo', 'campanario', 'balaoDeSustentacao',
+  // O vulcão (30/12/2026).
+  'colunaDeBasalto', 'estatuaDePedraNegra',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

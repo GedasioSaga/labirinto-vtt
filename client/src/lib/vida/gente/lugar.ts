@@ -55,6 +55,7 @@ const LUGAR_DO_GRUPO: Readonly<Record<Exclude<IdDoGrupoDeObjeto, 'outros'>, Luga
   oficina: 'oficina',
   mina: 'oficina',
   caverna: 'campo',
+  vulcao: 'campo',
   fabricaEUsina: 'oficina',
   maquinasAVapor: 'oficina',
   canosEEngrenagens: 'oficina',

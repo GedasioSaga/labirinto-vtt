@@ -401,6 +401,7 @@ import { versoesDaMochilaDeCouro } from '../versoes/mochilaDeCouroVersoes'
 import { MONTADORES_DAS_BASES_NO_CEU, VERSOES_DAS_BASES_NO_CEU } from '../basesNoCeu/indice'
 import { MONTADORES_DO_CEU, VERSOES_DO_CEU } from '../dirigiveis/indice'
 import { MONTADORES_DO_VAPOR, VERSOES_DO_VAPOR } from '../vapor/indice'
+import { MONTADORES_DO_VULCAO, VERSOES_DO_VULCAO } from '../vulcao/indice'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -602,6 +603,7 @@ export const MONTADORES_DA_ARTE_NOVA = {
   ...MONTADORES_DO_VAPOR,
   ...MONTADORES_DO_CEU,
   ...MONTADORES_DAS_BASES_NO_CEU,
+  ...MONTADORES_DO_VULCAO,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -804,4 +806,5 @@ export const VERSOES_DA_ARTE_NOVA = {
   ...VERSOES_DO_VAPOR,
   ...VERSOES_DO_CEU,
   ...VERSOES_DAS_BASES_NO_CEU,
+  ...VERSOES_DO_VULCAO,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

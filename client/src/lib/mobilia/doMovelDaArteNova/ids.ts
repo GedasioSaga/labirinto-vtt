@@ -115,6 +115,13 @@ export const IDS_DAS_BASES_NO_CEU = [
 ] as const
 export type IdDaBaseNoCeu = (typeof IDS_DAS_BASES_NO_CEU)[number]
 
+/** Vulcão e lava (30/12/2026): o que o vulcão deixa no chão, e o que se constrói junto dele. */
+export const IDS_DO_VULCAO = [
+  'geiserDeVapor', 'pocaDeLava', 'bombaVulcanica', 'colunaDeBasalto', 'pedraEmCorda', 'altarDeLava', 'forjaDeLava', 'canalDeLava',
+  'estatuaDePedraNegra', 'casaNaCinza',
+] as const
+export type IdDoVulcao = (typeof IDS_DO_VULCAO)[number]
+
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
 /** A peça é das bases no céu? */
@@ -151,6 +158,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DO_VAPOR,
   ...IDS_DO_CEU,
   ...IDS_DAS_BASES_NO_CEU,
+  ...IDS_DO_VULCAO,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

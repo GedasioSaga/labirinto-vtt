@@ -503,6 +503,8 @@ describe('TOOL_VARIANTS', () => {
       // A mina e a gruta (29/12/2026): 4 peças saíram da ferraria para a mina; as outras são da arte nova.
       ['Mina', 18],
       ['Caverna e gruta', 13],
+      // O vulcão (30/12/2026), todas da arte nova.
+      ['Vulcão e lava', 10],
       ['Fábrica e usina', 20],
       // O céu steampunk (29/12/2026): 20 máquinas; e 7 que eram da ferraria e da fábrica com 2 novas.
       ['Máquinas a vapor', 20],
@@ -611,6 +613,7 @@ describe('TOOL_VARIANTS', () => {
       ],
       'Mina': ['carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio'],
       'Caverna e gruta': [],
+      'Vulcão e lava': [],
       'Fábrica e usina': [
       'caldeiraAVapor', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
       'guardaCorpoDeAco', 'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',

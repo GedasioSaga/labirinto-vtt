@@ -1296,6 +1296,17 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   cascataDoCeu: [lugar('agua', 'Água', TECIDOS_DE_TAPETE, 'azul'), lugar('metal', 'Bica', METAIS_DO_VAPOR, 'latao')],
   nuvemSolta: [lugar('nuvem', 'Tom', TECIDOS_DE_TAPETE, 'linho')],
   passarosLonge: [],
+  // O vulcão (30/12/2026): a pedra é a da lava fria, menos na estátua, que é de vidro negro. A cor da lava é a da lava.
+  geiserDeVapor: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica')],
+  pocaDeLava: [lugar('pedra', 'Beira', ROCHAS, 'rochaVulcanica')],
+  bombaVulcanica: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica')],
+  colunaDeBasalto: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica')],
+  pedraEmCorda: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica')],
+  altarDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica')],
+  forjaDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Metal', METAIS_DO_VAPOR, 'ferroNegro')],
+  canalDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Comporta', METAIS_DO_VAPOR, 'ferroNegro')],
+  estatuaDePedraNegra: [lugar('pedra', 'Pedra', PEDRAS, 'obsidiana'), lugar('metal', 'Espada', METAIS_DO_VAPOR, 'ferro')],
+  casaNaCinza: [lugar('telha', 'Telhado', ['barro', 'ardosia', ...MADEIRAS], 'barro'), lugar('madeira', 'Vigas', MADEIRAS, 'nogueira'), lugar('pedra', 'Pedra', ROCHAS, 'granito')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

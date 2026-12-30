@@ -85,6 +85,14 @@ const QUEDA: EfeitosDaVersao = { agua: { nome: 'Água', barra: 'Força da água'
 const PASSA: EfeitosDaVersao = { nuvem: { nome: 'Nuvem' }, giro: { nome: 'Passa', sentidos: ['Para a direita', 'Para a esquerda'] } }
 const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: true } }
 
+/** O vulcão (30/12/2026): a lava acesa, que apaga o desenho e a luz juntos, e a correnteza da crosta no canal. */
+const lava = (nome: string, ...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome, barra: 'Força do calor', pontos, ilumina: true, pintado: true })
+/** Os pontos do clarão caem em cima do fundido de cada desenho, e não numa placa da crosta. */
+const naPoca = (x: number, y: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, y, 44, 4, { achata: 1.3 })) })
+const NO_ALTAR: EfeitosDaVersao = { fornalha: lava('Lava acesa', ponto(-1, 12, 26, 26, { achata: 1.3 })) }
+const naForja = (x: number): EfeitosDaVersao => ({ fornalha: lava('Lava acesa', ponto(x, 6, 34, 24, { achata: 1.2 })) })
+const NO_CANAL: DoEfeito = { nome: 'Correnteza', semSentido: true }
+
 /**
  * Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. O
  * destruído não tem mais nada disso: só a fumaça fraca e o fogo, que nasce apagado, nos lugares em que o desenho dele queimou (`fogo`).
@@ -151,4 +159,14 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
+  // ---------- o vulcão ----------
+  geiserDeVapor: { vapor: VAPOR_SO, enxofre: VAPOR_SO },
+  pocaDeLava: { viva: naPoca(9, -4), crosta: naPoca(-1, 6) },
+  bombaVulcanica: { emBrasa: { fornalha: lava('Brasa', ponto(0, 2, 24, 20)) }, partida: { fornalha: lava('Brasa', ponto(3, 4, 24, 14)) } },
+  colunaDeBasalto: { comBrasa: { fornalha: lava('Brasa na junta', ponto(-1, -6, 34, 24)) } },
+  pedraEmCorda: { comBrasa: { fornalha: lava('Brasa', ponto(52, -13, 34, 6)) } },
+  altarDeLava: { aceso: NO_ALTAR, rachado: NO_ALTAR },
+  forjaDeLava: { acesa: naForja(-1), emBrasa: naForja(-12) },
+  canalDeLava: { correndo: { fornalha: lava('Lava acesa', ponto(-70, 10, 30, 2), ponto(-12, 18, 30, 2), ponto(39, -12, 30, 2)), giro: NO_CANAL }, comComporta: { fornalha: lava('Lava acesa', ponto(-54, -12, 30, 2), ponto(-12, 18, 30, 2)), giro: NO_CANAL } },
+  estatuaDePedraNegra: { olhosAcesos: { fornalha: lava('Olhos acesos', ponto(3.4, 0.4, 10, 62)) } },
 }

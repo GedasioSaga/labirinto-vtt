@@ -172,6 +172,10 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   motorDeAeronave: [15, 20, 21, 19], 'motorDeAeronave/avariado': [6, 20, 6, 0], ancoraDeCeu: [0, 0, 4, 12], sacosDeLastro: [8, 7, 3, 3],
   // As bases no céu (30/12/2026).
   cupulaDeCobre: 4, predioRedondo: [7, 7, 18, 7], campanario: 48, 'campanario/coberta': 67, balaoDeSustentacao: [21, 32, 21, 32], escadaEmCaracol: 31, jardimSuspenso: 18,
+  // O vulcão (30/12/2026).
+  geiserDeVapor: [0, 0, 8, 0], colunaDeBasalto: [38, 17, 21, 17], 'colunaDeBasalto/emDegraus': [15, 4, 14, 23], 'colunaDeBasalto/tombada': [8, 7, 11, 12],
+  altarDeLava: [18, 15, 18, 15], forjaDeLava: [42, 17, 4, 23], estatuaDePedraNegra: [31, 33, 28, 33], 'estatuaDePedraNegra/partida': [0, 9, 0, 7],
+  casaNaCinza: [26, 37, 35, 30], 'casaNaCinza/queimada': [13, 13, 11, 8], 'casaNaCinza/soAsVigas': [9, 15, 9, 4],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 

@@ -37,6 +37,7 @@ import { FICHAS_DA_RUA_MODERNA } from './ruaModerna'
 import { FICHAS_DA_SALA_DE_RADIO } from './salaDeRadio'
 import { FICHAS_DA_TRANSMISSAO } from './transmissao'
 import { FICHAS_DO_TRANSPORTE } from './transporte'
+import { FICHAS_DO_VULCAO } from './vulcao'
 
 export interface MovelDaArteNova extends FichaDaPecaNova {
   readonly grupo: IdDoGrupoDeObjeto
@@ -819,6 +820,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DOS_CANOS,
   ...FICHAS_DO_CEU,
   ...FICHAS_DAS_BASES_NO_CEU,
+  ...FICHAS_DO_VULCAO,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {

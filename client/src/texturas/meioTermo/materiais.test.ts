@@ -981,6 +981,16 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       cascataDoCeu: ['agua:azul', 'metal:latao'],
       nuvemSolta: ['nuvem:linho'],
       passarosLonge: [],
+      geiserDeVapor: ['pedra:rochaVulcanica'],
+      pocaDeLava: ['pedra:rochaVulcanica'],
+      bombaVulcanica: ['pedra:rochaVulcanica'],
+      colunaDeBasalto: ['pedra:rochaVulcanica'],
+      pedraEmCorda: ['pedra:rochaVulcanica'],
+      altarDeLava: ['pedra:rochaVulcanica'],
+      forjaDeLava: ['pedra:rochaVulcanica', 'metal:ferroNegro'],
+      canalDeLava: ['pedra:rochaVulcanica', 'metal:ferroNegro'],
+      estatuaDePedraNegra: ['pedra:obsidiana', 'metal:ferro'],
+      casaNaCinza: ['telha:barro', 'madeira:nogueira', 'pedra:granito'],
     })
   })
 

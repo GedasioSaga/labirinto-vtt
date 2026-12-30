@@ -130,6 +130,9 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       'mesaDeComando/gasta', 'mesaDeComando/ligada', 'respiroBlindado/soltandoGas',
       // As bases no céu (30/12/2026).
       'cupulaDeCobre/media', 'cupulaDeCobre/pequena', 'cupulaDeCobre/grande', 'cupulaDeCobre/gasta', 'predioRedondo/baixo', 'predioRedondo/comTorre', 'predioRedondo/gasto', 'campanario/comSino', 'campanario/gasto',
+      // O vulcão (30/12/2026): a lava acesa de cada peça.
+      'pocaDeLava/viva', 'pocaDeLava/crosta', 'bombaVulcanica/emBrasa', 'bombaVulcanica/partida', 'colunaDeBasalto/comBrasa', 'pedraEmCorda/comBrasa', 'altarDeLava/aceso', 'altarDeLava/rachado',
+      'forjaDeLava/acesa', 'forjaDeLava/emBrasa', 'canalDeLava/correndo', 'canalDeLava/comComporta', 'estatuaDePedraNegra/olhosAcesos',
     ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
@@ -143,6 +146,6 @@ describe('os efeitos da máquina (29/12/2026)', () => {
     // O vapor do respiro é só o da tela: no meio da grade o desenho é o da persiana, com a folga do granulado (a baforada somava mais de 40).
     const [vapor, persiana] = ['soltandoVapor', 'persiana'].map((versao) => pintada(naVersao('respiroBlindado', versao)))
     for (const [x, y] of [[-0.1, -0.08], [0.08, -0.18], [0, -0.3], [-0.04, 0]]) expect(Math.max(...vapor.corEm(x, y).map((v, i) => Math.abs(v - persiana.corEm(x, y)[i]))), `${x}, ${y}`).toBeLessThan(25)
-    // São mais de vinte desenhos inteiros, cada um duas vezes: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
+    // São mais de quarenta desenhos inteiros, cada um duas vezes: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
   }, 30_000)
 })

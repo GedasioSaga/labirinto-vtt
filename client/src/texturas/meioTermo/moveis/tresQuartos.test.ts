@@ -166,12 +166,15 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
   const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69,
     // A cascata do céu (30/12/2026) é só a água, e ela brilha em azul de propósito.
-    cascataDoCeu: 0.78 }
+    cascataDoCeu: 0.78,
+    // O vulcão (30/12/2026): nestas a lava acesa é boa parte da peça, e é ela que diz o que a peça é.
+    pocaDeLava: 0.84, canalDeLava: 0.84, bombaVulcanica: 0.72, altarDeLava: 0.74, forjaDeLava: 0.74 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono
   // visto do alto), e a sombra de baixo é a do desenho de frente, não a de cima que sobe.
-  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal']
+  // O gêiser (30/12/2026) é um cone de rocha: quem sobe é a boca, no meio dele, e a beira de trás fica rente no chão.
+  const SEM_REGRA_DO_TAMPO: readonly TipoMobilia[] = ['cabecaColossal', 'bussolaDePedestal', 'geiserDeVapor']
   // O muro de fogo (15/11/2026) fica de fora como o fogo: só chão queimado, plano, sem contorno nem tampo. O móvel de
   // imagem (20/12/2026) também: o desenho é o PNG do estúdio, não o Meio-Termo.
   for (const tipo of TIPOS_MOBILIA.filter((t) => t !== 'fogo' && t !== 'muroDeFogo' && !ehMovelDeImagem(t))) {
