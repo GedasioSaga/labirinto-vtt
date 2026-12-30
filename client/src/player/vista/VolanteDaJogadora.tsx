@@ -105,7 +105,7 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
           <span className="pp-rotulo-resto">{semBotao.resto}</span>
         </span>
       )}
-      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} />}
+      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} caido={dela.altura.caido === true} />}
       {alcanca && dela.leme === 'vago' && botao(textoDePegar(dela), connection.dirigir)}
       {alcanca && dela.leme === 'alguem' && dela.pedi === undefined && dela.recebi === undefined && botao(textoDePedir(dela), connection.pedirVolante)}
       {dela.pedi !== undefined && (

@@ -3,6 +3,7 @@ import type { FachoQueGira } from './fachoDoFarol'
 import { rotationToRadians } from './itemTransform'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
+import { estaDestruido } from './mobilia/destrocos'
 import { luzDosEfeitos, vezesDoGiro } from './mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, forcaEVelocidade, forcaQueSeVe } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
@@ -402,13 +403,16 @@ function comAEscolha(luz: LuzDoObjeto, escolha: Prop['luz']): LuzDoObjeto {
   }
 }
 
+/** O fogo nos destroços do dirigível, no tom da fogueira: a nave inteira não tem esta luz, então ela fica fora da tabela do tipo. */
+const LUZ_DOS_DESTROCOS: LuzDoObjeto = { alcanceEmCasas: 3, cor: 0xffd9a0, forca: 0.9, fumacaEBrasas: false }
+
 /** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   if (f.mobilia === undefined || f.hidden === true || f.mobiliaForma === 'apagado' || f.luminoso?.desligado === true) return null
   // A versão que apaga (o lustre apagado e o caído, L03 do plano de arte por tema): o mesmo tipo, sem luz.
   if (versaoSemLuz(f.mobilia, f.mobiliaVersao)) return null
   if (!Number.isFinite(f.x) || !Number.isFinite(f.y) || !(f.width > 0) || !(f.height > 0)) return null
-  const luz = LUZ_DOS_OBJETOS[f.mobilia]
+  const luz = estaDestruido(f) ? LUZ_DOS_DESTROCOS : LUZ_DOS_OBJETOS[f.mobilia]
   if (luz === undefined) return null
   // A luz que é só de algumas versões (o caldeirão verde) e o tom de cada versão (o portal), L09 do plano de arte.
   const versao = versaoEmVigor(f.mobilia, f.mobiliaVersao)

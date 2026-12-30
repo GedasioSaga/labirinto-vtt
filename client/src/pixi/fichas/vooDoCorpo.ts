@@ -129,13 +129,15 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
     pecas.position.set(no.x * grid, no.y * grid)
     aoBalancar(no.x * grid, no.y * grid)
     if (movel !== null && !movel.no.destroyed) aplicarPoseDoMovel(movel, t, quieto)
+    if (quieto) luzes.parar()
+    else luzes.passo(t)
   }
 
   /** Algo pede o próximo quadro? */
   function anda(t: number): boolean {
     if (objeto === null) return false
     const subindo = subida.ms > 0 && t < subida.desde + subida.ms
-    return subindo || (subida.ate > 0 && parteDoEfeito(objeto, 'balanco') > 0) || (movel !== null && andaAlgo(movel))
+    return subindo || (subida.ate > 0 && parteDoEfeito(objeto, 'balanco') > 0) || (movel !== null && andaAlgo(movel)) || luzes.anda()
   }
 
   function sair(): void {

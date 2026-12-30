@@ -580,11 +580,13 @@ export interface DetectorDoObjeto {
   soMetal?: true
 }
 
-export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela' | 'bandeira' | 'balanco'
+export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela' | 'bandeira' | 'balanco' | 'fogo'
 
 /** O que o mestre mudou num efeito da máquina. Campo ausente = como nasce. */
 export interface EfeitoDaPeca {
   desligado?: true
+  /** Só no efeito que nasce apagado (o fogo dos destroços): o mestre o acendeu. */
+  ligado?: true
   /** No giro, vezes a velocidade de fábrica (0,25 a 3); nos outros, a força (0,1 a 1). */
   valor?: number
   /** Só no giro: anda no sentido contrário. */

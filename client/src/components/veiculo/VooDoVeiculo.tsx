@@ -2,6 +2,7 @@ import { useId } from 'react'
 import { maxStepOf } from '../../lib/movementRules'
 import { PASSO_DO_VOO_MAX } from '../../lib/vehicle'
 import { temEscadaDeCorda } from '../../lib/mobilia/dirigivel'
+import { COMO_VOLTA_A_VOAR, estaCaido, POR_QUE_NAO_SOBE } from '../../regras/veiculo/caido'
 import type { FichaComCorpo } from '../../regras/veiculo/corpo'
 import { NOMES_DOS_NIVEIS, ROTULO_DO_NIVEL, nivelDe, type NivelDoVoo } from '../../regras/veiculo/noAr'
 import { AVISO_DO_POUSO, porQueNaoPousa } from '../../regras/veiculo/pouso'
@@ -23,6 +24,7 @@ export function VooDoVeiculo({ token }: { token: Token & FichaComCorpo }) {
   const id = useId()
   const map = useMapStore((estado) => estado.map)
   const agora = nivelDe(token)
+  const caido = estaCaido(token)
   const naoPousa = agora === 'pousado' ? null : porQueNaoPousa(map, token)
   const passo = token.veiculo?.voo?.passo ?? 0
   return (
@@ -31,12 +33,13 @@ export function VooDoVeiculo({ token }: { token: Token & FichaComCorpo }) {
         <span className="lb-label">Altura</span>
         <div className="lb-seg" role="radiogroup" aria-label="Altura do veículo" aria-describedby={id}>
           {NOMES_DOS_NIVEIS.map((nivel) => (
-            <button key={nivel} type="button" role="radio" aria-checked={nivel === agora} className="lb-seg__option" onClick={() => useMapStore.getState().mudarAlturaDoVeiculo(token.id, nivel)}>
+            <button key={nivel} type="button" role="radio" aria-checked={nivel === agora} disabled={caido && nivel !== 'pousado'} className="lb-seg__option" onClick={() => useMapStore.getState().mudarAlturaDoVeiculo(token.id, nivel)}>
               {ROTULO_DO_NIVEL[nivel]}
             </button>
           ))}
         </div>
         <p className="lb-field__hint" id={id}>
+          {caido && `${POR_QUE_NAO_SOBE} ${COMO_VOLTA_A_VOAR} `}
           {oQueMuda(agora, temEscadaDeCorda(token.corpo.objeto))}
           {naoPousa !== null && ` ${AVISO_DO_POUSO[naoPousa]}: quem dirige não pousa aqui, você pousa.`}
         </p>

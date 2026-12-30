@@ -62,8 +62,8 @@ export interface VolanteDela {
   volta?: true
   /** Ela lutava e saiu da ordem dos turnos por estar aqui: volta à ordem ao sair (ou, no volante, ao voltar para dentro). */
   foraDaOrdem?: true
-  /** Só no veículo que voa: a que altura ele está, e se ela pode mudar (dirige, e o mestre deixa). */
-  altura?: { agora: NivelDoVoo; pode?: true }
+  /** Só no veículo que voa: a que altura ele está, se ela pode mudar (dirige, e o mestre deixa) e se ele caiu, que é por que ninguém muda. */
+  altura?: { agora: NivelDoVoo; pode?: true; caido?: true }
   /** O pedido dela à espera de resposta. */
   pedi?: { faltaS: number }
   recebi?: PedidoDoVolante
@@ -125,7 +125,7 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(v.oferecer === true ? { oferecer: true } : {}),
     ...(v.volta === true ? { volta: true } : {}),
     ...(v.foraDaOrdem === true ? { foraDaOrdem: true } : {}),
-    ...(isRecord(v.altura) && ehNivelDoVoo(v.altura.agora) ? { altura: { agora: v.altura.agora, ...(v.altura.pode === true ? { pode: true } : {}) } } : {}),
+    ...(isRecord(v.altura) && ehNivelDoVoo(v.altura.agora) ? { altura: { agora: v.altura.agora, ...(v.altura.pode === true ? { pode: true } : {}), ...(v.altura.caido === true ? { caido: true } : {}) } } : {}),
     ...(isRecord(v.pedi) && ehFalta(v.pedi.faltaS) ? { pedi: { faltaS: v.pedi.faltaS } } : {}),
     ...(recebi === undefined ? {} : { recebi }),
   }

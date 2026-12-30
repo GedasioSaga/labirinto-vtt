@@ -11,6 +11,7 @@ import { cenasDeDentro, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import { temCorpo } from '../../regras/veiculo/corpo'
+import { estaCaido } from '../../regras/veiculo/caido'
 import { nivelDe, podeVoar, type NivelDoVoo } from '../../regras/veiculo/noAr'
 import { porQueNaoPousa } from '../../regras/veiculo/pouso'
 import type { MapData, Prop, Token } from '../../types/map'
@@ -255,7 +256,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
 
   /** Ela pode subir, descer e pousar o que voa: o mestre deixou, e nada segura o veículo. */
   const podeMudarAltura = ({ veiculo, fora }: NoVeiculo): boolean =>
-    podeVoar(veiculo) && veiculo.veiculo?.voo?.soOMestre !== true && veiculo.locked !== true && !estaCongelada(veiculo) && congeladaPresaA(fora.map, [veiculo.id]) === null
+    podeVoar(veiculo) && !estaCaido(veiculo) && veiculo.veiculo?.voo?.soOMestre !== true && veiculo.locked !== true && !estaCongelada(veiculo) && congeladaPresaA(fora.map, [veiculo.id]) === null
 
   /**
    * QUEM DIRIGE MUDA A ALTURA (29/12/2026). Subir e baixar valem sempre; pousar, só onde ele cabe. O "não" é um só, qualquer que seja o motivo: dizer
@@ -301,7 +302,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       ...(meu && temDentro(dela, world) ? { oferecer: true } : {}),
       ...(meu && veiculo.veiculo?.motoristaVeioDe !== undefined && temDentro(dela, world) ? { volta: true } : {}),
       ...(foraDaOrdem(dela, world) ? { foraDaOrdem: true } : {}),
-      ...(podeVoar(veiculo) ? { altura: { agora: nivelDe(veiculo), ...(meu && podeMudarAltura(dela) ? { pode: true } : {}) } } : {}),
+      ...(podeVoar(veiculo) ? { altura: { agora: nivelDe(veiculo), ...(meu && podeMudarAltura(dela) ? { pode: true } : {}), ...(estaCaido(veiculo) ? { caido: true } : {}) } } : {}),
     }
     return {
       volante: { ...base, ...(pedi === undefined ? {} : { pedi: { faltaS: faltaS(pedi) } }), ...(recebi === undefined ? {} : { recebi }) },
