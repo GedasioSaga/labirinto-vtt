@@ -8,19 +8,23 @@
  * - No máximo `POR_QUADRO` texturas sobem por quadro.
  * - A cidade grande chega em tarefas separadas: a cor lisa, as ruas lisas, a cena de quem pinta. Durante a obra (`stores/cidade/obra.ts`) a
  *   casa nasce na cor lisa, e quem pinta só recebe a cena de `ENTRE_CENAS_MS` em `ENTRE_CENAS_MS`.
+ * - As pás dos moinhos giram numa camada à parte (`moinhosNoPalco.ts`), por cima dos telhados: o azulejo leva só a torre.
  * - O gesto do mestre traz uma onda (`ondaNoPalco.ts`): o que mudou aparece em círculo, em vez do esmaecer.
  */
 import { BufferImageSource, Container, Particle, ParticleContainer, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
+import { ESTILO_DE_FABRICA, ehTintaBranca, tintasEmNumeros, vesteDaTinta } from '../../regras/cidade/estilo'
 import { MODELOS, TORRE, telhaDaTinta } from '../../regras/cidade/modelos'
 import { abrirMaosDaCidade, type MaosDaCidade, type PedidoDeAzulejo } from '../../texturas/cidade/azulejosNoWorker'
 import type { AzulejoPintado } from '../../texturas/cidade/azulejos.worker'
+import { corDeLonge, type TintasDaCasa } from '../../texturas/cidade/branca/telhadoBranco'
 import { LADO_DO_AZULEJO, NIVEL_DE_LONGE, NIVEL_DE_PERTO, ladoEmCasas, type AndarDaCidade, type CenaDoPintor } from '../../texturas/cidade/pintor'
 import { temChapeu } from '../../texturas/cidade/pintorDaMuralha'
 import type { PecaDoMuro } from '../../types/mapa/cidade'
 import type { OndaDaCidade } from '../../stores/cidade/onda'
 import { caixaDaCidade, caixasMudadas, type CidadeParaDesenhar } from './cenaDaCidade'
+import { criarMoinhosNoPalco } from './moinhosNoPalco'
 import { criarOndaNoPalco, distanciaDaCaixa } from './ondaNoPalco'
 import { criarRuasLisas, type RuasLisas } from './ruasLisas'
 
@@ -98,11 +102,16 @@ export interface CidadeNoPalco {
 export interface OpcoesDaCidadeNoPalco {
   /** Chamado quando o desenho muda sozinho (chegou azulejo): quem só desenha sob pedido pede um quadro. */
   readonly aoMudar?: () => void
+  /** A cada quadro em que as pás de um moinho à vista andaram: só o quadro, sem nada para contar de novo. */
+  readonly aoGirar?: () => void
   readonly semMovimento?: () => boolean
 }
 
-/** O que quem pinta precisa da cidade; o resto não atravessa para o worker. */
-const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas }: CidadeParaDesenhar): CenaDoPintor => ({ casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }) })
+/** O que quem pinta precisa da cidade; o resto não atravessa para o worker. `aoVivo`: as pás dos moinhos ficam para a tela. */
+const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas, estilo, moinhos }: CidadeParaDesenhar, aoVivo: boolean): CenaDoPintor => ({
+  casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }), ...(estilo === undefined ? {} : { estilo }),
+  ...(aoVivo && moinhos !== undefined ? { girando: true } : {}),
+})
 
 function criarFaixa(nome: string): Container {
   const no = new Container({ label: nome })
@@ -112,11 +121,19 @@ function criarFaixa(nome: string): Container {
   return no
 }
 
+const tintasDaCidade = ({ estilo }: Pick<CidadeParaDesenhar, 'estilo'>): TintasDaCasa => tintasEmNumeros(estilo ?? ESTILO_DE_FABRICA)
+
+function corDaCasa(tinta: number, x: number, y: number, tintas: TintasDaCasa): number {
+  if (!ehTintaBranca(tinta)) return telhaDaTinta(tinta)[1]
+  const [r, g, b] = corDeLonge(vesteDaTinta(tinta, x, y), tintas)
+  return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)
+}
+
 /** O retângulo de uma casa, na cor e no giro dela. */
-function particulaDaCasa([x, y, rotation, modelo, , tinta]: CidadeParaDesenhar['casas'][number]): Particle {
+function particulaDaCasa([x, y, rotation, modelo, , tinta]: CidadeParaDesenhar['casas'][number], tintas: TintasDaCasa): Particle {
   const { width, height } = Texture.WHITE
   const [w, d] = MODELOS[modelo]
-  return new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: (w - RECUO_DA_SILHUETA * 2) / width, scaleY: (d - RECUO_DA_SILHUETA * 2) / height, tint: telhaDaTinta(tinta)[1] })
+  return new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: (w - RECUO_DA_SILHUETA * 2) / width, scaleY: (d - RECUO_DA_SILHUETA * 2) / height, tint: corDaCasa(tinta, x, y, tintas) })
 }
 
 function juntarParticulas(no: ParticleContainer, particulas: readonly Particle[]): void {
@@ -124,10 +141,11 @@ function juntarParticulas(no: ParticleContainer, particulas: readonly Particle[]
 }
 
 /** Um retângulo por casa e por peça de muralha, na cor e no giro deles, em casas da grade: um lote só na placa. */
-export function silhuetaDasCasas(casas: CidadeParaDesenhar['casas'], muro: readonly PecaDoMuro[] = []): ParticleContainer {
+export function silhuetaDasCasas({ casas, muro = [], estilo }: Pick<CidadeParaDesenhar, 'casas' | 'muro' | 'estilo'>): ParticleContainer {
   const no = new ParticleContainer({ texture: Texture.WHITE, dynamicProperties: { position: false, rotation: false, vertex: false, uvs: false, color: false } })
   const { width, height } = Texture.WHITE
-  const particulas = casas.map(particulaDaCasa)
+  const tintas = tintasDaCidade({ estilo })
+  const particulas = casas.map((c) => particulaDaCasa(c, tintas))
   for (const [tipo, x, y, rotation, comprimento, largura] of [...muro].sort((a, b) => Number(a[0] === TORRE) - Number(b[0] === TORRE))) {
     const lados = tipo === TORRE ? [comprimento * QUADRADO_DA_TORRE, comprimento * QUADRADO_DA_TORRE] : [comprimento, largura]
     particulas.push(new Particle({ texture: Texture.WHITE, x, y, anchorX: 0.5, anchorY: 0.5, rotation, scaleX: lados[0] / width, scaleY: lados[1] / height, tint: tipo === TORRE && temChapeu(x, y) ? TINTA_DO_CHAPEU : TINTA_DO_MURO }))
@@ -136,9 +154,13 @@ export function silhuetaDasCasas(casas: CidadeParaDesenhar['casas'], muro: reado
   return no
 }
 
-export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = () => false }: OpcoesDaCidadeNoPalco = {}): CidadeNoPalco {
+export function criarCidadeNoPalco({ aoMudar = () => undefined, aoGirar = aoMudar, semMovimento = () => false }: OpcoesDaCidadeNoPalco = {}): CidadeNoPalco {
   const faixas: Readonly<Record<AndarDaCidade, Container>> = { rua: criarFaixa('cidadeRuas'), quintal: criarFaixa('cidadeQuintal'), telhado: criarFaixa('cidadeTelhados') }
   const onda = criarOndaNoPalco(faixas)
+  const moinhos = criarMoinhosNoPalco({ aoGirar, semMovimento })
+  const telhados = new Container({ label: 'telhadosEMoinhos', children: [faixas.telhado, moinhos.no] })
+  telhados.eventMode = 'none'
+  telhados.interactiveChildren = false
   /** De onde a onda sai: quem está perto dela é pintado primeiro. */
   let origem: OndaDaCidade | null = null
   const guardados = new Map<string, Azulejo>()
@@ -380,10 +402,18 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       }
     }
     if (onda.viva() && onda.andar(agora, [...lugares.values()].filter((l) => falta(l.azulejo)).map((l) => l.azulejo.caixa))) terminarOnda()
+    mostrarAsPas()
     repartir()
     podar()
     aoMudar()
     if (chegados.length > 0 || entrando || onda.viva()) pedirQuadro()
+  }
+
+  /** As pás aparecem com a torre delas; na onda, só quando ela acaba. */
+  function mostrarAsPas(): void {
+    if (cidade?.moinhos === undefined || onda.viva()) return
+    const pintados = [...lugares.values()].filter((l) => l.azulejo.andar === 'telhado' && l.textura !== null).map((l) => l.azulejo.caixa)
+    moinhos.mostrar((x, y) => pintados.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1))
   }
 
   function abrirMaos(): MaosDaCidade {
@@ -436,14 +466,17 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
         } else if (a.versao < 0) emprestar(l)
       } else acertar(l)
     }
+    moinhos.ajustarAVista(aVista())
+    mostrarAsPas()
     repartir()
     podar()
   }
 
   function refazerSilhueta(): void {
     const casas = cidade?.casas ?? []
+    const tintas = tintasDaCidade(cidade ?? {})
     if (silhueta !== null && cidade?.muro === undefined && naSilhueta.length > 0 && casas.length > naSilhueta.length && naSilhueta.every((c, i) => c === casas[i])) {
-      juntarParticulas(silhueta, casas.slice(naSilhueta.length).map(particulaDaCasa))
+      juntarParticulas(silhueta, casas.slice(naSilhueta.length).map((c) => particulaDaCasa(c, tintas)))
       naSilhueta = casas
       return
     }
@@ -451,7 +484,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     silhueta = null
     naSilhueta = cidade?.muro === undefined ? casas : []
     if (cidade === null || (cidade.casas.length === 0 && cidade.muro === undefined)) return
-    silhueta = silhuetaDasCasas(cidade.casas, cidade.muro)
+    silhueta = silhuetaDasCasas(cidade)
     faixas.telhado.addChildAt(silhueta, 0)
   }
 
@@ -473,7 +506,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     if (cidade === null || mandada === versao) return
     treino = []
     maos ??= abrirMaos()
-    maos.trocarCena(versao, paraPintar(cidade))
+    maos.trocarCena(versao, paraPintar(cidade, true))
     mandada = versao
     mandadaEm = performance.now()
   }
@@ -505,6 +538,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
     for (const a of guardados.values()) if (a.textura !== null) soltarTextura(a.textura)
     for (const t of lixo) soltarTextura(t)
     guardados.clear()
+    moinhos.atualizar(null)
     lixo = []
     chegados = []
     noAr.clear()
@@ -514,7 +548,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
   return {
     ruas: faixas.rua,
     quintal: faixas.quintal,
-    telhados: faixas.telhado,
+    telhados,
     atualizar(nova, cena, { onda: doGesto = null, emObra: nascendo = false } = {}) {
       emObra = nascendo
       const mesmaCena = cena === cenaDeAgora
@@ -527,6 +561,8 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
         faixas[andarDaVez].visible = nova !== null
         if (nova !== null) faixas[andarDaVez].scale.set(nova.grade)
       }
+      moinhos.no.scale.set(nova?.grade ?? 1)
+      moinhos.atualizar(nova?.moinhos ?? null)
       if (nova === null) {
         caixa = null
         refazerSilhueta()
@@ -572,7 +608,7 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
         for (let i = Math.floor(inteira[0] / l); i * l < inteira[2]; i += 1) for (const andarDaVez of ANDARES) treino.push({ chave: `treino|${andarDaVez}|${i}|${j}`, andar: andarDaVez, nivel: NIVEL_DO_TREINO, i, j })
       }
       maos = abrirMaos()
-      maos.trocarCena(versao, paraPintar(deMentira))
+      maos.trocarCena(versao, paraPintar(deMentira, true))
       treinar()
     },
     esfriar() {
@@ -586,8 +622,10 @@ export function criarCidadeNoPalco({ aoMudar = () => undefined, semMovimento = (
       cidade = null
       limpar()
       onda.destruir()
+      moinhos.destruir()
       fecharMaos()
       for (const faixa of Object.values(faixas)) if (!faixa.destroyed) faixa.destroy({ children: true })
+      if (!telhados.destroyed) telhados.destroy()
       silhueta = null
       lisas = null
     },
@@ -641,7 +679,7 @@ export async function cidadeAParte(cidade: CidadeParaDesenhar, quadro: Vista, es
         pronto()
       } else andar()
     })
-    maos.trocarCena(1, paraPintar(cidade))
+    maos.trocarCena(1, paraPintar(cidade, false))
     andar()
   })
   for (const no of Object.values(nos)) no.scale.set(grade)
