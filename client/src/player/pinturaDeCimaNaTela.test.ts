@@ -14,7 +14,8 @@ import { criarPinturaDeCima } from '../pixi/pinturaDeCima'
 import { criarTerrenoDoChao } from '../pixi/terrenoDoChao'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { cavar } from '../regras/caverna/gestos'
-import { CHAO, DESCONHECIDA, SEM, celulaEm, lerBlocos } from '../regras/caverna/malha'
+import { ALTO, DESCONHECIDA, SEM, celulaEm, ehAberta, lerBlocos } from '../regras/caverna/malha'
+import { porNivel } from '../regras/caverna/niveis'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { caminho, mapaDeCapim } from '../regras/cidade/cidadeGrande.testkit'
 import { distanciaDoTrecho } from '../regras/fresta'
@@ -72,7 +73,7 @@ describe('a pintura por cima do Chão com material', () => {
       texturas: (p) => (texturas.planos.length === 0 ? null : noPlano(texturas.planos[0], p)),
       terrenoDoChao: (p) => noPlano(terreno.planos[0], p),
       pinturaSobreOChao: (p) => (sobre === undefined ? null : noPlano(sobre, p)),
-      cavernaChao: (p) => (cavado !== null && celulaEm(cavado, Math.floor(p.x / (G / 2)), Math.floor(p.y / (G / 2))) === CHAO ? 'caverna' : null),
+      cavernaChao: (p) => (cavado !== null && ehAberta(celulaEm(cavado, Math.floor(p.x / (G / 2)), Math.floor(p.y / (G / 2)))) ? 'caverna' : null),
       pinturaNaCaverna: (p) => (alta === undefined ? null : noPlano(alta, p)),
     }
     for (const { feito } of [texturas, terreno, cima]) feito.destruir()
@@ -88,11 +89,13 @@ describe('a pintura por cima do Chão com material', () => {
     pincelada('areia', em(5, 13), em(15, 13))
     const { map } = store()
     const cavada = comOGesto(map, 0, cavar(cenaDaCaverna(map, 0, { casca: 1, irregular: 0 }), [[20, 10], [30, 10]]), { grao: 1, aparencia: APARENCIA_PADRAO })
-    store().loadMap(cavada)
+    // O salão tem um pedaço alto, de x = 25 em diante: a pincelada cai toda nele.
+    store().loadMap(comOGesto(cavada, 0, porNivel(cenaDaCaverna(cavada, 0, { casca: 1, irregular: 0 }), [[28, 10], [32, 10]], 6, ALTO, false), { grao: 1, aparencia: APARENCIA_PADRAO }))
     pincelada('pedra', em(27, 10), em(29, 10))
     const [ONDE, SE_VE] = [[em(7, 10), em(10, 10), em(10, 13), em(22, 10), em(28, 10), em(8, 30), em(35, 35)], ['floresta', 'calcamento', 'areia', 'caverna', 'pedra', CAPIM, CAPIM]]
     expect(await aVista(store().map, ONDE)).toEqual(SE_VE)
     expect(await aVista(daAna(store().map, em(16, 12)), ONDE.slice(0, 3))).toEqual(SE_VE.slice(0, 3))
+    expect(await aVista(daAna(store().map, em(28, 10)), [em(28, 10)])).toEqual(['pedra'])
 
     store().trazerAPinturaParaCima()
     expect((await aVista(store().map, ONDE)).slice(3)).toEqual(['caverna', 'pedra', 'areia', CAPIM])

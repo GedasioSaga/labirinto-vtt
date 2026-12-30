@@ -4,7 +4,7 @@
  * sabem o que refazer. Pura.
  */
 import type { BlocoDaCaverna, CavernaDoMapa } from '../../types/mapa/caverna'
-import type { Caixa } from '../cidade/contas'
+import type { Caixa, Ponto } from '../cidade/contas'
 import { gravarBits } from '../gas'
 
 /** Quantas células cabem num quadrado, de lado. */
@@ -13,13 +13,24 @@ export const CELULAS = 2
 export const LADO_DO_BLOCO = 32
 const NO_BLOCO = LADO_DO_BLOCO * LADO_DO_BLOCO
 
-/** 0, 1, 3 e 4 ficam guardados para o abismo e os andares de chão, que ainda não existem no programa. */
+/** O que se cavou, do mais fundo ao mais alto. Quanto cada nível vale em altura é conta de `regras/relevo/comACaverna.ts`. */
+export const ABISMO = 0
+export const FUNDO_DA_CAVERNA = 1
 export const CHAO = 2
+export const ALTO = 3
+export const MAIS_ALTO = 4
 export const ROCHA = 5
 /** Só no recorte da jogadora: ela não sabe o que há ali. */
 export const DESCONHECIDA = 6
 /** Nada: ali não há caverna, e aparece o que o mapa tiver. */
 export const SEM = 7
+
+/** Cavada: chão de qualquer nível ou o abismo. */
+export const ehAberta = (celula: number): boolean => celula < ROCHA
+/** Chão em que se fica de pé, em qualquer nível. */
+export const ehChaoDePe = (celula: number): boolean => celula > ABISMO && celula < ROCHA
+/** Da caverna: cavada ou rocha. */
+export const ehDaCaverna = (celula: number): boolean => celula <= ROCHA
 
 const ID_DO_BLOCO = /^(\d{1,4}),(\d{1,4})$/
 
@@ -132,7 +143,8 @@ export function caixaDoCavado(cavernas: readonly CavernaDoMapa[] | undefined): {
     const lado = grade / CELULAS
     for (const [chave, { celulas }] of lerBlocos(blocos).blocos) {
       const [coluna, linha] = [chave % 10_000, Math.floor(chave / 10_000)]
-      for (let q = celulas.indexOf(CHAO); q >= 0; q = celulas.indexOf(CHAO, q + 1)) {
+      for (let q = 0; q < NO_BLOCO; q += 1) {
+        if (!ehAberta(celulas[q])) continue
         const i = q % LADO_DO_BLOCO
         const [x, y] = [(coluna * LADO_DO_BLOCO + i) * lado, (linha * LADO_DO_BLOCO + (q - i) / LADO_DO_BLOCO) * lado]
         minX = Math.min(minX, x)
@@ -243,6 +255,12 @@ export function comAJanela(lista: readonly BlocoDaCaverna[], malha: Uint8Array, 
     }
   }
   return comOsTrocados(lista, trocados)
+}
+
+/** O código da malha inteira neste ponto, em quadrados; fora do mapa, SEM. */
+export function celulaNoPonto({ L, A }: MedidaDaMalha, celulas: Uint8Array, [x, y]: Ponto): number {
+  const [i, j] = [Math.floor(x * CELULAS), Math.floor(y * CELULAS)]
+  return i < 0 || j < 0 || i >= L || j >= A ? SEM : celulas[j * L + i]
 }
 
 /** Chama `f(índice, x, y)` no meio (em quadrados) de cada célula que toca a caixa. */

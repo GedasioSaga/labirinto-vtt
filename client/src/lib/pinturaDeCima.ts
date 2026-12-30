@@ -11,7 +11,7 @@
  * O PISO DA CAVERNA cobre o Chão, a tinta e o caminho que já estavam ali. O que se pinta ou se põe no cavado depois (`naCaverna`)
  * sobe mais uma faixa. Sem nenhum desses itens não há faixa nem conta. Pura.
  */
-import { CELULAS, CHAO, DESCONHECIDA, SEM, celulaEm, lerBlocos, type LeituraDaCaverna } from '../regras/caverna/malha'
+import { CELULAS, DESCONHECIDA, SEM, celulaEm, ehAberta, lerBlocos, type LeituraDaCaverna } from '../regras/caverna/malha'
 import type { Drawing, FloorPiece, MapData, PinceladaDeTextura, Region, RegionPoint } from '../types/map'
 import { caixaDoAlvo } from './baldeDeTextura'
 import { pointInRing } from './floorContour'
@@ -96,7 +96,7 @@ export function partesDaPintura(altura: AlturaDaPintura, texturas: readonly Pinc
 // ---------------------------------------------------------------------------
 // Encosta no cavado?
 
-/** O cavado de um andar: `tem` diz se o ponto (px de mundo) é piso de caverna. */
+/** O cavado de um andar: `tem` diz se o ponto (px de mundo) é piso de caverna, em qualquer nível. */
 interface Cavado {
   readonly lado: number
   readonly tem: (p: RegionPoint) => boolean
@@ -104,7 +104,7 @@ interface Cavado {
 
 function cavadoDe(leitura: LeituraDaCaverna, grade: number): Cavado {
   const lado = grade / CELULAS
-  return { lado, tem: (p) => celulaEm(leitura, Math.floor(p.x / lado), Math.floor(p.y / lado)) === CHAO }
+  return { lado, tem: (p) => ehAberta(celulaEm(leitura, Math.floor(p.x / lado), Math.floor(p.y / lado))) }
 }
 
 type MapaComPintura = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'texturas' | 'regions' | 'drawings' | 'cavernas' | 'cavernaVista' | 'caraDaCaverna'>
