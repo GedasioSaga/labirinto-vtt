@@ -4,7 +4,7 @@ import { rotationToRadians } from './itemTransform'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
 import { luzDosEfeitos, vezesDoGiro } from './mobilia/efeitosDaPeca'
-import { FORCA_DAS_LUZES, forcaQueSeVe } from './mobilia/luminosos'
+import { FORCA_DAS_LUZES, forcaEVelocidade, forcaQueSeVe } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 
 /**
@@ -376,8 +376,9 @@ export function raioDaLuzDosCarimbos(luz: Pick<LuzDoCarimbo, 'alcanceEmCasas'>, 
  */
 export const TETO_DA_LUZ_EM_VISOES_DO_DIA = 1
 
-/** Quanto a força da ficha enfraquece a luz da peça: a de fábrica e as mais fortes dão a luz inteira da tabela. */
-const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, forcaQueSeVe(f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
+/** Quanto a força da ficha enfraquece a luz da peça: a de fábrica e as mais fortes dão a luz inteira da tabela. Onde ela é a velocidade, nada. */
+const partePelaForca = (f: FogoQueIlumina): number =>
+  forcaEVelocidade(f.mobilia, f.mobiliaVersao) ? 1 : Math.min(1, forcaQueSeVe(f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
 
 /** O holofote desenhado aponta para a frente da peça, embaixo dela. */
 const RUMO_DO_HOLOFOTE = Math.PI / 2

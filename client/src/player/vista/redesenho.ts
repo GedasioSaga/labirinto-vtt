@@ -427,6 +427,7 @@ export function criarRedesenho(
     // O rótulo de um nó criado (camada com opacidade própria) segue o mesmo "Mostrar nomes".
     for (const { no } of scene.pilha.nosDaFaixa('propLabels')) no.visible = currentSettings.showNames
     scene.naParede.rotulos.visible = currentSettings.showNames
+    scene.moveisLembrados.rotulos.visible = currentSettings.showNames
     scene.construcoes.rotulos.visible = currentSettings.showNames
     scene.construcoes.atras.rotulos.visible = currentSettings.showNames
 

@@ -134,10 +134,12 @@ const SAIDA_NO_PASSO: Readonly<Record<SaidaDaReacao, string>> = {
   semReacao: 'sem reação',
 }
 
-/** A recusa que o "Testar com SP e HP cheios" conserta: falta de recurso na cópia (a frase de `motivoDaTecnica`). */
+const CAIDO_NAO_AGE = 'está com 0 de vida, e quem caiu não age.'
+
+/** A recusa que o "Testar com SP e HP cheios" conserta: falta de recurso na cópia (a frase de `motivoDaTecnica`), ou quem usa sem vida. */
 function recusa(texto: string): PassoDoEnsaio {
   const passo: PassoDoEnsaio = { tipo: 'recusa', titulo: 'Não saiu', texto }
-  if (/ insuficiente: custa /.test(texto)) passo.conserto = 'encherRecursos'
+  if (/ insuficiente: custa /.test(texto) || texto.endsWith(CAIDO_NAO_AGE)) passo.conserto = 'encherRecursos'
   return passo
 }
 
@@ -362,6 +364,8 @@ function montarMesa(pedido: PedidoDeEnsaio, arrumacao: Arrumacao, vezDe: 'quemUs
   const cheia = pedido.recursosCheios === true ? comRecursosCheios(copia, sistema) : copia
   const comSp = arrumacao.spPelaMetade && arrumacao.emSi ? comMetadeDoSp(cheia, sistema) : cheia
   const quemUsa = arrumacao.quemUsaFerido ? comMetadeDaVida(comSp, sistema) : comSp
+  const vidaDeQuemUsa = vida === null ? null : vidaDoPersonagem(quemUsa, vida)
+  if (vidaDeQuemUsa !== null && vidaDeQuemUsa.atual <= 0) return `${quemUsa.nome.trim() || 'Quem usa'} ${CAIDO_NAO_AGE}`
   // A mesa pede os dois lados: na ajuda os bonecos ficam com quem usa, e um boneco adversário (fora do alvo) fecha o outro lado.
   const adversario: Personagem[] = arrumacao.lado === 'a' ? [{ ...fichaDoBoneco(sistema, BONECO_PADRAO, ORIGEM_DO_ADVERSARIO), nome: `${NOME_DO_BONECO} (adversário)` }] : []
   const escolhas: EscolhaDaVaga[] = [

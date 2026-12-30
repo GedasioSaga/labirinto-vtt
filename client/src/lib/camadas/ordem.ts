@@ -181,6 +181,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('relevoPontesPorCima', [], ['terreno']),
   // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
   faixa('barrasDasJaulas', [], FIXA),
+  // AS MARCAS "?" E "!" (30/12/2026, `pixi/gente/camadaDaGente.ts`): por cima de todas as fichas. Fixa.
+  faixa('marcasDaVida', [], FIXA),
   // A FUMAÇA DO TREM (28/12/2026): por cima das fichas que vão nele. Fixa.
   faixa('fumacaDosTrens', [], FIXA),
   // PRÉDIO POR FORA (27/12/2026, `pixi/predios/prediosNoEditor.ts`): por cima das fichas, que ficam atrás dele, e embaixo das zonas
@@ -300,6 +302,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // OBJETO QUE PASSA DA BORDA DO MAPA (09/12/2026, `player/recorteDosMoveis.ts`): as máscaras do retângulo do mapa
   // para as faixas dos móveis. Nunca desenham nada; fixa, sem camada.
   faixa('mascarasDosMoveis', [], FIXA, SOB),
+  // OS MÓVEIS NA LEMBRANÇA (30/12/2026, `player/vista/moveisLembrados.ts`): logo embaixo dos que ela vê agora. Fixa.
+  faixa('moveisLembrados', [], FIXA, SOB),
   faixa('props', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('chamasCamada', ['objeto'], ['objetos', 'decoracao'], SOB),
   faixa('propImages', ['objeto'], ['objetos', 'decoracao'], SOB),
@@ -388,6 +392,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('relevoPontesPorCima', [], FIXA, SOBRE),
   // AS BARRAS DA JAULA (27/12/2026): por cima da ficha presa, só com a ficha que o recorte dela trouxe. Fixa.
   faixa('barrasDasJaulas', [], FIXA, SOBRE),
+  // AS MARCAS "?" E "!" (30/12/2026): por cima das fichas, como no editor, e só enquanto a ficha de baixo está desenhada. Fixa.
+  faixa('marcasDaVida', [], FIXA, SOBRE),
   // A FUMAÇA DO TREM (28/12/2026): por cima de quem vai nele, com a mesma visão de agora. Fixa.
   faixa('fumacaMask', [], FIXA, SOBRE),
   faixa('fumacaDosTrens', [], FIXA, SOBRE),

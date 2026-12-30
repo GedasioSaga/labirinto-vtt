@@ -427,8 +427,10 @@ export class RasterDosMoveis {
   /** A entrada de cada imagem devolvida (a imagem É a entrada, vista só pelo lado público). */
   private readonly entradas = new WeakMap<ImagemDoMovel, Entrada>()
   private aberta: PassadaAberta | null = null
-  /** DESENHADO: os donos que pintaram o Atual enquanto as imagens de um tipo chegavam. */
+  /** Os donos que, na última passada deles, pintaram outra coisa porque o arquivo do desenho ainda chega (o Desenhado e o móvel de imagem). */
   private readonly esperandoODesenhado = new Map<object, () => void>()
+  /** O que cada dono de `segurarPedidas` segura: as peças de então e o que cada uma pedia. */
+  private readonly seguradas = new Map<object, ReadonlyMap<object, ReadonlySet<Entrada>>>()
   /** DESENHADO: as chaves cuja conta não tem a forma (ou não cabe): ficam no Atual sem tentar de novo. */
   private readonly semPlano = new Set<string>()
   /** Os tipos cujo desenho nem chegou a ser montado: cada um vai uma vez só ao registro de erros. */
@@ -475,6 +477,7 @@ export class RasterDosMoveis {
    */
   abrirPassada(dono: object, repintar: () => void): void {
     if (this.aberta !== null) this.fecharPassada()
+    this.esperandoODesenhado.delete(dono)
     this.aberta = { dono, pedidas: new Set(), coladas: new Set(), repintar }
   }
 
@@ -494,11 +497,33 @@ export class RasterDosMoveis {
   soltarDono(dono: object): void {
     if (this.aberta?.dono === dono) this.aberta = null
     this.esperandoODesenhado.delete(dono)
+    this.seguradas.delete(dono)
     const antes = this.donos.get(dono)
     if (antes === undefined) return
     this.donos.delete(dono)
     this.trocarContagens(antes.pedidas, new Set(), 'pedidos')
     this.trocarContagens(antes.coladas, new Set(), 'colagens')
+  }
+
+  /**
+   * Segura para `dono` tudo o que os outros donos pedem agora: a imagem exportada espera por elas (`canvas/esperaDasPecas.ts`).
+   * A peça cujo arquivo ainda chega (o móvel de imagem, o do pacote Desenhado) não pede nada, e conta do mesmo jeito.
+   */
+  segurarPedidas(dono: object): void {
+    this.fecharPassada()
+    const antes = this.donos.get(dono)
+    const pecas = new Map<object, ReadonlySet<Entrada>>()
+    for (const peca of this.esperandoODesenhado.keys()) pecas.set(peca, new Set())
+    for (const [peca, { pedidas }] of this.donos) if (peca !== dono) pecas.set(peca, pedidas)
+    const pedidas = new Set([...pecas.values()].flatMap((daPeca) => [...daPeca]))
+    this.trocarContagens(antes?.pedidas, pedidas, 'pedidos')
+    this.donos.set(dono, { pedidas, coladas: new Set(), repintar: () => undefined })
+    this.seguradas.set(dono, pecas)
+  }
+
+  /** Quantas das peças que o dono segura ainda não têm o desenho pronto. */
+  faltam(dono: object): number {
+    return [...(this.seguradas.get(dono) ?? [])].filter(([peca, pedidas]) => this.esperandoODesenhado.has(peca) || [...pedidas].some((e) => !e.pronta && !e.retirada)).length
   }
 
   private trocarContagens(antes: ReadonlySet<Entrada> | undefined, depois: ReadonlySet<Entrada>, campo: 'pedidos' | 'colagens'): void {

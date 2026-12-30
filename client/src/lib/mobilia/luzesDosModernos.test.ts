@@ -191,6 +191,12 @@ describe('as luzes das peças modernas (28/12/2026)', () => {
     expect(vistas).toEqual([[0.3, 0.375], [0.4, 0.5], [0.5, 0.625], [1, 1]])
   })
 
+  it('onde a força é a velocidade, o radar devagar ilumina o mesmo tanto que o rápido', () => {
+    const [devagar, rapido] = [0.1, 1].map((forca) => luzDoObjeto(comAparenciaDoMovel(peca('radarDeParede', 'medio'), { luminoso: { forca } }))?.forca)
+    expect(rapido).toBeGreaterThan(0)
+    expect(devagar).toBe(rapido)
+  })
+
   // Visto no programa em 28/12/2026: a tela acesa em cima da mesa derrubava o desenho do mapa inteiro.
   it('no editor, a luz do que fica em cima da mesa mora na mesa posta, logo acima da peça, e desce com ela para o chão', () => {
     const container = new Container()

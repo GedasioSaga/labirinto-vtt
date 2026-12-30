@@ -76,8 +76,8 @@ export function porCamadasDaImagem(nos: NosDasCamadasDaImagem, renderer: Depende
   }
 }
 
-/** O que é da sessão de agora, e não do mapa: a gente andando, as pegadas e as áreas presas às fichas. */
-export const FAIXAS_DA_SESSAO = ['genteDaVida', 'rastrosDoMapa', 'areasPresasDoMapa'] as const
+/** O que é da sessão de agora, e não do mapa: a gente andando, as marcas "?" e "!", as pegadas e as áreas presas às fichas. */
+export const FAIXAS_DA_SESSAO = ['genteDaVida', 'marcasDaVida', 'rastrosDoMapa', 'areasPresasDoMapa'] as const
 
 /** Os trens do palco andam e levam os do mestre: na imagem entram os parados, gerados à parte (`pixi/ferrovia/trensNaImagem.ts`). */
 export const FAIXAS_DOS_TRENS = ['trensDoMapa', 'fumacaDosTrens'] as const

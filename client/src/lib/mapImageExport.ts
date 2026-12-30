@@ -43,8 +43,16 @@ export interface ImageExportOptions {
   preludio?: LeitorDoPreludio
 }
 
+/** O que a exportação conta enquanto o desenho das peças não fica pronto (`pixi/canvas/esperaDasPecas.ts`). */
+export interface AvisoDaExportacao {
+  /** A espera passou de uns segundos. */
+  esperando(): void
+  /** A imagem saiu com tantos desenhos por terminar. */
+  faltaram(quantos: number): void
+}
+
 /** Gera o PNG da cena atual (bytes do arquivo). Mora no canvas do editor (`pixi/PixiCanvas.tsx`). */
-export type MapImageExporter = (options: ImageExportOptions) => Promise<Uint8Array>
+export type MapImageExporter = (options: ImageExportOptions, aviso?: AvisoDaExportacao) => Promise<Uint8Array>
 
 /** Maior lado do PNG, em px: nítido para imprimir e dentro do limite de textura de qualquer placa. */
 export const IMAGE_EXPORT_MAX_SIDE_PX = 2048

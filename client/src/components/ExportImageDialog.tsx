@@ -10,6 +10,8 @@ export interface ExportImageDialogProps {
   defaultGrid: boolean
   /** Imagem sendo gerada/gravada: o botão avisa e não aceita outro clique. */
   busy: boolean
+  /** A espera é pelo desenho das peças (`pixi/canvas/esperaDasPecas.ts`). */
+  esperandoPecas?: boolean
   /** O fundo importado traz desenhada a porta ou a sala secreta (`fundoTrazSegredo`): a imagem dos jogadores pede uma conferida. */
   fundoComSegredo?: boolean
   /** Falha da última tentativa, mostrada junto das ações; o diálogo continua aberto. */
@@ -30,7 +32,7 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled])'
  *
  * Ao fechar, o foco volta a quem abriu (o botão do rodapé).
  */
-export function ExportImageDialog({ defaultGrid, busy, fundoComSegredo = false, error = null, onExport, onClose }: ExportImageDialogProps) {
+export function ExportImageDialog({ defaultGrid, busy, esperandoPecas = false, fundoComSegredo = false, error = null, onExport, onClose }: ExportImageDialogProps) {
   const titleId = useId()
   const gridId = useId()
   const masterId = useId()
@@ -145,6 +147,11 @@ export function ExportImageDialog({ defaultGrid, busy, fundoComSegredo = false, 
             <p className="lb-field__hint lb-export-image__hint" role="note">
               Confira a imagem antes de mandar: do fundo importado ainda pode aparecer a porta secreta pintada na quina, no fim do corredor ou entre duas portas, e o muro da
               sala secreta.
+            </p>
+          )}
+          {busy && esperandoPecas && (
+            <p className="lb-field__hint lb-export-image__hint" role="status">
+              Esperando o desenho das peças ficar pronto.
             </p>
           )}
           {error !== null && (

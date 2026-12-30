@@ -323,6 +323,22 @@ describe('a mira do golpe, antes do corte', () => {
     `)
   })
 
+  it('sem mapa atrás da mira (o treino e o duelo do site), nenhuma frase manda clicar na casa nem usar o mouse no mapa', () => {
+    const DO_MAPA = /na casa no mapa|ou no mapa|com o mouse|mouse ou setas/g
+    const semMapa = ALVOS.map((alvo) => ({ ...alvo, naGrade: alvo.naGrade && { ...alvo.naGrade, mapa: undefined } }))
+    const frases = (alvos: readonly AlvoNaMira[]) =>
+      [linhaDeTeste(), areaLongeDeTeste('ponto')].map((golpe) => {
+        act(() => root.unmount())
+        root = createRoot(raiz)
+        abrir(golpe, alvos)
+        const aoAbrir = (raiz.textContent ?? '').match(DO_MAPA) ?? []
+        act(() => raiz.querySelector<HTMLInputElement>('label.bt-mira__lado input')?.click())
+        return [...aoAbrir, ...((raiz.textContent ?? '').match(DO_MAPA) ?? [])]
+      })
+    expect(frases(semMapa)).toEqual([[], []])
+    expect(frases(ALVOS)).toEqual([['mouse ou setas', 'com o mouse', 'ou no mapa', 'com o mouse'], ['na casa no mapa', 'na casa no mapa']])
+  })
+
   it('a mira no chão: a linha que vira, o centro escolhido (casa e ficha), sem grade e ao fechar', () => {
     /** Fecha a mira de antes (o chão apaga) e abre outra do zero. */
     const fecharEAbrir = (golpe: GolpeNaTela, alvos: readonly AlvoNaMira[]): void => {
