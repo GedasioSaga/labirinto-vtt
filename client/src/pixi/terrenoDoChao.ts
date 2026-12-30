@@ -34,8 +34,8 @@ import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
  * EMBAIXO DE TUDO (P35): a peça com `noFundo` vai para uma segunda faixa, igual a esta, que
  * quem monta o palco põe embaixo do Liso (`fundo`). Ela só nasce no mapa que tem uma.
  *
- * AS PLATAFORMAS NO AR (30/12/2026, `ceu/plataformasNoAr.ts`) encaixam aqui: a sombra, a lateral e a grade vazada antes de tudo, na faixa de
- * baixo, e a beira por cima do topo pintado. Quem mostra o terreno mostra as duas, e o mapa sem nenhuma não paga nada.
+ * AS PLATAFORMAS NO AR (30/12/2026, `ceu/plataformasNoAr.ts`) encaixam aqui: a sombra e a lateral antes de tudo, na faixa de baixo, e a
+ * grade vazada e a beira por cima do topo pintado. Quem mostra o terreno mostra as duas, e o mapa sem nenhuma não paga nada.
  */
 
 export const ESPERA_DO_TERRENO_MS = 150

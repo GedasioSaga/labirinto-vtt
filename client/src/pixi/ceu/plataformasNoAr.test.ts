@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import type { FloorPiece, MapData, Prop, Region } from '../../types/map'
-import { criarPlataformasNoAr } from './plataformasNoAr'
+import { criarPlataformasNoAr, oQueTapaAGrade } from './plataformasNoAr'
 
 /** AS PLATAFORMAS NO AR no palco: a moldura só é refeita quando muda algo que ela lê, e muda junto com o que abre a beira. */
 
@@ -31,5 +31,13 @@ describe('as plataformas no ar no palco', () => {
     expect(comPonte, 'a ponte chegou').not.toBe(primeira)
     expect(moldura({ props: [cadeira(140), ponte(15 * G)], regions: [SALA] }), 'a sala encostou').not.toBe(comPonte)
     noAr.destruir()
+  })
+
+  it('a grade da passarela aparece sobre o Chão que já estava ali; some por baixo das plataformas e do piso posto depois', () => {
+    const reta = (id: string, extra: Partial<FloorPiece>): FloorPiece => ({ id, op: 'add', modifiers: {}, material: 'cascalho', shape: { kind: 'rect', cx: 10 * G, cy: 10 * G, w: 6 * G, h: 2 * G }, ...extra })
+    const passarela = reta('passarela', { material: 'grade-sobre-a-nuvem', flutua: { cara: 'passarela' } })
+    const longe = reta('longe', { shape: { kind: 'rect', cx: 25 * G, cy: 25 * G, w: 2 * G, h: 2 * G } })
+    const floor = [reta('patio', {}), PLATAFORMA, passarela, { ...passarela, id: 'cruza' }, reta('tapete', {}), reta('sem-pintura', { material: undefined }), longe]
+    expect(oQueTapaAGrade(passarela, floor).map((p) => p.id)).toEqual(['p1', 'tapete'])
   })
 })

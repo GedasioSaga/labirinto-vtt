@@ -2,8 +2,8 @@
  * AS PLATAFORMAS NO AR no palco (30/12/2026), o mesmo no editor, na tela de quem joga e na imagem. O topo é o Chão com material de sempre; daqui
  * saem duas camadas que o encaixam (`pixi/terrenoDoChao.ts`):
  *
- * - `baixo`, antes do Chão: a sombra solta na nuvem de baixo, os tufos que passam, a lateral pendurada e o piso de grade vazada;
- * - `cima`, depois do topo pintado: a beira de metal, pedra ou rocha, e o parapeito.
+ * - `baixo`, antes do Chão: a sombra solta na nuvem de baixo, os tufos que passam e a lateral pendurada;
+ * - `cima`, depois do topo pintado: o piso de grade vazada, a beira de metal, pedra ou rocha, e o parapeito.
  *
  * As tiras são pintadas uma vez por jeito (`texturas/ceu/`) e guardadas. A cada quadro só a sombra, a lateral e os tufos andam uns px, umas 20
  * vezes por segundo e só com alguma na vista: o topo, onde as fichas pisam, nunca se mexe. Quem pede menos movimento vê tudo parado.
@@ -13,7 +13,8 @@ import { buildFloorOutline } from '../../lib/floorContour'
 import { pieceBounds, type Bounds } from '../../lib/floorSdf'
 import { movimentoReduzido, ouvirMovimento } from '../../lib/movimento'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { Caixa } from '../../lib/texturas'
+import { ehChaoDeFundo, temMaterial } from '../../lib/terrenoDoChao'
+import { caixasSeTocam, type Caixa } from '../../lib/texturas'
 import { beiradaDoAndar, oQueABeiradaLe, temPlataformaNoAr, type MapaComPlataformas, type TrechoDaBeira } from '../../regras/ceu/beirada'
 import { ehPlataformaNoAr, MATERIAL_DA_CARA, plataformaEmVigor, type PlataformaEmVigor } from '../../regras/ceu/plataforma'
 import { FORA_DA_LINHA, pintarBeira, pintarParapeito } from '../../texturas/ceu/beiras'
@@ -181,13 +182,23 @@ function pintarSombra(pecas: readonly { peca: FloorPiece; valor: PlataformaEmVig
   return sprite
 }
 
+/**
+ * O que tapa a grade desta passarela: as outras plataformas (a ponta dela entra por baixo do topo delas) e o piso posto depois. Sobre o Chão
+ * que já estava ali as barras aparecem, com ele por baixo.
+ */
+export function oQueTapaAGrade(peca: FloorPiece, floor: readonly FloorPiece[]): FloorPiece[] {
+  const caixa = pieceBounds(peca)
+  const ordem = floor.indexOf(peca)
+  return floor.filter((p, i) => p.op === 'add' && p.hidden !== true && !temGradeVazada(p) && temMaterial(p) && !ehChaoDeFundo(p) && (ehPlataformaNoAr(p) || i > ordem) && caixasSeTocam(pieceBounds(p), caixa))
+}
+
 function pisoDeGrade(peca: FloorPiece, floor: readonly FloorPiece[], grid: number): Graphics | null {
   const textura = texturaDaGrade()
   if (textura === null) return null
   const g = new Graphics()
   // Um filete escuro por baixo das barras: a grade se lê sobre a nuvem clara e sobre a noite.
   const escala = (8 * grid) / textura.width
-  for (const { outer, holes } of contornosDaPeca(peca, floor)) {
+  for (const { outer, holes } of contornosDaPeca(peca, [...floor, ...oQueTapaAGrade(peca, floor).map((p) => ({ ...p, op: 'subtract' as const }))])) {
     g.poly(outer.flatMap((p) => [p.x, p.y])).fill({ texture: textura, matrix: new Matrix().scale(escala, escala), textureSpace: 'global' })
     for (const furo of holes) g.poly(furo.flatMap((p) => [p.x, p.y])).cut()
   }
@@ -210,7 +221,8 @@ function montar({ mapa, floor }: EntradaDasPlataformas): Montagem | null {
   const camadaDosTufos = new Container()
   const camadaDasLaterais = new Container()
   const camadaDaGrade = new Container()
-  baixo.addChild(camadaDosTufos, camadaDasLaterais, camadaDaGrade)
+  baixo.addChild(camadaDosTufos, camadaDasLaterais)
+  cima.addChild(camadaDaGrade)
 
   const trechosDe = new Map<FloorPiece, TrechoDaBeira[]>()
   for (const t of beirada.trechos) {
