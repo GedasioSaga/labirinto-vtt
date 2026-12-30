@@ -5,7 +5,7 @@
  * A forma que não cabe é trocada só no desenho, pela parecida mais próxima, e a escolha fica guardada: aumentou a sala, a
  * forma pedida aparece.
  */
-import { MODELOS_DO_TETO, type ModeloDoTeto } from '../../lib/telhado/paletas'
+import { jaEAForma, MODELOS_DO_TETO, type ModeloDoTeto } from '../../lib/telhado/paletas'
 import type { FormaDoTelhado, TelhadoDaSala } from '../../types/mapa/telhados'
 import { comprimentoDe, larguraDe, type PlantaDoTelhado } from './planta'
 
@@ -34,11 +34,11 @@ export const MATERIAIS_DA_FORMA: Readonly<Record<FormaDoTelhado, readonly Modelo
   jardim: DE_PISO,
 }
 
-/** O que o painel oferece com esta forma: os que ela aceita, na ordem de sempre, e a cúpula, que troca a forma toda. */
-const NO_PAINEL = Object.fromEntries(Object.entries(MATERIAIS_DA_FORMA).map(([forma, aceitos]) => [forma, MODELOS_DO_TETO.filter((m) => m === 'cupula' || aceitos.includes(m))]))
+/** O que o painel oferece com esta forma: os que ela aceita, na ordem de sempre, e a cúpula e a lona, que trocam a forma toda. */
+const NO_PAINEL = Object.fromEntries(Object.entries(MATERIAIS_DA_FORMA).map(([forma, aceitos]) => [forma, MODELOS_DO_TETO.filter((m) => jaEAForma(m) || aceitos.includes(m))]))
 export const modelosDaForma = (forma: FormaDoTelhado): readonly ModeloDoTeto[] => NO_PAINEL[forma] ?? MODELOS_DO_TETO
 
-/** O material de verdade: o pedido, se a forma o aceita; senão, o primeiro dela. A cúpula não é forma nenhuma e passa reto. */
+/** O material de verdade: o pedido, se a forma o aceita; senão, o primeiro dela. A cúpula e a lona não são forma nenhuma e passam reto. */
 export function materialDaForma(forma: FormaDoTelhado, modelo: ModeloDoTeto): ModeloDoTeto {
   const aceitos = MATERIAIS_DA_FORMA[forma]
   return aceitos.includes(modelo) ? modelo : aceitos[0]

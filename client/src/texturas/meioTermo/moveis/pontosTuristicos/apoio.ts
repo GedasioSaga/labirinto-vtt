@@ -296,3 +296,31 @@ export function trelicaEmRoda(cx: number, cy: number, r0: number, r1: number, qu
 /** `quantos` pontos numa volta de raio `r`. */
 export const emRoda = (quantos: number, r: number, giro = 0, cx = 0, cy = 0): Ponto[] =>
   Array.from({ length: quantos }, (_, i): Ponto => [cx + Math.cos(giro + (i / quantos) * VOLTA) * r, cy + Math.sin(giro + (i / quantos) * VOLTA) * r])
+
+/**
+ * A mesma forma, lida de uma folha de pontos a cada px e guardada: a conta de verdade corre uma vez por ponto, e o pintor, que pergunta a
+ * distância muitas vezes em volta de cada pixel, lê o meio-termo dos quatro vizinhos. Só para forma cara e que não muda (o trilho).
+ */
+export function guardada({ b, d }: Forma): Forma {
+  const [x0, y0] = [Math.floor(b[0]) - 2, Math.floor(b[1]) - 2]
+  const [colunas, linhas] = [Math.ceil(b[2]) - x0 + 4, Math.ceil(b[3]) - y0 + 4]
+  const folha = new Float32Array(colunas * linhas).fill(NaN)
+  const em = (i: number, j: number): number => {
+    const k = j * colunas + i
+    const lido = folha[k]
+    if (lido === lido) return lido
+    folha[k] = d(x0 + i, y0 + j)
+    return folha[k]
+  }
+  return {
+    b,
+    d: (x, y) => {
+      const [fx, fy] = [x - x0, y - y0]
+      const [i, j] = [Math.floor(fx), Math.floor(fy)]
+      if (i < 0 || j < 0 || i >= colunas - 1 || j >= linhas - 1) return d(x, y)
+      const [u, v] = [fx - i, fy - j]
+      const [a, c] = [em(i, j) + (em(i + 1, j) - em(i, j)) * u, em(i, j + 1) + (em(i + 1, j + 1) - em(i, j + 1)) * u]
+      return a + (c - a) * v
+    },
+  }
+}

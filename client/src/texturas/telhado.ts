@@ -63,6 +63,7 @@ import {
   type LuzDoMaterial,
 } from './telhadoMateriais'
 import { comecarCupula } from './telhadoCupula'
+import { comecarLona } from './telhadoLona'
 import { pintarChamineNaLinha, posicaoDaChamine, type ChamineNoTelhado } from './meioTermo/chamine'
 import {
   coberturaDaCumeeira,
@@ -801,7 +802,9 @@ export function comecarTelhado(
     return { imagem: vazia, pintarLinhas: () => true }
   }
   const modeloUsado: ModeloDoTeto = MODELOS_DO_TETO.includes(modelo) ? modelo : 'telhas'
-  if (modeloUsado === 'cupula') return comecarCupula(poligono, corHex, (larguraMundo, alturaMundo) => escalaDoTelhado(larguraMundo, alturaMundo, escala))
+  const daPlanta = (larguraMundo: number, alturaMundo: number): number => escalaDoTelhado(larguraMundo, alturaMundo, escala)
+  if (modeloUsado === 'cupula') return comecarCupula(poligono, corHex, daPlanta)
+  if (modeloUsado === 'lona') return comecarLona(poligono, corHex, daPlanta)
   const [baseR, baseG, baseB] = rgb(corDoTetoOuPadrao(modeloUsado, corHex))
   const luzNova = LUZ_DO_MODELO_NOVO[modeloUsado] ?? null
   // O metal reflete: mais diferença de luz entre as águas. Nos outros, × 1 (os mesmos bytes de antes).

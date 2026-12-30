@@ -6,9 +6,9 @@ import { misturar, passoSuave, type Rgb } from '../../../ruido'
 import { naRepeticao, type Obra } from '../apoioDaLoja'
 import { dentro, puxar } from '../apoioDaTransmissao'
 import { mais, type Cor } from '../dirigiveis/apoio'
-import { barra, caixa, elipse, poligono, uniao, type Ponto } from '../formas'
+import { barra, caixa, elipse, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { juntos, naMedida, porSombraEmCima, usoDe, type Estado, type VersaoDaMaquina, type VersoesDaMaquina } from '../vapor/apoio'
-import { CREME, daFeira, deFerro, desbotada, emListras, emPassosIguais, MADEIRA_ESCURA, OURO, porBandeirinhas, porFlamula, porMato, tracado, voltaLisa } from './apoio'
+import { CREME, daFeira, deFerro, desbotada, emListras, emPassosIguais, guardada, MADEIRA_ESCURA, OURO, porBandeirinhas, porFlamula, porMato, tracado, voltaLisa } from './apoio'
 
 const MONTANHA = naMedida(12, 7)
 const VOLTA_DO_TREM_S = 15
@@ -24,7 +24,49 @@ const VOLTA_DO_TREM = emPassosIguais(voltaLisa([
   [150, 128], [20, 134], [-130, 134], [-252, 118], [-300, 40], [-276, -78], [-190, -142], [-86, -118], [-40, -24], [30, 58], [130, 48], [176, -30], [128, -104], [30, -138],
   [-24, -96], [-98, 2], [-176, 58], [-226, 8], [-196, -62], [-112, -66], [6, -62], [90, -28], [214, -92], [286, -82], [304, 16], [266, 104],
 ], 18), PASSOS)
+/**
+ * A volta em três trechos, do que passa por cima ao que passa por baixo: a saída com a grande queda, a chegada e o laço do meio. Onde dois se cruzam,
+ * quem está por cima tapa o outro.
+ */
+const TRECHOS = ([[0, 100], [170, PASSOS], [100, 170]] as const).map(([de, ate]) => ({
+  desde: de / PASSOS, parte: (ate - de) / PASSOS, volta: tracado(Array.from({ length: ate - de + 1 }, (_, i) => VOLTA_DO_TREM[(de + i) % PASSOS]), false),
+}))
 const TRILHO = tracado(VOLTA_DO_TREM)
+/** Meia largura do leito. */
+const LEITO = 12
+
+interface NoTrilho {
+  d: number
+  lado: number
+  /** A parte da volta (0 a 1) e os px já andados. */
+  t: number
+  u: number
+  /** A distância até o trecho que passa por cima daqui; longe quando não passa nenhum. */
+  porCima: number
+}
+const ultimo: { x: number; y: number; no: NoTrilho } = { x: NaN, y: NaN, no: { d: 90, lado: 0, t: 0, u: 0, porCima: 90 } }
+/** Onde o ponto está no trilho que se vê ali. A forma e o pincel perguntam o mesmo ponto, um depois do outro. */
+function noTrilho(x: number, y: number): NoTrilho {
+  if (x === ultimo.x && y === ultimo.y) return ultimo.no
+  let [melhor, porCima]: [NoTrilho | undefined, number] = [undefined, 90]
+  for (const { desde, parte, volta } of TRECHOS) {
+    const no = volta.perto(x, y)
+    // Além da ponta do trecho quem responde é o vizinho, para a emenda não ganhar uma ponta redonda.
+    const naPonta = (no.u <= 0 || no.u >= volta.comprimento) && no.d > 1
+    if (naPonta) continue
+    if (melhor === undefined || (melhor.d > LEITO && no.d < melhor.d)) {
+      if (melhor !== undefined) porCima = Math.min(porCima, melhor.d)
+      const t = desde + (no.u / volta.comprimento) * parte
+      melhor = { d: no.d, lado: no.lado, t, u: t * TRILHO.comprimento, porCima: 90 }
+    }
+  }
+  const achado = melhor ?? { d: 90, lado: 0, t: 0, u: 0, porCima: 90 }
+  achado.porCima = porCima
+  ultimo.x = x
+  ultimo.y = y
+  ultimo.no = achado
+  return achado
+}
 
 /** A altura do trilho (0 a 1) em cada parte da volta: sobe até o alto a oeste, cai, e perde força a cada morro. */
 const MORROS: readonly Ponto[] = [[0, 0.06], [0.06, 0.1], [0.24, 1], [0.29, 0.98], [0.38, 0.16], [0.47, 0.74], [0.55, 0.2], [0.63, 0.6], [0.7, 0.24], [0.78, 0.5], [0.86, 0.14], [0.93, 0.26], [1, 0.06]]
@@ -38,6 +80,14 @@ function alturaEm(t: number): number {
 const ALTURAS = VOLTA_DO_TREM.map((_, i) => alturaEm(i / PASSOS))
 const LADEIRAS = ALTURAS.map((a, i) => ALTURAS[(i + 1) % PASSOS] - a)
 const SOMBRA_DO_TRILHO = tracado(VOLTA_DO_TREM.map(([x, y], i): Ponto => [x + 7 + ALTURAS[i] * 17, y + 8 + ALTURAS[i] * 21]))
+
+// As formas do trilho, guardadas ponto a ponto: são as mesmas nas três versões.
+const { b: CAIXA_DO_TRILHO } = TRILHO.faixa(LEITO + 2)
+const DO_LEITO = guardada({ b: CAIXA_DO_TRILHO, d: (x, y) => noTrilho(x, y).d - LEITO })
+/** Os dois trilhos de uma vez: a distância até a linha deles, dos dois lados do meio. */
+const DOS_TRILHOS: Forma = { b: CAIXA_DO_TRILHO, d: (x, y) => { const d = DO_LEITO.d(x, y) + LEITO; return d > LEITO + 2 ? d - 9 : Math.abs(d - 7.4) - 2 } }
+const DO_CHAO_PISADO = guardada(TRILHO.faixa(34))
+const DA_SOMBRA = guardada(SOMBRA_DO_TRILHO.faixa(15))
 
 type JeitoDaMontanha = 'madeira' | 'ferro' | 'gasta'
 
@@ -63,28 +113,27 @@ function porCavaletes(o: Obra, cor: Cor, jeito: JeitoDaMontanha, n: number): voi
   }
 }
 
+/** A sombra do trecho de cima no de baixo, com a linha escura na beira dele. */
+const debaixoDe = (no: NoTrilho): number => 0.42 * dentro(no.porCima - LEITO - 4, 9) + 0.4 * dentro(no.porCima - LEITO - 1.4, 0.8)
+
 /** O trilho: o leito com os dormentes, a corrente da subida e os dois trilhos claros. */
 function porTrilho(o: Obra, pano: Cor, cor: Cor, jeito: JeitoDaMontanha): void {
   const uso = usoDe(jeito === 'gasta' ? 'gasta' : 'nova', 57)
-  const leito = TRILHO.faixa(12)
-  o.bloco(leito, 9, 12, mais(cor, MADEIRA_ESCURA, jeito === 'ferro' ? 0.5 : 0.34), 400, {
+  o.bloco(DO_LEITO, 9, 12, mais(cor, MADEIRA_ESCURA, jeito === 'ferro' ? 0.5 : 0.34), 400, {
     camada: 3, bisel: 1.4, contorno: 0.54,
     pincel: juntos((x, y, s, _z, topo) => {
       if (!topo) return
-      const no = TRILHO.perto(x, y)
-      const t = no.u / TRILHO.comprimento
-      const ladeira = LADEIRAS[Math.min(PASSOS - 1, Math.floor(t * PASSOS))]
+      const no = noTrilho(x, y)
+      const ladeira = LADEIRAS[Math.min(PASSOS - 1, Math.floor(no.t * PASSOS))]
       // O dormente claro, um a cada 11 px, e a ladeira que cai mais escura do que a que sobe.
       puxar(s, [0xb8, 0x96, 0x6c], (jeito === 'ferro' ? 0.4 : 0.7) * dentro(Math.abs(naRepeticao(no.u, 11) - 5.5) - 2.6, 1.2))
-      s[3] += Math.max(-0.3, Math.min(0.2, ladeira * 9)) + 0.16 * alturaEm(t) - 0.06
-      if (t > 0.05 && t < 0.24) puxar(s, naRepeticao(no.u, 7) < 3.6 ? [0x3a, 0x34, 0x34] : OURO, dentro(no.d - 2, 1))
+      s[3] += Math.max(-0.3, Math.min(0.2, ladeira * 9)) + 0.16 * alturaEm(no.t) - 0.06 - debaixoDe(no)
+      if (no.t > 0.05 && no.t < 0.24) puxar(s, naRepeticao(no.u, 7) < 3.6 ? [0x3a, 0x34, 0x34] : OURO, dentro(no.d - 2, 1))
     }, uso),
   })
-  for (const lado of [-7.4, 7.4]) {
-    o.bloco({ b: leito.b, d: (x, y) => { const no = TRILHO.perto(x, y); return no.d > 14 ? no.d - 9 : Math.abs(no.lado - lado) - 2 } }, 12, 14, jeito === 'gasta' ? desbotada(pano, 0.5) : pano, 410 + lado, {
-      camada: 3, bisel: 1.4, contorno: 0.48, metal: 0.18, pincel: juntos((x, y, s, _z, topo) => { if (topo) s[3] += 0.2 * alturaEm(TRILHO.perto(x, y).u / TRILHO.comprimento) - 0.04 }, uso),
-    })
-  }
+  o.bloco(DOS_TRILHOS, 12, 14, jeito === 'gasta' ? desbotada(pano, 0.5) : pano, 410, {
+    camada: 3, bisel: 1.4, contorno: 0.48, metal: 0.18, pincel: juntos((x, y, s, _z, topo) => { if (topo) { const no = noTrilho(x, y); s[3] += 0.2 * alturaEm(no.t) - 0.04 - debaixoDe(no) } }, uso),
+  })
 }
 
 /** A estação: a plataforma e o telhado listrado por cima do trilho, com a flâmula. */
@@ -132,8 +181,8 @@ function montanha(jeito: JeitoDaMontanha): VersaoDaMaquina {
   const parada = (o: Obra, pano: Cor, madeira: Cor): void => {
     const cor = daEstrutura(madeira)
     // O chão pisado por dentro da volta, e a sombra que se afasta quanto mais alto o trilho passa.
-    o.chapa(TRILHO.faixa(34), 0.2, GRAMA_BAIXA, 2, { camada: 1, alfa: 0.3, contorno: 0, bisel: 0, suave: 8 })
-    o.chapa(SOMBRA_DO_TRILHO.faixa(15), 0.6, [0x1c, 0x1c, 0x24], 3, { camada: 1, alfa: 0.34, contorno: 0, bisel: 0, suave: 5 })
+    o.chapa(DO_CHAO_PISADO, 0.2, GRAMA_BAIXA, 2, { camada: 1, alfa: 0.3, contorno: 0, bisel: 0, suave: 8 })
+    o.chapa(DA_SOMBRA, 0.6, [0x1c, 0x1c, 0x24], 3, { camada: 1, alfa: 0.34, contorno: 0, bisel: 0, suave: 5 })
     porCavaletes(o, cor, jeito, 20)
     porTrilho(o, pano, cor, jeito)
   }
