@@ -5,8 +5,7 @@
  * Oito desenhos em cada peça: os montes giram com o carimbo e a luz não, e cada um tem o sorteio dele. Puro.
  */
 import { sorte } from '../../regras/cidade/contas'
-import { fbm, passoSuave } from '../../texturas/ruido'
-import type { Rgb } from '../../texturas/meioTermo/moveis/motor'
+import { fbm, passoSuave, type Rgb } from '../../texturas/ruido'
 import { QUADRO_CENTRADO } from './definicao'
 import type { CarimboDePixels } from './pintura'
 

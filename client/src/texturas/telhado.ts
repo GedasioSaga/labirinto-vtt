@@ -731,13 +731,7 @@ const LUZ_DO_MODELO_NOVO: Readonly<Partial<Record<ModeloDoTeto, LuzDoMaterial>>>
  * `escala` pixels por px do mapa. Polígono quebrado: imagem vazia (0 × 0),
  * sem lançar. Cor inválida: a padrão do modelo. Modelo desconhecido: telhas.
  */
-export function pintarTelhado(
-  poligono: readonly PontoDoTelhado[],
-  modelo: ModeloDoTeto,
-  corHex: string,
-  escala = 1,
-  extras: ExtrasDoTelhado = {},
-): ImagemDoTelhado {
+export function pintarTelhado(poligono: readonly PontoDoTelhado[], modelo: ModeloDoTeto, corHex: string, escala = 1, extras: ExtrasDoTelhado = {}): ImagemDoTelhado {
   const pintura = comecarTelhado(poligono, modelo, corHex, escala, extras)
   pintura.pintarLinhas(Number.POSITIVE_INFINITY)
   return pintura.imagem

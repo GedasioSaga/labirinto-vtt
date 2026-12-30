@@ -32,12 +32,18 @@ As formas novas da ferramenta Chão, com ou sem a moldura: **Em L**, **Em anel**
 |---|---|---|---|---|---|
 | 6 | Cúpula de cobre (`cupulaDeCobre`) | 4,5 a 13 m | 5 x 5 (3 e 9) | média, pequena, grande, gasta | `cupulaDeVidro` |
 | 7 | Prédio redondo (`predioRedondo`) | 10 m | 7 x 7 | baixo, com torre, gasto | `torreRedonda` |
-| 8 | Campanário (`campanario`) | 4,5 m | 3 x 3 | com sino, com relógio, gasto | `sinoGrande` |
+| 8 | Campanário (`campanario`) | 4,5 m | 3 x 3 | com o sino à mostra, coberta, gasta | `sinoGrande` |
 | 9 | Cascata do céu (`cascataDoCeu`) | 3 m de largo | 2 x 6, estica nos dois rumos | cortina, em fios, com calha de latão | a Cachoeira do mapa (só na beira de água pintada) |
 | 10 | Nuvem solta (`nuvemSolta`) | 9 m | 6 x 3 | branca, da noite, carregada, rente | o fundo "Nuvens" |
-| 11 | Pássaros longe (`passarosLonge`) | bando | 4 x 3 | três bandos | nada |
+| 11 | Pássaros longe (`passarosLonge`) | bando | 4 x 3 | gaivotas, escuros, revoada | nada |
+| 12 | Balão de sustentação (`balaoDeSustentacao`) | 18 m | 12 x 8 | com rede, listrado, remendado | os dirigíveis |
+| 13 | Turbina de sustentação (`turbinaDeSustentacao`) | 4,5 m | 3 x 3 | aberta, com grade, avariada | `heliceDeAeronave` |
+| 14 | Escada em caracol (`escadaEmCaracol`) | 3 m | 2 x 2 | de ferro, com corrimão, gasta | nada |
+| 15 | Jardim suspenso (`jardimSuspenso`) | 6 m | 4 x 2 | florido, verde, seco | `canteiroDeFlores` |
 
-O telhado **Cúpula** entra nos modelos de telhado da Sala: ele abre quando alguém entra, como os outros.
+A nuvem também é **carimbo** (Nuvem solta, comprida, rala e da noite), que passa por cima dos objetos e dos telhados.
+
+O telhado **Cúpula** entra nos modelos de telhado da Sala, em seis cores: ele abre quando alguém entra, como os outros.
 
 ### Já existem: só entram no grupo e na busca
 
@@ -54,6 +60,11 @@ Chão `ferro-rebitado`, `ferro-rebitado-latao`, `piso-de-latao`, `piso-de-latao-
 | Chão | `grade-sobre-a-nuvem` | grade de ferro; na peça que flutua ela é vazada de verdade |
 | Parede | `ferro-com-vitral-ambar` | ferro com a fresta de vidro âmbar aceso |
 | Parede | `parapeito-de-latao` | corrimão de latão com balaústres |
+
+## A cena pronta
+
+**Base no céu**, de dia ou de noite, em dois botões na ferramenta Chão (`regras/ceu/cenaPronta.ts`): seis chãos e sete pontes tortas, os prédios, o dirigível
+atracado, quatro cascatas e seis nuvens. Entra por cima do que existe, e um Ctrl+Z tira tudo.
 
 ## Referências
 
@@ -73,4 +84,4 @@ Tudo é desenho nosso, por código: nenhuma imagem foi copiada, decalcada nem gu
 
 ## O que ficou para outro item
 
-Balão de sustentação enorme, turbina de sustentação, escada em caracol e jardim suspenso; versões de latão do farol, do poste com relógio e da caixa d'água.
+Versões de latão do farol, do poste com relógio e da caixa d'água. As plataformas do andar de baixo, vistas pelo buraco do andar de cima.
