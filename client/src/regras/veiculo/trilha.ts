@@ -49,7 +49,7 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   // Contado no mapa do passo, a sala secreta que ela abriu já é sala comum: o que há nela segura o carro como a ela a pé.
   const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(veiculo)))
   const estrada = estradaDoVeiculo(doPasso, veiculo, { escondidos, naTela, sobra: SOBRA })
-  const boia = ondeBoia(map, veiculo, escondidos, undefined, SOBRA)
+  const boia = ondeBoia(doPasso, veiculo, escondidos, undefined, SOBRA)
   let aqui: Pose = { x: veiculo.x, y: veiculo.y, rotation: veiculo.rotation ?? 0 }
   /** Quantas poses foram andadas até a última em que ele pode parar. */
   let parouEm = 0

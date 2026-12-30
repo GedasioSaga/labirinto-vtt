@@ -489,7 +489,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // No mapa do passo a sala secreta que ela abriu já é sala comum: o que há nela segura o veículo, como a ela a pé.
     const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(vehicle)))
     const emTerra = (para: { x: number; y: number }): { ok: false; reason: 'wall' | 'fora_da_agua' } | null => {
-      const terra = terraNoCaminho(map, vehicle, para, escondidos)
+      const terra = terraNoCaminho(doPasso, vehicle, para, escondidos)
       return terra === null ? null : { ok: false, reason: lugarConhecido(terra) ? 'fora_da_agua' : 'wall' }
     }
     if (!temCorpo(vehicle)) return emTerra(target) ?? { ok: true, ...target }

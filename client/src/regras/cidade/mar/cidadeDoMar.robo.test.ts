@@ -5,40 +5,19 @@
 import { describe, expect, it } from 'vitest'
 import { pontoNaAgua } from '../../../lib/agua/forma'
 import { areaComSinal } from '../../../lib/agua/aneis'
-import { createEmptyMap } from '../../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../../lib/mapFile'
 import type { Agua, MapData } from '../../../types/map'
-import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
-import type { EscolhasDasIlhas, LigacaoDasIlhas, TipoDaObra } from '../../../types/mapa/cidadeDoMar'
+import type { LigacaoDasIlhas, TipoDaObra } from '../../../types/mapa/cidadeDoMar'
 import { conferir } from '../conferir.testkit'
 import { dentroDoContorno, type Ponto } from '../contas'
 import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa } from '../modelos'
 import { cenaDoMapa } from '../noMapa'
-import { cenaDaObra } from '../pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../pronta/escolhas'
 import { aindaEComoNasceu, lugarDaCidade, marcaDaCidade, ruasDaObra, terrenoDaObra } from '../pronta/lugar'
-import { comALeva, comecarAObra } from '../pronta/obra'
-import { plantaDaCidade } from '../pronta/planta'
-import { COSTA_DE_FABRICA, ILHAS_DE_FABRICA, MAR_DE_FABRICA } from './escolhas'
 import { FABRICA_DAS_ILHAS, planoDasIlhas } from './ilhas/plano'
+import { cidadeErguida, comIlhas, COSTEIRA, GRADE } from './mar.testkit'
 
-const G = 64
-const COSTEIRA: EscolhasDaCidade = { ...ESCOLHAS_DA_CIDADE, tipo: 'costeira', costa: COSTA_DE_FABRICA, noMar: MAR_DE_FABRICA }
-const ilhas = (muda: Partial<EscolhasDasIlhas>): EscolhasDaCidade => ({ ...ESCOLHAS_DA_CIDADE, tipo: 'arquipelago', ilhas: { ...ILHAS_DE_FABRICA, ...muda }, noMar: MAR_DE_FABRICA })
-
-function erguer(escolhas: EscolhasDaCidade, semente: number): MapData {
-  const map = createEmptyMap('mar', 'Mar', 60, 60, G)
-  const lugar = lugarDaCidade(map, escolhas.tamanhoDaPronta, escolhas, false, semente)
-  if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
-  let agora = terrenoDaObra(map, lugar, 'grama').map
-  const planta = plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados)
-  const obra = comecarAObra(cenaDaObra(agora), planta, lugar.origem)
-  for (let anda = true; anda;) {
-    anda = obra.passo()
-    agora = comALeva(agora, structuredClone(obra.leva()), G, { agua: 'o-mar', navio: false, ...MAR_DE_FABRICA })
-  }
-  return agora
-}
+const G = GRADE
 
 function oMar(map: MapData): Agua {
   const agua = map.aguas?.[0]
@@ -98,7 +77,7 @@ describe('a cidade com mar', () => {
       const semente = (k + 1) * 7919
       const costeira = k % 2 === 0
       const { quantas, ligacao, casas: piso } = PEDIDOS[Math.floor(k / 2) % 3]
-      const map = erguer(costeira ? COSTEIRA : ilhas({ quantas, ligacao }), semente)
+      const map = cidadeErguida(costeira ? COSTEIRA : comIlhas({ quantas, ligacao }), semente)
       const qual = `${costeira ? 'costeira' : `${quantas} ${ligacao}`} ${semente}`
       const { casas, sobrepostas, naRua } = conferir(cenaDoMapa(map))
       if (sobrepostas + naRua > 0 || casas < (costeira ? CASAS_DA_COSTEIRA : piso)) faltas.push(`${qual}: ${casas} casas, ${sobrepostas} sobrepostas, ${naRua} na rua`)
@@ -124,8 +103,8 @@ describe('a cidade com mar', () => {
     for (const [semente, doPrototipo] of Object.entries(DO_PROTOTIPO)) {
       expect(planoDasIlhas(Number(semente), FABRICA_DAS_ILHAS, null).ilhas.map((i) => [i.x, i.y, i.r].map((v) => Math.round(v * 100) / 100))).toEqual(doPrototipo)
     }
-    const escolhas = ilhas({})
-    const nasceu = erguer(escolhas, 7)
+    const escolhas = comIlhas({})
+    const nasceu = cidadeErguida(escolhas, 7)
     const { cidade } = nasceu
     if (cidade === undefined) throw new Error('sem cidade')
     const objetos = [...nasceu.props, ...nasceu.lights].map((p) => p.id)

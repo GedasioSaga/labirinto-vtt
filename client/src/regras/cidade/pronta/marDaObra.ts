@@ -80,8 +80,9 @@ export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho:
 }
 
 /** O objeto que o programa já tem para cada marco, e o tamanho dele, em casas. */
-const OBJETO_DO_MARCO: Readonly<Record<MarcoDaPlanta['tipo'], Pick<Prop, 'mobilia'> & { readonly largura: number; readonly altura: number }>> = {
-  farol: { mobilia: 'farol', largura: 3.2, altura: 3.2 },
+const OBJETO_DO_MARCO: Readonly<Record<MarcoDaPlanta['tipo'], Pick<Prop, 'mobilia' | 'tapaVisao'> & { readonly largura: number; readonly altura: number }>> = {
+  // A lanterna fica no alto: a torre não esconde a própria luz de quem olha de longe.
+  farol: { mobilia: 'farol', largura: 3.2, altura: 3.2, tapaVisao: false },
   ruina: { mobilia: 'muroEmRuina', largura: 4, altura: 4 },
   naufragio: { mobilia: 'barcoNaufragado', largura: 6, altura: 3.6 },
 }
@@ -98,8 +99,8 @@ export const idsDosMarcos = (marcos: readonly MarcoDaPlanta[]): string[] => marc
 /** Um farol no mapa: o objeto, e a luz que se vê de longe à tarde e à noite. */
 function comOsMarcos(map: MapData, marcos: readonly MarcoDaPlanta[], grade: number): Pick<MapData, 'props' | 'lights'> {
   const props = marcos.map((m): Prop => {
-    const { mobilia, largura, altura } = OBJETO_DO_MARCO[m.tipo]
-    return { id: idDoMarco(m), src: '', x: m.x * grade, y: m.y * grade, width: largura * grade, height: altura * grade, linkedMapPath: null, mobilia }
+    const { largura, altura, ...objeto } = OBJETO_DO_MARCO[m.tipo]
+    return { id: idDoMarco(m), src: '', x: m.x * grade, y: m.y * grade, width: largura * grade, height: altura * grade, linkedMapPath: null, ...objeto }
   })
   const lights = marcos.filter((m) => m.tipo === 'farol').map((m): Light => (
     { id: idDaLuz(idDoMarco(m)), x: m.x * grade, y: m.y * grade, radius: LUZ_DO_FAROL.alcance * grade, color: LUZ_DO_FAROL.cor, intensity: LUZ_DO_FAROL.forca, vistaDeLonge: true, acesaEm: ['tarde', 'noite'] }
