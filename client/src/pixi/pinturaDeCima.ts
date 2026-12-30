@@ -3,6 +3,7 @@ import { mapFloorClip } from '../lib/floorContour'
 import { ALTURAS_DA_PINTURA, partesDaPintura, type AlturaDaPintura } from '../lib/pinturaDeCima'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
 import type { Caixa } from '../lib/texturas'
+import { ehPlataformaNoAr } from '../regras/ceu/plataforma'
 import { chaoDaRuaPintada } from '../regras/cidade/ruas'
 import type { FloorPiece, PinceladaDeTextura } from '../types/map'
 import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
@@ -11,6 +12,7 @@ import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas
  * A PINTURA DE CIMA no palco (`lib/pinturaDeCima.ts`): as pinceladas dadas por cima do Chão com material e do piso da caverna, numa
  * faixa cada (`lib/camadas/ordem.ts`), com o MESMO motor das Texturas. A peça de Chão posta depois de uma pincelada é desenhada de
  * novo no lugar dela da ordem, com o contorno que o terreno já contou (`pedirTerreno`). Mapa sem nada disso não pinta nem conta nada.
+ * A rua da cidade e a plataforma no ar são de pintoras próprias, na faixa do Chão: posta depois, cada uma só abre a pintura.
  */
 export interface EntradaDaPinturaDeCima extends Omit<EntradaDasTexturas, 'doChao'> {
   /** As peças de Chão que ESTA tela desenha, como as do terreno. */
@@ -38,15 +40,18 @@ interface PecasContadas {
   readonly passos: PinceladaDeTextura[] | Promise<PinceladaDeTextura[]>
 }
 
-/** Os passos das peças de um nível: o contorno do terreno, com a casa aberta e a rua da cidade abrindo a forma delas. */
-function comOsCortes(contados: readonly PinceladaDeTextura[], nivel: number, rua: boolean, salas: readonly PinceladaDeTextura[], doChao: Set<string>): PinceladaDeTextura[] {
+/** A rua da cidade e a plataforma no ar (a moldura, o parapeito e a grade vazada) já estão desenhadas na faixa de baixo. */
+const soAbre = (peca: FloorPiece): boolean => chaoDaRuaPintada(peca) !== null || ehPlataformaNoAr(peca)
+
+/** Os passos das peças de um nível: o contorno do terreno, com a casa aberta e as que só abrem (`soAbre`) tirando a forma delas. */
+function comOsCortes(contados: readonly PinceladaDeTextura[], nivel: number, abre: boolean, salas: readonly PinceladaDeTextura[], doChao: Set<string>): PinceladaDeTextura[] {
   const daqui = (passo: PinceladaDeTextura, oQue: string): PinceladaDeTextura => {
     const id = `${oQue}:${nivel}:${passo.id}`
     doChao.add(id)
     return { ...passo, id }
   }
-  // A rua é da pintora da cidade, na faixa do Chão: aqui ela só abre a pintura para se ver.
-  if (rua) return contados.flatMap((passo) => (passo.tipo === 'balde' ? [{ id: `rua:${nivel}:${passo.id}`, tipo: 'esvaziar' as const, alvo: passo.alvo }, daqui({ id: passo.id, tipo: 'esvaziar', alvo: passo.alvo }, 'rua-no-chao')] : []))
+  // O desenho delas está na faixa do Chão: aqui só abrem a pintura para se ver.
+  if (abre) return contados.flatMap((passo) => (passo.tipo === 'balde' ? [{ id: `abre:${nivel}:${passo.id}`, tipo: 'esvaziar' as const, alvo: passo.alvo }, daqui({ id: passo.id, tipo: 'esvaziar', alvo: passo.alvo }, 'abre-no-chao')] : []))
   return [...contados.map((passo) => daqui(passo, 'peca')), ...salas.map((sala) => daqui(sala, 'sala'))]
 }
 
@@ -62,9 +67,9 @@ export function criarPinturaDeCima({ aoMudarVisibilidade, ...opcoes }: OpcoesDaP
   let versao = 0
   const cenas: Record<AlturaDaPintura, string | null> = { sobreOChao: null, naCaverna: null }
 
-  const contar = (daParte: readonly FloorPiece[], rua: boolean, altura: AlturaDaPintura, mapa: EntradaDasTexturas['mapa']): PecasContadas | null => {
-    // Por cima do piso da caverna a rua não tem faixa de baixo que a mostre: vai como um Caminho.
-    const pecas = daParte.filter((peca) => peca.op === 'subtract' || (altura === 'sobreOChao' && chaoDaRuaPintada(peca) !== null) === rua)
+  const contar = (daParte: readonly FloorPiece[], abre: boolean, altura: AlturaDaPintura, mapa: EntradaDasTexturas['mapa']): PecasContadas | null => {
+    // Por cima do piso da caverna não há faixa de baixo que as mostre: vão como um Chão comum.
+    const pecas = daParte.filter((peca) => peca.op === 'subtract' || (altura === 'sobreOChao' && soAbre(peca)) === abre)
     return pecas.some((peca) => peca.op === 'add') ? { pecas, passos: pedirTerreno(pecas, mapa.grid, mapFloorClip(mapa)) } : null
   }
 
@@ -73,17 +78,17 @@ export function criarPinturaDeCima({ aoMudarVisibilidade, ...opcoes }: OpcoesDaP
     const partes = partesDaPintura(altura, texturas, floor)
     if (partes.length === 0) return null
     const contadas = partes.map((parte) => {
-      const conta = (rua: boolean): PecasContadas | null => (parte.tipo === 'pecas' ? contar(parte.pecas, rua, altura, entrada.mapa) : null)
-      return { parte, inteiras: conta(false), ruas: conta(true) }
+      const conta = (abre: boolean): PecasContadas | null => (parte.tipo === 'pecas' ? contar(parte.pecas, abre, altura, entrada.mapa) : null)
+      return { parte, inteiras: conta(false), queAbrem: conta(true) }
     })
     const salas = (texturas ?? []).filter((passo) => passo.tipo === 'sala' && passo.sobreOChao === true)
     const montar = (prontos: ReadonlyMap<PecasContadas, readonly PinceladaDeTextura[]>): EntradaDasTexturas => {
       const doChao = new Set<string>()
-      const passosDas = (contada: PecasContadas | null, nivel: number, rua: boolean): PinceladaDeTextura[] => (contada === null ? [] : comOsCortes(prontos.get(contada) ?? [], nivel, rua, salas, doChao))
-      const passos = contadas.flatMap(({ parte, inteiras, ruas }) => (parte.tipo === 'passo' ? [parte.passo] : [...passosDas(inteiras, parte.nivel, false), ...passosDas(ruas, parte.nivel, true)]))
+      const passosDas = (contada: PecasContadas | null, nivel: number, abre: boolean): PinceladaDeTextura[] => (contada === null ? [] : comOsCortes(prontos.get(contada) ?? [], nivel, abre, salas, doChao))
+      const passos = contadas.flatMap(({ parte, inteiras, queAbrem }) => (parte.tipo === 'passo' ? [parte.passo] : [...passosDas(inteiras, parte.nivel, false), ...passosDas(queAbrem, parte.nivel, true)]))
       return { ...entrada, passos, doChao }
     }
-    const listas = contadas.flatMap(({ inteiras, ruas }) => [...(inteiras === null ? [] : [inteiras]), ...(ruas === null ? [] : [ruas])])
+    const listas = contadas.flatMap(({ inteiras, queAbrem }) => [...(inteiras === null ? [] : [inteiras]), ...(queAbrem === null ? [] : [queAbrem])])
     const prontas = listas.flatMap((l) => (Array.isArray(l.passos) ? [[l, l.passos] as const] : []))
     if (prontas.length === listas.length) return montar(new Map(prontas))
     return Promise.all(listas.map(async (l) => [l, await l.passos] as const)).then((contados) => montar(new Map(contados)))

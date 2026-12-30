@@ -128,6 +128,13 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'piso-de-latao-losangos': 'e4ce1691ceb0b0633cfeb898fa0b0c6e3823f7059ac5d0ff31aea12f180105fe',
   'madeira-com-friso': '4f350f80eeb330607bbc776f712c9744cb90730c0413c0266bbe04b07f69d921',
   'madeira-com-friso-em-pe': '5ab1a81e2bb4f7bec600ae4c631231c1a8f0343dddcbc7f9983ca725b54485a3',
+  // Os das bases no céu (30/12/2026), da forma como nasceram.
+  'pedra-do-ceu': 'bbdeb52a73a2afb801e196a55cbdca28c6cc2a9f1544e41fa69d3755b5ce1987',
+  'pedra-do-ceu-fiadas': 'cf7485a366540861471289531b740bc963037ae7db0fb9a9b443207adc70fdc3',
+  'mosaico-do-ceu': 'd4dc97d616df26f23d4d1fd5dd632a9709710bc7251b805607f8b4c6966ac76c',
+  'mosaico-do-ceu-escamas': 'ab3788f9491734848ef1a05fdef7672673b6568a91927c5a3e4b49e0cc981c28',
+  'grade-sobre-a-nuvem': '6d87ec23e43c06c51b6bbe7056558527a980e20d80257eadf2327724d833bec8',
+  'grade-sobre-a-nuvem-remendada': 'd84bbfcb8af636e888a50349a2a4af4f833118daeccfe9d91610082d72f3f17b',
   'faixa-de-pedestres': '956c436a6253681b649e73494f3eb106266ab9a06f5a0d4b85017e38c029f22e',
   'faixa-de-pedestres-em-pe': '5762f844b1812bc0c8cf4c9cc84322a3bf10da8bbeea2a1c3755443a4e115be9',
   'calcada-portuguesa': '1d99a40749b7d67450328dbb1c508073236b3ab1666d23b97f271ad74516acf2',

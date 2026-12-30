@@ -507,8 +507,8 @@ describe('TOOL_VARIANTS', () => {
       // O céu steampunk (29/12/2026): 20 máquinas; e 7 que eram da ferraria e da fábrica com 2 novas.
       ['Máquinas a vapor', 20],
       ['Canos e engrenagens', 9],
-      // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas.
-      ['Céu e dirigíveis', 12],
+      // Os dirigíveis (30/12/2026): 6 que voam, a torre de atracar e 5 peças avulsas; e as 10 das bases no céu.
+      ['Céu e dirigíveis', 22],
       ['Fazenda', 17],
       ['Porto e navio', 19],
       ['Castelo', 18],

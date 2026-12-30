@@ -70,15 +70,17 @@ describe('caracterização do motor dos móveis', () => {
     // chaminé, que ganharam versões, são os mesmos na de partida).
     // 30/12/2026: 744 -> 756, com os seis que voam, a torre de atracar e as cinco peças avulsas. Medida à parte, a digital dos 744 de antes
     // continua 4152923976 de cima e 1006061806 na 3/4: nenhum móvel de antes mudou.
+    // 30/12/2026: 756 -> 766, com as 10 das bases no céu. Medida à parte, a digital dos 756 de antes continua 3601483641 de cima e 2406986422
+    // na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 3601483641,
-        "tipos": 756,
-        "tresQuartos": 2406986422,
+        "deCima": 3266107848,
+        "tipos": 766,
+        "tresQuartos": 696660637,
       }
     `)
   }, 600_000)
