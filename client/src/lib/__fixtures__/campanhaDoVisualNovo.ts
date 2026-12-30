@@ -12,15 +12,17 @@ import type { Documento } from '../../documentos/tipos'
 import type { ChatEntry } from '../../net/protocol'
 import type { CalendarioDaCampanha } from '../../regras/calendario/tipos'
 import { AJUSTES_PADRAO, type ArranjoSalvo } from '../../regras/interior/meusArranjos'
-import type { Carimbo, CondicaoPropria, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
+import type { Agua, Carimbo, CondicaoPropria, FloorPiece, Light, MapData, Pin, Prop, Region, RegionPoint, Token, Trilho, Wall } from '../../types/map'
 import { APARENCIA_PADRAO } from '../../regras/caverna/aparencia'
-import { CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
+import { ABISMO, ALTO, CHAO, LADO_DO_BLOCO, ROCHA, SEM, gravarBloco } from '../../regras/caverna/malha'
+import { ESCOLHAS_DE_FABRICA } from '../../regras/caverna/pronta/escolhas'
 import { gravarQuintal } from '../../regras/cidade/blocoDoQuintal'
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas } from '../../types/mapa/relevo'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
+import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
 import type { Estacao } from '../../types/mapa/estacoes'
 import type { Trem } from '../../types/mapa/trens'
@@ -194,7 +196,20 @@ const CAVERNA_DA_VILA: CavernaDoMapa = {
     return i >= 25 && i <= 27 && j >= 28 && j <= 29 ? CHAO : ROCHA
   }))],
 }
-const CAVERNA_DO_ANDAR: CavernaDoMapa = { ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1, escuro: 0.6, corDoEscuro: '#101820' } }
+/** A do andar de cima, com os NÍVEIS: um salão mais alto, a fenda, uma ponte e uma rampa, nascida do botão das cavernas prontas. */
+const CAVERNA_DO_ANDAR: CavernaDoMapa = {
+  ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1, escuro: 0.6, corDoEscuro: '#101820', patamares: 0.75 },
+  degrau: 1,
+  blocos: [gravarBloco('0,0', Uint8Array.from({ length: LADO_DO_BLOCO * LADO_DO_BLOCO }, (_, q) => {
+    const [i, j] = [q % LADO_DO_BLOCO, Math.floor(q / LADO_DO_BLOCO)]
+    if (i > 27 || j > 11) return SEM
+    if (i < 2 || i > 25 || j < 2 || j > 9) return ROCHA
+    if (i >= 10 && i <= 15) return ABISMO
+    return i > 21 ? ALTO : CHAO
+  }))],
+  ligacoes: [{ id: 'c1', que: 'corda', a: [4.25, 3], b: [8.75, 3], largura: 1, cor: '#8a6a3a' }, { id: 'c2', que: 'rampa', a: [9.5, 3], b: [11.5, 3], largura: 1.5 }],
+  pronta: { tipo: 'toca', semente: 7, escolhas: { ...ESCOLHAS_DE_FABRICA, teias: 2 }, pecas: ['p_tocha_da_caverna'], aguas: ['agua_da_caverna'], marca: 11 },
+}
 
 /** Um retângulo de células do relevo, em quadrados. */
 function manchaDe(x: number, y: number, largura: number, altura: number): ManchaDeCelulas {
@@ -319,6 +334,24 @@ export const COFRE_DE_DISCO: Prop = {
 }
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
+/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém e o que o mestre escolheu. */
+const MAR_DO_FAROL: Agua = {
+  id: 'mar_do_farol', tipo: 'mar', cor: '#3f7f9a', corPronta: 'mar', reto: true, barra: true, pontos: [{ x: 0, y: 0 }, { x: 1280, y: 0 }, { x: 1280, y: 320 }, { x: 0, y: 320 }],
+  ilhas: [[64, 64, 320, 64, 320, 256, 64, 256], [640, 64, 900, 64, 900, 256, 640, 256]], bancos: [[56, 56, 328, 56, 328, 264, 56, 264]],
+}
+const CIDADE_DA_COSTA: CidadeDoMapa = {
+  grade: CASA, proximo: 3,
+  bairros: [{ id: 1, nome: 'Cais velho', contorno: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], semente: 77, escolhas: { aperto: 0.6, torto: 0.2, tamanho: 0.5, becos: false, patio: false }, paleta: 'barro', vazios: [], ruasDele: [] }],
+  casas: [[2, 12, 2.5, 0, 12, 0, 1, 1, 0]],
+  quintal: gravarQuintal([{ tipo: 'objeto', peca: 'bote90', x: 5.6, y: 2.5, giro: 0, tam: 1 }]),
+  mar: { agua: MAR_DO_FAROL.id, navio: true, barcos: 7, mata: 0.8, rochas: 0.25 },
+}
+const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua): FloorPiece => ({
+  id, op: 'add', material: 'cascalho', rua: true, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: 128 })) }, obra,
+})
+const PONTE_DO_FAROL = obraDoFarol('rua_da_ponte', [{ x: 200, y: 160 }, { x: 760, y: 160 }], { travessia: 'pedra', deAntes: 'auto', trechos: [['pedra', 110, 450]] })
+const CAIS_DO_FAROL = obraDoFarol('rua_do_cais', [{ x: 64, y: 256 }, { x: 320, y: 256 }], { feitio: 'cais', mar: -1, trechos: [['cais', 0, 256]] })
+
 export function cenaDoFarol(): MapData {
   return {
     ...createEmptyMap('map_farol', 'Farol', LARGURA, ALTURA, CASA),
@@ -331,8 +364,9 @@ export function cenaDoFarol(): MapData {
     pins: [ALAVANCA_SEM_AVISO],
     // O mato na beira só desta água, desta trilha, deste caminho e das pintadas (24/12/2026).
     bordas: { beira: { ligado: true, valor: 50 }, pintada: { ligado: false, valor: 50 } },
-    aguas: [{ id: 'agua_do_farol', tipo: 'lago', cor: '#3b4c3c', corPronta: 'esgoto', pontos: [{ x: 960, y: 960 }, { x: 1152, y: 960 }, { x: 1152, y: 1152 }], mato: { ligado: false, valor: 50 } }],
-    floor: [{ id: 'f_trilha', op: 'add', material: 'terra', borda: 0.4, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: [{ x: 0, y: 1216, width: 64 }, { x: 640, y: 1216, width: 64 }] }, mato: { ligado: true, valor: 85, pedras: false, semente: 909 } }],
+    cidade: CIDADE_DA_COSTA,
+    aguas: [MAR_DO_FAROL, { id: 'agua_do_farol', tipo: 'lago', cor: '#3b4c3c', corPronta: 'esgoto', pontos: [{ x: 960, y: 960 }, { x: 1152, y: 960 }, { x: 1152, y: 1152 }], mato: { ligado: false, valor: 50 } }],
+    floor: [PONTE_DO_FAROL, CAIS_DO_FAROL, { id: 'f_trilha', op: 'add', material: 'terra', borda: 0.4, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: [{ x: 0, y: 1216, width: 64 }, { x: 640, y: 1216, width: 64 }] }, mato: { ligado: true, valor: 85, pedras: false, semente: 909 } }],
     drawings: [{ id: 'd_caminho', kind: 'path', points: [{ x: 0, y: 1088 }, { x: 640, y: 1088 }], color: '#8a6a45', width: 48, mato: { ligado: true, valor: 20, capim: false, folhas: false } }],
   }
 }
@@ -579,7 +613,7 @@ export function cenaTorta(): Record<string, unknown> {
     ],
     cavernas: [
       7,
-      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33', escuro: 7, corDoEscuro: 'breu' }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
+      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33', escuro: 7, corDoEscuro: 'breu', patamares: 'dois' }, degrau: 9, ligacoes: [{ id: 'ponte', que: 'tabua', a: [1, 1], b: [2, 1] }, { id: 'c1', que: 'teleférico', a: [1, 1], b: [2, 1] }, { id: 'c2', que: 'corda', a: [1], b: [2, 1] }], pronta: { tipo: 'castelo', semente: 1 }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
       { ...CAVERNA_DO_ANDAR, piso: 0 },
     ],
     cidade: {

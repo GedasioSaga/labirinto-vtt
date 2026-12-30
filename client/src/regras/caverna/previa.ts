@@ -1,6 +1,6 @@
 /** O CONTORNO DE UM PUNHADO DE CÉLULAS, já sem a escadinha: a prévia dourada do salão e do túnel, e a linha da caverna escolhida. Pura. */
 import type { Caixa, Ponto } from '../cidade/contas'
-import { CELULAS, CHAO, type MedidaDaMalha } from './malha'
+import { CELULAS, ehAberta, type MedidaDaMalha } from './malha'
 
 /** Corta as quinas: cada lado vira dois pontos, a um quarto de cada ponta. */
 function alisar(volta: readonly Ponto[]): Ponto[] {
@@ -77,5 +77,5 @@ export const voltasDasCelulas = (medida: MedidaDaMalha, vale: (q: number) => boo
 
 /** Em volta do que o gesto abriria. */
 export function voltasDoQueAbriu(antes: MedidaDaMalha & { readonly celulas: Uint8Array }, depois: Uint8Array, caixa: Caixa): (readonly Ponto[])[] {
-  return voltasDasCelulas(antes, (q) => depois[q] === CHAO && antes.celulas[q] !== CHAO, caixa)
+  return voltasDasCelulas(antes, (q) => ehAberta(depois[q]) && !ehAberta(antes.celulas[q]), caixa)
 }

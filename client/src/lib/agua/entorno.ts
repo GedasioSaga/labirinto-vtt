@@ -5,6 +5,7 @@ import { visibleRegions, type FonteDeCamadas } from '../layers'
 import { ehConstrucao } from '../mobilia/construcoes'
 import { propCorners } from '../objectTransform'
 import { CASA_U, PERTO } from './campo'
+import { chavesDasCelulas } from './celulasDoRecorte'
 import { larguraDoRio } from './dados'
 import { curvaGuardada } from './forma'
 
@@ -386,7 +387,7 @@ function tracosDoRio(agua: Agua, grid: number): readonly (readonly number[])[] {
 export function aguaParaMetade(agua: Agua, grid: number, mapa: EntornoDaAgua['mapa']): AguaParaMetade | null {
   const recorte = agua.recorte
   if (agua.tipo === 'rio') return rioParaMetade(tracosDoRio(agua, grid), (larguraDoRio(agua) * grid) / 2)
-  if (recorte !== undefined) return recorteParaMetade(recorte.celula, new Set(recorte.celulas ?? []), (recorte.margens ?? []).filter((m) => m.length >= 4), grid)
+  if (recorte !== undefined) return recorteParaMetade(recorte.celula, chavesDasCelulas(recorte), (recorte.margens ?? []).filter((m) => m.length >= 4), grid)
   const xy = curvaGuardada(agua, grid)
   const forma = formaDosAneis([xy])
   if (forma === null) return null

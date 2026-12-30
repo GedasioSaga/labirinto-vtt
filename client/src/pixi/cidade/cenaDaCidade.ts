@@ -4,18 +4,26 @@
  */
 import { MODELOS, cantosDoLugar, lugarDaPeca, tintaDaCasa } from '../../regras/cidade/modelos'
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
-import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
+import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
+import { giroDoMoinho, soAsTintas, tintaBranca, tintasEmNumeros } from '../../regras/cidade/estilo'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
-import { FOLGA_DA_PINTURA, type CenaDoPintor, type LadosDoMapa, type RuaNoPintor } from '../../texturas/cidade/pintor'
+import { DE_PEDRA } from '../../texturas/cidade/branca/rotor'
+import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type LadosDoMapa, type RuaNoPintor } from '../../texturas/cidade/pintor'
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
+import { FOLGA_DA_OBRA_PINTADA, obraPintada, type ObraNoPintor } from '../../texturas/cidade/pintorDasObras'
+import { aMaisNaLargura, pedacosEmCasas } from '../../regras/cidade/mar/linhaPorTipo'
 import { pieceBounds, pontosDoCorredor } from '../../lib/floorSdf'
 import { temMaterial } from '../../lib/terrenoDoChao'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
+import type { TintasDoEstilo } from '../../types/mapa/estiloDaCidade'
+import type { MoinhoNoPalco, MoinhosParaDesenhar } from './moinhosNoPalco'
 
 export interface CidadeParaDesenhar extends CenaDoPintor {
   /** Px do mapa por casa da grade da cidade. */
   readonly grade: number
+  /** Os que giram na tela; ausente = nenhum. O que a jogadora só lembra, e o mestre já tirou, fica parado no azulejo. */
+  readonly moinhos?: MoinhosParaDesenhar
 }
 
 type NaTela = CasaVista['c']
@@ -62,28 +70,44 @@ function acabaNaBorda(linha: readonly Ponto[], largura: number, [L, A]: LadosDoM
   return x0 >= 0 && y0 >= 0 && x1 <= L && y1 <= A && (x0 < passa || y0 < passa || x1 > L - passa || y1 > A - passa)
 }
 
-const daPeca = new WeakMap<FloorPiece, { readonly medida: Medida; readonly rua: RuaNoPintor | null }>()
+interface DaPeca {
+  /** Os pedaços de chão. A rua sem obra é um só. */
+  readonly ruas: readonly RuaNoPintor[]
+  /** O que dela é ponte, píer, cais ou penhasco. */
+  readonly obras: readonly ObraNoPintor[]
+}
 
-/** O Caminho com material, em casas da grade da cidade; `null` = a peça não é rua. */
-function ruaDaPeca(peca: FloorPiece, medida: Medida): RuaNoPintor | null {
+const NADA_DA_PECA: DaPeca = { ruas: [], obras: [] }
+const daPeca = new WeakMap<FloorPiece, DaPeca & { readonly medida: Medida }>()
+
+const emCasas = (pontos: readonly { readonly x: number; readonly y: number }[], grade: number): Ponto[] => pontos.map((p): Ponto => [p.x / grade, p.y / grade])
+
+/** O Caminho com material, em casas da grade da cidade. A peça que não é rua não dá nada. */
+function ruasDaPeca(peca: FloorPiece, medida: Medida): DaPeca {
   const antes = daPeca.get(peca)
-  if (antes !== undefined && mesmaMedida(antes.medida, medida)) return antes.rua
-  const { grade, mapa } = medida
-  const { shape } = peca
+  if (antes !== undefined && mesmaMedida(antes.medida, medida)) return antes
+  const nova = { medida, ...lerAPeca(peca, medida) }
+  daPeca.set(peca, nova)
+  return nova
+}
+
+function lerAPeca(peca: FloorPiece, { grade, mapa }: Medida): DaPeca {
+  const { shape, obra } = peca
+  if (peca.op !== 'add' || peca.material === undefined || shape.kind !== 'corridor') return NADA_DA_PECA
   const pintada = chaoDaRuaPintada(peca)
-  let rua: RuaNoPintor | null = null
-  if (peca.op === 'add' && peca.material !== undefined && shape.kind === 'corridor') {
-    const linha = pontosDoCorredor(shape).map((p): Ponto => [p.x / grade, p.y / grade])
-    const largura = Math.max(...shape.points.map((p) => p.width)) / grade
-    rua = {
-      linha, largura,
-      terra: peca.material === 'terra-batida',
-      ...(pintada === null ? {} : { pintada, borda: peca.borda ?? 0 }),
-      ...(pintada !== null && acabaNaBorda(linha, largura, mapa) ? { mapa } : {}),
-    }
+  const largura = Math.max(...shape.points.map((p) => p.width)) / grade
+  const comum = { largura, terra: peca.material === 'terra-batida', ...(pintada === null ? {} : { pintada, borda: peca.borda ?? 0 }) }
+  const comBorda = (linha: readonly Ponto[]): RuaNoPintor => ({ linha, ...comum, ...(pintada !== null && acabaNaBorda(linha, largura, mapa) ? { mapa } : {}) })
+  const daRua = emCasas(pontosDoCorredor(shape), grade)
+  if (obra === undefined) return { ruas: [comBorda(daRua)], obras: [] }
+  const pedacos = pedacosEmCasas(daRua, obra.trechos, grade)
+  return {
+    ruas: pedacos.flatMap(({ tipo, linha }) => (tipo === null ? [comBorda(linha)] : [])),
+    obras: pedacos.flatMap(({ tipo, linha }): ObraNoPintor[] => {
+      const qual = tipo === null ? null : obraPintada(tipo)
+      return tipo === null || qual === null ? [] : [{ tipo: qual, linha, largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }) }]
+    }),
   }
-  daPeca.set(peca, { medida, rua })
-  return rua
 }
 
 /** O chão que tapa a rua que já estava lá: a área, o Caminho comum e o buraco. */
@@ -94,9 +118,10 @@ const caixaDaPeca = (peca: FloorPiece, grade: number): Caixa => {
   return [b.minX / grade, b.minY / grade, b.maxX / grade, b.maxY / grade]
 }
 
-const caixaDaRua = ({ linha, largura }: RuaNoPintor, folga: number): Caixa => caixaDosPontos(linha, largura / 2 + folga)
+type Tracada = Pick<RuaNoPintor, 'linha' | 'largura'>
+const caixaDaRua = ({ linha, largura }: Tracada, folga: number): Caixa => caixaDosPontos(linha, largura / 2 + folga)
 
-type RuasDoChao = Pick<CenaDoPintor, 'ruas' | 'tampas'>
+type RuasDoChao = Pick<CenaDoPintor, 'ruas' | 'obras' | 'tampas'>
 const doChao = new WeakMap<readonly FloorPiece[], { readonly medida: Medida; readonly ruas: RuasDoChao }>()
 const comTampas = new WeakMap<RuaNoPintor, RuaNoPintor>()
 
@@ -108,9 +133,9 @@ function ruasDoChao({ floor, width, height, grid }: Pick<MapData, 'floor' | 'wid
   const terreas = floor.filter((p) => (p.piso ?? 0) === 0)
   const tampas = terreas.flatMap((peca, ordem) => (serveDeTampa(peca) ? [{ peca, ordem, caixa: caixaDaPeca(peca, grade) }] : []))
   const usadas = new Set<FloorPiece>()
-  const ruas = terreas.flatMap((peca, ordem) => {
-    const rua = ruaDaPeca(peca, medida)
-    if (rua === null || rua.pintada === undefined || tampas.length === 0) return rua === null ? [] : [rua]
+  const obras = terreas.flatMap((peca) => (peca.obra === undefined ? [] : ruasDaPeca(peca, medida).obras))
+  const ruas = terreas.flatMap((peca, ordem) => ruasDaPeca(peca, medida).ruas.flatMap((rua) => {
+    if (rua.pintada === undefined || tampas.length === 0) return [rua]
     const caixa = caixaDaRua(rua, 0)
     const porCima = tampas.filter((t) => t.ordem > ordem && caixasSeTocam(t.caixa, caixa))
     if (porCima.length === 0) return [rua]
@@ -121,15 +146,27 @@ function ruasDoChao({ floor, width, height, grid }: Pick<MapData, 'floor' | 'wid
     const nova = { ...rua, tampas: ids }
     comTampas.set(rua, nova)
     return [nova]
-  })
-  const saida: RuasDoChao = usadas.size === 0 ? { ruas } : { ruas, tampas: { grade, pecas: [...usadas] } }
+  }))
+  const saida: RuasDoChao = { ruas, ...(obras.length === 0 ? {} : { obras }), ...(usadas.size === 0 ? {} : { tampas: { grade, pecas: [...usadas] } }) }
   doChao.set(floor, { medida, ruas: saida })
   return saida
 }
 
-type MapaDaCidade = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas'>
+type MapaDaCidade = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas'>
 
-const temRuaPintada = ({ ruas }: RuasDoChao): boolean => ruas.some((r) => r.pintada !== undefined)
+type AparenciaPintada = Pick<CidadeParaDesenhar, 'estilo' | 'moinhos'>
+
+const moinhoEm = (x: number, y: number, tam: number): MoinhoNoPalco => ({ x, y, tam, giro: giroDoMoinho(x, y) })
+/** A cidade de telhas, sem moinho, sai sem nenhum dos dois campos. */
+function aparencia(tintas: TintasDoEstilo | undefined, vento: number | undefined, moinhos: () => readonly MoinhoNoPalco[]): AparenciaPintada {
+  const lista = vento === undefined ? [] : moinhos()
+  return {
+    ...(tintas === undefined ? {} : { estilo: tintas }),
+    ...(vento === undefined || lista.length === 0 ? {} : { moinhos: { vento, tinta: (tintas === undefined ? DE_PEDRA : tintasEmNumeros(tintas)).tinta, lista } }),
+  }
+}
+
+const temRuaPintada = ({ ruas, obras }: RuasDoChao): boolean => obras !== undefined || ruas.some((r) => r.pintada !== undefined)
 
 /** `null` = nenhuma casa, muralha, quintal nem rua para desenhar. */
 export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
@@ -142,9 +179,12 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
     const muro = (cidade.muralhas ?? []).flatMap((m) => m.pecas)
     if (casas.length === 0 && muro.length === 0 && cidade.quintal.length === 0 && !temRuaPintada(ruas)) return null
     const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
-    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))), quintal: cidade.quintal, ...comOMuro(muro), ...ruas }
+    const { estilo, moinhos } = cidade
+    const tinta = (c: CasaLeve): number => (estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))
+    const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(([, x, y, tam]) => moinhoEm(x, y, tam)))
+    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: cidade.quintal, ...comOMuro(muro), ...ruas, ...cara }
   }
-  const { casasVistas = [], quintalVisto = [] } = map
+  const { casasVistas = [], quintalVisto = [], estiloDasCasas } = map
   const grade = map.gradeDasCasas ?? map.grid
   const ruas = ruasDoChao(map, grade)
   if (casasVistas.length === 0 && quintalVisto.length === 0 && !temRuaPintada(ruas)) return null
@@ -153,7 +193,8 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
     const peca = pecaDaVista(v)
     return peca === null ? [] : [peca]
   })
-  return { grade, casas, quintal: quintalVisto, ...comOMuro(muro), ...ruas }
+  const cara = aparencia(estiloDasCasas?.tintas, estiloDasCasas?.vento, () => quintalVisto.flatMap(lerBlocoDoQuintal).flatMap((p) => (p.tipo === 'objeto' && p.peca === 'moinho' ? [moinhoEm(p.x, p.y, p.tam)] : [])))
+  return { grade, casas, quintal: quintalVisto, ...comOMuro(muro), ...ruas, ...cara }
 }
 
 export const cantosNaTela = ([x, y, giro, modelo]: NaTela, folga = 0) => cantosDoLugar({ x, y, giro, modelo }, folga)
@@ -170,9 +211,10 @@ function naBeira(casas: CenaDoPintor['casas']): CenaDoPintor['casas'] {
 }
 
 /** Tudo o que a cidade pinta, em casas; `null` = nada. */
-export function caixaDaCidade({ casas, quintal, ruas, muro = [] }: CenaDoPintor): Caixa | null {
+export function caixaDaCidade({ casas, quintal, ruas, obras = [], muro = [] }: CenaDoPintor): Caixa | null {
   const pontos = [...naBeira(casas).flatMap((c) => cantosNaTela(c)), ...muro.flatMap((p) => cantosDoLugar(lugarDaPeca(p))), ...quintal.flatMap((b) => cantosDoBloco(b))]
   const caixas = ruas.flatMap((r) => (r.pintada === undefined ? [] : [caixaDaRua(r, FOLGA_DA_RUA_LISA)]))
+  for (const o of obras) caixas.push(caixaDaRua(o, FOLGA_DA_OBRA_PINTADA))
   if (pontos.length > 0) caixas.push(caixaDosPontos(pontos, FOLGA_DA_PINTURA))
   return caixas.length === 0 ? null : caixaDosPontos(caixas.flatMap(([x0, y0, x1, y1]): Ponto[] => [[x0, y0], [x1, y1]]))
 }
@@ -189,26 +231,37 @@ const PONTOS_POR_CAIXA = 8
 /** Quanto a beira da rua ainda pinta para fora dela, em casas. */
 const FOLGA_DA_RUA_LISA = 1
 
-const caixasDaRua = (folga: number) => ({ linha, largura }: RuaNoPintor): Caixa[] => {
+const caixasDaRua = (folga: number) => ({ linha, largura }: Tracada): Caixa[] => {
   const caixas: Caixa[] = []
   for (let i = 0; i < linha.length - 1; i += PONTOS_POR_CAIXA) caixas.push(caixaDosPontos(linha.slice(i, i + PONTOS_POR_CAIXA + 1), largura / 2 + folga))
   return caixas
 }
 
 const textoDaRua = (r: RuaNoPintor): string => `${r.largura}|${r.pintada ?? String(r.terra)}|${r.borda ?? ''}|${r.tampas?.join() ?? ''}|${r.mapa?.join() ?? ''}|${r.linha.join()}`
+const textoDaObra = (o: ObraNoPintor): string => `${o.tipo}|${o.largura}|${o.mar ?? ''}|${o.linha.join()}`
 const textoDaTampa = ({ id, shape, op, rotation = 0, modifiers }: FloorPiece): string => JSON.stringify([id, op, rotation, modifiers, shape])
 
-/** As caixas do que está numa lista e não na outra. O igual com outro objeto (chegou de novo pela rede) não conta. */
-function diferentes<T>(antes: readonly T[], depois: readonly T[], chave: (v: T) => string, caixas: (v: T) => Caixa[]): Caixa[] {
+/** O que está numa lista e não na outra. O igual com outro objeto (chegou de novo pela rede) não conta. */
+function osDiferentes<T>(antes: readonly T[], depois: readonly T[], chave: (v: T) => string): readonly T[] {
   if (antes === depois) return []
   const [a, b] = [new Set(antes), new Set(depois)]
   const [sairam, chegaram] = [antes.filter((v) => !b.has(v)), depois.filter((v) => !a.has(v))]
   if (sairam.length === 0 && chegaram.length === 0) return []
   const [ka, kb] = [new Set(sairam.map(chave)), new Set(chegaram.map(chave))]
-  return [...sairam.filter((v) => !kb.has(chave(v))), ...chegaram.filter((v) => !ka.has(chave(v)))].flatMap(caixas)
+  return [...sairam.filter((v) => !kb.has(chave(v))), ...chegaram.filter((v) => !ka.has(chave(v)))]
 }
 
+const diferentes = <T>(antes: readonly T[], depois: readonly T[], chave: (v: T) => string, caixas: (v: T) => Caixa[]): Caixa[] => osDiferentes(antes, depois, chave).flatMap(caixas)
+
+/** O arco, a torre do sino e o moinho são do quintal e ficam no andar dos telhados. */
+const sobeAoTelhado = (b: BlocoDoQuintal): boolean => lerBlocoDoQuintal(b).some((p) => p.tipo === 'arco' || (p.tipo === 'objeto' && (p.peca === 'campanario' || p.peca === 'moinho')))
+/** Em volta do moinho que passa a girar na tela, ou volta a ficar parado no azulejo, em casas. */
+const FOLGA_DO_MOINHO = 32
+
+type CenaComMoinhos = CenaDoPintor & Pick<CidadeParaDesenhar, 'moinhos'>
+
 const SEM_MURO: readonly PecaDoMuro[] = []
+const SEM_OBRAS: readonly ObraNoPintor[] = []
 
 /** Quanto uma peça do quintal passa do bloco dela, em casas: a tira de roça, a maior de todas. */
 const ALCANCE_DO_QUINTAL = 6.5
@@ -220,16 +273,32 @@ export interface CaixasMudadas {
 }
 
 /** Onde repintar entre duas cenas. A casa muda também o quintal: a terra em volta dela é pisada. */
-export function caixasMudadas(antes: CenaDoPintor, depois: CenaDoPintor): CaixasMudadas {
+export function caixasMudadas(antes: CenaComMoinhos, depois: CenaComMoinhos): CaixasMudadas {
+  // A cor de fora está em tudo: a cidade inteira se repinta.
+  if (JSON.stringify(antes.estilo) !== JSON.stringify(depois.estilo)) {
+    const tudo = [antes, depois].flatMap((c): Caixa[] => {
+      const caixa = caixaDaCidade(c)
+      return caixa === null ? [] : [caixa]
+    })
+    return { rua: tudo, telhado: tudo, quintal: tudo }
+  }
   const casas = diferentes(antes.casas, depois.casas, (c) => c.join(), (c) => [caixaDosPontos(cantosNaTela(c), FOLGA_DA_PINTURA)])
-  const quintal = diferentes(antes.quintal, depois.quintal, (b) => `${b.id}|${b.p}`, (b) => {
+  const blocos = osDiferentes(antes.quintal, depois.quintal, (b) => `${b.id}|${b.p}`)
+  const caixasDoBloco = (b: BlocoDoQuintal): Caixa[] => {
     const cantos = cantosDoBloco(b)
-    return cantos.length === 0 ? [] : [caixaDosPontos(cantos, ALCANCE_DO_QUINTAL)]
-  })
+    // O navio passa mais que a roça, e só ele: a cidade sem mar repinta o de sempre.
+    const alcance = lerBlocoDoQuintal(b).reduce((maior, p) => (p.tipo === 'objeto' ? Math.max(maior, alcanceDaPeca(p.peca, p.tam)) : maior), ALCANCE_DO_QUINTAL)
+    return cantos.length === 0 ? [] : [caixaDosPontos(cantos, alcance)]
+  }
+  const quintal = blocos.flatMap(caixasDoBloco)
+  const altos = blocos.filter(sobeAoTelhado).flatMap(caixasDoBloco)
+  if ((antes.moinhos === undefined) !== (depois.moinhos === undefined)) for (const { x, y } of (antes.moinhos ?? depois.moinhos)?.lista ?? []) altos.push(caixaDosPontos([[x, y]], FOLGA_DO_MOINHO))
   const muro = diferentes(antes.muro ?? SEM_MURO, depois.muro ?? SEM_MURO, (p) => p.join(), (p) => [caixaDosPontos(cantosDoLugar(lugarDaPeca(p)), FOLGA_DO_MURO_PINTADO)])
   const ruas = diferentes(antes.ruas, depois.ruas, textoDaRua, caixasDaRua(FOLGA_DA_PINTURA))
+  // A ponta da obra repinta também a rua que chega nela pela areia.
+  const obras = diferentes(antes.obras ?? SEM_OBRAS, depois.obras ?? SEM_OBRAS, textoDaObra, caixasDaRua(ALCANCE_DA_RUA_NA_AREIA))
   const [a, b] = [antes, depois].map((c) => c.ruas.filter((r) => r.pintada !== undefined))
   const grade = depois.tampas?.grade ?? antes.tampas?.grade ?? 1
   const tampas = diferentes(antes.tampas?.pecas ?? [], depois.tampas?.pecas ?? [], textoDaTampa, (p) => [caixaDaPeca(p, grade)])
-  return { rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro], quintal: [...casas, ...quintal, ...ruas] }
+  return { rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro, ...altos], quintal: [...casas, ...quintal, ...ruas, ...obras] }
 }

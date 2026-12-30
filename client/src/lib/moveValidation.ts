@@ -1,7 +1,7 @@
 import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
 import { DEFAULT_DOOR_SLACK, findTokenPath, isDoorPassable, moveCrossesWall, paredeDaFresta } from './collision'
-import { ehParedeDeAbismo, semParedesDeAbismo } from './abismo'
+import { ehBeiraDaCaverna, ehParedeDeAbismo, ladoNaTela, semParedesDeAbismo } from './abismo'
 
 import { aguaQueBarra } from './agua/regra'
 import { pisoDe } from './pisos'
@@ -138,12 +138,15 @@ export interface TokenMoveOptions {
   /**
    * ÁGUA QUE BARRA (`lib/agua/regra.ts`), o par de `objetoAVista`: o HOST diz quais águas ESTE jogador está
    * recebendo (as da última tela dele). A que está fora dela (névoa, escuro, teto fechado) barra do mesmo
-   * jeito, mas a recusa é `wall`: `agua` contaria que ali há água. Ausente = toda água do mapa está à vista.
+   * jeito, mas a recusa é `wall`: `agua` contaria que ali há água. Ausente = toda água do mapa está à vista. `p`: o
+   * ponto em que ela barra; do mar com terra (`Agua.ilhas`), que enche o mapa, ela só conhece um pedaço.
    * A que o recorte nunca entrega (camada, zona oculta, sala secreta) nem barra (`aguaEscondidaDosJogadores`).
    */
-  aguaAVista?: (agua: Agua) => boolean
+  aguaAVista?: (agua: Agua, p?: RegionPoint) => boolean
   /** ABISMO, o par de `objetoAVista`: o que ele não está vendo barra igual e responde `wall`; `abismo` contaria que ali há um buraco. Ausente = todos à vista. */
   abismoAVista?: (abismo: Abismo) => boolean
+  /** O ABISMO DA CAVERNA não é peça do mapa: é a beira que nasce das células dela. O mesmo par, por trecho de beira (`ladoNaTela`). Ausente = todas à vista. */
+  beiraAVista?: (beira: Wall) => boolean
   /** O VÃO DA PLATAFORMA, o par de `abismoAVista`: os da última tela dele. Ausente = todos à vista. */
   vaosAVista?: readonly PlataformaVista[]
   /** As salas secretas que ele já descobriu (`PlayerMemory.secretRooms`): o barranco e o vão de dentro delas estão na tela dele, e seguram. A que ele pisa abre sozinha. */
@@ -494,7 +497,8 @@ export function validateTokenMove(
   const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => (voltando && alem(p)) || atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
   const comCascos = (lista: Wall[]): Wall[] => (options.isHost ? lista : comOsCascos(lista, map, token, options.cascos ?? options.occupants))
   const paredes = naMaoDoMestre ? semObjetos : ateABorda(comCascos(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })))
-  const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
+  // O abismo da caverna já está nas paredes do chão, com objeto no mapa ou sem.
+  const temAbismo = paredes.some((w) => ehParedeDeAbismo(w.id))
   const caminho = caminhoDaFicha(map, pisoDe(token), from, options.chaoDaTela)
 
   // O chão sumiu debaixo da ficha (o mestre apagou ou mudou o chão): todo
@@ -537,9 +541,12 @@ export function validateTokenMove(
       custoDaCasa: custoEntreCasas(terreno, map.grid, token.size),
     }
     const passo = passoEmBatalha(pedido)
-    // Sem caminho por causa de um ABISMO (a casa pedida fica na boca, ou atrás dela): a recusa diz isso.
+    // Sem caminho por causa de um ABISMO que ele vê (a casa pedida fica na boca, ou atrás dela): a recusa diz isso. O outro segue no
+    // caminho do host: contaria que ali há um buraco.
     if (!passo.ok && passo.reason === 'wall' && temAbismo) {
-      const semAbismo = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semParedesDeAbismo(paredes)), paredesDoJogador: comAMuralha(semParedesDeAbismo(paredesDoJogador)) })
+      const naTelaDele = ladoNaTela(() => paredesDoJogador, map.grid)
+      const semOsQueEleVe = paredes.filter((w) => !ehParedeDeAbismo(w.id) || !naTelaDele(w))
+      const semAbismo = passoEmBatalha({ ...pedido, paredesDoHost: comAMuralha(semOsQueEleVe), paredesDoJogador: comAMuralha(semParedesDeAbismo(paredesDoJogador)) })
       if (semAbismo.ok) return { ok: false, reason: 'abismo' }
     }
     // Sem caminho por causa de um objeto (a casa pedida fica dentro dele, ou cercada por eles): a recusa diz isso.
@@ -560,13 +567,13 @@ export function validateTokenMove(
   // Pode ter 2 trechos: entrar em diagonal por porta aberta passa pelo vão (lib/collision.ts).
   const path = caminho(to, paredes)
   if (path === null) {
-    // Passaria se não fosse o objeto? Então quem barrou foi ele. Parede no mesmo traço continua `wall`.
-    const foiObjeto = paredes !== semObjetos && caminho(to, semObjetos) !== null
+    // Passaria se não fosse o objeto ou o abismo? Então quem barrou foi ele. Parede no mesmo traço continua `wall`.
+    const foiObjeto = (paredes !== semObjetos || temAbismo) && caminho(to, temAbismo ? semParedesDeAbismo(semObjetos) : semObjetos) !== null
     if (!foiObjeto) return { ok: false, reason: 'wall' }
     // Passaria só com os objetos e os abismos que ele está VENDO (`objetoAVista`, `abismoAVista`)? Então quem barrou
     // foi um que ele não vê: a recusa é a da parede que ele não vê, e não conta que ali há um objeto ou um buraco.
-    const { objetoAVista, abismoAVista } = options
-    const oQueEleVe =
+    const { objetoAVista, abismoAVista, beiraAVista } = options
+    const pecasQueEleVe =
       objetoAVista === undefined && abismoAVista === undefined
         ? paredes
         : ateABorda(
@@ -578,6 +585,7 @@ export function validateTokenMove(
               }),
             ),
           )
+    const oQueEleVe = beiraAVista === undefined || !temAbismo ? pecasQueEleVe : pecasQueEleVe.filter((w) => !ehBeiraDaCaverna(w.id) || beiraAVista(w))
     if (oQueEleVe !== paredes && caminho(to, oQueEleVe) !== null) return { ok: false, reason: 'wall' }
     // Passaria sem as beiras de abismo? Então quem barrou foi o buraco.
     if (temAbismo && caminho(to, semParedesDeAbismo(oQueEleVe)) !== null) return { ok: false, reason: 'abismo' }
@@ -603,7 +611,7 @@ export function validateTokenMove(
       })
     if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
-      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondidaDele(agua, p))
+      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua, p) || aguaEscondidaDele(agua, p))
       return { ok: false, reason: foiUmaQueEleVe ? 'agua' : 'wall' }
     }
   }

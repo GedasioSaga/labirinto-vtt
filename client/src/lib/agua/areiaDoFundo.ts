@@ -10,6 +10,7 @@ import type { Agua, FloorPiece, MapData, RegionPoint } from '../../types/map'
 import type { LadoDeFora } from '../../types/mapa/vista'
 import { caixaDosAneis } from './aneis'
 import { naAreiaPintada } from './bancos'
+import { chavesDasCelulas } from './celulasDoRecorte'
 import { pecasDaAreiaDoFundo } from './comoChao'
 import { aguaPorCasa } from './porCasa'
 
@@ -68,7 +69,7 @@ export function naAreiaDoFundo(map: MapaComFundo): ((p: RegionPoint) => boolean)
   if (agua === null) return null
   const { recorte } = agua
   if (recorte === undefined) return (p) => naAreiaPintada(agua.bancos, map.grid, p.x, p.y)
-  const celulas = new Set(recorte.areia?.celulas)
+  const celulas = chavesDasCelulas(recorte.areia ?? {})
   const agua0 = aguaPorCasa(agua, map.grid)
   return (p) => celulas.has(`${Math.floor(p.x / recorte.celula)},${Math.floor(p.y / recorte.celula)}`) && agua0.medida(p.x, p.y) === null
 }

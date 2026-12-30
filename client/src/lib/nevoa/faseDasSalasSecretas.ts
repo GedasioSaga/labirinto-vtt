@@ -11,6 +11,7 @@ import { contornoAntesDaZona } from './salasForaDaZona'
 import { veMaisLonge } from '../../regras/relevo/altura'
 import { comOVoo, fichasNoCasco } from '../../regras/veiculo/noAr'
 import { amostrasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
+import { cavernasSemASecreta } from './cavernaEscondida'
 import { alturasSemASecreta } from './relevoEscondido'
 
 const NINGUEM_NO_AR: ReadonlySet<string> = new Set()
@@ -98,7 +99,11 @@ export function faseDasSalasSecretas(ctx: {
   // O que a sala secreta fechada ergueu ou encheu de fumaça não muda até onde ela vê: nem do alto, nem do casco pousado, nem de quem passa perto.
   let semSecretas: MapData | null = secretRooms.length === 0 ? map : null
   const semAsSecretas = (): MapData =>
-    (semSecretas ??= { ...map, regions: map.regions.filter((r) => !secretRoomIds.has(r.id)), ...(map.alturas === undefined ? {} : { alturas: alturasSemASecreta(map, secretRooms) }) })
+    (semSecretas ??= {
+      ...map,
+      regions: map.regions.filter((r) => !secretRoomIds.has(r.id)),
+      ...(map.alturas === undefined ? {} : { alturas: alturasSemASecreta(map, secretRooms), cavernas: cavernasSemASecreta(map, secretRooms) }),
+    })
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
     // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela, e o olho de outro piso não está neste chão.

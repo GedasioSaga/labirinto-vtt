@@ -92,7 +92,7 @@ export function montarCidadeNaCena(
     veu?.destruir()
   })
   function mostrarCidade(map: MapData, comRuas: boolean): void {
-    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor]
+    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas]
     if (agora.every((v, i) => v === desenhado[i])) return
     desenhado = agora
     const cidade = cidadeDoMapa(map)
@@ -103,6 +103,7 @@ export function montarCidadeNaCena(
           contar()
           pedir()
         },
+        aoGirar: pedir,
       })
       palco.ajustarAVista(vista)
       terreno.addChild(palco.ruas)

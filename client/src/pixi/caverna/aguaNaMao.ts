@@ -42,9 +42,9 @@ export function criarAguaNaMao(): AguaNaMao {
     const novoId = (): string => crypto.randomUUID()
     const feita: AguaFeita = tira ? tirarAgua(antes, linha, pincel, novoId) : pintarAgua(antes, linha, { tipo: agua.tipo, cara: agua.caras[agua.liquido], largura: pincel, novoId })
     const caixa = feita.caixa === null || nasceu === null ? feita.caixa : juntar(nasceu, feita.caixa)
-    const como = porAguaNaCaverna({ cena: feita.cena, caixa }, feita.aguas === antes.aguas ? null : feita.aguas, nascer)
+    const gravou = porAguaNaCaverna({ cena: feita.cena, caixa }, feita.aguas === antes.aguas ? null : feita.aguas, nascer)
     if (feita.tocada !== undefined) tocar({ que: 'agua', id: feita.tocada })
-    dizerDaCaverna([feita.aviso], como)
+    dizerDaCaverna([feita.aviso], gravou)
   }
 
   return {

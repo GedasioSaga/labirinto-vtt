@@ -1,8 +1,12 @@
+import { useState } from 'react'
+import { NOMES_DAS_TRAVESSIAS, travessiasDa } from '../../regras/cidade/mar/travessias'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
+import { porBote } from '../../stores/cidade/boteNoPier'
 import { useFerramentaDoBairro, type RuaNova as Escolhida } from '../../stores/ferramentaDoBairro'
 import type { RuaDaCena } from '../../regras/cidade/terreno'
 import type { FloorPiece } from '../../types/map'
 import { ApagarNoFim, Cabeca } from './Cabeca'
+import { Escolha } from './Escolha'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 
 const LARGURAS = [{ valor: 2, nome: 'Estreita' }, { valor: 3, nome: 'Média' }, { valor: 4, nome: 'Larga' }] as const
@@ -34,12 +38,33 @@ export function CartaoDaRuaNova() {
   )
 }
 
+/** A rua que chega à água: como ela atravessa, só esta, e o bote de verdade ao lado dela. */
+function NaAgua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPiece }) {
+  const [recado, setRecado] = useState('')
+  const { obra } = peca
+  if (obra === undefined) return null
+  // Escolheram "Nada": não há mais travessia, e a escolha tem de continuar à mão para voltar.
+  const atravessa = travessiasDa(obra).length > 0 || obra.travessia !== undefined
+  return (
+    <>
+      {atravessa && (
+        <Escolha rotulo="Travessia" opcoes={NOMES_DAS_TRAVESSIAS} valor={obra.travessia ?? 'auto'} aoEscolher={(travessia) => fazerNaCidade({ tipo: 'mudarRua', id: rua.id, travessia })} />
+      )}
+      <div className="lb-field">
+        <button type="button" className="lb-btn lb-btn--block" onClick={() => setRecado(porBote(rua))}>Pôr um bote aqui</button>
+        <p className="lb-field__hint lb-field__hint--fixa" role="status">{recado === '' ? 'Quem joga sobe nele e rema.' : recado}</p>
+      </div>
+    </>
+  )
+}
+
 export function CartaoDaRua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPiece }) {
   const largura = Math.round(rua.largura * 10) / 10
   return (
     <>
       <Cabeca titulo={rua.beco ? 'Beco' : 'Rua'}>{`${largura.toLocaleString('pt-BR')} ${largura === 1 ? 'quadrado' : 'quadrados'} de largura`}</Cabeca>
       <EscolhasDaRua valor={{ largura, chao: peca.material ?? '' }} aoMudar={(muda) => fazerNaCidade({ tipo: 'mudarRua', id: rua.id, ...muda })} />
+      <NaAgua key={rua.id} rua={rua} peca={peca} />
       <ApagarNoFim onClick={() => fazerNaCidade({ tipo: 'apagarRua', id: rua.id })}>{rua.beco ? 'Apagar o beco' : 'Apagar a rua'}</ApagarNoFim>
     </>
   )

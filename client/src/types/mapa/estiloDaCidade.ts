@@ -1,0 +1,54 @@
+/**
+ * O ESTILO DAS CASAS (P46): "Branca e azul" veste a cidade de qualquer tipo com cal, cúpulas e terraços. A casa continua a mesma
+ * tupla: a forma e a altura saem do lugar dela (`regras/cidade/estilo.ts`), e trocar de estilo não move nada.
+ */
+
+export type ParedeBranca = 'branca' | 'creme' | 'areia'
+/** Um dos três prontos, ou a cor que o mestre escolheu, em `#rrggbb`. */
+export type CorDoDetalhe = 'azul' | 'agua' | 'terracota' | `#${string}`
+export type PierDoEstilo = 'pedra' | 'madeira'
+
+/** O que se vê do estilo em qualquer lugar da cidade. É só isto que a mesa recebe. */
+export interface TintasDoEstilo {
+  readonly parede: ParedeBranca
+  readonly cor: CorDoDetalhe
+  readonly pier: PierDoEstilo
+}
+
+/** De `cupulas` a `palmeiras`, de 0 a 1. */
+export interface EstiloBranco extends TintasDoEstilo {
+  readonly cupulas: number
+  readonly cones: number
+  readonly abobadas: number
+  readonly terracos: number
+  readonly flores: number
+  readonly palmeiras: number
+  /** A torre do sino num canto da praça. */
+  readonly sino: boolean
+}
+
+/** `[id, x, y, tamanho]`, em casas da grade da cidade. O tamanho 1 é o do protótipo: 13 casas de pá. */
+export type MoinhoDaCidade = readonly [id: number, x: number, y: number, tamanho: number]
+
+export interface MoinhosDaCidade {
+  /** Quanto as pás giram, de 0 (paradas) a 1. */
+  readonly vento: number
+  /** O tamanho pedido: onde não cabe um tão grande, aquele é menor. */
+  readonly tamanho: number
+  readonly lugares: readonly MoinhoDaCidade[]
+}
+
+/** O que o cartão pede para a próxima cidade. */
+export interface EscolhasDosMoinhos {
+  readonly quantos: number
+  readonly tamanho: number
+  readonly vento: number
+}
+
+/**
+ * SÓ NO RECORTE DO JOGADOR: as tintas, quando ele já viu alguma coisa da cidade branca, e o vento, quando já viu um moinho.
+ */
+export interface EstiloVisto {
+  readonly tintas?: TintasDoEstilo
+  readonly vento?: number
+}

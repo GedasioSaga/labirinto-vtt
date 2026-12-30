@@ -302,6 +302,8 @@ export interface AcoesDosObjetos {
    * Devolve por que não virou; `null` = virou, num passo só do Ctrl+Z.
    */
   virarVeiculo: (propId: string) => string | null
+  /** Põe um objeto que anda já como veículo, num passo só, sem trocar o que está escolhido. */
+  porVeiculo: (prop: Prop) => void
   /** A volta: o veículo com corpo é objeto de novo, igual, onde parou. Mesmo retorno. */
   virarObjeto: (tokenId: string) => string | null
   /** As luzes do veículo que nasceu de um objeto (o giroflex): o mesmo pedido de `setAparenciaDoMovel`. O arrasto da força é um passo só do Ctrl+Z. */

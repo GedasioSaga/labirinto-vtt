@@ -20,17 +20,19 @@ import { largadoAqui } from './largadoNaZona'
 import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
-import { drawingSamplePoints, floorPieceSamples, interiorSamples, isStrokeDrawing, mostly, propSamplePoints, stairSamples } from './amostras'
+import { drawingSamplePoints, interiorSamples, isStrokeDrawing, propSamplePoints, stairSamples } from './amostras'
+import { aguasSemAsIlhasDe, ladoDaCasa, pecaNaZona } from './marEscondido'
 import { drawingOutline, floorInCells, listaSemIds } from './pincelNoChao'
 import { paredesSemAZona, reguaDasParedes } from './paredesForaDaZona'
-import { clippedIslandId, drawingAreaRing, floorOutsideZones, zonesRevealedByFloor } from './recorteNaZona'
+import { clippedIslandId, drawingAreaRing, floorOutsideZones } from './recorteNaZona'
 import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
-import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, type CavernaLembrada } from './cavernaEscondida'
+import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, passagensSemAZona, type CavernaLembrada } from './cavernaEscondida'
 import { DESCONHECIDA } from '../../regras/caverna/malha'
-import { relevosDoMapa } from '../../regras/relevo/dePe'
+import { relevosDoMapa, soORelevo } from '../../regras/relevo/dePe'
 import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembrado } from './relevoEscondido'
+import { linhasDaCaverna } from './trechosDoRelevo'
 import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
 import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
@@ -104,18 +106,17 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const { pintada, noAnel, mora, aguaMora } = reguaDaZona(ctx.zonas)
   const foraDaZona = (p: RegionPoint): boolean => !escondido(p)
   const reguaSalas = reguaDasSalas(ctx.zonas)
-  const { celulasPintadas, sondas, entraEm } = reguaSalas
+  const { celulasPintadas, entraEm } = reguaSalas
   const reguaParedes = reguaDasParedes(map, ctx.zonas)
 
   // ------------------------------------------------------------------ o chão, as Salas e os desenhos
 
   const emTrechos = ruasQueSaemEmTrechos(map)
+  const naZona = pecaNaZona(ctx.zonas)
   const semAZonaNoChao = (floor: FloorPiece[]): FloorPiece[] => {
     let mudou = false
     const saida = floor.flatMap((peca): FloorPiece[] => {
-      const amostras = floorPieceSamples(peca)
-      const moraNela = pintada ? mostly(amostras, noAnel) : algumEscondido(amostras) && mostly(amostras, escondido)
-      const entrou = moraNela ? [] : zonesRevealedByFloor(peca, sondas)
+      const { mora: moraNela, entrou } = naZona(peca)
       if (!moraNela && entrou.length === 0) return [peca]
       mudou = true
       // CIDADE (P30): a rua cortada continua rua, para sair em trechos; virada em área, iria inteira.
@@ -213,7 +214,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(map.aguas === undefined
       ? {}
       : {
-          aguas: ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)),
+          // O mar com terra (P46) perde a ilha que mora na zona: ali ele segue liso.
+          aguas: aguasSemAsIlhasDe(ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)), chave, ladoDaCasa(map), escondido),
         }),
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
@@ -293,13 +295,14 @@ export function mapaSemOQueMoraNaZona(ctx: {
   /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */
   const cavernaCortada = (lembrada: CavernaLembrada): CavernaLembrada => {
     const blocos = blocosSemAZona(lembrada.blocos, map, lembrada.cara.grade, chave, escondido, dela, DESCONHECIDA)
-    if (blocos === lembrada.blocos) return lembrada
-    const tapada = { ...lembrada, blocos }
+    const cara = passagensSemAZona(lembrada.cara, linhasDaCaverna(map), linhasDaCaverna(cortado), escondido)
+    if (blocos === lembrada.blocos && cara === lembrada.cara) return lembrada
+    const tapada = { cara, blocos }
     voltas.push((plan) => (plan.caverna === undefined ? plan : { ...plan, caverna: comOTapadoDeVolta(plan.caverna, lembrada, tapada, map) }))
     return tapada
   }
   const relevoCortado = (lembrado: RelevoLembrado): RelevoLembrado => {
-    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(m).at(0)?.malha)
+    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(soORelevo(m)).at(0)?.malha)
     if (inteira === undefined || semEla === undefined || inteira === semEla) return lembrado
     const tapado = lembradoSemAZona(lembrado, inteira, semEla)
     if (tapado !== lembrado) voltas.push((plan) => ({ ...plan, relevo: comORelevoDeVolta(plan.relevo, lembrado, tapado, semEla) }))

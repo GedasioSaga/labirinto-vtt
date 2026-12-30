@@ -2,12 +2,10 @@
  * A CASA SEGUE AS PAREDES, no passo do editor (conferência da 0.6.63): a conta é pura (`regras/moradia/seguir.ts`); aqui
  * mora só o aviso de que uma casa com gente ficou aberta, que a store dá uma vez, no passo que a abriu.
  */
-import { casasQueAbriram, comMoradiaSeguida } from '../../regras/moradia/seguir'
+import { casasQueAbriram } from '../../regras/moradia/seguir'
 import type { SemLugar } from '../../regras/moradia/quemMoraOnde'
 import type { MapData } from '../../types/map'
 import { useToastStore } from '../toastStore'
-
-export { comMoradiaSeguida }
 
 /** "Casa da Rosa ficou aberta: 3 moradores guardados. Feche as paredes e eles voltam." */
 export function avisoDaCasaAberta(casas: readonly { nome: string; moradores: number; porque: SemLugar }[]): string | null {

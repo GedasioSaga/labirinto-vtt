@@ -170,10 +170,11 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
     // CAVERNA: idem (`TECLA_DO_MODO_DA_CAVERNA`, pixi/cavernaNoEditor.ts).
     { what: 'Caverna: Mover, Cavar, Encher, Salão ou Túnel', combo: { keys: ['1 a 5'] } },
+    { what: 'Caverna: Níveis, Abismo ou Ponte', combo: { keys: ['6 a 8'] } },
     // L e X são de outras ferramentas fora daqui: com a Caverna na mão, ela ouve a tecla antes do mapa de teclas.
     { what: 'Caverna: Água, Luz ou Apagar', combo: { keys: ['9, L ou X'] } },
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
-    { what: 'Caverna: encher em vez de cavar, ou tirar a água', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    { what: 'Caverna: o contrário do modo que está na mão', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
     // RELEVO: idem (`TECLA_DO_MODO_DO_RELEVO`, pixi/relevoNoEditor.ts).
     { what: 'Relevo: os sete modos, na ordem do cartão', combo: { keys: ['1 a 7'] } },
     { what: 'Relevo: pincel menor ou maior', combo: { keys: ['[ e ]'] } },

@@ -11,6 +11,7 @@ import { criarCavernaNoPalco, type CavernaNoPalco } from '../../pixi/caverna/cav
 import { criarMargemMolhada } from '../../pixi/caverna/margemMolhada'
 import { DESCONHECIDA, medidaDaMalha } from '../../regras/caverna/malha'
 import { salasDaCaverna } from '../../regras/caverna/salas'
+import { DEGRAU_DE_FABRICA } from '../../regras/relevo/comACaverna'
 import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
 import type { MapData } from '../../types/map'
 import { prefersReducedMotion } from './constantes'
@@ -25,12 +26,14 @@ export interface CavernaNaCena {
   deBaixoNaNevoa?: readonly FaixaDaRocha[]
 }
 
+const SEM_PASSAGENS: CavernaParaPintar['passagens'] = []
+
 /** A caverna do recorte, pronta para pintar; `null` = ela não conhece nenhuma. */
 function cavernaDoRecorte(map: MapData): CavernaParaPintar | null {
   const { cavernaVista, caraDaCaverna } = map
   if (cavernaVista === undefined || cavernaVista.length === 0 || caraDaCaverna === undefined) return null
-  const { grade, grao, aparencia } = caraDaCaverna
-  return { ...medidaDaMalha(map, grade), grade, grao, aparencia, blocos: cavernaVista, falta: DESCONHECIDA, salas: salasDaCaverna(map.regions, null, grade) }
+  const { grade, grao, aparencia, degrau = DEGRAU_DE_FABRICA, passagens = SEM_PASSAGENS } = caraDaCaverna
+  return { ...medidaDaMalha(map, grade), grade, grao, aparencia, blocos: cavernaVista, falta: DESCONHECIDA, salas: salasDaCaverna(map.regions, null, grade), degrau, passagens }
 }
 
 /** Uma faixa da cena dela sob uma máscara. O relevo com altura (`alturasNaCena.ts`) usa a mesma. */

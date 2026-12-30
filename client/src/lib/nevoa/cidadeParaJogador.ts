@@ -8,6 +8,7 @@
  */
 import { blocoCom, lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { Blocos, dentroDoContorno, retangulosSeTocam } from '../../regras/cidade/contas'
+import { tintaBranca } from '../../regras/cidade/estilo'
 import { cantosDoLugar, contornoVisto, lugarDaVista, tintaDaCasa } from '../../regras/cidade/modelos'
 import { nomeDaPeca, nomeDoLugar } from '../../regras/cidade/paredes'
 import type { MapData, RegionPoint } from '../../types/map'
@@ -68,7 +69,8 @@ export function cidadeInteira(cidade: CidadeDoMapa): { readonly casas: ReadonlyM
   if (antes !== undefined) return antes
   const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
   const pecas = (cidade.muralhas ?? []).flatMap((m) => m.pecas.map(vistaDaPeca))
-  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]))), ...pecas].sort(porLugar)
+  const { estilo } = cidade
+  const casas = [...cidade.casas.map((c) => vistaDaCasa(c, estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))), ...pecas].sort(porLugar)
   const nova = { casas: new Map(casas.map((c) => [c.id, c])), quintal: new Map([...cidade.quintal].sort(porLugar).map((b) => [b.id, b])) }
   deCadaCidade.set(cidade, nova)
   return nova

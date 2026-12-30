@@ -1,0 +1,38 @@
+/** Cidades com mar erguidas sem a tela, para os testes: as escolhas de fábrica de cada tipo e o mapa a cada leva da obra. */
+import { createEmptyMap } from '../../../lib/mapFactory'
+import type { MapData } from '../../../types/map'
+import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
+import type { EscolhasDasIlhas } from '../../../types/mapa/cidadeDoMar'
+import { cenaDaObra } from '../pronta/caverna'
+import { ESCOLHAS_DA_CIDADE } from '../pronta/escolhas'
+import { lugarDaCidade, terrenoDaObra } from '../pronta/lugar'
+import { comALeva, comecarAObra } from '../pronta/obra'
+import { plantaDaCidade } from '../pronta/planta'
+import { ESTILO_DE_FABRICA, MOINHOS_DE_FABRICA } from '../estilo'
+import { COSTA_DE_FABRICA, ILHAS_DE_FABRICA, MAR_DE_FABRICA } from './escolhas'
+
+export const GRADE = 64
+export const COSTEIRA: EscolhasDaCidade = { ...ESCOLHAS_DA_CIDADE, tipo: 'costeira', costa: COSTA_DE_FABRICA, noMar: MAR_DE_FABRICA }
+export const comIlhas = (muda: Partial<EscolhasDasIlhas>): EscolhasDaCidade => ({ ...ESCOLHAS_DA_CIDADE, tipo: 'arquipelago', ilhas: { ...ILHAS_DE_FABRICA, ...muda }, noMar: MAR_DE_FABRICA })
+/** As mesmas escolhas com as casas brancas e estes moinhos. */
+export const branca = (escolhas: EscolhasDaCidade, quantos: number, tamanho = 1): EscolhasDaCidade => ({ ...escolhas, estilo: ESTILO_DE_FABRICA, moinhos: { ...MOINHOS_DE_FABRICA, quantos, tamanho } })
+
+/** O mapa a cada leva: o primeiro só tem a grama, o último, a cidade inteira. */
+export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number): readonly MapData[] {
+  const map = createEmptyMap('mar', 'Mar', 60, 60, GRADE)
+  const lugar = lugarDaCidade(map, escolhas.tamanhoDaPronta, escolhas, false, semente)
+  if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
+  const levas = [terrenoDaObra(map, lugar, 'grama').map]
+  const planta = plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados)
+  const obra = comecarAObra(cenaDaObra(levas[0]), planta, lugar.origem, undefined, escolhas)
+  for (let anda = true; anda;) {
+    anda = obra.passo()
+    levas.push(comALeva(levas[levas.length - 1], structuredClone(obra.leva()), GRADE, { agua: 'o-mar', navio: false, ...MAR_DE_FABRICA }))
+  }
+  return levas
+}
+
+export function cidadeErguida(escolhas: EscolhasDaCidade, semente: number): MapData {
+  const levas = levasDaCidade(escolhas, semente)
+  return levas[levas.length - 1]
+}

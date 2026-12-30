@@ -10,12 +10,12 @@
 import { BufferImageSource, Container, Rectangle, Sprite, Texture } from 'pixi.js'
 import type { Caixa as Vista } from '../../lib/texturas'
 import { caixasSeTocam, type Caixa } from '../../regras/cidade/contas'
-import { CELULAS, CHAO, ROCHA, celulaEm, lerBlocos } from '../../regras/caverna/malha'
+import { CELULAS, celulaEm, ehDaCaverna, lerBlocos } from '../../regras/caverna/malha'
 import { naSala } from '../../regras/caverna/salas'
 import type { OndaDaCidade } from '../../stores/cidade/onda'
 import { abrirMaosDaCaverna, type MaosDaCaverna } from '../../texturas/caverna/azulejosNoWorker'
 import { caixaDaCaverna, nadaMudou, oQueMudou, type CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
-import { tintaDaCaverna } from '../../texturas/caverna/cores'
+import { coresPorCodigo, tintaDaCaverna } from '../../texturas/caverna/cores'
 import type { AzulejoPintado, PedidoDeAzulejo } from '../../texturas/caverna/maoDoPintor'
 import { ALCANCE_DA_PINTURA } from '../../texturas/caverna/pintor'
 import { LADO_DO_AZULEJO, NIVEIS, PX, ladoEmQuadrados } from '../../texturas/caverna/pintorDaRocha'
@@ -104,14 +104,14 @@ function sprite(textura: Texture, [x0, y0, x1]: Caixa): Sprite {
 
 /** A caverna numa cor lisa por célula, em quadrados: o que se vê antes de o primeiro azulejo chegar, e a miniatura. */
 export function cavernaLisa({ L, A, blocos, falta, salas, aparencia }: CavernaParaPintar): Sprite {
-  const { chao, topo } = tintaDaCaverna(aparencia)
+  const cores = coresPorCodigo(tintaDaCaverna(aparencia))
   const leitura = lerBlocos(blocos, falta)
   const pixels = new Uint8Array(L * A * 4)
   for (let j = 0, o = 0; j < A; j += 1) {
     for (let i = 0; i < L; i += 1, o += 4) {
       const celula = celulaEm(leitura, i, j)
-      if ((celula !== CHAO && celula !== ROCHA) || (salas.length > 0 && naSala(salas, i, j))) continue
-      pixels.set(celula === CHAO ? chao : topo, o)
+      if (!ehDaCaverna(celula) || (salas.length > 0 && naSala(salas, i, j))) continue
+      pixels.set(cores[celula], o)
       pixels[o + 3] = 255
     }
   }

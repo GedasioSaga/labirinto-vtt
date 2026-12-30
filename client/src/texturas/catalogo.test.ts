@@ -11,14 +11,14 @@ function textura(id: string, forma?: { grupo: string; nome: string }): TexturaDo
 }
 
 describe('agruparPorForma', () => {
-  it('a biblioteca embutida: as Lajotas viram cartão de três formas, o Campo de cinco, o Chão de metal de quatro, a Base militar de cinco, os Pisos de madeira de sete, os de cerâmica de sete, os de pedra de doze, o resto fica de uma', () => {
+  it('a biblioteca embutida: as Lajotas viram cartão de três formas, o Campo de seis, o Chão de metal de quatro, a Base militar de cinco, os Pisos de madeira de sete, os de cerâmica de sete, os de pedra de doze, o resto fica de uma', () => {
     const grupos = agruparPorForma(listarTexturas())
     const lajotas = grupos.find((g) => g.grupo === 'lajotas')
     expect(lajotas?.nome).toBe('Lajotas de pedra')
     expect(lajotas?.formas.map((t) => t.id)).toEqual(['lajotas', 'lajotas-escuras', 'piso-de-masmorra'])
     const campo = grupos.find((g) => g.grupo === 'grama')
     expect(campo?.nome).toBe('Campo')
-    expect(campo?.formas.map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma'])
+    expect(campo?.formas.map((t) => t.id)).toEqual(['grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma', 'grama-seca'])
     const metal = grupos.find((g) => g.grupo === 'chao-de-metal')
     expect(metal?.nome).toBe('Chão de metal')
     expect(metal?.formas.map((t) => t.forma?.nome)).toEqual(['Placas', 'Chapa xadrez', 'Grade', 'Painéis de nave'])

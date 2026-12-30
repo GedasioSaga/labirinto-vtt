@@ -12,9 +12,9 @@ interface ReguaDaEscolha {
   readonly aoMudar: (valor: number, juntar: string) => void
 }
 
-/** A que vai de um jeito a outro (0 a 1) diz os dois nas pontas; a que mede diz o número em cima. */
+/** A que vai de um jeito a outro (0 a 1) diz os dois nas pontas; a que mede diz o número em cima. `comTitulo`: as pontas não bastam. */
 type PontasOuMedida =
-  | { readonly menos: string; readonly mais: string }
+  | { readonly menos: string; readonly mais: string; readonly comTitulo?: true }
   | { readonly limites: readonly [minimo: number, maximo: number]; readonly passo: number; readonly dizer: (valor: number) => string }
 
 let arrastos = 0
@@ -59,10 +59,10 @@ export function Regua({ id, rotulo, valor, aoMudar, ...escala }: ReguaDaEscolha 
   const [minimo, maximo] = mede ? escala.limites : [0, 1]
   return (
     <div className="lb-field">
-      {mede && (
+      {(mede || escala.comTitulo === true) && (
         <label className="lb-label lb-cidade-titulo" htmlFor={id}>
           {rotulo}
-          <output>{escala.dizer(mostra)}</output>
+          {mede && <output>{escala.dizer(mostra)}</output>}
         </label>
       )}
       <input

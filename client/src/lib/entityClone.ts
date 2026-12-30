@@ -390,7 +390,7 @@ export function cloneZone(zone: ConcealZone, offset: Offset): ConcealZone {
 /** Água ou lava (Fase 4): id novo; o contorno (ou o traço) e a areia pintada andam juntos. */
 export function cloneAgua(agua: Agua, offset: Offset): Agua {
   const mover = (pontos: readonly RegionPoint[]): RegionPoint[] => pontos.map((p) => ({ x: p.x + offset.dx, y: p.y + offset.dy }))
-  const copia: Agua = { ...agua, id: crypto.randomUUID(), pontos: mover(agua.pontos), ...(agua.bancos === undefined ? {} : { bancos: bancosMovidos(agua.bancos, offset.dx, offset.dy) }) }
+  const copia: Agua = { ...agua, id: crypto.randomUUID(), pontos: mover(agua.pontos), ...(agua.bancos === undefined ? {} : { bancos: bancosMovidos(agua.bancos, offset.dx, offset.dy) }), ...(agua.ilhas === undefined ? {} : { ilhas: bancosMovidos(agua.ilhas, offset.dx, offset.dy) }) }
   return agua.areia === undefined ? copia : { ...copia, areia: agua.areia.map((traco) => ({ ...traco, pontos: mover(traco.pontos) })) }
 }
 

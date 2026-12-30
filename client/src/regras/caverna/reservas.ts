@@ -129,6 +129,15 @@ export function comodosDeParedes(map: MapData, piso: number, grade: number, medi
   return [...deles.values()]
 }
 
+/** Os objetos e os pinos do andar. O pincel do mestre passa por baixo deles se ele quiser; o abismo que nasce sozinho, na pronta, contorna. */
+export function objetosNoCaminho(map: Pick<MapData, 'props' | 'pins' | 'grid'>, piso: number, grade: number): FichaNoCaminho[] {
+  const folga = FOLGA_DA_FICHA * map.grid
+  return [
+    ...map.props.filter((o) => pisoDe(o) === piso).map((o) => ({ x: o.x / grade, y: o.y / grade, raio: (Math.hypot(o.width, o.height) / 2 + folga) / grade })),
+    ...map.pins.filter((p) => pisoDe(p) === piso).map((p) => ({ x: p.x / grade, y: p.y / grade, raio: (map.grid / 2 + folga) / grade })),
+  ]
+}
+
 /** As fichas do andar que a rocha contorna. */
 export function fichasNoCaminho(map: Pick<MapData, 'tokens' | 'grid'>, piso: number, grade: number): FichaNoCaminho[] {
   return map.tokens.filter((t) => pisoDe(t) === piso).map((t) => ({ x: t.x / grade, y: t.y / grade, raio: ((tokenSizeInSquares(t) / 2 + FOLGA_DA_FICHA) * map.grid) / grade }))

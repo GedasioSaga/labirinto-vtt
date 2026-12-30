@@ -1,7 +1,7 @@
-/** OS RISCOS DA CAVERNA por cima do mapa do mestre: o anel do pincel e a prévia do salão e do túnel. */
+/** OS RISCOS DA CAVERNA por cima do mapa do mestre: o anel do pincel e a prévia do salão, do túnel e da ponte. */
 import type { Graphics } from 'pixi.js'
 import { computeDashSegments } from '../../lib/dashPattern'
-import type { Ponto } from '../../regras/cidade/contas'
+import { comprimento, type Ponto } from '../../regras/cidade/contas'
 import type { RegionPoint } from '../../types/map'
 import { BRASA, LATAO } from '../bairro/riscos'
 
@@ -18,6 +18,27 @@ export interface PenaDaCaverna {
 export function riscarPincel({ g, z }: PenaDaCaverna, em: RegionPoint, raio: number, desfaz: boolean): void {
   g.circle(em.x, em.y, raio).stroke({ width: 3.5 * z, color: TINTA, alpha: 0.55 })
   g.circle(em.x, em.y, raio).stroke({ width: 1.75 * z, color: desfaz ? BRASA : LATAO })
+}
+
+/** O retângulo da ponte, em px do mundo. */
+export function cantosDaLigacao({ a, b, largura }: { readonly a: Ponto; readonly b: Ponto; readonly largura: number }, grade: number): RegionPoint[] {
+  const total = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+  const [nx, ny] = [(-(b[1] - a[1]) / total) * (largura / 2), ((b[0] - a[0]) / total) * (largura / 2)]
+  return [[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]].map(([x, y]) => ({ x: x * grade, y: y * grade }))
+}
+
+/** A ponte que vai nascer: dourada e no lugar em que ela encaixa, ou só o risco da mão em brasa quando não dá. */
+export function riscarLigacao({ g, z }: PenaDaCaverna, de: RegionPoint, ate: RegionPoint, cantos: readonly RegionPoint[] | null): void {
+  const cor = cantos === null ? BRASA : LATAO
+  if (cantos !== null) {
+    g.poly([...cantos], true).fill({ color: LATAO, alpha: 0.3 })
+    g.poly([...cantos], true).stroke({ width: 3.5 * z, color: TINTA, alpha: 0.55, join: 'round' })
+    g.poly([...cantos], true).stroke({ width: 1.75 * z, color: LATAO, join: 'round' })
+  } else {
+    for (const { from, to } of computeDashSegments([de, ate], { length: 7 * z, period: 13 * z })) g.moveTo(from.x, from.y).lineTo(to.x, to.y)
+    g.stroke({ width: 2.5 * z, color: BRASA, cap: 'round' })
+  }
+  for (const { x, y } of [de, ate]) g.circle(x, y, 4 * z).fill(cor).stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
 }
 
 export interface PreviaDaCaverna {
