@@ -7,8 +7,11 @@ import { atravessaOBarranco, atravessaOBuraco } from '../../regras/movimento/jei
 import { paredesDoChaoParaAFicha, porCimaDoQueElaPassa } from '../../regras/movimento/paredes'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import { tokenSizeInSquares } from '../tokenSize'
+import { jeitoDe } from '../../regras/movimento/jeito'
+import { passagensDoCaminho } from '../../regras/relevo/paredes'
 import type { FichaNoCaminho } from './busca'
 import type { MapaDoCaminho } from './malha'
+import type { PassagemNoCaminho } from './passagens'
 import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
 import { fichasNoAr, mapaEmQueElaAnda, veiculoNoArDe } from '../../regras/veiculo/noAr'
 
@@ -25,7 +28,11 @@ export interface EntradaDaFicha {
   mapa: MapaDoCaminho
   raio: number
   fichas: FichaNoCaminho[]
+  /** As pontes do relevo do andar dela. Quem voa ou escala não precisa de nenhuma. */
+  passagens: readonly PassagemNoCaminho[]
 }
+
+const SEM_PASSAGEM: readonly PassagemNoCaminho[] = []
 
 /** Raio da ficha em px de mundo, com o tamanho já conferido (`lib/tokenSize.ts`). */
 export function raioDaFicha(token: Pick<Token, 'size'>, grid: number): number {
@@ -61,7 +68,9 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   const walls = paredesDoNpc(paredesDoChaoParaAFicha(paredes, sente, token), sente.props, grid, piso, aqui, sente.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
   // A mesma linha que segura o jogador, a meia casa da terra (`segmentosDoMapa`).
   const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(sente, piso, grid / 2)
+  const jeito = jeitoDe(token)
   return {
+    passagens: noAr.has(tokenId) || jeito === 'voar' || jeito === 'escalar' ? SEM_PASSAGEM : passagensDoCaminho(sente, piso),
     mapa: { walls, grid, width, height, ...(barranco === undefined ? {} : { barranco }) },
     raio: raioDaFicha(token, map.grid),
     fichas,
