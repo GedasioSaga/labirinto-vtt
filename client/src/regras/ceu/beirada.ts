@@ -7,8 +7,8 @@
  * - O trecho que dá em outro Chão fica ABERTO: é por ali que se sai da plataforma para o morro, ou dela para o cais de pedra.
  * - A ponte de OBJETO encostada nela (`ehCaminhoSobreAAgua`) leva por cima do vazio, como leva por cima da água.
  *
- * `escondidos`: o que o recorte nunca entrega a quem joga. A ponte que ele não vê deixa a beira fechada, no host como na tela dele: a
- * passagem contaria que ela existe. Pura; as mesmas entradas devolvem o MESMO array, porque as malhas guardam conta pela lista de paredes.
+ * `escondidos`: o que o recorte nunca entrega a quem joga. A ponte, a Sala, o desenho e a tinta que ele não vê deixam a beira fechada, no host
+ * como na tela dele. Pura; as mesmas entradas devolvem o MESMO array, porque as malhas guardam conta pela lista de paredes.
  */
 import { ehCaminhoSobreAAgua } from '../../lib/agua/regra'
 import { buildFloorOutline } from '../../lib/floorContour'
@@ -22,6 +22,9 @@ import { ehPlataformaNoAr } from './plataforma'
 export type MapaComPlataformas = Pick<MapData, 'floor' | 'grid'> & Partial<Pick<MapData, 'props' | 'regions' | 'drawings' | 'texturas' | 'width' | 'height'>>
 
 export interface EscondidosDoCeu {
+  /** O mapa com o Chão, as Salas, os desenhos e a tinta que chegam à tela dele (`lib/nevoa/chaoEscondido.ts`). */
+  terreno?: <T extends MapaComPlataformas>(map: T, piso: number) => T
+  /** Das peças que chegam, as que ele não está vendo agora. */
   chao?: (peca: FloorPiece) => boolean
   objeto?: (prop: Prop) => boolean
 }
@@ -52,6 +55,14 @@ export interface BeiradaDoAndar {
 
 /** O começo dos ids: o prefixo do abismo já dá a recusa "Abismo no caminho", na mesa e na batalha. */
 const PREFIXO = 'abismo:ceu:'
+
+/**
+ * De que plataforma, ou de que ponte de objeto, é esta parede da beira; `null` = não é beira. O número no fim do id é a ordem no andar, e o
+ * andar da tela dela pode ter menos plataformas que o do mestre: comparar os dois lados é pela dona, nunca pelo id inteiro.
+ */
+export function donaDaBeira(paredeId: string): string | null {
+  return paredeId.startsWith(PREFIXO) ? paredeId.slice(0, paredeId.lastIndexOf(':')) : null
+}
 /** De quanto em quanto, em casas, o lado de fora é perguntado. */
 const PASSO_DA_PERGUNTA = 0.25
 /** A quanto da beira, em casas, começa o outro Chão: a fresta que o mestre deixou ao encostar as peças a olho. */
@@ -183,9 +194,10 @@ function chaveDasPontes(props: readonly Prop[] | undefined): string {
 }
 
 /** A beira das plataformas do piso; `null` = nenhuma flutua nele. */
-export function beiradaDoAndar(map: MapaComPlataformas, piso: number, escondidos: EscondidosDoCeu = {}): BeiradaDoAndar | null {
-  if (!temPlataformaNoAr(map.floor)) return null
-  const { chao, objeto } = escondidos
+export function beiradaDoAndar(inteiro: MapaComPlataformas, piso: number, escondidos: EscondidosDoCeu = {}): BeiradaDoAndar | null {
+  if (!temPlataformaNoAr(inteiro.floor)) return null
+  const { terreno, chao, objeto } = escondidos
+  const map = terreno === undefined ? inteiro : terreno(inteiro, piso)
   const fora = [
     chao === undefined ? '' : map.floor.filter((p) => chao(p)).map((p) => p.id).join('|'),
     objeto === undefined ? '' : (map.props ?? []).filter((p) => ehCaminhoSobreAAgua(p) && objeto(p)).map((p) => p.id).join('|'),

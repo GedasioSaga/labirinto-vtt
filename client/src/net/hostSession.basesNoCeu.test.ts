@@ -1,12 +1,13 @@
 /**
- * AS BASES NO CÉU NA SESSÃO (30/12/2026). Duas mesas iguais, uma com a ponte e a plataforma que o mestre esconde na zona oculta, a outra sem
- * nada ali: a Ana anda até a beira, tenta passar por onde a ponte está e volta. Toda mensagem que sai tem de ser a mesma, e a resposta é a da
- * beira. Aberta a zona, a ponte leva. E, no escuro, a plataforma que ela nunca viu não sai em mensagem nenhuma.
+ * AS BASES NO CÉU NA SESSÃO (30/12/2026). Duas mesas iguais, uma com o que o mestre esconde encostado na plataforma (a ponte, a tinta ou a
+ * sala na zona oculta; a sala secreta), a outra sem nada ali: a Ana anda até a beira, tenta passar por onde ele está e volta. Toda mensagem
+ * que sai tem de ser a mesma, e a resposta é a da beira. Aberto o lugar, ele leva. E, no escuro, a plataforma que ela nunca viu não sai em
+ * mensagem nenhuma.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useMapStore } from '../stores/mapStore'
-import type { FloorPiece, FloorShape, MapData } from '../types/map'
+import type { FloorPiece, FloorShape, MapData, Region } from '../types/map'
 import { createHostSession, type HostResult } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
 import type { HostMessage } from './protocol'
@@ -19,7 +20,27 @@ const redonda = (id: string, x: number, y: number, raio: number): FloorPiece => 
 /** De x 8 a x 17 em y 10: a cabeceira de cá pousa na plataforma da Ana, e a de lá, na escondida. */
 const PONTE = peca('segredo-ponte', { kind: 'corridor', points: [{ x: 8 * G, y: 10 * G, width: 2 * G }, { x: 17 * G, y: 10 * G, width: 2 * G }] }, { flutua: { cara: 'ponte' } })
 
-function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; escuro?: boolean } = {}) {
+const sala = (id: string, x: number, y: number, x2: number, y2: number, extra: Partial<Region> = {}): Region => ({
+  id,
+  points: [{ x: x * G, y: y * G }, { x: x2 * G, y: y * G }, { x: x2 * G, y: y2 * G }, { x: x * G, y: y2 * G }],
+  tag: '',
+  fillColor: '#555555',
+  fillPattern: 'solid',
+  data: {},
+  room: { shape: 'rect', name: id },
+  ...extra,
+})
+/** O que o mestre esconde encostado na plataforma da Ana: os três primeiros na zona oculta, a leste; a sala secreta, ao sul, fora dela. */
+const SEGREDOS = {
+  ponte: { floor: [redonda('segredo-de-la', 20, 10, 4), PONTE] },
+  tinta: { texturas: [{ id: 'segredo-tinta', tipo: 'pincel', textura: 'grama', forca: 1, raio: 3 * G, pontos: [12, 14, 16, 18, 20].map((x) => ({ x: x * G, y: 10 * G })) }] },
+  sala: { regions: [sala('segredo-sala', 9.5, 6, 22, 14)] },
+  secreta: { regions: [sala('segredo-sala', 2, 13.5, 10, 20, { secret: true })] },
+} satisfies Record<string, Partial<Pick<MapData, 'floor' | 'texturas' | 'regions'>>>
+type Segredo = keyof typeof SEGREDOS
+
+function abrirMesa({ segredo, escuro = false }: { segredo?: Segredo; escuro?: boolean } = {}) {
+  const escondido: Partial<Pick<MapData, 'floor' | 'texturas' | 'regions'>> = segredo === undefined ? {} : SEGREDOS[segredo]
   let [n, agora] = [0, 1_000_000]
   const recados: { para: string; msg: HostResult['outbound'][number]['msg'] }[] = []
   useMapStore.getState().loadMap({
@@ -27,7 +48,8 @@ function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; esc
     offFloor: 'free',
     dark: escuro,
     ladoDeFora: { paisagem: 'nuvens', altura: 'media' },
-    floor: [redonda('de-ca', 6, 10, 4), ...(segredo ? [redonda('segredo-de-la', 20, 10, 4), PONTE] : []), ...(escuro ? [redonda('nunca-vista', 52, 12, 4)] : [])],
+    ...escondido,
+    floor: [redonda('de-ca', 6, 10, 4), ...(escondido.floor ?? []), ...(escuro ? [redonda('nunca-vista', 52, 12, 4)] : [])],
     concealZones: [{ id: 'z', name: 'zona', revealed: false, points: [{ x: 11 * G, y: 4 * G }, { x: 26 * G, y: 4 * G }, { x: 26 * G, y: 16 * G }, { x: 11 * G, y: 16 * G }] }],
     tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 6 * G, y: 10 * G, size: 1, image: null, playerCharacter: true }],
   })
@@ -51,36 +73,41 @@ function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; esc
     guarda(s.broadcast(mapa()))
     return feito.outbound.find((o) => o.clientId === 'ana')?.msg
   }
-  const abrirAZona = (): void => {
+  const abrirOSegredo = (): void => {
     const map = mapa()
-    useMapStore.getState().loadMap({ ...map, concealZones: map.concealZones.map((z) => ({ ...z, revealed: true })) })
+    useMapStore.getState().loadMap({ ...map, regions: map.regions.map((r) => ({ ...r, secret: false })), concealZones: map.concealZones.map((z) => ({ ...z, revealed: true })) })
     guarda(s.broadcast(mapa()))
   }
-  const onde = (): number[] => mapa().tokens.map((t) => Math.round(t.x / G))
-  return { recados, anda, abrirAZona, onde }
+  const onde = (): number[][] => mapa().tokens.map((t) => [Math.round(t.x / G), Math.round(t.y / G)])
+  return { recados, anda, abrirOSegredo, onde }
 }
 
 describe('as bases no céu na sessão', () => {
   beforeEach(() => useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, G)))
 
-  it('a ponte escondida responde como beira, sem uma letra de diferença; aberta a zona, ela leva', () => {
-    const passeio = (segredo: boolean) => {
+  it.each([
+    ['ponte', [18, 10]],
+    ['tinta', [18, 10]],
+    ['sala', [18, 10]],
+    ['secreta', [6, 17]],
+  ] as const)('%s que ela não pode ver responde como beira, sem uma letra de diferença; aberto o lugar, leva', (oQue, la) => {
+    const passeio = (segredo?: Segredo) => {
       const mesa = abrirMesa({ segredo })
-      const respostas = ([[8.5, 10], [13, 10], [18, 10], [8.8, 11], [12, 12], [6, 7]] as const).map(([x, y]) => mesa.anda(x, y))
+      const respostas = ([[8.5, 10], [13, 10], [18, 10], [8.8, 11], [12, 12], [6, 13], [6, 17], [6, 7]] as const).map(([x, y]) => mesa.anda(x, y))
       return { mesa, respostas, ditas: JSON.stringify(mesa.recados) }
     }
     // A store é uma só: a mesa que segue adiante é a que abre por último.
-    const sem = passeio(false)
-    const com = passeio(true)
+    const sem = passeio()
+    const com = passeio(oQue)
     expect(com.respostas).toEqual(sem.respostas)
     expect(com.ditas).toBe(sem.ditas)
     expect(com.ditas).not.toContain('segredo')
-    expect(com.mesa.onde(), 'ela não saiu da plataforma').toEqual([6])
+    expect(com.mesa.onde(), 'ela não saiu da plataforma').toEqual([[6, 7]])
 
-    com.mesa.abrirAZona()
-    com.mesa.anda(8, 10)
-    com.mesa.anda(18, 10)
-    expect(com.mesa.onde(), 'agora a ponte leva até o outro lado').toEqual([18])
+    com.mesa.abrirOSegredo()
+    com.mesa.anda(la[0] === 6 ? 6 : 8, 10)
+    com.mesa.anda(la[0], la[1])
+    expect(com.mesa.onde(), 'agora dá para passar').toEqual([[...la]])
   })
 
   it('no escuro, a plataforma que ela nunca viu não sai em mensagem nenhuma', () => {

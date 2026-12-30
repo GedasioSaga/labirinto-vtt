@@ -1,6 +1,7 @@
 import { ateOndeOFolegoDeixa, casasDoPasso } from '../../regras/vida/folego'
 import { criarFolegoNaSessao } from './folegoNaSessao'
 import { type MapData, type Token, type Wall, type Prop, type Abismo, type Agua, type FloorPiece } from '../../types/map'
+import { donaDaBeira } from '../../regras/ceu/beirada'
 import { ehPlataformaNoAr } from '../../regras/ceu/plataforma'
 import { trechoNoConhecido, cliqueParaAndarLigado } from '../../lib/cliqueParaAndar'
 import { type TokenMoveMessage, type HostMessage, type PinTravelCancelReason, type TrilhaNoFio } from '../protocol'
@@ -244,10 +245,11 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     return (peca) => (ids ??= new Set(recorte.floor.filter(ehPlataformaNoAr).map((p) => p.id))).has(peca.id)
   }
 
-  /** O que segura o veículo e não é parede do mapa (objeto, carimbo, abismo): o lado dele, pelo id, está na última tela dela? */
+  /** O que segura o veículo e não é parede do mapa (objeto, carimbo, abismo): o lado dele, pelo id, está na última tela dela? Da beira no ar, a dona. */
   function pecaNaTela(playerId: string, mapId: string, veiculo: Token | null): (paredeId: string) => boolean {
+    const peca = (id: string): string => donaDaBeira(id) ?? id
     let ids: Set<string> | null = null
-    return (id) => (ids ??= new Set(veiculo === null ? [] : (paredesDoRecorte(playerId, mapId, veiculo) ?? []).map((w) => w.id))).has(id)
+    return (id) => (ids ??= new Set(veiculo === null ? [] : (paredesDoRecorte(playerId, mapId, veiculo) ?? []).map((w) => peca(w.id)))).has(peca(id))
   }
 
   /** O lugar que ela conhece, na conta da tela dela: fora daí, a margem em que o bote para responde como a parede (F1, 27/12/2026). */

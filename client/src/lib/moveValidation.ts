@@ -11,7 +11,7 @@ import { chaoQueLimita } from './offFloor'
 // Direto das peças, não da fachada `fogFilter`: ela reexporta `nevoa/vidaParaJogador`, que chega
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
 import type { ChaoDaChegada } from './nevoa/chegadaDela'
-import { chaoEscondidoDosJogadores } from './nevoa/chaoEscondido'
+import { terrenoDeQuemJoga } from './nevoa/chaoEscondido'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, mapaDoPasso, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { playerHiddenRings, type QuemVe } from './nevoa/salaSecreta'
 import { semParedesDeObjeto } from './obstaculosDeObjeto'
@@ -492,14 +492,13 @@ export function validateTokenMove(
   // O ABISMO (16/11/2026) também: o que o recorte nunca entrega a ele não segura o passo.
   let testeDoAbismo: ((abismo: Abismo) => boolean) | null = null
   const abismoEscondido = (abismo: Abismo): boolean => (testeDoAbismo ??= abismoEscondidoDosJogadores(map))(abismo)
-  // A PLATAFORMA NO AR (30/12/2026), idem: a beira da que ele nunca recebe não segura.
-  let testeDoChao: ((peca: FloorPiece) => boolean) | null = null
-  const chaoEscondido = (peca: FloorPiece): boolean => (testeDoChao ??= chaoEscondidoDosJogadores(map))(peca)
+  // A PLATAFORMA NO AR (30/12/2026), idem: a beira segue o Chão, as Salas, os desenhos e a tinta que ele recebe.
+  const terrenoDele = terrenoDeQuemJoga(map)
   // A ÁGUA QUE BARRA, idem. Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
   let testeDaAgua: ((agua: Agua) => boolean) | null = null
   const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => (voltando && alem(p)) || atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
   const comCascos = (lista: Wall[]): Wall[] => (options.isHost ? lista : comOsCascos(lista, map, token, options.cascos ?? options.occupants))
-  const paredes = naMaoDoMestre ? semObjetos : ateABorda(comCascos(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido, chao: chaoEscondido })))
+  const paredes = naMaoDoMestre ? semObjetos : ateABorda(comCascos(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido, terreno: terrenoDele })))
   const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
   const caminho = caminhoDaFicha(map, pisoDe(token), from, options.chaoDaTela)
 
@@ -581,7 +580,8 @@ export function validateTokenMove(
                 objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
                 carimbo: carimboEscondido,
                 abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
-                chao: (peca) => chaoEscondido(peca) || chaoAVista?.(peca) === false,
+                terreno: terrenoDele,
+                chao: (peca) => chaoAVista?.(peca) === false,
               }),
             ),
           )

@@ -8,22 +8,20 @@
 import { paredesParaAndar } from '../../lib/barranco'
 import { mapaParaAndarDoJogador, objetoBarraOPonto, paredesParaAndarDoJogador, type MapaComObjetos, type PassaPorCima } from '../../lib/obstaculosDeObjeto'
 import { pisoDe } from '../../lib/pisos'
-import type { Abismo, Carimbo, FloorPiece, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
+import type { Abismo, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
 import { comAsCasasDeParede, type MapaComCasas } from '../cidade/paredes'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../vaoDaPorta'
 import { cascoNoPonto, comOsCascos } from '../veiculo/casco'
 import { mapaEmQueElaAnda } from '../veiculo/noAr'
-import { comABeiradaDoCeu, type MapaComPlataformas } from '../ceu/beirada'
+import { comABeiradaDoCeu, type EscondidosDoCeu, type MapaComPlataformas } from '../ceu/beirada'
 import { alturaDoCarimboQueBarra, alturaDoObjetoQueBarra, alturaQueElaPassa } from './alturaDoQueBarra'
 import { atravessaOBarranco, atravessaOBuraco, type FichaQueAnda } from './jeito'
 
 /** O que o recorte nunca entrega a ESTE jogador não barra: a recusa contaria que existe. */
-export interface EscondidosDoPasso {
+export interface EscondidosDoPasso extends EscondidosDoCeu {
   objeto?: (prop: Prop) => boolean
   carimbo?: (carimbo: Carimbo) => boolean
   abismo?: (abismo: Abismo) => boolean
-  /** A plataforma no ar (`regras/ceu/beirada.ts`). */
-  chao?: (peca: FloorPiece) => boolean
 }
 
 /** Parede, casa leve do bairro e barranco, para o mestre e para o jogador. */
