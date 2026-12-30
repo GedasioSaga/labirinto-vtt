@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { dentroDoPoligono, prepararAguas, type PontoDoTelhado } from '../../lib/telhado/aguas'
 import { FORMAS_DO_TELHADO, type FormaDoTelhado } from '../../types/mapa/telhados'
 import { LUZ_X, LUZ_Y, novaAmostraDoTelhado } from './amostra'
+import { enfeitesDoTelhado } from './enfeites'
 import { montarTelhado } from './montar'
 
 const CASA = 64
@@ -105,5 +106,22 @@ describe('as formas do telhado', () => {
     }
     expect(luz(0)).toBeCloseTo(-LUZ_X)
     expect(luz(90)).toBeCloseTo(-LUZ_Y)
+  })
+
+  it('a água-furtada olha para onde a água dela desce, e o que o mestre pediu aparece', () => {
+    const a = novaAmostraDoTelhado()
+    const tortas: string[] = []
+    const faltam: string[] = []
+    for (const [nome, pontos] of Object.entries({ ...PLANTAS, 'em pé': pts([0, 0], [256, 0], [256, 320], [0, 320]) })) {
+      for (const forma of FORMAS_DO_TELHADO) {
+        const t = montarTelhado(pontos, { forma }, CASA)
+        if (t === null) continue
+        const { pecas } = enfeitesDoTelhado(t, { forma, lucarnas: 3, claraboias: 1 }, false)
+        for (const p of pecas) if (p.tipo === 'lucarna' && t.amostrar(p.x, p.y, a) && a.dx * p.dx + a.dy * p.dy < 0.6) tortas.push(`${forma} em ${nome}: ${Math.round(p.x)},${Math.round(p.y)}`)
+        if (nome !== 'livre' && t.forma !== 'jardim' && !pecas.some((p) => p.tipo === 'claraboia')) faltam.push(`claraboia: ${forma} em ${nome}`)
+      }
+    }
+    expect(tortas).toEqual([])
+    expect(faltam).toEqual([])
   })
 })

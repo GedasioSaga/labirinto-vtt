@@ -106,9 +106,11 @@ function funduraAli({ amostrar, geo, raio }: TelhadoMontado, i: number, px: numb
   let fundo = 0
   for (let h = 1; h < raio * 2 + 4; h += 1) {
     if (!amostrar(px + geo.nx[i] * h, py + geo.ny[i] * h, AQUI)) break
+    // A mureta do terraço fica antes do piso.
+    if (face < 0 && AQUI.tipo === 'parapeito') continue
     if (face < 0) {
-      // A água tem de descer para esta parede; a empena não serve.
-      if (AQUI.tipo === 'agua' && -geo.nx[i] * AQUI.dx - geo.ny[i] * AQUI.dy < 0.7) return 0
+      // A água tem de descer para esta parede: na ponta da casa, atrás da empena, ela desce para os lados.
+      if (AQUI.tipo === 'empena' || (AQUI.tipo === 'agua' && -geo.nx[i] * AQUI.dx - geo.ny[i] * AQUI.dy < 0.7)) return 0
       face = AQUI.face
     } else if (AQUI.face !== face) break
     fundo = h
@@ -118,6 +120,43 @@ function funduraAli({ amostrar, geo, raio }: TelhadoMontado, i: number, px: numb
 
 function ocupar(obra: Obra, x: number, y: number, larg: number, comp: number): void {
   obra.ocupados.push({ x, y, raio: Math.hypot(larg, comp) / 2 })
+}
+
+/** Uma peneira de pontos dentro da sala, no eixo dela. */
+function furosDaSala({ geo, planta }: TelhadoMontado): PontoDoEnfeite[] {
+  const { caixa, cos, sen } = planta
+  const FUROS = 14
+  return Array.from({ length: FUROS * FUROS }, (_, k) => {
+    const lx = caixa.x0 + ((caixa.x1 - caixa.x0) * ((k % FUROS) + 0.5)) / FUROS
+    const ly = caixa.y0 + ((caixa.y1 - caixa.y0) * (Math.floor(k / FUROS) + 0.5)) / FUROS
+    return { x: lx * cos - ly * sen, y: lx * sen + ly * cos }
+  }).filter((p) => dentroDoPoligono(geo, p.x, p.y))
+}
+
+/**
+ * O que a fila não achou: a água que não desce para parede nenhuma (borboleta, dentes de serra) e a sala redonda, de paredes
+ * curtas. A peça olha para onde a água dali desce; a primeira procura a frente e a meia altura, as outras a distância.
+ */
+function naPeneira(obra: Obra, tipo: 'lucarna' | 'claraboia', faltam: number, medida: { larg: number; comp: number }, postas: PecaNoTelhado[]): void {
+  if (faltam <= 0) return
+  const { t } = obra
+  const g = (t.giro * Math.PI) / 180
+  const furos = furosDaSala(t).flatMap((p) => {
+    if (!t.amostrar(p.x, p.y, AQUI) || (AQUI.tipo !== 'agua' && AQUI.tipo !== 'laje')) return []
+    const [dx, dy] = AQUI.tipo === 'laje' ? [-Math.sin(g), Math.cos(g)] : [AQUI.dx, AQUI.dy]
+    return [{ ...p, dx, dy, nota: 0.4 * dy - 1.4 * Math.abs(AQUI.z / Math.max(1, t.alturaMaxima) - 0.45) }]
+  })
+  for (let k = 0; k < faltam; k += 1) {
+    const longe = (p: PontoDoEnfeite) => (postas.length === 0 ? 0 : Math.min(...postas.map((c) => Math.hypot(c.x - p.x, c.y - p.y))) / t.raio)
+    const porNota = furos.map((p) => ({ p, nota: p.nota + 2 * longe(p) })).sort((a, b) => b.nota - a.nota)
+    const lugar = ENCOLHE.flatMap((parte) => porNota.map(({ p }) => ({ p, larg: medida.larg * t.grade * parte, comp: medida.comp * t.grade * parte }))).find(
+      ({ p, larg, comp }) => livre(obra, p.x, p.y, Math.hypot(larg, comp) / 2) && naMesmaFace(obra, p.x, p.y, p.dx, p.dy, larg, comp),
+    )
+    if (lugar === undefined) return
+    const { p, larg, comp } = lugar
+    postas.push({ tipo, x: p.x, y: p.y, dx: p.dx, dy: p.dy, larg, comp })
+    ocupar(obra, p.x, p.y, larg, comp)
+  }
 }
 
 /** Uma fila de peças iguais: metade na frente, metade atrás, e o que não couber vai para os lados. */
@@ -152,6 +191,7 @@ function emFila(obra: Obra, tipo: 'lucarna' | 'claraboia', quantas: number, medi
       }
     }
   }
+  naPeneira(obra, tipo, quantas - saida.length, medida, saida)
   return saida
 }
 
@@ -178,13 +218,7 @@ function chamines(obra: Obra, quantas: number): ChamineNoLugar[] {
     }
   }
   // As outras (e a primeira, quando nenhuma parede serviu): numa peneira na sala, o lugar mais longe das que já estão.
-  const { caixa, cos, sen } = planta
-  const FUROS = 14
-  const furos = Array.from({ length: FUROS * FUROS }, (_, k) => {
-    const lx = caixa.x0 + ((caixa.x1 - caixa.x0) * ((k % FUROS) + 0.5)) / FUROS
-    const ly = caixa.y0 + ((caixa.y1 - caixa.y0) * (Math.floor(k / FUROS) + 0.5)) / FUROS
-    return { x: lx * cos - ly * sen, y: lx * sen + ly * cos }
-  }).filter((p) => dentroDoPoligono(geo, p.x, p.y))
+  const furos = furosDaSala(t)
   while (saida.length < quantas) {
     const longe = (p: PontoDoEnfeite) => (saida.length === 0 ? -Math.hypot(p.x - planta.cx, p.y - planta.cy) : Math.min(...saida.map((c) => Math.hypot(c.x - p.x, c.y - p.y))))
     const pela = [...furos].sort((a, b) => longe(b) - longe(a))

@@ -15,6 +15,8 @@ const COR_DA_LUZ = '#ffc978'
 /** O alcance do claro na telha, em casas. */
 const ALCANCE_EM_CASAS = 1.15
 const FORCA_DA_LUZ = 0.75
+const FORCA_DO_VIDRO = 0.92
+const FORCA_DA_FAIXA = 0.55
 /** A faixa de vidro da serra acende um ponto a cada tantas casas. */
 const PASSO_DO_VIDRO_EM_CASAS = 1.6
 
@@ -34,6 +36,8 @@ const centro = (pontos: readonly PontoDoEnfeite[]): PontoDoEnfeite => ({ x: pont
 interface VidroAceso {
   readonly pontos: readonly PontoDoEnfeite[]
   readonly luzes: readonly PontoDoEnfeite[]
+  /** A faixa comprida da serra acende mais fraca, e o caixilho da pintura continua à vista. */
+  readonly forca: number
 }
 
 function vidrosAcesos({ pecas }: EnfeitesNoTelhado, serra: readonly FaixaDeVidro[], lucarnasApagadas: boolean, grade: number): VidroAceso[] {
@@ -42,7 +46,7 @@ function vidrosAcesos({ pecas }: EnfeitesNoTelhado, serra: readonly FaixaDeVidro
     // As medidas da janela são as do desenho dela (`texturas/formasDoTelhado/enfeites.ts`); a do fundo acende só o beiral.
     const frente = frenteDaLucarna(e.dy)
     const pontos = e.tipo === 'lucarna' && !lucarnasApagadas ? cantos(e, e.comp / 2 - frente / 2 - 0.2, e.larg / 2 - 3.4, Math.max(0.7, frente / 2 - 1)) : e.tipo === 'claraboia' ? cantos(e, 0, e.larg / 2 - 2, e.comp / 2 - 2) : null
-    if (pontos !== null) saida.push({ pontos, luzes: [centro(pontos)] })
+    if (pontos !== null) saida.push({ pontos, luzes: [centro(pontos)], forca: FORCA_DO_VIDRO })
   }
   for (const faixa of serra) {
     const [a, b, c, d] = faixa
@@ -51,7 +55,7 @@ function vidrosAcesos({ pecas }: EnfeitesNoTelhado, serra: readonly FaixaDeVidro
       const f = (i + 0.5) / quantas
       return { x: (a.x + b.x) / 2 + ((d.x + c.x - a.x - b.x) / 2) * f, y: (a.y + b.y) / 2 + ((d.y + c.y - a.y - b.y) / 2) * f }
     })
-    saida.push({ pontos: faixa, luzes })
+    saida.push({ pontos: faixa, luzes, forca: FORCA_DA_FAIXA })
   }
   return saida
 }
@@ -67,11 +71,11 @@ export function janelasDoTelhado(id: string, enfeites: EnfeitesNoTelhado, serra:
   if (vidros.length === 0) return null
   const no = new Graphics()
   no.eventMode = 'none'
-  for (const { pontos } of vidros) {
+  for (const { pontos, forca } of vidros) {
     const m = centro(pontos)
     // Um clarão um pouco maior que o vidro, e o vidro por cima.
     no.poly(pontos.map((p) => ({ x: m.x + (p.x - m.x) * 1.16, y: m.y + (p.y - m.y) * 1.3 }))).fill({ color: COR_DO_CLARAO, alpha: 0.35 })
-    no.poly(pontos.map(({ x, y }) => ({ x, y }))).fill({ color: COR_DO_VIDRO, alpha: 0.92 })
+    no.poly(pontos.map(({ x, y }) => ({ x, y }))).fill({ color: COR_DO_VIDRO, alpha: forca })
   }
   const luzes = vidros.flatMap((v) => v.luzes).map((p, i): Light => ({ id: `janela:${id}:${i}`, x: p.x, y: p.y, radius: ALCANCE_EM_CASAS * grade, color: COR_DA_LUZ, intensity: FORCA_DA_LUZ }))
   return { no, luzes }
