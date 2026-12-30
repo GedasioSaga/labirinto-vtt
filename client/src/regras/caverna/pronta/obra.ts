@@ -221,8 +221,15 @@ export function peca(obra: Obra, tipo: TipoMobilia, x: number, y: number, { larg
   }, x, y, tipo)
 }
 
+/** Quanto cada luz alcança e brilha aqui, como no desenho aprovado: a de fábrica da peça é a de uma sala, e num salão de 40 quadrados some. */
+const LUZ_DE_SALAO: Partial<Record<TipoDeLuz, Pick<LuzNaMao, 'alcance' | 'forca'>>> = {
+  tocha: { alcance: 7, forca: 1 },
+  lampiao: { alcance: 5, forca: 0.8 },
+  cristal: { alcance: 4.5, forca: 0.75 },
+}
+
 export const luz = (obra: Obra, tipo: TipoDeLuz, x: number, y: number, mao: LuzNaMao = { tamanho: 1 }): void =>
-  guardar(obra, criarLuz(tipo, mao, emPx(obra, x, y), mapaDaObra(obra), obra.piso, obra.novoId()), x, y, tipo)
+  guardar(obra, criarLuz(tipo, { ...LUZ_DE_SALAO[tipo], ...mao }, emPx(obra, x, y), mapaDaObra(obra), obra.piso, obra.novoId()), x, y, tipo)
 
 /** Um número da receita com o que o mestre pediu: 0 nenhum, 1 o de sempre, 2 mais. */
 export const quantos = (n: number, quanto: Quanto, mais = 2): number => (quanto === 0 ? 0 : quanto === 1 ? n : Math.ceil(n * mais))
