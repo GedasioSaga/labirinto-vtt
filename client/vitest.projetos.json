@@ -5,6 +5,7 @@
     { "glob": "src/lib/caminhamento/robo*.test.ts", "porque": "robô que joga uma partida inteira num teste só: 17 s e 15 s (24/10/2026)" },
     { "glob": "src/lib/vida/travessia.test.ts", "porque": "o robô da Ana em 800 travessias de até 4 minutos de mesa (R5.3 da rotina, 15/12/2026)" },
     { "glob": "src/lib/vida/gente/senta.robo.test.ts", "porque": "o robô do sentar: 200 tavernas do Mobiliar com 24 figurantes por 60 s de jogo (Cidade viva C3, 18/12/2026)" },
+    { "glob": "src/regras/cidade/pronta/cidadePronta.robo.test.ts", "porque": "24 cidades prontas nos três traçados e uma de 10.000 casas, casa por casa (P35, 29/12/2026)" },
     { "glob": "src/regras/interior/planta/planta.robo.test.ts", "porque": "o robô das plantas: 200 sementes x 3 tamanhos x 3 riquezas, toda candidata conferida na grade, ~165 s (P3a da Cidade viva parte 5, 18/12/2026)" },
     { "glob": "src/regras/interior/planta/planta.moveis.robo.test.ts", "porque": "o robô dos móveis da planta: 200 sementes x 3 tamanhos x 3 riquezas mais a 31x15 pobre moderna, a planta aplicada e mobiliada (P5 da Cidade viva parte 5, 18/12/2026)" },
     { "glob": "src/lib/vida/gente/plantaComGente.robo.test.ts", "porque": "a gente com o Senta em 40 casas planejadas, portas como vieram e abertas, 120 s de jogo cada, ~20 s (P5 da Cidade viva parte 5, 18/12/2026)" },

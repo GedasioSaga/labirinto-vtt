@@ -5,7 +5,8 @@
  * A ordem entre a tinta e o Chão que veio depois dela fica em números, os dois opcionais: a tinta leva a demão (`sobreOChao`, de 1
  * em diante) e a peça posta depois, a demão que ela cobre (`sobreAPintura`). Peça sem número está embaixo de toda pintura de cima;
  * tinta sem número, a de antes disto, segue embaixo do Chão. Nas faixas de cima a peça numerada é desenhada de novo no lugar dela
- * da ordem, e a faixa do Chão continua com todas: onde a borracha passa, é ela que se vê.
+ * da ordem, e a faixa do Chão continua com todas: onde a borracha passa, é ela que se vê. A peça "embaixo de tudo" (`noFundo`, a grama
+ * da cidade) já fica embaixo das Texturas de sempre: ela não sobe a tinta, e nunca volta por cima dela.
  *
  * O PISO DA CAVERNA cobre o Chão, a tinta e o caminho que já estavam ali. O que se pinta ou se põe no cavado depois (`naCaverna`)
  * sobe mais uma faixa. Sem nenhum desses itens não há faixa nem conta. Pura.
@@ -30,6 +31,9 @@ const demaoDe = (passo: PinceladaDeTextura): number => (ehTinta(passo) ? (passo.
 const nivelDe = (peca: FloorPiece): number => peca.sobreAPintura ?? 0
 const ehDeCima = (passo: PinceladaDeTextura): boolean => ehTinta(passo) && passo.sobreOChao !== undefined
 
+/** A peça que cobre a tinta de antes dela e fica embaixo da de depois. */
+const entraNaOrdem = (peca: FloorPiece): boolean => peca.op === 'add' && temMaterial(peca) && peca.noFundo !== true
+
 function alturaDaTinta(tinta: Tinta): AlturaDaPintura | null {
   if (tinta.sobreOChao === undefined) return null
   return tinta.naCaverna === true ? 'naCaverna' : 'sobreOChao'
@@ -37,7 +41,7 @@ function alturaDaTinta(tinta: Tinta): AlturaDaPintura | null {
 
 /** Só a peça que a tela mostra com material volta a ser desenhada em cima. */
 function alturaDaPeca(peca: FloorPiece): AlturaDaPintura | null {
-  if (peca.op !== 'add' || peca.hidden === true || !temMaterial(peca)) return null
+  if (peca.hidden === true || !entraNaOrdem(peca)) return null
   return peca.naCaverna === true ? 'naCaverna' : peca.sobreAPintura === undefined ? null : 'sobreOChao'
 }
 
@@ -160,7 +164,7 @@ function forraOMapa({ width, height, grid }: Pick<MapData, 'width' | 'height' | 
 /** As caixas do que já está na faixa de cima do piso da caverna: quem encosta nelas depois também sobe, para não ficar embaixo. */
 function caixasNaCaverna(map: MapaComPintura, piso: number): Caixa[] {
   const daTinta = (map.texturas ?? []).flatMap((passo) => (ehTinta(passo) && passo.naCaverna === true && pisoDe(passo) === piso ? (caixaDaTinta(passo, map.regions, map.drawings) ?? []) : []))
-  return [...daTinta, ...map.floor.flatMap((peca) => (peca.naCaverna === true && pisoDe(peca) === piso ? pieceBounds(peca) : []))]
+  return [...daTinta, ...map.floor.flatMap((peca) => (peca.naCaverna === true && entraNaOrdem(peca) && pisoDe(peca) === piso ? pieceBounds(peca) : []))]
 }
 
 // ---------------------------------------------------------------------------
@@ -171,7 +175,7 @@ function alturasDoPiso(map: Pick<MapData, 'floor' | 'texturas'>, piso: number): 
   let [demao, nivel, temChao] = [0, 0, false]
   for (const passo of map.texturas ?? []) if (pisoDe(passo) === piso) demao = Math.max(demao, demaoDe(passo))
   for (const peca of map.floor) {
-    if (pisoDe(peca) !== piso || peca.op !== 'add' || !temMaterial(peca)) continue
+    if (pisoDe(peca) !== piso || !entraNaOrdem(peca)) continue
     temChao = true
     nivel = Math.max(nivel, nivelDe(peca))
   }
@@ -203,8 +207,10 @@ function comAltura(peca: FloorPiece, nivel: number, naCaverna: boolean): FloorPi
 /**
  * A peça de Chão com material que nasceu no passo fica por cima da pintura e do piso da caverna que já estavam ali. Roda em todo
  * passo do mestre (`comOsAcertosDoPasso`), para valer na ferramenta, no colar e na rua da cidade. Nada mudou: `depois` ele mesmo.
+ * `soOndeCobre` = só a peça que passa por alguma pintura ganha o número: a cidade pronta põe 2.000 ruas de uma vez, e o contorno de
+ * cada rua com número é contado de novo na faixa de cima (48 s com todas).
  */
-export function pecasPorCimaDaPintura(antes: MapData, depois: MapData): MapData {
+export function pecasPorCimaDaPintura(antes: MapData, depois: MapData, { soOndeCobre = false } = {}): MapData {
   if (antes.floor === depois.floor) return depois
   const existiam = new Set(antes.floor.map((peca) => peca.id))
   const porPiso = new Map<number, { readonly demao: number; readonly cavado: Cavado | null; readonly altas: Caixa[] }>()
@@ -217,11 +223,13 @@ export function pecasPorCimaDaPintura(antes: MapData, depois: MapData): MapData 
     }
     return pronto
   }
+  const pintadas = soOndeCobre ? (depois.texturas ?? []).flatMap((passo) => (ehTinta(passo) && passo.sobreOChao !== undefined ? (caixaDaTinta(passo, depois.regions, depois.drawings) ?? []) : [])) : []
   const floor = depois.floor.map((peca) => {
-    if (existiam.has(peca.id) || peca.op !== 'add' || !temMaterial(peca)) return peca
-    const { demao, cavado, altas } = doPiso(pisoDe(peca))
-    if (cavado === null) return comAltura(peca, demao, false)
+    if (existiam.has(peca.id) || !entraNaOrdem(peca)) return peca
+    const { demao: aMaior, cavado, altas } = doPiso(pisoDe(peca))
     const caixa = pieceBounds(peca)
+    const demao = soOndeCobre && !pintadas.some((outra) => caixasSeTocam(outra, caixa)) ? 0 : aMaior
+    if (cavado === null) return comAltura(peca, demao, false)
     const forra = peca.shape.kind !== 'corridor' && forraOMapa(depois, caixa)
     const sobe = !forra && (altas.some((outra) => caixasSeTocam(outra, caixa)) || amostrasDoTerreno(peca, depois.grid).some(cavado.tem))
     if (sobe) altas.push(caixa)
@@ -269,7 +277,7 @@ export function pinturaDeCimaParaJogador<T extends MapaComPintura>(recorte: T): 
   const { texturas, floor } = recorte
   const tintas = (texturas ?? []).filter(ehTinta)
   if (!tintas.some(ehDeCima) && !floor.some((peca) => peca.sobreAPintura !== undefined || peca.naCaverna === true)) return recorte
-  const niveis = [...new Set(floor.flatMap((peca) => (temMaterial(peca) && peca.op === 'add' ? [nivelDe(peca)] : [])))].sort((a, b) => a - b)
+  const niveis = [...new Set(floor.flatMap((peca) => (entraNaOrdem(peca) ? [nivelDe(peca)] : [])))].sort((a, b) => a - b)
   const demaos = [...new Set(tintas.map(demaoDe).filter((n) => n > 0))].sort((a, b) => a - b)
   // Duas demãos sem peça conhecida entre elas são a mesma.
   const degraus = demaos.filter((n, i) => i === 0 || niveis.some((k) => k >= demaos[i - 1] && k < n))
@@ -284,7 +292,7 @@ export function pinturaDeCimaParaJogador<T extends MapaComPintura>(recorte: T): 
         const caixa = tinta.naCaverna === true ? caixaDaTinta(tinta, recorte.regions, recorte.drawings) : null
         return caixa === null ? [] : [{ item: tinta, caixa, toca: () => tintaNoCavado(tinta, caixa, recorte.regions, cavado) }]
       }),
-      ...floor.flatMap((peca) => (peca.naCaverna === true ? [{ item: peca, caixa: pieceBounds(peca), toca: () => amostrasDoTerreno(peca, recorte.grid).some(cavado.tem) }] : [])),
+      ...floor.flatMap((peca) => (peca.naCaverna === true && entraNaOrdem(peca) ? [{ item: peca, caixa: pieceBounds(peca), toca: () => amostrasDoTerreno(peca, recorte.grid).some(cavado.tem) }] : [])),
     ]
     let faltam = candidatos.filter((c) => !c.toca())
     let sobem = candidatos.filter((c) => !faltam.includes(c))
@@ -307,7 +315,8 @@ export function pinturaDeCimaParaJogador<T extends MapaComPintura>(recorte: T): 
     }),
     floor: floor.map((peca) => {
       if (peca.sobreAPintura === undefined && peca.naCaverna === undefined) return peca
-      const [numero, alta] = [temMaterial(peca) ? posto(nivelDe(peca)) : 0, altos.has(peca) && temMaterial(peca)]
+      const dela = entraNaOrdem(peca)
+      const [numero, alta] = [dela ? posto(nivelDe(peca)) : 0, dela && altos.has(peca)]
       return pecaDela(peca, numero, alta, () => comAltura(peca, numero, alta))
     }),
   }

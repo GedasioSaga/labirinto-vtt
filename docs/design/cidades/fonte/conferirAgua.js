@@ -105,7 +105,7 @@ function ilhasSoltas(estado, cantos) {
   for (const rua of estado.ruas) {
     // A rua anda por cima de tudo: quem ela toca, a pé ou de balsa, fica ligado.
     const { travessias } = partesDaRua(estado, rua)
-    if (!travessias.length) continue
+    if (!travessias.some((t) => t.tipo !== 'nada')) continue
     const tocadas = linhaDaRua(rua).map(([x, y]) => daIlha(x, y, 0)).filter(Boolean)
     for (const i of tocadas) chefe[quem(i)] = quem(tocadas[0])
   }

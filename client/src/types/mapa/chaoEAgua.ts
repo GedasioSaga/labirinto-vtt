@@ -99,6 +99,11 @@ export interface FloorPiece extends NoPiso, NaCamada {
    */
   soPintura?: true
   /**
+   * EMBAIXO DE TUDO (P35): o material desta peça é pintado embaixo do Liso, das salas, dos desenhos e das Texturas, e não acima
+   * deles. É o chão de um mapa inteiro que não tapa o que já está nele. Só vale com material. Ausente = acima, como sempre.
+   */
+  noFundo?: true
+  /**
    * RUA DA CIDADE (P45): quem desenha este caminho é o pintor da cidade, com a sarjeta e o meio gasto, e não o terreno.
    * Só a ferramenta Rua e o bairro marcam. Ausente = um Caminho como os de sempre (o app antigo abre a rua assim).
    */

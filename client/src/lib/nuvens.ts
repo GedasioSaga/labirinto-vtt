@@ -1,5 +1,6 @@
-import type { MapData } from '../types/map'
+import type { FloorPiece, MapData } from '../types/map'
 import { CURVAS } from '../cenario/revelacao/tempo'
+import { porReferencia } from './cacheDoRecorte'
 import { pieceBounds } from './floorSdf'
 import { isContinente } from './marcadorDeContinente'
 import { LADO_DO_PROTOTIPO, unidadeDoRelevo } from './relevo'
@@ -174,6 +175,8 @@ export function ceuDasNuvensDoRecorte(
   return ceu === null ? undefined : { x: ceu.x, y: ceu.y, largura: ceu.largura, altura: ceu.altura }
 }
 
+const caixas = new WeakMap<FloorPiece, ReturnType<typeof pieceBounds>>()
+
 /** O retângulo do chão pintado, dentro do mapa (ver `ceuDoMapa`). */
 function ceuDoChao(mapa: Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | 'background'>): CeuDoMapa | null {
   const largura = mapa.width * mapa.grid
@@ -187,7 +190,7 @@ function ceuDoChao(mapa: Pick<MapData, 'width' | 'height' | 'grid' | 'floor' | '
   if (mapa.background.type !== 'image') {
     for (const peca of mapa.floor) {
       if (peca.op !== 'add' || peca.hidden === true) continue
-      const caixa = pieceBounds(peca)
+      const caixa = porReferencia(caixas, peca, () => pieceBounds(peca))
       minX = Math.min(minX, caixa.minX)
       minY = Math.min(minY, caixa.minY)
       maxX = Math.max(maxX, caixa.maxX)

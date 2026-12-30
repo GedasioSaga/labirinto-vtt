@@ -12,15 +12,17 @@ import { portoDoEstado } from './porto.js'
 import { partesDaRua } from './ruas.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
+import { comOGosto, ehDasEscolhas, grandeDoTipo, mesmaMontagem, mudarACidade, prontaDoTipo } from './escolhas/gestosDaCidade.js'
+import { apagarIlha, moverIlha, refazerIlha } from './ilhas/gestosDasIlhas.js'
 import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
 import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
 import { GESTOS_DO_ALTO } from './altas/gestosDoAlto.js'
 import { transitoDoEstado } from './hoje/transito.js'
+import { DE_PEDRA } from './branca/rotor.js'
+import { ventoDoEstado } from './ilhas/moinhos.js'
 import { barcosQueElaVe, lugarLivre, malhaDoPasso, ondeElaNasce, semMemoria, vistaDaJogadora } from './vista.js'
 
-/** `gosto`: o que o mestre deixou escolhido para a cidade inteira (noite, luz, neve, fundo). A nova leva só o que ela também tem. */
-const comOGosto = (estado, gosto) => (gosto ? { ...estado, ...Object.fromEntries(Object.entries(gosto).filter(([qual]) => qual in estado)) } : estado)
-const trocaTudo = (estado, gosto) => ({ estado: comOGosto(estado, gosto), saiu: [], nasceu: [], avisos: [] })
+const trocaTudo = (estado) => ({ estado, saiu: [], nasceu: [], avisos: [] })
 
 const GESTOS = {
   porBairro: porBairroOuIlha, porRua: porRuaNaAgua, porMuralha, porAgua, porCais, porMarco, apagar, abrirCasa, sortearDeNovo, encherVazios,
@@ -34,8 +36,8 @@ const GESTOS = {
     // Desligar o pátio também conta quantos eram: sem dizer isso, num bairro apertado o botão parecia quebrado.
     return muda.patio === undefined || r.estado === estado ? r : { ...r, patios: contarPatios(muda.patio ? r.estado : estado, id) }
   },
-  pronta: (estado, tipo, semente, gosto) => trocaTudo(tipoPeloId(tipo).pronta(semente), gosto),
-  vazia: (estado, semente, gosto) => trocaTudo(tipoDoEstado(estado).vazia(estado.largura, estado.altura, semente), gosto),
+  pronta: (estado, tipo, semente, gosto) => trocaTudo(prontaDoTipo(tipoPeloId(tipo), semente, gosto)),
+  vazia: (estado, semente, gosto) => trocaTudo(comOGosto(tipoDoEstado(estado).vazia(estado.largura, estado.altura, semente), gosto)),
 }
 
 function contarPatios(estado, id) {
@@ -43,8 +45,18 @@ function contarPatios(estado, id) {
   return quintaisDoEstado(estado).filter((e) => e.tipo === 'patio' && dentroDoContorno(contorno, e.x, e.y)).length
 }
 
+/** `rumo` é para onde a ilha fica virada, contado do jeito que ela nasceu: a alça pode repetir o mesmo valor sem girar de novo. */
+function mudarIlha(estado, id, muda) {
+  if ('rumo' in muda) return moverIlha(estado, id, { giro: muda.rumo - (((estado.ilhas || {})[id] || {}).giro || 0) })
+  return 'dx' in muda || 'giro' in muda ? moverIlha(estado, id, muda) : refazerIlha(estado, id, muda)
+}
+
 /** Um gesto pelo nome: `{ estado, saiu, nasceu, avisos }`, mais o que cada um acrescenta. */
 export function fazerGesto(estado, nome, args) {
+  // As escolhas da cidade inteira e as ilhas valem do mesmo jeito em qualquer tipo.
+  if (nome === 'mudar' && args[0] === 'cidade' && ehDasEscolhas(estado, args[2])) return mudarACidade(estado, args[2])
+  if (nome === 'mudar' && args[0] === 'ilha') return mudarIlha(estado, args[1], args[2])
+  if (nome === 'apagar' && args[0].tipo === 'ilha') return apagarIlha(estado, args[0].id)
   // No alto só alguns gestos mudam; o que ele devolve `null` é o de todas as cidades.
   if (estado.relevo && GESTOS_DO_ALTO[nome]) return GESTOS_DO_ALTO[nome](estado, ...args) || GESTOS[nome](estado, ...args)
   return ((estado.tema && GESTOS_DE_HOJE[nome]) || GESTOS[nome])(estado, ...args)
@@ -64,9 +76,9 @@ export function contaNaHora() {
   }
 }
 
-/** A cidade que enche, sempre com a noite, a neve e o fundo de agora. */
+/** A cidade que enche, sempre com as escolhas, a noite, a neve e o fundo de agora. */
 function* obraComOGosto(tipo, semente, casas, gosto) {
-  for (const passo of tipoPeloId(tipo).grande(semente, casas)) yield { ...passo, estado: comOGosto(passo.estado, gosto) }
+  yield* grandeDoTipo(tipoPeloId(tipo), semente, casas, gosto)
 }
 
 /** Quanto tempo de conta entra em cada leva de bairros da cidade grande, em milissegundos. */
@@ -128,6 +140,12 @@ export function criarCorreio({ aosPintores }) {
     return { cor: agua.cor, ondas: agua.ondas, ...(igual ? null : { campo: agua.campo, espuma: espumaDasObras(agua.campo, obras) }) }
   }
 
+  /** As pás giram na página: ela recebe os moinhos da cena, e o pintor deixa de desenhar as pás paradas. */
+  const moinhosDaCena = (cena, vento) => {
+    const lista = (cena.enfeites || []).filter((e) => e.tipo === 'moinho')
+    return lista.length ? { moinhos: { lista, tinta: (cena.estilo || DE_PEDRA).tinta, vento }, cena: { ...cena, girando: true } } : { moinhos: null, cena }
+  }
+
   const rotasNovas = (estado) => {
     const rotas = estado.tema ? transitoDoEstado(estado) : estado.agua ? portoDoEstado(estado).rotas : []
     const iguais = rotas === rotasNaPagina
@@ -172,8 +190,8 @@ export function criarCorreio({ aosPintores }) {
     },
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
-      const cena = cenaDoMestre(estado, { semQuintal })
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado), ...(estado.relevo ? { passagens: passagensDasRuas(estado) } : null) }
+      const { cena, moinhos } = moinhosDaCena(cenaDoMestre(estado, { semQuintal }), ventoDoEstado(estado))
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), moinhos, deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado), ...(estado.relevo ? { passagens: passagensDasRuas(estado) } : null) }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {
@@ -183,7 +201,7 @@ export function criarCorreio({ aosPintores }) {
     },
     entrar({ de, versao }) {
       const estado = estados.get(de)
-      const mesmoMapa = dela && dela.estado.semente === estado.semente && dela.estado.largura === estado.largura && dela.estado.altura === estado.altura
+      const mesmoMapa = dela && mesmaMontagem(dela.estado, estado)
       const ficha = lugarLivre(estado, ...(mesmoMapa ? [dela.ficha.x, dela.ficha.y] : ondeElaNasce(estado)))
       dela = { estado, ficha, memoria: mesmoMapa ? dela.memoria : semMemoria(), pisado: new Set() }
       return { ...PEDIDOS.olhar({ ficha, versao }), outroMapa: !mesmoMapa, malha: malhaDoPasso(estado) }
@@ -194,8 +212,8 @@ export function criarCorreio({ aosPintores }) {
       const pisou = [...r.memoria.pisado].filter((q) => !dela.pisado.has(q))
       for (const q of pisou) dela.pisado.add(q)
       dela = { ...dela, ficha, memoria: r.memoria }
-      const cena = estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada)
-      return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena) }
+      const { cena, moinhos } = moinhosDaCena(estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada), r.pacote.vento)
+      return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena), moinhos }
     },
     /** Os barcos que passam na frente dela agora. */
     barcos: ({ ficha, t }) => ({ barcos: dela ? barcosQueElaVe(dela.estado, ficha, t) : [] }),

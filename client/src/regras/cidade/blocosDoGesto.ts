@@ -10,6 +10,11 @@ import { caixasSeTocam, comprimento, type Caixa } from './contas'
 /** Folga entre um pátio e a copa de fora dele, em casas. */
 const FOLGA_DO_PATIO = 1.5
 
+/** A parte do quintal que a conta de um gesto precisa refazer: a zona dele e os blocos encostados, inteiros. */
+export const zonaDoQuintal = (mexida: Caixa): Caixa => [mexida[0] - LADO_DO_BLOCO * 2, mexida[1] - LADO_DO_BLOCO * 2, mexida[2] + LADO_DO_BLOCO * 2, mexida[3] + LADO_DO_BLOCO * 2]
+const comOsVizinhos = (mexida: Caixa): Caixa => [mexida[0] - LADO_DO_BLOCO, mexida[1] - LADO_DO_BLOCO, mexida[2] + LADO_DO_BLOCO, mexida[3] + LADO_DO_BLOCO]
+
+/** `agora` pode trazer só a `zonaDoQuintal`: longe dela vale o que já estava. */
 export function blocosDepoisDoGesto(antes: readonly BlocoDoQuintal[], agora: readonly BlocoDoQuintal[], mexida: Caixa | undefined): readonly BlocoDoQuintal[] {
   const velhos = new Map(antes.map((b) => [b.id, b]))
   const iguais = agora.map((b) => {
@@ -19,9 +24,10 @@ export function blocosDepoisDoGesto(antes: readonly BlocoDoQuintal[], agora: rea
   if (mexida === undefined) return iguais
   const naZona = (b: BlocoDoQuintal): boolean => tocaNaCaixa(b.id, mexida)
   const deFora = antes.filter((b) => !naZona(b))
-  // Só quem mudaria longe do gesto pode discordar do que nasceu na zona; o resto já combina.
+  // Só quem mudaria longe do gesto pode discordar do que nasceu na zona, e só o que encosta nela pode bater; o resto já combina.
   const novos = new Map(iguais.map((b) => [b.id, b]))
-  const discordam = deFora.filter((b) => novos.get(b.id) !== b)
+  const encosta = comOsVizinhos(mexida)
+  const discordam = deFora.filter((b) => novos.get(b.id) !== b && tocaNaCaixa(b.id, encosta))
   const deDentro = iguais.filter(naZona)
   return naOrdem([...deFora, ...(discordam.length === 0 ? deDentro : deDentro.map((b) => semBater(b, discordam)))])
 }
@@ -52,7 +58,7 @@ function vizinhos(a: string, b: string): boolean {
 }
 
 /** A ordem do lugar, como `gravarQuintal`: a ordem em que nasceram não pode contar nada. */
-function naOrdem(blocos: readonly BlocoDoQuintal[]): BlocoDoQuintal[] {
+export function naOrdem(blocos: readonly BlocoDoQuintal[]): BlocoDoQuintal[] {
   const lugar = (b: BlocoDoQuintal): readonly [number, number] => lugarDoBloco(b.id) ?? [0, 0]
   return [...blocos].sort((a, b) => lugar(a)[1] - lugar(b)[1] || lugar(a)[0] - lugar(b)[0])
 }

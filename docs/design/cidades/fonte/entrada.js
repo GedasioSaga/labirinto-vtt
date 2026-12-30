@@ -42,9 +42,10 @@ async function abrir() {
   const jogadora = criarJogadora({
     conta,
     novaVersao: azulejos.novaVersao,
-    aoVer(mapa, { caixas, agua }, versao) {
+    aoVer(mapa, { caixas, agua, moinhos }, versao) {
       azulejos.trocarCena(mapa, caixas, null, versao)
       tela.trocarAgua(agua)
+      tela.trocarMoinhos(moinhos)
     },
     aoMudar: () => tela.pedir(),
     dizer: dizerParaEla,
@@ -59,6 +60,7 @@ async function abrir() {
       marcada = setTimeout(() => tela.trocarCidade(efeito), 0)
     }
     if (oQue === 'ferramenta') tela.largarTraco()
+    if (oQue === 'recado') tela.largarIlhaSolta()
     tela.pedir()
   })
 
@@ -91,6 +93,11 @@ async function abrir() {
   function aoTeclar(e) {
     const ela = document.body.classList.contains('e-a-jogadora')
     const noCampo = e.target instanceof HTMLInputElement
+    // Escrevendo, toda tecla é do campo: nem o número pega ferramenta, nem o Ctrl+Z desfaz a cidade.
+    if (noCampo && e.target.type === 'text') {
+      if (e.key === 'Escape') e.target.blur()
+      return
+    }
     if ((e.ctrlKey || e.metaKey) && !e.altKey) {
       const chave = e.key.toLowerCase()
       if (chave !== 'z' && chave !== 'y') return

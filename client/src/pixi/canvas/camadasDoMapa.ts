@@ -189,6 +189,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   pisosNaVista.push(terreno)
+  // A peça de "embaixo de tudo" (P35): antes do Liso, e com ele embaixo das salas e dos desenhos.
+  floorContainer.addChildAt(terreno.fundo, 0)
   // A PINTURA DE CIMA (29/12/2026, `pinturaDeCima.ts`): as pinceladas por cima do Chão com material e do piso da caverna.
   const pinturaDeCima = criarPinturaDeCima({
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },

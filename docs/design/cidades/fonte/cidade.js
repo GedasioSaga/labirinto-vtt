@@ -21,13 +21,15 @@ import { faltasDaAgua } from './conferirAgua.js'
 import { linhasDaMuralha, partesDaMuralha, tracosDaMuralha } from './muralha.js'
 import { casasDasPontes, linhaDaRua, partesDaRua } from './ruas.js'
 import { MEDIDAS_DE_HOJE } from './hoje/lotes.js'
+import { estiloDe, vesteDaCasa } from './branca/estiloBranco.js'
+import { ilhaNoPonto } from './ilhas/terras.js'
 import { andarDoContorno, andaresDoEstado, proibeCasa } from './altas/andares.js'
 import { faltasDoAlto } from './altas/conferirAlto.js'
 import { PASSEIO_DA_PORTA, cantosComAFachada, cantosDaFachada, lugaresNaRocha, portaDaEscavada } from './altas/escavadas.js'
 
 export { linhaDaRua, partesDaMuralha, tracosDaMuralha }
 
-const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+export const [N, X, Y, GIRO, MODELO, PINTURA, COR, BAIRRO, MARCAS] = [0, 1, 2, 3, 4, 5, 6, 7, 8]
 export const ABERTA = 1
 /** A casa mora dentro da rocha: de fora só se vê a fachada. */
 export const ESCAVADA = 2
@@ -35,7 +37,7 @@ export const ESCAVADA = 2
 /** Frente x fundo de cada modelo, em quadrados inteiros (é o que a planta de cômodos pede), do menor ao maior. */
 export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...MEDIDAS_DE_HOJE]
 /** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. Depois deles, os lotes das cidades de hoje. */
-const CASAS_COMUNS = 12
+export const CASAS_COMUNS = 12
 /** Um armazém a cada tantos quadrados de cais. */
 const CAIS_POR_ARMAZEM = 24
 
@@ -120,7 +122,9 @@ const bairroDaCasa = (estado, casa) => estado.bairros.find((b) => b.id === casa[
 export function telhadoDaCasa(estado, casa) {
   const paleta = TODAS_AS_PALETAS.find((p) => p.id === (bairroDaCasa(estado, casa) || {}).paleta) || PALETAS[0]
   const [telha, cor] = paleta.tons[casa[COR]]
-  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor }
+  const estilo = estiloDe(estado)
+  const [w, d] = tamanhoDaCasa(casa)
+  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor, ...(estilo ? { veste: vesteDaCasa(estilo, { x: casa[X], y: casa[Y], modelo: casa[MODELO], w, d }) } : null) }
 }
 
 const naRocha = (estado, casa) => Boolean(estado.relevo) && ehEscavada(casa)
@@ -148,13 +152,15 @@ export function casaNoPonto(estado, x, y) {
 
 /** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */
 export const casasDoChao = (estado) => (estado.agua ? [...estado.casas, ...casasDasPontes(estado)] : estado.casas)
-export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6 }
+export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 7 }
+/** O chão que o marco toma; o moinho pode ter outro tamanho. */
+export const raioDoMarco = (m) => TAMANHO_DO_MARCO[m.tipo] * (m.tam || 1)
 
 /** O que está debaixo do ponto, do mais alto ao mais baixo: `{ tipo, id }` ou `null`. */
 export function noPonto(estado, x, y) {
   const casa = casaNoPonto(estado, x, y)
   if (casa) return { tipo: 'casa', id: casa[N] }
-  for (const m of estado.marcos || []) if (comprimento(m.x - x, m.y - y) <= TAMANHO_DO_MARCO[m.tipo]) return { tipo: 'marco', id: m.id }
+  for (const m of estado.marcos || []) if (comprimento(m.x - x, m.y - y) <= raioDoMarco(m)) return { tipo: 'marco', id: m.id }
   for (const m of estado.muralhas) if (tracosDaMuralha(estado, m).some((l) => pontoMaisPerto(l, x, y).d <= m.largura / 2 + 0.6)) return { tipo: 'muralha', id: m.id }
   let rua = null
   let perto = Infinity
@@ -168,6 +174,9 @@ export function noPonto(estado, x, y) {
   if (rua) return { tipo: 'rua', id: rua.id }
   if (estado.agua && aguaEm(campoDoEstado(estado), x, y) > 0) return { tipo: 'agua', id: 0 }
   const bairro = estado.bairros.find((b) => dentroDoContorno(b.contorno, x, y))
+  // No arquipélago o chão é da ilha; na costa, o bairro vem antes dela.
+  const ilha = (estado.tipo === 'arquipelago' || !bairro) && ilhaNoPonto(estado, x, y)
+  if (ilha) return { tipo: 'ilha', id: ilha, ...(bairro ? { bairro: bairro.id } : null) }
   return bairro ? { tipo: 'bairro', id: bairro.id } : null
 }
 
@@ -200,7 +209,7 @@ function terrenoDoBairro(estado, bairro, casas, recorte = null) {
   const andares = andaresDoEstado(estado)
   // Cada bairro vale num andar só: o resto do contorno, a beira e o pé da parede são como a beira dele.
   if (andares) for (let q = 0; q < M.m.length; q += 1) if (M.m[q] === LIVRE && proibeCasa(andares, M.x0 + ((q % M.L) + 0.5) / 2, M.y0 + (Math.floor(q / M.L) + 0.5) / 2, bairro.andar)) M.m[q] = FORA
-  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], TAMANHO_DO_MARCO[m.tipo] + 0.5, risca(RESERVADO))
+  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], raioDoMarco(m) + 0.5, risca(RESERVADO))
   for (const p of estado.pracas) varrerContorno(M, p.p, risca(RESERVADO))
   const ruas = estado.ruas.filter((r) => {
     const c = caixaDosPontos(linhaDaRua(r), r.largura)
@@ -451,7 +460,7 @@ function encher(estado, bairro, zona = null, armazem = 0) {
   const vez = (r) => (r.praca === undefined ? r.largura : 99)
   const ruas = T.ruas.filter((r) => r.feitio !== 'pier' && r.feitio !== 'quebramar').sort((a, b) => vez(b) - vez(a) || a.chave - b.chave)
   if (armazem) {
-    for (const rua of ruas) if (rua.feitio === 'cais') porArmazens(rua)
+    for (const rua of ruas) if (rua.feitio === 'cais') (estado.jeito?.armazens === undefined ? porArmazens : porOsPedidos)(rua)
     return { casas: pintarSemRepetir(estado, bairro, novas), proximo: n }
   }
   // A fachada na rocha escolhe antes: a casa do chão tem a rua toda, ela só tem o pé da parede.
@@ -482,6 +491,20 @@ function encher(estado, bairro, zona = null, armazem = 0) {
       }
       for (let g = 0; g < passos && !cabeEm(g); g += 1);
     }
+  }
+
+  /** Tantos quantos ele pediu, contando os de todos os bairros: lado a lado, a partir do meio do cais. */
+  function porOsPedidos(rua) {
+    const faltam = estado.jeito.armazens - [...estado.casas, ...novas].filter((c) => c[MODELO] >= CASAS_COMUNS).length
+    const medida = medirLinha(linhaDaRua(rua))
+    const antes = novas.length
+    for (let s = 0; faltam > 0 && s < medida.total - 3;) {
+      const q = (v) => sorte(semente, rua.chave, 7000 + Math.round(s * 2), v)
+      const passo = [1, -1].reduce((posto, lado) => posto || tentarLote(medida, rua.largura / 2, lado, s, medida.em(s), CASAS_COMUNS, q, CASAS_COMUNS), 0)
+      s += passo ? passo + 0.3 : 0.5
+    }
+    const [x, y] = medida.em(medida.total / 2)
+    novas.push(...novas.splice(antes).sort((a, b) => comprimento(a[X] - x, a[Y] - y) - comprimento(b[X] - x, b[Y] - y)).slice(0, Math.max(0, faltam)))
   }
 
   function andarPelaRua(rua, lado, teto) {

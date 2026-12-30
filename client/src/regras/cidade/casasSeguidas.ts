@@ -7,7 +7,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CasaAberta, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
 import { casaMostrada, semAsCasasAbertas } from './abertas'
-import { comprimento, curto } from './contas'
+import { comprimento, curto, milesimo } from './contas'
 import { BAIRRO, GIRO, MODELO, MODELOS, X, Y } from './modelos'
 
 /** Quanto o lado pode fugir da medida do modelo, em casas da grade, e ainda ser o mesmo retângulo. */
@@ -22,7 +22,7 @@ export function telhadoDaSala(c: CasaLeve, pontos: readonly RegionPoint[], grade
   const espelhada = (b.x - a.x) * (e.y - a.y) - (b.y - a.y) * (e.x - a.x) <= 0
   if (espelhada || !mede(a, b, frente) || !mede(b, d, fundo) || !mede(d, e, frente) || !mede(e, a, fundo) || !mede(a, d, comprimento(frente, fundo))) return null
   const [x, y] = [curto((a.x + d.x) / 2 / grade), curto((a.y + d.y) / 2 / grade)]
-  const giro = Math.round(Math.atan2(b.y - a.y, b.x - a.x) * 1000) / 1000
+  const giro = milesimo(Math.atan2(b.y - a.y, b.x - a.x))
   return [c[0], x, y, giro, c[4], c[5], c[6], c[7], c[8]]
 }
 

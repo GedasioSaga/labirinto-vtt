@@ -11,8 +11,8 @@ import { limitarNaFaixa, type Faixa } from './faixa'
 export const PINCEL_DO_GAS: Faixa = { minimo: 1, maximo: 8, padrao: 2 }
 /** O dano da resposta e do botão da pergunta. */
 export const DANO_DO_GAS: Faixa = { minimo: 1, maximo: 99, padrao: 2 }
-/** Casas da grade da cena: 512 x 512 passa de qualquer mapa da mesa e fica em 32 KB por andar de um gás. */
-export const TETO_DE_CASAS_DO_GAS = 512 * 512
+/** Casas da grade da cena: 1000 x 1000 é o maior mapa (`MAP_SIDE_MAX`) e fica em 122 KB por andar de um gás. */
+export const TETO_DE_CASAS_DO_GAS = 1000 * 1000
 /** Gases (cores) por cena: mais que isto vira peso sem ganho para a mesa (o arquivo corta, o pincel recusa). */
 export const TETO_DE_GASES = 12
 /** A cor do gás quando o mestre não escolhe: verde-acinzentado contido (Meio-Termo, nunca neon). */

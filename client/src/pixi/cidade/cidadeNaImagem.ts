@@ -4,7 +4,7 @@ import type { MapData } from '../../types/map'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { cidadeAParte, silhuetaDasCasas } from './cidadeNoPalco'
 import { desenharPortoes } from './portoesNoPalco'
-import { ruasLisas } from './ruasLisas'
+import { criarRuasLisas } from './ruasLisas'
 
 export interface CidadeNaImagem {
   readonly ruas: Container
@@ -39,7 +39,9 @@ export async function cidadeDaImagem(map: MapData, quadro: Pick<Rectangle, 'x' |
   comPortoes(telhados)
   const ruas = new Container()
   ruas.scale.set(cidade.grade)
-  ruas.addChild(ruasLisas(cidade.ruas))
+  const lisas = criarRuasLisas()
+  lisas.acertar(cidade)
+  ruas.addChild(lisas.no)
   const quintal = new Container()
   return { ruas, quintal, telhados, destruir: () => [ruas, quintal, telhados].forEach((no) => no.destroy({ children: true })) }
 }

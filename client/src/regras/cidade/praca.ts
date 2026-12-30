@@ -7,13 +7,13 @@ import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA, ehDaPraca } from './becos'
-import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, mistura, pontoMaisPerto, sorte, type Caixa, type Ponto } from './contas'
+import { caixaDosPontos, caixasSeTocam, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, mistura, pontoMaisPerto, sorte, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho } from './copas'
 import { abrirEEncher, casasNoCaminho } from './gestosDaRua'
 import { BAIRRO } from './modelos'
 import type { ResultadoDoGesto } from './resultado'
-import { assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
-import { linhaDaMuralha, type CenaDaCidade, type RuaDaCena } from './terreno'
+import { assinaturaDaRua, idDaRuaDoBairro, pecaDaRua, ruaDoBairro } from './ruas'
+import { areasNoBairro, linhaDaMuralha, type Barrado, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 const VOLTA = Math.PI * 2
 /** O menor é o em que a fonte, os bancos em volta dela e a feira ainda cabem. */
@@ -21,6 +21,8 @@ const RAIO_DA_PRACA: readonly [menor: number, maior: number] = [7, 10]
 /** O raio em parte do lado do bairro: a praça da cidade é maior que a da vila. */
 const PARTE_DO_BAIRRO = 0.09
 const LARGURA_DA_VOLTA = 2.5
+/** O canto que mais sai da volta, em parte do raio. */
+const CANTO_DE_FORA = 1.08
 const LAJE = 'lajotas'
 /** Da volta da praça, em casas: quem está até aqui dá o lote para as casas dela, que são as maiores do bairro. */
 const PRIMEIRA_FILA = 7
@@ -38,11 +40,16 @@ function raioDaPraca(contorno: readonly Ponto[]): number {
   return curto(entre(Math.sqrt((x1 - x0) * (y1 - y0)) * PARTE_DO_BAIRRO, ...RAIO_DA_PRACA))
 }
 
+/** As caixas dos dois trechos nem se encostam. */
+const longeUmDoOutro = (a: Ponto, b: Ponto, c: Ponto, d: Ponto): boolean =>
+  Math.max(a[0], b[0]) < Math.min(c[0], d[0]) || Math.min(a[0], b[0]) > Math.max(c[0], d[0]) || Math.max(a[1], b[1]) < Math.min(c[1], d[1]) || Math.min(a[1], b[1]) > Math.max(c[1], d[1])
+
 /** As esquinas de duas ruas, também onde a ponta de uma só encosta na outra. */
 function esquinas(a: RuaDaCena, b: RuaDaCena): Ponto[] {
   const achadas: Ponto[] = []
   for (let i = 1; i < a.linha.length; i += 1) {
     for (let j = 1; j < b.linha.length; j += 1) {
+      if (longeUmDoOutro(a.linha[i - 1], a.linha[i], b.linha[j - 1], b.linha[j])) continue
       const p = cruzamentoDosTrechos(a.linha[i - 1], a.linha[i], b.linha[j - 1], b.linha[j])
       if (p !== null) achadas.push(p)
     }
@@ -51,9 +58,26 @@ function esquinas(a: RuaDaCena, b: RuaDaCena): Ponto[] {
   return [[a, b], [b, a]].flatMap(([uma, outra]) => [uma.linha[0], uma.linha[uma.linha.length - 1]].filter(([x, y]) => distanciaDaLinha(outra.linha, x, y) <= outra.largura / 2 + FOLGA_DA_ESQUINA))
 }
 
-/** A esquina mais perto do meio do bairro; sem esquina, o ponto da rua mais larga mais perto dele. `null` = nenhuma rua serve. */
-function lugarDaPraca({ ruas, muralhas = [], terreno }: CenaDaCidade, { contorno }: BairroDoMapa): PracaDoBairro | null {
+/** A linha entra no contorno? A rua reta que o atravessa de fora a fora não tem ponto nenhum dentro dele. */
+const passaPor = (contorno: readonly Ponto[], linha: readonly Ponto[]): boolean =>
+  linha.some(([x, y]) => dentroDoContorno(contorno, x, y)) ||
+  linha.some((b, i) => i > 0 && contorno.some((d, j) => cruzamentoDosTrechos(linha[i - 1], b, contorno[(j + contorno.length - 1) % contorno.length], d) !== null))
+
+/** A laje cobriria a sala, a parede, a água ou o objeto do mestre? Ficha e pino ficam em cima dela, e não contam. */
+function cobreAlgo(barrado: Barrado, bairro: BairroDoMapa, raio: number): (p: Ponto) => boolean {
+  const alcance = raio * CANTO_DE_FORA + LARGURA_DA_VOLTA / 2
+  const caixa = caixaDosPontos(bairro.contorno, alcance)
+  const perto = (p: readonly Ponto[], folga: number): boolean => caixasSeTocam(caixaDosPontos(p, folga), caixa)
+  const areas = areasNoBairro(barrado, bairro).filter(({ p }) => perto(p, 0)).map(({ p }) => [...p, p[0]])
+  const linhas = barrado.linhas.filter(({ p, r, passageiro }) => passageiro !== true && perto(p, r)).map(({ p, r }) => ({ p: p.length === 1 ? [p[0], p[0]] : p, r }))
+  return ([x, y]) => areas.some((p) => dentroDoContorno(p, x, y) || distanciaDaLinha(p, x, y) < alcance) || linhas.some(({ p, r }) => distanciaDaLinha(p, x, y) < alcance + r)
+}
+
+/** A esquina mais perto do meio do bairro em que a praça não cobre nada; sem esquina, o ponto da rua mais larga mais perto dele. `null` = nenhuma rua serve. */
+function lugarDaPraca({ ruas, muralhas = [], terreno, barrado }: CenaDaCidade, bairro: BairroDoMapa): PracaDoBairro | null {
+  const { contorno } = bairro
   const raio = raioDaPraca(contorno)
+  const cobre = cobreAlgo(barrado, bairro, raio)
   const [x0, y0, x1, y1] = caixaDosPontos(contorno)
   const [cx, cy] = [(x0 + x1) / 2, (y0 + y1) / 2]
   const doMeio = ([x, y]: Ponto): number => comprimento(x - cx, y - cy)
@@ -61,8 +85,9 @@ function lugarDaPraca({ ruas, muralhas = [], terreno }: CenaDaCidade, { contorno
   const serve = ([x, y]: Ponto): boolean =>
     dentroDoContorno(contorno, x, y) &&
     (terreno === undefined || (x > folga && y > folga && x < terreno.largura - folga && y < terreno.altura - folga)) &&
-    muralhas.every((m) => distanciaDaLinha(linhaDaMuralha(m), x, y) > folga)
-  const daqui = ruas.filter((r) => levaGente(r) && r.linha.some(([x, y]) => dentroDoContorno(contorno, x, y)))
+    muralhas.every((m) => distanciaDaLinha(linhaDaMuralha(m), x, y) > folga) &&
+    !cobre([x, y])
+  const daqui = ruas.filter((r) => levaGente(r) && passaPor(contorno, r.linha))
   const nasEsquinas = daqui.flatMap((a, i) => daqui.slice(i + 1).flatMap((b) => esquinas(a, b))).filter(serve).sort((a, b) => doMeio(a) - doMeio(b))
   const largas = [...daqui].sort((a, b) => b.largura - a.largura).map((r): Ponto => {
     const p = pontoMaisPerto(r.linha, cx, cy)
@@ -78,7 +103,7 @@ function contornoDaPraca({ x, y, raio }: PracaDoBairro, parte: number): Ponto[] 
   const lados = q(0) < 0.5 ? 6 : 7
   const p = Array.from({ length: lados }, (_, k): Ponto => {
     const a = ((k + (q(1 + k) - 0.5) * 0.3) / lados) * VOLTA
-    const r = raio * parte * mistura(0.94, 1.08, q(20 + k))
+    const r = raio * parte * mistura(0.94, CANTO_DE_FORA, q(20 + k))
     return [x + Math.cos(a) * r, y + Math.sin(a) * r]
   })
   return [...p, p[0]]
@@ -119,8 +144,9 @@ function calcar(r: ResultadoDoGesto, bairro: BairroDoMapa, praca: PracaDoBairro)
     { chave: CHAVE_DO_MIOLO_DA_PRACA, pontos: contornoDaPraca(praca, 0.5), largura: praca.raio },
     { chave: CHAVE_DA_VOLTA_DA_PRACA, pontos: contornoDaPraca(praca, 1), largura: LARGURA_DA_VOLTA },
   ].flatMap(({ chave, pontos, largura }) => {
-    while (ocupados.has(`cidade-rua-${proximo}`)) proximo += 1
-    const curva = pecaDaRua(`cidade-rua-${proximo}`, pontos, largura, LAJE, cena.grade)
+    const { id, numero } = idDaRuaDoBairro(bairro.semente, proximo, ocupados)
+    proximo = numero
+    const curva = pecaDaRua(id, pontos, largura, LAJE, cena.grade)
     if (curva === null) return []
     const peca = emRetas(curva)
     const rua = ruaDoBairro(peca, chave, bairro.id, cena.grade)

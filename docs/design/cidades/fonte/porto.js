@@ -13,7 +13,9 @@ const NO_CAIS = ['navio', 'navioDeDois', 'pesqueiro', 'navio', 'cargueiro', 'vel
 const NO_PIER = ['veleiro', 'pesqueiro', 'cargueiro', 'navioDeDois', 'veleiro', 'bote', 'pesqueiro', 'navio']
 const NAVEGANDO = ['velaAberta', 'pesqueiro', 'velaAberta', 'veleiro', 'navio', 'velaAberta', 'navioDeDois', 'bote']
 const CARGA = ['caixas', 'sacos', 'barril', 'cordas', 'caixas', 'barrilDePeixe', 'troncos0']
-const NO_MAXIMO_NAVEGANDO = 12
+/** Barcos no mar, se ele não escolher quantos, e o mar que cada um pede em volta. */
+export const NAVEGANDO_DE_FABRICA = 12
+const LONGE_DO_OUTRO = 26
 /** Quadrados por segundo, segundos parada em cada margem. */
 const VELOCIDADE_DA_BALSA = 1.1
 const ESPERA_DA_BALSA = 3
@@ -24,7 +26,9 @@ export function portoDoEstado(estado) {
   const campo = campoDoEstado(estado)
   if (!campo) return { enfeites: [], rotas: [] }
   let guardado = prontos.get(estado.ruas)
-  if (!guardado || guardado.campo !== campo) prontos.set(estado.ruas, (guardado = { campo, porto: fazerPorto(estado, campo) }))
+  const barcos = estado.jeito?.barcos ?? NAVEGANDO_DE_FABRICA
+  const navio = estado.jeito?.navio
+  if (!guardado || guardado.campo !== campo || guardado.barcos !== barcos || guardado.navio !== navio) prontos.set(estado.ruas, (guardado = { campo, barcos, navio, porto: fazerPorto(estado, campo, barcos) }))
   return guardado.porto
 }
 
@@ -34,7 +38,7 @@ export function viradaPara(nome, giro) {
   return { peca: `${nome}${(((quartos % 4) + 4) % 4) * 90}`, giro: Math.round((giro - (quartos * VOLTA) / 4) * 1000) / 1000 }
 }
 
-function fazerPorto(estado, campo) {
+function fazerPorto(estado, campo, noMar) {
   const enfeites = []
   const obras = estado.ruas.flatMap((r) => partesDaRua(estado, r).obras.map((o) => ({ ...o, rua: r })))
   const trechos = obras.flatMap((o) => o.linha.slice(1).map((b, i) => ({ a: o.linha[i], b, r: o.largura / 2, obra: o })))
@@ -86,6 +90,7 @@ function fazerPorto(estado, campo) {
   }
 
   const cais = obras.filter((o) => o.tipo === 'cais').sort((a, b) => medirLinha(b.linha).total - medirLinha(a.linha).total)
+  if (estado.jeito?.navio) cais.some(encostarONavio)
   cais.forEach((obra, n) => {
     const medida = medirLinha(obra.linha)
     const q = (k) => sorte(obra.rua.chave, 101, k)
@@ -114,6 +119,12 @@ function fazerPorto(estado, campo) {
     const q = (k) => sorte(obra.rua.chave, 103, Math.round(obra.linha[0][0]), k)
     if (obra.tipo === 'pier' && medida.total > 7) {
       for (const lado of [1, -1]) fila(obra, medida, lado, NO_PIER, (k) => q(k + (lado + 1) * 300), 2)
+      // O píer que dobra acaba num farolete: é ele que se vê do mar.
+      if (viraNoMeio(obra.linha)) {
+        const [px, py] = medida.em(medida.total - 1)
+        enfeites.push({ tipo: 'farolete', x: curto(px), y: curto(py) })
+        continue
+      }
       const { x, y } = naObra(medida, medida.total - 1.4, 0.4)
       por(q(900) < 0.5 ? 'cordas' : 'barrilDePeixe', x, y)
     }
@@ -123,24 +134,38 @@ function fazerPorto(estado, campo) {
       por('farol', x, y, 0, 0.8)
     }
   }
-  const balsas = estado.ruas.flatMap((r) => partesDaRua(estado, r).travessias.filter((t) => t.tipo === 'balsa').map((t) => ({ peca: 'balsa', linha: t.linha.map((p) => p.map(curto)), vaivem: true, velocidade: VELOCIDADE_DA_BALSA, fase: sorte(r.chave, 105) * 40 })))
+  const balsas = estado.ruas.flatMap((r) => partesDaRua(estado, r).travessias.filter((t) => t.tipo === 'balsa' || t.tipo === 'barco').map((t) => ({ peca: t.tipo === 'balsa' ? 'balsa' : t.comprida > 34 ? 'veleiro' : 'bote', linha: t.linha.map((p) => p.map(curto)), vaivem: true, velocidade: VELOCIDADE_DA_BALSA, fase: sorte(r.chave, 105) * 40 })))
   return { enfeites, rotas: [...balsas, ...navegando()] }
+
+  /** O navio grande escolhe antes dos outros o primeiro vão do cais em que ele cabe. */
+  function encostarONavio(obra) {
+    const medida = medirLinha(obra.linha)
+    const mar = ladoDaAgua(estado.agua, obra.linha, obra.largura)
+    const [comp, boca] = BARCOS.navio
+    for (let s = comp / 2; s < medida.total - comp / 2 + 0.5; s += 1.5) {
+      const { x, y, rumo } = naObra(medida, s, mar * (obra.largura / 2 + boca / 2 + 0.3))
+      if (amarrar(x, y, rumo, 'navio', obra)) return true
+    }
+    return false
+  }
 
   /** Barcos dando voltas onde o mar é fundo, longe do que está parado. */
   function navegando() {
     const rotas = []
-    const passo = 13
+    // Pedindo mais barco que o de sempre, cada um dá voltas menores e mais perto do outro.
+    const aperto = Math.min(1, NAVEGANDO_DE_FABRICA / Math.max(1, noMar))
+    const passo = aperto < 1 ? 9 : 13
     const lugares = []
     for (let j = 0; j * passo < estado.altura; j += 1) for (let i = 0; i * passo < estado.largura; i += 1) lugares.push([(i + 0.5) * passo, (j + 0.5) * passo, sorte(107, i, j, estado.semente)])
     lugares.sort((a, b) => a[2] - b[2])
     for (const [x, y, h] of lugares) {
-      if (rotas.length >= NO_MAXIMO_NAVEGANDO) break
+      if (rotas.length >= noMar) break
       const fundo = Math.min(aguaEm(campo, x, y), x, y, estado.largura - x, estado.altura - y)
-      if (fundo < 9 || rotas.some((r) => comprimento(r.x - x, r.y - y) < 26)) continue
+      if (fundo < 9 || rotas.some((r) => comprimento(r.x - x, r.y - y) < LONGE_DO_OUTRO * aperto)) continue
       const nome = NAVEGANDO[Math.floor(h * 997) % NAVEGANDO.length]
       const raio = fundo - 4 - BARCOS[nome][1]
       if (raio < BARCOS[nome][0] * 0.8) continue
-      const [rx, ry, gira] = [Math.min(24, raio), Math.min(24, raio) * (0.55 + h * 0.3), h * 40]
+      const [rx, ry, gira] = [Math.min(24 * aperto, raio), Math.min(24 * aperto, raio) * (0.55 + h * 0.3), h * 40]
       const linha = Array.from({ length: 41 }, (_, k) => {
         const a = (k / 40) * VOLTA
         const [u, v] = [Math.cos(a) * rx * (1 + 0.12 * Math.sin(3 * a)), Math.sin(a) * ry]
@@ -151,6 +176,13 @@ function fazerPorto(estado, campo) {
     }
     return rotas.map(({ x: _x, y: _y, ...r }) => r)
   }
+}
+
+/** O píer dobra em L? */
+function viraNoMeio(linha) {
+  const [a, b, c, d] = [linha[0], linha[1], linha[linha.length - 2], linha[linha.length - 1]]
+  const l = comprimento(b[0] - a[0], b[1] - a[1]) * comprimento(d[0] - c[0], d[1] - c[1])
+  return l > 0 && ((b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1])) / l < 0.5
 }
 
 const medidas = new WeakMap()
