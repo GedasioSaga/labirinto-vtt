@@ -50,11 +50,12 @@ const naPrateleira = (item: LojaItem, prateleira: string, loja: LojaDoMestre): L
   const { prateleira: _antes, ...resto } = item
   return loja.vitrine.prateleiras === undefined ? resto : { ...resto, prateleira }
 }
+const comNoMeio = <T,>(lista: readonly T[], onde: number, novos: readonly T[]): T[] => [...lista.slice(0, onde), ...novos, ...lista.slice(onde)]
 /** Na frente de `antesDe`; sem isso, no fim da prateleira. */
 function encaixar(itens: readonly LojaItem[], linhas: readonly LojaItem[], prateleira: string, antesDe: string | undefined, prateleiras: readonly PrateleiraDaLoja[]): LojaItem[] {
   const alvo = itens.findIndex((item) => item.id === antesDe)
-  const fim = itens.findLastIndex((item) => prateleiraDe(item, prateleiras) === prateleira)
-  return itens.toSpliced(alvo >= 0 ? alvo : fim >= 0 ? fim + 1 : itens.length, 0, ...linhas)
+  const fim = itens.map((item) => prateleiraDe(item, prateleiras)).lastIndexOf(prateleira)
+  return comNoMeio(itens, alvo >= 0 ? alvo : fim >= 0 ? fim + 1 : itens.length, linhas)
 }
 const ehA = (loja: LojaDoMestre, id: string | undefined): string => prateleiraDe({ prateleira: id }, prateleirasDe(loja))
 
@@ -190,7 +191,7 @@ export function moverPrateleira(loja: LojaDoMestre, id: string, antesDe: string)
   if (ela === undefined || id === antesDe) return loja
   const resto = lista.filter((s) => s !== ela)
   const onde = resto.findIndex((s) => s.id === antesDe)
-  return comPrateleiras(loja, resto.toSpliced(onde < 0 ? resto.length : onde, 0, ela))
+  return comPrateleiras(loja, comNoMeio(resto, onde < 0 ? resto.length : onde, [ela]))
 }
 /** A prateleira sai; o que havia nela vai para a vizinha. A última não sai. */
 export function tirarPrateleira(loja: LojaDoMestre, id: string): LojaDoMestre {

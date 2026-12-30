@@ -34,6 +34,8 @@ import { PinImageDrop } from '../PinImageDrop'
 import { PinLockControls } from '../PinLockControls'
 import { PinLojaControls, idAleatorio } from '../PinLojaControls'
 import { BancaDoMestre } from '../BancaDoMestre'
+import { useTelaDaLojaStore } from '../../stores/telaDaLojaStore'
+import { Botao } from '../grimorio/Botao'
 import { PinTravelControls } from '../PinTravelControls'
 import { PlayerSecretControls, type PlayerSecretControlsProps } from '../PlayerSecretControls'
 import { Toggle } from '../Toggle'
@@ -250,6 +252,11 @@ function semPinId<T extends { pinId: string }>(props: T): Omit<T, 'pinId'> {
   return resto
 }
 
+/** A loja se arruma na vitrine, em tela cheia; a lista embaixo é a mesma loja, para quem prefere escrever. */
+function AbrirAVitrine({ pinId, temLoja }: { pinId: string; temLoja: boolean }) {
+  return temLoja && <Botao variante="latao" onClick={() => useTelaDaLojaStore.getState().abrir(pinId)}>Abrir a vitrine</Botao>
+}
+
 /** Os controles de cada recurso, sem o interruptor de ligar: na ficha, desligar é o "Tirar do pino". */
 function ConteudoDoRecurso({ id, props }: { id: Recurso; props: FichaDoPinoProps }) {
   switch (id) {
@@ -267,6 +274,7 @@ function ConteudoDoRecurso({ id, props }: { id: Recurso; props: FichaDoPinoProps
       // Itens refeitos (E3): a banca do mestre (comprar e vender pela ficha) logo abaixo das mercadorias.
       return props.loja ? (
         <>
+          <AbrirAVitrine pinId={props.loja.pinId} temLoja={props.loja.loja !== null} />
           <PinLojaControls {...semPinId(props.loja)} embutido />
           {props.loja.loja !== null && <BancaDoMestre pinId={props.loja.pinId} />}
         </>

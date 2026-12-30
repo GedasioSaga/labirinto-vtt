@@ -8,11 +8,9 @@ export const POR_MERCADORIAS = 'Pôr mercadorias no balcão'
 export const USAR_O_PINO = (nome: string): string => `Usar as mercadorias de "${nome}"`
 export const MOSTRAR_O_PINO = 'Mostrar o ponto no mapa'
 export const TIRAR_MERCADORIAS = 'Separar as mercadorias da loja'
-export const VENDE_SOZINHO = 'O lojista vende sozinho'
-export const AJUDA_DO_VENDE_SOZINHO = 'Desligado, cada compra espera o seu "Vender".'
-export const COMPRA_DELES = 'O lojista compra dos jogadores'
-export const AJUDA_DO_COMPRA = 'Itens com preço, um de cada vez, da mochila de quem encostou no balcão. O que você digitou à mão, sem escolher no Acervo, chega à mochila sem preço, e ele não compra de volta.'
-export const QUANTO_PAGA = 'Paga do preço'
+export const ABRIR_A_VITRINE = 'Abrir a vitrine'
+/** As regras se mudam na vitrine, na aba Regras; aqui só se lê como estão. */
+export const resumoDasRegras = (sozinha: boolean, paga: number): string => `${sozinha ? 'Vende sozinha.' : 'Cada compra espera você.'} ${paga > 0 ? `Compra delas por ${paga}% do preço.` : 'Não compra delas.'} Muda na vitrine, em Regras.`
 export const EQUIPE = 'Equipe'
 export const AJUDANTES = 'Ajudantes atrás do balcão'
 export const VIGIA = 'Segurança na frente'

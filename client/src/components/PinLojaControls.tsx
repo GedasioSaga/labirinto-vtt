@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { LojaItem } from '../types/map'
 import { LOJA_ESTOQUE_MAX, LOJA_ITENS_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, novaMercadoria, precoAConferir, precoEmBerries, precoEmMoedas, precoProprio, precoSemOProprio, textoDoPrecoDaBanca } from '../lib/loja'
 import { ITEM_PRECO_MAX } from '../lib/leituraDoItem'
+import { precoEscrito } from '../regras/loja/doMestre'
 import { Toggle } from './Toggle'
 import { itemParaDar, type ItemDoCatalogo as ItemDoAcervo, type PastaDeItens } from '../lib/acervoDeItens'
 import { gruposPorPasta, itemCasaNaBusca, palavrasDaBusca, textosDeBusca } from './BuscaDoAcervoDeItens'
@@ -48,17 +49,6 @@ function comCoisa(item: LojaItem, coisa: ItemDoAcervo | undefined, acervo: reado
   const { nome, ...dados } = itemParaDar(coisa, acervo)
   const itemId = dados.itemId ?? coisa.id
   return { ...digitada, nome: nome.slice(0, LOJA_NOME_MAX), preco: '', acervo: { ...dados, itemId } }
-}
-
-/**
- * O preço que o campo digitado pede: vazio = sem preço próprio (''); número
- * vira inteiro de berries dentro da faixa, em dígitos; lixo (`NaN`) = não mexe.
- */
-function precoDigitado(texto: string): string | undefined {
-  if (texto.trim() === '') return ''
-  const numero = Number(texto)
-  if (!Number.isFinite(numero)) return undefined
-  return String(Math.min(ITEM_PRECO_MAX, Math.max(0, Math.floor(numero))))
 }
 
 /** O que o campo de preço vazio diz: o que a mercadoria cobra sem preço próprio. */
@@ -273,7 +263,7 @@ export function PinLojaControls({
                         onChange={(event) => {
                           // "-" ou "e" no meio da digitação chegam como vazio: não apagam o preço nem o texto antigo a conferir.
                           if (event.target.validity.badInput) return
-                          const preco = precoDigitado(event.target.value)
+                          const preco = precoEscrito(event.target.value)
                           if (preco !== undefined) trocar(indice, { ...item, preco })
                         }}
                       />
