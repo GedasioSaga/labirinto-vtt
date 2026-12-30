@@ -21,13 +21,15 @@ import { nomeDaFicha, type MesaDoMestre } from './mesaDoMestre'
 /**
  * Quem está no chão agora: a carta com a vida à vista em 0, menos quem segura a queda ("De pé"). A da vez vai à parte: a vez
  * levanta a ficha que já estava a 0, mas quem cai na própria vez fica no chão, e quem viu a ficha cair foi o mapa. A ficha sem
- * vida nesta tela (`null`) não entra: a tela não conta o que ela não sabe.
+ * vida nesta tela (`null`) não entra: a tela não conta o que ela não sabe. `fichas`: as da tela, com carta ou sem. Quem saiu da
+ * luta caído continua no chão, e só levanta quem esta tela sabe que voltou a ter vida.
  */
 export function quemEstaNoChao(
   cartas: readonly { tokenId: string; bando?: unknown }[],
   daVez: string | null,
   vidaDe: (tokenId: string) => { atual: number; maximo: number } | null,
   segura: (tokenId: string) => boolean,
+  fichas: readonly string[] = [],
 ): NoChao {
   const caidas = new Set<string>()
   for (const { tokenId, bando } of cartas) {
@@ -35,7 +37,13 @@ export function quemEstaNoChao(
     const vida = vidaDe(tokenId)
     if (vida !== null && vida.maximo > 0 && vida.atual <= 0) caidas.add(tokenId)
   }
-  return { deitadas: [...caidas].filter((tokenId) => tokenId !== daVez).sort(), daVez: daVez !== null && caidas.has(daVez) ? daVez : null }
+  const comCarta = new Set(cartas.map(({ tokenId }) => tokenId))
+  return {
+    deitadas: [...caidas].filter((tokenId) => tokenId !== daVez).sort(),
+    daVez: daVez !== null && caidas.has(daVez) ? daVez : null,
+    naLuta: [...comCarta].sort(),
+    foraDePe: fichas.filter((tokenId) => !comCarta.has(tokenId) && (vidaDe(tokenId)?.atual ?? 0) > 0).sort(),
+  }
 }
 
 export interface TecnicaNaQueda {

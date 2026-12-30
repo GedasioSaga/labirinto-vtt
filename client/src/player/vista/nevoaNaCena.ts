@@ -13,7 +13,7 @@ import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../..
 import { anelNaBorda, bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis } from '../../regras/camadas'
 import { faixasDaBeira } from './alturasNaCena'
-import { SEM_FAIXAS, faixasAVista, faixasDaRocha, rochaNaPenumbra, type FaixaDaRocha } from './cavernaNaCena'
+import { SEM_FAIXAS, desfazerPontas, facesConhecidas, faixasAVista, faixasDaRocha, type FaixaDaRocha } from './facesDaRocha'
 import type { Scene } from './cena'
 import { gasDaPenumbra } from './gasNaCena'
 
@@ -93,11 +93,17 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   }
   // CAVERNA E RELEVO: a face da pedra e a beira do chão alto. A que ela vê abre nas duas; a que só lembra, na do conhecido. No túnel, a
   // pedra dele é que está por cima.
-  const faces = noTunel ? [] : [...rocha, ...beira, ...rochaDeBaixo]
-  for (const { face } of faixasAVista(faces, polygons)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
-  for (const { face } of faces) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
+  // Onde a beira da rocha acaba, a face se desfaz na névoa. As duas cavernas em separado: a beira de uma não emenda na da outra.
+  const rochas = noTunel ? [] : [rocha, rochaDeBaixo].filter((lista) => lista.length > 0)
+  for (const lista of rochas) {
+    for (const { face } of desfazerPontas(faixasAVista(lista, polygons), width, height)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
+    for (const { face } of facesConhecidas(lista, width, height)) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
+  }
+  const beiras = noTunel ? [] : beira
+  for (const { face } of faixasAVista(beiras, polygons)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
+  for (const { face } of beiras) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   let runs = 0
-  let memoryRings = faces.length
+  let memoryRings = rochas.length + beiras.length
   if (explored) {
     // O contorno lembrado vem com a MESMA borda que o jogador viu ao vivo; sem
     // ele a memória sairia recortada em degrau de célula, faltando a faixa que
@@ -170,15 +176,13 @@ export function brilhoDoLembrado(scene: Pick<Scene, 'penumbra'>, ajuste: number,
 export function paredesDaPenumbra(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined): ParedeDaPenumbra[] {
   const fonte = scene.culler.cull(map, vision, explored).walls
   const memo = scene.paredesDaPenumbra
-  const rocha = rochaNaPenumbra(map)
-  if (memo !== null && memo.fonte === fonte && memo.rocha === rocha && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.paredes
+  if (memo !== null && memo.fonte === fonte && memo.hidden === map.hiddenLayers && memo.grid === map.grid) return memo.paredes
   const paredes: ParedeDaPenumbra[] = []
   for (const w of paredesVisiveis(fonte, map.hiddenLayers)) {
     if (wallLetsSightThrough(w)) continue
     paredes.push({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, espessura: paredeComMaterial(w) ? espessuraDoMaterial(w, map.grid) : 0 })
   }
-  paredes.push(...rocha)
-  scene.paredesDaPenumbra = { fonte, rocha, hidden: map.hiddenLayers, grid: map.grid, paredes }
+  scene.paredesDaPenumbra = { fonte, hidden: map.hiddenLayers, grid: map.grid, paredes }
   return paredes
 }
 

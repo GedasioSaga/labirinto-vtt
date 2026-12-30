@@ -2,7 +2,7 @@
  * O VISUAL NOVO NA TELA DO JOGADOR (goal de 22/12/2026): as camadas das frentes novas, montadas num lugar só, porque o
  * `montarCena.ts` está no teto de linhas. Aqui só se cria e se nomeia a faixa; o desenho é do módulo de cada frente.
  */
-import type { Application, Container, Graphics } from 'pixi.js'
+import { Container, type Application, type Graphics } from 'pixi.js'
 import type { DesenhoSobPedido } from '../../pixi/desenhoSobPedido'
 import type { ClarosDasJanelasNoMapa } from '../../pixi/luz/clarosDasJanelas'
 import { criarBarrasPorCima, type BarrasPorCima } from '../../pixi/passagens/barrasPorCima'
@@ -16,6 +16,7 @@ import { criarPorCimaDoTunel, type PorCimaDoTunel } from './porCimaDoTunel'
 import { criarPrediosNaCena, type PrediosNaCena } from './prediosNaCena'
 import { montarCavernaNaCena, type CavernaNaCena } from './cavernaNaCena'
 import { montarCidadeNaCena, type CidadeNaCena } from './cidadeNaCena'
+import { criarMoveisLembrados, type MoveisLembradosNaCena } from './moveisLembrados'
 import { montarTrensNaCena, type TrensNaCena } from './trensNaCena'
 import { montarTrilhosNaCena, type TrilhosNaCena } from './trilhosNaCena'
 import { montarSombrasNaCena, type ContextoDasSombrasNaCena, type SombrasNaCena } from './sombrasNaCena'
@@ -49,6 +50,10 @@ export interface PartesDoVisualNovo {
   readonly videos: VideosNaCena
   /** AS BARRAS DA JAULA por cima da ficha presa (27/12/2026), só com o que o recorte dela trouxe. */
   readonly barrasPorCima: BarrasPorCima
+  /** AS MARCAS "?" E "!" (30/12/2026): a faixa delas, acima das fichas. Quem as põe é a camada da vida (`genteNaCena.ts`). */
+  readonly marcasDaVida: Container
+  /** OS MÓVEIS NA LEMBRANÇA (30/12/2026): os que ela já viu e não vê agora, sob a névoa. */
+  readonly moveisLembrados: MoveisLembradosNaCena
   /** PRÉDIO POR FORA (27/12/2026): sem faixa própria, mora nas dos telhados (`roofs` e `peekedRoofs`). */
   readonly predios: PrediosNaCena
 }
@@ -81,6 +86,8 @@ export type FaixaDoVisualNovo =
   | 'tetosDeDentro'
   | 'sombrasDasFichas'
   | 'barrasDasJaulas'
+  | 'marcasDaVida'
+  | 'moveisLembrados'
 
 export function montarVisualNovoNaCena(
   el: HTMLElement,
@@ -100,6 +107,8 @@ export function montarVisualNovoNaCena(
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
   const tetosDeDentro = criarTetosDeDentro(mascaras.visao)
   const barrasPorCima = criarBarrasPorCima()
+  const marcasDaVida = new Container({ label: 'marcasDaVida', eventMode: 'none' })
+  const moveisLembrados = criarMoveisLembrados()
   const predios = criarPrediosNaCena({ movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, escalaDaTela: escala }, el, renderer: app.renderer })
   return {
     faixas: {
@@ -119,7 +128,9 @@ export function montarVisualNovoNaCena(
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
+      marcasDaVida,
+      moveisLembrados: moveisLembrados.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, alturas, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, marcasDaVida, moveisLembrados, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, alturas, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

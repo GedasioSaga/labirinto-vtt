@@ -608,6 +608,7 @@ export function cenaTorta(): Record<string, unknown> {
     estacoesVistas: { fatias: [], placas: [{ x: 0, y: 0, ang: 0, nome: 'de fio' }] },
     estacoes: [{ id: 'estacao_sem_linha', nome: 'Perdida', trilho: 'sem_pontos', pos: 1 }, { ...ESTACAO_DA_VILA, nome: 7, pos: -4, lado: 'direita', esperaS: 900, plataforma: 500, secret: 'sim' }],
     areasVistas: [{ id: 'area-0', cor: '#ffffff', forca: 1, faixas: [[0, 0, 1]] }],
+    moveisLembrados: [{ id: 'movel-de-fio', x: 32, y: 32, width: 64, height: 64, src: '', linkedMapPath: null, mobilia: 'bau' }],
     tokens: [
       { ...HEROINA, movimento: 'voa' },
       { ...GUARDA, ...MARCAS_DE_FIO_NA_FICHA, naPonte: 7, moldura: { id: 'gelo' }, movimento: { jeito: 'correr', altura: 99 }, areas: [{ ...nuvem, forma: { tipo: 'bola' } }, { ...olho, forma: { tipo: 'leque', casas: 50 } }] },

@@ -167,12 +167,20 @@ export interface NoChao {
   deitadas: readonly string[]
   /** A ficha da vez, sem vida: de pé se já estava assim quando a vez chegou, no chão se caiu nela. `null` = a da vez tem vida. */
   daVez: string | null
+  /** Quem tem carta na luta. */
+  naLuta: readonly string[]
+  /** Quem está fora da luta e esta tela sabe que tem vida. */
+  foraDePe: readonly string[]
 }
 
-/** Só `deitadas` fica no chão: quem saiu da lista levanta, quem entrou deita na hora. A da vez fica como está. */
-export function acertarCaidas({ deitadas, daVez }: NoChao, reduzido: boolean) {
+/**
+ * Quem saiu de `deitadas` levanta, quem entrou deita na hora. A da vez fica como está, e quem deixou a luta caído também, até
+ * voltar a ter vida ou a batalha acabar (`levantarTodas`).
+ */
+export function acertarCaidas({ deitadas, daVez, naLuta, foraDePe }: NoChao, reduzido: boolean) {
   const devem = new Set(deitadas)
-  for (const tokenId of [...caidas]) if (!devem.has(tokenId) && tokenId !== daVez) levantarFicha(tokenId)
+  const podeLevantar = new Set([...naLuta, ...foraDePe])
+  for (const tokenId of [...caidas]) if (podeLevantar.has(tokenId) && !devem.has(tokenId) && tokenId !== daVez) levantarFicha(tokenId)
   for (const tokenId of devem) caidas.add(tokenId)
   semGiro = reduzido
   porCaidasNasTelas()

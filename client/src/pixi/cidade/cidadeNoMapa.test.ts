@@ -21,10 +21,13 @@ const temOnda = (no: Container): boolean => no.children.some((filho) => filho.la
 
 it('o primeiro bairro da cena abre em onda; a cena que abre já com cidade aparece inteira', async () => {
   useMapStore.setState({ map: createEmptyMap('vazia', 'Vazia', 64, 60, 64), past: [], future: [] })
-  const { telhados } = criarCidadeNoMapa({ el: document.createElement('div'), pedirQuadro: () => undefined })
+  const { telhados, ruas } = criarCidadeNoMapa({ el: document.createElement('div'), pedirQuadro: () => undefined })
   fazerNaCidade({ tipo: 'contornar', contorno: [[8, 10], [54, 9], [55, 50], [9, 51]], semente: 3, escolhas: ESCOLHAS_PADRAO, paleta: 'barro' }, { onda: { x: 30, y: 30 } })
   await quadro()
   expect(useMapStore.getState().map.cidade?.casas.length).toBeGreaterThan(10)
+  expect(temOnda(telhados)).toBe(true)
+  // A rua lisa não espera a onda das casas: está no chão desde o primeiro quadro em que existe.
+  await vi.waitFor(() => expect(ruas.children[0]?.children[0]?.visible).toBe(true))
   expect(temOnda(telhados)).toBe(true)
   telhados.destroy({ children: true })
 

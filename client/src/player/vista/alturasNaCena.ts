@@ -24,8 +24,9 @@ import { comOVoo } from '../../regras/veiculo/noAr'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
 import type { MapData, RegionPoint } from '../../types/map'
-import { SEM_FAIXAS, faixaDaCaverna, type FaixaDaRocha } from './cavernaNaCena'
+import { faixaDaCaverna } from './cavernaNaCena'
 import { prefersReducedMotion } from './constantes'
+import { SEM_FAIXAS, type FaixaNaNevoa } from './facesDaRocha'
 
 /** Quanto do chão de cima aparece para quem está embaixo, em quadrados: a borda clara. */
 const BEIRA_A_VISTA = 0.75
@@ -41,10 +42,10 @@ export interface AlturasNaCena {
   /** O tamanho da queda ao lado da ficha que ela arrasta. `null` = soltou. */
   dizerAQueda: (map: MapData, arrasto: (RegionPoint & { readonly tokenId: string }) | null, escala: number) => void
   /** As faixas da beira que a última névoa descobriu. */
-  naNevoa: readonly FaixaDaRocha[]
+  naNevoa: readonly FaixaNaNevoa[]
 }
 
-const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaDaRocha[]>()
+const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaNaNevoa[]>()
 
 const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(soORelevo(map)).at(0))
 
@@ -52,7 +53,7 @@ const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas 
 const alturasDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined && map.cavernaVista === undefined ? undefined : relevosDoMapa(map).at(0))
 
 /** O palmo de chão alto junto de cada beira que ela conhece, do relevo e da caverna. O mesmo relevo devolve a MESMA lista. */
-export function faixasDaBeira(map: MapData): readonly FaixaDaRocha[] {
+export function faixasDaBeira(map: MapData): readonly FaixaNaNevoa[] {
   const r = alturasDela(map)
   if (r === undefined) return SEM_FAIXAS
   const prontas = deCadaRelevo.get(r)
@@ -62,7 +63,7 @@ export function faixasDaBeira(map: MapData): readonly FaixaDaRocha[] {
     const q = celulaEm(M, x / grade, y / grade)
     return q < 0 ? 0 : M.H[q]
   }
-  const faixas = r.linhas.olhar.flatMap(({ x1, y1, x2, y2 }): FaixaDaRocha[] => {
+  const faixas = r.linhas.olhar.flatMap(({ x1, y1, x2, y2 }): FaixaNaNevoa[] => {
     const comprido = Math.hypot(x2 - x1, y2 - y1)
     if (comprido < 1e-6) return []
     const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2]

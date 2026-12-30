@@ -21,6 +21,8 @@ import { criarCamadaDaGente, type MarcaNoDesenho, type OndaNoDesenho, type VidaN
 export interface ContextoDaGenteNoMapa {
   /** O container da faixa `genteDaVida` (`canvas/camadasDoMapa.ts`). */
   camada: Container
+  /** O da faixa `marcasDaVida`, acima das fichas. */
+  marcas: Container
   relogio: Pick<Ticker, 'add' | 'remove'>
   reducedMotion: () => boolean
   /** Onde a ficha está desenhada agora, no meio do deslize inclusive: a marca dela vai junto. */
@@ -78,7 +80,7 @@ export function vidaDoMestreNoDesenho(sceneId: string, map: MapData, piso: numbe
 }
 
 export function criarGenteNoMapa(ctx: ContextoDaGenteNoMapa): GenteNoMapa {
-  const camada = criarCamadaDaGente({ ticker: ctx.relogio, reducedMotion: ctx.reducedMotion, ondeEstaAFicha: ctx.ondeEstaAFicha })
+  const camada = criarCamadaDaGente({ paiDasMarcas: ctx.marcas, ticker: ctx.relogio, reducedMotion: ctx.reducedMotion, ondeEstaAFicha: ctx.ondeEstaAFicha })
   ctx.camada.addChild(camada.container)
   registrarNaSonda('vidaMestre', camada)
   let vazia = true

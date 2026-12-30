@@ -1,4 +1,4 @@
-import type { Renderer, Ticker } from 'pixi.js'
+import { Container, type Renderer, type Ticker } from 'pixi.js'
 import { describe, expect, it } from 'vitest'
 import { aparenciaNoFio } from '../../lib/vida/gente/aparencia'
 import { criarCamadaDaGente, type PessoaNoDesenho, VIDA_VAZIA } from './camadaDaGente'
@@ -97,6 +97,25 @@ describe('a camada da gente com o passo (R1.3), amostrada a cada 0,1 s', () => {
     r.avancar(50)
     expect(lugares()?.[0]).toBe(113)
     expect(lugares()?.[1]).toBeGreaterThan(120)
+  })
+
+  it('a marca mora na faixa acima das fichas, some no quadro em que a ficha sai da tela e volta com ela', () => {
+    const r = relogio()
+    const acimaDasFichas = new Container()
+    let ficha: { x: number; y: number } | null = { x: 100, y: 200 }
+    const camada = criarCamadaDaGente({ ticker: r.ticker, reducedMotion: () => false, agora: r.agora, paiDasMarcas: acimaDasFichas, ondeEstaAFicha: () => ficha })
+    camada.mostrar({ ...VIDA_VAZIA, marcas: [{ id: 'guarda', x: 100, y: 200, sinal: '?' }] }, CASA)
+    const aVista = () => {
+      camada.container.onRender?.({ resolution: 1 } as unknown as Renderer) // as: a camada só lê a resolução dele.
+      return acimaDasFichas.children[0]?.children.map((marca) => marca.visible)
+    }
+    const comAFicha = aVista()
+    ficha = null
+    const semAFicha = aVista()
+    ficha = { x: 120, y: 200 }
+    expect([comAFicha, semAFicha, aVista()]).toEqual([[true], [false], [true]])
+    camada.destruir()
+    expect(acimaDasFichas.children).toHaveLength(0)
   })
 
   it('com "Menos movimento" o boneco desliza sem girar nem subir, e com o balanço desligado na área também', () => {

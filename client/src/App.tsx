@@ -465,7 +465,7 @@ function App() {
    */
   const esperasDoMapaRef = useRef<(() => void)[]>([])
   /** Janela "Exportar imagem" aberta (`null` = fechada), gerando/gravando, e o erro da última tentativa. */
-  const [exportImageState, setExportImageState] = useState<{ busy: boolean; error: string | null } | null>(null)
+  const [exportImageState, setExportImageState] = useState<{ busy: boolean; error: string | null; esperandoPecas?: boolean } | null>(null)
   /** Container do canvas: o tamanho dele é a "tela" usada para achar o centro visível ao adicionar token. */
   const canvasHostRef = useRef<HTMLDivElement | null>(null)
   /** Barra de ferramentas e rail: flutuam sobre o canvas e tapam o que está embaixo. */

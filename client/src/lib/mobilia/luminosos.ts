@@ -81,6 +81,15 @@ export function textoDeFabrica(tipo: string | undefined): string | null {
   return (ehMovelDasSalas(tipo) ? MOVEIS_DAS_SALAS[tipo].texto : letreiroDoTipo(tipo)?.deFabrica) ?? null
 }
 
+/** Os desenhos que andam: neles a força da ficha é a velocidade, e o claro da peça não muda com ela. */
+const ANDAM: ReadonlySet<LampadasDoObjeto['corre']> = new Set(['radar', 'gira', 'pinga', 'peca'])
+
+/** A força da ficha é a velocidade do desenho (o ponteiro do radar, as pás), e não o quanto ele clareia? */
+export function forcaEVelocidade(tipo: TipoMobilia | undefined, versao: string | undefined): boolean {
+  const lampadas = lampadasDoTipo(tipo, versao)
+  return lampadas !== null && ANDAM.has(lampadas.corre)
+}
+
 /** O tipo tem luz ou letreiro em alguma versão. */
 export function ehLuminoso(tipo: TipoMobilia | undefined): boolean {
   return tipo !== undefined && (LUZES_DOS_MODERNOS[tipo] !== undefined || lampadasDoTipo(tipo) !== null || textoDeFabrica(tipo) !== null)
