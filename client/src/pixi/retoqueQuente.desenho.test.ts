@@ -106,6 +106,6 @@ describe('guardas no fonte: editor e jogador pelo mesmo caminho', () => {
     // E desde as CONSTRUÇÕES (12/11/2026, `e5730e6f`) as construções com ficha atrás (3/4) também, depois dos presos.
     // E desde as estátuas que deslizam (puzzles, 01/12/2026, `8c3fb4f9`) as que estão deslizando.
     // E desde o canhão com peso (26/12/2026, `c73b56193`) a pose da peça que gira e recua, por último.
-    expect(moveis).toContain('nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando], assinaturaDasPoses()])')
+    expect(moveis).toContain('nos, vistaDosMoveis ?? null, [...presos], [...comFichaAtras], [...deslizando], assinaturaDasPoses(), currentMap.moveisLembrados ?? null])')
   })
 })
