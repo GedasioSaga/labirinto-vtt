@@ -15,6 +15,8 @@ import { tipoDoEstado, tipoPeloId } from './tipos.js'
 import { comOGosto, ehDasEscolhas, grandeDoTipo, mesmaMontagem, mudarACidade, prontaDoTipo } from './escolhas/gestosDaCidade.js'
 import { apagarIlha, moverIlha, refazerIlha } from './ilhas/gestosDasIlhas.js'
 import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
+import { bordaDoTerreno } from './terreno/escolhasDoTerreno.js'
+import { tempestadeDaCena } from './terreno/tempestadeDaCena.js'
 import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
 import { GESTOS_DO_ALTO } from './altas/gestosDoAlto.js'
 import { GESTOS_DO_IMPERIO } from './imperio/gestosDoImperio.js'
@@ -193,7 +195,7 @@ export function criarCorreio({ aosPintores }) {
     mostrar({ de, versao, semQuintal, querCampo }) {
       const estado = estados.get(de)
       const { cena, moinhos } = moinhosDaCena(cenaDoMestre(estado, { semQuintal }), ventoDoEstado(estado))
-      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), moinhos, deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado), ...(estado.relevo ? { passagens: passagensDasRuas(estado) } : null) }
+      return { largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena, querCampo), moinhos, borda: cena.terreno ? bordaDoTerreno(estado) : 0, tempestade: tempestadeDaCena(cena), deHoje: Boolean(estado.tema), rotas: semQuintal ? (rotasNaPagina = []) : rotasNovas(estado), ...(estado.relevo ? { passagens: passagensDasRuas(estado) } : null) }
     },
     /** Trocou de vista: nada do que uma viu serve para a outra. */
     limpar() {
@@ -215,7 +217,7 @@ export function criarCorreio({ aosPintores }) {
       for (const q of pisou) dela.pisado.add(q)
       dela = { ...dela, ficha, memoria: r.memoria }
       const { cena, moinhos } = moinhosDaCena(estado.tema ? cenaDelaHoje(r.pacote, estado.largura, estado.altura) : cenaDaJogadora(r.pacote, estado.largura, estado.altura, pintada), r.pacote.vento)
-      return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena), moinhos }
+      return { ficha, pacote: r.pacote, pisou, largura: estado.largura, altura: estado.altura, caixas: mandarCena(cena, versao), agua: aguaDaCena(cena), moinhos, tempestade: tempestadeDaCena(cena) }
     },
     /** Os barcos que passam na frente dela agora. */
     barcos: ({ ficha, t }) => ({ barcos: dela ? barcosQueElaVe(dela.estado, ficha, t) : [] }),

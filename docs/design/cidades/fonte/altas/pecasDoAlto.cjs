@@ -183,4 +183,4 @@ function pintar(nome, { w, h, em, traco, relevo }, quartos = 0) {
 
 const pintarPecasDoAlto = () => [...Object.entries(PECAS).map(([nome, peca]) => pintar(nome, peca)), ...[0, 1, 2, 3].map((k) => pintar(`ovelha${k * 90}`, ovelha, k))]
 
-module.exports = { pintarPecasDoAlto }
+module.exports = { pintarPecasDoAlto, oficina: { pintar, pedra, sorte, ruido, suave, mistura, vidro, entre, PX } }

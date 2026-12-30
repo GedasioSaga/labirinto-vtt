@@ -13,7 +13,39 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 7. **Abrir uma casa:** dois cliques nela, ou o botão do cartão. Só você vê os cômodos.
 8. **Ver como jogadora:** a mesma cidade pela névoa. As setas andam, e toda casa responde "Trancada".
 
-## O que há de novo: Império, a capital imperial
+## O que há de novo: o terreno em volta
+
+Toda cidade a céu aberto ganhou, no cartão **A cidade**, a escolha **Terreno em volta**: **Grama**, **Deserto** e **Areia de
+ferro**. Na subterrânea ela não aparece. A cidade continua a mesma, casa por casa e rua por rua: muda o chão em volta e o que
+ele faz nela. Grama é o mapa de sempre, igual ao que era.
+
+**O jeito mais rápido de ver:** escolha **Império** e clique em **Império no deserto** ou **Império na areia de ferro**. Os
+dois abrem no fim de tarde, e tudo o que eles escolhem aparece nos controles.
+
+**O deserto não acaba na beirada do mapa:** de longe, a areia segue em volta da cidade até sumir no escuro, e as estradas
+desaparecem debaixo dela. É só paisagem: o mapa tem o mesmo tamanho, e não se constrói lá fora.
+
+1. **Deserto:** mar de dunas com crista, face clara e face na sombra. A areia entra pelas ruas da borda e se junta no pé do
+   muro e das casas de fora. As roças viram oásis e poços; as árvores, palmeiras, acácias e cactos. Há caravana com tendas
+   numa trilha marcada por estacas, ossadas, pedras e ruínas meio enterradas. O canal carrega uma faixa verde.
+2. **Areia de ferro:** areia negra com brilho de metal e veios de ferrugem. **Espinhos e ouriços de ferro** se erguem em
+   arcos em volta de **pedras magnéticas**. No lugar dos oásis, poças de água cor de ferrugem; no das plantas, espinheiros e
+   folhas de metal. Há crateras, placas, engrenagens e para-raios, e a ferrugem escorre no muro. De noite as cristas brilham
+   frio e os veios viram brasa.
+3. **Tempestade de ferro** (liga e desliga, só na areia de ferro): uma cortina escura atravessa o mapa devagar, com faíscas nos
+   espinhos e raios curtos entre eles. Ela passa por cima e não estraga nada. Força, velocidade e faíscas ficam em **Mais
+   escolhas**. Quem pediu ao computador menos movimento vê a cortina parada e sem raios.
+4. **Controles:** no deserto, altura das dunas, areia dentro da cidade e oásis; em **Mais escolhas**, vento, plantas,
+   destroços e ossadas, e a caravana. Na areia de ferro, espinhos e tempestade à vista; depois dunas, areia, vento, brilho do
+   metal, ferrugem, pedras magnéticas, poças, plantas e destroços. **Voltar ao de fábrica** desfaz só os do terreno.
+5. **Cada cidade reage do seu jeito:** na moderna e na sci-fi, que enchem o mapa, a areia toma os gramados, corre pelo
+   asfalto e deixa verde só em volta do lago. Na montanhosa a pedra muda de cor e não neva. Na costeira e nas ilhas de ferro a
+   praia fica preta.
+6. **Hora do dia:** vale nos dois terrenos. A murada e a montanhosa, que na grama só têm o dia, ganham fim de tarde e noite.
+7. **Semente e receita** guardam o terreno e cada controle dele, **Encher** vai até 10.000 casas nos dois, e a jogadora só vê
+   o deserto que os olhos dela alcançam.
+
+## O que já havia no Império, a capital imperial
 
 Em **Tipo de cidade**, escolha **Império**. A cidade abre inteira na tela: três muralhas, uma dentro da outra, a avenida que
 vai do portão de fora até o palácio, e tudo o que uma capital mostra para quem chega.
@@ -170,10 +202,10 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Olhe os três impérios de longe, um depois do outro: qual deles passa mais poder? O que falta nos outros dois?
-2. Qual monumento, ou qual escolha, você procurou no cartão e não achou?
-3. Leve a alça Riqueza de uma ponta à outra: em que ponto ficou a capital que você quer usar? O mato e as ruínas estão
-   demais ou de menos?
+1. Abra o Império na areia de ferro e olhe de longe e de perto: isto já é um lugar que não existe em outro mapa? O que mais
+   você queria ver nele?
+2. Ligue e desligue a tempestade, com a força no meio e no máximo: ela dá clima ou atrapalha olhar a cidade?
+3. Quanta areia dentro da cidade ficou bom para você, no deserto e no de ferro? Diga onde parou a alça em cada um.
 
 ---
 
@@ -184,8 +216,9 @@ Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `
 `node --test docs/design/cidades/cidadeDeHoje.test.mjs`, as da moderna e da sci-fi (uns dois minutos), e
 `node --test docs/design/cidades/cidadesAltas.test.mjs`, as da montanhosa e da subterrânea (uns dez minutos), e
 `node --test docs/design/cidades/ilhasECosteira.test.mjs`, as escolhas, as ilhas e o estilo branco, e
-`node --test docs/design/cidades/imperio.test.mjs`, as da capital imperial (uns dez minutos). São 200 sementes de cada
-cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/` e o estilo branco em `fonte/branca/`. Uma
+`node --test docs/design/cidades/imperio.test.mjs`, as da capital imperial (uns dez minutos), e
+`node --test docs/design/cidades/terreno.test.mjs`, as do deserto e da areia de ferro (100 sementes de cada um em três tipos). São 200 sementes de cada
+cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/`, o estilo branco em `fonte/branca/` e o terreno em `fonte/terreno/`: a conta dele (`escolhasDoTerreno.js`, `relevoDaAreia.js`, `magnetismo.js`, `vidaDoTerreno.js`) é pura, sem tela, para ir inteira ao programa depois. Uma
 receita também vira foto: `folha.cjs <pasta> receita "arquipelago 5 ligacao=barco estilo=branca" jpg`. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
 usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
 `REFERENCIAS.md`.

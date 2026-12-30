@@ -21,6 +21,8 @@ import { SOMBRA_AZUL, contornoDaSombra, corDeLonge, criarEnfeitesBrancos, laje, 
 import { vesteDoAnexo } from './branca/estiloBranco.js'
 import { SOMBRA_DA_TARDE, luzesDoMar } from './hora.js'
 import { criarPintorDoImperio, ehDoImperio, luzesDoImperio, pintarTelhadoDoImperio } from './imperio/pintorDoImperio.js'
+import { cidadeDaCena } from './terreno/cidadeDaCena.js'
+import { criarPintorDoTerreno } from './terreno/pintorDoTerreno.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** O beiral que o programa põe em volta do telhado, em px do mapa: o contorno entra encolhido para ele caber no lote. */
@@ -74,13 +76,14 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   const daAgua = criarPintorDaAgua({ cor, sombra, pedaco, escurecer })
 
-  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas })
+  const doTerreno = criarPintorDoTerreno({ cor, desenharPeca })
+  const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno })
   const doAlto = criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca })
   const brancos = criarEnfeitesBrancos({ cor, escurecer })
   const imperial = criarPintorDoImperio({ cor, escurecer })
 
   /** `mascara()` é a do último azulejo pintado: onde o véu da água não passa. Nas cidades de hoje, onde o carro não aparece. */
-  return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : cena.relevo ? doAlto.luz() : folhaDaLuz) }
+  return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : cena.relevo && !cena.hora ? doAlto.luz() : folhaDaLuz) }
 
   function trocarCena(nova) {
     cena = nova
@@ -134,6 +137,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     daAgua.trocarCena(cena)
     if (cena.relevo) doAlto.trocarCena(cena)
     if (cena.imperio) imperial.trocarCena(cena, estica)
+    if (cena.terreno) doTerreno.trocarCena(cena, cidadeDaCena(cena), estica)
   }
 
   /**
@@ -185,6 +189,15 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     pedacos.set(chave, p)
     if (pedacos.size > GUARDA_DE_CHAO) pedacos.delete(pedacos.keys().next().value)
     return p
+  }
+
+  /** Quanto o chão deste ponto é pisado, com a beira comida pelo ruído. */
+  function pisadaEm(x, y) {
+    const { L, A, terra } = perto.terra
+    const [i, j] = [entre(Math.floor(x), 0, L - 2), entre(Math.floor(y), 0, A - 2)]
+    const [f, g, k] = [entre(x - i, 0, 1), entre(y - j, 0, 1), j * L + i]
+    const p = mistura(mistura(terra[k], terra[k + 1], f), mistura(terra[k + L], terra[k + L + 1], f), g)
+    return p > 0.02 ? entre(p + (ruido(x * 0.21, y * 0.21) * 0.9 + ruido(x * 0.83 + 40, y * 0.83) * 0.5) * Math.min(1, p * 2), 0, 1) : 0
   }
 
   function pintarChao(T) {
@@ -788,6 +801,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
           const d = doMuro[q]
           if (d > T.passo) continue
           pintarPixelDoMuro(q, T.x0 + px * T.passo, T.y0 + py * T.passo, -d, aoLongo[q], dirX[q] * SX + dirY[q] * SY, 1 - suave(-T.passo * 0.6, T.passo * 0.6, d), T.passo)
+          if (cena.terreno && d < 0) doTerreno.manchar(q, T.x0 + px * T.passo, T.y0 + py * T.passo, aoLongo[q], -d)
         }
       }
     }
@@ -871,15 +885,24 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     T.muros = perto.muros.perto(T.caixa)
     T.torres = perto.torres.perto(T.caixa)
     T.portoes = perto.portoes.perto(T.caixa)
-    pintarChao(T)
-    if (cena.relevo) doAlto.pintarChao(T)
+    if (cena.terreno) doTerreno.pintarChao(T, pisadaEm)
+    else pintarChao(T)
+    if (cena.relevo) {
+      doAlto.pintarChao(T)
+      if (cena.terreno) doTerreno.guardarChao()
+    }
     for (const e of T.enfeites) if (e.tipo === 'lavoura') pintarLavoura(T, e)
     daAgua.pintarMargem(T)
     if (cena.imperio) imperial.pintarBeiraDoCanal(T)
+    if (cena.terreno) daRua.fill(9)
     pintarRuas(T)
     daAgua.pintarObras(T)
     if (cena.relevo) doAlto.pintarPassagens(T)
     if (cena.imperio) for (const pinta of [imperial.pintarAvenidas, imperial.pintarPisos]) pinta(T)
+    if (cena.terreno) {
+      doTerreno.invadir(T, { daRua, doChao })
+      doTerreno.encostar(T)
+    }
     const deLonge = nivel >= NIVEL_DE_LONGE
     for (const e of T.enfeites) {
       if (e.tipo === 'farolete') brancos.farolete(T, e, cena.estilo || SEM_ESTILO)
@@ -887,7 +910,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       if (e.tipo === 'escada' || e.tipo === 'sol') brancos[e.tipo](T, e, cena.estilo)
       else if (e.tipo === 'mureta') pintarMureta(T, e)
       else if (cena.estilo && /^(toldo|barraca)/.test(e.peca)) brancos.toldo(T, { ...e, larga: 2.1, funda: 1.7 }, cena.estilo)
-      else if (e.tipo === 'objeto' && !ehCopa(e.peca)) desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
+      else if (e.tipo === 'puas') doTerreno.pintarPuas(T, e)
+      else if (e.tipo === 'objeto' && !ehCopa(e.peca)) {
+        desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
+        if (cena.terreno) doTerreno.soterrar(T, e)
+      }
     }
     if (cena.relevo) doAlto.pintarMarcos(T)
     if (deLonge) {
@@ -903,7 +930,9 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     if (cena.imperio) imperial.pintarCorpos(T)
     for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
     for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
+    if (cena.terreno) doTerreno.porCima(T)
     if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })
+    if (cena.hora && cena.terreno) doTerreno.acender(T, folhaDaLuz)
     // Por último: a sombra do penhasco cai em cima de tudo o que há embaixo dele, telhado incluído.
     if (cena.relevo) {
       doAlto.sombrear(T)
@@ -923,9 +952,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 /** A torre e o farolete de quem não usa o estilo branco: cal e telha. */
 const SEM_ESTILO = { parede: [214, 206, 190], tinta: [168, 82, 62] }
 /** O que ainda se vê com a cidade inteira na tela. */
-const ehGrande = (e) => e.tipo === 'objeto' && /^(copa|pinheiro|chafariz|palmeira|navio|farol|torreEm|guindaste|rochedo)/.test(e.peca)
+/** Do terreno, o que de longe ainda desenha o campo: espinho, pedra e copa. */
+const DO_TERRENO = /^(acacia|ourico|lamina|ima\dx|tenda|placa|arenito|escoria|espinheiro|ossada|sucata|cacto|camelo)/
+const ehGrande = (e) => (e.tipo === 'objeto' ? /^(copa|pinheiro|chafariz|palmeira|navio|farol|torreEm|guindaste|rochedo)/.test(e.peca) || DO_TERRENO.test(e.peca) : e.tipo === 'puas')
 const ehComprida = (nome) => /^(navio|farol|guindaste|naufragio)/.test(nome)
-const ehCopa = (nome) => nome.startsWith('copa') || nome.startsWith('moita') || nome.startsWith('palmeira') || nome.startsWith('pinheiro')
+const ehCopa = (nome) => nome.startsWith('copa') || nome.startsWith('moita') || nome.startsWith('palmeira') || nome.startsWith('pinheiro') || nome.startsWith('acacia')
 const tocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 
 /** Distância até a beira de um contorno convexo no sentido horário da tela: positiva dentro. */

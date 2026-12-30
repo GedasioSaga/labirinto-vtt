@@ -25,6 +25,7 @@ import { MONUMENTOS } from './imperio/monumentos.js'
 import { cantosDoMonumento } from './imperio/obstaculos.js'
 import { naRota } from './porto.js'
 import { FEITIOS } from './ruas.js'
+import { criarVeuDaTempestade } from './terreno/veuDaTempestade.js'
 import { criarVeuDaAgua } from './veuDaAgua.js'
 
 const ZOOM_MAXIMO = PX * 2
@@ -82,6 +83,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   let espaco = false
   let previa = null
   const veu = criarVeuDaAgua(pedir)
+  const tempestade = criarVeuDaTempestade()
   const telinhas = criarTelinhas(objetos)
   const desenharBarcos = criarBarcos(telinhas)
   const carros = criarCarrosNaTela(telinhas)
@@ -106,7 +108,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   medir()
   ouvirOMouse()
 
-  return { pedir, trocarCidade, trocarAgua: veu.trocar, trocarMoinhos: (novos) => { moinhos = novos }, largarIlhaSolta, verComo, inteira, zoom, tecla, soltarTecla, largarTraco, deslocar, meio: () => ({ x: camera.x, y: camera.y }) }
+  return { pedir, trocarCidade, trocarAgua: veu.trocar, trocarMoinhos: (novos) => { moinhos = novos }, trocarTempestade: tempestade.trocar, largarIlhaSolta, verComo, inteira, zoom, tecla, soltarTecla, largarTraco, deslocar, meio: () => ({ x: camera.x, y: camera.y }) }
 
   // -------------------------------------------------------------- câmera
 
@@ -203,11 +205,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       rotas = resto.rotas || rotas
       rotasDeHoje = resto.deHoje
       moinhos = resto.moinhos
+      tempestade.trocar(resto.tempestade)
       if (ilhaNaMao && ilhaNaMao.soltou && estado === mesa.estado) ilhaNaMao = null
       mesa.passagens = resto.passagens || {}
       const outroMapa = !naTela || naTela.largura !== largura || naTela.altura !== altura
       const primeira = !naTela
-      mapa = { largura, altura }
+      mapa = { largura, altura, borda: resto.borda }
       naTela = mapa
       if (outroMapa && !primeira) {
         azulejos.limpar(versao)
@@ -240,6 +243,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     clearTimeout(proxima)
     azulejos.limpar()
     veu.trocar(null)
+    tempestade.trocar(null, true)
     rotas = []
     moinhos = null
     ilhaNaMao = null
@@ -573,12 +577,19 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     // Trocando de vista a tela fica escura: nada da cidade do mestre pode aparecer na dela.
     const { prontos } = vazia ? { prontos: false } : azulejos.desenhar(ctx, vista)
-    const espera = vazia ? 0 : (rotasDeHoje ? moverOTransito : moverAAgua)(vista, agora / 1000)
+    if (mapa.borda && vendo !== 'jogadora') perderDeVista(vista)
+    let espera = vazia ? 0 : (rotasDeHoje ? moverOTransito : moverAAgua)(vista, agora / 1000)
+    const troveja = !vazia && tempestade.viva()
+    if (troveja) {
+      tempestade.desenhar(ctx, vista, mapa, agora / 1000, semMovimento.matches)
+      if (!semMovimento.matches) espera = ESPERA_DA_AGUA
+    }
     if (cairANoite(dt)) mexendo = true
     if (!vazia && escuro > 0) {
       azulejos.anoitecer(ctx, vista, escuro, mesa.estado.luz ?? 0, tintaDoEscuro)
       carros.acender(ctx, vista, mapa, azulejos.cobrir, escuro * (mesa.estado.luz ?? 0))
     }
+    if (troveja && tempestade.viva() && !semMovimento.matches) tempestade.faiscar(ctx, vista, mapa, agora / 1000)
     if (vazia) ctx.fillRect(0, 0, canvas.width, canvas.height)
     else if (vendo === 'jogadora') jogadora.desenhar(ctx, vista, agora)
     else if (mesa.planta) desenharPlanta(ctx, vista, mapa, mesa.planta)
@@ -588,6 +599,20 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     else if (espera) {
       clearTimeout(relogioDaAgua)
       relogioDaAgua = setTimeout(pedir, Math.max(0, espera - (performance.now() - agora)))
+    }
+  }
+
+  /** O fim da paisagem: a areia vai para o escuro em vez de acabar numa beirada. */
+  function perderDeVista(vista) {
+    const [x, y, w, h] = paisagemNaTela(mapa, vista)
+    const some = mapa.borda * 0.6 * vista.escala
+    const { width: L, height: A } = canvas
+    for (const [de, ate, visivel] of [[[x, 0], [x + some, 0], x + some > 0], [[x + w, 0], [x + w - some, 0], x + w - some < L], [[0, y], [0, y + some], y + some > 0], [[0, y + h], [0, y + h - some], y + h - some < A]]) {
+      if (!visivel) continue
+      const g = ctx.createLinearGradient(...de, ...ate)
+      for (const [p, a] of [[0, 1], [0.35, 0.62], [0.7, 0.18], [1, 0]]) g.addColorStop(p, `rgba(12, 12, 14, ${a})`)
+      ctx.fillStyle = g
+      ctx.fillRect(0, 0, L, A)
     }
   }
 
