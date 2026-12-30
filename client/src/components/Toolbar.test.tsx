@@ -501,7 +501,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     const balao = document.body.querySelector('.lb-hint')?.textContent ?? ''
     expect(balao).toContain('Próximo objeto')
     expect(balao).toContain('Barril')
-  })
+    // O menu abre com mais de setecentos desenhos: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
+  }, 20_000)
 
   it('o botão ativa o móvel; ativo, fica pressionado e a dica ensina o clique no mapa', () => {
     const onSelectTool = render('select', 'brush')
