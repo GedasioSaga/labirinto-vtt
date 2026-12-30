@@ -19,6 +19,7 @@ import { fracoesDaCor } from '../lib/corDoAmbiente'
 import { BORDA_DA_MASCARA, caixaDaMascara, pintarMascara, pintarMascaraDaCor, telaVazia, type CaixaDaMascara } from './drawNeblina'
 import { PIXEL_DAS_PARTICULAS, VERTICE_DAS_PARTICULAS } from './ambiente/shaderDasParticulas'
 import { criarChuvaDeFogo } from './ambiente/chuvaDeFogo'
+import { criarTempestadeDeFerro, type EntradaDaTempestade } from './ambiente/tempestadeDeFerro'
 import { VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../regras/chuvaDeFogo'
 
 /**
@@ -229,6 +230,8 @@ export interface EntradaDoAmbiente {
   chaoMolha: boolean
   /** A CHUVA DE FOGO do mapa inteiro, 0 a 1 (`intensidadeDaChuvaDeFogo`); ausente = desligada. Desenho em `ambiente/chuvaDeFogo.ts`. */
   chuvaDeFogo?: number
+  /** A TEMPESTADE DE FERRO e as pontas de ferro do mapa; ausente = desligada. Desenho em `ambiente/tempestadeDeFerro.ts`. */
+  tempestade?: Pick<EntradaDaTempestade, 'tempestade' | 'pontas'>
 }
 
 /** De onde saem as poças (`passosDasPocas`): as Texturas e o terreno que ESTA tela desenha. */
@@ -330,6 +333,8 @@ export function createAmbienteRenderer(
   })
   let seco: CanvasSource = telaVazia()
   let ar: CanvasSource = telaVazia()
+  const ferro = criarTempestadeDeFerro(ar)
+  camada.addChild(ferro.camada)
   let temAbrigo = false
   let chaveDoAbrigoAtual = ''
   let entrada: EntradaDoAmbiente | null = null
@@ -709,6 +714,7 @@ export function createAmbienteRenderer(
     vento[1] = vy * rajada
     ladrilhosAVista(e)
     fogo.quadro(t, vista)
+    ferro.quadro(t, vista, AJUSTE_DO_AMBIENTE.noite[periodo], movendo)
     relampago(e, t)
     avisar()
   }
@@ -726,7 +732,8 @@ export function createAmbienteRenderer(
       if (some && m.inteira === 0 && m.pincel === 0 && m.mesh.visible) m.mesh.visible = false
     }
     if (fogo.passo(dt)) animando = true
-    if (![...malhas.values()].some((m) => m.mesh.visible) && !fogo.visivel()) camada.visible = false
+    if (ferro.passo(dt)) animando = true
+    if (![...malhas.values()].some((m) => m.mesh.visible) && !fogo.visivel() && !ferro.visivel()) camada.visible = false
     if (movendo && movimento.reducedMotion()) {
       tempoParado = tempoAgora()
       movendo = false
@@ -762,7 +769,8 @@ export function createAmbienteRenderer(
       if (veu !== null) veu.mesh.visible = false
       opcoes.som?.atualizar(0, false)
       fogo.definir(null)
-      if (malhas.size > 0 || fogo.visivel()) entrarNoRelogio()
+      ferro.definir(null)
+      if (malhas.size > 0 || fogo.visivel() || ferro.visivel()) entrarNoRelogio()
       avisar()
       // O chão não espera o shader das partículas: a chuva do mapa inteiro já molha.
       aplicarChao()
@@ -792,7 +800,8 @@ export function createAmbienteRenderer(
       }
     }
     fogo.definir({ intensidade: e.chuvaDeFogo ?? 0, vento: e.vento, grid: e.grid, largura: e.largura, altura: e.altura })
-    if (fogo.visivel()) algum = true
+    ferro.definir(e.tempestade === undefined ? null : { ...e.tempestade, vento: e.vento, grid: e.grid, largura: e.largura, altura: e.altura })
+    if (fogo.visivel() || ferro.visivel()) algum = true
     if (algum) camada.visible = true
     const andar = e.animar && !movimento.reducedMotion()
     if (!andar && movendo) tempoParado = tempoAgora()
@@ -843,6 +852,7 @@ export function createAmbienteRenderer(
         seco = telaVazia()
         ar = telaVazia()
       }
+      ferro.setAbrigo(ar)
       for (const m of malhas.values()) {
         if (m.mesh.shader === null) continue
         m.mesh.shader.resources.uSeco = seco
@@ -905,6 +915,7 @@ export function createAmbienteRenderer(
       }
       malhas.clear()
       fogo.destruir()
+      ferro.destruir()
       camada.destroy({ children: true })
       chao.destruir()
       seco.destroy()

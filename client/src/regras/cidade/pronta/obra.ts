@@ -8,6 +8,7 @@ import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, MuralhaDoMap
 import type { MarDaCidade, TerraDoMar } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import type { EscolhasDoImperio } from '../../../types/mapa/imperio'
+import { comAsPortasDasObras } from '../imperio/portasDasObras'
 import type { TerrenoDaCidade } from '../../../types/mapa/terrenoDaCidade'
 import { gravarQuintal, idDoBloco, type PecaDoQuintal } from '../blocoDoQuintal'
 import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
@@ -299,7 +300,7 @@ export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, d
   if (bairros.length === 0 && muralhas.length === 0) return { ...map, floor, walls }
   const saem = new Set(leva.casasQueSaem)
   const casas = [...(saem.size === 0 ? antes.casas : antes.casas.filter((c) => !saem.has(c[N]))), ...leva.casas]
-  return { ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: leva.terras === undefined ? daCidade : { ...daCidade, terras: leva.terras } }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia, ...leva.capital } }
+  return comAsPortasDasObras({ ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: leva.terras === undefined ? daCidade : { ...daCidade, terras: leva.terras } }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia, ...leva.capital } }, antes.obras)
 }
 
 function comOsBlocos(antes: readonly BlocoDoQuintal[], { blocos, zona }: LevaDaObra): readonly BlocoDoQuintal[] {

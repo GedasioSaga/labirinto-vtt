@@ -158,6 +158,9 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'areia-com-ondas-molhada': '36faf0a6dd4fe4724127f6da032e3c3707f5a08dfc6024df2178e575fd524e7e',
   'areia-com-ondas-deserto': '29dca253b96cd82fe8f9837ef8ccc661e85a231c85cf745fab31fd05c3937aa4',
   'areia-com-ondas-laranja': '22aab8210e8df7e5ec9a758626e8bce62ab2b4de1488bf12dea6a2e53dbe7ceb',
+  // As areias em volta das cidades nasceram depois da F5 (30/12/2026): o hash é o do código que as criou.
+  'areia-do-deserto': '8ff47fd0e2e77520490f1c5d2d07735e117716a19e12108b09e63cf179c2e4ec',
+  'areia-de-ferro': 'fbee50db49dd89011df05cffb9c70568ff5641ae104d01f8884c4363837c2f80',
   'grama-de-laminas': '2410451ef42ec09019e63bb9d8258edce0075da0f50488c69634c813001946b1',
   'grama-de-laminas-curta': '87a3cc967df4ff2469e4b18b9d61a9eef6fa784067dc55f672abf7370ec00ee9',
   'grama-de-laminas-alta': '18838aeeecd46d5faa7093db758d7c0d17e6b531eeebb627d00abe9e7f9eb80c',

@@ -48,7 +48,9 @@ export const FOLHICOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [folhicoDaMa
 
 export const TERRAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [terraBatida.textura, terraBatida.lisa, terraBatida.ocre, terraBatida.escura, terraBatida.fria]
 
-export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas.textura, areiaComOndas.emPe, areiaComOndas.molhada, areiaComOndas.deserto, areiaComOndas.laranja, areiaEmVolta.deserto, areiaEmVolta.deFerro]
+export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas.textura, areiaComOndas.emPe, areiaComOndas.molhada, areiaComOndas.deserto, areiaComOndas.laranja]
+/** As areias em volta das cidades (P57): fora do painel, quem as põe é o cartão da cidade. */
+export const AREIAS_EM_VOLTA: readonly DefinicaoDeTextura[] = [areiaEmVolta.deserto, areiaEmVolta.deFerro]
 
 export const ASSOALHOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [assoalhoEmpenado.textura, assoalhoEmpenado.avermelhado, assoalhoEmpenado.bege, assoalhoEmpenado.emPe, assoalhoEmpenado.remendado]
 

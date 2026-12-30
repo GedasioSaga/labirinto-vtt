@@ -15,6 +15,7 @@ import { CHAOS_EM_VOLTA, type ChaoEmVolta } from '../emVolta/chaoEmVolta'
 import { tempestadeSoNoFerro } from '../emVolta/tempestade'
 import { caixaDosPontos, caixasSeTocam, entre, numeroDoTexto, type Caixa, type Ponto } from '../contas'
 import { TETO_DE_CASAS } from '../encher'
+import { ehPortaDeObra, semAsPortasDasObras } from '../imperio/portasDasObras'
 import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
 import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
@@ -126,7 +127,7 @@ export function marcaDaCidade(map: MapaComCidade, objetos: readonly string[] = m
     resumoDaCidade(cidade),
     // A ordem das ruas no chão depende de quantos bairros vieram em cada leva, e não do que elas são.
     resumo(floor.filter((p) => p.rua === true).map((p) => `${p.id}${assinaturaDaRua(p)}`).sort()),
-    resumo(portoes.map((id) => paredeEmTexto(paredes.get(id)))),
+    resumo([...portoes.map((id) => paredeEmTexto(paredes.get(id))), ...walls.filter((w) => ehPortaDeObra(w.id)).map(paredeEmTexto).sort()]),
     ...resumoDoMar(map, objetos),
   ].join('.')
 }
@@ -268,7 +269,7 @@ function tirarACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData {
   const portoes = new Set(idsDosPortoes(cidade))
   const [dosBairros, daObra] = [ruasDosBairros(cidade), new Set(cidade.pronta?.ruas)]
   const fica = (p: FloorPiece): boolean => !dosBairros.has(p.id) && (p.rua !== true || (qual === 'aDoBotao' && !daObra.has(p.id)))
-  const limpo: MapData = { ...resto, walls: map.walls.filter((w) => !portoes.has(w.id)), floor: map.floor.filter(fica) }
+  const limpo: MapData = { ...resto, walls: semAsPortasDasObras(map.walls.filter((w) => !portoes.has(w.id))), floor: map.floor.filter(fica) }
   if (cidade.mar === undefined) return limpo
   const { aguas = [], ...semAgua } = limpo
   const [ficam, dosMarcos] = [aguas.filter((a) => a.id !== cidade.mar?.agua), new Set(cidade.pronta?.objetos)]

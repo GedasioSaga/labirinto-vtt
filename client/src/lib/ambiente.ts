@@ -241,7 +241,7 @@ export function temPincelDoEfeito(lista: readonly PinceladaDeAmbiente[] | undefi
 
 /** A cena tem algum efeito de partícula do Ambiente para desenhar (chave ligada ou pincel)? A neblina é à parte. */
 export function temAmbiente(map: Pick<MapData, 'ambiente' | 'ambientePintado'>): boolean {
-  return EFEITOS_DO_AMBIENTE.some((e) => intensidadeNoMapaInteiro(map, e) > 0 || temPincelDoEfeito(map.ambientePintado, e)) || intensidadeDaChuvaDeFogo(map) > 0
+  return EFEITOS_DO_AMBIENTE.some((e) => intensidadeNoMapaInteiro(map, e) > 0 || temPincelDoEfeito(map.ambientePintado, e)) || map.ambiente?.tempestadeDeFerro?.ligada === true || intensidadeDaChuvaDeFogo(map) > 0
 }
 
 // ---------- fumaça e brasas: a quantidade de antes (`MapData.particulas`) ----------

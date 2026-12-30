@@ -25,6 +25,7 @@ import { enfeitesDoImperio } from './imperio/escolhas'
 import { mesmasObras } from './imperio/pilhasDaCidade'
 import { comOChaoEmVolta } from './emVolta/chaoEmVolta'
 import { tempestadeSoNoFerro } from './emVolta/tempestade'
+import { comAsPortasDasObras, semAsPortasDasObras } from './imperio/portasDasObras'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
 import type { MarcoDaPlanta } from './pronta/plano'
@@ -113,7 +114,8 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   const abertas = casasAbertas(map)
   const casas = cidade?.casas ?? []
   // As abertas entram fechadas: a sala, os móveis e o que há nelas não barram a casa vizinha.
-  const fechado = comAsCasasFechadas(map, abertas)
+  const semAsAbertas = comAsCasasFechadas(map, abertas)
+  const fechado = { ...semAsAbertas, walls: semAsPortasDasObras(semAsAbertas.walls) }
   const muralhas = cidade?.muralhas ?? []
   const portoes = new Set(muralhas.flatMap((m) => m.portoes.map(([id]) => id)))
   const mar = marComTerra(map)
@@ -244,7 +246,7 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const walls = comAsPortas(map.walls, resposta.portas)
   if (resposta.cidade === null) {
     const { cidade: _saiu, ...resto } = map
-    return { ...resto, floor, walls }
+    return { ...resto, floor, walls: semAsPortasDasObras(walls) }
   }
   const { quintal, muralhas, obras } = resposta.cidade
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
@@ -256,9 +258,9 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   // Trocar a cara da cidade do botão não a faz do mestre: a próxima ainda pode tomar o lugar dela, e repetir esta traz a cara de agora.
   const mesma = resposta.soAparencia === true && antiga !== undefined && aindaEComoNasceu(antes)
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga
-  const depois: MapData = {
+  const depois = comAsPortasDasObras({
     ...map, floor, walls,
     cidade: { ...comLuzes, ...(pronta === undefined ? {} : { pronta }), ...(mar === undefined ? {} : { mar }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(obras === undefined ? {} : { obras: mesmasObras(map.cidade?.obras ?? [], obras) }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
-  }
+  }, doMapa.cidade?.obras)
   return mesma && depois.cidade !== undefined && pronta !== undefined ? { ...depois, cidade: { ...depois.cidade, pronta: { ...pronta, marca: marcaDaCidade(depois) } } } : depois
 }

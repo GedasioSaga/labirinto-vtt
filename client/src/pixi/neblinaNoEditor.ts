@@ -14,6 +14,7 @@ import {
   vetorDoVento,
   type EfeitoDoPainel,
 } from '../lib/ambiente'
+import { pontasDeFerro } from '../regras/cidade/emVolta/pontasDeFerro'
 import { criarSomDaChuva } from '../lib/sons/somDaChuva'
 import { abrigoDoMestre, cobertasDoPisoDeCima } from '../lib/abrigoDoAmbiente'
 import { cenaTemFogo } from '../lib/particulasDaCena'
@@ -127,7 +128,7 @@ export function criarNeblinaDoEditor(dep: {
         ambiente.setAbrigo(abrigoDoMestre(doPiso, deCima === null ? [] : cobertasDoPisoDeCima(deCima, doPiso)), largura, altura, map.grid)
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
-      if (antes === null || antes.ambiente !== doPiso.ambiente || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
+      if (antes === null || antes.ambiente !== doPiso.ambiente || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.cidade?.quintal !== doPiso.cidade?.quintal || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
         definirVentoDaCena(map.ambiente?.vento ?? null)
         ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true))
       }
@@ -179,7 +180,8 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     fumaca: semFogo || corFumaca !== undefined ? intensidadeNoMapaInteiro(map, 'fumaca') : 0,
   }
   const chuvaDeFogo = intensidadeDaChuvaDeFogo(map)
-  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0
+  const tempestade = map.ambiente?.tempestadeDeFerro
+  const temAlgo = EFEITOS_DO_AMBIENTE.some((e) => inteira[e] > 0) || (pintada ?? []).some((p) => p.tipo === 'pincel') || chuvaDeFogo > 0 || tempestade?.ligada === true
   if (!temAlgo) return null
   return {
     largura: map.width * map.grid,
@@ -195,6 +197,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     somDaChuva: somDaChuvaLigado(map),
     chaoMolha: chaoMolhaLigado(map),
     chuvaDeFogo,
+    ...(tempestade?.ligada === true ? { tempestade: { tempestade, pontas: pontasDeFerro(map) } } : {}),
   }
 }
 
