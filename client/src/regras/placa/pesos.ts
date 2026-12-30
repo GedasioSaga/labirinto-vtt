@@ -13,7 +13,7 @@ import type { MapData, PlacaDePressao, Prop, RegionPoint, Token } from '../../ty
 import { pecaQueAbre } from '../abreEFecha/tabela'
 import { raioDaFicha } from '../alcance'
 import { nomeDoObjeto } from '../automacao/nomes'
-import { debaixoDaTerra, passoNoChao, tremDoMapa } from '../ferrovia/naCena'
+import { foraDoChao, passoNoChao, tremDoMapa } from '../ferrovia/naCena'
 import { distanciaAoSegmento } from '../interior/gradeDaSala'
 import { naoPisaNoChao } from '../movimento/jeito'
 import { paredesParaAndarDaFicha } from '../movimento/paredes'
@@ -60,7 +60,7 @@ function fichasQuePesam(map: MapData, placa: Prop, ehJogador: EhJogador): readon
   const levados = aBordo(map)
   return doPiso.flatMap((ficha) => {
     const tipo = tipoDaFicha(ficha, ehJogador)
-    if (placa.placa?.[NAO_PESA[tipo]] === true || levados.has(ficha.id) || debaixoDaTerra(map, ficha)) return []
+    if (placa.placa?.[NAO_PESA[tipo]] === true || levados.has(ficha.id) || foraDoChao(map, ficha)) return []
     return [{ ficha, peso: { tipo, id: ficha.id, nome: ficha.name.trim() } }]
   })
 }

@@ -24,7 +24,7 @@ export interface ContextoDoVolanteNaConexao {
   readonly send: (message: PlayerMessage) => boolean
 }
 
-export type PedidosDoVolante = Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante'>
+export type PedidosDoVolante = Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante' | 'mudarAltura'>
 
 /** Outro lugar, outro motorista: o "não" de antes já não diz nada (o "Agora não" ao lado de "Você no leme"). O pedido que caiu não conta: ele chega junto do "não". */
 const mudouDeMao = (a: VolanteDela | null, b: VolanteDela | null): boolean => a?.lugar !== b?.lugar || a?.leme !== b?.leme || a?.nome !== b?.nome
@@ -51,6 +51,7 @@ export function criarVolanteNaConexao(ctx: ContextoDoVolanteNaConexao): { despac
       passarVolante: (para) => mandar(para === undefined ? { type: 'volante.passar' } : { type: 'volante.passar', para }),
       responderVolante: (pedidoId, aceita) => mandar({ type: 'volante.responder', pedidoId, aceita }),
       largarVolante: () => mandar({ type: 'volante.largar' }),
+      mudarAltura: (nivel) => mandar({ type: 'volante.altura', nivel }),
     },
   }
 }

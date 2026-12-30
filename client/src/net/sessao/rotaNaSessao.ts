@@ -411,6 +411,7 @@ export function criarRotaNaSessao(ctx: ContextoDaRota) {
       case 'volante.passar':
       case 'volante.responder':
       case 'volante.largar':
+      case 'volante.altura':
         return handleVolante(clientId, msg, world)
       case 'puzzle.entrar':
       case 'puzzle.acao':

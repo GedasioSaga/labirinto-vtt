@@ -105,6 +105,9 @@ function paredesDoVeiculo(map: MapData, veiculo: Veiculo, soOChao: boolean, esco
   return (soOChao ? paredesDoChaoParaAFicha(andar.walls, andar, veiculo) : paredesParaAndarDaFicha(andar.walls, andar, veiculo, escondidos)).filter(wallBlocksToken)
 }
 
+/** Ele cabe parado onde está, com as paredes do chão: a pergunta de quem vai pousar (`pouso.ts`). */
+export const cabeNoChao = (map: MapData, veiculo: Veiculo, soOChao: boolean, escondidos: EscondidosDoPasso = {}): boolean => corpoCabe(veiculo, map, paredesDoVeiculo(map, veiculo, soOChao, escondidos))
+
 /** Os giros a tentar, do que ele quer ao que ele já tem: sem espaço para virar, ele vai de ré ou de lado, como numa manobra. */
 function girosPossiveis(veiculo: Veiculo, para: RegionPoint, grid: number): number[] {
   const quer = rotacaoDesejada(veiculo, para, grid)

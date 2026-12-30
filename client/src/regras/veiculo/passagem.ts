@@ -3,6 +3,7 @@ import type { AlcancePeloObjeto } from '../../lib/obstaculosDeObjeto'
 import { veiculoDaPorta } from '../../lib/veiculo/mapaDeDentro'
 import { isNearVehicle, passengerIdsOf, vehicleDrivenBy } from '../../lib/vehicle'
 import { alcancaPino } from '../alcance'
+import { estaNoAr } from './noAr'
 
 /**
  * A PORTA DO PRÓPRIO VEÍCULO (V1, 26/12/2026): passar por ela é ir para dentro, e não viajar com ele. É a exceção das duas
@@ -16,7 +17,8 @@ export function marcaDaPorta(map: MapData, pin: Pin, ownIds: ReadonlySet<string>
   const veiculo = veiculoDaPorta(map, pin)
   if (veiculo === null) return undefined
   const minhas = passengerIdsOf(map, veiculo.id).filter((id) => ownIds.has(id))
-  const perto = map.tokens.filter((t) => ownIds.has(t.id) && t.id !== veiculo.id && !minhas.includes(t.id) && isNearVehicle(map, veiculo, t)).map((t) => t.id)
+  // Com ele no ar, quem está no chão não alcança a porta: só quem já vai a bordo passa por ela.
+  const perto = estaNoAr(veiculo) ? [] : map.tokens.filter((t) => ownIds.has(t.id) && t.id !== veiculo.id && !minhas.includes(t.id) && isNearVehicle(map, veiculo, t)).map((t) => t.id)
   return { minhas, ...(perto.length > 0 ? { perto } : {}), ...(ownIds.has(veiculo.id) ? { meu: veiculo.id } : {}) }
 }
 

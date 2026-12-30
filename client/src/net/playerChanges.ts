@@ -19,6 +19,8 @@ import { comFichaNoPiso, mapaDoPiso, pisoDe } from '../lib/pisos'
 import { comEmpurraoRemoto, comMovimentoRemoto } from '../lib/movimentoRemoto'
 import { aBordoNoVolante, boardVehicle, comMotorista, leaveVehicle, passengerIdsOf, vehicleCarrying } from '../lib/vehicle'
 import { hopVehicleSeated } from '../lib/vehicleHop'
+import { comACondicaoDaQueda } from '../lib/veiculo/descerDoVeiculo'
+import { comNivel } from '../regras/veiculo/noAr'
 import type { SeatHold } from '../lib/gatherParty'
 import type { Personagem } from '../lib/personagem'
 import type { AppliedLock, AppliedMark, AppliedMove, AppliedPersonagem, AppliedPiso, AppliedTokenEdit, AppliedVehicle } from './hostSession'
@@ -119,7 +121,9 @@ function applyVehicleChange(change: AppliedVehicle): MapTransform {
       return result.ok ? result.map : map
     }
     if (change.op === 'leme') return change.tokenId === null ? comMotorista(map, change.vehicleId, null) : aBordoNoVolante(map, change.vehicleId, change.tokenId, change.veioDe)
-    const off = largarNaZona(leaveVehicle(map, change.tokenId), vehicleCarrying(map, change.tokenId))
+    if (change.op === 'altura') return comNivel(map, change.vehicleId, change.nivel)
+    const saiu = largarNaZona(leaveVehicle(map, change.tokenId), vehicleCarrying(map, change.tokenId))
+    const off = change.cair === undefined ? saiu : comACondicaoDaQueda(saiu, change.tokenId)
     const token = off.tokens.find((t) => t.id === change.tokenId)
     if (token === undefined || (token.x === change.x && token.y === change.y)) return off
     return mapFactory.setTokenPosition(off, change.tokenId, change.x, change.y)

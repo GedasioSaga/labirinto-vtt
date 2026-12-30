@@ -12,7 +12,11 @@ import { congeladaPresaA } from '../../lib/congelar'
 import { escadaDaFicha, mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { type Token, type MapData, type TokenContract } from '../../types/map'
 import { isWorldMap } from '../../lib/caravan'
-import { boardVehicle, vehicleCarrying } from '../../lib/vehicle'
+import { alcancaOEmbarque, boardVehicle, vehicleCarrying } from '../../lib/vehicle'
+import { alturaDaFicha } from '../../regras/movimento/altura'
+import { porOndeDesce } from '../../regras/veiculo/embarque'
+import { estaNoAr } from '../../regras/veiculo/noAr'
+import { ondeAssenta } from '../../regras/veiculo/pouso'
 import { disembarkSpot } from '../../lib/gatherParty'
 import { type Personagem } from '../../lib/personagem'
 import { retratoNoToken } from '../../lib/mudarFicha'
@@ -166,7 +170,11 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     if ('refuse' in checked) return checked.refuse
     const { playerId, scene, token } = checked
     const view = viewNow(playerId, scene, world)
-    if (view.tokens.find((t) => t.id === msg.vehicleId)?.embarcavel !== true || !view.tokens.some((t) => t.id === token.id)) return { outbound: [] }
+    const naTela = view.tokens.find((t) => t.id === msg.vehicleId)
+    const ela = view.tokens.find((t) => t.id === token.id)
+    if (naTela?.embarcavel !== true || ela === undefined) return { outbound: [] }
+    // NO AR (29/12/2026): a escada e a torre por onde ela sobe são as da tela dela.
+    if (estaNoAr(naTela) && !alcancaOEmbarque(view, naTela, ela)) return reply(clientId, { type: 'vehicle.rejected', reason: 'longe' })
     // CONGELAR FICHA: a ficha congelada a bordo seguraria o veículo; quem LEVA uma congelada também não sobe.
     if (congeladaPresaA(scene.map, [token.id]) !== null) return reply(clientId, { type: 'vehicle.rejected', reason: 'congelado' })
     const result = boardVehicle(scene.map, msg.vehicleId, token.id)
@@ -196,7 +204,9 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     const { playerId, scene, token } = checked
     const vehicle = vehicleCarrying(scene.map, token.id)
     if (vehicle === null) return { outbound: [] }
-    const seen = new Set(viewNow(playerId, scene, world).tokens.map((t) => t.id))
+    const view = viewNow(playerId, scene, world)
+    const seen = new Set(view.tokens.map((t) => t.id))
+    if (estaNoAr(vehicle)) return descerDoAr(clientId, msg, { scene, token, vehicle, view, seen }, world)
     // O próprio veículo sempre conta: ela não desce em cima dele.
     const unseen = new Set(scene.map.tokens.filter((t) => !seen.has(t.id) && t.id !== vehicle.id).map((t) => t.id))
     // Nem da parede que a tela dela não mostra: a casa escolhida contaria onde ela está. Do outro lado da de uma sala secreta
@@ -206,6 +216,25 @@ export function criarFichaNaSessao(ctx: ContextoDaFicha) {
     const spot = disembarkSpot(andar, vehicle, token, unseen, escondidosDosJogadores(andar), (casa) => !cortada(token, casa))
     if (spot === null) return reply(clientId, { type: 'vehicle.rejected', reason: 'sem_saida' })
     return { outbound: [], applyVehicle: { op: 'leave', tokenId: token.id, x: spot.x, y: spot.y, ...backgroundSceneId(scene, world) } }
+  }
+
+  /**
+   * DESCER COM ELE NO AR (29/12/2026): pela escada de corda ou pela torre, para a casa livre mais perto. Sem nenhuma das duas, só pulando, e só
+   * quem respondeu que sim (`cair`): sem a resposta volta `no_ar`, e a página pergunta. Ela não assenta em cima de telhado nem numa sala que ainda
+   * não achou: vai para a casa seguinte, como no chão. O dano da queda é do mestre, que lê quem caiu e de que altura.
+   */
+  function descerDoAr(clientId: string, msg: VehicleLeaveMessage, { scene, token, vehicle, view, seen }: { scene: HostScene; token: Token; vehicle: Token; view: MapData; seen: ReadonlySet<string> }, world: HostWorld): HostResult {
+    const por = porOndeDesce(scene.map, vehicle)
+    if (por === null && msg.cair !== true) return reply(clientId, { type: 'vehicle.rejected', reason: 'no_ar' })
+    const achadas = new Set(view.regions.map((r) => r.id))
+    const spot = ondeAssenta(scene.map, vehicle, token, por, {
+      ocupantes: scene.map.tokens.filter((t) => seen.has(t.id)),
+      escondidos: escondidosDosJogadores(scene.map),
+      salaFechada: (id) => !achadas.has(id),
+    })
+    if (spot === null) return reply(clientId, { type: 'vehicle.rejected', reason: 'sem_saida' })
+    const queda = por === null ? { cair: { casas: alturaDaFicha(vehicle), nome: token.name.trim() } } : {}
+    return { outbound: [], applyVehicle: { op: 'leave', tokenId: token.id, x: spot.x, y: spot.y, ...queda, ...backgroundSceneId(scene, world) } }
   }
 
   /**

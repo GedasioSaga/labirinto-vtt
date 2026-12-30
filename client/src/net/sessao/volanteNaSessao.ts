@@ -1,6 +1,6 @@
-import { congeladaPresaA } from '../../lib/congelar'
+import { congeladaPresaA, estaCongelada } from '../../lib/congelar'
 import { travaDaFichaDoJogador } from '../../lib/moveValidation'
-import { fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
+import { escondidosDosJogadores, fichasNaCamadaDoJogador } from '../../lib/nevoa/escondidoDosJogadores'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { pisoDe } from '../../lib/pisos'
 import { alcancaAColheita } from '../../regras/colheita/alcance'
@@ -9,6 +9,9 @@ import { comandosDoVeiculo, deOndePegou, lugarDeVolta } from '../../lib/veiculo/
 import { cenasDeDentro, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
+import { temCorpo } from '../../regras/veiculo/corpo'
+import { nivelDe, podeVoar, type NivelDoVoo } from '../../regras/veiculo/noAr'
+import { porQueNaoPousa } from '../../regras/veiculo/pouso'
 import type { MapData, Prop, Token } from '../../types/map'
 import type { HostMessage } from '../protocol'
 import type { ColegaNoVeiculo, MotivoDoVolante, PedidoDoVolante, VolanteDela, VolantePlayerMessage } from '../protocoloDoVolante'
@@ -245,6 +248,28 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
 
   const faltaS = (pedido: Pedido): number => Math.max(0, Math.ceil((pedido.em + PEDIDO_DO_VOLANTE_MS - ctx.now()) / 1000))
 
+  /** Ela pode subir, descer e pousar o que voa: o mestre deixou, e nada segura o veículo. */
+  const podeMudarAltura = ({ veiculo, fora }: NoVeiculo): boolean =>
+    podeVoar(veiculo) && veiculo.veiculo?.voo?.soOMestre !== true && veiculo.locked !== true && !estaCongelada(veiculo) && congeladaPresaA(fora.map, [veiculo.id]) === null
+
+  /**
+   * QUEM DIRIGE MUDA A ALTURA (29/12/2026). Subir e baixar valem sempre; pousar, só onde ele cabe. O "não" é um só, qualquer que seja o motivo: dizer
+   * qual contaria o que há embaixo. As fichas que contam são as da última tela dela.
+   */
+  function mudarAltura(dela: NoVeiculo, nivel: NivelDoVoo, nao: (motivo: MotivoDoVolante) => HostResult, world: HostWorld): HostResult {
+    const { veiculo, fora, playerId } = dela
+    if (!podeMudarAltura(dela) || !temCorpo(veiculo)) return nao('indisponivel')
+    if (nivelDe(veiculo) === nivel) return { outbound: [] }
+    if (nivel === 'pousado') {
+      const tela = ctx.telaDoJogador.get(playerId)
+      const aVista = new Set(tela?.id === fora.map.id ? tela.tokens.map((t) => t.id) : [])
+      const achadas = new Set(tela?.id === fora.map.id ? tela.regions.map((r) => r.id) : [])
+      const recusa = porQueNaoPousa(fora.map, veiculo, { ocupantes: fora.map.tokens.filter((t) => aVista.has(t.id)), escondidos: escondidosDosJogadores(fora.map), salaFechada: (id) => !achadas.has(id) })
+      if (recusa !== null) return nao('semPouso')
+    }
+    return { outbound: [], volante: [{ tipo: 'altura', change: { op: 'altura', vehicleId: veiculo.id, nivel, ...ctx.backgroundSceneId(fora, world) } }] }
+  }
+
   /** O que a tela dela mostra, e a chave que diz se mudou. */
   function volanteDela(dela: NoVeiculo, world: HostWorld): { volante: VolanteDela; chave: string } {
     const { playerId, veiculo, fora, lugar } = dela
@@ -267,6 +292,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       ...(meu && temDentro(dela, world) ? { oferecer: true } : {}),
       ...(meu && veiculo.veiculo?.motoristaVeioDe !== undefined && temDentro(dela, world) ? { volta: true } : {}),
       ...(foraDaOrdem(dela, world) ? { foraDaOrdem: true } : {}),
+      ...(podeVoar(veiculo) ? { altura: { agora: nivelDe(veiculo), ...(meu && podeMudarAltura(dela) ? { pode: true } : {}) } } : {}),
     }
     return {
       volante: { ...base, ...(pedi === undefined ? {} : { pedi: { faltaS: faltaS(pedi) } }), ...(recebi === undefined ? {} : { recebi }) },
@@ -453,6 +479,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     const leme = quemDirige(dela.veiculo, dela.fora, world)
     const meu = leme.tipo === 'jogador' && leme.playerId === playerId
     if (msg.type === 'volante.largar') return meu ? largar(dela.veiculo, dela.fora, world) : { outbound: [] }
+    if (msg.type === 'volante.altura') return meu ? mudarAltura(dela, msg.nivel, nao, world) : nao('indisponivel')
     if (msg.type === 'volante.passar') {
       if (!meu) return nao('indisponivel')
       if (msg.para === undefined) return temDentro(dela, world) ? pedir(clientId, dela, { tipo: 'oferecer', recusaram: new Set() }, dela.token.id, world) : nao('indisponivel')

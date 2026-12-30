@@ -19,6 +19,7 @@ import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
 import { medidasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import type { NaTelaDeQuemDirige, Pose } from '../../regras/veiculo/estrada'
 import { terraNoCaminho } from '../../regras/veiculo/naAgua'
+import { estaNoAr, mapaDoPassoDoVeiculo } from '../../regras/veiculo/noAr'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 import { ateOndeATrilhaVai, caminhoDoDisco, ondeOVeiculoNaoFica } from '../../regras/veiculo/trilha'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
@@ -286,7 +287,9 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     const memoriaDoPiso = existingMemory(playerId, scene.map, piso)
     const salasAbertas = memoriaDoPiso?.secretRooms
     // REVELAR PARA ELA: a zona que o mestre abriu só a ela não esconde nada na tela dela, e o que há lá segura o passo dela.
-    const mapaDela = semAsZonasAbertasA(scene.map, playerId, secretReveals)
+    // NO AR (29/12/2026): o passo do que voa se mede no céu, onde só a borda segura (`regras/veiculo/noAr.ts`).
+    const mapaDela = mapaDoPassoDoVeiculo(semAsZonasAbertasA(scene.map, playerId, secretReveals), carrier)
+    const voando = carrier !== null && estaNoAr(carrier)
     const quemAnda = scene.map.tokens.find((t) => t.id === msg.tokenId)
     // CAVERNA: o túnel tapado em que uma ficha dela pisa está aberto na tela dela, e a rocha dele segura todas.
     const dela = scene.map.tokens.filter((t) => ownership[playerId]?.includes(t.id))
@@ -327,7 +330,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     /** O passo pedido, no `mapa`: o dela ou, se uma parede o segurou, ele sem as da sala secreta fechada (`semASecreta`). */
     const tentar = (mapa: MapData): PassoTentado => {
       // Só no passo de verdade: nas tentativas que procuram qual parede o segurou, a resposta da tela dela a esconderia.
-      const saida = { chaoDaTela: mapa === mapaDela ? chaoDaTela : undefined }
+      const saida = { chaoDaTela: mapa === mapaDela && !voando ? chaoDaTela : undefined }
       // O ARRASTO DE QUEM DIRIGE (26/12/2026): quem anda é o veículo, pose por pose. A ficha dela só responde pela posse e pela
       // trava, no lugar em que está. Sem trilha que sirva (página antiga, o mapa mudou no meio do gesto), o passo reto de sempre.
       const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapa, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarConhecido, salasAbertas, dela })
