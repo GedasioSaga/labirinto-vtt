@@ -50,7 +50,6 @@ const GESTOS_JANELA_MS = 3_000
 const SINETA_MS = 8_000
 const PEDIDOS_LEMBRADOS = 12
 const VENDAS_LEMBRADAS = 12
-/** A coisa que a vitrine tem na bandeja de alguém não se vende pelo cartão antigo. */
 const TETOS = { estoque: LOJA_ESTOQUE_MAX, itens: LOJA_ITENS_MAX }
 
 export interface ContextoDaLoja {

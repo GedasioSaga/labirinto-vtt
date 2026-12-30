@@ -221,3 +221,4 @@ O estado vivo do app do mestre, em stores zustand.
 - A CARA DA CIDADE (P46, 30/12/2026): `cidade/aparencia.ts` muda o estilo e os moinhos no cartão e, na hora, na cidade do mapa. O cartão mostra
 - `cidade/fazerACidade.ts` também faz os gestos da ilha: a seleção `{tipo: ilha, x, y}` guarda um ponto de terra, e depois do gesto ela é escolhida de novo pelo ponto que a conta devolveu.
   a cara da cidade que está no mapa (`acertarACara`) e, na troca de cena, no desfazer e no fim da obra, também o tipo e as escolhas do mar dela (`acertarOCartao`), e quantos moinhos estão de pé.
+- A LOJA NA VITRINE (30/12/2026): `mapa/fatiaDaLoja.ts` (`mudarALoja`, `mudarRegraDaLoja`) é por onde a tela do mestre muda a loja, um passo de Ctrl+Z por gesto; `telaDaLojaStore.ts` diz qual está aberta; `lojaAoVivoStore.ts` é o que cada pessoa olha e oferece, vindo da sessão; `modelosDeLojaStore.ts` são as lojas guardadas.
