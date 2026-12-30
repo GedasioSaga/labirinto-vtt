@@ -3,6 +3,7 @@ import type { PropertiesPanel } from '../components/PropertiesPanel'
 import { chaveDaCorDaPorta, portaComCor } from '../lib/corDaPorta'
 import { setDoorKey } from '../lib/doorKey'
 import { estiloDoMapa } from '../lib/estiloDoMapa'
+import { temParedeLigada } from '../lib/fabricaDoMapa/paredes'
 import { portaTemParedeEmVolta } from '../lib/mapFactory'
 import { portaComAnimacao } from '../portas/animacoesDePorta'
 import type { MapStoreState } from '../stores/mapa/estado'
@@ -179,7 +180,14 @@ export function propsDaParedeNoPainel(ctx: ContextoDaParedeNoPainel): PropsDaPar
               onDeixaVerChange: (on: boolean) => acoes.setWallPassagem(selectedWall.id, { blocksLight: !on }),
             }
           : undefined,
-      cor: selectedWall ? { color: selectedWall.color ?? null, onColorChange: (color: string | null) => acoes.setWallColor(selectedWall.id, color) } : undefined,
+      // Na parede de textura com faixa pintada, a cor é a da faixa, e o botão a leva ao muro inteiro (só quando há parede ligada).
+      cor: selectedWall
+        ? {
+            color: selectedWall.color ?? null,
+            onColorChange: (color: string | null) => acoes.setWallColor(selectedWall.id, color),
+            onUsarNasLigadas: temParedeLigada(map.walls, selectedWall) ? () => acoes.setWallColor(selectedWall.id, selectedWall.color ?? null, true) : undefined,
+          }
+        : undefined,
       // Pedra ou Linha só na parede selecionada e só no Desenhado: no Atual e no
       // Simples a parede já é linha, e o controle não faria nada. A porta selecionada
       // leva pela ficha "Parede em volta" (a escolha vale para a parede partida por ela).

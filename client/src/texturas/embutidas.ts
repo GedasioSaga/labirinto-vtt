@@ -8,7 +8,7 @@ import { texturaBolinhasPretas } from './chaos/bolinhas'
 import { texturaChapaDePouso } from './chaos/chapaDePouso'
 import { texturaConcreto } from './chaos/concreto'
 import {
-  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DA_CASA_DE_MAQUINAS, CHAOS_DO_CEU, CHAOS_DO_SUBSOLO, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
+  AREIAS_DA_ARTE_NOVA, ASSOALHOS_DA_ARTE_NOVA, CAVERNAS_DA_ARTE_NOVA, CHAOS_DA_BASE, CHAOS_DA_CASA_DE_MAQUINAS, CHAOS_DO_CEU, CHAOS_DO_SUBSOLO, CLAROS_DA_ARTE_NOVA, FOLHICOS_DA_ARTE_NOVA,
   GRAMAS_DA_ARTE_NOVA, LAJES_DA_ARTE_NOVA, NEVES_DA_ARTE_NOVA, TERRAS_DA_ARTE_NOVA, VULCANICAS_DA_ARTE_NOVA,
 } from './chaos/daArteNova'
 import { texturaEscamasCinza } from './chaos/escamas'
@@ -1233,7 +1233,7 @@ function conves(u: number, v: number): number {
   return empacotar(luz(c, (valor(u * 640, v * 640, 640, 304) - 0.5) * 0.03))
 }
 
-// Lajotas de pedra: o piso de uma base militar (a da Marinha, de One Piece):
+// Lajotas de pedra: o piso de uma base militar à beira do mar:
 // lajotas retangulares grandes (1 × ½ casa) em fiada, a fila de baixo meia
 // lajota adiante; cada lajota no seu tom, juntas finas e macias, o chanfro de
 // cima à esquerda pegando a luz. Duas formas, o mesmo desenho em dois tons:
@@ -1595,6 +1595,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   { id: 'mosaico-de-engrenagem', nome: 'Mosaico de engrenagem', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, cor: texturaMosaicoDeEngrenagem },
   ...CHAOS_DA_CASA_DE_MAQUINAS,
   ...CHAOS_DO_CEU,
+  ...CHAOS_DA_BASE,
   // L11: o cartão "Rua e calçada" (L06) ganha a faixa de pedestres, deitada e em pé (a rua nos dois sentidos: o chão
   // não gira), e a calçada portuguesa em ondas.
   { id: 'faixa-de-pedestres', nome: 'Rua e calçada', escala: 64, casas: CASAS_DOS_CHAOS, lado: LADO_MAIOR, forma: { grupo: 'rua-e-calcada', nome: 'Faixa de pedestres' }, cor: texturaFaixaDePedestres },

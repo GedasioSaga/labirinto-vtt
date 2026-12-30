@@ -492,8 +492,10 @@ describe('TOOL_VARIANTS', () => {
       ['Escritório e delegacia', 18],
       // Grupo novo de 29/12/2026: a sala de rádio e os aparelhos de transmissão.
       ['Rádio e transmissão', 24],
+      // Grupo novo de 30/12/2026: a base de transmissão por fora. A radiografia é do hospital.
+      ['Base de transmissão', 15],
       // O hospital (28/12/2026) soma 9.
-      ['Hospital e necrotério', 16],
+      ['Hospital e necrotério', 17],
       // O laboratório e a obra (28/12/2026) somam 8 cada um.
       ['Perícia e laboratório', 21],
       // Grupo novo de 28/12/2026: aqui, só as peças dele (as de outros grupos aparecem lá por `TAMBEM_NO_GRUPO`).
@@ -594,6 +596,7 @@ describe('TOOL_VARIANTS', () => {
       ],
       // A sala de rádio é toda da arte nova (29/12/2026).
       'Rádio e transmissão': [],
+      'Base de transmissão': [],
       'Hospital e necrotério': [
       'mesaDeAutopsia', 'macaComLencol', 'camaraFrigorifica', 'bandejaDeInstrumentos', 'esterilizador', 'panelasEBacias', 'leitoHospitalar',
       ],

@@ -1,4 +1,5 @@
 import { pessoaDoCenso } from '../../regras/populacao/censo'
+import { oficioNaTela } from '../../regras/populacao/oficioNoGenero'
 import { TABELA_DOS_PADROES } from '../../regras/populacao/zonas'
 import { quantosComNome } from '../../stores/aventura/seletores'
 import type { OndeEsta } from '../../regras/populacao/ondeEsta'
@@ -39,7 +40,7 @@ function PessoaComNome({ cidade, zona, consultado, onde }: { cidade: Cidade; zon
       <span className="pop-pessoa__txt">
         <b>{pessoa.nome}</b>
         <small>
-          {consultado.oficio} · {zona.nome}
+          {oficioNaTela(pessoa)} · {zona.nome}
         </small>
         {lembra !== '' && <small className="pop-pessoa__lembra">{lembra}</small>}
       </span>

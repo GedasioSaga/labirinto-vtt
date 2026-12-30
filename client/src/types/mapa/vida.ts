@@ -81,6 +81,11 @@ export interface AreaDeGente {
   zona?: string
   /** Cidade viva, B5: as casas pintadas da RUA, onde a gente passeia sem Sala. Ausente = a área é de uma Sala. */
   mancha?: ManchaDeGente
+  /**
+   * SÓ NUM PEDAÇO DA SALA (30/12/2026): as casas pintadas dentro da Sala `sala`, onde a gente nasce, para e senta; o caminho até lá pode
+   * cruzar a Sala. A mancha acima é outra coisa: a rua, que não tem Sala. Ausente = a Sala toda. Nunca vai ao jogador. Grava o formato 53.
+   */
+  pedaco?: ManchaDeGente
   /** Só na rua pintada: o nome que o mestre deu a ela, até `LETRAS_DO_NOME_DA_RUA`. Ausente = "Rua", com o andar. Nunca vai ao jogador. */
   nome?: string
   /** Vai e vem na rua: a chance de quem escolhe um destino só estar de passagem. Só na cópia do passo (`mapaComAsZonas`), nunca no arquivo. */

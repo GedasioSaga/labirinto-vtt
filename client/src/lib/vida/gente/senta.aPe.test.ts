@@ -58,7 +58,7 @@ describe('lib/vida/gente/senta: o assento perto a pé', () => {
     const escolhidos = new Set<string>()
     for (let k = 1; k <= SORTEIOS; k += 1) {
       const f: Figurante = { id: 1, area: area.id, x: onde.x, y: onde.y, ang: 0, angAlvo: null, vel: 1, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 0, desisteEm: 0 }
-      const a = { daSala: (s: string) => assentosDaCena(map, s), ocupacao: new Map(), porArea: new Map<string, number>() }
+      const a = { daSala: (s: string) => assentosDaCena(map, s), musicos: () => [], ocupacao: new Map(), porArea: new Map<string, number>() }
       if (escolherSentar(f, area, salaId, 8, a, mulberry32(k), 0, trecho, alcance.aPe(f)) && f.sentadoEm !== undefined) escolhidos.add(f.sentadoEm.chave)
     }
     expect(escolhidos.size).toBeGreaterThan(0)

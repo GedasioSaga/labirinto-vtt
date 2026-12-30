@@ -29,7 +29,8 @@ export function ZonaControls() {
   const zonaId = useFerramentaDaZona((s) => s.zonaId)
   const modo = useFerramentaDaZona((s) => s.modo)
   const tamanho = useFerramentaDaZona((s) => s.tamanho)
-  const { escolherModo, escolherTamanho, escolherZona } = useFerramentaDaZona.getState()
+  const naSala = useFerramentaDaZona((s) => s.naSala)
+  const { escolherModo, escolherNaSala, escolherTamanho, escolherZona } = useFerramentaDaZona.getState()
   const gente = useMapStore((s) => s.map.gente)
   const bancas = useMapStore((s) => (zonaId === null ? null : bancasNasRuas(s.map, zonaId)))
   const naCena = useMemo(() => naCenaCom(gente, zonaId), [gente, zonaId])
@@ -80,10 +81,18 @@ export function ZonaControls() {
           ))}
       </select>
       <p id={dicaId} className="lb-field__hint">
-        {modo === 'pintar' ? Z.DICA_DO_PINCEL : Z.DICA_DE_APAGAR}
+        {(modo === 'pintar' ? Z.DICA_DO_PINCEL : Z.DICA_DE_APAGAR)[naSala]}
       </p>
+      <span className="lb-label">{Z.NA_SALA}</span>
+      <div className="lb-seg" role="radiogroup" aria-label={Z.NA_SALA}>
+        {(['toda', 'pedaco'] as const).map((qual) => (
+          <button key={qual} type="button" role="radio" aria-checked={naSala === qual} className="lb-seg__option" onClick={() => escolherNaSala(qual)}>
+            {Z.NOME_DO_NA_SALA[qual]}
+          </button>
+        ))}
+      </div>
       <label className="lb-label" htmlFor={tamanhoId}>
-        {Z.tamanhoDoPincel(tamanho)}
+        {Z.tamanhoDoPincel(tamanho, naSala)}
       </label>
       <input id={tamanhoId} className="lb-range" type="range" min={PINCEL_DA_ZONA.minimo} max={PINCEL_DA_ZONA.maximo} step={1} value={tamanho} onChange={(e) => escolherTamanho(Number(e.target.value))} />
       {existe && <p className="lb-field__hint">{Z.salasNaZona(naCena.salas)}</p>}

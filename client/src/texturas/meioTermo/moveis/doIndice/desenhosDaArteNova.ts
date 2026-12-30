@@ -398,6 +398,7 @@ import { montarPonteDeRochas } from '../ponteDeRochas'
 import { versoesDaPonteDeRochas } from '../versoes/ponteDeRochasVersoes'
 import { montarMochilaDeCouro } from '../mochilaDeCouro'
 import { versoesDaMochilaDeCouro } from '../versoes/mochilaDeCouroVersoes'
+import { MONTADORES_DA_BASE_POR_FORA, VERSOES_DA_BASE_POR_FORA } from '../basePorFora/indice'
 import { MONTADORES_DAS_BASES_NO_CEU, VERSOES_DAS_BASES_NO_CEU } from '../basesNoCeu/indice'
 import { MONTADORES_DO_CEU, VERSOES_DO_CEU } from '../dirigiveis/indice'
 import { MONTADORES_DO_VAPOR, VERSOES_DO_VAPOR } from '../vapor/indice'
@@ -602,6 +603,7 @@ export const MONTADORES_DA_ARTE_NOVA = {
   ...MONTADORES_DO_VAPOR,
   ...MONTADORES_DO_CEU,
   ...MONTADORES_DAS_BASES_NO_CEU,
+  ...MONTADORES_DA_BASE_POR_FORA,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -804,4 +806,5 @@ export const VERSOES_DA_ARTE_NOVA = {
   ...VERSOES_DO_VAPOR,
   ...VERSOES_DO_CEU,
   ...VERSOES_DAS_BASES_NO_CEU,
+  ...VERSOES_DA_BASE_POR_FORA,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

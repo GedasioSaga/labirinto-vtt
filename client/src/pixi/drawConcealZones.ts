@@ -1,9 +1,9 @@
 import { Container, Graphics, Text } from 'pixi.js'
 import type { ConcealZone } from '../types/map'
-import { concealZoneLabel } from '../lib/concealZones'
+import { ancoraDoNomeDaZona, concealZoneLabel } from '../lib/concealZones'
 import { concealedPieces, unveiledCellsOf } from '../lib/concealBrush'
 import { computeHatchSegments } from './drawRegions'
-import { roomLabelAnchor, roomLabelFontSize } from './drawRoomNames'
+import { roomLabelFontSize } from './drawRoomNames'
 import { SELECTION_COLOR } from './constants'
 
 export interface ConcealZonesRenderer {
@@ -26,7 +26,7 @@ const LABEL_STROKE = 0x000000
 
 /**
  * Overlay das zonas ocultas no editor (A5): preto translúcido hachurado com o
- * nome no centro. Nada disto vai para o jogador; ele recebe só os polígonos
+ * nome no alto, fora do lugar do nome da Sala. Nada disto vai para o jogador; ele recebe só os polígonos
  * ativos em `snapshot.concealed` e pinta preto opaco.
  * Um Graphics para todas as zonas e Text por id que NUNCA é destruído (mesmo
  * motivo de `drawRoomNames.ts`: Pixi 8.20 quebra em TexturePool.returnTexture).
@@ -82,7 +82,7 @@ export function createConcealZonesRenderer(): ConcealZonesRenderer {
         styledFontSize.set(zone.id, fontSize)
         label.style = { fontSize, fill: LABEL_FILL, stroke: { color: LABEL_STROKE, width: Math.max(2, fontSize / 6) }, align: 'center' }
       }
-      const anchor = roomLabelAnchor(zone.points)
+      const anchor = ancoraDoNomeDaZona(zone.points, fontSize)
       label.text = concealZoneLabel(zone)
       label.position.set(anchor.x, anchor.y)
       label.alpha = zone.revealed ? REVEALED_ALPHA : 1
