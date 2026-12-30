@@ -28,7 +28,8 @@ type NumeroDoVulcao = 'cratera' | 'fundo' | 'rios' | 'larguraDoRio' | 'cinza'
 export const LIMITES_DO_VULCAO: Readonly<Record<NumeroDoVulcao, readonly [number, number]>> = { cratera: [0.3, 0.9], fundo: [1, 6], rios: [0, 5], larguraDoRio: [1, 6], cinza: [0, 2.5] }
 export const VULCAO_PADRAO: Readonly<Pick<VulcaoDaMontanha, NumeroDoVulcao>> = { cratera: 0.66, fundo: 2, rios: 3, larguraDoRio: 2.5, cinza: 1.6 }
 type NumeroDaErupcao = 'forca' | 'duracao' | 'intervalo' | 'quantasPedras' | 'alcance' | 'tempoDaMarca' | 'quantoDano'
-export const LIMITES_DA_ERUPCAO: Readonly<Record<NumeroDaErupcao, readonly [number, number]>> = { forca: [1, 100], duracao: [4, 60], intervalo: [10, 600], quantasPedras: [1, 100], alcance: [8, 80], tempoDaMarca: [2, 60], quantoDano: [1, 99] } satisfies Partial<Record<keyof EscolhasDaErupcao, readonly [number, number]>>
+/** `quantoDano` vai até onde vai o dano da chuva de fogo (`DANO_DO_CEU`, `lib/ambiente.ts`). */
+export const LIMITES_DA_ERUPCAO: Readonly<Record<NumeroDaErupcao, readonly [number, number]>> = { forca: [1, 100], duracao: [4, 60], intervalo: [10, 600], quantasPedras: [1, 100], alcance: [8, 80], tempoDaMarca: [2, 60], quantoDano: [1, 20] } satisfies Partial<Record<keyof EscolhasDaErupcao, readonly [number, number]>>
 
 /** Quadrados de chão que cada passagem gasta por 1 de altura. */
 export const COMPRIDO = { rampa: 2, escada: 1 } as const

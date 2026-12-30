@@ -39,6 +39,7 @@ import type { BlocoDoQuintal, CasaVista, CidadeDoMapa } from './mapa/cidade'
 import type { EstiloVisto } from './mapa/estiloDaCidade'
 import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from './mapa/caverna'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas } from './mapa/relevo'
+import type { ErupcaoNaTela } from './mapa/vulcao'
 import type { Estacao, EstacoesVistas } from './mapa/estacoes'
 import type { CoberturasDoMapa } from './mapa/coberturas'
 import type { FundoDoJogador } from './mapa/fundo'
@@ -669,6 +670,8 @@ export interface MapData {
   alturasVistas?: readonly BlocoDoRelevo[]
   /** SÓ NO RECORTE DO JOGADOR: a aparência do relevo e os pedaços de escada e ponte que ele já viu. Nunca no arquivo. */
   caraDasAlturas?: CaraDasAlturas
+  /** SÓ NO RECORTE DO JOGADOR: o que ele vê e sente agora de cada vulcão vivo (`lib/nevoa/erupcaoParaJogador.ts`). Nunca no arquivo nem na lembrança. */
+  erupcaoNaTela?: readonly ErupcaoNaTela[]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

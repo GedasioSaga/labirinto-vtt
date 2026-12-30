@@ -96,6 +96,7 @@ import { cavernaInteira, cavernaParaJogador } from './nevoa/cavernaParaJogador'
 import { contextoDeCamadas } from './camadas/consulta'
 import { alturasSemASecreta } from './nevoa/relevoEscondido'
 import { comAPonteQueConhece, relevoInteiro, relevoParaJogador } from './nevoa/relevoParaJogador'
+import { erupcaoParaJogador } from './nevoa/erupcaoParaJogador'
 import { somDaCachoeira } from './nevoa/somDaCachoeira'
 import { comOVoo } from '../regras/veiculo/noAr'
 import { secretRoomsOf } from './nevoa/salaSecreta'
@@ -381,6 +382,8 @@ function recorteDoGrupo(
   // Quem voa vê o maciço por cima, como quem olha do andar de cima.
   const cavernaDela = cavernaParaJogador({ map, lembranca: remembered, rings, pintado: brushed, deCima: olhoDeCima || ownTokens.some((t) => noAr.has(t.id)), aVista: isVisible, explorado: exploradoEmLote, fechadas: secretRooms, terrenoAVista: terrenoVisivel })
   const relevoDela = relevoParaJogador({ map, lembranca: remembered, rings, pintado: brushed, temTampa: olhoDeCima, aVista: isVisible, explorado: (pontos) => exploradoEmLote(pontos) || (explored !== undefined && pontos.some((p) => inSecretRoom(p) && isPointExplored(explored, p))), fichas: olhoDeCima ? [] : layerTokens.flatMap((t) => (owned.has(t.id) ? [comOVoo(map, t)] : [])), terrenoAVista: terrenoVisivel })
+  // A ERUPÇÃO (30/12/2026): do vulcão vivo, só o que ela vê e sente agora. Nada disto vira lembrança.
+  const erupcaoDela = erupcaoParaJogador({ map, inteiras: mapaSemVao.alturas, rings, pintado: brushed, aVista: isVisible, escondido: (p) => inConcealZone(p) || inSecretRoom(p) })
   const { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, forgottenWallsStillRemembered, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu } = faseDaMemoria({ authorityByToken, brokenRoofIds, camadas, cenaComBairro: mapaSemVao.cidade !== undefined, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds })
   const { regionHiddenByMaster, mapWithoutHazards, outroPisoTokenIds, hazardHiddenByMaster, mapTokenIds, deliveredTokenIds, ondas, playerStairs, playerStairIds, sentLights, tokens, fichasSemDono } = faseDasFichasELuzes({ comElaAlemDaBorda, comigoNoTunel, noMorro, authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, cobertoDeCima, companionOf, emCima, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noAr, olhoDeCima, olhosNoChao, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets })
   const { perigosDoMestre, vistaDoMestre, mapSemConfronto, construcoes, propsDoRecorte, moveisLembrados, pinosDaMesa, papeisDoRecorte, pins, recalledPinIds, pelosObjetos } = faseDosObjetosEPinos({ authorityByToken, moveisNaMemoria: lembranca?.construcoes, brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers })
@@ -485,7 +488,7 @@ function recorteDoGrupo(
   // seco dela desenharia a forma. Só com Ambiente ou neblina ligados; sempre presente,
   // para nunca vir pelo `...map`.
   // Nº 26 do levantamento: o teto do piso de cima tapa a chuva também para ele, só nas casas que conhece.
-  const cobertas = temAmbiente(map) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
+  const cobertas = (temAmbiente(map) || erupcaoDela.erupcaoNaTela !== undefined) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
   const recorte: MapData = pinturaDeCimaParaJogador<MapData>({
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
@@ -497,11 +500,12 @@ function recorteDoGrupo(
     // RELEVO: idem. As receitas do mestre ficam aqui, e a ficha na ponte leva o número que a ponte tem para ela.
     alturas: undefined,
     ...relevoDela.noRecorte,
+    ...erupcaoDela,
     ...somDaCachoeira(comCamadas.aguas, map, relevoDela.noRecorte.alturasVistas, map.tokens.filter((t) => fichasDoGrupo.includes(t.id))),
     tokens: comAPonteQueConhece(comCamadas.tokens, map, { ...relevoDela.noRecorte, ...cavernaDela.noRecorte }),
     // CHUVA DE FOGO: "Acende" e "Dano" são do mestre; vai só o que se vê cair.
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
-    ambienteSeco: temAmbiente(map) || temNeblina(map) ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,
+    ambienteSeco: temAmbiente(map) || temNeblina(map) || erupcaoDela.erupcaoNaTela !== undefined ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
   })
 

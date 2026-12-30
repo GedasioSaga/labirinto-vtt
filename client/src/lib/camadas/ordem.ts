@@ -179,6 +179,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('nomesDosLugaresContainer', [], ['salas']),
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA),
+  // A ERUPÇÃO NO CHÃO (30/12/2026): a marca e a sombra das pedras, embaixo das fichas. Fixa.
+  faixa('erupcaoNoChao', [], FIXA),
   faixa('tokensContainer', ['ficha'], ['tokens']),
   faixa('relevoPontesPorCima', [], ['terreno']),
   // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
@@ -197,6 +199,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('fogosContainer', [], FIXA),
   // QUEM ESTÁ NO AR (30/12/2026): o dirigível, o balão e quem vai neles passam por cima dos telhados e do fogo. Fixa.
   faixa('fichasNoAr', [], FIXA),
+  // A ERUPÇÃO NO AR (30/12/2026): a coluna de fumaça e as pedras passam por cima de tudo o que é do mapa, e o clarão por cima dela. Fixas.
+  faixa('erupcaoNoAr', [], FIXA),
+  faixa('claraoDaErupcao', [], FIXA),
   // BATALHA F3 (Q7): o Judge por cima das fichas, dos telhados e dos fogos, abaixo das alças e guias do editor (`pixi/judgeDoMapa.ts`).
   faixa('judgeContainer', [], FIXA),
   faixa('fantasmaDeTesteContainer', [], FIXA),
@@ -389,6 +394,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('marks', [], FIXA, SOBRE),
   faixa('pins', ['pino'], ['anotacoes'], SOBRE),
   faixa('lastSeen', ['ficha'], ['tokens'], SOBRE),
+  // A ERUPÇÃO NO CHÃO: idem, só onde ela vê agora. Fixa.
+  faixa('erupcaoNoChaoMask', [], FIXA, SOBRE),
+  faixa('erupcaoNoChao', [], FIXA, SOBRE),
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA, SOBRE),
   faixa('tokens', ['ficha'], ['tokens'], SOBRE),
@@ -401,6 +409,10 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // A FUMAÇA DO TREM (28/12/2026): por cima de quem vai nele, com a mesma visão de agora. Fixa.
   faixa('fumacaMask', [], FIXA, SOBRE),
   faixa('fumacaDosTrens', [], FIXA, SOBRE),
+  // A ERUPÇÃO NO AR: a coluna e as pedras, cortadas pela visão de agora. O clarão cobre a tela toda por igual, sem dizer de onde vem. Fixas.
+  faixa('erupcaoNoArMask', [], FIXA, SOBRE),
+  faixa('erupcaoNoAr', [], FIXA, SOBRE),
+  faixa('claraoDaErupcao', [], FIXA, SOBRE),
   // A PORTA DO VEÍCULO (26/12/2026): o pino preso ao navio fica por cima do casco, senão a jogadora não acha por onde entrar.
   faixa('portasDosVeiculos', [], FIXA, SOBRE),
   // FECHADURAS G3b (docs/design/fechaduras/PLANO.md): o selo da porta trancada acima da névoa e das fichas, para a

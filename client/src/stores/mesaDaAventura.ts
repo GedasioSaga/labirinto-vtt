@@ -2,7 +2,7 @@ import { direcaoDaRotacao } from '../lib/batalha/area'
 import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import { moveCrossesWall } from '../lib/collision'
-import { danoDoCeuNaFicha } from '../regras/chuvaDeFogo'
+import { danoQueCaiNaFicha } from '../regras/danoDoCeu'
 import { dentroDoMapa } from '../regras/bordaDoMapa'
 import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
@@ -444,6 +444,6 @@ export const mesaDaAventura: MesaDaBatalha = {
   danoDoCeu: (sceneKey, tokenId) => {
     const map = mapaDaCena(sceneKey)
     const token = map?.tokens.find((candidato) => candidato.id === tokenId)
-    return map === null || token === undefined ? 0 : danoDoCeuNaFicha(map, token)
+    return map === null || token === undefined ? 0 : danoQueCaiNaFicha(map, token)
   },
 }

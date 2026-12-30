@@ -3,7 +3,7 @@ import { outraSemente } from '../../regras/relevo/gestos'
 import { ANDARES_MAX, dizerAltura, LIMITES_DO_VULCAO, metrosDe, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
 import { degrausDaMontanha } from '../../regras/relevo/montanha'
 import { cenaDoRelevo, type RelevoNoMapa } from '../../regras/relevo/noMapa'
-import { alturaDoPedido, alturaPeloTamanho, lugarDoVulcao, mudarAtividade, mudarVulcao, porVulcao, TAMANHOS_DO_VULCAO, type MudancaDoVulcao } from '../../regras/relevo/vulcao'
+import { alturaDoPedido, alturaPeloTamanho, lugarDoVulcao, mudarAtividade, mudarErupcao, mudarVulcao, porVulcao, TAMANHOS_DO_VULCAO, type MudancaDoVulcao } from '../../regras/relevo/vulcao'
 import { useFerramentaDoRelevo, type VulcaoNovo } from '../../stores/ferramentaDoRelevo'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
@@ -12,6 +12,7 @@ import type { AtividadeDoVulcao, VulcaoDaMontanha } from '../../types/mapa/vulca
 import { CollapsibleSection } from '../CollapsibleSection'
 import { Cabeca } from '../cidade/Cabeca'
 import { Regua } from '../cidade/Regua'
+import { ErupcaoNoCartao } from './ErupcaoNoCartao'
 import { Chave, Opcoes } from './EscolhasDoRelevo'
 
 /**
@@ -19,11 +20,11 @@ import { Chave, Opcoes } from './EscolhasDoRelevo'
  * fica à vista (tamanho, rios de lava, atividade, semente); o resto, em "Mais escolhas".
  */
 
-const ATIVIDADES: readonly { readonly valor: AtividadeDoVulcao; readonly nome: string }[] = [{ valor: 'dormindo', nome: 'Dormindo' }, { valor: 'fumegando', nome: 'Fumegando' }, { valor: 'erupcao', nome: 'Em erupção' }]
+const ATIVIDADES: readonly { readonly valor: AtividadeDoVulcao; readonly nome: string }[] = [{ valor: 'dormindo', nome: 'Dormindo' }, { valor: 'fumegando', nome: 'Fumegando' }, { valor: 'erupcao', nome: 'Erupção' }]
 const O_QUE_FAZ: Readonly<Record<AtividadeDoVulcao, string>> = {
   dormindo: 'A lava esfriou: crosta escura, sem brilho, e a ficha passa por cima.',
-  fumegando: 'A lava anda devagar, clareia pouco e barra a passagem.',
-  erupcao: 'A lava corre viva, clareia a noite e barra a passagem.',
+  fumegando: 'A lava anda devagar, clareia pouco e barra a passagem. Uma fumaça fina sobe da cratera.',
+  erupcao: 'A lava corre viva, clareia a noite e barra a passagem. De tempos em tempos ele explode e solta pedras.',
 }
 const TAMANHOS: readonly { readonly valor: string; readonly nome: string }[] = TAMANHOS_DO_VULCAO.map(({ id, nome }) => ({ valor: id, nome }))
 const tamanhoDo = (raio: number): string => TAMANHOS_DO_VULCAO.find((t) => t.raio === raio)?.id ?? ''
@@ -167,6 +168,7 @@ export function CartaoDoVulcao({ forma, vulcao, apagar }: { readonly forma: Mont
     <>
       <Cabeca titulo="Vulcão">{comoEle(forma)}</Cabeca>
       <Atividade valor={vulcao.atividade} aoEscolher={(atividade) => gravar((map, piso) => mudarAtividade(map, piso, forma.id, atividade))} />
+      <ErupcaoNoCartao vulcao={vulcao} mudar={(muda, juntar) => gravar((map, piso) => mudarErupcao(map, piso, forma.id, muda), juntar)} />
       <Opcoes rotulo="Tamanho" opcoes={TAMANHOS} valor={tamanhoDo(forma.raio)} aoEscolher={trocarTamanho} />
       <Rios valor={vulcao.rios} mudar={mudar} />
       <div className="lb-field">

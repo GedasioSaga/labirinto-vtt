@@ -36,6 +36,44 @@ export interface EscolhasDaErupcao {
   quantoDano: number
 }
 
+/** A boca do vulcão: o meio e o raio. */
+export interface BocaNaTela {
+  readonly x: number
+  readonly y: number
+  readonly raio: number
+}
+
+/** Quanto cada erupção dura e de quanto em quanto tempo uma começa (s), contando de `desde` (ms do relógio). */
+export interface CicloDaErupcao {
+  readonly duracao: number
+  readonly intervalo: number
+  readonly desde: number
+}
+
+/**
+ * O que uma tela precisa para desenhar o vulcão vivo: a do mestre leva tudo; a da jogadora, só o que ela vê ou sente agora
+ * (`lib/nevoa/erupcaoParaJogador.ts`). Os números de 0 a 1 são forças já prontas.
+ */
+export interface ErupcaoNaTela {
+  /** Px do mapa por quadrado. */
+  readonly grade: number
+  /** Em px do mapa. Ausente = ela não vê a boca. */
+  readonly boca?: BocaNaTela
+  /** Ausente = só fumega. */
+  readonly ciclo?: CicloDaErupcao
+  readonly fumaca?: { readonly cor: string; readonly forca: number }
+  readonly pedras?: {
+    /** A chance de cada lugar do sorteio ter pedra na vez dele. */
+    readonly chance: number
+    /** Quantos segundos a marca fica quente; 0 = sem marca. */
+    readonly marca: number
+    readonly blocos: readonly string[]
+  }
+  readonly cinza?: number
+  readonly tremor?: number
+  readonly clarao?: number
+}
+
 export interface VulcaoDaMontanha {
   /** Que parte do topo é boca, de 0,3 a 0,9. */
   cratera: number

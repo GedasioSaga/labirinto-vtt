@@ -49,7 +49,7 @@ import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
 import { comAsPecasProntas } from './esperaDasPecas'
 import { EDITOR_BACKGROUND_COLOR, EMPTY_FLOOR, valorOuNada } from './apoioDoCanvas'
-import { FAIXAS_DA_SESSAO, FAIXAS_DOS_TRENS, type NosDasCamadasDaImagem, porCamadasDaImagem } from './camadasDaImagem'
+import { FAIXAS_DA_ERUPCAO, FAIXAS_DA_SESSAO, FAIXAS_DOS_TRENS, type NosDasCamadasDaImagem, porCamadasDaImagem } from './camadasDaImagem'
 import { type Application, Container, type Graphics, Rectangle, type Sprite, Texture } from 'pixi.js'
 import type { RefObject } from 'react'
 
@@ -289,6 +289,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.cavernaNoMapa.rocha,
       ...faixasDoRelevo(ctx.relevoNoMapa),
       ...FAIXAS_DOS_TRENS.map(ctx.baseDaFaixa),
+      ...FAIXAS_DA_ERUPCAO.map(ctx.baseDaFaixa),
       // A tinta do período também: é a hora da sessão, não o mapa (e está posta para a câmera do editor). E o sol da janela.
       ...ctx.mapaDeLuz.nos,
       ctx.baseDaFaixa('claroDasJanelas'),
