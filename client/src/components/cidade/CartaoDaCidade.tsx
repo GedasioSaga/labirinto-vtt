@@ -4,10 +4,11 @@ import { CASAS_PARA_ENCHER, QUANTAS_RUAS_GRANDES, QUANTOS_BAIRROS, TAMANHO_DA_PR
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
 import { TIPOS_DE_CIDADE } from '../../regras/cidade/mar/escolhas'
 import { PALETAS } from '../../regras/cidade/modelos'
+import { NOME_DA_BRANCA, brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
 import { lugarDaCidade, type LugarDaCidade } from '../../regras/cidade/pronta/lugar'
 import { plantaDaCidade } from '../../regras/cidade/pronta/planta'
 import { casasDoBotao, comecarVazio, pararAObra, perguntaDeAgora, sementeDaProxima, useObraDaCidade, type PerguntaDaCidade } from '../../stores/cidade/obra'
-import { erguerACidade } from '../../stores/cidade/fazerACidade'
+import { erguerABranca, erguerACidade } from '../../stores/cidade/fazerACidade'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade, CidadePronta, EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
@@ -16,7 +17,9 @@ import { Toggle } from '../Toggle'
 import { Cabeca } from './Cabeca'
 import { Escolha } from './Escolha'
 import { EscolhasDaCosta } from './EscolhasDaCosta'
+import { EscolhasDasCasas } from './EscolhasDasCasas'
 import { EscolhasDasIlhas } from './EscolhasDasIlhas'
+import { EscolhasDosMoinhos } from './EscolhasDosMoinhos'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 import { Regua } from './Regua'
 
@@ -180,7 +183,7 @@ function EscolhasDaCidadeInteira({ casas }: { readonly casas: CasasPorBotao }) {
           </div>
         </>
       )}
-      <CoresDosTelhados valor={escolhas.telhados} aoMudar={(telhados) => mudar({ telhados })} />
+      {escolhas.estilo === undefined && <CoresDosTelhados valor={escolhas.telhados} aoMudar={(telhados) => mudar({ telhados })} />}
       <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
       <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
       <div className="lb-field"><Toggle label="Campo em volta" checked={escolhas.campo} onChange={(campo) => mudar({ campo })} /></div>
@@ -195,19 +198,20 @@ export function CartaoDaCidade() {
   const semente = useObraDaCidade(sementeDaProxima)
   const encher = useRef<HTMLButtonElement>(null)
   const erguia = useRef(false)
-  const { casas } = escolhas
+  const { casas, tipo } = escolhas
   const { cidade, floor, walls, width, height, grid, background, aguas, props, regions, drawings } = map
   const pronta = cidade?.pronta
   const pergunta = perguntaDeAgora(feita, map)
   // Só o que a conta lê: a ficha que anda não a refaz.
   const lugares = useMemo(() => {
     if (obra !== null) return null
-    const doBotao = (botao: BotaoDaCidade) => {
-      const pedidas = casasDoBotao(escolhas, botao)
-      const lugar = lugarDaCidade(map, pedidas, escolhas, false, semente)
+    const doBotao = (botao: BotaoDaCidade, comEstas = escolhas) => {
+      const pedidas = casasDoBotao(comEstas, botao)
+      const lugar = lugarDaCidade(map, pedidas, comEstas, false, semente)
       return { frase: oQueVaiAcontecer(map, pedidas, lugar), casas: lugar.tipo === 'nasce' ? lugar.casas : pedidas }
     }
-    return { pronta: doBotao('pronta'), encher: doBotao('encher') }
+    const branca = escolhas.tipo === undefined ? null : doBotao('pronta', brancaEAzul(escolhas, escolhas.tipo))
+    return { pronta: doBotao('pronta'), encher: doBotao('encher'), branca }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [obra === null, escolhas, semente, cidade, floor, walls, width, height, grid, background, aguas, props, regions, drawings])
   useEffect(() => {
@@ -217,13 +221,26 @@ export function CartaoDaCidade() {
   }, [obra])
   const quantas = (cidade?.casas.length ?? 0) + casasAbertas(map).length
   const ocupado = obra !== null
+  const branca = lugares?.branca ?? null
   return (
     <>
       <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}`}</Cabeca>
       <p className="lb-field__hint">Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.</p>
       <Escolha rotulo="Tipo de cidade" opcoes={TIPOS_DE_CIDADE} valor={escolhas.tipo ?? 'murada'} aoEscolher={mudarTipo} />
-      {escolhas.tipo === 'costeira' && <EscolhasDaCosta />}
-      {escolhas.tipo === 'arquipelago' && <EscolhasDasIlhas />}
+      {tipo !== undefined && branca !== null && (
+        <>
+          <button type="button" className="lb-btn lb-btn--primary lb-btn--block" aria-describedby="lb-cidade-branca-vai" onClick={() => erguerABranca(tipo)}>{NOME_DA_BRANCA[tipo]}</button>
+          <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-branca-vai">{`Nasce pronta, e as escolhas dela vão para os controles daqui. ${branca.frase}`}</p>
+        </>
+      )}
+      {tipo === 'costeira' && <EscolhasDaCosta />}
+      {tipo === 'arquipelago' && <EscolhasDasIlhas />}
+      {!ocupado && (
+        <>
+          <EscolhasDasCasas />
+          <EscolhasDosMoinhos />
+        </>
+      )}
       <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-pronta-vai" onClick={() => erguerACidade('pronta')}>Outra cidade pronta</button>
       {lugares !== null && <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-pronta-vai">{lugares.pronta.frase}</p>}
       {pronta !== undefined && (

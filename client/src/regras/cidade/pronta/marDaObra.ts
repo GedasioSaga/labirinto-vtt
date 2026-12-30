@@ -4,6 +4,7 @@
  */
 import { corProntaDaAgua } from '../../../lib/agua/dados'
 import type { Agua, FloorPiece, Light, MapData, Prop } from '../../../types/map'
+import type { CorProntaDaAgua } from '../../../types/mapa/chaoEAgua'
 import type { MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
 import { curto, medirLinha, numeroDoTexto, type Ponto } from '../contas'
 import { aneisDoCampo, trechosDePenhasco, type MarEmCasas } from '../mar/aneisDoMar'
@@ -109,11 +110,11 @@ function comOsMarcos(map: MapData, marcos: readonly MarcoDaPlanta[], grade: numb
 }
 
 /** O mapa com a água, o penhasco e os marcos. A água é um mar comum do programa, que barra quem anda a pé. */
-export function comOMar(map: MapData, { contorno, ilhas, bancos, penhascos, marcos }: MarDaLeva, grade: number, { agua: id }: Pick<MarDaCidade, 'agua'>): MapData {
+export function comOMar(map: MapData, { contorno, ilhas, bancos, penhascos, marcos }: MarDaLeva, grade: number, { agua: id }: Pick<MarDaCidade, 'agua'>, cor: CorProntaDaAgua = 'mar'): MapData {
   const emPx = (xy: readonly number[]): number[] => xy.map((v) => Math.round(v * grade * 10) / 10)
   const cantos = emPx(contorno)
   const agua: Agua = {
-    id, tipo: 'mar', cor: corProntaDaAgua('mar'), corPronta: 'mar', reto: true, barra: true, ilhas: ilhas.map(emPx), bancos: bancos.map(emPx),
+    id, tipo: 'mar', cor: corProntaDaAgua(cor), corPronta: cor, reto: true, barra: true, ilhas: ilhas.map(emPx), bancos: bancos.map(emPx),
     pontos: cantos.flatMap((x, i) => (i % 2 === 0 ? [{ x, y: cantos[i + 1] }] : [])),
   }
   return { ...map, ...comOsMarcos(map, marcos, grade), aguas: [...(map.aguas ?? []), agua], floor: [...map.floor, ...penhascos] }

@@ -7,7 +7,10 @@ import { create } from 'zustand'
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import type { VoltaDaConta } from '../../regras/cidade/conta.worker'
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
+import { comAAparencia } from '../../regras/cidade/noMapa'
+import { escolhasDosMoinhosDaqui } from '../../regras/cidade/gestosDosMoinhos'
 import { criarAtendente, type PedidoDaObra } from '../../regras/cidade/pronta/atender'
+import { brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
 import { cenaDaObra } from '../../regras/cidade/pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
@@ -50,11 +53,27 @@ interface EstadoDaObra {
   pergunta: PerguntaDaCidade | null
   mudarEscolhas: (muda: Partial<EscolhasDaCidade>) => void
   mudarTipo: (tipo: TipoDaCidade | 'murada') => void
+  /** Põe no cartão as escolhas da cidade branca e azul deste tipo. */
+  usarABranca: (tipo: TipoDaCidade) => void
   usarSemente: (semente: number | null) => void
   sortearOutra: () => void
   /** Põe no cartão o que repete esta cidade: a semente e as escolhas dela. */
   usarAsDe: (pronta: CidadePronta) => void
   largarAPergunta: () => void
+}
+
+/** O que ele escolheu no tipo de agora fica guardado para quando voltar a ele. */
+const guardarOTipo = ({ escolhas: { costa, ilhas, noMar }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => ({ costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar })
+
+/**
+ * As escolhas com a cara da cidade que está no mapa: é a dela que o cartão mostra e muda. Dos moinhos, quantos estão de pé. Sem cidade,
+ * ficam as da mão.
+ */
+function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefined): EscolhasDaCidade {
+  if (cidade === undefined) return escolhas
+  const moinhos = cidade.moinhos !== undefined ? escolhasDosMoinhosDaqui(cidade) : escolhas.moinhos === undefined ? undefined : { ...escolhas.moinhos, quantos: 0 }
+  const novas = { ...escolhas, estilo: cidade.estilo, moinhos }
+  return JSON.stringify([novas.estilo, moinhos]) === JSON.stringify([escolhas.estilo, escolhas.moinhos]) ? escolhas : novas
 }
 
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
@@ -67,15 +86,26 @@ export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   pergunta: null,
   mudarEscolhas: (muda) => set((s) => ({ escolhas: { ...s.escolhas, ...muda }, pergunta: null })),
   mudarTipo: (tipo) => set((s) => {
-    const { costa = s.deOutroTipo.costa, ilhas = s.deOutroTipo.ilhas, noMar = s.deOutroTipo.noMar } = s.escolhas
-    const deOutroTipo: DoTipo = { costa, ilhas, noMar }
+    const deOutroTipo = guardarOTipo(s)
     return { escolhas: comOTipo(s.escolhas, tipo, deOutroTipo), deOutroTipo, pergunta: null }
   }),
+  usarABranca: (tipo) => set((s) => ({ escolhas: brancaEAzul(s.escolhas, tipo), deOutroTipo: guardarOTipo(s), pergunta: null })),
   usarSemente: (semente) => set({ semente }),
   sortearOutra: () => set({ semente: null, sorteada: outraSemente(), pergunta: null }),
   usarAsDe: ({ semente, escolhas }) => set({ semente, escolhas, pergunta: null }),
-  largarAPergunta: () => set({ pergunta: null }),
+  largarAPergunta: () => {
+    set({ pergunta: null })
+    acertarACara()
+  },
 }))
+
+/** O cartão volta a mostrar a cara da cidade do mapa. No meio de uma obra, não: ela ainda não tem os moinhos dela. */
+export function acertarACara(): void {
+  if (obra !== null) return
+  const { escolhas } = useObraDaCidade.getState()
+  const novas = comACaraDaqui(escolhas, useMapStore.getState().map.cidade)
+  if (novas !== escolhas) useObraDaCidade.setState({ escolhas: novas })
+}
 
 /** A pergunta ainda vale? Trocada a cena, ou mexida a cidade de que ela falava, não: a resposta mudaria outra coisa. */
 export const perguntaDeAgora = (pergunta: PerguntaDaCidade | null, { id, cidade }: Pick<MapData, 'id' | 'cidade'>): PerguntaDaCidade | null =>
@@ -152,6 +182,7 @@ function largar(): void {
   obra?.pararDeOuvir()
   obra = null
   useObraDaCidade.setState({ obra: null })
+  acertarACara()
 }
 
 function voltou(volta: VoltaDaConta): void {
@@ -166,7 +197,9 @@ function voltou(volta: VoltaDaConta): void {
     const comEla = comALeva(map, leva, esta.grade, esta.mar)
     if (!leva.fim || comEla.cidade === undefined) return comEla
     const { objetos } = esta
-    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, ...(objetos.length === 0 ? {} : { objetos }), ruas: ruasDaObra(comEla, esta.ruasDeAntes), marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
+    // Repetir a cidade pede os moinhos que couberam. A que ele parou no meio não chegou a eles: fica o pedido.
+    const escolhas = esta.acabando ? esta.pronta.escolhas : comAAparencia(esta.pronta.escolhas, comEla.cidade)
+    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, escolhas, ...(objetos.length === 0 ? {} : { objetos }), ruas: ruasDaObra(comEla, esta.ruasDeAntes), marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
   }, esta.passo)
   if (!mudou) {
     largar()
@@ -183,6 +216,7 @@ function voltou(volta: VoltaDaConta): void {
   }
   const parou = esta.acabando
   largar()
+  for (const aviso of leva.avisos ?? []) useToastStore.getState().push('info', aviso, undefined, { chave: 'cidade-moinhos' })
   dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.`)
 }
 
@@ -217,6 +251,11 @@ function mesmoTerreno(a: MapData, b: MapData): boolean {
   return a.cidade === b.cidade && a.cavernas === b.cavernas && (mesmosArredores(a, b) || (mesmosArredores(a, { ...b, walls: a.walls }) && paredes(a) === paredes(b)))
 }
 
+// Outra cena, ou o desfazer: a cidade de agora pode ter outra cara. O gesto do cartão não passa aqui, senão a resposta de um apagaria o seguinte.
+useMapStore.subscribe((s, antes) => {
+  if (s.map !== antes.map && (s.map.id !== antes.map.id || mapChangeCause(s, antes) === 'history')) acertarACara()
+})
+
 function ouvirOMestre(): () => void {
   return useMapStore.subscribe((s, antes) => {
     // A ficha que ele solta guarda o passo dela sem trocar o mapa: ela já estava no lugar.
@@ -231,6 +270,13 @@ function ouvirOMestre(): () => void {
   })
 }
 
+/** O cartão guarda o tamanho e o vento mesmo com nenhum moinho; a cidade que nasce sem eles não leva o campo. */
+function semMoinhosAZero(escolhas: EscolhasDaCidade): EscolhasDaCidade {
+  if (escolhas.moinhos === undefined || escolhas.moinhos.quantos > 0) return escolhas
+  const { moinhos: _nenhum, ...resto } = escolhas
+  return resto
+}
+
 /**
  * Ergue a cidade do botão, com as escolhas do cartão. `trocar` = o mestre já disse que a daqui pode sair. `daMesma` = a semente da cidade
  * que se refaz; ausente = a do cartão. Peça por `erguerACidade` (`fazerACidade.ts`), que espera os gestos.
@@ -238,9 +284,10 @@ function ouvirOMestre(): () => void {
 export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number): void {
   if (obra !== null) return
   const { map, pisoAtivo } = useMapStore.getState()
-  const { escolhas } = useObraDaCidade.getState()
+  const escolhas = semMoinhosAZero(useObraDaCidade.getState().escolhas)
   if (pisoAtivo !== 0) {
     dizer(AVISO_DO_TERREO)
+    acertarACara()
     return
   }
   const daVez = daMesma ?? sementeDaProxima(useObraDaCidade.getState())
@@ -251,9 +298,10 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   if (lugar.tipo === 'perguntar') return
   if (lugar.tipo === 'semLugar') {
     dizer(AVISO_SEM_LUGAR)
+    acertarACara()
     return
   }
-  const comeco = terrenoDaObra(map, lugar, crypto.randomUUID())
+  const comeco = terrenoDaObra(map, lugar, crypto.randomUUID(), escolhas.estilo === undefined ? 'grama-calma' : 'grama-amarela')
   if (!mudarOMapa(() => comeco.map)) return
   const { map: terreno, past } = useMapStore.getState()
   // A que foi usada sai do cartão: o próximo clique dá outra cidade.

@@ -18,8 +18,9 @@ import { marComTerra } from '../obstaculos'
 import type { Terreno } from './plano'
 import { casasNaCidade, terrenoDaPlanta } from './planta'
 
-/** O chão da cidade pronta. */
-const MATERIAL_DA_GRAMA = 'grama-calma'
+/** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
+export type GramaDaCidade = 'grama-calma' | 'grama-amarela'
+const GRAMAS: readonly GramaDaCidade[] = ['grama-calma', 'grama-amarela']
 /** Entre a cidade do mestre e a que nasce ao lado, em casas. */
 const ENTRE_AS_CIDADES = 8
 /** Com menos vagas que isto não vale erguer outra ao lado. */
@@ -238,15 +239,15 @@ export function ruasDaObra({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>,
 function gramaDeAntes({ cidade, floor, width, height, grid }: MapData): FloorPiece | undefined {
   const tapaOMapa = ({ shape: s, rotation = 0 }: FloorPiece): boolean =>
     s.kind === 'rect' && rotation === 0 && s.cx - s.w / 2 <= 0 && s.cy - s.h / 2 <= 0 && s.cx + s.w / 2 >= width * grid && s.cy + s.h / 2 >= height * grid
-  return floor.find((p) => p.noFundo === true && p.material === MATERIAL_DA_GRAMA && (p.id === cidade?.pronta?.grama || tapaOMapa(p)))
+  return floor.find((p) => p.noFundo === true && GRAMAS.some((g) => g === p.material) && (p.id === cidade?.pronta?.grama || tapaOMapa(p)))
 }
 
 /** O mapa em que a obra começa. `novoId` = o da grama, quando ainda não há uma. A grama vai até a borda do mapa, embaixo de tudo o que o mestre fez. */
-export function terrenoDaObra(map: MapData, { largura, altura, sai, grama: [x0, y0, x1, y1] }: Extract<LugarDaCidade, { tipo: 'nasce' }>, novoId: string): { readonly map: MapData; readonly grama: string } {
+export function terrenoDaObra(map: MapData, { largura, altura, sai, grama: [x0, y0, x1, y1] }: Extract<LugarDaCidade, { tipo: 'nasce' }>, novoId: string, material: GramaDaCidade = 'grama-calma'): { readonly map: MapData; readonly grama: string } {
   const { grid } = map
   const id = gramaDeAntes(map)?.id ?? novoId
   const limpo = sai === 'nada' ? map : semACidade(map, sai)
   const shape = { kind: 'rect', cx: ((x0 + x1) / 2) * grid, cy: ((y0 + y1) / 2) * grid, w: (x1 - x0) * grid, h: (y1 - y0) * grid } as const // as const: o tipo da forma
-  const peca: FloorPiece = { ...comTerreno({ id, shape, op: 'add', modifiers: {} }, { material: MATERIAL_DA_GRAMA, larguraEmCasas: 1, borda: 0, contaComoChao: !foraDoChaoLivre(map) }), noFundo: true }
+  const peca: FloorPiece = { ...comTerreno({ id, shape, op: 'add', modifiers: {} }, { material, larguraEmCasas: 1, borda: 0, contaComoChao: !foraDoChaoLivre(map) }), noFundo: true }
   return { grama: id, map: { ...limpo, width: largura, height: altura, floor: [peca, ...limpo.floor.filter((p) => p.id !== id)] } }
 }

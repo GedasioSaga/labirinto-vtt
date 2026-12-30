@@ -223,7 +223,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
 
 /** O mapa com o que a leva trouxe. `grade` = a da cidade que está nascendo; `daCidade` = o mar dela, na costeira e no arquipélago. */
 export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, daCidade?: MarDaCidade): MapData {
-  const map = leva.mar === undefined || daCidade === undefined ? antesDoMar : comOMar(antesDoMar, leva.mar, grade, daCidade)
+  const map = leva.mar === undefined || daCidade === undefined ? antesDoMar : comOMar(antesDoMar, leva.mar, grade, daCidade, leva.aparencia.estilo === undefined ? 'mar' : 'turquesa')
   const antes: CidadeDoMapa = map.cidade ?? { grade, proximo: 1, bairros: [], casas: [], quintal: [] }
   const mudados = new Map(leva.bairros.map((b) => [b.id, b]))
   const deAntes = new Set(antes.bairros.map((b) => b.id))

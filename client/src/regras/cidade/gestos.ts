@@ -30,7 +30,8 @@ export const LADO_MINIMO = 8
 const TOLERANCIA_DO_CONTORNO = 0.6
 
 export type GestoDoBairro =
-  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro }
+  /** `estilo` = o do cartão, quando este bairro é o começo da cidade: no mapa que já tem uma, vale o dela. */
+  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro; readonly estilo?: EstiloBranco }
   | { readonly tipo: 'escolhas'; readonly bairro: number; readonly muda: Partial<EscolhasDoBairro> }
   | { readonly tipo: 'paleta'; readonly bairro: number; readonly paleta: PaletaDoBairro }
   | { readonly tipo: 'sortear'; readonly bairro: number; readonly semente: number }
@@ -187,7 +188,7 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
   switch (gesto.tipo) {
     case 'mudarEstilo': return mudarEstilo(cena, gesto)
     case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
-    case 'contornar': return contornar(cena, gesto)
+    case 'contornar': return contornar(gesto.estilo === undefined ? cena : { ...cena, estilo: gesto.estilo }, gesto)
     case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':

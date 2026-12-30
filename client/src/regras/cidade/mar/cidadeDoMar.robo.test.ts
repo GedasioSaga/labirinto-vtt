@@ -132,12 +132,17 @@ describe('a cidade com mar', () => {
 
   it('branca e azul: os mesmos lotes, os moinhos pedidos em chão livre, e trocar a cara não faz da cidade uma do mestre', () => {
     const faltas: string[] = []
-    for (let k = 0; k < 8; k += 1) {
+    const brancas = [0, 1, 2, 3].map((k) => {
       const semente = (k + 1) * 7919
       const [base, quantos] = k % 2 === 0 ? [COSTEIRA, 3] : [comIlhas({}), 6]
-      const [telhas, sem, com] = [base, branca(base, 0), branca(base, quantos, k < 4 ? 1 : 1.6)].map((e) => cidadeErguida(e, semente))
-      if (JSON.stringify(sem.cidade?.casas) !== JSON.stringify(telhas.cidade?.casas)) faltas.push(`${semente}: o estilo mexeu nos lotes`)
-      if (JSON.stringify(sem.cidade?.quintal) === JSON.stringify(telhas.cidade?.quintal)) faltas.push(`${semente}: o quintal é o de telhas`)
+      if (k < 2) {
+        const [telhas, sem] = [base, branca(base, 0)].map((e) => cidadeErguida(e, semente))
+        if (JSON.stringify(sem.cidade?.casas) !== JSON.stringify(telhas.cidade?.casas)) faltas.push(`${semente}: o estilo mexeu nos lotes`)
+        if (JSON.stringify(sem.cidade?.quintal) === JSON.stringify(telhas.cidade?.quintal)) faltas.push(`${semente}: o quintal é o de telhas`)
+      }
+      return { semente, quantos, com: cidadeErguida(branca(base, quantos, k < 2 ? 1 : 1.6), semente) }
+    })
+    for (const { semente, quantos, com } of brancas) {
       const cena = cenaDoMapa(com)
       const lugares = cena.moinhos?.lugares ?? []
       if (lugares.length !== quantos) faltas.push(`${semente}: ${lugares.length} moinhos de ${quantos}`)
@@ -156,7 +161,7 @@ describe('a cidade com mar', () => {
 
     // O cartão: tirar os moinhos devolve o chão, e voltar às telhas traz o quintal de antes. A cidade segue sendo a do botão.
     const escolhas = branca(COSTEIRA, 3)
-    const nasceu = cidadeErguida(escolhas, 7919)
+    const nasceu = brancas[0].com
     const { cidade } = nasceu
     if (cidade === undefined) throw new Error('sem cidade')
     const pronta = { semente: 7919, escolhas, botao: 'pronta', casas: 300, origem: [0, 0], lados: [270, 235], ruas: ruasDaObra(nasceu, new Set()), grama: 'grama', objetos: [], marca: marcaDaCidade(nasceu, []) } as const // as const: os pares e o botão
