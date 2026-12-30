@@ -12,7 +12,7 @@ import { FOLGA, N, PEDACO, RES, criarCampo, type PedacoComSombra } from './campo
 import type { LanceParaPintar, PonteParaPintar, RelevoParaPintar } from './cenaDaPintura'
 import { corDoChao, esquecerOChao } from './chao'
 import { ALCANCE_DO_ENFEITE, BLOCO_DE_ENFEITES, enfeitesDoBloco, type Enfeite } from './enfeites'
-import { ladoEmQuadrados, LADO_DO_AZULEJO as S, NA_BASE, NO_CHAO, PX, SOMBRA_COMPRIDA, SX, SY, type Rgb } from './medidas'
+import { ladoEmQuadrados, LADO_DO_AZULEJO as S, materialDaTinta, NA_BASE, NO_CHAO, planoDaTinta, PX, SOMBRA_COMPRIDA, SX, SY, type Rgb } from './medidas'
 import { pecaPintada } from './pecas'
 import { blocoDaBeira, cel, claridadeDaBeira, claridadeDaFace, claridadeDoTopo, GRAMA, NEVE, PEDRA, TERRA, tingir, usarCorDaPedra } from './rocha'
 
@@ -248,7 +248,7 @@ export function criarPintor(): PintorDoRelevo {
       const w = pesos[k] / (soma || 1)
       const { tinta } = tintas[k]
       if (w < 0.01) continue
-      const plano = tinta >> 3
+      const plano = planoDaTinta(tinta)
       if (plano === 0) {
         // O chão é de outro: o alto põe um fio de luz por cima dele, e o fundo, um fio de sombra.
         const c = o * 3
@@ -257,7 +257,7 @@ export function criarPintor(): PintorDoRelevo {
         else alfa[o] += (1 - alto) * vale
         continue
       }
-      corDoChao(tinta & 7, x, y, T.nivel, T.passo, g)
+      corDoChao(materialDaTinta(tinta), x, y, T.nivel, T.passo, g)
       const onde = plano === NA_BASE ? 0 : 1
       const px = planos[onde]
       temPlano[onde] = true

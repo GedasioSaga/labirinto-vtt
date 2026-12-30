@@ -7,7 +7,7 @@ import { sorte } from '../../regras/cidade/contas'
 import { ruido } from '../../regras/caverna/ruido'
 import type { RelevoParaPintar } from './cenaDaPintura'
 import type { NomeDaPeca } from './pecas'
-import { AREIA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
+import { AREIA, CINZA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
 
 export interface Enfeite {
   readonly nome: NomeDaPeca
@@ -110,7 +110,7 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
       } else if (m === NEVE || m === GELO) {
         if (m === NEVE && bosque > 0.12 && t < 0.16 && !rente) por('nevado0', 0.8 + s(6) * 0.5)
         else if (t < 0.03) por('pedra2', 0.6 + s(6) * 0.5)
-      } else if (m === PEDRA || m === VULCANICA) {
+      } else if (m === PEDRA || m === VULCANICA || m === CINZA) {
         if (t < 0.05) por(escolhe(['pedra2', 'pedra4', 'pedra1', 'pedra5', 'pedra3']), 0.5 + s(6) * 0.6)
         else if (t < 0.058 && bosque > 0.1) por(escolhe(['nua0', 'nua1']), 0.5 + s(6) * 0.3)
       } else if (t < 0.03) por(m === TERRA ? 'pedra4' : escolhe(pedras), 0.45 + s(6) * 0.5)
