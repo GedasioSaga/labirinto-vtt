@@ -46,6 +46,7 @@ export function faseDaMemoria(ctx: {
   glimpses: ReturnType<typeof faseDasParedesTetosEVisao>['glimpses']
   hiddenByAncestorIds: ReturnType<typeof faseDasSalasSecretas>['hiddenByAncestorIds']
   hiddenFloorIds: ReturnType<typeof faseDasParedesTetosEVisao>['hiddenFloorIds']
+  paredesAparadas: ReturnType<typeof faseDasParedesTetosEVisao>['paredesAparadas']
   chaoDeFora: ReturnType<typeof faseDasParedesTetosEVisao>['chaoDeFora']
   inBrushReveal: ReturnType<typeof faseDasParedesTetosEVisao>['inBrushReveal']
   inComodoSeenNow: ReturnType<typeof faseDosComodos>['inComodoSeenNow']
@@ -87,7 +88,7 @@ export function faseDaMemoria(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authorityByToken, brokenRoofIds, camadas, cenaComBairro, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authorityByToken, brokenRoofIds, camadas, paredesAparadas, cenaComBairro, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   /**
@@ -325,7 +326,7 @@ export function faseDaMemoria(ctx: {
    * lembrada de uma porta secreta sairia como porta).
    */
   const recalledWall = (w: Wall): Wall | null => {
-    if (mapWallsById.get(w.id) !== w) return wallSeenOrExplored(w) || inKnownComodoWall(w) ? w : null
+    if (mapWallsById.get(w.id) !== w && !paredesAparadas.has(w)) return wallSeenOrExplored(w) || inKnownComodoWall(w) ? w : null
     const entry = recalledWalls.get(w.id)
     if (entry === undefined) return inKnownComodoWall(w) ? w : null
     return entry.source === 'lembrado' ? entry.item : w

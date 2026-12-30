@@ -1,6 +1,6 @@
 /**
- * O CHÃO E O TETO FECHADO (30/12/2026): some a peça que está toda debaixo do teto; a que passa para fora continua, e o que
- * fica debaixo do teto não vai no pacote.
+ * O CHÃO, O TETO FECHADO E A SALA SECRETA (30/12/2026): some a peça que está toda debaixo do teto, ou toda na sala secreta fechada; a
+ * que passa para fora continua, e o que fica lá dentro não vai no pacote.
  *
  * A REGRA, peça a peça (`FloorPiece`), para quem está do lado de fora:
  *   1. a maioria das amostras debaixo de teto fechado e nenhum pedaço a mais de `FOLGA_DE_FORA` do lado de fora: some, como
@@ -12,7 +12,8 @@
  * A parede da casa ela já recebe, então o corte na linha dela não conta nada. É por isso que aqui se tira a casa inteira, e
  * na zona oculta (`recorteNaZona.ts`), que ela não sabe que existe, o corte é por corda.
  *
- * A SALA SECRETA segue a regra de sempre, e o que só sobra dentro dela não conta como lado de fora.
+ * A SALA SECRETA fechada é chão aberto para ela, como a zona oculta: a peça que atravessa a sala, ou a contém, vai como é; a que
+ * acaba lá dentro para na entrada, com o corte por corda e a mesma régua da zona; e a que mora lá não vai.
  */
 import type { FloorPiece, RegionPoint } from '../../types/map'
 import { extractFloorRings } from '../floorContour'
@@ -24,7 +25,7 @@ import { floorPieceSamples, mostly } from './amostras'
 import type { Box, ClosedRoof } from './caixas'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { floorWithout } from './pincelNoChao'
-import { clippedIslandId, contornoNaZona, floorOutlinesAroundZone, polygonsOfRings, ringWithHoles, type ZoneProbe } from './recorteNaZona'
+import { clippedIslandId, contornoNaZona, floorOutlinesAroundZone, polygonsOfRings, regionOutsideZones, ringWithHoles, zoneProbes, zonesRevealedByFloor, zonesRevealedByOutline, type ZoneProbe } from './recorteNaZona'
 
 /** O pedaço só conta como lado de fora a mais disto do teto, em casas: o piso do cômodo sobra um pouco além da parede. */
 const FOLGA_DE_FORA = 0.5
@@ -65,6 +66,33 @@ function contornoExato(peca: FloorPiece): RegionPoint[] | null {
   const centro = shapeCenter(shape)
   const giro = rotationTrig(peca.rotation ?? 0)
   return pontos.map((p) => rotatePointAround(p, centro, giro))
+}
+
+/** O polígono de quatro cantos retos volta como retângulo: o chão cortado reto é igual ao que o mestre desenhou só até ali. */
+function formaDoAnel(anel: RegionPoint[]): FloorPiece['shape'] {
+  const [xs, ys] = [[...new Set(anel.map((p) => p.x))], [...new Set(anel.map((p) => p.y))]]
+  const reto = anel.length === 4 && xs.length === 2 && ys.length === 2 && anel.every((p, i) => (p.x === anel[(i + 1) % 4].x) !== (p.y === anel[(i + 1) % 4].y))
+  return reto ? { kind: 'rect', cx: (xs[0] + xs[1]) / 2, cy: (ys[0] + ys[1]) / 2, w: Math.abs(xs[1] - xs[0]), h: Math.abs(ys[1] - ys[0]) } : { kind: 'poly', points: anel }
+}
+
+/** A peça sem o que acaba dentro das salas secretas. O retângulo e o polígono pelo contorno deles; o resto, pelo da grade. */
+function semAsSecretas(peca: FloorPiece, secretas: readonly ZoneProbe[]): readonly FloorPiece[] {
+  const contorno = contornoExato(peca)
+  const entra = contorno === null ? zonesRevealedByFloor(peca, secretas) : zonesRevealedByOutline(contorno, secretas)
+  if (entra.length === 0) return [peca]
+  const deFora = (anel: RegionPoint[]): RegionPoint[] | null => regionOutsideZones(anel, entra)
+  // O giro e a borda irregular já estão no contorno.
+  const { rotation: _giro, ...resto } = peca
+  if (contorno !== null) {
+    const anel = deFora(contorno)
+    return anel === null ? [] : [{ ...resto, shape: formaDoAnel(anel) }]
+  }
+  return polygonsOfRings(extractFloorRings([{ ...peca, op: 'add' }], { step: PASSO_DO_CORTE, tolerance: 0 })).flatMap(({ outer, holes }, k): FloorPiece[] => {
+    const anel = deFora(outer)
+    if (anel === null) return []
+    const furos = holes.map(deFora).filter((furo) => furo !== null)
+    return [{ ...resto, id: k === 0 ? peca.id : clippedIslandId(peca.id, k), shape: { kind: 'poly', points: ringWithHoles({ outer: anelDeFora(anel), holes: furos.map(anelDeFora) }) }, modifiers: {} }]
+  })
 }
 
 const seEncostam = (a: Box, b: Box): boolean => a.maxX >= b.minX && a.minX <= b.maxX && a.maxY >= b.minY && a.minY <= b.maxY
@@ -142,6 +170,7 @@ const pedacosGuardados = guardarPorPeca<readonly FloorPiece[]>()
 /** Só pelas casas perto da peça: abrir o teto de outra casa não refaz o corte, e a peça cortada volta a MESMA. */
 const cortesGuardados = guardarPorPeca<readonly FloorPiece[]>()
 const passaGuardado = guardarPorPeca<boolean>()
+const semSecretasGuardadas = guardarPorPeca<readonly FloorPiece[]>()
 const listasGuardadas = cortesPorLista<FloorPiece>()
 /** As listas prontas de cada lista: a que sairia igual a uma delas volta a mesma. */
 const listasProntas = new WeakMap<FloorPiece[], FloorPiece[][]>()
@@ -181,13 +210,14 @@ export interface OQueEsconde {
 }
 
 export function chaoSobOTeto({ tetos, sobTeto, segredos, emSegredo, grid }: OQueEsconde): ChaoSobOTeto {
-  const chaveDosTetos = chaveDe(tetos)
-  const chaveDeTudo = `${chaveDosTetos}#${chaveDosObjetos(segredos.map(({ ring }) => ring))}`
+  const chaveDeTudo = `${chaveDe(tetos)}#${chaveDosObjetos(segredos.map(({ ring }) => ring))}`
+  const secretas = zoneProbes(segredos.map(({ ring }) => ring))
   const folga = grid * FOLGA_DE_FORA
-  // O teto crescido da folga: é fora dele que a peça passa para fora.
-  const comFolga = tetos.map((teto) => ({ minX: teto.minX - folga, minY: teto.minY - folga, maxX: teto.maxX + folga, maxY: teto.maxY + folga, pontos: teto.points }))
+  // O teto e a sala crescidos da folga: é fora deles que a peça passa para fora.
+  const comFolga = [...tetos.map((teto) => ({ ...teto, pontos: teto.points })), ...secretas.map((sala) => ({ ...sala, pontos: sala.ring }))]
+    .map(({ minX, minY, maxX, maxY, pontos }) => ({ minX: minX - folga, minY: minY - folga, maxX: maxX + folga, maxY: maxY + folga, pontos }))
 
-  /** Um pedaço dela está do lado de fora de todas as casas, e não numa sala secreta. */
+  /** Um pedaço dela está do lado de fora de todas as casas e das salas secretas. */
   const passaParaFora = (peca: FloorPiece): boolean =>
     passaGuardado(peca, `${grid}#${chaveDeTudo}`, () => {
       const caixa = pieceBounds(peca)
@@ -199,32 +229,38 @@ export function chaoSobOTeto({ tetos, sobTeto, segredos, emSegredo, grid }: OQue
         for (let c = 0; c <= colunas; c += 1) {
           const p = { x: caixa.minX + ((caixa.maxX - caixa.minX) * c) / colunas, y: caixa.minY + ((caixa.maxY - caixa.minY) * l) / linhas }
           if (casas.some((teto) => p.x >= teto.minX && p.x <= teto.maxX && p.y >= teto.minY && p.y <= teto.maxY && pointInPolygonInclusive(p, teto.pontos, folga))) continue
-          if (pieceDistance(peca, p.x, p.y) <= 0 && !emSegredo(p)) return true
+          if (pieceDistance(peca, p.x, p.y) <= 0) return true
         }
       }
       return false
     })
 
+  /** Pelas salas perto da peça, como as casas: achar outra sala não refaz o corte. */
+  const foraDasSecretas = (peca: FloorPiece): readonly FloorPiece[] => {
+    const caixa = pieceBounds(peca)
+    const perto = secretas.filter((sala) => seEncostam(caixa, sala))
+    return perto.length === 0 ? [peca] : semSecretasGuardadas(peca, chaveDosObjetos(perto.map(({ ring }) => ring)), () => semAsSecretas(peca, perto))
+  }
+  const foraDosTetos = (peca: FloorPiece): readonly FloorPiece[] => {
+    const caixa = pieceBounds(peca)
+    const casas = tetos.filter((teto) => seEncostam(caixa, teto))
+    return casas.length === 0 ? [peca] : cortesGuardados(peca, chaveDe(casas), () => contarDeFora(peca, casas))
+  }
+  const nadaFechado = tetos.length === 0 && secretas.length === 0
   const deFora = (peca: FloorPiece): readonly FloorPiece[] =>
-    tetos.length === 0
-      ? [peca]
-      : pedacosGuardados(peca, chaveDosTetos, () => {
-          const caixa = pieceBounds(peca)
-          const casas = tetos.filter((teto) => seEncostam(caixa, teto))
-          return casas.length === 0 ? [peca] : cortesGuardados(peca, chaveDe(casas), () => contarDeFora(peca, casas))
-        })
+    nadaFechado ? [peca] : pedacosGuardados(peca, chaveDeTudo, () => foraDasSecretas(peca).flatMap(foraDosTetos))
 
   return {
     escondida(peca) {
       const amostras = floorPieceSamples(peca)
       if (!mostly(amostras, (p) => emSegredo(p) || sobTeto(p))) return false
-      return mostly(amostras, emSegredo) || !passaParaFora(peca)
+      return !passaParaFora(peca) || deFora(peca).length === 0
     },
     deFora,
     lista(chao, sem) {
       const visiveis = floorWithout(chao, sem)
-      if (tetos.length === 0) return visiveis
-      return listasGuardadas(visiveis, chaveDosTetos, (pecas) => mesmaLista(pecas, pecas.flatMap((peca) => deFora(peca))))
+      if (nadaFechado) return visiveis
+      return listasGuardadas(visiveis, chaveDeTudo, (pecas) => mesmaLista(pecas, pecas.flatMap((peca) => deFora(peca))))
     },
   }
 }

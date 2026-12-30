@@ -394,7 +394,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     /** O mapa dela com a sala secreta fechada como está na tela dela, e as paredes da sala. `null` = nenhuma sala fechada aqui. */
     const semASecreta = (): { mapa: MapData; daSala: Wall[] } | null => {
       const walls = paredesComASecretaFechada(doPisoDela, { salasDescobertas: salasAbertas, paredesEsbarradas: esbarradasNoLugar(scene.map.walls, memoriaDoPiso?.paredesReveladas) })
-      return walls === doPisoDela.walls ? null : { mapa: { ...mapaDela, walls }, daSala: doPisoDela.walls.filter(salasFechadasPara(doPisoDela, salasAbertas).daSalaSecreta) }
+      return walls === doPisoDela.walls ? null : { mapa: { ...mapaDela, walls }, daSala: doPisoDela.walls.filter(salasFechadasPara(doPisoDela, salasAbertas).seguraSemMostrar) }
     }
     const casasDe = (tentado: PassoTentado): number => (tentado.ok ? (tentado.drive?.caminho?.length ?? Infinity) : 0)
     /**
