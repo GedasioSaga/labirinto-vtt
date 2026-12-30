@@ -735,8 +735,8 @@ describe('DRAWING_SHAPE_GROUP e drawingClusterGroups (botão Desenho)', () => {
 describe('botões que agrupam ferramentas na barra (fatia 6: Sala e Objeto)', () => {
   it('Sala: Forma lista as quatro salas e a Região, na ordem do botão, com a letra de cada uma', () => {
     expect(SALA_SHAPE_GROUP.options.map((o) => o.value)).toEqual(TOOL_CLUSTERS.sala.tools)
-    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele.
-    expect(SALA_SHAPE_GROUP.options.map((o) => o.label)).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele, e a Caverna.
+    expect(SALA_SHAPE_GROUP.options.map((o) => o.label)).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro', 'Caverna'])
     for (const option of SALA_SHAPE_GROUP.options) {
       const letra = TOOL_SHORTCUTS[option.value]
       if (letra) expect(option.description, option.id).toContain(`(${letra})`)

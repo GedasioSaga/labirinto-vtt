@@ -1,6 +1,7 @@
 import type { MapData, Token } from '../types/map'
 import { gatherSpots, type KeepClear } from './gatherParty'
 import { withPlayerVisibleTokens } from './pinTravel'
+import type { LugarNoPiso } from './pisoDaEntidade'
 import type { Point } from './tokenSize'
 
 /**
@@ -71,7 +72,7 @@ export function companionsNear(requester: Point, grid: number, candidates: reado
  */
 export function companionSpots(
   destination: MapData,
-  pin: Point,
+  pin: LugarNoPiso,
   leader: { x: number; y: number; size: number },
   sizes: readonly number[],
   alsoTaken: readonly Seat[] = [],
@@ -116,7 +117,7 @@ export function entourageNear(lead: Token, own: readonly Token[], grid: number):
  */
 export function entourageSeats(
   destination: MapData,
-  center: Point,
+  center: LugarNoPiso,
   taken: readonly Seat[],
   sizes: readonly number[],
   keepClear: readonly KeepClear[] = [],

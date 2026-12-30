@@ -44,6 +44,7 @@ import {
   WallIcon,
   ZonaIcon,
   BairroIcon,
+  CavernaIcon,
 } from './icons'
 
 /**
@@ -64,6 +65,7 @@ export const TOOL_ICONS: Partial<Record<DrawingTool, ComponentType<{ size?: numb
   region: RegionIcon,
   zona: ZonaIcon,
   bairro: BairroIcon,
+  caverna: CavernaIcon,
   room: RoomIcon,
   roomCircle: RoomCircleIcon,
   roomPolygon: RegularPolygonIcon,

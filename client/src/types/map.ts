@@ -36,6 +36,7 @@ import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
 import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
 import type { Trem } from './mapa/trens'
 import type { BlocoDoQuintal, CasaVista, CidadeDoMapa } from './mapa/cidade'
+import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from './mapa/caverna'
 import type { Estacao, EstacoesVistas } from './mapa/estacoes'
 import type { CoberturasDoMapa } from './mapa/coberturas'
 import type { FundoDoJogador } from './mapa/fundo'
@@ -76,6 +77,7 @@ export type { VidaDaFicha, AreaDeGente, VidaDaCena } from './mapa/vida'
 export type { SombrasDoMapa, ModoDoSol, MudancaDasSombras } from './mapa/sombras'
 export type { LuzViva, FormaDaLuz } from './mapa/luzViva'
 export type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, EscolhasDoBairro, PaletaDoBairro } from './mapa/cidade'
+export type { AparenciaDaCaverna, BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa, RochaDaCaverna } from './mapa/caverna'
 export type { BlocoDeTrilhos, JeitoDoTrecho, TipoDoTrilho, TrechoDoTrilho, Trilho } from './mapa/ferrovia'
 export type { BordasDoMapa, BeiraViva, PeDaParede, EncontroDeChaos, MargemDaAgua, EscolhaDaBorda, BlocoDeBordas } from './mapa/bordas'
 export type { CoberturasDoMapa } from './mapa/coberturas'
@@ -648,6 +650,12 @@ export interface MapData {
   quintalVisto?: BlocoDoQuintal[]
   /** SÓ NO RECORTE DO JOGADOR: o tamanho da casa da grade da cidade, em px, quando difere de `grid`. */
   gradeDasCasas?: number
+  /** CAVERNA (29/12/2026, `types/mapa/caverna.ts`): a rocha cavada, uma por andar. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 41. */
+  cavernas?: CavernaDoMapa[]
+  /** SÓ NO RECORTE DO JOGADOR: os blocos da caverna do andar dele, com o que ele não conhece marcado. Nunca no arquivo. */
+  cavernaVista?: readonly BlocoDaCaverna[]
+  /** SÓ NO RECORTE DO JOGADOR: a rocha e o sorteio dela, quando ele conhece algum pedaço. Nunca no arquivo. */
+  caraDaCaverna?: CaraDaCaverna
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

@@ -10,6 +10,8 @@ import { buildFloorOutline, mapFloorClip } from '../../lib/floorContour'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { criarRevisao } from '../../pixi/mapaDeLuz'
 import { penumbraCompila } from '../../pixi/mapaDePenumbra'
+import { CHAO, LADO_DO_BLOCO, ROCHA, gravarBloco } from '../../regras/caverna/malha'
+import type { MapData } from '../../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from '../painel/ajustes'
 import { compilarAntesDaCena, esperarAVezDoPixi, type VistaQueAbre } from './aberturaDaVista'
 import { pecasDaLuz } from './chaoNaCena'
@@ -100,5 +102,14 @@ describe('abrir o mapa da jogadora sem travar', () => {
     const maisLargo = revisao.de(pecasDaLuz({ ...map, width: map.width + 1 }))
     expect(maisLargo).not.toBe(primeira)
     expect(revisao.de(pecasDaLuz({ ...map, width: map.width + 1, height: map.height - 1 }))).not.toBe(maisLargo)
+  })
+
+  it('a rocha que ela passa a conhecer redesenha as luzes, e a mesma rocha de novo não', () => {
+    const map = mapaSintetico({ lado: 50 })
+    const comRocha = (codigo: number): MapData => ({ ...map, cavernaVista: [gravarBloco('0,0', new Uint8Array(LADO_DO_BLOCO * LADO_DO_BLOCO).fill(codigo))] })
+    const revisao = criarRevisao()
+    const fechada = revisao.de(pecasDaLuz(comRocha(ROCHA)))
+    expect(revisao.de(pecasDaLuz(comRocha(ROCHA)))).toBe(fechada)
+    expect(revisao.de(pecasDaLuz(comRocha(CHAO)))).not.toBe(fechada)
   })
 })

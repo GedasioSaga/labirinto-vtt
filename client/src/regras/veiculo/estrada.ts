@@ -10,6 +10,7 @@ import { ehParedeDeAbismo } from '../../lib/abismo'
 import { ehParedeDeCarimbo } from '../../lib/carimbosQueBarram'
 import { distanciaAoTrecho } from '../../lib/linhaDeVisao'
 import { ehParedeDeObjeto } from '../../lib/obstaculosDeObjeto'
+import type { QuemVe } from '../../lib/nevoa/salaSecreta'
 import { chaoQueLimita } from '../../lib/offFloor'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
@@ -59,6 +60,8 @@ export interface NaTelaDeQuemDirige {
   lugar: (p: RegionPoint) => boolean
   /** As salas secretas que ela já descobriu: o barranco de dentro delas está na tela dela, e segura. */
   salasAbertas?: ReadonlySet<string>
+  /** As fichas dela (`QuemVe.dela`): o túnel tapado em que uma pisa segue aberto na tela, e a rocha dele segura. */
+  dela?: QuemVe['dela']
 }
 
 /** O que segura o veículo de uma pose à seguinte, vizinha dela; `null` = passa. */

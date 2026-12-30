@@ -1,4 +1,5 @@
 import type { DrawingTool } from '../types/tools'
+import type { ModoDaCaverna } from '../stores/ferramentaDaCaverna'
 
 /**
  * FRENTE A (ONDA 1, item #1 do PLANO-REFINAMENTO.md) — política de cursor.
@@ -113,6 +114,7 @@ export type GestureMode =
   | 'painting-agua'
   | 'painting-trilhos'
   | 'painting-bairro'
+  | 'painting-caverna'
   | 'painting-poca'
   | 'painting-gas'
   // Zona (Cidade viva, B4): o pincel que leva a zona às salas tocadas.
@@ -183,6 +185,8 @@ export interface ResolveCursorInput {
   spaceHeld: boolean
   /** O modo do cartão da ferramenta Bairro: Mover e Apagar não traçam nada. */
   modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar'
+  /** O modo do cartão da ferramenta Caverna: o Mover não cava. */
+  modoDaCaverna?: ModoDaCaverna
 }
 
 const CURSOR_DEFAULT = 'default'
@@ -267,6 +271,8 @@ const CREATION_TOOLS = new Set<DrawingTool>([
   'trilhos',
   // Bairro: nos modos que traçam; Mover e Apagar têm a mão deles (`modoDoBairro`).
   'bairro',
+  // Caverna: idem; o Mover tem a mão dele (`modoDaCaverna`).
+  'caverna',
   // Poça: o clique põe, o arrasto abre o raio.
   'poca',
   // Gás: o pincel pinta casas.
@@ -363,12 +369,13 @@ function assertNeverHoverKind(value: never): never {
  *  - `idle` → `resolveIdleCursor` (ver tabela no docstring de cada tipo)
  */
 export function resolveCursor(input: ResolveCursorInput): string {
-  const { mode, activeTool, hoverKind, corner, spaceHeld, modoDoBairro } = input
+  const { mode, activeTool, hoverKind, corner, spaceHeld, modoDoBairro, modoDaCaverna } = input
 
   if (activeTool === 'bairro' && !spaceHeld && (mode === 'idle' || mode === 'painting-bairro')) {
     if (modoDoBairro === 'mover') return CURSOR_GRAB
     if (modoDoBairro === 'apagar') return CURSOR_POINTER
   }
+  if (activeTool === 'caverna' && modoDaCaverna === 'mover' && !spaceHeld && (mode === 'idle' || mode === 'painting-caverna')) return CURSOR_GRAB
   switch (mode) {
     case 'idle':
       return resolveIdleCursor(activeTool, hoverKind, corner, spaceHeld)
@@ -403,6 +410,7 @@ export function resolveCursor(input: ResolveCursorInput): string {
     case 'painting-agua':
     case 'painting-trilhos':
     case 'painting-bairro':
+    case 'painting-caverna':
     case 'painting-poca':
     case 'painting-gas':
     case 'painting-zona':

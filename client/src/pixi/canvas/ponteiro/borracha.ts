@@ -289,5 +289,12 @@ export function criarBorracha(ctx: ContextoDaBorracha) {
     removers[hit.kind](hit.id)
   }
 
-  return { eraseAt }
+  /** Há alguma coisa por cima da caverna neste ponto, solta ou com cadeado? É por ela que a passada começa. O Chão não conta: fica debaixo dela. */
+  const haAlgoEm = (point: Point): boolean => {
+    const { map, pisoAtivo } = useMapStore.getState()
+    const doPiso = ctx.doPisoEmEdicao(map)
+    return findErasableAt(doPiso, point, ctx.pinosNoToque(map)) !== null || terrenoNoPonto(doPiso, pisoAtivo, point, true) !== null
+  }
+
+  return { eraseAt, haAlgoEm }
 }

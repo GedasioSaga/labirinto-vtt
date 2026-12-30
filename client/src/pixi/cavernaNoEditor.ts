@@ -1,0 +1,357 @@
+/**
+ * A CAVERNA no editor, com os cinco modos do cartão: Mover anda no mapa; Cavar e Encher pincelam (Alt troca um pelo outro, e
+ * `[` `]` mudam o pincel); Salão e Túnel traçam, à mão ou ponto a ponto, com a prévia dourada do que vai abrir.
+ *
+ * Na SELECIONAR, o clique na rocha sem mais nada ali escolhe a caverna do andar. Na BORRACHA, a passada que começa na caverna
+ * tira caverna; a que começa em outra coisa só apaga coisas.
+ */
+import type { Graphics } from 'pixi.js'
+import { FEATURES } from '../lib/features'
+import { isEditableTarget, resolverAtalhoDeSom } from '../lib/keymap'
+import { PINCEL_DA_CAVERNA, porSalao, porTunel, type GestoFeito } from '../regras/caverna/gestos'
+import { CHAO, ROCHA, SEM, celulaEm, lerBlocos, CELULAS } from '../regras/caverna/malha'
+import { cavernaDoPiso, gradeDaCaverna } from '../regras/caverna/noMapa'
+import { voltasDoQueAbriu } from '../regras/caverna/previa'
+import { naSala, salasDaCaverna } from '../regras/caverna/salas'
+import { juntar } from '../regras/caverna/ruido'
+import type { Ponto } from '../regras/cidade/contas'
+import { outraSemente } from '../stores/cidade/fazerACidade'
+import { TECLA_DO_MODO_DA_CAVERNA, useFerramentaDaCaverna, type ModoDaCaverna } from '../stores/ferramentaDaCaverna'
+import { useMapStore } from '../stores/mapStore'
+import { useToastStore } from '../stores/toastStore'
+import type { MapData, RegionPoint } from '../types/map'
+import type { CavernaNoMapa } from './caverna/cavernaNoMapa'
+import { cenaDoGesto, criarPincelada, gravarNaCaverna, terrenoTravado, type CenaDoGesto } from './caverna/pincelada'
+import { riscarPincel, riscarPrevia, type PreviaDaCaverna } from './caverna/riscosDaCaverna'
+
+/** Quanto a mão pode tremer e ainda ser um clique, em px da tela. */
+const TREMOR_PX = 4
+/** O traço à mão guarda um ponto a cada tantos quadrados. */
+const PASSO_DA_MAO = 0.4
+/** O clique perto do primeiro ponto fecha o contorno do salão, em px da tela. */
+const FECHA_ATE_PX = 12
+const MODOS: readonly ModoDaCaverna[] = ['mover', 'cavar', 'encher', 'salao', 'tunel']
+
+export interface GestoDaCavernaNoEditor {
+  comecar: (p: RegionPoint, alt: boolean) => void
+  /** Todos os pontos que o navegador juntou neste movimento. `true` = o arrasto é de andar no mapa. */
+  mover: (pontos: readonly RegionPoint[]) => boolean
+  /** `null` = soltou fora do palco: o que já foi feito vale. */
+  soltar: (p: RegionPoint | null) => void
+  pairar: (p: RegionPoint) => void
+  pontosDoTracado: () => number
+  minimoDoTracado: () => { readonly minimo: number; readonly oQue: string }
+  terminar: () => void
+  tirarUltimoPonto: () => void
+  cancelar: () => void
+  redesenhar: () => void
+  /** O clique da Selecionar na rocha escolhe a caverna do andar. `true` = escolheu. */
+  escolherNaSeta: (p: RegionPoint) => boolean
+  soltarEscolhida: () => void
+  /** `true` = havia caverna escolhida: ela saiu inteira do andar, ou o cadeado avisou. */
+  apagarEscolhida: () => boolean
+  /** Há caverna neste ponto para a borracha tirar? */
+  temCavernaEm: (p: RegionPoint) => boolean
+  /** A passada da borracha que começou na caverna. */
+  readonly borracha: { readonly comecar: (p: RegionPoint) => void; readonly mover: (p: RegionPoint) => void; readonly soltar: () => void }
+  destruir: () => void
+}
+
+const distancia = (a: RegionPoint, b: RegionPoint): number => Math.hypot(a.x - b.x, a.y - b.y)
+
+/** A célula da caverna do andar neste ponto do mapa; debaixo de uma Sala não há caverna. */
+function celulaNoPonto(map: MapData, piso: number, p: RegionPoint): number {
+  const caverna = cavernaDoPiso(map, piso)
+  if (caverna === undefined) return SEM
+  const { grade, blocos } = caverna
+  const [i, j] = [Math.floor((p.x / grade) * CELULAS), Math.floor((p.y / grade) * CELULAS)]
+  return naSala(salasDaCaverna(map.regions, piso, grade), i, j) ? SEM : celulaEm(lerBlocos(blocos), i, j)
+}
+
+export function criarGestoDaCaverna({ rascunho, noMapa }: { readonly rascunho: Graphics; readonly noMapa: Pick<CavernaNoMapa, 'rascunhar' | 'marcarOnda'> }): GestoDaCavernaNoEditor {
+  const pincelada = criarPincelada(noMapa)
+  let mao: { readonly pontos: RegionPoint[]; arrastou: boolean } | null = null
+  let quinas: RegionPoint[] = []
+  let cursor: RegionPoint | null = null
+  let alt = false
+  /** A cena e o sorteio das colunas do traço em curso: a prévia mostra exatamente o que o soltar vai abrir. */
+  let doTraco: (CenaDoGesto & { readonly map: MapData; readonly sorteio: number }) | null = null
+  let quadro: number | null = null
+
+  const naMao = (): boolean => useMapStore.getState().activeTool === 'caverna'
+  const modo = (): ModoDaCaverna => useFerramentaDaCaverna.getState().modo
+  const oQueTraca = (): 'salao' | 'tunel' | null => {
+    const m = modo()
+    return m === 'salao' || m === 'tunel' ? m : null
+  }
+  const oQuePincela = (): 'cavar' | 'encher' | null => {
+    const m = modo()
+    return m === 'encher' || (m === 'cavar' && alt) ? 'encher' : m === 'cavar' ? 'cavar' : null
+  }
+  const pxDaTela = (): number => 1 / useMapStore.getState().camera.scale
+  const gradeDeAgora = (): number => {
+    const { map, pisoAtivo } = useMapStore.getState()
+    return gradeDaCaverna(map, pisoAtivo)
+  }
+
+  // ---------------------------------------------------------------- teclado
+
+  function aoTeclar(evento: KeyboardEvent): void {
+    if (!naMao()) return
+    if (evento.key === 'Alt') {
+      segurarAlt(true)
+      return
+    }
+    const alvo = evento.target instanceof HTMLElement ? evento.target : null
+    const modalAberto = document.querySelector('[aria-modal="true"]') !== null
+    const [targetTagName, targetInputType, targetContentEditable] = [alvo?.tagName ?? '', alvo instanceof HTMLInputElement ? alvo.type : undefined, alvo?.isContentEditable === true]
+    if ((evento.key === '[' || evento.key === ']') && !evento.ctrlKey && !evento.metaKey && !modalAberto && !isEditableTarget(targetTagName, targetInputType, targetContentEditable)) {
+      evento.preventDefault()
+      const { pincel, setPincel } = useFerramentaDaCaverna.getState()
+      setPincel(pincel + (evento.key === ']' ? PINCEL_DA_CAVERNA.passo : -PINCEL_DA_CAVERNA.passo))
+      return
+    }
+    const tecla = resolverAtalhoDeSom({ key: evento.key, code: evento.code, ctrlKey: evento.ctrlKey, metaKey: evento.metaKey, shiftKey: evento.shiftKey, altKey: evento.altKey, repeticao: evento.repeat, targetTagName, targetInputType, targetContentEditable, modalAberto })
+    const novo = MODOS.find((m) => TECLA_DO_MODO_DA_CAVERNA[m] === tecla)
+    if (novo === undefined) return
+    evento.preventDefault()
+    useFerramentaDaCaverna.getState().setModo(novo)
+  }
+  const aoSoltarTecla = (evento: KeyboardEvent): void => {
+    if (evento.key === 'Alt') segurarAlt(false)
+  }
+  /** Trocou de janela com a tecla no fundo: o soltar dela nunca chega. */
+  const aoSairDaJanela = (): void => segurarAlt(false)
+  window.addEventListener('keydown', aoTeclar, true)
+  window.addEventListener('keyup', aoSoltarTecla, true)
+  window.addEventListener('blur', aoSairDaJanela)
+
+  function segurarAlt(sim: boolean): void {
+    if (alt === sim) return
+    alt = sim
+    pedirRisco()
+  }
+
+  // ---------------------------------------------------------------- o que se vê
+
+  const fechaNoComeco = (p: RegionPoint): boolean => oQueTraca() === 'salao' && quinas.length > 2 && distancia(p, quinas[0]) < FECHA_ATE_PX * pxDaTela()
+
+  function calcular(tipo: 'salao' | 'tunel', pontos: readonly RegionPoint[]): { readonly feito: GestoFeito; readonly com: CenaDoGesto } {
+    const { map, pisoAtivo } = useMapStore.getState()
+    if (doTraco === null || doTraco.map !== map) doTraco = { ...cenaDoGesto(map, pisoAtivo, true), map, sorteio: doTraco?.sorteio ?? outraSemente() }
+    const { colunas, tunel } = useFerramentaDaCaverna.getState()
+    const g = gradeDaCaverna(map, pisoAtivo)
+    const traco = pontos.map((p): Ponto => [p.x / g, p.y / g])
+    return { feito: tipo === 'salao' ? porSalao(doTraco.cena, traco, colunas, doTraco.sorteio) : porTunel(doTraco.cena, traco, tunel), com: doTraco }
+  }
+
+  function previaDeAgora(): PreviaDaCaverna | null {
+    const tipo = oQueTraca()
+    if (tipo === null) return null
+    const livre = mao !== null && mao.arrastou && quinas.length === 0
+    const pontos = livre && mao !== null ? mao.pontos : quinas.length > 0 && cursor !== null ? [...quinas, cursor] : quinas
+    if (pontos.length === 0) return null
+    const { feito, com } = calcular(tipo, pontos)
+    return {
+      voltas: feito.caixa === null ? [] : voltasDoQueAbriu(com.cena, feito.cena.celulas, feito.caixa),
+      pontos,
+      fechado: tipo === 'salao',
+      quinas: livre ? [] : quinas,
+      fecha: cursor !== null && fechaNoComeco(cursor),
+    }
+  }
+
+  function redesenhar(): void {
+    if (quadro !== null) cancelAnimationFrame(quadro)
+    quadro = null
+    // O rascunho é de todas as ferramentas: só mexe nele quem está na mão.
+    if (!naMao()) return
+    rascunho.clear()
+    const pena = { g: rascunho, z: pxDaTela() }
+    const previa = previaDeAgora()
+    if (previa !== null) {
+      riscarPrevia(pena, previa, gradeDeAgora())
+      return
+    }
+    const oQue = pincelada.oQue() ?? oQuePincela()
+    if (cursor !== null && oQue !== null) riscarPincel(pena, cursor, (useFerramentaDaCaverna.getState().pincel / 2) * gradeDeAgora(), oQue === 'encher')
+  }
+  /** A prévia refaz a conta do gesto: uma vez por quadro, e não por movimento. */
+  function pedirRisco(): void {
+    quadro ??= requestAnimationFrame(redesenhar)
+  }
+
+  /** O cartão diz como terminar enquanto o mestre põe ponto por ponto. */
+  function dizerQueRisca(): void {
+    const { riscando, setRiscando } = useFerramentaDaCaverna.getState()
+    if (riscando !== quinas.length > 0) setRiscando(quinas.length > 0)
+  }
+
+  // ---------------------------------------------------------------- o traço
+
+  function largar(): void {
+    pincelada.desistir()
+    mao = null
+    quinas = []
+    doTraco = null
+    dizerQueRisca()
+  }
+
+  function entregar(tipo: 'salao' | 'tunel', pontos: readonly RegionPoint[]): void {
+    const { feito, com } = calcular(tipo, pontos)
+    const ultimo = pontos[pontos.length - 1]
+    const g = gradeDeAgora()
+    const inteiro: GestoFeito = feito.caixa === null || com.nasceu === null ? feito : { ...feito, caixa: juntar(com.nasceu, feito.caixa) }
+    noMapa.marcarOnda({ x: ultimo.x / g, y: ultimo.y / g })
+    largar()
+    gravarNaCaverna(inteiro, com.nascer, [feito.aviso])
+    redesenhar()
+  }
+
+  const minimoDoTracado = (): { readonly minimo: number; readonly oQue: string } => (oQueTraca() === 'tunel' ? { minimo: 2, oQue: 'O túnel' } : { minimo: 3, oQue: 'O salão' })
+
+  function terminar(): void {
+    const pontos = quinas
+    const tipo = oQueTraca()
+    if (tipo !== null && pontos.length >= minimoDoTracado().minimo) entregar(tipo, pontos)
+    else {
+      largar()
+      redesenhar()
+    }
+  }
+
+  // ---------------------------------------------------------------- quem mexe por fora
+
+  const pararDeOuvirOMapa = useMapStore.subscribe((s, antes) => {
+    const outroLugar = s.map.id !== antes.map.id || s.pisoAtivo !== antes.pisoAtivo
+    if (outroLugar) largar()
+    const { escolhida, escolher } = useFerramentaDaCaverna.getState()
+    if (escolhida) {
+      // A caverna é escolha exclusiva, como o pino e o papel: pegar outra coisa, outra ferramenta ou outro andar a solta.
+      const pegouOutra = (s.selection !== antes.selection && s.selection.length > 0) || (s.selectedPinId !== antes.selectedPinId && s.selectedPinId !== null) || (s.selectedConcealZoneId !== antes.selectedConcealZoneId && s.selectedConcealZoneId !== null)
+      if (outroLugar || pegouOutra || s.activeTool !== 'select' || cavernaDoPiso(s.map, s.pisoAtivo) === undefined) escolher(false)
+    }
+    if (s.activeTool !== 'caverna') return
+    if (s.camera.scale !== antes.camera.scale || s.map !== antes.map || outroLugar || s.activeTool !== antes.activeTool) pedirRisco()
+  })
+  const pararDeOuvirAFerramenta = useFerramentaDaCaverna.subscribe((s, antes) => {
+    // Trocar de modo no meio de um traço desiste dele.
+    if (s.modo !== antes.modo) largar()
+    if (s.riscando === antes.riscando && s.recado === antes.recado) pedirRisco()
+  })
+
+  return {
+    comecar(p, comAlt) {
+      alt = comAlt
+      cursor = p
+      const oQue = oQuePincela()
+      if (oQue !== null) {
+        pincelada.comecar(oQue, p)
+        redesenhar()
+        return
+      }
+      if (oQueTraca() !== null && quinas.length === 0 && terrenoTravado(useMapStore.getState().map)) return
+      mao = { pontos: [{ x: p.x, y: p.y }], arrastou: false }
+    },
+    mover(pontos) {
+      const p = pontos[pontos.length - 1]
+      if (p === undefined) return false
+      cursor = p
+      if (pincelada.oQue() !== null) {
+        pincelada.mover(pontos)
+        pedirRisco()
+        return false
+      }
+      if (mao === null) return false
+      const ultimo = mao.pontos[mao.pontos.length - 1]
+      if (oQueTraca() === null) {
+        if (distancia(p, ultimo) < TREMOR_PX * pxDaTela()) return false
+        mao = null
+        return true
+      }
+      if (quinas.length === 0) {
+        for (const q of pontos) {
+          if (distancia(q, mao.pontos[mao.pontos.length - 1]) < (mao.arrastou ? PASSO_DA_MAO * gradeDeAgora() : TREMOR_PX * pxDaTela())) continue
+          mao.arrastou = true
+          mao.pontos.push({ x: q.x, y: q.y })
+        }
+      }
+      pedirRisco()
+      return false
+    },
+    soltar(p) {
+      if (pincelada.oQue() !== null) {
+        pincelada.soltar()
+        redesenhar()
+        return
+      }
+      const solto = mao
+      mao = null
+      const tipo = oQueTraca()
+      if (solto === null || tipo === null) return
+      const em = p ?? solto.pontos[0]
+      if (solto.arrastou) {
+        entregar(tipo, solto.pontos)
+        return
+      }
+      if (fechaNoComeco(em)) {
+        terminar()
+        return
+      }
+      const ultima = quinas[quinas.length - 1]
+      // O segundo clique do duplo cai no mesmo lugar: não é ponto novo.
+      if (ultima === undefined || distancia(em, ultima) > TREMOR_PX * pxDaTela()) quinas = [...quinas, { x: em.x, y: em.y }]
+      dizerQueRisca()
+      redesenhar()
+    },
+    pairar(p) {
+      cursor = { x: p.x, y: p.y }
+      if (oQueTraca() === null || quinas.length > 0) pedirRisco()
+    },
+    pontosDoTracado: () => quinas.length,
+    minimoDoTracado,
+    terminar,
+    tirarUltimoPonto() {
+      if (quinas.length === 0) return
+      quinas = quinas.slice(0, -1)
+      dizerQueRisca()
+      redesenhar()
+    },
+    cancelar: largar,
+    redesenhar,
+    escolherNaSeta(p) {
+      const { map, pisoAtivo } = useMapStore.getState()
+      if (!FEATURES.caverna || celulaNoPonto(map, pisoAtivo, p) !== ROCHA) return false
+      if (!terrenoTravado(map)) useFerramentaDaCaverna.getState().escolher(true)
+      return true
+    },
+    soltarEscolhida: () => useFerramentaDaCaverna.getState().escolher(false),
+    apagarEscolhida() {
+      const { escolhida, escolher } = useFerramentaDaCaverna.getState()
+      if (!escolhida) return false
+      if (!useMapStore.getState().apagarACaverna()) return true
+      escolher(false)
+      useToastStore.getState().push('info', 'A caverna deste andar saiu. Ctrl+Z traz de volta.')
+      return true
+    },
+    temCavernaEm(p) {
+      const { map, pisoAtivo } = useMapStore.getState()
+      const celula = celulaNoPonto(map, pisoAtivo, p)
+      return FEATURES.caverna && (celula === ROCHA || celula === CHAO)
+    },
+    borracha: {
+      comecar: (p) => void pincelada.comecar('tirar', p),
+      mover: (p) => pincelada.mover([p]),
+      soltar: pincelada.soltar,
+    },
+    destruir() {
+      largar()
+      if (quadro !== null) cancelAnimationFrame(quadro)
+      window.removeEventListener('keydown', aoTeclar, true)
+      window.removeEventListener('keyup', aoSoltarTecla, true)
+      window.removeEventListener('blur', aoSairDaJanela)
+      pararDeOuvirOMapa()
+      pararDeOuvirAFerramenta()
+    },
+  }
+}

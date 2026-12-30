@@ -312,6 +312,10 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   casasVistas: 'vai',
   quintalVisto: 'vai',
   gradeDasCasas: 'vai',
+  // CAVERNA (29/12/2026): a rocha inteira é do mestre; vão as células que ela conhece, e a cara da pedra (`cavernaParaJogador`).
+  cavernas: 'fica',
+  cavernaVista: 'vai',
+  caraDaCaverna: 'vai',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',

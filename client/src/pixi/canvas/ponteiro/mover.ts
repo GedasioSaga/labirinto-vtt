@@ -21,6 +21,7 @@ import { panBy } from '../../world'
 import { cantoEncostado, quemChegaAoCanto, verticeEncostado } from './encostoDaSala'
 import { TRAVEL_CLICK_SLOP_PX } from './folgas'
 import type { FederatedPointerEvent } from 'pixi.js'
+import { pontosDoMovimento } from '../../caverna/pontosDoMovimento'
 import type { ContextoDoPonteiro } from './contexto'
 import { girarCone } from './giroDoCone'
 import { moverPincelDaZona } from './pincelDaZona'
@@ -77,6 +78,7 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
     if (useMapStore.getState().activeTool === 'agua') ctx.gestoDaAgua.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'trilhos') ctx.gestoDosTrilhos.pairar(worldPoint)
     if (useMapStore.getState().activeTool === 'bairro' || useMapStore.getState().activeTool === 'select') ctx.gestoDoBairro.pairar(worldPoint)
+    if (useMapStore.getState().activeTool === 'caverna') ctx.gestoDaCaverna.pairar(worldPoint)
     // MURO DE FOGO: a prévia do ponto a ponto vai até o ponteiro ocioso (com o encaixe do próximo canto).
     if (ctx.gestoDoMuroDeFogo.pontosDoTracado() > 0) ctx.gestoDoMuroDeFogo.pairar(ctx.applySnap(worldPoint, useMapStore.getState().map.grid, 'prop', event.altKey))
     const hover = ctx.resolveHoverAtIdle(worldPoint)
@@ -560,6 +562,15 @@ export function moverOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointerE
   if (ctx.gesto.mode === 'painting-bairro') {
     if (ctx.gestoDoBairro.mover(ctx.toWorldPoint(event.global.x, event.global.y))) {
       // Mover e Apagar: o arrasto anda no mapa, como com o Espaço.
+      ctx.gesto.mode = 'panning'
+      ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
+      ctx.updateCursor()
+    }
+    return
+  }
+
+  if (ctx.gesto.mode === 'painting-caverna') {
+    if (ctx.gestoDaCaverna.mover(pontosDoMovimento(ctx, event))) {
       ctx.gesto.mode = 'panning'
       ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
