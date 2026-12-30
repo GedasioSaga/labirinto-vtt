@@ -10,6 +10,8 @@ import { validateTokenMove } from '../../lib/moveValidation'
 import { boardVehicle } from '../../lib/vehicle'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
 import type { MapData, Prop, RegionPoint, Token } from '../../types/map'
+import { celula as celulaDe, gravarMancha } from '../relevo/celulas'
+import { CARA_PADRAO } from '../relevo/medidas'
 import { objetoViraVeiculo } from './conversao'
 import { temCorpo, type FichaComCorpo } from './corpo'
 import { porOndeDesce, porOndeEmbarca } from './embarque'
@@ -21,6 +23,12 @@ const G = 50
 const caixa = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [{ x: x0 * G, y: y0 * G }, { x: x1 * G, y: y0 * G }, { x: x1 * G, y: y1 * G }, { x: x0 * G, y: y1 * G }]
 const objeto = (id: string, mobilia: Prop['mobilia'], x: number, y: number, w: number, h: number): Prop => ({ id, src: '', x: x * G, y: y * G, width: w * G, height: h * G, linkedMapPath: null, mobilia })
 const ficha = (id: string, x: number, y: number): Token => ({ id, characterId: null, name: id, x: x * G, y: y * G, size: 1, image: null })
+
+/** Uma faixa de chão erguida 6, de cima a baixo do campo, entre estas duas colunas. */
+function morroEntre(x0: number, x1: number): Partial<MapData> {
+  const celulas = gravarMancha(Array.from({ length: 40 }, (_, j) => Array.from({ length: (x1 - x0) * 2 }, (_v, i) => celulaDe(x0 * 2 + i, j))).flat())
+  return celulas === null ? {} : { alturas: [{ grade: G, proximo: 2, cara: CARA_PADRAO, formas: [{ id: 'r1', tipo: 'pincel', sobe: 6, celulas }] }] }
+}
 
 /** O dirigível pequeno em (6, 10), olhando para a direita, num campo de 40 por 20. */
 function campo(extra: Partial<MapData> = {}): MapData {
@@ -52,6 +60,7 @@ const NO_CAMINHO: Record<string, Partial<MapData>> = {
   parede: { walls: [{ id: 'w', x1: 18 * G, y1: 0, x2: 18 * G, y2: 20 * G, blocksMove: true, blocksLight: true, door: null }] },
   água: { aguas: [{ id: 'rio', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: caixa(15, 0, 22, 20) }] },
   abismo: { abismos: [{ id: 'a', pontos: caixa(15, 0, 22, 20) }] },
+  relevo: morroEntre(16, 24),
   objeto: { props: [objeto('carroca', 'carroca', 18, 10, 2, 3)] },
 }
 
@@ -74,6 +83,8 @@ describe('o veículo que voa', () => {
     expect(aqui({ walls: [{ id: 'w', x1: 6 * G, y1: 0, x2: 6 * G, y2: 20 * G, blocksMove: true, blocksLight: true, door: null }] })).toBe('parede')
     expect(aqui({ aguas: [{ id: 'rio', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: caixa(3, 6, 10, 14) }] })).toBe('agua')
     expect(aqui(telhado)).toBe('telhado')
+    expect(aqui(morroEntre(6, 14)), 'metade no alto e metade embaixo').toBe('parede')
+    expect(aqui(morroEntre(0, 14)), 'inteiro em cima do morro').toBeNull()
     expect(aqui({ tokens: [ficha('gato', 7, 10)] })).toBe('ficha')
     const chaoEm = (cx: number): Partial<MapData> => ({ offFloor: 'blocked', floor: [{ id: 'chao', shape: { kind: 'rect', cx: cx * G, cy: 10 * G, w: 12 * G, h: 12 * G }, op: 'add', modifiers: {} }] })
     expect(aqui(chaoEm(6))).toBeNull()

@@ -83,15 +83,21 @@ export function veiculoNoArDe(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Pick
   return veiculo === undefined || veiculo.id === ficha.id ? null : veiculo
 }
 
+/** A ficha na altura em que está: quem vai no que voa, na do veículo. É a que o relevo soma ao chão embaixo dela (`regras/relevo/altura.ts`). */
+export function comOVoo<T extends Pick<Token, 'id' | 'movimento'>>(map: Pick<MapData, 'tokens' | 'grid'>, ficha: T): T {
+  const veiculo = veiculoNoArDe(map, ficha)
+  return veiculo === null ? ficha : { ...ficha, movimento: veiculo.movimento }
+}
+
 /** Tudo o que segura ou atrasa quem anda no chão. */
 const SO_NO_CHAO = [
-  'aguas', 'areiaDoFundo', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'ladoDeFora', 'cidade', 'casasVistas', 'cavernas', 'cavernaVista', 'gas', 'pocas',
+  'aguas', 'areiaDoFundo', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'ladoDeFora', 'cidade', 'casasVistas', 'cavernas', 'cavernaVista', 'alturas', 'alturasVistas', 'caraDasAlturas', 'gas', 'pocas',
 ] as const satisfies readonly (keyof MapData)[]
 
 const ceus = new WeakMap<MapData, MapData>()
 
 /**
- * O MAPA COMO QUEM VOA O SENTE: sem parede, objeto, água, buraco, casa nem rocha. As fichas e o tamanho são os do mapa, então a borda
+ * O MAPA COMO QUEM VOA O SENTE: sem parede, objeto, água, buraco, casa, rocha nem relevo. As fichas e o tamanho são os do mapa, então a borda
  * ainda segura e a vez, a posse e o passo da batalha seguem valendo. Só para medir: quem grava grava no mapa de verdade.
  */
 export function ceuAberto(map: MapData): MapData {

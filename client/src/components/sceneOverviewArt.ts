@@ -7,7 +7,9 @@ import { isLayerVisible, visibleRegions, visibleTokens, visibleWalls } from '../
 import { mapaDoPiso } from '../lib/pisos'
 import { cantosDaCasa, cantosDoLugar, lugarDaPeca } from '../regras/cidade/modelos'
 import { caixaDoCavado } from '../regras/caverna/malha'
+import { caixaDasAlturas } from '../regras/relevo/dePe'
 import { cavernaNaMiniatura } from './caverna/cavernaNaMiniatura'
+import { relevoNaMiniatura } from './relevo/relevoNaMiniatura'
 import { tokenFillColor } from '../lib/tokenColor'
 import { DOOR_LENGTH_RATIO, corDaPortaNoMapa } from '../pixi/drawDoors'
 import { buildColorLayers, type FloorColorLayer } from '../pixi/drawFloor'
@@ -289,6 +291,14 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
     grow(content, cavado.maxX, cavado.maxY)
   }
 
+  // RELEVO: o alto mais claro e a pedra escura, embaixo da caverna.
+  const relevo = contextoDeCamadas(map).mestreVe('terreno') ? relevoNaMiniatura(map) : []
+  const alto = relevo.length === 0 ? null : caixaDasAlturas(map)
+  if (alto !== null) {
+    grow(content, alto.minX, alto.minY)
+    grow(content, alto.maxX, alto.maxY)
+  }
+
   const walls = visibleWalls(map.walls, hidden)
   for (const wall of walls) {
     grow(content, wall.x1, wall.y1)
@@ -371,7 +381,7 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
     mapRect,
     worldPerPx,
     background: map.floorStyle.renderMode === 'raster' ? RASTER_BACKGROUND : EDITOR_BACKGROUND,
-    floor: contornos.length === 0 ? [...floor, ...caverna] : [...floor, ...caverna, { key: 'cidade', d: contornos.map((c) => pathOf(c, true)).join(''), color: COR_DAS_CASAS }],
+    floor: contornos.length === 0 ? [...floor, ...relevo, ...caverna] : [...floor, ...relevo, ...caverna, { key: 'cidade', d: contornos.map((c) => pathOf(c, true)).join(''), color: COR_DAS_CASAS }],
     floorEdge,
     regions: regions.map((region) => ({
       key: region.id,

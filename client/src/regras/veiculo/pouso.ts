@@ -16,6 +16,7 @@ import { rochaNoPonto } from '../caverna/paredes'
 import { oQueCobreOPonto } from '../cidade/paredes'
 import { alturaDaFicha } from '../movimento/altura'
 import type { EscondidosDoPasso } from '../movimento/paredes'
+import { pedraNoPonto } from '../relevo/paredes'
 import { amostrasDoCorpo, casasAteOCorpo, temCorpo, type FichaComCorpo } from './corpo'
 import { ondeDaPe } from './daPe'
 import type { EscondidosDoVeiculo } from './naAgua'
@@ -64,6 +65,9 @@ function comChao(map: MapData): (p: RegionPoint) => boolean {
   return (p) => !chao.bounds || chao.sample(p.x, p.y) <= 0
 }
 
+/** A rocha da caverna ou a pedra do relevo em pé neste ponto: dentro dela nada pousa nem fica. */
+const naPedra = (andar: MapData, p: RegionPoint, piso: number): boolean => rochaNoPonto(andar, p, piso) || pedraNoPonto(andar, p, piso)
+
 /** Por que ele não pousa onde está; `null` = pode pousar. */
 export function porQueNaoPousa(map: MapData, veiculo: Token & FichaComCorpo, { escondidos = {}, ocupantes = map.tokens, telhados }: OQueHaEmbaixo = {}): PorQueNaoPousa | null {
   const pousado = noChao(veiculo)
@@ -71,7 +75,7 @@ export function porQueNaoPousa(map: MapData, veiculo: Token & FichaComCorpo, { e
   const andar = mapaDoPiso(map, pisoDe(veiculo))
   const pontos = [{ x: veiculo.x, y: veiculo.y }, ...amostrasDoCorpo(veiculo, map.grid)]
   if (pontos.some(comTelhado(andar, telhados))) return 'telhado'
-  if (!cabeNoChao(map, pousado, escondidos) || pontos.some((p) => rochaNoPonto(andar, p, pisoDe(veiculo)))) return 'parede'
+  if (!cabeNoChao(map, pousado, escondidos) || pontos.some((p) => naPedra(andar, p, pisoDe(veiculo)))) return 'parede'
   if (!ondeDaPe(andar, pisoDe(veiculo), pousado, escondidos)(veiculo)) return 'agua'
   if (!comChao(andar)(veiculo)) return 'foraDoChao'
   const noAr = fichasNoAr(map)
@@ -109,5 +113,5 @@ export function ondeAssenta(map: MapData, veiculo: Token, ficha: Token, meio: Re
   const noAr = fichasNoAr(map)
   const noChaoDele = ocupantes.filter((t) => t.id !== ficha.id && !noAr.has(t.id) && pisoDe(t) === piso && alturaDaFicha(t) < NIVEIS.baixo && !temCorpo(t))
   const livre = (p: RegionPoint): boolean => noChaoDele.every((t) => Math.hypot(t.x - p.x, t.y - p.y) >= raio + (tokenSizeInSquares(t) * map.grid) / 2 - map.grid * 0.1)
-  return emVolta(meio, map.grid).find((p) => dentroDoMapa(map, p) && daPe(p) && temChao(p) && !telhado(p) && !rochaNoPonto(andar, p, piso) && !obstaculos.some((o) => pontoNoObstaculo(o, p)) && livre(p) && !fechada(p)) ?? null
+  return emVolta(meio, map.grid).find((p) => dentroDoMapa(map, p) && daPe(p) && temChao(p) && !telhado(p) && !naPedra(andar, p, piso) && !obstaculos.some((o) => pontoNoObstaculo(o, p)) && livre(p) && !fechada(p)) ?? null
 }

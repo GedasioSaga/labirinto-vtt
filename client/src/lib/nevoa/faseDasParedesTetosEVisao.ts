@@ -43,6 +43,7 @@ import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMap
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
 import { pisoDe } from '../pisoDaEntidade'
+import { comOOlho } from '../../regras/relevo/altura'
 
 const SEM_OBSTACULOS: Segment[] = []
 
@@ -523,7 +524,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   }
   /** Olhar de UMA ficha: um anel sem escuro; com escuro, vários (`darkVision`), a luz dos objetos só até o teto dela. */
   const sightFrom = (token: Token, segments: Segment[], dark: Darkness | null): RegionPoint[][] => {
-    const origin = { x: token.x, y: token.y }
+    // RELEVO: ela olha da altura em que está (o chão, a ponte ou o ar).
+    const origin = comOOlho(map, token, { x: token.x, y: token.y })
     // TERRENO ALTO: de outro piso, só seguram o olhar as paredes de `deCima.obstaculos` (`OlharDeCima`), nunca a borda do chão.
     // NO AR nada do chão a segura: o anel é o círculo inteiro, nas duas visões.
     const obstaculos = noAr.has(token.id) ? SEM_OBSTACULOS : deCima === null ? segments : deCima.obstaculos

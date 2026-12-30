@@ -11,6 +11,7 @@ import type { Ponto } from '../../../lib/vida/tipos'
 import type { MapData, Prop, Wall } from '../../../types/map'
 import { ehRenteAoPiso } from '../../interior/rentesAoPiso'
 import { rochasDoMapa } from '../../caverna/paredes'
+import { relevosDoMapa } from '../../relevo/dePe'
 import { casasDoMapa, comAsCasasDeParede, oQueCobreOPonto } from '../../cidade/paredes'
 import { paredesComVaoDasPortas } from '../../vaoDaPorta'
 
@@ -100,7 +101,7 @@ export function comOsMoveis(base: readonly Wall[], map: MapData, piso: number): 
 /** As paredes do piso para a gente da rua e das Salas. O que não muda nenhuma delas (arrastar uma cadeira) devolve a MESMA lista. */
 export function paredesDaRua(map: MapData, piso: number): Wall[] {
   const abismos = abismosDoMapa(map)
-  const chave = [map.walls, map.props, map.grid, map.carimbos, abismos, map.barranco, casasDoMapa(map), rochasDoMapa(map), ...olhosDosJogadores(map)]
+  const chave = [map.walls, map.props, map.grid, map.carimbos, abismos, map.barranco, casasDoMapa(map), rochasDoMapa(map), relevosDoMapa(map), ...olhosDosJogadores(map)]
   const pronta = guardadas.find((g) => g.piso === piso && g.chave.every((v, i) => v === chave[i]))
   if (pronta !== undefined) return pronta.paredes
   // A gente contorna a casa leve do bairro como contorna a parede.

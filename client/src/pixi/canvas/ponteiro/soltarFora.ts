@@ -133,6 +133,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(null, false)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(null)
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(null)
+  if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(null)
   if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gestoDoMuroDeFogo.soltar(null, null)
   if (ctx.gesto.mode === 'painting-textura') ctx.gestoDaTextura.soltar(null)
   if (ctx.gesto.mode === 'painting-neblina') ctx.gestoDaNeblina.soltar(null)
@@ -148,6 +149,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   // comentário completo no pointerup.
   if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
     acabarACurva(ctx.gesto)
+    ctx.gestoDoRelevo.dizerAQueda(null)
     useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
     andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }

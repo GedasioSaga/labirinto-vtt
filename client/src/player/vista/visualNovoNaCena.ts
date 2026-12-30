@@ -8,6 +8,7 @@ import type { ClarosDasJanelasNoMapa } from '../../pixi/luz/clarosDasJanelas'
 import { criarBarrasPorCima, type BarrasPorCima } from '../../pixi/passagens/barrasPorCima'
 import { tocarSomDePorta } from '../../portas/somDePorta'
 import { criarAreasNaCena, criarFaixaDasAreas, type AreasNaCena } from './areasNaCena'
+import { montarAlturasNaCena, type AlturasNaCena, type FaixaDasAlturas } from './alturasNaCena'
 import { montarBordasNaCena, type BordasNaCena } from './bordasNaCena'
 import { montarClarosDasJanelasNaCena } from './clarosDasJanelasNaCena'
 import { prefersReducedMotion } from './constantes'
@@ -34,6 +35,8 @@ export interface PartesDoVisualNovo {
   readonly cidade: CidadeNaCena
   /** CAVERNA (29/12/2026): as células que ela conhece, e a face da pedra que a névoa descobre. */
   readonly caverna: CavernaNaCena
+  /** RELEVO COM ALTURA (29/12/2026): as células e as passagens que ela conhece, a beira que a névoa descobre e a placa da queda. */
+  readonly alturas: AlturasNaCena
   /** TREM: os vagões que ela vê, e quem vai neles. */
   readonly trens: TrensNaCena
   /** O TÚNEL do trem: o que fica por cima da névoa e a pedra não tapa sozinha. */
@@ -52,6 +55,7 @@ export interface PartesDoVisualNovo {
 
 /** As faixas novas de `FAIXAS_JOGADOR` que nascem aqui. A das copas nasce com os carimbos (`carimbosNaCena.ts`). */
 export type FaixaDoVisualNovo =
+  | FaixaDasAlturas
   | 'claroDasJanelasMask'
   | 'claroDasJanelas'
   | 'sombrasDoChaoMask'
@@ -90,6 +94,7 @@ export function montarVisualNovoNaCena(
   const { trilhosMask, trilhosContainer, trilhos } = montarTrilhosNaCena(el, mascaras.conhecido)
   const { cidade, ...faixasDaCidade } = montarCidadeNaCena(el, { conhecido: mascaras.conhecido, terreno }, () => desenho.pedir(), { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta })
   const { caverna, ...faixasDaCaverna } = montarCavernaNaCena(el, mascaras.conhecido, () => desenho.pedir())
+  const { alturas, faixas: faixasDasAlturas } = montarAlturasNaCena(el, mascaras, () => desenho.pedir())
   const { trens, ...faixasDosTrens } = montarTrensNaCena(el, mascaras.visao, { relogio: desenho.relogio, buscar })
   const areasPresasDoMapa = criarFaixaDasAreas()
   const areasPresas = criarAreasNaCena({ pai: areasPresasDoMapa, ticker: app.ticker, el })
@@ -108,12 +113,13 @@ export function montarVisualNovoNaCena(
       trilhosContainer,
       ...faixasDaCidade,
       ...faixasDaCaverna,
+      ...faixasDasAlturas,
       ...faixasDosTrens,
       areasPresasDoMapa,
       tetosDeDentro: tetosDeDentro.camada,
       sombrasDasFichas,
       barrasDasJaulas: barrasPorCima.camada,
     },
-    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
+    partes: { barrasPorCima, predios, sombras, clarosDasJanelas, bordas, trilhos, cidade, caverna, alturas, trens, porCimaDoTunel: criarPorCimaDoTunel(faixasDosTrens.tunelMask), areasPresas, tetosDeDentro, videos: criarVideosNaCena({ app, desenho, el }) },
   }
 }

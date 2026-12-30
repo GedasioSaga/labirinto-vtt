@@ -16,6 +16,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['mapBoundsGraphics', []],
   ['mapFrameContainer', []],
   ['areiaDoFundo', []],
+  // 29/12/2026: o relevo com altura, em cinco faixas: o chão do andar aqui, e as outras quatro mais abaixo.
+  ['relevoBase', ['terreno']],
   ['mapRasterSprite', ['chao']],
   ['floorGraphics', ['chao']],
   ['mapLinesGraphics', ['paredes', 'portas']],
@@ -29,6 +31,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['terrenoDoChao', ['chao']],
   // 29/12/2026: a pintura e a caverna por cima do Chão com material (o piso cavado sumia embaixo da grama); a pedra, por cima dos trilhos.
   ['pinturaSobreOChao', ['terreno']],
+  // 30/12/2026: a neve e o material do relevo também, pelo mesmo motivo.
+  ['relevoChao', ['terreno']],
   ['cavernaChao', ['terreno']],
   ['pinturaNaCaverna', ['terreno']],
   ['chaoMolhado', []],
@@ -39,6 +43,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   // 28/12/2026: os trilhos, por cima da água e do abismo.
   ['trilhosDoMapa', ['terreno']],
   ['cavernaRocha', ['terreno']],
+  ['relevoPedra', ['terreno']],
+  ['relevoPontes', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
   ['claroDasJanelas', ['chao']],
   // 27/12/2026: as marcas do mestre no chão passaram para cima dele (a textura as cobria).
@@ -91,6 +97,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['nomesDosLugaresContainer', ['salas']],
   ['sombrasDasFichas', []],
   ['tokensContainer', ['tokens']],
+  ['relevoPontesPorCima', ['terreno']],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
@@ -122,6 +129,9 @@ const EDITOR_HOJE: [string, string[]][] = [
 const JOGADOR_HOJE: [string, string[]][] = [
   ['mapBackground', []],
   ['areiaDoFundo', []],
+  // 29/12/2026: o relevo com altura, em cinco faixas como no editor, cada uma com a sua máscara.
+  ['relevoBaseMask', ['terreno']],
+  ['relevoBase', ['terreno']],
   ['raster', ['chao']],
   ['floor', ['chao']],
   ['mapLines', ['paredes', 'portas']],
@@ -137,6 +147,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 29/12/2026: a pintura e a caverna por cima do Chão com material, como no editor.
   ['pinturaSobreOChaoMask', ['terreno']],
   ['pinturaSobreOChao', ['terreno']],
+  ['relevoChaoMask', ['terreno']],
+  ['relevoChao', ['terreno']],
   ['cavernaChaoMask', ['terreno']],
   ['cavernaChao', ['terreno']],
   ['pinturaNaCavernaMask', ['terreno']],
@@ -161,6 +173,10 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['trilhosContainer', ['terreno']],
   ['cavernaRochaMask', ['terreno']],
   ['cavernaRocha', ['terreno']],
+  ['relevoPedraMask', ['terreno']],
+  ['relevoPedra', ['terreno']],
+  ['relevoPontesMask', ['terreno']],
+  ['relevoPontes', ['terreno']],
   ['cidadeQuintalMask', ['terreno']],
   ['cidadeQuintal', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, com a máscara do conhecido.
@@ -244,6 +260,9 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // 22/12/2026 (item 4): a sombra das fichas, logo embaixo delas.
   ['sombrasDasFichas', []],
   ['tokens', ['tokens']],
+  // 29/12/2026: a ponte por cima de quem passa embaixo dela. Fixa: não sai de cima das fichas.
+  ['relevoPontesPorCimaMask', []],
+  ['relevoPontesPorCima', []],
   // 27/12/2026: as barras da jaula, por cima da ficha presa nela, faixa fixa.
   ['barrasDasJaulas', []],
   // 28/12/2026: a fumaça do trem, por cima das fichas que vão nele.
@@ -282,7 +301,7 @@ describe('FAIXAS de hoje', () => {
     const sobre = FAIXAS_JOGADOR.filter((f) => f.zona === 'sobre-a-nevoa').map((f) => f.id)
     const semZona = FAIXAS_JOGADOR.filter((f) => f.zona === undefined).map((f) => f.id)
     // As construções (12/11/2026) também, logo abaixo dos telhados: o telhado da casa cobre o pilar de dentro dela.
-    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
+    expect(sobre).toEqual(['construcoes', 'farLights', 'cidadeTelhados', 'roofCut', 'roofs', 'peekedRoofs', 'peekMask', 'tetosDeDentro', 'portasNoTelhado', 'fogos', 'gradeDaBatalha', 'nomesDosLugares', 'marks', 'pins', 'lastSeen', 'sombrasDasFichas', 'tokens', 'relevoPontesPorCimaMask', 'relevoPontesPorCima', 'barrasDasJaulas', 'fumacaMask', 'fumacaDosTrens', 'portasDosVeiculos', 'selosDasPortas', 'judge'])
     // E nada novo de Chão (terreno, chão molhado, água) escapa da névoa.
     for (const id of ['terrenoMask', 'terrenoContainer', 'chaoMolhadoMask', 'chaoMolhadoContainer', 'aguaParadaMask', 'aguaParadaContainer', 'aguaVivaMask', 'aguaContainer']) {
       expect(FAIXAS_JOGADOR.find((f) => f.id === id)?.zona, id).toBe('sob-a-nevoa')
@@ -318,14 +337,14 @@ describe('ordemDeRender', () => {
       ['mapFrameContainer', []],
       ['areiaDoFundo', []],
       ['tokensContainer', ['tokens']],
-      ['mapRasterSprite', ['chao']],
+      ['relevoBase', ['terreno']],
     ])
     expect(ordem.filter(([id]) => id !== 'tokensContainer')).toEqual(EDITOR_HOJE.filter(([id]) => id !== 'tokensContainer'))
 
-    // Terreno acima de Escadas: as 12 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
+    // Terreno acima de Escadas: as 17 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
     const terreno = pares(ordemDeRender(modelo(moverPara('terreno', 'escadas')), FAIXAS_EDITOR)).map(([id]) => id)
     const depoisDaEscada = terreno.indexOf('secretStairsGraphics')
-    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 13)).toEqual(['secretStairsGraphics', 'texturas', 'pinturaSobreOChao', 'cavernaChao', 'pinturaNaCaverna', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
+    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 18)).toEqual(['secretStairsGraphics', 'relevoBase', 'texturas', 'pinturaSobreOChao', 'relevoChao', 'cavernaChao', 'pinturaNaCaverna', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'relevoPedra', 'relevoPontes', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa', 'relevoPontesPorCima'])
   })
 
   it('na troca de duas vizinhas, a de cima na lista é a que mudou; faixa dividida (linhas, paredes) se separa', () => {
@@ -361,7 +380,7 @@ describe('ordemDeRender', () => {
   it('item de outro tipo numa camada padrão no lugar fica logo acima da âncora dela', () => {
     const ordem = pares(ordemDeRender(MODELO_PADRAO, FAIXAS_EDITOR, [{ faixa: 'wallsGraphics', camada: 'tokens' }]))
     const i = ordem.findIndex(([id]) => id === 'tokensContainer')
-    expect(ordem.slice(i, i + 3)).toEqual([['tokensContainer', ['tokens']], ['wallsGraphics', ['tokens']], ['barrasDasJaulas', []]])
+    expect(ordem.slice(i, i + 4)).toEqual([['tokensContainer', ['tokens']], ['wallsGraphics', ['tokens']], ['relevoPontesPorCima', ['terreno']], ['barrasDasJaulas', []]])
   })
 
   it('par que já é nativo, de faixa fixa ou de camada inexistente é ignorado', () => {

@@ -4,6 +4,7 @@
  */
 import { avisosDeUsoDoArquivo, objetoComAvisoDoArquivo } from '../../regras/avisoDeUso'
 import { objetoComEcoDoArquivo } from '../../regras/ecoDoMecanismo'
+import { fichaComPonteDoArquivo } from './alturasDoArquivo'
 import { areaComCustoDoArquivo, efeitosNasFichasDoArquivo, fichaComMovimentoDoArquivo } from '../../regras/movimento/leitura'
 import { lerAlturaDaSombra, sombrasDoArquivo } from '../../regras/sombra/leitura'
 import type { MapData, Prop, Region, Token, Wall } from '../../types/map'
@@ -43,9 +44,9 @@ export function objetoDoFormato8(objeto: Prop): Prop {
   return lerAlturaDaSombra(lerVideoDoObjeto(objetoComEcoDoArquivo(objetoComAvisoDoArquivo(objeto))))
 }
 
-/** `movimento`, `moldura` e `areas`; tira as marcas de fio `molduraNaTela` e `segundaBarra`. */
+/** `movimento`, `moldura`, `areas` e, do formato 42, `naPonte`; tira as marcas de fio `molduraNaTela` e `segundaBarra`. */
 export function fichaDoFormato8(ficha: Token): Token {
-  return fichaComAreasDoArquivo(fichaComMolduraDoArquivo(fichaComMovimentoDoArquivo(ficha)))
+  return fichaComPonteDoArquivo(fichaComAreasDoArquivo(fichaComMolduraDoArquivo(fichaComMovimentoDoArquivo(ficha))))
 }
 
 /** `room.tetoAberto` é do recorte do jogador: um arquivo mexido à mão o perde. */

@@ -26,6 +26,7 @@ import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { desbotarNoCaminho } from '../../bairro/riscos'
 import type { criarGestoDoBarranco } from '../../barrancoNoEditor'
 import type { criarGestoDosBlocos } from '../../blocosNoEditor'
@@ -83,6 +84,7 @@ export interface ContextoDosRascunhos {
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
   readonly gestoDaCaverna: GestoDaCavernaNoEditor
+  readonly gestoDoRelevo: GestoDoRelevoNoEditor
   readonly gestoDaNeblina: ReturnType<typeof criarGestoDaNeblina>
   readonly pocasNoEditor: PocasNoEditor
   readonly gasNoEditor: GasNoEditor
@@ -152,6 +154,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     if (ctx.gesto.mode === 'painting-bairro') ctx.gesto.mode = 'idle'
     ctx.gestoDaCaverna.cancelar()
     if (ctx.gesto.mode === 'painting-caverna') ctx.gesto.mode = 'idle'
+    ctx.gestoDoRelevo.cancelar()
+    if (ctx.gesto.mode === 'painting-relevo') ctx.gesto.mode = 'idle'
     // Muro de fogo: idem — o traço cancelado não vira muro.
     ctx.gestoDoMuroDeFogo.cancelar()
     if (ctx.gesto.mode === 'painting-muro-de-fogo') ctx.gesto.mode = 'idle'
@@ -198,6 +202,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     ctx.gestoDosTrilhos.redesenhar()
     ctx.gestoDoBairro.redesenhar()
     ctx.gestoDaCaverna.redesenhar()
+    ctx.gestoDoRelevo.redesenhar()
     // Zona: com o pincel na mão, as salas e as ruas da zona escolhida voltam a aparecer.
     if (useMapStore.getState().activeTool === 'zona') rascunharZona(ctx)
   }

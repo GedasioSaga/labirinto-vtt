@@ -1,11 +1,17 @@
 /**
- * O DIRIGÍVEL E O QUE ELE SOBREVOA (29/12/2026). Duas mesas iguais, uma com o que o mestre esconde no caminho (a zona oculta, a sala secreta, quem
- * está debaixo do telhado), a outra sem nada ali: a Ana voa por cima de tudo, a Bia olha do chão, a TV mostra as duas, de dia e no escuro com a
+ * O DIRIGÍVEL E O QUE ELE SOBREVOA (29/12/2026). Duas mesas iguais, uma com o que o mestre esconde no caminho (a zona oculta, a sala secreta, o chão
+ * alto dentro delas, quem está debaixo do telhado), a outra sem nada ali: a Ana voa por cima de tudo, a Bia olha do chão, a TV mostra as duas, de dia e no escuro com a
  * lanterna presa nele, e depois pousa e pula bem em cima da zona. Toda mensagem que sai tem de ser a mesma. E o que o ar muda para ela: vê por
  * cima do muro, e não alcança nada do chão.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
+import { cavar, encherOResto } from '../regras/caverna/gestos'
+import { CELULAS, CHAO, DESCONHECIDA, ROCHA, celulaEm, lerBlocos } from '../regras/caverna/malha'
+import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
+import { celula as celulaDe, gravarMancha } from '../regras/relevo/celulas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import { useMapStore } from '../stores/mapStore'
 import type { MapData, Pin, Prop, Region, RegionPoint, Token, Wall } from '../types/map'
@@ -35,12 +41,36 @@ const TORRE_ESCONDIDA: Prop = { id: 'segredo-torre', src: '', x: 32.5 * G, y: 12
 const DIRIGIVEL: Prop = { id: 'balao', src: '', x: 6 * G, y: 10 * G, width: 7 * G, height: 3.5 * G, linkedMapPath: null, mobilia: 'dirigivelPequeno' }
 const CARTA: Pin = { id: 'carta', x: 6 * G, y: 9 * G, kind: 'exclamacao', description: 'Uma carta no chão', image: null, lerDePerto: 2 }
 
+/** Um morro à vista, fora do caminho. */
+const MORRO = [36, 21, 41, 26, 3] as const
+
 interface Recado {
   para: string
   msg: HostMessage | MochilaResultadoMessage
 }
 
-function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; escuro?: boolean } = {}) {
+/** Pedaços de chão erguidos, do canto ao canto oposto e a quantos quadrados. */
+const comAltura = (grade: number, ...morros: readonly (readonly [x0: number, y0: number, x1: number, y1: number, sobe: number])[]): MapData['alturas'] => [
+  {
+    grade,
+    proximo: morros.length + 1,
+    cara: { ...CARA_PADRAO, veLonge: true },
+    formas: morros.flatMap(([x0, y0, x1, y1, sobe], n) => {
+      const celulas = gravarMancha(Array.from({ length: (y1 - y0) * 2 }, (_, j) => Array.from({ length: (x1 - x0) * 2 }, (_v, i) => celulaDe(x0 * 2 + i, y0 * 2 + j))).flat())
+      return celulas === null ? [] : [{ id: `r${n + 1}`, tipo: 'pincel' as const, sobe, celulas }]
+    }),
+  },
+]
+
+/** Rocha de fora a fora, com um salão cavado bem embaixo do dirigível. */
+function comCaverna(map: MapData): MapData {
+  const jeito = { casca: 3, irregular: 0 }
+  const cara = { grao: 3, aparencia: APARENCIA_PADRAO }
+  const cheia = comOGesto(map, 0, encherOResto(cenaDaCaverna(map, 0, jeito)), cara)
+  return comOGesto(cheia, 0, cavar(cenaDaCaverna(cheia, 0, jeito), [[4, 10], [8, 10]], 6), cara)
+}
+
+function abrirMesa({ segredo = false, escuro = false, caverna = false }: { segredo?: boolean; escuro?: boolean; caverna?: boolean } = {}) {
   let n = 0
   let agora = 1_000_000
   const recados: Recado[] = []
@@ -53,6 +83,7 @@ function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; esc
     walls: [parede('muro', 12, 0, 12, 30), parede('porta', 3, 13, 5, 13, { door: { open: false, locked: false } }), ...emVolta('casa', 13, 7, 18, 13)],
     regions: [sala('casa', caixa(13, 7, 18, 13), { room: { shape: 'rect', name: 'Casa', roof: true } })],
     pins: [CARTA],
+    alturas: comAltura(G, MORRO),
     tokens: [ficha('ana', 6, 12.4, { playerCharacter: true }), ficha('bia', 27, 17, { playerCharacter: true }), ficha('sentinela', 12.8, 16)],
   }
   const recheio: Partial<MapData> = {
@@ -63,10 +94,12 @@ function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; esc
       sala('segredo-telhado', caixa(29, 8, 33, 11), { room: { shape: 'rect', name: 'segredo-telhado', roof: true } }),
     ],
     props: [...base.props, TORRE_ESCONDIDA],
+    alturas: comAltura(G, MORRO, [22, 8, 25, 12, 5], [29, 8, 33, 12, 4]),
     concealZones: [{ id: 'z', name: 'segredo-zona', revealed: false, points: caixa(28, 6, 34, 14) }],
     tokens: [...base.tokens, ficha('segredo-na-casa', 15, 10), ficha('segredo-na-sala', 23, 10), ficha('segredo-na-zona', 31, 10)],
   }
-  const comVeiculo = objetoViraVeiculo(segredo ? { ...base, ...recheio } : base, 'balao', 'v')
+  const semCasa: MapData = { ...base, walls: [], regions: [], pins: [] }
+  const comVeiculo = objetoViraVeiculo(segredo ? { ...base, ...recheio } : caverna ? comCaverna(semCasa) : base, 'balao', 'v')
   const lanterna: MapData['lights'][number] = { id: 'lanterna', x: 6 * G, y: 10 * G, radius: 6 * G, color: '#ffcc88', intensity: 1, attachedTokenId: 'v' }
   useMapStore.getState().loadMap({ ...comVeiculo, lights: [lanterna] })
   const mapa = (): MapData => useMapStore.getState().map
@@ -167,5 +200,16 @@ describe('o dirigível na sessão', () => {
     mesa.manda('ana', { type: 'vehicle.leave', reqId: 'd', tokenId: 'ana', cair: true })
     expect(mesa.naMesa('ana')?.conditions).toEqual(['caido'])
     expect(mesa.naMesa('v')?.veiculo?.passageiros).toBeUndefined()
+  })
+
+  it('por cima da caverna ela vê a pedra maciça, como quem olha do andar de cima; no chão, só a que encosta no salão', () => {
+    const mesa = abrirMesa({ caverna: true })
+    const celula = (x: number, y: number): number => celulaEm(lerBlocos(mesa.ultimaTela('ana')?.cavernaVista ?? [], DESCONHECIDA), Math.floor(x * CELULAS), Math.floor(y * CELULAS))
+    mesa.sobe('ana')
+    expect([celula(6, 10), celula(6, 17)], 'pousada').toEqual([CHAO, DESCONHECIDA])
+    expect(mesa.naTelaDe('ana')).not.toContain('bia')
+    mesa.nivel('alto')
+    expect(mesa.naTelaDe('ana'), 'na cena com relevo, do alto se vê mais longe').toContain('bia')
+    expect([celula(6, 10), celula(6, 17), celula(40, 10)], 'no alto').toEqual([CHAO, ROCHA, DESCONHECIDA])
   })
 })

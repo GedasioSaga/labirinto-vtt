@@ -14,13 +14,22 @@ export interface Segment {
   y2: number
   /** JANELA POR DISTÂNCIA (22/12/2026, item 24): só segura quem olha de mais longe que isto, em px do mundo. A luz sempre atravessa. */
   soDePerto?: number
+  /** A BEIRA DO RELEVO (29/12/2026): só segura quem tem os olhos até esta altura. */
+  topo?: number
+  /** Junto do `topo`: a altura dos olhos de quem está num ponto do mesmo relevo. */
+  olhoEm?: (p: RegionPoint) => number
 }
+
+/** De onde se olha. `olho` = a altura dos olhos quando o ponto sozinho não a diz: em cima da ponte ou voando. */
+export type Olho = RegionPoint & { readonly olho?: number }
 
 /** Quem pergunta se atravessa: quem olha ou uma luz. Na dúvida é o olho, o lado que esconde mais. */
 export type QuemAtravessa = 'olho' | 'luz'
 
-/** Este trecho segura quem está a `distancia` px dele? Sem `soDePerto`, sempre. */
-export function trechoSegura(s: Segment, distancia: number, quem: QuemAtravessa): boolean {
+/** Este trecho segura quem está em `de`, a `distancia` px dele? Sem `soDePerto` nem `topo`, sempre. */
+export function trechoSegura(s: Segment, distancia: number, quem: QuemAtravessa, de: Olho): boolean {
+  // Do alto se vê e se ilumina por cima da beira; de baixo, ela tapa.
+  if (s.topo !== undefined && s.olhoEm !== undefined && (de.olho ?? s.olhoEm(de)) > s.topo) return false
   return s.soDePerto === undefined || (quem === 'olho' && distancia > s.soDePerto)
 }
 
@@ -44,7 +53,7 @@ export const MIN_HIT_DISTANCE = 1e-6
  * obstáculo (lampião pendurado na parede) conta como visto. `quem`: a luz
  * atravessa a janela por distância de qualquer lugar.
  */
-export function hasLineOfSight(from: RegionPoint, to: RegionPoint, segments: readonly Segment[], quem: QuemAtravessa = 'olho'): boolean {
+export function hasLineOfSight(from: Olho, to: RegionPoint, segments: readonly Segment[], quem: QuemAtravessa = 'olho'): boolean {
   const dx = to.x - from.x
   const dy = to.y - from.y
   const length = Math.hypot(dx, dy)
@@ -60,7 +69,7 @@ export function hasLineOfSight(from: RegionPoint, to: RegionPoint, segments: rea
   for (const s of segments) {
     // Caixa do obstáculo longe da caixa do trecho: não corta.
     if (Math.max(s.x1, s.x2) < minX || Math.min(s.x1, s.x2) > maxX || Math.max(s.y1, s.y2) < minY || Math.min(s.y1, s.y2) > maxY) continue
-    if (s.soDePerto !== undefined && !trechoSegura(s, distanciaAoTrecho(from.x, from.y, s), quem)) continue
+    if ((s.soDePerto !== undefined || s.topo !== undefined) && !trechoSegura(s, distanciaAoTrecho(from.x, from.y, s), quem, from)) continue
     const ex = s.x2 - s.x1
     const ey = s.y2 - s.y1
     const denom = dx * ey - dy * ex

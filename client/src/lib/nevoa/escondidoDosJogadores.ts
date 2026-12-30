@@ -15,6 +15,7 @@ import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe, type LugarNoPiso } from '../pisos'
 import { subtreeIds } from '../roomNesting'
 import { cavernasSemASecreta, cavernasSemAZona } from './cavernaEscondida'
+import { alturasSemASecreta, alturasSemAZona } from './relevoEscondido'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -185,18 +186,21 @@ function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }:
 }
 
 /**
- * CAVERNA (29/12/2026): a rocha que segura quem joga é a que a tela dela desenha, com a camada, a zona oculta e a sala secreta na
+ * CAVERNA E RELEVO (29/12/2026): a rocha que segura quem joga é a que a tela dela desenha, com a camada, a zona oculta e a sala secreta na
  * mesma ordem do recorte. `fichas`: as dela, porque o túnel em que uma delas pisa continua aberto. Só o andar em que se anda volta.
  */
 function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPiso[], fechadas: (doPiso: MapData) => readonly Region[], zonaAberta: (id: string) => boolean = () => false): MapData {
-  if (map.cavernas === undefined) return map
-  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return { ...map, cavernas: undefined }
+  if (map.cavernas === undefined && map.alturas === undefined) return map
+  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return { ...map, cavernas: undefined, alturas: undefined }
   const doPiso = mapaDoPiso(map, piso)
-  if (doPiso.cavernas === undefined) return map
+  if (doPiso.cavernas === undefined && doPiso.alturas === undefined) return map
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
-  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chaveDasZonas(zonas.playerConcealZones), zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
-  const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, fechadas(doPiso))
-  return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas.length ? map : { ...map, cavernas }
+  const chave = chaveDasZonas(zonas.playerConcealZones)
+  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chave, zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
+  const secretas = fechadas(doPiso)
+  const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, secretas)
+  const alturas = alturasSemASecreta(zonas.zones.length === 0 ? doPiso : { alturas: alturasSemAZona(doPiso, chave, zonas.inConcealZone) }, secretas)
+  return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas?.length && alturas === doPiso.alturas && alturas?.length === map.alturas?.length ? map : { ...map, cavernas, alturas }
 }
 
 /**
