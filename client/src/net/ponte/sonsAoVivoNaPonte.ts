@@ -65,7 +65,7 @@ export interface ContextoDosSonsAoVivo {
 
 /** Os vídeos das salas e dos objetos deste mapa. */
 function videosDoMapa(map: MapData): Set<VideoDoYoutube> {
-  return new Set([...map.regions, ...map.props].map((lugar) => videoDaFonte(lugar.som?.fonte)).filter((video) => video !== null))
+  return new Set([...map.regions, ...map.props, ...(map.aguas ?? [])].map((lugar) => videoDaFonte(lugar.som?.fonte)).filter((video) => video !== null))
 }
 
 export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
@@ -351,7 +351,7 @@ export function criarSonsAoVivoNaPonte(ctx: ContextoDosSonsAoVivo) {
     if (session === null) return
     const mundo = world()
     const fonte = refDoYoutube(video)
-    const lugar = [mundo.open, ...mundo.background].flatMap(({ map }) => [...map.regions, ...map.props]).find((l) => l.som?.fonte === fonte)
+    const lugar = [mundo.open, ...mundo.background].flatMap(({ map }) => [...map.regions, ...map.props, ...(map.aguas ?? [])]).find((l) => l.som?.fonte === fonte)
     if (lugar === undefined || !dentroDoTetoDeFalhas(clientId)) return
     const jogador = session.listPlayers(mundo).find((p) => p.clientId === clientId)
     const falha = { motivo, quem: jogador?.name ?? APARELHO_DA_MESA }

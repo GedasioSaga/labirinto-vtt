@@ -11,6 +11,7 @@ import { contornoAntesDaZona } from './salasForaDaZona'
 import { veMaisLonge } from '../../regras/relevo/altura'
 import { comOVoo } from '../../regras/veiculo/noAr'
 import { cavernasSemASecreta } from './cavernaEscondida'
+import { contextoDeCamadas } from '../camadas/consulta'
 import { alturasSemASecreta } from './relevoEscondido'
 
 const NINGUEM_NO_AR: ReadonlySet<string> = new Set()
@@ -89,13 +90,14 @@ export function faseDasSalasSecretas(ctx: {
   // LIMITE DA VISÃO: a Sala com raio próprio não aumenta a visão de quem uma condição cegou.
   // NO AR ela não está em Sala nenhuma: o raio é o dela, e a fumaça de baixo não o corta.
   const raioNormalDe = (token: Token): number => (noAr.has(token.id) ? (radiusByToken.get(token.id) ?? 0) : roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0))
-  // Do alto conta também o chão embaixo dela: o que a sala secreta fechada ergueu ali não muda até onde ela vê, senão a visão diria que há sala.
+  // Do alto conta também o chão embaixo dela: o que a sala secreta fechada ergueu ali, ou o rio secreto cavou, não muda até onde ela vê,
+  // senão a visão diria que há sala ou rio.
   let semSecretas: MapData | null = null
-  const semAsSecretas = (): MapData => (semSecretas ??= map.alturas === undefined ? map : { ...map, alturas: alturasSemASecreta(map, secretRooms), cavernas: cavernasSemASecreta(map, secretRooms) })
+  const semAsSecretas = (): MapData => (semSecretas ??= map.alturas === undefined ? map : { ...map, alturas: alturasSemASecreta(map, secretRooms, contextoDeCamadas(map).jogadorVe('chao')), cavernas: cavernasSemASecreta(map, secretRooms) })
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
     // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela, e o olho de outro piso não está neste chão.
-    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : noAr.has(token.id) ? veMaisLonge(semAsSecretas(), comOVoo(map, token)) : veMaisLonge(map, token)
+    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : veMaisLonge(semAsSecretas(), noAr.has(token.id) ? comOVoo(map, token) : token)
     const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal + doAlto, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
     return olhoDeCima || noAr.has(token.id) ? comACondicao : visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
   }

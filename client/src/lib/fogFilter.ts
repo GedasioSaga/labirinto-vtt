@@ -93,8 +93,10 @@ import { cacheDoRecorte } from './cacheDoRecorte'
 import { ondeConhece } from './nevoa/ondeConhece'
 import { cavernasSemASecreta } from './nevoa/cavernaEscondida'
 import { cavernaInteira, cavernaParaJogador } from './nevoa/cavernaParaJogador'
+import { contextoDeCamadas } from './camadas/consulta'
 import { alturasSemASecreta } from './nevoa/relevoEscondido'
 import { comAPonteQueConhece, relevoInteiro, relevoParaJogador } from './nevoa/relevoParaJogador'
+import { somDaCachoeira } from './nevoa/somDaCachoeira'
 import { comOVoo } from '../regras/veiculo/noAr'
 import { secretRoomsOf } from './nevoa/salaSecreta'
 import { faseDaMemoria } from './nevoa/faseDaMemoria'
@@ -134,7 +136,7 @@ export function planOfWholeMap(map: MapData): PlanMemory {
     construcoes: byId(map.props.filter((p) => ehConstrucao(p.mobilia))),
     ...(map.cidade === undefined ? {} : cidadeInteira(map.cidade)),
     ...cavernaInteira({ ...map, cavernas: cavernasSemASecreta(map, secretRoomsOf(map)) }),
-    ...relevoInteiro({ ...map, alturas: alturasSemASecreta(map, secretRoomsOf(map)) }),
+    ...relevoInteiro({ ...map, alturas: alturasSemASecreta(map, secretRoomsOf(map), contextoDeCamadas(map).jogadorVe('chao')) }),
   }
   const lembrado = (cidade: MapData['cidade']): MapData =>
     filterMapForPlayer({ ...map, hiddenLayers: [], ocultasDoJogador: [], cidade }, '', {}, 0, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, everything).map
@@ -357,7 +359,7 @@ function recorteDoGrupo(
   // CAVERNA (29/12/2026): idem. O lugar da sala secreta fechada é da rocha em volta dela.
   const cavernas = terrenoVisivel ? cavernasSemASecreta(mapaSemVao, secretRooms) : undefined
   // RELEVO (29/12/2026): idem. O morro segue como se a sala secreta fechada não estivesse nele.
-  const alturas = terrenoVisivel ? alturasSemASecreta(mapaSemVao, secretRooms) : undefined
+  const alturas = terrenoVisivel ? alturasSemASecreta(mapaSemVao, secretRooms, camadas.jogadorVe('chao')) : undefined
   const map = paredesComVao === mapaSemVao.walls && cidade === mapaSemVao.cidade && cavernas === mapaSemVao.cavernas && alturas === mapaSemVao.alturas ? mapaSemVao : { ...mapaSemVao, walls: telhadosAVista ? paredesComVao : paredesSemPortoes(paredesComVao, mapaSemVao.cidade), cidade, cavernas, alturas }
   // O CLARO QUE VEM DE FORA: contado uma vez, e só se o escuro perguntar.
   let claros: ReturnType<typeof clarosDeFora> | null = null
@@ -495,6 +497,7 @@ function recorteDoGrupo(
     // RELEVO: idem. As receitas do mestre ficam aqui, e a ficha na ponte leva o número que a ponte tem para ela.
     alturas: undefined,
     ...relevoDela.noRecorte,
+    ...somDaCachoeira(comCamadas.aguas, map, relevoDela.noRecorte.alturasVistas),
     tokens: comAPonteQueConhece(comCamadas.tokens, map, { ...relevoDela.noRecorte, ...cavernaDela.noRecorte }),
     // CHUVA DE FOGO: "Acende" e "Dano" são do mestre; vai só o que se vê cair.
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),

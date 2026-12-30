@@ -338,14 +338,14 @@ export const naCelulaDoRecorte = (r: Pick<RecorteDaAgua, 'celula' | 'celulas' | 
  * faz a conta do mestre com o que ela tem. Na casa da beira do lago vale o lado da margem que ela conhece (`porCasa.ts`).
  * `null` sem água que barre.
  */
-export function provaDaAguaDoRecorte(map: MapaComAgua, piso: number, ignora: (agua: Agua) => boolean = () => false): ProvaDaAgua | null {
+export function provaDaAguaDoRecorte(map: MapaComAgua, piso: number, ignora: (agua: Agua) => boolean = () => false, escondida: (agua: Agua, p: RegionPoint) => boolean = () => false): ProvaDaAgua | null {
   const naProva: AguaNaProva[] = []
   for (const agua of map.aguas ?? []) {
     if (agua.barra !== true || agua.recorte === undefined || pisoDe(agua) !== piso || ignora(agua)) continue
     naProva.push(naProvaDoRecorte(agua, agua.recorte.seco, map.grid))
   }
   if (naProva.length === 0) return null
-  return provaCom(naProva, caminhosDoPiso(map, piso, () => false), map.grid, () => false)
+  return provaCom(naProva, caminhosDoPiso(map, piso, () => false), map.grid, escondida)
 }
 
 /**

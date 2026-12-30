@@ -222,6 +222,18 @@ export function ponteDepoisDoPasso(map: MapaComAlturas, ficha: FichaNoRelevo, pa
   return undefined
 }
 
+/**
+ * Os lugares em que ela anda no piso de uma ponte, sem tocar no que passa embaixo (a água da garganta). Quem está na margem conta a
+ * ponte que está na altura dela; quem anda no fundo, a que passa lá em cima não. `null` = andar sem ponte.
+ */
+export function sobrePonteDoRelevo(map: MapaComAlturas, ficha: FichaNoRelevo): ((p: RegionPoint) => boolean) | null {
+  const r = relevoDoAndar(map, pisoDe(ficha))
+  if (r === undefined || r.malha.pontes.length === 0) return null
+  const z = alturaDeQuemEsta(r, ficha) - voo(ficha)
+  const pontes = r.malha.pontes.filter((p) => p.id === ficha.naPonte || Math.min(Math.abs(p.za - z), Math.abs(p.zb - z)) <= FOLGA_NA_PONTE)
+  return pontes.length === 0 ? null : (p) => pontes.some((ponte) => pisoDaPonte(ponte, p.x / r.grade, p.y / r.grade, 0.2) !== null)
+}
+
 /** A ficha com a ponte certa para onde chegou; a mesma ficha quando nada muda. */
 function comAPonte(map: MapaComAlturas, antes: Token, depois: Token, camada?: 'cima' | 'baixo'): Token {
   const ponte = ponteDepoisDoPasso(map, antes, depois, camada)

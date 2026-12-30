@@ -21,6 +21,7 @@ import { bordaDoMapa, dentroDaBorda, dentroDoMapa, trechoNaBorda, trechosNaBorda
 import { estaCongelada } from '../regras/congelado'
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../regras/movimento/aguaEVao'
 import { disputamACasa } from '../regras/movimento/altura'
+import { ponteDepoisDoPasso, sobrePonteDoRelevo } from '../regras/relevo/altura'
 import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
 import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
@@ -604,11 +605,18 @@ export function validateTokenMove(
   // agora barra com a recusa da parede que ele não vê. A PONTE (08/12/2026) abre a passagem por cima dela,
   // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
-    const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
-      path.some((b, i) => {
+    const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean => {
+      // Trecho por trecho: quem sobe a escada e entra na ponte do relevo passa por cima da água que corre embaixo.
+      let aqui = token
+      return path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
-        return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida, escondido) !== null
+        if (a === undefined) return false
+        const naPonte = sobrePonteDoRelevo(map, aqui)
+        const barra = aguaQueBarra(map, pisoDe(token), a, b, (agua, p) => naPonte?.(p) === true || escondida(agua, p), escondido) !== null
+        aqui = { ...aqui, x: b.x, y: b.y, naPonte: ponteDepoisDoPasso(map, aqui, b) }
+        return barra
       })
+    }
     if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
       const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua, p) || aguaEscondidaDele(agua, p))

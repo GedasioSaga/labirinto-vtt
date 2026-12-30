@@ -316,7 +316,8 @@ function comAsFormasDaAgua(antes: MapData, depois: MapData): MapData {
     const formas = andar.formas.flatMap((f): FormaDoRelevo[] => {
       if (f.tipo !== 'rio' && f.tipo !== 'lago') return [f]
       const [era, agua] = [velhas.get(f.agua), novas.get(f.agua)]
-      if (agua === undefined || agua.tipo !== f.tipo || agua.anel === true || pisoDe(agua) !== pisoDe(andar)) return []
+      // A sala que inunda sobe e desce com o relógio: o buraco dela no chão contaria a quem joga que ali vai encher.
+      if (agua === undefined || agua.tipo !== f.tipo || agua.anel === true || agua.enchente !== undefined || pisoDe(agua) !== pisoDe(andar)) return []
       const largura = (larguraDoRio(agua) * depois.grid) / andar.grade
       const mudouALinha = era === undefined || !mesmosPontos(era.pontos, agua.pontos)
       if (f.tipo === 'lago') return mudouALinha ? [] : [f]

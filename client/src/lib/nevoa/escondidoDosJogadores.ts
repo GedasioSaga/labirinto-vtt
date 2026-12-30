@@ -192,7 +192,8 @@ function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }:
  */
 function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPiso[], fechadas: (doPiso: MapData) => readonly Region[], zonaAberta: (id: string) => boolean = () => false): MapData {
   if (map.cavernas === undefined && map.alturas === undefined) return map
-  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return { ...map, cavernas: undefined, alturas: undefined }
+  const camadas = contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map))
+  if (!camadas.jogadorVe('terreno')) return { ...map, cavernas: undefined, alturas: undefined }
   const doPiso = mapaDoPiso(map, piso)
   if (doPiso.cavernas === undefined && doPiso.alturas === undefined) return map
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
@@ -200,7 +201,11 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPis
   const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chave, zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
   const secretas = fechadas(doPiso)
   const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, secretas)
-  const alturas = alturasSemASecreta(zonas.zones.length === 0 ? doPiso : { alturas: alturasSemAZona(doPiso, chave, zonas.inConcealZone) }, secretas)
+  const semOQueMoraNaZona = (): MapData => {
+    const { aguaMora } = reguaDaZona(zonas)
+    return { ...doPiso, alturas: alturasSemAZona(doPiso, chave, zonas.inConcealZone, (agua) => aguaMora(agua, doPiso.grid)) }
+  }
+  const alturas = alturasSemASecreta(zonas.zones.length === 0 ? doPiso : semOQueMoraNaZona(), secretas, camadas.jogadorVe('chao'))
   return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas?.length && alturas === doPiso.alturas && alturas?.length === map.alturas?.length ? map : { ...map, cavernas, alturas }
 }
 
