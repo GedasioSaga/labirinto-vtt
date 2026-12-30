@@ -474,6 +474,10 @@
  * dele) e `volante.nao` (por que não). Página antiga ignora e continua subindo e descendo; o mestre antigo não manda o
  * estado, e a nova não oferece o volante.
  *
+ * 30/12/2026 (a loja, `protocoloDaLoja.ts`), tudo aditivo. O recorte ganha `Pin.vitrineNaTela`. Jogador -> mestre: `loja.entrar`, `loja.sair` e
+ * `loja.fazer` (com `pedido` e a `acao`). Mestre -> jogador, só a quem está na loja: `loja.vitrine`, `loja.mesa`, `loja.selo`, `loja.fechou` e
+ * `loja.nao`. Página antiga ignora e compra pelo cartão; o mestre antigo não manda a marca, e a nova mostra o cartão de antes.
+ *
  * 26/12/2026 (o arrasto de quem dirige), tudo aditivo. `token.move` leva `trilha` (por onde o carro andou na mão dela, até
  * `POSES_DA_TRILHA_MAX` poses `[x, y, giro]`), `token.move.accepted` leva `rumo` (para onde ele ficou olhando) e a ficha de
  * quem dirige, `aBordo.soNaAgua`. O mestre antigo ignora a trilha e anda em linha reta; a página antiga não a manda.

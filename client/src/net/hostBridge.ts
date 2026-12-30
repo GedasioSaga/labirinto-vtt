@@ -55,6 +55,7 @@ import { criarMetodosDasRevelacoesNaPonte } from './ponte/metodosDasRevelacoesNa
 import { criarMetodosDasPassagensEAvisosNaPonte } from './ponte/metodosDasPassagensEAvisosNaPonte'
 import { criarMetodosDaMesaNaPonte } from './ponte/metodosDaMesaNaPonte'
 import { criarMetodosDosMinijogosNaPonte } from './ponte/metodosDosMinijogosNaPonte'
+import { criarLojaNaPonte } from './ponte/lojaNaPonte'
 import { criarMetodosDasFichasNaPonte } from './ponte/metodosDasFichasNaPonte'
 
 export type { HostBridge, HostBridgeDeps, InvokeFn, ListenFn, RoomInfo, StartOptions, TunnelState } from './ponte/tiposDaPonte'
@@ -244,7 +245,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     reconciliarAquecimento: () => reconciliarAquecimento(),
     reconciliarCutsceneDeVideo: () => reconciliarCutsceneDeVideo(),
     registrarNomesVistos: (nomes) => registrarNomesVistos(nomes),
-    atualizarVolante: () => atualizarVolante(),
+    atualizarVolante: () => { atualizarVolante(); acertarLojas() },
   })
 
   const { notifyMasterChat, persistChat, persistChatLine, loadSavedChat, zerarAvisoDoChat } = criarChatSalvoNaPonte({
@@ -416,7 +417,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     scheduleExplorationSave,
     notifyPuzzlesIfChanged,
     notifyJogosDeMesaIfChanged,
-    acertarVolante: () => acertarVolante(),
+    acertarVolante: () => acertarPedidos(),
     marcarCasasVistas,
   })
 
@@ -561,6 +562,12 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     pruneTravelToasts,
     rememberDenyReason,
   })
+  const { acertarLojas, metodosDaLoja } = criarLojaNaPonte({ deps, toastSink, lerSessao: () => session, world, dispatch, completeItems })
+  /** O lugar pedido no volante e a oferta feita na loja: os dois esperam o mestre na Caixa. */
+  const acertarPedidos = (): void => {
+    acertarVolante()
+    acertarLojas()
+  }
   const { concluirVolante, acertarVolante, atualizarVolante, esquecerVolante } = criarVolanteNaPonte({
     deps, toastSink, lerSessao: () => session, world, clock, dispatch, broadcastNow, applyTransferAlong, pruneTravelToasts, notifyPlayersIfChanged,
   })
@@ -671,7 +678,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     askLetter,
     completeTransfer,
     concluirVolante,
-    acertarVolante,
+    acertarVolante: acertarPedidos,
     announceDoor,
     askTravel,
     dropReplaced,
@@ -931,6 +938,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     }),
     mandarImagemDoMestre,
 
+    ...metodosDaLoja,
     ...criarMetodosDosMinijogosNaPonte({
       lerSessao: () => session,
       world,

@@ -42,6 +42,7 @@ export type { BolhaAoVivo, BolhaConviteResultado, BolhaParticipanteNoMestre } fr
 export type { BolhaResultado, BolhaStatus } from '../net/protocoloDaBolha'
 export type { DancaAoVivo, DancaConviteResultado, DancaParticipanteNoMestre } from '../net/dancaNoHost'
 export type { CassinoAoVivo } from '../net/cassinoNoHost'
+export type { AcaoDaLoja, MotivoDeSair } from '../net/protocoloDaLoja'
 export type { BingoAoVivo } from '../net/bingoNoHost'
 export type { PachinkoAoVivo } from '../net/pachinkoNoHost'
 export type { ComandoNoBingo } from '../net/sessao/bingoNaSessao'

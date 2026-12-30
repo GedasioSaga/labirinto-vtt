@@ -26,6 +26,7 @@ import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../
 import { devolverMoveis } from './plantaLembradaNaSessao'
 import { guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
 import { comBalcaoParaJogador, horaDaLoja, temBalcao } from '../../regras/populacao/loja/balcao'
+import { comVitrineNaTela } from '../../regras/loja/naTela'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
@@ -354,7 +355,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
     // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, horaDaLoja(sessionPeriod()), new Set(cut.visiblePinIds), scene.lojasFechadas) } }
+    // A LOJA (30/12/2026): e o que abre na vitrine leva a marca.
+    const aVista = new Set(cut.visiblePinIds)
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comVitrineNaTela(comBalcaoParaJogador(pinosComCabine, map, horaDaLoja(sessionPeriod()), aVista, scene.lojasFechadas), map, aVista) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.

@@ -26,6 +26,7 @@ import { parseObjetoPlayerMessage } from '../protocoloDoObjeto'
 import { parseColheitaPlayerMessage } from '../protocoloDaColheita'
 import { parsePassagemPlayerMessage } from '../protocoloDaPassagem'
 import { parsePecaDeUsoPlayerMessage } from '../protocoloDasPecasDeUso'
+import { parseLojaPlayerMessage } from '../protocoloDaLoja'
 import { parseVolantePlayerMessage } from '../protocoloDoVolante'
 import { parseTremDoJogador } from '../protocoloDoTrem'
 import { lerPedidoDoBalcao } from '../protocoloDoBalcao'
@@ -534,6 +535,10 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'volante.altura':
     case 'volante.guindaste':
       return parseVolantePlayerMessage(value)
+    case 'loja.entrar':
+    case 'loja.sair':
+    case 'loja.fazer':
+      return parseLojaPlayerMessage(value)
     case 'puzzle.entrar':
     case 'puzzle.acao':
     case 'puzzle.sair':
