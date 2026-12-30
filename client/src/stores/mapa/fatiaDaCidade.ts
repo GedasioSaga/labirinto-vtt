@@ -1,5 +1,6 @@
 /** Fatia da store do mapa: a cidade de casas leves (P30). A conta corre fora daqui (`stores/cidade/fazerACidade.ts`); aqui só entra o resultado. */
 import { camadaTravada } from '../../lib/camadas/trava'
+import { pecasPorCimaDaPintura } from '../../lib/pinturaDeCima'
 import { comCasasMostradas, comPortaDaCasaAberta, comTelhadoFechado } from '../../regras/cidade/abertas'
 import { comACasaAberta } from '../../regras/cidade/abrirCasa'
 import { comACidade } from '../../regras/cidade/noMapa'
@@ -22,7 +23,8 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
     },
     mudarNaObra: (mudar, noPasso) => {
       if (barrada()) return false
-      if (noPasso !== undefined && noPasso === get().past) set((s) => ({ map: mudar(s.map), future: [] }))
+      // A rua desta leva cobre a pintura que já estava ali, como a que nasce num passo novo.
+      if (noPasso !== undefined && noPasso === get().past) set((s) => ({ map: pecasPorCimaDaPintura(s.map, mudar(s.map), { soOndeCobre: true }), future: [] }))
       else withHistory(mudar, undefined, 0)
       return true
     },

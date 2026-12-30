@@ -11,7 +11,7 @@ import { CASAS_PARA_ENCHER, ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pront
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import { useObraDaCidade } from '../../stores/cidade/obra'
-import type { FloorPiece, MapData } from '../../types/map'
+import type { FloorPiece, MapData, PinceladaDeTextura } from '../../types/map'
 import { CartaoDaCidade } from './CartaoDaCidade'
 
 const G = 64
@@ -144,8 +144,9 @@ it('a rua que o mestre puxou antes fica quando a cidade do botão troca; com um 
   expect(agora().map.cidade?.casas.slice(0, map.cidade?.casas.length)).toEqual(map.cidade?.casas)
 }, 120_000)
 
-it('a ficha arrastada no meio da obra não espalha a cidade por muitos passos do Ctrl+Z', async () => {
-  const antes: MapData = { ...createEmptyMap('ficha', 'Ficha', 60, 40, G), tokens: [{ id: 'heroi', characterId: null, name: 'Herói', x: 30.5 * G, y: 20.5 * G, size: 1, image: null }] }
+it('a ficha arrastada no meio da obra não espalha a cidade por muitos passos do Ctrl+Z; a grama não cobre a pintura que já estava ali, e as ruas cobrem', async () => {
+  const areia: PinceladaDeTextura = { id: 'areia', tipo: 'pincel', textura: 'areia', forca: 1, raio: 2 * G, pontos: [{ x: 100 * G, y: 120 * G }, { x: 140 * G, y: 120 * G }], sobreOChao: 1 }
+  const antes: MapData = { ...createEmptyMap('ficha', 'Ficha', 240, 240, G), texturas: [areia], tokens: [{ id: 'heroi', characterId: null, name: 'Herói', x: 30.5 * G, y: 20.5 * G, size: 1, image: null }] }
   abrir(antes)
   const doMestre = agora().map
   clicar('Encher com 1.000 casas')
@@ -161,6 +162,14 @@ it('a ficha arrastada no meio da obra não espalha a cidade por muitos passos do
   await esperar(parada)
   expect(agora().map.tokens[0].x).toBe(31.5 * G)
   expect(agora().past.length).toBe(2)
+  const { floor } = agora().map
+  expect(floor.filter((p) => p.noFundo === true).map((p) => p.sobreAPintura)).toEqual([undefined])
+  const naAreia = ({ shape }: FloorPiece): boolean => shape.kind === 'corridor' && shape.points.some((p) => p.x > 100 * G && p.x < 140 * G && Math.abs(p.y - 120 * G) < 2 * G)
+  const [ruas, comNumero] = [floor.filter((p) => p.rua === true), floor.filter((p) => p.sobreAPintura === 1)]
+  expect(ruas.filter(naAreia).length).toBeGreaterThan(0)
+  expect(ruas.filter((p) => naAreia(p) && p.sobreAPintura !== 1)).toEqual([])
+  // O contorno da rua numerada é contado de novo na faixa de cima: a que passa longe da areia não paga isso.
+  expect(comNumero.length).toBeLessThan(ruas.length / 2)
   act(() => {
     agora().undo()
     agora().undo()

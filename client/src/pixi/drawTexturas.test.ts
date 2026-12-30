@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, Graphics, Sprite, Texture, TilingSprite } from 'pixi.js'
 import { createEmptyMap, reorderFloorPiece, updateFloorPiece } from '../lib/mapFactory'
+import { pecasPorCimaDaPintura, porCimaDoChao } from '../lib/pinturaDeCima'
 import type { PlanoDasTexturas } from '../lib/planoDasTexturas'
 import { buildCaminhoShape, comTerreno } from '../lib/terrenoDoChao'
 import type { Drawing, FloorPiece, PinceladaDeTextura, Region } from '../types/map'
@@ -128,6 +129,14 @@ describe('texturas no palco', () => {
     expect(await comChao(floor.slice(0, 1))).toEqual([1, 0])
     expect(await comChao([])).toEqual([0, 0])
     terreno.destruir()
+
+    // A grama da cidade nasce depois da pintura do mestre, e não a cobre; e a pincelada nova já aparece em cima dela sem subir.
+    const deAntes: PinceladaDeTextura = { id: 'antes', tipo: 'pincel', textura: 'areia', forca: 1, raio: 100, pontos: [{ x: 900, y: 300 }], sobreOChao: 1 }
+    const pintado = { ...mapa, floor: [], texturas: [deAntes] }
+    const comGrama = { ...pintado, floor: floor.slice(0, 1) }
+    expect(pecasPorCimaDaPintura(pintado, comGrama)).toBe(comGrama)
+    const nova = pincel('nova', 'floresta', 900)
+    expect(porCimaDoChao({ ...comGrama, texturas: [] }, 0, nova)).toBe(nova)
   })
 
   it('na edição espera a mão parar; o mesmo conteúdo não repinta', async () => {
