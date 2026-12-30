@@ -202,18 +202,22 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
       const base = comMoveis(m)
       return { ...base, floor: [...m.floor, chao('laje', 0, 240, 480, 560, { piso: 1 }), chao('furo', 120, 260, 300, 460, { piso: 1, op: 'subtract' })], props: [...base.props, movel('sob-a-laje', 420, 340)] }
     }
-    const peloBuraco = conferirOPasseio(comBuraco).aoLado
+    const furada = jogar(comBuraco(cena(PERTO)))
+    furada.passo(comBuraco(cena(PERTO)))
+    const peloBuraco = furada.passo(comBuraco(cena(LONGE)))
     expect(idsLembrados(peloBuraco)).toEqual(['bau-visto'])
     expect(JSON.stringify(peloBuraco)).not.toMatch(/sob-a-laje|caixa-vista/)
-    // Andando no próprio piso, a mesma conta; e a página recarregada mostra o mesmo.
+    // Andando no próprio piso, a mesma conta.
     const noTerreo = (y: number): MapData => ((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === 'guarda' ? ficha('guarda', 400, y) : t)) }))(comMoveis(cena(PERTO)))
     const aPe = jogar(noTerreo(420))
     aPe.passo(noTerreo(420))
     const seAfastou = aPe.passo(noTerreo(1100))
     expect((seAfastou.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['bau-visto', 'caixa-vista', 'embaixo-dela'])
-    expect(seAfastou.map.props.map((p) => p.id)).toEqual(['nunca-visto-bau', 'arca-da-ana'])
+    expect(seAfastou.map.props.map((p) => p.id)).toEqual(['arca-da-ana'])
+    // A página recarregada abre com ela de volta ao começo: o que está ali é de agora, e a arca de antes de recarregar continua lembrada.
     const recarregada = aPe.nasDuas(({ s, bia, entrar }) => (s.disconnect('bia'), entrar('bia', 'Bia', bia.resumeToken).r))
-    expect(recarregada.map.moveisLembrados).toEqual(seAfastou.map.moveisLembrados)
+    expect((recarregada.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['arca-da-ana'])
+    expect(recarregada.map.props.map((p) => p.id)).toEqual(expect.arrayContaining(['bau-visto', 'caixa-vista', 'embaixo-dela']))
   },
   'móveis: o que virou secreto, o de zona oculta, o de sala secreta e o de teto fechado dão a mesma tela da mesa sem eles': () => {
     const semOBau = (m: MapData): MapData => comMoveis(m, (p) => (p.id === 'bau-visto' ? [] : [p]))
