@@ -61,7 +61,6 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
   if (estado.tema) return cenaDeHoje(estado)
   const paletas = new Map(estado.bairros.map((b) => [b.id, b.paleta]))
   const enfeites = semQuintal ? [] : quintaisDoEstado(estado)
-  const doImperio = estado.monumentos ? cenaDoImperio(estado) : null
   // A casa escavada fechada não tem telhado: dela só se vê a fachada, que vai no relevo.
   const comTelhado = estado.relevo ? casasDoChao(estado).filter((c) => !ehEscavada(c) || estaAberta(c)) : casasDoChao(estado)
   return {
@@ -74,8 +73,8 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
       return { linhas: tracosDaMuralha(estado, m), largura: m.largura, torres, portoes }
     }),
     telhados: comTelhado.map((c) => telhadoDaCena(estado, c, paletas)),
-    enfeites: doImperio ? [...enfeites, ...doImperio.pecas] : enfeites,
-    ...(doImperio ? doImperio.cena : null),
+    enfeites,
+    ...(estado.monumentos ? cenaDoImperio(estado) : null),
     ...(estado.agua ? { obras: estado.ruas.flatMap((r) => partesDaRua(estado, r).obras), agua: { ...aparencia(estado.agua), campo: campoDoEstado(estado) } } : null),
     ...(estado.estilo ? { estilo: tintasDoEstilo(estiloDe(estado)) } : null),
     ...(estado.hora ? { hora: estado.hora } : null),

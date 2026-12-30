@@ -61,7 +61,9 @@ export function pilaresDoAqueduto(estado, a) {
 export function lancesDoAqueduto(estado, a) {
   const medida = medirLinha(a.p)
   const pilares = pilaresDoAqueduto(estado, a)
-  const cortes = [0, ...pilares.map((p) => p.s), medida.total].filter((s, i, l) => i === 0 || s - l[i - 1] > 0.3)
+  // Na dobra também acaba um lance: senão ele cortaria a quina.
+  const dobras = a.p.slice(1, -1).reduce((l, p, i) => [...l, (l[i - 1] || 0) + comprimento(p[0] - a.p[i][0], p[1] - a.p[i][1])], [])
+  const cortes = [0, ...[...pilares.map((p) => p.s), ...dobras].sort((s, t) => s - t), medida.total].filter((s, i, l) => i === 0 || s - l[i - 1] > 0.3)
   return cortes.slice(1).map((s, i) => {
     const [p, q] = [medida.em(cortes[i]), medida.em(s)]
     return { x: curto((p[0] + q[0]) / 2), y: curto((p[1] + q[1]) / 2), giro: curto(Math.atan2(q[1] - p[1], q[0] - p[0])), comprido: curto(comprimento(q[0] - p[0], q[1] - p[1]) + 0.1) }

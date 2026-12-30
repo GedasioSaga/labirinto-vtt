@@ -14,6 +14,8 @@ import { obrasDoDeserto } from './obrasDoDeserto.js'
 const OBRAS = { classico: obrasClassicas, oriental: obrasOrientais, deserto: obrasDoDeserto }
 /** O pedaço de piso não passa disto: a jogadora recebe só os que viu, e nenhum conta o tamanho da praça. */
 const PEDACO = 10
+/** O desenho de cada piso se repete a cada tanto: é só o resto disso que o pedaço leva, e não onde fica o meio da praça. */
+const PERIODO = { lajota: 1.5, marmore: 10, mosaico: 2.4, canteiro: 1.5 }
 /** Abaixo desta riqueza as partes que podem cair começam a cair. */
 const COMECA_A_RUIR = 0.45
 
@@ -25,6 +27,9 @@ export function desbotada(tom, riqueza) {
   const cinza = tom[0] * 0.3 + tom[1] * 0.59 + tom[2] * 0.11
   return tom.map((v) => Math.round(mistura(v, cinza * 0.96, falta * 0.42) * (1 + brilha * 0.05)))
 }
+
+/** Um piso fica por cima do outro? A camada sai daí: com ela a lista pode ir em qualquer ordem. */
+const seCobrem = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < (Math.hypot(a.w, a.d) + Math.hypot(b.w, b.d)) / 2
 
 const guardadas = new WeakMap()
 export function partesDoMonumento(m, E) {
@@ -60,7 +65,8 @@ export function criarCanteiro(m, E) {
     corpo(topo, u, v, w, d, z, resto = {}) {
       vez += 1
       const { giro = 0, f = 0, z0 = 0, tom = 'telhado', fragil = false, ...outros } = resto
-      if (fragil && E.riqueza < COMECA_A_RUIR && q(1000 + vez) < (COMECA_A_RUIR - E.riqueza) * 1.7) {
+      // O palácio envelhece, mas nunca perde parte.
+      if (fragil && m.tipo !== 'palacio' && E.riqueza < COMECA_A_RUIR && q(1000 + vez) < (COMECA_A_RUIR - E.riqueza) * 1.7) {
         k.entulho(u, v, w, d)
         return
       }
@@ -83,6 +89,8 @@ export function criarCanteiro(m, E) {
       const cores = Object.fromEntries(usa.map((c) => [c, cor[c]]))
       const [nw, nd] = inteiro || f ? [1, 1] : [Math.ceil(w / PEDACO), Math.ceil(d / PEDACO)]
       const [cg, sg] = [Math.cos(giro), Math.sin(giro)]
+      const deBaixo = pisos.length
+      const naTrama = (n) => curto((((n * escala) % PERIODO[tipo]) + PERIODO[tipo]) % PERIODO[tipo])
       for (let i = 0; i < nw; i += 1) {
         for (let j = 0; j < nd; j += 1) {
           const [pu, pv] = [((i + 0.5) / nw - 0.5) * w, ((j + 0.5) / nd - 0.5) * d]
@@ -90,7 +98,8 @@ export function criarCanteiro(m, E) {
           const lados = (j === 0 ? 1 : 0) + (i === nw - 1 ? 2 : 0) + (j === nd - 1 ? 4 : 0) + (i === 0 ? 8 : 0)
           const daqui = bolhas && bolhas.filter(([bu, bv, ru, rv]) => Math.abs(bu - pu) < ru + w / nw / 2 + 1 && Math.abs(bv - pv) < rv + d / nd / 2 + 1).map(([bu, bv, ru, rv]) => [bu - pu, bv - pv, ru, rv].map((n) => curto(n * escala)))
           if (bolhas && !daqui.length) continue
-          pisos.push({ f, x, y, giro: giroDe(giro), w: curto((w / nw) * escala), d: curto((d / nd) * escala), piso: tipo, fase: [curto(pu * escala), curto(pv * escala)], lados, ...cores, ...(bolhas ? { bolhas: daqui } : null) })
+          const pedaco = { f, x, y, giro: giroDe(giro), w: curto((w / nw) * escala), d: curto((d / nd) * escala), piso: tipo, ...(PERIODO[tipo] ? { trama: [naTrama(pu), naTrama(pv)] } : null), lados, ...cores, ...(bolhas ? { bolhas: daqui } : null) }
+          pisos.push({ ...pedaco, camada: 1 + pisos.slice(0, deBaixo).reduce((n, p) => (p.camada > n && seCobrem(p, pedaco) ? p.camada : n), 0) })
         }
       }
     },

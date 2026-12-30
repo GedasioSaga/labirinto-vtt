@@ -21,7 +21,7 @@ const FORCA = 0.44
 /** Quantos quadrados a borda da sombra leva para escurecer. */
 const MACIA = 0.4
 /** O que se pinta por baixo de tudo: quem está na areia da pista fica por cima dela. */
-const NO_CHAO = new Set(['arena', 'circo'])
+const NO_CHAO = new Set(['oval', 'pista'])
 const LARGURA_NOBRE = 10
 /** Até onde, em quadrados, o canal deixa o deserto verde. */
 const ALCANCE_DO_CANAL = 24
@@ -76,7 +76,7 @@ export function criarPintorDoImperio({ cor, escurecer }) {
 
   function pintarPisos(T) {
     // O que foi posto por último fica por cima: o canteiro no gramado, o gramado na laje.
-    for (const c of [...perto.pisos.perto(T.caixa)].sort((a, b) => a.n - b.n)) {
+    for (const c of [...perto.pisos.perto(T.caixa)].sort((a, b) => a.camada - b.camada || a.n - b.n)) {
       const pinta = PISOS[c.piso]
       cadaPixel(T, c.corpo, (q, x, y) => {
         const [dx, dy] = [x - c.x, y - c.y]
@@ -245,21 +245,23 @@ function corposDosMuros({ muralhas, imperio }) {
   const { estilo, tintas } = imperio
   const corpos = []
   const { cumeeira } = tintas
-  for (const m of muralhas) {
-    const trechos = m.linhas.flatMap((l) => l.slice(1).map((b, i) => [l[i], b]))
-    const giroEm = (x, y) => {
-      let melhor = [0, Infinity]
-      for (const [a, b] of trechos) {
-        const d = distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1])
-        if (d < melhor[1] - 0.05) melhor = [Math.atan2(b[1] - a[1], b[0] - a[0]), d]
-      }
-      return melhor[0]
+  // No pacote da jogadora as torres vêm soltas do muro delas: cada uma olha para o trecho mais perto, seja de que muro for.
+  const trechos = muralhas.flatMap((m) => m.linhas.flatMap((l) => l.slice(1).map((b, i) => ({ a: l[i], b, largura: m.largura }))))
+  const todosOsGrandes = muralhas.flatMap((m) => m.portoes.filter((p) => p.vao > VAO_MONUMENTAL))
+  const noTrecho = (x, y, padrao) => {
+    let melhor = { giro: 0, largura: padrao, d: Infinity }
+    for (const { a, b, largura } of trechos) {
+      const d = distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1])
+      if (d < melhor.d - 0.05) melhor = { giro: Math.atan2(b[1] - a[1], b[0] - a[0]), largura, d }
     }
+    return melhor
+  }
+  for (const m of muralhas) {
     const grandes = m.portoes.filter((p) => p.vao > VAO_MONUMENTAL)
     for (const t of m.torres) {
-      const doPortao = grandes.some((p) => comprimento(p.x - t.x, p.y - t.y) < p.vao / 2 + 2)
-      const giro = giroEm(t.x, t.y)
-      const l = doPortao ? m.largura + 3.6 : t.raio * 2
+      const doPortao = todosOsGrandes.some((p) => comprimento(p.x - t.x, p.y - t.y) < p.vao / 2 + 2)
+      const { giro, largura } = noTrecho(t.x, t.y, m.largura)
+      const l = doPortao ? largura + 3.6 : t.raio * 2
       const z = doPortao ? 9 : 6.6
       const base = { f: 0, x: t.x, y: t.y, giro, z0: 0 }
       if (estilo === 'deserto') {
@@ -296,7 +298,7 @@ export function luzesDoImperio({ corpos, pisos }) {
   const LANTERNA = [255, 184, 102]
   for (const p of pisos) if (/^(marmore|mosaico|lajota|areia)$/.test(p.piso) && p.w > 4 && p.d > 4) luzes.push({ tipo: 'lanterna', x: p.x, y: p.y, r: 5.2, cor: LANTERNA, forca: 0.8 })
   for (const c of corpos) {
-    if (c.topo === 'arena' || c.topo === 'circo') for (const t of [-0.3, 0, 0.3]) luzes.push({ tipo: 'lanterna', x: c.x + Math.cos(c.giro) * c.w * t, y: c.y + Math.sin(c.giro) * c.w * t, r: 13, cor: LANTERNA, forca: 0.9 })
+    if (c.topo === 'oval' || c.topo === 'pista') for (const t of [-0.3, 0, 0.3]) luzes.push({ tipo: 'lanterna', x: c.x + Math.cos(c.giro) * c.w * t, y: c.y + Math.sin(c.giro) * c.w * t, r: 13, cor: LANTERNA, forca: 0.9 })
     else if (c.topo === 'cupula' && c.w > 6) luzes.push({ tipo: 'farol', x: c.x, y: c.y, r: c.w * 0.9, cor: [255, 214, 150], forca: 0.7 })
     else if (c.z1 > 6 && c.w > 7 && c.d > 4) luzes.push({ tipo: 'janela', x: c.x - Math.sin(c.giro) * (c.d / 2 + 0.6), y: c.y + Math.cos(c.giro) * (c.d / 2 + 0.6), r: 4.6, cor: [255, 192, 108], forca: 0.85 })
   }

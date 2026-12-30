@@ -42,16 +42,20 @@ function lugaresDaAvenida(estado) {
     && !muros.some((l) => pontoMaisPerto(l, x, y).d < 4.5 + folga) && !estado.aquedutos.some((a) => pontoMaisPerto(a.p, x, y).d < 2 + folga)
   const lugares = { arcos: [], beira: [] }
   for (const [i, rua] of daVia.entries()) {
-    const medida = medirLinha(rua.p)
-    const [a, b] = [rua.p[0], rua.p[rua.p.length - 1]]
-    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
-    const [ux, uy] = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    const medida = medirLinha(linhaDaRua(rua))
+    // A rua que ele transformou em avenida pode fazer curva: o rumo é o de cada lugar.
+    const rumoEm = (s) => {
+      const [a, b] = [medida.em(Math.max(0, s - 1)), medida.em(Math.min(medida.total, s + 1))]
+      const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+      return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]
+    }
     if (i === 0) {
       for (const onde of ARCOS) {
         for (let k = 0; k < 30; k += 1) {
           const s = medida.total * onde + (k % 2 ? 1 : -1) * k * 0.8
           const [x, y] = medida.em(s)
           if (!livre(rua, x, y, 2.4) || lugares.arcos.some((v) => comprimento(v.x - x, v.y - y) < 24)) continue
+          const [ux, uy] = rumoEm(s)
           lugares.arcos.push({ tipo: 'arco', x, y, giro: Math.atan2(uy, ux) + Math.PI / 2, w: 1, d: 1 })
           break
         }
@@ -59,7 +63,7 @@ function lugaresDaAvenida(estado) {
     }
     const beira = rua.largura / 2 - 1.15
     for (let s = 3, k = 0; s < medida.total - 4; s += CADA_ARVORE, k += 1) {
-      const [x, y] = medida.em(s)
+      const [[x, y], [ux, uy]] = [medida.em(s), rumoEm(s)]
       for (const lado of [1, -1]) {
         const [px, py] = [x - uy * lado * beira, y + ux * lado * beira]
         if (livre(rua, px, py, 0) && !lugares.arcos.some((v) => comprimento(v.x - x, v.y - y) < 4)) lugares.beira.push({ x: px, y: py, k, larga: rua.largura > 8 })
@@ -70,9 +74,11 @@ function lugaresDaAvenida(estado) {
   return lugares
 }
 
-/** As peças da avenida, para o quintal: árvore e estátua. */
+/** As peças que vão com o quintal: as de cada monumento, e a árvore e a estátua da avenida. */
 export function vidaDoImperio(estado, por) {
-  const { estilo, mata, riqueza } = imperioDe(estado)
+  const E = imperioDe(estado)
+  const { estilo, mata, riqueza } = E
+  for (const m of estado.monumentos) for (const p of partesDoMonumento(m, E).pecas) por(p.peca, p.x, p.y, p.giro, p.tam)
   const daRua = { classico: 'pinheiro1', oriental: 'copa2', deserto: 'palmeira0' }[estilo]
   for (const { x, y, k, larga } of lugaresDaAvenida(estado).beira) {
     const q = sorte(433, Math.round(x), Math.round(y))
@@ -123,18 +129,11 @@ function corposDaCidade(estado, E) {
   return corpos
 }
 
-/** O que a cena ganha por ser do império, e as peças que vão com os enfeites. */
+/** O que a cena ganha por ser do império. */
 export function cenaDoImperio(estado) {
   const E = imperioDe(estado)
   const partes = estado.monumentos.map((m) => partesDoMonumento(m, E))
-  return {
-    pecas: partes.flatMap((p) => p.pecas),
-    cena: {
-      corpos: [...partes.flatMap((p) => p.corpos), ...corposDaCidade(estado, E)],
-      pisos: partes.flatMap((p) => p.pisos),
-      imperio: tintasDaCena(E),
-    },
-  }
+  return { corpos: [...partes.flatMap((p) => p.corpos), ...corposDaCidade(estado, E)], pisos: partes.flatMap((p) => p.pisos), imperio: tintasDaCena(E) }
 }
 /** As tintas do estilo, já com a idade: é tudo o que a tela da jogadora sabe da cidade inteira. */
 export const tintasDaCena = ({ estilo, riqueza }) => ({ estilo, riqueza, seco: estilo === 'deserto', muro: desbotada(TINTAS[estilo].muro, riqueza), cais: desbotada(TINTAS[estilo].cais, riqueza), tintas: Object.fromEntries(Object.entries(TINTAS[estilo]).map(([k, v]) => [k, desbotada(v, riqueza)])) })

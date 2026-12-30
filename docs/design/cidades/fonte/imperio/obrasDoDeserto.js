@@ -119,11 +119,11 @@ export const obrasDoDeserto = {
   arena(k) {
     k.piso('lajota', 0, 0, 41, 36)
     k.dosLados((s) => k.dosLados((t) => { k.arvore(s * 18, t * 15.4, 1.3); k.arvore(s * 15, t * 16.6, 1.1); k.estandarte(s * 12, t * 13.4, 12) }))
-    k.corpo('arena', 0, 0, 39, 34, 10, { f: 1, tom: TIJOLO, cumeeira: k.tintas.coluna, areia: [216, 188, 138] })
+    k.corpo('oval', 0, 0, 39, 34, 10, { f: 1, tom: TIJOLO, cumeeira: k.tintas.coluna, areia: [216, 188, 138] })
   },
   circo(k) {
     k.piso('lajota', 0, 0, 133, 36)
-    k.corpo('circo', 0, -0.6, 131, 34, 6.4, { f: 3, tom: TIJOLO, cumeeira: k.tintas.coluna, areia: [214, 184, 134] })
+    k.corpo('pista', 0, -0.6, 131, 34, 6.4, { f: 3, tom: TIJOLO, cumeeira: k.tintas.coluna, areia: [214, 184, 134] })
     espinha(k, () => k.dosLados((s) => cupula(k, s * 14, -0.6, 1.4, 4, 'ouro', 8)))
     k.dosLados((s) => { torre(k, 64, s * 15.4, 1.9, 12, 'ouro') })
     k.fila(7, -44, 44, (u) => k.estandarte(u, -16, 9))

@@ -123,11 +123,11 @@ export const obrasClassicas = {
   arena(k) {
     k.piso('lajota', 0, 0, 41, 36)
     k.dosLados((s) => k.dosLados((t) => { k.peca('estatua', s * 18.4, t * 15.6); k.arvore(s * 15.6, t * 16.4, 1); k.estandarte(s * 12, t * 13.4, 12) }))
-    k.corpo('arena', 0, 0, 39, 34, 10, { f: 1, tom: 'parede', cumeeira: k.tintas.coluna, areia: [214, 190, 146] })
+    k.corpo('oval', 0, 0, 39, 34, 10, { f: 1, tom: 'parede', cumeeira: k.tintas.coluna, areia: [214, 190, 146] })
   },
   circo(k) {
     k.piso('lajota', 0, 0, 133, 36)
-    k.corpo('circo', 0, -0.6, 131, 34, 7, { f: 3, tom: 'parede', cumeeira: k.tintas.coluna, areia: [214, 188, 142] })
+    k.corpo('pista', 0, -0.6, 131, 34, 7, { f: 3, tom: 'parede', cumeeira: k.tintas.coluna, areia: [214, 188, 142] })
     espinha(k, () => k.dosLados((s) => { k.corpo('telha', s * 14, -0.6, 4, 2.6, 4, { aguas: 2, z0: 1, cumeeira: k.tintas.coluna, tom: 'nobre' }) }))
     k.fila(7, -44, 44, (u) => k.estandarte(u, -16, 9))
   },

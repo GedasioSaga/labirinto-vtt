@@ -121,11 +121,11 @@ export const obrasOrientais = {
   arena(k) {
     k.piso('lajota', 0, 0, 41, 36)
     k.dosLados((s) => k.dosLados((t) => { salao(k, s * 17.4, t * 15.2, 5, 4.4, 5.6, CINZA); k.estandarte(s * 12.4, t * 14, 11) }))
-    k.corpo('arena', 0, 0, 38, 33, 8, { f: 1, tom: [170, 128, 92], telhado: k.tintas.nobre, coberta: true, cumeeira: k.tintas.cumeeira, areia: [208, 188, 150] })
+    k.corpo('oval', 0, 0, 38, 33, 8, { f: 1, tom: [170, 128, 92], telhado: k.tintas.nobre, coberta: true, cumeeira: k.tintas.cumeeira, areia: [208, 188, 150] })
   },
   circo(k) {
     k.piso('lajota', 0, 0, 133, 36)
-    k.corpo('circo', 0, -0.6, 131, 34, 6, { f: 3, tom: [176, 136, 98], telhado: k.tintas.nobre, coberta: true, cumeeira: k.tintas.cumeeira, areia: [206, 184, 144] })
+    k.corpo('pista', 0, -0.6, 131, 34, 6, { f: 3, tom: [176, 136, 98], telhado: k.tintas.nobre, coberta: true, cumeeira: k.tintas.cumeeira, areia: [206, 184, 144] })
     espinha(k, () => k.dosLados((s) => salao(k, s * 14, -0.6, 5, 2.8, 5, DOURADO, { z0: 1 })))
     k.fila(9, -48, 48, (u) => k.estandarte(u, -16, 9))
   },

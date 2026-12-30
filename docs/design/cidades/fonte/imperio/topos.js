@@ -156,7 +156,7 @@ export const TOPOS = {
     vezes(P, 1 - 0.3 * (1 - suave(0.02, 0.28, borda)))
   },
   /** A arquibancada oval, a galeria de cima e a areia. `coberta`: a galeria tem telhado. */
-  arena(P, c, u, v, borda, x, y, passo) {
+  oval(P, c, u, v, borda, x, y, passo) {
     const [nu, nv] = [u / c.a, v / c.b]
     const r = Math.sqrt(nu * nu + nv * nv)
     const fundo = 0.47
@@ -199,7 +199,7 @@ export const TOPOS = {
     vezes(P, 1 - 0.4 * (1 - suave(0, 0.3, total - desce)))
   },
   /** A pista comprida: uma ponta redonda, a outra com as cocheiras, arquibancada em volta. */
-  circo(P, c, u, v, borda, x, y, passo) {
+  pista(P, c, u, v, borda, x, y, passo) {
     const ARQUIBANCADA = 6.4
     const [cu, redonda] = [-(c.a - c.b), u < -(c.a - c.b)]
     const cocheira = !redonda && c.a - u < c.b - Math.abs(v)
@@ -316,14 +316,14 @@ const daBeira = (c, u, v) => Math.min(c.lados & 1 ? v + c.b : 99, c.lados & 2 ? 
 
 export const PISOS = {
   lajota(P, c, u, v, borda, x, y, passo) {
-    const [pu, pv] = [u + c.fase[0], v + c.fase[1]]
+    const [pu, pv] = [u + c.trama[0], v + c.trama[1]]
     tinta(P, c.tom, mancha(x, y))
     if (passo < 0.5) vezes(P, 1 + (grao(Math.floor(pu / 1.5 + 700), Math.floor(pv / 1.5 + 700)) - 0.5) * 0.1)
     vezes(P, 1 - 0.13 * Math.max(riscos(pu, 1.5, 0.05, passo), riscos(pv, 1.5, 0.05, passo)))
   },
   /** Praça nobre: lajes grandes com faixa de outra cor. */
   marmore(P, c, u, v, borda, x, y, passo) {
-    const [pu, pv] = [u + c.fase[0], v + c.fase[1]]
+    const [pu, pv] = [u + c.trama[0], v + c.trama[1]]
     tinta(P, c.tom, 1.05 * mancha(x, y))
     if (passo < 0.6) vezes(P, 1 + (grao(Math.floor(pu / 2.5 + 700), Math.floor(pv / 2.5 + 700)) - 0.5) * 0.09)
     vezes(P, 1 - 0.1 * Math.max(riscos(pu, 2.5, 0.05, passo), riscos(pv, 2.5, 0.05, passo)))
@@ -331,7 +331,7 @@ export const PISOS = {
     por(P, c.detalhe, 0.34 * risco(daBeira(c, u, v) - 0.7, 0.24, passo))
   },
   mosaico(P, c, u, v, borda, x, y, passo) {
-    const [pu, pv] = [u + c.fase[0], v + c.fase[1]]
+    const [pu, pv] = [u + c.trama[0], v + c.trama[1]]
     tinta(P, c.tom, 1.03 * mancha(x, y))
     const losango = Math.abs(((pu / 2.4) % 1 + 1) % 1 - 0.5) + Math.abs(((pv / 2.4) % 1 + 1) % 1 - 0.5)
     por(P, c.detalhe, passo > 0.9 ? 0.2 : 0.42 * (1 - suave(0.28 - passo * 0.2, 0.28 + passo * 0.2, losango)))
@@ -398,7 +398,7 @@ export const PISOS = {
   /** Fileiras de flor e de folha. */
   canteiro(P, c, u, v, borda, x, y, passo) {
     tinta(P, c.verde, 1 + ruido(x * 2.6, y * 2.6) * 0.08)
-    por(P, c.flor, 0.62 * riscos(v + c.fase[1], 1.5, 0.3, passo) * (0.6 + 0.4 * grao(Math.floor(x * 4), Math.floor(y * 4))))
+    por(P, c.flor, 0.62 * riscos(v + c.trama[1], 1.5, 0.3, passo) * (0.6 + 0.4 * grao(Math.floor(x * 4), Math.floor(y * 4))))
     vezes(P, 1 - 0.2 * (1 - suave(0.05, 0.4, daBeira(c, u, v))))
   },
   madeira(P, c, u, v, borda, x, y, passo) {

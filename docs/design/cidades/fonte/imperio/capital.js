@@ -94,6 +94,17 @@ function ateAsTermas({ aqueduto: { de, rumo }, termas }, monumentos) {
   return [de, em(s)]
 }
 
+/** Pediu mais monumentos do que há: por falta de quadra, ou porque os tipos ligados não se repetem. Só fala quando isso mudou. */
+export function avisoDosMonumentos(estado, jeitoDeAntes) {
+  const E = jeitoCompleto(estado.jeito)
+  const antes = jeitoCompleto(jeitoDeAntes)
+  const ha = estado.monumentos.length
+  if (ha >= E.monumentos || ['monumentos', 'quais', 'tamanho', 'estilo'].every((k) => antes[k] === E[k])) return []
+  const tipos = E.quais.split('+').filter(Boolean)
+  if (ha === tipos.length + 1 && !tipos.some((t) => REPETEM.includes(t))) return [`Com estes tipos a cidade tem ${ha} monumentos. Ligue templo, jardim ou mercado para ter mais: estes se repetem.`]
+  return [`Só couberam ${ha} monumentos. Aumente a cidade para caber mais.`]
+}
+
 /** Cada monumento no lugar que o estilo quer para ele, com um pouco de sorteio entre os que servem. */
 function lugares(semente, E, plano) {
   const quais = new Set(['palacio', ...E.quais.split('+')])

@@ -6,7 +6,7 @@
  * entram numa fila, um por vez, e cada um parte da cidade que o anterior deixou.
  */
 import { sorte } from './contas.js'
-import { ESCOLHAS_PADRAO, MURALHA_PADRAO, RUA_PADRAO, estaAberta, lugarDaCasa } from './cidade.js'
+import { ESCOLHAS_PADRAO, MURALHA_PADRAO, RUA_PADRAO, estaAberta, lugarDaCasa, paletasDoEstado } from './cidade.js'
 import { contaNaHora } from './conta.js'
 import { ESCOLHAS_DE_HOJE, nivelDoBairro } from './hoje/bairroDeHoje.js'
 import { USOS } from './hoje/lotes.js'
@@ -17,6 +17,7 @@ import { ESCOLHAS, comValor } from './escolhas/escolhas.js'
 import { aparenciaDaAgua } from './escolhas/gestosDaCidade.js'
 import { lerReceita, receitaEmTexto } from './escolhas/receita.js'
 import { planoDasIlhas } from './ilhas/planoDasIlhas.js'
+import { roupaDaClasse } from './imperio/gestosDoImperio.js'
 import { terrasDoEstado } from './ilhas/terras.js'
 
 const PASSOS_GUARDADOS = 80
@@ -28,7 +29,10 @@ const FOLGA_DA_OBRA = 40
 export const DA_AGUA = ['agua', 'cais']
 /** E as que só existem onde há andares. */
 export const DO_ALTO = ['terreno']
-const APAGADO = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.', farol: 'Farol apagado.', ruina: 'Ruína apagada.', naufragio: 'Naufrágio apagado.', vigia: 'Torre de vigia apagada.', menagem: 'Torre do castelo apagada.', sineira: 'Torre do sino apagada.', mina: 'Mina apagada.', fornalha: 'Fornalha apagada.', claraboia: 'Abertura do teto fechada: a luz do dia não entra mais por ali.', moinho: 'Moinho apagado.', ilha: 'Ilha apagada.' }
+/** E as que só existem na capital. Nela o cais não entra: o canal já nasce com o dele. */
+export const DO_IMPERIO = ['monumento']
+export const FORA_DO_IMPERIO = ['cais']
+const APAGADO = { casa: 'Casa apagada. O lote fica vazio até você encher os vazios do bairro.', rua: 'Rua apagada.', muralha: 'Muralha apagada.', bairro: 'Bairro apagado.', farol: 'Farol apagado.', ruina: 'Ruína apagada.', naufragio: 'Naufrágio apagado.', vigia: 'Torre de vigia apagada.', menagem: 'Torre do castelo apagada.', sineira: 'Torre do sino apagada.', mina: 'Mina apagada.', fornalha: 'Fornalha apagada.', claraboia: 'Abertura do teto fechada: a luz do dia não entra mais por ali.', moinho: 'Moinho apagado.', ilha: 'Ilha apagada.', aqueduto: 'Aqueduto apagado.' }
 
 const APAGADO_DE_HOJE = { casa: 'Construção apagada. O lote fica vazio até você encher os vazios do bairro.', muralha: 'Escudo apagado.', bairro: 'Bairro apagado. Rua que serve outro bairro fica.' }
 /** O que a próxima coisa nova vai ter, em cada cidade de hoje. */
@@ -42,9 +46,11 @@ const novoDoAlto = () => ({
   montanha: { bairro: { escolhas: { ...ESCOLHAS_PADRAO, aperto: 0.86, torto: 0.45 }, paleta: 'serra' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'puxar', tamanho: 14 } },
   caverna: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'laje' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'alargar', tamanho: 18 } },
 })
+/** O bairro, a via e o monumento que nascem na capital. A roupa do bairro é a do estilo que está na mesa. */
+const novoDoImperio = () => ({ bairro: { classe: 'artesaos' }, rua: { ...RUA_PADRAO, via: 'rua' }, monumento: { tipo: 'templo' } })
 /** O que cada cidade escolhe inteira. A moderna e a sci-fi dividem a mesma noite; o escuro da caverna é outro. */
 const DO_MAR = ['jeito', 'estilo', 'hora', 'luz', 'agua']
-const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo'], costeira: DO_MAR, arquipelago: DO_MAR }
+const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo'], costeira: DO_MAR, arquipelago: DO_MAR, imperio: ['jeito', 'hora', 'luz', 'agua'] }
 const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id)
 
 export function criarMesa(estadoInicial, conta = contaNaHora()) {
@@ -69,7 +75,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     escolhido: null,
     recado: null,
     /** O que a próxima coisa nova vai ter. */
-    novo: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'barro' }, rua: { ...RUA_PADRAO }, muralha: { ...MURALHA_PADRAO }, agua: { faz: 'agua', jeito: 'pincel', tamanho: 14, beira: 'praia' }, cais: { feitio: 'cais' }, hoje: novoDeHoje(), alto: novoDoAlto() },
+    novo: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'barro' }, rua: { ...RUA_PADRAO }, muralha: { ...MURALHA_PADRAO }, agua: { faz: 'agua', jeito: 'pincel', tamanho: 14, beira: 'praia' }, cais: { feitio: 'cais' }, hoje: novoDeHoje(), alto: novoDoAlto(), imperio: novoDoImperio() },
     /** O bairro e a rua que a próxima ferramenta põe, na cidade que está na mesa. */
     novoDaqui: doTema,
     terrenoNovo: () => doTema().terreno,
@@ -109,6 +115,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     porAgua: (traco, onde) => gesto('porAgua', [traco, { ...mesa.novo.agua }], { onde }),
     porTerreno: (traco, onde) => gesto('porTerreno', [traco, { ...mesa.terrenoNovo() }], { onde }),
     porCais: (traco, onde) => gesto('porCais', [traco, { ...mesa.novo.cais }], { tipo: 'rua', onde }),
+    porMonumento: (x, y) => gesto('porMonumento', [doTema().monumento.tipo, x, y], { tipo: 'monumento', onde: { x, y } }),
     porMarco: (tipo, x, y) => gesto('porMarco', [tipo, x, y], { tipo: 'marco', onde: { x, y }, texto: 'Farol no lugar.' }),
     apagar(coisa, onde) {
       if (coisa.tipo === 'agua') {
@@ -259,11 +266,18 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
 
   function doTema() {
     if (mesa.estado.relevo) return mesa.novo.alto[mesa.estado.relevo.feitio]
+    if (mesa.estado.monumentos) return daCapital()
     return mesa.estado.tema ? mesa.novo.hoje[mesa.estado.tema] : mesa.novo
+  }
+  /** Trocou o estilo do império: a cor do próximo bairro passa a ser a da mesma classe no estilo novo. */
+  function daCapital() {
+    const { imperio } = mesa.novo
+    if (!paletasDoEstado(mesa.estado).some((p) => p.id === imperio.bairro.paleta)) Object.assign(imperio.bairro, roupaDaClasse(mesa.estado, imperio.bairro.classe))
+    return imperio
   }
   /** Em que lista a via nova entra: é por ela que o cartão a acha depois. */
   function tipoDaVia() {
-    if (!mesa.estado.tema) return 'rua'
+    if (!mesa.estado.tema) return mesa.estado.monumentos && doTema().rua.via === 'aqueduto' ? 'aqueduto' : 'rua'
     const { alta, agua } = CLASSES[mesa.viaNova()]
     return alta ? 'elevada' : agua ? 'rio' : 'rua'
   }
@@ -434,6 +448,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   function soltarOQueSumiu() {
     if (!mesa.estado.agua && DA_AGUA.includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
     if (!mesa.estado.relevo && DO_ALTO.includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
+    if ((mesa.estado.monumentos ? FORA_DO_IMPERIO : DO_IMPERIO).includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
     // Na moderna não há muralha: quem faz esse papel é o viaduto, na ferramenta Rua.
     if (mesa.estado.tema === 'moderna' && mesa.ferramenta === 'muralha') mesa.ferramenta = 'mover'
     const e = mesa.escolhido
@@ -448,7 +463,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
       if (terras ? !terras.ilhas.has(e.id) : !mesa.estado.agua || !mesa.estado.agua.formas.some((f) => f.id === e.id)) mesa.escolhido = null
       return
     }
-    const lista = { bairro: mesa.estado.bairros, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, marco: mesa.estado.marcos || [], elevada: mesa.estado.elevadas || [], rio: mesa.estado.tema ? mesa.estado.aguas : [] }[e.tipo]
+    const lista = { bairro: mesa.estado.bairros, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, marco: mesa.estado.marcos || [], elevada: mesa.estado.elevadas || [], rio: mesa.estado.tema ? mesa.estado.aguas : [], monumento: mesa.estado.monumentos || [], aqueduto: mesa.estado.aquedutos || [] }[e.tipo]
     const existe = e.tipo === 'casa' ? mesa.estado.casas.some((c) => lugarDaCasa(c).n === e.id) : lista.some((v) => v.id === e.id)
     if (!existe) mesa.escolhido = null
   }

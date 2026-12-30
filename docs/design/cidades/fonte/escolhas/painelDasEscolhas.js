@@ -7,7 +7,7 @@ import { DO_PLANO } from '../ilhas/planoDasIlhas.js'
 import { ESCOLHAS, maximoDaEscolha, valorDaEscolha } from './escolhas.js'
 
 const SETA = 'm6 9 6 6 6-6'
-const NOMES = { murada: 'Por dentro da cidade', costeira: 'Costa e porto', arquipelago: 'Ilhas', moderna: 'Por dentro da cidade', scifi: 'Por dentro da cidade' }
+const NOMES = { murada: 'Por dentro da cidade', costeira: 'Costa e porto', arquipelago: 'Ilhas', moderna: 'Por dentro da cidade', scifi: 'Por dentro da cidade', imperio: 'A capital' }
 /** O que muda o desenho das ilhas no mar: a planta por cima do mapa mostra na hora. */
 const NA_PLANTA = [...DO_PLANO, 'semCasa']
 const SOLTOU = ['pointerup', 'pointercancel', 'blur']
@@ -63,6 +63,7 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     const mesmo = (v) => v
     if (item.controle === 'opcoes') return opcoes(item.nome, item.itens, ler, clicar)
     if (item.controle === 'liga') return liga(item.nome, item.ajuda, ler, clicar)
+    if (item.controle === 'varios') return varios(item, { ler, clicar })
     if (item.controle === 'cor') return cores(item, { ler, clicar, anda, para })
     if (item.controle === 'faixa') return comNome(item.nome, faixa(item.nome, item.menos, item.mais, ler, mesmo, anda, para))
     // O teto pode depender das outras escolhas, e a alça precisa dele antes do valor.
@@ -71,6 +72,23 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     const campo = medida(item.nome, item.min, item.max, item.passo, (v) => item.dizer(v, mesa.estado), ler, mesmo, anda, para)
     alca = campo.querySelector('input')
     return campo
+  }
+
+  /** Botões que se ligam e desligam cada um por si. O que vai na escolha é o texto deles, `arena+circo`. */
+  function varios(item, { ler, clicar }) {
+    const ligados = () => new Set(ler().split('+'))
+    const conta = el('output')
+    const botoes = item.itens.map(([v, nome]) => el('button', { type: 'button', className: 'gr-seg__op', onclick: () => {
+      const agora = ligados()
+      if (!agora.delete(v)) agora.add(v)
+      clicar(item.itens.map(([id]) => id).filter((id) => agora.has(id)).join('+'))
+    } }, nome))
+    aoAcertar(() => {
+      const agora = ligados()
+      item.itens.forEach(([v], i) => botoes[i].setAttribute('aria-pressed', String(agora.has(v))))
+      conta.textContent = `${item.itens.filter(([v]) => agora.has(v)).length} de ${item.itens.length}`
+    })
+    return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, item.nome, conta), el('div', { className: 'gr-seg gr-seg--soltos', role: 'group', 'aria-label': item.nome }, botoes), el('p', { className: 'gr-nota' }, item.ajuda))
   }
 
   /** Três tintas prontas e uma livre. */
@@ -112,7 +130,7 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
 
   /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o controle parecia não ter feito nada. */
   function montando() {
-    if (mesa.estado.agua) mesa.dizer('Montando a cidade...')
+    if (mesa.estado.agua || mesa.estado.monumentos) mesa.dizer('Montando a cidade...')
   }
 
   /**
