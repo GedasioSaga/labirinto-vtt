@@ -9,7 +9,8 @@ import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { PlayerOnlyView } from './tiposDaVista'
 import { contornoAntesDaZona } from './salasForaDaZona'
 import { veMaisLonge } from '../../regras/relevo/altura'
-import { comOVoo } from '../../regras/veiculo/noAr'
+import { comOVoo, fichasNoCasco } from '../../regras/veiculo/noAr'
+import { amostrasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import { alturasSemASecreta } from './relevoEscondido'
 
 const NINGUEM_NO_AR: ReadonlySet<string> = new Set()
@@ -30,10 +31,12 @@ export function faseDasSalasSecretas(ctx: {
   olhoDeCima: boolean
   /** Quem está no ar não está na sala que passa embaixo. Ausente = ninguém. */
   noAr?: ReadonlySet<string>
+  /** O mapa que diz quem vai no casco do que voa: pousado, ele está em cima da sala, e não dentro dela. Ausente = o `map`. */
+  mapaDaCena?: MapData
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
 }) {
-  const { cegas, discoveredSecretRooms, limitesDaVisao, map, noAr = NINGUEM_NO_AR, noite, olhoDeCima, ownTokens, radiusByToken } = ctx
+  const { cegas, discoveredSecretRooms, limitesDaVisao, map, mapaDaCena = map, noAr = NINGUEM_NO_AR, noite, olhoDeCima, ownTokens, radiusByToken } = ctx
 
 
   // Sala "Oculta para jogadores" leva junto as paredes dela e o que está dentro dela.
@@ -45,8 +48,9 @@ export function faseDasSalasSecretas(ctx: {
    * uma Sala comum para ele: paredes, portas, nome, chão e pinos NÃO secretos.
    * Geometria indecidível nunca abre. Os outros jogadores continuam sem ela.
    */
+  const noCasco = allSecretRooms.length === 0 ? noAr : fichasNoCasco(mapaDaCena)
   const occupiedSecretIds = allSecretRooms
-    .filter((r) => !olhoDeCima && isUsablePolygon(r.points) && ownTokens.some((t) => !noAr.has(t.id) && strictlyInside(r.points, { x: t.x, y: t.y })))
+    .filter((r) => !olhoDeCima && isUsablePolygon(r.points) && ownTokens.some((t) => !noCasco.has(t.id) && strictlyInside(r.points, { x: t.x, y: t.y })))
     .map((r) => r.id)
   const openSecretIds = new Set([
     ...occupiedSecretIds,
@@ -68,6 +72,9 @@ export function faseDasSalasSecretas(ctx: {
   const occupiedSecretRooms = occupiedSecretIds.filter((id) => !secretRoomIds.has(id))
   const secretRoomRings = boxRings(secretRooms.map((r) => r.points))
   const inSecretRoom = (point: RegionPoint): boolean => secretRoomRings.length > 0 && inAnyRing(secretRoomRings, point)
+  /** Quem não está no lugar que fica embaixo: quem está no ar e, em cima do que ela ainda não achou, também quem está no casco pousado. */
+  const pousados = secretRoomRings.length === 0 ? [] : map.tokens.filter((t) => noCasco.has(t.id) && !noAr.has(t.id) && (inSecretRoom(t) || (temCorpo(t) && amostrasDoCorpo(t, map.grid).some(inSecretRoom))))
+  const emCima: ReadonlySet<string> = pousados.length === 0 ? noAr : new Set([...noAr, ...pousados.map((t) => t.id)])
   // Sala do jogador = toda região que não some por ser secreta ou oculta. Não
   // passa por `hiddenLayers`: com a camada Salas escondida a Biblioteca não sai,
   // mas a parede dela continua saindo — e o vão também saía.
@@ -88,15 +95,16 @@ export function faseDasSalasSecretas(ctx: {
   // LIMITE DA VISÃO: a Sala com raio próprio não aumenta a visão de quem uma condição cegou.
   // NO AR ela não está em Sala nenhuma: o raio é o dela, e a fumaça de baixo não o corta.
   const raioNormalDe = (token: Token): number => (noAr.has(token.id) ? (radiusByToken.get(token.id) ?? 0) : roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0))
-  // Do alto conta também o chão embaixo dela: o que a sala secreta fechada ergueu ali não muda até onde ela vê, senão a visão diria que há sala.
-  let semSecretas: MapData | null = null
-  const semAsSecretas = (): MapData => (semSecretas ??= map.alturas === undefined ? map : { ...map, alturas: alturasSemASecreta(map, secretRooms) })
+  // O que a sala secreta fechada ergueu ou encheu de fumaça não muda até onde ela vê: nem do alto, nem do casco pousado, nem de quem passa perto.
+  let semSecretas: MapData | null = secretRooms.length === 0 ? map : null
+  const semAsSecretas = (): MapData =>
+    (semSecretas ??= { ...map, regions: map.regions.filter((r) => !secretRoomIds.has(r.id)), ...(map.alturas === undefined ? {} : { alturas: alturasSemASecreta(map, secretRooms) }) })
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
     // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela, e o olho de outro piso não está neste chão.
-    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : noAr.has(token.id) ? veMaisLonge(semAsSecretas(), comOVoo(map, token)) : veMaisLonge(map, token)
+    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : veMaisLonge(semAsSecretas(), comOVoo(map, token))
     const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal + doAlto, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
-    return olhoDeCima || noAr.has(token.id) ? comACondicao : visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
+    return olhoDeCima || noAr.has(token.id) ? comACondicao : visionRadiusAt(emCima.has(token.id) ? semAsSecretas() : map, { x: token.x, y: token.y }, comACondicao)
   }
-  return { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf }
+  return { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, emCima, playerRegions, radiusRooms, raioNormalDe, radiusOf }
 }

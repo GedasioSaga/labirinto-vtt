@@ -10,7 +10,7 @@ import { roomHasRoof } from '../roomOps'
 import type { SalaSecreta } from './tiposDaVista'
 import { pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from '../roomNesting'
 import { cortesPorLista } from './cortesDaZona'
-import { fichasNoAr } from '../../regras/veiculo/noAr'
+import { fichasNoCasco } from '../../regras/veiculo/noAr'
 
 /** Zonas ocultas ativas (`?? []`: mapa montado fora do deserializeMap pode vir sem o campo). */
 export function activeConcealZones(map: MapData): ConcealZone[] {
@@ -94,7 +94,8 @@ export function zonaAbertaA(playerId: string, secretReveals: ReadonlyMap<string,
  * As salas secretas deste mapa (já o do piso) para quem tem estes `olhos`:
  * ABERTAS (uma ficha estritamente dentro, em cima do muro ainda é fora, ou a
  * sala já `descobertas`) e FECHADAS (o resto). A mesma conta de
- * `filterMapForPlayer` (`openSecretIds`, `closedSecretRooms`). Quem passa voando por cima não está dentro (30/12/2026).
+ * `filterMapForPlayer` (`openSecretIds`, `closedSecretRooms`). Quem está no casco do que voa, no ar ou
+ * pousado, está em cima dela, e não dentro (30/12/2026).
  */
 export function salasSecretasPara(
   map: MapData,
@@ -103,9 +104,9 @@ export function salasSecretasPara(
 ): { abertas: SalaSecreta[]; fechadas: SalaSecreta[] } {
   const abertas: SalaSecreta[] = []
   const fechadas: SalaSecreta[] = []
-  const noAr = fichasNoAr(map)
+  const noCasco = fichasNoCasco(map)
   for (const r of secretRoomsOf(map)) {
-    const aberta = isUsablePolygon(r.points) && (descobertas?.has(r.id) === true || olhos.some((t) => !noAr.has(t.id) && strictlyInside(r.points, { x: t.x, y: t.y })))
+    const aberta = isUsablePolygon(r.points) && (descobertas?.has(r.id) === true || olhos.some((t) => !noCasco.has(t.id) && strictlyInside(r.points, { x: t.x, y: t.y })))
     if (aberta) abertas.push({ id: r.id, points: r.points })
     else fechadas.push({ id: r.id, points: r.points })
   }

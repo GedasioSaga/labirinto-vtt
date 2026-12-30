@@ -10,6 +10,7 @@ import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { isUsablePolygon, secretRoomsOf, strictlyInside } from '../../lib/nevoa/salaSecreta'
 import type { Personagem } from '../../lib/personagem'
 import { pisoDe } from '../../lib/pisoDaEntidade'
+import { fichasNoCasco } from '../../regras/veiculo/noAr'
 import type { OQueAMesaViu, VistoPelosJogadores } from '../../regras/salaSecretaApagada'
 import type { MapData } from '../../types/map'
 import { useDonosDasFichasStore } from '../donosDasFichasStore'
@@ -44,7 +45,8 @@ export function oQueAMesaViu(map: MapData): OQueAMesaViu {
   const deJogador = new Set([...fichasDeJogadorNoMapa(map.tokens, fichas, useDonosDasFichasStore.getState().posse), ...useVisaoDosJogadoresStore.getState().acordos.keys()])
   // A sala abre para quem está dentro dela pela régua do recorte (`faseDasSalasSecretas.ts`): em cima do muro ainda é fora.
   const deles = map.tokens.filter((t) => deJogador.has(t.id))
-  const ocupadas = secretRoomsOf(map).filter((sala) => isUsablePolygon(sala.points) && deles.some((t) => pisoDe(t) === pisoDe(sala) && strictlyInside(sala.points, t)))
+  const noCasco = fichasNoCasco(map)
+  const ocupadas = secretRoomsOf(map).filter((sala) => isUsablePolygon(sala.points) && deles.some((t) => !noCasco.has(t.id) && pisoDe(t) === pisoDe(sala) && strictlyInside(sala.points, t)))
   const reveladas = Object.entries(useRevelacoesDaMesaStore.getState().porItem).filter(([, quem]) => quem.length > 0)
   // Mapa solto, ou a aventura dela em outra pasta: a ficha ligada a quem não está aqui pode ser de jogador, e não some. Mas
   // não conta como quem descobriu a sala: um guarda sem ficha mostraria o segredo inteiro.
