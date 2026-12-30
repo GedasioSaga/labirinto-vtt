@@ -53,6 +53,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
       contar()
       pedirQuadro()
     },
+    aoGirar: pedirQuadro,
   })
   const ruas = faixaDaCidade('cidadeRuas', palco.ruas)
   const quintal = faixaDaCidade('cidadeQuintal', palco.quintal)

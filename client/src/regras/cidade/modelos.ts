@@ -15,9 +15,15 @@ export const BAIRRO = 7
 export const MARCAS = 8
 /** Em `MARCAS`: a casa está aberta no mapa do mestre. Só existe durante a conta do gesto, nunca no arquivo. */
 export const MARCA_ABERTA = 1
+/** Em `MARCAS`: a casa está em cima de uma ponte. Sai e volta com a ponte, e não abre. */
+export const MARCA_DA_PONTE = 2
+/** A casa em cima de uma ponte: conta na cidade, sai e volta com a ponte, e não abre. */
+export const naPonte = (c: CasaLeve): boolean => (c[MARCAS] & MARCA_DA_PONTE) !== 0
 
-/** Frente x fundo de cada modelo, em casas inteiras (é o que a planta de cômodos pede), do menor ao maior. */
-export const MODELOS: readonly (readonly [frente: number, fundo: number])[] = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8]]
+/** Frente x fundo de cada modelo, em casas inteiras (é o que a planta de cômodos pede), do menor ao maior. Os dois últimos são armazéns. */
+export const MODELOS: readonly (readonly [frente: number, fundo: number])[] = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
+/** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. */
+export const CASAS_COMUNS = 12
 
 export type TelhaDaCasa = 'telhas' | 'tabuinhas' | 'ardosia' | 'palha'
 

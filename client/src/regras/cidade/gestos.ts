@@ -4,13 +4,16 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import { arredoresMudaram, type GestoDosArredores } from './arredores'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
 import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, enxugar, type Ponto } from './contas'
-import { encher, type ZonaDoGesto } from './encher'
+import { comArmazens, encher, type ZonaDoGesto } from './encher'
 import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
+import { mudarMoinhos, type GestoDosMoinhos } from './gestosDosMoinhos'
+import { comAsObras } from './mar/travessias'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
 import { acertarAPraca, acertarAsPracas } from './praca'
@@ -28,7 +31,8 @@ export const LADO_MINIMO = 8
 const TOLERANCIA_DO_CONTORNO = 0.6
 
 export type GestoDoBairro =
-  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro }
+  /** `estilo` = o do cartão, quando este bairro é o começo da cidade: no mapa que já tem uma, vale o dela. */
+  | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro; readonly estilo?: EstiloBranco }
   | { readonly tipo: 'escolhas'; readonly bairro: number; readonly muda: Partial<EscolhasDoBairro> }
   | { readonly tipo: 'paleta'; readonly bairro: number; readonly paleta: PaletaDoBairro }
   | { readonly tipo: 'sortear'; readonly bairro: number; readonly semente: number }
@@ -37,7 +41,13 @@ export type GestoDoBairro =
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[]; readonly muralhas?: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores
+/** As casas todas com outro estilo. `null` = de volta às telhas. Só a pintura e os enfeites mudam. */
+export interface GestoDoEstilo {
+  readonly tipo: 'mudarEstilo'
+  readonly estilo: EstiloBranco | null
+}
+
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
 
@@ -54,10 +64,12 @@ function avisoSemCasa(cena: CenaDaCidade, bairro: BairroDoMapa): string {
 function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   const ficam = cena.casas.filter((c) => c[BAIRRO] !== bairro.id || c[MARCAS] !== 0)
   const becosDeAntes = cena.ruas.filter((r) => r.bairro === bairro.id && r.beco)
-  const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, bairro), casas: ficam, ruas: cena.ruas.filter((r) => !becosDeAntes.includes(r)) }
+  const semBecos: CenaDaCidade = { ...cena, bairros: comBairro(cena, bairro), casas: ficam, ruas: cena.ruas.filter((r) => !becosDeAntes.includes(r)) }
+  const doCais = comArmazens(semBecos, bairro)
+  const base: CenaDaCidade = { ...semBecos, casas: [...ficam, ...doCais.casas], proximo: doCais.proximo }
   const ocupados = new Set(cena.ruas.map((r) => r.id))
   const pecas: FloorPiece[] = []
-  let proximo = cena.proximo
+  let proximo = base.proximo
   const fazerRua: FazerRua = (pontos, largura, chave, beco) => {
     const { id, numero } = idDaRuaDoBairro(bairro.semente, proximo, ocupados)
     proximo = numero
@@ -68,7 +80,7 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
     pecas.push(peca)
     return rua
   }
-  const novas = tracarBecos(base, bairro, ficam, fazerRua)
+  const novas = tracarBecos(base, bairro, base.casas, fazerRua)
   // O beco que a conta recusou depois de desenhado (pisava em casa) não vai para o chão.
   const usadas = new Set(novas.map((r) => r.id))
   const ruasNovas = pecas.filter((p) => usadas.has(p.id))
@@ -77,13 +89,14 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   const pronto: BairroDoMapa = { ...bairro, ruasDele }
   const comRuas: CenaDaCidade = { ...base, bairros: comBairro(base, pronto), ruas: [...base.ruas, ...novas], proximo }
   const r = encher(comRuas, pronto)
-  const avisos = [...(r.casas.length === 0 && !r.noTeto ? [avisoSemCasa(comRuas, pronto)] : []), ...(r.noTeto ? [AVISO_DO_TETO] : [])]
+  const nasceram = doCais.casas.length + r.casas.length
+  const avisos = [...(nasceram === 0 && !r.noTeto ? [avisoSemCasa(comRuas, pronto)] : []), ...(r.noTeto ? [AVISO_DO_TETO] : [])]
   return {
-    cena: { ...comRuas, casas: [...ficam, ...r.casas], proximo: r.proximo },
+    cena: { ...comRuas, casas: [...base.casas, ...r.casas], proximo: r.proximo },
     ruasNovas,
     ruasTrocadas: [],
     ruasQueSaem: becosDeAntes.map((b) => b.id),
-    nasceram: r.casas.length,
+    nasceram,
     sairam: cena.casas.length - ficam.length,
     avisos,
     bairro: bairro.id,
@@ -133,7 +146,9 @@ function encherVazios(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   const novo: BairroDoMapa = { ...bairro, vazios: [] }
   const base: CenaDaCidade = { ...cena, bairros: comBairro(cena, novo) }
   const r = encher(base, novo, zonaDosVazios(bairro.vazios))
-  return { ...semMudar({ ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo }, ...(r.noTeto ? [AVISO_DO_TETO] : [])), nasceram: r.casas.length, bairro: bairro.id }
+  // A casa apagada de cima de uma ponte volta com a conta das pontes: ali não há beira de rua para encher.
+  const comPontes = comAsObras({ ...base, casas: [...cena.casas, ...r.casas], proximo: r.proximo })
+  return { ...semMudar(comPontes.cena, ...(r.noTeto ? [AVISO_DO_TETO] : [])), nasceram: r.casas.length + comPontes.nasceram, bairro: bairro.id }
 }
 
 /** As casas e, por cima delas, as muralhas: a passada da borracha é um passo só no desfazer. */
@@ -166,12 +181,21 @@ function apagarBairro(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   }
 }
 
+function mudarEstilo(cena: CenaDaCidade, { estilo }: GestoDoEstilo): ResultadoDoGesto {
+  const { estilo: antes, ...resto } = cena
+  if (JSON.stringify(antes ?? null) === JSON.stringify(estilo)) return semMudar(cena)
+  return semMudar(estilo === null ? resto : { ...resto, estilo })
+}
+
 export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoDoGesto {
   switch (gesto.tipo) {
-    case 'contornar': return contornar(cena, gesto)
+    case 'mudarEstilo': return mudarEstilo(cena, gesto)
+    case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
+    case 'contornar': return contornar(gesto.estilo === undefined ? cena : { ...cena, estilo: gesto.estilo }, gesto)
     case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':
+    case 'mudarLigacao':
     case 'mudarRua':
     case 'apagarRua':
     case 'ruasMudaram': return acertarAsPracas(fazerGestoDaRua(cena, gesto))

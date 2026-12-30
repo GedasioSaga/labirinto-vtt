@@ -88,6 +88,7 @@ import { faseDasParedesTetosEVisao } from './nevoa/faseDasParedesTetosEVisao'
 import { faseDosComodos } from './nevoa/faseDosComodos'
 import { cidadeSemAsDaSecreta, paredesSemPortoes, semPortoesSecretos } from './nevoa/cidadeEscondida'
 import { cidadeInteira, cidadeParaJogador, lembrancaSemPortoesSecretos } from './nevoa/cidadeParaJogador'
+import { estiloParaJogador } from './nevoa/estiloParaJogador'
 import { cacheDoRecorte } from './cacheDoRecorte'
 import { ondeConhece } from './nevoa/ondeConhece'
 import { cavernasSemASecreta } from './nevoa/cavernaEscondida'
@@ -487,6 +488,7 @@ function recorteDoGrupo(
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
     ...cidadeDela.noRecorte,
+    ...estiloParaJogador(map, { ...cidadeDela.noRecorte, floor: comCamadas.floor }),
     // CAVERNA: idem, e a rocha do mestre fica aqui.
     cavernas: undefined,
     ...cavernaDela.noRecorte,

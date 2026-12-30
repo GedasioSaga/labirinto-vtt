@@ -147,11 +147,12 @@ export function curvaGuardada(agua: Agua, grid: number): number[] {
   return xy
 }
 
-/** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno, fora da areia pintada (`Agua.bancos`). */
+/** O ponto (px de mundo) está na água? O rio pela largura; o lago e o mar pelo contorno, fora da terra (`Agua.ilhas`) e da areia pintada (`Agua.bancos`). */
 export function pontoNaAgua(agua: Agua, grid: number, x: number, y: number): boolean {
   const xy = curvaGuardada(agua, grid)
   if (agua.tipo === 'rio') return distanciaAoTraco(xy, x, y) <= (larguraDoRio(agua) * grid) / 2
   if (xy.length < 6 || !dentroDoContorno(xy, x, y)) return false
+  if (agua.ilhas !== undefined && indiceGuardado(agua.ilhas, grid).dentro(x, y)) return false
   return agua.bancos === undefined || !indiceGuardado(agua.bancos, grid).dentro(x, y)
 }
 

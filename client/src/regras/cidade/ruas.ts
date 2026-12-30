@@ -5,8 +5,9 @@
 import { pontosDoCorredor } from '../../lib/floorSdf'
 import { pisoDe } from '../../lib/pisos'
 import { buildCaminhoShape, comTerreno } from '../../lib/terrenoDoChao'
-import type { FloorPiece, MapData } from '../../types/map'
+import type { FloorPiece, FloorShape, MapData } from '../../types/map'
 import type { BairroDoMapa, CidadeDoMapa } from '../../types/mapa/cidade'
+import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import { PRIMEIRA_CHAVE_DE_BECO } from './becos'
 import { caixaDosPontos, numeroDoTexto, type Caixa, type Ponto } from './contas'
 import type { RuaDaCena } from './terreno'
@@ -19,11 +20,14 @@ export const BORDA_DA_RUA = 0.6
 export const CHAOS_DA_RUA = ['terra-batida', 'cascalho', 'paralelepipedo', 'lajotas'] as const
 export type ChaoDaRua = (typeof CHAOS_DA_RUA)[number]
 
+/** O que o mestre escolheu para a rua na água. Os trechos não contam: quem os muda é o mar. */
+const escolhaNaAgua = ({ feitio, travessia }: ObraDaRua): string => `|${feitio ?? ''}|${travessia ?? ''}`
+
 /** A forma e o material num texto curto: mudou, o mestre mexeu na rua e ela não se refaz mais com o bairro. */
 export function assinaturaDaRua(peca: FloorPiece): string {
   if (peca.shape.kind !== 'corridor') return ''
   const forma = peca.shape.points.map((p) => `${Math.round(p.x)},${Math.round(p.y)},${Math.round(p.width)}`).join(';')
-  return numeroDoTexto(`${peca.material ?? ''}|${peca.rotation ?? 0}|${forma}`).toString(36)
+  return numeroDoTexto(`${peca.material ?? ''}|${peca.rotation ?? 0}|${forma}${peca.obra === undefined ? '' : escolhaNaAgua(peca.obra)}`).toString(36)
 }
 
 /**
@@ -37,10 +41,10 @@ export function idDaRuaDoBairro(semente: number, proximo: number, ocupados: Read
   }
 }
 
-/** O Caminho desta rua; `null` = curto demais para ser caminho. */
-export function pecaDaRua(id: string, pontos: readonly Ponto[], largura: number, material: string, grade: number): FloorPiece | null {
+/** O Caminho desta rua; `null` = curto demais para ser caminho. `reta` = de quina a quina, sem curva: o cais é obra de pedreiro. */
+export function pecaDaRua(id: string, pontos: readonly Ponto[], largura: number, material: string, grade: number, reta = false): FloorPiece | null {
   const naTela = pontos.map(([x, y]) => ({ x: Math.round(x * grade * 10) / 10, y: Math.round(y * grade * 10) / 10 }))
-  const shape = buildCaminhoShape(naTela, largura * grade, grade)
+  const shape: FloorShape | null = reta && naTela.length > 1 ? { kind: 'corridor', points: naTela.map((p) => ({ ...p, width: largura * grade })) } : buildCaminhoShape(naTela, largura * grade, grade)
   if (shape === null) return null
   return { ...comTerreno({ id, shape, op: 'add', modifiers: {} }, { material, larguraEmCasas: largura, borda: BORDA_DA_RUA, contaComoChao: false }), rua: true }
 }
@@ -63,7 +67,7 @@ const semRuas = new WeakMap<FloorPiece[], FloorPiece[]>()
 export function semAsRuasPintadas(floor: FloorPiece[]): FloorPiece[] {
   let resto = semRuas.get(floor)
   if (resto === undefined) {
-    resto = floor.filter((p) => chaoDaRuaPintada(p) === null)
+    resto = floor.filter((p) => chaoDaRuaPintada(p) === null && p.obra?.feitio !== 'costao')
     if (resto.length === floor.length) resto = floor
     semRuas.set(floor, resto)
   }
@@ -108,17 +112,18 @@ function medirAPeca(peca: FloorPiece, grade: number): LinhaDaPeca | null {
 /** A rua que o bairro acabou de criar, com a mesma curva que a tela desenha. */
 export function ruaDoBairro(peca: FloorPiece, chave: number, bairro: number, grade: number): RuaDaCena | null {
   const medida = linhaDaPeca(peca, grade)
-  return medida === null ? null : { id: peca.id, chave, ...medida, bairro, intacta: true, beco: chave >= PRIMEIRA_CHAVE_DE_BECO }
+  return medida === null ? null : { id: peca.id, chave, ...medida, bairro, intacta: true, beco: chave >= PRIMEIRA_CHAVE_DE_BECO, ...comObra(peca) }
 }
 
 /** Um Caminho que não é de bairro nenhum. */
 export function ruaDoMestre(peca: FloorPiece, grade: number): RuaDaCena | null {
   const medida = linhaDaPeca(peca, grade)
-  return medida === null ? null : { id: peca.id, chave: numeroDoTexto(peca.id), ...medida, intacta: false, beco: false }
+  return medida === null ? null : { id: peca.id, chave: numeroDoTexto(peca.id), ...medida, intacta: false, beco: false, ...comObra(peca) }
 }
+const comObra = ({ obra }: Pick<FloorPiece, 'obra'>): Pick<RuaDaCena, 'obra'> => (obra === undefined ? {} : { obra })
 
 /** O Caminho serve de rua: corredor do térreo que soma chão, com material e à vista. */
-export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0
+export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && peca.obra?.feitio !== 'costao' && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0
 
 interface RuaComCaixa {
   readonly rua: RuaDaCena

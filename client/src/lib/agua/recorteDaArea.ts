@@ -3,6 +3,7 @@ import { caixaDosPontos, caixasDosTrechos, PONTOS_POR_TRECHO } from '../conhecid
 import type { Box } from '../nevoa/caixas'
 import { areaComSinal, caixaDosAneis, indiceGuardado, indiceDosAneis, invertido } from './aneis'
 import { anelAdensado, beirasDaAgua, RASO_DO_FUNDO_EM_CASAS } from './bancos'
+import { emFaixas, emTextos, numeroDaCelula } from './celulasDoRecorte'
 import { AMOSTRA_DA_CURVA, curvaGuardada, noFioDaAgua as arred } from './forma'
 
 /**
@@ -76,18 +77,20 @@ function areasDaAgua(agua: Agua, xy: readonly number[], grid: number): AreasDaAg
 }
 
 function montarAreas(agua: Agua, xy: readonly number[], grid: number): AreasDaAgua {
-  const { bancos } = agua
+  const { bancos, ilhas } = agua
   // A água do lado em que o produto vetorial é positivo (`campo.ts`): o contorno no sentido da área positiva.
   const orientado = areaComSinal(xy) >= 0 ? xy : invertido(xy)
   const doContorno = indiceDosAneis([xy], grid)
-  if (bancos === undefined) return { grid, agua: montarArea([{ xy: orientado, fechada: true }], [xy], doContorno.cruzamentos, null, grid, 0), areia: null }
-  const daAreia = indiceGuardado(bancos, grid)
+  if (bancos === undefined && ilhas === undefined) return { grid, agua: montarArea([{ xy: orientado, fechada: true }], [xy], doContorno.cruzamentos, [], grid, 0), areia: null }
+  const daAreia = indiceGuardado(bancos ?? [], grid)
+  const daTerra = indiceGuardado(ilhas ?? [], grid)
   const beiras = beirasDaAgua(agua, grid)
   const abertas = [...beiras.naturais, ...beiras.daAreia].map((linha): LinhaDaMargem => ({ xy: linha, fechada: false }))
-  const daAgua = montarArea(abertas, [xy], doContorno.cruzamentos, daAreia.cruzamentos, grid, 0)
+  const daAgua = montarArea(abertas, [xy], doContorno.cruzamentos, [daAreia.cruzamentos, daTerra.cruzamentos], grid, 0)
+  if (bancos === undefined) return { grid, agua: daAgua, areia: null }
   const linhas = bancos.map((anel): LinhaDaMargem => ({ xy: anelAdensado(anel, grid * AMOSTRA_DA_CURVA), fechada: true }))
   const depois = daAgua.baseDasCelulas + provasDasCelulas(daAgua)
-  return { grid, agua: daAgua, areia: montarArea(linhas, bancos, daAreia.cruzamentos, null, grid, depois) }
+  return { grid, agua: daAgua, areia: montarArea(linhas, bancos, daAreia.cruzamentos, [], grid, depois) }
 }
 
 /** Quantos índices de prova as células da área ocupam. */
@@ -102,7 +105,7 @@ function provasDasCelulas(area: AreaGuardada): number {
  * ponto da linha está dentro com um número ímpar de cruzamentos à direita dele: a conta de `dentroDoContorno`, feita uma
  * vez para a linha inteira de células.
  */
-function montarArea(linhas: readonly LinhaDaMargem[], aneis: readonly (readonly number[])[], com: (y: number) => number[], sem: ((y: number) => number[]) | null, grid: number, base: number): AreaGuardada {
+function montarArea(linhas: readonly LinhaDaMargem[], aneis: readonly (readonly number[])[], com: (y: number) => number[], sem: readonly ((y: number) => number[])[], grid: number, base: number): AreaGuardada {
   const { x0, y0, x1, y1 } = caixaDosAneis(aneis) ?? { x0: 0, y0: 0, x1: -1, y1: -1 }
   const lin0 = Math.floor(y0 / grid)
   const col0 = Math.floor(x0 / grid)
@@ -110,14 +113,14 @@ function montarArea(linhas: readonly LinhaDaMargem[], aneis: readonly (readonly 
   const porBloco = new Map<string, number[]>()
   for (let lin = lin0; lin <= Math.floor(y1 / grid); lin += 1) {
     // Cada prova anda pela linha dela da esquerda para a direita, contando os cruzamentos que já ficaram para trás.
-    const provasDaLinha = PROVAS.map(([fx, fy]) => ({ fx, xs: com((lin + fy) * grid), passou: 0, fora: sem === null ? [] : sem((lin + fy) * grid), passouFora: 0 }))
+    const provasDaLinha = PROVAS.map(([fx, fy]) => ({ fx, xs: com((lin + fy) * grid), passou: 0, foras: sem.map((qual) => ({ xs: qual((lin + fy) * grid), passou: 0 })) }))
     for (let col = col0; col <= col1; col += 1) {
       let provas = 0
       provasDaLinha.forEach((linha, k) => {
         const x = (col + linha.fx) * grid
         while (linha.passou < linha.xs.length && linha.xs[linha.passou] <= x) linha.passou += 1
-        while (linha.passouFora < linha.fora.length && linha.fora[linha.passouFora] <= x) linha.passouFora += 1
-        if ((linha.xs.length - linha.passou) % 2 === 1 && (linha.fora.length - linha.passouFora) % 2 === 0) provas |= 1 << k
+        for (const fora of linha.foras) while (fora.passou < fora.xs.length && fora.xs[fora.passou] <= x) fora.passou += 1
+        if ((linha.xs.length - linha.passou) % 2 === 1 && linha.foras.every((fora) => (fora.xs.length - fora.passou) % 2 === 0)) provas |= 1 << k
       })
       if (provas === 0) continue
       const chave = `${Math.floor((col - col0) / CELULAS_POR_BLOCO)},${Math.floor((lin - lin0) / CELULAS_POR_BLOCO)}`
@@ -165,25 +168,25 @@ function trechosConhecidos(xy: readonly number[], fechado: boolean, conhecido: (
 }
 
 /** De um ponto da margem ao seguinte, em células, a que o trecho corta entre a de um e a do outro, vizinhas pela quina. `null` = nenhuma. */
-function celulaDoCanto(x0: number, y0: number, x1: number, y1: number): string | null {
+function celulaDoCanto(x0: number, y0: number, x1: number, y1: number): number | null {
   const [col0, lin0, col1, lin1] = [Math.floor(x0), Math.floor(y0), Math.floor(x1), Math.floor(y1)]
   if (Math.abs(col1 - col0) !== 1 || Math.abs(lin1 - lin0) !== 1) return null
   // Quanto do trecho até trocar de coluna e até trocar de linha: a que vem antes diz por qual das duas ele passa.
   const naColuna = (Math.max(col0, col1) - x0) / (x1 - x0)
   const naLinha = (Math.max(lin0, lin1) - y0) / (y1 - y0)
   if (naColuna === naLinha) return null
-  return naColuna < naLinha ? `${col1},${lin0}` : `${col0},${lin1}`
+  return naColuna < naLinha ? numeroDaCelula(col1, lin0) : numeroDaCelula(col0, lin1)
 }
 
 /** O que ele conhece de uma área. `talvez`: a recusa por caixa. O bloco e o trecho da margem longe de tudo o que ele conhece não são perguntados. */
-function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): { celulas: string[]; margens: number[][] } {
+function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): { celulas: ReadonlySet<number>; margens: number[][] } {
   // Índices de prova: os pontos de cada linha, uma linha depois da outra; as provas das células vêm depois deles.
   const margens = area.linhas.flatMap(({ xy, fechada, trechos, base }) => {
     const perto = trechos.map(talvez)
     if (!perto.some(Boolean)) return []
     return trechosConhecidos(xy, fechada, (i) => perto[Math.floor(i / PONTOS_POR_TRECHO)] && livre(base + i, { x: xy[i * 2], y: xy[i * 2 + 1] }))
   })
-  const celulas = new Set<string>()
+  const celulas = new Set<number>()
   for (const bloco of area.blocos) {
     if (!talvez(bloco.caixa)) continue
     for (let i = 0; i < bloco.celulas.length; i += 3) {
@@ -191,19 +194,19 @@ function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talv
       const lin = bloco.celulas[i + 1]
       const provas = bloco.celulas[i + 2]
       const base = area.baseDasCelulas + ((lin - area.lin0) * area.colunas + (col - area.col0)) * PROVAS.length
-      if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid }))) celulas.add(`${col},${lin}`)
+      if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid }))) celulas.add(numeroDaCelula(col, lin))
     }
   }
   // A célula da margem conhecida também entra (a água dela pode não ter pego nenhum ponto de prova), e a que a margem só corta
   // no canto, entre um ponto e o seguinte: sem ela, a página achava seco um canto que é água no mestre.
   for (const m of margens) {
     for (let i = 0; i + 1 < m.length; i += 2) {
-      celulas.add(`${Math.floor(m[i] / grid)},${Math.floor(m[i + 1] / grid)}`)
+      celulas.add(numeroDaCelula(Math.floor(m[i] / grid), Math.floor(m[i + 1] / grid)))
       const canto = i + 3 < m.length ? celulaDoCanto(m[i] / grid, m[i + 1] / grid, m[i + 2] / grid, m[i + 3] / grid) : null
       if (canto !== null) celulas.add(canto)
     }
   }
-  return { celulas: [...celulas].sort(), margens }
+  return { celulas, margens }
 }
 
 /** As células a até `RASO_DO_FUNDO_EM_CASAS` da borda, para cada lado: até onde o raso da areia do fundo se desenha. */
@@ -223,6 +226,22 @@ function celulasEmVolta(margens: readonly (readonly number[])[], grid: number): 
   return saida
 }
 
+/** Até onde um ponto se afasta da reta entre os vizinhos e ainda sai do fio: o dobro do arredondamento, em px. */
+const FOLGA_DA_RETA_PX = 0.2
+/** Sem os pontos do meio de cada reta. A costa do mar com terra é longa, e com eles o pacote de cada passo pesaria seis vezes mais. */
+function semOMeioDasRetas(xy: readonly number[]): number[] {
+  const saida = xy.slice(0, 2)
+  for (let i = 2; i + 3 < xy.length; i += 2) {
+    const [ax, ay] = [saida[saida.length - 2], saida[saida.length - 1]]
+    const [vx, vy] = [xy[i + 2] - ax, xy[i + 3] - ay]
+    const [px, py] = [xy[i] - ax, xy[i + 1] - ay]
+    // Volta para trás ou sai da reta: é canto, e fica.
+    if (px * vx + py * vy <= 0 || Math.abs(px * vy - py * vx) > FOLGA_DA_RETA_PX * Math.hypot(vx, vy)) saida.push(xy[i], xy[i + 1])
+  }
+  saida.push(...xy.slice(-2))
+  return saida
+}
+
 /** O lago ou o mar cortado ao que ele conhece, ou `null` (nada dele à vista, nem a areia). */
 export function recorteDaArea(agua: Agua, grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): RecorteDaAgua | null {
   const xy = curvaGuardada(agua, grid)
@@ -230,14 +249,17 @@ export function recorteDaArea(agua: Agua, grid: number, livre: PorProva, talvez:
   const areas = areasDaAgua(agua, xy, grid)
   const daAgua = conhecidoDaArea(areas.agua, grid, livre, talvez)
   const daAreia = areas.areia === null ? null : conhecidoDaArea(areas.areia, grid, livre, talvez)
-  const temAreia = daAreia !== null && daAreia.celulas.length > 0
+  const temAreia = daAreia !== null && daAreia.celulas.size > 0
   if (agua.doFundo === true) {
     // O mar do fundo não acaba: as células dele só vão perto da borda que ela conhece. O retângulo inteiro do mar de
     // mentira contaria até onde vai a areia que ela não viu.
     if (!temAreia) return null
     const perto = celulasEmVolta(daAreia.margens, grid)
-    return { celula: grid, celulas: daAgua.celulas.filter((c) => perto.has(c)), margens: daAgua.margens, areia: daAreia }
+    return { celula: grid, celulas: emTextos(daAgua.celulas).filter((c) => perto.has(c)), margens: daAgua.margens, areia: { celulas: emTextos(daAreia.celulas), margens: daAreia.margens } }
   }
-  if (daAgua.celulas.length === 0 && !temAreia) return null
-  return { celula: grid, ...daAgua, ...(temAreia ? { areia: daAreia } : {}) }
+  if (daAgua.celulas.size === 0 && !temAreia) return null
+  const comTerra = agua.ilhas !== undefined
+  // As margens do mar com terra vão por lugar: na ordem dos anéis, elas contariam a ordem das ilhas.
+  const noFio = ({ celulas, margens }: ReturnType<typeof conhecidoDaArea>) => (comTerra ? { faixas: emFaixas(celulas), margens: margens.map(semOMeioDasRetas).sort((a, b) => a[1] - b[1] || a[0] - b[0]) } : { celulas: emTextos(celulas), margens })
+  return { celula: grid, ...noFio(daAgua), ...(comTerra ? { semPraia: true } : {}), ...(temAreia ? { areia: noFio(daAreia) } : {}) }
 }

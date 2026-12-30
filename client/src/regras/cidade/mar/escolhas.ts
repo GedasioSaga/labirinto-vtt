@@ -1,0 +1,95 @@
+/**
+ * AS ESCOLHAS DA CIDADE COM MAR (P46): os padrões, que são os do protótipo aprovado, os limites das réguas e a leitura
+ * tolerante do arquivo. Pura.
+ */
+import type { BeiraDoMar, EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, FormaDaCosta, FormaDaIlha, LigacaoDasIlhas, ArrumacaoDasIlhas, MarDaCidade, TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
+import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
+import { isRecord } from '../../../lib/fio/validar'
+import { limitarNaFaixa, type Faixa } from '../../faixa'
+import { entre } from '../contas'
+
+type Opcao<T> = { readonly id: T; readonly nome: string }
+
+export const TIPOS_DE_CIDADE: readonly Opcao<TipoDaCidade | 'murada'>[] = [{ id: 'murada', nome: 'Murada' }, { id: 'costeira', nome: 'Costeira' }, { id: 'arquipelago', nome: 'Arquipélago' }]
+export const COSTAS: readonly Opcao<FormaDaCosta>[] = [{ id: 'baia', nome: 'Baía' }, { id: 'reta', nome: 'Reta' }, { id: 'cabo', nome: 'Cabo' }, { id: 'foz', nome: 'Foz de rio' }]
+export const LADOS_DO_MAR: readonly Opcao<0 | 1 | 2 | 3>[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À direita' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À esquerda' }]
+export const BEIRAS: readonly Opcao<BeiraDoMar>[] = [{ id: 'mistura', nome: 'Mistura' }, { id: 'praia', nome: 'Praia' }, { id: 'falesia', nome: 'Penhasco' }]
+export const LIGACOES: readonly Opcao<LigacaoDasIlhas>[] = [{ id: 'pontes', nome: 'Pontes' }, { id: 'algumas', nome: 'Algumas pontes' }, { id: 'barco', nome: 'Só barco' }]
+export const ARRUMACOES: readonly Opcao<ArrumacaoDasIlhas>[] = [{ id: 'volta', nome: 'Em volta' }, { id: 'fila', nome: 'Em fila' }, { id: 'soltas', nome: 'Espalhadas' }]
+export const FORMAS_DAS_ILHAS: readonly Opcao<FormaDaIlha | 'sortidas'>[] = [
+  { id: 'natural', nome: 'Natural' }, { id: 'redonda', nome: 'Redonda' }, { id: 'comprida', nome: 'Comprida' }, { id: 'recortada', nome: 'Recortada' }, { id: 'lua', nome: 'Meia-lua' }, { id: 'atol', nome: 'Atol' }, { id: 'sortidas', nome: 'Sortidas' },
+]
+
+export const PIERES: Faixa = { minimo: 0, maximo: 9, padrao: 2 }
+/** Fora da cidade cheia o cais é curto: mais do que isto não cabe. */
+export const PIERES_DA_COMUM = 6
+export const ARMAZENS: Faixa = { minimo: 0, maximo: 8, padrao: 4 }
+export const QUANTAS_ILHAS: Faixa = { minimo: 1, maximo: 24, padrao: 9 }
+export const TAMANHO_DA_PRINCIPAL: Faixa = { minimo: 30, maximo: 110, padrao: 66 }
+export const TAMANHO_DAS_OUTRAS: Faixa = { minimo: 10, maximo: 50, padrao: 17 }
+export const MAR_ENTRE_ELAS: Faixa = { minimo: 4, maximo: 40, padrao: 9 }
+export const ILHAS_SEM_CASA: Faixa = { minimo: 0, maximo: 23, padrao: 0 }
+export const BARCOS_NO_MAR: Faixa = { minimo: 0, maximo: 30, padrao: 12 }
+
+/** O de fábrica do arquipélago cheio, onde ele é outro. */
+export const ILHAS_DA_CHEIA = 8
+export const MAR_DA_CHEIA = 12
+
+export const COSTA_DE_FABRICA: EscolhasDaCosta = { costa: 'baia', lado: null, beira: 'mistura', pieres: null, armazens: null, pierEmL: false, navio: false, quebraMar: true, farol: true }
+export const ILHAS_DE_FABRICA: EscolhasDasIlhas = {
+  ligacao: 'algumas', quantas: null, arruma: 'volta', forma: 'natural', principal: TAMANHO_DA_PRINCIPAL.padrao, outras: TAMANHO_DAS_OUTRAS.padrao, varia: 0.5, distancia: null, semCasa: null, beira: 'mistura', farol: true,
+}
+export const MAR_DE_FABRICA: EscolhasDoMar = { barcos: BARCOS_NO_MAR.padrao, mata: 0.5, rochas: 0.5 }
+
+const daFaixa = (faixa: Faixa, v: unknown): number => (typeof v === 'number' ? limitarNaFaixa(v, faixa) : faixa.padrao)
+const daFaixaOuNulo = (faixa: Faixa, v: unknown): number | null => (typeof v === 'number' ? limitarNaFaixa(v, faixa) : null)
+const deZeroAUm = (v: unknown, padrao: number): number => (typeof v === 'number' && Number.isFinite(v) ? entre(v, 0, 1) : padrao)
+const daLista = <T>(lista: readonly Opcao<T>[], v: unknown, padrao: T): T => lista.find((o) => o.id === v)?.id ?? padrao
+const campos = (v: unknown): Record<string, unknown> => (isRecord(v) ? v : {})
+
+function lerCosta(v: unknown): EscolhasDaCosta {
+  const e = campos(v)
+  return {
+    costa: daLista(COSTAS, e.costa, 'baia'), lado: LADOS_DO_MAR.find((l) => l.id === e.lado)?.id ?? null, beira: daLista(BEIRAS, e.beira, 'mistura'),
+    pieres: daFaixaOuNulo(PIERES, e.pieres), armazens: daFaixaOuNulo(ARMAZENS, e.armazens),
+    pierEmL: e.pierEmL === true, navio: e.navio === true, quebraMar: e.quebraMar !== false, farol: e.farol !== false,
+  }
+}
+
+function lerIlhas(v: unknown): EscolhasDasIlhas {
+  const e = campos(v)
+  return {
+    ligacao: daLista(LIGACOES, e.ligacao, 'algumas'), quantas: daFaixaOuNulo(QUANTAS_ILHAS, e.quantas), arruma: daLista(ARRUMACOES, e.arruma, 'volta'), forma: daLista(FORMAS_DAS_ILHAS, e.forma, 'natural'),
+    principal: daFaixa(TAMANHO_DA_PRINCIPAL, e.principal), outras: daFaixa(TAMANHO_DAS_OUTRAS, e.outras), varia: deZeroAUm(e.varia, ILHAS_DE_FABRICA.varia),
+    distancia: daFaixaOuNulo(MAR_ENTRE_ELAS, e.distancia), semCasa: daFaixaOuNulo(ILHAS_SEM_CASA, e.semCasa), beira: daLista(BEIRAS, e.beira, 'mistura'), farol: e.farol !== false,
+  }
+}
+
+export function lerMar(v: unknown): EscolhasDoMar {
+  const e = campos(v)
+  return { barcos: daFaixa(BARCOS_NO_MAR, e.barcos), mata: deZeroAUm(e.mata, MAR_DE_FABRICA.mata), rochas: deZeroAUm(e.rochas, MAR_DE_FABRICA.rochas) }
+}
+
+/** O que enfeita o mar da cidade que nasce com estas escolhas. */
+export const enfeitesDoMar = ({ costa, noMar }: Pick<EscolhasDaCidade, 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => ({ navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
+
+export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'>
+
+/** O que o tipo da cidade leva. A murada não leva nada: o arquivo dela segue igual ao de antes. */
+export function doTipoLido(v: unknown): DoTipo {
+  const e = campos(v)
+  if (e.tipo === 'costeira') return { tipo: 'costeira', costa: lerCosta(e.costa), noMar: lerMar(e.noMar) }
+  if (e.tipo === 'arquipelago') return { tipo: 'arquipelago', ilhas: lerIlhas(e.ilhas), noMar: lerMar(e.noMar) }
+  return {}
+}
+
+/** As escolhas com outro tipo de cidade. O que o mestre já tinha escolhido naquele tipo (`guardadas`) volta. */
+export function comOTipo(escolhas: EscolhasDaCidade, tipo: TipoDaCidade | 'murada', guardadas: DoTipo): EscolhasDaCidade {
+  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, ...comuns } = escolhas
+  const noMar = guardadas.noMar ?? MAR_DE_FABRICA
+  if (tipo === 'costeira') return { ...comuns, tipo, costa: guardadas.costa ?? COSTA_DE_FABRICA, noMar }
+  return tipo === 'arquipelago' ? { ...comuns, tipo, ilhas: guardadas.ilhas ?? ILHAS_DE_FABRICA, noMar } : comuns
+}
+
+export const quantasIlhas = (ilhas: EscolhasDasIlhas, cheia: boolean): number => ilhas.quantas ?? (cheia ? ILHAS_DA_CHEIA : QUANTAS_ILHAS.padrao)
+export const marEntreElas = (ilhas: EscolhasDasIlhas, cheia: boolean): number => ilhas.distancia ?? (cheia ? MAR_DA_CHEIA : MAR_ENTRE_ELAS.padrao)
