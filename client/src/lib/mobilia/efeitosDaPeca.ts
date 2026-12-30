@@ -2,11 +2,14 @@
  * OS EFEITOS DA MÁQUINA (29/12/2026, o céu steampunk): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz de janela de uma peça, cada
  * um com a chave e a barra dele. O `luminoso` guarda uma chave só por peça, e a caldeira tem a fornalha E o vapor.
  *
- * `Prop.efeitos` guarda só o que o mestre mudou: desligado (ou ligado, no que nasce apagado), o valor da barra e, no giro, o sentido.
+ * `Prop.efeitos` guarda só o que o mestre mudou: desligado (ou ligado, no que nasce apagado), o valor da barra, o sentido do giro e a cor e o
+ * vento da fumaça.
  * Ausente = como nasce, e o mapa antigo abre igual. Que versão tem que efeito, o nome dele na ficha e onde a luz fica: a tabela de `doEfeito/tabela.ts`. Quem mexe a peça e
  * acende a luz é `pixi/maquinas/`; a luz no escuro sai de `lib/luzDoFogo.ts`. Pura.
  */
-import type { EfeitoDaPeca, EfeitosDaPeca, NomeDoEfeito, Prop } from '../../types/mapa/objetos'
+import type { DirecaoDoVento } from '../../types/mapa/ambiente'
+import type { CorDaFumaca, EfeitoDaPeca, EfeitosDaPeca, NomeDoEfeito, Prop } from '../../types/mapa/objetos'
+import { DIRECOES_DO_VENTO } from '../ventoDaCena'
 import { EFEITOS_DA_PECA, type DoEfeito, type EfeitosDaVersao } from './doEfeito/tabela'
 import { FORCA_DAS_LUZES, forcaQueSeVe } from './luminosos'
 import type { TipoMobilia } from './tipos'
@@ -28,6 +31,11 @@ export const FORCA_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, 
 
 /** A água e a nuvem nascem inteiras: a barra só as deixa mais ralas. */
 export const OPACIDADE_DO_EFEITO: FaixaDoEfeito = { minimo: FORCA_DAS_LUZES.minima, maximo: 1, padrao: 1 }
+
+export const CORES_DA_FUMACA: readonly CorDaFumaca[] = ['escura', 'cinza', 'branca']
+
+/** Os dois efeitos que o vento leva. */
+export const ehFumaca = (nome: NomeDoEfeito): nome is 'vapor' | 'fumaca' => nome === 'vapor' || nome === 'fumaca'
 
 export const faixaDoEfeito = (nome: NomeDoEfeito): FaixaDoEfeito => (nome === 'giro' ? VELOCIDADE_DO_GIRO : nome === 'agua' || nome === 'nuvem' ? OPACIDADE_DO_EFEITO : FORCA_DO_EFEITO)
 
@@ -79,6 +87,13 @@ export function parteDoEfeito(prop: PecaComEfeito, nome: Exclude<NomeDoEfeito, '
   return efeito === null || !efeito.ligado ? 0 : forcaQueSeVe(efeito.valor) / faixaDoEfeito(nome).padrao
 }
 
+/** A cor que o mestre pôs na fumaça desta versão; `null` = a de fábrica (ou o gás, que só tem a dele). */
+export function corMudadaDaFumaca(prop: PecaComEfeito, nome: 'vapor' | 'fumaca'): CorDaFumaca | null {
+  const deFabrica = efeitosDaVersao(prop.mobilia, prop.mobiliaVersao)?.[nome]?.cor
+  const mudada = prop.efeitos?.[nome]?.cor
+  return deFabrica === undefined || mudada === undefined || mudada === deFabrica ? null : mudada
+}
+
 /** A peça é pintada apagada: a chave de um efeito que faz parte do desenho dela está desligada. */
 export const desenhoApagado = (prop: PecaComEfeito): boolean => prop.efeitos !== undefined && efeitosEmVigor(prop).some(({ doEfeito, ligado }) => doEfeito.pintado === true && !ligado)
 
@@ -107,6 +122,14 @@ function lerValor(nome: NomeDoEfeito, valor: unknown, fica: boolean): number | u
   return numero === padrao && !fica ? undefined : numero
 }
 
+/** A cor que é a de fábrica em toda versão não se grava; se alguma nasce com outra, ela também é uma escolha. */
+function lerFumaca(valor: object, nasVersoes: readonly DoEfeito[]): Pick<EfeitoDaPeca, 'cor' | 'vento'> {
+  const deFabrica = nasVersoes.flatMap(({ cor }) => cor ?? [])
+  const pedida: CorDaFumaca | undefined = 'cor' in valor ? CORES_DA_FUMACA.find((c) => c === valor.cor) : undefined
+  const vento: DirecaoDoVento | undefined = 'vento' in valor ? DIRECOES_DO_VENTO.find((d) => d === valor.vento) : undefined
+  return { cor: deFabrica.length === 0 || deFabrica.every((c) => c === pedida) ? undefined : pedida, vento }
+}
+
 /** Um efeito lido do disco, da rede ou do painel; nada diferente de como nasce = `undefined`. */
 function lerUm(nome: NomeDoEfeito, valor: unknown, nasVersoes: readonly DoEfeito[]): EfeitoDaPeca | undefined {
   if (typeof valor !== 'object' || valor === null) return undefined
@@ -116,8 +139,12 @@ function lerUm(nome: NomeDoEfeito, valor: unknown, nasVersoes: readonly DoEfeito
   const ligado = apagadoDeFabrica && (pedido === false || (pedido === null && 'ligado' in valor && valor.ligado === true))
   const desligado = !apagadoDeFabrica && pedido === true
   const aoContrario = nome === 'giro' && 'aoContrario' in valor && valor.aoContrario === true
-  if (numero === undefined && !desligado && !ligado && !aoContrario) return undefined
-  return { ...(desligado ? { desligado } : {}), ...(ligado ? { ligado } : {}), ...(numero === undefined ? {} : { valor: numero }), ...(aoContrario ? { aoContrario } : {}) }
+  const { cor, vento } = ehFumaca(nome) ? lerFumaca(valor, nasVersoes) : {}
+  if (numero === undefined && !desligado && !ligado && !aoContrario && cor === undefined && vento === undefined) return undefined
+  return {
+    ...(desligado ? { desligado } : {}), ...(ligado ? { ligado } : {}), ...(numero === undefined ? {} : { valor: numero }), ...(aoContrario ? { aoContrario } : {}),
+    ...(cor === undefined ? {} : { cor }), ...(vento === undefined ? {} : { vento }),
+  }
 }
 
 /** O efeito em cada versão deste tipo; vazio = em nenhuma. A escolha fica guardada enquanto a versão muda: a caldeira apagada acende de novo apagada. */
@@ -137,7 +164,7 @@ export function lerEfeitos(tipo: TipoMobilia | undefined, valor: unknown): Efeit
 }
 
 const mesmoEfeito = (a: EfeitoDaPeca | undefined, b: EfeitoDaPeca | undefined): boolean =>
-  a?.desligado === b?.desligado && a?.ligado === b?.ligado && a?.valor === b?.valor && a?.aoContrario === b?.aoContrario && Object.keys(a ?? {}).length === Object.keys(b ?? {}).length
+  a?.desligado === b?.desligado && a?.ligado === b?.ligado && a?.valor === b?.valor && a?.aoContrario === b?.aoContrario && a?.cor === b?.cor && a?.vento === b?.vento && Object.keys(a ?? {}).length === Object.keys(b ?? {}).length
 
 /** O objeto com o campo lido (ou sem ele). Nada a mudar: o mesmo objeto. */
 export function comEfeitos(prop: Prop, valor: unknown): Prop {
@@ -152,8 +179,8 @@ export function comEfeitos(prop: Prop, valor: unknown): Prop {
   return igual ? prop : { ...prop, efeitos }
 }
 
-/** O que a ficha muda: de cada efeito, só o que mudou. `desligado: false` liga de novo. */
-export type MudancaDosEfeitos = { readonly [K in NomeDoEfeito]?: { readonly desligado?: boolean; readonly valor?: number; readonly aoContrario?: boolean } }
+/** O que a ficha muda: de cada efeito, só o que mudou. `desligado: false` liga de novo; `vento: null` volta ao da cena. */
+export type MudancaDosEfeitos = { readonly [K in NomeDoEfeito]?: { readonly desligado?: boolean; readonly valor?: number; readonly aoContrario?: boolean; readonly cor?: CorDaFumaca; readonly vento?: DirecaoDoVento | null } }
 
 /** O campo depois do pedido da ficha: o resto do efeito e os outros efeitos ficam como estavam. */
 export function efeitosComAMudanca(antes: EfeitosDaPeca | undefined, mudanca: MudancaDosEfeitos): Record<string, unknown> {

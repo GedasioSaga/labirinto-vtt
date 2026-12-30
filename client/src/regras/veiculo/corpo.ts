@@ -150,11 +150,29 @@ export function meiaCaixaDoCorpo(token: FichaComCorpo, grid: number): { x: numbe
   return { x: Math.max(...cantos.map((p) => Math.abs(p.x - token.x))), y: Math.max(...cantos.map((p) => Math.abs(p.y - token.y))) }
 }
 
+/** Metade da largura do número da altura, em casas. */
+const FAIXA_DO_NUMERO = 0.5
+
+/** O ponto mais alto da elipse que cabe na pegada, a até `lado` px do meio. */
+function altoDaElipseNoMeio(token: FichaComCorpo, grid: number, lado: number): number {
+  const { comprimento, largura } = medidasDoCorpo(token, grid)
+  const { frente } = eixos(token.rotation ?? 0)
+  const [a2, b2] = [(comprimento / 2) ** 2, (largura / 2) ** 2]
+  // A elipse girada como x² e y² das duas pontas: `xx` e `yy` são o quanto ela se abre em cada eixo da tela, `xy` o quanto pende.
+  const xx = a2 * frente.x ** 2 + b2 * frente.y ** 2
+  const yy = a2 * frente.y ** 2 + b2 * frente.x ** 2
+  const xy = (a2 - b2) * frente.x * frente.y
+  const x = Math.min(lado, Math.max(-lado, -xy / Math.sqrt(yy)))
+  return (-xy / xx) * x + Math.sqrt(Math.max(0, (yy - xy ** 2 / xx) * (1 - x ** 2 / xx)))
+}
+
 /**
  * Quanto o corpo sobe na tela logo acima do meio dele: o ponto mais alto da borda numa faixa de `faixa` casas para cada lado do meio. É onde o
- * nome, a barra e o número da altura encostam; com o casco girado, a caixa inteira os deixaria longe do desenho.
+ * nome, a barra e o número da altura encostam; com o casco girado, a caixa inteira os deixaria longe do desenho. O que voa não enche os cantos da
+ * pegada (o casco é um fuso, o balão é redondo): nele a borda é a da elipse, e a faixa é só a do número.
  */
 export function altoDoCorpoNoMeio(token: FichaComCorpo, grid: number, faixa = 1): number {
+  if (pecaQueAnda(token.corpo.objeto.mobilia)?.voa === true) return altoDaElipseNoMeio(token, grid, grid * FAIXA_DO_NUMERO)
   const cantos = cantosDoCorpo(token, grid).map((p) => ({ x: p.x - token.x, y: p.y - token.y }))
   const lado = faixa * grid
   const alturas = cantos.flatMap((a, i) => {

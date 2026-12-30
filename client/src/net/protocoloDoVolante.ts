@@ -77,8 +77,8 @@ export interface VolanteDela {
   recebi?: PedidoDoVolante
 }
 
-/** Por que não. `agoraNao` e `semResposta` são a resposta de quem ela pediu; o resto, do mestre conferindo. */
-export const MOTIVOS_DO_VOLANTE = ['ocupado', 'longe', 'indisponivel', 'pausa', 'travada', 'congelada', 'calma', 'agoraNao', 'semResposta', 'semPouso', 'semCarga', 'cargaNaoCabe'] as const
+/** Por que não. `agoraNao` e `semResposta` são a resposta de quem ela pediu; `caiu` chega também sem pedido, a quem dirigia o que foi destruído; o resto, do mestre conferindo. */
+export const MOTIVOS_DO_VOLANTE = ['ocupado', 'longe', 'indisponivel', 'pausa', 'travada', 'congelada', 'calma', 'agoraNao', 'semResposta', 'semPouso', 'semCarga', 'cargaNaoCabe', 'caiu'] as const
 export type MotivoDoVolante = (typeof MOTIVOS_DO_VOLANTE)[number]
 
 export type VolanteHostMessage =
