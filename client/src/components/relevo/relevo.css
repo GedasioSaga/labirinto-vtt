@@ -53,9 +53,10 @@
   background: linear-gradient(to top right, transparent calc(50% - 1px), var(--lb-color-parchment-dim) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
 }
 
+/* Em fileira: o campo é uma coluna, e nela a largura do rótulo viraria um vão embaixo dele. */
 .lb-relevo-cor {
   display: flex;
-  flex-wrap: wrap;
+  flex-flow: row wrap;
   align-items: center;
   gap: 8px;
 }
