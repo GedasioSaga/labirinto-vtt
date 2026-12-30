@@ -14,6 +14,9 @@ export const FABRICA_DO_IMPERIO = {
   aqueduto: true, canal: true, mata: 0.5, riqueza: 0.8, bandeiras: 0.5, bandeira: 'vermelha',
 }
 
+/** Até onde a cidade cresce, em por cento. */
+export const MAIOR_TAMANHO = 150
+
 const completos = new WeakMap()
 /** O que vale nesta capital, com o de fábrica no que ele não mexeu; `null` em qualquer outra cidade. */
 export function imperioDe(estado) {

@@ -8,6 +8,7 @@
  */
 import { comprimento, curto, entre, sorte } from '../contas.js'
 import { CHAO_DAS_RUAS } from './estilos.js'
+import { filaDosMonumentos } from './monumentos.js'
 
 const VOLTA = Math.PI * 2
 export const LARGURA_DA_AVENIDA = 11
@@ -95,8 +96,7 @@ function plantaEmGrade(semente, E, porte) {
 
   // O circo e as termas ficam de um lado, o aqueduto chega pelo outro.
   const lado = q(1) < 0.5 ? 1 : -1
-  const quais = E.quais.split('+')
-  const comCirco = quais.includes('circo') && E.monumentos > 9
+  const comCirco = filaDosMonumentos(E).includes('circo')
   const penultimaU = U[U.length - 2] === deDentroU && faixa ? U[U.length - 1] - baseU : U[U.length - 2]
   const doCirco = V.filter((r) => r > FUNDO_DA_QUADRA && r !== (faixa ? deDentroV : null) && (canal === null || r < canal))
   const fimDoCirco = comCirco ? doCirco.find((r) => r - FUNDO_DA_QUADRA > 134) || doCirco[doCirco.length - 1] : null
@@ -318,7 +318,7 @@ function plantaEmRoda(semente, E, porte) {
   for (const v of aneisFeitos) for (let k = 0; k < v.setores; k += 1) if (k % (v.setores / 8)) ruas.push({ p: [em(v.de, (k / v.setores) * VOLTA), em(v.ate, (k / v.setores) * VOLTA)], largura: RUA, chao })
   // A rua de fora só existe onde serve: diante do portão (porto, legião, túmulos) e até o circo, a partir da estrada do lado.
   ruas.push({ p: arco(cais, -0.42, 0.42), largura: 3.5, chao: nobre })
-  const comCirco = E.quais.split('+').includes('circo') && E.monumentos > 9
+  const comCirco = filaDosMonumentos(E).includes('circo')
   if (comCirco) ruas.push({ p: arco(cais, lado * Math.PI * 0.5, lado * Math.PI * 0.86), largura: 3.5, chao })
 
   const roda = (raio, largo, torre) => ({ p: arco(raio, 0, VOLTA).slice(0, -1), largura: largo, cadaTorre: torre })

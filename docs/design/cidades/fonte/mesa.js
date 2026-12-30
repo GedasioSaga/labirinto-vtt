@@ -18,6 +18,7 @@ import { aparenciaDaAgua } from './escolhas/gestosDaCidade.js'
 import { lerReceita, receitaEmTexto } from './escolhas/receita.js'
 import { planoDasIlhas } from './ilhas/planoDasIlhas.js'
 import { roupaDaClasse } from './imperio/gestosDoImperio.js'
+import { MEIO_CANAL } from './imperio/planoDaCapital.js'
 import { terrasDoEstado } from './ilhas/terras.js'
 
 const PASSOS_GUARDADOS = 80
@@ -25,8 +26,9 @@ const PASSOS_GUARDADOS = 80
 const ESPERA_DO_ENSAIO = 70
 /** Folga entre um bairro e outro da cidade grande: é nela que a tela mostra o que nasceu. */
 const FOLGA_DA_OBRA = 40
-/** Ferramentas que só existem onde há água. */
+/** Ferramentas que só existem onde há água. A capital sem canal também a pode ter: o primeiro traço a põe no mapa. */
 export const DA_AGUA = ['agua', 'cais']
+export const podeTerAgua = (estado) => Boolean(estado.agua || estado.monumentos)
 /** E as que só existem onde há andares. */
 export const DO_ALTO = ['terreno']
 /** E as que só existem na capital. Nela o cais não entra: o canal já nasce com o dele. */
@@ -46,14 +48,20 @@ const novoDoAlto = () => ({
   montanha: { bairro: { escolhas: { ...ESCOLHAS_PADRAO, aperto: 0.86, torto: 0.45 }, paleta: 'serra' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'puxar', tamanho: 14 } },
   caverna: { bairro: { escolhas: { ...ESCOLHAS_PADRAO }, paleta: 'laje' }, rua: { ...RUA_PADRAO }, terreno: { faz: 'alargar', tamanho: 18 } },
 })
-/** O bairro, a via e o monumento que nascem na capital. A roupa do bairro é a do estilo que está na mesa. */
-const novoDoImperio = () => ({ bairro: { classe: 'artesaos' }, rua: { ...RUA_PADRAO, via: 'rua' }, monumento: { tipo: 'templo' } })
+/**
+ * O que nasce na capital. A roupa do bairro é a do estilo que está na mesa; o traço de água tem a largura e a beira de
+ * pedra do canal, e é só dela: a pedra não passa para o mar das outras cidades.
+ */
+const novoDoImperio = () => ({ bairro: { classe: 'artesaos' }, rua: { ...RUA_PADRAO, via: 'rua' }, monumento: { tipo: 'templo' }, agua: { faz: 'agua', jeito: 'pincel', tamanho: MEIO_CANAL * 2, beira: 'cais' } })
 /** O que cada cidade escolhe inteira. A moderna e a sci-fi dividem a mesma noite; o escuro da caverna é outro. */
 const DO_MAR = ['jeito', 'estilo', 'hora', 'luz', 'agua']
 const GOSTOS = { deHoje: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'], murada: ['jeito', 'estilo'], costeira: DO_MAR, arquipelago: DO_MAR, imperio: ['jeito', 'hora', 'luz', 'agua'] }
 const gostoDoTipo = ({ deHoje, id }) => (deHoje ? 'deHoje' : id)
 
-export function criarMesa(estadoInicial, conta = contaNaHora()) {
+/** O erro de quem escuta a mesa continua aparecendo como erro da página, só que fora da vez do gesto. */
+const jogarDepois = (erro) => setTimeout(() => { throw erro })
+
+export function criarMesa(estadoInicial, conta = contaNaHora(), aoQuebrar = jogarDepois) {
   const ouvintes = new Set()
   const passado = []
   const futuro = []
@@ -79,6 +87,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     /** O bairro e a rua que a próxima ferramenta põe, na cidade que está na mesa. */
     novoDaqui: doTema,
     terrenoNovo: () => doTema().terreno,
+    aguaNova: () => doTema().agua || mesa.novo.agua,
     /** Por rua, quantas ladeiras ou escadarias ela tem e o tamanho das pontes: quem sabe é a conta. */
     passagens: {},
     /** A via que a ferramenta Rua puxa nas cidades de hoje. */
@@ -112,7 +121,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     porBairro: (contorno, onde) => gesto('porBairro', [contorno, { semente: outraSemente(), ...doTema().bairro }], { tipo: 'bairro', onde }),
     porRua: (traco, onde) => gesto('porRua', [traco, { ...doTema().rua }], { tipo: tipoDaVia(), onde }),
     porMuralha: (traco, onde) => gesto('porMuralha', [traco, { ...mesa.novo.muralha }], { tipo: 'muralha', onde }),
-    porAgua: (traco, onde) => gesto('porAgua', [traco, { ...mesa.novo.agua }], { onde }),
+    porAgua: (traco, onde) => gesto('porAgua', [traco, { ...mesa.aguaNova() }], { onde }),
     porTerreno: (traco, onde) => gesto('porTerreno', [traco, { ...mesa.terrenoNovo() }], { onde }),
     porCais: (traco, onde) => gesto('porCais', [traco, { ...mesa.novo.cais }], { tipo: 'rua', onde }),
     porMonumento: (x, y) => gesto('porMonumento', [doTema().monumento.tipo, x, y], { tipo: 'monumento', onde: { x, y } }),
@@ -282,8 +291,15 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     return alta ? 'elevada' : agua ? 'rio' : 'rua'
   }
 
+  /** Quem escuta e quebra não leva a mesa junto: os outros ouvem, a fila anda e o Ctrl+Z continua valendo. */
   function avisar(oQue, efeito = null) {
-    for (const f of ouvintes) f(oQue, efeito)
+    for (const f of ouvintes) {
+      try {
+        f(oQue, efeito)
+      } catch (erro) {
+        aoQuebrar(erro)
+      }
+    }
   }
 
   /**
@@ -446,7 +462,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   }
 
   function soltarOQueSumiu() {
-    if (!mesa.estado.agua && DA_AGUA.includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
+    if (!podeTerAgua(mesa.estado) && DA_AGUA.includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
     if (!mesa.estado.relevo && DO_ALTO.includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
     if ((mesa.estado.monumentos ? FORA_DO_IMPERIO : DO_IMPERIO).includes(mesa.ferramenta)) mesa.ferramenta = 'mover'
     // Na moderna não há muralha: quem faz esse papel é o viaduto, na ferramenta Rua.

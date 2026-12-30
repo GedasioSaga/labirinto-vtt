@@ -35,15 +35,19 @@ vai do portão de fora até o palácio, e tudo o que uma capital mostra para que
 6. **Rua, Avenida ou Aqueduto** saem da mesma ferramenta Rua. A avenida sai reta, com árvores, estátuas e estandartes. O
    aqueduto passa **por cima** das ruas, com arcos e sombra, e os pilares nunca caem numa rua. Rua sobre o canal ganha ponte
    de pedra, e rua que cruza muro ganha portão.
-7. **Classe do bairro:** contorne um lugar, ou clique num bairro, e escolha nobres, comerciantes, artesãos, povo ou
+7. **Ferramenta Água** (tecla 6): aqui ela pinta **canal**, com a largura e a beira de pedra do que já existe, e cada rua que o
+   cruza ganha ponte. Vale também na capital sem canal e no mapa vazio. O **porto de rio** precisa de água na frente: sem o
+   Canal ligado, o botão dele fica apagado e outro monumento toma a vaga. Para pôr um à mão, pinte a água e puxe uma rua
+   rente à margem.
+8. **Classe do bairro:** contorne um lugar, ou clique num bairro, e escolha nobres, comerciantes, artesãos, povo ou
    estrangeiros. Muda o telhado, o tamanho das casas e o aperto das ruas. As vilas dos nobres têm pátio e abrem com dois
    cliques, como toda casa.
-8. **Encher** vai até 10.000 casas nos três estilos, com mais quadras, mais monumentos e os mesmos muros em volta.
-9. **Ver como jogadora:** ela nasce na estrada, diante do portão principal, e só vê o que os olhos dela alcançam.
+9. **Encher** vai até 10.000 casas nos três estilos, com mais quadras, mais monumentos e os mesmos muros em volta.
+10. **Ver como jogadora:** ela nasce na estrada, diante do portão principal, e só vê o que os olhos dela alcançam.
 
 Rua, muro, água e aqueduto não passam por cima de um monumento: leve o monumento para outro lugar antes. Mudar o estilo, as
 muralhas, a avenida, os monumentos, o tamanho, o aqueduto ou o canal faz a cidade de novo com a mesma semente, e o que foi
-mexido à mão sai; um Ctrl+Z traz de volta. Verde, riqueza e bandeiras mudam na hora, sem mexer em nenhuma casa.
+mexido à mão sai; um Ctrl+Z traz de volta. Se algum monumento pedido não couber, a tela diz qual. Verde, riqueza e bandeiras mudam na hora, sem mexer em nenhuma casa.
 
 Este protótipo é a capital. O império inteiro no mapa do continente é outra peça, que vem depois.
 
@@ -151,7 +155,7 @@ plataforma do sci-fi ainda não aparece: ela anda na rua.
    com uma torre, e a rua principal desce da praça até o cais.
 2. **Arquipélago:** uma ilha grande com muralha e várias pequenas, ligadas por ponte de pedra, ponte de madeira, ponte
    com casas em cima ou balsa.
-3. **Ferramenta Água** (só nas cidades de mar): pinte mar ou terra com o pincel, ou contorne. A praia ou a falésia nasce
+3. **Ferramenta Água:** pinte mar ou terra com o pincel, ou contorne. A praia ou a falésia nasce
    sozinha na beira, e o mar leva só as casas que ele alcança. A praça e a muralha são cortadas na margem nova.
 4. **Ferramenta Cais:** cais ao longo da margem, píer da terra para o mar, quebra-mar pela água e farol num clique. Os
    barcos encostam sozinhos.

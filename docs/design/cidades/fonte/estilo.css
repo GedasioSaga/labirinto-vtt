@@ -114,7 +114,8 @@ button:disabled { cursor: not-allowed; }
 .gr-seg--duas .gr-seg__op { flex-basis: 31%; }
 .gr-seg--soltos { flex-wrap: wrap; }
 .gr-seg--soltos .gr-seg__op, .gr-seg[aria-label='Classe'] .gr-seg__op { min-width: max-content; }
-.gr-seg__op:active { transform: scale(0.97); }
+.gr-seg__op:active:not(:disabled) { transform: scale(0.97); }
+.gr-seg__op:disabled { opacity: 0.45; }
 .gr-seg__op[aria-checked='true'], .gr-seg__op[aria-pressed='true'] { background: var(--cartao-alto); color: var(--parchment); box-shadow: inset 0 0 0 1px var(--filete-latao), 0 1px 2px rgba(0, 0, 0, 0.4); }
 .gr-seg__op[aria-checked='true']:focus-visible, .gr-seg__op[aria-pressed='true']:focus-visible { box-shadow: var(--foco); }
 .gr-liga { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; min-height: 30px; border-radius: 6px; }
@@ -165,7 +166,7 @@ button:disabled { cursor: not-allowed; }
   .gr-bt:hover:not(:disabled):not(.gr-bt--primario) { border-color: var(--filete-latao); }
   .gr-bt--primario:hover { background: linear-gradient(180deg, #ffd998, #eab25a 60%, #d9a04c); }
   .ferr[aria-pressed='false']:hover, .perto button:hover { background: var(--hover); color: var(--parchment); }
-  .gr-seg__op:hover, .bloco__voltar:hover:not(:disabled) { color: var(--parchment); }
+  .gr-seg__op:hover:not(:disabled), .bloco__voltar:hover:not(:disabled) { color: var(--parchment); }
   .paleta[aria-checked='false']:hover { border-color: var(--filete-latao); }
 }
 @media (max-width: 820px) {

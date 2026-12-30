@@ -17,6 +17,7 @@ export const DICAS_DO_IMPERIO = {
   mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique num monumento, numa casa, numa rua ou na muralha para mexer nele.',
   bairro: 'Contorne um lugar e solte. A classe do bairro diz o telhado, o tamanho das casas e o aperto das ruas.',
   rua: 'Puxe uma rua, uma avenida ou um aqueduto: o cartão ao lado troca de um para outro.',
+  agua: 'Pinte água ou terra por cima do mapa. Com a beira de pedra o traço vira canal, e cada rua que o cruza ganha ponte.',
   monumento: 'Clique onde o monumento fica. Ele se vira para a rua mais perto, e as casas abrem espaço.',
   apagar: 'Clique numa casa, numa rua, na muralha, num monumento ou no aqueduto.',
 }

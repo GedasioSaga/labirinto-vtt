@@ -9,8 +9,10 @@ import {
   zonaDoGesto,
 } from '../cidade.js'
 import { Blocos, caixaDosPontos, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, enxugar, medirLinha, retangulosSeTocam } from '../contas.js'
+import { porAgua as pintarAgua } from '../gestosDaAgua.js'
 import { linhaDaRua } from '../ruas.js'
 import { LARGURA_DO_AQUEDUTO, pilaresDoAqueduto } from './aqueduto.js'
+import { AGUA_DA_CAPITAL } from './capital.js'
 import { CLASSES, JEITO_DA_CLASSE, imperioDe, paletaDaClasse } from './estilos.js'
 import { ESCALAS, MONUMENTOS, temAguaNaFrente } from './monumentos.js'
 import { MEIO_AQUEDUTO, cantosDoMonumento } from './obstaculos.js'
@@ -205,14 +207,14 @@ const dizerMenor = (m) => (m.w < MONUMENTOS[m.tipo].w - 0.1 ? ', um pouco menor 
 
 function porMonumento(estado, tipo, x, y) {
   const lugar = encaixar(estado, tipo, x, y)
-  if (!lugar) return semMudar(estado, semLugar(tipo))
+  if (!lugar) return semMudar(estado, semLugar(estado, tipo))
   const r = assentar(estado, null, lugar)
   return { ...r, nota: dizer(`${nomeDe(tipo)} no lugar${dizerMenor(lugar)}`, r) }
 }
 
-function semLugar(tipo) {
+function semLugar(estado, tipo) {
   const { w, d, nome } = MONUMENTOS[tipo]
-  if (tipo === 'porto') return 'O porto de rio precisa ficar na rua do canal, de frente para a água.'
+  if (tipo === 'porto') return estado.agua ? 'O porto de rio fica de frente para a água, com a rua do cais no meio. Se não houver uma, puxe uma rua rente à margem.' : 'O porto de rio precisa de água na frente. Pinte um canal com a ferramenta Água e puxe uma rua rente à margem.'
   return `${nome}: não cabe aqui. Precisa de ${tipo === 'palacio' ? `${w} x ${d}` : `uns ${Math.round(w * 0.7)} x ${Math.round(d * 0.7)}`} quadrados de frente para uma rua, sem outra rua, muro, água, aqueduto nem monumento no meio.`
 }
 
@@ -222,7 +224,7 @@ function mudarMonumento(estado, id, muda) {
   if (muda.tipo) {
     if (muda.tipo === antes.tipo) return semMudar(estado)
     const lugar = encaixar(estado, muda.tipo, antes.x, antes.y, { antes })
-    if (!lugar) return semMudar(estado, `${nomeDe(muda.tipo)}: não cabe no lugar de ${nomeDe(antes.tipo).toLowerCase()}. Leve este para uma quadra maior antes de trocar.`)
+    if (!lugar) return semMudar(estado, temAguaNaFrente(muda.tipo) ? semLugar(estado, muda.tipo) : `${nomeDe(muda.tipo)}: não cabe no lugar de ${nomeDe(antes.tipo).toLowerCase()}. Leve este para uma quadra maior antes de trocar.`)
     const r = assentar(estado, antes, lugar)
     return { ...r, nota: dizer(`${nomeDe(muda.tipo)} no lugar de ${nomeDe(antes.tipo).toLowerCase()}${dizerMenor(lugar)}`, r) }
   }
@@ -233,7 +235,7 @@ function mudarMonumento(estado, id, muda) {
     return { ...r, nota: dizer(`${nomeDe(antes.tipo)} virou de frente para outra rua${dizerMenor(lugar)}`, r) }
   }
   const lugar = ondeCabe(estado, id, muda)
-  if (!lugar) return semMudar(estado, semLugar(antes.tipo))
+  if (!lugar) return semMudar(estado, semLugar(estado, antes.tipo))
   if (comprimento(lugar.x - antes.x, lugar.y - antes.y) < 0.3 && diferenca(lugar.giro, antes.giro) < 0.01) return semMudar(estado, 'Daqui ele só anda ao longo da rua, porque a porta dá para ela. Para outra quadra, arraste a alça.')
   const r = assentar(estado, antes, lugar)
   return { ...r, nota: dizer(`${nomeDe(antes.tipo)} no lugar novo${dizerMenor(lugar)}`, r) }
@@ -325,12 +327,20 @@ function porMuralha(estado, traco) {
   return p.length > 1 && noMonumento(estado, p, 1.6) ? semMudar(estado, NO_CAMINHO) : null
 }
 
-function porAgua(estado, traco, { faz, jeito, tamanho }) {
-  if (faz !== 'agua') return null
-  const contorno = jeito === 'contorno'
-  const linha = contorno ? [...traco, traco[0]] : traco.length > 1 ? traco : [traco[0], [traco[0][0] + 0.1, traco[0][1]]]
-  const debaixo = contorno && estado.monumentos.some((m) => dentroDoContorno(traco, m.x, m.y))
-  return debaixo || noMonumento(estado, linha, contorno ? 1.5 : tamanho / 2 + 1.5) ? semMudar(estado, NO_CAMINHO) : null
+function porAgua(estado, traco, opcoes) {
+  const { faz, jeito, tamanho } = opcoes
+  if (faz === 'agua') {
+    const contorno = jeito === 'contorno'
+    const linha = contorno ? [...traco, traco[0]] : traco.length > 1 ? traco : [traco[0], [traco[0][0] + 0.1, traco[0][1]]]
+    const debaixo = contorno && estado.monumentos.some((m) => dentroDoContorno(traco, m.x, m.y))
+    if (debaixo || noMonumento(estado, linha, contorno ? 1.5 : tamanho / 2 + 1.5)) return semMudar(estado, NO_CAMINHO)
+  }
+  if (estado.agua) return null
+  if (faz !== 'agua') return semMudar(estado, 'Ainda não há água nesta capital. Troque o traço para Água e pinte o canal primeiro.')
+  // Capital que nasceu sem canal: o primeiro traço traz a água dela, e as ruas passam a ter ponte de pedra como as outras.
+  const comAgua = { ...estado, agua: { ...AGUA_DA_CAPITAL, formas: [] }, ruas: estado.ruas.map((r) => (r.beco ? r : { ...r, travessia: 'pedra' })) }
+  const r = pintarAgua(comAgua, traco, opcoes)
+  return r.estado === comAgua ? { ...r, estado } : r
 }
 
 // ---------------------------------------------------------------- bairros

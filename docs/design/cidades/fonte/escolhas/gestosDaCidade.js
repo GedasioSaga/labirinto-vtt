@@ -80,7 +80,7 @@ function deNovo(estado, jeito) {
   const armazens = contarArmazens(novo)
   return {
     ...semMudar(novo),
-    avisos: pedidos > armazens ? [`Só há lugar para ${armazens === 1 ? '1 armazém' : `${armazens} armazéns`} atrás deste cais.`] : novo.monumentos ? avisoDosMonumentos(novo, estado.jeito) : [],
+    avisos: pedidos > armazens ? [`Só há lugar para ${armazens === 1 ? '1 armazém' : `${armazens} armazéns`} atrás deste cais.`] : novo.monumentos ? avisoDosMonumentos(novo, estado) : [],
     nota: estado.cheia ? 'A cidade voltou ao tamanho comum com a escolha nova. Use Encher para enchê-la assim, ou Ctrl+Z para voltar.' : 'Cidade feita de novo com a mesma semente. O que você tinha mudado à mão saiu: Ctrl+Z traz de volta.',
   }
 }

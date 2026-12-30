@@ -74,10 +74,14 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     return campo
   }
 
-  /** Botões que se ligam e desligam cada um por si. O que vai na escolha é o texto deles, `arena+circo`. */
+  /**
+   * Botões que se ligam e desligam cada um por si. O que vai na escolha é o texto deles, `arena+circo`. O preso (outra
+   * escolha não deixa haver um) parece desligado, mas continua escolhido para quando puder voltar.
+   */
   function varios(item, { ler, clicar }) {
     const ligados = () => new Set(ler().split('+'))
     const conta = el('output')
+    const nota = el('p', { className: 'gr-nota' })
     const botoes = item.itens.map(([v, nome]) => el('button', { type: 'button', className: 'gr-seg__op', onclick: () => {
       const agora = ligados()
       if (!agora.delete(v)) agora.add(v)
@@ -85,10 +89,16 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     } }, nome))
     aoAcertar(() => {
       const agora = ligados()
-      item.itens.forEach(([v], i) => botoes[i].setAttribute('aria-pressed', String(agora.has(v))))
+      const presos = item.presos(mesa.estado)
+      for (const v of presos) agora.delete(v)
+      item.itens.forEach(([v], i) => {
+        botoes[i].setAttribute('aria-pressed', String(agora.has(v)))
+        botoes[i].disabled = presos.includes(v)
+      })
       conta.textContent = `${item.itens.filter(([v]) => agora.has(v)).length} de ${item.itens.length}`
+      nota.textContent = item.ajuda(mesa.estado)
     })
-    return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, item.nome, conta), el('div', { className: 'gr-seg gr-seg--soltos', role: 'group', 'aria-label': item.nome }, botoes), el('p', { className: 'gr-nota' }, item.ajuda))
+    return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, item.nome, conta), el('div', { className: 'gr-seg gr-seg--soltos', role: 'group', 'aria-label': item.nome }, botoes), nota)
   }
 
   /** Três tintas prontas e uma livre. */

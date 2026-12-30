@@ -10,9 +10,10 @@ import { criarPainelDoEstilo } from './branca/painelDoEstilo.js'
 import { criarBlocos } from './escolhas/painelDasEscolhas.js'
 import { criarCartaoDaIlha } from './ilhas/painelDasIlhas.js'
 import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
+import { imperioDe } from './imperio/estilos.js'
 import { roupaDaClasse } from './imperio/gestosDoImperio.js'
 import { DICAS_DO_IMPERIO, criarCartoesDoImperio } from './imperio/painelDoImperio.js'
-import { DA_AGUA, DO_ALTO, DO_IMPERIO, FORA_DO_IMPERIO } from './mesa.js'
+import { DA_AGUA, DO_ALTO, DO_IMPERIO, FORA_DO_IMPERIO, podeTerAgua } from './mesa.js'
 import { FEITIOS, TRAVESSIAS, partesDaRua } from './ruas.js'
 import { TIPOS } from './tipos.js'
 
@@ -90,6 +91,9 @@ export function criarPainel({ mesa, verComo }) {
   const estilo = criarPainelDoEstilo({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, faixa, ...blocos })
   const aIlha = criarCartaoDaIlha({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, medida, fim, quantas })
 
+  /** O cartão de cada ferramenta que põe coisa nova; com as outras fica o da cidade. */
+  const novos = { bairro: bairroNovo, rua: ruaNova, muralha: muralhaNova, agua: aguaNova, cais: caisNovo, terreno: alto.terrenoNovo, monumento: imperio.monumentoNovo }
+
   const botoes = FERRAMENTAS.map(([id, nome, d], i) => el('button', { type: 'button', className: 'ferr', title: `${nome} (tecla ${i + 1})`, onclick: () => mesa.pegar(id) }, icone(d), nome))
   $('ferramentas').append(...botoes)
   $('desfazer').addEventListener('click', mesa.desfazer)
@@ -111,14 +115,14 @@ export function criarPainel({ mesa, verComo }) {
     botoes.forEach((b, i) => {
       const [id] = FERRAMENTAS[i]
       b.setAttribute('aria-pressed', String(id === mesa.ferramenta))
-      b.hidden = (DA_AGUA.includes(id) && !molhada) || (DO_ALTO.includes(id) && !relevo) || (monumentos ? FORA_DO_IMPERIO : DO_IMPERIO).includes(id) || (id === 'muralha' && mesa.estado.tema === 'moderna')
+      b.hidden = (DA_AGUA.includes(id) && !podeTerAgua(mesa.estado)) || (DO_ALTO.includes(id) && !relevo) || (monumentos ? FORA_DO_IMPERIO : DO_IMPERIO).includes(id) || (id === 'muralha' && mesa.estado.tema === 'moderna')
       if (id === 'muralha') b.lastChild.textContent = mesa.estado.tema ? 'Escudo' : 'Muralha'
       if (id === 'terreno' && relevo) b.lastChild.textContent = NOME_DO_TERRENO[relevo.feitio]
       if (id === 'muralha' || id === 'terreno') b.title = `${b.lastChild.textContent} (tecla ${i + 1})`
     })
     $('desfazer').disabled = !mesa.podeDesfazer()
     $('refazer').disabled = !mesa.podeRefazer()
-    const agora = `${mesa.tipo().id} ${mesa.escolhido ? `${mesa.escolhido.tipo} ${mesa.escolhido.id}` : `nada ${mesa.ferramenta}`}`
+    const agora = `${mesa.tipo().id} ${mesa.escolhido ? `${mesa.escolhido.tipo} ${mesa.escolhido.id}` : `nada ${mesa.ferramenta}`}${feitioDaCapital()}`
     if (agora !== assunto) {
       assunto = agora
       acertos = []
@@ -126,6 +130,15 @@ export function criarPainel({ mesa, verComo }) {
     }
     for (const f of acertos) f()
     falar(mesa.recado ? mesa.recado.texto : (monumentos && DICAS_DO_IMPERIO[mesa.ferramenta]) || (molhada && DICAS_DO_MAR[mesa.ferramenta]) || (mesa.estado.tema && DICAS_DE_HOJE[mesa.ferramenta]) || (relevo && dicaDoAlto(mesa)) || DICAS[mesa.ferramenta], mesa.recado ? mesa.recado.tom : '')
+  }
+
+  /**
+   * Na capital o estilo troca as cores do cartão do bairro, e a primeira água põe a ponte no da rua: mudou um dos dois, o
+   * cartão é outro. O da cidade fica de fora: refeito, tiraria da mão dele o controle que acabou de mudar o estilo.
+   */
+  function feitioDaCapital() {
+    if (!mesa.estado.monumentos || (!mesa.escolhido && !novos[mesa.ferramenta])) return ''
+    return ` ${imperioDe(mesa.estado).estilo} ${mesa.estado.agua ? 'com água' : 'seca'}`
   }
 
   function falar(texto, tom = '') {
@@ -147,7 +160,7 @@ export function criarPainel({ mesa, verComo }) {
       if (!e) return ({ bairro: hoje.bairroNovo, rua: hoje.viaNova, muralha: hoje.escudoNovo }[mesa.ferramenta] || aCidade)()
       return { bairro: hoje.oBairro, casa: hoje.aConstrucao, muralha: hoje.oEscudo }[e.tipo]?.(e.id) || hoje.aVia(e.tipo, e.id)
     }
-    if (!e) return ({ bairro: bairroNovo, rua: ruaNova, muralha: muralhaNova, agua: aguaNova, cais: caisNovo, terreno: alto.terrenoNovo, monumento: imperio.monumentoNovo }[mesa.ferramenta] || aCidade)()
+    if (!e) return (novos[mesa.ferramenta] || aCidade)()
     return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco, ilha: aIlha, monumento: imperio.oMonumento, aqueduto: imperio.oAqueduto }[e.tipo](e.id)
   }
 
@@ -300,7 +313,9 @@ export function criarPainel({ mesa, verComo }) {
   }
 
   function aguaNova() {
-    const ler = () => mesa.novo.agua
+    const ler = mesa.aguaNova
+    // Na capital é canal e lago, não mar.
+    const [oMar, frase] = mesa.estado.monumentos ? ['Água', 'A água leva só as casas que ela alcança. Um Ctrl+Z traz todas de volta.'] : ['Mar', 'O mar leva só as casas que ele alcança. Um Ctrl+Z traz todas de volta.']
     const muda = (m) => {
       Object.assign(ler(), m)
       acertar()
@@ -308,11 +323,11 @@ export function criarPainel({ mesa, verComo }) {
     const tamanho = medida('Tamanho do pincel', 4, 40, 2, (v) => `${v} quadrados`, () => ler().tamanho, (v) => ({ tamanho: v }), muda, muda)
     acertos.push(() => { tamanho.hidden = ler().jeito !== 'pincel' })
     return [cabeca('Água', () => 'Vale para o próximo traço'), corpo(
-      opcoes('O traço faz', [['agua', 'Mar'], ['terra', 'Terra']], () => ler().faz, (faz) => muda({ faz })),
+      opcoes('O traço faz', [['agua', oMar], ['terra', 'Terra']], () => ler().faz, (faz) => muda({ faz })),
       opcoes('Jeito', [['pincel', 'Pincel'], ['contorno', 'Contorno']], () => ler().jeito, (jeito) => muda({ jeito })),
       tamanho,
       opcoes('Beira', [['praia', 'Praia'], ['falesia', 'Falésia'], ...(mesa.estado.monumentos ? [['cais', 'De pedra']] : [])], () => ler().beira, (beira) => muda({ beira })),
-      el('p', { className: 'gr-nota' }, 'O mar leva só as casas que ele alcança. Um Ctrl+Z traz todas de volta.'),
+      el('p', { className: 'gr-nota' }, frase),
     )]
   }
   function aAgua() {
@@ -323,7 +338,7 @@ export function criarPainel({ mesa, verComo }) {
       opcoes('Areia', AREIAS, () => ler().areia || AREIAS[0][0], (areia) => clica({ areia })),
       opcoes('Rocha da beira', ROCHAS, () => ler().rocha || ROCHAS[0][0], (rocha) => clica({ rocha })),
       faixa('Ondas', 'Parada', 'Agitada', () => ler().ondas, (v) => ({ ondas: v }), (m) => mesa.experimentar('agua', 0, m), (m) => mesa.firmar('agua', 0, m)),
-      el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: () => mesa.pegar('agua') }, 'Pintar mar ou terra'),
+      el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: () => mesa.pegar('agua') }, `Pintar ${mesa.estado.monumentos ? 'água' : 'mar'} ou terra`),
     )]
   }
   function caisNovo() {

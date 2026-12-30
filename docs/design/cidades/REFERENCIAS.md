@@ -134,6 +134,7 @@ As duas também não copiam obra nenhuma. A rocha do penhasco vem do protótipo 
 | [Arles do alto, com a arena no meio das casas](https://commons.wikimedia.org/wiki/File:Vue_a%C3%A9rienne_d%27Arles.JPG) | Saint-Zach | CC BY-SA 3.0 |
 | [Arena de Arles](https://commons.wikimedia.org/wiki/File:Arles-arenes.jpg) | Paul-louis / MEROPS-Photo | CC BY 3.0 |
 | [Aqueduto Pont du Gard, visto de cima](https://commons.wikimedia.org/wiki/File:Pont_du_Gard_above.JPG) | Mik Watkins | CC BY-SA 3.0 |
+| [Planta das Termas de Caracala](https://commons.wikimedia.org/wiki/File:Old_Map_of_Caracalla_roman_Baths_%2814598453047%29.jpg) | Pardini, publicada por Anthony Rich em 1849 | Domínio público |
 | [Planta da Cidade Proibida, em Pequim](https://commons.wikimedia.org/wiki/File:%C2%B7%CB%99%C2%B7ChinaUli2010%C2%B7.%C2%B7_Beijing_-_map_of_the_Forbidden_Town_-_panoramio_%281%29.jpg) | ·˙·ChinaUli2010·.· | CC BY 3.0 |
 | [Pequim vista do espaço](https://commons.wikimedia.org/wiki/File:Beijing_%2840298461021%29.jpg) | European Space Agency | CC BY-SA 2.0 |
 | [Planta da cidade imperial de Pequim](https://commons.wikimedia.org/wiki/File:%E7%9A%87%E5%9F%8E3.svg) | Furfur | CC BY-SA 4.0 |
@@ -148,6 +149,7 @@ O que saiu delas:
 - **Grade levemente inclinada:** a cidade romana em grade raramente aponta para o norte. As quadras são iguais e as casas, não.
 - **A arena é um anel de listras:** de cima, o que diz arena é a volta de degraus e escadas ao redor da areia, com a sombra só de um lado.
 - **O circo é comprido e tem espinha:** uma ponta redonda, a outra reta, e no meio um muro com obelisco.
+- **As termas têm um eixo e dois lados iguais:** rotunda, salão de abóbadas e piscina em linha, e de cada lado um pátio de colunas. Esta planta serviu para conferir o desenho, que já estava pronto.
 - **O aqueduto é uma linha fina e reta:** ela corta a cidade sem respeitar rua, e a sombra dos arcos é que mostra a altura.
 - **A cidade redonda tem quatro ruas grandes:** anéis de casas de laje, portões nos quatro lados e o palácio sozinho no centro.
 - **A praça do deserto é cercada de arcos:** água no meio, cúpula de um lado, fila de lojinhas com cúpula pequena em volta.

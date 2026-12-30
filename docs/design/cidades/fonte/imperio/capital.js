@@ -6,13 +6,15 @@ import { comprimento, curto, dentroDoContorno, medirLinha, sorte } from '../cont
 import { criarEstado, porBairro } from '../cidade.js'
 import { AGUA_PADRAO } from '../agua.js'
 import { LARGURA_DO_AQUEDUTO } from './aqueduto.js'
-import { JEITO_DA_CLASSE, jeitoCompleto, paletaDaClasse } from './estilos.js'
-import { DE_FORA, ESCALAS, MONUMENTOS, ORDEM, REPETEM } from './monumentos.js'
+import { JEITO_DA_CLASSE, MAIOR_TAMANHO, imperioDe, jeitoCompleto, paletaDaClasse } from './estilos.js'
+import { DE_FORA, ESCALAS, MONUMENTOS, filaDosMonumentos } from './monumentos.js'
 import { MEIO_CANAL, PALACIO, planoDaCapital } from './planoDaCapital.js'
 import { cantosDoMonumento } from './obstaculos.js'
 
 /** Um bairro tem no máximo tantas quadras: o Sorteio novo de um não refaz meia cidade. */
 const QUADRAS_POR_BAIRRO = 4
+/** A água da capital: é a do canal dela, e a do primeiro traço de quem começa sem canal. */
+export const AGUA_DA_CAPITAL = { base: 'terra', ...AGUA_PADRAO, cor: 'rio', ondas: 0.3 }
 
 export const capitalVazia = (largura, altura, semente) => ({ ...criarEstado(largura, altura, semente), tipo: 'imperio', monumentos: [], aquedutos: [] })
 
@@ -69,7 +71,7 @@ function* erguer(semente, jeito, porte = null, guardado = jeito) {
   const aquedutos = plano.aqueduto ? [{ id: novo(), p: ateAsTermas(plano, monumentos), largura: LARGURA_DO_AQUEDUTO }] : []
   let e = {
     ...criarEstado(plano.largura, plano.altura, semente), tipo: 'imperio', ...(guardado ? { jeito: guardado } : null), monumentos, aquedutos, ruas, muralhas,
-    ...(plano.canal ? { agua: { base: 'terra', ...AGUA_PADRAO, cor: 'rio', ondas: 0.3, formas: plano.canal.map((p) => ({ id: novo(), faz: 'agua', p, raio: MEIO_CANAL, reta: true, beira: 'cais' })) } } : null),
+    ...(plano.canal ? { agua: { ...AGUA_DA_CAPITAL, formas: plano.canal.map((p) => ({ id: novo(), faz: 'agua', p, raio: MEIO_CANAL, reta: true, beira: 'cais' })) } } : null),
     proximo: id + 1,
   }
   yield { estado: e, parte: 0 }
@@ -94,21 +96,29 @@ function ateAsTermas({ aqueduto: { de, rumo }, termas }, monumentos) {
   return [de, em(s)]
 }
 
-/** Pediu mais monumentos do que há: por falta de quadra, ou porque os tipos ligados não se repetem. Só fala quando isso mudou. */
-export function avisoDosMonumentos(estado, jeitoDeAntes) {
-  const E = jeitoCompleto(estado.jeito)
-  const antes = jeitoCompleto(jeitoDeAntes)
+const emLista = new Intl.ListFormat('pt-BR')
+/** Os tipos que ele pediu e que não acharam lugar nenhum na cidade. */
+const deFora = (estado) => [...new Set(filaDosMonumentos(imperioDe(estado)))].filter((t) => !estado.monumentos.some((m) => m.tipo === t))
+
+/**
+ * O que ficou de fora do que ele pediu, e o que fazer: falta o canal, falta quadra, ou os tipos ligados não se repetem. Só
+ * fala quando isso mudou de `antes` (a cidade que estava na mesa) para cá.
+ */
+export function avisoDosMonumentos(estado, antes) {
+  const [E, dantes] = [imperioDe(estado), imperioDe(antes)]
+  const avisos = !E.canal && dantes.canal && E.quais.split('+').includes('porto') ? ['Sem o canal não há porto de rio: ele volta quando você ligar o Canal.'] : []
   const ha = estado.monumentos.length
-  if (ha >= E.monumentos || ['monumentos', 'quais', 'tamanho', 'estilo'].every((k) => antes[k] === E[k])) return []
-  const tipos = E.quais.split('+').filter(Boolean)
-  if (ha === tipos.length + 1 && !tipos.some((t) => REPETEM.includes(t))) return [`Com estes tipos a cidade tem ${ha} monumentos. Ligue templo, jardim ou mercado para ter mais: estes se repetem.`]
-  return [`Só couberam ${ha} monumentos. Aumente a cidade para caber mais.`]
+  const fora = deFora(estado)
+  const mudou = String(fora) !== String(deFora(antes)) || ['monumentos', 'quais', 'tamanho', 'estilo'].some((k) => dantes[k] !== E[k])
+  if (ha >= E.monumentos || !mudou) return avisos
+  if (ha === filaDosMonumentos(E).length) return [...avisos, `Com estes tipos a cidade tem ${ha === 1 ? 'só o palácio' : `${ha} monumentos`}. Ligue templo, jardim ou mercado para ter mais: estes se repetem.`]
+  const semQuais = fora.length ? `, sem ${emLista.format(fora.map((t) => MONUMENTOS[t].nome.toLowerCase()))}` : ''
+  return [...avisos, `Só ${ha === 1 ? 'coube o palácio' : `couberam ${ha} monumentos`}${semQuais}. ${E.tamanho < MAIOR_TAMANHO ? 'Aumente a cidade para caber mais.' : 'Esta já é a maior cidade: desligue algum tipo ou peça menos.'}`]
 }
 
 /** Cada monumento no lugar que o estilo quer para ele, com um pouco de sorteio entre os que servem. */
 function lugares(semente, E, plano) {
-  const quais = new Set(['palacio', ...E.quais.split('+')])
-  const fila = [...ORDEM.filter((t) => quais.has(t)), ...Array.from({ length: 60 }, (_, k) => REPETEM[k % REPETEM.length]).filter((t) => quais.has(t))].slice(0, E.monumentos)
+  const fila = filaDosMonumentos(E)
   const livres = new Set(plano.celulas.filter((c) => c.inteira && !c.passaAgua))
   const postos = [{ tipo: 'palacio', x: plano.palacio.centro[0], y: plano.palacio.centro[1], giro: Math.round(plano.palacio.giro * 1000) / 1000, ...PALACIO }]
   let doForum = 0

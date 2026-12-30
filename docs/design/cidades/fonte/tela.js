@@ -19,6 +19,7 @@ import { TINTAS_DA_HORA } from './hora.js'
 import { ilhaCabe } from './ilhas/gestosDasIlhas.js'
 import { desenharPlanta } from './ilhas/plantaNaTela.js'
 import { contornoDaIlha, terrasDoEstado } from './ilhas/terras.js'
+import { AGUA_DA_CAPITAL } from './imperio/capital.js'
 import { encaixar, larguraDaVia, ondeCabe } from './imperio/gestosDoImperio.js'
 import { MONUMENTOS } from './imperio/monumentos.js'
 import { cantosDoMonumento } from './imperio/obstaculos.js'
@@ -408,18 +409,18 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
 
   /** O pincel deixa uma mancha e o farol nasce onde ele clicou; o resto precisa de um traço. */
   function umCliqueBasta() {
-    return (mesa.ferramenta === 'agua' && mesa.novo.agua.jeito === 'pincel') || umPonto() || (mesa.ferramenta === 'terreno' && !['puxar', 'tunel', 'novo'].includes(mesa.terrenoNovo().faz))
+    return (mesa.ferramenta === 'agua' && mesa.aguaNova().jeito === 'pincel') || umPonto() || (mesa.ferramenta === 'terreno' && !['puxar', 'tunel', 'novo'].includes(mesa.terrenoNovo().faz))
   }
   /** A largura do pincel que está na mão, ou `null`. */
   function pincelNaMao() {
-    if (mesa.ferramenta === 'agua') return mesa.novo.agua.jeito === 'pincel' ? mesa.novo.agua.tamanho : null
+    if (mesa.ferramenta === 'agua') return mesa.aguaNova().jeito === 'pincel' ? mesa.aguaNova().tamanho : null
     if (mesa.ferramenta !== 'terreno') return null
     const { faz, tamanho: largo } = mesa.terrenoNovo()
     return TEM_PINCEL[faz] ? largo : null
   }
   /** Água por contorno ou andar novo: o traço dá a volta e se fecha. */
   function pedeContorno() {
-    return (mesa.ferramenta === 'agua' && mesa.novo.agua.jeito === 'contorno') || (mesa.ferramenta === 'terreno' && !TEM_PINCEL[mesa.terrenoNovo().faz])
+    return (mesa.ferramenta === 'agua' && mesa.aguaNova().jeito === 'contorno') || (mesa.ferramenta === 'terreno' && !TEM_PINCEL[mesa.terrenoNovo().faz])
   }
   function eOFarol() {
     return mesa.ferramenta === 'cais' && mesa.novo.cais.feitio === 'farol'
@@ -460,7 +461,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   }
 
   function fechaNoComeco(p) {
-    const fecha = { bairro: true, muralha: true, agua: mesa.novo.agua.jeito === 'contorno', terreno: pedeContorno() }[mesa.ferramenta]
+    const fecha = { bairro: true, muralha: true, agua: mesa.aguaNova().jeito === 'contorno', terreno: pedeContorno() }[mesa.ferramenta]
     return (fecha && traco.pontos.length > 2 && comprimento(p[0] - traco.pontos[0][0], p[1] - traco.pontos[0][1]) * camera.z < 12)
   }
 
@@ -698,7 +699,9 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (mouse && vendo === 'mestre' && mesa.ferramenta === 'monumento') {
       const { tipo } = mesa.novoDaqui().monumento
       const [mx, my] = noMapa(mouse.x, mouse.y)
-      const lugar = lugarDoMonumento(tipo, () => encaixar(mesa.estado, tipo, mx, my))
+      // Em cima do que acabou de nascer não há contorno: o vermelho ali diria que o clique que deu certo não coube.
+      const acabouDeNascer = mesa.escolhido?.tipo === 'monumento' && sabe && oQueHa(mx, my)?.id === mesa.escolhido.id
+      const lugar = acabouDeNascer ? undefined : lugarDoMonumento(tipo, () => encaixar(mesa.estado, tipo, mx, my))
       if (lugar !== undefined) {
         caminho(cantosDoMonumento(lugar || { ...MONUMENTOS[tipo], x: mx, y: my, giro: 0 }), true)
         riscar(lugar ? LATAO : BRASA, 2)
@@ -829,8 +832,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   }
 
   function tintaDaAgua() {
-    if (mesa.novo.agua.faz === 'terra') return TERRA
-    return `rgb(${CORES_DA_AGUA.find((c) => c.id === mesa.estado.agua.cor).tom})`
+    if (mesa.aguaNova().faz === 'terra') return TERRA
+    return `rgb(${CORES_DA_AGUA.find((c) => c.id === (mesa.estado.agua || AGUA_DA_CAPITAL).cor).tom})`
   }
   function larguraDoTraco(tipo) {
     if (mesa.estado.tema) return tipo === 'rua' ? CLASSES[mesa.viaNova()].largura : 1.6
@@ -842,7 +845,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     const pontos = traco.livre || !mouse ? traco.pontos : [...traco.pontos, noMapa(mouse.x, mouse.y)]
     if (tipo === 'bairro' && mesa.estado.tema) return { linha: pontos, saem: pontos.length > 2 ? lotesNoContorno(mesa.estado, pontos, mesa.novo.hoje[mesa.estado.tema].bairro.nivel) : [] }
     if (tipo === 'bairro' || umPonto()) return { linha: pontos, saem: [] }
-    if (tipo === 'agua') return preverMancha(pontos, pincelNaMao(), mesa.novo.agua.faz === 'agua')
+    if (tipo === 'agua') return preverMancha(pontos, pincelNaMao(), mesa.aguaNova().faz === 'agua')
     // O chão que muda de andar leva as casas dele; abrir a rocha só tira a fachada que estava nela.
     if (tipo === 'terreno') return preverMancha(pontos, pincelNaMao(), true)
     // A avenida sai reta de ponta a ponta, e o aqueduto, em lances retos.

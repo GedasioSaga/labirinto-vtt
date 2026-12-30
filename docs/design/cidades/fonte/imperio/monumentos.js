@@ -22,6 +22,16 @@ export const ESCALAS = [1, 0.9, 0.8, 0.7]
 /** Quem entra primeiro quando ele pede poucos; depois do último, os que a cidade grande repete. */
 export const ORDEM = ['palacio', 'forum', 'templo', 'termas', 'arena', 'mercado', 'quartel', 'jardim', 'porto', 'circo', 'biblioteca', 'cemiterio', 'acampamento']
 export const REPETEM = ['templo', 'jardim', 'mercado', 'biblioteca', 'quartel', 'forum', 'termas']
+/**
+ * Os que a cidade pede, na ordem em que entram: o palácio, os tipos ligados e, até fechar a conta, os que se repetem. Sem
+ * canal o porto não entra na fila: não haveria água na frente dele, e a vaga ficaria vazia.
+ */
+export function filaDosMonumentos({ quais, monumentos, canal }) {
+  const ligados = new Set(['palacio', ...quais.split('+')])
+  if (!canal) ligados.delete('porto')
+  const repetem = REPETEM.filter((t) => ligados.has(t))
+  return [...ORDEM.filter((t) => ligados.has(t)), ...(repetem.length ? Array.from({ length: monumentos }, (_, k) => repetem[k % repetem.length]) : [])].slice(0, monumentos)
+}
 /** Fora dos muros, junto da estrada. */
 export const DE_FORA = ['cemiterio', 'acampamento']
 /** Só estes dois pedem lugar próprio: o circo é três quadras de comprido, o porto precisa da água na frente. */
