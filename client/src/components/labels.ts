@@ -47,6 +47,7 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   abismo: 'Abismo',
   trilhos: 'Trilhos',
   bairro: 'Bairro',
+  caverna: 'Caverna',
   texturas: 'Texturas',
   // 16/11/2026 (decisão do mestre, Fase 6): "Ambiente vira Clima" — "Ambiente da cena" é a luz do
   // período, e o mesmo nome para as duas confundia. O id continua 'neblina' (arquivos abrem igual).
@@ -160,6 +161,8 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Desenhar: arraste à mão, ou clique ponto a ponto; a curva sai suave. Comece na ponta de uma linha para continuá-la, ou no meio dela para fazer um desvio. Um clique numa linha a escolhe; ponto a ponto, o clique seguinte nela puxa um ramal. Ponte, Túnel e Apagar trecho: arraste ao longo da linha. Delete apaga a escolhida. Os trilhos não seguram a ficha.',
   bairro:
     'Contorne um lugar e solte: as casas nascem de frente para as ruas. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira a última quina, Esc desiste. Com Mover, o clique escolhe a casa, a rua ou o bairro, e Delete apaga.',
+  caverna:
+    'Cavar: arraste na rocha e ela abre na hora; segure Alt para encher, e as teclas [ e ] mudam o pincel. Salão: contorne o tamanho e solte. Túnel: puxe de um lugar a outro. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira o último, Esc desiste. A rocha segura a ficha, a visão e a luz.',
   abismo:
     'Contornar: arraste em volta do buraco e nasce um abismo com a parede descendo para o escuro; clique nele para escolher, Delete apaga. Pincel: pinte para cavar, e segure Alt para tapar (tapar no meio deixa uma ilha). No painel, o fundo pode brilhar em brasa ou verde. Segura a ficha do jogador; a visão passa por cima.',
   penhasco:
@@ -217,6 +220,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   abismo: 'Contorne o buraco ou cave com o pincel.',
   trilhos: 'Arraste para traçar a linha; clique nela para escolher.',
   bairro: 'Contorne um lugar e as casas nascem de frente para as ruas.',
+  caverna: 'Arraste na rocha e ela abre na hora, em qualquer curva.',
   texturas: 'Pinte a textura por cima do mapa.',
   neblina: 'Pinte o efeito do clima por cima do mapa.',
   agua: 'Trace a água ou a lava; clique nela para mexer.',
@@ -261,6 +265,7 @@ export type ToolClusterId = 'drawing' | 'sala' | 'objeto' | 'desnivel' | 'perigo
 
 /** O Bairro só aparece com a chave dele ligada (`lib/features.ts`). */
 const FERRAMENTA_DO_BAIRRO: DrawingTool[] = FEATURES.bairro ? ['bairro'] : []
+const FERRAMENTA_DA_CAVERNA: DrawingTool[] = FEATURES.caverna ? ['caverna'] : []
 
 export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // Ordem do usuário. Cada forma continua sendo uma ferramenta própria, com a
@@ -270,7 +275,7 @@ export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // botão. Cada uma segue ferramenta própria, com a mesma letra (N/J/Q/G).
   // ZONA (Cidade viva, B4, 19/12/2026, decisão do Claude): o pincel de zona age sobre as salas e mora no botão Sala,
   // como o Gás entrou no botão da Poça: botão novo na barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
-  sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region', 'zona', ...FERRAMENTA_DO_BAIRRO] },
+  sala: { label: 'Sala', tools: ['room', 'roomCircle', 'roomPolygon', 'roomFree', 'region', 'zona', ...FERRAMENTA_DO_BAIRRO, ...FERRAMENTA_DA_CAVERNA] },
   // O móvel desenhado e a imagem (Peça, B) são as duas maneiras de pôr um objeto. TRILHOS (28/12/2026) mora aqui: botão novo na
   // barra pede refazer os degraus da largura (barraDeFerramentas.degraus.test.ts).
   objeto: { label: 'Objeto', tools: ['mobilia', 'prop', 'trilhos'] },

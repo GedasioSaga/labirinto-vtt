@@ -12,7 +12,7 @@ import { chaoQueLimita } from './offFloor'
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
 import type { ChaoDaChegada } from './nevoa/chegadaDela'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, mapaDoPasso, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
-import { playerHiddenRings } from './nevoa/salaSecreta'
+import { playerHiddenRings, type QuemVe } from './nevoa/salaSecreta'
 import { semParedesDeObjeto } from './obstaculosDeObjeto'
 import { findOccupant, passoMaximoDaFicha, tokensOccupy } from './movementRules'
 import { passoEmBatalha, type PedidoEmBatalha } from './batalha/movimentoEmBatalha'
@@ -147,6 +147,8 @@ export interface TokenMoveOptions {
   vaosAVista?: readonly PlataformaVista[]
   /** As salas secretas que ele já descobriu (`PlayerMemory.secretRooms`): o barranco e o vão de dentro delas estão na tela dele, e seguram. A que ele pisa abre sozinha. */
   salasAbertas?: ReadonlySet<string>
+  /** No passo do veículo, as fichas de quem dirige (`QuemVe.dela`). A pé, a posse já as diz. */
+  dela?: QuemVe['dela']
   /**
    * SAÍDA DO CÔMODO SEM PORTA (28/12/2026): o chão que ela tem na tela (`lib/nevoa/chegadaDela.ts`), perguntado só quando a fresta é
    * a única saída. O cômodo é contado nele, e a fresta nunca leva para dentro da sala secreta que ela não abriu. Ausente = o próprio
@@ -442,7 +444,8 @@ export function validateTokenMove(
 
   // PAREDE NA ZONA, BARRANCO E VÃO DA PLATAFORMA que o recorte nunca entrega: para quem joga, não estão ali.
   // O veículo não abre sala: quem abre é a ficha, e o host já sabe quais (`salasAbertas`).
-  const map = options.isHost && options.objetosBarram !== true ? mapa : mapaDoPasso(mapa, token, { olhos: options.isHost ? [] : [token], descobertas: options.salasAbertas })
+  const quem: QuemVe = options.isHost ? { olhos: [], dela: options.dela } : { olhos: [token], dela: mapa.tokens.filter((t) => ownership[request.playerId]?.includes(t.id)) }
+  const map = options.isHost && options.objetosBarram !== true ? mapa : mapaDoPasso(mapa, token, { ...quem, descobertas: options.salasAbertas })
   // Parada onde está não é passo para fora: assim o host pergunta só pela posse e pela trava de quem dirige além da borda.
   const parada = request.x === token.x && request.y === token.y
   if (!parada && !isInsideMap(map, request.x, request.y)) return { ok: false, reason: 'outside_map' }

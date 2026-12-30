@@ -4,6 +4,7 @@ import { visibleTokens } from '../lib/layers'
 import { fichasDeJogadorNoMapa, guardAlerts, tokenWatchOf, watchConePolygon } from '../lib/npcWatch'
 import { chaoQueLimita } from '../lib/offFloor'
 import type { Personagem } from '../lib/personagem'
+import { rochasDoMapa, type RochaDePe } from '../regras/caverna/paredes'
 import { casasDoMapa, type CidadeDePe } from '../regras/cidade/paredes'
 import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import { visionSegments, type Segment } from '../lib/visibility'
@@ -76,15 +77,16 @@ const CONE_STROKE_WIDTH = 1
  * cada quadro do arrasto, e o contorno do chão (`visionSegments`) é caro: só
  * recalcula quando paredes ou chão mudam de referência (a store é imutável).
  */
-let cached: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; casas: CidadeDePe | null; segments: Segment[] } | null = null
+let cached: { walls: MapData['walls']; floor: MapData['floor']; props: MapData['props']; casas: CidadeDePe | null; rochas: readonly RochaDePe[]; segments: Segment[] } | null = null
 
 function segmentsOf(map: MapData): Segment[] {
   // O chão que LIMITA (`chaoQueLimita`): trocar o "Fora do Chão" da cena troca a referência, e o cone é refeito.
   const floor = chaoQueLimita(map)
   // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão segura o olhar do guarda; mexer nos objetos refaz.
   const casas = casasDoMapa(map)
-  if (cached === null || cached.walls !== map.walls || cached.floor !== floor || cached.props !== map.props || cached.casas !== casas) {
-    cached = { walls: map.walls, floor, props: map.props, casas, segments: visionSegments(mapaComVaoDasPortas(map)) }
+  const rochas = rochasDoMapa(map)
+  if (cached === null || cached.walls !== map.walls || cached.floor !== floor || cached.props !== map.props || cached.casas !== casas || cached.rochas !== rochas) {
+    cached = { walls: map.walls, floor, props: map.props, casas, rochas, segments: visionSegments(mapaComVaoDasPortas(map)) }
   }
   return cached.segments
 }

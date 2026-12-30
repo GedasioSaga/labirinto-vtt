@@ -1,7 +1,9 @@
 import type { Carimbo, Prop, TipoMobilia } from '../types/map'
 import type { FachoQueGira } from './fachoDoFarol'
+import { rotationToRadians } from './itemTransform'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
+import { luzDosEfeitos, vezesDoGiro } from './mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, forcaQueSeVe } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 
@@ -26,9 +28,10 @@ import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 
 /**
  * O que a luz lê do objeto. A versão (I0-c, 28/11/2026) dá a cor da chama, e a luz vai no tom dela. O `luminoso` é a chave e a força
- * da peça de hoje (28/12/2026): as mesmas do brilho dela, então apagar a luminária na ficha escurece a sala.
+ * da peça de hoje (28/12/2026): as mesmas do brilho dela, então apagar a luminária na ficha escurece a sala. Os `efeitos` são os da máquina
+ * (29/12/2026): a fornalha e a luz dela apagam e enfraquecem o claro, e o giro do objeto diz para onde o holofote aponta.
  */
-export type FogoQueIlumina = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao' | 'hidden' | 'luminoso'>
+export type FogoQueIlumina = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao' | 'hidden' | 'luminoso' | 'efeitos' | 'rotation'>
 
 export interface LuzDoObjeto {
   /** Até onde a luz vai além da pegada do objeto, em casas do mapa. */
@@ -199,6 +202,14 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   cristaisQueBrilham: { alcanceEmCasas: 2.5, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { lilas: 0xe2d8fa, ambar: 0xffe6bc } },
   cogumeloGigante: { alcanceEmCasas: 3, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { rosado: 0xfcdae6 } },
   cogumelosQueBrilham: { alcanceEmCasas: 1.5, cor: 0xcfe6fa, forca: 0.55, fumacaEBrasas: false, semTremer: true, corDaVersao: { rosa: 0xfcdae6 } },
+  // A casa de máquinas (29/12/2026): a boca da fornalha, os vidros âmbar, a faísca azul e o holofote, que gira com a cabeça dele. Quem apaga e
+  // enfraquece a luz na ficha é o efeito dela (`mobilia/efeitosDaPeca.ts`).
+  caldeiraDeFornalha: { alcanceEmCasas: 3, cor: 0xffd29c, forca: 0.75, fumacaEBrasas: false },
+  mesaDeComando: { alcanceEmCasas: 1.2, cor: 0xffe6b4, forca: 0.45, fumacaEBrasas: false, semTremer: true },
+  bobinaDeCobre: { alcanceEmCasas: 2, cor: 0xd8ecff, forca: 0.6, fumacaEBrasas: false },
+  paraRaios: { alcanceEmCasas: 1.5, cor: 0xd8ecff, forca: 0.5, fumacaEBrasas: false, soNasVersoes: ['comGlobo'] },
+  holofoteGiratorio: { alcanceEmCasas: 7, cor: 0xfff0d0, forca: 0.4, fumacaEBrasas: false, semTremer: true, facho: { fachos: 1, abertura: 0.5, voltaEmSegundos: 10, forca: 0.75 } },
+  bancadaDeInventor: { alcanceEmCasas: 2, cor: 0xffe8bc, forca: 0.65, fumacaEBrasas: false, semTremer: true },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },
@@ -356,6 +367,16 @@ export const TETO_DA_LUZ_EM_VISOES_DO_DIA = 1
 /** Quanto a força da ficha enfraquece a luz da peça: a de fábrica e as mais fortes dão a luz inteira da tabela. */
 const partePelaForca = (f: FogoQueIlumina): number => Math.min(1, forcaQueSeVe(f.luminoso?.forca ?? FORCA_DAS_LUZES.padrao) / FORCA_DAS_LUZES.padrao)
 
+/** O holofote desenhado aponta para a frente da peça, embaixo dela. */
+const RUMO_DO_HOLOFOTE = Math.PI / 2
+
+/** O facho do objeto como está agora: o do farol é o da tabela; o da máquina com chave segue o giro do objeto e a ficha. */
+export function fachoDoObjeto(f: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'efeitos' | 'rotation'>): FachoQueGira | undefined {
+  const facho = f.mobilia === undefined ? undefined : LUZ_DOS_OBJETOS[f.mobilia]?.facho
+  const vezes = vezesDoGiro(f)
+  return facho === undefined || vezes === null ? facho : { ...facho, vezes, rumo: rotationToRadians(f.rotation) + RUMO_DO_HOLOFOTE }
+}
+
 /** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   if (f.mobilia === undefined || f.hidden === true || f.mobiliaForma === 'apagado' || f.luminoso?.desligado === true) return null
@@ -370,8 +391,13 @@ export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   const tomDaVersao = versao !== undefined && luz.corDaVersao !== undefined && Object.hasOwn(luz.corDaVersao, versao) ? luz.corDaVersao[versao] : undefined
   // A CHAMA COLORIDA (I0-c): a versão azul, verde ou roxa troca só o tom; a laranja é a luz de sempre, o mesmo objeto.
   const tomDaChama = TONS_DA_CHAMA[corDaChamaDoMovel(f)].luz ?? tomDaVersao
-  const parte = partePelaForca(f)
-  return tomDaChama === undefined && parte === 1 ? luz : { ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte }
+  const daMaquina = luzDosEfeitos(f)
+  if (daMaquina === 0) return null
+  const parte = partePelaForca(f) * (daMaquina ?? 1)
+  const facho = fachoDoObjeto(f)
+  if (tomDaChama === undefined && parte === 1 && facho === luz.facho) return luz
+  // A força da ficha é a da lâmpada: enfraquece o claro redondo e o facho juntos.
+  return { ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte, ...(facho === undefined ? {} : { facho: { ...facho, forca: facho.forca * parte } }) }
 }
 
 /** O objeto ilumina? */

@@ -6,6 +6,8 @@ import { isHidden } from '../lib/itemTransform'
 import { isLayerVisible, visibleRegions, visibleTokens, visibleWalls } from '../lib/layers'
 import { mapaDoPiso } from '../lib/pisos'
 import { cantosDaCasa, cantosDoLugar, lugarDaPeca } from '../regras/cidade/modelos'
+import { caixaDoCavado } from '../regras/caverna/noMapa'
+import { cavernaNaMiniatura } from './caverna/cavernaNaMiniatura'
 import { tokenFillColor } from '../lib/tokenColor'
 import { DOOR_LENGTH_RATIO, corDaPortaNoMapa } from '../pixi/drawDoors'
 import { buildColorLayers, type FloorColorLayer } from '../pixi/drawFloor'
@@ -279,6 +281,14 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
   const contornos = [...casas.map((casa) => cantosDaCasa(casa)), ...muralhas.flatMap((m) => m.pecas.map((p) => cantosDoLugar(lugarDaPeca(p))))].map((cantos) => cantos.map(([x, y]) => ({ x: x * grade, y: y * grade })))
   for (const contorno of contornos) for (const p of contorno) grow(content, p.x, p.y)
 
+  // CAVERNA: o piso cavado e a pedra em duas manchas de cor, por cima do Chão e embaixo das salas.
+  const caverna = contextoDeCamadas(map).mestreVe('terreno') ? cavernaNaMiniatura(map) : []
+  const cavado = caverna.length === 0 ? null : caixaDoCavado(map.cavernas)
+  if (cavado !== null) {
+    grow(content, cavado.minX, cavado.minY)
+    grow(content, cavado.maxX, cavado.maxY)
+  }
+
   const walls = visibleWalls(map.walls, hidden)
   for (const wall of walls) {
     grow(content, wall.x1, wall.y1)
@@ -361,7 +371,7 @@ export function sceneArt(scene: MapData, piso = 0): SceneArt | null {
     mapRect,
     worldPerPx,
     background: map.floorStyle.renderMode === 'raster' ? RASTER_BACKGROUND : EDITOR_BACKGROUND,
-    floor: contornos.length === 0 ? floor : [...floor, { key: 'cidade', d: contornos.map((c) => pathOf(c, true)).join(''), color: COR_DAS_CASAS }],
+    floor: contornos.length === 0 ? [...floor, ...caverna] : [...floor, ...caverna, { key: 'cidade', d: contornos.map((c) => pathOf(c, true)).join(''), color: COR_DAS_CASAS }],
     floorEdge,
     regions: regions.map((region) => ({
       key: region.id,

@@ -72,8 +72,8 @@ describe('materialMaisPerto (os 3 exemplos do plano)', () => {
   })
 })
 
-/** Os materiais que só valem pelo tom oficial: o inox e o mármore (16/11/2026), a obsidiana, o gelo, o osso e o cobre (28/11/2026, I0-d); as três rochas da caverna (29/12/2026). */
-const SO_PELO_TOM: readonly OpcaoDeMaterial[] = ['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre', 'rochaParda', 'rochaVulcanica', 'rochaCristal']
+/** Os materiais que só valem pelo tom oficial: o inox e o mármore (16/11/2026), a obsidiana, o gelo, o osso e o cobre (28/11/2026, I0-d); as três rochas da caverna, o ferro negro e o cobre esverdeado (29/12/2026). */
+const SO_PELO_TOM: readonly OpcaoDeMaterial[] = ['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre', 'rochaParda', 'rochaVulcanica', 'rochaCristal', 'ferroNegro', 'cobreVerde']
 
 /** A lista de cada lugar ANTES de 16/11/2026 (54bd8f54): sem os materiais só pelo tom; o assento da cadeira só com a palha. */
 function opcoesDeAntes(tipo: TipoMobilia, l: LugarDeMaterial): readonly OpcaoDeMaterial[] {
@@ -934,6 +934,29 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       portaoDeRocha: ['pedra:granito'],
       ponteDeRochas: ['pedra:granito'],
       mochilaDeCouro: ['pano:ocre'],
+      // O céu steampunk (29/12/2026): o ferro negro com o friso de latão, e o cobre nos canos e nas bobinas.
+      caldeiraDeFornalha: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      motorAVapor: ['corpo:ferroNegro', 'friso:latao'],
+      turbinaAVapor: ['corpo:ferroNegro', 'friso:latao'],
+      geradorDeCobre: ['corpo:ferroNegro', 'friso:latao', 'bobina:cobre'],
+      compressorDeAr: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      prensaAVapor: ['corpo:ferroNegro', 'friso:latao'],
+      pistoesEmFila: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      tanqueDeVapor: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      torreDeResfriamento: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      condensador: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      mesaDeComando: ['madeira:nogueira', 'corpo:ferroNegro', 'friso:latao'],
+      telegrafoDeOrdens: ['corpo:ferroNegro', 'friso:latao', 'madeira:nogueira'],
+      bobinaDeCobre: ['madeira:nogueira', 'bobina:cobre', 'friso:latao'],
+      paraRaios: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      holofoteGiratorio: ['corpo:ferroNegro', 'friso:latao'],
+      relogioDeEngrenagens: ['corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      guindasteDeCorrente: ['corpo:ferroNegro', 'friso:latao', 'madeira:pinho'],
+      bancadaDeInventor: ['madeira:nogueira', 'corpo:ferroNegro', 'friso:latao', 'canos:cobre'],
+      elevadorDeGrade: ['corpo:ferroNegro', 'friso:latao'],
+      ventiladorDeChao: ['corpo:ferroNegro', 'friso:latao', 'pas:latao'],
+      canoGrosso: ['cano:latao'],
+      engrenagemDeParede: ['engrenagem:latao', 'base:ferroNegro'],
     })
   })
 

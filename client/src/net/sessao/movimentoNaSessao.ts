@@ -288,9 +288,11 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // REVELAR PARA ELA: a zona que o mestre abriu só a ela não esconde nada na tela dela, e o que há lá segura o passo dela.
     const mapaDela = semAsZonasAbertasA(scene.map, playerId, secretReveals)
     const quemAnda = scene.map.tokens.find((t) => t.id === msg.tokenId)
+    // CAVERNA: o túnel tapado em que uma ficha dela pisa está aberto na tela dela, e a rocha dele segura todas.
+    const dela = scene.map.tokens.filter((t) => ownership[playerId]?.includes(t.id))
     const mapaDaFicha = (mapa: MapData): MapData => {
       const doPiso = mapaComOJeitoDoVeiculo(mapaDoPiso(mapa, piso), msg.tokenId, carrier)
-      return quemAnda === undefined ? doPiso : mapaDoPasso(doPiso, quemAnda, { olhos: [], descobertas: salasAbertas })
+      return quemAnda === undefined ? doPiso : mapaDoPasso(doPiso, quemAnda, { olhos: [], descobertas: salasAbertas, dela })
     }
     const floorMap = mapaDaFicha(mapaDela)
     // B6: o host pede as casas andadas (`comCaminho`) para o caminho andado; a resposta ao jogador não as leva.
@@ -328,7 +330,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
       const saida = { chaoDaTela: mapa === mapaDela ? chaoDaTela : undefined }
       // O ARRASTO DE QUEM DIRIGE (26/12/2026): quem anda é o veículo, pose por pose. A ficha dela só responde pela posse e pela
       // trava, no lugar em que está. Sem trilha que sirva (página antiga, o mapa mudou no meio do gesto), o passo reto de sempre.
-      const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapa, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarConhecido, salasAbertas })
+      const arrasto = msg.trilha === undefined || ficha === undefined || carrier === null || batalha !== undefined ? null : arrastarOVeiculo(mapa, carrier, ficha, msg.trilha, occupants, { agua: aguaAVista, vaos: vaosAVista, peca: pecaAVista, lugar: lugarConhecido, salasAbertas, dela })
       const alvo = arrasto === null || ficha === undefined ? { x: ate.x, y: ate.y, occupants } : { x: ficha.x, y: ficha.y, occupants: [] }
       const result = validateTokenMove(mapa === mapaDela ? floorMap : mapaDaFicha(mapa), { playerId, tokenId: msg.tokenId, x: alvo.x, y: alvo.y }, ownership, { occupants: alvo.occupants, batalha, objetoAVista, aguaAVista, abismoAVista, vaosAVista, terreno, salasAbertas, ...saida })
       if (!result.ok) return { ok: false, recusa: { reason: result.reason } }
@@ -343,7 +345,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
       // ali, o passo inteiro não vale. Depois da posse: a ficha de outro já leu `not_owner`.
       if (congeladaPresaA(scene.map, [msg.tokenId]) !== null) return { ok: false, recusa: { reason: 'congelado' } }
       // VEÍCULO: o passo do motorista vira o passo do veículo (`driveTarget`), ou o arrasto dele, já andado.
-      const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(mapa, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, vaosAVista, salasAbertas, pecaAVista, lugarConhecido, encaixa: batalha === undefined, ...saida })
+      const drive = carrier === null ? null : arrasto !== null && result.landing === undefined ? arrasto : driveVehicleStep(mapa, msg.tokenId, result.x, result.y, { objetoAVista, aguaAVista, abismoAVista, vaosAVista, salasAbertas, dela, pecaAVista, lugarConhecido, encaixa: batalha === undefined, ...saida })
       return drive === null || drive.ok ? { ok: true, result, drive } : { ok: false, recusa: { reason: drive.reason } }
     }
     const recusar = (recusa: Recusa): HostResult => reply(clientId, { type: 'token.move.rejected', reqId: msg.reqId, ...recusa })
@@ -422,7 +424,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     // O motorista não anda sozinho no mapa do mestre: quem anda é o VEÍCULO, e
     // `setTokenPosition` leva todos a bordo pelo mesmo deslocamento (ele inclusive).
     const moved = drive === null ? { tokenId: msg.tokenId, x: result.x, y: result.y } : { tokenId: drive.vehicleId, x: drive.x, y: drive.y }
-    const doDisco = drive === null || carrier === null || temCorpo(carrier) || ficha === undefined || msg.trilha === undefined || batalha !== undefined ? undefined : caminhoDoDisco(mapaDela, carrier, ficha, msg.trilha.map(([x, y, rotation]) => ({ x, y, rotation })), drive, salasAbertas)
+    const doDisco = drive === null || carrier === null || temCorpo(carrier) || ficha === undefined || msg.trilha === undefined || batalha !== undefined ? undefined : caminhoDoDisco(mapaDela, carrier, ficha, msg.trilha.map(([x, y, rotation]) => ({ x, y, rotation })), drive, { salasAbertas, dela })
     const caminho = drive?.caminho ?? doDisco
     const applyMove: AppliedMove = { ...moved, ...backgroundSceneId(scene, world), ...rumo, ...(caminho === undefined ? {} : { caminho }) }
     // VEÍCULO: dirigindo, quem anda é o grupo inteiro a bordo — o pedido de
@@ -469,7 +471,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     driverId: string,
     x: number,
     y: number,
-    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista' | 'vaosAVista' | 'salasAbertas' | 'chaoDaTela'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
+    { encaixa, lugarConhecido, pecaAVista, ...aVista }: Pick<TokenMoveOptions, 'objetoAVista' | 'aguaAVista' | 'abismoAVista' | 'vaosAVista' | 'salasAbertas' | 'dela' | 'chaoDaTela'> & { encaixa: boolean; lugarConhecido: (p: { x: number; y: number }) => boolean; pecaAVista: (paredeId: string) => boolean },
   ): PassoDoVeiculo | null {
     const target = driveTarget(map, driverId, x, y)
     const vehicle = target === null ? undefined : map.tokens.find((t) => t.id === target.vehicleId)
@@ -478,7 +480,7 @@ export function criarMovimentoNaSessao(ctx: ContextoDoMovimento) {
     if (trava !== null) return trava
     const step = validateTokenMove(mapaDoPiso(map, pisoDe(vehicle)), { playerId: '', tokenId: vehicle.id, x: target.x, y: target.y }, {}, { isHost: true, objetosBarram: true, ...aVista })
     if (!step.ok) return { ok: false, reason: step.reason }
-    const doPasso = mapaDoPasso(map, vehicle, { olhos: [], descobertas: aVista.salasAbertas })
+    const doPasso = mapaDoPasso(map, vehicle, { olhos: [], descobertas: aVista.salasAbertas, dela: aVista.dela })
     // No mapa do passo a sala secreta que ela abriu já é sala comum: o que há nela segura o veículo, como a ela a pé.
     const escondidos = escondidosDosJogadores(mapaDoPiso(doPasso, pisoDe(vehicle)))
     const emTerra = (para: { x: number; y: number }): { ok: false; reason: 'wall' | 'fora_da_agua' } | null => {

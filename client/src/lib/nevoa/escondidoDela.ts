@@ -34,6 +34,8 @@ export interface OQueAbriuParaEla {
   reveladoAEla?: (id: string) => boolean
   /** As paredes em que ela esbarrou, no lugar de então (`esbarradasNoLugar`): o lado da sala secreta fechada já está na tela dela. */
   paredesEsbarradas?: ReadonlySet<string>
+  /** As fichas dela: o túnel da caverna em que uma pisa está aberto na tela, mesmo dentro da zona oculta. */
+  fichasDela?: ReadonlySet<string>
 }
 
 const NADA_REVELADO = (): boolean => false
@@ -152,7 +154,7 @@ export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQ
   const doPiso = comCamadaApagadaOcultaDoJogador(comParedesDaImagem(mapaDoPiso(mapaInteiro, piso)))
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
   const semZona = zonas.zones.length === 0
-  const map = semZona ? doPiso : mapaSemOQueMoraNaZona({ map: doPiso, mapaInteiro: doPiso, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA }).map
+  const map = semZona ? doPiso : mapaSemOQueMoraNaZona({ map: doPiso, mapaInteiro: doPiso, remembered: undefined, zonas, fichasQueFicam: NENHUMA_FICHA, delaMesma: abriu.fichasDela ?? NENHUMA_FICHA }).map
   const salas = salasFechadasPara(map, abriu.salasDescobertas)
   const camadas = contextoDeCamadas(map)
   const { walls } = semParedesDaCamadaEscondida({ ...map, walls: paredesComASecretaFechada(map, abriu) })

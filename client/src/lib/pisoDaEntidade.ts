@@ -9,6 +9,12 @@ import type { NoPiso } from '../types/map'
  * o `Point`. `lib/pisos.ts` reexporta tudo daqui: quem já importava de lá não muda.
  */
 
+/** Um ponto do mapa, em px de mundo, e o andar em que ele fica. Sem `piso` = o térreo. */
+export interface LugarNoPiso extends NoPiso {
+  x: number
+  y: number
+}
+
 /** Faixa de piso aceita do arquivo: um prédio de verdade cabe com folga, e número absurdo não. */
 export const PISO_MIN = -99
 export const PISO_MAX = 999

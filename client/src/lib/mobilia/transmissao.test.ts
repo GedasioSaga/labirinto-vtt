@@ -59,7 +59,7 @@ describe('a sala de rádio e os aparelhos de transmissão (29/12/2026)', () => {
     const parada = comAparenciaDoMovel(antena, { luminoso: { desligado: true } })
     const [andando, quieta] = [vezesDaPeca(antena) ?? NaN, vezesDaPeca(parada) ?? NaN]
     expect([andando, quieta]).toEqual([1, 0])
-    expect(vezesDaPeca(peca('engrenagem')), 'sem chave, segue a hora de sempre').toBeNull()
+    expect(vezesDaPeca(peca('esferaArmilar')), 'sem chave, segue a hora de sempre').toBeNull()
     const tempo: TempoDaPeca = { andadoMs: 0, ateMs: null }
     const lidas = [[1000, andando], [2000, andando], [2100, quieta], [9000, quieta], [9100, andando]].map(([agora, vezes]) => andarAPeca(tempo, agora, vezes))
     expect(lidas).toEqual([1000, 2000, 2000, 2000, 2100])

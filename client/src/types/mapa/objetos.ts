@@ -486,6 +486,9 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** O PÓRTICO DETECTOR (28/12/2026): o tempo aceso, a força da luz e o volume do apito que o mestre mudou
    *  (`lib/mobilia/detector.ts`). Só no pórtico. Ausente = como nasce. Vai ao jogador. Grava o formato 28. */
   detector?: DetectorDoObjeto
+  /** OS EFEITOS DA MÁQUINA (29/12/2026): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz de janela, cada um com a chave e a barra dele
+   *  (`lib/mobilia/efeitosDaPeca.ts`). Ausente = como nasce. Vai ao jogador. Grava o formato 43. */
+  efeitos?: EfeitosDaPeca
   /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
    *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
    *  linha de migração. ATRAVESSA para o jogador só junto com o objeto, aparado
@@ -571,6 +574,20 @@ export interface DetectorDoObjeto {
   /** SÓ APITA COM METAL (29/12/2026): quem decide é o mestre, pela mochila de quem passou. Ausente = apita para todos. Grava o formato 36. */
   soMetal?: true
 }
+
+export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela'
+
+/** O que o mestre mudou num efeito da máquina. Campo ausente = como nasce. */
+export interface EfeitoDaPeca {
+  desligado?: true
+  /** No giro, vezes a velocidade de fábrica (0,25 a 3); nos outros, a força (0,1 a 1). */
+  valor?: number
+  /** Só no giro: anda no sentido contrário. */
+  aoContrario?: true
+}
+
+/** O que o mestre mudou nos efeitos de uma máquina (`lib/mobilia/efeitosDaPeca.ts`). */
+export type EfeitosDaPeca = { [K in NomeDoEfeito]?: EfeitoDaPeca }
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
 export type TipoMobilia = import('../../lib/mobilia/tipos').TipoMobilia

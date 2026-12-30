@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Graphics, type Texture } from 'pixi.js'
-import type { Prop } from '../types/map'
+import type { Prop, TipoMobilia } from '../types/map'
 import { trocarObraNoTeste } from '../lib/estiloDoMapa'
 import { criarMovel } from '../lib/mobilia'
 import { ehMovelDeImagem } from '../lib/mobilia/moveisDeImagem'
@@ -23,6 +23,21 @@ import { RasterDosMoveis, trocarRasterNoTeste, type ImagemDoMovel } from './rast
  */
 
 type Instruction = Graphics['context']['instructions'][number]
+
+/** Onde se mede a altura do tampo, em frações da pegada a partir do meio dela. */
+const PONTOS_DO_TAMPO: readonly (readonly [number, number])[] = [[0, 0], [-0.35, -0.2], [0.35, -0.2]]
+/**
+ * Os móveis que já vêm com um aparelho desenhado num desses pontos: mede-se a tábua livre, ao lado dele. Pela altura do aparelho, o que
+ * o mestre põe em cima do móvel ficaria no ar.
+ */
+const PONTOS_DA_TABUA_LIVRE: Readonly<Partial<Record<TipoMobilia, typeof PONTOS_DO_TAMPO>>> = {
+  // Os aparelhos embutidos enchem o fundo: quem conta é a tábua do operador, na frente (`superficies.ts`).
+  bancadaDeRadio: [[0, 0.3], [-0.35, 0.3], [0.35, 0.3]],
+  // O punho da alavanca fica bem no meio, e o manômetro, na ponta esquerda do fundo: a beira da frente da chapa.
+  mesaDeComando: [[0, 0.3], [-0.35, 0.3], [0.35, 0.3]],
+  // O braço da luminária passa por cima da ponta direita do fundo: a ponta da frente.
+  bancadaDeInventor: [[0, 0], [-0.35, -0.2], [0.35, 0.3]],
+}
 
 function barril(extra: Partial<Prop> = {}): Prop {
   return { id: 'b', src: '', x: 100, y: 100, width: 35, height: 35, linkedMapPath: null, mobilia: 'barril', mobiliaCor: '#8b6b47', ...extra }
@@ -238,9 +253,7 @@ describe('drawPropSilhouettes com o Meio-Termo ligado', () => {
       if (chave === null) return [`${tipo} sem desenho`]
       const cena = montarCena({ ...chave.desenho, giro: 0 })
       const perfil = perfilDoTresQuartos(chave.desenho.tipo, chave.desenho.lado)
-      // Na bancada de rádio os aparelhos embutidos enchem o fundo: quem conta é a tábua do operador, na frente (`superficies.ts`).
-      const ondeMede = tipo === 'bancadaDeRadio' ? [[0, 0.3], [-0.35, 0.3], [0.35, 0.3]] : [[0, 0], [-0.35, -0.2], [0.35, -0.2]]
-      const pontos = ondeMede.map(([x, y]) => subidaDoPontoNaTresQuartos(cena, perfil, (x * prop.width * G) / GRADE_DE_REFERENCIA, (y * prop.height * G) / GRADE_DE_REFERENCIA))
+      const pontos = (PONTOS_DA_TABUA_LIVRE[tipo] ?? PONTOS_DO_TAMPO).map(([x, y]) => subidaDoPontoNaTresQuartos(cena, perfil, (x * prop.width * G) / GRADE_DE_REFERENCIA, (y * prop.height * G) / GRADE_DE_REFERENCIA))
       // O foco da mesa de cirurgia passa por cima do meio dela: ali quem conta é a mesa, nas pontas.
       const desenhada = (Math.max(...pontos.slice(tipo === 'mesaDeCirurgia' ? 1 : 0)) * GRADE_DE_REFERENCIA) / G
       return Math.abs(desenhada - alturaDoTampo(tipo)) <= 4 ? [] : [`${tipo}: ${alturaDoTampo(tipo)} e a 3/4 sobe ${desenhada.toFixed(0)}`]

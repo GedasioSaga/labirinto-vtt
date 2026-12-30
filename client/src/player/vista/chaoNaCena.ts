@@ -15,6 +15,7 @@ import type { ConhecidoDoRelevo } from '../../lib/relevo'
 import { assinaturaDosLugares, lugaresComNome, lugaresConhecidos } from '../../lib/nomesDosLugares'
 import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis, planoVisivel } from '../../regras/camadas'
+import { pecasDaRocha } from '../../regras/caverna/paredes'
 import { isRasterMode, floorKey, emptyContentKey, sameRefs, contentChanged, rasterizeMap, visibleWalls } from './chaoDoMapa'
 import { temImagemDoMestre } from './fundoNaCena'
 import type { Scene } from './cena'
@@ -39,7 +40,7 @@ function ladosDoMapa(map: MapData): Segment[] {
 export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | 'obstaculosDasLuzes'>, map: MapData): Segment[] {
   // O chão que LIMITA (`chaoQueLimita`): o mestre trocar o "Fora do Chão" da cena refaz os obstáculos.
   // CONSTRUÇÕES (12/11/2026): a construção que tapa a visão (a que ele recebe) segura a luz; os objetos entram na revisão.
-  const revisao = scene.revisaoDosObstaculos.de([map.walls, chaoQueLimita(map), map.hiddenLayers, map.props, map.casasVistas, map.width, map.height, map.grid])
+  const revisao = scene.revisaoDosObstaculos.de([map.walls, chaoQueLimita(map), map.hiddenLayers, map.props, map.casasVistas, map.cavernaVista, map.regions, map.width, map.height, map.grid])
   if (scene.obstaculosDasLuzes !== null && scene.obstaculosDasLuzes.revisao === revisao) return scene.obstaculosDasLuzes.segmentos
   const segmentos = [...visionSegments({ ...map, walls: visibleWalls(map) }), ...ladosDoMapa(map)]
   scene.obstaculosDasLuzes = { revisao, segmentos }
@@ -48,10 +49,10 @@ export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | '
 
 /**
  * O que, mudando, refaz o halo e o mapa de luz. O tamanho e a casa entram: a borda do mapa segura a luz (`ladosDoMapa`), e o mapa
- * maior ou menor muda até onde o brilho vai sem tocar em luz nem em parede.
+ * maior ou menor muda até onde o brilho vai sem tocar em luz nem em parede. A caverna também, com as Salas, que ganham da rocha.
  */
 export function pecasDaLuz(map: MapData): readonly unknown[] {
-  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid]
+  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid, ...pecasDaRocha(map)]
 }
 
 /**

@@ -31,6 +31,7 @@ export type IdDoMaterial =
   | 'inox' | 'marmore'
   | 'obsidiana' | 'gelo' | 'osso' | 'cobre'
   | 'rochaParda' | 'rochaVulcanica' | 'rochaCristal'
+  | 'ferroNegro' | 'cobreVerde'
 
 /** Opções que usam a madeira do próprio móvel: o assento "Madeira" da cadeira e as "Varas" da cerca. Não têm cor própria. */
 export type ReferenciaAMadeira = 'mesma' | 'varas'
@@ -105,6 +106,9 @@ const TOM_DA_LA_CINZA = '#7d7a74'
 const TOM_DA_ROCHA_PARDA = '#9c836b'
 const TOM_DA_ROCHA_VULCANICA = '#6c5f65'
 const TOM_DA_ROCHA_DE_CRISTAL = '#7a769e'
+/** O ferro pintado de preto e o cobre de sereno (29/12/2026, o céu steampunk): a chapa da máquina e o verde que o tempo põe no cobre. */
+const TOM_DO_FERRO_NEGRO = '#4a4c52'
+const TOM_DO_COBRE_VERDE = '#6b9a8a'
 
 /**
  * Carvalho e madeira velha no MÓVEL ficam mais escuros que o token da vila
@@ -163,6 +167,9 @@ export const MATERIAIS: Readonly<Record<IdDoMaterial, Material>> = {
   rochaParda: materialDeTomProprio('rochaParda', 'Rocha parda', 'pedra', '#917a63', TOM_DA_ROCHA_PARDA),
   rochaVulcanica: materialDeTomProprio('rochaVulcanica', 'Rocha vulcânica', 'pedra', '#61555b', TOM_DA_ROCHA_VULCANICA),
   rochaCristal: materialDeTomProprio('rochaCristal', 'Rocha de cristal', 'pedra', '#6e6a92', TOM_DA_ROCHA_DE_CRISTAL),
+  // 29/12/2026 (o céu steampunk): só as máquinas a vapor, a engrenagem e os canos os oferecem (`METAIS_DO_VAPOR`).
+  ferroNegro: materialDeTomProprio('ferroNegro', 'Ferro negro', 'metal', '#3e4046', TOM_DO_FERRO_NEGRO),
+  cobreVerde: materialDeTomProprio('cobreVerde', 'Cobre esverdeado', 'metal', '#5c8a7a', TOM_DO_COBRE_VERDE),
 }
 
 /** A opção é um material com cor própria (e não a madeira do móvel)? */
@@ -189,12 +196,14 @@ export interface LugarDeMaterial {
  * puxador #c0c0c0 de latão viraria inox, o poço #e0e0e0 de arenito viraria mármore: auditoria de 16/11/2026).
  */
 // Obsidiana, gelo, osso e cobre (28/11/2026, I0-d) pela mesma regra: a cor livre de antes não cai neles.
-const SO_PELO_TOM_OFICIAL: ReadonlySet<OpcaoDeMaterial> = new Set<OpcaoDeMaterial>(['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre', 'rochaParda', 'rochaVulcanica', 'rochaCristal'])
+const SO_PELO_TOM_OFICIAL: ReadonlySet<OpcaoDeMaterial> = new Set<OpcaoDeMaterial>(['inox', 'marmore', 'obsidiana', 'gelo', 'osso', 'cobre', 'rochaParda', 'rochaVulcanica', 'rochaCristal', 'ferroNegro', 'cobreVerde'])
 
 const MADEIRAS: readonly OpcaoDeMaterial[] = ['carvalho', 'nogueira', 'pinho', 'cerejeira', 'velha']
 // O inox (16/11/2026) e o mármore entram no fim: o mapa que já escolheu ferro, latão, granito, arenito ou ardósia
 // grava o tom oficial dele, que continua voltando a ele mesmo (`materialMaisPerto`), e o padrão de cada lugar é o de antes.
 const METAIS: readonly OpcaoDeMaterial[] = ['ferro', 'latao', 'inox', 'cobre']
+/** Os metais da casa de máquinas: os de sempre, mais o ferro preto e o cobre que o tempo esverdeou. */
+const METAIS_DO_VAPOR: readonly OpcaoDeMaterial[] = [...METAIS, 'ferroNegro', 'cobreVerde']
 const TECIDOS: readonly OpcaoDeMaterial[] = ['linho', 'vinho', 'azul', 'musgo', 'ocre']
 const TECIDOS_DE_TAPETE: readonly OpcaoDeMaterial[] = [...TECIDOS, 'roxo', 'cinza']
 const PEDRAS: readonly OpcaoDeMaterial[] = ['granito', 'arenito', 'ardosia', 'marmore', 'obsidiana', 'gelo', 'osso']
@@ -918,7 +927,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   trilhoDeMina: [lugar('madeira', 'Dormentes', MADEIRAS, 'carvalho'), lugar('trilhos', 'Trilhos', METAIS, 'ferro')],
   escoraDeMina: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho')],
   pilhaDeMinerio: [lugar('pedra', 'Pedra', PEDRAS, 'granito')],
-  cano: [lugar('cano', 'Cano', [...METAIS, 'barro'], 'ferro')],
+  cano: [lugar('cano', 'Cano', [...METAIS, 'barro', 'ferroNegro', 'cobreVerde'], 'ferro')],
   saidaDeEsgoto: [lugar('cano', 'Cano', [...METAIS, 'barro'], 'ferro'), lugar('pedra', 'Pedra', PEDRAS, 'granito')],
   comporta: [lugar('madeira', 'Folha', MADEIRAS, 'carvalho'), lugar('metal', 'Ferragens', METAIS, 'ferro'), lugar('pedra', 'Pilares', PEDRAS, 'granito')],
   fonteDeParede: [lugar('pedra', 'Pedra', PEDRAS, 'arenito')],
@@ -938,7 +947,7 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   pilarDeOssos: [lugar('pedra', 'Pedra', PEDRAS, 'granito')],
   // L10, com os padrões das folhas do lote. A engrenagem aceita metal e madeira (a de madeira vira a roda de tábuas
   // com cavilhas, o clockpunk); o autômato também (o A vapor fica melhor em ferro e cobre).
-  engrenagem: [lugar('engrenagem', 'Engrenagem', [...METAIS, ...MADEIRAS], 'latao'), lugar('base', 'Base', METAIS, 'ferro')],
+  engrenagem: [lugar('engrenagem', 'Engrenagem', [...METAIS, ...MADEIRAS, 'ferroNegro', 'cobreVerde'], 'latao'), lugar('base', 'Base', METAIS_DO_VAPOR, 'ferro')],
   relogioDePe: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('metal', 'Metal', METAIS, 'latao')],
   caldeiraAVapor: [lugar('corpo', 'Corpo', METAIS, 'cobre'), lugar('ferragens', 'Ferragens', METAIS, 'latao'), lugar('fornalha', 'Fornalha', METAIS, 'ferro')],
   automato: [lugar('corpo', 'Corpo', [...MADEIRAS, ...METAIS], 'nogueira'), lugar('metal', 'Metal', METAIS, 'latao')],
@@ -1235,6 +1244,29 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   portaoDeRocha: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
   ponteDeRochas: [lugar('pedra', 'Pedra', ROCHAS, 'granito')],
   mochilaDeCouro: [lugar('pano', 'Coberta', TECIDOS, 'ocre')],
+  // O céu steampunk (29/12/2026): o metal de cada parte da máquina.
+  caldeiraDeFornalha: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'cobre')],
+  motorAVapor: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao')],
+  turbinaAVapor: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao')],
+  geradorDeCobre: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('bobina', 'Bobina', METAIS_DO_VAPOR, 'cobre')],
+  compressorDeAr: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'cobre')],
+  prensaAVapor: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao')],
+  pistoesEmFila: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'cobre')],
+  tanqueDeVapor: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'cobre')],
+  torreDeResfriamento: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Canos', METAIS_DO_VAPOR, 'cobre')],
+  condensador: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Serpentina', METAIS_DO_VAPOR, 'cobre')],
+  mesaDeComando: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('corpo', 'Chapa', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao')],
+  telegrafoDeOrdens: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('madeira', 'Punho', MADEIRAS, 'nogueira')],
+  bobinaDeCobre: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('bobina', 'Bobina', METAIS_DO_VAPOR, 'cobre'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao')],
+  paraRaios: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Cabo', METAIS_DO_VAPOR, 'cobre')],
+  holofoteGiratorio: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao')],
+  relogioDeEngrenagens: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Rodas pequenas', METAIS_DO_VAPOR, 'cobre')],
+  guindasteDeCorrente: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('madeira', 'Carga', MADEIRAS, 'pinho')],
+  bancadaDeInventor: [lugar('madeira', 'Madeira', MADEIRAS, 'nogueira'), lugar('corpo', 'Pés', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Peças', METAIS_DO_VAPOR, 'latao'), lugar('canos', 'Peças pequenas', METAIS_DO_VAPOR, 'cobre')],
+  elevadorDeGrade: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Gaiola', METAIS_DO_VAPOR, 'latao')],
+  ventiladorDeChao: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('pas', 'Pás', METAIS_DO_VAPOR, 'latao')],
+  canoGrosso: [lugar('cano', 'Cano', METAIS_DO_VAPOR, 'latao')],
+  engrenagemDeParede: [lugar('engrenagem', 'Engrenagem', [...METAIS_DO_VAPOR, ...MADEIRAS], 'latao'), lugar('base', 'Chapa', METAIS_DO_VAPOR, 'ferroNegro')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

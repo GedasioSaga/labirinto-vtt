@@ -5,6 +5,7 @@ import { mesmaGeometriaDoChao } from './floorGeometry'
 import { chaoQueLimita } from './offFloor'
 import { construcoesQueTapam } from './obstaculosDeObjeto'
 import { trechosDosCarimbosQueTapam } from './carimbosQueBarram'
+import { trechosDaRocha } from '../regras/caverna/paredes'
 import { trechosDasCasas } from '../regras/cidade/paredes'
 import { simplifyRing } from './refineFloor'
 import { distanciaAoTrecho, MIN_HIT_DISTANCE, PARALLEL_EPSILON, trechoSegura, type QuemAtravessa, type Segment } from './linhaDeVisao'
@@ -156,7 +157,49 @@ export function computeVisibility(origin: RegionPoint, segments: Segment[], radi
   for (let r = 0; r < rayCount; r += 1) {
     polygon[r] = { x: ox + dirX[r] * nearest[r], y: oy + dirY[r] * nearest[r] }
   }
-  return polygon
+  return comRocha.has(segments) ? soAsQuinas(polygon, origin, radius) : polygon
+}
+
+/** As listas de obstáculos com beira de caverna: a rocha tem centenas de trechos, e o anel sai só com as quinas do que se vê. */
+const comRocha = new WeakSet<readonly Segment[]>()
+
+/** `novos` nasceu de `obstaculos` com mais trechos: vale para ele o mesmo anel de quinas. */
+export function comoOsObstaculos(obstaculos: readonly Segment[], novos: Segment[]): Segment[] {
+  if (comRocha.has(obstaculos)) comRocha.add(novos)
+  return novos
+}
+
+/** Dois pontos mais perto que isto, em px de mundo, são o mesmo. */
+const MESMO_PONTO = 1e-6
+/** Quanto a volta tem de virar, em radianos, para o ponto ser quina. */
+const VIRA = 1e-6
+/** Folga para dizer que o ponto está no arco do alcance, e num dos raios que o desenham. */
+const NO_ARCO = 1e-7
+
+/** O mesmo anel, sem os pontos do meio de cada reta e sem os que o arco não precisa: menos vértice para tudo o que o lê. */
+function soAsQuinas(anel: readonly RegionPoint[], { x: ox, y: oy }: RegionPoint, radius: number): RegionPoint[] {
+  const noArco = anel.map((p) => Math.abs(Math.hypot(p.x - ox, p.y - oy) - radius) < NO_ARCO)
+  const desenhaOArco = (p: RegionPoint): boolean => {
+    const raio = ((Math.atan2(p.y - oy, p.x - ox) + Math.PI) / TWO_PI) * CIRCLE_RAYS
+    return Math.abs(raio - Math.round(raio)) < NO_ARCO
+  }
+  const noMeio = (a: RegionPoint, p: RegionPoint, b: RegionPoint): boolean => {
+    const [ux, uy, vx, vy] = [p.x - a.x, p.y - a.y, b.x - p.x, b.y - p.y]
+    return ux * vx + uy * vy > 0 && Math.abs(ux * vy - uy * vx) <= VIRA * Math.hypot(ux, uy) * Math.hypot(vx, vy)
+  }
+  const igual = (a: RegionPoint, b: RegionPoint): boolean => Math.abs(a.x - b.x) < MESMO_PONTO && Math.abs(a.y - b.y) < MESMO_PONTO
+  const n = anel.length
+  const fica: RegionPoint[] = []
+  anel.forEach((p, k) => {
+    if (noArco[k] && noArco[(k + n - 1) % n] && noArco[(k + 1) % n] && !desenhaOArco(p)) return
+    if (fica.length > 0 && igual(fica[fica.length - 1], p)) return
+    while (fica.length > 1 && noMeio(fica[fica.length - 2], fica[fica.length - 1], p)) fica.pop()
+    fica.push(p)
+  })
+  // A volta é fechada: o fim e o começo também são vizinhos.
+  while (fica.length > 3 && (igual(fica[fica.length - 1], fica[0]) || noMeio(fica[fica.length - 2], fica[fica.length - 1], fica[0]))) fica.pop()
+  while (fica.length > 3 && noMeio(fica[fica.length - 1], fica[0], fica[1])) fica.shift()
+  return fica
 }
 
 /** Arestas de um anel fechado (o último vértice liga ao primeiro). */
@@ -226,7 +269,11 @@ export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, 
     .map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }))
   // CARIMBO com "Tapa a visão" (Fase 2): a pegada segura o olhar; sem nenhum, nada entra.
   // CASA LEVE do bairro (`regras/cidade/paredes.ts`): segura como parede; a que contém quem olha vem em `naoTapam`.
-  return [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam)]
+  // ROCHA da caverna (`regras/caverna/paredes.ts`): segura sempre, até de quem está dentro dela.
+  const rocha = trechosDaRocha(map)
+  const todos = [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam), ...rocha]
+  if (rocha.length > 0) comRocha.add(todos)
+  return todos
 }
 
 /**

@@ -65,15 +65,18 @@ describe('caracterização do motor dos móveis', () => {
     // com o zoom em 100%). Comparados linha a linha com o desenho de antes, os outros 692 estão iguais, de cima e na 3/4.
     // 29/12/2026: 694 -> 722, com os 14 da mina e os 14 da caverna. Medida à parte, a digital dos 694 de antes continua 4249709026 de cima e
     // 1607397457 na 3/4 (a pilha de minério, o carrinho, a escora e a bigorna, que ganharam versões, são os mesmos na de partida).
+    // 29/12/2026: 722 -> 744, com as 20 máquinas a vapor, o cano grosso e a engrenagem de parede. Medida à parte, a digital dos 722 de antes
+    // continua 306430379 de cima e 2707442296 na 3/4 (a engrenagem, o cano, a caldeira, a bomba, o fole, o painel de válvulas, o respiro e a
+    // chaminé, que ganharam versões, são os mesmos na de partida).
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 306430379,
-        "tipos": 722,
-        "tresQuartos": 2707442296,
+        "deCima": 4152923976,
+        "tipos": 744,
+        "tresQuartos": 1006061806,
       }
     `)
   }, 600_000)

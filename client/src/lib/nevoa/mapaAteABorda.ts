@@ -12,7 +12,9 @@
 import { type BordaDoMapa, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { paredesDaCasaDeFora } from '../foraDoMapa/casasNaBorda'
+import { DESCONHECIDA } from '../../regras/caverna/malha'
 import { lugarDaVista } from '../../regras/cidade/modelos'
+import { blocosAteABorda, cavernasAteABorda } from './cavernaEscondida'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, moraPelaMaioria } from './cidadeEscondida'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import {
@@ -113,6 +115,7 @@ function cortar(map: MapData, borda: BordaDoMapa, tokens: MapData['tokens']): Ma
     ...(map.documentos === undefined ? {} : { documentos: semSobra(map.documentos, papeisCortados(map.documentos, chave, (lista) => papeisNaBorda(lista, borda))) }),
     ...(map.desafios === undefined ? {} : { desafios: semSobra(map.desafios, selosCortados(map.desafios, chave, (lista) => selosNaBorda(lista, borda))) }),
     ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, chave, moraPelaMaioria(alem), alem) }),
+    ...(map.cavernas === undefined ? {} : { cavernas: cavernasAteABorda(map) }),
   }
   const nadaSaiu =
     partes.tokens === map.tokens &&
@@ -131,7 +134,8 @@ function cortar(map: MapData, borda: BordaDoMapa, tokens: MapData['tokens']): Ma
     partes.marcas === map.marcas &&
     partes.documentos === map.documentos &&
     partes.desafios === map.desafios &&
-    partes.cidade === map.cidade
+    partes.cidade === map.cidade &&
+    partes.cavernas === map.cavernas
   return nadaSaiu ? map : { ...map, ...partes }
 }
 
@@ -160,6 +164,11 @@ const pinosLembrados = lembrancaCortada<MapData['pins'][number]>()
 const construcoesLembradas = lembrancaCortada<MapData['props'][number]>()
 const casasLembradas = lembrancaCortada<NonNullable<MapData['casasVistas']>[number]>()
 const quintalLembrado = lembrancaCortada<NonNullable<MapData['quintalVisto']>[number]>()
+
+function cavernaLembradaAteABorda(lembrada: NonNullable<PlanMemory['caverna']>, map: MapData): NonNullable<PlanMemory['caverna']> {
+  const blocos = blocosAteABorda(lembrada.blocos, map, lembrada.cara.grade, DESCONHECIDA)
+  return blocos === lembrada.blocos ? lembrada : { ...lembrada, blocos }
+}
 
 /**
  * A memória da planta com o mesmo corte: do mapa que diminuiu, ela esquece o que ficou do lado de fora. `map` é o do mestre, antes
@@ -192,6 +201,7 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
             return saida.length === lista.length && saida.every((bloco, i) => bloco === lista[i]) ? lista : saida
           }),
         }),
+    ...(plan.caverna === undefined ? {} : { caverna: cavernaLembradaAteABorda(plan.caverna, map) }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&
@@ -204,6 +214,7 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     corte.pins === plan.pins &&
     corte.construcoes === plan.construcoes &&
     corte.casas === plan.casas &&
-    corte.quintal === plan.quintal
+    corte.quintal === plan.quintal &&
+    corte.caverna === plan.caverna
   return nadaSaiu ? plan : corte
 }

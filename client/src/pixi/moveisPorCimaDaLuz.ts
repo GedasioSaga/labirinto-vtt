@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
+import { efeitosDaVersao } from '../lib/mobilia/efeitosDaPeca'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { naOrdemDeDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { cantosDoRetangulo } from '../regras/posicaoValida'
@@ -30,15 +31,18 @@ function caixaNaTela(prop: Prop, props: readonly Prop[], vistaDosMoveis: MapData
   return { x1: Math.min(...xs), x2: Math.max(...xs), y1: topoDoObjeto(prop, { props, vistaDosMoveis }), y2: Math.max(...cantos.map(({ y }) => y)) }
 }
 
+/** A máquina também, na versão que mexe ou acende: a roda e o clarão são desenhados por cima da imagem dela. O cano reto, não: um esgoto inteiro é um desenho só. */
+const saiPorCima = (prop: Prop): boolean => ehLuminoso(prop.mobilia) || efeitosDaVersao(prop.mobilia, prop.mobiliaVersao) !== null
+
 /** Os móveis por andar, na ordem de desenho: o primeiro é o desenho de sempre; cada um dos outros vai por cima das luzes dos de baixo. */
 export function andaresDaLuz(itens: readonly Prop[], vistaDosMoveis: MapData['vistaDosMoveis']): readonly (readonly Prop[])[] {
-  if (!itens.some((p) => ehLuminoso(p.mobilia))) return [itens]
+  if (!itens.some(saiPorCima)) return [itens]
   const naOrdem = naOrdemDeDesenho(itens, vistaDosMoveis)
   const andares: Prop[][] = [[]]
   /** Quem empurra para cima quem encosta nele depois: a peça que brilha, um andar; a que já subiu, para o andar dela. */
   const empurram: { readonly caixa: Caixa; readonly para: number }[] = []
   for (const prop of naOrdem) {
-    const brilha = ehLuminoso(prop.mobilia)
+    const brilha = saiPorCima(prop)
     if (!brilha && empurram.length === 0) {
       andares[0].push(prop)
       continue

@@ -112,12 +112,12 @@ export function colar(q: Coluna, olhar: Olhar): PecaNaVista {
   return torneado(comoTanque(q), olhar, 72010, { perfil: COLAR, ferro: true, ferrugem: q.versao === 'apagada' ? 0.8 : 0.35, projeta: 1 })
 }
 
-/** A esfera de vidro: o reflexo da janela, a borda que espelha, o brilho frio de dentro (ativa) ou as trincas (apagada). */
+/** A esfera de vidro: o reflexo da janela, a borda que espelha, o brilho frio de dentro (acesa) e as trincas (na versão apagada). */
 export function esfera(q: Coluna, olhar: Olhar): PecaNaVista {
   const { k } = q
   const [x0, y0] = noOlhar(noLugar(q, 0, 0, ESFERA.z), olhar)
   const R = ESFERA.raio * k
-  const ativa = q.versao === 'ativa'
+  const { acesa } = q
   const L = LUZ_EM_PE[olhar]
   return {
     forma: elipse(x0, y0, R, R),
@@ -139,7 +139,7 @@ export function esfera(q: Coluna, olhar: Olhar): PecaNaVista {
         // A borda espelha a sala; embaixo à direita, o reflexo fraco do chão.
         puxar(s, REFLEXO, 0.4 * (1 - nz) ** 2.2)
         puxar(s, REFLEXO, 0.22 * Math.exp(-((dx - 0.42) ** 2 + (dy - 0.5) ** 2) / 0.035))
-        if (ativa) {
+        if (acesa) {
           // O brilho frio de dentro, em volta da ponta do eletrodo, e o eletrodo subindo do colar.
           const brilho = Math.exp(-(dx * dx + dy * dy) / 0.2)
           puxar(s, BRILHO_FRIO, 0.7 * brilho)
@@ -147,12 +147,12 @@ export function esfera(q: Coluna, olhar: Olhar): PecaNaVista {
         } else {
           puxar(s, VIDRO_FUNDO, 0.35)
         }
-        if (olhar === 1 && dy > 0 && Math.abs(dx) < 0.07) puxar(s, ELETRODO, ativa ? 0.55 : 0.75)
-        if (ativa) {
+        if (olhar === 1 && dy > 0 && Math.abs(dx) < 0.07) puxar(s, ELETRODO, acesa ? 0.55 : 0.75)
+        if (acesa) {
           const cerne = Math.exp(-(dx * dx + dy * dy) / 0.012)
           puxar(s, CERNE, 0.85 * cerne)
           s[4] = Math.max(s[4], cerne)
-        } else {
+        } else if (q.versao === 'apagada') {
           let d = 1e9
           for (const [a, b] of TRINCAS) d = Math.min(d, aoTrecho(dx, dy, a, b))
           const px = 1 / R

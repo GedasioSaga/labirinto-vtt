@@ -234,7 +234,7 @@ function casasDeQuemVaiABordo(origem: MapData, destino: MapData, pedido: PedidoD
   const ladoDaFrente = tamanho ?? tamanhoAoEntrar(destino, token)
   const seats = vehicleRiderSpots(
     withPlayerVisibleTokens(planta),
-    { x, y, size: ladoDaFrente },
+    { x, y, piso, size: ladoDaFrente },
     riders.map((p) => passageiroQueChega(p, token, origem.grid, { casco: ladoDaFrente, tamanho: tamanhoAoEntrar(destino, p), grid: destino.grid })),
     [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
     hold?.seats ?? [],
