@@ -199,6 +199,12 @@ export function acertarAPraca(r: ResultadoDoGesto, numero: number, dizer = false
   return dizer ? { ...r, avisos: [...r.avisos, AVISO_SEM_LUGAR] } : r
 }
 
+/** A água chegou na praça: ela sai dali e procura outra esquina do mesmo bairro. */
+export function mudarAPracaDeLugar(r: ResultadoDoGesto, numero: number): ResultadoDoGesto {
+  const bairro = r.cena.bairros.find((b) => b.id === numero)
+  return bairro?.praca === undefined ? r : acertarAPraca(descalcar(r, bairro), numero, true)
+}
+
 /** Todas as praças, depois de um gesto que mexeu em rua. */
 export const acertarAsPracas = (r: ResultadoDoGesto): ResultadoDoGesto =>
   r.cena.bairros.filter((b) => b.praca !== undefined || b.escolhas.praca === true).reduce((soma, b) => acertarAPraca(soma, b.id), r)

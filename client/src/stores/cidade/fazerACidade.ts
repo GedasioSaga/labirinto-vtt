@@ -8,6 +8,7 @@ import { mesmosArredores } from '../../regras/cidade/arredores'
 import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
+import { fichasNaAgua, pintadoQueFica, pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade } from '../../types/mapa/cidade'
 import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
@@ -81,9 +82,15 @@ function comOEstiloDoCartao(map: MapData, gesto: GestoPedido): GestoPedido {
   return gesto.tipo === 'contornar' && map.cidade === undefined && estilo !== undefined ? { ...gesto, estilo } : gesto
 }
 
+/** O arrasto da régua manda vários pedidos: cada um vale para a ilha onde o anterior a deixou. */
+function naIlhaDeAgora(gesto: GestoPedido): GestoPedido {
+  const { escolhido } = useFerramentaDoBairro.getState()
+  return (gesto.tipo === 'moverIlha' || gesto.tipo === 'refazerIlha') && escolhido?.tipo === 'ilha' ? { ...gesto, em: [escolhido.x, escolhido.y] } : gesto
+}
+
 function mandar(pedido: Pedido): void {
   const { map } = useMapStore.getState()
-  const gesto = gestoNoMapa(map, comOEstiloDoCartao(map, pedido.gesto))
+  const gesto = gestoNoMapa(map, comOEstiloDoCartao(map, naIlhaDeAgora(pedido.gesto)))
   if (gesto === null) {
     acabar(pedido)
     andar()
@@ -149,7 +156,7 @@ function receber(pedido: Pedido, resposta: RespostaDaCidade): void {
     const aplicou = porACidade(resposta, pedido.como)
     // Barrado pelo cadeado, nada mudou: a onda guardada sairia no próximo desenho, que pode ser um Ctrl+Z.
     if (!aplicou) marcarOnda(null)
-    if (aplicou || resposta.igual) contar(pedido, resposta, quantasAbertas(map) - quantasAbertas(useMapStore.getState().map))
+    if (aplicou || resposta.igual) contar(pedido, resposta, map)
   }
   acabar(pedido)
   andar()
@@ -207,6 +214,7 @@ function contarOsMoinhos({ sairam, nasceram, cidade }: RespostaDaCidade): string
 function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQueSairam: number): string {
   const { nasceram, sairam, patios, patiosDeAntes = 0, semCampo, igual } = resposta
   if (igual) return ''
+  if (resposta.ilha !== undefined) return resposta.ilha.nota
   switch (gesto.tipo) {
     case 'contornar': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.${semCampo === true ? ` ${SEM_CAMPO}` : ''}`
     case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
@@ -226,14 +234,32 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'escolhas': return semCampo === true ? SEM_CAMPO : gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
     case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
     case 'mudarMoinhos': return contarOsMoinhos(resposta)
+    case 'porFarol': return `Farol no lugar. A luz dele se vê de longe à tarde e à noite.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
+    // Quem fala é a nota da terra que mudou.
+    case 'puxarABeira':
+    case 'moverIlha':
+    case 'refazerIlha':
+    case 'apagarIlha':
     case 'paleta':
     case 'arredoresMudaram': return ''
   }
 }
 
-function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam: number): void {
-  const { escolher, dizer } = useFerramentaDoBairro.getState()
+/** A terra encolheu ou saiu debaixo de alguém: o mestre precisa saber para levá-lo dali. */
+function contarFichasNaAgua(antes: MapData, { ilha }: RespostaDaCidade): string {
+  const n = ilha === undefined || ilha.anda !== undefined ? 0 : fichasNaAgua(antes, useMapStore.getState().map)
+  return n === 0 ? '' : n === 1 ? ' 1 ficha ficou na água.' : ` ${n} fichas ficaram na água.`
+}
+
+function contar({ gesto }: Pedido, resposta: RespostaDaCidade, antes: MapData): void {
+  const { escolher, dizer, escolhido } = useFerramentaDoBairro.getState()
+  const { map } = useMapStore.getState()
   if (!resposta.igual) {
+    if (gesto.tipo === 'moverIlha' || gesto.tipo === 'refazerIlha' || gesto.tipo === 'apagarIlha') {
+      const em = resposta.ilha?.em === undefined ? null : pontoDaIlha(map, resposta.ilha.em)
+      const bairro = escolhido?.tipo === 'ilha' ? escolhido.bairro : undefined
+      escolher(em === null ? null : { tipo: 'ilha', x: em[0], y: em[1], ...(bairro === undefined ? {} : { bairro }) })
+    }
     if (gesto.tipo === 'contornar' && resposta.bairro !== undefined) escolher({ tipo: 'bairro', id: resposta.bairro })
     if (gesto.tipo === 'puxarRua') escolher({ tipo: 'rua', id: gesto.id })
     if ((gesto.tipo === 'puxarMuralha' || gesto.tipo === 'muralhaEmVolta') && resposta.muralha !== undefined) escolher({ tipo: 'muralha', id: resposta.muralha.id })
@@ -241,11 +267,12 @@ function contar({ gesto }: Pedido, resposta: RespostaDaCidade, abertasQueSairam:
   }
   // O cartão mostra quantos moinhos ficaram de pé, e não quantos foram pedidos. Com outro pedido na fila, é ele que vale.
   if (gesto.tipo === 'mudarMoinhos' && !fila.some((p) => p.gesto.tipo === 'mudarMoinhos' || p.gesto.tipo === 'mudarEstilo')) acertarACara()
-  const texto = textoDoGesto(gesto, resposta, abertasQueSairam)
+  const texto = `${textoDoGesto(gesto, resposta, quantasAbertas(antes) - quantasAbertas(map))}${gesto.tipo === 'moverIlha' && !resposta.igual ? pintadoQueFica(antes, gesto.em) : ''}${contarFichasNaAgua(antes, resposta)}`
   // O campo que abriu espaço para o lago novo não apaga o recado do gesto de antes.
   if (gesto.tipo !== 'arredoresMudaram') dizer(texto)
-  // Com a Selecionar o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
-  if (texto !== '' && gesto.tipo !== 'ruasMudaram' && useMapStore.getState().activeTool === 'select') {
+  // Com a Selecionar, ou com o pincel da Água, o cartão da cidade não tem a linha do recado: o que o gesto fez sai no aviso. A rua que andou se vê no mapa.
+  const semLinhaDoRecado = useMapStore.getState().activeTool === 'select' || (gesto.tipo === 'puxarABeira' && useMapStore.getState().activeTool === 'agua')
+  if (texto !== '' && gesto.tipo !== 'ruasMudaram' && semLinhaDoRecado) {
     useToastStore.getState().push('info', texto.includes('Ctrl+Z') ? texto : `${texto} Ctrl+Z desfaz.`, undefined, { chave: 'cidade-gesto' })
   }
   for (const aviso of resposta.avisos) useToastStore.getState().push('info', aviso, undefined, { chave: `cidade-${gesto.tipo}` })

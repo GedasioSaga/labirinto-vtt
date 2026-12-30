@@ -50,6 +50,7 @@ import { vistaDaCamera } from '../../drawTexturas'
 import { createEstrelasDosItens } from '../../estrelasDosItens'
 import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
 import { porNoMundo } from '../../luz/noMundo'
+import { criarLuzesDaCena } from '../../cidade/luzesDaCena'
 import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
@@ -291,6 +292,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   let aguasLidas: { aguas: MapData['aguas']; cena: string; piso: number; grid: number; entorno: EntornoDaAgua | undefined } = { aguas: undefined, cena: '', piso: -1, grid: 0, entorno: undefined }
   // OS SONS DOS OBJETOS (0.6.41): o mestre ouve os do meio da tela. O passo é do próprio módulo (uma vez a cada ~0,1 s).
   const sonsDosObjetos = criarSonsDosObjetosDoEditor(carregarBytesDoMestre)
+  const luzesDaCidade = criarLuzesDaCena()
   const tickMapaDeLuz = () => {
     const map = useMapStore.getState().map
     if (particulasLidas === null || particulasLidas.cena !== map.id || particulasLidas.particulas !== map.particulas || particulasLidas.props !== map.props || particulasLidas.grid !== map.grid) {
@@ -424,6 +426,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // ABISMO: o fundo que brilha empresta a luz da fenda em brasa ou dos cristais verdes (`carimbosComOsAbismos`),
       // nos contornados à mão e nos pintados por pincel (`abismosDoMapa`).
       carimbos: carimbosComOsAbismos(doPiso.carimbos, abismosDoMapa(map), map.grid, pisoAtivo),
+      // A cidade só existe no térreo.
+      daCidade: pisoAtivo === 0 ? luzesDaCidade(map, tinta?.fatorDaLuz ?? 0, { telhados: contextoDeCamadas(map).mestreVe('telhados'), chao: contextoDeCamadas(map).mestreVe('chao') }) : null,
       casa: map.grid,
       luzViva: map.luzViva,
     })

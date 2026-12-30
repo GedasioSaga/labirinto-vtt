@@ -186,7 +186,7 @@ export interface ResolveCursorInput {
    */
   spaceHeld: boolean
   /** O modo do cartão da ferramenta Bairro: Mover e Apagar não traçam nada. */
-  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar'
+  modoDoBairro?: 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | 'cais' | 'agua'
   /** O modo do cartão da ferramenta Caverna: o Mover não cava. */
   modoDaCaverna?: ModoDaCaverna
   /** O modo do cartão da ferramenta Relevo: o Mover não ergue nada, e o Apagar aponta. */
