@@ -622,6 +622,11 @@ export interface TokenAboard {
   /** O veículo que ela dirige só anda na água: na mão dela ele para na margem, como no mestre. Ausente = anda em terra. */
   soNaAgua?: true
   /**
+   * Como o veículo que ela dirige anda (30/12/2026): sem isto a água segurava na mão dela o bote que o mestre deixa passar, e
+   * ele ficava preso debaixo da ponte. Só na ficha de quem dirige, nunca na dele nem na de quem vai de carona. Ausente = no chão.
+   */
+  movimento?: Pick<MovimentoDaFicha, 'jeito' | 'altura'>
+  /**
    * Só na ficha de quem dirige um veículo de DISCO (27/12/2026): as fichas que andam junto com a dela, o veículo e quem vai
    * nele, para irem na mão. Só ids que já estão na tela dela. Ausente = nenhuma (a pé, veículo com corpo, mestre antigo).
    */

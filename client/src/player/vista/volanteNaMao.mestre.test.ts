@@ -11,8 +11,10 @@ import { objetoViraVeiculo } from '../../regras/veiculo/conversao'
 import { temCorpo } from '../../regras/veiculo/corpo'
 import { ondeBoia } from '../../regras/veiculo/naAgua'
 import { veiculoQueElaDirige } from '../../regras/veiculo/naTela'
+import { comNivel } from '../../regras/veiculo/noAr'
 import { ateOndeATrilhaVai } from '../../regras/veiculo/trilha'
-import type { Agua, MapData, RegionPoint, Token, Wall } from '../../types/map'
+import type { Agua, FloorPiece, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
+import type { TipoDaObra } from '../../types/mapa/cidadeDoMar'
 import { andarAtrasDaMao, levarAMao, soltarOVeiculo, type ArrastoDeQuemDirige, type TelaDeQuemDirige } from './volanteNaMao'
 
 const G = 64
@@ -31,9 +33,9 @@ const LAGO_TORTO: Agua = { id: 'lago', tipo: 'lago', cor: '#2f7f8f', pontos: cas
 const TANQUE: Agua = { id: 'tanque', tipo: 'lago', reto: true, cor: '#2f7f8f', pontos: casas([[3, 3], [16, 3], [16, 14], [3, 14]]) }
 
 /** A Ana dirigindo uma peça em `onde`, num mapa de 20 casas de lado. */
-function mesa(mobilia: 'bote' | 'carroModerno', [x, y]: readonly [number, number], extra: Partial<MapData>): MapData {
+function mesa(mobilia: 'bote' | 'carroModerno' | 'dirigivelPequeno', [x, y]: readonly [number, number], extra: Partial<MapData>): MapData {
   const ana: Token = { id: 'ana', characterId: null, name: 'Ana', x: x * G, y: y * G, size: 1, image: null, playerCharacter: true }
-  const props = [{ id: 'peca', src: '', x: x * G, y: y * G, width: 3 * G, height: 1.5 * G, linkedMapPath: null, mobilia }]
+  const props: Prop[] = [...(extra.props ?? []), { id: 'peca', src: '', x: x * G, y: y * G, width: 3 * G, height: 1.5 * G, linkedMapPath: null, mobilia }]
   const map = objetoViraVeiculo({ ...createEmptyMap('m', 'Beira', 20, 20, G), offFloor: 'free', ...extra, props, tokens: [ana] }, 'peca', 'v')
   return { ...map, tokens: map.tokens.map((t) => (t.veiculo === undefined ? t : { ...t, veiculo: { ...t.veiculo, passageiros: ['ana'] } })) }
 }
@@ -98,6 +100,19 @@ const emVoltaDe = (cx: number, cy: number, raio: number) => (sorte: () => number
   return casas([a, b].map((g) => [cx + Math.cos(g) * raio * (0.8 + 0.5 * sorte()), cy + Math.sin(g) * raio * (0.8 + 0.5 * sorte())] as const))
 }
 
+/** A água que barra quem anda a pé, com um caminho atravessado no meio dela, na altura das casas 9 a 11. */
+const BAIA: Agua = { id: 'baia', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: casas([[2, 2], [18, 2], [18, 18], [2, 18]]) }
+const comPonte = (mobilia: Prop['mobilia'], largura = 18): Partial<MapData> => ({ aguas: [BAIA], props: [{ id: 'ponte', src: '', x: 10 * G, y: 10 * G, width: largura * G, height: 2 * G, linkedMapPath: null, mobilia }] })
+const comObra = (tipo: TipoDaObra): Partial<MapData> => {
+  const obra: FloorPiece = { id: 'rua', op: 'add', modifiers: {}, material: 'pedra', soPintura: true, rua: true, shape: { kind: 'corridor', points: [{ x: G, y: 10 * G, width: 2 * G }, { x: 19 * G, y: 10 * G, width: 2 * G }] }, obra: { trechos: [[tipo, G, 17 * G]] } }
+  return { aguas: [BAIA], floor: [obra] }
+}
+/** A Bia sentada com ela, no banco de trás. */
+const comABia = (map: MapData): MapData => {
+  const bia: Token = { id: 'bia', characterId: null, name: 'Bia', x: oVeiculo(map).x - 0.7 * G, y: oVeiculo(map).y, size: 1, image: null, playerCharacter: true }
+  return { ...map, tokens: [...map.tokens.map((t) => (t.veiculo === undefined ? t : { ...t, veiculo: { ...t.veiculo, passageiros: ['ana', 'bia'] } })), bia] }
+}
+
 describe('o que ela vê ao arrastar é o que o mestre aceita ao soltar', () => {
   it('entre as casas 9,1 e 9,6 da margem, a beira é a mesma na tela dela e no mestre, a cada décimo de px', () => {
     const map = mesa('bote', [5, 3], { aguas: RIOS })
@@ -135,5 +150,37 @@ describe('o que ela vê ao arrastar é o que o mestre aceita ao soltar', () => {
     const { discordam, andou } = sorteio(mapa, gestos, 20261227, alvo, visao)
     expect(discordam).toEqual([])
     expect(andou, 'andou de verdade').toBeGreaterThan(gestos)
+  })
+
+  it('por baixo da ponte o bote passa, para, vira e sai dos dois lados; o cais de pedra o para, e o carro não ganha a água', () => {
+    /** Cada parada da mão. `fica`: onde ele tem de acabar; ausente = na mão. */
+    type Parada = readonly [mao: readonly [number, number], fica?: (y: number) => boolean]
+    const porBaixo: readonly Parada[] = [[[10, 5]], [[10, 10]], [[10, 15]], [[10, 10]], [[6, 10]], [[6, 5]], [[14, 10]], [[14, 15]]]
+    const naBeiraDeBaixo: readonly Parada[] = [[[10, 5], (y) => y > 10.5]]
+    const casos: Readonly<Record<string, readonly [map: MapData, paradas: readonly Parada[]]>> = {
+      'bote, ponte de objeto': [mesa('bote', [10, 15], comPonte('ponte')), porBaixo],
+      'bote, píer de objeto': [mesa('bote', [10, 15], comPonte('pier')), porBaixo],
+      'bote, ponte da cidade': [mesa('bote', [10, 15], comObra('pedra')), porBaixo],
+      'bote, píer da cidade': [mesa('bote', [10, 15], comObra('pier')), porBaixo],
+      'bote que já está debaixo dela': [mesa('bote', [10, 10], comPonte('ponte')), [[[10, 15]], [[10, 10]], [[10, 5]]]],
+      'duas no bote': [comABia(mesa('bote', [10, 15], comPonte('ponte'))), porBaixo],
+      'bote, cais de pedra': [mesa('bote', [10, 15], comObra('cais')), naBeiraDeBaixo],
+      // O carro na ponte anda nela e não cai na água; o dirigível no ar passa por cima de tudo.
+      'carro em cima da ponte': [mesa('carroModerno', [6, 10], comPonte('ponte')), [[[14, 10]], [[14, 16], (y) => y < 11.2]]],
+      dirigivel: [comNivel(mesa('dirigivelPequeno', [10, 15], comPonte('ponte')), 'v', 'baixo'), porBaixo],
+    }
+    const faltas: string[] = []
+    for (const [nome, [inicio, paradas]] of Object.entries(casos)) {
+      const sorte = mulberry32(7)
+      let map = inicio
+      paradas.forEach(([mao, fica = (y: number) => Math.abs(y - mao[1]) < 1], n) => {
+        const foi = arrasta(map, casas([mao]), 5, sorte)
+        const fim = foi ?? { dela: oVeiculo(map), doMestre: oVeiculo(map) }
+        const [dela, mestre] = [fim.dela, fim.doMestre].map((p) => ({ x: p.x / G, y: p.y / G }))
+        if (Math.hypot(dela.x - mestre.x, dela.y - mestre.y) > DIFERENCA_MAXIMA || !fica(dela.y)) faltas.push(`${nome}, parada ${n + 1}: ela viu ${dela.x.toFixed(1)}, ${dela.y.toFixed(1)}; o mestre pôs ${mestre.x.toFixed(1)}, ${mestre.y.toFixed(1)}`)
+        map = comOVeiculoEm(map, fim.doMestre)
+      })
+    }
+    expect(faltas).toEqual([])
   })
 })
