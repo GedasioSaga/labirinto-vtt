@@ -44,10 +44,12 @@ import { montarTroncos } from '../meioTermo/moveis/troncos'
 import { montarVaralDeRoupa } from '../meioTermo/moveis/varalDeRoupa'
 import { versoesDoBarcoComVela } from '../meioTermo/moveis/versoes/barcoComVelaVersoes'
 import { versoesDoNavioAtracado } from '../meioTermo/moveis/versoes/navioAtracadoVersoes'
+import { mistura } from '../../regras/cidade/contas'
+import { ehPlantaDoSul, pintarPlantaDoSul, type NomeDaPlantaDoSul } from './branca/pecasBrancas'
 import { metadeDaImagem, type ImagemDoNivel } from './imagemDoNivel'
+import { PX } from './medida'
 
-/** Pixels por casa da grade no nível 0 do azulejo. */
-export const PX = 40
+export { PX }
 /** Quantas vezes a peça se divide ao meio: de longe ela cintilaria. */
 const METADES = 6
 
@@ -93,11 +95,15 @@ function nosQuatroRumos<N extends string>(nome: N, montar: MontarMovel, casasW: 
   return { [`${nome}0`]: rumo(0), [`${nome}90`]: rumo(90), [`${nome}180`]: rumo(180), [`${nome}270`]: rumo(270) } as Rumos<N> // as: o TypeScript não junta o nome genérico às quatro chaves escritas aqui
 }
 
+/** As que o pintor desenha direto no azulejo (`branca/enfeitesBrancos.ts`): não têm imagem guardada. */
+type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho'
+const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true }
 /** As do quintal, que vão no arquivo pelo número, e as torres da muralha, que não são quintal. */
-export type NomeDaPecaPintada = NomeDaPecaDoQuintal | 'torre' | 'torreao'
+export type NomeDaPecaPintada = Exclude<NomeDaPecaDoQuintal, NoAzulejo> | 'torre' | 'torreao'
+export const temImagem = (nome: NomeDaPecaDoQuintal): nome is Exclude<NomeDaPecaDoQuintal, NoAzulejo> => !Object.hasOwn(NO_AZULEJO, nome)
 
 /** Os dois jeitos da peça comprida (0 e 90) têm a mesma pegada: no de 90 a luz já conta com o quarto de volta. */
-const CENAS: Readonly<Record<NomeDaPecaPintada, () => Cena>> = {
+const CENAS: Readonly<Record<Exclude<NomeDaPecaPintada, NomeDaPlantaDoSul>, () => Cena>> = {
   torre: movel('torreDePedra', montarTorreDePedra, 4, 4, 0, 3),
   torreao: movel('torreDePedra', montarTorreDePedra, 3, 3, 0, 5),
   barraca0: movel('barraca', montarBarraca, 2, 2, 0, 3),
@@ -164,17 +170,52 @@ const prontas = new Map<NomeDaPecaPintada, PecaPintada>()
 export function pecaDoQuintal(nome: NomeDaPecaPintada): PecaPintada {
   const pronta = prontas.get(nome)
   if (pronta !== undefined) return pronta
+  const peca = ehPlantaDoSul(nome) ? plantaDoSul(nome) : daCena(CENAS[nome]())
+  prontas.set(nome, peca)
+  return peca
+}
+
+function comMetades(L: number, A: number, px: Float32Array): readonly ImagemDoNivel[] {
+  const mips: ImagemDoNivel[] = [{ L, A, x: 0, y: 0, px }]
+  for (let m = 1; m <= METADES && mips[m - 1].L > 3 && mips[m - 1].A > 3; m += 1) mips.push(metadeDaImagem(mips[m - 1]))
+  return mips
+}
+
+function plantaDoSul(nome: NomeDaPlantaDoSul): PecaPintada {
+  const { lado, px } = pintarPlantaDoSul(nome)
+  return { x: -lado / 2, y: -lado / 2, L: lado, A: lado, mips: comMetades(lado, lado, px) }
+}
+
+function daCena(cena: Cena): PecaPintada {
   const escala = PX / G
-  const { limites, pixels } = pintarCena(CENAS[nome](), escala)
+  const { limites, pixels } = pintarCena(cena, escala)
   const px = new Float32Array(limites.W * limites.H * 4)
   for (let o = 0; o < px.length; o += 4) {
     const a = pixels[o + 3] / 255
     for (let k = 0; k < 3; k += 1) px[o + k] = pixels[o + k] * a
     px[o + 3] = a
   }
-  const mips: ImagemDoNivel[] = [{ L: limites.W, A: limites.H, x: 0, y: 0, px }]
-  for (let m = 1; m <= METADES && mips[m - 1].L > 3 && mips[m - 1].A > 3; m += 1) mips.push(metadeDaImagem(mips[m - 1]))
-  const peca: PecaPintada = { x: limites.x0 * escala, y: limites.y0 * escala, L: limites.W, A: limites.H, mips }
-  prontas.set(nome, peca)
+  return { x: limites.x0 * escala, y: limites.y0 * escala, L: limites.W, A: limites.H, mips: comMetades(limites.W, limites.H, px) }
+}
+
+const caiadas = new Map<NomeDaPecaPintada, PecaPintada>()
+/** Quanto o casco clareia em cada cor, e quanto ele fica da madeira de sempre. */
+const [CAL_NO_CASCO, DE_CAL] = [[1.9, 1.86, 1.74], 0.72]
+
+/** O navio de casco caiado do porto branco: o de sempre, com a madeira puxada para o claro. */
+export function navioCaiado(nome: NomeDaPecaPintada): PecaPintada {
+  const pronta = caiadas.get(nome)
+  if (pronta !== undefined) return pronta
+  const deMadeira = pecaDoQuintal(nome)
+  const mips = deMadeira.mips.map((m) => {
+    const px = new Float32Array(m.px)
+    for (let o = 0; o < px.length; o += 4) {
+      const luz = px[o] * 0.36 + px[o + 1] * 0.5 + px[o + 2] * 0.14
+      for (let k = 0; k < 3; k += 1) px[o + k] = mistura(px[o + k], Math.min(250 * px[o + 3], luz * CAL_NO_CASCO[k]), DE_CAL)
+    }
+    return { ...m, px }
+  })
+  const peca = { ...deMadeira, mips }
+  caiadas.set(nome, peca)
   return peca
 }
