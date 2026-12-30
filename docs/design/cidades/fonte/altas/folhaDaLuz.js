@@ -16,6 +16,11 @@ function alcanceDe(luz, campo) {
   let feito = alcances.get(luz)
   if (feito && feito.campo === campo) return feito.lista
   const lista = new Float32Array(RAIOS + 1)
+  // Ao ar livre não há rocha que segure a luz.
+  if (!campo) {
+    alcances.set(luz, { campo, lista: lista.fill(luz.r + 1.2) })
+    return lista
+  }
   for (let k = 0; k < RAIOS; k += 1) {
     const [co, si] = [Math.cos((k / RAIOS) * Math.PI * 2), Math.sin((k / RAIOS) * Math.PI * 2)]
     let t = 0.6

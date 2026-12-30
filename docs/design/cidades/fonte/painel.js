@@ -3,9 +3,12 @@
  * Cada controle chama a mesa e se acerta sozinho quando a cidade muda; o cartão só se refaz quando muda de assunto,
  * para o controle deslizante não perder a alça no meio do gesto.
  */
-import { CORES_DA_AGUA, campoPronto } from './agua.js'
+import { AREIAS, CORES_DA_AGUA, ROCHAS, campoPronto } from './agua.js'
 import { NOME_DO_TERRENO, criarCartoesDoAlto, dicaDoAlto } from './altas/painelDoAlto.js'
 import { ehEscavada, estaAberta, lugarDaCasa, paletasDoEstado, tamanhoDaCasa } from './cidade.js'
+import { criarPainelDoEstilo } from './branca/painelDoEstilo.js'
+import { criarBlocos } from './escolhas/painelDasEscolhas.js'
+import { criarCartaoDaIlha } from './ilhas/painelDasIlhas.js'
 import { DICAS_DE_HOJE, criarCartoesDeHoje } from './hoje/painelDeHoje.js'
 import { DA_AGUA, DO_ALTO } from './mesa.js'
 import { FEITIOS, TRAVESSIAS, partesDaRua } from './ruas.js'
@@ -42,7 +45,7 @@ const O_QUE_FAZ_O_CAIS = {
   quebramar: 'Puxe pela água. As ondas batem nele, e a ponta de fora ganha um farol.',
   farol: 'Clique no lugar dele: na ponta de uma pedra, numa ilha pequena.',
 }
-const NOMES_DOS_MARCOS = { farol: 'Farol', ruina: 'Ruína', naufragio: 'Naufrágio', vigia: 'Torre de vigia', menagem: 'Torre do castelo', sineira: 'Torre do sino', mina: 'Mina', fornalha: 'Fornalha', claraboia: 'Abertura do teto' }
+const NOMES_DOS_MARCOS = { farol: 'Farol', ruina: 'Ruína', naufragio: 'Naufrágio', vigia: 'Torre de vigia', menagem: 'Torre do castelo', sineira: 'Torre do sino', mina: 'Mina', fornalha: 'Fornalha', claraboia: 'Abertura do teto', moinho: 'Moinho' }
 const LETRAS_DE_UMA_LINHA = 30
 const LARGURAS_DA_RUA = [[2, 'Estreita'], [3, 'Média'], [4, 'Larga']]
 const CHAOS_DA_RUA = [['paralelepipedo', 'Pedra'], ['cascalho', 'Cascalho'], ['terra-batida', 'Terra'], ['lajotas', 'Laje']]
@@ -77,6 +80,10 @@ export function criarPainel({ mesa, verComo }) {
   let assunto = null
   const hoje = criarCartoesDeHoje({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga, fim, quantas })
   const alto = criarCartoesDoAlto({ mesa, acertar, aoAcertar: (f) => acertos.push(f), el, cabeca, corpo, opcoes, faixa, medida, liga })
+
+  const blocos = criarBlocos({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, grupo, opcoes, faixa, medida, liga })
+  const estilo = criarPainelDoEstilo({ mesa, aoAcertar: (f) => acertos.push(f), el, opcoes, faixa, ...blocos })
+  const aIlha = criarCartaoDaIlha({ mesa, aoAcertar: (f) => acertos.push(f), el, icone, cabeca, corpo, opcoes, medida, fim, quantas })
 
   const botoes = FERRAMENTAS.map(([id, nome, d], i) => el('button', { type: 'button', className: 'ferr', title: `${nome} (tecla ${i + 1})`, onclick: () => mesa.pegar(id) }, icone(d), nome))
   $('ferramentas').append(...botoes)
@@ -136,7 +143,7 @@ export function criarPainel({ mesa, verComo }) {
       return { bairro: hoje.oBairro, casa: hoje.aConstrucao, muralha: hoje.oEscudo }[e.tipo]?.(e.id) || hoje.aVia(e.tipo, e.id)
     }
     if (!e) return ({ bairro: bairroNovo, rua: ruaNova, muralha: muralhaNova, agua: aguaNova, cais: caisNovo, terreno: alto.terrenoNovo }[mesa.ferramenta] || aCidade)()
-    return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco }[e.tipo](e.id)
+    return { bairro: oBairro, rua: aRua, muralha: aMuralha, casa: aCasa, agua: aAgua, marco: oMarco, ilha: aIlha }[e.tipo](e.id)
   }
 
   function cabeca(titulo, frase) {
@@ -158,9 +165,14 @@ export function criarPainel({ mesa, verComo }) {
       corpo(
         opcoes('Tipo de cidade', TIPOS.map((t) => [t.id, t.nome]), () => mesa.tipo().id, mesa.trocarTipo),
         ...(mesa.estado.tema ? hoje.noite() : mesa.estado.relevo ? alto.daCidade() : []),
+        ...blocos.daCidade(),
+        ...estilo.asCasas(),
+        ...estilo.aHora(),
         el('p', { className: 'gr-nota' }, `Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa ${uma} abrem e fecham ${mesa.estado.tema ? 'um andar dela' : 'o telhado'}.`),
+        ...estilo.aPronta(),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.cidadePronta }, 'Outra cidade pronta'),
         el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: mesa.comecarVazio }, 'Começar vazio'),
+        blocos.semente(),
         ...encherACidade(muitas),
       ),
     ]
@@ -301,6 +313,8 @@ export function criarPainel({ mesa, verComo }) {
     const clica = (m) => mesa.mudar('agua', 0, m)
     return [cabeca('A água', () => (ler().ondas ? 'Com ondas' : 'Parada')), corpo(
       opcoes('Cor', CORES_DA_AGUA.map((v) => [v.id, v.nome]), () => ler().cor, (cor) => clica({ cor })),
+      opcoes('Areia', AREIAS, () => ler().areia || AREIAS[0][0], (areia) => clica({ areia })),
+      opcoes('Rocha da beira', ROCHAS, () => ler().rocha || ROCHAS[0][0], (rocha) => clica({ rocha })),
       faixa('Ondas', 'Parada', 'Agitada', () => ler().ondas, (v) => ({ ondas: v }), (m) => mesa.experimentar('agua', 0, m), (m) => mesa.firmar('agua', 0, m)),
       el('button', { type: 'button', className: 'gr-bt gr-bt--largo', onclick: () => mesa.pegar('agua') }, 'Pintar mar ou terra'),
     )]
@@ -417,6 +431,10 @@ export function criarPainel({ mesa, verComo }) {
   /** Controle deslizante: `anda` durante o gesto, `para` ao soltar. Quem volta ao valor de antes solta sem `change`. */
   function deslizante(rotulo, props, ler, montar, anda, para, dizer) {
     const campo = el('input', { type: 'range', className: 'gr-faixa', 'aria-label': rotulo, ...props })
+    // A cidade que chega no meio do gesto é a de um valor que já passou: ela não puxa a alça de volta.
+    let naMao = false
+    campo.addEventListener('pointerdown', () => { naMao = true })
+    for (const soltou of ['pointerup', 'pointercancel', 'blur']) campo.addEventListener(soltou, () => { naMao = false })
     campo.addEventListener('input', () => {
       campo.setAttribute('aria-valuetext', dizer(Number(campo.value)))
       anda(montar(Number(campo.value)))
@@ -424,6 +442,7 @@ export function criarPainel({ mesa, verComo }) {
     campo.addEventListener('change', () => para(montar(Number(campo.value))))
     for (const soltou of ['pointerup', 'pointercancel', 'blur']) campo.addEventListener(soltou, mesa.fecharEnsaio)
     acertos.push(() => {
+      if (naMao) return
       if (Number(campo.value) !== ler()) campo.value = String(ler())
       campo.setAttribute('aria-valuetext', dizer(ler()))
     })
@@ -437,8 +456,10 @@ export function criarPainel({ mesa, verComo }) {
 
   function medida(rotulo, min, max, step, dizer, ler, montar, anda, para) {
     const valor = el('output')
-    acertos.push(() => { valor.textContent = dizer(ler()) })
-    return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, rotulo, valor), deslizante(rotulo, { min: String(min), max: String(max), step: String(step) }, ler, montar, anda, para, dizer))
+    const alca = deslizante(rotulo, { min: String(min), max: String(max), step: String(step) }, ler, montar, anda, para, dizer)
+    alca.addEventListener('input', () => { valor.textContent = dizer(Number(alca.value)) })
+    acertos.push(() => { valor.textContent = dizer(Number(alca.value)) })
+    return el('div', { className: 'gr-campo' }, el('p', { className: 'gr-campo__rot' }, rotulo, valor), alca)
   }
 
   function liga(rotulo, ajuda, ler, muda) {

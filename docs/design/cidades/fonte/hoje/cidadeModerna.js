@@ -4,7 +4,7 @@
  * com mais quarteirões, enche a cidade grande.
  */
 import { caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, sorte } from '../contas.js'
-import { ESCOLHAS_DE_HOJE, areaDoContorno, lotear, montarTerreno } from './bairroDeHoje.js'
+import { ESCOLHAS_DE_HOJE, areaDoContorno, comOJeito, ladosDoTamanho, lotear, montarTerreno } from './bairroDeHoje.js'
 import { estadoDeHoje, parteCoberta } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
 import { CLASSES, RAMPA } from './vias.js'
@@ -25,17 +25,17 @@ const QUARTEIROES_POR_ZONA = 32
 
 export const modernaVazia = (largura, altura, semente) => estadoDeHoje('moderna', largura, altura, semente)
 
-export function cidadeModerna(semente) {
+export function cidadeModerna(semente, jeito = null) {
   let estado = null
-  for (const passo of encherOPlano(planoModerno(semente, ...LADOS))) ({ estado } = passo)
+  for (const passo of encherOPlano(planoModerno(semente, ...ladosDoTamanho(LADOS, jeito?.tamanho), jeito))) ({ estado } = passo)
   return estado
 }
 
 /** A cidade cheia: o mesmo plano num mapa do tamanho pedido, um bairro por passo. */
-export function* modernaGrande(semente, casas) {
+export function* modernaGrande(semente, casas, jeito = null) {
   const area = casas * MAPA_POR_CASA[0] + Math.sqrt(casas) * MAPA_POR_CASA[1]
   const largura = Math.round(Math.sqrt(area * 1.12))
-  yield* encherOPlano(planoModerno(semente, largura, Math.round(area / largura)), casas)
+  yield* encherOPlano(planoModerno(semente, largura, Math.round(area / largura), jeito), casas)
 }
 
 /** A parte de um quarteirão que, coberta por uma plataforma, faz dele chão de sombra. */
@@ -49,6 +49,7 @@ const CASAS_POR_PARQUE = 16
  */
 export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
   let estado = plano
+  const jeitoDaAltura = plano.jeito && { altura: plano.jeito.altura }
   const antes = montarTerreno(estado)
   for (const [id, ...usos] of unicos) {
     const ordem = [...usos.flatMap((u) => estado.bairros.filter((b) => b.uso === u)), ...estado.bairros.filter((b) => !USOS[estado.tema][b.uso].semCasa && !b.nivel)]
@@ -90,7 +91,7 @@ export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
     const parques = estado.bairros.filter((b) => b.uso === 'parque' && !semLugar.has(b.id)).sort((a, b) => longe(b) - longe(a)).slice(0, Math.ceil((casas - estado.casas.length) / CASAS_POR_PARQUE))
     if (!parques.length) return
     const uso = USO_DE_CASA[estado.tema]
-    const novos = new Map(parques.map((b) => [b, { ...b, uso, escolhas: { ...b.escolhas, altura: USOS[estado.tema][uso].altura } }]))
+    const novos = new Map(parques.map((b) => [b, { ...b, uso, escolhas: { ...b.escolhas, altura: comOJeito({ altura: USOS[estado.tema][uso].altura }, jeitoDaAltura).altura } }]))
     const comNovos = { ...estado, bairros: estado.bairros.map((b) => novos.get(b) || b) }
     const terreno = montarTerreno(comNovos)
     const casasNovas = []
@@ -109,7 +110,8 @@ export function* encherOPlano({ estado: plano, unicos }, casas = Infinity) {
   }
 }
 
-function planoModerno(semente, largura, altura) {
+function planoModerno(semente, largura, altura, jeito) {
+  const { diagonais = 'sorteado', viaduto = true, trilho = true, rio: temRio = true } = jeito || {}
   const q = (...k) => sorte(semente, 51, ...k)
   const giro = (q(1) - 0.5) * 0.2
   const [co, si] = [Math.cos(giro), Math.sin(giro)]
@@ -133,7 +135,8 @@ function planoModerno(semente, largura, altura) {
   const lado = q(2) < 0.5 ? 1 : -1
   const colunas = Math.max(2, Math.round(alcance[0] / 62))
   // O rio corre num vão só dele, entre a coluna `rio` e a seguinte.
-  const rio = lado > 0 ? Math.max(1, colunas - 2 + Math.floor(q(3) * 1.4)) : -Math.max(1, colunas - 2 + Math.floor(q(3) * 1.4)) - 1
+  // Sem rio não há vão: `NaN` não é o número de coluna nenhuma.
+  const rio = !temRio ? NaN : lado > 0 ? Math.max(1, colunas - 2 + Math.floor(q(3) * 1.4)) : -Math.max(1, colunas - 2 + Math.floor(q(3) * 1.4)) - 1
   const aDoTrilho = -lado * (colunas > 3 ? 2 : 1)
   const aDoViaduto = (q(4) < 0.5 ? 1 : -1) * 2
   const U = riscar(alcance[0], (i) => (i === (lado > 0 ? rio + 1 : rio) ? RIO + 8 : 55 + q(5, i) * 10), [0, aDoTrilho])
@@ -156,7 +159,9 @@ function planoModerno(semente, largura, altura) {
   // As diagonais saem da rotatória; a primeira atravessa a cidade, a segunda às vezes existe, e só para um lado.
   const angulo = giro + (q(7) < 0.5 ? 1 : -1) * (0.5 + q(8) * 0.22)
   const naAgua = (a) => (Math.cos(a - giro) > 0 ? 1 : -1) === lado
-  const raios = [...[angulo, angulo + Math.PI].filter((a) => !naAgua(a) || q(9) < 0.5), ...(q(10) < 0.5 ? [giro * 2 - angulo + (lado > 0 ? Math.PI : 0)] : [])]
+  const primeira = [angulo, angulo + Math.PI].filter((a) => !temRio || !naAgua(a) || q(9) < 0.5)
+  const segunda = [giro * 2 - angulo + (lado > 0 ? Math.PI : 0)]
+  const raios = [...(diagonais === 0 ? [] : primeira), ...(diagonais === 2 || (diagonais === 'sorteado' && q(10) < 0.5) ? segunda : [])]
   // Quem leva cada quarteirão. Uma zona vertical (o parque) fecha a rua que a cortaria.
   const roda = no(0, 0)
   const quadras = zonear()
@@ -190,34 +195,42 @@ function planoModerno(semente, largura, altura) {
   proximo += 1
 
   const elevadas = []
+  if (viaduto) porViaduto()
+  if (trilho) porTrilho()
   // O viaduto pula as ruas que cruzam a avenida dele e desce no meio dela, nas duas pontas.
-  const vi = -lado * (q(11) < 0.5 ? 0 : 1)
-  const [i0, i1] = [Math.min(vi, vi - lado), Math.max(vi, vi - lado)]
-  const pontas = [U.get(i0) - RAMPA - 7, U.get(i1) + RAMPA + 7]
-  const doViaduto = cortarNoMapa([no(pontas[0], V.get(aDoViaduto)), no(pontas[1], V.get(aDoViaduto))], largura, altura, 2)
-  elevadas.push({ id: proximo, p: doViaduto.map((p) => p.map(curto)), largura: CLASSES.viaduto.largura, classe: 'viaduto', reta: true, z: CLASSES.viaduto.z })
-  proximo += 1
-  const doTrilho = cortarNoMapa([no(U.get(aDoTrilho), V.get(vs[0])), no(U.get(aDoTrilho), V.get(vs[vs.length - 1]))], largura, altura)
-  const total = comprimento(doTrilho[1][0] - doTrilho[0][0], doTrilho[1][1] - doTrilho[0][1])
-  const parada = comprimento(...no(U.get(aDoTrilho), (V.get(0) + V.get(1)) / 2).map((v, k) => v - doTrilho[0][k]))
-  elevadas.push({ id: proximo, p: doTrilho.map((p) => p.map(curto)), largura: CLASSES.trilho.largura, classe: 'trilho', reta: true, z: CLASSES.trilho.z, estacoes: [curto(Math.min(total - 14, parada))] })
-  proximo += 1
+  function porViaduto() {
+    const vi = -lado * (q(11) < 0.5 ? 0 : 1)
+    const [i0, i1] = [Math.min(vi, vi - lado), Math.max(vi, vi - lado)]
+    const pontas = [U.get(i0) - RAMPA - 7, U.get(i1) + RAMPA + 7]
+    const doViaduto = cortarNoMapa([no(pontas[0], V.get(aDoViaduto)), no(pontas[1], V.get(aDoViaduto))], largura, altura, 2)
+    // Na cidade menor a avenida dele pode ficar fora do mapa.
+    if (!doViaduto) return
+    elevadas.push({ id: proximo, p: doViaduto.map((p) => p.map(curto)), largura: CLASSES.viaduto.largura, classe: 'viaduto', reta: true, z: CLASSES.viaduto.z })
+    proximo += 1
+  }
+  function porTrilho() {
+    const doTrilho = cortarNoMapa([no(U.get(aDoTrilho), V.get(vs[0])), no(U.get(aDoTrilho), V.get(vs[vs.length - 1]))], largura, altura)
+    const total = comprimento(doTrilho[1][0] - doTrilho[0][0], doTrilho[1][1] - doTrilho[0][1])
+    const parada = comprimento(...no(U.get(aDoTrilho), (V.get(0) + V.get(1)) / 2).map((v, k) => v - doTrilho[0][k]))
+    elevadas.push({ id: proximo, p: doTrilho.map((p) => p.map(curto)), largura: CLASSES.trilho.largura, classe: 'trilho', reta: true, z: CLASSES.trilho.z, estacoes: [curto(Math.min(total - 14, parada))] })
+    proximo += 1
+  }
 
   // O rio serpenteia um pouco dentro do vão dele.
   const uDoRio = (U.get(rio) + U.get(rio + 1)) / 2
   const margens = []
   for (let v = -alcance[1] - 20; v <= alcance[1] + 20; v += 18) margens.push(no(uDoRio + Math.sin(v * 0.031 + q(12) * 6) * 1.7, v).map(curto))
-  const aguas = [{ id: proximo, p: margens, largura: CLASSES.rio.largura, classe: 'rio' }]
+  const aguas = temRio ? [{ id: proximo, p: margens, largura: CLASSES.rio.largura, classe: 'rio' }] : []
   proximo += 1
 
   const bairros = quadras.map(({ uso, i, j, w, h }, k) => {
     const [a, b, c, d] = [U.get(i), V.get(j), U.get(i + w), V.get(j + h)]
     const contorno = cortarContorno([no(a, b), no(c, b), no(c, d), no(a, d)], largura, altura).map((p) => p.map(curto))
-    return { id: proximo + k, semente: Math.floor(q(13, k) * 1e6), uso, contorno, vazios: [], escolhas: { ...ESCOLHAS_DE_HOJE, altura: curto(USOS.moderna[uso].altura + (q(14, k) - 0.5) * 0.24), verde: curto(0.35 + q(15, k) * 0.45), idade: curto(0.1 + q(16, k) * 0.6), espaco: uso === 'casas' ? 0.05 : 0 } }
+    return { id: proximo + k, semente: Math.floor(q(13, k) * 1e6), uso, contorno, vazios: [], escolhas: comOJeito({ ...ESCOLHAS_DE_HOJE, altura: curto(USOS.moderna[uso].altura + (q(14, k) - 0.5) * 0.24), verde: curto(0.35 + q(15, k) * 0.45), idade: curto(0.1 + q(16, k) * 0.6), espaco: uso === 'casas' ? 0.05 : 0 }, jeito) }
   })
   proximo += bairros.length
   return {
-    estado: { ...modernaVazia(largura, altura, semente), proximo, ruas, elevadas, aguas, bairros },
+    estado: { ...modernaVazia(largura, altura, semente), ...(jeito ? { jeito } : null), proximo, ruas, elevadas, aguas, bairros },
     unicos: [['praca', 'centro'], ['hospital', 'centro', 'moradia'], ['delegacia', 'centro', 'comercio'], ['mercado', 'comercio'], ['posto', 'comercio'], ['escola', 'casas'], ['fabrica', 'fabrica'], ['tanques', 'fabrica'], ['residencial', 'moradia'], ['obra', 'centro', 'moradia']],
   }
 
