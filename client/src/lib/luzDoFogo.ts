@@ -285,6 +285,8 @@ export const LUZ_DOS_CARIMBOS: Readonly<Record<string, LuzDoCarimbo>> = {
   'fungo-aceso-tapete': { ...LUZ_DO_FUNGO, alcanceEmCasas: 2 },
   'fungo-aceso-ciano': { ...LUZ_DO_FUNGO, cor: 0xd2ecf6 },
   'fungo-aceso-rosa': { ...LUZ_DO_FUNGO, cor: 0xf6dcea },
+  // A árvore que o vulcão deixou queimando (30/12/2026): o tom da rocha vulcânica, um pouco mais longe porque ela é maior.
+  'arvore-em-brasa': { alcanceEmCasas: 2.5, cor: 0xffd29c, forca: 0.5, treme: true },
   'vaga-lumes': LUZ_DO_VAGA_LUME,
   'vaga-lumes-poucos': LUZ_DO_VAGA_LUME,
   'vaga-lumes-nuvem': LUZ_DO_VAGA_LUME,

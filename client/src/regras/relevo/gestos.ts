@@ -13,6 +13,7 @@ import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from './celulas'
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
 import { alturasDosAndares, degrausDaMontanha, degrausDoPenhasco } from './montanha'
+import { aguasDoVulcao, levarVulcao, partesNoAndar } from './partesDoVulcao'
 import { encaixarPonte, lancesNaLinha, pisoDaPonte, type AndarSemEscada, type Lance, type LancesDaLinha, type RecusaDaPassagem, type RecusaDaPonte } from './passagens'
 
 export interface CenaDoRelevo {
@@ -224,14 +225,19 @@ export function mudarForma({ piso, medida }: CenaDoRelevo, id: string, muda: Mud
 export function moverForma(cena: CenaDoRelevo, id: string, dx: number, dy: number): FeitoNoRelevo {
   const f = cena.piso.formas.find((v) => v.id === id)
   const anda = ([x, y]: Ponto): Ponto => [curto(x + dx), curto(y + dy)]
+  if (f?.tipo === 'montanha' && f.vulcao !== undefined) return { piso: levarVulcao(cena.piso, cena.medida, f, dx, dy), id, avisos: [] }
   if (f?.tipo === 'montanha') return mudarForma(cena, id, { x: curto(f.x + dx), y: curto(f.y + dy) })
   if (f?.tipo === 'penhasco') return mudarForma(cena, id, { linha: f.linha.map(anda) })
   return nada(cena)
 }
 
-/** O rio e o lago levam a água deles. */
+/** O rio e o lago levam a água deles; o vulcão, tudo o que nasceu com ele. */
 export function apagarForma({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo {
   const f = piso.formas.find((v) => v.id === id)
+  if (f?.tipo === 'montanha' && f.vulcao !== undefined) {
+    const saem = new Set<FormaDoRelevo>([f, ...partesNoAndar(piso, f)])
+    return { piso: { ...piso, formas: piso.formas.filter((v) => !saem.has(v)) }, id: null, avisos: [], tiraAguas: aguasDoVulcao(piso, f) }
+  }
   const tiraAguas = f?.tipo === 'rio' || f?.tipo === 'lago' ? [f.agua] : []
   return { piso: { ...piso, formas: piso.formas.filter((v) => v !== f) }, id: null, avisos: [], tiraAguas }
 }

@@ -100,7 +100,7 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
     nome: 'Árvore nua',
     grupo: 'copas',
     andar: 'copa',
-    busca: 'arvore seca morta galho inverno sem folha pantano cemiterio',
+    busca: 'arvore seca morta galho inverno sem folha pantano cemiterio queimada carbonizada brasa fogo cinza vulcao',
     pecas: {
       'arvore-nua-de-cima': { nome: 'Árvore nua de cima', casas: 5, altura: 2.5, sombra: 'deitada' },
       'arvore-nua-de-cima-densa': { nome: 'Árvore nua de galhos finos', casas: 5, altura: 2.5, sombra: 'deitada' },
@@ -108,6 +108,8 @@ export const PLANTAS: readonly FamiliaVistaDeCima[] = [
       'arvore-nua-de-cima-canto': { nome: 'Árvore nua de canto', casas: 5, altura: 2.5, sombra: 'deitada' },
       'arvore-nua-de-cima-marrom': { nome: 'Árvore nua marrom', casas: 5, altura: 2.5, sombra: 'deitada' },
       'arvore-nua-de-cima-nevada': { nome: 'Árvore nua com neve', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-carbonizada': { nome: 'Árvore carbonizada', casas: 5, altura: 2.5, sombra: 'deitada' },
+      'arvore-em-brasa': { nome: 'Árvore em brasa', casas: 5, altura: 2.5, sombra: 'deitada' },
     },
   },
   {
