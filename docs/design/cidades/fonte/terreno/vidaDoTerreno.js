@@ -56,7 +56,8 @@ export function vidaDoTerreno(estado, { por, enfeites, livre: livreNoMapa, reser
 
   const cabe = (x, y, r) => {
     if (!livre(x, y)) return false
-    for (let v = r; v > 0.45; v -= Math.max(0.9, r * 0.3)) {
+    // Nem a estaca fica rente à rua: a malha tem meio quadrado de passo.
+    for (let v = Math.max(r, 0.8); v > 0.45; v -= Math.max(0.9, r * 0.3)) {
       const n = Math.max(6, Math.ceil((v * VOLTA) / 1.3))
       for (let k = 0; k < n; k += 1) if (!livre(x + Math.cos((k / n) * VOLTA) * v, y + Math.sin((k / n) * VOLTA) * v)) return false
     }
