@@ -13,6 +13,7 @@ import * as cavernaDeLascas from './cavernaDeLascas'
 import * as cavernaLisa from './cavernaLisa'
 import * as cavernaUmida from './cavernaUmida'
 import * as claroDeSol from './claroDeSol'
+import * as doVulcao from './doVulcao'
 import * as ferroRebitado from './ferroRebitado'
 import * as folhicoDaMata from './folhicoDaMata'
 import * as gradeSobreOVao from './gradeSobreOVao'
@@ -78,6 +79,11 @@ export const CHAOS_DO_CEU: readonly DefinicaoDeTextura[] = [
 ]
 
 export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]
+
+/** O vulcão (30/12/2026): a crosta rachada, a cinza funda e a obsidiana. No fim da lista. */
+export const CHAOS_DO_VULCAO: readonly DefinicaoDeTextura[] = [
+  doVulcao.crostaComBrasa, doVulcao.crostaViva, doVulcao.cinzaFunda, doVulcao.cinzaFundaComPedras, doVulcao.obsidianaPolida, doVulcao.obsidianaComBrasa,
+]
 
 export const NEVES_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
   neveDeCacos.textura, neveDeCacos.grandes, neveDeCacos.manchas, neveDeCacos.luar,

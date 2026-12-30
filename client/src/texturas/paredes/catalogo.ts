@@ -438,6 +438,20 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Corrimão grosso de latão em cima de balaústres, com um remate redondo a cada casa.',
     receita: { ...DA_CASA_DE_MAQUINAS, modulo: 64 },
   },
+  // O vulcão (30/12/2026), no FIM pela semente das juntas. As colunas montam corridas, como a rocha enrugada: o corte dos prismas está pintado
+  // na faixa. A obsidiana com brasa é a Obsidiana de cima, com a rachadura acesa em umas pedras e a junta vermelha de quem tem fogo por dentro.
+  {
+    id: 'basalto-em-colunas-com-brasa',
+    nome: 'Basalto em colunas com brasa',
+    descricao: 'Prismas de basalto encostados uns nos outros, vistos pela ponta, com o fogo aparecendo entre alguns deles.',
+    receita: { ...DA_ROCHA_ENRUGADA, luz: 0.16, sombra: 0.34 },
+  },
+  {
+    id: 'obsidiana-com-brasa',
+    nome: 'Obsidiana com brasa',
+    descricao: 'Vidro vulcânico negro-violeta em blocos lascados, com rachaduras acesas em algumas pedras.',
+    receita: { fiadasAte: [15, 44], passo: { porFundura: 1.9, min: 15, max: 34 }, varia: 0.45, funde: 0.15, junta: 1.2, tremor: 0, bisel: 1.6, luz: 0.5, sombra: 0.32, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+  },
 ]
 
 /** O que a lista mostra: os antigos, só para a parede que ainda os usa. */

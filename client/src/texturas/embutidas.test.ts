@@ -139,6 +139,8 @@ describe('biblioteca inicial de texturas', () => {
       'faixa-de-perigo',
       'mar-de-fumaca',
       'mar-de-fumaca-escura',
+      // O vulcão (30/12/2026): três cartões de duas formas, no fim.
+      'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa',
     ])
     // As formas de um grupo dividem o nome do cartão; o nome da forma as separa.
     expect(new Set(TEXTURAS_EMBUTIDAS.map(rotulo)).size).toBe(ids.length)
@@ -460,6 +462,8 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
       'grama', 'grama-amarela', 'grama-escura', 'grama-calma', 'grama-seca',
       // As duas cavernas do subsolo (29/12/2026); o túnel com marca de roda é o Chão de mina com sulcos, e não tem vida como ele.
       'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo',
+      // O vulcão (30/12/2026).
+      'crosta-com-brasa', 'crosta-com-brasa-viva', 'cinza-funda', 'cinza-funda-com-pedras', 'obsidiana', 'obsidiana-com-brasa',
     ])
   })
 

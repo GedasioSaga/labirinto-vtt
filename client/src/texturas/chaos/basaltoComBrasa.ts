@@ -55,7 +55,7 @@ interface NaPlaca {
  * A placa que cobre o ponto e a distância até a beira dela: a distância exata até a mediatriz entre o ponto da
  * célula mais perto e o segundo mais perto (a beira da célula de Voronoi).
  */
-function placa(u: number, v: number, n: number, semente: number, folga: number): NaPlaca {
+export function placa(u: number, v: number, n: number, semente: number, folga: number): NaPlaca {
   let d1 = Infinity
   let d2 = Infinity
   let a: readonly [number, number] = [0, 0]
