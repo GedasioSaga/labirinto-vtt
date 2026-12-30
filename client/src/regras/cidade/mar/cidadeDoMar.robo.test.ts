@@ -148,7 +148,8 @@ describe('a cidade com mar', () => {
       if (lugares.length !== quantos) faltas.push(`${semente}: ${lugares.length} moinhos de ${quantos}`)
       const { sobrepostas, naRua } = conferir(cena)
       if (sobrepostas + naRua > 0) faltas.push(`${semente}: ${sobrepostas} sobrepostas, ${naRua} na rua`)
-      const riscos = [...cena.ruas.map((r) => ({ p: r.linha, r: r.largura / 2 })), ...(cena.muralhas ?? []).map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 }))]
+      // O quebra-mar não conta, como no protótipo: a varanda pode ficar por cima do começo dele, na areia.
+      const riscos = [...cena.ruas.filter((r) => r.obra?.feitio !== 'quebramar').map((r) => ({ p: r.linha, r: r.largura / 2 })), ...(cena.muralhas ?? []).map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 }))]
       for (const [id, x, y, tam] of lugares) {
         const raio = RAIO_DO_MOINHO * tam
         if (pontoNaAgua(oMar(com), G, x * G, y * G)) faltas.push(`${semente}: moinho ${id} na água`)
@@ -165,7 +166,7 @@ describe('a cidade com mar', () => {
     const { cidade } = nasceu
     if (cidade === undefined) throw new Error('sem cidade')
     const pronta = { semente: 7919, escolhas, botao: 'pronta', casas: 300, origem: [0, 0], lados: [270, 235], ruas: ruasDaObra(nasceu, new Set()), grama: 'grama', objetos: [], marca: marcaDaCidade(nasceu, []) } as const // as const: os pares e o botão
-    const fazer = (map: MapData, gesto: GestoDaCidade): MapData => comACidade(map, contaDoGesto(map, gesto))
+    const fazer = (map: MapData, gesto: GestoDaCidade): MapData => comACidade(map, contaDoGesto(cenaDoMapa(map), gesto))
     let map: MapData = deserializeMap(serializeMap({ ...nasceu, cidade: { ...cidade, pronta } }))
     expect([map.cidade?.moinhos, map.cidade?.estilo]).toEqual([cidade.moinhos, ESTILO_DE_FABRICA])
     map = fazer(map, { tipo: 'mudarMoinhos', muda: { quantos: 0 } })
