@@ -1,7 +1,9 @@
 /** Os TEXTOS DOS EVENTOS DA CIDADE (Cidade viva, parte 2, B8): os três botões, o que cada um faz agora e o que falta. Só texto. */
 import { CASAS_POR_FILEIRA } from '../../regras/populacao/bancasDaFeira'
 import type { EventoDeUmBotao } from '../../regras/populacao/eventos'
-import type { EfeitoDaFeira, EfeitoDoToque, GenteDoEvento } from './efeitoDosEventos'
+import type { RodaDaFesta } from '../../types/mapa/festaNoMapa'
+import type { Periodo } from '../../types/map'
+import type { EfeitoDaFeira, EfeitoDaFesta, EfeitoDoToque, GenteDoEvento } from './efeitoDosEventos'
 import { quantos, SALA_SEM_NOME } from './rotulosDaPopulacao'
 
 export const EVENTOS = 'Eventos'
@@ -17,6 +19,23 @@ export const forcaEscrita = (evento: EventoDeUmBotao, valor: number): string => 
 export const BANCAS_POR_SALA = 'Bancas por sala'
 export const BANCAS_NA_RUA = `Na rua pintada, uma fileira dessas a cada ${CASAS_POR_FILEIRA} casas.`
 export const ONDE = 'Onde'
+export const QUANDO = 'Quando'
+export const ENFEITES = 'Enfeites'
+export const AJUDA_DOS_ENFEITES = 'Palco, bandeirinhas, luzes e gente dançando em roda.'
+export const MAIS_ESCOLHAS = 'Mais escolhas'
+export const PALCO = 'Palco'
+export const MUSICOS = 'Músicos'
+export const NO_MEIO_DA_RODA = 'No meio da roda'
+export const BANDEIRINHAS = 'Varais de bandeirinhas'
+export const LUZES = 'Varais de luzes'
+export const COR_DAS_LUZES = 'Cor das luzes'
+export const MUSICA = 'Música'
+export const AJUDA_DA_MUSICA = 'Quem chega perto ouve mais alto.'
+export const ARRUMAR_DE_NOVO = 'Arrumar de novo'
+export const AJUDA_DE_ARRUMAR: Readonly<Record<'feira' | 'festa', string>> = {
+  feira: 'Põe as bancas desta cena nos lugares delas outra vez. Ctrl+Z desfaz.',
+  festa: 'Sorteia outros lugares para os enfeites desta cena. Ctrl+Z desfaz.',
+}
 export const NOTA_DOS_EVENTOS = 'Desligar devolve tudo como estava. Os jogadores veem a gente mudar, nunca estes botões.'
 
 /** O resumo da ficha fechada: "Feira, Festa" ou "nenhum". */
@@ -44,11 +63,32 @@ export const agoraNaFeira = (e: EfeitoDaFeira): string | null =>
 
 /** Por que a feira não pôs banca nenhuma naquelas salas. */
 export const semVaoParaBancas = (salas: readonly string[]): string =>
-  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha.`
+  `Não coube nenhuma banca em ${salas.map((nome) => nome || SALA_SEM_NOME).join(', ')}: ela precisa de um vão sem parede, objeto nem ficha. Tire o que está no meio, ou pinte um lugar maior, e clique em ${ARRUMAR_DE_NOVO}.`
+/** Coube só uma parte: quantas, onde, e o que fazer. */
+export const faltouVao = ({ nome, pediu, coube }: EfeitoDaFeira['faltaram'][number]): string =>
+  `${coube === 1 ? 'Coube' : 'Couberam'} ${coube} de ${pediu} bancas em ${nome || SALA_SEM_NOME}: falta um vão livre. Tire o objeto do meio e clique em ${ARRUMAR_DE_NOVO}, ou peça menos bancas.`
 export const SO_CASA_OU_LOJA = 'Nenhuma banca: aqui as salas de Comércio são casas ou lojas. Pinte também a rua ou a praça do mercado.'
 
 export const agoraNaFesta = (e: GenteDoEvento, moradores: number): string | null =>
   agora([e.salas === 0 ? null : genteEm(e, 'na festa'), moradores === 0 ? null : `${quantos(moradores, 'morador saiu', 'moradores saíram')} de casa para ela`])
+
+const NOME_DA_HORA: Readonly<Record<Periodo, string>> = { dia: 'Dia', tarde: 'Tarde', noite: 'Noite' }
+const horasEscritas = (horas: readonly Periodo[]): string => horas.map((h) => NOME_DA_HORA[h]).join(' e de ')
+/** A festa está ligada e não há nada na cena, porque não é a hora dela. */
+export const foraDaHora = (agoraE: Periodo, horas: readonly Periodo[]): string =>
+  `Agora é ${NOME_DA_HORA[agoraE]}, e a festa é de ${horasEscritas(horas)}. Mude a hora da cena, ou escolha ${NOME_DA_HORA[agoraE]} em Quando.`
+const NOME_DA_RODA: Readonly<Record<RodaDaFesta, string>> = { fogueira: 'A fogueira', mastro: 'O mastro', nada: '' }
+/** O que não coube num lugar da festa, por quê, e o que fazer. */
+export function naoCoube({ nome, palco, roda, varais }: EfeitoDaFesta['faltas'][number], qual: RodaDaFesta): string {
+  const ditos = [...(palco ? ['O palco'] : []), ...(roda ? [NOME_DA_RODA[qual]] : []), ...(varais === 0 ? [] : [quantos(varais, 'varal', 'varais')])]
+  const quem = ditos.map((dito, i) => (i === 0 ? dito : dito.toLowerCase())).join(' e ')
+  const varios = ditos.length > 1 || (!palco && !roda && varais > 1)
+  return `${quem} não ${varios ? 'couberam' : 'coube'} em ${nome || SALA_SEM_NOME}: falta um vão sem parede, objeto nem ficha. Tire o que está no meio e clique em ${ARRUMAR_DE_NOVO}, ou peça menos.`
+}
+export const MUSICA_SEM_PECA: Readonly<Record<'escolha' | 'arrume', string>> = {
+  escolha: 'A música não toca: ela sai do palco ou do que fica no meio da roda, e a festa está sem os dois. Ponha um deles em Mais escolhas.',
+  arrume: `A música não toca: ela sai do palco ou do que fica no meio da roda, e nenhum dos dois está no mapa. Clique em ${ARRUMAR_DE_NOVO} para a festa montar tudo outra vez, ou desligue a ${MUSICA}.`,
+}
 
 export const agoraNoToque = (e: EfeitoDoToque): string | null =>
   agora([

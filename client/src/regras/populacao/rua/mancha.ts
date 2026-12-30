@@ -9,8 +9,9 @@ import { espacoDaCasa, espacosDoPiso } from './espacos'
 /*
  * A RUA PINTADA, os bits e a pincelada (Cidade viva, B5). Uma rua é o que o mestre pintou ligado: a pincelada junta as casas às
  * ruas da zona que ela TOCA (tocou em duas, viram uma) e as tira das outras; longe de todas, nasce outra rua, com linha e nome
- * próprios. A borracha que corta a rua ao meio faz duas. Uma pincelada só, cortada por um lago, segue uma rua. Os bits de cada
- * mancha são lidos uma vez e guardados com ela: o passo da gente pergunta por ponto, centenas de vezes por tique. Pura.
+ * próprios. A borracha que corta a rua ao meio faz duas. Uma pincelada só, cortada por um lago, segue uma rua, e segue uma quando a
+ * borracha só tira um canto dela. Os bits de cada mancha são lidos uma vez e guardados com ela: o passo da gente pergunta por ponto,
+ * centenas de vezes por tique. Pura.
  */
 
 /** O pedaço cortado com menos casas que isto não vira outra rua: fica com a principal. */
@@ -119,21 +120,34 @@ export function ehRua(area: AreaDeGente): area is AreaDeGente & { mancha: Mancha
 }
 
 /** A mancha sem as casas cobertas por `tirar` (chaves na grade de `grid` px). Nada saiu: a MESMA mancha. */
-function semCasas(m: ManchaDeGente, tirar: ReadonlySet<string>, grid: number): ManchaDeGente | null {
+export function semCasas(m: ManchaDeGente, tirar: ReadonlySet<string>, grid: number): ManchaDeGente | null {
   const antes = casasDaMancha(m)
   // A casa pintada com outra grade sai quando o meio dela cai numa casa apagada.
   const ficam = antes.filter(([c, l]) => !tirar.has(chaveDaCasa(Math.floor(((c + 0.5) * m.casa) / grid), Math.floor(((l + 0.5) * m.casa) / grid))))
   return ficam.length === antes.length ? m : manchaDasCasas(ficam, m)
 }
 
-/** A mancha cortada em ruas: a maior na frente, com os pedacinhos soltos; a cercada é um lugar só e não se parte. */
-function ruasDaMancha(m: ManchaDeGente): ManchaDeGente[] {
+/**
+ * A mancha `m`, que era `antes` da borracha, cortada em ruas: a principal na frente. Só vira outra rua o pedaço que a borracha separou: o que
+ * já nasceu solto (o traço cortado por um lago) e os pedacinhos seguem com a principal. A cercada é um lugar só e não se parte.
+ */
+function ruasDaMancha(antes: ManchaDeGente, m: ManchaDeGente): ManchaDeGente[] {
   if (m.cercada === true) return [m]
-  const [maior = [], ...outros] = pedacosDa(m)
-  const cortados = outros.filter((p) => p.length >= MENOR_RUA_CORTADA)
-  if (cortados.length === 0) return [m]
-  const comASobra = [...maior, ...outros.filter((p) => p.length < MENOR_RUA_CORTADA).flat()]
-  return [comASobra, ...cortados].flatMap((p) => manchaDasCasas(p, m) ?? [])
+  const pedacos = pedacosDa(m)
+  if (pedacos.length < 2) return [m]
+  const eraDo = new Map(pedacosDa(antes).flatMap((p, i) => p.map(([c, l]) => [chaveDaCasa(c, l), i] as const)))
+  const comMaior = new Set<number | undefined>()
+  const principal: Casa[] = []
+  const cortados: Casa[][] = []
+  // Do maior para o menor: o primeiro de cada pedaço de antes é o que segue com a rua.
+  for (const p of pedacos) {
+    const [coluna, linha] = p[0] ?? [0, 0]
+    const era = eraDo.get(chaveDaCasa(coluna, linha))
+    if (comMaior.has(era) && p.length >= MENOR_RUA_CORTADA) cortados.push(p)
+    else principal.push(...p)
+    comMaior.add(era)
+  }
+  return cortados.length === 0 ? [m] : [principal, ...cortados].flatMap((p) => manchaDasCasas(p, m) ?? [])
 }
 
 /** Um id de rua que não está nos `usados` (e passa a estar). A rua é a "sala" dela mesma (`area.sala === area.id`). */
@@ -162,7 +176,7 @@ function areasSemCasas(map: MapData, casas: readonly Casa[], piso: number, usado
     if (mancha === a.mancha) return [a]
     mudou = true
     if (mancha === null) return []
-    const [principal = mancha, ...outras] = ruasDaMancha(mancha)
+    const [principal = mancha, ...outras] = ruasDaMancha(a.mancha, mancha)
     const { nome: _daMaior, ...semNome } = a
     for (const outra of outras) {
       const id = idDeRua(usados)

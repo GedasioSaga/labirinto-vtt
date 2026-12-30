@@ -55,25 +55,20 @@ export function aneisDoCampo(campo: CampoDoMar): Pick<MarEmCasas, 'ilhas' | 'ban
   }
 }
 
-const pares = (xy: readonly number[]): Ponto[] => {
+/** O anel em pontos. */
+export const pares = (xy: readonly number[]): Ponto[] => {
   const p: Ponto[] = []
   for (let i = 0; i + 1 < xy.length; i += 2) p.push([xy[i], xy[i + 1]])
   return p
 }
-const fechado = (p: readonly Ponto[]): Ponto[] => [...p, p[0]]
+export const fechado = (p: readonly Ponto[]): Ponto[] => [...p, p[0]]
 
-/** O campo da água que está no mapa: a mesma conta, com os anéis no lugar das formas. */
-export function campoDosAneis({ contorno, ilhas, bancos }: MarEmCasas, largura: number, altura: number, cais: readonly CaisDoPlano[] = []): CampoDoMar {
-  // O anel de fora primeiro, e a lagoa dentro dele depois: a última forma vence.
-  const daTerra = ilhas.map((xy) => ({ xy, area: areaComSinal(xy) })).sort((a, b) => Math.abs(b.area) - Math.abs(a.area))
-  const formas: FormaDoMar[] = [
-    { faz: 'agua', reta: true, beira: 'falesia', p: fechado(passarDaMoldura(pares(contorno), largura, altura)) },
-    ...daTerra.map(({ xy, area }): FormaDoMar => ({ faz: area >= 0 ? 'terra' : 'agua', reta: true, beira: 'falesia', p: fechado(pares(xy)) })),
-  ]
+/** Que beira há perto de um ponto: praia onde a margem mais perto tem areia, penhasco no resto. */
+export function beiraDosAneis(margens: readonly (readonly Ponto[])[], bancos: MarEmCasas['bancos']): (x: number, y: number) => number {
   const trechos = new Blocos<{ readonly a: Ponto; readonly b: Ponto }>(8)
-  for (const { p } of formas) for (let i = 1; i < p.length; i += 1) trechos.por(caixaDosPontos([p[i - 1], p[i]], 2), { a: p[i - 1], b: p[i] })
+  for (const p of margens) for (let i = 1; i < p.length; i += 1) trechos.por(caixaDosPontos([p[i - 1], p[i]], 2), { a: p[i - 1], b: p[i] })
   const areia = indiceDosAneis(bancos, 1)
-  const naBeira = (x: number, y: number): number => {
+  return (x, y) => {
     let menor = LONGE
     let [bx, by] = [x, y]
     for (const { a, b } of trechos.perto([x, y, x, y])) {
@@ -86,7 +81,17 @@ export function campoDosAneis({ contorno, ilhas, bancos }: MarEmCasas, largura: 
     }
     return areia.dentro(bx, by) ? PRAIA : FALESIA
   }
-  return fazerCampo({ base: 'terra', formas }, largura, altura, cais, { beiraEm: naBeira, exata: true })
+}
+
+/** O campo da água que está no mapa: a mesma conta, com os anéis no lugar das formas. */
+export function campoDosAneis({ contorno, ilhas, bancos }: MarEmCasas, largura: number, altura: number, cais: readonly CaisDoPlano[] = []): CampoDoMar {
+  // O anel de fora primeiro, e a lagoa dentro dele depois: a última forma vence.
+  const daTerra = ilhas.map((xy) => ({ xy, area: areaComSinal(xy) })).sort((a, b) => Math.abs(b.area) - Math.abs(a.area))
+  const formas: FormaDoMar[] = [
+    { faz: 'agua', reta: true, beira: 'falesia', p: fechado(passarDaMoldura(pares(contorno), largura, altura)) },
+    ...daTerra.map(({ xy, area }): FormaDoMar => ({ faz: area >= 0 ? 'terra' : 'agua', reta: true, beira: 'falesia', p: fechado(pares(xy)) })),
+  ]
+  return fazerCampo({ base: 'terra', formas }, largura, altura, cais, { beiraEm: beiraDosAneis(formas.map((f) => f.p), bancos), exata: true })
 }
 
 /** Os trechos da beira que não têm areia nem calçamento: é onde o penhasco se desenha. Cada um em casas, com a água à esquerda de quem anda. */

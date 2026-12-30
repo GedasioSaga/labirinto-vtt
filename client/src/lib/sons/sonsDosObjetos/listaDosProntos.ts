@@ -14,6 +14,7 @@ export const SONS_PRONTOS = [
   { id: 'relogio', nome: 'Relógio' },
   { id: 'cristal', nome: 'Cristal mágico' },
   { id: 'radio', nome: 'Rádio fora do ar' },
+  { id: 'danca', nome: 'Música de festa' },
 ] as const
 
 export type SomPronto = (typeof SONS_PRONTOS)[number]['id']

@@ -63,6 +63,18 @@ export function marSemAsIlhasDe(agua: Agua, casa: number, escondido: (p: RegionP
   return { ...agua, ilhas, ...(bancos === undefined ? {} : { bancos: bancos.length === 0 ? undefined : bancos }) }
 }
 
+const maresCortados = new WeakMap<Agua, { readonly chave: string; readonly cortado: Agua }>()
+
+/** O mar que ela lembra, sem a ilha que a zona de hoje esconde. O mesmo mar com a mesma `chave` devolve o mesmo objeto. */
+export function marSemAZona(mar: Agua, chaveDaZona: string, casa: number, escondido: (p: RegionPoint) => boolean): Agua {
+  const chave = `${chaveDaZona}|${casa}`
+  const pronto = maresCortados.get(mar)
+  if (pronto !== undefined && pronto.chave === chave) return pronto.cortado
+  const cortado = marSemAsIlhasDe(mar, casa, escondido)
+  maresCortados.set(mar, { chave, cortado })
+  return cortado
+}
+
 export interface PecaNaZona {
   readonly mora: boolean
   /** As zonas em que ela só entra: contaria o caminho do segredo. */
