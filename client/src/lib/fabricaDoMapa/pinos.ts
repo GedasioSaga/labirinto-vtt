@@ -42,7 +42,7 @@ export function addPin(map: MapData, pin: Pin): MapData {
 export function updatePin(
   map: MapData,
   id: string,
-  patch: Partial<Pick<Pin, 'kind' | 'icon' | 'semHaste' | 'cor' | 'escala' | 'description' | 'nome' | 'image' | 'locked' | 'destino' | 'passagem' | 'passe' | 'mudo' | 'motivo' | 'rotulo' | 'saidas' | 'item' | 'abreCom' | 'presoA' | 'portaLigada' | 'aguaLigada' | 'mudaOMundo' | 'minigame' | 'marco' | 'lerDePerto' | 'segredo' | 'colecao' | 'loja' | 'daVista' | 'transicao' | 'cenario'>>,
+  patch: Partial<Pick<Pin, 'kind' | 'vitrine' | 'icon' | 'semHaste' | 'cor' | 'escala' | 'description' | 'nome' | 'image' | 'locked' | 'destino' | 'passagem' | 'passe' | 'mudo' | 'motivo' | 'rotulo' | 'saidas' | 'item' | 'abreCom' | 'presoA' | 'portaLigada' | 'aguaLigada' | 'mudaOMundo' | 'minigame' | 'marco' | 'lerDePerto' | 'segredo' | 'colecao' | 'loja' | 'daVista' | 'transicao' | 'cenario'>>,
 ): MapData {
   const pin = map.pins.find((p) => p.id === id)
   if (!pin) return map
@@ -112,6 +112,8 @@ export function updatePin(
     // LOJA COM PREÇOS: gravar a mesma lista de novo, ou tirar a loja de um
     // pino que nunca teve, não é mudança.
     sameLoja(next.loja, pin.loja) &&
+    // A VITRINE: por valor, como o minigame; tirar de quem nunca teve não é mudança.
+    JSON.stringify(next.vitrine) === JSON.stringify(pin.vitrine) &&
     // "Dá vista": ausente é "não dá vista", e desligar o que nunca foi ligado não é mudança.
     next.daVista === pin.daVista &&
     // Transição especial: tirar de quem nunca teve, ou gravar a mesma de novo, não é mudança.
