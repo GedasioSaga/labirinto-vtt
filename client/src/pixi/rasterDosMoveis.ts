@@ -263,13 +263,18 @@ interface Entrada extends ImagemDoMovel {
   colagens: number
   /** Pedida fora de passada (teste, pré-carga): a fila não pula por falta de dono. */
   avulsa: boolean
+  /** Só vai fazer falta mais tarde (o veículo virado para outro lado): espera as que já deviam estar na tela. */
+  semPressa: boolean
 }
+
+/** Como a imagem é pedida: com a prévia do nível 1 se ela for grande, sem ela (há outra arte na tela), ou de reserva, para depois. */
+export type JeitoDePedir = 'comPrevia' | 'semPrevia' | 'reserva'
 
 /** A pintura da imagem que já está pronta. */
 function* nadaAPintar(): Generator<void, void, void> {}
 
 /** O estado da imagem que acaba de entrar na fila. */
-const NA_FILA = { passos: null, falhas: 0, pronta: false, emPintura: false, retirada: false, pedidos: 0, colagens: 0, avulsa: false }
+const NA_FILA = { passos: null, falhas: 0, pronta: false, emPintura: false, retirada: false, pedidos: 0, colagens: 0, avulsa: false, semPressa: false }
 
 /** O que um dono pediu e colou na última passada, e como chamá-lo para se repintar. */
 interface Dono {
@@ -551,9 +556,9 @@ export class RasterDosMoveis {
    * tipo não tem textura, ou o desenho dele quebrou (uma peça com defeito não
    * derruba a passada, que ainda tem as outras para pintar).
    */
-  imagemParaDesenhar(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', gradeDoMapa?: number, parte?: ParteDoMovel): ImagemParaDesenhar | null {
+  imagemParaDesenhar(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', gradeDoMapa?: number, parte?: ParteDoMovel, jeito: JeitoDePedir = 'comPrevia'): ImagemParaDesenhar | null {
     try {
-      return this.procurarImagem(prop, cameraScale, rendererResolution, vista, gradeDoMapa, parte)
+      return this.procurarImagem(prop, cameraScale, rendererResolution, vista, gradeDoMapa, parte, jeito)
     } catch (erro) {
       const tipo = prop.mobilia ?? ''
       if (!this.comDefeito.has(tipo)) console.error(`[móveis] o desenho de ${tipo} não montou; fica o de linhas`, erro)
@@ -562,7 +567,7 @@ export class RasterDosMoveis {
     }
   }
 
-  private procurarImagem(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista?: 'tres-quartos', gradeDoMapa?: number, parte?: ParteDoMovel): ImagemParaDesenhar | null {
+  private procurarImagem(prop: MovelParaImagem, cameraScale: number, rendererResolution: number, vista: 'tres-quartos' | undefined, gradeDoMapa: number | undefined, parte: ParteDoMovel | undefined, jeito: JeitoDePedir): ImagemParaDesenhar | null {
     // A parte do móvel que mexe (I0-e) só existe no Atual: o Desenhado não tem as peças separadas.
     // O móvel de imagem (20/12/2026, `moveis/chaveDeImagem.ts`) vai pelo caminho da planta em qualquer estilo.
     const desenhada =
@@ -578,6 +583,7 @@ export class RasterDosMoveis {
     const chave = chaveDoMovel(prop, cameraScale, rendererResolution, vista, parte)
     if (chave === null) return null
     const pedida = this.pedir(chave)
+    pedida.semPressa = jeito === 'reserva' && (pedida.semPressa || pedida.pedidos === 0)
     if (pedida.pronta) return { pedida, mostrar: pedida }
     for (const parecida of chavesParecidas(chave)) {
       const vizinha = this.cache.get(textoDaChave(parecida))
@@ -586,7 +592,7 @@ export class RasterDosMoveis {
         return { pedida, mostrar: vizinha }
       }
     }
-    this.pedirPrevia(chave, pedida)
+    if (jeito === 'comPrevia') this.pedirPrevia(chave, pedida)
     return { pedida, mostrar: null }
   }
 
@@ -886,6 +892,13 @@ export class RasterDosMoveis {
     return !e.avulsa && !this.emUso(e)
   }
 
+  /** Com seis naves na cena, as três viradas de reserva da primeira passavam na frente do que as outras cinco deviam estar mostrando. */
+  private comPressaNaFrente(): void {
+    if (this.fila[0]?.semPressa !== true || this.fila[0].emPintura) return
+    const comPressa = this.fila.findIndex((e) => !e.semPressa)
+    if (comPressa > 0) this.fila.unshift(...this.fila.splice(comPressa, 1))
+  }
+
   /**
    * Uma fatia: poda o que os donos largaram e anda as imagens da fila, uma
    * linha por vez, até passar de `fatiaMs` (ao menos uma linha por fatia, para
@@ -894,6 +907,7 @@ export class RasterDosMoveis {
    * ficaram prontas. Nada do que lança aqui para a fila nem os outros donos.
    */
   private bombear(): void {
+    this.comPressaNaFrente()
     this.bombaAgendada = false
     this.podar(null)
     const inicio = this.agora()

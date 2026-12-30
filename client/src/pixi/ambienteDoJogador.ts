@@ -1,4 +1,5 @@
 import { Container } from 'pixi.js'
+import { definirVentoDaCena } from '../lib/ventoDaCena'
 import type { FloorPiece, MapData } from '../types/map'
 import { abrigoDoJogador, SEM_ABRIGO, type AbrigoDoAmbiente } from '../lib/abrigoDoAmbiente'
 import type { AmbienteRenderer } from './drawAmbiente'
@@ -68,6 +69,7 @@ export function atualizarAmbienteDoJogador(
   const altura = recorte.height * recorte.grid
   ambiente.setAbrigo(abrigoLigado ? abrigoDoRecorte(ambiente, recorte) : SEM_ABRIGO, largura, altura, recorte.grid)
   neblina.setAbrigo(ambiente.ar(), largura, altura)
+  definirVentoDaCena(recorte.ambiente?.vento ?? null)
   ambiente.atualizar(particulas ? entradaDoAmbiente(recorte, recorte.ambientePintado, recorte.particulasSemFogo === true, true) : null)
   // CHÃO MOLHADO: as poças saem só do que o recorte traz (Texturas e as peças do terreno que esta tela desenha, já
   // cortadas ao que o jogador conhece), e a camada mora sob a máscara do conhecido: nada de fora aparece.

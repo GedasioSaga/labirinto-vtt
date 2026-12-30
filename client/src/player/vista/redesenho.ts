@@ -548,9 +548,9 @@ export function criarRedesenho(
       if (view.wrapper.parent !== noDela) noDela.addChild(view.wrapper)
       // Fora do `if` de propósito: trocar uma foto por outra não muda a chave.
       syncTokenPhoto(view, token, forma)
-      syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token) : '', scene.camera.scale)
       // VEÍCULO COM CORPO: a arte do objeto, virada para onde ele anda.
       view.corpo = sincronizarCorpo(view.corpo, token, currentMap.grid, view.ring, { escala: scene.camera.scale, resolucao: scene.app.renderer.resolution, vistaDosMoveis: currentMap.vistaDosMoveis, imagem: imagemDoEmblema, movimento: { ticker: scene.desenho.relogio, reducedMotion: prefersReducedMotion } }, { giros: scene.tokenTurns, now, animar: sameScene && !reducedMotion && shown !== null })
+      syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token, currentMap) : '', scene.camera.scale)
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)

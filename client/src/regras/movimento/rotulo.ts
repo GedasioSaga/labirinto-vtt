@@ -1,6 +1,7 @@
 /** O QUE SE LÊ DO MOVIMENTO (22/12/2026, item 22): o selo da altura, o resumo do menu e o que vai a cada jogador. Pura. */
-import type { Token } from '../../types/map'
+import type { MapData, Token } from '../../types/map'
 import type { JeitoDeAndar, MovimentoDaFicha } from '../../types/mapa/movimento'
+import { veiculoNoArDe } from '../veiculo/noAr'
 import { alturaDaFicha } from './altura'
 import { jeitoDe } from './jeito'
 
@@ -20,9 +21,9 @@ export function seloDaAltura(ficha: Pick<Token, 'movimento'>): string | null {
   return altura > 0 ? `▲ ${numeroDeCasas(altura)}` : null
 }
 
-/** Põe a altura na primeira linha dos selos da ficha. No chão, o MESMO texto. */
-export function textoComAltura(selos: string, ficha: Pick<Token, 'movimento'>): string {
-  const selo = seloDaAltura(ficha)
+/** Põe a altura na primeira linha dos selos da ficha. No chão, o MESMO texto. A bordo do que voa também: o número é um só por nave, o dela. */
+export function textoComAltura(selos: string, ficha: Pick<Token, 'id' | 'movimento'>, map: Pick<MapData, 'tokens' | 'grid'>): string {
+  const selo = veiculoNoArDe(map, ficha) === null ? seloDaAltura(ficha) : null
   if (selo === null) return selos
   return selos === '' ? selo : `${selo}\n${selos}`
 }
