@@ -35,8 +35,10 @@ export const suave = (a: number, b: number, t: number): number => {
   const v = entre((t - a) / (b - a), 0, 1)
   return v * v * (3 - 2 * v)
 }
-/** Duas casas decimais bastam (1/100 de casa da grade) e deixam o arquivo do mapa pequeno. */
-export const curto = (v: number): number => Math.round(v * 100) / 100
+/** Duas casas decimais bastam (1/100 de casa da grade) e deixam o arquivo do mapa pequeno. O `+ 0` tira o sinal do zero negativo, que o arquivo não guarda. */
+export const curto = (v: number): number => Math.round(v * 100) / 100 + 0
+/** O giro da casa, em radianos. Sem o sinal do zero, como em `curto`. */
+export const milesimo = (v: number): number => Math.round(v * 1000) / 1000 + 0
 
 export function distanciaAoTrecho(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
   const dx = bx - ax
@@ -71,6 +73,8 @@ export function distanciaDoRetangulo(P: Cantos, a: Ponto, b: Ponto): number {
   }
   return dentro ? 0 : menor
 }
+
+export const areaDoContorno = (p: readonly Ponto[]): number => Math.abs(p.reduce((soma, [x, y], i) => soma + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2
 
 export function dentroDoContorno(p: readonly Ponto[], x: number, y: number): boolean {
   let d = false
@@ -284,6 +288,8 @@ export interface MedidaDaLinha {
   readonly total: number
   /** O ponto a `s` casas do começo. */
   readonly em: (s: number) => Ponto
+  /** De onde até onde a linha pode estar na caixa, em casas do começo, na ordem dela. */
+  readonly naCaixa: (caixa: Caixa) => readonly (readonly [de: number, ate: number])[]
 }
 
 export function medirLinha(linha: readonly Ponto[]): MedidaDaLinha {
@@ -298,6 +304,18 @@ export function medirLinha(linha: readonly Ponto[]): MedidaDaLinha {
       while (i < linha.length - 1 && acumulado[i] < s) i += 1
       const t = (s - acumulado[i - 1]) / (acumulado[i] - acumulado[i - 1] || 1)
       return [mistura(linha[i - 1][0], linha[i][0], t), mistura(linha[i - 1][1], linha[i][1], t)]
+    },
+    naCaixa: ([x0, y0, x1, y1]) => {
+      const trechos: [number, number][] = []
+      for (let k = 1; k < linha.length; k += 1) {
+        const [ax, ay] = linha[k - 1]
+        const [bx, by] = linha[k]
+        if (Math.max(ax, bx) < x0 || Math.min(ax, bx) > x1 || Math.max(ay, by) < y0 || Math.min(ay, by) > y1) continue
+        const ultimo = trechos[trechos.length - 1]
+        if (ultimo !== undefined && ultimo[1] === acumulado[k - 1]) ultimo[1] = acumulado[k]
+        else trechos.push([acumulado[k - 1], acumulado[k]])
+      }
+      return trechos
     },
   }
 }

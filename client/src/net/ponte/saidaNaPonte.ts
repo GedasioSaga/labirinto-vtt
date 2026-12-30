@@ -29,13 +29,15 @@ export interface ContextoDaSaida {
   gzipClients: Set<string>
   notifyPinCluesIfChanged: () => void
   notifyPlayersIfChanged: () => void
+  /** A CIDADE EM PEDAÇOS (P35): marca o próximo pedaço de quem ainda não tem a cidade toda (`difusaoNaPonte.ts`). */
+  completarTelas: () => void
   reportError: (context: string, error: unknown) => void
   /** O vulto sai com id próprio (`net/apelidosDoVulto.ts`): a última coisa antes do fio. O espelho e a sessão ficam com o do mapa. */
   apelidos: ApelidosDoVulto
 }
 
 export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
-  const { deps, isTauri, lerSessao, screens, notifyScreens, gzipClients, notifyPinCluesIfChanged, notifyPlayersIfChanged, reportError, apelidos } = ctx
+  const { deps, isTauri, lerSessao, screens, notifyScreens, gzipClients, notifyPinCluesIfChanged, notifyPlayersIfChanged, completarTelas, reportError, apelidos } = ctx
   /** Quem pede algo ao mestre, na última saída. */
   let pedindoAntes = ''
 
@@ -102,6 +104,7 @@ export function criarSaidaNaPonte(ctx: ContextoDaSaida) {
       pedindoAntes = pedindo
       notifyPlayersIfChanged()
     }
+    completarTelas()
     // A visão sai em pixel inteiro (`lib/nevoa/visaoNoFio.ts`): o espelho acima e a sessão ficam com a exata.
     const envios = result.outbound.map(({ clientId, msg }) => sendToClient(clientId, comAVisaoNoFio(msg), gzipClients.has(clientId)))
     // E5b dos itens: a resposta da mochila (fora do `HostMessage`) vai na mesma fila da conexão, depois do resto.

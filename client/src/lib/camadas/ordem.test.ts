@@ -18,8 +18,6 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['areiaDoFundo', []],
   ['mapRasterSprite', ['chao']],
   ['floorGraphics', ['chao']],
-  // 29/12/2026: a caverna em dois andares, o piso cavado aqui e a pedra por cima dos trilhos.
-  ['cavernaChao', ['terreno']],
   ['mapLinesGraphics', ['paredes', 'portas']],
   ['regionsContainer', ['salas']],
   ['perigosGraphics', ['salas']],
@@ -29,6 +27,10 @@ const EDITOR_HOJE: [string, string[]][] = [
   // 12/11/2026: o TERRENO DO CHÃO (`b5c3469d`, peça com material acima das Texturas), o CHÃO MOLHADO (`58354715`,
   // clima, fixa) e a ÁGUA (`306f4bcb`, em Chão), nessa ordem, acima das Texturas e abaixo da luz do relevo.
   ['terrenoDoChao', ['chao']],
+  // 29/12/2026: a pintura e a caverna por cima do Chão com material (o piso cavado sumia embaixo da grama); a pedra, por cima dos trilhos.
+  ['pinturaSobreOChao', ['terreno']],
+  ['cavernaChao', ['terreno']],
+  ['pinturaNaCaverna', ['terreno']],
   ['chaoMolhado', []],
   ['aguaDoMapa', ['chao']],
   ['pocasDoMapa', ['chao']],
@@ -122,9 +124,6 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['areiaDoFundo', []],
   ['raster', ['chao']],
   ['floor', ['chao']],
-  // 29/12/2026: a caverna, em dois andares, cada um com a máscara do conhecido.
-  ['cavernaChaoMask', ['terreno']],
-  ['cavernaChao', ['terreno']],
   ['mapLines', ['paredes', 'portas']],
   ['regions', ['salas']],
   ['perigos', ['salas']],
@@ -135,6 +134,13 @@ const JOGADOR_HOJE: [string, string[]][] = [
   // (`fbe828ab`), cada um com a máscara do conhecido, todos sob a névoa.
   ['terrenoMask', ['chao']],
   ['terrenoContainer', ['chao']],
+  // 29/12/2026: a pintura e a caverna por cima do Chão com material, como no editor.
+  ['pinturaSobreOChaoMask', ['terreno']],
+  ['pinturaSobreOChao', ['terreno']],
+  ['cavernaChaoMask', ['terreno']],
+  ['cavernaChao', ['terreno']],
+  ['pinturaNaCavernaMask', ['terreno']],
+  ['pinturaNaCaverna', ['terreno']],
   ['chaoMolhadoMask', []],
   ['chaoMolhadoContainer', []],
   ['aguaParadaMask', ['chao']],
@@ -316,10 +322,10 @@ describe('ordemDeRender', () => {
     ])
     expect(ordem.filter(([id]) => id !== 'tokensContainer')).toEqual(EDITOR_HOJE.filter(([id]) => id !== 'tokensContainer'))
 
-    // Terreno acima de Escadas: as 10 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
+    // Terreno acima de Escadas: as 12 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
     const terreno = pares(ordemDeRender(modelo(moverPara('terreno', 'escadas')), FAIXAS_EDITOR)).map(([id]) => id)
     const depoisDaEscada = terreno.indexOf('secretStairsGraphics')
-    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 11)).toEqual(['secretStairsGraphics', 'cavernaChao', 'texturas', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
+    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 13)).toEqual(['secretStairsGraphics', 'texturas', 'pinturaSobreOChao', 'cavernaChao', 'pinturaNaCaverna', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
   })
 
   it('na troca de duas vizinhas, a de cima na lista é a que mudou; faixa dividida (linhas, paredes) se separa', () => {
@@ -446,6 +452,22 @@ function ids(ordem: readonly EntradaDaOrdem[]): string[] {
 function onde(ordem: readonly EntradaDaOrdem[], faixa: string, camada: CamadaId): number {
   return ordem.findIndex((e) => e.faixa === faixa && e.camadas.includes(camada))
 }
+
+describe('o piso da caverna aparece', () => {
+  it('nas duas telas: por cima do chão com material, da textura e do caminho; embaixo da água, dos trilhos, das paredes, dos móveis e das fichas', () => {
+    const telas = [
+      { faixas: FAIXAS_EDITOR, embaixo: ['floorGraphics', 'regionsContainer', 'drawingsGraphics', 'texturas', 'terrenoDoChao'], emCima: ['chaoMolhado', 'aguaDoMapa', 'pocasDoMapa', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'wallsGraphics', 'propsContainer', 'tokensContainer'] },
+      { faixas: FAIXAS_JOGADOR, embaixo: ['floor', 'regions', 'drawings', 'texturasContainer', 'terrenoContainer'], emCima: ['chaoMolhadoContainer', 'aguaContainer', 'pocasContainer', 'barrancoContainer', 'trilhosContainer', 'cavernaRocha', 'walls', 'props', 'tokens'] },
+    ]
+    for (const { faixas, embaixo, emCima } of telas) {
+      const ordem = faixas.map((f) => f.id)
+      expect([...embaixo, ...emCima].filter((id) => !ordem.includes(id))).toEqual([])
+      const piso = ordem.indexOf('cavernaChao')
+      expect(embaixo.filter((id) => ordem.indexOf(id) > piso)).toEqual([])
+      expect(emCima.filter((id) => ordem.indexOf(id) < piso)).toEqual([])
+    }
+  })
+})
 
 describe('as marcas do mestre no chão aparecem', () => {
   it('gatilho, território, esteira e terreno difícil: por cima de todo o chão pintado, embaixo da grade, das paredes, dos objetos e das fichas', () => {

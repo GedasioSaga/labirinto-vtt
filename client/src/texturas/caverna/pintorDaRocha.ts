@@ -41,7 +41,7 @@ export interface Relevo {
   readonly fenda: Float32Array
   /** O tom desta camada de pedra, de -0,5 a 0,5. */
   readonly tom: Float32Array
-  /** 1 onde há pedra solta. */
+  /** Quanto do pixel é pedra solta: 1 dentro dela, menos na quina. */
   readonly solta: Float32Array
 }
 
@@ -254,7 +254,7 @@ export function porPedra({ x0, y0, passo, px }: Azulejo, canais: Canais, R: Rele
       R.topo[q] = 0
       R.fenda[q] = suave(-0.02, 0.09 * r + 0.02, beira)
       R.tom[q] = tom
-      R.solta[q] = 1
+      R.solta[q] = Math.max(R.solta[q], Math.min(1, beira * px))
       sombra[q] = Math.min(sombra[q], 0.35)
     }
   }

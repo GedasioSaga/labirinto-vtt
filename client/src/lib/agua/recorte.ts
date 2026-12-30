@@ -234,6 +234,9 @@ export function aguaParaJogador(
   if (agua.velocidade !== undefined) saida.velocidade = agua.velocidade
   if (agua.ondas !== undefined) saida.ondas = agua.ondas
   if (agua.espuma !== undefined) saida.espuma = agua.espuma
+  // A MARGEM MOLHADA e o BRILHO DA LAVA: os números; onde eles caem a página dela conta pelo pedaço que recebeu.
+  if (agua.margemMolhada !== undefined) saida.margemMolhada = agua.margemMolhada
+  if (agua.liquido === 'lava' && agua.brilhoDaLava !== undefined) saida.brilhoDaLava = agua.brilhoDaLava
   // NÍVEL, MARGEM, PARADA E ANEL (08/12/2026): não são segredo, o jogador vê a água coberta ou baixa. A alavanca
   // ligada a ela (`Pin.aguaLigada`) mora no pino e nunca vem por aqui.
   if (noInstante.nivel === 'alta') saida.nivel = 'alta'

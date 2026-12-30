@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-export const contarCasas = (n: number): string => (n === 1 ? '1 casa' : `${n.toLocaleString('pt-BR')} casas`)
+export { casasEmTexto as contarCasas } from '../../regras/cidade/emTexto'
 
 /** O título do cartão e, embaixo, uma frase do que está escolhido. */
 export function Cabeca({ titulo, children }: { readonly titulo: string; readonly children: ReactNode }) {

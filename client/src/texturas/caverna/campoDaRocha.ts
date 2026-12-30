@@ -66,6 +66,13 @@ function assentar(s: number, crua: number, n: number): number {
 /** A subida da rocha: íngreme no pé e redonda em cima. */
 const subida = (d: number, costa: number): number => 1 - (1 - entre((d + 0.06) / costa, 0, 1)) ** 1.9
 
+/** A altura da rocha e a mistura do pé dela com o chão, a `d` da beira. A face tem de 1,5 a 3 quadrados, conforme o lugar: ora paredão, ora costa deitada. */
+export function relevoNaBeira(d: number, x: number, y: number): readonly [alt: number, pe: number] {
+  const costa = d > -0.9 ? 1.5 + 1.5 * suave(-0.36, 0.2, ruido(x * 0.17 + 5, y * 0.17)) : 1
+  const p = suave(-0.3, 0.75, d)
+  return [d > -0.06 ? ALTURA_DA_ROCHA * subida(d, costa) : 0, 4 * p * (1 - p) * (1 - suave(-0.1, 0.12, d))]
+}
+
 /** As células de um retângulo, com a Sala e o desconhecido completados pelo vizinho mais perto. */
 export function celulasDoPedaco({ leitura, salas, L, A }: CenaDoCampo, i0: number, j0: number, w: number, h: number): Uint8Array {
   const VAZIA = 255
@@ -139,11 +146,9 @@ export function criarCampo(): CampoDaRocha {
         m.s[q] = d
         // A beira de fora é torta como a da rocha, e onde as duas são a mesma as duas andam juntas.
         m.t[q] = assentar(m.t[q], m.tCrua[q], n)
-        // A face da rocha tem de 1,5 a 3 quadrados, conforme o lugar: ora paredão, ora costa deitada.
-        const costa = d > -0.9 ? 1.5 + 1.5 * suave(-0.36, 0.2, ruido(x * 0.17 + 5, y * 0.17)) : 1
-        const p = suave(-0.3, 0.75, d)
-        m.alt[q] = d > -0.06 ? ALTURA_DA_ROCHA * subida(d, costa) : 0
-        m.pe[q] = 4 * p * (1 - p) * (1 - suave(-0.1, 0.12, d))
+        const [alt, pe] = relevoNaBeira(d, x, y)
+        m.alt[q] = alt
+        m.pe[q] = pe
       }
     }
     const dados = new Float32Array(LADO * LADO * CANAIS)

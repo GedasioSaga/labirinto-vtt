@@ -29,9 +29,10 @@ import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
 /**
  * O que a luz lê do objeto. A versão (I0-c, 28/11/2026) dá a cor da chama, e a luz vai no tom dela. O `luminoso` é a chave e a força
  * da peça de hoje (28/12/2026): as mesmas do brilho dela, então apagar a luminária na ficha escurece a sala. Os `efeitos` são os da máquina
- * (29/12/2026): a fornalha e a luz dela apagam e enfraquecem o claro, e o giro do objeto diz para onde o holofote aponta.
+ * (29/12/2026): a fornalha e a luz dela apagam e enfraquecem o claro, e o giro do objeto diz para onde o holofote aponta. A `luz` é a cor, o
+ * alcance e a força que o mestre escolheu para a peça (`mobilia/luzDaPeca.ts`).
  */
-export type FogoQueIlumina = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao' | 'hidden' | 'luminoso' | 'efeitos' | 'rotation'>
+export type FogoQueIlumina = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaForma' | 'mobiliaVersao' | 'hidden' | 'luminoso' | 'efeitos' | 'luz' | 'rotation'>
 
 export interface LuzDoObjeto {
   /** Até onde a luz vai além da pegada do objeto, em casas do mapa. */
@@ -377,6 +378,29 @@ export function fachoDoObjeto(f: Pick<Prop, 'mobilia' | 'mobiliaVersao' | 'efeit
   return facho === undefined || vezes === null ? facho : { ...facho, vezes, rumo: rotationToRadians(f.rotation) + RUMO_DO_HOLOFOTE }
 }
 
+/** Quanto de branco entra na cor livre: o claro multiplica o mapa, e uma cor cheia apagaria o chão e as fichas (o recado do `cor`, acima). */
+const BRANCO_NA_COR_LIVRE = 0.5
+
+/** O tom com que uma cor escolhida (`#rrggbb`) clareia o mapa. */
+export function tomDaCorLivre(cor: string): number {
+  const cheia = Number.parseInt(cor.slice(1), 16)
+  const clarear = (canal: number): number => Math.round(canal + (255 - canal) * BRANCO_NA_COR_LIVRE)
+  return (clarear((cheia >> 16) & 255) << 16) | (clarear((cheia >> 8) & 255) << 8) | clarear(cheia & 255)
+}
+
+/** A luz com o que o mestre escolheu na peça; sem escolha, a mesma. */
+function comAEscolha(luz: LuzDoObjeto, escolha: Prop['luz']): LuzDoObjeto {
+  if (escolha === undefined) return luz
+  const vezes = escolha.forca === undefined || luz.forca === 0 ? 1 : escolha.forca / luz.forca
+  return {
+    ...luz,
+    cor: escolha.cor === undefined ? luz.cor : tomDaCorLivre(escolha.cor),
+    alcanceEmCasas: escolha.alcance ?? luz.alcanceEmCasas,
+    forca: luz.forca * vezes,
+    ...(luz.facho === undefined ? {} : { facho: { ...luz.facho, forca: Math.min(1, luz.facho.forca * vezes) } }),
+  }
+}
+
 /** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   if (f.mobilia === undefined || f.hidden === true || f.mobiliaForma === 'apagado' || f.luminoso?.desligado === true) return null
@@ -395,9 +419,9 @@ export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   if (daMaquina === 0) return null
   const parte = partePelaForca(f) * (daMaquina ?? 1)
   const facho = fachoDoObjeto(f)
-  if (tomDaChama === undefined && parte === 1 && facho === luz.facho) return luz
+  if (tomDaChama === undefined && parte === 1 && facho === luz.facho) return comAEscolha(luz, f.luz)
   // A força da ficha é a da lâmpada: enfraquece o claro redondo e o facho juntos.
-  return { ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte, ...(facho === undefined ? {} : { facho: { ...facho, forca: facho.forca * parte } }) }
+  return comAEscolha({ ...luz, cor: tomDaChama ?? luz.cor, forca: luz.forca * parte, ...(facho === undefined ? {} : { facho: { ...facho, forca: facho.forca * parte } }) }, f.luz)
 }
 
 /** O objeto ilumina? */

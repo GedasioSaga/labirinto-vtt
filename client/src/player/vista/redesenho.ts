@@ -21,6 +21,7 @@ import { chaoPintadoDoPiso } from '../../lib/materialDoBarranco'
 import { entornoDaAgua } from '../../lib/agua/entorno'
 import { secosDasAguas } from '../../lib/agua/comporta'
 import { pecasLisas } from '../../lib/terrenoDoChao'
+import { passosDeBaixo } from '../../lib/pinturaDeCima'
 import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
@@ -229,18 +230,33 @@ export function criarRedesenho(
     naCamada('cachoeira', () => scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid }))
     // TEXTURAS: só os passos que o recorte trouxe; o balde enche as formas do
     // recorte. Modo leve ("Efeitos do mapa" desligado, ou o WebGL já caiu): nada.
+    const comTexturas = efeitosDoMapaLigados(currentSettings) && !modoLeve
     naCamada('texturas', () => scene.texturas.atualizar(
-      currentMap.texturas !== undefined && efeitosDoMapaLigados(currentSettings) && !modoLeve
+      currentMap.texturas !== undefined && comTexturas
         ? {
             // PISOS: o recorte só traz os passos do piso da ficha (todos com o mesmo
             // `piso`). A ficha que troca de piso cai em "cena nova": a pintura do piso
             // anterior sai NA HORA, em vez de ficar ~250 ms por cima da planta nova.
             cena: `${currentMap.id}|${pisoDe(currentMap.texturas[0] ?? {})}`,
             mapa: currentMap,
+            passos: passosDeBaixo(currentMap.texturas),
+            importadas: currentMap.texturasImportadas,
+            regioes: regions,
+            desenhos: drawings,
+          }
+        : null,
+    ))
+    // A PINTURA DE CIMA (`pixi/pinturaDeCima.ts`): as pinceladas por cima do Chão com material e do piso da caverna, só as do recorte.
+    naCamada('pinturaDeCima', () => scene.pinturaDeCima.atualizar(
+      comTexturas
+        ? {
+            cena: `${currentMap.id}|${pisoDe(currentMap.texturas?.[0] ?? drawnFloor[0] ?? {})}`,
+            mapa: currentMap,
             passos: currentMap.texturas,
             importadas: currentMap.texturasImportadas,
             regioes: regions,
             desenhos: drawings,
+            floor: comTerreno && planta.salas ? drawnFloor : SEM_CHAO_DA_AGUA,
           }
         : null,
     ))
@@ -421,7 +437,7 @@ export function criarRedesenho(
       leve: modoLeve,
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo, latestRef.current.rochaDeBaixo))
     naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))

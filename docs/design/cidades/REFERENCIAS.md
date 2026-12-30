@@ -44,6 +44,24 @@ O que saiu delas:
 Burano e Birgu foram vistas com o desenho já pronto, para conferir. Batem com ele: a vila enche a ilha até a beira, e a
 muralha acompanha a costa com um caminho entre ela e o mar.
 
+## Estilo branco e azul
+
+| Foto | Autor | Licença |
+| --- | --- | --- |
+| [Little Venice, em Mykonos, do alto](https://commons.wikimedia.org/wiki/File:Aerial_view_of_Little_Venice_in_Mykonos,_Greece.jpg) | dronepicr | CC BY 2.0 |
+| [Os moinhos de Mykonos, vistos do sul](https://commons.wikimedia.org/wiki/File:A_view_of_the_windmills_in_Little_Venice_in_Mykonos,_Greece_as_seen_from_the_south_-_50661525643.jpg) | dronepicr | CC BY 2.0 |
+| [Praia de Paranga, em Mykonos, do avião](https://commons.wikimedia.org/wiki/File:Mykonos_Paranga_Luftbild_01.jpg) | Olaf Tausch | CC BY 3.0 |
+| [A cidade de Mykonos, do avião](https://commons.wikimedia.org/wiki/File:Mykonos_Chora_Luftbild_01.jpg) | Olaf Tausch | CC BY 3.0 |
+| [Imerovigli, em Santorini, de drone](https://commons.wikimedia.org/wiki/File:Imerovigli_view_from_drone_-_Santorini.jpg) | Anna.Tsolidou | CC BY-SA 4.0 |
+
+O que saiu delas:
+
+- **Branco sobre branco:** o que separa uma casa da outra é a sombra azulada e a beira do terraço, não a cor da parede.
+- **Laje com mureta:** quase todo telhado é chão, com caixa d'água, varal, vaso e mesa. A cúpula é a exceção que chama o olho.
+- **Chão seco:** em volta da vila a terra é de palha e pedra, com poucas roças e árvores baixas em moitas.
+- **Mar de duas cores:** turquesa no raso da enseada e azul escuro logo depois, sem meio-termo.
+- **Moinhos na ponta:** em fila solta, no lugar do vento, maiores que qualquer casa.
+
 ## Cidade moderna e sci-fi
 
 | Foto | Autor | Licença |

@@ -96,16 +96,27 @@ export interface MaterialDoCatalogo {
   readonly nome: string
   readonly descricao: string
   readonly receita: ReceitaDaParede
+  /** Já tem outro no lugar: segue desenhando a parede que o usa, e só aparece na lista para ela. */
+  readonly antiga?: true
 }
 
 /** A rocha enrugada, nas cores da rocha do subsolo (`ROCHAS` de `texturas/meioTermo/materiais.ts`). */
 const ROCHAS_ENRUGADAS: readonly (readonly [MaterialDaParede, string, string])[] = [
-  ['rocha-enrugada-cinza', 'Rocha enrugada cinza', 'Rocha bruta de caverna, partida em pedaços tortos, sem fiada nem junta.'],
-  ['rocha-enrugada-parda', 'Rocha enrugada parda', 'A rocha enrugada na cor de terra das minas.'],
-  ['rocha-enrugada-vulcanica', 'Rocha enrugada vulcânica', 'A rocha enrugada escura e arroxeada do vulcão.'],
-  ['rocha-enrugada-gelo', 'Rocha enrugada de gelo', 'A rocha enrugada azul e clara da caverna de gelo.'],
-  ['rocha-enrugada-arenito', 'Rocha enrugada de deserto', 'A rocha enrugada cor de areia do deserto.'],
-  ['rocha-enrugada-cristal', 'Rocha enrugada de cristal', 'A rocha enrugada lilás da gruta de cristal.'],
+  ['rocha-enrugada-cinza', 'Rocha enrugada cinza (antiga)', 'Rocha bruta de caverna, partida em pedaços tortos, sem fiada nem junta.'],
+  ['rocha-enrugada-parda', 'Rocha enrugada parda (antiga)', 'A rocha enrugada na cor de terra das minas.'],
+  ['rocha-enrugada-vulcanica', 'Rocha enrugada vulcânica (antiga)', 'A rocha enrugada escura e arroxeada do vulcão.'],
+  ['rocha-enrugada-gelo', 'Rocha enrugada de gelo (antiga)', 'A rocha enrugada azul e clara da caverna de gelo.'],
+  ['rocha-enrugada-arenito', 'Rocha enrugada de deserto (antiga)', 'A rocha enrugada cor de areia do deserto.'],
+  ['rocha-enrugada-cristal', 'Rocha enrugada de cristal (antiga)', 'A rocha enrugada lilás da gruta de cristal.'],
+]
+/** A rocha enrugada pintada pela mesma conta da caverna cavada, nas seis cores dela. */
+const PEDRAS_DA_CAVERNA: readonly (readonly [MaterialDaParede, string, string])[] = [
+  ['pedra-da-caverna-cinza', 'Rocha enrugada cinza', 'A mesma pedra da caverna, numa parede fina: uma massa só, dobrada, sem fiada nem junta.'],
+  ['pedra-da-caverna-parda', 'Rocha enrugada parda', 'A pedra da caverna na cor de terra das minas.'],
+  ['pedra-da-caverna-vulcanica', 'Rocha enrugada vulcânica', 'A pedra da caverna escura e arroxeada do vulcão.'],
+  ['pedra-da-caverna-gelo', 'Rocha enrugada de gelo', 'A pedra azul e clara da caverna de gelo.'],
+  ['pedra-da-caverna-arenito', 'Rocha enrugada de deserto', 'A pedra da caverna cor de areia do deserto.'],
+  ['pedra-da-caverna-cristal', 'Rocha enrugada de cristal', 'A pedra lilás da gruta de cristal.'],
 ]
 const DA_ROCHA_ENRUGADA: ReceitaDaParede = {
   fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 0, luz: 0.26, sombra: 0.42, face: 'rolica', tampaComBisel: false, detalhe: 'nenhum',
@@ -382,7 +393,7 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
   // caverna de antes é um muro de blocos; a enrugada é uma massa só, e monta como a sebe: uma peça por trecho, sem junta, com o
   // ombro roído pintado na faixa. As seis cores são as mesmas da rocha das peças e do carimbo, com o mesmo desenho: trocar a cor
   // não troca as frestas.
-  ...ROCHAS_ENRUGADAS.map(([id, nome, descricao]): MaterialDoCatalogo => ({ id, nome, descricao, receita: DA_ROCHA_ENRUGADA })),
+  ...ROCHAS_ENRUGADAS.map(([id, nome, descricao]): MaterialDoCatalogo => ({ id, nome, descricao, receita: DA_ROCHA_ENRUGADA, antiga: true })),
   // A escorada tem o travessão de madeira pintado na faixa a cada 128 texels (o `modulo`): a peça começa e acaba no meio do vão.
   {
     id: 'rocha-escorada',
@@ -410,7 +421,13 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     descricao: 'Vidro azul-esverdeado em moldura de latão, com engrenagens de vidro âmbar presas no chumbo.',
     receita: DA_CASA_DE_MAQUINAS,
   },
+  // A pedra da caverna (29/12/2026; `prova/paredes/materiais/pedra-da-caverna.ts` no estúdio, que chama o pintor da caverna daqui), no
+  // FIM pela semente das juntas. Monta como a rocha enrugada antiga, que ela substitui na lista.
+  ...PEDRAS_DA_CAVERNA.map(([id, nome, descricao]): MaterialDoCatalogo => ({ id, nome, descricao, receita: DA_ROCHA_ENRUGADA })),
 ]
+
+/** O que a lista mostra: os antigos, só para a parede que ainda os usa. */
+export const materiaisParaEscolher = (atual: MaterialDaParede | null | undefined): readonly MaterialDoCatalogo[] => MATERIAIS_DA_PAREDE.filter((m) => m.antiga !== true || m.id === atual)
 
 /** O material que a ferramenta lembra antes de qualquer escolha. */
 export const MATERIAL_PADRAO: MaterialDaParede = 'castelo'

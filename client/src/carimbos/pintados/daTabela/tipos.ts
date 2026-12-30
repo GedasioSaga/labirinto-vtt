@@ -27,6 +27,8 @@ export interface FamiliaVistaDeCima {
   readonly andar?: 'mancha' | 'plato' | 'copa' | 'ar'
   /** Toda de borrão, sem nada miúdo nem quina (o claro de sol): a imagem guarda metade dos texels, em um quarto do tempo. */
   readonly macia?: true
+  /** Já tem outra no lugar: segue desenhando o mapa que a usa, e não aparece mais na lista nem na busca. */
+  readonly antiga?: true
   readonly busca: string
   readonly pecas: Readonly<Record<string, PecaVistaDeCima>>
 }

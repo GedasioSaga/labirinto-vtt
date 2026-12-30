@@ -13,9 +13,12 @@ const LARGA_PARA_MADEIRA = 3
 /** Quanto a ponte entra na terra de cada lado. */
 const ENCONTRO = 1.2
 const RAMPA_DA_BALSA = 3.5
+/** O píer de cada margem de onde sai o barco, e o mar que sobra para ele andar. */
+const PIER_DO_BARCO = 7
+const FOLGA_DO_BARCO = 1.9
 /** Fundo das casas em cima da ponte. */
 const CASA_DA_PONTE = 5
-export const TRAVESSIAS = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['casas', 'Com casas'], ['balsa', 'Balsa']]
+export const TRAVESSIAS = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['casas', 'Com casas'], ['balsa', 'Balsa'], ['barco', 'Barco'], ['nada', 'Nada']]
 export const FEITIOS = {
   cais: { nome: 'Cais de pedra', largura: 5, chao: 'lajotas' },
   pier: { nome: 'Píer de madeira', largura: 2.5, chao: 'terra-batida' },
@@ -76,12 +79,15 @@ function repartir(campo, rua) {
     }
     const comprida = t.s1 - t.s0
     const escolhida = rua.travessia && rua.travessia !== 'auto' ? rua.travessia : comprida <= PONTE_DE_MADEIRA && largura <= LARGA_PARA_MADEIRA ? 'madeira' : comprida <= PONTE_DE_PEDRA ? 'pedra' : 'balsa'
-    if (escolhida === 'balsa') {
-      const rampa = Math.min(RAMPA_DA_BALSA, comprida / 3)
+    if (escolhida === 'balsa' || escolhida === 'barco') {
+      const doBarco = escolhida === 'barco'
+      const rampa = doBarco ? Math.min(PIER_DO_BARCO, comprida * 0.3) : Math.min(RAMPA_DA_BALSA, comprida / 3)
+      const folga = doBarco ? Math.min(FOLGA_DO_BARCO, comprida * 0.14) : 0
       por('pier', s0, t.s0 + rampa)
       por('pier', t.s1 - rampa, s1)
-      travessias.push({ tipo: 'balsa', comprida, linha: pedacoDaLinha(linha, t.s0 + rampa, t.s1 - rampa) })
-    } else {
+      travessias.push({ tipo: escolhida, comprida, linha: pedacoDaLinha(linha, t.s0 + rampa + folga, t.s1 - rampa - folga) })
+    } else if (escolhida === 'nada') travessias.push({ tipo: 'nada', comprida, linha: pedacoDaLinha(linha, t.s0, t.s1) })
+    else {
       por(escolhida, s0, s1, escolhida === 'casas' ? largura + 2 * (CASA_DA_PONTE + 0.7) : largura)
       travessias.push({ tipo: escolhida, comprida, linha: pedacoDaLinha(linha, t.s0, t.s1) })
     }

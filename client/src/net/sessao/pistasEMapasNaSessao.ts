@@ -11,7 +11,7 @@ import type { FloorPiece, MapData, Pin, TokenContract } from '../../types/map'
 import { mergeExploration } from '../../lib/exploration'
 import { rememberDoor, soNoChaoDele, type PlayerMemory } from '../memoriaNoHost'
 import { pointInRing } from '../../lib/floorContour'
-import { type SnapshotMessage, type TelaMontada, type ViewInputs } from '../telaEnviadaNoHost'
+import { type SnapshotMessage, type TelaMontada, type TelaSemRev, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
 
 // PISTAS, MAPAS E VISTA NA SESSÃO: ler e mostrar a pista do pino, trocar a vista
@@ -35,6 +35,8 @@ export interface ContextoDasPistasEMapas {
   /** R0.2b: a tela do `view.switch` leva o `rev` seguinte da conexão, carimbado quando sai. */
   revPorConexao: RevPorConexao
   seedSentView: (clientId: string, playerId: string, world: HostWorld, snapshot: SnapshotMessage) => void
+  /** CIDADE GRANDE (P35): a tela só com o pedaço da cidade que cabe nesta mensagem. */
+  emPedacos: (clientId: string, playerId: string, world: HostWorld, tela: TelaSemRev, jaTem: null) => TelaSemRev
   loansFor: (playerId: string) => Map<string, TokenContract>
   statusOf: (playerId: string) => PlayerStatus
   pisoOf: (playerId: string, map: MapData) => number
@@ -58,7 +60,7 @@ export interface ContextoDasPistasEMapas {
 }
 
 export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
-  const { chaoDaVisaoDe, now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, secretReveals, revPorConexao, seedSentView, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
+  const { chaoDaVisaoDe, now, players, byClient, ownership, currentScene, lastViewSwitchAt, cluebooks, seenPins, lastClueShowAt, lastMapShareAt, lastRouteShowAt, lastViews, secretReveals, revPorConexao, seedSentView, emPedacos, loansFor, statusOf, pisoOf, floorMapOf, existingMemory, memoryFor, sceneFor, sceneOfOwnToken, viewFor, rememberClue, rememberPiece, forgetSentView, reply, dropPendingTravel, corParaColegas, chatSceneUpdate, pistaComoElaLe } = ctx
 
   /**
    * MINHAS PISTAS — o jogador abriu o cartão do pino. Só vale pino do ÚLTIMO
@@ -187,7 +189,7 @@ export function criarPistasEMapasNaSessao(ctx: ContextoDasPistasEMapas) {
     const outbound: Outbound[] = cancelled === null ? [] : [{ clientId, msg: { type: 'pin.travel.cancelled', reason: 'player' } }]
     const [montada, ...cartoes] = viewFor(playerId, world, 'on_change')
     // O CARIMBO (R0.2b): a tela sai com o `rev` seguinte DESTA conexão, senão a página a descartaria como velha.
-    const tela = revPorConexao.carimbarTela(clientId, montada)
+    const tela = revPorConexao.carimbarTela(clientId, montada.type === 'snapshot' ? emPedacos(clientId, playerId, world, montada, null) : montada)
     outbound.push({ clientId, msg: tela })
     // Esta é a tela que a página tem agora: sem anotar, a ida e volta entre duas cenas fazia o remendo seguinte partir
     // da tela de antes da ida, e a página tinha de pedir a inteira.

@@ -61,7 +61,8 @@ import type { MudancaDaPintura } from '../lib/mobilia'
 import { aceitaImagemDoMestre } from '../lib/mobilia/pintura'
 import { PinturaControls } from './PinturaControls'
 import { VersaoComImagem } from './VersaoComImagem'
-import { opcoesDoPainel, versaoEmVigor, versoesDoMovel } from '../lib/mobilia/versoes'
+import { forcaEmOutroCampo, temLuz } from '../lib/mobilia/luzDaPeca'
+import { opcoesDoPainel, versaoEmVigor, versaoSemLuz, versoesDoMovel } from '../lib/mobilia/versoes'
 import { Toggle } from './Toggle'
 import './MobiliaControls.css'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
@@ -76,6 +77,7 @@ import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { lembrarCorDoObjeto } from '../stores/corLembrada'
 import { DetectorDoObjeto } from './DetectorDoObjeto'
 import { EfeitosDaPeca } from './EfeitosDaPeca'
+import { LuzDaPeca } from './LuzDaPeca'
 import { LuzesDoObjeto } from './LuzesDoObjeto'
 
 function hexDaCor(cor: number): string {
@@ -694,6 +696,8 @@ export function MobiliaControls({
         )}
         {/* AS LUZES QUE ANDAM e o texto do letreiro (26/12/2026, o Cassino). */}
         {ehLuminoso(tipo) && <LuzesDoObjeto prop={prop} onMudar={(luminoso) => onAparenciaChange(prop.id, { luminoso })} />}
+        {/* A LUZ DA PEÇA (29/12/2026, as cavernas): a cor e o alcance de tudo que ilumina; a força da peça com lâmpada está logo acima, e a da máquina, no efeito dela, logo abaixo. */}
+        {temLuz(tipo) && !versaoSemLuz(tipo, prop.mobiliaVersao) && <LuzDaPeca prop={prop} semForca={forcaEmOutroCampo(tipo)} onMudar={(luz) => onAparenciaChange(prop.id, { luz })} />}
         {/* OS EFEITOS DA MÁQUINA (29/12/2026): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz. */}
         {temEfeitos(tipo) && <EfeitosDaPeca prop={prop} onMudar={(efeitos) => onAparenciaChange(prop.id, { efeitos })} />}
         {/* O QUE VOA (30/12/2026): os gomos, as hélices, a escada e o emblema, os mesmos do veículo. */}

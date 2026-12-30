@@ -512,53 +512,101 @@ export interface CavernaPintada {
   destruir: () => void
 }
 
-/** Os azulejos de uma imagem inteira (a exportada), pintados todos antes de devolver. Quem chama destrói. */
-export async function cavernaAParte(caverna: CavernaParaPintar, quadro: Vista, escala: number): Promise<CavernaPintada> {
+export interface CavernaPorPartes {
+  readonly chao: Container
+  readonly rocha: Container
+  /** Pinta o que falta da `parte` do mundo e larga o que ficou fora dela: nunca o mapa inteiro na placa. Resolve com ela pronta. */
+  preparar: (parte: Vista) => Promise<void>
+  soltar: () => void
+}
+
+/** A caverna pintada à parte do palco, uma parte do mundo por vez. Quem chama solta. */
+export function cavernaPorPartes(caverna: CavernaParaPintar, escala: number): CavernaPorPartes {
   const { grade, L, A } = caverna
   const inteira = caixaDaCaverna(caverna)
   const nivel = Math.min(NIVEL_DE_LONGE, Math.max(0, Math.floor(Math.log2(PX / (grade * escala)))))
   const l = ladoEmQuadrados(nivel)
   const nos: Readonly<Record<Andar, Container>> = { chao: new Container(), rocha: new Container() }
-  const texturas: Texture[] = []
-  const destruir = (): void => {
-    for (const no of Object.values(nos)) if (!no.destroyed) no.destroy({ children: true })
-    for (const t of texturas) t.destroy(true)
-    texturas.length = 0
-  }
-  const area: Caixa | null = inteira === null ? null : [Math.max(0, inteira[0], quadro.minX / grade), Math.max(0, inteira[1], quadro.minY / grade), Math.min(L / CELULAS, inteira[2], quadro.maxX / grade), Math.min(A / CELULAS, inteira[3], quadro.maxY / grade)]
-  if (area === null || area[2] <= area[0] || area[3] <= area[1]) return { ...nos, destruir }
-  let fila: PedidoDeAzulejo[] = []
-  for (let j = Math.floor(area[1] / l); j <= Math.ceil(area[3] / l) - 1; j += 1) for (let i = Math.floor(area[0] / l); i <= Math.ceil(area[2] / l) - 1; i += 1) fila.push({ chave: `${i}|${j}`, nivel, i, j })
-  const pedidos = new Map(fila.map((p) => [p.chave, p]))
-  await new Promise<void>((pronto) => {
-    const andar = (): void => {
-      const sairam = new Set(maos.repartir(fila, false))
-      fila = fila.filter((p) => !sairam.has(p))
-    }
-    const maos = abrirMaosDaCaverna((pintado) => {
-      if (pintado === null) {
-        fila = [...pedidos.values()]
-        andar()
-        return
-      }
-      const p = pedidos.get(pintado.chave)
-      if (p === undefined) return
-      pedidos.delete(pintado.chave)
-      for (const andarDele of ANDARES) {
-        const pixels = pintado[andarDele]
-        if (pixels === null) continue
-        const textura = texturaDosPixels(pixels)
-        texturas.push(textura)
-        nos[andarDele].addChild(sprite(textura, [p.i * l, p.j * l, (p.i + 1) * l, (p.j + 1) * l]))
-      }
-      if (pedidos.size === 0) {
-        maos.destruir()
-        pronto()
-      } else andar()
-    })
-    maos.trocarCena(1, caverna, null)
-    andar()
-  })
   for (const no of Object.values(nos)) no.scale.set(grade)
-  return { ...nos, destruir }
+  const prontos = new Map<string, Sprite[]>()
+  const pedidos = new Map<string, PedidoDeAzulejo>()
+  let fila: PedidoDeAzulejo[] = []
+  let aoAcabar: () => void = () => undefined
+  let maos: MaosDaCaverna | null = null
+  const andar = (): void => {
+    const sairam = new Set(maos?.repartir(fila, false))
+    fila = fila.filter((p) => !sairam.has(p))
+  }
+  const chegou = (pintado: AzulejoPintado | null): void => {
+    if (pintado === null) {
+      fila = [...pedidos.values()]
+      andar()
+      return
+    }
+    const p = pedidos.get(pintado.chave)
+    if (p === undefined) {
+      andar()
+      return
+    }
+    pedidos.delete(pintado.chave)
+    const sprites: Sprite[] = []
+    for (const andarDele of ANDARES) {
+      const pixels = pintado[andarDele]
+      if (pixels === null) continue
+      const dele = sprite(texturaDosPixels(pixels), [p.i * l, p.j * l, (p.i + 1) * l, (p.j + 1) * l])
+      sprites.push(dele)
+      nos[andarDele].addChild(dele)
+    }
+    prontos.set(p.chave, sprites)
+    if (pedidos.size === 0) aoAcabar()
+    else andar()
+  }
+  const largar = (chave: string): void => {
+    for (const s of prontos.get(chave) ?? []) s.destroy({ texture: true, textureSource: true })
+    prontos.delete(chave)
+  }
+  const azulejosDa = (parte: Vista): PedidoDeAzulejo[] => {
+    if (inteira === null) return []
+    const [x0, y0] = [Math.max(0, inteira[0], parte.minX / grade), Math.max(0, inteira[1], parte.minY / grade)]
+    const [x1, y1] = [Math.min(L / CELULAS, inteira[2], parte.maxX / grade), Math.min(A / CELULAS, inteira[3], parte.maxY / grade)]
+    const dela: PedidoDeAzulejo[] = []
+    if (x1 <= x0 || y1 <= y0) return dela
+    for (let j = Math.floor(y0 / l); j < Math.ceil(y1 / l); j += 1) for (let i = Math.floor(x0 / l); i < Math.ceil(x1 / l); i += 1) dela.push({ chave: `${i}|${j}`, nivel, i, j })
+    return dela
+  }
+  return {
+    ...nos,
+    preparar: async (parte) => {
+      const querem = new Map(azulejosDa(parte).map((p) => [p.chave, p]))
+      for (const chave of [...prontos.keys()]) if (!querem.has(chave)) largar(chave)
+      pedidos.clear()
+      for (const [chave, p] of querem) if (!prontos.has(chave)) pedidos.set(chave, p)
+      if (pedidos.size === 0) return
+      fila = [...pedidos.values()]
+      if (maos === null) {
+        maos = abrirMaosDaCaverna(chegou)
+        maos.trocarCena(1, caverna, null)
+      }
+      await new Promise<void>((pronto) => {
+        aoAcabar = pronto
+        andar()
+      })
+    },
+    soltar() {
+      maos?.destruir()
+      maos = null
+      for (const chave of [...prontos.keys()]) largar(chave)
+      for (const no of Object.values(nos)) if (!no.destroyed) no.destroy({ children: true })
+      pedidos.clear()
+      // Quem ainda esperava a parte não fica preso.
+      aoAcabar()
+    },
+  }
+}
+
+/** Os azulejos de uma imagem inteira (a exportada), pintados todos antes de devolver. Quem chama destrói. */
+export async function cavernaAParte(caverna: CavernaParaPintar, quadro: Vista, escala: number): Promise<CavernaPintada> {
+  const { chao, rocha, preparar, soltar } = cavernaPorPartes(caverna, escala)
+  await preparar(quadro)
+  return { chao, rocha, destruir: soltar }
 }

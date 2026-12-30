@@ -26,6 +26,17 @@ export function assinaturaDaRua(peca: FloorPiece): string {
   return numeroDoTexto(`${peca.material ?? ''}|${peca.rotation ?? 0}|${forma}`).toString(36)
 }
 
+/**
+ * O id da rua que o bairro faz: a semente dele e um número livre. Só o número repetiria na cidade seguinte (outra cidade, o desfazer), e
+ * a rua que a jogadora lembra da antiga trocaria de lugar na lista dela conforme existisse ou não uma de mesmo número na nova.
+ */
+export function idDaRuaDoBairro(semente: number, proximo: number, ocupados: ReadonlySet<string>): { readonly id: string; readonly numero: number } {
+  for (let numero = proximo; ; numero += 1) {
+    const id = `cidade-rua-${semente.toString(36)}-${numero}`
+    if (!ocupados.has(id)) return { id, numero }
+  }
+}
+
 /** O Caminho desta rua; `null` = curto demais para ser caminho. */
 export function pecaDaRua(id: string, pontos: readonly Ponto[], largura: number, material: string, grade: number): FloorPiece | null {
   const naTela = pontos.map(([x, y]) => ({ x: Math.round(x * grade * 10) / 10, y: Math.round(y * grade * 10) / 10 }))
@@ -71,7 +82,23 @@ export function ruasDosBairros(cidade: CidadeDoMapa): ReadonlySet<string> {
   return ruas
 }
 
-function linhaDaPeca(peca: FloorPiece, grade: number): { linha: Ponto[]; largura: number } | null {
+interface LinhaDaPeca {
+  readonly linha: readonly Ponto[]
+  readonly largura: number
+}
+
+const linhas = new WeakMap<FloorPiece, { readonly grade: number; readonly medida: LinhaDaPeca | null }>()
+
+/** Guardada pela peça: a cidade de 10.000 casas tem duas mil ruas, e cada gesto lê todas. */
+function linhaDaPeca(peca: FloorPiece, grade: number): LinhaDaPeca | null {
+  const pronta = linhas.get(peca)
+  if (pronta !== undefined && pronta.grade === grade) return pronta.medida
+  const medida = medirAPeca(peca, grade)
+  linhas.set(peca, { grade, medida })
+  return medida
+}
+
+function medirAPeca(peca: FloorPiece, grade: number): LinhaDaPeca | null {
   if (peca.shape.kind !== 'corridor') return null
   const pontos = pontosDoCorredor(peca.shape)
   if (pontos.length < 2) return null

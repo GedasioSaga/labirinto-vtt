@@ -318,5 +318,23 @@ export function criarDifusaoNaPonte(ctx: ContextoDaDifusao) {
     }, 0)
   }
 
-  return { cancelPendingBroadcast, broadcastNow, onWaitsChanged, clearWaitTimer, scheduleBroadcast, clearLoanTimer, armLoanTimer, lerPendingBroadcast, difundirDepoisDoTique, difundirQuemFoiLevado }
+  /**
+   * A CIDADE EM PEDAÇOS (P35): a tela que ainda não tem a cidade toda recebe o pedaço seguinte daqui a pouco, só ela. Um relógio por
+   * conexão; o mais cedo vale. Outro envio no meio do caminho já leva o pedaço, e este só confere.
+   */
+  const telasPorCompletar = new Map<string, { readonly quando: number; readonly relogio: ReturnType<typeof setTimeout> }>()
+  const completarTelas = (): void => {
+    for (const { clientId, emMs } of lerSessao()?.telasPorCompletar() ?? []) {
+      const [antes, quando] = [telasPorCompletar.get(clientId), clock() + emMs]
+      if (antes !== undefined && antes.quando <= quando) continue
+      if (antes !== undefined) clearTimeout(antes.relogio)
+      const relogio = setTimeout(() => {
+        telasPorCompletar.delete(clientId)
+        broadcastNow({ so: clientId })
+      }, emMs)
+      telasPorCompletar.set(clientId, { quando, relogio })
+    }
+  }
+
+  return { completarTelas, cancelPendingBroadcast, broadcastNow, onWaitsChanged, clearWaitTimer, scheduleBroadcast, clearLoanTimer, armLoanTimer, lerPendingBroadcast, difundirDepoisDoTique, difundirQuemFoiLevado }
 }

@@ -1,7 +1,7 @@
 import type { MapData, Token } from '../types/map'
 import { gatherSpots, type KeepClear } from './gatherParty'
 import { withPlayerVisibleTokens } from './pinTravel'
-import type { LugarNoPiso } from './pisoDaEntidade'
+import { pisoDe, type LugarNoPiso } from './pisoDaEntidade'
 import type { Point } from './tokenSize'
 
 /**
@@ -78,7 +78,7 @@ export function companionSpots(
   alsoTaken: readonly Seat[] = [],
   serve?: (casa: Point) => boolean,
 ): (Point | null)[] {
-  return gatherSpots(withSeats(destination, [leader, ...alsoTaken]), pin, sizes, new Set(), [], serve)
+  return gatherSpots(withSeats(destination, [leader, ...alsoTaken], pisoDe(pin)), pin, sizes, new Set(), [], serve)
 }
 
 /** Uma casa que já tem dono nesta viagem, mas cuja ficha ainda não está no mapa de destino. */
@@ -88,9 +88,9 @@ export interface Seat {
   size: number
 }
 
-/** `destination` com `seats` ocupando casa, como fichas de mentira. */
-export function withSeats(destination: MapData, seats: readonly Seat[]): MapData {
-  const pseudo = seats.map((seat, index): Token => ({ id: `viajar-junto:casa-${index}`, characterId: null, name: '', x: seat.x, y: seat.y, size: seat.size, image: null }))
+/** `destination` com `seats` ocupando casa, como fichas de mentira no andar em que a viagem chega: no térreo, não segurariam a casa de cima. */
+export function withSeats(destination: MapData, seats: readonly Seat[], piso = 0): MapData {
+  const pseudo = seats.map((seat, index): Token => ({ id: `viajar-junto:casa-${index}`, characterId: null, name: '', x: seat.x, y: seat.y, size: seat.size, image: null, ...(piso === 0 ? {} : { piso }) }))
   return { ...destination, tokens: [...destination.tokens, ...pseudo] }
 }
 
@@ -124,5 +124,5 @@ export function entourageSeats(
   serve?: (casa: Point) => boolean,
 ): (Point | null)[] {
   if (sizes.length === 0) return []
-  return gatherSpots(withSeats(withPlayerVisibleTokens(destination), taken), center, sizes, new Set(), keepClear, serve)
+  return gatherSpots(withSeats(withPlayerVisibleTokens(destination), taken, pisoDe(center)), center, sizes, new Set(), keepClear, serve)
 }

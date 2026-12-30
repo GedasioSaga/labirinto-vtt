@@ -30,8 +30,8 @@ function amaciar(volta: readonly Ponto[]): readonly Ponto[] {
   return pontos
 }
 
-/** As voltas em torno das células em que `vale` diz sim, em quadrados. `caixa` em quadrados: fora dela ninguém é olhado. */
-export function voltasDasCelulas({ L, A }: MedidaDaMalha, vale: (q: number) => boolean, caixa: Caixa): (readonly Ponto[])[] {
+/** As voltas em torno das células em que `vale` diz sim, canto por canto, em células. `caixa` em quadrados: fora dela ninguém é olhado. */
+export function voltasCruas({ L, A }: MedidaDaMalha, vale: (q: number) => boolean, caixa: Caixa): (readonly Ponto[])[] {
   const [i0, j0] = [Math.max(0, Math.floor(caixa[0] * CELULAS)), Math.max(0, Math.floor(caixa[1] * CELULAS))]
   const [i1, j1] = [Math.min(L, Math.ceil(caixa[2] * CELULAS)), Math.min(A, Math.ceil(caixa[3] * CELULAS))]
   const [w, h] = [i1 - i0, j1 - j0]
@@ -65,11 +65,15 @@ export function voltasDasCelulas({ L, A }: MedidaDaMalha, vale: (q: number) => b
         const ate: number | undefined = passos.get(de)?.pop()
         de = ate === comeco ? undefined : ate
       }
-      voltas.push(amaciar(alisar(alisar(volta)).map(([x, y]): Ponto => [x / CELULAS, y / CELULAS])))
+      voltas.push(volta)
     }
   }
   return voltas
 }
+
+/** As mesmas voltas sem a escadinha, em quadrados. */
+export const voltasDasCelulas = (medida: MedidaDaMalha, vale: (q: number) => boolean, caixa: Caixa): (readonly Ponto[])[] =>
+  voltasCruas(medida, vale, caixa).map((volta) => amaciar(alisar(alisar(volta)).map(([x, y]): Ponto => [x / CELULAS, y / CELULAS])))
 
 /** Em volta do que o gesto abriria. */
 export function voltasDoQueAbriu(antes: MedidaDaMalha & { readonly celulas: Uint8Array }, depois: Uint8Array, caixa: Caixa): (readonly Ponto[])[] {

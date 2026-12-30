@@ -99,10 +99,19 @@ export interface FloorPiece extends NoPiso, NaCamada {
    */
   soPintura?: true
   /**
+   * EMBAIXO DE TUDO (P35): o material desta peça é pintado embaixo do Liso, das salas, dos desenhos e das Texturas, e não acima
+   * deles. É o chão de um mapa inteiro que não tapa o que já está nele. Só vale com material. Ausente = acima, como sempre.
+   */
+  noFundo?: true
+  /**
    * RUA DA CIDADE (P45): quem desenha este caminho é o pintor da cidade, com a sarjeta e o meio gasto, e não o terreno.
    * Só a ferramenta Rua e o bairro marcam. Ausente = um Caminho como os de sempre (o app antigo abre a rua assim).
    */
   rua?: true
+  /** A demão da pintura de cima que esta peça cobre, por ter vindo depois dela (`lib/pinturaDeCima.ts`). Ausente = embaixo de todas. */
+  sobreAPintura?: number
+  /** Posta em cima do piso da caverna, que não a cobre. Ausente = ele a cobre onde passa. */
+  naCaverna?: true
   /** O mato na beira só desta trilha. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
 }
@@ -266,6 +275,12 @@ export interface Agua extends PlayerSecret, NoPiso {
   enchente?: EnchenteDaAgua
   /** O mato na beira só desta água. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
+  /** A ferramenta Caverna pintou esta água (29/12/2026): é nela que o pincel dela junta, tira e apaga. SÓ DO MESTRE. Grava o formato 45. */
+  daCaverna?: true
+  /** A faixa de chão molhado (na lava, torrado) em volta desta água, 0 a 100. Ausente = nenhuma, como sempre. Grava o formato 45. */
+  margemMolhada?: number
+  /** Só na lava: o claro que ela joga em volta, 0 a 100. Ausente = nenhum, como sempre. Grava o formato 45. */
+  brilhoDaLava?: number
   /** SÓ NO APP, nunca no arquivo: a água de mentira do mar do fundo da cena (`lib/agua/areiaDoFundo.ts`): só a areia e o raso em volta dela se desenham. */
   doFundo?: true
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */

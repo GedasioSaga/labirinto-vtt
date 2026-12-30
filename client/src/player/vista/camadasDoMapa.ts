@@ -24,7 +24,7 @@ import { construcoesComFichaAtras } from '../../lib/mobilia/construcaoComFichaAt
 import { ficaAcimaDaNevoa } from '../../lib/obstaculosDeObjeto'
 import { andaresDaLuz, sincronizarPorAndar } from '../../pixi/moveisPorCimaDaLuz'
 import { type PropLooksCount } from '../../pixi/drawPropLooks'
-import { pixelGrid } from '../../pixi/pixelAlign'
+import { pixelGrid, presencaDaGrade } from '../../pixi/pixelAlign'
 import { armadilhasNoMapa, desenharZonasNaCamada, muralhasNoMapa } from '../../pixi/drawZonas'
 import { forgetExpired, lastSeenLabel, liveGhosts } from '../lastSeen'
 import { paredesVisiveis } from '../../regras/camadas'
@@ -66,6 +66,7 @@ export function criarCamadasDoMapa(
     else scene.grid.clear()
     // DESEMPENHO (F8): grade desligada fora do desenho; vazia, ainda pagava a máscara de stencil do piso a cada quadro.
     scene.grid.renderable = showGrid
+    scene.grid.alpha = presencaDaGrade(currentMap.grid * scene.camera.scale)
   }
 
   function redrawStairsLayer(scene: Scene): void {

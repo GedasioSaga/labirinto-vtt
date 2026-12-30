@@ -6,7 +6,7 @@
  */
 import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
-import { distanciaAoTrecho } from '../cidade/contas'
+import { distanciaAoTrecho, entre } from '../cidade/contas'
 import { trechosDoBloco } from './beira'
 import { CELULAS, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, celulaEm, chaveDoBloco, lerBlocos, lugarDoBloco, type LeituraDaCaverna } from './malha'
 import { naSala, salasDaCaverna, type SalaEmCelulas } from './salas'
@@ -122,6 +122,49 @@ function dentroDaRocha(rocha: RochaDePe, p: RegionPoint): boolean {
     perto = Math.min(perto, d)
   }
   return lado === 0 ? celulaEm(leitura, i, j) === ROCHA : lado > 0
+}
+
+/** A beira mais perto de um ponto: onde ela está e para que lado fica a rocha. Tudo em px de mundo. */
+export interface BeiraPerto {
+  readonly x: number
+  readonly y: number
+  /** De comprimento 1, apontado para dentro da rocha. */
+  readonly nx: number
+  readonly ny: number
+  readonly grade: number
+}
+
+/** O rumo sai da média da beira em volta, até aqui em quadrados: por um trecho só, a tocha seguiria cada dente da pedra. */
+const RUMO_EM_VOLTA = 0.75
+
+/** A beira a até `ate` quadrados deste ponto do andar; `null` = nenhuma. */
+export function beiraMaisPerto(map: MapaComCaverna, p: RegionPoint, piso: number, ate: number): BeiraPerto | null {
+  const rocha = doAndar(map, piso)
+  if (rocha === undefined) return null
+  const { grade } = rocha
+  const trechos = trechosPerto(rocha, p.x / grade, p.y / grade)
+  let longe = ate * grade
+  let onde: RegionPoint | null = null
+  for (const { x1, y1, x2, y2 } of trechos) {
+    const [dx, dy] = [x2 - x1, y2 - y1]
+    const t = entre(((p.x - x1) * dx + (p.y - y1) * dy) / Math.max(1e-9, dx * dx + dy * dy), 0, 1)
+    const [x, y] = [x1 + dx * t, y1 + dy * t]
+    const d = Math.hypot(p.x - x, p.y - y)
+    if (d > longe) continue
+    longe = d
+    onde = { x, y }
+  }
+  if (onde === null) return null
+  let [nx, ny] = [0, 0]
+  for (const { x1, y1, x2, y2 } of trechos) {
+    // A rocha fica à direita de quem percorre o trecho, e o trecho comprido pesa mais.
+    const peso = 1 - distanciaAoTrecho(onde.x, onde.y, x1, y1, x2, y2) / (RUMO_EM_VOLTA * grade)
+    if (peso <= 0) continue
+    nx -= (y2 - y1) * peso
+    ny += (x2 - x1) * peso
+  }
+  const tamanho = Math.hypot(nx, ny)
+  return tamanho < 1e-6 ? null : { ...onde, nx: nx / tamanho, ny: ny / tamanho, grade }
 }
 
 /** Há rocha neste ponto (px de mundo) do andar? O ponto de chegada, a reunião e a ficha nova usam. */

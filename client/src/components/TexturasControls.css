@@ -210,3 +210,10 @@
     }
   }
 }
+
+/* O rótulo cabe em duas linhas: com respiro em cima e embaixo, e as linhas do mesmo tamanho. */
+.lb-btn.lb-texturas__trazer {
+  padding-block: 7px;
+  line-height: 1.25;
+  text-wrap: balance;
+}

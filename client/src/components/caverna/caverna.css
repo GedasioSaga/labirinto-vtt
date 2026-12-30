@@ -1,6 +1,6 @@
 /* O cartão da caverna: só o que as peças do programa e as do cartão da cidade não têm. */
 .lb-caverna-modos {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .lb-caverna-rotulo {
@@ -41,9 +41,8 @@
   transform: scale(0.97);
 }
 
-.lb-caverna-cor {
-  display: flex;
-  flex-wrap: wrap;
+.lb-field.lb-caverna-cor {
+  flex-flow: row wrap;
   align-items: center;
   gap: 8px;
 }

@@ -4,7 +4,7 @@
  * trilho aéreo dá a volta no segundo anel e o escudo de energia fecha tudo, com um portão em cada rua que o cruza.
  */
 import { comprimento, curto, sorte } from '../contas.js'
-import { ESCOLHAS_DE_HOJE, areaDoContorno } from './bairroDeHoje.js'
+import { ESCOLHAS_DE_HOJE, areaDoContorno, comOJeito, ladosDoTamanho } from './bairroDeHoje.js'
 import { cortarContorno, cortarNoMapa, encherOPlano } from './cidadeModerna.js'
 import { PASSEIO, encolher, estadoDeHoje } from './gestosDeHoje.js'
 import { USOS } from './lotes.js'
@@ -20,19 +20,27 @@ const LADO_COMPRIDO = 74
 
 export const scifiVazia = (largura, altura, semente) => estadoDeHoje('scifi', largura, altura, semente)
 
-export function cidadeScifi(semente) {
+/** Quantos lados têm os anéis, e quantas plataformas a cidade tem de fábrica, contando a do centro. */
+export const ladosDosAneis = (semente, jeito) => (jeito?.lados > 0 ? jeito.lados : 6 + Math.floor(sorte(semente, 52, 1) * 3))
+export const plataformasDaCidade = (lados) => (lados === 8 ? 5 : 4)
+/** Uma por setor do primeiro vão; com oito lados o setor é estreito, e elas só cabem um sim, outro não. */
+export const maisPlataformas = (lados) => (lados === 8 ? 5 : lados + 1)
+
+export function cidadeScifi(semente, jeito = null) {
   let estado = null
-  for (const passo of encherOPlano(planoDoFuturo(semente, ...LADOS))) ({ estado } = passo)
+  for (const passo of encherOPlano(planoDoFuturo(semente, ...ladosDoTamanho(LADOS, jeito?.tamanho), jeito))) ({ estado } = passo)
   return estado
 }
-export function* scifiGrande(semente, casas) {
+export function* scifiGrande(semente, casas, jeito = null) {
   const lado = Math.round(Math.sqrt(casas * MAPA_POR_CASA[0] + Math.sqrt(casas) * MAPA_POR_CASA[1]))
-  yield* encherOPlano(planoDoFuturo(semente, Math.round(lado * 1.05), Math.round(lado / 1.05)), casas)
+  yield* encherOPlano(planoDoFuturo(semente, Math.round(lado * 1.05), Math.round(lado / 1.05), jeito), casas)
 }
 
-function planoDoFuturo(semente, largura, altura) {
+function planoDoFuturo(semente, largura, altura, jeito) {
   const q = (...k) => sorte(semente, 52, ...k)
-  const n = 6 + Math.floor(q(1) * 3)
+  const n = ladosDosAneis(semente, jeito)
+  const plataformas = Math.min(maisPlataformas(n), jeito?.plataformas ?? plataformasDaCidade(n))
+  const { trilho: temTrilho = true, escudo = true } = jeito || {}
   const rumo = (q(2) - 0.5) * 0.16 + (n === 6 ? 0 : Math.PI / n)
   const meio = [largura / 2 + (q(3) - 0.5) * 10, altura / 2 + (q(4) - 0.5) * 8]
   const quina = Math.cos(Math.PI / n)
@@ -50,7 +58,8 @@ function planoDoFuturo(semente, largura, altura) {
   const alcance = comprimento(largura, altura) / 2
   const aneis = [PRIMEIRO_ANEL]
   while (aneis[aneis.length - 1] < alcance) aneis.push(aneis[aneis.length - 1] + ENTRE_ANEIS[aneis.length === 1 ? 0 : 1])
-  const doEscudo = grande ? Math.min(largura, altura) / 2 - 8 : aneis[2] + 9
+  // Na cidade menor o terceiro anel não cabe no mapa, e o escudo fecha por dentro dele.
+  const doEscudo = grande ? Math.min(largura, altura) / 2 - 8 : aneis[aneis[2] + 11 < Math.min(largura, altura) / 2 ? 2 : 1] + 9
 
   let proximo = 1
   const ruas = []
@@ -75,7 +84,7 @@ function planoDoFuturo(semente, largura, altura) {
   const bairro = (uso, contorno, i, resto) => {
     const p = cortarContorno(contorno, largura, altura).map((v) => v.map(curto))
     if (p.length < 3 || areaDoContorno(p) < 240) return null
-    const novo = { id: proximo, semente: Math.floor(q(13, i) * 1e6), uso, contorno: p, vazios: [], escolhas: { ...ESCOLHAS_DE_HOJE, altura: curto(USOS.scifi[uso].altura + (q(14, i) - 0.5) * 0.24), verde: curto(0.35 + q(15, i) * 0.45), idade: curto(0.1 + q(16, i) * 0.6), espaco: uso === 'cupulas' ? 0.06 : 0 }, ...resto }
+    const novo = { id: proximo, semente: Math.floor(q(13, i) * 1e6), uso, contorno: p, vazios: [], escolhas: comOJeito({ ...ESCOLHAS_DE_HOJE, altura: curto(USOS.scifi[uso].altura + (q(14, i) - 0.5) * 0.24), verde: curto(0.35 + q(15, i) * 0.45), idade: curto(0.1 + q(16, i) * 0.6), espaco: uso === 'cupulas' ? 0.06 : 0 }, jeito), ...resto }
     proximo += 1
     bairros.push(novo)
     return novo
@@ -121,8 +130,8 @@ function planoDoFuturo(semente, largura, altura) {
     proximo += 1
   }
   const RAIO_DO_CENTRO = 40
-  alto(roda(meio, RAIO_DO_CENTRO, n, rumo), 'torres', 2, 2)
-  const quantas = n === 8 ? 4 : 3
+  if (plataformas) alto(roda(meio, RAIO_DO_CENTRO, n, rumo), 'torres', 2, 2)
+  const quantas = plataformas - 1
   const primeiro = Math.floor(q(7) * n)
   for (let k = 0; k < quantas; k += 1) {
     const setor = primeiro + Math.round((k * n) / quantas)
@@ -141,12 +150,12 @@ function planoDoFuturo(semente, largura, altura) {
     elevadas.push({ id: proximo, p: p.map((v) => v.map(curto)), largura: CLASSES.trilho.largura, classe: 'trilho', reta: true, z: 3.2, estacoes: Array.from({ length: Math.floor(n / 2) }, (_, k) => curto(lado * (k * 2 + 0.5))) })
     proximo += 1
   }
-  trilho(1)
+  if (temTrilho) trilho(1)
   // Na cidade grande, cada anel de avenida tem os seus bairros suspensos, e o primeiro deles outro trilho.
   const cabeNoMapa = (p) => p.every(([x, y]) => Math.min(x, y, largura - x, altura - y) > 6)
   if (grande) for (let b = 5; b < aneis.length - 1; b += 4) {
-    if (b === 5 && cabeNoMapa(Array.from({ length: n }, (_, k) => no(aneis[b], k)))) trilho(b)
-    if (Math.abs((aneis[b - 1] + aneis[b]) / 2 - doEscudo) < 40) continue
+    if (temTrilho && b === 5 && cabeNoMapa(Array.from({ length: n }, (_, k) => no(aneis[b], k)))) trilho(b)
+    if (!plataformas || Math.abs((aneis[b - 1] + aneis[b]) / 2 - doEscudo) < 40) continue
     for (let k = 0; k < n; k += 1) {
       const quais = [0, 1, 2].slice(0, Math.min(3, partes(b - 1))).filter((i) => q(19, b, k, i) < 0.62)
       const primeira = Math.floor(q(20, b, k) * (partes(b - 1) - quais.length + 1))
@@ -158,10 +167,10 @@ function planoDoFuturo(semente, largura, altura) {
     }
   }
 
-  const muralhas = [{ id: proximo, p: Array.from({ length: n }, (_, k) => no(doEscudo, k).map(curto)), largura: 1.6, fechada: true }]
+  const muralhas = escudo ? [{ id: proximo, p: Array.from({ length: n }, (_, k) => no(doEscudo, k).map(curto)), largura: 1.6, fechada: true }] : []
   proximo += 1
   return {
-    estado: { ...scifiVazia(largura, altura, semente), proximo, ruas, elevadas, muralhas, bairros },
+    estado: { ...scifiVazia(largura, altura, semente), ...(jeito ? { jeito } : null), proximo, ruas, elevadas, muralhas, bairros },
     unicos: [['usina', 'usina'], ['pouso', 'porto'], ['controle', 'porto'], ['hangar', 'porto'], ['feira', 'gasto'], ['hologramas', 'torres'], ['cupula', 'cupulas', 'torres']],
   }
 }

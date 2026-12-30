@@ -353,6 +353,8 @@ export interface AcoesDaCena {
   removerTexturaImportada: (id: string) => void
   /** Tira tudo o que a ferramenta Texturas pintou na cena aberta (as importadas ficam na biblioteca). Com desfazer. */
   apagarTodasAsTexturas: () => void
+  /** A pintura do piso em edição que está embaixo do Chão com material passa para cima dele (`lib/pinturaDeCima.ts`). Com desfazer. */
+  trazerAPinturaParaCima: () => void
   /** ÁGUA (`lib/agua/`): põe um rio, lago ou mar no piso em edição. Com desfazer. */
   porAgua: (agua: Agua) => void
   /** ÁGUA: muda uma água (cor, tipo, largura, ajustes, nome, "Barra a passagem"). `juntar` junta o arrasto de um controle num passo só. */
@@ -374,6 +376,8 @@ export interface AcoesDaCena {
   mudarTrilho: (id: string, mudanca: Partial<Pick<Trilho, 'tipo' | 'bitola' | 'nome' | 'secret'>>, juntar?: string) => void
   /** CIDADE (28/12/2026): põe no mapa o resultado de um gesto do bairro (casas, quintais e ruas juntos), num passo do desfazer. `false` = nada mudou, ou a camada está travada. */
   porACidade: (resposta: RespostaDaCidade, como?: ComoGuardar) => boolean
+  /** CIDADE PRONTA (P35): cada leva da obra (`stores/cidade/obra.ts`), no passo do desfazer de `noPasso`, ou num novo. `false` = a camada está travada. */
+  mudarNaObra: (mudar: (map: MapData) => MapData, noPasso?: readonly MapData[]) => boolean
   /** CIDADE: a casa que o mestre abriu (`stores/cidade/abrirCasa.ts`) troca o telhado pela sala, num passo só. `false` = ela já não está lá, ou a camada está travada. */
   porCasaAberta: (casa: CasaLeve, pronta: CasaPronta) => boolean
   /** CIDADE: cobre os cômodos de uma casa aberta com o telhado de novo, ou os mostra. Só o desenho do mestre muda. */

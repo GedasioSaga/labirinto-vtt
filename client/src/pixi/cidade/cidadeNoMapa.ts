@@ -4,6 +4,7 @@ import { selectionSingle } from '../../lib/selectionModel'
 import type { Caixa } from '../../lib/texturas'
 import { portoesDePe, type PortaoDePe } from '../../regras/cidade/portoes'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
+import { useObraDaCidade } from '../../stores/cidade/obra'
 import { pegarOnda } from '../../stores/cidade/onda'
 import { useMapStore } from '../../stores/mapStore'
 import type { MovimentoDasPortas } from '../animadorDePortas'
@@ -76,7 +77,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     const { map, pisoAtivo } = useMapStore.getState()
     naTela = `${map.id}|${pisoAtivo}`
     const cidade = pisoAtivo === 0 ? cidadeDoMapa(map) : null
-    palco.atualizar(cidade, map.id, pegarOnda())
+    palco.atualizar(cidade, map.id, { onda: pegarOnda(), emObra: useObraDaCidade.getState().obra !== null })
     if (cidade === null) preparar()
   }
 
