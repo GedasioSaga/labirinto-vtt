@@ -2,6 +2,7 @@
  * A TELA: a câmera, os gestos do mestre em cima do mapa e o que se risca por cima dos azulejos (o traço que ele
  * está puxando, as casas que vão sair, o que está escolhido). Só redesenha quando algo mudou.
  */
+import { paisagemNaTela } from './azulejos.js'
 import { caixaDosPontos, comprimento, curva, dentroDoContorno, entre, enxugar, medirLinha } from './contas.js'
 import { CORES_DA_AGUA, campoPronto, lembrarCampo } from './agua.js'
 import { TINTA_DA_CAVERNA } from './altas/luzDaCaverna.js'

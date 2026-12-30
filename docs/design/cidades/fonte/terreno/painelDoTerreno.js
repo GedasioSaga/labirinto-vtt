@@ -6,7 +6,7 @@ const NOMES = { deserto: 'Dunas e oásis', ferro: 'Ferro e espinhos' }
 /** As capitais prontas: cada uma é um conjunto das mesmas escolhas que estão nos controles. */
 const PRONTAS = [
   { nome: 'Império no deserto', gosto: { jeito: { estilo: 'deserto' }, terreno: { qual: 'deserto' }, hora: 'tarde', luz: LUZ_DE_FABRICA } },
-  { nome: 'Império na areia de ferro', gosto: { jeito: null, terreno: { qual: 'ferro', tempestade: true }, hora: 'tarde', luz: LUZ_DE_FABRICA } },
+  { nome: 'Império na areia de ferro', gosto: { jeito: null, terreno: { qual: 'ferro', tempestade: true, forca: 0.7 }, hora: 'tarde', luz: LUZ_DE_FABRICA } },
 ]
 
 export function criarPainelDoTerreno({ mesa, aoAcertar, el, opcoes, bloco }) {

@@ -27,7 +27,7 @@ async function trabalhar(casos) {
   const { criarCampoDaCidade, criarDunas, lerCampo } = await import('./fonte/terreno/relevoDaAreia.js')
   const { chaoDoEnfeite } = await import('./fonte/terreno/vidaDoTerreno.js')
   const { tipoPeloId } = await import('./fonte/tipos.js')
-  /** A planta do quintal encosta a copa no telhado, como a árvore da grama: dela, conta o pé. A da avenida já estava lá. */
+  /** A planta do quintal encosta a copa no telhado, como a árvore da grama: dela, conta o pé. A árvore da própria cidade, que na grama já nascia no mesmo ponto, só mudou de espécie. */
   const PLANTA = /^(acacia|arbusto|cacto|espinheiro|metalica)/
   const erros = []
   const total = { postos: 0, dunas: 0, casas: 0 }
@@ -61,7 +61,7 @@ async function trabalhar(casos) {
       if (raio === null) continue
       total.postos += 1
       const onde = ocupado(e.x, e.y, PLANTA.test(e.peca) ? 0 : raio)
-      if (onde && !(e.peca === 'acacia2' && jaEstava(e))) errar(`${e.peca || e.tipo} em cima de ${onde} em ${e.x}, ${e.y}`)
+      if (onde && !(PLANTA.test(e.peca) && jaEstava(e))) errar(`${e.peca || e.tipo} em cima de ${onde} em ${e.x}, ${e.y}`)
     }
     let altas = 0
     for (let y = 1; y < cena.altura; y += 2.5) for (let x = 1; x < cena.largura; x += 2.5) {

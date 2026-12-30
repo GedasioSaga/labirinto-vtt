@@ -249,12 +249,15 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
       for (let px = 0; px < S; px += 1, q += 1) {
         const x = T.x0 + (px + 0.5) * T.passo
         const f = lerCampo(campo, campo.fundo, x, y)
-        if (f <= 0 || (f > ate && !poeira) || (rio && rio.longe(x, y) < -0.4) || (poupa && poupa(x, y))) continue
+        // Além do mapa não há cidade para invadir, e a língua morre antes de chegar lá.
+        const dentro = Math.min(x, y, cena.largura - x, cena.altura - y) / 6
+        if (dentro <= 0 || f <= 0 || (f > ate && !poeira) || (rio && rio.longe(x, y) < -0.4) || (poupa && poupa(x, y))) continue
         const [w, c] = [x * co + y * si, y * co - x * si]
         const lingua = ruido(w * 0.1, c * 0.42) * 1.1 + ruido(w * 0.34 + 9, c * 1.2) * 0.5 + ruido(x * 3.4, y * 3.4) * 0.16
         let a = suave(0.02, 0.42, lingua + 0.34 + invade * 0.3 - (f / ate) * 0.95) * Math.min(1, f / 3)
         // Na cidade que enche o mapa, o vento deixa areia no asfalto do meio também.
         if (poeira) a = Math.max(a, suave(0.16, 0.7, lingua * 0.62 + ruido(w * 0.035 + 5, c * 0.05) * 0.9 + invade * 0.5 - 0.06) * 0.62)
+        a *= Math.min(1, dentro)
         if (a <= 0) continue
         // A beira de baixo da língua tem um fio de sombra: é o que lhe dá corpo.
         const corpo = suave(0.1, 0.5, a)
@@ -274,7 +277,7 @@ export function criarPintorDoTerreno({ cor, desenharPeca }) {
       for (let px = 0; px < S; px += 1, q += 1) {
         const x = T.x0 + (px + 0.5) * T.passo
         const fora = Math.max(-x, -y, x - largura, y - altura)
-        if (fora < -10 || (rio && rio.longe(x, y) < -0.4) || (poupa && poupa(x, y))) continue
+        if (fora < -10 || (rio && rio.longe(x, y) < -0.4) || (cena.agua && aguaEm(cena.agua.campo, x, y) > -1.5) || (poupa && poupa(x, y))) continue
         const some = suave(-4.5, 1, fora + ruido(x * 0.5, y * 0.5) * 6 + ruido(x * 2.6, y * 2.6) * 1.6)
         if (some > 0) for (let e = q * 3; e < q * 3 + 3; e += 1) cor[e] = mistura(cor[e], chao[e], some)
       }

@@ -187,9 +187,14 @@ export function criarVeuDaTempestade() {
       const f = Math.sin((vez - k) * Math.PI)
       brilho(ctx, (a - x) * escala, (b - y) * escala, (2 + 3 * f) * grosso, 0.75 * f)
     }
-    const k = Math.floor(t / CADA_RAIO)
-    const idade = (t - k * CADA_RAIO) / DURA_O_RAIO
-    if (idade < 1 && sorte(751, k) < faiscas * 1.3) raio(ctx, vista, aVista, k, idade, grosso)
+    // Quanto mais deserto na tela, mais raios caem ao mesmo tempo, cada um na sua hora.
+    const juntos = 1 + Math.min(3, Math.floor(aVista.length / 90))
+    for (let r = 0; r < juntos; r += 1) {
+      const vez = t / CADA_RAIO + r / juntos
+      const k = Math.floor(vez) * 4 + r
+      const idade = ((vez % 1) * CADA_RAIO) / DURA_O_RAIO
+      if (idade < 1 && sorte(751, k) < faiscas * 1.3) raio(ctx, vista, aVista, k, idade, grosso)
+    }
     ctx.restore()
   }
 

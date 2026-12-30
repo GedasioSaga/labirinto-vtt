@@ -89,6 +89,8 @@ export function vidaDoTerreno(estado, { por, enfeites, livre: livreNoMapa, reser
       if (livre(x, y)) f(x, y, q)
     }
   }
+  /** Água chama água, e pedra que cai cai em chuva: há lugares cheios e lugares vazios, nunca um a cada tanto. */
+  const emManchas = (x, y, n) => 0.95 + ruido(x * 0.017 + n, y * 0.017 + n) * 3.2
   const emVolta = (x, y, r, a) => [x + Math.cos(a) * r, y + Math.sin(a) * r]
 
   if (deFerro) {
@@ -113,7 +115,7 @@ export function vidaDoTerreno(estado, { por, enfeites, livre: livreNoMapa, reser
   /** Onde havia roça: um olho d'água com palmeiras e hortas, ou só um poço. */
   function oasis() {
     espalhar(551, 27, 0.75, (x, y, q) => {
-      if (q(0) > t.oasis * 1.6) return
+      if (q(0) > t.oasis * emManchas(x, y, 7)) return
       const raio = [mistura(6, 12, q(1) ** 1.3), 6.5, 5].find((r) => cabe(x, y, r + 1))
       if (!raio || q(2) > 0.3 + t.oasis * 0.5) {
         poco(x, y, q)
@@ -319,7 +321,7 @@ export function vidaDoTerreno(estado, { por, enfeites, livre: livreNoMapa, reser
 
   function pocas() {
     espalhar(611, 25, 0.7, (x, y, q) => {
-      if (q(0) > t.oasis * 1.5) return
+      if (q(0) > t.oasis * emManchas(x, y, 7)) return
       const raio = [mistura(3, 6.4, q(1) ** 1.5), 3, 2].find((r) => cabe(x, y, r + 0.8))
       if (!raio) return
       enfeites.push({ tipo: 'poca', x: curto(x), y: curto(y), raio: curto(raio), jeito: Math.floor(q(3) * 1000) })
@@ -334,7 +336,7 @@ export function vidaDoTerreno(estado, { por, enfeites, livre: livreNoMapa, reser
 
   function crateras() {
     espalhar(621, 39, 0.8, (x, y, q) => {
-      if (q(0) > t.ossadas * 1.5) return
+      if (q(0) > t.ossadas * emManchas(x, y, 29)) return
       const raio = [mistura(3.6, 7, q(1)), 3.6].find((r) => cabe(x, y, r + 0.6))
       if (!raio) return
       enfeites.push({ tipo: 'cratera', x: curto(x), y: curto(y), raio: curto(raio), jeito: Math.floor(q(3) * 1000) })
