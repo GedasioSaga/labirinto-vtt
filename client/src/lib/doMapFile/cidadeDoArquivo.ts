@@ -4,11 +4,12 @@ import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { lerEstilo, lerLuzes, lerMoinhos } from '../../regras/cidade/estilo'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
+import { ehPecaDoQuintal } from '../../regras/cidade/pecasDaPraca'
 import { lerMar, lerTerras } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import type { MapData } from '../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, RuaDoBairro } from '../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaAberta, CasaLeve, CidadeDoMapa, EscolhasDoBairro, LoteVazio, MuralhaDoMapa, PecaDoMuro, PortaoDaMuralha, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
 import { TETO_DE_MORADORES_POR_CASA } from '../../types/populacao'
 import { isRecord } from '../fio/validar'
 
@@ -51,8 +52,23 @@ function lerEscolhas(v: unknown): EscolhasDoBairro {
 
 const medida = (v: unknown): v is number => numero(v) && v > 0 && v <= TETO_DA_MEDIDA
 
+/** Muito mais do que cabe numa praça. */
+const TETO_DE_PECAS_DA_PRACA = 80
+const [MENOR_PECA, MAIOR_PECA] = [0.1, 2.5]
+
+/** A peça torta sai sozinha; a lista ausente deixa a praça como ela nasce. */
+function lerPecasDaPraca(v: unknown, raio: number): Pick<PracaDoBairro, 'pecas'> {
+  if (!Array.isArray(v)) return {}
+  const perto = (n: unknown): n is number => numero(n) && Math.abs(n) <= raio
+  return {
+    pecas: v.slice(0, TETO_DE_PECAS_DA_PRACA).flatMap((p: unknown) =>
+      isRecord(p) && ehPecaDoQuintal(p.peca) && perto(p.x) && perto(p.y) && numero(p.giro) && numero(p.tam) && p.tam >= MENOR_PECA && p.tam <= MAIOR_PECA ? [{ peca: p.peca, x: p.x, y: p.y, giro: p.giro, tam: p.tam }] : [],
+    ),
+  }
+}
+
 function lerPraca(v: unknown): Pick<BairroDoMapa, 'praca'> {
-  return isRecord(v) && numero(v.x) && numero(v.y) && medida(v.raio) ? { praca: { x: v.x, y: v.y, raio: v.raio } } : {}
+  return isRecord(v) && numero(v.x) && numero(v.y) && medida(v.raio) ? { praca: { x: v.x, y: v.y, raio: v.raio, ...lerPecasDaPraca(v.pecas, v.raio) } } : {}
 }
 
 function lerQuemMora(v: unknown): Pick<BairroDoMapa, 'quemMora'> {

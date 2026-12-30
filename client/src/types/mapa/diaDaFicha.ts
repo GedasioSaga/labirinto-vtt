@@ -59,7 +59,7 @@ export interface LinhaDoDia {
 }
 
 /**
- * O DIA DELA: uma linha por período da sessão (`periodoDaSessao`). `sempreIgual` liga o "Sempre igual, o dia todo"
+ * O DIA DELA: uma linha por período da cena (`horaDaCena`). `sempreIgual` liga o "Sempre igual, o dia todo"
  * do protótipo (a linha do Dia vale nas três horas). Ausente = desligado.
  */
 export type DiaDaFicha = Record<Periodo, LinhaDoDia> & { sempreIgual?: boolean }

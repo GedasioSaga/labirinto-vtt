@@ -194,6 +194,7 @@ function lerEnfeites(valor: unknown, onde: string): EnfeitesDaFesta {
     lanternas: quantos('lanternas', LIMITES_DOS_ENFEITES.varais),
     cor: typeof cor === 'string' && /^#[0-9a-f]{6}$/i.test(cor) ? cor : fabrica.cor,
     musica: lerSomDoObjeto(valor.musica) ?? { ...fabrica.musica },
+    ...(typeof valor.limpa === 'boolean' ? { limpa: valor.limpa } : {}),
   }
 }
 

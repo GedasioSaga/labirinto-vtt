@@ -21,6 +21,8 @@ export interface ObraNoPintor {
   readonly largura: number
   /** De que lado da linha fica a água: 1 à esquerda de quem anda nela, na tela. */
   readonly mar?: 1 | -1
+  /** Onde estão as lanternas, em casas. O pintor não as usa: elas são do mapa de luz (`regras/cidade/luzes.ts`). */
+  readonly lanternas?: readonly Ponto[]
 }
 
 /** A obra que tem o que desenhar; a balsa e o barco do mestre não têm. */

@@ -3,6 +3,7 @@
  * chão trocados juntos. A conta corre no worker (`conta.worker.ts`) ou aqui mesmo, com o mesmo resultado. Pura.
  */
 import { pisoDe } from '../../lib/pisos'
+import { chaoLimpoDaFesta } from '../populacao/enfeites/chaoLimpo'
 import type { Agua, FloorPiece, MapData } from '../../types/map'
 import type { CasaLeve, CidadeDoMapa, EscolhasDaCidade } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
@@ -101,7 +102,9 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   const muralhas = cidade?.muralhas ?? []
   const portoes = new Set(muralhas.flatMap((m) => m.portoes.map(([id]) => id)))
   const mar = marComTerra(map)
+  const limpas = chaoLimpoDaFesta(map)
   return {
+    ...(limpas.length === 0 ? {} : { limpas }),
     ...(mar === undefined ? {} : { mar: marDaCena(mar, map, grade) }),
     ...aparenciaDe(cidade),
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],

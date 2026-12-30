@@ -47,6 +47,7 @@ function lerFesta(valor: unknown): FestaNoLugar | null {
   const musica = lerSomDoObjeto(valor.musica)
   if (musica !== undefined) lida.musica = musica
   if (inteiroAte(valor.vez, VEZ_MAXIMA) && valor.vez > 0) lida.vez = valor.vez
+  if (valor.limpa === true) lida.limpa = true
   return lida
 }
 

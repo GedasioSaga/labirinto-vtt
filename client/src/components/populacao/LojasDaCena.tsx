@@ -7,6 +7,7 @@ import { useId, useState } from 'react'
 import type { Periodo } from '../../types/map'
 import type { LugarDaCena } from '../../regras/moradia/lugares'
 import { type CasaComGente, chaveDoMorador, type LojaComDono, moradiaDaCena, type Morador } from '../../regras/moradia/quemMoraOnde'
+import { horaDaCena } from '../../lib/periodo'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { Acoes, Botao } from '../grimorio/Botao'
@@ -41,7 +42,7 @@ export function LojasDaCena() {
   const [aberta, setAberta] = useState<string | null>(null)
   const daLista = M.lugaresDeLoja({ lojas, lugares })
   const eventos = useEventosDaqui()
-  const periodo = useAdventureStore(periodoDaSessao)
+  const periodo = horaDaCena(map, useAdventureStore(periodoDaSessao))
   // O toque de recolher fecha a loja que abriria nesta hora; a que já não abre continua dizendo por quê.
   const estadoDe = (loja: LojaComDono | null): string => {
     if (loja === null) return 'fechada'

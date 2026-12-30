@@ -4,9 +4,13 @@ import { dentroDaSala, noPedaco, salaOnde, type SalaDaVida } from '../../../lib/
 import type { Ponto, Sorte } from '../../../lib/vida/tipos'
 import type { MapData, Prop, TipoMobilia } from '../../../types/map'
 import type { EnfeitesPedidos, PapelNaFesta, RodaDaFesta } from '../../../types/mapa/festaNoMapa'
+import type { Caixa as CaixaNaGrade } from '../../cidade/contas'
+import { caixaDaPeca, quemFicaNaPraca, seTiraDaPraca, seTocam as seTocamNaGrade } from '../../cidade/pecasDaPraca'
 import { ehParedeDePecaDaCidade } from '../rua/pecasDaCidade'
 import { type Caixa, caixaDoObjeto, caixasDoPiso, frenteDasPortas, ocupado, seTocam, vaoNaRua } from '../vaoLivre'
+import { caixaComFolga, caixaDaRoda, caixaDoPalco } from './chaoLimpo'
 import { noMundo } from './noMundo'
+import { comAsPecasDaPraca, pecasDasPracas } from './pracaDaFesta'
 
 /*
  * ONDE CADA ENFEITE DA FESTA FICA (30/12/2026). Nada cai em fileira: o palco e a roda ficam perto do meio do lugar, um de frente para o outro,
@@ -28,9 +32,10 @@ const TIPO_DA_RODA: Readonly<Record<Exclude<RodaDaFesta, 'nada'>, TipoMobilia>> 
 /** Os pontos que se tentam, dos mais perto do meio para fora, e o sorteio que os embaralha um pouco, em casas. */
 const LUGARES_TENTADOS = 700
 const EMBARALHA_CASAS = 2
-/** Livre em volta da roda, para se andar em volta dela; e dos lados, atrás e na frente do palco. Em casas. */
-const LIVRE_NA_RODA_CASAS = 1.4
-const LIVRE_NO_PALCO = { lados: 0.8, atras: 0.4, frente: 3 } as const
+/** Na praça em que é preciso abrir lugar: todos os pontos dela, e o palco também na diagonal. */
+const LUGARES_NA_PRACA = 2_500
+const GIROS = [0, 90, 180, 270]
+const GIROS_NA_PRACA = [0, 45, 90, 135, 180, 225, 270, 315]
 /** Do palco à roda, em casas, e a sorte por cima. */
 const ATE_A_RODA_CASAS = 4
 const ATE_A_RODA_SORTE_CASAS = 1
@@ -81,12 +86,6 @@ function embaralhar<T>(lista: readonly T[], sorte: Sorte): T[] {
   return lista.map((item) => ({ item, n: sorte() })).sort((a, b) => a.n - b.n).map(({ item }) => item)
 }
 
-/** A caixa reta em volta da peça girada, com a folga de cada lado dela. */
-function caixaComFolga(centro: Ponto, giro: number, { width, height }: Prop, lados: number, atras: number, frente: number): Caixa {
-  const cantos = [-1, 1].flatMap((x) => [-height / 2 - atras, height / 2 + frente].map((y) => noMundo(centro, giro, { x: x * (width / 2 + lados), y })))
-  return { x1: Math.min(...cantos.map((p) => p.x)), y1: Math.min(...cantos.map((p) => p.y)), x2: Math.max(...cantos.map((p) => p.x)), y2: Math.max(...cantos.map((p) => p.y)) }
-}
-
 /** Um varal: o meio, a direção (radianos) e o comprimento (px). */
 interface Traco {
   readonly meio: Ponto
@@ -106,6 +105,12 @@ function seCruzam(um: Traco, outro: Traco): boolean {
   return lado(a, b, c) * lado(a, b, d) < 0 && lado(c, d, a) * lado(c, d, b) < 0
 }
 
+/** Um lugar em que o palco e a roda cabem; `null` = a peça que não se pediu ou que não coube junto. */
+interface Postura {
+  readonly palco: { readonly centro: Ponto; readonly giro: number; readonly peca: Caixa; readonly comFolga: Caixa } | null
+  readonly roda: { readonly centro: Ponto; readonly peca: Caixa; readonly comFolga: Caixa } | null
+}
+
 /** Quem põe os enfeites num lugar: sabe o que já ocupa o chão, e o que vai pondo passa a ocupar também. */
 class Colocador {
   private readonly g: number
@@ -119,7 +124,7 @@ class Colocador {
   private readonly pontos: readonly Ponto[]
   readonly novas: PecaDaFesta[] = []
 
-  constructor(private readonly map: MapData, private readonly sala: SalaDaVida, private readonly postas: readonly PecaDaFesta[], private readonly sorte: Sorte, private readonly novoId: () => string) {
+  constructor(private readonly map: MapData, private readonly sala: SalaDaVida, private readonly postas: readonly PecaDaFesta[], private readonly sorte: Sorte, private readonly novoId: () => string, private readonly custo: ((c: Caixa) => number) | null = null) {
     this.g = map.grid
     this.piso = sala.piso
     this.tapado = ocupado(map, sala)
@@ -142,7 +147,6 @@ class Colocador {
     return [...this.postas, ...this.novas].find((p) => p.papel === papel)?.prop ?? null
   }
 
-
   /** A caixa toda é chão livre deste lugar. */
   private livre(c: Caixa): boolean {
     const centro = { x: (c.x1 + c.x2) / 2, y: (c.y1 + c.y2) / 2 }
@@ -154,72 +158,85 @@ class Colocador {
     return this.livre(comFolga) && !this.portas.some((p) => seTocam(p, peca))
   }
 
-  /** O palco e a roda que faltam: juntos, um de frente para o outro; se juntos não cabem, cada um onde couber. */
+  /**
+   * O palco e a roda que faltam: juntos, um de frente para o outro; se juntos não cabem, cada um onde couber. Com `custo`, o lugar é o que
+   * tira menos da praça, e não o primeiro em que cabem.
+   */
   palcoERoda(palco: boolean, roda: RodaDaFesta): void {
     const moldeDaRoda = roda === 'nada' ? null : criarMovel(TIPO_DA_RODA[roda], { x: 0, y: 0 }, this.g, '')
     const moldeDoPalco = palco ? criarMovel('palcoDeBardo', { x: 0, y: 0 }, this.g, '') : null
-    const giros = (): number[] => embaralhar([0, 90, 180, 270], this.sorte).map((k) => (k + (this.sorte() * 2 - 1) * PALCO_TORTO_GRAUS + 360) % 360)
-    const rodaEm = (c: Ponto): Caixa | null => {
+    const giros = (): number[] => embaralhar(this.custo === null ? GIROS : GIROS_NA_PRACA, this.sorte).map((k) => (k + (this.sorte() * 2 - 1) * PALCO_TORTO_GRAUS + 360) % 360)
+    const rodaEm = (centro: Ponto): Postura['roda'] => {
       if (moldeDaRoda === null) return null
-      const peca = caixaComFolga(c, 0, moldeDaRoda, 0, 0, 0)
-      const folga = LIVRE_NA_RODA_CASAS * this.g
-      return this.cabe(peca, caixaComFolga(c, 0, moldeDaRoda, folga, folga, folga)) ? peca : null
+      const [peca, comFolga] = [caixaComFolga(centro, 0, moldeDaRoda, 0, 0, 0), caixaDaRoda(centro, moldeDaRoda, this.g)]
+      return this.cabe(peca, comFolga) ? { centro, peca, comFolga } : null
     }
-    const palcoEm = (centro: Ponto, giro: number): Caixa | null => {
+    const palcoEm = (centro: Ponto, giro: number): Postura['palco'] => {
       if (moldeDoPalco === null) return null
-      const { lados, atras, frente } = LIVRE_NO_PALCO
-      const peca = caixaComFolga(centro, giro, moldeDoPalco, 0, 0, 0)
-      return this.cabe(peca, caixaComFolga(centro, giro, moldeDoPalco, lados * this.g, atras * this.g, frente * this.g)) ? peca : null
+      const [peca, comFolga] = [caixaComFolga(centro, giro, moldeDoPalco, 0, 0, 0), caixaDoPalco(centro, giro, moldeDoPalco, this.g)]
+      return this.cabe(peca, comFolga) ? { centro, giro, peca, comFolga } : null
     }
     const ateARoda = (fundo: number): number => fundo / 2 + (ATE_A_RODA_CASAS + this.sorte() * ATE_A_RODA_SORTE_CASAS) * this.g
-    const porPalco = (centro: Ponto, giro: number, caixa: Caixa): void => {
-      if (moldeDoPalco === null) return
-      this.por('palco', moldeDoPalco, centro, giro)
-      this.daFesta.push(caixa)
-      const { width, height } = moldeDoPalco
-      const tambores = criarMovel('tambores', { x: 0, y: 0 }, this.g, '')
-      this.por('tambores', tambores, noMundo(centro, giro, { x: TAMBORES_NO_PALCO.x * width, y: TAMBORES_NO_PALCO.y * height }), giro, { emCima: true })
-    }
-    const porRoda = (c: Ponto, caixa: Caixa): void => {
-      if (moldeDaRoda === null) return
-      this.por('roda', moldeDaRoda, c, 0)
-      this.daFesta.push(caixa)
-    }
     /** O palco virado para `c`. */
-    const palcoParaARoda = (c: Ponto): boolean =>
-      moldeDoPalco !== null && giros().some((giro) => {
-        const centro = noMundo(c, giro, { x: 0, y: -ateARoda(moldeDoPalco.height) })
-        const caixa = palcoEm(centro, giro)
-        if (caixa !== null) porPalco(centro, giro, caixa)
-        return caixa !== null
-      })
-    const perto = this.pontos.slice(0, LUGARES_TENTADOS)
-    const [rodaPosta, palcoPosto] = [this.posta('roda'), this.posta('palco')]
-    if (moldeDoPalco !== null && moldeDaRoda !== null) {
-      // A roda conta como posta enquanto o palco procura o lado dele.
-      for (const c of perto) {
-        const caixa = rodaEm(c)
-        if (caixa === null || !palcoParaARoda(c)) continue
-        porRoda(c, caixa)
-        return
+    const palcoParaARoda = function* (c: Ponto): Generator<Postura['palco']> {
+      if (moldeDoPalco === null) return
+      for (const giro of giros()) {
+        const lugar = palcoEm(noMundo(c, giro, { x: 0, y: -ateARoda(moldeDoPalco.height) }), giro)
+        if (lugar !== null) yield lugar
       }
     }
-    if (moldeDoPalco !== null && !(rodaPosta !== null && palcoParaARoda(rodaPosta))) {
-      perto.some((c) => giros().some((giro) => {
-        const caixa = palcoEm(c, giro)
-        if (caixa !== null) porPalco(c, giro, caixa)
-        return caixa !== null
-      }))
+    const perto = this.pontos.slice(0, this.custo === null ? LUGARES_TENTADOS : LUGARES_NA_PRACA)
+    const [rodaPosta, palcoPosto] = [this.posta('roda'), this.posta('palco')]
+    const juntos = function* (): Generator<Postura> {
+      for (const c of perto) {
+        const daRoda = rodaEm(c)
+        // A roda conta como posta enquanto o palco procura o lado dele.
+        if (daRoda !== null) for (const doPalco of palcoParaARoda(c)) yield { palco: doPalco, roda: daRoda }
+      }
     }
+    const soOPalco = function* (): Generator<Postura> {
+      if (rodaPosta !== null) for (const doPalco of palcoParaARoda(rodaPosta)) yield { palco: doPalco, roda: null }
+      for (const c of perto) for (const giro of giros()) yield { palco: palcoEm(c, giro), roda: null }
+    }
+    const soARoda = (diante: readonly Ponto[]): Generator<Postura> => (function* () {
+      for (const c of [...diante, ...perto]) yield { palco: null, roda: rodaEm(c) }
+    })()
+    const por = (postura: Postura | null): boolean => {
+      if (postura === null) return false
+      const { palco: doPalco, roda: daRoda } = postura
+      if (doPalco !== null && moldeDoPalco !== null) {
+        this.por('palco', moldeDoPalco, doPalco.centro, doPalco.giro)
+        this.daFesta.push(doPalco.peca)
+        const { width, height } = moldeDoPalco
+        const tambores = criarMovel('tambores', { x: 0, y: 0 }, this.g, '')
+        this.por('tambores', tambores, noMundo(doPalco.centro, doPalco.giro, { x: TAMBORES_NO_PALCO.x * width, y: TAMBORES_NO_PALCO.y * height }), doPalco.giro, { emCima: true })
+      }
+      if (daRoda !== null && moldeDaRoda !== null) {
+        this.por('roda', moldeDaRoda, daRoda.centro, 0)
+        this.daFesta.push(daRoda.peca)
+      }
+      return true
+    }
+    if (moldeDoPalco !== null && moldeDaRoda !== null && por(this.melhor(juntos()))) return
+    if (moldeDoPalco !== null) por(this.melhor(soOPalco()))
     if (moldeDaRoda !== null) {
       const diante = palcoPosto === null ? [] : Array.from({ length: LUGARES_DIANTE_DO_PALCO }, () => noMundo(palcoPosto, palcoPosto.rotation ?? 0, { x: (this.sorte() - 0.5) * 2 * this.g, y: ateARoda(palcoPosto.height) }))
-      for (const c of [...diante, ...perto]) {
-        const caixa = rodaEm(c)
-        if (caixa === null) continue
-        porRoda(c, caixa)
-        return
-      }
+      por(this.melhor(soARoda(diante)))
     }
+  }
+
+  /** O primeiro lugar que serve ou, com `custo`, o que custa menos; de graça, não há por que procurar mais. */
+  private melhor(lugares: Iterable<Postura>): Postura | null {
+    let [achado, menor]: [Postura | null, number] = [null, Number.POSITIVE_INFINITY]
+    for (const lugar of lugares) {
+      if (lugar.palco === null && lugar.roda === null) continue
+      if (this.custo === null) return lugar
+      const custo = (lugar.palco === null ? 0 : this.custo(lugar.palco.comFolga)) + (lugar.roda === null ? 0 : this.custo(lugar.roda.comFolga))
+      if (custo >= menor) continue
+      ;[achado, menor] = [lugar, custo]
+      if (custo === 0) break
+    }
+    return achado
   }
 
   /** O ponto está em cima de alguma coisa do chão, com a folga do varal. */
@@ -302,11 +319,43 @@ class Colocador {
   }
 }
 
-/** As peças novas que `faltam` neste lugar, em volta das `postas` pela festa; o que não coube não está na lista. */
-export function pecasNovas(map: MapData, sala: SalaDaVida, faltam: EnfeitesQueFaltam, postas: readonly PecaDaFesta[], sorte: Sorte, novoId: () => string): readonly PecaDaFesta[] {
+/** O que cada peça da praça pesa na escolha do lugar: a festa prefere tirar três canteiros a tirar o chafariz. */
+const PESO_DA_PECA: Readonly<Record<string, number>> = { chafariz: 8, estatua: 5, poco: 5, barraca0: 3, barraca1: 3, carroca: 2 }
+
+const quantasGrandes = (novas: readonly PecaDaFesta[]): number => novas.filter((p) => p.papel === 'palco' || p.papel === 'roda').length
+
+/**
+ * As peças novas que `faltam` neste lugar, em volta das `postas` pela festa; o que não coube não está na lista. Sem vão para o palco ou a roda,
+ * eles procuram outra vez no lugar inteiro; com `limpa`, onde se tira menos da praça da cidade. Quem tira é `comAPracaDaFesta`, depois.
+ */
+export function pecasNovas(map: MapData, sala: SalaDaVida, faltam: EnfeitesQueFaltam, postas: readonly PecaDaFesta[], sorte: Sorte, novoId: () => string, limpa = false): readonly PecaDaFesta[] {
   if (!faltam.palco && faltam.roda === 'nada' && faltam.bandeirinhas + faltam.lanternas === 0) return []
   const quem = new Colocador(map, sala, postas, sorte, novoId)
   quem.palcoERoda(faltam.palco, faltam.roda)
+  const grandes = (faltam.palco ? 1 : 0) + (faltam.roda === 'nada' ? 0 : 1)
+  const naPraca = quantasGrandes(quem.novas) < grandes ? procurandoMais(map, sala, faltam, postas, sorte, novoId, limpa) : null
+  if (naPraca !== null && quantasGrandes(naPraca.novas) > quantasGrandes(quem.novas)) {
+    const varais = new Colocador(naPraca.map, sala, [...postas, ...naPraca.novas], sorte, novoId)
+    varais.porVarais(faltam.bandeirinhas, faltam.lanternas)
+    return [...naPraca.novas, ...varais.novas]
+  }
   quem.porVarais(faltam.bandeirinhas, faltam.lanternas)
   return quem.novas
+}
+
+/** O palco e a roda procurando no lugar inteiro, e o mapa com a praça já aberta onde eles ficaram (sem `limpa`, o mesmo mapa). */
+function procurandoMais(map: MapData, sala: SalaDaVida, faltam: EnfeitesQueFaltam, postas: readonly PecaDaFesta[], sorte: Sorte, novoId: () => string, limpa: boolean): { readonly map: MapData; readonly novas: readonly PecaDaFesta[] } {
+  const grade = map.cidade?.grade ?? map.grid
+  const naGrade = ({ x1, y1, x2, y2 }: Caixa): CaixaNaGrade => [x1 / grade, y1 / grade, x2 / grade, y2 / grade]
+  const pecas = limpa ? pecasDasPracas(map).filter(seTiraDaPraca).map((p) => ({ caixa: caixaDaPeca(p), peso: PESO_DA_PECA[p.peca] ?? 1 })) : []
+  const custo = (c: Caixa): number => {
+    const aqui = naGrade(c)
+    return pecas.reduce((soma, { caixa, peso }) => (seTocamNaGrade(caixa, aqui) ? soma + peso : soma), 0)
+  }
+  // As paredes de mentira em volta das peças saem com elas: as que não são da praça seguem no chão ocupado do mapa.
+  const semVoltas = limpa ? { ...sala, barreiras: sala.barreiras.filter((w) => !ehParedeDePecaDaCidade(w.id)) } : sala
+  const quem = new Colocador(limpa ? comAsPecasDaPraca(map, (p) => !seTiraDaPraca(p)) : map, semVoltas, postas, sorte, novoId, custo)
+  quem.palcoERoda(faltam.palco, faltam.roda)
+  const folgas = quem.novas.flatMap(({ papel, prop }) => (papel === 'palco' ? [caixaDoPalco(prop, prop.rotation ?? 0, prop, map.grid)] : papel === 'roda' ? [caixaDaRoda(prop, prop, map.grid)] : [])).map(naGrade)
+  return { map: limpa ? comAsPecasDaPraca(map, quemFicaNaPraca(folgas)) : map, novas: quem.novas }
 }

@@ -11,7 +11,9 @@ import type { MaterialDoRelevo } from '../../types/mapa/relevo'
 import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
 import type { Ponto } from '../cidade/contas'
 import { passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, type AguaDoGesto, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
+import { podeTerEnfeite } from './lugarDosEnfeites'
 import { malhaDoPiso } from './malha'
+import { CARA_PADRAO } from './medidas'
 import { alturasDoAndar, celulasOcupadas, cenaDoRelevo, comABase, comACaraDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
 
 /** `novoId`: a água que nasce com o rio e o lago é do mapa, e duas cenas postas não podem ter a mesma. */
@@ -144,6 +146,12 @@ function meioDoTopo({ piso, medida }: CenaDoRelevo): Ponto {
 }
 
 type Caixa = readonly [x0: number, y0: number, x1: number, y1: number]
+/** O meio de alguma coisa e a metade do lado dela. */
+interface Lugar {
+  readonly x: number
+  readonly y: number
+  readonly meio: number
+}
 
 /** A parede passa por dentro da caixa? Só encostar no lado de fora não conta. */
 function paredeNaCaixa({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>, [cx0, cy0, cx1, cy1]: Caixa): boolean {
@@ -155,6 +163,9 @@ function paredeNaCaixa({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
   }
   return entra < sai
 }
+
+/** Até onde o objeto se afasta do lugar dele para não cair em cima de uma pedra, em quadrados, do mais perto ao mais longe. */
+const DESVIOS: readonly Ponto[] = Array.from({ length: 81 }, (_, k): Ponto => [((k % 9) - 4) / 2, (Math.floor(k / 9) - 4) / 2]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
 
 /** O objeto só entra em lugar livre, com a caixa inteira: nada do que já estava ali sai nem fica por baixo dele, e ele não invade Sala, casa nem cômodo. */
 function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena[], novoId: () => string): { readonly map: MapData; readonly faltaram: number } {
@@ -174,13 +185,28 @@ function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena
     ...daqui(map.tokens).map((t) => ({ x: t.x, y: t.y, meio: (t.size * map.grid) / 2 })),
     ...daqui(map.pins).map((p) => ({ x: p.x, y: p.y, meio: map.grid / 2 })),
   ]
-  const novos: Prop[] = []
-  for (const { tipo, x, y, giro } of objetos) {
+  const { mato } = alturasDoAndar(map, piso)?.cara ?? CARA_PADRAO
+  const seTocam = (a: Lugar, b: Lugar): boolean => Math.abs(a.x - b.x) < a.meio + b.meio && Math.abs(a.y - b.y) < a.meio + b.meio
+  const livre = (l: Lugar): boolean => {
+    const caixa: Caixa = [l.x - l.meio, l.y - l.meio, l.x + l.meio, l.y + l.meio]
+    return !cheios.some((c) => seTocam(c, l)) && !naCasaDeAlguem(caixa) && !paredes.some((w) => paredeNaCaixa(w, caixa))
+  }
+  const moveis = objetos.map(({ tipo, x, y, giro }) => {
     const movel = criarMovel(tipo, { x: (cx + x) * grade, y: (cy + y) * grade }, grade, novoId())
-    const meio = Math.max(movel.width, movel.height) / 2
-    const caixa: Caixa = [movel.x - meio, movel.y - meio, movel.x + meio, movel.y + meio]
-    const livre = !cheios.some((c) => Math.abs(c.x - movel.x) < c.meio + meio && Math.abs(c.y - movel.y) < c.meio + meio) && !naCasaDeAlguem(caixa) && !paredes.some((w) => paredeNaCaixa(w, caixa))
-    if (livre) novos.push(comPiso(giro === undefined ? movel : { ...movel, rotation: giro }, piso))
+    return { movel: comPiso(giro === undefined ? movel : { ...movel, rotation: giro }, piso), lugar: { x: movel.x, y: movel.y, meio: Math.max(movel.width, movel.height) / 2 } }
+  })
+  const lugares = moveis.map(({ lugar }) => lugar)
+  const novos: Prop[] = []
+  for (const [k, { movel, lugar }] of moveis.entries()) {
+    if (!livre(lugar)) continue
+    // As pedras e o mato do relevo são pintura e nascem do lugar: quem desvia é o objeto, sem encostar mais nos outros da cena.
+    const daCena = lugares.filter((outro, i) => i !== k && !seTocam(outro, lugar))
+    const [dx, dy] = DESVIOS.find(([u, v]) => {
+      const ali = { ...lugar, x: lugar.x + u * grade, y: lugar.y + v * grade }
+      return !podeTerEnfeite(ali.x / grade, ali.y / grade, ali.meio / grade, mato) && !daCena.some((outro) => seTocam(outro, ali)) && livre(ali)
+    }) ?? [0, 0]
+    lugares[k] = { ...lugar, x: lugar.x + dx * grade, y: lugar.y + dy * grade }
+    novos.push({ ...movel, x: lugares[k].x, y: lugares[k].y })
   }
   return { map: novos.length === 0 ? map : { ...map, props: [...map.props, ...novos] }, faltaram: objetos.length - novos.length }
 }

@@ -105,6 +105,8 @@ export interface CenaDaCidade {
   readonly estilo?: EstiloBranco
   /** Ausente = nenhum. Eles seguram casa e quintal, como a muralha. */
   readonly moinhos?: MoinhosDaCidade
+  /** Onde a festa abriu lugar na praça (`populacao/enfeites/chaoLimpo.ts`), em casas. Ausente = em lugar nenhum. */
+  readonly limpas?: readonly Caixa[]
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }

@@ -1,6 +1,7 @@
 import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { CenariosNaSessao } from '../cenariosNaSessao'
 import { type CompanionMarks, type OwnTokenElsewhere, memoryVetoRings, playerEyeTokens, type PlayerMapView, filterMapForPlayer, comCabineParaJogador, marcarTrancasParaJogador, waitingTokensForPlayer, sceneNameForPlayer, type TrancasDaCena, visaoDaTela, zonaAbertaA } from '../../lib/fogFilter'
+import { oDoTerreno } from '../../lib/nevoa/memoriaDaPlanta'
 import { signalColor } from '../../lib/signals'
 import { type FloorPiece, type MapData, type DoorState, type Pin, type RegionPoint, type TokenContract, type Token } from '../../types/map'
 import { type HostWorld, allScenes, travelLookup, tableSceneKey, type HostScene, sceneKey, type RpgDoMundo } from './mundoDaSessao'
@@ -25,8 +26,8 @@ import { centroDaCasa } from '../../lib/batalha/blocos'
 import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
 import { devolverMoveis } from './plantaLembradaNaSessao'
 import { guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
-import { comBalcaoParaJogador, horaDaLoja, temBalcao } from '../../regras/populacao/loja/balcao'
-import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
+import { comBalcaoParaJogador, temBalcao } from '../../regras/populacao/loja/balcao'
+import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
 import { reuseUnchanged, type LeituraDoPatch, type PlayerViewContent, diffView, isEmptyViewPatch } from '../viewPatch'
 import { type HostResult } from './resultadoDaSessao'
 import { type HostSessionOptions } from '../contratoDaSessao'
@@ -354,7 +355,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // "aqui/longe" — nada da cabine além disso, nada de parada escondida.
     // O BALCÃO DA LOJA (População, fatia 2): o pino que já saiu ganha só "há quem atenda agora"; o lembrado, só o horário.
     const pinosComCabine = comCabineParaJogador(cut.map.pins, scene.sceneId, world.cabines, ocupadasPorOutros(playerId, world))
-    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, horaDaLoja(sessionPeriod()), new Set(cut.visiblePinIds), scene.lojasFechadas) } }
+    const view: PlayerMapView = { ...cut, map: { ...cut.map, pins: comBalcaoParaJogador(pinosComCabine, map, horaDaCena(map, sessionPeriod()), new Set(cut.visiblePinIds), scene.lojasFechadas) } }
     // DENTRO DA SALA SECRETA: a sala onde a ficha dele está fica descoberta por
     // ele — continua no mapa lembrado depois que ele sai. Só dele: é a memória
     // desta cena, deste jogador.
@@ -391,7 +392,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // dentro depois que ele sai.
     forgetInside(exp, view.roofs)
     memory.vision = view.vision
-    memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), construcoes: view.plan.construcoes } : view.plan
+    memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), ...oDoTerreno(view.plan), construcoes: view.plan.construcoes } : view.plan
     bitsAtLastCut.set(memory, exp.bits.slice())
     memory.tokens = view.map.tokens
     seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas) })
@@ -586,8 +587,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       batalhaAqui,
       caminhosRev,
       map === null || periodoAqui === null ? null : periodoDaCena(map, periodoAqui),
-      // A LOJA DA CENA: abre e fecha pela hora da sessão, também na cena interior ou presa num período.
-      map === null || !temBalcao(map) ? null : horaDaLoja(periodoAqui),
+      // A LOJA DA CENA: abre e fecha pela hora de quem vive nela, também na cena interior.
+      map === null || !temBalcao(map) ? null : horaDaCena(map, periodoAqui),
       // O SOL DO CALENDÁRIO: a hora andou o bastante para o céu DESTA cena mudar, e a tela sai de novo.
       map === null ? null : ceuDaCena(map, horaDoSol()),
       factorFor(playerId),
