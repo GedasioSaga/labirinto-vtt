@@ -41,8 +41,7 @@
   transform: scale(0.97);
 }
 
-.lb-caverna-cor {
-  display: flex;
+.lb-field.lb-caverna-cor {
   flex-flow: row wrap;
   align-items: center;
   gap: 8px;

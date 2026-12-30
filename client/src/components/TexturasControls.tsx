@@ -589,7 +589,7 @@ export function TexturasControls() {
       </div>
       {temEmbaixo && (
         <div className="lb-field">
-          <button type="button" className="lb-btn lb-btn--block" onClick={trazerParaCima}>
+          <button type="button" className="lb-btn lb-btn--block lb-texturas__trazer" onClick={trazerParaCima}>
             Trazer a pintura para cima do chão
           </button>
           <p className="lb-field__hint">Há textura pintada embaixo de uma peça de Chão com material. O que você pintar agora já nasce por cima.</p>
