@@ -375,7 +375,10 @@ export function resolveCursor(input: ResolveCursorInput): string {
     if (modoDoBairro === 'mover') return CURSOR_GRAB
     if (modoDoBairro === 'apagar') return CURSOR_POINTER
   }
-  if (activeTool === 'caverna' && modoDaCaverna === 'mover' && !spaceHeld && (mode === 'idle' || mode === 'painting-caverna')) return CURSOR_GRAB
+  if (activeTool === 'caverna' && !spaceHeld && (mode === 'idle' || mode === 'painting-caverna')) {
+    if (modoDaCaverna === 'mover') return CURSOR_GRAB
+    if (modoDaCaverna === 'luz' || modoDaCaverna === 'apagar') return CURSOR_POINTER
+  }
   switch (mode) {
     case 'idle':
       return resolveIdleCursor(activeTool, hoverKind, corner, spaceHeld)

@@ -10,6 +10,7 @@ import { Container, Graphics } from 'pixi.js'
 import { dentroDoAnel } from '../../lib/faixasDoPoligono'
 import type { Caixa } from '../../lib/texturas'
 import { criarCavernaNoPalco, type CavernaNoPalco } from '../../pixi/caverna/cavernaNoPalco'
+import { criarMargemMolhada } from '../../pixi/caverna/margemMolhada'
 import type { ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
 import { CELULAS, DESCONHECIDA, medidaDaMalha } from '../../regras/caverna/malha'
 import { rochasDoMapa, type RochaDePe } from '../../regras/caverna/paredes'
@@ -140,8 +141,11 @@ export function montarCavernaNaCena(
 ): { readonly cavernaChaoMask: Graphics; readonly cavernaChao: Container; readonly cavernaRochaMask: Graphics; readonly cavernaRocha: Container; readonly caverna: CavernaNaCena } {
   const chao = faixa('cavernaChao', conhecido)
   const rocha = faixa('cavernaRocha', conhecido)
+  const margem = criarMargemMolhada()
+  chao.no.addChild(margem.no)
   let palco: CavernaNoPalco | null = null
   let vista: Caixa | null = null
+  let temCaverna = false
   let desenhado: readonly unknown[] = []
   const contar = (): void => {
     const conta = palco?.conta()
@@ -156,6 +160,8 @@ export function montarCavernaNaCena(
     cavernaRocha: rocha.no,
     caverna: {
       atualizar(map) {
+        const temMargem = margem.atualizar(map.aguas ?? [], map.grid)
+        chao.no.visible = temCaverna || temMargem
         const agora = [map.id, map.cavernaVista, map.caraDaCaverna, map.regions, map.width, map.height, map.grid]
         if (agora.every((v, i) => v === desenhado[i])) return
         desenhado = agora
@@ -169,11 +175,12 @@ export function montarCavernaNaCena(
             },
           })
           palco.ajustarAVista(vista)
-          chao.no.addChild(palco.chao)
+          chao.no.addChildAt(palco.chao, 0)
           rocha.no.addChild(palco.rocha)
         }
-        chao.no.visible = caverna !== null
-        rocha.no.visible = caverna !== null
+        temCaverna = caverna !== null
+        chao.no.visible = temCaverna || temMargem
+        rocha.no.visible = temCaverna
         palco?.atualizar(caverna, map.id)
         contar()
       },

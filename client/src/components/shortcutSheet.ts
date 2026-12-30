@@ -170,8 +170,11 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
     // CAVERNA: idem (`TECLA_DO_MODO_DA_CAVERNA`, pixi/cavernaNoEditor.ts).
     { what: 'Caverna: Mover, Cavar, Encher, Salão ou Túnel', combo: { keys: ['1 a 5'] } },
+    { what: 'Caverna: Água', combo: { keys: ['9'] } },
+    { what: 'Caverna: Luz', combo: { keys: ['L'] } },
+    { what: 'Caverna: Apagar', combo: { keys: ['X'] } },
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
-    { what: 'Caverna: encher em vez de cavar', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    { what: 'Caverna: encher em vez de cavar, ou tirar a água', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
   ],
 }
 

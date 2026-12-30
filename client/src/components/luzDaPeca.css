@@ -1,0 +1,11 @@
+/* A luz da peça: a cor e a volta ao tom dela na mesma linha, e a volta desce quando o painel é estreito. */
+.lb-luz-da-peca-cor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lb-luz-da-peca-cor .lb-label {
+  flex: 1 1 88px;
+}

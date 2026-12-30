@@ -1,4 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
+import { contextoDeCamadas } from '../../lib/camadas/consulta'
+import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Caixa } from '../../lib/texturas'
 import { CHAO, lerBlocos, celulaEm, ROCHA } from '../../regras/caverna/malha'
 import { voltasDasCelulas } from '../../regras/caverna/previa'
@@ -7,11 +9,12 @@ import { ONDA_DO_GESTO_MS } from '../../stores/cidade/onda'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
-import type { MapData } from '../../types/map'
+import type { Agua, MapData } from '../../types/map'
 import { LATAO } from '../bairro/riscos'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cavernaDoMapa } from './cavernaDoMapa'
 import { criarCavernaNoPalco, type JeitoDeAparecer } from './cavernaNoPalco'
+import { criarMargemMolhada } from './margemMolhada'
 
 /** Um lugar do mapa, em quadrados. */
 export interface LugarNaCaverna {
@@ -39,6 +42,9 @@ function faixaDaCaverna(nome: string, ...dentro: Container[]): Container {
   return no
 }
 
+/** As águas do andar que o mestre está vendo: com a camada Chão escondida, a umidade delas some junto. */
+const aguasAVista = (map: MapData, piso: number): readonly Agua[] => (contextoDeCamadas(map).mestreVe('chao') ? (map.aguas ?? []).filter((a) => pisoDe(a) === piso) : [])
+
 /** Tudo o que é caverna, para a linha em volta dela. */
 function voltasDaCaverna(caverna: CavernaParaPintar, qual: number): ReturnType<typeof voltasDasCelulas> {
   const { L, A, blocos, falta, salas } = caverna
@@ -65,7 +71,8 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     },
   })
   const linha = new Graphics()
-  const chao = faixaDaCaverna('cavernaChao', palco.chao)
+  const margem = criarMargemMolhada()
+  const chao = faixaDaCaverna('cavernaChao', palco.chao, margem.no)
   const rocha = faixaDaCaverna('cavernaRocha', palco.rocha, linha)
 
   let quadro: number | null = null
@@ -102,6 +109,7 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     const doGesto = onda
     onda = null
     palco.atualizar(cavernaDoMapa(rascunho ?? map, pisoAtivo), naTela, rascunho !== null ? { mao } : { onda: doGesto })
+    margem.atualizar(aguasAVista(map, pisoAtivo), map.grid)
     riscarEscolhida()
   }
 
@@ -118,7 +126,7 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
 
   refazer()
   const parar = useMapStore.subscribe(
-    (s) => [s.map.cavernas, s.map.regions, s.map.width, s.map.height, s.map.id, s.pisoAtivo] as const,
+    (s) => [s.map.cavernas, s.map.regions, s.map.width, s.map.height, s.map.id, s.map.grid, s.map.aguas, s.map.hiddenLayers, s.map.modeloCamadas, s.pisoAtivo] as const,
     mudou,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )

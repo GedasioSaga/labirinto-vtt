@@ -581,7 +581,7 @@ const OPCAO_DO_BAIRRO: ToolVariantOption<DrawingTool>[] = FEATURES.bairro
 
 /** A Caverna, depois do Bairro. */
 const OPCAO_DA_CAVERNA: ToolVariantOption<DrawingTool>[] = FEATURES.caverna
-  ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora, em qualquer curva', 'caverna') }]
+  ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora. Tem água, lava e luz', 'caverna') }]
   : []
 
 export const SALA_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape' }> = {
