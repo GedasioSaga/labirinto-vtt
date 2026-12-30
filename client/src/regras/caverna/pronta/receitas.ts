@@ -8,7 +8,7 @@ import { ALTO, CHAO, FUNDO_DA_CAVERNA, MAIS_ALTO, ehChaoDePe } from '../malha'
 import { curva } from '../ruido'
 import { andares, darAcesso } from './acesso'
 import { mobiliar, trilhos, type PedidoDeMovel } from './mobiliar'
-import { abismo as porAbismo, codigoEm, dentroDaObra, ligacao, molhar, nivel, quantos, salao, tunel, type Obra } from './obra'
+import { abismo as porAbismo, abrirPracas, codigoEm, dentroDaObra, ligacao, molhar, nivel, quantos, salao, tunel, type Obra } from './obra'
 
 export interface SalaoDaPronta {
   readonly x: number
@@ -174,6 +174,7 @@ const cavarSaloes = (obra: Obra, salas: readonly SalaoDaPronta[], irregular: num
 function acabar(obra: Obra, salas: readonly SalaoDaPronta[], doSalao: (s: SalaoDaPronta, i: number) => readonly PedidoDeMovel[], antes?: () => void): void {
   maisNiveis(obra, salas.slice(1))
   maisAgua(obra, salas)
+  abrirPracas(obra)
   darAcesso(obra)
   maisPontes(obra)
   antes?.()
@@ -288,6 +289,8 @@ function abismo(obra: Obra): void {
   const largo = dado(13, 17) * k * larguraDoAbismo(obra)
   if (escolhas.niveis > 0) nivel(obra, trecho(0.28, 0.72).map(([x, y]): Ponto => [x, y + sul * 6 * k]), largo + 5 * k, FUNDO_DA_CAVERNA)
   if (escolhas.abismo > 0) porAbismo(obra, trecho(0.04, 0.96), largo, true)
+  // Antes das pontes, que já contam com este chão.
+  abrirPracas(obra)
   for (const t of [dado(0.3, 0.42), dado(0.6, 0.74)]) {
     const [x, y] = meio(t)
     nivel(obra, [[x, y - sul * (largo / 2 + 2.5)], [x + dado(-2, 2), y - sul * dado(0.5, 2)]], dado(2.6, 3.8), CHAO)

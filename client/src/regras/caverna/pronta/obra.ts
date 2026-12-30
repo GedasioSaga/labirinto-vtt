@@ -6,6 +6,7 @@ import { comAguas, type Liquido } from '../../../lib/agua/dados'
 import { pontoNaAgua } from '../../../lib/agua/forma'
 import { moveCrossesWall } from '../../../lib/collision'
 import { criarMovel } from '../../../lib/mobilia'
+import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { MapData, Prop, TipoMobilia, Token } from '../../../types/map'
 import type { AparenciaDaCaverna, EscolhasDaPronta, Quanto, TipoDeLigacao } from '../../../types/mapa/caverna'
 import { caixaDosPontos, comprimento, entre, mistura, sorte, type Ponto } from '../../cidade/contas'
@@ -18,7 +19,7 @@ import { LIGACOES, sobeOChao } from '../apoio'
 import { DE_OUTRO, encherOResto, porSalao, porTunel, type CenaDaCaverna, type ColunasDoSalao, type GestoFeito } from '../gestos'
 import { ligacoesDoPiso, porLigacao } from '../ligacoes'
 import { criarLuz, type LuzNaMao, type TipoDeLuz } from '../luzDaCaverna'
-import { ABISMO, CELULAS, cadaCelula, celulaNoPonto, comCelulas, ehChaoDePe } from '../malha'
+import { ABISMO, CELULAS, CHAO, cadaCelula, celulaNoPonto, comCelulas, ehChaoDePe } from '../malha'
 import { porNivel } from '../niveis'
 import { cenaDaCaverna, type RochaEmVolta } from '../noMapa'
 import { objetosNoCaminho, reservasDoMapa } from '../reservas'
@@ -55,6 +56,8 @@ export interface Obra {
   readonly caras: PedidoDaPronta['caras']
   readonly dado: (min?: number, max?: number) => number
   readonly novoId: () => string
+  /** Os pinos do andar, a partir do canto da pronta: é onde se chega, e ali tem de haver chão, e saída. */
+  readonly chegadas: readonly Ponto[]
   cena: CenaDaCaverna
   /** O mapa com a caverna de `cena`, quando `emDia`. */
   map: MapData
@@ -84,6 +87,7 @@ export function comecarAObra(map: MapData, { numero, semente, escolhas, piso, ca
     // O sorteio das dobras sai da semente, mas por um número curto que não a revela.
     grao: 1 + Math.floor(sorte(semente, numero, 0) * 65535),
     dado: (min = 0, max = 1) => min + sorte(semente, numero, (conta += 1)) * (max - min),
+    chegadas: map.pins.filter((o) => pisoDe(o) === piso).map((o): Ponto => [o.x / map.grid - canto[0], o.y / map.grid - canto[1]]).filter(([x, y]) => x >= 0 && y >= 0 && x < w && y < h),
     cena: rocha === 'tudo' ? encherOResto(vazia).cena : vazia,
     map, emDia: false, aparencia: { ...APARENCIA_PADRAO }, molhado: new Uint8Array(vazia.L * vazia.A), postas: [],
   }
@@ -130,12 +134,36 @@ export const tunel = (obra: Obra, pontos: readonly Ponto[], largura: number): vo
 export const nivel = (obra: Obra, pontos: readonly Ponto[], largura: number, alvo: number, cava = false): void => ficar(obra, porNivel(obra.cena, pontos.map((p) => noMapa(obra, p)), largura, alvo, cava))
 export const abismo = (obra: Obra, pontos: readonly Ponto[], largura: number, cava: boolean): void => nivel(obra, pontos, largura, ABISMO, cava)
 
+/** O chão em volta do pino, em quadrados: cabe o grupo que chega por ele. */
+const PRACA = 6
+
+/** Em volta do pino o chão é firme e plano: a fenda, a rocha e o patamar se afastam. O caminho até lá sai depois, em `darAcesso`. */
+export function abrirPracas(obra: Obra): void {
+  for (const [x, y] of obra.chegadas) {
+    const aqui = codigoEm(obra, x, y)
+    const emVolta = Array.from({ length: 8 }, (_, k): Ponto => [x + Math.cos((k / 4) * Math.PI) * (PRACA / 2 - 0.5), y + Math.sin((k / 4) * Math.PI) * (PRACA / 2 - 0.5)])
+    if (ehChaoDePe(aqui) && emVolta.every((p) => codigoEm(obra, ...p) === aqui)) continue
+    nivel(obra, [[x, y]], PRACA, ehChaoDePe(aqui) ? aqui : CHAO, true)
+  }
+}
+
+/** A cena em que a água não entra no chão em volta do pino. */
+function comPracasSecas({ cena, canto, chegadas }: Obra): CenaDaCaverna {
+  if (chegadas.length === 0) return cena
+  const reservas = cena.reservas.slice()
+  for (const [x, y] of chegadas) {
+    const p: Ponto = [x + canto[0], y + canto[1]]
+    cadaCelula(cena, alargar(caixaDosPontos([p]), PRACA / 2), (q, u, v) => { if (comprimento(u - p[0], v - p[1]) <= PRACA / 2) reservas[q] = DE_OUTRO })
+  }
+  return { ...cena, reservas }
+}
+
 /** Água ou lava, pelo mesmo pincel do modo Água. */
 export function molhar(obra: Obra, pontos: readonly Ponto[], largura: number, liquido: Liquido, tipo: 'lago' | 'rio' = 'lago'): void {
   const { map, piso, cena } = obra
   const linha = pontos.map((p) => noMapa(obra, p))
-  const feita = pintarAgua({ cena, piso, grade: map.grid, grid: map.grid, aguas: map.aguas ?? [] }, linha, { tipo, cara: obra.caras[liquido], largura, novoId: obra.novoId })
-  ficar(obra, { cena: feita.cena, caixa: feita.caixa })
+  const feita = pintarAgua({ cena: comPracasSecas(obra), piso, grade: map.grid, grid: map.grid, aguas: map.aguas ?? [] }, linha, { tipo, cara: obra.caras[liquido], largura, novoId: obra.novoId })
+  ficar(obra, { cena: { ...feita.cena, reservas: cena.reservas }, caixa: feita.caixa })
   const antes = new Set((map.aguas ?? []).map((a) => a.id))
   const mudaram = feita.aguas.filter((a) => !antes.has(a.id) || a.id === feita.tocada)
   obra.map = comAguas(obra.map, [...feita.aguas])
@@ -152,6 +180,16 @@ function emCimaDeOutra({ map, piso }: Obra, [ax, ay]: Ponto, [bx, by]: Ponto, la
   return ligacoesDoPiso(map, piso).some((l) => Array.from({ length: passos + 1 }, (_, i) => naFaixa(l.a, l.b, mistura(ax, bx, i / passos), mistura(ay, by, i / passos)))
     .some(([s, v, total]) => Math.abs(v) < (l.largura + largura) / 2 + ENTRE_LIGACOES && s > -ENTRE_LIGACOES && s < total + ENTRE_LIGACOES))
 }
+
+/** O corpo dela passaria por cima do pino: quem chega ficaria embaixo da ponte ou dentro da rampa. */
+function porCimaDoPino(obra: Obra, a: Ponto, b: Ponto, largura: number): boolean {
+  return obra.chegadas.some((p) => {
+    const [s, v, total] = naFaixa(a, b, ...noMapa(obra, p))
+    return Math.abs(v) < largura / 2 + LUGAR_DE_UM && s > 0 && s < total
+  })
+}
+/** Da beira da ponte ao meio do pino, em quadrados. */
+const LUGAR_DE_UM = 1
 
 /** A ponte inclinada que entraria no andar de cima antes de chegar: o chão dele ficaria cortado por ela. */
 function entraNoChao({ cena }: Obra, a: Ponto, b: Ponto): boolean {
@@ -185,7 +223,7 @@ export function ligacao(obra: Obra, que: TipoDeLigacao, a: Ponto, b: Ponto, larg
   if ('motivo' in posta) return false
   // As pontas de verdade são as que ela achou por perto, e não as pedidas.
   const nova = ligacoesDoPiso(posta.map, obra.piso).at(-1)
-  if (nova === undefined || emCimaDeOutra(obra, nova.a, nova.b, largura) || (!sobeOChao(que) && entraNoChao(obra, nova.a, nova.b))) return false
+  if (nova === undefined || emCimaDeOutra(obra, nova.a, nova.b, largura) || porCimaDoPino(obra, nova.a, nova.b, largura) || (!sobeOChao(que) && entraNoChao(obra, nova.a, nova.b))) return false
   if (!seAtravessa(posta.map, obra.piso, nova.a, nova.b) || !seAtravessa(posta.map, obra.piso, nova.b, nova.a)) return false
   obra.map = posta.map
   return true
