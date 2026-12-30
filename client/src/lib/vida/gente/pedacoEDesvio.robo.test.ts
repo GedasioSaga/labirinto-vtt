@@ -146,6 +146,7 @@ describe('a gente só num pedaço da Sala grande', () => {
     // Quem para na beira pode levar um empurrão de ombro para fora: até um quinto de casa conta como nele.
     const nele = (casas: readonly Casa[], p: Ponto): boolean => casas.some(([c, l]) => Math.abs(p.x / G - c - 0.5) < 0.7 && Math.abs(p.y / G - l - 0.5) < 0.7)
     const conta = { baileFora: 0, guardaFora: 0, cruzando: 0, naCadeiraDeFora: 0 }
+    const naCadeiraDeDentro = new Set<number>()
     const parou = new Map<number, Ponto>()
     andarGente(map, 120, 11, (gente) => {
       for (const f of gente) {
@@ -155,10 +156,12 @@ describe('a gente só num pedaço da Sala grande', () => {
         const dela = nele(f.area === baile.id ? doBaile : bloco(12, 2, 16, 5), f)
         if (parado && !dela && f.sentadoEm === undefined) conta[f.area === baile.id ? 'baileFora' : 'guardaFora'] += 1
         if (f.area === baile.id && !dela) conta.cruzando += 1
-        if (f.sentadoEm?.objeto === 'fora') conta.naCadeiraDeFora += 1
+        if (f.sentadoEm?.chave.startsWith('fora#') === true) conta.naCadeiraDeFora += 1
+        if (f.sentadoEm?.chave.startsWith('dentro#') === true) naCadeiraDeDentro.add(f.id)
       }
-    })
+    }, { assentos: { daSala: (id) => assentosDaCena(map, id), ocupacao: new Map() } })
     expect(conta).toMatchObject({ baileFora: 0, guardaFora: 0, naCadeiraDeFora: 0 })
+    expect(naCadeiraDeDentro.size, 'a cadeira do pedaço serve').toBeGreaterThan(0)
     expect(conta.cruzando, 'o caminho cruza o salão').toBeGreaterThan(0)
     // O cartão da Sala soma as duas zonas, e no pedaço cabe uma pessoa por casa pintada: 24 no baile e 12 na guarda.
     expect(quantosAgoraNaSala(map, 'salao', 'dia', new Map())).toBe(24 + 12)

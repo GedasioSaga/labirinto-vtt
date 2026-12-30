@@ -187,7 +187,7 @@ it('os tambores vão com o palco; sem ele a música passa para a fogueira, e a f
   mudar('festa', { ligado: true })
   andar(1, 'noite')
   const [palco, tambores, fogo] = [soUma(daFesta('palco')), soUma(daFesta('tambores')), soUma(daFesta('roda'))]
-  const { updateProp, removeProp, undo } = useMapStore.getState()
+  const { updateProp, setPropSom, removeProp, undo } = useMapStore.getState()
   const aviso = () => {
     const { adventure } = useAdventureStore.getState()
     const daqui = adventure?.populacao?.cidades[0]
@@ -205,7 +205,7 @@ it('os tambores vão com o palco; sem ele a música passa para a fogueira, e a f
 
   // A música do palco, com o volume que o mestre pôs, sai da fogueira quando ele apaga o palco.
   const dele = { fonte: 'pronto:danca', volume: 0.2, alcance: 9 }
-  updateProp(palco.id, { som: dele })
+  setPropSom(palco.id, dele)
   expect(aviso()).toBeNull()
   removeProp(palco.id)
   andar(1, 'noite')

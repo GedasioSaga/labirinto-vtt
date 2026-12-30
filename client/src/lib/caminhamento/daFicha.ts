@@ -63,9 +63,9 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   const abismos = atravessaOBuraco(token) ? undefined : abismosDoMapa(sente)
   const paredes = noAr.has(tokenId) ? sente.walls : doPiso.walls
   const comObjetos = paredesDoNpc(paredesDoChaoParaAFicha(paredes, sente, token), sente.props, grid, piso, aqui, sente.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
-  const comMoveis = contornaMoveis && !noAr.has(tokenId) ? comOsMoveis(comObjetos, sente, piso, aqui) : comObjetos
   // A PLATAFORMA NO AR segura o NPC como segura quem joga, a que o jogador não vê também: é uma queda.
-  const walls = atravessaOBuraco(token) ? comMoveis : comABeiradaDoCeu(comMoveis, sente, piso, aqui)
+  const comBeirada = atravessaOBuraco(token) ? comObjetos : comABeiradaDoCeu(comObjetos, sente, piso, aqui)
+  const walls = contornaMoveis && !noAr.has(tokenId) ? comOsMoveis(comBeirada, sente, piso, aqui) : comBeirada
   // A mesma linha que segura o jogador, a meia casa da terra (`segmentosDoMapa`).
   const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(sente, piso, grid / 2)
   return {
