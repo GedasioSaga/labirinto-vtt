@@ -142,7 +142,7 @@ function voltaDoRio(c) {
   }), 6)
   const aguas = [{ tipo: 'rio', eixo, meia, p: manchaDoRio(eixo, respira(meia, q, 50)), beira: beiraDe(jeito) }]
   if (jeito.afluente) aguas.push(afluente(c, eixo, 0, [cx, cy]))
-  const pontes = jeito.pontes ?? Math.max(5, Math.round(R / 34))
+  const pontes = jeito.pontes ?? Math.max(5, Math.round(R / 34 / c.menos))
   const angulos = angulosEmVolta(pontes, q, 100, [boca])
   const dentro = disco(cx, cy, velha, onda)
   const daCidade = disco(x, y, R, ondaDaVolta((k) => q(k + 7)))
@@ -195,11 +195,11 @@ function circulos(c) {
   const nucleos = postos.map((o, k) => {
     const f = (x, y) => discos.slice(0, k).reduce((m, d) => Math.min(m, -d(x, y) - 4), discos[k](x, y))
     const vizinhos = postos.flatMap((v) => (v !== o && (v.de === o || o.de === v) ? [Math.atan2(v.y - o.y, v.x - o.x)] : []))
-    const angulos = angulosEmVolta(Math.max(4, Math.round(o.r / 15)), q, 130 + k * 20, vizinhos)
+    const angulos = angulosEmVolta(Math.max(4, Math.round(o.r / 15 / c.menos)), q, 130 + k * 20, vizinhos)
     const deFora = Math.atan2(o.y - c.y, o.x - c.x)
     return {
       f, praca: [o.x, o.y], anel: k === 0 ? o : null, onda: ondas[k],
-      traca: emRoda({ quadra: c.quadra, x: o.x, y: o.y, de: k ? 14 : c.meio, ate: o.r - 11, q: (v) => q(v + 40 * k), onda: ondas[k], angulos, passo: k ? 29 : 33, sai: (i) => i >= vizinhos.length && Math.cos(angulos[i] - deFora) > 0.3 && i % 2 === vizinhos.length % 2, alcance: c.L + c.A }),
+      traca: emRoda({ quadra: c.quadra, x: o.x, y: o.y, de: k ? c.outroMeio : c.meio, ate: o.r - 11, q: (v) => q(v + 40 * k), onda: ondas[k], angulos, passo: k ? 29 : 33, sai: (i) => i >= vizinhos.length && Math.cos(angulos[i] - deFora) > 0.3 && i % 2 === vizinhos.length % 2, alcance: c.L + c.A }),
     }
   })
   const avenidas = postos.slice(1).map((o) => ({ p: [[o.de.x, o.de.y], [o.x, o.y]] }))
@@ -377,11 +377,11 @@ function peninsula(c) {
   const divide = (px, py) => (px - x) * co + (py - y) * si + R * 0.42 + Math.sin(((py - y) * co - (px - x) * si) / 40) * 8
   const doMeio = (px, py) => Math.min(-velho(px, py), divide(px, py))
   const doPescoco = (px, py) => Math.min(-velho(px, py) - 18, -divide(px, py))
-  const angulos = angulosEmVolta(7, q, 210, [rumo + Math.PI])
+  const angulos = angulosEmVolta(c.menos > 1 ? 5 : 7, q, 210, [rumo + Math.PI])
   return {
     base: 'agua', aguas,
     nucleos: [
-      { f: (px, py) => Math.min(cidade(px, py), velho(px, py)), muro: cidade, divisa: velho, traca: emRoda({ quadra: c.quadra, x: centro[0], y: centro[1], de: 14, ate: R * 0.46 - 2, q, angulos, passo: 31, onda: ondaDaVolta((k) => q(k + 3), 0.5) }), praca: centro, velho: true },
+      { f: (px, py) => Math.min(cidade(px, py), velho(px, py)), muro: cidade, divisa: velho, traca: emRoda({ quadra: c.quadra, x: centro[0], y: centro[1], de: c.castelo ? 14 : c.meio, ate: R * 0.46 - 2, q, angulos, passo: 31, onda: ondaDaVolta((k) => q(k + 3), 0.5) }), praca: centro, velho: true },
       { f: (px, py) => Math.min(cidade(px, py), doMeio(px, py)), muro: cidade, divisa: doMeio, recuo: 19, traca: emGrade({ quadra: c.quadra, x: em(-R * 0.05, 0)[0], y: em(-R * 0.05, 0)[1], alcance: R * 1.1, q: (k) => q(k + 90), giro: rumo + q(211) * 0.5 }), largo: true },
       { f: (px, py) => Math.min(cidade(px, py), doPescoco(px, py)), muro: cidade, divisa: doPescoco, traca: emGrade({ quadra: c.quadra, x: em(-R * 0.75, 0)[0], y: em(-R * 0.75, 0)[1], alcance: R * 0.9, q: (k) => q(k + 190), giro: rumo + 0.4, torto: 1, sai: (qual, k) => qual === 'u' && k % 4 === 0, longe: c.L + c.A }), largo: true },
     ],
@@ -461,16 +461,18 @@ const MAPAS = { centro: [2.3, 2.2], rio: [2.62, 2.28], volta: [2.5, 2.35], circu
 
 /** A quadra da capital é maior: um monumento tem de caber entre duas ruas. */
 const QUADRA_DA_CAPITAL = 1.34
+/** As cidades de hoje têm rua larga e prédio fundo: quadra maior e menos avenida. `deHoje` é o raio do meio delas. */
+const [QUADRA_DE_HOJE, MENOS_AVENIDAS] = [1.26, 1.7]
 
 /** O plano de um formato com o raio `R`: `q` sorteia de -0,5 a 0,5 e `h` de 0 a 1. */
-export function planoDoFormato(formato, { R, q, h, jeito, capital = false }) {
-  const campo = 14 + (jeito.campo ?? 0)
+export function planoDoFormato(formato, { R, q, h, jeito, capital = false, deHoje = 0 }) {
+  const campo = deHoje ? 0 : 14 + (jeito.campo ?? 0)
   const [L, A] = MAPAS[formato].map((f) => Math.round((R * f) / 5) * 5 + campo * 2)
   const escala = Math.sqrt(R / RAIO_DE_FABRICA)
   const serpente = jeito.serpente ?? 0.5
   // O castelo toma o meio do primeiro pedaço: a primeira rua dá a volta nele.
   const castelo = capital ? RAIO_DO_PALACIO : jeito.castelo ?? COM_CASTELO.includes(formato) ? RAIO_DO_CASTELO * Math.min(1.7, Math.max(1, escala)) : 0
-  const c = { L, A, x: L / 2, y: A / 2, R, q, h, jeito, escala, serpente, castelo, meio: castelo ? castelo + 4 : 14, quadra: capital ? QUADRA_DA_CAPITAL : 1, meia: mistura(3.5, 19, jeito.largRio ?? 0.4) * escala }
+  const c = { L, A, x: L / 2, y: A / 2, R, q, h, jeito, escala, serpente, castelo, meio: deHoje || (castelo ? castelo + 4 : 14), outroMeio: deHoje ? 12 : 14, quadra: capital ? QUADRA_DA_CAPITAL : deHoje ? QUADRA_DE_HOJE : 1, menos: deHoje ? MENOS_AVENIDAS : 1, meia: mistura(3.5, 19, jeito.largRio ?? 0.4) * escala }
   const plano = { L, A, base: 'terra', avenidas: [], vilas: [], ...PLANOS[formato](c), escala, raio: R, castelo, quadra: c.quadra }
   aguasDeMais(c, formato, plano)
   return plano

@@ -3,7 +3,7 @@
  * como as outras (`escolhas/escolhas.js`); `bloco` diz em que grupo do cartão ele fica. Com tudo de fábrica a cidade é a de
  * sempre, feita pelo gerador antigo dela.
  */
-import { entre } from '../contas.js'
+import { cruzamentoDosTrechos, entre } from '../contas.js'
 import { partesDaRua } from '../ruas.js'
 import { BAIRROS_DE_FABRICA, caraEmTexto, lerCara } from './manchas.js'
 import { COM_CASTELO, MAIS_BAIRROS, formatoDe, usaFormato } from './qualFormato.js'
@@ -17,6 +17,9 @@ export const FORMATOS_DO_TIPO = {
   murada: FORMATOS.map(([id]) => id),
   // Na ilha-fortaleza e nos pedaços entre canais o palácio não acha chão para ele.
   imperio: ['centro', 'rio', 'volta', 'circulos', 'degraus', 'peninsula'],
+  // As de hoje não têm degrau nem fortaleza; e cada bairro numa ilha pediria uma ponte por rua.
+  moderna: ['centro', 'rio', 'volta', 'circulos', 'peninsula'],
+  scifi: ['centro', 'rio', 'volta', 'circulos', 'peninsula'],
 }
 
 const RIOS = { centro: [0, 3], rio: [1, 3], circulos: [1, 2], peninsula: [0, 2] }
@@ -32,11 +35,17 @@ const faixa = (id, nome, [menos, mais], fabrica, resto = {}) => ({ id, nome, con
 const opcoes = (id, nome, itens, fabrica, resto = {}) => ({ id, nome, controle: 'opcoes', itens, fabrica, quando: 'monta', ...resto })
 const liga = (id, nome, ajuda, fabrica, resto = {}) => ({ id, nome, controle: 'liga', ajuda, fabrica, quando: 'monta', ...resto })
 
+/** As ruas das cidades de hoje que passam por cima do rio. */
+function pontesDeHoje({ ruas, aguas }) {
+  const cruza = ({ p }) => aguas.some((a) => !a.lago && a.p.some((d, i) => i > 0 && p.some((b, k) => k > 0 && cruzamentoDosTrechos(a.p[i - 1], d, p[k - 1], b))))
+  return ruas.filter(cruza).length
+}
+
 const contas = new WeakMap()
 /** Quantas pontes há de verdade no mapa: a conta olha a água inteira, e só se refaz quando as ruas mudam. */
 function pontesNoMapa(estado) {
-  if (!estado.agua) return 0
-  if (!contas.has(estado.ruas)) contas.set(estado.ruas, estado.ruas.reduce((n, r) => n + (r.feitio ? 0 : partesDaRua(estado, r).travessias.length), 0))
+  if (!estado.tema && !estado.agua) return 0
+  if (!contas.has(estado.ruas)) contas.set(estado.ruas, estado.tema ? pontesDeHoje(estado) : estado.ruas.reduce((n, r) => n + (r.feitio ? 0 : partesDaRua(estado, r).travessias.length), 0))
   return contas.get(estado.ruas)
 }
 
@@ -79,8 +88,12 @@ const noBloco = (bloco, itens) => itens.map((i) => ({ ...i, bloco }))
 const ITENS = [...noBloco('formato', DO_FORMATO), ...noBloco('agua', DA_AGUA), ...noBloco('bairros', DOS_BAIRROS), ...noBloco('volta', EM_VOLTA)]
 /** Na capital o palácio já é o castelo. */
 const SEM = { imperio: ['castelo'] }
+/** As de hoje só dividem com as outras a forma e a água: bairro, parque e ponte elas têm do jeito delas. */
+const SO = ['formato', 'circulos', 'rios', 'largRio', 'serpente', 'entra', 'afluente', 'pontes']
+const DE_HOJE = ['moderna', 'scifi']
+const foraDoCentro = (i) => ({ ...i, vale: (estado) => formatoDe(estado.jeito) !== 'centro' && (!i.vale || i.vale(estado)) })
 /** Os itens deste tipo: só os formatos que cabem nele. */
-export const itensDoFormato = (tipo) => ITENS.filter((i) => !(SEM[tipo] || []).includes(i.id)).map((i) => (i.id === 'formato' ? { ...i, itens: FORMATOS.filter(([id]) => FORMATOS_DO_TIPO[tipo].includes(id)) } : i))
+export const itensDoFormato = (tipo) => ITENS.filter((i) => !(SEM[tipo] || []).includes(i.id) && (!DE_HOJE.includes(tipo) || SO.includes(i.id))).map((i) => (DE_HOJE.includes(tipo) && i.id !== 'formato' ? foraDoCentro(i) : i)).map((i) => (i.id === 'formato' ? { ...i, itens: FORMATOS.filter(([id]) => FORMATOS_DO_TIPO[tipo].includes(id)) } : i))
 
 /** As escolhas do gerador antigo que só dizem algo num centro só. */
 export const soNumCentro = ({ jeito }) => formatoDe(jeito) === 'centro'

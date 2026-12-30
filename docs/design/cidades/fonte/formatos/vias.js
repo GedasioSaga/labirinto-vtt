@@ -14,15 +14,19 @@ const LIGA_ATE = 13
 /** Mais comprida que isto, a ponte seguiria o rio em vez de atravessá-lo. */
 const PONTE_NO_MAXIMO = 2.6
 
-/** As ruas já postas, com o que se pergunta delas ao pôr a próxima. */
-export function criarVias(estado, gesto) {
+/** As ruas já postas, com o que se pergunta delas ao pôr a próxima. As cidades de hoje, de rua larga, dizem as medidas e a água delas. */
+export function criarVias(estado, gesto, { colada = COLADA, liga = LIGA_ATE, naAgua = daAguaDoEstado } = {}) {
+  function daAguaDoEstado(p) {
+    const e = estado()
+    return e.agua ? aguaEm(campoDoEstado(e), ...p) : -99
+  }
   const trechos = new Blocos(16)
   const postas = []
   const guardar = (rua) => {
     const linha = amostrar(linhaDaRua(rua), 4)
     const via = { linha, r: rua.largura / 2 }
     postas.push(via)
-    for (let i = 1; i < linha.length; i += 1) trechos.por(caixaDosPontos([linha[i - 1], linha[i]], via.r + LIGA_ATE), { a: linha[i - 1], b: linha[i], via })
+    for (let i = 1; i < linha.length; i += 1) trechos.por(caixaDosPontos([linha[i - 1], linha[i]], via.r + Math.max(liga, colada)), { a: linha[i - 1], b: linha[i], via })
   }
   for (const r of estado().ruas) guardar(r)
   const vizinhos = (x, y) => trechos.perto([x, y, x, y])
@@ -39,7 +43,7 @@ export function criarVias(estado, gesto) {
     const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
     const [x, y] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     return vizinhos(x, y).some((t) => {
-      if (distanciaAoTrecho(x, y, ...t.a, ...t.b) > COLADA + t.via.r) return false
+      if (distanciaAoTrecho(x, y, ...t.a, ...t.b) > colada + t.via.r) return false
       const m = comprimento(t.b[0] - t.a[0], t.b[1] - t.a[1]) || 1
       // Só ao lado: a rua que chega de frente na ponta de outra é a continuação dela.
       const s = ((x - t.a[0]) * (t.b[0] - t.a[0]) + (y - t.a[1]) * (t.b[1] - t.a[1])) / m
@@ -60,10 +64,6 @@ export function criarVias(estado, gesto) {
       } else pedacos[pedacos.length - 1].push(pontos[i])
     }
     return pedacos.filter((p) => p.length > 1)
-  }
-  const naAgua = (p) => {
-    const e = estado()
-    return e.agua ? aguaEm(campoDoEstado(e), ...p) : -99
   }
   /** Da avenida sobra o que atravessa a água; o que corre dentro dela, ou acaba nela, não. */
   const soTravessias = (linha) => {
@@ -98,7 +98,7 @@ export function criarVias(estado, gesto) {
         if (!inteira) {
           for (const ponta of [0, -1]) {
             const [x, y] = pontos.at(ponta)
-            const perto = pontoNaRua(x, y, LIGA_ATE)
+            const perto = pontoNaRua(x, y, liga)
             if (!perto || perto.d < 0.4) continue
             if (ponta) pontos.push([perto.x, perto.y])
             else pontos.unshift([perto.x, perto.y])

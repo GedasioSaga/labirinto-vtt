@@ -49,7 +49,7 @@ const malhaDoChao = guardar((bairros, _largura, estado) => {
   return { L, A, m }
 })
 
-const marcasDasRuas = guardar((ruas, aguas, semente, estado) => pintadoNaRua(estado, (x, y) => aguas.some((v) => !v.lago && longeDaVia(v, x, y) < v.largura / 2 + 1)))
+const marcasDasRuas = guardar((ruas, aguas, semente, estado) => pintadoNaRua(estado, (x, y) => aguas.some((v) => (v.lago ? dentroDoContorno(v.p, x, y) : longeDaVia(v, x, y) < v.largura / 2 + 1))))
 
 /** O que passa por cima, em pedaços curtos: `[ax, ay, bx, by, za, zb, s, largura, classe]`. */
 const trechosDasAltas = guardar((elevadas) => elevadas.flatMap((v) => {
@@ -170,18 +170,18 @@ const vidaDeFora = guardar((terreno, ruas, aguas, muralhas, elevadas, bairros, t
   for (const b of bairros) if (b.nivel || !usoDoBairro(estado, b).semCasa) varrerContorno(M, b.contorno, reservado)
   for (const c of estado.casas) varrerContorno(M, cantosDoLote(c), reservado)
   for (const [ax, ay, bx, by, r] of trilhas) varrerLinha(M, [[ax, ay], [bx, by]], r + 0.5, reservado)
-  for (const l of lagos) {
+  for (const l of [...lagos, ...aguas.filter((a) => a.lago)]) {
     varrerContorno(M, l.p, reservado)
     varrerLinha(M, [...l.p, l.p[0]], 1.4, reservado)
   }
   for (const r of ruas) varrerLinha(M, linhaDaVia(r), r.largura / 2 + 1.2, reservado)
-  for (const v of [...aguas, ...elevadas]) varrerLinha(M, linhaDaVia(v), v.largura / 2 + 2.4, reservado)
+  for (const v of [...aguas.filter((a) => !a.lago), ...elevadas]) varrerLinha(M, linhaDaVia(v), v.largura / 2 + 2.4, reservado)
   for (const m of muralhas) {
     varrerContorno(M, m.p, reservado)
     varrerLinha(M, [...m.p, m.p[0]], 2.4, reservado)
   }
   const enfeites = []
-  const rios = aguas.map((v) => ({ linha: ateOHorizonte(linhaDaVia(v), estado), r: v.largura / 2 + 1.6 }))
+  const rios = aguas.filter((a) => !a.lago).map((v) => ({ linha: ateOHorizonte(linhaDaVia(v), estado), r: v.largura / 2 + 1.6 }))
   const noRio = (x, y) => Math.max(...rios.map(({ linha, r }) => r - pontoMaisPerto(linha, x, y).d))
   vidaDoTerreno(estado, {
     enfeites,
@@ -208,7 +208,7 @@ export function cenaDeHoje(estado) {
     telhados: [],
     chao: malhaDoChao(estado.bairros, [estado.largura], estado),
     ruas: estado.ruas.map((r) => ({ linha: linhaDaVia(r), largura: r.largura, classe: r.classe })),
-    aguas: [...estado.aguas.map((v) => ({ linha: linhaDaVia(v), largura: v.largura })), ...lagos],
+    aguas: [...estado.aguas.map((v) => (v.lago ? { p: v.p, lago: true, mar: true } : { linha: linhaDaVia(v), largura: v.largura })), ...lagos],
     trilhas,
     ...marcas,
     postes: postes.length ? [...marcas.postes, ...postes] : marcas.postes,

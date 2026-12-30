@@ -5,7 +5,7 @@
  */
 import { AGUA_PADRAO, aguaEm, beiraEm, campoDoEstado } from '../agua.js'
 import { criarEstado, porBairro, porMuralha, porPraca, porRua } from '../cidade.js'
-import { amostrar, comprimento, curto, enxugar, sorte } from '../contas.js'
+import { amostrar, comprimento, curto, enxugar } from '../contas.js'
 import { porCais, porMarco } from '../gestosDaAgua.js'
 import { jeitoCompleto } from '../imperio/estilos.js'
 import { arredores } from './arredores.js'
@@ -16,6 +16,7 @@ import { SEMPRE_MURADOS } from './escolhasDoFormato.js'
 import { manchaDoLote, manchasDaCidade } from './manchas.js'
 import { planoDoFormato, secoNoPlano } from './planos.js'
 import { podar } from './podar.js'
+import { sorteioDe } from './sorteio.js'
 import { AVENIDA, RUA, espalhar } from './tracados.js'
 import { criarVias, vestirPontes } from './vias.js'
 
@@ -36,8 +37,6 @@ const COM_SEGUNDA_VOLTA = ['centro', 'rio', 'circulos', 'peninsula']
 const EMENDA = 8
 /** De quantos quadrados é o degrau da muralha: a sombra dela tem este tamanho. */
 const degrauDe = (jeito) => curto(4 + 17 * (jeito.alturaDegrau ?? 0.5))
-
-export const sorteioDe = (semente) => ({ q: (k) => sorte(semente, 63, k) - 0.5, h: (k) => sorte(semente, 64, k) })
 
 /** O plano com o raio em que cabem as casas pedidas: quanto dele é chão seco de bairro, medido numa grade. */
 export function planoParaCasas(formato, casas, semente, jeito, capital = null) {

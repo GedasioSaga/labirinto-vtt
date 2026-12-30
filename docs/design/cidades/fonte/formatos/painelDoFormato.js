@@ -3,7 +3,7 @@
  * as cidades prontas de cada formato e o Sortear tudo.
  */
 import { paletasDoEstado } from '../cidade.js'
-import { sorteioDe } from './construir.js'
+import { sorteioDe } from './sorteio.js'
 import { desenhoDoFormato, miniaturaDaCidade } from './desenhos.js'
 import { TRACADOS_DO_BAIRRO, caraDoBairro, caraEmTexto, lerCara } from './manchas.js'
 import { prontasDoTipo } from './prontas.js'

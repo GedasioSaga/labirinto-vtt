@@ -2,7 +2,7 @@
  * O CHÃO das cidades de hoje: a base de cada bairro, a água, o parque, a rua com calçada e meio-fio, os riscos no asfalto e
  * os pisos de cada lote. Escreve na mesma folha de cor do pintor da cidade; quem tem altura vem depois.
  */
-import { caixaDosPontos, comprimento, distanciaAoTrecho, entre, mistura, ruido, sorte } from '../contas.js'
+import { caixaDosPontos, comprimento, dentroDoContorno, distanciaAoTrecho, entre, mistura, ruido, sorte } from '../contas.js'
 import { LADO_DO_AZULEJO as S } from '../cena.js'
 import { cadaPixel, suave } from '../pincel.js'
 import { CHAOS_DE_HOJE } from './cenaDeHoje.js'
@@ -21,6 +21,9 @@ const QUINTAL_NO_DESERTO = [212, 178, 132]
 
 /** A água rasa e a funda. */
 const AGUA_DAQUI = [[116, 156, 156], [70, 114, 128]]
+const RASO = [150, 196, 184]
+/** Mais longe que isto da areia, o mar é todo fundo e a terra é toda seca. */
+const PERTO_DA_PRAIA = 36
 
 /** Distância com sinal (dentro = negativa) até a beira de um contorno qualquer. */
 export function longeDoContorno(p, x, y) {
@@ -100,20 +103,30 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
   function pintarAguas(T, aguas, segsDaRua) {
     if (!aguas.length) return
     desta.fill(LONGE)
-    for (const a of aguas) cadaPixel(T, a.lago ? caixaDosPontos(a.p, 2.4) : caixaDosPontos([a.a, a.b], a.r + 2.6), (q, x, y) => {
-      const d = a.lago ? longeDoContorno(a.p, x, y) + ruido(x * 0.5, y * 0.5) * 0.7 + 0.001 : distanciaAoTrecho(x, y, a.a[0], a.a[1], a.b[0], a.b[1]) - a.r
+    const mar = aguas.find((a) => a.mar)
+    const [aoLargo, praia] = mar ? [6.5, 3.4] : [2.4, 0]
+    for (const a of aguas) cadaPixel(T, a.mar ? caixaDosPontos(a.p, aoLargo) : a.lago ? caixaDosPontos(a.p, 2.4) : caixaDosPontos([a.a, a.b], a.r + 2.6), (q, x, y) => {
+      const d = a.mar ? longeDoMar(T, a, x, y) + ruido(x * 0.16, y * 0.16) * 1.3 + ruido(x * 0.6, y * 0.6) * 0.5 : a.lago ? longeDoContorno(a.p, x, y) + ruido(x * 0.5, y * 0.5) * 0.7 + 0.001 : distanciaAoTrecho(x, y, a.a[0], a.a[1], a.b[0], a.b[1]) - a.r
       if (d >= desta[q]) return
       desta[q] = d
       // Ponto a ponto: decidido por azulejo, o lago perto do rio mudava de margem na emenda.
-      doLago[q] = a.lago ? 1 : 0
+      doLago[q] = a.mar ? 2 : a.lago ? 1 : 0
     })
     for (let q = 0; q < S * S; q += 1) {
       const d = desta[q]
-      if (d > 2.4) continue
-      const lago = doLago[q] === 1
+      const lago = doLago[q] > 0
+      const doMar = doLago[q] === 2
+      if (d > (doMar ? aoLargo : 2.4)) continue
       const x = T.x0 + ((q % S) + 0.5) * T.passo
       const y = T.y0 + (Math.floor(q / S) + 0.5) * T.passo
       if (lago) {
+        if (d > 0 && doMar) {
+          const grao = 1 + ruido(x * 3, y * 3) * 0.05
+          // Perto da água a areia fica molhada.
+          const seca = suave(0.1, 1.3, d)
+          tingir(q, mistura(168, 222, seca) * grao, mistura(148, 204, seca) * grao, mistura(112, 158, seca) * grao, 1 - suave(praia, aoLargo - 1, d))
+          continue
+        }
         if (d > 0) {
           tingir(q, 198, 184, 148, 0.8 * (1 - suave(0.1, 0.9, d + ruido(x * 2, y * 2) * 0.4)))
           continue
@@ -125,12 +138,13 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
         if (d < 0.3) tingir(q, 212, 204, 188, 0.85)
         continue
       }
-      const fundo = suave(0, lago ? 3.2 : 5, -d)
+      const fundo = suave(0, doMar ? 34 : lago ? 3.2 : 5, -d)
       const onda = ruido(x * 0.8, y * 1.9) + ruido(x * 2.2 + 7, y * 4.4) * 0.6
       const deFerrugem = lago && terreno === 'ferro'
       const luz = 1 + onda * (deFerrugem ? 0.05 : 0.12)
       const [deCima, deBaixo] = deFerrugem ? [NO_FERRO.rasa, NO_FERRO.funda] : AGUA_DAQUI
       for (let k = 0; k < 3; k += 1) P[k] = mistura(deCima[k], deBaixo[k], fundo) * luz
+      if (doMar) espumar(-d, x, y)
       // O brilho em riscos curtos e a sombra do cais na água.
       const brilho = (1 - suave(0, 0.05 + T.passo * 0.6, Math.abs(onda - 0.12))) * entre(1.2 - T.passo * 2, 0, 1) * (deFerrugem ? 0.1 : 0.28)
       P[0] = mistura(P[0], 206, brilho)
@@ -143,6 +157,30 @@ export function criarChaoDeHoje({ cor, pedaco, emitir }) {
       for (let k = 0; k < 3; k += 1) P[k] *= funda * sombra
       misturar(q, entre(-d / T.passo + 0.5, 0, 1))
     }
+  }
+
+  /** O raso claro e a linha de espuma que a onda deixa na praia. */
+  function espumar(d, x, y) {
+    const raso = (1 - suave(0, 9, d)) * 0.5
+    const espuma = (1 - suave(0.12, 0.5, Math.abs(d - 0.5 - ruido(x * 0.3, y * 0.3) * 0.5))) * 0.75
+    for (let k = 0; k < 3; k += 1) P[k] = mistura(mistura(P[k], RASO[k], raso), 238, espuma)
+  }
+
+  /** O mar tem centenas de quinas: a distância só olha as que passam por este azulejo; longe de todas, basta saber o lado. */
+  function longeDoMar(T, mar, x, y) {
+    if (T.mar !== mar) {
+      const [x0, y0, x1, y1] = [T.x0 - PERTO_DA_PRAIA, T.y0 - PERTO_DA_PRAIA, T.x0 + S * T.passo + PERTO_DA_PRAIA, T.y0 + S * T.passo + PERTO_DA_PRAIA]
+      const trechos = mar.p.map((b, i) => [mar.p[(i + mar.p.length - 1) % mar.p.length], b])
+      T.mar = mar
+      T.noMar = dentroDoContorno(mar.p, T.x0, T.y0)
+      T.daPraia = trechos.filter(([a, b]) => Math.min(a[0], b[0]) < x1 && Math.max(a[0], b[0]) > x0 && Math.min(a[1], b[1]) < y1 && Math.max(a[1], b[1]) > y0)
+    }
+    // Sem praia por perto o azulejo inteiro está do mesmo lado.
+    if (!T.daPraia.length) return PERTO_DA_PRAIA * (T.noMar ? -1 : 1)
+    const lado = dentroDoContorno(mar.p, x, y) ? -1 : 1
+    let d = PERTO_DA_PRAIA
+    for (const [a, b] of T.daPraia) d = Math.min(d, distanciaAoTrecho(x, y, a[0], a[1], b[0], b[1]))
+    return d * lado
   }
 
   /** O caminho do parque: a pista de correr em volta do lago e os que levam a ela. */
