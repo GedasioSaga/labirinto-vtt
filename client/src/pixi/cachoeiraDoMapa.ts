@@ -106,7 +106,7 @@ float brasas(vec2 p, float W, float t) {
 }
 
 // A LAVA CAINDO: a crosta chega inteira na quina, quebra ao dobrar, e as placas esticam e se abrem na descida, com o claro por baixo.
-// noEscuro: 1 = a parede do abismo, sem chão embaixo; 0 = o relevo, onde ela bate e se empilha.
+// noEscuro: 1 = a parede do abismo, sem chão embaixo; 0 = o relevo, onde ela bate e se espalha.
 vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float uPx, float noEscuro) {
   vec4 acc = vec4(0.0);
   float vivo = 1.0 - lavaFria(base);
@@ -129,8 +129,8 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
   // As beiras esfriam primeiro: uma casca escura e grossa.
   cor = mix(cor, vec3(0.1, 0.07, 0.06), smoothstep(0.74 + torto, 0.93 + torto, u) * 0.8);
   // A quina: a crosta dobra e quebra, e o claro aparece atravessado.
-  float quebra = desce(0.0, 4.5, abs(f - 2.5)) * contraste(R(vec2(uu / 10.0 + 1.7, t * 0.04)).g, 2.6);
-  cor = mix(cor, quente, quebra * 0.8 * vivo * desce(0.6, 0.9, u));
+  float quebra = desce(0.0, 5.0, abs(f - 2.5 - (R(vec2(uu / 38.0 + 5.1, t * 0.03)).r - 0.5) * 16.0)) * contraste(R(vec2(uu / 24.0 + 1.7, t * 0.04)).g, 1.8);
+  cor = mix(cor, quente, quebra * 0.62 * vivo * desce(0.6, 0.9, u));
   cor *= 1.0 - 0.3 * smoothstep(6.0, 11.0, f) * desce(11.0, 28.0, f);
   if (noEscuro > 0.5) {
     cor = mix(cor, ESCURO, smoothstep(0.45, 1.36, f / H) * 0.86);
@@ -138,13 +138,13 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
     return sobre(acc, quente, brasas(vec2(uu, f - H * 0.95), W, t) * 0.8 * vivo);
   }
   acc = sobre(acc, cor, dentro * desce(4.0, 18.0, -f) * desce(H - 2.0, H + 5.0, f));
-  // O PÉ: a lava nova se empilha em rolos, e cada um empurra o de antes rio abaixo.
-  float longe = length(vec2(uu / (W * 1.02), (f - H) / (f < H ? 11.0 : 38.0))) + (R(vec2(uu, f) / 26.0 + 3.0).r - 0.5) * 0.3;
-  float rolo = fract(longe * 2.4 - t * 0.16);
-  vec3 poca = mix(quente, base * 0.62, smoothstep(0.0, 0.34, rolo));
-  poca = mix(poca, vec3(0.13, 0.085, 0.07), smoothstep(0.3, 0.62, rolo) * (0.45 + 0.4 * longe));
-  poca = mix(poca, base * mix(0.55, 1.2, smoothstep(0.0, 0.5, rolo)), 1.0 - vivo);
-  acc = sobre(acc, poca, desce(0.62, 1.0, longe) * 0.9 * desce(0.88, 1.02, u));
+  // O PÉ: a lava nova entra quase toda fundida, com ilhas de pele miúdas que o rio leva e que crescem até a crosta dele. Em rolos redondos
+  // ela lia a boca de um cano, e sem pele nenhuma, uma faixa lisa.
+  vec2 leva = vec2(f - t * 7.0, uu);
+  float longe = length(vec2(uu / (W * 1.02), (f - H) / (f < H ? 9.0 : 50.0))) + (R(leva / 34.0 + 3.0).r - 0.5) * 0.6;
+  vec3 poca = corDaLava(leva * 1.7, 1.25, clamp(W * 0.55, 12.0, 26.0), base, clamp(1.0 - longe * 0.42, 0.0, 1.0), t, 0.0, 0.0, uPx * 1.7);
+  poca = mix(poca, quente, desce(0.0, 0.55, longe) * 0.45 * vivo);
+  acc = sobre(acc, poca, desce(0.5, 1.0, longe) * 0.95 * desce(0.8, 1.0, u));
   return sobre(acc, mix(quente, vec3(1.0, 0.86, 0.52), 0.5), brasas(vec2(uu, f - H), W, t) * vivo);
 }
 

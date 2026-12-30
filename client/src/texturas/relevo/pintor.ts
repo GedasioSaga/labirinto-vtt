@@ -17,6 +17,8 @@ import { pecaPintada } from './pecas'
 import { blocoDaBeira, cel, claridadeDaBeira, claridadeDaFace, claridadeDoTopo, GRAMA, NEVE, PEDRA, TERRA, tingir, usarCorDaPedra } from './rocha'
 
 const OLIVA: Rgb = [1.02, 0.86, 0.62]
+/** O ar da pedra solta em chão de vulcão: o cinza arroxeado da rocha vulcânica. */
+const QUEIMADA: Rgb = [1, 0.93, 1]
 const BRANCO: Rgb = [1, 1, 1]
 const NEVE_NA_FACE: Rgb = [214, 224, 234]
 const LIMO: Rgb = [92, 104, 58]
@@ -448,7 +450,7 @@ export function criarPintor(): PintorDoRelevo {
     const m = entre(Math.round(Math.log2((2 ** T.nivel / tam) * 0.9)), 0, peca.mips.length - 1)
     const { L, A, px } = peca.mips[m]
     const k = 1 / 2 ** m
-    const [t, r1, g1, b1] = calma > 0 ? [1 - calma, ...OLIVA] : [1, ...BRANCO]
+    const [t, r1, g1, b1] = calma > 0 ? [1 - calma, ...(calma === 1 ? QUEIMADA : OLIVA)] : [1, ...BRANCO]
     cadaPixel([x - alcance, y - alcance, x + alcance, y + alcance], (o, wx, wy) => {
       const dx = (wx - x) * PX
       const dy = (wy - y) * PX
