@@ -98,6 +98,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'relogioEmblema', 'sobradoDeArdosia',
     // A roda de empurrar passou do prazo padrão com a suíte em paralelo e passa sozinha (15/12/2026).
     'rodaDeEmpurrar',
+    // Os três dirigíveis grandes (30/12/2026): 14 casas de comprido, uns 2 s por pintura no nível 3, e este teste faz três delas.
+    'dirigivelDeGomos', 'dirigivelDeCarga', 'dirigivelDeGuerra',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai

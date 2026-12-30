@@ -37,22 +37,27 @@ export interface Lombo {
 
 export function lombo(pontos: readonly Ponto[]): Lombo {
   const ultimo = pontos.length - 1
-  const inclina = (i: number): number => {
-    const [antes, depois] = [pontos[Math.max(0, i - 1)], pontos[Math.min(ultimo, i + 1)]]
-    return (depois[1] - antes[1]) / (depois[0] - antes[0])
-  }
+  // O raio se pergunta várias vezes por pixel, e num dirigível grande isso era quase metade da pintura: a inclinação sai pronta daqui, e a conta
+  // de baixo não cria lista nenhuma.
+  const xs = pontos.map(([x]) => x)
+  const raios = pontos.map(([, r]) => r)
+  const inclinacoes = pontos.map((_, i) => {
+    const [antes, depois] = [Math.max(0, i - 1), Math.min(ultimo, i + 1)]
+    return (raios[depois] - raios[antes]) / (xs[depois] - xs[antes])
+  })
   return {
-    de: pontos[0][0],
-    ate: pontos[ultimo][0],
+    de: xs[0],
+    ate: xs[ultimo],
     raio(x) {
-      if (x <= pontos[0][0]) return pontos[0][1]
-      if (x >= pontos[ultimo][0]) return pontos[ultimo][1]
+      if (x <= xs[0]) return raios[0]
+      if (x >= xs[ultimo]) return raios[ultimo]
       let i = 1
-      while (pontos[i][0] < x) i += 1
-      const [[ax, ay], [bx, by]] = [pontos[i - 1], pontos[i]]
-      const [l, t] = [bx - ax, (x - ax) / (bx - ax)]
-      const [t2, t3] = [t * t, t * t * t]
-      return Math.max(0, (2 * t3 - 3 * t2 + 1) * ay + (t3 - 2 * t2 + t) * l * inclina(i - 1) + (3 * t2 - 2 * t3) * by + (t3 - t2) * l * inclina(i))
+      while (xs[i] < x) i += 1
+      const l = xs[i] - xs[i - 1]
+      const t = (x - xs[i - 1]) / l
+      const t2 = t * t
+      const t3 = t2 * t
+      return Math.max(0, (2 * t3 - 3 * t2 + 1) * raios[i - 1] + (t3 - 2 * t2 + t) * l * inclinacoes[i - 1] + (3 * t2 - 2 * t3) * raios[i] + (t3 - t2) * l * inclinacoes[i])
     },
   }
 }
