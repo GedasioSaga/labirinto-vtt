@@ -12,6 +12,7 @@ import { cantosDaCasa } from './modelos'
 import { copaDoTamanho, moitaDaSorte } from './copas'
 import { arvoreDoSul } from './vidaBranca'
 import { campoDaCena } from './mar/campoDaCena'
+import { anotacaoDaIlha, terrasDoMar } from './mar/ilhas/terras'
 import { NADA_BARRADO, barradoDoQuintal, linhaDaMuralha, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 /** Até onde o campo vai, a partir da beira do bairro, em casas. */
@@ -30,6 +31,8 @@ const EMENDA = 0.06
 const PASSO_DAS_COPAS = 2.6
 const LADO_DO_CAPAO = 13
 const MATA_DE_FABRICA = 0.5
+/** A chance de uma copa onde a mata é mais fechada. */
+const MATA_FECHADA = 0.6
 /** A linha de árvores, em casas a partir da beira do bairro. */
 const LINHA_DE_ARVORES: readonly [perto: number, longe: number] = [3, 6]
 /** A mesma linha em volta de uma muralha, a partir do meio do muro, e até onde o muro manda nela. */
@@ -73,11 +76,27 @@ export function temChaoForaDosBairros({ bairros }: Pick<CenaDaCidade, 'bairros'>
   return M.m.includes(LIVRE)
 }
 
-/** Põe em `pecas` o campo dos bairros que o têm ligado. */
+/** A vontade de mata das ilhas que o mestre pediu cobertas, ou vazias: elas não seguem o resto do mapa. `null` = nenhuma. */
+function mataPedida({ mar }: Pick<CenaDaCidade, 'mar'>): ((x: number, y: number) => number | undefined) | null {
+  const pedidas = (mar?.enfeites?.terras ?? []).filter((t) => t.tem === 'mata' || t.tem === 'nada')
+  if (mar === undefined || pedidas.length === 0) return null
+  const terras = terrasDoMar(mar)
+  const vontades = new Map(terras.todas.flatMap((t) => {
+    const anotada = anotacaoDaIlha(terras, t, mar.enfeites?.terras)
+    return anotada === undefined || !pedidas.includes(anotada) ? [] : [[t, anotada.tem === 'mata' ? MATA_FECHADA : 0] as const] // as const: o par do Map
+  }))
+  return (x, y) => {
+    const terra = terras.donoDe(x, y)
+    return terra === null ? undefined : vontades.get(terra)
+  }
+}
+
+/** Põe em `pecas` o campo dos bairros que o têm ligado, e a mata das ilhas que a pediram. */
 export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void {
   const com = cena.bairros.filter(temCampo)
   const { terreno } = cena
-  if (com.length === 0 || terreno === undefined) return
+  const pedida = mataPedida(cena)
+  if ((com.length === 0 && pedida === null) || terreno === undefined) return
   const enfeites = cena.mar?.enfeites
   // Na cidade com mar a mata cobre a terra toda: a ilha sem casa também é verde.
   const [x0, y0, x1, y1] = enfeites === undefined ? caixaDosPontos(com.flatMap((b) => cantosDaCaixa(caixaDosPontos(b.contorno, LARGURA_DO_CAMPO)))) : [0, 0, terreno.largura, terreno.altura]
@@ -87,7 +106,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   M.m.fill(LIVRE)
   for (const b of cena.bairros) varrerContorno(M, b.contorno, (q) => { M.m[q] = FORA })
   riscarAAgua(M, campoDaCena(cena))
-  for (const barrado of [barradoDoQuintal(cena), terreno.barrado]) riscarOBarrado(M, barrado, { ...com[0], contorno: cantosDaCaixa(caixa) }, false)
+  for (const barrado of [barradoDoQuintal(cena), terreno.barrado]) riscarOBarrado(M, barrado, { contorno: cantosDaCaixa(caixa) }, false)
   for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + 0.6, riscar(M, RUA))
   for (const c of cena.casas) varrerContorno(M, cantosDaCasa(c, 1), riscar(M, CASA))
 
@@ -182,10 +201,13 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         const x = (i + 0.5 + (sorte(92, i, j) - 0.5) * 0.9) * PASSO_DAS_COPAS
         const y = (j + 0.5 + (sorte(93, i, j) - 0.5) * 0.9) * PASSO_DAS_COPAS
         if (!dentro(x, y)) continue
+        const daIlha = pedida?.(x, y)
+        // Sem bairro com campo, só a ilha que pediu mata tem árvore.
+        if (daIlha === undefined && com.length === 0) continue
         const beira = naBeira(x, y)
         if (beira === null && enfeites === undefined) continue
         const capao = sorte(94, Math.floor(x / LADO_DO_CAPAO), Math.floor(y / LADO_DO_CAPAO)) > 0.72
-        const vontade = Math.min(0.6, (naLinhaDeArvores(x, y, beira?.d ?? Infinity) ? 0.6 : capao ? 0.5 : 0.045) * ((enfeites?.mata ?? MATA_DE_FABRICA) / MATA_DE_FABRICA))
+        const vontade = daIlha ?? Math.min(MATA_FECHADA, (naLinhaDeArvores(x, y, beira?.d ?? Infinity) ? 0.6 : capao ? 0.5 : 0.045) * ((enfeites?.mata ?? MATA_DE_FABRICA) / MATA_DE_FABRICA))
         if (vontade <= 0) continue
         if (h > vontade) continue
         const t = h / vontade

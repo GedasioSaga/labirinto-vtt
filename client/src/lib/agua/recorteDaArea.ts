@@ -178,13 +178,39 @@ function celulaDoCanto(x0: number, y0: number, x1: number, y1: number): number |
   return naColuna < naLinha ? numeroDaCelula(col1, lin0) : numeroDaCelula(col0, lin1)
 }
 
+/** Uma de várias versões da mesma área: onde ela vale, e que linhas são as mesmas em todas. */
+interface UmaDasVersoes {
+  readonly vale: (p: RegionPoint) => boolean
+  readonly comuns: ReadonlySet<string>
+  /** Outra versão antes desta já respondeu pelas linhas comuns. */
+  readonly repetida: boolean
+}
+
+const nomes = new WeakMap<readonly number[], string>()
+/** Duas linhas com os mesmos números são a mesma margem, em qualquer versão do mar. */
+function nomeDaLinha({ xy }: LinhaDaMargem): string {
+  let nome = nomes.get(xy)
+  if (nome === undefined) {
+    nome = xy.join()
+    nomes.set(xy, nome)
+  }
+  return nome
+}
+
 /** O que ele conhece de uma área. `talvez`: a recusa por caixa. O bloco e o trecho da margem longe de tudo o que ele conhece não são perguntados. */
-function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): { celulas: ReadonlySet<number>; margens: number[][] } {
+function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talvez: (caixa: Box) => boolean, versao?: UmaDasVersoes): { celulas: ReadonlySet<number>; margens: number[][] } {
   // Índices de prova: os pontos de cada linha, uma linha depois da outra; as provas das células vêm depois deles.
-  const margens = area.linhas.flatMap(({ xy, fechada, trechos, base }) => {
+  const margens = area.linhas.flatMap((linha) => {
+    const { xy, fechada, trechos, base } = linha
+    // A margem que não mudou vai inteira: partida onde uma versão acaba, ela contaria que algo mudou em outro lugar.
+    const vale = versao === undefined || versao.comuns.has(nomeDaLinha(linha)) ? null : versao.vale
+    if (vale === null && versao?.repetida === true) return []
     const perto = trechos.map(talvez)
     if (!perto.some(Boolean)) return []
-    return trechosConhecidos(xy, fechada, (i) => perto[Math.floor(i / PONTOS_POR_TRECHO)] && livre(base + i, { x: xy[i * 2], y: xy[i * 2 + 1] }))
+    return trechosConhecidos(xy, fechada, (i) => {
+      const p = { x: xy[i * 2], y: xy[i * 2 + 1] }
+      return perto[Math.floor(i / PONTOS_POR_TRECHO)] && (vale === null || vale(p)) && livre(base + i, p)
+    })
   })
   const celulas = new Set<number>()
   for (const bloco of area.blocos) {
@@ -193,6 +219,7 @@ function conhecidoDaArea(area: AreaGuardada, grid: number, livre: PorProva, talv
       const col = bloco.celulas[i]
       const lin = bloco.celulas[i + 1]
       const provas = bloco.celulas[i + 2]
+      if (versao !== undefined && !versao.vale({ x: (col + 0.5) * grid, y: (lin + 0.5) * grid })) continue
       const base = area.baseDasCelulas + ((lin - area.lin0) * area.colunas + (col - area.col0)) * PROVAS.length
       if (PROVAS.some(([fx, fy], k) => (provas & (1 << k)) !== 0 && livre(base + k, { x: (col + fx) * grid, y: (lin + fy) * grid }))) celulas.add(numeroDaCelula(col, lin))
     }
@@ -242,6 +269,34 @@ function semOMeioDasRetas(xy: readonly number[]): number[] {
   return saida
 }
 
+/** As margens do mar com terra vão por lugar: na ordem dos anéis, elas contariam a ordem das ilhas. */
+const noFioComTerra = ({ celulas, margens }: ReturnType<typeof conhecidoDaArea>) => ({ faixas: emFaixas(celulas), margens: margens.map(semOMeioDasRetas).sort((a, b) => a[1] - b[1] || a[0] - b[0]) })
+
+/** Um dos mares que ela conhece (`lib/nevoa/marLembrado.ts`): o de agora, ou o de antes nas casas que mudaram sem ela ver. */
+export interface VersaoDoMar {
+  readonly agua: Agua
+  readonly livre: PorProva
+  readonly vale: (p: RegionPoint) => boolean
+}
+
+/** O mar com terra como ela o conhece, com um pedaço de cada versão. No fio ele é um mar só: nada diz onde uma acaba e outra começa. */
+export function recorteDasVersoes(versoes: readonly VersaoDoMar[], grid: number, talvez: (caixa: Box) => boolean): RecorteDaAgua | null {
+  const prontas = versoes.map((v) => ({ ...v, areas: areasDaAgua(v.agua, curvaGuardada(v.agua, grid), grid) }))
+  const juntar = (qual: (areas: AreasDaAgua) => AreaGuardada | null): ReturnType<typeof conhecidoDaArea> => {
+    const [primeira, ...resto] = prontas.map(({ areas }) => new Set(qual(areas)?.linhas.map(nomeDaLinha)))
+    const comuns = new Set([...primeira].filter((nome) => resto.every((nomesDela) => nomesDela.has(nome))))
+    const partes = prontas.flatMap(({ areas, livre, vale }, k) => {
+      const area = qual(areas)
+      return area === null ? [] : [conhecidoDaArea(area, grid, livre, talvez, { vale, comuns, repetida: k > 0 })]
+    })
+    return { celulas: new Set(partes.flatMap(({ celulas }) => [...celulas])), margens: partes.flatMap(({ margens }) => margens) }
+  }
+  const [daAgua, daAreia] = [juntar((areas) => areas.agua), juntar((areas) => areas.areia)]
+  const temAreia = daAreia.celulas.size > 0
+  if (daAgua.celulas.size === 0 && !temAreia) return null
+  return { celula: grid, ...noFioComTerra(daAgua), semPraia: true, ...(temAreia ? { areia: noFioComTerra(daAreia) } : {}) }
+}
+
 /** O lago ou o mar cortado ao que ele conhece, ou `null` (nada dele à vista, nem a areia). */
 export function recorteDaArea(agua: Agua, grid: number, livre: PorProva, talvez: (caixa: Box) => boolean): RecorteDaAgua | null {
   const xy = curvaGuardada(agua, grid)
@@ -259,7 +314,6 @@ export function recorteDaArea(agua: Agua, grid: number, livre: PorProva, talvez:
   }
   if (daAgua.celulas.size === 0 && !temAreia) return null
   const comTerra = agua.ilhas !== undefined
-  // As margens do mar com terra vão por lugar: na ordem dos anéis, elas contariam a ordem das ilhas.
-  const noFio = ({ celulas, margens }: ReturnType<typeof conhecidoDaArea>) => (comTerra ? { faixas: emFaixas(celulas), margens: margens.map(semOMeioDasRetas).sort((a, b) => a[1] - b[1] || a[0] - b[0]) } : { celulas: emTextos(celulas), margens })
+  const noFio = ({ celulas, margens }: ReturnType<typeof conhecidoDaArea>) => (comTerra ? noFioComTerra({ celulas, margens }) : { celulas: emTextos(celulas), margens })
   return { celula: grid, ...noFio(daAgua), ...(comTerra ? { semPraia: true } : {}), ...(temAreia ? { areia: noFio(daAreia) } : {}) }
 }

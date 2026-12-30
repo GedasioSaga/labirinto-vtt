@@ -44,7 +44,7 @@ export interface EmVoltaDaMalha {
 }
 
 export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe, reservas, chaoPintado, trechos }: EmVoltaDaMalha): RelevoParaPintar {
-  const { L, A, H, mat, beira, face, pass, conhecido = null } = M
+  const { L, A, H, mat, beira, face, pass, agua, conhecido = null } = M
   // A sala em que o relevo do mestre entra tem pedra dela mesma: ali a do vizinho não some.
   const parada = M.parada.includes(1) ? M.parada.map((v, q) => (face[q] === 1 ? 0 : v === 1 ? PAROU_AQUI : reservas[q] === DE_OUTRO ? NA_SALA : 0)) : M.parada
   const daBase = numeroDoMaterial(base)
@@ -68,12 +68,12 @@ export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe,
     if (m === AUTOMATICO && H[q] === 0 && perto[q] === 0) continue
     const material = m === AUTOMATICO ? pedraDoLugar(q % L, Math.floor(q / L)) : m
     rocha[q] = material
-    if (reservas[q] === 0) mato[q] = material
+    if (reservas[q] === 0 && agua[q] === 0) mato[q] = material
   }
   const inteiras = (t: PonteNaMalha | TrechoDePassagem): { comeca: boolean; acaba: boolean } => ('comeca' in t ? { comeca: t.comeca, acaba: t.acaba } : { comeca: true, acaba: true })
   const lances = (trechos?.filter((t) => t.que === 'escada' || t.que === 'rampa') ?? M.passagens).map(({ que, a, b, largura, za, zb }): LanceParaPintar => ({ que: que === 'rampa' ? 'rampa' : 'escada', a, b, largura, za, zb }))
   const pontes = (trechos?.filter((t) => t.que === 'pedra' || t.que === 'corda') ?? M.pontes).map((p): PonteParaPintar => ({ id: p.id, que: p.que === 'corda' ? 'corda' : 'pedra', a: p.a, b: p.b, largura: p.largura, za: p.za, zb: p.zb, ...inteiras(p) }))
-  return { L, A, grade, H, tinta, rocha, beira, face, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe }
+  return { L, A, grade, H, tinta, rocha, beira, face, agua, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe }
 }
 
 /** Até onde da pedra em pé a cor dela ainda se vê no chão, em células. */

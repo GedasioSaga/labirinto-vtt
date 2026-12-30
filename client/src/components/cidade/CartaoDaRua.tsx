@@ -6,6 +6,7 @@ import { useFerramentaDoBairro, type RuaNova as Escolhida } from '../../stores/f
 import type { RuaDaCena } from '../../regras/cidade/terreno'
 import type { FloorPiece } from '../../types/map'
 import { ApagarNoFim, Cabeca } from './Cabeca'
+import { CaisPosto } from './CartaoDoCais'
 import { Escolha } from './Escolha'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 
@@ -60,6 +61,8 @@ function NaAgua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPi
 
 export function CartaoDaRua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPiece }) {
   const largura = Math.round(rua.largura * 10) / 10
+  const feitio = peca.obra?.feitio
+  if (feitio !== undefined && feitio !== 'costao') return <CaisPosto id={rua.id} feitio={feitio} largura={largura} bote={<NaAgua key={rua.id} rua={rua} peca={peca} />} />
   return (
     <>
       <Cabeca titulo={rua.beco ? 'Beco' : 'Rua'}>{`${largura.toLocaleString('pt-BR')} ${largura === 1 ? 'quadrado' : 'quadrados'} de largura`}</Cabeca>

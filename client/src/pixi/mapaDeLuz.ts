@@ -8,6 +8,8 @@ import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
 import type { Segment } from '../lib/visibility'
 import { movimentoReduzido } from '../lib/movimento'
 import type { EscuroDaCaverna } from '../regras/caverna/escuro'
+import type { LuzesDaCena } from './cidade/luzesDaCena'
+import { criarLuzesNoPalco } from './cidade/luzesNoPalco'
 import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import type { Arco } from './fichas/moldura/texturasDaMoldura'
 import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
@@ -134,6 +136,8 @@ export interface QuadroDoMapaDeLuz {
   carimbos?: readonly CarimboQueIlumina[]
   /** A grade do mapa em px de mundo: o alcance da luz do fogo é em casas dele. Ausente = a grade de referência dos móveis. */
   casa?: number
+  /** As janelas e as lanternas da cidade (`cidade/luzesDaCena.ts`), já com a hora. Ausente = apagadas, ou sem cidade. */
+  daCidade?: LuzesDaCena | null
   /** O escuro da caverna do andar (`luz/escuroDaCaverna.ts`). Ausente = sem caverna, ou clara. */
   escuro?: EscuroDaCaverna | null
   /** De onde sai a luz da peça com o meio dentro da rocha. Ausente = do meio dela. */
@@ -244,7 +248,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   // A caverna escura: a luz que nasce nela entra inteira a qualquer hora, e só o derrame dela lá fora segue a hora. Daí o lugar próprio dos
   // claros e dos filtros de dentro.
   const escuro = criarEscuroDaCaverna(porCima.brilhos)
-  luzes.addChild(escuro.folha, claros, clarosDosFogos, clarosQueCrepitam)
+  const daCidade = criarLuzesNoPalco(porCima.brilhos, { queda, nevoa: nevoaDaChama })
+  luzes.addChild(escuro.folha, daCidade.claros, claros, clarosDosFogos, clarosQueCrepitam)
   // Os parados que nascem na caverna, num desenho só, como os `claros`.
   const clarosDeDentro = new Graphics()
   clarosDeDentro.blendMode = 'add'
@@ -293,6 +298,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   let chaveDoFundo: string | null = null
   let chaveDoDesenho: string | null = null
   let chaveDoContorno: string | null = null
+  let chaveDaCidade = ''
 
   /** A queda desta luz com esta força de realce, já no lugar. */
   function quedaDe(luz: Pick<LuzNoMapa, 'x' | 'y' | 'raio' | 'forma'>, forca: number): { texture: Texture; matrix: Matrix } {
@@ -623,7 +629,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   function desenhar(quadro: QuadroDoMapaDeLuz, forcas: QuadroPorCima): void {
     recortarPeloConhecido(quadro.conhecido)
     const macia = borrao !== null && quadro.luzMacia === true
-    const chave = `${chaveDaGeometria}|${chaveDoFundo}|${chaveDaVista(quadro.vista)}|${versaoDosFogos}|${passoDoTremor}|${passoDoGiro}|${versaoDoRitmo}|${chaveDoConhecido}|${macia}|${porCima.quaisLigados(forcas)}|${chaveDoEscuro}`
+    const chave = `${chaveDaGeometria}|${chaveDoFundo}|${chaveDaVista(quadro.vista)}|${versaoDosFogos}|${passoDoTremor}|${passoDoGiro}|${versaoDoRitmo}|${chaveDoConhecido}|${macia}|${porCima.quaisLigados(forcas)}|${chaveDoEscuro}|${chaveDaCidade}`
     if (chave === chaveDoDesenho) return
     chaveDoDesenho = chave
     const { largura, altura } = tamanhoDaFolha(quadro.vista)
@@ -686,6 +692,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     chaveDoEscuro = escuro.atualizar(quadro.escuro ?? null, tinta)
     refazerGeometria(quadro, tinta)
     refazerFogos(quadro, tinta)
+    chaveDaCidade = daCidade.atualizar(quadro.daCidade ?? null, { queda: realce > 0 ? quedaViva.textura : queda, nevoa: nevoaDaChama, realce })
     tremer(quadro)
     bater(quadro)
     girar(quadro)
@@ -716,6 +723,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     borraoComOpacidade?.destruir()
     for (const { claro } of luzesVivasNoPalco) claro.destruir()
     escuro.destruir()
+    daCidade.destruir()
     // Os claros podem estar fora do palco (luz macia): destruídos à parte.
     luzes.destroy({ children: true })
     claroAParte.destroy()

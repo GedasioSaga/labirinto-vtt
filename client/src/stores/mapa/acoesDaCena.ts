@@ -393,6 +393,8 @@ export interface AcoesDaCena {
   abrirPortaDaCasa: (n: number) => void
   /** A jogadora passa a ver a casa aberta `n` como sala, mesmo com a porta fechada. Com histórico. */
   mostrarCasa: (n: number) => void
+  /** CIDADE: quanto as janelas e as lanternas acendem, de 0 (apagadas) a 1. Com histórico. */
+  porLuzesDaCidade: (luzes: number, juntar?: string) => void
   /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
   nomearBairro: (id: number, nome: string, juntar?: string) => void
   /** A zona da População que mora no bairro (P32); `null` = ninguém. Com desfazer. */

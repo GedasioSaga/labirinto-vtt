@@ -1,3 +1,5 @@
+import { quedasDoAndar } from '../lib/agua/cachoeiraNoRelevo'
+import { fontesDasQuedas, type FonteDeSom } from '../lib/agua/somDaQueda'
 import type { CarregadorDeBytes } from '../lib/sons/aoVivo/motor'
 import { sonsAOuvir, type Ponto, type SomAOuvir } from '../lib/sons/sonsDosObjetos/mistura'
 import type { SomPelaPortaNoFio } from '../net/protocoloDoSomPelaPorta'
@@ -5,6 +7,8 @@ import { criarSonsDosObjetos, type SonsDosObjetos } from '../lib/sons/sonsDosObj
 import type { VideoDoYoutube } from '../lib/sons/biblioteca'
 import { instanciaDoLugar } from '../lib/sons/youtube/refDoYoutube'
 import { PREFERENCIA_DE_SOM_PADRAO } from '../stores/somStore'
+import { relevosDoMapa, soORelevo } from '../regras/relevo/dePe'
+import type { MapData } from '../types/map'
 import { criarCarregadorDaSala } from './carregadorDeSons'
 import type { PlayerConnection } from './playerConnection'
 
@@ -42,6 +46,12 @@ export function vozDoSomPelaPorta(item: SomPelaPortaNoFio): SomAOuvir {
   return { voz: `porta:${item.chave}|${item.som.fonte}|${item.som.corte?.inicioS ?? ''}-${item.som.corte?.fimS ?? ''}`, som: item.som, ganho: item.som.volume, filtroHz: item.filtroHz }
 }
 
+/** A cachoeira do relevo: só as quedas que o recorte dela mostra. O som da que ela não conhece nem chega (`lib/agua/recorte.ts`). */
+function sonsDasQuedas(map: MapData): FonteDeSom[] {
+  const { aguas = [] } = map
+  return aguas.some((a) => a.som !== undefined) ? fontesDasQuedas(quedasDoAndar(relevosDoMapa(soORelevo(map)).at(0), map.grid, aguas), aguas) : []
+}
+
 export function instalarSonsDosObjetos(conexao: ConexaoDosObjetos, opcoes: OpcoesDosSonsDosObjetos = {}): () => void {
   const carregar = opcoes.carregar ?? criarCarregadorDaSala({ chave: () => conexao.chaveDaMidia(), buscar: (url, init) => fetch(url, init) })
   /** Os vídeos que falharam nesta tela: quando um deles toca, o mestre fica sabendo. Quem ouve bem não manda nada. */
@@ -63,7 +73,7 @@ export function instalarSonsDosObjetos(conexao: ConexaoDosObjetos, opcoes: Opcoe
     // O estado muda por chat, dado, aviso: só interessa quando o mapa, as fichas dele ou a sala mudaram.
     if (lidos !== null && lidos.map === map && lidos.own === own && lidos.grupo === grupo && lidos.status === status && lidos.porta === porta) return
     lidos = { map, own, grupo, status, porta }
-    const comSom = status === 'playing' && map !== undefined ? map.props.filter((prop) => prop.som !== undefined) : []
+    const comSom = status === 'playing' && map !== undefined ? [...map.props.filter((prop) => prop.som !== undefined), ...sonsDasQuedas(map)] : []
     const dosObjetos = map === undefined || comSom.length === 0 ? [] : sonsAOuvir(comSom, ouvidosDaTela({ map, ownTokens: own, partyTokens: grupo }), map.grid)
     const pelaPorta = status === 'playing' ? (porta ?? []).map(vozDoSomPelaPorta) : []
     tocador.atualizar([...dosObjetos, ...pelaPorta])

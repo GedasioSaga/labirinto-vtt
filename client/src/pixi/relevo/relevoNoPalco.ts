@@ -13,7 +13,7 @@ import { alargar } from '../../regras/caverna/ruido'
 import { abrirMaosDoRelevo, type MaosDoRelevo } from '../../texturas/relevo/azulejosNoWorker'
 import { ALCANCE_DA_PINTURA, caixaDoRelevo, nadaMudou, oQueMudou, type PonteParaPintar, type RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { relevoLiso } from '../../texturas/relevo/liso'
-import type { AzulejoPintado, PedidoDeAzulejo } from '../../texturas/relevo/maoDoPintor'
+import type { AzulejoPintado, DoPintor, PedidoDeAzulejo } from '../../texturas/relevo/maoDoPintor'
 import { ladoEmQuadrados, LADO_DO_AZULEJO, NIVEIS, PX } from '../../texturas/relevo/medidas'
 import type { PontePintada } from '../../texturas/relevo/ponte'
 
@@ -565,8 +565,45 @@ export function relevoSoCores(relevo: RelevoParaPintar): RelevoPintado {
   return p
 }
 
-/** Os azulejos e as pontes de uma imagem inteira (a exportada), pintados todos antes de devolver. Quem chama destrói. */
+/** Quem pinta o relevo fora do palco, um quadro por vez, com as mesmas mãos até o fim: abri-las de novo a cada quadro custa mais que pintar. */
+export interface PintorDoRelevoAParte {
+  /** Os azulejos e as pontes do quadro, pintados todos antes de devolver. Quem chama destrói. */
+  pintar: (quadro: Vista, escala: number) => Promise<RelevoPintado>
+  destruir: () => void
+}
+
+export function pintorDoRelevoAParte(relevo: RelevoParaPintar): PintorDoRelevoAParte {
+  let maos: MaosDoRelevo | null = null
+  let ouvir: (pintado: DoPintor | null) => void = () => undefined
+  const asMaos = (): MaosDoRelevo => {
+    if (maos === null) {
+      maos = abrirMaosDoRelevo((pintado) => ouvir(pintado))
+      maos.trocarCena(1, relevo, null)
+    }
+    return maos
+  }
+  return {
+    pintar: (quadro, escala) => pintarAParte(relevo, quadro, escala, asMaos, (novo) => {
+      ouvir = novo
+    }),
+    destruir: () => {
+      maos?.destruir()
+      maos = null
+    },
+  }
+}
+
+/** Um quadro só (a imagem exportada). */
 export async function relevoAParte(relevo: RelevoParaPintar, quadro: Vista, escala: number): Promise<RelevoPintado> {
+  const pintor = pintorDoRelevoAParte(relevo)
+  try {
+    return await pintor.pintar(quadro, escala)
+  } finally {
+    pintor.destruir()
+  }
+}
+
+async function pintarAParte(relevo: RelevoParaPintar, quadro: Vista, escala: number, asMaos: () => MaosDoRelevo, aoChegar: (ouvir: (pintado: DoPintor | null) => void) => void): Promise<RelevoPintado> {
   const { grade, L, A } = relevo
   const inteira = caixaDoRelevo(relevo)
   const nivel = Math.min(NIVEL_DE_LONGE, Math.max(0, Math.floor(Math.log2(PX / (grade * escala)))))
@@ -579,13 +616,14 @@ export async function relevoAParte(relevo: RelevoParaPintar, quadro: Vista, esca
   for (let j = Math.floor(area[1] / l); j <= Math.ceil(area[3] / l) - 1; j += 1) for (let i = Math.floor(area[0] / l); i <= Math.ceil(area[2] / l) - 1; i += 1) fila.push({ chave: `${i}|${j}`, nivel, i, j })
   const pedidos = new Map(fila.map((q) => [q.chave, q]))
   const faltamPontes = new Map(relevo.pontes.map((ponte) => [`ponte|${ponte.id}`, ponte]))
+  const maos = asMaos()
   await new Promise<void>((pronto) => {
     const andar = (): void => {
       const sairam = new Set(maos.repartir(fila))
       fila = fila.filter((q) => !sairam.has(q))
     }
     const pedirPontes = (): void => faltamPontes.forEach((ponte, chave) => maos.pintarPonte(chave, ponte))
-    const maos = abrirMaosDoRelevo((pintado) => {
+    aoChegar((pintado) => {
       if (pintado === null) {
         fila = [...pedidos.values()]
         pedirPontes()
@@ -610,12 +648,9 @@ export async function relevoAParte(relevo: RelevoParaPintar, quadro: Vista, esca
           p[plano].addChild(sprite(textura, [q.i * l, q.j * l, (q.i + 1) * l, (q.j + 1) * l]))
         }
       }
-      if (pedidos.size === 0 && faltamPontes.size === 0) {
-        maos.destruir()
-        pronto()
-      } else andar()
+      if (pedidos.size === 0 && faltamPontes.size === 0) pronto()
+      else andar()
     })
-    maos.trocarCena(1, relevo, null)
     pedirPontes()
     andar()
   })

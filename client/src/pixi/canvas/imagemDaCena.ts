@@ -22,7 +22,7 @@ import { cavernaDaImagem as pintarACaverna } from '../caverna/cavernaNaImagem'
 import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
 import { relevoDaImagem as pintarORelevo } from '../relevo/relevoNaImagem'
 import { faixasDoRelevo, type RelevoNoCanvas } from '../relevo/relevoNoMapa'
-import type { criarCachoeiraDoMapa } from '../cachoeiraDoMapa'
+import type { CachoeirasDaCena } from '../cachoeiraDoMapa'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
 import type { createRelevoRenderer, EntradaDoRelevo } from '../drawRelevo'
 import type { createRoomNamesRenderer } from '../drawRoomNames'
@@ -86,7 +86,7 @@ export interface ContextoDaImagemDaCena extends NosDasCamadasDaImagem {
   readonly chaoMolhadoContainer: Container
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
   readonly areiaDoFundo: AreiaDoFundoNoMapa
-  readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
+  readonly cachoeiraDoMapa: CachoeirasDaCena
   readonly particulasDoMapa: ReturnType<typeof criarParticulasDoMapa>
   readonly avisosNoEditor: AvisosNoEditor
   readonly fundoDaCena: FundoDaCenaNoPalco
@@ -301,6 +301,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       ctx.areiaDoFundo.agua.camada,
       ctx.aguaDoMapa.camadaSobreAsPontes,
       ctx.cachoeiraDoMapa.camada,
+      ctx.cachoeiraDoMapa.camadaDoRelevo,
       // E as PARTÍCULAS: fumaça e brasa são um instante, e moram no palco, na câmera do editor.
       ctx.particulasDoMapa.camada,
       // E o AVISO DE QUE DÁ PARA USAR: é da sessão, e contaria na imagem quais objetos têm evento.
@@ -347,6 +348,7 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
           [ctx.areiaDoFundo.agua.camada, aguaDaImagem.fundo],
           [ctx.aguaDoMapa.camada, aguaDaImagem.agua],
           [ctx.aguaDoMapa.camadaSobreAsPontes, aguaDaImagem.sobreAsPontes],
+          [ctx.cachoeiraDoMapa.camadaDoRelevo, aguaDaImagem.quedas],
         ]
         for (const [doPalco, parada] of noLugarDe) doPalco.parent?.addChildAt(parada, doPalco.parent.getChildIndex(doPalco) + 1)
       }

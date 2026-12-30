@@ -20,7 +20,8 @@ import { escuroDaCaverna } from '../../../regras/caverna/escuro'
 import { foraDaRocha } from '../../../regras/caverna/luzNaRocha'
 import { pecasDaRocha } from '../../../regras/caverna/paredes'
 import { lavaAcesa, luzesDaLava } from '../../../regras/luz/lavaQueClareia'
-import { pecasDoRelevo } from '../../../regras/relevo/dePe'
+import { quedasDoAndar } from '../../../lib/agua/cachoeiraNoRelevo'
+import { pecasDoRelevo, relevoDoAndar, soORelevo } from '../../../regras/relevo/dePe'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import { useMapStore } from '../../../stores/mapStore'
@@ -32,7 +33,7 @@ import type { MapData, Periodo } from '../../../types/map'
 import type { criarAguaDoMapa } from '../../aguaDoMapa'
 import type { AreiaDoFundoNoMapa } from '../../areiaDoFundoNoMapa'
 import { pintandoOFundo } from '../../areiaNoEditor'
-import type { criarCachoeiraDoMapa } from '../../cachoeiraDoMapa'
+import type { CachoeirasDaCena } from '../../cachoeiraDoMapa'
 import type { criarDesenhoSobPedido } from '../../desenhoSobPedido'
 import { createAngleIndicatorRenderer } from '../../drawAngleIndicator'
 import { createConcealZonesRenderer } from '../../drawConcealZones'
@@ -49,6 +50,7 @@ import { vistaDaCamera } from '../../drawTexturas'
 import { createEstrelasDosItens } from '../../estrelasDosItens'
 import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
 import { porNoMundo } from '../../luz/noMundo'
+import { criarLuzesDaCena } from '../../cidade/luzesDaCena'
 import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
@@ -100,7 +102,7 @@ export interface ContextoDosRenderersDoMapa {
   readonly fantasmaDeTesteContainer: Container
   readonly aguaDoMapa: ReturnType<typeof criarAguaDoMapa>
   readonly areiaDoFundo: AreiaDoFundoNoMapa
-  readonly cachoeiraDoMapa: ReturnType<typeof criarCachoeiraDoMapa>
+  readonly cachoeiraDoMapa: CachoeirasDaCena
   luzesSemHalo: boolean
   readonly paintLights: () => void
   readonly lightOccludersOf: (map: MapData) => Segment[]
@@ -292,6 +294,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   let aguasLidas: { aguas: MapData['aguas']; cena: string; piso: number; grid: number; entorno: EntornoDaAgua | undefined } = { aguas: undefined, cena: '', piso: -1, grid: 0, entorno: undefined }
   // OS SONS DOS OBJETOS (0.6.41): o mestre ouve os do meio da tela. O passo é do próprio módulo (uma vez a cada ~0,1 s).
   const sonsDosObjetos = criarSonsDosObjetosDoEditor(carregarBytesDoMestre)
+  const luzesDaCidade = criarLuzesDaCena()
   const tickMapaDeLuz = () => {
     const map = useMapStore.getState().map
     if (particulasLidas === null || particulasLidas.cena !== map.id || particulasLidas.particulas !== map.particulas || particulasLidas.props !== map.props || particulasLidas.grid !== map.grid) {
@@ -356,7 +359,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     ctx.aguaDoMapa.setMargem(map.bordas?.margem)
     ctx.cachoeiraDoMapa.acordar()
     // A CACHOEIRA: as águas do piso nos abismos do piso (as listas guardadas pela referência; igual, nada refaz).
-    ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), piso: pisoAtivo, grid: map.grid })
+    // As do relevo só com a pedra dele à vista: sem ela, a cortina cairia num chão liso.
+    const quedas = contextoDeCamadas(map).mestreVe('terreno') ? quedasDoAndar(relevoDoAndar(soORelevo(map), pisoAtivo), map.grid, aguasDoPiso) : undefined
+    ctx.cachoeiraDoMapa.atualizar(aguasDoPiso === undefined ? null : { cena: `${map.id}|${pisoAtivo}`, aguas: aguasDoPiso, abismos: abismosDoMapa(map), quedas, piso: pisoAtivo, grid: map.grid })
     ctx.aguaDoMapa.setPeriodo(periodoDaNeblina)
     // AREIA NO MAR DO FUNDO: só no térreo; com o pincel na mão, pronta para a prévia antes da primeira areia.
     ctx.areiaDoFundo.mostrar(map, { aVista: pisoAtivo === 0 && contextoDeCamadas(map).mestreVe('chao'), pincelNaMao: pintandoOFundo() })
@@ -427,6 +432,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // ABISMO: o fundo que brilha empresta a luz da fenda em brasa ou dos cristais verdes (`carimbosComOsAbismos`),
       // nos contornados à mão e nos pintados por pincel (`abismosDoMapa`).
       carimbos: carimbosComOsAbismos(doPiso.carimbos, abismosDoMapa(map), map.grid, pisoAtivo),
+      // A cidade só existe no térreo.
+      daCidade: pisoAtivo === 0 ? luzesDaCidade(map, tinta?.fatorDaLuz ?? 0, { telhados: contextoDeCamadas(map).mestreVe('telhados'), chao: contextoDeCamadas(map).mestreVe('chao') }) : null,
       casa: map.grid,
       luzViva: map.luzViva,
     })

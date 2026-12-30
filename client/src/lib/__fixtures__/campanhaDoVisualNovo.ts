@@ -21,6 +21,7 @@ import type { CavernaDoMapa } from '../../types/mapa/caverna'
 import type { AlturasDoPiso, ManchaDeCelulas } from '../../types/mapa/relevo'
 import { celula, gravarMancha } from '../../regras/relevo/celulas'
 import { CARA_PADRAO } from '../../regras/relevo/medidas'
+import { linhaDaAgua } from '../../regras/relevo/noMapa'
 import type { CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { EcoDoMecanismo } from '../../types/mapa/eco'
@@ -217,10 +218,17 @@ function manchaDe(x: number, y: number, largura: number, altura: number): Mancha
   if (mancha === null) throw new Error('a mancha do relevo saiu vazia')
   return mancha
 }
+/** Dois rios que descem pelo relevo: o que corta a montanha e cai, com o som da queda, e um secreto. */
+const RIO_QUE_DESCE: Agua = {
+  id: 'agua_que_desce', tipo: 'rio', pontos: [{ x: 38 * CASA, y: 9 * CASA }, { x: 30 * CASA, y: 9 * CASA }, { x: 22 * CASA, y: 10 * CASA }], cor: '#4b87a8', largura: 2, barra: true,
+  som: { fonte: 'pronto:agua', volume: 0.6, alcance: 12 },
+}
+const RIO_SECRETO: Agua = { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true }
+
 /** O RELEVO COM ALTURA: uma forma de cada, e o degrau que a Nara pisa. O resto fica longe dela. */
 const ALTURAS_DA_VILA: AlturasDoPiso = {
   grade: CASA,
-  proximo: 9,
+  proximo: 11,
   formas: [
     { id: '1', tipo: 'pincel', sobe: 1, celulas: manchaDe(6, 11, 3, 2) },
     { id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 8, andares: 2, irregular: 0.35, beira: 'emDegraus', material: 'neve', escadas: true, semente: 77 },
@@ -230,8 +238,10 @@ const ALTURAS_DA_VILA: AlturasDoPiso = {
     { id: '6', tipo: 'passagem', que: 'rampa', a: [36, 24], b: [36, 20], largura: 2, de: 0, para: 5 },
     { id: '7', tipo: 'tinta', celulas: manchaDe(24, 27, 2, 1), material: 'gelo' },
     { id: '8', tipo: 'tinta', celulas: manchaDe(28, 27, 2, 1) },
+    { id: '9', tipo: 'rio', agua: RIO_QUE_DESCE.id, linha: linhaDaAgua(RIO_QUE_DESCE, CASA), largura: 2 },
+    { id: '10', tipo: 'rio', agua: RIO_SECRETO.id, linha: linhaDaAgua(RIO_SECRETO, CASA), largura: 1 },
   ],
-  patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }],
+  patamares: [{ h: 0, celulas: manchaDe(12, 9, 4, 4), sala: 'r_porao_da_vila' }, { h: 5, celulas: manchaDe(30, 26, 2, 2) }, { semRio: true, celulas: manchaDe(24, 26, 2, 2) }],
   base: 'terra',
   cara: { sombra: 0.8, beiraClara: 0.3, mato: 0.15, nevoa: 0.6, neveAcimaDe: 7, veLonge: false, corDaPedra: '#8a5a3c' },
 }
@@ -272,7 +282,8 @@ export function cenaDaVilaNova(): MapData {
     movement: { terreno: {} },
     aguas: [
       { id: 'agua_rio', tipo: 'rio', pontos: [{ x: 0, y: 160 }, { x: 640, y: 192 }, { x: 1280, y: 160 }], cor: '#4a7f9a', largura: 1.5 },
-      { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true },
+      RIO_SECRETO,
+      RIO_QUE_DESCE,
       { id: 'agua_da_caverna', tipo: 'lago', pontos: [{ x: 128, y: 640 }, { x: 320, y: 640 }, { x: 320, y: 768 }], cor: '#c65a28', liquido: 'lava', barra: true, daCaverna: true, margemMolhada: 70, brilhoDaLava: 55 },
     ],
     trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
@@ -334,7 +345,7 @@ export const COFRE_DE_DISCO: Prop = {
 }
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
-/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém e o que o mestre escolheu. */
+/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém, as luzes, o que o cartão sabe da ilha e o que o mestre escolheu. */
 const MAR_DO_FAROL: Agua = {
   id: 'mar_do_farol', tipo: 'mar', cor: '#3f7f9a', corPronta: 'mar', reto: true, barra: true, pontos: [{ x: 0, y: 0 }, { x: 1280, y: 0 }, { x: 1280, y: 320 }, { x: 0, y: 320 }],
   ilhas: [[64, 64, 320, 64, 320, 256, 64, 256], [640, 64, 900, 64, 900, 256, 640, 256]], bancos: [[56, 56, 328, 56, 328, 264, 56, 264]],
@@ -344,7 +355,8 @@ const CIDADE_DA_COSTA: CidadeDoMapa = {
   bairros: [{ id: 1, nome: 'Cais velho', contorno: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], semente: 77, escolhas: { aperto: 0.6, torto: 0.2, tamanho: 0.5, becos: false, patio: false }, paleta: 'barro', vazios: [], ruasDele: [] }],
   casas: [[2, 12, 2.5, 0, 12, 0, 1, 1, 0]],
   quintal: gravarQuintal([{ tipo: 'objeto', peca: 'bote90', x: 5.6, y: 2.5, giro: 0, tam: 1 }]),
-  mar: { agua: MAR_DO_FAROL.id, navio: true, barcos: 7, mata: 0.8, rochas: 0.25 },
+  mar: { agua: MAR_DO_FAROL.id, navio: true, barcos: 7, mata: 0.8, rochas: 0.25, terras: [{ x: 12, y: 2.5, r: 3.5, forma: 'lua', giro: 0.3, k: 4, tem: 'farol' }] },
+  luzes: 0.45,
 }
 const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua): FloorPiece => ({
   id, op: 'add', material: 'cascalho', rua: true, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: 128 })) }, obra,

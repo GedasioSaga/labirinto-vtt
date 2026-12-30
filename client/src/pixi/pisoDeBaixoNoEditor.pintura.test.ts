@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mapaDoPiso } from '../lib/pisos'
 import type { ModoDoAndarDeBaixo } from '../stores/andarDeBaixoNoEditorStore'
 import { createEmptyMap } from '../lib/mapFactory'
+import { porMontanha } from '../regras/relevo/gestos'
+import { cenaDoRelevo, comOGestoNoRelevo } from '../regras/relevo/noMapa'
 import type { MapData, Prop } from '../types/map'
 import type { PintarAndar } from './andarDeBaixo/pinturaDoAndar'
 import { criarPisoDeBaixoNoEditor, FOLGA_DA_PINTURA_MS, FOLGA_DO_DETALHE_MS } from './pisoDeBaixoNoEditor'
@@ -60,6 +62,16 @@ describe('pisoDeBaixoNoEditor: a pintura do andar de baixo', () => {
     expect(pintar).toHaveBeenCalledTimes(4)
     embaixo.atualizar(null)
     expect(soltas).toEqual(['borrada', 'borrada', 'nitida', 'nitida'])
+
+    // Num andar só de montanhas a pintura demora: até ela chegar, o relevo já aparece em cores lisas, e depois sai.
+    const vale = createEmptyMap('vale', 'Vale', 20, 20, 64)
+    const { map: comMontanha } = comOGestoNoRelevo(vale, 0, porMontanha(cenaDoRelevo(vale, 0), { x: 10, y: 10, raio: 6, altura: 6, andares: 1, irregular: 0.2, escadas: false, semente: 3 }))
+    const coresLisas = () => embaixo.camada.getChildByLabel('relevo-da-planta')?.children.length
+    embaixo.atualizar({ mapa: mapaDoPiso(comMontanha, 0), piso: 0, altura: 'media', modo: 'nitido' })
+    expect(coresLisas()).toBe(3)
+    await vi.advanceTimersByTimeAsync(FOLGA_DA_PINTURA_MS)
+    expect(pintar).toHaveBeenCalledTimes(5)
+    expect(coresLisas()).toBe(0)
   })
 
   // "O Nítido tem 15 px por casa em 200x200 e sai serrilhado a 110%" (conferência de 23/12/2026).

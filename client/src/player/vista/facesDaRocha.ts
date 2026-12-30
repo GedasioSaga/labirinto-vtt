@@ -1,7 +1,8 @@
 /**
  * A FACE DA PEDRA NA NÉVOA (30/12/2026, saiu de `cavernaNaCena.ts`): a névoa corta na linha da rocha, e a face fica do lado de lá.
  * `faixasDaRocha` descobre um palmo dela em cada trecho de beira que ela vê ou lembra; `desfazerPontas` afina esse palmo até nada onde
- * a beira conhecida acaba, para a pedra sumir na névoa sem corte. A linha da beira continua a do desenho do mestre.
+ * a beira conhecida acaba, para a pedra sumir na névoa sem corte. A linha da beira continua a do desenho do mestre. A beira do chão
+ * alto do relevo (`alturasNaCena.ts`) usa a mesma conta.
  */
 import { dentroDoAnel } from '../../lib/faixasDoPoligono'
 import { CELULAS } from '../../regras/caverna/malha'
@@ -38,6 +39,10 @@ export interface FaixaDaRocha extends FaixaNaNevoa {
   /** O trecho da beira, com a rocha à direita. */
   readonly beira: readonly [RegionPoint, RegionPoint]
   readonly grade: number
+  /** Quanto da face aparece onde ela está inteira, em quadrados. */
+  readonly fundo: number
+  /** As pontas em que a beira acaba de verdade, e não por ela não conhecer o resto: ali a face não se desfaz. */
+  readonly firmes: readonly RegionPoint[]
   /** Dois pontos do lado aberto e dois do fundo: o do fim do trecho e o do começo. */
   readonly face: readonly RegionPoint[]
 }
@@ -59,8 +64,16 @@ export function faixasDaRocha(map: MapData): readonly FaixaDaRocha[] {
   return faixas
 }
 
+/** O tamanho da faixa, em quadrados, e onde a beira acaba de verdade. */
+export interface JeitoDaFaixa {
+  readonly fundo: number
+  readonly aberto: number
+  readonly firme: (p: RegionPoint) => boolean
+}
+const DA_ROCHA: JeitoDaFaixa = { fundo: FACE_A_VISTA, aberto: UMA_CELULA, firme: () => false }
+
 /** A volta anda com a rocha à direita. Em cada ponta a faixa sai pela média dos dois trechos que se encontram nela, e os dois usam o mesmo ponto. */
-export function faixasDasParedes(paredes: readonly Pick<RochaDePe['paredes'][number], 'x1' | 'y1' | 'x2' | 'y2'>[], grade: number): readonly FaixaDaRocha[] {
+export function faixasDasParedes(paredes: readonly Pick<RochaDePe['paredes'][number], 'x1' | 'y1' | 'x2' | 'y2'>[], grade: number, { fundo, aberto, firme } = DA_ROCHA): readonly FaixaDaRocha[] {
   const pontas = new Map<string, { x: number; y: number }>()
   const trechos = paredes.flatMap(({ x1, y1, x2, y2 }) => {
     const comprido = Math.hypot(x2 - x1, y2 - y1)
@@ -80,7 +93,6 @@ export function faixasDasParedes(paredes: readonly Pick<RochaDePe['paredes'][num
     const esticado = Math.min(esticaAte, 1 / Math.max(1e-6, ux * nx + uy * ny)) * quanto
     return { x: x + ux * esticado, y: y + uy * esticado }
   }
-  const [fundo, celula] = [FACE_A_VISTA * grade, UMA_CELULA * grade]
   return trechos.map(({ x1, y1, x2, y2, nx, ny }): FaixaDaRocha => {
     const [a, b] = [{ x: x1, y: y1 }, { x: x2, y: y2 }]
     /** Os dois cantos da faixa. Na pedra estreita os lados se encontram antes do fim, e a faixa acaba no encontro: cruzada, ela deixava um buraco. */
@@ -91,9 +103,9 @@ export function faixasDasParedes(paredes: readonly Pick<RochaDePe['paredes'][num
       const encontro = { x: cruzam[0], y: cruzam[1] }
       return [encontro, encontro]
     }
-    // Uma célula para o lado aberto, a mesma do ponto de fora: o chão rente à pedra vista de raspão não fica escuro entre o anel da visão e ela.
-    const [[abertoA, abertoB], [fundoA, fundoB]] = [cantos(-celula, ESTICA_NO_ABERTO), cantos(fundo, ESTICA_ATE)]
-    return { deCa: [DO_LADO_DE_CA * grade, celula].map((d) => ({ x: (x1 + x2) / 2 - nx * d, y: (y1 + y2) / 2 - ny * d })), beira: [a, b], grade, face: [abertoA, abertoB, fundoB, fundoA] }
+    // Na rocha, uma célula para o lado aberto, a mesma do ponto de fora: o chão rente à pedra vista de raspão não fica escuro entre o anel da visão e ela.
+    const [[abertoA, abertoB], [fundoA, fundoB]] = [cantos(-aberto * grade, ESTICA_NO_ABERTO), cantos(fundo * grade, ESTICA_ATE)]
+    return { deCa: [DO_LADO_DE_CA * grade, UMA_CELULA * grade].map((d) => ({ x: (x1 + x2) / 2 - nx * d, y: (y1 + y2) / 2 - ny * d })), beira: [a, b], grade, fundo, firmes: [a, b].filter(firme), face: [abertoA, abertoB, fundoB, fundoA] }
   })
 }
 
@@ -120,7 +132,8 @@ function ateAPontaSolta(faixas: readonly FaixaDaRocha[], naBorda: (p: RegionPoin
       vizinhos.set(k, [...(vizinhos.get(k) ?? []), { ate: chave(q.x, q.y), quanto }])
     }
   }
-  for (const [k, p] of pontos) if (vizinhos.get(k)?.length === 1 && !naBorda(p)) soltas.push(k)
+  const firmes = new Set(faixas.flatMap((faixa) => faixa.firmes.map((p) => chave(p.x, p.y))))
+  for (const [k, p] of pontos) if (vizinhos.get(k)?.length === 1 && !firmes.has(k) && !naBorda(p)) soltas.push(k)
   const falta = new Map(soltas.map((k) => [k, 0]))
   // Anda da ponta para dentro, um trecho por vez, só até onde a face já é inteira.
   const porAndar = [...soltas]
@@ -164,7 +177,7 @@ export function desfazerPontas(faixas: readonly FaixaDaRocha[], largura: number,
       const [naBeira, inteiro] = [entre(a, b, t), entre(fundoA, fundoB, t)]
       const quanto = quantoDaFace(Math.min(deA + t * comprido, deB + (1 - t) * comprido), faixa.grade)
       // A quina esticada só estica com a face inteira: perto da ponta ela faria um bico.
-      const esticou = Math.max(1, Math.hypot(inteiro.x - naBeira.x, inteiro.y - naBeira.y) / (FACE_A_VISTA * faixa.grade))
+      const esticou = Math.max(1, Math.hypot(inteiro.x - naBeira.x, inteiro.y - naBeira.y) / (faixa.fundo * faixa.grade))
       return entre(naBeira, inteiro, quanto / (esticou + (1 - esticou) * quanto))
     })
     return { ...faixa, face: [entre(a, ladoA, quantoDaFace(deA, faixa.grade)), entre(b, ladoB, quantoDaFace(deB, faixa.grade)), ...fundo] }

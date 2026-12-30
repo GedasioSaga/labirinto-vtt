@@ -7,7 +7,7 @@ import type { Agua, FloorPiece, Light, MapData, Prop } from '../../../types/map'
 import type { MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
 import { curto, medirLinha, numeroDoTexto, type Ponto } from '../contas'
 import { aneisDoCampo, trechosDePenhasco, type MarEmCasas } from '../mar/aneisDoMar'
-import { aguaEm, fazerCampo, ladoDaAgua, type FormaDoMar } from '../mar/campo'
+import { aguaEm, fazerCampo, ladoDaAgua, type CampoDoMar, type FormaDoMar } from '../mar/campo'
 import { campoDaCena } from '../mar/campoDaCena'
 import { obraNoMar } from '../mar/travessias'
 import { pecaDaRua, ruaDoMestre } from '../ruas'
@@ -40,6 +40,12 @@ export function idDaRua(traco: readonly Ponto[], [ox, oy]: Ponto, ocupados: Set<
 }
 
 const comAObra = (peca: FloorPiece, obra: ObraDaRua | undefined): FloorPiece => (obra === undefined ? peca : { ...peca, obra })
+
+/** As pedras de cada trecho da margem que não tem areia nem calçamento. */
+export const pedrasDoPenhasco = (campo: CampoDoMar, aneis: MarEmCasas['ilhas'], grade: number, origem: Ponto, ocupados: Set<string>): FloorPiece[] => trechosDePenhasco(campo, aneis).flatMap((linha): FloorPiece[] => {
+  const peca = pecaDaRua(idDaRua(linha, origem, ocupados), linha, LARGURA_DO_PENHASCO, CHAO_DO_PENHASCO, grade, true)
+  return peca === null ? [] : [{ ...peca, obra: { feitio: 'costao', trechos: [['costao', 0, Math.round(medirLinha(linha).total * grade * 10) / 10]], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, LARGURA_DO_PENHASCO) } }]
+})
 
 /**
  * Do lado em que o terreno acaba antes da borda do mapa, porque ali há coisa do mestre, o mar acaba em praia, e não no corte reto do
@@ -93,10 +99,7 @@ export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho:
   if (campo === null) return { cena, doCais: [], mar: { ...aneis, penhascos: [], marcos: [] } }
   const obras = new Map(feitas.map(({ rua, feitio }) => [rua.id, obraNoMar(campo, { linha: rua.linha, largura: rua.largura, feitio }, cena.grade)]))
   cena = { ...cena, ruas: cena.ruas.map((r) => (obras.has(r.id) ? { ...r, obra: obras.get(r.id) } : r)) }
-  const penhascos = trechosDePenhasco(campo, aneis.ilhas).flatMap((linha): FloorPiece[] => {
-    const peca = pecaDaRua(idDaRua(linha, origem, ocupados), linha, LARGURA_DO_PENHASCO, CHAO_DO_PENHASCO, cena.grade, true)
-    return peca === null ? [] : [{ ...peca, obra: { feitio: 'costao', trechos: [['costao', 0, Math.round(medirLinha(linha).total * cena.grade * 10) / 10]], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, LARGURA_DO_PENHASCO) } }]
-  })
+  const penhascos = pedrasDoPenhasco(campo, aneis.ilhas, cena.grade, origem, ocupados)
   return {
     cena, doCais: feitas.map(({ peca, rua }) => comAObra(peca, obras.get(rua.id))),
     mar: { ...aneis, penhascos, marcos: desenho.marcos.map((m) => ({ ...m, x: curto(m.x + ox), y: curto(m.y + oy) })) },
@@ -113,15 +116,22 @@ const OBJETO_DO_MARCO: Readonly<Record<MarcoDaPlanta['tipo'], Pick<Prop, 'mobili
 /** Até onde a luz do farol clareia, em casas, e a cor dela: a do objeto (`LUZ_DOS_OBJETOS`). */
 const LUZ_DO_FAROL = { alcance: 11, cor: '#ffe6b0', forca: 0.7 }
 
+const COMECO_DO_MARCO = 'cidade-marco-'
 /** O id do marco sai do lugar dele: não conta à mesa quantos há. */
-const idDoMarco = ({ tipo, x, y }: MarcoDaPlanta): string => `cidade-marco-${numeroDoTexto(`${tipo}|${x}|${y}`).toString(36)}`
-const idDaLuz = (marco: string): string => `${marco}-luz`
+const idDoMarco = ({ tipo, x, y }: MarcoDaPlanta): string => `${COMECO_DO_MARCO}${numeroDoTexto(`${tipo}|${x}|${y}`).toString(36)}`
+export const idDaLuz = (marco: string): string => `${marco}-luz`
+
+/** Os faróis e as ruínas que a cidade pôs, com o objeto de cada um. O barco naufragado é do mar, não de uma ilha. */
+export const marcosDoMapa = ({ props }: Pick<MapData, 'props'>, grade: number): { readonly id: string; readonly marco: MarcoDaPlanta }[] => props.flatMap(({ id, mobilia, x, y }) => {
+  const tipo = !id.startsWith(COMECO_DO_MARCO) ? undefined : mobilia === OBJETO_DO_MARCO.farol.mobilia ? 'farol' : mobilia === OBJETO_DO_MARCO.ruina.mobilia ? 'ruina' : undefined
+  return tipo === undefined ? [] : [{ id, marco: { tipo, x: curto(x / grade), y: curto(y / grade) } }]
+})
 
 /** Os ids de tudo o que os marcos puseram no mapa. */
 export const idsDosMarcos = (marcos: readonly MarcoDaPlanta[]): string[] => marcos.flatMap((m) => (m.tipo === 'farol' ? [idDoMarco(m), idDaLuz(idDoMarco(m))] : [idDoMarco(m)]))
 
 /** Um farol no mapa: o objeto, e a luz que se vê de longe à tarde e à noite. */
-function comOsMarcos(map: MapData, marcos: readonly MarcoDaPlanta[], grade: number): Pick<MapData, 'props' | 'lights'> {
+export function comOsMarcos(map: Pick<MapData, 'props' | 'lights'>, marcos: readonly MarcoDaPlanta[], grade: number): Pick<MapData, 'props' | 'lights'> {
   const props = marcos.map((m): Prop => {
     const { largura, altura, ...objeto } = OBJETO_DO_MARCO[m.tipo]
     return { id: idDoMarco(m), src: '', x: m.x * grade, y: m.y * grade, width: largura * grade, height: altura * grade, linkedMapPath: null, ...objeto }

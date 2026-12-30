@@ -1,5 +1,6 @@
 import { Color, Container, Graphics } from 'pixi.js'
 import type { AlturaDoPiso, FloorPiece, MapData } from '../types/map'
+import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { desenhadoLigado } from '../lib/estiloDoMapa'
 import type { Caixa } from '../lib/texturas'
 import type { ModoDoAndarDeBaixo } from '../stores/andarDeBaixoNoEditorStore'
@@ -7,6 +8,8 @@ import { assinarTexturas } from '../texturas/catalogo'
 import { assinarDesenhado } from '../texturas/desenhado/carregador'
 import type { PintarAndar, PinturaDoAndar } from './andarDeBaixo/pinturaDoAndar'
 import type { TrensNoMapa } from './ferrovia/trensNoMapa'
+import { relevoDoMapa } from './relevo/relevoDoMapa'
+import { relevoSoCores, type RelevoPintado } from './relevo/relevoNoPalco'
 import { BORRAO_EM_CASAS, chaveDaPintura, type ChaveDaPintura, detalheServe, mesmaChave, planoDaPintura, type PlanoDaPintura, planoDoDetalhe } from './andarDeBaixo/plano'
 
 /**
@@ -22,7 +25,7 @@ import { BORRAO_EM_CASAS, chaveDaPintura, type ChaveDaPintura, detalheServe, mes
  *
  * Desempenho: nada disto é redesenhado a cada quadro. A pintura sai em fatias,
  * fora do palco, e só é refeita quando o andar de baixo muda. Enquanto ela não
- * chega, aparece uma PLANTA simples (chão, salas e paredes). As fichas ficam à
+ * chega, aparece uma PLANTA simples (o relevo em cores lisas, chão, salas e paredes). As fichas ficam à
  * parte: a do térreo que anda refaz só o desenho delas. Os trens de lá passam entre o chão e elas (`ferrovia/trensNoMapa.ts`). No Nítido de um mapa
  * grande a pintura inteira tem poucos px por casa: com a mão parada, a parte à
  * vista é pintada por cima na definição da tela (o DETALHE).
@@ -100,11 +103,14 @@ export function criarPisoDeBaixoNoEditor(trens?: Pick<TrensNoMapa, 'camada' | 'd
   camada.eventMode = 'none'
   camada.visible = false
   const planta = new Graphics()
+  /** O relevo da planta: sem ele, num andar só de montanhas o mestre veria o vazio até a pintura chegar. */
+  const relevoDaPlanta = new Container({ label: 'relevo-da-planta' })
+  let coresDoRelevo: RelevoPintado | null = null
   const pintada = new Container()
   /** O buraco da pintura inteira debaixo do detalhe: os fios dela são mais grossos, e apareceriam em volta dos dele. */
   const furo = new Graphics()
   const fichas = new Graphics()
-  camada.addChild(planta, pintada, ...(trens === undefined ? [] : [trens.camada]), fichas)
+  camada.addChild(relevoDaPlanta, planta, pintada, ...(trens === undefined ? [] : [trens.camada]), fichas)
   let ultimaChaveDaPlanta: readonly unknown[] | null = null
   let ultimaChaveDasFichas: readonly unknown[] | null = null
 
@@ -233,10 +239,21 @@ export function criarPisoDeBaixoNoEditor(trens?: Pick<TrensNoMapa, 'camada' | 'd
     // A pintura de um instante atrás serve até a nova ficar pronta; a de outro andar, de outra cena ou de outro modo, não.
     if (pintura !== null && (pintura.mapa !== mapa.id || pintura.piso !== piso || pintura.nitida !== (modo === 'nitido'))) soltarPintura()
     planta.visible = pintura === null
-    const chave = pintura === null ? [mapa.floor, mapa.regions, mapa.walls, mapa.grid, mapa.floorStyle.fillColor] : null
-    if (chave === null) planta.clear()
-    else if (!mesmaLista(ultimaChaveDaPlanta, chave)) desenharPlanta(planta, mapa)
+    const comRelevo = mapa.alturas !== undefined && contextoDeCamadas(mapa).mestreVe('terreno')
+    const chave = pintura === null ? [mapa.floor, mapa.regions, mapa.walls, mapa.grid, mapa.floorStyle.fillColor, piso, comRelevo, ...(comRelevo ? mapa.alturas ?? [] : [])] : null
+    if (chave !== null && mesmaLista(ultimaChaveDaPlanta, chave)) return
     ultimaChaveDaPlanta = chave
+    coresDoRelevo?.destruir()
+    coresDoRelevo = null
+    if (chave === null) {
+      planta.clear()
+      return
+    }
+    desenharPlanta(planta, mapa)
+    const relevo = comRelevo ? relevoDoMapa(mapa, piso) : null
+    if (relevo === null) return
+    coresDoRelevo = relevoSoCores(relevo)
+    relevoDaPlanta.addChild(coresDoRelevo.base, coresDoRelevo.chao, coresDoRelevo.pedra)
   }
 
   const mostrarFichas = ({ mapa, modo }: EntradaDoPisoDeBaixo): void => {
@@ -284,6 +301,7 @@ export function criarPisoDeBaixoNoEditor(trens?: Pick<TrensNoMapa, 'camada' | 'd
     atual = null
     cancelarPedido()
     cancelarDetalhe()
+    coresDoRelevo?.destruir()
     trens?.destruir()
     for (const parar of pararDeOuvir) parar()
   })
