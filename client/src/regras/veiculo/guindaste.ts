@@ -1,9 +1,9 @@
 /**
  * O GUINDASTE DO DIRIGÍVEL DE CARGA (30/12/2026): Pousado ou no Baixo, o gancho da popa ergue o objeto mais perto dele. O objeto SAI do mapa e
  * viaja inteiro na ficha (`CorpoDoVeiculo.carga`); soltar o devolve ao mapa embaixo do gancho, virado como o casco virou. O que outra coisa do
- * mapa usa não sobe: a alavanca ligada a ele ficaria sem ele. Pura, igual no mestre e na jogadora: o que muda é quem pergunta (`servem`).
+ * mapa usa não sobe: a alavanca ligada a ele ficaria sem ele. Pura, igual no mestre e na jogadora: o que muda é o mapa em que se pergunta (`tela`).
  */
-import { ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
+import { ficaEmCima, ROTULO_MOBILIA } from '../../lib/doMobilia/catalogo'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { mobiliaParaJogador } from '../../lib/mobilia'
 import { ehConstrucao } from '../../lib/mobilia/construcoes'
@@ -65,14 +65,16 @@ function citaOId(valor: unknown, id: string): boolean {
   return texto.includes(id)
 }
 
+const eleMesmo = (coisa: unknown, { id }: Prop): boolean => typeof coisa === 'object' && coisa !== null && 'id' in coisa && coisa.id === id
+
 /** Outra coisa do mapa aponta para ele: uma alavanca, um pino, uma sala. A mesma pergunta de "Virar veículo". */
 function usadoPorOutro(map: MapData, prop: Prop): boolean {
   const id = JSON.stringify(prop.id)
-  return Object.values(map).some((parte: unknown) => (Array.isArray(parte) ? parte.some((coisa: unknown) => coisa !== prop && citaOId(coisa, id)) : citaOId(parte, id)))
+  return Object.values(map).some((parte: unknown) => (Array.isArray(parte) ? parte.some((coisa: unknown) => !eleMesmo(coisa, prop) && citaOId(coisa, id)) : citaOId(parte, id)))
 }
 
-/** Por que o gancho não ergue este objeto agora, como o mestre lê; `null` = ergue. */
-export function porQueNaoLevanta(map: MapData, nave: Token & FichaComCorpo, prop: Prop): string | null {
+/** Por que o gancho não ergue este objeto pelo que ele é e por onde está; `null` = ergue. */
+function porQueNaoServe(map: MapData, nave: Token & FichaComCorpo, prop: Prop): string | null {
   if (!guindasteLigado(nave)) return 'O guindaste está desligado'
   if (nave.corpo.carga !== undefined) return 'Já há uma carga no gancho'
   if (nivelDe(nave) === 'alto') return 'No Alto o gancho não chega ao chão'
@@ -83,21 +85,37 @@ export function porQueNaoLevanta(map: MapData, nave: Token & FichaComCorpo, prop
   const peso = pesoDoObjeto(prop, map.grid)
   if (peso > pesoQueErgue(nave)) return `Pesa ${peso} casas, e o guindaste ergue até ${pesoQueErgue(nave)}`
   if (prop.linkedMapPath !== null) return 'Leva a outro mapa'
-  if (prop.emCima === true) return 'Está em cima de outro objeto'
-  if (comOsDeCima(map, [prop.id]).length > 1) return 'Há coisas em cima dele'
-  return usadoPorOutro(map, prop) ? 'Outra coisa deste mapa está ligada a ele' : null
+  return ficaEmCima(prop) ? 'Fica em cima de outro objeto' : null
 }
 
-/** O objeto que o gancho ergue agora: o mais perto dele entre os que servem. `servem`: os que quem pergunta tem na tela. */
-export function oQueOGanchoErgue(map: MapData, nave: Token & FichaComCorpo, servem: (prop: Prop) => boolean = () => true): Prop | null {
+/** O que o objeto tem em volta neste mapa: as coisas em cima dele, e se outra aponta para ele. */
+export const presoAoObjeto = (map: MapData, prop: Prop): { emCima: readonly Prop[]; ligado: boolean } => {
+  const ids = new Set(comOsDeCima(map, [prop.id]))
+  return { emCima: map.props.filter((p) => p.id !== prop.id && ids.has(p.id)), ligado: usadoPorOutro(map, prop) }
+}
+
+/**
+ * Por que o gancho não ergue este objeto agora, como o mestre lê; `null` = ergue. `tela`: o mapa de quem pergunta. Para o mestre é o próprio mapa;
+ * para quem dirige, o que a tela dela tem, e o mestre lê à parte o resto (`lib/veiculo/avisoDoPouso.ts`).
+ */
+export function porQueNaoLevanta(map: MapData, nave: Token & FichaComCorpo, prop: Prop, tela: MapData = map): string | null {
+  const porque = porQueNaoServe(map, nave, prop)
+  if (porque !== null) return porque
+  const { emCima, ligado } = presoAoObjeto(tela, prop)
+  if (emCima.length > 0) return 'Há coisas em cima dele'
+  return ligado ? 'Outra coisa deste mapa está ligada a ele' : null
+}
+
+/** O objeto que o gancho ergue agora: o mais perto dele entre os que servem e estão na `tela` de quem pergunta. */
+export function oQueOGanchoErgue(map: MapData, nave: Token & FichaComCorpo, tela: MapData = map): Prop | null {
   if (!guindasteLigado(nave) || nave.corpo.carga !== undefined || nivelDe(nave) === 'alto') return null
   const gancho = ganchoDe(nave, map.grid)
   return (
     map.props
       .map((prop) => ({ prop, longe: casasAteOObjeto(prop, gancho, map.grid) }))
-      .filter(({ prop, longe }) => longe <= ALCANCE_DO_GANCHO && servem(prop))
+      .filter(({ prop, longe }) => longe <= ALCANCE_DO_GANCHO && (tela === map || tela.props.some((p) => p.id === prop.id)))
       .sort((a, b) => a.longe - b.longe)
-      .find(({ prop }) => porQueNaoLevanta(map, nave, prop) === null)?.prop ?? null
+      .find(({ prop }) => porQueNaoLevanta(map, nave, prop, tela) === null)?.prop ?? null
   )
 }
 
@@ -125,12 +143,15 @@ const naveDoMapa = (map: MapData, naveId: string): (Token & FichaComCorpo) | nul
   return nave !== undefined && temCorpo(nave) ? nave : null
 }
 
-/** O objeto sai do mapa e fica no gancho. Não dá: o MESMO mapa. */
-export function comObjetoNoGuindaste(map: MapData, naveId: string, propId: string): MapData {
+/**
+ * O objeto sai do mapa e fica no gancho. Não dá: o MESMO mapa. `deQuemDirige`: a sessão já perguntou pela tela dela o que há em volta do objeto; o
+ * que o mestre tem a mais ali fica no lugar.
+ */
+export function comObjetoNoGuindaste(map: MapData, naveId: string, propId: string, deQuemDirige = false): MapData {
   const nave = naveDoMapa(map, naveId)
   const ordem = map.props.findIndex((p) => p.id === propId)
   const objeto = map.props[ordem]
-  if (nave === null || objeto === undefined || porQueNaoLevanta(map, nave, objeto) !== null) return map
+  if (nave === null || objeto === undefined || (deQuemDirige ? porQueNaoServe(map, nave, objeto) : porQueNaoLevanta(map, nave, objeto)) !== null) return map
   const comCarga: Token = { ...nave, corpo: { ...nave.corpo, carga: { objeto, ordem, giro: nave.rotation ?? 0 } } }
   return { ...map, props: map.props.filter((p) => p !== objeto), tokens: map.tokens.map((t) => (t === nave ? comCarga : t)) }
 }

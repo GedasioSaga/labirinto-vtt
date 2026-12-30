@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { comVoo } from '../../lib/vehicle'
+import { avisoDaCarga, avisoDoQueSobe } from '../../lib/veiculo/avisoDoPouso'
 import type { MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
 import { bocaDoCanhao, canhaoDaPeca, frenteDaPeca, mirar, soltarTiro } from '../canhao'
 import { paredesDoTiro } from '../paradaDoTiro'
@@ -81,6 +82,22 @@ describe('o que vai no casco do dirigível', () => {
     expect(nave(solto).corpo.carga).toBeUndefined()
     const tomado = comCargaSolta({ ...virada, props: [...virada.props, objeto('leve', 'caixa', 5, 5, 1, 1)] }, 'v')
     expect(tomado.props.map((p) => p.id), 'o id que outro tomou é refeito').toEqual(['leve-2', 'pesado', 'preso', 'longe', 'leve'])
+
+    // Quem dirige ergue pelo que a tela dela tem; o resto fica no lugar, e só o mestre lê.
+    const vaso: Prop = { ...objeto('vaso', 'caixa', 23, 22, 1, 1), emCima: true, playerLabel: 'Vaso' }
+    const cheio: MapData = { ...map, props: [...map.props, vaso], regions: [...map.regions, { ...sala, id: 'cofre', secret: true, points: [[20, 20], [26, 20], [26, 24], [20, 24]].map(([cx = 0, cy = 0]) => ({ x: cx * G, y: cy * G })), data: { alvo: 'leve' } }] }
+    const [leve] = cheio.props
+    if (leve === undefined) throw new Error('esperava o objeto')
+    expect([porQueNaoLevanta(cheio, nave(cheio), leve), porQueNaoLevanta(cheio, nave(cheio), leve, map), porQueNaoLevanta(cheio, nave(cheio), vaso)]).toEqual(['Há coisas em cima dele', null, 'Fica em cima de outro objeto'])
+    expect(comObjetoNoGuindaste(cheio, 'v', 'leve'), 'o mestre não ergue').toBe(cheio)
+    const dela = comObjetoNoGuindaste(cheio, 'v', 'leve', true)
+    expect(dela.props.map((p) => p.id), 'e o vaso ficou').toEqual(['pesado', 'preso', 'longe', 'vaso'])
+    expect([avisoDoQueSobe(cheio, leve), avisoDoQueSobe(map, leve), avisoDaCarga(dela, nave(dela)), avisoDaCarga(erguido, nave(erguido))]).toEqual([
+      'O que estava em cima ficou no lugar: Vaso. Outra coisa deste mapa está ligada a ele, e espera ele voltar ao chão',
+      null,
+      'Embaixo fica uma sala secreta',
+      null,
+    ])
   })
 
   it('a queda tira a altura vezes o valor do veículo; desligada ou no chão, nada', () => {

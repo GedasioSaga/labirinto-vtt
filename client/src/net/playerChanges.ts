@@ -125,7 +125,7 @@ function applyVehicleChange(change: AppliedVehicle): MapTransform {
     }
     if (change.op === 'leme') return change.tokenId === null ? comMotorista(map, change.vehicleId, null) : aBordoNoVolante(map, change.vehicleId, change.tokenId, change.veioDe)
     if (change.op === 'altura') return comNivel(map, change.vehicleId, change.nivel)
-    if (change.op === 'guindaste') return change.propId === null ? comCargaSolta(map, change.vehicleId, comAMarcaDaCarga) : comObjetoNoGuindaste(map, change.vehicleId, change.propId)
+    if (change.op === 'guindaste') return change.propId === null ? comCargaSolta(map, change.vehicleId, comAMarcaDaCarga) : comObjetoNoGuindaste(map, change.vehicleId, change.propId, true)
     const saiu = largarNaZona(leaveVehicle(map, change.tokenId), vehicleCarrying(map, change.tokenId))
     const off = change.cair === undefined ? saiu : comACondicaoDaQueda(saiu, change.tokenId)
     const token = off.tokens.find((t) => t.id === change.tokenId)

@@ -275,12 +275,12 @@ export interface AppliedPiso {
  * `cair`, no `leave`: ela pulou no ar, desta altura em casas; a ficha fica
  * Caída e o mestre lê o aviso. `sceneId` como nos outros "Applied".
  */
-/** `embaixo`: o que o mestre lê sobre o lugar em que o veículo pousou ou em que ela desceu (`lib/veiculo/avisoDoPouso.ts`). Nunca vai ao fio. */
+/** `embaixo`: o que o mestre lê sobre o lugar em que o veículo pousou, ela desceu ou o gancho foi usado (`lib/veiculo/avisoDoPouso.ts`). Nunca vai ao fio. */
 export type AppliedVehicle =
   | { op: 'board'; vehicleId: string; tokenId: string; sceneId?: string }
   | { op: 'leave'; tokenId: string; x: number; y: number; cair?: { casas: number; nome: string; dano?: number }; embaixo?: string; sceneId?: string }
   | { op: 'altura'; vehicleId: string; nivel: NivelDoVoo; embaixo?: string; sceneId?: string }
-  | { op: 'guindaste'; vehicleId: string; propId: string | null; sceneId?: string }
+  | { op: 'guindaste'; vehicleId: string; propId: string | null; embaixo?: string; sceneId?: string }
   | { op: 'leme'; vehicleId: string; tokenId: string | null; veioDe?: string; sceneId?: string }
 
 /** O VOLANTE: um passo de quem troca de mão. A ficha vai para cima do veículo (ou volta para dentro), ou a marca de quem dirige muda. */

@@ -42,6 +42,17 @@ const emVolta = (id: string, x0: number, y0: number, x1: number, y1: number): Wa
 /** O casco dele em (31, 10) fica bem em cima disto: sem a zona, a parede e o telhado não o deixariam pousar, e pela torre se desceria sem pular. */
 const TORRE_ESCONDIDA: Prop = { id: 'segredo-torre', src: '', x: 32.5 * G, y: 12.6 * G, width: 2 * G, height: 2 * G, linkedMapPath: null, mobilia: 'torreDeAtracar' }
 const DIRIGIVEL: Prop = { id: 'balao', src: '', x: 6 * G, y: 10 * G, width: 7 * G, height: 3.5 * G, linkedMapPath: null, mobilia: 'dirigivelPequeno' }
+/** Ligada ao caixote que o gancho ergue. */
+const ALAVANCA_ESCONDIDA: Pin = {
+  id: 'segredo-alavanca',
+  x: 25 * G,
+  y: 15 * G,
+  kind: 'alavanca',
+  description: 'segredo-alavanca',
+  image: null,
+  hidden: true,
+  automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [{ ligado: true, tipo: 'versao', alvo: 'caixote', valor: 'aberta' }] },
+}
 const CARTA: Pin = { id: 'carta', x: 6 * G, y: 9 * G, kind: 'exclamacao', description: 'Uma carta no chão', image: null, lerDePerto: 2 }
 
 const movel = (id: string, x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id, src: '', x: x * G, y: y * G, width: G, height: G, linkedMapPath: null, mobilia: 'caixa', ...extra })
@@ -102,7 +113,8 @@ function abrirMesa({ segredo = false, escuro = false, caverna = false, soNoChao 
       sala('segredo-telhado', caixa(29, 8, 33, 11), { room: { shape: 'rect', name: 'segredo-telhado', roof: true } }),
       sala('segredo-na-sala-telhado', caixa(22, 8, 25, 12), { parentId: 'segredo-sala', room: { shape: 'rect', name: 'segredo-quarto', roof: true } }),
     ],
-    props: [...base.props, TORRE_ESCONDIDA, movel('segredo-na-sala-caixa', 24.5, 11.2), movel('segredo-caixa', 37, 9, { secret: true }), ...(nave === 'dirigivelDeCarga' ? [movel('segredo-caixote', 26.6, 11.4, { secret: true })] : [])],
+    props: [...base.props, TORRE_ESCONDIDA, movel('segredo-na-sala-caixa', 24.5, 11.2), movel('segredo-caixa', 37, 9, { secret: true }), ...(nave === 'dirigivelDeCarga' ? [movel('segredo-caixote', 26.6, 11.4, { secret: true }), movel('segredo-vaso', 27, 12, { secret: true, emCima: true })] : [])],
+    pins: [CARTA, ...(nave === 'dirigivelDeCarga' ? [ALAVANCA_ESCONDIDA] : [])],
     floor: soNoChao ? [...base.floor, chao('segredo-chao', 21, 7, 26, 13)] : base.floor,
     alturas: comAltura(G, MORRO, [22, 8, 25, 12, 5], [29, 8, 33, 12, 4]),
     concealZones: [{ id: 'z', name: 'segredo-zona', revealed: false, points: caixa(28, 6, 34, 14) }],
@@ -284,6 +296,15 @@ describe('o dirigível na sessão', () => {
         gancho()
         expect(noMapa(mesa), `a carga desceu na casa ${onde}`).toMatchObject({ x: onde * G, y: 10.85 * G })
         expect(mesa.ultimaTela('ana')?.props.map((p) => p.id), `e ela a vê na casa ${onde}`).toContain('caixote')
+        if (onde !== 37) {
+          // Pousada atrás do muro do campo, ela não vê mais a carga.
+          mesa.voa(6)
+          mesa.nivel('pousado')
+          expect(mesa.ultimaTela('ana')?.props.map((p) => p.id), `de longe, a da casa ${onde} sai da vista`).not.toContain('caixote')
+          expect(mesa.ultimaTela('ana')?.moveisLembrados?.map((p) => p.id), 'e fica na lembrança').toContain('caixote')
+          mesa.nivel('baixo')
+          mesa.voa(x, 90)
+        }
         gancho()
         expect(noMapa(mesa), 'e subiu de novo').toBeUndefined()
       }
@@ -308,6 +329,14 @@ describe('o dirigível na sessão', () => {
       tiro('direita', 27, 20)
       mesa.voa(23, 90)
       tiro('direita', 23, 17)
+      // De frente para o norte, os lados olham para oeste e leste: os tiros caem dentro de cada lugar que o mestre esconde, no meio e atrás da parede dele.
+      mesa.voa(36, 0)
+      tiro('esquerda', 23.5, 10)
+      tiro('esquerda', 25.5, 10)
+      mesa.voa(40, 0)
+      tiro('esquerda', 30.6, 10)
+      mesa.voa(27, 0)
+      tiro('direita', 36.5, 11)
     })
   }, SEM_PRESSA_MS)
 

@@ -1,13 +1,13 @@
 /**
- * O GUINDASTE NA MÃO DE QUEM DIRIGE (30/12/2026). A tela dela oferece uma coisa por vez: erguer o objeto mais perto do gancho, entre os que ela
- * tem na tela, ou soltar a carga. O pedido vai sem alvo, e o mestre refaz a escolha. O "não" é um só para cada ação: dizer o motivo contaria o
+ * O GUINDASTE NA MÃO DE QUEM DIRIGE (30/12/2026). A tela dela oferece uma coisa por vez: erguer o objeto mais perto do gancho, pelo que ela tem
+ * na tela, ou soltar a carga. O pedido vai sem alvo, e o mestre refaz a escolha. O "não" é um só para cada ação: dizer o motivo contaria o
  * que há ali. Soltar segue a pergunta do pouso (`lib/nevoa/pousoDela.ts`), só no lugar em que a carga cairia.
  */
 import type { PousoDela } from '../../lib/nevoa/pousoDela'
 import { temCorpo } from '../../regras/veiculo/corpo'
 import { cargaComoCorpo, cargaVistaPorTodos, guindasteLigado, nomeDoObjeto, oQueOGanchoErgue, porQueNaoSolta } from '../../regras/veiculo/guindaste'
 import { porQueNaoPousa } from '../../regras/veiculo/pouso'
-import type { MapData, Prop, Token } from '../../types/map'
+import type { MapData, Token } from '../../types/map'
 import type { MotivoDoVolante, VolanteDela } from '../protocoloDoVolante'
 
 export interface ContextoDoGuindaste {
@@ -32,9 +32,8 @@ export function criarGuindasteNaSessao(ctx: ContextoDoGuindaste) {
       return mostra ? { naTela: { acao: 'soltar', nome: nomeDoObjeto(carga.objeto) }, propId: null } : null
     }
     const tela = ctx.telaDoJogador.get(playerId)
-    const naTela = new Map(tela?.id === map.id ? tela.props.map((p): [string, Prop] => [p.id, p]) : [])
-    const alvo = oQueOGanchoErgue(map, nave, (p) => naTela.has(p.id))
-    const visto = alvo === null ? undefined : naTela.get(alvo.id)
+    const alvo = tela?.id === map.id ? oQueOGanchoErgue(map, nave, tela) : null
+    const visto = tela?.props.find((p) => p.id === alvo?.id)
     return alvo === null || visto === undefined ? null : { naTela: { acao: 'erguer', nome: nomeDoObjeto(visto) }, propId: alvo.id }
   }
 

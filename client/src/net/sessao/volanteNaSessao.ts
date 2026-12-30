@@ -8,7 +8,7 @@ import { alcancaAColheita } from '../../regras/colheita/alcance'
 import { driverOf, vehicleCarrying, vehicleOf } from '../../lib/vehicle'
 import { comandosDoVeiculo, deOndePegou, lugarDeVolta } from '../../lib/veiculo/comando'
 import { cenasDeDentro, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
-import { avisoDoPouso } from '../../lib/veiculo/avisoDoPouso'
+import { avisoDaCarga, avisoDoPouso, avisoDoQueSobe } from '../../lib/veiculo/avisoDoPouso'
 import { casaLivreNoVeiculo } from '../../lib/veiculo/trazerABordo'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
 import { marcaDoCanhao } from '../../regras/canhao'
@@ -287,7 +287,9 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
   function usarGuindaste({ playerId, veiculo, fora }: NoVeiculo, nao: (motivo: MotivoDoVolante) => HostResult, world: HostWorld): HostResult {
     const feito = guindaste.usar(playerId, fora.map, veiculo)
     if ('nao' in feito) return nao(feito.nao)
-    return { outbound: [], volante: [{ tipo: 'guindaste', change: { op: 'guindaste', vehicleId: veiculo.id, propId: feito.propId, ...ctx.backgroundSceneId(fora, world) } }] }
+    const sobe = fora.map.props.find((p) => p.id === feito.propId)
+    const aviso = sobe === undefined ? avisoDaCarga(fora.map, veiculo) : avisoDoQueSobe(fora.map, sobe)
+    return { outbound: [], volante: [{ tipo: 'guindaste', change: { op: 'guindaste', vehicleId: veiculo.id, propId: feito.propId, ...(aviso === null ? {} : { embaixo: aviso }), ...ctx.backgroundSceneId(fora, world) } }] }
   }
 
   /** A bordo, os canhões que o mestre deixou para todos. Com um só para ele, desligado ou do inimigo, ela não lê nada. */
