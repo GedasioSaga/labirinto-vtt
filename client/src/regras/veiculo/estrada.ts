@@ -55,8 +55,8 @@ export interface NaTelaDeQuemDirige {
   agua: (agua: Agua) => boolean
   /** Os vãos de plataforma da tela dela: o outro responde como a parede. */
   vaos: readonly PlataformaVista[]
-  /** O lado de um objeto, de um carimbo ou de um abismo (o id da parede que ele vira) está na tela dela. */
-  peca: (paredeId: string) => boolean
+  /** O lado de um objeto, de um carimbo ou de um abismo (a parede que ele vira) está na tela dela. */
+  peca: (lado: Wall) => boolean
   lugar: (p: RegionPoint) => boolean
   /** As salas secretas que ela já descobriu: o barranco de dentro delas está na tela dela, e segura. */
   salasAbertas?: ReadonlySet<string>
@@ -154,10 +154,11 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
    */
   const oQueSao = (barram: readonly Wall[]): OQueSegura => {
     let motivo: OQueSegura = 'wall'
-    for (const { id } of barram) {
+    for (const lado of barram) {
+      const { id } = lado
       const peca = ehParedeDeAbismo(id) ? 'abismo' : ehParedeDeObjeto(id) || ehParedeDeCarimbo(id) ? 'objeto' : null
       if (peca === null) return 'wall'
-      if (naTela === undefined || naTela.peca(id)) motivo = peca
+      if (naTela === undefined || naTela.peca(lado)) motivo = peca
     }
     return motivo
   }

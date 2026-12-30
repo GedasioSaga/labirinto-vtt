@@ -3,7 +3,8 @@
  * recebe conta o resto. As situações da névoa vão todas na mesma prova, porque consertadas uma por vez uma abre a outra:
  *
  *  1. embaixo do nível alto, com e sem o que há em cima e atrás dele;   2. em cima dele, olhando para baixo;
- *  3. na beira do abismo e no fundo dele;                              4. a ponte, com uma por cima e a outra por baixo;
+ *  3. na beira do abismo e no fundo dele, com o motivo de cada recusa;
+ *                                                                                                 4. a ponte, com uma por cima e a outra por baixo;
  *  5. a escada, no pé, no meio e no alto;                              6. a luz no fundo e a caverna escura;
  *  7. duas jogadoras em níveis diferentes;                             8. o mestre cava e levanta com ela ao lado, e longe dela;
  *  9. zona oculta em que o nível, o abismo e a ponte moram, em que eles só passam, posta depois e aberta só para uma jogadora;
@@ -18,12 +19,14 @@ import { filterMapForGroup, filterMapForPlayer, planOfWholeMap } from '../lib/fo
 import { createEmptyMap } from '../lib/mapFactory'
 import { mapForImageExport } from '../lib/mapImageExport'
 import { validateTokenMove } from '../lib/moveValidation'
+import { boardVehicle } from '../lib/vehicle'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { cavar, encherOResto, type CenaDaCaverna, type GestoFeito } from '../regras/caverna/gestos'
 import { ligacoesDoPiso, porLigacao, tirarLigacoes } from '../regras/caverna/ligacoes'
 import { ABISMO, ALTO, CELULAS, CHAO, DESCONHECIDA, FUNDO_DA_CAVERNA, MAIS_ALTO, celulaEm, lerBlocos } from '../regras/caverna/malha'
 import { porNivel } from '../regras/caverna/niveis'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
+import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import type { MapData } from '../types/map'
 import type { TipoDeLigacao } from '../types/mapa/caverna'
 import { createHostSession, type HostSession } from './hostSession'
@@ -127,8 +130,31 @@ function passosQueDivergem(map: MapData, de: Lugar, naPonte?: string): string[] 
   return passos.filter((p) => aceita(p) !== anda(tela, p)).map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`)
 }
 
-/** O contorno do claro treme nesta fração de px com qualquer parede nova que a luz alcance. */
-const TREMOR_DA_LUZ = 0.1
+/** O que a mesa responde ao passo da Ana. */
+function aMesaDiz(map: MapData, tokens: MapData['tokens'], [x, y]: Lugar, mesaCom: Parameters<typeof abrirMesa>[0] = {}, trilha?: [number, number, number][]): HostMessage[] {
+  const mesa: MapData = { ...map, tokens }
+  const s = abrirMesa(mesaCom)
+  entrar(s, 'ana', mesa)
+  s.broadcast(mesa)
+  const pedido = { type: 'token.move' as const, reqId: 'r', tokenId: 'ana', x: x * G, y: y * G, ...(trilha === undefined ? {} : { trilha }) } // as const: o tipo da mensagem, e não um texto qualquer
+  return s.handleMessage('ana', pedido, mesa).outbound.map((o) => o.msg)
+}
+/** Por que ela recusou, ou o que parou o veículo antes; `null` = aceitou. */
+function porQueNao(...pedido: Parameters<typeof aMesaDiz>): string | null {
+  const [porque] = aMesaDiz(...pedido).flatMap((msg) => (msg.type === 'token.move.rejected' ? [msg.reason] : msg.type === 'token.move.accepted' && msg.parou !== undefined ? [msg.parou] : []))
+  return porque ?? null
+}
+
+/** Um carrinho de 3 por 1 quadrados, virado para a direita, com a Ana dentro. */
+function deCarrinho([x, y]: Lugar): MapData['tokens'] {
+  const comEle: MapData = { ...vazio, tokens: [ficha('ana', [x, y])], props: [{ id: 'p', src: '', x: x * G, y: y * G, width: 3 * G, height: G, linkedMapPath: null, mobilia: 'carrinhoDeMina' }] }
+  const subiu = boardVehicle(objetoViraVeiculo(comEle, 'p', 'carro'), 'carro', 'ana')
+  if (!subiu.ok) throw new Error(`não embarcou: ${subiu.motivo}`)
+  return subiu.map.tokens
+}
+
+/** Folga de arredondamento, em px. */
+const FOLGA_DA_CONTA = 0.1
 /** A maior diferença entre dois números no mesmo lugar; `Infinity` = o resto não é igual. */
 function maiorDiferenca(a: unknown, b: unknown): number {
   if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b)
@@ -172,6 +198,23 @@ describe('os níveis da caverna no fio da jogadora', () => {
     expect([celula(daBeira, [22.75, 12]), celula(daBeira, [26, 12])]).toEqual([ABISMO, ABISMO])
     expect(anda(comAna(vala, NA_BEIRA), [25, 12])).toBe(false)
     expect(passosQueDivergem(vala, NA_BEIRA)).toEqual([])
+    // "Abismo" só do que está na tela dela, a pé, dirigindo e na batalha; o que não está responde como a parede que ela não vê.
+    const doisBuracos = nivel(vala, [[46, 1], [46, 23]], 8, ABISMO)
+    const naBatalha = { getBatalha: () => true }
+    const [BORDA, NA_BOCA, DENTRO, NO_MEIO]: Lugar[] = [[20.5, 12.5], [22.5, 12.5], [25.5, 12.5], [36.5, 12.5]]
+    const aPe = (l: Lugar): MapData['tokens'] => [ficha('ana', l)]
+    const deCarroca = (l: Lugar): MapData['tokens'] => [ficha('ana', l), { ...ficha('carroca', l), veiculo: { lugares: 2, passageiros: ['ana'] } }]
+    for (const quem of [aPe, deCarroca]) {
+      expect([RAIO, 0.6 * G].map((visionRadius) => porQueNao(vala, quem(BORDA), DENTRO, { visionRadius }))).toEqual(['abismo', 'wall'])
+      expect([30.5, 45.5].map((x) => porQueNao(doisBuracos, quem(NO_MEIO), [x, 12.5], { visionRadius: 4 * G }))).toEqual(['abismo', 'wall'])
+    }
+    expect([RAIO, 0.6 * G].map((visionRadius) => porQueNao(vala, aPe(BORDA), NA_BOCA, { ...naBatalha, visionRadius }))).toEqual(['abismo', null])
+    expect(validateTokenMove(telaDaAna([comAna(vala, BORDA)]), { playerId: 'p1', tokenId: 'ana', x: DENTRO[0] * G, y: DENTRO[1] * G }, { p1: ['ana'] })).toEqual({ ok: false, reason: 'abismo' })
+    // O carrinho comprido para com a frente na beira, no passo e no arrasto.
+    const noCarrinho = deCarrinho([19.5, 12.5])
+    const frente: Lugar = [noCarrinho[0].x / G + 1.9, noCarrinho[0].y / G]
+    const arrasto = Array.from({ length: 5 }, (_, i): [number, number, number] => [(19.5 + (i * 1.9) / 4) * G, 12.5 * G, 90])
+    for (const trilha of [undefined, arrasto]) expect([RAIO, 1.2 * G].map((visionRadius) => porQueNao(vala, noCarrinho, frente, { visionRadius }, trilha)), trilha === undefined ? 'passo' : 'arrasto').toEqual(['abismo', 'wall'])
     const NO_FUNDO: Lugar = [28, 12]
     expect(celula(telaDaAna([comAna(vala, NO_FUNDO)]), [20, 12])).toBe(DESCONHECIDA)
     expect(anda(comAna(vala, [25, 12]), NA_BEIRA)).toBe(true)
@@ -189,6 +232,8 @@ describe('os níveis da caverna no fio da jogadora', () => {
     const emCimaDela: MapData = { ...comPonte, tokens: [{ ...ficha('ana', NO_FUNDO), naPonte: 'c2' }] }
     expect([anda(emCimaDela, [36, 12]), anda(emCimaDela, [28, 16]), anda(comAna(comPonte, [28, 16]), [28, 8]), anda(comAna(comPonte, NA_BEIRA), [36, 12])]).toEqual([true, false, true, true])
     for (const [de, naPonte] of [[NO_FUNDO, 'c2'], [[28, 15], undefined], [NA_BEIRA, undefined]] as const) expect(passosQueDivergem(comPonte, de, naPonte), String(de)).toEqual([]) // as const: par (lugar, ponte)
+    // Na batalha, quem está em cima da ponte também anda por ela, até o outro lado.
+    expect(aMesaDiz(comPonte, [{ ...ficha('ana', [28.5, 12.5]), naPonte: 'c2' }], NO_MEIO, naBatalha)[0]).toMatchObject({ type: 'token.move.accepted', x: NO_MEIO[0] * G, y: NO_MEIO[1] * G })
     // De longe ela só tem o pedaço da ponte que viu, e a outra ponta não vai.
     const deLonge = passagens(telaDaAna([comAna(comPonte, [16, 12])]))
     expect([deLonge.length, deLonge[0]?.acaba]).toEqual([1, false])
@@ -207,7 +252,7 @@ describe('os níveis da caverna no fio da jogadora', () => {
     const escura = (map: MapData): MapData => ({ ...map, cavernas: map.cavernas?.map((c) => ({ ...c, aparencia: { ...c.aparencia, escuro: 0.8 } })) })
     for (const luz of [[17, 12], EM_CIMA] as Lugar[]) { // as Lugar[]: lista de lugares, e não de números soltos
       const semSegredo = fioDaAna([noite(comAna(escura(morro), EMBAIXO), luz)])
-      for (const [n, segredo] of segredos.entries()) expect(maiorDiferenca(fioDaAna([noite(comAna(escura(segredo), EMBAIXO), luz)]), semSegredo), `${luz} segredo ${n}`).toBeLessThan(TREMOR_DA_LUZ)
+      for (const [n, segredo] of segredos.entries()) expect(maiorDiferenca(fioDaAna([noite(comAna(escura(segredo), EMBAIXO), luz)]), semSegredo), `${luz} segredo ${n}`).toBeLessThan(FOLGA_DA_CONTA)
     }
 
     // 7. Em níveis diferentes: a de cima vê a de baixo, e a de baixo não vê a de cima.

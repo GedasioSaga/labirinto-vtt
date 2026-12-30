@@ -157,8 +157,8 @@ export interface OpcoesDoPasso {
   encaixa?: boolean
   /** O que o recorte nunca entrega a quem joga (objeto, carimbo e abismo) não segura nem muda o giro: contaria que existe. */
   escondidos?: EscondidosDoPasso
-  /** O lado de um objeto, de um carimbo ou de um abismo, pelo id da parede que ele vira, que desta vez não segura: para saber se foi ele. */
-  ignora?: (paredeId: string) => boolean
+  /** O lado de um objeto, de um carimbo ou de um abismo (a parede que ele vira) que desta vez não segura: para saber se foi ele. */
+  ignora?: (lado: Wall) => boolean
 }
 
 /**
@@ -168,7 +168,7 @@ export interface OpcoesDoPasso {
  */
 export function passoDoCorpo(map: MapData, veiculo: Veiculo, para: RegionPoint, { soOChao = false, encaixa = true, escondidos = {}, ignora }: OpcoesDoPasso = {}): { x: number; y: number; rotation: number } | null {
   const todas = paredesDoVeiculo(map, veiculo, soOChao, escondidos)
-  const paredes = ignora === undefined ? todas : todas.filter(({ id }) => !((ehParedeDeObjeto(id) || ehParedeDeCarimbo(id) || ehParedeDeAbismo(id)) && ignora(id)))
+  const paredes = ignora === undefined ? todas : todas.filter((lado) => !((ehParedeDeObjeto(lado.id) || ehParedeDeCarimbo(lado.id) || ehParedeDeAbismo(lado.id)) && ignora(lado)))
   const reta = (direcao(para.x - veiculo.x, para.y - veiculo.y) * Math.PI) / 180
   const meio = medidasDoCorpo(veiculo, map.grid).comprimento / 2
   for (const encaixe of encaixa ? ENCAIXES : ENCAIXES.slice(0, 1)) {
