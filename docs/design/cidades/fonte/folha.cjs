@@ -1,6 +1,8 @@
 // Folha de provas sem navegador: a mesma conta e o mesmo pintor da página, direto do node para PNG.
 // Rodar da raiz do repositório:
-//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> [tipo] [noite] [lava] [semente[:x,y,largura,altura:nível] ...]
+//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> [tipo] [noite] [lava] [jpg] [semente[:x,y,largura,altura:nível] ...]
+//   node docs/design/cidades/fonte/folha.cjs <pasta de saída> receita "<receita copiada da página>" [jpg] [semente[:recorte] ...]
+// Com a receita valem o tipo, as escolhas, o estilo e a hora dela; a semente é a de cada foto.
 // Os tipos: murada, costeira, arquipelago, moderna, scifi, montanhosa e subterranea. Na subterranea, `noite` é o escuro dela.
 // Sem sementes: 6 cidades de longe numa folha só e recortes de perto. O balanço das ondas e os barcos que navegam só
 // existem na página; aqui a água sai parada.
@@ -14,12 +16,17 @@ const LADO = 256
 const PALETAS = ['barro', 'vinho', 'barro', 'ardosia', 'musgo', 'palha']
 
 async function main() {
-  const [saida, ...resto] = process.argv.slice(2)
+  const [saida, ...pedido] = process.argv.slice(2)
+  const comReceita = pedido[0] === 'receita' ? pedido.splice(0, 2)[1] : null
+  const emJpg = pedido.includes('jpg')
+  const resto = pedido.filter((v) => v !== 'jpg')
   if (!saida) throw new Error('diga a pasta de saída')
   fs.mkdirSync(saida, { recursive: true })
   const trazer = (nome) => import(pathToFileURL(path.join(PASTA, nome)).href)
   const { TIPOS, tipoPeloId } = await trazer('tipos.js')
-  const tipo = tipoPeloId(TIPOS.some((t) => t.id === resto[0]) ? resto.shift() : 'murada')
+  const { lerReceita, prontaDaReceita } = await trazer('escolhas/receita.js')
+  const receita = comReceita && lerReceita(comReceita)
+  const tipo = receita ? tipoPeloId(receita.tipo) : tipoPeloId(TIPOS.some((t) => t.id === resto[0]) ? resto.shift() : 'murada')
   const noite = resto[0] === 'noite' && Boolean(resto.shift())
   const lava = resto[0] === 'lava' && Boolean(resto.shift())
   const pedidos = resto
@@ -29,9 +36,10 @@ async function main() {
   const { TINTA_DA_NOITE, escurecerDeNoite } = await trazer('hoje/noite.js')
   const { TINTA_DA_CAVERNA } = await trazer('altas/luzDaCaverna.js')
   const tinta = tipo.noAlto ? TINTA_DA_CAVERNA : TINTA_DA_NOITE
+  const { TINTAS_DA_HORA } = await trazer('hora.js')
   const { partesDaRua } = await trazer('ruas.js')
   const { aguaEm, beiraEm, campoDoEstado, PRAIA } = await trazer('agua.js')
-  const pronta = (semente, paleta) => (lava ? { ...tipo.pronta(semente), fundo: 'lava' } : tipo.id !== 'murada' ? tipo.pronta(semente) : cenaPronta(semente, { paleta }))
+  const pronta = (semente, paleta) => (receita ? prontaDaReceita({ ...receita, semente }) : lava ? { ...tipo.pronta(semente), fundo: 'lava' } : tipo.id !== 'murada' ? tipo.pronta(semente) : cenaPronta(semente, { paleta }))
   const pintor = pintorNoNode().criarPintor(pecas())
 
   /** Um recorte do mapa, em quadrados, num nível do pintor. */
@@ -50,6 +58,7 @@ async function main() {
         const azulejo = pintor.pintarAzulejo(nivel, i, j)
         ms += performance.now() - t
         if (noite) escurecerDeNoite(azulejo, pintor.luz(), undefined, tinta)
+        else if (estado.hora) escurecerDeNoite(azulejo, pintor.luz(), estado.luz, TINTAS_DA_HORA[estado.hora])
         quantos += 1
         for (let v = 0; v < LADO; v += 1) {
           const yy = j * LADO + v - oy
@@ -68,7 +77,8 @@ async function main() {
     }
     return { px, L, A, ms: ms / quantos, quantos }
   }
-  const gravar = (r, nome) => sharp(r.px, { raw: { width: r.L, height: r.A, channels: 3 } }).png().toFile(path.join(saida, nome))
+  const emArquivo = (foto, nome) => (emJpg ? foto.jpeg({ quality: 86 }).toFile(path.join(saida, nome.replace(/png$/, 'jpg'))) : foto.png().toFile(path.join(saida, nome)))
+  const gravar = (r, nome) => emArquivo(sharp(r.px, { raw: { width: r.L, height: r.A, channels: 3 } }), nome)
   const contar = (r, nome) => console.log(`${nome}: ${r.quantos} azulejos, ${r.ms.toFixed(1)} ms cada`)
 
   if (pedidos.length) {
@@ -96,8 +106,8 @@ async function main() {
   const partes = await Promise.all(fotos.map(async (r, k) => ({
     input: await sharp(r.px, { raw: { width: r.L, height: r.A, channels: 3 } }).png().toBuffer(), left: (k % 3) * (L + 8), top: Math.floor(k / 3) * (A + 8),
   })))
-  await sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes).png().toFile(path.join(saida, `folha-6-sementes${tipo.id !== 'murada' ? `-${tipo.id}` : ''}${noite ? '-noite' : ''}${lava ? '-lava' : ''}.png`))
-  if (tipo.deHoje) return
+  await emArquivo(sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes), `folha-6-sementes${tipo.id !== 'murada' ? `-${tipo.id}` : ''}${noite ? '-noite' : ''}${lava ? '-lava' : ''}.png`)
+  if (tipo.deHoje || receita) return
   for (const [nome, semente, x, y] of tipo.noAlto ? doAltoDePerto(cidades) : tipo.temAgua ? dePerto(cidades) : [['perto-1', 1, 104, 91], ['perto-4', 4, 72, 75], ['perto-6', 6, 132, 105]]) {
     const { largura, altura } = cidades[semente - 1]
     const r = recortar(cidades[semente - 1], [Math.max(0, Math.min(largura - 44, x - 22)), Math.max(0, Math.min(altura - 30, y - 15)), 44, 30], 0)

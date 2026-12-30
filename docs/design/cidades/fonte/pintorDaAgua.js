@@ -19,6 +19,13 @@ const ORDEM = ['quebramar', 'pier', 'madeira', 'pedra', 'casas', 'cais']
 /** Altura de cada obra acima da água, em quadrados de sombra. */
 const ALTURA = { quebramar: 0.6, pier: 0.75, madeira: 1.1, pedra: 1.3, casas: 1.5, cais: 0.9 }
 const CADA_PEGAO = 7
+/** A pedra das obras no estilo branco, e o que cada areia e cada rocha faz com a cor de sempre. */
+const PEDRA_CLARA = [226, 218, 201]
+const TINTAS_DA_AREIA = { dourada: [1.05, 0.96, 0.78], rosada: [1.05, 0.91, 0.84] }
+const TINTAS_DA_ROCHA = { rosada: [182, 142, 122] }
+const CLAREIA = [1.2, 1.17, 1.1]
+const CLAREIA_A_PONTE = [1.5, 1.45, 1.36]
+const ROCHA_CINZA = [158, 147, 128]
 /** Até onde o mar escurece. */
 const FUNDO_DO_MAR = 13
 const LADO_DA_MASCARA = 128
@@ -36,11 +43,15 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
   let rocha = null
   let doCais = null
   let temAgua = false
+  let branco = false
+  let pierClaro = false
 
   return { trocarCena, pintarMargem, pintarObras, mascara }
 
   function trocarCena(cena) {
     agua = cena.agua || null
+    branco = Boolean(cena.estilo)
+    pierClaro = branco && cena.estilo.pier === 'pedra'
     if (!agua) return
     rocha = pesoDaBeira(agua.campo, FALESIA)
     doCais = pesoDaBeira(agua.campo, CAIS)
@@ -79,9 +90,11 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     temAgua = true
     const { campo } = agua
     const areia = pedaco('areia', T.nivel, T.i, T.j)
-    const tom = (CORES_DA_AGUA.find((c) => c.id === agua.cor) || CORES_DA_AGUA[0]).tom
-    const raso = tom.map((v, k) => v * 1.17 + [6, 9, 8][k])
-    const fundo = tom.map((v) => v * 0.7)
+    const { tom, ...deMais } = CORES_DA_AGUA.find((c) => c.id === agua.cor) || CORES_DA_AGUA[0]
+    const raso = deMais.raso || tom.map((v, k) => v * 1.17 + [6, 9, 8][k])
+    const fundo = deMais.fundo || tom.map((v) => v * 0.7)
+    const daAreia = TINTAS_DA_AREIA[agua.areia] || [1, 1, 1]
+    const daRocha = TINTAS_DA_ROCHA[agua.rocha] || ROCHA_CINZA
     const { passo } = T
     const fina = entre(1.5 - passo * 3, 0, 1)
     for (let py = 0, q = 0; py < S; py += 1) {
@@ -109,7 +122,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
             // O fio claro que a última onda deixou na areia.
             const fio = (1 - suave(0.03, 0.1 + passo, Math.abs(d - beira + 0.12))) * 0.3
             const luz = (1 - 0.24 * molhada) * (0.99 + largo * 0.1) + fio * 0.3
-            for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], (areia[o + k] * 0.9 + [22, 19, 14][k]) * luz * [1, 1, 1 + molhada * 0.1][k], cobre)
+            for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], (areia[o + k] * 0.9 + [22, 19, 14][k]) * daAreia[k] * luz * [1, 1, 1 + molhada * 0.1][k], cobre)
           }
         }
         const molha = suave(-passo * 0.7 - 0.04, passo * 0.7 + 0.04, d)
@@ -136,7 +149,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
       const daPedra = suave(0.35, 0.65, pedra)
       for (let k = 0; k < 3; k += 1) {
         const mar = mistura(raso[k], fundo[k], t) * luz + crista
-        const embaixo = mistura((chao[o + k] * 0.9 + 14) * [0.8, 0.93, 0.92][k], [74, 88, 86][k], daPedra)
+        const embaixo = mistura((chao[o + k] * 0.9 + 14) * daAreia[k] * [0.8, 0.93, 0.92][k], [74, 88, 86][k], daPedra)
         cor[c + k] = mistura(cor[c + k], mistura(mistura(mar, embaixo, ve), ESPUMA[k], espuma), molha)
       }
     }
@@ -162,7 +175,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
       const luz = (1 - contra * 0.24) * (0.82 + 0.2 * suave(0, 1, h)) * (1 + (sorte(41, Math.floor(degrau) + 9) - 0.5) * 0.14)
         * (1 + 0.16 * suave(0.68, 0.94, f) - 0.26 * (1 - suave(0, 0.2, f))) * (1 - 0.24 * suave(0.93, 1, fenda) * suave(-0.05, 0.2, ruido(x * 0.6 + 3, y * 0.6)) * fina) + ruido(x * 4.4, y * 4.4) * 0.16
       const molhada = 1 - 0.34 * (1 - suave(0, 0.26, h))
-      for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], [158, 147, 128][k] * luz * molhada, cobre)
+      for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], daRocha[k] * luz * molhada, cobre)
     }
   }
 
@@ -227,7 +240,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
         rumoY[q] = s.ux * (s.mar || 1)
       })
     }
-    const pintar = { pier: tabuas, madeira: tabuas, pedra: ponteDePedra, casas: ponteDePedra, cais: caisDePedra, quebramar: pedras }[tipo]
+    const pintar = { pier: pierClaro ? pierDePedra : tabuas, madeira: tabuas, pedra: ponteDePedra, casas: ponteDePedra, cais: caisDePedra, quebramar: pedras }[tipo]
     const chao = tipo === 'cais' ? pedaco('lajotas', T.nivel, T.i, T.j) : tipo === 'pedra' || tipo === 'casas' ? pedaco('paralelepipedo', T.nivel, T.i, T.j) : null
     const aa = Math.max(0.03, T.passo * 0.6)
     const fina = entre(1.5 - T.passo * 3.5, 0, 1)
@@ -269,24 +282,56 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     if (cobreEstaca > 0) por(c, VIGA, 1.28 - estaca * 1.9 + naLuz(q, v) * 0.1, cobreEstaca)
   }
 
+  /** O píer de pedra clara: blocos de través, a beira levantada dos dois lados e a escada que desce na água. */
+  function pierDePedra({ q, c, x, y, d, s, v, r, aa, fina }) {
+    // A escadinha, de um lado só, a cada tantos quadrados.
+    const daEscada = Math.abs(((s / 9) % 1 + 1) % 1 - 0.5) * 9
+    const fora = v - r
+    if (fora > 0 && fora < 0.95 && daEscada < 1.5 && d - fora < 0.02) {
+      const degrau = Math.floor(fora / 0.32)
+      por(c, PEDRA_CLARA, 0.9 - degrau * 0.13 - 0.12 * (1 - suave(0, 0.1, fora - degrau * 0.32)) * fina, (1 - suave(0.95 - aa, 0.95, fora)) * (1 - suave(1.5 - aa, 1.5, daEscada)) * (0.92 - degrau * 0.16))
+    }
+    const cobre = 1 - suave(-aa, aa, d)
+    if (cobre <= 0) return
+    const fiada = Math.floor(s / 1.5)
+    const [f, g] = [s / 1.5 - fiada, Math.abs(((v / r + (fiada % 2 ? 0.34 : 0)) * 1.5) % 1)]
+    const junta = Math.min(Math.min(f, 1 - f) * 1.5, Math.min(g, 1 - g) * r * 0.66)
+    const pedra = 0.9 + sorte(57, fiada, Math.floor((v / r + (fiada % 2 ? 0.34 : 0)) * 1.5)) * 0.1
+    por(c, PEDRA_CLARA, pedra * (1 - 0.2 * (1 - suave(0.02, 0.07 + aa * 0.5, junta)) * fina) + ruido(x * 5, y * 5) * 0.07 + ruido(x * 0.7, y * 0.7) * 0.08, cobre)
+    const beirada = 1 - suave(0.3 - aa, 0.3 + aa, -d)
+    por(c, [244, 239, 226], (0.98 + naLuz(q, v) * 0.05) * (1 - 0.26 * (1 - suave(0, 0.08, -d))), beirada * cobre)
+    const fio = Math.abs(-d - 0.34)
+    if (fio < 0.1 && naLuz(q, v) > 0) escurecer(c, (1 - suave(0.02, 0.1, fio)) * 0.3 * cobre)
+  }
+
   /** Laje no meio, a fiada de blocos claros na beira da água e os cabeços de amarrar barco. */
   function caisDePedra({ q, c, x, y, d, s, v, r, aa, fina, chao }) {
     const o = q * 4
+    if (branco && v > r && d - (v - r) < 0.02) degrausNaAgua(c, s, v - r, aa, fina)
     const cobre = 1 - suave(-aa, aa, d)
     if (cobre <= 0) return
     const suja = 1 + ruido(x * 0.6, y * 0.6) * 0.16 + ruido(x * 3.1, y * 3.1) * 0.06
-    for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], (chao[o + k] * 0.8 + [2, 0, -4][k]) * suja, cobre)
+    for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], (chao[o + k] * 0.8 + [2, 0, -4][k]) * (branco ? CLAREIA[k] : 1) * suja, cobre)
     const daBeira = r - v
     const bloco = Math.floor(s / 1.35)
     const f = s / 1.35 - bloco
     const junta = 1 - 0.3 * (1 - suave(0.015, 0.05, Math.min(f, 1 - f))) * fina
     const beirada = 1 - suave(0.72 - aa, 0.72 + aa, daBeira)
-    if (beirada > 0) por(c, [190, 184, 170], (0.93 + sorte(53, bloco) * 0.14) * junta * (1 - 0.34 * (1 - suave(0, 0.13, daBeira))) + ruido(x * 5, y * 5) * 0.09, beirada * cobre)
+    if (beirada > 0) por(c, branco ? [240, 234, 220] : [190, 184, 170], (0.93 + sorte(53, bloco) * 0.14) * junta * (1 - 0.34 * (1 - suave(0, 0.13, daBeira))) + ruido(x * 5, y * 5) * 0.09, beirada * cobre)
     const fio = Math.abs(daBeira - 0.76)
     if (fio < 0.1) escurecer(c, (1 - suave(0.02, 0.1, fio)) * 0.26 * fina)
     const cabeco = comprimento(s - (Math.round(s / 4.6 - 0.5) + 0.5) * 4.6, daBeira - 0.36)
     const redondo = 1 - suave(0.2 - aa, 0.2 + aa, cabeco)
     if (redondo > 0) por(c, [70, 68, 70], 1.5 - cabeco * 3.2, redondo)
+  }
+
+  /** O cais branco desce na água em degraus largos, em trechos. */
+  function degrausNaAgua(c, s, fora, aa, fina) {
+    const trecho = Math.abs(((s / 13) % 1 + 1) % 1 - 0.5) * 13
+    if (fora > 1.5 || trecho > 3.2) return
+    const degrau = Math.floor(fora / 0.38)
+    const cobre = (1 - suave(3.2 - aa, 3.2, trecho)) * (0.94 - degrau * 0.2)
+    por(c, PEDRA_CLARA, 0.92 - degrau * 0.1 - 0.16 * (1 - suave(0, 0.12, fora - degrau * 0.38)) * fina, cobre)
   }
 
   /** Calçamento entre dois parapeitos; os pegões aparecem dos lados, em ponta contra a corrente. */
@@ -296,13 +341,13 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     const bico = Math.max(d - 1.35 * (1 - pegao / 1.25), pegao - 1.25)
     if (d > -0.1 && prof[q] > 0.2) {
       const cobre = 1 - suave(-aa, aa, bico)
-      if (cobre > 0) por(c, PEDRA, (0.86 + sol * 0.14 + (s > Math.round(s / CADA_PEGAO) * CADA_PEGAO ? -0.07 : 0.07)) * (1 - 0.24 * (1 - suave(0, 0.12, -bico))) + ruido(x * 4, y * 4) * 0.14, cobre)
+      if (cobre > 0) por(c, branco ? PEDRA_CLARA : PEDRA, (0.86 + sol * 0.14 + (s > Math.round(s / CADA_PEGAO) * CADA_PEGAO ? -0.07 : 0.07)) * (1 - 0.24 * (1 - suave(0, 0.12, -bico))) + ruido(x * 4, y * 4) * 0.14, cobre)
     }
     const cobre = 1 - suave(-aa, aa, d)
     if (cobre <= 0) return
     const o = q * 4
     const gasta = 1 + 0.06 * suave(0.4, 1.6, -d) + ruido(x * 0.6, y * 0.6) * 0.1
-    for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], chao[o + k] * 1.08 * gasta, cobre)
+    for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], chao[o + k] * (branco ? CLAREIA_A_PONTE[k] : 1.08) * gasta, cobre)
     const dentro = -d
     if (Math.abs(Math.abs(v) - r - d) > 0.02) return
     if (sol > 0) {
@@ -313,7 +358,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     if (parapeito <= 0) return
     const bloco = Math.floor(s / 0.95)
     const f = s / 0.95 - bloco
-    por(c, [184, 178, 164], (0.95 + sorte(54, bloco) * 0.12) * (1 - 0.26 * (1 - suave(0.02, 0.08, Math.min(f, 1 - f))) * fina) * (1 - 0.3 * (1 - suave(0, 0.1, dentro))) + ruido(x * 5, y * 5) * 0.1, parapeito * cobre)
+    por(c, branco ? [240, 234, 220] : [184, 178, 164], (0.95 + sorte(54, bloco) * 0.12) * (1 - 0.26 * (1 - suave(0.02, 0.08, Math.min(f, 1 - f))) * fina) * (1 - 0.3 * (1 - suave(0, 0.1, dentro))) + ruido(x * 5, y * 5) * 0.1, parapeito * cobre)
   }
 
   /** Blocos soltos, cada um com a sua luz, e no alto um passeio de laje. */
@@ -334,7 +379,7 @@ export function criarPintorDaAgua({ cor, sombra, pedaco, escurecer }) {
     const vao = 1 - suave(0.02, 0.16, segundo - perto)
     const baixo = suave(0, 0.9, -d)
     const luz = (0.72 + qual * 0.3 - (lx * SX + ly * SY) * 0.55) * (0.8 + baixo * 0.22) * (1 - vao * 0.5 * (0.4 + 0.6 * fina)) + ruido(x * 6, y * 6) * 0.12
-    por(c, [160, 154, 143], luz, cobre)
+    por(c, branco ? [206, 194, 176] : [160, 154, 143], luz, cobre)
     const passeio = 1 - suave(0.62 - aa, 0.66 + aa, Math.abs(v) + ruido(x * 2, y * 2) * 0.16)
     if (passeio <= 0 || d > -r * 0.4) return
     const laje = Math.floor(s / 1.1)

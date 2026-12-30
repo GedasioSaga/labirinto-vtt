@@ -16,6 +16,10 @@ import { cadaPixel, suave } from './pincel.js'
 import { criarPintorDaAgua } from './pintorDaAgua.js'
 import { criarPintorDeHoje } from './hoje/pintorDeHoje.js'
 import { criarPintorDoAlto } from './altas/pintorDoAlto.js'
+import { acenderFolha } from './altas/folhaDaLuz.js'
+import { SOMBRA_AZUL, contornoDaSombra, corDeLonge, criarEnfeitesBrancos, laje, pintarTelhadoBranco } from './branca/pintorBranco.js'
+import { vesteDoAnexo } from './branca/estiloBranco.js'
+import { SOMBRA_DA_TARDE, luzesDoMar } from './hora.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** O beiral que o programa põe em volta do telhado, em px do mapa: o contorno entra encolhido para ele caber no lote. */
@@ -35,6 +39,10 @@ const RUAS = ['terra-batida', 'cascalho', 'paralelepipedo', 'lajotas']
 /** As lajotas do programa são quase brancas: numa praça inteira elas estouram. */
 const LUZ_DO_CHAO = [0.9, 0.98, 1.1, 0.82]
 const PEDRA = [168, 162, 150]
+/** No fim de tarde a sombra perde o azul e pega o roxo do céu. */
+const SOMBRA_ROXA = [66, 56, 88]
+const LAJE = [0, 0, 0]
+const ARDOSIA = [92, 102, 112]
 
 export function criarPintor({ plantas, objetos, ladrilhos }) {
   const pecas = new Map(objetos.map((o) => [o.nome, prepararPeca(o)]))
@@ -45,6 +53,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   let bytesDosTelhados = 0
   let cena = null
   let perto = null
+  let tintaDaSombra = COR_DA_SOMBRA_RGB
+  /** Quanto a sombra se estica: o sol baixo da tarde. */
+  let estica = 1
+  let pedraDoMuro = PEDRA
+  let folhaDaLuz = null
 
   // Os mesmos rascunhos para todos os azulejos: alocar 2 MB a cada um seria o trabalho do coletor de lixo.
   const cor = new Float32Array(S * S * 3)
@@ -61,9 +74,10 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas })
   const doAlto = criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca })
+  const brancos = criarEnfeitesBrancos({ cor, escurecer })
 
   /** `mascara()` é a do último azulejo pintado: onde o véu da água não passa. Nas cidades de hoje, onde o carro não aparece. */
-  return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : cena.relevo ? doAlto.luz() : null) }
+  return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : cena.relevo ? doAlto.luz() : folhaDaLuz) }
 
   function trocarCena(nova) {
     cena = nova
@@ -71,6 +85,10 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       deHoje.trocarCena(cena)
       return
     }
+    estica = cena.hora === 'tarde' ? SOMBRA_DA_TARDE : 1
+    tintaDaSombra = cena.hora === 'tarde' ? SOMBRA_ROXA : cena.estilo ? SOMBRA_AZUL : COR_DA_SOMBRA_RGB
+    pedraDoMuro = cena.estilo ? cena.estilo.parede.map((v) => v * 0.95) : PEDRA
+    const daSombra = estica * (cena.estilo ? 3.8 : 1.6) + 0.9
     perto = { ruas: new Blocos(16), telhados: new Blocos(16), enfeites: new Blocos(16), muros: new Blocos(16), torres: new Blocos(16), portoes: new Blocos(16), terra: null }
     cena.ruas.forEach((rua) => {
       for (let i = 1; i < rua.linha.length; i += 1) perto.ruas.por(caixaDosPontos([rua.linha[i - 1], rua.linha[i]], rua.largura / 2 + 1), { a: rua.linha[i - 1], b: rua.linha[i], r: rua.largura / 2, rua })
@@ -78,12 +96,15 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     cena.telhados.forEach((t, i) => {
       const area = comprimento(t.cantos[1][0] - t.cantos[0][0], t.cantos[1][1] - t.cantos[0][1]) * comprimento(t.cantos[3][0] - t.cantos[0][0], t.cantos[3][1] - t.cantos[0][1])
       const h = sorte(3, Math.round(t.cantos[0][0] * 8), Math.round(t.cantos[0][1] * 8))
-      const pronto = { ...t, i, altura: 0.75 + area / 95 + (h < 0.22 ? 0.35 : 0) + h * 0.12, claro: 0.93 + sorte(4, Math.round(t.cantos[0][0] * 8), Math.round(t.cantos[0][1] * 8)) * 0.15, quente: (h - 0.5) * 0.07 }
-      perto.telhados.por(caixaDosPontos(t.cantos, 2.5), pronto)
+      const pronto = { ...t, i, altura: t.veste ? t.veste.alto : 0.75 + area / 95 + (h < 0.22 ? 0.35 : 0) + h * 0.12, claro: 0.93 + sorte(4, Math.round(t.cantos[0][0] * 8), Math.round(t.cantos[0][1] * 8)) * 0.15, quente: (h - 0.5) * 0.07 }
+      perto.telhados.por(caixaDosPontos(t.cantos, daSombra), pronto)
     })
     for (const e of cena.enfeites) {
-      const caixa = caixaDosPontos(e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos || e.a ? 1.5 : e.raio ? e.raio + 0.5 : ehComprida(e.peca) ? 7.5 : 4)
-      if (e.tipo === 'puxado') {
+      const caixa = caixaDosPontos(e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos || e.a ? 1.5 : e.raio ? e.raio + 0.5 : e.tipo === 'moinho' ? 19 * e.tam + 3 : e.tipo === 'campanario' ? 9 : ehComprida(e.peca) ? 7.5 : 4)
+      if (e.tipo === 'puxado' && cena.estilo) {
+        const veste = vesteDoAnexo(e.jeito)
+        perto.telhados.por(caixaDosPontos(e.cantos, daSombra), { cantos: e.cantos, pintura: 0, veste, i: 20000 + (e.jeito % 9000), altura: veste.alto, claro: 0.94 + (e.jeito % 10) / 80, quente: 0 })
+      } else if (e.tipo === 'puxado') {
         // O puxado é um telhado mais baixo, encostado no fundo da casa.
         const telha = [['tabuinhas', '#7f7062'], ['madeira', '#7b776e'], ['telhas', '#8a5a46'], ['palha', '#a39478']][e.jeito % 4]
         perto.telhados.por(caixa, { cantos: e.cantos, pintura: e.jeito % 3 === 0 ? 0 : 1 + (e.jeito % 2) * 3, telha: telha[0], cor: telha[1], i: 20000 + (e.jeito % 9000), altura: 0.45, claro: 0.92 + (e.jeito % 10) / 80, quente: 0 })
@@ -95,13 +116,18 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
           // As ameias contam do lugar no mapa, não do começo do traço: o muro visto aos pedaços emenda certo.
           const [a, b] = [linha[i - 1], linha[i]].sort((p, q) => p[0] - q[0] || p[1] - q[1])
           const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
-          perto.muros.por(caixaDosPontos([a, b], m.largura / 2 + 2.6), { a, b, s: (a[0] * (b[0] - a[0]) + a[1] * (b[1] - a[1])) / l, r: m.largura / 2 })
+          perto.muros.por(caixaDosPontos([a, b], m.largura / 2 + 2.6 * estica), { a, b, s: (a[0] * (b[0] - a[0]) + a[1] * (b[1] - a[1])) / l, r: m.largura / 2 })
         }
       }
-      for (const t of m.torres) perto.torres.por([t.x - t.raio - 3, t.y - t.raio - 3, t.x + t.raio + 3, t.y + t.raio + 3], t)
+      for (const t of m.torres) perto.torres.por([t.x - t.raio - 3, t.y - t.raio - 3, t.x + t.raio + 3 * estica, t.y + t.raio + 3 * estica], t)
       for (const p of m.portoes) perto.portoes.por([p.x - p.vao - 2, p.y - p.vao - 2, p.x + p.vao + 2, p.y + p.vao + 2], { ...p, r: m.largura / 2 })
     }
     perto.terra = terraPisada()
+    folhaDaLuz = null
+    if (cena.hora) {
+      perto.luzes = new Blocos(16)
+      for (const l of luzesDoMar(cena)) perto.luzes.por([l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r], l)
+    }
     daAgua.trocarCena(cena)
     if (cena.relevo) doAlto.trocarCena(cena)
   }
@@ -160,7 +186,8 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   function pintarChao(T) {
     const { x0, y0, passo, nivel, i, j } = T
     const grama = pedaco('grama', nivel, i, j)
-    const terra = pedaco('terra-batida', nivel, i, j)
+    const terra = pedaco(cena.estilo ? 'areia' : 'terra-batida', nivel, i, j)
+    const [seco, tr, tg, tb, cheio] = cena.estilo ? [0.42, 1, 1, 1, 0.96] : [0, 0.94, 0.94, 0.94, 0.86]
     const mapa = perto.terra
     let q = 0
     for (let py = 0; py < S; py += 1) {
@@ -175,7 +202,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         const pisada = mistura(mistura(mapa.terra[k], mapa.terra[k + 1], fx), mistura(mapa.terra[k + mapa.L], mapa.terra[k + mapa.L + 1], fx), fy)
         const largo = ruido(x * 0.21, y * 0.21)
         const n = largo * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
-        const m = entre(pisada * 0.62 + (pisada > 0.02 ? n * 0.55 * Math.min(1, pisada * 2) : 0), 0, 0.86)
+        const m = entre(pisada * 0.62 + (pisada > 0.02 ? n * 0.55 * Math.min(1, pisada * 2) : 0) + (seco ? 0.14 + (pisada > 0.12 ? seco * 1.5 * pisada : 0) : 0), 0, cheio)
         const o = q * 4
         // O verde do programa, um tom mais calmo: aqui ele cobre o mapa inteiro e ao lado dele estão 300 telhados.
         const [r, g, b] = [grama[o], grama[o + 1], grama[o + 2]]
@@ -185,9 +212,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         const gg = mistura(g, cinza, 0.27) * luz
         const gb = mistura(b, cinza, 0.3) * luz * 0.9
         const c = q * 3
-        cor[c] = mistura(gr, terra[o] * 0.94, m)
-        cor[c + 1] = mistura(gg, terra[o + 1] * 0.94, m)
-        cor[c + 2] = mistura(gb, terra[o + 2] * 0.94, m)
+        // No sul a relva é seca: puxa para o palha, em manchas.
+        const palha = seco && entre(seco + n * 0.5, 0, 0.8)
+        cor[c] = mistura(mistura(gr, 184 * luz, palha), seco ? terra[o] * 0.45 + 122 : terra[o] * tr, m)
+        cor[c + 1] = mistura(mistura(gg, 172 * luz, palha), seco ? terra[o + 1] * 0.45 + 117 : terra[o + 1] * tg, m)
+        cor[c + 2] = mistura(mistura(gb, 120 * luz, palha), seco ? terra[o + 2] * 0.45 + 108 : terra[o + 2] * tb, m)
       }
     }
   }
@@ -242,8 +271,14 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         // A beira come o chão aos poucos: régua na rua é cara de computador.
         d += ruido(x * 1.1, y * 1.1) * (qual === 0 ? 0.42 : 0.16) + ruido(x * 5, y * 5) * 0.1
         // O beco é chão pisado, não calçada: deixa ver um pouco do que há embaixo.
-        const cobre = (1 - suave(-nitido, nitido + (qual === 0 ? 0.28 : 0), d)) * (qual === 0 ? 0.8 : 1)
+        const cobre = (1 - suave(-nitido, nitido + (qual === 0 ? 0.28 : 0), d)) * (qual === 0 && !cena.estilo ? 0.8 : 1)
         if (cobre <= 0) continue
+        if (cena.estilo) {
+          laje(x, y, passo, qual === 3, LAJE)
+          const f = 1 - 0.13 * suave(-0.4, -0.02, d)
+          for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = mistura(cor[q * 3 + k], LAJE[k] * f, cobre)
+          continue
+        }
         const tinta = tintas[qual] || (tintas[qual] = pedaco(RUAS[qual], T.nivel, T.i, T.j))
         // Sarjeta escura junto da beira e o meio gasto, mais claro.
         const luz = LUZ_DO_CHAO[qual] * (1 - 0.2 * suave(-0.38, -0.02, d)) * (1 + 0.05 * suave(0.5, 1.6, -d)) * (1 + ruido(x * 0.6, y * 0.6) * 0.09)
@@ -293,7 +328,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       if (cobre <= 0) return
       const luz = 1 - ((v * (ux * SY - uy * SX)) / r) * 0.16 + ruido(x * 5, y * 5) * 0.22
       const junta = e.sebe ? 1 : 1 - 0.2 * suave(0.36, 0.5, Math.abs((s / 0.62) % 1 - 0.5))
-      const tinta = e.sebe ? [92, 128, 74] : PEDRA
+      const tinta = e.sebe ? [92, 128, 74] : pedraDoMuro
       for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], tinta[k] * luz * junta, cobre)
     })
   }
@@ -301,9 +336,9 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   // -------------------------------------------------------------- sombras
 
   function escurecer(c, f) {
-    cor[c] = mistura(cor[c], COR_DA_SOMBRA_RGB[0], f)
-    cor[c + 1] = mistura(cor[c + 1], COR_DA_SOMBRA_RGB[1], f)
-    cor[c + 2] = mistura(cor[c + 2], COR_DA_SOMBRA_RGB[2], f)
+    cor[c] = mistura(cor[c], tintaDaSombra[0], f)
+    cor[c + 1] = mistura(cor[c + 1], tintaDaSombra[1], f)
+    cor[c + 2] = mistura(cor[c + 2], tintaDaSombra[2], f)
   }
 
   /** A sombra de um contorno convexo: o contorno varrido na direção do sol, com a beira macia. */
@@ -321,24 +356,25 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     sombra.fill(0)
     for (const t of T.telhados) {
       if (t.planta !== undefined) continue
-      somarSombra(T, t.cantos, t.altura, 0.16, FORCA_DA_SOMBRA)
+      const contorno = t.veste ? contornoDaSombra(t) : t.cantos
+      somarSombra(T, contorno, t.altura * estica, 0.16, t.veste ? 0.5 : FORCA_DA_SOMBRA)
       // A beirada escura em volta assenta a casa no chão.
-      somarSombra(T, t.cantos, 0, 0.55, 0.3)
+      somarSombra(T, contorno, 0, 0.55, 0.3)
     }
     for (const s of T.muros) {
       const l = comprimento(s.b[0] - s.a[0], s.b[1] - s.a[1])
       const [nx, ny] = [(-(s.b[1] - s.a[1]) / l) * s.r, ((s.b[0] - s.a[0]) / l) * s.r]
-      somarSombra(T, [[s.a[0] + nx, s.a[1] + ny], [s.a[0] - nx, s.a[1] - ny], [s.b[0] - nx, s.b[1] - ny], [s.b[0] + nx, s.b[1] + ny]], 1.5, 0.2, 0.42)
+      somarSombra(T, [[s.a[0] + nx, s.a[1] + ny], [s.a[0] - nx, s.a[1] - ny], [s.b[0] - nx, s.b[1] - ny], [s.b[0] + nx, s.b[1] + ny]], 1.5 * estica, 0.2, 0.42)
     }
     for (const t of T.torres) {
       const roda = Array.from({ length: 14 }, (_, k) => [t.x + Math.cos((k / 14) * Math.PI * 2) * t.raio, t.y + Math.sin((k / 14) * Math.PI * 2) * t.raio])
-      somarSombra(T, roda, 2.3, 0.2, 0.42)
+      somarSombra(T, roda, 2.3 * estica, 0.2, 0.42)
     }
     for (const e of T.enfeites) {
       if (e.tipo !== 'objeto' || !ehCopa(e.peca)) continue
       const p = pecas.get(e.peca)
       const r = (Math.min(p.w, p.h) / 2 / PX) * e.tam * 0.86
-      const [cx, cy] = [e.x + SX * r * 0.42, e.y + SY * r * 0.42]
+      const [cx, cy] = [e.x + SX * r * 0.42 * estica, e.y + SY * r * 0.42 * estica]
       cadaPixel(T, [cx - r - 0.4, cy - r - 0.4, cx + r + 0.4, cy + r + 0.4], (q, x, y) => {
         const f = (1 - suave(r - 0.25, r + 0.3, comprimento(x - cx, y - cy))) * 0.34
         if (f > sombra[q]) sombra[q] = f
@@ -351,7 +387,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   /** O telhado pronto num nível: `{ L, A, x, y, px }`, com x e y em pixels do nível e a cor já vezes a opacidade. */
   function telhadoNoNivel(t, nivel) {
-    const chave = `${t.cantos}|${t.pintura}|${t.telha}|${t.cor}|${nivel}`
+    const chave = `${t.cantos}|${t.pintura}|${t.telha}|${t.cor}|${nivel}${t.veste ? `|${Object.values(t.veste)}|${cena.estilo.parede}|${cena.estilo.tinta}` : ''}`
     const guardado = telhadosPintados.get(chave)
     if (guardado) {
       telhadosPintados.delete(chave)
@@ -382,6 +418,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
    * cumeeira e cortado no tamanho certo, sobram só as duas águas; um quarto, a meia-tacaniça.
    */
   function pintarTelhadoNoNivel(t, nivel) {
+    if (t.veste) return pintarTelhadoBranco(t, nivel, cena.estilo)
     const u = 2 ** nivel
     const { aguas, atraves } = lerPintura(t.pintura)
     const P = t.cantos.map(([x, y]) => [x * PX, y * PX])
@@ -460,6 +497,10 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       })
     }
     for (const t of telhados) {
+      if (t.veste) {
+        pintarBrancoDeLonge(T, t, cobre)
+        continue
+      }
       const vestir = cena.relevo ? doAlto.vestirTelhado(T, t) : null
       const { atraves } = lerPintura(t.pintura)
       const cores = coresDoTelhado(t, atraves)
@@ -475,6 +516,37 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = mistura(cor[q * 3 + k], mistura(cores[0][k], cores[1][k], lado) * luz[k] * 0.98, a)
         if (vestir) vestir(q * 3, a, x, y)
       })
+    }
+  }
+
+  function pintarBrancoDeLonge(T, t, cobre) {
+    const { fora, miolo } = corDeLonge(t, cena.estilo)
+    const [A, , C] = t.cantos
+    const [mx, my] = [(A[0] + C[0]) / 2, (A[1] + C[1]) / 2]
+    const r = comprimento(C[0] - A[0], C[1] - A[1]) * 0.26
+    cadaPixel(T, caixaDosPontos(t.cantos, T.passo), (q, x, y) => {
+      const a = cobre(t.cantos, x, y)
+      if (a <= 0) return
+      const m = miolo ? 1 - suave(r - T.passo * 0.5, r + T.passo * 0.5, comprimento(x - mx, y - my)) : 0
+      for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = mistura(cor[q * 3 + k], mistura(fora[k], miolo ? miolo[k] : 0, m), a)
+    })
+  }
+
+  /** O telhado branco no chão: a cal envelhece em manchas claras, sem o cinza que acalma a telha. */
+  function carimbarBranco(T, t, marca) {
+    const img = telhadoNoNivel(t, T.nivel)
+    const [ox, oy] = [img.x - T.i * S, img.y - T.j * S]
+    const claro = 1 + (t.claro - 1) * 0.35
+    for (let j = Math.max(0, -oy); j < Math.min(img.A, S - oy); j += 1) {
+      for (let i = Math.max(0, -ox); i < Math.min(img.L, S - ox); i += 1) {
+        const o = (j * img.L + i) * 4
+        const a = img.px[o + 3]
+        if (a <= 0) continue
+        const q = (j + oy) * S + i + ox
+        const luz = claro * (1 + ruido((T.x0 + (i + ox) * T.passo) * 0.5 + 9, (T.y0 + (j + oy) * T.passo) * 0.5) * 0.07)
+        for (let k = 0; k < 3; k += 1) cor[q * 3 + k] = cor[q * 3 + k] * (1 - a) + img.px[o + k] * luz
+        if (a > 0.5) dono[q] = marca
+      }
     }
   }
 
@@ -513,6 +585,20 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     telhados.forEach((t, ordem) => {
       if (t.planta !== undefined) {
         pintarCasaAberta(T, t)
+        return
+      }
+      if (t.veste) {
+        // No branco é a sombra azul de um cubo no outro que mostra os degraus da vila.
+        const contorno = contornoDaSombra(t)
+        const alcance = (0.5 + t.altura * 0.42) * Math.min(estica, 1.7)
+        const longa = cascoConvexo([...contorno, ...contorno.map(([x, y]) => [x + SX * alcance, y + SY * alcance])])
+        cadaPixel(T, caixaDosPontos(longa, 0.2), (q, x, y) => {
+          const baixo = dono[q]
+          if (baixo < 0 || t.altura - telhados[baixo].altura < 0.06) return
+          const f = suave(-0.08, 0.08, distanciaAoConvexo(longa, x, y)) * 0.5
+          if (f > 0) escurecer(q * 3, f)
+        })
+        carimbarBranco(T, t, ordem)
         return
       }
       // A casa mais alta faz sombra no telhado do vizinho: é o que tira a cara de carimbo da fila.
@@ -614,7 +700,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   /** `marcar(q)`: quem chama quer saber em que pixels a peça cobriu o chão. */
   function desenharPeca(T, nome, x, y, giro, tam, marcar) {
-    const peca = pecas.get(nome)
+    const peca = cena.estilo && /^navio/.test(nome) ? cascoClaro(nome) : pecas.get(nome)
     if (!peca) return
     const alcance = (Math.hypot(Math.max(-peca.x, peca.x + peca.w), Math.max(-peca.y, peca.y + peca.h)) / PX) * tam
     const co = Math.cos(giro) / tam
@@ -653,6 +739,23 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     })
   }
 
+  /** O navio de casco caiado do porto branco: o de sempre, com a madeira puxada para o claro. */
+  function cascoClaro(nome) {
+    const chave = `${nome}|claro`
+    if (!pecas.has(chave)) {
+      const mips = pecas.get(nome).mips.map((m) => {
+        const px = new Float32Array(m.px)
+        for (let o = 0; o < px.length; o += 4) {
+          const luz = px[o] * 0.36 + px[o + 1] * 0.5 + px[o + 2] * 0.14
+          for (let k = 0; k < 3; k += 1) px[o + k] = mistura(px[o + k], Math.min(250 * px[o + 3], luz * [1.9, 1.86, 1.74][k]), 0.72)
+        }
+        return { ...m, px }
+      })
+      pecas.set(chave, { ...pecas.get(nome), mips })
+    }
+    return pecas.get(chave)
+  }
+
   // -------------------------------------------------------------- muralha
 
   /** Passeio de laje entre duas fiadas de ameias; no portão, a passarela alta por cima da rua. */
@@ -684,7 +787,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     for (const p of T.portoes) pintarPortao(T, p)
     for (const t of T.torres) {
       // Torre com o eirado à vista ou com chapéu de ardósia, como nas muralhas de referência.
-      if (sorte(13, Math.round(t.x * 4), Math.round(t.y * 4)) < 0.45) pintarChapeu(T, t)
+      if (cena.estilo || sorte(13, Math.round(t.x * 4), Math.round(t.y * 4)) < 0.45) pintarChapeu(T, t)
       else desenharPeca(T, t.raio < 1.7 ? 'torreao' : 'torre', t.x, t.y, 0, t.raio / (t.raio < 1.7 ? 1.83 : 2.5))
     }
   }
@@ -705,7 +808,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       const desce = fiada - Math.floor(fiada)
       const luz = 1 + sol * 0.3 + (sorte(14, Math.floor(fiada), Math.floor((a * d) / 0.3)) - 0.5) * 0.14 - 0.2 * suave(0.75, 1, desce) * entre(1.4 - T.passo * 8, 0, 1) - 0.3 * suave(r - 0.12, r, d) + 0.3 * (1 - suave(0.02, 0.2, d))
       const c = q * 3
-      for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], [92, 102, 112][k] * luz, cobre)
+      for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], (cena.estilo ? cena.estilo.tinta : ARDOSIA)[k] * luz, cobre)
     })
   }
 
@@ -726,7 +829,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       luz = (0.88 + sorte(12, fiada, Math.floor(k), Math.round(sol * 4)) * 0.12) * (1 - 0.14 * (1 - suave(0, 0.05 + passo, junta))) * (sol < 0 ? 1 - 0.34 * (1 - suave(fina, fina + 0.5, dentro)) : 1)
     }
     luz += ruido(x * 5, y * 5) * 0.13 + ruido(x * 0.7, y * 0.7) * 0.12
-    for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], PEDRA[k] * luz, cobre)
+    for (let k = 0; k < 3; k += 1) cor[c + k] = mistura(cor[c + k], pedraDoMuro[k] * luz, cobre)
   }
 
   function pintarPortao(T, p) {
@@ -769,8 +872,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     if (cena.relevo) doAlto.pintarPassagens(T)
     const deLonge = nivel >= NIVEL_DE_LONGE
     for (const e of T.enfeites) {
+      if (e.tipo === 'farolete') brancos.farolete(T, e, cena.estilo || SEM_ESTILO)
       if (deLonge && !ehGrande(e)) continue
-      if (e.tipo === 'mureta') pintarMureta(T, e)
+      if (e.tipo === 'escada' || e.tipo === 'sol') brancos[e.tipo](T, e, cena.estilo)
+      else if (e.tipo === 'mureta') pintarMureta(T, e)
+      else if (cena.estilo && /^(toldo|barraca)/.test(e.peca)) brancos.toldo(T, { ...e, larga: 2.1, funda: 1.7 }, cena.estilo)
       else if (e.tipo === 'objeto' && !ehCopa(e.peca)) desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
     }
     if (cena.relevo) doAlto.pintarMarcos(T)
@@ -780,7 +886,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       pintarTelhados(T)
     }
     for (const e of T.enfeites) if (e.tipo === 'objeto' && ehCopa(e.peca)) desenharPeca(T, cena.relevo ? doAlto.pecaVestida(e) : e.peca, e.x, e.y, e.giro, e.tam)
+    if (!deLonge) for (const e of T.enfeites) if (e.tipo === 'arco') brancos.arco(T, e, cena.estilo)
     pintarMuralha(T)
+    for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
+    for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
+    if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })
     // Por último: a sombra do penhasco cai em cima de tudo o que há embaixo dele, telhado incluído.
     if (cena.relevo) {
       doAlto.sombrear(T)
@@ -797,6 +907,8 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   }
 }
 
+/** A torre e o farolete de quem não usa o estilo branco: cal e telha. */
+const SEM_ESTILO = { parede: [214, 206, 190], tinta: [168, 82, 62] }
 /** O que ainda se vê com a cidade inteira na tela. */
 const ehGrande = (e) => e.tipo === 'objeto' && /^(copa|pinheiro|chafariz|palmeira|navio|farol|torreEm|guindaste|rochedo)/.test(e.peca)
 const ehComprida = (nome) => /^(navio|farol|guindaste|naufragio)/.test(nome)

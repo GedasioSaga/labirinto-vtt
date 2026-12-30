@@ -7,27 +7,27 @@ import { criarEstado } from './cidade.js'
 import { arquipelago, arquipelagoGrande, arquipelagoVazio } from './arquipelago.js'
 import { cidadeCosteira, costeiraGrande, costeiraVazia } from './cidadeCosteira.js'
 import { obraDaCidade } from './cidadeGrande.js'
-import { cenaPronta } from './cenaPronta.js'
+import { cidadeMurada } from './cenaPronta.js'
 import { cidadeMontanhosa, montanhosaVazia } from './altas/cidadeMontanhosa.js'
 import { cidadeSubterranea, subterraneaVazia } from './altas/cidadeSubterranea.js'
 import { montanhosaGrande, subterraneaGrande } from './altas/cidadesAltasGrandes.js'
 import { cidadeModerna, modernaGrande, modernaVazia } from './hoje/cidadeModerna.js'
 import { cidadeScifi, scifiGrande, scifiVazia } from './hoje/cidadeScifi.js'
 
-/** `teto`: até quantas casas o tipo enche liso, medido no navegador. */
+/** `teto`: até quantas casas o tipo enche liso, medido no navegador. `pronta` e `grande` recebem por último o que ele escolheu (`escolhas/`). */
 export const TIPOS = [
   {
     id: 'murada', nome: 'Murada', teto: 10000,
-    pronta: (semente) => cenaPronta(semente),
+    pronta: cidadeMurada,
     vazia: (largura, altura, semente) => criarEstado(largura, altura, semente),
-    grande: (semente, casas) => obraDaCidade(semente, casas),
+    grande: obraDaCidade,
   },
   { id: 'costeira', nome: 'Costeira', temAgua: true, teto: 10000, pronta: cidadeCosteira, vazia: costeiraVazia, grande: costeiraGrande },
   { id: 'arquipelago', nome: 'Arquipélago', temAgua: true, teto: 10000, pronta: arquipelago, vazia: arquipelagoVazio, grande: arquipelagoGrande },
   { id: 'moderna', nome: 'Moderna', deHoje: true, teto: 10000, pronta: cidadeModerna, vazia: modernaVazia, grande: modernaGrande },
   { id: 'scifi', nome: 'Sci-fi', deHoje: true, teto: 10000, pronta: cidadeScifi, vazia: scifiVazia, grande: scifiGrande },
-  { id: 'montanhosa', nome: 'Montanhosa', noAlto: true, teto: 10000, pronta: cidadeMontanhosa, vazia: montanhosaVazia, grande: montanhosaGrande },
-  { id: 'subterranea', nome: 'Subterrânea', noAlto: true, teto: 10000, pronta: cidadeSubterranea, vazia: subterraneaVazia, grande: subterraneaGrande },
+  { id: 'montanhosa', nome: 'Montanhosa', noAlto: true, teto: 10000, pronta: (semente) => cidadeMontanhosa(semente), vazia: montanhosaVazia, grande: (semente, casas) => montanhosaGrande(semente, casas) },
+  { id: 'subterranea', nome: 'Subterrânea', noAlto: true, teto: 10000, pronta: (semente) => cidadeSubterranea(semente), vazia: subterraneaVazia, grande: (semente, casas) => subterraneaGrande(semente, casas) },
 ]
 
 /** O estado sem o campo é a cidade murada: era a única que existia. */

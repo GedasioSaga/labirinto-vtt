@@ -38,10 +38,24 @@ function comAForma(estado, forma) {
   const comAgua = { ...estado, agua, proximo: estado.proximo + 1 }
   // No mapa ainda vazio ninguém precisa do campo: quem desenha a costa inteira traço a traço não espera por ele.
   if (!estado.casas.length && !estado.bairros.length && !estado.ruas.length) return semMudar(comAgua)
+  const { estado: base, saiu, avisos } = acomodarNaAgua(comAgua, estado, caixa)
+  const fora = saiu.map((c) => lugarDaCasa(c).n)
+  // Terra nova dentro de um bairro ganha casa; do lado do mar, nada além do que a água alcançou se mexe.
+  if (forma.faz === 'agua') return { estado: base, saiu: fora, nasceu: [], avisos }
+  const r = encherZona(base, zonaDoGesto(saiu, linha, (forma.raio || forma.folga || 0) + 4), caixa)
+  return { estado: r.estado, saiu: fora, nasceu: r.nasceu, avisos }
+}
+
+/**
+ * A cidade se acerta com a costa nova de `novo`: o cais vai atrás da margem, a casa molhada sai, a praça recua e a
+ * muralha segue a beira. `antes` é o estado com a costa velha, e só se olham as casas de dentro da `caixa`. `perdao` são
+ * os quadrados de areia que se perdoam a uma casa que já estava ali.
+ */
+export function acomodarNaAgua(novo, antes, caixa, perdao = 0) {
   const avisos = []
   const mudaram = []
-  const seco = campoDoEstado(comAgua, false)
-  const ruas = estado.ruas.flatMap((r) => {
+  const seco = campoDoEstado(novo, false)
+  const ruas = novo.ruas.flatMap((r) => {
     if (r.feitio && r.feitio !== 'cais' && aguaEm(seco, ...r.p[r.p.length - 1]) < 0.5 && aguaEm(seco, ...r.p[0]) < 0.5) {
       avisos.push(`${FEITIOS[r.feitio].nome} ficou em terra e saiu.`)
       return []
@@ -56,14 +70,14 @@ function comAForma(estado, forma) {
     mudaram.push({ ...r, p })
     return [mudaram[mudaram.length - 1]]
   })
-  let base = { ...comAgua, ruas }
+  let base = { ...novo, ruas }
   const campo = campoDoEstado(base)
   const saiu = []
   const presas = []
-  const casas = estado.casas.filter((c) => {
+  const casas = novo.casas.filter((c) => {
     const { x, y } = lugarDaCasa(c)
     if (x < caixa[0] || y < caixa[1] || x > caixa[2] || y > caixa[3]) return true
-    if (![...cantosDaCasa(c), [x, y]].some(([u, v]) => molhaACasa(campo, u, v))) return true
+    if (![...cantosDaCasa(c), [x, y]].some(([u, v]) => molhaACasa(campo, u, v, perdao))) return true
     if (estaAberta(c)) {
       if (aguaEm(campo, x, y) > -2) presas.push(c)
       return true
@@ -91,17 +105,13 @@ function comAForma(estado, forma) {
   // A muralha que segue a beira foi atrás dela: abre espaço no caminho novo.
   for (const m of comChao) {
     const linhas = tracosDaMuralha(base, m)
-    if (JSON.stringify(linhas) !== JSON.stringify(tracosDaMuralha(estado, m))) for (const l of linhas) abrir(l, m.largura / 2 + FOLGA_DO_MURO)
+    if (JSON.stringify(linhas) !== JSON.stringify(tracosDaMuralha(antes, m))) for (const l of linhas) abrir(l, m.largura / 2 + FOLGA_DO_MURO)
   }
   const daPonte = semAsDaPonte(base)
   base = daPonte.estado
   saiu.push(...daPonte.saiu)
   avisos.push(...avisoDasPresas('A água', presas))
-  const fora = saiu.map((c) => lugarDaCasa(c).n)
-  // Terra nova dentro de um bairro ganha casa; do lado do mar, nada além do que a água alcançou se mexe.
-  if (forma.faz === 'agua') return { estado: base, saiu: fora, nasceu: [], avisos }
-  const r = encherZona(base, zonaDoGesto(saiu, linha, (forma.raio || forma.folga || 0) + 4), caixa)
-  return { estado: r.estado, saiu: fora, nasceu: r.nasceu, avisos }
+  return { estado: base, saiu, avisos }
 }
 
 /** A praça que o mar alcançou fica com a parte seca, e a rua em volta dela acompanha; coberta quase toda, as duas saem. */
@@ -156,7 +166,7 @@ function parteSeca(campo, p) {
 }
 
 /** A ponte com casas que mudou de lugar ou acabou de nascer tira as casas da cidade que ficaram embaixo dela. */
-function semAsDaPonte(estado) {
+export function semAsDaPonte(estado) {
   const pontes = casasDasPontes(estado).map((c) => cantosDaCasa(c))
   if (!pontes.length) return { estado, saiu: [] }
   const saiu = []
@@ -172,8 +182,12 @@ function semAsDaPonte(estado) {
 
 /** A cor da água e a força das ondas. */
 export function mudarAgua(estado, muda) {
-  if (!Object.keys(muda).some((k) => estado.agua[k] !== muda[k])) return semMudar(estado)
-  return { ...semMudar(estado), estado: { ...estado, agua: { ...estado.agua, ...muda } } }
+  const agua = { ...estado.agua, ...muda }
+  // A areia e a rocha de fábrica não ficam escritas: a cidade volta a ser a de sempre, byte a byte.
+  if (agua.areia === 'clara') delete agua.areia
+  if (agua.rocha === 'cinza') delete agua.rocha
+  if (JSON.stringify(agua) === JSON.stringify(estado.agua)) return semMudar(estado)
+  return { ...semMudar(estado), estado: { ...estado, agua } }
 }
 
 /** Cais, píer ou quebra-mar: uma rua com feitio. */
@@ -289,11 +303,12 @@ function pierSaindoDe(estado, campo, pe) {
   return null
 }
 
-/** Troca o jeito da rua atravessar a água. */
+/** Troca o jeito da rua atravessar a água. `deAntes` é a memória da escolha geral (`ilhas/ligacao.js`): a rua mudada à mão não volta. */
 export function mudarTravessia(estado, id, travessia) {
   const antes = estado.ruas.find((r) => r.id === id)
   if (!antes || (antes.travessia || 'auto') === travessia) return semMudar(estado)
-  const rua = { ...antes, travessia }
+  const { deAntes: _deAntes, ...resto } = antes
+  const rua = { ...resto, travessia }
   if (travessia === 'casas' && rua.largura > RUA_PADRAO.largura) rua.largura = RUA_PADRAO.largura
   const r = semAsDaPonte({ ...estado, ruas: estado.ruas.map((v) => (v === antes ? rua : v)) })
   return { ...semMudar(r.estado), saiu: r.saiu.map((c) => lugarDaCasa(c).n) }
