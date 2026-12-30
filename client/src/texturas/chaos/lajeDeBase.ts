@@ -11,6 +11,8 @@ const PEDRAS: readonly Rgb[] = [rgb('#b4b0a4'), rgb('#aeaa9f'), rgb('#b9b5a8'), 
 const JUNTA: Rgb = rgb('#7c776c')
 const PLACA = 2
 const MEIA_JUNTA = 0.028
+/** As placas começam uma casa para dentro do ladrilho: a emenda dele cai no meio de uma placa, e não em cima da junta. */
+const RECUO = 1
 /** A faixa corre no meio de uma placa, a cada quatro casas, com meia casa de largura. */
 const PASSO_DA_FAIXA = 4
 const MEIA_FAIXA = 0.25
@@ -21,7 +23,7 @@ const AMARELO = rgb('#b09a5e')
 
 function laje(u: number, v: number, tinta: Rgb | null, emPe: boolean): number {
   const [uu, vv] = [naVolta(u), naVolta(v)]
-  const [x, y] = [uu * CASAS, vv * CASAS]
+  const [x, y] = [naVolta(u - RECUO / CASAS) * CASAS, naVolta(v - RECUO / CASAS) * CASAS]
   const [i, j] = [Math.floor(x / PLACA), Math.floor(y / PLACA)]
   const n = i + j * 16
   const [dx, dy] = [ateALinha(x, PLACA), ateALinha(y, PLACA)]

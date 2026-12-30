@@ -59,9 +59,9 @@ const CHAOS: readonly Chao[] = [
   { forma: livre(...curva([[0, 11.2], [6.4, 9], [13.4, 8.2], [22, 7], [31.6, 5.6], [40.4, 6.6], [46.6, 11], [50.2, 17], [51.2, 23], [49.2, 29], [45.4, 33.8], [38.8, 37.4], [30.6, 38], [21.8, 37.6], [14, 38.8], [8.6, 42], [6.4, 46]], 3), [0, 46]), material: 'grama-calma', borda: 0.8 },
   { forma: caminho(3, [0, 34.4], [4.6, 33.8], [9, 31.6], [13, 28.6], [17.2, 26.3]), material: 'cascalho', borda: 0.7 },
   { forma: livre(...MURO), material: 'laje-de-base' },
-  // A faixa pintada leva do portão ao torreão da ponta, por trás da sala.
-  { forma: livre([20.75, 21], [21.25, 21], [21.25, 27.2], [20.75, 27.2]), material: 'laje-de-base-faixa-azul-em-pe' },
-  { forma: livre([20.75, 20.75], [46.4, 20.75], [46.4, 21.25], [20.75, 21.25]), material: 'laje-de-base-faixa-azul' },
+  // A faixa pintada leva do portão ao torreão da ponta, pela frente da sala.
+  { forma: livre([17.75, 22], [18.25, 22], [18.25, 26.6], [17.75, 26.6]), material: 'laje-de-base-faixa-azul-em-pe' },
+  { forma: livre([17.75, 21.75], [46.4, 21.75], [46.4, 22.25], [17.75, 22.25]), material: 'laje-de-base-faixa-azul' },
   { forma: livre(...([SALA.de, [SALA.ate[0], SALA.de[1]], SALA.ate, [SALA.de[0], SALA.ate[1]]] as const)), material: 'taco-espinha' },
 ]
 
@@ -92,13 +92,13 @@ const OBJETOS: readonly ObjetoDaCena[] = [
   { tipo: 'geradorDeFora', em: [28.9, 11.6], giro: -14 },
   { tipo: 'caixaDeForca', em: [30.3, 19.4], versao: 'aberta', giro: 8 },
   { tipo: 'geradorDeFora', em: [32.8, 27.8], versao: 'antigo', giro: 90 },
-  { tipo: 'posteDeAltoFalantes', em: [34.4, 23.4], giro: 20 },
-  { tipo: 'posteDeAltoFalantes', em: [18.6, 21.4], versao: 'dois', giro: -30 },
+  { tipo: 'posteDeAltoFalantes', em: [35.2, 23.6], giro: 20 },
+  { tipo: 'posteDeAltoFalantes', em: [17.5, 19.2], versao: 'dois', giro: -30 },
   { tipo: 'holofoteDeVigia', em: [44.6, 24.2], versao: 'comGrade', giro: -72 },
   { tipo: 'barril', em: [33.6, 31.8] },
   { tipo: 'caixa', em: [34.7, 32.2], giro: 17 },
   { tipo: 'barril', em: [27.2, 11.2] },
-  { tipo: 'laranjeiraEmCanteiro', em: [24.4, 22.4] },
+  { tipo: 'laranjeiraEmCanteiro', em: [32.3, 24.1] },
   { tipo: 'laranjeiraEmCanteiro', em: [37.6, 32] },
   { tipo: 'bancoDePraca', em: [40.6, 31], giro: -20 },
   { tipo: 'canosDeParede', em: [26.8, 31.1], versao: 'comRegistro', vezes: [1.7, 1] },
