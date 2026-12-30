@@ -664,7 +664,7 @@ export function faseDasParedesTetosEVisao(ctx: {
    * a lista, e o contorno do chão vem do cache de `visionSegments` (mesma
    * referência de `floor`).
    */
-  const seeThroughSegments = (cache: Map<string, Segment[]>, base: Segment[], walls: readonly Wall[], floor: FloorPiece[], i: number, mapa: MapData = mapaDaVisao): Segment[] => {
+  const seeThroughSegments = (cache: Map<string, Segment[]>, base: Segment[], walls: readonly Wall[], floor: FloorPiece[], i: number, mapa: MapData, ate: typeof alcance): Segment[] => {
     const ids = seeThroughByToken[i] ?? []
     const dentro = dentroDeConstrucao[i] ?? []
     if (ids.length === 0 && dentro.length === 0) return base
@@ -673,13 +673,21 @@ export function faseDasParedesTetosEVisao(ctx: {
     if (cached !== undefined) return cached
     const through = new Set(ids)
     const paredes = ids.length === 0 ? walls : walls.filter((w) => w.regionId === undefined || !through.has(w.regionId))
-    const segments = visionSegments({ ...mapa, walls: [...paredes], floor }, peekDoorIds, dentro.length === 0 ? undefined : new Set(dentro), alcance)
+    const segments = visionSegments({ ...mapa, walls: [...paredes], floor }, peekDoorIds, dentro.length === 0 ? undefined : new Set(dentro), ate)
     cache.set(key, segments)
     return segments
   }
   const authoritySeeThrough = new Map<string, Segment[]>()
   /** Os obstáculos da autoridade para a ficha `i` (as paredes que ela atravessa fora). */
-  const authoritySegmentsOf = (i: number): Segment[] => seeThroughSegments(authoritySeeThrough, authoritySegments, authorityWalls, map.floor, i)
+  const authoritySegmentsOf = (i: number): Segment[] => seeThroughSegments(authoritySeeThrough, authoritySegments, authorityWalls, map.floor, i, mapaDaVisao, alcance)
+  let authoritySegmentsInteiros: Segment[] | null = null
+  const authoritySeeThroughInteiros = new Map<string, Segment[]>()
+  /** Os mesmos, sem parar no raio dela: a luz "Vista de longe" se olha de mais longe, e as casas do caminho seguram. */
+  const authoritySegmentsDeLonge = (i: number): Segment[] => {
+    if (alcance === undefined) return authoritySegmentsOf(i)
+    authoritySegmentsInteiros ??= segmentsOfWalls(authorityWalls, undefined)
+    return seeThroughSegments(authoritySeeThroughInteiros, authoritySegmentsInteiros, authorityWalls, map.floor, i, mapaDaVisao, undefined)
+  }
   // O escuro lê `objetosDoJogador`, que mora junto das paredes da autoridade: só depois deles.
   const darkness = darknessForPlayer(openDarkRooms)
   const authorityByToken = visionByToken(authoritySegmentsOf)
@@ -924,10 +932,10 @@ export function faseDasParedesTetosEVisao(ctx: {
     const peekSeeThrough = new Map<string, Segment[]>()
     const sentSegmentsOf = (i: number): Segment[] =>
       peekerIndexes.has(i)
-        ? seeThroughSegments(peekSeeThrough, peekSegments, peekWalls, peekFloor, i, mapaDaVisaoDoJogador)
-        : seeThroughSegments(playerSeeThrough, playerSegments, playerWalls, playerFloorForVision, i, mapaDaVisaoDoJogador)
+        ? seeThroughSegments(peekSeeThrough, peekSegments, peekWalls, peekFloor, i, mapaDaVisaoDoJogador, alcance)
+        : seeThroughSegments(playerSeeThrough, playerSegments, playerWalls, playerFloorForVision, i, mapaDaVisaoDoJogador, alcance)
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { chaoDaVisao, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsOf, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { chaoDaVisao, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }

@@ -56,6 +56,13 @@ function luzesDoJogador(map: MapData): Light[] {
 }
 
 describe('luz vista de longe', () => {
+  it('uma casa da cidade no caminho segura a luz, também a que fica além do raio do jogador', () => {
+    const lights = [luz('farol', 2500, 500, { vistaDeLonge: true })]
+    const cidade = (y: number): MapData['cidade'] => ({ grade: 50, proximo: 2, bairros: [], quintal: [], casas: [[1, 30, y, 0, 0, 0, 0, 0, 0]] })
+    expect(luzesDoJogador(mapa({ lights, cidade: cidade(10) }))).toEqual([])
+    expect(luzesDoJogador(mapa({ lights, cidade: cidade(3) }))).toHaveLength(1)
+  })
+
   it('sem a marca, a luz fora do raio não chega (como sempre foi)', () => {
     const luzes = luzesDoJogador(mapa({ lights: [luz('farol', 2500, 500)] }))
     expect(luzes).toEqual([])
