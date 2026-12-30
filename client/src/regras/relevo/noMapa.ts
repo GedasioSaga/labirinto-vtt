@@ -7,10 +7,13 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { AlturasDoPiso, CaraDoRelevo, MaterialDoRelevo, PatamarDoRelevo } from '../../types/mapa/relevo'
+import { ligacoesDoPiso } from '../caverna/ligacoes'
 import { medidaDaMalha, type MedidaDaMalha } from '../caverna/malha'
+import { comTudoNoLugar } from '../caverna/noMapa'
 import { comodosDeParedes } from '../caverna/reservas'
 import { celulasDoContorno } from '../caverna/salas'
 import { casasDoMapa } from '../cidade/paredes'
+import { veiculoNoArDe } from '../veiculo/noAr'
 import { cabeDePe, lugarPerto } from './altura'
 import { celula, gravarMancha } from './celulas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
@@ -192,7 +195,7 @@ function comFichasDePe(map: MapData, piso: number): { readonly map: MapData; rea
     if (r !== undefined && ponte !== undefined && pisoDaPonte(ponte, t.x / r.grade, t.y / r.grade, 0.3) !== null) return t
     const { naPonte: _saiu, ...noChao } = t
     const depois: Token = t.naPonte === undefined ? t : noChao
-    if (r === undefined || chaoNoPonto(r, t) >= 0 || t.movimento?.jeito === 'voar') return depois
+    if (r === undefined || chaoNoPonto(r, t) >= 0 || t.movimento?.jeito === 'voar' || veiculoNoArDe(map, t) !== null) return depois
     const lugar = lugarPerto(r, t, (p) => cabeDePe(r, p) && chaoNoPonto(r, p) >= 0)
     if (lugar === null) return depois
     levadas += 1
@@ -201,6 +204,9 @@ function comFichasDePe(map: MapData, piso: number): { readonly map: MapData; rea
   const tokens = map.tokens.map(acertar)
   return { map: tokens.some((t, i) => t !== map.tokens[i]) ? { ...map, tokens } : map, levadas }
 }
+
+/** A ponte da caverna também se apoia neste chão. Vai antes das fichas: quem estava na que saiu não pode ficar no fundo do abismo. */
+const comAsPontesNoLugar = (map: MapData, piso: number): ReturnType<typeof comTudoNoLugar> => (ligacoesDoPiso(map, piso).length === 0 ? { map, avisos: [] } : comTudoNoLugar(map, piso))
 
 export interface RelevoNoMapa {
   readonly map: MapData
@@ -214,9 +220,10 @@ export function comOGestoNoRelevo(map: MapData, piso: number, { piso: novo, id, 
   const medida = medidaDaMalha(map, novo.grade)
   const { piso: comSalas, planos } = comPatamares(map, piso, { piso: novo, medida })
   const firme = semOQuePerdeuOApoio({ piso: comSalas, medida })
-  const { map: feito, levadas } = comFichasDePe(comAlturas(map, piso, firme.piso), piso)
+  const { map: comPontes, avisos: daCaverna } = comAsPontesNoLugar(comAlturas(map, piso, firme.piso), piso)
+  const { map: feito, levadas } = comFichasDePe(comPontes, piso)
   const recado = levadas === 0 ? [] : [levadas === 1 ? '1 ficha ficaria na pedra e foi para o lado.' : `${levadas} fichas ficariam na pedra e foram para o lado.`]
-  return { map: feito, id: firme.piso.formas.some((f) => f.id === id) ? id : null, avisos: [...avisos, ...firme.avisos, ...avisosDoQueMudou(alturasDoAndar(map, piso), medida, planos), ...recado] }
+  return { map: feito, id: firme.piso.formas.some((f) => f.id === id) ? id : null, avisos: [...avisos, ...firme.avisos, ...avisosDoQueMudou(alturasDoAndar(map, piso), medida, planos), ...daCaverna, ...recado] }
 }
 
 /** Mapa em branco: nem imagem, nem chão, nem desenho. Ali o material Automático não teria o que mostrar no alto da montanha. */
@@ -229,7 +236,8 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
   if (alturas === undefined) return map
   const medida = medidaDaMalha(map, alturas.grade)
   const { piso: novo } = comPatamares(map, piso, { piso: alturas, medida })
-  return JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares) ? map : comFichasDePe(comAlturas(map, piso, semOQuePerdeuOApoio({ piso: novo, medida }).piso), piso).map
+  if (JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares)) return map
+  return comFichasDePe(comAsPontesNoLugar(comAlturas(map, piso, semOQuePerdeuOApoio({ piso: novo, medida }).piso), piso).map, piso).map
 }
 
 const SOBEM: readonly (keyof MapData)[] = ['regions', 'walls', 'cidade', 'floor', 'width', 'height', 'grid']

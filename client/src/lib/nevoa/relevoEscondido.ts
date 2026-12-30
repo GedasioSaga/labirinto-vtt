@@ -16,7 +16,7 @@ import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montan
 import { restoDaCelula } from '../../regras/relevo/vista'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
-import { mesmaPassagem } from './trechosDoRelevo'
+import { lugaresDaLinha, mesmaPassagem, mora } from './trechosDoRelevo'
 
 /** O que ela conhece do relevo do andar: a cara de agora, com as passagens em pedaços vistos, e as células. */
 export interface RelevoLembrado {
@@ -29,7 +29,6 @@ type MapaDoAndar = Pick<MapData, 'alturas'>
 
 /** Quantos lugares de uma forma se olham para saber onde ela mora. */
 const AMOSTRAS = 500
-const NA_LINHA = 9
 
 function espalhadas(mancha: ManchaDeCelulas): Ponto[] {
   const celulas = lerMancha(mancha) ?? []
@@ -42,15 +41,13 @@ function espalhadas(mancha: ManchaDeCelulas): Ponto[] {
 /** Lugares da forma, em quadrados. */
 function lugaresDe(f: FormaDoRelevo): Ponto[] {
   if (f.tipo === 'pincel' || f.tipo === 'tinta') return espalhadas(f.celulas)
-  if (f.tipo === 'passagem' || f.tipo === 'ponte') return Array.from({ length: NA_LINHA }, (_, k): Ponto => [f.a[0] + ((f.b[0] - f.a[0]) * k) / (NA_LINHA - 1), f.a[1] + ((f.b[1] - f.a[1]) * k) / (NA_LINHA - 1)])
+  if (f.tipo === 'passagem' || f.tipo === 'ponte') return lugaresDaLinha(f)
   const { i0, j0, L, A, degrau } = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
   const passo = Math.max(1, Math.ceil(Math.sqrt((L * A) / AMOSTRAS)))
   const o: Ponto[] = []
   for (let j = 0; j < A; j += passo) for (let i = 0; i < L; i += passo) if (degrau[j * L + i] !== 0) o.push([(i0 + i + 0.5) / 2, (j0 + j + 0.5) / 2])
   return o
 }
-
-const mora = (lugares: readonly Ponto[], grade: number, escondido: Lugar): boolean => lugares.length > 0 && lugares.filter(([x, y]) => escondido({ x: x * grade, y: y * grade })).length * 2 > lugares.length
 
 function semOQueMora(alturas: AlturasDoPiso[], escondido: Lugar, patamarSai: (p: PatamarDoRelevo) => boolean): AlturasDoPiso[] {
   const novas = alturas.map((piso) => {

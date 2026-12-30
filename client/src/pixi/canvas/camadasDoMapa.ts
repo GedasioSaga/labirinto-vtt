@@ -517,6 +517,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const relevoNoMapa = criarRelevoNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
   const gestoDoRelevo = criarGestoDoRelevo({ rascunho: draftGraphics, noMapa: relevoNoMapa })
   pisosNaVista.push(relevoNoMapa)
+  // A ponte da caverna cobre a ficha na mesma faixa das do relevo.
+  relevoNoMapa.pontesPorCima.addChild(cavernaNoMapa.pontesPorCima)
   // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
   const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, bairro: gestoDoBairro, caverna: gestoDaCaverna, relevo: gestoDoRelevo, poca: pocasNoEditor })
   // MURO DE FOGO (`muroDeFogoNoEditor.ts`, 15/11/2026): com ele escolhido na ferramenta Objeto, o canvas traça
@@ -536,7 +538,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const guidesGraphics = new Graphics()
   // Pedido 3, fatia 3: o número de cada vão medido, por cima da cota.
   const guideLabelsContainer = new Container()
-  guideLabelsContainer.addChild(relevoNoMapa.placas)
+  guideLabelsContainer.addChild(relevoNoMapa.placas, cavernaNoMapa.placas)
   // ALINHAMENTO (17/11/2026, `drawAlinhamento.ts`): o laranja das paredes
   // tortas e o verde do traço reto. Moram no container dos rótulos de
   // medida, ANTES dos textos (que nascem depois e ficam por cima): ele já

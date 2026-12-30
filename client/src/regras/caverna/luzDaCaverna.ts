@@ -10,7 +10,9 @@ import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { pointInPropAxis } from '../../lib/objectTransform'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Agua, MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
+import type { LigacaoDaCaverna } from '../../types/mapa/caverna'
 import { aguaDaCavernaNoPonto } from './aguaDaCaverna'
+import { ligacaoNoPonto, ligacoesDoPiso } from './ligacoes'
 import { TOCHA_QUE_ENCOSTA, encostarNaRocha } from './luzNaRocha'
 import { rochaNoPonto } from './paredes'
 
@@ -86,9 +88,9 @@ export function criarLuz(tipo: TipoDeLuz, mao: LuzNaMao, ponto: RegionPoint, map
   return comALuz({ ...(semParede ? criarMovel('tochaDePe', ponto, map.grid, id) : doTipo), daCaverna: true }, mao, map, piso)
 }
 
-/** A água ou a luz da Caverna, para o cartão e para o Apagar. */
+/** A água, a luz ou a ponte da Caverna, para o cartão e para o Apagar. */
 export interface DaCaverna {
-  readonly que: 'agua' | 'luz'
+  readonly que: 'agua' | 'luz' | 'ligacao'
   readonly id: string
 }
 
@@ -97,15 +99,21 @@ const naPeca = (prop: Prop, p: RegionPoint, folga: number): boolean => {
   return Math.abs(x - prop.x) <= prop.width / 2 + folga && Math.abs(y - prop.y) <= prop.height / 2 + folga
 }
 
-/** O que a Caverna pôs neste ponto do andar: a luz, que fica por cima, ou a água que não está debaixo da rocha. */
-export function daCavernaNoPonto(map: MapData, piso: number, p: RegionPoint): DaCaverna | null {
+/**
+ * O que a Caverna pôs neste ponto do andar: a luz, que fica por cima, a ponte ou a escada, ou a água que não está debaixo da rocha.
+ * `comPontes: false` = a mão que põe luz ou pinta água trabalha em cima da ponte sem escolher ela.
+ */
+export function daCavernaNoPonto(map: MapData, piso: number, p: RegionPoint, comPontes = true): DaCaverna | null {
   let luz: Prop | null = null
   for (const prop of map.props) if (prop.daCaverna === true && pisoDe(prop) === piso && naPeca(prop, p, FOLGA_DA_MIRA * map.grid)) luz = prop
   if (luz !== null) return { que: 'luz', id: luz.id }
+  const ligacao = comPontes ? ligacaoNoPonto(map, piso, p) : null
+  if (ligacao !== null) return { que: 'ligacao', id: ligacao.id }
   const agua = rochaNoPonto(map, p, piso) ? null : aguaDaCavernaNoPonto(map.aguas, piso, map.grid, p)
   return agua === null ? null : { que: 'agua', id: agua.id }
 }
 
 /** A peça ou a água que o cartão mostra; `null` = ela saiu do mapa. */
 export const luzTocada = (map: MapData, tocada: DaCaverna | null): Prop | null => (tocada?.que === 'luz' ? (map.props.find((p) => p.id === tocada.id) ?? null) : null)
+export const ligacaoTocada = (map: MapData, piso: number, tocada: DaCaverna | null): LigacaoDaCaverna | null => (tocada?.que === 'ligacao' ? (ligacoesDoPiso(map, piso).find((l) => l.id === tocada.id) ?? null) : null)
 export const aguaTocada = (map: MapData, tocada: DaCaverna | null): Agua | null => (tocada?.que === 'agua' ? (map.aguas?.find((a) => a.id === tocada.id) ?? null) : null)

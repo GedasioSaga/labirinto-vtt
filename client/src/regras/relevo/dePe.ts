@@ -5,12 +5,14 @@
 import type { MapData, RegionPoint } from '../../types/map'
 import type { Segment } from '../../lib/linhaDeVisao'
 import { medidaDaMalha } from '../caverna/malha'
+import { pecasDaRocha, rochasDoMapa, type MapaComCaverna, type RochaDePe } from '../caverna/paredes'
 import { linhasDaMalha, type LinhasDoRelevo } from './beira'
-import { celulaEm, ehPedra, malhaDoPiso, type MalhaDoRelevo } from './malha'
+import { comACaverna, DEGRAU_DE_FABRICA, temNivel, type CavernaDeNiveis } from './comACaverna'
+import { celulaEm, ehPedra, malhaDoPiso, malhaVazia, type MalhaDoRelevo } from './malha'
 import { ALTURA_DO_OLHO } from './medidas'
 import { malhaVista } from './vista'
 
-export type MapaComAlturas = Partial<Pick<MapData, 'alturas' | 'alturasVistas' | 'caraDasAlturas' | 'width' | 'height' | 'grid'>>
+export type MapaComAlturas = Partial<Pick<MapData, 'alturas' | 'alturasVistas' | 'caraDasAlturas' | 'width' | 'height' | 'grid'>> & MapaComCaverna
 
 export interface RelevoDePe {
   /** `null` = o recorte da jogadora, que só tem o andar dela. */
@@ -80,7 +82,7 @@ const caixas = new WeakMap<RelevoDePe, { readonly minX: number; readonly minY: n
 /** O retângulo do que tem altura no mapa, em px, ou `null`. O chão só pintado não conta: ele pode ser o mapa inteiro. */
 export function caixaDasAlturas(map: MapaComAlturas): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
   let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
-  for (const r of relevosDoMapa(map)) {
+  for (const r of relevosDoMapa(soORelevo(map))) {
     let dele = caixas.get(r)
     if (dele === undefined) caixas.set(r, (dele = caixaDaMalha(r)))
     if (dele === null) continue
@@ -111,8 +113,62 @@ const SEM_RELEVO: readonly RelevoDePe[] = []
 const doMapa = new WeakMap<readonly unknown[], { readonly cara: unknown; readonly tamanho: string; readonly feitos: readonly RelevoDePe[] }>()
 const porAndar = new WeakMap<object, RelevoDePe>()
 
-/** O relevo de cada andar deste mapa. */
-export function relevosDoMapa({ alturas, alturasVistas, caraDasAlturas, width, height, grid }: MapaComAlturas): readonly RelevoDePe[] {
+/** O mapa sem a caverna, para quem quer só o relevo que o mestre levantou: a pintura dele, a miniatura e o recorte dele. */
+export const soORelevo = ({ alturas, alturasVistas, caraDasAlturas, width, height, grid }: MapaComAlturas): MapaComAlturas => ({ alturas, alturasVistas, caraDasAlturas, width, height, grid })
+
+interface Composto {
+  readonly pecas: readonly unknown[]
+  readonly feitos: readonly RelevoDePe[]
+}
+const daCaverna = new WeakMap<RochaDePe, { readonly pecas: readonly unknown[]; readonly feito: RelevoDePe }>()
+const compostos = new WeakMap<readonly RochaDePe[], Composto>()
+const iguais = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, k) => v === b[k])
+
+const SEM_LIGACAO: readonly never[] = []
+
+/** A caverna deste andar tem o que somar à malha? A que só tem chão e rocha não tem: a rocha já segura sozinha. */
+function niveisDaRocha({ cavernas, caraDaCaverna }: MapaComAlturas, { piso, leitura, salas, grade }: RochaDePe): CavernaDeNiveis | null {
+  const dela = cavernas?.find((c) => (c.piso ?? 0) === piso)
+  const degrau = (cavernas === undefined ? caraDaCaverna : dela)?.degrau ?? DEGRAU_DE_FABRICA
+  const ligacoes = dela?.ligacoes ?? SEM_LIGACAO
+  const passagens = cavernas === undefined ? (caraDaCaverna?.passagens ?? SEM_LIGACAO) : SEM_LIGACAO
+  return ligacoes.length === 0 && passagens.length === 0 && !temNivel(leitura) ? null : { leitura, salas, grade, degrau, ligacoes, passagens }
+}
+
+/** O relevo de cada andar deste mapa, com os níveis da caverna. As mesmas entradas devolvem a MESMA lista. */
+export function relevosDoMapa(map: MapaComAlturas): readonly RelevoDePe[] {
+  const { width, height, grid } = map
+  const doMestre = relevosSemCaverna(map)
+  if ((map.cavernas === undefined && map.cavernaVista === undefined) || width === undefined || height === undefined || grid === undefined) return doMestre
+  const rochas = rochasDoMapa(map)
+  const niveis = rochas.map((r) => niveisDaRocha(map, r))
+  if (niveis.every((n) => n === null)) return doMestre
+  const pecas = [doMestre, width, height, grid, ...niveis.flatMap((n) => (n === null ? [null] : [n.degrau, n.ligacoes, n.passagens]))]
+  const pronto = compostos.get(rochas)
+  if (pronto !== undefined && iguais(pronto.pecas, pecas)) return pronto.feitos
+  const porPiso = new Map(doMestre.map((r) => [r.piso, r]))
+  rochas.forEach((rocha, k) => {
+    const n = niveis[k]
+    if (n !== null) porPiso.set(rocha.piso, umComposto(rocha, n, porPiso.get(rocha.piso), { width, height, grid }))
+  })
+  const feitos = [...porPiso.values()]
+  compostos.set(rochas, { pecas, feitos })
+  return feitos
+}
+
+/** O andar com a caverna por cima do relevo dele. Mexer num andar não refaz o outro. */
+function umComposto(rocha: RochaDePe, n: CavernaDeNiveis, embaixo: RelevoDePe | undefined, mapa: { readonly width: number; readonly height: number; readonly grid: number }): RelevoDePe {
+  const grade = embaixo?.grade ?? rocha.grade
+  const pecas = [embaixo, n.degrau, n.ligacoes, n.passagens, mapa.width, mapa.height, mapa.grid]
+  const pronto = daCaverna.get(rocha)
+  if (pronto !== undefined && iguais(pronto.pecas, pecas)) return pronto.feito
+  const feito = levantar(comACaverna(embaixo?.malha ?? malhaVazia(medidaDaMalha(mapa, grade)), grade, n, rocha.piso === null, embaixo === undefined), grade, rocha.piso)
+  daCaverna.set(rocha, { pecas, feito })
+  return feito
+}
+
+/** Só o que o mestre levantou, sem a caverna. */
+function relevosSemCaverna({ alturas, alturasVistas, caraDasAlturas, width, height, grid }: MapaComAlturas): readonly RelevoDePe[] {
   const lista = alturas ?? alturasVistas
   if (lista === undefined || lista.length === 0 || width === undefined || height === undefined || grid === undefined) return SEM_RELEVO
   const tamanho = `${width}x${height}x${grid}`
@@ -139,7 +195,13 @@ export function relevosDoMapa({ alturas, alturasVistas, caraDasAlturas, width, h
 export const relevoDoAndar = (map: MapaComAlturas, piso: number): RelevoDePe | undefined => relevosDoMapa(map).find((r) => r.piso === null || r.piso === piso)
 
 /** O que, mudando, muda o relevo: entra na chave de quem guarda conta de luz, de olhar e de passo. */
-export const pecasDoRelevo = ({ alturas, alturasVistas, caraDasAlturas }: MapaComAlturas): readonly unknown[] => [alturas ?? alturasVistas, caraDasAlturas]
+export const pecasDoRelevo = (map: MapaComAlturas): readonly unknown[] => [map.alturas ?? map.alturasVistas, map.caraDasAlturas, ...pecasDosNiveis(map)]
+
+/** As da caverna: os códigos, as Salas por cima deles, o valor do nível e as pontes. A cor e as pedrinhas não entram: não mudam altura. */
+function pecasDosNiveis(map: MapaComAlturas): readonly unknown[] {
+  if (map.cavernas === undefined && map.cavernaVista === undefined) return []
+  return [...pecasDaRocha(map), map.caraDaCaverna?.degrau, map.caraDaCaverna?.passagens]
+}
 
 /** Os trechos que seguram o olhar e a luz de quem não passa da altura deles. */
 export function trechosDoRelevo(map: MapaComAlturas): readonly Segment[] {

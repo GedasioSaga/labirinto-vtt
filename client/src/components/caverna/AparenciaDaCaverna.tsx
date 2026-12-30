@@ -27,7 +27,7 @@ const REGUAS: readonly { readonly campo: 'enrugada' | 'pedras' | 'plantas' | 'um
 
 const emPorcento = (v: number): string => `${Math.round(v * 100)}%`
 
-function CorDaCaverna({ campo, rotulo, valor, daRocha, voltar = 'Voltar à da rocha', aoMudar }: {
+export function CorDaCaverna({ campo, rotulo, valor, daRocha, voltar = 'Voltar à da rocha', aoMudar }: {
   readonly campo: string
   readonly rotulo: string
   /** Ausente = a da rocha. */

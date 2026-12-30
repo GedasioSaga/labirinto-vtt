@@ -4,9 +4,9 @@
  */
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import { alturaDoChao, chaoNoPonto, relevoDoAndar, type MapaComAlturas, type RelevoDePe } from './dePe'
+import { alturaDoChao, chaoNoPonto, relevoDoAndar, relevosDoMapa, type MapaComAlturas, type RelevoDePe } from './dePe'
 import { celulaEm, ehPedra, type PonteNaMalha } from './malha'
-import { ALTURA_DO_OLHO } from './medidas'
+import { ALTURA_DO_OLHO, DEGRAU_DE_ANDAR } from './medidas'
 import { pisoDaPonte } from './passagens'
 
 export type FichaNoRelevo = RegionPoint & Partial<Pick<Token, 'movimento' | 'naPonte' | 'piso'>>
@@ -17,6 +17,8 @@ const MESMO_CHAO = 0.5
 const FOLGA_NA_ESCADA = 1.5
 /** De quanto acima ou abaixo do piso da ponte ainda se está nele. */
 const FOLGA_NA_PONTE = 1
+/** Quem para bem em cima do lado do piso ainda está nele: é só o arredondamento da conta. */
+const EM_CIMA_DO_LADO = 0.02
 /** Até onde a ficha sente a beira, em quadrados. */
 const PERTO_DA_BEIRA = 1.6
 
@@ -90,6 +92,11 @@ export function quedaPerto(map: MapaComAlturas, ficha: FichaNoRelevo): QuedaPert
     for (let i = Math.max(0, ci - volta); i <= Math.min(M.L - 1, ci + volta); i += 1) {
       const q = j * M.L + i
       if (Math.hypot((i + 0.5) / 2 - x, (j + 0.5) / 2 - y) > PERTO_DA_BEIRA || M.H[q] >= h || M.pass[q] !== 0) continue
+      if (M.caverna !== undefined) {
+        // A rocha não é queda, e o que a jogadora não conhece da caverna quase sempre é rocha. Já o abismo não mostra o fundo a ninguém.
+        if (M.caverna.rocha[q] !== 0 || (M.caverna.sozinha && M.conhecido?.[q] === 0)) continue
+        if (M.caverna.abismo[q] === 1) return 'semFundo'
+      }
       if (M.conhecido !== undefined && M.conhecido[q] === 0) semFundo = true
       else maior = Math.max(maior, h - M.H[q])
     }
@@ -201,10 +208,15 @@ export function ponteDepoisDoPasso(map: MapaComAlturas, ficha: FichaNoRelevo, pa
   const z = alturaDeQuemEsta(r, ficha) - voo(ficha)
   const chao = chaoNoPonto(r, para)
   for (const p of r.malha.pontes) {
-    const piso = pisoDaPonte(p, x, y, 0.2)
+    // A folga é de quem já está nela. Quem vem de outra ponte, num cruzamento, só passa para esta por dentro dos lados dela.
+    const dentro = pisoDaPonte(p, x, y, EM_CIMA_DO_LADO)
+    const piso = dentro ?? (p.id === ficha.naPonte ? pisoDaPonte(p, x, y, 0.2) : null)
     if (piso === null) continue
     // Na ponta o piso e o chão estão na mesma altura: ali já é chão.
     if (chao >= 0 && Math.abs(r.malha.Z[chao] - piso) <= 0.6) return undefined
+    // E onde o lado já não segura, quem pôs o pé para fora desceu, mesmo que ali embaixo não caiba ninguém de pé.
+    const q = celulaEm(r.malha, x, y)
+    if (dentro === null && q >= 0 && r.malha.face[q] === 0 && Math.abs(r.malha.Z[q] - piso) <= DEGRAU_DE_ANDAR) return undefined
     if (camada === 'cima' || chao < 0 || Math.abs(piso - z) <= Math.abs(r.malha.Z[chao] - z)) return p.id
   }
   return undefined
@@ -221,14 +233,14 @@ function comAPonte(map: MapaComAlturas, antes: Token, depois: Token, camada?: 'c
 
 /** O mapa com a ficha do lado da ponte que o mestre escolheu, sem ela sair do lugar. Longe de ponte, o próprio mapa. */
 export function naPonteEscolhida(map: MapData, id: string, camada: 'cima' | 'baixo'): MapData {
-  if (map.alturas === undefined) return map
+  if (relevosDoMapa(map).length === 0) return map
   const tokens = map.tokens.map((t) => (t.id === id ? comAPonte(map, t, t, camada) : t))
   return tokens.some((t, i) => t !== map.tokens[i]) ? { ...map, tokens } : map
 }
 
 /** O mapa com cada ficha que andou por cima ou por baixo das pontes, conforme a altura de onde veio. Sem relevo, o próprio mapa. */
 export function comAsPontes(antes: MapData, depois: MapData, camada?: 'cima' | 'baixo'): MapData {
-  if (antes.alturas === undefined && !depois.tokens.some((t) => t.naPonte !== undefined)) return depois
+  if (relevosDoMapa(antes).length === 0 && !depois.tokens.some((t) => t.naPonte !== undefined)) return depois
   const vinha = new Map(antes.tokens.map((t) => [t.id, t]))
   let mudou = false
   const tokens = depois.tokens.map((t) => {

@@ -10,6 +10,7 @@
  * `escondidos`: o que o recorte nunca entrega a quem joga. A ponte, a Sala, o desenho e a tinta que ele não vê deixam a beira fechada, no host
  * como na tela dele. Pura; as mesmas entradas devolvem o MESMO array, porque as malhas guardam conta pela lista de paredes.
  */
+import { PREFIXO_DA_BEIRA_DO_CEU } from '../../lib/abismo'
 import { ehCaminhoSobreAAgua } from '../../lib/agua/regra'
 import { buildFloorOutline } from '../../lib/floorContour'
 import { compileFloor, pieceBounds, pieceDistance, type CompiledFloor } from '../../lib/floorSdf'
@@ -53,16 +54,6 @@ export interface BeiradaDoAndar {
   readonly outroChao: CompiledFloor
 }
 
-/** O começo dos ids: o prefixo do abismo já dá a recusa "Abismo no caminho", na mesa e na batalha. */
-const PREFIXO = 'abismo:ceu:'
-
-/**
- * De que plataforma, ou de que ponte de objeto, é esta parede da beira; `null` = não é beira. O número no fim do id é a ordem no andar, e o
- * andar da tela dela pode ter menos plataformas que o do mestre: comparar os dois lados é pela dona, nunca pelo id inteiro.
- */
-export function donaDaBeira(paredeId: string): string | null {
-  return paredeId.startsWith(PREFIXO) ? paredeId.slice(0, paredeId.lastIndexOf(':')) : null
-}
 /** De quanto em quanto, em casas, o lado de fora é perguntado. */
 const PASSO_DA_PERGUNTA = 0.25
 /** A quanto da beira, em casas, começa o outro Chão: a fresta que o mestre deixou ao encostar as peças a olho. */
@@ -165,10 +156,12 @@ function montar(map: MapaComPlataformas, piso: number, escondidos: EscondidosDoC
     }
   }
   const comPiso = piso === 0 ? {} : { piso }
+  // O prefixo do abismo já dá a recusa "Abismo no caminho", na mesa e na batalha. O número no fim conta o andar de quem perguntou, e a tela
+  // dela pode ter menos plataformas que o mestre: comparar os dois lados é pelo lugar (`ladoNaTela`, `lib/abismo.ts`).
   const paredes = trechos.flatMap((t, i): Wall[] =>
     t.aberto || t.dona?.flutua?.semBeirada === true || t.dona?.soPintura === true
       ? []
-      : [{ id: `${PREFIXO}${t.dona?.id ?? 'ponte'}:${i}`, x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y, blocksLight: false, blocksMove: true, door: null, ...comPiso }],
+      : [{ id: `${PREFIXO_DA_BEIRA_DO_CEU}${t.dona?.id ?? 'ponte'}:${i}`, x1: t.a.x, y1: t.a.y, x2: t.b.x, y2: t.b.y, blocksLight: false, blocksMove: true, door: null, ...comPiso }],
   )
   return { trechos, paredes: paredes.length === 0 ? SEM_PAREDES : paredes, noAr, outroChao }
 }

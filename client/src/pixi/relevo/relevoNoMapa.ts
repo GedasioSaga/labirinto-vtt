@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import { tokenRadiusOf } from '../../lib/doorReach'
 import { quedaPerto } from '../../regras/relevo/altura'
-import { relevoDoAndar } from '../../regras/relevo/dePe'
+import { relevoDoAndar, soORelevo } from '../../regras/relevo/dePe'
 import { numerosDosAndares, type MalhaDoRelevo } from '../../regras/relevo/malha'
 import { dizerAltura, dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas'
 import { cenaDoRelevo } from '../../regras/relevo/noMapa'
@@ -105,7 +105,7 @@ export function criarRelevoNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
 
   function acertarPontes(): void {
     const { map, pisoAtivo } = useMapStore.getState()
-    const r = relevoDoAndar(map, pisoAtivo)
+    const r = relevoDoAndar(soORelevo(map), pisoAtivo)
     palco.quemEstaEmbaixo(r === undefined ? [] : quemPassaEmbaixo(map, r, pisoAtivo))
   }
 
