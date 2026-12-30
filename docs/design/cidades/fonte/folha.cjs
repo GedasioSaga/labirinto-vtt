@@ -32,7 +32,7 @@ async function main() {
   const pedidos = resto
   const { cenaPronta } = await trazer('cenaPronta.js')
   const { cenaDoMestre, ladoEmQuadrados } = await trazer('cena.js')
-  const { abrirCasa, conferir } = await trazer(tipo.deHoje ? 'hoje/ferramentaDaFolha.js' : 'cidade.js')
+  const { abrirCasa, conferir, partesDaMuralha } = await trazer(tipo.deHoje ? 'hoje/ferramentaDaFolha.js' : 'cidade.js')
   const { TINTA_DA_NOITE, escurecerDeNoite } = await trazer('hoje/noite.js')
   const { TINTA_DA_CAVERNA } = await trazer('altas/luzDaCaverna.js')
   const tinta = tipo.noAlto ? TINTA_DA_CAVERNA : TINTA_DA_NOITE
@@ -107,12 +107,24 @@ async function main() {
     input: await sharp(r.px, { raw: { width: r.L, height: r.A, channels: 3 } }).png().toBuffer(), left: (k % 3) * (L + 8), top: Math.floor(k / 3) * (A + 8),
   })))
   await emArquivo(sharp({ create: { width: L * 3 + 16, height: A * 2 + 8, channels: 3, background: '#121214' } }).composite(partes), `folha-6-sementes${tipo.id !== 'murada' ? `-${tipo.id}` : ''}${noite ? '-noite' : ''}${lava ? '-lava' : ''}.png`)
-  if (tipo.deHoje || receita) return
-  for (const [nome, semente, x, y] of tipo.noAlto ? doAltoDePerto(cidades) : tipo.temAgua ? dePerto(cidades) : [['perto-1', 1, 104, 91], ['perto-4', 4, 72, 75], ['perto-6', 6, 132, 105]]) {
+  if (tipo.deHoje || (receita && tipo.id !== 'imperio')) return
+  for (const [nome, semente, x, y] of tipo.id === 'imperio' ? monumentosDePerto(cidades) : tipo.noAlto ? doAltoDePerto(cidades) : tipo.temAgua ? dePerto(cidades) : [['perto-1', 1, 104, 91], ['perto-4', 4, 72, 75], ['perto-6', 6, 132, 105]]) {
     const { largura, altura } = cidades[semente - 1]
     const r = recortar(cidades[semente - 1], [Math.max(0, Math.min(largura - 44, x - 22)), Math.max(0, Math.min(altura - 30, y - 15)), 44, 30], 0)
     contar(r, nome)
     await gravar(r, `${nome}${noite ? '-noite' : ''}${lava ? '-lava' : ''}.png`)
+  }
+
+  /** Um de cada monumento da capital, e o portão grande da avenida. */
+  function monumentosDePerto(estados) {
+    const achados = new Map()
+    for (const [k, estado] of estados.entries()) {
+      for (const m of estado.monumentos) if (!achados.has(m.tipo)) achados.set(m.tipo, [`imperio-${m.tipo}`, k + 1, m.x, m.y])
+      const muro = estado.muralhas.at(-1)
+      const portao = muro && partesDaMuralha(estado, muro).portoes.reduce((a, b) => (b.vao > a.vao ? b : a))
+      if (portao && !achados.has('portao')) achados.set('portao', ['imperio-portao', k + 1, portao.x, portao.y])
+    }
+    return [...achados.values()]
   }
 
   /** O que cada cidade do alto e do fundo tem para mostrar de perto. */

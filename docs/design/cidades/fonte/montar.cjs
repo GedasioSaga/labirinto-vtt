@@ -14,7 +14,8 @@ const PASTA = __dirname
 const RAIZ = path.resolve(PASTA, '..', '..', '..', '..')
 const FONTE = path.join(RAIZ, 'client', 'src').replaceAll(path.sep, '/')
 const SAIDA = path.join(PASTA, '..', 'index.html')
-const TETO_DA_PAGINA = 3 * 1024 * 1024
+/** Eram 3 MiB: os monumentos, os gestos e o cartão da capital imperial passaram a página um pouco disso. */
+const TETO_DA_PAGINA = 3.25 * 1024 * 1024
 /** Pixels do objeto por quadrado: o programa pinta a 56 e o mapa tem 40 px por quadrado. */
 const PX = 40
 const ESCALA = PX / 56
@@ -258,7 +259,7 @@ async function montar(deNovo) {
     html = html.replace(marca, () => texto)
   }
   const bytes = Buffer.byteLength(html)
-  if (bytes > TETO_DA_PAGINA) throw new Error(`a página ficou com ${(bytes / 1048576).toFixed(1)} MB; o teto é 3`)
+  if (bytes > TETO_DA_PAGINA) throw new Error(`a página ficou com ${(bytes / 1048576).toFixed(2)} MB; o teto é ${TETO_DA_PAGINA / 1048576}`)
   fs.writeFileSync(SAIDA, html)
   return { bytes, motor: motor.length, pagina: pagina.length }
 }

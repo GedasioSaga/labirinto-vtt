@@ -25,7 +25,7 @@ export function capitalPronta(semente, jeito = null) {
 /** Quantos monumentos a capital cheia tem se ele não disser. */
 export const monumentosDaCheia = (casas) => Math.min(40, 13 + Math.round(casas / 420))
 /** Casas por quadra de 46 x 46 (a do oriental é maior), medido em 60 sementes por estilo; o que cada monumento toma sai à parte. */
-const CASAS_POR_QUADRA = { classico: 28.2, oriental: 32.8, deserto: 27 }
+const CASAS_POR_QUADRA = { classico: 27.4, oriental: 32.2, deserto: 26.2 }
 const QUADRAS_POR_MONUMENTO = { classico: 0.54, oriental: 0.55, deserto: 0.24 }
 
 /** De 1.000 a 10.000 casas: o plano ganha colunas e filas até a conta fechar. */

@@ -17,7 +17,8 @@ export function riscarOImperio(estado, T, caixa) {
   for (const m of estado.monumentos) {
     const P = cantosDoMonumento(m)
     if (longe(caixaDosPontos(P, 2))) continue
-    varrerContorno(T.M, cantosDoMonumento(m, 0.2), T.risca(RESERVADO))
+    // A malha arredonda o beco que passa rente: a folga paga o arredondamento.
+    varrerContorno(T.M, cantosDoMonumento(m, 0.45), T.risca(RESERVADO))
     T.casas.por(caixaDosPontos(P, 1), { P, folga: FOLGA_DO_MONUMENTO })
   }
   for (const a of estado.aquedutos) {
