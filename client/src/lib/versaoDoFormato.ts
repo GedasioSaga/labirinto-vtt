@@ -33,6 +33,7 @@ import { usaCampoDoFormato43, type MapaDoFormato43 } from './doMapFile/formato43
 import { usaCampoDoFormato44, type MapaDoFormato44 } from './doMapFile/formato44'
 import { usaCampoDoFormato45, type MapaDoFormato45 } from './doMapFile/formato45'
 import { usaCampoDoFormato47, type MapaDoFormato47 } from './doMapFile/formato47'
+import { usaCampoDoFormato50, type MapaDoFormato50 } from './doMapFile/formato50'
 import { usaCampoDoFormato8, type MapaDoFormato8 } from './doMapFile/formato8'
 import { usaCampoDoFormato9, type MapaDoFormato9 } from './doMapFile/formato9'
 import { exigirFormatoConhecido, FORMATO_CONHECIDO, formatoDesconhecido } from './formatoDosArquivos'
@@ -105,7 +106,8 @@ function usaCampoDoFormato7(map: Pick<MapData, 'props' | 'pins'>): boolean {
 }
 
 /** O menor formato que guarda tudo o que o mapa usa; `null` = nenhum campo novo (o mapa de antes). */
-function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato24 & MapaDoFormato25 & MapaDoFormato26 & MapaDoFormato27 & MapaDoFormato28 & MapaDoFormato29 & MapaDoFormato30 & MapaDoFormato31 & MapaDoFormato33 & MapaDoFormato34 & MapaDoFormato35 & MapaDoFormato36 & MapaDoFormato37 & MapaDoFormato38 & MapaDoFormato39 & MapaDoFormato41 & MapaDoFormato42 & MapaDoFormato43 & MapaDoFormato44 & MapaDoFormato45 & MapaDoFormato47): number | null {
+function formatoQueOMapaUsa(map: Pick<MapData, 'aguas' | 'pins' | 'props' | 'ambiente' | 'gas' | 'rastros'> & MapaDoFormato8 & MapaDoFormato9 & MapaDoFormato10 & MapaDoFormato11 & MapaDoFormato12 & MapaDoFormato13 & MapaDoFormato14 & MapaDoFormato15 & MapaDoFormato16 & MapaDoFormato17 & MapaDoFormato19 & MapaDoFormato20 & MapaDoFormato21 & MapaDoFormato22 & MapaDoFormato23 & MapaDoFormato24 & MapaDoFormato25 & MapaDoFormato26 & MapaDoFormato27 & MapaDoFormato28 & MapaDoFormato29 & MapaDoFormato30 & MapaDoFormato31 & MapaDoFormato33 & MapaDoFormato34 & MapaDoFormato35 & MapaDoFormato36 & MapaDoFormato37 & MapaDoFormato38 & MapaDoFormato39 & MapaDoFormato41 & MapaDoFormato42 & MapaDoFormato43 & MapaDoFormato44 & MapaDoFormato45 & MapaDoFormato47 & MapaDoFormato50): number | null {
+  if (usaCampoDoFormato50(map)) return 50
   if (usaCampoDoFormato47(map)) return 47
   if (usaCampoDoFormato45(map)) return 45
   if (usaCampoDoFormato44(map)) return 44

@@ -1,4 +1,5 @@
-import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, RegionPoint } from '../types/map'
+import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, PlataformaNoAr, RegionPoint } from '../types/map'
+import { lerPlataformaNoAr } from '../regras/ceu/plataforma'
 import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { aneisDoCampo, floorSampleStep, type FloorClip } from './floorContour'
 import { pieceBounds, pieceDistance, pontosDoCorredor, valueNoise, type Bounds, type CompiledFloor } from './floorSdf'
@@ -100,7 +101,10 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   const borda = lerBorda(peca.borda)
   const shape = peca.shape
   const suaveTorto = shape?.kind === 'corridor' && shape.suave !== undefined && shape.suave !== true
-  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
+  // PLATAFORMA NO AR (30/12/2026): só a peça que soma flutua; o buraco com a moldura a perde.
+  const flutua = peca.op === 'add' ? lerPlataformaNoAr(peca.flutua) : undefined
+  const flutuaServe = JSON.stringify(flutua) === JSON.stringify(peca.flutua)
+  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -109,6 +113,8 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   if (limpa.soPintura !== true) delete limpa.soPintura
   if (!ruaServe(limpa)) delete limpa.rua
   if (!fundoServe(limpa)) delete limpa.noFundo
+  if (flutua === undefined) delete limpa.flutua
+  else limpa.flutua = flutua
   if (!alturaServe(limpa)) {
     delete limpa.sobreAPintura
     delete limpa.naCaverna
@@ -141,7 +147,7 @@ const lisaPorPeca = new WeakMap<FloorPiece, FloorPiece>()
  * do pacote não a reenvia a cada recorte.
  */
 export function semMaterial(peca: FloorPiece): FloorPiece {
-  if (peca.material === undefined && peca.borda === undefined) return peca
+  if (peca.material === undefined && peca.borda === undefined && peca.flutua === undefined) return peca
   let lisa = lisaPorPeca.get(peca)
   if (lisa === undefined) {
     lisa = { ...peca }
@@ -151,6 +157,7 @@ export function semMaterial(peca: FloorPiece): FloorPiece {
     delete lisa.noFundo
     delete lisa.sobreAPintura
     delete lisa.naCaverna
+    delete lisa.flutua
     lisaPorPeca.set(peca, lisa)
   }
   return lisa
@@ -268,6 +275,8 @@ export interface TerrenoDaFerramenta {
   larguraEmCasas: number
   borda: number
   contaComoChao: boolean
+  /** PLATAFORMA NO AR: a próxima peça nasce com esta moldura. Ausente ou `null` = um Chão como os de sempre. */
+  flutua?: PlataformaNoAr | null
 }
 
 /** Os padrões do protótipo aprovado: Calçamento, 2 casas, borda de 60%. */
@@ -289,6 +298,7 @@ export function comTerreno(peca: FloorPiece, terreno: TerrenoDaFerramenta): Floo
     if (borda > 0) nova.borda = borda
   }
   if (!terreno.contaComoChao) nova.soPintura = true
+  if (terreno.flutua !== null && terreno.flutua !== undefined) nova.flutua = terreno.flutua
   return nova
 }
 

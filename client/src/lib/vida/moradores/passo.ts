@@ -9,6 +9,7 @@ import { type EventosNasCasas, quemVaiAFesta } from '../../../regras/populacao/e
 import { type PessoaDaLoja, pessoasDasLojas } from '../../../regras/populacao/loja/pessoas'
 import { aguaDoPiso } from '../../../regras/populacao/rua/aguaDoPiso'
 import { comOsMoveis } from '../../../regras/populacao/rua/paredesDaRua'
+import { comABeiradaDoCeu } from '../../../regras/ceu/beirada'
 import { comAsCasasDeParede } from '../../../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { abismosDoMapa } from '../../abismoPintado'
@@ -134,7 +135,7 @@ class Cena {
       const { map } = this.e
       // O barranco como na ficha, com o corpo deles: dão a volta, e só a rampa passa.
       const doChao = paredesParaAndar(comAsCasasDeParede(paredesComVaoDasPortas(mapaDoPiso(map, piso).walls), map, piso, null), map, piso, this.folga)
-      const walls: Wall[] = paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+      const walls: Wall[] = comABeiradaDoCeu(paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map)), map, piso, null)
       const barranco = faixaDoBarranco(map, piso, this.folga)
       mapa = { walls, grid: map.grid, width: map.width, height: map.height, ...(barranco === undefined ? {} : { barranco }) }
       this.mapas.set(piso, mapa)

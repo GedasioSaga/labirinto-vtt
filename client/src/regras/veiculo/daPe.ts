@@ -1,21 +1,24 @@
 import { abismoNoPonto } from '../../lib/abismo'
 import { aguaNoPiso, aguaQueBarraNoPonto, naPonteDoPiso } from '../../lib/agua/regra'
-import type { MapData, RegionPoint, Token } from '../../types/map'
+import type { FloorPiece, MapData, RegionPoint, Token } from '../../types/map'
+import { noVazioDoCeu } from '../ceu/beirada'
 import { atravessaAAgua, atravessaOBuraco, jeitoDe } from '../movimento/jeito'
 import type { EscondidosDoVeiculo } from './naAgua'
 
-type OndeSePisa = Pick<MapData, 'aguas' | 'abismos' | 'grid' | 'props'> & Partial<Pick<MapData, 'ladoDeFora' | 'areiaDoFundo'>>
+type OndeSePisa = Pick<MapData, 'aguas' | 'abismos' | 'grid' | 'props'> & Partial<Pick<MapData, 'ladoDeFora' | 'areiaDoFundo' | 'floor' | 'regions' | 'drawings' | 'texturas' | 'width' | 'height'>>
 
 /**
  * ONDE A FICHA DÁ PÉ no piso `piso` (26/12/2026): fora da água e da lava que barram e fora do abismo. Quem nada não liga para a
- * água, e quem voa, para nada. A água rasa, a que deixa passar, dá pé. `escondidos`: o que não conta, na resposta a quem joga.
+ * água, e quem voa, para nada. No céu, entre as plataformas, ninguém dá pé (30/12/2026). A água rasa, a que deixa passar, dá pé. `escondidos`: o que não conta, na resposta a quem joga.
  */
-export function ondeDaPe(map: OndeSePisa, piso: number, ficha: Pick<Token, 'movimento'>, escondidos: EscondidosDoVeiculo = {}): (p: RegionPoint) => boolean {
+export function ondeDaPe(map: OndeSePisa, piso: number, ficha: Pick<Token, 'movimento'>, escondidos: EscondidosDoVeiculo & { chao?: (peca: FloorPiece) => boolean } = {}): (p: RegionPoint) => boolean {
+  const noVazio = map.floor === undefined || atravessaOBuraco(ficha) ? null : noVazioDoCeu({ ...map, floor: map.floor }, piso, { chao: escondidos.chao, objeto: escondidos.ponte })
   const aguaEm = aguaQueBarraNoPonto(map, piso, escondidos.agua, escondidos.ponte)
   const abismos = map.abismos?.filter((abismo) => escondidos.abismo?.(abismo) !== true)
   return (p) => {
     const agua = aguaEm(p)
     if (agua !== null && !atravessaAAgua(ficha, agua)) return false
+    if (noVazio?.(p) === true) return false
     return atravessaOBuraco(ficha) || abismoNoPonto(abismos, piso, p) === null
   }
 }
