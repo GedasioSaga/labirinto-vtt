@@ -301,7 +301,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
     acertarACara()
     return
   }
-  const comeco = terrenoDaObra(map, lugar, crypto.randomUUID(), escolhas.estilo === undefined ? 'grama-calma' : 'grama-amarela')
+  const comeco = terrenoDaObra(map, lugar, crypto.randomUUID(), escolhas.estilo === undefined ? 'grama-calma' : 'grama-seca')
   if (!mudarOMapa(() => comeco.map)) return
   const { map: terreno, past } = useMapStore.getState()
   // A que foi usada sai do cartão: o próximo clique dá outra cidade.

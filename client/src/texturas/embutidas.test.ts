@@ -98,7 +98,7 @@ describe('biblioteca inicial de texturas', () => {
       // A arte nova (22/12/2026, item 16): as areias com ondinhas, as quatro gramas, o folhiço, a terra batida e os pisos gastos, cada
       // cartão logo depois do parente de antes.
       'areia', 'duna', 'areia-com-ondas', 'areia-com-ondas-em-pe', 'areia-com-ondas-molhada', 'areia-com-ondas-deserto', 'areia-com-ondas-laranja',
-      'grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma',
+      'grama', 'grama-amarela', 'grama-morta', 'grama-escura', 'grama-calma', 'grama-seca',
       'grama-de-laminas', 'grama-de-laminas-curta', 'grama-de-laminas-alta', 'grama-de-laminas-mata', 'grama-de-laminas-noite',
       'grama-com-folhagem-miuda', 'grama-com-folhagem', 'grama-com-folhagem-mata', 'grama-com-folhagem-noite',
       'capim-de-outono', 'capim-de-outono-ferrugem', 'capim-de-outono-seco', 'grama-gasta', 'grama-gasta-umida', 'grama-gasta-cinza', 'grama-gasta-terra',
@@ -455,7 +455,7 @@ describe('Campo em duas formas, Verde e Amarelo (pedido de 13/10/2026)', () => {
     expect(daArteNova.size).toBe(80)
     expect([...daArteNova].filter((t) => t.vida === undefined)).toEqual([])
     expect(TEXTURAS_EMBUTIDAS.filter((t) => t.vida !== undefined && !daArteNova.has(t)).map((t) => t.id)).toEqual([
-      'grama', 'grama-amarela', 'grama-escura', 'grama-calma',
+      'grama', 'grama-amarela', 'grama-escura', 'grama-calma', 'grama-seca',
       // As duas cavernas do subsolo (29/12/2026); o túnel com marca de roda é o Chão de mina com sulcos, e não tem vida como ele.
       'caverna-com-cristais', 'caverna-com-cristais-ambar', 'caverna-umida', 'caverna-umida-musgo',
     ])

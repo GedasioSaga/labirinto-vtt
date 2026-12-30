@@ -19,8 +19,8 @@ import type { Terreno } from './plano'
 import { casasNaCidade, terrenoDaPlanta } from './planta'
 
 /** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
-export type GramaDaCidade = 'grama-calma' | 'grama-amarela'
-const GRAMAS: readonly GramaDaCidade[] = ['grama-calma', 'grama-amarela']
+export type GramaDaCidade = 'grama-calma' | 'grama-seca'
+const GRAMAS: readonly GramaDaCidade[] = ['grama-calma', 'grama-seca']
 /** Entre a cidade do mestre e a que nasce ao lado, em casas. */
 const ENTRE_AS_CIDADES = 8
 /** Com menos vagas que isto não vale erguer outra ao lado. */
