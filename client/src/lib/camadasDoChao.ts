@@ -1,4 +1,5 @@
 import type { FloorPiece } from '../types/map'
+import { ehChaoDeFundo } from './terrenoDoChao'
 
 /**
  * CHÃO POR CAMADA (pedido de 28/09/2026: "um chão é mar e outro é chão
@@ -53,9 +54,10 @@ export function pecaNaCamada(piece: FloorPiece, camada: CamadaDoChao): FloorPiec
   return { ...piece, fillColor: color }
 }
 
-/** Nome da camada de uma peça: o da camada cuja cor ela tem, ou "Chão" / "Cor própria". */
+/** Nome da camada de uma peça: o da camada cuja cor ela tem, ou "Chão" / "Cor própria". O de fundo só se escolhe pela lista, e diz qual é. */
 export function nomeDaCamadaDaPeca(piece: FloorPiece): string {
   if (piece.op === 'subtract') return 'Buraco'
+  if (ehChaoDeFundo(piece)) return 'Fundo'
   if (piece.fillColor === undefined) return 'Chão'
   const cor = piece.fillColor.toLowerCase()
   return CAMADAS_DO_CHAO.find((c) => c.color !== null && c.color.toLowerCase() === cor)?.label ?? 'Cor própria'

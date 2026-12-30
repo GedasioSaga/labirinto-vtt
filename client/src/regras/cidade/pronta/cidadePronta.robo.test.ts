@@ -11,8 +11,8 @@ import { porTunel } from '../../caverna/gestos'
 import { SEM, celulaEm, lerBlocos } from '../../caverna/malha'
 import { aparenciaNova, cenaDaCaverna, comOGesto } from '../../caverna/noMapa'
 import { conferir } from '../conferir.testkit'
-import { cruzamentoDosTrechos, distanciaDoRetangulo, type Ponto } from '../contas'
-import { cantosDaCasa, PORTAO } from '../modelos'
+import { areaDoContorno, cruzamentoDosTrechos, distanciaDoRetangulo, type Ponto } from '../contas'
+import { BAIRRO, cantosDaCasa, PORTAO } from '../modelos'
 import { cenaDoMapa } from '../noMapa'
 import { cenaDaObra } from './caverna'
 import { ESCOLHAS_DA_CIDADE, TRACADOS } from './escolhas'
@@ -120,6 +120,26 @@ describe('a cidade pronta', () => {
     }
     expect(soma).toEqual({ sobrepostas: 0, naRua: 0, noBarrado: 0, semPortao: 0, casasNoMuro: 0, emCimaDoMestre: 0, vazias: 0, semPortoes: 0 })
     expect(longe / casas).toBeLessThanOrEqual(0.05)
+  }, 240_000)
+
+  it('torta e em grade com 10.000 casas: nenhum bairro nasce vazio nem pela metade', () => {
+    const vazio = createEmptyMap('vazio', 'Vazio', 60, 40, G)
+    const piores = ([['torta', 6, 172467], ['grade', null, 7]] as const).map(([tracado, bairros, semente]) => { // as const: o traçado e a semente de cada uma
+      const { cidade } = erguer(vazio, 10_000, { ...ESCOLHAS_DA_CIDADE, tracado, bairros }, semente, 5)
+      if (cidade === undefined) throw new Error('sem cidade')
+      const media = cidade.casas.length / cidade.bairros.reduce((soma, b) => soma + areaDoContorno(b.contorno), 0)
+      const cheio = cidade.bairros.map((b) => cidade.casas.filter((c) => c[BAIRRO] === b.id).length / areaDoContorno(b.contorno) / media)
+      return [cidade.casas.length > 9_500 && cidade.casas.length <= 10_000, Math.min(...cheio) > 0.6]
+    })
+    expect(piores).toEqual([[true, true], [true, true]])
+  }, 240_000)
+
+  it('espaçadas: nascem as casas pedidas, e no máximo 5% a mais', () => {
+    const vazio = createEmptyMap('vazio', 'Vazio', 60, 40, G)
+    for (const [casas, tracado] of [[300, 'sorteado'], [900, 'torta'], [2000, 'redonda']] as const) { // as const: o traçado de cada tamanho
+      const nasceram = erguer(vazio, casas, { ...ESCOLHAS_DA_CIDADE, tracado, juntas: 0 }, 7, 5).cidade?.casas.length ?? 0
+      expect([casas, nasceram >= casas * 0.95 && nasceram <= casas * 1.05], String(nasceram)).toEqual([casas, true])
+    }
   }, 240_000)
 
   it('a mesma semente dá a mesma cidade em qualquer divisão de levas, e a de 10.000 casas volta igual do arquivo', () => {

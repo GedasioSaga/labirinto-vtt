@@ -126,6 +126,9 @@ export function temMaterial(peca: FloorPiece): boolean {
   return peca.material !== undefined && peca.material !== ''
 }
 
+/** O chão "Embaixo das salas e das texturas": pintado embaixo de tudo, e o clique no mapa passa por ele (`lib/floorTool.ts`). */
+export const ehChaoDeFundo = (peca: FloorPiece): boolean => peca.noFundo === true && temMaterial(peca)
+
 const lisaPorPeca = new WeakMap<FloorPiece, FloorPiece>()
 
 /**

@@ -166,3 +166,23 @@ it('o clique no telhado pega a casa e só ela, e nem o arrasto nem o Delete toca
   expect(escolhido()).toBeNull()
   expect(useMapStore.getState().selection).toEqual([{ kind: 'floor', id: GRAMA.id }])
 })
+
+it('a grama marcada como fundo não vem na mão: o arrasto num canto vazio dela é o laço, e o clique com o Delete não a apaga', async () => {
+  const ficha = { id: 'heroi', characterId: null, name: 'Herói', x: 6.5 * GRADE, y: 5.5 * GRADE, size: 1, image: null }
+  const map = { ...createEmptyMap('m_laco', 'Laço', 48, 40, GRADE), floor: [{ ...GRAMA, noFundo: true as const }], tokens: [ficha] } // as const: a marca é só `true`
+  useMapStore.setState({ map, selection: [], selectedPinId: null, past: [], future: [], activeTool: 'select', camera: { x: 0, y: 0, scale: 1 } })
+  await monta()
+
+  ponteiro('pointerdown', { x: 2 * GRADE, y: 2 * GRADE })
+  ponteiro('pointermove', { x: 7 * GRADE, y: 6 * GRADE })
+  ponteiro('pointermove', { x: 10 * GRADE, y: 9 * GRADE })
+  ponteiro('pointerup', { x: 10 * GRADE, y: 9 * GRADE })
+  expect(useMapStore.getState().map.floor).toBe(map.floor)
+  expect(useMapStore.getState().selection).toEqual([{ kind: 'token', id: 'heroi' }])
+
+  clica({ x: 20 * GRADE, y: 20 * GRADE })
+  act(() => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }))
+  })
+  expect([useMapStore.getState().selection, useMapStore.getState().map.floor]).toEqual([[], map.floor])
+})
