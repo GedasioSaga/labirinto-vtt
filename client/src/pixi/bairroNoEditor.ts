@@ -19,7 +19,9 @@ import { TECLA_DO_MODO, useFerramentaDoBairro, type EscolhidoNaCidade, type Modo
 import { useMapStore } from '../stores/mapStore'
 import type { GestoPedido } from '../regras/cidade/gestos'
 import type { RegionPoint } from '../types/map'
+import { pontoDaIlha } from '../regras/cidade/mar/ilhas/noMapa'
 import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
+import { criarPontosDaIlha } from './bairro/pontosDaIlha'
 import { criarPontosDaMuralha } from './bairro/pontosDaMuralha'
 import { riscarAsBalsas, riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
 
@@ -61,8 +63,8 @@ export interface GestoDoBairroNoEditor {
   destruir: () => void
 }
 
-const mesmaCoisa = (a: EscolhidoNaCidade | null, b: EscolhidoNaCidade | null): boolean =>
-  a === b || (a !== null && b !== null && a.tipo === b.tipo && (a.tipo === 'casa' ? a.n : a.id) === (b.tipo === 'casa' ? b.n : b.id))
+const nomeDa = (coisa: EscolhidoNaCidade): string => (coisa.tipo === 'casa' ? `casa ${coisa.n}` : coisa.tipo === 'ilha' ? `ilha ${coisa.x} ${coisa.y}` : `${coisa.tipo} ${coisa.id}`)
+const mesmaCoisa = (a: EscolhidoNaCidade | null, b: EscolhidoNaCidade | null): boolean => a === b || (a !== null && b !== null && nomeDa(a) === nomeDa(b))
 
 const distancia = (a: RegionPoint, b: RegionPoint): number => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -75,7 +77,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   /** O que o clique pegaria agora. */
   let sobOMouse: EscolhidoNaCidade | null = null
 
-  const pontosDaMuralha = criarPontosDaMuralha(() => redesenhar())
+  const alcas = [criarPontosDaMuralha(() => redesenhar()), criarPontosDaIlha(() => redesenhar())]
 
   /** Havia algo da cidade riscado com a Selecionar na mão. */
   let riscadoNaSeta = false
@@ -147,7 +149,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     riscarAsBalsas(pena, map)
     if (escolhido !== null) riscarEscolhido(pena, map, escolhido)
     if (sobOMouse !== null && !mesmaCoisa(sobOMouse, modo === 'mover' ? escolhido : null)) riscarSobOMouse(pena, map, sobOMouse, modo === 'apagar')
-    pontosDaMuralha.riscar(pena, map)
+    for (const alca of alcas) alca.riscar(pena, map)
   }
 
   /** O cartão diz como terminar enquanto o mestre põe quina por quina. */
@@ -199,7 +201,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     quinas = []
     cursor = null
     sobOMouse = null
-    pontosDaMuralha.largar()
+    for (const alca of alcas) alca.largar()
     dizerQueRisca()
   }
 
@@ -208,6 +210,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (coisa.tipo === 'casa') fazerNaCidade({ tipo: 'apagarCasas', casas: [coisa.n] }, como)
     else if (coisa.tipo === 'rua') fazerNaCidade({ tipo: 'apagarRua', id: coisa.id }, como)
     else if (coisa.tipo === 'muralha') fazerNaCidade({ tipo: 'apagarMuralha', id: coisa.id }, como)
+    else if (coisa.tipo === 'ilha') fazerNaCidade({ tipo: 'apagarIlha', em: [coisa.x, coisa.y] }, como)
     else fazerNaCidade({ tipo: 'apagarBairro', bairro: coisa.id }, como)
   }
 
@@ -250,7 +253,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (impedido()) return
     if (coisa === null) dizer('Não há nada para apagar aqui.')
     // Um bairro inteiro nunca some num clique solto: o botão dele fica no cartão.
-    else if (coisa.tipo === 'bairro') dizer('Clique numa casa, numa rua ou na muralha. Para apagar o bairro inteiro, escolha o bairro com Mover.')
+    else if (coisa.tipo === 'bairro' || coisa.tipo === 'ilha') dizer(`Clique numa casa, numa rua ou na muralha. Para apagar ${coisa.tipo === 'ilha' ? 'a ilha inteira, escolha a ilha' : 'o bairro inteiro, escolha o bairro'} com Mover.`)
     else {
       sobOMouse = null
       const g = gradeDaCidade(map)
@@ -263,7 +266,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const { escolhido, escolher } = useFerramentaDoBairro.getState()
     const { map } = useMapStore.getState()
     if (escolhido === null) return
-    const existe = escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
+    const existe = escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
     if (!existe) escolher(null)
   }
 
@@ -286,7 +289,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       largar()
       esperando = null
       useFerramentaDoBairro.getState().escolher(null)
-    } else if (s.map.cidade !== antes.map.cidade || s.map.floor !== antes.map.floor) {
+    } else if (s.map.cidade !== antes.map.cidade || s.map.floor !== antes.map.floor || s.map.aguas !== antes.map.aguas) {
       sobOMouse = null
       soltarOQueSumiu()
     }
@@ -306,14 +309,14 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       if (oQueTraca() !== null) {
         if (quinas.length === 0 && impedido()) return
         esperando = null
-      } else if (pontosDaMuralha.pegar(p, pxDaTela())) {
-        if (impedido()) pontosDaMuralha.largar()
+      } else if (alcas.some((alca) => alca.pegar(p, pxDaTela()))) {
+        if (impedido()) for (const alca of alcas) alca.largar()
         return
       }
       mao = { pontos: [{ x: p.x, y: p.y }], arrastou: false }
     },
     mover(p) {
-      if (pontosDaMuralha.puxando()) pontosDaMuralha.levar(p)
+      for (const alca of alcas) if (alca.puxando()) alca.levar(p)
       if (mao === null) return false
       const andou = distancia(p, mao.pontos[mao.pontos.length - 1])
       if (oQueTraca() === null) {
@@ -333,7 +336,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
       return false
     },
     soltar(p) {
-      pontosDaMuralha.soltar()
+      for (const alca of alcas) alca.soltar()
       const solto = mao
       mao = null
       if (solto === null) return

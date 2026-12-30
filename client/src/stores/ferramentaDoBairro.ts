@@ -12,6 +12,8 @@ export const TECLA_DO_MODO: Readonly<Record<ModoDoBairro, number>> = { mover: 1,
 export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar'
 
 export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string } | { readonly tipo: 'muralha'; readonly id: number }
+  /** A ilha não tem número: é a que está neste ponto, em casas da grade da cidade. */
+  | { readonly tipo: 'ilha'; readonly x: number; readonly y: number }
 
 export interface RuaNova {
   /** Em casas da grade. */

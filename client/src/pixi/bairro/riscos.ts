@@ -5,6 +5,7 @@ import { casaPeloNumero } from '../../regras/cidade/abertas'
 import { comprimento, enxugar, mistura, type Ponto } from '../../regras/cidade/contas'
 import { linhaPuxada } from '../../regras/cidade/gestosDaMuralha'
 import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
+import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
 import { partesDaMuralha, type MedidasDaMuralha, type TracoDaMuralha } from '../../regras/cidade/muralha'
@@ -83,7 +84,10 @@ function beiraDoMuro({ p, fechada }: Pick<TracoDaMuralha, 'p' | 'fechada'>, d: n
 
 function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: number, grossura: number, alpha: number): void {
   const grade = gradeDaCidade(map)
-  if (coisa.tipo === 'casa') {
+  if (coisa.tipo === 'ilha') {
+    const ilha = ilhaDaTela(map, [coisa.x, coisa.y])
+    if (ilha !== null) riscar(pena, naTela(ilha.terra.p, grade), { fechada: true, cor, grossura, alpha })
+  } else if (coisa.tipo === 'casa') {
     const casa = casaPeloNumero(map, coisa.n)
     if (casa !== undefined) riscar(pena, naTela(cantosDaCasa(casa, 0.12), grade), { fechada: true, cor, grossura, alpha })
   } else if (coisa.tipo === 'rua') {
@@ -165,6 +169,26 @@ export function riscarQuinas({ g, z }: Pena, p: readonly Ponto[], grade: number,
     g.fill({ color: LATAO })
     g.stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
   }
+}
+
+/** A ilha na mão do mestre: a margem onde ela vai ficar e as ligações se esticando. Onde não cabe, tudo fica vermelho. */
+export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes, cabe }: { readonly margem: readonly Ponto[]; readonly ligacoes: readonly (readonly [Ponto, Ponto])[]; readonly cabe: boolean }): void {
+  const cor = cabe ? LATAO : BRASA
+  const { g } = pena
+  porALinha(g, naTela(margem, grade), true)
+  g.fill({ color: cor, alpha: 0.18 })
+  riscar(pena, naTela(margem, grade), { fechada: true, cor })
+  for (const ligacao of ligacoes) riscar(pena, naTela(ligacao, grade), { fechada: false, cor, tracejado: true })
+}
+
+/** A alça redonda no meio da ilha, com as quatro pontas de quem anda para todo lado. */
+export function riscarAlcaDaIlha({ g, z }: Pena, { x, y }: RegionPoint, cor: number): void {
+  g.circle(x, y, 13 * z)
+  g.fill({ color: cor })
+  g.stroke({ width: 1.5 * z, color: TINTA, alpha: 0.8 })
+  g.moveTo(x - 7 * z, y).lineTo(x + 7 * z, y).moveTo(x, y - 7 * z).lineTo(x, y + 7 * z)
+  for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.moveTo(x + (u * 4 + v * 3) * z, y + (v * 4 + u * 3) * z).lineTo(x + u * 7 * z, y + v * 7 * z).lineTo(x + (u * 4 - v * 3) * z, y + (v * 4 - u * 3) * z)
+  g.stroke({ width: 1.6 * z, color: TINTA, cap: 'round', join: 'round' })
 }
 
 export function riscarTraco(pena: Pena, map: MapData, { tipo, pontos, livre, fecha }: TracoNaTela, rua: RuaNova, medidas: MedidasDaMuralha): void {

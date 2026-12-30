@@ -3,6 +3,7 @@ import { casaPeloNumero, casasAbertas } from '../../regras/cidade/abertas'
 import type { Ponto } from '../../regras/cidade/contas'
 import { TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { muralhaEmVoltaDe } from '../../regras/cidade/gestosDaMuralha'
+import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
 import { ruaDaCidade } from '../../regras/cidade/ruas'
 import { fazerNaCidade, outraSemente } from '../../stores/cidade/fazerACidade'
@@ -12,6 +13,7 @@ import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import { ApagarNoFim, Cabeca, contarCasas } from './Cabeca'
 import { CartaoDaCasa } from './CartaoDaCasa'
 import { CartaoDaCidade } from './CartaoDaCidade'
+import { CartaoDaIlha } from './CartaoDaIlha'
 import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
@@ -99,6 +101,10 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
   if (escolhido?.tipo === 'muralha') {
     const muralha = cidade?.muralhas?.find((m) => m.id === escolhido.id)
     if (muralha !== undefined) return <CartaoDaMuralha muralha={muralha} />
+  }
+  if (escolhido?.tipo === 'ilha') {
+    const ilha = ilhaDaTela(map, [escolhido.x, escolhido.y])
+    if (ilha !== null) return <CartaoDaIlha ilha={ilha} />
   }
   if (escolhido?.tipo === 'bairro') {
     const bairro = cidade?.bairros.find((b) => b.id === escolhido.id)

@@ -56,6 +56,8 @@ export interface ObraDaCidade {
   readonly leva: () => LevaDaObra
   /** Acaba onde está: o quintal do que nasceu se acerta, e a muralha que ainda não veio não vem. */
   readonly fechar: () => LevaDaObra
+  /** Tudo o que está de pé, sem os portões: quem ergue uma ilha só acerta as muralhas junto com as do mapa. */
+  readonly feita: () => { readonly cena: CenaDaCidade; readonly trocadas: readonly FloorPiece[]; readonly novas: readonly FloorPiece[] }
 }
 
 /** Entre a rua e a parede da sala, em casas. */
@@ -116,6 +118,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
   let portas: PortasDoGesto | undefined
   let quintalInteiro = false
   let mar: MarDaLeva | undefined
+  let semPortoes: CenaDaCidade | undefined
 
   const fazer = (gesto: GestoDaCidade): void => {
     const r = fazerGesto(cena, gesto)
@@ -156,7 +159,11 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
     reservarOsMuros()
     const seco = ondeHaChao(cena, zona, false)
     for (const { traco, largura, chao, feitio, travessia } of planta.ruas) {
-      if (feitio !== undefined) continue
+      if (feitio !== undefined) {
+        // Com o mar da planta, o cais já nasceu junto com ele; na ilha que se refaz, ele é puxado como o mestre o puxa.
+        if (planta.mar === undefined) fazer({ tipo: 'puxarRua', id: idDaRua(noLugar(traco), [ox, oy], ocupados), traco: noLugar(traco), largura, chao, feitio })
+        continue
+      }
       for (const pedaco of pedacosSecos(noLugar(traco), seco, largura / 2 + FOLGA_DA_LINHA)) {
         fazer({ tipo: 'puxarRua', id: idDaRua(pedaco, [ox, oy], ocupados), traco: pedaco, largura, chao, ...(travessia === undefined ? {} : { travessia }) })
       }
@@ -194,6 +201,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       cena = comEles.cena
       avisos = comEles.avisos
     }
+    semPortoes = cena
     const pronta = comAsMuralhas(cena)
     cena = pronta.cena
     portas = pronta.portas
@@ -244,6 +252,11 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
         quintalInteiro = true
       }
       return leva()
+    },
+    feita: () => {
+      const { semTeto: _daObra, ...pronta } = semPortoes ?? cena
+      const viva = (p: FloorPiece): boolean => !sairam.has(p.id)
+      return { cena: pronta, trocadas: ruasDaCidade.filter(viva), novas: ruasDosBairros.filter(viva) }
     },
   }
 }
