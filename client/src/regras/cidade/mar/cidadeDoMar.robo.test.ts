@@ -9,13 +9,16 @@ import { deserializeMap, serializeMap } from '../../../lib/mapFile'
 import type { Agua, MapData } from '../../../types/map'
 import type { LigacaoDasIlhas, TipoDaObra } from '../../../types/mapa/cidadeDoMar'
 import { conferir } from '../conferir.testkit'
-import { dentroDoContorno, type Ponto } from '../contas'
+import { distanciaDoRetangulo, comprimento, dentroDoContorno, distanciaAoTrecho, type Ponto } from '../contas'
+import { ESTILO_DE_FABRICA } from '../estilo'
+import type { GestoDaCidade } from '../gestos'
 import { MARCAS, MARCA_DA_PONTE, X, Y, cantosDaCasa } from '../modelos'
-import { cenaDoMapa } from '../noMapa'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../noMapa'
+import { RAIO_DO_MOINHO, linhaDaMuralha } from '../terreno'
 import { ESCOLHAS_DA_CIDADE } from '../pronta/escolhas'
 import { aindaEComoNasceu, lugarDaCidade, marcaDaCidade, ruasDaObra, terrenoDaObra } from '../pronta/lugar'
 import { FABRICA_DAS_ILHAS, planoDasIlhas } from './ilhas/plano'
-import { cidadeErguida, comIlhas, COSTEIRA, GRADE } from './mar.testkit'
+import { branca, cidadeErguida, comIlhas, COSTEIRA, GRADE } from './mar.testkit'
 import { obraNoPonto } from './pisoDasObras'
 
 const G = GRADE
@@ -126,4 +129,47 @@ describe('a cidade com mar', () => {
     const limpo = terrenoDaObra(lido, outra, 'x').map
     expect([limpo.aguas, limpo.props.length, limpo.lights.length, limpo.floor.map((p) => p.id)]).toEqual([undefined, 0, 0, ['grama']])
   })
+
+  it('branca e azul: os mesmos lotes, os moinhos pedidos em chão livre, e trocar a cara não faz da cidade uma do mestre', () => {
+    const faltas: string[] = []
+    for (let k = 0; k < 8; k += 1) {
+      const semente = (k + 1) * 7919
+      const [base, quantos] = k % 2 === 0 ? [COSTEIRA, 3] : [comIlhas({}), 6]
+      const [telhas, sem, com] = [base, branca(base, 0), branca(base, quantos, k < 4 ? 1 : 1.6)].map((e) => cidadeErguida(e, semente))
+      if (JSON.stringify(sem.cidade?.casas) !== JSON.stringify(telhas.cidade?.casas)) faltas.push(`${semente}: o estilo mexeu nos lotes`)
+      if (JSON.stringify(sem.cidade?.quintal) === JSON.stringify(telhas.cidade?.quintal)) faltas.push(`${semente}: o quintal é o de telhas`)
+      const cena = cenaDoMapa(com)
+      const lugares = cena.moinhos?.lugares ?? []
+      if (lugares.length !== quantos) faltas.push(`${semente}: ${lugares.length} moinhos de ${quantos}`)
+      const { sobrepostas, naRua } = conferir(cena)
+      if (sobrepostas + naRua > 0) faltas.push(`${semente}: ${sobrepostas} sobrepostas, ${naRua} na rua`)
+      const riscos = [...cena.ruas.map((r) => ({ p: r.linha, r: r.largura / 2 })), ...(cena.muralhas ?? []).map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 }))]
+      for (const [id, x, y, tam] of lugares) {
+        const raio = RAIO_DO_MOINHO * tam
+        if (pontoNaAgua(oMar(com), G, x * G, y * G)) faltas.push(`${semente}: moinho ${id} na água`)
+        if (cena.casas.some((c) => distanciaDoRetangulo(cantosDaCasa(c), [x, y], [x, y]) < raio - 0.02)) faltas.push(`${semente}: casa embaixo do moinho ${id}`)
+        if (riscos.some(({ p, r }) => p.slice(1).some((b, i) => distanciaAoTrecho(x, y, ...p[i], ...b) < raio + r - 0.02))) faltas.push(`${semente}: rua embaixo do moinho ${id}`)
+        if (lugares.some(([outro, ox, oy, ot]) => outro !== id && comprimento(ox - x, oy - y) < 14 * (tam + ot))) faltas.push(`${semente}: as pás do moinho ${id} batem`)
+      }
+    }
+    expect(faltas).toEqual([])
+
+    // O cartão: tirar os moinhos devolve o chão, e voltar às telhas traz o quintal de antes. A cidade segue sendo a do botão.
+    const escolhas = branca(COSTEIRA, 3)
+    const nasceu = cidadeErguida(escolhas, 7919)
+    const { cidade } = nasceu
+    if (cidade === undefined) throw new Error('sem cidade')
+    const pronta = { semente: 7919, escolhas, botao: 'pronta', casas: 300, origem: [0, 0], lados: [270, 235], ruas: ruasDaObra(nasceu, new Set()), grama: 'grama', objetos: [], marca: marcaDaCidade(nasceu, []) } as const // as const: os pares e o botão
+    const fazer = (map: MapData, gesto: GestoDaCidade): MapData => comACidade(map, contaDoGesto(map, gesto))
+    let map: MapData = deserializeMap(serializeMap({ ...nasceu, cidade: { ...cidade, pronta } }))
+    expect([map.cidade?.moinhos, map.cidade?.estilo]).toEqual([cidade.moinhos, ESTILO_DE_FABRICA])
+    map = fazer(map, { tipo: 'mudarMoinhos', muda: { quantos: 0 } })
+    expect([map.cidade?.moinhos, map.cidade?.pronta?.escolhas.moinhos, aindaEComoNasceu(map)]).toEqual([undefined, undefined, true])
+    expect(conferir(cenaDoMapa(map)).sobrepostas).toBe(0)
+    const [casas, quintal] = [map.cidade?.casas, map.cidade?.quintal]
+    map = fazer(map, { tipo: 'mudarEstilo', estilo: null })
+    expect([map.cidade?.casas, map.cidade?.estilo, aindaEComoNasceu(map)]).toEqual([casas, undefined, true])
+    expect(map.cidade?.quintal).not.toEqual(quintal)
+    expect(fazer(map, { tipo: 'mudarEstilo', estilo: ESTILO_DE_FABRICA }).cidade?.quintal).toEqual(quintal)
+  }, 240_000)
 })

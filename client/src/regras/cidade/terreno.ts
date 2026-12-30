@@ -4,6 +4,7 @@
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
 import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import type { EstiloBranco, MoinhosDaCidade } from '../../types/mapa/estiloDaCidade'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
@@ -98,7 +99,14 @@ export interface CenaDaCidade {
   readonly muralhas?: readonly MuralhaDoMapa[]
   /** Os portões que estão no mapa: a parede que o mestre apagou não vem. */
   readonly portas?: readonly ParedeDoPortao[]
+  /** Ausente = as casas de telha. Só o quintal e o pintor o leem. */
+  readonly estilo?: EstiloBranco
+  /** Ausente = nenhum. Eles seguram casa e quintal, como a muralha. */
+  readonly moinhos?: MoinhosDaCidade
 }
+
+/** O chão que o moinho de tamanho 1 toma em volta da torre, em casas. */
+export const RAIO_DO_MOINHO = 7
 
 /** Da pedra ao telhado, em casas. A torre passa do muro em até 1,05 e também cabe. */
 export const FOLGA_DO_MURO = 1.1
@@ -109,12 +117,17 @@ const EM_VOLTA_DA_TORRE = 0.4
 /** A linha da muralha; a fechada repete a primeira quina no fim. */
 export const linhaDaMuralha = ({ p, fechada }: Pick<MuralhaDoMapa, 'p' | 'fechada'>): readonly Ponto[] => (fechada ? [...p, p[0]] : p)
 
-/** O que barra, mais o muro com esta folga. */
-const comOMuro = ({ barrado, muralhas = [] }: Pick<CenaDaCidade, 'barrado' | 'muralhas'>, folga: number): Barrado =>
-  muralhas.length === 0 ? barrado : { ...barrado, linhas: [...barrado.linhas, ...muralhas.map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 + folga }))] }
+type OQueBarra = Pick<CenaDaCidade, 'barrado' | 'muralhas' | 'moinhos'>
+
+/** O que barra, mais o muro com esta folga e os moinhos. */
+function comOMuro({ barrado, muralhas = [], moinhos }: OQueBarra, folga: number): Barrado {
+  if (muralhas.length === 0 && moinhos === undefined) return barrado
+  const doMoinho = (moinhos?.lugares ?? []).map(([, x, y, tam]) => ({ p: [[x, y]] as const, r: RAIO_DO_MOINHO * tam })) // as const: o ponto como tupla
+  return { ...barrado, linhas: [...barrado.linhas, ...muralhas.map((m) => ({ p: linhaDaMuralha(m), r: m.largura / 2 + folga })), ...doMoinho] }
+}
 
 /** O que barra o quintal e o campo: o muro com folga menor, e as torres dele. */
-export function barradoDoQuintal(cena: Pick<CenaDaCidade, 'barrado' | 'muralhas'>): Barrado {
+export function barradoDoQuintal(cena: OQueBarra): Barrado {
   const { muralhas = [] } = cena
   const comMuro = comOMuro(cena, FOLGA_DO_MURO_NO_QUINTAL)
   const torres = muralhas.flatMap((m) => m.pecas.filter(([tipo]) => tipo === TORRE).map(([, x, y, , lado]) => ({ p: [[x, y]] as const, r: lado / 2 + EM_VOLTA_DA_TORRE }))) // as const: o ponto como tupla

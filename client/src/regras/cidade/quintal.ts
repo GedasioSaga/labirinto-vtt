@@ -8,11 +8,13 @@ import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { campoDaCidade, temChaoForaDosBairros } from './campo'
 import { CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { copaDoTamanho, moitaDaSorte } from './copas'
+import { giroDoMoinho } from './estilo'
 import { campoDaCena } from './mar/campoDaCena'
 import { portoDaCidade } from './mar/porto'
 import { BAIRRO, MODELO, MODELOS, X, Y, cantosDaCasa, lugarDaCasa } from './modelos'
 import { vidaDaPraca } from './praca'
 import { barradoDoQuintal, caixaDaRua, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { arvoreDoSul, vidaBranca } from './vidaBranca'
 
 const VOLTA = Math.PI * 2
 const PASSO_DAS_COPAS = 2.6
@@ -39,11 +41,12 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
   cena.bairros.forEach((bairro, i) => {
     if (conta(bairro)) patios.set(bairro.id, quintalDoBairro(cena, bairro, cena.bairros.slice(0, i), pecas))
   })
-  for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas)
+  for (const bairro of cena.bairros) if (bairro.praca !== undefined && conta(bairro)) vidaDaPraca(bairro.praca, pecas, cena.estilo)
   const nosBairros = pecas.length
   if (onde === undefined || temChaoForaDosBairros(cena, onde)) campoDaCidade(cena, pecas)
   const noCampo = pecas.length - nosBairros
   portoDaCidade(cena, pecas)
+  for (const [, x, y, tam] of cena.moinhos?.lugares ?? []) pecas.push({ tipo: 'objeto', peca: 'moinho', x, y, giro: giroDoMoinho(x, y), tam })
   return { pecas, patios, noCampo }
 }
 
@@ -77,7 +80,7 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
   const reservar = (P: readonly Ponto[]): void => varrerContorno(M, P, riscar(M, RESERVADO))
   const reservarCirculo = (x: number, y: number, r: number): void => reservar(Array.from({ length: 10 }, (_, k): Ponto => [x + Math.cos((k / 10) * VOLTA) * r, y + Math.sin((k / 10) * VOLTA) * r]))
   const copa = (x: number, y: number, raio: number, h: number): void => {
-    pecas.push(copaDoTamanho(x, y, raio, h))
+    pecas.push((cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, raio)) ?? copaDoTamanho(x, y, raio, h))
     reservarCirculo(x, y, raio * 0.75)
   }
   /** Peça comprida: a pintada deitada ou a em pé, com o giro que sobra; assim a luz nela erra no máximo 45 graus. */
@@ -202,7 +205,8 @@ export function quintalDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, antes:
 
   const quantos = largos()
   // Do menor `n` para o maior: casa nova entra no fim e não rouba o quintal de quem já estava.
-  for (const c of cena.casas) if (c[BAIRRO] === bairro.id) fundosDaCasa(c)
+  if (cena.estilo !== undefined) vidaBranca(cena, bairro, cena.estilo, { M, pecas, livre, cabeRetangulo, reservar })
+  else for (const c of cena.casas) if (c[BAIRRO] === bairro.id) fundosDaCasa(c)
   arvores()
   return quantos
 }

@@ -5,6 +5,7 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, PracaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA, ehDaPraca } from './becos'
 import { caixaDosPontos, caixasSeTocam, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaDaLinha, entre, mistura, pontoMaisPerto, sorte, type Caixa, type Ponto } from './contas'
@@ -206,13 +207,21 @@ export const acertarAsPracas = (r: ResultadoDoGesto): ResultadoDoGesto =>
 const DOS_CANTEIROS = 0.46
 const ATE_A_FEIRA = 2.1
 
-/** O chafariz no meio, a feira em volta, bancos e canteiros perto da água e umas árvores na beira. */
-export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[]): void {
+/** A menor praça em que a torre do sino cabe, e o vão entre ela e a feira, em casas. */
+const PRACA_COM_TORRE = 6.7
+const LONGE_DA_TORRE = 4.2
+
+/** O chafariz no meio, a feira em volta, bancos e canteiros perto da água e umas árvores na beira. Na cidade branca, a torre do sino num canto. */
+export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[], estilo?: EstiloBranco): void {
   const q = (k: number): number => sorte(61, Math.round(x), Math.round(y), k)
+  const daTorre = Math.min(raio * 0.66, raio - 2.6)
+  const torre: Ponto | null = estilo?.sino === true && raio >= PRACA_COM_TORRE ? [x + Math.cos(q(90) * VOLTA) * daTorre, y + Math.sin(q(90) * VOLTA) * daTorre] : null
+  const naTorre = (px: number, py: number): boolean => torre !== null && comprimento(px - torre[0], py - torre[1]) < LONGE_DA_TORRE
   const por = (peca: NomeDaPecaDoQuintal, px: number, py: number, giro = 0): void => {
-    pecas.push({ tipo: 'objeto', peca, x: curto(px), y: curto(py), giro, tam: 1 })
+    if (!naTorre(px, py)) pecas.push({ tipo: 'objeto', peca, x: curto(px), y: curto(py), giro, tam: 1 })
   }
-  por('chafariz', x, y)
+  if (torre !== null) pecas.push({ tipo: 'objeto', peca: 'campanario', x: curto(torre[0]), y: curto(torre[1]), giro: 0, tam: 1 })
+  pecas.push({ tipo: 'objeto', peca: 'chafariz', x: curto(x), y: curto(y), giro: 0, tam: 1 })
   // Bancos olhando para a água e, nas diagonais, um canteiro entre dois deles, longe da fila das barracas.
   for (let k = 0; k < 4; k += 1) {
     const a = (k / 4) * VOLTA
@@ -228,7 +237,7 @@ export function vidaDaPraca({ x, y, raio }: PracaDoBairro, pecas: PecaDoQuintal[
     if (s < 0.4) por(s < 0.2 ? 'barraca0' : 'barraca1', px, py)
     else if (s < 0.5) por('carroca', px, py, curto((q(60 + k) - 0.5) * 0.8))
     else if (s < 0.66) por('canteiro', px, py)
-    else if (s < 0.9) pecas.push(copaDoTamanho(px, py, 1.2, q(80 + k)))
+    else if (s < 0.9 && !naTorre(px, py)) pecas.push(copaDoTamanho(px, py, 1.2, q(80 + k)))
     else por('barril', px, py)
   }
 }

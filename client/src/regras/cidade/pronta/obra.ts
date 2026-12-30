@@ -6,15 +6,17 @@
 import type { FloorPiece, MapData } from '../../../types/map'
 import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, MuralhaDoMapa } from '../../../types/mapa/cidade'
 import type { MarDaCidade } from '../../../types/mapa/cidadeDoMar'
+import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import { gravarQuintal, idDoBloco, type PecaDoQuintal } from '../blocoDoQuintal'
 import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
 import { BARRADO, LIVRE, curto, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
 import { fazerGesto, type GestoDaCidade } from '../gestos'
 import { linhaPuxada } from '../gestosDaMuralha'
+import { porMais } from '../gestosDosMoinhos'
 import { enfeitesDoMar } from '../mar/escolhas'
 import { comAsObras } from '../mar/travessias'
 import { N } from '../modelos'
-import { comAsRuas } from '../noMapa'
+import { aparenciaDe, comAsRuas } from '../noMapa'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from '../portoes'
 import { vidaDaPraca } from '../praca'
 import { quintalDaCidade, quintalDoBairro } from '../quintal'
@@ -40,6 +42,9 @@ export interface LevaDaObra {
   readonly zona?: Caixa
   readonly muralhas?: readonly MuralhaDoMapa[]
   readonly portas?: PortasDoGesto
+  /** O estilo das casas e, na última, os moinhos. */
+  readonly aparencia: Pick<CidadeDoMapa, 'estilo' | 'moinhos'>
+  readonly avisos?: readonly string[]
   readonly proximo: number
   readonly fim: boolean
 }
@@ -56,6 +61,14 @@ export interface ObraDaCidade {
 const FOLGA_DA_LINHA = 0.5
 /** Chão que o bairro pede em volta de cada ponto dele, em casas. */
 const FOLGA_DO_BAIRRO = 1
+/** O estilo é da cidade toda: trocado, o quintal da que já estava no mapa também se refaz. */
+const O_MAPA_TODO: Caixa = [-1e6, -1e6, 1e6, 1e6]
+
+/** O estilo e os moinhos com que a cidade nasce. */
+export interface AparenciaPedida {
+  readonly estilo?: EstiloBranco
+  readonly moinhos?: EscolhasDosMoinhos
+}
 
 function ondeHaChao({ barrado, terreno }: CenaDaCidade, [x0, y0, x1, y1]: Caixa, comPassageiros: boolean): Seco | null {
   const todos: Barrado = { linhas: [...barrado.linhas, ...(terreno?.barrado.linhas ?? [])], areas: [...barrado.areas, ...(terreno?.barrado.areas ?? [])] }
@@ -69,11 +82,13 @@ function ondeHaChao({ barrado, terreno }: CenaDaCidade, [x0, y0, x1, y1]: Caixa,
 
 
 /** Começa a erguer `planta` com o canto dela em `origem`, em casas da grade da cidade. `inicial` = a cena já com o terreno e a grama. */
-export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto, enfeites: Omit<MarDaCidade, 'agua'> = enfeitesDoMar({})): ObraDaCidade {
+export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto, enfeites: Omit<MarDaCidade, 'agua'> = enfeitesDoMar({}), aparencia: AparenciaPedida = {}): ObraDaCidade {
   const zona: Caixa = [ox, oy, ox + planta.largura, oy + planta.altura]
   const noLugar = (p: readonly Ponto[]): Ponto[] => p.map(([x, y]): Ponto => [curto(x + ox), curto(y + oy)])
-  let cena = inicial
+  const { estilo: estiloDeAntes, ...semEstilo } = inicial
+  let cena: CenaDaCidade = aparencia.estilo === undefined ? semEstilo : { ...semEstilo, estilo: aparencia.estilo }
   let enviada = inicial
+  let avisos: readonly string[] = []
   const ruasDaCidade: FloorPiece[] = []
   const ruasDosBairros: FloorPiece[] = []
   let jaForam: readonly [number, number] = [0, 0]
@@ -139,13 +154,19 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       if (cena.bairros.length > deAntes.length) {
         const pecas: PecaDoQuintal[] = []
         quintalDoBairro(cena, novo, deAntes, pecas)
-        if (novo.praca !== undefined) vidaDaPraca(novo.praca, pecas)
+        if (novo.praca !== undefined) vidaDaPraca(novo.praca, pecas, cena.estilo)
         guardarQuintal(pecas)
       }
       yield
     }
     // A casa em cima da ponte é do bairro mais perto: ela espera todos estarem no lugar.
     cena = comAsObras(cena).cena
+    // Os moinhos vêm por último: eles procuram o chão que a cidade deixou.
+    if (aparencia.moinhos !== undefined) {
+      const comEles = porMais(cena, aparencia.moinhos, aparencia.moinhos.quantos, zona)
+      cena = comEles.cena
+      avisos = comEles.avisos
+    }
     const pronta = comAsMuralhas(cena)
     cena = pronta.cena
     portas = pronta.portas
@@ -171,7 +192,9 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       ruasNovas: ruasDosBairros.slice(jaForam[1]).filter(viva),
       ruasQueSaem: [...sairam].filter((id) => !saidasContadas.has(id)),
       blocos: blocosDaLeva(),
-      ...(quintalInteiro ? { zona, muralhas: cena.muralhas ?? [] } : {}),
+      ...(quintalInteiro ? { zona: JSON.stringify(estiloDeAntes) === JSON.stringify(aparencia.estilo) ? zona : O_MAPA_TODO, muralhas: cena.muralhas ?? [] } : {}),
+      aparencia: aparenciaDe(cena),
+      ...(avisos.length === 0 ? {} : { avisos }),
       ...(portas === undefined ? {} : { portas }),
       proximo: cena.proximo,
       fim: quintalInteiro,
@@ -207,13 +230,13 @@ export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, d
   const bairros = [...antes.bairros.map((b) => mudados.get(b.id) ?? b), ...leva.bairros.filter((b) => !deAntes.has(b.id))]
   const floor = comAsRuas(map.floor, { ...leva, cidade: { bairros } })
   const walls = comAsPortas(map.walls, leva.portas)
-  const { muralhas: jaErguidas = [], ...resto } = antes
+  const { muralhas: jaErguidas = [], estilo: _estilo, moinhos: _moinhos, ...resto } = antes
   const muralhas = leva.muralhas ?? jaErguidas
   // Sem bairro nem muralha não há cidade ainda, só as ruas.
   if (bairros.length === 0 && muralhas.length === 0) return { ...map, floor, walls }
   const saem = new Set(leva.casasQueSaem)
   const casas = [...(saem.size === 0 ? antes.casas : antes.casas.filter((c) => !saem.has(c[N]))), ...leva.casas]
-  return { ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: daCidade }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }) } }
+  return { ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: daCidade }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia } }
 }
 
 function comOsBlocos(antes: readonly BlocoDoQuintal[], { blocos, zona }: LevaDaObra): readonly BlocoDoQuintal[] {

@@ -61,6 +61,13 @@ function obrasDaCena({ ruas, grade }: CenaDaCidade): ObraNaAgua[] {
     (tipo === null || tipo === 'nada' || tipo === 'costao' ? [] : [{ tipo, rua, linha, largura: rua.largura + aMaisNaLargura(tipo), medida: medirLinha(linha) }]))))
 }
 
+/** O píer dobra em L? */
+function viraNoMeio(linha: readonly Ponto[]): boolean {
+  const [a, b, c, d] = [linha[0], linha[1], linha[linha.length - 2], linha[linha.length - 1]]
+  const l = comprimento(b[0] - a[0], b[1] - a[1]) * comprimento(d[0] - c[0], d[1] - c[1])
+  return l > 0 && ((b[0] - a[0]) * (d[0] - c[0]) + (b[1] - a[1]) * (d[1] - c[1])) / l < 0.5
+}
+
 /** Põe em `pecas` o porto e a beira do mar. Mapa sem mar, ou mar que não é de uma cidade: nada. */
 export function portoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void {
   const campo = campoDaCena(cena)
@@ -172,6 +179,12 @@ export function portoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
     if (obra.tipo !== 'pier' || obra.rua.obra?.feitio !== 'pier' || total <= 7) continue
     const q = (k: number): number => sorte(obra.rua.chave, 103, k)
     for (const lado of [1, -1]) fila(obra, lado, NO_PIER, (k) => q(k + (lado + 1) * 300), 2)
+    // O píer que dobra acaba num farolete: é ele que se vê do mar.
+    if (cena.estilo !== undefined && viraNoMeio(obra.linha)) {
+      const [px, py] = obra.medida.em(total - 1)
+      if (livreDoMestre(px, py, 0.6)) por('farolete', px, py)
+      continue
+    }
     const { x, y } = naObra(obra, total - 1.4, 0.4)
     if (livreDoMestre(x, y, 0.5)) por(q(900) < 0.5 ? 'cordas' : 'barrilDePeixe', x, y)
   }
@@ -237,6 +250,7 @@ export function portoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         const mar = beira === PRAIA ? rumoDoMar(campo, x, y) : null
         if (mar === null) continue
         if (d < -2.2 && h < 0.3) por(h < 0.15 ? 'palmeira0' : 'palmeira1', x, y, 0, mistura(0.8, 1.15, medida))
+        else if (cena.estilo !== undefined && d < -1 && d > -2.8 && h > 0.52 && h < 0.63) por(h < 0.575 ? 'sol1' : 'sol0', x, y, h * 40)
         else if (d < -1.1 && d > -2.6 && h > 0.3 && h < 0.36) {
           const v = viradaPara('bote', Math.atan2(mar[1], mar[0]) + (h - 0.33) * 12)
           por(v.peca, x, y, v.giro)

@@ -113,7 +113,7 @@ function avisoDasPresas(quem: QuemPassa, presas: readonly CasaLeve[]): string[] 
 }
 
 /** Quem abre espaço, como o aviso diz. */
-export type QuemPassa = 'A rua' | 'A muralha' | 'A praça'
+export type QuemPassa = 'A rua' | 'A muralha' | 'A praça' | 'O moinho'
 
 /**
  * `cena` já vem com as ruas e as muralhas de depois. Tira quem está no caminho ou ficou sem rua, e enche só a zona do gesto.

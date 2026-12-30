@@ -10,6 +10,7 @@ import type { PecaDoQuintal } from './blocoDoQuintal'
 import { BARRADO, CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { cantosDaCasa } from './modelos'
 import { copaDoTamanho, moitaDaSorte } from './copas'
+import { arvoreDoSul } from './vidaBranca'
 import { campoDaCena } from './mar/campoDaCena'
 import { NADA_BARRADO, barradoDoQuintal, linhaDaMuralha, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
 
@@ -20,6 +21,8 @@ export const ALCANCE_DA_ROCA = 30
 const PASSO_DAS_ROCAS = 21
 /** Das casas da grade das roças, quantas ficam vazias. */
 const SEM_ROCA = 0.22
+/** Terra seca e pedra: na cidade branca há menos roça, e a oliveira toma o lugar dela. */
+const SEM_ROCA_NO_SUL = 0.62
 /** A tira mais larga e o pedaço mais comprido dela, em casas: a peça se mostra e se guarda inteira. */
 const TIRA_MAIS_LARGA = 7
 /** Uma tira cobre um fio da outra metade dela: sem isto, a emenda aparece. */
@@ -139,7 +142,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
     for (let j = Math.floor(caixa[1] / PASSO_DAS_ROCAS); j * PASSO_DAS_ROCAS < caixa[3]; j += 1) {
       for (let i = Math.floor(caixa[0] / PASSO_DAS_ROCAS); i * PASSO_DAS_ROCAS < caixa[2]; i += 1) {
         const q = (k: number): number => sorte(81, i, j, k)
-        if (q(0) < SEM_ROCA) continue
+        if (q(0) < (cena.estilo === undefined ? SEM_ROCA : SEM_ROCA_NO_SUL)) continue
         const x = (i + 0.5 + (q(1) - 0.5) * 0.3) * PASSO_DAS_ROCAS
         const y = (j + 0.5 + (q(2) - 0.5) * 0.3) * PASSO_DAS_ROCAS
         const beira = naBeira(x, y)
@@ -189,7 +192,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         const raio = mistura(1, 2.5, t * t)
         const cabido = [raio, 1.5, 1].find((r) => r <= raio && livreDoBarrado(x, y, r) && cabeCirculo(x, y, r))
         if (cabido !== undefined) {
-          pecas.push(copaDoTamanho(x, y, cabido, sorte(95, i, j)))
+          pecas.push((cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, cabido)) ?? copaDoTamanho(x, y, cabido, sorte(95, i, j)))
           varrerLinha(M, [[x, y], [x, y]], cabido * 0.75, riscar(M, RESERVADO))
         } else if (cabeCirculo(x, y, 0.55)) pecas.push(moitaDaSorte(x, y, sorte(96, i, j), sorte(97, i, j)))
       }

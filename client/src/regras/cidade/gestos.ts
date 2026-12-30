@@ -4,6 +4,7 @@
  */
 import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, EscolhasDoBairro, LoteVazio, PaletaDoBairro, RuaDoBairro } from '../../types/mapa/cidade'
+import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import { arredoresMudaram, type GestoDosArredores } from './arredores'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
@@ -11,6 +12,7 @@ import { RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoCon
 import { comArmazens, encher, type ZonaDoGesto } from './encher'
 import { apagarMuralha, fazerGestoDaMuralha, type GestoDaMuralha } from './gestosDaMuralha'
 import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaRua'
+import { mudarMoinhos, type GestoDosMoinhos } from './gestosDosMoinhos'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
 import { acertarAPraca, acertarAsPracas } from './praca'
@@ -37,7 +39,13 @@ export type GestoDoBairro =
   | { readonly tipo: 'apagarCasas'; readonly casas: readonly number[]; readonly muralhas?: readonly number[] }
   | { readonly tipo: 'apagarBairro'; readonly bairro: number }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores
+/** As casas todas com outro estilo. `null` = de volta às telhas. Só a pintura e os enfeites mudam. */
+export interface GestoDoEstilo {
+  readonly tipo: 'mudarEstilo'
+  readonly estilo: EstiloBranco | null
+}
+
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
 export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' }> | MudancaDaRua
 
@@ -169,8 +177,16 @@ function apagarBairro(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGest
   }
 }
 
+function mudarEstilo(cena: CenaDaCidade, { estilo }: GestoDoEstilo): ResultadoDoGesto {
+  const { estilo: antes, ...resto } = cena
+  if (JSON.stringify(antes ?? null) === JSON.stringify(estilo)) return semMudar(cena)
+  return semMudar(estilo === null ? resto : { ...resto, estilo })
+}
+
 export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoDoGesto {
   switch (gesto.tipo) {
+    case 'mudarEstilo': return mudarEstilo(cena, gesto)
+    case 'mudarMoinhos': return mudarMoinhos(cena, gesto)
     case 'contornar': return contornar(cena, gesto)
     case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
