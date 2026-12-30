@@ -56,7 +56,7 @@ const COPAS = [
   ['palmeira0', 'palmeiraDeCima', 'carimbo', 0.3, 2], ['palmeira1', 'palmeiraDeCima', 'carimbo', 2.1, 5],
   ['rochaDoMar0', 'pedraDeMargem', 'carimbo', 0.2, 2], ['rochaDoMar1', 'pedraDeMargem', 'ardosia', 1.4, 5], ['rochedo0', 'rochedoFacetado', 'carimbo', 0, 2], ['rochedo1', 'rochedoFacetado', 'terra', 1.2, 4], ['pedraDaPraia', 'pedraMedia', 'areia', 0, 3],
 ]
-const FRENTES = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
+const FRENTES = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], [12, 11], [14, 12], [16, 14]]
 
 /** Empacota um pedaço do programa para rodar no node. */
 function doPrograma(codigo) {

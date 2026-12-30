@@ -6,6 +6,7 @@ import { cantosDoRetangulo, sorte } from './contas.js'
 import { aguaMudada, campoConhecido, campoDoEstado } from './agua.js'
 import { casasDoChao, ehEscavada, estaAberta, lerPintura, lugarDaCasa, partesDaMuralha, telhadoDaCasa, tracosDaMuralha } from './cidade.js'
 import { portoDoEstado } from './porto.js'
+import { cenaDoImperio } from './imperio/vidaDoImperio.js'
 import { quintais } from './quintal.js'
 import { partesDaRua } from './ruas.js'
 import { estiloDe, tintasDoEstilo } from './branca/estiloBranco.js'
@@ -24,9 +25,9 @@ export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura,
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
 /** O que o quintal lê das escolhas do mestre: o resto delas não mexe em nenhuma planta. */
-const daVida = ({ jeito, estilo, ilhas }) => (jeito || estilo || ilhas ? JSON.stringify([jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
+const daVida = ({ jeito, estilo, ilhas }) => (jeito || estilo || ilhas ? JSON.stringify([jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio, jeito.estilo, jeito.riqueza], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
 /** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
-const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length && daVida(a) === daVida(b)
+const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && a.monumentos === b.monumentos && a.aquedutos === b.aquedutos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length && daVida(a) === daVida(b)
   && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
   && a.bairros.length === b.bairros.length && a.bairros.every((v, i) => v.contorno === b.bairros[i].contorno && v.escolhas.patio === b.bairros[i].escolhas.patio)
 
@@ -60,6 +61,7 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
   if (estado.tema) return cenaDeHoje(estado)
   const paletas = new Map(estado.bairros.map((b) => [b.id, b.paleta]))
   const enfeites = semQuintal ? [] : quintaisDoEstado(estado)
+  const doImperio = estado.monumentos ? cenaDoImperio(estado) : null
   // A casa escavada fechada não tem telhado: dela só se vê a fachada, que vai no relevo.
   const comTelhado = estado.relevo ? casasDoChao(estado).filter((c) => !ehEscavada(c) || estaAberta(c)) : casasDoChao(estado)
   return {
@@ -72,7 +74,8 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
       return { linhas: tracosDaMuralha(estado, m), largura: m.largura, torres, portoes }
     }),
     telhados: comTelhado.map((c) => telhadoDaCena(estado, c, paletas)),
-    enfeites,
+    enfeites: doImperio ? [...enfeites, ...doImperio.pecas] : enfeites,
+    ...(doImperio ? doImperio.cena : null),
     ...(estado.agua ? { obras: estado.ruas.flatMap((r) => partesDaRua(estado, r).obras), agua: { ...aparencia(estado.agua), campo: campoDoEstado(estado) } } : null),
     ...(estado.estilo ? { estilo: tintasDoEstilo(estiloDe(estado)) } : null),
     ...(estado.hora ? { hora: estado.hora } : null),
@@ -83,8 +86,8 @@ export function cenaDoMestre(estado, { semQuintal = false } = {}) {
 const mesmosNumeros = (a, b) => a.length === b.length && a.every((v, i) => v === b[i])
 /** Só o que veio no pacote: a página da jogadora não tem de onde tirar mais nada. `antes` é a cena anterior dela. */
 export function cenaDaJogadora(pacote, largura, altura, antes = null) {
-  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora } = pacote
-  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
+  const { pracas, ruas, muralhas, telhados, enfeites, obras = [], agua, relevo, estilo, hora, corpos, pisos, imperio } = pacote
+  const seca = { largura, altura, pracas, ruas, muralhas, telhados, enfeites, ...(estilo ? { estilo } : null), ...(hora ? { hora } : null), ...(imperio ? { corpos, pisos, imperio } : null), ...(relevo ? { relevo: relevoDoPacote(relevo, largura, altura, antes && antes.relevo) } : null) }
   if (!agua) return seca
   const { margem, fundo } = agua
   const daAgua = antes && antes.agua
@@ -149,6 +152,8 @@ function coisasDaCena(cena, iguais) {
   }
   for (const t of cena.telhados) if (!iguais.has(t)) por(t, t.cantos, cena.hora === 'tarde' ? 9 : 7.5)
   for (const e of cena.enfeites) por(e, e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos ? (cena.estilo ? 4 : 1) : e.tipo === 'moinho' ? 20 * e.tam + 3 : e.tipo === 'campanario' ? 9 : /^navio/.test(e.peca) ? 7.5 : 4.5)
+  const alcance = cena.hora === 'tarde' ? 0.8 : 0.34
+  for (const c of [...(cena.corpos || []), ...(cena.pisos || [])]) por(c, [[c.x, c.y]], Math.hypot(c.w, c.d) / 2 + 1 + (c.z1 || 0) * alcance)
   return coisas
 }
 
@@ -159,7 +164,7 @@ const QUARTEIRAO_DA_AGUA = 12.8
 export function caixasMudadas(antes, depois) {
   if (antes.tema || depois.tema) return caixasDeHoje(antes, depois)
   if (!antes.agua !== !depois.agua || (antes.agua && ['cor', 'areia', 'rocha'].some((k) => antes.agua[k] !== depois.agua[k]))) return null
-  if (antes.hora !== depois.hora || JSON.stringify(antes.estilo) !== JSON.stringify(depois.estilo)) return null
+  if (antes.hora !== depois.hora || JSON.stringify(antes.estilo) !== JSON.stringify(depois.estilo) || JSON.stringify(antes.imperio) !== JSON.stringify(depois.imperio)) return null
   const daAgua = antes.agua && antes.agua.campo !== depois.agua.campo ? aguaMudada(antes.agua.campo, depois.agua.campo, QUARTEIRAO_DA_AGUA) : []
   const doAlto = antes.relevo || depois.relevo ? caixasDoAlto(antes.relevo, depois.relevo) : []
   if (!daAgua || !doAlto) return null
