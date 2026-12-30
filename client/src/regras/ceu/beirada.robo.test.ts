@@ -9,7 +9,7 @@ import { hasLineOfSight } from '../../lib/linhaDeVisao'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { validateTokenMove } from '../../lib/moveValidation'
 import { visionSegments } from '../../lib/visibility'
-import type { FloorPiece, FloorShape, MapData, Prop, RegionPoint, Token } from '../../types/map'
+import type { FloorPiece, FloorShape, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
 import { mapaParaAndarDaFicha, paredesParaAndarDaFicha } from '../movimento/paredes'
 import { beiradaDoAndar } from './beirada'
 
@@ -64,7 +64,7 @@ function base(semente: number): { map: MapData; centros: RegionPoint[]; pontes: 
     }
     props.push({ id: 'ponte-de-objeto', src: '', x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, width: Math.hypot(b.x - a.x, b.y - a.y) + G, height: 2 * G, rotation: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, linkedMapPath: null, mobilia: 'ponte' })
   })
-  return { map: { ...createEmptyMap('m', 'Base', 44, 44, G), offFloor: 'free', floor, props, ladoDeFora: { paisagem: 'nuvens', altura: 'alto' } }, centros: cantos, pontes }
+  return { map: { ...createEmptyMap('m', 'Base', 44, 44, G), offFloor: 'free', floor, props, ladoDeFora: { paisagem: 'nuvens', altura: 'alta' } }, centros: cantos, pontes }
 }
 
 /** O passo pedido por quem joga, com a resposta do mestre. */
@@ -114,7 +114,7 @@ describe('a beira da plataforma', () => {
   it('o clique para andar e o NPC param na mesma linha, e as mesmas entradas dão a mesma lista', () => {
     const { map } = base(9)
     const de = pontesDe(map)
-    const cruza = (paredes: MapData['walls'], para: RegionPoint): boolean => paredes.some((w) => moveCrossesWall(de, para, w))
+    const cruza = (paredes: readonly Wall[], para: RegionPoint): boolean => paredes.some((w) => moveCrossesWall(de, para, w))
     const doClique = mapaParaAndarDaFicha(map, ficha(de))
     expect(cruza(doClique.walls, em(21, 21))).toBe(true)
     expect(mapaParaAndarDaFicha(map, ficha(de)).walls).toBe(doClique.walls)

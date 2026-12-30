@@ -78,7 +78,7 @@ describe('as bases no céu (30/12/2026)', () => {
 
   it('a água, a nuvem e os pássaros andam sem salto à vista, medidos a cada 0,1 s, e param com "menos movimento"', () => {
     for (const tipo of ['cascataDoCeu', 'nuvemSolta', 'passarosLonge'] as const) {
-      const pecas = movelQueMexe(tipo)?.pecas ?? []
+      const pecas = movelQueMexe(tipo, undefined)?.pecas ?? []
       expect(pecas.length, tipo).toBeGreaterThan(0)
       for (const { animacao, sentido } of pecas) {
         const quadro = (ms: number, parada = false): readonly [x: number, y: number, alfa: number] => {
