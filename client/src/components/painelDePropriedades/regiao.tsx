@@ -121,7 +121,7 @@ function resumoDaGenteDaSala(salaId: string): string | undefined {
   const area = areaDaSala(map, salaId)
   if (area === null) return undefined
   const aventura = useAdventureStore.getState()
-  const zonas = zonasDaCampanha(aventura.adventure?.populacao)
+  const zonas = zonasDaCampanha(aventura.adventure?.populacao, periodoDaSessao(aventura))
   const agora = quantosAgoraNaSala(semGenteNasCasas(map), salaId, periodoDaSessao(aventura), zonas)
   const achada = zonaDaArea(area, zonas)
   return resumoFechadoDaSala(agora, achada === null ? NOME_DO_FAZER[fazerDaArea(area, zonas)] : achada.zona.nome)

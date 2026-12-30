@@ -43,7 +43,7 @@ const juntar = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 /** Quem está em cima da zona agora, já em frase; vazio = ninguém. Texto, e não lista: o seletor só acorda a ficha quando ele muda. */
 function quemEstaDentro(map: MapData, zonaId: string, deJogador: ReadonlySet<string>): string {
   const nomes = fichasDeJogadorNaZona(map, zonaId, deJogador)
-  return nomes.length === 0 ? '' : `${juntar.format(nomes)} ${nomes.length === 1 ? 'está' : 'estão'} dentro dela agora. Ao revelar, as paredes voltam a segurar: arraste a ficha se ela ficar presa.`
+  return nomes.length === 0 ? '' : `${juntar.format(nomes)} ${nomes.length === 1 ? 'está' : 'estão'} dentro dela agora. Ao revelar, as paredes voltam a segurar: arraste a ficha segurando Ctrl se ela ficar presa.`
 }
 
 /**

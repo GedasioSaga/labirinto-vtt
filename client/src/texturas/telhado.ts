@@ -211,7 +211,7 @@ export function escalaDoTelhado(larguraMundo: number, alturaMundo: number, escal
  * ao longo da borda, `luzAoLongo` = o quanto a luz corre ao longo da borda
  * (acende o lado da telha virado para ela). Devolve a variação de luz.
  */
-function luzDaTelha(v: number, u: number, luzAoLongo: number): number {
+export function luzDaTelha(v: number, u: number, luzAoLongo: number): number {
   const ru = u / LARGURA_DA_TELHA_PX
   const coluna = Math.floor(ru)
   const i = ((ru - coluna) * PASSOS_DO_PERFIL) | 0
@@ -248,7 +248,7 @@ function rampa(a: number, inverso: number, t: number): number {
 }
 
 /** Madeira em tábuas no ponto (mesmos `v` e `u` da telha). Devolve a variação de luz. */
-function luzDaMadeira(v: number, u: number, luzAoLongo: number): number {
+export function luzDaMadeira(v: number, u: number, luzAoLongo: number): number {
   const m = MEMORIA
   const j0 = Math.floor(u / LARGURA_DA_TABUA_PX)
   if (m[M_J0] !== j0) {
@@ -370,7 +370,7 @@ const ONDA2_NO_ZERO = 2.2 * SENO_POR_RADIANO
  * escrita por extenso com a tabela do seno para não depender do inline das
  * funções pequenas no laço por pixel.
  */
-function luzDaPalha(v: number, u: number, luzAoLongo: number): number {
+export function luzDaPalha(v: number, u: number, luzAoLongo: number): number {
   return luzDaPalhaNasFases(
     v,
     u,

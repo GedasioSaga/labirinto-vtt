@@ -42,6 +42,16 @@ describe('mapStore: definirChamine', () => {
     useMapStore.getState().definirChamine('sala', false)
     expect('chamine' in (sala()?.room ?? {})).toBe(false)
     expect(useMapStore.getState().past).toHaveLength(2)
+    // A fumaça e quantas são também eram dela: saem no mesmo passo, e o resto do telhado fica.
+    const { definirChamine: definir, mudarTelhado } = useMapStore.getState()
+    definir('sala', true)
+    mudarTelhado('sala', { fumaca: true, quantasChamines: 2, cataVento: true })
+    definir('sala', false)
+    expect(sala()?.room).toEqual({ ...SALA.room, telhado: { cataVento: true } })
+    useMapStore.getState().undo()
+    mudarTelhado('sala', { cataVento: null })
+    definir('sala', false)
+    expect(sala()?.room, 'não sobrou nada: o campo sai').toEqual(SALA.room)
   })
 
   it('valor igual, região comum e id inexistente não gastam entrada de histórico', () => {

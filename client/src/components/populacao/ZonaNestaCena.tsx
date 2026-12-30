@@ -5,14 +5,14 @@
  * aquele ali". Eram do cartão "Gente de fundo" da sala; o dono pediu tudo o que é gente na População.
  *
  * Só tela: as ações são do `mapStore` (`tirarAGente`) e do `vidaStore` (`assustarAArea`); a conta é de
- * `lib/vida/gente/area.ts` (`quantosAgoraNaSala`) e `lib/vida/assentosDaCena.ts`.
+ * `lib/vida/gente/area.ts` (`quantosAgoraNasAreas`) e `lib/vida/assentosDaCena.ts`.
  */
 import { useEffect, useId } from 'react'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { nomeDeFabrica, nomeDoLugar } from '../../regras/populacao/rua/nome'
 import { ruaViva } from '../../regras/populacao/rua/ruaViva'
-import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
+import { quantosAgoraNasAreas } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useEscolhaNoMapaStore } from '../../stores/escolhaNoMapaStore'
@@ -37,7 +37,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
   const sustoId = useId()
   const gente = useMapStore((s) => s.map.gente)
   const map = useMapStore((s) => s.map)
-  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
+  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao, periodoDaSessao(s)))
   const periodo = useAdventureStore((s) => periodoDaSessao(s))
   const areas = (gente ?? []).filter((a) => a.zona === zona.id)
   const lugares = areas.reduce((soma, a) => soma + assentosDaCena(map, a.sala).length, 0)
@@ -67,7 +67,7 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
                     {nome}
                     {eventos.length > 0 && <small>{nomesDosEventos(eventos)}</small>}
                   </span>
-                  <span className="pop-sala__num">{R.naTelaAgora(quantosAgoraNaSala(semGenteNasCasas(map), a.sala, periodo, zonas))}</span>
+                  <span className="pop-sala__num">{R.naTelaAgora(quantosAgoraNasAreas(semGenteNasCasas(map), [a], periodo, zonas))}</span>
                   <Botao variante="fantasma" tamanho="p" aria-label={R.tirarDaZona(nome)} onClick={() => useMapStore.getState().tirarAGente(a.id)}>
                     {R.TIRAR}
                   </Botao>

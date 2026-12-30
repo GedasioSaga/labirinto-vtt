@@ -71,9 +71,16 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   (`useEventosDaqui`, em `cenaDaqui.ts`). Textos em `rotulosDosEventos.ts`, estilo em `eventos.css`. A feira que não põe
   banca diz por quê (`semVao`, `soCasaOuLoja`); quantas há na rua pintada, o painel do pincel Zona diz (`bancasNasRuas`). Com duas cidades, a zona pintada pode dar os eventos a uma e os nomes ainda
   serem de outra: `CenaContadaNoutra` avisa, aqui e na lista, e o botão põe a cena na cidade (`cidadeQueAindaConta`).
+- OS ENFEITES DA FESTA (30/12/2026; regra em `regras/populacao/enfeites/`): `FestaNoCartao.tsx`, dentro do botão da Festa: a
+  hora (Dia, Tarde, Noite; a última não sai), a chave "Enfeites" e, em "Mais escolhas", palco, músicos, o meio da roda,
+  bandeirinhas, luzes, cor e música (os ajustes de som do cartão do objeto). O que não coube sai dito com o motivo e o que
+  fazer. "Arrumar de novo", na Festa e na Feira (`arrumarDeNovo`, `stores/bancasDaFeira.ts`), volta atrás do que o mestre
+  moveu ou apagou, em todos os lugares do evento na cena; um Ctrl+Z desfaz.
 - "ONDE CADA UM ESTÁ" (B8; regra em `regras/populacao/ondeEsta.ts`): `OndeCadaUmEsta.tsx`, fechada de início. Uma linha
   por pessoa e uma por sala para a gente de fundo, com busca, 60 por vez e o "Ir". `ondeEstao.ts` refaz a conta a cada
   2 s, só com a lista na tela, e leva o mapa (`irAteOLugar`; o morador é relido no clique, porque ele anda).
+  O filtro "Agora, Dia, Tarde, Noite" (30/12/2026): noutra hora a lista diz o que cada um FARIA (`regras/populacao/ondeEstaria.ts`,
+  com a agenda de `regras/moradia/agendaDoMorador.ts`, a mesma que o passo do morador segue), sem mudar a hora da sessão.
 - O "ACHAR" do censo usa a mesma conta (`useOndeCadaUmEsta`): leva à ficha da pessoa, a onde ela anda ou à sala da zona
   dela, também noutra cena carregada. Fora de todas, o botão fica cinza; o balão diz o porquê e a nota embaixo da lista
   explica como ligar (pintar com o pincel Zona), com o botão que o põe na mão (`pegarOPincel.ts`, o mesmo das outras frases).

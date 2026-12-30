@@ -9,8 +9,11 @@
  * é gravado (com o ofício do dia da consulta, para trocar o uso da zona não mudar o emprego de quem o grupo conhece).
  */
 
+import type { Periodo } from './map'
 import type { Epoca, PadraoDaZona } from './mapa/epoca'
+import type { RodaDaFesta } from './mapa/festaNoMapa'
 import type { FazerDaGente, GenteNaHora, PassagemDaGente, SentaDaGente, SustoDaGente } from './mapa/genteDeFundo'
+import type { SomDoObjeto } from './mapa/objetos'
 import type { BalancoDaGente } from './mapa/vida'
 
 /** Os 10 usos da zona (decisão 3). `campo` é a lavoura da vila medieval; `servico`, hospital, escola, delegacia e prefeitura. */
@@ -74,6 +77,40 @@ export interface Consultado {
   memorias: MemoriaDoConsultado[]
 }
 
+/** OS ENFEITES DA FESTA (30/12/2026): o que o mestre escolheu no cartão. As peças que eles viraram no mapa: `types/mapa/festaNoMapa.ts`. */
+export interface EnfeitesDaFesta {
+  /** A chave "Enfeites". Desligada, a festa é só a gente, e as escolhas ficam. */
+  ligado: boolean
+  /** As horas em que a festa acontece, com enfeites ou sem. Nunca vazia. */
+  horas: Periodo[]
+  palco: boolean
+  /** Quantos tocam em cima do palco. */
+  musicos: number
+  roda: RodaDaFesta
+  bandeirinhas: number
+  lanternas: number
+  /** A cor das luzes, `#rrggbb`. */
+  cor: string
+  /** Sai do palco ou, sem ele, da peça da roda. Com `desligado`, calada. */
+  musica: SomDoObjeto
+}
+
+/** O máximo de cada varal (as bandeirinhas e as lanternas) e de músicos, e em quantos lugares da zona a festa põe enfeites. */
+export const LIMITES_DOS_ENFEITES = { varais: 8, musicos: 3, lugares: 6 } as const
+
+/** Os enfeites de fábrica: os que a festa ganha quando o mestre a liga. */
+export const ENFEITES_DE_FABRICA: Readonly<EnfeitesDaFesta> = {
+  ligado: true,
+  horas: ['dia', 'tarde', 'noite'],
+  palco: true,
+  musicos: 2,
+  roda: 'fogueira',
+  bandeirinhas: 3,
+  lanternas: 3,
+  cor: '#ffdcb0',
+  musica: { fonte: 'pronto:danca', volume: 0.5, alcance: 14 },
+}
+
 /** Um evento da cidade: liga e desliga, com valor; `onde` é o id da zona (o incêndio e a festa). */
 export interface EventoDaCidade {
   ligado: boolean
@@ -81,6 +118,8 @@ export interface EventoDaCidade {
   onde?: string
   /** Só a feira: quantas bancas ela põe em cada sala do Comércio. Ausente = `BANCAS_DA_FEIRA.padrao`. */
   bancas?: number
+  /** Só a festa. Ausente = sem enfeite e nas três horas: a festa ligada antes de 30/12/2026 abre como era. */
+  enfeites?: EnfeitesDaFesta
 }
 
 /** Os eventos da cidade (decisão 10): calculados na hora de ler; desligar devolve tudo como estava. */

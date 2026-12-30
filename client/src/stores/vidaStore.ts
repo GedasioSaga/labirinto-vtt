@@ -6,7 +6,7 @@ import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora 
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, conesDeQuemAindaOlha, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
-import { areasNaFeira, mapaComAsZonas } from '../lib/vida/gente/area'
+import { areasEmEvento, mapaComAsZonas } from '../lib/vida/gente/area'
 import { comOsEventosNasFichas } from '../lib/vida/eventosNasFichas'
 import { zonasDaCampanha } from '../regras/populacao/efetivo'
 import { eventoLigado, horaDoToque } from '../regras/populacao/eventos'
@@ -125,7 +125,8 @@ export function cenasDaVida(): readonly CenaDaVida[] {
  * nunca o mapa, então a cópia não volta ao arquivo.
  */
 function mapaDaGente(map: MapData): MapData {
-  return mapaComAsZonas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
+  const aventura = useAdventureStore.getState()
+  return mapaComAsZonas(map, zonasDaCampanha(aventura.adventure?.populacao, periodoDaSessao(aventura)))
 }
 
 export function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
@@ -329,7 +330,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const periodo = periodoDaSessao(useAdventureStore.getState())
     // Cidade viva, B4: a área com zona anda pelo que a zona dá (o mapa do passo é uma cópia, nunca gravada).
     const populacao = useAdventureStore.getState().adventure?.populacao
-    const zonas = zonasDaCampanha(populacao)
+    const zonas = zonasDaCampanha(populacao, periodo)
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
     // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
@@ -445,7 +446,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
       const { deFundo, moradores } = separarMoradores(figurantes)
       const semCasas = semGenteNasCasas(cena.map)
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), feira: areasNaFeira(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: primeiraVez ? undefined : vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), emEvento: areasEmEvento(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: primeiraVez ? undefined : vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
       // QUEM MORA ONDE (26/12/2026): os moradores das casas andam no mesmo compasso, com a hora da sessão, e mexem nas portas.
       const casas = passoDosMoradores({ sceneId: cena.sceneId, map: cena.map, moradores, proximoId: proximoFigurante, agora, dtMs: dtDaGente, periodo, sorte: Math.random, motor: motorDosNpcs, eventos: daCidade })
@@ -839,7 +840,7 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
   // B8: o toque de recolher fecha as lojas também na cena sem ninguém à vista.
   const haToque = horaDoToque(periodo) && populacao?.cidades.some((c) => eventoLigado(c, 'recolher') !== null) === true
   if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0 && !haToque) return world
-  const zonas = zonasDaCampanha(populacao)
+  const zonas = zonasDaCampanha(populacao, periodo)
   const comGente = (scene: HostScene): HostScene => {
     const chave = scene.sceneId ?? MAPA_SOLTO
     const lista = gente.get(chave)

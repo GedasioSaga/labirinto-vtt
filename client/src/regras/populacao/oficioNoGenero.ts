@@ -1,9 +1,12 @@
+import type { PessoaDoCenso } from './censo'
+
 /*
  * O OFÍCIO COMBINA COM A PESSOA (Cidade viva, B5): o censo sorteia o ofício do uso da zona sem olhar quem é, e saía "Caetano,
  * costureira". Aqui a palavra vai para a forma dele ou dela, depois do sorteio: a ordem e a conta dos sorteios não mudam, então o
  * nome, o rosto e o ofício de cada pessoa seguem os mesmos.
  *
- * O ofício guardado de quem o grupo já conhece fica como foi dito a eles. O que não está na lista serve aos dois ("estudante").
+ * O ofício guardado de quem o grupo já conhece é o do dia em que falaram, e antes do B5 ele podia não combinar: as telas o leem por
+ * `oficioNaTela`. O arquivo não muda. O que não está na lista serve aos dois ("estudante").
  */
 
 /** `[dele, dela]`, com as palavras de `TABELA_DOS_USOS` (`zonas.ts`). */
@@ -48,4 +51,14 @@ const DELA = new Map([...PARES, ['padre', 'freira'] as const])
 /** O ofício na forma da pessoa: "costureira" para ela, "costureiro" para ele. */
 export function oficioNoGenero(oficio: string, dela: boolean): string {
   return (dela ? DELA : DELE).get(oficio) ?? oficio
+}
+
+/**
+ * O ofício como o mestre o lê ao lado do nome. `nomeDaFicha`: o da ficha que a pessoa virou; se o mestre deu outro nome a ela, o ofício fica
+ * como está guardado, porque só ele sabe quem ela é agora.
+ */
+export function oficioNaTela(pessoa: Pick<PessoaDoCenso, 'nome' | 'primeiro' | 'dela' | 'oficio'>, nomeDaFicha = ''): string {
+  const nome = nomeDaFicha.trim()
+  const renomeada = nome !== '' && nome !== pessoa.nome && nome !== pessoa.primeiro
+  return renomeada ? pessoa.oficio : oficioNoGenero(pessoa.oficio, pessoa.dela)
 }

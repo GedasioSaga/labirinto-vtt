@@ -9,6 +9,7 @@
 import type { Agua, AreaTrigger, MapData, PinceladaDeTextura } from '../types/map'
 import { casaDoChao, chaoNoLugar } from './chaoDaPlanta'
 import { pisoDe } from './pisoDaEntidade'
+import { pedacoComASala } from './vida/gente/pedaco'
 
 /** A sala (ou região) de que o passo de textura é, pelo id. `undefined` = o passo é do chão, de um desenho ou de uma área do mestre. */
 function salaDoPasso(passo: PinceladaDeTextura): string | undefined {
@@ -83,7 +84,10 @@ export function comOQueMoraNasSalas(map: MapData, source: MapData, novaDe: Reado
     if (passo.tipo === 'sala') return { ...passo, regiao: sala }
     return passo.tipo === 'balde' || passo.tipo === 'esvaziar' ? { ...passo, alvo: { tipo: 'regiao', id: sala } } : passo
   })
-  const gente = comAsDe(map.gente, source.gente, novaDe, (area) => area.sala, (area, sala) => ({ ...area, sala }))
+  const gente = comAsDe(map.gente, source.gente, novaDe, (area) => area.sala, (area, sala) => {
+    const [era, ficou] = [source.regions.find((r) => r.id === area.sala), map.regions.find((r) => r.id === sala)]
+    return area.pedaco === undefined || era === undefined || ficou === undefined ? { ...area, sala } : { ...area, sala, pedaco: pedacoComASala(area.pedaco, era, ficou) }
+  })
   const gatilhos = comAsDe(map.gatilhos, source.gatilhos, novaDe, (g) => g.regionId, (g, regionId): AreaTrigger => ({ ...g, regionId, revealed: recorte && g.revealed }))
   const conveyors = comAsDe(map.conveyors, source.conveyors, novaDe, (c) => c.roomId, (c, roomId) => ({ ...c, roomId }))
   const aguas = comAsDe(map.aguas, source.aguas, novaDe, salaDaAgua, (agua, sala) => {

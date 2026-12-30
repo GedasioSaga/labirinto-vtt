@@ -10,6 +10,7 @@ import { comBairro, mapaDeCapim } from '../../regras/cidade/cidadeGrande.testkit
 import { N } from '../../regras/cidade/modelos'
 import { cenaDoMapa, comACidade, contaDoGesto } from '../../regras/cidade/noMapa'
 import { familiasDaZona } from '../../regras/cidade/quemMora'
+import { pessoaDoCenso } from '../../regras/populacao/censo'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { CasaLeve } from '../../types/mapa/cidade'
@@ -65,6 +66,14 @@ it('a casa tem sempre a mesma família, também depois de outra sair, e ninguém
   const comGente = outras.filter((c) => antes.get(c[N])?.length === POR_CASA)
   const familia = cartao(comGente[5])
   expect(familia).toHaveLength(POR_CASA)
+  // O ofício guardado de quem o grupo já conhecia pode não combinar com o nome ("Caetano, costureira"): o cartão o lê combinado.
+  const [n = 0] = antes.get(comGente[5][N]) ?? []
+  const pessoa = pessoaDoCenso(cidade(moradores), zona(moradores), n)
+  const [cru, combinado] = pessoa.dela ? ['costureiro', 'costureira'] : ['costureira', 'costureiro']
+  const conhecer = (consultados: Cidade['consultados']) => act(() => useAdventureStore.setState(({ adventure }) => (adventure === null ? {} : { adventure: { ...adventure, populacao: { sessao: 1, cidades: [{ ...cidade(moradores), consultados }] } } })))
+  conhecer([{ zona: pessoa.zona, n, oficio: cru, desde: 1, vista: 1, memorias: [] }])
+  expect(cartao(comGente[5])[0]).toBe(`${pessoa.primeiro}${combinado}, ${pessoa.idade} anos`)
+  conhecer([])
   act(() => {
     const { map } = useMapStore.getState()
     useMapStore.getState().loadMap(comACidade(map, contaDoGesto(cenaDoMapa(map), { tipo: 'apagarCasas', casas: [velha[N]] })))

@@ -8,8 +8,8 @@ import type { PontoDoTelhado } from '../lib/telhado/aguas'
 import { pintarTelhado, type ImagemDoTelhado } from '../texturas/telhado'
 
 /*
- * MODELO E COR DO TELHADO, no painel da Sala, logo abaixo de "Teto fechado
- * para jogadores" (só com o teto ligado): Telhas | Madeira | Palha (a palha
+ * MODELO E COR DO TELHADO, na ficha Telhado do painel da Sala (só com o
+ * teto ligado): Telhas | Madeira | Palha (a palha
  * em espinha entrou na MT6 do Meio-Termo) e, embaixo, Ardósia | Metal |
  * Tabuinhas (12/11/2026; a grade de 3 por linha é de `RoomControls.css`), cada um com a
  * miniatura do próprio desenho (`texturas/telhado.ts`), e as 6 cores do
@@ -63,12 +63,16 @@ export interface EstiloDoTelhadoProps {
   modelo: ModeloDoTeto
   cor: string
   onChange: (patch: RoomRoofStylePatch) => void
+  /** Os modelos que a forma escolhida aceita (`regras/telhado/catalogo.ts`); ausente = todos. */
+  modelos?: readonly ModeloDoTeto[]
+  /** O nome de cada modelo quando a forma o muda (no terraço, a telha é ladrilho). */
+  nomes?: Readonly<Partial<Record<ModeloDoTeto, string>>>
 }
 
-export function EstiloDoTelhado({ modelo, cor, onChange }: EstiloDoTelhadoProps) {
-  const opcoesDeModelo = MODELOS_DO_TETO.map((valor) => ({
+export function EstiloDoTelhado({ modelo, cor, onChange, modelos = MODELOS_DO_TETO, nomes }: EstiloDoTelhadoProps) {
+  const opcoesDeModelo = modelos.map((valor) => ({
     valor,
-    rotulo: NOME_DO_MODELO[valor],
+    rotulo: nomes?.[valor] ?? NOME_DO_MODELO[valor],
     icone: <MiniaturaDoTelhado modelo={valor} cor={corAoTrocarDeModelo(modelo, cor, valor)} />,
   }))
   const opcoesDeCor = PALETA_DO_TETO[modelo].map((c) => ({ valor: c.hex, nome: c.nome }))
