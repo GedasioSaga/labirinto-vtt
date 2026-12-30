@@ -6,6 +6,7 @@ import { pontosDoCorredor } from '../../../lib/floorSdf'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import type { FloorPiece, RegionPoint } from '../../../types/map'
 import type { TipoDaObra } from '../../../types/mapa/cidadeDoMar'
+import { linhaPorTipo } from './linhaPorTipo'
 import { ehChaoNaAgua, ehSeca } from './obraDaRua'
 
 /** Lado de cada bloco do índice, em px de mundo: umas quatro casas da grade comum. */
@@ -24,25 +25,14 @@ interface Pedaco {
 
 export type ObraNoPonto = (p: RegionPoint) => TipoDaObra | null
 
-const mistura = (a: RegionPoint, b: RegionPoint, t: number): RegionPoint => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
-
 function pedacosDaPeca(peca: FloorPiece): Pedaco[] {
   const { obra, shape } = peca
   if (obra === undefined || shape.kind !== 'corridor') return []
-  const linha = pontosDoCorredor(shape)
-  const saida: Pedaco[] = []
-  for (const [tipo, de, ate] of obra.trechos) {
-    if (!ehChaoNaAgua(tipo)) continue
-    let s = 0
-    for (let i = 1; i < linha.length; i += 1) {
-      const [a, b] = [linha[i - 1], linha[i]]
-      const l = Math.hypot(b.x - a.x, b.y - a.y)
-      const [s0, s1] = [Math.max(s, de), Math.min(s + l, ate)]
-      if (l > 0 && s1 > s0) saida.push({ tipo, a: mistura(a, b, (s0 - s) / l), b: mistura(a, b, (s1 - s) / l), meia: shape.width / 2, abre: s0 === de || s0 === 0, fecha: s1 === ate || i === linha.length - 1 })
-      s += l
-    }
-  }
-  return saida
+  const linha: readonly RegionPoint[] = pontosDoCorredor(shape)
+  const meia = Math.max(...shape.points.map((p) => p.width)) / 2
+  const entre = (a: RegionPoint, b: RegionPoint, t: number): RegionPoint => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
+  return linhaPorTipo(linha, obra.trechos, entre).flatMap(({ tipo, pontos }) =>
+    tipo === null || !ehChaoNaAgua(tipo) ? [] : pontos.slice(1).map((b, i): Pedaco => ({ tipo, a: pontos[i], b, meia, abre: i === 0, fecha: i === pontos.length - 2 })))
 }
 
 function noPedaco({ a, b, meia, abre, fecha }: Pedaco, p: RegionPoint): boolean {

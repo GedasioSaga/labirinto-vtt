@@ -18,6 +18,9 @@ export const ehSeca = (tipo: TipoDaObra): boolean => tipo === 'cais' || tipo ===
 /** O que existe no lugar. A balsa, o barco e o "nada" são só a ideia do mestre: nunca vão à jogadora. */
 export const seVe = (tipo: TipoDaObra): boolean => tipo !== 'balsa' && tipo !== 'barco' && tipo !== 'nada'
 
+/** A obra sem o que é só do mestre: a travessia escolhida, a de antes, e os trechos em que não há nada para ver. */
+export const obraQueSeVe = ({ trechos, mar }: ObraDaRua): ObraDaRua => ({ trechos: trechos.filter(([tipo]) => seVe(tipo)), ...(mar === undefined ? {} : { mar }) })
+
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
 function lerTrecho(v: unknown): TrechoDaObra[] {

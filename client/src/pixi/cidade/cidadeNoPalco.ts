@@ -102,7 +102,7 @@ export interface OpcoesDaCidadeNoPalco {
 }
 
 /** O que quem pinta precisa da cidade; o resto não atravessa para o worker. */
-const paraPintar = ({ casas, quintal, muro, ruas, tampas }: CidadeParaDesenhar): CenaDoPintor => ({ casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }) })
+const paraPintar = ({ casas, quintal, muro, ruas, obras, tampas }: CidadeParaDesenhar): CenaDoPintor => ({ casas, quintal, ruas, tampas, ...(muro === undefined ? {} : { muro }), ...(obras === undefined ? {} : { obras }) })
 
 function criarFaixa(nome: string): Container {
   const no = new Container({ label: nome })

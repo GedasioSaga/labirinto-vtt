@@ -43,13 +43,14 @@ function listaEmTexto<T extends object>(itens: readonly T[], escrever: (item: T)
 
 /** O traço da rua vai até o centésimo de casa: menos que um pixel no nível mais perto, e metade do texto. */
 const centesimo = (v: number): number => Math.round(v * 100) / 100
-const ruaEmTexto = (rua: CenaDoPintor['ruas'][number]): string => JSON.stringify({ ...rua, linha: rua.linha.map(([x, y]) => [centesimo(x), centesimo(y)]) })
+const ruaEmTexto = (rua: CenaDoPintor['ruas'][number] | NonNullable<CenaDoPintor['obras']>[number]): string => JSON.stringify({ ...rua, linha: rua.linha.map(([x, y]) => [centesimo(x), centesimo(y)]) })
 
 /** A cena em texto, a mesma do `JSON.stringify`: na cidade de 10.000 casas, inteira a cada gesto, ela segurava a tela. */
-export function cenaEmTexto({ casas, quintal, muro, ruas, tampas }: CenaDoPintor): string {
+export function cenaEmTexto({ casas, quintal, muro, ruas, obras, tampas }: CenaDoPintor): string {
   const partes = [`"casas":${listaEmTexto(casas)}`, `"quintal":${listaEmTexto(quintal)}`]
   if (muro !== undefined) partes.push(`"muro":${listaEmTexto(muro)}`)
   partes.push(`"ruas":${listaEmTexto(ruas, ruaEmTexto)}`)
+  if (obras !== undefined) partes.push(`"obras":${listaEmTexto(obras, ruaEmTexto)}`)
   if (tampas !== undefined) partes.push(`"tampas":{"grade":${tampas.grade},"pecas":${listaEmTexto(tampas.pecas)}}`)
   return `{${partes.join()}}`
 }

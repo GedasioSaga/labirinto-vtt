@@ -7,7 +7,7 @@ import type { Agua, FloorPiece, Light, MapData, Prop } from '../../../types/map'
 import type { MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
 import { curto, medirLinha, numeroDoTexto, type Ponto } from '../contas'
 import { aneisDoCampo, trechosDePenhasco, type MarEmCasas } from '../mar/aneisDoMar'
-import { fazerCampo } from '../mar/campo'
+import { aguaEm, fazerCampo, ladoDaAgua } from '../mar/campo'
 import { campoDaCena } from '../mar/campoDaCena'
 import { obraNoMar } from '../mar/travessias'
 import { pecaDaRua, ruaDoMestre } from '../ruas'
@@ -71,7 +71,7 @@ export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho:
   cena = { ...cena, ruas: cena.ruas.map((r) => (obras.has(r.id) ? { ...r, obra: obras.get(r.id) } : r)) }
   const penhascos = trechosDePenhasco(campo, aneis.ilhas).flatMap((linha): FloorPiece[] => {
     const peca = pecaDaRua(idDaRua(linha, origem, ocupados), linha, LARGURA_DO_PENHASCO, CHAO_DO_PENHASCO, cena.grade, true)
-    return peca === null ? [] : [{ ...peca, obra: { feitio: 'costao', trechos: [['costao', 0, Math.round(medirLinha(linha).total * cena.grade * 10) / 10]] } }]
+    return peca === null ? [] : [{ ...peca, obra: { feitio: 'costao', trechos: [['costao', 0, Math.round(medirLinha(linha).total * cena.grade * 10) / 10]], mar: ladoDaAgua((x, y) => aguaEm(campo, x, y) > 0, linha, LARGURA_DO_PENHASCO) } }]
   })
   return {
     cena, doCais: feitas.map(({ peca, rua }) => comAObra(peca, obras.get(rua.id))),
