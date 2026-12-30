@@ -7,6 +7,7 @@ import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
 import { porNoMundo } from '../../pixi/luz/noMundo'
+import { criarLuzesDaCena } from '../../pixi/cidade/luzesDaCena'
 import { escuroDaCaverna } from '../../regras/caverna/escuro'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
 import { luzesDaLava } from '../../regras/luz/lavaQueClareia'
@@ -362,6 +363,7 @@ export function ligarRelogiosDaCena(
 
   // MAPA DE LUZ (Luz L4b), depois de câmera e fichas do quadro: o mapa só
   // se refaz quando muda luz, parede, tinta ou vista (chave dentro dele).
+  const luzesDaCidade = criarLuzesDaCena()
   const tickMapaDeLuz = () => {
     const { map: m, luz, ownTokens: own } = latestRef.current
     const tinta = tintaDoJogador(luz)
@@ -397,6 +399,8 @@ export function ligarRelogiosDaCena(
     }
     const refeitosAntes = scene.mapaDeLuz.medidas.refeitos
     const comFundo = latestRef.current.fundoDaCena !== undefined
+    // Só do que ela recebeu: a casa que ela não conhece não veio, e a janela dela não acende.
+    const daCidade = luzesDaCidade(m, tinta?.fatorDaLuz ?? 0, { telhados: true, chao: true })
     scene.mapaDeLuz.atualizar({
       tinta,
       escuro,
@@ -415,12 +419,14 @@ export function ligarRelogiosDaCena(
       // Os carimbos que iluminam, dos que ele recebeu (`carimbosParaJogador`): o que não chegou não ilumina.
       // ABISMO: o fundo que brilha, dos que ele recebeu, empresta a luz dos carimbos (`carimbosComOsAbismos`).
       carimbos: carimbosComOsAbismos(m.carimbos, m.abismos, m.grid, m.abismos?.[0]?.piso ?? 0),
+      daCidade,
       casa: m.grid,
       luzViva: m.luzViva,
       // Com a penumbra: o claro só no conhecido (o nunca visto sai numa cor só) e a beira macia (peça E).
       // Com fundo também, sempre: além da borda não há névoa que tape o claro que ela não conhece.
-      // E com a caverna escura: o escuro também acaba onde acaba o que ela conhece.
-      conhecido: scene.penumbra === null && !comFundo && escuro === null ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
+      // E com a caverna escura: o escuro também acaba onde acaba o que ela conhece. E com a cidade acesa: o clarão da última casa que
+      // ela conhece não desenha a rua seguinte.
+      conhecido: scene.penumbra === null && !comFundo && escuro === null && daCidade === null ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
       luzMacia: scene.penumbra !== null,
     })
     const { refeitos, ultimoMs, maiorMs } = scene.mapaDeLuz.medidas

@@ -3,12 +3,15 @@
  * 1 levada com ela em cima; 2 levada com ela olhando de perto; 3 com ela longe, que a lembra; 4 longe, sem nunca ter visto; 5 ilha nova em
  * mar já explorado; 6 apagada, e ela volta lá; 7 zona oculta sobre a ilha, antes e depois de levar; 8 duas jogadoras em ilhas
  * diferentes; 9 desfazer com ela na mesa; 10 mesa que abre depois da mudança; 11 tela da mesa; 12 camada Chão escondida; 13 sala secreta
- * na ilha; 14 as anotações do cartão, a semente e a força das luzes.
+ * na ilha; 14 as anotações do cartão e a semente; 15 a força das luzes, e as janelas que acendem na tela dela, com a camada Telhados
+ * também escondida.
  *
  * A régua: o que chega a quem não viu a mudança é, letra por letra, o que chegaria se nada tivesse mudado.
  */
 import { describe, expect, it } from 'vitest'
 import { chavesDasCelulas } from '../lib/agua/celulasDoRecorte'
+import { filterMapForPlayer } from '../lib/fogFilter'
+import { criarLuzesDaCena } from '../pixi/cidade/luzesDaCena'
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa } from '../regras/cidade/noMapa'
 import type { Ponto } from '../regras/cidade/contas'
 import { ESCOLHAS_PADRAO, PALETA_PADRAO, type GestoPedido } from '../regras/cidade/gestos'
@@ -142,6 +145,22 @@ describe('a ilha mexida só muda para quem a vê', () => {
     if (Math.hypot(cantoLevado.x - canto.x - dx * G, cantoLevado.y - canto.y - dy * G) > 0.1) erros.push('7 a zona não foi com a ilha')
     iguais('7 levada debaixo da zona', daAna([com(comZona, longe), com(zonaLevada, longe)]), daAna([com(comZona, longe), com(comZona, longe)]))
     iguais('7 levada debaixo da zona, com ela lembrando a ilha', daAna([com(antes, em), com(comZona, longe), com(zonaLevada, longe)]), daAna([com(antes, em), com(comZona, longe), com(comZona, longe)]))
+    // 7: a zona que tapa só um canto da ilha e avança no mar, com um monstro nele. Também a que segue até outra ilha: aí fica uma cópia lá.
+    const terra = terrasDaTela(antes)?.donoDe(em[0], em[1])
+    if (terra === undefined || terra === null) throw new Error('sem ilha')
+    const [ix0, iy0, ix1, iy1] = terra.caixa
+    for (const [qual, fim] of [['de canto', ix1 + 6], ['que cobre outra ilha', antes.width - 1]] as const) { // as const: o nome e o fim de cada zona
+      const comeco = ix0 + (ix1 - ix0) * 0.6
+      const doMonstro = Array.from({ length: 40 }, (_, k): Ponto => [comeco + 1 + ((ix1 - comeco - 2) * (k % 8)) / 7, iy0 + ((iy1 - iy0) * (Math.floor(k / 8) + 0.5)) / 5]).find(([x, y]) => terrasDaTela(antes)?.donoDe(x, y) === terra)
+      if (doMonstro === undefined) throw new Error('sem lugar para o monstro')
+      const deLado: Ponto = [comeco - 2, doMonstro[1]]
+      const escondido = (map: MapData, onde: Ponto): MapData => ({ ...map, offFloor: 'free', tokens: [ficha('ana', onde), ...map.tokens.filter((t) => t.id === 'MONSTRO')] })
+      const comCanto: MapData = { ...antes, tokens: [ficha('MONSTRO', doMonstro)], concealZones: [{ id: 'canto', name: 'Zona', revealed: false, points: [[comeco, iy0 - 8], [fim, iy0 - 8], [fim, iy1 + 8], [comeco, iy1 + 8]].map(([x, y]) => ({ x: x * G, y: y * G })) }] }
+      const foi = fazer(comCanto, { tipo: 'moverIlha', em, dx, dy })
+      if (foi.tokens[0].x === comCanto.tokens[0].x && foi.tokens[0].y === comCanto.tokens[0].y) erros.push(`7 zona ${qual}: o monstro não foi com a ilha`)
+      if (daAna([escondido(comCanto, deLado), escondido(foi, [deLado[0] + dx, deLado[1] + dy])]).join().includes('MONSTRO')) erros.push(`7 zona ${qual}: levar a ilha mostrou o monstro que ela escondia`)
+      if (qual === 'que cobre outra ilha' && !foi.concealZones.some((z) => z.id === 'canto' && z.points[0].x === comCanto.concealZones[0].points[0].x)) erros.push('7 a zona saiu de cima da outra ilha')
+    }
     // 8: uma na ilha, a outra longe.
     const duas = (map: MapData, daUma: Ponto): MapData => ({ ...map, offFloor: 'free', tokens: [ficha('ana', daUma), ficha('bia', longe)] })
     iguais('8 a outra jogadora', fio([duas(antes, em), duas(levada, novoEm)], ['ana', 'bia']).get('bia') ?? [], fio([duas(antes, em), duas(antes, em)], ['ana', 'bia']).get('bia') ?? [])
@@ -175,6 +194,17 @@ describe('a ilha mexida só muda para quem a vê', () => {
     if (refeita.cidade?.mar?.terras === undefined) erros.push('14 a anotação da ilha não ficou no mapa')
     const doMestre = refeita.cidade === undefined ? refeita : { ...refeita, cidade: { ...refeita.cidade, luzes: 0.7 } }
     for (const segredo of ['terras', '"atol"', '"tem"', '"luzes"', '"semente"']) if (daAna([com(doMestre, longe)]).join().includes(segredo)) erros.push(`14 foi no fio: ${segredo}`)
+    // 15: a força das luzes só vai a quem já conhece alguma coisa da cidade, e a janela que acende na tela dela é a de uma casa que ela recebeu.
+    const acesa = antes.cidade === undefined ? antes : { ...antes, cidade: { ...antes.cidade, luzes: 0.7 } }
+    if (daAna([com(acesa, livre)]).join().includes('estiloDasCasas')) erros.push('15 no mar, sem casa à vista, a força das luzes foi no fio')
+    if (!daAna([com(acesa, longe)]).join().includes('"estiloDasCasas":{"luz":0.7}')) erros.push('15 na ilha das casas, a força das luzes não chegou')
+    const { map: recorte } = filterMapForPlayer(com(acesa, longe), 'ana', { ana: ['ana'] }, RAIO * G)
+    const acendem = criarLuzesDaCena()(recorte, 1, { telhados: true, chao: true })?.luzes ?? []
+    const semNada = acendem.filter(({ x, y }) => longeDe([x, y], longe) > RAIO * 3)
+    if (acendem.length === 0 || semNada.length > 0) erros.push(`15 na tela dela acendem ${acendem.length} luzes, ${semNada.length} longe do que ela viu`)
+    const { map: semTelhados } = filterMapForPlayer(com(acesa, longe, { versaoDasCamadas: 2, ocultasDoJogador: ['telhados'] }), 'ana', { ana: ['ana'] }, RAIO * G)
+    const semJanelas = criarLuzesDaCena()(semTelhados, 1, { telhados: true, chao: true })?.luzes.length ?? 0
+    if (semJanelas >= acendem.length) erros.push('15 com a camada Telhados escondida, as janelas seguem acesas')
     expect(erros).toEqual([])
   }, 300_000)
 })

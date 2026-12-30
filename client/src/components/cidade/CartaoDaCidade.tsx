@@ -20,6 +20,7 @@ import { Escolha } from './Escolha'
 import { EscolhasDaCosta } from './EscolhasDaCosta'
 import { EscolhasDasCasas } from './EscolhasDasCasas'
 import { EscolhasDasIlhas } from './EscolhasDasIlhas'
+import { EscolhasDasLuzes } from './EscolhasDasLuzes'
 import { EscolhasDosMoinhos } from './EscolhasDosMoinhos'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 import { Regua } from './Regua'
@@ -252,6 +253,7 @@ export function CartaoDaCidade() {
         <>
           <EscolhasDasCasas />
           <EscolhasDosMoinhos />
+          <EscolhasDasLuzes />
           <Semente />
         </>
       )}

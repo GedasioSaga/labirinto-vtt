@@ -1,6 +1,7 @@
 /**
  * O ESTILO DAS CASAS PARA A JOGADORA (P46). As duas cores e o píer pintam o chão, os muros e as casas que ela já conhece: vão quando ela
- * conhece alguma coisa da cidade. O vento só vai com um moinho que ela já viu: sozinho ele contaria que há um. Pura.
+ * conhece alguma coisa da cidade, e a força das luzes com elas. O vento só vai com um moinho que ela já viu: sozinho ele contaria que há um.
+ * Pura.
  */
 import { lerBlocoDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { soAsTintas } from '../../regras/cidade/estilo'
@@ -14,6 +15,8 @@ export function estiloParaJogador({ cidade }: Pick<MapData, 'cidade'>, dela: Pic
   const conhece = casasVistas !== undefined || quintalVisto.length > 0 || floor.some((p) => p.rua === true || p.obra !== undefined)
   const tintas = cidade?.estilo === undefined || !conhece ? undefined : soAsTintas(cidade.estilo)
   const vento = cidade?.moinhos === undefined || !quintalVisto.some(temMoinho) ? undefined : cidade.moinhos.vento
-  if (tintas === undefined && vento === undefined) return { estiloDasCasas: undefined }
-  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }) } }
+  // Apagadas, o campo não vai: a mesa recebe o de sempre.
+  const luz = !conhece || cidade?.luzes === 0 ? undefined : cidade?.luzes
+  if (tintas === undefined && vento === undefined && luz === undefined) return { estiloDasCasas: undefined }
+  return { estiloDasCasas: { ...(tintas === undefined ? {} : { tintas }), ...(vento === undefined ? {} : { vento }), ...(luz === undefined ? {} : { luz }) } }
 }
