@@ -215,4 +215,5 @@ O estado vivo do app do mestre, em stores zustand.
 - A CIDADE COM MAR (P46, 30/12/2026): `useObraDaCidade` guarda as escolhas de cada tipo ao trocar (`mudarTipo`, `deOutroTipo`) e a semente da próxima, sorteada e à vista antes do clique (`sementeDaProxima`). Refazer usa a mesma semente com as escolhas de agora. `cidade/boteNoPier.ts` põe um bote já veículo ao lado do píer (`porVeiculo`, um passo do Ctrl+Z). Teste: `components/cidade/CartaoDoMar.test.tsx`.
 
 - A CARA DA CIDADE (P46, 30/12/2026): `cidade/aparencia.ts` muda o estilo e os moinhos no cartão e, na hora, na cidade do mapa. O cartão mostra
+- `cidade/fazerACidade.ts` também faz os gestos da ilha: a seleção `{tipo: ilha, x, y}` guarda um ponto de terra, e depois do gesto ela é escolhida de novo pelo ponto que a conta devolveu.
   a cara da cidade que está no mapa (`acertarACara`) e, na troca de cena, no desfazer e no fim da obra, também o tipo e as escolhas do mar dela (`acertarOCartao`), e quantos moinhos estão de pé.
