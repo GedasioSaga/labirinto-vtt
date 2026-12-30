@@ -1,8 +1,10 @@
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../../regras/movimento/aguaEVao'
 import { casasAoAlcanceComCusto } from '../../regras/movimento/caminhoComCusto'
 import { custoEntreCasas } from '../../regras/movimento/custo'
+import { atravessaAAgua } from '../../regras/movimento/jeito'
 import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { chaveDosCascos, comOsCascos } from '../../regras/veiculo/casco'
+import { mapaDeQuemDirige } from '../../regras/veiculo/naTela'
 import { mapaEmQueElaAnda } from '../../regras/veiculo/noAr'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import type { MapData } from '../../types/map'
@@ -50,7 +52,8 @@ export function criarCalculoDoAlcance(): CalculoDoAlcance {
       resultado = null
       return null
     }
-    const ficha = campo.tokens.find((token) => token.id === tokenId)
+    // Quem dirige alcança pelo jeito do veículo: o bote passa pela água. Só a ficha muda, e o mapa segue o mesmo para o cálculo guardado.
+    const ficha = mapaDeQuemDirige(campo, tokenId).tokens.find((token) => token.id === tokenId)
     if (ficha === undefined) return null
     // NO AR (30/12/2026): o alcance de quem dirige o que voa passa por cima de tudo.
     const map = mapaEmQueElaAnda(campo, ficha)
@@ -62,7 +65,7 @@ export function criarCalculoDoAlcance(): CalculoDoAlcance {
     chave = nova
     const doMapa = comOsCascos(paredesParaAndarDaFicha(map.walls, map, ficha), map, ficha)
     const paredes: readonly ParedeDoPasso[] = casasDaMuralha.length === 0 ? doMapa : [...doMapa, ...paredesDaMuralha(casasDaMuralha, map.grid)]
-    const barrado = juntarAguaEVao(aguaEVaoDoPasso(map, ficha, { aguaEscondida: () => false, ponteEscondida: () => false }).noHost)
+    const barrado = juntarAguaEVao(aguaEVaoDoPasso(map, ficha, { aguaEscondida: (agua) => atravessaAAgua(ficha, agua), ponteEscondida: () => false }).noHost)
     const mapa = mapaDoPassoDaFicha(paredes, barrado, { x: ficha.x, y: ficha.y, tamanho: ficha.size }, { grid: map.grid, colunas: map.width, linhas: map.height })
     const custo = custoEntreCasas(terrenoDaCena(map, ficha, conhecido), map.grid, ficha.size)
     resultado = (custo === undefined ? casasAoAlcance(mapa, casa, blocos) : casasAoAlcanceComCusto(mapa, casa, blocos, custo)).map((item) => item.casa)

@@ -11,10 +11,11 @@ import type { FloorPiece, MapData, Wall } from '../../../types/map'
 import type { CidadeDoMapa, EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { casasAbertas, semAsCasasAbertas } from '../abertas'
 import { LARGURA_DO_CAMPO, temCampo } from '../campo'
-import { caixaDosPontos, entre, numeroDoTexto, type Caixa, type Ponto } from '../contas'
+import { caixaDosPontos, caixasSeTocam, entre, numeroDoTexto, type Caixa, type Ponto } from '../contas'
 import { TETO_DE_CASAS } from '../encher'
 import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
+import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
 import { CASAS_DA_GRANDE, type Terreno } from './plano'
 import { casasDaComum, casasNaCidade, maiorQueCabe, terrenoDaPlanta } from './planta'
 
@@ -62,6 +63,14 @@ export type LugarDaCidade =
   | { readonly tipo: 'perguntar'; readonly sai: CidadeQueSai }
   /** O que o mestre já tem enche o maior mapa: a imagem de fundo dele ou, para a cidade com mar, o que ele pôs. */
   | { readonly tipo: 'semLugar'; readonly porCausaDe: 'imagem' | 'coisas' }
+
+/** A nova fica onde estava a que sai? Só não fica quando, maior que ela, cobriria o que é do mestre. */
+export function ficaNoLugarDela({ cidade, grid }: MapData, { origem: [x, y], lados: [w, h] }: Pick<Extract<LugarDaCidade, { tipo: 'nasce' }>, 'origem' | 'lados'>): boolean {
+  if (cidade?.pronta === undefined) return true
+  const quadros = (cidade.grade ?? grid) / grid
+  const { origem: [ex, ey], lados: [ew, eh] } = cidade.pronta
+  return caixasSeTocam([x, y, x + w, y + h], [ex * quadros, ey * quadros, (ex + ew) * quadros, (ey + eh) * quadros])
+}
 
 /** O que a cidade do mapa tem. */
 export function contarACidade({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>): CidadeQueSai {
@@ -170,23 +179,37 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   /** A cidade comum com mar tem um tamanho só, o da costa ou o das ilhas: ela nasce desse tamanho ou não nasce, por pequena que seja. */
   const comum = escolhas.tipo !== undefined && pedidas < CASAS_DA_GRANDE
   // O mar cobriria o que o mestre fez: a cidade com mar nasce ao lado, como a que encontra uma imagem de fundo.
-  const aoLadoDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(sai === 'nada' ? map : semACidade(map, sai)))
+  const semEla = escolhas.tipo === undefined || sai === 'nada' ? map : semACidade(map, sai)
+  const aoLadoDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(semEla))
+  const velha = sai === 'nada' ? undefined : cidade?.pronta
+  const pronta = velha === undefined ? undefined : { origem: velha.origem.map((v) => v * daCidade), lados: velha.lados.map((v) => v * daCidade) }
+  const vao = escolhas.tipo === undefined ? undefined : vaoLivre(
+    [...caixasDoMestre(semEla, map.grid * quadros), ...(sai === 'nada' && cidade !== undefined ? [caixaDaCidade(cidade)] : [])],
+    pronta === undefined ? undefined : [pronta.origem[0], pronta.origem[1], pronta.origem[0] + pronta.lados[0], pronta.origem[1] + pronta.lados[1]],
+  )
   const nasce = ([x, y]: Ponto, [w, h]: Terreno, casas: number, [livreX, livreY]: readonly [boolean, boolean]): LugarDaCidade => {
     const [largura, altura] = [ladoDoMapa(map.width, Math.ceil((x + w) * quadros)), ladoDoMapa(map.height, Math.ceil((y + h) * quadros))]
+    const grama: Caixa = comImagem ? [x * quadros, x > 0 ? 0 : y * quadros, largura, altura] : [0, 0, largura, altura]
+    if (vao !== undefined) {
+      const [x0, y0, x1, y1] = vao.ateAsBordas([x, y, x + w, y + h], [Math.floor(largura / quadros), Math.floor(altura / quadros)], comImagem)
+      return { tipo: 'nasce', origem: [x0, y0], lados: [x1 - x0, y1 - y0], sai, casas, largura, altura, grama }
+    }
     const [[ox, lx], [oy, ly]] = [esticado(x, w, largura / quadros, livreX), esticado(y, h, altura / quadros, livreY)]
-    return { tipo: 'nasce', origem: [ox, oy], lados: [lx, ly], sai, casas, largura, altura, grama: comImagem ? [x * quadros, x > 0 ? 0 : y * quadros, largura, altura] : [0, 0, largura, altura] }
+    return { tipo: 'nasce', origem: [ox, oy], lados: [lx, ly], sai, casas, largura, altura, grama }
   }
   const cabe = ([x, y]: Ponto, [largura, altura]: Terreno): boolean => x + largura <= teto && y + altura <= teto
 
   if (cidade === undefined || sai !== 'nada') {
-    const velha = cidade?.pronta
-    const pronta = velha === undefined ? undefined : { origem: velha.origem.map((v) => v * daCidade), lados: velha.lados.map((v) => v * daCidade) }
     if (aoLadoDeTudo) {
       // A imagem do mestre continua à vista: a cidade nasce ao lado dela, do tamanho que couber.
       const doLado: readonly Ponto[] = [[Math.ceil(W), 0], [0, Math.ceil(H)]]
-      // Sem imagem, o lugar da outra só serve se esta couber nele: em volta há coisa do mestre.
-      const cantosLivres = ([largura, altura]: Terreno): readonly Ponto[] =>
-        pronta !== undefined && (comImagem || (largura <= pronta.lados[0] && altura <= pronta.lados[1])) ? [[pronta.origem[0], pronta.origem[1]]] : doLado
+      // A outra toma o lugar da que sai, maior que ela ou não. Se assim cobriria o que é do mestre, passa só dele: a largura do mapa ainda conta a que saiu.
+      const cantosLivres = ([largura, altura]: Terreno): readonly Ponto[] => {
+        if (pronta === undefined) return doLado
+        const [x, y] = pronta.origem
+        if (vao === undefined || comImagem || vao.cabeEm([x, y, x + largura, y + altura])) return [[x, y]]
+        return [[Math.ceil(Math.min(W, vao.fimDele[0] + ENTRE_AS_CIDADES)), 0], [0, Math.ceil(Math.min(H, vao.fimDele[1] + ENTRE_AS_CIDADES))]]
+      }
       const comEstas = (casas: number): LugarDaCidade | undefined => {
         const lados = terrenoDaPlanta(casas, escolhas, semente)
         const lugar = cantosLivres(lados).find((canto) => cabe(canto, lados))

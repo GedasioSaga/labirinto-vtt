@@ -7,15 +7,17 @@ import type { Agua, FloorPiece, Light, MapData, Prop } from '../../../types/map'
 import type { MarDaCidade, ObraDaRua } from '../../../types/mapa/cidadeDoMar'
 import { curto, medirLinha, numeroDoTexto, type Ponto } from '../contas'
 import { aneisDoCampo, trechosDePenhasco, type MarEmCasas } from '../mar/aneisDoMar'
-import { aguaEm, fazerCampo, ladoDaAgua } from '../mar/campo'
+import { aguaEm, fazerCampo, ladoDaAgua, type FormaDoMar } from '../mar/campo'
 import { campoDaCena } from '../mar/campoDaCena'
 import { obraNoMar } from '../mar/travessias'
 import { pecaDaRua, ruaDoMestre } from '../ruas'
 import type { CenaDaCidade, RuaDaCena } from '../terreno'
 import type { MarcoDaPlanta, PlantaDaCidade } from './plano'
 
-/** Entre o que o mestre já tinha e o mar que nasce ao lado, uma tira de terra, em casas. */
+/** Onde o mar não chega à borda do mapa, o contorno da água fica por baixo da praia, a isto do fim do terreno, em casas. */
 const TERRA_NA_EMENDA = 2
+/** A praia dessa emenda: a largura dela (a areia inteira e um pouco de grama, senão a areia é cortada reta), quanto ela ondula e de quanto em quanto se mede, em casas. */
+const PRAIA_DA_EMENDA = { largura: 7.4, ondula: 1, passo: 5 }
 /** Só para a peça existir como Caminho: quem pinta o penhasco é o pintor das obras. */
 const LARGURA_DO_PENHASCO = 2
 const CHAO_DO_PENHASCO = 'cascalho'
@@ -39,6 +41,25 @@ export function idDaRua(traco: readonly Ponto[], [ox, oy]: Ponto, ocupados: Set<
 
 const comAObra = (peca: FloorPiece, obra: ObraDaRua | undefined): FloorPiece => (obra === undefined ? peca : { ...peca, obra })
 
+/**
+ * Do lado em que o terreno acaba antes da borda do mapa, porque ali há coisa do mestre, o mar acaba em praia, e não no corte reto do
+ * contorno dele. A onda sai do lugar da cidade: o mesmo lugar dá sempre a mesma praia.
+ */
+function praiasDaEmenda({ largura, altura }: Pick<PlantaDaCidade, 'largura' | 'altura'>, [ox, oy]: Ponto, [fimX, fimY]: Ponto): FormaDoMar[] {
+  const { largura: larga, ondula, passo } = PRAIA_DA_EMENDA
+  const fora = larga * 3
+  const praia = (comprida: number, noLugar: (u: number, v: number) => Ponto): FormaDoMar => {
+    const passos = Array.from({ length: Math.ceil((comprida + 2 * fora) / passo) + 1 }, (_, k) => k * passo - fora)
+    return { faz: 'terra', beira: 'praia', p: [noLugar(-fora, -fora), ...passos.map((u) => noLugar(u, larga + ondula * (Math.sin((u + ox) / 7) + Math.sin((u + oy) / 3.1) * 0.6))), noLugar(comprida + fora, -fora)] }
+  }
+  return [
+    ...(ox > 0 ? [praia(altura, (u, v) => [v, u])] : []),
+    ...(oy > 0 ? [praia(largura, (u, v) => [u, v])] : []),
+    ...(ox + largura < Math.floor(fimX) ? [praia(altura, (u, v) => [largura - v, u])] : []),
+    ...(oy + altura < Math.floor(fimY) ? [praia(largura, (u, v) => [u, altura - v])] : []),
+  ]
+}
+
 export interface MarErguido {
   readonly cena: CenaDaCidade
   readonly doCais: readonly FloorPiece[]
@@ -49,12 +70,15 @@ export interface MarErguido {
 export function erguerOMar(antes: CenaDaCidade, planta: PlantaDaCidade, desenho: NonNullable<PlantaDaCidade['mar']>, enfeites: Omit<MarDaCidade, 'agua'>, origem: Ponto, ocupados: Set<string>): MarErguido {
   const [ox, oy] = origem
   const levar = (xy: readonly number[]): number[] => xy.map((v, i) => curto(v + (i % 2 === 0 ? ox : oy)))
-  const { ilhas, bancos } = aneisDoCampo(fazerCampo(desenho, planta.largura, planta.altura))
-  const [x0, y0, x1, y1] = [ox > 0 ? ox + TERRA_NA_EMENDA : 0, oy > 0 ? oy + TERRA_NA_EMENDA : 0, ox + planta.largura, oy + planta.altura]
+  const [fimX, fimY] = [antes.terreno?.largura ?? ox + planta.largura, antes.terreno?.altura ?? oy + planta.altura]
+  const formas = [...desenho.formas, ...praiasDaEmenda(planta, origem, [fimX, fimY])]
+  const { ilhas, bancos } = aneisDoCampo(fazerCampo({ ...desenho, formas }, planta.largura, planta.altura))
+  const noFim = (fim: number, doMapa: number): number => (fim < Math.floor(doMapa) ? fim - TERRA_NA_EMENDA : fim)
+  const [x0, y0, x1, y1] = [ox > 0 ? ox + TERRA_NA_EMENDA : 0, oy > 0 ? oy + TERRA_NA_EMENDA : 0, noFim(ox + planta.largura, fimX), noFim(oy + planta.altura, fimY)]
   const aneis: MarEmCasas = { contorno: [x0, y0, x1, y0, x1, y1, x0, y1], ilhas: ilhas.map(levar), bancos: bancos.map(levar) }
   let cena: CenaDaCidade = {
     ...antes,
-    mar: { ...aneis, largura: antes.terreno?.largura ?? x1, altura: antes.terreno?.altura ?? y1, enfeites, ...(desenho.armazens === undefined ? {} : { armazens: desenho.armazens }) },
+    mar: { ...aneis, largura: fimX, altura: fimY, enfeites, ...(desenho.armazens === undefined ? {} : { armazens: desenho.armazens }) },
   }
   const feitas = planta.ruas.flatMap(({ traco, largura, chao, feitio }) => {
     if (feitio === undefined) return []
