@@ -1,4 +1,5 @@
-import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, RegionPoint } from '../types/map'
+import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, PlataformaNoAr, RegionPoint } from '../types/map'
+import { lerPlataformaNoAr } from '../regras/ceu/plataforma'
 import { lerObra } from '../regras/cidade/mar/obraDaRua'
 import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { aneisDoCampo, floorSampleStep, type FloorClip } from './floorContour'
@@ -41,6 +42,8 @@ export interface MaterialDoChao {
    * ela. `null` = material que não existia naquele app, então nenhum caminho antigo vira ele.
    */
   readonly hoje: string | null
+  /** Só aparece no painel com a Plataforma no ar ligada: a lista de quem calça uma rua não cresce. */
+  readonly noCeu?: true
 }
 
 /** Os materiais do painel, na ordem do protótipo aprovado; a Terra pisada (22/12/2026, item 16) entra ao lado da batida. */
@@ -56,6 +59,14 @@ export const MATERIAIS_DO_CHAO: readonly MaterialDoChao[] = [
   { textura: 'grama', nome: 'Grama', pedras: false, amostra: '#7dc267', hoje: '#4a6b35' },
   { textura: 'grama-calma', nome: 'Campo', pedras: false, amostra: '#84a762', hoje: null },
   { textura: null, nome: 'Liso', pedras: false, amostra: '#a8776a', hoje: '#a8776a' },
+  // As bases no céu (30/12/2026): o que calça uma plataforma.
+  { textura: 'ferro-rebitado', nome: 'Ferro rebitado', pedras: false, amostra: '#3d3e41', hoje: null, noCeu: true },
+  { textura: 'ferro-rebitado-latao', nome: 'Ferro e latão', pedras: false, amostra: '#404042', hoje: null, noCeu: true },
+  { textura: 'piso-de-latao', nome: 'Latão', pedras: false, amostra: '#776340', hoje: null, noCeu: true },
+  { textura: 'mosaico-do-ceu', nome: 'Mosaico', pedras: false, amostra: '#6a6459', hoje: null, noCeu: true },
+  { textura: 'mosaico-do-ceu-escamas', nome: 'Escamas', pedras: false, amostra: '#595a5a', hoje: null, noCeu: true },
+  { textura: 'pedra-do-ceu', nome: 'Pedra clara', pedras: false, amostra: '#9e9a91', hoje: null, noCeu: true },
+  { textura: 'grade-sobre-a-nuvem', nome: 'Grade aberta', pedras: false, amostra: '#586372', hoje: null, noCeu: true },
 ]
 
 /** Teto do id do material no arquivo (os ids da biblioteca e da importada cabem com folga). */
@@ -104,7 +115,10 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   const borda = lerBorda(peca.borda)
   const shape = peca.shape
   const suaveTorto = shape?.kind === 'corridor' && shape.suave !== undefined && shape.suave !== true
-  if (material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
+  // PLATAFORMA NO AR (30/12/2026): só a peça que soma flutua; o buraco com a moldura a perde.
+  const flutua = peca.op === 'add' ? lerPlataformaNoAr(peca.flutua) : undefined
+  const flutuaServe = JSON.stringify(flutua) === JSON.stringify(peca.flutua)
+  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -118,6 +132,8 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
     else limpa.obra = obra
   }
   if (!fundoServe(limpa)) delete limpa.noFundo
+  if (flutua === undefined) delete limpa.flutua
+  else limpa.flutua = flutua
   if (!alturaServe(limpa)) {
     delete limpa.sobreAPintura
     delete limpa.naCaverna
@@ -150,7 +166,7 @@ const lisaPorPeca = new WeakMap<FloorPiece, FloorPiece>()
  * do pacote não a reenvia a cada recorte.
  */
 export function semMaterial(peca: FloorPiece): FloorPiece {
-  if (peca.material === undefined && peca.borda === undefined) return peca
+  if (peca.material === undefined && peca.borda === undefined && peca.flutua === undefined) return peca
   let lisa = lisaPorPeca.get(peca)
   if (lisa === undefined) {
     lisa = { ...peca }
@@ -161,6 +177,7 @@ export function semMaterial(peca: FloorPiece): FloorPiece {
     delete lisa.noFundo
     delete lisa.sobreAPintura
     delete lisa.naCaverna
+    delete lisa.flutua
     lisaPorPeca.set(peca, lisa)
   }
   return lisa
@@ -278,6 +295,8 @@ export interface TerrenoDaFerramenta {
   larguraEmCasas: number
   borda: number
   contaComoChao: boolean
+  /** PLATAFORMA NO AR: a próxima peça nasce com esta moldura. Ausente ou `null` = um Chão como os de sempre. */
+  flutua?: PlataformaNoAr | null
 }
 
 /** Os padrões do protótipo aprovado: Calçamento, 2 casas, borda de 60%. */
@@ -299,6 +318,7 @@ export function comTerreno(peca: FloorPiece, terreno: TerrenoDaFerramenta): Floo
     if (borda > 0) nova.borda = borda
   }
   if (!terreno.contaComoChao) nova.soPintura = true
+  if (terreno.flutua !== null && terreno.flutua !== undefined) nova.flutua = terreno.flutua
   return nova
 }
 

@@ -55,6 +55,32 @@ export interface FloorModifiers {
   grow?: number
 }
 
+/** PLATAFORMA NO AR (30/12/2026): a cara da moldura. A ponte, a passarela, a ilha de rocha e a pedra flutuante são a mesma peça. */
+export type CaraDaPlataforma = 'ferro' | 'pedra' | 'rocha' | 'ponte' | 'passarela'
+/** O metal da beira, dos rebites e do parapeito. */
+export type MetalDaPlataforma = 'latao' | 'cobre' | 'ferro'
+/** O que aparece pendurado na lateral de ferro. */
+export type EmbaixoDaPlataforma = 'canos' | 'tanques' | 'ganchos' | 'nada'
+
+/**
+ * A MOLDURA DA PEÇA DE CHÃO QUE FLUTUA (`regras/ceu/plataforma.ts`): a beira, a lateral pendurada, a sombra solta na nuvem de baixo e a
+ * beirada que derruba. Guarda só o que o mestre mudou da cara escolhida.
+ */
+export interface PlataformaNoAr {
+  cara: CaraDaPlataforma
+  metal?: MetalDaPlataforma
+  /** Quanto a lateral desce, em casas (0 a 3). */
+  lateral?: number
+  embaixo?: EmbaixoDaPlataforma
+  /** Quão alto ela parece estar (0 a 100): a sombra se afasta. Só aparência. */
+  altura?: number
+  parapeito?: boolean
+  /** "Segura quem anda" desligado: a beira é só desenho. */
+  semBeirada?: true
+  balanco?: { desligado?: true; valor?: number }
+  nuvens?: { desligado?: true; valor?: number; velocidade?: number }
+}
+
 /**
  * Uma peça do chão. A ordem em `MapData.floor` importa: cada peça se aplica
  * sobre o resultado das anteriores — 'add' soma chão, 'subtract' abre buraco.
@@ -117,6 +143,8 @@ export interface FloorPiece extends NoPiso, NaCamada {
   obra?: ObraDaRua
   /** O mato na beira só desta trilha. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
+  /** PLATAFORMA NO AR: a peça flutua, com a beira que segura quem joga. Ausente = um Chão como os de sempre. */
+  flutua?: PlataformaNoAr
 }
 
 /** ÁGUA (`lib/agua/`): o rio é um traço; o lago e o mar, áreas fechadas. */

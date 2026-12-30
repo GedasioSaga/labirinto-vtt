@@ -4,7 +4,7 @@ import { TOOL_VARIANTS, type ToolVariantEntry, type ToolVariantGroup } from '../
 
 /**
  * Como o menu de Chão se divide em duas colunas — a regra que tira o popover
- * mais alto do app (5 grupos, 24 opções) de dentro
+ * mais alto do app (5 grupos, 27 opções) de dentro
  * de uma coluna só.
  *
  * Os grupos vêm do CATÁLOGO DE VERDADE, não de um duplo escrito à mão: é a
@@ -24,15 +24,15 @@ const pesos = (colunas: ToolVariantGroup[][]) =>
   colunas.map((coluna) => coluna.reduce((soma, group) => soma + group.options.length, 0))
 
 describe('dividirEmColunas', () => {
-  it('parte o menu de Chão ao meio, com o mesmo peso dos dois lados', () => {
+  it('parte o menu de Chão ao meio, com o peso mais parecido que os grupos inteiros deixam', () => {
     const colunas = dividirEmColunas(gruposDe('floor'), 2)
     expect(rotulos(colunas)).toEqual([
       ['Forma', 'Tinta'],
       ['Tamanho do pincel', 'Operação', 'Lados do polígono'],
     ])
-    // 24 opções, 12 de cada lado, desde que a Tinta (antes Camada) entrou no Chão
-    // (28/09/2026).
-    expect(pesos(colunas)).toEqual([12, 12])
+    // 27 opções desde as formas Em L, Em anel e Livre (30/12/2026; eram 24, 12 de cada
+    // lado). O outro corte possível, antes da Tinta, daria 10 e 17.
+    expect(pesos(colunas)).toEqual([15, 12])
   })
 
   it('não parte um grupo ao meio: título e opções migram juntos', () => {
@@ -64,8 +64,8 @@ describe('dividirEmColunas', () => {
 
   it('reparte o menu de Polígono Regular com um grupo de cada lado', () => {
     // 3 grupos, 11 opções (2 de preenchimento + 7 de lados + 2 de desenho da
-    // parede): o alvo de 6 por coluna estoura no segundo grupo, que abre a
-    // coluna seguinte; o terceiro fica nela, porque não há terceira coluna.
+    // parede): com ou sem o segundo grupo a primeira coluna erra o meio por igual, e no
+    // empate ela fica com menos; o terceiro fica na outra, porque não há terceira coluna.
     const colunas = dividirEmColunas(gruposDe('roomPolygon'), 2)
     expect(rotulos(colunas)).toEqual([['Preenchimento'], ['Lados do polígono', 'Desenho da parede']])
   })
