@@ -37,6 +37,7 @@ import { VigiaDosTrens } from './vigiaDosTrens'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { DetectorNoEditor } from './detectorNoEditor'
+import { AlcaDaAlturaNoEditor } from './alcaDaAlturaNoEditor'
 import { EcoNoEditor } from './ecoNoEditor'
 import { VigiaDaFeira } from './vigiaDaFeira'
 import { VigiaDoGas } from './vigiaDoGas'
@@ -555,6 +556,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <EcoNoEditor />
       {/* O PÓRTICO DETECTOR: a luz e o apito quando uma ficha passa entre os postes. */}
       <DetectorNoEditor />
+      {/* A ALÇA DA ALTURA: pousado, baixo ou alto, ao lado do que voa e está escolhido. */}
+      <AlcaDaAlturaNoEditor />
       <JanelasDaMesaNoEditor />
       {/* A MOLDURA VIRA MAPA: o que veio da moldura do Prelúdio com este mapa e ainda falta pôr nele. */}
       <ParaPosicionarNoEditor />

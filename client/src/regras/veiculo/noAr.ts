@@ -13,6 +13,8 @@ export type NivelDoVoo = 'pousado' | 'baixo' | 'alto'
 /** As paradas, em casas acima do chão. Baixo ainda alcança a escada de corda; alto passa por cima de tudo. */
 export const NIVEIS: Record<NivelDoVoo, number> = { pousado: 0, baixo: 3, alto: 8 }
 export const NOMES_DOS_NIVEIS: readonly NivelDoVoo[] = ['pousado', 'baixo', 'alto']
+/** O nome de cada altura: o mesmo no cartão do mestre, na alça sobre o mapa e na tela de quem joga. */
+export const ROTULO_DO_NIVEL: Record<NivelDoVoo, string> = { pousado: 'Pousado', baixo: 'Baixo', alto: 'Alto' }
 export const ehNivelDoVoo = (valor: unknown): valor is NivelDoVoo => NOMES_DOS_NIVEIS.some((nivel) => nivel === valor)
 
 /** A peça de que o veículo nasceu voa: é ela que decide, não o jeito de andar que o mestre deu à ficha. */
