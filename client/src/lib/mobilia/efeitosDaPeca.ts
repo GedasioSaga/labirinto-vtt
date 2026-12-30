@@ -9,7 +9,7 @@
  */
 import type { DirecaoDoVento } from '../../types/mapa/ambiente'
 import type { CorDaFumaca, EfeitoDaPeca, EfeitosDaPeca, NomeDoEfeito, Prop } from '../../types/mapa/objetos'
-import { DIRECOES_DO_VENTO } from '../ambiente'
+import { DIRECOES_DO_VENTO } from '../ventoDaCena'
 import { EFEITOS_DA_PECA, type DoEfeito, type EfeitosDaVersao } from './doEfeito/tabela'
 import { FORCA_DAS_LUZES, forcaQueSeVe } from './luminosos'
 import type { TipoMobilia } from './tipos'

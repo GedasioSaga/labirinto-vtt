@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { DIRECOES_DO_VENTO } from '../lib/ambiente'
+import { DIRECOES_DO_VENTO } from '../lib/ventoDaCena'
 import type { DirecaoDoVento } from '../types/mapa/ambiente'
 import './rosaDoVento.css'
 
