@@ -1,4 +1,5 @@
 import type { Point } from '../../pixi/world'
+import { trechoSegura } from '../linhaDeVisao'
 import type { Segment } from '../visibility'
 import { type Casa, centroDaCasa } from './blocos'
 
@@ -161,6 +162,7 @@ export function linhaDeVisao(de: Point, para: Point, obstaculos: readonly Segmen
   let primeiro = -1
   obstaculos.forEach((s, indice) => {
     if (Math.max(s.x1, s.x2) < xMinimo || Math.min(s.x1, s.x2) > xMaximo || Math.max(s.y1, s.y2) < yMinimo || Math.min(s.y1, s.y2) > yMaximo) return
+    if (s.topo !== undefined && !trechoSegura(s, 0, 'olho', de)) return
     const ex = s.x2 - s.x1
     const ey = s.y2 - s.y1
     const denominador = dx * ey - dy * ex

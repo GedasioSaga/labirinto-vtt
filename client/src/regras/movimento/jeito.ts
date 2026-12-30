@@ -6,7 +6,7 @@ import type { Agua, MapData, Token } from '../../types/map'
 import type { JeitoDeAndar, JeitoEspecial } from '../../types/mapa/movimento'
 import { lerMovimentoDaFicha } from './leitura'
 
-export type FichaQueAnda = Pick<Token, 'id' | 'x' | 'y' | 'piso' | 'movimento'>
+export type FichaQueAnda = Pick<Token, 'id' | 'x' | 'y' | 'piso' | 'movimento' | 'naPonte'>
 
 /** Os quatro jeitos, na ordem das telas. */
 export const JEITOS_DE_ANDAR: readonly JeitoDeAndar[] = ['andar', 'nadar', 'voar', 'escalar']

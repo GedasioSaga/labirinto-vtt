@@ -1,3 +1,6 @@
+import { oQueHaNoPasso, type FichaNoRelevo } from '../../regras/relevo/altura'
+import type { MapaComAlturas } from '../../regras/relevo/dePe'
+import type { RegionPoint } from '../../types/map'
 import { distanciaEmCasas, type Casa } from './area'
 import type { MoverDoGolpe, TrechoDaFicha } from './combate'
 
@@ -10,10 +13,16 @@ import type { MoverDoGolpe, TrechoDaFicha } from './combate'
  * Puro: sem store, sem mapa (o `passo` diz o que há na próxima casa).
  */
 
-/** O que há na próxima casa: livre, parede no meio, fora do mapa, a própria referência (quem puxa) ou outra ficha (o token dela). */
-export type PassoDoDeslocamento = 'livre' | 'parede' | 'borda' | 'colado' | { ficha: string }
+/** A QUEDA NO RELEVO (29/12/2026): a ficha passou da beira e caiu `queda` de altura (1 = 1 quadrado = 1,5 m) até a casa `em`. */
+export interface QuedaNoRelevo {
+  queda: number
+  em: Casa
+}
 
-/** Onde parou: no fim das casas, colado em quem puxa, antes da parede, na borda, ou antes de outra ficha (o token dela). */
+/** O que há na próxima casa: livre, parede no meio, fora do mapa, a própria referência (quem puxa), outra ficha (o token dela) ou a beira de uma queda. */
+export type PassoDoDeslocamento = 'livre' | 'parede' | 'borda' | 'colado' | { ficha: string } | QuedaNoRelevo
+
+/** Onde parou: no fim das casas, colado em quem puxa, antes da parede, na borda, antes de outra ficha (o token dela), ou no pé de onde caiu. */
 export type ParadaDoDeslocamento = 'fim' | Exclude<PassoDoDeslocamento, 'livre'>
 
 export interface CaminhoDoDeslocamento {
@@ -64,12 +73,27 @@ export function caminhoDoDeslocamento(referencia: Casa, movido: Casa, casas: num
     if (lado === null) return { casas: caminho, parou: rumo === 'perto' ? 'colado' : 'fim' }
     const proxima = { col: atual.col + lado.col, row: atual.row + lado.row }
     const ha = passo(atual, proxima)
+    if (ehQueda(ha)) return { casas: [...caminho, ha.em], parou: ha }
     if (ha !== 'livre') return { casas: caminho, parou: ha }
     caminho.push(proxima)
     atual = proxima
   }
   return { casas: caminho, parou: rumo === 'perto' && casasColadas(atual, referencia) ? 'colado' : 'fim' }
 }
+
+/** O que o relevo faz com quem é levado de uma casa à vizinha: para cima bate, para baixo cai até o pé. */
+export function passoNoRelevo(map: MapaComAlturas, ficha: FichaNoRelevo, para: RegionPoint, casa: Casa, grade: number): PassoDoDeslocamento {
+  const ha = oQueHaNoPasso(map, ficha, para)
+  if (ha === 'nada') return 'livre'
+  if (ha === 'sobe') return 'parede'
+  return { queda: ha.cai, em: { col: casa.col + Math.round((ha.para.x - para.x) / grade), row: casa.row + Math.round((ha.para.y - para.y) / grade) } }
+}
+
+export const ehQueda = (parou: ParadaDoDeslocamento | PassoDoDeslocamento): parou is QuedaNoRelevo => typeof parou === 'object' && 'queda' in parou
+
+const METROS_POR_CASA = 1.5
+/** "caiu 6 (9 m)". */
+const textoDaQueda = ({ queda }: QuedaNoRelevo): string => `caiu ${queda} (${(queda * METROS_POR_CASA).toLocaleString('pt-BR')} m)`
 
 function mesmaCasa(a: Casa, b: Casa): boolean {
   return a.col === b.col && a.row === b.row
@@ -120,15 +144,16 @@ const NAO_SAIU_DO_LUGAR = 'não saiu do lugar'
 /** O que o deslocamento fez, para a linha do golpe: "puxado 2 casas, fica colado", "empurrado 1 casa (parede)", "Vagn anda 3 casas até o Goblin". */
 export function textoDoDeslocamento(mover: Pick<MoverDoGolpe, 'quem' | 'rumo'>, casas: number, parou: ParadaDoDeslocamento, quemUsa: string, alvo: string): string {
   if (mover.quem === 'quemUsa' && casas === 0) return `${quemUsa} ${NAO_SAIU_DO_LUGAR}`
-  if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? `${quemUsa} recua ${casasEmTexto(casas)} de ${alvo}` : `${quemUsa} anda ${casasEmTexto(casas)} até ${alvo}`
+  const caiu = ehQueda(parou) ? ` e ${textoDaQueda(parou)}` : ''
+  if (mover.quem === 'quemUsa') return mover.rumo === 'longe' ? `${quemUsa} recua ${casasEmTexto(casas)} de ${alvo}${caiu}` : `${quemUsa} anda ${casasEmTexto(casas)} até ${alvo}${caiu}`
   if (casas === 0) return parou === 'colado' ? 'já estava colado' : NAO_SAIU_DO_LUGAR
   const feito = mover.rumo === 'perto' ? 'puxado' : 'empurrado'
   const onde = parou === 'colado' ? ', fica colado' : parou === 'parede' ? ' (parede)' : parou === 'borda' ? ' (borda do mapa)' : ''
-  return `${feito} ${casasEmTexto(casas)}${onde}`
+  return `${feito} ${casasEmTexto(casas)}${onde}${caiu}`
 }
 
-/** A parada bate em algo (parede ou ficha): quem andou toma a colisão. Borda, colado e fim não batem. */
-export function paradaBate(parou: ParadaDoDeslocamento): parou is 'parede' | { ficha: string } {
+/** A parada bate em algo (parede, ficha ou o chão de uma queda): quem andou toma a colisão. Borda, colado e fim não batem. */
+export function paradaBate(parou: ParadaDoDeslocamento): parou is 'parede' | { ficha: string } | QuedaNoRelevo {
   return parou === 'parede' || typeof parou === 'object'
 }
 
@@ -151,6 +176,9 @@ export function naOrdemDoMover<T extends { tokenId: string }>(alvos: readonly T[
   })
   return medidos.map((medido) => medido.alvo)
 }
+
+/** "bateu no chão: 10": a colisão de quem caiu. */
+export const textoDaBatidaNoChao = (colisao: number): string => `bateu no chão: ${colisao}`
 
 /** "bateu na parede: 10": a colisão de quem parou nela. */
 export const textoDaBatidaNaParede = (colisao: number): string => `bateu na parede: ${colisao}`

@@ -3,7 +3,7 @@ import type { MapaDoAlcance } from './alcance/quemEntra'
 import type { Casa, PegadaNaGrade } from './area'
 import { centroDaCasa } from './blocos'
 import type { MoverDoGolpe } from './combate'
-import { caminhoDoDeslocamento, paradaBate, textoDoDeslocamento, textoDoMover, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from './deslocamento'
+import { caminhoDoDeslocamento, ehQueda, paradaBate, passoNoRelevo, textoDaBatidaNoChao, textoDoDeslocamento, textoDoMover, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from './deslocamento'
 
 /**
  * A PRÉVIA DO MOVER NA MIRA (kit magnético, docs/design/kit-magnetico/PLANO.md E3): por alvo marcado, onde ele para
@@ -31,6 +31,8 @@ function passoNoMapa(mapa: MapaDoAlcance, fichas: readonly FichaNaPrevia[], movi
   return (de, para) => {
     if (para.col < 0 || para.row < 0 || para.col >= mapa.colunas || para.row >= mapa.linhas) return 'borda'
     if (!hasLineOfSight(centroDaCasa(de, mapa.grade), centroDaCasa(para, mapa.grade), mapa.segmentos)) return 'parede'
+    const relevo = mapa.relevo === undefined ? 'livre' : passoNoRelevo(mapa.relevo, { ...centroDaCasa(de, mapa.grade), piso: mapa.relevo.piso }, centroDaCasa(para, mapa.grade), para, mapa.grade)
+    if (relevo !== 'livre') return relevo
     const ocupante = fichas.find((outra) => outra.tokenId !== movido && cobre(outra.ficha, para))
     if (ocupante === undefined) return 'livre'
     return ocupante.tokenId === referencia ? 'colado' : { ficha: ocupante.tokenId }
@@ -62,6 +64,6 @@ export function previaDoMover(mover: MoverDoGolpe, quemUsa: FichaNaPrevia | null
   const prefixo = anda ? '' : `${alvo.nome}: `
   const fim = `${comTeste}${mapa.parcial === true ? ' (pode mudar)' : ''}`
   if (colisao === undefined || !paradaBate(parou)) return `${prefixo}${frase}${fim}`
-  const batida = parou === 'parede' ? `parede: ${colisao}` : `bate em ${fichas.find((outra) => outra.tokenId === parou.ficha)?.nome ?? 'outra ficha'}: ${colisao} em cada`
+  const batida = parou === 'parede' ? `parede: ${colisao}` : ehQueda(parou) ? textoDaBatidaNoChao(colisao) : `bate em ${fichas.find((outra) => outra.tokenId === parou.ficha)?.nome ?? 'outra ficha'}: ${colisao} em cada`
   return `${prefixo}${frase}; ${batida}${fim}`
 }

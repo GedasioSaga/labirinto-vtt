@@ -387,6 +387,8 @@ export const BLOCKED_MOVE_TEXT: Record<BlockedMoveReason, string> = {
  * O barranco segurou o arrasto do mestre. O texto de parede mandaria abrir uma
  * Porta, que no barranco não existe: a passagem é a rampa ou a ponta do risco.
  */
+export const RELEVO_SEGURA_A_FICHA_TEXT = 'A pedra segurou a ficha: ela sobe e desce por escada, rampa ou ponte. Segure Ctrl ao arrastar para atravessar.'
+
 export const BARRANCO_SEGURA_A_FICHA_TEXT =
   'O barranco segurou a ficha: a parede de terra não se sobe. Ela passa por uma rampa ou pela ponta do risco; para abrir uma rampa, use a ferramenta Barranco no modo Rampa.'
 

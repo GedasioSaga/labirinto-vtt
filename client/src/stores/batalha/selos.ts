@@ -7,7 +7,7 @@ import { comOsSegredos, NOME_DO_SELO_MAX, type AlvoDoGolpe, type CombateDoPerson
 import { comCondicaoDaMantida } from '../../lib/batalha/custoPorTurno'
 import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { distanciaEmCasas } from '../../lib/batalha/area'
-import { paradaBate, textoDaBatidaNaParede, textoDoDeslocamento, trechosDaParedeEscondida, textoDoMover } from '../../lib/batalha/deslocamento'
+import { ehQueda, paradaBate, textoDaBatidaNaParede, textoDaBatidaNoChao, textoDoDeslocamento, trechosDaParedeEscondida, textoDoMover } from '../../lib/batalha/deslocamento'
 import { casasDaMuralha } from '../../lib/batalha/zona'
 import { catalogoDaMesa } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia, trechosDaResistencia } from '../../lib/batalha/resiste'
@@ -593,9 +593,10 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const colisao = mover.colisao ?? 0
     if (feito.paredeEscondida === true) segredos.push(...trechosDaParedeEscondida(andou, colisao))
     if (colisao > 0 && paradaBate(feito.parou)) {
-      const batido = typeof feito.parou === 'object' ? feito.parou.ficha : null
+      const batido = typeof feito.parou === 'object' && !ehQueda(feito.parou) ? feito.parou.ficha : null
       partes.push(...danoDaColisao(turnos, movidoId, colisao, golpe), ...(batido === null ? [] : danoDaColisao(turnos, batido, colisao, golpe)))
-      if (batido === null) notas.push(textoDaBatidaNaParede(colisao))
+      if (ehQueda(feito.parou)) notas.push(textoDaBatidaNoChao(colisao))
+      else if (batido === null) notas.push(textoDaBatidaNaParede(colisao))
       else {
         const trecho = `${nomeDo(movidoId)} e ${nomeDo(batido)} se chocam: ${colisao} em cada`
         notas.push(trecho)

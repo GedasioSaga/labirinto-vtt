@@ -89,7 +89,7 @@ export function reservasDoMapa(map: MapData, piso: number, grade: number, medida
 }
 
 /** As células de cada cômodo fechado só por paredes. O que chega à beira do mapa é rua; o que ocupa meio mapa é a cena. */
-function comodosDeParedes(map: MapData, piso: number, grade: number, medida: MedidaDaMalha, teto: number): number[] {
+export function comodosDeParedes(map: MapData, piso: number, grade: number, medida: MedidaDaMalha, teto: number): number[] {
   if (!map.walls.some((w) => pisoDe(w) === piso)) return []
   const espaco = espacoDoPiso(map, piso)
   /** 1 = rua; de 2 em diante, um cômodo cada. */

@@ -16,6 +16,7 @@ import { assinaturaDosLugares, lugaresComNome, lugaresConhecidos } from '../../l
 import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis, planoVisivel } from '../../regras/camadas'
 import { pecasDaRocha } from '../../regras/caverna/paredes'
+import { pecasDoRelevo } from '../../regras/relevo/dePe'
 import { isRasterMode, floorKey, emptyContentKey, sameRefs, contentChanged, rasterizeMap, visibleWalls } from './chaoDoMapa'
 import { temImagemDoMestre } from './fundoNaCena'
 import type { Scene } from './cena'
@@ -52,7 +53,7 @@ export function obstaculosDasLuzes(scene: Pick<Scene, 'revisaoDosObstaculos' | '
  * maior ou menor muda até onde o brilho vai sem tocar em luz nem em parede. A caverna também, com as Salas, que ganham da rocha.
  */
 export function pecasDaLuz(map: MapData): readonly unknown[] {
-  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid, ...pecasDaRocha(map)]
+  return [map.lights, map.walls, chaoQueLimita(map), map.hiddenLayers, map.width, map.height, map.grid, ...pecasDaRocha(map), ...pecasDoRelevo(map)]
 }
 
 /**

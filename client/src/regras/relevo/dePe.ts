@@ -1,0 +1,140 @@
+/**
+ * O RELEVO DE PÉ: a malha e as linhas de cada andar do mapa, prontas para quem pergunta. O mestre lê `alturas`; a jogadora, só
+ * o `alturasVistas` do recorte dela, com a mesma conta. As mesmas entradas devolvem o MESMO objeto. Puro.
+ */
+import type { MapData, RegionPoint } from '../../types/map'
+import type { Segment } from '../../lib/linhaDeVisao'
+import { medidaDaMalha } from '../caverna/malha'
+import { linhasDaMalha, type LinhasDoRelevo } from './beira'
+import { celulaEm, ehPedra, malhaDoPiso, type MalhaDoRelevo } from './malha'
+import { ALTURA_DO_OLHO } from './medidas'
+import { malhaVista } from './vista'
+
+export type MapaComAlturas = Partial<Pick<MapData, 'alturas' | 'alturasVistas' | 'caraDasAlturas' | 'width' | 'height' | 'grid'>>
+
+export interface RelevoDePe {
+  /** `null` = o recorte da jogadora, que só tem o andar dela. */
+  readonly piso: number | null
+  readonly grade: number
+  readonly malha: MalhaDoRelevo
+  readonly linhas: LinhasDoRelevo
+  /** Os trechos que seguram o passo, por quarteirão de `LADO` quadrados. */
+  readonly porLugar: ReadonlyMap<number, readonly Trecho[]>
+}
+
+interface Trecho {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+}
+
+const LADO = 4
+const lugar = (i: number, j: number): number => j * 10_000 + i
+
+function levantar(malha: MalhaDoRelevo, grade: number, piso: number | null): RelevoDePe {
+  // Todos os trechos perguntam pela mesma origem: a altura dela sai uma vez.
+  let [ultimoX, ultimoY, ultima] = [NaN, NaN, 0]
+  const olhoEm = (p: RegionPoint): number => {
+    if (p.x !== ultimoX || p.y !== ultimoY) {
+      ultimoX = p.x
+      ultimoY = p.y
+      ultima = alturaDoChao(feito, p) + ALTURA_DO_OLHO
+    }
+    return ultima
+  }
+  const linhas = linhasDaMalha(malha, grade, piso ?? 0, olhoEm)
+  const porLugar = new Map<number, Trecho[]>()
+  for (const w of [...linhas.beiras, ...linhas.pes]) {
+    const t = { x1: w.x1 / grade, y1: w.y1 / grade, x2: w.x2 / grade, y2: w.y2 / grade }
+    for (let j = Math.floor(Math.min(t.y1, t.y2) / LADO); j <= Math.floor(Math.max(t.y1, t.y2) / LADO); j += 1) {
+      for (let i = Math.floor(Math.min(t.x1, t.x2) / LADO); i <= Math.floor(Math.max(t.x1, t.x2) / LADO); i += 1) {
+        const lista = porLugar.get(lugar(i, j))
+        if (lista === undefined) porLugar.set(lugar(i, j), [t])
+        else lista.push(t)
+      }
+    }
+  }
+  const feito: RelevoDePe = { piso, grade, malha, linhas, porLugar }
+  return feito
+}
+
+const SEM_RELEVO: readonly RelevoDePe[] = []
+const doMapa = new WeakMap<readonly unknown[], { readonly cara: unknown; readonly tamanho: string; readonly feitos: readonly RelevoDePe[] }>()
+const porAndar = new WeakMap<object, RelevoDePe>()
+
+/** O relevo de cada andar deste mapa. */
+export function relevosDoMapa({ alturas, alturasVistas, caraDasAlturas, width, height, grid }: MapaComAlturas): readonly RelevoDePe[] {
+  const lista = alturas ?? alturasVistas
+  if (lista === undefined || lista.length === 0 || width === undefined || height === undefined || grid === undefined) return SEM_RELEVO
+  const tamanho = `${width}x${height}x${grid}`
+  const pronto = doMapa.get(lista)
+  if (pronto !== undefined && pronto.cara === caraDasAlturas && pronto.tamanho === tamanho) return pronto.feitos
+  const mapa = { width, height, grid }
+  let feitos: readonly RelevoDePe[]
+  if (alturas !== undefined) {
+    feitos = alturas.map((a) => {
+      const malha = malhaDoPiso(a, medidaDaMalha(mapa, a.grade))
+      const antes = porAndar.get(malha)
+      if (antes !== undefined && antes.grade === a.grade && antes.piso === (a.piso ?? 0)) return antes
+      const novo = levantar(malha, a.grade, a.piso ?? 0)
+      porAndar.set(malha, novo)
+      return novo
+    })
+  } else {
+    feitos = alturasVistas === undefined || caraDasAlturas === undefined ? SEM_RELEVO : [levantar(malhaVista(alturasVistas, caraDasAlturas, medidaDaMalha(mapa, caraDasAlturas.grade)), caraDasAlturas.grade, null)]
+  }
+  doMapa.set(lista, { cara: caraDasAlturas, tamanho, feitos })
+  return feitos
+}
+
+export const relevoDoAndar = (map: MapaComAlturas, piso: number): RelevoDePe | undefined => relevosDoMapa(map).find((r) => r.piso === null || r.piso === piso)
+
+/** O que, mudando, muda o relevo: entra na chave de quem guarda conta de luz, de olhar e de passo. */
+export const pecasDoRelevo = ({ alturas, alturasVistas, caraDasAlturas }: MapaComAlturas): readonly unknown[] => [alturas ?? alturasVistas, caraDasAlturas]
+
+/** Os trechos que seguram o olhar e a luz de quem não passa da altura deles. */
+export function trechosDoRelevo(map: MapaComAlturas): readonly Segment[] {
+  const relevos = relevosDoMapa(map)
+  return relevos.length === 0 ? [] : relevos.length === 1 ? relevos[0].linhas.olhar : relevos.flatMap((r) => r.linhas.olhar)
+}
+
+const cruza = (ax: number, ay: number, bx: number, by: number, { x1, y1, x2, y2 }: Trecho): boolean => {
+  const lado = (px: number, py: number, qx: number, qy: number, rx: number, ry: number): boolean => (qx - px) * (ry - py) - (qy - py) * (rx - px) > 0
+  return lado(ax, ay, bx, by, x1, y1) !== lado(ax, ay, bx, by, x2, y2) && lado(x1, y1, x2, y2, ax, ay) !== lado(x1, y1, x2, y2, bx, by)
+}
+
+const EM_VOLTA: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]
+
+/**
+ * A célula de chão em que se está de pé num ponto (px de mundo), ou -1 dentro da pedra e fora do mapa. É a linha da beira que
+ * diz, e não a célula do ponto: é ela que segura e que se vê.
+ */
+export function chaoNoPonto({ malha: M, grade, porLugar }: RelevoDePe, p: RegionPoint): number {
+  const [x, y] = [p.x / grade, p.y / grade]
+  const q = celulaEm(M, x, y)
+  if (q < 0) return -1
+  const [i, j] = [q % M.L, Math.floor(q / M.L)]
+  const trechos: Trecho[] = []
+  for (let b = Math.floor((y - 1) / LADO); b <= Math.floor((y + 1) / LADO); b += 1) for (let a = Math.floor((x - 1) / LADO); a <= Math.floor((x + 1) / LADO); a += 1) trechos.push(...(porLugar.get(lugar(a, b)) ?? []))
+  if (trechos.length === 0) return ehPedra(M, q) ? -1 : q
+  let melhor = -1
+  let perto = Infinity
+  for (const [di, dj] of EM_VOLTA) {
+    const [ii, jj] = [i + di, j + dj]
+    if (ii < 0 || jj < 0 || ii >= M.L || jj >= M.A || ehPedra(M, jj * M.L + ii)) continue
+    const [cx, cy] = [(ii + 0.5) / 2, (jj + 0.5) / 2]
+    const d = (cx - x) ** 2 + (cy - y) ** 2
+    if (d >= perto || trechos.some((t) => cruza(x, y, cx, cy, t))) continue
+    melhor = jj * M.L + ii
+    perto = d
+  }
+  return melhor
+}
+
+/** A altura do chão num ponto (px de mundo); na pedra, a da pedra. */
+export function alturaDoChao(r: RelevoDePe, p: RegionPoint): number {
+  const chao = chaoNoPonto(r, p)
+  const q = chao < 0 ? celulaEm(r.malha, p.x / r.grade, p.y / r.grade) : chao
+  return q < 0 ? 0 : r.malha.Z[q]
+}

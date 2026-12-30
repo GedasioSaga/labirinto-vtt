@@ -1,0 +1,262 @@
+/**
+ * A MALHA DO RELEVO: as receitas de um andar prontas, em meios quadrados. É a única conta de altura do programa: o passo, o
+ * olhar, a luz, a batalha e o pintor leem daqui, no mestre e na jogadora.
+ *
+ * `H` é o andar (inteiro, de -5 a +20), `Z` a altura de verdade em cada lugar (na face e na escada ela desce aos poucos) e
+ * `face` marca a rocha em pé, onde ninguém anda. A lista de formas não muda por dentro: a malha sai uma vez por andar. Pura.
+ */
+import type { AlturasDoPiso, FormaDoRelevo, PassagemDoRelevo, PenhascoDoRelevo, PonteDoRelevo } from '../../types/mapa/relevo'
+import type { MedidaDaMalha } from '../caverna/malha'
+import { comprimento, entre, type Ponto } from '../cidade/contas'
+import { lerMancha, linhaDe, colunaDe } from './celulas'
+import { BEIRAS, FUNDO, larguraDaFace, numeroDoMaterial, perfil, TETO } from './medidas'
+import { degrausDaMontanha, degrausDoPenhasco } from './montanha'
+import { acharEscadasDaMontanha, conferirPassagem, conferirPonte, marcarPassagem, marcarPonte } from './passagens'
+
+export interface PassagemNaMalha {
+  /** Ausente = nenhuma forma do mestre (o pedaço que a jogadora viu). */
+  readonly id?: string
+  readonly que: PassagemDoRelevo['que']
+  readonly a: Ponto
+  readonly b: Ponto
+  readonly largura: number
+  readonly za: number
+  readonly zb: number
+  /** A escada que a própria montanha achou. */
+  readonly daMontanha?: boolean
+}
+
+export interface PonteNaMalha {
+  readonly id: string
+  readonly que: PonteDoRelevo['que']
+  readonly a: Ponto
+  readonly b: Ponto
+  readonly largura: number
+  readonly za: number
+  readonly zb: number
+}
+
+export interface MalhaDoRelevo extends MedidaDaMalha {
+  readonly H: Int8Array
+  readonly Z: Float32Array
+  /** 0 = Automático; os outros por `numeroDoMaterial`. */
+  readonly mat: Uint8Array
+  readonly beira: Uint8Array
+  readonly face: Uint8Array
+  /** De que célula do alto cada face desce; -1 fora da face. */
+  readonly origem: Int32Array
+  /** O número da passagem em cada célula (a ordem em `passagens`, mais 1). */
+  readonly pass: Int16Array
+  /** Baixo demais para passar: a ponte está logo acima. */
+  readonly sob: Uint8Array
+  /** A forma que manda em cada célula (a ordem em `formas`, mais 1): é por ela que o clique escolhe. */
+  readonly dona: Int16Array
+  readonly passagens: PassagemNaMalha[]
+  readonly pontes: PonteNaMalha[]
+  /** Passagem ou ponte guardada que não liga mais nada. */
+  readonly semApoio: string[]
+  /** O chão em que cada montanha ou penhasco nasceu, e quantos andares couberam. */
+  readonly coube: Map<string, { readonly base: number; readonly coube: number }>
+  /** Só na malha da jogadora: 1 = ela já viu. */
+  readonly conhecido?: Uint8Array
+}
+
+/** Os vizinhos de uma célula, do mais perto ao mais longe: a face mais larga tem 4,2 quadrados. */
+const DISCO: (readonly [number, number, number])[] = []
+for (let j = -9; j <= 9; j += 1) for (let i = -9; i <= 9; i += 1) if (i !== 0 || j !== 0) DISCO.push([i, j, Math.max(0, Math.sqrt(i * i + j * j) * 0.5 - 0.25)])
+DISCO.sort((a, b) => a[2] - b[2])
+/** Folga, em células, em volta do que mudou: até onde uma beira muda a face. */
+export const ALCANCE_DA_FACE = 9
+
+const LARGURAS = BEIRAS.map((_, beira) => Float32Array.from({ length: TETO - FUNDO + 1 }, (_v, queda) => larguraDaFace(queda, beira)))
+
+export function malhaVazia({ L, A }: MedidaDaMalha, material = 0): MalhaDoRelevo {
+  const n = L * A
+  return {
+    L,
+    A,
+    H: new Int8Array(n),
+    Z: new Float32Array(n),
+    mat: new Uint8Array(n).fill(material),
+    beira: new Uint8Array(n),
+    face: new Uint8Array(n),
+    origem: new Int32Array(n).fill(-1),
+    pass: new Int16Array(n),
+    sob: new Uint8Array(n),
+    dona: new Int16Array(n),
+    passagens: [],
+    pontes: [],
+    semApoio: [],
+    coube: new Map(),
+  }
+}
+
+const prontas = new WeakMap<AlturasDoPiso, MalhaDoRelevo>()
+
+export function malhaDoPiso(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
+  const pronta = prontas.get(piso)
+  if (pronta !== undefined && pronta.L === medida.L && pronta.A === medida.A) return pronta
+  const malha = fazerMalha(piso, medida)
+  prontas.set(piso, malha)
+  return malha
+}
+
+function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
+  const M = malhaVazia(medida, numeroDoMaterial(piso.base))
+  piso.formas.forEach((f, n) => erguer(M, f, n + 1))
+  for (const { h, celulas } of piso.patamares ?? []) cadaUma(M, lerMancha(celulas), (q) => (M.H[q] = entre(h, FUNDO, TETO)))
+  const neve = numeroDoMaterial('neve')
+  const acimaDe = piso.cara.neveAcimaDe
+  if (acimaDe !== undefined) for (let q = 0; q < M.H.length; q += 1) if (M.H[q] >= acimaDe) M.mat[q] = neve
+  porAsFaces(M)
+  piso.formas.forEach((f, n) => {
+    if (f.tipo !== 'montanha' || !f.escadas) return
+    const base = M.coube.get(f.id)?.base ?? 0
+    for (const p of acharEscadasDaMontanha(M, f, base, n + 1)) marcarPassagem(M, { ...p, id: f.id, daMontanha: true })
+  })
+  for (const f of piso.formas) {
+    if (f.tipo !== 'passagem') continue
+    if (conferirPassagem(M, f)) marcarPassagem(M, { id: f.id, que: f.que, a: f.a, b: f.b, largura: f.largura, za: f.de, zb: f.para })
+    else M.semApoio.push(f.id)
+  }
+  for (const f of piso.formas) {
+    if (f.tipo !== 'ponte') continue
+    const p = conferirPonte(M, f)
+    if (typeof p === 'string') M.semApoio.push(f.id)
+    else marcarPonte(M, { id: f.id, que: f.que, a: f.a, b: f.b, largura: f.largura, ...p })
+  }
+  return M
+}
+
+export function cadaUma({ L, A }: MedidaDaMalha, celulas: readonly number[] | null, f: (q: number) => void): void {
+  for (const c of celulas ?? []) {
+    const i = colunaDe(c)
+    const j = linhaDe(c)
+    if (i < L && j < A) f(j * L + i)
+  }
+}
+
+function erguer(M: MalhaDoRelevo, f: FormaDoRelevo, numero: number): void {
+  const { L, A, H, mat, dona } = M
+  if (f.tipo === 'pincel') {
+    cadaUma(M, lerMancha(f.celulas), (q) => {
+      H[q] = entre(H[q] + f.sobe, FUNDO, TETO)
+      dona[q] = numero
+    })
+    return
+  }
+  if (f.tipo === 'tinta') {
+    const material = numeroDoMaterial(f.material)
+    cadaUma(M, lerMancha(f.celulas), (q) => (mat[q] = material))
+    return
+  }
+  if (f.tipo !== 'montanha' && f.tipo !== 'penhasco') return
+  const d = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
+  const [x, y] = f.tipo === 'montanha' ? [f.x, f.y] : peDoPenhasco(f)
+  const base = H[entre(Math.floor(y * 2), 0, A - 1) * L + entre(Math.floor(x * 2), 0, L - 1)]
+  M.coube.set(f.id, { base, coube: d.coube })
+  const material = numeroDoMaterial(f.material)
+  const beira = BEIRAS.indexOf(f.beira)
+  for (let j = Math.max(0, d.j0); j < Math.min(A, d.j0 + d.A); j += 1) {
+    for (let i = Math.max(0, d.i0); i < Math.min(L, d.i0 + d.L); i += 1) {
+      const sobe = d.degrau[(j - d.j0) * d.L + i - d.i0]
+      if (sobe === 0) continue
+      const q = j * L + i
+      const alto = Math.min(TETO, base + sobe)
+      if (alto < H[q]) continue
+      H[q] = alto
+      if (f.material !== undefined) mat[q] = material
+      M.beira[q] = beira
+      dona[q] = numero
+    }
+  }
+}
+
+/** Um ponto do lado baixo, no meio da beira: é o chão de onde o penhasco sobe. */
+function peDoPenhasco({ linha, lado }: PenhascoDoRelevo): Ponto {
+  const k = Math.floor(linha.length / 2)
+  const a = linha[Math.max(0, k - 1)]
+  const b = linha[Math.min(linha.length - 1, k + 1)]
+  const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
+  return [linha[k][0] - ((b[1] - a[1]) / l) * lado, linha[k][1] + ((b[0] - a[0]) / l) * lado]
+}
+
+/** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. */
+export function porAsFaces(M: MalhaDoRelevo): void {
+  const { L, A, H, Z, face, beira, origem } = M
+  let menor = TETO
+  for (let q = 0; q < H.length; q += 1) {
+    Z[q] = H[q]
+    if (H[q] < menor) menor = H[q]
+  }
+  for (let j = 0; j < A; j += 1) {
+    for (let i = 0; i < L; i += 1) {
+      const c = j * L + i
+      const alto = H[c]
+      if (!((i > 0 && H[c - 1] < alto) || (i < L - 1 && H[c + 1] < alto) || (j > 0 && H[c - L] < alto) || (j < A - 1 && H[c + L] < alto))) continue
+      const w = LARGURAS[beira[c]]
+      const maior = w[alto - menor]
+      for (const [di, dj, d] of DISCO) {
+        if (d >= maior) break
+        const ii = i + di
+        const jj = j + dj
+        if (ii < 0 || jj < 0 || ii >= L || jj >= A) continue
+        const t = jj * L + ii
+        const queda = alto - H[t]
+        if (queda <= 0 || d >= w[queda]) continue
+        const z = H[t] + queda * (1 - perfil(d / w[queda], beira[c], queda))
+        if (z <= Z[t] && face[t] === 1) continue
+        if (z > Z[t]) Z[t] = z
+        face[t] = 1
+        origem[t] = c
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------- perguntas
+
+export function celulaEm({ L, A }: MedidaDaMalha, x: number, y: number): number {
+  const i = Math.floor(x * 2)
+  const j = Math.floor(y * 2)
+  return i < 0 || j < 0 || i >= L || j >= A ? -1 : j * L + i
+}
+
+/** Onde não se fica de pé: rocha em pé ou o vão baixo de uma ponte. */
+export const ehPedra = (M: MalhaDoRelevo, q: number): boolean => M.face[q] === 1 || M.sob[q] === 1
+
+/** Um número por andar, no lugar dele mais perto do meio da mancha: `[{ x, y, altura }]`, em quadrados. É a altura escrita. */
+export function numerosDosAndares(M: MalhaDoRelevo, menorMancha = 24): { readonly x: number; readonly y: number; readonly altura: number }[] {
+  const { L, A, H } = M
+  const visto = new Uint8Array(H.length)
+  const o: { x: number; y: number; altura: number }[] = []
+  for (let c = 0; c < H.length; c += 1) {
+    if (visto[c] === 1 || H[c] === 0 || M.face[c] === 1 || M.pass[c] !== 0) continue
+    const fila = [c]
+    visto[c] = 1
+    let [sx, sy] = [0, 0]
+    for (let k = 0; k < fila.length; k += 1) {
+      const q = fila[k]
+      const i = q % L
+      const j = (q - i) / L
+      sx += i
+      sy += j
+      const por = (v: number, cabe: boolean): void => {
+        if (!cabe || visto[v] === 1 || H[v] !== H[c] || M.face[v] === 1 || M.pass[v] !== 0) return
+        visto[v] = 1
+        fila.push(v)
+      }
+      por(q - 1, i > 0)
+      por(q + 1, i < L - 1)
+      por(q - L, j > 0)
+      por(q + L, j < A - 1)
+    }
+    if (fila.length < menorMancha) continue
+    const [mx, my] = [sx / fila.length, sy / fila.length]
+    // O meio da conta pode cair fora de um andar em anel: vale a célula dele mais perto do meio.
+    const longe = (q: number): number => ((q % L) - mx) ** 2 + (Math.floor(q / L) - my) ** 2
+    const melhor = fila.reduce((a, b) => (longe(b) < longe(a) ? b : a))
+    o.push({ x: ((melhor % L) + 0.5) / 2, y: (Math.floor(melhor / L) + 0.5) / 2, altura: H[c] })
+  }
+  return o
+}

@@ -16,7 +16,9 @@ import type { MapData, Token } from '../types/map'
 import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
-import { caminhoDoDeslocamento, passoComAMuralha, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
+
+import { pedraNoPonto } from '../regras/relevo/paredes'
+import { caminhoDoDeslocamento, passoComAMuralha, passoNoRelevo, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
 import { hasLineOfSight, type Segment } from '../lib/linhaDeVisao'
 import { comoElaConhece } from '../lib/nevoa/escondidoDela'
 import { findOccupant } from '../lib/movementRules'
@@ -190,11 +192,19 @@ function contaDoDeslocamento(sceneKey: string, tokenId: string, pedido: PedidoDe
   const piso = pisoDe(movido)
   const casaDoMovido = casaDoToken(movido, movido.size, grid)
   const pontoDa = (casa: Casa) => ({ x: movido.x + (casa.col - casaDoMovido.col) * grid, y: movido.y + (casa.row - casaDoMovido.row) * grid })
+  const salta = pedido.rumo === 'salto'
+  /** Quem salta ou troca de lugar só não chega dentro da pedra. */
+  const relevoNoPasso = (de: { x: number; y: number }, para: { x: number; y: number }, casa: Casa): PassoDoDeslocamento => {
+    if (salta) return pedraNoPonto(map, para, piso) ? 'parede' : 'livre'
+    return passoNoRelevo(map, { ...movido, ...de }, para, casa, grid)
+  }
   const caminho = (segmentos: readonly Segment[], fichas: readonly Token[]): CaminhoDoDeslocamento => {
     const passo = (de: Casa, para: Casa): PassoDoDeslocamento => {
       if (para.col < 0 || para.row < 0 || para.col >= Math.ceil(map.width) || para.row >= Math.ceil(map.height)) return 'borda'
       const ponto = pontoDa(para)
       if (!hasLineOfSight(pontoDa(de), ponto, segmentos)) return 'parede'
+      const relevo = relevoNoPasso(pontoDa(de), ponto, para)
+      if (relevo !== 'livre') return relevo
       const ocupante = findOccupant(fichas, tokenId, ponto, grid)
       if (ocupante === undefined) return 'livre'
       // A ficha grande de quem puxa ocupa mais de uma casa: chegar nela é ficar colado, não bater.

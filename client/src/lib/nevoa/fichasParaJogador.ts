@@ -80,7 +80,7 @@ export function shadowOfOtherPlayer(
 
 /** O vulto: a peça no lugar, sem nome, sem cor (cinza da mesa), sem foto (a da forma inclusive), sem aura, sem moldura e sem altura. */
 export function asShadow(token: Token): Token {
-  const { aura: _aura, fotoDaForma: _fotoDaForma, molduraNaTela: _moldura, movimento: _movimento, corpo: _corpo, ...semAparencia } = token
+  const { aura: _aura, fotoDaForma: _fotoDaForma, molduraNaTela: _moldura, movimento: _movimento, naPonte: _naPonte, corpo: _corpo, ...semAparencia } = token
   return { ...semAparencia, name: '', color: null, image: null, imageData: null }
 }
 
