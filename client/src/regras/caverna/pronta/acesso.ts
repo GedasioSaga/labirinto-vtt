@@ -11,11 +11,13 @@ import { sobeOChao } from '../apoio'
 import { ligacoesDoPiso, semApoio, tirarLigacoes } from '../ligacoes'
 import { CELULAS, ROCHA, cadaCelula, celulaNoPonto, ehAberta, ehChaoDePe, manchas } from '../malha'
 import { alargar } from '../ruido'
-import { COM_LAVA, SECA, ligacao, mapaDaObra, trocarAsCelulas, trocarOMapa, tunel, type Obra } from './obra'
+import { COM_LAVA, SECA, celulaDaObra, codigoEm, ligacao, mapaDaObra, nivel, trocarAsCelulas, trocarOMapa, tunel, type Obra } from './obra'
 
 /** Pedaço com menos células firmes que isto não merece escada: vira rocha. */
 const PEQUENO = 40
 const VOLTAS = 60
+/** A largura da língua de chão até um pino, em quadrados. */
+const LINGUA = 3
 
 interface Mancha {
   readonly n: number
@@ -109,7 +111,9 @@ export function darAcesso(obra: Obra): void {
     const m = andares(obra)
     const soltas = m.lista.filter((c) => m.grupo(c.n) !== m.principal)
     if (soltas.length === 0) break
-    const pequenas = soltas.filter((c) => c.tamanho < PEQUENO || volta > VOLTAS * 0.75 || (tentou.get(c.celula) ?? 0) > 1)
+    // O pedaço do pino nunca volta a ser rocha.
+    const comPino = new Set(obra.chegadas.map((p) => m.dono[celulaDaObra(obra, ...p)]))
+    const pequenas = soltas.filter((c) => !comPino.has(c.n) && (c.tamanho < PEQUENO || volta > VOLTAS * 0.75 || (tentou.get(c.celula) ?? 0) > 1))
     if (pequenas.length > 0) {
       tapar(obra, m, new Set(pequenas.map((c) => c.n)))
       continue
@@ -125,10 +129,15 @@ export function darAcesso(obra: Obra): void {
       if (n === soltas[0].n) semJeito = perto
     }
     if (ligou) continue
-    const { celula } = soltas[0]
+    const { celula, n: solta } = soltas[0]
     tentou.set(celula, (tentou.get(celula) ?? 0) + 1)
     if (semJeito === null) continue
     const [a, b]: readonly [Ponto, Ponto] = semJeito
+    if (comPino.has(solta)) {
+      // Nem ponte nem escada coube até o pino: uma língua de chão passa por cima do que houver no meio.
+      nivel(obra, [a, b], LINGUA, codigoEm(obra, ...a), true)
+      continue
+    }
     const meio: Ponto = [mistura(a[0], b[0], 0.5) + dado(-2, 2), mistura(a[1], b[1], 0.5) + dado(-2, 2)]
     tunel(obra, comprimento(b[0] - a[0], b[1] - a[1]) > 6 ? [a, meio, b] : [a, b], 2.5)
   }
