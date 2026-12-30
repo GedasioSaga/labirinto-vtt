@@ -166,8 +166,13 @@ export function semZonaNaArea(map: MapData, areaId: string): MapData {
   return { ...map, gente: gente.map((a) => (a === antes ? solta : a)) }
 }
 
-const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[]; naFeira: ReadonlySet<string> }>()
-const NENHUMA_AREA: ReadonlySet<string> = new Set()
+/** As áreas (os ids) que estão em feira e em festa agora. */
+export interface AreasEmEvento {
+  readonly feira: ReadonlySet<string>
+  readonly festa: ReadonlySet<string>
+}
+const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[]; emEvento: AreasEmEvento }>()
+const SEM_EVENTO: AreasEmEvento = { feira: new Set(), festa: new Set() }
 
 /**
  * O TETO DOS MORADORES (Cidade viva, parte 6, fatia c; PARTE-6 §3): reparte os `moradores` de uma zona pelas salas dela
@@ -239,24 +244,28 @@ export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
   if (gente === undefined || zonas.size === 0 || !gente.some((a) => a.zona !== undefined && zonas.has(a.zona))) return map
   const antes = mapasComZonas.get(gente)
   if (antes !== undefined && antes.zonas === zonas) return { ...map, gente: antes.gente }
-  const naFeira = new Set<string>()
+  const emEvento = { feira: new Set<string>(), festa: new Set<string>() }
   const efetivas = gente.map((a) => {
     if (a.zona === undefined || !zonas.has(a.zona)) return a
     const e = efetivoDaArea(a, zonas)
     // A festa na mesma zona vence: a gente assiste em vez de fazer compras.
-    if (e.eventos.includes('feira') && !e.eventos.includes('festa')) naFeira.add(a.id)
+    if (e.eventos.includes('festa')) emEvento.festa.add(a.id)
+    else if (e.eventos.includes('feira')) emEvento.feira.add(a.id)
     return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco }, ...(a.mancha === undefined ? {} : { passagem: { ...e.passagem } }) }
   })
   const comTeto = comTetoDosMoradores(efetivas, zonas)
-  mapasComZonas.set(gente, { zonas, gente: comTeto, naFeira })
+  mapasComZonas.set(gente, { zonas, gente: comTeto, emEvento })
   return { ...map, gente: comTeto }
 }
 
-/** As áreas em feira agora (os ids), para o passo repartir a gente pelas bancas. O `map` é o de verdade, o mesmo que entra em `mapaComAsZonas`. */
-export function areasNaFeira(map: MapData, zonas: ZonasDaCampanha): ReadonlySet<string> {
+/**
+ * As áreas em feira e em festa agora, para o passo repartir a gente pelas bancas e pela roda: numa Sala com um pedaço de cada zona, só a gente da
+ * zona do evento participa dele. O `map` é o de verdade, o mesmo que entra em `mapaComAsZonas`.
+ */
+export function areasEmEvento(map: MapData, zonas: ZonasDaCampanha): AreasEmEvento {
   mapaComAsZonas(map, zonas)
   const guardado = map.gente === undefined ? undefined : mapasComZonas.get(map.gente)
-  return guardado !== undefined && guardado.zonas === zonas ? guardado.naFeira : NENHUMA_AREA
+  return guardado !== undefined && guardado.zonas === zonas ? guardado.emEvento : SEM_EVENTO
 }
 
 /**

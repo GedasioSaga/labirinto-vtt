@@ -14,19 +14,21 @@ import { criarMovel } from '../../mobilia'
 import { parede, sala } from '../../perigoPlanta.fixture'
 import { comFichasMovidas, type FichasComVida, passoDasFichasComVida } from '../fichas'
 import { type Figurante, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../tipos'
+import { lugarDaHora } from '../dia'
+import { assentosDaCena } from '../assentosDaCena'
 import { quantosAgoraNaSala } from './area'
-import { passoDaGente } from './passo'
+import { type EntradaDaGente, passoDaGente } from './passo'
 import { comPedacoPintado, comPedacosSeguidos, semPedaco, semPedacos } from './pedaco'
 
 const G = 50
 const movel = (id: string, tipo: Parameters<typeof criarMovel>[0], x: number, y: number, largura: number, altura: number): Prop => ({ ...criarMovel(tipo, { x: x * G, y: y * G }, G, id), width: largura * G, height: altura * G })
 
 /** A gente de fundo por `segundos`; `olhar` vê todos a cada passo dela. */
-function andarGente(map: MapData, segundos: number, semente: number, olhar: (gente: readonly Figurante[], agora: number) => void): void {
+function andarGente(map: MapData, segundos: number, semente: number, olhar: (gente: readonly Figurante[], agora: number) => void, extra: Partial<Pick<EntradaDaGente, 'emEvento' | 'aVista' | 'assentos'>> = {}): void {
   let [figurantes, proximoId]: [readonly Figurante[], number] = [[], 1]
   const [motor, sorte] = [motorImediato(), mulberry32(semente)]
   for (let agora = 0; agora <= segundos * 1000; agora += PASSO_DA_GENTE_MS) {
-    ;({ figurantes, proximoId } = passoDaGente({ sceneId: 'v', map, figurantes, proximoId, agora, dtMs: PASSO_DA_GENTE_MS, sorte, motor }))
+    ;({ figurantes, proximoId } = passoDaGente({ sceneId: 'v', map, figurantes, proximoId, agora, dtMs: PASSO_DA_GENTE_MS, sorte, motor, ...extra }))
     olhar(figurantes, agora)
   }
 }
@@ -94,10 +96,41 @@ describe('a ficha com vida', () => {
     expect({ dentro: conta.dentro, lados: [...conta.lados].sort() }).toEqual({ dentro: 0, lados: ['baixo', 'cima', 'meio'] })
     expect(map.tokens[1], 'chegou ao outro lado do balcão').toMatchObject({ x: 26 * G, y: 4 * G })
     expect(fichas.get('atravessa')?.porCima, 'a licença acaba com o trecho').toBeUndefined()
+    // Atrás de um balcão que toma o canto dela, quem passeia por perto anda por cima dele, como sempre andou, em vez de ficar parada.
+    const apertada = ficha('apertada', 8, 10, passeia)
+    expect(lugarDaHora({ ...map, props: [movel('toma-tudo', 'balcao', 8, 10, 6, 6)] }, apertada, { faz: 'passeia', onde: { t: 'perto', x: 8 * G, y: 10 * G, raio: 2 } }, sorte)).not.toBeNull()
   })
 })
 
 describe('a gente só num pedaço da Sala grande', () => {
+  it('a festa de uma zona é só dela: a do outro pedaço não dança nem toca; e à vista da jogadora quem falta chega a pé pela beira da praça', () => {
+    const quadra = (c0: number, l0: number, c1: number, l1: number): Casa[] => Array.from({ length: (c1 - c0) * (l1 - l0) }, (_, i): Casa => [c0 + (i % (c1 - c0)), l0 + Math.floor(i / (c1 - c0))])
+    const vazio: MapData = {
+      ...createEmptyMap('m', 'Largo', 40, 20, G),
+      // Sem parede nem porta: a beira aberta é por onde se chega.
+      regions: [sala('salao', 'Largo', G, G, 31 * G, 15 * G)],
+      props: [movel('palco', 'palcoDeBardo', 8, 4, 3, 2), movel('fogo', 'fogueira', 8, 9, 1, 1)],
+      festaNoMapa: [{ sala: 'salao', pecas: [{ papel: 'palco', id: 'palco' }, { papel: 'roda', id: 'fogo' }], pedidas: { palco: true, roda: 'fogueira', bandeirinhas: 0, lanternas: 0, musicos: 2 } }],
+    }
+    const map = comPedacoPintado(comPedacoPintado(vazio, 'z-praca', 'salao', quadra(3, 2, 14, 13)), 'z-mercado', 'salao', quadra(18, 4, 26, 11))
+    const [praca, mercado] = map.gente ?? []
+    if (praca === undefined || mercado === undefined) throw new Error('faltou a área')
+    const conta = { doMercadoNaFesta: 0, dancando: new Set<number>(), noMercado: new Set<number>() }
+    const noPedacoDoMercado = (p: Ponto): boolean => p.x > 17 * G && p.x < 27 * G && p.y > 3 * G && p.y < 12 * G
+    andarGente(map, 90, 7, (gente) => {
+      for (const f of gente) {
+        // Para onde vai ou onde parou: quem chega pela beira pode passar por ali a caminho do pedaço dele.
+        const la = f.alvo ?? f
+        const naFesta = Math.hypot(la.x / G - 8, la.y / G - 9) < 3 || (Math.abs(la.x / G - 8) < 1.5 && Math.abs(la.y / G - 4) < 1)
+        if (f.area === praca.id && naFesta) conta.dancando.add(f.id)
+        if (f.area === mercado.id && naFesta) conta.doMercadoNaFesta += 1
+        if (f.area === mercado.id && noPedacoDoMercado(f)) conta.noMercado.add(f.id)
+      }
+    }, { emEvento: { feira: new Set(), festa: new Set([praca.id]) }, aVista: noPedacoDoMercado, assentos: { daSala: (id) => assentosDaCena(map, id), ocupacao: new Map() } })
+    expect(conta.dancando.size, 'a da praça dança').toBeGreaterThan(5)
+    expect({ doMercadoNaFesta: conta.doMercadoNaFesta, chegaramAoPedacoQueElaVe: conta.noMercado.size > 5 }).toEqual({ doMercadoNaFesta: 0, chegaramAoPedacoQueElaVe: true })
+  })
+
   it('nasce, para e senta só onde se pintou, cada zona no seu; o pedaço segue a Sala, e "A sala toda" o apaga', () => {
     const bloco = (c0: number, l0: number, c1: number, l1: number): Casa[] => Array.from({ length: (c1 - c0) * (l1 - l0) }, (_, i): Casa => [c0 + (i % (c1 - c0)), l0 + Math.floor(i / (c1 - c0))])
     const salao = sala('salao', 'Salão', G, G, 31 * G, 15 * G)

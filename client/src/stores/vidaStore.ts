@@ -6,7 +6,7 @@ import { chaveDaLinha, linhaDeAgora, lugarDaHora, lugarFixo, quantosMudamNaHora 
 import { estaCongelada } from '../regras/congelado'
 import { angulosDaCena, conesDasFichasComVida, conesDeQuemAindaOlha, type ConeDaFicha } from '../lib/vida/cones'
 import { chaveDoFigurante, passoDaGente } from '../lib/vida/gente/passo'
-import { areasNaFeira, mapaComAsZonas } from '../lib/vida/gente/area'
+import { areasEmEvento, mapaComAsZonas } from '../lib/vida/gente/area'
 import { comOsEventosNasFichas } from '../lib/vida/eventosNasFichas'
 import { zonasDaCampanha } from '../regras/populacao/efetivo'
 import { eventoLigado, horaDoToque } from '../regras/populacao/eventos'
@@ -446,7 +446,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
       // R1.1: a hora da sessão escala a gente, e ninguém nasce à vista das fichas dos jogadores.
       const { deFundo, moradores } = separarMoradores(figurantes)
       const semCasas = semGenteNasCasas(cena.map)
-      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), feira: areasNaFeira(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: primeiraVez ? undefined : vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
+      const passo = passoDaGente({ sceneId: cena.sceneId, map: mapaComAsZonas(semCasas, zonas), emEvento: areasEmEvento(semCasas, zonas), figurantes: deFundo, proximoId: proximoFigurante, agora, dtMs: dtDaGente, sorte: Math.random, motor: motorDosNpcs, periodo, aVista: primeiraVez ? undefined : vistaDosJogadores(cena.map, antes.fichasDosJogadores), assentos: { daSala: (salaId) => assentosDaCena(cena.map, salaId), ocupacao: comFichasSentadas(antes.assentos.get(cena.sceneId) ?? SEM_OCUPACAO, fichasSentadas.get(cena.sceneId) ?? []) } })
       proximoFigurante = passo.proximoId
       // QUEM MORA ONDE (26/12/2026): os moradores das casas andam no mesmo compasso, com a hora da sessão, e mexem nas portas.
       const casas = passoDosMoradores({ sceneId: cena.sceneId, map: cena.map, moradores, proximoId: proximoFigurante, agora, dtMs: dtDaGente, periodo, sorte: Math.random, motor: motorDosNpcs, eventos: daCidade })
