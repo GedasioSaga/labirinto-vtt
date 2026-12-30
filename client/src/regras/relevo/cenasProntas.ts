@@ -2,7 +2,7 @@
  * AS CENAS PRONTAS DO RELEVO: os mesmos gestos do mestre, em fila. O que está aqui, ele também faz à mão. A cena entra por cima do
  * que existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
-import { CORES_DA_AGUA } from '../../lib/agua/dados'
+import { corProntaDaAgua } from '../../lib/agua/dados'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comPiso } from '../../lib/pisos'
@@ -43,7 +43,7 @@ export interface CenaPronta {
 }
 
 const estrada = (...p: Ponto[]): Gesto => (c) => pintar(c, p, { tamanho: 3, material: 'terra' })
-const CARA_DA_AGUA: CaraDaAgua = { cor: CORES_DA_AGUA[0].cor, corPronta: CORES_DA_AGUA[0].id, barra: true }
+const CARA_DA_AGUA: CaraDaAgua = { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true }
 const aguaNova = (novoId: () => string): AguaDoGesto => ({ id: novoId(), cara: CARA_DA_AGUA })
 const rio = (...p: Ponto[]): Gesto => (c, novoId) => porRio(c, p, { largura: 4, agua: aguaNova(novoId) })
 /** Um alto de um andar só, sem escada: as mesas do desfiladeiro. */

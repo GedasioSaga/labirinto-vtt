@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { CORES_DA_AGUA, LARGURA_DO_RIO } from '../lib/agua/dados'
+import { corProntaDaAgua, LARGURA_DO_RIO } from '../lib/agua/dados'
 import type { CaraDaAgua } from '../regras/caverna/aguaDaCaverna'
 import type { EscolhasDaMontanha, EscolhasDoPenhasco, QuePassagem } from '../regras/relevo/gestos'
 import { MONTANHA_PADRAO, PENHASCO_PADRAO } from '../regras/relevo/medidas'
@@ -70,7 +70,7 @@ export const useFerramentaDoRelevo = create<FerramentaDoRelevo>((set) => ({
     altura: { desce: false, tamanho: 4, degrau: 2 },
     passagem: { que: 'escada', largura: 2 },
     material: { material: 'terra', tamanho: 3 },
-    agua: { tipo: 'rio', largura: 4, tamanho: 5, cara: { cor: CORES_DA_AGUA[0].cor, corPronta: CORES_DA_AGUA[0].id, barra: true } },
+    agua: { tipo: 'rio', largura: 4, tamanho: 5, cara: { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true } },
   },
   alturaEscrita: false,
   escolhido: null,
