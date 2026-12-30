@@ -2,15 +2,17 @@
 import type { Graphics } from 'pixi.js'
 import { computeDashSegments } from '../../lib/dashPattern'
 import { casaPeloNumero } from '../../regras/cidade/abertas'
-import { comprimento, enxugar, type Ponto } from '../../regras/cidade/contas'
+import { comprimento, enxugar, mistura, type Ponto } from '../../regras/cidade/contas'
 import { linhaPuxada } from '../../regras/cidade/gestosDaMuralha'
 import { casasNoCaminho, type TracoDaRua } from '../../regras/cidade/gestosDaRua'
+import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
 import { MARCAS, cantosDaCasa, indiceDasCasas } from '../../regras/cidade/modelos'
 import { partesDaMuralha, type MedidasDaMuralha, type TracoDaMuralha } from '../../regras/cidade/muralha'
 import { pecaDaRua, ruaDaCidade, ruaDoMestre, ruasDaTela } from '../../regras/cidade/ruas'
 import { FOLGA_DO_MURO, linhaDaMuralha } from '../../regras/cidade/terreno'
 import type { EscolhidoNaCidade, RuaNova } from '../../stores/ferramentaDoBairro'
 import type { MapData, RegionPoint } from '../../types/map'
+import type { TipoDaObra } from '../../types/mapa/cidadeDoMar'
 import { tintaDoCaminho } from '../terrenoDoChao'
 import { gradeDaCidade } from './noPonto'
 
@@ -93,6 +95,21 @@ function contornar(pena: Pena, map: MapData, coisa: EscolhidoNaCidade, cor: numb
   } else {
     const bairro = map.cidade?.bairros.find((b) => b.id === coisa.id)
     if (bairro !== undefined) riscar(pena, naTela(bairro.contorno, grade), { fechada: true, cor, grossura, alpha, tracejado: true })
+  }
+}
+
+const soDeBarco = (tipo: TipoDaObra | null): boolean => tipo === 'balsa' || tipo === 'barco'
+
+/** Por onde a balsa e o barco passam. Só o mestre vê, com a ferramenta na mão: para a mesa, ali é mar. */
+export function riscarAsBalsas(pena: Pena, map: MapData): void {
+  const grade = gradeDaCidade(map)
+  for (const { id, obra } of map.floor) {
+    if (obra === undefined || !obra.trechos.some(([tipo]) => soDeBarco(tipo))) continue
+    const linha = naTela(ruaDaCidade(map, id)?.linha ?? [], grade)
+    if (linha.length < 2) continue
+    for (const { tipo, pontos } of linhaPorTipo(linha, obra.trechos, (a, b, t) => ({ x: mistura(a.x, b.x, t), y: mistura(a.y, b.y, t) }))) {
+      if (soDeBarco(tipo)) riscar(pena, pontos, { fechada: false, cor: CLARO, grossura: 1.5, alpha: 0.9, tracejado: true })
+    }
   }
 }
 
