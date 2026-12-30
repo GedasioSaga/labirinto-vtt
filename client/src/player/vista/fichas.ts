@@ -58,6 +58,9 @@ export const TOKEN_OUTLINE = 0xffffff
 export const LABEL_FONT_SIZE = 12
 /** O veículo com corpo fica por baixo de toda ficha: quem vai a bordo aparece em cima dele e pega o dedo primeiro. */
 export const Z_DO_CORPO = -1
+/** No ar passa por cima de toda ficha do chão, e quem vai nele, por cima dele (30/12/2026). */
+export const Z_DO_CORPO_NO_AR = 1
+export const Z_DE_QUEM_VAI_NO_AR = 2
 /** Acima da própria (`tokenTouch.ts`, que o repõe a cada tela): o balão nunca fica por baixo de outra ficha. */
 const Z_DE_QUEM_FALA = 2
 

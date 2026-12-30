@@ -19,6 +19,7 @@ import { createChamasDasFogueiras, type OpcoesDasChamas } from './chamasDasFogue
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
 import { createVideosDosObjetos, type VideoNoMapa, type VideosDosObjetos } from './videosDosObjetos'
+import { texturaDaMidiaNoMestre } from './imagemNoMestre'
 import {
   criarImagemNaPintura,
   destruirImagemNaPintura,
@@ -545,8 +546,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
 
   function carregarImagemDaPintura(no: ImagemNaPintura, id: string): void {
     const midia = no.midia
-    urlDaMidiaNoMestre(midia)
-      .then((endereco) => (endereco === null ? Promise.reject(new Error('sem mídia')) : Assets.load<Texture>(endereco)))
+    texturaDaMidiaNoMestre(midia)
       .then((textura) => {
         // Trocou de imagem, saiu do mapa ou o nó da camada foi descartado no meio: a antiga não vence.
         if (no.sprite.destroyed || furnitureCache.get(id)?.pintura !== no || no.midia !== midia) return
