@@ -1,0 +1,68 @@
+/* A FICHA TELHADO da sala (30/12/2026): os prontos, as formas, o material, as medidas e os enfeites. */
+.lb-forma-do-telhado,
+.lb-enfeites-do-telhado {
+  display: grid;
+  gap: var(--lb-space-3);
+}
+
+.lb-forma-do-telhado__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lb-space-2);
+  margin-top: var(--lb-space-2);
+}
+
+/* Três cartões por linha: o desenho precisa de uns 60 px para a empena e o rincão se lerem. */
+.lb-forma-do-telhado .gr-seg--grade {
+  grid-template-columns: repeat(auto-fill, minmax(max(72px, calc((100% - 4px) / 3)), 1fr));
+}
+.lb-forma-do-telhado .gr-seg--grade .gr-seg__op {
+  justify-content: flex-start;
+  padding: 6px 4px;
+}
+
+/* A grama do mapa por baixo: o teto-jardim e a palha não somem no escuro do painel. */
+.lb-forma-do-telhado__desenho {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 52px;
+  border-radius: 4px;
+}
+.lb-forma-do-telhado__desenho canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.45));
+}
+
+/* A que não cabe nesta sala: apagada, com o que entra no lugar dela. */
+.lb-forma-do-telhado__desenho[data-vira] canvas {
+  opacity: 0.42;
+}
+.lb-forma-do-telhado__desenho[data-vira]::after {
+  content: attr(data-vira);
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1px 2px;
+  border-radius: 3px;
+  background: rgba(20, 17, 13, 0.82);
+  color: var(--lb-color-parchment);
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+.lb-enfeites-do-telhado__item,
+.lb-enfeites-do-telhado__escolhas {
+  display: grid;
+  gap: var(--lb-space-2);
+}
+
+/* O que é do enfeite fica recuado dele. */
+.lb-enfeites-do-telhado__escolhas {
+  padding-left: var(--lb-space-3);
+  border-left: 1px solid var(--lb-gr-filete);
+}
