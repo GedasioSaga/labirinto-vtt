@@ -6,6 +6,8 @@ import { alcancePeloObjeto, contornoDaConstrucao } from '../obstaculosDeObjeto'
 import { recallItems } from './memoriaDaPlanta'
 import { ehConstrucao } from '../mobilia/construcoes'
 import { amostrasAoLongoDoMuro } from '../cercaCurva'
+import { boxRings, inAnyRing } from './caixas'
+import { largadoAqui } from './largadoNaZona'
 import { estatuasQueAndam } from '../../puzzles/estatuas/estatuasQueAndam'
 import { propForPlayer } from './pecasParaJogador'
 import { tokenRadiusOf } from '../doorReach'
@@ -37,6 +39,7 @@ export function faseDosObjetosEPinos(ctx: {
   brushed: ReturnType<typeof faseDasParedesTetosEVisao>['brushed']
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   comodoSeenPoint: ReturnType<typeof faseDaMemoria>['comodoSeenPoint']
+  authorityByToken: ReturnType<typeof faseDasParedesTetosEVisao>['authorityByToken']
   exploredPoint: ReturnType<typeof faseDaMemoria>['exploredPoint']
   inHiddenPlace: ReturnType<typeof faseDosComodos>['inHiddenPlace']
   inRoof: ReturnType<typeof faseDasParedesTetosEVisao>['inRoof']
@@ -61,7 +64,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { authorityByToken, brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -193,6 +196,17 @@ export function faseDosObjetosEPinos(ctx: {
   const semVideoForaDoAlcance = (p: MapData['props'][number]): MapData['props'][number] =>
     p.som === undefined || videoDaFonte(p.som.fonte) === null || ouveOObjeto(p, p.som, ouvidos, map.grid) ? p : { ...p, som: undefined }
   const fichasParaOAviso = olhosNoChao.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))
+  /**
+   * A CARGA QUE O GUINDASTE SOLTOU (30/12/2026, `largadoNaZona.ts`): está no chão que a tela dela mostra, e vale a visão de quem olha, como para
+   * o que está no casco (`isTokenSeen`). Telhado e cômodo seguem como em todo objeto.
+   */
+  const soltaAVista = (p: MapData['props'][number]): boolean => {
+    if (!largadoAqui(p)) return false
+    const pontos = propSamplePoints(p)
+    if (!pontos.some(inSecretRoom) || pontos.some((ponto) => inHiddenPlace(ponto) && !inSecretRoom(ponto))) return false
+    const aneis = boxRings(authorityByToken.flat())
+    return pontos.some((ponto) => inAnyRing(aneis, ponto))
+  }
   const propsDoRecorte = [
     ...objetosDoJogador.filter(
       (p) =>
@@ -201,7 +215,7 @@ export function faseDosObjetosEPinos(ctx: {
         !p.secret &&
         // O móvel que não sai por camada, sala secreta, teto fechado ou cômodo não visto leva junto o que está em cima dele.
         !emCimaDeEscondido(p, map.props, (m) => !idsDosObjetosDoJogador.has(m.id) || propSamplePoints(m).some(inHiddenPlace)) &&
-        ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
+        ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p) || soltaAVista(p)),
     ),
     ...construcoesDoRecorte,
   ].map((p) => {

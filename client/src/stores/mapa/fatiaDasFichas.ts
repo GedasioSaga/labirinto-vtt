@@ -16,6 +16,7 @@ import { assentarNoCorpo, boardVehicle, comMotorista, comSoNaAgua, comTripulacao
 import { comComando } from '../../lib/veiculo/comando'
 import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
+import { comCargaSolta, comObjetoNoGuindaste } from '../../regras/veiculo/guindaste'
 import { objetoViraVeiculo, porQueNaoVira, porQueNaoVolta, veiculoViraObjeto } from '../../regras/veiculo/conversao'
 import { comAparenciaDoVeiculo, comVersaoDoVeiculo } from '../../regras/veiculo/aparencia'
 import { comNivel } from '../../regras/veiculo/noAr'
@@ -165,7 +166,8 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
     mudarAparenciaDoVeiculo: (tokenId, patch) => passoSeMudou((map) => comAparenciaDoVeiculo(map, tokenId, patch), chaveDaAparencia(tokenId, patch)),
     trocarVersaoDoVeiculo: (tokenId, versao) => passoSeMudou((map) => comVersaoDoVeiculo(map, tokenId, versao)),
     mudarAlturaDoVeiculo: (vehicleId, nivel) => passoSeMudou((map) => comNivel(map, vehicleId, nivel)),
-    mudarVoo: (vehicleId, mudanca) => passoSeMudou((map) => comVoo(map, vehicleId, mudanca), mudanca.passo === undefined ? undefined : `veiculo-voo:${vehicleId}`),
+    mudarVoo: (vehicleId, mudanca) => passoSeMudou((map) => comVoo(map, vehicleId, mudanca), mudanca.soOMestre !== undefined ? undefined : `veiculo-voo:${Object.keys(mudanca).join()}:${vehicleId}`),
+    usarGuindaste: (vehicleId, propId) => passoSeMudou((map) => (propId === null ? comCargaSolta(map, vehicleId) : comObjetoNoGuindaste(map, vehicleId, propId))),
     trazerParaOVeiculo: (vehicleId, tokenId) => {
       const { map } = get()
       const result = trazerABordo(map, vehicleId, tokenId)

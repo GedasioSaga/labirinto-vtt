@@ -9,6 +9,8 @@ import { assentosDoCorpo, casasAteOCorpo, temCorpo, type FichaComCorpo } from '.
 import { porOndeEmbarca } from '../regras/veiculo/embarque'
 import { estaNoAr, mapaDoPassoDoVeiculo } from '../regras/veiculo/noAr'
 import { rotacaoNoDestino } from '../regras/veiculo/passoDoCorpo'
+import { lerQueda } from '../regras/veiculo/queda'
+import { lerGuindaste } from '../regras/veiculo/guindaste'
 import { comMudancaNaViagem, lerViagem, type EscolhasDaViagem } from '../regras/veiculo/viagem'
 
 /**
@@ -80,7 +82,9 @@ function lerVoo(value: unknown): VooDoVeiculo | undefined {
   if (!isRecord(value)) return undefined
   const { passo } = value
   const casas = typeof passo === 'number' && Number.isInteger(passo) && passo > 0 && passo <= PASSO_DO_VOO_MAX ? { passo } : {}
-  const voo: VooDoVeiculo = { ...casas, ...(value.soOMestre === true ? { soOMestre: true } : {}) }
+  const queda = lerQueda(value.queda)
+  const guindaste = lerGuindaste(value.guindaste)
+  const voo: VooDoVeiculo = { ...casas, ...(value.soOMestre === true ? { soOMestre: true } : {}), ...(queda === undefined ? {} : { queda }), ...(guindaste === undefined ? {} : { guindaste }) }
   return Object.keys(voo).length === 0 ? undefined : voo
 }
 
@@ -428,14 +432,17 @@ export function comViagem(map: MapData, vehicleId: string, mudanca: Partial<Esco
   return withVehicle(map, vehicleId, viagem === undefined ? resto : { ...resto, viagem })
 }
 
-/** O voo do veículo (as casas a mais por passo e quem muda a altura): o que voltou à fábrica sai do arquivo. */
-export function comVoo(map: MapData, vehicleId: string, mudanca: { passo?: number; soOMestre?: boolean }): MapData {
+/** O que o cartão muda no voo: cada campo é trocado inteiro. */
+export type MudancaNoVoo = Pick<VooDoVeiculo, 'passo' | 'queda' | 'guindaste'> & { soOMestre?: boolean }
+
+/** O voo do veículo (as casas a mais por passo, quem muda a altura e o resto do cartão): o que voltou à fábrica sai do arquivo. */
+export function comVoo(map: MapData, vehicleId: string, mudanca: MudancaNoVoo): MapData {
   const token = map.tokens.find((t) => t.id === vehicleId)
   const vehicle = token === undefined ? null : vehicleOf(token)
   if (vehicle === null) return map
   const { voo: antes, ...resto } = vehicle
   const voo = lerVoo({ ...antes, ...mudanca })
-  if (voo?.passo === antes?.passo && voo?.soOMestre === antes?.soOMestre) return map
+  if (JSON.stringify(voo) === JSON.stringify(lerVoo(antes))) return map
   return withVehicle(map, vehicleId, voo === undefined ? resto : { ...resto, voo })
 }
 

@@ -7,6 +7,7 @@ import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado, type ModuloDoRaste
 import { criarImagemNaPintura, destruirImagemNaPintura, encaixarImagemNaPintura, imagemMostradaNaPintura, trocarMidiaDaPintura, type ImagemNaPintura } from '../imagemDaPintura'
 import { criarLuzesDasMaquinas } from '../maquinas/luzesDaMaquina'
 import { andaAlgo, aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, montarPecas, podeMexer, type MovelQueMexeNoPalco } from '../pecasQueMexem'
+import { criarCargaDoVoo } from './cargaDoVoo'
 import type { RelogioDasLuzes } from './luzesDoCorpo'
 import { criarSombraDoVoo } from './sombraDoVoo'
 
@@ -15,6 +16,7 @@ import { criarSombraDoVoo } from './sombraDoVoo'
  * de baixo para cima:
  *
  *   a SOMBRA no chão, que se afasta e fica mais rala com a altura
+ *   a CARGA do guindaste, no gancho (`cargaDoVoo.ts`)
  *   a arte (`corpoDoVeiculo.ts`)
  *   as PEÇAS: o emblema do mestre, as hélices, a bandeira, o vapor ou a fumaça e as lanternas, as mesmas do objeto parado
  *
@@ -37,7 +39,7 @@ export interface TelaDoVoo {
 
 export interface VooDoCorpo {
   /** Em dia com o objeto como ele está agora (no meio do invólucro) e com a altura, em casas. */
-  por: (objeto: Prop, altura: number, grid: number, tela: TelaDoVoo) => void
+  por: (objeto: Prop, altura: number, grid: number, tela: TelaDoVoo, carga: Prop | null) => void
   /** O resto do giro em curso, o mesmo da arte. */
   virar: (giro: number) => void
   /** Larga o relógio; o próximo `por` o põe de volta. */
@@ -92,6 +94,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
   const pai = arte.parent
   pai?.addChildAt(pecas, pai.getChildIndex(arte) + 1)
   pai?.addChildAt(sombra, pai.getChildIndex(arte))
+  const carga = criarCargaDoVoo(arte)
 
   const luzes = criarLuzesDasMaquinas(() => 0)
   let movel: MovelQueMexeNoPalco | null = null
@@ -121,6 +124,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
     mancha.posar(cresce, escuro)
     const no = quieto ? { x: 0, y: 0 } : balancoNoAr(t, altura, parteDoEfeito(objeto, 'balanco'))
     pecas.position.set(no.x * grid, no.y * grid)
+    carga.balancar(no.x * grid, no.y * grid)
     aoBalancar(no.x * grid, no.y * grid)
     if (movel !== null && !movel.no.destroyed) aplicarPoseDoMovel(movel, t, quieto)
   }
@@ -231,6 +235,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
     // As luzes devolvem o nó das peças inteiro: ele é daqui.
     luzes.destruir()
     mancha.destruir()
+    carga.destruir()
     for (const no of [movel?.no, pecas, sombra]) if (no !== undefined && !no.destroyed) no.destroy({ children: true })
     nuvem?.destroy()
   }
@@ -238,7 +243,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
   pecas.on('destroyed', destruir)
 
   return {
-    por(novo, altura, novaGrade, novaTela) {
+    por(novo, altura, novaGrade, novaTela, noGancho) {
       const nasceu = objeto === null
       const t = agora()
       if (nasceu) subida = { de: altura, ate: altura, desde: t, ms: 0 }
@@ -255,10 +260,12 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
         porPecas(novo, novaTela)
         porEmblema(novo, novaTela)
       }
+      carga.por(noGancho, novaGrade, novaTela)
       acertarRelogio()
     },
     virar(giro) {
       mancha.virar(giro)
+      carga.virar(giro)
       pecas.rotation = giro
     },
     parar: sair,
