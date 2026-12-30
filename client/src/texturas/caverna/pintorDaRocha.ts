@@ -5,7 +5,7 @@
 import { SOL } from '../../regras/relevo/campo'
 import { entre, suave } from '../../regras/cidade/contas'
 import { TABELA, ruido } from '../../regras/caverna/ruido'
-import { ALT, AMOSTRAS, CANAIS, DENTRO, PE, SOMBRA, TEM, costurar, type CampoDaRocha } from './campoDaRocha'
+import { ALT, AMOSTRAS, BOCA, CANAIS, DEGRAU, DENTRO, SOMBRA, TEM, costurar, type CampoDaRocha } from './campoDaRocha'
 
 export const LADO_DO_AZULEJO = 256
 /** Pixels por quadrado no nível 0; cada nível tem a metade do anterior. */
@@ -51,9 +51,9 @@ export const novoRelevo = (): Relevo => {
   return { h: um(), massa: um(), topo: um(), fenda: um(), tom: um(), solta: um() }
 }
 
-const G = { fenda: 0, qual: 0 }
+export const G = { fenda: 0, qual: 0 }
 /** Gomos de pedra: em cada ponto, a calota mais alta entre as vizinhas. `G.fenda` diz quão longe está da emenda. */
-function gomo(x: number, y: number, s: number, curva: number): number {
+export function gomo(x: number, y: number, s: number, curva: number): number {
   const xf = Math.floor(x)
   const yf = Math.floor(y)
   let m = -9
@@ -120,7 +120,7 @@ const FORA_DELA = -0.5
 
 /** As dobras: soma à altura do campo o enrugado da pedra e escreve o relevo. */
 export function enrugar({ x0, y0, passo, px }: Azulejo, canais: Canais, R: Relevo, enrugada: number, s: number): void {
-  const [alt, dentro, pe, tem] = [canais[ALT], canais[DENTRO], canais[PE], canais[TEM]]
+  const [alt, dentro, degrau, tem, boca] = [canais[ALT], canais[DENTRO], canais[DEGRAU], canais[TEM], canais[BOCA]]
   // De longe as dobras pequenas viram chuvisco: somem aos poucos.
   const media = entre((px - 5) / 12, 0, 1)
   const fina = entre((px - 14) / 30, 0, 1)
@@ -133,7 +133,9 @@ export function enrugar({ x0, y0, passo, px }: Azulejo, canais: Canais, R: Relev
       const rocha = tem[q] < FORA_DELA ? 0 : suave(-0.05, 0.08, dentro[q])
       const topo = rocha && suave(3.25, 3.86, a)
       // As dobras seguem rocha adentro, mais rasas: parar de repente na borda daria cara de massinha.
-      const f = tem[q] < FORA_DELA ? 0 : Math.max(rocha * (1 - topo * 0.66), pe[q] * 0.75)
+      const f = tem[q] < FORA_DELA ? 0 : Math.max(rocha * (1 - topo * 0.66), degrau[q] * 0.75)
+      // A parede de cada queda do abismo; o patamar entre elas fica liso.
+      const queda = tem[q] < FORA_DELA || boca[q] > 0.12 ? 0 : suave(0.12, -0.12, boca[q]) * suave(0.12, 0.6, degrau[q])
       // Rocha adentro só a forma grande: o detalhe fino some aos poucos ali, onde não se vê e é a maior parte do mapa.
       const perto = suave(0.9, 0.5, topo)
       let h = a * 0.5
@@ -165,6 +167,18 @@ export function enrugar({ x0, y0, passo, px }: Azulejo, canais: Canais, R: Relev
         const grao = fina > 0 && perto > 0 ? (ruido(x * 13, y * 13) * 0.022 + ruido(x * 27 + 5, y * 27) * 0.012) * perto : 0
         h += (g1 * 0.42 + (quina - p) * 0.24 + g2 * 0.3 * media + vinco * media + grao * fina) * f * forca
         fenda = Math.min(1, f1 * 3 + 0.62, f2 * 2.6 + 0.3 + (1 - media))
+        if (queda > 0) {
+          // A queda é riscada de cima a baixo: o risco nasce num ponto da boca e desce reto.
+          const [di, dj] = [i < N - 1 ? q : q - 1, j < N - 1 ? q : q - N]
+          const [gx, gy] = [(boca[di + 1] - boca[di]) / passo, (boca[dj + N] - boca[dj]) / passo]
+          // No meio de um buraco estreito as duas beiras empatam e não há um "para baixo" só: ali o risco se apaga.
+          const cai = Math.sqrt(gx * gx + gy * gy) || 1
+          const anda = Math.max(boca[q], -1.1) / cai
+          const [bx, by] = [x - gx * anda, y - gy * anda]
+          const risco = (ruido(bx * 2.1 + 11, by * 2.1) * 0.55 + ruido(bx * 5.2, by * 5.2 + 23) * 0.5) * suave(0.5, 0.95, cai)
+          h += risco * (0.5 + 0.35 * suave(-2.4, -3, a)) * queda * media
+          fenda = Math.min(fenda, 0.74 + risco * 1.5 + (1 - queda))
+        }
       }
       if (topo > 0) {
         // O topo é laje gasta: quase lisa, com uma trinca aqui e outra ali.

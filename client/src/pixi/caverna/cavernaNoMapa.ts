@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
-import { CHAO, lerBlocos, celulaEm, ROCHA } from '../../regras/caverna/malha'
+import { ROCHA, celulaEm, ehAberta, lerBlocos } from '../../regras/caverna/malha'
 import { voltasDasCelulas } from '../../regras/caverna/previa'
 import { naSala } from '../../regras/caverna/salas'
 import { ONDA_DO_GESTO_MS } from '../../stores/cidade/onda'
@@ -10,9 +10,11 @@ import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
 import type { MapData } from '../../types/map'
 import { LATAO } from '../bairro/riscos'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
+import { criarPlacas, type Placa } from '../relevo/placasDoRelevo'
 import { aguasAVista, cavernaDoMapa } from './cavernaDoMapa'
 import { criarCavernaNoPalco, type JeitoDeAparecer } from './cavernaNoPalco'
 import { criarMargemMolhada } from './margemMolhada'
+import { criarPonteSobreAFicha } from './ponteSobreAFicha'
 
 /** Um lugar do mapa, em quadrados. */
 export interface LugarNaCaverna {
@@ -25,6 +27,11 @@ export interface CavernaNoMapa {
   readonly chao: Container
   /** A faixa `cavernaRocha`: a massa de pedra, e a linha da caverna escolhida. */
   readonly rocha: Container
+  /** O pedaço de ponte que cobre cada ficha que passa embaixo: mora na faixa `relevoPontesPorCima`. */
+  readonly pontesPorCima: Container
+  /** As placas de texto do gesto em curso, por cima de tudo. */
+  readonly placas: Container
+  mostrarPlacas: (placas: readonly Placa[]) => void
   ajustarAVista: (vista: Caixa | null) => void
   /** A pincelada em curso: um mapa que ainda não é o da cena. `null` = volta ao da cena, no quadro seguinte. */
   rascunhar: (rascunho: MapData | null, mao: LugarNaCaverna | null) => void
@@ -41,13 +48,13 @@ function faixaDaCaverna(nome: string, ...dentro: Container[]): Container {
 }
 
 /** Tudo o que é caverna, para a linha em volta dela. */
-function voltasDaCaverna(caverna: CavernaParaPintar, qual: number): ReturnType<typeof voltasDasCelulas> {
+function voltasDaCaverna(caverna: CavernaParaPintar, vale: (celula: number) => boolean): ReturnType<typeof voltasDasCelulas> {
   const { L, A, blocos, falta, salas } = caverna
   const leitura = lerBlocos(blocos, falta)
   return voltasDasCelulas(caverna, (q) => {
     const i = q % L
     const j = (q - i) / L
-    return celulaEm(leitura, i, j) === qual && !naSala(salas, i, j)
+    return vale(celulaEm(leitura, i, j)) && !naSala(salas, i, j)
   }, [0, 0, L, A])
 }
 
@@ -67,6 +74,8 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
   })
   const linha = new Graphics()
   const margem = criarMargemMolhada()
+  const deCima = criarPonteSobreAFicha()
+  const placas = criarPlacas()
   const chao = faixaDaCaverna('cavernaChao', palco.chao, margem.no)
   const rocha = faixaDaCaverna('cavernaRocha', palco.rocha, linha)
 
@@ -91,9 +100,14 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     if (riscada?.blocos === caverna.blocos && riscada.escala === camera.scale) return
     riscada = { blocos: caverna.blocos, escala: camera.scale }
     linha.clear()
-    for (const volta of [...voltasDaCaverna(caverna, CHAO), ...voltasDaCaverna(caverna, ROCHA)]) linha.poly(volta.map(([x, y]) => ({ x: x * caverna.grade, y: y * caverna.grade })), true)
+    for (const volta of [...voltasDaCaverna(caverna, ehAberta), ...voltasDaCaverna(caverna, (celula) => celula === ROCHA)]) linha.poly(volta.map(([x, y]) => ({ x: x * caverna.grade, y: y * caverna.grade })), true)
     linha.stroke({ width: 2 / camera.scale, color: LATAO, join: 'round' })
     pedirQuadro()
+  }
+
+  function acertarPontes(): void {
+    const { map, pisoAtivo } = useMapStore.getState()
+    if (deCima.atualizar(map, pisoAtivo, cavernaDoMapa(map, pisoAtivo))) pedirQuadro()
   }
 
   function refazer(): void {
@@ -106,6 +120,7 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     palco.atualizar(cavernaDoMapa(rascunho ?? map, pisoAtivo), naTela, rascunho !== null ? { mao } : { onda: doGesto })
     margem.atualizar(aguasAVista(map, pisoAtivo), map.grid)
     riscarEscolhida()
+    acertarPontes()
   }
 
   /** O gesto entra no quadro seguinte, fora da tarefa dos painéis. Outra cena ou piso troca na hora. */
@@ -129,16 +144,21 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     if (s.escolhida !== antes.escolhida) riscarEscolhida()
   })
   const pararDoZoom = useMapStore.subscribe((s) => s.camera.scale, riscarEscolhida)
+  const pararDasFichas = useMapStore.subscribe((s) => s.map.tokens, acertarPontes)
   rocha.on('destroyed', () => {
     parar()
     pararDaEscolha()
     pararDoZoom()
+    pararDasFichas()
     if (quadro !== null) cancelAnimationFrame(quadro)
     palco.destruir()
   })
   return {
     chao,
     rocha,
+    pontesPorCima: deCima.no,
+    placas: placas.camada,
+    mostrarPlacas: (lista) => placas.mostrar(lista, useMapStore.getState().camera.scale),
     ajustarAVista: palco.ajustarAVista,
     rascunhar(novo, onde) {
       rascunho = novo

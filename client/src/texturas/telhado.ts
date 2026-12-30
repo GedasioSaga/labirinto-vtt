@@ -62,6 +62,7 @@ import {
   S_SORTEIO_DA_PECA,
   type LuzDoMaterial,
 } from './telhadoMateriais'
+import { comecarCupula } from './telhadoCupula'
 import { pintarChamineNaLinha, posicaoDaChamine, type ChamineNoTelhado } from './meioTermo/chamine'
 import {
   coberturaDaCumeeira,
@@ -730,13 +731,7 @@ const LUZ_DO_MODELO_NOVO: Readonly<Partial<Record<ModeloDoTeto, LuzDoMaterial>>>
  * `escala` pixels por px do mapa. Polígono quebrado: imagem vazia (0 × 0),
  * sem lançar. Cor inválida: a padrão do modelo. Modelo desconhecido: telhas.
  */
-export function pintarTelhado(
-  poligono: readonly PontoDoTelhado[],
-  modelo: ModeloDoTeto,
-  corHex: string,
-  escala = 1,
-  extras: ExtrasDoTelhado = {},
-): ImagemDoTelhado {
+export function pintarTelhado(poligono: readonly PontoDoTelhado[], modelo: ModeloDoTeto, corHex: string, escala = 1, extras: ExtrasDoTelhado = {}): ImagemDoTelhado {
   const pintura = comecarTelhado(poligono, modelo, corHex, escala, extras)
   pintura.pintarLinhas(Number.POSITIVE_INFINITY)
   return pintura.imagem
@@ -806,6 +801,7 @@ export function comecarTelhado(
     return { imagem: vazia, pintarLinhas: () => true }
   }
   const modeloUsado: ModeloDoTeto = MODELOS_DO_TETO.includes(modelo) ? modelo : 'telhas'
+  if (modeloUsado === 'cupula') return comecarCupula(poligono, corHex, (larguraMundo, alturaMundo) => escalaDoTelhado(larguraMundo, alturaMundo, escala))
   const [baseR, baseG, baseB] = rgb(corDoTetoOuPadrao(modeloUsado, corHex))
   const luzNova = LUZ_DO_MODELO_NOVO[modeloUsado] ?? null
   // O metal reflete: mais diferença de luz entre as águas. Nos outros, × 1 (os mesmos bytes de antes).

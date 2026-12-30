@@ -192,7 +192,8 @@ describe('o registro dos móveis que mexem', () => {
     const arquivo: unknown = import.meta.env.MEDIDAS_DA_SOMBRA
     if (typeof arquivo === 'string' && arquivo !== '') writeFileSync(arquivo, new TextEncoder().encode(`${medidas.join('\n')}\n`))
     expect(melhoraram, medidas.join('; ')).toBeGreaterThanOrEqual(3)
-  })
+    // Pinta todas as peças que mexem quatro vezes ou mais: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
+  }, 30_000)
 
   it('vapor na 3/4: a boca sobe o mesmo que o desenho da boca sobe na imagem 3/4', () => {
     let conferidos = 0

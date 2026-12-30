@@ -1,4 +1,4 @@
-import { relevosDoMapa } from '../../regras/relevo/dePe'
+import { relevosDoMapa, soORelevo } from '../../regras/relevo/dePe'
 import { materialDoNumero } from '../../regras/relevo/medidas'
 import { TINTA_DO_MATERIAL, tintaEmHex } from '../../texturas/relevo/medidas'
 import type { MapData } from '../../types/map'
@@ -19,7 +19,7 @@ function clarear(cor: number, quanto: number): number {
 
 /** O relevo do mapa (já de um piso só) em manchas de cor para a miniatura da cena: mais claro quanto mais alto, e a pedra escura. */
 export function relevoNaMiniatura(map: MapData): { readonly key: string; readonly d: string; readonly color: string }[] {
-  const r = relevosDoMapa(map).at(0)
+  const r = relevosDoMapa(soORelevo(map)).at(0)
   if (r === undefined) return []
   const { L, A, H, mat, face } = r.malha
   const passo = Math.max(1, Math.ceil(L / COLUNAS_NA_MINIATURA))

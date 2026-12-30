@@ -108,8 +108,19 @@ export const IDS_DO_CEU = [
 ] as const
 export type IdDoCeu = (typeof IDS_DO_CEU)[number]
 
-/** A peça é do céu? Só ela, além das camas, guarda quatro cores (o balão, o casco, os detalhes e a gôndola). */
+/** As bases no céu (30/12/2026): o que se ergue na plataforma, o que a segura no ar, a água que cai e o que passa em volta. */
+export const IDS_DAS_BASES_NO_CEU = [
+  'cupulaDeCobre', 'predioRedondo', 'campanario', 'balaoDeSustentacao', 'turbinaDeSustentacao', 'escadaEmCaracol', 'jardimSuspenso',
+  'cascataDoCeu', 'nuvemSolta', 'passarosLonge',
+] as const
+export type IdDaBaseNoCeu = (typeof IDS_DAS_BASES_NO_CEU)[number]
+
+/** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
+/** A peça é das bases no céu? */
+export const ehDaBaseNoCeu = (tipo: string | undefined): tipo is IdDaBaseNoCeu => IDS_DAS_BASES_NO_CEU.some((id) => id === tipo)
+/** Só o que é do céu, além das camas, guarda quatro cores (no dirigível, o balão, o casco, os detalhes e a gôndola). */
+export const temQuatroCores = (tipo: string | undefined): tipo is IdDoCeu | IdDaBaseNoCeu => ehDoCeu(tipo) || ehDaBaseNoCeu(tipo)
 
 export const IDS_DA_ARTE_NOVA = [
   'caixaReforcada', 'pilhaTortaDeCaixotes', 'caixoteNevado', 'sacosEmPilha', 'vasosDeBarro', 'caixoteAberto',
@@ -139,6 +150,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_CAVERNA,
   ...IDS_DO_VAPOR,
   ...IDS_DO_CEU,
+  ...IDS_DAS_BASES_NO_CEU,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

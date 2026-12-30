@@ -10,6 +10,7 @@ import { mesmasBarreiras, paredesDaRua } from '../../regras/populacao/rua/parede
 import { casasNaGrade, pontoNaPintura } from '../../regras/populacao/rua/mancha'
 import { criarPerto, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
 import type { ManchaDeGente } from '../../types/mapa/manchaDeGente'
+import { comABeiradaDoCeu } from '../../regras/ceu/beirada'
 import { comAsCasasDeParede } from '../../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
@@ -106,7 +107,7 @@ export function salaDaVida(map: MapData, salaId: string): SalaDaVida | null {
   const doPiso = mapaDoPiso(map, piso)
   // O barranco entra na linha da terra mesmo: aqui a distância do corpo é a de toda barreira (`pontoLivre`, `passoPassa`).
   const doChao = paredesParaAndar(comAsCasasDeParede(paredesComVaoDasPortas(doPiso.walls), map, piso, null), map, piso, 0)
-  const paredes = paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map))
+  const paredes = comABeiradaDoCeu(paredesDoNpc(doChao, map.props, map.grid, piso, FORA_DE_TUDO, map.carimbos, abismosDoMapa(map)), map, piso, null)
   return { sala, piso, grid: map.grid, paredes, barreiras: barreirasDa(sala, paredes, map.grid) }
 }
 

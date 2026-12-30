@@ -26,7 +26,7 @@ interface Mao {
   fechar: () => void
 }
 
-const cenaInteira = (versao: number, { L, A, falta, blocos, grao, aparencia, salas }: CavernaParaPintar): MudancaDaCena => ({ tipo: 'cena', versao, doZero: true, L, A, falta, blocos, sairam: [], cara: { grao, aparencia }, salas, sujas: [] })
+const cenaInteira = (versao: number, { L, A, falta, blocos, grao, aparencia, salas, degrau, passagens }: CavernaParaPintar): MudancaDaCena => ({ tipo: 'cena', versao, doZero: true, L, A, falta, blocos, sairam: [], cara: { grao, aparencia }, salas, degrau, passagens, sujas: [] })
 
 /** `aoChegar(null)` = as mãos quebraram e a página assumiu: o que estava no ar se pede de novo. */
 export function abrirMaosDaCaverna(aoChegar: (azulejo: AzulejoPintado | null) => void): MaosDaCaverna {
@@ -92,8 +92,8 @@ export function abrirMaosDaCaverna(aoChegar: (azulejo: AzulejoPintado | null) =>
   return {
     trocarCena(versao, cena, mudou) {
       atual = { versao, cena }
-      const { L, A, falta, grao, aparencia, salas } = cena
-      const pedido = mudou === null ? cenaInteira(versao, cena) : { tipo: 'cena' as const, versao, doZero: false, L, A, falta, blocos: mudou.blocos, sairam: mudou.sairam, cara: mudou.cara ? { grao, aparencia } : null, salas: mudou.salas ? salas : null, sujas: mudou.sujas }
+      const { L, A, falta, grao, aparencia, salas, degrau, passagens } = cena
+      const pedido = mudou === null ? cenaInteira(versao, cena) : { tipo: 'cena' as const, versao, doZero: false, L, A, falta, blocos: mudou.blocos, sairam: mudou.sairam, cara: mudou.cara ? { grao, aparencia } : null, salas: mudou.salas ? salas : null, degrau, passagens: mudou.passagens ? passagens : null, sujas: mudou.sujas }
       for (const mao of maos) mao.mandar(pedido)
     },
     repartir(fila, comPressa) {

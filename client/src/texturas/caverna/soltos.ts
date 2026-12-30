@@ -6,13 +6,17 @@ import { curto, sorte, suave, type Caixa } from '../../regras/cidade/contas'
 import { CELULAS } from '../../regras/caverna/malha'
 import { alargar, ruido } from '../../regras/caverna/ruido'
 import type { AparenciaDaCaverna, RochaDaCaverna } from '../../types/mapa/caverna'
-import { DENTRO, PE, TEM, type CampoDaRocha, type CenaDoCampo } from './campoDaRocha'
+import { naFaixa } from '../../regras/relevo/medidas'
+import { ALT, DEGRAU, DENTRO, TEM, type CampoDaRocha, type CenaDoCampo } from './campoDaRocha'
 import type { NomeDaPeca } from './pecas'
 import type { PedraSolta } from './pintorDaRocha'
 
 export const BLOCO = 8
 /** Até onde, fora do bloco dela, uma pedra rolada pode parar (em quadrados). */
 export const ROLOU = 2.5
+/** Mais fundo que isto, no desenho, já é o abismo: nada fica parado ali. */
+const NO_ABISMO = -1.85
+const NA_BOCA_DO_ABISMO = -1.7
 
 export interface PlantaSolta {
   readonly tipo: 'peca'
@@ -53,13 +57,22 @@ const PINTURAS: Readonly<Record<Especie, readonly [pinturas: readonly NomeDaPeca
 /** O bloco e a volta onde as pedras dele podem ter rolado. */
 export const caixaDosSoltos = (bi: number, bj: number): Caixa => alargar([bi * BLOCO, bj * BLOCO, (bi + 1) * BLOCO, (bj + 1) * BLOCO], ROLOU)
 
+/** Nada solto em cima de escada ou rampa, nem na cabeceira de uma ponte. */
+function noCaminho({ passagens }: CenaDoCampo, { x, y }: Solto, r: number): boolean {
+  return passagens.some(({ que, a, b, largura }) => {
+    const [ao, lado, total] = naFaixa(a, b, x, y)
+    if (Math.abs(lado) > largura / 2 + r || ao < -0.8 || ao > total + 0.8) return false
+    return que === 'rampa' || que === 'escada' || ao < 0.8 || ao > total - 0.8
+  })
+}
+
 /** Tudo o que está solto num bloco, do fundo da tela para a frente. */
-export function soltosDoBloco(campo: CampoDaRocha, { L, A }: CenaDoCampo, { rocha, pedras, plantas, umidade }: AparenciaDaCaverna, grao: number, bi: number, bj: number): Solto[] {
+export function soltosDoBloco(campo: CampoDaRocha, cena: CenaDoCampo, { rocha, pedras, plantas, umidade }: AparenciaDaCaverna, grao: number, bi: number, bj: number): Solto[] {
   const lista: Solto[] = []
-  const [largura, altura] = [L / CELULAS, A / CELULAS]
+  const [largura, altura] = [cena.L / CELULAS, cena.A / CELULAS]
   const beiraDe = (x: number, y: number): number => campo.ler(x, y, DENTRO)
-  /** Chão de verdade, com `r` de folga até a parede e até onde a caverna acaba. */
-  const chao = (x: number, y: number, d: number, r: number): boolean => d < -r && campo.ler(x, y, PE) < 0.25 && campo.ler(x, y, TEM) > r
+  /** Chão de verdade, sem degrau nem buraco, com `r` de folga até a parede e até onde a caverna acaba. */
+  const chao = (x: number, y: number, d: number, r: number): boolean => d < -r && campo.ler(x, y, DEGRAU) < 0.25 && campo.ler(x, y, TEM) > r && campo.ler(x, y, ALT) > NO_ABISMO
   const vagas = (passo: number, qual: number, f: (x: number, y: number, s: (k: number) => number) => void): void => {
     const n = BLOCO / passo
     for (let j = 0; j < n; j += 1) {
@@ -111,16 +124,16 @@ export function soltosDoBloco(campo: CampoDaRocha, { L, A }: CenaDoCampo, { roch
     const soma = vida.reduce((t, [, p]) => t + p, 0)
     vagas(1, 4, (x, y, s) => {
       const d = beiraDe(x, y)
-      const pe = campo.ler(x, y, PE)
-      // A vida gosta da beira: do pé da parede e da quina dela.
+      const pe = campo.ler(x, y, DEGRAU)
+      // A vida gosta da beira: do pé da parede e da quina do degrau.
       const beira = Math.max(suave(-1.1, -0.35, d) * suave(0.35, 0.05, d), suave(0.05, 0.3, pe) * suave(0.6, 0.3, pe) * 0.8)
       const viva = suave(-0.2, 0.25, ruido(x * 0.21 + 40, y * 0.21 + grao))
-      if (s(2) >= plantas * beira * viva * (0.55 + umidade * 0.5) || campo.ler(x, y, TEM) < 0.3) return
+      if (s(2) >= plantas * beira * viva * (0.55 + umidade * 0.5) || campo.ler(x, y, TEM) < 0.3 || campo.ler(x, y, ALT) < NA_BOCA_DO_ABISMO) return
       let quanto = s(3) * soma
       const [especie] = vida.find(([, p]) => (quanto -= p) < 0) ?? vida[0]
       const [nomes, menor, maior] = PINTURAS[especie]
       lista.push({ tipo: 'peca', peca: nomes[Math.floor(s(4) * nomes.length)], x: curto(x), y: curto(y), tam: curto(menor + s(5) * (maior - menor)), pedra: especie === 'estalagmite' })
     })
   }
-  return lista.sort((a, b) => a.y - b.y || a.x - b.x)
+  return (cena.passagens.length === 0 ? lista : lista.filter((c) => !noCaminho(cena, c, c.tipo === 'pedra' ? c.r : 0.3))).sort((a, b) => a.y - b.y || a.x - b.x)
 }

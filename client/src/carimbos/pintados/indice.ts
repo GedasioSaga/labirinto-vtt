@@ -82,6 +82,7 @@ import * as rochaRente from './rochaRente'
 import * as rochedoFacetado from './rochedoFacetado'
 import * as rochedoNevado from './rochedoNevado'
 import * as romboNoPiso from './romboNoPiso'
+import * as nuvemSolta from './nuvemSolta'
 import * as sombraDeNuvem from './sombraDeNuvem'
 import * as sujeiraDeCanto from './sujeiraDeCanto'
 import * as tabuasSoltas from './tabuasSoltas'
@@ -182,6 +183,7 @@ const ARQUIVOS: ReadonlyArray<Readonly<Record<string, unknown>>> = [
   fachoDeLuz,
   claroDeSol,
   sombraDeNuvem,
+  nuvemSolta,
 ]
 
 function ehPintado(valor: unknown): valor is CarimboPintado | CarimboDePixels {

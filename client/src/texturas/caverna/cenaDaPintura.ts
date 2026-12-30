@@ -7,6 +7,9 @@ import { CELULAS, LADO_DO_BLOCO, chaveDoBloco, lerBlocos, lugarDoBloco, type Med
 import { alargar, juntar } from '../../regras/caverna/ruido'
 import type { SalaEmCelulas } from '../../regras/caverna/salas'
 import type { AparenciaDaCaverna, BlocoDaCaverna } from '../../types/mapa/caverna'
+import type { TrechoDePassagem } from '../../types/mapa/relevo'
+import { caixaDaPassagem } from './campoDaRocha'
+import { FOLGA_DA_PASSAGEM } from './ligacoes'
 
 export interface CavernaParaPintar extends MedidaDaMalha {
   /** Px de mundo por quadrado. */
@@ -17,6 +20,10 @@ export interface CavernaParaPintar extends MedidaDaMalha {
   readonly grao: number
   readonly aparencia: AparenciaDaCaverna
   readonly salas: readonly SalaEmCelulas[]
+  /** Quanto vale um nível, em alturas da regra. */
+  readonly degrau: number
+  /** As pontes, escadas e rampas, com as alturas das pontas. No recorte da jogadora, só o que ela já viu. */
+  readonly passagens: readonly TrechoDePassagem[]
 }
 
 const EM_QUADRADOS = LADO_DO_BLOCO / CELULAS
@@ -52,6 +59,13 @@ function caixaDoBloco(coluna: number, linha: number, a: Uint8Array | undefined, 
 const mesmaSala = (a: SalaEmCelulas, b: SalaEmCelulas): boolean => a === b || (a.contorno.length === b.contorno.length && a.contorno.every(([x, y], k) => x === b.contorno[k][0] && y === b.contorno[k][1]))
 const caixaDaSala = ({ i0, j0, w, h }: SalaEmCelulas): Caixa => [i0 / CELULAS, j0 / CELULAS, (i0 + w) / CELULAS, (j0 + h) / CELULAS]
 
+/** As pontes que entraram, saíram ou mudaram: a de antes e a de agora. O id não conta, porque ninguém o vê. */
+function passagensTrocadas(antes: readonly TrechoDePassagem[], depois: readonly TrechoDePassagem[]): TrechoDePassagem[] {
+  const texto = (l: TrechoDePassagem): string => JSON.stringify([l.que, l.a, l.b, l.largura, l.za, l.zb, l.comeca, l.acaba, l.cor])
+  const [a, b] = [new Set(antes.map(texto)), new Set(depois.map(texto))]
+  return [...antes.filter((l) => !b.has(texto(l))), ...depois.filter((l) => !a.has(texto(l)))]
+}
+
 export interface MudouNaCaverna {
   readonly sujas: readonly Caixa[]
   /** Mudou a aparência ou o sorteio: o relevo é o mesmo, e a pintura inteira é outra. */
@@ -59,6 +73,7 @@ export interface MudouNaCaverna {
   readonly blocos: readonly BlocoDaCaverna[]
   readonly sairam: readonly string[]
   readonly salas: boolean
+  readonly passagens: boolean
 }
 
 /** A aparência que a pintura lê. O escuro é da luz (`pixi/luz/escuroDaCaverna.ts`): mexer nele não repinta pedra nenhuma. */
@@ -66,7 +81,7 @@ const daPintura = (aparencia: AparenciaDaCaverna): string => JSON.stringify({ ..
 
 /** O que mudou entre duas cenas; `null` = é outra caverna, tudo se refaz. */
 export function oQueMudou(antes: CavernaParaPintar, depois: CavernaParaPintar): MudouNaCaverna | null {
-  if (antes.L !== depois.L || antes.A !== depois.A || antes.grade !== depois.grade || antes.falta !== depois.falta) return null
+  if (antes.L !== depois.L || antes.A !== depois.A || antes.grade !== depois.grade || antes.falta !== depois.falta || antes.degrau !== depois.degrau || antes.aparencia.patamares !== depois.aparencia.patamares) return null
   const sujas: Caixa[] = []
   const blocos: BlocoDaCaverna[] = []
   const sairam: string[] = []
@@ -95,8 +110,10 @@ export function oQueMudou(antes: CavernaParaPintar, depois: CavernaParaPintar): 
   }
   const trocadas = antes.salas === depois.salas ? [] : [...antes.salas.filter((s) => !depois.salas.some((t) => mesmaSala(s, t))), ...depois.salas.filter((s) => !antes.salas.some((t) => mesmaSala(s, t)))]
   sujas.push(...trocadas.map(caixaDaSala))
+  const passagens = antes.passagens === depois.passagens ? [] : passagensTrocadas(antes.passagens, depois.passagens)
+  sujas.push(...passagens.map((l) => caixaDaPassagem(l, FOLGA_DA_PASSAGEM)))
   const cara = antes.grao !== depois.grao || (antes.aparencia !== depois.aparencia && daPintura(antes.aparencia) !== daPintura(depois.aparencia))
-  return { sujas, cara, blocos, sairam, salas: trocadas.length > 0 }
+  return { sujas, cara, blocos, sairam, salas: trocadas.length > 0, passagens: passagens.length > 0 }
 }
 
-export const nadaMudou = ({ cara, blocos, sairam, salas }: MudouNaCaverna): boolean => !cara && !salas && blocos.length === 0 && sairam.length === 0
+export const nadaMudou = ({ cara, blocos, sairam, salas, passagens }: MudouNaCaverna): boolean => !cara && !salas && !passagens && blocos.length === 0 && sairam.length === 0

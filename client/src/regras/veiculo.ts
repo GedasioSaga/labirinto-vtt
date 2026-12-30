@@ -11,12 +11,21 @@ import { temCorpo } from './veiculo/corpo'
  * novo não repete o antigo: assim o `rg` acha só o que sobrou de cópia).
  */
 
-/** A marca de bordo da ficha `tokenId` no mapa inteiro: `undefined` = a pé. Sai no recorte só a marca, nem lugares nem a lista. */
+/**
+ * A marca de bordo da ficha `tokenId` no mapa inteiro: `undefined` = a pé. Sai no recorte só a marca, nem lugares nem a lista. Quem
+ * dirige leva o que a mão dela precisa para dar a conta do mestre: se ele só anda na água e como ele anda.
+ */
 export function marcaABordo(map: MapData, tokenId: string): TokenAboard | undefined {
   const carrier = vehicleCarrying(map, tokenId)
   if (carrier === null) return undefined
   const motorista = driverOf(map, carrier.id) === tokenId
-  return motorista && vehicleOf(carrier)?.soNaAgua === true ? { motorista, soNaAgua: true } : { motorista }
+  if (!motorista) return { motorista }
+  const { jeito, altura } = carrier.movimento ?? {}
+  return {
+    motorista,
+    ...(vehicleOf(carrier)?.soNaAgua === true ? { soNaAgua: true } : {}),
+    ...(jeito === undefined && altura === undefined ? {} : { movimento: { ...(jeito === undefined ? {} : { jeito }), ...(altura === undefined ? {} : { altura }) } }),
+  }
 }
 
 /**

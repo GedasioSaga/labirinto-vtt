@@ -7,10 +7,11 @@
 import type { MapData, RegionPoint } from '../../types/map'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas, TrechoDePassagem } from '../../types/mapa/relevo'
 import { idDoBloco, janelaEmVolta, LADO_DO_BLOCO, lugarDoBloco, medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
+import { ligacaoNaMalha } from '../../regras/caverna/apoio'
 import type { Ponto } from '../../regras/cidade/contas'
 import { alturaDeQuemEsta, type FichaNoRelevo } from '../../regras/relevo/altura'
 import { gravarBlocoVisto, lerBlocoVisto, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
-import { relevosDoMapa, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
+import { relevosDoMapa, soORelevo, type MapaComAlturas, type RelevoDePe } from '../../regras/relevo/dePe'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
 import { restoDaCelula } from '../../regras/relevo/vista'
@@ -54,7 +55,7 @@ const SEM_PASSAGENS: readonly TrechoDePassagem[] = []
 export function relevoParaJogador(olhar: OlharNoRelevo): RelevoDela {
   const { map, lembranca, terrenoAVista } = olhar
   const lembrado = lembranca?.relevo
-  const r = terrenoAVista ? relevosDoMapa(map).at(0) : undefined
+  const r = terrenoAVista ? relevosDoMapa(soORelevo(map)).at(0) : undefined
   if (!terrenoAVista || (r === undefined && lembrado === undefined)) return { noRecorte: NADA, plano: lembrado === undefined ? {} : { relevo: lembrado } }
   const dela = conhecer(olhar, r, r !== undefined && lembrado?.cara.grade !== r.grade ? undefined : lembrado)
   return dela === null ? { noRecorte: NADA, plano: {} } : { noRecorte: { alturasVistas: [...dela.blocos], caraDasAlturas: dela.cara }, plano: { relevo: dela } }
@@ -62,7 +63,7 @@ export function relevoParaJogador(olhar: OlharNoRelevo): RelevoDela {
 
 /** O relevo inteiro como ela o veria: é a planta que o mestre revela. */
 export function relevoInteiro(map: OlharNoRelevo['map']): Pick<PlanMemory, 'relevo'> {
-  const r = relevosDoMapa(map).at(0)
+  const r = relevosDoMapa(soORelevo(map)).at(0)
   if (r === undefined) return {}
   const tudo = conhecer({ map, lembranca: undefined, rings: [], pintado: true, temTampa: false, aVista: () => true, explorado: () => false, fichas: [], terrenoAVista: true }, r, undefined)
   return tudo === null ? {} : { relevo: tudo }
@@ -360,14 +361,17 @@ function caraDela({ map, fichas }: OlharNoRelevo, r: RelevoDePe | undefined, lem
   return lembrado !== undefined && JSON.stringify(nova) === JSON.stringify(lembrado.cara) ? lembrado.cara : nova
 }
 
-/** A ficha em cima da ponte vai com o número que a ponte tem para ela; se ela não conhece aquele pedaço, sem nada. */
-export function comAPonteQueConhece<T extends MapData['tokens'][number]>(tokens: T[], doMestre: MapaComAlturas, { caraDasAlturas }: Pick<MapData, 'caraDasAlturas'>): T[] {
+/** A ficha em cima da ponte, do relevo ou da caverna, vai com o número que a ponte tem para ela; se ela não conhece aquele pedaço, sem nada. */
+export function comAPonteQueConhece<T extends MapData['tokens'][number]>(tokens: T[], doMestre: MapaComAlturas, { caraDasAlturas, caraDaCaverna }: Pick<MapData, 'caraDasAlturas' | 'caraDaCaverna'>): T[] {
   if (!tokens.some((t) => t.naPonte !== undefined)) return tokens
   const r = relevosDoMapa(doMestre).at(0)
+  if (r === undefined) return tokens.map((t) => (t.naPonte === undefined ? t : { ...t, naPonte: undefined }))
+  const escala = (caraDaCaverna?.grade ?? r.grade) / r.grade
+  const conhecidas = [...(caraDasAlturas?.passagens ?? SEM_PASSAGENS), ...(caraDaCaverna?.passagens ?? SEM_PASSAGENS).map((v) => ligacaoNaMalha(v, escala))]
   return tokens.map((t) => {
     if (t.naPonte === undefined) return t
-    const ponte = r?.malha.pontes.find((p) => p.id === t.naPonte)
-    const dela = r === undefined || ponte === undefined ? undefined : caraDasAlturas?.passagens.find((v) => (v.que === 'pedra' || v.que === 'corda') && mesmaPassagem(v, ponte) && pisoDaPonte({ ...v, que: ponte.que }, t.x / r.grade, t.y / r.grade, 0.6) !== null)
+    const ponte = r.malha.pontes.find((p) => p.id === t.naPonte)
+    const dela = ponte === undefined ? undefined : conhecidas.find((v) => mesmaPassagem(v, ponte) && pisoDaPonte({ ...v, que: ponte.que }, t.x / r.grade, t.y / r.grade, 0.6) !== null)
     return { ...t, naPonte: dela?.id }
   })
 }

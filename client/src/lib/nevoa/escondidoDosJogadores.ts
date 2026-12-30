@@ -14,6 +14,7 @@ import { segmentsIntersect } from '../collision'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe, type LugarNoPiso } from '../pisos'
 import { subtreeIds } from '../roomNesting'
+import { terrenoDeQuemJoga } from './chaoEscondido'
 import { cavernasSemASecreta, cavernasSemAZona } from './cavernaEscondida'
 import { alturasSemASecreta, alturasSemAZona } from './relevoEscondido'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
@@ -449,12 +450,13 @@ export interface EscondidosDosJogadores {
   carimbo: (carimbo: Carimbo) => boolean
   abismo: (abismo: Abismo) => boolean
   agua: (agua: Agua) => boolean
+  terreno: ReturnType<typeof terrenoDeQuemJoga>
 }
 
 /** As quatro contas acima de uma vez, para quem precisa de todas: o veículo que o jogador dirige e o "Descer" dele. */
 export function escondidosDosJogadores(map: MapData): EscondidosDosJogadores {
   const objeto = objetoEscondidoDosJogadores(map)
-  return { objeto, ponte: objeto, carimbo: carimboEscondidoDosJogadores(map), abismo: abismoEscondidoDosJogadores(map), agua: aguaEscondidaDosJogadores(map) }
+  return { objeto, ponte: objeto, carimbo: carimboEscondidoDosJogadores(map), abismo: abismoEscondidoDosJogadores(map), agua: aguaEscondidaDosJogadores(map), terreno: terrenoDeQuemJoga(map) }
 }
 
 /**

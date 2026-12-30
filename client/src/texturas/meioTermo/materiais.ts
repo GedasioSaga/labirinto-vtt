@@ -1285,6 +1285,17 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   ancoraDeCeu: [lugar('ferro', 'Metal', METAIS_DO_VAPOR, 'ferroNegro'), lugar('argola', 'Argola', METAIS_DO_VAPOR, 'latao')],
   escadaDeCorda: [lugar('corda', 'Corda', TECIDOS_DE_TAPETE, 'linho'), lugar('madeira', 'Degraus', MADEIRAS, 'carvalho')],
   sacosDeLastro: [lugar('pano', 'Pano', TECIDOS_DE_TAPETE, 'linho'), lugar('corda', 'Corda', TECIDOS_DE_TAPETE, 'ocre')],
+  // As bases no céu (30/12/2026): a pedra do tambor, o cobre da cobertura e o latão dos frisos; na água e na nuvem, a cor delas.
+  cupulaDeCobre: [lugar('cobre', 'Cúpula', METAIS_DO_VAPOR, 'cobreVerde'), lugar('latao', 'Frisos', METAIS_DO_VAPOR, 'latao'), lugar('pedra', 'Tambor', [...PEDRAS, ...METAIS_DO_VAPOR], 'arenito')],
+  predioRedondo: [lugar('cobre', 'Telhado', METAIS_DO_VAPOR, 'cobreVerde'), lugar('latao', 'Frisos', METAIS_DO_VAPOR, 'latao'), lugar('pedra', 'Pedra', [...PEDRAS, ...METAIS_DO_VAPOR], 'arenito')],
+  campanario: [lugar('pedra', 'Torre', [...PEDRAS, ...METAIS_DO_VAPOR], 'arenito'), lugar('cobre', 'Telhado', METAIS_DO_VAPOR, 'cobreVerde'), lugar('latao', 'Frisos', METAIS_DO_VAPOR, 'latao'), lugar('sino', 'Sino', METAIS_DO_VAPOR, 'latao')],
+  balaoDeSustentacao: [lugar('balao', 'Pano', TECIDOS_DE_TAPETE, 'linho'), lugar('faixa', 'Faixas', TECIDOS_DE_TAPETE, 'vinho'), lugar('detalhes', 'Detalhes', METAIS_DO_VAPOR, 'latao'), lugar('passadico', 'Passadiço', MADEIRAS, 'nogueira')],
+  turbinaDeSustentacao: [lugar('corpo', 'Duto', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('pas', 'Pás', METAIS_DO_VAPOR, 'latao')],
+  escadaEmCaracol: [lugar('degrau', 'Degraus', [...METAIS_DO_VAPOR, ...MADEIRAS], 'ferro'), lugar('friso', 'Corrimão', METAIS_DO_VAPOR, 'latao')],
+  jardimSuspenso: [lugar('caixa', 'Jardineira', [...METAIS_DO_VAPOR, ...MADEIRAS], 'ferroNegro'), lugar('friso', 'Friso e correntes', METAIS_DO_VAPOR, 'latao')],
+  cascataDoCeu: [lugar('agua', 'Água', TECIDOS_DE_TAPETE, 'azul'), lugar('metal', 'Bica', METAIS_DO_VAPOR, 'latao')],
+  nuvemSolta: [lugar('nuvem', 'Tom', TECIDOS_DE_TAPETE, 'linho')],
+  passarosLonge: [],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

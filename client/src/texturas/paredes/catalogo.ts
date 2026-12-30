@@ -424,6 +424,20 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
   // A pedra da caverna (29/12/2026; `prova/paredes/materiais/pedra-da-caverna.ts` no estúdio, que chama o pintor da caverna daqui), no
   // FIM pela semente das juntas. Monta como a rocha enrugada antiga, que ela substitui na lista.
   ...PEDRAS_DA_CAVERNA.map(([id, nome, descricao]): MaterialDoCatalogo => ({ id, nome, descricao, receita: DA_ROCHA_ENRUGADA })),
+  // As bases no céu (30/12/2026), no FIM pela semente das juntas. Montam como as da casa de máquinas: a janela acesa e o balaústre caem no meio
+  // da peça.
+  {
+    id: 'ferro-com-vitral-ambar',
+    nome: 'Ferro com vitral âmbar',
+    descricao: 'Chapa de ferro rebitada com janelas compridas de vidro âmbar aceso, em losangos, na moldura de latão.',
+    receita: DA_CASA_DE_MAQUINAS,
+  },
+  {
+    id: 'parapeito-de-latao',
+    nome: 'Parapeito de latão',
+    descricao: 'Corrimão grosso de latão em cima de balaústres, com um remate redondo a cada casa.',
+    receita: { ...DA_CASA_DE_MAQUINAS, modulo: 64 },
+  },
 ]
 
 /** O que a lista mostra: os antigos, só para a parede que ainda os usa. */

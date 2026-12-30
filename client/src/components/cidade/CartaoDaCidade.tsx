@@ -5,7 +5,7 @@ import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidad
 import { TIPOS_DE_CIDADE } from '../../regras/cidade/mar/escolhas'
 import { PALETAS } from '../../regras/cidade/modelos'
 import { NOME_DA_BRANCA, brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
-import { lugarDaCidade, type LugarDaCidade } from '../../regras/cidade/pronta/lugar'
+import { ficaNoLugarDela, lugarDaCidade, type LugarDaCidade } from '../../regras/cidade/pronta/lugar'
 import { plantaDaCidade } from '../../regras/cidade/pronta/planta'
 import { casasDoBotao, comecarVazio, pararAObra, perguntaDeAgora, sementeDaProxima, useObraDaCidade, type PerguntaDaCidade } from '../../stores/cidade/obra'
 import { erguerABranca, erguerACidade } from '../../stores/cidade/fazerACidade'
@@ -37,7 +37,8 @@ function oQueVaiAcontecer(map: MapData, casas: number, lugar: LugarDaCidade): st
   if (lugar.tipo === 'perguntar') return 'Não cabe ao lado da cidade que está aqui. Antes de trocar, a pergunta aparece.'
   if (lugar.tipo === 'semLugar') return lugar.porCausaDe === 'imagem' ? 'Não cabe ao lado da imagem de fundo.' : 'Não cabe ao lado do que já está no mapa.'
   const cabem = lugar.casas < casas ? `Aqui cabem ${milhar(lugar.casas)}. ` : ''
-  const onde = lugar.sai !== 'nada' ? 'A nova fica no lugar da que está aqui. ' : map.cidade === undefined ? '' : 'A nova nasce ao lado da que está aqui. '
+  const daQueSai = ficaNoLugarDela(map, lugar) ? 'A nova fica no lugar da que está aqui. ' : 'A que está aqui sai, e a nova nasce ao lado do que você fez. '
+  const onde = lugar.sai !== 'nada' ? daQueSai : map.cidade === undefined ? '' : 'A nova nasce ao lado da que está aqui. '
   const tamanho = lugar.largura === map.width && lugar.altura === map.height ? `O mapa continua com ${lados(map.width, map.height)} quadrados.` : `O mapa vai de ${lados(map.width, map.height)} para ${lados(lugar.largura, lugar.altura)} quadrados.`
   return `${cabem}${onde}${tamanho}`
 }

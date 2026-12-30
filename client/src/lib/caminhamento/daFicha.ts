@@ -3,6 +3,7 @@ import type { MapData, Token } from '../../types/map'
 import { abismosDoMapa } from '../abismoPintado'
 import { faixaDoBarranco } from './faixaDoBarranco'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
+import { comABeiradaDoCeu } from '../../regras/ceu/beirada'
 import { atravessaOBarranco, atravessaOBuraco } from '../../regras/movimento/jeito'
 import { comOsMoveis } from '../../regras/populacao/rua/paredesDaRua'
 import { paredesDoChaoParaAFicha, porCimaDoQueElaPassa } from '../../regras/movimento/paredes'
@@ -61,8 +62,10 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   const sente = mapaEmQueElaAnda(map, token)
   const abismos = atravessaOBuraco(token) ? undefined : abismosDoMapa(sente)
   const paredes = noAr.has(tokenId) ? sente.walls : doPiso.walls
-  const semMoveis = paredesDoNpc(paredesDoChaoParaAFicha(paredes, sente, token), sente.props, grid, piso, aqui, sente.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
-  const walls = contornaMoveis && !noAr.has(tokenId) ? comOsMoveis(semMoveis, sente, piso, aqui) : semMoveis
+  const comObjetos = paredesDoNpc(paredesDoChaoParaAFicha(paredes, sente, token), sente.props, grid, piso, aqui, sente.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
+  const comMoveis = contornaMoveis && !noAr.has(tokenId) ? comOsMoveis(comObjetos, sente, piso, aqui) : comObjetos
+  // A PLATAFORMA NO AR segura o NPC como segura quem joga, a que o jogador não vê também: é uma queda.
+  const walls = atravessaOBuraco(token) ? comMoveis : comABeiradaDoCeu(comMoveis, sente, piso, aqui)
   // A mesma linha que segura o jogador, a meia casa da terra (`segmentosDoMapa`).
   const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(sente, piso, grid / 2)
   return {
