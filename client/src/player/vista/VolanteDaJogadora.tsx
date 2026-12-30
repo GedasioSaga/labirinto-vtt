@@ -78,9 +78,11 @@ function NoVeiculo({ dela, volante, paused, noCanhao, connection }: Props & { re
     </button>
   )
   // De dentro, só encostada no objeto de onde se pilota; por fora, a bordo já alcança.
-  const alcanca = !paused && (dela.lugar === 'fora' || dela.alcanca === true)
+  const caido = dela.altura?.caido === true
+  // Destruído, ninguém o dirige: a linha da altura diz por quê, e nenhum botão promete o contrário.
+  const alcanca = !paused && !caido && (dela.lugar === 'fora' || dela.alcanca === true)
   const espera = textoDaEspera(dela)
-  const semBotao = paused ? textoDaPausa(dela) : dela.pedi !== undefined || dela.recebi !== undefined ? null : textoDeLonge(dela)
+  const semBotao = caido ? null : paused ? textoDaPausa(dela) : dela.pedi !== undefined || dela.recebi !== undefined ? null : textoDeLonge(dela)
 
   return (
     <>
@@ -109,7 +111,7 @@ function NoVeiculo({ dela, volante, paused, noCanhao, connection }: Props & { re
           <span className="pp-rotulo-resto">{semBotao.resto}</span>
         </span>
       )}
-      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} caido={dela.altura.caido === true} />}
+      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} caido={caido} />}
       {dela.canhoes === true && !paused && noCanhao !== true &&
         LADOS_DO_CASCO.map((lado) => (
           <button key={lado} type="button" className="pp-escada__button" onClick={() => connection.pegarCanhao(pedidoDoLado(lado))}>

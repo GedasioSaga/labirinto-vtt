@@ -1,6 +1,6 @@
 import { useDeferredValue, useEffect, useMemo, useRef } from 'react'
 import { casasAbertas } from '../../regras/cidade/abertas'
-import { CASAS_PARA_ENCHER, QUANTAS_RUAS_GRANDES, QUANTOS_BAIRROS, TAMANHO_DA_PRONTA, TETO_DA_SEMENTE, TRACADOS } from '../../regras/cidade/pronta/escolhas'
+import { CASAS_PARA_ENCHER, QUANTAS_RUAS_GRANDES, QUANTOS_BAIRROS, TAMANHO_DA_PRONTA, TRACADOS } from '../../regras/cidade/pronta/escolhas'
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
 import { TIPOS_DE_CIDADE } from '../../regras/cidade/mar/escolhas'
 import { PALETAS } from '../../regras/cidade/modelos'
@@ -11,7 +11,7 @@ import { casasDoBotao, comecarVazio, pararAObra, perguntaDeAgora, sementeDaProxi
 import { erguerABranca, erguerACidade } from '../../stores/cidade/fazerACidade'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
-import type { BotaoDaCidade, CidadePronta, EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
+import type { BotaoDaCidade, EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
 import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { Toggle } from '../Toggle'
@@ -20,9 +20,11 @@ import { Escolha } from './Escolha'
 import { EscolhasDaCosta } from './EscolhasDaCosta'
 import { EscolhasDasCasas } from './EscolhasDasCasas'
 import { EscolhasDasIlhas } from './EscolhasDasIlhas'
+import { EscolhasDasLuzes } from './EscolhasDasLuzes'
 import { EscolhasDosMoinhos } from './EscolhasDosMoinhos'
 import { GrupoDeEscolha } from './GrupoDeEscolha'
 import { Regua } from './Regua'
+import { Semente } from './Semente'
 
 /**
  * O CARTÃO DA CIDADE INTEIRA (P35), com nada escolhido na ferramenta Bairro: a cidade pronta, o mapa sem cidade e o Encher. O tamanho a
@@ -133,42 +135,6 @@ function CoresDosTelhados({ valor, aoMudar }: { readonly valor: readonly PaletaD
   )
 }
 
-/** O que repete a cidade do mapa: o número só não basta, porque as escolhas e o botão mudam a planta. */
-function comoRepetir({ semente, botao, escolhas, casas }: CidadePronta): string {
-  const couberam = casas < casasDoBotao(escolhas, botao) ? ` (couberam ${milhar(casas)})` : ''
-  return `A de agora é ${semente}, do botão ${botao === 'encher' ? `Encher com ${casasEmTexto(escolhas.casas)}` : 'Outra cidade pronta'}${couberam}. O mesmo número repete a mesma cidade, com as mesmas escolhas e no mesmo botão.`
-}
-
-function Semente() {
-  const { semente, sorteada, escolhas, usarSemente, usarAsDe } = useObraDaCidade()
-  const daqui = useMapStore((s) => s.map.cidade?.pronta)
-  const jaNoCartao = daqui !== undefined && semente === daqui.semente && JSON.stringify(escolhas) === JSON.stringify({ ...escolhas, ...daqui.escolhas })
-  return (
-    <div className="lb-field">
-      <label className="lb-label" htmlFor="lb-cidade-semente">Semente</label>
-      <input
-        id="lb-cidade-semente"
-        className="lb-input"
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={String(TETO_DA_SEMENTE - 1).length}
-        placeholder={`${sorteada} (sorteada)`}
-        aria-describedby="lb-cidade-semente-dica"
-        value={semente ?? ''}
-        onChange={(evento) => {
-          const numeros = evento.target.value.replace(/[^0-9]/g, '')
-          usarSemente(numeros === '' ? null : Number(numeros))
-        }}
-      />
-      <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-semente-dica">
-        {daqui === undefined ? 'O mesmo número repete a mesma cidade, com as mesmas escolhas.' : comoRepetir(daqui)}
-      </p>
-      {daqui !== undefined && !jaNoCartao && <button type="button" className="lb-btn lb-btn--block" onClick={() => usarAsDe(daqui)}>Usar esta, com as escolhas dela</button>}
-    </div>
-  )
-}
-
 const MURALHAS = [{ valor: 0, nome: 'Nenhuma' }, { valor: 1, nome: 'Uma' }, { valor: 2, nome: 'Duas' }] as const // as const: os valores são os do tipo das escolhas
 
 /** A régua que também pode ficar por conta do programa começa um passo antes do menor número. */
@@ -219,7 +185,6 @@ function EscolhasDaCidadeInteira() {
       <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
       <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
       <div className="lb-field"><Toggle label="Campo em volta" checked={escolhas.campo} onChange={(campo) => mudar({ campo })} /></div>
-      <Semente />
     </CollapsibleSection>
   )
 }
@@ -252,6 +217,8 @@ export function CartaoDaCidade() {
         <>
           <EscolhasDasCasas />
           <EscolhasDosMoinhos />
+          <EscolhasDasLuzes />
+          <Semente />
         </>
       )}
       <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-pronta-vai" onClick={() => erguerACidade('pronta')}>Outra cidade pronta</button>

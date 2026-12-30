@@ -8,6 +8,7 @@ import { lembrancas, memoriaDaSessao, pessoaDoCenso } from '../../../regras/popu
 import { moradiaDaCena } from '../../../regras/moradia/quemMoraOnde'
 import { MORADOR_COM_MEMORIA } from '../../../regras/populacao/chaveDaMemoria'
 import { OFICIO_NA_LOJA } from '../../../regras/populacao/consultaDoMorador'
+import { oficioNaTela } from '../../../regras/populacao/oficioNoGenero'
 import { casaDaFicha, cidadeDaPessoa } from '../../../regras/populacao/quemE'
 import { sessaoDaCampanha } from '../../../stores/aventura/seletores'
 import { useAdventureStore } from '../../../stores/adventureStore'
@@ -75,7 +76,7 @@ function Pessoa({ censo, token }: { censo: CensoDaFicha; token: Token }) {
         <span className="lb-pessoa__quem">{P.TITULO}</span>
         {pessoa.nome}
       </h4>
-      <p className="lb-pessoa__linha">{P.oficioEIdade(pessoa.oficio, pessoa.idade)}</p>
+      <p className="lb-pessoa__linha">{P.oficioEIdade(oficioNaTela(pessoa, token.name), pessoa.idade)}</p>
       <p className="lb-pessoa__linha">{P.mora(casa ?? pessoa.casa)}</p>
       <p className="lb-pessoa__linha">{P.jeitoDela(pessoa.traco)}</p>
       {daLoja && <p className="lb-pessoa__linha">{P.CUIDA_DA_LOJA}</p>}

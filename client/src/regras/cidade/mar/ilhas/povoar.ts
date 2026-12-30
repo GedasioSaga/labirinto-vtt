@@ -75,8 +75,11 @@ export interface CidadeNaIlha {
   readonly ligar: (daCidade: RuaDaIlha) => void
 }
 
+/** O que o porto precisa saber da ilha vizinha. */
+type OutraIlha = Pick<Ilha, 'x' | 'y' | 'r'>
+
 /** A cidade murada: praça no meio, porto no lado mais aberto, muralha em volta. */
-export function cidadeNaIlha(desenho: DesenhoDoMar, { ilha, outras, daLiga, deCostas, semente, q, escolhas, ligar, mexido }: CidadeNaIlha & { readonly outras: readonly Ilha[]; readonly daLiga: readonly number[]; readonly deCostas: number; readonly mexido: boolean }): void {
+export function cidadeNaIlha(desenho: DesenhoDoMar, { ilha, outras, daLiga, deCostas, semente, q, escolhas, ligar, mexido }: CidadeNaIlha & { readonly outras: readonly OutraIlha[]; readonly daLiga: readonly number[]; readonly deCostas: number; readonly mexido: boolean }): void {
   const porte = Math.min(1, ilha.r / RAIO_DA_CIDADE)
   const [cx, cy] = [ilha.x + q(30) * 8 * porte, ilha.y + q(31) * 6 * porte]
   const rumos: number[] = []
@@ -125,7 +128,7 @@ export function cidadeNaIlha(desenho: DesenhoDoMar, { ilha, outras, daLiga, deCo
 }
 
 /** O lado mais aberto, longe da pedra e das pontes, e onde a costa é mais reta: numa ponta não cabe armazém atrás do cais. */
-function lugarDoPorto(desenho: DesenhoDoMar, { ilha, outras, daLiga, deCostas, porte }: { readonly ilha: Ilha; readonly outras: readonly Ilha[]; readonly daLiga: readonly number[]; readonly deCostas: number; readonly porte: number }): { readonly porto: number; readonly abre: number } {
+function lugarDoPorto(desenho: DesenhoDoMar, { ilha, outras, daLiga, deCostas, porte }: { readonly ilha: Ilha; readonly outras: readonly OutraIlha[]; readonly daLiga: readonly number[]; readonly deCostas: number; readonly porte: number }): { readonly porto: number; readonly abre: number } {
   const inteiro = (a: number): number => (28 * porte) / ilha.largo(a)
   /** Quanto o cais abre para este lado daquele rumo sem chegar na ponte ao lado. */
   const abreAte = (a: number, lado: number): number =>

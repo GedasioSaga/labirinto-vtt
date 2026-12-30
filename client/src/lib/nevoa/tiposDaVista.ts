@@ -7,6 +7,7 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { DoorState, Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
+import type { MarLembrado } from './marLembrado'
 import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
@@ -316,6 +317,8 @@ export interface PlanMemory {
   caverna?: CavernaLembrada
   /** RELEVO (29/12/2026): idem, com a altura de cada célula que ela viu e as passagens em pedaços vistos. */
   relevo?: RelevoLembrado
+  /** MAR COM TERRA (P58): onde a ilha mudou sem ela ver, o mar que ela viu. */
+  mar?: MarLembrado
 }
 
 /**

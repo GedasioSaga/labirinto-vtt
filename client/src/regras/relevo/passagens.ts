@@ -11,7 +11,7 @@ import { degrausDaMontanha } from './montanha'
 /** O chão de que a escada precisa livre no pé e no topo. */
 const PATAMAR = 1
 
-export type RecusaDaPassagem = 'curta' | 'espaco' | 'mesmoAndar'
+export type RecusaDaPassagem = 'curta' | 'espaco' | 'mesmoAndar' | 'agua'
 export type RecusaDaPonte = 'curta' | 'semTopo' | 'comprida' | 'desnivel' | 'tapada' | 'semVao'
 
 /** `a` embaixo e `b` em cima. */
@@ -33,7 +33,7 @@ const celula = ({ L, A }: MalhaDoRelevo, x: number, y: number): number => {
   const j = Math.floor(y * 2)
   return i < 0 || j < 0 || i >= L || j >= A ? -1 : j * L + i
 }
-const chaoLivre = (M: MalhaDoRelevo, q: number): boolean => q >= 0 && M.face[q] === 0 && M.pass[q] === 0
+const chaoLivre = (M: MalhaDoRelevo, q: number): boolean => q >= 0 && M.face[q] === 0 && M.pass[q] === 0 && M.agua[q] === 0
 const noAndar = (M: MalhaDoRelevo, [x, y]: Ponto, h: number): boolean => {
   const q = celula(M, x, y)
   return chaoLivre(M, q) && M.H[q] === h
@@ -56,6 +56,7 @@ export function lancesNaLinha(M: MalhaDoRelevo, p0: Ponto, p1: Ponto, largura: n
   const lances: Lance[] = []
   const faltou: AndarSemEscada[] = []
   let semEspaco = false
+  let molhou = false
   let firme: { readonly s: number; readonly h: number } | null = null
   // A ponta que caiu na rocha procura o chão mais perto, um pouco além dela.
   const firmar = (s: number, passo: number): number => {
@@ -66,6 +67,7 @@ export function lancesNaLinha(M: MalhaDoRelevo, p0: Ponto, p1: Ponto, largura: n
   for (let s = firmar(0, -1); s <= fim; s += 0.25) {
     const q = no(s)
     if (q < 0) firme = null
+    else if (M.agua[q] === 1) molhou = true
     if (!chaoLivre(M, q)) continue
     if (firme !== null && firme.h !== M.H[q]) {
       const [baixo, alto] = M.H[q] > firme.h ? [em(firme.s), em(s)] : [em(s), em(firme.s)]
@@ -80,7 +82,7 @@ export function lancesNaLinha(M: MalhaDoRelevo, p0: Ponto, p1: Ponto, largura: n
     }
     firme = { s, h: M.H[q] }
   }
-  return { lances, faltou, recusa: lances.length > 0 ? null : semEspaco ? 'espaco' : 'mesmoAndar' }
+  return { lances, faltou, recusa: lances.length > 0 ? null : !semEspaco ? 'mesmoAndar' : molhou ? 'agua' : 'espaco' }
 }
 
 /** Um lance ocupa o lugar do outro, ou o chão de que ele precisa no pé e no topo? */
@@ -163,7 +165,7 @@ export function conferirPassagem(M: MalhaDoRelevo, f: Lance): boolean {
   }
   for (let r = 0; r <= l; r += 0.25) {
     const q = celula(M, f.a[0] + ux * r, f.a[1] + uy * r)
-    if (q < 0 || M.pass[q] !== 0 || M.H[q] < f.de || M.H[q] > f.para) return false
+    if (q < 0 || M.pass[q] !== 0 || M.agua[q] === 1 || M.H[q] < f.de || M.H[q] > f.para) return false
   }
   return true
 }
@@ -252,7 +254,8 @@ export function conferirPonte(M: MalhaDoRelevo, f: Ponte): { readonly za: number
     const q = celula(M, f.a[0] + ux * s, f.a[1] + uy * s)
     const z = mistura(za, zb, s / l)
     if (q < 0 || M.Z[q] > z + 0.6) return 'tapada'
-    if (M.Z[q] < z - 0.9) vao += 0.25
+    // A água é vão mesmo rente à ponte: é por cima dela que se quer passar.
+    if (M.Z[q] < z - 0.9 || M.agua[q] === 1) vao += 0.25
   }
   return vao < 1 ? 'semVao' : { za, zb }
 }

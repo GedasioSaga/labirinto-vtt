@@ -1,17 +1,21 @@
 /**
  * A LISTA "ONDE CADA UM ESTÁ" da aba População (Cidade viva, parte 2, B8, 27/12/2026): cada pessoa da cidade, o que faz agora e onde, com o
  * "Ir" que leva o mapa até ela. Quem o grupo conhece vem primeiro; a gente de fundo não tem nome e vem por sala. Só do mestre. Fechada, a
- * ficha não monta o miolo e a conta não roda.
+ * ficha não monta o miolo e a conta não roda. O DIA, TARDE E NOITE (30/12/2026) abre na hora do mapa; nas outras duas, a lista diz onde cada um
+ * estaria, sem mexer no mapa.
  */
 import { useMemo, useState } from 'react'
 import { nomeParaBusca } from '../../lib/mobilia/doGrupoDoObjeto/busca'
 import { moradiaDaCena } from '../../regras/moradia/quemMoraOnde'
 import type { OndeEsta } from '../../regras/populacao/ondeEsta'
-import { useAdventureStore } from '../../stores/adventureStore'
+import { resumoDaHora } from '../../regras/populacao/ondeEstaria'
+import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { cenaAbertaDaVida, cenasDaVida } from '../../stores/vidaStore'
+import type { Periodo } from '../../types/map'
 import type { Cidade } from '../../types/populacao'
 import { PEGAR_O_PINCEL } from '../gente/rotulosDaZona'
 import { Botao } from '../grimorio/Botao'
+import { CampoSeg } from '../grimorio/CampoSeg'
 import { CampoTexto } from '../grimorio/CampoTexto'
 import { Nota } from '../grimorio/Nota'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
@@ -46,7 +50,13 @@ interface Linha {
 }
 
 function Lista({ cidade }: { cidade: Cidade }) {
-  const lista = useOndeCadaUmEsta(cidade)
+  const daSessao = useAdventureStore(periodoDaSessao)
+  const populacao = useAdventureStore((s) => s.adventure?.populacao)
+  // `null` = acompanha a hora do mapa.
+  const [escolhida, setEscolhida] = useState<Periodo | null>(null)
+  const hora = escolhida ?? daSessao
+  const lista = useOndeCadaUmEsta(cidade, hora)
+  const resumo = useMemo(() => (populacao === undefined ? null : resumoDaHora(lista, cidade, populacao, cenasDaVida(), hora)), [lista, cidade, populacao, hora])
   const cenas = useAdventureStore((s) => s.adventure?.scenes)
   const contadaNoutra = useCidadeQueAindaConta(cidade) !== null
   const [busca, setBusca] = useState('')
@@ -73,7 +83,7 @@ function Lista({ cidade }: { cidade: Cidade }) {
   const passa = (l: Linha): boolean => alvo === '' || nomeParaBusca(`${l.nome} ${l.oficio} ${l.agora}`).includes(alvo)
   const achadas = pessoas.filter(passa)
   const salas = gente.filter(passa)
-  if (pessoas.length + gente.length === 0) {
+  if (pessoas.length + gente.length === 0 && hora === daSessao) {
     if (contadaNoutra) return <CenaContadaNoutra cidade={cidade} />
     return <Nota ir={{ rotulo: PEGAR_O_PINCEL, onClick: () => pegarOPincelZona() }}>{O.NINGUEM_AQUI}</Nota>
   }
@@ -84,8 +94,10 @@ function Lista({ cidade }: { cidade: Cidade }) {
   return (
     <div className="pop-onde">
       <CenaContadaNoutra cidade={cidade} />
+      <CampoSeg rotulo={O.HORA} opcoes={O.HORAS} valor={hora} onChange={(nova) => setEscolhida(nova === daSessao ? null : nova)} />
+      {resumo !== null && <Nota>{`${O.resumoEscrito(resumo)} ${hora === daSessao ? O.AGORA_NO_MAPA : O.OUTRA_HORA}`}</Nota>}
       <CampoTexto rotulo={O.BUSCAR} valor={busca} onChange={buscar} placeholder={O.DICA_DA_BUSCA} maxLength={BUSCA_MAX} />
-      {achadas.length + salas.length === 0 && <p className="pop-vazio">{O.nadaCom(busca.trim())}</p>}
+      {achadas.length + salas.length === 0 && busca.trim() !== '' && <p className="pop-vazio">{O.nadaCom(busca.trim())}</p>}
       {achadas.length > 0 && <Linhas rotulo={O.ONDE_CADA_UM_ESTA} linhas={achadas.slice(0, quantas)} />}
       {achadas.length > quantas && (
         <Botao variante="fantasma" tamanho="p" onClick={() => setQuantas(quantas + LINHAS_POR_VEZ)}>

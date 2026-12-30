@@ -110,7 +110,7 @@ function faixasDe(pontos: readonly RegionPoint[]): Faixas | null {
 const naAltura = (f: Faixas, y: number): boolean => y >= f.base && y <= f.topo
 
 /** A mesma resposta de `pointInRing`. */
-export function dentroDoAnel(ponto: RegionPoint, anel: RegionPoint[]): boolean {
+export function dentroDoAnel(ponto: RegionPoint, anel: readonly RegionPoint[]): boolean {
   const f = faixasDe(anel)
   if (f === null) return pointInRing(ponto, anel)
   const { x, y } = ponto

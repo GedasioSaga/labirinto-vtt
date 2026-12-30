@@ -23,6 +23,7 @@ import { FICHAS_DOS_CANOS } from './canos'
 import { FICHAS_DA_CAVERNA } from './caverna'
 import { FICHAS_DO_CEU } from './dirigiveis'
 import { FICHAS_DAS_BASES_NO_CEU } from './basesNoCeu'
+import { FICHAS_DA_BASE_POR_FORA } from './basePorFora'
 import { FICHAS_DA_DELEGACIA } from './delegacia'
 import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
 import { FICHAS_DO_HOSPITAL } from './hospital'
@@ -819,6 +820,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DOS_CANOS,
   ...FICHAS_DO_CEU,
   ...FICHAS_DAS_BASES_NO_CEU,
+  ...FICHAS_DA_BASE_POR_FORA,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {

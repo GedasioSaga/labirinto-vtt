@@ -10,8 +10,9 @@ import type { ContextoDoMovel, MateriaisDoMovel } from '../contexto'
 import { cadeia, caixa, dentroDe, elipse, menos, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porCanoFino, porRachadura, porRebites, porSombraEmCima, rebitesEmRoda, type Desenho, type VersaoDaMaquina } from '../vapor/apoio'
 import { beira, comCava, doLombo, ESCURO, lombo, mais, noLombo, panoUsado, pintura, porAro, porBraco, porEmblema, porEscadaEnrolada, porFioDaImagem, porMedalhao, porMotor, rgbDe, tabuado, tintaUsada, type Cor } from './apoio'
+import { caida } from './contaEmGrade'
 import {
-  dobrado, lascado, lomboPartido, macio, madeiraRachada, pedaco, porCacos, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara, queimadoNaBeira, type Dobra,
+  dobrado, emVoltaDe, lascado, lomboPartido, macio, madeiraRachada, pedaco, porCacos, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara, queimadoNaBeira, type Dobra,
 } from './destrocosApoio'
 
 // ---------- o pequeno ----------
@@ -48,7 +49,7 @@ function doPequenoCaido(forma: FormaDoDirigivel): Desenho {
     // O balão rasgado no lombo e a frente em sanfona.
     const q = noCharuto(o)
     const rasgo = poligono(RASGO_NO_LOMBO)
-    const daBeira = queimadoNaBeira({ b: rasgo.b, d: (x, y) => -rasgo.d(x, y) }, 15, 1, 3)
+    const daBeira = queimadoNaBeira(emVoltaDe(rasgo), 15, 1, 3)
     for (const lado of [1, -1] as const) q.bloco(poligono(comCava([[-84, lado * 40, 0], [-124, lado * 80, lado * -5], lado === 1 ? [-142, 66, 3] : [-166, -78, 0], [-142, lado * 20, 0]])), 16, 19, casco, 30 + lado, { camada: 3, bisel: 1.4, contorno: 0.52, pincel: juntos(tintaUsada('gasta', 31), dobrado([{ por: [[-96, lado * 46], [-120, lado * 58], [-146, lado * 44]], r: 8, forca: 0.44 }], 0.08, lado)) })
     porSombraEmCima(q.em(5, 7), doLombo(CHARUTO), 8, 39, 4, 0.36)
     q.sombra(doLombo(CHARUTO), 16, 0.26)
@@ -87,7 +88,7 @@ function doPequenoCaido(forma: FormaDoDirigivel): Desenho {
   }
 }
 
-export const dirigivelPequenoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => PEQUENO.versao(doPequenoCaido(forma), { vapor: { x: -14, y: -20, fumaca: 'escura' } })
+export const dirigivelPequenoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => caida(PEQUENO, doPequenoCaido(forma), -14, -20)
 
 // ---------- o balão de cesto ----------
 
@@ -103,7 +104,7 @@ function pontaDoGomo(i: number, gomos: number): { fora: Ponto; vinco: Ponto } {
   return { fora: em(a(0.5), raio(a(0.5)) * (i % 3 === 0 ? 1.1 : 1)), vinco: em(a(0), raio(a(0)) * 0.86) }
 }
 
-export const balaoDeCestoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => DE_CESTO.versao((o, _a, _b, { m }) => {
+export const balaoDeCestoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => caida(DE_CESTO, (o, _a, _b, { m }) => {
   const outra = pintura(m.casco)
   const { gomos } = forma
   porTerra(o, [[-160, -52], [-124, -76], [-60, -70], [-10, -40], [0, 30], [-30, 76], [-90, 84], [-140, 60], [-166, 10]], 0.3, 1)
@@ -142,7 +143,7 @@ export const balaoDeCestoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => D
   porTabuas(o, [[-150, -58, 26, 5, 0.5], [-26, 100, 24, 5, -0.4], [-142, 92, 20, 5, 0.9]], 1, m.gondola, 110)
   porTrapo(o, 112, -116, 13, 0.8, 1.4, outra, 118)
   porTrapo(o, -56, -116, 11, 2.1, 1.4, m.balao, 121)
-}, { vapor: { x: -74, y: -2, fumaca: 'escura' } })
+}, -74, -2)
 
 /** O cesto de vime deitado: o trançado do lado, a boca aberta para o pano, e o que caiu de dentro dele. */
 function porCestoDeitado(o: Obra, m: MateriaisDoMovel): void {
@@ -191,7 +192,7 @@ function porAsaPartida(q: Obra, m: MateriaisDoMovel, pano: readonly Ponto[], var
 }
 
 export function planadorAVaporCaido(forma: FormaDoDirigivel): VersaoDaMaquina {
-  return PLANADOR.versao((o, _a, _b, { m }) => {
+  return caida(PLANADOR, (o, _a, _b, { m }) => {
     const [casco, latao] = [pintura(m.casco), m.detalhes]
     porTerra(o, [[-150, -34], [-104, -52], [-40, -40], [40, -34], [104, -18], [120, 14], [92, 38], [30, 36], [-50, 40], [-112, 26]], 0.16, 1)
     porFuligem(o, -30, 2, 52, 40, 3, 0.5)
@@ -240,7 +241,7 @@ export function planadorAVaporCaido(forma: FormaDoDirigivel): VersaoDaMaquina {
     porDentada(o, 58, -80, 6.4, 1, latao, 252)
     porDentada(o, -96, 50, 5.4, 1, mais(latao, ESCURO, 0.3), 255)
     porCacos(o, [[70, 48, 4], [82, 56, 3], [64, 62, 3]], 258)
-  }, { vapor: { x: -26, y: -2, fumaca: 'escura' } })
+  }, -26, -2)
 }
 
 function porAsaDeCima(q: Obra, m: MateriaisDoMovel, farrapos: readonly Ponto[], n: number): void {

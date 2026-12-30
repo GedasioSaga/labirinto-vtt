@@ -31,6 +31,7 @@ import { ANIMACAO_DO_RELOGIO_DE_PE, montarRelogioDePe, montarRelogioDePeQueMexe 
 import { ANIMACAO_DO_RESPIRADOURO_VULCANICO } from './respiradouroVulcanico'
 import { ANIMACAO_DO_RESPIRO_BLINDADO } from './respiroBlindado'
 import { ANIMACAO_DO_SEMAFORO, montarSemaforoCicloParado, montarSemaforoQueMexe } from './semaforo'
+import { TIPOS_DA_BASE_POR_FORA_COM_NUVEM, TIPOS_DA_BASE_POR_FORA_QUE_MEXEM, versaoDaBasePorFora } from './basePorFora/indice'
 import { TIPOS_DAS_BASES_QUE_MEXEM, versaoDaBaseNoCeu } from './basesNoCeu/indice'
 import { TIPOS_DO_CEU_COM_NUVEM, TIPOS_DO_CEU_QUE_MEXEM, versaoDoCeu } from './dirigiveis/indice'
 import { TIPOS_DO_VAPOR_COM_NUVEM, TIPOS_DO_VAPOR_QUE_MEXEM, versaoDoVapor } from './vapor/indice'
@@ -60,6 +61,8 @@ export interface VaporDoMovel {
   readonly cor: number
   /** Quantas vezes mais cheia que o vapor de sempre. Ausente = 1. */
   readonly densa?: number
+  /** O que queima: uma coluna de fumaça escura no rumo do vento, no lugar dos dois fios (`pixi/maquinas/fumaca.ts`). */
+  readonly coluna?: true
   /** A chave da ficha que o liga (`lib/mobilia/efeitosDaPeca.ts`). Ausente = sem chave: sai sempre. */
   readonly efeito?: 'vapor' | 'fumaca'
 }
@@ -158,9 +161,9 @@ const VAPORES: Readonly<Partial<Record<TipoMobilia, PelaVersao<VaporDoMovel>>>> 
 }
 
 /** Os tipos com peça que mexe (girar, oscilar, piscar) em alguma versão. */
-export const TIPOS_COM_PECA_QUE_MEXE: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(MOVEIS_QUE_MEXEM, tipo) || TIPOS_DO_VAPOR_QUE_MEXEM.has(tipo) || TIPOS_DO_CEU_QUE_MEXEM.has(tipo) || TIPOS_DAS_BASES_QUE_MEXEM.has(tipo))
+export const TIPOS_COM_PECA_QUE_MEXE: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(MOVEIS_QUE_MEXEM, tipo) || TIPOS_DO_VAPOR_QUE_MEXEM.has(tipo) || TIPOS_DO_CEU_QUE_MEXEM.has(tipo) || TIPOS_DAS_BASES_QUE_MEXEM.has(tipo) || TIPOS_DA_BASE_POR_FORA_QUE_MEXEM.has(tipo))
 /** Os tipos com vapor em alguma versão. */
-export const TIPOS_COM_VAPOR: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(VAPORES, tipo) || TIPOS_DO_VAPOR_COM_NUVEM.has(tipo) || TIPOS_DO_CEU_COM_NUVEM.has(tipo))
+export const TIPOS_COM_VAPOR: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(VAPORES, tipo) || TIPOS_DO_VAPOR_COM_NUVEM.has(tipo) || TIPOS_DO_CEU_COM_NUVEM.has(tipo) || TIPOS_DA_BASE_POR_FORA_COM_NUVEM.has(tipo))
 
 function daVersao<T>(tabela: Readonly<Partial<Record<TipoMobilia, PelaVersao<T>>>>, tipo: TipoMobilia, versao: string | undefined): T | null {
   const pela = Object.hasOwn(tabela, tipo) ? tabela[tipo] : undefined
@@ -169,13 +172,13 @@ function daVersao<T>(tabela: Readonly<Partial<Record<TipoMobilia, PelaVersao<T>>
 
 /** A parte parada e as peças que mexem do tipo nesta versão (`versao` normalizada; `null` = não mexe). A `variante` só muda a do dirigível. */
 export function movelQueMexe(tipo: TipoMobilia, versao: string | undefined, variante = 0): MovelQueMexe | null {
-  const doVapor = versaoDoVapor(tipo, versao) ?? versaoDaBaseNoCeu(tipo, versao) ?? versaoDoCeu(tipo, versao, variante)
+  const doVapor = versaoDoVapor(tipo, versao) ?? versaoDaBaseNoCeu(tipo, versao) ?? versaoDaBasePorFora(tipo, versao) ?? versaoDoCeu(tipo, versao, variante)
   return doVapor === null ? daVersao(MOVEIS_QUE_MEXEM, tipo, versao) : doVapor.mexe
 }
 
 /** O vapor do tipo nesta versão (`versao` normalizada; `null` = sem vapor). */
 export function vaporDoMovel(tipo: TipoMobilia, versao: string | undefined, variante = 0): VaporDoMovel | null {
-  const doVapor = versaoDoVapor(tipo, versao) ?? versaoDoCeu(tipo, versao, variante)
+  const doVapor = versaoDoVapor(tipo, versao) ?? versaoDaBasePorFora(tipo, versao) ?? versaoDoCeu(tipo, versao, variante)
   return doVapor === null ? daVersao(VAPORES, tipo, versao) : doVapor.vapor
 }
 

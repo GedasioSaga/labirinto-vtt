@@ -1,4 +1,4 @@
-import { Container, type Graphics, type GraphicsContext, type Texture } from 'pixi.js'
+import { Container, type Graphics, type Texture } from 'pixi.js'
 import { parteDoEfeito } from '../../lib/mobilia/efeitosDaPeca'
 import { sobeNaTela } from '../../lib/mobilia/vistaTresQuartos'
 import { DIRECAO_DA_SOMBRA, solDaCenaAgora } from '../../lib/sombra'
@@ -6,7 +6,7 @@ import type { MapData, Prop } from '../../types/map'
 import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado, type ModuloDoRaster } from '../drawPropSilhouettes'
 import { criarImagemNaPintura, destruirImagemNaPintura, encaixarImagemNaPintura, imagemMostradaNaPintura, trocarMidiaDaPintura, type ImagemNaPintura } from '../imagemDaPintura'
 import { criarLuzesDasMaquinas } from '../maquinas/luzesDaMaquina'
-import { andaAlgo, aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, montarPecas, podeMexer, type MovelQueMexeNoPalco } from '../pecasQueMexem'
+import { andaAlgo, aplicarPoseDoMovel, criarMovelQueMexe, montarPecas, podeMexer, type MovelQueMexeNoPalco } from '../pecasQueMexem'
 import { criarCargaDoVoo } from './cargaDoVoo'
 import type { RelogioDasLuzes } from './luzesDoCorpo'
 import { criarSombraDoVoo } from './sombraDoVoo'
@@ -99,7 +99,6 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
   const luzes = criarLuzesDasMaquinas(() => 0)
   let movel: MovelQueMexeNoPalco | null = null
   let emblema: ImagemNaPintura | null = null
-  let nuvem: GraphicsContext | null = null
   let objeto: Prop | null = null
   let grid = 1
   let tela: TelaDoVoo | null = null
@@ -113,7 +112,6 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
   const agora = (): number => (relogio()?.now ?? (() => performance.now()))()
   const parada = (): boolean => relogio()?.reducedMotion() !== false
   const alturaEm = (t: number): number => (subida.ms === 0 ? subida.ate : subida.de + (subida.ate - subida.de) * suave(Math.min(1, (t - subida.desde) / subida.ms)))
-  const daNuvem = (): GraphicsContext => (nuvem ??= criarFormaDaNuvem())
 
   function posar(t: number, quieto: boolean): void {
     if (objeto === null) return
@@ -183,7 +181,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
       movel.prop = prop
       movel.tela = daTela
       const esperando = movel
-      const montar = (modulo: ModuloDoRaster): void => montarPecas(esperando, modulo, daNuvem)
+      const montar = (modulo: ModuloDoRaster): void => montarPecas(esperando, modulo)
       const modulo = moduloDosMoveisCarregado()
       if (modulo !== null) montar(modulo)
       else {
@@ -239,7 +237,6 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
     mancha.destruir()
     carga.destruir()
     for (const no of [movel?.no, pecas, sombra]) if (no !== undefined && !no.destroyed) no.destroy({ children: true })
-    nuvem?.destroy()
   }
   // Quem tira a ficha do palco destrói o invólucro inteiro, sem passar por aqui.
   pecas.on('destroyed', destruir)

@@ -1,11 +1,11 @@
-import { Container, Graphics, GraphicsContext } from 'pixi.js'
+import { Container, Graphics } from 'pixi.js'
 import type { MapData, Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
 import { anguloDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { fachoDoObjeto } from '../lib/luzDoFogo'
 import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, claroDaTravessia, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
 import { varianteDoDirigivel } from '../lib/mobilia/dirigivel'
-import { parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
+import { corMudadaDaFumaca, parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
@@ -14,6 +14,7 @@ import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
 import { rotatePointAround, rotationTrig } from '../lib/roomRotation'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
+import { criarBafos, posarBafos, TONS_DA_FUMACA, type Bafos } from './maquinas/fumaca'
 import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 import type { ImagemDoMovel, MovelParaImagem } from './rasterDosMoveis'
 import type { PecaQueMexe } from '../texturas/meioTermo/moveis/pecasQueMexem'
@@ -42,7 +43,7 @@ import type { PecaQueMexe } from '../texturas/meioTermo/moveis/pecasQueMexem'
  * Cada peça é uma imagem própria, do mesmo raster da parte parada (`DesenhoDoMovel.parte`), pintada uma vez por
  * tamanho e nível: por quadro só muda o giro do pivô (girar, oscilar), o alpha do desenho (piscar) ou a posição,
  * escala e alpha das nuvens (vapor). Com "menos movimento" a pose é o REPOUSO: o giro zero e o aceso, que é a imagem
- * inteira do catálogo; o vapor fica em duas nuvens paradas, como a fumaça do fogo.
+ * inteira do catálogo; a fumaça e o vapor (`maquinas/fumaca.ts`) ficam parados no lugar.
  *
  * A ANTENA GIRATÓRIA (29/12/2026) é a peça com CHAVE E VELOCIDADE na ficha (`luminosos.ts`, o corre `peca`): o relógio dela é o tempo que ela
  * já andou, e não a hora. Desligada, para onde está; mudar a velocidade vale dali em diante, sem pulo. As outras seguem na hora de sempre.
@@ -57,6 +58,8 @@ import type { PecaQueMexe } from '../texturas/meioTermo/moveis/pecasQueMexem'
 
 /** O que o nó lê do objeto: o lugar, a vista e o que a imagem da peça precisa (o tamanho, os materiais, a versão). */
 export type PropQueMexe = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'mobiliaTresQuartos' | 'mobiliaDesenho' | 'desgaste' | 'luminoso' | 'efeitos'> & MovelParaImagem
+
+export { escreverPoseDoVapor, novaPoseDoVapor } from './maquinas/fumaca'
 
 export interface TelaDasPecas {
   cameraScale: number
@@ -91,58 +94,6 @@ export function alphaDaPeca(animacao: AnimacaoDoMovel, tempoMs: number, parada: 
   return acesoNaAnimacao(animacao, tempoMs) ? 1 : 0
 }
 
-/** Quantas nuvens por objeto, e quantas ficam com "menos movimento". Uma nasce a cada período da animação. */
-export const NUVENS_DO_VAPOR = 2
-const NUVENS_PARADAS = 1
-
-/** As medidas do vapor em fração do menor lado do objeto (as da fumaça do fogo, mais curtas e mais claras). */
-const VAPOR = { s0: 0.18, s1: 0.5, sobe: 1, vento: 0.2, balanco: 0.06, alfa: 0.42 }
-
-export interface PoseDaNuvem {
-  /** Em px de mundo a partir do pivô; y negativo = para cima. */
-  x: number
-  y: number
-  /** O diâmetro, em px de mundo. */
-  diametro: number
-  alpha: number
-}
-
-function fracao(valor: number): number {
-  return valor - Math.floor(valor)
-}
-
-/** Sobe de 0 a 1 entre `a` e `b`, suave. */
-function suave(a: number, b: number, x: number): number {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
-
-export function novaPoseDoVapor(): PoseDaNuvem[] {
-  return Array.from({ length: NUVENS_DO_VAPOR }, () => ({ x: 0, y: 0, diametro: 0, alpha: 0 }))
-}
-
-/**
- * Escreve em `destino` a pose das nuvens do vapor no instante `tempoMs` (já com o atraso do objeto), para um objeto
- * de menor lado `menor` (px de mundo). `parada` = as nuvens paradas de "menos movimento".
- */
-export function escreverPoseDoVapor(animacao: AnimacaoDoMovel, tempoMs: number, menor: number, parada: boolean, destino: PoseDaNuvem[]): PoseDaNuvem[] {
-  const vida = animacao.periodoMs * NUVENS_DO_VAPOR
-  const volta = 2 * Math.PI
-  for (let i = 0; i < destino.length; i += 1) {
-    const nuvem = destino[i]
-    if (parada && i >= NUVENS_PARADAS) {
-      nuvem.alpha = 0
-      continue
-    }
-    const p = parada ? fracao(i / NUVENS_DO_VAPOR + 0.3) : fracao(tempoMs / vida + i / NUVENS_DO_VAPOR)
-    nuvem.x = menor * (VAPOR.vento * Math.pow(p, 1.4) + (parada ? 0 : VAPOR.balanco * Math.sin(volta * (p * 0.9 + i * 0.31))))
-    nuvem.y = -menor * VAPOR.sobe * p
-    nuvem.diametro = menor * (VAPOR.s0 + (VAPOR.s1 - VAPOR.s0) * p)
-    nuvem.alpha = (parada ? 0.85 : 1) * VAPOR.alfa * suave(0, 0.18, p) * (1 - suave(0.45, 1, p))
-  }
-  return destino
-}
-
 // ---------- a peça com chave e velocidade ----------
 
 /** O tempo que a peça já andou, e até que instante a conta foi feita (`null` = ainda não começou). */
@@ -168,22 +119,6 @@ export function andarAPeca(tempo: TempoDaPeca, agora: number, vezes: number): nu
 }
 
 // ---------- o nó no palco ----------
-
-/**
- * Raio da forma da nuvem e os anéis dela: branca, tingida pelo tom do vapor de cada tipo. Oito anéis ralos do mesmo
- * alpha, um dentro do outro, fazem a borda esfumada (com três anéis fortes a nuvem de perto parecia um alvo); o miolo
- * soma ~0,83, como antes.
- */
-const RAIO_DA_NUVEM = 32
-const QUANTOS_ANEIS = 8
-const MIOLO_DA_NUVEM = 0.3
-export const ANEIS_DA_NUVEM: readonly (readonly [number, number])[] = Array.from({ length: QUANTOS_ANEIS }, (_, k): readonly [number, number] => [1 - ((1 - MIOLO_DA_NUVEM) * k) / (QUANTOS_ANEIS - 1), 0.2])
-
-export function criarFormaDaNuvem(): GraphicsContext {
-  const contexto = new GraphicsContext()
-  for (const [f, alpha] of ANEIS_DA_NUVEM) contexto.circle(0, 0, RAIO_DA_NUVEM * f).fill({ color: 0xffffff, alpha })
-  return contexto
-}
 
 /** Um pivô com o corpo e o desenho dentro: a peça e a sombra que ela projeta têm o mesmo molde. */
 interface Camada {
@@ -216,12 +151,11 @@ interface PecaNoPalco extends Camada {
   desvioEm: string
 }
 
-interface VaporNoNo {
-  readonly no: Container
-  readonly nuvens: Graphics[]
+interface VaporNoNo extends Bafos {
   readonly animacao: AnimacaoDoMovel
   readonly escala: EscalaDoPivo
-  readonly pose: PoseDaNuvem[]
+  /** A cor de fábrica: a que o desenho da versão diz, se a ficha não escolheu outra. */
+  readonly cor: number
   /** Quanto a boca sobe na tela na 3/4 (px de mundo, `subidaDoVaporNaTresQuartos`); fora dela, 0. */
   subida: number
   /** A pegada em que a subida foi medida: outra pegada, outra conta. */
@@ -293,9 +227,9 @@ function desmontar(movel: MovelQueMexeNoPalco): void {
 
 /**
  * Monta (ou remonta, se a versão mudou) as peças e o vapor do objeto pelo registro do módulo dos móveis, e põe tudo
- * no lugar e no tamanho de agora. `formaDaNuvem` é a da tela (todas as nuvens dividem a mesma).
+ * no lugar e no tamanho de agora.
  */
-export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, formaDaNuvem: () => GraphicsContext): void {
+export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster): void {
   const { prop } = movel
   if (prop.mobilia === undefined) return
   const versao = normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)
@@ -330,18 +264,9 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
     }
     const vapor = modulo.vaporDoMovel(prop.mobilia, versao, variante)
     if (vapor !== null) {
-      const no = new Container()
-      no.label = 'vapor'
-      const nuvens = Array.from({ length: NUVENS_DO_VAPOR }, () => {
-        const g = new Graphics(formaDaNuvem())
-        g.label = 'nuvem'
-        g.tint = vapor.cor
-        g.alpha = 0
-        return g
-      })
-      no.addChild(...nuvens)
-      movel.no.addChild(no)
-      movel.vapor = { no, nuvens, animacao: vapor.animacao, escala: vapor.escala, pose: novaPoseDoVapor(), subida: 0, subidaEm: '', efeito: vapor.efeito, densa: vapor.densa ?? 1, parte: 1 }
+      const bafos = criarBafos(vapor.coluna === true, vapor.coluna === true ? 'escuro' : 'claro')
+      movel.no.addChild(bafos.no)
+      movel.vapor = { ...bafos, animacao: vapor.animacao, escala: vapor.escala, cor: vapor.cor, subida: 0, subidaEm: '', efeito: vapor.efeito, densa: vapor.densa ?? 1, parte: 1 }
     }
     const periodos = [...movel.pecas.map((p) => p.animacao.periodoMs), ...(movel.vapor === null ? [] : [movel.vapor.animacao.periodoMs])]
     movel.atrasoMs = movel.fase * Math.max(0, ...periodos)
@@ -474,7 +399,7 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
       const alpha = alphaDaPeca(peca.animacao, t, parada) * Math.min(1, peca.aparece)
       peca.desenho.alpha = alpha
       peca.sombra.desenho.alpha = alpha
-    } else if (peca.animacao.animador === 'girar' && movel.facho?.rumo !== undefined) {
+    } else if ((peca.animacao.animador === 'girar' || movel.facho?.varre !== undefined) && movel.facho?.rumo !== undefined) {
       const giro = anguloDoFacho(parada ? null : tempoMs, movel.facho, faseDoId(movel.prop.id)) - movel.facho.rumo
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
@@ -495,13 +420,13 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
   }
   const vapor = movel.vapor
   if (vapor === null) return
-  const menor = Math.min(movel.prop.width, movel.prop.height)
-  escreverPoseDoVapor(vapor.animacao, hora, menor, parada, vapor.pose)
-  for (let i = 0; i < vapor.nuvens.length; i += 1) {
-    const p = vapor.pose[i]
-    const g = vapor.nuvens[i]
-    g.position.set(p.x, p.y)
-    g.scale.set(p.diametro / (2 * RAIO_DA_NUVEM))
-    g.alpha = Math.min(1, p.alpha * vapor.parte)
-  }
+  const cor = (vapor.efeito === undefined ? null : corMudadaDaFumaca(movel.prop, vapor.efeito)) ?? (vapor.coluna ? 'escura' : null)
+  posarBafos(vapor, hora, {
+    animacao: vapor.animacao,
+    menor: Math.min(movel.prop.width, movel.prop.height),
+    parada,
+    parte: vapor.parte,
+    ...(cor === null ? { nasce: vapor.cor, acaba: vapor.cor, tom: 'claro' } : TONS_DA_FUMACA[cor]),
+    vento: vapor.efeito === undefined ? undefined : movel.prop.efeitos?.[vapor.efeito]?.vento,
+  })
 }

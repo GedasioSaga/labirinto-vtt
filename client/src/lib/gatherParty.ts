@@ -15,7 +15,7 @@ import { tamanhoAoEntrar } from './tamanhoAoEntrar'
 import { seatTokenCenter, tokenSizeInSquares, type Point } from './tokenSize'
 import { passengersOf, vehicleCarrying, withRiders } from './vehicle'
 import { casasDoCasco } from './veiculo/casasDoCasco'
-import { casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
+import { casasAteOCorpo, medidasDoCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
 import { ondeDaPe, ondeETerra } from '../regras/veiculo/daPe'
 import type { EscondidosDoVeiculo } from '../regras/veiculo/naAgua'
 import { pisoDe, type LugarNoPiso } from './pisos'
@@ -466,6 +466,13 @@ export function vehicleRiderSpots(
   return riders.map((rider) => casas.get(rider) ?? { x: vehicle.x, y: vehicle.y })
 }
 
+/** Até onde procurar em volta do veículo: do meio de um casco largo, as casas de sempre ainda ficam embaixo dele. */
+function aneisEmVoltaDo(vehicle: Token, grid: number): number {
+  if (!temCorpo(vehicle)) return GATHER_MAX_RING
+  const { comprimento, largura } = medidasDoCorpo(vehicle, grid)
+  return Math.max(GATHER_MAX_RING, Math.ceil(Math.min(comprimento, largura) / 2 / grid) + 1)
+}
+
 /**
  * DESCER DO VEÍCULO pela tela do jogador: onde a ficha `rider` fica. Ao lado
  * do veículo, fica onde está. Em cima dele (encosta na ficha do veículo, a
@@ -478,9 +485,9 @@ export function vehicleRiderSpots(
  * porta: quem está em cima da água vai para a margem. Sem terra por perto, a
  * água rasa que deixa passar (`ondeDaPe`). `null` = nem ela: não dá para
  * descer aqui. `escondidos`: a água e o abismo que não contam, na resposta a quem joga.
- * `podeFicar`, de quem chama, recusa casas: a recusada é pulada. `aneis`: até quantas casas procurar.
+ * `podeFicar`, de quem chama, recusa casas: a recusada é pulada. `aneis`: até quantas casas procurar (de fábrica, até sair de baixo do casco).
  */
-export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}, podeFicar: (casa: Point) => boolean = () => true, aneis = GATHER_MAX_RING): Point | null {
+export function disembarkSpot(map: MapData, vehicle: Token, rider: Token, ignore: ReadonlySet<string> = new Set(), escondidos: EscondidosDoVeiculo = {}, podeFicar: (casa: Point) => boolean = () => true, aneis = aneisEmVoltaDo(vehicle, map.grid)): Point | null {
   const here = { x: rider.x, y: rider.y }
   const size = tokenSizeInSquares(rider)
   const aoLado = !seatIsTaken({ ...map, tokens: [vehicle] }, here, size)

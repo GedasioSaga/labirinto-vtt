@@ -47,6 +47,8 @@ export interface RelevoParaPintar extends MedidaDaMalha {
   readonly rocha: Uint8Array
   readonly beira: Uint8Array
   readonly face: Uint8Array
+  /** 1 = rio ou lago do relevo: a água de verdade aparece ali, e a pedra não a cobre. */
+  readonly agua: Uint8Array
   /** `PAROU_AQUI`, `NA_SALA` ou 0. */
   readonly parada: Uint8Array
   /** O número da passagem em cada célula, como na malha. */
@@ -65,8 +67,8 @@ export interface RelevoParaPintar extends MedidaDaMalha {
 /** Quanto a pintura passa de onde o chão muda de altura, em quadrados: a sombra mais comprida e a copa da árvore. */
 export const ALCANCE_DA_PINTURA = 16
 const BLOCO = 16
-type Lista = 'H' | 'tinta' | 'rocha' | 'beira' | 'mato' | 'parada'
-const LISTAS: readonly Lista[] = ['H', 'tinta', 'rocha', 'beira', 'mato', 'parada']
+type Lista = 'H' | 'tinta' | 'rocha' | 'beira' | 'mato' | 'parada' | 'agua'
+const LISTAS: readonly Lista[] = ['H', 'tinta', 'rocha', 'beira', 'mato', 'parada', 'agua']
 
 const emCaixa = ({ a, b, largura }: Pick<LanceParaPintar, 'a' | 'b' | 'largura'>): Caixa => alargar([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], largura / 2 + 1)
 

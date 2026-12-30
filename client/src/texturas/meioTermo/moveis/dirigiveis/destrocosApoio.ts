@@ -12,6 +12,7 @@ import { cadeia, caixa, dentroDe, elipse, menos, poligono, type Forma, type Pont
 import { ruido } from '../motor'
 import { FULIGEM, juntos, noTubo, porRodinha, porSombraEmCima } from '../vapor/apoio'
 import { doLombo, ESCURO, mais, type Cor, type Lombo } from './apoio'
+import { crescida, emGrade, liso, soNaGrade } from './contaEmGrade'
 
 const TERRA: Rgb = [0x8e, 0x6e, 0x4e]
 const TERRA_FUNDA: Rgb = [0x5a, 0x45, 0x35]
@@ -81,15 +82,18 @@ export function roida(f: Forma, folga: number, quanto: number, semente: number, 
 
 /** A terra revirada: a sombra dela no chão, o miolo escuro e os sulcos no rumo em que a nave escorregou. */
 export function porTerra(o: Obra, pontos: readonly Ponto[], rumo: number, n: number): void {
-  const forma = poligono(macio(pontos))
+  const forma = soNaGrade(poligono(macio(pontos)), 12)
   const [co, si] = [Math.cos(rumo), Math.sin(rumo)]
+  const luz = liso(crescida(forma.b, 12), 2, (x, y) => {
+    const [ao, fora] = [x * co + y * si, y * co - x * si]
+    const sulco = Math.sin(fora * 0.42 + 2.4 * ruido(ao * 0.012, fora * 0.03 + n) + n)
+    return 0.13 * sulco * (0.5 + 0.5 * ruido(ao * 0.03 + n, fora * 0.05)) + 0.1 * ruido(x * 0.16, y * 0.16 + n)
+  })
   o.chapa(roida(forma, 5, 8, n), 0.1, TERRA_FUNDA, n, { camada: 1, alfa: 0.24, contorno: 0, bisel: 0, suave: 7 })
   o.chapa(roida(forma, 0, 8, n + 1, 0.07), 0.2, TERRA, n + 1, {
     camada: 1, alfa: 0.94, contorno: 0.16, bisel: 1.6, suave: 1.4,
     pincel: (x, y, s) => {
-      const [ao, fora] = [x * co + y * si, y * co - x * si]
-      const sulco = Math.sin(fora * 0.42 + 2.4 * ruido(ao * 0.012, fora * 0.03 + n) + n)
-      s[3] += 0.13 * sulco * (0.5 + 0.5 * ruido(ao * 0.03 + n, fora * 0.05)) + 0.1 * ruido(x * 0.16, y * 0.16 + n)
+      s[3] += luz(x, y)
       const d = forma.d(x, y)
       puxar(s, TERRA_FUNDA, Math.min(0.72, Math.max(0, (-d - 6) / 46)))
       puxar(s, TERRA_CLARA, 0.5 * dentro(Math.abs(d + 5) - 3, 5) * Math.max(0, ruido(x * 0.06 + n, y * 0.06) + 0.3))
@@ -99,7 +103,7 @@ export function porTerra(o: Obra, pontos: readonly Ponto[], rumo: number, n: num
 
 /** O monte que a proa empurrou, pelo contorno do pé dele: a encosta clara do lado da luz, escura do outro, e a terra seca no alto. */
 export function porMonte(o: Obra, pontos: readonly Ponto[], z: number, n: number, camada = 3): void {
-  const liso = poligono(macio(pontos))
+  const liso = emGrade(poligono(macio(pontos)))
   const pe = roida(liso, 0, 7, n, 0.08)
   const encosta = 20
   o.sombra(liso, 7, 0.24)
@@ -143,50 +147,92 @@ export interface Dobra {
   readonly forca?: number
 }
 
+/** De quantos em quantos px a luz das dobras é feita: ela é larga e lisa, e lida entre os nós sai igual. */
+const PASSO_DA_DOBRA = 2
+
 /** A luz das dobras: clara do lado da luz e escura do outro, com o risco fundo no pé. Cada dobra nasce fina em `por[0]` e se abre. */
 export function dobrado(dobras: readonly Dobra[], amassado = 0.09, semente = 0): Pincel {
   const prontas = dobras.map(({ por, r, forca = 0.36 }) => {
     const risco = solto(por, 4)
     // Longe da dobra a luz dela é zero: a caixa poupa a conta de quase todos os pontos do pano.
     const [xs, ys, folga] = [risco.map(([x]) => x), risco.map(([, y]) => y), r * 2.95]
-    return { por: risco, r, forca, x0: Math.min(...xs) - folga, x1: Math.max(...xs) + folga, y0: Math.min(...ys) - folga, y1: Math.max(...ys) + folga }
+    return { risco, r, forca, x0: Math.min(...xs) - folga, x1: Math.max(...xs) + folga, y0: Math.min(...ys) - folga, y1: Math.max(...ys) + folga }
+  })
+  const todas = [Math.min(...prontas.map((p) => p.x0)), Math.min(...prontas.map((p) => p.y0)), Math.max(...prontas.map((p) => p.x1)), Math.max(...prontas.map((p) => p.y1))] as const
+  const luz = liso(todas, PASSO_DA_DOBRA, (x, y) => {
+    let soma = amassado === 0 ? 0 : amassado * (ruido(x * 0.05 + semente, y * 0.05) + 0.6 * ruido(x * 0.14, y * 0.12 + semente))
+    for (const p of prontas) if (x >= p.x0 && x <= p.x1 && y >= p.y0 && y <= p.y1) soma += luzDaDobra(p.risco, p.r, p.forca, x, y)
+    return soma
   })
   return (x, y, s, _z, topo) => {
-    if (!topo) return
-    let luz = amassado * (ruido(x * 0.05 + semente, y * 0.05) + 0.6 * ruido(x * 0.14, y * 0.12 + semente))
-    for (const { por, r, forca, x0, x1, y0, y1 } of prontas) {
-      if (x < x0 || x > x1 || y < y0 || y > y1) continue
-      let [perto, px, py, onde] = [Infinity, 0, 0, 0]
-      const trechos = por.length - 1
-      for (let i = 0; i < trechos; i += 1) {
-        const [[ax, ay], [bx, by]] = [por[i], por[i + 1]]
-        const [dx, dy] = [bx - ax, by - ay]
-        const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
-        const [qx, qy] = [x - ax - dx * t, y - ay - dy * t]
-        const d = qx * qx + qy * qy
-        if (d < perto) [perto, px, py, onde] = [d, qx, qy, (i + t) / trechos]
-      }
-      const meia = r * (0.5 + 0.8 * onde)
-      if (perto > meia * meia * 5) continue
-      const some = Math.min(1, onde * 7, (1 - onde) * 3)
-      luz += forca * some * 2.3 * Math.exp(-perto / (meia * meia)) * ((px * LUZ_X + py * LUZ_Y) / meia)
-    }
-    s[3] += luz
+    if (topo) s[3] += luz(x, y)
   }
 }
 
-/** O queimado na beira de um corte: `corte` é a forma que sobrou, e a beira dela escurece até `largo` px para dentro. */
-export const queimadoNaBeira = (corte: Forma, largo: number, forca = 0.85, semente = 0): Pincel => (x, y, s) => {
-  const d = -corte.d(x, y) + largo * 0.5 * ruido(x * 0.08 + semente, y * 0.08)
-  const quanto = 1 - d / largo
+/** Roda em cada nó de cada pano: sem lista nova por trecho, que era o grosso do custo. */
+function luzDaDobra(risco: readonly Ponto[], r: number, forca: number, x: number, y: number): number {
+  let perto = Infinity
+  let px = 0
+  let py = 0
+  let onde = 0
+  const trechos = risco.length - 1
+  for (let i = 0; i < trechos; i += 1) {
+    const a = risco[i]
+    const b = risco[i + 1]
+    const dx = b[0] - a[0]
+    const dy = b[1] - a[1]
+    let t = ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1)
+    t = t < 0 ? 0 : t > 1 ? 1 : t
+    const qx = x - a[0] - dx * t
+    const qy = y - a[1] - dy * t
+    const d = qx * qx + qy * qy
+    if (d >= perto) continue
+    perto = d
+    px = qx
+    py = qy
+    onde = (i + t) / trechos
+  }
+  const meia = r * (0.5 + 0.8 * onde)
+  if (perto > meia * meia * 5) return 0
+  const some = Math.min(1, onde * 7, (1 - onde) * 3)
+  return forca * some * 2.3 * Math.exp(-perto / (meia * meia)) * ((px * LUZ_X + py * LUZ_Y) / meia)
+}
+
+/** A beira de onde o queimado vem: a da forma que sobrou ou, com `buraco`, a de um furo nela. */
+export interface Corte extends Forma {
+  readonly buraco?: true
+}
+export const emVoltaDe = (furo: Forma): Corte => ({ b: furo.b, d: furo.d, buraco: true })
+
+/** Quantos px para dentro da beira está o ponto; no buraco, a conta vai até `alcance` px dele. */
+function fundoDo(corte: Corte, alcance: number): (x: number, y: number) => number {
+  const { d } = soNaGrade(corte, corte.buraco === true ? alcance : 0)
+  return corte.buraco === true ? d : (x, y) => -d(x, y)
+}
+
+/** O queimado na beira de um corte, até `largo` px para dentro. */
+export const queimadoNaBeira = (corte: Corte, largo: number, forca = 0.85, semente = 0): Pincel => {
+  const fundo = fundoDo(corte, largo * 1.3)
+  return (x, y, s) => queimar(s, fundo(x, y), largo, forca, x, y, semente)
+}
+
+/** Escurece o ponto que está `fundo` px para dentro da beira. */
+function queimar(s: Float32Array, fundo: number, largo: number, forca: number, x: number, y: number, semente: number): void {
+  // O ruído leva a beira do queimado até um quarto de `largo` para lá ou para cá: além disso não há o que pintar.
+  if (fundo > largo * 1.25) return
+  const quanto = 1 - (fundo + largo * 0.5 * ruido(x * 0.08 + semente, y * 0.08)) / largo
   if (quanto <= 0) return
   puxar(s, [0x8a, 0x6a, 0x48], Math.min(1, quanto * 1.6) * forca * 0.7)
   puxar(s, QUEIMADO, Math.min(1, Math.max(0, quanto * 1.5 - 0.45)) * forca)
 }
 
 /** A madeira onde rachou: o miolo claro e fibroso junto do corte, e atrás dele a fumaça que a escureceu. */
-export const madeiraRachada = (corte: Forma, largo = 9, semente = 0): Pincel => (x, y, s) => {
-  const d = -corte.d(x, y)
+export const madeiraRachada = (corte: Corte, largo = 9, semente = 0): Pincel => {
+  const fundo = fundoDo(corte, largo * 5)
+  return (x, y, s) => rachar(s, fundo(x, y), largo, x, y, semente)
+}
+
+function rachar(s: Float32Array, d: number, largo: number, x: number, y: number, semente: number): void {
   if (d > largo * 5) return
   puxar(s, QUEIMADO, 0.5 * Math.min(1, Math.max(0, 1.1 - d / (largo * 4) + 0.4 * ruido(x * 0.05 + semente, y * 0.05))))
   puxar(s, [0xdc, 0xbc, 0x8a], 0.86 * dentro(d - largo * (0.8 + 0.7 * ruido(x * 0.06, y * 0.5 + semente)), largo * 0.8))
@@ -209,14 +255,15 @@ interface DoPano extends Pick<DaFatia, 'camada' | 'bisel'> {
 export function porPano(o: Obra, contorno: readonly Ponto[], z: number, cor: Cor, n: number, { dobras, antes, costuras = [], daCostura = cor, buracos = [], camada = 3, bisel = 1.8, alto = 5, amassado }: DoPano): Forma {
   const inteiro = poligono(contorno)
   const furos = buracos.map((b) => poligono(b))
-  const forma = furos.reduce((f, furo) => menos(f, furo), inteiro)
+  const forma = emGrade(furos.reduce((f, furo) => menos(f, furo), inteiro))
   porSombraEmCima(o.em(alto * 0.8, alto), forma, z - 0.6, n, camada, 0.34)
   o.chapa(forma, z, mais(cor, ESCURO, 0.4), n + 1, { camada, contorno: 0.4, bisel: 0 })
-  const queimados = furos.map((furo, i) => queimadoNaBeira({ b: furo.b, d: (x, y) => -furo.d(x, y) }, 11, 0.9, n + i))
+  const queimados = furos.map((furo, i) => queimadoNaBeira(emVoltaDe(furo), 11, 0.9, n + i))
   o.chapa(forma, z + 1.2, cor, n + 2, { camada, bisel, contorno: 0.5, pincel: juntos(antes, dobrado(dobras, amassado, n), ...queimados) })
+  const luzDaCostura = dobrado(dobras, 0, n)
   for (const [i, costura] of costuras.entries()) {
     const fita = dentroDe(cadeia(solto(costura), 2.7), forma)
-    o.chapa(fita, z + 1.6, daCostura, n + 4 + i, { camada, bisel: 1, contorno: 0.44, metal: 0.24, pincel: dobrado(dobras, 0, n) })
+    o.chapa(fita, z + 1.6, daCostura, n + 4 + i, { camada, bisel: 1, contorno: 0.44, metal: 0.24, pincel: luzDaCostura })
   }
   return forma
 }
@@ -380,13 +427,13 @@ export function porMiolo(o: Obra, forma: Forma, z: number, cavernas: readonly (r
 /** Um corpo comprido partido: a forma que sobrou e o corte dela, que é de onde o queimado vem. */
 export interface Partido {
   readonly forma: Forma
-  readonly corte: Forma
+  readonly corte: Corte
 }
 
 /** O pedaço que sobrou de um lado da quebra: de `de` a `ate`, com a ponta partida em dentes. */
 export function lomboPartido(l: Lombo, de: number, ate: number, quebra: 'de' | 'ate', dentes: number, fundo: number, semente: number, folga = 0): Partido {
   const [r, longe] = [l.raio(quebra === 'de' ? de : ate) + 14, 1e3]
-  const corte = quebra === 'de'
+  const todoOCorte = quebra === 'de'
     ? poligono([...lascado([de, r], [de, -r], dentes, fundo, semente), [longe, -longe], [longe, longe]])
     : poligono([...lascado([ate, -r], [ate, r], dentes, fundo, semente), [-longe, longe], [-longe, -longe]])
   const corpo = doLombo(l, folga)
@@ -394,7 +441,7 @@ export function lomboPartido(l: Lombo, de: number, ate: number, quebra: 'de' | '
     b: [quebra === 'de' ? de - fundo : de, corpo.b[1], quebra === 'ate' ? ate + fundo : ate, corpo.b[3]],
     d: (x, y) => Math.max(corpo.d(x, y), quebra === 'de' ? x - ate : de - x),
   }
-  return { corte, forma: { b: inteira.b, d: (x, y) => Math.max(inteira.d(x, y), corte.d(x, y)) } }
+  return { corte: { b: inteira.b, d: (x, y) => todoOCorte.d(x, y) }, forma: emGrade({ b: inteira.b, d: (x, y) => Math.max(inteira.d(x, y), todoOCorte.d(x, y)) }) }
 }
 
 /** O buraco arrombado num chão de tábuas ao comprido: cada tábua quebrou num ponto. */

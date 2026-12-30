@@ -1,30 +1,52 @@
 import { useState } from 'react'
-import type { HoraDaBase } from '../../regras/ceu/cenaPronta'
+import type { HoraDaCena } from '../../regras/cenaPronta/apoio'
 import { useMapStore } from '../../stores/mapStore'
 import './ceu.css'
 
-const HORAS: readonly { readonly hora: HoraDaBase; readonly nome: string }[] = [{ hora: 'dia', nome: 'De dia' }, { hora: 'noite', nome: 'De noite' }]
+const HORAS: readonly { readonly hora: HoraDaCena; readonly nome: string }[] = [{ hora: 'dia', nome: 'De dia' }, { hora: 'noite', nome: 'De noite' }]
 
-/** A CENA PRONTA "BASE NO CÉU" (30/12/2026): dois botões na ferramenta Chão. Entra por cima da cena, e um Ctrl+Z tira tudo. */
-export function CenaPronta() {
-  const porBaseNoCeu = useMapStore((s) => s.porBaseNoCeu)
+interface CenaProntaProps {
+  readonly id: string
+  readonly nome: string
+  /** O que ela traz, numa frase. */
+  readonly traz: string
+  /** O recado quando algum cadeado a segura. */
+  readonly presa: string
+  /** Põe a cena e devolve os avisos; `null` = um cadeado segurou. */
+  readonly onPor: (hora: HoraDaCena) => readonly string[] | null
+}
+
+/** Uma cena pronta: dois botões, um por hora. Entra por cima da cena, e um Ctrl+Z tira tudo. */
+function CenaPronta({ id, nome, traz, presa, onPor }: CenaProntaProps) {
   const [recado, setRecado] = useState('')
-  const por = (hora: HoraDaBase): void => {
-    const avisos = porBaseNoCeu(hora)
-    setRecado(avisos === null ? 'O terreno está preso pelo cadeado.' : ['Base no céu pronta.', ...avisos].join(' '))
+  const por = (hora: HoraDaCena): void => {
+    const avisos = onPor(hora)
+    setRecado(avisos === null ? presa : [`${nome} pronta.`, ...avisos].join(' '))
   }
   return (
     <div className="lb-field">
-      <span className="lb-label" id="lb-ceu-cena">Base no céu pronta</span>
-      <div className="ceu-exemplo" role="group" aria-labelledby="lb-ceu-cena">
-        {HORAS.map(({ hora, nome }) => (
+      <span className="lb-label" id={id}>{nome} pronta</span>
+      <div className="ceu-exemplo" role="group" aria-labelledby={id}>
+        {HORAS.map(({ hora, nome: daHora }) => (
           <button key={hora} type="button" className="lb-btn lb-btn--block" onClick={() => por(hora)}>
-            {nome}
+            {daHora}
           </button>
         ))}
       </div>
-      <p className="lb-field__hint">Plataformas, pontes, prédios e cascatas. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
+      <p className="lb-field__hint">{traz} Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
       <p className="lb-field__hint" role="status">{recado}</p>
     </div>
+  )
+}
+
+/** As cenas prontas da ferramenta Chão: a base no céu e a base de transmissão (30/12/2026). */
+export function CenasProntas() {
+  const porBaseNoCeu = useMapStore((s) => s.porBaseNoCeu)
+  const porBaseDeTransmissao = useMapStore((s) => s.porBaseDeTransmissao)
+  return (
+    <>
+      <CenaPronta id="lb-ceu-cena" nome="Base no céu" traz="Plataformas, pontes, prédios e cascatas." presa="O terreno está preso pelo cadeado." onPor={porBaseNoCeu} />
+      <CenaPronta id="lb-transmissao-cena" nome="Base de transmissão" traz="Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porBaseDeTransmissao} />
+    </>
   )
 }

@@ -11,8 +11,9 @@ import { juntos, naMedida, porRachadura, porSombraEmCima, type Desenho, type Ver
 import {
   beira, CLARO, doLombo, entreAros, ESCURO, lombo, mais, noLombo, panoUsado, PEDRA_CLARA, pintura, porArabesco, porAro, porEmblema, porFioDaImagem, porMedalhao, porMotor, tabuado, tintaUsada,
 } from './apoio'
+import { caida } from './contaEmGrade'
 import {
-  arrombado, dobrado, lomboPartido, macio, madeiraRachada, pedaco, porCacos, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara, queimadoNaBeira,
+  arrombado, dobrado, emVoltaDe, lomboPartido, macio, madeiraRachada, pedaco, porCacos, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara, queimadoNaBeira,
 } from './destrocosApoio'
 
 const DE_GOMOS = naMedida(14, 7)
@@ -100,7 +101,7 @@ function porProa(o: Obra, forma: FormaDoDirigivel, m: MateriaisDoMovel): void {
   const furo = poligono(arrombado([224, -38, 318, 18], 7, 87))
   const conves = menos(doLombo(CONVES), furo)
   porMiolo(p, furo, 17.4, [[[256, -44], [256, 34]], [[288, -44], [288, 34]]], mais(m.gondola, ESCURO, 0.2), 86, 3)
-  p.chapa(conves, 18, m.gondola, 90, { camada: 3, bisel: 1.6, contorno: 0.54, pincel: juntos(tabuado(7, 8), madeiraRachada({ b: furo.b, d: (x, y) => -furo.d(x, y) }, 3.4, 9)) })
+  p.chapa(conves, 18, m.gondola, 90, { camada: 3, bisel: 1.6, contorno: 0.54, pincel: juntos(tabuado(7, 8), madeiraRachada(emVoltaDe(furo), 3.4, 9)) })
   p.bloco(dentroDe(beira(doLombo(CONVES), 1.6, 1), menos(poligono([[196, -90], [400, -90], [400, 90], [196, 90]]), poligono([[250, 20], [320, 14], [316, 90], [256, 90]]))), 19, 21, m.detalhes, 91, { camada: 3, bisel: 0.9, contorno: 0.46, metal: 0.36 })
   porVara(p, [[262, 60], [286, 58], [304, 70], [324, 66]], 1.8, 20, m.detalhes, 92, 4)
   // O balão da proa: murchou por cima do casco, e o medalhão rachou.
@@ -246,4 +247,4 @@ const caido = (forma: FormaDoDirigivel): Desenho => (o, _a, _b, { m }: ContextoD
   porVelas(o, forma, m)
 }
 
-export const dirigivelDeGomosCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => DE_GOMOS.versao(caido(forma), { vapor: { x: 20, y: -20, fumaca: 'escura' } })
+export const dirigivelDeGomosCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => caida(DE_GOMOS, caido(forma), 20, -20)

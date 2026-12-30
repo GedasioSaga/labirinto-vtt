@@ -366,7 +366,12 @@ interface Alvo {
   readonly x0: number
   readonly y0: number
   readonly S: number
+  /** As formas da cena dizem a distância de verdade (`Cena.distanciaCerta`): longe da peça a linha anda aos saltos. */
+  readonly salta: boolean
 }
+
+/** Quantos pixels da linha dá para pular a `livre` px da beira: a metade do caminho, que vale também para a beira roída. */
+const pulo = (livre: number, S: number): number => (livre > 0 ? (livre * S) >> 1 : 0)
 
 /** Os limites em pixel da caixa `b` deslocada por (dx, dy) com `folga`, presos à imagem. */
 function janela(alvo: Alvo, b: Caixa, dx: number, dy: number, folga: number): [number, number, number, number] {
@@ -415,7 +420,7 @@ const NORMAL = new Float64Array(2)
  * frente para trás), cedendo a vez a cada linha.
  */
 function* pintarParte(alvo: Alvo, p: Peca): Generator<void, void, void> {
-  const { buf, W, x0, y0, S } = alvo
+  const { buf, W, x0, y0, S, salta } = alvo
   const f = p.forma
   const inv = 1 / S
   const largAA = p.suave > 0 ? p.suave * S : 1
@@ -436,7 +441,12 @@ function* pintarParte(alvo: Alvo, p: Peca): Generator<void, void, void> {
       const x = x0 + (px + 0.5) * inv - p.dx
       const d = f.d(x, y)
       let cob = 0.5 - (d * S) / largAA
-      if (cob <= 0) continue
+      if (cob <= 0) {
+        const n = salta ? pulo(d - p.suave - inv, S) : 0
+        px += n
+        o += 4 * n
+        continue
+      }
       if (cob > 1) cob = 1
       const t = -d
       normalDoChanfro(f, x, y, t, bisel, NORMAL)
@@ -590,7 +600,7 @@ export function bordaDaSombra(s: Pick<Sombra, 'z' | 'suave'>): number {
  * cruzam não somam (fica a mais forte em `mapa`).
  */
 function* pintarSombras(alvo: Alvo, sombras: readonly Sombra[], mapa: Float32Array): Generator<void, void, void> {
-  const { buf, W, x0, y0, S } = alvo
+  const { buf, W, x0, y0, S, salta } = alvo
   const inv = 1 / S
   for (const s of sombras) {
     const ox = SOMBRA_X * s.z
@@ -614,7 +624,8 @@ function* pintarSombras(alvo: Alvo, sombras: readonly Sombra[], mapa: Float32Arr
         // `fo * suave01(k)` (suave01 <= 1) não passa dele. Os dois poupam a conta da forma, a cara.
         if (buf[i * 4 + 3] === 1 || mapa[i] >= fo) continue
         const x = x0 + (px + 0.5) * inv
-        let k = 0.5 - s.forma.d(x - ox, y - oy) / (2 * su)
+        const longe = s.forma.d(x - ox, y - oy)
+        let k = 0.5 - longe / (2 * su)
         // A sombra satura em k = 1 (`suave01`): achado o miolo, as outras amostras não mudam nada.
         for (let j = 0; j < n && k < 1; j += 1) {
           const t = j / n
@@ -622,7 +633,11 @@ function* pintarSombras(alvo: Alvo, sombras: readonly Sombra[], mapa: Float32Arr
           const kj = 0.5 - s.forma.d(x - ox * t, y - oy * t) / (2 * suJ)
           if (kj > k) k = kj
         }
-        if (k <= 0) continue
+        if (k <= 0) {
+          // Só na sombra de uma leitura: na arrastada, uma das paradas pode estar mais perto que o alto.
+          if (salta && n === 0) px += pulo(longe - su - inv, S)
+          continue
+        }
         const a = fo * suave01(k)
         if (a > mapa[i]) mapa[i] = a
       }
@@ -822,7 +837,7 @@ export function* pintarCenaEmPassos(
   premultiplicada: boolean,
 ): Generator<void, void, void> {
   const { W, H, x0, y0 } = limites
-  const alvo: Alvo = { buf: new Float32Array(W * H * 4), sombra: new Float32Array(W * H).fill(1), W, H, x0, y0, S }
+  const alvo: Alvo = { buf: new Float32Array(W * H * 4), sombra: new Float32Array(W * H).fill(1), W, H, x0, y0, S, salta: cena.distanciaCerta === true }
   if (cena.soASombraProjetada !== undefined) {
     yield* pintarSoASombraProjetada(alvo, cena.partes, cena.soASombraProjetada.sobre, destino)
     return

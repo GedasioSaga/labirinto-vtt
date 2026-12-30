@@ -145,6 +145,33 @@ function paredesDela(r: RelevoDePe, ficha: FichaNoRelevo | null): { readonly cha
   }
 }
 
+/** Uma ponte do andar para quem planeja o caminho: as duas pontas, em px. */
+export interface PassagemDoRelevo {
+  readonly id: string
+  readonly a: RegionPoint
+  readonly b: RegionPoint
+}
+
+const NENHUMA_PASSAGEM: readonly PassagemDoRelevo[] = []
+const passagensPorRelevo = new WeakMap<RelevoDePe, readonly PassagemDoRelevo[]>()
+
+/** As pontes do andar que ligam dois chãos, inclusive as da caverna. A que a jogadora só viu até a metade acaba no ar, e não liga nada. */
+export function passagensDoCaminho(map: MapaComAlturas, piso: number): readonly PassagemDoRelevo[] {
+  const r = relevoDoAndar(map, piso)
+  if (r === undefined || r.malha.pontes.length === 0) return NENHUMA_PASSAGEM
+  const prontas = passagensPorRelevo.get(r)
+  if (prontas !== undefined) return prontas
+  const { malha: M, grade } = r
+  const emPx = ([x, y]: readonly [number, number]): RegionPoint => ({ x: Math.round(x * grade), y: Math.round(y * grade) })
+  const noChao = (p: RegionPoint, z: number): boolean => {
+    const q = chaoNoPonto(r, p)
+    return q >= 0 && Math.abs(M.Z[q] - z) <= RENTE && M.conhecido?.[q] !== 0
+  }
+  const passagens = M.pontes.map(({ id, a, b, za, zb }) => ({ id, a: emPx(a), b: emPx(b), za, zb })).filter(({ a, b, za, zb }) => noChao(a, za) && noChao(b, zb)).map(({ id, a, b }) => ({ id, a, b }))
+  passagensPorRelevo.set(r, passagens)
+  return passagens
+}
+
 const TETO_DE_CHAVES = 64
 const comRelevo = new WeakMap<readonly Wall[], Map<string, { readonly relevo: RelevoDePe; readonly paredes: Wall[] }>>()
 /** Listas que já saíram daqui: quem passa duas vezes pela porta não ganha o relevo em dobro. */

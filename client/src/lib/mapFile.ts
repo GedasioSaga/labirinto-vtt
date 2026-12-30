@@ -17,6 +17,7 @@ import { parseTransicao } from '../transicoes/catalogo'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
 import { readMoedas } from './troca'
 import { aguasDoArquivo } from './agua/dados'
+import { comOSomDoArquivo } from './agua/somDaQueda'
 import { isEfeitoNaLuz, isEfeitoNaPorta, isEfeitoNaZona, regraDoArquivo } from './estadoDoMundo'
 import { propPlayerImage, propPlayerLabel } from './propPlayerLook'
 import { readDoorKey } from './doorKey'
@@ -50,11 +51,12 @@ import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
 import { withoutContract, withoutLentMark } from './tokenLoan'
 import { fichaComRotinaDoArquivo } from './rotinaDoNpc'
-import { bancasDaFeiraDoArquivo } from './doMapFile/bancasDaFeiraDoArquivo'
+import { eventosNoMapaDoArquivo } from './doMapFile/eventosNoMapaDoArquivo'
 import { moradiaDoArquivo } from './doMapFile/moradiaDoArquivo'
 import { cassinoDoArquivo } from './doMapFile/cassinoDoArquivo'
 import { fichaComCensoDoArquivo, fichaComVidaDoArquivo, genteDoArquivo, vidaDaCenaDoArquivo } from './doMapFile/vidaDoArquivo'
 import { prediosDoArquivo, salaComPredioDoArquivo } from './doMapFile/predioDoArquivo'
+import { salaComTelhadoDoArquivo } from './doMapFile/telhadoDoArquivo'
 import { epocaDoArquivo } from './doMapFile/epocaDoArquivo'
 import { fichaComAuraDoArquivo } from './auras'
 import { fichaComFormaDoArquivo } from './formaVisivel'
@@ -591,7 +593,7 @@ function deserializeMapFields(json: string): MapData {
     // giro da sala passa como veio, desde que seja número (`roomRotationFromFile`)
     // SOM PELA PORTA (`regras/somPelaPorta.ts`): som de sala torto some e a sala fica calada.
     regions: entityList(parsed.regions).map((r) =>
-      salaDoFormato8(salaComPredioDoArquivo(salaComPlantaDoArquivo(lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' })))))))))))))), lerObjetoDoArquivo),
+      salaDoFormato8(salaComTelhadoDoArquivo(salaComPredioDoArquivo(salaComPlantaDoArquivo(lerSomDaSalaDoArquivo(semCamadaTorta(roomChamineFromFile(roomRoofLayerFromFile(roomRoofStyleFromFile(roomLabelStyleFromFile(roomVisionRadiusFromFile(roomFaccaoFromFile(roomSeeThroughFromFile(roomDarkFromFile(roomTextsFromFile(roomRotationFromFile({ ...r, fillColor: r.fillColor ?? '#3a7ad0', fillPattern: r.fillPattern ?? 'solid' }))))))))))))))), lerObjetoDoArquivo),
     ),
     // MUDA de cru para .map(): Token.image é obrigatório.
     // `imageData` (a cópia embutida que viaja até o jogador) NÃO ganha linha
@@ -720,7 +722,7 @@ function deserializeMapFields(json: string): MapData {
     // GENTE DE FUNDO (R0.1): as áreas, pelo leitor tolerante; ausente continua ausente (`doMapFile/vidaDoArquivo.ts`).
     ...genteDoArquivo(parsed.gente),
     ...moradiaDoArquivo(parsed.moradia), // QUEM MORA ONDE: as casas e as lojas (`doMapFile/moradiaDoArquivo.ts`); ausente continua ausente.
-    ...bancasDaFeiraDoArquivo(parsed.bancasDaFeira), // AS BANCAS DA FEIRA: quais objetos ela pôs, para sair com ela; ausente continua ausente.
+    ...eventosNoMapaDoArquivo(parsed, (props) => entityList(props).map(lerObjetoDoArquivo)), // A FEIRA E A FESTA: quais objetos cada uma pôs, e a arrumação guardada; ausente continua ausente.
     ...cassinoDoArquivo(parsed.cassino), // O CASSINO: as fichas de cada um e o prêmio que cresce (`doMapFile/cassinoDoArquivo.ts`); ausente continua ausente.
     ...vidaDaCenaDoArquivo(parsed.vidaDaCena),
     ...epocaDoArquivo(parsed.epoca), // A ÉPOCA DA CENA: ausente continua ausente.
@@ -808,14 +810,14 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas),
+    ...cidadeDoArquivo(parsed.cidade), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).
     // AMBIENTE: campos NOVOS e OPCIONAIS; as `particulas` de antes viram a chave de fumaça e brasas e voltam derivadas dela (`lib/ambiente.ts`).
     ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas),
     // ÁGUA: campo NOVO e OPCIONAL. Água torta sai; vazia abre sem o campo; o recorte do jogador nunca vem do arquivo (`lib/agua/dados.ts`).
-    ...aguasDoArquivo(parsed.aguas),
+    ...comOSomDoArquivo(aguasDoArquivo(parsed.aguas), parsed.aguas),
     // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).
     ...versaoDoFormatoDoArquivo(parsed.versaoDoFormato),
     // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é

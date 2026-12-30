@@ -50,6 +50,8 @@ export interface PedacoDoCampo {
   readonly rochas: readonly Uint8Array[] | null
   readonly beira: Uint8Array | null
   readonly tintas: readonly PesoDaTinta[]
+  /** Quanto cada ponto está na água, com a beira amaciada; `null` = nenhuma por perto. */
+  readonly agua: Float32Array | null
   /** Há por perto sala em que a pedra do vizinho não entra. */
   readonly temParada: boolean
   sombra: Float32Array | null
@@ -241,11 +243,11 @@ export function criarCampo(): CampoDasAlturas {
   }
 
   function fazer(ci: number, cj: number): PedacoDoCampo {
-    const { H, tinta, rocha, beira, parada } = deAgora()
+    const { H, tinta, rocha, beira, parada, agua: molhadas } = deAgora()
     const [x0, y0] = [ci * PEDACO, cj * PEDACO]
     const [ax, ay] = [x0 - MARGEM, y0 - MARGEM]
     const [quais, tintas, pedras] = [new Set<number>(), new Set<number>(), new Set<number>()]
-    let [temBeira, temParada] = [false, false]
+    let [temBeira, temParada, temAgua] = [false, false, false]
     for (let j = 0; j < (PEDACO + MARGEM * 2) * 2; j += 1) {
       for (let i = 0; i < (PEDACO + MARGEM * 2) * 2; i += 1) {
         const q = naMalha(ax * 2 + i, ay * 2 + j)
@@ -254,6 +256,7 @@ export function criarCampo(): CampoDasAlturas {
         if (rocha[q] !== 0) pedras.add(rocha[q])
         if (beira[q] !== 0) temBeira = true
         if (parada[q] === PAROU_AQUI) temParada = true
+        if (molhadas[q] === 1) temAgua = true
       }
     }
     const ordem = [...quais].sort((a, b) => a - b)
@@ -275,8 +278,10 @@ export function criarCampo(): CampoDasAlturas {
       if (cheio === 1) pesos = [{ tinta: t, peso: null }]
       else if (cheio === 0.5) pesos.push({ tinta: t, peso: recorte() })
     }
+    const molhado = temAgua ? encherMascara(ax, ay, (q) => molhadas[q] === 1) : 0
+    const agua = molhado === 0 ? null : molhado === 1 ? new Float32Array(N * N).fill(1) : recorte()
     const rochas = pedras.size < 2 ? null : sdf.map((s, n) => rochaDaBeira(x0, y0, niveis[n + 1], s, ...vetores[n]))
-    const p: PedacoDoCampo = { x0, y0, niveis, sdf, z: new Float32Array(N * N), rocha: new Uint8Array(N * N), rochas, beira: temBeira ? new Uint8Array(N * N) : null, tintas: pesos, temParada, sombra: null, fundo: null, zmin: 99, zmax: -99 }
+    const p: PedacoDoCampo = { x0, y0, niveis, sdf, z: new Float32Array(N * N), rocha: new Uint8Array(N * N), rochas, beira: temBeira ? new Uint8Array(N * N) : null, tintas: pesos, agua, temParada, sombra: null, fundo: null, zmin: 99, zmax: -99 }
     alturas(p, vetores)
     return p
   }

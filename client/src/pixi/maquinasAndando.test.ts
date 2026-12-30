@@ -4,10 +4,13 @@ import { criarMovel } from '../lib/mobilia'
 import { efeitosDaVersao, temEfeitos, type MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
 import { TIPOS_MOBILIA } from '../lib/mobilia/tipos'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../lib/mobilia/versoes'
+import { anguloDoFacho } from '../lib/fachoDoFarol'
+import { luzDoObjeto } from '../lib/luzDoFogo'
+import { faseDoId } from '../lib/ritmoDaLuz'
 import { movelQueMexe, vaporDoMovel } from '../texturas/meioTermo/moveis/pecasQueMexem'
 import type { Prop, TipoMobilia } from '../types/map'
 import type { ModuloDoRaster } from './drawPropSilhouettes'
-import { andaAlgo, aplicarPoseDoMovel, criarFormaDaNuvem, criarMovelQueMexe, montarPecas, type MovelQueMexeNoPalco } from './pecasQueMexem'
+import { andaAlgo, aplicarPoseDoMovel, criarMovelQueMexe, montarPecas, type MovelQueMexeNoPalco } from './pecasQueMexem'
 
 /**
  * AS MÁQUINAS ANDANDO (29/12/2026): o gráfico do movimento, amostrado a cada 0,1 s sem pintar nada. O motor é o caso mais difícil: o volante
@@ -26,7 +29,7 @@ const SEM_IMAGENS = {
   rasterDosMoveis: () => ({ abrirPassada: () => {}, fecharPassada: () => {}, imagemParaDesenhar: () => null, soltarDono: () => {}, marcarColada: () => {} }),
 } as unknown as ModuloDoRaster
 
-const montar = (movel: MovelQueMexeNoPalco): void => montarPecas(movel, SEM_IMAGENS, criarFormaDaNuvem)
+const montar = (movel: MovelQueMexeNoPalco): void => montarPecas(movel, SEM_IMAGENS)
 const maquina = (tipo: TipoMobilia, efeitos: MudancaDosEfeitos = {}): Prop => comAparenciaDoMovel(criarMovel(tipo, { x: 0, y: 0 }, GRADE, tipo), { efeitos })
 /** A máquina montada no palco. A fase zero põe todas na mesma hora, para as contas de cada uma baterem. */
 function noPalco(tipo: TipoMobilia, efeitos?: MudancaDosEfeitos): MovelQueMexeNoPalco {
@@ -130,6 +133,29 @@ describe('as máquinas a vapor andando (29/12/2026)', () => {
         const comPeca = efeitos?.giro !== undefined || efeitos?.bandeira !== undefined || (efeitos?.faisca !== undefined && efeitos.faisca.pontos === undefined)
         expect([movelQueMexe(tipo, versao) !== null, vaporDoMovel(tipo, versao) !== null], `${tipo}/${id}`).toEqual([comPeca, efeitos?.vapor !== undefined || efeitos?.fumaca !== undefined])
       }
+    }
+  })
+
+  it('o holofote de vigia varre: a cabeça e a luz apontam juntas a cada 0,1 s, dentro de 50 graus, e param com a chave desligada', () => {
+    const LADO = (50 * Math.PI) / 180
+    const vigia = noPalco('holofoteDeVigia')
+    const facho = luzDoObjeto(vigia.prop)?.facho
+    if (facho?.rumo === undefined) throw new Error('o holofote não tem facho')
+    const giros: number[] = []
+    for (let t = 0; t <= facho.voltaEmSegundos * 1000; t += PASSO_MS) {
+      aplicarPoseDoMovel(vigia, t, false)
+      const giro = vigia.pecas[0].pivo.rotation
+      expect(giro, `em ${t} ms`).toBeCloseTo(anguloDoFacho(t, facho, faseDoId(vigia.prop.id)) - facho.rumo, 9)
+      expect(Math.abs(giro)).toBeLessThanOrEqual(LADO + 1e-9)
+      giros.push(giro)
+    }
+    // Vai de uma beira à outra, e volta: cobre os dois lados numa volta só.
+    expect([Math.min(...giros), Math.max(...giros)].map((g) => Math.round((g * 180) / Math.PI))).toEqual([-50, 50])
+    const parado = noPalco('holofoteDeVigia', { giro: { desligado: true } })
+    for (const t of [0, 1300, 5200]) {
+      aplicarPoseDoMovel(parado, t, false)
+      const luz = luzDoObjeto(parado.prop)?.facho
+      expect([parado.pecas[0].pivo.rotation, luz === undefined ? null : anguloDoFacho(t, luz, 0.4) - (luz.rumo ?? 0)]).toEqual([0, 0])
     }
   })
 })

@@ -115,6 +115,13 @@ export const IDS_DAS_BASES_NO_CEU = [
 ] as const
 export type IdDaBaseNoCeu = (typeof IDS_DAS_BASES_NO_CEU)[number]
 
+/** A base de transmissão por fora (30/12/2026): as torres, as antenas, o que dá energia, o pátio e o que se encosta na parede. */
+export const IDS_DA_BASE_POR_FORA = [
+  'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'geradorDeFora', 'caixaDeForca', 'posteComCorrente', 'posteDeAltoFalantes',
+  'holofoteDeVigia', 'heliceDeVento', 'portaoDaBase', 'muretaDaBase', 'circuloDePouso', 'trepadeiraDeParede', 'canosDeParede', 'radiografia',
+] as const
+export type IdDaBasePorFora = (typeof IDS_DA_BASE_POR_FORA)[number]
+
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
 /** A peça é das bases no céu? */
@@ -151,6 +158,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DO_VAPOR,
   ...IDS_DO_CEU,
   ...IDS_DAS_BASES_NO_CEU,
+  ...IDS_DA_BASE_POR_FORA,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

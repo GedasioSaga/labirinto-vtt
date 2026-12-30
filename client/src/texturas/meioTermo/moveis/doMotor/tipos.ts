@@ -154,6 +154,11 @@ export interface Cena {
    */
   corDoPiso?: Rgb
   /**
+   * As formas da cena dizem a distância até a beira de verdade (nunca mais que o dobro dela): a pintura pula os pontos longe de cada peça em
+   * vez de perguntar a todos. Ausente = pergunta a todos.
+   */
+  distanciaCerta?: true
+  /**
    * Só a SOMBRA QUE AS PEÇAS PROJETAM (29/11/2026, a peça que mexe): nada é pintado, e a imagem sai preta com o alfa
    * do quanto as peças escureceriam o que está embaixo delas (`projetar`), só onde há uma das peças de `sobre` (a
    * parte parada e as peças de antes, em repouso): na imagem inteira, a sombra escurece as peças de baixo e não o

@@ -14,6 +14,7 @@ import { zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
+import type { AreaDeGente } from '../../types/mapa/vida'
 import type { Cidade } from '../../types/populacao'
 import { irParaOMestre } from '../livro/irPara'
 import { LinkDoLivro } from '../livro/LinkDoLivro'
@@ -24,6 +25,7 @@ import * as Z from './rotulosDaZona'
 import './gente.css'
 
 const SEM_CIDADES: readonly Cidade[] = []
+const SEM_GENTE: readonly AreaDeGente[] = []
 
 export interface GenteDaSalaProps {
   salaId: string
@@ -31,10 +33,11 @@ export interface GenteDaSalaProps {
 
 export function GenteDaSala({ salaId }: GenteDaSalaProps) {
   const area = useMapStore((s) => areaDaSala(s.map, salaId))
-  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao))
+  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao, periodoDaSessao(s)))
   const periodo = useAdventureStore((s) => periodoDaSessao(s))
   const agora = useMapStore((s) => quantosAgoraNaSala(semGenteNasCasas(s.map), salaId, periodo, zonas))
   const cidade = useAdventureStore((s) => cidadeQueRecebe(s.adventure?.populacao?.cidades ?? SEM_CIDADES))
+  const gente = useMapStore((s) => s.map.gente ?? SEM_GENTE)
   const dicaId = useId()
   if (area === null) {
     return (
@@ -63,7 +66,8 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
     )
   }
   const { zona } = achada
-  const linha = Z.linhaDaZona(zona.nome, zona.padrao)
+  const linha = `${Z.linhaDaZona(zona.nome, zona.padrao)}${area.pedaco === undefined ? '' : ` · ${Z.SO_ONDE_PINTOU}`}`
+  const outras = gente.filter((a) => a.sala === salaId && a.id !== area.id).flatMap((a) => zonaDaArea(a, zonas)?.zona.nome ?? [])
   return (
     <div className="lb-gente lb-gente--sala" role="group" aria-label={linha}>
       <span className="lb-label">{linha}</span>
@@ -71,6 +75,7 @@ export function GenteDaSala({ salaId }: GenteDaSalaProps) {
       <p id={dicaId} className="lb-field__hint">
         {Z.DICA_DA_SALA_NA_ZONA}
       </p>
+      {outras.length > 0 && <p className="lb-field__hint">{Z.tambemNestaSala(outras)}</p>}
       <button type="button" className="lb-btn lb-btn--block" aria-describedby={dicaId} onClick={() => useLivroDoMestreStore.getState().abrirZonaNaPopulacao(zona.id)}>
         {Z.ABRIR_NA_POPULACAO}
       </button>

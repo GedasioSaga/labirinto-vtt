@@ -92,6 +92,7 @@ export type MaterialDaParede =
   | 'vitral-de-engrenagem'
   | 'ferro-com-vitral-ambar'
   | 'parapeito-de-latao'
+  | 'pedra-branca-com-faixa'
 
 /** Preferência da PRÓXIMA parede na ferramenta: o traço de hoje ou a textura do material escolhido. Não vai para o mapa. */
 export type AcabamentoDaParede = 'linhas' | 'textura'

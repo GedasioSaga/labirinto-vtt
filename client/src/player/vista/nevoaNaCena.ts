@@ -93,17 +93,14 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   }
   // CAVERNA E RELEVO: a face da pedra e a beira do chão alto. A que ela vê abre nas duas; a que só lembra, na do conhecido. No túnel, a
   // pedra dele é que está por cima.
-  // Onde a beira da rocha acaba, a face se desfaz na névoa. As duas cavernas em separado: a beira de uma não emenda na da outra.
-  const rochas = noTunel ? [] : [rocha, rochaDeBaixo].filter((lista) => lista.length > 0)
-  for (const lista of rochas) {
+  // Onde a beira conhecida acaba, a face se desfaz na névoa. As duas cavernas e o relevo em separado: a beira de um não emenda na do outro.
+  const beiras = noTunel ? [] : [rocha, rochaDeBaixo, beira].filter((lista) => lista.length > 0)
+  for (const lista of beiras) {
     for (const { face } of desfazerPontas(faixasAVista(lista, polygons), width, height)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
     for (const { face } of facesConhecidas(lista, width, height)) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   }
-  const beiras = noTunel ? [] : beira
-  for (const { face } of faixasAVista(beiras, polygons)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
-  for (const { face } of beiras) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   let runs = 0
-  let memoryRings = rochas.length + beiras.length
+  let memoryRings = beiras.length
   if (explored) {
     // O contorno lembrado vem com a MESMA borda que o jogador viu ao vivo; sem
     // ele a memória sairia recortada em degrau de célula, faltando a faixa que

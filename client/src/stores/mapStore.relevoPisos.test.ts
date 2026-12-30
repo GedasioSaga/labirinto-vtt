@@ -3,6 +3,10 @@ import { useMapStore } from './mapStore'
 import * as mapFactory from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { mapaDoPiso } from '../lib/pisos'
+import { CENAS_PRONTAS, comACenaPronta } from '../regras/relevo/cenasProntas'
+import { passarPincel, porLago, porMontanha, porPassagem, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
+import { cenaDoRelevo, comOGestoNoRelevo } from '../regras/relevo/noMapa'
+import { useToastStore } from './toastStore'
 import type { Carimbo, MapData, PinceladaDeTextura, Region, RegionPoint, TracoDePenhasco } from '../types/map'
 
 /**
@@ -108,6 +112,59 @@ describe('penhasco por piso', () => {
   it('a costa é a da terra do piso em edição: sem terra no 1º piso, o risco não acha costa', () => {
     abrir({ ...mapaDeDoisPisos(), regions: [terra()] }, 1)
     expect(useMapStore.getState().riscarPenhasco({ modo: 'riscar', raio: 30, pontos: NA_COSTA })).toBe('longe-da-costa')
+  })
+})
+
+describe('a água do Relevo no mapa do mestre', () => {
+  const G = 50
+  const gesto = (g: (c: CenaDoRelevo) => FeitoNoRelevo) => useMapStore.getState().noRelevo((map, piso) => comOGestoNoRelevo(map, piso, g(cenaDoRelevo(map, piso))))
+  const umLago = (c: CenaDoRelevo): FeitoNoRelevo => porLago(c, [[12, 12], [20, 12]], { tamanho: 6, agua: { id: 'lago', cara: { cor: '#3a7ca5', barra: true } } })
+  const sala = (id: string, [x0, y0, x1, y1]: readonly [number, number, number, number]): Region => ({
+    id, tag: '', fillColor: '#654', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Copa' },
+    points: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => ({ x: x * G, y: y * G })),
+  })
+  const doLago = () => {
+    const { aguas, alturas } = useMapStore.getState().map
+    return { agua: aguas?.find((a) => a.id === 'lago')?.pontos, forma: alturas?.[0]?.formas.find((f) => f.tipo === 'lago') }
+  }
+  beforeEach(() => {
+    abrir(mapFactory.createEmptyMap('m-agua', 'M', 40, 30, G), 0)
+    useToastStore.setState({ toasts: [] })
+  })
+
+  it('o cadeado de Chão segura o rio e o lago, e o de Objetos, a cena com móveis; o resto do Relevo segue', () => {
+    const { toggleLayerLock } = useMapStore.getState()
+    toggleLayerLock('chao')
+    const antes = useMapStore.getState().map
+    expect(gesto(umLago)).toBeNull()
+    expect(useMapStore.getState().map).toBe(antes)
+    expect(gesto((c) => porMontanha(c, { x: 30, y: 15, raio: 6, altura: 4, andares: 1, irregular: 0, escadas: false, semente: 1 }))).not.toBeNull()
+    toggleLayerLock('chao')
+    toggleLayerLock('objetos')
+    const cena = (id: string) => useMapStore.getState().noRelevo((map, piso) => comACenaPronta(map, piso, CENAS_PRONTAS.find((c) => c.id === id) ?? CENAS_PRONTAS[0]))
+    expect(cena('acampamento')).toBeNull()
+    expect(cena('desfiladeiro')).not.toBeNull()
+  })
+
+  it('a Sala por cima do lago só o esconde: ele volta inteiro com ela fora, e a escada que perde o apoio sai com aviso', () => {
+    expect(gesto(umLago)?.avisos).toEqual([])
+    const inteiro = doLago()
+    const { addRoom, removeRegion } = useMapStore.getState()
+    addRoom(sala('metade', [16, 6, 26, 18]), [])
+    expect(doLago().agua).not.toEqual(inteiro.agua)
+    expect(deserializeMap(serializeMap(useMapStore.getState().map)).alturas).toEqual(useMapStore.getState().map.alturas)
+    removeRegion('metade')
+    expect(doLago()).toEqual(inteiro)
+    addRoom(sala('toda', [6, 6, 26, 18]), [])
+    expect(doLago().agua).toBeDefined()
+    removeRegion('toda')
+    expect(doLago()).toEqual(inteiro)
+
+    expect(gesto((c) => passarPincel(c, [[34, 4], [34, 26]], { tamanho: 6, sobe: 3 }))?.avisos).toEqual([])
+    expect(gesto((c) => porPassagem(c, [27, 24], [34, 24], { que: 'escada', largura: 2 }))?.avisos).toEqual([])
+    addRoom(sala('escada', [26, 21, 33, 27]), [])
+    expect(useMapStore.getState().map.alturas?.[0]?.formas.some((f) => f.tipo === 'passagem')).toBe(false)
+    expect(useToastStore.getState().toasts.map((t) => t.text)).toEqual(['1 escada perdeu o apoio e saiu. Ctrl+Z traz de volta.'])
   })
 })
 

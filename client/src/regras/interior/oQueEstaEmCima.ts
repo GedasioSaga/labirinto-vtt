@@ -14,7 +14,7 @@ import { boxRings, inAnyRing } from '../../lib/nevoa/caixas'
 import { faseDasZonasOcultas } from '../../lib/nevoa/faseDasZonasOcultas'
 import { secretRoomsOf } from '../../lib/nevoa/salaSecreta'
 import type { SelectionItem } from '../../lib/selectionModel'
-import type { MapData, Prop, RegionPoint } from '../../types/map'
+import type { MapData, Prop, RegionPoint, TipoMobilia } from '../../types/map'
 
 const pisoDe = (p: { readonly piso?: number }): number => p.piso ?? 0
 
@@ -29,15 +29,26 @@ function centroNaPegada(peca: Pick<Prop, 'x' | 'y'>, movel: Pick<Prop, 'x' | 'y'
   return Math.abs(dx * Math.cos(a) - dy * Math.sin(a)) <= movel.width / 2 + EPS && Math.abs(dx * Math.sin(a) + dy * Math.cos(a)) <= movel.height / 2 + EPS
 }
 
+/** Os tablados: moram no chão, por baixo de tudo, mas o que está em cima é deles (os tambores no palco da festa, 30/12/2026). */
+const TABLADOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['palcoDeBardo'])
+const ehTablado = ({ mobilia }: Prop): boolean => mobilia !== undefined && TABLADOS.has(mobilia)
+
 /** O objeto segura coisas em cima: não é de chão, não é um prédio inteiro nem está, ele mesmo, em cima de outro. */
-const segura = (p: Prop): boolean => !ficaEmCima(p) && !moraNoChao(p) && !ehConstrucao(p.mobilia)
+const segura = (p: Prop): boolean => !ficaEmCima(p) && (!moraNoChao(p) || ehTablado(p)) && !ehConstrucao(p.mobilia)
+
+/** A peça está em cima deste móvel. O prato da mesa que está no palco é da mesa: o tablado só segura o que não tem outro móvel embaixo. */
+function estaNele(peca: Prop, movel: Prop, props: readonly Prop[]): boolean {
+  if (pisoDe(movel) !== pisoDe(peca) || !centroNaPegada(peca, movel)) return false
+  return !ehTablado(movel) || !props.some((p) => p.id !== peca.id && !ehTablado(p) && segura(p) && pisoDe(p) === pisoDe(peca) && centroNaPegada(peca, p))
+}
 
 /** O móvel em que cada peça marcada `emCima` está, pelo id dela: o mais de cima da pilha, no mesmo piso. */
 export function movelDeCadaCoisa(props: readonly Prop[], quais: (peca: Prop) => boolean): ReadonlyMap<string, Prop> {
   const donos = new Map<string, Prop>()
   const coisas = props.filter((p) => p.emCima === true && quais(p))
   if (coisas.length === 0) return donos
-  const moveis = props.filter(segura)
+  const queSeguram = props.filter(segura)
+  const moveis = [...queSeguram.filter(ehTablado), ...queSeguram.filter((p) => !ehTablado(p))]
   for (const p of coisas) for (const m of moveis) if (pisoDe(m) === pisoDe(p) && centroNaPegada(p, m)) donos.set(p.id, m)
   return donos
 }
@@ -50,7 +61,7 @@ export function comOsDeCima(map: Pick<MapData, 'props'>, ids: readonly string[])
   const pedidos = new Set(ids)
   const moveis = map.props.filter((p) => pedidos.has(p.id) && segura(p))
   if (moveis.length === 0) return ids
-  const juntos = map.props.filter((p) => !pedidos.has(p.id) && ficaEmCima(p) && moveis.some((m) => pisoDe(m) === pisoDe(p) && centroNaPegada(p, m)))
+  const juntos = map.props.filter((p) => !pedidos.has(p.id) && ficaEmCima(p) && moveis.some((m) => estaNele(p, m, map.props)))
   return juntos.length === 0 ? ids : [...ids, ...juntos.map((p) => p.id)]
 }
 
@@ -143,7 +154,7 @@ export function noTamanhoComOsDeCima(props: Prop[], id: string, deAntes: Prop[])
  */
 export function emCimaDeEscondido(peca: Prop, props: readonly Prop[], ficaDeFora: (movel: Prop) => boolean = () => false): boolean {
   if (!ficaEmCima(peca)) return false
-  return props.some((m) => m.id !== peca.id && pisoDe(m) === pisoDe(peca) && segura(m) && centroNaPegada(peca, m) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
+  return props.some((m) => m.id !== peca.id && segura(m) && estaNele(peca, m, props) && (m.hidden === true || m.secret === true || ficaDeFora(m)))
 }
 
 const NENHUMA: ReadonlySet<string> = new Set()

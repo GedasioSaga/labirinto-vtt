@@ -43,6 +43,11 @@ export function criarFatiaDaCidade({ set, get, withHistory, barradoPelaCamada, t
     mostrarCasa: (n) => {
       if (comCasasMostradas(get().map, [n]) !== get().map) withHistory((m) => comCasasMostradas(m, [n]))
     },
+    porLuzesDaCidade: (luzes, juntar) => {
+      const { cidade } = get().map
+      if (cidade === undefined || cidade.luzes === luzes) return
+      withHistory((m) => ({ ...m, cidade: { ...cidade, luzes } }), juntar)
+    },
     nomearBairro: (id, nome, juntar) => {
       const { cidade } = get().map
       const bairro = cidade?.bairros.find((b) => b.id === id)

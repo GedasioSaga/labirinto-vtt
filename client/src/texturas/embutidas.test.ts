@@ -128,6 +128,8 @@ describe('biblioteca inicial de texturas', () => {
       'ferro-rebitado', 'ferro-rebitado-latao', 'grade-sobre-o-vao', 'grade-sobre-o-vao-canos', 'piso-de-latao', 'piso-de-latao-losangos', 'madeira-com-friso', 'madeira-com-friso-em-pe',
       // As bases no céu (30/12/2026): três cartões de duas formas.
       'pedra-do-ceu', 'pedra-do-ceu-fiadas', 'mosaico-do-ceu', 'mosaico-do-ceu-escamas', 'grade-sobre-a-nuvem', 'grade-sobre-a-nuvem-remendada',
+      // A base de transmissão (30/12/2026): um cartão de sete formas.
+      'laje-de-base', 'laje-de-base-faixa-azul', 'laje-de-base-faixa-azul-em-pe', 'laje-de-base-faixa-vermelha', 'laje-de-base-faixa-vermelha-em-pe', 'laje-de-base-faixa-amarela', 'laje-de-base-faixa-amarela-em-pe',
       'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
       // A leva de 14/12/2026: o cartão Chapa de ferro e o piso manchado.
       'chapa-enferrujada', 'chapa-azulada', 'chapa-vinho', 'chao-manchado-de-composto',

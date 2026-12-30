@@ -28,6 +28,8 @@ export interface RuaDaCena {
   readonly intacta: boolean
   /** Beco intacto: o único que se refaz com o bairro. */
   readonly beco: boolean
+  /** Um Caminho comum, que não nasceu na cidade: gesto nenhum o tira nem muda o traçado dele. */
+  readonly doMestre?: true
   /** Onde ela é ponte, píer ou cais. Ausente = chão inteiro. */
   readonly obra?: ObraDaRua
 }

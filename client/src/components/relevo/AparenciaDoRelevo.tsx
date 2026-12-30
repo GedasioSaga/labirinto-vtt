@@ -55,7 +55,7 @@ export function AparenciaDoRelevo() {
   return (
     <>
       <CenasProntas />
-      <Material rotulo="Chão do andar" semNenhum="O que já tem" valor={alturas?.base} aoEscolher={mudarBase}>
+      <Material rotulo="Chão do piso inteiro" semNenhum="O que já tem" valor={alturas?.base} aoEscolher={mudarBase}>
         <p className="lb-field__hint">Vai embaixo de tudo: sala, caminho e o que você pintou continuam por cima.</p>
       </Material>
       {alturas !== undefined && (

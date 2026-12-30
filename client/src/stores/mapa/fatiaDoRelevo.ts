@@ -1,4 +1,5 @@
 /** Fatia da store do mapa: o relevo do andar em edição. A conta mora em `regras/relevo/noMapa.ts`; aqui entra o resultado, num passo só do desfazer. */
+import { isLayerLocked } from '../../lib/layers'
 import { naPonteEscolhida } from '../../regras/relevo/altura'
 import { comABase, comACaraDoRelevo, type RelevoNoMapa } from '../../regras/relevo/noMapa'
 import type { MapData } from '../../types/map'
@@ -6,12 +7,17 @@ import type { CaraDoRelevo, MaterialDoRelevo } from '../../types/mapa/relevo'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 
-export function criarFatiaDoRelevo({ get, set, withHistory, passoSeMudou, terrenoBarrado }: ContextoDaStore) {
+export function criarFatiaDoRelevo({ get, set, withHistory, passoSeMudou, terrenoBarrado, aguaBarrada, barradoPelaCamada }: ContextoDaStore) {
+  /** O gesto mexeu também no que mora em outra camada: a água e o piso, em Chão; os móveis da cena pronta, em Objetos. O cadeado delas segura o gesto inteiro. */
+  const outraCamadaBarrada = (antes: MapData, feito: MapData): boolean =>
+    ((feito.aguas !== antes.aguas || feito.floor.some((peca, k) => peca !== antes.floor[k])) && aguaBarrada()) ||
+    (feito.props !== antes.props && barradoPelaCamada(isLayerLocked(antes.lockedLayers, 'objetos') ? ['objetos'] : []))
   return {
     noRelevo: (conta, juntar) => {
       const { map, pisoAtivo } = get()
       if (terrenoBarrado()) return null
       const { map: feito, id, avisos } = conta(map, pisoAtivo)
+      if (outraCamadaBarrada(map, feito)) return null
       if (feito !== map) withHistory(() => feito, juntar)
       return { id, avisos }
     },

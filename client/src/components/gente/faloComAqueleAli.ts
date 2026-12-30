@@ -27,6 +27,7 @@ import { chaveDoMorador, temMoradores } from '../../regras/moradia/quemMoraOnde'
 import { lembrancas, moradorDaVaga, type PessoaDoCenso } from '../../regras/populacao/censo'
 import { MORADOR_COM_MEMORIA } from '../../regras/populacao/chaveDaMemoria'
 import { OFICIO_NA_LOJA } from '../../regras/populacao/consultaDoMorador'
+import { oficioNaTela } from '../../regras/populacao/oficioNoGenero'
 import { censoDasCasas, cidadeDaPessoa, sementeSemCidade } from '../../regras/populacao/quemE'
 import type { MapData } from '../../types/map'
 import type { CensoDaFicha } from '../../types/populacao'
@@ -139,7 +140,7 @@ export function faloComQuemEsta(ponto: { x: number; y: number }): string | null 
   useVidaStore.getState().tirarFigurante(quem.id, cenaDaGente)
   // Selecionada: o painel já mostra quem ela é e o que lembra.
   useMapStore.getState().setSelection(selectionOfItem({ kind: 'token', id: tokenId }))
-  return virouPessoa(pessoa.nome, pessoa.oficio)
+  return virouPessoa(pessoa.nome, oficioNaTela(pessoa))
 }
 
 /** A ficha nasce do figurante mais perto do ponto. Devolve o nome dela, ou `null` se não havia ninguém ali. */

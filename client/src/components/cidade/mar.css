@@ -1,0 +1,4 @@
+/* Com o Cais e a Água são sete modos: quatro em cima e três embaixo, com o nome inteiro. */
+.lb-cidade-modos--mar {
+  grid-template-columns: repeat(4, 1fr);
+}

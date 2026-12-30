@@ -213,8 +213,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 - Os 24 aparelhos e móveis do grupo `radioETransmissao` são das duas épocas. A lista, com medidas e opções: `docs/planos/transmissao/LISTA.md`.
 - LUZ E MOVIMENTO por `Prop.luminoso`: o radar corre como `radar` (`luminosos.ts`; os pontos são enfeite fixo do desenho, nunca ficha nem lugar do mapa) e a antena
   como `peca`, com a chave e a velocidade dela (`vezesDaPeca`, `animadores.ts`). Texto do mestre: `letreiros.ts` (o nome do radar, o visor da bancada).
-- IMAGEM DO MESTRE além da pintura: `aceitaImagemDoMestre` e `janelaDaImagem` (`pintura.ts`) servem à bandeira comprida e ao tapete com barra. Peça nova que
-  receba imagem entra ali e ganha a versão "Imagem sua".
+- IMAGEM DO MESTRE além da pintura: `aceitaImagemDoMestre` e `janelaDaImagem` (`pintura.ts`) servem à bandeira comprida, ao tapete com barra, à torre-farol e ao
+  círculo de pouso. Peça nova que receba imagem entra ali e ganha a versão "Imagem sua" (a de janela redonda, também em `PECAS_COM_DISCOS`).
 
 ## A mina e a caverna (29/12/2026)
 - As 28 peças dos grupos `mina` e `caverna` são das duas épocas (`doMovelDaArteNova/mina.ts` e `caverna.ts`). A lista, com medidas e opções: `docs/planos/subsolo/LISTA.md`.
@@ -246,6 +246,15 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   O nome no casco é o letreiro de sempre, e o balanço (`soNoAr`) só aparece no cartão do veículo. Quem voa é dito em `regras/veiculo/corpo.ts`.
   A 4ª versão, "Destruído" (`destrocos.ts`, formato 55), é a nave caída: desenhos em `texturas/meioTermo/moveis/dirigiveis/destrocos*.ts`, sem sair do chão
   (`regras/veiculo/caido.ts`), com a fumaça fraca e o fogo, que nasce apagado (`nasceDesligado` e `forca`, em `doEfeito/tabela.ts`).
+  A conta de cada pixel dos destroços sai de uma grade (`dirigiveis/contaEmGrade.ts`): ruído ou distância novos nesses desenhos passam por ela, senão a pintura volta a levar segundos.
+- FUMAÇA E VAPOR (30/12/2026): força, cor (`escura`, `cinza`, `branca`) e vento por peça, no mesmo `Prop.efeitos` (formato 58, só quando mudam). Sem vento escolhido vale o da cena
+  (`lib/ventoDaCena.ts`). O vapor com `coluna: true` (`vapor/apoio.ts`) é a coluna dos destroços; os outros seguem com os dois bafos claros da chaminé.
 - BASES NO CÉU (30/12/2026, `docs/planos/bases-no-ceu/LISTA.md`): fichas em `doMovelDaArteNova/basesNoCeu.ts`, desenho em `texturas/meioTermo/moveis/basesNoCeu/`, o mesmo grupo
   `ceu`. O animador `passa` é a peça que atravessa a pegada e some nas pontas (a nuvem, a água, os pássaros), e os efeitos `agua` e `nuvem` têm chave, transparência e velocidade.
+- BASE DE TRANSMISSÃO POR FORA (30/12/2026, `docs/planos/transmissao-por-fora/LISTA.md`): fichas em `doMovelDaArteNova/basePorFora.ts`, grupo `baseDeTransmissao`, desenho em
+  `texturas/meioTermo/moveis/basePorFora/`. As de pedra branca com faixa usam as duas tintas da Marinha (`mobiliaCor` = pedra, `mobiliaCorDaLinha` = faixa), mas são desenho
+  do motor e não imagem: a cor entra na chave (`chaveDoMovel.ts`) só quando difere da de fábrica. O emblema é uma versão ("Com emblema", "Lisa", "Imagem sua").
+  A lente da torre-farol e a cabeça do holofote de vigia andam pela mesma conta da luz do mapa (`lib/fachoDoFarol.ts`; `varre` = vai e volta em vez de dar a volta).
+  A antena parabólica grande e a torre de hastes com cabos são versões das que já existiam (`colossal` e `grande`), e não peças novas; só nessas
+  versões elas têm as duas tintas (`COM_TINTA_NA_VERSAO`, por isso `aceitaPintura` pede a versão).
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).

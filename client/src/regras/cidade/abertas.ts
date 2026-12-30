@@ -157,7 +157,7 @@ function sem<T extends object>(lista: T[], f: Fechamento, sai: (item: T) => bool
 /** Os campos que o mapa pode não ter. O último item tirado tira o campo: a lista vazia no lugar dele contaria que ali havia algo. */
 const OPCIONAIS = [
   'texturas', 'carimbos', 'aguas', 'pocas', 'marcas', 'papeisNoChao', 'documentos', 'desafios', 'neblinaPintada', 'ambientePintado', 'penhascos', 'abismos', 'aberturas',
-  'plataformas', 'gente', 'bancasDaFeira', 'gatilhos', 'conveyors', 'hazards', 'perigos', 'gas',
+  'plataformas', 'gente', 'bancasDaFeira', 'festaNoMapa', 'arrumacoesGuardadas', 'gatilhos', 'conveyors', 'hazards', 'perigos', 'gas',
 ] as const satisfies readonly (keyof MapData)[]
 
 function semOpcional<T extends object>(lista: T[] | undefined, f: Fechamento, sai: (item: T) => boolean): T[] | undefined {
@@ -262,6 +262,8 @@ function semOQueHaNelas(map: MapData, f: Fechamento): MapData {
     plataformas: semOpcional(map.plataformas, f, (p) => daSala(p.sala) || f.dentro(p, p.id)),
     gente: semOpcional(map.gente, f, (g) => daSala(g.sala)),
     bancasDaFeira: semOpcional(map.bancasDaFeira, f, (b) => daSala(b.sala)),
+    festaNoMapa: semOpcional(map.festaNoMapa, f, (b) => daSala(b.sala)),
+    arrumacoesGuardadas: semOpcional(map.arrumacoesGuardadas, f, (b) => daSala(b.sala)),
     gatilhos: semOpcional(map.gatilhos, f, (g) => daSala(g.regionId)),
     conveyors: semOpcional(map.conveyors, f, (c) => daSala(c.roomId)),
     hazards: semOpcional(map.hazards, f, (h) => h.roomIds.every(daSala)),

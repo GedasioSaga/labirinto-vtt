@@ -181,6 +181,14 @@ export const MATERIAL_DO_CHAO: Readonly<Record<string, MaterialDoBarranco>> = {
   'ladrilho-azulado': 'pedra',
   'granito-salpicado': 'pedra',
   'lajeado-poligonal': 'pedra',
+  // A laje do pátio da base de transmissão (30/12/2026), lisa e com faixa.
+  'laje-de-base': 'pedra',
+  'laje-de-base-faixa-azul': 'pedra',
+  'laje-de-base-faixa-azul-em-pe': 'pedra',
+  'laje-de-base-faixa-vermelha': 'pedra',
+  'laje-de-base-faixa-vermelha-em-pe': 'pedra',
+  'laje-de-base-faixa-amarela': 'pedra',
+  'laje-de-base-faixa-amarela-em-pe': 'pedra',
   areia: 'areia',
   duna: 'areia',
   // A arte nova (22/12/2026, item 16): a areia com ondinhas é areia; a grama de lâminas e a com folhas, grama verde. O

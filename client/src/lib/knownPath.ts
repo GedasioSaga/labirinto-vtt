@@ -1,9 +1,11 @@
-import type { FloorPiece, MapData, NoPiso, RegionPoint, Wall } from '../types/map'
+import type { FloorPiece, MapData, NoPiso, RegionPoint, Token, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
 import { PAREDES_POR_FATIA } from './caminhamento/agenda'
 import { acharCaminhoNaMalha, type ResultadoDoCaminho } from './caminhamento/busca'
 import { criarMalha, type Malha, malhaPronta, type MapaDoCaminho, mesmaEstrutura, paredesAoLongo } from './caminhamento/malha'
 import { avancarMalha } from './caminhamento/marcos'
+import { distancia, mesmoPedaco, type Perna, rotaPelasPassagens } from './caminhamento/passagens'
+import { aguaNoCaminhoDoRecorte } from './agua/regra'
 import { findTokenPath, isTokenPathClear } from './collision'
 import { isPointExplored, type Exploration } from './exploration'
 import { compileFloor, type CompiledFloor } from './floorSdf'
@@ -11,7 +13,11 @@ import { chaoQueLimita } from './offFloor'
 import { pointInRing } from './floorContour'
 import { pisoDe } from './pisoDaEntidade'
 import { type BordaDoMapa, bordaDoMapa, dentroDaBorda, noMapaMaisPerto, type TamanhoComGrade, trechoNaBorda, trechosNaBorda } from '../regras/bordaDoMapa'
+import { atravessaAAgua, jeitoDe } from '../regras/movimento/jeito'
 import { saidaDoComodoSemPorta } from '../regras/movimento/saidaDoComodo'
+import { sobrePonteDoRelevo } from '../regras/relevo/altura'
+import type { MapaComAlturas } from '../regras/relevo/dePe'
+import { ehParedeDoRelevo, passagensDoCaminho } from '../regras/relevo/paredes'
 
 /**
  * ANDAR ATÉ AQUI: o caminho da ficha do jogador até um ponto, dobrando as
@@ -41,7 +47,10 @@ export interface KnownArea {
   concealed: readonly RegionPoint[][]
 }
 
-export type PathMap = Pick<MapData, 'width' | 'height' | 'grid' | 'walls' | 'floor' | 'offFloor'>
+export type PathMap = Pick<MapData, 'width' | 'height' | 'grid' | 'walls' | 'floor' | 'offFloor'> & Partial<Pick<MapData, 'aguas' | 'props'>> & MapaComAlturas
+
+/** Quem anda: o lugar e, quando é uma ficha, o que decide a altura e a água dela. */
+export type QuemAnda = Point & NoPiso & Partial<Pick<Token, 'movimento' | 'naPonte'>>
 
 export type MotivoSemCaminhoConhecido = 'sem-caminho' | 'porta-trancada' | 'porta-fechada'
 
@@ -311,6 +320,57 @@ function pelaFresta(malha: Malha, map: PathMap, from: Point & NoPiso, to: Point,
   return null
 }
 
+/** Quantas pernas a rota pelas pontes experimenta: cada uma é uma busca. */
+const MAX_PERNAS_PELAS_PONTES = 8
+/** A ponte só disputa com o caminho que já existe quando corta ao menos este tanto dele: quase igual, ela segue pelo chão. */
+const PONTE_VALE_A_PENA = 0.8
+
+/** Onde a água que barra não a deixa pisar, menos em cima da ponte que ela pode pisar. `null` = nada que a segure. */
+function aguaQueASegura(map: PathMap, from: QuemAnda): ((p: Point) => boolean) | null {
+  if (map.aguas === undefined) return null
+  const agua = aguaNoCaminhoDoRecorte({ ...map, aguas: map.aguas, props: map.props ?? [] }, pisoDe(from), from, (a) => atravessaAAgua(from, a))
+  if (agua === null) return null
+  const naPonte = sobrePonteDoRelevo(map, from)
+  return (p) => naPonte?.(p) !== true && agua(p)
+}
+
+const comprimento = (from: Point, trechos: readonly Point[]): number => trechos.reduce((soma, p, i) => soma + distancia(i === 0 ? from : trechos[i - 1], p), 0)
+
+/**
+ * O caminho por cima das pontes do relevo que ela conhece: do vale, sobe a escada, atravessa e segue. A malha é a de onde ela está, com
+ * as pontes de outra altura fechadas, e por isso cada uma entra como um salto reto. `melhorQue`: só serve se for mais curto que isto.
+ */
+function pelasPontes(malha: Malha, map: PathMap, from: QuemAnda, to: Point, chao: Mascara, seco: Mascara, melhorQue: number): Point[] | null {
+  const jeito = jeitoDe(from)
+  if (jeito === 'voar' || jeito === 'escalar') return null
+  const reta = ({ a, b }: { a: Point; b: Point }): number => distancia(a, b) + Math.min(distancia(from, a) + distancia(b, to), distancia(from, b) + distancia(a, to))
+  // No piso da ponte só a parede de verdade segura: a pedra e a água ficam embaixo dela.
+  const paredes = map.walls.filter((w) => !ehParedeDoRelevo(w.id))
+  const passagens = passagensDoCaminho(map, pisoDe(from)).filter((p) => reta(p) < melhorQue && isTokenPathClear(p.a, p.b, paredes, map.grid) && trechoNaMascara(map, p.a, p.b, chao))
+  if (passagens.length === 0) return null
+  const perna = (de: Point, para: Point): Perna<Point[]> | null => {
+    if (!mesmoPedaco(malha, map.walls, de, para)) return null
+    const r = pelaMalha(malha, map, de, para, seco)
+    return r.tipo === 'caminho' ? { custo: comprimento(de, r.trechos), trecho: r.trechos } : null
+  }
+  const rota = rotaPelasPassagens(passagens, from, to, perna, MAX_PERNAS_PELAS_PONTES)
+  if (rota === null || rota.custo >= melhorQue) return null
+  return rota.pernas.flatMap(({ trecho, atravessa }) => (atravessa === null ? trecho : [...trecho, atravessa.sai]))
+}
+
+/** O caminho de quem está no mapa: por fora da água que barra e, se for o caso, por cima das pontes; sem nenhum, o de sempre. */
+function noMapa(malha: Malha, map: PathMap, from: QuemAnda, to: Point, mascara: Mascara): CaminhoConhecido {
+  const agua = aguaQueASegura(map, from)
+  const seco: Mascara = agua === null ? mascara : (x, y) => !agua({ x, y }) && mascara(x, y)
+  const direto = seco(to.x, to.y) ? pelaMalha(malha, map, from, to, seco) : SEM_CAMINHO
+  const quanto = direto.tipo === 'caminho' ? comprimento(from, direto.trechos) * PONTE_VALE_A_PENA : Number.POSITIVE_INFINITY
+  const porCima = seco(to.x, to.y) ? pelasPontes(malha, map, from, to, mascara, seco, quanto) : null
+  if (porCima !== null) return { tipo: 'caminho', trechos: porCima }
+  if (direto.tipo === 'caminho') return direto
+  const r = agua === null ? direto : pelaMalha(malha, map, from, to, mascara)
+  return r.tipo === 'caminho' ? r : (pelaFresta(malha, map, from, to, mascara) ?? r)
+}
+
 /**
  * O caminho de `from` até `target` pelo que o jogador conhece, ou por que não
  * há: `sem-caminho` (destino no escuro, fora do chão, ou nenhum caminho
@@ -318,16 +378,14 @@ function pelaFresta(malha: Malha, map: PathMap, from: Point & NoPiso, to: Point,
  * conhecido, mas passa por ela). Cada trecho termina num ponto inteiro (o
  * último é o destino arredondado).
  */
-export function caminhoConhecido(map: PathMap, from: Point & NoPiso, target: Point, area: KnownArea): CaminhoConhecido {
+export function caminhoConhecido(map: PathMap, from: QuemAnda, target: Point, area: KnownArea): CaminhoConhecido {
   if (![from.x, from.y, target.x, target.y].every(Number.isFinite) || !mapaValido(map)) return SEM_CAMINHO
   // O pedido ao host sai em px inteiros (como o arrasto): o caminho é conferido já arredondado.
   const to = roundPoint(target)
   const mascara = mascaraConhecida(map, area)
   if (!mascara(to.x, to.y)) return SEM_CAMINHO
   const malha = malhaDoJogador(map)
-  if (!dentroDaBorda(bordaDoMapa(map), from)) return deForaDoMapa(malha, map, from, to, mascara)
-  const r = pelaMalha(malha, map, from, to, mascara)
-  return r.tipo === 'caminho' ? r : (pelaFresta(malha, map, from, to, mascara) ?? r)
+  return dentroDaBorda(bordaDoMapa(map), from) ? noMapa(malha, map, from, to, mascara) : deForaDoMapa(malha, map, from, to, mascara)
 }
 
 /**
@@ -365,7 +423,7 @@ function passoDaAmostra(map: PathMap): number {
  * é o fim de um trecho reto (o último é `to`). `null` quando não há caminho
  * conhecido (o motivo está em `caminhoConhecido`).
  */
-export function findKnownPath(map: PathMap, from: Point & NoPiso, target: Point, area: KnownArea): Point[] | null {
+export function findKnownPath(map: PathMap, from: QuemAnda, target: Point, area: KnownArea): Point[] | null {
   const r = caminhoConhecido(map, from, target, area)
   return r.tipo === 'caminho' ? r.trechos : null
 }

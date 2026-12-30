@@ -1,8 +1,8 @@
 import { sementeDoTexto } from '../../lib/dados3d/acaso'
 import type { MapData, Periodo } from '../../types/map'
-import type { Cidade, PopulacaoDaCampanha } from '../../types/populacao'
+import type { Cidade, EnfeitesDaFesta, PopulacaoDaCampanha } from '../../types/populacao'
 import { moradiaDaCena } from '../moradia/quemMoraOnde'
-import { eventoLigado, filaDaFeira, horaDoToque, ondeDaFesta, USO_SEM_TOQUE } from './eventos'
+import { enfeitesLigados, eventoLigado, filaDaFeira, horaDoToque, ondeDaFesta, populacaoNaHora, USO_SEM_TOQUE } from './eventos'
 import { cidadeDaCena, serveACena, zonaDasCasas } from './quemE'
 
 /*
@@ -54,6 +54,8 @@ export function salasDeCasa(map: MapData): ReadonlySet<string> {
 export interface FestaNaCena {
   /** As Salas da zona da festa, fora as casas. */
   readonly salas: readonly string[]
+  /** A zona da festa. */
+  readonly zona: string
   /** A força: a % dos que não trabalham agora que vai à festa. */
   readonly valor: number
 }
@@ -76,7 +78,7 @@ function festaNaCena(cidade: Cidade, map: MapData): FestaNaCena | null {
   const zona = ondeDaFesta(cidade)
   const casas = salasDeCasa(map)
   const salas = (map.gente ?? []).filter((a) => a.zona !== undefined && a.zona === zona && !casas.has(a.sala) && (a.mancha !== undefined || map.regions.some((r) => r.id === a.sala && r.room !== undefined))).map((a) => a.sala)
-  return salas.length === 0 ? null : { salas: [...new Set(salas)], valor: festa.valor }
+  return salas.length === 0 || zona === undefined ? null : { salas: [...new Set(salas)], zona, valor: festa.valor }
 }
 
 /** Os eventos da cidade nesta cena agora; `null` = nenhum mexe com quem mora ou trabalha nela (tudo como a cena é). */
@@ -96,9 +98,28 @@ export function eventosDaCena(populacao: PopulacaoDaCampanha | undefined, sceneI
   if (populacao === undefined) return null
   const antes = guardados.get(map)
   if (antes !== undefined && antes.populacao === populacao && antes.sceneId === sceneId && antes.periodo === periodo) return antes.eventos
-  const eventos = eventosNasCasas(cidadeDosEventos(populacao, sceneId, map), map, periodo)
+  const eventos = eventosNasCasas(cidadeDosEventos(populacaoNaHora(populacao, periodo), sceneId, map), map, periodo)
   guardados.set(map, { populacao, sceneId, periodo, eventos })
   return eventos
+}
+
+/** Os enfeites que a festa quer nesta cena agora. */
+export interface EnfeitesNaCena {
+  readonly enfeites: EnfeitesDaFesta
+  /** A zona da festa. */
+  readonly zona: string
+  /** Os lugares dela, fora as casas. */
+  readonly salas: readonly string[]
+}
+
+/** O que a festa quer pôr nesta cena agora; `null` = nada (sem festa, fora da hora dela, sem a chave, ou a zona não está aqui). */
+export function enfeitesDaCena(deSempre: PopulacaoDaCampanha | undefined, sceneId: string, map: MapData, periodo: Periodo): EnfeitesNaCena | null {
+  const populacao = deSempre === undefined ? undefined : populacaoNaHora(deSempre, periodo)
+  const cidade = cidadeDosEventos(populacao, sceneId, map)
+  const enfeites = cidade === null ? null : enfeitesLigados(eventoLigado(cidade, 'festa'))
+  if (cidade === null || enfeites === null) return null
+  const festa = eventosDaCena(deSempre, sceneId, map, periodo)?.festa ?? null
+  return festa === null ? null : { enfeites, zona: festa.zona, salas: festa.salas }
 }
 
 /** Quem vai à festa entre os que podem: `valor`% deles, sempre os mesmos enquanto a lista é a mesma (o sorteio sai da chave de cada um). */
