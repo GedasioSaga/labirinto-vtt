@@ -190,7 +190,12 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     guardarPartes(mapa.texturas === undefined || !comTerreno ? null : await p.texturas.pintarPorPartes(entradaDasTexturas(mapa, piso), { leve: !nitido, mundo }))
   }
   const pintarTerreno = async (): Promise<void> => {
-    guardarPartes(await p.terreno.pintarPorPartes({ cena: `${mapa.id}|andar-de-baixo`, mapa, floor: chaoVisivel, importadas: mapa.texturasImportadas }, { leve: !nitido, mundo }))
+    const entrada = { cena: `${mapa.id}|andar-de-baixo`, mapa, floor: chaoVisivel, importadas: mapa.texturasImportadas }
+    guardarPartes(await p.terreno.pintarPorPartes(entrada, 'cima', { leve: !nitido, mundo }))
+    const deBaixo = await p.terreno.pintarPorPartes(entrada, 'fundo', { leve: !nitido, mundo })
+    guardarPartes(deBaixo)
+    // Embaixo de tudo: antes do Chão Liso.
+    if (deBaixo !== null) chao.addChildAt(deBaixo.camada, 0)
   }
   const pintarACimaDoChao = async (): Promise<void> => {
     if (comTerreno) for (const pintura of await p.pinturaDeCima.pintarPorPartes(entradaDaPinturaDeCima(mapa, piso), { leve: !nitido, mundo })) guardarPartes(pintura)

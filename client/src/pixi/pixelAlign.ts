@@ -32,6 +32,15 @@ export function pixelGrid(cameraScale: number, rendererResolution: number, cssWi
   return { pxPerWorld: validPositive(cameraScale, 1) * res, physicalWidth: hairlinePhysicalWidth(cssWidth, res) }
 }
 
+/** A casa que mede isto na tela mostra a grade inteira, e a que mede isto, nenhuma: a linha tem 1 px e taparia o mapa. */
+const CASA_COM_GRADE_INTEIRA_PX = 4
+const CASA_SEM_GRADE_PX = 1
+
+/** Quanto da grade aparece com a casa deste tamanho na tela, de 0 a 1. O mapa enorme visto inteiro (P35) sai sem ela. */
+export function presencaDaGrade(casaNaTela: number): number {
+  return Math.min(1, Math.max(0, (casaNaTela - CASA_SEM_GRADE_PX) / (CASA_COM_GRADE_INTEIRA_PX - CASA_SEM_GRADE_PX)))
+}
+
 /** Largura do traço em px de mundo (o que vai no `stroke({ width })`). */
 export function strokeWidthInWorld(grid: PixelGrid): number {
   return grid.physicalWidth / grid.pxPerWorld

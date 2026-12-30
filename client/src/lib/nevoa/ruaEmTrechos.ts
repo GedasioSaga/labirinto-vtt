@@ -4,9 +4,11 @@
  * que rua é, nem que ela continua. O Caminho que limita o chão segue inteiro, como o resto do chão. Pura.
  */
 import type { FloorPiece, MapData, RegionPoint } from '../../types/map'
-import { pontosDoCorredor, shapeCenter } from '../floorSdf'
+import { pieceBounds, pontosDoCorredor, shapeCenter } from '../floorSdf'
 import { foraDoChaoLivre } from '../offFloor'
 import { douglasPeucker } from '../pontosChave'
+import { boxOf, type Box } from './caixas'
+import type { OndeConhece } from './ondeConhece'
 import { floorPieceForPlayer } from './pincelNoChao'
 import { clippedIslandId } from './recorteNaZona'
 
@@ -19,13 +21,16 @@ interface Trecho {
   readonly peca: FloorPiece
   /** O eixo e as duas beiras. */
   readonly amostras: readonly RegionPoint[]
+  readonly caixa: Box | null
 }
 
-/** Diz se a peça de chão desta cena sai em trechos. `temBairro`: quem já tirou do mapa as casas da camada escondida responde por ele. */
+/**
+ * Diz se a peça de chão desta cena sai em trechos. A rua da cidade sai assim também na cena que já não tem bairro: depois do desfazer,
+ * a que ela só viu num pedaço ia inteira. `temBairro`: quem já tirou do mapa as casas da camada escondida responde por ele.
+ */
 export function ruasQueSaemEmTrechos(map: Pick<MapData, 'cidade' | 'offFloor' | 'floor'>, temBairro = map.cidade !== undefined): (peca: FloorPiece) => boolean {
-  if (!temBairro) return () => false
   const livre = foraDoChaoLivre(map)
-  return (peca) => peca.op === 'add' && peca.material !== undefined && peca.shape.kind === 'corridor' && peca.hidden !== true && (peca.soPintura === true || livre)
+  return (peca) => (temBairro || peca.rua === true) && peca.op === 'add' && peca.material !== undefined && peca.shape.kind === 'corridor' && peca.hidden !== true && (peca.soPintura === true || livre)
 }
 
 /** A curva que a tela desenha, já girada, com um ponto a cada casa no máximo. */
@@ -88,14 +93,33 @@ function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
   }
   if (atual.length > 1) pedacos.push(atual)
   const base = floorPieceForPlayer(peca)
-  const trechos = pedacos.map((pontos, i) => ({ peca: pecaDosPontos(base, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1)), amostras: amostrasDosPontos(pontos) }))
+  const trechos = pedacos.map((pontos, i): Trecho => {
+    const amostras = amostrasDosPontos(pontos)
+    return { peca: pecaDosPontos(base, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1)), amostras, caixa: boxOf(amostras) }
+  })
   deCadaRua.set(peca, { grid, trechos })
   return trechos
 }
 
-/** Os pedaços da rua com algum ponto que ela conhece. O mesmo pedaço volta no MESMO objeto. */
-export const trechosConhecidos = (peca: FloorPiece, grid: number, conhece: (p: RegionPoint) => boolean): FloorPiece[] =>
-  trechosDaRua(peca, grid).flatMap((t) => (t.amostras.some(conhece) ? [t.peca] : []))
+const caixas = new WeakMap<FloorPiece, Box>()
+/** A caixa da rua, guardada por ela: a cidade grande pergunta por todas a cada passo. */
+function caixaDaRua(peca: FloorPiece): Box {
+  const pronta = caixas.get(peca)
+  if (pronta !== undefined) return pronta
+  const caixa = pieceBounds(peca)
+  caixas.set(peca, caixa)
+  return caixa
+}
+
+/** As ruas que ela com certeza não conhece: fora da lembrança e longe de tudo o que viu. `candidata`: a que sai em trechos. */
+export function ruasLongeDoConhecido(floor: readonly FloorPiece[], candidata: (peca: FloorPiece) => boolean, onde: OndeConhece | undefined): ReadonlySet<FloorPiece> {
+  if (onde === undefined) return new Set()
+  return new Set(floor.filter((f) => candidata(f) && !onde(caixaDaRua(f))))
+}
+
+/** Os pedaços da rua com algum ponto que ela conhece. O mesmo pedaço volta no MESMO objeto. `talvez`: `false` é certeza de que a caixa não tem nenhum. */
+export const trechosConhecidos = (peca: FloorPiece, grid: number, conhece: (p: RegionPoint) => boolean, talvez: OndeConhece = () => true): FloorPiece[] =>
+  trechosDaRua(peca, grid).flatMap((t) => (t.caixa !== null && talvez(t.caixa) && t.amostras.some(conhece) ? [t.peca] : []))
 
 /** A rua que entra no lugar escondido acaba na entrada dele; do outro lado, se sair, é outra rua. */
 export function ruaForaDo(peca: FloorPiece, grid: number, escondido: (p: RegionPoint) => boolean): FloorPiece[] {

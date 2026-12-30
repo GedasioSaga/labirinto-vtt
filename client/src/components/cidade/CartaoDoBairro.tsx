@@ -11,6 +11,7 @@ import { useMapStore } from '../../stores/mapStore'
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
 import { ApagarNoFim, Cabeca, contarCasas } from './Cabeca'
 import { CartaoDaCasa } from './CartaoDaCasa'
+import { CartaoDaCidade } from './CartaoDaCidade'
 import { CartaoDaMuralha, CartaoDaMuralhaNova } from './CartaoDaMuralha'
 import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
@@ -80,14 +81,6 @@ function BairroNovo() {
   )
 }
 
-function ACidade({ casas, bairros }: { readonly casas: number; readonly bairros: number }) {
-  return (
-    <>
-      <Cabeca titulo="A cidade">{casas === 0 ? 'Nenhuma casa ainda' : `${contarCasas(casas)} em ${bairros === 1 ? '1 bairro' : `${bairros.toLocaleString('pt-BR')} bairros`}`}</Cabeca>
-      <p className="lb-field__hint">Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.</p>
-    </>
-  )
-}
 
 /** O cartão da casa, da rua, da muralha ou do bairro escolhido; sem nenhum, o `senao`. */
 function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
@@ -116,12 +109,11 @@ function CartaoDoEscolhido({ senao }: { readonly senao: ReactNode }) {
 }
 
 function CartaoDoModo() {
-  const map = useMapStore((s) => s.map)
   const modo = useFerramentaDoBairro((s) => s.modo)
   if (modo === 'bairro') return <BairroNovo />
   if (modo === 'rua') return <CartaoDaRuaNova />
   if (modo === 'muralha') return <CartaoDaMuralhaNova />
-  return <ACidade casas={(map.cidade?.casas.length ?? 0) + casasAbertas(map).length} bairros={map.cidade?.bairros.length ?? 0} />
+  return <CartaoDaCidade />
 }
 
 /** Com a Selecionar na mão (P45): o cartão do que ela pegou na cidade, ou o que a ficha mostraria sem isso. */

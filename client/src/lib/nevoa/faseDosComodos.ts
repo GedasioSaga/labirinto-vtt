@@ -27,7 +27,7 @@ import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
  * o que as próximas usam. Saiu do fogFilter sem mudar comportamento (Fase 3).
  */
 export function faseDosComodos(ctx: {
-  authoritySegmentsOf: ReturnType<typeof faseDasParedesTetosEVisao>['authoritySegmentsOf']
+  authoritySegmentsDeLonge: ReturnType<typeof faseDasParedesTetosEVisao>['authoritySegmentsDeLonge']
   authorityVision: ReturnType<typeof faseDasParedesTetosEVisao>['authorityVision']
   brushed: ReturnType<typeof faseDasParedesTetosEVisao>['brushed']
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
@@ -54,7 +54,7 @@ export function faseDosComodos(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authoritySegmentsOf, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authoritySegmentsDeLonge, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, olhoDeCima, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   // Ponto na sala secreta FECHADA nunca está à vista: a autoridade olha através dela (F09, "Duas visões"), e o de dentro continua escondido.
@@ -270,7 +270,7 @@ export function faseDosComodos(ctx: {
     const point = { x: light.x, y: light.y }
     // TERRENO ALTO: de outro piso, o olhar só para nas paredes do piso de quem olha, e no chão dele.
     if (inHiddenPlace(point) || cobertoDeCima?.(point) === true) return false
-    return ownTokens.some((t, i) => hasLineOfSight({ x: t.x, y: t.y }, point, deCima === null ? authoritySegmentsOf(i) : deCima.obstaculos))
+    return ownTokens.some((t, i) => hasLineOfSight({ x: t.x, y: t.y }, point, deCima === null ? authoritySegmentsDeLonge(i) : deCima.obstaculos))
   }
 
   /**

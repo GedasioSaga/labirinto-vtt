@@ -15,7 +15,7 @@ import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
 import { acertarAPraca, acertarAsPracas } from './praca'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
-import { MATERIAL_DA_RUA, MATERIAL_DO_BECO, assinaturaDaRua, pecaDaRua, ruaDoBairro } from './ruas'
+import { MATERIAL_DA_RUA, MATERIAL_DO_BECO, assinaturaDaRua, idDaRuaDoBairro, pecaDaRua, ruaDoBairro } from './ruas'
 import { terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 export const ESCOLHAS_PADRAO: Readonly<EscolhasDoBairro> = { aperto: 0.8, torto: 0.35, tamanho: 0.5, becos: true, patio: true }
@@ -59,8 +59,9 @@ function refazer(cena: CenaDaCidade, bairro: BairroDoMapa): ResultadoDoGesto {
   const pecas: FloorPiece[] = []
   let proximo = cena.proximo
   const fazerRua: FazerRua = (pontos, largura, chave, beco) => {
-    while (ocupados.has(`cidade-rua-${proximo}`)) proximo += 1
-    const peca = pecaDaRua(`cidade-rua-${proximo}`, pontos, largura, beco ? MATERIAL_DO_BECO : MATERIAL_DA_RUA, cena.grade)
+    const { id, numero } = idDaRuaDoBairro(bairro.semente, proximo, ocupados)
+    proximo = numero
+    const peca = pecaDaRua(id, pontos, largura, beco ? MATERIAL_DO_BECO : MATERIAL_DA_RUA, cena.grade)
     const rua = peca === null ? null : ruaDoBairro(peca, chave, bairro.id, cena.grade)
     if (peca === null || rua === null) return null
     proximo += 1

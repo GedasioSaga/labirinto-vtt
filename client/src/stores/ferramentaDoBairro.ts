@@ -44,7 +44,8 @@ interface FerramentaDoBairro {
 }
 
 export const useFerramentaDoBairro = create<FerramentaDoBairro>((set) => ({
-  modo: 'bairro',
+  // Em Mover o primeiro arrasto anda no mapa, e o cartão é o da cidade inteira.
+  modo: 'mover',
   escolhas: { ...ESCOLHAS_PADRAO },
   paleta: PALETA_PADRAO,
   ruaNova: { largura: 3, chao: MATERIAL_DA_RUA },

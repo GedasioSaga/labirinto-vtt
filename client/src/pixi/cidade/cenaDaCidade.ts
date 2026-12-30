@@ -2,7 +2,7 @@
  * A CIDADE PARA O PINTOR (P30): do mapa do mestre ou do recorte da jogadora sai a mesma forma, só com o que se vê. O que
  * não mudou volta no MESMO objeto: é por ele que se sabe o que repintar.
  */
-import { cantosDoLugar, lugarDaPeca, tintaDaCasa } from '../../regras/cidade/modelos'
+import { MODELOS, cantosDoLugar, lugarDaPeca, tintaDaCasa } from '../../regras/cidade/modelos'
 import { caixaDosPontos, caixasSeTocam, type Caixa, type Ponto } from '../../regras/cidade/contas'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
@@ -135,9 +135,20 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
 
 export const cantosNaTela = ([x, y, giro, modelo]: NaTela, folga = 0) => cantosDoLugar({ x, y, giro, modelo }, folga)
 
+/** O canto mais longe do centro, na maior das casas, com sobra. */
+const RAIO_DA_MAIOR = Math.max(...MODELOS.map(([w, d]) => Math.hypot(w, d) / 2)) + 1
+
+/** As casas que podem encostar na beira da caixa de todas: na cidade de 10.000, medir os cantos das do meio era quase todo o custo. */
+function naBeira(casas: CenaDoPintor['casas']): CenaDoPintor['casas'] {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const [x, y] of casas) [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)]
+  const R = RAIO_DA_MAIOR * 2
+  return casas.filter(([x, y]) => x < x0 + R || y < y0 + R || x > x1 - R || y > y1 - R)
+}
+
 /** Tudo o que a cidade pinta, em casas; `null` = nada. */
 export function caixaDaCidade({ casas, quintal, ruas, muro = [] }: CenaDoPintor): Caixa | null {
-  const pontos = [...casas.flatMap((c) => cantosNaTela(c)), ...muro.flatMap((p) => cantosDoLugar(lugarDaPeca(p))), ...quintal.flatMap((b) => cantosDoBloco(b))]
+  const pontos = [...naBeira(casas).flatMap((c) => cantosNaTela(c)), ...muro.flatMap((p) => cantosDoLugar(lugarDaPeca(p))), ...quintal.flatMap((b) => cantosDoBloco(b))]
   const caixas = ruas.flatMap((r) => (r.pintada === undefined ? [] : [caixaDaRua(r, FOLGA_DA_RUA_LISA)]))
   if (pontos.length > 0) caixas.push(caixaDosPontos(pontos, FOLGA_DA_PINTURA))
   return caixas.length === 0 ? null : caixaDosPontos(caixas.flatMap(([x0, y0, x1, y1]): Ponto[] => [[x0, y0], [x1, y1]]))

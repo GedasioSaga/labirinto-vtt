@@ -30,7 +30,7 @@ export const MIN_SCALE = 0.1
 export const MAX_SCALE = 4
 
 /** Até onde o zoom do mestre desce, por maior que seja o mapa. */
-const MENOR_ESCALA = 0.02
+const MENOR_ESCALA = 0.01
 /** A tela do mestre, já sem os painéis, em que o mapa grande tem de caber inteiro. */
 const TELA_DO_MESTRE: Viewport = { width: 1280, height: 640 }
 
@@ -38,7 +38,7 @@ export function clampScale(scale: number, menor = MIN_SCALE): number {
   return Math.min(MAX_SCALE, Math.max(menor, scale))
 }
 
-/** O zoom mínimo no editor: os 10% de sempre, ou menos no mapa que não cabe inteiro neles (a cidade de 3.000 casas). */
+/** O zoom mínimo no editor: os 10% de sempre, ou menos no mapa que não cabe inteiro neles (a cidade de 10.000 casas). */
 export function escalaMinimaDoMapa(mapa: Pick<MapData, 'width' | 'height' | 'grid'>): number {
   const [w, h] = [mapa.width * mapa.grid, mapa.height * mapa.grid]
   if (!(w > 0 && h > 0)) return MIN_SCALE

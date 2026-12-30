@@ -285,11 +285,11 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   // RECORTE: o snapshot de cada jogador, o patch contra a última tela e o cache do que já saiu (sessao/recorteNaSessao.ts).
   const {
-    formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
-    telaDela, chaoDaVisaoDe,
+    formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView, emPedacos,
+    telasPorCompletar, telaDela, chaoDaVisaoDe,
   } = criarRecorteNaSessao({
     leitorPara, options, now, players, ownership, papeisDaSessao, peeks, enteredRooms, bitsAtLastCut, seenPins, pinAudiences,
-    secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, comATela, cassinoNoHost, sentViews, patchClients,
+    secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, lastViews, comATela, cassinoNoHost, sentViews, patchClients,
     patchMinSnapshotLength, factorFor, radiusFor, loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, tokenRadiusIn, nevoaDoGrupo,
     pisoOf, floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
     inheritFromTokens, recordTokenMemories, sceneFor, elsewhereFor, viewInputsFor, ocupadasKey, roomTextCardsFor,
@@ -598,6 +598,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     lastViews,
     revPorConexao,
     seedSentView,
+    emPedacos,
     loansFor,
     statusOf,
     pisoOf,
@@ -776,7 +777,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
       waitsEndedInViews = false
     },
     statusOf, nextPlaceId, viewFor, colecoesMessage, notebookMessage, takeUnseenLetters,
-    pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, forgetSentView, waitStateOf, reply, awayMessage,
+    pausedUpdate, pendingNoteFor, dropPlanGrants, seedSentView, emPedacos, forgetSentView, waitStateOf, reply, awayMessage,
     waitingIfLostLast, withPendingSecretChecks, syncAlarms, uniqueName, handleTableJoin, personagensUpdate,
     criadasUpdate, conexaoNaBatalha, conexaoNaBatalhaDBT, chatSceneUpdate, chatGlobalUpdate, pruneDestinations,
     destinationUpdateFor, forgetPointActionsOf, forgetTradesOf, forgetTravelsOf, puzzleNaVolta,
@@ -906,6 +907,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
 
   const api: HostSession = {
     revDaConexao: (clientId) => revPorConexao.revDaConexao(clientId),
+    telasPorCompletar,
     pedidoNaCaixa: (chave, playerId) => {
       if (playerId === null) pedidosDaCaixa.delete(chave)
       else pedidosDaCaixa.set(chave, { playerId })
