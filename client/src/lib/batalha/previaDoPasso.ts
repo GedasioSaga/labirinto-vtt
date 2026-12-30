@@ -2,6 +2,7 @@ import type { MapData } from '../../types/map'
 import type { Point } from '../../pixi/world'
 import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
 import { comOsCascos } from '../../regras/veiculo/casco'
+import { mapaDeQuemDirige } from '../../regras/veiculo/naTela'
 import { mapaEmQueElaAnda } from '../../regras/veiculo/noAr'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import type { KnownArea } from '../knownPath'
@@ -34,9 +35,11 @@ export function previaDoPassoEmBatalha(naTela: MapData, tokenId: string, para: P
   // BARRANCO: o que ele vê do barranco segura a prévia; o host usa todos (o esbarrão avisa a diferença).
   // OBJETO QUE BARRA: o objeto grande que ele vê também; a ficha que está dentro de um sai.
   // NO AR (30/12/2026): quem dirige o que voa passa por cima de tudo, e o casco pousado segura quem anda a pé.
-  const ficha = naTela.tokens.find((t) => t.id === tokenId)
+  // NO JEITO DO VEÍCULO (30/12/2026): a água não segura quem dirige o que nada, como no host.
+  const noJeitoDoVeiculo = mapaDeQuemDirige(naTela, tokenId)
+  const ficha = noJeitoDoVeiculo.tokens.find((t) => t.id === tokenId)
   if (ficha === undefined) return { ok: false, reason: 'unknown_token' }
-  const recorte = mapaEmQueElaAnda(naTela, ficha)
+  const recorte = mapaEmQueElaAnda(noJeitoDoVeiculo, ficha)
   const paredes = comOsCascos(paredesParaAndarDaFicha(semAParedeSobEla(recorte.walls, ficha), recorte, ficha), recorte, ficha)
   const muralha = paredesDaMuralha(casasDasMuralhas(muralhas), recorte.grid)
   return validateTokenMove(

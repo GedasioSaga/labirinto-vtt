@@ -6,6 +6,7 @@
  * A peça de antes do lote que já girava, fumegava ou acendia ganhou só a chave: sem ponto de luz a mais, e sem mexer na chave ela fica como sempre foi.
  */
 import type { NomeDoEfeito } from '../../../types/mapa/objetos'
+import { DESTRUIDO } from '../destrocos'
 import type { TipoMobilia } from '../tipos'
 
 /** Um ponto que acende: onde, o raio do clarão e a altura dele no desenho, que a 3/4 sobe. Tudo em casas. */
@@ -34,6 +35,12 @@ export interface DoEfeito {
   readonly soNoAr?: true
   /** Só no giro: a peça vai e volta em linha reta, e andar ao contrário daria no mesmo. */
   readonly semSentido?: true
+  /** Começa desligado: só acontece se o mestre pedir. */
+  readonly nasceDesligado?: true
+  /** A força de fábrica desta versão, quando não é a de sempre. */
+  readonly forca?: number
+  /** Só no giro: o nome de cada sentido, quando a peça não roda (a nuvem que passa). */
+  readonly sentidos?: readonly [direto: string, aoContrario: string]
 }
 
 export type EfeitosDaVersao = Readonly<Partial<Record<NomeDoEfeito, DoEfeito>>>
@@ -68,16 +75,27 @@ const MESA_ACESA: EfeitosDaVersao = { janela: vidroAceso('Vidros acesos', ponto(
 const LUMINARIA: EfeitosDaVersao = { janela: luz('Luminária', ponto(41, -14, 32, 30)) }
 const HOLOFOTE: EfeitosDaVersao = { giro: GIRA, janela: vidroAceso('Luz do holofote', ponto(0, 26, 24, 42, { noGiro: true })) }
 
-/** Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. */
+/** As bases no céu (30/12/2026): as janelas em volta, o clarão do lanternim, a água que brilha e a nuvem, que têm chave e barra próprias. */
+const noLanternim = (k: number): EfeitosDaVersao => ({ janela: vidroAceso('Janelas acesas', ponto(16.8 * k, 7 * k, 32 * k, 30), ponto(-16.8 * k, -7 * k, 32 * k, 30)) })
+const NO_DOMO: EfeitosDaVersao = { janela: vidroAceso('Janelas acesas', ponto(-18, -16, 66, 66)) }
+const LUZ_DO_POCO: DoEfeito = vidroAceso('Luz da torre', ponto(-38, 14, 44, 10), ponto(38, -14, 44, 10))
+const QUEDA: EfeitosDaVersao = { agua: { nome: 'Água', barra: 'Força da água', ilumina: true }, giro: { nome: 'Correnteza', semSentido: true } }
+const PASSA: EfeitosDaVersao = { nuvem: { nome: 'Nuvem' }, giro: { nome: 'Passa', sentidos: ['Para a direita', 'Para a esquerda'] } }
+const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: true } }
+
+/**
+ * Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. O
+ * destruído não tem mais nada disso: só a fumaça fraca e o fogo, que nasce apagado, nos lugares em que o desenho dele queimou (`fogo`).
+ */
 const HELICES: DoEfeito = { nome: 'Hélices', barra: 'Velocidade das hélices' }
 const TREMULA: DoEfeito = { nome: 'Bandeira tremula', barra: 'Força do vento' }
 const BALANCA: DoEfeito = { nome: 'Balança no ar', barra: 'Força do balanço', soNoAr: true }
-const quemVoa = (efeitos: EfeitosDaVersao): Readonly<Record<string, EfeitosDaVersao>> => {
+const quemVoa = (efeitos: EfeitosDaVersao, ...fogo: readonly PontoDoEfeito[]): Readonly<Record<string, EfeitosDaVersao>> => {
   const { vapor, ...semVapor } = { ...efeitos, balanco: BALANCA }
   const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
-  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA } }
+  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA }, [DESTRUIDO]: { fogo: { nome: 'Fogo', pontos: fogo, ilumina: true, nasceDesligado: true }, fumaca: { ...FUMACA, forca: 0.6 } } }
 }
-const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Lanternas', pontos })
+const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => luz('Lanternas', ...pontos)
 
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------
@@ -115,12 +133,20 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   canoGrosso: { juntaVazando: VAPOR_SO },
   engrenagemDeParede: { media: GIRO_SO, pequena: GIRO_SO, grande: GIRO_SO, gigante: GIRO_SO, conjunto: GIRO_SO },
   // ---------- o céu ----------
-  dirigivelDeGomos: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-366, 0, 40, 30), ponto(372, 0, 24, 40)), bandeira: TREMULA }),
-  dirigivelPequeno: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(188, 0, 20, 15)), bandeira: TREMULA }),
-  dirigivelDeCarga: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(304, 0, 32, 30), ponto(-356, 0, 22, 16)), bandeira: TREMULA }),
-  dirigivelDeGuerra: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-354, 26, 18, 18), ponto(-354, -26, 18, 18), ponto(352, 0, 22, 20)), bandeira: TREMULA }),
-  balaoDeCesto: quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }),
-  planadorAVapor: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(78, 0, 18, 22)) }),
+  dirigivelDeGomos: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-366, 0, 40, 30), ponto(372, 0, 24, 40)), bandeira: TREMULA }, ponto(-58, -34, 46, 20), ponto(56, -10, 58, 14), ponto(-226, 26, 34, 40), ponto(10, 36, 38, 10)),
+  dirigivelPequeno: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(188, 0, 20, 15)), bandeira: TREMULA }, ponto(-36, -20, 28, 16), ponto(10, -14, 34, 16), ponto(-72, -34, 20, 14)),
+  dirigivelDeCarga: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(304, 0, 32, 30), ponto(-356, 0, 22, 16)), bandeira: TREMULA }, ponto(-100, 8, 60, 6), ponto(-52, 56, 46, 6), ponto(66, 124, 48, 16), ponto(-60, -116, 36, 18)),
+  dirigivelDeGuerra: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-354, 26, 18, 18), ponto(-354, -26, 18, 18), ponto(352, 0, 22, 20)), bandeira: TREMULA }, ponto(-112, 0, 56, 18), ponto(-44, 22, 64, 18), ponto(-66, -30, 46, 18), ponto(300, 34, 38, 12)),
+  balaoDeCesto: quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }, ponto(-52, 14, 34, 8), ponto(-22, -20, 24, 6), ponto(98, 74, 24, 4)),
+  planadorAVapor: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(78, 0, 18, 22)) }, ponto(-28, 4, 34, 14), ponto(4, 8, 22, 12), ponto(-66, 62, 22, 4)),
   heliceDeAeronave: { girando: GIRO_SO },
   motorDeAeronave: { ligado: GIRA_E_SOLTA_VAPOR, gasto: GIRA_E_SOLTA_VAPOR, avariado: FUMACA_SO },
+  // ---------- as bases no céu ----------
+  cupulaDeCobre: { media: noLanternim(1), pequena: noLanternim(0.6), grande: noLanternim(1.5), gasta: noLanternim(1) },
+  predioRedondo: { baixo: NO_DOMO, comTorre: { janela: vidroAceso('Janelas acesas', ponto(32, 13.4, 34, 60), ponto(-32, -13.4, 34, 60)) }, gasto: NO_DOMO },
+  campanario: { comSino: { giro: { nome: 'O sino toca', barra: 'Rapidez', semSentido: true }, janela: LUZ_DO_POCO }, gasto: { janela: LUZ_DO_POCO } },
+  turbinaDeSustentacao: { aberta: GIRO_SO, comGrade: GIRO_SO },
+  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
+  nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
+  passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
 }

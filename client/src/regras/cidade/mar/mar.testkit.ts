@@ -17,9 +17,8 @@ export const comIlhas = (muda: Partial<EscolhasDasIlhas>): EscolhasDaCidade => (
 /** As mesmas escolhas com as casas brancas e estes moinhos. */
 export const branca = (escolhas: EscolhasDaCidade, quantos: number, tamanho = 1): EscolhasDaCidade => ({ ...escolhas, estilo: ESTILO_DE_FABRICA, moinhos: { ...MOINHOS_DE_FABRICA, quantos, tamanho } })
 
-/** O mapa a cada leva: o primeiro só tem a grama, o último, a cidade inteira. */
-export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number): readonly MapData[] {
-  const map = createEmptyMap('mar', 'Mar', 60, 60, GRADE)
+/** O mapa a cada leva: o primeiro só tem a grama, o último, a cidade inteira. `map` = o que o mestre já tinha; ausente, um vazio. */
+export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number, map = createEmptyMap('mar', 'Mar', 60, 60, GRADE)): readonly MapData[] {
   const lugar = lugarDaCidade(map, escolhas.tamanhoDaPronta, escolhas, false, semente)
   if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
   const levas = [terrenoDaObra(map, lugar, 'grama').map]
@@ -32,7 +31,7 @@ export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number): read
   return levas
 }
 
-export function cidadeErguida(escolhas: EscolhasDaCidade, semente: number): MapData {
-  const levas = levasDaCidade(escolhas, semente)
+export function cidadeErguida(escolhas: EscolhasDaCidade, semente: number, map?: MapData): MapData {
+  const levas = levasDaCidade(escolhas, semente, map)
   return levas[levas.length - 1]
 }

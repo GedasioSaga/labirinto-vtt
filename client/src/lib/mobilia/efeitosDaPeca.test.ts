@@ -12,7 +12,8 @@ import { createEmptyMap } from '../mapFactory'
 import { deserializeMap, serializeMap } from '../mapFile'
 import { criarMovel } from '../mobilia'
 import { EFEITOS_DA_PECA } from './doEfeito/tabela'
-import { efeitosEmVigor, FORCA_DO_EFEITO, vezesDoGiro, VELOCIDADE_DO_GIRO } from './efeitosDaPeca'
+import { pegadaDeFabrica } from '../doMobilia/tamanhoDaVersao'
+import { efeitosEmVigor, faixaDoEfeito, vezesDoGiro, VELOCIDADE_DO_GIRO } from './efeitosDaPeca'
 import { TIPOS_MOBILIA } from './tipos'
 import { versoesDoMovel } from './versoes'
 
@@ -26,7 +27,8 @@ const casa = (props: Prop[]): MapData => ({ ...createEmptyMap('m', 'Casa de máq
 const dela = (props: Prop[]): Prop[] => filterMapForPlayer(casa(props), 'p1', { p1: ['ana'] }, 700).map.props
 const peca = (tipo: TipoMobilia): Prop => criarMovel(tipo, { x: 400, y: 400 }, GRADE, tipo)
 const gravado = (mapa: MapData): unknown => JSON.parse(serializeMap(mapa)).versaoDoFormato
-const naVersao = (tipo: TipoMobilia, mobiliaVersao: string): Prop => ({ ...peca(tipo), mobiliaVersao })
+/** Na versão, no tamanho em que ela nasce: a cúpula pequena tem 3 casas, e não as 5 da média. */
+const naVersao = (tipo: TipoMobilia, mobiliaVersao: string): Prop => ({ ...peca(tipo), mobiliaVersao, ...pegadaDeFabrica(tipo, mobiliaVersao, GRADE, 'frente', 'retangular') })
 const sem = (prop: Prop, nome: NomeDoEfeito): Prop => comAparenciaDoMovel(prop, { efeitos: { [nome]: { desligado: true } } })
 
 /** A peça pintada como o mapa a pede, e a cor num ponto dela, em casas a partir do meio. */
@@ -68,7 +70,7 @@ describe('os efeitos da máquina (29/12/2026)', () => {
       const ids = versoesDoMovel(tipo)?.opcoes.map((opcao) => opcao.id) ?? []
       for (const versao of Object.keys(EFEITOS_DA_PECA[tipo] ?? {})) expect(ids, tipo).toContain(versao)
       for (const { nome, ligado, valor, aoContrario } of efeitosEmVigor(prop)) {
-        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([true, nome === 'giro' ? VELOCIDADE_DO_GIRO.padrao : FORCA_DO_EFEITO.padrao, false])
+        expect([ligado, valor, aoContrario], `${tipo}: ${nome}`).toEqual([true, faixaDoEfeito(nome).padrao, false])
       }
     }
     expect(luzDoObjeto(peca('caldeiraDeFornalha'))).toBe(LUZ_DOS_OBJETOS.caldeiraDeFornalha)
@@ -126,7 +128,9 @@ describe('os efeitos da máquina (29/12/2026)', () => {
     expect(pintados.map(({ tipo, versao }) => `${tipo}/${versao}`).sort()).toEqual([
       'caldeiraAVapor/ligada', 'caldeiraColossal/acesa', 'caldeiraDeFornalha/acesa', 'caldeiraDeFornalha/gasta', 'colunaDeDescarga/ativa', 'holofoteGiratorio/aceso', 'holofoteGiratorio/gasto',
       'mesaDeComando/gasta', 'mesaDeComando/ligada', 'respiroBlindado/soltandoGas',
-    ])
+      // As bases no céu (30/12/2026).
+      'cupulaDeCobre/media', 'cupulaDeCobre/pequena', 'cupulaDeCobre/grande', 'cupulaDeCobre/gasta', 'predioRedondo/baixo', 'predioRedondo/comTorre', 'predioRedondo/gasto', 'campanario/comSino', 'campanario/gasto',
+    ].sort())
     for (const { tipo, versao, nome, pontos } of pintados) {
       const [acesa, apagada] = [naVersao(tipo, versao), sem(naVersao(tipo, versao), nome)].map(pintada)
       expect(iguais(acesa.pixels, apagada.pixels), `${tipo}/${versao}`).toBe(false)
@@ -139,5 +143,6 @@ describe('os efeitos da máquina (29/12/2026)', () => {
     // O vapor do respiro é só o da tela: no meio da grade o desenho é o da persiana, com a folga do granulado (a baforada somava mais de 40).
     const [vapor, persiana] = ['soltandoVapor', 'persiana'].map((versao) => pintada(naVersao('respiroBlindado', versao)))
     for (const [x, y] of [[-0.1, -0.08], [0.08, -0.18], [0, -0.3], [-0.04, 0]]) expect(Math.max(...vapor.corEm(x, y).map((v, i) => Math.abs(v - persiana.corEm(x, y)[i]))), `${x}, ${y}`).toBeLessThan(25)
-  })
+    // São mais de vinte desenhos inteiros, cada um duas vezes: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
+  }, 30_000)
 })

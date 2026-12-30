@@ -260,6 +260,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   largarVolante(): boolean
   /** Quem dirige o que voa o faz subir, descer ou pousar. O "não" vem em `volante.aviso`. */
   mudarAltura(nivel: NivelDoVoo): boolean
+  /** Quem dirige o dirigível de carga ergue ou solta o que `volante.dela.guindaste` diz. */
+  usarGuindaste(): boolean
   /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. A do mostrador passa a ser esta. */
   folegoDa(tokenId: string): number
   /**

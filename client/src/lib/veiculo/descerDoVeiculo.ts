@@ -2,7 +2,8 @@ import type { MapData, RegionPoint, Token } from '../../types/map'
 import { carriedBy } from '../carry'
 import { disembarkSpotDoMestre, type ChaoDaReuniao } from '../gatherParty'
 import { setTokenPosition } from '../mapFactory'
-import { embaixoParaQuemJoga, escondidosDosJogadores, objetoEscondidoDosJogadores } from '../nevoa/escondidoDosJogadores'
+import { escondidosDosJogadores, objetoEscondidoDosJogadores } from '../nevoa/escondidoDosJogadores'
+import { assentoDela } from '../nevoa/pousoDela'
 import { mapaDoPiso, pisoDe } from '../pisos'
 import type { ChaoDoPassageiro } from '../travessiaDaFicha'
 import { leaveVehicle, vehicleCarrying } from '../vehicle'
@@ -24,15 +25,14 @@ export function comACondicaoDaQueda(map: MapData, tokenId: string): MapData {
 }
 
 /**
- * A casa em que ela assenta vindo do ar, em volta de `meio`. `chao`: o mapa como a dona dela o tem na tela, com as fichas de lá: nada que ela não vê
- * a desvia, e ela não cai na sala que não achou nem no vão sem saída. `null` = ficha sem dona, o mapa inteiro.
+ * A casa em que ela assenta vindo do ar, em volta de `meio`. `chao`: o mapa como a dona dela o tem na tela, com as fichas de lá: a casa é a que a
+ * tela dela mostra livre, como no pouso (`lib/nevoa/pousoDela.ts`), menos o vão sem saída. `null` = ficha sem dona, o mapa inteiro.
  */
 export function ondeElaAssenta(map: MapData, chao: ChaoDaReuniao | null, veiculo: Token, ficha: Token, meio: RegionPoint, vistas = chao?.mapa.tokens): RegionPoint | null {
   if (chao === null) return ondeAssenta(map, veiculo, ficha, meio)
   // Quem está no ar sai do mapa inteiro: o da dona não tem a lista de quem embarcou.
-  const dela: MapData = { ...chao.mapa, tokens: map.tokens }
-  // Da casa para ela mesma nada corta: sobra a sala secreta fechada.
-  return ondeAssenta(dela, veiculo, ficha, meio, { ocupantes: vistas, ...embaixoParaQuemJoga(dela, pisoDe(veiculo)), fechada: (casa) => chao.cortada(casa, casa) || chao.presa?.(casa) === true })
+  const { mapa, ...embaixo } = assentoDela({ ...chao.mapa, tokens: map.tokens }, pisoDe(veiculo))
+  return ondeAssenta(mapa, veiculo, ficha, meio, { ocupantes: vistas, ...embaixo, fechada: (casa) => chao.presa?.(casa) === true })
 }
 
 /**

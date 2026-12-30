@@ -2,7 +2,8 @@ import { devolverBala } from '../lib/canhao/municaoNaMochila'
 import { carriedItemsOf } from '../lib/items'
 import type { AcaoDoTiro, BalaGasta, DecisaoDoTiro, TiroDoMestre } from '../net/canhaoNoHost'
 import { setWallDoor } from '../lib/mapFactory'
-import { canhaoLigado, comCanhaoNaPeca, pegosPelasBalas, resolverCanhao, type CanhaoResolvido, type Ponto } from '../regras/canhao'
+import { canhaoDaPeca, canhaoLigado, comCanhaoNaPeca, pegosPelasBalas, type CanhaoResolvido, type Ponto } from '../regras/canhao'
+import { acharCanhao } from '../regras/veiculo/canhoesDeBordo'
 import { portasArrombadas, quedasNoMapa } from '../regras/paradaDoTiro'
 import { applyItemsInScene, useAdventureStore } from '../stores/adventureStore'
 import { useCanhaoStore, type CartaDoTiro, type PortaArrombada } from '../stores/canhaoStore'
@@ -88,7 +89,7 @@ const longe = (a: Ponto, b: Ponto): number => Math.hypot(a.x - b.x, a.y - b.y)
 
 /** Alguma bala passou por uma parede do mapa que não está no da bala? Sem a linha da carta, o mestre leria isso como defeito. */
 function passouPorEscondida(canhao: CanhaoResolvido, tiro: TiroComCarta['tiro'], map: MapData, daBala: MapData): boolean {
-  const peca = map.props.find((p) => p.id === tiro.peca)
+  const peca = acharCanhao(map, tiro.peca)
   if (daBala === map || peca === undefined) return false
   const comTodas = quedasNoMapa(canhao, tiro, map, peca)
   return quedasNoMapa(canhao, tiro, daBala, peca).some((queda, i) => longe(queda, comTodas[i] ?? queda) >= MESMO_PONTO_PX)
@@ -103,14 +104,16 @@ function casasAteAParede({ origem, quedas, rumos }: Pick<TiroDoMestre, 'origem' 
 
 /** O canhão da carta passa por cima das paredes agora? A ficha do objeto manda: o mestre pode ter mudado lá, ou desfeito. */
 export function passaPorCima({ mapId, naParede }: CartaDoTiro): boolean {
-  const peca = mapId === undefined ? undefined : mapaDoTiro(mapId)?.props.find((p) => p.id === naParede?.peca)
-  return peca !== undefined && canhaoLigado(peca) && !resolverCanhao(peca.canhao).paraNaParede
+  const map = mapId === undefined ? null : mapaDoTiro(mapId)
+  const peca = map === null || naParede === undefined ? undefined : acharCanhao(map, naParede.peca)
+  return peca !== undefined && canhaoLigado(peca) && !canhaoDaPeca(peca).paraNaParede
 }
 
 /** O botão da carta: o mesmo "Para na parede" da ficha do objeto, na cena em que o canhão está. */
 export function trocarParedeDaCarta({ mapId, naParede }: CartaDoTiro, passa: boolean): void {
   if (mapId === undefined || naParede === undefined) return
-  const canhao = mapaDoTiro(mapId)?.props.find((p) => p.id === naParede.peca)?.canhao
+  const map = mapaDoTiro(mapId)
+  const canhao = map === null ? undefined : acharCanhao(map, naParede.peca)?.canhao
   if (canhao === undefined) return
   const { paraNaParede: _antes, ...resto } = canhao
   const novo: CanhaoDoObjeto = passa ? { ...resto, paraNaParede: false } : resto

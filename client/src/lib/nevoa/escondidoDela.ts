@@ -116,7 +116,7 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       pisoDe(prop) !== piso ||
       !camadas.jogadorVeItem('objeto', prop) ||
       (alem(prop) && propSamplePoints(prop).every(alem)) ||
-      propSamplePoints(prop).some(largadoAqui(prop) ? inSecretRoom : lugarEscondido) ||
+      (!largadoAqui(prop) && propSamplePoints(prop).some(lugarEscondido)) ||
       naParedeDaSecreta(prop),
     // A porta que a zona esconde, a secreta e a da sala fechada vão como parede lisa, ou não vão.
     porta: (wall) =>

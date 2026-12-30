@@ -160,9 +160,13 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // O relógio e a engrenagem de parede e o ventilador na grade do chão (29/12/2026): rentes, com o desenho de cima.
     'relogioDeEngrenagens', 'engrenagemDeParede', 'ventiladorDeChao',
     // A hélice solta e a escada de corda (30/12/2026): estendidas no chão, com o desenho de cima.
-    'heliceDeAeronave', 'escadaDeCorda']
+    'heliceDeAeronave', 'escadaDeCorda',
+    // As bases no céu (30/12/2026): a turbina, rente no convés, e o que não tem pé (a água que cai, a nuvem e os pássaros).
+    'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge']
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
-  const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69 }
+  const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69,
+    // A cascata do céu (30/12/2026) é só a água, e ela brilha em azul de propósito.
+    cascataDoCeu: 0.78 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono

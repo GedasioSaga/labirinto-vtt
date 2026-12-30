@@ -32,19 +32,20 @@ interface Point {
  * `buildFloorShapeFromDrag` — e o tipo é o que impede o corredor, o pincel e o
  * balde de chegarem lá por engano.
  */
-export type FloorDragShapeKind = 'rect' | 'ellipse' | 'polygon'
+export type FloorDragShapeKind = 'rect' | 'ellipse' | 'polygon' | 'emL' | 'anel'
 
 /**
- * O que a ferramenta "Chão" pode ter na mão — `poly` fica de fora: só nasce de
- * imagem (`lib/traceImage.ts`). `blocos` é o pincel preso à grade e `balde`
+ * O que a ferramenta "Chão" pode ter na mão. `blocos` é o pincel preso à grade e `balde`
  * enche a área fechada de uma vez; os dois desenham a mesma `FloorShape`
- * (`kind: 'blocos'`), a diferença está no gesto.
+ * (`kind: 'blocos'`), a diferença está no gesto. O L, o anel e a livre vieram
+ * com as plataformas no ar (30/12/2026): o L e a livre são `poly`, o anel é um
+ * corredor fechado.
  */
-export type FloorShapeKind = FloorDragShapeKind | 'corridor' | 'caminho' | 'blocos' | 'balde'
+export type FloorShapeKind = FloorDragShapeKind | 'livre' | 'corridor' | 'caminho' | 'blocos' | 'balde'
 
 /** Estreita para as formas de arrasto — usado onde o corredor/pincel/balde não cabem. */
 export function isFloorDragShape(kind: FloorShapeKind): kind is FloorDragShapeKind {
-  return kind === 'rect' || kind === 'ellipse' || kind === 'polygon'
+  return kind === 'rect' || kind === 'ellipse' || kind === 'polygon' || kind === 'emL' || kind === 'anel'
 }
 
 /**
@@ -53,6 +54,12 @@ export function isFloorDragShape(kind: FloorShapeKind): kind is FloorDragShapeKi
  * ninguém enxerga nem consegue selecionar.
  */
 export const MIN_FLOOR_DRAG_SIZE = 2
+
+/** O braço do L, em partes do arrasto. O canto fica onde a mão apertou; o recorte, onde ela solta. */
+const BRACO_DO_L = 0.45
+/** A faixa do anel, em partes do raio menor, e em quantos pontos a volta é feita. */
+const FAIXA_DO_ANEL = 0.36
+const PONTOS_DO_ANEL = 32
 
 export const FLOOR_POLYGON_SIDES_MIN = 3
 export const FLOOR_POLYGON_SIDES_MAX = 12
@@ -75,8 +82,8 @@ function normalizeDegrees(degrees: number): number {
 
 /**
  * Retângulo: de canto a canto (mesmo gesto da Sala e do Retângulo).
- * Elipse e polígono: centro no `start`, borda no `end` (mesmo gesto da Elipse
- * e do Polígono Regular). `null` = arrasto pequeno demais para virar peça.
+ * Elipse, anel e polígono: centro no `start`, borda no `end` (mesmo gesto da
+ * Elipse e do Polígono Regular). O L vai de canto a canto. `null` = arrasto pequeno demais para virar peça.
  */
 export function buildFloorShapeFromDrag(
   kind: FloorDragShapeKind,
@@ -101,6 +108,28 @@ export function buildFloorShapeFromDrag(
     return { shape: { kind: 'ellipse', cx: start.x, cy: start.y, rx, ry }, rotation: 0 }
   }
 
+  if (kind === 'emL') {
+    if (Math.abs(dx) < MIN_FLOOR_DRAG_SIZE || Math.abs(dy) < MIN_FLOOR_DRAG_SIZE) return null
+    const [a, b] = [start.x + dx * BRACO_DO_L, start.y + dy * BRACO_DO_L]
+    return {
+      shape: { kind: 'poly', points: [{ ...start }, { x: end.x, y: start.y }, { x: end.x, y: b }, { x: a, y: b }, { x: a, y: end.y }, { x: start.x, y: end.y }] },
+      rotation: 0,
+    }
+  }
+
+  if (kind === 'anel') {
+    const menor = Math.min(Math.abs(dx), Math.abs(dy))
+    if (menor < MIN_FLOOR_DRAG_SIZE) return null
+    // A volta do anel é um corredor fechado: o meio da faixa anda por dentro da borda que a mão marcou.
+    const width = menor * FAIXA_DO_ANEL
+    const [rx, ry] = [Math.abs(dx) - width / 2, Math.abs(dy) - width / 2]
+    const points = Array.from({ length: PONTOS_DO_ANEL + 1 }, (_, i) => {
+      const a = ((i % PONTOS_DO_ANEL) * 2 * Math.PI) / PONTOS_DO_ANEL
+      return { x: start.x + Math.cos(a) * rx, y: start.y + Math.sin(a) * ry, width }
+    })
+    return { shape: { kind: 'corridor', points }, rotation: 0 }
+  }
+
   const radius = Math.hypot(dx, dy)
   if (radius < MIN_FLOOR_DRAG_SIZE) return null
   // O motor desenha o primeiro vértice para cima (-90°, `regularPolygonVertices`);
@@ -119,13 +148,31 @@ export function buildFloorShapeFromDrag(
  */
 export function buildCorridorShape(points: readonly Point[], width: number): FloorShape | null {
   if (!(width > 0)) return null
+  const distinct = semRepetir(points)
+  if (distinct.length < 2) return null
+  return { kind: 'corridor', points: distinct.map((p) => ({ x: p.x, y: p.y, width })) }
+}
+
+function semRepetir(points: readonly Point[]): Point[] {
   const distinct: Point[] = []
   for (const point of points) {
     const last = distinct[distinct.length - 1]
     if (!last || last.x !== point.x || last.y !== point.y) distinct.push(point)
   }
-  if (distinct.length < 2) return null
-  return { kind: 'corridor', points: distinct.map((p) => ({ x: p.x, y: p.y, width })) }
+  return distinct
+}
+
+/** Quantos cantos distintos a forma ponto a ponto pede para virar peça. */
+export function minimoDePontos(kind: FloorShapeKind): number {
+  return kind === 'livre' ? 3 : 2
+}
+
+/** Forma livre a partir dos cantos clicados. Clicar de novo no primeiro canto fecha a volta sem repetir o ponto. */
+export function buildFormaLivre(points: readonly Point[]): FloorShape | null {
+  const cantos = semRepetir(points)
+  const [primeiro, ultimo] = [cantos[0], cantos[cantos.length - 1]]
+  if (cantos.length > 1 && primeiro.x === ultimo.x && primeiro.y === ultimo.y) cantos.pop()
+  return cantos.length < minimoDePontos('livre') ? null : { kind: 'poly', points: cantos.map((p) => ({ x: p.x, y: p.y })) }
 }
 
 /**
@@ -143,15 +190,10 @@ export function buildCorridorShape(points: readonly Point[], width: number): Flo
  * como o duplo clique, não conta), para a decisão nunca prometer um corredor
  * que a construção recusaria.
  */
-export function corridorDraftOnShapeChange(points: readonly Point[]): 'finalizar' | 'descartar' | 'nada' {
-  let distintos = 0
-  let anterior: Point | undefined
-  for (const point of points) {
-    if (!anterior || anterior.x !== point.x || anterior.y !== point.y) distintos += 1
-    anterior = point
-  }
-  if (distintos === 0) return 'nada'
-  return distintos >= 2 ? 'finalizar' : 'descartar'
+export function corridorDraftOnShapeChange(points: readonly Point[], kind: FloorShapeKind = 'corridor'): 'finalizar' | 'descartar' | 'nada' {
+  if (points.length === 0) return 'nada'
+  if (kind === 'livre') return buildFormaLivre(points) !== null ? 'finalizar' : 'descartar'
+  return semRepetir(points).length >= minimoDePontos(kind) ? 'finalizar' : 'descartar'
 }
 
 export function buildFloorPiece(id: string, shape: FloorShape, op: FloorPiece['op'], rotation = 0): FloorPiece {

@@ -9,7 +9,7 @@ const POR_CENTO = 100
 
 /** O nome da barra de cada efeito. */
 const ROTULO_DA_BARRA: Readonly<Record<NomeDoEfeito, string>> = {
-  giro: 'Velocidade', fornalha: 'Força do fogo', vapor: 'Força do vapor', fumaca: 'Força da fumaça', faisca: 'Força das faíscas', janela: 'Força da luz', bandeira: 'Força do vento', balanco: 'Força do balanço',
+  giro: 'Velocidade', fornalha: 'Força do fogo', vapor: 'Força do vapor', fumaca: 'Força da fumaça', faisca: 'Força das faíscas', janela: 'Força da luz', bandeira: 'Força do vento', balanco: 'Força do balanço', agua: 'Força da água', nuvem: 'Opacidade', fogo: 'Força do fogo',
 }
 
 const SENTIDOS = [{ nome: 'Horário', aoContrario: false }, { nome: 'Anti-horário', aoContrario: true }] as const
@@ -58,7 +58,7 @@ function UmEfeito({ efeito: { nome, doEfeito, ligado, valor, aoContrario }, onMu
         <div className="lb-field">
           <span className="lb-label">Sentido</span>
           <div className="lb-seg" role="radiogroup" aria-label="Sentido">
-            {SENTIDOS.map((opcao) => (
+            {SENTIDOS.map((opcao, i) => (
               <button
                 key={opcao.nome}
                 type="button"
@@ -67,7 +67,7 @@ function UmEfeito({ efeito: { nome, doEfeito, ligado, valor, aoContrario }, onMu
                 className="lb-seg__option"
                 onClick={() => onMudar({ giro: { aoContrario: opcao.aoContrario } })}
               >
-                {opcao.nome}
+                {doEfeito.sentidos?.[i] ?? opcao.nome}
               </button>
             ))}
           </div>

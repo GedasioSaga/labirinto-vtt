@@ -7,6 +7,8 @@ import { recallItems } from './memoriaDaPlanta'
 import { ficaNaLembranca, moveisParaALembranca } from './moveisLembrados'
 import { ehConstrucao } from '../mobilia/construcoes'
 import { amostrasAoLongoDoMuro } from '../cercaCurva'
+import { boxRings, inAnyRing } from './caixas'
+import { largadoAqui } from './largadoNaZona'
 import { estatuasQueAndam } from '../../puzzles/estatuas/estatuasQueAndam'
 import { propForPlayer } from './pecasParaJogador'
 import { tokenRadiusOf } from '../doorReach'
@@ -38,6 +40,7 @@ export function faseDosObjetosEPinos(ctx: {
   brushed: ReturnType<typeof faseDasParedesTetosEVisao>['brushed']
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   comodoSeenPoint: ReturnType<typeof faseDaMemoria>['comodoSeenPoint']
+  authorityByToken: ReturnType<typeof faseDasParedesTetosEVisao>['authorityByToken']
   exploredPoint: ReturnType<typeof faseDaMemoria>['exploredPoint']
   inHiddenPlace: ReturnType<typeof faseDosComodos>['inHiddenPlace']
   inRoof: ReturnType<typeof faseDasParedesTetosEVisao>['inRoof']
@@ -64,7 +67,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { authorityByToken, brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -169,6 +172,16 @@ export function faseDosObjetosEPinos(ctx: {
   // O móvel que não sai por camada, sala secreta, teto fechado ou cômodo não visto leva junto o que está em cima dele.
   const emCimaDoQueNaoSai = (p: MapData['props'][number]): boolean =>
     emCimaDeEscondido(p, map.props, (m) => !idsDosObjetosDoJogador.has(m.id) || propSamplePoints(m).some(inHiddenPlace))
+  /**
+   * A CARGA QUE O GUINDASTE SOLTOU (30/12/2026, `largadoNaZona.ts`): está no chão que a tela dela mostra, e vale a visão de quem olha, como para
+   * o que está no casco (`isTokenSeen`). Telhado e cômodo seguem como em todo objeto. A lembrança dela segue a mesma conta (`placeOk`, abaixo).
+   */
+  const noChaoDaTela = (p: MapData['props'][number]): boolean => propSamplePoints(p).every((ponto) => !inHiddenPlace(ponto) || (largadoAqui(p) && inSecretRoom(ponto)))
+  const soltaAVista = (p: MapData['props'][number], pontos: readonly RegionPoint[] = propSamplePoints(p)): boolean => {
+    if (!largadoAqui(p) || !propSamplePoints(p).some(inSecretRoom) || !noChaoDaTela(p)) return false
+    const aneis = boxRings(authorityByToken.flat())
+    return pontos.some((ponto) => inAnyRing(aneis, ponto))
+  }
   // A silhueta inteira responde à sala, não só o centro: sala secreta ou teto
   // fechado leva junto o objeto com qualquer amostra dela lá dentro
   // (`propSamplePoints`), como já leva escada, desenho e linha. O objeto
@@ -180,7 +193,7 @@ export function faseDosObjetosEPinos(ctx: {
       !p.hidden &&
       !p.secret &&
       !emCimaDoQueNaoSai(p) &&
-      ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
+      ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p) || soltaAVista(p)),
   )
   /**
    * OS MÓVEIS TAMBÉM (30/12/2026, `moveisLembrados.ts`): na mesma memória entram os que ela vê agora e os que já viu. A conta de
@@ -190,7 +203,7 @@ export function faseDosObjetosEPinos(ctx: {
   const movelAVista = (p: MapData['props'][number]): boolean => {
     const pronto = aVistaAgora.get(p)
     if (pronto !== undefined) return pronto
-    const vista = objetoAVista(p) || presoNaParedeAVista(p)
+    const vista = objetoAVista(p) || presoNaParedeAVista(p) || soltaAVista(p)
     aVistaAgora.set(p, vista)
     return vista
   }
@@ -202,7 +215,7 @@ export function faseDosObjetosEPinos(ctx: {
       allowed: (p) => !p.hidden && !p.secret,
       // O que já saiu do mapa responde pela camada dele: fica lembrado até ela ver o lugar.
       shown: (p) => (idsNoMapa.has(p.id) ? idsDosObjetosDoJogador.has(p.id) : jogadorVeItem('objeto', p)),
-      placeOk: (p) => !propSamplePoints(p).some(inHiddenPlace) && (ehConstrucao(p.mobilia) || !emCimaDoQueNaoSai(p)),
+      placeOk: (p) => noChaoDaTela(p) && (ehConstrucao(p.mobilia) || !emCimaDoQueNaoSai(p)),
       seenNow: (p) => (ehConstrucao(p.mobilia) ? amostrasDaConstrucao(p).some(isVisible) : movelAVista(p)),
       // Objeto nunca sai pelo explorado: só visto agora ou lembrado.
       unseenOk: () => false,
@@ -231,7 +244,7 @@ export function faseDosObjetosEPinos(ctx: {
     // O objeto chega por uma ponta que encosta na luz, e o aviso se desenha por cima do escuro: sem o MEIO à vista, o
     // contorno inteiro brilharia no preto. O preso na parede tem o meio dentro dela, e conta pelos lados.
     const aviso = avisoNaTela({ tipo: 'objeto', peca: p }, map.avisosDeUso, map.grid, fichasParaOAviso)
-    return aviso !== undefined && (isVisible({ x: p.x, y: p.y }) || presoNaParedeAVista(p)) ? { ...paraEle, avisoNaTela: aviso } : paraEle
+    return aviso !== undefined && (isVisible({ x: p.x, y: p.y }) || presoNaParedeAVista(p) || soltaAVista(p, [{ x: p.x, y: p.y }])) ? { ...paraEle, avisoNaTela: aviso } : paraEle
   })
   /**
    * PINOS DA MESA: os do mapa e os SELOS dos desafios (o pino derivado, de mesmo

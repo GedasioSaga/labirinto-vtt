@@ -314,4 +314,17 @@ export const CRISTAIS_CHAO_E_LUZ: readonly FamiliaVistaDeCima[] = [
       'sombra-de-nuvem-predio': { nome: 'Sombra de prédio', casas: 7, altura: 0, sombra: 'nenhuma', ladoCerto: true },
     },
   },
+  {
+    nome: 'Nuvem solta',
+    grupo: 'luz',
+    andar: 'ar',
+    macia: true,
+    busca: 'ceu nevoa neblina base plataforma dirigivel branca noite',
+    pecas: {
+      'nuvem-solta': { nome: 'Nuvem solta', casas: 5, altura: 0, sombra: 'nenhuma' },
+      'nuvem-solta-comprida': { nome: 'Nuvem comprida', casas: 8, altura: 0, sombra: 'nenhuma' },
+      'nuvem-solta-rala': { nome: 'Nuvem rala', casas: 6, altura: 0, sombra: 'nenhuma' },
+      'nuvem-solta-da-noite': { nome: 'Nuvem da noite', casas: 5, altura: 0, sombra: 'nenhuma' },
+    },
+  },
 ]

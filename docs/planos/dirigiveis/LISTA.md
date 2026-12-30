@@ -18,12 +18,12 @@ A medida real é a ordem de grandeza da coisa de verdade, arredondada.
 
 | # | Peça | Medida real | Na mesa (casas) | Versões (a 1ª é a de partida) | O que já existe parecido, e o que muda |
 |---|---|---|---|---|---|
-| 1 | Dirigível de gomos (`dirigivelDeGomos`) | 30 a 80 m de comprido, 1/3 a 1/4 disso de largo | 14 x 7, com as asas de pano | novo, gasto, avariado | o barco a vela é o parente da água; aqui o casco é o balão, com gomos, velas de lado e a gôndola por baixo |
-| 2 | Dirigível pequeno (`dirigivelPequeno`) | 30 m, para uma a quatro pessoas | 7 x 3,5 | novo, gasto, avariado | nada parecido |
-| 3 | Dirigível de carga (`dirigivelDeCarga`) | 80 m | 14 x 7 | novo, gasto, avariado | dois balões lado a lado, com o convés, o porão, a carga e o guindaste à mostra no meio |
-| 4 | Dirigível de guerra (`dirigivelDeGuerra`) | 77 x 18 m | 14 x 7 | novo, gasto, avariado | costelas de metal, torre no dorso e canhões dos dois lados. Os canhões são desenho: quem atira continua sendo o objeto Canhão |
-| 5 | Balão de cesto (`balaoDeCesto`) | 17 m de boca, cesto de 1,2 a 1,5 m, para 3 a 5 pessoas | 5 x 5 | novo, gasto, avariado | o cesto aparece ao lado do balão, porque de cima ele ficaria escondido |
-| 6 | Planador a vapor (`planadorAVapor`) | 9 a 10 m de asa a asa, uma pessoa | 4 x 5 | novo, gasto, avariado | nada parecido |
+| 1 | Dirigível de gomos (`dirigivelDeGomos`) | 30 a 80 m de comprido, 1/3 a 1/4 disso de largo | 14 x 7, com as asas de pano | novo, gasto, avariado, destruído | o barco a vela é o parente da água; aqui o casco é o balão, com gomos, velas de lado e a gôndola por baixo |
+| 2 | Dirigível pequeno (`dirigivelPequeno`) | 30 m, para uma a quatro pessoas | 7 x 3,5 | novo, gasto, avariado, destruído | nada parecido |
+| 3 | Dirigível de carga (`dirigivelDeCarga`) | 80 m | 14 x 7 | novo, gasto, avariado, destruído | dois balões lado a lado, com o convés, o porão, a carga e o guindaste à mostra no meio |
+| 4 | Dirigível de guerra (`dirigivelDeGuerra`) | 77 x 18 m | 14 x 7 | novo, gasto, avariado, destruído | costelas de metal, torre no dorso e canhões dos dois lados. Os canhões são desenho: quem atira continua sendo o objeto Canhão |
+| 5 | Balão de cesto (`balaoDeCesto`) | 17 m de boca, cesto de 1,2 a 1,5 m, para 3 a 5 pessoas | 5 x 5 | novo, gasto, avariado, destruído | o cesto aparece ao lado do balão, porque de cima ele ficaria escondido |
+| 6 | Planador a vapor (`planadorAVapor`) | 9 a 10 m de asa a asa, uma pessoa | 4 x 5 | novo, gasto, avariado, destruído | nada parecido |
 | 7 | Torre de atracar (`torreDeAtracar`) | 12 a 13 m de altura | 3 x 3 | de ferro, de madeira, de pedra, gasta | `torreDeHastes` é a de rádio; esta tem passarela e serve para embarcar |
 | 8 | Hélice de dirigível (`heliceDeAeronave`) | 1 a 3 m | 2 x 2 | girando, parada, quebrada | `ventiladorDeChao` fica sob a grade |
 | 9 | Motor lateral (`motorDeAeronave`) | 3 a 4 m | 4 x 2 | ligado, gasto, avariado | `motorAVapor` é o de oficina, com volante |
@@ -47,8 +47,8 @@ muda é a **altura**, em três paradas:
 - O mestre muda a altura pela alça ao lado do casco ou pelo cartão Veículo, e pousa onde quiser (o cartão avisa se há telhado, água, parede
   ou alguém embaixo, ou se ali não há Chão). Quem dirige muda na tela dela, e só pousa onde o casco cabe. "Só o mestre muda a altura" tira isso dela.
 - A sombra fica no chão e se afasta com a altura: 0,42 casa por casa de altura, mais rala e mais larga no alto.
-- Quem desce sem escada e sem torre cai: a tela pergunta antes, a ficha chega ao chão com a condição Caído, e o mestre lê a altura. O dano é
-  dele.
+- Quem desce sem escada e sem torre cai: a tela pergunta antes, a ficha chega ao chão com a condição Caído, e ela lê de quantas casas caiu. O
+  mestre lê o mesmo. Com "Quem cai dele perde vida" ligado em "Mais escolhas" do cartão, o aviso dele traz o botão que tira a vida (altura x o valor por casa), com Desfazer.
 - Embaixo, a luta e as paredes continuam as de sempre. No ar ninguém alcança porta, pino, item, alavanca nem placa do chão, só a porta do
   próprio veículo.
 
@@ -59,12 +59,23 @@ muda é a **altura**, em três paradas:
 - De baixo o dirigível e a sombra aparecem pela visão de sempre. "Oculto" na ficha dele o esconde.
 - Quem dirige e tenta pousar num lugar que não serve lê sempre a mesma frase, qualquer que seja o motivo.
 
+## O que ele faz (30/12/2026)
+
+- **Canhões do dirigível de guerra**: os doze atiram, seis de cada lado. Quem está a bordo pega o de um lado e mira com o mouse; cada um tem a
+  própria recarga e uma pessoa por vez. Do ar o alcance cresce com a altura (3 no Baixo, 8 no Alto, até 40), e a bala passa por cima dos muros,
+  menos o que está colado ao alvo. Pousado, vale tudo como no chão. O cartão Veículo tem a chave e o mesmo ajuste dos outros canhões, um para todos.
+- **Lanternas**: clareiam em volta, voando ou parado. Usam a chave e a força "Lanternas" dos Efeitos; o cartão dá a cor e o alcance.
+- **Guindaste do dirigível de carga**: ergue um objeto de até 9 casas de área (o cartão muda, até 36), Pousado ou no Baixo, e o solta onde
+  couber. Usa quem dirige ou o mestre. O objeto que outra coisa do mapa usa não sobe.
+- **No balanceador**: "Queda do dirigível", em "O que considerar", faz a luta começar com a queda já tomada quando a cena tem um deles no ar.
+
 ## As opções
 
 - **Forma**: gomos do balão (o número depende da peça), quantas hélices, escada de corda, emblema (três nossos, imagem sua ou nenhum) e o
   nome no casco. Comprimento é o tamanho da ficha. A imagem do mestre vai em todo lugar do emblema: o balão (os dois, no de carga), as velas, as
   asas do planador e a bandeira.
 - **Materiais**: balão, casco, detalhes e gôndola.
+- **Destruído** (30/12): a nave caída, cada uma de um jeito. Fica no chão e barra a passagem; de fábrica sai fumaça fraca, e o fogo é uma chave que o mestre liga.
 - **Efeitos**, cada um com chave e força: hélices (velocidade e sentido), vapor (fumaça, no avariado), lanternas, bandeira que tremula; no ar, o balanço. Com
   "reduzir animações" ligado no sistema tudo fica parado, na pose de repouso.
 - **Velocidade**: de 0 a 20 casas a mais em cada movimento. Só se nota no mapa com "Passo máximo (casas)"; sem ele o cartão diz isso.
@@ -73,17 +84,13 @@ muda é a **altura**, em três paradas:
 ## Onde mora
 
 - A regra: `client/src/regras/veiculo/noAr.ts` (as paradas e o céu aberto), `embarque.ts` (escada e torre), `pouso.ts` (onde pousa e onde quem
-  desce assenta), `aparencia.ts` (as escolhas com ele andando).
+  desce assenta), `aparencia.ts` (as escolhas com ele andando), `canhoesDeBordo.ts`, `guindaste.ts` e `queda.ts`. A luz: `client/src/lib/luzDoVeiculo.ts`.
 - As escolhas da peça: `client/src/lib/mobilia/dirigivel.ts`. As fichas: `client/src/lib/mobilia/doMovelDaArteNova/dirigiveis.ts`.
 - O desenho: `client/src/texturas/meioTermo/moveis/dirigiveis/`. A sombra e o balanço: `client/src/pixi/fichas/vooDoCorpo.ts`.
 - As telas: `client/src/components/veiculo/` (`VooDoVeiculo`, `AparenciaDoVeiculo`, `AlcaDaAltura`) e `client/src/player/vista/AlturaDoVeiculo.tsx`.
 
 ## O que ficou para outro item
 
-- **O canhão do dirigível de guerra atirar.** Hoje o objeto com canhão ligado não vira veículo (`client/src/regras/veiculo/conversao.ts`). A
-  receita: levar `Prop.canhao` para o objeto guardado na ficha e fazer a mira partir do veículo, com a altura somada ao alcance.
-- **O guindaste de carga descer e pegar um objeto.** É desenho. A receita: o mesmo "levar junto" da ficha, com o objeto embaixo dele.
-- **As lanternas clarearem a noite.** Hoje são brilho no desenho; quem quiser luz de verdade prende uma tocha à ficha, como em qualquer uma.
 - **Um mapa de dentro pronto** (convés, cabines e porão já desenhados). O botão "Criar mapa de dentro" já abre o vazio, como no barco.
 
 ## Referências

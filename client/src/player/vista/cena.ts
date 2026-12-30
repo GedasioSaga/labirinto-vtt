@@ -75,6 +75,7 @@ import type { PlayerMeasureState } from '../playerMeasure'
 import { criarNumerosDasCasas } from '../drawPlayerMeasure'
 import type { CaminhosDaBatalha } from '../../lib/batalha/caminhoAndado'
 import type { TokenGlides } from '../tokenGlide'
+import type { EmbaixoDoCasco } from './embaixoDoCasco'
 import type { TouchState, ZoomAnimation } from '../playerZoom'
 import type { TokenTurns } from '../tokenTurn'
 import type { EspelhoDaCamera } from '../espelhoDaCamera'
@@ -528,6 +529,8 @@ export interface Scene extends PartesDoVisualNovo {
   lastSeenCount: number
   tokens: Container
   tokenViews: Map<string, TokenView>
+  /** O contorno da ficha dela que está no chão embaixo de quem voa. */
+  embaixoDoCasco: EmbaixoDoCasco
   /** Fichas deslizando do ponto antigo ao novo; o ticker as leva até lá. */
   tokenGlides: TokenGlides
   /** Bicos girando da frente antiga à nova (o mestre virou a ficha); o ticker os leva até lá. */

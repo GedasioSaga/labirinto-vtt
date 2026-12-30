@@ -1,4 +1,4 @@
-import type { Abismo, Agua, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../types/map'
+import type { Abismo, Agua, Carimbo, FloorPiece, MapData, Prop, RegionPoint, Token, Wall } from '../types/map'
 import type { Point } from '../pixi/world'
 import { DEFAULT_DOOR_SLACK, findTokenPath, isDoorPassable, moveCrossesWall, paredeDaFresta } from './collision'
 import { ehBeiraDaCaverna, ehParedeDeAbismo, ladoNaTela, semParedesDeAbismo } from './abismo'
@@ -11,6 +11,7 @@ import { chaoQueLimita } from './offFloor'
 // Direto das peças, não da fachada `fogFilter`: ela reexporta `nevoa/vidaParaJogador`, que chega
 // em `regras/vida/onda` → `pisos` → `carry` → aqui, e fechava um ciclo de import.
 import type { ChaoDaChegada } from './nevoa/chegadaDela'
+import { terrenoDeQuemJoga } from './nevoa/chaoEscondido'
 import { abismoEscondidoDosJogadores, aguaEscondidaDosJogadores, carimboEscondidoDosJogadores, mapaDoPasso, objetoEscondidoDosJogadores } from './nevoa/escondidoDosJogadores'
 import { playerHiddenRings, type QuemVe } from './nevoa/salaSecreta'
 import { semParedesDeObjeto } from './obstaculosDeObjeto'
@@ -146,6 +147,8 @@ export interface TokenMoveOptions {
   aguaAVista?: (agua: Agua, p?: RegionPoint) => boolean
   /** ABISMO, o par de `objetoAVista`: o que ele não está vendo barra igual e responde `wall`; `abismo` contaria que ali há um buraco. Ausente = todos à vista. */
   abismoAVista?: (abismo: Abismo) => boolean
+  /** PLATAFORMA NO AR, o par de `abismoAVista`: as que estão com a moldura na última tela dele. Ausente = todas à vista. */
+  chaoAVista?: (peca: FloorPiece) => boolean
   /** O ABISMO DA CAVERNA não é peça do mapa: é a beira que nasce das células dela. O mesmo par, por trecho de beira (`ladoNaTela`). Ausente = todas à vista. */
   beiraAVista?: (beira: Wall) => boolean
   /** O VÃO DA PLATAFORMA, o par de `abismoAVista`: os da última tela dele. Ausente = todos à vista. */
@@ -493,11 +496,13 @@ export function validateTokenMove(
   // O ABISMO (16/11/2026) também: o que o recorte nunca entrega a ele não segura o passo.
   let testeDoAbismo: ((abismo: Abismo) => boolean) | null = null
   const abismoEscondido = (abismo: Abismo): boolean => (testeDoAbismo ??= abismoEscondidoDosJogadores(map))(abismo)
+  // A PLATAFORMA NO AR (30/12/2026), idem: a beira segue o Chão, as Salas, os desenhos e a tinta que ele recebe.
+  const terrenoDele = terrenoDeQuemJoga(map)
   // A ÁGUA QUE BARRA, idem. Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
   let testeDaAgua: ((agua: Agua) => boolean) | null = null
   const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => (voltando && alem(p)) || atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
   const comCascos = (lista: Wall[]): Wall[] => (options.isHost ? lista : comOsCascos(lista, map, token, options.cascos ?? options.occupants))
-  const paredes = naMaoDoMestre ? semObjetos : ateABorda(comCascos(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })))
+  const paredes = naMaoDoMestre ? semObjetos : ateABorda(comCascos(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido, terreno: terrenoDele })))
   // O abismo da caverna já está nas paredes do chão, com objeto no mapa ou sem.
   const temAbismo = paredes.some((w) => ehParedeDeAbismo(w.id))
   const caminho = caminhoDaFicha(map, pisoDe(token), from, options.chaoDaTela)
@@ -574,9 +579,9 @@ export function validateTokenMove(
     if (!foiObjeto) return { ok: false, reason: 'wall' }
     // Passaria só com os objetos e os abismos que ele está VENDO (`objetoAVista`, `abismoAVista`)? Então quem barrou
     // foi um que ele não vê: a recusa é a da parede que ele não vê, e não conta que ali há um objeto ou um buraco.
-    const { objetoAVista, abismoAVista, beiraAVista } = options
+    const { objetoAVista, abismoAVista, chaoAVista, beiraAVista } = options
     const pecasQueEleVe =
-      objetoAVista === undefined && abismoAVista === undefined
+      objetoAVista === undefined && abismoAVista === undefined && chaoAVista === undefined
         ? paredes
         : ateABorda(
             comCascos(
@@ -584,6 +589,8 @@ export function validateTokenMove(
                 objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
                 carimbo: carimboEscondido,
                 abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
+                terreno: terrenoDele,
+                chao: (peca) => chaoAVista?.(peca) === false,
               }),
             ),
           )

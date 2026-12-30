@@ -376,7 +376,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const calcularAlcance = criarCalculoDoAlcance()
   const tokensContainer = new Container()
   // QUEM ESTÁ NO AR (30/12/2026): o veículo que voa e quem vai nele saem de `tokensContainer` para cá, por cima dos telhados.
-  const fichasNoAr = new Container()
+  const fichasNoAr = new Container({ sortableChildren: true })
   // A5 — zonas ocultas por cima do conteúdo: o mestre precisa ver o que cobre.
   const concealZonesContainer = new Container()
   // ZONA DE PERIGO (`gasDoPerigo.ts`): a cor chapada, ou o gás da fumaça com cor, sobre o chão e as salas, sob paredes e fichas.

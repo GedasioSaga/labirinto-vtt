@@ -192,7 +192,8 @@ describe('o registro dos móveis que mexem', () => {
     const arquivo: unknown = import.meta.env.MEDIDAS_DA_SOMBRA
     if (typeof arquivo === 'string' && arquivo !== '') writeFileSync(arquivo, new TextEncoder().encode(`${medidas.join('\n')}\n`))
     expect(melhoraram, medidas.join('; ')).toBeGreaterThanOrEqual(3)
-  })
+    // Pinta todas as peças que mexem quatro vezes ou mais: com a máquina cheia passa dos 5 s de fábrica (30/12/2026).
+  }, 30_000)
 
   it('vapor na 3/4: a boca sobe o mesmo que o desenho da boca sobe na imagem 3/4', () => {
     let conferidos = 0
@@ -220,8 +221,9 @@ describe('o registro dos móveis que mexem', () => {
     }
     // Três de antes e quatro da leva de 14/12/2026: a chaminé de aço e a de tijolo, a caldeira colossal e o respiro com gás.
     // E o destilador da leva de 15/12/2026. O céu steampunk (29/12/2026) soma 24: 16 das máquinas, a junta do cano grosso e as 7 versões
-    // novas das peças de antes. Os dirigíveis (30/12/2026) somam 18: as três versões dos cinco com máquina e do motor avulso.
-    expect(conferidos).toBe(50)
+    // novas das peças de antes. Os dirigíveis (30/12/2026) somam 24: as três versões dos cinco com máquina e do
+    // motor avulso, e os seis destruídos, que soltam fumaça (o balão de cesto só solta nela).
+    expect(conferidos).toBe(56)
   })
 })
 

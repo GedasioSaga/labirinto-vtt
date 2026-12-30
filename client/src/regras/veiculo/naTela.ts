@@ -7,8 +7,9 @@
  */
 import { moveTokenCarryingLights } from '../../lib/lightAttachment'
 import { pisoDe } from '../../lib/pisos'
-import { andarComOCorpo } from '../../lib/vehicle'
+import { andarComOCorpo, vehicleDrivenBy } from '../../lib/vehicle'
 import type { MapData, RegionPoint, Token } from '../../types/map'
+import { mapaComOJeitoDoVeiculo } from '../movimento/jeito'
 import { lugarNoCorpo, pontoDoCorpo, pontoNoCorpo, temCorpo, type FichaComCorpo } from './corpo'
 import { vaiNoVeiculoDaPorta } from './passagem'
 
@@ -16,6 +17,7 @@ import { vaiNoVeiculoDaPorta } from './passagem'
 const MESMO_LUGAR = 1
 
 export interface VeiculoNaTela {
+  /** Com o jeito de andar que veio na marca: o recorte o tira da ficha do veículo, e a água seguraria o bote. */
   veiculo: Token & FichaComCorpo
   /** Só anda na água: na mão dela ele para na margem. */
   soNaAgua: boolean
@@ -30,7 +32,22 @@ export function veiculoQueElaDirige(map: Pick<MapData, 'tokens' | 'grid'>, token
   const outras = map.tokens.filter((t) => t.id !== tokenId && pisoDe(t) === pisoDe(ela))
   const veiculo = outras.filter(temCorpo).find((t) => Math.hypot(t.x - ela.x, t.y - ela.y) <= MESMO_LUGAR)
   if (veiculo === undefined) return null
-  return { veiculo, soNaAgua: ela.aBordo.soNaAgua === true, aBordo: outras.filter((t) => t !== veiculo && !temCorpo(t) && pontoNoCorpo(veiculo, map.grid, t)) }
+  const { movimento, soNaAgua } = ela.aBordo
+  return {
+    veiculo: movimento === undefined ? veiculo : { ...veiculo, movimento },
+    soNaAgua: soNaAgua === true,
+    aBordo: outras.filter((t) => t !== veiculo && !temCorpo(t) && pontoNoCorpo(veiculo, map.grid, t)),
+  }
+}
+
+/**
+ * O mapa em que o passo da ficha `tokenId` se mede na batalha: quem dirige anda como o veículo, na prévia e no alcance como no
+ * host. No mapa do mestre quem diz é o veículo; na tela dela, a marca. A pé ou de carona: o MESMO mapa.
+ */
+export function mapaDeQuemDirige(map: MapData, tokenId: string): MapData {
+  const marca = map.tokens.find((t) => t.id === tokenId)?.aBordo
+  if (marca?.motorista !== true) return mapaComOJeitoDoVeiculo(map, tokenId, vehicleDrivenBy(map, tokenId))
+  return mapaComOJeitoDoVeiculo(map, tokenId, veiculoQueElaDirige(map, tokenId)?.veiculo ?? marca)
 }
 
 /** Quem anda junto com a ficha `tokenId` num veículo de disco: ele e quem vai nele, o que o mestre disse que ela vê. Vazio = ninguém. */

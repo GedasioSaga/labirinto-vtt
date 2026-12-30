@@ -1,0 +1,57 @@
+/* PLATAFORMA NO AR (30/12/2026): a seção da moldura, na ferramenta Chão e na ficha da peça. */
+
+.ceu-plataforma {
+  display: grid;
+  gap: var(--lb-space-3);
+  padding-top: var(--lb-space-3);
+  border-top: 1px solid var(--lb-color-line);
+}
+
+/* A amostra de cada cara e de cada metal: uma fatia da beira, com o metal em cima e a lateral embaixo. */
+.ceu-amostra {
+  display: block;
+  width: 26px;
+  height: 14px;
+  border-radius: 3px;
+  background: linear-gradient(var(--ceu-beira) 0 5px, var(--ceu-lateral) 5px);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 35%);
+}
+
+.ceu-cara--ferro {
+  --ceu-beira: #b08d4a;
+  --ceu-lateral: #34363a;
+}
+.ceu-cara--pedra {
+  --ceu-beira: #b6b1a5;
+  --ceu-lateral: #7f7c75;
+}
+.ceu-cara--rocha {
+  --ceu-beira: #6f8f4d;
+  --ceu-lateral: #6a5f55;
+}
+.ceu-cara--ponte {
+  --ceu-beira: #565a60;
+  --ceu-lateral: #2b2d31;
+}
+.ceu-cara--passarela {
+  --ceu-beira: #7d8fa3;
+  --ceu-lateral: #34363a;
+}
+.ceu-metal--latao {
+  --ceu-beira: #b08d4a;
+  --ceu-lateral: #7c6032;
+}
+.ceu-metal--cobre {
+  --ceu-beira: #6f9c8b;
+  --ceu-lateral: #4a6e63;
+}
+.ceu-metal--ferro {
+  --ceu-beira: #6d7177;
+  --ceu-lateral: #43464b;
+}
+
+.ceu-exemplo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--lb-space-2);
+}

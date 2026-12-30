@@ -8,7 +8,7 @@ import type { DimensionDraft } from '../../../lib/dimensionText'
 import { limiteDoEncosto, type PontaQueCresce } from '../../../lib/encostarParede'
 import { buildFreeRoomFromPoints, buildFreeWallsFromPoints, buildPathDrawing, buildPolygonDrawing, buildRegionFromPoints, isValidFreeRoomDraft, isValidFreeWallDraft, isValidPathDraft, isValidPolygonDraft, normalizeDraftPolygonPoints } from '../../../lib/drawingFactory'
 import { pontosDoCorredor } from '../../../lib/floorSdf'
-import { buildCorridorShape, buildFloorPiece, buildFloorShapeFromDrag, clampFloorPolygonSides, type FloorShapeKind, isFloorDragShape } from '../../../lib/floorTool'
+import { buildCorridorShape, buildFloorPiece, buildFloorShapeFromDrag, buildFormaLivre, clampFloorPolygonSides, type FloorShapeKind, isFloorDragShape, minimoDePontos } from '../../../lib/floorTool'
 import { constrainDraft } from '../../../lib/shapeConstraint'
 import { dragPointWithGuides, type GuideMode, type GuideOverlay, pointBox, screenPxToWorld, SMART_GUIDE_SCREEN_PX, type SmartGuide } from '../../../lib/smartGuides'
 import { buildCaminhoShape, comTerreno, PASSO_DO_TRACO_EM_CASAS } from '../../../lib/terrenoDoChao'
@@ -218,13 +218,13 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     // tipo (`isFloorDragShape`) é quem garante que eles não chegam abaixo.
     if (!isFloorDragShape(floorShapeKind)) return null
     const snapped = ctx.applySnap(rawEnd, map.grid, 'wall', altKey)
-    const end = floorShapeKind === 'polygon' ? snapped : constrainDraft(start, snapped, floorShapeKind, { shift: shiftKey, alt: altKey })
+    const end = floorShapeKind === 'polygon' ? snapped : constrainDraft(start, snapped, floorShapeKind === 'emL' ? 'rect' : floorShapeKind === 'anel' ? 'ellipse' : floorShapeKind, { shift: shiftKey, alt: altKey })
     const result = buildFloorShapeFromDrag(floorShapeKind, start, end, floorPolygonSides)
     const piece = result ? pecaNaCamada(buildFloorPiece('draft', result.shape, floorOp, result.rotation), floorCamada) : null
     const dimension: DimensionDraft =
-      floorShapeKind === 'rect'
+      floorShapeKind === 'rect' || floorShapeKind === 'emL'
         ? { tool: 'rect', start, end }
-        : floorShapeKind === 'ellipse'
+        : floorShapeKind === 'ellipse' || floorShapeKind === 'anel'
           ? { tool: 'ellipse', center: start, end }
           : { tool: 'polygon-room', center: start, end, sides: clampFloorPolygonSides(floorPolygonSides) }
     return { end, piece, dimension }
@@ -272,6 +272,7 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
   /** A forma do traço ponto a ponto: o Caminho (curva, largura e terreno da ferramenta) ou o Corredor de sempre. */
   const formaDoTraco = (points: readonly Point[], forma: FloorShapeKind = useMapStore.getState().floorShapeKind): FloorShape | null => {
     const { map } = useMapStore.getState()
+    if (forma === 'livre') return buildFormaLivre(points)
     return forma === 'caminho'
       ? buildCaminhoShape(points, useTerrenoStore.getState().larguraEmCasas * map.grid, map.grid)
       : buildCorridorShape(points, map.grid * FLOOR_CORRIDOR_WIDTH_RATIO)
@@ -682,7 +683,8 @@ export function criarRascunhosDoTracado(ctx: ContextoDosRascunhos) {
     }
     if (tool === 'floor') {
       const tem = normalizeDraftPolygonPoints(ctx.gesto.corridorDraftPoints).length
-      return tem > 0 ? { tem, minimo: 2, oQue: 'O corredor' } : null
+      const forma = useMapStore.getState().floorShapeKind
+      return tem > 0 ? { tem, minimo: minimoDePontos(forma), oQue: forma === 'livre' ? 'A forma livre' : 'O corredor' } : null
     }
     if (tool === 'agua') {
       // Água ponto a ponto (`aguaNoEditor.ts`): o lago e o mar fecham com 3 cantos, o rio termina com 2 pontos.
