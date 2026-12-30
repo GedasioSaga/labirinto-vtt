@@ -176,7 +176,7 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Caverna: o contrário do modo que está na mão', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
     // RELEVO: idem (`TECLA_DO_MODO_DO_RELEVO`, pixi/relevoNoEditor.ts).
-    { what: 'Relevo: os sete modos, na ordem do cartão', combo: { keys: ['1 a 7'] } },
+    { what: 'Relevo: os oito modos, na ordem do cartão', combo: { keys: ['1 a 8'] } },
     { what: 'Relevo: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Relevo: descer em vez de subir', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
     { what: 'Ficha em cima da ponte; com Shift junto, embaixo', combo: { keys: ['Ctrl'], mouse: 'soltar', hold: true } },

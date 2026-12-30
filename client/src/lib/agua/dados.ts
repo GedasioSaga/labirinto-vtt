@@ -154,6 +154,7 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.margemMolhada !== undefined && agua.margemMolhada > 0) limpa.margemMolhada = agua.margemMolhada
   // Só a lava brilha: virou água, o brilho sai.
   if (agua.liquido === 'lava' && agua.brilhoDaLava !== undefined && agua.brilhoDaLava > 0) limpa.brilhoDaLava = agua.brilhoDaLava
+  if (agua.som !== undefined) limpa.som = agua.som
   if (agua.secret === true) limpa.secret = true
   if (agua.piso !== undefined) limpa.piso = agua.piso
   return limpa

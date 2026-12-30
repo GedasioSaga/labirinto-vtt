@@ -40,6 +40,7 @@ import { type ContextoDoPiso, criarCamadaDePiso, formasDoPisoDoChao } from '../p
 import { desenharPlataformas } from '../plataformasDoMapa'
 import { desenharPocas } from '../pocasDoMapa'
 import type { PinturaDeCima } from '../pinturaDeCima'
+import { relevoPorPartes } from '../relevo/relevoPorPartes'
 import type { TerrenoDoChao } from '../terrenoDoChao'
 
 /**
@@ -123,11 +124,13 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   const porPartes: Pick<PinturaPorPartes, 'preparar' | 'soltar'>[] = []
 
   const areiaDoFundo = camada('areia-do-fundo')
+  const baseDoRelevo = camada('base-do-relevo')
   const chao = camada('chao')
   const linhas = camada('linhas')
   const salas = camada('salas')
   const desenhos = camada('desenhos')
   const texturas = camada('texturas')
+  const chaoDoRelevo = camada('chao-do-relevo')
   const chaoDaCaverna = camada('chao-da-caverna')
   const pinturaNaCaverna = camada('pintura-na-caverna')
   const agua = camada('agua')
@@ -135,6 +138,9 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   const relevo = camada('relevo')
   const trilhos = camada('trilhos')
   const rochaDaCaverna = camada('rocha-da-caverna')
+  const pedraDoRelevo = camada('pedra-do-relevo')
+  const quedaDoRelevo = camada('queda-do-relevo')
+  const pontesDoRelevo = camada('pontes-do-relevo')
   const bordaDasSalas = camada('borda-das-salas')
   const caminhos = camada('caminhos')
   const bordas = camada('bordas')
@@ -215,6 +221,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     if (parada === null) return
     areiaDoFundo.addChild(parada.fundo)
     agua.addChild(parada.agua)
+    quedaDoRelevo.addChild(parada.quedas)
     deCima.addChildAt(parada.sobreAsPontes, 0)
     esperas.push(parada.falta)
     aoSoltar.push(parada.destruir)
@@ -242,6 +249,16 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     barranco.atualizar({ barranco: mapa.barranco, piso, grid, chao: mapa.barranco === undefined ? null : chaoPintadoDoPiso(mapa, piso) })
     relevo.addChild(abismo.camada, barranco.camada)
     aoSoltar.push(() => abismo.destroy(), () => barranco.destroy())
+  }
+  /** O relevo com altura: as montanhas, os penhascos e as pontes. A cachoeira dele vem com a água. */
+  const pintarAsAlturas = (): void => {
+    const pintado = comTerreno ? relevoPorPartes(mapa, piso, escala) : null
+    if (pintado === null) return
+    porPartes.push(pintado)
+    baseDoRelevo.addChild(pintado.base)
+    chaoDoRelevo.addChild(pintado.chao)
+    pedraDoRelevo.addChild(pintado.pedra)
+    pontesDoRelevo.addChild(pintado.pontes)
   }
   const pintarCaminhos = (): void => {
     const desenhista = criarCaminhosDesenhados()
@@ -340,7 +357,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   }
 
   const fatias: (() => void | Promise<void>)[] = [
-    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarACimaDoChao, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos, pintarCaverna,
+    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarACimaDoChao, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos, pintarCaverna, pintarAsAlturas,
     pintarCaminhos, pintarBordas, pintarCarimbos, pintarParedes, pintarPortas, pintarEscadas,
   ]
   for (let n = MOVEIS_POR_FATIA; n < osObjetos.length + MOVEIS_POR_FATIA; n += MOVEIS_POR_FATIA) fatias.push(pintarObjetosAte(n))

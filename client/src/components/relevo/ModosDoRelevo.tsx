@@ -9,6 +9,7 @@ const MODOS: readonly { readonly id: ModoDoRelevo; readonly nome: string; readon
   { id: 'passagem', nome: 'Passagem', traco: 'M3 20h4v-4h4v-4h4V8h4V4h2' },
   { id: 'material', nome: 'Material', traco: 'M4 17c0-3 4-3 4-6L16 3l5 5-8 8c-3 0-3 4-6 4-1.5 0-3-1-3-3zM13 6l5 5' },
   { id: 'apagar', nome: 'Apagar', traco: 'm8.5 19-4.7-4.7a1.5 1.5 0 0 1 0-2.1l8.4-8.4a1.5 1.5 0 0 1 2.1 0l5.4 5.4a1.5 1.5 0 0 1 0 2.1L12 19zM8 8l7.5 7.5M8.5 19H20' },
+  { id: 'agua', nome: 'Água', traco: 'M3 5h7c2 0 3 1 3 3v7M7 5v0M17 5v10M13 15c0 2-1 2.5-2 2.5M9 8v5M3 20c1.5-1.4 3-1.4 4.5 0s3 1.4 4.5 0 3-1.4 4.5 0 3 1.4 4.5 0' },
 ]
 
 /** O que a mão faz no mapa. O Barranco de terra é a ferramenta de sempre, com o dado e o painel dela, a um clique daqui. */

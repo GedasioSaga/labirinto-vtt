@@ -338,14 +338,24 @@ export const naCelulaDoRecorte = (r: Pick<RecorteDaAgua, 'celula' | 'celulas' | 
  * faz a conta do mestre com o que ela tem. Na casa da beira do lago vale o lado da margem que ela conhece (`porCasa.ts`).
  * `null` sem água que barre.
  */
-export function provaDaAguaDoRecorte(map: MapaComAgua, piso: number, ignora: (agua: Agua) => boolean = () => false): ProvaDaAgua | null {
-  const naProva: AguaNaProva[] = []
-  for (const agua of map.aguas ?? []) {
-    if (agua.barra !== true || agua.recorte === undefined || pisoDe(agua) !== piso || ignora(agua)) continue
-    naProva.push(naProvaDoRecorte(agua, agua.recorte.seco, map.grid))
-  }
+export function provaDaAguaDoRecorte(map: MapaComAgua, piso: number, ignora: (agua: Agua) => boolean = () => false, escondida: (agua: Agua, p: RegionPoint) => boolean = () => false): ProvaDaAgua | null {
+  const naProva = recortesQueBarram(map, piso, ignora)
   if (naProva.length === 0) return null
-  return provaCom(naProva, caminhosDoPiso(map, piso, () => false), map.grid, () => false)
+  return provaCom(naProva, caminhosDoPiso(map, piso, () => false), map.grid, escondida)
+}
+
+function recortesQueBarram(map: Pick<MapData, 'aguas' | 'grid'>, piso: number, ignora: (agua: Agua) => boolean): AguaNaProva[] {
+  return (map.aguas ?? []).flatMap((agua) => (agua.barra !== true || agua.recorte === undefined || pisoDe(agua) !== piso || ignora(agua) ? [] : [naProvaDoRecorte(agua, agua.recorte.seco, map.grid)]))
+}
+
+/**
+ * Onde a água que barra pega quem sai de `de`, na tela da jogadora: o caminho do clique procura primeiro por fora dela. A água em que a
+ * ficha já está não conta. `null` = nenhuma água que barre.
+ */
+export function aguaNoCaminhoDoRecorte(map: MapaComAgua, piso: number, de: RegionPoint, ignora: (agua: Agua) => boolean): ((p: RegionPoint) => boolean) | null {
+  const caminho = caminhosDoPiso(map, piso, () => false)
+  const aguas = recortesQueBarram(map, piso, ignora).filter((a) => !estaDentro(a, caminho, de))
+  return aguas.length === 0 ? null : (p) => aguas.some((a) => estaDentro(a, caminho, p))
 }
 
 /**

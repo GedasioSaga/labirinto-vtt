@@ -44,6 +44,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['trilhosDoMapa', ['terreno']],
   ['cavernaRocha', ['terreno']],
   ['relevoPedra', ['terreno']],
+  // 30/12/2026: a cachoeira do relevo, por cima da pedra e embaixo das pontes.
+  ['cachoeiraDoRelevo', ['chao']],
   ['relevoPontes', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
   ['claroDasJanelas', ['chao']],
@@ -177,6 +179,8 @@ const JOGADOR_HOJE: [string, string[]][] = [
   ['cavernaRocha', ['terreno']],
   ['relevoPedraMask', ['terreno']],
   ['relevoPedra', ['terreno']],
+  ['cachoeiraDoRelevoMask', ['chao']],
+  ['cachoeiraDoRelevo', ['chao']],
   ['relevoPontesMask', ['terreno']],
   ['relevoPontes', ['terreno']],
   ['cidadeQuintalMask', ['terreno']],
@@ -519,7 +523,7 @@ describe('ordemDeRender: a lista manda, mesmo com Salas dona de faixas lá no al
     }
     // O bloco do Chão cai entre a última faixa de Salas antes de Desenhos e a primeira de Desenhos. Desde 12/11/2026
     // o bloco leva junto o terreno do chão e a água (moram em Chão), e desde 22/12 o claro da janela; o chão molhado é fixo e fica no lugar.
-    expect(ids(editor).slice(chao - 2, chao + 7)).toEqual(['perigosGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'plataformasDoMapa', 'claroDasJanelas', 'drawingsGraphics'])
+    expect(ids(editor).slice(chao - 2, chao + 7)).toEqual(['perigosGraphics', 'mapRasterSprite', 'floorGraphics', 'terrenoDoChao', 'aguaDoMapa', 'pocasDoMapa', 'plataformasDoMapa', 'cachoeiraDoRelevo', 'claroDasJanelas'])
 
     const jogador = ordemDeRender(m, FAIXAS_JOGADOR)
     const chaoJ = onde(jogador, 'floor', 'chao')

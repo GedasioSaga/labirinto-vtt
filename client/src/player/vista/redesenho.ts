@@ -84,6 +84,7 @@ import { corDaTinta, salasSoLembradas } from './veuDosTelhados'
 import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
 import { esperaDaAguaQueVolta } from './aguaNaCena'
+import { quedasDela } from './alturasNaCena'
 import type { criarMedidaERotulos } from './medidaERotulos'
 import type { criarCamadasDoMapa } from './camadasDoMapa'
 import type { criarGestos } from './gestos'
@@ -226,8 +227,8 @@ export function criarRedesenho(
         : { barranco: barrancoDoRecorte, piso: pisoDoRecorte(barrancoDoRecorte), grid: currentMap.grid, chao: chaoPintadoDoPiso(currentMap, pisoDoRecorte(barrancoDoRecorte)) },
     ))
     naCamada('abismo', () => scene.abismo.atualizar(abismosDoRecorte === undefined ? null : { abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid, paredes: currentMap.walls }))
-    // A CACHOEIRA: a água do recorte nos abismos do recorte (os dois só com o que ele conhece).
-    naCamada('cachoeira', () => scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid }))
+    // A CACHOEIRA: a água do recorte nos abismos e no relevo do recorte (os três só com o que ele conhece).
+    naCamada('cachoeira', () => scene.cachoeira.atualizar(currentMap.aguas === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas, abismos: abismosDoRecorte, quedas: quedasDela(currentMap), piso: abismosDoRecorte?.[0]?.piso ?? 0, grid: currentMap.grid }))
     // TEXTURAS: só os passos que o recorte trouxe; o balde enche as formas do
     // recorte. Modo leve ("Efeitos do mapa" desligado, ou o WebGL já caiu): nada.
     const comTexturas = efeitosDoMapaLigados(currentSettings) && !modoLeve

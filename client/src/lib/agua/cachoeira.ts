@@ -48,6 +48,13 @@ export interface Cortina {
   centro: number
   meia: number
   colunas: ColunaDaQueda[]
+  /**
+   * Só a do relevo (`cachoeiraNoRelevo.ts`): para onde ela cai, com tamanho 1. O `x` das colunas passa a ser de través e o `topo`, no
+   * rumo da queda. Ausente = a parede do abismo, que desce reto na tela.
+   */
+  rumo?: readonly [number, number]
+  /** Só a do relevo: a correnteza e a espuma da água dela, 1 = o padrão. */
+  corrente?: readonly [correnteza: number, espuma: number]
 }
 
 /** Passo das colunas, em casas (PLANO seção 5). */
@@ -57,7 +64,7 @@ export const QUEDA_VISIVEL = 1.45
 /** Quanto acima da beira (casas) a água é procurada. */
 const ACIMA_DA_BEIRA = 0.2
 
-function rgb01(hex: string): [number, number, number] {
+export function rgb01(hex: string): [number, number, number] {
   const v = Number.parseInt(hex.slice(1, 7), 16)
   return Number.isFinite(v) ? [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255] : [75 / 255, 135 / 255, 168 / 255]
 }
