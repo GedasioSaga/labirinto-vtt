@@ -16,8 +16,8 @@ import type { MarcoDaPlanta, PlantaDaCidade } from './plano'
 
 /** Onde o mar não chega à borda do mapa, o contorno da água fica por baixo da praia, a isto do fim do terreno, em casas. */
 const TERRA_NA_EMENDA = 2
-/** A praia dessa emenda: a largura dela, quanto ela ondula e de quanto em quanto se mede, em casas. */
-const PRAIA_DA_EMENDA = { largura: 4.2, ondula: 1.1, passo: 5 }
+/** A praia dessa emenda: a largura dela (a areia inteira e um pouco de grama, senão a areia é cortada reta), quanto ela ondula e de quanto em quanto se mede, em casas. */
+const PRAIA_DA_EMENDA = { largura: 7.4, ondula: 1, passo: 5 }
 /** Só para a peça existir como Caminho: quem pinta o penhasco é o pintor das obras. */
 const LARGURA_DO_PENHASCO = 2
 const CHAO_DO_PENHASCO = 'cascalho'
