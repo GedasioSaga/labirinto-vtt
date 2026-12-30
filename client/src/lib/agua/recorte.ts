@@ -4,7 +4,9 @@ import { larguraDoRio } from './dados'
 import { aguaNoInstante, enchenteParaJogador, origemDaEnchente } from './enchente'
 import { curvaGuardada, noFioDaAgua as arred } from './forma'
 import { areiaParaJogador } from './entorno'
-import { type PorProva, recorteDaArea } from './recorteDaArea'
+import type { MarVelho } from '../nevoa/marLembrado'
+import { numeroDaCelula } from './celulasDoRecorte'
+import { type PorProva, recorteDaArea, recorteDasVersoes, type VersaoDoMar } from './recorteDaArea'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 
 /**
@@ -199,6 +201,15 @@ export function moraEm(xy: readonly number[], lugar: (p: RegionPoint) => boolean
  * com ela, `escondido` de cada ponto e `mora` ficam lembrados de um passo a
  * outro. Quem a passa garante que, com a mesma chave, os dois respondem igual.
  */
+function versoesDoMar(agua: Agua, livre: PorProva, { velhas, cortar }: MarVelho, livreEm: (mar: Agua) => PorProva, grid: number): VersaoDoMar[] {
+  const casaDe = ({ x, y }: RegionPoint): Agua | undefined => velhas.get(numeroDaCelula(Math.floor(x / grid), Math.floor(y / grid)))?.mar
+  const antigos = [...new Set([...velhas.values()].map((casa) => casa.mar))].map((mar): VersaoDoMar => {
+    const cortado = cortar(mar)
+    return { agua: cortado, livre: livreEm(cortado), vale: (p) => casaDe(p) === mar }
+  })
+  return [{ agua, livre, vale: (p) => casaDe(p) === undefined }, ...antigos]
+}
+
 export function aguaParaJogador(
   agua: Agua,
   grid: number,
@@ -208,6 +219,8 @@ export function aguaParaJogador(
   chave?: string,
   props?: readonly Prop[],
   agora: number = Date.now(),
+  /** As casas em que ela ainda lembra outro mar (`lib/nevoa/marLembrado.ts`). */
+  velho?: MarVelho,
 ): Agua | null {
   if (agua.secret === true || grid <= 0) return null
   // A SALA QUE INUNDA (6a, `enchente.ts`): vai o nível e quanto falta, nunca a sala; a origem, só se ele conhece a
@@ -222,8 +235,14 @@ export function aguaParaJogador(
   const livre = (indice: number, p: RegionPoint): boolean => !escondidoEm(indice, p) && conhece(p)
   const moraNele = guardado === null ? moraEm(xy, mora) : (guardado.mora ??= moraEm(xy, mora))
   if (moraNele) return null
+  const talvez = (caixa: Parameters<typeof talvezConhecido>[1]): boolean => talvezConhecido(conhece, caixa)
+  const livreEm = (mar: Agua): PorProva => {
+    const escondidoNele = lembrar(chave === undefined ? new Map() : guardadoDaCurva(curvaGuardada(mar, grid), chave).porProva, escondido)
+    return (indice, p) => !escondidoNele(indice, p) && conhece(p)
+  }
+  const daArea = (): RecorteDaAgua | null => (velho === undefined || velho.id !== agua.id ? recorteDaArea(agua, grid, livre, talvez) : recorteDasVersoes(versoesDoMar(agua, livre, velho, livreEm, grid), grid, talvez))
   // O corte das comportas sai do mapa inteiro (a comporta secreta também seca o rio); a comporta, não.
-  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, corteDoRio(agua, props, grid), agua.anel === true) : recorteDaArea(agua, grid, livre, (caixa) => talvezConhecido(conhece, caixa))
+  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, corteDoRio(agua, props, grid), agua.anel === true) : daArea()
   if (recorte === null) return null
   // Sem nome (é do mestre) e sem a forma: só o que o desenho precisa.
   const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte: enchente === null ? recorte : { ...recorte, enchente } }
@@ -264,8 +283,9 @@ export function aguasParaJogador(
   props?: readonly Prop[],
   /** O relógio de parede (ms): o nível da SALA QUE INUNDA de agora. */
   agora: number = Date.now(),
+  velho?: MarVelho,
 ): Agua[] | undefined {
   if (aguas === undefined || aguas.length === 0) return undefined
-  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props, agora)).filter((a): a is Agua => a !== null)
+  const saida = aguas.map((a) => aguaParaJogador(a, grid, conhece, escondido, mora, chave, props, agora, velho)).filter((a): a is Agua => a !== null)
   return saida.length > 0 ? saida : undefined
 }
