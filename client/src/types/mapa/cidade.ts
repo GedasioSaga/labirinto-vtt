@@ -4,6 +4,7 @@
  * Medida em casas da grade em que a cidade nasceu (`grade`), para mudar o quadriculado do mapa não encolher casa nenhuma.
  */
 import type { EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, MarDaCidade, TipoDaCidade } from './cidadeDoMar'
+import type { EscolhasDosMoinhos, EstiloBranco, MoinhosDaCidade } from './estiloDaCidade'
 
 /** As escolhas do cartão do bairro. `aperto`, `torto` e `tamanho` vão de 0 a 1. */
 export interface EscolhasDoBairro {
@@ -122,6 +123,10 @@ export interface EscolhasDaCidade {
   costa?: EscolhasDaCosta
   ilhas?: EscolhasDasIlhas
   noMar?: EscolhasDoMar
+  /** Ausente = as casas de telha. */
+  estilo?: EstiloBranco
+  /** Ausente = nenhum. */
+  moinhos?: EscolhasDosMoinhos
   /** Quantas casas o "Encher" pede. */
   casas: number
   /** Quantas casas tem a "Outra cidade pronta", mais ou menos. */
@@ -178,6 +183,10 @@ export interface CidadeDoMapa {
   pronta?: CidadePronta
   /** Ausente = cidade sem mar. Só do mestre. */
   mar?: MarDaCidade
+  /** Ausente = as casas de telha. Só do mestre: a mesa recebe as tintas em `estiloDasCasas`. */
+  estilo?: EstiloBranco
+  /** Ausente = nenhum. Só do mestre: a mesa recebe os que conhece em `quintalVisto`. */
+  moinhos?: MoinhosDaCidade
 }
 
 /**

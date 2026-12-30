@@ -198,7 +198,7 @@ function recortarPiso(map: MapData, piso: number): MapData {
     // AREIA NO MAR DO FUNDO: é do térreo.
     ...(piso === 0 || map.ladoDeFora?.areia === undefined ? {} : { ladoDeFora: { ...map.ladoDeFora, areia: undefined } }),
     // A CIDADE de casas leves (`types/mapa/cidade.ts`): só existe no térreo.
-    ...(piso === 0 || (map.cidade === undefined && map.casasVistas === undefined && map.quintalVisto === undefined) ? {} : { cidade: undefined, casasVistas: undefined, quintalVisto: undefined }),
+    ...(piso === 0 || (map.cidade === undefined && map.casasVistas === undefined && map.quintalVisto === undefined) ? {} : { cidade: undefined, casasVistas: undefined, quintalVisto: undefined, estiloDasCasas: undefined }),
     // A CAVERNA (`types/mapa/caverna.ts`): cada andar tem a sua.
     ...(map.cavernas === undefined ? {} : { cavernas: doPiso(map.cavernas, chave, noPiso) }),
   }

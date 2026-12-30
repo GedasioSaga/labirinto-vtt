@@ -312,6 +312,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   casasVistas: 'vai',
   quintalVisto: 'vai',
   gradeDasCasas: 'vai',
+  // ESTILO DAS CASAS (P46): só as tintas, e o vento quando ela conhece um moinho (`estiloParaJogador`).
+  estiloDasCasas: 'vai',
   // CAVERNA (29/12/2026): a rocha inteira é do mestre; vão as células que ela conhece, e a cara da pedra (`cavernaParaJogador`).
   cavernas: 'fica',
   cavernaVista: 'vai',
