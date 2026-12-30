@@ -9,7 +9,8 @@
  *  9. camada Chão escondida;                                      10. borda do mapa que diminuiu;
  * 11. o 1º piso por cima dele;                                    12. o rio que nasce longe dela;
  * 13. mesa retomada;                                              14. TV e Visão de jogador;
- * 15. planta revelada e imagem exportada;                          16. a Sala à vista que o rio secreto cortaria.
+ * 15. planta revelada e imagem exportada;                          16. a Sala à vista que o rio secreto cortaria;
+ * 17. o alcance de quem vê mais longe do alto.
  * Em cada segredo o fio é igual com e sem ele, e a mesa recusa o passo onde o desenho dela o recusa.
  */
 import { describe, expect, it } from 'vitest'
@@ -234,5 +235,10 @@ describe('o rio do relevo no fio da jogadora', () => {
     igual(comSala(secreto), comSala(morro), noAlto, 'a sala que o rio secreto cortaria, de cima')
     igual(comSala(secreto), comSala(morro), passeio, 'a sala que o rio secreto cortaria, de baixo')
     expect(malhaDe(comSala(garganta)).H[celulaEm(malhaDe(morro), 28, 14)]).toBe(6)
+
+    // 17. Do alto se vê mais longe: em cima do rio secreto o alcance é o do morro, senão a visão contaria que ele passa ali.
+    const veLonge = (map: MapData): MapData => ({ ...map, alturas: map.alturas?.map((a) => ({ ...a, cara: { ...a.cara, veLonge: true } })) })
+    expect(fio([comAna(veLonge(morro), [28, 12])])).not.toEqual(fio([comAna(morro, [28, 12])]))
+    igual(veLonge(secreto), veLonge(morro), [[28, 12], [25, 12], [31, 12]], 'o rio secreto embaixo de quem vê mais longe')
   }, 90_000)
 })
