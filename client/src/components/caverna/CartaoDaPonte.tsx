@@ -52,7 +52,7 @@ export function CartaoDaPonte() {
         <Cabeca titulo={LIGACOES[que].nome}>O que você mudar aqui vale já nela</Cabeca>
         <button type="button" className="lb-btn lb-btn--block" onClick={() => tocar(null)}>Voltar para a próxima ponte</button>
         <CaraDaPonte que={que} largura={largura} cor={cor} mudar={(muda, juntar) => dizer(mudarALigacao(id, muda, juntar))} />
-        <ApagarNoFim onClick={() => apagar([{ que: 'ligacao', id }])}>Apagar esta passagem</ApagarNoFim>
+        <ApagarNoFim onClick={() => apagar({ que: 'ligacao', id })}>Apagar esta passagem</ApagarNoFim>
       </>
     )
   }

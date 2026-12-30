@@ -159,8 +159,8 @@ export interface AcoesDaCaverna {
   /** Quanto vale cada nível do andar. */
   mudarODegrauDaCaverna: (degrau: DegrauDaCaverna) => string
   mudarALuzDaCaverna: (id: string, muda: MudaNaLuz, juntar?: string) => void
-  /** O Apagar da Caverna, com a chave do gesto: tudo o que ele levou volta num Ctrl+Z. `false` = não saiu. */
-  apagarDaCaverna: (qual: DaCaverna, juntar: string) => boolean
+  /** O Apagar da Caverna, com a chave do gesto: tudo o que ele levou volta num Ctrl+Z. Sem chave, é um passo só dela. `false` = não saiu. */
+  apagarDaCaverna: (qual: DaCaverna, juntar?: string) => boolean
   /** `juntar`: mudanças seguidas com a mesma chave são um passo só do desfazer. */
   mudarACaverna: (muda: MudaNaCaverna, juntar?: string) => void
   /** `false` = não havia onde pôr rocha. */

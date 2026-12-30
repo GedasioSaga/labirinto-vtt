@@ -2,6 +2,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
+import { FichaDaCaverna } from '../components/caverna/FichaDaCaverna'
 import { createEmptyMap } from '../lib/mapFactory'
 import { encher } from '../regras/caverna/gestos'
 import { ABISMO, ALTO, CELULAS, CHAO, ROCHA, SEM, celulaEm, lerBlocos } from '../regras/caverna/malha'
@@ -99,11 +100,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-/** Monta o canvas e espera o `setup` assíncrono chegar até o fim (o canvas anexado ao contêiner). */
+/** Monta o canvas com o cartão da Caverna ao lado e espera o `setup` assíncrono chegar até o fim (o canvas anexado ao contêiner). */
 async function monta(): Promise<void> {
   const exportador = vi.fn()
   await act(async () => {
-    root.render(<PixiCanvas onImageExporterChange={exportador} />)
+    root.render(<><PixiCanvas onImageExporterChange={exportador} /><FichaDaCaverna /></>)
   })
   // `onImageExporterChange` é das últimas coisas do setup: com ele chamado, os ouvintes estão todos ligados.
   await vi.waitFor(() => expect(exportador).toHaveBeenCalled())
@@ -151,6 +152,12 @@ function tecla(key: string, code = key): void {
   })
 }
 
+function clicaNoCartao(texto: string): void {
+  const botao = [...raiz.querySelectorAll('button')].find((b) => b.textContent === texto)
+  if (botao === undefined) throw new Error(`o cartão não tem o botão "${texto}"`)
+  act(() => botao.click())
+}
+
 const agora = (): MapData => useMapStore.getState().map
 const passos = (): number => useMapStore.getState().past.length
 function celula([x, y]: Lugar): number {
@@ -169,9 +176,9 @@ const recado = (): string => useFerramentaDaCaverna.getState().recado
 
 it('6 levanta o chão, 7 abre o abismo desviando das fichas, 8 liga as pontas; Alt volta, Esc desiste, e a ponte sem chão sai com o gesto', async () => {
   await abre(createEmptyMap('m_niveis', 'Caverna', 36, 20, GRADE))
-  useFerramentaDaCaverna.setState({ pincel: 6 })
+  act(() => useFerramentaDaCaverna.setState({ pincel: 6 }))
   arrasta([[6, 10], [30, 10]])
-  useFerramentaDaCaverna.setState({ pincel: 3 })
+  act(() => useFerramentaDaCaverna.setState({ pincel: 3 }))
   expect([celula([9, 10]), passos()]).toEqual([CHAO, 1])
 
   // Níveis: no chão aberto o traço levanta, sem cavar a rocha do lado; com Alt, volta ao chão.
@@ -219,6 +226,15 @@ it('6 levanta o chão, 7 abre o abismo desviando das fichas, 8 liga as pontas; A
   expect([pontes(), celula([14.5, 9.5])]).toEqual([['madeira', 'corda'], CHAO])
   tecla('x', 'KeyX')
   clica(em([18.5, 12]))
+  expect(pontes()).toEqual(['madeira'])
+
+  // O cartão da ponte escolhida apaga só ela, num passo só.
+  tecla('8', 'Digit8')
+  clica(em([18.5, 10]))
+  const antesDoBotao = passos()
+  clicaNoCartao('Apagar esta passagem')
+  expect([pontes(), passos() - antesDoBotao]).toEqual([[], 1])
+  act(() => useMapStore.getState().undo())
   expect(pontes()).toEqual(['madeira'])
 
   // O chão também muda por outra ferramenta: a Sala em cima do abismo tira o vão, e a ponte sai no mesmo passo, com o aviso, posta ou arrastada até lá.
