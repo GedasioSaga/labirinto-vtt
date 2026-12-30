@@ -2,7 +2,7 @@ import { Container } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import type { MapData } from '../../types/map'
 import { relevoDoMapa } from './relevoDoMapa'
-import { relevoAParte, relevoSoCores, type RelevoPintado } from './relevoNoPalco'
+import { pintorDoRelevoAParte, relevoSoCores, type RelevoPintado } from './relevoNoPalco'
 
 /**
  * O relevo de um andar que não está em edição, pintado por partes para a cena do andar de baixo (`pixi/andarDeBaixo/`): os mesmos
@@ -19,12 +19,13 @@ export function relevoPorPartes(map: MapData, piso: number, escala: number): Rel
   const relevo = relevoDoMapa(map, piso)
   if (relevo === null) return null
   const nos = { base: new Container(), chao: new Container(), pedra: new Container(), pontes: new Container() }
+  const pintor = pintorDoRelevoAParte(relevo)
   let atual: RelevoPintado | null = null
   let pedido = 0
   let solto = false
   const pintar = async (parte: Caixa): Promise<RelevoPintado> => {
     try {
-      return await relevoAParte(relevo, parte, escala)
+      return await pintor.pintar(parte, escala)
     } catch (erro: unknown) {
       console.warn('[andar de baixo] a pintura do relevo falhou; ele fica só com as cores', erro)
       return relevoSoCores(relevo)
@@ -50,6 +51,7 @@ export function relevoPorPartes(map: MapData, piso: number, escala: number): Rel
     },
     soltar: () => {
       solto = true
+      pintor.destruir()
       atual?.destruir()
       atual = null
     },
