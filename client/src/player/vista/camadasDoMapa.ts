@@ -183,7 +183,7 @@ export function criarCamadasDoMapa(
     const contagem: PropLooksCount = { images: 0, labels: 0 }
     distribuir(doChao, pares.map((par) => par.imagem), deObjeto).forEach(({ itens }, i) => {
       const { imagem, rotulo } = pares[i]
-      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa, scene.sombras.lugarDaImagem)
+      const feito = scene.looksPorNo.de(imagem.no).draw(imagem.no, rotulo.no, itens, currentMap.grid, scale, latestRef.current.imagemDaMesa, scene.sombras.lugarDaImagem, vistaDosMoveis)
       contagem.images += feito.images
       contagem.labels += feito.labels
     })
@@ -194,7 +194,7 @@ export function criarCamadasDoMapa(
     const andaresNaParede = andaresDaLuz(silhuetasNaParede, vistaDosMoveis)
     desenhadas += pintar(noDaParede.silhuetas, andaresNaParede[0])
     desenhadas += sincronizarPorAndar(noDaParede.chamas, noDaParede.chamasNo, andaresNaParede, { tela, pintar })
-    const feitoNaParede = noDaParede.looks.draw(noDaParede.imagens, noDaParede.rotulos, naParede, currentMap.grid, scale, latestRef.current.imagemDaMesa)
+    const feitoNaParede = noDaParede.looks.draw(noDaParede.imagens, noDaParede.rotulos, naParede, currentMap.grid, scale, latestRef.current.imagemDaMesa, undefined, vistaDosMoveis)
     contagem.images += feitoNaParede.images
     contagem.labels += feitoNaParede.labels
     // As construções, inteiras, acima da névoa. Lista vazia também passa: limpa o que saiu.
@@ -204,7 +204,7 @@ export function criarCamadasDoMapa(
     const atras = comFichaAtras.size === 0 ? [] : construcoes.filter((p) => comFichaAtras.has(p.id))
     for (const [no, lista] of [[noDasConstrucoes, naFrente], [noDasConstrucoes.atras, atras]] as const) {
       desenhadas += drawPropSilhouettes(no.silhuetas, lista.filter(temSilhueta), scale, res, vistaDosMoveis, currentMap.grid)
-      const feito = no.looks.draw(no.imagens, no.rotulos, lista, currentMap.grid, scale, latestRef.current.imagemDaMesa)
+      const feito = no.looks.draw(no.imagens, no.rotulos, lista, currentMap.grid, scale, latestRef.current.imagemDaMesa, undefined, vistaDosMoveis)
       contagem.images += feito.images
       contagem.labels += feito.labels
     }

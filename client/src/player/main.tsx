@@ -12,6 +12,7 @@ import { pedeGzip } from '../net/pacoteComprimido'
 import type { PlayerConnection } from './playerConnection'
 import { PlayerView } from './PlayerView'
 import { CanhaoDaJogadora } from './vista/CanhaoDaJogadora'
+import { faixasDaRocha } from './vista/cavernaNaCena'
 import { ColheitaDaJogadora } from './vista/ColheitaDaJogadora'
 import { PassagemDaJogadora } from './vista/PassagemDaJogadora'
 import { PecasDeUsoDaJogadora } from './quadro/PecasDeUsoDaJogadora'
@@ -205,6 +206,7 @@ export function Session(props: SessionProps) {
             vision={visaoNaTela ?? state.vision}
             explored={state.explored}
             exploradoDeBaixo={exploradoDeBaixo}
+            rochaDeBaixo={vistaDeBaixo === undefined ? undefined : faixasDaRocha(vistaDeBaixo.map)}
             concealed={state.concealed}
             peek={state.peek}
             glimpses={state.glimpses}

@@ -403,10 +403,10 @@ describe('pilha de camadas: correções da revisão da fatia 3', () => {
     for (const fica of ['wallsGraphics', 'doorsGraphics', 'stairsGraphics', 'propsContainer', 'lightsContainer', 'tokensContainer', 'regionsContainer']) {
       expect(escondidos, fica).not.toContain(fica)
     }
-    // Os mesmos de antes da fatia 3 com a lista padrão: tudo o que vinha depois dos pinos.
+    // Os mesmos de antes da fatia 3 com a lista padrão: tudo o que vinha depois dos pinos, menos quem está no ar, que é ficha do mapa.
     const padrao = montar()
     const depoisDosPinos = nomes(padrao.pai).slice(nomes(padrao.pai).indexOf('pinsContainer') + 1)
-    expect(escondidos).toEqual(depoisDosPinos)
+    expect(escondidos).toEqual(depoisDosPinos.filter((nome) => nome !== 'fichasNoAr'))
     // O jeito de antes (tudo acima dos pinos no `world`) esconderia as paredes, as portas e o resto.
     const porIndice = nomes(pai).slice(nomes(pai).indexOf('pinsContainer') + 1)
     expect(porIndice).toEqual(expect.arrayContaining(['wallsGraphics', 'doorsGraphics', 'stairsGraphics', 'propsContainer', 'lightsContainer', 'tokensContainer']))

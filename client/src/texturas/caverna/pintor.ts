@@ -14,10 +14,10 @@ import { SOL } from '../../regras/relevo/campo'
 import type { AparenciaDaCaverna } from '../../types/mapa/caverna'
 import { texturaDoCatalogo } from '../catalogo'
 import { pixelsDoLadrilho } from '../ladrilhos'
-import { ALCANCE, ALT, DENTRO, OCLUSAO, SOMBRA, TEM, criarCampo, type CenaDoCampo } from './campoDaRocha'
+import { ALCANCE, ALT, DENTRO, OCLUSAO, PE, SOMBRA, TEM, criarCampo, relevoNaBeira, type CenaDoCampo } from './campoDaRocha'
 import { tintaDaCaverna, type Rgb, type TintaDaRocha } from './cores'
 import { porPeca } from './pecas'
-import { LADO_DO_AZULEJO as S, N, NIVEIS, enrugar, ladoEmQuadrados, lerCampo, novoRelevo, novosCanais, porPedra, type Azulejo } from './pintorDaRocha'
+import { LADO_DO_AZULEJO as S, N, NIVEIS, PX, enrugar, ladoEmQuadrados, lerCampo, novoRelevo, novosCanais, porPedra, type Azulejo, type PedraSolta } from './pintorDaRocha'
 import { BLOCO, ROLOU, caixaDosSoltos, soltosDoBloco, type Solto } from './soltos'
 
 /** Quanto da caverna se vê sem luz nenhuma. */
@@ -44,7 +44,34 @@ export interface PintorDaCaverna {
   /** `sujas` = onde as células mudaram, em quadrados; `null` = é outra caverna. */
   trocarCena: (cena: CenaDoPintor, sujas: readonly Caixa[] | null) => void
   pintarAzulejo: (nivel: number, i: number, j: number) => AzulejoDaCaverna
+  /**
+   * A pedra sozinha, sem o piso (o carimbo e a parede fina): a MESMA conta do azulejo, com fundo transparente. RGBA de cor pura, `w` x `h`.
+   * Para a cada meio azulejo, para quem chama poder respirar; duas ao mesmo tempo, no mesmo pintor, se atrapalham.
+   */
+  pintarAvulsa: (avulsa: PedraAvulsa) => Generator<void, Uint8ClampedArray, void>
 }
+
+export interface PedraAvulsa {
+  readonly aparencia: AparenciaDaCaverna
+  readonly grao: number
+  /** O canto do quadro no relevo e quanto ele tem de lado a lado, em quadrados; e o tamanho da imagem. */
+  readonly x0: number
+  readonly y0: number
+  readonly largura: number
+  readonly w: number
+  readonly h: number
+  /** A distância até a beira da massa de rocha, em quadrados: positiva dentro dela. */
+  readonly contorno: (x: number, y: number) => number
+  readonly pedras: readonly PedraSolta[]
+}
+
+/** A pedra sozinha é mais baixa que a massa da caverna: não chega ao topo liso e escuro, e mostra dobra em toda parte. */
+const ALTURA_DA_AVULSA = 0.62
+/** O escuro do pé dela no chão. A sombra comprida quem faz é o programa, pela silhueta. */
+const PE_DA_AVULSA = 0.5
+const LARGURA_DO_PE = 0.34
+/** Longe da pedra, nem se faz a conta. */
+const LONGE_DA_AVULSA = -9
 
 /** Até onde, em quadrados, uma célula mudada pode mudar um pixel: o campo, e a pedra que rolou até ali. */
 export const ALCANCE_DA_PINTURA = ALCANCE + ROLOU + 1.4
@@ -209,6 +236,64 @@ export function criarPintor(): PintorDaCaverna {
       for (const c of daqui) if (c.tipo === 'peca') porPeca(T, cor, claro, c.peca, c.x, c.y, c.tam, c.pedra ? tinta.pedra : null)
       return recortar(T, cena)
     },
+    *pintarAvulsa({ aparencia, grao, x0, y0, largura, w, h, contorno, pedras }) {
+      const saida = new Uint8ClampedArray(w * h * 4)
+      const tinta = tintaDaCaverna(aparencia)
+      const px = w / largura
+      const nivel = entre(Math.round(Math.log2(PX / px)), 0, NIVEIS - 1)
+      for (let j = 0; j * S < h; j += 1) {
+        for (let i = 0; i * S < w; i += 1) {
+          const T: Azulejo = { nivel, i, j, px, passo: 1 / px, x0: x0 + (i * S) / px, y0: y0 + (j * S) / px }
+          campoDaAvulsa(T, contorno)
+          R.solta.fill(0)
+          enrugar(T, canais, R, aparencia.enrugada, (grao * 37) & 255)
+          yield
+          for (const p of pedras) porPedra(T, canais, R, p)
+          for (let q = 0; q < N * N; q += 1) if (R.solta[q] > 0) canais[TEM][q] = 1
+          cor.fill(0)
+          acender(T, tinta, aparencia.umidade)
+          copiarAvulsa(T, tinta, saida, w, h)
+          yield
+        }
+      }
+      return saida
+    },
+  }
+
+  /** Os canais da pedra sozinha: em vez das células, o contorno dela. */
+  function campoDaAvulsa({ x0, y0, passo }: Azulejo, contorno: PedraAvulsa['contorno']): void {
+    canais[SOMBRA].fill(0)
+    for (let j = 0, q = 0; j < N; j += 1) {
+      const y = y0 + j * passo
+      for (let i = 0; i < N; i += 1, q += 1) {
+        const x = x0 + i * passo
+        const d = contorno(x, y)
+        const [alt, pe] = relevoNaBeira(d, x, y)
+        // Sem os altos e baixos, as camadas da pedra davam a volta nela em anéis.
+        canais[ALT][q] = alt * (ALTURA_DA_AVULSA + ruido(x * 0.8 + 21, y * 0.8) * 0.85)
+        canais[DENTRO][q] = d
+        canais[PE][q] = pe
+        canais[OCLUSAO][q] = d < 0 ? suave(-LARGURA_DO_PE, 0, d) : 0
+        canais[TEM][q] = d < -LARGURA_DO_PE ? LONGE_DA_AVULSA : 1
+      }
+    }
+  }
+
+  /** Põe o azulejo na imagem com a opacidade dele: a pedra inteira e, no chão em volta, só o escuro do pé. */
+  function copiarAvulsa({ i: ti, j: tj }: Azulejo, tinta: TintaDaRocha, saida: Uint8ClampedArray, w: number, h: number): void {
+    const [dentro, oclusao, sombra] = [canais[DENTRO], canais[OCLUSAO], canais[SOMBRA]]
+    for (let j = 0; j < Math.min(S, h - tj * S); j += 1) {
+      for (let i = 0; i < Math.min(S, w - ti * S); i += 1) {
+        const q = j * N + i
+        const pedra = Math.max(R.solta[q], suave(-0.05, 0.08, dentro[q]))
+        const pe = (1 - pedra) * Math.max(oclusao[q] ** 2, sombra[q] * 0.8) * PE_DA_AVULSA
+        const alfa = pedra + pe
+        if (alfa <= 0) continue
+        const [o, k] = [((tj * S + j) * w + ti * S + i) * 4, (j * S + i) * 3]
+        for (let n = 0; n < 3; n += 1) saida[o + n] = (Math.min(255, Math.max(0, cor[k + n])) * pedra + tinta.funda[n] * 0.5 * pe) / alfa
+        saida[o + 3] = alfa * 255
+      }
+    }
   }
 }
 

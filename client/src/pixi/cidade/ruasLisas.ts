@@ -48,13 +48,13 @@ function foraDasTampas(linha: readonly Ponto[], tampas: readonly FloorPiece[], g
 
 function desenharLote(ruas: readonly RuaNoPintor[], tampas: ReadonlyMap<string, FloorPiece>, grade: number): Graphics {
   const g = new Graphics()
-  for (const { linha, largura, pintada, tampas: porCima = [] } of ruas) {
+  for (const { linha, largura, pintada, tampas: porCima = [], mapa } of ruas) {
     if (pintada === undefined) continue
     const dela = porCima.flatMap((id) => tampas.get(id) ?? [])
     for (const pedaco of dela.length === 0 ? [linha] : foraDasTampas(linha, dela, grade)) {
       g.poly(pedaco.map(([x, y]) => ({ x, y })), false)
-      // Cortada, a ponta é reta: a redonda voltaria a entrar no chão que está por cima.
-      g.stroke({ width: largura, color: TINTA_DA_RUA[pintada], join: 'round', cap: dela.length === 0 ? 'round' : 'butt' })
+      // Cortada, a ponta é reta: a redonda voltaria a entrar no chão que está por cima, ou passaria da borda do mapa.
+      g.stroke({ width: largura, color: TINTA_DA_RUA[pintada], join: 'round', cap: dela.length === 0 && mapa === undefined ? 'round' : 'butt' })
     }
   }
   return g

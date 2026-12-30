@@ -11,6 +11,8 @@ import { marcarOAlto, vidaDoAlto } from './altas/vidaDoAlto.js'
 import { estiloDe } from './branca/estiloBranco.js'
 import { arvoreDoSul, vidaBranca } from './branca/vidaBranca.js'
 import { terrasDoEstado } from './ilhas/terras.js'
+import { marcarOImperio } from './imperio/obstaculos.js'
+import { arvoreDoImperio, vidaDoImperio } from './imperio/vidaDoImperio.js'
 
 const VOLTA = Math.PI * 2
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3']
@@ -53,6 +55,7 @@ export function quintais(estado) {
   const campo = campoDoEstado(estado)
   for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], raioDoMarco(m) + 0.4, marca(RESERVADO))
   for (const c of casasDoChao(estado)) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
+  if (estado.monumentos) marcarOImperio(estado, M)
   const enfeites = []
   const por = (nome, x, y, giro = 0, tam = 1) => enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
   const livre = (x, y) => {
@@ -85,6 +88,12 @@ export function quintais(estado) {
       reservarCirculo(x, y, raio * 0.75)
       return
     }
+    const daTerra = estado.monumentos && arvoreDoImperio(estado, x, y, raio, h)
+    if (daTerra) {
+      por(daTerra.peca, x, y, 0, daTerra.tam)
+      reservarCirculo(x, y, raio * 0.75)
+      return
+    }
     const nome = raio > 1.9 ? COPAS_GRANDES[Math.floor(h * 3)] : COPAS[Math.floor(h * 4)]
     por(nome, x, y, 0, Math.min(1.15, (raio * 2) / DIAMETRO[nome]))
     reservarCirculo(x, y, raio * 0.75)
@@ -101,6 +110,7 @@ export function quintais(estado) {
   else for (const c of estado.casas) fundosDaCasa(c)
   if (estado.relevo) vidaDoAlto(estado, { M, enfeites, por, cabeCirculo, cabeRetangulo, reservar, reservarCirculo })
   else {
+    if (estado.monumentos) vidaDoImperio(estado, por)
     lavouras()
     arvores()
   }

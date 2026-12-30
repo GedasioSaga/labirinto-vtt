@@ -57,8 +57,8 @@ export function ateOndeATrilhaVai(map: MapData, veiculo: Token & FichaComCorpo, 
   for (const [i, pose] of poses.entries()) {
     segurou = noTrechoInteiro(estrada, aqui, pose, grid)
     if (segurou !== null) {
-      // O que ela não vê responde como a parede: o motivo contaria o que há ali.
-      if (naTela?.lugar(pose) === false) segurou = 'wall'
+      // O que ela não vê responde como a parede: o motivo contaria o que há ali. O tamanho do mapa ela já tem.
+      if (segurou !== 'outside_map' && naTela?.lugar(pose) === false) segurou = 'wall'
       break
     }
     aqui = pose

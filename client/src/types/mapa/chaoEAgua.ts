@@ -288,6 +288,12 @@ export interface Agua extends PlayerSecret, NoPiso {
   enchente?: EnchenteDaAgua
   /** O mato na beira só desta água. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
+  /** A ferramenta Caverna pintou esta água (29/12/2026): é nela que o pincel dela junta, tira e apaga. SÓ DO MESTRE. Grava o formato 45. */
+  daCaverna?: true
+  /** A faixa de chão molhado (na lava, torrado) em volta desta água, 0 a 100. Ausente = nenhuma, como sempre. Grava o formato 45. */
+  margemMolhada?: number
+  /** Só na lava: o claro que ela joga em volta, 0 a 100. Ausente = nenhum, como sempre. Grava o formato 45. */
+  brilhoDaLava?: number
   /** SÓ NO APP, nunca no arquivo: a água de mentira do mar do fundo da cena (`lib/agua/areiaDoFundo.ts`): só a areia e o raso em volta dela se desenham. */
   doFundo?: true
   /** SÓ NO RECORTE DO JOGADOR: a água cortada ao que ele conhece. */

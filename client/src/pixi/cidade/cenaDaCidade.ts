@@ -8,7 +8,7 @@ import { LADO_DO_BLOCO, alcanceDaPeca, lerBlocoDoQuintal, lugarDoBloco } from '.
 import { giroDoMoinho, soAsTintas, tintaBranca, tintasEmNumeros } from '../../regras/cidade/estilo'
 import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
 import { DE_PEDRA } from '../../texturas/cidade/branca/rotor'
-import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type RuaNoPintor } from '../../texturas/cidade/pintor'
+import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type LadosDoMapa, type RuaNoPintor } from '../../texturas/cidade/pintor'
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
 import { FOLGA_DA_OBRA_PINTADA, obraPintada, type ObraNoPintor } from '../../texturas/cidade/pintorDasObras'
 import { aMaisNaLargura, pedacosEmCasas } from '../../regras/cidade/mar/linhaPorTipo'
@@ -52,6 +52,24 @@ function pecaDaVista(vista: CasaVista): PecaDoMuro | null {
 /** Sem muralha o campo não vem: a cena de antes sai igual. */
 const comOMuro = (muro: readonly PecaDoMuro[]): Pick<CenaDoPintor, 'muro'> => (muro.length === 0 ? {} : { muro })
 
+/** A grade da cidade, em px do mapa, e os lados dele em casas dela: a rua guardada só vale para as duas iguais. */
+interface Medida {
+  readonly grade: number
+  readonly mapa: LadosDoMapa
+}
+
+const mesmaMedida = (a: Medida, b: Medida): boolean => a.grade === b.grade && a.mapa[0] === b.mapa[0] && a.mapa[1] === b.mapa[1]
+
+/** Os pontos da rua vão até o centésimo de casa. */
+const FOLGA_DA_BORDA = 0.05
+
+/** A linha cabe no mapa, e a largura dela passa da borda? A que o mestre puxou para fora não se corta. */
+function acabaNaBorda(linha: readonly Ponto[], largura: number, [L, A]: LadosDoMapa): boolean {
+  const [x0, y0, x1, y1] = caixaDosPontos(linha, -FOLGA_DA_BORDA)
+  const passa = largura / 2 - FOLGA_DA_BORDA
+  return x0 >= 0 && y0 >= 0 && x1 <= L && y1 <= A && (x0 < passa || y0 < passa || x1 > L - passa || y1 > A - passa)
+}
+
 interface DaPeca {
   /** Os pedaços de chão. A rua sem obra é um só. */
   readonly ruas: readonly RuaNoPintor[]
@@ -60,30 +78,31 @@ interface DaPeca {
 }
 
 const NADA_DA_PECA: DaPeca = { ruas: [], obras: [] }
-const daPeca = new WeakMap<FloorPiece, DaPeca & { readonly grade: number }>()
+const daPeca = new WeakMap<FloorPiece, DaPeca & { readonly medida: Medida }>()
 
 const emCasas = (pontos: readonly { readonly x: number; readonly y: number }[], grade: number): Ponto[] => pontos.map((p): Ponto => [p.x / grade, p.y / grade])
 
 /** O Caminho com material, em casas da grade da cidade. A peça que não é rua não dá nada. */
-function ruasDaPeca(peca: FloorPiece, grade: number): DaPeca {
+function ruasDaPeca(peca: FloorPiece, medida: Medida): DaPeca {
   const antes = daPeca.get(peca)
-  if (antes !== undefined && antes.grade === grade) return antes
-  const nova = { grade, ...lerAPeca(peca, grade) }
+  if (antes !== undefined && mesmaMedida(antes.medida, medida)) return antes
+  const nova = { medida, ...lerAPeca(peca, medida) }
   daPeca.set(peca, nova)
   return nova
 }
 
-function lerAPeca(peca: FloorPiece, grade: number): DaPeca {
+function lerAPeca(peca: FloorPiece, { grade, mapa }: Medida): DaPeca {
   const { shape, obra } = peca
   if (peca.op !== 'add' || peca.material === undefined || shape.kind !== 'corridor') return NADA_DA_PECA
   const pintada = chaoDaRuaPintada(peca)
   const largura = Math.max(...shape.points.map((p) => p.width)) / grade
   const comum = { largura, terra: peca.material === 'terra-batida', ...(pintada === null ? {} : { pintada, borda: peca.borda ?? 0 }) }
+  const comBorda = (linha: readonly Ponto[]): RuaNoPintor => ({ linha, ...comum, ...(pintada !== null && acabaNaBorda(linha, largura, mapa) ? { mapa } : {}) })
   const daRua = emCasas(pontosDoCorredor(shape), grade)
-  if (obra === undefined) return { ruas: [{ linha: daRua, ...comum }], obras: [] }
+  if (obra === undefined) return { ruas: [comBorda(daRua)], obras: [] }
   const pedacos = pedacosEmCasas(daRua, obra.trechos, grade)
   return {
-    ruas: pedacos.flatMap(({ tipo, linha }) => (tipo === null ? [{ linha, ...comum }] : [])),
+    ruas: pedacos.flatMap(({ tipo, linha }) => (tipo === null ? [comBorda(linha)] : [])),
     obras: pedacos.flatMap(({ tipo, linha }): ObraNoPintor[] => {
       const qual = tipo === null ? null : obraPintada(tipo)
       return tipo === null || qual === null ? [] : [{ tipo: qual, linha, largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }) }]
@@ -103,18 +122,19 @@ type Tracada = Pick<RuaNoPintor, 'linha' | 'largura'>
 const caixaDaRua = ({ linha, largura }: Tracada, folga: number): Caixa => caixaDosPontos(linha, largura / 2 + folga)
 
 type RuasDoChao = Pick<CenaDoPintor, 'ruas' | 'obras' | 'tampas'>
-const doChao = new WeakMap<readonly FloorPiece[], { readonly grade: number; readonly ruas: RuasDoChao }>()
+const doChao = new WeakMap<readonly FloorPiece[], { readonly medida: Medida; readonly ruas: RuasDoChao }>()
 const comTampas = new WeakMap<RuaNoPintor, RuaNoPintor>()
 
 /** As ruas do térreo na ordem do chão, e o que o mestre pôs por cima das que o pintor desenha. */
-function ruasDoChao(floor: readonly FloorPiece[], grade: number): RuasDoChao {
+function ruasDoChao({ floor, width, height, grid }: Pick<MapData, 'floor' | 'width' | 'height' | 'grid'>, grade: number): RuasDoChao {
+  const medida: Medida = { grade, mapa: [(width * grid) / grade, (height * grid) / grade] }
   const antes = doChao.get(floor)
-  if (antes !== undefined && antes.grade === grade) return antes.ruas
+  if (antes !== undefined && mesmaMedida(antes.medida, medida)) return antes.ruas
   const terreas = floor.filter((p) => (p.piso ?? 0) === 0)
   const tampas = terreas.flatMap((peca, ordem) => (serveDeTampa(peca) ? [{ peca, ordem, caixa: caixaDaPeca(peca, grade) }] : []))
   const usadas = new Set<FloorPiece>()
-  const obras = terreas.flatMap((peca) => (peca.obra === undefined ? [] : ruasDaPeca(peca, grade).obras))
-  const ruas = terreas.flatMap((peca, ordem) => ruasDaPeca(peca, grade).ruas.flatMap((rua) => {
+  const obras = terreas.flatMap((peca) => (peca.obra === undefined ? [] : ruasDaPeca(peca, medida).obras))
+  const ruas = terreas.flatMap((peca, ordem) => ruasDaPeca(peca, medida).ruas.flatMap((rua) => {
     if (rua.pintada === undefined || tampas.length === 0) return [rua]
     const caixa = caixaDaRua(rua, 0)
     const porCima = tampas.filter((t) => t.ordem > ordem && caixasSeTocam(t.caixa, caixa))
@@ -128,11 +148,11 @@ function ruasDoChao(floor: readonly FloorPiece[], grade: number): RuasDoChao {
     return [nova]
   }))
   const saida: RuasDoChao = { ruas, ...(obras.length === 0 ? {} : { obras }), ...(usadas.size === 0 ? {} : { tampas: { grade, pecas: [...usadas] } }) }
-  doChao.set(floor, { grade, ruas: saida })
+  doChao.set(floor, { medida, ruas: saida })
   return saida
 }
 
-type MapaDaCidade = Pick<MapData, 'grid' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas'>
+type MapaDaCidade = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas'>
 
 type AparenciaPintada = Pick<CidadeParaDesenhar, 'estilo' | 'moinhos'>
 
@@ -155,7 +175,7 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
     // A casa aberta que o mestre cobriu de novo volta ao pintor como o telhado que ela era.
     const cobertas = (cidade.abertas ?? []).filter((a) => a.telhado === 'fechado').map((a) => a.c)
     const casas = cobertas.length === 0 ? cidade.casas : [...cidade.casas, ...cobertas]
-    const ruas = ruasDoChao(map.floor, cidade.grade)
+    const ruas = ruasDoChao(map, cidade.grade)
     const muro = (cidade.muralhas ?? []).flatMap((m) => m.pecas)
     if (casas.length === 0 && muro.length === 0 && cidade.quintal.length === 0 && !temRuaPintada(ruas)) return null
     const paletas = new Map(cidade.bairros.map((b) => [b.id, b.paleta]))
@@ -166,7 +186,7 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
   }
   const { casasVistas = [], quintalVisto = [], estiloDasCasas } = map
   const grade = map.gradeDasCasas ?? map.grid
-  const ruas = ruasDoChao(map.floor, grade)
+  const ruas = ruasDoChao(map, grade)
   if (casasVistas.length === 0 && quintalVisto.length === 0 && !temRuaPintada(ruas)) return null
   const casas = casasVistas.flatMap((v) => (v.m === undefined ? [v.c] : []))
   const muro = casasVistas.flatMap((v): PecaDoMuro[] => {
@@ -217,7 +237,7 @@ const caixasDaRua = (folga: number) => ({ linha, largura }: Tracada): Caixa[] =>
   return caixas
 }
 
-const textoDaRua = (r: RuaNoPintor): string => `${r.largura}|${r.pintada ?? String(r.terra)}|${r.borda ?? ''}|${r.tampas?.join() ?? ''}|${r.linha.join()}`
+const textoDaRua = (r: RuaNoPintor): string => `${r.largura}|${r.pintada ?? String(r.terra)}|${r.borda ?? ''}|${r.tampas?.join() ?? ''}|${r.mapa?.join() ?? ''}|${r.linha.join()}`
 const textoDaObra = (o: ObraNoPintor): string => `${o.tipo}|${o.largura}|${o.mar ?? ''}|${o.linha.join()}`
 const textoDaTampa = ({ id, shape, op, rotation = 0, modifiers }: FloorPiece): string => JSON.stringify([id, op, rotation, modifiers, shape])
 

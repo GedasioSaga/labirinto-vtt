@@ -4,7 +4,7 @@ import { claroDoPingo } from '../../pixi/luzesQueAndam'
 import { andarAPeca, vezesDaPeca, type TempoDaPeca } from '../../pixi/pecasQueMexem'
 import { findPropAt } from '../../pixi/propInteraction'
 import { temPeNoChao } from '../../regras/sombra/peDoMovel'
-import { MATERIAIS_DA_PAREDE } from '../../texturas/paredes/catalogo'
+import { MATERIAIS_DA_PAREDE, materiaisParaEscolher } from '../../texturas/paredes/catalogo'
 import { urlDaAmostra, urlDoMaterial } from '../../texturas/paredes/materiais'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import { comAparenciaDoMovel } from '../doMobilia/mudancasDoMovel'
@@ -24,9 +24,9 @@ import { naOrdemDeDesenho } from './vistaTresQuartos'
  */
 
 const GRADE = 40
-/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`). */
+/** As seis cores da rocha enrugada e a escorada; depois delas, as três da casa de máquinas (`steampunk.test.ts`) e as seis com a pedra da caverna. */
 const PAREDES_DO_SUBSOLO = 7
-const PAREDES_DEPOIS = 3
+const PAREDES_DEPOIS = 9
 
 /** Os nomes do pedido que são peça do menu Objeto. Vários são nomes do dia a dia de uma versão, não o rótulo da peça. */
 const NA_BUSCA_DO_OBJETO: readonly (readonly [string, TipoMobilia])[] = [
@@ -44,8 +44,8 @@ const NA_BUSCA_DO_OBJETO: readonly (readonly [string, TipoMobilia])[] = [
 ]
 /** Os que são carimbo: o que o mestre espalha às dezenas. */
 const NOS_CARIMBOS: readonly (readonly [string, string])[] = [
-  ['rocha de caverna', 'rocha-de-caverna'], ['rocha vulcânica', 'rocha-de-caverna-vulcanica'], ['estalactite', 'estalactite-caida'], ['estalactite partida', 'estalactite-caida-partida'],
-  ['monte de pedra', 'rocha-de-caverna'], ['cascalho', 'pedrisco-ralo'], ['estalagmite', 'estalagmite-de-cima-aneis'], ['raiz', 'raiz-comprida'], ['teia', 'teia-de-canto'],
+  ['rocha de caverna', 'pedra-da-caverna'], ['rocha vulcânica', 'pedra-da-caverna-vulcanica'], ['estalactite', 'estalactite-caida'], ['estalactite partida', 'estalactite-caida-partida'],
+  ['monte de pedra', 'pedra-da-caverna'], ['cascalho', 'pedrisco-ralo'], ['estalagmite', 'estalagmite-de-cima-aneis'], ['raiz', 'raiz-comprida'], ['teia', 'teia-de-canto'],
 ]
 
 const gruta = (props: Prop[]): MapData => ({ ...createEmptyMap('m', 'Gruta', 800, 800, GRADE), tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 400, y: 480, size: 1, image: null }], props })
@@ -72,6 +72,13 @@ describe('o subsolo, a caverna e a mina (29/12/2026)', () => {
       expect(id).toMatch(/^rocha-(enrugada-|escorada$)/)
       expect([urlDoMaterial(id), urlDaAmostra(id)], id).not.toContain(null)
     }
+    // A pedra da caverna tomou o lugar das seis enrugadas: a lista mostra as novas, e a parede que já tem uma antiga ainda a vê.
+    const novas = MATERIAIS_DA_PAREDE.slice(-6).map(({ id }) => id)
+    for (const id of novas) expect([/^pedra-da-caverna-/.test(id), urlDoMaterial(id) !== null, urlDaAmostra(id) !== null], id).toEqual([true, true, true])
+    const naLista = materiaisParaEscolher(null).map(({ id }) => id)
+    expect(naLista).toEqual(expect.arrayContaining(novas))
+    expect(naLista.filter((id) => id.startsWith('rocha-enrugada-'))).toEqual([])
+    expect(materiaisParaEscolher('rocha-enrugada-gelo').map(({ id }) => id)).toContain('rocha-enrugada-gelo')
   })
 
   it('o anel do pingo abre, some e recomeça sem pulo; britador e guincho desligados param, e religados seguem de onde estavam', () => {

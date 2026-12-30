@@ -19,6 +19,10 @@ import { TINTAS_DA_HORA } from './hora.js'
 import { ilhaCabe } from './ilhas/gestosDasIlhas.js'
 import { desenharPlanta } from './ilhas/plantaNaTela.js'
 import { contornoDaIlha, terrasDoEstado } from './ilhas/terras.js'
+import { AGUA_DA_CAPITAL } from './imperio/capital.js'
+import { encaixar, larguraDaVia, ondeCabe } from './imperio/gestosDoImperio.js'
+import { MONUMENTOS } from './imperio/monumentos.js'
+import { cantosDoMonumento } from './imperio/obstaculos.js'
 import { naRota } from './porto.js'
 import { FEITIOS } from './ruas.js'
 import { criarVeuDaAgua } from './veuDaAgua.js'
@@ -34,7 +38,7 @@ const BARRA = 66
 const LATAO = '#f3ba66'
 const BRASA = '#f0897f'
 const TINTA_DO_CHAO = { paralelepipedo: '#a39d92', cascalho: '#b9a888', 'terra-batida': '#c2a06d', lajotas: '#cfc8b8' }
-const DE_RISCAR = ['bairro', 'rua', 'muralha', 'agua', 'cais', 'terreno']
+const DE_RISCAR = ['bairro', 'rua', 'muralha', 'agua', 'cais', 'terreno', 'monumento']
 const TERRA = '#8fae6b'
 /** O que o traço do Terraço ou do Cavar deixa: chão mais alto, chão mais baixo, caverna aberta ou rocha. */
 const TINTA_DO_TERRENO = { puxar: '#d9c9a0', subir: '#e6dcc4', descer: '#5d6b78', novo: '#e6dcc4', alargar: '#c3a586', tunel: '#c3a586', tapar: '#4a454c' }
@@ -88,6 +92,8 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   let moinhos = null
   /** A ilha que ele arrasta pela alça: `{ id, dx, dy, cabe, soltou }`. Solta, o risco espera a cidade nova chegar. */
   let ilhaNaMao = null
+  /** Onde o monumento da vez cabe, guardado enquanto o ponteiro não anda. */
+  let encaixe = { estado: null, agora: '', lugar: null }
   let margens = { estado: null, de: new Map() }
   let rotas = []
   /** De que cidade são as rotas: a mesa já pode estar em outra enquanto a cena nova não chega. */
@@ -363,12 +369,12 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     pedir()
   }
 
-  /** Onde a alça da ilha escolhida está na tela, ou `null`. */
+  /** Onde a alça da ilha ou do monumento escolhido está na tela, ou `null`. */
   function alcaDaIlha() {
     const e = mesa.escolhido
-    if (vendo !== 'mestre' || !e || e.tipo !== 'ilha' || mesa.ferramenta !== 'mover' || outroMapaNaMesa()) return null
-    const terras = terrasDoEstado(mesa.estado)
-    const ilha = terras && terras.ilhas.get(e.id)
+    if (vendo !== 'mestre' || !e || !['ilha', 'monumento'].includes(e.tipo) || mesa.ferramenta !== 'mover' || outroMapaNaMesa()) return null
+    const terras = e.tipo === 'ilha' && terrasDoEstado(mesa.estado)
+    const ilha = e.tipo === 'monumento' ? mesa.estado.monumentos.find((m) => m.id === e.id) : terras && terras.ilhas.get(e.id)
     return ilha ? [(ilha.x - camera.x) * camera.z + tamanho.L / 2, (ilha.y - camera.y) * camera.z + tamanho.A / 2] : null
   }
   function naAlca(x, y) {
@@ -381,7 +387,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (comprimento(dx, dy) * camera.z <= TREMOR) ilhaNaMao = null
     else {
       ilhaNaMao.soltou = true
-      mesa.mudar('ilha', id, { dx, dy })
+      mesa.mudar(mesa.escolhido.tipo, id, { dx, dy })
     }
     arrumarCursor()
     pedir()
@@ -403,21 +409,32 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
 
   /** O pincel deixa uma mancha e o farol nasce onde ele clicou; o resto precisa de um traço. */
   function umCliqueBasta() {
-    return (mesa.ferramenta === 'agua' && mesa.novo.agua.jeito === 'pincel') || eOFarol() || (mesa.ferramenta === 'terreno' && !['puxar', 'tunel', 'novo'].includes(mesa.terrenoNovo().faz))
+    return (mesa.ferramenta === 'agua' && mesa.aguaNova().jeito === 'pincel') || umPonto() || (mesa.ferramenta === 'terreno' && !['puxar', 'tunel', 'novo'].includes(mesa.terrenoNovo().faz))
   }
   /** A largura do pincel que está na mão, ou `null`. */
   function pincelNaMao() {
-    if (mesa.ferramenta === 'agua') return mesa.novo.agua.jeito === 'pincel' ? mesa.novo.agua.tamanho : null
+    if (mesa.ferramenta === 'agua') return mesa.aguaNova().jeito === 'pincel' ? mesa.aguaNova().tamanho : null
     if (mesa.ferramenta !== 'terreno') return null
     const { faz, tamanho: largo } = mesa.terrenoNovo()
     return TEM_PINCEL[faz] ? largo : null
   }
   /** Água por contorno ou andar novo: o traço dá a volta e se fecha. */
   function pedeContorno() {
-    return (mesa.ferramenta === 'agua' && mesa.novo.agua.jeito === 'contorno') || (mesa.ferramenta === 'terreno' && !TEM_PINCEL[mesa.terrenoNovo().faz])
+    return (mesa.ferramenta === 'agua' && mesa.aguaNova().jeito === 'contorno') || (mesa.ferramenta === 'terreno' && !TEM_PINCEL[mesa.terrenoNovo().faz])
   }
   function eOFarol() {
     return mesa.ferramenta === 'cais' && mesa.novo.cais.feitio === 'farol'
+  }
+  /** O farol e o monumento nascem onde ele clicou: não há traço para mostrar. */
+  function umPonto() {
+    return eOFarol() || mesa.ferramenta === 'monumento'
+  }
+  /** Onde o monumento vai parar. A conta do chão só se refaz quando o ponteiro anda ou a cidade muda. */
+  function lugarDoMonumento(chave, achar) {
+    if (!sabeDaAgua()) return undefined
+    const agora = `${chave}|${Math.round(mouse ? mouse.x : 0)}|${Math.round(mouse ? mouse.y : 0)}|${camera.z}`
+    if (encaixe.estado !== mesa.estado || encaixe.agora !== agora) encaixe = { estado: mesa.estado, agora, lugar: achar() }
+    return encaixe.lugar
   }
 
   function aoClicarDuasVezes(e) {
@@ -444,7 +461,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   }
 
   function fechaNoComeco(p) {
-    const fecha = { bairro: true, muralha: true, agua: mesa.novo.agua.jeito === 'contorno', terreno: pedeContorno() }[mesa.ferramenta]
+    const fecha = { bairro: true, muralha: true, agua: mesa.aguaNova().jeito === 'contorno', terreno: pedeContorno() }[mesa.ferramenta]
     return (fecha && traco.pontos.length > 2 && comprimento(p[0] - traco.pontos[0][0], p[1] - traco.pontos[0][1]) * camera.z < 12)
   }
 
@@ -460,6 +477,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     else if (mesa.ferramenta === 'rua') mesa.porRua(pontos, onde)
     else if (mesa.ferramenta === 'agua') mesa.porAgua(pontos, onde)
     else if (mesa.ferramenta === 'terreno') mesa.porTerreno(pontos, onde)
+    else if (mesa.ferramenta === 'monumento') mesa.porMonumento(...fim)
     else if (eOFarol()) mesa.porMarco('farol', ...fim)
     else if (mesa.ferramenta === 'cais') mesa.porCais(pontos, onde)
     else mesa.porMuralha(pontos, onde)
@@ -647,7 +665,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
         riscar(cor, grossura)
         return
       }
-      const lista = { casa: mesa.estado.casas, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, bairro: mesa.estado.bairros, marco: mesa.estado.marcos, elevada: mesa.estado.elevadas, rio: mesa.estado.aguas }[coisa.tipo] || []
+      const lista = { casa: mesa.estado.casas, rua: mesa.estado.ruas, muralha: mesa.estado.muralhas, bairro: mesa.estado.bairros, marco: mesa.estado.marcos, elevada: mesa.estado.elevadas, rio: mesa.estado.aguas, monumento: mesa.estado.monumentos, aqueduto: mesa.estado.aquedutos }[coisa.tipo] || []
       const v = lista.find((c) => (coisa.tipo === 'casa' ? lugarDaCasa(c).n : c.id) === coisa.id)
       if (!v) return
       if (coisa.tipo === 'casa') {
@@ -658,11 +676,14 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
         ctx.setLineDash([9 * dpr, 7 * dpr])
         riscar(cor, grossura)
         ctx.setLineDash([])
+      } else if (coisa.tipo === 'monumento') {
+        caminho(cantosDoMonumento(v), true)
+        riscar(cor, grossura)
       } else if (coisa.tipo === 'marco') {
         roda(v.x, v.y, raioDoMarco(v))
         riscar(cor, grossura)
       } else {
-        for (const linha of coisa.tipo === 'muralha' ? linhasDoMuro(v) : [(mesa.estado.tema ? linhaDaVia : linhaDaRua)(v)]) {
+        for (const linha of coisa.tipo === 'muralha' ? linhasDoMuro(v) : [coisa.tipo === 'aqueduto' ? v.p : (mesa.estado.tema ? linhaDaVia : linhaDaRua)(v)]) {
           for (const lado of [1, -1]) {
             caminho(paralela(linha, (lado * v.largura) / 2), false)
             riscar(cor, grossura)
@@ -672,7 +693,20 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     }
     const sabe = sabeDaAgua()
     if (mesa.escolhido && (sabe || mesa.escolhido.tipo !== 'muralha')) contornar(mesa.escolhido, LATAO)
-    riscarIlhaNaMao(contornar, escala)
+    if (mesa.escolhido?.tipo === 'monumento') riscarMonumentoNaMao(caminho, riscar)
+    else riscarIlhaNaMao(contornar, escala)
+    riscarAlca()
+    if (mouse && vendo === 'mestre' && mesa.ferramenta === 'monumento') {
+      const { tipo } = mesa.novoDaqui().monumento
+      const [mx, my] = noMapa(mouse.x, mouse.y)
+      // Em cima do que acabou de nascer não há contorno: o vermelho ali diria que o clique que deu certo não coube.
+      const acabouDeNascer = mesa.escolhido?.tipo === 'monumento' && sabe && oQueHa(mx, my)?.id === mesa.escolhido.id
+      const lugar = acabouDeNascer ? undefined : lugarDoMonumento(tipo, () => encaixar(mesa.estado, tipo, mx, my))
+      if (lugar !== undefined) {
+        caminho(cantosDoMonumento(lugar || { ...MONUMENTOS[tipo], x: mx, y: my, giro: 0 }), true)
+        riscar(lugar ? LATAO : BRASA, 2)
+      }
+    }
     // O tamanho do que vai sair do pincel, ou do farol, antes do clique.
     if (mouse && !traco && (eOFarol() || pincelNaMao())) {
       roda(...noMapa(mouse.x, mouse.y), eOFarol() ? TAMANHO_DO_MARCO.farol : pincelNaMao() / 2)
@@ -685,9 +719,21 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
     if (traco) riscarTraco({ caminho, riscar, x, y, escala })
   }
 
-  /** A alça no meio da ilha escolhida e, no arrasto, a margem dela no lugar para onde vai: vermelha onde não cabe. */
+  /** No arrasto, o contorno do monumento já no lugar onde ele vai parar; vermelho, debaixo do ponteiro, onde não cabe. */
+  function riscarMonumentoNaMao(caminho, riscar) {
+    const m = ilhaNaMao && mesa.estado.monumentos.find((v) => v.id === ilhaNaMao.id)
+    if (!m) return
+    const { id, dx, dy } = ilhaNaMao
+    const lugar = lugarDoMonumento(`na mão ${id}`, () => ondeCabe(mesa.estado, id, { dx, dy }))
+    ilhaNaMao.cabe = lugar !== null
+    caminho(cantosDoMonumento(lugar || { ...m, x: m.x + dx, y: m.y + dy }), true)
+    ctx.fillStyle = lugar === null ? 'rgba(240, 137, 127, 0.2)' : 'rgba(243, 186, 102, 0.2)'
+    ctx.fill()
+    riscar(lugar === null ? BRASA : LATAO, 2.5)
+  }
+
+  /** No arrasto, a margem da ilha no lugar para onde vai: vermelha onde não cabe. */
   function riscarIlhaNaMao(contornar, escala) {
-    const { dpr } = tamanho
     if (ilhaNaMao) {
       const { id, dx, dy } = ilhaNaMao
       ilhaNaMao.cabe ??= ilhaCabe(mesa.estado, id, { dx, dy })
@@ -696,6 +742,11 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       contornar({ tipo: 'ilha', id }, ilhaNaMao.cabe ? LATAO : BRASA, 2.5)
       ctx.restore()
     }
+  }
+
+  /** A alça redonda no meio do que está escolhido. */
+  function riscarAlca() {
+    const { dpr } = tamanho
     const alca = alcaDaIlha()
     if (!alca) return
     const { dx, dy, cabe } = ilhaNaMao || { dx: 0, dy: 0, cabe: true }
@@ -755,7 +806,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
       ctx.lineWidth = pincel * escala
       ctx.stroke()
       ctx.globalAlpha = 1
-    } else if (!eOFarol()) {
+    } else if (!umPonto()) {
       const largura = larguraDoTraco(tipo)
       caminho(linha, false)
       ctx.strokeStyle = 'rgba(12, 10, 8, 0.5)'
@@ -781,24 +832,26 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
   }
 
   function tintaDaAgua() {
-    if (mesa.novo.agua.faz === 'terra') return TERRA
-    return `rgb(${CORES_DA_AGUA.find((c) => c.id === mesa.estado.agua.cor).tom})`
+    if (mesa.aguaNova().faz === 'terra') return TERRA
+    return `rgb(${CORES_DA_AGUA.find((c) => c.id === (mesa.estado.agua || AGUA_DA_CAPITAL).cor).tom})`
   }
   function larguraDoTraco(tipo) {
     if (mesa.estado.tema) return tipo === 'rua' ? CLASSES[mesa.viaNova()].largura : 1.6
-    return tipo === 'cais' ? FEITIOS[mesa.novo.cais.feitio].largura : tipo === 'rua' ? mesa.novoDaqui().rua.largura : mesa.novo[tipo].largura
+    return tipo === 'cais' ? FEITIOS[mesa.novo.cais.feitio].largura : tipo === 'rua' ? larguraDaVia(mesa.novoDaqui().rua) : mesa.novo[tipo].largura
   }
 
   /** O traço como vai ficar (a mesma conta do gesto) e as casas no caminho dele. */
   function preverTraco(tipo) {
     const pontos = traco.livre || !mouse ? traco.pontos : [...traco.pontos, noMapa(mouse.x, mouse.y)]
     if (tipo === 'bairro' && mesa.estado.tema) return { linha: pontos, saem: pontos.length > 2 ? lotesNoContorno(mesa.estado, pontos, mesa.novo.hoje[mesa.estado.tema].bairro.nivel) : [] }
-    if (tipo === 'bairro' || eOFarol()) return { linha: pontos, saem: [] }
-    if (tipo === 'agua') return preverMancha(pontos, pincelNaMao(), mesa.novo.agua.faz === 'agua')
+    if (tipo === 'bairro' || umPonto()) return { linha: pontos, saem: [] }
+    if (tipo === 'agua') return preverMancha(pontos, pincelNaMao(), mesa.aguaNova().faz === 'agua')
     // O chão que muda de andar leva as casas dele; abrir a rocha só tira a fachada que estava nela.
     if (tipo === 'terreno') return preverMancha(pontos, pincelNaMao(), true)
-    const enxuto = enxugar(pontos, tipo === 'rua' ? 0.6 : 1.5)
-    const linha = tipo === 'rua' && enxuto.length > 1 ? curva(enxuto) : enxuto
+    // A avenida sai reta de ponta a ponta, e o aqueduto, em lances retos.
+    const via = tipo === 'rua' && mesa.estado.monumentos ? mesa.novoDaqui().rua.via : null
+    const enxuto = via === 'avenida' && pontos.length > 1 ? [pontos[0], pontos[pontos.length - 1]] : enxugar(pontos, via === 'aqueduto' ? 2.5 : tipo === 'rua' ? 0.6 : 1.5)
+    const linha = tipo === 'rua' && (!via || via === 'rua') && enxuto.length > 1 ? curva(enxuto) : enxuto
     const saem = linha.length > 1 && medirLinha(linha).total > 1 ? mesa.estado.tema ? lotesNoCaminho(mesa.estado, linha, tipo, { via: mesa.viaNova() }) : casasNoCaminho(mesa.estado, linha, larguraDoTraco(tipo), tipo === 'muralha') : []
     return { linha, saem }
   }

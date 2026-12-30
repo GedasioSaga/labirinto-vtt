@@ -19,6 +19,7 @@ import { createChamasDasFogueiras, type OpcoesDasChamas } from './chamasDasFogue
 import { createEstrelasDosItens, type EstrelaDoItem, type EstrelasDosItens } from './estrelasDosItens'
 import { ehEstrelaDeItem } from '../lib/itemNoMapa'
 import { createVideosDosObjetos, type VideoNoMapa, type VideosDosObjetos } from './videosDosObjetos'
+import { texturaDaMidiaNoMestre } from './imagemNoMestre'
 import {
   criarImagemNaPintura,
   destruirImagemNaPintura,
@@ -228,6 +229,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   const propsById = new Map<string, Prop>()
   // A grade do último `draw`: a imagem da pintura que chega depois encaixa na janela de agora.
   let ultimaGrade: number | undefined
+  let ultimaVista: MapData['vistaDosMoveis']
   // O deslize da estátua empurrada, por id: só existe durante os 240 ms dele.
   const deslocamentos = new Map<string, { dx: number; dy: number; giro: number }>()
 
@@ -255,6 +257,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
 
   function draw(container: Container, props: Prop[], selectedPropId: string | null, view: PropsView): void {
     ultimaGrade = view.gradeDoMapa
+    ultimaVista = view.vistaDosMoveis
     if (!highlightAttached) {
       container.addChild(highlightGraphics)
       highlightAttached = true
@@ -518,7 +521,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   }
 
   /**
-   * PINTURA COM A IMAGEM DO MESTRE: o sprite da imagem logo acima do desenho, na janela da moldura
+   * PINTURA COM A IMAGEM DO MESTRE: o nó da imagem logo acima do desenho, na janela da moldura
    * (`imagemDaPintura.ts`). A imagem sai da mídia da mesa pela ponte do Tauri, como a do item no chão; a que não
    * abre avisa uma vez e deixa a tela escura do desenho. Outra versão (ou outro tipo) tira o sprite.
    */
@@ -538,22 +541,21 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
       trocarMidiaDaPintura(no, imagem.midia)
       carregarImagemDaPintura(no, prop.id)
     }
-    porLogoAcima(entry.drawing, no.sprite)
-    no.sprite.alpha = propAlpha(prop)
-    encaixarImagemNaPintura(no, prop, imagem, ultimaGrade)
+    porLogoAcima(entry.drawing, no.raiz)
+    no.raiz.alpha = propAlpha(prop)
+    encaixarImagemNaPintura(no, prop, imagem, ultimaGrade, ultimaVista)
   }
 
   function carregarImagemDaPintura(no: ImagemNaPintura, id: string): void {
     const midia = no.midia
-    urlDaMidiaNoMestre(midia)
-      .then((endereco) => (endereco === null ? Promise.reject(new Error('sem mídia')) : Assets.load<Texture>(endereco)))
+    texturaDaMidiaNoMestre(midia)
       .then((textura) => {
         // Trocou de imagem, saiu do mapa ou o nó da camada foi descartado no meio: a antiga não vence.
-        if (no.sprite.destroyed || furnitureCache.get(id)?.pintura !== no || no.midia !== midia) return
+        if (no.raiz.destroyed || furnitureCache.get(id)?.pintura !== no || no.midia !== midia) return
         no.base = textura
         const prop = propsById.get(id)
         const imagem = prop === undefined ? undefined : imagemMostradaNaPintura(prop)
-        if (prop !== undefined && imagem !== undefined) encaixarImagemNaPintura(no, prop, imagem, ultimaGrade)
+        if (prop !== undefined && imagem !== undefined) encaixarImagemNaPintura(no, prop, imagem, ultimaGrade, ultimaVista)
       })
       .catch(() => {
         if (warnedSrcPaths.has(midia)) return
@@ -607,7 +609,7 @@ export function createPropsRenderer(opcoesDasChamas: OpcoesDasChamas = {}, estre
   function nosDoMovel(container: Container, entry: FurnitureEntry): Container[] {
     const nos: Container[] = [entry.drawing]
     if (entry.chama !== null && !entry.chama.destroyed && entry.chama.parent === container) nos.push(entry.chama)
-    if (entry.pintura !== null && !entry.pintura.sprite.destroyed && entry.pintura.sprite.parent === container) nos.push(entry.pintura.sprite)
+    if (entry.pintura !== null && !entry.pintura.raiz.destroyed && entry.pintura.raiz.parent === container) nos.push(entry.pintura.raiz)
     return nos
   }
 

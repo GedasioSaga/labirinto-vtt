@@ -23,8 +23,8 @@ export interface PinturaDeCima {
   ajustarAVista: (vista: Caixa | null) => void
   /** A pintura desta entrada em contêineres NOVOS (a imagem exportada); `null` na faixa sem nada. */
   pintarAParte: (entrada: EntradaDaPinturaDeCima) => Promise<Readonly<Record<AlturaDaPintura, Container | null>>>
-  /** A mesma, aos pedaços do mundo (o andar de baixo do editor), de baixo para cima. */
-  pintarPorPartes: (entrada: EntradaDaPinturaDeCima, opcoes: OpcoesPorPartes) => Promise<readonly PinturaPorPartes[]>
+  /** A mesma, aos pedaços do mundo (o andar de baixo do editor). */
+  pintarPorPartes: (entrada: EntradaDaPinturaDeCima, opcoes: OpcoesPorPartes) => Promise<Readonly<Record<AlturaDaPintura, PinturaPorPartes | null>>>
   destruir: () => void
 }
 
@@ -129,11 +129,12 @@ export function criarPinturaDeCima({ aoMudarVisibilidade, ...opcoes }: OpcoesDaP
       return { sobreOChao, naCaverna }
     },
     pintarPorPartes: async (entrada, opcoesDaPintura) => {
-      const pinturas = await Promise.all(ALTURAS_DA_PINTURA.map(async (altura) => {
+      const daFaixa = async (altura: AlturaDaPintura): Promise<PinturaPorPartes | null> => {
         const contada = await entradaDe(altura, entrada)
         return contada === null || destruido ? null : pintores[altura].pintarPorPartes(contada, opcoesDaPintura)
-      }))
-      return pinturas.flatMap((pintura) => pintura ?? [])
+      }
+      const [sobreOChao, naCaverna] = await Promise.all([daFaixa('sobreOChao'), daFaixa('naCaverna')])
+      return { sobreOChao, naCaverna }
     },
     destruir: () => {
       destruido = true

@@ -98,6 +98,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'relogioEmblema', 'sobradoDeArdosia',
     // A roda de empurrar passou do prazo padrão com a suíte em paralelo e passa sozinha (15/12/2026).
     'rodaDeEmpurrar',
+    // Os três dirigíveis grandes (30/12/2026): 14 casas de comprido, uns 2 s por pintura no nível 3, e este teste faz três delas.
+    'dirigivelDeGomos', 'dirigivelDeCarga', 'dirigivelDeGuerra',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai
@@ -156,7 +158,9 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // A mina e a caverna (29/12/2026): as quatro que já trazem a altura e a luz no desenho.
     'andaimeDeMadeira', 'ninhoDeGalhos', 'ossoGigante', 'ponteDeRochas',
     // O relógio e a engrenagem de parede e o ventilador na grade do chão (29/12/2026): rentes, com o desenho de cima.
-    'relogioDeEngrenagens', 'engrenagemDeParede', 'ventiladorDeChao']
+    'relogioDeEngrenagens', 'engrenagemDeParede', 'ventiladorDeChao',
+    // A hélice solta e a escada de corda (30/12/2026): estendidas no chão, com o desenho de cima.
+    'heliceDeAeronave', 'escadaDeCorda']
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
   const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da

@@ -219,6 +219,7 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   if (ctx.gesto.mode === 'painting-trilhos') ctx.gestoDosTrilhos.soltar(ctx.toWorldPoint(event.global.x, event.global.y), event.ctrlKey)
   if (ctx.gesto.mode === 'painting-bairro') ctx.gestoDoBairro.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-caverna') ctx.gestoDaCaverna.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
+  if (ctx.gesto.mode === 'painting-relevo') ctx.gestoDoRelevo.soltar(ctx.toWorldPoint(event.global.x, event.global.y))
   if (ctx.gesto.mode === 'painting-muro-de-fogo') {
     const pontoDoMuro = ctx.toWorldPoint(event.global.x, event.global.y)
     ctx.gestoDoMuroDeFogo.soltar(pontoDoMuro, ctx.applySnap(pontoDoMuro, useMapStore.getState().map.grid, 'prop', event.altKey))
@@ -497,7 +498,8 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
     } else if (gesture === 'click') {
       if (!event.shiftKey && store.selection.length > 0) store.setSelection(EMPTY_SELECTION)
       // CAVERNA: na rocha, sem mais nada ali, o clique escolhe a do andar.
-      if (!event.shiftKey) ctx.gestoDaCaverna.escolherNaSeta(ctx.gesto.areaMarqueeStart)
+      // RELEVO: idem, na pedra, na escada e na ponte, que são desenhadas por cima da caverna.
+      if (!event.shiftKey && !ctx.gestoDoRelevo.escolherNaSeta(ctx.gesto.areaMarqueeStart)) ctx.gestoDaCaverna.escolherNaSeta(ctx.gesto.areaMarqueeStart)
       // A zona aberta pelo Selecionar (ver `findConcealZoneForSelect` no
       // pointerdown) fecha no clique no vazio, como fecha na ferramenta Zona.
       if (!event.shiftKey && store.selectedConcealZoneId !== null) store.setSelectedConcealZone(null)
@@ -520,6 +522,9 @@ export function soltarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointer
   // usaram as variantes *Live (sem histórico).
   if (ctx.gesto.mode === 'dragging-token' && ctx.gesto.tokenDragSnapshot) {
     acabarACurva(ctx.gesto)
+    // PONTE: com o Ctrl na mão ele diz de que lado dela a ficha fica. Sem ele, vale o andar de onde ela veio.
+    if (ctx.gesto.draggingTokenId !== null && (event.ctrlKey || event.metaKey)) useMapStore.getState().porNaPonteLive(ctx.gesto.draggingTokenId, event.shiftKey ? 'baixo' : 'cima')
+    ctx.gestoDoRelevo.dizerAQueda(null)
     useMapStore.getState().commitDragHistory(ctx.gesto.tokenDragSnapshot)
     andarDoMestreNaBatalha(ctx.gesto.tokenDragSnapshot, ctx.gesto.draggingTokenId)
   }

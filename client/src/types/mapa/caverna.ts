@@ -18,6 +18,10 @@ export interface AparenciaDaCaverna {
   /** `#rrggbb`: a rocha pronta tingida de outra cor. Ausente = a cor dela. */
   corDaPedra?: string
   corDoChao?: string
+  /** O quanto ela é escura por natureza, com a luz própria à vista. Só desenho: não muda o que se enxerga. Ausente = clara. */
+  escuro?: number
+  /** `#rrggbb` do escuro. Ausente = o azul fundo de sempre. */
+  corDoEscuro?: string
 }
 
 /** 16 x 16 quadrados, ou 32 x 32 células. `id` = `coluna,linha`; `p` = os códigos em base64 (`regras/caverna/malha.ts`). */

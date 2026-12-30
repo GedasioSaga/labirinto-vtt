@@ -239,7 +239,10 @@ export function FloorPieceControls({
           )}
           <Toggle label="Conta como Chão" checked={piece.soPintura !== true} onChange={(conta) => onChange({ soPintura: conta ? undefined : true })} />
           {piece.material !== undefined && (
-            <Toggle label="Embaixo das salas e das texturas" checked={piece.noFundo === true} onChange={(embaixo) => onChange({ noFundo: embaixo ? true : undefined })} />
+            <Toggle label="Embaixo das salas e das texturas" checked={piece.noFundo === true} onChange={(embaixo) => onChange({ noFundo: embaixo ? true : undefined })} describedBy={piece.noFundo === true ? 'lb-floor-piece-fundo' : undefined} />
+          )}
+          {piece.material !== undefined && piece.noFundo === true && (
+            <p id="lb-floor-piece-fundo" className="lb-field__hint lb-field__hint--fixa">O clique no mapa passa por esta peça. Para escolhê-la, abra a página Cena e clique nela em Camadas do chão.</p>
           )}
         </>
       )}

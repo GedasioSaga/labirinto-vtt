@@ -23,7 +23,7 @@ import type { SistemaDeRpg } from '../../lib/sistemaDeRpg'
 import { imagemDaCartaDoMestre, recursosDaCarta } from './dadosDaFaixa'
 import { nomeDoBando } from './dadosDaInvocacao'
 import type { AlvoDoDano } from './DarDanoDialog'
-import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, posicoesDaTela, vidaNaMira, type AlvoNaMira, type DadosDoAlvo } from './dadosDoMenu'
+import { MOTIVO_SEM_PERSONAGEM, alvoDaMira, alvosNaOrdemDaMira, golpesDeAtaque, golpesDeHabilidade, posicoesDaTela, vidaNaMira, type AlvoNaMira, type DadosDoAlvo, type FichaComPosicao } from './dadosDoMenu'
 import { danoDaFichaNaMira } from './doMenu/cortesNaMira'
 import type { MembroNaVez, PendenciaNaTela } from './InvocacoesDoMestre'
 import { contextoDosRequisitos, nomesDosSelos, retratoDoDono } from '../../lib/batalha/requisitos/montar'
@@ -42,7 +42,7 @@ import { soSeVale, type SoSe } from '../../lib/batalha/requisitos/soSe'
 export interface MesaDoMestre {
   cena: Pick<BatalhaEmTurnos, 'turnos'> | undefined
   /** Construtor C3: `size` e `rotation` para a área montada marcar pela grade (o token grande, a frente). */
-  fichas: readonly { id: string; name: string; image?: string | null; imageData?: string | null; x?: number; y?: number; size?: number; rotation?: number }[]
+  fichas: readonly (FichaComPosicao & { name: string; image?: string | null; imageData?: string | null })[]
   /** C4: o lado da casa (px), para a ordem dos alvos por distância. */
   tamanhoDaCasa?: number
   /** LC-3 (nº 15): as condições criadas do mestre, para o "Ao acertar" da bala na mira. Ausente = só as de fábrica. */

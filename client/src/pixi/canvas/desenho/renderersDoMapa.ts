@@ -16,7 +16,11 @@ import { pecasLisas } from '../../../lib/terrenoDoChao'
 import type { Segment } from '../../../lib/visibility'
 import { horaDoSolDaAventura } from '../../../regras/calendario/horaDaSessao'
 import { ceuDaCena } from '../../../regras/calendario/horaSolar'
+import { escuroDaCaverna } from '../../../regras/caverna/escuro'
+import { foraDaRocha } from '../../../regras/caverna/luzNaRocha'
 import { pecasDaRocha } from '../../../regras/caverna/paredes'
+import { lavaAcesa, luzesDaLava } from '../../../regras/luz/lavaQueClareia'
+import { pecasDoRelevo } from '../../../regras/relevo/dePe'
 import { periodoDaSessao, useAdventureStore } from '../../../stores/adventureStore'
 import type { MapStoreState } from '../../../stores/mapa/estado'
 import { useMapStore } from '../../../stores/mapStore'
@@ -374,9 +378,11 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       horaDosHalos = hora
       ctx.paintLights()
     }
-    if (tinta === null) {
-      // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
-      for (const renderer of luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
+    // A caverna é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
+    const escuro = contextoDeCamadas(map).mestreVe('terreno') ? escuroDaCaverna(map, pisoAtivo) : null
+    // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
+    if (tinta === null) for (const renderer of luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
+    if (tinta === null && escuro === null) {
       mapaDeLuz.atualizar(null)
       return
     }
@@ -385,9 +391,11 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     const refeitosAntes = mapaDeLuz.medidas.refeitos
     mapaDeLuz.atualizar({
       tinta,
+      escuro,
+      deOnde: (peca) => foraDaRocha(peca, map, pisoAtivo),
       // ITEM QUE ILUMINA: a lista lembrada só muda quando muda o conteúdo (a ficha que leva a luz andou, o item saiu).
       // Os pinos só na prévia "como jogador": o "Oculto para jogadores" de um item no chão muda a luz que ela mostra, e a lista lembrada não o vê.
-      revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), ...pecasDaRocha(doPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa]),
+      revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), ...pecasDaRocha(doPiso), ...pecasDoRelevo(doPiso), lavaAcesa(aguasDoPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa]),
       luzes: () => {
         const camadas = contextoDeCamadas(doPiso)
         // PRÉVIA "COMO JOGADOR": as luzes dos itens saem como o jogador as recebe (`doJogador`), sem a do
@@ -398,7 +406,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
         const todas = [...doPiso.lights, ...dosItens]
         const daCamada = comoJogador ? todas.filter((l) => camadas.jogadorVeItem('luz', l)) : visibleLights(todas, doPiso)
         // `hidden` não vai ao jogador (`fogFilter.ts`); `acesaEm` decide se acende no período (L3).
-        return daCamada.filter((l) => l.hidden !== true && luzAcesaNoPeriodo(l, cena, sessao))
+        return [...daCamada.filter((l) => l.hidden !== true && luzAcesaNoPeriodo(l, cena, sessao)), ...luzesDaLava(aguasDoPiso, map, pisoAtivo)]
       },
       // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
       obstaculos: () => ctx.lightOccludersOf(doPiso),

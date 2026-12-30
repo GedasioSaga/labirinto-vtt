@@ -195,7 +195,7 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           aviso={state.moveNotice?.id}
           semRotulo={state.volante !== undefined && state.volante.dela !== null}
           onSubir={(tokenId, vehicleId) => connection.boardVehicle(tokenId, vehicleId)}
-          onDescer={(tokenId) => connection.leaveVehicle(tokenId)}
+          onDescer={(tokenId, cair) => connection.leaveVehicle(tokenId, cair)}
         />
         {/* TREM: "Subir" perto do vagão parado; em cima dele, "No trem" e o "Descer". */}
         {state.trens !== undefined && <TremDaJogadora trens={state.trens} map={state.map} minhasFichas={ownTokens} paused={state.paused === true} emBatalha={state.batalha === true} aviso={state.moveNotice?.id} connection={connection} />}

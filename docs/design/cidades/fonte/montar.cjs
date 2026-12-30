@@ -14,7 +14,8 @@ const PASTA = __dirname
 const RAIZ = path.resolve(PASTA, '..', '..', '..', '..')
 const FONTE = path.join(RAIZ, 'client', 'src').replaceAll(path.sep, '/')
 const SAIDA = path.join(PASTA, '..', 'index.html')
-const TETO_DA_PAGINA = 3 * 1024 * 1024
+/** Eram 3 MiB: os monumentos, os gestos e o cartão da capital imperial passaram a página um pouco disso. */
+const TETO_DA_PAGINA = 3.25 * 1024 * 1024
 /** Pixels do objeto por quadrado: o programa pinta a 56 e o mapa tem 40 px por quadrado. */
 const PX = 40
 const ESCALA = PX / 56
@@ -56,7 +57,7 @@ const COPAS = [
   ['palmeira0', 'palmeiraDeCima', 'carimbo', 0.3, 2], ['palmeira1', 'palmeiraDeCima', 'carimbo', 2.1, 5],
   ['rochaDoMar0', 'pedraDeMargem', 'carimbo', 0.2, 2], ['rochaDoMar1', 'pedraDeMargem', 'ardosia', 1.4, 5], ['rochedo0', 'rochedoFacetado', 'carimbo', 0, 2], ['rochedo1', 'rochedoFacetado', 'terra', 1.2, 4], ['pedraDaPraia', 'pedraMedia', 'areia', 0, 3],
 ]
-const FRENTES = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
+const FRENTES = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], [12, 11], [14, 12], [16, 14]]
 
 /** Empacota um pedaço do programa para rodar no node. */
 function doPrograma(codigo) {
@@ -258,7 +259,7 @@ async function montar(deNovo) {
     html = html.replace(marca, () => texto)
   }
   const bytes = Buffer.byteLength(html)
-  if (bytes > TETO_DA_PAGINA) throw new Error(`a página ficou com ${(bytes / 1048576).toFixed(1)} MB; o teto é 3`)
+  if (bytes > TETO_DA_PAGINA) throw new Error(`a página ficou com ${(bytes / 1048576).toFixed(2)} MB; o teto é ${TETO_DA_PAGINA / 1048576}`)
   fs.writeFileSync(SAIDA, html)
   return { bytes, motor: motor.length, pagina: pagina.length }
 }

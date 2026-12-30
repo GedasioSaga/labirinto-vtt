@@ -9,7 +9,7 @@ const POR_CENTO = 100
 
 /** O nome da barra de cada efeito. */
 const ROTULO_DA_BARRA: Readonly<Record<NomeDoEfeito, string>> = {
-  giro: 'Velocidade', fornalha: 'Força do fogo', vapor: 'Força do vapor', fumaca: 'Força da fumaça', faisca: 'Força das faíscas', janela: 'Força da luz',
+  giro: 'Velocidade', fornalha: 'Força do fogo', vapor: 'Força do vapor', fumaca: 'Força da fumaça', faisca: 'Força das faíscas', janela: 'Força da luz', bandeira: 'Força do vento', balanco: 'Força do balanço',
 }
 
 const SENTIDOS = [{ nome: 'Horário', aoContrario: false }, { nome: 'Anti-horário', aoContrario: true }] as const
@@ -18,12 +18,14 @@ interface EfeitosDaPecaProps {
   prop: Prop
   /** Só o que mudou; um arrasto na barra é um passo do Ctrl+Z. */
   onMudar: (mudanca: MudancaDosEfeitos) => void
+  /** A peça é o corpo de um veículo: os efeitos que só acontecem no ar entram também. */
+  noVeiculo?: boolean
 }
 
 /** OS EFEITOS DA MÁQUINA na ficha do objeto (29/12/2026, `lib/mobilia/efeitosDaPeca.ts`): uma chave por efeito e, ligado, a barra dele. */
-export function EfeitosDaPeca({ prop, onMudar }: EfeitosDaPecaProps) {
+export function EfeitosDaPeca({ prop, onMudar, noVeiculo = false }: EfeitosDaPecaProps) {
   const vistaDoMapa = useMapStore((state) => state.map.vistaDosMoveis)
-  const efeitos = efeitosEmVigor(prop)
+  const efeitos = efeitosEmVigor(prop).filter(({ doEfeito }) => noVeiculo || doEfeito.soNoAr !== true)
   /** A peça que gira só mexe na vista de cima (`pixi/pecasQueMexem.ts`): o painel diz por que ela está parada. */
   const paradaNaVista = efeitos.some(({ nome }) => nome === 'giro') && tresQuartosAtivo(prop, vistaDoMapa)
   return (

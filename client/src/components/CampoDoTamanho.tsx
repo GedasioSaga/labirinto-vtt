@@ -22,6 +22,8 @@ export interface CampoDoTamanhoProps {
   nomeDoPasso: string
   /** Id do texto que explica o campo (a dica da cena). */
   dicaId?: string
+  /** O maior lado aceito, em casas; ausente = 6, o de toda ficha. O veículo vai a 30. */
+  maximo?: number
 }
 
 /** De onde o − e o + partem com o campo vazio: o lado com que toda ficha nasce. */
@@ -37,7 +39,7 @@ const AVISO_NAO_E_NUMERO = 'Escreva um número de casas, como 1,5.'
  * (`SceneTokenSizeControls`), para os dois falarem igual.
  *
  * - Vírgula ou ponto valem; o campo mostra com vírgula (`formatarTamanho`).
- * - De 0,25 a 6 casas: fora disso vira o limite mais perto, com um aviso
+ * - De 0,25 a 6 casas (30 no veículo): fora disso vira o limite mais perto, com um aviso
  *   curto embaixo (`limitarTamanho`). Texto que não é número não grava.
  * - Como a rotação da sala (`RoomRotationField`), o campo NÃO grava a cada
  *   tecla — digitar "1,5" passaria por 1 e deixaria dois Ctrl+Z. Enter (ou
@@ -46,7 +48,7 @@ const AVISO_NAO_E_NUMERO = 'Escreva um número de casas, como 1,5.'
  * - Campo apagado e confirmado: nada muda, volta o número de antes (o "Não
  *   mudar" da cena é o botão dele, não o campo vazio).
  */
-export function CampoDoTamanho({ casas, onTrocar, rotulo, nomeDoPasso, dicaId }: CampoDoTamanhoProps) {
+export function CampoDoTamanho({ casas, onTrocar, rotulo, nomeDoPasso, dicaId, maximo = TOKEN_SIZE_MAX_SQUARES }: CampoDoTamanhoProps) {
   const id = useId()
   const avisoId = `${id}-aviso`
   // `null` = ninguém digitando: o campo mostra o lado de agora (o arrasto da alça, o Ctrl+Z).
@@ -62,9 +64,11 @@ export function CampoDoTamanho({ casas, onTrocar, rotulo, nomeDoPasso, dicaId }:
 
   const onTrocarRef = useRef(onTrocar)
   const casasRef = useRef(casas)
+  const maximoRef = useRef(maximo)
   useEffect(() => {
     onTrocarRef.current = onTrocar
     casasRef.current = casas
+    maximoRef.current = maximo
   })
   // Número digitado e não confirmado, e o campo SOME (outra ficha escolhida no mapa): o clique no mapa
   // troca a ficha ANTES de o campo perder o foco, e o `blur` gravaria na ficha errada. Quem usa o campo o
@@ -73,7 +77,7 @@ export function CampoDoTamanho({ casas, onTrocar, rotulo, nomeDoPasso, dicaId }:
     () => () => {
       const digitado = rascunhoRef.current === null ? null : lerTamanhoDigitado(rascunhoRef.current)
       if (digitado === null) return
-      const novo = limitarTamanho(digitado).casas
+      const novo = limitarTamanho(digitado, maximoRef.current).casas
       if (novo !== casasRef.current) onTrocarRef.current(novo)
     },
     [],
@@ -81,7 +85,7 @@ export function CampoDoTamanho({ casas, onTrocar, rotulo, nomeDoPasso, dicaId }:
 
   const atual = casas ?? PARTIDA_DO_CAMPO_VAZIO
   const noMinimo = atual <= TOKEN_SIZE_MIN_SQUARES
-  const noMaximo = atual >= TOKEN_SIZE_MAX_SQUARES
+  const noMaximo = atual >= maximo
 
   /** Grava `resultado` quando ele muda o lado, e mostra o aviso dele (ou apaga o de antes). */
   const gravar = (resultado: TamanhoLimitado) => {
@@ -105,14 +109,14 @@ export function CampoDoTamanho({ casas, onTrocar, rotulo, nomeDoPasso, dicaId }:
       setAviso(AVISO_NAO_E_NUMERO)
       return false
     }
-    gravar(limitarTamanho(digitado))
+    gravar(limitarTamanho(digitado, maximo))
     return true
   }
 
   /** − e +, setas: 0,1 casa a partir do que está escrito (o digitado, se for número; senão o lado de agora). */
   const andar = (sentido: 1 | -1) => {
     const digitado = rascunho === null ? null : lerTamanhoDigitado(rascunho)
-    gravar(passoDoTamanho(digitado ?? atual, sentido))
+    gravar(passoDoTamanho(digitado ?? atual, sentido, maximo))
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {

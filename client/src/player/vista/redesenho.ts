@@ -1,6 +1,6 @@
 /** O redesenho inteiro da cena a cada mudança de props (`redraw`, saiu do `PlayerView.tsx`, Fase 3). */
 import { Graphics } from 'pixi.js'
-import type { FederatedPointerEvent } from 'pixi.js'
+import type { FederatedPointerEvent, Texture } from 'pixi.js'
 import type { Drawing, Token } from '../../types/map'
 import { definirEstiloDaCena, desenhadoLigado, estiloDoMapa } from '../../lib/estiloDoMapa'
 import { definirSombrasDaCena } from '../../lib/sombra'
@@ -34,7 +34,7 @@ import { desenhoFicaSobAsSalas } from '../../lib/desenhoSobAsSalas'
 import { drawPerigos } from '../../pixi/drawPerigos'
 import { drawDrawings } from '../../pixi/drawDrawings'
 import { buildFloorMask } from '../../pixi/floorMask'
-import { textoDosSelosNaFicha } from '../../pixi/tokenPhotoSprite'
+import { textoDosSelosNaFicha, textureFromDataUrl } from '../../pixi/tokenPhotoSprite'
 import { topoDaMoldura } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { lerAura } from '../../lib/auras'
 import { playerTokenAlpha } from '../../lib/tokenHiding'
@@ -53,7 +53,9 @@ import {
   roomLabelObstacles,
   paintTokenView,
   syncOwnerRing,
+  Z_DE_QUEM_VAI_NO_AR,
   Z_DO_CORPO,
+  Z_DO_CORPO_NO_AR,
   placeCompanionLabel,
   separarNomesDasFichas,
   livrarAsMarcasDaTela,
@@ -65,7 +67,8 @@ import {
   sizeTokenView,
   syncTokenLift,
 } from './fichas'
-import { sincronizarCorpo } from '../../pixi/fichas/corpoDoVeiculo'
+import { pararCorpo, sincronizarCorpo } from '../../pixi/fichas/corpoDoVeiculo'
+import { fichasNoAr } from '../../regras/veiculo/noAr'
 import { porCaidasNasTelas } from '../../pixi/impactoNasFichas'
 import { naCamada } from './naCamada'
 import type { Scene } from './cena'
@@ -275,6 +278,8 @@ export function criarRedesenho(
     })
     // CAVERNA: idem, as células que ela conhece.
     naCamada('caverna', () => scene.caverna.atualizar(currentMap))
+    // RELEVO COM ALTURA: idem, com os pedaços de escada e de ponte.
+    naCamada('alturas', () => scene.alturas.atualizar(currentMap))
     // PLATAFORMAS: a do piso dela ou o vão; a viagem anda pelo relógio do desenho, nunca com movimento reduzido nem
     // com "Efeitos do mapa" desligado (aí troca de parada direto, como o gás logo abaixo fica parado).
     // A ficha em cima da plataforma que anda vai na pose dela (encolhe e escurece junto; `pixi/fichasNaPlataforma.ts`).
@@ -434,7 +439,7 @@ export function criarRedesenho(
       leve: modoLeve,
     }))
     naCamada('triggers', () => redrawTriggers(scene, currentTriggers))
-    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo))
+    naCamada('fog', () => redrawFog(scene, currentMap, currentVision, currentExplored, brilhoLembrado, corposDaNevoa(scene, currentMap, currentVision, currentExplored), latestRef.current.fundoNoEscuro, latestRef.current.exploradoDeBaixo, latestRef.current.rochaDeBaixo))
     naCamada('escuroDeDentro', () => redrawEscuroDeDentro(scene, currentMap, currentVision, currentExplored, { regions, drawings }, latestRef.current.fundoNoEscuro))
     naCamada('penumbra', () => atualizarPenumbra(scene, currentMap, currentVision, currentExplored, latestRef.current.olhares, currentHazards))
     naCamada('concealed', () => redrawConcealed(scene, currentConcealed))
@@ -493,7 +498,7 @@ export function criarRedesenho(
       // AURA DA FICHA: a ficha que saiu da visão leva a aura junto; voltando, ela acende de novo.
       scene.auras.esquecer(id)
       // O giroflex do veículo também: a vista fica guardada, e a luz dela seguraria o relógio (e a tela redesenhando).
-      view.corpo?.luzes.parar()
+      pararCorpo(view.corpo)
     }
     // Deslize só dentro da MESMA cena: a ficha que chega a outra cena (ou a
     // primeira desenhada) aparece no lugar, sem atravessar a tela.
@@ -508,6 +513,12 @@ export function criarRedesenho(
     const noDaFicha = noDoItem(scene.pilha.nosDaFaixa('tokens'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
     // BATALHA F3 (fatia T): a imagem da forma e os selos que o recorte da batalha mandou (só de fichas que ele vê).
     const { fotoDaForma, selosNasFichas } = latestRef.current
+    const noAr = fichasNoAr(currentMap)
+    const { imagemDaMesa } = latestRef.current
+    const imagemDoEmblema = (midia: string): Promise<Texture> => {
+      const url = imagemDaMesa?.(midia) ?? null
+      return url === null ? Promise.reject(new Error('sem mídia')) : textureFromDataUrl(url)
+    }
     // Uma ficha que lança não leva as outras: cada uma se refaz à parte.
     for (const token of fichasNaTela) naCamada('tokens', () => {
       const isOwn = ownSet.has(token.id)
@@ -537,11 +548,13 @@ export function criarRedesenho(
       syncTokenPhoto(view, token, forma)
       syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token) : '', scene.camera.scale)
       // VEÍCULO COM CORPO: a arte do objeto, virada para onde ele anda.
-      view.corpo = sincronizarCorpo(view.corpo, token, currentMap.grid, view.ring, { escala: scene.camera.scale, resolucao: scene.app.renderer.resolution, vistaDosMoveis: currentMap.vistaDosMoveis, movimento: { ticker: scene.desenho.relogio, reducedMotion: prefersReducedMotion } }, { giros: scene.tokenTurns, now, animar: sameScene && !reducedMotion && shown !== null })
+      view.corpo = sincronizarCorpo(view.corpo, token, currentMap.grid, view.ring, { escala: scene.camera.scale, resolucao: scene.app.renderer.resolution, vistaDosMoveis: currentMap.vistaDosMoveis, imagem: imagemDoEmblema, movimento: { ticker: scene.desenho.relogio, reducedMotion: prefersReducedMotion } }, { giros: scene.tokenTurns, now, animar: sameScene && !reducedMotion && shown !== null })
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)
-      if (view.corpo !== null) view.wrapper.zIndex = Z_DO_CORPO
+      if (view.corpo !== null) view.wrapper.zIndex = noAr.has(token.id) ? Z_DO_CORPO_NO_AR : Z_DO_CORPO
+      else if (noAr.has(token.id)) view.wrapper.zIndex = Z_DE_QUEM_VAI_NO_AR
+      else if (view.wrapper.zIndex === Z_DE_QUEM_VAI_NO_AR) view.wrapper.zIndex = 0
       sizeTokenView(view, scene.camera.scale, currentSettings.showNames)
       syncOwnerRing(view, scene.camera.scale)
       syncFacing(view, token, scene.tokenTurns, { shown: shownFacing, now, animate: sameScene && !reducedMotion, cameraScale: scene.camera.scale })

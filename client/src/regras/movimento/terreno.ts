@@ -17,8 +17,9 @@ import { pointInRing } from '../../lib/floorContour'
 import { isPointKnown, type KnownArea } from '../../lib/knownPath'
 import { obstaculosDeObjeto, pontoNoObstaculo, type ObstaculoDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { pisoDe } from '../../lib/pisos'
-import type { Agua, MapData, Prop, Region, RegionPoint, Token } from '../../types/map'
+import type { Agua, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import type { CustoDoTerreno, JeitoDeAndar } from '../../types/mapa/movimento'
+import { relevoDoAndar } from '../relevo/dePe'
 import { jeitoDe, type FichaQueAnda } from './jeito'
 import { areaComCustoDoArquivo, CUSTO_PADRAO, lerCustoDoTerreno } from './leitura'
 import { caixaDosPontos, repartirPelasCasas, type CaixaNoMapa, type PorCasa } from './porCasa'
@@ -44,6 +45,9 @@ interface AreaDificil {
   readonly pontos: RegionPoint[]
 }
 
+/** Uma linha que se paga ao cruzar: a do barranco ou o pé da pedra do relevo. */
+type BeiraQuePesa = Pick<SegmentoDeBarranco, 'ax' | 'ay' | 'bx' | 'by'>
+
 /** O que pesa num piso do mapa, sem olhar a ficha. */
 interface PesosDoPiso {
   readonly aguas: readonly AguaQuePesa[]
@@ -51,7 +55,7 @@ interface PesosDoPiso {
   /** A ponte, o píer e o cais da cidade do mar: são rua, não objeto. */
   readonly obraEm: ObraNoPonto | null
   readonly areas: PorCasa<AreaDificil>
-  readonly barrancos: PorCasa<SegmentoDeBarranco>
+  readonly barrancos: PorCasa<BeiraQuePesa>
   readonly moveis: PorCasa<ObstaculoDeObjeto>
 }
 
@@ -77,7 +81,8 @@ function porLista<L extends object, V>(): (lista: L, caso: string, fazer: () => 
 }
 
 const areasGuardadas = porLista<readonly Region[], PorCasa<AreaDificil>>()
-const barrancosGuardados = porLista<readonly SegmentoDeBarranco[], PorCasa<SegmentoDeBarranco>>()
+const barrancosGuardados = porLista<readonly BeiraQuePesa[], PorCasa<BeiraQuePesa>>()
+const beirasGuardadas = porLista<readonly Wall[], readonly BeiraQuePesa[]>()
 const moveisGuardados = porLista<readonly ObstaculoDeObjeto[], PorCasa<ObstaculoDeObjeto>>()
 const pontesGuardadas = porLista<readonly Prop[], readonly Prop[]>()
 /** A água também depende da comporta, que é um objeto do mapa. */
@@ -124,7 +129,10 @@ function pesosDoPiso(map: MapData, piso: number): PesosDoPiso {
   const doMapa: CaixaNoMapa = { minX: 0, minY: 0, maxX: map.width * grid, maxY: map.height * grid }
   const props = map.props ?? SEM_ITENS
   const regioes = map.regions ?? SEM_ITENS
-  const segmentos = map.barranco === undefined ? SEM_ITENS : segmentosQueSeguram(geosDoBarranco(map.barranco, piso, grid))
+  const doBarranco: readonly BeiraQuePesa[] = map.barranco === undefined ? SEM_ITENS : segmentosQueSeguram(geosDoBarranco(map.barranco, piso, grid))
+  // O pé da pedra do relevo pesa como a beira do barranco: uma vez, ao subir ou descer.
+  const pedra = relevoDoAndar(map, piso)?.linhas.pes ?? SEM_ITENS
+  const segmentos = pedra.length === 0 ? doBarranco : beirasGuardadas(pedra, String(doBarranco.length), () => [...doBarranco, ...pedra.map((w) => ({ ax: w.x1, ay: w.y1, bx: w.x2, by: w.y2 }))])
   const obstaculos = obstaculosDeObjeto(props, grid, piso)
   return {
     aguas: aguasQuePesam(map.aguas ?? SEM_ITENS, props, map, piso),
@@ -137,7 +145,7 @@ function pesosDoPiso(map: MapData, piso: number): PesosDoPiso {
 }
 
 /** O passo que já começa em cima da beira não a cruza de novo: o anterior, que parou nela, já pagou. */
-function cruzaABeira(de: Point, ate: Point, s: SegmentoDeBarranco): boolean {
+function cruzaABeira(de: Point, ate: Point, s: BeiraQuePesa): boolean {
   const a = { x: s.ax, y: s.ay }
   const b = { x: s.bx, y: s.by }
   return segmentsIntersect(de, ate, a, b) && !segmentsIntersect(de, de, a, b)

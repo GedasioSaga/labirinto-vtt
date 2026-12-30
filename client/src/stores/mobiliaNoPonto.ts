@@ -14,6 +14,7 @@ import { mapaDoPiso } from '../lib/pisos'
 import { findContainingRoom, pointInPolygonInclusive } from '../lib/roomNesting'
 import { normalizeRotation, roomRotationOf, withoutRotationNoise } from '../lib/roomRotation'
 import { EMPTY_SELECTION, selectionSingle } from '../lib/selectionModel'
+import { encostarNaRocha } from '../regras/caverna/luzNaRocha'
 import type { LayerId, MapData, Prop, TipoMobilia, Wall } from '../types/map'
 import { lembrarObjetoUsado } from './objetosUsados'
 
@@ -39,7 +40,8 @@ export type ResultadoDoMovel = { kind: 'posto'; id: string } | { kind: 'camada-t
  * Só as Salas do piso em edição doam giro: a de outro piso não está na tela.
  *
  * Tocha de parede posta perto de uma parede já nasce presa nela, virada para
- * ela (`encostarTochaNaParede`), no mesmo passo do desfazer.
+ * ela (`encostarTochaNaParede`), no mesmo passo do desfazer. Perto da rocha da
+ * caverna ela encosta na pedra do mesmo jeito (`encostarNaRocha`).
  *
  * Camada Objetos travada ou oculta não recebe móvel: travada, o item nasceria
  * fora do alcance do Selecionar; oculta, nasceria invisível e o clique
@@ -67,7 +69,7 @@ export function porMovelNoPonto(
   // Fora de qualquer sala `sala` é null: o `?.` é o caso "sem giro", não um remendo.
   const giro = roomRotationOf(sala?.room)
   const posto = giro === 0 ? movel : { ...movel, rotation: giro }
-  store.addProp(encostarTochaNaParede(posto, doPiso) ?? posto)
+  store.addProp(encostarTochaNaParede(posto, doPiso) ?? encostarNaRocha(posto, map, pisoAtivo) ?? posto)
   store.setSelection(EMPTY_SELECTION)
   store.setSelectedPin(null)
   store.setSelectedConcealZone(null)
@@ -276,7 +278,7 @@ export function encostarTochaArrastadaNaParede(antes: MapData): void {
   // A cópia do Alt+arrastar não existia antes: ela andou.
   const deAntes = antes.props.find((p) => p.id === prop.id)
   if (deAntes !== undefined && deAntes.x === prop.x && deAntes.y === prop.y) return
-  const presa = encostarTochaNaParede(prop, mapaDoPiso(store.map, store.pisoAtivo))
+  const presa = encostarTochaNaParede(prop, mapaDoPiso(store.map, store.pisoAtivo)) ?? encostarNaRocha(prop, store.map, store.pisoAtivo)
   if (presa === null) return
   store.movePropLive(presa.id, presa.x, presa.y)
   store.setPropRotationLive(presa.id, presa.rotation)

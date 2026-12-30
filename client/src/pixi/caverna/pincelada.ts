@@ -7,6 +7,7 @@ import { juntar } from '../../regras/caverna/ruido'
 import type { Caixa, Ponto } from '../../regras/cidade/contas'
 import { outraSemente } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
+import type { ComoGravouACaverna } from '../../stores/mapa/fatiaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { CavernaNoMapa } from './cavernaNoMapa'
@@ -48,9 +49,13 @@ const AVISO_DO_LIVRE = 'O Fora do Chão desta cena passou a Livre: sem isso, a f
 /** Grava o que o gesto fez e diz no cartão o que o mestre precisa saber. `false` = nada mudou no mapa. */
 export function gravarNaCaverna(feito: GestoFeito, nascer: CaraNova, avisos: readonly (string | undefined)[]): boolean {
   const como = useMapStore.getState().porNaCaverna(feito, nascer)
+  dizerDaCaverna(avisos, como)
+  return como !== 'nada'
+}
+
+export function dizerDaCaverna(avisos: readonly (string | undefined)[], como: ComoGravouACaverna): void {
   const dizer = [...avisos, como === 'liberou' ? AVISO_DO_LIVRE : undefined].filter((aviso) => aviso !== undefined)
   useFerramentaDaCaverna.getState().dizer(dizer.join(' '))
-  return como !== 'nada'
 }
 
 /** O ponto cai no que já é de outra coisa do mapa. */

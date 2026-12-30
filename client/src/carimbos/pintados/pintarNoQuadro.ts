@@ -5,7 +5,7 @@
 import { G } from '../../texturas/meioTermo/moveis/contexto'
 import { limitesDaCena, pintarCenaEmPassos, type LimitesDaImagem } from '../../texturas/meioTermo/moveis/motor'
 import { QUADRO_CENTRADO } from './definicao'
-import { segurarRealce, type CarimboPintado } from './pintura'
+import { segurarRealce, type CarimboDePixels, type CarimboPintado } from './pintura'
 
 /** Copia a imagem da cena para o quadrado, em texels inteiros: meio texel de sobra borraria a borda. */
 function colarNoQuadro(pixels: Uint8ClampedArray, { x0, y0, W, H }: LimitesDaImagem, escala: number, lado: number): Uint8ClampedArray {
@@ -21,7 +21,8 @@ function colarNoQuadro(pixels: Uint8ClampedArray, { x0, y0, W, H }: LimitesDaIma
 }
 
 /** O desenho `variante` (0 a 7) num quadrado de `lado` texels, RGBA de cor pura. Cede a vez a cada linha. */
-export function* pintarNoQuadro(peca: CarimboPintado, variante: number, lado: number): Generator<void, Uint8ClampedArray, void> {
+export function* pintarNoQuadro(peca: CarimboPintado | CarimboDePixels, variante: number, lado: number): Generator<void, Uint8ClampedArray, void> {
+  if ('pixels' in peca) return yield* peca.pixels(variante, lado)
   const cena = peca.cena((variante * Math.PI) / 4, variante)
   const escala = lado / (QUADRO_CENTRADO.lado * peca.casas * G)
   const limites = limitesDaCena(cena, escala)

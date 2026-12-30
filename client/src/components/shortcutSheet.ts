@@ -170,15 +170,23 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Bairro: Mover, Bairro, Rua, Muralha ou Apagar', combo: { keys: ['1 a 5'] } },
     // CAVERNA: idem (`TECLA_DO_MODO_DA_CAVERNA`, pixi/cavernaNoEditor.ts).
     { what: 'Caverna: Mover, Cavar, Encher, Salão ou Túnel', combo: { keys: ['1 a 5'] } },
+    // L e X são de outras ferramentas fora daqui: com a Caverna na mão, ela ouve a tecla antes do mapa de teclas.
+    { what: 'Caverna: Água, Luz ou Apagar', combo: { keys: ['9, L ou X'] } },
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
-    { what: 'Caverna: encher em vez de cavar', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    { what: 'Caverna: encher em vez de cavar, ou tirar a água', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    // RELEVO: idem (`TECLA_DO_MODO_DO_RELEVO`, pixi/relevoNoEditor.ts).
+    { what: 'Relevo: os sete modos, na ordem do cartão', combo: { keys: ['1 a 7'] } },
+    { what: 'Relevo: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
+    { what: 'Relevo: descer em vez de subir', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    { what: 'Ficha em cima da ponte; com Shift junto, embaixo', combo: { keys: ['Ctrl'], mouse: 'soltar', hold: true } },
   ],
 }
 
 const VIEW_GROUP: ShortcutGroup = {
   title: 'Vista',
   rows: [
-    { what: 'Enquadrar tudo', combo: { keys: ['F'] }, action: { kind: 'fitAll' } },
+    // Com um penhasco do Relevo na mão ou escolhido, quem ouve o F é o gesto dele (`virar`, pixi/relevoNoEditor.ts).
+    { what: 'Enquadrar tudo; no penhasco, vira o lado alto', combo: { keys: ['F'] }, action: { kind: 'fitAll' } },
     { what: 'Zoom em 100%', combo: { keys: ['Ctrl', '0'] }, action: { kind: 'zoomReset' } },
     // PAUSA GERAL: o mesmo "Pausar NPCs" da barra de cima (`PAUSE_NPCS_SHORTCUT`).
     { what: 'Pausar ou retomar os NPCs andando', combo: { keys: ['Shift', 'P'] }, action: { kind: 'pauseNpcs' } },

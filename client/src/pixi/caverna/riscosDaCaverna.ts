@@ -14,10 +14,10 @@ export interface PenaDaCaverna {
   readonly z: number
 }
 
-/** O anel do tamanho do pincel: dourado cavando, em brasa enchendo. */
-export function riscarPincel({ g, z }: PenaDaCaverna, em: RegionPoint, raio: number, enche: boolean): void {
+/** O anel do tamanho do pincel: dourado cavando ou molhando, em brasa enchendo ou tirando a água. */
+export function riscarPincel({ g, z }: PenaDaCaverna, em: RegionPoint, raio: number, desfaz: boolean): void {
   g.circle(em.x, em.y, raio).stroke({ width: 3.5 * z, color: TINTA, alpha: 0.55 })
-  g.circle(em.x, em.y, raio).stroke({ width: 1.75 * z, color: enche ? BRASA : LATAO })
+  g.circle(em.x, em.y, raio).stroke({ width: 1.75 * z, color: desfaz ? BRASA : LATAO })
 }
 
 export interface PreviaDaCaverna {

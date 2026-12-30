@@ -1,6 +1,6 @@
 import type { DrawingTool, RoomFreeKind } from '../types/tools'
 import type { AcabamentoDaParede, DoorKind, FeitioDaParede, FloorPiece, FreehandTexture, MaterialDaParede, Region, TipoMobilia, Wall } from '../types/map'
-import { MATERIAIS_DA_PAREDE } from '../texturas/paredes/catalogo'
+import { materiaisParaEscolher } from '../texturas/paredes/catalogo'
 import type { StairSizePreset } from './stairs'
 import type { FloorShapeKind } from './floorTool'
 import { TAMANHOS_DE_PINCEL, type TamanhoDePincel } from './floorBlocks'
@@ -224,7 +224,7 @@ const WALL_ACABAMENTO_GROUP: ToolVariantGroup = {
 const WALL_MATERIAL_GROUP: ToolVariantGroup = {
   storeKey: 'wallMaterial',
   label: 'Material',
-  options: MATERIAIS_DA_PAREDE.map((m) => ({ id: m.id, label: m.nome, value: m.id, description: m.descricao })),
+  options: materiaisParaEscolher(null).map((m) => ({ id: m.id, label: m.nome, value: m.id, description: m.descricao })),
   inativoQuando: {
     storeKey: 'wallAcabamento',
     value: 'linhas',
@@ -581,7 +581,7 @@ const OPCAO_DO_BAIRRO: ToolVariantOption<DrawingTool>[] = FEATURES.bairro
 
 /** A Caverna, depois do Bairro. */
 const OPCAO_DA_CAVERNA: ToolVariantOption<DrawingTool>[] = FEATURES.caverna
-  ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora, em qualquer curva', 'caverna') }]
+  ? [{ id: 'caverna', label: 'Caverna', value: 'caverna', description: comAtalho('Cave com o mouse: a rocha abre na hora. Tem água, lava e luz', 'caverna') }]
   : []
 
 export const SALA_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape' }> = {
@@ -604,15 +604,17 @@ export const SALA_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape'
  * Grupo "Cara" do botão Desnível (Fase 6, 16/11/2026, "Penhasco + Barranco"): as duas
  * ferramentas de altura num botão só. Mesmo eixo `drawShape`: escolher a cara ARMA a
  * ferramenta dela, e cada uma guarda o seu dado como antes (o mapa salvo abre igual).
- * A descrição diz a diferença que o mestre não via: o barranco segura o passo, o
- * penhasco é só o desenho da costa.
+ * A descrição diz a diferença que o mestre não via: o relevo tem altura e segura o passo, o
+ * penhasco da costa é só o desenho.
+ *
+ * 29/12/2026: o Barranco virou o Relevo, e mora dentro dele como o modo Barranco de terra (`components/relevo/ModosDoRelevo.tsx`).
  */
 export const DESNIVEL_SHAPE_GROUP: Extract<ToolVariantGroup, { storeKey: 'drawShape' }> = {
   storeKey: 'drawShape',
   label: 'Cara',
   options: [
-    { id: 'barranco', label: 'Barranco', value: 'barranco', description: comAtalho('Beira de terra que segura o passo', 'barranco') },
-    { id: 'penhasco', label: 'Penhasco', value: 'penhasco', description: comAtalho('Rochedo na costa, só desenho', 'penhasco') },
+    { id: 'relevo', label: 'Relevo', value: 'relevo', description: comAtalho('Montanha, penhasco, escada e ponte, com altura', 'relevo') },
+    { id: 'penhasco', label: 'Penhasco da costa', value: 'penhasco', description: comAtalho('Rochedo na costa, só desenho', 'penhasco') },
     // ABISMO (16/11/2026): o buraco fundo; como o barranco, segura o passo (do jogador) e deixa ver.
     { id: 'abismo', label: 'Abismo', value: 'abismo', description: comAtalho('Buraco fundo que segura o passo do jogador', 'abismo') },
   ],

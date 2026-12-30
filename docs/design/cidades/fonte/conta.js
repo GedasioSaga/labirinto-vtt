@@ -17,6 +17,7 @@ import { apagarIlha, moverIlha, refazerIlha } from './ilhas/gestosDasIlhas.js'
 import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
 import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
 import { GESTOS_DO_ALTO } from './altas/gestosDoAlto.js'
+import { GESTOS_DO_IMPERIO } from './imperio/gestosDoImperio.js'
 import { transitoDoEstado } from './hoje/transito.js'
 import { DE_PEDRA } from './branca/rotor.js'
 import { ventoDoEstado } from './ilhas/moinhos.js'
@@ -58,6 +59,7 @@ export function fazerGesto(estado, nome, args) {
   if (nome === 'mudar' && args[0] === 'ilha') return mudarIlha(estado, args[1], args[2])
   if (nome === 'apagar' && args[0].tipo === 'ilha') return apagarIlha(estado, args[0].id)
   // No alto só alguns gestos mudam; o que ele devolve `null` é o de todas as cidades.
+  if (estado.monumentos && GESTOS_DO_IMPERIO[nome]) return GESTOS_DO_IMPERIO[nome](estado, ...args) || GESTOS[nome](estado, ...args)
   if (estado.relevo && GESTOS_DO_ALTO[nome]) return GESTOS_DO_ALTO[nome](estado, ...args) || GESTOS[nome](estado, ...args)
   return ((estado.tema && GESTOS_DE_HOJE[nome]) || GESTOS[nome])(estado, ...args)
 }

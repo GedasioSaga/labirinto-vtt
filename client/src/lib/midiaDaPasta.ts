@@ -99,6 +99,8 @@ function idsDoCartao(cartao: CartaoDaFicha, ids: Set<string>): void {
 }
 
 function idsDaMochila(token: Token, ids: Set<string>): void {
+  // O DIRIGÍVEL (30/12/2026): a imagem do mestre no emblema vai com o veículo, como a do objeto parado.
+  guardarId(token.corpo?.objeto.mobiliaImagem?.midia, ids)
   for (const item of carriedItemsOf(token)) guardarId(item.imagem, ids)
 }
 

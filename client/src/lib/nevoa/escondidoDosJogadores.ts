@@ -15,6 +15,7 @@ import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { mapaDoPiso, pisoDe, type LugarNoPiso } from '../pisos'
 import { subtreeIds } from '../roomNesting'
 import { cavernasSemASecreta, cavernasSemAZona } from './cavernaEscondida'
+import { alturasSemASecreta, alturasSemAZona } from './relevoEscondido'
 import { cidadeSemAsDaSecreta, cidadeSemOQueMora, paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -186,18 +187,21 @@ function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }:
 }
 
 /**
- * CAVERNA (29/12/2026): a rocha que segura quem joga é a que a tela dela desenha, com a camada, a zona oculta e a sala secreta na
+ * CAVERNA E RELEVO (29/12/2026): a rocha que segura quem joga é a que a tela dela desenha, com a camada, a zona oculta e a sala secreta na
  * mesma ordem do recorte. `fichas`: as dela, porque o túnel em que uma delas pisa continua aberto. Só o andar em que se anda volta.
  */
 function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPiso[], fechadas: (doPiso: MapData) => readonly Region[], zonaAberta: (id: string) => boolean = () => false): MapData {
-  if (map.cavernas === undefined) return map
-  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return { ...map, cavernas: undefined }
+  if (map.cavernas === undefined && map.alturas === undefined) return map
+  if (!contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)).jogadorVe('terreno')) return { ...map, cavernas: undefined, alturas: undefined }
   const doPiso = mapaDoPiso(map, piso)
-  if (doPiso.cavernas === undefined) return map
+  if (doPiso.cavernas === undefined && doPiso.alturas === undefined) return map
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
-  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chaveDasZonas(zonas.playerConcealZones), zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
-  const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, fechadas(doPiso))
-  return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas.length ? map : { ...map, cavernas }
+  const chave = chaveDasZonas(zonas.playerConcealZones)
+  const semAZona = zonas.zones.length === 0 ? doPiso.cavernas : cavernasSemAZona(doPiso, chave, zonas.inConcealZone, fichas.filter((t) => pisoDe(t) === piso))
+  const secretas = fechadas(doPiso)
+  const cavernas = cavernasSemASecreta({ ...doPiso, cavernas: semAZona }, secretas)
+  const alturas = alturasSemASecreta(zonas.zones.length === 0 ? doPiso : { alturas: alturasSemAZona(doPiso, chave, zonas.inConcealZone) }, secretas)
+  return cavernas === doPiso.cavernas && cavernas?.length === map.cavernas?.length && alturas === doPiso.alturas && alturas?.length === map.alturas?.length ? map : { ...map, cavernas, alturas }
 }
 
 /**
@@ -304,16 +308,24 @@ function semOQueEstaAlem(map: MapData, ficha: Pick<Token, 'x' | 'y'>): MapData {
  * O que está além da borda sai antes de tudo (`semOQueEstaAlem`), e o portão secreto da muralha, antes dela.
  */
 export function mapaDoPasso(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
+  const semOEscondido = semOQueElaNaoVe(doMestre, ficha, quem)
+  const walls = semAParedeSobEla(semOEscondido.walls, ficha)
+  return comAsSecretasAbertas(walls === semOEscondido.walls ? semOEscondido : { ...semOEscondido, walls }, pisoDe(ficha), quem)
+}
+
+/** O mesmo mapa para o que voa e vai pousar: aqui a parede bem embaixo dele conta, porque é em cima dela que ele ficaria. */
+export const mapaDoPouso = (doMestre: MapData, veiculo: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData => comAsSecretasAbertas(semOQueElaNaoVe(doMestre, veiculo, quem), pisoDe(veiculo), quem)
+
+function semOQueElaNaoVe(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso'>, quem: QuemVe): MapData {
   const map = semOQueEstaAlem(semPortoesSecretos(doMestre), ficha)
   const piso = pisoDe(ficha)
   const fechadas = (doPiso: MapData): readonly Region[] => {
     const abertas = new Set(salasSecretasPara(doPiso, quem.olhos, quem.descobertas).abertas.map((sala) => sala.id))
     return secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id))
   }
+  // O mar e as pontes entram aqui, e não em cada porta: o passo e o pouso respondem com a água da tela dela.
   const comARocha = comOMarDela(comACavernaDela(map, piso, quem.dela ?? quem.olhos, fechadas, quem.zonaAberta), piso, fechadas, contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)), quem.zonaAberta)
-  const semOEscondido = semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso)
-  const walls = semAParedeSobEla(semOEscondido.walls, ficha)
-  return comAsSecretasAbertas(walls === semOEscondido.walls ? semOEscondido : { ...semOEscondido, walls }, piso, quem)
+  return semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso)
 }
 
 /**
@@ -443,6 +455,17 @@ export interface EscondidosDosJogadores {
 export function escondidosDosJogadores(map: MapData): EscondidosDosJogadores {
   const objeto = objetoEscondidoDosJogadores(map)
   return { objeto, ponte: objeto, carimbo: carimboEscondidoDosJogadores(map), abismo: abismoEscondidoDosJogadores(map), agua: aguaEscondidaDosJogadores(map) }
+}
+
+/**
+ * O QUE HÁ EMBAIXO DO QUE VOA, para quem joga (30/12/2026): os telhados da tela dela e o que não conta. `map`: já sem as paredes que ela não vê
+ * e com a sala secreta que abriu como sala comum (`mapaDoPouso`, ou o chão de quem chega). A secreta fechada conta como telhado: ninguém
+ * pousa nem cai dentro dela.
+ */
+export function embaixoParaQuemJoga(map: MapData, piso: number): { escondidos: EscondidosDosJogadores; telhados: RegionPoint[][] } {
+  const doPiso = mapaDoPiso(map, piso)
+  const dela = comAsSalasDela(doPiso)
+  return { escondidos: escondidosDosJogadores(doPiso), telhados: [...tetosNaTela(dela, { olhos: [] }), ...secretRoomsOf(dela).map((sala) => sala.points)] }
 }
 
 /**

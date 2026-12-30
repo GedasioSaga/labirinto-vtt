@@ -10,8 +10,9 @@ import type { CavernaParaPintar } from '../../texturas/caverna/cenaDaPintura'
 import type { MapData } from '../../types/map'
 import { LATAO } from '../bairro/riscos'
 import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
-import { cavernaDoMapa } from './cavernaDoMapa'
+import { aguasAVista, cavernaDoMapa } from './cavernaDoMapa'
 import { criarCavernaNoPalco, type JeitoDeAparecer } from './cavernaNoPalco'
+import { criarMargemMolhada } from './margemMolhada'
 
 /** Um lugar do mapa, em quadrados. */
 export interface LugarNaCaverna {
@@ -65,7 +66,8 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     },
   })
   const linha = new Graphics()
-  const chao = faixaDaCaverna('cavernaChao', palco.chao)
+  const margem = criarMargemMolhada()
+  const chao = faixaDaCaverna('cavernaChao', palco.chao, margem.no)
   const rocha = faixaDaCaverna('cavernaRocha', palco.rocha, linha)
 
   let quadro: number | null = null
@@ -102,6 +104,7 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
     const doGesto = onda
     onda = null
     palco.atualizar(cavernaDoMapa(rascunho ?? map, pisoAtivo), naTela, rascunho !== null ? { mao } : { onda: doGesto })
+    margem.atualizar(aguasAVista(map, pisoAtivo), map.grid)
     riscarEscolhida()
   }
 
@@ -118,7 +121,7 @@ export function criarCavernaNoMapa({ el, pedirQuadro }: { readonly el: HTMLEleme
 
   refazer()
   const parar = useMapStore.subscribe(
-    (s) => [s.map.cavernas, s.map.regions, s.map.width, s.map.height, s.map.id, s.pisoAtivo] as const,
+    (s) => [s.map.cavernas, s.map.regions, s.map.width, s.map.height, s.map.id, s.map.grid, s.map.aguas, s.map.hiddenLayers, s.map.modeloCamadas, s.pisoAtivo] as const,
     mudou,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )

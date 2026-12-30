@@ -1,4 +1,5 @@
 import { dentroDoCone } from '../regras/luz/formaDaLuz'
+import { foraDaRocha } from '../regras/caverna/luzNaRocha'
 import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import type { Light, MapData, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
@@ -42,7 +43,7 @@ function dentroDeSalaEscura(doPiso: MapData, centro: RegionPoint): boolean {
 }
 
 /** As luzes que clareiam no piso, no período da cena. */
-function pontosDeLuz(doPiso: MapData, sessao: PeriodoLido | null | undefined): PontoDeLuz[] {
+function pontosDeLuz(doPiso: MapData, piso: number, sessao: PeriodoLido | null | undefined): PontoDeLuz[] {
   const pontos: PontoDeLuz[] = []
   for (const luz of [...doPiso.lights, ...luzesDosItens(doPiso)]) {
     if (luz.hidden === true || !Number.isFinite(luz.radius) || !(luz.radius > 0) || !luzAcesaNoPeriodo(luz, doPiso, sessao)) continue
@@ -50,7 +51,7 @@ function pontosDeLuz(doPiso: MapData, sessao: PeriodoLido | null | undefined): P
   }
   for (const objeto of doPiso.props) {
     const luz = objeto.hidden === true ? null : luzDoObjeto(objeto)
-    if (luz !== null) pontos.push({ x: objeto.x, y: objeto.y, raio: raioDaLuzDoObjeto(objeto, luz, doPiso.grid) })
+    if (luz !== null) pontos.push({ ...foraDaRocha(objeto, doPiso, piso), raio: raioDaLuzDoObjeto(objeto, luz, doPiso.grid) })
   }
   const carimbos = (doPiso.carimbos ?? []).filter((carimbo) => luzDoCarimbo(carimbo.tipo) !== null)
   for (const celula of luzesDosCarimbos(carimbos, doPiso.grid)) pontos.push({ x: celula.x, y: celula.y, raio: raioDaLuzDosCarimbos(celula, doPiso.grid) })
@@ -60,13 +61,14 @@ function pontosDeLuz(doPiso: MapData, sessao: PeriodoLido | null | undefined): P
 function medir(map: MapData, tokenId: string, sessao: PeriodoLido | null | undefined): boolean | null {
   const token = map.tokens.find((candidato) => candidato.id === tokenId)
   if (token === undefined) return null
-  const doPiso = mapaDoPiso(map, pisoDe(token))
+  const piso = pisoDe(token)
+  const doPiso = mapaDoPiso(map, piso)
   const centro: RegionPoint = { x: token.x, y: token.y }
   // A regra única de escuro (`cenaNoEscuro`): a mesma que a visão do jogador lê.
   const escuro = cenaNoEscuro(map, periodoDaCena(map, sessao)) || dentroDeSalaEscura(doPiso, centro)
   if (!escuro) return true
   const paredes = visionSegments(mapaComVaoDasPortas(doPiso))
-  return pontosDeLuz(doPiso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && dentroDoCone({ x: luz.x, y: luz.y, radius: luz.raio, forma: luz.forma }, centro) && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes, 'luz'))
+  return pontosDeLuz(doPiso, piso, sessao).some((luz) => Math.hypot(luz.x - centro.x, luz.y - centro.y) <= luz.raio && dentroDoCone({ x: luz.x, y: luz.y, radius: luz.raio, forma: luz.forma }, centro) && hasLineOfSight({ x: luz.x, y: luz.y }, centro, paredes, 'luz'))
 }
 
 /** A ficha `tokenId` está na luz no mapa `map` com a sessão no período `sessao`. `null` = a ficha não está no mapa. */

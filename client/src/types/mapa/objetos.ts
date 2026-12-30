@@ -435,7 +435,7 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  Clássico. A PONTE (03/11/2026) guarda `'pedra'` ou `'corda'`; ausente =
    *  a ponte de madeira. A COVA (07/11/2026) guarda a versão do Atual:
    *  `'antiga'` ou `'pedras'`; ausente = a fresca. */
-  mobiliaForma?: Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha | FormaGravadaDaPintura
+  mobiliaForma?: import('../../lib/mobilia/dirigivel').FormaGravadaDoDirigivel | Extract<FormaDoTapete, 'redondo'> | Exclude<FormaDosPratos, 'cheio'> | Exclude<FogoDoMovel, 'aceso'> | FormaGravadaDaPilha | FormaGravadaDoChafariz | FormaGravadaDoVento | FormaGravadaDaPonte | FormaGravadaDaCova | FormaGravadaDaMontanha | FormaGravadaDaPintura
   /** VERSÃO DENTRO DO OBJETO (I0-a do plano de arte por tema, 28/11/2026,
    *  `docs/design/arte-temas/PLANO.md`): o id de uma das versões do tipo na
    *  tabela `lib/mobilia/versoes.ts` (nicho funerário `'aberto'`, pirâmide em
@@ -489,6 +489,11 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** OS EFEITOS DA MÁQUINA (29/12/2026): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz de janela, cada um com a chave e a barra dele
    *  (`lib/mobilia/efeitosDaPeca.ts`). Ausente = como nasce. Vai ao jogador. Grava o formato 43. */
   efeitos?: EfeitosDaPeca
+  /** A LUZ DA PEÇA (29/12/2026, `lib/mobilia/luzDaPeca.ts`): a cor, o alcance e a força que o mestre escolheu. Só na peça que ilumina.
+   *  Ausente = a luz da tabela. Vai ao jogador. Grava o formato 45. */
+  luz?: LuzDaPeca
+  /** A ferramenta Caverna pôs esta peça (a tocha, o cristal): o modo Apagar dela só tira o que tem esta marca. SÓ DO MESTRE. Grava o formato 45. */
+  daCaverna?: true
   /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
    *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
    *  linha de migração. ATRAVESSA para o jogador só junto com o objeto, aparado
@@ -575,7 +580,7 @@ export interface DetectorDoObjeto {
   soMetal?: true
 }
 
-export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela'
+export type NomeDoEfeito = 'giro' | 'vapor' | 'fumaca' | 'faisca' | 'fornalha' | 'janela' | 'bandeira' | 'balanco'
 
 /** O que o mestre mudou num efeito da máquina. Campo ausente = como nasce. */
 export interface EfeitoDaPeca {
@@ -588,6 +593,16 @@ export interface EfeitoDaPeca {
 
 /** O que o mestre mudou nos efeitos de uma máquina (`lib/mobilia/efeitosDaPeca.ts`). */
 export type EfeitosDaPeca = { [K in NomeDoEfeito]?: EfeitoDaPeca }
+
+/** A luz que o mestre escolheu para uma peça que ilumina (`lib/mobilia/luzDaPeca.ts`). Campo ausente = o da peça. */
+export interface LuzDaPeca {
+  /** `#rrggbb`. */
+  cor?: string
+  /** Até onde vai além da borda da peça, em casas: de 0,5 a 20. */
+  alcance?: number
+  /** De 0,1 a 1. A peça com lâmpada guarda a dela em `Prop.luminoso`. */
+  forca?: number
+}
 
 /** Móveis do catálogo da mobília desenhada (`lib/mobilia.ts`). */
 export type TipoMobilia = import('../../lib/mobilia/tipos').TipoMobilia

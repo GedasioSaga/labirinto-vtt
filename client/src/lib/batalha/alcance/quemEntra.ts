@@ -8,6 +8,7 @@
  * Puro: sem store, sem rede, sem Pixi.
  */
 
+import type { MapaComAlturas } from '../../../regras/relevo/dePe'
 import type { Segment } from '../../linhaDeVisao'
 import { DIRECOES, LADOS_DA_MIRA, distanciaEntreFichas, type Casa, type LadoDaMira, type PegadaNaGrade } from '../area'
 import { casasDaExplosao, casasDoAlcance } from './casas'
@@ -19,6 +20,8 @@ export interface MapaDoAlcance {
   colunas: number
   linhas: number
   grade: number
+  /** O RELEVO deste mapa, para a prévia do empurrão saber da pedra e da queda. Ausente = chão plano. */
+  relevo?: MapaComAlturas & { readonly piso: number }
   /** A tela de uma jogadora: pode haver parede que ela não vê, e o que a prévia diz pode mudar na hora. Ausente = o mapa inteiro. */
   parcial?: true
 }

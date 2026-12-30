@@ -1,5 +1,7 @@
 import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
+import { comMudancaNaForma, mostraImagemNoDirigivel, type FormaDoDirigivel } from '../mobilia/dirigivel'
+import { ehDoCeu } from '../mobilia/doMovelDaArteNova/ids'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
 import { nasceOculto } from '../mobilia/doMovelDaArteNova/moveis'
@@ -34,6 +36,7 @@ import { ehObjetoTracado } from '../mobilia/fio'
 import { comDetector, detectorEmVigor, lerDetector, type MudancaDoDetector } from '../mobilia/detector'
 import { comEfeitos, efeitosComAMudanca, lerEfeitos, type MudancaDosEfeitos } from '../mobilia/efeitosDaPeca'
 import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
+import { comLuzDaPeca, lerLuzDaPeca, type MudancaDaLuz } from '../mobilia/luzDaPeca'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import { lerTracadoDoMuro } from '../mobilia/muroDeFogo'
 import { normalizarVersaoDoMovel, versoesDoMovel } from '../mobilia/versoes'
@@ -122,9 +125,9 @@ export function movelComOutroTipo(prop: Prop, tipo: TipoMobilia, grade: number):
   // A versão em linhas só existe nos 11 de antes (MT12): a peça nova sai sempre com textura.
   // A IMAGEM DO MESTRE é só da pintura: outro tipo não tem janela.
   const comImagem = comImagemGravada(curvado, normalizarImagemDaPintura(tipo, prop.mobiliaImagem))
-  // As luzes que andam, o letreiro, as escolhas do pórtico e os efeitos da máquina só ficam no tipo que também os tem.
+  // As luzes que andam, o letreiro, as escolhas do pórtico, os efeitos da máquina e a luz escolhida só ficam no tipo que também os tem.
   const comPassagem = comAPassagemDoTipoNovo(ofereceDesenhoEmLinhas(tipo) ? comImagem : comDesenhoGravado(comImagem, undefined), prop.mobilia, tipo)
-  const movel = comEfeitos(comDetector(comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso), prop.detector), prop.efeitos)
+  const movel = comLuzDaPeca(comEfeitos(comDetector(comLuminoso(comOOcultoDoTipoNovo(comPassagem, prop.mobilia, tipo), prop.luminoso), prop.detector), prop.efeitos), prop.luz)
   // O "Abre e fecha" é da grade, da jaula e do portão: a cadeira que era jaula não guarda tranca nem chave.
   const { abreEFecha, ...semRegras } = movel
   const daPassagem = abreEFecha === undefined || pecaQueAbre(tipo) !== undefined ? movel : semRegras
@@ -341,12 +344,12 @@ export function normalizarCorDoMovel(valor: unknown): string | undefined {
 
 /**
  * Cor de TECIDO da cama (travesseiro e cobertor): só nas camas (`ehCama`: a de
- * solteiro e a de casal), e só `#rrggbb` normalizada (a mesma porta da "Cor").
+ * solteiro e a de casal) e nas peças do céu, que guardam nela a 3ª e a 4ª cor (`ehDoCeu`), e só `#rrggbb` normalizada (a mesma porta da "Cor").
  * Em outro tipo, ou cor torta, vira `undefined`. É a porta da leitura do
  * arquivo, da edição, da travessia para o jogador e do desenho.
  */
 export function normalizarCorDeTecido(tipo: TipoMobilia | undefined, valor: unknown): string | undefined {
-  return ehCama(tipo) ? normalizarCorDoMovel(valor) : undefined
+  return ehCama(tipo) || ehDoCeu(tipo) ? normalizarCorDoMovel(valor) : undefined
 }
 
 /**
@@ -388,6 +391,12 @@ export interface AparenciaDoMovelPatch {
   detector?: MudancaDoDetector
   /** Os efeitos da máquina (29/12/2026): de cada um, só o que mudou; o resto fica como estava. */
   efeitos?: MudancaDosEfeitos
+  /** Os gomos, as hélices, a escada e o emblema do dirigível (30/12/2026): só o que mudou. */
+  voo?: Partial<FormaDoDirigivel>
+  /** A imagem do mestre no emblema do dirigível. A dos quadros e dos panos entra por `movelComOutraPintura`. */
+  emblema?: ImagemDaPintura
+  /** A cor, o alcance e a força da luz da peça (29/12/2026): só o que mudou; `null` volta ao de fábrica. */
+  luz?: MudancaDaLuz
 }
 
 interface AparenciaDoMovel {
@@ -430,7 +439,9 @@ function corDepoisDoPedido(antes: string | undefined, pedido: string | null | un
  * do cobertor" do painel aplicados ao móvel. Cor torta não apaga a cor que
  * havia: o pedido é ignorado, como o arquivo faria.
  */
-export function comAparenciaDoMovel(prop: Prop, patch: AparenciaDoMovelPatch): Prop {
+export function comAparenciaDoMovel(antes: Prop, patch: AparenciaDoMovelPatch): Prop {
+  const formado = patch.voo === undefined ? antes : comFormaGravada(antes, comMudancaNaForma(antes, patch.voo))
+  const prop = patch.emblema === undefined ? formado : comImagemGravada(formado, normalizarImagemDaPintura(antes.mobilia, patch.emblema))
   const pintado = comAparenciaGravada(prop, {
     preenchido: patch.preenchido ?? prop.mobiliaPreenchido !== false,
     cor: corDepoisDoPedido(prop.mobiliaCor, patch.cor),
@@ -439,7 +450,8 @@ export function comAparenciaDoMovel(prop: Prop, patch: AparenciaDoMovelPatch): P
     corDoCobertor: normalizarCorDeTecido(prop.mobilia, corDepoisDoPedido(prop.mobiliaCorDoCobertor, patch.corDoCobertor)),
   })
   const desenhado = comDesenhoGravado(pintado, desenhoDepoisDoPedido(prop, patch.desenho))
-  const comOEfeito = patch.efeitos === undefined ? desenhado : comEfeitos(desenhado, efeitosComAMudanca(prop.efeitos, patch.efeitos))
+  const iluminado = patch.luz === undefined ? desenhado : comLuzDaPeca(desenhado, { ...prop.luz, ...patch.luz })
+  const comOEfeito = patch.efeitos === undefined ? iluminado : comEfeitos(iluminado, efeitosComAMudanca(prop.efeitos, patch.efeitos))
   const detectado = patch.detector === undefined ? comOEfeito : comDetector(comOEfeito, { ...detectorEmVigor(prop), ...patch.detector })
   if (patch.luminoso === undefined) return detectado
   // `lerLuminoso` só guarda o que difere de como nasce: ligar de novo e voltar ao texto de fábrica tiram o campo.
@@ -468,7 +480,10 @@ export function mesmaAparenciaDoMovel(a: Prop, b: Prop): boolean {
     a.desgaste === b.desgaste &&
     a.luminoso === b.luminoso &&
     a.detector === b.detector &&
-    a.efeitos === b.efeitos
+    a.efeitos === b.efeitos &&
+    a.mobiliaForma === b.mobiliaForma &&
+    a.mobiliaImagem === b.mobiliaImagem &&
+    a.luz === b.luz
   )
 }
 
@@ -477,20 +492,22 @@ export function normalizarDesgaste(valor: unknown): DesgasteDoObjeto | undefined
   return valor === 'velho' || valor === 'queimado' ? valor : undefined
 }
 
-/** COISA EM CIMA, DESGASTE, as luzes que andam (`luminosos.ts`) o pórtico (`detector.ts`) e os efeitos da máquina (`efeitosDaPeca.ts`) lidos do disco: só o conhecido. Nada a consertar: o mesmo objeto. */
+/** COISA EM CIMA, DESGASTE, a marca da Caverna, as luzes que andam (`luminosos.ts`), a luz escolhida (`luzDaPeca.ts`), o pórtico (`detector.ts`) e os efeitos da máquina (`efeitosDaPeca.ts`) lidos do disco: só o conhecido. Nada a consertar: o mesmo objeto. */
 function comAcabamentoGravado(bruto: Prop): Prop {
   const aceso = 'luminoso' in bruto ? comLuminoso(bruto, bruto.luminoso) : bruto
-  const doPortico = 'detector' in aceso ? comDetector(aceso, aceso.detector) : aceso
+  const iluminado = 'luz' in aceso ? comLuzDaPeca(aceso, aceso.luz) : aceso
+  const doPortico = 'detector' in iluminado ? comDetector(iluminado, iluminado.detector) : iluminado
   const prop = 'efeitos' in doPortico ? comEfeitos(doPortico, doPortico.efeitos) : doPortico
   const desgaste = normalizarDesgaste(prop.desgaste)
-  if ((!('emCima' in prop) || prop.emCima === true) && (!('desgaste' in prop) || desgaste !== undefined)) return prop
-  const { emCima, desgaste: _bruto, ...resto } = prop
-  return { ...resto, ...(emCima === true ? { emCima } : {}), ...(desgaste === undefined ? {} : { desgaste }) }
+  const marcasCertas = (!('emCima' in prop) || prop.emCima === true) && (!('daCaverna' in prop) || prop.daCaverna === true)
+  if (marcasCertas && (!('desgaste' in prop) || desgaste !== undefined)) return prop
+  const { emCima, daCaverna, desgaste: _bruto, ...resto } = prop
+  return { ...resto, ...(emCima === true ? { emCima } : {}), ...(daCaverna === true ? { daCaverna } : {}), ...(desgaste === undefined ? {} : { desgaste }) }
 }
 
 /** `prop` sem as cores de tecido quando ele não é uma cama (`ehCama`): elas só valem nas camas. */
 function semTecidoForaDaCama(prop: Prop): Prop {
-  if (ehCama(prop.mobilia) || (!('mobiliaCorDoTravesseiro' in prop) && !('mobiliaCorDoCobertor' in prop))) return prop
+  if (ehCama(prop.mobilia) || ehDoCeu(prop.mobilia) || (!('mobiliaCorDoTravesseiro' in prop) && !('mobiliaCorDoCobertor' in prop))) return prop
   const { mobiliaCorDoTravesseiro: _corDoTravesseiro, mobiliaCorDoCobertor: _corDoCobertor, ...semTecido } = prop
   return semTecido
 }
@@ -534,7 +551,9 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('placa' in prop) &&
     !('luminoso' in prop) &&
     !('detector' in prop) &&
-    !('efeitos' in prop)
+    !('efeitos' in prop) &&
+    !('luz' in prop) &&
+    !('daCaverna' in prop)
   ) {
     return prop
   }
@@ -559,6 +578,8 @@ function semNadaDeMovel(prop: Prop): Prop {
     luminoso: _luminoso,
     detector: _detector,
     efeitos: _efeitos,
+    luz: _luz,
+    daCaverna: _daCaverna,
     tracado: _tracado,
     ...comum
   } = prop
@@ -605,6 +626,7 @@ export function propMobiliaFromFile(prop: Prop): Prop {
   const mesmo =
     comVersao.tracado === prop.tracado &&
     mesmaAparenciaDoMovel(comVersao, prop) &&
+    comVersao.daCaverna === prop.daCaverna &&
     comVersao.mobiliaVista === prop.mobiliaVista &&
     comVersao.mobiliaCurva === prop.mobiliaCurva &&
     comVersao.mobiliaForma === prop.mobiliaForma &&
@@ -645,7 +667,7 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // A IMAGEM DO MESTRE na pintura, na bandeira e no tapete: só na versão "Imagem sua" (a guardada atrás de uma de fábrica não viaja),
   // e só a referência de mídia e o enquadramento. O jogador busca a mídia pela rota da sala, como o retrato.
   const imagem = normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
-  if (imagem !== undefined && versao === VERSAO_IMAGEM_SUA) paraJogador.mobiliaImagem = imagem
+  if (imagem !== undefined && (versao === VERSAO_IMAGEM_SUA || mostraImagemNoDirigivel(prop))) paraJogador.mobiliaImagem = imagem
   // As cores de TECIDO da cama: só na cama e só `#rrggbb`.
   const corDoTravesseiro = normalizarCorDeTecido(prop.mobilia, prop.mobiliaCorDoTravesseiro)
   if (corDoTravesseiro !== undefined) paraJogador.mobiliaCorDoTravesseiro = corDoTravesseiro
@@ -673,5 +695,8 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // OS EFEITOS DA MÁQUINA (29/12/2026): só as chaves e os números que ela vê no desenho.
   const efeitos = lerEfeitos(prop.mobilia, prop.efeitos)
   if (efeitos !== undefined) paraJogador.efeitos = efeitos
+  // A LUZ ESCOLHIDA (29/12/2026): a página dela acende a peça com a mesma cor e o mesmo alcance do mestre.
+  const luz = lerLuzDaPeca(prop.mobilia, prop.luz)
+  if (luz !== undefined) paraJogador.luz = luz
   return paraJogador
 }

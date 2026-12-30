@@ -199,7 +199,9 @@ function voltou(volta: VoltaDaConta): void {
     const { objetos } = esta
     // Repetir a cidade pede os moinhos que couberam. A que ele parou no meio não chegou a eles: fica o pedido.
     const escolhas = esta.acabando ? esta.pronta.escolhas : comAAparencia(esta.pronta.escolhas, comEla.cidade)
-    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, escolhas, ...(objetos.length === 0 ? {} : { objetos }), ruas: ruasDaObra(comEla, esta.ruasDeAntes), marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
+    // Ao lado de outra cidade do botão, as ruas daquela continuam sendo do botão: sem elas, a pergunta de troca as contava como do mestre.
+    const ruas = [...new Set([...(comEla.cidade.pronta?.ruas ?? []), ...ruasDaObra(comEla, esta.ruasDeAntes)])]
+    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, escolhas, ...(objetos.length === 0 ? {} : { objetos }), ruas, marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
   }, esta.passo)
   if (!mudou) {
     largar()
@@ -211,7 +213,8 @@ function voltou(volta: VoltaDaConta): void {
   const agora = contarACidade(map)
   const nova = { casas: agora.casas - esta.deAntes.casas, bairros: agora.bairros - esta.deAntes.bairros }
   if (!leva.fim) {
-    useObraDaCidade.setState({ obra: { feitas: nova.casas, total: esta.total } })
+    // O pedido é "umas tantas casas": a semente que dá um pouco mais enche a barra, e não passa dela.
+    useObraDaCidade.setState({ obra: { feitas: Math.min(nova.casas, esta.total), total: esta.total } })
     return
   }
   const parou = esta.acabando

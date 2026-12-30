@@ -103,6 +103,8 @@ export interface CenaDaCidade {
   readonly estilo?: EstiloBranco
   /** Ausente = nenhum. Eles seguram casa e quintal, como a muralha. */
   readonly moinhos?: MoinhosDaCidade
+  /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
+  readonly semTeto?: true
 }
 
 /** O chão que o moinho de tamanho 1 toma em volta da torre, em casas. */

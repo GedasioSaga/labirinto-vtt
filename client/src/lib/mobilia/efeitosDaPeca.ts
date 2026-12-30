@@ -13,7 +13,7 @@ import type { TipoMobilia } from './tipos'
 import { versaoEmVigor } from './versoes'
 
 /** A ordem deles na ficha. */
-export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela']
+export const NOMES_DOS_EFEITOS: readonly NomeDoEfeito[] = ['giro', 'fornalha', 'vapor', 'fumaca', 'faisca', 'janela', 'bandeira', 'balanco']
 
 export interface FaixaDoEfeito {
   readonly minimo: number
@@ -91,6 +91,10 @@ export function luzDosEfeitos(prop: PecaComEfeito): number | null {
   const clareiam = QUE_CLAREIAM.filter((nome) => daVersao?.[nome]?.ilumina === true)
   return clareiam.length === 0 ? null : Math.min(1, Math.max(...clareiam.map((nome) => parteDoEfeito(prop, nome))))
 }
+
+/** A força da luz desta peça é a barra de um efeito dela (a fornalha, os vidros, a faísca). */
+export const clareiaPeloEfeito = (tipo: TipoMobilia | undefined): boolean =>
+  tipo !== undefined && Object.values(EFEITOS_DA_PECA[tipo] ?? {}).some((daVersao) => QUE_CLAREIAM.some((nome) => daVersao[nome]?.ilumina === true))
 
 function lerValor(nome: NomeDoEfeito, valor: unknown): number | undefined {
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return undefined

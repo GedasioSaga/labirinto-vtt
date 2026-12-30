@@ -12,6 +12,7 @@ import { type LetterVia } from '../../lib/correio'
 import { type Personagem } from '../../lib/personagem'
 import { type ImagemDoChat } from '../../regras/imagemDoChat'
 import { type Pose } from '../../regras/veiculo/estrada'
+import { type NivelDoVoo } from '../../regras/veiculo/noAr'
 import { type AutoriaDaMesa } from '../nuvem/emissor'
 
 // OS PEDIDOS E O QUE A SESSÃO APLICA: os tipos que a sessão troca com o integrador
@@ -269,15 +270,21 @@ export interface AppliedPiso {
  * na lista do veículo. `leave`: sai da lista e fica em (x, y) — onde estava,
  * ou a casa livre ao lado se estava em cima do veículo. `leme`: a ficha, já em
  * cima do veículo, embarca e dirige; `null` = o volante fica vago
- * (`volanteNaSessao.ts`). `sceneId` como nos outros "Applied".
+ * (`volanteNaSessao.ts`). `altura`: quem dirige sobe, desce ou pousa o que voa.
+ * `cair`, no `leave`: ela pulou no ar, desta altura em casas; a ficha fica
+ * Caída e o mestre lê o aviso. `sceneId` como nos outros "Applied".
  */
 export type AppliedVehicle =
   | { op: 'board'; vehicleId: string; tokenId: string; sceneId?: string }
-  | { op: 'leave'; tokenId: string; x: number; y: number; sceneId?: string }
+  | { op: 'leave'; tokenId: string; x: number; y: number; cair?: { casas: number; nome: string }; sceneId?: string }
+  | { op: 'altura'; vehicleId: string; nivel: NivelDoVoo; sceneId?: string }
   | { op: 'leme'; vehicleId: string; tokenId: string | null; veioDe?: string; sceneId?: string }
 
 /** O VOLANTE: um passo de quem troca de mão. A ficha vai para cima do veículo (ou volta para dentro), ou a marca de quem dirige muda. */
-export type PassoDoVolante = { tipo: 'leme'; change: Extract<AppliedVehicle, { op: 'leme' }> } | { tipo: 'travessia'; transfer: AppliedTransfer }
+export type PassoDoVolante =
+  | { tipo: 'leme'; change: Extract<AppliedVehicle, { op: 'leme' }> }
+  | { tipo: 'altura'; change: Extract<AppliedVehicle, { op: 'altura' }> }
+  | { tipo: 'travessia'; transfer: AppliedTransfer }
 
 export interface AppliedTokenEdit {
   tokenId: string

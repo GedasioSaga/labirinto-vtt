@@ -6,6 +6,7 @@
  * antiga ignora os tipos e continua subindo e descendo; o mestre antigo não manda o estado, e a nova não oferece o volante.
  */
 import { ehTextoAte, isRecord } from '../lib/fio/validar'
+import { ehNivelDoVoo, type NivelDoVoo } from '../regras/veiculo/noAr'
 
 const ID_MAX = 200
 const NOME_MAX = 200
@@ -23,6 +24,8 @@ export type VolantePlayerMessage =
   | { type: 'volante.passar'; para?: string }
   | { type: 'volante.responder'; pedidoId: string; aceita: boolean }
   | { type: 'volante.largar' }
+  /** Quem dirige o que voa o faz subir, descer ou pousar (29/12/2026). */
+  | { type: 'volante.altura'; nivel: NivelDoVoo }
 
 /** Um colega a bordo, por fora como ela: o volante passa na hora. Quem está lá dentro nunca vem aqui, nem a contagem. */
 export interface ColegaNoVeiculo {
@@ -59,13 +62,15 @@ export interface VolanteDela {
   volta?: true
   /** Ela lutava e saiu da ordem dos turnos por estar aqui: volta à ordem ao sair (ou, no volante, ao voltar para dentro). */
   foraDaOrdem?: true
+  /** Só no veículo que voa: a que altura ele está, e se ela pode mudar (dirige, e o mestre deixa). */
+  altura?: { agora: NivelDoVoo; pode?: true }
   /** O pedido dela à espera de resposta. */
   pedi?: { faltaS: number }
   recebi?: PedidoDoVolante
 }
 
 /** Por que não. `agoraNao` e `semResposta` são a resposta de quem ela pediu; o resto, do mestre conferindo. */
-export const MOTIVOS_DO_VOLANTE = ['ocupado', 'longe', 'indisponivel', 'pausa', 'travada', 'congelada', 'calma', 'agoraNao', 'semResposta'] as const
+export const MOTIVOS_DO_VOLANTE = ['ocupado', 'longe', 'indisponivel', 'pausa', 'travada', 'congelada', 'calma', 'agoraNao', 'semResposta', 'semPouso'] as const
 export type MotivoDoVolante = (typeof MOTIVOS_DO_VOLANTE)[number]
 
 export type VolanteHostMessage =
@@ -79,6 +84,8 @@ export function parseVolantePlayerMessage(value: Record<string, unknown>): Volan
     case 'volante.pedir':
     case 'volante.largar':
       return { type: value.type }
+    case 'volante.altura':
+      return ehNivelDoVoo(value.nivel) ? { type: 'volante.altura', nivel: value.nivel } : null
     case 'volante.passar':
       if (value.para === undefined) return { type: 'volante.passar' }
       return ehTextoAte(value.para, 1, ID_MAX) ? { type: 'volante.passar', para: value.para } : null
@@ -118,6 +125,7 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(v.oferecer === true ? { oferecer: true } : {}),
     ...(v.volta === true ? { volta: true } : {}),
     ...(v.foraDaOrdem === true ? { foraDaOrdem: true } : {}),
+    ...(isRecord(v.altura) && ehNivelDoVoo(v.altura.agora) ? { altura: { agora: v.altura.agora, ...(v.altura.pode === true ? { pode: true } : {}) } } : {}),
     ...(isRecord(v.pedi) && ehFalta(v.pedi.faltaS) ? { pedi: { faltaS: v.pedi.faltaS } } : {}),
     ...(recebi === undefined ? {} : { recebi }),
   }

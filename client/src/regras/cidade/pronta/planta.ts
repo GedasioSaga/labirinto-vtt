@@ -93,6 +93,8 @@ export function plantaDaCidade(casas: number, escolhas: EscolhasDaCidade, sement
   if (escolhas.tipo === 'costeira') return noMeioDoTerreno(plantaCosteira(casas, escolhas, semente), terreno)
   if (escolhas.tipo === 'arquipelago') return noMeioDoTerreno(plantaArquipelago(casas, escolhas, semente), terreno)
   const jeito = tracadoDaPlanta(casas, escolhas.tracado, semente)
-  if (casas < CASAS_DA_GRANDE) return plantaPequena(casas, escolhas, semente, jeito, terreno)
-  return jeito === 0 ? plantaRedonda(casas, escolhas, semente, terreno) : plantaEmLinhas(casas, escolhas, semente, jeito === 2, terreno)
+  const planta = casas < CASAS_DA_GRANDE ? plantaPequena(casas, escolhas, semente, jeito, terreno)
+    : jeito === 0 ? plantaRedonda(casas, escolhas, semente, terreno) : plantaEmLinhas(casas, escolhas, semente, jeito === 2, terreno)
+  // A automática de casas juntas não leva teto: a semente que o mestre guardou dá a mesma cidade de sempre.
+  return escolhas.tracado === 'sorteado' && escolhas.juntas === 1 ? planta : { ...planta, teto: casas }
 }

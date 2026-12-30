@@ -149,8 +149,23 @@ export const PEDRAS_NEVE_E_AGUA: readonly FamiliaVistaDeCima[] = [
     },
   },
   {
+    nome: 'Pedra da caverna',
+    grupo: 'pedras',
+    busca: 'rocha de caverna pedra bloco monte morro gruta mina enrugada desmoronamento lava vulcao vulcanica obsidiana gelo neve areia ametista montanha',
+    pecas: {
+      'pedra-da-caverna': { nome: 'Pedra da caverna cinza', casas: 3, altura: 1, sombra: 'deitada' },
+      'pedra-da-caverna-parda': { nome: 'Pedra da caverna parda', casas: 3, altura: 1, sombra: 'deitada' },
+      'pedra-da-caverna-vulcanica': { nome: 'Pedra da caverna vulcânica', casas: 3, altura: 1, sombra: 'deitada' },
+      'pedra-da-caverna-gelo': { nome: 'Pedra da caverna de gelo', casas: 3, altura: 1, sombra: 'deitada' },
+      'pedra-da-caverna-deserto': { nome: 'Pedra da caverna de deserto', casas: 3, altura: 1, sombra: 'deitada' },
+      'pedra-da-caverna-cristal': { nome: 'Pedra da caverna de cristal', casas: 3, altura: 1, sombra: 'deitada' },
+    },
+  },
+  {
+    // A primeira versão dela, de pedras redondas em fila: só para o mapa que já a tem.
     nome: 'Rocha de caverna',
     grupo: 'pedras',
+    antiga: true,
     busca: 'pedra bloco monte morro gruta mina enrugada desmoronamento lava vulcao obsidiana gelo neve areia ametista montanha',
     pecas: {
       'rocha-de-caverna': { nome: 'Rocha de caverna cinza', casas: 3, altura: 1, sombra: 'deitada' },

@@ -3,7 +3,7 @@
  * distância de cada ponto até a beira, positiva dentro da água. Casa, rua, muralha, desenho e onda leem o mesmo campo,
  * por isso ninguém discorda de onde o mar começa. Estado sem `agua` é mapa seco, e nada daqui roda.
  *
- * Uma forma: `{ id, faz: 'agua' | 'terra', p, raio?, folga?, beira: 'praia' | 'falesia' }`. Com `raio` é pincel; sem ele,
+ * Uma forma: `{ id, faz: 'agua' | 'terra', p, raio?, folga?, beira: 'praia' | 'falesia' | 'cais' }`. Com `raio` é pincel; sem ele,
  * contorno fechado, que `folga` alarga.
  */
 import { Blocos, amostrar, caixaDosPontos, comprimento, curva, dentroDoContorno, distanciaAoTrecho, entre, enxugar, medirLinha, pontoMaisPerto, ruido, varrerContorno, varrerLinha } from './contas.js'
@@ -130,7 +130,7 @@ export function fazerCampo(agua, largura, altura, cais = []) {
   const molhada = new Uint8Array(L * A).fill(agua.base === 'agua' ? 1 : 0)
   const formas = [...agua.formas, ...cais.flatMap((c) => formasDoCais(agua, c))].map((f) => {
     const linha = tracoDaForma(f)
-    return { ...f, linha, medir: medidorDaForma(f), caixa: caixaDosPontos(linha, (f.raio || f.folga || 0) + 3), qual: f.beira === 'falesia' ? FALESIA : PRAIA }
+    return { ...f, linha, medir: medidorDaForma(f), caixa: caixaDosPontos(linha, (f.raio || f.folga || 0) + 3), qual: f.beira === 'falesia' ? FALESIA : f.beira === 'cais' ? CAIS : PRAIA }
   })
   for (const f of formas) {
     const vale = f.faz === 'agua' ? 1 : 0
@@ -167,12 +167,12 @@ export function fazerCampo(agua, largura, altura, cais = []) {
       if (novo !== d) qual = f.qual
       d = novo
     }
-    // A margem à mão nunca é régua; a do cais é.
+    // A margem à mão nunca é régua; a do cais e a do canal de pedra são.
     let doCais = Infinity
     for (const c of cais) doCais = Math.min(doCais, pontoMaisPerto(c.p, x, y).d - c.largura / 2)
     if (doCais < 1.6) qual = CAIS
     const treme = qual === FALESIA ? ruido(x * 0.8, y * 0.8) * 0.75 + ruido(x * 0.3, y * 0.3) * 0.25 : ruido(x * 0.28, y * 0.28) * 0.7 + ruido(x * 0.9 + 7, y * 0.9) * 0.25
-    longe[q] = d + treme * entre((doCais - 1) / 3, 0, 1)
+    longe[q] = d + (qual === CAIS && doCais >= 1.6 ? 0 : treme * entre((doCais - 1) / 3, 0, 1))
     beira[q] = qual
   }
 }

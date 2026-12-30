@@ -9,13 +9,14 @@ import type { MarDaCidade } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import { gravarQuintal, idDoBloco, type PecaDoQuintal } from '../blocoDoQuintal'
 import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
-import { BARRADO, LIVRE, curto, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
+import { BARRADO, LIVRE, areaDoContorno, comprimento, curto, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
+import { TETO_DE_CASAS } from '../encher'
 import { fazerGesto, type GestoDaCidade } from '../gestos'
 import { linhaPuxada } from '../gestosDaMuralha'
 import { porMais } from '../gestosDosMoinhos'
 import { enfeitesDoMar } from '../mar/escolhas'
 import { comAsObras } from '../mar/travessias'
-import { N } from '../modelos'
+import { BAIRRO, N, X, Y } from '../modelos'
 import { aparenciaDe, comAsRuas } from '../noMapa'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from '../portoes'
 import { vidaDaPraca } from '../praca'
@@ -59,6 +60,10 @@ export interface ObraDaCidade {
 
 /** Entre a rua e a parede da sala, em casas. */
 const FOLGA_DA_LINHA = 0.5
+/** Sem teto na planta, quanto da parte de cada bairro que falta fica guardado: o de casas maiores não segura quem veio antes. */
+const PARTE_GUARDADA = 0.6
+/** As casas a até isto da calçada da praça são a frente dela, e não saem. */
+const FRENTE_DA_PRACA = 9
 /** Chão que o bairro pede em volta de cada ponto dele, em casas. */
 const FOLGA_DO_BAIRRO = 1
 /** O estilo é da cidade toda: trocado, o quintal da que já estava no mapa também se refaz. */
@@ -80,6 +85,18 @@ function ondeHaChao({ barrado, terreno }: CenaDaCidade, [x0, y0, x1, y1]: Caixa,
   return (x, y, folga) => livre(x, y) && Array.from({ length: 8 }, (_, k) => (k / 8) * Math.PI * 2).every((a) => livre(x + Math.cos(a) * folga, y + Math.sin(a) * folga))
 }
 
+/** O bairro com `cabem` casas, no máximo. As que saem ficam espaçadas pela rua, na ordem em que nasceram, e o lote delas vira quintal. */
+function desbastar(cena: CenaDaCidade, { id, praca }: BairroDoMapa, cabem: number): CenaDaCidade {
+  const nasceram = cena.casas.filter((c) => c[BAIRRO] === id)
+  const sobram = nasceram.length - Math.max(0, cabem)
+  if (sobram <= 0) return cena
+  const naPraca = (c: CasaLeve): boolean => praca !== undefined && comprimento(c[X] - praca.x, c[Y] - praca.y) < praca.raio + FRENTE_DA_PRACA
+  const [comuns, daPraca] = [nasceram.filter((c) => !naPraca(c)), nasceram.filter(naPraca)]
+  // As da praça só entram na conta se tirar todas as outras não bastar.
+  const podem = comuns.length >= sobram ? comuns : [...comuns, ...daPraca]
+  const saem = new Set(podem.filter((_, i) => Math.floor(((i + 1) * sobram) / podem.length) > Math.floor((i * sobram) / podem.length)))
+  return { ...cena, casas: cena.casas.filter((c) => !saem.has(c)) }
+}
 
 /** Começa a erguer `planta` com o canto dela em `origem`, em casas da grade da cidade. `inicial` = a cena já com o terreno e a grama. */
 export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto, enfeites: Omit<MarDaCidade, 'agua'> = enfeitesDoMar({}), aparencia: AparenciaPedida = {}): ObraDaCidade {
@@ -145,13 +162,23 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       }
     }
     yield
-    for (const { contorno: solto, semente, paleta, escolhas } of planta.bairros) {
-      const contorno = noLugar(solto)
-      if (seco !== null && !temChao(contorno, seco, FOLGA_DO_BAIRRO)) continue
+    // As casas são divididas antes de começar, pela área de cada bairro: enchendo um depois do outro, os últimos ficavam sem nenhuma. A sobra de um passa ao seguinte.
+    const bairros = planta.bairros.map((b) => ({ ...b, contorno: noLugar(b.contorno) })).filter(({ contorno }) => seco === null || temChao(contorno, seco, FOLGA_DO_BAIRRO))
+    const areas = bairros.map(({ contorno }) => areaDoContorno(contorno))
+    const areaToda = areas.reduce((soma, a) => soma + a, 0)
+    const jaHavia = cena.casas.length
+    const teto = Math.min(planta.teto ?? Infinity, TETO_DE_CASAS - jaHavia)
+    let areaQueFalta = areaToda
+    cena = { ...cena, semTeto: true }
+    for (const [k, { contorno, semente, paleta, escolhas }] of bairros.entries()) {
       const deAntes = cena.bairros
+      areaQueFalta -= areas[k]
+      const guardadas = (planta.teto === undefined ? PARTE_GUARDADA : 1) * teto * (areaQueFalta / areaToda)
+      const cabem = Math.round(teto - (cena.casas.length - jaHavia) - guardadas)
       fazer({ tipo: 'contornar', contorno, semente, paleta, escolhas })
       const novo = cena.bairros[cena.bairros.length - 1]
       if (cena.bairros.length > deAntes.length) {
+        cena = desbastar(cena, novo, cabem)
         const pecas: PecaDoQuintal[] = []
         quintalDoBairro(cena, novo, deAntes, pecas)
         if (novo.praca !== undefined) vidaDaPraca(novo.praca, pecas, cena.estilo)

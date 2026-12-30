@@ -4039,6 +4039,15 @@ export function BairroIcon(props: IconProps) {
   )
 }
 
+/** Relevo: duas montanhas, a mais alta com neve no topo. */
+export function RelevoIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 20 9 7l4 7 2.5-4 6 10zM7 11l2 2 2-2.5" />
+    </Icon>
+  )
+}
+
 /** Caverna: a boca aberta na pedra, com uma estalactite. */
 export function CavernaIcon(props: IconProps) {
   return (

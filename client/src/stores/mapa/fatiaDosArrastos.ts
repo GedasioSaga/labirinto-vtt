@@ -10,6 +10,7 @@ import { comRamaisDosMovidos } from '../../lib/trilhosNaSelecao'
 import { emCimaDosEscolhidos, giradoComOsDeCima, levarOsDeCima, noTamanhoComOsDeCima } from '../../regras/interior/oQueEstaEmCima'
 import { comAPlantaNoTamanhoNovo } from '../../regras/interior/planta/aoMudarOTamanho'
 import { temCorpo } from '../../regras/veiculo/corpo'
+import { mapaDoPassoDoVeiculo } from '../../regras/veiculo/noAr'
 import { viradaNoLugar } from '../../regras/veiculo/passoDoCorpo'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
@@ -174,7 +175,7 @@ export function criarFatiaDosArrastos(ctx: ContextoDaStore) {
       const { map } = get()
       const veiculo = map.tokens.find((t) => t.id === id)
       if (veiculo === undefined || !temCorpo(veiculo)) return
-      const rumo = viradaNoLugar(map, veiculo, corda)
+      const rumo = viradaNoLugar(mapaDoPassoDoVeiculo(map, veiculo), veiculo, corda)
       if (rumo !== null) set({ map: mapFactory.setTokenPosition(map, id, veiculo.x, veiculo.y, rumo) })
     },
     movePropLive: (id, x, y) => set((state) => ({ map: mapFactory.setPropPosition(state.map, id, x, y) })),

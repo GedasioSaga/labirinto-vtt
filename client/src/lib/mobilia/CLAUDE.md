@@ -218,7 +218,7 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
 
 ## A mina e a caverna (29/12/2026)
 - As 28 peças dos grupos `mina` e `caverna` são das duas épocas (`doMovelDaArteNova/mina.ts` e `caverna.ts`). A lista, com medidas e opções: `docs/planos/subsolo/LISTA.md`.
-- A ROCHA é uma só: `porRocha` e `pincelDaRocha` (`texturas/meioTermo/moveis/apoioDoSubsolo.ts`), nos seis materiais de `ROCHAS`. O carimbo 'Rocha de caverna' e as
+- A ROCHA é uma só: `porRocha` e `pincelDaRocha` (`texturas/meioTermo/moveis/apoioDoSubsolo.ts`), nos seis materiais de `ROCHAS`. A pedra que o programa pinta na caverna cavada é outra (`texturas/caverna/`), e dela saem o carimbo 'Pedra da caverna' e a parede 'Rocha enrugada' de hoje (`pedra-da-caverna-*`); os antigos seguem nos mapas, com `antiga: true`. A luz que o mestre escolhe em cada peça (`Prop.luz`) mora em `luzDaPeca.ts`; a força fica no campo que a peça já tem, a lâmpada ou o efeito que ilumina (`forcaEmOutroCampo`). O carimbo antigo 'Rocha de caverna' e as
   paredes enrugadas têm as mesmas seis cores. Pedra nova desta família sai dali, e não de um desenho à parte.
 - O anel da poça corre como `pinga` (`luminosos.ts`; a conta é `claroDoPingo`, `pixi/luzesQueAndam.ts`). Guincho e britador correm como `peca`, com chave e velocidade.
 - O portão de rocha abre pelo "Abre e fecha" (`regras/abreEFecha/tabela.ts`) e tapa a visão (`macica` na linha dele; `ficaAcimaDaNevoa` em
@@ -239,4 +239,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   imagem sai com `apagada` (`desenhoApagado`, chave `a0` em `pixi/moveis/chaveDoMovel.ts`), e o montador da peça lê `c.apagada`. Peça nova que pinta
   o próprio fogo marca os dois. A força da ficha não repinta: ela muda só a luz da tela.
 - ENGRENAGEM: o dente tem o mesmo tamanho em todas (`regras/engrenagem/rodas.ts`: módulo, período pelos dentes e `engrenadaEm`).
+- CÉU E DIRIGÍVEIS (30/12/2026, `docs/planos/dirigiveis/LISTA.md`): fichas em `doMovelDaArteNova/dirigiveis.ts`, grupo `ceu`. Os seis que voam guardam os gomos, as hélices, a
+  escada e o emblema em `mobiliaForma` (`dirigivel.ts`, texto `voo:...`; de fábrica não grava) e têm quatro lugares de Material, por isso usam os quatro campos de cor.
+  A imagem do mestre no emblema vai em todo lugar dele (`janelasDaImagem`, em `pintura.ts`): um disco por balão, vela, asa e bandeira.
+  O nome no casco é o letreiro de sempre, e o balanço (`soNoAr`) só aparece no cartão do veículo. Quem voa é dito em `regras/veiculo/corpo.ts`.
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).

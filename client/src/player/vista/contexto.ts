@@ -105,6 +105,7 @@ type PropsSemPadrao =
   | 'arrivalKey'
   | 'vistaDeBaixo'
   | 'exploradoDeBaixo'
+  | 'rochaDeBaixo'
   | 'espelhoDaCamera'
   | 'corpoNaTela'
 

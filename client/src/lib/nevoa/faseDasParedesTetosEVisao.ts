@@ -41,6 +41,11 @@ import { contornoAntesDaZona } from './salasForaDaZona'
 import { dentroDaSecretaFechada, soltasNaTelaDela } from './soltaNaSecreta'
 import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
+import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
+import { pisoDe } from '../pisoDaEntidade'
+import { comOOlho } from '../../regras/relevo/altura'
+
+const SEM_OBSTACULOS: Segment[] = []
 
 /**
  * PAREDES, TETOS E VISÃO: as paredes que o jogador conhece, os tetos fechados e os vislumbres, o pincel nas zonas, a escuridão, a visão de cada ficha contra as paredes da autoridade, quem espia por porta e as paredes que o jogador recebe.
@@ -70,6 +75,8 @@ export function faseDasParedesTetosEVisao(ctx: {
   noMorro: ReturnType<typeof faseDasCamadasEDosOlhos>['noMorro']
   olhoDeCima: boolean
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
+  noAr: ReturnType<typeof faseDasCamadasEDosOlhos>['noAr']
+  olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekDoorIds: PlayerOnlyView['peekDoorIds']
   playerId?: PlayerOnlyView['playerId']
@@ -88,7 +95,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noite, noMorro, olhoDeCima, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -176,7 +183,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   /** Token EM CIMA do muro não abre o teto: para quem quer entrar, a borda conta como fora. */
   const opensRoof = (roof: ClosedRoof): boolean =>
     !olhoDeCima &&
-    ownTokens.some((t) => inRoof(roof, { x: t.x, y: t.y }) && !pointOnPolygonBorder({ x: t.x, y: t.y }, roof.points))
+    olhosNoChao.some((t) => inRoof(roof, { x: t.x, y: t.y }) && !pointOnPolygonBorder({ x: t.x, y: t.y }, roof.points))
 
   // Sala quebrada nunca abre: quem não sabe onde estão as paredes não sabe dizer que o jogador entrou.
   const closedRoofs = roofBoxes.filter((roof) => roof.broken || !opensRoof(roof))
@@ -418,16 +425,18 @@ export function faseDasParedesTetosEVisao(ctx: {
             copa: lerCoberturas(map.coberturas)?.copa,
             carimbos: map.carimbos,
             grid: map.grid,
-            fichas: olhoDeCima ? [] : ownTokens,
+            fichas: olhoDeCima ? [] : olhosNoChao,
             chega: (c) => naCamadaDoJogador('carimbo', [c]).length > 0,
           })
     const naFolhagem = (t: Token): boolean =>
-      copaFechada !== null && !owned.has(t.id) && fichasDeJogador?.has(t.id) !== true && [{ x: t.x, y: t.y }, ...tokenRimSamples(t, map.grid)].every(copaFechada)
+      copaFechada !== null && !noAr.has(t.id) && !owned.has(t.id) && fichasDeJogador?.has(t.id) !== true && [{ x: t.x, y: t.y }, ...tokenRimSamples(t, map.grid)].every(copaFechada)
     const carriedByHidden = (l: Light): boolean => {
       if (l.attachedTokenId === undefined || !knownTokenIds.has(l.attachedTokenId)) return false
       const carrier = layerTokenById.get(l.attachedTokenId)
       return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier)) || naFolhagem(carrier) || noMorro.has(carrier.id)
     }
+    // A lanterna do que está no ar clareia igual por cima de tudo: apagada sobre a sala secreta, contaria que ela está ali.
+    const presaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && noAr.has(l.attachedTokenId)
     const lights = naCamadaDoJogador('luz', map.lights).filter((l) => {
       const at = { x: l.x, y: l.y }
       // ESTADO DO MUNDO: luz apagada não ilumina.
@@ -435,7 +444,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       // pela porta sai da visão, e a visão precisa DESTE escuro — usar
       // `roofHides` aqui lia a constante antes de ela existir (TDZ). Luz sob
       // teto fechado fica fora do escuro mesmo espiada: nada vaza.
-      return !l.hidden && l.apagada !== true && Number.isFinite(l.radius) && l.radius > 0 && !inSecretRoom(at) && !inClosedRoof(at) && !carriedByHidden(l)
+      return !l.hidden && l.apagada !== true && Number.isFinite(l.radius) && l.radius > 0 && (presaNoAr(l) || (!inSecretRoom(at) && !inClosedRoof(at))) && !carriedByHidden(l)
     })
     // O OBJETO DE LUZ É LUZ (pedidos de 09/11/2026, `lib/luzDoFogo.ts`): o fogo, a
     // fogueira, a lareira, a fornalha e o lampião que o jogador pode receber
@@ -453,7 +462,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     const luzesDeObjeto = objetosDoJogador.flatMap((p) => {
       const luz = luzDoObjeto(p)
       if (luz === null || p.secret || emLugarFechado(p) || emCimaDeEscondido(p, map.props, (m) => !doJogador.has(m.id) || emLugarFechado(m))) return []
-      return [{ x: p.x, y: p.y, radius: raioDaLuzDoObjeto(p, luz, map.grid), capped: true }]
+      return [{ ...foraDaRocha(p, map, pisoDe(p)), radius: raioDaLuzDoObjeto(p, luz, map.grid), capped: true }]
     })
     // O CARIMBO QUE ILUMINA (lote C6 de 14/11/2026, `LUZ_DOS_CARIMBOS`): o da camada dele clareia como o objeto de
     // luz, até o teto, juntos por célula como no desenho (`luzesDosCarimbos`). O que mora em sala secreta ou sob teto
@@ -509,14 +518,17 @@ export function faseDasParedesTetosEVisao(ctx: {
   const tetoDaLuzDe = (token: Token): number => {
     const at = { x: token.x, y: token.y }
     const cheia = visaoCheiaDoDia(radiusByToken.get(token.id) ?? 0, periodoDoGrupo, map)
+    if (noAr.has(token.id)) return TETO_DA_LUZ_EM_VISOES_DO_DIA * cheia
     const daSala = roomVisionRadiusAt(at, radiusRooms, cheia)
     return TETO_DA_LUZ_EM_VISOES_DO_DIA * (olhoDeCima ? daSala : visionRadiusAt(map, at, daSala))
   }
   /** Olhar de UMA ficha: um anel sem escuro; com escuro, vários (`darkVision`), a luz dos objetos só até o teto dela. */
   const sightFrom = (token: Token, segments: Segment[], dark: Darkness | null): RegionPoint[][] => {
-    const origin = { x: token.x, y: token.y }
+    // RELEVO: ela olha da altura em que está (o chão, a ponte ou o ar).
+    const origin = comOOlho(map, token, { x: token.x, y: token.y })
     // TERRENO ALTO: de outro piso, só seguram o olhar as paredes de `deCima.obstaculos` (`OlharDeCima`), nunca a borda do chão.
-    const obstaculos = deCima === null ? segments : deCima.obstaculos
+    // NO AR nada do chão a segura: o anel é o círculo inteiro, nas duas visões.
+    const obstaculos = noAr.has(token.id) ? SEM_OBSTACULOS : deCima === null ? segments : deCima.obstaculos
     const aneis = dark === null ? [computeVisibility(origin, obstaculos, radiusOf(token))] : darkVision(origin, obstaculos, radiusOf(token), dark, tetoDaLuzDe(token))
     // O MAPA ACABA NA BORDA: do lado de fora não há o que ver. A folga de 1 px guarda a parede que corre em cima dela.
     return aneis.map((anel) => anelNaBorda(borda, anel, 1)).filter((anel) => anel.length > 0)
@@ -688,12 +700,12 @@ export function faseDasParedesTetosEVisao(ctx: {
   }
   const authoritySeeThrough = new Map<string, Segment[]>()
   /** Os obstáculos da autoridade para a ficha `i` (as paredes que ela atravessa fora). */
-  const authoritySegmentsOf = (i: number): Segment[] => seeThroughSegments(authoritySeeThrough, authoritySegments, authorityWalls, map.floor, i, mapaDaVisao, alcance)
+  const authoritySegmentsOf = (i: number): Segment[] => noAr.has(ownTokens[i]?.id ?? '') ? SEM_OBSTACULOS : seeThroughSegments(authoritySeeThrough, authoritySegments, authorityWalls, map.floor, i, mapaDaVisao, alcance)
   let authoritySegmentsInteiros: Segment[] | null = null
   const authoritySeeThroughInteiros = new Map<string, Segment[]>()
   /** Os mesmos, sem parar no raio dela: a luz "Vista de longe" se olha de mais longe, e as casas do caminho seguram. */
   const authoritySegmentsDeLonge = (i: number): Segment[] => {
-    if (alcance === undefined) return authoritySegmentsOf(i)
+    if (alcance === undefined || noAr.has(ownTokens[i]?.id ?? '')) return authoritySegmentsOf(i)
     authoritySegmentsInteiros ??= segmentsOfWalls(authorityWalls, undefined)
     return seeThroughSegments(authoritySeeThroughInteiros, authoritySegmentsInteiros, authorityWalls, map.floor, i, mapaDaVisao, undefined)
   }
@@ -724,7 +736,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   const authorityVision = authorityByToken.flat()
   const rings = boxRings(authorityVision)
   // Anéis por ficha, para "ler só de perto".
-  const pinReaders: PinReader[] = ownTokens.map((t, i) => ({ x: t.x, y: t.y, piso: t.piso, sight: boxRings(authorityByToken[i]) }))
+  const pinReaders: PinReader[] = ownTokens.flatMap((t, i) => (noAr.has(t.id) ? [] : [{ x: t.x, y: t.y, piso: t.piso, sight: boxRings(authorityByToken[i]) }]))
   /**
    * CAMADAS NA VISÃO ENVIADA (revisão da fatia 6, decisão do orquestrador,
    * PENDENTE de confirmação do usuário): o que o jogador não vê não existe
@@ -819,10 +831,12 @@ export function faseDasParedesTetosEVisao(ctx: {
       tokens: olhoDeCima ? [] : ownTokens,
       // Prédio sem cômodo escuro reaproveita o olhar da autoridade já calculado.
       authorityFor: (roof, token, i) => {
+        // Do ar também não: o telhado está embaixo dela.
+        if (noAr.has(token.id)) return []
         const dark = glimpseDarknessOf(roof)
         return dark === null ? authorityByToken.slice(i, i + 1).flat() : sightFrom(token, authoritySegmentsOf(i), dark)
       },
-      sightFor: (roof, token, segments) => sightFrom(token, segments, glimpseDarknessOf(roof) ?? darkness),
+      sightFor: (roof, token, segments) => noAr.has(token.id) ? [] : sightFrom(token, segments, glimpseDarknessOf(roof) ?? darkness),
       peekDoorIds,
       // A conta do jogador vista de dentro deste prédio: as paredes que ele
       // recebe, mais a mobília DESTE prédio (que o cone vai mostrar) — nunca a
@@ -856,13 +870,13 @@ export function faseDasParedesTetosEVisao(ctx: {
       ? []
       : knownWalls.filter((w) => !w.hidden && isDoorPassable(w.door) && !isSecretRoomWall(w))
   // Porta aberta ao alcance de alguma ficha do jogador: poucas, então o teste de contorno (o caro) só roda nelas.
-  const doorsInReach = openDoors.filter((w) => ownTokens.some((t) => tokenReachesDoor(t, w, map.grid)))
+  const doorsInReach = openDoors.filter((w) => olhosNoChao.some((t) => tokenReachesDoor(t, w, map.grid)))
   for (const roof of closedRoofs) {
     if (roof.broken) continue
     const doors = doorsInReach.filter((w) => wallLineSamples(w).every((p) => pointOnPolygonBorder(p, roof.points)))
     if (doors.length === 0) continue
     ownTokens.forEach((t, i) => {
-      if (!doors.some((d) => tokenReachesDoor(t, d, map.grid))) return
+      if (noAr.has(t.id) || !doors.some((d) => tokenReachesDoor(t, d, map.grid))) return
       peekerIndexes.add(i)
       peekedRoofIds.add(roof.id)
     })
@@ -870,6 +884,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   // O TELHADO DO VIZINHO (22/12/2026, item 20): de dentro de uma casa, o cone pela porta aberta sem encostar nela.
   if (openDoors.length > 0 && lerCoberturas(map.coberturas)?.telhado?.ligado === true) {
     ownTokens.forEach((t, i) => {
+      if (noAr.has(t.id)) return
       const aqui = { x: t.x, y: t.y }
       const dentroDe = roofBoxes.filter((roof) => !roof.broken && inRoof(roof, aqui) && !pointOnPolygonBorder(aqui, roof.points))
       if (dentroDe.length === 0) return

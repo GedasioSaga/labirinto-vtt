@@ -30,6 +30,8 @@ export interface DoEfeito {
   readonly ilumina?: true
   /** Faz parte do desenho da peça (a brasa, o vidro aceso, a baforada): desligado, ela é pintada apagada (`desenhoApagado`, `../efeitosDaPeca.ts`). */
   readonly pintado?: true
+  /** Só acontece no veículo que está no ar: a ficha do objeto parado não o mostra. */
+  readonly soNoAr?: true
   /** Só no giro: a peça vai e volta em linha reta, e andar ao contrário daria no mesmo. */
   readonly semSentido?: true
 }
@@ -66,6 +68,17 @@ const MESA_ACESA: EfeitosDaVersao = { janela: vidroAceso('Vidros acesos', ponto(
 const LUMINARIA: EfeitosDaVersao = { janela: luz('Luminária', ponto(41, -14, 32, 30)) }
 const HOLOFOTE: EfeitosDaVersao = { giro: GIRA, janela: vidroAceso('Luz do holofote', ponto(0, 26, 24, 42, { noGiro: true })) }
 
+/** Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. */
+const HELICES: DoEfeito = { nome: 'Hélices', barra: 'Velocidade das hélices' }
+const TREMULA: DoEfeito = { nome: 'Bandeira tremula', barra: 'Força do vento' }
+const BALANCA: DoEfeito = { nome: 'Balança no ar', barra: 'Força do balanço', soNoAr: true }
+const quemVoa = (efeitos: EfeitosDaVersao): Readonly<Record<string, EfeitosDaVersao>> => {
+  const { vapor, ...semVapor } = { ...efeitos, balanco: BALANCA }
+  const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
+  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA } }
+}
+const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Lanternas', pontos })
+
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------
   engrenagem: { simples: GIRO_SO, par: GIRO_SO, catraca: GIRO_SO, pequena: GIRO_SO, grande: GIRO_SO, gigante: GIRO_SO },
@@ -101,4 +114,13 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   // ---------- os canos e as engrenagens ----------
   canoGrosso: { juntaVazando: VAPOR_SO },
   engrenagemDeParede: { media: GIRO_SO, pequena: GIRO_SO, grande: GIRO_SO, gigante: GIRO_SO, conjunto: GIRO_SO },
+  // ---------- o céu ----------
+  dirigivelDeGomos: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-366, 0, 40, 30), ponto(372, 0, 24, 40)), bandeira: TREMULA }),
+  dirigivelPequeno: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(188, 0, 20, 15)), bandeira: TREMULA }),
+  dirigivelDeCarga: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(304, 0, 32, 30), ponto(-356, 0, 22, 16)), bandeira: TREMULA }),
+  dirigivelDeGuerra: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(-354, 26, 18, 18), ponto(-354, -26, 18, 18), ponto(352, 0, 22, 20)), bandeira: TREMULA }),
+  balaoDeCesto: quemVoa({ janela: lanternas(ponto(-111, 0, 26, 20)), bandeira: TREMULA }),
+  planadorAVapor: quemVoa({ giro: HELICES, vapor: VAPOR, janela: lanternas(ponto(78, 0, 18, 22)) }),
+  heliceDeAeronave: { girando: GIRO_SO },
+  motorDeAeronave: { ligado: GIRA_E_SOLTA_VAPOR, gasto: GIRA_E_SOLTA_VAPOR, avariado: FUMACA_SO },
 }

@@ -60,6 +60,8 @@ export interface PlantaDaCidade {
   readonly muralhas: readonly MuroDaPlanta[]
   /** Só na costeira e no arquipélago. */
   readonly mar?: MarDaPlanta
+  /** Das casas que couberem, no máximo estas nascem, divididas pelos bairros. Ausente = só o teto da cena segura. */
+  readonly teto?: number
 }
 
 export const VOLTA = Math.PI * 2

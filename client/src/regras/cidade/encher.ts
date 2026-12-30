@@ -53,7 +53,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
   const T = terrenoDoBairro(cena, bairro, cena.casas)
   const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
   const novas: CasaLeve[] = []
-  const vagas = TETO_DE_CASAS - cena.casas.length
+  const vagas = cena.semTeto === true ? Infinity : TETO_DE_CASAS - cena.casas.length
   let n = cena.proximo
   const por = (x: number, y: number, giro: number, modelo: number): void => {
     const casa: CasaLeve = [n, x, y, giro, modelo, sortearPintura(semente, x, y, MODELOS[modelo]), 0, bairro.id, 0]
