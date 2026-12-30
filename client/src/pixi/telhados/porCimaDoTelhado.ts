@@ -36,6 +36,17 @@ export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): Por
   let nivel = 0
   let dadas: { de: readonly (readonly Light[])[]; nivel: number; luzes: readonly Light[] } = { de: [], nivel: 0, luzes: [] }
 
+  // No prédio o telhado pousa no alto da fachada: a luz sobe com a camada dele. A lista erguida é guardada pela de baixo.
+  const erguidas = new WeakMap<readonly Light[], { x: number; y: number; luzes: readonly Light[] }>()
+  function naAltura(luzes: readonly Light[], { x, y }: Container): readonly Light[] {
+    if (x === 0 && y === 0) return luzes
+    const antes = erguidas.get(luzes)
+    if (antes !== undefined && antes.x === x && antes.y === y) return antes.luzes
+    const novas = luzes.map((l) => ({ ...l, x: l.x + x, y: l.y + y }))
+    erguidas.set(luzes, { x, y, luzes: novas })
+    return novas
+  }
+
   function mostrar({ no }: JanelasDeUm): void {
     no.alpha = nivel
     no.visible = nivel > 0
@@ -76,7 +87,7 @@ export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): Por
         for (const t of telhados) {
           const j = janelas.get(t.id)
           // O lembrado, o que está sumindo e o espiado não dão luz: ela contaria mais do que a pessoa vê.
-          if (j !== undefined && t.progresso === 1 && !t.saindo && t.tom?.para !== 1 && t.camada !== menosNesta && t.camada.visible && t.camada.alpha > 0.5) de.push(j.luzes)
+          if (j !== undefined && t.progresso === 1 && !t.saindo && t.tom?.para !== 1 && t.camada !== menosNesta && t.camada.visible && t.camada.alpha > 0.5) de.push(naAltura(j.luzes, t.camada))
         }
       if (dadas.nivel === nivel && dadas.de.length === de.length && de.every((l, i) => l === dadas.de[i])) return dadas.luzes
       dadas = { de, nivel, luzes: de.flatMap((l) => l.map((luz) => ({ ...luz, intensity: luz.intensity * nivel }))) }
