@@ -68,6 +68,8 @@ export interface HostResult {
   seNaoGravar?: () => Outbound[]
   /** O mesmo do `seNaoGravar`, para as respostas que não são `Outbound`: vão no lugar das de cima quando a ficha é recusada. */
   naoGravou?: Pick<HostResult, 'respostaDaMochila' | 'respostaDaTroca' | 'tradeUpdate'>
+  /** O que só pode acontecer com o `applyItems` já aceito, por mexer noutra coisa além da ficha (o tiro, a vez na batalha). O que ele devolve sai junto do `outbound`. */
+  depoisDeGravar?: () => Outbound[]
   /** O LOJISTA ATENDEU (População, fatia 2): o aviso discreto do mestre, só depois de gravar. */
   avisoDaLoja?: string
   /** O VOLANTE (V2 dos veículos): quem passa a dirigir, em ordem; a ponte aplica tudo antes de mandar o `outbound` e a tela. */
@@ -171,6 +173,8 @@ export interface HostResult {
    * (`net/dancaNoHost.ts`). Nada disto vai a jogador: o deles já está em `outbound`.
    */
   dancaDesfecho?: DancaDesfechoSinal
+  /** DANÇA: o Lobby não aceitou a ficha destas pessoas. O prêmio delas passa a esperar na sessão, e isto é o desfecho que elas leem. */
+  premioQueEspera?: (playerIds: readonly string[]) => Outbound[]
   /**
    * BAÚ, CAIXA E BARRIL: o jogador venceu o minigame do objeto. O integrador
    * grava o objeto aberto (ou quebrado), a pastilha com o prazo, a mochila e

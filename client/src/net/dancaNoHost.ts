@@ -115,7 +115,18 @@ export interface DancaDesfechoSinal {
   consequencia: MinigameDanca['consequencia']
   mesa: { playerId: string; nome: string; passou: boolean; letra: DancaLinhaDaMesa['letra']; precisao: number }[]
   /** Prêmio `item` com todos passando: o id novo do item de cada um. A ponte acha a ficha dele e grava a mochila. */
-  itens: { playerId: string; nome: string; itemId: string; texto: string }[]
+  itens: ItemDaDanca[]
+  /** Quem teve a ficha recusada pediu o prêmio outra vez: só os `itens` valem, porque a porta e os avisos já saíram com o desfecho. */
+  soPremio?: true
+  /** A ponte preenche: os nomes de quem ficou sem o item, por a ficha não estar numa cena aberta ou por o Lobby não a aceitar. */
+  entrega?: { semFicha: string[]; recusadas: string[] }
+}
+
+export interface ItemDaDanca {
+  playerId: string
+  nome: string
+  itemId: string
+  texto: string
 }
 
 /** O que a SESSÃO grava por conta do desfecho: recados e pistas de cada um (a pista em "Minhas pistas", aba Lugares). */
@@ -178,6 +189,10 @@ export interface DancaNoHost {
   esquecer(playerId: string): SaidaDaDanca[]
   /** Todos os que dançam terminaram ou saíram: o desfecho, uma vez só. */
   concluirSePronta(): DesfechoDaDanca | null
+  /** O Lobby não aceitou a ficha destas pessoas: o prêmio delas espera aqui, e é isto que elas leem no lugar do desfecho. */
+  guardarPremio(playerIds: readonly string[]): SaidaDaDanca[]
+  /** O `danca.fim` repetido de quem teve a ficha recusada: o prêmio que esperava, uma vez. `null` = nada espera por esta mensagem. */
+  premioDeNovo(playerId: string, msg: DancaFimMessage): Pick<DesfechoDaDanca, 'outbound' | 'sinal'> | null
   aoVivo(): DancaAoVivo | null
 }
 
@@ -197,17 +212,19 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
   let danca: Danca | null = null
   /** Quem caiu no meio volta com a dança aberta na tela: na volta ouve como ela acabou. */
   const despedidas = criarDespedidas<DancaHostMessage>((playerId) => ctx.conexaoDe(playerId))
+  /** O último prêmio em item de cada um. `espera`: a ficha foi recusada, e a tela dela ainda pode pedi-lo, mesmo com outra dança aberta. */
+  const premios = new Map<string, { espera: boolean; msg: DancaDesfechoMessage; sinal: DancaDesfechoSinal }>()
 
   /** A dança que ainda aceita mensagem (convite, música ou pausa). */
   const ativa = (): Danca | null => (danca !== null && comPrimeiro(danca.fase) ? danca : null)
 
-  const para = (p: Participante, msg: DancaHostMessage): SaidaDaDanca[] => {
+  const para = (p: Pick<Participante, 'playerId'>, msg: DancaHostMessage): SaidaDaDanca[] => {
     const clientId = ctx.conexaoDe(p.playerId)
     return clientId === null ? [] : [{ clientId, msg }]
   }
 
   /** A última mensagem da dança para ele: sai agora e, de novo, na volta de uma queda. */
-  const despedir = (p: Participante, msg: DancaHostMessage): SaidaDaDanca[] => {
+  const despedir = (p: Pick<Participante, 'playerId'>, msg: DancaHostMessage): SaidaDaDanca[] => {
     despedidas.guardar(p.playerId, msg)
     return para(p, msg)
   }
@@ -392,6 +409,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
     },
 
     esquecer(playerId) {
+      premios.delete(playerId)
       const d = ativa()
       const p = d?.participantes.find((item) => item.playerId === playerId)
       if (d === null || p === undefined) return []
@@ -424,9 +442,18 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
         const msg: DancaDesfechoMessage = { type: 'danca.desfecho', sessao: d.sessao, todosPassaram, portaAberta: porta !== undefined, mesa, seu }
         // Quem saiu no meio ouve na volta que saiu, com o porquê, e não um resultado que não dançou.
         outbound.push(...(p.status === 'saiu' ? para(p, msg) : despedir(p, msg)))
+        premios.delete(p.playerId)
         if (todosPassaram) {
           // O prêmio é de CADA um: a chave de latão na mochila de todos, a pista nas "Minhas pistas" de todos.
-          if (m.premio.tipo === 'item' && m.premio.texto.trim() !== '') itens.push({ playerId: p.playerId, nome: p.nome, itemId: ctx.randomId(), texto: m.premio.texto })
+          if (m.premio.tipo === 'item' && m.premio.texto.trim() !== '') {
+            const item: ItemDaDanca = { playerId: p.playerId, nome: p.nome, itemId: ctx.randomId(), texto: m.premio.texto }
+            itens.push(item)
+            premios.set(p.playerId, {
+              espera: false,
+              msg,
+              sinal: { sessao: d.sessao, npc: m.npc, todosPassaram, premio: { ...m.premio }, consequencia: { ...m.consequencia }, mesa: [], itens: [item], soPremio: true },
+            })
+          }
           if (m.premio.tipo === 'pista') {
             const titulo = m.npc.trim() === '' ? TITULO_DA_PISTA_SEM_NPC : m.npc.trim()
             efeitos.pistas.push({ playerId: p.playerId, titulo, texto: m.premio.texto, fonte: `danca|${d.sessao}` })
@@ -448,6 +475,22 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
         itens,
       }
       return { outbound, sinal, efeitos }
+    },
+
+    guardarPremio(playerIds) {
+      return playerIds.flatMap((playerId) => {
+        const premio = premios.get(playerId)
+        if (premio === undefined) return []
+        premio.espera = true
+        return despedir({ playerId }, { ...premio.msg, seu: { passou: premio.msg.seu.passou, fichaRecusada: true } })
+      })
+    },
+
+    premioDeNovo(playerId, msg) {
+      const premio = premios.get(playerId)
+      if (premio === undefined || !premio.espera || premio.msg.sessao !== msg.sessao) return null
+      premio.espera = false
+      return { outbound: despedir({ playerId }, premio.msg), sinal: premio.sinal }
     },
 
     aoVivo() {

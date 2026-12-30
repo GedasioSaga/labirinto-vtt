@@ -531,6 +531,10 @@
  * 29/12/2026 (a ficha recusada pelo Lobby, `protocolo/fichaRecusada.ts`), aditivo. Mestre -> jogador: `pin.take.rejected`,
  * `pin.buy.rejected`, `item.give.rejected`, `coins.give.rejected`, `trade.closed`, `balcao.conversa`, `colheita.recusado`,
  * `alquimia.recusado` e `documento.conteudo` levam `fichaRecusada`. A página antiga ignora o campo e lê o motivo de sempre; no papel,
- * só não lê que ficou guardado.
+ * só não lê que ficou guardado. `canhao.nao` e o `seu` de `danca.desfecho` levam o mesmo campo; o `danca.fim` repetido de quem espera
+ * o prêmio o tenta de novo. Na dança, a página antiga lê o resultado sem o prêmio e sem o botão.
+ *
+ * 29/12/2026 (a abertura lembrada, `protocoloDaVista.ts`), aditivo. Em `vista.predio`, a abertura leva `lembrada` quando a jogadora a vê
+ * de longe da beira: é a última vista que ela teve dali. A página antiga a desenha sem escurecer.
  */
 export const PROTOCOL_VERSION = 1

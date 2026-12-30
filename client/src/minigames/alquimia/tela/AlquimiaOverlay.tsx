@@ -104,7 +104,9 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
     if (frasco !== undefined) motor.saiu(frasco)
   }, [motor, frasco])
   useEffect(() => {
-    if (recusa !== undefined) motor.volteiSemNada(textoDaRecusaDaAlquimia(recusa.motivo))
+    if (recusa === undefined) return
+    const texto = textoDaRecusaDaAlquimia(recusa.motivo)
+    if (recusa.motivo !== 'ficha_recusada' || !motor.naoGuardou(texto)) motor.volteiSemNada(texto)
   }, [motor, recusa])
   useEffect(() => {
     // Com o pedido ainda sem resposta, ele vai de novo sozinho (`conviteNaTela.ts`): a tela continua esperando.
@@ -335,7 +337,9 @@ function TelaDaAlquimia({ alquimia, mochila, aoPreparar, aoTerminar, aoFechar }:
             {vista.carimbo !== null && <div className="alq-carimbo" data-tom={vista.carimbo.tom}>{vista.carimbo.palavra}</div>}
             {vista.painel !== null && (
               <Painel painel={vista.painel}>
-                {vista.painel.tipo === 'falhou' ? (
+                {vista.painel.tipo === 'recusado' ? (
+                  <button type="button" className="alq-botao forte" onClick={() => motor.segue()}>Tentar de novo</button>
+                ) : vista.painel.tipo === 'falhou' ? (
                   <>
                     <button type="button" className="alq-botao forte" onClick={() => motor.tentarDeNovo()}>Tentar de novo</button>
                     <button type="button" className="alq-botao" onClick={() => motor.verComo()}>Ver como é</button>

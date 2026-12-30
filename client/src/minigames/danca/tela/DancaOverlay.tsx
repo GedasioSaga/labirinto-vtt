@@ -9,7 +9,7 @@ import type { DificuldadeDanca } from '../tipos'
 import { criarAudioDoNavegador, ganhoDaMesa, type AudioDaDanca, type CriarAudioDaDanca } from './audioDaDanca'
 import { Calibracao, type ToqueDaCalibracao } from './Calibracao'
 import { Convite } from './Convite'
-import { MotorDaDanca, type AmbienteDoMotor } from './motor'
+import { MotorDaDanca, placarFinalDe, type AmbienteDoMotor } from './motor'
 import { baixarMusica, ErroDaMusica, FONTES_SEM_SALA, type EstadoDaMusica, type FontesDaMusica } from './musicaImportada'
 import { Palco } from './Palco'
 import { configDaPartida, dificuldadeDaPartida } from './partidaDoConvite'
@@ -129,6 +129,8 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
 
   const tela: Tela =
     danca.encerrada !== undefined ? 'encerrada' : inst.fase === 'fim' || danca.desfecho !== undefined ? 'resultado' : danca.comecar !== undefined ? 'pista' : calibrando ? 'calibra' : 'convite'
+  /** O placar que pede de novo o prêmio que o Lobby não guardou; `null` = nada a pedir. */
+  const premioRecusado = danca.desfecho?.seu.fichaRecusada === true ? inst.resultado : null
   const telaRef = useRef(tela)
   telaRef.current = tela
   const prefsRef = useRef(prefs)
@@ -365,6 +367,8 @@ function TelaDaDanca({ danca, playerId, acoes, criarAudio = criarAudioDoNavegado
             participantes={participantes}
             status={status}
             placares={danca.placares}
+            aoTentarDeNovo={premioRecusado === null ? undefined : () => void acoes.dancaFim(placarFinalDe(premioRecusado))}
+            tentando={danca.pedindoPremio === true}
             aoFechar={fechar}
           />
         )}

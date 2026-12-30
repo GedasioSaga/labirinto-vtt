@@ -7,9 +7,9 @@
  * - além da borda do mapa não há caverna nenhuma.
  * Pura.
  */
-import { CELULAS, CHAO, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, comCelulas, gravarBloco, lerBlocos, lugarDoBloco, malhaInteira, manchas, medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
+import { CELULAS, CHAO, DESCONHECIDA, LADO_DO_BLOCO, ROCHA, SEM, celulaEm, comCelulas, gravarBloco, lerBlocos, lugarDoBloco, malhaInteira, manchas, medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
 import { semSaberDasSalas } from '../../regras/caverna/paredes'
-import { celulasDoContorno } from '../../regras/caverna/salas'
+import { celulasDoContorno, naSala } from '../../regras/caverna/salas'
 import type { MapData, Region, RegionPoint } from '../../types/map'
 import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from '../../types/mapa/caverna'
 import { chaveDosObjetos } from './cortesDaZona'
@@ -24,6 +24,7 @@ export interface CavernaLembrada {
 }
 
 const VIZINHAS = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const
+const EM_VOLTA = [...VIZINHAS, [-1, -1], [1, -1], [-1, 1], [1, 1]] as const
 
 /** Chama `f` nas células do lado, dentro da malha. */
 function noLado({ L, A }: MedidaDaMalha, q: number, f: (n: number) => void): void {
@@ -160,6 +161,36 @@ function blocosSemASecreta(blocos: Blocos, map: Tamanho, grade: number, fechadas
   if (cortes.size >= MAX_CORTES) cortes.clear()
   cortes.set(chave, cortados)
   return cortados
+}
+
+/**
+ * A lembrança que passa a quem não achou estas salas: o lugar delas fica como na tela de quem nunca entrou. Encostada no chão
+ * conhecido do lado de fora, rocha; o resto, desconhecido, e com ele a pedra em volta que só se vê de dentro.
+ */
+export function cavernaSemAsSalas(lembrada: CavernaLembrada, contornos: readonly (readonly RegionPoint[])[]): CavernaLembrada {
+  const { cara, blocos } = lembrada
+  const salas = contornos.flatMap((pontos) => celulasDoContorno(pontos, cara.grade) ?? [])
+  if (salas.length === 0) return lembrada
+  // Um bloco além do último lembrado: a rocha encostada pode cair num bloco em que nada foi visto.
+  const lugares = blocos.map((bloco) => lugarDoBloco(bloco.id) ?? [0, 0])
+  const [L, A] = [0, 1].map((eixo) => (Math.max(0, ...lugares.map((lugar) => lugar[eixo])) + 2) * LADO_DO_BLOCO)
+  const medida = { L, A }
+  const [leitura, malha] = [lerBlocos(blocos, DESCONHECIDA), malhaInteira(blocos, medida, DESCONHECIDA)]
+  const encostaDeFora = (i: number, j: number, em: readonly number[]): boolean =>
+    EM_VOLTA.some(([di, dj]) => em.includes(celulaEm(leitura, i + di, j + dj)) && !naSala(salas, i + di, j + dj))
+  for (const { i0, j0, w, h, bits } of salas) {
+    for (let j = j0; j < Math.min(j0 + h, A); j += 1) {
+      for (let i = i0; i < Math.min(i0 + w, L); i += 1) {
+        if (bits[(j - j0) * w + i - i0] !== 1) continue
+        malha[j * L + i] = encostaDeFora(i, j, [CHAO]) ? ROCHA : DESCONHECIDA
+        for (const [di, dj] of EM_VOLTA) {
+          const [x, y] = [i + di, j + dj]
+          if (celulaEm(leitura, x, y) === ROCHA && !naSala(salas, x, y) && !encostaDeFora(x, y, [CHAO, SEM])) malha[y * L + x] = DESCONHECIDA
+        }
+      }
+    }
+  }
+  return { cara, blocos: comCelulas(blocos, malha, medida, undefined, DESCONHECIDA) }
 }
 
 // ---------------------------------------------------------------- borda do mapa

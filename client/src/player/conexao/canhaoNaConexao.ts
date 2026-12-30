@@ -5,6 +5,7 @@
  */
 import type { PlayerMessage } from '../../net/protocol'
 import { parseCanhaoHostMessage, type CanhaoNaMaoNoFio, type PorqueLargou, type RecusaDoCanhao, type ResultadoDoTiro, type TiroDeCanhaoNoFio } from '../../net/protocoloDoCanhao'
+import { motivoNaTela, type FichaRecusada } from '../../net/protocolo/fichaRecusada'
 import type { PlayerConnection } from './contrato'
 import type { PlayerState } from './estado'
 
@@ -31,7 +32,7 @@ export interface AvisoDoCanhao {
   readonly recado: RecadoDoCanhao
 }
 /** Por que o mestre não deixou ou o canhão se soltou, ou o que ele decidiu do tiro dela. */
-export type RecadoDoCanhao = { readonly porque: RecusaDoCanhao | PorqueLargou; readonly faltaS?: number } | { readonly resultado: ResultadoDoTiro }
+export type RecadoDoCanhao = { readonly porque: RecusaDoCanhao | PorqueLargou | FichaRecusada; readonly faltaS?: number } | { readonly resultado: ResultadoDoTiro }
 
 export interface CanhaoDaPagina {
   readonly tiros: ReadonlyArray<TiroDeCanhaoNoFio & { recebidoEm: number }>
@@ -99,7 +100,7 @@ export function criarCanhaoNaConexao(ctx: ContextoDoCanhaoNaConexao): { despacha
       if (naMao !== undefined) avisar({ porque: msg.porque }, undefined)
       return
     }
-    avisar({ porque: msg.porque, ...(msg.faltaS === undefined ? {} : { faltaS: msg.faltaS }) }, antes.naMao)
+    avisar({ porque: motivoNaTela(data, msg.porque), ...(msg.faltaS === undefined ? {} : { faltaS: msg.faltaS }) }, antes.naMao)
   }
 
   return {

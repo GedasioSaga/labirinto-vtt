@@ -156,5 +156,14 @@ const FOLGA_DA_SOMA = 1e-6
  */
 export function semLinhaNaBeira(linhas: readonly GridLine[], papel: Viewport, pixel: number): GridLine[] {
   const beiras = { x: [papel.left, papel.right], y: [papel.top, papel.bottom] }
-  return linhas.filter(({ axis, position }) => !beiras[axis].some((beira) => Math.abs(position - beira) < pixel - FOLGA_DA_SOMA))
+  return linhas.filter(({ axis, position }) => !beiras[axis].some((beira) => naBeira(position, beira, pixel)))
+}
+
+const naBeira = (posicao: number, beira: number, pixel: number): boolean => Math.abs(posicao - beira) < pixel - FOLGA_DA_SOMA
+
+/** O mesmo para a grade de triângulos e a de hexágonos: a aresta com as duas pontas na mesma beira. A que só encosta nela fica. */
+export function correNaBeira(a: Point, b: Point, papel: Viewport, pixel: number): boolean {
+  const deitada = (beira: number): boolean => naBeira(a.y, beira, pixel) && naBeira(b.y, beira, pixel)
+  const emPe = (beira: number): boolean => naBeira(a.x, beira, pixel) && naBeira(b.x, beira, pixel)
+  return [papel.top, papel.bottom].some(deitada) || [papel.left, papel.right].some(emPe)
 }

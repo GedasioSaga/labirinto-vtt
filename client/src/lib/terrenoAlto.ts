@@ -11,6 +11,7 @@ import {
   type VistaDeOutroPiso,
 } from './fogFilter'
 import type { ExploredWire } from './exploration'
+import { porBloco } from './nevoa/caixas'
 import type { LembrancaDeOutroPiso } from './nevoa/tiposDaVista'
 import { pieceBounds, pieceDistance, type Bounds } from './floorSdf'
 import type { LuzDoJogador } from './periodo'
@@ -107,17 +108,25 @@ function pecaContaComoChao(f: FloorPiece): boolean {
  * `lib/chaoPintado.ts`). É o que cobre o piso de baixo para quem está em cima
  * e o que tapa o céu de quem está embaixo. Sem o desenho cheio, o andar de
  * cima feito a Pincel ou Balde era céu aberto (levantamento de 25/11/2026, Nº
- * 6). Piso sem nada disso: `null` (nada cobre).
+ * 6). Piso sem nada disso: `null` (nada cobre). O recorte pergunta ponto a ponto:
+ * só as peças do bloco dele são lidas (`porBloco`), na ordem do mapa.
  */
 export function coberturaDoPiso(map: Pick<MapData, 'floor' | 'regions' | 'drawings'>): ((p: RegionPoint) => boolean) | null {
-  const pecas = map.floor.filter(pecaContaComoChao).map((f) => ({ f, b: pieceBounds(f) }))
-  const formas = formasDeChao(map.regions, map.drawings).map(({ pontos }) => ({ pontos, b: caixaDe(pontos) }))
+  const pecas = map.floor.filter(pecaContaComoChao).map((f) => ({ f, ...pieceBounds(f) }))
+  const formas = formasDeChao(map.regions, map.drawings).map(({ pontos }) => ({ pontos, ...caixaDe(pontos) }))
   if (pecas.length === 0 && formas.length === 0) return null
+  const [pecasPerto, formasPerto] = [porBloco(pecas), porBloco(formas)]
   return (p) => {
-    if (formas.some((s) => dentroDaCaixa(s.b, p) && pointInPolygonInclusive(p, s.pontos))) return true
-    let chao = false
-    for (const { f, b } of pecas) if (dentroDaCaixa(b, p) && pieceDistance(f, p.x, p.y) <= 0) chao = f.op === 'add'
-    return chao
+    // De trás para a frente: a última peça que contém o ponto decide, e as de antes nem são lidas.
+    const perto = pecasPerto(p)
+    for (let i = perto.length - 1; i >= 0; i -= 1) {
+      const peca = perto[i]
+      if (!dentroDaCaixa(peca, p) || pieceDistance(peca.f, p.x, p.y) > 0) continue
+      if (peca.f.op === 'add') return true
+      break
+    }
+    for (const forma of formasPerto(p)) if (dentroDaCaixa(forma, p) && pointInPolygonInclusive(p, forma.pontos)) return true
+    return false
   }
 }
 
