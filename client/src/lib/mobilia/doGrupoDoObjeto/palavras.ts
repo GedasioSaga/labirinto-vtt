@@ -392,6 +392,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   esferaArmilar: ['esfera armilar', 'planetário', 'astronomia', 'astros', 'anéis', 'steampunk'],
   painelDeValvulas: ['painel', 'válvulas', 'canos', 'manômetro', 'vapor', 'steampunk'],
   posteDeLuzModerno: ['poste', 'poste de luz', 'luz', 'rua', 'iluminação', 'cidade'],
+  posteComRelogio: ['relógio de praça', 'relógio', 'poste', 'praça', 'cidade', 'céu'],
   semaforo: ['semáforo', 'sinal', 'sinaleiro', 'farol', 'trânsito', 'cidade'],
   hidrante: ['hidrante', 'bombeiro', 'água', 'rua', 'cidade'],
   placaDeTransito: ['placa', 'sinalização', 'pare', 'trânsito', 'velocidade', 'cidade'],
