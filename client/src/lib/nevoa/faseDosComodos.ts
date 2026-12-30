@@ -42,7 +42,7 @@ export function faseDosComodos(ctx: {
   map: MapData
   olhoDeCima: boolean
   openSamples: ReturnType<typeof faseDasParedesTetosEVisao>['openSamples']
-  noAr: ReturnType<typeof faseDasCamadasEDosOlhos>['noAr']
+  emCima: ReturnType<typeof faseDasSalasSecretas>['emCima']
   olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekRings: ReturnType<typeof faseDasParedesTetosEVisao>['peekRings']
@@ -56,7 +56,7 @@ export function faseDosComodos(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authoritySegmentsDeLonge, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, noAr, olhoDeCima, olhosNoChao, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authoritySegmentsDeLonge, authorityVision, brushed, closedRoofIds, closedSecretSubtreeIds, deCima, explored, glimpses, inBrushReveal, inRoof, inRoomHiddenFromPlayer, inSecretRoom, map, emCima, olhoDeCima, olhosNoChao, openSamples, ownTokens, peekRings, regioesNaCamada, rings, roofBoxes, roofHides, secretRoomIds, secretRooms, seenRooms, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   // Ponto na sala secreta FECHADA nunca está à vista: a autoridade olha através dela (F09, "Duas visões"), e o de dentro continua escondido.
@@ -272,7 +272,7 @@ export function faseDosComodos(ctx: {
     const point = { x: light.x, y: light.y }
     // TERRENO ALTO: de outro piso, o olhar só para nas paredes do piso de quem olha, e no chão dele.
     // NO AR: a lanterna do que voa não está no lugar que passa embaixo dela.
-    const noCeu = light.attachedTokenId !== undefined && noAr.has(light.attachedTokenId)
+    const noCeu = light.attachedTokenId !== undefined && emCima.has(light.attachedTokenId)
     if ((!noCeu && inHiddenPlace(point)) || cobertoDeCima?.(point) === true) return false
     return ownTokens.some((t, i) => hasLineOfSight({ x: t.x, y: t.y }, point, deCima === null ? authoritySegmentsDeLonge(i) : deCima.obstaculos))
   }

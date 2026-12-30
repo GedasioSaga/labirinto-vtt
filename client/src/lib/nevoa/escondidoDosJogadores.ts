@@ -461,13 +461,12 @@ export function escondidosDosJogadores(map: MapData): EscondidosDosJogadores {
 
 /**
  * O QUE HÁ EMBAIXO DO QUE VOA, para quem joga (30/12/2026): os telhados da tela dela e o que não conta. `map`: já sem as paredes que ela não vê
- * e com a sala secreta que abriu como sala comum (`mapaDoPouso`, ou o chão de quem chega). A secreta fechada conta como telhado: ninguém
- * pousa nem cai dentro dela.
+ * e com a sala secreta que abriu como sala comum (`pousoDela.ts`, ou o chão de quem chega).
  */
 export function embaixoParaQuemJoga(map: MapData, piso: number): { escondidos: EscondidosDosJogadores; telhados: RegionPoint[][] } {
   const doPiso = mapaDoPiso(map, piso)
   const dela = comAsSalasDela(doPiso)
-  return { escondidos: escondidosDosJogadores(doPiso), telhados: [...tetosNaTela(dela, { olhos: [] }), ...secretRoomsOf(dela).map((sala) => sala.points)] }
+  return { escondidos: escondidosDosJogadores(doPiso), telhados: tetosNaTela(dela, { olhos: [] }) }
 }
 
 /**

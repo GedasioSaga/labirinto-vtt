@@ -3,6 +3,7 @@ import type { FachoQueGira } from './fachoDoFarol'
 import { rotationToRadians } from './itemTransform'
 import { CASA_DO_FOGO_PX } from './mobilia/fogo'
 import { corDaChamaDoMovel, TONS_DA_CHAMA } from './mobilia/corDaChama'
+import { estaDestruido } from './mobilia/destrocos'
 import { luzDosEfeitos, vezesDoGiro } from './mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, forcaEVelocidade, forcaQueSeVe } from './mobilia/luminosos'
 import { versaoEmVigor, versaoSemLuz } from './mobilia/versoes'
@@ -57,6 +58,9 @@ export interface LuzDoObjeto {
   /** Só acende nestas versões (o caldeirão: só o Verde borbulhando tem fogo); ausente = acende em todas. */
   soNasVersoes?: readonly string[]
 }
+
+const LANTERNAS_DO_CASCO: LuzDoObjeto = { alcanceEmCasas: 4, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true }
+const LANTERNAS_DO_PEQUENO: LuzDoObjeto = { ...LANTERNAS_DO_CASCO, alcanceEmCasas: 3 }
 
 /**
  * Os objetos que são fonte de luz, cada um com o seu alcance e o seu tom.
@@ -219,6 +223,14 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },
+  // Os que voam (30/12/2026): as lanternas do casco, no tom da de latão. A chave e a força são as do efeito "Lanternas"; andando, a luz vai presa
+  // à ficha (`luzDoVeiculo.ts`).
+  dirigivelDeGomos: LANTERNAS_DO_CASCO,
+  dirigivelDeCarga: LANTERNAS_DO_CASCO,
+  dirigivelDeGuerra: LANTERNAS_DO_CASCO,
+  dirigivelPequeno: LANTERNAS_DO_PEQUENO,
+  balaoDeCesto: LANTERNAS_DO_PEQUENO,
+  planadorAVapor: LANTERNAS_DO_PEQUENO,
 }
 
 /** A luz de um CARIMBO: a do objeto, sem fumaça nem brasas, e se ela treme como a do fogo. */
@@ -407,13 +419,16 @@ function comAEscolha(luz: LuzDoObjeto, escolha: Prop['luz']): LuzDoObjeto {
   }
 }
 
+/** O fogo nos destroços do dirigível, no tom da fogueira: a nave inteira não tem esta luz, então ela fica fora da tabela do tipo. */
+const LUZ_DOS_DESTROCOS: LuzDoObjeto = { alcanceEmCasas: 3, cor: 0xffd9a0, forca: 0.9, fumacaEBrasas: false }
+
 /** A luz que o objeto acende; `null` = nenhuma (tipo sem luz, `hidden` do mestre, fogo ou lâmpada apagados, ou medida torta). */
 export function luzDoObjeto(f: FogoQueIlumina): LuzDoObjeto | null {
   if (f.mobilia === undefined || f.hidden === true || f.mobiliaForma === 'apagado' || f.luminoso?.desligado === true) return null
   // A versão que apaga (o lustre apagado e o caído, L03 do plano de arte por tema): o mesmo tipo, sem luz.
   if (versaoSemLuz(f.mobilia, f.mobiliaVersao)) return null
   if (!Number.isFinite(f.x) || !Number.isFinite(f.y) || !(f.width > 0) || !(f.height > 0)) return null
-  const luz = LUZ_DOS_OBJETOS[f.mobilia]
+  const luz = estaDestruido(f) ? LUZ_DOS_DESTROCOS : LUZ_DOS_OBJETOS[f.mobilia]
   if (luz === undefined) return null
   // A luz que é só de algumas versões (o caldeirão verde) e o tom de cada versão (o portal), L09 do plano de arte.
   const versao = versaoEmVigor(f.mobilia, f.mobiliaVersao)

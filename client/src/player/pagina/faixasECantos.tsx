@@ -186,7 +186,7 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           onTrocar={(tokenId, stairId) => connection.changeFloor(tokenId, stairId)}
         />
         {/* O VOLANTE: a bordo ou dentro de um veículo, quem dirige e o que ela pode fazer com isso. */}
-        {state.volante !== undefined && <VolanteDaJogadora volante={state.volante} paused={state.paused === true} connection={connection} />}
+        {state.volante !== undefined && <VolanteDaJogadora volante={state.volante} paused={state.paused === true} noCanhao={state.canhao?.naMao !== undefined} connection={connection} />}
         {/* VEÍCULO: "Subir" com a ficha encostada num veículo que ele vê; a bordo, o rótulo e o "Descer". */}
         <PlayerVeiculo
           map={state.map}

@@ -21,6 +21,7 @@ import { passoDoVeiculo, vehicleOf } from '../vehicle'
 import { alturaDaFicha } from '../../regras/movimento/altura'
 import { marcaABordo, quemAndaComEla } from '../../regras/veiculo'
 import { amostrasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
+import { cargaVistaPorTodos } from '../../regras/veiculo/guindaste'
 import { veiculoNoArDe } from '../../regras/veiculo/noAr'
 import { tokenPublicNameMode } from '../tokenPublicName'
 import { barraVistaPeloJogador } from '../vidaDaFicha'
@@ -78,6 +79,8 @@ export function faseDasFichasELuzes(ctx: {
   olhoDeCima: boolean
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   noAr: ReturnType<typeof faseDasCamadasEDosOlhos>['noAr']
+  /** Quem está no ar e quem está no casco pousado em cima do que ela ainda não achou (`faseDasSalasSecretas.ts`). */
+  emCima: ReturnType<typeof faseDasSalasSecretas>['emCima']
   olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   pastilhas: PlayerOnlyView['pastilhas']
@@ -95,7 +98,7 @@ export function faseDasFichasELuzes(ctx: {
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
   watchTargets: ReadonlySet<string> | undefined
 }) {
-  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, cobertoDeCima, comElaAlemDaBorda, comigoNoTunel, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noMorro, noAr, olhoDeCima, olhosNoChao, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
+  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, cobertoDeCima, comElaAlemDaBorda, comigoNoTunel, companionOf, emCima, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noMorro, noAr, olhoDeCima, olhosNoChao, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
 
 
   /**
@@ -228,13 +231,14 @@ export function faseDasFichasELuzes(ctx: {
    * NO AR (29/12/2026): o que voa não está no lugar que passa embaixo dele. Vale só a visão de quem olha; telhado, sala secreta, cômodo, fumaça e
    * copa não o apagam: sumir em cima da sala secreta contaria que ela está ali.
    */
-  const aneisDosOlhos = noAr.size === 0 ? [] : boxRings(authorityByToken.flat())
+  const aneisDosOlhos = emCima.size === 0 ? [] : boxRings(authorityByToken.flat())
   const noAlcanceDosOlhos = (p: RegionPoint): boolean => inAnyRing(aneisDosOlhos, p) && cobertoDeCima?.(p) !== true
   const isTokenSeen = (t: Token): boolean => {
     // DEBAIXO DA TERRA: quem vai com ela no túnel chega sem a conta do chão de cima; o resto de lá de baixo, daqui de cima não se vê.
     if (comigoNoTunel(t) || comigoForaDoMapa(t)) return true
     if (noMorro.has(t.id)) return false
     const center = { x: t.x, y: t.y }
+    if (emCima.has(t.id) && !noAr.has(t.id)) return [center, ...tokenRimSamples(t, map.grid)].some(noAlcanceDosOlhos)
     if (noAr.has(t.id)) return noAlcanceDosOlhos(center) || (temCorpo(t) ? amostrasDoCorpo(t, map.grid) : tokenRimSamples(t, map.grid)).some(noAlcanceDosOlhos)
     // `roofHides`, e não só `inClosedRoof`: quem espia pela porta aberta vê quem está no cone.
     if (roofHides(center)) return false
@@ -302,7 +306,7 @@ export function faseDasFichasELuzes(ctx: {
   // fora, à vista: enviar a luz, mesmo sem o vínculo, entregaria o trajeto do
   // NPC. A névoa (distância, parede comum) não entra: tocha no escuro se vê de longe.
   const layerTokenIds = new Set(layerTokens.map((t) => t.id))
-  const inPlaceHiddenByMaster = (t: Token): boolean => !noAr.has(t.id) && inRoomHiddenFromPlayer({ x: t.x, y: t.y })
+  const inPlaceHiddenByMaster = (t: Token): boolean => !emCima.has(t.id) && inRoomHiddenFromPlayer({ x: t.x, y: t.y })
   const masterHiddenTokenIds = new Set(
     map.tokens
       .filter((t) => !sentTokenIds.has(t.id) && (t.hidden || secretFromPlayer(t) || !layerTokenIds.has(t.id) || inPlaceHiddenByMaster(t)))
@@ -310,7 +314,7 @@ export function faseDasFichasELuzes(ctx: {
   )
   // FUMAÇA E VAPOR: a tocha presa em quem está no véu e não saiu também não sai — o halo andando contaria o trajeto.
   const veiledTokenIds = new Set(
-    veils.length === 0 ? [] : map.tokens.filter((t) => !sentTokenIds.has(t.id) && !noAr.has(t.id) && veilsAt({ x: t.x, y: t.y }).length > 0).map((t) => t.id),
+    veils.length === 0 ? [] : map.tokens.filter((t) => !sentTokenIds.has(t.id) && !emCima.has(t.id) && veilsAt({ x: t.x, y: t.y }).length > 0).map((t) => t.id),
   )
   // COPA QUE ESCONDE: a tocha de quem a folhagem tirou do recorte também não sai, pelo mesmo motivo.
   const folhagemTokenIds = new Set(
@@ -335,7 +339,7 @@ export function faseDasFichasELuzes(ctx: {
   // `lightForPlayer` (lista do que vai) — a regra nunca atravessa.
   // DEBAIXO DA TERRA: a tocha de quem vai no túnel clareia lá embaixo. Sai com a ficha que saiu, seja qual for a casa de cima; sem ela, não sai.
   const tochaNoTunel = (l: Light): boolean => l.attachedTokenId !== undefined && noMorro.has(l.attachedTokenId)
-  const lanternaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && noAr.has(l.attachedTokenId)
+  const lanternaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && emCima.has(l.attachedTokenId)
   const lightsInPlay = naCamadaDoJogador('luz', map.lights)
     // `underClosedRoof`, não `inClosedRoof`: tocha no cone pelo vão também fica, o halo desenharia o interior fora do cone.
     .filter((l) => !l.hidden && l.apagada !== true && (tochaNoTunel(l) || lanternaNoAr(l) || !underClosedRoof({ x: l.x, y: l.y })))
@@ -438,6 +442,7 @@ export function faseDasFichasELuzes(ctx: {
     const disfarcada = shadow || tokenPublicNameMode(t.publicName) !== 'same'
     if (disfarcada && !own) fichasSemDono.add(t.id)
     const seen = tokenForPlayer(naAlturaDoVeiculo(t), {
+      cargaAVista: t.corpo?.carga !== undefined && cargaVistaPorTodos(map, t.corpo.carga.objeto),
       isOwner: own,
       // Emprestada: o jogador lê o nome que a MESA lê. O de trabalho é do mestre.
       readsRealName: own && contrato === undefined,

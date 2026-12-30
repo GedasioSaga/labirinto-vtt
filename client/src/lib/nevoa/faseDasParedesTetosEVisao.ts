@@ -6,7 +6,8 @@ import { NESTING_TOLERANCE, pointInPolygonInclusive, pointOnPolygonBorder, subtr
 import type { FloorPiece, Light, MapData, Region, RegionPoint, Token, Wall } from '../../types/map'
 import { type Glimpse, glimpsesThroughOpenings } from './vislumbres'
 import { pointInRing } from '../floorContour'
-import { floorWithout, hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './pincelNoChao'
+import { type ChaoSobOTeto, chaoSobOTeto } from './chaoSobOTeto'
+import { hasHiddenStretch, listaSemIds, type ShapeOutline, wallRunsWhere, wallStepSamples } from './pincelNoChao'
 import { DOOR_VISION_PROBE, drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, tokenRimSamples, wallLineSamples, wallSamples } from './amostras'
 import { cellCenter } from '../concealBrush'
 import { cenaNoEscuro, PERIODO_PADRAO, salaEscura, visaoCheiaDoDia } from '../periodo'
@@ -76,6 +77,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   olhoDeCima: boolean
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   noAr: ReturnType<typeof faseDasCamadasEDosOlhos>['noAr']
+  emCima: ReturnType<typeof faseDasSalasSecretas>['emCima']
   olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekDoorIds: PlayerOnlyView['peekDoorIds']
@@ -95,7 +97,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, emCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -360,12 +362,12 @@ export function faseDasParedesTetosEVisao(ctx: {
   // 'subtract' fecha o buraco dela (só dentro da área escondida). A que mora na
   // zona oculta já não está no mapa (`zonaComoChao.ts`).
   // O chão de dentro do prédio de teto fechado some pelo mesmo caminho, embora
-  // o teto não esteja em `blocked` (ver o comentário de `roofs` acima).
-  const hiddenFloorIds = new Set(
-    secretRoomRings.length === 0 && closedRoofs.length === 0
-      ? []
-      : map.floor.filter((f) => mostly(floorPieceSamples(f), (p) => inAnyRing(secretRoomRings, p) || underClosedRoof(p))).map((f) => f.id),
-  )
+  // o teto não esteja em `blocked` (ver o comentário de `roofs` acima). O que
+  // passa para fora do prédio continua, sem o que está dentro (`chaoSobOTeto.ts`).
+  const chaoSob = (tetos: readonly ClosedRoof[], sobTeto: (p: RegionPoint) => boolean): ChaoSobOTeto =>
+    chaoSobOTeto({ tetos, sobTeto, segredos: secretRoomRings, emSegredo: (p) => inAnyRing(secretRoomRings, p), grid: map.grid })
+  const sobOsFechados = chaoSob(closedRoofs, underClosedRoof)
+  const hiddenFloorIds = new Set(secretRoomRings.length === 0 && closedRoofs.length === 0 ? [] : map.floor.filter(sobOsFechados.escondida).map((f) => f.id))
 
   /**
    * PINCEL DE REVELAR — as células pintadas que ele vê. Célula que outra zona
@@ -436,7 +438,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier)) || naFolhagem(carrier) || noMorro.has(carrier.id)
     }
     // A lanterna do que está no ar clareia igual por cima de tudo: apagada sobre a sala secreta, contaria que ela está ali.
-    const presaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && noAr.has(l.attachedTokenId)
+    const presaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && emCima.has(l.attachedTokenId)
     const lights = naCamadaDoJogador('luz', map.lights).filter((l) => {
       const at = { x: l.x, y: l.y }
       // ESTADO DO MUNDO: luz apagada não ilumina.
@@ -750,7 +752,7 @@ export function faseDasParedesTetosEVisao(ctx: {
    * cima, junto das paredes da autoridade.
    */
   const pecasForaDaCamada = cortaVisaoPorCamada ? new Set(map.floor.filter((f) => !camadas.jogadorVeItem('peca', f)).map((f) => f.id)) : new Set<string>()
-  const playerFloorForVision = floorWithout(map.floor, pecasForaDaCamada.size === 0 ? hiddenFloorIds : new Set([...hiddenFloorIds, ...pecasForaDaCamada]))
+  const playerFloorForVision = sobOsFechados.lista(map.floor, pecasForaDaCamada.size === 0 ? hiddenFloorIds : new Set([...hiddenFloorIds, ...pecasForaDaCamada]))
   // A ÁGUA conta como Chão (`chaoQueLimita`) e segue o Chão dela na visão enviada: nenhuma com a camada Chão
   // escondida dos jogadores, nunca a secreta (`aguasDaVisaoDoJogador`, F-N13 da 0.5.62). A autoridade fica com todas.
   const aguasDaVisao = aguasDaVisaoDoJogador(map.aguas, !cortaVisaoPorCamada || camadas.jogadorVe('chao'))
@@ -806,7 +808,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   const chaoDaVisao = chaoQueLimita({ ...mapaDaVisaoDoJogador, floor: playerFloorForVision })
   /**
    * Chão da conta do cone DESTE prédio: o do jogador mais as peças que só o
-   * teto dele escondia (o chão que o balde cria ao encher o interior). Sem
+   * teto dele escondia ou cortava (o chão que o balde cria ao encher o interior). Sem
    * elas, a borda do chão da rua passava exatamente na janela e barrava o
    * olhar: prédio com chão próprio nunca tinha cone. Peça em sala secreta
    * continua fora — a borda dela segue barrando o cone. O olhar
@@ -819,8 +821,7 @@ export function faseDasParedesTetosEVisao(ctx: {
         .filter((f) => hiddenFloorIds.has(f.id) && mostly(floorPieceSamples(f), (p) => inRoof(roof, p) && !inAnyRing(secretRoomRings, p)))
         .map((f) => f.id),
     )
-    if (own.size === 0) return playerFloorForVision
-    return floorWithout(map.floor, new Set([...hiddenFloorIds].filter((id) => !own.has(id))))
+    return chaoSob(closedRoofs.filter((outro) => outro !== roof), underClosedRoof).lista(map.floor, new Set([...hiddenFloorIds].filter((id) => !own.has(id))))
   }
   glimpses.push(
     ...glimpsesThroughOpenings({
@@ -931,7 +932,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   // Por ficha (mesmo índice de `ownTokens`) para a MEMÓRIA POR FICHA (`eyes`); `vision` é a união.
   let visionByTokenSent: RegionPoint[][][] = authorityByToken
   let vision = authorityVision
-  if (ownTokens.length > 0 && (wallsChanged || hiddenFloorIds.size > 0 || pecasForaDaCamada.size > 0 || aguasDaVisao !== map.aguas || semAreiaDoFundo || formasDaVisaoMudaram)) {
+  if (ownTokens.length > 0 && (wallsChanged || playerFloorForVision !== map.floor || aguasDaVisao !== map.aguas || semAreiaDoFundo || formasDaVisaoMudaram)) {
     // As construções que tapam: as MESMAS da autoridade (`mapaDaVisao`), senão as duas visões divergem e vaza.
     const playerSegments = visionSegments({ ...mapaDaVisaoDoJogador, walls: playerWalls, floor: playerFloorForVision }, peekDoorIds, undefined, alcance)
     /**
@@ -943,13 +944,11 @@ export function faseDasParedesTetosEVisao(ctx: {
      */
     const peekWalls =
       peekerIndexes.size === 0 ? playerWalls : [...playerWalls, ...knownWalls.filter((w) => !isSecretRoomWall(w) && isPeekInterior(w) && !(cortaVisaoPorCamada && !camadas.jogadorVeItem('parede', w)))]
+    const sobOsNaoEspiados = chaoSob(unpeekedRoofs, inUnpeekedRoof)
     const peekFloor =
       peekerIndexes.size === 0
         ? playerFloorForVision
-        : floorWithout(
-            map.floor,
-            new Set(map.floor.filter((f) => pecasForaDaCamada.has(f.id) || mostly(floorPieceSamples(f), (p) => inAnyRing(secretRoomRings, p) || inUnpeekedRoof(p))).map((f) => f.id)),
-          )
+        : sobOsNaoEspiados.lista(map.floor, new Set(map.floor.filter((f) => pecasForaDaCamada.has(f.id) || sobOsNaoEspiados.escondida(f)).map((f) => f.id)))
     const peekSegments = peekerIndexes.size === 0 ? playerSegments : visionSegments({ ...mapaDaVisaoDoJogador, walls: peekWalls, floor: peekFloor }, peekDoorIds, undefined, alcance)
     // VER ATRAVÉS DAS PAREDES: a visão enviada atravessa as MESMAS paredes que a da autoridade.
     const playerSeeThrough = new Map<string, Segment[]>()
@@ -961,5 +960,5 @@ export function faseDasParedesTetosEVisao(ctx: {
     visionByTokenSent = ownTokens.map((t, i) => sightFrom(t, sentSegmentsOf(i), darkness))
     vision = visionByTokenSent.flat()
   }
-  return { chaoDaVisao, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
+  return { chaoDaVisao, knownWalls, brokenRoofIds, roofBoxes, inRoof, closedRoofs, closedRoofIds, underClosedRoof, glimpses, inGlimpse, inClosedRoof, inRoomHiddenFromPlayer, brushed, inBrushReveal, openSamples, swallowedByClosedRoof, underRoofIds, interiorRoofOf, glimpsedInteriorWall, roofs, hiddenFloorIds, chaoDeFora: sobOsFechados.deFora, shownCells, insideClosedSecretRoom, isSecretRoomWall, soltasNaTela, objetosDoJogador, mapaDaVisao, guardSegments, authoritySegmentsDeLonge, darkness, authorityByToken, authorityVision, rings, pinReaders, peekerIndexes, peekedRoofIds, peekVision, peekRings, inPeekCone, roofHides, isPeekInterior, visionByTokenSent, vision }
 }

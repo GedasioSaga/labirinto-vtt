@@ -13,7 +13,7 @@ import { stairHandles } from '../lib/stairHandles'
 import { stairLength } from '../lib/stairCurve'
 import { stairRotateHandle } from '../lib/stairRotation'
 import { alcaDaCurvaDaCerca } from '../lib/cercaCurva'
-import { drawingBoundingBox, tokenBoundingBox, propBoundingBox, propCorners } from '../lib/objectTransform'
+import { alcasDaFicha, drawingBoundingBox, propBoundingBox, propCorners } from '../lib/objectTransform'
 import { drawBoxResizeHandles } from './drawResizeHandles'
 import { caixaDoCarimbo, carimboPorId } from '../lib/carimbos'
 import { alcaDeGirarDoCarimbo, carimboComAlcas } from '../lib/alcasDoCarimbo'
@@ -412,7 +412,10 @@ export function drawEditHandles(
   // Token/Prop travados: o pointerdown não deixa pegar o canto (`canInteract`).
   if (selection.kind === 'token') {
     const token = map.tokens.find((t) => t.id === selection.id)
-    if (token && !isLocked(token) && view.pinos?.has(token.id) !== true) drawBoxResizeHandles(graphics, tokenBoundingBox(token, map.grid), scale)
+    if (token && !isLocked(token) && view.pinos?.has(token.id) !== true) {
+      const { cantos, largura, altura } = alcasDaFicha(token, map.grid)
+      drawCornerHandlesOnScreen(graphics, cantos, largura, altura, scale)
+    }
     return
   }
 

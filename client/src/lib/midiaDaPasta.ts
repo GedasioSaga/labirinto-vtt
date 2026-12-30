@@ -1,6 +1,6 @@
 import { copyFile, exists, mkdir, readDir, readFile, readTextFile, stat, writeFile } from '@tauri-apps/plugin-fs'
 import { dirname, join } from '@tauri-apps/api/path'
-import type { MapData, Token } from '../types/map'
+import type { MapData, Prop, Token } from '../types/map'
 import type { CartaoDaFicha, Personagem } from './personagem'
 import { useToastStore } from '../stores/toastStore'
 import { baseName } from './adventure'
@@ -101,19 +101,22 @@ function idsDoCartao(cartao: CartaoDaFicha, ids: Set<string>): void {
 function idsDaMochila(token: Token, ids: Set<string>): void {
   // O DIRIGÍVEL (30/12/2026): a imagem do mestre no emblema vai com o veículo, como a do objeto parado.
   guardarId(token.corpo?.objeto.mobiliaImagem?.midia, ids)
+  if (token.corpo?.carga !== undefined) idsDoObjeto(token.corpo.carga.objeto, ids)
   for (const item of carriedItemsOf(token)) guardarId(item.imagem, ids)
 }
 
 /** ITEM NO MAPA (entrega 5): a imagem do pino de item e a do item deitado no chão (objeto). */
 function idsDosItensNoMapa(mapa: MapData, ids: Set<string>): void {
   for (const pin of mapa.pins) guardarId(pin.item?.imagem, ids)
-  for (const prop of mapa.props) {
-    guardarId(prop.item?.imagem, ids)
-    // A PINTURA DE PAREDE (28/11/2026): a imagem do mestre viaja com a pasta, como o retrato.
-    guardarId(prop.mobiliaImagem?.midia, ids)
-    // O QUADRO DE INVESTIGAÇÃO (29/12/2026): a foto presa viaja com a pasta, revelada ou não.
-    for (const coisa of prop.quadro?.itens ?? []) if (coisa.tipo === 'foto') guardarId(coisa.imagem, ids)
-  }
+  for (const prop of mapa.props) idsDoObjeto(prop, ids)
+}
+
+function idsDoObjeto(prop: Prop, ids: Set<string>): void {
+  guardarId(prop.item?.imagem, ids)
+  // A PINTURA DE PAREDE (28/11/2026): a imagem do mestre viaja com a pasta, como o retrato.
+  guardarId(prop.mobiliaImagem?.midia, ids)
+  // O QUADRO DE INVESTIGAÇÃO (29/12/2026): a foto presa viaja com a pasta, revelada ou não.
+  for (const coisa of prop.quadro?.itens ?? []) if (coisa.tipo === 'foto') guardarId(coisa.imagem, ids)
 }
 
 /**
