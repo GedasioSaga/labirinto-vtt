@@ -342,6 +342,11 @@ export interface PlayerOnlyView {
   peekDoorIds?: ReadonlySet<string>
   /** Memória da planta DESTE jogador (`PlanMemory`), ver `filterMapForPlayer`. A tela da mesa não passa. */
   remembered?: PlanMemory
+  /**
+   * Só os MÓVEIS E AS CONSTRUÇÕES que ESTE jogador já viu, para o recorte sem `remembered`: o explorado cresceu sem ele ver, a planta
+   * sai como está agora, e o que ele viu dos objetos continua como ele viu.
+   */
+  moveisDeAntes?: PlanMemory['construcoes']
   /** Marcas de jogador (bilhete no lugar) que ESTE jogador já viu (`filterMapForPlayer`). A tela da mesa não passa: lá vale só a visão atual. */
   seenMarks?: ReadonlySet<string>
   /** SÓ IDA: por pino, as saídas marcadas pelo host (`filterMapForPlayer`). Ausente = nenhuma sai marcada. */

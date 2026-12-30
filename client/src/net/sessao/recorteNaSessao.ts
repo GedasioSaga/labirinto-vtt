@@ -23,6 +23,7 @@ import { addToSet, inAnyRing, porAtravessarNoFio } from './utilidadesDaSessao'
 import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
+import { devolverMoveis } from './plantaLembradaNaSessao'
 import { guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
 import { comBalcaoParaJogador, horaDaLoja, temBalcao } from '../../regras/populacao/loja/balcao'
 import { luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
@@ -269,6 +270,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     definirCegosDoMundo(personagensCegos(world.rpg?.personagens ?? []))
     definirRpgDoMundo(world.rpg)
     const memory = memoryFor(playerId, map, world)
+    devolverMoveis(memory, map)
     const exp = memory.exp
     const entered = enteredRooms.get(playerId)?.get(map.id)
     // SÓ IDA: o host enxerga a outra cena e diz, por saída, se o par é a
@@ -315,6 +317,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         leitorPara(playerId),
         // O esbarrão é só dela: a memória que passa adiante não o leva.
         fichas === undefined ? esbarradas : undefined,
+        // O explorado que cresceu sem ele ver traz a planta de agora, e os móveis que ele viu seguem como ele os viu.
+        planta === undefined ? memory.plan.construcoes : undefined,
       )
     // FORA DO CHÃO (N6): de "Livre" para "Bloqueado", o que ele lembra fora do Chão sai antes do recorte. O Chão é o da
     // visão DELE, contado por um recorte à parte, que só roda nessa troca: ele não depende do que está lembrado.
@@ -387,7 +391,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // dentro depois que ele sai.
     forgetInside(exp, view.roofs)
     memory.vision = view.vision
-    memory.plan = fromExplored ? planOfSent(mapaDoRecorte, view.map) : view.plan
+    memory.plan = fromExplored ? { ...planOfSent(mapaDoRecorte, view.map), construcoes: view.plan.construcoes } : view.plan
     bitsAtLastCut.set(memory, exp.bits.slice())
     memory.tokens = view.map.tokens
     seenPins.set(playerId, { mapId: map.id, pins: view.map.pins, caladas: new Set(view.perguntasCaladas) })

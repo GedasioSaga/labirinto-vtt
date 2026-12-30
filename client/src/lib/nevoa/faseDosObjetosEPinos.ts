@@ -52,6 +52,8 @@ export function faseDosObjetosEPinos(ctx: {
   map: MapData
   mapaInteiro: MapData
   mapWithoutHazards: ReturnType<typeof faseDasFichasELuzes>['mapWithoutHazards']
+  /** Os móveis e as construções que ela já viu. Vêm também sem `remembered` (`PlayerOnlyView.moveisDeAntes`). */
+  moveisNaMemoria: PlayerOnlyView['moveisDeAntes']
   naCamadaDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJogador']
   objetosDoJogador: ReturnType<typeof faseDasParedesTetosEVisao>['objetosDoJogador']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
@@ -62,7 +64,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, ownTokens, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, ownTokens, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -193,10 +195,9 @@ export function faseDosObjetosEPinos(ctx: {
     return vista
   }
   const idsNoMapa = new Set(map.props.map((p) => p.id))
-  const naMemoria = remembered?.construcoes
   const construcoes = recallItems(
-    map.props.filter((p) => ehConstrucao(p.mobilia) || (ficaNaLembranca(p) && (aVistaAgora.has(p) || naMemoria?.has(p.id) === true))),
-    naMemoria,
+    map.props.filter((p) => ehConstrucao(p.mobilia) || (ficaNaLembranca(p) && (aVistaAgora.has(p) || moveisNaMemoria?.has(p.id) === true))),
+    moveisNaMemoria,
     {
       allowed: (p) => !p.hidden && !p.secret,
       // O que já saiu do mapa responde pela camada dele: fica lembrado até ela ver o lugar.

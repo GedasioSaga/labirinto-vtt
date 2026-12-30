@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
+import { parseSavedExploration, type SavedSeat, type SavedSeatExploration } from '../lib/savedTable'
 import type { Drawing, FloorPiece, MapData, Periodo, Prop, RoomMeta, Token, Wall } from '../types/map'
 import { createHostSession, tableSceneKey, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -69,10 +70,15 @@ const telaDe = (snap: Snapshot): PlayerViewContent => ({
 })
 const peloFio = (valor: unknown): unknown => JSON.parse(JSON.stringify(valor))
 
-/** Uma mesa com a Bia em cima, a Ana embaixo e a TV; `patch`: a Bia recebe só o que mudou. */
-function abrirMesa(inicio: MapData, patch: boolean, periodo: Periodo | null) {
+interface MesaGuardada {
+  restoreSeats: readonly SavedSeat[]
+  restoreExploration: readonly SavedSeatExploration[]
+}
+
+/** Uma mesa com a Bia em cima, a Ana embaixo e a TV; `patch`: a Bia recebe só o que mudou; `guardada`: a mesa reaberta. */
+function abrirMesa(inicio: MapData, patch: boolean, periodo: Periodo | null, guardada?: MesaGuardada) {
   let n = 0
-  const s = createHostSession({ code: CODIGO, visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, tableKey: CHAVE_DA_TV, patchMinSnapshotLength: 0, getPeriodo: () => periodo })
+  const s = createHostSession({ code: CODIGO, visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, tableKey: CHAVE_DA_TV, patchMinSnapshotLength: 0, getPeriodo: () => periodo, ...guardada })
   const entrar = (clientId: string, name: string, resume?: string) => {
     const r = s.handleMessage(clientId, { type: 'join', code: CODIGO, name, ...(resume === undefined ? {} : { resume }) }, inicio)
     const welcome = r.outbound[0]?.msg
@@ -218,6 +224,46 @@ const SITUACOES: Readonly<Record<string, () => void>> = {
     const recarregada = aPe.nasDuas(({ s, bia, entrar }) => (s.disconnect('bia'), entrar('bia', 'Bia', bia.resumeToken).r))
     expect((recarregada.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['arca-da-ana'])
     expect(recarregada.map.props.map((p) => p.id)).toEqual(expect.arrayContaining(['bau-visto', 'caixa-vista', 'embaixo-dela']))
+  },
+  'móveis: a planta que cresce sem ela ver não mexe neles, e a mesa reaberta os devolve onde ela os viu': () => {
+    const mudou = (p: Prop): Prop[] => (p.id === 'bau-visto' ? [{ ...p, x: 900, y: 860 }] : [p])
+    const comPoco: Muda = (m) => ({ ...m, props: [...m.props, movel('poco-visto', 480, 360, { mobilia: 'poco' })] })
+    const noTerreo = (y: number, muda?: (p: Prop) => Prop[]): MapData =>
+      ((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === 'guarda' ? ficha('guarda', 400, y) : t)) }))(comPoco(comMoveis(cena(PERTO), muda)))
+    const longe = noTerreo(1100, mudou)
+    const lugares = (tela: PlayerViewContent | undefined): unknown[] => (tela?.map.moveisLembrados ?? []).map((p) => [p.id, p.x, p.y])
+    const COMO_ELA_VIU = [['bau-visto', 260, 340], ['caixa-vista', 340, 300], ['embaixo-dela', 240, 200]]
+    const crescer: Readonly<Record<string, (mesa: ReturnType<typeof abrirMesa>) => void>> = {
+      'dar o que o grupo viu': ({ s, bia }) => void expect(s.giveGroupView(bia.playerId, longe)).toBe(1),
+      'revelar a planta': ({ s, bia }) => s.revealPlan(bia.playerId, longe),
+    }
+    for (const [como, faz] of Object.entries(crescer)) {
+      const mesa = jogar(noTerreo(420))
+      mesa.passo(noTerreo(420))
+      const antes = mesa.passo(longe)
+      expect(lugares(antes), como).toEqual(COMO_ELA_VIU)
+      const cresceu = mesa.nasDuas((m) => (faz(m), m.s.broadcast(longe)))
+      expect(cresceu.explored?.bits, como).not.toBe(antes.explored?.bits)
+      for (const tela of [cresceu, mesa.passo(noTerreo(1090, mudou))]) {
+        expect(lugares(tela), como).toEqual(COMO_ELA_VIU)
+        expect(tela.map.props.map((p) => p.id), como).toEqual(['arca-da-ana', 'poco-visto'])
+        expect(JSON.stringify(tela), como).not.toContain('nunca-visto-bau')
+      }
+    }
+    // O app fechou com o baú no lugar em que ela o viu; ao reabrir, o mestre já o tinha levado: só volta o que segue igual.
+    const ontem = abrirMesa(noTerreo(420), false, null)
+    ontem.guardar(ontem.s.broadcast(noTerreo(420)))
+    ontem.guardar(ontem.s.broadcast(noTerreo(1100)))
+    const lida = parseSavedExploration(peloFio({ version: 1, seats: ontem.s.savedExploration() }))
+    const hoje = abrirMesa(longe, false, null, { restoreSeats: ontem.s.savedSeats(), restoreExploration: lida?.seats ?? [] })
+    // Antes de qualquer tela, a mesa gravada de novo ainda os leva.
+    hoje.guardar(hoje.bia.r)
+    for (const y of [1100, 1090]) {
+      hoje.guardar(hoje.s.broadcast(noTerreo(y, mudou)))
+      expect(lugares(hoje.tela())).toEqual([['caixa-vista', 340, 300], ['embaixo-dela', 240, 200]])
+      expect(hoje.tela()?.map.props.map((p) => p.id)).toEqual(['arca-da-ana', 'poco-visto'])
+      expect(JSON.stringify(hoje.tela())).not.toMatch(/bau-visto|nunca-visto-bau/)
+    }
   },
   'móveis: o que virou secreto, o de zona oculta, o de sala secreta e o de teto fechado dão a mesma tela da mesa sem eles': () => {
     const semOBau = (m: MapData): MapData => comMoveis(m, (p) => (p.id === 'bau-visto' ? [] : [p]))
