@@ -1,5 +1,6 @@
-import { CanvasSource, Container, FillGradient, Graphics, Sprite, Texture, type Ticker } from 'pixi.js'
-import type { Region, RegionPoint } from '../types/map'
+import { CanvasSource, Container, Graphics, Sprite, Texture, type FillGradient, type Ticker } from 'pixi.js'
+import type { Light, Region, RegionPoint } from '../types/map'
+import type { TelhadoDaSala } from '../types/mapa/telhados'
 import { AJUSTE_DO_CHAO_MOLHADO, type ClimaDosTelhados } from '../lib/chaoMolhado'
 import { CURVAS } from '../cenario/revelacao/tempo'
 import { BEIRAL_PX } from '../lib/telhado/aguas'
@@ -10,6 +11,10 @@ import { assinarPeriodoDaSombra, COR_DA_SOMBRA, DIRECAO_DA_SOMBRA, FORCA_DA_SOMB
 import { assinarDesenhado, pedirItemDoTelhado } from '../texturas/desenhado/carregador'
 import { comecarTelhadoDesenhado, idDoTelhadoDoModelo, type DesenhoDoTelhado } from '../texturas/desenhado/telhado'
 import { rampaGuardada } from '../texturas/desenhado/tingir'
+import { brilhoDoTelhado, neveDoTelhado, tintaMolhada } from './telhados/climaDosTelhados'
+import { criarPorCimaDoTelhado, type PorCimaDoTelhado } from './telhados/porCimaDoTelhado'
+import { chaveDaForma, comecarAForma, formaPedida, tamanhoDaSombra, type FormaPedida } from './telhados/telhadoDeForma'
+import type { RelogioDosVivos } from './telhados/vivosDoTelhado'
 
 /*
  * TELHADOS DESENHADOS (pedido de 19/10/2026, protótipo aprovado em
@@ -91,6 +96,10 @@ export interface TelhadoParaDesenhar {
    * chave do cache é a de antes.
    */
   chamine?: true
+  /** FORMA E ENFEITES (`RoomMeta.telhado`, `telhados/telhadoDeForma.ts`): ausente = o telhado de sempre, pelo caminho de sempre. */
+  telhado?: TelhadoDaSala
+  /** O giro da Sala em graus: a descida e os enfeites contam da frente dela. Só com `telhado`. */
+  giro?: number
   /** Aparece e sai sem subir nem desbotar: a cópia de dentro (`player/vista/tetosDeDentro.ts`) fica embaixo do telhado que já anima. */
   naHora?: true
 }
@@ -105,6 +114,10 @@ export function telhadoParaDesenhar(regiao: Pick<Region, 'id' | 'points' | 'room
   const modelo = regiao.room?.modeloDoTeto ?? MODELO_PADRAO_DO_TETO
   const telhado: TelhadoParaDesenhar = { id: regiao.id, points: regiao.points, modelo, cor: corDoTetoOuPadrao(modelo, regiao.room?.corDoTeto), camada }
   if (regiao.room?.chamine === true) telhado.chamine = true
+  if (regiao.room?.telhado !== undefined) {
+    telhado.telhado = regiao.room.telhado
+    telhado.giro = regiao.room.rotation ?? 0
+  }
   return telhado
 }
 
@@ -130,6 +143,8 @@ export interface TexturaDoTelhado {
 export interface OpcoesDosTelhados {
   /** Sem isto (editor, testes de desenho) nada anima. */
   movimento?: MovimentoDosTelhados
+  /** O relógio da fumaça e do cata-vento (`telhados/vivosDoTelhado.ts`). Padrão: o do `movimento`; sem nenhum, eles não entram. */
+  vivos?: RelogioDosVivos
   /** Pinta e sobe para a GPU. Padrão: `pintarTelhado` num canvas. `null` = telhado vazio (polígono quebrado). */
   gerarTextura?: (points: readonly RegionPoint[], modelo: ModeloDoTeto, cor: string, extras?: ExtrasDoTelhado) => TexturaDoTelhado | null
   /** Roda a pintura fora do quadro atual. Padrão: `setTimeout(…, 0)`, uma tarefa por textura (por fatia, na palha). */
@@ -176,6 +191,12 @@ export interface TelhadosRenderer {
   escurecer: (lembrados: ReadonlySet<string>, tinta: number) => void
   /** A tinta que este telhado tem agora, para a porta desenhada por cima dele andar junto. Tom cheio, ou telhado nenhum: `0xffffff`. */
   tintaDe: (id: string) => number
+  /** AS JANELAS DO TELHADO (`telhados/porCimaDoTelhado.ts`): 0 = apagadas (dia), 1 = noite. */
+  acenderJanelas: PorCimaDoTelhado['acender']
+  /** As luzes delas para o mapa de luz: a MESMA lista enquanto nada muda. O telhado lembrado, sumindo ou nesta camada (o espiado) não dá luz. */
+  luzesDasJanelas: (menosNesta?: Container) => readonly Light[]
+  /** Na imagem exportada a fumaça das chaminés sai. */
+  naImagem: PorCimaDoTelhado['naImagem']
   /** O clima de agora (a imagem exportada sai com os telhados secos e o palco volta a ele). */
   clima: () => ClimaDosTelhados | null
   destruir: () => void
@@ -222,6 +243,9 @@ interface Telhado {
   clima: ClimaDoTelhado | null
   /** `null` = ainda sem tom: o primeiro que `escurecer` disser vale na hora. */
   tom: Tom | null
+  /** A forma pedida e o que ela faz com a sombra. Telhado de sempre: nada, e 1. */
+  forma: FormaPedida | undefined
+  sombraVezes: number
 }
 
 interface ClimaDoTelhado {
@@ -233,53 +257,6 @@ interface ClimaDoTelhado {
   brilho: Graphics | null
   /** A neve juntada (em normal). */
   manta: Graphics | null
-}
-
-let gradienteDoBrilho: FillGradient | null = null
-let gradienteDaNeve: FillGradient | null = null
-
-/** A faixa de luz na diagonal (a telha molhada pega o céu), no espaço da forma (0 a 1). */
-function brilhoDoTelhado(): FillGradient {
-  const { brilho } = AJUSTE_DO_CHAO_MOLHADO.telhado
-  gradienteDoBrilho ??= new FillGradient({
-    type: 'linear',
-    start: { x: 0, y: 0 },
-    end: { x: 1, y: 1 },
-    textureSpace: 'local',
-    colorStops: [
-      { offset: 0, color: 'rgba(214,228,255,0)' },
-      { offset: 0.34, color: 'rgba(214,228,255,0)' },
-      { offset: 0.46, color: `rgba(214,228,255,${brilho})` },
-      { offset: 0.58, color: 'rgba(214,228,255,0)' },
-      { offset: 0.72, color: `rgba(214,228,255,${brilho * 0.4})` },
-      { offset: 0.8, color: 'rgba(214,228,255,0)' },
-      { offset: 1, color: 'rgba(214,228,255,0)' },
-    ],
-  })
-  return gradienteDoBrilho
-}
-
-/** A neve no telhado: mais clara no alto (o lado do sol), sem ser um branco chapado. */
-function neveDoTelhado(): FillGradient {
-  gradienteDaNeve ??= new FillGradient({
-    type: 'linear',
-    start: { x: 0, y: 0 },
-    end: { x: 0.35, y: 1 },
-    textureSpace: 'local',
-    colorStops: [
-      { offset: 0, color: 'rgba(246,248,252,0.95)' },
-      { offset: 0.5, color: 'rgba(236,241,248,0.82)' },
-      { offset: 1, color: 'rgba(222,229,240,0.7)' },
-    ],
-  })
-  return gradienteDaNeve
-}
-
-/** A tinta da telha molhada no nível `molhado` (0 = sem tinta). */
-function tintaMolhada(molhado: number): number {
-  const [r, g, b] = AJUSTE_DO_CHAO_MOLHADO.telhado.tintaMolhada
-  const canal = (alvo: number) => Math.round(255 * (1 - (1 - alvo) * Math.min(1, Math.max(0, molhado))))
-  return (canal(r) << 16) | (canal(g) << 8) | canal(b)
 }
 
 interface Entrada {
@@ -328,7 +305,7 @@ interface PedidoDesenhado {
 }
 
 /** O que pintar para uma chave na fila: o telhado e os extras do Meio-Termo (ausente = nenhum), ou o Desenhado. */
-type PedidoDeTelhado = Pick<TelhadoParaDesenhar, 'points' | 'modelo' | 'cor'> & { extras?: ExtrasDoTelhado; desenhado?: PedidoDesenhado }
+type PedidoDeTelhado = Pick<TelhadoParaDesenhar, 'points' | 'modelo' | 'cor'> & { extras?: ExtrasDoTelhado; desenhado?: PedidoDesenhado; forma?: FormaPedida }
 
 /** Px do mapa por casa quando quem desenha não diz (a grade do Desenhado). */
 const GRADE_PADRAO = 64
@@ -374,6 +351,7 @@ function extrasDoTelhado(t: Pick<TelhadoParaDesenhar, 'modelo' | 'chamine'>): Ex
 
 function chaveDe(t: PedidoDeTelhado): string {
   const base = `${t.modelo}|${t.cor}|${t.points.map((p) => `${p.x},${p.y}`).join(';')}`
+  if (t.forma !== undefined) return `${base}|${chaveDaForma(t.forma)}`
   if (t.desenhado !== undefined) return `${base}|desenhado|${t.desenhado.grid}|${t.desenhado.desenho.objeto === null ? '' : 'chamine'}`
   if (t.extras === undefined) return base
   return `${base}|${t.extras.chamine === true ? 'chamine' : ''}|${t.extras.cumeeiraAmarrada === true ? 'amarrada' : ''}`
@@ -466,6 +444,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
   const agendar = opcoes.agendar ?? ((tarefa: () => void) => void setTimeout(tarefa, 0))
   const relogio = movimento?.now ?? (() => performance.now())
   const telhados = new Map<string, Telhado>()
+  const porCima = criarPorCimaDoTelhado(opcoes.vivos ?? movimento)
   // A sombra única (`lib/sombra.ts`): trocou o período da tela, a sombra de cada telhado parado acompanha.
   const pararDeOuvirOPeriodo = assinarPeriodoDaSombra(() => {
     for (const t of telhados.values()) if (!t.raiz.destroyed) aplicar(t)
@@ -515,6 +494,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       const pedido: PedidoDeTelhado = { points: t.points, modelo: t.modelo, cor: t.cor }
       if (t.extras !== undefined) pedido.extras = t.extras
       if (t.desenhado !== undefined) pedido.desenhado = t.desenhado
+      if (t.forma !== undefined) pedido.forma = t.forma
       pedidos.set(chave, pedido)
       agendarPintura()
     }
@@ -592,7 +572,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
   /** Telha e madeira de uma vez (o caminho de antes); os outros uma fatia por chamada (`undefined` = ainda falta). */
   function pintarDoPedido(chave: string, pedido: PedidoDeTelhado): TexturaDoTelhado | null | undefined {
     // O Desenhado lê a arte por pixel (2 bases, 2 ruídos, a faixa): sempre em fatias, como a palha.
-    if ((pedido.modelo === 'telhas' || pedido.modelo === 'madeira') && pedido.desenhado === undefined) {
+    if ((pedido.modelo === 'telhas' || pedido.modelo === 'madeira') && pedido.desenhado === undefined && pedido.forma === undefined) {
       const subir = opcoes.subirTextura
       if (subir === undefined) return gerarTexturaDoTelhado(pedido.points, pedido.modelo, pedido.cor, pedido.extras)
       return subirSeTiver(subir, pintarTelhado(pedido.points, pedido.modelo, pedido.cor, escalaDaTexturaDoTelhado(pedido.points), pedido.extras))
@@ -605,9 +585,9 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
         subir = (imagem) => texturaNoCanvas(canvas.tela, canvas.g, imagem)
       }
       const escala = escalaDaTexturaDoTelhado(pedido.points)
-      const { desenhado } = pedido
-      const pintura =
-        desenhado === undefined
+      const { desenhado, forma } = pedido
+      const pintura = forma !== undefined ? comecarAForma(pedido.points, pedido.modelo, pedido.cor, escala, forma)
+        : desenhado === undefined
           ? comecarTelhado(pedido.points, pedido.modelo, pedido.cor, escala, pedido.extras)
           : comecarTelhadoDesenhado(pedido.points, desenhado.desenho, desenhado.rampa, escala, desenhado.grid)
       emFatias = { chave, pintura, subir }
@@ -634,6 +614,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     t.raiz.addChildAt(sombra, t.foto === null ? 0 : 1)
     t.sombra = sombra
     vestirClima(t)
+    porCima.vestir(t, textura != null)
     aplicar(t)
   }
 
@@ -764,6 +745,8 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       naHora: t.naHora === true,
       clima: null,
       tom: null,
+      forma: t.forma,
+      sombraVezes: tamanhoDaSombra(t.points, t.forma),
     }
     vestir(novo, pegarTextura(t, chave).textura)
     return novo
@@ -771,6 +754,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
 
   function destruirTelhado(t: Telhado): void {
     telhados.delete(t.id)
+    porCima.tirar(t.id)
     largarTextura(t.chave)
     tirarFoto(t)
     t.raiz.parent?.removeChild(t.raiz)
@@ -794,7 +778,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     t.topo.position.set(t.cx, t.cy - SUBIDA_DO_TELHADO_PX * porTela * subida)
     t.topo.scale.set(1 + CRESCIMENTO_DO_TELHADO * subida)
     t.topo.alpha = p
-    t.sombra.position.set(SOMBRA_DO_TELHADO_X * (1 + subida), SOMBRA_DO_TELHADO_Y * (1 + subida))
+    t.sombra.position.set(SOMBRA_DO_TELHADO_X * t.sombraVezes * (1 + subida), SOMBRA_DO_TELHADO_Y * t.sombraVezes * (1 + subida))
     t.sombra.alpha = p * forcaDaSombraDoTelhado()
     t.raiz.visible = p > 0 || t.foto !== null
   }
@@ -884,11 +868,14 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     for (const item of lista) {
       const cor = corDoTetoOuPadrao(item.modelo, item.cor)
       // Desenhado pronto: a chaminé é o objeto e a cumeeira é a faixa do pacote (sem os extras do Meio-Termo).
-      const desenhado = desenhadoDoTelhado(item, cor, mapaId, grid)
-      const extras = desenhado === undefined ? extrasDoTelhado(item) : undefined
+      // Com forma escolhida o desenho é sempre por código, nos dois estilos: o pacote só tem as quatro águas.
+      const forma = formaPedida(item, grid)
+      const desenhado = forma === undefined ? desenhadoDoTelhado(item, cor, mapaId, grid) : undefined
+      const extras = desenhado === undefined && forma === undefined ? extrasDoTelhado(item) : undefined
       const pedido: TelhadoParaDesenhar & PedidoDeTelhado = { ...item, cor }
       if (extras !== undefined) pedido.extras = extras
       if (desenhado !== undefined) pedido.desenhado = desenhado
+      if (forma !== undefined) pedido.forma = forma
       const chave = chaveDe(pedido)
       presentes.add(item.id)
       let t = telhados.get(item.id)
@@ -911,8 +898,14 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
           t.cx = caixa === null ? 0 : (caixa.minX + caixa.maxX) / 2
           t.cy = caixa === null ? 0 : (caixa.minY + caixa.maxY) / 2
           t.topo.pivot.set(t.cx, t.cy)
+          t.forma = forma
+          t.sombraVezes = tamanhoDaSombra(item.points, forma)
           vestir(t, pegarTextura(pedido, chave).textura)
           largarTextura(antiga)
+        } else if (t.forma !== undefined && forma !== undefined && t.forma.escolha.telhado !== forma.escolha.telhado) {
+          // A fumaça ligou ou a janela apagou: nada a repintar.
+          t.forma = forma
+          porCima.vestir(t, cache.get(chave)?.textura != null)
         }
         if (t.saindo) {
           // Entrou e saiu na hora: o caminho vira de onde está, sem pular.
@@ -958,12 +951,16 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
     setClima,
     escurecer,
     tintaDe: (id) => telhados.get(id)?.topo.tint ?? 0xffffff,
+    acenderJanelas: porCima.acender,
+    luzesDasJanelas: (menosNesta) => porCima.luzes(telhados.values(), menosNesta),
+    naImagem: porCima.naImagem,
     clima: () => clima,
     destruir: () => {
       pararDeOuvirDesenhado()
       pararDeOuvirOPeriodo()
       ultimoDesenho = null
       limpar()
+      porCima.destruir()
       destruido = true
       fila.length = 0
       emFatias = null

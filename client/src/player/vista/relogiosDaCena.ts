@@ -7,6 +7,7 @@ import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
 import { porNoMundo } from '../../pixi/luz/noMundo'
+import { nivelDasJanelas } from '../../pixi/telhados/janelasAcesas'
 import { escuroDaCaverna } from '../../regras/caverna/escuro'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
 import { luzesDaLava } from '../../regras/luz/lavaQueClareia'
@@ -378,6 +379,9 @@ export function ligarRelogiosDaCena(
     const vista = { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height }
     scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
     scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })
+    // AS JANELAS DO TELHADO acendem com a hora da cena dela; o telhado espiado, com o buraco da visão, não dá luz.
+    scene.telhados.acenderJanelas(nivelDasJanelas(tinta?.periodo))
+    const janelas = scene.telhados.luzesDasJanelas(scene.peekedRoofs)
     // A caverna dela é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
     const escuro = escuroDaCaverna(m, 0)
     // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
@@ -400,9 +404,9 @@ export function ligarRelogiosDaCena(
     scene.mapaDeLuz.atualizar({
       tinta,
       escuro,
-      revisao: scene.revisaoDoMapaDeLuz.de(pecasDaLuz(m)),
+      revisao: scene.revisaoDoMapaDeLuz.de([...pecasDaLuz(m), janelas]),
       // A da lava sai só da lava que ela recebeu.
-      luzes: () => [...visibleLights(m.lights, m.hiddenLayers), ...luzesDaLava(m.aguas, m, 0)],
+      luzes: () => [...visibleLights(m.lights, m.hiddenLayers), ...luzesDaLava(m.aguas, m, 0), ...janelas],
       deOnde: (peca) => foraDaRocha(peca, m, 0),
       obstaculos: () => obstaculosDasLuzes(scene, m),
       mapa: { largura: m.width * m.grid, altura: m.height * m.grid },

@@ -7,6 +7,7 @@ import { roomHasRoof } from '../../lib/roomOps'
 import { andaresNoDesenho, casasPorAndar } from '../../regras/predio'
 import { alturaDoPredioNaSombra } from '../../regras/predioNaCena'
 import { alturaDoTelhado } from '../../regras/sombra/alturas'
+import { montarTelhado } from '../../regras/telhado/montar'
 import type { Region, RegionPoint, Wall } from '../../types/map'
 import { EFEITOS_DOS_PREDIOS_PADRAO, type EfeitosDosPredios } from '../../types/mapa/predios'
 
@@ -21,9 +22,10 @@ export interface TelhadoNaCena {
 /**
  * `alfaDe`: a opacidade do telhado nesta tela; 0 = ele não aparece. A casa em que a jogadora está vem sem o telhado e com
  * a marca (`tetoAberto`): por fora ela segue lá, e a sombra não some quando ela entra. O PRÉDIO soma os andares de cima
- * (`efeitos`: os da cena).
+ * (`efeitos`: os da cena). O TELHADO DE FORMA (`RoomMeta.telhado`) soma metade da altura dele: a sombra é da planta inteira, e
+ * só a cumeeira chega ao alto. `grade` = px do mapa por casa.
  */
-export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wall[], alfaDe: (r: Region) => number, efeitos?: EfeitosDosPredios): TelhadoNaCena[] {
+export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wall[], alfaDe: (r: Region) => number, efeitos: EfeitosDosPredios | undefined, grade: number): TelhadoNaCena[] {
   const daSombra = efeitos?.sombra ?? EFEITOS_DOS_PREDIOS_PADRAO.sombra
   const saida: TelhadoNaCena[] = []
   for (const r of regioes) {
@@ -33,7 +35,9 @@ export function telhadosDaCena(regioes: readonly Region[], paredes: readonly Wal
     const terreo = alturaDoTelhado(paredes.filter((w) => w.regionId === r.id))
     const predio = r.room?.predio
     const deCima = predio === undefined || terreo === 0 ? 0 : alturaDoPredioNaSombra(andaresNoDesenho(predio), casasPorAndar(predio, efeitos), daSombra)
-    saida.push({ pontos: r.points, altura: terreo + deCima, alfa })
+    const telhado = r.room?.telhado
+    const daForma = telhado === undefined || r.room?.modeloDoTeto === 'cupula' || terreo === 0 ? 0 : (montarTelhado(r.points, telhado, grade, r.room?.rotation ?? 0)?.alturaMaxima ?? 0) / grade / 2
+    saida.push({ pontos: r.points, altura: terreo + deCima + daForma, alfa })
   }
   return saida
 }
