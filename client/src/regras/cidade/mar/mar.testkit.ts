@@ -3,6 +3,7 @@ import { createEmptyMap } from '../../../lib/mapFactory'
 import type { MapData } from '../../../types/map'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import type { EscolhasDasIlhas } from '../../../types/mapa/cidadeDoMar'
+import { chaoEmVolta } from '../emVolta/chaoEmVolta'
 import { cenaDaObra } from '../pronta/caverna'
 import { ESCOLHAS_DA_CIDADE } from '../pronta/escolhas'
 import { lugarDaCidade, terrenoDaObra } from '../pronta/lugar'
@@ -21,9 +22,9 @@ export const branca = (escolhas: EscolhasDaCidade, quantos: number, tamanho = 1)
 export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number, map = createEmptyMap('mar', 'Mar', 60, 60, GRADE)): readonly MapData[] {
   const lugar = lugarDaCidade(map, escolhas.tamanhoDaPronta, escolhas, false, semente)
   if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
-  const levas = [terrenoDaObra(map, lugar, 'grama').map]
+  const levas = [terrenoDaObra(map, lugar, 'grama', chaoEmVolta(escolhas)).map]
   const planta = plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados)
-  const obra = comecarAObra(cenaDaObra(levas[0]), planta, lugar.origem, undefined, escolhas)
+  const obra = comecarAObra(cenaDaObra(levas[0]), planta, lugar.origem, undefined, escolhas, semente)
   for (let anda = true; anda;) {
     anda = obra.passo()
     levas.push(comALeva(levas[levas.length - 1], structuredClone(obra.leva()), GRADE, { agua: 'o-mar', navio: false, ...MAR_DE_FABRICA }))

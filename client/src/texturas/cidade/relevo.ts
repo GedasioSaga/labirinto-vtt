@@ -41,7 +41,13 @@ export interface Planta {
 }
 
 /** A peça no nível 0, com a cor já vezes a opacidade (0 a 1). O meio dela é o meio da imagem. */
-export function pintarPorRelevo({ lado: casas, alto = casas, em, duro }: Planta): { readonly L: number; readonly A: number; readonly px: Float32Array } {
+export interface PecaDeRelevo {
+  readonly L: number
+  readonly A: number
+  readonly px: Float32Array
+}
+
+export function pintarPorRelevo({ lado: casas, alto = casas, em, duro }: Planta): PecaDeRelevo {
   const [L, A] = [Math.round(casas * PX), Math.round(alto * PX)]
   const { traco, relevo } = duro ?? { traco: 0.05, relevo: 1 }
   const [min, max, naBorda] = duro === undefined ? [-0.4, 0.34, 0.34] : [-0.44, 0.38, 0.42]

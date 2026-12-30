@@ -41,6 +41,7 @@ import { montarSacosDeGrao } from '../meioTermo/moveis/sacosDeGrao'
 import { montarToldoListrado } from '../meioTermo/moveis/toldoListrado'
 import { montarTorreDePedra } from '../meioTermo/moveis/torreDePedra'
 import { montarMuroEmRuina } from '../meioTermo/moveis/muroEmRuina'
+import { montarTorreEmRuina } from '../meioTermo/moveis/torreEmRuina'
 import { montarTroncos } from '../meioTermo/moveis/troncos'
 import { montarVaralDeRoupa } from '../meioTermo/moveis/varalDeRoupa'
 import { versoesDoBarcoComVela } from '../meioTermo/moveis/versoes/barcoComVelaVersoes'
@@ -49,6 +50,7 @@ import { mistura } from '../../regras/cidade/contas'
 import { PLANTAS_DO_SUL } from './branca/pecasBrancas'
 import { metadeDaImagem, type ImagemDoNivel } from './imagemDoNivel'
 import { PINHEIROS } from './imperio/pinheiros'
+import { PECAS_DO_TERRENO, alturaDaPecaDoTerreno, comSombraNoChao } from './terreno/pecasDoTerreno'
 import { PX } from './medida'
 import { pintarPorRelevo, type Planta } from './relevo'
 
@@ -98,15 +100,15 @@ function nosQuatroRumos<N extends string>(nome: N, montar: MontarMovel, casasW: 
   return { [`${nome}0`]: rumo(0), [`${nome}90`]: rumo(90), [`${nome}180`]: rumo(180), [`${nome}270`]: rumo(270) } as Rumos<N> // as: o TypeScript não junta o nome genérico às quatro chaves escritas aqui
 }
 
-/** As que o pintor desenha direto no azulejo (`branca/enfeitesBrancos.ts`): não têm imagem guardada. */
-type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho'
-const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true }
+/** As que o pintor desenha direto no azulejo (`branca/enfeitesBrancos.ts`, `terreno/pintorDoTerreno.ts`): não têm imagem guardada. */
+type NoAzulejo = 'sol0' | 'sol1' | 'farolete' | 'campanario' | 'moinho' | 'puas'
+const NO_AZULEJO: Readonly<Record<NoAzulejo, true>> = { sol0: true, sol1: true, farolete: true, campanario: true, moinho: true, puas: true }
 /** As do quintal, que vão no arquivo pelo número, e as torres da muralha, que não são quintal. */
 export type NomeDaPecaPintada = Exclude<NomeDaPecaDoQuintal, NoAzulejo> | 'torre' | 'torreao'
 export const temImagem = (nome: NomeDaPecaDoQuintal): nome is Exclude<NomeDaPecaDoQuintal, NoAzulejo> => !Object.hasOwn(NO_AZULEJO, nome)
 
 /** As que são pintadas ponto a ponto, pela altura de cada um. */
-const DE_RELEVO = { ...PLANTAS_DO_SUL, ...PINHEIROS }
+const DE_RELEVO = { ...PLANTAS_DO_SUL, ...PINHEIROS, ...PECAS_DO_TERRENO }
 type NomeDeRelevo = keyof typeof DE_RELEVO
 const ehDeRelevo = (nome: string): nome is NomeDeRelevo => Object.hasOwn(DE_RELEVO, nome)
 
@@ -153,6 +155,7 @@ const CENAS: Readonly<Record<Exclude<NomeDaPecaPintada, NomeDeRelevo>, () => Cen
   ...nosQuatroRumos('bote', montarBote, 3, 1.4, 3),
   ...nosQuatroRumos('guindaste', montarGuindasteDePorto, 3, 2, 3),
   guindaste: emGraus(montarGuindasteDePorto, 3, 2, 0, 3),
+  torreEmRuina: emGraus(montarTorreEmRuina, 5, 5, 0, 3),
   muroEmRuina0: movel('muroEmRuina', montarMuroEmRuina, 3, 2, 0, 3),
   muroEmRuina1: movel('muroEmRuina', montarMuroEmRuina, 2, 2, 90, 6),
   caixas: movel('pilhaDeCaixas', montarPilhaDeCaixas, 2, 2, 0, 3),
@@ -181,7 +184,7 @@ const prontas = new Map<NomeDaPecaPintada, PecaPintada>()
 export function pecaDoQuintal(nome: NomeDaPecaPintada): PecaPintada {
   const pronta = prontas.get(nome)
   if (pronta !== undefined) return pronta
-  const peca = ehDeRelevo(nome) ? deRelevo(DE_RELEVO[nome]()) : daCena(CENAS[nome]())
+  const peca = ehDeRelevo(nome) ? deRelevo(DE_RELEVO[nome](), Object.hasOwn(PECAS_DO_TERRENO, nome) ? alturaDaPecaDoTerreno(nome) : 0) : daCena(CENAS[nome]())
   prontas.set(nome, peca)
   return peca
 }
@@ -192,8 +195,10 @@ function comMetades(L: number, A: number, px: Float32Array): readonly ImagemDoNi
   return mips
 }
 
-function deRelevo(planta: Planta): PecaPintada {
-  const { L, A, px } = pintarPorRelevo(planta)
+/** `altura`: a de quem traz a sombra pintada no chão; 0 = o pintor é que a põe, se a peça tem. */
+function deRelevo(planta: Planta, altura: number): PecaPintada {
+  const pintada = pintarPorRelevo(planta)
+  const { L, A, px } = altura === 0 ? pintada : comSombraNoChao(pintada, altura)
   return { x: -L / 2, y: -A / 2, L, A, mips: comMetades(L, A, px) }
 }
 

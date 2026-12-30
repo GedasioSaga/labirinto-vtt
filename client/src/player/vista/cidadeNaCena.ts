@@ -52,7 +52,7 @@ export function mostrarNoChao(chao: Container, quem: 'terreno' | 'ruas', tem: bo
  */
 export function montarCidadeNaCena(
   el: HTMLElement,
-  { conhecido, terreno }: { readonly conhecido: Graphics; readonly terreno: Container },
+  { conhecido, terreno, terrenoDeBaixo }: { readonly conhecido: Graphics; readonly terreno: Container; readonly terrenoDeBaixo: Container },
   pedir: () => void,
   movimento: MovimentoDasPortas,
 ): { readonly cidadeQuintalMask: Graphics; readonly cidadeQuintal: Container; readonly cidadeTelhados: Container; readonly cidade: CidadeNaCena } {
@@ -92,7 +92,7 @@ export function montarCidadeNaCena(
     veu?.destruir()
   })
   function mostrarCidade(map: MapData, comRuas: boolean): void {
-    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas]
+    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas, map.ambiente?.vento]
     if (agora.every((v, i) => v === desenhado[i])) return
     desenhado = agora
     const cidade = cidadeDoMapa(map)
@@ -107,13 +107,17 @@ export function montarCidadeNaCena(
       })
       palco.ajustarAVista(vista)
       terreno.addChild(palco.ruas)
+      terrenoDeBaixo.addChild(palco.terreno)
       cidadeQuintal.addChild(palco.quintal)
       portoes = criarPortoesNoPalco(movimento)
       veu = criarVeuDosTelhados(pedir)
       cidadeTelhados.addChild(palco.telhados, portoes.no, veu.no)
     }
     mostrarNoChao(terreno, 'ruas', comRuas && cidade !== null && cidade.ruas.some((r) => r.pintada !== undefined))
-    if (palco !== null) palco.ruas.renderable = comRuas
+    if (palco !== null) {
+      palco.ruas.renderable = comRuas
+      palco.terreno.renderable = comRuas
+    }
     cidadeQuintal.visible = cidade !== null
     cidadeTelhados.visible = cidade !== null
     palco?.atualizar(cidade, map.id)

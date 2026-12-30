@@ -222,6 +222,8 @@ export const MATERIAL_DO_CHAO: Readonly<Record<string, MaterialDoBarranco>> = {
   'areia-com-ondas-molhada': 'areia',
   'areia-com-ondas-deserto': 'areia',
   'areia-com-ondas-laranja': 'areia',
+  'areia-do-deserto': 'areia',
+  'areia-de-ferro': 'pedra',
   neve: 'neve',
   'neve-de-cacos': 'neve',
   'neve-de-cacos-grandes': 'neve',

@@ -42,6 +42,6 @@ export async function cidadeDaImagem(map: MapData, quadro: Pick<Rectangle, 'x' |
   const lisas = criarRuasLisas()
   lisas.acertar(cidade)
   ruas.addChild(lisas.no)
-  const quintal = new Container()
-  return { ruas, quintal, telhados, destruir: () => [ruas, quintal, telhados].forEach((no) => no.destroy({ children: true })) }
+  const [terreno, quintal] = [new Container(), new Container()]
+  return { terreno, ruas, quintal, telhados, destruir: () => [terreno, ruas, quintal, telhados].forEach((no) => no.destroy({ children: true })) }
 }

@@ -5,6 +5,7 @@
  */
 import type { DefinicaoDeTextura } from '../embutidas'
 import * as areiaComOndas from './areiaComOndas'
+import * as areiaEmVolta from './areiaEmVolta'
 import * as assoalhoEmpenado from './assoalhoEmpenado'
 import * as blocosMisturados from './blocosMisturados'
 import * as capimDeOutono from './capimDeOutono'
@@ -47,7 +48,7 @@ export const FOLHICOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [folhicoDaMa
 
 export const TERRAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [terraBatida.textura, terraBatida.lisa, terraBatida.ocre, terraBatida.escura, terraBatida.fria]
 
-export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas.textura, areiaComOndas.emPe, areiaComOndas.molhada, areiaComOndas.deserto, areiaComOndas.laranja]
+export const AREIAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [areiaComOndas.textura, areiaComOndas.emPe, areiaComOndas.molhada, areiaComOndas.deserto, areiaComOndas.laranja, areiaEmVolta.deserto, areiaEmVolta.deFerro]
 
 export const ASSOALHOS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [assoalhoEmpenado.textura, assoalhoEmpenado.avermelhado, assoalhoEmpenado.bege, assoalhoEmpenado.emPe, assoalhoEmpenado.remendado]
 

@@ -4,6 +4,7 @@ import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 
 export type ChaoEmVolta = 'grama-calma' | 'grama-seca' | 'areia-do-deserto' | 'areia-de-ferro'
 export const CHAOS_EM_VOLTA: readonly ChaoEmVolta[] = ['grama-calma', 'grama-seca', 'areia-do-deserto', 'areia-de-ferro']
+export const ehChaoDeAreia = (material: string): boolean => material === 'areia-do-deserto' || material === 'areia-de-ferro'
 const ehChaoEmVolta = (material: string | undefined): boolean => CHAOS_EM_VOLTA.some((m) => m === material)
 
 type Cara = Pick<EscolhasDaCidade, 'terreno' | 'estilo'>

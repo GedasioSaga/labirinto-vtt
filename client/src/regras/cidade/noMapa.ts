@@ -119,7 +119,7 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   const mar = marComTerra(map)
   return {
     ...(mar === undefined ? {} : { mar: marDaCena(mar, map, grade) }),
-    ...aparenciaDe({ estilo: cidade?.estilo, moinhos: cidade?.moinhos }), ...(cidade?.terreno === undefined ? {} : { emVolta: cidade.terreno }), ...capitalDe(cidade),
+    ...aparenciaDe({ estilo: cidade?.estilo, moinhos: cidade?.moinhos }), ...(cidade?.terreno === undefined ? {} : { emVolta: cidade.terreno }), ...(cidade?.pronta === undefined ? {} : { sementeDaCidade: cidade.pronta.semente }), ...capitalDe(cidade),
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],
     ruas: ruasDoMapa(map, bairros, grade), barrado: obstaculosDoMapa(fechado, grade),
     terreno: {

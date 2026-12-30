@@ -509,6 +509,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const cidadeNoMapa = criarCidadeNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir(), movimento: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion, som: tocarSomDePorta } })
   // As ruas da cidade são chão: por cima do terreno e dentro da camada dele, com a altura e o apagador dela.
   terreno.camada.addChild(cidadeNoMapa.ruas)
+  terreno.fundo.addChild(cidadeNoMapa.terreno)
   const gestoDoBairro = criarGestoDoBairro({ rascunho: draftGraphics, avisar: avisarSemRepetir })
   pisosNaVista.push(cidadeNoMapa)
   // CAVERNA: idem, os azulejos dela chegam do worker.

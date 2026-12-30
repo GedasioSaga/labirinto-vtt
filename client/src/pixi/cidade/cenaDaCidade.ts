@@ -13,12 +13,16 @@ import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type Lado
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
 import { FOLGA_DA_OBRA_PINTADA, obraPintada, type ObraNoPintor } from '../../texturas/cidade/pintorDasObras'
 import { aMaisNaLargura, pedacosEmCasas } from '../../regras/cidade/mar/linhaPorTipo'
+import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
+import { terrenoDoMapa } from '../../regras/cidade/emVolta/escolhasDoTerreno'
+import { VETOR_DA_DIRECAO, ventoDoMapa } from '../../lib/ambiente'
 import { pieceBounds, pontosDoCorredor } from '../../lib/floorSdf'
 import { temMaterial } from '../../lib/terrenoDoChao'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { BlocoDoQuintal, CasaLeve, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
 import type { TintasDoEstilo } from '../../types/mapa/estiloDaCidade'
 import type { ImperioVisto } from '../../types/mapa/imperio'
+import type { TerrenoVisto } from '../../types/mapa/terrenoDaCidade'
 import type { MoinhoNoPalco, MoinhosParaDesenhar } from './moinhosNoPalco'
 
 export interface CidadeParaDesenhar extends CenaDoPintor {
@@ -157,7 +161,7 @@ function ruasDoChao({ floor, width, height, grid }: Pick<MapData, 'floor' | 'wid
   return saida
 }
 
-type MapaDaCidade = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas'>
+type MapaDaCidade = Pick<MapData, 'grid' | 'width' | 'height' | 'floor' | 'cidade' | 'casasVistas' | 'quintalVisto' | 'gradeDasCasas' | 'estiloDasCasas' | 'ambiente'>
 
 type AparenciaPintada = Pick<CidadeParaDesenhar, 'estilo' | 'moinhos' | 'imperio'>
 
@@ -170,6 +174,14 @@ function aparencia(tintas: TintasDoEstilo | undefined, vento: number | undefined
     ...(imperio === undefined ? {} : { imperio: { estilo: imperio.estilo, riqueza: imperio.riqueza } }),
     ...(vento === undefined || lista.length === 0 ? {} : { moinhos: { vento, tinta: (tintas === undefined ? DE_PEDRA : tintasEmNumeros(tintas)).tinta, lista } }),
   }
+}
+
+/** O deserto ou a areia de ferro, com o vento da cena. Só onde o mapa tem a peça de areia. */
+function comOTerreno(map: MapaDaCidade, grade: number, visto: TerrenoVisto | undefined): Pick<CenaDoPintor, 'terreno'> {
+  if (visto === undefined) return {}
+  const pecas = map.floor.filter((p) => (p.piso ?? 0) === 0 && p.hidden !== true && (p.op === 'subtract' || (p.material !== undefined && ehChaoDeAreia(p.material))))
+  if (!pecas.some((p) => p.op === 'add')) return {}
+  return { terreno: { ...visto, vento: VETOR_DA_DIRECAO[ventoDoMapa(map).direcao], lados: [(map.width * map.grid) / grade, (map.height * map.grid) / grade], grade, pecas } }
 }
 
 const temRuaPintada = ({ ruas, obras }: RuasDoChao): boolean => obras !== undefined || ruas.some((r) => r.pintada !== undefined)
@@ -188,12 +200,13 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
     const { estilo, moinhos } = cidade
     const tinta = (c: CasaLeve): number => (estilo === undefined ? tintaDaCasa(paletas.get(c[7]) ?? 'barro', c[6]) : tintaBranca(estilo, c))
     const cara = aparencia(estilo === undefined ? undefined : soAsTintas(estilo), moinhos?.vento, () => (moinhos?.lugares ?? []).map(([, x, y, tam]) => moinhoEm(x, y, tam)), cidade.imperio)
-    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: cidade.quintal, ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara }
+    return { grade: cidade.grade, casas: casas.map((c) => naTela(c, tinta(c))), quintal: cidade.quintal, ...comOMuro(muro), ...comAsPilhas(cidade.obras ?? []), ...ruas, ...cara, ...comOTerreno(map, cidade.grade, terrenoDoMapa(cidade)) }
   }
   const { casasVistas = [], quintalVisto = [], estiloDasCasas } = map
   const grade = map.gradeDasCasas ?? map.grid
   const ruas = ruasDoChao(map, grade)
-  if (casasVistas.length === 0 && quintalVisto.length === 0 && !temRuaPintada(ruas)) return null
+  const doTerreno = comOTerreno(map, grade, estiloDasCasas?.terreno)
+  if (casasVistas.length === 0 && quintalVisto.length === 0 && !temRuaPintada(ruas) && doTerreno.terreno === undefined) return null
   const casas = casasVistas.flatMap((v) => (v.m === undefined && v.o === undefined ? [v.c] : []))
   const pilhas = casasVistas.flatMap((v) => (v.o === undefined ? [] : [v.o]))
   const muro = casasVistas.flatMap((v): PecaDoMuro[] => {
@@ -201,7 +214,7 @@ export function cidadeDoMapa(map: MapaDaCidade): CidadeParaDesenhar | null {
     return peca === null ? [] : [peca]
   })
   const cara = aparencia(estiloDasCasas?.tintas, estiloDasCasas?.vento, () => quintalVisto.flatMap(lerBlocoDoQuintal).flatMap((p) => (p.tipo === 'objeto' && p.peca === 'moinho' ? [moinhoEm(p.x, p.y, p.tam)] : [])), estiloDasCasas?.imperio)
-  return { grade, casas, quintal: quintalVisto, ...comOMuro(muro), ...comAsPilhas(pilhas), ...ruas, ...cara }
+  return { grade, casas, quintal: quintalVisto, ...comOMuro(muro), ...comAsPilhas(pilhas), ...ruas, ...cara, ...doTerreno }
 }
 
 export const cantosNaTela = ([x, y, giro, modelo]: NaTela, folga = 0) => cantosDoLugar({ x, y, giro, modelo }, folga)
@@ -218,7 +231,9 @@ function naBeira(casas: CenaDoPintor['casas']): CenaDoPintor['casas'] {
 }
 
 /** Tudo o que a cidade pinta, em casas; `null` = nada. */
-export function caixaDaCidade({ casas, quintal, ruas, obras = [], muro = [], pilhas = [] }: CenaDoPintor): Caixa | null {
+export function caixaDaCidade({ casas, quintal, ruas, obras = [], muro = [], pilhas = [], terreno }: CenaDoPintor): Caixa | null {
+  // As dunas vão até a moldura.
+  if (terreno !== undefined) return [0, 0, terreno.lados[0], terreno.lados[1]]
   const pontos = [...naBeira(casas).flatMap((c) => cantosNaTela(c)), ...muro.flatMap((p) => cantosDoLugar(lugarDaPeca(p))), ...pilhas.flatMap((p) => cantosDoCorpo(p[0])), ...quintal.flatMap((b) => cantosDoBloco(b))]
   const caixas = ruas.flatMap((r) => (r.pintada === undefined ? [] : [caixaDaRua(r, FOLGA_DA_RUA_LISA)]))
   for (const o of obras) caixas.push(caixaDaRua(o, FOLGA_DA_OBRA_PINTADA))
@@ -273,10 +288,13 @@ const SEM_PILHAS: readonly PilhaDeCorpos[] = []
 /** Quanto a sombra de um corpo cresce com a altura dele, em casas. */
 const SOMBRA_POR_ALTURA = 0.6
 
+/** Até onde a areia sente uma casa que nasceu, em casas. */
+const FOLGA_DA_AREIA = 16
 /** Quanto uma peça do quintal passa do bloco dela, em casas: a tira de roça, a maior de todas. */
 const ALCANCE_DO_QUINTAL = 6.5
 
 export interface CaixasMudadas {
+  readonly terreno: readonly Caixa[]
   readonly rua: readonly Caixa[]
   readonly telhado: readonly Caixa[]
   readonly quintal: readonly Caixa[]
@@ -285,12 +303,12 @@ export interface CaixasMudadas {
 /** Onde repintar entre duas cenas. A casa muda também o quintal: a terra em volta dela é pisada. */
 export function caixasMudadas(antes: CenaComMoinhos, depois: CenaComMoinhos): CaixasMudadas {
   // A cor de fora está em tudo: a cidade inteira se repinta.
-  if (JSON.stringify([antes.estilo, antes.imperio]) !== JSON.stringify([depois.estilo, depois.imperio])) {
+  if (JSON.stringify([antes.estilo, antes.imperio, antes.terreno]) !== JSON.stringify([depois.estilo, depois.imperio, depois.terreno])) {
     const tudo = [antes, depois].flatMap((c): Caixa[] => {
       const caixa = caixaDaCidade(c)
       return caixa === null ? [] : [caixa]
     })
-    return { rua: tudo, telhado: tudo, quintal: tudo }
+    return { terreno: tudo, rua: tudo, telhado: tudo, quintal: tudo }
   }
   const casas = diferentes(antes.casas, depois.casas, (c) => c.join(), (c) => [caixaDosPontos(cantosNaTela(c), FOLGA_DA_PINTURA)])
   const blocos = osDiferentes(antes.quintal, depois.quintal, (b) => `${b.id}|${b.p}`)
@@ -311,5 +329,8 @@ export function caixasMudadas(antes: CenaComMoinhos, depois: CenaComMoinhos): Ca
   const [a, b] = [antes, depois].map((c) => c.ruas.filter((r) => r.pintada !== undefined))
   const grade = depois.tampas?.grade ?? antes.tampas?.grade ?? 1
   const tampas = diferentes(antes.tampas?.pecas ?? [], depois.tampas?.pecas ?? [], textoDaTampa, (p) => [caixaDaPeca(p, grade)])
-  return { rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro, ...pilhas, ...altos], quintal: [...casas, ...quintal, ...ruas, ...obras] }
+  // A duna e a areia da rua medem a distância até a cidade: mudou uma casa, muda a areia em volta dela.
+  const comAreia = (caixas: readonly Caixa[]): readonly Caixa[] => (depois.terreno === undefined ? caixas : caixas.map(([x0, y0, x1, y1]): Caixa => [x0 - FOLGA_DA_AREIA, y0 - FOLGA_DA_AREIA, x1 + FOLGA_DA_AREIA, y1 + FOLGA_DA_AREIA]))
+  const doQuintal = comAreia([...casas, ...quintal, ...ruas, ...obras, ...(depois.terreno === undefined ? [] : [...muro, ...pilhas])])
+  return { terreno: depois.terreno === undefined ? [] : doQuintal, rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro, ...pilhas, ...altos], quintal: doQuintal }
 }

@@ -114,6 +114,8 @@ export interface CenaDaCidade {
   readonly aquedutos?: readonly AquedutoDoMapa[]
   /** O que há em volta da cidade. Ausente = grama. */
   readonly emVolta?: TerrenoDaCidade
+  /** A do botão: é dela que sai o lugar do que há no terreno. Ausente = a cidade foi feita à mão. */
+  readonly sementeDaCidade?: number
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }

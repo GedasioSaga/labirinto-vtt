@@ -25,6 +25,10 @@ export const PECAS_DO_QUINTAL = [
   'moitaFlor0', 'moitaFlor1', 'moitaFlor2', 'copaManso0', 'copaManso1', 'copaOliva0', 'copaOliva1', 'sol0', 'sol1', 'farolete', 'campanario', 'moinho',
   // A capital do império (`imperio/vidaDoImperio.ts`).
   'pinheiro0', 'pinheiro1', 'pinheiro2', 'pinheiro3', 'guindaste', 'muroEmRuina0', 'muroEmRuina1',
+  // O terreno em volta (`emVolta/vidaDoTerreno.ts`). O número no fim é o jeito dela, ou o quarto de volta em que foi pintada.
+  'acacia0', 'acacia1', 'acacia2', 'cacto0', 'cacto1', 'cacto2', 'arbusto0', 'arbusto1', 'arenito0', 'arenito1', 'arenito2', 'caveira', 'ossada0', 'ossada90', 'tenda0', 'tenda1',
+  'camelo0', 'camelo90', 'camelo180', 'camelo270', 'estaca', 'torreEmRuina', 'ourico0', 'ourico1', 'ourico2', 'lamina0', 'lamina1', 'lamina2', 'ima0x0', 'ima0x90', 'ima1x0', 'ima1x90',
+  'escoria0', 'escoria1', 'placa0', 'placa90', 'chapa0', 'chapa90', 'sucata0', 'sucata90', 'engrenagem', 'espinheiro0', 'espinheiro1', 'metalica0', 'metalica1', 'paraRaio', 'puas',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
 export type BarcoDoPorto = 'navio' | 'navioDeDois' | 'pesqueiro' | 'veleiro' | 'cargueiro' | 'velaAberta' | 'balsa' | 'bote'
@@ -48,6 +52,21 @@ export type PecaDoQuintal =
   | { readonly tipo: 'arco' | 'escada'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly larga: number }
   /** Um pedaço do chão de um monumento. */
   | PisoNoQuintal
+  | ChaoDaAreia
+
+/** O que se pinta na própria areia em volta da cidade. Nos três redondos, `frente` é o raio; a trilha vai ao longo do `giro`. */
+export interface ChaoDaAreia {
+  readonly tipo: 'daAreia'
+  readonly qual: 'oasis' | 'poca' | 'cratera' | 'trilha' | 'leira'
+  readonly x: number
+  readonly y: number
+  readonly giro: number
+  readonly frente: number
+  readonly fundo: number
+  /** De 0 a 999: o desenho da margem, ou a planta da leira. */
+  readonly jeito: number
+}
+const CHAOS_DA_AREIA: readonly ChaoDaAreia['qual'][] = ['oasis', 'poca', 'cratera', 'trilha', 'leira']
 
 const TIPO_PATIO = 200
 const TIPO_PUXADO = 201
@@ -58,6 +77,7 @@ const TIPO_ANEXO = 205
 const TIPO_ARCO = 206
 const TIPO_ESCADA = 207
 const TIPO_PISO = 208
+const TIPO_DA_AREIA = 209
 /** Quantas plantas de roça o pintor tem (`TINTAS_DA_ROCA`, `texturas/cidade/pintor.ts`). */
 export const PLANTAS_DA_ROCA = 4
 const VOLTA = Math.PI * 2
@@ -85,6 +105,7 @@ function bytesDaPeca(p: PecaDoQuintal, x0: number, y0: number): number[] {
     case 'anexo': return [TIPO_ANEXO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), ...dois(p.jeito)]
     case 'arco':
     case 'escada': return [p.tipo === 'arco' ? TIPO_ARCO : TIPO_ESCADA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA), byte(p.larga * NA_MEDIDA)]
+    case 'daAreia': return [TIPO_DA_AREIA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), ...dois(p.jeito), CHAOS_DA_AREIA.indexOf(p.qual)]
     case 'piso': return [TIPO_PISO, ...lugar, ...bytesDoPiso(p)]
     case 'mureta': return [p.sebe ? TIPO_SEBE : TIPO_MURO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA)]
   }
@@ -184,6 +205,12 @@ function ler(bloco: BlocoDoQuintal): PecaDoQuintal[] {
     if (tipo === TIPO_ANEXO && i + 11 <= cru.length) {
       pecas.push({ tipo: 'anexo', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: (b(i + 9) << 8) | b(i + 10) })
       i += 11
+      continue
+    }
+    const qual = CHAOS_DA_AREIA[b(i + 11)]
+    if (tipo === TIPO_DA_AREIA && i + 12 <= cru.length && qual !== undefined) {
+      pecas.push({ tipo: 'daAreia', qual, x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: (b(i + 9) << 8) | b(i + 10) })
+      i += 12
       continue
     }
     if ((tipo === TIPO_ARCO || tipo === TIPO_ESCADA) && i + 9 <= cru.length) {

@@ -340,6 +340,8 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       // As ruas da cidade entram antes para acabar por cima do terreno.
       if (cidadePintada !== null && contextoDeCamadas(mapaDaImagem).mestreVe('chao')) ctx.terreno.camada.parent?.addChildAt(cidadePintada.ruas, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
       if (terrenoDaImagem !== null) ctx.terreno.camada.parent?.addChildAt(terrenoDaImagem, ctx.terreno.camada.parent.getChildIndex(ctx.terreno.camada) + 1)
+      // As dunas em volta da cidade, por cima da areia lisa.
+      if (cidadePintada !== null && contextoDeCamadas(mapaDaImagem).mestreVe('chao')) ctx.terreno.fundo.parent?.addChildAt(cidadePintada.terreno, ctx.terreno.fundo.parent.getChildIndex(ctx.terreno.fundo) + 1)
       if (terrenoDeBaixo !== null) ctx.terreno.fundo.parent?.addChildAt(terrenoDeBaixo, ctx.terreno.fundo.parent.getChildIndex(ctx.terreno.fundo) + 1)
       for (const { pintura, doPalco } of deCimaDaImagem) doPalco.parent?.addChildAt(pintura, doPalco.parent.getChildIndex(doPalco) + 1)
       if (relevoDaImagem !== null) ctx.relevoContainer.addChild(relevoDaImagem)

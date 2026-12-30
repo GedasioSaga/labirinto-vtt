@@ -17,6 +17,8 @@ export interface CidadeNoMapa {
   /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
   readonly ruas: Container
   /** A faixa `cidadeQuintal`: a terra pisada e os fundos das casas. */
+  /** As dunas em volta dela: a faixa mais funda do chão. */
+  readonly terreno: Container
   readonly quintal: Container
   /** A faixa `cidadeTelhados`. */
   readonly telhados: Container
@@ -55,6 +57,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     },
     aoGirar: pedirQuadro,
   })
+  const terreno = faixaDaCidade('cidadeTerreno', palco.terreno)
   const ruas = faixaDaCidade('cidadeRuas', palco.ruas)
   const quintal = faixaDaCidade('cidadeQuintal', palco.quintal)
   const telhados = faixaDaCidade('cidadeTelhados', palco.telhados)
@@ -103,8 +106,10 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
   /** As ruas são chão: somem com a camada dele, e no mapa que se pinta inteiro numa imagem elas já estão na imagem. */
   const ruasAMostra = ({ map }: ReturnType<typeof useMapStore.getState>): boolean => contextoDeCamadas(map).mestreVe('chao') && map.floorStyle.renderMode !== 'raster'
   ruas.visible = ruasAMostra(useMapStore.getState())
+  terreno.visible = ruas.visible
   const pararDasRuas = useMapStore.subscribe(ruasAMostra, (sim) => {
     ruas.visible = sim
+    terreno.visible = sim
   })
 
   const pararDaFerramenta = useMapStore.subscribe((s) => s.activeTool === 'bairro', (naMao) => {
@@ -123,7 +128,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
 
   refazer()
   const parar = useMapStore.subscribe(
-    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo] as const,
+    (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento] as const,
     mudou,
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
@@ -136,5 +141,5 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     portoes.destruir()
     palco.destruir()
   })
-  return { ruas, quintal, telhados, ajustarAVista: palco.ajustarAVista }
+  return { terreno, ruas, quintal, telhados, ajustarAVista: palco.ajustarAVista }
 }

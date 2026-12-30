@@ -3,6 +3,7 @@
  * tupla: a forma e a altura saem do lugar dela (`regras/cidade/estilo.ts`), e trocar de estilo não move nada.
  */
 import type { ImperioVisto } from './imperio'
+import type { TerrenoVisto } from './terrenoDaCidade'
 
 export type ParedeBranca = 'branca' | 'creme' | 'areia'
 /** Um dos três prontos, ou a cor que o mestre escolheu, em `#rrggbb`. */
@@ -56,4 +57,6 @@ export interface EstiloVisto {
   readonly luz?: number
   /** O estilo e a riqueza da capital: é o que qualquer casa dela mostra. */
   readonly imperio?: ImperioVisto
+  /** As dunas em volta, com a areia que ela já viu. Ausente = grama, ou nenhuma areia à vista ainda. */
+  readonly terreno?: TerrenoVisto
 }

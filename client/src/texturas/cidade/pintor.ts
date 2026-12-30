@@ -14,13 +14,15 @@
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { ModeloDoTeto } from '../../lib/telhado/paletas'
-import { alcanceDaPeca, lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
+import { lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, distanciaDaLinha, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
 import { ESTILO_DE_FABRICA, ehTintaBranca, tintasEmNumeros, vesteDaTinta, vesteDoAnexo, type Cor, type VesteDaCasa } from '../../regras/cidade/estilo'
 import type { PilhaDeCorpos } from '../../regras/cidade/imperio/corpos'
 import type { TelhaDoImperio } from '../../regras/cidade/imperio/estilos'
 import type { PisoNoQuintal } from '../../regras/cidade/imperio/pecasEmBytes'
 import { ruido } from '../../regras/cidade/mar/curvas'
+import { folgaDaPeca } from './folgaDaPeca'
+import { criarPintorDoTerreno, type TerrenoNoPintor } from './terreno/pintorDoTerreno'
 import { PRIMEIRA_VILA, cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
 import { BORDA_DA_RUA, CHAOS_DA_RUA, type ChaoDaRua } from '../../regras/cidade/ruas'
 import type { FloorPiece } from '../../types/map'
@@ -49,7 +51,8 @@ export const NIVEL_DE_PERTO = -1
 export const NIVEL_DE_LONGE = 5
 export const ladoEmCasas = (nivel: number): number => (S * 2 ** nivel) / PX
 
-export type AndarDaCidade = 'rua' | 'quintal' | 'telhado'
+/** O 'terreno' fica embaixo de todo o chão, e só a cidade no deserto ou na areia de ferro o tem. */
+export type AndarDaCidade = 'terreno' | 'rua' | 'quintal' | 'telhado'
 
 export interface RuaNoPintor {
   readonly linha: readonly Ponto[]
@@ -85,6 +88,8 @@ export interface CenaDoPintor {
   readonly imperio?: ImperioVisto
   /** O que está de pé nos monumentos e nos aquedutos, em números. */
   readonly pilhas?: readonly PilhaDeCorpos[]
+  /** O deserto ou a areia de ferro em volta; ausente = grama. */
+  readonly terreno?: TerrenoNoPintor
   /** A página desenha as pás dos moinhos girando; ausente = elas entram paradas no azulejo. */
   readonly girando?: true
 }
@@ -272,6 +277,7 @@ export function criarPintor(): PintorDaCidade {
   const ferramentas = { lado: S, cadaPixel, por, escurecer, somarSombra, desenharPeca, ruido }
   const daMuralha = criarPintorDaMuralha(ferramentas)
   const dasObras = criarPintorDasObras({ ...ferramentas, pedaco })
+  const daAreia = criarPintorDoTerreno({ lado: S, cor, alfa, cadaPixel, desenharPeca })
   const daCapital = criarPintorDaCapital({ lado: S, sombra, cadaPixel, por, escurecer })
   const daBranca = criarEnfeitesBrancos({ cadaPixel, por, escurecer, cor, alfa })
 
@@ -414,6 +420,7 @@ export function criarPintor(): PintorDaCidade {
     })
     daMuralha.trocar(cena.muro ?? [], branco ? tintas : undefined)
     daCapital.trocar(cena, pisos)
+    daAreia.trocar(cena)
     pisada = terraPisada(cena)
   }
 
@@ -915,6 +922,7 @@ export function criarPintor(): PintorDaCidade {
     if (dasObras.temAqui(T)) dasObras.pintar(T)
     daCapital.pintarBeiraDoCanal(T)
     daCapital.pintarPisos(T)
+    daAreia.invadir(T)
     const daArena = daCapital.temAqui(T, true)
     if (daqui.length === 0 && baixos.length === 0 && !daArena) return true
     for (const e of daqui) if (e.tipo === 'roca') pintarRoca(T, e)
@@ -922,7 +930,10 @@ export function criarPintor(): PintorDaCidade {
     for (const e of daqui) {
       if (e.tipo === 'mureta') pintarMureta(T, e)
       else if (e.tipo === 'escada') daBranca.escada(T, e, tintas)
-      else if (e.tipo === 'objeto' && !ehCopa(e.peca)) pintarObjeto(T, e)
+      else if (e.tipo === 'objeto' && !ehCopa(e.peca)) {
+        pintarObjeto(T, e)
+        daAreia.naPeca(T, e)
+      }
     }
     const copas = daqui.flatMap((e) => (e.tipo === 'objeto' && ehCopa(e.peca) && comImagem(e) ? [e] : []))
     sombra.fill(0)
@@ -952,10 +963,11 @@ export function criarPintor(): PintorDaCidade {
     if (comMuro) daMuralha.pintar(T)
     if (comObra) daCapital.pintarCorpos(T, false)
     pintarAltas(T, doAlto)
+    daAreia.porCima(T)
     return true
   }
 
-  const pintarOAndar: Readonly<Record<AndarDaCidade, (T: Azulejo) => boolean>> = { rua: (T) => pintarRuas(T) && daCapital.pintarAvenidas(T), quintal: pintarQuintal, telhado: pintarCasas }
+  const pintarOAndar: Readonly<Record<AndarDaCidade, (T: Azulejo) => boolean>> = { terreno: daAreia.pintarChao, rua: (T) => pintarRuas(T) && daCapital.pintarAvenidas(T), quintal: pintarQuintal, telhado: pintarCasas }
 
   return {
     trocarCena,
@@ -984,15 +996,3 @@ export function criarPintor(): PintorDaCidade {
 type Objeto = Extract<PecaDoQuintal, { tipo: 'objeto' }>
 type ObjetoComImagem = Objeto & { readonly peca: NomeDaPecaPintada }
 const comImagem = (e: Objeto): e is ObjetoComImagem => temImagem(e.peca)
-
-/** Até onde do meio dela a peça pinta, em casas. */
-function folgaDaPeca(p: Exclude<PecaDoQuintal, { tipo: 'puxado' | 'anexo' | 'piso' }>): number {
-  switch (p.tipo) {
-    case 'patio': return p.raio + 1
-    case 'mureta': return p.comp / 2 + 1
-    case 'roca': return comprimento(p.frente, p.fundo) / 2 + 0.5
-    case 'arco':
-    case 'escada': return p.comp / 2 + p.larga + 1.7
-    case 'objeto': return alcanceDaPeca(p.peca, p.tam)
-  }
-}

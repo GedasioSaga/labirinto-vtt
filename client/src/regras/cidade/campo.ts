@@ -60,12 +60,12 @@ export function longeDeTudo({ bairros, barrado, casas, terreno }: Pick<CenaDaCid
 const cantosDaCaixa = ([x0, y0, x1, y1]: Caixa): Ponto[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
 
 /** O chão de cima neste ponto é capim? Fora de qualquer peça não é: ali o mestre deixou o fundo da cena. */
-function criarNoCapim(chao: readonly FloorPiece[], grade: number): (x: number, y: number) => boolean {
+export function criarNoChao(chao: readonly FloorPiece[], grade: number, serve: (material: string) => boolean): (x: number, y: number) => boolean {
   const deCima = [...chao].reverse().map((peca) => ({ peca, caixa: pieceBounds(peca) }))
   return (x, y) => {
     const [px, py] = [x * grade, y * grade]
     const topo = deCima.find(({ peca, caixa }) => px >= caixa.minX && px <= caixa.maxX && py >= caixa.minY && py <= caixa.maxY && pieceDistance(peca, px, py) <= 0)
-    return topo !== undefined && topo.peca.op === 'add' && topo.peca.material?.startsWith('grama') === true
+    return topo !== undefined && topo.peca.op === 'add' && topo.peca.material !== undefined && serve(topo.peca.material)
   }
 }
 
@@ -97,7 +97,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   const com = cena.bairros.filter(temCampo)
   const { terreno } = cena
   const pedida = mataPedida(cena)
-  if ((com.length === 0 && pedida === null) || terreno === undefined) return
+  if ((com.length === 0 && pedida === null) || terreno === undefined || cena.emVolta !== undefined) return
   const enfeites = cena.mar?.enfeites
   // Na cidade com mar a mata cobre a terra toda: a ilha sem casa também é verde.
   const [x0, y0, x1, y1] = enfeites === undefined ? caixaDosPontos(com.flatMap((b) => cantosDaCaixa(caixaDosPontos(b.contorno, LARGURA_DO_CAMPO)))) : [0, 0, terreno.largura, terreno.altura]
@@ -111,7 +111,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + 0.6, riscar(M, RUA))
   for (const c of cena.casas) varrerContorno(M, cantosDaCasa(c, 1), riscar(M, CASA))
 
-  const noCapim = criarNoCapim(terreno.chao, cena.grade)
+  const noCapim = criarNoChao(terreno.chao, cena.grade, (material) => material.startsWith('grama'))
   const beiras = com.map((b) => ({ linha: fechado(b.contorno), caixa: caixaDosPontos(b.contorno, LARGURA_DO_CAMPO) }))
   /** O ponto mais perto na beira de um bairro com campo; `null` = longe demais de todos. */
   const naBeira = (x: number, y: number): { readonly x: number; readonly y: number; readonly d: number } | null => {

@@ -3,6 +3,7 @@
  * ferro guardam as réguas deles. O terreno é do chão para fora: nenhuma casa sai do lugar. Pura.
  */
 import { isRecord } from '../../../lib/fio/validar'
+import type { CidadeDoMapa } from '../../../types/mapa/cidade'
 import type { DesertoDaCidade, FerroDaCidade, QualTerreno, TerrenoDaCidade, TerrenoVisto } from '../../../types/mapa/terrenoDaCidade'
 import { entre, sorte } from '../contas'
 
@@ -61,6 +62,10 @@ export const mesmosSoltos = (a: TerrenoDaCidade | undefined, b: TerrenoDaCidade 
 
 /** Em quantos lugares diferentes o mar de dunas pode começar. São poucos de propósito: por eles não se acha a semente. */
 const LUGARES = 64
+
+/** O terreno da cidade que está no mapa, como o pintor o lê. */
+export const terrenoDoMapa = ({ terreno, pronta, imperio }: Pick<CidadeDoMapa, 'terreno' | 'pronta' | 'imperio'>): TerrenoVisto | undefined =>
+  terreno === undefined ? undefined : terrenoQueSeVe(terreno, pronta?.semente ?? 1, imperio?.canal === true)
 
 /** O que o pintor precisa saber do terreno. Vai igual para a jogadora. `rio` = a água da cidade é o canal, e a margem dele fica verde. */
 export function terrenoQueSeVe(terreno: TerrenoDaCidade, semente: number, rio: boolean): TerrenoVisto {

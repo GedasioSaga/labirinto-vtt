@@ -109,11 +109,11 @@ function desbastar(cena: CenaDaCidade, { id, praca }: BairroDoMapa, cabem: numbe
 }
 
 /** Começa a erguer `planta` com o canto dela em `origem`, em casas da grade da cidade. `inicial` = a cena já com o terreno e a grama. */
-export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto, enfeites: Omit<MarDaCidade, 'agua'> = enfeitesDoMar({}), aparencia: AparenciaPedida = {}): ObraDaCidade {
+export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox, oy]: Ponto, enfeites: Omit<MarDaCidade, 'agua'> = enfeitesDoMar({}), aparencia: AparenciaPedida = {}, semente?: number): ObraDaCidade {
   const zona: Caixa = [ox, oy, ox + planta.largura, oy + planta.altura]
   const noLugar = (p: readonly Ponto[]): Ponto[] => p.map(([x, y]): Ponto => [curto(x + ox), curto(y + oy)])
   const { estilo: estiloDeAntes, emVolta: terrenoDeAntes, ...semEstilo } = inicial
-  let cena: CenaDaCidade = { ...semEstilo, ...(aparencia.estilo === undefined ? {} : { estilo: aparencia.estilo }), ...(aparencia.terreno === undefined ? {} : { emVolta: aparencia.terreno }) }
+  let cena: CenaDaCidade = { ...semEstilo, ...(aparencia.estilo === undefined ? {} : { estilo: aparencia.estilo }), ...(aparencia.terreno === undefined ? {} : { emVolta: aparencia.terreno }), ...(semente === undefined ? {} : { sementeDaCidade: semente }) }
   let enviada = inicial
   let avisos: readonly string[] = []
   const ruasDaCidade: FloorPiece[] = []
