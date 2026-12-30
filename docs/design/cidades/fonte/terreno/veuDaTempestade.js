@@ -16,7 +16,7 @@ const POEIRA = [22, 20, 26]
 /** A luz do sol atravessa a beira da cortina cor de ferrugem. */
 const NA_BEIRA = [128, 72, 46]
 const [CADA_RAIO, DURA_O_RAIO] = [0.55, 0.2]
-const MAIS_LONGO = 15
+const MAIS_LONGO = 20
 /** Segundos para a tempestade chegar quando ele a liga, e para sumir quando desliga. */
 const [CHEGA_EM, SOME_EM] = [0.7, 0.35]
 
@@ -132,7 +132,8 @@ export function criarVeuDaTempestade() {
       const p = c.createPattern(pronto.poeira, 'repeat')
       const passo = (NO_MAPA * k) / LADO
       p.setTransform(new DOMMatrix([passo * 1.9, 0, 0, passo, mil(frente * corre, NO_MAPA * k * 1.9), 0]))
-      c.globalAlpha = a
+      // Tempestade forte tem menos rasgo: a cortina fecha.
+      c.globalAlpha = a * mistura(1.1, 0.6, tempo.forca)
       c.fillStyle = p
       c.fillRect(frente - faixa, -raio, faixa, raio * 2)
     }
@@ -200,11 +201,13 @@ export function criarVeuDaTempestade() {
 
   function raio(ctx, { x, y, escala }, pontas, k, idade, grosso) {
     const [ax, ay] = pontas[Math.floor(sorte(752, k) * pontas.length)]
+    // Até a vizinha mais perto o raio era um risquinho: ele procura a ponta que está à distância sorteada.
+    const quero = mistura(6, MAIS_LONGO, sorte(753, k))
     let outra = null
-    let menor = MAIS_LONGO
+    let longe = 0
     for (const p of pontas) {
       const d = Math.hypot(p[0] - ax, p[1] - ay)
-      if (d > 2.5 && d < menor && sorte(753, k, Math.round(p[0] * 8)) < 0.6) [menor, outra] = [d, p]
+      if (d > 2.5 && d < MAIS_LONGO && (!outra || Math.abs(d - quero) < Math.abs(longe - quero))) [longe, outra] = [d, p]
     }
     if (!outra) return
     const [bx, by] = outra
@@ -213,7 +216,7 @@ export function criarVeuDaTempestade() {
     const n = 7
     const pontos = Array.from({ length: n + 1 }, (_, i) => {
       const s = i / n
-      const torto = Math.sin(s * Math.PI) * menor * 0.2
+      const torto = Math.sin(s * Math.PI) * longe * 0.2
       return [(ax + (bx - ax) * s + (sorte(754, k, vez, i) - 0.5) * 2 * torto - x) * escala, (ay + (by - ay) * s + (sorte(755, k, vez, i) - 0.5) * 2 * torto - y) * escala]
     })
     const forca = 1 - idade * idade
