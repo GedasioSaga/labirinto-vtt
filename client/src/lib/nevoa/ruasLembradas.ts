@@ -129,6 +129,8 @@ export interface OlharNasRuas {
   /** O Chão da cena, ainda com o que a zona oculta tapa. */
   readonly floor: readonly FloorPiece[]
   readonly lembrado: RuasLembradas | undefined
+  /** As peças de Chão que ela já conhecia. `undefined` = não há lembrança nenhuma. */
+  readonly conhecidas: { readonly has: (id: string) => boolean } | undefined
   readonly grid: number
   /** A rua que sai em trechos (`ruasQueSaemEmTrechos`). */
   readonly emTrechos: (peca: FloorPiece) => boolean

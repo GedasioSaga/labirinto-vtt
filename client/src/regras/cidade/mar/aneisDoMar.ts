@@ -123,7 +123,7 @@ export function trechosDePenhasco(campo: CampoDoMar, ilhas: MarEmCasas['ilhas'])
 }
 
 const guardados = new Map<string, CampoDoMar>()
-/** O mapa e o que está sendo mudado nele: mais do que isto só enche a memória (cada um tem até 3 MB). */
+/** O mapa e o que está sendo mudado nele: mais do que isto só enche a memória (cada um tem até 7 MB). */
 const CAMPOS_GUARDADOS = 4
 
 /** O campo guardado pelo texto do mar: a cena chega de novo a cada gesto, e o mar quase nunca mudou. */
@@ -136,7 +136,9 @@ export function campoGuardado(mar: MarEmCasas, largura: number, altura: number, 
     campo = cais.length === 0 ? campoDosAneis(mar, largura, altura) : comOCais(campoGuardado(mar, largura, altura, []), cais)
     const [maisVelho] = guardados.keys()
     if (guardados.size >= CAMPOS_GUARDADOS) guardados.delete(maisVelho)
-    guardados.set(chave, campo)
   }
+  // Quem acabou de ser usado vai para o fim da fila: o mar de antes do gesto serve de novo no gesto seguinte.
+  guardados.delete(chave)
+  guardados.set(chave, campo)
   return campo
 }

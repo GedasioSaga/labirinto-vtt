@@ -123,7 +123,16 @@ function ruasQueFaltam(uma: MapData, outra: MapData, seVe: (p: Ponto) => boolean
   return faltam
 }
 
-const semALuz = (map: MapData): string => JSON.stringify(map, (campo, valor: unknown) => (campo === 'luz' ? undefined : valor))
+/** O que a luz da cidade muda na tela dela: o estilo, que é um só para todas as casas, e a lanterna do cais que ela conhece. */
+const DA_LUZ = ['estiloDasCasas', 'lanternas']
+const semALuz = (map: MapData): string => JSON.stringify(map, (campo, valor: unknown) => (DA_LUZ.includes(campo) ? undefined : valor))
+
+/** O pedaço em que dois textos deixam de ser iguais. */
+function ondeDifere(a: string, b: string): string {
+  let i = 0
+  while (i < a.length && a[i] === b[i]) i += 1
+  return `${a.slice(Math.max(0, i - 60), i + 40)} | ${b.slice(Math.max(0, i - 60), i + 40)}`
+}
 
 function meioDaCelula(chave: string): Ponto {
   const [coluna, linha] = chave.split(',').map(Number)
@@ -166,9 +175,9 @@ describe('a cidade lembrada', () => {
           const nome = `${semente} ${qual}, ${gesto}`
           if (JSON.stringify(depois.floor) !== JSON.stringify(map.floor) || depois.aguas !== map.aguas || depois.cidade !== map.cidade) mudaram += 1
           const longe = fio([...caminho, com(depois, esta.longe)])
-          // A luz é da cidade inteira, também das casas que ela está vendo: só ela pode mudar.
-          const igual = gesto === 'luzes' ? semALuz(longe.tela) === semALuz(parada.tela) : longe.textos.at(-1) === parada.textos.at(-1)
-          if (!igual) erros.push(`${nome}, com ela longe: mudou`)
+          // A luz é da cidade inteira, também das casas que ela está vendo: só o que é dela pode mudar.
+          const [agora, antes] = gesto === 'luzes' ? [semALuz(longe.tela), semALuz(parada.tela)] : [longe.textos.at(-1) ?? '', parada.textos.at(-1) ?? '']
+          if (agora !== antes) erros.push(`${nome}, com ela longe: ${ondeDifere(agora, antes)}`)
           const deQuemChegou = fio([com(depois, beira)])
           for (const [onde, passos] of [['olhando', [...caminho.slice(0, -1), com(depois, beira)]], ['de volta', [...caminho, com(depois, esta.longe), com(depois, beira)]]] as const) { // as const: o nome e o caminho de cada coluna
             const falta = diferencas(fio(passos), deQuemChegou, beira)
