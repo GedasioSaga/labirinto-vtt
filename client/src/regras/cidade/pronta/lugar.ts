@@ -16,8 +16,8 @@ import { TETO_DE_CASAS } from '../encher'
 import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
 import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
-import { CASAS_DA_GRANDE, type Terreno } from './plano'
-import { casasDaComum, casasNaCidade, maiorQueCabe, terrenoDaPlanta } from './planta'
+import { type Terreno } from './plano'
+import { casasDaComum, casasNaCidade, ehDaComum, maiorQueCabe, terrenoDaPlanta } from './planta'
 
 /** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
 export type GramaDaCidade = 'grama-calma' | 'grama-seca'
@@ -33,6 +33,9 @@ const PERTO_DA_BORDA = 100
 /** O mapa cresce de tanto em tanto, e o que passa de 300 quadrados, de 100 em 100. */
 const PASSO_DO_MAPA = 50
 const MAPA_PEQUENO = 300
+
+/** A cidade traz água com terra dentro: o mar, ou o canal da capital. */
+export const temMar = ({ tipo, imperio }: Pick<EscolhasDaCidade, 'tipo' | 'imperio'>): boolean => tipo !== undefined && (tipo !== 'imperio' || imperio?.canal === true)
 
 export interface CidadeQueSai {
   /** Com as abertas. */
@@ -87,19 +90,20 @@ const resumos = new WeakMap<CidadeDoMapa, string>()
 function resumoDaCidade(cidade: CidadeDoMapa): string {
   const guardado = resumos.get(cidade)
   if (guardado !== undefined) return guardado
-  const { bairros, casas, muralhas = [], abertas = [] } = cidade
+  const { bairros, casas, muralhas = [], abertas = [], monumentos = [], aquedutos = [] } = cidade
   const novo = [
     resumo(bairros.flatMap(({ id, nome, contorno, semente, escolhas: e, paleta, vazios, ruasDele, praca, quemMora }) =>
       [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, quemMora?.zona, quemMora?.porCasa])),
     resumo(casas),
     resumo(muralhas.flatMap((m) => [m.id, m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])),
     resumo(abertas.map((a) => a.sala)),
+    ...(monumentos.length + aquedutos.length === 0 ? [] : [resumo([...monumentos.flatMap((m) => [m.id, m.tipo, m.x, m.y, m.giro, m.w, m.d, m.nome, m.nomeEscondido === true]), ...aquedutos.flatMap((a) => [a.id, a.p])])]),
   ].join('.')
   resumos.set(cidade, novo)
   return novo
 }
 
-const idsDosPortoes = (cidade: CidadeDoMapa): string[] => (cidade.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id))
+const idsDosPortoes = (cidade: CidadeDoMapa): string[] => [...(cidade.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id)), ...(cidade.monumentos ?? []).flatMap((m) => (m.portas ?? []).map(([id]) => id))]
 
 /** A parede por inteiro, com os campos sempre na mesma ordem: salvar e reabrir pode trocar a deles. */
 const paredeEmTexto = (parede: Wall | undefined): string => JSON.stringify(parede, (_campo, valor: unknown) => (isRecord(valor) ? Object.fromEntries(Object.entries(valor).sort()) : valor)) ?? ''
@@ -177,7 +181,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const pedidas = casasNaCidade(escolhas, casasPedidas, semente)
   const comImagem = map.background.type === 'image'
   /** A cidade comum com mar tem um tamanho só, o da costa ou o das ilhas: ela nasce desse tamanho ou não nasce, por pequena que seja. */
-  const comum = escolhas.tipo !== undefined && pedidas < CASAS_DA_GRANDE
+  const comum = escolhas.tipo !== undefined && ehDaComum(pedidas, escolhas)
   // O mar cobriria o que o mestre fez: a cidade com mar nasce ao lado, como a que encontra uma imagem de fundo.
   const semEla = escolhas.tipo === undefined || sai === 'nada' ? map : semACidade(map, sai)
   const aoLadoDeTudo = comImagem || (escolhas.tipo !== undefined && temCoisaDoMestre(semEla))
@@ -239,7 +243,7 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
   const deAgora = contarACidade(map)
   const casas = Math.min(pedidas, TETO_DE_CASAS - deAgora.casas)
   // Um mapa tem um mar com terra só: a segunda cidade com mar toma o lugar da primeira.
-  if (casas < (comum ? pedidas : MENOS_QUE_ISTO_NAO_VALE) || (escolhas.tipo !== undefined && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
+  if (casas < (comum ? pedidas : MENOS_QUE_ISTO_NAO_VALE) || (temMar(escolhas) && marComTerra(map) !== undefined)) return { tipo: 'perguntar', sai: deAgora }
   const lados = terrenoDaPlanta(casas, escolhas, semente)
   const [x0, y0, x1, y1] = caixaDaCidade(cidade)
   // Além da cidade dele, o mapa tem parede, objeto ou rua à mão? O mar passa ao lado disso também.

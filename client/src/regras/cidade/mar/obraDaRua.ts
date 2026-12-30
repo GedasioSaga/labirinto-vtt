@@ -2,17 +2,19 @@
  * A OBRA DA RUA (P46): onde a rua da cidade não é chão comum, e sim ponte, píer, cais, quebra-mar ou travessia de barco. Os
  * nomes, quem é seco, quem o bote atravessa e a leitura do arquivo. Pura.
  */
-import type { FeitioDaObra, ObraDaRua, TipoDaObra, TravessiaDaRua, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
+import type { FeitioDaBeira, FeitioDaObra, ObraDaRua, TipoDaObra, TravessiaDaRua, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
 import { isRecord } from '../../../lib/fio/validar'
 
-export const FEITIOS: readonly FeitioDaObra[] = ['cais', 'pier', 'quebramar', 'costao']
+export const FEITIOS: readonly FeitioDaObra[] = ['cais', 'pier', 'quebramar', 'costao', 'canal']
 export const TRAVESSIAS: readonly TravessiaDaRua[] = ['madeira', 'pedra', 'casas', 'balsa', 'barco', 'nada']
 const TIPOS: readonly TipoDaObra[] = [...FEITIOS, ...TRAVESSIAS]
 /** Teto de trechos de uma rua no arquivo: a rua mais comprida do maior mapa não cruza a água tantas vezes. */
 const TETO_DE_TRECHOS = 400
 
+/** A pedra que nasceu com a água, na margem: não é rua. */
+export const ehBeira = (feitio: FeitioDaObra | undefined): feitio is FeitioDaBeira => feitio === 'costao' || feitio === 'canal'
 /** A ficha anda em cima: a obra é chão por cima da água. */
-export const ehChaoNaAgua = (tipo: TipoDaObra): boolean => tipo !== 'balsa' && tipo !== 'barco' && tipo !== 'nada' && tipo !== 'costao'
+export const ehChaoNaAgua = (tipo: TipoDaObra): boolean => tipo !== 'balsa' && tipo !== 'barco' && tipo !== 'nada' && tipo !== 'costao' && tipo !== 'canal'
 /** Pedra até o fundo: aqui não há água nem para o bote. */
 export const ehSeca = (tipo: TipoDaObra): boolean => tipo === 'cais' || tipo === 'quebramar'
 /** O que existe no lugar. A balsa, o barco e o "nada" são só a ideia do mestre: nunca vão à jogadora. */

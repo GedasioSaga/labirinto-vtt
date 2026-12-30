@@ -4,6 +4,8 @@
  * grande em grade ou torta, em `plantaEmLinhas.ts`. Quem ergue é `obra.ts`. Pura.
  */
 import type { EscolhasDaCidade, TracadoDaCidade } from '../../../types/mapa/cidade'
+import { casasDaCapitalComum } from '../imperio/escolhas'
+import { FABRICA_DO_IMPERIO } from '../imperio/estilos'
 import { MAP_SIDE_MAX } from '../../../lib/mapFactory'
 import { entre, sorte, type Ponto } from '../contas'
 import { ILHAS_DE_FABRICA, quantasIlhas } from '../mar/escolhas'
@@ -11,6 +13,7 @@ import { discoDaCidade } from './disco'
 import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, casasQueCabem, planoDaCidade, terrenoDoPlano, type PlantaDaCidade, type Terreno } from './plano'
 import { plantaArquipelago, sobraNoMaiorMapa, terrenoDoArquipelago } from './plantaArquipelago'
 import { plantaCosteira, terrenoDaCosteira } from './plantaCosteira'
+import { plantaDaCapital, terrenoDaCapital } from './plantaDoImperio'
 import { plantaEmLinhas } from './plantaEmLinhas'
 import { plantaPequena, terrenoDaPequena } from './plantaPequena'
 
@@ -35,6 +38,7 @@ export function tracadoDaPlanta(casas: number, tracado: TracadoDaCidade, semente
 export function terrenoDaPlanta(casas: number, escolhas: EscolhasDaCidade, semente: number): Terreno {
   if (escolhas.tipo === 'costeira') return terrenoDaCosteira(casas, escolhas, semente)
   if (escolhas.tipo === 'arquipelago') return terrenoDoArquipelago(casas, escolhas, semente)
+  if (escolhas.tipo === 'imperio') return terrenoDaCapital(casas, escolhas, semente)
   return casas < CASAS_DA_GRANDE ? terrenoDaPequena(casas, escolhas) : terrenoDoPlano(planoDaCidade(casas, escolhas))
 }
 
@@ -46,9 +50,12 @@ const CASAS_DA_COSTA = 140
 const CASAS_DA_PRINCIPAL = 85
 const CASAS_POR_ILHA = 7
 
-/** Mais ou menos quantas casas o botão "Outra cidade pronta" põe na cidade com mar: o tamanho dela é o da costa ou o das ilhas, e não um número pedido. */
-export const casasDaComum = ({ tipo, ilhas }: Pick<EscolhasDaCidade, 'tipo' | 'ilhas'>): number =>
-  tipo === 'costeira' ? CASAS_DA_COSTA : CASAS_DA_PRINCIPAL + CASAS_POR_ILHA * (quantasIlhas(ilhas ?? ILHAS_DE_FABRICA, false) - 1)
+/** Mais ou menos quantas casas o botão "Outra cidade pronta" põe na cidade com mar e na capital: o tamanho dela é o da costa, o das ilhas ou o do império, e não um número pedido. */
+export const casasDaComum = ({ tipo, ilhas, imperio }: Pick<EscolhasDaCidade, 'tipo' | 'ilhas' | 'imperio'>): number =>
+  tipo === 'imperio' ? casasDaCapitalComum(imperio ?? FABRICA_DO_IMPERIO) : tipo === 'costeira' ? CASAS_DA_COSTA : CASAS_DA_PRINCIPAL + CASAS_POR_ILHA * (quantasIlhas(ilhas ?? ILHAS_DE_FABRICA, false) - 1)
+
+/** O tamanho é o da cidade comum deste tipo? A capital comum passa das mil casas, e por isso se conhece pelo número exato dela. */
+export const ehDaComum = (casas: number, escolhas: EscolhasDaCidade): boolean => (escolhas.tipo === 'imperio' ? casas === casasDaComum(escolhas) : casas < CASAS_DA_GRANDE)
 
 /**
  * A maior cidade grande com mar que cabe, da menor grande até a pedida, ou `null` se nem a menor. `sobra` = quantas vezes o terreno de
@@ -73,7 +80,8 @@ export function maiorQueCabe(pedidas: number, sobra: (casas: number) => number):
 
 /** Das casas pedidas, quantas cabem no maior mapa. A comum com mar tem um tamanho só, e cabe sempre. */
 export function casasNaCidade(escolhas: EscolhasDaCidade, pedidas: number, semente: number): number {
-  if (escolhas.tipo === undefined || pedidas < CASAS_DA_GRANDE) return casasQueCabem(escolhas, pedidas)
+  if (escolhas.tipo === undefined || (escolhas.tipo !== 'imperio' && pedidas < CASAS_DA_GRANDE)) return casasQueCabem(escolhas, pedidas)
+  if (ehDaComum(pedidas, escolhas)) return pedidas
   const sobra = (casas: number): number => (escolhas.tipo === 'arquipelago' ? sobraNoMaiorMapa(casas, escolhas, semente) : MAP_SIDE_MAX / Math.max(...terrenoDaPlanta(casas, escolhas, semente)))
   return maiorQueCabe(pedidas, sobra) ?? CASAS_DA_GRANDE
 }
@@ -106,6 +114,7 @@ function noMeioDoTerreno(planta: PlantaDaCidade, [largura, altura]: Terreno): Pl
 export function plantaDaCidade(casas: number, escolhas: EscolhasDaCidade, semente: number, terreno: Terreno = terrenoDaPlanta(casas, escolhas, semente)): PlantaDaCidade {
   if (escolhas.tipo === 'costeira') return noMeioDoTerreno(plantaCosteira(casas, escolhas, semente), terreno)
   if (escolhas.tipo === 'arquipelago') return noMeioDoTerreno(plantaArquipelago(casas, escolhas, semente), terreno)
+  if (escolhas.tipo === 'imperio') return plantaDaCapital(casas, escolhas, semente, terreno)
   const jeito = tracadoDaPlanta(casas, escolhas.tracado, semente)
   const planta = casas < CASAS_DA_GRANDE ? plantaPequena(casas, escolhas, semente, jeito, terreno)
     : jeito === 0 ? plantaRedonda(casas, escolhas, semente, terreno) : plantaEmLinhas(casas, escolhas, semente, jeito === 2, terreno)

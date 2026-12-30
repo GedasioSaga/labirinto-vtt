@@ -7,10 +7,12 @@ import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
 import { entre } from '../contas'
+import { lerImperio } from '../imperio/escolhas'
+import { FABRICA_DO_IMPERIO } from '../imperio/estilos'
 
 type Opcao<T> = { readonly id: T; readonly nome: string }
 
-export const TIPOS_DE_CIDADE: readonly Opcao<TipoDaCidade | 'murada'>[] = [{ id: 'murada', nome: 'Murada' }, { id: 'costeira', nome: 'Costeira' }, { id: 'arquipelago', nome: 'Arquipélago' }]
+export const TIPOS_DE_CIDADE: readonly Opcao<TipoDaCidade | 'murada'>[] = [{ id: 'murada', nome: 'Murada' }, { id: 'costeira', nome: 'Costeira' }, { id: 'arquipelago', nome: 'Arquipélago' }, { id: 'imperio', nome: 'Império' }]
 export const COSTAS: readonly Opcao<FormaDaCosta>[] = [{ id: 'baia', nome: 'Baía' }, { id: 'reta', nome: 'Reta' }, { id: 'cabo', nome: 'Cabo' }, { id: 'foz', nome: 'Foz de rio' }]
 export const LADOS_DO_MAR: readonly Opcao<0 | 1 | 2 | 3>[] = [{ id: 0, nome: 'Embaixo' }, { id: 1, nome: 'À direita' }, { id: 2, nome: 'Em cima' }, { id: 3, nome: 'À esquerda' }]
 export const BEIRAS: readonly Opcao<BeiraDoMar>[] = [{ id: 'mistura', nome: 'Mistura' }, { id: 'praia', nome: 'Praia' }, { id: 'falesia', nome: 'Penhasco' }]
@@ -95,9 +97,9 @@ export function lerTerras(v: unknown): { readonly terras?: readonly TerraDoMar[]
 }
 
 /** O que enfeita o mar da cidade que nasce com estas escolhas. */
-export const enfeitesDoMar = ({ costa, noMar }: Pick<EscolhasDaCidade, 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => ({ navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
+export const enfeitesDoMar = ({ tipo, costa, noMar }: Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => (tipo === 'imperio' ? { navio: false, barcos: 0, mata: 0, rochas: 0 } : { navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
 
-export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'> & {
+export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar' | 'imperio' | 'estilo' | 'moinhos'> & {
   /** Quantas muralhas o mestre queria em cada tipo de cidade. */
   readonly muralhas?: Partial<Readonly<Record<TipoDaCidade | 'murada', EscolhasDaCidade['muralhas']>>>
 }
@@ -107,14 +109,21 @@ export function doTipoLido(v: unknown): DoTipo {
   const e = campos(v)
   if (e.tipo === 'costeira') return { tipo: 'costeira', costa: lerCosta(e.costa), noMar: lerMar(e.noMar) }
   if (e.tipo === 'arquipelago') return { tipo: 'arquipelago', ilhas: lerIlhas(e.ilhas), noMar: lerMar(e.noMar) }
+  if (e.tipo === 'imperio') return { tipo: 'imperio', imperio: lerImperio(e.imperio) }
   return {}
 }
 
 /** As escolhas com outro tipo de cidade. O que o mestre já tinha escolhido naquele tipo (`guardadas`) volta. */
 export function comOTipo(escolhas: EscolhasDaCidade, tipo: TipoDaCidade | 'murada', guardadas: DoTipo): EscolhasDaCidade {
-  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, ...resto } = escolhas
+  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, imperio: _imperio, ...resto } = escolhas
+  if (tipo === 'imperio') {
+    // A capital tem as casas e os telhados dela: a branca e azul e os moinhos esperam o mestre voltar a outro tipo.
+    const { estilo: _estilo, moinhos: _moinhos, ...semVeste } = resto
+    return { ...semVeste, tipo, imperio: guardadas.imperio ?? FABRICA_DO_IMPERIO }
+  }
   // A costeira branca nasce sem muro nenhum, e isso é dela: a murada volta com o de antes.
-  const comuns = { ...resto, muralhas: guardadas.muralhas?.[tipo] ?? guardadas.muralhas?.murada ?? escolhas.muralhas }
+  const veste = escolhas.tipo !== 'imperio' ? {} : { ...(guardadas.estilo === undefined ? {} : { estilo: guardadas.estilo }), ...(guardadas.moinhos === undefined ? {} : { moinhos: guardadas.moinhos }) }
+  const comuns = { ...resto, ...veste, muralhas: guardadas.muralhas?.[tipo] ?? guardadas.muralhas?.murada ?? escolhas.muralhas }
   const noMar = guardadas.noMar ?? MAR_DE_FABRICA
   if (tipo === 'costeira') return { ...comuns, tipo, costa: guardadas.costa ?? COSTA_DE_FABRICA, noMar }
   return tipo === 'arquipelago' ? { ...comuns, tipo, ilhas: guardadas.ilhas ?? ILHAS_DE_FABRICA, noMar } : comuns

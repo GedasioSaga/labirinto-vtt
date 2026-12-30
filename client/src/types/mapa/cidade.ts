@@ -5,6 +5,8 @@
  */
 import type { EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, MarDaCidade, TipoDaCidade } from './cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco, MoinhosDaCidade } from './estiloDaCidade'
+import type { AquedutoDoMapa, ClasseDoBairro, EscolhasDoImperio, MonumentoDoMapa, PaletaDoImperio } from './imperio'
+import type { TerrenoDaCidade } from './terrenoDaCidade'
 
 /** As escolhas do cartão do bairro. `aperto`, `torto` e `tamanho` vão de 0 a 1. */
 export interface EscolhasDoBairro {
@@ -21,7 +23,7 @@ export interface EscolhasDoBairro {
   praca?: boolean
 }
 
-export type PaletaDoBairro = 'barro' | 'vinho' | 'ardosia' | 'musgo' | 'palha'
+export type PaletaDoBairro = 'barro' | 'vinho' | 'ardosia' | 'musgo' | 'palha' | PaletaDoImperio
 
 /**
  * `[n, x, y, giro, modelo, pintura, cor, bairro, marcas]`. `n` nunca se repete na cena. A frente é o lado +y da casa sem
@@ -62,6 +64,8 @@ export interface BairroDoMapa {
   /** Ausente = sem praça, ou a praça ligada que ainda não achou lugar. */
   praca?: PracaDoBairro
   quemMora?: QuemMoraNoBairro
+  /** Só na capital: quem mora ali. */
+  classe?: ClasseDoBairro
 }
 
 /**
@@ -127,6 +131,10 @@ export interface EscolhasDaCidade {
   estilo?: EstiloBranco
   /** Ausente = nenhum. */
   moinhos?: EscolhasDosMoinhos
+  /** Só com o tipo Império. */
+  imperio?: EscolhasDoImperio
+  /** Ausente = grama em volta. */
+  terreno?: TerrenoDaCidade
   /** Como em `CidadeDoMapa.luzes`. */
   luzes?: number
   /** Quantas casas o "Encher" pede. */
@@ -189,6 +197,14 @@ export interface CidadeDoMapa {
   estilo?: EstiloBranco
   /** Ausente = nenhum. Só do mestre: a mesa recebe os que conhece em `quintalVisto`. */
   moinhos?: MoinhosDaCidade
+  /** Presente = é a capital de um império. Só do mestre: a mesa recebe o que se vê das casas em `estiloDasCasas`. */
+  imperio?: EscolhasDoImperio
+  /** Só do mestre: a mesa recebe as partes que conhece em `casasVistas`. */
+  monumentos?: readonly MonumentoDoMapa[]
+  /** Só do mestre, pelo mesmo motivo. */
+  aquedutos?: readonly AquedutoDoMapa[]
+  /** Ausente = grama em volta. Só do mestre: a mesa recebe `terrenoVisto`. */
+  terreno?: TerrenoDaCidade
   /** A força das janelas e das lanternas acesas à tarde e à noite, de 0 a 1. Ausente = apagadas. A mesa a recebe em `estiloDasCasas`. */
   luzes?: number
 }

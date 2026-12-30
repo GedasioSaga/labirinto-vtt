@@ -2,6 +2,7 @@
  * OS MODELOS DA CASA LEVE (P30): tamanhos, cores e formas do telhado, e a leitura da tupla que o mapa guarda. Puro.
  */
 import type { CasaLeve, CasaVista, PaletaDoBairro, PecaDoMuro } from '../../types/mapa/cidade'
+import { PALETAS_DO_IMPERIO, VILAS, type TelhaDoImperio } from './imperio/estilos'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, dentroDoContorno, sorte, type Cantos, type Ponto } from './contas'
 
 export const N = 0
@@ -20,12 +21,15 @@ export const MARCA_DA_PONTE = 2
 /** A casa em cima de uma ponte: conta na cidade, sai e volta com a ponte, e não abre. */
 export const naPonte = (c: CasaLeve): boolean => (c[MARCAS] & MARCA_DA_PONTE) !== 0
 
-/** Frente x fundo de cada modelo, em casas inteiras (é o que a planta de cômodos pede), do menor ao maior. Os dois últimos são armazéns. */
-export const MODELOS: readonly (readonly [frente: number, fundo: number])[] = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8]]
-/** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. */
+/** Frente x fundo de cada modelo, em casas inteiras (é o que a planta de cômodos pede), do menor ao maior: as comuns, os dois armazéns e as vilas dos nobres. */
+export const MODELOS: readonly (readonly [frente: number, fundo: number])[] = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...VILAS]
+/** Os dois que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. */
 export const CASAS_COMUNS = 12
+/** Dali em diante são as vilas com pátio, que só o bairro dos nobres da capital sorteia. */
+export const PRIMEIRA_VILA = CASAS_COMUNS + 2
+export const ehArmazem = (modelo: number): boolean => modelo >= CASAS_COMUNS && modelo < PRIMEIRA_VILA
 
-export type TelhaDaCasa = 'telhas' | 'tabuinhas' | 'ardosia' | 'palha'
+export type TelhaDaCasa = 'telhas' | 'tabuinhas' | 'ardosia' | 'palha' | TelhaDoImperio
 
 export interface PaletaDeTelhados {
   readonly id: PaletaDoBairro
@@ -48,12 +52,20 @@ export const TINTAS = PALETAS.length * TONS
 /** Formas de telhado que `lerPintura` conhece. */
 export const PINTURAS = 24
 
+/** Daqui em diante são as cores das casas da capital. A casa branca começa em 100 (`estilo.ts`). */
+export const TINTA_DO_IMPERIO = 200
+
 /** O número único da cor que se vê: o jogador recebe este, que não diz de qual bairro a casa é. */
 export function tintaDaCasa(paleta: PaletaDoBairro, cor: number): number {
+  const daCapital = PALETAS_DO_IMPERIO.findIndex((p) => p.id === paleta)
+  if (daCapital >= 0) return TINTA_DO_IMPERIO + daCapital * TONS + cor
   return Math.max(0, PALETAS.findIndex((p) => p.id === paleta)) * TONS + cor
 }
 
+export const TETO_DA_TINTA_DO_IMPERIO = TINTA_DO_IMPERIO + PALETAS_DO_IMPERIO.length * TONS
+
 export function telhaDaTinta(tinta: number): readonly [telha: TelhaDaCasa, cor: string] {
+  if (tinta >= TINTA_DO_IMPERIO) return PALETAS_DO_IMPERIO[Math.floor((tinta - TINTA_DO_IMPERIO) / TONS)].tons[(tinta - TINTA_DO_IMPERIO) % TONS]
   return PALETAS[Math.floor(tinta / TONS)].tons[tinta % TONS]
 }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ehBeira } from '../../regras/cidade/mar/obraDaRua'
 import { NOMES_DAS_TRAVESSIAS, travessiasDa } from '../../regras/cidade/mar/travessias'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { porBote } from '../../stores/cidade/boteNoPier'
@@ -62,7 +63,7 @@ function NaAgua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPi
 export function CartaoDaRua({ rua, peca }: { readonly rua: RuaDaCena; readonly peca: FloorPiece }) {
   const largura = Math.round(rua.largura * 10) / 10
   const feitio = peca.obra?.feitio
-  if (feitio !== undefined && feitio !== 'costao') return <CaisPosto id={rua.id} feitio={feitio} largura={largura} bote={<NaAgua key={rua.id} rua={rua} peca={peca} />} />
+  if (feitio !== undefined && !ehBeira(feitio)) return <CaisPosto id={rua.id} feitio={feitio} largura={largura} bote={<NaAgua key={rua.id} rua={rua} peca={peca} />} />
   return (
     <>
       <Cabeca titulo={rua.beco ? 'Beco' : 'Rua'}>{`${largura.toLocaleString('pt-BR')} ${largura === 1 ? 'quadrado' : 'quadrados'} de largura`}</Cabeca>

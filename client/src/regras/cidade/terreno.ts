@@ -5,11 +5,14 @@ import type { FloorPiece } from '../../types/map'
 import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cidade'
 import type { MarDaCidade, ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { EstiloBranco, MoinhosDaCidade } from '../../types/mapa/estiloDaCidade'
+import type { AquedutoDoMapa, EscolhasDoImperio, MonumentoDoMapa } from '../../types/mapa/imperio'
+import type { TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
   type Caixa, type Cantos, type Malha, type Ponto,
 } from './contas'
+import { barradoDoImperio, riscarOImperio } from './imperio/obstaculos'
 import type { MarEmCasas } from './mar/aneisDoMar'
 import { aguaEm, molhaACasa, type CampoDoMar } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
@@ -105,6 +108,12 @@ export interface CenaDaCidade {
   readonly estilo?: EstiloBranco
   /** Ausente = nenhum. Eles seguram casa e quintal, como a muralha. */
   readonly moinhos?: MoinhosDaCidade
+  /** Só na capital: o que o mestre escolheu para ela. */
+  readonly imperio?: EscolhasDoImperio
+  readonly monumentos?: readonly MonumentoDoMapa[]
+  readonly aquedutos?: readonly AquedutoDoMapa[]
+  /** O que há em volta da cidade. Ausente = grama. */
+  readonly emVolta?: TerrenoDaCidade
   /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
   readonly semTeto?: true
 }
@@ -121,7 +130,7 @@ const EM_VOLTA_DA_TORRE = 0.4
 /** A linha da muralha; a fechada repete a primeira quina no fim. */
 export const linhaDaMuralha = ({ p, fechada }: Pick<MuralhaDoMapa, 'p' | 'fechada'>): readonly Ponto[] => (fechada ? [...p, p[0]] : p)
 
-type OQueBarra = Pick<CenaDaCidade, 'barrado' | 'muralhas' | 'moinhos'>
+type OQueBarra = Pick<CenaDaCidade, 'barrado' | 'muralhas' | 'moinhos' | 'monumentos' | 'aquedutos'>
 
 /** O que barra, mais o muro com esta folga e os moinhos. */
 function comOMuro({ barrado, muralhas = [], moinhos }: OQueBarra, folga: number): Barrado {
@@ -135,7 +144,9 @@ export function barradoDoQuintal(cena: OQueBarra): Barrado {
   const { muralhas = [] } = cena
   const comMuro = comOMuro(cena, FOLGA_DO_MURO_NO_QUINTAL)
   const torres = muralhas.flatMap((m) => m.pecas.filter(([tipo]) => tipo === TORRE).map(([, x, y, , lado]) => ({ p: [[x, y]] as const, r: lado / 2 + EM_VOLTA_DA_TORRE }))) // as const: o ponto como tupla
-  return torres.length === 0 ? comMuro : { ...comMuro, linhas: [...comMuro.linhas, ...torres] }
+  const obras = barradoDoImperio(cena)
+  if (torres.length + obras.linhas.length + obras.areas.length === 0) return comMuro
+  return { linhas: [...comMuro.linhas, ...torres, ...obras.linhas], areas: [...comMuro.areas, ...obras.areas] }
 }
 
 export const FOLGA_DA_RUA = 0.15
@@ -218,6 +229,7 @@ export function terrenoDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, casas:
   const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa))
   for (const r of ruas) varrerLinha(M, r.linha, r.largura / 2, riscar(M, RUA))
   const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16), campo }
+  riscarOImperio(cena, T, caixa)
   for (const [x, y, giro, w, d] of bairro.vazios) {
     const P = cantosDoRetangulo(x, y, giro, w, d)
     T.lotes.por(caixaDosPontos(P), { P, folga: 0 })

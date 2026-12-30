@@ -21,6 +21,7 @@ import { marComTerra, obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
+import { enfeitesDoImperio } from './imperio/escolhas'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
 import type { MarcoDaPlanta } from './pronta/plano'
 import { quintalDaCidade } from './quintal'
@@ -78,17 +79,22 @@ function casaFixa(c: CasaLeve): CasaLeve {
 export function marDaCena(agua: Agua, map: Pick<MapData, 'width' | 'height' | 'grid' | 'cidade'>, grade: number): MarDaCena {
   const armazens = map.cidade?.pronta?.escolhas.costa?.armazens ?? undefined
   const enfeites = map.cidade?.mar
-  return { ...medidaDoMar(agua, map, grade), ...(armazens === undefined ? {} : { armazens }), ...(enfeites === undefined ? {} : { enfeites }) }
+  const doCanal = map.cidade?.imperio === undefined ? {} : { deCais: true } as const // as const: o campo é `true`, e não um boolean qualquer
+  return { ...medidaDoMar(agua, map, grade), ...doCanal, ...(armazens === undefined ? {} : { armazens }), ...(enfeites === undefined ? {} : { enfeites }) }
 }
 
 /** As escolhas da cidade com o estilo, os moinhos e as luzes que ela tem agora. Os que não há saem: o arquivo da cidade de telhas não muda. */
-export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luzes }: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes'>): EscolhasDaCidade {
-  const { estilo: _estilo, moinhos: _moinhos, luzes: _luzes, ...resto } = escolhas
-  return { ...resto, ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos: escolhasDosMoinhosDaqui({ moinhos }) }), ...(luzes === undefined ? {} : { luzes }) }
+export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luzes, terreno, imperio }: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'terreno' | 'imperio'>): EscolhasDaCidade {
+  const { estilo: _estilo, moinhos: _moinhos, luzes: _luzes, terreno: _terreno, ...resto } = escolhas
+  return { ...resto, ...(terreno === undefined ? {} : { terreno }), ...(imperio === undefined || resto.imperio === undefined ? {} : { imperio: { ...resto.imperio, ...enfeitesDoImperio(imperio) } }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos: escolhasDosMoinhosDaqui({ moinhos }) }), ...(luzes === undefined ? {} : { luzes }) }
 }
 
-/** O estilo e os moinhos, só os que há. */
-export const aparenciaDe = ({ estilo, moinhos }: Pick<CidadeDoMapa, 'estilo' | 'moinhos'> = {}): Pick<CidadeDoMapa, 'estilo' | 'moinhos'> => ({ ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }) })
+/** O que o mestre muda sem mover casa: o estilo, os moinhos e o terreno em volta. Só os que há. */
+export const aparenciaDe = ({ estilo, moinhos, emVolta }: Pick<CenaDaCidade, 'estilo' | 'moinhos' | 'emVolta'>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'terreno'> => ({ ...(emVolta === undefined ? {} : { terreno: emVolta }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }) })
+
+/** O que faz da cidade uma capital. Nada nas outras. */
+export const capitalDe = ({ imperio, monumentos, aquedutos }: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> = {}): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> =>
+  (imperio === undefined ? {} : { imperio, monumentos: monumentos ?? [], aquedutos: aquedutos ?? [] })
 
 export function cenaDoMapa(map: MapData): CenaDaCidade {
   const { cidade } = map
@@ -103,7 +109,7 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   const mar = marComTerra(map)
   return {
     ...(mar === undefined ? {} : { mar: marDaCena(mar, map, grade) }),
-    ...aparenciaDe(cidade),
+    ...aparenciaDe({ estilo: cidade?.estilo, moinhos: cidade?.moinhos }), ...(cidade?.terreno === undefined ? {} : { emVolta: cidade.terreno }), ...capitalDe(cidade),
     grade, bairros, proximo: cidade?.proximo ?? 1, casas: abertas.length === 0 ? casas : [...casas, ...abertas.map((a) => casaFixa(a.c))],
     ruas: ruasDoMapa(map, bairros, grade), barrado: obstaculosDoMapa(fechado, grade),
     terreno: {
@@ -142,6 +148,8 @@ function contarAMuralha(cena: CenaDaCidade, id: number | undefined): Pick<Respos
   return { muralha: { id: muralha.id, torres: quantas(TORRE), portoes: quantas(PORTAO) } }
 }
 
+const SO_APARENCIA: ReadonlySet<GestoDaCidade['tipo']> = new Set(['mudarEstilo', 'mudarMoinhos', 'mudarImperio', 'mudarTerreno'])
+
 /** O gesto inteiro: as casas, as ruas, a muralha com os portões e o quintal. */
 export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): RespostaDaCidade {
   const r = fazerGesto(antes, gesto)
@@ -154,11 +162,11 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
   }
   const { grade, proximo, bairros, casas, muralhas = [] } = cena
   // A ilha com anotação segura a cidade: a única ilha, virada em mata, ainda é dela.
-  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
+  if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0 && (cena.monumentos ?? []).length === 0 && (comum.ilha?.terras ?? cena.mar?.enfeites?.terras ?? []).length === 0) return { ...comum, cidade: null, patios: 0 }
   const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
   const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)
-  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(gesto.tipo === 'mudarEstilo' || gesto.tipo === 'mudarMoinhos' ? { soAparencia: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(SO_APARENCIA.has(gesto.tipo) ? { soAparencia: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }), ...aparenciaDe(cena), ...capitalDe(cena) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */

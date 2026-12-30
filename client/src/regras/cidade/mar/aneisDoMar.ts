@@ -6,7 +6,7 @@
 import { marchingSquares } from '../../../lib/floorContour'
 import { areaComSinal, indiceDosAneis, invertido } from '../../../lib/agua/aneis'
 import { Blocos, caixaDosPontos, comprimento, curto, distanciaAoTrecho, enxugar, entre, numeroDoTexto, type Ponto } from '../contas'
-import { FALESIA, LONGE, PRAIA, fazerCampo, type CaisDoPlano, type CampoDoMar, type FormaDoMar } from './campo'
+import { CAIS, FALESIA, LONGE, PRAIA, fazerCampo, type CaisDoPlano, type CampoDoMar, type FormaDoMar } from './campo'
 import { passarDaMoldura } from './margem'
 
 /** Largura da areia, da beira para dentro. */
@@ -23,6 +23,8 @@ export interface MarEmCasas {
   readonly contorno: readonly number[]
   readonly ilhas: readonly (readonly number[])[]
   readonly bancos: readonly (readonly number[])[]
+  /** A beira toda é parede de pedra: o canal da capital. */
+  readonly deCais?: true
 }
 
 /** Os anéis do que é negativo em `valor`, com a área positiva no de fora. A borda do campo se repete para fora: o anel da costa passa do mapa. */
@@ -84,21 +86,21 @@ export function beiraDosAneis(margens: readonly (readonly Ponto[])[], bancos: Ma
 }
 
 /** O campo da água que está no mapa: a mesma conta, com os anéis no lugar das formas. */
-export function campoDosAneis({ contorno, ilhas, bancos }: MarEmCasas, largura: number, altura: number, cais: readonly CaisDoPlano[] = []): CampoDoMar {
+export function campoDosAneis({ contorno, ilhas, bancos, deCais }: MarEmCasas, largura: number, altura: number, cais: readonly CaisDoPlano[] = []): CampoDoMar {
   // O anel de fora primeiro, e a lagoa dentro dele depois: a última forma vence.
   const daTerra = ilhas.map((xy) => ({ xy, area: areaComSinal(xy) })).sort((a, b) => Math.abs(b.area) - Math.abs(a.area))
   const formas: FormaDoMar[] = [
     { faz: 'agua', reta: true, beira: 'falesia', p: fechado(passarDaMoldura(pares(contorno), largura, altura)) },
     ...daTerra.map(({ xy, area }): FormaDoMar => ({ faz: area >= 0 ? 'terra' : 'agua', reta: true, beira: 'falesia', p: fechado(pares(xy)) })),
   ]
-  return fazerCampo({ base: 'terra', formas }, largura, altura, cais, { beiraEm: beiraDosAneis(formas.map((f) => f.p), bancos), exata: true })
+  return fazerCampo({ base: 'terra', formas }, largura, altura, cais, { beiraEm: deCais === true ? () => CAIS : beiraDosAneis(formas.map((f) => f.p), bancos), exata: true })
 }
 
-/** Os trechos da beira que não têm areia nem calçamento: é onde o penhasco se desenha. Cada um em casas, com a água à esquerda de quem anda. */
-export function trechosDePenhasco(campo: CampoDoMar, ilhas: MarEmCasas['ilhas']): Ponto[][] {
+/** Os trechos da beira que não têm areia nem calçamento: é onde o penhasco se desenha. Cada um em casas, com a água à esquerda de quem anda. `qual` = a parede do canal pede os dela. */
+export function trechosDePenhasco(campo: CampoDoMar, ilhas: MarEmCasas['ilhas'], qual = FALESIA): Ponto[][] {
   const { passo, L, A, beira } = campo
   const [largura, altura] = [L * passo, A * passo]
-  const ehPenhasco = ([x, y]: Ponto): boolean => x > 0 && y > 0 && x < largura && y < altura && beira[Math.min(A - 1, Math.floor(y / passo)) * L + Math.min(L - 1, Math.floor(x / passo))] === FALESIA
+  const ehPenhasco = ([x, y]: Ponto): boolean => x > 0 && y > 0 && x < largura && y < altura && beira[Math.min(A - 1, Math.floor(y / passo)) * L + Math.min(L - 1, Math.floor(x / passo))] === qual
   return ilhas.flatMap((xy) => {
     const p = pares(invertido(xy)).flatMap((a, i, todos): Ponto[] => {
       const b = todos[(i + 1) % todos.length]
