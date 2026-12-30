@@ -4,6 +4,9 @@
  * discordarem. Pura.
  */
 import type { Agua, FloorPiece, MapData, RegionPoint } from '../../types/map'
+import { distanciaAoTrecho } from '../../regras/cidade/contas'
+import { LARGURA_DA_AREIA } from '../../regras/cidade/mar/aneisDoMar'
+import { caixaDosAneis } from '../agua/aneis'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { pointInRing } from '../floorContour'
 import { mapaDoPiso, pisoDe } from '../pisos'
@@ -21,16 +24,42 @@ const pontosDoAnel = (xy: readonly number[]): RegionPoint[] => {
   return p
 }
 
-/** O mar sem as ilhas que moram no escondido, com a lagoa e a areia delas. Nada saiu: a mesma água. */
-export function marSemAsIlhasDe(agua: Agua, escondido: (p: RegionPoint) => boolean): Agua {
+/** Da areia à beira da ilha, em px: zero com um ponto dela na ilha, infinito além do `alcance`. */
+function daAreiaAIlha(areia: readonly number[], xy: readonly number[], alcance: number): number {
+  const [a, b] = [caixaDosAneis([areia]), caixaDosAneis([xy])]
+  if (a === null || b === null || a.x0 > b.x1 + alcance || a.x1 < b.x0 - alcance || a.y0 > b.y1 + alcance || a.y1 < b.y0 - alcance) return Infinity
+  const ilha = pontosDoAnel(xy)
+  let perto = Infinity
+  for (const p of pontosDoAnel(areia)) {
+    if (pointInRing(p, ilha)) return 0
+    ilha.forEach((q, i) => {
+      const antes = ilha[(i + ilha.length - 1) % ilha.length]
+      perto = Math.min(perto, distanciaAoTrecho(p.x, p.y, antes.x, antes.y, q.x, q.y))
+    })
+  }
+  return perto <= alcance ? perto : Infinity
+}
+
+/**
+ * O mar sem as ilhas que moram no escondido, com a lagoa e a areia delas. A areia é da ilha que ela beira: vai junto mesmo com a maior
+ * parte dela fora da zona, ou sobraria um anel de praia no mar. `casa` = o lado da casa da cidade, em px. Nada saiu: a mesma água.
+ */
+export function marSemAsIlhasDe(agua: Agua, casa: number, escondido: (p: RegionPoint) => boolean): Agua {
   if (agua.ilhas === undefined) return agua
-  const saem = agua.ilhas.map(pontosDoAnel).filter((anel) => mostly(anel, escondido))
-  if (saem.length === 0) return agua
-  const some = (xy: number[]): boolean => {
+  const daZona = agua.ilhas.filter((xy) => mostly(pontosDoAnel(xy), escondido))
+  if (daZona.length === 0) return agua
+  const saem = daZona.map(pontosDoAnel)
+  const some = (xy: readonly number[]): boolean => {
     const anel = pontosDoAnel(xy)
     return mostly(anel, escondido) || saem.some((fora) => mostly(anel, (p) => pointInRing(p, fora)))
   }
-  const [ilhas, bancos] = [agua.ilhas.filter((xy) => !some(xy)), agua.bancos?.filter((xy) => !some(xy))]
+  const ilhas = agua.ilhas.filter((xy) => !some(xy))
+  const alcance = LARGURA_DA_AREIA * casa
+  const bancos = agua.bancos?.filter((areia) => {
+    if (some(areia)) return false
+    const daQueSai = Math.min(...daZona.map((ilha) => daAreiaAIlha(areia, ilha, alcance)))
+    return daQueSai === Infinity || ilhas.some((ilha) => daAreiaAIlha(areia, ilha, alcance) < daQueSai)
+  })
   return { ...agua, ilhas, ...(bancos === undefined ? {} : { bancos: bancos.length === 0 ? undefined : bancos }) }
 }
 
@@ -52,15 +81,18 @@ export function pecaNaZona(zonas: ZonasAtivas): (peca: FloorPiece) => PecaNaZona
   }
 }
 
+/** O lado da casa da cidade em px: a grade do mapa pode ter mudado depois que ela nasceu. */
+export const ladoDaCasa = (map: Pick<MapData, 'cidade' | 'grid'>): number => map.cidade?.grade ?? map.grid
+
 const aguasCortadas = cortesPorLista<Agua>()
 const obrasCortadas = cortesPorLista<FloorPiece>()
 
 const iguais = <T>(a: readonly T[], b: readonly T[]): boolean => a.length === b.length && a.every((v, i) => v === b[i])
 
-/** As águas do mapa com o mar sem as ilhas do escondido, na mesma lista quando nada saiu. `chave` = o estado do escondido. */
-export const aguasSemAsIlhasDe = (aguas: Agua[], chave: string, escondido: (p: RegionPoint) => boolean): Agua[] =>
-  aguasCortadas(aguas, chave, (lista) => {
-    const nova = lista.map((agua) => marSemAsIlhasDe(agua, escondido))
+/** As águas do mapa com o mar sem as ilhas do escondido, na mesma lista quando nada saiu. `chave` = o estado do escondido; `casa` = o lado da casa da cidade. */
+export const aguasSemAsIlhasDe = (aguas: Agua[], chave: string, casa: number, escondido: (p: RegionPoint) => boolean): Agua[] =>
+  aguasCortadas(aguas, `${chave}|${casa}`, (lista) => {
+    const nova = lista.map((agua) => marSemAsIlhasDe(agua, casa, escondido))
     return iguais(nova, lista) ? lista : nova
   })
 
@@ -77,7 +109,7 @@ export function comOMarDela(map: MapData, piso: number, fechadas: (doPiso: MapDa
   const zonas = faseDasZonasOcultas({ map: doPiso, revealedToPlayer: zonaAberta })
   const comZona = zonas.zones.length > 0
   const chave = chaveDasZonas(zonas.playerConcealZones)
-  const aguas = !temIlha || !comZona || map.aguas === undefined ? map.aguas : aguasSemAsIlhasDe(map.aguas, chave, zonas.inConcealZone)
+  const aguas = !temIlha || !comZona || map.aguas === undefined ? map.aguas : aguasSemAsIlhasDe(map.aguas, chave, ladoDaCasa(map), zonas.inConcealZone)
   if (!temObra) return aguas === map.aguas ? map : { ...map, aguas }
   const secretas = fechadas(doPiso).filter((sala) => sala.points.length >= 3)
   const escondidas = map.floor.filter((peca) => peca.obra !== undefined && (peca.hidden === true || !camadas.jogadorVeItem('peca', peca)))

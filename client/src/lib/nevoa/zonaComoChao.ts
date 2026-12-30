@@ -21,7 +21,7 @@ import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
 import { drawingSamplePoints, interiorSamples, isStrokeDrawing, propSamplePoints, stairSamples } from './amostras'
-import { aguasSemAsIlhasDe, pecaNaZona } from './marEscondido'
+import { aguasSemAsIlhasDe, ladoDaCasa, pecaNaZona } from './marEscondido'
 import { drawingOutline, floorInCells, listaSemIds } from './pincelNoChao'
 import { paredesSemAZona, reguaDasParedes } from './paredesForaDaZona'
 import { clippedIslandId, drawingAreaRing, floorOutsideZones } from './recorteNaZona'
@@ -214,7 +214,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
       ? {}
       : {
           // O mar com terra (P46) perde a ilha que mora na zona: ali ele segue liso.
-          aguas: aguasSemAsIlhasDe(ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)), chave, escondido),
+          aguas: aguasSemAsIlhasDe(ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)), chave, ladoDaCasa(map), escondido),
         }),
     ...(map.carimbos === undefined ? {} : { carimbos: ficam(map.carimbos, foraDaZona) }),
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
