@@ -6,7 +6,7 @@ import { mapaDoPiso } from '../../lib/pisos'
 import { dentroDaSala, noPedaco, type SalaDaVida } from '../../lib/vida/sala'
 import type { MapData, Prop } from '../../types/map'
 import { ehRenteAoPiso } from '../interior/rentesAoPiso'
-import { pecasDaCidade } from './rua/pecasDaCidade'
+import { copasDaCidade, pecasDaCidade } from './rua/pecasDaCidade'
 
 /*
  * O VÃO LIVRE (30/12/2026, saiu de `bancasDaFeira.ts`): o que já ocupa o chão de uma Sala ou de uma rua, para as bancas da feira e os enfeites
@@ -56,7 +56,8 @@ export function caixasDoPiso(map: MapData, piso: number): Caixa[] {
     ...doPiso.props.filter((p) => p.mobilia === undefined || !ehRenteAoPiso(p.mobilia)).map(caixaDoObjeto),
     ...doPiso.tokens.map((t) => ({ x1: t.x - (t.size * map.grid) / 2, y1: t.y - (t.size * map.grid) / 2, x2: t.x + (t.size * map.grid) / 2, y2: t.y + (t.size * map.grid) / 2 })),
     ...doPiso.pins.map((p) => ({ x1: p.x - map.grid / 2, y1: p.y - map.grid / 2, x2: p.x + map.grid / 2, y2: p.y + map.grid / 2 })),
-    // O chafariz e as barracas.
+    // O chafariz e as barracas, e as copas das árvores.
+    ...copasDaCidade(map, piso),
     ...pecasDaCidade(map, piso).map(({ contorno }) => ({ x1: Math.min(...contorno.map(([x]) => x)), y1: Math.min(...contorno.map(([, y]) => y)), x2: Math.max(...contorno.map(([x]) => x)), y2: Math.max(...contorno.map(([, y]) => y)) })),
     ...doPiso.stairs.flatMap((e) => e.segments.map((s) => ({ x1: Math.min(s.x1, s.x2) - e.stepWidth / 2, y1: Math.min(s.y1, s.y2) - e.stepWidth / 2, x2: Math.max(s.x1, s.x2) + e.stepWidth / 2, y2: Math.max(s.y1, s.y2) + e.stepWidth / 2 }))),
   ]

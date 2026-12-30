@@ -56,6 +56,19 @@ function pecasDoQuintal(quintal: readonly BlocoDoQuintal[], grade: number): read
   return pecas.length === 0 ? NENHUMA : pecas
 }
 
+/** Meia largura da copa de tamanho 1, em casas. */
+const MEIA_COPA_CASAS = 1.2
+
+/** As copas que a cidade pinta: a gente passa por baixo, mas a fogueira, o palco e a banca ficariam em cima das folhas. */
+export function copasDaCidade({ cidade }: Pick<MapData, 'cidade'>, piso: number): readonly { readonly x1: number; readonly y1: number; readonly x2: number; readonly y2: number }[] {
+  if (piso !== 0 || cidade === undefined) return []
+  return cidade.quintal.flatMap(lerBlocoDoQuintal).flatMap((peca) => {
+    if (peca.tipo !== 'objeto' || !peca.peca.startsWith('copa')) return []
+    const meia = MEIA_COPA_CASAS * peca.tam
+    return [{ x1: (peca.x - meia) * cidade.grade, y1: (peca.y - meia) * cidade.grade, x2: (peca.x + meia) * cidade.grade, y2: (peca.y + meia) * cidade.grade }]
+  })
+}
+
 /** As peças da cidade que a gente contorna neste piso. O mesmo quintal devolve a MESMA lista. */
 export function pecasDaCidade(map: Pick<MapData, 'cidade'>, piso: number): readonly PecaQueSegura[] {
   const { cidade } = map
