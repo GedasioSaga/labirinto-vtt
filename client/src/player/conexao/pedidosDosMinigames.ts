@@ -3,7 +3,7 @@ import type { PlayerMessage, SomFalhouMessage, CutsceneCarregandoMessage, Cutsce
 import type { MochilaPlayerMessage } from '../../net/protocoloDaMochila'
 import type { TrocaPlayerMessage } from '../../net/protocoloDaTroca'
 import type { DancaPlayerMessage } from '../../net/protocoloDaDanca'
-import { dancaAceitaDesistir, dancaAceitaPronto, dancaNaPista } from '../estadoDaDanca'
+import { dancaAceitaDesistir, dancaAceitaPronto, dancaEsperaPremio, dancaNaPista } from '../estadoDaDanca'
 import type { FogoPlayerMessage } from '../../net/protocoloDoFogo'
 import { fogoAceitaDesistir, fogoAceitaPronto, fogoEmJogo, type FogoParaOJogo } from '../estadoDoFogo'
 import type { BolhaPlayerMessage } from '../../net/protocoloDaBolha'
@@ -245,8 +245,9 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     dancaFim(placar) {
       const danca = ctx.state.danca
-      if (!dancaNaPista(danca) || !ctx.enviarDanca({ type: 'danca.fim', sessao: danca.sessao, placar })) return false
-      ctx.setState({ danca: { ...danca, fimEnviado: true } })
+      if (danca === undefined || !(dancaEsperaPremio(danca) || dancaNaPista(danca))) return false
+      if (!ctx.enviarDanca({ type: 'danca.fim', sessao: danca.sessao, placar })) return false
+      ctx.setState({ danca: { ...danca, fimEnviado: true, pedindoPremio: danca.desfecho !== undefined } })
       return true
     },
 
@@ -442,10 +443,12 @@ export function criarPedidosDosMinigames(ctx: ContextoDosMinigames): PedidosDosM
 
     prepararAlquimia(oQue) {
       const alquimia = ctx.state.alquimia
-      if (alquimia === undefined || alquimia.preparo !== undefined) return false
+      if (alquimia === undefined || alquimia.fimEnviado) return false
+      // O preparo que ela largou sai daqui: o mestre dá outro número.
+      const { preparo: _largado, ...resto } = alquimia
       const vez = alquimia.vez + 1
       if (!dizerSePronta('alquimia', alquimia, true, () => ctx.enviarAlquimia({ type: 'alquimia.preparar', sessao: alquimia.sessao, ...oQue, vez }))) return false
-      ctx.setState({ alquimia: { ...alquimia, vez } })
+      ctx.setState({ alquimia: { ...resto, vez } })
       return true
     },
 

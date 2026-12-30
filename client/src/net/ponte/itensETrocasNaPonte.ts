@@ -116,7 +116,8 @@ export function criarItensETrocasNaPonte(ctx: ContextoDosItensETrocas) {
       if (naoGravou?.tradeUpdate !== undefined) announceTrade(naoGravou.tradeUpdate)
       return false
     }
-    void dispatch(result)
+    const depois = result.depoisDeGravar?.() ?? []
+    void dispatch(depois.length === 0 ? result : { ...result, outbound: [...result.outbound, ...depois] })
     broadcastNow()
     return true
   }

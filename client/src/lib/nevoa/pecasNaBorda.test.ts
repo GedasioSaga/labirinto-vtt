@@ -14,12 +14,12 @@ const estilo = { color: '#886644', width: 4 }
 const redondo = { ...estilo, filled: true, fillAlpha: 0.4 }
 
 /** A curva como a tela a desenha (`pixi/drawDrawings.ts`: os Bézier dos pontos), em passos miúdos. */
-function comoDesenha(pontos: readonly RegionPoint[]): RegionPoint[] {
+function comoDesenha(pontos: readonly RegionPoint[], passos = 40): RegionPoint[] {
   const traco: RegionPoint[] = [pontos[0]]
   let a = pontos[0]
   for (const { c1, c2, end } of catmullRomToBezierSegments([...pontos])) {
-    for (let i = 1; i <= 40; i += 1) {
-      const t = i / 40
+    for (let i = 1; i <= passos; i += 1) {
+      const t = i / passos
       const u = 1 - t
       const em = (eixo: 'x' | 'y'): number => u * u * u * a[eixo] + 3 * u * u * t * c1[eixo] + 3 * u * t * t * c2[eixo] + t * t * t * end[eixo]
       traco.push({ x: em('x'), y: em('y') })
@@ -56,9 +56,11 @@ describe('o desenho cortado pela borda do mapa', () => {
     for (const points of [
       [{ x: 300, y: 200 }, { x: 700, y: 650 }, { x: 1300, y: 300 }],
       [{ x: 500, y: 100 }, { x: 900, y: 150 }, { x: 1250, y: 400 }, { x: 850, y: 600 }, { x: 400, y: 700 }],
+      // Pontos a milhares de px um do outro, com a dobra do lado de dentro.
+      [{ x: 200, y: 6300 }, { x: 600, y: 300 }, { x: 6600, y: 500 }],
     ]) {
       const curva: Drawing = { id: 'rio', kind: 'curve', points, ...estilo }
-      const inteira = comoDesenha(points)
+      const inteira = comoDesenha(points, 400)
       const cortadas = desenhosNaBorda([curva], BORDA)
       expect(cortadas.length).toBeGreaterThan(0)
       expect(cortadas.every((d) => d.kind === 'curve')).toBe(true)

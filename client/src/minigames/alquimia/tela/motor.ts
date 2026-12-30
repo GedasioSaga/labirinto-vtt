@@ -21,8 +21,8 @@ import type { DificuldadeAlquimia } from '../tipos'
 export type FaseDaBancada = 'bancada' | 'pedindo' | 'jogo' | 'fim' | 'esperando' | 'demo' | 'nascendo' | 'resultado'
 
 export interface PainelDaBancada {
-  /** A etapa falhou, ou a demonstração acabou. */
-  tipo: 'falhou' | 'assim'
+  /** A etapa falhou, a demonstração acabou, ou o Lobby não guardou o frasco. */
+  tipo: 'falhou' | 'assim' | 'recusado'
   tom: Tom
   titulo: string
   texto: string
@@ -238,6 +238,13 @@ export class MotorDaBancada {
   volteiSemNada(motivo: string): void {
     if (this.vista.resultado !== null || (this.vista.fase === 'demo' && this.demo?.daEtapa !== true)) return
     this.fecha({ aviso: { texto: motivo, forte: true } })
+  }
+
+  /** O Lobby não aceitou a ficha com o frasco: o preparo jogado fica à espera, e `segue` manda as mesmas notas. `false` = não havia preparo jogado. */
+  naoGuardou(motivo: string): boolean {
+    if (this.preparo === null || this.vista.fase !== 'esperando') return false
+    this.muda({ fase: 'fim', aviso: SEM_AVISO, painel: { tipo: 'recusado', tom: 'ruim', titulo: 'O frasco não foi guardado', texto: motivo } })
+    return true
   }
 
   // ─── A bancada ────────────────────────────────────────────────────────────

@@ -45,6 +45,7 @@ export function faseDasFichasELuzes(ctx: {
   brokenRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['brokenRoofIds']
   cegas: ReturnType<typeof faseDasCamadasEDosOlhos>['cegas']
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
+  cobertoDeCima: ReturnType<typeof faseDosComodos>['cobertoDeCima']
   comigoNoTunel: ReturnType<typeof faseDasCamadasEDosOlhos>['comigoNoTunel']
   /** As fichas dela que passaram da borda do mapa e quem vai com elas (`comQuemVaiAlemDaBorda`). */
   comElaAlemDaBorda: ReadonlySet<string>
@@ -88,7 +89,7 @@ export function faseDasFichasELuzes(ctx: {
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
   watchTargets: ReadonlySet<string> | undefined
 }) {
-  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, comElaAlemDaBorda, comigoNoTunel, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noMorro, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
+  const { authorityByToken, barras, brokenRoofIds, cegas, closedRoofIds, cobertoDeCima, comElaAlemDaBorda, comigoNoTunel, companionOf, fichasDeJogador, fichasDoPersonagem, formas, guardSegments, hiddenByAncestorIds, inHiddenPlace, inRoomHiddenFromPlayer, inSecretRoom, isClosedSecret, isPointKnown, isSeenFromAfar, isVisible, knownWalls, layerTokens, loanOf, map, mapaDaVisao, mapaInteiro, memoryMode, naCamadaDoJogador, noMorro, olhoDeCima, owned, ownTokens, pastilhas, pinoOf, playerId, preludio, radiusOf, raioNormalDe, regioesNaCamada, roofHides, secretFromPlayer, stairs, swallowedByClosedRoof, underClosedRoof, underRoofIds, watchTargets } = ctx
 
 
   /**
@@ -336,13 +337,14 @@ export function faseDasFichasELuzes(ctx: {
   const sentLight = (l: Light): Light => lightForPlayer(l.attachedTokenId === undefined || sentTokenIds.has(l.attachedTokenId) ? l : luzSemDono(l))
   /**
    * A luz está à vista? Pelo centro, como sempre. Com CONE no escuro o centro é a ponta do claro, em cima da borda da
-   * visão: vale também um ponto logo à frente dela, se nenhuma parede de verdade os separa e o lugar dela não é escondido.
+   * visão: vale também um ponto logo à frente dela, se nenhuma parede de verdade os separa e o lugar dela não é escondido
+   * nem coberto pelo chão de quem olha de cima.
    */
   let paredesDeVerdade: Segment[] | null = null
   const luzAVista = (l: Light): boolean => {
     const centro = { x: l.x, y: l.y }
     if (tochaNoTunel(l) || isVisible(centro)) return true
-    if (l.forma?.cone === undefined || inHiddenPlace(centro)) return false
+    if (l.forma?.cone === undefined || inHiddenPlace(centro) || cobertoDeCima?.(centro) === true) return false
     const frente = noEixoDoCone(l, PASSO_A_FRENTE_DO_CONE)
     return isVisible(frente) && hasLineOfSight(centro, frente, (paredesDeVerdade ??= guardSegments()), 'luz')
   }

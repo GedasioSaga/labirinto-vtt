@@ -81,6 +81,20 @@ export interface ConfigDaPartida {
   contagem: 'faixa' | 'antes'
 }
 
+/** O placar que vai ao mestre, do resultado que está na tela. */
+export const placarFinalDe = (r: ResultadoDaDanca): DancaPlacarFinal => ({
+  precisao: Math.min(1, Math.max(0, r.precisao)),
+  letra: r.letra ?? letraDe(r.precisao),
+  falhou: r.motivo === 'falhou',
+  perfeito: r.contagem.perfeito,
+  bom: r.contagem.bom,
+  ok: r.contagem.ok,
+  errou: r.contagem.errou,
+  comboMax: r.comboMax,
+  segOk: r.seguradas.inteiras,
+  segTotal: r.seguradas.total,
+})
+
 export interface SaidaDoMotor {
   enviarToques(lote: { eventos: DancaEvento[]; placar: DancaPlacarAoVivo }): void
   enviarFim(placar: DancaPlacarFinal): void
@@ -596,18 +610,7 @@ export class MotorDaDanca {
       const r = resultadoDaPartida(p, this.notaMin)
       this.resultado = r
       this.enviarLote()
-      this.saida.enviarFim({
-        precisao: Math.min(1, Math.max(0, r.precisao)),
-        letra: r.letra ?? letraDe(r.precisao),
-        falhou: motivo === 'falhou',
-        perfeito: r.contagem.perfeito,
-        bom: r.contagem.bom,
-        ok: r.contagem.ok,
-        errou: r.contagem.errou,
-        comboMax: r.comboMax,
-        segOk: r.seguradas.inteiras,
-        segTotal: r.seguradas.total,
-      })
+      this.saida.enviarFim(placarFinalDe(r))
     }
     if (this.intervaloDosToques !== null) window.clearInterval(this.intervaloDosToques)
     this.intervaloDosToques = null

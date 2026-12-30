@@ -1,7 +1,8 @@
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import { chaoDaPrevia } from '../../lib/foraDoMapa/chaoDaPrevia'
+import { corDaImportada } from '../../lib/foraDoMapa/corDaImportada'
 import type { PecaDeFora, TamanhoDoMapa } from '../../lib/foraDoMapa/fora'
-import type { MapData } from '../../types/map'
+import type { MapData, TexturaImportada } from '../../types/map'
 import { DesenhoDaCena } from '../DesenhoDaCena'
 import { arteDaCena } from '../SceneOverview'
 import type { ArtFrame, SceneArt } from '../sceneOverviewArt'
@@ -41,11 +42,32 @@ function Borda({ d, nova = false }: { d: string; nova?: boolean }) {
 }
 
 /** A miniatura da cena com o chão na cor do material e da textura, por cima das salas e embaixo das paredes. */
-function arteDaPrevia(mapa: MapData, piso: number): SceneArt | null {
+function arteDaPrevia(mapa: MapData, piso: number, importadas: ReadonlyMap<string, string>): SceneArt | null {
   const art = arteDaCena(mapa, piso)
   if (art === null) return null
-  const chao = chaoDaPrevia(mapa, piso).map(({ d, color }) => ({ key: `chao-${color}`, d, color, filled: true, faded: false }))
+  const chao = chaoDaPrevia(mapa, piso, importadas).map(({ d, color }) => ({ key: `chao-${color}`, d, color, filled: true, faded: false }))
   return chao.length === 0 ? art : { ...art, regions: [...art.regions, ...chao] }
+}
+
+const SEM_CORES: ReadonlyMap<string, string> = new Map()
+
+/** A cor de cada textura que o mestre importou, pelo id. Enquanto as imagens não são lidas, o chão delas fica na cor da miniatura. */
+function useCoresDasImportadas(texturas: readonly TexturaImportada[] | undefined): ReadonlyMap<string, string> {
+  const [cores, setCores] = useState(SEM_CORES)
+  useEffect(() => {
+    if (texturas === undefined) return
+    let aberta = true
+    const ler = async (): Promise<void> => {
+      const lidas = await Promise.all(texturas.map(async (textura) => ({ id: textura.id, cor: await corDaImportada(textura) })))
+      if (aberta) setCores(new Map(lidas.flatMap(({ id, cor }): [string, string][] => (cor === null ? [] : [[id, cor]]))))
+    }
+    // `corDaImportada` nunca rejeita: a imagem que não abre fica sem cor.
+    void ler()
+    return () => {
+      aberta = false
+    }
+  }, [texturas])
+  return cores
 }
 
 export interface PreviaDoTamanhoProps {
@@ -63,7 +85,8 @@ export interface PreviaDoTamanhoProps {
  * fora. Mora na janela, e não por cima do mapa: a janela cobre o mapa, e a miniatura cabe o antes e o depois juntos.
  */
 export function PreviaDoTamanho({ mapa, piso, novo, ficamFora }: PreviaDoTamanhoProps) {
-  const cena = useMemo(() => arteDaPrevia(mapa, piso), [mapa, piso])
+  const importadas = useCoresDasImportadas(mapa.texturasImportadas)
+  const cena = useMemo(() => arteDaPrevia(mapa, piso, importadas), [mapa, piso, importadas])
   const { grid } = mapa
   const mudou = novo.width !== mapa.width || novo.height !== mapa.height
   const hoje = retangulo(mapa, grid)
