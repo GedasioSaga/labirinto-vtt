@@ -15,6 +15,7 @@ import { criarChaoDeHoje, longeDoContorno } from './chaoDeHoje.js'
 import { partesDaCasa } from './lotes.js'
 import { corpoDoAndar, plantaDoLote } from './plantas.js'
 import { TOPOS, risco, riscos } from './topos.js'
+import { ateOHorizonte, cidadeDeHojeNaCena } from '../terreno/cidadeDaCena.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 const FORCA_DA_SOMBRA = 0.43
@@ -28,6 +29,13 @@ const NIVEL_DE_LONGE = 4
 const COBRE_O_CARRO = 0.36
 /** As peças que não têm versão virada: o giro delas é qualquer um. */
 const SEM_QUARTOS = new Set(['chafariz'])
+/** O que nasce no lugar da copa em cada terreno. */
+const COPAS_DO_TERRENO = {
+  deserto: ['palmeira0', 'acacia0', 'palmeira1', 'palmeira0', 'acacia1', 'arbusto0', 'palmeira1', 'acacia2', 'palmeira0', 'arbusto1'],
+  ferro: ['espinheiro0', 'acacia2', 'espinheiro1', 'metalica0', 'espinheiro0', 'lamina0', 'metalica1', 'espinheiro1', 'acacia2', 'ourico0'],
+}
+/** Até onde a grama do parque aguenta longe da água, em quadrados. */
+const REGA = 9
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6', 'copa0', 'moita0', 'copa2']
 const JANELA = [255, 206, 138]
 const LAMPADA = [255, 214, 156]
@@ -49,7 +57,7 @@ const dentroDe = (c, u, v) => {
   return Math.min(c.w / 2 - Math.abs(u), c.d / 2 - Math.abs(v))
 }
 
-export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas }) {
+export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno }) {
   const alt = new Float32Array(S * S)
   const sombra = new Float32Array(S * S)
   const contato = new Float32Array(S * S)
@@ -69,9 +77,9 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
   return { trocarCena, pintarAzulejo, mascara: () => folhaDaMascara, luz: () => folhaDaLuz }
 
   function trocarCena(nova) {
-    cena = nova
+    cena = nova.terreno ? { ...nova, aguas: nova.aguas.map((a) => (a.lago ? a : { ...a, linha: ateOHorizonte(a.linha, nova) })) } : nova
     nascidas = new Map()
-    perto = Object.fromEntries(['ruas', 'aguas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'lajes', 'muros', 'lotes', 'trilhas'].map((k) => [k, new Blocos(24)]))
+    perto = Object.fromEntries(['ruas', 'aguas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'lajes', 'muros', 'lotes', 'trilhas', 'enfeites'].map((k) => [k, new Blocos(24)]))
     cena.ruas.forEach((r, id) => {
       // A jogadora vê a rotatória aos pedaços: sem a volta inteira não há centro.
       const roda = r.classe === 'rotatoria' && r.linha.length > 4 ? centroDaRoda(r.linha) : null
@@ -90,6 +98,11 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     for (const t of cena.trechos) perto.trechos.por(comSombra(caixaDosPontos([[t[0], t[1]], [t[2], t[3]]], t[7] / 2 + 0.5)), t)
     for (const l of cena.lajes) perto.lajes.por(comSombra(caixaDosPontos(l.p, 1)), l)
     for (const m of cena.muros) perto.muros.por(caixaDosPontos([[m[0], m[1]], [m[2], m[3]]], 2.5), m)
+    if (cena.terreno) {
+      for (const e of cena.enfeites) perto.enfeites.por(caixaDosPontos(e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), (e.raio || 4) + 0.5), e)
+      doTerreno.trocarCena(cena, cidadeDeHojeNaCena(cena), 1)
+    }
+    chao.trocarTerreno(cena.terreno ? cena.terreno.qual : null)
     for (const p of cena.partes) perto.lotes.por(comSombra(caixaDasPartes(p)), { caixa: caixaDasPartes(p), partes: p })
     for (const l of cena.lotes) perto.lotes.por(comSombra(caixaDoLote(l[0])), { caixa: caixaDoLote(l[0]), lote: l })
   }
@@ -125,7 +138,11 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     dono.fill(-1)
     const pega = (k) => perto[k].perto(T.caixa)
     const ruas = pega('ruas')
-    chao.pintarBase(T, cena.chao)
+    if (cena.terreno) {
+      Object.assign(T, { enfeites: [...perto.enfeites.perto(T.caixa)].sort((a, b) => a.y - b.y || a.x - b.x), muros: [], telhados: [] })
+      doTerreno.pintarChao(T, () => 0)
+    }
+    chao.pintarBase(T, cena.chao, cena.terreno ? regadoEm(T) : null)
     chao.pintarAguas(T, pega('aguas'), ruas)
     chao.pintarTrilhas(T, pega('trilhas'))
     const lotes = pega('lotes').filter((d) => tocam(comSombra(d.caixa), T.caixa)).map(partesDe)
@@ -135,6 +152,14 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     if (nivel < 4) for (const l of lotes) for (const c of l.cercas) chao.pintarCerca(T, c)
     chao.pintarRuas(T, ruas, scifi)
     if (nivel < 5) chao.pintarRiscos(T, pega('faixas'), nivel < 4 ? pega('zebras') : [], ruas, scifi)
+    if (cena.terreno) {
+      const lagos = pega('aguas').filter((a) => a.lago)
+      doTerreno.invadir(T, { poupa: (x, y) => lagos.some((l) => longeDoContorno(l.p, x, y) < 0.4) })
+      // Só o que nasce no chão junta areia no pé.
+      T.telhados = lotes.flatMap((l) => l.corpos.filter((c) => c.z0 < 0.4 && Math.min(c.w, c.d) > 1.5).map((c) => ({ cantos: cantosDoRetangulo(c.x, c.y, c.giro, c.w, c.d) })))
+      doTerreno.encostar(T)
+      doTerreno.pintarSoltos(T)
+    }
     acesoNoChao.set(solta)
     for (const m of pega('muros')) pintarMuro(T, m)
 
@@ -157,9 +182,24 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     altos.sort((a, b) => a[0] - b[0])
     for (const [, pintar] of altos) pintar()
 
+    if (cena.terreno) doTerreno.porCima(T)
     sombrear(T, corpos, lajes, trechos, arvores)
     acender(T, corpos, postes)
-    return entregar()
+    return entregar(T)
+  }
+
+  /** No deserto a grama do parque só fica em volta do lago e na beira dos caminhos; na areia de ferro, em lugar nenhum. */
+  function regadoEm(T) {
+    if (cena.terreno.qual === 'ferro') return () => 0
+    const folga = [T.caixa[0] - REGA, T.caixa[1] - REGA, T.caixa[2] + REGA, T.caixa[3] + REGA]
+    const lagos = [...perto.aguas.perto(folga)].filter((a) => a.lago)
+    const trilhas = [...perto.trilhas.perto(folga)]
+    return (x, y) => {
+      let d = REGA * 2
+      for (const l of lagos) d = Math.min(d, longeDoContorno(l.p, x, y))
+      for (const t of trilhas) d = Math.min(d, distanciaAoTrecho(x, y, t[0], t[1], t[2], t[3]) - t[4] + REGA * 0.55)
+      return 0.86 * suave(REGA, REGA * 0.45, d + ruido(x * 0.16, y * 0.16) * 9 + ruido(x * 0.7, y * 0.7) * 3)
+    }
   }
 
   // -------------------------------------------------------------- o que tem altura
@@ -170,7 +210,8 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
   }
 
   function pintarArvore(T, a) {
-    const nome = COPAS[Math.abs(a.jeito) % COPAS.length]
+    const copas = cena.terreno ? COPAS_DO_TERRENO[cena.terreno.qual] : COPAS
+    const nome = copas[Math.abs(a.jeito) % copas.length]
     const p = pecas.get(nome)
     const tam = (a.r * 2 * PX) / Math.min(p.w, p.h)
     const z = a.z + topoDaCopa(a)
@@ -447,6 +488,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       if (x < 0 || y < 0 || x >= L || y >= A || (visto && !visto[Math.floor(y) * L + Math.floor(x)])) return null
       const codigo = m[Math.floor(y) * L + Math.floor(x)]
       const [qual, verde] = [codigo & 15, (codigo >> 4) / 15]
+      if (cena.terreno && (qual === 0 || q(6) < 0.45 || perto.enfeites.perto([x - 2, y - 2, x + 2, y + 2]).length)) return null
       // Fora dos bairros elas se juntam em moitas; no parque, seguem o quanto de verde o mestre pediu.
       const beiraDoRio = qual === 0 && perto.aguas.perto([x - 4, y - 4, x + 4, y + 4]).length > 0
       const chance = beiraDoRio ? 0.62 : qual === 0 ? entre(ruido(x * 0.045, y * 0.045) * 2.6 - 0.1, 0.04, 0.8) : qual === 2 ? verde * 0.95 : verde * 0.7
@@ -472,7 +514,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     sombra.fill(0)
     contato.fill(0)
     for (const c of corpos) if (c.topo !== 'holo' && c.z1 - c.z0 > 0.1) sombraDoCorpo(T, c)
-    if (T.passo < 1) for (const a of arvores) sombraDoCorpo(T, { x: a.x, y: a.y, w: a.r * 1.7, d: a.r * 1.7, f: 1, giro: 0, z0: a.z + 0.2, z1: a.z + topoDaCopa(a) })
+    if (T.passo < 1) for (const a of cena.terreno ? [] : arvores) sombraDoCorpo(T, { x: a.x, y: a.y, w: a.r * 1.7, d: a.r * 1.7, f: 1, giro: 0, z0: a.z + 0.2, z1: a.z + topoDaCopa(a) })
     for (const [ax, ay, bx, by, za, zb, , largura, classe] of trechos) {
       if (classe === 'passeio') continue
       const l = comprimento(bx - ax, by - ay)
@@ -627,7 +669,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     })
   }
 
-  function entregar() {
+  function entregar(T) {
     const bytes = new Uint8ClampedArray(S * S * 4)
     const cobre = new Uint8ClampedArray(S * S)
     for (let q = 0; q < S * S; q += 1) {
@@ -650,6 +692,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       }
       luz[n + 3] = 255
     }
+    if (cena.terreno) doTerreno.acender(T, luz)
     folhaDaMascara = cobre
     folhaDaLuz = luz
     return bytes

@@ -130,7 +130,7 @@ button:disabled { cursor: not-allowed; }
 /* Um assunto do cartão: o nome, o que se vê de cara e o que abre. */
 .bloco { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--filete); }
 .bloco__resto { display: flex; flex-direction: column; gap: 12px; }
-.bloco__resto[hidden], .gr-bt[hidden] { display: none; }
+.bloco[hidden], .bloco__resto[hidden], .gr-bt[hidden] { display: none; }
 .bloco__nome { margin: 0; font: 400 15px/1.2 var(--display); }
 .bloco__pe { display: flex; justify-content: space-between; gap: 8px; }
 .bloco__mais, .bloco__voltar { display: inline-flex; align-items: center; gap: 4px; min-height: 30px; padding: 0 6px; margin: 0 -6px; border-radius: 6px; color: var(--brass-bright); font-size: 12px; font-weight: 500; transition: color var(--fast) ease, transform var(--fast) var(--ease-out), opacity var(--fast) ease; }

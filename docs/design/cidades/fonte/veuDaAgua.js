@@ -3,6 +3,7 @@
  * espuma no quebra-mar e no pé das pontes. É uma camada de WebGL2: sem placa de vídeo que dê conta, a água fica parada e
  * continua completa, porque o desenho dela está nos azulejos.
  */
+import { paisagemNaTela } from './azulejos.js'
 import { entre } from './contas.js'
 
 /** Quadrados por pixel: daqui para longe as ondas somem devagar, e no fim não se desenha mais nada. */
@@ -230,7 +231,7 @@ export function criarVeuDaAgua(aoFicarPronta) {
     cobrir(recorte, daqui)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(-vista.x * vista.escala, -vista.y * vista.escala, mapa.largura * vista.escala, mapa.altura * vista.escala)
+    ctx.rect(...paisagemNaTela(mapa, vista))
     ctx.clip()
     ctx.drawImage(recorte.canvas, 0, 0, width, height)
     ctx.restore()
