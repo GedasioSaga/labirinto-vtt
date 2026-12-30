@@ -18,6 +18,7 @@ import type { CartaParaJogador, EstadoParaJogador } from '../../lib/batalha/vist
 import { retratoNoToken } from '../../lib/mudarFicha'
 import { numeroDaFicha, type Personagem } from '../../lib/personagem'
 import type { RecursoDoSistema, SistemaDeRpg, TomDoRecurso } from '../../lib/sistemaDeRpg'
+import { recursoDeVida } from '../../lib/vidaDaFicha'
 import { nomeDoBando } from './dadosDaInvocacao'
 import { nomesNumerados } from './nomesNumerados'
 import { reducoesDoDano, type ReducaoDoDano } from '../../lib/batalha/reducaoDoDano'
@@ -460,11 +461,18 @@ function turnosAteAMinha(estado: EstadoParaJogador): number | null {
   return null
 }
 
+/** A vida que o host pôs na própria carta (só a de quem é dela), como a barra a mostra. */
+function vidaNaPropriaCarta({ lado, vida }: CartaParaJogador, sistema: SistemaDeRpg | null): RecursoNaCarta[] {
+  const recurso = sistema === null ? null : recursoDeVida(sistema)
+  if (lado !== 'eu' || vida === undefined || recurso === null || !(vida.maximo > 0)) return []
+  return [{ id: recurso.id, rotulo: recurso.nome, tom: recurso.tom, atual: Math.min(vida.maximo, Math.max(0, vida.atual)), maximo: vida.maximo }]
+}
+
 function cartaDoJogador(carta: CartaParaJogador, ficha: FichaNaFaixa | undefined, personagem: Personagem | undefined, sistema: SistemaDeRpg | null, aparencia: string | undefined, retrato: string | undefined): DadosDaCarta {
-  const recursos = carta.lado !== 'outro' && personagem !== undefined ? recursosDaCarta(personagem, sistema) : []
-  // A ficha do companion só chega na vez dele: até lá esta tela não sabe a vida, e "sem vida na ficha" seria mentira.
+  // A ficha do companion só chega na vez dele: até lá vale a vida que veio na carta, e sem ela "sem vida na ficha" seria mentira.
+  const recursos = personagem === undefined ? vidaNaPropriaCarta(carta, sistema) : carta.lado !== 'outro' ? recursosDaCarta(personagem, sistema) : []
   const naoSabe = carta.lado === 'outro' || (personagem === undefined && carta.personagemId !== undefined)
-  const vida: VidaNaCarta = naoSabe ? 'oculta' : recursos.length > 0 ? 'numeros' : 'sem'
+  const vida: VidaNaCarta = recursos.length > 0 ? 'numeros' : naoSabe ? 'oculta' : 'sem'
   return {
     id: carta.id,
     tokenId: carta.tokenId,

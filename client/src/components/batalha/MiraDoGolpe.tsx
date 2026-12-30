@@ -151,6 +151,8 @@ export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMe
   // Fase E do alcance: a forma que vale agora, com as condições de quem usa (Ofuscado, Mira Firme): a mesma conta do host.
   const gradeDeQuemAge = alvos.find((alvo) => alvo.naGrade !== undefined)?.naGrade ?? null
   const condicoesDeQuemAge = gradeDeQuemAge?.condicoes
+  // O treino e o duelo do site não têm mapa atrás da mira: as frases só dizem o que a tela ouve.
+  const ouveOMapa = gradeDeQuemAge?.mapa !== undefined
   const alcanceAgora = useMemo(() => alcanceDaMira(golpe, condicoesDeQuemAge), [golpe, condicoesDeQuemAge])
   /** A forma com as condições, só quando elas mudam o número (sem mudança, as contas de antes seguem iguais). */
   const formaComCondicoes = alcanceAgora?.muda === true ? alcanceAgora.forma : undefined
@@ -669,12 +671,12 @@ export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMe
             <span className="bt-mira__casinha" aria-hidden="true" />
             <span className="bt-mira__alcance-texto">
               {descreverAlcance(formaAgora, acendeQuemUsa)}
-              {olhaParaUmLado && <span className="bt-mira__alcance-lado">{travada ? ` · travado ${NOME_DO_LADO[direcao]} · clique numa seta ou no mapa para virar` : ` · virado ${NOME_DO_LADO[direcao]} (mouse ou setas)`}</span>}
+              {olhaParaUmLado && <span className="bt-mira__alcance-lado">{travada ? ` · travado ${NOME_DO_LADO[direcao]} · clique numa seta${ouveOMapa ? ' ou no mapa' : ''} para virar` : ` · virado ${NOME_DO_LADO[direcao]} (${ouveOMapa ? 'mouse ou ' : ''}setas)`}</span>}
             </span>
             {alcanceAgora?.aviso !== null && alcanceAgora?.aviso !== undefined && <span className="bt-mira__alcance-aviso">{alcanceAgora.aviso}</span>}
           </p>
         ) : (
-          deQuemAge !== null && <p className="bt-mira__nota">Sem alcance definido: nada acende no mapa.</p>
+          deQuemAge !== null && <p className="bt-mira__nota">Sem alcance definido{ouveOMapa ? ': nada acende no mapa' : ''}.</p>
         )}
         {(golpe.categoria !== undefined || golpe.capacidade !== undefined) && (
           <p className="bt-mira__arma">
@@ -698,7 +700,7 @@ export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMe
         {golpe.lembrete !== undefined && <p className="bt-mira__nota">{golpe.lembrete}</p>}
         {olhaParaUmLado && (
           <fieldset className="bt-escolha">
-            <legend>Para onde a área aponta · ou aponte com o mouse no mapa</legend>
+            <legend>Para onde a área aponta{ouveOMapa ? ' · ou aponte com o mouse no mapa' : ''}</legend>
             <div className="bt-escolha__chips">
               {/* A linha reta com "Inclui diagonal" (29/11/2026): os 8 lados; as outras formas, os 4. */}
               {(alcanceAgora !== null && olhaNaDiagonal(alcanceAgora.forma) ? LADOS_COM_DIAGONAL : LADOS_DA_AREA).map((lado) => (
@@ -713,7 +715,7 @@ export function MiraDoGolpe({ golpe: doMenu, soSeNoAlvo, carga, alvos: alvosDaMe
         )}
         {areaNaGrade !== null && golpe.area?.centro === undefined && <p className="bt-mira__nota">{textoDaAreaNaMira(alvosNaAreaPelaGrade(areaNaGrade, alvos, direcao, formaComCondicoes, ajuda).length, areaComFrente(areaNaGrade))}</p>}
         {golpe.area?.centro === 'ponto' && deQuemAge !== null && (
-          <EscolhaDoPonto deQuemAge={deQuemAge} alvos={alvos} alcance={ateAgora} raio={golpe.area.forma.tipo === 'raio' ? golpe.area.forma.casas : 0} ponto={ponto} onEscolher={(casa) => escolherCentro({ ponto: casa })} />
+          <EscolhaDoPonto deQuemAge={deQuemAge} alvos={alvos} alcance={ateAgora} raio={golpe.area.forma.tipo === 'raio' ? golpe.area.forma.casas : 0} ponto={ponto} noMapa={ouveOMapa} onEscolher={(casa) => escolherCentro({ ponto: casa })} />
         )}
         {golpe.area?.centro === 'alvo' && (
           <label className="bt-mira__centro">

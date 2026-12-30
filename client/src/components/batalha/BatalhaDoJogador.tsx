@@ -541,7 +541,7 @@ export function BatalhaDoJogador({ estado, efeitos = SEM_EFEITOS, meus = NINGUEM
   )
   const segura = useCallback((tokenId: string) => estado.cartas.some((carta) => carta.tokenId === tokenId && carta.selos?.some((selo) => selo.nome === NOME_DO_DE_PE) === true), [estado.cartas])
   const tokenDaVez = cartaDaVez === undefined || cartaDaVez.bando !== undefined ? null : cartaDaVez.tokenId
-  const noChao = useMemo(() => quemEstaNoChao(estado.cartas, tokenDaVez, vidaDe, segura), [estado.cartas, tokenDaVez, vidaDe, segura])
+  const noChao = useMemo(() => quemEstaNoChao(estado.cartas, tokenDaVez, vidaDe, segura, fichas.map((ficha) => ficha.id)), [estado.cartas, tokenDaVez, vidaDe, segura, fichas])
 
   // ---- Tipos de habilidade F4: o Evoluir na leitura das Habilidades. O jogador, só na vez dele (o contra-ataque guardado é
   // fora dela); na Arena o mestre opera e evolui sempre. A regra da ficha é a do host (`motivoDoEvoluirNaFicha`); ele confere de novo
