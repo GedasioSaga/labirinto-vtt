@@ -41,6 +41,7 @@ import type { criarDesenhoDoBarranco } from '../drawBarranco'
 import type { BordasNoEditor } from '../bordas/bordasNoEditor'
 import type { TrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import type { CavernaNoMapa } from '../caverna/cavernaNoMapa'
+import { faixasDoRelevo, type RelevoNoCanvas } from '../relevo/relevoNoMapa'
 import type { CidadeNoMapa } from '../cidade/cidadeNoMapa'
 import type { CarimbosComCopas } from '../copas/carimbosComCopas'
 import type { createNomesDosLugaresRenderer } from '../drawNomesDosLugares'
@@ -125,6 +126,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly trilhosNoMapa: Pick<TrilhosNoMapa, 'camada'>
   readonly cidadeNoMapa: Pick<CidadeNoMapa, 'quintal' | 'telhados'>
   readonly cavernaNoMapa: Pick<CavernaNoMapa, 'chao' | 'rocha'>
+  readonly relevoNoMapa: Pick<RelevoNoCanvas, 'base' | 'chao' | 'pedra' | 'pontes' | 'pontesPorCima'>
 }
 
 export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
@@ -315,10 +317,10 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
   const unsubscribeDonos = useDonosDasFichasStore.subscribe((state, previous) => {
     if (state.posse !== previous.posse) ctx.redrawTokens()
   })
-  // OLHOS DO GUARDA: porta que abre, parede que muda ou rocha cavada troca o que o guarda vê, e a
+  // OLHOS DO GUARDA: porta que abre, parede que muda, rocha cavada ou relevo novo troca o que o guarda vê, e a
   // marca (?, !) em cima dele acompanha. Mapa sem guarda não repinta ficha nenhuma.
   const unsubscribeOlharDoGuarda = useMapStore.subscribe((state, previous) => {
-    if (state.map.walls === previous.map.walls && state.map.cavernas === previous.map.cavernas && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
+    if (state.map.walls === previous.map.walls && state.map.cavernas === previous.map.cavernas && state.map.alturas === previous.map.alturas && chaoQueLimita(state.map) === chaoQueLimita(previous.map)) return
     if (haGuardaNoMapa(state.map)) ctx.redrawTokens()
   })
   // EFEITOS NAS FICHAS (22/12/2026, item 31): a condição que acende luz mora na ficha do sistema, que não está no mapa; sem
@@ -459,7 +461,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     const camadas = contextoDeCamadas(ctx.sceneState().map)
     const mostra = camadas.mestreVe('terreno')
     ctx.cidadeNoMapa.telhados.renderable = camadas.mestreVe('telhados')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ...faixasDoRelevo(ctx.relevoNoMapa), ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

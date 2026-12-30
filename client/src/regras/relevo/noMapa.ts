@@ -86,8 +86,19 @@ function oQueSobeInteiro(map: MapData, piso: number, grade: number, medida: Medi
 /** Subir uma Sala põe pedra em volta dela, que pode pegar a vizinha: depois de umas voltas nada mais muda. */
 const VOLTAS_DO_PATAMAR = 4
 
-function comPatamares(map: MapData, numero: number, { piso, medida }: CenaDoRelevo): AlturasDoPiso {
+const lisos = new WeakMap<AlturasDoPiso, AlturasDoPiso>()
+/** O andar sem o que sobe inteiro, sempre o mesmo objeto por andar: a malha dele sai uma vez. */
+function semPatamares(piso: AlturasDoPiso): AlturasDoPiso {
+  if (piso.patamares === undefined) return piso
+  const guardado = lisos.get(piso)
+  if (guardado !== undefined) return guardado
   const { patamares: _antes, ...liso } = piso
+  lisos.set(piso, liso)
+  return liso
+}
+
+function comPatamares(map: MapData, numero: number, { piso, medida }: CenaDoRelevo): AlturasDoPiso {
+  const liso = semPatamares(piso)
   if (piso.formas.length === 0) return liso
   const blocos = oQueSobeInteiro(map, numero, piso.grade, medida)
   const subiram = new Map<Bloco, number>()
@@ -170,6 +181,14 @@ export function comORelevoAcertado(map: MapData, piso: number): MapData {
   const medida = medidaDaMalha(map, alturas.grade)
   const novo = comPatamares(map, piso, { piso: alturas, medida })
   return JSON.stringify(novo.patamares) === JSON.stringify(alturas.patamares) ? map : comFichasDePe(comAlturas(map, piso, semOQuePerdeuOApoio({ piso: novo, medida }).piso), piso).map
+}
+
+const SOBEM: readonly (keyof MapData)[] = ['regions', 'walls', 'cidade', 'floor', 'width', 'height', 'grid']
+
+/** O passo que mexeu em sala, parede, casa ou no tamanho do mapa refaz o que sobe inteiro, em todo andar com relevo. */
+export function comORelevoSeguido(antes: MapData, depois: MapData): MapData {
+  if (depois.alturas === undefined || SOBEM.every((k) => antes[k] === depois[k])) return depois
+  return depois.alturas.reduce((map, a) => comORelevoAcertado(map, pisoDe(a)), depois)
 }
 
 const SO_PINTA: readonly (keyof CaraDoRelevo)[] = ['sombra', 'beiraClara', 'mato', 'nevoa', 'veLonge', 'corDaPedra', 'neveAcimaDe']

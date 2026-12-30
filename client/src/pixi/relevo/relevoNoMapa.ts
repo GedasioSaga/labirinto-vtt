@@ -1,0 +1,176 @@
+import { Container, Graphics } from 'pixi.js'
+import type { Caixa } from '../../lib/texturas'
+import { tokenRadiusOf } from '../../lib/doorReach'
+import { quedaPerto } from '../../regras/relevo/altura'
+import { relevoDoAndar } from '../../regras/relevo/dePe'
+import { numerosDosAndares, type MalhaDoRelevo } from '../../regras/relevo/malha'
+import { dizerAltura, dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas'
+import { cenaDoRelevo } from '../../regras/relevo/noMapa'
+import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
+import { useMapStore } from '../../stores/mapStore'
+import { LATAO } from '../bairro/riscos'
+import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
+import { criarPlacas, type Placa } from './placasDoRelevo'
+import { doQueOChaoDepende, quemPassaEmbaixo, relevoDoMapa } from './relevoDoMapa'
+import { criarRelevoNoPalco } from './relevoNoPalco'
+import { riscarForma } from './riscosDoRelevo'
+
+/** De longe, o andar pequeno perde o número: a menor mancha que ganha um, em meios quadrados. */
+const MENOR_ANDAR_DE_LONGE = 90
+const MENOR_ANDAR_DE_PERTO = 24
+/** Px da tela por quadrado: abaixo disto a vista é de longe. */
+const DE_LONGE_PX = 12
+/** A placa da queda fica acima da placa que conta os quadrados do arrasto, em px da tela. */
+const ACIMA_DA_FICHA_PX = 46
+
+export interface RelevoNoCanvas {
+  /** As cinco faixas, de baixo para cima (`lib/camadas/ordem.ts`). */
+  readonly base: Container
+  readonly chao: Container
+  readonly pedra: Container
+  readonly pontes: Container
+  readonly pontesPorCima: Container
+  /** As placas de texto, por cima de tudo. */
+  readonly placas: Container
+  ajustarAVista: (vista: Caixa | null) => void
+  /** As placas do gesto em curso. */
+  mostrarPlacas: (placas: readonly Placa[]) => void
+  /** Quanto a forma escolhida já andou na mão do mestre, em quadrados. */
+  arrastarEscolhida: (dx: number, dy: number) => void
+  /** O tamanho da queda ao lado da ficha que o mestre arrasta. `null` = soltou. */
+  dizerAQueda: (ficha: string | null) => void
+}
+
+/** As cinco faixas, para quem esconde ou mostra o relevo inteiro. */
+export const faixasDoRelevo = ({ base, chao, pedra, pontes, pontesPorCima }: Pick<RelevoNoCanvas, 'base' | 'chao' | 'pedra' | 'pontes' | 'pontesPorCima'>): Container[] => [base, chao, pedra, pontes, pontesPorCima]
+
+function faixaDoRelevo(nome: string, ...dentro: Container[]): Container {
+  const no = new Container({ label: nome })
+  no.eventMode = 'none'
+  no.interactiveChildren = false
+  no.addChild(...dentro)
+  return no
+}
+
+/** O RELEVO NO EDITOR: o do andar em edição. Assina a store sozinho e se desliga com a faixa da pedra. */
+export function criarRelevoNoMapa({ el, pedirQuadro }: { readonly el: HTMLElement; readonly pedirQuadro: () => void }): RelevoNoCanvas {
+  const palco = criarRelevoNoPalco({
+    semMovimento: prefersReducedMotion,
+    aoMudar: () => {
+      contar()
+      pedirQuadro()
+    },
+  })
+  function contar(): void {
+    const { naVista, faltam } = palco.conta()
+    el.dataset.azulejosDoRelevo = String(naVista)
+    el.dataset.relevoFaltam = String(faltam)
+  }
+  const linha = new Graphics()
+  const [numeros, doGesto, daQueda] = [criarPlacas(), criarPlacas(), criarPlacas()]
+  const placas = faixaDoRelevo('placasDoRelevo', numeros.camada, doGesto.camada, daQueda.camada)
+  const pedra = faixaDoRelevo('relevoPedra', palco.pedra, linha)
+
+  let quadro: number | null = null
+  let naTela = ''
+  let contados: { readonly malha: MalhaDoRelevo; readonly menor: number; readonly lista: ReturnType<typeof numerosDosAndares> } | null = null
+
+  function riscarEscolhida(): void {
+    const { map, pisoAtivo, camera } = useMapStore.getState()
+    const { escolhido } = useFerramentaDoRelevo.getState()
+    linha.clear()
+    if (escolhido !== null) {
+      const { piso, medida } = cenaDoRelevo(map, pisoAtivo)
+      const forma = piso.formas.find((f) => f.id === escolhido)
+      if (forma !== undefined) riscarForma({ g: linha, z: 1 / camera.scale, grade: piso.grade }, forma, medida)
+    }
+    pedirQuadro()
+  }
+
+  /** Um número por andar, no meio dele: só com a ferramenta na mão. */
+  function escreverAlturas(): void {
+    const { map, pisoAtivo, camera, activeTool } = useMapStore.getState()
+    const r = activeTool === 'relevo' && useFerramentaDoRelevo.getState().alturaEscrita ? relevoDoAndar(map, pisoAtivo) : undefined
+    if (r === undefined) {
+      numeros.mostrar([], camera.scale)
+      pedirQuadro()
+      return
+    }
+    const menor = r.grade * camera.scale < DE_LONGE_PX ? MENOR_ANDAR_DE_LONGE : MENOR_ANDAR_DE_PERTO
+    if (contados?.malha !== r.malha || contados.menor !== menor) contados = { malha: r.malha, menor, lista: numerosDosAndares(r.malha, menor) }
+    numeros.mostrar(contados.lista.map(({ x, y, altura }) => ({ x: x * r.grade, y: y * r.grade, texto: dizerAltura(altura) })), camera.scale)
+    pedirQuadro()
+  }
+
+  function acertarPontes(): void {
+    const { map, pisoAtivo } = useMapStore.getState()
+    const r = relevoDoAndar(map, pisoAtivo)
+    palco.quemEstaEmbaixo(r === undefined ? [] : quemPassaEmbaixo(map, r, pisoAtivo))
+  }
+
+  function refazer(): void {
+    if (quadro !== null) cancelAnimationFrame(quadro)
+    quadro = null
+    const { map, pisoAtivo } = useMapStore.getState()
+    naTela = `${map.id}|${pisoAtivo}`
+    palco.atualizar(relevoDoMapa(map, pisoAtivo), naTela)
+    acertarPontes()
+    riscarEscolhida()
+    escreverAlturas()
+  }
+
+  /** O gesto entra no quadro seguinte, fora da tarefa dos painéis. Outra cena ou piso troca na hora. */
+  function mudou(): void {
+    const { map, pisoAtivo } = useMapStore.getState()
+    if (`${map.id}|${pisoAtivo}` === naTela) quadro ??= requestAnimationFrame(refazer)
+    else refazer()
+  }
+
+  refazer()
+  const iguais = (a: readonly unknown[], b: readonly unknown[]): boolean => a.every((v, i) => v === b[i])
+  const parar = [
+    // Sem relevo no mapa, sala e parede que mudam não acordam nada daqui.
+    useMapStore.subscribe((s) => [s.map.alturas, s.map.id, s.pisoAtivo, ...(s.map.alturas === undefined ? [] : [s.map.texturas, ...doQueOChaoDepende(s.map)])], mudou, { equalityFn: (a, b) => a.length === b.length && iguais(a, b) }),
+    useMapStore.subscribe((s) => s.map.tokens, acertarPontes),
+    useMapStore.subscribe((s) => s.camera.scale, () => {
+      riscarEscolhida()
+      escreverAlturas()
+    }),
+    useMapStore.subscribe((s) => s.activeTool, escreverAlturas),
+    useFerramentaDoRelevo.subscribe((s, antes) => {
+      if (s.escolhido !== antes.escolhido) riscarEscolhida()
+      if (s.alturaEscrita !== antes.alturaEscrita) escreverAlturas()
+    }),
+  ]
+  pedra.on('destroyed', () => {
+    for (const p of parar) p()
+    if (quadro !== null) cancelAnimationFrame(quadro)
+    palco.destruir()
+  })
+  return {
+    base: faixaDoRelevo('relevoBase', palco.base),
+    chao: faixaDoRelevo('relevoChao', palco.chao),
+    pedra,
+    pontes: faixaDoRelevo('relevoPontes', palco.pontes),
+    pontesPorCima: faixaDoRelevo('relevoPontesPorCima', palco.pontesPorCima),
+    placas,
+    ajustarAVista: palco.ajustarAVista,
+    mostrarPlacas: (lista) => doGesto.mostrar(lista, useMapStore.getState().camera.scale),
+    arrastarEscolhida(dx, dy) {
+      const { map, pisoAtivo } = useMapStore.getState()
+      const { grade } = cenaDoRelevo(map, pisoAtivo).piso
+      linha.position.set(dx * grade, dy * grade)
+    },
+    dizerAQueda(id) {
+      const { map, camera } = useMapStore.getState()
+      const ficha = id === null ? undefined : map.tokens.find((t) => t.id === id)
+      const queda = ficha === undefined ? null : quedaPerto(map, ficha)
+      if (ficha === undefined || queda === null) {
+        daQueda.mostrar([], camera.scale)
+        return
+      }
+      const texto = queda === 'semFundo' ? NAO_DA_PARA_VER_O_FUNDO : dizerQueda(queda)
+      daQueda.mostrar([{ x: ficha.x, y: ficha.y, texto, cor: LATAO, acima: tokenRadiusOf(ficha, map.grid) * camera.scale + ACIMA_DA_FICHA_PX }], camera.scale)
+    },
+  }
+}

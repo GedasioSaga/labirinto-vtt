@@ -16,6 +16,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['mapBoundsGraphics', []],
   ['mapFrameContainer', []],
   ['areiaDoFundo', []],
+  // 29/12/2026: o relevo com altura, em cinco faixas: o chão do andar aqui, e as outras quatro mais abaixo.
+  ['relevoBase', ['terreno']],
   ['mapRasterSprite', ['chao']],
   ['floorGraphics', ['chao']],
   // 29/12/2026: a caverna em dois andares, o piso cavado aqui e a pedra por cima dos trilhos.
@@ -26,6 +28,7 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['drawingsGraphics', ['desenhos']],
   ['secretDrawingsGraphics', ['desenhos']],
   ['texturas', ['terreno']],
+  ['relevoChao', ['terreno']],
   // 12/11/2026: o TERRENO DO CHÃO (`b5c3469d`, peça com material acima das Texturas), o CHÃO MOLHADO (`58354715`,
   // clima, fixa) e a ÁGUA (`306f4bcb`, em Chão), nessa ordem, acima das Texturas e abaixo da luz do relevo.
   ['terrenoDoChao', ['chao']],
@@ -37,6 +40,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   // 28/12/2026: os trilhos, por cima da água e do abismo.
   ['trilhosDoMapa', ['terreno']],
   ['cavernaRocha', ['terreno']],
+  ['relevoPedra', ['terreno']],
+  ['relevoPontes', ['terreno']],
   // 22/12/2026 (item 13): o claro da janela, a luz do sol no chão.
   ['claroDasJanelas', ['chao']],
   // 27/12/2026: as marcas do mestre no chão passaram para cima dele (a textura as cobria).
@@ -310,14 +315,14 @@ describe('ordemDeRender', () => {
       ['mapFrameContainer', []],
       ['areiaDoFundo', []],
       ['tokensContainer', ['tokens']],
-      ['mapRasterSprite', ['chao']],
+      ['relevoBase', ['terreno']],
     ])
     expect(ordem.filter(([id]) => id !== 'tokensContainer')).toEqual(EDITOR_HOJE.filter(([id]) => id !== 'tokensContainer'))
 
-    // Terreno acima de Escadas: as 10 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
+    // Terreno acima de Escadas: as 15 faixas dele saem do meio e viram um bloco só, logo acima da escada secreta.
     const terreno = pares(ordemDeRender(modelo(moverPara('terreno', 'escadas')), FAIXAS_EDITOR)).map(([id]) => id)
     const depoisDaEscada = terreno.indexOf('secretStairsGraphics')
-    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 11)).toEqual(['secretStairsGraphics', 'cavernaChao', 'texturas', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa'])
+    expect(terreno.slice(depoisDaEscada, depoisDaEscada + 16)).toEqual(['secretStairsGraphics', 'relevoBase', 'cavernaChao', 'texturas', 'relevoChao', 'relevoContainer', 'trilhosDoMapa', 'cavernaRocha', 'relevoPedra', 'relevoPontes', 'bordasDoMapa', 'cidadeQuintal', 'carimbos', 'nuvensContainer', 'copasDoMapa', 'relevoPontesPorCima'])
   })
 
   it('na troca de duas vizinhas, a de cima na lista é a que mudou; faixa dividida (linhas, paredes) se separa', () => {

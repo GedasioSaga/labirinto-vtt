@@ -59,6 +59,38 @@ function levantar(malha: MalhaDoRelevo, grade: number, piso: number | null): Rel
   return feito
 }
 
+const caixas = new WeakMap<RelevoDePe, { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null>()
+
+/** O retângulo do que tem altura no mapa, em px, ou `null`. O chão só pintado não conta: ele pode ser o mapa inteiro. */
+export function caixaDasAlturas(map: MapaComAlturas): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const r of relevosDoMapa(map)) {
+    let dele = caixas.get(r)
+    if (dele === undefined) caixas.set(r, (dele = caixaDaMalha(r)))
+    if (dele === null) continue
+    minX = Math.min(minX, dele.minX)
+    minY = Math.min(minY, dele.minY)
+    maxX = Math.max(maxX, dele.maxX)
+    maxY = Math.max(maxY, dele.maxY)
+  }
+  return maxX < minX ? null : { minX, minY, maxX, maxY }
+}
+
+function caixaDaMalha({ malha: { L, A, H, face }, grade }: RelevoDePe): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
+  let [i0, j0, i1, j1] = [L, A, -1, -1]
+  for (let j = 0; j < A; j += 1) {
+    for (let i = 0; i < L; i += 1) {
+      if (H[j * L + i] === 0 && face[j * L + i] === 0) continue
+      i0 = Math.min(i0, i)
+      i1 = Math.max(i1, i)
+      j0 = Math.min(j0, j)
+      j1 = j
+    }
+  }
+  const lado = grade / 2
+  return j1 < 0 ? null : { minX: i0 * lado, minY: j0 * lado, maxX: (i1 + 1) * lado, maxY: (j1 + 1) * lado }
+}
+
 const SEM_RELEVO: readonly RelevoDePe[] = []
 const doMapa = new WeakMap<readonly unknown[], { readonly cara: unknown; readonly tamanho: string; readonly feitos: readonly RelevoDePe[] }>()
 const porAndar = new WeakMap<object, RelevoDePe>()

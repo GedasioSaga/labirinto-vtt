@@ -172,6 +172,12 @@ const TRACE_GROUP: ShortcutGroup = {
     { what: 'Caverna: Mover, Cavar, Encher, Salão ou Túnel', combo: { keys: ['1 a 5'] } },
     { what: 'Caverna: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
     { what: 'Caverna: encher em vez de cavar', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    // RELEVO: idem (`TECLA_DO_MODO_DO_RELEVO`, pixi/relevoNoEditor.ts).
+    { what: 'Relevo: Mover, Montanha, Altura, Penhasco, Passagem, Material ou Apagar', combo: { keys: ['1 a 7'] } },
+    { what: 'Relevo: pincel menor ou maior', combo: { keys: ['[ e ]'] } },
+    { what: 'Relevo: descer em vez de subir', combo: { keys: ['Alt'], mouse: 'arrastar', hold: true } },
+    { what: 'Relevo: trocar o lado alto do penhasco', combo: { keys: ['F'] } },
+    { what: 'Ficha em cima da ponte; com Shift junto, embaixo', combo: { keys: ['Ctrl'], mouse: 'soltar', hold: true } },
   ],
 }
 

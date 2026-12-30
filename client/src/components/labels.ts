@@ -42,8 +42,9 @@ export const TOOL_LABELS: Partial<Record<DrawingTool, string>> = {
   path: 'Caminho',
   concealZone: 'Zona oculta',
   revealBrush: 'Pincel de revelar',
-  penhasco: 'Penhasco',
-  barranco: 'Barranco',
+  penhasco: 'Penhasco da costa',
+  barranco: 'Barranco de terra',
+  relevo: 'Relevo',
   abismo: 'Abismo',
   trilhos: 'Trilhos',
   bairro: 'Bairro',
@@ -157,6 +158,8 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
     'Escolha um objeto no painel: o clique solta um; segure e arraste para espalhar vários (começando na terra, o spray fica na terra). Segure Alt (ou escolha Borracha no painel) para tirar.',
   barranco:
     'Dê parte alta e parte baixa ao mapa. Risco: arraste a beira e escolha o lado alto (F vira). Área alta: pinte o platô, e a borda vira barranco; começar dentro sobe mais um degrau, Alt desce. Rampa: clique no barranco para abrir a passagem. O barranco segura a ficha; a visão passa por cima.',
+  relevo:
+    'Dê altura ao chão, de -5 a +20. Montanha: aperte e puxe até o tamanho que quiser. Subir e descer: pinte para erguer o chão, Alt desce. Penhasco: puxe a beira, F troca o lado alto. Passagem: puxe escada, rampa ou ponte de um andar ao outro; é só por elas que a ficha muda de andar. A pedra segura a ficha e a visão de quem está embaixo; do alto se vê longe.',
   trilhos:
     'Desenhar: arraste à mão, ou clique ponto a ponto; a curva sai suave. Comece na ponta de uma linha para continuá-la, ou no meio dela para fazer um desvio. Um clique numa linha a escolhe; ponto a ponto, o clique seguinte nela puxa um ramal. Ponte, Túnel e Apagar trecho: arraste ao longo da linha. Delete apaga a escolhida. Os trilhos não seguram a ficha.',
   bairro:
@@ -217,6 +220,7 @@ export const DICAS_DA_FICHA: Partial<Record<DrawingTool, string>> = {
   revealBrush: 'Pinte o mapa durante o jogo.',
   penhasco: 'Risque a costa onde quer o rochedo.',
   barranco: 'Risque a beira ou pinte a parte alta.',
+  relevo: 'Erga montanhas e penhascos, e ligue os andares com escadas e pontes.',
   abismo: 'Contorne o buraco ou cave com o pincel.',
   trilhos: 'Arraste para traçar a linha; clique nela para escolher.',
   bairro: 'Contorne um lugar e as casas nascem de frente para as ruas.',
@@ -282,7 +286,8 @@ export const TOOL_CLUSTERS: Record<ToolClusterId, ToolCluster> = {
   // DESNÍVEL (Fase 6, 16/11/2026, decisão do mestre "Penhasco + Barranco"): uma ferramenta de desnível com
   // duas caras. Cada uma segue ferramenta própria, com o seu dado e a sua letra: o mapa salvo abre igual.
   // ABISMO (16/11/2026): a terceira cara, o buraco fundo (`lib/abismo.ts`).
-  desnivel: { label: 'Desnível', tools: ['barranco', 'penhasco', 'abismo'] },
+  // RELEVO (29/12/2026): no lugar do Barranco, que fica no fim porque se arma por dentro do cartão dele e o botão continua marcado.
+  desnivel: { label: 'Desnível', tools: ['relevo', 'penhasco', 'abismo', 'barranco'] },
   // PERIGO (pedido do dono de 15/12/2026): a Poça e o Gás pintado num botão só, no lugar do botão Poça.
   perigo: { label: 'Perigo', tools: ['poca', 'gas'] },
 }
@@ -390,7 +395,7 @@ export const BLOCKED_MOVE_TEXT: Record<BlockedMoveReason, string> = {
 export const RELEVO_SEGURA_A_FICHA_TEXT = 'A pedra segurou a ficha: ela sobe e desce por escada, rampa ou ponte. Segure Ctrl ao arrastar para atravessar.'
 
 export const BARRANCO_SEGURA_A_FICHA_TEXT =
-  'O barranco segurou a ficha: a parede de terra não se sobe. Ela passa por uma rampa ou pela ponta do risco; para abrir uma rampa, use a ferramenta Barranco no modo Rampa.'
+  'O barranco segurou a ficha: a parede de terra não se sobe. Ela passa por uma rampa ou pela ponta do risco; para abrir uma rampa, use o Relevo, em Barranco de terra, no modo Rampa.'
 
 /**
  * L7 (MUR): a Muralha da batalha segurou o arrasto do mestre. O texto da parede mandaria abrir uma Porta, que na

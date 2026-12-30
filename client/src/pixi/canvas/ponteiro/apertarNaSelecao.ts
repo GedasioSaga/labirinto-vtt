@@ -152,7 +152,10 @@ export function apertarNaSelecao(ctx: ContextoDoPonteiro, event: FederatedPointe
   // CIDADE (P45): o telhado cobre o chão e a sala. O clique nele pega a casa, e o arrasto é o laço: nunca leva a grama debaixo.
   const noTelhado = activeTool === 'select' && event.button === 0 && ctx.gestoDoBairro.telhadoNaSeta(worldPoint)
   if (activeTool === 'select' && event.button === 0 && !event.shiftKey && !noTelhado) ctx.gestoDoBairro.soltarEscolhido()
-  if (activeTool === 'select' && event.button === 0 && !event.shiftKey) ctx.gestoDaCaverna.soltarEscolhida()
+  if (activeTool === 'select' && event.button === 0 && !event.shiftKey) {
+    ctx.gestoDaCaverna.soltarEscolhida()
+    ctx.gestoDoRelevo.soltarEscolhido()
+  }
 
   // Ctrl (Cmd) segurado: o laço de seleção abre mesmo em cima de sala,
   // caminho, pino ou zona — o mapa cheio quase não deixa vazio para

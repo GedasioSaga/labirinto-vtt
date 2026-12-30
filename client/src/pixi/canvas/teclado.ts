@@ -22,6 +22,7 @@ import type { DrawingTool } from '../../types/tools'
 import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
+import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
 import type { createCarimboAlcaGesture } from '../carimboAlcaGesture'
@@ -470,7 +471,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       estadoNoEsc.selectedPinId === null &&
       estadoNoEsc.barrancoEscolhido === null &&
       (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null) &&
-      (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null)
+      (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null) &&
+      (estadoNoEsc.activeTool !== 'relevo' || useFerramentaDoRelevo.getState().escolhido === null)
     ctx.clearDrafts()
     // O risco do Barranco e a água escolhidos soltam.
     escolhaNoCanvas.soltarTerrenoNoEsc()

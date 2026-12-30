@@ -180,6 +180,13 @@ function comAPonte(map: MapaComAlturas, antes: Token, depois: Token, camada?: 'c
   return noChao
 }
 
+/** O mapa com a ficha do lado da ponte que o mestre escolheu, sem ela sair do lugar. Longe de ponte, o próprio mapa. */
+export function naPonteEscolhida(map: MapData, id: string, camada: 'cima' | 'baixo'): MapData {
+  if (map.alturas === undefined) return map
+  const tokens = map.tokens.map((t) => (t.id === id ? comAPonte(map, t, t, camada) : t))
+  return tokens.some((t, i) => t !== map.tokens[i]) ? { ...map, tokens } : map
+}
+
 /** O mapa com cada ficha que andou por cima ou por baixo das pontes, conforme a altura de onde veio. Sem relevo, o próprio mapa. */
 export function comAsPontes(antes: MapData, depois: MapData, camada?: 'cima' | 'baixo'): MapData {
   if (antes.alturas === undefined && !depois.tokens.some((t) => t.naPonte !== undefined)) return depois

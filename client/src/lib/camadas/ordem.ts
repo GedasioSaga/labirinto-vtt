@@ -63,6 +63,10 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // AREIA NO MAR DO FUNDO (28/12/2026, `pixi/areiaDoFundoNoMapa.ts`): logo acima do fundo da cena, embaixo de todo o Chão.
   // Fixa como o mar embaixo dela: não sobe com a camada Chão, mas some com o olho dela.
   faixa('areiaDoFundo', [], FIXA),
+  // RELEVO COM ALTURA (`pixi/relevo/relevoNoMapa.ts`): o chão do andar inteiro embaixo de tudo; o que ele pintou e a neve por cima
+  // das Texturas; a pedra por cima da água e dos trilhos; as pontes por cima dela. Contam como Terreno. A ponte com alguém passando
+  // embaixo sobe para cima das fichas (`relevoPontesPorCima`).
+  faixa('relevoBase', [], ['terreno']),
   faixa('mapRasterSprite', ['peca'], ['chao']),
   faixa('floorGraphics', ['peca'], ['chao']),
   // CAVERNA (`pixi/caverna/cavernaNoMapa.ts`): o piso cavado logo acima do Chão, embaixo da água e dos trilhos; a massa de pedra,
@@ -74,6 +78,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('drawingsGraphics', ['desenho'], ['desenhos']),
   faixa('secretDrawingsGraphics', ['desenho'], ['desenhos']),
   faixa('texturas', [], ['terreno']),
+  faixa('relevoChao', [], ['terreno']),
   // TERRENO DO CHÃO (CHÃO E CAMINHO, 12/11/2026): a peça de Chão com material, ACIMA
   // das Texturas e abaixo da luz do relevo (`pixi/terrenoDoChao.ts`). O Liso fica no `floorGraphics`.
   faixa('terrenoDoChao', [], ['chao']),
@@ -91,6 +96,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // TRILHOS (28/12/2026, `pixi/ferrovia/trilhosNoMapa.ts`): por cima da água e do abismo, que a ponte atravessa. Contam como Terreno.
   faixa('trilhosDoMapa', [], ['terreno']),
   faixa('cavernaRocha', [], ['terreno']),
+  faixa('relevoPedra', [], ['terreno']),
+  faixa('relevoPontes', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
   // AS MARCAS DO MESTRE NO CHÃO (27/12/2026): o gatilho de área, o "Quem manda aqui" e as setas da esteira ficavam logo
@@ -167,6 +174,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   // A SOMBRA DAS FICHAS (22/12/2026, item 4): logo embaixo delas. Fixa.
   faixa('sombrasDasFichas', [], FIXA),
   faixa('tokensContainer', ['ficha'], ['tokens']),
+  faixa('relevoPontesPorCima', [], ['terreno']),
   // AS BARRAS DA JAULA (27/12/2026, `pixi/passagens/barrasPorCima.ts`): por cima da ficha presa nela. Fixa.
   faixa('barrasDasJaulas', [], FIXA),
   // A FUMAÇA DO TREM (28/12/2026): por cima das fichas que vão nele. Fixa.

@@ -78,7 +78,7 @@ import { AreaTriggerControls } from './AreaTriggerControls'
 import { ConcealZoneControls } from './ConcealZoneControls'
 import { ConcealBrushControls } from './ConcealBrushControls'
 import { PenhascoControls } from './PenhascoControls'
-import { BarrancoControls } from './BarrancoControls'
+import { BarrancoDeTerra, CartaoDaSetaNoRelevo, FichaDoRelevo } from './relevo/FichaDoRelevo'
 import { AbismoControls } from './AbismoControls'
 import { TexturasControls } from './TexturasControls'
 import { AmbienteControls } from './AmbienteControls'
@@ -505,7 +505,7 @@ export function PropertiesPanel({
         )}
         {/* Selecionar na mão e nada selecionado: o convite com os atalhos e
             um exemplo de cada tipo da cena (fatia 7). */}
-        {!algoSelecionado && ferramentaDaFicha === null && <CartaoDaSeta senao={<CartaoDaSetaNaCaverna senao={<NadaSelecionado nesteMapa={nesteMapa} />} />} />}
+        {!algoSelecionado && ferramentaDaFicha === null && <CartaoDaSeta senao={<CartaoDaSetaNoRelevo senao={<CartaoDaSetaNaCaverna senao={<NadaSelecionado nesteMapa={nesteMapa} />} />} />} />}
         {variosSelecionados && controlesDeVarios !== null && (
           <div className="lb-ficha-multipla">
             <Essencial>{controlesDeVarios}</Essencial>
@@ -543,7 +543,10 @@ export function PropertiesPanel({
           <PenhascoControls />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="barranco" groups={groups}>
-          <BarrancoControls />
+          <BarrancoDeTerra />
+        </ToolPropertiesSection>
+        <ToolPropertiesSection group="relevo" groups={groups}>
+          <FichaDoRelevo />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="abismo" groups={groups}>
           <AbismoControls />

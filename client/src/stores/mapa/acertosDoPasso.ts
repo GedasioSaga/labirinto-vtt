@@ -4,12 +4,14 @@ import { comOsFiosNosPostes } from '../../lib/mobilia/fiosComOsPostes'
 import { sincronizarParedesDosDesenhos } from '../../lib/paredesPresas'
 import { comAsCasasSeguidas } from '../../regras/cidade/casasSeguidas'
 import { comMoradiaSeguida } from '../../regras/moradia/seguir'
+import { comORelevoSeguido } from '../../regras/relevo/noMapa'
 import type { MapData } from '../../types/map'
 
 /**
  * As paredes presas aos desenhos, o lago preso à sala, o FIO ESTICADO que segue o poste, a CASA QUE SEGUE AS PAREDES
- * (os moradores ficam com o espaço que mudou) e a casa aberta da cidade que segue a sala: tudo no mesmo desfazer do passo.
+ * (os moradores ficam com o espaço que mudou), a casa aberta da cidade que segue a sala e o relevo, que ergue inteira a sala
+ * cortada por uma beira: tudo no mesmo desfazer do passo.
  */
 export function comOsAcertosDoPasso(antes: MapData, depois: MapData): MapData {
-  return comAsCasasSeguidas(antes, comMoradiaSeguida(antes, comOsFiosNosPostes(antes, comLagosPresosAsSalas(antes, sincronizarParedesDosDesenhos(antes, depois)))))
+  return comORelevoSeguido(antes, comAsCasasSeguidas(antes, comMoradiaSeguida(antes, comOsFiosNosPostes(antes, comLagosPresosAsSalas(antes, sincronizarParedesDosDesenhos(antes, depois))))))
 }

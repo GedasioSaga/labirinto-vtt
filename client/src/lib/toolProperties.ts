@@ -68,6 +68,8 @@ export type PropertyGroupId =
   | 'penhasco'
   /** Barranco: o modo (Risco | Área alta | Rampa), a altura e o risco escolhido (`BarrancoControls`). */
   | 'barranco'
+  /** Relevo: o modo da mão, a próxima forma ou a escolhida, e a cara do relevo do andar (`FichaDoRelevo`). */
+  | 'relevo'
   /** Abismo: o brilho do fundo do PRÓXIMO abismo, ou do escolhido (`AbismoControls`). */
   | 'abismo'
   /** Texturas: o modo (Pincel | Balde | Borracha), a biblioteca, tamanho e força do PRÓXIMO gesto (`TexturasControls`). */
@@ -103,7 +105,7 @@ export const PROPERTY_GROUP_IDS: readonly PropertyGroupId[] = [
   'lightControls', 'lightPreset', 'stairControls', 'stairSize', 'room',
   'layers', 'selection',
   'floorPiece', 'floorStyle', 'playerVisibility', 'concealZone', 'pin', 'pathStyle',
-  'revealBrush', 'penhasco', 'barranco', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'trilhos', 'bairro', 'caverna', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
+  'revealBrush', 'penhasco', 'barranco', 'relevo', 'abismo', 'texturas', 'neblina', 'carimbos', 'agua', 'trilhos', 'bairro', 'caverna', 'poca', 'gas', 'zona', 'conjunto', 'paredesAoRedor', 'paredePresa',
 ]
 
 /**
@@ -390,6 +392,7 @@ export function relevantPropertyGroups(
   if (activeTool === 'penhasco') groups.add('penhasco')
   // Barranco: o mesmo molde — o modo, a altura e o risco escolhido.
   if (activeTool === 'barranco') groups.add('barranco')
+  if (activeTool === 'relevo') groups.add('relevo')
   // Abismo: o mesmo molde — o brilho do fundo e o abismo escolhido.
   if (activeTool === 'abismo') groups.add('abismo')
   // Texturas: o mesmo molde — a biblioteca e o que o PRÓXIMO gesto faz.
