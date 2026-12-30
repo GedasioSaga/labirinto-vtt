@@ -7,6 +7,8 @@ import { aguasNoInstante } from './enchente'
 import { larguraDoRio } from './dados'
 import { curvaGuardada, distanciaAoTraco } from './forma'
 import { abreEFechaLigado, passagemFechada } from '../../regras/abreEFecha/estado'
+import { obraNoPonto } from '../../regras/cidade/mar/pisoDasObras'
+import { ehSeca } from '../../regras/cidade/mar/obraDaRua'
 import { aguaPorCasa, chaveDaCasaDaAgua, type AguaPorCasa } from './porCasa'
 
 /**
@@ -33,7 +35,13 @@ import { aguaPorCasa, chaveDaCasaDaAgua, type AguaPorCasa } from './porCasa'
  * O RIO SECO PELA COMPORTA (pedido de 14/12/2026, `lib/agua/comporta.ts`): o
  * trecho seco não é água, nem com "Barra a passagem". O jogador lê o mesmo
  * trecho do recorte (`RecorteDaAgua.seco`), então a recusa dos dois concorda.
+ *
+ * AS OBRAS DA RUA (P46, `regras/cidade/mar/pisoDasObras.ts`): a ponte, o píer, o cais e o quebra-mar da cidade do mar são
+ * caminho como os objetos-ponte. O bote passa por baixo da ponte e do píer; o cais e o quebra-mar são pedra, e o param.
  */
+
+/** O que a água pergunta do mapa. O chão traz as obras da rua; quem monta o mapa sem ele não tem nenhuma. */
+export type MapaComAgua = Pick<MapData, 'aguas' | 'grid' | 'props'> & Partial<Pick<MapData, 'floor'>>
 
 /** Entre duas amostras do trecho andado, em casas. */
 const PASSO_DA_PROVA = 0.2
@@ -97,6 +105,25 @@ function naPonte(pontes: readonly Prop[], p: RegionPoint): boolean {
   })
 }
 
+/** O caminho por cima da água no ponto. `naAlta`: com a água cobrindo as pontes, sobra só a pedra. */
+type CaminhoNaAgua = (p: RegionPoint, naAlta: boolean) => boolean
+
+function caminhosDoPiso(map: MapaComAgua, piso: number, ponteEscondida: (prop: Prop) => boolean): CaminhoNaAgua {
+  // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
+  const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
+  const obraEm = obraNoPonto(map.floor, piso)
+  return (p, naAlta) => {
+    const obra = obraEm?.(p) ?? null
+    return (obra !== null && (!naAlta || ehSeca(obra))) || (!naAlta && naPonte(pontes, p))
+  }
+}
+
+/** O ponto do piso está em cima da água, numa ponte-objeto ou numa obra da rua? */
+export function porCimaDaAguaDoPiso(map: MapaComAgua, piso: number, ponteEscondida: (prop: Prop) => boolean = () => false): (p: RegionPoint) => boolean {
+  const caminho = caminhosDoPiso(map, piso, ponteEscondida)
+  return (p) => caminho(p, false)
+}
+
 /** O ponto cai numa ponte do piso que abre passagem (a mesma de `aguaQueBarra`, sem o recorte do jogador)? */
 export function naPonteDoPiso(props: readonly Prop[] | undefined, piso: number, p: RegionPoint, ponteEscondida: (prop: Prop) => boolean = () => false): boolean {
   const pontes = pontesDoPiso(props ?? [], piso, ponteEscondida)
@@ -120,9 +147,9 @@ function molha({ porCasa, secoDesde }: AguaNaProva, p: RegionPoint): boolean {
 }
 
 /** O ponto está dentro da água, e não numa ponte. Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela). */
-const estaDentro = (a: AguaNaProva, pontes: readonly Prop[], p: RegionPoint): boolean => molha(a, p) && (a.agua.nivel === 'alta' || !naPonte(pontes, p))
+const estaDentro = (a: AguaNaProva, caminho: CaminhoNaAgua, p: RegionPoint): boolean => molha(a, p) && !caminho(p, a.agua.nivel === 'alta')
 
-function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: number, escondida: (agua: Agua, p: RegionPoint) => boolean): ProvaDaAgua {
+function provaCom(aguas: readonly AguaNaProva[], caminho: CaminhoNaAgua, grid: number, escondida: (agua: Agua, p: RegionPoint) => boolean): ProvaDaAgua {
   // As águas que chegam em cada casa: quase toda casa do mapa responde "nenhuma", e o ponto nem é medido.
   const daCasa = new Map<number, readonly AguaNaProva[]>()
   const aguasNaCasa = (col: number, lin: number): readonly AguaNaProva[] => {
@@ -134,7 +161,7 @@ function provaCom(aguas: readonly AguaNaProva[], pontes: readonly Prop[], grid: 
     }
     return lista
   }
-  const estaNa = (a: AguaNaProva, p: RegionPoint): boolean => estaDentro(a, pontes, p)
+  const estaNa = (a: AguaNaProva, p: RegionPoint): boolean => estaDentro(a, caminho, p)
   return (de, ate) => {
     const comprimento = Math.hypot(ate.x - de.x, ate.y - de.y)
     const passos = Math.max(1, Math.ceil(comprimento / (grid * PASSO_DA_PROVA)))
@@ -181,13 +208,14 @@ function aguasQueBarram(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: nu
 
 /**
  * O ponto está em alguma água do piso (com ou sem "Barra a passagem"; a lava não conta)? `null` = o piso não tem água nenhuma.
- * É do bote (`regras/veiculo/naAgua.ts`): a ponte por cima não o tira da água, e o trecho que a comporta secou não é água.
+ * É do bote (`regras/veiculo/naAgua.ts`): a ponte por cima não o tira da água, e o trecho que a comporta secou não é água. O cais
+ * e o quebra-mar são pedra até o fundo: ali não há água.
  * Vale também para a água cortada do recorte: a tela de quem rema segura o bote na margem que ela conhece.
  * `escondida` (no mestre, a resposta a quem joga): o ponto dela é seco, e a água inteira escondida é como a que não existe.
  * Sem água desenhada, o mar do fundo com areia pintada (`areiaDoFundo.ts`, térreo): tudo é água, menos a areia.
  */
 export function aguaNoPiso(
-  map: Pick<MapData, 'aguas' | 'grid' | 'props'> & MapaComFundo,
+  map: MapaComAgua & MapaComFundo,
   piso: number,
   escondida?: (agua: Agua, p: RegionPoint) => boolean,
   agora: number = Date.now(),
@@ -197,7 +225,14 @@ export function aguaNoPiso(
     .map((agua) => (agua.recorte === undefined ? naProvaDoMestre(map, agua) : naProvaDoRecorte(agua, agua.recorte.seco, map.grid)))
     .filter((a) => escondida === undefined || temParteAVista(a, map.grid, escondida))
   if (aguas.length === 0 && piso === 0) return marDoFundo(map, escondida)
-  return aguas.length === 0 ? null : (p) => aguas.some((a) => molha(a, p) && escondida?.(a.agua, p) !== true)
+  if (aguas.length === 0) return null
+  const naAgua = (p: RegionPoint): boolean => aguas.some((a) => molha(a, p) && escondida?.(a.agua, p) !== true)
+  const obraEm = obraNoPonto(map.floor, piso)
+  if (obraEm === null) return naAgua
+  return (p) => {
+    const obra = obraEm(p)
+    return (obra === null || !ehSeca(obra)) && naAgua(p)
+  }
 }
 
 /** O mar do fundo em volta da areia pintada nele. `null` = sem areia, o fundo é só desenho e não diz onde há água. */
@@ -225,7 +260,7 @@ function temParteAVista({ agua, porCasa }: AguaNaProva, grid: number, escondida:
 
 /** A água que barra em cima de cada ponto do piso (fora das pontes), ou `null` no seco: onde uma ficha não deve nascer. As `escondidas` são as de `provaDaAguaQueBarra`. */
 export function aguaQueBarraNoPonto(
-  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  map: MapaComAgua,
   piso: number,
   escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
   ponteEscondida: (prop: Prop) => boolean = () => false,
@@ -233,8 +268,8 @@ export function aguaQueBarraNoPonto(
 ): (p: RegionPoint) => Agua | null {
   const aguas = aguasQueBarram(map, piso, agora)
   if (aguas.length === 0) return () => null
-  const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
-  return (p) => aguas.find((a) => estaDentro(a, pontes, p) && !escondida(a.agua, p))?.agua ?? null
+  const caminho = caminhosDoPiso(map, piso, ponteEscondida)
+  return (p) => aguas.find((a) => estaDentro(a, caminho, p) && !escondida(a.agua, p))?.agua ?? null
 }
 
 /**
@@ -243,7 +278,7 @@ export function aguaQueBarraNoPonto(
  * está não conta (fora de ponte), nem o ponto `escondida` dela, nem o ponto em cima de uma ponte que o jogador recebe.
  */
 export function provaDaAguaQueBarra(
-  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  map: MapaComAgua,
   piso: number,
   escondida: (agua: Agua, p: RegionPoint) => boolean = () => false,
   ponteEscondida: (prop: Prop) => boolean = () => false,
@@ -252,13 +287,12 @@ export function provaDaAguaQueBarra(
 ): ProvaDaAgua | null {
   const naProva = aguasQueBarram(map, piso, agora)
   if (naProva.length === 0) return null
-  // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
-  return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, ponteEscondida), map.grid, escondida)
+  return provaCom(naProva, caminhosDoPiso(map, piso, ponteEscondida), map.grid, escondida)
 }
 
 /** A primeira água que barra o trecho de `de` a `ate` no piso `piso`, ou `null` (`provaDaAguaQueBarra`). */
 export function aguaQueBarra(
-  map: Pick<MapData, 'aguas' | 'grid' | 'props'>,
+  map: MapaComAgua,
   piso: number,
   de: RegionPoint,
   ate: RegionPoint,
@@ -300,14 +334,14 @@ export function pontoNoLeitoDoRecorte(agua: Agua, grid: number, x: number, y: nu
  * faz a conta do mestre com o que ela tem. Na casa da beira do lago vale o lado da margem que ela conhece (`porCasa.ts`).
  * `null` sem água que barre.
  */
-export function provaDaAguaDoRecorte(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, ignora: (agua: Agua) => boolean = () => false): ProvaDaAgua | null {
+export function provaDaAguaDoRecorte(map: MapaComAgua, piso: number, ignora: (agua: Agua) => boolean = () => false): ProvaDaAgua | null {
   const naProva: AguaNaProva[] = []
   for (const agua of map.aguas ?? []) {
     if (agua.barra !== true || agua.recorte === undefined || pisoDe(agua) !== piso || ignora(agua)) continue
     naProva.push(naProvaDoRecorte(agua, agua.recorte.seco, map.grid))
   }
   if (naProva.length === 0) return null
-  return provaCom(naProva, pontesDoPiso(map.props ?? [], piso, () => false), map.grid, () => false)
+  return provaCom(naProva, caminhosDoPiso(map, piso, () => false), map.grid, () => false)
 }
 
 /**

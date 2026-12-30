@@ -8,6 +8,7 @@ import { pieceBounds } from '../../../lib/floorSdf'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
 import { pecasLisas } from '../../../lib/terrenoDoChao'
 import type { Agua, FloorPiece, MapData, Prop } from '../../../types/map'
+import { obraNoPonto } from '../../cidade/mar/pisoDasObras'
 
 /*
  * A ÁGUA QUE A GENTE NÃO PISA (Cidade viva, B5; na Sala e nos moradores desde 28/12/2026): a da ferramenta Água e a da Região com
@@ -67,6 +68,8 @@ interface PecasDaAgua {
   readonly pontes: readonly Prop[]
   readonly comportas: readonly Prop[]
   readonly chao: readonly FloorPiece[]
+  /** As ruas com ponte, píer ou cais: a gente anda por cima. */
+  readonly obras: readonly FloorPiece[]
 }
 
 /** O Chão Liso junto da água, com as peças que o apagam. No render fiel ele não cobre água nenhuma (`renderersDoMapa.ts`). */
@@ -82,7 +85,7 @@ function chaoJuntoDaAgua(map: MapData, piso: number, aguas: readonly AguaComCaix
 }
 
 const iguais = (a: readonly unknown[], b: readonly unknown[]): boolean => a.length === b.length && a.every((v, i) => v === b[i])
-const mesmasPecas = (a: PecasDaAgua, b: PecasDaAgua): boolean => iguais(a.pontes, b.pontes) && iguais(a.comportas, b.comportas) && iguais(a.chao, b.chao)
+const mesmasPecas = (a: PecasDaAgua, b: PecasDaAgua): boolean => iguais(a.pontes, b.pontes) && iguais(a.comportas, b.comportas) && iguais(a.chao, b.chao) && iguais(a.obras, b.obras)
 
 interface Guardada {
   readonly fixa: readonly unknown[]
@@ -95,7 +98,7 @@ let guardadas: readonly Guardada[] = []
 /** Contas guardadas: uma por piso das cenas em uso. */
 const GUARDADAS = 6
 
-function montar(map: MapData, piso: number, aguas: readonly AguaComCaixa[], { pontes, comportas, chao }: PecasDaAgua): AguaDoPiso | null {
+function montar(map: MapData, piso: number, aguas: readonly AguaComCaixa[], { pontes, comportas, chao, obras }: PecasDaAgua): AguaDoPiso | null {
   const { grid } = map
   const [largura, altura] = [Math.ceil(map.width), Math.ceil(map.height)]
   const camadas = contextoDeCamadas(map)
@@ -105,7 +108,8 @@ function montar(map: MapData, piso: number, aguas: readonly AguaComCaixa[], { po
   if (aguas.length === 0 && naRegiaoDeAgua === null) return null
   const entorno = entornoDaAgua({ largura: map.width * grid, altura: map.height * grid, regioes, ocultas: [], chao, passo: map.floorStyle.sampleStep, props: [] })
   const comOChao = aguas.map((a) => ({ ...a, corte: corteDoRio(a.agua, comportas, grid), coberta: chaoPorCimaDaAgua(a.agua, grid, entorno) }))
-  const naPonte = (x: number, y: number): boolean => naPonteDoPiso(pontes, piso, { x, y })
+  const obraEm = obraNoPonto(obras, piso)
+  const naPonte = (x: number, y: number): boolean => naPonteDoPiso(pontes, piso, { x, y }) || (obraEm?.({ x, y }) ?? null) !== null
   const responder = (coluna: number, linha: number): boolean => {
     const pontos = PONTOS_DA_CASA.map(([dx, dy]) => ({ x: (coluna + dx) * grid, y: (linha + dy) * grid }))
     for (const { agua, corte, coberta, x0, y0, x1, y1 } of comOChao) {
@@ -145,6 +149,7 @@ export function aguaDoPiso(map: MapData, piso: number): AguaDoPiso | null {
     pontes: props.filter((p) => ehCaminhoSobreAAgua(p) && camadas.jogadorVeItem('objeto', p)),
     comportas: props.filter((p) => cortaAAgua(p) && comportaFechada(p) && p.hidden !== true),
     chao: deAntes.find((g) => g.floor === floor)?.pecas.chao ?? chaoJuntoDaAgua(map, piso, aguas),
+    obras: floor.filter((p) => p.obra !== undefined && camadas.jogadorVeItem('peca', p)),
   }
   const igual = deAntes.find((g) => mesmasPecas(g.pecas, pecas))
   const nova: Guardada = { fixa, props, floor, pecas, agua: igual === undefined ? montar(map, piso, aguas, pecas) : igual.agua }

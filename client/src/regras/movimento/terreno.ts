@@ -8,6 +8,8 @@ import { corteDoRio } from '../../lib/agua/comporta'
 import { NIVEL_QUE_COBRE, nivelDaEnchente, nivelNoInstante, subidaDoRecorte } from '../../lib/agua/enchente'
 import { aguaPorCasa, type AguaPorCasa } from '../../lib/agua/porCasa'
 import { ehCaminhoSobreAAgua, naPonteDoPiso } from '../../lib/agua/regra'
+import { ehSeca } from '../cidade/mar/obraDaRua'
+import { obraNoPonto, type ObraNoPonto } from '../cidade/mar/pisoDasObras'
 import { geosDoBarranco, segmentosQueSeguram, type SegmentoDeBarranco } from '../../lib/barranco'
 import { segmentsIntersect } from '../../lib/collision'
 import type { Point } from '../../lib/curveMath'
@@ -46,6 +48,8 @@ interface AreaDificil {
 interface PesosDoPiso {
   readonly aguas: readonly AguaQuePesa[]
   readonly pontes: readonly Prop[]
+  /** A ponte, o píer e o cais da cidade do mar: são rua, não objeto. */
+  readonly obraEm: ObraNoPonto | null
   readonly areas: PorCasa<AreaDificil>
   readonly barrancos: PorCasa<SegmentoDeBarranco>
   readonly moveis: PorCasa<ObstaculoDeObjeto>
@@ -125,6 +129,7 @@ function pesosDoPiso(map: MapData, piso: number): PesosDoPiso {
   return {
     aguas: aguasQuePesam(map.aguas ?? SEM_ITENS, props, map, piso),
     pontes: pontesGuardadas(props, caso, () => props.filter((p) => ehCaminhoSobreAAgua(p) && pisoDe(p) === piso)),
+    obraEm: obraNoPonto(map.floor, piso),
     areas: areasGuardadas(regioes, caso, () => repartirPelasCasas(areasDificeis(regioes, piso), grid, doMapa)),
     barrancos: barrancosGuardados(segmentos, caso, () => repartirPelasCasas(segmentos.map((s) => ({ item: s, caixa: caixaDosPontos([{ x: s.ax, y: s.ay }, { x: s.bx, y: s.by }]) })), grid, doMapa)),
     moveis: moveisGuardados(obstaculos, caso, () => repartirPelasCasas(obstaculos.map((o) => ({ item: o, caixa: caixaDosPontos(o.contorno) })), grid, doMapa)),
@@ -164,6 +169,8 @@ export function terrenoDaCena(map: MapData, ficha: FichaQueAnda & Pick<Token, 'a
       if (!porCasa.naCasa(col, lin)) continue
       const s = porCasa.medida(p.x, p.y)
       if (s === null || s >= secoDesde) continue
+      const obra = pesos.obraEm?.(p) ?? null
+      if (obra !== null && (agua.nivel !== 'alta' || ehSeca(obra))) continue
       if (agua.nivel === 'alta' || !naPonteDoPiso(pesos.pontes, piso, p)) return agua
     }
     return null

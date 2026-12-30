@@ -34,6 +34,7 @@ export function lerObra(valor: unknown): ObraDaRua | undefined {
   const trechos = lidos.slice(0, TETO_DE_TRECHOS).flatMap(lerTrecho)
   const feitio = FEITIOS.find((f) => f === valor.feitio)
   const travessia = TRAVESSIAS.find((t) => t === valor.travessia)
+  const deAntes = valor.deAntes === 'auto' ? 'auto' : TRAVESSIAS.find((t) => t === valor.deAntes)
   if (trechos.length === 0 && feitio === undefined && travessia === undefined) return undefined
-  return { ...(feitio === undefined ? {} : { feitio }), ...(travessia === undefined ? {} : { travessia }), trechos, ...(valor.mar === 1 || valor.mar === -1 ? { mar: valor.mar } : {}) }
+  return { ...(feitio === undefined ? {} : { feitio }), ...(travessia === undefined ? {} : { travessia }), ...(deAntes === undefined ? {} : { deAntes }), trechos, ...(valor.mar === 1 || valor.mar === -1 ? { mar: valor.mar } : {}) }
 }

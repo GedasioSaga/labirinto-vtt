@@ -17,7 +17,7 @@ export interface AguaEVao {
   vao?: TrechoBarrado
 }
 
-type MapaComAguaEVao = Pick<MapData, 'aguas' | 'grid' | 'props' | 'plataformas' | 'plataformasVistas'>
+type MapaComAguaEVao = Pick<MapData, 'aguas' | 'grid' | 'props' | 'plataformas' | 'plataformasVistas'> & Partial<Pick<MapData, 'floor'>>
 
 /** O que o recorte nunca entrega a este jogador (não barra: a recusa contaria que existe) e o que ele está vendo agora. */
 export interface OQueOJogadorSabe {
