@@ -1,4 +1,4 @@
-import { ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
+import { COR_DO_ESCURO, ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
 import { outraSemente } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
@@ -25,12 +25,15 @@ const REGUAS: readonly { readonly campo: 'enrugada' | 'pedras' | 'plantas' | 'um
   { campo: 'umidade', rotulo: 'Umidade', menos: 'Seca', mais: 'Molhada', muda: (umidade) => ({ umidade }) },
 ]
 
-function CorDaCaverna({ campo, rotulo, valor, daRocha, aoMudar }: {
+const emPorcento = (v: number): string => `${Math.round(v * 100)}%`
+
+function CorDaCaverna({ campo, rotulo, valor, daRocha, voltar = 'Voltar à da rocha', aoMudar }: {
   readonly campo: string
   readonly rotulo: string
   /** Ausente = a da rocha. */
   readonly valor: string | undefined
   readonly daRocha: string
+  readonly voltar?: string
   readonly aoMudar: (cor: string | undefined) => void
 }) {
   const id = `lb-caverna-${campo}`
@@ -38,7 +41,7 @@ function CorDaCaverna({ campo, rotulo, valor, daRocha, aoMudar }: {
     <div className="lb-field lb-caverna-cor">
       <label className="lb-label" htmlFor={id}>{rotulo}</label>
       <CampoDeCorComPipeta id={id} value={valor ?? daRocha} onChange={aoMudar} rotuloDaPipeta={`Pegar do mapa a ${rotulo.toLowerCase()}`} />
-      {valor !== undefined && <button type="button" className="lb-btn" onClick={() => aoMudar(undefined)}>Voltar à da rocha</button>}
+      {valor !== undefined && <button type="button" className="lb-btn" onClick={() => aoMudar(undefined)}>{voltar}</button>}
     </div>
   )
 }
@@ -79,6 +82,13 @@ export function AparenciaDaCaverna({ caverna }: { readonly caverna: CavernaDoMap
       ))}
       <CorDaCaverna campo="pedra" rotulo="Cor da pedra" valor={valor.corDaPedra} daRocha={emHex(face)} aoMudar={(corDaPedra) => mudar({ corDaPedra }, 'cor-da-pedra')} />
       <CorDaCaverna campo="chao" rotulo="Cor do chão" valor={valor.corDoChao} daRocha={emHex(chao)} aoMudar={(corDoChao) => mudar({ corDoChao }, 'cor-do-chao-da-caverna')} />
+      <Regua id="lb-caverna-escuro" rotulo="Escuridão" limites={[0, 1]} passo={0.05} dizer={emPorcento} valor={valor.escuro ?? 0} aoMudar={(escuro, juntar) => mudar({ escuro }, juntar)} />
+      {(valor.escuro ?? 0) > 0 && (
+        <>
+          <CorDaCaverna campo="cor-do-escuro" rotulo="Cor do escuro" valor={valor.corDoEscuro} daRocha={COR_DO_ESCURO} voltar="Voltar à cor de sempre" aoMudar={(corDoEscuro) => mudar({ corDoEscuro }, 'cor-do-escuro')} />
+          <p className="lb-field__hint">Só dentro da caverna, de dia também. A tocha, o cristal e a lava abrem claros nela. Para a jogadora ver só o que a luz alcança, ligue Cena escura na página da Cena.</p>
+        </>
+      )}
       {caverna !== undefined && (
         <div className="lb-field">
           <button type="button" className="lb-btn lb-btn--block" onClick={() => mudarACaverna({ grao: outraSemente() })}>Sorteio novo</button>

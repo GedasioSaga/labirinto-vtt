@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { ROCHAS_DA_CAVERNA } from '../../regras/caverna/aparencia'
 import { LARGURAS_DO_TUNEL, LARGURA_DA_FICHA, LARGURA_LIVRE_DO_TUNEL, PINCEL_DA_CAVERNA, ROCHA_EM_VOLTA } from '../../regras/caverna/gestos'
+import { aguaTocada, luzTocada } from '../../regras/caverna/luzDaCaverna'
 import { cavernaDoPiso, comoNasce } from '../../regras/caverna/noMapa'
 import { useFerramentaDaCaverna, type ModoDaCaverna } from '../../stores/ferramentaDaCaverna'
 import { useMapStore } from '../../stores/mapStore'
@@ -10,6 +11,8 @@ import { GrupoDeEscolha } from '../cidade/GrupoDeEscolha'
 import { Regua } from '../cidade/Regua'
 import '../cidade/cidade.css'
 import { AparenciaDaCaverna } from './AparenciaDaCaverna'
+import { CartaoDaAgua } from './CartaoDaAgua'
+import { CartaoDaLuz } from './CartaoDaLuz'
 import './caverna.css'
 import { ModosDaCaverna } from './ModosDaCaverna'
 import { ReguaDeMedida } from './ReguaDeMedida'
@@ -25,6 +28,9 @@ const DICAS: Readonly<Record<ModoDaCaverna, string>> = {
   encher: 'Arraste para devolver a rocha. As teclas [ e ] mudam o pincel.',
   salao: 'Contorne o tamanho do salão e solte. Clicar ponto a ponto também vale.',
   tunel: 'Puxe de um lugar a outro: o túnel faz a curva e se alarga sozinho.',
+  agua: 'Pinte no chão da caverna. Se o traço começa na rocha, ele cava e molha. Alt tira.',
+  luz: 'Clique para pôr. Clique numa luz da Caverna para mudar ela.',
+  apagar: 'Clique ou passe por cima: sai só a água e a luz que a Caverna pôs.',
 }
 const DICA_DO_TRACADO = 'Clique para pôr mais um ponto. Duplo clique ou Enter termina, Backspace tira o último, Esc desiste.'
 
@@ -80,8 +86,21 @@ function EncherOResto() {
   )
 }
 
+function CartaoDoApagar() {
+  return (
+    <>
+      <Cabeca titulo="Apagar">Só o que a Caverna pôs</Cabeca>
+      <p className="lb-field__hint">O contorno dourado mostra o que vai sair, e a água sai inteira. A rocha, o chão, a água da outra ferramenta e os outros objetos ficam.</p>
+      <p className="lb-field__hint">Para tirar só um pedaço da água, use o modo Água com Alt. Ctrl+Z traz de volta tudo o que o gesto levou.</p>
+    </>
+  )
+}
+
 function CartaoDoModo({ modo, caverna }: { readonly modo: Exclude<ModoDaCaverna, 'mover'>; readonly caverna: CavernaDoMapa | undefined }) {
   const { pincel, colunas, setColunas, tunel, setTunel } = useFerramentaDaCaverna()
+  if (modo === 'agua') return <CartaoDaAgua />
+  if (modo === 'luz') return <CartaoDaLuz />
+  if (modo === 'apagar') return <CartaoDoApagar />
   if (modo === 'salao') {
     return (
       <>
@@ -152,12 +171,16 @@ export function FichaDaCaverna() {
   const modo = useFerramentaDaCaverna((s) => s.modo)
   const recado = useFerramentaDaCaverna((s) => s.recado)
   const riscando = useFerramentaDaCaverna((s) => s.riscando)
+  const tocada = useFerramentaDaCaverna((s) => s.tocada)
   const caverna = useCavernaDoAndar()
+  const map = useMapStore((s) => s.map)
+  /** O Mover também escolhe: o cartão dela toma o lugar do da caverna, até ela sair do mapa ou o mestre soltar. */
+  const daMao = modo !== 'mover' ? null : aguaTocada(map, tocada) !== null ? <CartaoDaAgua /> : luzTocada(map, tocada) !== null ? <CartaoDaLuz /> : null
   return (
     <section className="lb-section" aria-label="Caverna">
       <ModosDaCaverna />
       <p className="lb-field__hint lb-cidade-recado" role="status">{riscando ? DICA_DO_TRACADO : recado === '' ? DICAS[modo] : recado}</p>
-      {modo === 'mover' ? (
+      {daMao ?? (modo === 'mover' ? (
         <>
           <CabecaDaCaverna caverna={caverna} />
           <AparenciaDaCaverna caverna={caverna} />
@@ -173,7 +196,7 @@ export function FichaDaCaverna() {
             </div>
           </details>
         </>
-      )}
+      ))}
     </section>
   )
 }

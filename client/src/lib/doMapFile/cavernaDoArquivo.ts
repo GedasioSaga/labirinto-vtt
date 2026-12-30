@@ -23,6 +23,9 @@ function lerAparencia(v: unknown): AparenciaDaCaverna {
     umidade: fracao(a.umidade, APARENCIA_PADRAO.umidade),
     ...(typeof a.corDaPedra === 'string' && COR.test(a.corDaPedra) ? { corDaPedra: a.corDaPedra } : {}),
     ...(typeof a.corDoChao === 'string' && COR.test(a.corDoChao) ? { corDoChao: a.corDoChao } : {}),
+    // Sem valor padrão: a caverna gravada antes do escuro abre clara, como estava.
+    ...(numero(a.escuro) ? { escuro: fracao(a.escuro, 0) } : {}),
+    ...(typeof a.corDoEscuro === 'string' && COR.test(a.corDoEscuro) ? { corDoEscuro: a.corDoEscuro } : {}),
   }
 }
 

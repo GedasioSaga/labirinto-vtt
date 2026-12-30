@@ -13,7 +13,7 @@ import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../..
 import { anelNaBorda, bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis } from '../../regras/camadas'
 import { faixasDaBeira } from './alturasNaCena'
-import { faixasAVista, faixasDaRocha, rochaNaPenumbra } from './cavernaNaCena'
+import { SEM_FAIXAS, faixasAVista, faixasDaRocha, rochaNaPenumbra, type FaixaDaRocha } from './cavernaNaCena'
 import type { Scene } from './cena'
 import { gasDaPenumbra } from './gasNaCena'
 
@@ -45,9 +45,9 @@ export function corposDaNevoa(scene: Scene, map: MapData, vision: RegionPoint[][
  * multiply só para não tampar o buraco: em cima do mapa a conta é a mesma.
  *
  * `exploradoDeBaixo` (TERRENO ALTO): o que ela lembra do piso de baixo. Abre o nunca visto, para a tela de baixo aparecer ali; não é
- * visão, e quem escurece é a tela de baixo (`brilhoDoLembrado`).
+ * visão, e quem escurece é a tela de baixo (`brilhoDoLembrado`). `rochaDeBaixo`: a face da pedra da caverna de lá, que abre como a daqui.
  */
-export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false, exploradoDeBaixo?: Exploration): void {
+export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], explored: Exploration | undefined, brightness: number, corpos: readonly CorpoDaParede[], fundoNoEscuro = false, exploradoDeBaixo?: Exploration, rochaDeBaixo: readonly FaixaDaRocha[] = SEM_FAIXAS): void {
   // O MAPA ACABA NA BORDA: a névoa cobre até ela, e o que ela vê ou lembra abre só até ela.
   const borda = bordaDoMapa(map)
   const { largura: width, altura: height } = borda
@@ -66,8 +66,9 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   const noTunel = scene.porCimaDoTunel.aberto
   const rocha = faixasDaRocha(map)
   const beira = faixasDaBeira(map)
-  if (vision === scene.lastVision && explored === scene.lastExplored && exploradoDeBaixo === scene.lastExploradoDeBaixo && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa && rocha === scene.caverna.naNevoa && beira === scene.alturas.naNevoa) return
+  if (vision === scene.lastVision && explored === scene.lastExplored && exploradoDeBaixo === scene.lastExploradoDeBaixo && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa && rocha === scene.caverna.naNevoa && beira === scene.alturas.naNevoa && rochaDeBaixo === (scene.caverna.deBaixoNaNevoa ?? SEM_FAIXAS)) return
   scene.caverna.naNevoa = rocha
+  scene.caverna.deBaixoNaNevoa = rochaDeBaixo
   scene.alturas.naNevoa = beira
   scene.porCimaDoTunel.naNevoa = noTunel
   // A troca do passo da penumbra: a foto do escuro de agora, ANTES de as máscaras mudarem.
@@ -92,7 +93,7 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   }
   // CAVERNA E RELEVO: a face da pedra e a beira do chão alto. A que ela vê abre nas duas; a que só lembra, na do conhecido. No túnel, a
   // pedra dele é que está por cima.
-  const faces = noTunel ? [] : [...rocha, ...beira]
+  const faces = noTunel ? [] : [...rocha, ...beira, ...rochaDeBaixo]
   for (const { face } of faixasAVista(faces, polygons)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
   for (const { face } of faces) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   let runs = 0

@@ -149,6 +149,10 @@ export function semCamposVazios(agua: Agua): Agua {
   if (agua.tipo === 'lago' && agua.enchente !== undefined) limpa.enchente = agua.enchente
   // A lava não tem mato, mas a escolha espera a água voltar.
   if (agua.mato !== undefined) limpa.mato = agua.mato
+  if (agua.daCaverna === true) limpa.daCaverna = true
+  if (agua.margemMolhada !== undefined && agua.margemMolhada > 0) limpa.margemMolhada = agua.margemMolhada
+  // Só a lava brilha: virou água, o brilho sai.
+  if (agua.liquido === 'lava' && agua.brilhoDaLava !== undefined && agua.brilhoDaLava > 0) limpa.brilhoDaLava = agua.brilhoDaLava
   if (agua.secret === true) limpa.secret = true
   if (agua.piso !== undefined) limpa.piso = agua.piso
   return limpa
@@ -244,6 +248,11 @@ export function lerAgua(raw: unknown): Agua | null {
   if (enchente !== undefined) agua.enchente = enchente
   const mato = lerMato(r.mato)
   if (mato !== undefined) agua.mato = mato
+  if (r.daCaverna === true) agua.daCaverna = true
+  const margemMolhada = numeroEntre(r.margemMolhada, 0, 100)
+  if (margemMolhada !== undefined && margemMolhada > 0) agua.margemMolhada = margemMolhada
+  const brilhoDaLava = agua.liquido === 'lava' ? numeroEntre(r.brilhoDaLava, 0, 100) : undefined
+  if (brilhoDaLava !== undefined && brilhoDaLava > 0) agua.brilhoDaLava = brilhoDaLava
   if (r.secret === true) agua.secret = true
   return { ...agua, ...pisoLido(r) }
 }

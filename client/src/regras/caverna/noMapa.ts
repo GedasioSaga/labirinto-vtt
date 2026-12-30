@@ -64,7 +64,7 @@ export function comOGesto(map: MapData, piso: number, { cena, caixa }: GestoFeit
   return blocos === base.blocos ? map : comCaverna(map, piso, { ...base, blocos })
 }
 
-const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao']
+const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro']
 
 /** Muda a aparência ou o sorteio. O que se cavou não muda. */
 export function comACara(map: MapData, piso: number, muda: { readonly grao?: number; readonly aparencia?: Partial<AparenciaDaCaverna> }): MapData {
@@ -74,6 +74,7 @@ export function comACara(map: MapData, piso: number, muda: { readonly grao?: num
   // Cor desmarcada volta à da rocha: a chave sai, e o arquivo fica como o de quem nunca a escolheu.
   if (aparencia.corDaPedra === undefined) delete aparencia.corDaPedra
   if (aparencia.corDoChao === undefined) delete aparencia.corDoChao
+  if (aparencia.corDoEscuro === undefined) delete aparencia.corDoEscuro
   const grao = muda.grao ?? caverna.grao
   const igual = grao === caverna.grao && CAMPOS_DA_APARENCIA.every((k) => aparencia[k] === caverna.aparencia[k])
   return igual ? map : comCaverna(map, piso, { ...caverna, grao, aparencia })

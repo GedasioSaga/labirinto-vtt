@@ -22,7 +22,7 @@ import { dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
 import type { MapData, RegionPoint } from '../../types/map'
-import { faixaDaCaverna, type FaixaDaRocha } from './cavernaNaCena'
+import { SEM_FAIXAS, faixaDaCaverna, type FaixaDaRocha } from './cavernaNaCena'
 import { prefersReducedMotion } from './constantes'
 
 /** Quanto do chão de cima aparece para quem está embaixo, em quadrados: a borda clara. */
@@ -42,7 +42,6 @@ export interface AlturasNaCena {
   naNevoa: readonly FaixaDaRocha[]
 }
 
-const SEM_FAIXAS: readonly FaixaDaRocha[] = []
 const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaDaRocha[]>()
 
 const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(map).at(0))

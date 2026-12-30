@@ -26,8 +26,11 @@ export interface OlharNaCaverna {
   readonly rings: readonly BoxedRing[]
   /** O pincel de revelar mostrou algum pedaço: a visão dela não é só a dos anéis. */
   readonly pintado: boolean
-  /** O chão de cima esconde o que os anéis tocam. A sala secreta não entra aqui: a caverna já chega sem ela. */
-  readonly temTampa: boolean
+  /**
+   * Ela olha do andar de cima: o chão de cima esconde o que os anéis tocam, e a rocha ela vê por cima, também longe do que se cavou. A
+   * sala secreta não entra aqui: a caverna já chega sem ela.
+   */
+  readonly deCima: boolean
   readonly aVista: (p: RegionPoint) => boolean
   /** Sem memória da planta (mesa retomada), vale o que ela explorou. */
   readonly explorado: (pontos: readonly RegionPoint[]) => boolean
@@ -155,15 +158,15 @@ function doMestreNoPedaco(blocos: readonly BlocoDaCaverna[], pedaco: Pedaco, sal
   return malha
 }
 
-function oQueEstaAVista({ rings, pintado, temTampa, aVista, explorado, lembranca }: OlharNaCaverna, pedaco: Pedaco, agora: Uint8Array): Uint8Array {
+function oQueEstaAVista({ rings, pintado, deCima, aVista, explorado, lembranca }: OlharNaCaverna, pedaco: Pedaco, agora: Uint8Array): Uint8Array {
   const { L, di, dj, lado } = pedaco
   const vistas = new Uint8Array(agora.length)
   for (const ring of rings) marcarAVista(vistas, pedaco, ring)
-  if (!pintado && !temTampa && lembranca !== undefined) return vistas
+  if (!pintado && !deCima && lembranca !== undefined) return vistas
   const meio = (q: number): RegionPoint => ({ x: ((q % L) + di + 0.5) * lado, y: (Math.floor(q / L) + dj + 0.5) * lado })
   for (let q = 0; q < vistas.length; q += 1) {
     if (vistas[q] === 1) {
-      if (temTampa && !aVista(meio(q))) vistas[q] = 0
+      if (deCima && !aVista(meio(q))) vistas[q] = 0
     } else if (agora[q] === CHAO && ((pintado && aVista(meio(q))) || (lembranca === undefined && explorado([meio(q)])))) vistas[q] = 1
   }
   return vistas
@@ -208,6 +211,7 @@ function conhecerOPedaco(olhar: OlharNaCaverna, pedaco: Pedaco, caverna: Caverna
   for (let q = 0; q < vistas.length; q += 1) {
     if (vistas[q] === 0) continue
     if (agora[q] === CHAO) abrir(conhece, agora, pedaco, q)
+    else if (agora[q] === ROCHA && olhar.deCima) conhece[q] = ROCHA
     else if (agora[q] === SEM && (antes[q] !== DESCONHECIDA || (haCaverna && temCavernaPerto(agora, pedaco, q)))) {
       if (encostaNaRocha(agora, pedaco, q) || antes[q] !== DESCONHECIDA) abrir(conhece, agora, pedaco, q)
       else deFora.push(q)

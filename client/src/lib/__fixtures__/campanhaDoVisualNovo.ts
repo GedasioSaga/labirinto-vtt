@@ -194,7 +194,7 @@ const CAVERNA_DA_VILA: CavernaDoMapa = {
     return i >= 25 && i <= 27 && j >= 28 && j <= 29 ? CHAO : ROCHA
   }))],
 }
-const CAVERNA_DO_ANDAR: CavernaDoMapa = { ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1 } }
+const CAVERNA_DO_ANDAR: CavernaDoMapa = { ...CAVERNA_DA_VILA, piso: 1, grao: 42, aparencia: { rocha: 'gelo', enrugada: 1, pedras: 0, plantas: 0, umidade: 1, escuro: 0.6, corDoEscuro: '#101820' } }
 
 /** Um retângulo de células do relevo, em quadrados. */
 function manchaDe(x: number, y: number, largura: number, altura: number): ManchaDeCelulas {
@@ -258,6 +258,7 @@ export function cenaDaVilaNova(): MapData {
     aguas: [
       { id: 'agua_rio', tipo: 'rio', pontos: [{ x: 0, y: 160 }, { x: 640, y: 192 }, { x: 1280, y: 160 }], cor: '#4a7f9a', largura: 1.5 },
       { id: 'agua_rio_secreto', tipo: 'rio', pontos: [{ x: 0, y: 960 }, { x: 1280, y: 960 }], cor: '#4a7f9a', largura: 1, secret: true },
+      { id: 'agua_da_caverna', tipo: 'lago', pontos: [{ x: 128, y: 640 }, { x: 320, y: 640 }, { x: 320, y: 768 }], cor: '#c65a28', liquido: 'lava', barra: true, daCaverna: true, margemMolhada: 70, brilhoDaLava: 55 },
     ],
     trilhos: [{ ...TRILHO_DA_VILA, nome: 'Linha do porto' }, TRILHO_SECRETO],
     trens: [TREM_DO_PORTO, METRO_DA_VILA],
@@ -272,6 +273,7 @@ export function cenaDaVilaNova(): MapData {
       movel('p_caveira', 'cranio', 3, 8, { width: CASA / 2, height: CASA / 2, emCima: true }),
       CADEIRA_QUEIMADA,
       movel('entulho-1', 'monteDeEntulho', 6, 8),
+      movel('p_tocha_da_caverna', 'tochaDeParede', 9, 8, { daCaverna: true, luz: { cor: '#88ccff', alcance: 6.5, forca: 0.7 } }),
       MESA_ESCONDIDA,
       VASO_DA_ESCONDIDA,
       { id: 'p_cachoeira', src: '', x: 640, y: 480, width: 128, height: 128, linkedMapPath: null, video: { midia: `midia:${'e'.repeat(64)}.webm`, pausadoEm: 2.5, opacidade: 0.8 } },
@@ -577,7 +579,7 @@ export function cenaTorta(): Record<string, unknown> {
     ],
     cavernas: [
       7,
-      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33' }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
+      { ...CAVERNA_DA_VILA, grade: -3, grao: 'sorte', aparencia: { rocha: 'queijo', enrugada: 9, pedras: -1, plantas: 'muitas', umidade: 0.45, corDaPedra: 'marrom', corDoChao: '#5d4a33', escuro: 7, corDoEscuro: 'breu' }, blocos: [{ id: 'nada', p: 'AAAA' }, { id: '1,0', p: '!' }, ...CAVERNA_DA_VILA.blocos] },
       { ...CAVERNA_DO_ANDAR, piso: 0 },
     ],
     cidade: {
@@ -605,6 +607,8 @@ export function cenaTorta(): Record<string, unknown> {
       { ...VASO_DA_ESCONDIDA, emCima: 'sim' },
       { ...CADEIRA, desgaste: 'mofado' },
       { ...movel('p_filme', 'mesa', 5, 10), video: { midia: '../fora.mp4' } },
+      { ...movel('p_tocha', 'tochaDeParede', 9, 8), daCaverna: 'sim', luz: { cor: 'azul', alcance: 99, forca: 'forte' } },
+      { ...movel('p_escura', 'mesa', 11, 8), luz: { cor: '#88ccff' } },
     ],
     carimbos: [{ ...carimbo('c_pedras', 'pedras', 8, 13), copa: 'sim', alturaDaSombra: -3 }],
   }
@@ -628,7 +632,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     movement: { maxStepCells: 7, terreno: { agua: 5 } },
     trilhos: [{ ...TRILHO_DA_VILA, bitola: 2, trechos: [{ jeito: 'ponte', de: 0.5, ate: 3 }] }],
     cidade: { grade: CASA, proximo: 4, bairros: [{ ...bairro, semente: 1, paleta: 'barro', escolhas: { ...bairro.escolhas, aperto: 1 }, vazios: [] }], casas: [CIDADE_DA_VILA.casas[0]], quintal: [] },
-    cavernas: [{ grade: CASA, grao: 1, aparencia: { rocha: APARENCIA_PADRAO.rocha, enrugada: 1, pedras: 0, plantas: APARENCIA_PADRAO.plantas, umidade: 0.45, corDoChao: '#5d4a33' }, blocos: CAVERNA_DA_VILA.blocos }],
+    cavernas: [{ grade: CASA, grao: 1, aparencia: { rocha: APARENCIA_PADRAO.rocha, enrugada: 1, pedras: 0, plantas: APARENCIA_PADRAO.plantas, umidade: 0.45, corDoChao: '#5d4a33', escuro: 1 }, blocos: CAVERNA_DA_VILA.blocos }],
     alturas: [{
       grade: CASA, proximo: 3,
       formas: [{ id: '2', tipo: 'montanha', x: 30, y: 9, raio: 6.5, altura: 20, andares: 2, irregular: 0.35, beira: 'rochosa', escadas: true, semente: 1 }],
@@ -639,7 +643,7 @@ export function cenaTortaAberta(): Partial<MapData> {
     walls: [muro, janela],
     lights: [{ ...LAMPADA, forma: { cone: 10, giro: 45 } }],
     regions: [SALA_DO_TRONO, casa],
-    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), movel('p_roda', 'manivelaDeValvula', 7, 10, { avisoDeUso: { jeito: 'seta', perto: 10 }, eco: { alcance: 30, tremor: 0 } }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10)],
+    props: [movel('p_estatua', 'armario', 3, 10, { alturaDaSombra: 8 }), movel('p_roda', 'manivelaDeValvula', 7, 10, { avisoDeUso: { jeito: 'seta', perto: 10 }, eco: { alcance: 30, tremor: 0 } }), vaso, CADEIRA, movel('p_filme', 'mesa', 5, 10), movel('p_tocha', 'tochaDeParede', 9, 8, { luz: { alcance: 20 } }), movel('p_escura', 'mesa', 11, 8)],
     carimbos: [carimbo('c_pedras', 'pedras', 8, 13, { alturaDaSombra: 0 })],
   }
 }
