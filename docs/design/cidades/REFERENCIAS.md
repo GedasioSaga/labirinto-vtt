@@ -130,11 +130,11 @@ As duas também não copiam obra nenhuma. A rocha do penhasco vem do protótipo 
 | --- | --- | --- |
 | [Maquete de Roma antiga](https://commons.wikimedia.org/wiki/File:Maquette_de_Rome_%28mus%C3%A9e_de_la_civilisation_romaine%2C_Rome%29_%285911810278%29.jpg) | Jean-Pierre Dalbéra | CC BY 2.0 |
 | [Circo Máximo na maquete de Paul Bigot](https://commons.wikimedia.org/wiki/File:Circus_Maximus%2C_plan_de_Rome_de_Paul_Bigot%2C_universit%C3%A9_de_Caen_MRSH.JPG) | Pascal Radigue | CC BY-SA 3.0 |
-| [Timgad, cidade romana em grade, do avião](https://commons.wikimedia.org/wiki/File:ETH-BIB-%C3%9Cbersicht_%C3%BCber_die_Ruinen_von_Timgad-Mittelmeerflug_1928-LBS_MH02-04-0217.tif) | Walter Mittelholzer | Domínio público |
+| [Ruínas de Timgad, colônia romana em grade](https://commons.wikimedia.org/wiki/File:ETH-BIB-%C3%9Cbersicht_%C3%BCber_die_Ruinen_von_Timgad-Mittelmeerflug_1928-LBS_MH02-04-0217.tif) | Walter Mittelholzer | Domínio público |
 | [Arles do alto, com a arena no meio das casas](https://commons.wikimedia.org/wiki/File:Vue_a%C3%A9rienne_d%27Arles.JPG) | Saint-Zach | CC BY-SA 3.0 |
 | [Arena de Arles](https://commons.wikimedia.org/wiki/File:Arles-arenes.jpg) | Paul-louis / MEROPS-Photo | CC BY 3.0 |
 | [Aqueduto Pont du Gard, visto de cima](https://commons.wikimedia.org/wiki/File:Pont_du_Gard_above.JPG) | Mik Watkins | CC BY-SA 3.0 |
-| [Planta da Cidade Proibida, em Pequim](https://commons.wikimedia.org/wiki/File:Beijing_-_map_of_the_Forbidden_Town_-_panoramio.jpg) | ·˙·ChinaUli2010·.· | CC BY 3.0 |
+| [Planta da Cidade Proibida, em Pequim](https://commons.wikimedia.org/wiki/File:%C2%B7%CB%99%C2%B7ChinaUli2010%C2%B7.%C2%B7_Beijing_-_map_of_the_Forbidden_Town_-_panoramio_%281%29.jpg) | ·˙·ChinaUli2010·.· | CC BY 3.0 |
 | [Pequim vista do espaço](https://commons.wikimedia.org/wiki/File:Beijing_%2840298461021%29.jpg) | European Space Agency | CC BY-SA 2.0 |
 | [Planta da cidade imperial de Pequim](https://commons.wikimedia.org/wiki/File:%E7%9A%87%E5%9F%8E3.svg) | Furfur | CC BY-SA 4.0 |
 | [Planta da cidade redonda de Bagdá](https://commons.wikimedia.org/wiki/File:Round_City_in_the_Time_of_Mansur_%28Le_Strange%29.png) | Guy Le Strange | Domínio público |
