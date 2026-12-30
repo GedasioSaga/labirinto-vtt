@@ -10,7 +10,7 @@ import type { AnimacaoDoMovel } from '../../../../lib/mobilia/animadores'
 import type { Obra } from '../apoioDaLoja'
 import { puxar } from '../apoioDaTransmissao'
 import type { ContextoDoMovel } from '../contexto'
-import { anel, cadeia, caixa, elipse, uniao, type Ponto } from '../formas'
+import { anel, cadeia, caixa, uniao, type Ponto } from '../formas'
 import { FULIGEM, juntos, naMedida, noTubo, porRebites, rebitesNaReta, usoDe, type PecaDaVersao, type VersaoDaMaquina, type VersoesDaMaquina } from '../vapor/apoio'
 import { aguaViva, ESPUMA, sorte } from './apoio'
 
