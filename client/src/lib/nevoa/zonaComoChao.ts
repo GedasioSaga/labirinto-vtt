@@ -28,10 +28,11 @@ import { clippedIslandId, drawingAreaRing, floorOutsideZones } from './recorteNa
 import { reguaDasSalas, salasSemAZona } from './salasForaDaZona'
 import { stairMidpoint } from '../stairCurve'
 import { trilhosSemAZona } from './trilhosParaJogador'
-import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, type CavernaLembrada } from './cavernaEscondida'
+import { blocosSemAZona, cavernasSemAZona, comOTapadoDeVolta, passagensSemAZona, type CavernaLembrada } from './cavernaEscondida'
 import { DESCONHECIDA } from '../../regras/caverna/malha'
-import { relevosDoMapa } from '../../regras/relevo/dePe'
+import { relevosDoMapa, soORelevo } from '../../regras/relevo/dePe'
 import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembrado } from './relevoEscondido'
+import { linhasDaCaverna } from './trechosDoRelevo'
 import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora } from './cidadeEscondida'
 import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
@@ -296,13 +297,14 @@ export function mapaSemOQueMoraNaZona(ctx: {
   /** CAVERNA: célula por célula, porque um bloco tem o tapado e o que ela está vendo. */
   const cavernaCortada = (lembrada: CavernaLembrada): CavernaLembrada => {
     const blocos = blocosSemAZona(lembrada.blocos, map, lembrada.cara.grade, chave, escondido, dela, DESCONHECIDA)
-    if (blocos === lembrada.blocos) return lembrada
-    const tapada = { ...lembrada, blocos }
+    const cara = passagensSemAZona(lembrada.cara, linhasDaCaverna(map), linhasDaCaverna(cortado), escondido)
+    if (blocos === lembrada.blocos && cara === lembrada.cara) return lembrada
+    const tapada = { cara, blocos }
     voltas.push((plan) => (plan.caverna === undefined ? plan : { ...plan, caverna: comOTapadoDeVolta(plan.caverna, lembrada, tapada, map) }))
     return tapada
   }
   const relevoCortado = (lembrado: RelevoLembrado): RelevoLembrado => {
-    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(m).at(0)?.malha)
+    const [inteira, semEla] = [map, cortado].map((m) => relevosDoMapa(soORelevo(m)).at(0)?.malha)
     if (inteira === undefined || semEla === undefined || inteira === semEla) return lembrado
     const tapado = lembradoSemAZona(lembrado, inteira, semEla)
     if (tapado !== lembrado) voltas.push((plan) => ({ ...plan, relevo: comORelevoDeVolta(plan.relevo, lembrado, tapado, semEla) }))

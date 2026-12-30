@@ -1,10 +1,11 @@
 import { Container, Graphics } from 'pixi.js'
-import type { FloorPiece, PinceladaDeTextura, TexturaImportada } from '../types/map'
+import type { FloorPiece, MapData, PinceladaDeTextura, TexturaImportada } from '../types/map'
 import { mapFloorClip } from '../lib/floorContour'
 import { movimentoReduzido } from '../lib/movimento'
 import type { Caixa } from '../lib/texturas'
 import { MATERIAIS_DO_CHAO, ehChaoDeFundo, temMaterial } from '../lib/terrenoDoChao'
 import { pedirTerreno } from '../lib/terrenoNoWorker'
+import { criarPlataformasNoAr, temGradeVazada } from './ceu/plataformasNoAr'
 import { pintarLisa, temBuracoDepois } from './chaoLiso'
 import { createTexturasRenderer, type EntradaDasTexturas, type OpcoesDasTexturas, type OpcoesPorPartes, type PinturaPorPartes } from './drawTexturas'
 import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
@@ -32,6 +33,9 @@ import { salasNoTerreno, type MapaComSalasNoTerreno } from './entradasDaPintura'
  *
  * EMBAIXO DE TUDO (P35): a peça com `noFundo` vai para uma segunda faixa, igual a esta, que
  * quem monta o palco põe embaixo do Liso (`fundo`). Ela só nasce no mapa que tem uma.
+ *
+ * AS PLATAFORMAS NO AR (30/12/2026, `ceu/plataformasNoAr.ts`) encaixam aqui: a sombra e a lateral antes de tudo, na faixa de baixo, e a
+ * grade vazada e a beira por cima do topo pintado. Quem mostra o terreno mostra as duas, e o mapa sem nenhuma não paga nada.
  */
 
 export const ESPERA_DO_TERRENO_MS = 150
@@ -48,7 +52,7 @@ export interface EntradaDoTerreno {
   /** Id da cena (com o piso): cena nova solta a pintura da anterior na hora. */
   cena: string
   /** O tamanho, e as salas que esta tela tem: a que abre o terreno sai dele (`salasNoTerreno`). */
-  mapa: EntradaDasTexturas['mapa'] & MapaComSalasNoTerreno
+  mapa: EntradaDasTexturas['mapa'] & MapaComSalasNoTerreno & Partial<Pick<MapData, 'props' | 'regions' | 'drawings' | 'texturas'>>
   /** As peças de Chão que ESTA tela desenha (no jogador, as do recorte dele). */
   floor: FloorPiece[]
   importadas: readonly TexturaImportada[] | undefined
@@ -74,6 +78,19 @@ export interface TerrenoDoChao {
 export interface OpcoesDoTerreno extends OpcoesDasTexturas {
   /** O mesmo aviso de `aoMudarVisibilidade`, da faixa de baixo. */
   aoMudarVisibilidadeDoFundo?: (visivel: boolean) => void
+}
+
+const semGradePorLista = new WeakMap<FloorPiece[], FloorPiece[]>()
+
+/** O chão do pintor comum: a peça no ar com o piso de grade vazada fica de fora, porque o topo dela é pintado com a nuvem aparecendo. */
+function semAGradeVazada(floor: FloorPiece[]): FloorPiece[] {
+  if (!floor.some(temGradeVazada)) return floor
+  let sem = semGradePorLista.get(floor)
+  if (sem === undefined) {
+    sem = floor.filter((p) => !temGradeVazada(p))
+    semGradePorLista.set(floor, sem)
+  }
+  return sem
 }
 
 const faixasDoChao = new WeakMap<FloorPiece[], Readonly<Record<FaixaDoTerreno, FloorPiece[]>>>()
@@ -114,25 +131,47 @@ interface FaixaNoPalco {
 
 export function criarTerrenoDoChao(opcoes: OpcoesDoTerreno = {}): TerrenoDoChao {
   const { aoMudarVisibilidadeDoFundo, ...daDeCima } = opcoes
-  const cima = criarFaixa('cima', daDeCima)
+  // Cada faixa aparece com a pintura dela ou com as plataformas no ar, o que houver.
+  const aVista = { cima: false, fundo: false, noAr: false }
+  const avisar = (faixa: FaixaDoTerreno, mudar: () => void): void => {
+    const antes = aVista[faixa] || aVista.noAr
+    mudar()
+    const agora = aVista[faixa] || aVista.noAr
+    if (agora !== antes) (faixa === 'cima' ? opcoes.aoMudarVisibilidade : aoMudarVisibilidadeDoFundo)?.(agora)
+  }
+  const aoMudarA = (faixa: FaixaDoTerreno) => (visivel: boolean): void => avisar(faixa, () => { aVista[faixa] = visivel })
+  const cima = criarFaixa('cima', { ...daDeCima, aoMudarVisibilidade: aoMudarA('cima') })
+  const noAr = criarPlataformasNoAr({
+    ticker: opcoes.palco?.ticker,
+    aoMudarVisibilidade: (visivel) => {
+      avisar('cima', () => {
+        avisar('fundo', () => { aVista.noAr = visivel })
+      })
+      // A beira só fica no palco com o que mostrar: sem plataforma, por cima do terreno fica o tom liso da peça que acabou de nascer.
+      if (visivel) cima.camada.addChild(noAr.cima)
+      else noAr.cima.removeFromParent()
+    },
+  })
   const fundo = new Container()
   fundo.label = 'terrenoDoFundo'
   fundo.eventMode = 'none'
+  fundo.addChild(noAr.baixo)
   let deBaixo: FaixaNoPalco | null = null
   let vista: Caixa | null = null
   const abrirADeBaixo = (): FaixaNoPalco => {
     if (deBaixo !== null) return deBaixo
-    deBaixo = criarFaixa('fundo', { ...daDeCima, aoGerar: undefined, aoMudarVisibilidade: aoMudarVisibilidadeDoFundo })
+    deBaixo = criarFaixa('fundo', { ...daDeCima, aoGerar: undefined, aoMudarVisibilidade: aoMudarA('fundo') })
     if (vista !== null) deBaixo.ajustarAVista(vista)
     fundo.addChild(deBaixo.camada)
     return deBaixo
   }
-  const naFaixa = (entrada: EntradaDoTerreno, faixa: FaixaDoTerreno): EntradaDoTerreno => ({ ...entrada, floor: chaoDaFaixa(entrada.floor, faixa) })
+  const naFaixa = (entrada: EntradaDoTerreno, faixa: FaixaDoTerreno): EntradaDoTerreno => ({ ...entrada, floor: chaoDaFaixa(semAGradeVazada(entrada.floor), faixa) })
   const pintora = (faixa: FaixaDoTerreno, { floor }: EntradaDoTerreno): FaixaNoPalco | null => (faixa === 'cima' ? cima : floor.length === 0 ? null : abrirADeBaixo())
   return {
     camada: cima.camada,
     fundo,
     atualizar: (entrada) => {
+      noAr.atualizar(entrada)
       cima.atualizar(entrada === null ? null : naFaixa(entrada, 'cima'))
       const embaixo = entrada === null ? null : naFaixa(entrada, 'fundo')
       if (embaixo !== null && embaixo.floor.length > 0) abrirADeBaixo().atualizar(embaixo)
@@ -140,18 +179,28 @@ export function criarTerrenoDoChao(opcoes: OpcoesDoTerreno = {}): TerrenoDoChao 
     },
     ajustarAVista: (agora) => {
       vista = agora
+      noAr.ajustarAVista(agora)
       cima.ajustarAVista(agora)
       deBaixo?.ajustarAVista(agora)
     },
     pintarAParte: async (entrada, faixa) => {
       const dela = naFaixa(entrada, faixa)
-      return (await pintora(faixa, dela)?.pintarAParte(dela)) ?? null
+      const pintada = (await pintora(faixa, dela)?.pintarAParte(dela)) ?? null
+      const partes = noAr.pintarAParte(entrada)
+      if (partes === null) return pintada
+      // Na imagem, na mesma ordem do palco: embaixo a plataforma vem antes do chão, e em cima a beira vem depois.
+      const [desta, daOutra] = faixa === 'cima' ? [partes.cima, partes.baixo] : [partes.baixo, partes.cima]
+      daOutra.destroy({ children: true })
+      const juntas = new Container()
+      for (const no of faixa === 'cima' ? [pintada, desta] : [desta, pintada]) if (no !== null) juntas.addChild(no)
+      return juntas
     },
     pintarPorPartes: async (entrada, faixa, opcoesDaPintura) => {
       const dela = naFaixa(entrada, faixa)
       return (await pintora(faixa, dela)?.pintarPorPartes(dela, opcoesDaPintura)) ?? null
     },
     destruir: () => {
+      noAr.destruir()
       cima.destruir()
       deBaixo?.destruir()
       fundo.destroy()

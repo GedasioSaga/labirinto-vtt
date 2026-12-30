@@ -126,6 +126,8 @@ describe('biblioteca inicial de texturas', () => {
       'cinzas', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente', 'basalto-com-brasa', 'mosaico-de-engrenagem',
       // A casa de máquinas (29/12/2026): quatro cartões de duas formas, ao lado do mosaico.
       'ferro-rebitado', 'ferro-rebitado-latao', 'grade-sobre-o-vao', 'grade-sobre-o-vao-canos', 'piso-de-latao', 'piso-de-latao-losangos', 'madeira-com-friso', 'madeira-com-friso-em-pe',
+      // As bases no céu (30/12/2026): três cartões de duas formas.
+      'pedra-do-ceu', 'pedra-do-ceu-fiadas', 'mosaico-do-ceu', 'mosaico-do-ceu-escamas', 'grade-sobre-a-nuvem', 'grade-sobre-a-nuvem-remendada',
       'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
       // A leva de 14/12/2026: o cartão Chapa de ferro e o piso manchado.
       'chapa-enferrujada', 'chapa-azulada', 'chapa-vinho', 'chao-manchado-de-composto',

@@ -283,10 +283,10 @@ export function ligarRelogiosDaCena(
   // Leva cada ficha em deslize um passo adiante; parada, não custa nada.
   // Mexe só na posição de quem anda: o resto da cena não é refeito.
   const tickTokenGlides = () => {
-    if (scene.tokenGlides.size === 0) return
-    for (const { id, x, y } of stepGlides(scene.tokenGlides, performance.now())) {
-      scene.tokenViews.get(id)?.wrapper.position.set(x, y)
+    if (scene.tokenGlides.size > 0) {
+      for (const { id, x, y } of stepGlides(scene.tokenGlides, performance.now())) scene.tokenViews.get(id)?.wrapper.position.set(x, y)
     }
+    scene.embaixoDoCasco.acompanhar(scene.tokenViews, scene.camera.scale)
   }
   app.ticker.add(tickTokenGlides)
 

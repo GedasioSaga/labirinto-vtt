@@ -90,7 +90,7 @@ function doTipoDaqui({ cidade, floor }: MapData): DoTipo | null {
   return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar, muralhas: { [tipo ?? 'murada']: muralhas } }
 }
 
-const soOTipo = ({ tipo, costa, ilhas, noMar }: DoTipo): string => JSON.stringify([tipo, costa, ilhas, noMar])
+const soOTipo = ({ tipo, costa, ilhas, noMar }: Omit<DoTipo, 'muralhas'>): string => JSON.stringify([tipo, costa, ilhas, noMar])
 
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
 export const useObraDaCidade = create<EstadoDaObra>()((set) => ({

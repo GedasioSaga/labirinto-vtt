@@ -109,13 +109,13 @@ export function criarAvisosDoMapa(ctx: ContextoDosAvisosDoMapa) {
     }, MEDIDA_ENVIO_INTERVALO_MS)
   }
 
-  function showMoveNotice(reason: MoveNoticeReason, texto?: string): void {
+  function showMoveNotice(reason: MoveNoticeReason, texto?: string, prazoMs = MOVE_NOTICE_TTL_MS): void {
     clearMoveNotice()
     ctx.setState({ moveNotice: { id: ctx.nextNoticeId++, reason, ...(texto === undefined ? {} : { texto }) } })
     moveNoticeTimer = setTimeout(() => {
       moveNoticeTimer = null
       ctx.setState({ moveNotice: undefined })
-    }, MOVE_NOTICE_TTL_MS)
+    }, prazoMs)
   }
 
   let hazardNoticeTimer: ReturnType<typeof setTimeout> | null = null

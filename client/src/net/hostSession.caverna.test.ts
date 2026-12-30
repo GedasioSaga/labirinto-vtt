@@ -12,7 +12,7 @@
  * 13. luz própria do outro lado da rocha;         14. mapa exportado e planta revelada;
  * 15. a caverna vista por fora;                   16. a caverna apagada, longe e perto dela;
  * 17. fichas e mapa passados a quem não achou a sala secreta.
- * Em cada uma a mesa recusa o passo onde o desenho dela o recusa. Abismo, ponte e níveis ainda não existem.
+ * Em cada uma a mesa recusa o passo onde o desenho dela o recusa. Os níveis, o abismo e as pontes estão em `hostSession.cavernaNiveis.test.ts`.
  */
 import { describe, expect, it } from 'vitest'
 import { filterMapForGroup, filterMapForPlayer, planOfWholeMap } from '../lib/fogFilter'

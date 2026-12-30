@@ -76,6 +76,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   olhoDeCima: boolean
   owned: ReturnType<typeof faseDasCamadasEDosOlhos>['owned']
   noAr: ReturnType<typeof faseDasCamadasEDosOlhos>['noAr']
+  emCima: ReturnType<typeof faseDasSalasSecretas>['emCima']
   olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   peekDoorIds: PlayerOnlyView['peekDoorIds']
@@ -95,7 +96,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   viewers: readonly GroupViewer[]
   zones: ReturnType<typeof faseDasZonasOcultas>['zones']
 }) {
-  const { camadas, deCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
+  const { camadas, deCima, emCima, fichasDeJogador, inConcealZone, inSecretRoom, isClosedSecret, jogadorVeItem, layerTokens, luzesDeFora, map, naCamadaDoJogador, nadaOcultoDoJogador, noAr, noite, noMorro, olhoDeCima, olhosNoChao, owned, ownTokens, paredesDeVerdade, paredesEsbarradas, peekDoorIds, playerId, playerRegions, radiusByToken, radiusOf, radiusRooms, regioesNaCamada, secretFromPlayer, secretRoomIds, secretRoomRings, terrenoVisivel, viewers, zones } = ctx
 
   /**
    * PORTA SECRETA vira parede comum ANTES de qualquer outra regra: segura a
@@ -436,7 +437,7 @@ export function faseDasParedesTetosEVisao(ctx: {
       return carrier === undefined || carrier.hidden === true || (!owned.has(carrier.id) && secretFromPlayer(carrier)) || naFolhagem(carrier) || noMorro.has(carrier.id)
     }
     // A lanterna do que está no ar clareia igual por cima de tudo: apagada sobre a sala secreta, contaria que ela está ali.
-    const presaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && noAr.has(l.attachedTokenId)
+    const presaNoAr = (l: Light): boolean => l.attachedTokenId !== undefined && emCima.has(l.attachedTokenId)
     const lights = naCamadaDoJogador('luz', map.lights).filter((l) => {
       const at = { x: l.x, y: l.y }
       // ESTADO DO MUNDO: luz apagada não ilumina.

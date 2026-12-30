@@ -18,6 +18,7 @@ import { DOOR_VISION_PROBE, doorSamples, interiorSamples, propSamplePoints, wall
 import { comCamadaApagadaOcultaDoJogador, semParedesDaCamadaEscondida } from './escondidoDosJogadores'
 import { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { cavernasSemASecreta } from './cavernaEscondida'
 import { largadoAqui } from './largadoNaZona'
 import { mapaAteABorda } from './mapaAteABorda'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
@@ -115,7 +116,7 @@ export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbr
       pisoDe(prop) !== piso ||
       !camadas.jogadorVeItem('objeto', prop) ||
       (alem(prop) && propSamplePoints(prop).every(alem)) ||
-      propSamplePoints(prop).some(largadoAqui(prop) ? inSecretRoom : lugarEscondido) ||
+      (!largadoAqui(prop) && propSamplePoints(prop).some(lugarEscondido)) ||
       naParedeDaSecreta(prop),
     // A porta que a zona esconde, a secreta e a da sala fechada vão como parede lisa, ou não vão.
     porta: (wall) =>
@@ -162,8 +163,11 @@ export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQ
   const { walls } = semParedesDaCamadaEscondida({ ...map, walls: paredesComASecretaFechada(map, abriu) })
   const props = map.props.filter((p) => !objetoTapaVisao(p) || (camadas.jogadorVeItem('objeto', p) && !propSamplePoints(p).some(salas.inSecretRoom)))
   const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
-  // RELEVO (29/12/2026): a beira e a queda que ela não recebe, na mesma conta do recorte.
-  const alturas = camadas.jogadorVe('terreno') ? alturasSemASecreta(map, salas.secretRooms) : undefined
-  const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos && alturas === map.alturas
-  return { map: igual ? map : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }), ...(alturas === map.alturas ? {} : { alturas }) }, salas, igual }
+  // RELEVO E CAVERNA (29/12/2026): a rocha, a beira e a queda que ela não recebe, na mesma conta do recorte.
+  const veOTerreno = camadas.jogadorVe('terreno')
+  const alturas = veOTerreno ? alturasSemASecreta(map, salas.secretRooms) : undefined
+  const cavernas = veOTerreno ? cavernasSemASecreta(map, salas.secretRooms) : undefined
+  const doTerreno = { ...(alturas === map.alturas ? {} : { alturas }), ...(cavernas === map.cavernas ? {} : { cavernas }) }
+  const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos && alturas === map.alturas && cavernas === map.cavernas
+  return { map: igual ? map : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }), ...doTerreno }, salas, igual }
 }

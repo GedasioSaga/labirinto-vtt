@@ -1,6 +1,8 @@
 import { useMapStore } from '../stores/mapStore'
 import { useTerrenoStore } from '../stores/terrenoStore'
 import { LARGURA_MAXIMA_EM_CASAS, LARGURA_MINIMA_EM_CASAS, MATERIAIS_DO_CHAO } from '../lib/terrenoDoChao'
+import { CenaPronta } from './ceu/CenaPronta'
+import { PlataformaNoAr } from './ceu/PlataformaNoAr'
 import { Toggle } from './Toggle'
 
 /**
@@ -23,17 +25,21 @@ export interface SeletorDeMaterialProps {
   onChange: (material: string | null) => void
   /** Prefixo dos ids (dois seletores na mesma tela). */
   id: string
+  /** A peça flutua: entram os materiais das bases no céu e sai o Liso (a moldura pede material). */
+  noAr?: boolean
 }
 
 /** Os materiais em botões com amostra, um só escolhido (setas mudam, como todo grupo de rádio). */
-export function SeletorDeMaterial({ material, onChange, id }: SeletorDeMaterialProps) {
+export function SeletorDeMaterial({ material, onChange, id, noAr = false }: SeletorDeMaterialProps) {
+  // O escolhido aparece sempre: quem desliga a plataforma continua vendo o que a peça tem.
+  const materiais = MATERIAIS_DO_CHAO.filter((m) => m.textura === material || (noAr ? m.textura !== null : m.noCeu !== true))
   return (
     <div className="lb-field">
       <span className="lb-label" id={`${id}-rotulo`}>
         Material
       </span>
       <div className="lb-seg lb-seg--grid" role="radiogroup" aria-labelledby={`${id}-rotulo`}>
-        {MATERIAIS_DO_CHAO.map((m) => (
+        {materiais.map((m) => (
           <button
             key={m.textura ?? 'liso'}
             type="button"
@@ -98,13 +104,15 @@ export function TerrenoControls() {
   const definirLargura = useTerrenoStore((s) => s.definirLargura)
   const definirBorda = useTerrenoStore((s) => s.definirBorda)
   const definirContaComoChao = useTerrenoStore((s) => s.definirContaComoChao)
+  const flutua = useTerrenoStore((s) => s.flutua ?? null)
+  const definirFlutua = useTerrenoStore((s) => s.definirFlutua)
   const forma = useMapStore((s) => s.floorShapeKind)
   // O pincel de blocos e o balde pintam as camadas de tinta (Chão, Mar, Grama...): o terreno não vale para eles.
   if (forma === 'blocos' || forma === 'balde') return null
   return (
     <section className="lb-section" aria-label="Terreno da próxima peça">
       <h2 className="lb-eyebrow">Terreno</h2>
-      <SeletorDeMaterial id="lb-terreno-material" material={material} onChange={definirMaterial} />
+      <SeletorDeMaterial id="lb-terreno-material" material={material} onChange={definirMaterial} noAr={flutua !== null} />
       {forma === 'caminho' && (
         <div className="lb-field">
           <div className="lb-section__row">
@@ -127,6 +135,8 @@ export function TerrenoControls() {
       )}
       <CampoDaBorda id="lb-terreno-borda" borda={borda} onChange={definirBorda} disabled={material === null} />
       <Toggle label="Conta como Chão" checked={contaComoChao} onChange={definirContaComoChao} />
+      <PlataformaNoAr id="lb-terreno-ar" flutua={flutua} contaComoChao={contaComoChao} onChange={definirFlutua} />
+      <CenaPronta />
     </section>
   )
 }

@@ -970,6 +970,17 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       ancoraDeCeu: ['ferro:ferroNegro', 'argola:latao'],
       escadaDeCorda: ['corda:linho', 'madeira:carvalho'],
       sacosDeLastro: ['pano:linho', 'corda:ocre'],
+      // As bases no céu (30/12/2026).
+      cupulaDeCobre: ['cobre:cobreVerde', 'latao:latao', 'pedra:arenito'],
+      predioRedondo: ['cobre:cobreVerde', 'latao:latao', 'pedra:arenito'],
+      campanario: ['pedra:arenito', 'cobre:cobreVerde', 'latao:latao', 'sino:latao'],
+      balaoDeSustentacao: ['balao:linho', 'faixa:vinho', 'detalhes:latao', 'passadico:nogueira'],
+      turbinaDeSustentacao: ['corpo:ferroNegro', 'friso:latao', 'pas:latao'],
+      escadaEmCaracol: ['degrau:ferro', 'friso:latao'],
+      jardimSuspenso: ['caixa:ferroNegro', 'friso:latao'],
+      cascataDoCeu: ['agua:azul', 'metal:latao'],
+      nuvemSolta: ['nuvem:linho'],
+      passarosLonge: [],
     })
   })
 

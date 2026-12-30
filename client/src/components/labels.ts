@@ -135,7 +135,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   measure: 'Clique e arraste para medir a distância entre dois pontos.',
   eraser: 'Clique ou arraste sobre um item do mapa para apagá-lo.',
   path: 'Escolha a cor DESTE caminho no painel e clique ponto a ponto. Duplo clique ou Enter termina; Backspace tira o último ponto; Esc cancela. Cada caminho guarda a cor dele.',
-  floor: 'Arraste para criar uma peça de chão (forma e Somar/Subtrair na setinha). Corredor: clique ponto a ponto, duplo clique ou Enter termina, Esc cancela.',
+  floor: 'Arraste para criar uma peça de chão (forma e Somar/Subtrair na setinha). Corredor e forma livre: clique ponto a ponto, duplo clique ou Enter termina, Esc cancela.',
   concealZone: 'Arraste para marcar uma área que os jogadores não veem. Clique numa zona para editar o nome ou revelá-la.',
   revealBrush:
     'Arraste sobre uma zona oculta para mostrar aos jogadores só o pedaço pintado. Segure Alt (ou escolha Esconder no painel) para esconder de volta.',
@@ -165,7 +165,7 @@ export const TOOL_HINTS: Partial<Record<DrawingTool, string>> = {
   bairro:
     'Contorne um lugar e solte: as casas nascem de frente para as ruas. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira a última quina, Esc desiste. Com Mover, o clique escolhe a casa, a rua ou o bairro, e Delete apaga.',
   caverna:
-    'Cavar: arraste na rocha e ela abre na hora; segure Alt para encher, e as teclas [ e ] mudam o pincel. Salão: contorne o tamanho e solte. Túnel: puxe de um lugar a outro. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira o último, Esc desiste. A rocha segura a ficha, a visão e a luz.',
+    'Cavar: arraste na rocha e ela abre na hora; segure Alt para encher, e as teclas [ e ] mudam o pincel. Salão: contorne o tamanho e solte. Túnel: puxe de um lugar a outro. Níveis e Abismo: pinte o chão mais alto, mais fundo ou o buraco, e Alt volta. Ponte: arraste de uma ponta à outra. Clicar ponto a ponto também vale: duplo clique ou Enter termina, Backspace tira o último, Esc desiste. A rocha segura a ficha, a visão e a luz.',
   abismo:
     'Contornar: arraste em volta do buraco e nasce um abismo com a parede descendo para o escuro; clique nele para escolher, Delete apaga. Pincel: pinte para cavar, e segure Alt para tapar (tapar no meio deixa uma ilha). No painel, o fundo pode brilhar em brasa ou verde. Segura a ficha do jogador; a visão passa por cima.',
   penhasco:
@@ -394,6 +394,8 @@ export const BLOCKED_MOVE_TEXT: Record<BlockedMoveReason, string> = {
  */
 export const RELEVO_SEGURA_A_FICHA_TEXT = 'A pedra segurou a ficha: ela sobe e desce por escada, rampa ou ponte. Segure Ctrl ao arrastar para atravessar.'
 
+export const ABISMO_DA_CAVERNA_SEGURA_A_FICHA_TEXT = 'O abismo segurou a ficha: falta uma ponte. Segure Ctrl ao arrastar para atravessar.'
+
 export const BARRANCO_SEGURA_A_FICHA_TEXT =
   'O barranco segurou a ficha: a parede de terra não se sobe. Ela passa por uma rampa ou pela ponta do risco; para abrir uma rampa, use o Relevo, em Barranco de terra, no modo Rampa.'
 
@@ -610,6 +612,7 @@ export const AVISO_PENHASCO_SEM_RELEVO =
  */
 export const CORRIDOR_DISCARDED_TEXT =
   'O traço do corredor foi descartado: com um ponto só ainda não havia chão. Escolha Corredor e clique pelo menos dois pontos.'
+export const FORMA_LIVRE_DESCARTADA_TEXT = 'A forma livre foi descartada: ela só vira chão com três cantos. Escolha Livre e clique pelo menos três pontos.'
 
 /**
  * Ferramentas que expõem os controles de cor/espessura/preenchimento.

@@ -13,11 +13,12 @@ import { comAsCasasDeParede, type MapaComCasas } from '../cidade/paredes'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../vaoDaPorta'
 import { cascoNoPonto, comOsCascos } from '../veiculo/casco'
 import { mapaEmQueElaAnda } from '../veiculo/noAr'
+import { comABeiradaDoCeu, type EscondidosDoCeu, type MapaComPlataformas } from '../ceu/beirada'
 import { alturaDoCarimboQueBarra, alturaDoObjetoQueBarra, alturaQueElaPassa } from './alturaDoQueBarra'
 import { atravessaOBarranco, atravessaOBuraco, type FichaQueAnda } from './jeito'
 
 /** O que o recorte nunca entrega a ESTE jogador não barra: a recusa contaria que existe. */
-export interface EscondidosDoPasso {
+export interface EscondidosDoPasso extends EscondidosDoCeu {
   objeto?: (prop: Prop) => boolean
   carimbo?: (carimbo: Carimbo) => boolean
   abismo?: (abismo: Abismo) => boolean
@@ -35,12 +36,13 @@ export function porCimaDoQueElaPassa(ficha: Pick<Token, 'movimento'>, grid: numb
   return passa === 0 ? undefined : { objeto: (p) => alturaDoObjetoQueBarra(p) <= passa, carimbo: (c) => alturaDoCarimboQueBarra(c, grid) <= passa }
 }
 
-/** Tudo o que segura o passo da jogadora: as de cima, mais objeto, carimbo e abismo. */
-export function paredesParaAndarDaFicha(walls: Wall[], map: MapaComObjetos & MapaComCasas, ficha: FichaQueAnda, escondidos: EscondidosDoPasso = {}): Wall[] {
+/** Tudo o que segura o passo da jogadora: as de cima, mais objeto, carimbo, abismo e a beira da plataforma no ar. */
+export function paredesParaAndarDaFicha(walls: Wall[], map: MapaComObjetos & MapaComCasas & MapaComPlataformas, ficha: FichaQueAnda, escondidos: EscondidosDoPasso = {}): Wall[] {
   const porCima = porCimaDoQueElaPassa(ficha, map.grid)
   const objeto = porCima === undefined ? escondidos.objeto : (p: Prop): boolean => porCima.objeto(p) || escondidos.objeto?.(p) === true
   const carimbo = porCima === undefined ? escondidos.carimbo : (c: Carimbo): boolean => porCima.carimbo(c) || escondidos.carimbo?.(c) === true
-  return paredesParaAndarDoJogador(comAsCasasDeParede(paredesComVaoDasPortas(walls), map, pisoDe(ficha), ficha), oQueElaPisa(map, ficha), pisoDe(ficha), { x: ficha.x, y: ficha.y }, objeto, carimbo, escondidos.abismo)
+  const juntas = paredesParaAndarDoJogador(comAsCasasDeParede(paredesComVaoDasPortas(walls), map, pisoDe(ficha), ficha), oQueElaPisa(map, ficha), pisoDe(ficha), { x: ficha.x, y: ficha.y }, objeto, carimbo, escondidos.abismo)
+  return atravessaOBuraco(ficha) ? juntas : comABeiradaDoCeu(juntas, map, pisoDe(ficha), ficha, escondidos)
 }
 
 /** O mapa com essas paredes e com os cascos pousados, para quem planeja caminho na tela da jogadora. Quem está no ar só tem a borda. */
@@ -55,7 +57,9 @@ function mapaSemCascos(map: MapData, ficha: FichaQueAnda): MapData {
   if (alturaQueElaPassa(ficha) === 0 && !atravessaOBarranco(ficha)) {
     const comVao = mapaComVaoDasPortas(map)
     const comCasas = comAsCasasDeParede(comVao.walls, map, pisoDe(ficha), ficha)
-    return mapaParaAndarDoJogador(comCasas === comVao.walls ? comVao : comParedes(comVao, comCasas), pisoDe(ficha), { x: ficha.x, y: ficha.y })
+    const comObjetos = mapaParaAndarDoJogador(comCasas === comVao.walls ? comVao : comParedes(comVao, comCasas), pisoDe(ficha), { x: ficha.x, y: ficha.y })
+    const comBeirada = atravessaOBuraco(ficha) ? comObjetos.walls : comABeiradaDoCeu(comObjetos.walls, map, pisoDe(ficha), ficha)
+    return comBeirada === comObjetos.walls ? comObjetos : comParedes(comObjetos, comBeirada)
   }
   const walls = paredesParaAndarDaFicha(map.walls, map, ficha)
   return walls === map.walls ? map : comParedes(map, walls)

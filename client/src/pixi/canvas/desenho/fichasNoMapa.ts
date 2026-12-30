@@ -26,7 +26,7 @@ import type { createTokensRenderer } from '../../tokensRenderer'
 import type { Camera } from '../../world'
 import type { Application, Container, Ticker } from 'pixi.js'
 import { quemSaiDoPiso, vistaNoPiso } from '../../../regras/plataforma'
-import { fichasNoAr } from '../../../regras/veiculo/noAr'
+import { fichasNoAr, ordemNoAr } from '../../../regras/veiculo/noAr'
 import type { PlataformaVista } from '../../../types/mapa/plataformas'
 import { criarFichasNaPlataforma } from '../../fichasNaPlataforma'
 import { texturaDaMidiaNoMestre } from '../../imagemNoMestre'
@@ -179,6 +179,11 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       campo.fichas,
       { ...aparenciaDasFichas(map), corpo: { resolucao: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, imagem: texturaDaMidiaNoMestre } },
     )
+    // O casco mais alto por cima, e quem vai nele logo acima dele: a mesma ordem em que o clique os acha (`findTokenAt`).
+    for (const id of noAr) {
+      const no = ctx.tokensRenderer.involucroDe?.(id) ?? null
+      if (no !== null) no.zIndex = ordemNoAr(map, { id })
+    }
     // A ficha desenhada agora de quem já caiu na batalha nasce deitada.
     porCaidasNasTelas()
     naPlataforma.mostrar(vistas, fichasDoPiso, !prefersReducedMotion())

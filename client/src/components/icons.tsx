@@ -8,7 +8,7 @@ import type { ReactNode } from 'react'
 import type { FormaDoTapete, TipoMobilia } from '../types/map'
 import { glifoDaLeva2411, glifoDoCassino, tipoDoGlifo } from './glifosDaLeva2411'
 
-interface IconProps {
+export interface IconProps {
   size?: number
   /**
    * Traço do contorno. O padrão é o do painel; o que flutua sobre o mapa do
@@ -25,7 +25,7 @@ interface IconProps {
  * abaixo de r≈2.8 o miolo fecha — o círculo passa a ler como ponto sólido e
  * quebra a leitura de contorno mesmo sem `fill` nenhum.
  */
-function Icon({ size = 18, strokeWidth = 1.6, children }: IconProps & { children: ReactNode }) {
+export function Icon({ size = 18, strokeWidth = 1.6, children }: IconProps & { children: ReactNode }) {
   return (
     <svg
       width={size}

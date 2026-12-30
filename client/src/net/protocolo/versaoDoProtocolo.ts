@@ -536,5 +536,9 @@
  *
  * 29/12/2026 (a abertura lembrada, `protocoloDaVista.ts`), aditivo. Em `vista.predio`, a abertura leva `lembrada` quando a jogadora a vê
  * de longe da beira: é a última vista que ela teve dali. A página antiga a desenha sem escurecer.
+ *
+ * 30/12/2026 (o jeito do veículo na mão), aditivo. A ficha de quem dirige leva `aBordo.movimento` (`jeito` e `altura` do veículo):
+ * a tela dela sabe que o bote nada, e a água debaixo da ponte não o prende. Sem o campo (mestre antigo), fica como era; a
+ * página antiga o ignora.
  */
 export const PROTOCOL_VERSION = 1

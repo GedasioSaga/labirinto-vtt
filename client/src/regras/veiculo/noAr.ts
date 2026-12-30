@@ -6,6 +6,7 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, Token } from '../../types/map'
 import { alturaDaFicha } from '../movimento/altura'
+import { estaCaido } from './caido'
 import { pecaQueAnda, pontoNoCorpo, temCorpo } from './corpo'
 
 export type NivelDoVoo = 'pousado' | 'baixo' | 'alto'
@@ -20,20 +21,21 @@ export const ehNivelDoVoo = (valor: unknown): valor is NivelDoVoo => NOMES_DOS_N
 /** A peça de que o veículo nasceu voa: é ela que decide, não o jeito de andar que o mestre deu à ficha. */
 export const podeVoar = (token: Pick<Token, 'corpo'>): boolean => pecaQueAnda(token.corpo?.objeto.mobilia)?.voa === true
 
-/** Está no ar agora: nada do chão o segura. */
-export const estaNoAr = (token: Pick<Token, 'corpo' | 'movimento'>): boolean => podeVoar(token) && alturaDaFicha(token) > 0
+/** Está no ar agora: nada do chão o segura. O destruído nunca está, ainda que a ficha guarde uma altura. */
+export const estaNoAr = (token: Pick<Token, 'corpo' | 'movimento'>): boolean => podeVoar(token) && !estaCaido(token) && alturaDaFicha(token) > 0
 
 /** A parada mais perto da altura gravada: o mestre pode ter posto 5 casas na mão pelo cartão da ficha. */
 export function nivelDe(token: Pick<Token, 'corpo' | 'movimento'>): NivelDoVoo {
-  const altura = podeVoar(token) ? alturaDaFicha(token) : 0
+  const altura = estaNoAr(token) ? alturaDaFicha(token) : 0
   if (altura === 0) return 'pousado'
   return altura < (NIVEIS.baixo + NIVEIS.alto) / 2 ? 'baixo' : 'alto'
 }
 
-/** O veículo na parada pedida. Quem não voa, ou já está nela: o MESMO mapa. */
+/** O veículo na parada pedida. Quem não voa, já está nela, ou caiu e quer subir: o MESMO mapa. */
 export function comNivel(map: MapData, vehicleId: string, nivel: NivelDoVoo): MapData {
   const veiculo = map.tokens.find((t) => t.id === vehicleId)
   if (veiculo === undefined || !podeVoar(veiculo) || alturaDaFicha(veiculo) === NIVEIS[nivel]) return map
+  if (nivel !== 'pousado' && estaCaido(veiculo)) return map
   const { movimento: antes, ...resto } = veiculo
   const doDono = antes?.doDono === undefined ? {} : { doDono: antes.doDono }
   const movimento = nivel === 'pousado' ? doDono : { jeito: 'voar' as const, altura: NIVEIS[nivel], ...doDono }
@@ -41,21 +43,25 @@ export function comNivel(map: MapData, vehicleId: string, nivel: NivelDoVoo): Ma
   return { ...map, tokens: map.tokens.map((t) => (t === veiculo ? novo : t)) }
 }
 
-/** Cada ficha que está no ar e o veículo que a leva; o próprio veículo leva a si mesmo. */
+/** Cada ficha que está no casco e o veículo que a leva; o próprio veículo leva a si mesmo. */
 type NoAr = ReadonlyMap<string, Token>
 const NINGUEM: ReadonlySet<string> = new Set()
-const guardadas = new WeakMap<readonly Token[], { quem: NoAr; ids: ReadonlySet<string> }>()
+type Guardadas = WeakMap<readonly Token[], { quem: NoAr; ids: ReadonlySet<string> }>
+const guardadas: Guardadas = new WeakMap()
+const guardadasDoCasco: Guardadas = new WeakMap()
 
 /**
  * Cada veículo que voa, quem vai nele e quem essas fichas levam no colo (`Token.levadoPor`, um nível só). No mapa do mestre quem vai é a lista de
  * quem embarcou; na tela da jogadora, que não a recebe, é quem está em cima do corpo na mesma altura. Pergunta-se a cada ficha: fica guardado.
  */
-function quemEstaNoAr(map: Pick<MapData, 'tokens' | 'grid'>): { quem: NoAr; ids: ReadonlySet<string> } {
-  const pronta = guardadas.get(map.tokens)
+const quemEstaNoAr = (map: Pick<MapData, 'tokens' | 'grid'>): { quem: NoAr; ids: ReadonlySet<string> } => quemVaiNoCasco(map, guardadas, estaNoAr)
+
+function quemVaiNoCasco(map: Pick<MapData, 'tokens' | 'grid'>, prontas: Guardadas, conta: (veiculo: Token) => boolean): { quem: NoAr; ids: ReadonlySet<string> } {
+  const pronta = prontas.get(map.tokens)
   if (pronta !== undefined) return pronta
   const noAr = new Map<string, Token>()
   for (const veiculo of map.tokens) {
-    if (!temCorpo(veiculo) || !estaNoAr(veiculo)) continue
+    if (!temCorpo(veiculo) || !conta(veiculo)) continue
     noAr.set(veiculo.id, veiculo)
     const altura = alturaDaFicha(veiculo)
     const vaiNele =
@@ -70,17 +76,32 @@ function quemEstaNoAr(map: Pick<MapData, 'tokens' | 'grid'>): { quem: NoAr; ids:
   })
   for (const [id, veiculo] of levadas) noAr.set(id, veiculo)
   const resposta = { quem: noAr, ids: noAr.size === 0 ? NINGUEM : new Set(noAr.keys()) }
-  guardadas.set(map.tokens, resposta)
+  prontas.set(map.tokens, resposta)
   return resposta
 }
 
 /** As fichas que estão no ar: os veículos que voam, quem vai neles e quem elas levam. */
 export const fichasNoAr = (map: Pick<MapData, 'tokens' | 'grid'>): ReadonlySet<string> => quemEstaNoAr(map).ids
 
+/**
+ * O mesmo com o casco em qualquer altura (30/12/2026): quem está a bordo do que voa está em cima do lugar, e não dentro dele, também depois de
+ * pousar. Só o mestre sabe quem embarcou; na tela da jogadora, vale quem está em cima do corpo na altura dele.
+ */
+export const fichasNoCasco = (map: Pick<MapData, 'tokens' | 'grid'>): ReadonlySet<string> => quemVaiNoCasco(map, guardadasDoCasco, podeVoar).ids
+
+/** O que voa e leva esta ficha, pousado ou no ar; ele mesmo leva a si. `null` = ela não está em casco nenhum. */
+export const cascoDe = (map: Pick<MapData, 'tokens' | 'grid'>, fichaId: string): Token | null => quemVaiNoCasco(map, guardadasDoCasco, podeVoar).quem.get(fichaId) ?? null
+
 /** O veículo no ar que leva esta ficha, pelo que o mapa de quem pergunta mostra; `null` = ela está no chão, ou no próprio veículo. */
 export function veiculoNoArDe(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Pick<Token, 'id'>): Token | null {
   const veiculo = quemEstaNoAr(map).quem.get(ficha.id)
   return veiculo === undefined || veiculo.id === ficha.id ? null : veiculo
+}
+
+/** O lugar dela na pilha de quem está no ar: o casco mais alto por cima, e quem vai nele logo acima dele. 0 = está no chão. */
+export function ordemNoAr(map: Pick<MapData, 'tokens' | 'grid'>, ficha: Pick<Token, 'id'>): number {
+  const veiculo = quemEstaNoAr(map).quem.get(ficha.id)
+  return veiculo === undefined ? 0 : alturaDaFicha(veiculo) / 100 + (veiculo.id === ficha.id ? 0 : 0.001)
 }
 
 /** A ficha na altura em que está: quem vai no que voa, na do veículo. É a que o relevo soma ao chão embaixo dela (`regras/relevo/altura.ts`). */

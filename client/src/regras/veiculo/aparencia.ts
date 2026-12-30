@@ -4,7 +4,9 @@
  */
 import { comAparenciaDoMovel, mesmaAparenciaDoMovel, movelComOutraVersao, type AparenciaDoMovelPatch } from '../../lib/doMobilia/mudancasDoMovel'
 import type { MapData, Prop, Token } from '../../types/map'
+import { estaCaido } from './caido'
 import { temCorpo } from './corpo'
+import { comNivel } from './noAr'
 
 /** O mapa com o objeto guardado mudado. Nada mudou, ou a ficha não nasceu de um objeto: o MESMO mapa. */
 function comObjeto(map: MapData, tokenId: string, mudar: (objeto: Prop) => Prop): MapData {
@@ -22,5 +24,9 @@ export const comAparenciaDoVeiculo = (map: MapData, tokenId: string, patch: Apar
     return mesmaAparenciaDoMovel(antes, depois) ? antes : depois
   })
 
-/** O veículo em outra versão (novo, gasto, avariado). O tamanho é o da ficha: a troca não mexe nele. */
-export const comVersaoDoVeiculo = (map: MapData, tokenId: string, versao: string): MapData => comObjeto(map, tokenId, (antes) => movelComOutraVersao(antes, versao, map.grid))
+/** O veículo em outra versão (novo, gasto, avariado, destruído). O tamanho é o da ficha: a troca não mexe nele. O que voa, destruído, cai no chão no mesmo passo. */
+export function comVersaoDoVeiculo(map: MapData, tokenId: string, versao: string): MapData {
+  const trocado = comObjeto(map, tokenId, (antes) => movelComOutraVersao(antes, versao, map.grid))
+  const token = trocado.tokens.find((t) => t.id === tokenId)
+  return token !== undefined && estaCaido(token) ? comNivel(trocado, tokenId, 'pousado') : trocado
+}

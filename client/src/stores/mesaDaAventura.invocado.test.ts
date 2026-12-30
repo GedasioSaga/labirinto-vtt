@@ -9,6 +9,11 @@ import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
 import { textoDoDeslocamento, trechosDaParedeEscondida } from '../lib/batalha/deslocamento'
 import type { PedidoDeDeslocamento } from '../lib/batalha/mesa'
 import { caminhoNaPrevia, type FichaNaPrevia } from '../lib/batalha/previaDoMover'
+import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
+import { cavar } from '../regras/caverna/gestos'
+import { ALTO } from '../regras/caverna/malha'
+import { porNivel } from '../regras/caverna/niveis'
+import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { celula, gravarMancha } from '../regras/relevo/celulas'
 import { relevoDoAndar } from '../regras/relevo/dePe'
 import { CARA_PADRAO } from '../regras/relevo/medidas'
@@ -146,6 +151,18 @@ describe('a mesa do app: o empurrão no relevo (30/12/2026)', () => {
     expect(bateu).toMatchObject({ parou: 'parede' })
     expect(bateu).not.toHaveProperty('paredeEscondida')
     expect(noPe(oculto)).toEqual({ ...bateu, paredeEscondida: true })
+
+    // O degrau da caverna, na mesma conta: o alto vai até x = 11, e o resto é chão.
+    const naCaverna = (map: MapData, gesto: (cena: ReturnType<typeof cenaDaCaverna>) => ReturnType<typeof cavar>): MapData => comOGesto(map, 0, gesto(cenaDaCaverna(map, 0, { casca: 1, irregular: 0 })), { grao: 1, aparencia: APARENCIA_PADRAO })
+    const cavada = naCaverna(createEmptyMap(CENA, 'Caverna', 30, 16, GRADE), (cena) => cavar(cena, [[4, 3], [26, 3]], 5))
+    const comDegrau = naCaverna(cavada, (cena) => porNivel(cena, [[3, 3], [8, 3]], 6, ALTO, false))
+    const semTerreno: MapData = { ...comDegrau, versaoDasCamadas: 2, ocultasDoJogador: ['terreno'] }
+    for (const [de, quem, casas, parou] of [[token('kael', 9, 2), token('rosa', 10, 2), 3, { queda: 2 }], [token('kael', 14, 2), token('rosa', 13, 2), 6, 'parede']] as const) { // as const: cada linha é (de, quem, casas, parada)
+      const naMesa = empurrar(comDegrau, de, quem, casas)
+      expect(naMesa).toMatchObject({ parou })
+      expect(naMesa).not.toHaveProperty('paredeEscondida')
+      expect(empurrar(semTerreno, de, quem, casas)).toEqual({ ...naMesa, paredeEscondida: true })
+    }
 
     // A sala secreta que subiu inteira: a encosta em volta dela é tão secreta quanto ela.
     const cofre: Region = { id: 'cofre', points: [[12, 0], [16, 0], [16, 5], [12, 5]].map(([x, y]) => ({ x: x * GRADE, y: y * GRADE })), tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true, room: { shape: 'rect', name: 'Cofre' } }

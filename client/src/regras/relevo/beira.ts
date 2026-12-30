@@ -8,7 +8,7 @@
 import type { Wall } from '../../types/map'
 import type { Segment } from '../../lib/linhaDeVisao'
 import { entre } from '../cidade/contas'
-import type { MalhaDoRelevo } from './malha'
+import type { CavernaNaMalha, MalhaDoRelevo } from './malha'
 import { DEGRAU_DE_ANDAR, tortoDaBeira } from './medidas'
 
 export interface LinhasDoRelevo {
@@ -23,6 +23,8 @@ export interface LinhasDoRelevo {
 const NADA = 0
 const BEIRA = 1
 const PE = 2
+/** O limite do lugar baixo demais debaixo da ponte: segura quem vem de fora, e quem ficou lá dentro sai por ele. */
+const PE_DA_PONTE = 3
 const SEM_TOPO = -100
 
 const PASSADAS = 3
@@ -34,6 +36,9 @@ const RETA = 0.05
  * mestre é a da jogadora, que só conhece um pedaço dela, e nada que haja longe dali a muda.
  */
 const LADO_DO_PEDACO = 4
+
+/** A linha é o limite do lugar baixo debaixo de uma ponte, e não pedra? */
+export const ehPeDaPonte = (id: string): boolean => id.split(':').at(-2) === String(PE_DA_PONTE)
 
 export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olhoEm: (p: { readonly x: number; readonly y: number }) => number): LinhasDoRelevo {
   const arestas = acharArestas(M)
@@ -52,12 +57,13 @@ export function linhasDaMalha(M: MalhaDoRelevo, grade: number, piso: number, olh
     if (topo !== SEM_TOPO) olhar.push({ ...trecho, topo, olhoEm })
     const passo = arestas.passo[e]
     if (passo === NADA) return
-    const lista = passo === PE ? pes : beiras
-    lista.push({ id: `relevo:${piso}:${passo}:${lista.length}`, ...trecho, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }) })
+    const lista = passo === BEIRA ? beiras : pes
+    // Quem é segurado pelo abismo da caverna lê o aviso do abismo: `ehParedeDeAbismo` o conhece por este nome.
+    lista.push({ id: `relevo:${piso}:${arestas.abismo[e] === 1 ? 'abismo:' : ''}${passo}:${lista.length}`, ...trecho, blocksLight: false, blocksMove: true, door: null, ...(piso === 0 ? {} : { piso }) })
   }
 
   const vista = new Uint8Array(arestas.passo.length)
-  const igual = (e: number, f: number): boolean => arestas.passo[e] === arestas.passo[f] && arestas.topo[e] === arestas.topo[f]
+  const igual = (e: number, f: number): boolean => arestas.passo[e] === arestas.passo[f] && arestas.topo[e] === arestas.topo[f] && arestas.abismo[e] === arestas.abismo[f]
   /** Um pedaço da linha, sem os pontos quase retos. */
   const porTrechos = (e: number, pontos: readonly number[]): void => {
     const linha = lugar[pontos[0]] <= lugar[pontos[pontos.length - 1]] ? pontos : pontos.slice().reverse()
@@ -112,11 +118,13 @@ interface Arestas {
   readonly ativas: readonly number[]
   readonly passo: Uint8Array
   readonly topo: Int8Array
+  readonly abismo: Uint8Array
 }
 
 function acharArestas(M: MalhaDoRelevo): Arestas {
-  const { L, A, H, Z, pass, face, sob, conhecido } = M
+  const { L, A, H, Z, pass, face, sob, conhecido, caverna } = M
   const W = L + 1
+  const abismo = new Uint8Array(caverna === undefined ? 0 : W * (A + 1) * 2)
   const passo = new Uint8Array(W * (A + 1) * 2)
   const topo = new Int8Array(W * (A + 1) * 2).fill(SEM_TOPO)
   const ativas: number[] = []
@@ -130,15 +138,21 @@ function acharArestas(M: MalhaDoRelevo): Arestas {
   }
   const segura = (a: number, b: number): number => {
     const [ra, rb] = [face[a] === 1 || sob[a] === 1, face[b] === 1 || sob[b] === 1]
-    if (ra && rb) return NADA
-    if (!ra && !rb) return Math.abs(Z[a] - Z[b]) > DEGRAU_DE_ANDAR ? BEIRA : NADA
+    // Debaixo do fim baixo da ponte não se fica de pé, mas ali ainda há chão: o degrau ao lado dele segura quem saiu dela.
+    if (ra && rb) return face[a] === face[b] ? (face[a] === 0 && H[a] !== H[b] ? BEIRA : NADA) : H[a] === H[b] ? PE : BEIRA
+    // A escada da caverna pode ser íngreme: dentro dela, degrau nenhum segura.
+    if (!ra && !rb) return Math.abs(Z[a] - Z[b]) > DEGRAU_DE_ANDAR && (pass[a] === 0 || pass[a] !== pass[b]) ? BEIRA : NADA
     const [rocha, chao] = ra ? [a, b] : [b, a]
-    return pass[chao] === 0 && H[chao] <= H[rocha] ? PE : BEIRA
+    return pass[chao] !== 0 || H[chao] > H[rocha] ? BEIRA : face[rocha] === 1 ? PE : PE_DA_PONTE
   }
   const ver = (e: number, a: number, b: number): void => {
     // Chão plano dos dois lados: é quase o mapa inteiro.
     if (H[a] === H[b] && face[a] === face[b] && sob[a] === sob[b] && pass[a] === 0 && pass[b] === 0) return
     if (conhecido !== undefined && (conhecido[a] === 0 || conhecido[b] === 0)) return
+    if (caverna !== undefined) {
+      if (naRocha(M, caverna, a, b)) return
+      abismo[e] = caverna.abismo[a] | caverna.abismo[b]
+    }
     passo[e] = segura(a, b)
     topo[e] = olhar(a, b)
     if (passo[e] !== NADA || topo[e] !== SEM_TOPO) ativas.push(e)
@@ -151,7 +165,24 @@ function acharArestas(M: MalhaDoRelevo): Arestas {
       if (i > 0) ver(canto * 2 + 1, q - 1, q)
     }
   }
-  return { ativas, passo, topo }
+  return { ativas, passo, topo, abismo }
+}
+
+/**
+ * A linha do nível entra um pouco na rocha, para não sobrar fresta entre as duas, e acaba ali. Entre a rocha e o chão ela só existe na
+ * quina em que o nível muda ou em que o degrau encosta: a linha da rocha corta o canto, e por ali se pisaria na pedra. No resto quem
+ * segura é a própria rocha, e o que há do outro lado de uma parede fina não muda o lado de cá.
+ */
+function naRocha({ L, A, H, face }: MalhaDoRelevo, { rocha }: CavernaNaMalha, a: number, b: number): boolean {
+  if (rocha[a] === 2 || rocha[b] === 2) return true
+  if ((rocha[a] === 0) === (rocha[b] === 0)) return false
+  const chao = rocha[a] === 0 ? a : b
+  const [i, j] = [chao % L, Math.floor(chao / L)]
+  for (let jj = Math.max(0, j - 1); jj <= Math.min(A - 1, j + 1); jj += 1) for (let ii = Math.max(0, i - 1); ii <= Math.min(L - 1, i + 1); ii += 1) {
+    const q = jj * L + ii
+    if (rocha[q] === 0 && (H[q] !== H[chao] || face[q] !== face[chao])) return false
+  }
+  return true
 }
 
 interface Cantos {
