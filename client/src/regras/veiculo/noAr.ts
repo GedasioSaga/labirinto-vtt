@@ -6,6 +6,7 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, Token } from '../../types/map'
 import { alturaDaFicha } from '../movimento/altura'
+import { estaCaido } from './caido'
 import { pecaQueAnda, pontoNoCorpo, temCorpo } from './corpo'
 
 export type NivelDoVoo = 'pousado' | 'baixo' | 'alto'
@@ -20,20 +21,21 @@ export const ehNivelDoVoo = (valor: unknown): valor is NivelDoVoo => NOMES_DOS_N
 /** A peça de que o veículo nasceu voa: é ela que decide, não o jeito de andar que o mestre deu à ficha. */
 export const podeVoar = (token: Pick<Token, 'corpo'>): boolean => pecaQueAnda(token.corpo?.objeto.mobilia)?.voa === true
 
-/** Está no ar agora: nada do chão o segura. */
-export const estaNoAr = (token: Pick<Token, 'corpo' | 'movimento'>): boolean => podeVoar(token) && alturaDaFicha(token) > 0
+/** Está no ar agora: nada do chão o segura. O destruído nunca está, ainda que a ficha guarde uma altura. */
+export const estaNoAr = (token: Pick<Token, 'corpo' | 'movimento'>): boolean => podeVoar(token) && !estaCaido(token) && alturaDaFicha(token) > 0
 
 /** A parada mais perto da altura gravada: o mestre pode ter posto 5 casas na mão pelo cartão da ficha. */
 export function nivelDe(token: Pick<Token, 'corpo' | 'movimento'>): NivelDoVoo {
-  const altura = podeVoar(token) ? alturaDaFicha(token) : 0
+  const altura = estaNoAr(token) ? alturaDaFicha(token) : 0
   if (altura === 0) return 'pousado'
   return altura < (NIVEIS.baixo + NIVEIS.alto) / 2 ? 'baixo' : 'alto'
 }
 
-/** O veículo na parada pedida. Quem não voa, ou já está nela: o MESMO mapa. */
+/** O veículo na parada pedida. Quem não voa, já está nela, ou caiu e quer subir: o MESMO mapa. */
 export function comNivel(map: MapData, vehicleId: string, nivel: NivelDoVoo): MapData {
   const veiculo = map.tokens.find((t) => t.id === vehicleId)
   if (veiculo === undefined || !podeVoar(veiculo) || alturaDaFicha(veiculo) === NIVEIS[nivel]) return map
+  if (nivel !== 'pousado' && estaCaido(veiculo)) return map
   const { movimento: antes, ...resto } = veiculo
   const doDono = antes?.doDono === undefined ? {} : { doDono: antes.doDono }
   const movimento = nivel === 'pousado' ? doDono : { jeito: 'voar' as const, altura: NIVEIS[nivel], ...doDono }

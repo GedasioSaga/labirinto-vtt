@@ -4,6 +4,7 @@
  * Os que voam têm uma volta a mais: os gomos, as hélices, a escada e o emblema (a `variante` do desenho, `lib/mobilia/dirigivel.ts`) mudam
  * a parte que gira, e não só a pintura. Por isso a versão é montada por escolha e fica guardada: montar é só juntar funções, sem pintar nada.
  */
+import { DESTRUIDO } from '../../../../lib/mobilia/destrocos'
 import { ehDirigivel, formaDaVariante, type FormaDoDirigivel, type TipoQueVoa } from '../../../../lib/mobilia/dirigivel'
 import { IDS_DO_CEU, type IdDoCeu } from '../../../../lib/mobilia/doMovelDaArteNova/ids'
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
@@ -12,11 +13,19 @@ import type { Estado, VersaoDaMaquina, VersoesDaMaquina } from '../vapor/apoio'
 import type { VersoesDesenhadas } from '../versoes'
 import { ancoraDeCeu, escadaDeCorda, heliceDeAeronave, motorDeAeronave, sacosDeLastro, torreDeAtracar } from './avulsas'
 import { dirigivelDeGomos } from './deGomos'
+import { dirigivelDeGomosCaido } from './destrocosDeGomos'
+import { dirigivelDeCargaCaido, dirigivelDeGuerraCaido } from './destrocosGrandes'
+import { balaoDeCestoCaido, dirigivelPequenoCaido, planadorAVaporCaido } from './destrocosPequenos'
 import { dirigivelDeCarga, dirigivelDeGuerra } from './grandes'
 import { balaoDeCesto, dirigivelPequeno, planadorAVapor } from './pequenos'
 
 const QUE_VOAM: Readonly<Record<TipoQueVoa, (estado: Estado, forma: FormaDoDirigivel) => VersaoDaMaquina>> = {
   dirigivelDeGomos, dirigivelPequeno, dirigivelDeCarga, dirigivelDeGuerra, balaoDeCesto, planadorAVapor,
+}
+/** Os mesmos seis depois da queda, em desenhos próprios: nada se mexe neles. */
+const CAIDOS: Readonly<Record<TipoQueVoa, (forma: FormaDoDirigivel) => VersaoDaMaquina>> = {
+  dirigivelDeGomos: dirigivelDeGomosCaido, dirigivelDeCarga: dirigivelDeCargaCaido, dirigivelDeGuerra: dirigivelDeGuerraCaido,
+  dirigivelPequeno: dirigivelPequenoCaido, balaoDeCesto: balaoDeCestoCaido, planadorAVapor: planadorAVaporCaido,
 }
 /** O id gravado de cada estado; o primeiro é o de fábrica. */
 const ESTADO_DA_VERSAO: Readonly<Record<string, Estado>> = { novo: 'nova', gasto: 'gasta', avariado: 'quebrada' }
@@ -31,18 +40,19 @@ export function versaoDoCeu(tipo: TipoMobilia, versao: string | undefined, varia
     const versoes = Object.hasOwn(AVULSAS, tipo) ? AVULSAS[tipo as keyof typeof AVULSAS] : undefined // as: a chave existe na tabela
     return versoes?.[versao ?? Object.keys(versoes)[0]] ?? null
   }
-  const estado = ESTADO_DA_VERSAO[versao ?? 'novo']
+  const estado = versao === DESTRUIDO ? null : ESTADO_DA_VERSAO[versao ?? 'novo']
   if (estado === undefined) return null
-  const chave = `${tipo}|${estado}|${variante}`
+  const chave = `${tipo}|${versao}|${variante}`
   let montada = montadas.get(chave)
   if (montada === undefined) {
-    montada = QUE_VOAM[tipo](estado, formaDaVariante(tipo, variante))
+    const forma = formaDaVariante(tipo, variante)
+    montada = estado === null ? CAIDOS[tipo](forma) : QUE_VOAM[tipo](estado, forma)
     montadas.set(chave, montada)
   }
   return montada
 }
 
-const idsDasVersoes = (tipo: IdDoCeu): string[] => Object.keys(ehDirigivel(tipo) ? ESTADO_DA_VERSAO : AVULSAS[tipo])
+const idsDasVersoes = (tipo: IdDoCeu): string[] => ehDirigivel(tipo) ? [...Object.keys(ESTADO_DA_VERSAO), DESTRUIDO] : Object.keys(AVULSAS[tipo])
 
 /** O desenho inteiro da versão, com a forma que a peça tem agora. */
 const inteira = (tipo: IdDoCeu, id: string): MontarMovel => (c, cena) => versaoDoCeu(tipo, id, c.variante)?.inteira(c, cena)
