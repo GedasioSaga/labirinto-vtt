@@ -14,8 +14,9 @@ import { riscarAMuralha, riscarQuinas, type Pena } from './riscos'
 /** Quanto a mão pode errar a quina, em px da tela. */
 const PEGA_ATE_PX = 14
 
+/** O que a mão puxa no que está escolhido: as quinas da muralha ou a alça da ilha. */
 export interface PontosDaMuralha {
-  /** `true` = havia uma quina debaixo da mão, e o arrasto é dela. */
+  /** `true` = havia um ponto debaixo da mão, e o arrasto é dele. */
   pegar: (p: RegionPoint, umPx: number) => boolean
   puxando: () => boolean
   levar: (p: RegionPoint) => void

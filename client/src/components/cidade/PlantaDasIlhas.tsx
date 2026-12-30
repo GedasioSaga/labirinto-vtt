@@ -12,7 +12,6 @@ const caminho = (p: readonly (readonly [number, number])[]): string => `M${p.map
 export function PlantaDasIlhas() {
   const escolhas = useDeferredValue(useObraDaCidade((s) => s.escolhas))
   const semente = useObraDaCidade(sementeDaProxima)
-  const sortearOutra = useObraDaCidade((s) => s.sortearOutra)
   const { ilhas = ILHAS_DE_FABRICA } = escolhas
   const plano = useMemo(() => planoDoArquipelago(casasDoBotao(escolhas, 'pronta'), escolhas, semente), [escolhas, semente])
   const { largura, altura, semCasa, ligas } = plano
@@ -35,7 +34,6 @@ export function PlantaDasIlhas() {
         ))}
       </svg>
       <figcaption className="lb-field__hint lb-field__hint--fixa">{frase}</figcaption>
-      <button type="button" className="lb-btn lb-btn--block" onClick={sortearOutra}>Sortear outra planta</button>
     </figure>
   )
 }

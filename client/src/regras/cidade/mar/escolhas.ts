@@ -2,7 +2,7 @@
  * AS ESCOLHAS DA CIDADE COM MAR (P46): os padrões, que são os do protótipo aprovado, os limites das réguas e a leitura
  * tolerante do arquivo. Pura.
  */
-import type { BeiraDoMar, EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, FormaDaCosta, FormaDaIlha, LigacaoDasIlhas, ArrumacaoDasIlhas, MarDaCidade, TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
+import type { BeiraDoMar, ConteudoDaIlha, EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, FormaDaCosta, FormaDaIlha, LigacaoDasIlhas, ArrumacaoDasIlhas, MarDaCidade, TerraDoMar, TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
@@ -19,6 +19,13 @@ export const ARRUMACOES: readonly Opcao<ArrumacaoDasIlhas>[] = [{ id: 'volta', n
 export const FORMAS_DAS_ILHAS: readonly Opcao<FormaDaIlha | 'sortidas'>[] = [
   { id: 'natural', nome: 'Natural' }, { id: 'redonda', nome: 'Redonda' }, { id: 'comprida', nome: 'Comprida' }, { id: 'recortada', nome: 'Recortada' }, { id: 'lua', nome: 'Meia-lua' }, { id: 'atol', nome: 'Atol' }, { id: 'sortidas', nome: 'Sortidas' },
 ]
+/** As formas de uma ilha só: no cartão dela não há "Sortidas". */
+export const FORMAS_DE_UMA_ILHA = FORMAS_DAS_ILHAS.flatMap(({ id, nome }): Opcao<FormaDaIlha>[] => (id === 'sortidas' ? [] : [{ id, nome }]))
+export const O_QUE_HA_NA_ILHA: readonly Opcao<ConteudoDaIlha>[] = [
+  { id: 'murada', nome: 'Cidade murada' }, { id: 'vila', nome: 'Vila' }, { id: 'farol', nome: 'Farol' }, { id: 'ruina', nome: 'Ruína' }, { id: 'moinho', nome: 'Moinho' }, { id: 'mata', nome: 'Mata fechada' }, { id: 'nada', nome: 'Só mato' },
+]
+/** O raio de uma ilha pelo cartão: menor que isto não se clica, maior não cabe em mapa nenhum. */
+export const RAIO_DA_ILHA = [6, 110] as const // as const: o menor e o maior
 
 export const PIERES: Faixa = { minimo: 0, maximo: 9, padrao: 2 }
 /** Fora da cidade cheia o cais é curto: mais do que isto não cabe. */
@@ -70,10 +77,30 @@ export function lerMar(v: unknown): EscolhasDoMar {
   return { barcos: daFaixa(BARCOS_NO_MAR, e.barcos), mata: deZeroAUm(e.mata, MAR_DE_FABRICA.mata), rochas: deZeroAUm(e.rochas, MAR_DE_FABRICA.rochas) }
 }
 
+/** O mapa não tem mais ilhas do que isto: o resto do arquivo é lixo. */
+const TETO_DE_TERRAS = 400
+
+/** O que o cartão lembra de cada ilha. A torta sai, e a ilha dela volta a ser natural. */
+export function lerTerras(v: unknown): { readonly terras?: readonly TerraDoMar[] } {
+  if (!Array.isArray(v)) return {}
+  const lidas: readonly unknown[] = v.slice(0, TETO_DE_TERRAS)
+  const terras = lidas.flatMap((t): TerraDoMar[] => {
+    if (!isRecord(t)) return []
+    const { x, y, r, giro, k } = t
+    if (typeof x !== 'number' || typeof y !== 'number' || typeof r !== 'number' || typeof giro !== 'number' || typeof k !== 'number' || ![x, y, r, giro].every(Number.isFinite) || !Number.isInteger(k) || r <= 0) return []
+    const tem = O_QUE_HA_NA_ILHA.find((o) => o.id === t.tem)?.id
+    return [{ x, y, r: entre(r, 1, RAIO_DA_ILHA[1] * 4), forma: daLista(FORMAS_DE_UMA_ILHA, t.forma, 'natural'), giro, k, ...(tem === undefined ? {} : { tem }) }]
+  })
+  return { terras }
+}
+
 /** O que enfeita o mar da cidade que nasce com estas escolhas. */
 export const enfeitesDoMar = ({ costa, noMar }: Pick<EscolhasDaCidade, 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => ({ navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
 
-export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'>
+export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'> & {
+  /** Quantas muralhas o mestre queria em cada tipo de cidade. */
+  readonly muralhas?: Partial<Readonly<Record<TipoDaCidade | 'murada', EscolhasDaCidade['muralhas']>>>
+}
 
 /** O que o tipo da cidade leva. A murada não leva nada: o arquivo dela segue igual ao de antes. */
 export function doTipoLido(v: unknown): DoTipo {
@@ -85,7 +112,9 @@ export function doTipoLido(v: unknown): DoTipo {
 
 /** As escolhas com outro tipo de cidade. O que o mestre já tinha escolhido naquele tipo (`guardadas`) volta. */
 export function comOTipo(escolhas: EscolhasDaCidade, tipo: TipoDaCidade | 'murada', guardadas: DoTipo): EscolhasDaCidade {
-  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, ...comuns } = escolhas
+  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, ...resto } = escolhas
+  // A costeira branca nasce sem muro nenhum, e isso é dela: a murada volta com o de antes.
+  const comuns = { ...resto, muralhas: guardadas.muralhas?.[tipo] ?? guardadas.muralhas?.murada ?? escolhas.muralhas }
   const noMar = guardadas.noMar ?? MAR_DE_FABRICA
   if (tipo === 'costeira') return { ...comuns, tipo, costa: guardadas.costa ?? COSTA_DE_FABRICA, noMar }
   return tipo === 'arquipelago' ? { ...comuns, tipo, ilhas: guardadas.ilhas ?? ILHAS_DE_FABRICA, noMar } : comuns

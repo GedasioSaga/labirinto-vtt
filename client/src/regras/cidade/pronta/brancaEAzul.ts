@@ -12,8 +12,9 @@ export const NOME_DA_BRANCA: Readonly<Record<TipoDaCidade, string>> = { costeira
 const MOINHOS_DA_BRANCA: Readonly<Record<TipoDaCidade, number>> = { costeira: 3, arquipelago: 6 }
 
 export function brancaEAzul(escolhas: EscolhasDaCidade, tipo: TipoDaCidade): EscolhasDaCidade {
-  const comum: EscolhasDaCidade = { ...comOTipo(escolhas, tipo, escolhas), estilo: ESTILO_DE_FABRICA, moinhos: { ...MOINHOS_DE_FABRICA, quantos: MOINHOS_DA_BRANCA[tipo] } }
+  const { costa: daCosta, ilhas, noMar } = escolhas
+  const comum: EscolhasDaCidade = { ...comOTipo(escolhas, tipo, { costa: daCosta, ilhas, noMar }), estilo: ESTILO_DE_FABRICA, moinhos: { ...MOINHOS_DE_FABRICA, quantos: MOINHOS_DA_BRANCA[tipo] } }
   if (tipo !== 'costeira') return comum
-  const costa = escolhas.costa ?? COSTA_DE_FABRICA
+  const costa = daCosta ?? COSTA_DE_FABRICA
   return { ...comum, muralhas: 0, costa: { ...costa, armazens: costa.armazens ?? 6, pierEmL: true, navio: true } }
 }
