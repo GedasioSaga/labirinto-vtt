@@ -53,7 +53,7 @@ export function montarLoja(tipo, semente) {
 }
 
 export function criarMundo({ tipo = 'ferreiro', semente = 7, escolhas = deFabrica(), pessoas = pessoasDeExemplo() } = {}) {
-  return { semente, vez: 0, dia: 1, loja: montarLoja(tipo, semente), pessoas, fila: ['garoa'], falas: [], leilao: null, escolhas }
+  return { semente, vez: 0, dia: 1, loja: montarLoja(tipo, semente), pessoas, fila: ['garoa'], falas: [{ de: 'ele', texto: escolher(sorteio(misturar(semente, 0, 'ola')), TIPOS[tipo].ola), vez: 0 }], leilao: null, escolhas }
 }
 
 // ------------------------------------------------------------------------------------------------ perguntas
