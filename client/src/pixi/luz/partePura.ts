@@ -248,7 +248,7 @@ export function conteudoDosFogos(fogos: readonly FogoQueIlumina[] | undefined): 
   // com a versão e com a ficha, sem nada mudar de lugar.
   for (const f of fogos ?? []) {
     const luz = luzDoObjeto(f)
-    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca}|${luz.facho?.rumo ?? ''}|${luz.facho?.vezes ?? ''};`
+    if (luz !== null) chave += `${f.id}|${f.mobilia}|${f.x}|${f.y}|${f.width}|${f.height}|${luz.cor}|${luz.forca}|${luz.alcanceEmCasas}|${luz.facho?.rumo ?? ''}|${luz.facho?.vezes ?? ''};`
   }
   return chave
 }
@@ -256,8 +256,9 @@ export function conteudoDosFogos(fogos: readonly FogoQueIlumina[] | undefined): 
 /**
  * A luz de cada fogo (`hidden` não ilumina), recortada pela parede como as outras luzes.
  * `casa` = a grade do mapa em px de mundo: o alcance da luz é contado em casas dele (`raioDaLuzDoObjeto`).
+ * `deOnde` = de onde a luz da peça sai: a que tem o meio dentro da rocha da caverna nasce no aberto (`luzNaRocha.ts`).
  */
-export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segment[], fatorDaLuz: number, cache?: CacheDePoligonos, casa?: number): LuzDoFogo[] {
+export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segment[], fatorDaLuz: number, cache?: CacheDePoligonos, casa?: number, deOnde: (fogo: FogoQueIlumina) => RegionPoint = (f) => f): LuzDoFogo[] {
   const fator = grampear01(fatorDaLuz)
   if (fator === 0) return []
   const saida: LuzDoFogo[] = []
@@ -265,15 +266,16 @@ export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segm
     const luz = luzDoObjeto(f)
     if (luz === null) continue
     const raio = raioDaLuzDoObjeto(f, luz, casa)
-    const chave = `${f.id}|${f.x}|${f.y}|${raio}`
+    const { x, y } = deOnde(f)
+    const chave = `${f.id}|${x}|${y}|${raio}`
     const guardado = cache?.get(chave)
-    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x: f.x, y: f.y }, obstaculos, raio, 'luz')
+    const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x, y }, obstaculos, raio, 'luz')
     cache?.set(chave, { obstaculos, poligono })
     if (poligono.length < 3) continue
     saida.push({
       id: f.id,
-      x: f.x,
-      y: f.y,
+      x,
+      y,
       raio,
       cor: luz.cor,
       forca: luz.forca * fator,

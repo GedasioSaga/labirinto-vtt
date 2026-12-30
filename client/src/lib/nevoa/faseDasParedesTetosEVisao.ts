@@ -41,6 +41,8 @@ import { contornoAntesDaZona } from './salasForaDaZona'
 import { dentroDaSecretaFechada, soltasNaTelaDela } from './soltaNaSecreta'
 import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMapa'
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
+import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
+import { pisoDe } from '../pisoDaEntidade'
 
 /**
  * PAREDES, TETOS E VISÃO: as paredes que o jogador conhece, os tetos fechados e os vislumbres, o pincel nas zonas, a escuridão, a visão de cada ficha contra as paredes da autoridade, quem espia por porta e as paredes que o jogador recebe.
@@ -446,7 +448,7 @@ export function faseDasParedesTetosEVisao(ctx: {
     const luzesDeObjeto = objetosDoJogador.flatMap((p) => {
       const luz = luzDoObjeto(p)
       if (luz === null || p.secret || emLugarFechado(p) || emCimaDeEscondido(p, map.props, (m) => !doJogador.has(m.id) || emLugarFechado(m))) return []
-      return [{ x: p.x, y: p.y, radius: raioDaLuzDoObjeto(p, luz, map.grid), capped: true }]
+      return [{ ...foraDaRocha(p, map, pisoDe(p)), radius: raioDaLuzDoObjeto(p, luz, map.grid), capped: true }]
     })
     // O CARIMBO QUE ILUMINA (lote C6 de 14/11/2026, `LUZ_DOS_CARIMBOS`): o da camada dele clareia como o objeto de
     // luz, até o teto, juntos por célula como no desenho (`luzesDosCarimbos`). O que mora em sala secreta ou sob teto

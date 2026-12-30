@@ -38,7 +38,7 @@ import { giroDaImagem } from './moveis/chaveDoMovel'
  * "menos movimento" todas ficam acesas por igual, paradas, e a bolinha da roleta fica onde começa.
  */
 
-type PropLuminoso = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'luminoso'>
+type PropLuminoso = Pick<Prop, 'id' | 'x' | 'y' | 'width' | 'height' | 'rotation' | 'mobilia' | 'mobiliaVersao' | 'luminoso' | 'luz'>
 
 /** De um claro ao outro na mesma lâmpada: 0,6 vez por segundo. */
 export const CICLO_MS = 1600
@@ -489,6 +489,12 @@ export function criarLuzesQueAndam(faseDe: (id: string) => number): LuzesQueAnda
       if (luz.chave !== chave) {
         montar(luz, lampadas, escrito, acesa, letreiroDoTipo(tipo)?.estilo)
         luz.chave = chave
+      }
+      // A cor que o mestre deu à luz da peça (`Prop.luz`) é também a do brilho em cima dela. O que gira é coisa, e não luz.
+      if (lampadas !== null && lampadas.corre !== 'bola' && !daVolta(lampadas)) {
+        luz.sprites.forEach((sprite, i) => {
+          sprite.tint = prop.luz?.cor ?? lampadas.pontos[i][3]?.cor ?? lampadas.cor
+        })
       }
       luz.no.position.set(prop.x, prop.y)
       luz.no.rotation = rotationToRadians(prop.rotation ?? 0)
