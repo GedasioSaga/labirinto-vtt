@@ -48,7 +48,7 @@ import { posarBalao, topoDoBalao } from './fichas/balaoDaFala'
 import { escreverAFala, livrarAsMarcas } from './fichas/falasNaCena'
 import { SEM_APARENCIA, type AparenciaDasFichas } from './fichas/aparenciaDasFichas'
 import { raioDaFoto } from './fichas/moldura/medidas'
-import { contornarCorpo, girarCorpos, reescalarCorpo, sincronizarCorpo } from './fichas/corpoDoVeiculo'
+import { contornarCorpo, girarCorpos, pararCorpo, reescalarCorpo, sincronizarCorpo } from './fichas/corpoDoVeiculo'
 import { andarAsViagens, criarViagens, poseNaTela, seguirViagem } from './fichas/viagemDoVeiculo'
 import { createTokenTurns } from '../player/tokenTurn'
 import { meiaCaixaDoCorpo, temCorpo } from '../regras/veiculo/corpo'
@@ -417,7 +417,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
 
   function cancelarAnimacoes(): void {
     if (relogioDaVida !== null) { clearTimeout(relogioDaVida); relogioDaVida = null }
-    for (const { corpo } of cache.values()) corpo?.luzes.parar()
+    for (const { corpo } of cache.values()) pararCorpo(corpo)
     vidaMudouEm.clear()
     scaleTweens.clear()
     glides.clear()

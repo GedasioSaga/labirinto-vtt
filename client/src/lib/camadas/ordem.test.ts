@@ -108,6 +108,8 @@ const EDITOR_HOJE: [string, string[]][] = [
   ['telhadosContainer', ['telhados']],
   ['fogosContainer', []],
   // BATALHA F3 (Q7): o Judge por cima das fichas, dos telhados e dos fogos, abaixo das alças do editor.
+  // QUEM ESTÁ NO AR (30/12/2026): o veículo que voa e quem vai nele, por cima dos telhados e do fogo.
+  ['fichasNoAr', []],
   ['judgeContainer', []],
   ['fantasmaDeTesteContainer', []],
   ['straightenGhostGraphics', []],

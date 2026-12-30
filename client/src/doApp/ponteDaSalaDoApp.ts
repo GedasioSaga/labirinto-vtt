@@ -29,6 +29,7 @@ import { alquimiaDoGrupo, guardarAlquimiaDoGrupo } from '../stores/alquimiaDoGru
 import { usePreludioNaMesa } from '../stores/preludioNaMesaStore'
 import { mapOfScene } from '../stores/aventura/seletores'
 import { avisarCorpoNaParede } from '../stores/avisoDoCorpoNaParede'
+import { avisarQueda } from '../stores/avisoDaQueda'
 import { useAwayTokensStore } from '../stores/awayTokensStore'
 import { andarDoJogadorNaBatalha } from '../stores/batalha/passoDoJogador'
 import { ponteDaBatalha, useBatalhaStore } from '../stores/batalhaStore'
@@ -147,6 +148,7 @@ export function depsDaPonteDaSala(ctx: ContextoDaPonteDaSala): HostBridgeDeps {
       hostPlayerChanges.applyVehicle(change)
       // O VOLANTE: a jogadora pegou o veículo que patrulhava sozinho. Quem o leva agora é ela.
       if (change.op === 'leme' && change.tokenId !== null) usePatrulhaAndandoStore.getState().desligar(change.vehicleId)
+      if (change.op === 'leave' && change.cair !== undefined) avisarQueda(change.cair)
     },
     // CARAVANA: os seguidores andam sem desfazer (`applyCaravanMoves`, em `doApp/pedidosDoJogador.ts`).
     applyCaravanMoves,

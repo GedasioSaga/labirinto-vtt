@@ -698,8 +698,11 @@ function localRiderSeats(map: MapData, vehicle: Token, riders: readonly Token[],
   return blocked ? null : along
 }
 
-/** A cena da reunião como uma jogadora a tem na tela: as paredes que valem para a casa dela, e o que a corta do pino sem aparecer. */
-export type ChaoDaReuniao = Pick<ChaoDaChegada, 'mapa' | 'cortada'>
+/**
+ * A cena da reunião como uma jogadora a tem na tela: as paredes que valem para a casa dela, e o que a corta do pino sem aparecer. `presa`: a
+ * casa sem saída que a tela dela não mostra, para quem chega de cima e não vem de casa nenhuma.
+ */
+export type ChaoDaReuniao = Pick<ChaoDaChegada, 'mapa' | 'cortada'> & Partial<Pick<ChaoDaChegada, 'presa'>>
 
 /**
  * A ordem em que as fichas postas pelo mestre sentam: a de jogadora à vista, a de jogadora que o mestre escondeu, a sem dona. Quem não

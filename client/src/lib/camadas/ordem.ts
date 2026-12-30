@@ -191,6 +191,8 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('telhadosContainer', ['telhado'], ['telhados']),
   // Objeto Fogo (27/10/2026): as chamas POR CIMA do telhado (a casa queimando vista de fora), `pixi/fogosDoMapa.ts`.
   faixa('fogosContainer', [], FIXA),
+  // QUEM ESTÁ NO AR (30/12/2026): o dirigível, o balão e quem vai neles passam por cima dos telhados e do fogo. Fixa.
+  faixa('fichasNoAr', [], FIXA),
   // BATALHA F3 (Q7): o Judge por cima das fichas, dos telhados e dos fogos, abaixo das alças e guias do editor (`pixi/judgeDoMapa.ts`).
   faixa('judgeContainer', [], FIXA),
   faixa('fantasmaDeTesteContainer', [], FIXA),

@@ -55,4 +55,5 @@ export const RECADO_DO_VOLANTE: Record<MotivoDoVolante, string> = {
   calma: 'Espere um pouco para pedir de novo',
   agoraNao: 'Agora não: o lugar continua ocupado',
   semResposta: 'Ninguém respondeu. Dá para tentar de novo',
+  semPouso: 'Não dá para pousar aqui',
 }

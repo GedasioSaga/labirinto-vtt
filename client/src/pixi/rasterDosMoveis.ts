@@ -14,7 +14,7 @@ import { temEfeitos } from '../lib/mobilia/efeitosDaPeca'
 
 // A CHAVE DA IMAGEM (Fase 3, 11/12/2026) mora em `moveis/chaveDoMovel.ts` e a do Desenhado em
 // `moveis/chaveDesenhada.ts`; o raster reexporta o que era público daqui.
-export { chaveDoMovel, desvioDaSombraDaPeca, giroDaImagem, NIVEL_MAXIMO, nivelDeResolucao, parteParadaDoMovel, PASSO_DA_CURVA, PASSO_DA_FLECHA, PASSO_DAS_CASAS, SEMENTES, subidaDoVaporNaTresQuartos, textoDaChave, type ChaveDoMovel, type MovelParaImagem, type VistaDoMapa } from './moveis/chaveDoMovel'
+export { chaveDoMovel, desvioDaSombraDaPeca, giroDaImagem, NIVEL_MAXIMO, nivelDeResolucao, parteParadaDoMovel, PASSO_DA_CURVA, PASSO_DA_FLECHA, PASSO_DAS_CASAS, SEMENTES, subidaDoVaporNaTresQuartos, subidasNaTresQuartos, textoDaChave, type ChaveDoMovel, type MovelParaImagem, type VistaDoMapa } from './moveis/chaveDoMovel'
 export { chaveDaPlanta, chaveDesenhada, type ChaveDaPlanta, type ChaveDesenhada } from './moveis/chaveDesenhada'
 
 // O MÓVEL QUE MEXE (I0-e, 29/11/2026): a tela (`pecasQueMexem.ts`, `vaporDosMoveis.ts`) lê o registro por este

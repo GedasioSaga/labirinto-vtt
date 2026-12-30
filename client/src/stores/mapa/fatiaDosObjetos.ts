@@ -20,6 +20,7 @@ import { adicionarDesafio, novaPecaDoCassino } from '../../lib/desafios'
 import { nomeNoObjeto, pecaDoObjeto } from '../../minigames/cassino/tipos'
 import { mapaComAjustesDoCassino } from '../../regras/cassino/fichas'
 import type { MapData, Prop } from '../../types/map'
+import { chaveDaAparencia } from './chaveDaAparencia'
 import { avisarDoTamanho } from './avisoDeFora'
 import { oQueAMesaViu } from './oQueAMesaViu'
 import { selecaoQueSobra, escolhaNoPainel, selecaoNoPainel } from './selecao'
@@ -179,27 +180,7 @@ export function criarFatiaDosObjetos(ctx: ContextoDaStore) {
     },
     setAparenciaDoMovel: (id, patch) => {
       if (mapFactory.setAparenciaDoMovel(get().map, id, patch) === get().map) return
-      // Só o seletor de UMA cor emenda (o arrasto manda uma cor por quadro, como o
-      // da cor do título da Sala); "Preencher" e "Padrão" (null) são um passo cada.
-      const chaves = Object.keys(patch)
-      const arrastoDeCor =
-        chaves.length === 1 &&
-        (typeof patch.cor === 'string' ||
-          typeof patch.corDaLinha === 'string' ||
-          typeof patch.corDoTravesseiro === 'string' ||
-          typeof patch.corDoCobertor === 'string')
-      // O mesmo para a força das luzes e o texto do letreiro: o arrasto e as letras seguidas são um passo só.
-      const { luminoso, detector, efeitos, luz } = patch
-      const seguidoDasLuzes = chaves.length === 1 && luminoso !== undefined && luminoso.desligado === undefined
-      // E as três barras do pórtico detector: o arrasto de uma é um passo.
-      const barraDoDetector = chaves.length === 1 && detector !== undefined ? `prop-detector:${id}:${Object.keys(detector).join('+')}` : undefined
-      // E a barra de cada efeito da máquina; a chave e o sentido são um passo cada.
-      const doEfeito = Object.entries(efeitos ?? {}).filter(([, mudou]) => mudou?.valor !== undefined).map(([nome]) => nome)
-      const barraDoEfeito = chaves.length === 1 && doEfeito.length > 0 ? `prop-efeito:${id}:${doEfeito.join('+')}` : undefined
-      // E a cor e as duas barras da luz da peça; "Cor da peça" (null) é um passo.
-      const barraDaLuz = chaves.length === 1 && luz !== undefined && !Object.values(luz).includes(null) ? `prop-luz:${id}:${Object.keys(luz).join('+')}` : undefined
-      const typingKey = arrastoDeCor ? `prop-mobilia:${id}:${chaves[0]}` : seguidoDasLuzes ? `prop-luzes:${id}:${Object.keys(luminoso).join('+')}` : (barraDoDetector ?? barraDoEfeito ?? barraDaLuz)
-      withHistory((map) => mapFactory.setAparenciaDoMovel(map, id, patch), typingKey)
+      withHistory((map) => mapFactory.setAparenciaDoMovel(map, id, patch), chaveDaAparencia(id, patch))
     },
     trocarVistaDoMovel: (id, vista) => {
       if (mapFactory.trocarVistaDoMovel(get().map, id, vista) === get().map) return

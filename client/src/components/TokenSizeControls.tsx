@@ -5,6 +5,8 @@ export interface TokenSizeControlsProps {
   /** Lado da ficha, em casas, com o de fábrica já resolvido (`tokenSizeInSquares`): 1,5 digitado, 1,37 da alça de canto. */
   size: number
   onSizeChange: (size: number) => void
+  /** O maior lado aceito (`tetoDoTamanho`); ausente = 6. */
+  maximo?: number
 }
 
 /** Lado da célula na arte, em unidades do viewBox 18×18 — três células. */
@@ -56,12 +58,12 @@ export function TokenSizeArt({ cells }: { cells: number }) {
  * Quem usa remonta isto a cada ficha (`key`): o número digitado e não
  * confirmado não passa para a ficha seguinte.
  */
-export function TokenSizeControls({ size, onSizeChange }: TokenSizeControlsProps) {
+export function TokenSizeControls({ size, onSizeChange, maximo }: TokenSizeControlsProps) {
   const atalhoMarcado = selectedTokenSize({ size })
   return (
     <section className="lb-section">
       <h2 className="lb-eyebrow">Tamanho da ficha</h2>
-      <CampoDoTamanho casas={size} onTrocar={onSizeChange} rotulo="Tamanho da ficha em casas" nomeDoPasso="o tamanho da ficha" />
+      <CampoDoTamanho casas={size} onTrocar={onSizeChange} rotulo="Tamanho da ficha em casas" nomeDoPasso="o tamanho da ficha" maximo={maximo} />
       <div className="lb-seg" role="radiogroup" aria-label="Tamanho da ficha">
         {TOKEN_SIZE_OPTIONS.map((option) => (
           <button

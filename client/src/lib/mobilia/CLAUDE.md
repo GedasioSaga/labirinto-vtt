@@ -239,4 +239,8 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   imagem sai com `apagada` (`desenhoApagado`, chave `a0` em `pixi/moveis/chaveDoMovel.ts`), e o montador da peça lê `c.apagada`. Peça nova que pinta
   o próprio fogo marca os dois. A força da ficha não repinta: ela muda só a luz da tela.
 - ENGRENAGEM: o dente tem o mesmo tamanho em todas (`regras/engrenagem/rodas.ts`: módulo, período pelos dentes e `engrenadaEm`).
+- CÉU E DIRIGÍVEIS (30/12/2026, `docs/planos/dirigiveis/LISTA.md`): fichas em `doMovelDaArteNova/dirigiveis.ts`, grupo `ceu`. Os seis que voam guardam os gomos, as hélices, a
+  escada e o emblema em `mobiliaForma` (`dirigivel.ts`, texto `voo:...`; de fábrica não grava) e têm quatro lugares de Material, por isso usam os quatro campos de cor.
+  A imagem do mestre no emblema vai em todo lugar dele (`janelasDaImagem`, em `pintura.ts`): um disco por balão, vela, asa e bandeira.
+  O nome no casco é o letreiro de sempre, e o balanço (`soNoAr`) só aparece no cartão do veículo. Quem voa é dito em `regras/veiculo/corpo.ts`.
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).

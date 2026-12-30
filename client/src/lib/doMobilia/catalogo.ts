@@ -20,6 +20,7 @@ import { normalizarFormaDaPonte } from '../mobilia/ponte'
 import { normalizarFormaDaCova } from '../mobilia/cova'
 import { normalizarNeveDaMontanha } from '../mobilia/montanha'
 import { normalizarFormaDaPintura } from '../mobilia/pintura'
+import { normalizarFormaDoDirigivel } from '../mobilia/dirigivel'
 import { ehObjetoTracado } from '../mobilia/fio'
 import { luzDeNascenca } from '../mobilia/moveisDeImagem'
 import { moradaDaVersao } from '../mobilia/versoes'
@@ -270,7 +271,9 @@ export function normalizarFormaDoMovel(tipo: TipoMobilia | undefined, valor: unk
     // A montanha (16/11/2026): com neve (ausente = sem neve).
     normalizarNeveDaMontanha(tipo, valor) ??
     // A pintura (28/11/2026): a moldura e o tamanho (ausente = madeira e médio).
-    normalizarFormaDaPintura(tipo, valor)
+    normalizarFormaDaPintura(tipo, valor) ??
+    // Os dirigíveis (30/12/2026): os gomos, as hélices, a escada e o emblema (ausente = os de fábrica).
+    normalizarFormaDoDirigivel(tipo, valor)
   )
 }
 
@@ -500,7 +503,7 @@ export function ehMovelQueBarra(tipo: TipoMobilia | undefined): boolean {
 const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'muroDeFogo', 'gradeDeCorredor', 'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias', 'colunaLisa', 'pilastraQuadrada',
   'pilarComBraseiro', 'pilarComTampa', 'palicadaDeToras', 'pedraDesabada', 'frontaoDeTemplo', 'predioDeJanelas', 'sobradoDeArdosia',
-  'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes', 'colunaDeCaverna', 'torreDeResfriamento',
+  'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes', 'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
 ])
 
 /**

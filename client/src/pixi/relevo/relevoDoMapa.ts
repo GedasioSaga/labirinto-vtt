@@ -9,6 +9,7 @@ import { relevoDoAndar, type RelevoDePe } from '../../regras/relevo/dePe'
 import { FOLGA_EMBAIXO } from '../../regras/relevo/medidas'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
+import { fichasNoAr } from '../../regras/veiculo/noAr'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
 import type { FloorPiece, MapData } from '../../types/map'
@@ -56,12 +57,13 @@ const SOBRA = 0.12
 
 /**
  * As fichas do andar que passam embaixo de uma ponte: quem está mais baixo que o piso dela o bastante para caber ali. Na ponta, o
- * chão e o piso se encontram, e quem chega por cima fica à vista.
+ * chão e o piso se encontram, e quem chega por cima fica à vista. Quem vai no ar (`regras/veiculo/noAr.ts`) passa por cima dela.
  */
 export function quemPassaEmbaixo(map: Pick<MapData, 'tokens' | 'grid'>, relevo: RelevoDePe, piso: number | null): Embaixo[] {
   const { malha, grade } = relevo
   if (malha.pontes.length === 0) return []
-  return map.tokens.filter((t) => piso === null || pisoDe(t) === piso).flatMap((t) => {
+  const noAr = fichasNoAr(map)
+  return map.tokens.filter((t) => !noAr.has(t.id) && (piso === null || pisoDe(t) === piso)).flatMap((t) => {
     const [x, y, raio] = [t.x / grade, t.y / grade, (tokenSizeInSquares(t) * map.grid) / grade / 2]
     // O voo conta pela altura que a ficha leva: na tela da jogadora ela chega sem o jeito de andar.
     const altura = alturaDeQuemEsta(relevo, { x: t.x, y: t.y, naPonte: t.naPonte }) + alturaDaFicha(t)

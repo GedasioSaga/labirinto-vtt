@@ -62,6 +62,7 @@ export function criarDespachoDoFimDaSessao(ctx: ContextoDoDespachoDoFimDaSessao)
         if (data.reason === 'cheio') ctx.showMoveNotice('veiculo_cheio')
         else if (data.reason === 'longe') ctx.showMoveNotice('veiculo_longe')
         else if (data.reason === 'sem_saida') ctx.showMoveNotice('veiculo_sem_saida')
+        else if (data.reason === 'no_ar') ctx.showMoveNotice('veiculo_no_ar')
         else if (isMoveRejection(data.reason)) ctx.showMoveNotice(data.reason)
         return
       case 'away':

@@ -262,9 +262,9 @@ export function criarPedidosDoMapa(ctx: ContextoDosPedidosDoMapa): PedidosDoMapa
       if (ctx.state.status !== 'playing' || tokenId.length === 0 || vehicleId.length === 0) return false
       return ctx.send({ type: 'vehicle.board', tokenId, vehicleId })
     },
-    leaveVehicle(tokenId) {
+    leaveVehicle(tokenId, cair) {
       if (ctx.state.status !== 'playing' || tokenId.length === 0) return false
-      return ctx.send({ type: 'vehicle.leave', tokenId })
+      return ctx.send({ type: 'vehicle.leave', tokenId, ...(cair === true ? { cair } : {}) })
     },
     barDoor(wallId, on) {
       if (ctx.state.status !== 'playing' || wallId.length === 0) return false
