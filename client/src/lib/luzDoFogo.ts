@@ -220,6 +220,12 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   predioRedondo: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
   campanario: { alcanceEmCasas: 1.5, cor: 0xffe4b0, forca: 0.55, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comSino', 'gasto'] },
   cascataDoCeu: { alcanceEmCasas: 1.5, cor: 0xc8ecff, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  // Os pontos turísticos (30/12/2026): as lâmpadas dos brinquedos novos, da beira do palco e do portal. Os de madeira de antes seguem sem luz.
+  rodaGigante: { alcanceEmCasas: 6, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['deFerro', 'colorida'] },
+  carrossel: { alcanceEmCasas: 5, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['grande', 'doisAndares'] },
+  montanhaRussa: { alcanceEmCasas: 6, cor: 0xffe6b8, forca: 0.6, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['madeira', 'ferro'] },
+  portalDoPasseio: { alcanceEmCasas: 4, cor: 0xffe6b8, forca: 0.75, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comLuzes'] },
+  palcoDeTeatro: { alcanceEmCasas: 5, cor: 0xffe6b8, forca: 0.7, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['cortinaAberta', 'cortinaFechada'] },
   lampiaoDeMineiro: { alcanceEmCasas: 3, cor: 0xffe2b4, forca: 0.8, fumacaEBrasas: false, semTremer: true },
   capaceteDeMineiro: { alcanceEmCasas: 2, cor: 0xffe2b4, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   buracoComLuz: { alcanceEmCasas: 3, cor: 0xfff0cc, forca: 0.85, fumacaEBrasas: false, semTremer: true, corDaVersao: { luar: 0xd6e4fa } },

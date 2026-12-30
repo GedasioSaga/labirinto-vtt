@@ -9,6 +9,7 @@
 import type { TipoMobilia } from '../../../../lib/mobilia/tipos'
 import type { MontarMovel } from '../contexto'
 import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
+import { DESENHOS_NOVOS_DAS_DE_ANTES } from '../pontosTuristicos/indice'
 import { versoesDoNichoFunerario } from './nichoFunerarioVersoes'
 import { versoesDoPiramideEmDegraus } from './piramideEmDegrausVersoes'
 import { versoesDoBau } from './bauVersoes'
@@ -286,6 +287,8 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   // O fole de fábrica e o rasgado, o painel de manômetros e o estourado (29/12/2026, o céu steampunk).
   fole: soOsDesenhos(VERSOES_NOVAS_DE_ANTES.fole),
   painelDeValvulas: soOsDesenhos(VERSOES_NOVAS_DE_ANTES.painelDeValvulas),
+  // As versões grandes da roda-gigante, do carrossel, do coreto e da barraca de jogos (30/12/2026, os pontos turísticos).
+  ...DESENHOS_NOVOS_DAS_DE_ANTES,
   ...VERSOES_DA_ARTE_NOVA,
 }
 

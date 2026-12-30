@@ -46,6 +46,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'feira', titulo: 'Feira e barraca' },
   { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
   { id: 'esporteELazer', titulo: 'Lazer, jogo e esporte' },
+  // Entrou em 30/12/2026 (pedido do dono): o parque, o circo, o teatro e o jardim. As peças de festa de antes aparecem também aqui (`TAMBEM_NO_GRUPO`).
+  { id: 'diversao', titulo: 'Diversão e passeio' },
   // Entrou em 26/12/2026 (pedido do dono): o salão de jogos, ao lado do lazer.
   { id: 'cassino', titulo: 'Cassino' },
   { id: 'armazenagem', titulo: 'Armazenagem' },

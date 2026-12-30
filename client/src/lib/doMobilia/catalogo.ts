@@ -505,6 +505,8 @@ const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'pilarComBraseiro', 'pilarComTampa', 'palicadaDeToras', 'pedraDesabada', 'frontaoDeTemplo', 'predioDeJanelas', 'sobradoDeArdosia',
   'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes', 'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
   'cupulaDeCobre', 'predioRedondo', 'campanario',
+  // Os brinquedos, a bilheteria e a fonte (30/12/2026): ninguém passa por dentro deles.
+  'montanhaRussa', 'barcoQueBalanca', 'bilheteria', 'fonteDancante',
 ])
 
 /**

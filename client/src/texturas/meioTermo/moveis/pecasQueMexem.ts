@@ -32,6 +32,7 @@ import { ANIMACAO_DO_RESPIRADOURO_VULCANICO } from './respiradouroVulcanico'
 import { ANIMACAO_DO_RESPIRO_BLINDADO } from './respiroBlindado'
 import { ANIMACAO_DO_SEMAFORO, montarSemaforoCicloParado, montarSemaforoQueMexe } from './semaforo'
 import { TIPOS_DAS_BASES_QUE_MEXEM, versaoDaBaseNoCeu } from './basesNoCeu/indice'
+import { TIPOS_DOS_PONTOS_QUE_MEXEM, versaoDoPontoTuristico } from './pontosTuristicos/indice'
 import { TIPOS_DO_CEU_COM_NUVEM, TIPOS_DO_CEU_QUE_MEXEM, versaoDoCeu } from './dirigiveis/indice'
 import { TIPOS_DO_VAPOR_COM_NUVEM, TIPOS_DO_VAPOR_QUE_MEXEM, versaoDoVapor } from './vapor/indice'
 import { ANIMACAO_DO_CALDEIRAO_VERDE } from './versoes/caldeiraoVersoes'
@@ -160,7 +161,7 @@ const VAPORES: Readonly<Partial<Record<TipoMobilia, PelaVersao<VaporDoMovel>>>> 
 }
 
 /** Os tipos com peça que mexe (girar, oscilar, piscar) em alguma versão. */
-export const TIPOS_COM_PECA_QUE_MEXE: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(MOVEIS_QUE_MEXEM, tipo) || TIPOS_DO_VAPOR_QUE_MEXEM.has(tipo) || TIPOS_DO_CEU_QUE_MEXEM.has(tipo) || TIPOS_DAS_BASES_QUE_MEXEM.has(tipo))
+export const TIPOS_COM_PECA_QUE_MEXE: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(MOVEIS_QUE_MEXEM, tipo) || TIPOS_DO_VAPOR_QUE_MEXEM.has(tipo) || TIPOS_DO_CEU_QUE_MEXEM.has(tipo) || TIPOS_DAS_BASES_QUE_MEXEM.has(tipo) || TIPOS_DOS_PONTOS_QUE_MEXEM.has(tipo))
 /** Os tipos com vapor em alguma versão. */
 export const TIPOS_COM_VAPOR: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(VAPORES, tipo) || TIPOS_DO_VAPOR_COM_NUVEM.has(tipo) || TIPOS_DO_CEU_COM_NUVEM.has(tipo))
 
@@ -171,7 +172,7 @@ function daVersao<T>(tabela: Readonly<Partial<Record<TipoMobilia, PelaVersao<T>>
 
 /** A parte parada e as peças que mexem do tipo nesta versão (`versao` normalizada; `null` = não mexe). A `variante` só muda a do dirigível. */
 export function movelQueMexe(tipo: TipoMobilia, versao: string | undefined, variante = 0): MovelQueMexe | null {
-  const doVapor = versaoDoVapor(tipo, versao) ?? versaoDaBaseNoCeu(tipo, versao) ?? versaoDoCeu(tipo, versao, variante)
+  const doVapor = versaoDoVapor(tipo, versao) ?? versaoDaBaseNoCeu(tipo, versao) ?? versaoDoPontoTuristico(tipo, versao) ?? versaoDoCeu(tipo, versao, variante)
   return doVapor === null ? daVersao(MOVEIS_QUE_MEXEM, tipo, versao) : doVapor.mexe
 }
 

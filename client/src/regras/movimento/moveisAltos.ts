@@ -59,6 +59,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'caldeiraDeFornalha', 'prensaAVapor', 'guindasteDeCorrente', 'elevadorDeGrade', 'paraRaios',
   // Os dirigíveis pousados (30/12/2026); o planador está entre os baixos.
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'jardimSuspenso',
+  // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
+  'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -75,6 +77,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
   // As bases no céu (30/12/2026).
   'cupulaDeCobre', 'predioRedondo', 'campanario', 'balaoDeSustentacao',
+  // Os pontos turísticos (30/12/2026).
+  'montanhaRussa', 'bilheteria', 'portalDoPasseio',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

@@ -43,6 +43,9 @@ export interface LetreiroDoTipo {
 /** O nome fica no mesmo lugar nas três versões que voam; no destruído, no pedaço de casco que sobrou inteiro. */
 const nomeNoCasco = (lugar: LugarDoLetreiro, caido: LugarDoLetreiro): LetreiroDoTipo => ({ rotulo: 'Nome no casco', estilo: 'pintada', letras: 24, deFabrica: '', lugares: { novo: lugar, gasto: lugar, avariado: lugar, [DESTRUIDO]: caido } })
 
+/** A tábua do portal do passeio, por dentro das lâmpadas. */
+const NA_TABUA: LugarDoLetreiro = { x: 0, y: -0.04, largura: 3.5, altura: 0.6, alto: 0.93, giro: 0 }
+
 const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   placaDeRua: {
     rotulo: 'Nome da rua',
@@ -99,6 +102,14 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   dirigivelDeGuerra: nomeNoCasco({ x: -2.4, y: 0.86, largura: 3, altura: 0.5, alto: 1.2, giro: 0 }, { x: -4.88, y: 0.35, largura: 1.35, altura: 0.4, alto: 0.8, giro: 0.075 }),
   balaoDeCesto: nomeNoCasco({ x: 0.21, y: 1.02, largura: 2, altura: 0.36, alto: 1, giro: 0 }, { x: -0.45, y: 1.32, largura: 1, altura: 0.3, alto: 0.2, giro: -0.75 }),
   planadorAVapor: nomeNoCasco({ x: 0.5, y: 0.02, largura: 0.9, altura: 0.2, alto: 0.4, giro: 0 }, { x: 1.1, y: 0.13, largura: 0.65, altura: 0.2, alto: 0.2, giro: 0.15 }),
+  // O nome do passeio na tábua do portal (30/12/2026): é por ele que o lugar pronto escreve o nome no mapa.
+  portalDoPasseio: {
+    rotulo: 'Nome do lugar',
+    estilo: 'pintada',
+    letras: 24,
+    deFabrica: '',
+    lugares: { comLuzes: NA_TABUA, comBandeiras: NA_TABUA, madeira: NA_TABUA },
+  },
 }
 
 /** O letreiro do tipo, ou `undefined`: o de néon do Cassino é de imagem e tem o texto dele em `doMovelDeImagem/`. */

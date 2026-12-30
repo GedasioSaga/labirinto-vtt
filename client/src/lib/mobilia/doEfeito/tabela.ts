@@ -81,6 +81,10 @@ const HOLOFOTE: EfeitosDaVersao = { giro: GIRA, janela: vidroAceso('Luz do holof
 const noLanternim = (k: number): EfeitosDaVersao => ({ janela: vidroAceso('Janelas acesas', ponto(16.8 * k, 7 * k, 32 * k, 30), ponto(-16.8 * k, -7 * k, 32 * k, 30)) })
 const NO_DOMO: EfeitosDaVersao = { janela: vidroAceso('Janelas acesas', ponto(-18, -16, 66, 66)) }
 const LUZ_DO_POCO: DoEfeito = vidroAceso('Luz da torre', ponto(-38, 14, 44, 10), ponto(38, -14, 44, 10))
+/** Os pontos turísticos (30/12/2026): o trenzinho no trilho, o barco e os jatos da fonte. */
+const ANDA_NO_TRILHO: EfeitosDaVersao = { giro: { nome: 'Anda', barra: 'Velocidade', sentidos: ['Para a frente', 'Ao contrário'] } }
+const VAI_E_VEM: EfeitosDaVersao = { giro: { nome: 'Balança', barra: 'Rapidez', semSentido: true } }
+const JATOS: EfeitosDaVersao = { giro: { nome: 'Dança', barra: 'Rapidez', semSentido: true }, agua: { nome: 'Água', barra: 'Força da água' } }
 const QUEDA: EfeitosDaVersao = { agua: { nome: 'Água', barra: 'Força da água', ilumina: true }, giro: { nome: 'Correnteza', semSentido: true } }
 const PASSA: EfeitosDaVersao = { nuvem: { nome: 'Nuvem' }, giro: { nome: 'Passa', sentidos: ['Para a direita', 'Para a esquerda'] } }
 const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: true } }
@@ -151,4 +155,10 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
+  // ---------- os pontos turísticos ----------
+  rodaGigante: { deFerro: GIRO_SO, colorida: GIRO_SO },
+  carrossel: { grande: GIRO_SO, doisAndares: GIRO_SO },
+  montanhaRussa: { madeira: ANDA_NO_TRILHO, ferro: ANDA_NO_TRILHO },
+  barcoQueBalanca: { dragao: VAI_E_VEM, listrado: VAI_E_VEM },
+  fonteDancante: { redonda: JATOS, estrela: JATOS },
 }
