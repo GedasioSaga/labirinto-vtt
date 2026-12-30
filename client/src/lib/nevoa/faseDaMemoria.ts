@@ -1,5 +1,5 @@
 import type { DoorState, Drawing, FloorPiece, MapData, MapMarker, Pin, Region, RegionPoint, Stair, Wall } from '../../types/map'
-import { recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
+import { ordemComOsApagados, recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_VISION_PROBE, doorSamples, drawingSamplePoints, FLOOR_SEEN_DEPTH, floorPieceSamples, interiorSamples, mostly, PEEK_WALL_HIT, stairSamples, wallLineSamples, wallMidpoint, wallSeenSamples, wallSideSamples } from './amostras'
 import { type Box, type BoxedShape, boxOf, boxRings, inAnyRing, inRoomStrictly, ringReachesInto } from './caixas'
@@ -586,5 +586,17 @@ export function faseDaMemoria(ctx: {
       : nadaOcultoDoJogador
         ? [...chaoPronto.flatMap(({ pecas }) => pecas), ...ruasLonge]
         : [...recalledList(chaoPerto, recallItems(chaoPerto, remembered?.floor, { ...regrasDoChao, shown: () => true }), memoryMode, (f) => hiddenFloorIds.has(f.id)).flatMap((f) => floorForPlayer(f)), ...ruasLonge]
-  return { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, forgottenWallsStillRemembered, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu }
+  /** As paredes que vão para ela, com a apagada que ela lembra no lugar em que estava: a ordem delas é a do desenho. */
+  const comAsParedesLembradas = (saem: Wall[]): Wall[] => {
+    const lembradas = forgottenWallsStillRemembered()
+    if (lembradas.length === 0) return saem
+    const porId = new Map(lembradas.map((w) => [w.id, w]))
+    // Uma parede do mapa pode sair em pedaços, um depois do outro: o primeiro de cada id guarda o lugar.
+    const daqui = new Map<string, Wall[]>()
+    for (const w of saem) daqui.set(w.id, [...(daqui.get(w.id) ?? []), w])
+    const ordem = ordemComOsApagados([...daqui.keys()], [...walls.plan.keys()], (id) => porId.has(id))
+    return ordem.flatMap((id) => daqui.get(id) ?? porId.get(id) ?? [])
+  }
+
+  return { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, comAsParedesLembradas, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu }
 }

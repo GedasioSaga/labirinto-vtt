@@ -6,7 +6,7 @@ import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSa
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { type PlayerMemory } from '../memoriaNoHost'
 import { cavernaSemAsSalas, cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
-import { maresSomados } from '../../lib/nevoa/marLembrado'
+import { aguasSomadas } from '../../lib/nevoa/aguaLembrada'
 import { relevosSomados } from '../../lib/nevoa/relevoEscondido'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
 import { allScenes, type HostWorld } from './mundoDaSessao'
@@ -43,7 +43,7 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     quintal: somarItens(antiga.quintal ?? new Map(), nova.quintal ?? new Map()),
     ...(antiga.caverna === undefined && nova.caverna === undefined ? {} : { caverna: cavernasSomadas(antiga.caverna, nova.caverna) }),
     ...(antiga.relevo === undefined && nova.relevo === undefined ? {} : { relevo: relevosSomados(antiga.relevo, nova.relevo) }),
-    ...(antiga.mar === undefined && nova.mar === undefined ? {} : { mar: maresSomados(antiga.mar, nova.mar) }),
+    ...(antiga.aguas === undefined && nova.aguas === undefined ? {} : { aguas: aguasSomadas(antiga.aguas, nova.aguas) }),
   }
 }
 

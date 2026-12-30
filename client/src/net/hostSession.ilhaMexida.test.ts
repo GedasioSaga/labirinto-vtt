@@ -125,7 +125,8 @@ describe('a ilha mexida só muda para quem a vê', () => {
 
     // 1: ela vai junto, e o chão debaixo dela é terra no lugar novo.
     const emCima = daAna([com(antes, em), com(levada, novoEm)])
-    espera('1 levada com ela em cima', ehAgua(emCima, novoEm), false)
+    // De cima da ilha ela pode não ter visto o mar em nenhum dos dois lugares: aí não vai mar nenhum.
+    espera('1 levada com ela em cima', ehAgua(emCima, novoEm), ehAgua(emCima.slice(0, 1), em))
     // 2: do lado, ela vê a ilha chegar e sair.
     espera('2 levada com ela olhando de perto', ehAgua(daAna([com(antes, em), com(levada, em)]), em), true)
     // 3 e 6: de longe, quem a viu não percebe nada; de volta lá, vê como está.

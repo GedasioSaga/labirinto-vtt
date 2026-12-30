@@ -59,8 +59,8 @@ interface Recalled<T> {
  *
  * `all`: a lista do mapa do mestre. Item que o mestre esconde agora
  * (`rules.allowed` ou `rules.placeOk` falso) não sai: o jogador não recebe nem
- * a versão que viu antes, mas ela fica na memória. Saem na ordem do mapa; os
- * apagados que ele lembra, no fim.
+ * a versão que viu antes, mas ela fica na memória. Saem na ordem do mapa; o
+ * apagado que ele lembra, logo depois do vizinho que tinha antes (`ordemComOsApagados`).
  *
  * Sem `memory` (quem não guarda memória por jogador), o explorado mostra o
  * presente: é a regra antiga, e `unseenOk` é que decide.
@@ -99,26 +99,53 @@ export function recallItems<T extends { id: string }>(
   }
   if (memory === undefined) return { items, plan }
   const present = new Set(all.map((item) => item.id))
+  const apagados = new Set<string>()
   // Apagado pelo mestre depois que o jogador viu: continua na memória até ele ver o lugar vazio.
   for (const [id, remembered] of memory) {
     if (present.has(id) || !rules.allowed(remembered)) continue
     if (!rules.shown(remembered)) {
       plan.set(id, remembered)
+      apagados.add(id)
       continue
     }
     if (rules.seenNow(remembered)) continue
+    apagados.add(id)
     // Lugar escondido agora (zona, sala secreta, teto): guarda sem mandar.
     if (rules.placeOk(remembered)) items.push({ item: remembered, source: 'lembrado' })
     plan.set(id, remembered)
   }
-  return { items, plan }
+  if (apagados.size === 0) return { items, plan }
+  // O lugar dele na ordem é parte do que ela viu: no fim da lista, ele passaria para cima do que o cobria.
+  const ordem = ordemComOsApagados(all.map((item) => item.id), [...memory.keys()], (id) => apagados.has(id))
+  const daLista = new Map(items.map((entrada) => [entrada.item.id, entrada]))
+  const planoEmOrdem = new Map<string, T>()
+  for (const id of ordem) {
+    const item = plan.get(id)
+    if (item !== undefined) planoEmOrdem.set(id, item)
+  }
+  return { items: ordem.flatMap((id) => daLista.get(id) ?? []), plan: planoEmOrdem }
+}
+
+/** A ordem de agora com cada apagado que ela lembra (`fica`) logo depois do vizinho que o antecedia. */
+export function ordemComOsApagados(agora: readonly string[], antes: readonly string[], fica: (id: string) => boolean): string[] {
+  const presentes = new Set(agora)
+  const depoisDe = new Map<string, string[]>()
+  const naFrente: string[] = []
+  let lugar = naFrente
+  for (const id of antes) {
+    if (presentes.has(id)) {
+      lugar = depoisDe.get(id) ?? []
+      depoisDe.set(id, lugar)
+    } else if (fica(id)) lugar.push(id)
+  }
+  return [...naFrente, ...agora.flatMap((id) => [id, ...(depoisDe.get(id) ?? [])])]
 }
 
 /**
  * MEMÓRIA SEM SPOILER na SAÍDA. Com memória da planta (`memoryMode`), cada item
  * sai na versão que `recallItems` escolheu — a vista agora, a lembrada, ou a
  * nunca vista que `unseenOk` deixa — e NÃO sai se ela não escolheu nenhuma; o
- * apagado que ele ainda lembra entra no fim. `alsoCurrent`: item que a regra
+ * apagado que ele ainda lembra entra no lugar que tinha. `alsoCurrent`: item que a regra
  * do tipo manda por outro caminho (marco, escada, cômodo lembrado, chão
  * recortado pelo pincel) sai na versão de agora. Sem memória, a lista do mapa.
  */
@@ -131,12 +158,12 @@ export function recalledList<T extends { id: string }>(
   if (!memoryMode) return [...all]
   const byId = new Map(recalled.items.map(({ item }) => [item.id, item]))
   const present = new Set(all.map((item) => item.id))
-  return [
-    ...all.flatMap((current) => {
-      const version = byId.get(current.id)
-      if (version !== undefined) return [version]
-      return alsoCurrent(current) ? [current] : []
-    }),
-    ...recalled.items.filter(({ item }) => !present.has(item.id)).map(({ item }) => item),
-  ]
+  const deAgora = all.flatMap((current) => {
+    const version = byId.get(current.id)
+    if (version !== undefined) return [version]
+    return alsoCurrent(current) ? [current] : []
+  })
+  if (recalled.items.every(({ item }) => present.has(item.id))) return deAgora
+  const saida = new Map(deAgora.map((item) => [item.id, item]))
+  return ordemComOsApagados([...saida.keys()], recalled.items.map(({ item }) => item.id), () => true).flatMap((id) => saida.get(id) ?? byId.get(id) ?? [])
 }

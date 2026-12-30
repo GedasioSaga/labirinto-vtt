@@ -49,8 +49,8 @@ export interface MapaSemAZona {
   remembered: PlanMemory | undefined
   /** Põe de volta na memória nova o que a zona só escondeu: com a zona fora, a lembrança volta como era. */
   devolverALembranca: (plan: PlanMemory) => PlanMemory
-  /** O mar que ela lembra de antes (`marLembrado.ts`), sem a ilha que a zona de hoje esconde. */
-  cortarMar: (mar: Agua) => Agua
+  /** A água que ela lembra de antes (`aguaLembrada.ts`), sem a ilha que a zona de hoje esconde; `null` = ela mora na zona. */
+  cortarAgua: (agua: Agua) => Agua | null
 }
 
 const chaoCortado = cortesPorLista<FloorPiece>()
@@ -328,8 +328,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.quintal === undefined ? {} : { quintal: cortarLembranca(r.quintal, semAZonaNoQuintal, (plan, novo) => ({ ...plan, quintal: novo }), (plan) => plan.quintal) }),
     ...(r.caverna === undefined ? {} : { caverna: cavernaCortada(r.caverna) }),
     ...(r.relevo === undefined ? {} : { relevo: relevoCortado(r.relevo) }),
-    // O mar lembrado vai inteiro: quem tira dele a ilha da zona é `cortarMar`, no recorte da água.
-    ...(r.mar === undefined ? {} : { mar: r.mar }),
+    // A água lembrada vai inteira: quem tira dela o que a zona esconde é `cortarAgua`, no recorte dela.
+    ...(r.aguas === undefined ? {} : { aguas: r.aguas }),
   })
 
   return {
@@ -337,6 +337,6 @@ export function mapaSemOQueMoraNaZona(ctx: {
     mapaInteiro: inteiroCortado,
     remembered: remembered === undefined ? undefined : lembrancaCortada(remembered),
     devolverALembranca: (plan) => voltas.reduce((atual, volta) => volta(atual), plan),
-    cortarMar: (mar) => marSemAZona(mar, chave, ladoDaCasa(map), escondido),
+    cortarAgua: (agua) => (aguaMora(agua, map.grid) ? null : marSemAZona(agua, chave, ladoDaCasa(map), escondido)),
   }
 }
