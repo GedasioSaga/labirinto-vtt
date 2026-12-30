@@ -53,9 +53,8 @@ const ALTURA_DO_TAMPO: Readonly<Partial<Record<TipoMobilia, number>>> = {
   mesaDeMapas: 32,
   estanteDeRolos: 54,
   bauDeViagem: 22,
-  // A casa de máquinas (29/12/2026).
-  mesaDeComando: 38,
-  bancadaDeInventor: 30,
+  // A casa de máquinas (29/12/2026). A bancada de inventor tem a altura da mesa.
+  mesaDeComando: 35,
 }
 
 /** Quanto o tampo deste móvel sobe na 3/4. O móvel de imagem tem um desenho só: não sobe nada. */

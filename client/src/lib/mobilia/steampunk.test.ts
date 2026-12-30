@@ -72,7 +72,7 @@ describe('o céu steampunk, 1º lote (29/12/2026)', () => {
 
   it('o cano grosso encosta sem emenda: na beira da casa, toda versão e todo lado têm as mesmas cores do reto', () => {
     const doReto = naBeira('reto', 'oeste')
-    expect(doReto.filter((v, i) => i % 4 === 3).every((alfa) => alfa === 255), 'o tubo vai inteiro até a beira').toBe(true)
+    expect(doReto.filter((_, i) => i % 4 === 3).every((alfa) => alfa === 255), 'o tubo vai inteiro até a beira').toBe(true)
     expect(Object.keys(SAI_POR).sort()).toEqual((versoesDoMovel('canoGrosso')?.opcoes ?? []).map((opcao) => opcao.id).sort())
     const emendas = Object.entries(SAI_POR).flatMap(([versao, lados]) => lados.split(' ').map((lado) => [`${versao}, ${lado}`, diferenca(doReto, naBeira(versao, lado))] as const))
     expect(emendas.filter(([, quanto]) => quanto > 6)).toEqual([])
