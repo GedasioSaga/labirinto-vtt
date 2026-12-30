@@ -3,7 +3,8 @@
  * leve; o prédio é oco, com parede no contorno dos corpos que se encostam e um vão onde há uma porta; a arena tem parede em volta com
  * quatro passagens; a galeria e o arco só cobrem. Mestre e jogadora fazem a mesma conta, cada um com as partes que tem. Pura.
  */
-import type { ObraDaCapital } from '../../../types/mapa/cidade'
+import type { MapData } from '../../../types/map'
+import type { CasaVista, ObraDaCapital } from '../../../types/mapa/cidade'
 import { Blocos, cantosDoRetangulo, caixaDosPontos, comprimento, dentroDoContorno, type Caixa, type Ponto } from '../contas'
 import { voltaDoCirculo } from '../modelos'
 import { doNumeros, type CorpoEmNumeros } from './corpos'
@@ -39,6 +40,20 @@ const LADOS_DO_OVAL = 24
 /** O corpo encostado a menos que isto é o mesmo prédio, e a parede entre os dois some. */
 const ENCOSTA = 0.15
 const MENOR_TRECHO = 0.05
+
+const NENHUMA_OBRA: readonly ObraDaCapital[] = []
+const obrasVistas = new WeakMap<readonly CasaVista[], readonly ObraDaCapital[]>()
+
+/** As partes dos monumentos: todas, no mestre; as que ela já viu, na jogadora. */
+export function obrasDoMapa({ cidade, casasVistas }: Partial<Pick<MapData, 'cidade' | 'casasVistas'>>): readonly ObraDaCapital[] {
+  if (cidade !== undefined) return cidade.obras ?? NENHUMA_OBRA
+  if (casasVistas === undefined) return NENHUMA_OBRA
+  const antes = obrasVistas.get(casasVistas)
+  if (antes !== undefined) return antes
+  const obras = casasVistas.flatMap(({ o }) => (o === undefined ? [] : [o]))
+  obrasVistas.set(casasVistas, obras)
+  return obras
+}
 
 /** O nome do lugar da parte: só o que se vê dela. */
 export const nomeDoCorpo = ([, x, y, , w, d]: CorpoEmNumeros): string => `o${[x, y, w, d].map((v) => Math.round(v * 100).toString(36)).join('_')}`

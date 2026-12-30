@@ -94,7 +94,9 @@ export function portasPedidas(obras: readonly ObraDaCapital[], monumentos: reado
         for (let k = 0; Math.ceil(k / 2) * PASSO <= folga; k += 1) {
           const s = 0.5 + ((k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * PASSO) / longo
           const meio: Ponto = [trecho.a[0] + (trecho.b[0] - trecho.a[0]) * s, trecho.a[1] + (trecho.b[1] - trecho.a[1]) * s]
-          if (![0.8, 1.4, 2].every((longe) => chao.livre(andar(meio, trecho.fora, longe)))) continue
+          const naFrente = [0.8, 1.2, 1.4, 2].map((longe) => andar(meio, trecho.fora, longe))
+          // O quadradinho arredonda: na viela entre dois prédios quem decide é o contorno.
+          if (!naFrente.every((p) => chao.livre(p) && !dele.some(({ contorno }) => dentroDoContorno(contorno, p[0], p[1])))) continue
           const virada = trecho.fora[0] * frente[0] + trecho.fora[1] * frente[1]
           const naBeira = virada <= 0.7 && !dentroDoContorno(terreno, ...andar(meio, trecho.fora, 1.6))
           return [{ meio, trecho, largura, vale: Math.min(longo, 12) + (virada > 0.7 ? VIRADA_PARA_A_FRENTE : 0) - (naBeira ? PARA_O_VIZINHO : 0) }]

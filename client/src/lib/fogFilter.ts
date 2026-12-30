@@ -494,7 +494,7 @@ function recorteDoGrupo(
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
     ...cidadeDela.noRecorte,
-    ...estiloParaJogador(map, { ...cidadeDela.noRecorte, floor: comCamadas.floor }),
+    ...estiloParaJogador(map, { ...cidadeDela.noRecorte, floor: comCamadas.floor, aguas: comCamadas.aguas }),
     // CAVERNA: idem, e a rocha do mestre fica aqui.
     cavernas: undefined,
     ...cavernaDela.noRecorte,

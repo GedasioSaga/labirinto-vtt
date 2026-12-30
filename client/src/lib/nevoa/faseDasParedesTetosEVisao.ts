@@ -32,6 +32,7 @@ import { copaFechadaPara } from '../../regras/copas'
 import { canhaoLigado, marcaDoCanhao } from '../../regras/canhao'
 import { encostadaNoCanhao } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
+import { olhosDentroDe, tetosDosMonumentos } from './tetosDosMonumentos'
 import { tetosVistosDeDentro } from './espiarDaSalaAoLado'
 import type { faseDasSalasSecretas } from './faseDasSalasSecretas'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
@@ -44,6 +45,7 @@ import { anelNaBorda, bordaDoMapa, dentroDaBorda } from '../../regras/bordaDoMap
 import { oQueCobreOPonto } from '../../regras/cidade/paredes'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
 import { pisoDe } from '../pisoDaEntidade'
+import { olhosDentroDe, tetosDosMonumentos } from './tetosDosMonumentos'
 import { comOOlho } from '../../regras/relevo/altura'
 
 const SEM_OBSTACULOS: Segment[] = []
@@ -180,12 +182,15 @@ export function faseDasParedesTetosEVisao(ctx: {
       },
     ]
   })
+  roofBoxes.push(...tetosDosMonumentos(map))
   const inRoof = (roof: ClosedRoof, p: RegionPoint): boolean =>
     p.x >= roof.minX && p.x <= roof.maxX && p.y >= roof.minY && p.y <= roof.maxY && dentroOuNaBorda(p, roof.points)
   /** Token EM CIMA do muro não abre o teto: para quem quer entrar, a borda conta como fora. */
   const opensRoof = (roof: ClosedRoof): boolean =>
     !olhoDeCima &&
-    olhosNoChao.some((t) => inRoof(roof, { x: t.x, y: t.y }) && !pointOnPolygonBorder({ x: t.x, y: t.y }, roof.points))
+    (roof.predio === undefined
+      ? olhosNoChao.some((t) => inRoof(roof, { x: t.x, y: t.y }) && !pointOnPolygonBorder({ x: t.x, y: t.y }, roof.points))
+      : olhosDentroDe(roof.predio, olhosNoChao))
 
   // Sala quebrada nunca abre: quem não sabe onde estão as paredes não sabe dizer que o jogador entrou.
   const closedRoofs = roofBoxes.filter((roof) => roof.broken || !opensRoof(roof))
@@ -280,7 +285,7 @@ export function faseDasParedesTetosEVisao(ctx: {
   /** Prédio que o jogador vê MESMO: teto fechado que não está dentro de outro prédio de teto fechado. */
   const visibleRoofIds = new Set(
     closedRoofs
-      .filter((roof) => !closedRoofs.some((outer) => outer.id !== roof.id && mostly(roof.points, (p) => inRoof(outer, p))))
+      .filter((roof) => roof.predio === undefined && !closedRoofs.some((outer) => outer.id !== roof.id && mostly(roof.points, (p) => inRoof(outer, p))))
       .map((roof) => roof.id),
   )
 

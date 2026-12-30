@@ -8,6 +8,7 @@ import type { EstiloDoImperio, MonumentoDoMapa, TipoDoMonumento } from '../../..
 import { curto, entre, mistura, sorte } from '../contas'
 import { TINTAS_DO_IMPERIO, corDaBandeira, type EscolhasCompletas, type NomeDaTinta, type TintasDoEstilo } from './estilos'
 import { MONUMENTOS } from './monumentos'
+import { feitioDoCorpo } from './obrasDePe'
 import { obrasClassicas } from './obrasClassicas'
 import { obrasDoDeserto } from './obrasDoDeserto'
 import { obrasOrientais } from './obrasOrientais'
@@ -47,6 +48,8 @@ const tintasDesbotadas = (t: TintasDoEstilo, riqueza: number): TintasDoEstilo =>
 }
 
 /** O que o canteiro precisa saber da obra. Sem `tipo` = um enfeite solto da avenida. */
+const CHAO_DA_SALA: Readonly<Record<EstiloDoImperio, TipoDePiso>> = { classico: 'marmore', oriental: 'madeira', deserto: 'lajota' }
+
 export type ObraDoCanteiro = Pick<MonumentoDoMapa, 'x' | 'y' | 'giro' | 'w' | 'd'> & { readonly tipo: TipoDoMonumento | null }
 
 const guardadas = new WeakMap<MonumentoDoMapa, { readonly chave: string; readonly partes: PartesDoMonumento }>()
@@ -71,6 +74,7 @@ export function criarCanteiro(m: ObraDoCanteiro, E: EscolhasCompletas): Canteiro
   const pecas: PecaDoMonumento[] = []
   const em = (u: number, v: number): [number, number] => [curto(m.x + (u * co - v * si) * escala), curto(m.y + (u * si + v * co) * escala)]
   const giroDe = (g: number): number => Math.round((m.giro + g) * 1000) / 1000
+  const salas: { readonly u: number; readonly v: number; readonly w: number; readonly d: number }[] = []
   let vez = 0
   const q = (n: number): number => sorte(Math.round(m.x * 4), Math.round(m.y * 4), 451, n)
   const tomDe = (t: TomPedido): Cor => (typeof t === 'string' ? tintas[t] : desbotada(t, E.riqueza))
@@ -90,7 +94,12 @@ export function criarCanteiro(m: ObraDoCanteiro, E: EscolhasCompletas): Canteiro
         return
       }
       const [x, y] = em(u, v)
-      corpos.push({ f, x, y, giro: giroDe(giro), w: curto(w * escala), d: curto(d * escala), z0: curto(z0 * escala), z1: curto(z * escala), topo, tom: tomDe(tom), ...outros })
+      const novo: CorpoDoMonumento = { f, x, y, giro: giroDe(giro), w: curto(w * escala), d: curto(d * escala), z0: curto(z0 * escala), z1: curto(z * escala), topo, tom: tomDe(tom), ...outros }
+      corpos.push(novo)
+      // O chão da sala, que se vê com o telhado aberto. O telhado de cima e o tambor da cúpula pousam no mesmo.
+      if (feitioDoCorpo(novo) !== 'predio' || salas.some((s) => Math.abs(s.u - u) + w / 2 <= s.w / 2 + 0.5 && Math.abs(s.v - v) + d / 2 <= s.d / 2 + 0.5)) return
+      salas.push({ u, v, w, d })
+      k.piso(CHAO_DA_SALA[E.estilo], u, v, w, d, { giro, f })
     },
     /** O que sobra de uma parte que caiu: a base no chão, pedra solta e moita. */
     entulho(u, v, w, d) {

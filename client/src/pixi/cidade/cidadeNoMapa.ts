@@ -2,6 +2,8 @@ import { Container } from 'pixi.js'
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { selectionSingle } from '../../lib/selectionModel'
 import type { Caixa } from '../../lib/texturas'
+import { pisoDe } from '../../lib/pisoDaEntidade'
+import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 import { portoesDePe, type PortaoDePe } from '../../regras/cidade/portoes'
 import { aquecerAConta } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
@@ -12,6 +14,7 @@ import { prefersReducedMotion } from '../canvas/apoioDoCanvas'
 import { cidadeDoMapa } from './cenaDaCidade'
 import { criarCidadeNoPalco } from './cidadeNoPalco'
 import { criarPortoesNoPalco } from './portoesNoPalco'
+import { criarTelhadosAbertos } from './telhadosAbertos'
 
 export interface CidadeNoMapa {
   /** As ruas da cidade: moram dentro da camada do terreno, por cima dele. */
@@ -126,6 +129,19 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
   )
 
+  // O TELHADO DO MONUMENTO (P57) some com qualquer ficha lá dentro.
+  const abertos = criarTelhadosAbertos(palco.telhados)
+  const abrir = ({ map, pisoAtivo }: ReturnType<typeof useMapStore.getState>): readonly PredioDaObra[] => (pisoAtivo !== 0 || map.cidade?.obras === undefined ? [] : prediosComGente(prediosDoMapa(map), map.tokens.filter((t) => pisoDe(t) === 0)))
+  abertos.abrir(abrir(useMapStore.getState()))
+  const pararDosTelhados = useMapStore.subscribe(
+    (s) => [s.map.cidade?.obras, s.map.tokens, s.pisoAtivo] as const, // as const: a lista do que se compara
+    () => {
+      abertos.abrir(abrir(useMapStore.getState()))
+      pedirQuadro()
+    },
+    { equalityFn: (a, b) => a.every((v, i) => v === b[i]) },
+  )
+
   refazer()
   const parar = useMapStore.subscribe(
     (s) => [s.map.cidade, s.map.floor, s.map.id, s.pisoAtivo, s.map.ambiente?.vento] as const,
@@ -137,6 +153,7 @@ export function criarCidadeNoMapa({ el, pedirQuadro, movimento }: ContextoDaCida
     pararDosPortoes()
     pararDasRuas()
     pararDaFerramenta()
+    pararDosTelhados()
     if (quadro !== null) cancelAnimationFrame(quadro)
     portoes.destruir()
     palco.destruir()

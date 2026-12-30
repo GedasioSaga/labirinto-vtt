@@ -16,7 +16,7 @@ import type { FichaNoRelevo } from '../relevo/altura'
 import type { MapaComAlturas } from '../relevo/dePe'
 import { comORelevoDeParede, pedraNoPonto } from '../relevo/paredes'
 import { Blocos, dentroDoContorno, type Caixa, type Ponto } from './contas'
-import { nomeDoCorpo, partesDePe, type VaoDaObra } from './imperio/obrasDePe'
+import { nomeDoCorpo, obrasDoMapa, partesDePe, type VaoDaObra } from './imperio/obrasDePe'
 import { PORTAO, cantosDoLugar, lugarDaCasa, lugarDaPeca, lugarDaVista, voltaDoCirculo, type LugarDaCasa } from './modelos'
 
 export type MapaComCasas = Pick<MapData, 'grid'> & Partial<Pick<MapData, 'cidade' | 'casasVistas' | 'gradeDasCasas' | 'walls'>> & MapaComCaverna & MapaComAlturas
@@ -85,20 +85,6 @@ function guardada(chave: CasaLeve | CasaVista | PecaDoMuro, grade: number, fazer
 
 const casaDePe = (casa: CasaLeve | CasaVista, grade: number): CasaDePe =>
   guardada(casa, grade, () => ('c' in casa ? levantar(lugarDaVista(casa), grade, casa.m?.[0]) : levantar(lugarDaCasa(casa), grade)))
-
-const NENHUMA_OBRA: readonly ObraDaCapital[] = []
-const obrasVistas = new WeakMap<readonly CasaVista[], readonly ObraDaCapital[]>()
-
-/** As partes dos monumentos: todas, no mestre; as que ela já viu, na jogadora. */
-function obrasDoMapa({ cidade, casasVistas }: MapaComCasas): readonly ObraDaCapital[] {
-  if (cidade !== undefined) return cidade.obras ?? NENHUMA_OBRA
-  if (casasVistas === undefined) return NENHUMA_OBRA
-  const antes = obrasVistas.get(casasVistas)
-  if (antes !== undefined) return antes
-  const obras = casasVistas.flatMap(({ o }) => (o === undefined ? [] : [o]))
-  obrasVistas.set(casasVistas, obras)
-  return obras
-}
 
 const portasDaLista = new WeakMap<readonly Wall[], { readonly texto: string; readonly vaos: readonly VaoDaObra[] }>()
 /** Onde há porta, em px de mundo. Abrir ou fechar não muda o lugar dela: o texto é o mesmo. */
