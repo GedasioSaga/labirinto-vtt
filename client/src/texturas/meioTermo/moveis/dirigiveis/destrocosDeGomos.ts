@@ -246,4 +246,4 @@ const caido = (forma: FormaDoDirigivel): Desenho => (o, _a, _b, { m }: ContextoD
   porVelas(o, forma, m)
 }
 
-export const dirigivelDeGomosCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => DE_GOMOS.versao(caido(forma), { vapor: { x: 20, y: -20, fumaca: true } })
+export const dirigivelDeGomosCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => DE_GOMOS.versao(caido(forma), { vapor: { x: 20, y: -20, fumaca: 'escura' } })

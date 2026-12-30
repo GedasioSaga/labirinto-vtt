@@ -37,7 +37,7 @@ const COR: Readonly<Record<QueAcende, { readonly clarao: number; readonly miolo:
 /** O claro do clarão e do miolo no auge, na força de fábrica. */
 const ALFA: Readonly<Record<QueAcende, readonly [number, number]>> = { fornalha: [0.62, 0.8], janela: [0.5, 0.62], faisca: [0.7, 0.9], fogo: [0.55, 0.5] }
 /** A labareda tem esta altura, em raios do clarão. */
-const ALTURA_DA_LABAREDA = 1.35
+const ALTURA_DA_LABAREDA = 1.6
 /** O miolo tem este tanto do raio do clarão. */
 const MIOLO = 0.46
 /** De uma faísca à seguinte na força cheia, e quanto uma dura. */

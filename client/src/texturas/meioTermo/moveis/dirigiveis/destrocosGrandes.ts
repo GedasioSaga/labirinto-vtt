@@ -163,7 +163,7 @@ function daCargaCaido(forma: FormaDoDirigivel): Desenho {
   }
 }
 
-export const dirigivelDeCargaCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => GRANDE.versao(daCargaCaido(forma), { vapor: { x: -76, y: 0, fumaca: true } })
+export const dirigivelDeCargaCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => GRANDE.versao(daCargaCaido(forma), { vapor: { x: -76, y: 0, fumaca: 'escura' } })
 
 // ---------- o de guerra ----------
 
@@ -320,4 +320,4 @@ function daGuerraCaido(forma: FormaDoDirigivel): Desenho {
   }
 }
 
-export const dirigivelDeGuerraCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => GRANDE.versao(daGuerraCaido(forma), { vapor: { x: -66, y: 2, fumaca: true } })
+export const dirigivelDeGuerraCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => GRANDE.versao(daGuerraCaido(forma), { vapor: { x: -66, y: 2, fumaca: 'escura' } })

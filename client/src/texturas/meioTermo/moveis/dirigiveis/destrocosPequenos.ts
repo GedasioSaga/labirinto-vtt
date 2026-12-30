@@ -11,7 +11,7 @@ import { cadeia, caixa, dentroDe, elipse, menos, poligono, uniao, type Ponto } f
 import { juntos, naCupula, naMedida, porCanoFino, porRachadura, porRebites, porSombraEmCima, rebitesEmRoda, type Desenho, type VersaoDaMaquina } from '../vapor/apoio'
 import { beira, comCava, doLombo, ESCURO, lombo, mais, noLombo, panoUsado, pintura, porAro, porBraco, porEmblema, porEscadaEnrolada, porFioDaImagem, porMedalhao, porMotor, rgbDe, tabuado, tintaUsada, type Cor } from './apoio'
 import {
-  dobrado, lascado, lomboPartido, macio, madeiraRachada, pedaco, porCacos, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara, queimadoNaBeira, solto, type Dobra,
+  dobrado, lascado, lomboPartido, macio, madeiraRachada, pedaco, porCacos, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara, queimadoNaBeira, type Dobra,
 } from './destrocosApoio'
 
 // ---------- o pequeno ----------
@@ -87,7 +87,7 @@ function doPequenoCaido(forma: FormaDoDirigivel): Desenho {
   }
 }
 
-export const dirigivelPequenoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => PEQUENO.versao(doPequenoCaido(forma), { vapor: { x: -14, y: -20, fumaca: true } })
+export const dirigivelPequenoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => PEQUENO.versao(doPequenoCaido(forma), { vapor: { x: -14, y: -20, fumaca: 'escura' } })
 
 // ---------- o balão de cesto ----------
 
@@ -142,7 +142,7 @@ export const balaoDeCestoCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => D
   porTabuas(o, [[-150, -58, 26, 5, 0.5], [-26, 100, 24, 5, -0.4], [-142, 92, 20, 5, 0.9]], 1, m.gondola, 110)
   porTrapo(o, 112, -116, 13, 0.8, 1.4, outra, 118)
   porTrapo(o, -56, -116, 11, 2.1, 1.4, m.balao, 121)
-}, { vapor: { x: -74, y: -2, fumaca: true } })
+}, { vapor: { x: -74, y: -2, fumaca: 'escura' } })
 
 /** O cesto de vime deitado: o trançado do lado, a boca aberta para o pano, e o que caiu de dentro dele. */
 function porCestoDeitado(o: Obra, m: MateriaisDoMovel): void {
@@ -240,7 +240,7 @@ export function planadorAVaporCaido(forma: FormaDoDirigivel): VersaoDaMaquina {
     porDentada(o, 58, -80, 6.4, 1, latao, 252)
     porDentada(o, -96, 50, 5.4, 1, mais(latao, ESCURO, 0.3), 255)
     porCacos(o, [[70, 48, 4], [82, 56, 3], [64, 62, 3]], 258)
-  }, { vapor: { x: -26, y: -2, fumaca: true } })
+  }, { vapor: { x: -26, y: -2, fumaca: 'escura' } })
 }
 
 function porAsaDeCima(q: Obra, m: MateriaisDoMovel, farrapos: readonly Ponto[], n: number): void {

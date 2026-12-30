@@ -83,7 +83,7 @@ const BALANCA: DoEfeito = { nome: 'Balança no ar', barra: 'Força do balanço',
 const quemVoa = (efeitos: EfeitosDaVersao, ...fogo: readonly PontoDoEfeito[]): Readonly<Record<string, EfeitosDaVersao>> => {
   const { vapor, ...semVapor } = { ...efeitos, balanco: BALANCA }
   const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
-  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA }, [DESTRUIDO]: { fogo: { nome: 'Fogo', pontos: fogo, ilumina: true, nasceDesligado: true }, fumaca: { ...FUMACA, forca: 0.45 } } }
+  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA }, [DESTRUIDO]: { fogo: { nome: 'Fogo', pontos: fogo, ilumina: true, nasceDesligado: true }, fumaca: { ...FUMACA, forca: 0.6 } } }
 }
 const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Lanternas', pontos })
 
