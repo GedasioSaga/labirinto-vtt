@@ -84,6 +84,7 @@ import { corDaTinta, salasSoLembradas } from './veuDosTelhados'
 import { abrirAsCopas } from './copasNaCena'
 import type { ContextoDaVista } from './contexto'
 import { esperaDaAguaQueVolta } from './aguaNaCena'
+import { quedasDela } from './alturasNaCena'
 import type { criarMedidaERotulos } from './medidaERotulos'
 import type { criarCamadasDoMapa } from './camadasDoMapa'
 import type { criarGestos } from './gestos'
@@ -226,8 +227,8 @@ export function criarRedesenho(
         : { barranco: barrancoDoRecorte, piso: pisoDoRecorte(barrancoDoRecorte), grid: currentMap.grid, chao: chaoPintadoDoPiso(currentMap, pisoDoRecorte(barrancoDoRecorte)) },
     ))
     naCamada('abismo', () => scene.abismo.atualizar(abismosDoRecorte === undefined ? null : { abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid, paredes: currentMap.walls }))
-    // A CACHOEIRA: a água do recorte nos abismos do recorte (os dois só com o que ele conhece).
-    naCamada('cachoeira', () => scene.cachoeira.atualizar(abismosDoRecorte === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas ?? [], abismos: abismosDoRecorte, piso: abismosDoRecorte[0]?.piso ?? 0, grid: currentMap.grid }))
+    // A CACHOEIRA: a água do recorte nos abismos e no relevo do recorte (os três só com o que ele conhece).
+    naCamada('cachoeira', () => scene.cachoeira.atualizar(currentMap.aguas === undefined ? null : { cena: currentMap.id, aguas: currentMap.aguas, abismos: abismosDoRecorte, quedas: quedasDela(currentMap), piso: abismosDoRecorte?.[0]?.piso ?? 0, grid: currentMap.grid }))
     // TEXTURAS: só os passos que o recorte trouxe; o balde enche as formas do
     // recorte. Modo leve ("Efeitos do mapa" desligado, ou o WebGL já caiu): nada.
     const comTexturas = efeitosDoMapaLigados(currentSettings) && !modoLeve
@@ -547,9 +548,9 @@ export function criarRedesenho(
       if (view.wrapper.parent !== noDela) noDela.addChild(view.wrapper)
       // Fora do `if` de propósito: trocar uma foto por outra não muda a chave.
       syncTokenPhoto(view, token, forma)
-      syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token) : '', scene.camera.scale)
       // VEÍCULO COM CORPO: a arte do objeto, virada para onde ele anda.
       view.corpo = sincronizarCorpo(view.corpo, token, currentMap.grid, view.ring, { escala: scene.camera.scale, resolucao: scene.app.renderer.resolution, vistaDosMoveis: currentMap.vistaDosMoveis, imagem: imagemDoEmblema, movimento: { ticker: scene.desenho.relogio, reducedMotion: prefersReducedMotion } }, { giros: scene.tokenTurns, now, animar: sameScene && !reducedMotion && shown !== null })
+      syncSelosDaVista(view, view.pino === null ? textoComAltura(textoDosSelosNaFicha(selosNasFichas?.get(token.id)), token, currentMap) : '', scene.camera.scale)
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)

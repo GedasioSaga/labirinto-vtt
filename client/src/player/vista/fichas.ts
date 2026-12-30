@@ -484,7 +484,7 @@ function altoSemFala(view: TokenView): number {
 
 /** Os selos e o balão da fala acima da cabeça e das marcas (`pixi/fichas/altoDaFicha.ts`): na pintura, no texto novo e quando a foto chega. */
 function porNoAlto(view: TokenView): void {
-  if (view.selos !== null) view.selos.position.y = peDosSelos(view.radius, view.marks, view.moldura?.cabeca ?? null)
+  if (view.selos !== null) view.selos.position.y = peDosSelos(view.radius, view.marks, view.moldura?.cabeca ?? null, view.corpo !== null)
   if (view.fala !== null) encostarBalao(view.fala, altoSemFala(view))
 }
 

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { estaCaido } from '../../regras/veiculo/caido'
 import type { FichaComCorpo } from '../../regras/veiculo/corpo'
 import { guindasteLigado, nomeDoObjeto, oQueOGanchoErgue, PESO_DO_GUINDASTE, pesoQueErgue, porQueNaoSolta, temGuindaste } from '../../regras/veiculo/guindaste'
 import { nivelDe } from '../../regras/veiculo/noAr'
@@ -11,7 +12,7 @@ import { Toggle } from '../Toggle'
 export function GuindasteDoVeiculo({ token }: { token: Token & FichaComCorpo }) {
   const id = useId()
   const map = useMapStore((estado) => estado.map)
-  if (!temGuindaste(token)) return null
+  if (!temGuindaste(token) || estaCaido(token)) return null
   const { mudarVoo, usarGuindaste } = useMapStore.getState()
   const ligado = guindasteLigado(token)
   const peso = pesoQueErgue(token)

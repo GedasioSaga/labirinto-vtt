@@ -4,6 +4,7 @@ import { AgendaDeCaminhos } from './agenda'
 import { type AcaoNaPorta, type Andarilho, fecharAoSair, type FimDoTrecho, type MotivoDoAndarilho, novoAndarilho, type TiqueDoAndarilho, tiqueDoAndarilho } from './andarilho'
 import type { ResultadoDoCaminho } from './busca'
 import { entradaDaFicha } from './daFicha'
+import { proximaParada } from './passagens'
 
 /**
  * TIQUE DOS NPCS — a ponte entre o motor (`andarilho.ts`, `agenda.ts`) e quem
@@ -134,7 +135,9 @@ export class TiqueDosNpcs {
     const aqui = this.posicoes.get(tokenId) ?? { x: token.x, y: token.y }
     const malha = agenda.cache.malhaPara(entrada.mapa, entrada.raio)
     const mundo = { aqui, agora: this.agora, passo, malha, paredes: entrada.mapa.walls, fichas: entrada.fichas }
-    let andarilho = trechoPara(anterior, destino, aqui)
+    // PONTE DO RELEVO: do vale ele vai primeiro à ponta dela; dali em diante as paredes dele se abrem no piso da ponte.
+    const parada = proximaParada(malha, entrada.mapa.walls, entrada.passagens, aqui, destino, anterior?.fim === null ? anterior.destino : undefined)
+    let andarilho = trechoPara(anterior, parada, aqui)
     const resposta = andarilho.aguardando ? agenda.pegar(chave) : undefined
     // O pedido sumiu da agenda (o mestre parou e religou, o editor recarregou): pede de novo, senão espera para sempre.
     if (andarilho.aguardando && resposta === undefined && !agenda.pendente(chave)) andarilho = { ...andarilho, aguardando: false }
@@ -149,6 +152,8 @@ export class TiqueDosNpcs {
         if (tique.pedido !== null) agenda.pedir(chave, entrada.mapa, entrada.raio, tique.pedido)
       }
     }
+    // Chegar à ponta da ponte não é chegar: o próximo tique segue dali. Quem chama decide pela `situacao`, e não só pelo `fim`.
+    if (parada !== destino && tique.andarilho.fim?.tipo === 'chegou') tique = { ...tique, situacao: 'andando', andarilho: { ...tique.andarilho, fim: null } }
     this.aplicar(sceneId, mapa, tokenId, tique)
     return tique
   }

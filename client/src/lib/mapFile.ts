@@ -17,6 +17,7 @@ import { parseTransicao } from '../transicoes/catalogo'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
 import { readMoedas } from './troca'
 import { aguasDoArquivo } from './agua/dados'
+import { comOSomDoArquivo } from './agua/somDaQueda'
 import { isEfeitoNaLuz, isEfeitoNaPorta, isEfeitoNaZona, regraDoArquivo } from './estadoDoMundo'
 import { propPlayerImage, propPlayerLabel } from './propPlayerLook'
 import { readDoorKey } from './doorKey'
@@ -808,14 +809,14 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas),
+    ...cidadeDoArquivo(parsed.cidade), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).
     // AMBIENTE: campos NOVOS e OPCIONAIS; as `particulas` de antes viram a chave de fumaça e brasas e voltam derivadas dela (`lib/ambiente.ts`).
     ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas),
     // ÁGUA: campo NOVO e OPCIONAL. Água torta sai; vazia abre sem o campo; o recorte do jogador nunca vem do arquivo (`lib/agua/dados.ts`).
-    ...aguasDoArquivo(parsed.aguas),
+    ...comOSomDoArquivo(aguasDoArquivo(parsed.aguas), parsed.aguas),
     // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).
     ...versaoDoFormatoDoArquivo(parsed.versaoDoFormato),
     // TEXTO DE CHEGADA: campo NOVO e OPCIONAL. Texto vazio ou o que não é

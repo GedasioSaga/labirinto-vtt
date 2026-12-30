@@ -12,6 +12,7 @@ import { veMaisLonge } from '../../regras/relevo/altura'
 import { comOVoo, fichasNoCasco } from '../../regras/veiculo/noAr'
 import { amostrasDoCorpo, temCorpo } from '../../regras/veiculo/corpo'
 import { cavernasSemASecreta } from './cavernaEscondida'
+import { contextoDeCamadas } from '../camadas/consulta'
 import { alturasSemASecreta } from './relevoEscondido'
 
 const NINGUEM_NO_AR: ReadonlySet<string> = new Set()
@@ -96,13 +97,14 @@ export function faseDasSalasSecretas(ctx: {
   // LIMITE DA VISÃO: a Sala com raio próprio não aumenta a visão de quem uma condição cegou.
   // NO AR ela não está em Sala nenhuma: o raio é o dela, e a fumaça de baixo não o corta.
   const raioNormalDe = (token: Token): number => (noAr.has(token.id) ? (radiusByToken.get(token.id) ?? 0) : roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0))
-  // O que a sala secreta fechada ergueu ou encheu de fumaça não muda até onde ela vê: nem do alto, nem do casco pousado, nem de quem passa perto.
-  let semSecretas: MapData | null = secretRooms.length === 0 ? map : null
+  // O que a sala secreta fechada ergueu ou encheu de fumaça, e o que o rio secreto cavou, não muda até onde ela vê: nem do alto, nem do
+  // casco pousado, nem de quem passa perto. O rio secreto existe também em mapa sem sala secreta nenhuma.
+  let semSecretas: MapData | null = secretRooms.length === 0 && map.alturas === undefined ? map : null
   const semAsSecretas = (): MapData =>
     (semSecretas ??= {
       ...map,
-      regions: map.regions.filter((r) => !secretRoomIds.has(r.id)),
-      ...(map.alturas === undefined ? {} : { alturas: alturasSemASecreta(map, secretRooms), cavernas: cavernasSemASecreta(map, secretRooms) }),
+      ...(secretRooms.length === 0 ? {} : { regions: map.regions.filter((r) => !secretRoomIds.has(r.id)) }),
+      ...(map.alturas === undefined ? {} : { alturas: alturasSemASecreta(map, secretRooms, contextoDeCamadas(map).jogadorVe('chao')), cavernas: cavernasSemASecreta(map, secretRooms) }),
     })
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)

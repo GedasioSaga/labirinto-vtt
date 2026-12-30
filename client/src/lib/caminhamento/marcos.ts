@@ -21,7 +21,7 @@ export const QUANTOS_MARCOS = 8
 const RAIZ_DE_2 = Math.SQRT2
 
 /** A aresta passa na rede folgada: sem parede (porta e tranca passam); diagonal com os dois retos sem parede. */
-function passaFolgado(m: Malha, no: number, dir: number): boolean {
+export function passaFolgado(m: Malha, no: number, dir: number): boolean {
   const parede = m.parede[no] ?? 0xff
   if ((parede & (1 << dir)) !== 0) return false
   if (dir < 4) return true

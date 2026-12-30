@@ -22,6 +22,7 @@ import { bordaDoMapa, dentroDaBorda, dentroDoMapa, trechoNaBorda, trechosNaBorda
 import { estaCongelada } from '../regras/congelado'
 import { aguaEVaoDoPasso, juntarAguaEVao } from '../regras/movimento/aguaEVao'
 import { disputamACasa } from '../regras/movimento/altura'
+import { ponteDepoisDoPasso, quemAPonteSepara, sobrePonteDoRelevo } from '../regras/relevo/altura'
 import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
 import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
@@ -517,7 +518,8 @@ export function validateTokenMove(
 
   // MODO BATALHA: centro da casa, blocos pelo menor caminho legal (o mestre anda livre).
   if (!options.isHost && options.batalha !== undefined) {
-    const occupants = (options.occupants ?? map.tokens).filter((outra) => disputamACasa(outra, token))
+    const separa = quemAPonteSepara(map, token)
+    const occupants = (options.occupants ?? map.tokens).filter((outra) => disputamACasa(outra, token) && separa?.(outra) !== true)
     // L7 (MUR): a Muralha entra nas duas listas, e também nas contas de "foi o abismo / foi o objeto" abaixo.
     const muralha = options.batalha.muralha ?? []
     const comAMuralha = (lista: readonly ParedeDoPasso[]): readonly ParedeDoPasso[] => (muralha.length === 0 ? lista : [...lista, ...muralha])
@@ -611,11 +613,18 @@ export function validateTokenMove(
   // agora barra com a recusa da parede que ele não vê. A PONTE (08/12/2026) abre a passagem por cima dela,
   // menos a que o recorte não entrega a ele (o mesmo `escondido` do objeto que barra).
   if (!options.isHost || options.objetosBarram === true) {
-    const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean =>
-      path.some((b, i) => {
+    const barraNoCaminho = (escondida: (agua: Agua, p: RegionPoint) => boolean): boolean => {
+      // Trecho por trecho: quem sobe a escada e entra na ponte do relevo passa por cima da água que corre embaixo.
+      let aqui = token
+      return path.some((b, i) => {
         const a = i > 0 ? path[i - 1] : undefined
-        return a !== undefined && aguaQueBarra(map, pisoDe(token), a, b, escondida, escondido) !== null
+        if (a === undefined) return false
+        const naPonte = sobrePonteDoRelevo(map, aqui)
+        const barra = aguaQueBarra(map, pisoDe(token), a, b, (agua, p) => naPonte?.(p) === true || escondida(agua, p), escondido) !== null
+        aqui = { ...aqui, x: b.x, y: b.y, naPonte: ponteDepoisDoPasso(map, aqui, b) }
+        return barra
       })
+    }
     if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
       const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua, p) || aguaEscondidaDele(agua, p))
@@ -638,7 +647,8 @@ export function validateTokenMove(
   // "Lugar ocupado" só depois de saber que o caminho existe, senão
   // a recusa diria que há alguém atrás de uma parede.
   if (!options.isHost && tokensOccupy(map)) {
-    const quemOcupa = (options.occupants ?? map.tokens).filter((outra) => disputamACasa(outra, token))
+    const separa = quemAPonteSepara(map, token)
+    const quemOcupa = (options.occupants ?? map.tokens).filter((outra) => disputamACasa(outra, token) && separa?.(outra) !== true)
     if (findOccupant(quemOcupa, token.id, to, map.grid) !== undefined) return { ok: false, reason: 'occupied' }
   }
 

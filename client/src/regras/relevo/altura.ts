@@ -4,6 +4,7 @@
  */
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { pisoDe } from '../../lib/pisoDaEntidade'
+import { tokenSizeInSquares } from '../../lib/tokenSize'
 import { alturaDoChao, chaoNoPonto, relevoDoAndar, relevosDoMapa, type MapaComAlturas, type RelevoDePe } from './dePe'
 import { celulaEm, ehPedra, type PonteNaMalha } from './malha'
 import { ALTURA_DO_OLHO, DEGRAU_DE_ANDAR } from './medidas'
@@ -220,6 +221,43 @@ export function ponteDepoisDoPasso(map: MapaComAlturas, ficha: FichaNoRelevo, pa
     if (camada === 'cima' || chao < 0 || Math.abs(piso - z) <= Math.abs(r.malha.Z[chao] - z)) return p.id
   }
   return undefined
+}
+
+/**
+ * Os lugares em que ela anda no piso de uma ponte, sem tocar no que passa embaixo (a água da garganta). Quem está na margem conta a
+ * ponte que está na altura dela; quem anda no fundo, a que passa lá em cima não. `null` = andar sem ponte.
+ */
+export function sobrePonteDoRelevo(map: MapaComAlturas, ficha: FichaNoRelevo): ((p: RegionPoint) => boolean) | null {
+  const r = relevoDoAndar(map, pisoDe(ficha))
+  if (r === undefined || r.malha.pontes.length === 0) return null
+  const z = alturaDosPes(r, ficha)
+  const pontes = r.malha.pontes.filter((p) => naAlturaDa(p, ficha, z))
+  return pontes.length === 0 ? null : (p) => pontes.some((ponte) => pisoDaPonte(ponte, p.x / r.grade, p.y / r.grade, 0.2) !== null)
+}
+
+const alturaDosPes = (r: RelevoDePe, ficha: FichaNoRelevo): number => alturaDeQuemEsta(r, ficha) - voo(ficha)
+/** Está no piso desta ponte, ou na altura de uma das pontas dela. */
+const naAlturaDa = (p: PonteNaMalha, { naPonte }: FichaNoRelevo, z: number): boolean => p.id === naPonte || Math.min(Math.abs(p.za - z), Math.abs(p.zb - z)) <= FOLGA_NA_PONTE
+
+type FichaComCorpo = FichaNoRelevo & Pick<Token, 'size'>
+
+/**
+ * A ponte separa `ficha` de cada outra? Quem está em cima e quem passa embaixo não se barram. Quem está de pé na margem já conta como em
+ * cima, antes do primeiro passo na ponte. Na ponta o piso chega ao chão, e as duas se encontram. `null` = andar sem ponte.
+ */
+export function quemAPonteSepara(map: MapaComAlturas & Pick<MapData, 'grid'>, ficha: FichaComCorpo): ((outra: FichaComCorpo) => boolean) | null {
+  const r = relevoDoAndar(map, pisoDe(ficha))
+  if (r === undefined || r.malha.pontes.length === 0) return null
+  const z = alturaDosPes(r, ficha)
+  return (outra) => {
+    const corpos = ((tokenSizeInSquares(ficha) + tokenSizeInSquares(outra)) * map.grid) / 2 / r.grade
+    return r.malha.pontes.some((p) => {
+      const piso = pisoDaPonte(p, outra.x / r.grade, outra.y / r.grade, corpos)
+      if (piso === null) return false
+      if (outra.naPonte === p.id) return !naAlturaDa(p, ficha, z) && piso - z > FOLGA_NA_PONTE
+      return naAlturaDa(p, ficha, z) && piso - alturaDosPes(r, outra) > FOLGA_NA_PONTE
+    })
+  }
 }
 
 /** A ficha com a ponte certa para onde chegou; a mesma ficha quando nada muda. */

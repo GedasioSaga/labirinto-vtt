@@ -56,7 +56,7 @@ export function signedArea(ring: RegionPoint[]): number {
   return area / 2
 }
 
-export function pointInRing(point: RegionPoint, ring: RegionPoint[]): boolean {
+export function pointInRing(point: RegionPoint, ring: readonly RegionPoint[]): boolean {
   let inside = false
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
     const a = ring[j]

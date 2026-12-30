@@ -1,6 +1,5 @@
 import { useId } from 'react'
 import {
-  DIRECOES_DO_VENTO,
   EFEITOS_DO_PAINEL,
   FORCA_DO_VENTO_MAX,
   FORCA_DO_VENTO_MIN,
@@ -23,9 +22,10 @@ import { mapaDoPiso } from '../lib/pisos'
 import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
-import type { DirecaoDoVento, EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
+import type { EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
 import { ChuvaDeFogoControls } from './ChuvaDeFogoControls'
 import { EscolhaDeCorDoAmbiente } from './EscolhaDeCorDoAmbiente'
+import { RosaDoVento } from './RosaDoVento'
 import { Toggle } from './Toggle'
 
 /** A amostra de "Normal": a bruma clara do dia e a fumaça escura de sempre. */
@@ -90,19 +90,6 @@ const RELAMPAGOS: Array<{ valor: FrequenciaDoRelampago; rotulo: string }> = [
 ]
 
 /** As 8 setas na grade 3 x 3 (o meio é vazio), com o nome para o leitor de tela. */
-const SETAS: Record<DirecaoDoVento, { seta: string; nome: string }> = {
-  NO: { seta: '↖', nome: 'Para cima e à esquerda' },
-  N: { seta: '↑', nome: 'Para cima' },
-  NE: { seta: '↗', nome: 'Para cima e à direita' },
-  O: { seta: '←', nome: 'Para a esquerda' },
-  L: { seta: '→', nome: 'Para a direita' },
-  SO: { seta: '↙', nome: 'Para baixo e à esquerda' },
-  S: { seta: '↓', nome: 'Para baixo' },
-  SE: { seta: '↘', nome: 'Para baixo e à direita' },
-}
-
-const GRADE_DO_VENTO = { display: 'grid', gridTemplateColumns: 'repeat(3, 2.25rem)', gap: '0.25rem' } as const
-
 /**
  * O painel da ferramenta AMBIENTE (pedido de 12/11/2026; era a Neblina): o
  * efeito da vez, a chave do mapa inteiro dele com a intensidade, o pincel por
@@ -405,30 +392,10 @@ function VentoDaCena() {
   const setAmbiente = useMapStore((s) => s.setAmbiente)
   const vento = ventoDoMapa({ ambiente })
   const forcaId = useId()
-  const linhas: Array<DirecaoDoVento | null> = [...DIRECOES_DO_VENTO.slice(0, 4), null, ...DIRECOES_DO_VENTO.slice(4)]
   return (
     <>
       <h2 className="lb-eyebrow">Vento da cena</h2>
-      <div role="radiogroup" aria-label="Direção do vento" style={GRADE_DO_VENTO}>
-        {linhas.map((direcao, i) =>
-          direcao === null ? (
-            <span key={`meio-${i}`} aria-hidden="true" />
-          ) : (
-            <button
-              key={direcao}
-              type="button"
-              role="radio"
-              aria-checked={vento.direcao === direcao}
-              aria-label={SETAS[direcao].nome}
-              title={SETAS[direcao].nome}
-              className="lb-seg__option"
-              onClick={() => setAmbiente({ vento: { direcao, forca: vento.forca } })}
-            >
-              {SETAS[direcao].seta}
-            </button>
-          ),
-        )}
-      </div>
+      <RosaDoVento rotulo="Direção do vento" direcao={vento.direcao} onEscolher={(direcao) => setAmbiente({ vento: { direcao, forca: vento.forca } })} />
       <div className="lb-field">
         <div className="lb-section__row">
           <label className="lb-label" htmlFor={forcaId}>
