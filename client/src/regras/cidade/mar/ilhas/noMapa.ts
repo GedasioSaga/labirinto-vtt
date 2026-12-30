@@ -3,6 +3,7 @@
  * também pergunta aqui que ilha está debaixo do ponteiro. Pura.
  */
 import { EMPTY_AREA_SELECTION, areaSelectionBounds, moveAreaSelection, type AreaSelection } from '../../../../lib/areaSelection'
+import { pieceBounds } from '../../../../lib/floorSdf'
 import { pisoDe } from '../../../../lib/pisos'
 import type { Agua, FloorPiece, MapData, RegionPoint } from '../../../../types/map'
 import type { BairroDoMapa } from '../../../../types/mapa/cidade'
@@ -126,6 +127,8 @@ function meioDaPeca({ shape }: FloorPiece): RegionPoint {
   }
 }
 
+/** Quanto uma peça pode passar da caixa da ilha e ainda ser dela, em casas. */
+const PASSA_DA_ILHA = 2
 /** Quantas provas por lado decidem se uma zona esconde a ilha. */
 const PROVAS_DA_ZONA = 14
 
@@ -141,9 +144,12 @@ export function oQueVaiJunto(map: MapData, anel: readonly Ponto[], obras: readon
   }
   const maioria = (p: readonly RegionPoint[]): boolean => p.length > 0 && p.filter(dentro).length > p.length / 2
   const ids = <T extends { readonly id: string }>(itens: readonly T[] | undefined, serve: (item: T) => boolean): string[] => (itens ?? []).filter(serve).map((i) => i.id)
+  // O que é maior que a ilha não é dela: a grama do mapa inteiro tem o meio na ilha do meio.
+  const cabeNela = ({ minX, minY, maxX, maxY }: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number }): boolean =>
+    minX / grade >= caixa[0] - PASSA_DA_ILHA && minY / grade >= caixa[1] - PASSA_DA_ILHA && maxX / grade <= caixa[2] + PASSA_DA_ILHA && maxY / grade <= caixa[3] + PASSA_DA_ILHA
   const peloMeio = (so: Partial<AreaSelection>): boolean => {
     const caixaDele = areaSelectionBounds(map, { ...EMPTY_AREA_SELECTION, ...so })
-    return caixaDele !== null && dentro({ x: (caixaDele.minX + caixaDele.maxX) / 2, y: (caixaDele.minY + caixaDele.maxY) / 2 })
+    return caixaDele !== null && cabeNela(caixaDele) && dentro({ x: (caixaDele.minX + caixaDele.maxX) / 2, y: (caixaDele.minY + caixaDele.maxY) / 2 })
   }
   const portoes = new Set((map.cidade?.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id)))
   const regions = ids(map.regions, (r) => maioria(r.points))
@@ -163,7 +169,7 @@ export function oQueVaiJunto(map: MapData, anel: readonly Ponto[], obras: readon
     }),
     aguas: ids(map.aguas, (a) => a !== mar && maioria(a.pontos)),
     riscosDoBarranco: ids(map.barranco?.riscos, (r) => maioria(r.pontos)), abismos: ids(map.abismos, (a) => maioria(a.pontos)), trilhos: ids(map.trilhos, (t) => maioria(t.pontos)),
-    pecasDeChao: ids(map.floor, (p) => !serveDeRua(p) && p.obra === undefined && dentro(meioDaPeca(p))),
+    pecasDeChao: ids(map.floor, (p) => !serveDeRua(p) && p.obra === undefined && cabeNela(pieceBounds(p)) && dentro(meioDaPeca(p))),
   }
 }
 

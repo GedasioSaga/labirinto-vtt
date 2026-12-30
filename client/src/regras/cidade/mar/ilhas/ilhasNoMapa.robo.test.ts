@@ -109,7 +109,9 @@ describe('uma ilha muda, e só ela', () => {
       const base = faltas(pronta)
       const ilhas = ilhasDe(pronta)
       if (ilhas.length < quantas) erros.push(`${semente}: nasceram ${ilhas.length} ilhas de ${quantas}`)
-      const terra = ilhas[semente % ilhas.length]
+      // A partir da ilha da vez, a primeira que tem para onde ir.
+      const daVez = ilhas.map((_, k) => ilhas[(semente + k) % ilhas.length])
+      const terra = daVez.find((t) => ondeCabe(pronta, t) !== null) ?? daVez[0]
       const conferirTudo = (qual: string, depois: MapData, ilhasDepois: number): void => {
         const nome = `semente ${semente}, ${qual}`
         const agora = faltas(depois)
@@ -135,6 +137,8 @@ describe('uma ilha muda, e só ela', () => {
         if (sala.x - antes.x !== passo[0] * G || sala.y - antes.y !== passo[1] * G) erros.push(`semente ${semente}: a sala não foi junto`)
         if (depois.concealZones[0].points[0].x - map.concealZones[0].points[0].x !== passo[0] * G) erros.push(`semente ${semente}: a zona que a esconde não foi junto`)
         const portoes = (m: MapData): string => (m.cidade?.muralhas ?? []).flatMap((w) => w.portoes.map(([id]) => id)).sort().join()
+        const doFundo = (m: MapData): string => JSON.stringify(m.floor.filter((p) => p.noFundo === true))
+        if (doFundo(depois) !== doFundo(map)) erros.push(`semente ${semente}: o chão do mapa inteiro andou com a ilha`)
         if (portoes(depois) !== portoes(map)) erros.push(`semente ${semente}: os portões trocaram`)
         if (semLigacao(depois) > 0) erros.push(`semente ${semente}, levada: ${semLigacao(depois)} pontes não chegam mais`)
         if ((depois.cidade?.casas.length ?? 0) < (map.cidade?.casas.length ?? 0) * 0.85) erros.push(`semente ${semente}, levada: de ${map.cidade?.casas.length} casas ficaram ${depois.cidade?.casas.length}`)
