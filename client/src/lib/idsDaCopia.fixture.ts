@@ -88,6 +88,11 @@ export function cenaQueApontaParaTudo(): MapData {
     gente: [{ id: 'gente', sala: 'velho-sala', quantidade: 24 }],
     moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'velho-sala' }, moradores: 3, camas: ['velho-objeto#0', '', 'velho-objeto#1'] }], lojas: [{ id: 'loja-1', lugar: { sala: 'velho-sala' }, balcao: 'velho-objeto', banca: 'velho-catraca', ficha: 'velho-guarda' }] },
     bancasDaFeira: [{ sala: 'velho-sala', pedidas: 1, ids: ['velho-objeto'] }],
+    festaNoMapa: [{ sala: 'velho-sala', pecas: [{ papel: 'palco', id: 'velho-objeto' }], pedidas: { palco: true, roda: 'nada', bandeirinhas: 0, lanternas: 0 } }],
+    arrumacoesGuardadas: [
+      { evento: 'feira', sala: 'velho-quarto', props: [], feira: { sala: 'velho-quarto', pedidas: 1, ids: ['velho-objeto'] } },
+      { evento: 'festa', sala: 'velho-quarto', props: [], festa: { sala: 'velho-quarto', pecas: [{ papel: 'roda', id: 'velho-objeto' }], pedidas: { palco: false, roda: 'mastro', bandeirinhas: 0, lanternas: 0 } } },
+    ],
     aguas: [{ id: 'agua', tipo: 'lago', pontos: sala.region.points, cor: '#2f6f8f', reto: true, parada: true, enchente: { sala: 'velho-sala', de: 0, ate: 100, segundos: 60 } }],
     plataformas: [{ id: 'elevador', x: 200, y: 200, largura: 50, altura: 50, paradas: [0, 1], atual: 0, segundos: 3, aparencia: 'madeira', sala: 'velho-sala' }],
     vidaDaCena: { estranha: 'proibida', proibidas: ['velho-quarto'] },

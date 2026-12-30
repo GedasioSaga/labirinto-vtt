@@ -6,7 +6,7 @@
 export interface BancasNaSala {
   /** O id da Sala ou o da rua pintada (`AreaDeGente.sala`). */
   sala: string
-  /** Quantas a feira queria nesta sala (na rua, em cada fileira): outro número as refaz; o mesmo não repõe a que o mestre apagou. */
+  /** Quantas a feira queria nesta sala (na rua, em cada fileira): outro número soma ou tira as últimas; o mesmo não repõe a que o mestre apagou. */
   pedidas: number
   /** Os ids dos objetos postos; vazio = não havia espaço. */
   ids: string[]

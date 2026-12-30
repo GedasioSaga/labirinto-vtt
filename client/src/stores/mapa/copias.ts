@@ -450,8 +450,9 @@ export function cloneSelectionInto(
   for (const id of [...selectedRegionIds, ...coveredRegionIds]) {
     for (const agua of aguasDaSala(source, id)) vemComASala.add(chaveDoItem({ kind: 'agua', id: agua.id }))
   }
-  // A Sala copiada leva a zona, e a feira põe nela as bancas dela: as da original, copiadas juntas, sobrariam quando a feira desligasse.
-  for (const { sala, ids } of recorte ? [] : (source.bancasDaFeira ?? [])) {
+  // A Sala copiada leva a zona, e a feira e a festa põem nela as peças delas: as da original, copiadas juntas, sobrariam quando o evento desligasse.
+  const dosEventos = [...(source.bancasDaFeira ?? []), ...(source.festaNoMapa ?? []).map(({ sala, pecas }) => ({ sala, ids: pecas.map((peca) => peca.id) }))]
+  for (const { sala, ids } of recorte ? [] : dosEventos) {
     if (!selectedRegionIds.has(sala) && !coveredRegionIds.has(sala)) continue
     for (const banca of ids) vemComASala.add(chaveDoItem({ kind: 'prop', id: banca }))
   }
