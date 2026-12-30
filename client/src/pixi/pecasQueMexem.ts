@@ -473,7 +473,7 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
       const alpha = alphaDaPeca(peca.animacao, t, parada) * Math.min(1, peca.aparece)
       peca.desenho.alpha = alpha
       peca.sombra.desenho.alpha = alpha
-    } else if (peca.animacao.animador === 'girar' && movel.facho?.rumo !== undefined) {
+    } else if ((peca.animacao.animador === 'girar' || movel.facho?.varre !== undefined) && movel.facho?.rumo !== undefined) {
       const giro = anguloDoFacho(parada ? null : tempoMs, movel.facho, faseDoId(movel.prop.id)) - movel.facho.rumo
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro

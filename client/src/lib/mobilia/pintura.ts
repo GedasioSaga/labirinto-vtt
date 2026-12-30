@@ -200,6 +200,9 @@ const PECAS_COM_DISCOS: Readonly<Partial<Record<string, PecaComDiscos>>> = {
   dirigivelDeGuerra: { pegada: [14, 7], onde: 'no balão e na bandeira', discos: [disco(122, 0, 29), disco(279.8, 0, 9.7)] },
   balaoDeCesto: { pegada: [5, 5], onde: 'no balão e na bandeira', discos: [disco(12, 0, 30), disco(115, 0, 6.2)] },
   planadorAVapor: { pegada: [4, 5], onde: 'nas asas', discos: [disco(8, 74, 19), disco(8, -74, 19)] },
+  // A base de transmissão por fora (30/12/2026): o medalhão da galeria e o meio do círculo (`basePorFora/torres.ts` e `patio.ts`).
+  torreFarol: { pegada: [6, 6], onde: 'na torre', discos: [disco(0, 102, 29)] },
+  circuloDePouso: { pegada: [6, 6], onde: 'no meio do círculo', discos: [disco(0, 0, 106)] },
 }
 
 const pecaComDiscos = (tipo: string | undefined): PecaComDiscos | undefined => (tipo === undefined ? undefined : PECAS_COM_DISCOS[tipo])

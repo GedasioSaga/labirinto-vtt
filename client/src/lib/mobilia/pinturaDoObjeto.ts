@@ -11,6 +11,7 @@
  * OUTRO OBJETO COM COR À ESCOLHA: a imagem neutra e a máscara no estúdio (`pinta: true` no `.json` dele, e a `paleta` se a
  * família não for a da Marinha) e pronto, o painel, o menu de vários e a cor lembrada saem daqui. Pura: sem React, Pixi, rede nem store.
  */
+import type { IdDaBasePorFora } from './doMovelDaArteNova/ids'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
 
 /** As duas tintas, em `#rrggbb` minúsculo. */
@@ -78,9 +79,19 @@ export const PALETAS: Readonly<Record<IdDaPaleta, PaletaDoObjeto>> = {
 
 const FORMA_DA_COR = /^#[0-9a-f]{6}$/
 
+/**
+ * As peças DESENHADAS POR CÓDIGO que também têm as duas tintas (30/12/2026): a pedra branca com faixa da base de transmissão, na paleta da
+ * Marinha. Nelas a tinta entra no próprio desenho (`corpo` e `faixa`, em `texturas/meioTermo/moveis/index.ts`) e na chave da imagem.
+ */
+const DESENHADAS_COM_TINTA: ReadonlySet<string> = new Set<IdDaBasePorFora>([
+  'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
+  'portaoDaBase', 'muretaDaBase', 'circuloDePouso',
+])
+export const ehDesenhadaComTinta = (tipo: string | undefined): boolean => tipo !== undefined && DESENHADAS_COM_TINTA.has(tipo)
+
 /** O tipo tem as duas tintas? */
 export function aceitaPintura(tipo: string | undefined): boolean {
-  return ehMovelDasSalas(tipo) && MOVEIS_DAS_SALAS[tipo].pinta === true
+  return ehDesenhadaComTinta(tipo) || (ehMovelDasSalas(tipo) && MOVEIS_DAS_SALAS[tipo].pinta === true)
 }
 
 export function idDaPaleta(tipo: string | undefined): IdDaPaleta {

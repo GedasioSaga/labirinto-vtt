@@ -24,6 +24,8 @@ export interface FachoQueGira {
   readonly rumo?: number
   /** Quantas vezes a velocidade de fábrica ele anda, da ficha: negativa ao contrário, 0 parado no `rumo`. Ausente = 1. */
   readonly vezes?: number
+  /** O facho não dá a volta: vai e volta em torno do `rumo`, este tanto para cada lado, em radianos (o holofote de vigia, 30/12/2026). */
+  readonly varre?: number
 }
 
 /** Raios por facho: a beira da cunha segue a parede com folga, e o custo fica em ~12 x arestas por quadro. */
@@ -33,11 +35,12 @@ const RAIOS_POR_FACHO = 12
  * O ângulo do primeiro facho no instante `tempoMs` (a `fase` em voltas tira os faróis do mesmo passo); `null` = parado, sem movimento. A
  * cabeça do holofote gira por esta mesma conta (`pixi/pecasQueMexem.ts`): a luz e o desenho apontam sempre para o mesmo lado.
  */
-export function anguloDoFacho(tempoMs: number | null, facho: Pick<FachoQueGira, 'voltaEmSegundos' | 'rumo' | 'vezes'>, fase: number): number {
-  const { rumo, vezes = 1 } = facho
+export function anguloDoFacho(tempoMs: number | null, facho: Pick<FachoQueGira, 'voltaEmSegundos' | 'rumo' | 'vezes' | 'varre'>, fase: number): number {
+  const { rumo, vezes = 1, varre } = facho
   if (rumo !== undefined && (tempoMs === null || vezes === 0)) return rumo
   const volta = facho.voltaEmSegundos > 0 ? facho.voltaEmSegundos : 1
-  return (rumo ?? 0) + 2 * Math.PI * (((tempoMs ?? 0) / 1000 / volta) * vezes + fase)
+  const giro = 2 * Math.PI * (((tempoMs ?? 0) / 1000 / volta) * vezes + fase)
+  return (rumo ?? 0) + (varre === undefined ? giro : Math.sin(giro) * varre)
 }
 
 /**

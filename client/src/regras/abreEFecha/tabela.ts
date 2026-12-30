@@ -208,6 +208,24 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAbre>> = {
     nome: 'o portão',
     segundos: 2.6,
   },
+  portaoDaBase: {
+    aberta: 'aberto',
+    fechada: 'fechado',
+    quebradas: ['arrombado'],
+    largura: 4,
+    altura: 1.4,
+    // Aberta, a folha some dentro do muro da esquerda. Os dois pilares vão até a beira da pegada, onde o muro acaba.
+    fixas: [
+      { x0: -2, y0: -0.6, x1: -VAO_DE_DUAS_CASAS, y1: 0.36 },
+      { x0: VAO_DE_DUAS_CASAS, y0: -0.6, x1: 2, y1: 0.36 },
+    ],
+    folha: { x0: -VAO_DE_DUAS_CASAS, x1: VAO_DE_DUAS_CASAS, y0: 0.41, y1: 0.66 },
+    eixo: 'y',
+    macica: true,
+    palavras: { aberta: 'Aberto', fechada: 'Fechado', abrir: 'Abrir', fechar: 'Fechar', abriu: 'abriu', fechou: 'fechou', abre: 'abre', fecha: 'fecha' },
+    nome: 'o portão',
+    segundos: 3,
+  },
   gradeDeCorredor: {
     aberta: 'aberta',
     fechada: 'inteira',
