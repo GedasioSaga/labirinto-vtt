@@ -168,6 +168,8 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   dirigivelDeGomos: [68, 75, 35, 29], dirigivelPequeno: [27, 18, 27, 24], dirigivelDeCarga: [59, 63, 59, 61], dirigivelDeGuerra: [62, 34, 62, 17],
   balaoDeCesto: [35, 23, 34, 54], planadorAVapor: [15, 2, 15, 21], torreDeAtracar: [30, 30, 30, 51], 'torreDeAtracar/dePedra': [28, 28, 28, 51],
   motorDeAeronave: [15, 20, 21, 19], 'motorDeAeronave/avariado': [6, 20, 6, 0], ancoraDeCeu: [0, 0, 4, 12], sacosDeLastro: [8, 7, 3, 3],
+  // As bases no céu (30/12/2026).
+  cupulaDeCobre: 4, predioRedondo: [7, 7, 18, 7], campanario: 48, 'campanario/coberta': 67, balaoDeSustentacao: [21, 32, 21, 32], escadaEmCaracol: 31, jardimSuspenso: 18,
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 
