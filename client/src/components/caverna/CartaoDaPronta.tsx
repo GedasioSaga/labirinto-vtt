@@ -26,7 +26,7 @@ const A_VISTA: readonly LinhaDeEscolha[] = [
 const AS_OUTRAS: readonly LinhaDeEscolha[] = [
   { campo: 'abismo', rotulo: 'Abismo', nomes: ['Nenhum', 'Normal', 'Mais'] },
   { campo: 'niveis', rotulo: 'Níveis', nomes: ['Nenhum', 'Normal', 'Mais'] },
-  { campo: 'pontes', rotulo: 'Pontes', nomes: ['Só as que faltam', 'Normal', 'Mais'] },
+  { campo: 'pontes', rotulo: 'Pontes', nomes: ['Poucas', 'Normal', 'Mais'] },
   { campo: 'pecas', rotulo: 'Objetos', nomes: ['Nenhum', 'Normal', 'Mais'] },
   { campo: 'teias', rotulo: 'Teias de aranha', nomes: ['Nenhuma', 'Algumas', 'Muitas'] },
   { campo: 'ossadas', rotulo: 'Ossadas', nomes: ['Nenhuma', 'Uma', 'Várias'] },
@@ -115,7 +115,7 @@ export function CartaoDaPronta({ caverna }: { readonly caverna: CavernaDoMapa | 
       {pergunta !== null && pergunta.caverna === caverna && <Pergunta tipo={pergunta.tipo} semente={pergunta.semente} pronta={pronta !== undefined} />}
       <div className="lb-field">
         <p className="lb-label lb-cidade-titulo">Tamanho</p>
-        <GrupoDeEscolha<number> rotulo="Tamanho" className="lb-seg" opcaoClassName="lb-seg__option" opcoes={TAMANHOS_DA_PRONTA} valor={escolhas.tamanho} aoEscolher={(tamanho) => mudarEscolhas({ tamanho })} />
+        <GrupoDeEscolha<number> rotulo="Tamanho" className="lb-seg lb-caverna-tamanhos" opcaoClassName="lb-seg__option" opcoes={TAMANHOS_DA_PRONTA} valor={escolhas.tamanho} aoEscolher={(tamanho) => mudarEscolhas({ tamanho })} />
       </div>
       {A_VISTA.map((linha) => <Escolha key={linha.campo} {...linha} />)}
       <CollapsibleSection id="caverna-escolhas" title="Mais escolhas" defaultOpen={false} headingLevel={3} lazy>

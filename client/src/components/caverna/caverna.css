@@ -23,6 +23,12 @@
   cursor: progress;
 }
 
+/* Quatro nomes não cabem numa fila só: "Enorme" saía da caixa. */
+.lb-seg.lb-caverna-tamanhos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .lb-caverna-rochas {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
