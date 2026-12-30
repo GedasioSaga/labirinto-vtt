@@ -1,9 +1,9 @@
 import { hasLineOfSight } from '../linhaDeVisao'
 import type { MapaDoAlcance } from './alcance/quemEntra'
 import type { Casa, PegadaNaGrade } from './area'
-import { centroDaCasa } from './blocos'
+import { casaDoPonto, centroDaCasa } from './blocos'
 import type { MoverDoGolpe } from './combate'
-import { caminhoDoDeslocamento, ehQueda, paradaBate, passoNoRelevo, textoDaBatidaNoChao, textoDoDeslocamento, textoDoMover, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from './deslocamento'
+import { caminhoDoDeslocamento, ehQueda, paradaBate, passosNoRelevo, textoDaBatidaNoChao, textoDoDeslocamento, textoDoMover, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from './deslocamento'
 
 /**
  * A PRÉVIA DO MOVER NA MIRA (kit magnético, docs/design/kit-magnetico/PLANO.md E3): por alvo marcado, onde ele para
@@ -27,13 +27,17 @@ function cobre(ficha: PegadaNaGrade, casa: Casa): boolean {
 }
 
 /** O que há na próxima casa, como a mesa confere: a borda da grade, a parede da visão, outra ficha, ou colado em quem puxa. */
-function passoNoMapa(mapa: MapaDoAlcance, fichas: readonly FichaNaPrevia[], movido: string, referencia: string): (de: Casa, para: Casa) => PassoDoDeslocamento {
+function passoNoMapa(mapa: MapaDoAlcance, fichas: readonly FichaNaPrevia[], movido: FichaNaPrevia, referencia: string): (de: Casa, para: Casa) => PassoDoDeslocamento {
+  const { grade, relevo, segmentos } = mapa
+  const quemEsta = (casa: Casa): FichaNaPrevia | undefined => fichas.find((outra) => outra.tokenId !== movido.tokenId && cobre(outra.ficha, casa))
+  const fora = movido.ficha.foraDoChao
+  const passos = relevo === undefined ? undefined : passosNoRelevo(relevo, { ...centroDaCasa(movido.ficha, grade), piso: relevo.piso, naPonte: fora?.naPonte, movimento: fora?.movimento }, grade, (de, p) => hasLineOfSight(de, p, segmentos) && quemEsta(casaDoPonto(p, grade)) === undefined)
   return (de, para) => {
     if (para.col < 0 || para.row < 0 || para.col >= mapa.colunas || para.row >= mapa.linhas) return 'borda'
-    if (!hasLineOfSight(centroDaCasa(de, mapa.grade), centroDaCasa(para, mapa.grade), mapa.segmentos)) return 'parede'
-    const relevo = mapa.relevo === undefined ? 'livre' : passoNoRelevo(mapa.relevo, { ...centroDaCasa(de, mapa.grade), piso: mapa.relevo.piso }, centroDaCasa(para, mapa.grade), para, mapa.grade)
-    if (relevo !== 'livre') return relevo
-    const ocupante = fichas.find((outra) => outra.tokenId !== movido && cobre(outra.ficha, para))
+    if (!hasLineOfSight(centroDaCasa(de, grade), centroDaCasa(para, grade), segmentos)) return 'parede'
+    const noRelevo = passos?.passo(centroDaCasa(de, grade), centroDaCasa(para, grade), para) ?? 'livre'
+    if (noRelevo !== 'livre') return noRelevo
+    const ocupante = quemEsta(para)
     if (ocupante === undefined) return 'livre'
     return ocupante.tokenId === referencia ? 'colado' : { ficha: ocupante.tokenId }
   }
@@ -44,7 +48,7 @@ export function caminhoNaPrevia(mover: Pick<MoverDoGolpe, 'quem' | 'rumo' | 'cas
   const anda = mover.quem === 'quemUsa'
   const movido = anda ? quemUsa : alvo
   const referencia = anda ? alvo : quemUsa
-  return { movido, caminho: caminhoDoDeslocamento(referencia.ficha, movido.ficha, mover.casas, mover.rumo, passoNoMapa(mapa, fichas, movido.tokenId, referencia.tokenId)) }
+  return { movido, caminho: caminhoDoDeslocamento(referencia.ficha, movido.ficha, mover.casas, mover.rumo, passoNoMapa(mapa, fichas, movido, referencia.tokenId)) }
 }
 
 /**

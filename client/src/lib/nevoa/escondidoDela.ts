@@ -23,6 +23,7 @@ import { mapaAteABorda } from './mapaAteABorda'
 import { paredesComoElaConhece } from './paredesDaPortaSecreta'
 import { reguaDasParedes } from './paredesForaDaZona'
 import { penduradoNaSecreta } from './penduradoNaSecreta'
+import { alturasSemASecreta } from './relevoEscondido'
 import { isUsablePolygon } from './salaSecreta'
 import { dentroDaSecretaFechada, soltasNaTelaDela } from './soltaNaSecreta'
 import { mapaSemOQueMoraNaZona } from './zonaComoChao'
@@ -152,6 +153,8 @@ export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQ
   const { walls } = semParedesDaCamadaEscondida({ ...map, walls: paredesComASecretaFechada(map, abriu) })
   const props = map.props.filter((p) => !objetoTapaVisao(p) || (camadas.jogadorVeItem('objeto', p) && !propSamplePoints(p).some(salas.inSecretRoom)))
   const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
-  const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos
-  return { map: igual ? map : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }) }, salas, igual }
+  // RELEVO (29/12/2026): a beira e a queda que ela não recebe, na mesma conta do recorte.
+  const alturas = camadas.jogadorVe('terreno') ? alturasSemASecreta(map, salas.secretRooms) : undefined
+  const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos && alturas === map.alturas
+  return { map: igual ? map : { ...map, walls, props, ...(carimbos === map.carimbos ? {} : { carimbos }), ...(alturas === map.alturas ? {} : { alturas }) }, salas, igual }
 }

@@ -9,7 +9,7 @@ import { tecnicaPorId } from '../../lib/batalha/leituraDaFicha'
 import { distanciaEmCasas } from '../../lib/batalha/area'
 import { ehQueda, paradaBate, textoDaBatidaNaParede, textoDaBatidaNoChao, textoDoDeslocamento, trechosDaParedeEscondida, textoDoMover } from '../../lib/batalha/deslocamento'
 import { casasDaMuralha } from '../../lib/batalha/zona'
-import { catalogoDaMesa } from '../../lib/batalha/mesa'
+import { catalogoDaMesa, paraODesfazer } from '../../lib/batalha/mesa'
 import { disputaComAResistencia, textoDaResistencia, trechosDaResistencia } from '../../lib/batalha/resiste'
 import { testeDaDisputa, type AnotarTeste, type TesteDaOrigem } from '../../lib/batalha/efeitoDoTeste'
 import { resistenciaDaFicha, testeSempreDaFicha } from '../../lib/batalha/resisteNaFicha'
@@ -489,7 +489,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const casas = aoAcertar.empurrar ?? 0
     if (casas > 0 && mesa.empurrarToken !== undefined) {
       const empurrao = mesa.empurrarToken(sceneKey, alvo.tokenId, golpe.atacanteTokenId, casas)
-      if (empurrao !== null && empurrao.casas > 0) partes.push({ tipo: 'empurrao', tokenId: alvo.tokenId, empurrao: { de: empurrao.de, para: empurrao.para, casas: empurrao.casas } })
+      if (empurrao !== null && empurrao.casas > 0) partes.push({ tipo: 'empurrao', tokenId: alvo.tokenId, empurrao: paraODesfazer(empurrao) })
       if (empurrao !== null) notas.push(textoDoDeslocamento({ quem: 'alvo', rumo: 'longe' }, empurrao.casas, 'fim', '', ''))
     }
     if (partes.length === 0 && notas.length === 0) return null
@@ -587,11 +587,11 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
       notas.push(`${feito === undefined ? 'sem mapa' : 'fora do mapa'}: o mestre move (${plano})`)
       return fechar()
     }
-    if (feito.casas > 0) partes.push({ tipo: 'empurrao', tokenId: movidoId, empurrao: { de: feito.de, para: feito.para, casas: feito.casas } })
+    if (feito.casas > 0) partes.push({ tipo: 'empurrao', tokenId: movidoId, empurrao: paraODesfazer(feito) })
     const andou = textoDoDeslocamento(mover, feito.casas, feito.parou, nomeDo(golpe.atacanteTokenId), nomeDo(alvo.tokenId))
     notas.push(andou)
     const colisao = mover.colisao ?? 0
-    if (feito.paredeEscondida === true) segredos.push(...trechosDaParedeEscondida(andou, colisao))
+    if (feito.paredeEscondida === true) segredos.push(...trechosDaParedeEscondida(andou, colisao, feito.parou))
     if (colisao > 0 && paradaBate(feito.parou)) {
       const batido = typeof feito.parou === 'object' && !ehQueda(feito.parou) ? feito.parou.ficha : null
       partes.push(...danoDaColisao(turnos, movidoId, colisao, golpe), ...(batido === null ? [] : danoDaColisao(turnos, batido, colisao, golpe)))
@@ -632,13 +632,13 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     const ida = mesa.deslocarToken(sceneKey, quemUsaId, { de: alvoId, rumo: 'salto', casas, muralha })
     if (ida === null || ida.casas === 0) return { partes: [], nota: `${nomeDo(quemUsaId)} não tinha como trocar de lugar com ${nomeDo(alvoId)}` }
     const volta = mesa.deslocarToken(sceneKey, alvoId, { de: deQuemUsa, rumo: 'salto', casas, muralha })
-    const idaNoRegistro: Reversao = { tipo: 'empurrao', tokenId: quemUsaId, empurrao: { de: ida.de, para: ida.para, casas: ida.casas } }
+    const idaNoRegistro: Reversao = { tipo: 'empurrao', tokenId: quemUsaId, empurrao: paraODesfazer(ida) }
     if (volta === null || volta.casas === 0) {
       // O alvo não coube na casa de antes: quem usa volta, e ninguém troca (a mesa nunca fica com 2 fichas na mesma casa).
       mesa.voltarEmpurrao?.(sceneKey, quemUsaId, idaNoRegistro.empurrao)
       return { partes: [], nota: `${nomeDo(alvoId)} não tinha como ir para a casa de ${nomeDo(quemUsaId)}` }
     }
-    return { partes: [idaNoRegistro, { tipo: 'empurrao', tokenId: alvoId, empurrao: { de: volta.de, para: volta.para, casas: volta.casas } }], nota: `${nomeDo(quemUsaId)} e ${nomeDo(alvoId)} trocam de lugar` }
+    return { partes: [idaNoRegistro, { tipo: 'empurrao', tokenId: alvoId, empurrao: paraODesfazer(volta) }], nota: `${nomeDo(quemUsaId)} e ${nomeDo(alvoId)} trocam de lugar` }
   }
 
   /**
@@ -658,7 +658,7 @@ export function criarSelos(nucleo: NucleoDaBatalha) {
     if (feito === null) return { partes: [], nota: `${nome} está fora do mapa: o mestre move` }
     if (feito.casas === 0) return { partes: [], nota: `${nome} não tinha como chegar à casa escolhida` }
     const chegou = mover.pelo !== 'chao' || feito.parou === 'fim'
-    const parte: Reversao = { tipo: 'empurrao', tokenId: golpe.atacanteTokenId, empurrao: { de: feito.de, para: feito.para, casas: feito.casas } }
+    const parte: Reversao = { tipo: 'empurrao', tokenId: golpe.atacanteTokenId, empurrao: paraODesfazer(feito) }
     return { partes: [parte], nota: chegou ? `${nome} ${mover.pelo === 'chao' ? 'anda' : 'salta'} até a casa escolhida` : `${nome} anda ${feito.casas} ${feito.casas === 1 ? 'casa' : 'casas'} e para antes da casa escolhida` }
   }
 

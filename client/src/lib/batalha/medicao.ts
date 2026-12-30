@@ -1,5 +1,5 @@
 import type { Point } from '../../pixi/world'
-import { trechoSegura } from '../linhaDeVisao'
+import { trechoSegura, type Olho } from '../linhaDeVisao'
 import type { Segment } from '../visibility'
 import { type Casa, centroDaCasa } from './blocos'
 
@@ -145,7 +145,7 @@ export function direcaoMaisPerto(dx: number, dy: number): Direcao8 | null {
  * tocar a ponta de um obstáculo barra, tocar só a origem ou só o alvo não.
  * `null` quando um dos pontos não é número.
  */
-export function linhaDeVisao(de: Point, para: Point, obstaculos: readonly Segment[]): LinhaDeVisao | null {
+export function linhaDeVisao(de: Olho, para: Point, obstaculos: readonly Segment[]): LinhaDeVisao | null {
   const dx = para.x - de.x
   const dy = para.y - de.y
   const comprimento = Math.hypot(dx, dy)
@@ -180,8 +180,11 @@ export function linhaDeVisao(de: Point, para: Point, obstaculos: readonly Segmen
   return { livre: false, ponto: { x: de.x + dx * primeiroT, y: de.y + dy * primeiroT }, obstaculo: primeiro }
 }
 
-/** A linha de visão do centro de uma casa ao centro de outra; `null` com casa que não é inteira ou grade sem tamanho. */
-export function linhaDeVisaoEntreCasas(de: Casa, para: Casa, obstaculos: readonly Segment[], grid: number): LinhaDeVisao | null {
+/**
+ * A linha de visão do centro de uma casa ao centro de outra; `null` com casa que não é inteira ou grade sem tamanho. `olho`: a altura de
+ * quem está na primeira, se não é a do chão dela.
+ */
+export function linhaDeVisaoEntreCasas(de: Casa, para: Casa, obstaculos: readonly Segment[], grid: number, olho?: number): LinhaDeVisao | null {
   if (!casaInteira(de) || !casaInteira(para) || !Number.isFinite(grid) || grid <= 0) return null
-  return linhaDeVisao(centroDaCasa(de, grid), centroDaCasa(para, grid), obstaculos)
+  return linhaDeVisao({ ...centroDaCasa(de, grid), ...(olho === undefined ? {} : { olho }) }, centroDaCasa(para, grid), obstaculos)
 }

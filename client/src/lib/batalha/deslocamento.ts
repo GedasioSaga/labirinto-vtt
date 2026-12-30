@@ -1,4 +1,4 @@
-import { oQueHaNoPasso, type FichaNoRelevo } from '../../regras/relevo/altura'
+import { oQueHaNoPasso, ponteDepoisDoPasso, type FichaNoRelevo, type LugarLivre } from '../../regras/relevo/altura'
 import type { MapaComAlturas } from '../../regras/relevo/dePe'
 import type { RegionPoint } from '../../types/map'
 import { distanciaEmCasas, type Casa } from './area'
@@ -81,15 +81,39 @@ export function caminhoDoDeslocamento(referencia: Casa, movido: Casa, casas: num
   return { casas: caminho, parou: rumo === 'perto' && casasColadas(atual, referencia) ? 'colado' : 'fim' }
 }
 
-/** O que o relevo faz com quem é levado de uma casa à vizinha: para cima bate, para baixo cai até o pé. */
-export function passoNoRelevo(map: MapaComAlturas, ficha: FichaNoRelevo, para: RegionPoint, casa: Casa, grade: number): PassoDoDeslocamento {
-  const ha = oQueHaNoPasso(map, ficha, para)
-  if (ha === 'nada') return 'livre'
-  if (ha === 'sobe') return 'parede'
-  return { queda: ha.cai, em: { col: casa.col + Math.round((ha.para.x - para.x) / grade), row: casa.row + Math.round((ha.para.y - para.y) / grade) } }
+export interface PassosNoRelevo {
+  /** O que o relevo faz com quem é levado de um ponto ao vizinho (o meio da `casa`): para cima bate, para baixo cai até o pé. */
+  passo: (de: RegionPoint, para: RegionPoint, casa: Casa) => PassoDoDeslocamento
+  /** Neste ponto do caminho ela está em cima de uma ponte ou no chão? */
+  camada: (p: RegionPoint) => 'cima' | 'baixo'
+}
+
+/** A `ficha` levada casa por casa: quem entra na ponte num passo está nela no seguinte. `livre`: dá para cair ali? */
+export function passosNoRelevo(map: MapaComAlturas, ficha: FichaNoRelevo, grade: number, livre?: LugarLivre): PassosNoRelevo {
+  const lugar = ({ x, y }: RegionPoint): string => `${x},${y}`
+  const pontes = new Map([[lugar(ficha), ficha.naPonte]])
+  return {
+    passo: (de, para, casa) => {
+      const agora: FichaNoRelevo = { ...ficha, x: de.x, y: de.y, naPonte: pontes.get(lugar(de)) }
+      const ha = oQueHaNoPasso(map, agora, para, livre)
+      if (ha === 'sobe') return 'parede'
+      if (ha !== 'nada') return { queda: ha.cai, em: { col: casa.col + Math.round((ha.para.x - para.x) / grade), row: casa.row + Math.round((ha.para.y - para.y) / grade) } }
+      pontes.set(lugar(para), ponteDepoisDoPasso(map, agora, para))
+      return 'livre'
+    },
+    camada: (p) => (pontes.get(lugar(p)) === undefined ? 'baixo' : 'cima'),
+  }
 }
 
 export const ehQueda = (parou: ParadaDoDeslocamento | PassoDoDeslocamento): parou is QuedaNoRelevo => typeof parou === 'object' && 'queda' in parou
+
+/** Os dois caminhos deram no mesmo, com a mesma parada? A queda se compara pelo que ela é: duas contas nunca dão o mesmo objeto. */
+export function mesmoFim(a: CaminhoDoDeslocamento, b: CaminhoDoDeslocamento): boolean {
+  if (a.casas.length !== b.casas.length) return false
+  if (typeof a.parou === 'string' || typeof b.parou === 'string') return a.parou === b.parou
+  if (ehQueda(a.parou)) return ehQueda(b.parou) && a.parou.queda === b.parou.queda && mesmaCasa(a.parou.em, b.parou.em)
+  return !ehQueda(b.parou) && a.parou.ficha === b.parou.ficha
+}
 
 const METROS_POR_CASA = 1.5
 /** "caiu 6 (9 m)". */
@@ -187,13 +211,12 @@ export const textoDaBatidaNaParede = (colisao: number): string => `bateu na pare
 const SO_O_MESTRE = 'mestre'
 
 /**
- * A PAREDE ESCONDIDA NO REGISTRO (28/12/2026): a ficha para na parede da sala secreta, mas o que as jogadoras leem não diz que há uma
- * ali. `frase` é o que o deslocamento disse; `colisao`, o dano da batida (0 = sem).
+ * A PAREDE ESCONDIDA NO REGISTRO (28/12/2026): a ficha para na parede da sala secreta, ou cai do relevo que nenhuma delas conhece, mas o
+ * que as jogadoras leem não diz que há algo ali. `frase` é o que o deslocamento disse; `colisao`, o dano da batida (0 = sem).
  */
-export function trechosDaParedeEscondida(frase: string, colisao: number): TrechoDaFicha[] {
-  const publico = frase.replace(' (parede)', '')
-  return [
-    ...(publico === frase ? [] : [{ trecho: frase, publico, de: SO_O_MESTRE }]),
-    ...(colisao > 0 ? [{ trecho: textoDaBatidaNaParede(colisao), publico: '', de: SO_O_MESTRE }] : []),
-  ]
+export function trechosDaParedeEscondida(frase: string, colisao: number, parou: ParadaDoDeslocamento): TrechoDaFicha[] {
+  const caiu = ehQueda(parou)
+  const publico = frase.replace(caiu ? ` e ${textoDaQueda(parou)}` : ' (parede)', '')
+  const batida = caiu ? textoDaBatidaNoChao(colisao) : textoDaBatidaNaParede(colisao)
+  return [...(publico === frase ? [] : [{ trecho: frase, publico, de: SO_O_MESTRE }]), ...(colisao > 0 ? [{ trecho: batida, publico: '', de: SO_O_MESTRE }] : [])]
 }
