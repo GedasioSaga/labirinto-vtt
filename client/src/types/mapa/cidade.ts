@@ -127,6 +127,8 @@ export interface EscolhasDaCidade {
   estilo?: EstiloBranco
   /** Ausente = nenhum. */
   moinhos?: EscolhasDosMoinhos
+  /** Como em `CidadeDoMapa.luzes`. */
+  luzes?: number
   /** Quantas casas o "Encher" pede. */
   casas: number
   /** Quantas casas tem a "Outra cidade pronta", mais ou menos. */
@@ -187,6 +189,8 @@ export interface CidadeDoMapa {
   estilo?: EstiloBranco
   /** Ausente = nenhum. Só do mestre: a mesa recebe os que conhece em `quintalVisto`. */
   moinhos?: MoinhosDaCidade
+  /** A força das janelas e das lanternas acesas à tarde e à noite, de 0 a 1. Ausente = apagadas. A mesa a recebe em `estiloDasCasas`. */
+  luzes?: number
 }
 
 /**

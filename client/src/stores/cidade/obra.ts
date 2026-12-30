@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import type { VoltaDaConta } from '../../regras/cidade/conta.worker'
 import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
+import { LUZES_DE_FABRICA } from '../../regras/cidade/estilo'
 import { comAAparencia } from '../../regras/cidade/noMapa'
 import { escolhasDosMoinhosDaqui } from '../../regras/cidade/gestosDosMoinhos'
 import { criarAtendente, type PedidoDaObra } from '../../regras/cidade/pronta/atender'
@@ -65,7 +66,9 @@ interface EstadoDaObra {
 }
 
 /** O que ele escolheu no tipo de agora fica guardado para quando voltar a ele. */
-const guardarOTipo = ({ escolhas: { costa, ilhas, noMar }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => ({ costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar })
+const guardarOTipo = ({ escolhas: { tipo = 'murada', costa, ilhas, noMar, muralhas }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => (
+  { costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar, muralhas: { ...de.muralhas, [tipo]: muralhas } }
+)
 
 /**
  * As escolhas com a cara da cidade que está no mapa: é a dela que o cartão mostra e muda. Dos moinhos, quantos estão de pé. Sem cidade,
@@ -74,24 +77,25 @@ const guardarOTipo = ({ escolhas: { costa, ilhas, noMar }, deOutroTipo: de }: Pi
 function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefined): EscolhasDaCidade {
   if (cidade === undefined) return escolhas
   const moinhos = cidade.moinhos !== undefined ? escolhasDosMoinhosDaqui(cidade) : escolhas.moinhos === undefined ? undefined : { ...escolhas.moinhos, quantos: 0 }
-  const novas = { ...escolhas, estilo: cidade.estilo, moinhos }
-  return JSON.stringify([novas.estilo, moinhos]) === JSON.stringify([escolhas.estilo, escolhas.moinhos]) ? escolhas : novas
+  const novas = { ...escolhas, estilo: cidade.estilo, moinhos, luzes: cidade.luzes }
+  return JSON.stringify([novas.estilo, moinhos, novas.luzes]) === JSON.stringify([escolhas.estilo, escolhas.moinhos, escolhas.luzes]) ? escolhas : novas
 }
 
 /** O tipo e as escolhas do mar da cidade do botão que está no mapa. A ligação é a das travessias de pé. `null` = não há, ou ela foi feita à mão. */
 function doTipoDaqui({ cidade, floor }: MapData): DoTipo | null {
   const nasceu = cidade?.pronta?.escolhas
   if (nasceu === undefined) return null
-  const { tipo, costa, ilhas, noMar } = nasceu
+  const { tipo, costa, ilhas, noMar, muralhas } = nasceu
   const ligacao = qualLigacao(floor.map(({ obra }) => ({ tipos: travessiasDa(obra).map(([qual]) => qual) })))
-  return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar }
+  return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar, muralhas: { [tipo ?? 'murada']: muralhas } }
 }
 
 const soOTipo = ({ tipo, costa, ilhas, noMar }: DoTipo): string => JSON.stringify([tipo, costa, ilhas, noMar])
 
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
 export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
-  escolhas: ESCOLHAS_DA_CIDADE,
+  // A cidade nova nasce acesa; a que já está no mapa segue como foi gravada.
+  escolhas: { ...ESCOLHAS_DA_CIDADE, luzes: LUZES_DE_FABRICA },
   semente: null,
   sorteada: outraSemente(),
   deOutroTipo: {},
@@ -219,7 +223,7 @@ function voltou(volta: VoltaDaConta): void {
   // A conta da próxima corre enquanto esta entra no mapa.
   if (!leva.fim && !esta.acabando) mandar(esta, { numero: esta.numero, obra: 'seguir' })
   const mudou = mudarOMapa((map) => {
-    const comEla = comALeva(map, leva, esta.grade, esta.mar)
+    const comEla = comAsLuzes(comALeva(map, leva, esta.grade, esta.mar), esta.pronta.escolhas.luzes)
     if (!leva.fim || comEla.cidade === undefined) return comEla
     const { objetos } = esta
     // Repetir a cidade pede os moinhos que couberam. A que ele parou no meio não chegou a eles: fica o pedido.
@@ -246,6 +250,13 @@ function voltou(volta: VoltaDaConta): void {
   largar()
   for (const aviso of leva.avisos ?? []) useToastStore.getState().push('info', aviso, undefined, { chave: 'cidade-moinhos' })
   dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.`)
+}
+
+/** As luzes são da cidade toda, e nenhuma conta de casa as lê: elas não passam pelo worker. */
+function comAsLuzes(map: MapData, luzes: number | undefined): MapData {
+  if (map.cidade === undefined || map.cidade.luzes === luzes) return map
+  const { luzes: _antes, ...cidade } = map.cidade
+  return { ...map, cidade: luzes === undefined ? cidade : { ...cidade, luzes } }
 }
 
 /** As fichas que o mar pegou embaixo: elas não são empurradas, e saem andando. */

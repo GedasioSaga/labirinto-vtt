@@ -138,8 +138,9 @@ function comoRepetir({ semente, botao, escolhas, casas }: CidadePronta): string 
   return `A de agora é ${semente}, do botão ${botao === 'encher' ? `Encher com ${casasEmTexto(escolhas.casas)}` : 'Outra cidade pronta'}${couberam}. O mesmo número repete a mesma cidade, com as mesmas escolhas e no mesmo botão.`
 }
 
+/** A semente da próxima cidade, em todo tipo: escrita por ele, ou sorteada outra vez. */
 function Semente() {
-  const { semente, sorteada, escolhas, usarSemente, usarAsDe } = useObraDaCidade()
+  const { semente, sorteada, escolhas, usarSemente, usarAsDe, sortearOutra } = useObraDaCidade()
   const daqui = useMapStore((s) => s.map.cidade?.pronta)
   const jaNoCartao = daqui !== undefined && semente === daqui.semente && JSON.stringify(escolhas) === JSON.stringify({ ...escolhas, ...daqui.escolhas })
   return (
@@ -163,6 +164,7 @@ function Semente() {
       <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-semente-dica">
         {daqui === undefined ? 'O mesmo número repete a mesma cidade, com as mesmas escolhas.' : comoRepetir(daqui)}
       </p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={sortearOutra}>Sortear outra</button>
       {daqui !== undefined && !jaNoCartao && <button type="button" className="lb-btn lb-btn--block" onClick={() => usarAsDe(daqui)}>Usar esta, com as escolhas dela</button>}
     </div>
   )
@@ -218,7 +220,6 @@ function EscolhasDaCidadeInteira() {
       <Regua id="lb-cidade-juntas" rotulo="Distância entre as casas" menos="Espaçadas" mais="Juntas" valor={escolhas.juntas} aoMudar={(juntas) => mudar({ juntas })} />
       <div className="lb-field"><Toggle label="Praça no centro" checked={escolhas.praca} onChange={(praca) => mudar({ praca })} /></div>
       <div className="lb-field"><Toggle label="Campo em volta" checked={escolhas.campo} onChange={(campo) => mudar({ campo })} /></div>
-      <Semente />
     </CollapsibleSection>
   )
 }
@@ -251,6 +252,7 @@ export function CartaoDaCidade() {
         <>
           <EscolhasDasCasas />
           <EscolhasDosMoinhos />
+          <Semente />
         </>
       )}
       <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-pronta-vai" onClick={() => erguerACidade('pronta')}>Outra cidade pronta</button>

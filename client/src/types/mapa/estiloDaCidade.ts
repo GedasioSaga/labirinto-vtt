@@ -46,9 +46,11 @@ export interface EscolhasDosMoinhos {
 }
 
 /**
- * SÓ NO RECORTE DO JOGADOR: as tintas, quando ele já viu alguma coisa da cidade branca, e o vento, quando já viu um moinho.
+ * SÓ NO RECORTE DO JOGADOR: as tintas, quando ele já viu alguma coisa da cidade branca, o vento, quando já viu um moinho, e a força das
+ * luzes, quando já viu qualquer coisa da cidade.
  */
 export interface EstiloVisto {
   readonly tintas?: TintasDoEstilo
   readonly vento?: number
+  readonly luz?: number
 }
