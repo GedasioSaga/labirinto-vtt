@@ -7,7 +7,8 @@ import { Regua } from './Regua'
 export function Escolha<T extends string | number>({ rotulo, opcoes, valor, aoEscolher }: {
   readonly rotulo: string
   readonly opcoes: readonly { readonly id: T; readonly nome: string }[]
-  readonly valor: T
+  /** `null` = nenhuma marcada. */
+  readonly valor: T | null
   readonly aoEscolher: (valor: T) => void
 }) {
   return (

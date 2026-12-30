@@ -66,7 +66,7 @@ function passaNaLinha(P: Cantos, p: readonly Ponto[], raio: number, fechada = fa
 }
 
 /** `antes` = como ele está hoje: o que já o toca (o aqueduto que chega à cisterna dele) não o impede de mudar. */
-function cabe(cena: CenaDaCidade, m: MonumentoDoMapa, antes: MonumentoDoMapa): boolean {
+export function cabeOMonumento(cena: CenaDaCidade, m: MonumentoDoMapa, antes: MonumentoDoMapa): boolean {
   const campo = campoDaCena(cena)
   const naAgua = (x: number, y: number): boolean => campo !== null && aguaEm(campo, x, y) > 0
   const [P, deAntes] = [cantosDoMonumento(m), cantosDoMonumento(antes)]
@@ -106,7 +106,7 @@ export function mudarMonumento(cena: CenaDaCidade, gesto: GestoDoMonumento): Res
   const nele: MonumentoDoMapa = { ...comNome, tipo, x, y, giro }
   // Trocado, ele entra no maior tamanho que cabe no lugar do outro.
   const tentativas = tipo !== antes.tipo ? ESCALAS.filter((e) => e >= menor).map((e) => noTamanho(nele, e)) : [tamanho === undefined ? nele : noTamanho(nele, Math.min(maior, Math.max(menor, tamanho)))]
-  const cabida = tentativas.find((m) => cabe(cena, m, antes))
+  const cabida = tentativas.find((m) => cabeOMonumento(cena, m, antes))
   return cabida === undefined ? semMudar(cena, NAO_CABE) : assentar(cena, cabida)
 }
 
@@ -124,7 +124,7 @@ export function porMonumento(cena: CenaDaCidade, { qual, em: [x, y] }: PorMonume
   const nenhum: MonumentoDoMapa = { ...novo, x: -99, y: -99 }
   for (const escala of ESCALAS.filter((e) => e >= menor)) for (const [dx, dy] of emVolta) for (const volta of [0, 2, 1, 3]) {
     const m = noTamanho({ ...novo, x: x + dx, y: y + dy, giro: frente + (volta * Math.PI) / 2 }, escala)
-    if (cabe(cena, m, nenhum)) return assentar({ ...cena, proximo: cena.proximo + 1, monumentos: [...(cena.monumentos ?? []), m] }, m)
+    if (cabeOMonumento(cena, m, nenhum)) return assentar({ ...cena, proximo: cena.proximo + 1, monumentos: [...(cena.monumentos ?? []), m] }, m)
   }
   return semMudar(cena, NAO_HA_LUGAR)
 }

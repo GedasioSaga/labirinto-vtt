@@ -9,6 +9,7 @@ import { createEmptyMap } from '../../lib/mapFactory'
 import { cantosDoMonumento } from '../../regras/cidade/imperio/obstaculos'
 import { ehPortaDeObra } from '../../regras/cidade/imperio/portasDasObras'
 import { dentroDoContorno } from '../../regras/cidade/contas'
+import { BAIRRO } from '../../regras/cidade/modelos'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { useObraDaCidade } from '../../stores/cidade/obra'
@@ -89,7 +90,7 @@ it('o tipo mostra os três prontos, o da areia de ferro nasce com a tempestade, 
 
   // O monumento leva o que o mestre pôs nele, e a porta aberta continua aberta.
   const { id, x, y } = cidade().monumentos?.find((m) => m.tipo === 'jardim') ?? monumento(-1)
-  const doMestre: Prop = { id: 'bau', kind: 'chest', x: (x + 3) * G, y: y * G, width: G, height: G, rotation: 0 }
+  const doMestre: Prop = { id: 'bau', src: '', linkedMapPath: null, mobilia: 'bau', x: (x + 3) * G, y: y * G, width: G, height: G, rotation: 0 }
   const nele = (): readonly boolean[] => agora().map.walls.filter((w) => ehPortaDeObra(w.id) && dentroDoContorno(cantosDoMonumento(monumento(id), 1), (w.x1 + w.x2) / 2 / G, (w.y1 + w.y2) / 2 / G)).map((w) => w.door?.open === true)
   act(() => {
     const { map } = agora()
@@ -103,6 +104,16 @@ it('o tipo mostra os três prontos, o da areia de ferro nasce com a tempestade, 
   expect(nele().every(Boolean)).toBe(true)
   await umCtrlZ(() => clicar('Templo'))
   expect(monumento(id).tipo).toBe('templo')
+
+  // A classe do bairro troca o telhado e o tamanho das casas dele, e só dele.
+  const { id: nobre } = cidade().bairros.find((b) => b.classe === 'povo') ?? { id: -1 }
+  const [dele, deOutros] = [true, false].map((sim) => () => cidade().casas.filter((c) => (c[BAIRRO] === nobre) === sim))
+  const [antes, dosOutros] = [dele(), deOutros()]
+  act(() => useFerramentaDoBairro.getState().escolher({ tipo: 'bairro', id: nobre }))
+  await umCtrlZ(() => act(() => [...caixa.querySelectorAll<HTMLButtonElement>('[aria-label="Classe"] button')].find((b) => b.textContent === 'Nobres')?.click()))
+  expect(cidade().bairros.find((b) => b.id === nobre)).toMatchObject({ classe: 'nobres', paleta: 'imperio-deserto-nobres' })
+  expect([dele().length < antes.length, deOutros().length]).toEqual([true, dosOutros.length])
+  act(() => useFerramentaDoBairro.getState().escolher({ tipo: 'monumento', id }))
 
   // Apagado, o lugar fica livre, e o modo Monumento põe outro ali, de frente para a rua.
   await umCtrlZ(() => clicar('Apagar o monumento'))

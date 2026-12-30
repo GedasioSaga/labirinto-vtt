@@ -182,7 +182,7 @@ export function riscarQuinas({ g, z }: Pena, p: readonly Ponto[], grade: number,
   }
 }
 
-/** A ilha na mão do mestre: a margem onde ela vai ficar e as ligações se esticando. Onde não cabe, tudo fica vermelho. */
+/** A ilha na mão do mestre, ou o monumento da capital: a margem onde ela vai ficar e as ligações se esticando. Onde não cabe, tudo fica vermelho. */
 export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes, cabe }: { readonly margem: readonly Ponto[]; readonly ligacoes: readonly (readonly [Ponto, Ponto])[]; readonly cabe: boolean }): void {
   const cor = cabe ? LATAO : BRASA
   const { g } = pena
@@ -192,7 +192,7 @@ export function riscarAIlhaPuxada(pena: Pena, grade: number, { margem, ligacoes,
   for (const ligacao of ligacoes) riscar(pena, naTela(ligacao, grade), { fechada: false, cor, tracejado: true })
 }
 
-/** A alça redonda no meio da ilha, com as quatro pontas de quem anda para todo lado. */
+/** A alça redonda no meio da ilha ou do monumento, com as quatro pontas de quem anda para todo lado. */
 export function riscarAlcaDaIlha({ g, z }: Pena, { x, y }: RegionPoint, cor: number): void {
   g.circle(x, y, 13 * z)
   g.fill({ color: cor })

@@ -28,6 +28,7 @@ import { marComTerra } from '../regras/cidade/obstaculos'
 import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, monumentoNaSeta, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
 import { criarPontosDaIlha } from './bairro/pontosDaIlha'
 import { criarPontosDaMuralha } from './bairro/pontosDaMuralha'
+import { criarPontosDoMonumento } from './bairro/pontosDoMonumento'
 import { riscarARoda, riscarAsBalsas, riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
 
 export { criarPassadaNasCasas } from './bairro/passadaNasCasas'
@@ -86,7 +87,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   /** O que o clique pegaria agora. */
   let sobOMouse: EscolhidoNaCidade | null = null
 
-  const alcas = [criarPontosDaMuralha(() => redesenhar()), criarPontosDaIlha(() => redesenhar())]
+  const alcas = [criarPontosDaMuralha(() => redesenhar()), criarPontosDaIlha(() => redesenhar()), criarPontosDoMonumento(() => redesenhar())]
 
   /** Havia algo da cidade riscado com a Selecionar na mão. */
   let riscadoNaSeta = false

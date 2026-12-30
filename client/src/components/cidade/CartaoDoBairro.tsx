@@ -3,6 +3,7 @@ import { casaPeloNumero, casasAbertas } from '../../regras/cidade/abertas'
 import type { Ponto } from '../../regras/cidade/contas'
 import { TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { muralhaEmVoltaDe } from '../../regras/cidade/gestosDaMuralha'
+import { CLASSES } from '../../regras/cidade/imperio/estilos'
 import { marComTerra } from '../../regras/cidade/obstaculos'
 import { ilhaDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { BAIRRO } from '../../regras/cidade/modelos'
@@ -11,6 +12,7 @@ import { fazerNaCidade, outraSemente } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
+import type { ClasseDoBairro } from '../../types/mapa/imperio'
 import { ApagarNoFim, Cabeca, contarCasas } from './Cabeca'
 import { CartaoDaCasa } from './CartaoDaCasa'
 import { CartaoDaCidade } from './CartaoDaCidade'
@@ -20,6 +22,7 @@ import { CartaoDaRua, CartaoDaRuaNova } from './CartaoDaRua'
 import { CartaoDaAgua } from './CartaoDaAgua'
 import { CartaoDoCaisNovo } from './CartaoDoCais'
 import { CartaoDoMonumento, CartaoDoMonumentoNovo } from './CartaoDoMonumento'
+import { Escolha } from './Escolha'
 import { EscolhasDoBairro } from './EscolhasDoBairro'
 import { ModosDaCidade } from './ModosDaCidade'
 import { QuemMoraNoBairro } from './QuemMoraNoBairro'
@@ -55,6 +58,7 @@ function meioDoContorno(contorno: readonly Ponto[]): { readonly x: number; reado
 function BairroEscolhido({ bairro, casas }: { readonly bairro: BairroDoMapa; readonly casas: number }) {
   const nomearBairro = useMapStore((s) => s.nomearBairro)
   const muralha = useMapStore((s) => muralhaEmVoltaDe(bairro.contorno, s.map.cidade?.muralhas ?? []))
+  const naCapital = useMapStore((s) => s.map.cidade?.imperio !== undefined)
   const { muralhaNova, escolher } = useFerramentaDoBairro.getState()
   const vazios = bairro.vazios.length
   const onda = meioDoContorno(bairro.contorno)
@@ -62,8 +66,9 @@ function BairroEscolhido({ bairro, casas }: { readonly bairro: BairroDoMapa; rea
     <>
       <Cabeca titulo="Bairro">{contarCasas(casas)}</Cabeca>
       <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={() => fazerNaCidade({ tipo: 'sortear', bairro: bairro.id, semente: outraSemente() }, { onda })}>Sorteio novo</button>
+      {naCapital && <Escolha<ClasseDoBairro> rotulo="Classe" opcoes={CLASSES} valor={bairro.classe ?? null} aoEscolher={(classe) => fazerNaCidade({ tipo: 'classe', bairro: bairro.id, classe }, { onda })} />}
       <EscolhasDoBairro
-        chave={String(bairro.id)}
+        chave={`${bairro.id}-${bairro.classe ?? ''}`}
         valor={bairro.escolhas}
         paleta={bairro.paleta}
         aoMudar={(muda, juntar) => fazerNaCidade({ tipo: 'escolhas', bairro: bairro.id, muda }, juntar === undefined ? undefined : { juntar })}
@@ -87,10 +92,12 @@ function BairroEscolhido({ bairro, casas }: { readonly bairro: BairroDoMapa; rea
 
 function BairroNovo() {
   const f = useFerramentaDoBairro()
+  const naCapital = useMapStore((s) => s.map.cidade?.imperio !== undefined)
   return (
     <>
       <Cabeca titulo="Bairro novo">Vale para o próximo que você contornar</Cabeca>
-      <EscolhasDoBairro novo chave="novo" valor={f.escolhas} paleta={f.paleta} aoMudar={f.setEscolhas} aoTrocarACor={f.setPaleta} />
+      {naCapital && <Escolha<ClasseDoBairro> rotulo="Classe" opcoes={CLASSES} valor={f.classeNova} aoEscolher={f.setClasseNova} />}
+      <EscolhasDoBairro novo semCor={naCapital} chave={`novo-${f.classeNova}`} valor={f.escolhas} paleta={f.paleta} aoMudar={f.setEscolhas} aoTrocarACor={f.setPaleta} />
     </>
   )
 }

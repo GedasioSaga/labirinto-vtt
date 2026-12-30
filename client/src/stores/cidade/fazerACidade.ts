@@ -6,6 +6,7 @@
  */
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
+import { CLASSES, paletaDaClasse } from '../../regras/cidade/imperio/estilos'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import { fichasNaAgua, pintadoQueFica, pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
@@ -77,10 +78,14 @@ export function aquecerAConta(): Promise<MapData> | null {
   return pronto
 }
 
-/** O primeiro bairro do mapa nasce com o estilo que está no cartão. */
+/** O primeiro bairro do mapa nasce com o estilo que está no cartão; o da capital, com o telhado e a gente da classe escolhida. */
 function comOEstiloDoCartao(map: MapData, gesto: GestoPedido): GestoPedido {
   const { estilo } = useObraDaCidade.getState().escolhas
-  return gesto.tipo === 'contornar' && map.cidade === undefined && estilo !== undefined ? { ...gesto, estilo } : gesto
+  if (gesto.tipo !== 'contornar') return gesto
+  const { imperio } = map.cidade ?? {}
+  const { classeNova: classe } = useFerramentaDoBairro.getState()
+  if (imperio !== undefined) return { ...gesto, classe, paleta: paletaDaClasse(imperio.estilo, classe) }
+  return map.cidade === undefined && estilo !== undefined ? { ...gesto, estilo } : gesto
 }
 
 /** O arrasto da régua manda vários pedidos: cada um vale para a ilha onde o anterior a deixou. */
@@ -219,6 +224,7 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
   switch (gesto.tipo) {
     case 'contornar': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.${semCampo === true ? ` ${SEM_CAMPO}` : ''}`
     case 'encher': return `${casas(nasceram)} ${nasceram === 1 ? 'nasceu' : 'nasceram'}.`
+    case 'classe': return `Bairro de ${(CLASSES.find((c) => c.id === gesto.classe)?.nome ?? '').toLowerCase()}, com ${casas(nasceram)}.`
     case 'sortear': return 'Sorteio novo: as casas abertas e os lotes vazios ficaram.'
     case 'apagarCasas': return contarApagadas(gesto.casas.length, gesto.muralhas?.length ?? 0, sairam)
     case 'apagarBairro': return abertasQueSairam === 0 ? 'Bairro apagado.' : `Bairro apagado, com ${abertasQueSairam === 1 ? 'uma casa aberta' : `${abertasQueSairam} casas abertas`}. Ctrl+Z traz tudo de volta.`

@@ -1,6 +1,5 @@
 import { MONUMENTOS } from '../../regras/cidade/imperio/monumentos'
 import { limitesDoMonumento, tamanhoDoMonumento, type MudancaDoMonumento } from '../../regras/cidade/imperio/gestosDoImperio'
-import { noPasso } from '../../stores/cidade/aparencia'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import type { MonumentoDoMapa, TipoDoMonumento } from '../../types/mapa/imperio'
@@ -36,7 +35,7 @@ export function CartaoDoMonumentoNovo() {
 export function CartaoDoMonumento({ monumento }: { readonly monumento: MonumentoDoMapa }) {
   const { id, tipo, x, y, giro, w, d, nome = '', nomeEscondido } = monumento
   const { verPorDentro, setVerPorDentro } = useFerramentaDoBairro()
-  const mudar = (muda: MudancaDoMonumento, juntar?: string): void => fazerNaCidade({ tipo: 'mudarMonumento', id, muda }, noPasso(juntar))
+  const mudar = (muda: MudancaDoMonumento, juntar?: string): void => fazerNaCidade({ tipo: 'mudarMonumento', id, muda }, juntar === undefined ? undefined : { juntar })
   return (
     <>
       <Cabeca titulo={MONUMENTOS[tipo].nome}>{`${Math.round(w)} x ${Math.round(d)} quadrados`}</Cabeca>

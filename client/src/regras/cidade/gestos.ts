@@ -8,6 +8,7 @@ import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import type { ClasseDoBairro, EnfeitesDoImperio } from '../../types/mapa/imperio'
 import type { TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
 import { arredoresMudaram, type GestoDosArredores } from './arredores'
+import { JEITO_DA_CLASSE, paletaDaClasse } from './imperio/estilos'
 import { avisoDosMonumentos, mudarMonumento, porMonumento, type GestoDoMonumento, type PorMonumento } from './imperio/gestosDoImperio'
 import { tracarBecos, type FazerRua } from './becos'
 import { longeDeTudo } from './campo'
@@ -41,6 +42,8 @@ export type GestoDoBairro =
   | { readonly tipo: 'contornar'; readonly contorno: readonly Ponto[]; readonly semente: number; readonly escolhas: EscolhasDoBairro; readonly paleta: PaletaDoBairro; readonly estilo?: EstiloBranco; readonly classe?: ClasseDoBairro }
   | { readonly tipo: 'escolhas'; readonly bairro: number; readonly muda: Partial<EscolhasDoBairro> }
   | { readonly tipo: 'paleta'; readonly bairro: number; readonly paleta: PaletaDoBairro }
+  /** Só na capital: quem mora ali. O telhado, o tamanho e o aperto das casas vão juntos. */
+  | { readonly tipo: 'classe'; readonly bairro: number; readonly classe: ClasseDoBairro }
   | { readonly tipo: 'sortear'; readonly bairro: number; readonly semente: number }
   | { readonly tipo: 'encher'; readonly bairro: number }
   /** `muralhas` = as que a borracha pegou na mesma passada. */
@@ -259,6 +262,7 @@ function noBairro(cena: CenaDaCidade, gesto: Exclude<GestoDoBairro, { tipo: 'con
   switch (gesto.tipo) {
     case 'escolhas': return mudarEscolhas(cena, bairro, gesto.muda)
     case 'paleta': return gesto.paleta === bairro.paleta ? semMudar(cena) : { ...semMudar({ ...cena, bairros: comBairro(cena, { ...bairro, paleta: gesto.paleta }) }), bairro: bairro.id }
+    case 'classe': return cena.imperio === undefined || gesto.classe === bairro.classe ? semMudar(cena) : refazerComAPraca(cena, { ...bairro, classe: gesto.classe, paleta: paletaDaClasse(cena.imperio.estilo, gesto.classe), escolhas: { ...bairro.escolhas, ...JEITO_DA_CLASSE[gesto.classe] } })
     case 'sortear': return refazerComAPraca(cena, { ...bairro, semente: gesto.semente })
     case 'encher': return encherVazios(cena, bairro)
     case 'apagarBairro': return apagarBairro(cena, bairro)
