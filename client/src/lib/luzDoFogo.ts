@@ -204,7 +204,7 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   bancadaDeRadio: { alcanceEmCasas: 1.2, cor: 0xdcf6e0, forca: 0.45, fumacaEBrasas: false, semTremer: true },
   // A mina e a caverna (29/12/2026): o que brilha sozinho e a luz que desce do teto, paradas, e as duas luzes de mineiro. O verde sai da cor
   // da chama (o id da versão é a cor, `corDaChama.ts`); as versões apagadas apagam (`semLuz`).
-  cristaisQueBrilham: { alcanceEmCasas: 2.5, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { lilas: 0xe2d8fa, ambar: 0xffe6bc } },
+  cristaisQueBrilham: { alcanceEmCasas: 2.5, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { lilas: 0xe2d8fa, ambar: 0xffe6bc, brasa: 0xffb48a } },
   cogumeloGigante: { alcanceEmCasas: 3, cor: 0xcfe6fa, forca: 0.7, fumacaEBrasas: false, semTremer: true, corDaVersao: { rosado: 0xfcdae6 } },
   cogumelosQueBrilham: { alcanceEmCasas: 1.5, cor: 0xcfe6fa, forca: 0.55, fumacaEBrasas: false, semTremer: true, corDaVersao: { rosa: 0xfcdae6 } },
   // A casa de máquinas (29/12/2026): a boca da fornalha, os vidros âmbar, a faísca azul e o holofote, que gira com a cabeça dele. Quem apaga e
@@ -219,7 +219,7 @@ export const LUZ_DOS_OBJETOS: Readonly<Partial<Record<TipoMobilia, LuzDoObjeto>>
   cupulaDeCobre: { alcanceEmCasas: 2, cor: 0xffe4b0, forca: 0.7, fumacaEBrasas: false, semTremer: true },
   predioRedondo: { alcanceEmCasas: 2.5, cor: 0xffe4b0, forca: 0.75, fumacaEBrasas: false, semTremer: true },
   campanario: { alcanceEmCasas: 1.5, cor: 0xffe4b0, forca: 0.55, fumacaEBrasas: false, semTremer: true, soNasVersoes: ['comSino', 'gasto'] },
-  cascataDoCeu: { alcanceEmCasas: 1.5, cor: 0xc8ecff, forca: 0.65, fumacaEBrasas: false, semTremer: true },
+  cascataDoCeu: { alcanceEmCasas: 1.5, cor: 0xc8ecff, forca: 0.65, fumacaEBrasas: false, semTremer: true, corDaVersao: { deLava: 0xffb070 } },
   // O vulcão (30/12/2026): a lava acesa, que treme como o fogo. A chave e a força são as da lava na ficha.
   pocaDeLava: { alcanceEmCasas: 3, cor: 0xffc890, forca: 0.8, fumacaEBrasas: false },
   bombaVulcanica: { alcanceEmCasas: 1.8, cor: 0xffc890, forca: 0.6, fumacaEBrasas: false },

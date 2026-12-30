@@ -156,7 +156,7 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   predioRedondo: { baixo: NO_DOMO, comTorre: { janela: vidroAceso('Janelas acesas', ponto(32, 13.4, 34, 60), ponto(-32, -13.4, 34, 60)) }, gasto: NO_DOMO },
   campanario: { comSino: { giro: { nome: 'O sino toca', barra: 'Rapidez', semSentido: true }, janela: LUZ_DO_POCO }, gasto: { janela: LUZ_DO_POCO } },
   turbinaDeSustentacao: { aberta: GIRO_SO, comGrade: GIRO_SO },
-  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
+  cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA, deLava: { ...QUEDA, agua: { nome: 'Lava', barra: 'Força do calor', ilumina: true } } },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
   // ---------- o vulcão ----------
