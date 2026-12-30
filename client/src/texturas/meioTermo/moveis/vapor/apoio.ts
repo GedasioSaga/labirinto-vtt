@@ -321,10 +321,13 @@ export type VersoesDaMaquina = Readonly<Record<string, VersaoDaMaquina>>
 
 interface DaVersao {
   readonly pecas?: readonly PecaDaVersao[]
-  /** De onde sai a nuvem, em px do desenho; `fumaca` = a da chaminé, parda e mais lenta. */
-  readonly vapor?: { readonly x: number; readonly y: number; readonly fumaca?: true }
+  /** De onde sai a nuvem, em px do desenho; `fumaca` = a da chaminé, parda e mais lenta, ou `'escura'`, a do que queima. */
+  readonly vapor?: { readonly x: number; readonly y: number; readonly fumaca?: true | 'escura' }
 }
 
+/** A fumaça de pano, óleo e madeira queimando: a parda some na grama. */
+const COR_DA_FUMACA_ESCURA = 0x3f3a37
+const DENSA_DA_ESCURA = 1.5
 const VOLTA_DO_VAPOR_MS = 3600
 const VOLTA_DA_FUMACA_MS = 5200
 
@@ -345,8 +348,8 @@ export function naMedida(largura: number, altura: number) {
         inteira: naPegada(largura, altura, (o, a, b, c) => { parada(o, a, b, c); for (const peca of pecas) peca.desenhar(o, a, b, c) }),
         mexe: pecas.length === 0 ? null : { parada: naPegada(largura, altura, parada), pecas: pecas.map(({ desenhar, animacao, sentido = 1, efeito }) => ({ montar: naPegada(largura, altura, desenhar), animacao, sentido, escala, ...(efeito === undefined ? {} : { efeito }) })) },
         vapor: vapor === undefined ? null : {
-          animacao: { animador: 'vapor', pivo: pivo(vapor.x, vapor.y), periodoMs: vapor.fumaca === true ? VOLTA_DA_FUMACA_MS : VOLTA_DO_VAPOR_MS },
-          escala, cor: vapor.fumaca === true ? COR_DA_FUMACA : COR_DO_VAPOR, efeito: vapor.fumaca === true ? 'fumaca' : 'vapor',
+          animacao: { animador: 'vapor', pivo: pivo(vapor.x, vapor.y), periodoMs: vapor.fumaca === undefined ? VOLTA_DO_VAPOR_MS : VOLTA_DA_FUMACA_MS },
+          escala, cor: vapor.fumaca === undefined ? COR_DO_VAPOR : vapor.fumaca === 'escura' ? COR_DA_FUMACA_ESCURA : COR_DA_FUMACA, efeito: vapor.fumaca === undefined ? 'vapor' : 'fumaca', ...(vapor.fumaca === 'escura' ? { densa: DENSA_DA_ESCURA } : {}),
         },
       }
     },

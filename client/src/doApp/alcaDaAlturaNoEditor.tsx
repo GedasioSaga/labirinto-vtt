@@ -1,5 +1,6 @@
 import { AlcaDaAltura } from '../components/veiculo/AlcaDaAltura'
 import { selectionSingle } from '../lib/selectionModel'
+import { COMO_VOLTA_A_VOAR, estaCaido, POR_QUE_NAO_SOBE } from '../regras/veiculo/caido'
 import { temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
 import { nivelDe, podeVoar } from '../regras/veiculo/noAr'
 import { AVISO_DO_POUSO, porQueNaoPousa } from '../regras/veiculo/pouso'
@@ -34,6 +35,7 @@ function Alca({ veiculo }: { veiculo: Token & FichaComCorpo }) {
       agora={agora}
       mudar={(nivel) => useMapStore.getState().mudarAlturaDoVeiculo(veiculo.id, nivel)}
       aviso={porque === null ? null : AVISO_DO_POUSO[porque]}
+      noChao={estaCaido(veiculo) ? `${POR_QUE_NAO_SOBE} ${COMO_VOLTA_A_VOAR}` : null}
     />
   )
 }

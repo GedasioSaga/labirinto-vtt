@@ -2,6 +2,7 @@
  * A ALTURA NA TELA DE QUEM VOA (29/12/2026): as três paradas do dirigível, do balão e do planador, empilhadas como elas são no ar. Quem dirige
  * e pode mudar toca na parada; quem só vai a bordo lê onde está. O mestre confere o pouso e responde pelo recado do volante.
  */
+import { POR_QUE_NAO_SOBE } from '../../regras/veiculo/caido'
 import { NOMES_DOS_NIVEIS, ROTULO_DO_NIVEL, type NivelDoVoo } from '../../regras/veiculo/noAr'
 import './altura.css'
 
@@ -13,13 +14,16 @@ interface Props {
   /** `null` = ela não muda: só lê. */
   readonly mudar: ((nivel: NivelDoVoo) => void) | null
   readonly esperando: boolean
+  /** Ele está destruído: ninguém muda a altura, e a tela diz por quê. */
+  readonly caido: boolean
 }
 
-export function AlturaDoVeiculo({ agora, mudar, esperando }: Props) {
+export function AlturaDoVeiculo({ agora, mudar, esperando, caido }: Props) {
   if (mudar === null)
     return (
       <span className="lb-volante-dela__espera" role="status">
         Altura: {ROTULO_DO_NIVEL[agora].toLowerCase()}
+        {caido && `. ${POR_QUE_NAO_SOBE}`}
       </span>
     )
   return (
