@@ -11,10 +11,11 @@ import type { Graphics } from 'pixi.js'
 import { aguaNoPonto } from '../lib/agua/forma'
 import { isEditableTarget, resolverAtalhoDeSom } from '../lib/keymap'
 import { pisoDe } from '../lib/pisoDaEntidade'
+import { DE_OUTRO } from '../regras/caverna/gestos'
 import { comprimento, entre, type Ponto } from '../regras/cidade/contas'
 import { colunaDe, linhaDe } from '../regras/relevo/celulas'
 import { apagarForma, celulasDoTraco, formaNoPonto, ladoDeCima, linhaDoRio, montanhaDe, moverForma, mudarForma, outraSemente, passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, preverPassagem, preverRio, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
-import { celulaEm, ehPedra, malhaDoPiso } from '../regras/relevo/malha'
+import { cadaUma, celulaEm, ehPedra, malhaDoPiso } from '../regras/relevo/malha'
 import { dizerAltura, FUNDO, RAIO_DA_MONTANHA, TETO } from '../regras/relevo/medidas'
 import { cenaDoRelevo, comOGestoNoRelevo, semChaoNenhum } from '../regras/relevo/noMapa'
 import { LARGURA_DO_RIO_NO_RELEVO, PINCEL_DO_RELEVO, TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } from '../stores/ferramentaDoRelevo'
@@ -27,6 +28,7 @@ import { BRASA, LATAO } from './bairro/riscos'
 import { terrenoTravado } from './caverna/pincelada'
 import { corDoHex } from './luz/partePura'
 import type { Placa } from './relevo/placasDoRelevo'
+import { reservasDoAndar } from './relevo/relevoDoMapa'
 import type { RelevoNoCanvas } from './relevo/relevoNoMapa'
 import { moldarMontanha, riscarForma, riscarMancha, riscarMontanha, riscarPassagem, riscarPenhasco, riscarPincel, riscarRio, type Maquete, type PenaDoRelevo } from './relevo/riscosDoRelevo'
 
@@ -40,6 +42,8 @@ const PASSO_DO_RAIO = 0.25
 const TINTA_DO_AUTOMATICO = 0xeceae4
 const CLARO = 0xfffaee
 const MODOS: readonly ModoDoRelevo[] = ['mover', 'montanha', 'altura', 'penhasco', 'passagem', 'material', 'apagar', 'agua']
+
+const MATERIAL_POR_BAIXO = 'Aqui já há Sala, piso ou Caminho: o material fica por baixo e não aparece.'
 
 const AJUDA = {
   rio: 'Puxe pelo caminho do rio e solte. Ele corre para o lado mais baixo.',
@@ -376,6 +380,19 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     else gravar((cena) => porLago(cena, pontos, { tamanho: novo.agua.tamanho, agua: nova }), true)
   }
 
+  /** Mais da metade do que o pincel tocou já é de outra ferramenta? Ali o material entra no mapa, mas não aparece. */
+  function ficaPorBaixo(pontos: readonly Ponto[], tamanho: number): boolean {
+    const { map, pisoAtivo } = useMapStore.getState()
+    const { piso: { grade }, medida } = cenaDeAgora()
+    const reservas = reservasDoAndar(map, pisoAtivo, grade, medida)
+    let [tocadas, deOutro] = [0, 0]
+    cadaUma(medida, [...celulasDoTraco(medida, pontos, tamanho)], (q) => {
+      tocadas += 1
+      if (reservas[q] === DE_OUTRO) deOutro += 1
+    })
+    return deOutro * 2 > tocadas
+  }
+
   function entregar(t: Traco): void {
     const { novo, modo } = ferramenta()
     if (t.tipo === 'montanha') gravar((cena) => porMontanha(cena, { ...comChao(novo.montanha), x: t.x, y: t.y, raio: t.raio, semente: t.semente }), true)
@@ -383,8 +400,10 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
     else if (t.tipo === 'passagem') gravar((cena) => porPassagem(cena, t.a, t.b, novo.passagem), true)
     else if (t.tipo === 'rio' || t.tipo === 'lago') entregarAgua(t)
     else if (t.tipo === 'altura') gravar((cena) => passarPincel(cena, t.pontos, { tamanho: novo.altura.tamanho, sobe: t.desce ? -novo.altura.degrau : novo.altura.degrau }), false)
-    else if (t.tipo !== 'toque') gravar((cena) => pintar(cena, t.pontos, novo.material), false)
-    else if (t.andou !== null && t.forma !== null) {
+    else if (t.tipo !== 'toque') {
+      const pintou = gravar((cena) => pintar(cena, t.pontos, novo.material), false)
+      if (pintou && novo.material.material !== undefined && ficaPorBaixo(t.pontos, novo.material.tamanho)) ferramenta().dizer(MATERIAL_POR_BAIXO)
+    } else if (t.andou !== null && t.forma !== null) {
       const [{ id }, [dx, dy]] = [t.forma, t.andou]
       gravar((cena) => moverForma(cena, id, dx, dy), true)
     } else if (modo === 'mover') ferramenta().escolher(t.forma?.id ?? null)
