@@ -219,6 +219,10 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
 const perto = (caixa: Box | null, caixas: readonly Box[]): boolean =>
   caixa !== null && caixas.some((r) => caixa.maxX >= r.minX && caixa.minX <= r.maxX && caixa.maxY >= r.minY && caixa.minY <= r.maxY)
 
+function semONome({ nome: _nome, ...resto }: CasaVista): CasaVista {
+  return resto
+}
+
 /** `candidatas`: as de agora perto do que ela vê, na ordem do lugar. */
 function casasDela({ lembranca, rings, pintadas, aVista, explorado, onde, fichas }: OlharNaCidade, agora: Plano, candidatas: readonly CasaVista[], grade: number): Plano {
   const vejo = (casa: CasaVista): boolean => {
@@ -244,7 +248,10 @@ function casasDela({ lembranca, rings, pintadas, aVista, explorado, onde, fichas
     const atual = agora.get(id)
     // De dentro, com a porta fechada, ela não vê o contorno: o telhado lembrado taparia os cômodos em que ela está.
     if (atual === undefined && estouDentro(antiga)) dela.delete(id)
-    else if (!vejo(antiga)) continue
+    else if (!vejo(antiga)) {
+      // O nome do monumento que o mestre passou a esconder sai também da lembrança; o resto dela fica como ela viu.
+      if (antiga.nome !== undefined && atual !== undefined && atual.nome === undefined) dela.set(id, atual.o === antiga.o ? atual : semONome(antiga))
+    }
     // O lugar está à vista e mudou: fica a de agora, ou o lote vazio.
     else if (atual !== undefined) dela.set(id, atual)
     else dela.delete(id)

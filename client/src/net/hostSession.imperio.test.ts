@@ -11,15 +11,22 @@ import { describe, expect, it } from 'vitest'
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { mapForImageExport } from '../lib/mapImageExport'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../regras/cidade/blocoDoQuintal'
+import { pontoMaisPerto } from '../regras/cidade/contas'
 import { terrenoDeFabrica } from '../regras/cidade/emVolta/escolhasDoTerreno'
 import { TEMPESTADE_DE_FABRICA } from '../regras/cidade/emVolta/tempestade'
 import { FABRICA_DO_IMPERIO } from '../regras/cidade/imperio/estilos'
+import { pilhasDaCidade } from '../regras/cidade/imperio/pilhasDaCidade'
 import { ehPortaDeObra } from '../regras/cidade/imperio/portasDasObras'
 import { dentroDoPredio, prediosComGente, prediosDoMapa } from '../regras/cidade/imperio/tetosDasObras'
 import { GRADE as G, levasDaCidade } from '../regras/cidade/mar/mar.testkit'
+import { TRECHO } from '../regras/cidade/modelos'
+import { asObras, cenaDoMapa } from '../regras/cidade/noMapa'
 import { escolhasLidas } from '../regras/cidade/pronta/escolhas'
 import { casasDaComum, casasNaCidade } from '../regras/cidade/pronta/planta'
+import { celula, gravarMancha } from '../regras/relevo/celulas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { MapData, Region, Token, Wall } from '../types/map'
+import type { MonumentoDoMapa } from '../types/mapa/imperio'
 import { createHostSession, type HostSession } from './hostSession'
 
 const RAIO = 8
@@ -62,6 +69,8 @@ const ficha = (id: string, [x, y]: Lugar): Token => ({ id, characterId: null, na
 const com = (map: MapData, onde: Lugar, extra: Partial<MapData> = {}, mais: readonly Token[] = []): MapData => ({ ...map, ...extra, tokens: [ficha('ana', onde), ...mais] })
 const abrir = (map: MapData): MapData => ({ ...map, walls: map.walls.map((w) => (w.id === PORTA.id && w.door !== null ? { ...w, door: { ...w.door, open: true } } : w)) })
 const quadrado = ([x, y]: Lugar, lado: number) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: (x + (a * lado) / 2) * G, y: (y + (b * lado) / 2) * G }))
+/** Uma sala que o mestre desenhou no fundo do palácio. */
+const aCripta = (extra: Partial<Region>): Region => ({ id: 'cripta', points: quadrado(dentro(3.5), 2.4), tag: '', fillColor: '#777777', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Cripta', roof: false }, ...extra })
 const vista = (map: MapData, quem = 'ana', lembra?: Parameters<typeof filterMapForPlayer>[4]): MapData => filterMapForPlayer(map, quem, { ana: ['ana'], bia: ['bia'] }, RAIO * G, lembra).map
 
 function abrirMesa(map: MapData, nomes: readonly string[] = ['ana'], tableKey = CHAVE_DA_TV): HostSession {
@@ -93,11 +102,11 @@ function soOPerto(map: MapData, lugares: readonly Lugar[]): MapData {
   return {
     ...map,
     walls: map.walls.filter((w) => perto(w.x1 / G, w.y1 / G)),
-    floor: map.floor.filter((f) => f.shape.kind !== 'corridor' || lugares.some(([a, b]) => f.shape.kind === 'corridor' && [f.shape.x1, f.shape.x2].some((x) => Math.abs(x / G - a) < ALCANCE * 3) && [f.shape.y1, f.shape.y2].some((y) => Math.abs(y / G - b) < ALCANCE * 3))),
+    floor: map.floor.filter(({ shape }) => shape.kind !== 'corridor' || lugares.some(([a, b]) => pontoMaisPerto(shape.points.map((p): Lugar => [p.x / G, p.y / G]), a, b).d < ALCANCE)),
     cidade: {
       ...cidade, proximo: 9_999_999, obras, aquedutos: [],
       casas: cidade.casas.filter(([, x, y]) => perto(x, y)),
-      monumentos: (cidade.monumentos ?? []).slice(0, 1),
+      monumentos: (cidade.monumentos ?? []).filter((m) => perto(m.x, m.y, ALCANCE + Math.max(m.w, m.d))),
       bairros: cidade.bairros.map((b) => ({ ...b, nome: 'Outro nome', semente: b.semente + 1000 })),
       imperio: cidade.imperio === undefined ? undefined : { ...cidade.imperio, muralhas: 1, mata: 0.9, monumentos: 3 },
       quintal: cidade.quintal.filter((b) => { const [i, j] = (lugarDoBloco(b.id) ?? [0, 0]).map((v) => (v + 0.5) * LADO_DO_BLOCO); return perto(i, j, ALCANCE + LADO_DO_BLOCO) }),
@@ -123,8 +132,8 @@ describe('o Império na tela da jogadora', () => {
     const abertosNaTela = (quem: string): number => { const m = vista(duas, quem); return prediosComGente(prediosDoMapa(m), m.tokens).length }
     expect([abertosNaTela('ana'), abertosNaTela('bia')]).toEqual([1, 0])
     // 10 e 11: a zona oculta e a sala secreta dentro do palácio.
-    const sala = (extra: Partial<Region>): MapData => ({ ...duas, tokens: [ficha('ana', dentro(1.2)), espia], regions: [{ id: 'cripta', name: 'Cripta', points: quadrado(dentro(3.5), 2.4), fillStyle: 'solid', color: '#777777', ...extra }] })
-    expect(vista(sala({ secret: true, room: { roof: false } })).tokens.map((t) => t.id), 'sala secreta').toEqual(['ana'])
+    const sala = (extra: Partial<Region>): MapData => ({ ...duas, tokens: [ficha('ana', dentro(1.2)), espia], regions: [aCripta(extra)] })
+    expect(vista(sala({ secret: true })).tokens.map((t) => t.id), 'sala secreta').toEqual(['ana'])
     expect(JSON.stringify(vista(sala({ hidden: true })))).not.toContain('Cripta')
     // 2, 3, 4, 8, 12, 17, 18: nada do que é do mestre sai em nenhuma delas.
     const tempestade = { tempestadeDeFerro: { ...TEMPESTADE_DE_FABRICA, ligada: true } }
@@ -155,20 +164,85 @@ describe('o Império na tela da jogadora', () => {
     expect(mapForImageExport(duas, { grid: false, masterOnly: false }).cidade?.obras).toEqual(NOMEADO.cidade?.obras)
   }, 120_000)
 
-  it('a mesa inteira e a que só tem o que ela alcança mandam o mesmo texto: andando, com a lembrança, com a tela da mesa e a cada leva', () => {
-    // 13 e 14: anda da porta para longe, e o que muda lá longe não chega a ela.
-    const caminho: readonly Lugar[] = [fora(6), fora(3), dentro(2), fora(3), fora(9)]
-    const passos = (map: MapData): MapData[] => caminho.map((onde, i) => com(i === 2 ? abrir(map) : map, onde))
-    const [inteira, perto] = [fio(passos(NOMEADO)), fio(passos(soOPerto(NOMEADO, caminho)))]
-    inteira.forEach((texto, i) => expect(texto === perto[i], `passo ${i}`).toBe(true))
-    const mudou = { ...NOMEADO, cidade: { ...cidadeDe(NOMEADO), monumentos: (cidadeDe(NOMEADO).monumentos ?? []).map((m) => ({ ...m, nome: 'Outro' })) } }
-    const [, longe] = fio([com(NOMEADO, [4, 4]), com(mudou, [4, 4])])
-    expect(longe, 'o nome trocado longe dela').not.toContain('Outro')
-    // 19: a obra que sobe longe dela.
-    const canto: Lugar = [4, 4]
+  it('nas vinte situações, a mesa inteira e a que só tem o que ela alcança mandam o mesmo texto, letra por letra', () => {
+    const DEPOIS = [4, 4] as const // literal: um lugar só
+    const zona = (onde: Lugar): Partial<MapData> => ({ concealZones: [{ id: 'z', name: 'Depósito', points: quadrado(onde, 6), revealed: false }] })
+    const noMorro = (onde: Lugar): Partial<MapData> => {
+      const celulas = gravarMancha(Array.from({ length: 256 }, (_, k) => celula(Math.round(onde[0] * 2) - 8 + (k % 16), Math.round(onde[1] * 2) - 8 + Math.floor(k / 16))))
+      if (celulas === null) throw new Error('sem morro')
+      return { alturas: [{ grade: G, proximo: 2, formas: [{ id: 'r1', tipo: 'pincel', sobe: 6, celulas }], cara: { ...CARA_PADRAO, veLonge: true } }] }
+    }
+    const voa = (map: MapData, onde: Lugar): MapData => ({ ...map, tokens: [{ ...ficha('ana', onde), movimento: { jeito: 'voar', altura: 8 } }] })
+    const comBia = (map: MapData, onde: Lugar): MapData => com(map, onde, {}, [ficha('bia', fora(5, 3))])
+    const [aqueduto, muro] = [cidadeDe(NOMEADO).aquedutos?.[0]?.p, cidadeDe(NOMEADO).muralhas?.[0]?.pecas.find(([tipo]) => tipo === TRECHO)]
+    if (aqueduto === undefined || muro === undefined) throw new Error('sem aqueduto ou muralha')
+    const embaixo: Lugar = [(aqueduto[0][0] + aqueduto[1][0]) / 2, (aqueduto[0][1] + aqueduto[1][1]) / 2]
+    const [, mx, my, giroDoMuro] = muro
+    const aoLadoDoMuro: Lugar = [mx - Math.sin(giroDoMuro) * 3, my + Math.cos(giroDoMuro) * 3]
+    const naAreia: Lugar = [6, NOMEADO.height / 3]
+
+    /** Cada linha: o nome, por onde ela passa e o mapa em cada lugar. */
+    const situacoes: readonly (readonly [nome: string, por: readonly Lugar[], em: (map: MapData, onde: Lugar, i: number) => MapData, nomes?: readonly string[]])[] = [
+      ['1 em parte, de lado', [fora(6, 4)], (m, p) => com(m, p)],
+      ['2 ao pé do muro', [aoLadoDoMuro], (m, p) => com(m, p)],
+      ['3 do alto: voando', [fora(6)], voa],
+      ['3 do alto: em cima do morro', [naAreia], (m, p) => com(m, p, noMorro(p))],
+      ['4 à noite', [fora(3)], (m, p) => com(m, p, { periodoFixo: 'noite' })],
+      ['4 na cena escura', [fora(3)], (m, p) => com(m, p, { dark: true, lights: [] })],
+      ['5 e 6 a porta aberta e lá dentro, e de volta', [fora(6), fora(3), dentro(2), fora(3), fora(9)], (m, p, i) => com(i === 2 ? abrir(m) : m, p)],
+      ['7 debaixo do aqueduto', [embaixo], (m, p) => com(m, p)],
+      ['8 na tempestade', [fora(3), naAreia], (m, p) => com(m, p, { ambiente: { tempestadeDeFerro: { ...TEMPESTADE_DE_FABRICA, ligada: true } } })],
+      ['9 na areia', [naAreia], (m, p) => com(m, p)],
+      ['10 zona oculta no palácio', [fora(3), dentro(2)], (m, p) => com(m, p, zona(dentro(4)))],
+      ['10 zona oculta no pátio', [fora(6), fora(3)], (m, p) => com(m, p, zona(fora(4, 6)))],
+      ['10 zona oculta no aqueduto', [[embaixo[0] + 5, embaixo[1] + 5]], (m, p) => com(m, p, zona(embaixo))],
+      ['11 sala secreta', [dentro(1.2)], (m, p) => com(m, p, { regions: [aCripta({ secret: true })] })],
+      ['12 na borda', [[1.5, 1.5]], (m, p) => com(m, p)],
+      ['15 uma dentro e uma fora', [dentro(2), fora(3)], comBia, ['ana', 'bia']],
+      ['18 sem os telhados', [fora(3)], (m, p) => com(m, p, { versaoDasCamadas: 2, ocultasDoJogador: ['telhados'] })],
+      ['18 sem o chão', [fora(3)], (m, p) => com(m, p, { versaoDasCamadas: 2, ocultasDoJogador: ['chao'] })],
+    ]
+    const diferentes = situacoes.flatMap(([nome, por, em, nomes]) => {
+      const lugares = [...por, ...(nomes === undefined ? [] : [fora(5, 3)])]
+      const passos = (map: MapData): MapData[] => por.map((onde, i) => em(map, onde, i))
+      const [inteira, perto] = [NOMEADO, soOPerto(NOMEADO, lugares)].map((m) => ({ fio: fio(passos(m), nomes), visao: JSON.stringify(vista(em(m, por[0], 0))) }))
+      const errados = inteira.fio.flatMap((texto, i) => (texto === perto.fio[i] ? [] : [`${nome}, passo ${i}`]))
+      // 17: a Visão de jogador do mestre é o mesmo recorte.
+      return inteira.visao === perto.visao ? errados : [...errados, `${nome}, na Visão de jogador`]
+    })
+    expect(diferentes).toEqual([])
+
+    // 13: o que muda no palácio com ela longe não chega: outro nome, virado, trocado ou fora do mapa. O nome que o mestre esconde sai na hora.
+    const mudado = (muda: (m: MonumentoDoMapa) => MonumentoDoMapa[]): MapData => { const cena = { ...cenaDoMapa(NOMEADO), monumentos: (cidadeDe(NOMEADO).monumentos ?? []).flatMap((m) => (m.id === palacio.id ? muda(m) : [m])) }; return { ...NOMEADO, cidade: { ...cidadeDe(NOMEADO), monumentos: cena.monumentos, ...asObras(cena) } } }
+    const deLonge = (depois: MapData): string => fio([com(NOMEADO, fora(3)), com(NOMEADO, DEPOIS), com(depois, DEPOIS)])[2]
+    const igual = deLonge(NOMEADO)
+    const mudancas: Record<string, MapData> = { 'outro nome': mudado((m) => [{ ...m, nome: 'Outro' }]), virado: mudado((m) => [{ ...m, giro: m.giro + Math.PI }]), trocado: mudado((m) => [{ ...m, tipo: 'jardim' }]), apagado: mudado(() => []) }
+    expect(Object.entries(mudancas).filter(([, m]) => deLonge(m) !== igual).map(([nome]) => nome)).toEqual([])
+    // Ao lado do prédio principal, que é o que leva o nome.
+    const principal = pilhasDaCidade(cidadeDe(NOMEADO)).find((p) => p.nome === palacio.nome)?.pilha[0]
+    if (principal === undefined) throw new Error('sem prédio principal')
+    const [, px, py, , pw, pd] = principal
+    const naFrente = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, b]): Lugar => [px + a * (pw / 2 + 2), py + b * (pd / 2 + 2)]).find((p) => JSON.stringify(vista(com(NOMEADO, p))).includes(palacio.nome ?? ''))
+    if (naFrente === undefined) throw new Error('o nome do palácio não aparece de lado nenhum')
+    const lembrado = (map: MapData): boolean => { const s = abrirMesa(com(NOMEADO, naFrente)); s.broadcast(com(NOMEADO, naFrente)); return JSON.stringify(s.handleMessage('ana', { type: 'view.resync' }, com(map, DEPOIS)).outbound.concat(s.broadcast(com(map, DEPOIS)).outbound)).includes(palacio.nome ?? '') }
+    expect([lembrado(NOMEADO), lembrado(mudado((m) => [{ ...m, nomeEscondido: true }]))], 'o nome lembrado').toEqual([true, false])
+
+    // 14: a página recarregada e a mesa que voltou.
+    const deVolta = (map: MapData): string => {
+      const s = abrirMesa(com(map, fora(3)), [])
+      const [welcome] = s.handleMessage('ana', { type: 'join', code: 'CD12AB', name: 'ana' }, com(map, fora(3))).outbound.map((o) => o.msg)
+      if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+      s.assignToken(welcome.playerId, 'ana')
+      s.broadcast(com(map, fora(3)))
+      s.disconnect('ana')
+      return JSON.stringify(s.handleMessage('ana-2', { type: 'join', code: 'CD12AB', name: 'ana', resume: welcome.resumeToken }, com(map, fora(6))).outbound).replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, 'trecho')
+    }
+    expect(deVolta(NOMEADO) === deVolta(soOPerto(NOMEADO, [fora(3), fora(6)])), 'de volta').toBe(true)
+
+    // 19: a obra que sobe longe dela, a cada leva.
     for (const leva of levas.filter((l) => l.cidade !== undefined).slice(0, 40).filter((_, i) => i % 8 === 0)) {
-      const texto = fio([com({ ...leva, offFloor: 'free' }, canto)])[0]
+      const texto = fio([com({ ...leva, offFloor: 'free' }, DEPOIS)])[0]
       expect(SEGREDOS.filter((s) => texto.includes(s))).toEqual([])
     }
-  }, 120_000)
+  }, 300_000)
 })
