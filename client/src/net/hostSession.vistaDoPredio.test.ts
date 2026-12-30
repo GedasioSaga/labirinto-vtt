@@ -5,6 +5,9 @@
  */
 import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
+import { caminho } from '../regras/cidade/cidadeGrande.testkit'
+import { MURALHA_PADRAO } from '../regras/cidade/muralha'
+import { cenaDoMapa, comACidade, contaDoGesto } from '../regras/cidade/noMapa'
 import type { AberturaParaBaixo, MapData, Region, SceneFloor, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult, type HostScene, type HostWorld } from './hostSession'
 import { parseVistaDoPredio, type BaixoNoFio } from './protocoloDaVista'
@@ -187,6 +190,41 @@ describe('a vista do jogador não entrega o segredo', () => {
     expect(passo(em(LONGE))).toEqual([true])
     expect(passo(em(LONGE, fechado))).toEqual([])
     expect(passo(em(LONGE))).toEqual([true])
+  })
+
+  it('o portão da muralha segue na sacada a mesma conta do mapa em que ela anda, à vista e na lembrança', () => {
+    const [PERTO, LONGE] = [275, 650]
+    const rua: MapData = { ...cena('s-n07', { predio: TORRE, rotulo: 'N07', secreto: true }).map, floor: [caminho('rua', [[1, 3], [29, 3]], 2, 50)] }
+    const murada = comACidade(rua, contaDoGesto(cenaDoMapa(rua), { tipo: 'puxarMuralha', traco: [[8, 0.5], [8, 9]], medidas: MURALHA_PADRAO }))
+    expect(murada.walls.map((w) => w.door !== null)).toEqual([true])
+    const ESTADOS: Readonly<Record<string, Partial<MapData>>> = {
+      comum: {},
+      secreto: { walls: murada.walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, secret: true } })) },
+      'sem telhados': { versaoDasCamadas: 2, ocultasDoJogador: ['telhados'] },
+      apagado: { walls: [] },
+    }
+    const em = (x: number, estado: string): HostWorld => {
+      const { open, background } = mundo('aoVivo')
+      return {
+        open: { ...open, map: { ...open.map, tokens: [ficha('bia', 'Bia', x, 200)] } },
+        background: background.map((s) => (s.sceneId === 's-n07' ? { ...s, map: { ...murada, ...ESTADOS[estado] } } : s)),
+      }
+    }
+    const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })
+    const welcome = s.handleMessage('c-bia', { type: 'join', code: CODE, name: 'Bia' }, em(PERTO, 'comum')).outbound[0]?.msg
+    if (welcome?.type !== 'welcome') throw new Error('esperava welcome')
+    s.assignToken(welcome.playerId, 'bia')
+    let tela: BaixoNoFio | undefined
+    const portoes = (x: number, estado: string): number => {
+      const msg = paraBia(s.broadcast(em(x, estado))).find((m) => m.type === 'vista.predio')
+      if (msg?.type === 'vista.predio') tela = msg.baixo?.[0]
+      return tela?.paredes?.length ?? 0
+    }
+    const passeio: readonly (readonly [number, string, number])[] = [
+      [PERTO, 'secreto', 0], [PERTO, 'sem telhados', 0], [PERTO, 'comum', 1],
+      [LONGE, 'comum', 1], [LONGE, 'secreto', 0], [LONGE, 'comum', 1], [LONGE, 'sem telhados', 0], [LONGE, 'apagado', 1],
+    ]
+    expect(passeio.map(([x, estado]) => [x, estado, portoes(x, estado)])).toEqual(passeio)
   })
 
   /** O que a Bia recebe pela abertura "Ao vivo", com o N07 acrescido de `extra`. */

@@ -23,6 +23,7 @@ import { contextoDeCamadas } from '../camadas/consulta'
 import { comParedesDaImagem } from '../importarMapa/paredesDaImagem'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso } from '../pisos'
+import { paredesSemPortoes, semPortoesSecretos } from './cidadeEscondida'
 import { type OQueAbriuParaEla, salasFechadasPara } from './escondidoDela'
 import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
@@ -59,9 +60,14 @@ function paredesDisfarcadas(map: Pick<MapData, 'walls' | 'regions'>, salas: Retu
   return conhecidas
 }
 
-/** O térreo do andar, e as zonas ocultas que valem para ela. */
+/**
+ * O térreo do andar, e as zonas ocultas que valem para ela. O portão da muralha segue a mesma conta do recorte: o secreto sai antes de
+ * tudo, e a camada dos telhados o leva junto.
+ */
 function terreoParaEla(andar: MapData, quem: QuemOlhaDeCima) {
-  const comAZona = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(mapaAteABorda(andar)), 0))
+  const terreo = comCamadaApagadaOcultaDoJogador(mapaDoPiso(comParedesDaImagem(mapaAteABorda(semPortoesSecretos(andar))), 0))
+  const walls = contextoDeCamadas(terreo).jogadorVe('telhados') ? terreo.walls : paredesSemPortoes(terreo.walls, terreo.cidade)
+  const comAZona = walls === terreo.walls ? terreo : { ...terreo, walls }
   return { comAZona, zonas: faseDasZonasOcultas({ map: comAZona, revealedToPlayer: quem.reveladoAEla ?? (() => false) }) }
 }
 
@@ -93,8 +99,11 @@ function corteDaLembranca(andar: MapData, quem: QuemOlhaDeCima): (planta: PlanMe
   const camadas = contextoDeCamadas(map)
   const salasDeAgora = new Map(map.regions.map((r) => [r.id, r]))
   const paredesDeAgora = new Map(map.walls.map((w) => [w.id, w]))
+  /** Os portões da muralha que estão no andar e que ela não recebe agora. O que o mestre apagou fica como ela viu. */
+  const portoes = (andar.cidade?.muralhas ?? []).flatMap((m) => m.portoes.map(([id]) => id))
+  const portoesEscondidos = new Set(portoes.filter((id) => !paredesDeAgora.has(id) && andar.walls.some((w) => w.id === id)))
   const salaEscondida = (r: Region): boolean => r.hidden === true || r.secret === true || salas.secretRoomIds.has(r.id) || !camadas.jogadorVeItem('regiao', r)
-  const paredeEscondida = (w: Wall): boolean => w.hidden === true || !camadas.jogadorVeItem('parede', w)
+  const paredeEscondida = (w: Wall): boolean => w.hidden === true || portoesEscondidos.has(w.id) || !camadas.jogadorVeItem('parede', w)
   /** A porta que virou secreta depois do olhar é parede lisa na lembrança também. */
   const comAPortaDeAgora = (w: Wall): Wall => {
     const door = paredesDeAgora.get(w.id)?.door

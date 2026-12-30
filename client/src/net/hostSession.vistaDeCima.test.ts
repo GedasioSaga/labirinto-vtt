@@ -10,6 +10,7 @@ import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
 import { gravarQuintal } from '../regras/cidade/blocoDoQuintal'
 import { ESCOLHAS_PADRAO } from '../regras/cidade/gestos'
+import { TORRE, TRECHO } from '../regras/cidade/modelos'
 import { bytesDe, gravarBits, porBit } from '../regras/gas'
 import type { FloorPiece, MapData, Periodo, Prop, RegionPoint, RoomMeta, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult } from './hostSession'
@@ -93,6 +94,12 @@ const FAMILIAS: Readonly<Record<string, Familia>> = {
   'casa da cidade': lembrada((_, x, y) => ({ cidade: { ...SEM_CASAS, grade: G, proximo: 90, quintal: [], bairros: [BAIRRO], casas: [[1, x / G, y / G, 0, 0, 0, 1, 1, 0]] } }), { cidade: SEM_CASAS }),
   'quintal da cidade': lembrada((_, x, y) => ({
     cidade: { grade: G, proximo: 90, casas: [], bairros: [BAIRRO], quintal: gravarQuintal([{ tipo: 'roca', x: x / G, y: y / G, giro: 0, frente: 2, fundo: 1, planta: 1, metade: 1 }]) },
+  }), { cidade: SEM_CASAS }),
+  'muralha da cidade': lembrada((_, x, y) => ({
+    cidade: {
+      grade: G, proximo: 90, casas: [], quintal: [], bairros: [BAIRRO],
+      muralhas: [{ id: 2, p: [[x / G - 1, y / G], [x / G + 1, y / G]], fechada: false, largura: 0.6, cadaTorre: 8, quina: 40, pecas: [[TRECHO, x / G, y / G, 0, 2, 0.6], [TORRE, x / G + 1, y / G, 0, 1.2, 1.2]], portoes: [] }],
+    },
   }), { cidade: SEM_CASAS }),
   gás: lembrada((_, x, y) => ({ gas: gas(x, y) })),
   poça: lembrada((_, x, y) => ({ pocas: [{ id: 'poca', x, y, raio: 1, liquido: 'sangue' }] })),
