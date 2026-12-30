@@ -1,14 +1,18 @@
 /**
  * O CARTÃO DA CIDADE COM MAR (P46), só pelos botões: o tipo troca e volta com as escolhas de antes, refazer usa a mesma semente, a
- * ligação entre as ilhas muda na hora sem mexer em casa, e cada mudança no mapa é um Ctrl+Z.
+ * ligação entre as ilhas muda na hora sem mexer em casa, e cada mudança no mapa é um Ctrl+Z. O botão da cidade branca e azul põe as
+ * escolhas dela nos controles, e o que se muda neles muda a cidade.
  */
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
+import { ESTILO_DE_FABRICA } from '../../regras/cidade/estilo'
 import { ILHAS_DE_FABRICA } from '../../regras/cidade/mar/escolhas'
 import { travessiasDa } from '../../regras/cidade/mar/travessias'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
+import { aindaEComoNasceu } from '../../regras/cidade/pronta/lugar'
+import { MAR_DO_SUL } from '../../regras/cidade/pronta/marDaObra'
 import { ruaDaCidade } from '../../regras/cidade/ruas'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
@@ -29,6 +33,11 @@ const botao = (nome: string): HTMLButtonElement => {
   const achado = [...caixa.querySelectorAll('button')].find((b) => b.textContent === nome)
   if (achado === undefined) throw new Error(`sem o botão ${nome}: ${caixa.textContent}`)
   return achado
+}
+const chave = (nome: string): HTMLInputElement => {
+  const achada = [...caixa.querySelectorAll('label')].find((l) => l.textContent === nome)?.querySelector('input') ?? null
+  if (achada === null) throw new Error(`sem a chave ${nome}`)
+  return achada
 }
 const clicar = (nome: string): void => act(() => botao(nome).click())
 const esperar = (pronto: () => boolean): Promise<void> => act(async () => { await vi.waitFor(() => expect(pronto()).toBe(true), { timeout: 90_000, interval: 5 }) })
@@ -127,4 +136,32 @@ it('no cartão da rua, uma travessia só muda, o bote nasce na água pronto para
   act(() => agora().undo())
   expect(agora().map.tokens).toEqual([])
   expect(useFerramentaDoBairro.getState().recado).not.toBeNull()
+}, TETO_DA_PROVA_MS)
+
+it('a costeira branca e azul nasce pelo botão, com as escolhas nos controles; cada uma muda a cidade na hora, e o Ctrl+Z traz o cartão junto', async () => {
+  clicar('Costeira')
+  clicar('Costeira branca e azul')
+  await esperar(parada)
+  const nasceu = agora().map
+  const daCidade = () => agora().map.cidade
+  expect([daCidade()?.estilo, daCidade()?.moinhos?.lugares.length, daCidade()?.muralhas]).toEqual([ESTILO_DE_FABRICA, 3, undefined])
+  expect([escolhas().costa?.pierEmL, escolhas().costa?.navio, escolhas().costa?.armazens, escolhas().muralhas]).toEqual([true, true, 6, 0])
+  expect([agora().map.aguas?.[0]?.cor, agora().past.length]).toEqual([MAR_DO_SUL.cor, 1])
+
+  // A parede creme: só a cara muda, a cidade segue sendo a do botão.
+  clicar('Creme')
+  await esperar(() => daCidade()?.estilo?.parede === 'creme')
+  expect([daCidade()?.casas, aindaEComoNasceu(agora().map), daCidade()?.pronta?.escolhas.estilo?.parede]).toEqual([nasceu.cidade?.casas, true, 'creme'])
+  act(() => chave('As pás giram').click())
+  await esperar(() => daCidade()?.moinhos?.vento === 0)
+  expect([daCidade()?.moinhos?.lugares, agora().past.length]).toEqual([nasceu.cidade?.moinhos?.lugares, 3])
+
+  // De volta às telhas; o desfazer traz a cidade e os controles.
+  clicar('Telhas')
+  await esperar(() => daCidade()?.estilo === undefined)
+  expect(caixa.textContent).not.toContain('Cor da parede')
+  act(() => agora().undo())
+  expect([daCidade()?.estilo?.parede, escolhas().estilo?.parede, escolhas().moinhos?.vento]).toEqual(['creme', 'creme', 0])
+  act(() => { agora().undo(); agora().undo() })
+  expect([agora().map, escolhas().estilo]).toEqual([nasceu, ESTILO_DE_FABRICA])
 }, TETO_DA_PROVA_MS)

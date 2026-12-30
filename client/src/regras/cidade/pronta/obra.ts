@@ -21,7 +21,7 @@ import { comAsMuralhas, comAsPortas, type PortasDoGesto } from '../portoes'
 import { vidaDaPraca } from '../praca'
 import { quintalDaCidade, quintalDoBairro } from '../quintal'
 import { riscarOBarrado, type Barrado, type CenaDaCidade } from '../terreno'
-import { comOMar, erguerOMar, idDaRua, type MarDaLeva } from './marDaObra'
+import { MAR_DO_SUL, comOMar, erguerOMar, idDaRua, type MarDaLeva } from './marDaObra'
 import type { PlantaDaCidade } from './plano'
 import { pedacosSecos, temChao, type Seco } from './terraSeca'
 
@@ -223,7 +223,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
 
 /** O mapa com o que a leva trouxe. `grade` = a da cidade que está nascendo; `daCidade` = o mar dela, na costeira e no arquipélago. */
 export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, daCidade?: MarDaCidade): MapData {
-  const map = leva.mar === undefined || daCidade === undefined ? antesDoMar : comOMar(antesDoMar, leva.mar, grade, daCidade, leva.aparencia.estilo === undefined ? 'mar' : 'turquesa')
+  const map = leva.mar === undefined || daCidade === undefined ? antesDoMar : comOMar(antesDoMar, leva.mar, grade, daCidade, leva.aparencia.estilo === undefined ? undefined : MAR_DO_SUL)
   const antes: CidadeDoMapa = map.cidade ?? { grade, proximo: 1, bairros: [], casas: [], quintal: [] }
   const mudados = new Map(leva.bairros.map((b) => [b.id, b]))
   const deAntes = new Set(antes.bairros.map((b) => b.id))

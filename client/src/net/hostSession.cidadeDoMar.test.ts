@@ -4,7 +4,8 @@
  * à noite; 5 zona oculta sobre uma ilha, sobre o meio da ponte e sobre um trecho de costa; 6 borda do mapa; 7 cena escura; 8 duas
  * jogadoras em ilhas diferentes; 9 ponte trocada longe dela; 10 tela da mesa; 11 Visão de jogador; 12 camadas Chão e Telhados
  * escondidas; 13 obra nascendo, desfazer e troca; 14 mesa retomada e planta revelada; 15 sala secreta na ilha; 16 imagem dos
- * jogadores; 17 batalha na ponte.
+ * jogadores; 17 batalha na ponte; 18 cidade branca e azul, com moinho longe e perto: as duas cores vão com o que ela conhece da cidade,
+ * o vento, só com um moinho que ela viu, e as escolhas do mestre, nunca.
  *
  * A mesa com o arquipélago inteiro manda, letra por letra, o que manda a mesa que só tem o que a ficha alcança.
  */
@@ -13,11 +14,14 @@ import { aguaNoPiso, aguaQueBarraNoPonto, provaDaAguaDoRecorte } from '../lib/ag
 import { filterMapForPlayer } from '../lib/fogFilter'
 import { pieceBounds } from '../lib/floorSdf'
 import { mapForImageExport } from '../lib/mapImageExport'
+import { LADO_DO_BLOCO, lugarDoBloco } from '../regras/cidade/blocoDoQuintal'
 import { dentroDoContorno } from '../regras/cidade/contas'
-import { cidadeErguida, comIlhas, GRADE as G, levasDaCidade } from '../regras/cidade/mar/mar.testkit'
+import { VENTO_DE_FABRICA } from '../regras/cidade/estilo'
+import { branca, cidadeErguida, comIlhas, GRADE as G, levasDaCidade } from '../regras/cidade/mar/mar.testkit'
 import { linhaPorTipo } from '../regras/cidade/mar/linhaPorTipo'
 import { ehChaoNaAgua } from '../regras/cidade/mar/obraDaRua'
 import { obraNoPonto } from '../regras/cidade/mar/pisoDasObras'
+import { RAIO_DO_MOINHO } from '../regras/cidade/terreno'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import type { FloorPiece, MapData, Prop, Token } from '../types/map'
 import type { TipoDaObra } from '../types/mapa/cidadeDoMar'
@@ -60,12 +64,20 @@ function soOPerto(map: MapData, lugares: readonly Lugar[]): MapData {
     return anel.some(([x, y]) => perto(x, y)) || lugares.some(([x, y]) => dentroDoContorno(anel, x, y))
   }
   const so = ladoALado(map, anelPerto, (b) => perto(...b), perto)
+  const blocoPerto = (id: string): boolean => {
+    const [i, j] = (lugarDoBloco(id) ?? [0, 0]).map((v) => v * LADO_DO_BLOCO)
+    return perto(i, j, i + LADO_DO_BLOCO, j + LADO_DO_BLOCO)
+  }
+  const [estilo, moinhos] = [so.cidade?.estilo, so.cidade?.moinhos]
+  const moinhosPerto = moinhos?.lugares.filter(([, x, y]) => perto(x, y)) ?? []
   return {
     ...so,
     // O farol se vê de longe, com o que há no caminho: a prova dele é outra, abaixo.
     lights: [],
     floor: so.floor.map((f) => (f.obra === undefined ? f : { ...f, obra: { ...f.obra, travessia: f.obra.travessia === undefined ? 'nada' : undefined } })),
-    ...(so.cidade === undefined ? {} : { cidade: { ...so.cidade, proximo: 9_999_999, bairros: so.cidade.bairros.map((b) => ({ ...b, nome: 'Outro nome', semente: b.semente + 1000 })), mar: undefined, pronta: undefined } }),
+    ...(so.cidade === undefined ? {} : { cidade: { ...so.cidade, proximo: 9_999_999, bairros: so.cidade.bairros.map((b) => ({ ...b, nome: 'Outro nome', semente: b.semente + 1000 })), mar: undefined, pronta: undefined,
+      quintal: so.cidade.quintal.filter((b) => blocoPerto(b.id)), estilo: estilo === undefined ? undefined : { ...estilo, flores: 0.1, palmeiras: 0.9, sino: false },
+      moinhos: moinhos === undefined || moinhosPerto.length === 0 ? undefined : { ...moinhos, tamanho: 1.3, lugares: moinhosPerto } } }),
   }
 }
 
@@ -151,7 +163,7 @@ const TETO_DA_PROVA_MS = 120_000
 describe('a cidade com mar para a jogadora', () => {
   it('a pé, de bote, na obra, no escuro, na borda e com lugar escondido, sai só o que ela alcança, igual à mesa que não tem o resto', () => {
     const escolhas = comIlhas({ quantas: 7, ligacao: 'pontes' })
-    const [obra, outra] = [levasDaCidade(escolhas, SEMENTE), cidadeErguida(escolhas, SEMENTE + 1)]
+    const [obra, outra] = [levasDaCidade(branca(escolhas, 4), SEMENTE), cidadeErguida(escolhas, SEMENTE + 1)]
     const inteira = obra[obra.length - 1]
     const { MEIO, PRAIA, OUTRA_PONTA, aoLado, C, caixa } = lugaresDe(inteira)
     const quadrado = ([x, y]: Lugar, lado: number) => cantos([x - lado, y - lado, x + lado, y + lado])
@@ -180,6 +192,17 @@ describe('a cidade com mar para a jogadora', () => {
     expect(fio(mapas.map((m) => ({ ...m, lights: [] })))).toEqual(doPerto)
     // Na praia ela não sabe das ilhas longe: a cada leva só sai o que muda perto dela.
     expect(soOPerto(inteira, [PRAIA]).aguas?.[0].ilhas?.length ?? 0).toBeLessThan(inteira.aguas?.[0].ilhas?.length ?? 0)
+
+    // O estilo: no canto vazio do mapa, nada; ao lado de um moinho, as duas cores e o vento. As escolhas do mestre não saem em lugar nenhum.
+    const estiloEm = (p: Lugar) => {
+      const map = com(inteira, p)
+      const tela = abrirMesa(map).broadcast(map).outbound.map((o) => o.msg).find((m) => m.type === 'snapshot')
+      return tela?.type === 'snapshot' ? tela.map.estiloDasCasas : 'sem tela'
+    }
+    const [, mx, my, tam] = inteira.cidade?.moinhos?.lugares[0] ?? [0, 0, 0, 0]
+    expect(estiloEm([mx + RAIO_DO_MOINHO * tam + 1, my])).toEqual({ tintas: { parede: 'branca', cor: 'azul', pier: 'pedra' }, vento: VENTO_DE_FABRICA })
+    expect(estiloEm(BORDA)).toBeUndefined()
+    expect(doPerto.join()).not.toMatch(/"(cupulas|palmeiras|lugares|moinhos)"/)
 
     // A ilha dentro da zona oculta: a mesa em que ela não existe manda o mesmo, e a imagem dos jogadores também.
     const [comEla, semEla] = [inteira, semAIlha(inteira, caixa)].map((m) => [aoLado(9), ...ateAOutra].map((p) => com(m, p, zona(cantos(caixa)))))
