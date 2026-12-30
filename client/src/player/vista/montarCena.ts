@@ -61,6 +61,7 @@ import { createDestinationsRenderer, createSignalsRenderer } from '../../pixi/dr
 import { MEASURE_OFF, withMeasureArmed } from '../playerMeasure'
 import { criarNumerosDasCasas } from '../drawPlayerMeasure'
 import { createTokenGlides } from '../tokenGlide'
+import { criarEmbaixoDoCasco } from './embaixoDoCasco'
 import { prepareTokenLayer } from '../tokenTouch'
 import { NO_TOUCH } from '../playerZoom'
 import { createTokenTurns } from '../tokenTurn'
@@ -931,6 +932,7 @@ export function montarCena(
     lastSeenCount: 0,
     tokens,
     tokenViews,
+    embaixoDoCasco: criarEmbaixoDoCasco(),
     tokenGlides: createTokenGlides(),
     tokenTurns: createTokenTurns(),
     marcadores: new Set(),

@@ -23,7 +23,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - **Quem voa não está na sala embaixo dele (30/12/2026).** `fichasNoAr` (`regras/veiculo/noAr.ts`) diz quem está no ar. De cima a visão passa por cima das paredes, com o mesmo
   raio (na cena com relevo e "vê mais longe" ligado, a altura do veículo soma, contada sem a sala secreta fechada), mostra a pedra maciça da caverna como a quem olha do andar de cima, e telhado, sala secreta e zona oculta continuam fechados; a passagem por cima não revela, não acha sala secreta e não abre telhado, nem para ela nem para a TV
   (`salasSecretasPara`). O veículo no ar se vê de fora pela visão de sempre. Pergunta nova do tipo "em que sala esta ficha está" exclui `fichasNoAr`. O pouso e a descida
-  no ar perguntam o que há embaixo pelo que os jogadores recebem (`mapaDoPouso` e `embaixoParaQuemJoga`, em `escondidoDosJogadores.ts`), nunca pelo mapa cru. Prova: `net/hostSession.dirigivel.test.ts`.
+  no ar, e o que ela solta do guindaste, seguem o que a tela de quem pilota mostra (`pousoDela.ts`, uma resposta só para os três), nunca o mapa cru; o mestre lê à parte o que há ali (`lib/veiculo/avisoDoPouso.ts`). Prova: `net/hostSession.dirigivel.test.ts`.
 - **O mapa acaba na borda para todos (29/12/2026).** O corte é UM, no começo de `recorteDoGrupo` (`mapaAteABorda.ts`), no molde da zona oculta: dali para baixo nenhuma fase sabe
   que existe algo do lado de fora. A pergunta "está dentro do mapa?" é só `dentroDaBorda` (`regras/bordaDoMapa.ts`); campo novo que vai na rede com lugar no mapa entra no corte. A ficha
   DELA segue no recorte dela onde estiver, com quem vai junto (`quemVaiJunto.ts`). Prova: `net/hostSession.bordaDoMapa.test.ts` (família nova ganha uma linha em `ISCAS`).

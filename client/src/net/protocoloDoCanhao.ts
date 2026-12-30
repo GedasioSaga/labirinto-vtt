@@ -9,6 +9,7 @@
  */
 import { lerEfeitos, MODELOS_DO_CANHAO, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
+import { LADOS_DO_CASCO, type LadoDoCasco } from '../regras/veiculo/canhoesDeBordo'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
 import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
@@ -77,6 +78,10 @@ export interface ResultadoDoTiro {
   readonly pegos: readonly string[]
 }
 
+/** A bordo do dirigível de guerra ela pede um lado, e não uma peça (30/12/2026): qual canhão é, quem escolhe é o mestre. */
+export const pedidoDoLado = (lado: LadoDoCasco): string => `bordo:${lado}`
+export const ladoPedido = (propId: string): LadoDoCasco | null => LADOS_DO_CASCO.find((lado) => pedidoDoLado(lado) === propId) ?? null
+
 /** Jogador -> mestre. A firmeza é a da mira dela agora, de 0 a 1; o mestre corta pelo relógio dele. */
 export type CanhaoPlayerMessage =
   | { readonly type: 'canhao.pegar'; readonly propId: string }
@@ -98,6 +103,8 @@ export interface CanhaoNaMaoNoFio {
   readonly vista?: number
   /** O mestre desligou o "Para na parede": a mira dela passa reto. Ausente = a mira para na parede que ela conhece. */
   readonly atravessa?: true
+  /** De quantas casas acima do chão ele atira, já somadas no `alcance`: a mira dela passa por cima dos muros. Ausente = do chão. */
+  readonly altura?: number
 }
 
 /** O que sente quem não vê nada do tiro: a força em px, a duração em s e a força do som, só a que não é 1. */
@@ -159,7 +166,7 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
     if (!ehModelo(data.modelo) || !ehNumeroFinito(data.alcance) || data.alcance <= 0) return null
     const { som, coice, vista } = lerEfeitos({ som: data.som, coice: data.coice, vista: data.vista }) ?? {}
     const esperaS = ehNumeroFinito(data.esperaS) && data.esperaS >= 0 ? { esperaS: data.esperaS } : {}
-    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }), ...(coice === undefined ? {} : { coice }), ...(vista === undefined ? {} : { vista }), ...(data.atravessa === true ? { atravessa: true } : {}) }
+    return { type: 'canhao.naMao', peca, modelo: data.modelo, alcance: data.alcance, ...esperaS, ...lerMunicao(data.municao), ...(som === undefined ? {} : { som }), ...(coice === undefined ? {} : { coice }), ...(vista === undefined ? {} : { vista }), ...(data.atravessa === true ? { atravessa: true } : {}), ...(ehNumeroFinito(data.altura) && data.altura > 0 ? { altura: data.altura } : {}) }
   }
   if (data.type === 'canhao.foi') {
     return ehNumeroFinito(data.esperaS) && data.esperaS >= 0 && ehNumeroFinito(data.ultimaQuedaS) && data.ultimaQuedaS >= 0

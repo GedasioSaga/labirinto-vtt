@@ -87,7 +87,7 @@ const quemVoa = (efeitos: EfeitosDaVersao): Readonly<Record<string, EfeitosDaVer
   const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
   return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA } }
 }
-const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Lanternas', pontos })
+const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => luz('Lanternas', ...pontos)
 
 export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Record<string, EfeitosDaVersao>>>>> = {
   // ---------- as de antes, só com a chave ----------

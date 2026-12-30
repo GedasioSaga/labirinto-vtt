@@ -51,7 +51,7 @@ import { raioDaFoto } from './fichas/moldura/medidas'
 import { contornarCorpo, girarCorpos, pararCorpo, reescalarCorpo, sincronizarCorpo } from './fichas/corpoDoVeiculo'
 import { andarAsViagens, criarViagens, poseNaTela, seguirViagem } from './fichas/viagemDoVeiculo'
 import { createTokenTurns } from '../player/tokenTurn'
-import { meiaCaixaDoCorpo, temCorpo } from '../regras/veiculo/corpo'
+import { altoDoCorpoNoMeio, temCorpo } from '../regras/veiculo/corpo'
 import { encaixarDentro, sincronizarMoldura, soltarMoldura, topoDaMoldura } from './fichas/moldura/vistaDaMoldura'
 import { textoComAltura } from '../regras/movimento/rotulo'
 import type { TokenGlideContext, TokensMotion, TokensRenderer } from './fichas/tiposDoRenderer'
@@ -773,7 +773,7 @@ export function createTokensRenderer(motion?: TokensMotion): TokensRenderer {
       if (comCorpo) {
         ensureGraphics(entry).clear()
         entry.moldura = soltarMoldura(entry.moldura)
-        outlineRadius = baseDoLado = meiaCaixaDoCorpo(token, gridSize).y
+        outlineRadius = baseDoLado = altoDoCorpoNoMeio(token, gridSize)
         if (selected) contornarCorpo(entry.ring, token, gridSize, { width: 4, color: SELECTION_COLOR })
         else if (ghost || token.secret === true) contornarCorpo(entry.ring, token, gridSize, { width: 2, color: 0xffffff })
       } else if (photoRef !== null) {

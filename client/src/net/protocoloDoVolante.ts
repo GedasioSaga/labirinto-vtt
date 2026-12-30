@@ -26,6 +26,8 @@ export type VolantePlayerMessage =
   | { type: 'volante.largar' }
   /** Quem dirige o que voa o faz subir, descer ou pousar (29/12/2026). */
   | { type: 'volante.altura'; nivel: NivelDoVoo }
+  /** Quem dirige usa o guindaste (30/12/2026): ergue o que `VolanteDela.guindaste` ofereceu, ou solta. Qual objeto, o mestre escolhe. */
+  | { type: 'volante.guindaste' }
 
 /** Um colega a bordo, por fora como ela: o volante passa na hora. Quem está lá dentro nunca vem aqui, nem a contagem. */
 export interface ColegaNoVeiculo {
@@ -41,6 +43,8 @@ export interface PedidoDoVolante {
   nome?: string
   faltaS: number
 }
+
+export type AcaoDoGuindaste = 'erguer' | 'soltar'
 
 export interface VolanteDela {
   /** A ficha dela: por fora, em cima do veículo, ou no mapa de dentro. */
@@ -64,13 +68,17 @@ export interface VolanteDela {
   foraDaOrdem?: true
   /** Só no veículo que voa: a que altura ele está, e se ela pode mudar (dirige, e o mestre deixa). */
   altura?: { agora: NivelDoVoo; pode?: true }
+  /** `fora`: o casco tem canhões que ela pode usar. Qual deles, o mestre escolhe (`protocoloDoCanhao.ts`, `pedidoDoLado`). */
+  canhoes?: true
+  /** `eu`, no dirigível de carga: o que o gancho faz agora, com um objeto que está na tela dela. Ausente = nada a erguer nem a soltar. */
+  guindaste?: { acao: AcaoDoGuindaste; nome: string }
   /** O pedido dela à espera de resposta. */
   pedi?: { faltaS: number }
   recebi?: PedidoDoVolante
 }
 
 /** Por que não. `agoraNao` e `semResposta` são a resposta de quem ela pediu; o resto, do mestre conferindo. */
-export const MOTIVOS_DO_VOLANTE = ['ocupado', 'longe', 'indisponivel', 'pausa', 'travada', 'congelada', 'calma', 'agoraNao', 'semResposta', 'semPouso'] as const
+export const MOTIVOS_DO_VOLANTE = ['ocupado', 'longe', 'indisponivel', 'pausa', 'travada', 'congelada', 'calma', 'agoraNao', 'semResposta', 'semPouso', 'semCarga', 'cargaNaoCabe'] as const
 export type MotivoDoVolante = (typeof MOTIVOS_DO_VOLANTE)[number]
 
 export type VolanteHostMessage =
@@ -83,6 +91,7 @@ export function parseVolantePlayerMessage(value: Record<string, unknown>): Volan
     case 'volante.dirigir':
     case 'volante.pedir':
     case 'volante.largar':
+    case 'volante.guindaste':
       return { type: value.type }
     case 'volante.altura':
       return ehNivelDoVoo(value.nivel) ? { type: 'volante.altura', nivel: value.nivel } : null
@@ -126,6 +135,8 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(v.volta === true ? { volta: true } : {}),
     ...(v.foraDaOrdem === true ? { foraDaOrdem: true } : {}),
     ...(isRecord(v.altura) && ehNivelDoVoo(v.altura.agora) ? { altura: { agora: v.altura.agora, ...(v.altura.pode === true ? { pode: true } : {}) } } : {}),
+    ...(v.canhoes === true ? { canhoes: true } : {}),
+    ...(isRecord(v.guindaste) && (v.guindaste.acao === 'erguer' || v.guindaste.acao === 'soltar') && ehTextoAte(v.guindaste.nome, 1, NOME_MAX) ? { guindaste: { acao: v.guindaste.acao, nome: v.guindaste.nome } } : {}),
     ...(isRecord(v.pedi) && ehFalta(v.pedi.faltaS) ? { pedi: { faltaS: v.pedi.faltaS } } : {}),
     ...(recebi === undefined ? {} : { recebi }),
   }

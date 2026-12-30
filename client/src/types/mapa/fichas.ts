@@ -212,6 +212,22 @@ export interface VooDoVeiculo {
   passo?: number
   /** Só o mestre muda a altura. Ausente = quem dirige também muda. */
   soOMestre?: true
+  /** O DANO DE QUEM CAI DELE (30/12/2026, `regras/veiculo/queda.ts`). Ausente = desligado, com o valor de partida. */
+  queda?: QuedaDoVoo
+  /** O GUINDASTE do dirigível de carga (30/12/2026, `regras/veiculo/guindaste.ts`). Ausente = ligado, com o peso de fábrica. */
+  guindaste?: GuindasteDoVoo
+}
+
+/** `peso`: quantas casas de área ele ergue, até 36. Ausente = 9. */
+export interface GuindasteDoVoo {
+  desligado?: true
+  peso?: number
+}
+
+/** Quanto cada casa de altura tira de quem cai, de 1 a 50. `desligado` guarda o número de quem desligou. */
+export interface QuedaDoVoo {
+  porCasa: number
+  desligado?: true
 }
 
 export type ModoDaViagem = 'parado' | 'devagar' | 'rapido'
@@ -244,6 +260,17 @@ export interface CorpoDoVeiculo {
   objeto: Prop
   /** O lugar dele na lista de objetos (quem está por cima de quem), para voltar ao mesmo. Nunca vai ao jogador. */
   ordem?: number
+  /** O objeto no gancho do guindaste (`regras/veiculo/guindaste.ts`). Ausente = o gancho está vazio, ou o veículo não tem guindaste. */
+  carga?: CargaDoGuindaste
+}
+
+/** O objeto erguido, inteiro como estava no mapa: ele não está mais em `MapData.props`. */
+export interface CargaDoGuindaste {
+  objeto: Prop
+  /** O lugar dele na lista de objetos. Nunca vai ao jogador. */
+  ordem?: number
+  /** Para onde a nave olhava quando ele subiu, em graus: a carga vira com ela. */
+  giro: number
 }
 
 /** Uma melhoria do puzzle do barco valendo no veículo (`puzzles/barco/noMapa.ts`): o que ela somou, para dar para tirar. */

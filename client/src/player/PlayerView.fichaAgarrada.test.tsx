@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Container, EventBoundary, FederatedPointerEvent } from 'pixi.js'
 import { FAIXAS_JOGADOR } from '../lib/camadas/ordem'
 import { createEmptyMap } from '../lib/mapFactory'
+import { boardVehicle } from '../lib/vehicle'
+import { objetoViraVeiculo } from '../regras/veiculo/conversao'
+import { comNivel } from '../regras/veiculo/noAr'
 import type { MapData, RegionPoint, Token } from '../types/map'
 import { DEFAULT_PLAYER_SETTINGS } from './PlayerPanel'
 import { PlayerView } from './PlayerView'
@@ -328,6 +331,29 @@ describe('PlayerView — pegar a própria ficha dá sinal de que pegou', () => {
     await mostra({ ...props, map: salao([]) })
     soltar(onde)
     expect(pegada()).toEqual(SOLTA)
+  })
+
+  it('a bordo do que voa, ela segue por cima do casco: solta, na mão e solta de novo', async () => {
+    const balao: MapData['props'][number] = { id: 'balao', src: '', x: ANA.x, y: ANA.y, width: 280, height: 140, linkedMapPath: null, mobilia: 'dirigivelPequeno' }
+    const embarcou = boardVehicle(objetoViraVeiculo({ ...salao(), offFloor: 'free', props: [balao] }, 'balao', 'v'), 'v', ANA.id)
+    if (!embarcou.ok) throw new Error('esperava a Ana a bordo')
+    await monta(base(comNivel(embarcou.map, 'v', 'alto')))
+    // Só a ficha dela pega o toque: a outra da camada é o casco.
+    const camada = mundo().children.at(FICHAS_DA_PONTA)?.children ?? []
+    const [ana, casco] = [camada.find((c) => c.eventMode === 'static'), camada.find((c) => c.eventMode !== 'static')]
+    if (ana === undefined || casco === undefined) throw new Error('esperava a ficha e o casco')
+    const porCima = (quando: string): void => expect(ana.zIndex, quando).toBeGreaterThan(casco.zIndex)
+    porCima('solta')
+    const e = dedo(1, naTela(ANA), true)
+    act(() => {
+      palco().emit('pointerdowncapture', e)
+      ana.emit('pointerdown', e)
+    })
+    expect(ana.cursor).toBe('grabbing')
+    porCima('na mão')
+    soltar(naTela(ANA))
+    expect(ana.cursor).toBe('grab')
+    porCima('solta de novo')
   })
 
   it('com o sistema pedindo menos movimento, só o cursor muda', async () => {

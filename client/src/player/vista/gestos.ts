@@ -137,7 +137,7 @@ export function criarGestos(
       edgeAt: null,
     }
     // Pegou: a ficha cresce e o cursor fecha a mão já no toque, antes de andar.
-    // Ela é do jogador: só a própria ficha recebe o toque (`applyTokenTouch`).
+    // Ela é do jogador: só a própria ficha recebe o toque (`syncTokenTouch`).
     syncTokenLift(view, true, true)
     // Na tela também, com o mouse parado: o Pixi só trocaria o cursor no primeiro movimento.
     showCursorNow(event, TOKEN_HELD_CURSOR)

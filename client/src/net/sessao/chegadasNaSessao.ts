@@ -15,8 +15,9 @@ import { arrivalSpot, arrivalSpotWithoutPin, isArrivalOnly, resolvePinTravel, SA
 import { semAsCongeladas } from '../../lib/congelar'
 import { type Seat, entourageNear, entourageSeats } from '../../lib/travelTogether'
 import { fichasNaCamadaDoJogador, filterMapForPlayer, espiadaPeloPino } from '../../lib/fogFilter'
-import { casasJuntoDe, chaoDaChegada, type ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
+import { casasJuntoDe, chaoDaChegada, type ChaoDaChegada, type QuemChega } from '../../lib/nevoa/chegadaDela'
 import { esbarradasNoLugar } from '../../lib/nevoa/esbarraoNaSecreta'
+import { pousoDela, type PousoDela } from '../../lib/nevoa/pousoDela'
 import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { pinClearance, gatherSpots, seatIsTaken } from '../../lib/gatherParty'
 import { LOCK_ANSWER_MIN_INTERVAL_MS } from './limitesDaSessao'
@@ -401,9 +402,16 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
 
   /** O chão de `to` para `playerId`, com a `ficha` dele já no lugar em que chega (`null` = ainda sem lugar): só com as paredes da tela dele. */
   function chaoDeQuemChega(playerId: string, to: MapData, ficha: Token | null): ChaoDaChegada {
-    const memory = existingMemory(playerId, to, ficha === null ? 0 : pisoDe(ficha))
-    return chaoDaChegada(to, ficha, { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas), fichasDela: ownership[playerId] ?? [] })
+    return chaoDaChegada(to, ficha, oQueElaConhece(playerId, to, ficha === null ? 0 : pisoDe(ficha)))
   }
+
+  function oQueElaConhece(playerId: string, to: MapData, piso: number): QuemChega {
+    const memory = existingMemory(playerId, to, piso)
+    return { playerId, secretReveals, salasDescobertas: memory?.secretRooms, paredesEsbarradas: esbarradasNoLugar(to.walls, memory?.paredesReveladas), fichasDela: ownership[playerId] ?? [] }
+  }
+
+  /** O chão embaixo do veículo que voa, como a tela de quem o pilota mostra (`lib/nevoa/pousoDela.ts`). */
+  const pousoDe = (playerId: string, map: MapData, veiculo: Token): PousoDela => pousoDela(map, veiculo, oQueElaConhece(playerId, map, pisoDe(veiculo)))
 
   /**
    * O séquito da reunião, nas casas que o plano já escolheu. O plano vem do
@@ -662,6 +670,6 @@ export function criarChegadasNaSessao(ctx: ContextoDasChegadas) {
   return {
     doPisoDe, onBoardTokens, transferResult, handlePeek, handlePinAnswer, handleMarkPlace, handleAway, withEntourage,
     loanedFollowers, carriedAlong, cenaDasDonas, carriedSeats, withPlannedEntourage, withoutCarriedInEntourage, chaoDeQuemChega,
-    seenOnArrival, casaNoPino, casaSemPino,
+    seenOnArrival, casaNoPino, casaSemPino, pousoDe,
   }
 }

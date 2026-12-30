@@ -37,14 +37,14 @@ export const AVISO_DO_POUSO: Record<PorQueNaoPousa, string> = {
 
 /**
  * O que muda de quem pergunta: o mestre vê tudo; quem joga, o que a tela dela mostra. O mapa dela já vem sem o que o recorte não entrega
- * (`mapaDoPouso` e `embaixoParaQuemJoga`, em `lib/nevoa/escondidoDosJogadores.ts`): o "não" e a casa em que ela assenta contariam o que há ali.
+ * (`lib/nevoa/pousoDela.ts`): o "não" e a casa em que ela assenta contariam o que há ali.
  */
 export interface OQueHaEmbaixo {
   /** O que quem pergunta não vê e por isso não segura. */
   escondidos?: EscondidosDoPasso & EscondidosDoVeiculo
   /** As fichas que contam embaixo. Ausente = todas. */
   ocupantes?: readonly Token[]
-  /** Os telhados que quem pergunta vê, com a área secreta que ainda não achou. Ausente = todos os do mapa. */
+  /** Os telhados que quem pergunta vê. Ausente = todos os do mapa. */
   telhados?: readonly RegionPoint[][]
 }
 
