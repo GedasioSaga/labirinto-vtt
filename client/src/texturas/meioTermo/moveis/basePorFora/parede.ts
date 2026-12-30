@@ -125,6 +125,8 @@ export const canosDeParede: VersoesDaMaquina = { retos: canos('retos'), comCurva
 
 const FILME: Rgb = [0x3c, 0x4c, 0x58]
 const OSSO: Rgb = [0xd2, 0xdc, 0xdc]
+/** Sem a luz de trás o osso é só um cinza: a chapa quase não se lê. */
+const OSSO_NO_ESCURO: Rgb = [0x6c, 0x78, 0x7e]
 
 /** As formas de cada chapa, em px, com o quanto cada osso clareia o filme. */
 type Osso = readonly [forma: Forma, claro: number]
@@ -155,8 +157,8 @@ function chapaDeRaioX(qual: keyof typeof OSSOS): VersaoDaMaquina {
       camada: 3, contorno: 0.5, bisel: 0.3,
       pincel: (x, y, s) => {
         s[4] = ligado ? 0.55 : 0
-        puxar(s, [0x74, 0x88, 0x94], 0.36 * passoSuave(18, 4, Math.hypot(x, y * 0.9)) + 0.16 * fbm(x / 900 + 0.5, y / 900 + 0.5, 50, 2, 6501))
-        for (const [forma, claro] of ossos) puxar(s, claro > 0 ? OSSO : FILME, Math.abs(claro) * dentro(forma.d(x, y), 0.9))
+        puxar(s, [0x74, 0x88, 0x94], (ligado ? 0.36 : 0.1) * passoSuave(18, 4, Math.hypot(x, y * 0.9)) + 0.16 * fbm(x / 900 + 0.5, y / 900 + 0.5, 50, 2, 6501))
+        for (const [forma, claro] of ossos) puxar(s, claro > 0 ? (ligado ? OSSO : OSSO_NO_ESCURO) : FILME, Math.abs(claro) * dentro(forma.d(x, y), 0.9))
       },
     })
     for (const [i, x] of [-8, 8].entries()) q.bloco(caixa(x - 2.4, -19, x + 2.4, -14.6, 0.8), 7, 9, LATAO, 8 + i, { camada: 4, bisel: 0.9, contorno: 0.5, metal: 0.36 })

@@ -80,11 +80,15 @@ const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: tr
 
 /** A base de transmissão por fora (30/12/2026): a lente que gira, a cabeça que varre, o motor, a hélice e o que acende. */
 const DO_FAROL: EfeitosDaVersao = { giro: { nome: 'A luz gira' }, janela: vidroAceso('Luz do farol', ponto(0, 57.5, 34, 104, { noGiro: true }), ponto(0, -57.5, 34, 104, { noGiro: true })) }
-const NA_GUARITA: EfeitosDaVersao = { janela: vidroAceso('Janela acesa', ponto(0, 44, 16, 20), ponto(44, 0, 16, 20), ponto(-44, 0, 16, 20)) }
+const NA_GUARITA: EfeitosDaVersao = { janela: vidroAceso('Janela acesa', ponto(0, 49, 16, 20), ponto(49, 0, 16, 20), ponto(-49, 0, 16, 20)) }
 const NO_MASTRO = (x = 0, y = 0): EfeitosDaVersao => ({ janela: luz('Luz do topo', ponto(x, y, 20, 110)) })
 const DO_GERADOR: EfeitosDaVersao = { giro: { nome: 'Ventoinha' }, fumaca: FUMACA }
 const VARRE: EfeitosDaVersao = { giro: { nome: 'Varre', barra: 'Velocidade da varredura', semSentido: true }, janela: vidroAceso('Luz do holofote', ponto(0, 30, 30, 42, { noGiro: true })) }
-const NA_BEIRA: EfeitosDaVersao = { janela: vidroAceso('Luzes da beira', ...Array.from({ length: 12 }, (_nada, i) => ponto(153 * Math.cos(((i + 0.5) / 6) * Math.PI), 153 * Math.sin(((i + 0.5) / 6) * Math.PI), 18, 4))) }
+/** As doze luzes da beira. No círculo gasto, uma em cada três queimou, e ali não há claro. */
+const naBeira = (queimadas = false): EfeitosDaVersao => ({
+  janela: vidroAceso('Luzes da beira', ...Array.from({ length: 12 }, (_nada, i) => i).filter((i) => !queimadas || i % 3 !== 1).map((i) => ponto(153 * Math.cos(((i + 0.5) / 6) * Math.PI), 153 * Math.sin(((i + 0.5) / 6) * Math.PI), 18, 4))),
+})
+const NA_BEIRA = naBeira()
 const DA_CHAPA: EfeitosDaVersao = { janela: vidroAceso('Painel aceso', ponto(0, 0, 30, 6, { achata: 0.8 })) }
 
 /** Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. */
@@ -158,7 +162,7 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   caixaDeForca: { queimada: { faisca: faisca(ponto(2, 12, 20, 12)) } },
   holofoteDeVigia: { noTripe: VARRE, comGrade: VARRE, gasto: VARRE },
   heliceDeVento: { tresPas: GIRO_SO, seisPas: GIRO_SO, gasta: GIRO_SO },
-  circuloDePouso: { comEmblema: NA_BEIRA, comH: NA_BEIRA, lisa: NA_BEIRA, gasta: NA_BEIRA, imagemSua: NA_BEIRA },
+  circuloDePouso: { comEmblema: NA_BEIRA, comH: NA_BEIRA, lisa: NA_BEIRA, gasta: naBeira(true), imagemSua: NA_BEIRA },
   canosDeParede: { vazando: VAPOR_SO },
   radiografia: { torax: DA_CHAPA, mao: DA_CHAPA, cranio: DA_CHAPA },
 }
