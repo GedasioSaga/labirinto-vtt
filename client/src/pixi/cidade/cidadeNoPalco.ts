@@ -122,7 +122,7 @@ function criarFaixa(nome: string): Container {
 
 const tintasDaCidade = ({ estilo }: Pick<CidadeParaDesenhar, 'estilo'>): TintasDaCasa => tintasEmNumeros(estilo ?? ESTILO_DE_FABRICA)
 
-function corDaCasa(tinta: number, x: number, y: number, tintas: TintasDaCasa): number {
+function corDaCasa(tinta: number, x: number, y: number, tintas: TintasDaCasa): number | string {
   if (!ehTintaBranca(tinta)) return telhaDaTinta(tinta)[1]
   const [r, g, b] = corDeLonge(vesteDaTinta(tinta, x, y), tintas)
   return (Math.round(r) << 16) | (Math.round(g) << 8) | Math.round(b)

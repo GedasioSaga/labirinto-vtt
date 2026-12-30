@@ -23,7 +23,7 @@ import { ehChaoNaAgua } from '../regras/cidade/mar/obraDaRua'
 import { obraNoPonto } from '../regras/cidade/mar/pisoDasObras'
 import { RAIO_DO_MOINHO } from '../regras/cidade/terreno'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
-import type { FloorPiece, MapData, Prop, Token } from '../types/map'
+import type { CamadaId, FloorPiece, MapData, Prop, Token } from '../types/map'
 import type { TipoDaObra } from '../types/mapa/cidadeDoMar'
 import { createHostSession, type HostSession } from './hostSession'
 
@@ -182,7 +182,7 @@ describe('a cidade com mar para a jogadora', () => {
       ...[BORDA, [inteira.width - 2, 2] as const].map((p) => com(inteira, p)),
       com(inteira, MEIO, { dark: true }),
       ...[zona(quadrado(MEIO, 3)), zona(quadrado(PRAIA, 4)), secreta].flatMap((extra) => naPonte.map((p) => com(inteira, p, extra))),
-      ...[['chao'], ['telhados']].map((ids) => com(inteira, PRAIA, { versaoDasCamadas: 2, ocultasDoJogador: ids })),
+      ...(['chao', 'telhados'] satisfies CamadaId[]).map((id) => com(inteira, PRAIA, { versaoDasCamadas: 2, ocultasDoJogador: [id] })),
       com(obra[0], PRAIA),
       com(outra, PRAIA),
       com(outra, C),
