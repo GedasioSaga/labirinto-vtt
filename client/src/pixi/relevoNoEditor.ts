@@ -360,7 +360,7 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
       if (comprimento(p[0] - ultimo[0], p[1] - ultimo[1]) < PASSO_DA_MAO) return false
       t.pontos.push(p)
       if (t.tipo === 'rio' || t.tipo === 'lago') molhar(t, ultimo, p)
-      else if (t.tipo !== 'penhasco') pincelar(t, ultimo, p)
+      else if (t.tipo === 'altura' || t.tipo === 'material') pincelar(t, ultimo, p)
     }
     return false
   }
