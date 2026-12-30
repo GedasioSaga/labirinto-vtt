@@ -62,6 +62,7 @@ import {
   S_SORTEIO_DA_PECA,
   type LuzDoMaterial,
 } from './telhadoMateriais'
+import { comecarCupula } from './telhadoCupula'
 import { pintarChamineNaLinha, posicaoDaChamine, type ChamineNoTelhado } from './meioTermo/chamine'
 import {
   coberturaDaCumeeira,
@@ -806,6 +807,7 @@ export function comecarTelhado(
     return { imagem: vazia, pintarLinhas: () => true }
   }
   const modeloUsado: ModeloDoTeto = MODELOS_DO_TETO.includes(modelo) ? modelo : 'telhas'
+  if (modeloUsado === 'cupula') return comecarCupula(poligono, corHex, (larguraMundo, alturaMundo) => escalaDoTelhado(larguraMundo, alturaMundo, escala))
   const [baseR, baseG, baseB] = rgb(corDoTetoOuPadrao(modeloUsado, corHex))
   const luzNova = LUZ_DO_MODELO_NOVO[modeloUsado] ?? null
   // O metal reflete: mais diferença de luz entre as águas. Nos outros, × 1 (os mesmos bytes de antes).
