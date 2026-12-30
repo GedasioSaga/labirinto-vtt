@@ -4,7 +4,7 @@ import { filterFloorMemory, type FloorMemoryView, type PlanMemory } from '../../
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallSamples } from '../../lib/nevoa/amostras'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { type PlayerMemory } from '../memoriaNoHost'
-import { cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
+import { cavernaSemAsSalas, cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
 import { allScenes, type HostWorld } from './mundoDaSessao'
 
@@ -72,6 +72,7 @@ export function somarPlantasSemAsSalas(minha: PlanMemory, dela: PlanMemory, sala
     stairs: fora(dela.stairs, stairSamples),
     pins: fora(dela.pins, (p) => [{ x: p.x, y: p.y }]),
     construcoes: fora(dela.construcoes ?? new Map(), propSamplePoints),
+    ...(dela.caverna === undefined ? {} : { caverna: cavernaSemAsSalas(dela.caverna, contornos) }),
   })
 }
 

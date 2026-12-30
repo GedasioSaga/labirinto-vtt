@@ -8,6 +8,9 @@ import { documentoNovo } from '../documentos/biblioteca'
 import { strokeCells } from '../lib/concealBrush'
 import { buildLineDrawing, buildRoomFromDraft } from '../lib/drawingFactory'
 import { createEmptyMap } from '../lib/mapFactory'
+import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
+import { cavar } from '../regras/caverna/gestos'
+import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { gravarQuintal } from '../regras/cidade/blocoDoQuintal'
 import { ESCOLHAS_PADRAO } from '../regras/cidade/gestos'
 import { TORRE, TRECHO } from '../regras/cidade/modelos'
@@ -101,6 +104,10 @@ const FAMILIAS: Readonly<Record<string, Familia>> = {
       muralhas: [{ id: 2, p: [[x / G - 1, y / G], [x / G + 1, y / G]], fechada: false, largura: 0.6, cadaTorre: 8, quina: 40, pecas: [[TRECHO, x / G, y / G, 0, 2, 0.6], [TORRE, x / G + 1, y / G, 0, 1.2, 1.2]], portoes: [] }],
     },
   }), { cidade: SEM_CASAS }),
+  caverna: lembrada((m, x, y) => {
+    const { cavernas } = comOGesto(m, 0, cavar(cenaDaCaverna(m, 0, { casca: 1, irregular: 0 }), [[x / G, y / G]], 1.5), { grao: 3, aparencia: APARENCIA_PADRAO })
+    return { cavernas }
+  }),
   gás: lembrada((_, x, y) => ({ gas: gas(x, y) })),
   poça: lembrada((_, x, y) => ({ pocas: [{ id: 'poca', x, y, raio: 1, liquido: 'sangue' }] })),
   plataforma: lembrada((_, x, y) => ({ plataformas: [{ id: 'elevador', x: x - 40, y: y - 40, largura: 80, altura: 80, paradas: [0, 2], atual: 0, segundos: 3, aparencia: 'madeira' }] })),
