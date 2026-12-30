@@ -379,9 +379,9 @@ export function ligarRelogiosDaCena(
     const vista = { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height }
     scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
     scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })
-    // AS JANELAS DO TELHADO acendem com a hora da cena dela; o telhado espiado, com o buraco da visão, não dá luz.
+    // AS JANELAS DO TELHADO acendem com a hora da cena dela; o espiado e o da casa em que ela está, com o buraco da visão, não dão luz.
     scene.telhados.acenderJanelas(nivelDasJanelas(tinta?.periodo))
-    const janelas = scene.telhados.luzesDasJanelas(scene.peekedRoofs)
+    const janelas = scene.telhados.luzesDasJanelas(scene.peekedRoofs, scene.tetosDeDentro.miolo)
     // A caverna dela é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
     const escuro = escuroDaCaverna(m, 0)
     // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.

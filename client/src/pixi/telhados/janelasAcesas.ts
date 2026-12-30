@@ -72,6 +72,7 @@ export function janelasDoTelhado(id: string, enfeites: EnfeitesNoTelhado, serra:
   const vidros = vidrosAcesos(enfeites, serra, lucarnasApagadas, grade)
   if (vidros.length === 0) return null
   const no = new Graphics()
+  no.label = 'janelasAcesas'
   no.eventMode = 'none'
   for (const { pontos, forca } of vidros) {
     const m = centro(pontos)

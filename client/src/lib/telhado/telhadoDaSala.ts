@@ -76,6 +76,14 @@ export function mudarTelhado(map: MapData, id: string, mudanca: MudancaDoTelhado
   })
 }
 
+/** A sala que desligou a chaminé, sem o que era só dela: a fumaça e quantas são. Não sobrou nada no telhado: o campo sai. */
+export function semAsOpcoesDaChamine(room: RoomMeta): RoomMeta {
+  const { telhado, ...resto } = room
+  if (telhado === undefined) return room
+  const { fumaca: _fumaca, quantasChamines: _quantas, ...fica } = telhado
+  return Object.keys(fica).length === 0 ? resto : { ...resto, telhado: fica }
+}
+
 /** Põe um telhado inteiro (os botões prontos e o Sortear), num passo só. */
 export function vestirTelhado(map: MapData, id: string, pronto: TelhadoPronto): MapData {
   const cor = pronto.cor !== null && corDoTetoValida(pronto.cor) ? pronto.cor.toLowerCase() : undefined

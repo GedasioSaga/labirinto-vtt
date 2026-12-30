@@ -142,7 +142,11 @@ export function criarVivosDosTelhados({ ticker, reducedMotion, now = () => perfo
         no.eventMode = 'none'
         topo.addChild(no)
       }
-      if (fumaca !== null) fumaca.visible = !escondida
+      if (seta !== null) seta.label = 'cataVento'
+      if (fumaca !== null) {
+        fumaca.label = 'fumaca'
+        fumaca.visible = !escondida
+      }
       const v: VivosDeUm = { topo, fumaca, nuvens, seta }
       vivos.set(id, v)
       posar(v, reducedMotion() ? 0 : now())

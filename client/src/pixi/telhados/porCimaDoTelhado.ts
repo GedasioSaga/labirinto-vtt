@@ -24,16 +24,27 @@ export interface PorCimaDoTelhado {
   tirar: (id: string) => void
   /** 0 = janelas apagadas (dia), 1 = noite. */
   acender: (nivel: number) => void
-  /** As luzes das janelas: a MESMA lista enquanto nada muda (o mapa de luz compara por referência). */
-  luzes: (telhados: Iterable<TelhadoPorBaixo>, menosNesta?: Container) => readonly Light[]
+  /**
+   * As luzes das janelas: a MESMA lista enquanto nada muda (o mapa de luz compara por referência). `menosNestas`: os nós em que
+   * o telhado tem um buraco (o espiado, o de quem está dentro). A máscara deles tapa o telhado, mas não a luz.
+   */
+  luzes: (telhados: Iterable<TelhadoPorBaixo>, menosNestas: readonly Container[]) => readonly Light[]
+  /** A imagem exportada sai sem a hora da sessão: as janelas apagam, como a tinta da noite, e a fumaça some. */
   naImagem: (sim: boolean) => void
   destruir: () => void
+}
+
+/** O telhado aparece cheio e fora de `menosNestas`? Sobe pelos pais: o do prédio mora dentro do nó dele, que abre e some inteiro. */
+function aVistaInteiro(camada: Container, menosNestas: readonly Container[]): boolean {
+  for (let no: Container | null = camada; no !== null; no = no.parent) if (menosNestas.includes(no) || !no.visible || no.alpha <= 0.5) return false
+  return true
 }
 
 export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): PorCimaDoTelhado {
   const vivos = relogio === undefined ? null : criarVivosDosTelhados(relogio)
   const janelas = new Map<string, JanelasDeUm>()
   let nivel = 0
+  let exportando = false
   let dadas: { de: readonly (readonly Light[])[]; nivel: number; luzes: readonly Light[] } = { de: [], nivel: 0, luzes: [] }
 
   // No prédio o telhado pousa no alto da fachada: a luz sobe com a camada dele. A lista erguida é guardada pela de baixo.
@@ -49,7 +60,7 @@ export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): Por
 
   function mostrar({ no }: JanelasDeUm): void {
     no.alpha = nivel
-    no.visible = nivel > 0
+    no.visible = nivel > 0 && !exportando
   }
 
   function tirar(id: string): void {
@@ -81,19 +92,23 @@ export function criarPorCimaDoTelhado(relogio: RelogioDosVivos | undefined): Por
       nivel = novo
       for (const j of janelas.values()) mostrar(j)
     },
-    luzes(telhados, menosNesta) {
+    luzes(telhados, menosNestas) {
       const de: (readonly Light[])[] = []
       if (nivel > 0 && janelas.size > 0)
         for (const t of telhados) {
           const j = janelas.get(t.id)
-          // O lembrado, o que está sumindo e o espiado não dão luz: ela contaria mais do que a pessoa vê.
-          if (j !== undefined && t.progresso === 1 && !t.saindo && t.tom?.para !== 1 && t.camada !== menosNesta && t.camada.visible && t.camada.alpha > 0.5) de.push(naAltura(j.luzes, t.camada))
+          // O lembrado, o que está sumindo e o que tem buraco não dão luz: ela contaria mais do que a pessoa vê.
+          if (j !== undefined && t.progresso === 1 && !t.saindo && t.tom?.para !== 1 && aVistaInteiro(t.camada, menosNestas)) de.push(naAltura(j.luzes, t.camada))
         }
       if (dadas.nivel === nivel && dadas.de.length === de.length && de.every((l, i) => l === dadas.de[i])) return dadas.luzes
       dadas = { de, nivel, luzes: de.flatMap((l) => l.map((luz) => ({ ...luz, intensity: luz.intensity * nivel }))) }
       return dadas.luzes
     },
-    naImagem: (sim) => vivos?.naImagem(sim),
+    naImagem(sim) {
+      exportando = sim
+      for (const j of janelas.values()) mostrar(j)
+      vivos?.naImagem(sim)
+    },
     destruir() {
       for (const id of [...janelas.keys()]) tirar(id)
       vivos?.destruir()

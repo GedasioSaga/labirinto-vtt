@@ -6,7 +6,7 @@
  * forma pedida aparece.
  */
 import { MODELOS_DO_TETO, type ModeloDoTeto } from '../../lib/telhado/paletas'
-import type { FormaDoTelhado } from '../../types/mapa/telhados'
+import type { FormaDoTelhado, TelhadoDaSala } from '../../types/mapa/telhados'
 import { comprimentoDe, larguraDe, type PlantaDoTelhado } from './planta'
 
 const INCLINADAS: readonly ModeloDoTeto[] = ['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas']
@@ -51,6 +51,16 @@ export const temLadoDaCumeeira = (forma: FormaDoTelhado, planta: PlantaDoTelhado
 /** A linha do alto existe e aceita as contas da cumeeira enfeitada. */
 export const temCumeeira = (forma: FormaDoTelhado): boolean => !ehLaje(forma) && !['umaAgua', 'borboleta', 'dentesDeSerra', 'berco', 'cone'].includes(forma)
 export const temDescida = (forma: FormaDoTelhado): boolean => forma === 'umaAgua' || forma === 'dentesDeSerra'
+
+/**
+ * O telhado que se PINTA igual ao de fábrica, mesmo com o campo presente: a fumaça e a janela apagada vão por cima da pintura,
+ * e as outras daqui só valem noutra forma, ou com a chaminé ligada. Ligar a fumaça não pode trocar o telhado do vizinho por
+ * outro. `chamine` = a chaminé é desenhada.
+ */
+export function pintaComoODeFabrica(telhado: TelhadoDaSala, chamine: boolean): boolean {
+  const { forma, quantasChamines, fumaca: _fumaca, lucarnasApagadas: _apagadas, descida: _descida, atravessada: _atravessada, semNoTerraco: _semNo, ...pintado } = telhado
+  return (forma ?? 'quatroAguas') === 'quatroAguas' && !(chamine && quantasChamines !== undefined) && Object.keys(pintado).length === 0
+}
 
 /** Por que outra forma entrou no lugar da pedida. */
 export type MotivoDaTroca = 'salaRedonda' | 'soEmSalaRedonda' | 'salaRecortada' | 'poucosLados' | 'salaCurta' | 'salaEstreita'
