@@ -10,6 +10,7 @@ import { hoverNoPiso } from '../../../lib/pisoEmEdicao'
 import { isOnPropRotateHandle } from '../../../lib/roomRotation'
 import { selectionSingle, selectionToAreaSelection } from '../../../lib/selectionModel'
 import { useContaGotasStore } from '../../../stores/contaGotasStore'
+import { useFerramentaDaCaverna } from '../../../stores/ferramentaDaCaverna'
 import { useFerramentaDoBairro } from '../../../stores/ferramentaDoBairro'
 import { isLaserArmed, useLaserStore } from '../../../stores/laserStore'
 import { useMapStore } from '../../../stores/mapStore'
@@ -19,6 +20,7 @@ import type { MapData, Pin } from '../../../types/map'
 import type { criarGestoDaAgua } from '../../aguaNoEditor'
 import type { GestoDosTrilhos } from '../../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../../bairroNoEditor'
+import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
 import { resolveCursor } from '../../cursorPolicy'
 import { caixaDoPapel } from '../../drawDocumentos'
 import { drawPolygonDraft } from '../../drawDraft'
@@ -59,6 +61,7 @@ export interface ContextoDoCursorERascunho {
   readonly gestoDaAgua: ReturnType<typeof criarGestoDaAgua>
   readonly gestoDosTrilhos: GestoDosTrilhos
   readonly gestoDoBairro: GestoDoBairroNoEditor
+  readonly gestoDaCaverna: GestoDaCavernaNoEditor
   readonly gestoDoMuroDeFogo: ReturnType<typeof criarGestoDoMuroDeFogo>
   readonly contaGotasArmado: () => boolean
   readonly el: HTMLDivElement
@@ -118,6 +121,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     ctx.gestoDaAgua.tirarUltimoCanto()
     ctx.gestoDosTrilhos.tirarUltimoPonto()
     ctx.gestoDoBairro.tirarUltimaQuina()
+    ctx.gestoDaCaverna.tirarUltimoPonto()
     ctx.gestoDoMuroDeFogo.tirarUltimoPonto()
   }
 
@@ -141,6 +145,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
       corner: ctx.gesto.hoverCorner,
       spaceHeld: ctx.gesto.spaceHeld,
       modoDoBairro: useFerramentaDoBairro.getState().modo,
+      modoDaCaverna: useFerramentaDaCaverna.getState().modo,
     })
   }
   updateCursor()
@@ -159,6 +164,9 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     updateCursor()
   })
   const unsubscribeModoDoBairro = useFerramentaDoBairro.subscribe((state, previous) => {
+    if (state.modo !== previous.modo) updateCursor()
+  })
+  const unsubscribeModoDaCaverna = useFerramentaDaCaverna.subscribe((state, previous) => {
     if (state.modo !== previous.modo) updateCursor()
   })
   // O anel de hover sai também por isto: ele é desenhado no stage e a
@@ -271,7 +279,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
   const unsubscribePisoDoRascunho = useMapStore.subscribe((state) => state.pisoAtivo, descartarRascunhoDeOutroLugar)
   const unsubscribeRascunhoDaZona = ligarRascunhoDaZona(ctx)
   return {
-    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro,
+    eSegundoToqueNoMesmoPonto, undoDraftPoint, updateCursor, unsubscribeLaserCursor, unsubscribeNoiseCursor, unsubscribeModoDoBairro, unsubscribeModoDaCaverna,
     unsubscribeContaGotasCursor, resolveHoverAtIdle, unsubscribeActiveTool, unsubscribeFloorShape,
     unsubscribeCenaDoRascunho, unsubscribePisoDoRascunho, unsubscribeRascunhoDaZona,
   }

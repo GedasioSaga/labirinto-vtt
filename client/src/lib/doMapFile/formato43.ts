@@ -1,15 +1,10 @@
 /**
- * Campos do formato 43 do `map.json` (29/12/2026): a cidade que nasceu pronta (`cidade.pronta`), a de mais de 3.000 casas, o
- * mapa com lado acima de 500 e a peça de Chão embaixo de tudo (`noFundo`). O app de antes cortaria a cidade nas 3.000, pintaria a
- * peça por cima das salas e gravaria por cima do resto.
+ * O FORMATO 43 DO MAPA (29/12/2026): o que o mestre escolheu nos efeitos da máquina (`Prop.efeitos`: o giro e o sentido dele, o vapor, a
+ * fumaça, a faísca, a fornalha e a luz). O app de antes leria o mapa e o gravaria por cima sem as escolhas, sem aviso. Com o 43 ele abre só
+ * para leitura e avisa. A máquina como nasce não tem o campo e não sobe o número. Do 39 ao 42 são de outros recursos.
  */
 import type { MapData } from '../../types/map'
 
-export type MapaDoFormato43 = Pick<MapData, 'cidade' | 'width' | 'height' | 'floor'>
+export type MapaDoFormato43 = Pick<MapData, 'props'>
 
-/** Os tetos do formato 42 para trás. */
-const CASAS_DE_ANTES = 3000
-const LADO_DE_ANTES = 500
-
-export const usaCampoDoFormato43 = ({ cidade, width, height, floor }: MapaDoFormato43): boolean =>
-  width > LADO_DE_ANTES || height > LADO_DE_ANTES || cidade?.pronta !== undefined || floor.some((p) => p.noFundo === true) || (cidade?.casas.length ?? 0) + (cidade?.abertas?.length ?? 0) > CASAS_DE_ANTES
+export const usaCampoDoFormato43 = ({ props }: MapaDoFormato43): boolean => props.some((prop) => prop.efeitos !== undefined)

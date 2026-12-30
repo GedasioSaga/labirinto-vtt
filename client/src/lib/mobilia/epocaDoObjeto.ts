@@ -249,7 +249,7 @@ export const EPOCA_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, EpocaDoObjeto
   bancadaDeFerramentas: 'ambas',
   pedraDeAmolar: 'ambas',
   suporteDeArmas: 'medieval',
-  fole: 'medieval',
+  fole: 'ambas',
   manequimComArmadura: 'medieval',
   pilhaDeLingotes: 'ambas',
   serra: 'ambas',
@@ -258,7 +258,7 @@ export const EPOCA_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, EpocaDoObjeto
   escoraDeMina: 'ambas',
   pilhaDeMinerio: 'ambas',
   engrenagem: 'ambas',
-  automato: 'medieval',
+  automato: 'ambas',
   mostradorDeRelogio: 'ambas',
   rodaDeEmpurrar: 'medieval',
   // Fábrica e usina

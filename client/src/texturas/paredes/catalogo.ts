@@ -111,6 +111,11 @@ const DA_ROCHA_ENRUGADA: ReceitaDaParede = {
   fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 0, luz: 0.26, sombra: 0.42, face: 'rolica', tampaComBisel: false, detalhe: 'nenhum',
 }
 
+/** As três paredes da casa de máquinas: a montagem da Parede de canos, com o desenho a cada 128 texels da folha. */
+const DA_CASA_DE_MAQUINAS: ReceitaDaParede = {
+  fiadasAte: [], passo: { porFundura: 0, min: 512, max: 512 }, varia: 0, funde: 1, junta: 0, tremor: 0, bisel: 1.4, luz: 0.14, sombra: 0.26, face: 'rolica', tampaComBisel: true, detalhe: 'nenhum', modulo: 128,
+}
+
 /**
  * A ordem é a da tela: o castelo primeiro (o pedido do usuário), as pedras, o barro, as madeiras (a nova, a velha e
  * os troncos), as fibras, o metal e, no fim, a base militar (concreto e sacos de areia). As quatro de 14/11/2026 (a
@@ -384,6 +389,26 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     nome: 'Rocha escorada',
     descricao: 'Rocha parda da mina entre pranchas, com um travessão de madeira aparafusado a cada duas casas e esteio nos cantos.',
     receita: { ...DA_ROCHA_ENRUGADA, modulo: 128 },
+  },
+  // A casa de máquinas (29/12/2026; `prova/paredes/materiais/casa-de-maquinas.py` no estúdio), no FIM pela semente das juntas. As três
+  // montam como a Parede de canos, com o desenho a cada 128 texels: o cobre-junta, a braçadeira e a roda caem no meio da peça.
+  {
+    id: 'ferro-com-friso',
+    nome: 'Ferro com friso de latão',
+    descricao: 'Chapa de ferro quase preta, rebitada, com um friso de latão aparafusado de cada lado e cobre-junta a cada duas casas.',
+    receita: DA_CASA_DE_MAQUINAS,
+  },
+  {
+    id: 'ferro-com-canos',
+    nome: 'Ferro com canos',
+    descricao: 'Chapa de ferro com um cano grosso de cobre e um fino de latão correndo por ela, presos por braçadeiras.',
+    receita: DA_CASA_DE_MAQUINAS,
+  },
+  {
+    id: 'vitral-de-engrenagem',
+    nome: 'Vitral de engrenagem',
+    descricao: 'Vidro azul-esverdeado em moldura de latão, com engrenagens de vidro âmbar presas no chumbo.',
+    receita: DA_CASA_DE_MAQUINAS,
   },
 ]
 

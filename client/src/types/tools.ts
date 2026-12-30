@@ -73,6 +73,8 @@ export type DrawingTool =
   | 'trilhos'
   // BAIRRO (P30, `pixi/bairroNoEditor.ts`): contorna um lugar e as casas nascem de frente para as ruas. Mora no botão Sala.
   | 'bairro'
+  // CAVERNA (`pixi/cavernaNoEditor.ts`): a rocha abre na hora sob o mouse, em qualquer curva. Mora no botão Sala, depois do Bairro.
+  | 'caverna'
   // POÇAS DE LÍQUIDO (14/12/2026, `pixi/pocaNoEditor.ts`): o clique põe, o arrasto abre o raio; ferramenta própria, fora da água.
   | 'poca'
   // GÁS PINTADO (15/12/2026, `pixi/gasNoEditor.ts`): o pincel pinta casas de gás; Alt ou o modo Apagar tira. Mora no botão Perigo, com a Poça.

@@ -5,6 +5,7 @@
  */
 import type { ConcealZone, MapData, Region, RegionPoint, Token } from '../../types/map'
 import type { BoxedRing } from './caixas'
+import type { LugarNoPiso } from '../pisoDaEntidade'
 import { roomHasRoof } from '../roomOps'
 import type { SalaSecreta } from './tiposDaVista'
 import { pointInPolygonInclusive, pointOnPolygonBorder, subtreeIds } from '../roomNesting'
@@ -79,6 +80,8 @@ export interface QuemVe {
   descobertas?: ReadonlySet<string>
   /** "Revelar para…" (`zonaAbertaA`). Ausente = nenhuma. */
   zonaAberta?: (zonaId: string) => boolean
+  /** As fichas de quem joga, as que abrem salas ou não: o túnel tapado em que uma delas pisa segue aberto na tela. Ausente = os `olhos`. */
+  dela?: readonly LugarNoPiso[]
 }
 
 /** "Revelar para…": a pergunta "o mestre abriu esta zona a ela?". */

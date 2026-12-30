@@ -7,6 +7,7 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 const deHoje = require('./hoje/pecasDeHoje.cjs')
+const doAlto = require('./altas/pecasDoAlto.cjs')
 
 const PASTA = __dirname
 const RAIZ = path.resolve(PASTA, '..', '..', '..', '..')
@@ -102,6 +103,7 @@ function pintarObjetos() {
     ...COPAS.map(([nome, modulo, qual, giro, semente]) => pronto(nome, p.pintarCena(p[modulo][qual].cena(giro, semente), ESCALA))),
     ...deHoje.DA_RUA.flatMap(([nome, tipo, casasW, casasH, semente]) => [0, 90, 180, 270].map((giro) => pronto(`${nome}${giro}`, p.pintarMovel({ tipo, lado: 'lado', materiais: [], casasW, casasH, giro, semente }, ESCALA)))),
     ...deHoje.pintarNaves(),
+    ...doAlto.pintarPecasDoAlto(),
   ]
 }
 
@@ -182,7 +184,7 @@ function mobiliar(planta) {
 
 /** As peças pintadas, guardadas na pasta temporária: repintar leva alguns segundos. */
 function pecas(deNovo = false) {
-  const chave = crypto.createHash('sha1').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(PASTA, 'hoje', 'pecasDeHoje.cjs'))).digest('hex').slice(0, 12)
+  const chave = crypto.createHash('sha1').update(fs.readFileSync(__filename)).update(fs.readFileSync(path.join(PASTA, 'hoje', 'pecasDeHoje.cjs'))).update(fs.readFileSync(path.join(PASTA, 'altas', 'pecasDoAlto.cjs'))).digest('hex').slice(0, 12)
   const guarda = path.join(os.tmpdir(), `cidades-pecas-${chave}.json`)
   if (!deNovo && fs.existsSync(guarda)) {
     const lido = JSON.parse(fs.readFileSync(guarda, 'utf8'))

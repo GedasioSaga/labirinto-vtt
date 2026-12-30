@@ -132,7 +132,9 @@ describe('o gesto do bairro enquanto a conta corre', () => {
         if (agora().map.walls.length > 0) agora().removeWall('muro')
       },
       draftGraphics: new Graphics(),
-      // A borracha só usa os dois campos de cima; o resto do contexto é dos outros pincéis.
+      haAlgoEm: () => false,
+      gestoDaCaverna: { temCavernaEm: () => false },
+      // A borracha só usa os campos de cima; o resto do contexto é dos outros pincéis.
     } as unknown as ContextoDosGestosDoPincel)
     const casas = map.cidade?.casas ?? []
     const restam = () => (agora().map.cidade?.casas ?? []).map((c) => c[N])

@@ -123,7 +123,10 @@ describe('biblioteca inicial de texturas', () => {
       'chao-de-mina', 'lajotas-do-esgoto', 'galeria-redonda', 'tijolo-de-esgoto', 'calcada-em-leque', 'rua-de-lama',
       'terra-arada', 'neve-pisada', 'gelo', 'neve-de-cacos', 'neve-de-cacos-grandes', 'neve-de-cacos-manchas', 'neve-de-cacos-luar',
       'neve-com-cisco', 'neve-com-cisco-rala', 'neve-com-cisco-cheia', 'neve-rala', 'neve-rala-cheia', 'neve-rala-terra',
-      'cinzas', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente', 'basalto-com-brasa', 'mosaico-de-engrenagem', 'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
+      'cinzas', 'pedra-vulcanica', 'pedra-vulcanica-calma', 'pedra-vulcanica-chocolate', 'pedra-vulcanica-quente', 'basalto-com-brasa', 'mosaico-de-engrenagem',
+      // A casa de máquinas (29/12/2026): quatro cartões de duas formas, ao lado do mosaico.
+      'ferro-rebitado', 'ferro-rebitado-latao', 'grade-sobre-o-vao', 'grade-sobre-o-vao-canos', 'piso-de-latao', 'piso-de-latao-losangos', 'madeira-com-friso', 'madeira-com-friso-em-pe',
+      'faixa-de-pedestres', 'faixa-de-pedestres-em-pe', 'calcada-portuguesa', 'arenito-em-lajes',
       // A leva de 14/12/2026: o cartão Chapa de ferro e o piso manchado.
       'chapa-enferrujada', 'chapa-azulada', 'chapa-vinho', 'chao-manchado-de-composto',
       // E a sombra de pintar por cima de outro chão.

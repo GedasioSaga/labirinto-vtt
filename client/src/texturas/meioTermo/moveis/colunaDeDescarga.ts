@@ -46,7 +46,7 @@ function pecasDaColuna(q: Coluna, olhar: Olhar, partes: Partes): PecaNaVista[] {
   if (partes === 'arcos') return arcos(q, olhar)
   const { baixo, argolas } = chao(q, olhar)
   const pecas = [...baixo, anelDoChao(q, olhar), ...argolas, ...pesDaBobina(q, olhar), bobina(q, olhar), fioDoAnel(q, olhar), isolador(q, olhar), colar(q, olhar), esfera(q, olhar)]
-  return partes === 'tudo' && q.versao === 'ativa' ? [...pecas, ...arcos(q, olhar)] : pecas
+  return partes === 'tudo' && q.acesa ? [...pecas, ...arcos(q, olhar)] : pecas
 }
 
 function montarVersao(c: ContextoDoMovel, cena: Cena, versao: VersaoDaColuna, partes: Partes): void {
@@ -56,6 +56,7 @@ function montarVersao(c: ContextoDoMovel, cena: Cena, versao: VersaoDaColuna, pa
     k,
     kd: Math.sqrt(k),
     versao,
+    acesa: versao === 'ativa' && c.apagada !== true,
     cobre: tonsDoMetalVelho(c.m.bobina, 0.92),
     ferro: tonsDoMetalVelho(matFerro, 0.9),
     louca: tonsDaLouca(c.m.isolador),
@@ -70,7 +71,7 @@ function montarVersao(c: ContextoDoMovel, cena: Cena, versao: VersaoDaColuna, pa
   })
 }
 
-/** Ativa, inteira: a esfera acesa por dentro e os três arcos (o desenho do catálogo). */
+/** Ativa, inteira: a esfera acesa por dentro e os três arcos (o desenho do catálogo). Com a descarga desligada na ficha, sem os arcos e com a esfera escura. */
 export const montarColunaDeDescarga: MontarMovel = (c, cena) => montarVersao(c, cena, 'ativa', 'tudo')
 /** Ativa, sem os arcos: a parte parada, para a tela piscar os arcos por cima. */
 export const montarColunaDeDescargaSemArcos: MontarMovel = (c, cena) => montarVersao(c, cena, 'ativa', 'parada')

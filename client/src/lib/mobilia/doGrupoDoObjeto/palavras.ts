@@ -359,7 +359,7 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   laminaPendular: ['lâmina', 'pêndulo', 'armadilha', 'machado', 'foice', 'masmorra'],
   // Sem "torre", "cavalo" e "rei": a busca por eles é das torres, da estátua de cavalo e do trono.
   pecaDeXadrez: ['xadrez', 'peão', 'bispo', 'rainha', 'tabuleiro'],
-  carrinhoDeMina: ['mina', 'subsolo', 'carvão', 'vagoneta', 'vagonete', 'carrinho', 'minério', 'caverna'],
+  carrinhoDeMina: ['mina', 'subsolo', 'carvão', 'carrinho de carvão', 'vagoneta', 'vagonete', 'carrinho', 'minério', 'caverna'],
   trilhoDeMina: ['trilho', 'linha', 'dormente', 'mina', 'subsolo', 'túnel', 'caverna'],
   escoraDeMina: ['escora', 'esteio', 'viga', 'mina', 'subsolo', 'túnel', 'galeria', 'caverna'],
   // Sem "ouro", "ferro" e "cristal": a busca por eles é do tesouro, dos metais e dos cristais (a versão diz o minério).
@@ -411,12 +411,12 @@ export const PALAVRAS_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, readonly s
   tubulao: ['cano', 'tubo', 'encanamento', 'duto', 'flange', 'válvula', 'fábrica', 'esgoto'],
   tubulaoVertical: ['cano', 'tubo', 'encanamento', 'duto', 'prumada', 'flange', 'escotilha', 'fábrica', 'usina', 'esgoto'],
   feixeDeCanos: ['cano', 'canos de cobre', 'cobre', 'tubo', 'encanamento', 'tubulação', 'vapor', 'ralo', 'fábrica'],
-  chamineIndustrial: ['fumaça', 'fuligem', 'fábrica', 'usina', 'indústria', 'tijolo', 'vapor', 'exaustor'],
+  chamineIndustrial: ['fumaça', 'fuligem', 'fábrica', 'usina', 'indústria', 'tijolo', 'vapor', 'exaustor', 'latão', 'steampunk'],
   caldeiraColossal: ['caldeira', 'fornalha', 'vapor', 'máquina a vapor', 'fábrica', 'usina', 'pressão', 'sino de ferro', 'steampunk'],
   tamborQuimico: ['barril', 'barril de aço', 'tonel', 'produto químico', 'veneno', 'lixo tóxico', 'óleo', 'fábrica', 'perigo'],
   vigaTrelicada: ['treliça', 'andaime', 'passarela', 'ponte', 'estrutura', 'aço', 'ruína', 'fábrica'],
   guardaCorpoDeAco: ['corrimão', 'corrimão de latão', 'parapeito', 'grade', 'gradil', 'passarela', 'mezanino', 'aço', 'fábrica'],
-  respiroBlindado: ['ventilação', 'grelha', 'veneziana', 'exaustor', 'duto', 'gás', 'veneno', 'fumaça', 'fábrica'],
+  respiroBlindado: ['ventilação', 'grelha', 'grelha de vapor', 'vapor', 'steampunk', 'veneziana', 'exaustor', 'duto', 'gás', 'veneno', 'fumaça', 'fábrica'],
   guindasteDeTorre: ['grua', 'gancho', 'carga', 'caixote', 'obra', 'porto', 'máquina', 'fábrica'],
   canhaoColossal: ['artilharia', 'bombarda', 'obus', 'culatra', 'granada', 'fortaleza', 'guerra'],
   canhaoColossalDeFrente: ['artilharia', 'bombarda', 'obus', 'boca do canhão', 'fortaleza', 'guerra'],

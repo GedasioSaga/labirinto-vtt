@@ -65,6 +65,9 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('areiaDoFundo', [], FIXA),
   faixa('mapRasterSprite', ['peca'], ['chao']),
   faixa('floorGraphics', ['peca'], ['chao']),
+  // CAVERNA (`pixi/caverna/cavernaNoMapa.ts`): o piso cavado logo acima do Chão, embaixo da água e dos trilhos; a massa de pedra,
+  // lá em cima, por cima deles. Contam como Terreno, as duas.
+  faixa('cavernaChao', [], ['terreno']),
   faixa('mapLinesGraphics', ['linha', 'marcador'], ['paredes', 'portas']),
   faixa('regionsContainer', ['regiao'], ['salas']),
   faixa('perigosGraphics', [], ['salas']),
@@ -87,6 +90,7 @@ export const FAIXAS_EDITOR: readonly Faixa[] = [
   faixa('relevoContainer', [], ['terreno']),
   // TRILHOS (28/12/2026, `pixi/ferrovia/trilhosNoMapa.ts`): por cima da água e do abismo, que a ponte atravessa. Contam como Terreno.
   faixa('trilhosDoMapa', [], ['terreno']),
+  faixa('cavernaRocha', [], ['terreno']),
   // O CLARO DA JANELA (22/12/2026, item 13, `pixi/luz/clarosDasJanelas.ts`): a luz do sol no chão, sob a grade. Conta como Chão.
   faixa('claroDasJanelas', [], ['chao']),
   // AS MARCAS DO MESTRE NO CHÃO (27/12/2026): o gatilho de área, o "Quem manda aqui" e as setas da esteira ficavam logo
@@ -208,6 +212,9 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   faixa('areiaDoFundo', [], FIXA, SOB),
   faixa('raster', ['peca'], ['chao'], SOB),
   faixa('floor', ['peca'], ['chao'], SOB),
+  // CAVERNA (`player/vista/cavernaNaCena.ts`): o piso cavado e, por cima dos trilhos, a pedra. As duas sob a máscara do conhecido.
+  faixa('cavernaChaoMask', [], ['terreno'], SOB),
+  faixa('cavernaChao', [], ['terreno'], SOB),
   faixa('mapLines', ['linha', 'marcador'], ['paredes', 'portas'], SOB),
   faixa('regions', ['regiao'], ['salas'], SOB),
   faixa('perigos', [], ['salas'], SOB),
@@ -240,6 +247,8 @@ export const FAIXAS_JOGADOR: readonly Faixa[] = [
   // TRILHOS (28/12/2026): como no editor, por cima da água e do abismo, com a máscara do conhecido.
   faixa('trilhosMask', [], ['terreno'], SOB),
   faixa('trilhosContainer', [], ['terreno'], SOB),
+  faixa('cavernaRochaMask', [], ['terreno'], SOB),
+  faixa('cavernaRocha', [], ['terreno'], SOB),
   // CIDADE (P30): os fundos das casas que ela conhece, com a máscara do conhecido.
   faixa('cidadeQuintalMask', [], ['terreno'], SOB),
   faixa('cidadeQuintal', [], ['terreno'], SOB),

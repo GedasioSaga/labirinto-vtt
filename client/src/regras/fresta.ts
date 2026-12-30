@@ -18,11 +18,11 @@ const FRESTA_DE_PECA_CASAS = 1 / 64
 const BEIRA_DA_ABERTURA_CASAS = 1 / 32
 
 /**
- * O começo do id das paredes que não são do mapa: objeto, carimbo, abismo e barranco que barram. Lista repetida aqui de
- * propósito: os quatro arquivos que as montam (`obstaculosDeObjeto`, `carimbosQueBarram`, `abismo` e `barranco`, em `lib/`)
- * chegam em `lib/collision.ts`, que importa daqui, e fechariam um ciclo.
+ * O começo do id das paredes que não são do mapa: objeto, carimbo, abismo, barranco e a rocha da caverna. Lista repetida aqui
+ * de propósito: os cinco arquivos que as montam (`obstaculosDeObjeto`, `carimbosQueBarram`, `abismo` e `barranco`, em `lib/`, e
+ * `caverna/beira`) chegam em `lib/collision.ts`, que importa daqui, e fechariam um ciclo.
  */
-const PREFIXOS_DE_PECA: readonly string[] = ['objeto:', 'carimbo:', 'abismo:', 'barranco:']
+const PREFIXOS_DE_PECA: readonly string[] = ['objeto:', 'carimbo:', 'abismo:', 'barranco:', 'rocha:']
 
 /** O que a conta precisa da parede. `Wall` (types/map.ts) cabe aqui. Sem `id` = parede. */
 export interface ParedeDaFresta {

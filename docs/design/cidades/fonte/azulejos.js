@@ -4,7 +4,7 @@
  */
 import { entre } from './contas.js'
 import { LADO_DO_AZULEJO, PX, ladoEmQuadrados, niveisDoMapa } from './cena.js'
-import { TINTA_DA_NOITE, quantoDeLuz } from './hoje/noite.js'
+import { quantoDeLuz } from './hoje/noite.js'
 
 const GUARDA = 340
 /** Quanto a onda espera por um azulejo atrasado antes de passar por cima dele. */
@@ -270,14 +270,14 @@ export function criarAzulejos({ pecas, codigoDoMotor, aoMudar }) {
   }
 
   /** A noite por cima do que `desenhar` pôs: escurece o mapa e soma a folha da luz. `escuro` vai de 0 (dia) a 1. */
-  function anoitecer(ctx, vista, escuro, forca) {
+  function anoitecer(ctx, vista, escuro, forca, tinta) {
     const { x, y, escala } = vista
     ctx.save()
     ctx.beginPath()
     ctx.rect(Math.round(-x * escala), Math.round(-y * escala), Math.round(mapa.largura * escala), Math.round(mapa.altura * escala))
     ctx.clip()
     ctx.globalCompositeOperation = 'multiply'
-    ctx.fillStyle = `rgb(${TINTA_DA_NOITE.map((v) => Math.round(255 + (v - 255) * escuro))})`
+    ctx.fillStyle = `rgb(${tinta.map((v) => Math.round(255 + (v - 255) * escuro))})`
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height)
     ctx.globalCompositeOperation = 'lighter'
     ctx.globalAlpha = escuro * quantoDeLuz(forca)

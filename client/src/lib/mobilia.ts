@@ -9,6 +9,7 @@ import { ehMovelComFogoDeCasa, linguasDoFogoDeCasa } from './mobilia/fogoDeCasa'
 import { ehChafariz } from './mobilia/chafariz'
 import { ehMovelDeVento } from './mobilia/cataVento'
 import { ehMovelQueMexe } from './mobilia/animadores'
+import { temEfeitos } from './mobilia/efeitosDaPeca'
 import { ehLuminoso } from './mobilia/luminosos'
 import { ehObjetoTracado } from './mobilia/fio'
 import { tracosDoMuroDeFogo } from './mobilia/muroDeFogo'
@@ -297,11 +298,12 @@ export function temChama(tipo: TipoMobilia | undefined): boolean {
  * os de chama, o chafariz (02/11/2026), a água que corre, e os de vento, as
  * pás; e, desde 28/11/2026, os do fio de água (a saída de esgoto e a fonte de
  * parede, `pixi/fioDeAgua.ts`) e, desde 26/12/2026, os de luz que anda
- * (`pixi/luzesQueAndam.ts`). O renderer dos objetos lê esta lista para saber
+ * (`pixi/luzesQueAndam.ts`), e desde 29/12/2026 a máquina com efeito
+ * (`pixi/maquinas/`). O renderer dos objetos lê esta lista para saber
  * de quem cuidar no fim da passada.
  */
 export function temParteAnimada(tipo: TipoMobilia | undefined): boolean {
-  return temChama(tipo) || ehChafariz(tipo) || ehMovelDeVento(tipo) || tipo === 'saidaDeEsgoto' || tipo === 'fonteDeParede' || ehMovelQueMexe(tipo) || ehLuminoso(tipo)
+  return temChama(tipo) || ehChafariz(tipo) || ehMovelDeVento(tipo) || tipo === 'saidaDeEsgoto' || tipo === 'fonteDeParede' || ehMovelQueMexe(tipo) || ehLuminoso(tipo) || temEfeitos(tipo)
 }
 
 /**

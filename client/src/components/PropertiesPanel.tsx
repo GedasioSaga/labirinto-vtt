@@ -89,6 +89,7 @@ import { apagarOTrilho } from '../stores/mudarOsTrilhos'
 import { PocaControls } from './PocaControls'
 import { GasControls } from './GasControls'
 import { ZonaControls } from './gente/ZonaControls'
+import { CartaoDaSetaNaCaverna, FichaDaCaverna } from './caverna/FichaDaCaverna'
 import { CartaoDaSeta, CartaoDoBairro } from './cidade/CartaoDoBairro'
 import { useFerramentaDaAgua } from '../stores/ferramentaDaAgua'
 import { CarimbosControls } from './CarimbosControls'
@@ -504,7 +505,7 @@ export function PropertiesPanel({
         )}
         {/* Selecionar na mão e nada selecionado: o convite com os atalhos e
             um exemplo de cada tipo da cena (fatia 7). */}
-        {!algoSelecionado && ferramentaDaFicha === null && <CartaoDaSeta senao={<NadaSelecionado nesteMapa={nesteMapa} />} />}
+        {!algoSelecionado && ferramentaDaFicha === null && <CartaoDaSeta senao={<CartaoDaSetaNaCaverna senao={<NadaSelecionado nesteMapa={nesteMapa} />} />} />}
         {variosSelecionados && controlesDeVarios !== null && (
           <div className="lb-ficha-multipla">
             <Essencial>{controlesDeVarios}</Essencial>
@@ -567,6 +568,9 @@ export function PropertiesPanel({
         </ToolPropertiesSection>
         <ToolPropertiesSection group="bairro" groups={groups}>
           <CartaoDoBairro />
+        </ToolPropertiesSection>
+        <ToolPropertiesSection group="caverna" groups={groups}>
+          <FichaDaCaverna />
         </ToolPropertiesSection>
         <ToolPropertiesSection group="zona" groups={groups}>
           <ZonaControls />

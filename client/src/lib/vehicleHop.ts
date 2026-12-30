@@ -56,7 +56,7 @@ export function casasNoSalto(map: MapData, vehicleId: string, x: number, y: numb
   const planta = mapaDoPiso(semQuemSalta, piso)
   const seats = vehicleRiderSpots(
     withPlayerVisibleTokens(planta),
-    { x, y, size: tokenSizeInSquares(vehicle) },
+    { x, y, piso, size: tokenSizeInSquares(vehicle) },
     riders.map((r) => passageiroQueChega(r, vehicle, map.grid, { casco: tokenSizeInSquares(vehicle), tamanho: tokenSizeInSquares(r), grid: map.grid })),
     [...travelPinsClearance(planta), ...(hold?.keepClear ?? [])],
     hold?.seats ?? [],

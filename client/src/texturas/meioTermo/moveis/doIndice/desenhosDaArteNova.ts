@@ -398,6 +398,7 @@ import { montarPonteDeRochas } from '../ponteDeRochas'
 import { versoesDaPonteDeRochas } from '../versoes/ponteDeRochasVersoes'
 import { montarMochilaDeCouro } from '../mochilaDeCouro'
 import { versoesDaMochilaDeCouro } from '../versoes/mochilaDeCouroVersoes'
+import { MONTADORES_DO_VAPOR, VERSOES_DO_VAPOR } from '../vapor/indice'
 
 export const MONTADORES_DA_ARTE_NOVA = {
   caixaReforcada: montarCaixaReforcada,
@@ -596,6 +597,7 @@ export const MONTADORES_DA_ARTE_NOVA = {
   portaoDeRocha: montarPortaoDeRocha,
   ponteDeRochas: montarPonteDeRochas,
   mochilaDeCouro: montarMochilaDeCouro,
+  ...MONTADORES_DO_VAPOR,
 } as const satisfies Record<IdDaArteNova, MontarMovel>
 
 export const VERSOES_DA_ARTE_NOVA = {
@@ -795,4 +797,5 @@ export const VERSOES_DA_ARTE_NOVA = {
   portaoDeRocha: versoesDoPortaoDeRocha,
   ponteDeRochas: versoesDaPonteDeRochas,
   mochilaDeCouro: versoesDaMochilaDeCouro,
+  ...VERSOES_DO_VAPOR,
 } as const satisfies Record<IdDaArteNova, VersoesDesenhadas>

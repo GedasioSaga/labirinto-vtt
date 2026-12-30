@@ -3,7 +3,7 @@ import { areaDaLuz, noEixoDoCone } from '../regras/luz/formaDaLuz'
 import type { Light, RegionPoint } from '../types/map'
 import { pointInRing } from './floorContour'
 import { simplifyRing } from './refineFloor'
-import { computeVisibility, ringToSegments, type Segment } from './visibility'
+import { comoOsObstaculos, computeVisibility, ringToSegments, type Segment } from './visibility'
 
 /**
  * CENA ESCURA e SALA ESCURA — a visão de uma ficha quando a luz importa.
@@ -243,7 +243,7 @@ export function darkVision(
       out.push(near())
       const bounds = boxed(tidy(sight))
       const dim = [...roomsInSight, ...veils.filter((v) => overlaps(v, sightBox))]
-      const walls = [...segments, ...dim.flatMap((r) => ringToSegments(r.ring)), ...ringToSegments(bounds.ring)]
+      const walls = comoOsObstaculos(segments, [...segments, ...dim.flatMap((r) => ringToSegments(r.ring)), ...ringToSegments(bounds.ring)])
       const lit = (p: RegionPoint): boolean => clearlyInside(p, bounds) && dim.every((r) => clearlyOutside(p, r))
       const seeds = [origin, ...seedGrid(bounds, darkness.cell, origin)]
       out.push(...fillFromSeeds(seeds, lit, walls, visionRadius * 2))
@@ -311,7 +311,7 @@ function claroDaLuz(light: DarkLight, segments: Segment[]): RegionPoint[] {
   const { deFora } = light
   if (deFora === undefined) return areaDaLuz(light, computeVisibility(center, segments, light.radius, 'luz'))
   // O contorno que o corte do mapa fechou em cima da borda não existe para quem vem de lá; a parede de verdade está em `trechos`.
-  const obstaculos = [...segments.filter((s) => !renteABorda(deFora.borda, s)), ...deFora.trechos]
+  const obstaculos = comoOsObstaculos(segments, [...segments.filter((s) => !renteABorda(deFora.borda, s)), ...deFora.trechos])
   return anelNaBorda(deFora.borda, areaDaLuz(light, computeVisibility(center, obstaculos, light.radius, 'luz')))
 }
 
@@ -347,7 +347,7 @@ function litRings(
       out.push(litArea.ring)
       continue
     }
-    const walls = [...segments, ...ringToSegments(litArea.ring), ...farWalls, ...roomWalls]
+    const walls = comoOsObstaculos(segments, [...segments, ...ringToSegments(litArea.ring), ...farWalls, ...roomWalls])
     // Cena clara: o claro da luz só soma DENTRO da sala escura e fora do véu; fora dela a visão de sempre já decide.
     // À NOITE soma também fora das salas (fora do véu): lá fora está escuro além do raio.
     const accepts = (p: RegionPoint): boolean =>

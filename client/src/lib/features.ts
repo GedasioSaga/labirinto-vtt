@@ -32,6 +32,8 @@ export interface FeatureFlags {
   preparo: boolean
   /** Ferramenta Bairro (cidade de casas leves). Desligada, o bairro de um mapa que já o tem continua desenhado e segurando. */
   bairro: boolean
+  /** Ferramenta Caverna. Desligada, a caverna de um mapa que já a tem continua desenhada e segurando. */
+  caverna: boolean
 }
 
 export const FEATURES: Readonly<FeatureFlags> = {
@@ -50,4 +52,5 @@ export const FEATURES: Readonly<FeatureFlags> = {
   preparo: false,
   // Só liga com a vista da jogadora pronta e provada (28/12/2026).
   bairro: true,
+  caverna: true,
 }

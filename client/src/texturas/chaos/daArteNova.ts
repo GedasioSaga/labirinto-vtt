@@ -13,17 +13,21 @@ import * as cavernaDeLascas from './cavernaDeLascas'
 import * as cavernaLisa from './cavernaLisa'
 import * as cavernaUmida from './cavernaUmida'
 import * as claroDeSol from './claroDeSol'
+import * as ferroRebitado from './ferroRebitado'
 import * as folhicoDaMata from './folhicoDaMata'
+import * as gradeSobreOVao from './gradeSobreOVao'
 import * as gramaComFolhagem from './gramaComFolhagem'
 import * as gramaDeLaminas from './gramaDeLaminas'
 import * as gramaGasta from './gramaGasta'
 import * as lajeadoMiudo from './lajeadoMiudo'
 import * as lajeDeQuinaClara from './lajeDeQuinaClara'
 import * as lajeGasta from './lajeGasta'
+import * as madeiraComFriso from './madeiraComFriso'
 import * as neveComCisco from './neveComCisco'
 import * as neveDeCacos from './neveDeCacos'
 import * as neveRala from './neveRala'
 import * as pedraVulcanica from './pedraVulcanica'
+import * as pisoDeLatao from './pisoDeLatao'
 import * as terraBatida from './terraBatida'
 import * as tunelComRodas from './tunelComRodas'
 
@@ -58,6 +62,12 @@ export const CAVERNAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [
 
 /** O subsolo (29/12/2026): a caverna com veio de cristal, a úmida e o túnel com marca de roda. */
 export const CHAOS_DO_SUBSOLO: readonly DefinicaoDeTextura[] = [cavernaComCristais.textura, cavernaComCristais.ambar, cavernaUmida.textura, cavernaUmida.comMusgo, tunelComRodas.textura, tunelComRodas.emPe]
+
+/** A casa de máquinas (29/12/2026): a chapa de ferro, a grade sobre o vão, o latão com desenho e a madeira com friso. */
+export const CHAOS_DA_CASA_DE_MAQUINAS: readonly DefinicaoDeTextura[] = [
+  ferroRebitado.textura, ferroRebitado.comFrisoDeLatao, gradeSobreOVao.textura, gradeSobreOVao.comCanosEmbaixo,
+  pisoDeLatao.textura, pisoDeLatao.comLosangos, madeiraComFriso.textura, madeiraComFriso.emPe,
+]
 
 export const VULCANICAS_DA_ARTE_NOVA: readonly DefinicaoDeTextura[] = [pedraVulcanica.textura, pedraVulcanica.calma, pedraVulcanica.chocolate, pedraVulcanica.quente]
 

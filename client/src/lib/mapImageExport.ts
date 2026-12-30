@@ -288,7 +288,7 @@ function withoutMasterOnly(shown: MapData, cru: MapData, piso: number, preludio:
 
   const semSegredo: MapData = {
     ...map,
-    ...chaoDaImagem(map, cru, piso, naZona, naSalaSecreta),
+    ...chaoDaImagem(map, cru, piso, naZona, naSalaSecreta, salas.secretRooms),
     regions: map.regions.filter((r) => !salas.secretRoomIds.has(r.id) && !salas.dentroDaSecreta(r)),
     walls,
     // Quem vai no trem por dentro do túnel não está em cima do morro: o vagão também não sai ali (`lib/trensDaImagem.ts`).

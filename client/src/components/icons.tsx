@@ -4039,6 +4039,15 @@ export function BairroIcon(props: IconProps) {
   )
 }
 
+/** Caverna: a boca aberta na pedra, com uma estalactite. */
+export function CavernaIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.500 20 4 12.500l3-5.500 5-3.500 5.500 3L20.500 13l1 7M7.500 20v-4.500l1.500-4 2-1.200 1 3.200 1.200-3.400 2 1.400 1.300 4V20M2.500 20h19" />
+    </Icon>
+  )
+}
+
 /**
  * O pincel de zona: duas pessoas sobre o chão pintado (o tracejado). A ficha
  * (`TokenIcon`) é uma pessoa só, dentro do círculo.

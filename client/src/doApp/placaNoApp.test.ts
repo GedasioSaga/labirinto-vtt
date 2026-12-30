@@ -49,7 +49,7 @@ describe('placa de pressão', () => {
     const leves = [ana(EM_CIMA, { movimento: { jeito: 'voar', altura: 1 } }), ficha('Vulto', EM_CIMA, { hidden: true }), ficha('Vizinho', EM_CIMA, { piso: 1 }), ficha('Perto', { x: 262, y: 220 })]
     const enfeites = [objeto('tapete', 'tapete', EM_CIMA), objeto('some', 'barril', EM_CIMA, { hidden: true }), objeto('foto', undefined, EM_CIMA)]
     // Nem a peça em que se entra ou por baixo de que se passa: o portão, a cela, a tenda, o arco, o elevador, o pórtico.
-    const porDentro = (['portaoComGradeLevadica', 'jaulaDeChao', 'tenda', 'arcoDoPortao', 'elevadorAntigo', 'porticoDetector'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
+    const porDentro = (['portaoComGradeLevadica', 'jaulaDeChao', 'tenda', 'arcoDoPortao', 'elevadorAntigo', 'elevadorDeGrade', 'porticoDetector'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
     // Nem o que está pendurado na parede ou no teto, nem o fogo solto.
     const semPe = (['quadroDeInvestigacao', 'tochaDeParede', 'lustreDeVelas', 'fogo', 'pinturaRupestre'] as const).map((tipo) => objeto(tipo, tipo, EM_CIMA))
     // Nem a versão que pende ou que é só a marca no chão, da peça que nas outras versões pesa.
