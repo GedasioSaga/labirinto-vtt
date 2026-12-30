@@ -45,7 +45,7 @@ export function luzesDoMar(cena) {
     }
   }
   for (const r of cena.ruas) if (!r.fina) for (const linha of r.linhas || [r.linha]) if (linha && linha.length > 1) aoLongo(linha, CADA_LANTERNA[0], (r.largura || 3) / 2 - 0.2, 4.6)
-  for (const o of cena.obras || []) if (['cais', 'pier', 'casas', 'pedra'].includes(o.tipo) && o.linha.length > 1) aoLongo(o.linha, CADA_LANTERNA[1], Math.min(2, o.largura / 2 - 0.35), 4.4)
+  for (const o of cena.obras || []) if (['cais', 'pier', 'casas', 'pedra', 'castelo'].includes(o.tipo) && o.linha.length > 1) aoLongo(o.linha, CADA_LANTERNA[1], Math.min(2, o.largura / 2 - 0.35), 4.4)
   for (const e of cena.enfeites || []) if (e.peca === 'farol' || e.tipo === 'farolete') por('farol', e.x, e.y, e.peca === 'farol' ? 11 : 7, FAROL, 1.2)
   return luzes
 }

@@ -456,6 +456,7 @@ function encher(estado, bairro, zona = null, armazem = 0) {
   // A segunda fila sorteia pela malha do bairro inteiro: sem becos, nada de recorte.
   const T = terrenoDoBairro(estado, bairro, estado.casas, zona && becos ? zona.caixa : null)
   const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
+  const portaNaRua = estado.monumentos || estado.jeito?.formato
   const novas = []
   let n = estado.proximo
   const por = (x, y, giro, modelo, marcas = 0) => {
@@ -558,8 +559,8 @@ function encher(estado, bairro, zona = null, armazem = 0) {
         const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
         const y = curto((A[1] + Z[1]) / 2 + Math.cos(a) * lado * f)
         if (zona && !zona.aceita(x, y)) continue
-        // Num beco que dobra a casa larga corta a quina, e a porta fica longe dele: na capital ela não serve.
-        if (cabe(T, x, y, giro, w, d) && (!estado.monumentos || distanciaNosTrechos([x - (Math.sin(giro) * d) / 2, y + (Math.cos(giro) * d) / 2], T.segs) <= 1)) {
+        // Num beco que dobra a casa larga corta a quina, e a porta fica longe dele: ali ela não serve.
+        if (cabe(T, x, y, giro, w, d) && (!portaNaRua || distanciaNosTrechos([x - (Math.sin(giro) * d) / 2, y + (Math.cos(giro) * d) / 2], T.segs) <= 1)) {
           por(x, y, giro, m)
           return w
         }
