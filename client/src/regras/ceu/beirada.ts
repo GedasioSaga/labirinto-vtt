@@ -193,6 +193,11 @@ function chaveDasPontes(props: readonly Prop[] | undefined): string {
   return chave
 }
 
+/** O que a beira lê do mapa além das peças de Chão: mudou um destes, ela e a moldura desenhada são refeitas. */
+export function oQueABeiradaLe(map: Omit<MapaComPlataformas, 'floor'>): readonly unknown[] {
+  return [map.grid, map.regions, map.drawings, map.texturas, map.width, map.height, chaveDasPontes(map.props)]
+}
+
 /** A beira das plataformas do piso; `null` = nenhuma flutua nele. */
 export function beiradaDoAndar(inteiro: MapaComPlataformas, piso: number, escondidos: EscondidosDoCeu = {}): BeiradaDoAndar | null {
   if (!temPlataformaNoAr(inteiro.floor)) return null
@@ -202,7 +207,7 @@ export function beiradaDoAndar(inteiro: MapaComPlataformas, piso: number, escond
     chao === undefined ? '' : map.floor.filter((p) => chao(p)).map((p) => p.id).join('|'),
     objeto === undefined ? '' : (map.props ?? []).filter((p) => ehCaminhoSobreAAgua(p) && objeto(p)).map((p) => p.id).join('|'),
   ]
-  const chave = [piso, map.grid, map.regions, map.drawings, map.texturas, map.width, map.height, chaveDasPontes(map.props), ...fora]
+  const chave = [piso, ...oQueABeiradaLe(map), ...fora]
   const lista = guardadas.get(map.floor) ?? []
   const pronta = lista.find((g) => g.chave.every((v, i) => v === chave[i]))
   if (pronta !== undefined) return pronta.beirada

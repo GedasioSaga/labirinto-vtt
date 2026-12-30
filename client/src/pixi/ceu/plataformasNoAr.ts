@@ -14,7 +14,7 @@ import { pieceBounds, type Bounds } from '../../lib/floorSdf'
 import { movimentoReduzido, ouvirMovimento } from '../../lib/movimento'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Caixa } from '../../lib/texturas'
-import { beiradaDoAndar, temPlataformaNoAr, type MapaComPlataformas, type TrechoDaBeira } from '../../regras/ceu/beirada'
+import { beiradaDoAndar, oQueABeiradaLe, temPlataformaNoAr, type MapaComPlataformas, type TrechoDaBeira } from '../../regras/ceu/beirada'
 import { ehPlataformaNoAr, MATERIAL_DA_CARA, plataformaEmVigor, type PlataformaEmVigor } from '../../regras/ceu/plataforma'
 import { FORA_DA_LINHA, pintarBeira, pintarParapeito } from '../../texturas/ceu/beiras'
 import { pintarFaixa, type Faixa } from '../../texturas/ceu/faixa'
@@ -370,7 +370,7 @@ export function criarPlataformasNoAr({ ticker, aoMudarVisibilidade }: OpcoesDasP
     atualizar: (entrada) => {
       if (destruido) return
       const tem = entrada !== null && temPlataformaNoAr(entrada.floor)
-      const chave = entrada === null || !tem ? null : [entrada.cena, entrada.mapa.grid, ...entrada.floor, entrada.mapa.props]
+      const chave = entrada === null || !tem ? null : [entrada.cena, ...oQueABeiradaLe(entrada.mapa), ...entrada.floor]
       if (chave !== null && chaveDeAntes !== null && chave.length === chaveDeAntes.length && chave.every((v, i) => v === chaveDeAntes?.[i])) return
       const [antes, tinha] = [montagem, montagem !== null]
       chaveDeAntes = chave

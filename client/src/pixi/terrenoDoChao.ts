@@ -147,9 +147,11 @@ export function criarTerrenoDoChao(opcoes: OpcoesDoTerreno = {}): TerrenoDoChao 
       avisar('cima', () => {
         avisar('fundo', () => { aVista.noAr = visivel })
       })
+      // A beira só fica no palco com o que mostrar: sem plataforma, por cima do terreno fica o tom liso da peça que acabou de nascer.
+      if (visivel) cima.camada.addChild(noAr.cima)
+      else noAr.cima.removeFromParent()
     },
   })
-  cima.camada.addChild(noAr.cima)
   const fundo = new Container()
   fundo.label = 'terrenoDoFundo'
   fundo.eventMode = 'none'
