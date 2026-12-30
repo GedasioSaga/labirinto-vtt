@@ -14,7 +14,7 @@ import type { HostMessage } from './protocol'
 import type { MochilaResultadoMessage } from './protocoloDaMochila'
 
 const G = 50
-const CODIGO = 'VOO29'
+const CODIGO = 'VOAR29'
 const CHAVE_DA_TV = 'chave-da-tv-0123456789abcdef'
 
 const caixa = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [{ x: x0 * G, y: y0 * G }, { x: x1 * G, y: y0 * G }, { x: x1 * G, y: y1 * G }, { x: x0 * G, y: y1 * G }]
@@ -88,11 +88,11 @@ function abrirMesa({ segredo = false, escuro = false }: { segredo?: boolean; esc
     return r.outbound.find((o) => o.clientId === quem)?.msg
   }
   const nivel = (qual: 'pousado' | 'baixo' | 'alto') => manda('ana', { type: 'volante.altura', nivel: qual })
-  /** O arrasto da Ana em linha reta até a casa `x`, sem virar. */
-  const voa = (x: number): HostMessage | undefined => {
+  /** O arrasto da Ana em linha reta até a casa `x`, de frente para lá ou com o rumo dito. */
+  const voa = (x: number, comRumo?: number): HostMessage | undefined => {
     const v = mapa().tokens.find((t) => t.id === 'v')
     const [x0, y0] = [v?.x ?? 0, v?.y ?? 0]
-    const rumo = x * G >= x0 ? 90 : 270
+    const rumo = comRumo ?? (x * G >= x0 ? 90 : 270)
     const partes = Math.max(1, Math.ceil(Math.abs(x * G - x0) / 12))
     const trilha = [[x0, y0, v?.rotation ?? 0], ...Array.from({ length: partes }, (_, i) => [x0 + ((x * G - x0) * (i + 1)) / partes, y0, rumo])]
     const [fx, fy] = trilha[trilha.length - 1] ?? []
@@ -139,7 +139,9 @@ describe('o dirigível na sessão', () => {
     expect(mesa.manda('ana', { type: 'door.toggle', wallId: 'porta' })).toMatchObject({ type: expect.stringContaining('rejected') })
     expect(mesa.mapa().walls.find((w) => w.id === 'porta')?.door?.open).toBe(false)
     expect(mesa.voa(60)).toMatchObject({ type: 'token.move.accepted', parou: 'outside_map' })
-    mesa.voa(15)
+    // Encostada na borda ela não gira: volta de ré e só então vira.
+    expect(mesa.voa(30, 90)).toMatchObject({ type: 'token.move.accepted' })
+    expect(mesa.voa(15)).toMatchObject({ type: 'token.move.accepted' })
     expect(mesa.nivel('pousado'), 'em cima do telhado').toMatchObject({ type: 'volante.nao', motivo: 'semPouso' })
     // Sair no ar sem escada nem torre só com a resposta dela, e quem cai fica Caída no chão.
     mesa.nivel('alto')

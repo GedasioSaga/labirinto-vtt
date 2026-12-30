@@ -182,7 +182,7 @@ export function estradaDoVeiculo(map: MapData, veiculo: Token & FichaComCorpo, {
     if (encosta.length > 0) return oQueSao(encosta)
     const ali = { ...veiculo, ...para }
     const atravessaABorda = nasceuFora && !corpoNoMapa(ali, map)
-    if (!saindo && !(atravessaABorda ? semParedeNoCorpo(ali, map, paredes, cede) : corpoCabe(ali, map, paredes, cede))) return corpoCabe(ali, map, [], cede) ? oQueSao(paredes.filter((w) => !corpoCabe(ali, map, [w], cede))) : 'wall'
+    if (!saindo && !(atravessaABorda ? semParedeNoCorpo(ali, map, paredes, cede) : corpoCabe(ali, map, paredes, cede))) return corpoCabe(ali, map, [], cede) ? oQueSao(paredes.filter((w) => !corpoCabe(ali, map, [w], cede))) : corpoNoMapa(ali, map) ? 'wall' : 'outside_map'
     if (chao.bounds && chao.sample(para.x, para.y) > sobra * grid && conhece(para)) return 'outside_floor'
     if (aguas.some((prova) => prova(de, para) !== null)) return eAguaDaTela(de, para) ? 'agua' : 'wall'
     if (poco(de, para)) return naTela === undefined || vaoVistoQueBarra(naTela.vaos, de, para, grid) !== null ? 'abismo' : 'wall'

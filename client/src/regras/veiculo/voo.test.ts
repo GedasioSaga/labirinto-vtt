@@ -41,7 +41,7 @@ const NO_CAMINHO: Record<string, Partial<MapData>> = {
   parede: { walls: [{ id: 'w', x1: 18 * G, y1: 0, x2: 18 * G, y2: 20 * G, blocksMove: true, blocksLight: true, door: null }] },
   água: { aguas: [{ id: 'rio', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: caixa(15, 0, 22, 20) }] },
   abismo: { abismos: [{ id: 'a', pontos: caixa(15, 0, 22, 20) }] },
-  objeto: { props: [objeto('estatua', 'armario', 18, 10, 2, 2)] },
+  objeto: { props: [objeto('carroca', 'carroca', 18, 10, 2, 3)] },
 }
 
 describe('o veículo que voa', () => {

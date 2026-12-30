@@ -2,6 +2,7 @@ import type { MapData, TokenContract } from '../types/map'
 import { fichasCegasDoMapa } from './cegueira/fichasCegas'
 import { playerEyeTokens, raioDaFichaParaOMestre } from './fogFilter'
 import { corDoPino } from './marcadorDeContinente'
+import { fichasNoAr } from '../regras/veiculo/noAr'
 
 /**
  * VISÃO DOS JOGADORES (pedido do mestre de 25/11/2026): qual anel cada ficha de
@@ -60,7 +61,9 @@ export function aneisDaVisao({ mapa, mapaDoPiso, posse, acordos, raios, cegos }:
       const raioDoDono = raios.get(token.id)
       if (raioDoDono === undefined || !Number.isFinite(raioDoDono) || raioDoDono <= 0) continue
       const cega = cegas.has(token.id)
-      const raio = raioDaFichaParaOMestre(mapaDoPiso, token, raioDoDono, cega)
+      // No ar ela não está na Sala nem na fumaça de baixo: vale o raio dela.
+      const noAr = fichasNoAr(mapaDoPiso).has(token.id)
+      const raio = noAr ? raioDoDono / (cega ? 2 : 1) : raioDaFichaParaOMestre(mapaDoPiso, token, raioDoDono, cega)
       if (!Number.isFinite(raio) || raio <= 0) continue
       aneis.push({ tokenId: token.id, x: token.x, y: token.y, raio, cor: corDoPino(token, playerId), cega })
     }
