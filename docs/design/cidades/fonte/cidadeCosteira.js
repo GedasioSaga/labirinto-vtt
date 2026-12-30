@@ -28,7 +28,7 @@ const COSTAS = { baia: [17, 1], reta: [0, 0], cabo: [-19, 0.4], foz: [9, 0.4] }
 /** O cais de fábrica, em quadrados para cada lado do meio dele. */
 const MEIO_CAIS = [36, 34]
 /** O que cada armazém toma do cais, com o vão; a rua que desce ao cais toma o resto. */
-const [COMPRIDO_DO_ARMAZEM, RUA_DO_CAIS] = [12.6, 7]
+const [COMPRIDO_DO_ARMAZEM, RUA_DO_CAIS] = [12.6, 11]
 /** Com mais armazéns do que isto as ladeiras acabam na rua de baixo: no cais, tomavam o lugar deles. */
 const ARMAZENS_ENTRE_LADEIRAS = 2
 

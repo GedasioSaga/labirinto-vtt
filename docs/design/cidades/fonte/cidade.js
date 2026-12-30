@@ -37,7 +37,7 @@ export const ESCAVADA = 2
 /** Frente x fundo de cada modelo, em quadrados inteiros (é o que a planta de cômodos pede), do menor ao maior. */
 export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...MEDIDAS_DE_HOJE]
 /** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. Depois deles, os lotes das cidades de hoje. */
-const CASAS_COMUNS = 12
+export const CASAS_COMUNS = 12
 /** Um armazém a cada tantos quadrados de cais. */
 const CAIS_POR_ARMAZEM = 24
 

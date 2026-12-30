@@ -2,6 +2,7 @@
  * OS BLOCOS DE ESCOLHAS do cartão "A cidade": três ou quatro controles à vista, o resto atrás de "Mais escolhas" e o botão
  * que volta tudo ao de fábrica. Serve às escolhas da cidade e às do estilo das casas. A semente e a receita moram aqui.
  */
+import { campoPronto } from '../agua.js'
 import { DO_PLANO } from '../ilhas/planoDasIlhas.js'
 import { ESCOLHAS, maximoDaEscolha, valorDaEscolha } from './escolhas.js'
 
@@ -14,6 +15,7 @@ const SOLTOU = ['pointerup', 'pointercancel', 'blur']
 export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, medida, liga }) {
   /** Os blocos que ele deixou abertos: trocar de cartão não fecha. */
   const abertos = new Set()
+  let lidoNoMar = { estado: null, valor: undefined }
   return { bloco, daCidade, semente, comNome }
 
   /** A faixa só diz as duas pontas; aqui ela ganha o nome por cima. */
@@ -113,10 +115,22 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     if (mesa.estado.agua) mesa.dizer('Montando a cidade...')
   }
 
+  /**
+   * Ler a ligação no mapa pede a conta do mar, que numa cidade de 10.000 casas leva um segundo e travaria a tela. Quem a faz
+   * é a conta: enquanto ela não chega vale o que ele escolheu ou o que se lia, e cada cidade só se lê uma vez.
+   */
+  function lerNoMar(item) {
+    const { estado } = mesa
+    if (estado === lidoNoMar.estado) return lidoNoMar.valor
+    if (!estado.agua || !campoPronto(estado)) return estado.jeito?.[item.id] ?? lidoNoMar.valor
+    lidoNoMar = { estado, valor: item.ler(estado) }
+    return lidoNoMar.valor
+  }
+
   function naCidade(item) {
     const naPlanta = mesa.tipo().id === 'arquipelago' && NA_PLANTA.includes(item.id)
     const muda = (v) => ({ jeito: { [item.id]: v } })
-    const ler = () => valorDaEscolha(item, mesa.estado, mesa.planta ? mesa.planta.jeito : mesa.estado.jeito)
+    const ler = () => item.pedeOMar ? lerNoMar(item) : valorDaEscolha(item, mesa.estado, mesa.planta ? mesa.planta.jeito : mesa.estado.jeito)
     const clicar = (v) => {
       if (item.quando === 'monta') montando()
       if (naPlanta) mesa.mostrarPlanta({ [item.id]: v })

@@ -79,7 +79,7 @@ export const ESCOLHAS = {
     ...DO_MAR,
   ],
   arquipelago: [
-    opcoes('ligacao', 'De uma ilha à outra', LIGACOES, 'algumas', { aVista: true, quando: 'noLugar', ler: qualLigacao, mudar: mudarLigacao }),
+    opcoes('ligacao', 'De uma ilha à outra', LIGACOES, 'algumas', { aVista: true, quando: 'noLugar', pedeOMar: true, ler: qualLigacao, mudar: mudarLigacao }),
     medida('quantas', 'Quantas ilhas', [1, 24, 1], FABRICA_DAS_ILHAS.quantas, { aVista: true, naPlanta: true, naCheia: 8 }),
     opcoes('arruma', 'Arrumação', [['volta', 'Em volta'], ['fila', 'Em fila'], ['soltas', 'Espalhadas']], FABRICA_DAS_ILHAS.arruma, { aVista: true }),
     opcoes('forma', 'Forma das ilhas', [...FORMAS, ['sortidas', 'Sortidas']], FABRICA_DAS_ILHAS.forma, { aVista: true }),

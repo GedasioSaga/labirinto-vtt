@@ -4,7 +4,7 @@
  * tão grande, aquele nasce menor.
  */
 import { Blocos, caixaDosPontos, comprimento, curto, distanciaAoTrecho, sorte } from '../contas.js'
-import { TAMANHO_DO_MARCO, X, Y, N, abrirEspaco, encherZona, linhaDaRua, raioDoMarco, semMudar, tracosDaMuralha, zonaDoGesto } from '../cidade.js'
+import { CASAS_COMUNS, MODELO, TAMANHO_DO_MARCO, X, Y, N, abrirEspaco, encherZona, linhaDaRua, raioDoMarco, semMudar, tracosDaMuralha, zonaDoGesto } from '../cidade.js'
 import { aguaEm, campoDoEstado } from '../agua.js'
 import { terrasDoEstado } from './terras.js'
 
@@ -17,6 +17,8 @@ const PARTE_EM_TERRA = 0.62
 /** Menor que isto deixa de parecer moinho. */
 const MENOR_MOINHO = 0.35
 const PASSO_DO_TAMANHO = 0.05
+/** Um armazém no caminho pesa muito mais do que uma casa: o número deles também foi escolhido. */
+const [PESO_DA_CASA, PESO_DO_ARMAZEM, MEIO_ARMAZEM] = [0.7, 20, 6]
 const PASSO_DA_BUSCA = 2.5
 
 /** Quanto as pás giram, de 0 (paradas) a 1. */
@@ -163,10 +165,14 @@ function lugaresParaMoinho(estado, maior, ilha = null) {
         const moradores = casasDaTerra.get(terra) || 0
         if (ilha === null ? !moradores : terra !== ilha) continue
         const vizinhas = casas.perto([x - 26, y - 26, x + 26, y + 26])
-        const tira = vizinhas.filter((c) => comprimento(c[X] - x, c[Y] - y) < raio + 2.6).length
+        const tira = vizinhas.reduce((n, c) => {
+          const armazem = c[MODELO] >= CASAS_COMUNS
+          if (comprimento(c[X] - x, c[Y] - y) >= raio + (armazem ? MEIO_ARMAZEM : 2.6)) return n
+          return n + (armazem ? PESO_DO_ARMAZEM : PESO_DA_CASA)
+        }, 0)
         const perto = vizinhas.some((c) => comprimento(c[X] - x, c[Y] - y) < 26)
         const d = campo ? aguaEm(campo, x, y) : LONGE_DO_MAR
-        achados.push({ x, y, terra, moradores, raio, nota: tira * 0.7 + (teto - raio) * 3 + Math.max(0, LONGE_DO_MAR - d) * 0.22 + (perto ? 0 : 6) + sorte(estado.semente, 41, Math.round(x), Math.round(y)) * 2.4 })
+        achados.push({ x, y, terra, moradores, raio, nota: tira + (teto - raio) * 3 + Math.max(0, LONGE_DO_MAR - d) * 0.22 + (perto ? 0 : 6) + sorte(estado.semente, 41, Math.round(x), Math.round(y)) * 2.4 })
       }
     }
     return achados
