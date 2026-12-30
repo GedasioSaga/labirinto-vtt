@@ -12,7 +12,7 @@ import { dentro } from '../apoioDaTransmissao'
 import { barra, cadeia, caixa, elipse, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porRebites, porSombraEmCima, porVigia, rebitesNaReta, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
-  beira, comCava, doLombo, entreAros, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRombo, tabuado,
+  beira, comCava, doLombo, entreAros, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRemendos, porRombo, tabuado,
   tintaUsada, type Cor,
 } from './apoio'
 
@@ -92,6 +92,7 @@ export function dirigivelDeCarga(estado: Estado, forma: FormaDoDirigivel): Versa
     for (let i = 0; i < 7; i += 1) { const t = (i + 0.5) / 7; const [x, y] = [-300 + (lanca[0] + 300) * t, lanca[1] * t]; o.chapa(cadeia([[x - 3, y - 4 * (1 - t)], [x + 3, y + 5 * (1 - t)]], 0.9), 47.4, m.detalhes, 182 + i, { camada: 5, contorno: 0.4 }) }
     porCabo(o, lanca, [lanca[0] + 3, lanca[1] + 22], 46, 190, 5, 1)
     o.bloco(cadeia([[lanca[0] + 3, lanca[1] + 22], [lanca[0] + 7, lanca[1] + 28], [lanca[0] + 1, lanca[1] + 31]], 1.8), 40, 43, [0x50, 0x52, 0x56], 191, { camada: 5, contorno: 0.5 })
+    if (estado === 'gasta') porRemendos(o, [[-140, -NO_LADO - 12, 23, 16, 0.14], [34, NO_LADO + 14, 21, 15, -0.2], [168, -NO_LADO + 16, 17, 13, 0.22], [-216, NO_LADO - 6, 15, 17, -0.1]], 63, 200)
     if (estado !== 'quebrada') return
     porRombo(o, [[-150, 84], [-128, 76], [-112, 90], [-122, 112], [-138, 104], [-154, 108]], 64, 200, m.detalhes)
     porChamuscado(o, ...queimado(rotores, 236, -NO_LADO), 44, 28, 64, 204)
@@ -162,6 +163,7 @@ export function dirigivelDeGuerra(estado: Estado, forma: FormaDoDirigivel): Vers
     o.bloco(caixa(-28, -19, 18, 19, 11), 76, 90, casco, 270, { camada: 6, bisel: 2.4, contorno: 0.52, metal: 0.2, pincel: uso })
     porRebites(o, rebitesNaReta([-20, -13], [-20, 13], 5, 1.3), 90, m.detalhes, 272, 6)
     porMedalhao(o, forma.emblema, MEDALHAO_DA_GUERRA, 0, 29, 70, m.balao, m.detalhes, 274)
+    if (estado === 'gasta') porRemendos(o, [[-150, 42, 23, 17, -0.16], [-86, -50, 20, 15, 0.2], [60, 56, 18, 13, 0.14], [196, -30, 15, 13, -0.2]], 71, 280)
     if (estado !== 'quebrada') return
     porRombo(o, [[-120, 26], [-98, 18], [-78, 30], [-84, 54], [-102, 48], [-124, 56]], 72, 280, m.detalhes)
     porChamuscado(o, ...queimado(rotores, 196, -46), 46, 28, 72, 284)

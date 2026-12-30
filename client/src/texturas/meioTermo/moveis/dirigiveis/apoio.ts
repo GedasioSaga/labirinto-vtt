@@ -11,7 +11,7 @@ import type { EmblemaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
 import { misturar, type Rgb } from '../../../ruido'
 import { naRepeticao, type DaFatia, type Obra, type Pincel } from '../apoioDaLoja'
 import { dentro, puxar } from '../apoioDaTransmissao'
-import { cadeia, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
+import { cadeia, caixa, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { ruido, type MaterialDaPeca } from '../motor'
 import { FULIGEM, juntos, naCupula, porRebites, porSombraEmCima, rebitesEmRoda, type Estado, type naMedida, type PecaDaVersao } from '../vapor/apoio'
 
@@ -123,7 +123,7 @@ export const tabuado = (passo: number, semente = 0): Pincel => (x, y, s) => {
 /** O pano que o vento e a chuva gastaram: manchas largas e o risco da água. */
 export const panoUsado = (estado: Estado, semente: number): Pincel | undefined => {
   if (estado === 'nova') return undefined
-  const forca = estado === 'gasta' ? 0.36 : 0.3
+  const forca = estado === 'gasta' ? 0.46 : 0.3
   return (x, y, s) => {
     const mancha = ruido(x * 0.03 + semente, y * 0.04) + 0.6 * ruido(x * 0.11, y * 0.09 + semente)
     puxar(s, [0x86, 0x76, 0x5e], Math.min(1, Math.max(0, mancha + 0.16)) * forca)
@@ -336,6 +336,19 @@ export function porRombo(o: Obra, pontos: readonly Ponto[], z: number, n: number
   o.chapa(forma, z + 0.5, FULIGEM, n + 1, { camada, contorno: 0.6, bisel: 0 })
   const [x0, y0, x1, y1] = forma.b
   o.chapa(cadeia([[x0 + 3, (y0 + y1) / 2 - 3], [x1 - 3, (y0 + y1) / 2 + 2]], 1.3), z + 0.8, costela, n + 2, { camada, contorno: 0.4 })
+}
+
+const [ALGODAO_CRU, COURO_VELHO]: readonly Rgb[] = [[0xe0, 0xcf, 0xa6], [0x9c, 0x7a, 0x58]]
+
+/** Os remendos costurados do pano gasto, cada um `[x, y, meia largura, meia altura, giro]`. De longe, são eles que dizem que ele não é novo. */
+export function porRemendos(o: Obra, lugares: readonly (readonly [number, number, number, number, number])[], z: number, n: number, camada = 6): void {
+  for (const [i, [x, y, a, b, giro]] of lugares.entries()) {
+    o.em(x, y, giro).chapa(caixa(-a, -b, a, b, 3), z + 0.3, i % 2 === 0 ? COURO_VELHO : ALGODAO_CRU, n + i, {
+      camada, bisel: 0.6, contorno: 0.46,
+      // O ponto da linha, a um dedo da beira.
+      pincel: (px, py, s) => { s[3] -= 0.34 * dentro(Math.abs(Math.max(Math.abs(px) - a, Math.abs(py) - b) + 3.2) - 0.5, 0.8) * (naRepeticao(px + py, 5) < 2.9 ? 1 : 0) },
+    })
+  }
 }
 
 /** A fuligem em volta do motor que queimou. */

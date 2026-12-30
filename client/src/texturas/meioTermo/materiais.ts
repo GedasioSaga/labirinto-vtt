@@ -220,12 +220,12 @@ function lugar(
   return { id, nome, opcoes, padrao, opcoesDaCorLivre }
 }
 
-/** Os lugares de material de cada móvel (a cama tem as 3 cores de hoje: madeira, cobertor e travesseiro). */
 /** As quatro cores de quem voa: o que muda de um para outro é a tinta do casco de fábrica. */
 const doDirigivel = (casco: (typeof TECIDOS_DE_TAPETE)[number]): readonly LugarDeMaterial[] => [
   lugar('balao', 'Balão', TECIDOS_DE_TAPETE, 'linho'), lugar('casco', 'Casco', TECIDOS_DE_TAPETE, casco), lugar('detalhes', 'Detalhes', METAIS_DO_VAPOR, 'latao'), lugar('gondola', 'Gôndola', MADEIRAS, 'nogueira'),
 ]
 
+/** Os lugares de material de cada móvel (a cama tem as 3 cores de hoje: madeira, cobertor e travesseiro). */
 export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeMaterial[]>> = {
   barril: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('aros', 'Aros', METAIS, 'ferro')],
   caixa: [lugar('madeira', 'Madeira', MADEIRAS, 'pinho')],

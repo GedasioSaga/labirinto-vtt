@@ -11,7 +11,7 @@ import { cadeia, elipse, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porVigia, type Desenho, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
   beira, CLARO, doLombo, entreAros, ESCURO, flamula, lombo, mais, noLombo, panoUsado, PEDRA_CLARA, pintura, porArabesco, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice,
-  porMedalhao, porMotor, porRombo, porVela, tabuado, tintaUsada, VIDRO_DA_CABINE,
+  porMedalhao, porMotor, porRemendos, porRombo, porVela, tabuado, tintaUsada, VIDRO_DA_CABINE,
 } from './apoio'
 
 const DE_GOMOS = naMedida(14, 7)
@@ -111,6 +111,7 @@ const parada = (estado: Estado, forma: FormaDoDirigivel): Desenho => (o, a, b, c
   }, 140, 6)
   porCabo(o, [-60, 0], [-344, -58], 86, 150, 6)
   porMedalhao(o, forma.emblema, MEDALHAO.x, 0, MEDALHAO.r, 71, doCasco(m), latao, 160)
+  if (estado === 'gasta') porRemendos(o, [[-14, 44, 21, 15, 0.16], [44, -46, 18, 14, -0.24], [152, 34, 14, 12, 0.3], [-100, 40, 13, 14, -0.12]], 69, 170)
   if (estado === 'quebrada') {
     porRombo(o, [[8, 24], [22, 18], [40, 26], [36, 44], [24, 40], [14, 50], [4, 40]], 70, 170, latao)
     porChamuscado(o, motoresDe(forma.helices)[0].x - 70, -NO_BORDO, 54, 30, 38, 174)
