@@ -3,6 +3,7 @@
  * pode haver nela, e apagada; e no mar nasce uma ilha nova. As outras ilhas não mudam um número; nenhuma casa fica na água, na rua ou em cima de outra;
  * a ponte que ligava continua ligando; e a ficha, a sala, o objeto com cadeado, a ficha do andar de cima, a poça, o elevador, a pintura e
  * a zona oculta vão junto. A ilha grande não cai em cima da pequena, a mata pedida nasce, e o caminho do mestre e a anotação não somem.
+ * E o mar e a terra que ele pinta: a cidade se acerta com a costa nova, e o cais tem a largura pedida.
  */
 import { describe, expect, it } from 'vitest'
 import type { FloorPiece, MapData, Prop, Region, Token, Wall } from '../../../../types/map'
@@ -16,10 +17,11 @@ import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa } from '
 import { ruasDaTela } from '../../ruas'
 import type { CenaDaCidade } from '../../terreno'
 import { aguaEm } from '../campo'
-import { campoDaCena } from '../campoDaCena'
+import { campoDaCena, campoSemCais } from '../campoDaCena'
 import { FORMAS_DE_UMA_ILHA, O_QUE_HA_NA_ILHA } from '../escolhas'
-import { GRADE as G, branca, cidadeErguida, comIlhas } from '../mar.testkit'
-import { ilhaDaTela, terrasDaTela } from './noMapa'
+import { COSTEIRA, GRADE as G, branca, cidadeErguida, comIlhas } from '../mar.testkit'
+import type { PuxarABeira } from '../acomodar'
+import { ilhaDaTela, pintadoQueFica, terrasDaTela } from './noMapa'
 import { beiraDaTerra, pontoNaTerra, type Terra } from './terras'
 
 /** Como na mesa: a cena vai ao worker em texto, e a resposta volta em cópia. */
@@ -153,6 +155,18 @@ describe('uma ilha muda, e só ela', () => {
         if ((depois.cidade?.casas.length ?? 0) < (map.cidade?.casas.length ?? 0) * 0.85) erros.push(`semente ${semente}, levada: de ${map.cidade?.casas.length} casas ficaram ${depois.cidade?.casas.length}`)
       }
 
+      // A ilha que nasceu com forma escolhida diz qual é no cartão, no meio dela.
+      if (semente <= 6) {
+        const forma = formas[semente % formas.length]
+        const comForma = cidadeErguida(comIlhas({ quantas: 4, forma }), semente)
+        const dela = ilhasDe(comForma).map((t) => ilhaDaTela(comForma, pontoDela(comForma, t))?.medida.forma)
+        if (dela.some((f) => f !== forma)) erros.push(`semente ${semente}: nasceram ${forma}, e o cartão diz ${dela.join()}`)
+      }
+
+      // O abismo de pincel é do quadrado do mapa e não vai: o recado tem de dizer.
+      const quadrado = { x: Math.floor(em[0]), y: Math.floor(em[1]) }
+      if (pintadoQueFica(pronta, em) !== '' || !pintadoQueFica({ ...pronta, abismoPintado: { quadrado: G, origem: { x: 0, y: 0 }, quadrados: [quadrado] } }, em).includes('o abismo de pincel')) erros.push(`semente ${semente}: o recado não diz que o abismo pintado ficou`)
+
       // Com uma sala na ilha ela não gira; sem sala, gira com a ficha e a zona.
       if (fazer(map, { tipo: 'moverIlha', em, giroAte: 0.5 }) !== map) erros.push(`semente ${semente}: girou com uma sala dentro`)
       const semSala = comAsCoisasDele(pronta, terra, false)
@@ -237,6 +251,94 @@ describe('o que o mestre põe na ilha não some', () => {
     expect(porCima).toBeGreaterThan(2)
     expect(medidasDeMata).toBe(9)
   }, 300_000)
+})
+
+/** A água debaixo de cada ponto, sem contar o que está em cima dela. */
+const aguaDo = (map: MapData, [x, y]: Ponto): number => {
+  const campo = campoSemCais(cenaDoMapa(map))
+  if (campo === null) throw new Error('sem mar')
+  return aguaEm(campo, x, y)
+}
+const pincel = (traco: readonly Ponto[], faz: PuxarABeira['faz'], muda: Partial<PuxarABeira> = {}): PuxarABeira => ({ tipo: 'puxarABeira', traco, faz, jeito: 'pincel', tamanho: 12, beira: 'praia', ...muda })
+
+describe('mar ou terra à mão', () => {
+  it('a cidade se acerta com a costa nova em 8 cidades com mar; o cais tem a largura pedida; o farol acende', () => {
+    const erros: string[] = []
+    let [cais, piers, pracas, nasceram] = [0, 0, 0, 0]
+    for (let semente = 1; semente <= 8; semente += 1) {
+      const pronta = cidadeErguida(semente % 2 === 0 ? comIlhas({ quantas: 5 }) : COSTEIRA, semente)
+      const base = faltas(pronta)
+      const conferirTudo = (qual: string, map: MapData): void => {
+        const nome = `semente ${semente}, ${qual}`
+        const agora = faltas(map)
+        if (agora.sobrepostas > 0 || agora.naRua > base.naRua || agora.naAgua > base.naAgua) erros.push(`${nome}: ${JSON.stringify(agora)}, antes ${JSON.stringify(base)}`)
+        for (const { rua } of ruasDaTela(map)) {
+          const [comeco, fim] = [rua.linha[0], rua.linha[rua.linha.length - 1]]
+          const feitio = rua.obra?.feitio
+          if ((feitio === 'pier' || feitio === 'quebramar') && Math.max(aguaDo(map, comeco), aguaDo(map, fim)) < 0) erros.push(`${nome}: ${feitio} em terra`)
+          if (feitio === 'cais' && rua.linha.every(([x, y]) => Math.abs(aguaDo(map, [x, y])) > rua.largura)) erros.push(`${nome}: um cais longe da margem`)
+        }
+        for (const { praca } of map.cidade?.bairros ?? []) if (praca !== undefined && aguaDo(map, [praca.x, praca.y]) > -praca.raio) erros.push(`${nome}: a praça ficou na água`)
+      }
+
+      // O mar entra pela casa mais perto dele, e pela praça.
+      const beirada = [...(pronta.cidade?.casas ?? [])].filter((c) => !naPonte(c)).sort((a, b) => aguaDo(pronta, [b[X], b[Y]]) - aguaDo(pronta, [a[X], a[Y]]))[0]
+      const casa: Ponto = [beirada[X], beirada[Y]]
+      const avancou = pincel([casa, [casa[0] + 6, casa[1] + 3]], 'agua')
+      const comMar = fazer(pronta, avancou)
+      conferirTudo('o mar avançou', comMar)
+      if (aguaDo(comMar, casa) <= 0) erros.push(`semente ${semente}: o pincel de mar não fez mar`)
+      if ((comMar.cidade?.casas.length ?? 0) >= (pronta.cidade?.casas.length ?? 0)) erros.push(`semente ${semente}: a casa que a água alcançou ficou`)
+      if (fazer(comMar, avancou) !== comMar) erros.push(`semente ${semente}: pintar mar no mar mudou o mapa`)
+      const praca = pronta.cidade?.bairros.find((b) => b.praca !== undefined)?.praca
+      if (praca !== undefined) {
+        pracas += 1
+        conferirTudo('o mar tomou a praça', fazer(pronta, pincel([[praca.x, praca.y]], 'agua', { tamanho: 16, beira: 'falesia' })))
+      }
+
+      // A terra volta por cima, e ganha casas.
+      const comTerra = fazer(comMar, pincel([casa, [casa[0] + 6, casa[1] + 3]], 'terra', { tamanho: 20 }))
+      conferirTudo('a terra voltou', comTerra)
+      if (aguaDo(comTerra, casa) >= 0) erros.push(`semente ${semente}: o pincel de terra não fez terra`)
+      if ((comTerra.cidade?.casas.length ?? 0) > (comMar.cidade?.casas.length ?? 0)) nasceram += 1
+      const livre = lugarLivre(pronta)
+      if (livre !== null) {
+        const [x, y] = livre
+        const contorno = (r: number): PuxarABeira => pincel([[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]], 'terra', { jeito: 'contorno' })
+        const comIlha = fazer(pronta, contorno(8))
+        conferirTudo('terra nova no contorno', comIlha)
+        if (terrasDe(comIlha).length !== terrasDe(pronta).length + 1) erros.push(`semente ${semente}: o contorno fez ${terrasDe(comIlha).length - terrasDe(pronta).length} terras`)
+        if (fazer(pronta, contorno(1.5)) !== pronta) erros.push(`semente ${semente}: um contorno pequeno demais mudou o mapa`)
+        // O farol novo fica nela, com a luz; outro no mesmo lugar não entra.
+        const comFarol = fazer(comIlha, { tipo: 'porFarol', em: livre })
+        if (comFarol.lights.length !== comIlha.lights.length + 1 || comFarol.props.length !== comIlha.props.length + 1) erros.push(`semente ${semente}: o farol não entrou`)
+        if (fazer(comFarol, { tipo: 'porFarol', em: livre }) !== comFarol) erros.push(`semente ${semente}: dois faróis no mesmo lugar`)
+        if (fazer(comFarol, pincel([livre], 'agua', { tamanho: 24 })).lights.length !== comIlha.lights.length) erros.push(`semente ${semente}: o farol ficou no meio do mar`)
+        // O píer sai da ilha para o mar com a largura do cartão.
+        const comPier = fazer(comIlha, { tipo: 'puxarRua', id: 'pier-novo', traco: [[x + 5, y], [x + 16, y]], feitio: 'pier', largura: 4, chao: 'terra-batida' })
+        const pier = ruasDaTela(comPier).find(({ rua }) => rua.id === 'pier-novo')?.rua
+        if (pier !== undefined) {
+          piers += 1
+          if (Math.abs(pier.largura - 4) > 0.01) erros.push(`semente ${semente}: o píer saiu com ${pier.largura} de largura`)
+        }
+      }
+
+      // O cais mais largo cresce para dentro da terra: a borda dele continua na água.
+      const doCais = ruasDaTela(pronta).find(({ rua }) => rua.obra?.feitio === 'cais')?.rua
+      if (doCais !== undefined) {
+        cais += 1
+        const largo = fazer(pronta, { tipo: 'mudarRua', id: doCais.id, largura: 8 })
+        const agora = ruasDaTela(largo).find(({ rua }) => rua.id === doCais.id)?.rua
+        if (agora === undefined || Math.abs(agora.largura - 8) > 0.01) erros.push(`semente ${semente}: o cais ficou com ${agora?.largura}`)
+        conferirTudo('o cais mais largo', largo)
+      }
+    }
+    expect(erros).toEqual([])
+    expect(cais).toBeGreaterThan(3)
+    expect(piers).toBeGreaterThan(3)
+    expect(pracas).toBeGreaterThan(3)
+    expect(nasceram).toBeGreaterThan(3)
+  }, 600_000)
 })
 
 /** Um ponto do mar com espaço para uma ilha nova em volta. */

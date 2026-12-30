@@ -60,8 +60,8 @@ interface EstadoDaObra {
   usarABranca: (tipo: TipoDaCidade) => void
   usarSemente: (semente: number | null) => void
   sortearOutra: () => void
-  /** Põe no cartão o que repete esta cidade: a semente e as escolhas dela. */
-  usarAsDe: (pronta: CidadePronta) => void
+  /** Põe no cartão o que repete esta cidade, do mapa ou da receita: a semente e as escolhas dela. */
+  usarAsDe: (cidade: Pick<CidadePronta, 'semente' | 'escolhas'>) => void
   largarAPergunta: () => void
 }
 
@@ -109,7 +109,7 @@ export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   usarABranca: (tipo) => set((s) => ({ escolhas: brancaEAzul(s.escolhas, tipo), deOutroTipo: guardarOTipo(s), pergunta: null })),
   usarSemente: (semente) => set({ semente }),
   sortearOutra: () => set({ semente: null, sorteada: outraSemente(), pergunta: null }),
-  usarAsDe: ({ semente, escolhas }) => set({ semente, escolhas, pergunta: null }),
+  usarAsDe: ({ semente, escolhas }) => set((s) => ({ semente, escolhas, deOutroTipo: guardarOTipo(s), pergunta: null })),
   largarAPergunta: () => {
     set({ pergunta: null })
     acertarACara()

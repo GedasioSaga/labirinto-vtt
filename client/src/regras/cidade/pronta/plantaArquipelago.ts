@@ -5,7 +5,7 @@
  */
 import { MAP_SIDE_MAX } from '../../../lib/mapFactory'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
-import type { EscolhasDasIlhas } from '../../../types/mapa/cidadeDoMar'
+import type { EscolhasDasIlhas, TerraDoMar } from '../../../types/mapa/cidadeDoMar'
 import { comprimento, mistura, sorte, type Ponto } from '../contas'
 import { comecarODesenho, secoNoCampo, type DesenhoDoMar } from '../mar/desenho'
 import { ILHAS_DE_FABRICA, marEntreElas, quantasIlhas } from '../mar/escolhas'
@@ -132,7 +132,9 @@ export function plantaArquipelago(casas: number, escolhas: EscolhasDaCidade, sem
   else aComum(desenho, plano, escolhas, ilhas, semente)
   const trocas = trocarALigacao(travessiasDoDesenho(desenho), ilhas.ligacao, 1)
   if (typeof trocas !== 'string') for (const { rua, travessia } of trocas) desenho.trocarTravessia(rua, travessia)
-  return desenho.planta()
+  const planta = desenho.planta()
+  const terras = plano.ilhas.flatMap(({ x, y, r, forma, giro, k }): TerraDoMar[] => (forma === 'natural' ? [] : [{ x, y, r, forma, giro, k }]))
+  return planta.mar === undefined || terras.length === 0 ? planta : { ...planta, mar: { ...planta.mar, terras } }
 }
 
 const travessiasDoDesenho = (desenho: DesenhoDoMar): Travessia<number>[] => desenho.ruas.flatMap((r, k) => travessiaDaRua(k, r.largura, desenho.obraDa(k)))

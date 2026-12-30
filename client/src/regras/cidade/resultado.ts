@@ -4,6 +4,7 @@ import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
 import type { Caixa } from './contas'
 import { TETO_DE_CASAS } from './encher'
 import type { IlhaMexida } from './mar/ilhas/mexida'
+import type { MarcoDaPlanta } from './pronta/plano'
 import type { CenaDaCidade } from './terreno'
 
 export interface ResultadoDoGesto {
@@ -25,6 +26,8 @@ export interface ResultadoDoGesto {
   readonly muralha?: number
   /** O gesto mudou a terra do mar: uma ilha andou, se refez, nasceu ou saiu. */
   readonly ilha?: IlhaMexida
+  /** Os faróis que entram no mapa, sem a terra mudar. */
+  readonly marcos?: readonly MarcoDaPlanta[]
   /** Até onde o gesto pode ter mudado alguma coisa, em casas da grade. Ausente = a cidade toda. */
   readonly mexida?: Caixa
 }

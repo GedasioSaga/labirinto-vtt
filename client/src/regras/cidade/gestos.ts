@@ -15,6 +15,7 @@ import { fazerGestoDaRua, type GestoDaRua, type MudancaDaRua } from './gestosDaR
 import { mudarMoinhos, type GestoDosMoinhos } from './gestosDosMoinhos'
 import { ehIlhaNova, fazerGestoNaIlha, type GestoNaIlha, type PedidoNaIlha } from './mar/ilhas/gestosDasIlhas'
 import { ilhaNova } from './mar/ilhas/ilhaNova'
+import { fazerGestoNoMar, type GestoNoMar, type PedidoNoMar } from './mar/acomodar'
 import { comAsObras } from './mar/travessias'
 import { loteDaCasa } from './casasSeguidas'
 import { BAIRRO, MARCAS, N } from './modelos'
@@ -49,9 +50,9 @@ export interface GestoDoEstilo {
   readonly estilo: EstiloBranco | null
 }
 
-export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoNaIlha
+export type GestoDaCidade = GestoDoBairro | GestoDaRua | GestoDaMuralha | GestoDosArredores | GestoDoEstilo | GestoDosMoinhos | GestoNaIlha | GestoNoMar
 /** O gesto como a tela o pede, antes de saber em que mapa a conta vai correr. */
-export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' | 'moverIlha' | 'refazerIlha' | 'apagarIlha' }> | MudancaDaRua | PedidoNaIlha
+export type GestoPedido = Exclude<GestoDaCidade, { tipo: 'mudarRua' | 'moverIlha' | 'refazerIlha' | 'apagarIlha' | GestoNoMar['tipo'] }> | MudancaDaRua | PedidoNaIlha | PedidoNoMar
 
 const comBairro = (cena: CenaDaCidade, novo: BairroDoMapa): readonly BairroDoMapa[] => cena.bairros.map((b) => (b.id === novo.id ? novo : b))
 
@@ -200,6 +201,8 @@ export function fazerGesto(cena: CenaDaCidade, gesto: GestoDaCidade): ResultadoD
     case 'moverIlha':
     case 'refazerIlha':
     case 'apagarIlha': return fazerGestoNaIlha(cena, gesto)
+    case 'puxarABeira':
+    case 'porFarol': return fazerGestoNoMar(cena, gesto)
     case 'apagarCasas': return apagarCasasEMuralhas(cena, gesto.casas, gesto.muralhas ?? [])
     case 'arredoresMudaram': return arredoresMudaram(cena, gesto)
     case 'puxarRua':

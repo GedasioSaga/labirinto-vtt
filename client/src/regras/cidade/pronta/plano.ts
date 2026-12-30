@@ -7,7 +7,7 @@ import type { EscolhasDaCidade, EscolhasDoBairro, PaletaDoBairro } from '../../.
 import { entre, mistura, sorte, type Ponto } from '../contas'
 import { ESCOLHAS_PADRAO } from '../gestos'
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../muralha'
-import type { FeitioDaObra, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
+import type { FeitioDaObra, TerraDoMar, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
 import type { MarDoPlano } from '../mar/campo'
 import type { ChaoDaRua } from '../ruas'
 
@@ -32,6 +32,8 @@ export interface MarDaPlanta extends MarDoPlano {
   readonly marcos: readonly MarcoDaPlanta[]
   /** Quantos armazéns o mestre pediu atrás do cais. Ausente = os que couberem. */
   readonly armazens?: number
+  /** As ilhas de forma escolhida, para o cartão de cada uma já nascer sabendo a dela. Ausente = todas naturais. */
+  readonly terras?: readonly TerraDoMar[]
 }
 
 export interface BairroDaPlanta {

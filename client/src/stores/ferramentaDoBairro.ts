@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { ESCOLHAS_PADRAO, PALETA_PADRAO } from '../regras/cidade/gestos'
+import { PINCEL_DO_MAR, type PuxarABeira } from '../regras/cidade/mar/acomodar'
+import { FEITIOS_DO_CAIS, type FeitioDoCais } from '../regras/cidade/mar/travessias'
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../regras/cidade/muralha'
 import { MATERIAL_DA_RUA } from '../regras/cidade/ruas'
 import type { EscolhasDoBairro, PaletaDoBairro } from '../types/mapa/cidade'
@@ -7,9 +9,11 @@ import type { EscolhasDoBairro, PaletaDoBairro } from '../types/mapa/cidade'
 /** O modo da ferramenta, o que o próximo bairro, a próxima rua e a próxima muralha vão ter, o que está escolhido e o recado do cartão. Preferência da mão, fora do mapa e do desfazer. */
 
 /** A tecla de cada modo, com a ferramenta Bairro na mão. */
-export const TECLA_DO_MODO: Readonly<Record<ModoDoBairro, number>> = { mover: 1, bairro: 2, rua: 3, muralha: 4, apagar: 5 }
+export const TECLA_DO_MODO: Readonly<Record<ModoDoBairro, number>> = { mover: 1, bairro: 2, rua: 3, muralha: 4, apagar: 5, cais: 6, agua: 7 }
 
-export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar'
+/** O Cais e a Água só existem na cidade com mar (`SO_COM_MAR`). */
+export type ModoDoBairro = 'mover' | 'bairro' | 'rua' | 'muralha' | 'apagar' | 'cais' | 'agua'
+export const SO_COM_MAR: ReadonlySet<ModoDoBairro> = new Set<ModoDoBairro>(['cais', 'agua'])
 
 export type EscolhidoNaCidade = { readonly tipo: 'bairro'; readonly id: number } | { readonly tipo: 'casa'; readonly n: number } | { readonly tipo: 'rua'; readonly id: string } | { readonly tipo: 'muralha'; readonly id: number }
   /** A ilha não tem número: é a que está neste ponto, em casas da grade da cidade. `bairro` = o que estava debaixo do clique. */
@@ -21,12 +25,21 @@ export interface RuaNova {
   readonly chao: string
 }
 
+/** O que o modo Cais põe. Cada um guarda a largura dele, em casas da grade. */
+export interface CaisNovo {
+  readonly oQue: FeitioDoCais | 'farol'
+  readonly larguras: Readonly<Record<FeitioDoCais, number>>
+}
+export type AguaNova = Pick<PuxarABeira, 'faz' | 'jeito' | 'tamanho' | 'beira'>
+
 interface FerramentaDoBairro {
   modo: ModoDoBairro
   escolhas: EscolhasDoBairro
   paleta: PaletaDoBairro
   ruaNova: RuaNova
   muralhaNova: MedidasDaMuralha
+  caisNovo: CaisNovo
+  aguaNova: AguaNova
   escolhido: EscolhidoNaCidade | null
   /** O que o último gesto fez ("312 casas nasceram."); vazio = nada a dizer. */
   recado: string
@@ -39,6 +52,8 @@ interface FerramentaDoBairro {
   setPaleta: (paleta: PaletaDoBairro) => void
   setRuaNova: (muda: Partial<RuaNova>) => void
   setMuralhaNova: (muda: Partial<MedidasDaMuralha>) => void
+  setCaisNovo: (muda: Partial<CaisNovo>) => void
+  setAguaNova: (muda: Partial<AguaNova>) => void
   escolher: (escolhido: EscolhidoNaCidade | null) => void
   dizer: (recado: string) => void
   setFazendo: (fazendo: boolean) => void
@@ -52,6 +67,8 @@ export const useFerramentaDoBairro = create<FerramentaDoBairro>((set) => ({
   paleta: PALETA_PADRAO,
   ruaNova: { largura: 3, chao: MATERIAL_DA_RUA },
   muralhaNova: MURALHA_PADRAO,
+  caisNovo: { oQue: 'cais', larguras: { cais: FEITIOS_DO_CAIS.cais.largura, pier: FEITIOS_DO_CAIS.pier.largura, quebramar: FEITIOS_DO_CAIS.quebramar.largura } },
+  aguaNova: { faz: 'agua', jeito: 'pincel', tamanho: PINCEL_DO_MAR.padrao, beira: 'praia' },
   escolhido: null,
   recado: '',
   fazendo: false,
@@ -62,6 +79,8 @@ export const useFerramentaDoBairro = create<FerramentaDoBairro>((set) => ({
   setPaleta: (paleta) => set({ paleta }),
   setRuaNova: (muda) => set((s) => ({ ruaNova: { ...s.ruaNova, ...muda } })),
   setMuralhaNova: (muda) => set((s) => ({ muralhaNova: { ...s.muralhaNova, ...muda } })),
+  setCaisNovo: (muda) => set((s) => ({ caisNovo: { ...s.caisNovo, ...muda } })),
+  setAguaNova: (muda) => set((s) => ({ aguaNova: { ...s.aguaNova, ...muda } })),
   escolher: (escolhido) => set({ escolhido, recado: '' }),
   dizer: (recado) => set({ recado }),
   setFazendo: (fazendo) => set({ fazendo }),

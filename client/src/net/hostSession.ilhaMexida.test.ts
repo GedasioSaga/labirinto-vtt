@@ -4,7 +4,7 @@
  * mar já explorado; 6 apagada, e ela volta lá; 7 zona oculta sobre a ilha, antes e depois de levar; 8 duas jogadoras em ilhas
  * diferentes; 9 desfazer com ela na mesa; 10 mesa que abre depois da mudança; 11 tela da mesa; 12 camada Chão escondida; 13 sala secreta
  * na ilha; 14 as anotações do cartão e a semente; 15 a força das luzes, e as janelas que acendem na tela dela, com a camada Telhados
- * também escondida.
+ * também escondida; 16 a beira puxada: o mar que entrou na ilha dela, e a terra nova no mar que ela navegou.
  *
  * A régua: o que chega a quem não viu a mudança é, letra por letra, o que chegaria se nada tivesse mudado.
  */
@@ -110,7 +110,10 @@ describe('a ilha mexida só muda para quem a vê', () => {
     const levada = fazer(antes, { tipo: 'moverIlha', em, dx, dy })
     const apagada = fazer(antes, { tipo: 'apagarIlha', em })
     const comNova = fazer(antes, { tipo: 'contornar', contorno: [[-7, -7], [7, -7], [7, 7], [-7, 7]].map(([x, y]): Ponto => [livre[0] + x, livre[1] + y]), semente: 5, escolhas: ESCOLHAS_PADRAO, paleta: PALETA_PADRAO })
-    for (const [nome, mapa] of Object.entries({ levada, apagada, comNova })) expect([nome, mapa.aguas === antes.aguas]).toEqual([nome, false])
+    const praia: GestoPedido = { tipo: 'puxarABeira', traco: [em], faz: 'agua', jeito: 'pincel', tamanho: 12, beira: 'praia' }
+    const comMar = fazer(antes, praia)
+    const comTerra = fazer(antes, { ...praia, traco: [livre], faz: 'terra' })
+    for (const [nome, mapa] of Object.entries({ levada, apagada, comNova, comMar, comTerra })) expect([nome, mapa.aguas === antes.aguas]).toEqual([nome, false])
     const novoEm: Ponto = [em[0] + dx, em[1] + dy]
     const erros: string[] = []
     const iguais = (qual: string, a: readonly string[], b: readonly string[]): void => {
@@ -127,7 +130,7 @@ describe('a ilha mexida só muda para quem a vê', () => {
     espera('2 levada com ela olhando de perto', ehAgua(daAna([com(antes, em), com(levada, em)]), em), true)
     // 3 e 6: de longe, quem a viu não percebe nada; de volta lá, vê como está.
     const lembra = [com(antes, em), com(antes, longe)]
-    for (const [qual, depois] of [['3 levada', levada], ['6 apagada', apagada], ['5 ilha nova longe', comNova]] as const) { // as const: o nome e o mapa de cada caso
+    for (const [qual, depois] of [['3 levada', levada], ['6 apagada', apagada], ['5 ilha nova longe', comNova], ['16 o mar que entrou', comMar], ['16 a terra nova', comTerra]] as const) { // as const: o nome e o mapa de cada caso
       iguais(`${qual}, com ela longe, que a lembra`, daAna([...lembra, com(depois, longe)]), daAna([...lembra, com(antes, longe)]))
       iguais(`4 ${qual}, sem ela nunca ter visto`, daAna([com(antes, longe), com(depois, longe)]), daAna([com(antes, longe), com(antes, longe)]))
     }
@@ -137,6 +140,10 @@ describe('a ilha mexida só muda para quem a vê', () => {
     const navegou = [com(antes, livre), com(antes, longe)]
     iguais('5 ilha nova em mar explorado, com ela longe', daAna([...navegou, com(comNova, longe)]), daAna([...navegou, com(antes, longe)]))
     espera('5 ilha nova, e ela volta lá', ehAgua(daAna([...navegou, com(comNova, longe), com(comNova, livre)]), livre), false)
+    // 16: a beira puxada vale como a ilha nova: só quem olha vê.
+    iguais('16 terra nova em mar explorado, com ela longe', daAna([...navegou, com(comTerra, longe)]), daAna([...navegou, com(antes, longe)]))
+    espera('16 terra nova, e ela volta lá', ehAgua(daAna([...navegou, com(comTerra, longe), com(comTerra, livre)]), livre), false)
+    espera('16 o mar que entrou, e ela volta lá', ehAgua(daAna([...lembra, com(comMar, longe), com(comMar, em)]), em), true)
     // 7: a zona oculta esconde a ilha antes e depois, também de quem está perto dela.
     const zonaEm = ([x, y]: Ponto): Pick<MapData, 'concealZones'> => ({ concealZones: [{ id: 'z', name: 'Zona', revealed: false, points: [[-26, -26], [26, -26], [26, 26], [-26, 26]].map(([u, v]) => ({ x: (x + u) * G, y: (y + v) * G })) }] })
     const comZona = { ...antes, ...zonaEm(em) }

@@ -1,4 +1,7 @@
-import { TECLA_DO_MODO, useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
+import { marComTerra } from '../../regras/cidade/obstaculos'
+import { SO_COM_MAR, TECLA_DO_MODO, useFerramentaDoBairro, type ModoDoBairro } from '../../stores/ferramentaDoBairro'
+import { useMapStore } from '../../stores/mapStore'
+import './mar.css'
 
 const MODOS: readonly { readonly id: ModoDoBairro; readonly nome: string; readonly traco: string }[] = [
   { id: 'mover', nome: 'Mover', traco: 'M9 11V5.5a1.5 1.5 0 0 1 3 0V10m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6c-3 0-4.4-1.6-5.7-4L4.6 13.7a1.5 1.5 0 0 1 2.6-1.5L9 14.5V8' },
@@ -6,15 +9,18 @@ const MODOS: readonly { readonly id: ModoDoBairro; readonly nome: string; readon
   { id: 'rua', nome: 'Rua', traco: 'M8 3 4 21M16 3l4 18M12 4v3M12 10.5v3M12 17v3' },
   { id: 'muralha', nome: 'Muralha', traco: 'M4 21V8h3v2h3V8h4v2h3V8h3v13zM4 14h16M9 21v-4a3 3 0 0 1 6 0v4' },
   { id: 'apagar', nome: 'Apagar', traco: 'm8.5 19-4.7-4.7a1.5 1.5 0 0 1 0-2.1l8.4-8.4a1.5 1.5 0 0 1 2.1 0l5.4 5.4a1.5 1.5 0 0 1 0 2.1L12 19zM8 8l7.5 7.5M8.5 19H20' },
+  { id: 'cais', nome: 'Cais', traco: 'M12 8.5V21M12 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M8 11.5h8M4.5 14c0 4 3.4 7 7.5 7s7.5-3 7.5-7M3 15.8 4.5 14l1.8 1.5M17.7 15.5l1.8-1.5 1.5 1.8' },
+  { id: 'agua', nome: 'Água', traco: 'M3 8c1.8 0 1.8 1.6 3.6 1.6S8.4 8 10.2 8s1.8 1.6 3.6 1.6S15.6 8 17.4 8 19.2 9.6 21 9.6M3 13c1.8 0 1.8 1.6 3.6 1.6s1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6 1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6M3 18c1.8 0 1.8 1.6 3.6 1.6s1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6 1.8-1.6 3.6-1.6 1.8 1.6 3.6 1.6' },
 ]
 
-/** O que a mão faz no mapa: anda e escolhe, contorna um bairro, puxa uma rua ou uma muralha, ou apaga. */
+/** O que a mão faz no mapa: anda e escolhe, contorna um bairro, puxa uma rua ou uma muralha, ou apaga. Onde há mar com terra, também põe o cais e puxa a beira. */
 export function ModosDaCidade() {
   const modo = useFerramentaDoBairro((s) => s.modo)
   const setModo = useFerramentaDoBairro((s) => s.setModo)
+  const temMar = useMapStore((s) => marComTerra(s.map) !== undefined)
   return (
-    <div className="lb-cidade-modos" role="group" aria-label="O que fazer na cidade">
-      {MODOS.map((m) => (
+    <div className={temMar ? 'lb-cidade-modos lb-cidade-modos--mar' : 'lb-cidade-modos'} role="group" aria-label="O que fazer na cidade">
+      {MODOS.filter((m) => temMar || !SO_COM_MAR.has(m.id)).map((m) => (
         <button key={m.id} type="button" className="lb-cidade-modo" aria-pressed={modo === m.id} title={`${m.nome} (${TECLA_DO_MODO[m.id]})`} aria-keyshortcuts={String(TECLA_DO_MODO[m.id])} onClick={() => setModo(m.id)}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={m.traco} />

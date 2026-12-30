@@ -21,7 +21,8 @@ import { marComTerra, obstaculosDoCampo, obstaculosDoMapa } from './obstaculos'
 import { comAsMuralhas, comAsPortas, type PortasDoGesto } from './portoes'
 import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
-import { marcosDoMapa } from './pronta/marDaObra'
+import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
+import type { MarcoDaPlanta } from './pronta/plano'
 import { quintalDaCidade } from './quintal'
 import { ruasDoMapa, serveDeRua } from './ruas'
 import type { CenaDaCidade, MarDaCena } from './terreno'
@@ -48,6 +49,8 @@ export interface RespostaDaCidade {
   readonly muralha?: { readonly id: number; readonly torres: number; readonly portoes: number }
   /** O gesto mudou a terra do mar: a água e o que há na ilha mudam no mesmo passo. */
   readonly ilha?: IlhaMexida
+  /** Os faróis que o gesto pôs. */
+  readonly marcos?: readonly MarcoDaPlanta[]
   /** Ausente = nenhum portão nasceu, andou ou saiu. */
   readonly portas?: PortasDoGesto
   /** Até onde o gesto pode ter mudado alguma coisa. Ausente = a cidade toda. */
@@ -124,6 +127,8 @@ export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | 
     }
     case 'moverIlha': return (pedido.giro ?? pedido.giroAte) !== undefined && prendeOGiro(map, pedido.em) ? { ...pedido, naoGira: true } : pedido
     case 'refazerIlha': return { ...pedido, semente: map.cidade?.pronta?.semente ?? 1, escolhas: map.cidade?.pronta?.escolhas ?? ESCOLHAS_DA_CIDADE, marcos: marcos() }
+    case 'puxarABeira':
+    case 'porFarol':
     case 'apagarIlha': return { ...pedido, marcos: marcos() }
     default: return pedido
   }
@@ -144,7 +149,7 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
   const { cena, portas } = comAsMuralhas(r.cena)
   const { ruasNovas, ruasTrocadas, ruasQueSaem, nasceram, sairam, avisos, bairro, mexida, obras = [] } = r
   const comum = {
-    ruasNovas, ruasTrocadas, ...(obras.length === 0 ? {} : { obras }), ruasQueSaem, nasceram, sairam, avisos, ...(bairro === undefined ? {} : { bairro }), ...(mexida === undefined ? {} : { mexida }), ...(r.ilha === undefined ? {} : { ilha: r.ilha }),
+    ruasNovas, ruasTrocadas, ...(obras.length === 0 ? {} : { obras }), ruasQueSaem, nasceram, sairam, avisos, ...(bairro === undefined ? {} : { bairro }), ...(mexida === undefined ? {} : { mexida }), ...(r.ilha === undefined ? {} : { ilha: r.ilha }), ...(r.marcos === undefined ? {} : { marcos: r.marcos }),
     ...contarAMuralha(cena, r.muralha), ...(portas === undefined ? {} : { portas }), igual: cena === antes && portas === undefined,
   }
   const { grade, proximo, bairros, casas, muralhas = [] } = cena
@@ -209,7 +214,8 @@ function soComOQuintal(map: MapData, resposta: RespostaDaCidade): MapData {
 export function comACidade(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   if (resposta.igual) return doMapa
   if (resposta.soOQuintal === true) return soComOQuintal(doMapa, resposta)
-  const antes = resposta.ilha === undefined ? doMapa : comAIlha(doMapa, resposta.ilha)
+  const comFarol: MapData = resposta.marcos === undefined ? doMapa : { ...doMapa, ...comOsMarcos(doMapa, resposta.marcos, doMapa.cidade?.grade ?? doMapa.grid) }
+  const antes = resposta.ilha === undefined ? comFarol : comAIlha(comFarol, resposta.ilha)
   const ficaram = new Set(resposta.cidade?.casas.map((c) => c[N]))
   const eramAbertas = new Set(casasAbertas(antes).map((a) => a.c[N]))
   const map = semAsCasasAbertas(antes, casasAbertas(antes).filter((a) => !ficaram.has(a.c[N])))

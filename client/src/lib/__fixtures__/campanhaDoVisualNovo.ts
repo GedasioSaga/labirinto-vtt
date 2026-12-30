@@ -320,7 +320,7 @@ export const COFRE_DE_DISCO: Prop = {
 }
 export const ALAVANCA_SEM_AVISO: Pin = { ...buildPin('pin_alavanca', { x: 6 * CASA, y: 7 * CASA }, 'alavanca'), portaLigada: PORTA_SECRETA.id, avisoDeUso: { jeito: 'nada' }, eco: FRASES_DO_ECO.alavanca }
 
-/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém e o que o mestre escolheu. */
+/** A cidade com mar (30/12/2026): a terra dentro do mar, a ponte e o cais, um armazém, as luzes, o que o cartão sabe da ilha e o que o mestre escolheu. */
 const MAR_DO_FAROL: Agua = {
   id: 'mar_do_farol', tipo: 'mar', cor: '#3f7f9a', corPronta: 'mar', reto: true, barra: true, pontos: [{ x: 0, y: 0 }, { x: 1280, y: 0 }, { x: 1280, y: 320 }, { x: 0, y: 320 }],
   ilhas: [[64, 64, 320, 64, 320, 256, 64, 256], [640, 64, 900, 64, 900, 256, 640, 256]], bancos: [[56, 56, 328, 56, 328, 264, 56, 264]],
@@ -330,7 +330,8 @@ const CIDADE_DA_COSTA: CidadeDoMapa = {
   bairros: [{ id: 1, nome: 'Cais velho', contorno: [[1.5, 1.5], [4.5, 1.5], [4.5, 3.5], [1.5, 3.5]], semente: 77, escolhas: { aperto: 0.6, torto: 0.2, tamanho: 0.5, becos: false, patio: false }, paleta: 'barro', vazios: [], ruasDele: [] }],
   casas: [[2, 12, 2.5, 0, 12, 0, 1, 1, 0]],
   quintal: gravarQuintal([{ tipo: 'objeto', peca: 'bote90', x: 5.6, y: 2.5, giro: 0, tam: 1 }]),
-  mar: { agua: MAR_DO_FAROL.id, navio: true, barcos: 7, mata: 0.8, rochas: 0.25 },
+  mar: { agua: MAR_DO_FAROL.id, navio: true, barcos: 7, mata: 0.8, rochas: 0.25, terras: [{ x: 12, y: 2.5, r: 3.5, forma: 'lua', giro: 0.3, k: 4, tem: 'farol' }] },
+  luzes: 0.45,
 }
 const obraDoFarol = (id: string, pontos: readonly RegionPoint[], obra: ObraDaRua): FloorPiece => ({
   id, op: 'add', material: 'cascalho', rua: true, soPintura: true, modifiers: {}, shape: { kind: 'corridor', points: pontos.map((p) => ({ ...p, width: 128 })) }, obra,

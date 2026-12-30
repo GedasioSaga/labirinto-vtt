@@ -9,6 +9,9 @@ import { cidadeErguida, comIlhas } from '../../regras/cidade/mar/mar.testkit'
 import { ilhaDaTela, terrasDaTela } from '../../regras/cidade/mar/ilhas/noMapa'
 import { pontoNaTerra } from '../../regras/cidade/mar/ilhas/terras'
 import { ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
+import { ruasDaTela } from '../../regras/cidade/ruas'
+import { brancaEAzul } from '../../regras/cidade/pronta/brancaEAzul'
+import { lerReceita, receitaEmTexto, type ReceitaDaCidade } from '../../regras/cidade/receita'
 import { useObraDaCidade } from '../../stores/cidade/obra'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
@@ -87,6 +90,26 @@ it('a ilha muda pelo cartão dela e as outras não; as luzes acendem, dizem quan
   await umCtrlZ(() => clicar('Mata fechada'))
   expect([daqui()?.tem, daqui()?.casas]).toEqual(['mata', 0])
 
+  // O Cais e a Água estão no cartão porque há mar. O cais posto muda de largura, e o chão dele não se escolhe.
+  act(() => useFerramentaDoBairro.getState().setModo('cais'))
+  clicar('Píer de madeira')
+  expect(caixa.querySelector('#lb-cais-largura')).not.toBeNull()
+  clicar('Farol')
+  expect(caixa.querySelector('#lb-cais-largura')).toBeNull()
+  act(() => useFerramentaDoBairro.getState().setModo('agua'))
+  clicar('Terra')
+  clicar('Contorno')
+  expect(caixa.querySelector('#lb-agua-pincel')).toBeNull()
+  expect(useFerramentaDoBairro.getState().aguaNova).toMatchObject({ faz: 'terra', jeito: 'contorno' })
+  act(() => useFerramentaDoBairro.getState().setModo('mover'))
+  const doPier = ruasDaTela(agora().map).find(({ rua }) => rua.obra?.feitio === 'pier')?.rua
+  if (doPier === undefined) throw new Error('sem píer')
+  act(() => useFerramentaDoBairro.getState().escolher({ tipo: 'rua', id: doPier.id }))
+  expect(caixa.textContent).toContain('Píer de madeira')
+  expect(caixa.textContent).not.toContain('Chão')
+  await umCtrlZ(() => arrastar('lb-cais-largura', 4))
+  expect(ruasDaTela(agora().map).find(({ rua }) => rua.id === doPier.id)?.rua.largura).toBeCloseTo(4)
+
   act(() => useFerramentaDoBairro.getState().escolher(null))
   const casas = agora().map.cidade?.casas
   // A cidade de antes das luzes está apagada, e a cena de mapa novo é sempre de dia: o cartão diz e resolve.
@@ -103,3 +126,39 @@ it('a ilha muda pelo cartão dela e as outras não; as luzes acendem, dizem quan
   expect(agora().map.cidade?.luzes).toBe(0)
 }, TETO_DA_PROVA_MS)
 
+it('a receita refaz as mesmas escolhas, diz o pedaço que não entendeu, e colada enche o cartão sem trocar a cidade', () => {
+  const comLuz = { ...ESCOLHAS_DA_CIDADE, luzes: 0.7 }
+  const casos: readonly ReceitaDaCidade[] = [
+    { semente: 7, botao: 'pronta', escolhas: comLuz },
+    { semente: 0, botao: 'encher', escolhas: { ...comLuz, casas: 8000, luzes: 0, bairros: 12, tracado: 'grade', muralhas: 2, praca: false, telhados: ['barro', 'palha'], juntas: 0.35 } },
+    { semente: 123456, botao: 'pronta', escolhas: brancaEAzul(comLuz, 'costeira') },
+    { semente: 999_999, botao: 'encher', escolhas: { ...brancaEAzul({ ...comLuz, luzes: 0.4 }, 'arquipelago'), casas: 3000 } },
+    { semente: 5, botao: 'pronta', escolhas: { ...comIlhas({ quantas: 12, forma: 'atol', distancia: 14, farol: false }), luzes: 0.7, noMar: { barcos: 3, mata: 0.9, rochas: 0 } } },
+  ]
+  for (const caso of casos) expect(lerReceita(receitaEmTexto(caso))).toEqual({ semente: caso.semente, botao: caso.botao, escolhas: caso.escolhas })
+  expect(receitaEmTexto(casos[0])).toBe('murada 7')
+  expect(receitaEmTexto(casos[4])).toBe('arquipelago 5 quantas=12 forma=atol distancia=14 farol=nao barcos=3 mata=0.9 rochas=0')
+  for (const [texto, pedaco] of [['arquipelago 5 quantas=99', 'quantas=99'], ['arquipelago 5 formato=atol', 'formato=atol'], ['costeira 5 estilo=roxa', 'estilo=roxa'], ['murada 5 muralhas', 'muralhas'], ['costeira cinco', 'cinco'], ['vila 5', 'murada, costeira']]) {
+    const lida = lerReceita(texto)
+    expect('erro' in lida ? lida.erro : texto).toContain(pedaco)
+  }
+
+  const antes = agora().map
+  const colar = (texto: string): void => {
+    const campo = caixa.querySelector<HTMLInputElement>('#lb-cidade-semente')
+    if (campo === null) throw new Error('sem o campo da semente')
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(campo, texto)
+      campo.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  }
+  colar('arquipelago 5 quantas=12 formato=atol')
+  expect(caixa.querySelector('[role="alert"]')?.textContent).toContain('formato=atol')
+  colar('Arquipelago 5 quantas=12 forma=atol')
+  expect(caixa.querySelector('[role="alert"]')).toBeNull()
+  expect(useObraDaCidade.getState()).toMatchObject({ semente: 5, escolhas: { tipo: 'arquipelago', ilhas: { quantas: 12, forma: 'atol' } } })
+  expect(botao('Erguer a da receita')).toBeDefined()
+  expect(agora().map).toBe(antes)
+  colar('6')
+  expect(caixa.textContent).not.toContain('Erguer a da receita')
+})

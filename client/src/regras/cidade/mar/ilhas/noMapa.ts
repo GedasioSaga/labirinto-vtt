@@ -8,6 +8,7 @@ import { pisoDe } from '../../../../lib/pisos'
 import type { Agua, FloorPiece, MapData, RegionPoint } from '../../../../types/map'
 import type { BairroDoMapa } from '../../../../types/mapa/cidade'
 import type { ConteudoDaIlha, TerraDoMar } from '../../../../types/mapa/cidadeDoMar'
+import { gasOndePassa } from '../../../gas'
 import { caixaDosPontos, dentroDoContorno, distanciaDaLinha, type Ponto } from '../../contas'
 import { enfeitesDoMar } from '../escolhas'
 import { X, Y, naPonte } from '../../modelos'
@@ -112,6 +113,20 @@ export function fichasNaAgua(antes: MapData, agora: MapData): number {
     const era = estavam.get(t.id)
     return era !== undefined && pisoDe(t) === 0 && eram.donoDe(era.x / grade, era.y / grade) !== null && sao.donoDe(t.x / grade, t.y / grade) === null
   }).length
+}
+
+/** O gás e o abismo de pincel são do quadrado do mapa, e não da ilha: levada, ela os deixa onde estavam. Vazio = não havia nenhum. */
+export function pintadoQueFica(antes: MapData, onde: Ponto): string {
+  const [terras, grade] = [terrasDaTela(antes), gradeDaqui(antes)]
+  const terra = terras?.donoDe(onde[0], onde[1]) ?? null
+  if (terras === null || terra === null) return ''
+  const nela = (x: number, y: number): boolean => terras.donoDe(x / grade, y / grade) === terra
+  const { gas, abismoPintado: abismo } = antes
+  const ficam = [
+    ...(gas !== undefined && gasOndePassa(gas, ({ x, y }) => nela(x, y)) !== undefined ? ['o gás'] : []),
+    ...(abismo?.quadrados.some((q) => nela(abismo.origem.x + (q.x + 0.5) * abismo.quadrado, abismo.origem.y + (q.y + 0.5) * abismo.quadrado)) === true ? ['o abismo'] : []),
+  ]
+  return ficam.length === 0 ? '' : ` Menos ${ficam.join(' e ')} de pincel, que ${ficam.length === 1 ? 'ficou' : 'ficaram'} onde ${ficam.length === 1 ? 'estava' : 'estavam'}.`
 }
 
 const meioDaCaixa = (p: readonly RegionPoint[]): RegionPoint => {
@@ -281,7 +296,7 @@ export function comAIlha(map: MapData, ilha: IlhaMexida): MapData {
   const floor = levado.floor.flatMap((peca): FloorPiece[] => {
     const traco = ligam.get(peca.id)
     if (traco !== undefined && peca.shape.kind === 'corridor') {
-      const nova = pecaDaRua(peca.id, traco, Math.max(...peca.shape.points.map((p) => p.width)) / grade, peca.material ?? MATERIAL_DA_RUA, grade)
+      const nova = pecaDaRua(peca.id, traco, Math.max(...peca.shape.points.map((p) => p.width)) / grade, peca.material ?? MATERIAL_DA_RUA, grade, peca.obra?.feitio === 'cais')
       return [nova === null ? peca : { ...peca, shape: nova.shape }]
     }
     if (andam.has(peca.id) && leva !== null) return [levarCorredor(peca, leva)]

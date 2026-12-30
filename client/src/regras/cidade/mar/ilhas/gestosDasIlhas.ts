@@ -130,7 +130,7 @@ function semOsDoMestre(cena: CenaDaCidade, dela: Pertences): Pertences {
 }
 
 /** O Caminho do mestre que ficou por cima da água quando a terra saiu debaixo dele. */
-function caminhosNaAgua(antes: CenaDaCidade, agora: CenaDaCidade): string[] {
+export function caminhosNaAgua(antes: CenaDaCidade, agora: CenaDaCidade): string[] {
   const jaEstavam = new Set(antes.ruas.filter((r) => r.obra !== undefined).map((r) => r.id))
   const n = agora.ruas.filter((r) => r.doMestre === true && r.obra !== undefined && !jaEstavam.has(r.id)).length
   return n === 0 ? [] : [n === 1 ? 'Um caminho seu ficou por cima da água. Apague-o se não quiser mais.' : `${n} caminhos seus ficaram por cima da água. Apague-os se não quiser mais.`]
@@ -174,7 +174,7 @@ const semOuCom = <T extends object>(cena: T, campo: keyof T, lista: readonly unk
 /** As anotações do cartão, com a desta ilha trocada. */
 const anotar = (antes: readonly TerraDoMar[] = [], sai: TerraDoMar | undefined, entra?: TerraDoMar): TerraDoMar[] => [...antes.filter((t) => t !== sai), ...(entra === undefined ? [] : [entra])]
 
-const comAsTerras = (mar: MarDaCena, terras: readonly TerraDoMar[]): MarDaCena => {
+export const comAsTerras = (mar: MarDaCena, terras: readonly TerraDoMar[]): MarDaCena => {
   const { terras: _antes, ...enfeites } = mar.enfeites ?? enfeitesDoMar({})
   return { ...mar, enfeites: { ...enfeites, terras } }
 }

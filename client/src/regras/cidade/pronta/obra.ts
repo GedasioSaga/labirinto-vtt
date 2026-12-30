@@ -5,11 +5,11 @@
  */
 import type { FloorPiece, MapData } from '../../../types/map'
 import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, MuralhaDoMapa } from '../../../types/mapa/cidade'
-import type { MarDaCidade } from '../../../types/mapa/cidadeDoMar'
+import type { MarDaCidade, TerraDoMar } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import { gravarQuintal, idDoBloco, type PecaDoQuintal } from '../blocoDoQuintal'
 import { blocosDepoisDoGesto, naOrdem } from '../blocosDoGesto'
-import { BARRADO, LIVRE, areaDoContorno, comprimento, curto, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
+import { BARRADO, LIVRE, areaDoContorno, comprimento, curto, milesimo, naMalha, novaMalha, type Caixa, type Ponto } from '../contas'
 import { TETO_DE_CASAS } from '../encher'
 import { fazerGesto, type GestoDaCidade } from '../gestos'
 import { linhaPuxada } from '../gestosDaMuralha'
@@ -30,6 +30,8 @@ import { pedacosSecos, temChao, type Seco } from './terraSeca'
 export interface LevaDaObra {
   /** Só na primeira leva da cidade com mar. */
   readonly mar?: MarDaLeva
+  /** O que o cartão de cada ilha já sabe dela. Vai em toda leva: na primeira o mapa ainda não tem cidade onde guardar. */
+  readonly terras?: readonly TerraDoMar[]
   readonly casas: readonly CasaLeve[]
   /** A praça de um bairro pode tirar a casa de outro. */
   readonly casasQueSaem: readonly number[]
@@ -118,6 +120,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
   let portas: PortasDoGesto | undefined
   let quintalInteiro = false
   let mar: MarDaLeva | undefined
+  const terras = planta.mar?.terras?.map((t): TerraDoMar => ({ ...t, x: curto(t.x + ox), y: curto(t.y + oy), r: curto(t.r), giro: milesimo(t.giro) }))
   let semPortoes: CenaDaCidade | undefined
 
   const fazer = (gesto: GestoDaCidade): void => {
@@ -220,6 +223,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
     const viva = (p: FloorPiece): boolean => !sairam.has(p.id)
     const pronta: LevaDaObra = {
       ...(mar === undefined ? {} : { mar }),
+      ...(terras === undefined ? {} : { terras }),
       casas: cena.casas.filter((c) => !casasDeAntes.has(c)),
       casasQueSaem: enviada.casas.filter((c) => !casasDeAgora.has(c)).map((c) => c[N]),
       bairros: cena.bairros.filter((b) => !bairrosDeAntes.has(b)),
@@ -276,7 +280,7 @@ export function comALeva(antesDoMar: MapData, leva: LevaDaObra, grade: number, d
   if (bairros.length === 0 && muralhas.length === 0) return { ...map, floor, walls }
   const saem = new Set(leva.casasQueSaem)
   const casas = [...(saem.size === 0 ? antes.casas : antes.casas.filter((c) => !saem.has(c[N]))), ...leva.casas]
-  return { ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: daCidade }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia } }
+  return { ...map, floor, walls, cidade: { ...resto, ...(daCidade === undefined ? {} : { mar: leva.terras === undefined ? daCidade : { ...daCidade, terras: leva.terras } }), proximo: leva.proximo, bairros, casas, quintal: comOsBlocos(antes.quintal, leva), ...(muralhas.length === 0 ? {} : { muralhas }), ...leva.aparencia } }
 }
 
 function comOsBlocos(antes: readonly BlocoDoQuintal[], { blocos, zona }: LevaDaObra): readonly BlocoDoQuintal[] {
