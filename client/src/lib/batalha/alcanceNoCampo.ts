@@ -57,7 +57,7 @@ export function criarCalculoDoAlcance(): CalculoDoAlcance {
     const casa = casaDoToken({ x: ficha.x, y: ficha.y }, ficha.size, map.grid)
     const blocos = Math.min(BLOCOS_DO_ALCANCE_MAX, Math.floor(sobra))
     const casasDaMuralha = casasDasMuralhas(muralhas)
-    const nova = [map.walls, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, ficha.movimento, map.movement, map.regions, map.barranco, map.abismos, map.abismoPintado, conhecido?.explored, conhecido?.vision, conhecido?.concealed, chaveDaMuralha(casasDaMuralha), chaveDosCascos(map, ficha)]
+    const nova = [map.walls, map.props, map.carimbos, map.aguas, map.plataformas, map.plataformasVistas, map.grid, map.width, map.height, tokenId, ficha.x, ficha.y, blocos, ficha.size, ficha.movimento, ficha.naPonte, map.alturas, map.alturasVistas, map.caraDasAlturas, map.cavernas, map.cavernaVista, map.cidade, map.movement, map.regions, map.barranco, map.abismos, map.abismoPintado, conhecido?.explored, conhecido?.vision, conhecido?.concealed, chaveDaMuralha(casasDaMuralha), chaveDosCascos(map, ficha)]
     if (chave !== null && nova.every((valor, i) => valor === chave?.[i])) return resultado
     chave = nova
     const doMapa = comOsCascos(paredesParaAndarDaFicha(map.walls, map, ficha), map, ficha)
