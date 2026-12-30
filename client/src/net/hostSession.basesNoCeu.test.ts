@@ -2,12 +2,12 @@
  * AS BASES NO CÉU NA SESSÃO (30/12/2026). Duas mesas iguais, uma com o que o mestre esconde encostado na plataforma (a ponte, a tinta ou a
  * sala na zona oculta; a sala secreta), a outra sem nada ali: a Ana anda até a beira, tenta passar por onde ele está e volta. Toda mensagem
  * que sai tem de ser a mesma, e a resposta é a da beira. Aberto o lugar, ele leva. E, no escuro, a plataforma que ela nunca viu não sai em
- * mensagem nenhuma.
+ * mensagem nenhuma, nem muda o que ouve quem dirige um carro até a beira da que está vendo.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { useMapStore } from '../stores/mapStore'
-import type { FloorPiece, FloorShape, MapData, Region } from '../types/map'
+import type { FloorPiece, FloorShape, MapData, Region, Token } from '../types/map'
 import { createHostSession, type HostResult } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
 import type { HostMessage } from './protocol'
@@ -39,7 +39,13 @@ const SEGREDOS = {
 } satisfies Record<string, Partial<Pick<MapData, 'floor' | 'texturas' | 'regions'>>>
 type Segredo = keyof typeof SEGREDOS
 
-function abrirMesa({ segredo, escuro = false }: { segredo?: Segredo; escuro?: boolean } = {}) {
+/** Um carrinho de duas casas com a Ana ao volante, no meio da plataforma dela, virado para o leste. */
+const CARRO: Token = {
+  id: 'carro', characterId: null, name: 'carro', x: 6 * G, y: 10 * G, size: 1, image: null, rotation: 90, veiculo: { lugares: 1, passageiros: ['ana'], motorista: 'ana' },
+  corpo: { objeto: { id: 'carro', src: '', x: 6 * G, y: 10 * G, width: G, height: 2 * G, rotation: 90, linkedMapPath: null } },
+}
+
+function abrirMesa({ segredo, escuro = false, longe = escuro, carro = false }: { segredo?: Segredo; escuro?: boolean; longe?: boolean; carro?: boolean } = {}) {
   const escondido: Partial<Pick<MapData, 'floor' | 'texturas' | 'regions'>> = segredo === undefined ? {} : SEGREDOS[segredo]
   let [n, agora] = [0, 1_000_000]
   const recados: { para: string; msg: HostResult['outbound'][number]['msg'] }[] = []
@@ -49,9 +55,9 @@ function abrirMesa({ segredo, escuro = false }: { segredo?: Segredo; escuro?: bo
     dark: escuro,
     ladoDeFora: { paisagem: 'nuvens', altura: 'media' },
     ...escondido,
-    floor: [redonda('de-ca', 6, 10, 4), ...(escondido.floor ?? []), ...(escuro ? [redonda('nunca-vista', 52, 12, 4)] : [])],
+    floor: [redonda('de-ca', 6, 10, 4), ...(escondido.floor ?? []), ...(longe ? [redonda('nunca-vista', 50, 9, 7)] : [])],
     concealZones: [{ id: 'z', name: 'zona', revealed: false, points: [{ x: 11 * G, y: 4 * G }, { x: 26 * G, y: 4 * G }, { x: 26 * G, y: 16 * G }, { x: 11 * G, y: 16 * G }] }],
-    tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 6 * G, y: 10 * G, size: 1, image: null, playerCharacter: true }],
+    tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 6 * G, y: 10 * G, size: 1, image: null, playerCharacter: true }, ...(carro ? [CARRO] : [])],
   })
   const mapa = (): MapData => useMapStore.getState().map
   const s = createHostSession({ code: CODIGO, visionRadius: 12 * G, now: () => agora, randomId: () => `id-${(n += 1)}` })
@@ -65,9 +71,9 @@ function abrirMesa({ segredo, escuro = false }: { segredo?: Segredo; escuro?: bo
   s.assignToken(welcome.playerId, 'ana')
   guarda(s.broadcast(mapa()))
   /** Anda em linha reta até a casa e devolve o que ela ouve: a posição aceita, ou o motivo. */
-  const anda = (x: number, y: number): HostMessage | undefined => {
+  const anda = (x: number, y: number, trilha?: readonly (readonly number[])[]): HostMessage | undefined => {
     agora += 1000
-    const feito = s.handleMessage('ana', JSON.stringify({ type: 'token.move', reqId: 'm', tokenId: 'ana', x: x * G, y: y * G }), mapa())
+    const feito = s.handleMessage('ana', JSON.stringify({ type: 'token.move', reqId: 'm', tokenId: 'ana', x: x * G, y: y * G, trilha }), mapa())
     guarda(feito)
     if (feito.applyMove !== undefined) hostPlayerChanges.applyMove(feito.applyMove.tokenId, feito.applyMove.x, feito.applyMove.y, feito.applyMove.sceneId, feito.applyMove.rumo)
     guarda(s.broadcast(mapa()))
@@ -117,5 +123,16 @@ describe('as bases no céu na sessão', () => {
     const ditas = JSON.stringify(mesa.recados)
     expect(ditas).toContain('de-ca')
     expect(ditas).not.toContain('nunca-vista')
+  })
+
+  it('quem dirige ouve o mesmo "abismo" na beira que está vendo, com ou sem uma plataforma maior que ela nunca viu', () => {
+    const ateABeira = (longe: boolean) => {
+      const mesa = abrirMesa({ carro: true, longe })
+      const resposta = mesa.anda(13, 10, Array.from({ length: 15 }, (_, i) => [(6 + i / 2) * G, 10 * G, 90]))
+      return { resposta, ditas: JSON.stringify(mesa.recados) }
+    }
+    const [so, comLonge] = [ateABeira(false), ateABeira(true)]
+    expect(so.resposta).toMatchObject({ type: 'token.move.accepted', parou: 'abismo' })
+    expect(comLonge).toEqual(so)
   })
 })
