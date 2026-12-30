@@ -36,6 +36,7 @@ import type { BlocoDeBordas, BordasDoMapa } from './mapa/bordas'
 import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
 import type { Trem } from './mapa/trens'
 import type { BlocoDoQuintal, CasaVista, CidadeDoMapa } from './mapa/cidade'
+import type { EstiloVisto } from './mapa/estiloDaCidade'
 import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from './mapa/caverna'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas } from './mapa/relevo'
 import type { Estacao, EstacoesVistas } from './mapa/estacoes'
@@ -436,6 +437,8 @@ export interface MapData {
   coberturas?: CoberturasDoMapa
   /** O VISUAL DOS GOLPES desta cena (22/12/2026, item 35, `regras/visualDoGolpe.ts`). Ausente = só a habilidade que tem visual próprio. Só do mestre. Grava o formato 8. */
   golpes?: GolpesDaCena
+  /** SÓ NO RECORTE DO JOGADOR: os móveis que ele já viu e não vê agora, só com a aparência (`lib/nevoa/moveisLembrados.ts`). Nunca no arquivo. */
+  moveisLembrados?: Prop[]
   /** SÓ NO RECORTE DO JOGADOR: as áreas presas às fichas que ele vê, em casas e cor. Nunca no arquivo. */
   areasVistas?: readonly AreaVista[]
   /**
@@ -652,6 +655,8 @@ export interface MapData {
   quintalVisto?: BlocoDoQuintal[]
   /** SÓ NO RECORTE DO JOGADOR: o tamanho da casa da grade da cidade, em px, quando difere de `grid`. */
   gradeDasCasas?: number
+  /** SÓ NO RECORTE DO JOGADOR: as tintas da cidade branca e azul (`types/mapa/estiloDaCidade.ts`), quando ele conhece alguma coisa dela. Nunca no arquivo. */
+  estiloDasCasas?: EstiloVisto
   /** CAVERNA (29/12/2026, `types/mapa/caverna.ts`): a rocha cavada, uma por andar. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 41. */
   cavernas?: CavernaDoMapa[]
   /** SÓ NO RECORTE DO JOGADOR: os blocos da caverna do andar dele, com o que ele não conhece marcado. Nunca no arquivo. */

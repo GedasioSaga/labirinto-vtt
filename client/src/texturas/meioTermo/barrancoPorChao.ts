@@ -235,6 +235,7 @@ export const MATERIAL_DO_CHAO: Readonly<Record<string, MaterialDoBarranco>> = {
   grama: 'grama',
   'grama-escura': 'grama',
   'grama-calma': 'grama',
+  'grama-seca': 'grama',
   'grama-de-laminas': 'grama',
   'grama-de-laminas-curta': 'grama',
   'grama-de-laminas-alta': 'grama',

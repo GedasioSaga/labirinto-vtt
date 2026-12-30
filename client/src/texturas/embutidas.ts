@@ -267,6 +267,15 @@ function calmar([r, g, b]: Rgb): Rgb {
 }
 const CAMPO_CALMO: CampoVivo = { meio: calmar(CAMPO_VERDE.meio), base: calmar(CAMPO_VERDE.base), mancha: calmar(CAMPO_VERDE.mancha), moita: calmar(CAMPO_VERDE.moita) }
 
+/** A SECA (P46): a Calma puxada para a palha, o campo em volta da cidade branca e azul do protótipo aprovado. */
+const PALHA_DA_SECA: Rgb = [166, 155, 108]
+const QUANTO_SECA = 0.42
+function secar(cor: Rgb): Rgb {
+  const [r, g, b] = cor.map((v, k) => v + (PALHA_DA_SECA[k] - v) * QUANTO_SECA)
+  return [r, g, b]
+}
+const CAMPO_SECO: CampoVivo = { meio: secar(CAMPO_CALMO.meio), base: secar(CAMPO_CALMO.base), mancha: secar(CAMPO_CALMO.mancha), moita: secar(CAMPO_CALMO.moita) }
+
 /**
  * Tufos de lâminas: a grade deles no ladrilho, a chance de cada célula ter um,
  * o leque (rad para cada lado do "para cima"), o comprimento e a meia largura
@@ -1472,6 +1481,7 @@ export const TEXTURAS_EMBUTIDAS: readonly DefinicaoDeTextura[] = [
   // A Escura (lote das referências, 15/11/2026: "grama escura"): o capim da Verde num verde fundo, no fim do cartão.
   { id: 'grama-escura', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Escura' }, cor: gramaNoTom(CAMPO_ESCURO), vida: vidaDoCampo(CAMPO_ESCURO) },
   { id: 'grama-calma', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Calma' }, cor: gramaNoTom(CAMPO_CALMO), vida: vidaDoCampo(CAMPO_CALMO) },
+  { id: 'grama-seca', nome: 'Campo', escala: 30, forma: { grupo: 'grama', nome: 'Seca' }, cor: gramaNoTom(CAMPO_SECO), vida: vidaDoCampo(CAMPO_SECO) },
   ...GRAMAS_DA_ARTE_NOVA,
   { id: 'floresta', nome: 'Floresta', escala: 40, cor: (u, v) => copas(u, v, FLORESTA) },
   { id: 'bosque', nome: 'Bosque', escala: BOSQUE_ESCALA, lado: LADO_GRANDE, cor: bosque },

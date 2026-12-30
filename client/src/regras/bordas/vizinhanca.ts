@@ -108,7 +108,8 @@ function aguaMedida(agua: Agua, grid: number): AguaMedida | null {
   const forma = agua.tipo === 'rio' ? formaDoTraco(xy, (larguraDoRio(agua) * grid) / 2) : formaDoContorno(xy)
   if (forma === null) return null
   // A sala que inunda acaba na parede dela, e o canal, na pedra: não são margem.
-  const semBeira = liquidoDa(agua) === 'lava' || agua.enchente !== undefined || agua.beira === 'pedra'
+  // A beira do mar com terra é a da ilha, que esta conta não vê: o contorno dele é só a borda do mapa.
+  const semBeira = liquidoDa(agua) === 'lava' || agua.enchente !== undefined || agua.beira === 'pedra' || agua.ilhas !== undefined
   return { forma, tipo: semBeira ? 'semBeira' : agua.tipo === 'mar' ? 'mar' : 'natural' }
 }
 

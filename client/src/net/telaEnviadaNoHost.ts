@@ -14,7 +14,7 @@ import { mesmasFormasVisiveis, type FormasVisiveis } from '../lib/mudarFicha'
 import { mesmasPastilhas, type PastilhasDasFichas } from '../lib/condicoes/pastilhas'
 import { mesmasAurasDasFormas } from '../lib/batalha/transformacao'
 import type { TipoDeAura } from '../lib/auras'
-import { ehConstrucao } from '../lib/mobilia/construcoes'
+import { ficaNaLembranca } from '../lib/nevoa/moveisLembrados'
 import { pecasQueSairam } from '../lib/nevoa/ruaEmTrechos'
 import type { HostMessage } from './protocol'
 import type { PlayerViewContent } from './viewPatch'
@@ -310,8 +310,8 @@ export function planOfSent(map: MapData, sent: MapData): PlanMemory {
     lines: keep(map.lines, sent.lines),
     stairs: keep(map.stairs, sent.stairs),
     pins: keep(map.pins ?? [], sent.pins ?? []),
-    // CONSTRUÇÕES (12/11/2026): a que saiu no recorte fica lembrada, como o telhado.
-    construcoes: keep(map.props.filter((p) => ehConstrucao(p.mobilia)), sent.props),
+    // CONSTRUÇÕES (12/11/2026) e MÓVEIS (30/12/2026): o que saiu no recorte fica lembrado, como o telhado.
+    construcoes: keep(map.props.filter(ficaNaLembranca), sent.props),
     // CIDADE (P30): o que saiu já é o que ela viu.
     ...(sent.casasVistas === undefined ? {} : { casas: new Map(sent.casasVistas.map((c) => [c.id, c])) }),
     ...(sent.quintalVisto === undefined ? {} : { quintal: new Map(sent.quintalVisto.map((b) => [b.id, b])) }),

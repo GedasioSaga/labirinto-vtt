@@ -13,8 +13,23 @@ export const PECAS_DO_QUINTAL = [
   'poco', 'estatua', 'chafariz', 'laranjeira', 'barril', 'horta0', 'horta90', 'galinheiro0', 'galinheiro90', 'troncos0', 'troncos90', 'varal0', 'varal90',
   'copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6', 'moita0', 'moita1', 'moita2',
   'barraca0', 'barraca1', 'carroca', 'banco0', 'banco90', 'canteiro',
+  // O porto e a beira do mar (`mar/porto.ts`). O barco tem os quatro rumos pintados.
+  'navio0', 'navio90', 'navio180', 'navio270', 'navioDeDois0', 'navioDeDois90', 'navioDeDois180', 'navioDeDois270',
+  'pesqueiro0', 'pesqueiro90', 'pesqueiro180', 'pesqueiro270', 'veleiro0', 'veleiro90', 'veleiro180', 'veleiro270',
+  'cargueiro0', 'cargueiro90', 'cargueiro180', 'cargueiro270', 'velaAberta0', 'velaAberta90', 'velaAberta180', 'velaAberta270',
+  'balsa0', 'balsa90', 'balsa180', 'balsa270', 'bote0', 'bote90', 'bote180', 'bote270', 'guindaste0', 'guindaste90', 'guindaste180', 'guindaste270',
+  'caixas', 'sacos', 'cordas', 'barrilDePeixe', 'caixoteDePeixe', 'banca', 'toldo', 'rede',
+  'palmeira0', 'palmeira1', 'rochaDoMar0', 'rochaDoMar1', 'rochedo', 'pedraDaPraia',
+  // A cidade branca e azul (`vidaBranca.ts`). O guarda-sol traz a cor da lona no nome; o moinho, o tamanho em `tam`.
+  'moitaFlor0', 'moitaFlor1', 'moitaFlor2', 'copaManso0', 'copaManso1', 'copaOliva0', 'copaOliva1', 'sol0', 'sol1', 'farolete', 'campanario', 'moinho',
 ] as const
 export type NomeDaPecaDoQuintal = (typeof PECAS_DO_QUINTAL)[number]
+export type BarcoDoPorto = 'navio' | 'navioDeDois' | 'pesqueiro' | 'veleiro' | 'cargueiro' | 'velaAberta' | 'balsa' | 'bote'
+
+/** Quanto o desenho de uma peça passa do meio dela, em casas: o mastro e a sombra do navio vão longe. */
+export const alcanceDaPeca = (nome: NomeDaPecaDoQuintal, tam: number): number => (nome.startsWith('navio') ? 7.5 : nome === 'moinho' ? ALCANCE_DO_MOINHO * tam + 3 : nome === 'campanario' ? 9 : 4)
+/** Da torre do moinho de tamanho 1 até onde a sombra dele chega. */
+const ALCANCE_DO_MOINHO = 19
 
 /** Tudo em casas da grade da cidade; `giro` em radianos. */
 export type PecaDoQuintal =
@@ -24,12 +39,19 @@ export type PecaDoQuintal =
   | { readonly tipo: 'mureta'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly sebe: boolean }
   /** Um pedaço de uma tira de roça. `metade`: de que ponta da tira ele é; a outra beira dele emenda no par. */
   | { readonly tipo: 'roca'; readonly x: number; readonly y: number; readonly giro: number; readonly frente: number; readonly fundo: number; readonly planta: number; readonly metade: -1 | 1 }
+  /** O puxado da cidade branca: `jeito`, de 0 a 999, é a semente do que há em cima dele (`vesteDoAnexo`). */
+  | { readonly tipo: 'anexo'; readonly x: number; readonly y: number; readonly giro: number; readonly frente: number; readonly fundo: number; readonly jeito: number }
+  /** O arco de uma parede a outra, por cima do beco, e a escada que toma a largura dele. O `x, y` é o meio. */
+  | { readonly tipo: 'arco' | 'escada'; readonly x: number; readonly y: number; readonly giro: number; readonly comp: number; readonly larga: number }
 
 const TIPO_PATIO = 200
 const TIPO_PUXADO = 201
 const TIPO_MURO = 202
 const TIPO_SEBE = 203
 const TIPO_ROCA = 204
+const TIPO_ANEXO = 205
+const TIPO_ARCO = 206
+const TIPO_ESCADA = 207
 /** Quantas plantas de roça o pintor tem (`TINTAS_DA_ROCA`, `texturas/cidade/pintor.ts`). */
 export const PLANTAS_DA_ROCA = 4
 const VOLTA = Math.PI * 2
@@ -54,13 +76,16 @@ function bytesDaPeca(p: PecaDoQuintal, x0: number, y0: number): number[] {
     case 'patio': return [TIPO_PATIO, ...lugar, byte(p.raio * NA_MEDIDA), byte(p.jeito)]
     case 'puxado': return [TIPO_PUXADO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), byte(p.jeito)]
     case 'roca': return [TIPO_ROCA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), p.planta + (p.metade === 1 ? PLANTAS_DA_ROCA : 0)]
+    case 'anexo': return [TIPO_ANEXO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.frente * NA_MEDIDA), byte(p.fundo * NA_MEDIDA), ...dois(p.jeito)]
+    case 'arco':
+    case 'escada': return [p.tipo === 'arco' ? TIPO_ARCO : TIPO_ESCADA, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA), byte(p.larga * NA_MEDIDA)]
     case 'mureta': return [p.sebe ? TIPO_SEBE : TIPO_MURO, ...lugar, ...dois(voltaEm(p.giro, 65536)), byte(p.comp * NA_MEDIDA)]
   }
 }
 
 function porConteudo(a: readonly number[], b: readonly number[]): number {
   // Do lugar para o tipo: os quatro bytes do lugar vêm depois do primeiro.
-  for (const i of [3, 4, 1, 2, 0, 5, 6, 7, 8, 9]) {
+  for (const i of [3, 4, 1, 2, 0, 5, 6, 7, 8, 9, 10]) {
     const d = (a[i] ?? -1) - (b[i] ?? -1)
     if (d !== 0) return d
   }
@@ -139,6 +164,16 @@ function ler(bloco: BlocoDoQuintal): PecaDoQuintal[] {
     if (tipo === TIPO_PUXADO && i + 10 <= cru.length) {
       pecas.push({ tipo: 'puxado', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: b(i + 9) })
       i += 10
+      continue
+    }
+    if (tipo === TIPO_ANEXO && i + 11 <= cru.length) {
+      pecas.push({ tipo: 'anexo', x, y, giro, frente: b(i + 7) / NA_MEDIDA, fundo: b(i + 8) / NA_MEDIDA, jeito: (b(i + 9) << 8) | b(i + 10) })
+      i += 11
+      continue
+    }
+    if ((tipo === TIPO_ARCO || tipo === TIPO_ESCADA) && i + 9 <= cru.length) {
+      pecas.push({ tipo: tipo === TIPO_ARCO ? 'arco' : 'escada', x, y, giro, comp: b(i + 7) / NA_MEDIDA, larga: b(i + 8) / NA_MEDIDA })
+      i += 9
       continue
     }
     if (tipo === TIPO_ROCA && i + 10 <= cru.length) {

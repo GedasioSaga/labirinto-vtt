@@ -9,6 +9,7 @@ import { cellCenter } from '../concealBrush'
 import { REVEAL_BRUSH_CELL } from '../revealBrushCell'
 import { boxOf } from './caixas'
 import { pointInRing } from '../floorContour'
+import { obraQueSeVe } from '../../regras/cidade/mar/obraDaRua'
 
 /**
  * Chão sem as peças escondidas, cacheado pelo array imutável `map.floor`: o
@@ -89,12 +90,13 @@ export function floorInCells(piece: FloorPiece, cells: readonly string[]): Floor
  */
 const floorWithoutName = new WeakMap<FloorPiece, FloorPiece>()
 export function floorPieceForPlayer(piece: FloorPiece): FloorPiece {
-  if (piece.nome === undefined && piece.mato === undefined) return piece
+  if (piece.nome === undefined && piece.mato === undefined && piece.obra === undefined) return piece
   let out = floorWithoutName.get(piece)
   if (out === undefined) {
     out = { ...piece }
     delete out.nome
     delete out.mato
+    if (out.obra !== undefined) out.obra = obraQueSeVe(out.obra)
     floorWithoutName.set(piece, out)
   }
   return out

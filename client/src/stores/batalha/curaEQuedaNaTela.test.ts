@@ -19,7 +19,7 @@ import { novoCartao } from '../../lib/personagem'
 import { SISTEMA_DO_TESTE } from '../../lib/treino/fichasDeTreino.testkit'
 import { parseBatalhaEfeitos } from '../../net/protocoloDaBatalha'
 import { aVezTrocou, registrarCameraDaBatalha, trazerQuemCaiu } from '../../pixi/cameraDaBatalha'
-import { registrarFichasDoImpacto } from '../../pixi/impactoNasFichas'
+import { acertarCaidas, levantarTodas, registrarFichasDoImpacto } from '../../pixi/impactoNasFichas'
 import { batalha, cena, CENA, comMais, HEROI, MESTRE, naVezDe, pirata, recurso, semTecnica, token, vidaNaFicha } from '../batalhaFabrica.queda.testkit'
 
 it('a cura de 40 sai como +40 sobre a ficha, sem nenhum 0, e chega assim à jogadora', () => {
@@ -79,6 +79,27 @@ it('quem cai na própria vez fica no chão até a vez voltar para ele, e o Desfa
   expect(visto).toEqual([false, true, true, false, true, false])
 })
 
+it('o NPC que deixou a luta caído continua no chão, e levanta quando volta a ter vida ou quando a luta acaba', () => {
+  const desenho = () => ({ rotation: 0, tint: 0xffffff, destroyed: false }) as Container // só o que `impactoNasFichas` lê e escreve
+  const fichas = new Map([['tok_npc', desenho()], ['tok_heroi', desenho()]])
+  const vidas = new Map([['tok_npc', 0], ['tok_heroi', 30]])
+  const desligar = registrarFichasDoImpacto((tokenId) => fichas.get(tokenId) ?? null, { add: vi.fn(), remove: vi.fn() })
+  const deitados = (naLuta: string[]) => {
+    const vidaDe = (tokenId: string) => ({ atual: vidas.get(tokenId) ?? 0, maximo: 100 })
+    acertarCaidas(quemEstaNoChao(naLuta.map((tokenId) => ({ tokenId })), null, vidaDe, () => false, [...fichas.keys()]), false)
+    return [...fichas].filter(([, { rotation }]) => rotation !== 0).map(([tokenId]) => tokenId)
+  }
+  const [naLuta, deFora] = [deitados(['tok_npc', 'tok_heroi']), deitados(['tok_heroi'])]
+  vidas.set('tok_npc', 20)
+  const curado = deitados(['tok_heroi'])
+  vidas.set('tok_npc', 0)
+  const deNovo = [deitados(['tok_npc', 'tok_heroi']), deitados(['tok_heroi'])]
+  levantarTodas()
+  const noFim = fichas.get('tok_npc')?.rotation
+  desligar()
+  expect({ naLuta, deFora, curado, deNovo, noFim }).toEqual({ naLuta: ['tok_npc'], deFora: ['tok_npc'], curado: [], deNovo: [['tok_npc'], ['tok_npc']], noFim: 0 })
+})
+
 it('a carta do companion fora da vez dele não diz que ele não tem vida: a tela da dona só não recebeu a ficha', () => {
   const vidaNaCarta = (personagemId?: string) => {
     const carta: CartaParaJogador = { id: 'carta_raposa', tokenId: 'tok_raposa', nome: 'Raposa', lado: 'eu', companionDe: HEROI, ...(personagemId === undefined ? {} : { personagemId }) }
@@ -88,11 +109,20 @@ it('a carta do companion fora da vez dele não diz que ele não tem vida: a tela
   expect([vidaNaCarta('p_raposa'), vidaNaCarta()]).toEqual([['oculta'], ['sem']])
 })
 
+it('a vida que veio na carta do companion aparece em números para a dona; a de outra pessoa continua oculta', () => {
+  const daCarta = (lado: CartaParaJogador['lado']) => {
+    const carta: CartaParaJogador = { id: 'carta_raposa', tokenId: 'tok_raposa', nome: 'Raposa', lado, companionDe: HEROI, personagemId: 'p_raposa', vida: { atual: 12, maximo: 40 } }
+    const estado: EstadoParaJogador = { rodada: 1, turno: { n: 1, m: 1 }, vez: null, proxima: null, minhaVez: false, vezForaDaVista: false, cartas: [carta], registro: [], regras: null }
+    return faixaDoJogador({ estado, fichas: [], personagens: [], sistema: SISTEMA_DO_TESTE }).cartas.map(({ vida, recursos }) => ({ vida, barras: recursos.map(({ id, atual, maximo }) => [id, atual, maximo]) }))
+  }
+  expect([daCarta('eu'), daCarta('outro')]).toEqual([[{ vida: 'numeros', barras: [['hp', 12, 40]] }], [{ vida: 'oculta', barras: [] }]])
+})
+
 it('com duas técnicas numa tela de 768, a ficha que a caixa cobriria nos dois lugares vem para onde o mapa aparece', () => {
   // Os números da tela: o painel aberto à esquerda, a faixa da ordem no alto e a caixa de 896 x 384.
   const caixa = { esquerda: 376, direita: 1272, altura: 384, alto: 198, pe: 672 }
   const caida = { tokenId: 'tok_caida', x: 575, y: 420, raio: 40 }
-  expect(lugarDaQueda(caixa, [caida])).toEqual({ onde: 'pe', coberta: 'tok_caida' })
+  expect(lugarDaQueda(caixa, [caida])).toEqual({ onde: 'pe', coberta: { tokenId: 'tok_caida', raio: 40 } })
   expect(lugarDaQueda(caixa, [{ ...caida, y: 640 }])).toEqual({ onde: 'alto', coberta: null })
 
   const [canvas, tapa] = [document.createElement('canvas'), document.createElement('div')]
@@ -106,4 +136,22 @@ it('com duas técnicas numa tela de 768, a ficha que a caixa cobriria nos dois l
   Reflect.deleteProperty(document, 'elementFromPoint')
   const destino = irPara.mock.calls.map(([alvo]) => ({ x: caida.x + alvo.x, y: caida.y + alvo.y }))
   expect(destino.map(({ x, y }) => [x > 286 && y > 186, naCaixa(x, y)])).toEqual([[true, false]])
+})
+
+it('a caixa que cobre só a beira da ficha caída também a traz, inteira, para onde o mapa aparece', () => {
+  const caixa = { esquerda: 376, direita: 1272, altura: 384, alto: 198, pe: 672 }
+  const naBeira = { tokenId: 'tok_na_beira', x: 350, y: 420, raio: 40 }
+  const { coberta } = lugarDaQueda(caixa, [naBeira])
+  expect(coberta).toEqual({ tokenId: 'tok_na_beira', raio: 40 })
+
+  const [canvas, tapa] = [document.createElement('canvas'), document.createElement('div')]
+  const tapado = (x: number, y: number) => x < 286 || y < 186 || (x > caixa.esquerda && x < caixa.direita && y > caixa.pe - caixa.altura && y < caixa.pe)
+  Reflect.set(document, 'elementFromPoint', (x: number, y: number) => (tapado(x, y) ? tapa : canvas))
+  const irPara = vi.fn<(alvo: { scale: number; x: number; y: number }) => void>()
+  const desligar = registrarCameraDaBatalha({ pontoDaFicha: () => naBeira, camera: () => ({ scale: 1, x: 0, y: 0 }), tela: () => ({ width: 1366, height: 768 }), irPara, elemento: () => canvas })
+  trazerQuemCaiu(naBeira.tokenId, coberta?.raio)
+  desligar()
+  Reflect.deleteProperty(document, 'elementFromPoint')
+  const destino = irPara.mock.calls.map(([alvo]) => ({ x: naBeira.x + alvo.x, y: naBeira.y + alvo.y }))
+  expect(destino.map(({ x, y }) => [[0, 0], [40, 0], [-40, 0], [0, 40], [0, -40]].filter(([dx = 0, dy = 0]) => tapado(x + dx, y + dy)))).toEqual([[]])
 })

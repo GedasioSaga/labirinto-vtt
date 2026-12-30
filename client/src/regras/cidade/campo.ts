@@ -10,7 +10,9 @@ import type { PecaDoQuintal } from './blocoDoQuintal'
 import { BARRADO, CASA, FORA, LIVRE, RESERVADO, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, curto, dentroDoContorno, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha, type Caixa, type Ponto } from './contas'
 import { cantosDaCasa } from './modelos'
 import { copaDoTamanho, moitaDaSorte } from './copas'
-import { NADA_BARRADO, barradoDoQuintal, linhaDaMuralha, riscar, riscarOBarrado, type CenaDaCidade } from './terreno'
+import { arvoreDoSul } from './vidaBranca'
+import { campoDaCena } from './mar/campoDaCena'
+import { NADA_BARRADO, barradoDoQuintal, linhaDaMuralha, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from './terreno'
 
 /** Até onde o campo vai, a partir da beira do bairro, em casas. */
 export const LARGURA_DO_CAMPO = 26
@@ -19,12 +21,15 @@ export const ALCANCE_DA_ROCA = 30
 const PASSO_DAS_ROCAS = 21
 /** Das casas da grade das roças, quantas ficam vazias. */
 const SEM_ROCA = 0.22
+/** Terra seca e pedra: na cidade branca há menos roça, e a oliveira toma o lugar dela. */
+const SEM_ROCA_NO_SUL = 0.62
 /** A tira mais larga e o pedaço mais comprido dela, em casas: a peça se mostra e se guarda inteira. */
 const TIRA_MAIS_LARGA = 7
 /** Uma tira cobre um fio da outra metade dela: sem isto, a emenda aparece. */
 const EMENDA = 0.06
 const PASSO_DAS_COPAS = 2.6
 const LADO_DO_CAPAO = 13
+const MATA_DE_FABRICA = 0.5
 /** A linha de árvores, em casas a partir da beira do bairro. */
 const LINHA_DE_ARVORES: readonly [perto: number, longe: number] = [3, 6]
 /** A mesma linha em volta de uma muralha, a partir do meio do muro, e até onde o muro manda nela. */
@@ -73,12 +78,15 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
   const com = cena.bairros.filter(temCampo)
   const { terreno } = cena
   if (com.length === 0 || terreno === undefined) return
-  const [x0, y0, x1, y1] = caixaDosPontos(com.flatMap((b) => cantosDaCaixa(caixaDosPontos(b.contorno, LARGURA_DO_CAMPO))))
+  const enfeites = cena.mar?.enfeites
+  // Na cidade com mar a mata cobre a terra toda: a ilha sem casa também é verde.
+  const [x0, y0, x1, y1] = enfeites === undefined ? caixaDosPontos(com.flatMap((b) => cantosDaCaixa(caixaDosPontos(b.contorno, LARGURA_DO_CAMPO)))) : [0, 0, terreno.largura, terreno.altura]
   const caixa: Caixa = [Math.max(0, x0), Math.max(0, y0), Math.min(terreno.largura, x1), Math.min(terreno.altura, y1)]
   if (caixa[2] <= caixa[0] || caixa[3] <= caixa[1]) return
   const M = novaMalha(caixa)
   M.m.fill(LIVRE)
   for (const b of cena.bairros) varrerContorno(M, b.contorno, (q) => { M.m[q] = FORA })
+  riscarAAgua(M, campoDaCena(cena))
   for (const barrado of [barradoDoQuintal(cena), terreno.barrado]) riscarOBarrado(M, barrado, { ...com[0], contorno: cantosDaCaixa(caixa) }, false)
   for (const r of cena.ruas) if (r.linha.length > 1) varrerLinha(M, r.linha, r.largura / 2 + 0.6, riscar(M, RUA))
   for (const c of cena.casas) varrerContorno(M, cantosDaCasa(c, 1), riscar(M, CASA))
@@ -134,7 +142,7 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
     for (let j = Math.floor(caixa[1] / PASSO_DAS_ROCAS); j * PASSO_DAS_ROCAS < caixa[3]; j += 1) {
       for (let i = Math.floor(caixa[0] / PASSO_DAS_ROCAS); i * PASSO_DAS_ROCAS < caixa[2]; i += 1) {
         const q = (k: number): number => sorte(81, i, j, k)
-        if (q(0) < SEM_ROCA) continue
+        if (q(0) < (cena.estilo === undefined ? SEM_ROCA : SEM_ROCA_NO_SUL)) continue
         const x = (i + 0.5 + (q(1) - 0.5) * 0.3) * PASSO_DAS_ROCAS
         const y = (j + 0.5 + (q(2) - 0.5) * 0.3) * PASSO_DAS_ROCAS
         const beira = naBeira(x, y)
@@ -175,15 +183,16 @@ export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void 
         const y = (j + 0.5 + (sorte(93, i, j) - 0.5) * 0.9) * PASSO_DAS_COPAS
         if (!dentro(x, y)) continue
         const beira = naBeira(x, y)
-        if (beira === null) continue
+        if (beira === null && enfeites === undefined) continue
         const capao = sorte(94, Math.floor(x / LADO_DO_CAPAO), Math.floor(y / LADO_DO_CAPAO)) > 0.72
-        const vontade = naLinhaDeArvores(x, y, beira.d) ? 0.6 : capao ? 0.5 : 0.045
+        const vontade = Math.min(0.6, (naLinhaDeArvores(x, y, beira?.d ?? Infinity) ? 0.6 : capao ? 0.5 : 0.045) * ((enfeites?.mata ?? MATA_DE_FABRICA) / MATA_DE_FABRICA))
+        if (vontade <= 0) continue
         if (h > vontade) continue
         const t = h / vontade
         const raio = mistura(1, 2.5, t * t)
         const cabido = [raio, 1.5, 1].find((r) => r <= raio && livreDoBarrado(x, y, r) && cabeCirculo(x, y, r))
         if (cabido !== undefined) {
-          pecas.push(copaDoTamanho(x, y, cabido, sorte(95, i, j)))
+          pecas.push((cena.estilo === undefined ? null : arvoreDoSul(cena.estilo, x, y, cabido)) ?? copaDoTamanho(x, y, cabido, sorte(95, i, j)))
           varrerLinha(M, [[x, y], [x, y]], cabido * 0.75, riscar(M, RESERVADO))
         } else if (cabeCirculo(x, y, 0.55)) pecas.push(moitaDaSorte(x, y, sorte(96, i, j), sorte(97, i, j)))
       }

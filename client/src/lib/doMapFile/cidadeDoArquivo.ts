@@ -1,8 +1,10 @@
 /** A leitura tolerante da CIDADE (`types/mapa/cidade.ts`) do `map.json`: a casa ou o bairro torto sai, e o resto fica. */
 import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
+import { lerEstilo, lerMoinhos } from '../../regras/cidade/estilo'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
 import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
+import { lerMar } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
 import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import type { MapData } from '../../types/map'
@@ -117,16 +119,27 @@ function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
   const escolhas = escolhasLidas(v.escolhas)
   const botao = v.botao === 'encher' ? 'encher' : 'pronta'
   const ruas = lista(v.ruas).filter((id): id is string => typeof id === 'string')
+  const objetos = lista(v.objetos).filter((id): id is string => typeof id === 'string')
   return {
     pronta: {
       semente: v.semente, escolhas, botao, ruas,
       casas: inteiro(v.casas, TETO_DE_CASAS + 1) ? v.casas : botao === 'encher' ? escolhas.casas : escolhas.tamanhoDaPronta,
       origem: [v.origem[0], v.origem[1]], lados: [v.lados[0], v.lados[1]],
       grama: typeof v.grama === 'string' ? v.grama : '',
+      ...(objetos.length === 0 ? {} : { objetos }),
       // Sem as ruas dela, trocar a cidade levaria as do mestre junto: ela passa a ser dele.
       marca: Array.isArray(v.ruas) ? v.marca : '',
     },
   }
+}
+
+/** O mar da cidade. Sem a água dele no mapa, ele não vale: quem usa confere o id. */
+const lerMarDaCidade = (v: unknown): Pick<CidadeDoMapa, 'mar'> => (isRecord(v) && typeof v.agua === 'string' && v.agua !== '' ? { mar: { agua: v.agua, ...lerMar(v), navio: v.navio === true } } : {})
+
+/** O estilo das casas e os moinhos. O torto sai: as casas voltam às telhas. */
+function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' | 'moinhos'> {
+  const [estilo, moinhos] = [lerEstilo(v.estilo), lerMoinhos(v.moinhos)]
+  return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }) }
 }
 
 /** Sem repetir a chave; o que não se leu já saiu. */
@@ -149,7 +162,8 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   const abertas = semRepetir(semRepetir(lista(valor.abertas).map(lerAberta), (a) => a.sala), (a) => a.c[0]).filter((a) => donos.has(a.c[7])).slice(0, TETO_DE_CASAS)
   const jaAbertas = new Set(abertas.map((a) => a.c[0]))
   const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7]) && !jaAbertas.has(c[0])).slice(0, TETO_DE_CASAS - abertas.length)
-  const maior = [...bairros.map((b) => b.id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
+  const aparencia = lerAparencia(valor)
+  const maior = [...bairros.map((b) => b.id), ...(aparencia.moinhos?.lugares ?? []).map(([id]) => id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
   return {
     cidade: {
       grade: valor.grade,
@@ -161,6 +175,8 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       ...(abertas.length === 0 ? {} : { abertas }),
       ...(muralhas.length === 0 ? {} : { muralhas }),
       ...lerPronta(valor.pronta),
+      ...lerMarDaCidade(valor.mar),
+      ...aparencia,
     },
   }
 }

@@ -13,6 +13,7 @@ import type { MapData, TipoMobilia } from '../../types/map'
 import { createEmptyMap } from '../mapFactory'
 import { deserializeMap, serializeMap } from '../mapFile'
 import { ROTULO_MOBILIA } from '../mobilia'
+import { ficaNaLembranca } from '../nevoa/moveisLembrados'
 import { claroDaTravessia, lugarDaPeca } from './animadores'
 import { IDS_DAS_BASES_NO_CEU } from './doMovelDaArteNova/ids'
 import { acharObjetos, grupoDoObjeto, tituloDoGrupo } from './gruposDoObjeto'
@@ -98,5 +99,8 @@ describe('as bases no céu (30/12/2026)', () => {
         expect(quadro(7300, true), `${tipo} parado`).toEqual(quadro(0, true))
       }
     }
+    // Fora da vista de quem joga, o que passa no céu não fica parado na planta lembrada; a cascata é do lugar, e fica.
+    const lembra = (mobilia: TipoMobilia): boolean => ficaNaLembranca({ id: 'p', x: 0, y: 0, width: 64, height: 64, src: '', linkedMapPath: null, mobilia })
+    expect((['cascataDoCeu', 'nuvemSolta', 'passarosLonge'] as const).filter(lembra)).toEqual(['cascataDoCeu'])
   })
 })

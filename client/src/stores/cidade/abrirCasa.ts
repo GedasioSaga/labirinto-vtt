@@ -6,7 +6,7 @@
 import { casaPorDentro, comACasaAberta, type CasaPronta, type PedidoDeAbrir } from '../../regras/cidade/abrirCasa'
 import type { PedidoDaCasa } from '../../regras/cidade/abrirCasa.worker'
 import { casasAbertas } from '../../regras/cidade/abertas'
-import { N, X, Y } from '../../regras/cidade/modelos'
+import { N, X, Y, naPonte } from '../../regras/cidade/modelos'
 import type { MapData } from '../../types/map'
 import type { CasaLeve } from '../../types/mapa/cidade'
 import { useAdventureStore } from '../adventureStore'
@@ -17,6 +17,7 @@ import { marcarOnda } from './onda'
 
 const DEMOROU_MS = 250
 const ABRINDO = 'Abrindo a casa...'
+const NAO_ABRE = 'A casa em cima da ponte não abre: ela sai e volta com a ponte.'
 /** O telhado sai em círculo, do meio da casa para fora. */
 const ONDA_DA_CASA_MS = 300
 /** Cada casa aberta traz sala, paredes e móveis para o mapa: com tantas, ele começa a pesar. */
@@ -59,9 +60,9 @@ function abrirWorker(): Worker | null {
   return worker
 }
 
-/** A casa `c` por dentro, pronta para entrar no mapa. `null` = o mapa não tem cidade. */
+/** A casa `c` por dentro, pronta para entrar no mapa. `null` = o mapa não tem cidade, ou a casa está em cima de uma ponte. */
 export function prepararCasa(map: MapData, c: CasaLeve): Promise<CasaPronta> | null {
-  if (map.cidade === undefined) return null
+  if (map.cidade === undefined || naPonte(c)) return null
   const pedido: PedidoDeAbrir = { c, grade: map.cidade.grade, grid: map.grid, epoca: map.epoca ?? 'medieval' }
   const guardada = contas.get(c)
   if (guardada !== undefined && guardada.pedido.grade === pedido.grade && guardada.pedido.grid === pedido.grid && guardada.pedido.epoca === pedido.epoca) return guardada.pronta
@@ -88,6 +89,13 @@ export function aquecerCasa(n: number): void {
   if (c !== undefined) void prepararCasa(map, c)
 }
 
+/** O recado mora no cartão da ferramenta Bairro; com outra na mão, só um aviso aparece, e volta o id dele. */
+function avisar(texto: string): string | null {
+  if (useMapStore.getState().activeTool !== 'bairro') return useToastStore.getState().push('info', texto, undefined, { chave: 'abrindo-casa' })
+  useFerramentaDoBairro.getState().dizer(texto)
+  return null
+}
+
 /**
  * Abre a casa `n` da cena aberta ou, com `cena`, da cena de fundo (a jogadora bateu numa casa de lá). Devolve se ela abriu:
  * a casa apagada, movida ou de outra cena enquanto a conta corria não abre.
@@ -97,13 +105,13 @@ export async function abrirCasa(n: number, cena?: string): Promise<boolean> {
   const aberta = cena === undefined || cena === map.id
   const daqui = aberta ? map : cenaDeFundo(cena)?.map
   const c = daqui === undefined ? undefined : telhado(daqui, n)
+  if (c !== undefined && naPonte(c)) avisar(NAO_ABRE)
   const conta = daqui === undefined || c === undefined ? null : prepararCasa(daqui, c)
   if (daqui === undefined || c === undefined || conta === null) return false
   const avisos: string[] = []
   const relogio = setTimeout(() => {
-    // O recado mora no cartão da ferramenta Bairro; com outra na mão, só um aviso aparece.
-    if (useMapStore.getState().activeTool === 'bairro') useFerramentaDoBairro.getState().dizer(ABRINDO)
-    else avisos.push(useToastStore.getState().push('info', ABRINDO, undefined, { chave: 'abrindo-casa' }))
+    const aviso = avisar(ABRINDO)
+    if (aviso !== null) avisos.push(aviso)
   }, DEMOROU_MS)
   const pronta = await conta
   clearTimeout(relogio)

@@ -1,5 +1,6 @@
 import type { Drawing, FloorPiece, FloorShape, MapData, PinceladaDeTextura, PlataformaNoAr, RegionPoint } from '../types/map'
 import { lerPlataformaNoAr } from '../regras/ceu/plataforma'
+import { lerObra } from '../regras/cidade/mar/obraDaRua'
 import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { aneisDoCampo, floorSampleStep, type FloorClip } from './floorContour'
 import { pieceBounds, pieceDistance, pontosDoCorredor, valueNoise, type Bounds, type CompiledFloor } from './floorSdf'
@@ -88,6 +89,9 @@ const ruaServe = (peca: FloorPiece): boolean => peca.rua === undefined || (peca.
 /** "Embaixo de tudo" é do material: a peça Lisa já é pintada embaixo. */
 const fundoServe = (peca: FloorPiece): boolean => peca.noFundo === undefined || (peca.noFundo === true && temMaterial(peca))
 
+/** A obra (ponte, cais, píer) só vale numa rua da cidade, e só com os trechos que servem. */
+const obraServe = (peca: FloorPiece): boolean => peca.obra === undefined || (peca.rua === true && JSON.stringify(lerObra(peca.obra)) === JSON.stringify(peca.obra))
+
 /** O número da pintura de cima (`lib/pinturaDeCima.ts`), se servir: inteiro de 1 em diante. O resto é ausente. */
 export function lerDemao(valor: unknown): number | undefined {
   return typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0 ? valor : undefined
@@ -114,7 +118,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   // PLATAFORMA NO AR (30/12/2026): só a peça que soma flutua; o buraco com a moldura a perde.
   const flutua = peca.op === 'add' ? lerPlataformaNoAr(peca.flutua) : undefined
   const flutuaServe = JSON.stringify(flutua) === JSON.stringify(peca.flutua)
-  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
+  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -122,6 +126,11 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   else limpa.borda = borda
   if (limpa.soPintura !== true) delete limpa.soPintura
   if (!ruaServe(limpa)) delete limpa.rua
+  if (!obraServe(limpa)) {
+    const obra = limpa.rua === true ? lerObra(limpa.obra) : undefined
+    if (obra === undefined) delete limpa.obra
+    else limpa.obra = obra
+  }
   if (!fundoServe(limpa)) delete limpa.noFundo
   if (flutua === undefined) delete limpa.flutua
   else limpa.flutua = flutua
@@ -164,6 +173,7 @@ export function semMaterial(peca: FloorPiece): FloorPiece {
     delete lisa.material
     delete lisa.borda
     delete lisa.rua
+    delete lisa.obra
     delete lisa.noFundo
     delete lisa.sobreAPintura
     delete lisa.naCaverna

@@ -8,7 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { buildRoomFromDraft } from '../lib/drawingFactory'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
 import { createEmptyMap, setMapSize } from '../lib/mapFactory'
-import type { Drawing, FloorPiece, MapData, Periodo, RoomMeta, Token, Wall } from '../types/map'
+import { parseSavedExploration, type SavedSeat, type SavedSeatExploration } from '../lib/savedTable'
+import { celula, gravarMancha } from '../regras/relevo/celulas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
+import type { Drawing, FloorPiece, MapData, Periodo, Prop, RoomMeta, Token, Wall } from '../types/map'
 import { createHostSession, tableSceneKey, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 import { applyViewPatch, type PlayerViewContent } from './viewPatch'
@@ -69,10 +72,15 @@ const telaDe = (snap: Snapshot): PlayerViewContent => ({
 })
 const peloFio = (valor: unknown): unknown => JSON.parse(JSON.stringify(valor))
 
-/** Uma mesa com a Bia em cima, a Ana embaixo e a TV; `patch`: a Bia recebe só o que mudou. */
-function abrirMesa(inicio: MapData, patch: boolean, periodo: Periodo | null) {
+interface MesaGuardada {
+  restoreSeats: readonly SavedSeat[]
+  restoreExploration: readonly SavedSeatExploration[]
+}
+
+/** Uma mesa com a Bia em cima, a Ana embaixo e a TV; `patch`: a Bia recebe só o que mudou; `guardada`: a mesa reaberta. */
+function abrirMesa(inicio: MapData, patch: boolean, periodo: Periodo | null, guardada?: MesaGuardada) {
   let n = 0
-  const s = createHostSession({ code: CODIGO, visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, tableKey: CHAVE_DA_TV, patchMinSnapshotLength: 0, getPeriodo: () => periodo })
+  const s = createHostSession({ code: CODIGO, visionRadius: RAIO, now: () => 0, randomId: () => `id-${(n += 1)}`, tableKey: CHAVE_DA_TV, patchMinSnapshotLength: 0, getPeriodo: () => periodo, ...guardada })
   const entrar = (clientId: string, name: string, resume?: string) => {
     const r = s.handleMessage(clientId, { type: 'join', code: CODIGO, name, ...(resume === undefined ? {} : { resume }) }, inicio)
     const welcome = r.outbound[0]?.msg
@@ -152,7 +160,149 @@ function conferirOPasseio(muda: Muda, periodo: Periodo | null = null) {
   return { mesa, perto, longe, aoLado, volta }
 }
 
+const movel = (id: string, x: number, y: number, extra: Partial<Prop> = {}): Prop => ({ id, x, y, width: 40, height: 40, src: 'C:/arte/movel.png', linkedMapPath: null, mobilia: 'bau', ...extra })
+/** Do mestre, no baú que ela viu: nada disto fica na lembrança. */
+const SO_DO_MESTRE: Partial<Prop> = {
+  conteudo: { itens: [], moedas: 7, armadilha: null, minigame: true },
+  som: { fonte: 'pronto:sino', volume: 1, alcance: 8 },
+  playerLabel: 'Baú de ferro',
+  rotation: 90,
+}
+/** O baú a céu aberto, o que está embaixo da passarela, o que ninguém viu, o item do chão e o fogo; e a arca, perto da Ana. */
+const comMoveis = (m: MapData, muda: (p: Prop) => Prop[] = (p) => [p]): MapData => ({
+  ...m,
+  props: [
+    movel('bau-visto', 260, 340, SO_DO_MESTRE),
+    movel('caixa-vista', 340, 300, { mobilia: 'caixa' }),
+    movel('embaixo-dela', 240, 200),
+    movel('nunca-visto-bau', 220, 860),
+    movel('item-no-chao', 200, 360, { mobilia: undefined, item: { nome: 'Adaga' } }),
+    movel('fogo-no-chao', 300, 360, { mobilia: 'fogo' }),
+    movel('arca-da-ana', 640, 1000),
+  ].flatMap(muda),
+})
+/** Três quadrados de chão erguido em volta do baú, do 5 ao 8 e do 7 ao 10. */
+const MORRO: MapData['alturas'] = [gravarMancha(Array.from({ length: 36 }, (_, k) => celula(10 + (k % 6), 14 + Math.floor(k / 6))))].flatMap((celulas) =>
+  celulas === null ? [] : [{ grade: 40, proximo: 2, formas: [{ id: '1', tipo: 'pincel' as const, sobe: 3, celulas }], cara: CARA_PADRAO }],
+)
+const lembrados = (tela: PlayerViewContent): readonly Prop[] => baixo(tela)?.map.moveisLembrados ?? []
+const idsLembrados = (tela: PlayerViewContent): string[] => lembrados(tela).map((p) => p.id)
+const idsNaTela = (tela: PlayerViewContent): string[] => (baixo(tela)?.map.props ?? []).map((p) => p.id)
+
 const SITUACOES: Readonly<Record<string, () => void>> = {
+  'móveis: ficam como ela os viu, de cima e no piso dela, com o que o mestre moveu e apagou, e só com a aparência': () => {
+    const mudou = (p: Prop): Prop[] => (p.id === 'bau-visto' ? [{ ...p, x: 900, y: 860 }] : p.id === 'caixa-vista' ? [] : [p])
+    const { mesa, perto, longe, aoLado, volta } = conferirOPasseio((m) => comMoveis(m, m.drawings[0]?.kind === 'text' && m.drawings[0].text === 'bilhete reescrito' ? mudou : undefined))
+    expect(idsNaTela(perto)).toEqual(['bau-visto', 'caixa-vista', 'item-no-chao', 'fogo-no-chao'])
+    expect(idsLembrados(perto)).toEqual([])
+    for (const tela of [longe, aoLado]) {
+      expect(idsNaTela(tela)).toEqual([])
+      expect(lembrados(tela)).toEqual([
+        { id: 'bau-visto', x: 260, y: 340, width: 40, height: 40, src: '', linkedMapPath: null, rotation: 90, mobilia: 'bau', playerLabel: 'Baú de ferro' },
+        { id: 'caixa-vista', x: 340, y: 300, width: 40, height: 40, src: '', linkedMapPath: null, mobilia: 'caixa' },
+      ])
+    }
+    expect([idsNaTela(volta), idsLembrados(volta)]).toEqual([['item-no-chao', 'fogo-no-chao'], []])
+    for (const tela of [perto, longe, aoLado, volta]) expect(JSON.stringify(tela)).not.toMatch(/embaixo-dela|nunca-visto-bau|arca-da-ana|arte\/movel/)
+    // A Ana vê o baú no lugar novo, que está à vista dela; da lembrança da Bia, nada.
+    const daAna = mesa.tela('ana')
+    expect(daAna?.map.props.filter((p) => p.id === 'bau-visto').map((p) => [p.x, p.y])).toEqual([[900, 860]])
+    expect(daAna?.map.moveisLembrados ?? []).toEqual([])
+    expect(JSON.stringify(daAna)).not.toMatch(/caixa-vista/)
+    // Pelo buraco da laje: só o que se vê por ele.
+    const comBuraco: Muda = (m) => {
+      const base = comMoveis(m)
+      return { ...base, floor: [...m.floor, chao('laje', 0, 240, 480, 560, { piso: 1 }), chao('furo', 120, 260, 300, 460, { piso: 1, op: 'subtract' })], props: [...base.props, movel('sob-a-laje', 420, 340)] }
+    }
+    const furada = jogar(comBuraco(cena(PERTO)))
+    furada.passo(comBuraco(cena(PERTO)))
+    const peloBuraco = furada.passo(comBuraco(cena(LONGE)))
+    expect(idsLembrados(peloBuraco)).toEqual(['bau-visto'])
+    expect(JSON.stringify(peloBuraco)).not.toMatch(/sob-a-laje|caixa-vista/)
+    // Andando no próprio piso, a mesma conta.
+    const noTerreo = (y: number): MapData => ((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === 'guarda' ? ficha('guarda', 400, y) : t)) }))(comMoveis(cena(PERTO)))
+    const aPe = jogar(noTerreo(420))
+    aPe.passo(noTerreo(420))
+    const seAfastou = aPe.passo(noTerreo(1100))
+    expect((seAfastou.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['bau-visto', 'caixa-vista', 'embaixo-dela'])
+    expect(seAfastou.map.props.map((p) => p.id)).toEqual(['arca-da-ana'])
+    // No alto do morro: de baixo ela não vê o baú, e nada fica; de cima, fica como os outros.
+    const noMorro = (x: number, y: number): MapData => ({ ...noTerreo(y), alturas: MORRO, tokens: noTerreo(y).tokens.map((t) => (t.id === 'guarda' ? { ...t, x } : t)) })
+    const deBaixo = jogar(noMorro(400, 420))
+    expect(JSON.stringify(deBaixo.passo(noMorro(400, 420)))).not.toContain('bau-visto')
+    expect((deBaixo.passo(noMorro(400, 1100)).map.moveisLembrados ?? []).map((p) => p.id)).not.toContain('bau-visto')
+    deBaixo.passo(noMorro(220, 340))
+    expect((deBaixo.passo(noMorro(400, 1100)).map.moveisLembrados ?? []).map((p) => p.id)).toContain('bau-visto')
+    // A página recarregada abre com ela de volta ao começo: o que está ali é de agora, e a arca de antes de recarregar continua lembrada.
+    const recarregada = aPe.nasDuas(({ s, bia, entrar }) => (s.disconnect('bia'), entrar('bia', 'Bia', bia.resumeToken).r))
+    expect((recarregada.map.moveisLembrados ?? []).map((p) => p.id)).toEqual(['arca-da-ana'])
+    expect(recarregada.map.props.map((p) => p.id)).toEqual(expect.arrayContaining(['bau-visto', 'caixa-vista', 'embaixo-dela']))
+  },
+  'móveis: a planta que cresce sem ela ver não mexe neles, e a mesa reaberta os devolve onde ela os viu': () => {
+    const mudou = (p: Prop): Prop[] => (p.id === 'bau-visto' ? [{ ...p, x: 900, y: 860 }] : [p])
+    const comPoco: Muda = (m) => ({ ...m, props: [...m.props, movel('poco-visto', 480, 360, { mobilia: 'poco' })] })
+    const noTerreo = (y: number, muda?: (p: Prop) => Prop[]): MapData =>
+      ((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === 'guarda' ? ficha('guarda', 400, y) : t)) }))(comPoco(comMoveis(cena(PERTO), muda)))
+    const longe = noTerreo(1100, mudou)
+    const lugares = (tela: PlayerViewContent | undefined): unknown[] => (tela?.map.moveisLembrados ?? []).map((p) => [p.id, p.x, p.y])
+    const COMO_ELA_VIU = [['bau-visto', 260, 340], ['caixa-vista', 340, 300], ['embaixo-dela', 240, 200]]
+    const crescer: Readonly<Record<string, (mesa: ReturnType<typeof abrirMesa>) => void>> = {
+      'dar o que o grupo viu': ({ s, bia }) => void expect(s.giveGroupView(bia.playerId, longe)).toBe(1),
+      'revelar a planta': ({ s, bia }) => s.revealPlan(bia.playerId, longe),
+    }
+    for (const [como, faz] of Object.entries(crescer)) {
+      const mesa = jogar(noTerreo(420))
+      mesa.passo(noTerreo(420))
+      const antes = mesa.passo(longe)
+      expect(lugares(antes), como).toEqual(COMO_ELA_VIU)
+      const cresceu = mesa.nasDuas((m) => (faz(m), m.s.broadcast(longe)))
+      expect(cresceu.explored?.bits, como).not.toBe(antes.explored?.bits)
+      for (const tela of [cresceu, mesa.passo(noTerreo(1090, mudou))]) {
+        expect(lugares(tela), como).toEqual(COMO_ELA_VIU)
+        expect(tela.map.props.map((p) => p.id), como).toEqual(['arca-da-ana', 'poco-visto'])
+        expect(JSON.stringify(tela), como).not.toContain('nunca-visto-bau')
+      }
+    }
+    // O app fechou com o baú no lugar em que ela o viu; ao reabrir, o mestre já o tinha levado: só volta o que segue igual.
+    const ontem = abrirMesa(noTerreo(420), false, null)
+    ontem.guardar(ontem.s.broadcast(noTerreo(420)))
+    ontem.guardar(ontem.s.broadcast(noTerreo(1100)))
+    const lida = parseSavedExploration(peloFio({ version: 1, seats: ontem.s.savedExploration() }))
+    const hoje = abrirMesa(longe, false, null, { restoreSeats: ontem.s.savedSeats(), restoreExploration: lida?.seats ?? [] })
+    // Antes de qualquer tela, a mesa gravada de novo ainda os leva.
+    hoje.guardar(hoje.bia.r)
+    for (const y of [1100, 1090]) {
+      hoje.guardar(hoje.s.broadcast(noTerreo(y, mudou)))
+      expect(lugares(hoje.tela())).toEqual([['caixa-vista', 340, 300], ['embaixo-dela', 240, 200]])
+      expect(hoje.tela()?.map.props.map((p) => p.id)).toEqual(['arca-da-ana', 'poco-visto'])
+      expect(JSON.stringify(hoje.tela())).not.toMatch(/bau-visto|nunca-visto-bau/)
+    }
+  },
+  'móveis: o que virou secreto, o de zona oculta, o de sala secreta e o de teto fechado dão a mesma tela da mesa sem eles': () => {
+    const semOBau = (m: MapData): MapData => comMoveis(m, (p) => (p.id === 'bau-visto' ? [] : [p]))
+    const comoSeNaoHouvesse = (depois: Muda): void => {
+      const [com, sem] = [jogar(comMoveis(cena(PERTO))), jogar(semOBau(cena(PERTO)))]
+      com.passo(comMoveis(cena(PERTO)))
+      sem.passo(semOBau(cena(PERTO)))
+      expect(idsLembrados(com.passo(comMoveis(cena(LONGE))))).toEqual(['bau-visto', 'caixa-vista'])
+      sem.passo(semOBau(cena(LONGE)))
+      expect(peloFio(com.passo(depois(comMoveis(cena(LONGE)))))).toEqual(peloFio(sem.passo(depois(semOBau(cena(LONGE))))))
+    }
+    const mudaOBau = (extra: Partial<Prop>): Muda => (m) => ({ ...m, props: m.props.map((p) => (p.id === 'bau-visto' ? { ...p, ...extra } : p)) })
+    comoSeNaoHouvesse(mudaOBau({ secret: true }))
+    comoSeNaoHouvesse(mudaOBau({ hidden: true }))
+    const quadrado = [{ x: 220, y: 330 }, { x: 300, y: 330 }, { x: 300, y: 400 }, { x: 220, y: 400 }]
+    comoSeNaoHouvesse((m) => ({ ...m, concealZones: [{ id: 'zona', name: 'Zona', revealed: false, points: quadrado }] }))
+    comoSeNaoHouvesse((m) => comSala(m, {}, true, [220, 330, 300, 400]))
+    // Sob o telhado: fechado não vai; aberto e olhado, fica; fechou de novo, sai; abriu, volta.
+    const casa = (m: MapData, roof: boolean): MapData => ({ ...comSala(m, { roof }), props: [movel('cama-do-quarto', 460, 340, { mobilia: 'catre' })] })
+    const mesa = jogar(casa(cena(PERTO), true))
+    expect(JSON.stringify(mesa.passo(casa(cena(PERTO), true)))).not.toContain('cama-do-quarto')
+    expect(idsNaTela(mesa.passo(casa(cena(PERTO), false)))).toEqual(['cama-do-quarto'])
+    expect(idsLembrados(mesa.passo(casa(cena(LONGE), false)))).toEqual(['cama-do-quarto'])
+    expect(JSON.stringify(mesa.passo(casa(cena(LONGE), true)))).not.toContain('cama-do-quarto')
+    expect(idsLembrados(mesa.passo(casa(cena(LONGE), false)))).toEqual(['cama-do-quarto'])
+  },
   'beirada, de dia': () => void conferirOPasseio(igual, 'dia'),
   'beirada, à noite': () => void conferirOPasseio(igual, 'noite'),
   'sacada: a peça que avança cobre o que está embaixo dela': () => {

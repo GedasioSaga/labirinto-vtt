@@ -1,5 +1,5 @@
 import { abismoNoPonto } from '../../lib/abismo'
-import { aguaNoPiso, aguaQueBarraNoPonto, naPonteDoPiso } from '../../lib/agua/regra'
+import { aguaNoPiso, aguaQueBarraNoPonto, porCimaDaAguaDoPiso } from '../../lib/agua/regra'
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import { noVazioDoCeu } from '../ceu/beirada'
 import { atravessaAAgua, atravessaOBuraco, jeitoDe } from '../movimento/jeito'
@@ -24,12 +24,14 @@ export function ondeDaPe(map: OndeSePisa, piso: number, ficha: Pick<Token, 'movi
 }
 
 /**
- * ONDE É TERRA FIRME (F1, 26/12/2026): onde ela dá pé e nenhuma água está desenhada, com ou sem "Barra a passagem"; a ponte conta
+ * ONDE É TERRA FIRME (F1, 26/12/2026): onde ela dá pé e nenhuma água está desenhada, com ou sem "Barra a passagem"; a ponte (o píer e o cais da cidade também) conta
  * como terra. Quem sai do veículo procura primeiro aqui, e só sem terra por perto fica na água rasa (`ondeDaPe`): pela porta
  * (`saida.ts`) e descendo dele (`disembarkSpot`, `lib/gatherParty.ts`). Para quem nada ou voa, a água é um lugar como outro.
  */
 export function ondeETerra(map: OndeSePisa, piso: number, ficha: Pick<Token, 'movimento'>, escondidos: EscondidosDoVeiculo = {}): (p: RegionPoint) => boolean {
   const daPe = ondeDaPe(map, piso, ficha, escondidos)
   const naAgua = jeitoDe(ficha) === 'nadar' || jeitoDe(ficha) === 'voar' ? null : aguaNoPiso(map, piso, escondidos.agua)
-  return naAgua === null ? daPe : (p) => daPe(p) && (!naAgua(p) || naPonteDoPiso(map.props, piso, p, escondidos.ponte))
+  if (naAgua === null) return daPe
+  const porCima = porCimaDaAguaDoPiso(map, piso, escondidos.ponte)
+  return (p) => daPe(p) && (!naAgua(p) || porCima(p))
 }

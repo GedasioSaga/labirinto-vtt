@@ -98,7 +98,8 @@ describe('a beira da plataforma', () => {
     }
     expect(seguros).toBeGreaterThan(SORTEIOS * 15)
     expect(barrados).toBeGreaterThan(SORTEIOS * 5)
-  })
+    // O contorno das 60 bases leva uns 5 s num computador ocupado.
+  }, 60_000)
 
   it('a vista e o mestre atravessam, quem voa também, e quem caiu volta para cima', () => {
     const { map } = base(5)

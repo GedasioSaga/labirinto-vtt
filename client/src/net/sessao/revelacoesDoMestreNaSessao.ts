@@ -6,6 +6,7 @@ import { pecaDoPino, type PecaDeColecao } from '../../lib/colecao'
 import { type PinClueState } from './resultadoDaSessao'
 import { cleanPinName } from '../../lib/pins'
 import { pisoDe } from '../../lib/pisoDaEntidade'
+import { ehConstrucao } from '../../lib/mobilia/construcoes'
 import { markAll, mergeExplored, markRings } from '../../lib/exploration'
 import { sameExploration, type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { blankExploration, dimsOf, forgetSceneMemories, soNoChaoDele, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
@@ -14,6 +15,7 @@ import { type ClueEntry, type HostMessage } from '../protocol'
 import { type Ferrolho, type PlayerRecord } from './registrosDaSessao'
 import { type HostSession } from '../contratoDaSessao'
 import { type CenariosNaSessao } from '../cenariosNaSessao'
+import { devolverMoveis } from './plantaLembradaNaSessao'
 
 // REVELAÇÕES DO MESTRE NA SESSÃO: o que o mestre mostra a quem.
 // Quem vê cada pino (setPinAudience), a pista do pino (showPin, pinClues), o cenário
@@ -236,6 +238,7 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       if (scene === null) return
       const map = scene.map
       const memory = memoryFor(playerId, map, world)
+      devolverMoveis(memory, map)
       // PISOS: a memória é a do piso que ele vê, e o veto é o desse piso.
       // SALA SECRETA (N3): a fechada para ele entra como chão vazio (o recorte não manda nada de dentro); a aberta, não.
       const pisoDele = floorMapOf(playerId, map)
@@ -246,8 +249,10 @@ export function criarRevelacoesDoMestreNaSessao(ctx: ContextoDasRevelacoesDoMest
       // Revelar é mostrar a planta de AGORA: a memória passa a ser o presente,
       // menos o que está sob zona, sala secreta ou teto (lá o explorado não foi
       // marcado, ou é chão vazio na sala secreta fechada, N3): desfeito o
-      // esconderijo depois, nada disso volta como lembrado.
-      memory.plan = planOfWholeMap(map)
+      // esconderijo depois, nada disso volta como lembrado. O móvel não é planta: fica o que ele viu, como ele viu.
+      const agora = planOfWholeMap(map)
+      const moveis = [...(memory.plan.construcoes ?? [])].filter(([, p]) => !ehConstrucao(p.mobilia))
+      memory.plan = { ...agora, construcoes: new Map([...moveis, ...(agora.construcoes ?? [])]) }
     },
 
     revealPlanFor(sceneId, playerIds, source) {

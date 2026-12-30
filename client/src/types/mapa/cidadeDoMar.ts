@@ -1,0 +1,82 @@
+/**
+ * A CIDADE COM MAR (P46): a costeira e o arquipélago. O mar é uma `Agua` comum (`Agua.ilhas` guarda a terra), e a ponte, o
+ * píer, o cais e a balsa são ruas da cidade com os trechos de obra anotados (`FloorPiece.obra`).
+ */
+
+/** Ausente na cidade = murada, a de sempre. */
+export type TipoDaCidade = 'costeira' | 'arquipelago'
+
+/** O que o mestre pôs na água: a rua que é cais, píer ou quebra-mar inteira. `costao` = as pedras do penhasco. */
+export type FeitioDaObra = 'cais' | 'pier' | 'quebramar' | 'costao'
+
+/** Como a rua passa por cima da água. `nada` = ela para numa beira e continua na outra. */
+export type TravessiaDaRua = 'madeira' | 'pedra' | 'casas' | 'balsa' | 'barco' | 'nada'
+
+export type TipoDaObra = FeitioDaObra | TravessiaDaRua
+
+/** Um trecho da rua que não é chão comum: o que ele é e de onde até onde, em px andados na linha dela. */
+export type TrechoDaObra = readonly [tipo: TipoDaObra, de: number, ate: number]
+
+export interface ObraDaRua {
+  feitio?: FeitioDaObra
+  /** A escolha do mestre. Só dele. Ausente = a largura da água decide. */
+  travessia?: TravessiaDaRua
+  /** A que ela tinha antes de "De uma ilha à outra" mudar todas. Só do mestre. */
+  deAntes?: TravessiaDaRua | 'auto'
+  trechos: readonly TrechoDaObra[]
+  /** No cais: de que lado da linha fica a água. */
+  mar?: 1 | -1
+}
+
+export type FormaDaCosta = 'baia' | 'reta' | 'cabo' | 'foz'
+export type BeiraDoMar = 'mistura' | 'praia' | 'falesia'
+export type FormaDaIlha = 'natural' | 'redonda' | 'comprida' | 'recortada' | 'lua' | 'atol'
+export type LigacaoDasIlhas = 'pontes' | 'algumas' | 'barco'
+export type ArrumacaoDasIlhas = 'volta' | 'fila' | 'soltas'
+
+/** As escolhas da costeira. `null` = a semente decide. */
+export interface EscolhasDaCosta {
+  costa: FormaDaCosta
+  /** 0 = embaixo, 1 = à direita, 2 = em cima, 3 = à esquerda. */
+  lado: 0 | 1 | 2 | 3 | null
+  beira: BeiraDoMar
+  pieres: number | null
+  armazens: number | null
+  pierEmL: boolean
+  navio: boolean
+  quebraMar: boolean
+  farol: boolean
+}
+
+/** As escolhas do arquipélago, em casas da grade da cidade. `null` = o de fábrica, que é outro na cidade cheia. */
+export interface EscolhasDasIlhas {
+  ligacao: LigacaoDasIlhas
+  quantas: number | null
+  arruma: ArrumacaoDasIlhas
+  forma: FormaDaIlha | 'sortidas'
+  principal: number
+  outras: number
+  /** 0 = todas iguais, 1 = bem diferentes. */
+  varia: number
+  distancia: number | null
+  semCasa: number | null
+  beira: BeiraDoMar
+  farol: boolean
+}
+
+/** O que enfeita o mar. */
+export interface EscolhasDoMar {
+  barcos: number
+  /** 0 = rala, 1 = fechada. */
+  mata: number
+  /** 0 = poucas, 1 = muitas. */
+  rochas: number
+}
+
+/** O mar da cidade que está no mapa. Só do mestre. */
+export interface MarDaCidade extends EscolhasDoMar {
+  /** O id da `Agua`. */
+  readonly agua: string
+  /** O maior navio fica sempre encostado. */
+  readonly navio: boolean
+}

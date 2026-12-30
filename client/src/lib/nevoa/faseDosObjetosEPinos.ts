@@ -4,6 +4,7 @@ import { contourSamples, propSamplePoints } from './amostras'
 import { ladosDoObjetoNaParede, type ParedeQueSegura, paredesQueSeguram } from '../faixasDaParede'
 import { alcancePeloObjeto, contornoDaConstrucao } from '../obstaculosDeObjeto'
 import { recallItems } from './memoriaDaPlanta'
+import { ficaNaLembranca, moveisParaALembranca } from './moveisLembrados'
 import { ehConstrucao } from '../mobilia/construcoes'
 import { amostrasAoLongoDoMuro } from '../cercaCurva'
 import { estatuasQueAndam } from '../../puzzles/estatuas/estatuasQueAndam'
@@ -51,6 +52,8 @@ export function faseDosObjetosEPinos(ctx: {
   map: MapData
   mapaInteiro: MapData
   mapWithoutHazards: ReturnType<typeof faseDasFichasELuzes>['mapWithoutHazards']
+  /** Os móveis e as construções que ela já viu. Vêm também sem `remembered` (`PlayerOnlyView.moveisDeAntes`). */
+  moveisNaMemoria: PlayerOnlyView['moveisDeAntes']
   naCamadaDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJogador']
   objetosDoJogador: ReturnType<typeof faseDasParedesTetosEVisao>['objetosDoJogador']
   olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
@@ -61,7 +64,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, moveisNaMemoria, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -142,20 +145,6 @@ export function faseDosObjetosEPinos(ctx: {
     const contorno = contornoDaConstrucao(p, map.grid)
     return contorno === null ? [] : contourSamples(contorno)
   }
-  const construcoes = recallItems(
-    map.props.filter((p) => ehConstrucao(p.mobilia)),
-    remembered?.construcoes,
-    {
-      allowed: (p) => !p.hidden && !p.secret,
-      shown: (p) => idsDosObjetosDoJogador.has(p.id),
-      placeOk: (p) => !propSamplePoints(p).some(inHiddenPlace),
-      seenNow: (p) => amostrasDaConstrucao(p).some(isVisible),
-      // Objeto nunca sai pelo explorado: só visto agora ou lembrado.
-      unseenOk: () => false,
-    },
-  )
-  // A construção lembrada fica calada: o som dela contaria, de longe, que o sino ou o gerador ainda funciona.
-  const construcoesDoRecorte = construcoes.items.map(({ item, source }) => (source === 'agora' || item.som === undefined ? item : { ...item, som: undefined }))
   /**
    * MURO DE FOGO VISTO PELO TRAÇO (auditoria de 15/11/2026): a caixa dele é a do traço inteiro, e o centro dela pode
    * ficar a dezenas de casas da linha (muro comprido, em L, em U). Pelo centro, o muro sumia para quem parava junto da
@@ -177,11 +166,51 @@ export function faseDosObjetosEPinos(ctx: {
     // O portão de rocha tapa e fica na própria sombra: conta também a volta dele, por fora, como na construção.
     return propSamplePoints(p).some(isVisible) || amostrasDaConstrucao(p).some(isVisible)
   }
+  // O móvel que não sai por camada, sala secreta, teto fechado ou cômodo não visto leva junto o que está em cima dele.
+  const emCimaDoQueNaoSai = (p: MapData['props'][number]): boolean =>
+    emCimaDeEscondido(p, map.props, (m) => !idsDosObjetosDoJogador.has(m.id) || propSamplePoints(m).some(inHiddenPlace))
   // A silhueta inteira responde à sala, não só o centro: sala secreta ou teto
   // fechado leva junto o objeto com qualquer amostra dela lá dentro
   // (`propSamplePoints`), como já leva escada, desenho e linha. O objeto
   // preso na parede sai também pelos lados dela (`presoNaParedeAVista`).
-  // A construção sai pela regra dela, acima.
+  // A construção sai pela regra dela, abaixo.
+  const moveisAVista = objetosDoJogador.filter(
+    (p) =>
+      !ehConstrucao(p.mobilia) &&
+      !p.hidden &&
+      !p.secret &&
+      !emCimaDoQueNaoSai(p) &&
+      ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
+  )
+  /**
+   * OS MÓVEIS TAMBÉM (30/12/2026, `moveisLembrados.ts`): na mesma memória entram os que ela vê agora e os que já viu. A conta de
+   * "à vista" de cada um é feita uma vez só.
+   */
+  const aVistaAgora = new Map<MapData['props'][number], boolean>(moveisAVista.map((p) => [p, true]))
+  const movelAVista = (p: MapData['props'][number]): boolean => {
+    const pronto = aVistaAgora.get(p)
+    if (pronto !== undefined) return pronto
+    const vista = objetoAVista(p) || presoNaParedeAVista(p)
+    aVistaAgora.set(p, vista)
+    return vista
+  }
+  const idsNoMapa = new Set(map.props.map((p) => p.id))
+  const construcoes = recallItems(
+    map.props.filter((p) => ehConstrucao(p.mobilia) || (ficaNaLembranca(p) && (aVistaAgora.has(p) || moveisNaMemoria?.has(p.id) === true))),
+    moveisNaMemoria,
+    {
+      allowed: (p) => !p.hidden && !p.secret,
+      // O que já saiu do mapa responde pela camada dele: fica lembrado até ela ver o lugar.
+      shown: (p) => (idsNoMapa.has(p.id) ? idsDosObjetosDoJogador.has(p.id) : jogadorVeItem('objeto', p)),
+      placeOk: (p) => !propSamplePoints(p).some(inHiddenPlace) && (ehConstrucao(p.mobilia) || !emCimaDoQueNaoSai(p)),
+      seenNow: (p) => (ehConstrucao(p.mobilia) ? amostrasDaConstrucao(p).some(isVisible) : movelAVista(p)),
+      // Objeto nunca sai pelo explorado: só visto agora ou lembrado.
+      unseenOk: () => false,
+    },
+  )
+  // A construção lembrada fica calada: o som dela contaria, de longe, que o sino ou o gerador ainda funciona.
+  const construcoesDoRecorte = construcoes.items.flatMap(({ item, source }) => (!ehConstrucao(item.mobilia) ? [] : [source === 'agora' || item.som === undefined ? item : { ...item, som: undefined }]))
+  const moveisLembrados = moveisParaALembranca(construcoes.items.flatMap(({ item, source }) => (source === 'lembrado' && !ehConstrucao(item.mobilia) ? [item] : [])))
   const estatuasQueAndamNoMapa = estatuasQueAndam(map)
   const comPuzzlePorResolver = trancadosPeloPuzzle(map)
   /**
@@ -194,15 +223,7 @@ export function faseDosObjetosEPinos(ctx: {
     p.som === undefined || videoDaFonte(p.som.fonte) === null || ouveOObjeto(p, p.som, ouvidos, map.grid) ? p : { ...p, som: undefined }
   const fichasParaOAviso = olhosNoChao.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))
   const propsDoRecorte = [
-    ...objetosDoJogador.filter(
-      (p) =>
-        !ehConstrucao(p.mobilia) &&
-        !p.hidden &&
-        !p.secret &&
-        // O móvel que não sai por camada, sala secreta, teto fechado ou cômodo não visto leva junto o que está em cima dele.
-        !emCimaDeEscondido(p, map.props, (m) => !idsDosObjetosDoJogador.has(m.id) || propSamplePoints(m).some(inHiddenPlace)) &&
-        ((!propSamplePoints(p).some(inHiddenPlace) && objetoAVista(p)) || fogoNoTelhadoAVista(p) || presoNaParedeAVista(p)),
-    ),
+    ...moveisAVista,
     ...construcoesDoRecorte,
   ].map((p) => {
     const paraEle = propForPlayer(semVideoForaDoAlcance(p), estatuasQueAndamNoMapa, comPuzzlePorResolver)
@@ -258,5 +279,5 @@ export function faseDosObjetosEPinos(ctx: {
    * entrega (`propsDoRecorte`): objeto escondido dele não conta.
    */
   const pelosObjetos = alcancePeloObjeto({ grid: map.grid, props: propsDoRecorte, stairs: playerStairs })
-  return { perigosDoMestre, vistaDoMestre, mapSemConfronto, construcoes, propsDoRecorte, pinosDaMesa, papeisDoRecorte, pins, recalledPinIds, pelosObjetos }
+  return { perigosDoMestre, vistaDoMestre, mapSemConfronto, construcoes, propsDoRecorte, moveisLembrados, pinosDaMesa, papeisDoRecorte, pins, recalledPinIds, pelosObjetos }
 }

@@ -139,10 +139,11 @@ export interface TokenMoveOptions {
   /**
    * ÁGUA QUE BARRA (`lib/agua/regra.ts`), o par de `objetoAVista`: o HOST diz quais águas ESTE jogador está
    * recebendo (as da última tela dele). A que está fora dela (névoa, escuro, teto fechado) barra do mesmo
-   * jeito, mas a recusa é `wall`: `agua` contaria que ali há água. Ausente = toda água do mapa está à vista.
+   * jeito, mas a recusa é `wall`: `agua` contaria que ali há água. Ausente = toda água do mapa está à vista. `p`: o
+   * ponto em que ela barra; do mar com terra (`Agua.ilhas`), que enche o mapa, ela só conhece um pedaço.
    * A que o recorte nunca entrega (camada, zona oculta, sala secreta) nem barra (`aguaEscondidaDosJogadores`).
    */
-  aguaAVista?: (agua: Agua) => boolean
+  aguaAVista?: (agua: Agua, p?: RegionPoint) => boolean
   /** ABISMO, o par de `objetoAVista`: o que ele não está vendo barra igual e responde `wall`; `abismo` contaria que ali há um buraco. Ausente = todos à vista. */
   abismoAVista?: (abismo: Abismo) => boolean
   /** PLATAFORMA NO AR, o par de `abismoAVista`: as que estão com a moldura na última tela dele. Ausente = todas à vista. */
@@ -610,7 +611,7 @@ export function validateTokenMove(
       })
     if (barraNoCaminho(aguaEscondidaDele)) {
       const aVista = options.aguaAVista
-      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua) || aguaEscondidaDele(agua, p))
+      const foiUmaQueEleVe = aVista === undefined || barraNoCaminho((agua, p) => !aVista(agua, p) || aguaEscondidaDele(agua, p))
       return { ok: false, reason: foiUmaQueEleVe ? 'agua' : 'wall' }
     }
   }

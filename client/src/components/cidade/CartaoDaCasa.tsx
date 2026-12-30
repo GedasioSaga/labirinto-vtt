@@ -1,5 +1,5 @@
 import { casaMostrada, casasAbertas } from '../../regras/cidade/abertas'
-import { BAIRRO, MODELO, MODELOS, N } from '../../regras/cidade/modelos'
+import { BAIRRO, MODELO, MODELOS, N, naPonte } from '../../regras/cidade/modelos'
 import { alternarTelhado } from '../../stores/cidade/abrirCasa'
 import { fazerNaCidade } from '../../stores/cidade/fazerACidade'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
@@ -19,12 +19,16 @@ export function CartaoDaCasa({ casa }: { readonly casa: CasaLeve }) {
   return (
     <>
       <Cabeca titulo="Casa">{`${MODELOS[casa[MODELO]].join(' x ')} quadrados`}</Cabeca>
-      <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={() => alternarTelhado(n)}>
-        {aberta !== undefined && aberta.telhado !== 'fechado' ? 'Fechar o telhado' : 'Abrir esta casa'}
-      </button>
-      <p className="lb-field__hint">
-        {vista ? 'Os jogadores já veem esta casa como sala, no que alcançam. Fechar a porta não a esconde de novo.' : 'Só você vê os cômodos. Para a jogadora ela continua fechada, igual às outras.'}
-      </p>
+      {naPonte(casa) ? <p className="lb-field__hint">Está em cima da ponte: não abre, e sai com ela. Apagada, não volta sozinha.</p> : (
+        <>
+          <button type="button" className="lb-btn lb-btn--primary lb-btn--block" onClick={() => alternarTelhado(n)}>
+            {aberta !== undefined && aberta.telhado !== 'fechado' ? 'Fechar o telhado' : 'Abrir esta casa'}
+          </button>
+          <p className="lb-field__hint">
+            {vista ? 'Os jogadores já veem esta casa como sala, no que alcançam. Fechar a porta não a esconde de novo.' : 'Só você vê os cômodos. Para a jogadora ela continua fechada, igual às outras.'}
+          </p>
+        </>
+      )}
       {aberta !== undefined && (
         <>
           <button type="button" className="lb-btn lb-btn--block" disabled={!portaFechada} onClick={() => abrirPorta(n)}>{portaFechada ? 'Abrir a porta' : 'A porta está aberta'}</button>

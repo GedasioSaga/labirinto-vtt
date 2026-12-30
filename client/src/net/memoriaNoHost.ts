@@ -9,6 +9,7 @@ import type { AberturaParaBaixo, DoorState, FloorPiece, MapData, RegionPoint, To
 import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
+import { moveisDaMesa } from '../lib/nevoa/moveisLembrados'
 import { foraDoChaoLivre } from '../lib/offFloor'
 import { doorStateOf, savedDoorOf, type SavedSceneMemory } from '../lib/savedTable'
 
@@ -111,6 +112,11 @@ export interface PlayerMemory extends SceneMemory {
    * chega quando ele volta a ver o lugar. Só o snapshot a atualiza.
    */
   plan: PlanMemory
+  /**
+   * MESA RETOMADA: os móveis que ele lembrava, pelo id, com a cara de cada um. O primeiro recorte os procura no mapa e os passa para
+   * `plan` (`devolverMoveis`, em `sessao/plantaLembradaNaSessao.ts`). Ausente = já passaram, ou a memória não veio da mesa.
+   */
+  moveisGuardados?: ReadonlyMap<string, string>
   /** O explorado que seguiu no último snapshot desta cena. `null` = nenhum ainda. */
   sentExplored: Pick<ExploredWire, 'bits' | 'rings'> | null
   /**
@@ -278,6 +284,7 @@ export function blankExploration(map: MemoryDims): Exploration {
 /** A memória como a mesa a grava: o fio do explorado e as portas vistas. */
 export function savedSceneOf(memory: PlayerMemory): SavedSceneMemory {
   const { id, width, height, grid } = memory.dims
+  const moveis = memory.moveisGuardados === undefined ? moveisDaMesa(memory.plan.construcoes?.values() ?? []) : [...memory.moveisGuardados]
   return {
     mapId: id,
     width,
@@ -289,6 +296,7 @@ export function savedSceneOf(memory: PlayerMemory): SavedSceneMemory {
     ...(memory.secretasFechadas === undefined ? {} : { secretasFechadas: [...memory.secretasFechadas].map(([id, points]) => ({ id, points })) }),
     // FORA DO CHÃO (N6): sem isto a retomada não sabe se esta memória já foi conferida.
     ...(memory.chaoLimitava === undefined ? {} : { chaoLimitava: memory.chaoLimitava }),
+    ...(moveis.length === 0 ? {} : { moveis }),
   }
 }
 
@@ -328,6 +336,7 @@ export function restoredMemoryOf(scene: SavedSceneMemory): Omit<PlayerMemory, 'p
     // lembrada. Mesa de antes (sem o campo): ausente, e toda sala aberta conta como recém-aberta.
     ...(scene.secretasFechadas === undefined ? {} : { secretasFechadas: new Map(scene.secretasFechadas.map((sala) => [sala.id, sala.points])) }),
     ...(scene.chaoLimitava === undefined ? {} : { chaoLimitava: scene.chaoLimitava }),
+    ...(scene.moveis === undefined ? {} : { moveisGuardados: new Map(scene.moveis) }),
   }
 }
 

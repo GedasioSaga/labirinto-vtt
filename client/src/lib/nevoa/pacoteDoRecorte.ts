@@ -292,6 +292,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   visaoPorPeriodo: 'fica',
   luzViva: 'vai',
   vistaDosMoveis: 'vai',
+  // MÓVEIS NA LEMBRANÇA (30/12/2026): só a aparência dos que ela já viu e não vê agora (`moveisLembrados.ts`).
+  moveisLembrados: 'vai',
   manchasDoChao: 'vai',
   sombras: 'vai',
   // AVISO DE USO (23/12/2026): a chave da cena contaria que há evento; o que desenhar vai pronto em cada peça vista.
@@ -312,6 +314,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   casasVistas: 'vai',
   quintalVisto: 'vai',
   gradeDasCasas: 'vai',
+  // ESTILO DAS CASAS (P46): só as tintas, e o vento quando ela conhece um moinho (`estiloParaJogador`).
+  estiloDasCasas: 'vai',
   // CAVERNA (29/12/2026): a rocha inteira é do mestre; vão as células que ela conhece, e a cara da pedra (`cavernaParaJogador`).
   cavernas: 'fica',
   cavernaVista: 'vai',

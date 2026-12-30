@@ -22,10 +22,17 @@ function coberto({ x, y, raio }: { x: number; y: number; raio: number }, caixa: 
   return largura > 0 && altura > 0 ? largura * altura : 0
 }
 
-export function lugarDaQueda(caixa: CaixaDaQueda, fichas: readonly { tokenId: string; x: number; y: number; raio: number }[]): { onde: LugarDaQueda; coberta: string | null } {
+/** A ficha que a caixa cobre, toda ou só na beira, com o raio dela na tela. */
+export interface FichaCoberta {
+  readonly tokenId: string
+  readonly raio: number
+}
+
+export function lugarDaQueda(caixa: CaixaDaQueda, fichas: readonly { tokenId: string; x: number; y: number; raio: number }[]): { onde: LugarDaQueda; coberta: FichaCoberta | null } {
   const altura = Math.min(caixa.altura, Math.max(0, caixa.pe - caixa.alto))
   const soma = (topo: number, fundo: number) => fichas.reduce((total, ficha) => total + coberto(ficha, caixa, topo, fundo), 0)
   const onde = soma(caixa.alto, caixa.alto + altura) < soma(caixa.pe - altura, caixa.pe) ? 'alto' : 'pe'
   const topo = onde === 'alto' ? caixa.alto : caixa.pe - altura
-  return { onde, coberta: fichas.find((ficha) => coberto(ficha, caixa, topo, topo + altura) > 0)?.tokenId ?? null }
+  const coberta = fichas.find((ficha) => coberto(ficha, caixa, topo, topo + altura) > 0)
+  return { onde, coberta: coberta === undefined ? null : { tokenId: coberta.tokenId, raio: coberta.raio } }
 }

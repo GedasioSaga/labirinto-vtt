@@ -87,7 +87,7 @@ describe('areia pintada no mar', () => {
     // Ela enxerga 3 casas: a ilha chega cortada, e nada diz até onde ela vai.
     const dela = filterMapForPlayer(map(), 'p1', { p1: ['ana'] }, 3 * G)
     const areia = dela.map.areiaDoFundo?.recorte?.areia
-    expect(areia?.celulas.length ?? 0).toBeGreaterThan(5)
+    expect(areia?.celulas?.length ?? 0).toBeGreaterThan(5)
     const pacote = JSON.stringify([dela.map.areiaDoFundo, dela.map.ladoDeFora])
     expect(Math.max(...(areia?.celulas ?? []).map((c) => Number(c.split(',')[0])))).toBeLessThan(10)
     expect(pacote).not.toMatch(/"(1[1-9]|2\d),\d+"/)

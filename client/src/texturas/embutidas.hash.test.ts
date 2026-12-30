@@ -33,6 +33,8 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'grama-escura': 'e32e84d8b1de7c2902a7d8ed8f569efccbe76e7387c92409f1e2e90096a71247',
   // A Calma (P45, 29/12/2026), o campo do protótipo da cidade: o hash é o do código que a criou.
   'grama-calma': 'c8574e10ca5452cd1348e09d99942c232a7a920ac75749ac1784e8a4e9275932',
+  // A Seca (P46, 30/12/2026), o campo em volta da cidade branca e azul: o hash é o do código que a criou.
+  'grama-seca': 'abbc6f4f34bec5529113af4e33f20c39cad1b42f667499906e73cfa8b83c5e42',
   floresta: 'd3e6a04ed6ab39fb5d086bd9973bc369503cdbbc4fd011e3e8d594abbf35a9da',
   bosque: '5fc2a6a3de25c32017ab735a103db42cea789881da445e2b6324c5ec8564c95b',
   pinheiros: '279160d3a7f4eea0e5afdb2615b2094cd5752af3439255ac0c138e76c0158c04',

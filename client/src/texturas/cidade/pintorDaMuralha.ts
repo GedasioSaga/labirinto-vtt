@@ -5,8 +5,11 @@
  */
 import { DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { Blocos, comprimento, entre, sorte, suave, type Caixa, type Ponto } from '../../regras/cidade/contas'
+import type { Cor } from '../../regras/cidade/estilo'
 import { PORTAO, TORRE, cantosDoLugar, voltaDoCirculo } from '../../regras/cidade/modelos'
 import type { PecaDoMuro } from '../../types/mapa/cidade'
+import type { TintasDaCasa } from './branca/telhadoBranco'
+import { daCor } from './branca/tom'
 import type { NomeDaPecaPintada } from './pecasDoQuintal'
 import type { Azulejo } from './pintor'
 
@@ -22,7 +25,8 @@ export interface FerramentasDoPintor {
 }
 
 export interface PintorDaMuralha {
-  trocar: (muro: readonly PecaDoMuro[]) => void
+  /** `tintas` = as da cidade branca: o muro fica caiado, e toda torre tem chapéu na cor dos detalhes. */
+  trocar: (muro: readonly PecaDoMuro[], tintas?: TintasDaCasa) => void
   temAqui: (T: Azulejo) => boolean
   somarSombras: (T: Azulejo) => void
   pintar: (T: Azulejo) => void
@@ -54,7 +58,9 @@ interface Portao {
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 export const PEDRA_DO_MURO = [168, 162, 150] as const // as const: os três canais
-const ARDOSIA = [92, 102, 112] as const // as const: os três canais
+const ARDOSIA: Cor = [92, 102, 112]
+/** O muro caiado é um tom abaixo das casas. */
+const CAL_NO_MURO = 0.95
 /** Quanto uma peça pinta para fora dela, a sombra da torre junto, em casas. */
 export const FOLGA_DO_MURO_PINTADO = 3.2
 const SOMBRA_DO_MURO = 1.5
@@ -82,10 +88,14 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
   let trechos = new Blocos<Trecho>(16)
   let torres = new Blocos<Torre>(16)
   let portoes = new Blocos<Portao>(16)
+  let pedra: Cor = PEDRA_DO_MURO
+  let doEstilo: Cor | null = null
   /** Os rascunhos só nascem na primeira muralha: são 4 MB. */
   let rascunho: { readonly perto: Float32Array; readonly aoLongo: Float32Array; readonly dirX: Float32Array; readonly dirY: Float32Array } | null = null
 
-  function trocar(muro: readonly PecaDoMuro[]): void {
+  function trocar(muro: readonly PecaDoMuro[], tintas?: TintasDaCasa): void {
+    pedra = tintas === undefined ? PEDRA_DO_MURO : daCor(tintas.parede, (v) => v * CAL_NO_MURO)
+    doEstilo = tintas?.tinta ?? null
     trechos = new Blocos(16)
     torres = new Blocos(16)
     portoes = new Blocos(16)
@@ -124,7 +134,7 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
       luz = (0.88 + sorte(12, fiada, Math.floor(k), Math.round(sol * 4)) * 0.12) * (1 - 0.14 * (1 - suave(0, 0.05 + passo, junta))) * naSombra
     }
     luz += ruido(x * 5, y * 5) * 0.13 + ruido(x * 0.7, y * 0.7) * 0.12
-    por(q, PEDRA_DO_MURO[0] * luz, PEDRA_DO_MURO[1] * luz, PEDRA_DO_MURO[2] * luz, cobre)
+    por(q, pedra[0] * luz, pedra[1] * luz, pedra[2] * luz, cobre)
   }
 
   function pintarTrechos(T: Azulejo, daqui: readonly Trecho[]): void {
@@ -173,6 +183,7 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
   /** O cone de ardósia: dez águas, a luz de cada uma pela direção dela, fiadas em volta e a ponta clara. */
   function pintarChapeu(T: Azulejo, { x: cx, y: cy, raio }: Torre): void {
     const r = raio * 1.04
+    const tinta = doEstilo ?? ARDOSIA
     cadaPixel(T, [cx - r - 0.1, cy - r - 0.1, cx + r + 0.1, cy + r + 0.1], (q, x, y) => {
       const a = Math.atan2(y - cy, x - cx)
       const eixo = ((Math.floor((a / (Math.PI * 2)) * AGUAS_DO_CHAPEU) + 0.5) / AGUAS_DO_CHAPEU) * Math.PI * 2
@@ -184,7 +195,7 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
       const telha = (sorte(14, Math.floor(fiada), Math.floor((a * d) / 0.3)) - 0.5) * 0.14
       const beiral = 0.2 * suave(0.75, 1, fiada - Math.floor(fiada)) * entre(1.4 - T.passo * 8, 0, 1)
       const luz = 1 + sol * 0.3 + telha - beiral - 0.3 * suave(r - 0.12, r, d) + 0.3 * (1 - suave(0.02, 0.2, d))
-      por(q, ARDOSIA[0] * luz, ARDOSIA[1] * luz, ARDOSIA[2] * luz, cobre)
+      por(q, tinta[0] * luz, tinta[1] * luz, tinta[2] * luz, cobre)
     })
   }
 
@@ -205,7 +216,7 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
       for (const p of portoes.perto(T.caixa)) pintarPortao(T, p)
       for (const t of torres.perto(T.caixa)) {
         const pequena = t.raio < RAIO_DO_TORREAO
-        if (temChapeu(t.x, t.y)) pintarChapeu(T, t)
+        if (doEstilo !== null || temChapeu(t.x, t.y)) pintarChapeu(T, t)
         else desenharPeca(T, { peca: pequena ? 'torreao' : 'torre', x: t.x, y: t.y, giro: 0, tam: t.raio / (pequena ? 1.83 : 2.5) })
       }
     },

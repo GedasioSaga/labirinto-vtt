@@ -4,59 +4,22 @@
  * grande em grade ou torta, em `plantaEmLinhas.ts`. Quem ergue é `obra.ts`. Pura.
  */
 import type { EscolhasDaCidade, TracadoDaCidade } from '../../../types/mapa/cidade'
-import { dentroDoContorno, mistura, sorte, type Ponto } from '../contas'
-import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, VOLTA, VOLTA_DA_MURALHA, ateABorda, beiraDaCidade, corDoBairro, escolhasDoBairro, lugaresDosLargos, noTerreno, planoDaCidade, terrenoDoPlano, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta, type Terreno } from './plano'
+import { MAP_SIDE_MAX } from '../../../lib/mapFactory'
+import { entre, sorte, type Ponto } from '../contas'
+import { ILHAS_DE_FABRICA, quantasIlhas } from '../mar/escolhas'
+import { discoDaCidade } from './disco'
+import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, casasQueCabem, planoDaCidade, terrenoDoPlano, type PlantaDaCidade, type Terreno } from './plano'
+import { plantaArquipelago, sobraNoMaiorMapa, terrenoDoArquipelago } from './plantaArquipelago'
+import { plantaCosteira, terrenoDaCosteira } from './plantaCosteira'
 import { plantaEmLinhas } from './plantaEmLinhas'
 import { plantaPequena, terrenoDaPequena } from './plantaPequena'
 
-/** A cidade grande e redonda em volta de uma praça: avenidas, anéis, coroas de bairros e muralha. */
+/** A cidade grande e redonda em volta de uma praça, no meio do terreno. */
 function plantaRedonda(casas: number, escolhas: EscolhasDaCidade, semente: number, terreno: Terreno): PlantaDaCidade {
   const plano = planoDaCidade(casas, escolhas)
-  const { coroas, setores, avenidas, aneis } = plano
   const [largura, altura] = terreno
-  const meio: Ponto = [largura / 2, altura / 2]
-  const q = (k: number): number => sorte(semente, 9, k) - 0.5
-  const em = beiraDaCidade(semente, plano, meio)
-  const volta = (f: number, n: number, treme = 0): Ponto[] => {
-    const p = Array.from({ length: n }, (_, k) => em((k / n) * VOLTA, f + q(100 + k) * treme))
-    return [...p, p[0]]
-  }
-  const quantos = (n: number): number => Math.round(n * plano.pontos)
-  const giro = q(5) * 0.5
-
-  const ruas: RuaDaPlanta[] = []
-  for (let k = 0; k < avenidas; k += 1) {
-    const a = giro + (k / avenidas) * VOLTA + q(60 + k) * 0.16
-    const larga = k % 2 === 0
-    // As largas saem do meio, por baixo da praça, e da cidade; as outras morrem na última coroa.
-    const fim = larga ? [ateABorda(meio, [Math.cos(a), Math.sin(a)], terreno)] : []
-    const comeco: Ponto = larga ? meio : em(a, coroas[0])
-    const saida = [em(a, larga ? 1.06 : 0.95)].filter((p) => noTerreno(p, terreno))
-    ruas.push({ traco: [comeco, em(a + q(70 + k) * 0.14, 0.5), ...saida, ...fim], largura: larga ? 4 : 3, chao: 'paralelepipedo' })
-  }
-  for (const f of coroas.slice(0, -1)) ruas.push({ traco: volta(f, quantos(18), 0.03), largura: 3.5, chao: 'paralelepipedo' })
-  for (const f of aneis) ruas.push({ traco: volta(f, quantos(22), 0.05 / plano.pontos), largura: 2.5, chao: 'cascalho' })
-
-  const contornos = [volta(coroas[0], 24).slice(0, -1)]
-  for (let coroa = 1; coroa < coroas.length; coroa += 1) {
-    // A coroa de um bairro só dá a volta inteira: com os 15 pontos de sempre ela sairia quadrada.
-    const pontos = setores[coroa] < 3 ? 48 : 15
-    const arco = (a0: number, a1: number, f: number): Ponto[] => Array.from({ length: pontos }, (_, k) => em(mistura(a0, a1, k / (pontos - 1)), f))
-    for (let k = 0; k < setores[coroa]; k += 1) {
-      const [a0, a1] = [giro + (k / setores[coroa]) * VOLTA, giro + ((k + 1) / setores[coroa]) * VOLTA]
-      contornos.push([...arco(a0, a1, coroas[coroa]), ...arco(a1, a0, coroas[coroa - 1])])
-    }
-  }
-  const largos = lugaresDosLargos(semente, plano, em)
-  const bairros = contornos.map((contorno, k): BairroDaPlanta => ({
-    contorno, semente: semente + k, paleta: corDoBairro(escolhas, k),
-    escolhas: escolhasDoBairro(escolhas, { aperto: escolhas.juntas, tamanho: k > 0 ? 0.1 : 0.5, praca: escolhas.praca && (k === 0 || largos.some(([x, y]) => dentroDoContorno(contorno, x, y))) }),
-  }))
-
-  // A de dentro passa entre a rua de uma coroa e o anel seguinte, longe das duas.
-  const deDentro = Math.floor((coroas.length - 1) / 2)
-  const muros = [volta(VOLTA_DA_MURALHA, quantos(26)), volta((coroas[deDentro] + aneis[deDentro + 1]) / 2, quantos(18))].slice(0, escolhas.muralhas)
-  return { largura, altura, ruasGrandes: avenidas, ruas, bairros, muralhas: muros.map((traco) => ({ traco, medidas: MURO_DA_CIDADE_GRANDE })) }
+  const { ruas, bairros, voltas } = discoDaCidade({ plano, meio: [largura / 2, altura / 2], terreno, escolhas, semente })
+  return { largura, altura, ruasGrandes: plano.avenidas, ruas, bairros, muralhas: voltas.map((traco) => ({ traco, medidas: MURO_DA_CIDADE_GRANDE })) }
 }
 
 /** O traçado que a cidade vai ter: no automático a pequena sorteia um dos três, como no protótipo, e a grande nasce redonda. */
@@ -68,11 +31,80 @@ export function tracadoDaPlanta(casas: number, tracado: TracadoDaCidade, semente
   return sorteado === 0 ? 0 : sorteado === 1 ? 1 : 2
 }
 
-/** Os lados do menor terreno em que a planta cabe, sem desenhá-la: é o que o cartão diz antes de encher. */
-export const terrenoDaPlanta = (casas: number, escolhas: EscolhasDaCidade): Terreno => (casas < CASAS_DA_GRANDE ? terrenoDaPequena(casas, escolhas) : terrenoDoPlano(planoDaCidade(casas, escolhas)))
+/** Os lados do menor terreno em que a planta cabe, sem desenhá-la: é o que o cartão diz antes de encher. Só a cidade com mar pergunta pela semente. */
+export function terrenoDaPlanta(casas: number, escolhas: EscolhasDaCidade, semente: number): Terreno {
+  if (escolhas.tipo === 'costeira') return terrenoDaCosteira(casas, escolhas, semente)
+  if (escolhas.tipo === 'arquipelago') return terrenoDoArquipelago(casas, escolhas, semente)
+  return casas < CASAS_DA_GRANDE ? terrenoDaPequena(casas, escolhas) : terrenoDoPlano(planoDaCidade(casas, escolhas))
+}
+
+/** De quantas em quantas casas o tamanho que cabe é procurado, e com quanta sobra ele já serve. */
+const PASSO_DO_QUE_CABE = 100
+const SOBRA_QUE_SERVE = 1.04
+/** Quantas casas a cidade comum com mar costuma ter: a da costa; a da ilha principal, e a de cada ilha a mais. */
+const CASAS_DA_COSTA = 140
+const CASAS_DA_PRINCIPAL = 85
+const CASAS_POR_ILHA = 7
+
+/** Mais ou menos quantas casas o botão "Outra cidade pronta" põe na cidade com mar: o tamanho dela é o da costa ou o das ilhas, e não um número pedido. */
+export const casasDaComum = ({ tipo, ilhas }: Pick<EscolhasDaCidade, 'tipo' | 'ilhas'>): number =>
+  tipo === 'costeira' ? CASAS_DA_COSTA : CASAS_DA_PRINCIPAL + CASAS_POR_ILHA * (quantasIlhas(ilhas ?? ILHAS_DE_FABRICA, false) - 1)
+
+/**
+ * A maior cidade grande com mar que cabe, da menor grande até a pedida, ou `null` se nem a menor. `sobra` = quantas vezes o terreno de
+ * tantas casas cabe no lugar. O mar em volta não cresce com as casas, e por isso a regra de três só dá o palpite: cada um é conferido.
+ */
+export function maiorQueCabe(pedidas: number, sobra: (casas: number) => number): number | null {
+  if (sobra(pedidas) >= 1) return pedidas
+  let [sim, nao] = [CASAS_DA_GRANDE, pedidas]
+  let folga = pedidas > sim ? sobra(sim) : 0
+  if (folga < 1) return null
+  for (let errou = false; nao - sim > PASSO_DO_QUE_CABE && folga > SOBRA_QUE_SERVE;) {
+    // O palpite que passou não ensina nada: a volta seguinte vai ao meio.
+    const palpite = errou ? (sim + nao) / 2 : sim * folga * folga
+    const casas = Math.floor(entre(palpite, sim + PASSO_DO_QUE_CABE, nao - 1) / PASSO_DO_QUE_CABE) * PASSO_DO_QUE_CABE
+    const dela = sobra(casas)
+    errou = dela < 1
+    if (errou) nao = casas
+    else [sim, folga] = [casas, dela]
+  }
+  return sim
+}
+
+/** Das casas pedidas, quantas cabem no maior mapa. A comum com mar tem um tamanho só, e cabe sempre. */
+export function casasNaCidade(escolhas: EscolhasDaCidade, pedidas: number, semente: number): number {
+  if (escolhas.tipo === undefined || pedidas < CASAS_DA_GRANDE) return casasQueCabem(escolhas, pedidas)
+  const sobra = (casas: number): number => (escolhas.tipo === 'arquipelago' ? sobraNoMaiorMapa(casas, escolhas, semente) : MAP_SIDE_MAX / Math.max(...terrenoDaPlanta(casas, escolhas, semente)))
+  return maiorQueCabe(pedidas, sobra) ?? CASAS_DA_GRANDE
+}
+
+/** A ponta da rua a menos que isto da borda do desenho sai da cidade, em casas. */
+const NA_BORDA = 0.5
+
+/** A cidade com mar no terreno que sobrou: ela fica no meio, em casas inteiras, e o mar e o campo vão até a borda. */
+function noMeioDoTerreno(planta: PlantaDaCidade, [largura, altura]: Terreno): PlantaDaCidade {
+  const [ox, oy] = [Math.max(0, Math.floor((largura - planta.largura) / 2)), Math.max(0, Math.floor((altura - planta.altura) / 2))]
+  if (planta.mar === undefined || (largura === planta.largura && altura === planta.altura)) return planta
+  const levar = ([x, y]: Ponto): Ponto => [x + ox, y + oy]
+  // A rua que saía da cidade pela borda do desenho segue até a do mapa.
+  const naBorda = (v: number, lado: number, novo: number, o: number): number => (v <= NA_BORDA ? 0 : v >= lado - NA_BORDA ? novo : v + o)
+  const levarRua = ([x, y]: Ponto): Ponto => [naBorda(x, planta.largura, largura, ox), naBorda(y, planta.altura, altura, oy)]
+  // O que passava da moldura do desenho passa agora da do terreno.
+  const esticar = ([x, y]: Ponto): Ponto => [x < 0 ? x - ox : x > planta.largura ? x + largura - planta.largura + ox : x + ox, y < 0 ? y - oy : y > planta.altura ? y + altura - planta.altura + oy : y + oy]
+  const { mar } = planta
+  return {
+    ...planta, largura, altura,
+    ruas: planta.ruas.map((r) => ({ ...r, traco: r.traco.map(levarRua) })),
+    bairros: planta.bairros.map((b) => ({ ...b, contorno: b.contorno.map(levar) })),
+    muralhas: planta.muralhas.map((m) => ({ ...m, traco: m.traco.map(levar) })),
+    mar: { ...mar, formas: mar.formas.map((f) => ({ ...f, p: f.p.map(esticar) })), marcos: mar.marcos.map((m) => ({ ...m, x: m.x + ox, y: m.y + oy })) },
+  }
+}
 
 /** A planta de uma cidade de umas `casas` casas. No terreno maior que o dela a cidade não cresce: só as ruas que saem vão mais longe. */
-export function plantaDaCidade(casas: number, escolhas: EscolhasDaCidade, semente: number, terreno: Terreno = terrenoDaPlanta(casas, escolhas)): PlantaDaCidade {
+export function plantaDaCidade(casas: number, escolhas: EscolhasDaCidade, semente: number, terreno: Terreno = terrenoDaPlanta(casas, escolhas, semente)): PlantaDaCidade {
+  if (escolhas.tipo === 'costeira') return noMeioDoTerreno(plantaCosteira(casas, escolhas, semente), terreno)
+  if (escolhas.tipo === 'arquipelago') return noMeioDoTerreno(plantaArquipelago(casas, escolhas, semente), terreno)
   const jeito = tracadoDaPlanta(casas, escolhas.tracado, semente)
   const planta = casas < CASAS_DA_GRANDE ? plantaPequena(casas, escolhas, semente, jeito, terreno)
     : jeito === 0 ? plantaRedonda(casas, escolhas, semente, terreno) : plantaEmLinhas(casas, escolhas, semente, jeito === 2, terreno)

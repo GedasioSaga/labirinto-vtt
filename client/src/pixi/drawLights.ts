@@ -173,7 +173,7 @@ export function createLightsRenderer(): LightsRenderer {
       halos.push({ halo, sombra, nucleo, vivo: null })
       container.addChild(sombra, halo, nucleo)
     }
-    if (markers === null) markers = new Graphics()
+    if (markers === null) markers = new Graphics({ label: 'marcasDasLuzes' })
     // addChild de quem já é filho re-empilha no topo: marcador de uma luz nunca
     // fica sob o halo de outra.
     container.addChild(markers)

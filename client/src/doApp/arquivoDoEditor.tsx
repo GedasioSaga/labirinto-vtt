@@ -76,7 +76,7 @@ export interface AberturaPendente {
 }
 
 /** O estado da janela "Exportar imagem": `null` fechada. */
-export type EstadoDaExportacao = { busy: boolean; error: string | null } | null
+export type EstadoDaExportacao = { busy: boolean; error: string | null; esperandoPecas?: boolean } | null
 
 /** O que o abrir, salvar e exportar leem do App. */
 export interface ContextoDoArquivo {
@@ -536,7 +536,11 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
     }
     setExportImageState({ busy: true, error: null })
     try {
-      const bytes = await exporter({ ...options, preludio: usePreludioNaMesa.getState().mesa?.leitorDe(null) })
+      let faltaram = 0
+      const bytes = await exporter({ ...options, preludio: usePreludioNaMesa.getState().mesa?.leitorDe(null) }, {
+        esperando: () => setExportImageState({ busy: true, error: null, esperandoPecas: true }),
+        faltaram: (quantos) => void (faltaram = quantos),
+      })
       const saved = await saveMapImage(bytes, imageExportFileName(useMapStore.getState().map.name))
       if (saved === null) {
         setExportImageState({ busy: false, error: null })
@@ -544,6 +548,9 @@ export function acoesDoArquivo(ctx: ContextoDoArquivo): AcoesDoArquivo {
       }
       setExportImageState(null)
       useToastStore.getState().push('info', `Imagem exportada: ${saved}`)
+      if (faltaram > 0) {
+        useToastStore.getState().push('instrucao', `${faltaram === 1 ? 'O desenho de 1 peça não ficou pronto' : `O desenho de ${faltaram} peças não ficou pronto`} a tempo e saiu simples. Exporte de novo daqui a pouco.`)
+      }
     } catch (err) {
       setExportImageState({ busy: false, error: `Não foi possível exportar a imagem: ${motivoDaFalhaDeArquivo(err, temPonteDoApp())}` })
     }

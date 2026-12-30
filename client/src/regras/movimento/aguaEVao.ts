@@ -17,14 +17,14 @@ export interface AguaEVao {
   vao?: TrechoBarrado
 }
 
-type MapaComAguaEVao = Pick<MapData, 'aguas' | 'grid' | 'props' | 'plataformas' | 'plataformasVistas'>
+type MapaComAguaEVao = Pick<MapData, 'aguas' | 'grid' | 'props' | 'plataformas' | 'plataformasVistas'> & Partial<Pick<MapData, 'floor'>>
 
 /** O que o recorte nunca entrega a este jogador (não barra: a recusa contaria que existe) e o que ele está vendo agora. */
 export interface OQueOJogadorSabe {
   aguaEscondida: (agua: Agua, p: RegionPoint) => boolean
   ponteEscondida: (prop: Prop) => boolean
   /** Ausente = toda água do mapa está à vista. */
-  aguaAVista?: (agua: Agua) => boolean
+  aguaAVista?: (agua: Agua, p?: RegionPoint) => boolean
   /** Os poços da última tela dele. Ausente = os do próprio mapa. */
   vaosDoJogador?: readonly PlataformaVista[]
 }
@@ -40,7 +40,7 @@ export function aguaEVaoDoPasso(map: MapaComAguaEVao, ficha: FichaQueAnda, sabe:
   if (toda !== null) {
     const perto = trechoPertoDaAgua(map.aguas ?? [], map.grid)
     noHost.agua = (de, ate) => perto(de, ate) && toda(de, ate) !== null
-    const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra({ ...map, aguas: map.aguas?.filter(aguaAVista) }, piso, sabe.aguaEscondida, sabe.ponteEscondida)
+    const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra({ ...map, aguas: map.aguas?.filter((agua) => aguaAVista(agua)) }, piso, (agua, p) => !aguaAVista(agua, p) || sabe.aguaEscondida(agua, p), sabe.ponteEscondida)
     if (vista !== null) paraOJogador.agua = vista === toda ? noHost.agua : (de, ate) => perto(de, ate) && vista(de, ate) !== null
   }
 
