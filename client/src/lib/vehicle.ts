@@ -5,6 +5,7 @@ import { carryAttachedLights, moveTokenCarryingLights } from './lightAttachment'
 import { carryPinsByTokenSteps } from './pinAttach'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { tokenSizeInSquares } from './tokenSize'
+import { estaCaido } from '../regras/veiculo/caido'
 import { assentosDoCorpo, casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
 import { porOndeEmbarca } from '../regras/veiculo/embarque'
 import { estaNoAr, mapaDoPassoDoVeiculo } from '../regras/veiculo/noAr'
@@ -165,11 +166,12 @@ export function vehicleCarrying(map: MapData, tokenId: string): Token | null {
  * Sem marca, quem embarcou primeiro (`passengerIdsOf`, na ordem do embarque):
  * quando ele desce, a lista anda e o próximo vira motorista. É ele que, pelo
  * movimento do jogador, leva o veículo e todos a bordo (`driveTarget`).
- * `null` = ninguém a bordo, volante vago ou ficha comum.
+ * `null` = ninguém a bordo, volante vago ou ficha comum. O DESTRUÍDO não tem volante: quem está nele é passageiro, e só o mestre o move.
  */
 export function driverOf(map: MapData, vehicleId: string): string | null {
-  const veiculo = map.tokens.find((t) => t.id === vehicleId)?.veiculo
-  if (veiculo === undefined) return null
+  const token = map.tokens.find((t) => t.id === vehicleId)
+  const veiculo = token?.veiculo
+  if (token === undefined || veiculo === undefined || estaCaido(token)) return null
   // A lista de AGORA: quem saiu da cena sem passar pelo "Descer" já não segura o volante.
   const aBordo = passengerIdsOf(map, vehicleId)
   const marcado = motoristaQueVale(veiculo.motorista, aBordo, veiculo.entrada !== undefined)

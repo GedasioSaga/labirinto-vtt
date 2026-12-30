@@ -17,6 +17,7 @@ import { comCorOuNada, lerCorDoAmbiente } from './corDoAmbiente'
 import { caminhosParaJogador } from './penhasco'
 import { comPiso, ehPiso } from './pisos'
 import { FORCA_DA_NEBLINA_MAX, FORCA_DA_NEBLINA_MIN, PINCELADAS_MAX, PONTOS_MAX, dividirPincelada, type ResultadoDaNeblina } from './neblina'
+import { DIRECOES_DO_VENTO } from './ventoDaCena'
 
 /**
  * AMBIENTE (pedido do mestre de 12/11/2026: "a ferramenta de neblina pode se
@@ -57,8 +58,6 @@ export const INTENSIDADE_PADRAO: Readonly<Record<EfeitoDoAmbiente, number>> = {
 export const VENTO_PADRAO: Readonly<VentoDaCena> = { direcao: 'SE', forca: 35 }
 export const FORCA_DO_VENTO_MIN = 0
 export const FORCA_DO_VENTO_MAX = 100
-
-export const DIRECOES_DO_VENTO: readonly DirecaoDoVento[] = ['NO', 'N', 'NE', 'O', 'L', 'SO', 'S', 'SE']
 
 const RAIZ = Math.SQRT1_2
 /** Para onde cada direção sopra, em px de tela (y cresce para baixo). */

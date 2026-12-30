@@ -58,15 +58,22 @@ function luzDoTubo(s: Float32Array, q: number, k: number, forca: number, reflexo
 
 /** O pincel do tubo que passa pelos pontos, de raio `r`: o trecho mais perto manda. `mais` pinta por cima da luz. */
 export function noTubo(pontos: readonly Ponto[], r: number, mais?: Pincel, forca = 0.6, reflexo = 38): Pincel {
+  const comprimentos = pontos.map((p, i) => (i === 0 ? 0 : Math.hypot(p[0] - pontos[i - 1][0], p[1] - pontos[i - 1][1]) || 1))
   return (x, y, s, z, topo) => {
     if (topo) {
-      let [perto, q, k] = [Infinity, 0, 0]
+      // Uma conta por trecho em cada ponto: sem lista nova nem comprimento refeito.
+      let perto = Infinity
+      let q = 0
+      let k = 0
       for (let i = 1; i < pontos.length; i += 1) {
-        const [[ax, ay], [bx, by]] = [pontos[i - 1], pontos[i]]
-        const [dx, dy] = [bx - ax, by - ay]
-        const l = Math.hypot(dx, dy) || 1
+        const l = comprimentos[i]
+        const ax = pontos[i - 1][0]
+        const ay = pontos[i - 1][1]
+        const dx = pontos[i][0] - ax
+        const dy = pontos[i][1] - ay
         const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (l * l)))
-        const [px, py] = [x - ax - t * dx, y - ay - t * dy]
+        const px = x - ax - t * dx
+        const py = y - ay - t * dy
         const longe = Math.hypot(px, py)
         if (longe >= perto) continue
         perto = longe
@@ -349,7 +356,7 @@ export function naMedida(largura: number, altura: number) {
         mexe: pecas.length === 0 ? null : { parada: naPegada(largura, altura, parada), pecas: pecas.map(({ desenhar, animacao, sentido = 1, efeito }) => ({ montar: naPegada(largura, altura, desenhar), animacao, sentido, escala, ...(efeito === undefined ? {} : { efeito }) })) },
         vapor: vapor === undefined ? null : {
           animacao: { animador: 'vapor', pivo: pivo(vapor.x, vapor.y), periodoMs: vapor.fumaca === undefined ? VOLTA_DO_VAPOR_MS : VOLTA_DA_FUMACA_MS },
-          escala, cor: vapor.fumaca === undefined ? COR_DO_VAPOR : vapor.fumaca === 'escura' ? COR_DA_FUMACA_ESCURA : COR_DA_FUMACA, efeito: vapor.fumaca === undefined ? 'vapor' : 'fumaca', ...(vapor.fumaca === 'escura' ? { densa: DENSA_DA_ESCURA } : {}),
+          escala, cor: vapor.fumaca === undefined ? COR_DO_VAPOR : vapor.fumaca === 'escura' ? COR_DA_FUMACA_ESCURA : COR_DA_FUMACA, efeito: vapor.fumaca === undefined ? 'vapor' : 'fumaca', ...(vapor.fumaca === 'escura' ? { densa: DENSA_DA_ESCURA, coluna: true as const } : {}),
         },
       }
     },

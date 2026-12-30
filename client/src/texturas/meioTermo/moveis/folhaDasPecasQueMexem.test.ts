@@ -1,7 +1,8 @@
 import { it } from 'vitest'
 import { writeFileSync } from 'node:fs'
 import { pivoNoObjeto } from '../../../lib/mobilia/animadores'
-import { alphaDaPeca, ANEIS_DA_NUVEM, escreverPoseDoVapor, giroDaPeca, novaPoseDoVapor } from '../../../pixi/pecasQueMexem'
+import { LADO_DO_BAFO, OCUPA_DO_BAFO, pixelsDoBafo } from '../../../pixi/maquinas/bafo'
+import { alphaDaPeca, escreverPoseDoVapor, giroDaPeca, novaPoseDoVapor } from '../../../pixi/pecasQueMexem'
 import { G } from './contexto'
 import { colar, emPng, escrever, novaTela, type Tela } from './folhaDeContato.testkit'
 import { montarCena, pintarMovel, type DesenhoDoMovel, type TipoComTextura } from './index'
@@ -13,7 +14,7 @@ import { movelQueMexe, vaporDoMovel } from './pecasQueMexem'
  * FOLHA DE CONTATO DOS MÓVEIS QUE MEXEM (I0-e ligado na tela, 29/11/2026; regra de teste de jogos, item 3): cada
  * fileira é UM ciclo de um móvel em 14 quadros, com o tempo embaixo de cada um. A parte parada e cada peça saem do
  * MESMO raster do app (`DesenhoDoMovel.parte`); aqui a peça é girada (ou acesa) por software, no pivô do registro,
- * como o nó da tela faz (`pixi/pecasQueMexem.ts`). O vapor é a mesma pose das nuvens, em discos.
+ * como o nó da tela faz (`pixi/pecasQueMexem.ts`). O vapor é a mesma pose e o mesmo bafo, sem o giro dele.
  *
  * Não é teste: só pinta. Rode de `client/` (PowerShell):
  *   $env:FOLHA_DAS_PECAS='C:/dev/labirinto/docs/design/arte-temas/folhas/animadores-ligados.png'; rtk proxy npx vitest run src/texturas/meioTermo/moveis/folhaDasPecasQueMexem.test.ts
@@ -93,18 +94,20 @@ function colarGirado(tela: Tela, img: ReturnType<typeof pintarMovel>, cx: number
   }
 }
 
-/** Um disco claro e ralo (a nuvem do vapor), de diâmetro `d` px da folha. */
-function nuvem(tela: Tela, x: number, y: number, d: number, alpha: number, cor: number): void {
+/** Um bafo claro e ralo do vapor, de diâmetro `d` px da folha. */
+function nuvem(tela: Tela, qual: number, x: number, y: number, d: number, alpha: number, cor: number): void {
   const rgb = [(cor >> 16) & 255, (cor >> 8) & 255, cor & 255]
-  for (const [f, a] of ANEIS_DA_NUVEM) {
-    const r = (d / 2) * f
-    for (let ty = Math.floor(y - r); ty <= y + r; ty += 1) {
-      for (let tx = Math.floor(x - r); tx <= x + r; tx += 1) {
-        if (tx < 0 || ty < 0 || tx >= tela.largura || ty >= tela.altura || Math.hypot(tx + 0.5 - x, ty + 0.5 - y) > r) continue
-        const k = a * alpha
-        const o = (ty * tela.largura + tx) * 3
-        for (let c = 0; c < 3; c += 1) tela.rgb[o + c] = Math.round(rgb[c] * k + tela.rgb[o + c] * (1 - k))
-      }
+  const bafo = pixelsDoBafo(qual, 'claro')
+  const lado = d / OCUPA_DO_BAFO
+  for (let ty = Math.floor(y - lado / 2); ty <= y + lado / 2; ty += 1) {
+    for (let tx = Math.floor(x - lado / 2); tx <= x + lado / 2; tx += 1) {
+      const i = Math.floor(((tx + 0.5 - x) / lado + 0.5) * LADO_DO_BAFO)
+      const j = Math.floor(((ty + 0.5 - y) / lado + 0.5) * LADO_DO_BAFO)
+      if (tx < 0 || ty < 0 || tx >= tela.largura || ty >= tela.altura || i < 0 || j < 0 || i >= LADO_DO_BAFO || j >= LADO_DO_BAFO) continue
+      const de = (j * LADO_DO_BAFO + i) * 4
+      const k = (bafo[de + 3] / 255) * alpha
+      const o = (ty * tela.largura + tx) * 3
+      for (let c = 0; c < 3; c += 1) tela.rgb[o + c] = Math.round(((rgb[c] * bafo[de + c]) / 255) * k + tela.rgb[o + c] * (1 - k))
     }
   }
 }
@@ -146,8 +149,8 @@ it.skipIf(!PEDIDA)('pinta a folha de contato dos móveis que mexem', { timeout: 
       }
       if (vapor !== null) {
         const pivo = pivoNoObjeto(vapor.animacao, vapor.escala, w, h)
-        for (const n of escreverPoseDoVapor(vapor.animacao, t, Math.min(w, h), false, novaPoseDoVapor())) {
-          if (n.alpha > 0) nuvem(tela, cx + (pivo.x + n.x) * S, cy + (pivo.y - sobe + n.y) * S, n.diametro * S, n.alpha, vapor.cor)
+        for (const [qual, n] of escreverPoseDoVapor(vapor.animacao, t, Math.min(w, h), false, novaPoseDoVapor()).entries()) {
+          if (n.alpha > 0) nuvem(tela, qual, cx + (pivo.x + n.x) * S, cy + (pivo.y - sobe + n.y) * S, n.diametro * S, n.alpha, vapor.cor)
         }
       }
       escrever(tela, `${emSegundos(t)} S`, x0 + 6, y0 + QUADRO_PX + 4, 2, LETRA)
