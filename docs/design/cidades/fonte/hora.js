@@ -7,7 +7,7 @@ import { comprimento, curto, medirLinha, sorte } from './contas.js'
 
 export const HORAS = [['dia', 'Dia'], ['tarde', 'Fim de tarde'], ['noite', 'Noite'], ['acesa', 'Ruas acesas']]
 /** Por quanto se multiplica o que não tem luz. */
-export const TINTAS_DA_HORA = { tarde: [230, 178, 146], noite: [58, 70, 112], acesa: [40, 48, 80] }
+export const TINTAS_DA_HORA = { tarde: [230, 178, 146], noite: [58, 70, 112], acesa: [33, 41, 63] }
 export const LUZ_DE_FABRICA = 0.7
 /** Com o sol baixo a sombra se estica e perde o azul. */
 export const SOMBRA_DA_TARDE = 2.4
@@ -15,7 +15,7 @@ export const SOMBRA_DA_TARDE = 2.4
 const [JANELA, LANTERNA, FAROL] = [[255, 190, 104], [255, 178, 92], [255, 226, 168]]
 /** A rua acesa inteira: uma luz emenda na outra e, de longe, a cidade se desenha pelas ruas. */
 const REFLEXO = [255, 88, 14]
-const RUA_ACESA = { cor: [255, 134, 44], cada: 3.4, forca: 0.62 }
+const RUA_ACESA = { cor: [255, 112, 20], cada: 3.4, forca: 0.95 }
 /** Da rua até a água: mais longe que isto a luz não chega para se espelhar nela. */
 const [REFLEXO_DE, REFLEXO_ATE, CADA_REFLEXO] = [2, 16, 3]
 /** Uma lanterna a cada tantos quadrados de rua, de cais e de muro. */
@@ -44,7 +44,7 @@ export function luzesDoMar(cena) {
     const medida = medirLinha(linha)
     for (let s = 0, k = 0; s <= medida.total; s += RUA_ACESA.cada, k += 1) {
       const [x, y] = medida.em(s)
-      por('rua', x, y, 2.7 + largura * 0.55, RUA_ACESA.cor, quanto * RUA_ACESA.forca * (largura > 4 ? 1.25 : largura < 2 ? 0.6 : 1))
+      por('rua', x, y, 3.3 + largura * 0.6, RUA_ACESA.cor, quanto * RUA_ACESA.forca * (largura > 4 ? 1.25 : largura < 2 ? 0.6 : 1))
       if (!cena.agua || k % CADA_REFLEXO) continue
       const d = -aguaEm(cena.agua.campo, x, y)
       const rumo = d > REFLEXO_DE && d < REFLEXO_ATE && rumoDoMar(cena.agua.campo, x, y)
