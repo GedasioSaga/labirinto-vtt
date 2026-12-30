@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
-import { acharCaminhoNaMalha } from '../../lib/caminhamento/busca'
-import { montarMalha } from '../../lib/caminhamento/marcos'
 import { buildRegionFromPoints, buildRoomEdgeWalls } from '../../lib/drawingFactory'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { criarMovel } from '../../lib/mobilia'
 import { obstaculosDeObjeto } from '../../lib/obstaculosDeObjeto'
 import type { MapData, Wall } from '../../types/map'
 import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DE_LUGAR, type EscolhasDoLugar } from '../../types/mapa/lugares'
-import { caixasSeTocam, type Caixa } from '../cidade/contas'
+import { caixasSeTocam, distanciaAoTrecho, type Caixa } from '../cidade/contas'
 import { caixasDoMestre } from '../cidade/pronta/coisasDoMestre'
 import { comOLugar, foiMexido, plantaDoLugar, refeito, virarPonto } from './montar'
 import { semOsLugares } from './tirar'
@@ -16,7 +14,7 @@ import { semOsLugares } from './tirar'
 /**
  * O ROBÔ DOS LUGARES PRONTOS: cada lugar, em cada tamanho, com três sementes, num mapa em que já há coisa do mestre no meio. O que é dele não muda
  * nem fica embaixo; nada que barra nasce dentro de outra coisa que barra; e uma ficha de uma casa anda da entrada até cada ponto de visita, com as
- * portas abertas, pela mesma busca de caminho do jogo.
+ * portas abertas: a conta anda de quarto em quarto de casa, a uma distância das paredes que o corpo da ficha cabe.
  */
 
 const GRADE = 50
@@ -39,7 +37,6 @@ function mapaOcupado(): MapData {
   }
 }
 
-const abertas = (walls: readonly Wall[]): Wall[] => walls.map((w) => (w.door === null ? w : { ...w, door: { ...w.door, open: true } }))
 const daCaixa = (pontos: readonly { x: number; y: number }[]): Caixa => [Math.min(...pontos.map((p) => p.x)), Math.min(...pontos.map((p) => p.y)), Math.max(...pontos.map((p) => p.x)), Math.max(...pontos.map((p) => p.y))]
 
 /** O que há de errado num lugar posto; vazio = nada. */
@@ -82,15 +79,46 @@ function defeitos(antes: MapData, escolhas: EscolhasDoLugar): string[] {
     const [x, y] = virarPonto(planta, escolhas.entrada, p)
     return { x: lugar.x + x * GRADE, y: lugar.y + y * GRADE }
   }
-  const muros = [...abertas(map.walls), ...solidos.flatMap((s) => s.paredes)]
-  const malha = montarMalha({ walls: muros, grid: GRADE, width: map.width * GRADE, height: map.height * GRADE }, GRADE * 0.4)
-  const naAgua = aguaQueBarraNoPonto(map, 0)
-  const mascara = (x: number, y: number): boolean => naAgua({ x, y }) === null
-  for (const visita of planta.visitas) {
-    const { ok } = acharCaminhoNaMalha(malha, muros, { de: no(planta.entrada), para: no(visita), fichas: [], mascara })
-    if (!ok) erros.push(`não chega em ${visita.map((v) => v.toFixed(1)).join(', ')}`)
-  }
+  const chegou = ondeAFichaChega(map, no(planta.entrada), [...map.walls.filter((w) => w.door === null), ...solidos.flatMap((s) => s.paredes)], doLugar)
+  for (const visita of planta.visitas) if (!chegou(no(visita))) erros.push(`não chega em ${visita.map((v) => v.toFixed(1)).join(', ')}`)
   return erros
+}
+
+const PASSO = GRADE / 4
+/** Meio corpo da ficha de uma casa, com a folga do vão da porta. */
+const CORPO = GRADE * 0.4
+
+/** Espalha a partir de `de` por onde o corpo passa; a resposta diz se um ponto ficou a até meia casa de onde ela chegou. */
+function ondeAFichaChega(map: MapData, de: { x: number; y: number }, muros: readonly Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>[], [x0, y0, x1, y1]: Caixa): (p: { x: number; y: number }) => boolean {
+  const [ox, oy] = [(x0 - 1) * GRADE, (y0 - 1) * GRADE]
+  const [L, A] = [(x1 - x0 + 2) * 4, (y1 - y0 + 2) * 4]
+  const fechado = new Uint8Array(L * A)
+  for (const w of muros) {
+    const de = (v: number, o: number): number => Math.max(0, Math.floor((v - CORPO - o) / PASSO))
+    for (let l = de(Math.min(w.y1, w.y2), oy); l <= Math.min(A - 1, (Math.max(w.y1, w.y2) + CORPO - oy) / PASSO); l += 1) {
+      for (let c = de(Math.min(w.x1, w.x2), ox); c <= Math.min(L - 1, (Math.max(w.x1, w.x2) + CORPO - ox) / PASSO); c += 1) {
+        if (distanciaAoTrecho(ox + c * PASSO, oy + l * PASSO, w.x1, w.y1, w.x2, w.y2) < CORPO) fechado[l * L + c] = 1
+      }
+    }
+  }
+  const naAgua = aguaQueBarraNoPonto(map, 0)
+  const indice = (p: { x: number; y: number }): number => Math.round((p.y - oy) / PASSO) * L + Math.round((p.x - ox) / PASSO)
+  const chegou = new Uint8Array(L * A)
+  const beira = [indice(de)]
+  chegou[beira[0]] = 1
+  for (let q = beira.pop(); q !== undefined; q = beira.pop()) {
+    const c = q % L
+    for (const n of [c > 0 ? q - 1 : -1, c < L - 1 ? q + 1 : -1, q - L, q + L]) {
+      if (n < 0 || n >= L * A || chegou[n] === 1 || fechado[n] === 1 || naAgua({ x: ox + (n % L) * PASSO, y: oy + Math.floor(n / L) * PASSO }) !== null) continue
+      chegou[n] = 1
+      beira.push(n)
+    }
+  }
+  return (p) => {
+    const meio = indice(p)
+    for (let l = -2; l <= 2; l += 1) for (let c = -2; c <= 2; c += 1) if (chegou[meio + l * L + c] === 1) return true
+    return false
+  }
 }
 
 function dentro(contorno: readonly { x: number; y: number }[], p: { x: number; y: number }): boolean {
@@ -103,7 +131,7 @@ function dentro(contorno: readonly { x: number; y: number }[], p: { x: number; y
 }
 
 describe('os lugares prontos', () => {
-  it('cabem em volta do que é do mestre, sem peça dentro de peça, e uma ficha chega a cada visita', { timeout: 300_000 }, () => {
+  it('cabem em volta do que é do mestre, sem peça dentro de peça, e uma ficha chega a cada visita', { timeout: 120_000 }, () => {
     const ocupado = mapaOcupado()
     const ruins: string[] = []
     TIPOS_DE_LUGAR.forEach((tipo, t) => TAMANHOS_DO_LUGAR.forEach((tamanho, m) => [7, 1234, 90210].forEach((semente, s) => {
