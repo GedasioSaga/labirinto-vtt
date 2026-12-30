@@ -423,10 +423,11 @@ export function oQueHa(casas: number, muralhas: number, marcos: readonly MarcoDa
 
 /** A casa mudada à mão volta ao lugar dela, no bairro que nasceu ali, se o chão segue seco. A que nasceu embaixo dela dá o lugar. */
 function devolverMarcadas(cena: CenaDaCidade, marcadas: readonly CasaLeve[]): CenaDaCidade {
-  const [campo, bairros] = [campoDaCena(cena), cena.bairros]
+  const campo = campoDaCena(cena)
   if (marcadas.length === 0 || campo === null) return cena
+  const doMaisNovo = [...cena.bairros].reverse()
   const voltam = marcadas.flatMap((c): CasaLeve[] => {
-    const dono = bairros.findLast((b) => dentroDoContorno(b.contorno, c[X], c[Y]))
+    const dono = doMaisNovo.find((b) => dentroDoContorno(b.contorno, c[X], c[Y]))
     return dono === undefined || molhaACasa(campo, c[X], c[Y]) ? [] : [[c[0], c[1], c[2], c[3], c[4], c[5], c[6], dono.id, c[8]]]
   })
   const perto = (c: CasaLeve): boolean => voltam.some((v) => comprimento(v[X] - c[X], v[Y] - c[Y]) < 5)

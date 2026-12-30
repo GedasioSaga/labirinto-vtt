@@ -66,8 +66,8 @@ interface EstadoDaObra {
 }
 
 /** O que ele escolheu no tipo de agora fica guardado para quando voltar a ele. */
-const guardarOTipo = ({ escolhas: { tipo = 'murada', costa, ilhas, noMar, muralhas }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => (
-  { costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar, muralhas: { ...de.muralhas, [tipo]: muralhas } }
+const guardarOTipo = ({ escolhas: { tipo, costa, ilhas, noMar, muralhas }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => (
+  { costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar, muralhas: { ...de.muralhas, [tipo ?? 'murada']: muralhas } }
 )
 
 /**

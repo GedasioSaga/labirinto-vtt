@@ -83,7 +83,7 @@ const cabe = (terras: TerrasDoMar, terra: Terra, [dx, dy]: Ponto): boolean => te
 /** Um arquipélago com uma ilha que tem para onde ir, um ponto de outra ilha bem longe dela, e um lugar do mar para uma ilha nova. */
 function montar(): Prova {
   for (let semente = 1; semente < 30; semente += 1) {
-    const antes = cidadeErguida(comIlhas({ quantas: 5, ligacao: 'nada' }), semente)
+    const antes = cidadeErguida(comIlhas({ quantas: 5, ligacao: 'algumas' }), semente)
     const terras = terrasDaTela(antes)
     if (terras === null) continue
     const ilhas = terras.todas.filter((t) => t.ehIlha)
