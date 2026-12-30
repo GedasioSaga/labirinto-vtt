@@ -23,6 +23,10 @@ const GUARDA = 180
 const SOMBRA_MAIS_LONGA = 14
 /** Mais curto que a célula: a volta até a beira não pula nenhuma. */
 const PASSO_DA_VOLTA = 0.3
+/** Até onde da beira a face pode chegar, com a mais larga e o tanto que ela ondula, em quadrados. */
+const ATE_ONDE_HA_FACE = 5.6
+/** Quantos meios quadrados para dentro da beira se procura o alto dela: a linha é lisa, e a malha, não. */
+const PARA_DENTRO = 4
 
 const mascara = new Float32Array(W * W)
 const rascunho = new Float32Array(W * W)
@@ -42,6 +46,8 @@ export interface PedacoDoCampo {
   readonly sdf: Float32Array[]
   readonly z: Float32Array
   readonly rocha: Uint8Array
+  /** Uma por linha de `sdf`: a rocha do alto de cada beira. `null` = há uma rocha só por perto. */
+  readonly rochas: readonly Uint8Array[] | null
   readonly beira: Uint8Array | null
   readonly tintas: readonly PesoDaTinta[]
   /** Há por perto sala em que a pedra do vizinho não entra. */
@@ -235,16 +241,17 @@ export function criarCampo(): CampoDasAlturas {
   }
 
   function fazer(ci: number, cj: number): PedacoDoCampo {
-    const { H, tinta, beira, parada } = deAgora()
+    const { H, tinta, rocha, beira, parada } = deAgora()
     const [x0, y0] = [ci * PEDACO, cj * PEDACO]
     const [ax, ay] = [x0 - MARGEM, y0 - MARGEM]
-    const [quais, tintas] = [new Set<number>(), new Set<number>()]
+    const [quais, tintas, pedras] = [new Set<number>(), new Set<number>(), new Set<number>()]
     let [temBeira, temParada] = [false, false]
     for (let j = 0; j < (PEDACO + MARGEM * 2) * 2; j += 1) {
       for (let i = 0; i < (PEDACO + MARGEM * 2) * 2; i += 1) {
         const q = naMalha(ax * 2 + i, ay * 2 + j)
         quais.add(H[q])
         tintas.add(tinta[q])
+        if (rocha[q] !== 0) pedras.add(rocha[q])
         if (beira[q] !== 0) temBeira = true
         if (parada[q] === PAROU_AQUI) temParada = true
       }
@@ -268,9 +275,37 @@ export function criarCampo(): CampoDasAlturas {
       if (cheio === 1) pesos = [{ tinta: t, peso: null }]
       else if (cheio === 0.5) pesos.push({ tinta: t, peso: recorte() })
     }
-    const p: PedacoDoCampo = { x0, y0, niveis, sdf, z: new Float32Array(N * N), rocha: new Uint8Array(N * N), beira: temBeira ? new Uint8Array(N * N) : null, tintas: pesos, temParada, sombra: null, fundo: null, zmin: 99, zmax: -99 }
+    const rochas = pedras.size < 2 ? null : sdf.map((s, n) => rochaDaBeira(x0, y0, niveis[n + 1], s, ...vetores[n]))
+    const p: PedacoDoCampo = { x0, y0, niveis, sdf, z: new Float32Array(N * N), rocha: new Uint8Array(N * N), rochas, beira: temBeira ? new Uint8Array(N * N) : null, tintas: pesos, temParada, sombra: null, fundo: null, zmin: 99, zmax: -99 }
     alturas(p, vetores)
     return p
+  }
+
+  /**
+   * Em cada ponto, a rocha do alto de uma beira: é dela a cor da face que desce dali. Pela célula do próprio ponto, a face que
+   * ondula para fora pegaria, aos quadradinhos, a cor do chão de baixo.
+   */
+  function rochaDaBeira(x0: number, y0: number, andar: number, s: Float32Array, vetorX: Float32Array, vetorY: Float32Array): Uint8Array {
+    const { H, rocha } = deAgora()
+    const o = new Uint8Array(N * N)
+    for (let j = 0; j < N; j += 1) {
+      const y = y0 + (j - FOLGA) / RES
+      for (let i = 0; i < N; i += 1) {
+        const x = x0 + (i - FOLGA) / RES
+        const q = j * N + i
+        let c = naMalha(Math.floor(x * 2), Math.floor(y * 2))
+        if (H[c] < andar && s[q] < ATE_ONDE_HA_FACE) {
+          const l = Math.sqrt(vetorX[q] * vetorX[q] + vetorY[q] * vetorY[q]) || 1e-6
+          // O vetor aponta para a beira: de fora, o alto está além dela; de dentro, atrás.
+          const [comeco, rumo] = s[q] < 0 ? [0, -1 / l] : [l, 1 / l]
+          for (let k = 1; k <= PARA_DENTRO && H[c] < andar; k += 1) c = naMalha(Math.floor((x + vetorX[q] * rumo * (comeco + k / 2)) * 2), Math.floor((y + vetorY[q] * rumo * (comeco + k / 2)) * 2))
+          // Em cima da linha o vetor não tem rumo: o alto é o vizinho que houver.
+          for (let k = 0; k < RODA.length && H[c] < andar; k += 1) c = naMalha(Math.floor((x + RODA[k][0] / 2) * 2), Math.floor((y + RODA[k][1] / 2) * 2))
+        }
+        o[q] = rocha[c]
+      }
+    }
+    return o
   }
 
   /** A altura em cada ponto, e de que rocha é a face: a do chão alto de onde ela desce. */

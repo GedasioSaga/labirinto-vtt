@@ -1,23 +1,33 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { tokenSizeInSquares } from '../../lib/tokenSize'
+import { classeDoChao } from '../../regras/bordas/tabelas'
 import { medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
 import { reservasDoMapa } from '../../regras/caverna/reservas'
+import { alturaDaFicha } from '../../regras/movimento/altura'
+import { alturaDeQuemEsta } from '../../regras/relevo/altura'
 import { relevoDoAndar, type RelevoDePe } from '../../regras/relevo/dePe'
+import { FOLGA_EMBAIXO } from '../../regras/relevo/medidas'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
-import type { MapData } from '../../types/map'
+import type { FloorPiece, MapData } from '../../types/map'
 import type { Embaixo } from './relevoNoPalco'
 
 /** O que, no mapa, decide onde o relevo não pinta e onde o mato não nasce. Ficha, objeto e pino ficam de fora: mudam a cada arrasto. */
 const PECAS = ['regions', 'floor', 'walls', 'stairs', 'aguas', 'abismos', 'abismoPintado', 'barranco', 'trilhos', 'penhascos', 'drawings', 'pocas', 'cidade', 'width', 'height', 'grid'] as const satisfies readonly (keyof MapData)[]
 export const doQueOChaoDepende = (map: MapData): readonly unknown[] => PECAS.map((k) => map[k])
 
+/**
+ * O Chão que é o próprio terreno (grama, terra, areia, neve, rocha), e não um piso feito por gente: em cima dele o material que o
+ * mestre escolheu aparece, tenha a peça o tamanho que tiver. O Caminho continua por cima de tudo.
+ */
+const ehTerreno = ({ shape, material }: FloorPiece): boolean => shape.kind !== 'corridor' && material !== undefined && (material === 'gelo' || classeDoChao(material) !== null)
+
 let ultimas: { readonly pecas: readonly unknown[]; readonly piso: number; readonly grade: number; readonly bits: Uint8Array } | null = null
 export function reservasDoAndar(map: MapData, piso: number, grade: number, medida: MedidaDaMalha): Uint8Array {
   const pecas = doQueOChaoDepende(map)
-  if (ultimas === null || ultimas.piso !== piso || ultimas.grade !== grade || !ultimas.pecas.every((p, i) => p === pecas[i])) ultimas = { pecas, piso, grade, bits: reservasDoMapa({ ...map, tokens: [], props: [], pins: [] }, piso, grade, medida) }
+  if (ultimas === null || ultimas.piso !== piso || ultimas.grade !== grade || !ultimas.pecas.every((p, i) => p === pecas[i])) ultimas = { pecas, piso, grade, bits: reservasDoMapa({ ...map, floor: map.floor.filter((peca) => !ehTerreno(peca)), tokens: [], props: [], pins: [] }, piso, grade, medida) }
   return ultimas.bits
 }
 
@@ -44,11 +54,17 @@ export function relevoDoMapa(map: MapData, piso: number): RelevoParaPintar | nul
 /** Um palmo a mais que a ficha: o nome e o contorno dela também passam por baixo do piso. */
 const SOBRA = 0.12
 
-/** As fichas do andar que passam embaixo de uma ponte. */
-export function quemPassaEmbaixo(map: Pick<MapData, 'tokens' | 'grid'>, { malha, grade }: RelevoDePe, piso: number | null): Embaixo[] {
+/**
+ * As fichas do andar que passam embaixo de uma ponte: quem está mais baixo que o piso dela o bastante para caber ali. Na ponta, o
+ * chão e o piso se encontram, e quem chega por cima fica à vista.
+ */
+export function quemPassaEmbaixo(map: Pick<MapData, 'tokens' | 'grid'>, relevo: RelevoDePe, piso: number | null): Embaixo[] {
+  const { malha, grade } = relevo
   if (malha.pontes.length === 0) return []
   return map.tokens.filter((t) => piso === null || pisoDe(t) === piso).flatMap((t) => {
     const [x, y, raio] = [t.x / grade, t.y / grade, (tokenSizeInSquares(t) * map.grid) / grade / 2]
-    return malha.pontes.filter((p) => p.id !== t.naPonte && pisoDaPonte(p, x, y, raio) !== null).map((p) => ({ ponte: p.id, x, y, raio: raio + SOBRA }))
+    // O voo conta pela altura que a ficha leva: na tela da jogadora ela chega sem o jeito de andar.
+    const altura = alturaDeQuemEsta(relevo, { x: t.x, y: t.y, naPonte: t.naPonte }) + alturaDaFicha(t)
+    return malha.pontes.filter((p) => (pisoDaPonte(p, x, y, raio) ?? -Infinity) - altura >= FOLGA_EMBAIXO).map((p) => ({ ponte: p.id, x, y, raio: raio + SOBRA }))
   })
 }

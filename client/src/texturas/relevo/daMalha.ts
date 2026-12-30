@@ -1,6 +1,6 @@
 /**
  * DA MALHA À CENA DO PINTOR: que chão, que rocha e que mato vão em cada célula. O Automático não pinta chão nenhum e tira a cor da
- * pedra do que o mestre já pintou ali. O material escolhido pinta por cima, menos em sala, cômodo, Chão e Caminho. Pura.
+ * pedra do que o mestre já pintou ali. O material escolhido pinta por cima, menos em sala, cômodo, Caminho e piso feito por gente. Pura.
  */
 import { consultaDoChaoPintado } from '../../lib/chaoPintado'
 import { classeDoChao } from '../../regras/bordas/tabelas'
