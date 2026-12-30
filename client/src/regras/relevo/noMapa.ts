@@ -174,6 +174,10 @@ export function comOGestoNoRelevo(map: MapData, piso: number, { piso: novo, id, 
   return { map: feito, id: firme.piso.formas.some((f) => f.id === id) ? id : null, avisos: [...avisos, ...firme.avisos, ...recado] }
 }
 
+/** Mapa em branco: nem imagem, nem chão, nem desenho. Ali o material Automático não teria o que mostrar no alto da montanha. */
+export const semChaoNenhum = ({ background, floor, regions, drawings, texturas = [], aguas = [], cavernas = [], cidade, continente, alturas = [] }: MapData): boolean =>
+  background.type === 'color' && [floor, regions, drawings, texturas, aguas, cavernas].every((l) => l.length === 0) && cidade === undefined && continente !== true && alturas.every((a) => a.base === undefined)
+
 /** Refaz o que sobe inteiro depois que Sala, parede ou casa mudou de lugar. Nada mudou: o próprio mapa. */
 export function comORelevoAcertado(map: MapData, piso: number): MapData {
   const alturas = alturasDoAndar(map, piso)

@@ -12,13 +12,13 @@ import { comprimento, entre, type Ponto } from '../regras/cidade/contas'
 import { apagarForma, celulasDoTraco, formaNoPonto, ladoDeCima, montanhaDe, moverForma, mudarForma, outraSemente, passarPincel, pintar, porMontanha, porPassagem, porPenhasco, preverPassagem, type CenaDoRelevo, type FeitoNoRelevo } from '../regras/relevo/gestos'
 import { celulaEm, ehPedra, malhaDoPiso } from '../regras/relevo/malha'
 import { dizerAltura, FUNDO, RAIO_DA_MONTANHA, TETO } from '../regras/relevo/medidas'
-import { cenaDoRelevo, comOGestoNoRelevo } from '../regras/relevo/noMapa'
+import { cenaDoRelevo, comOGestoNoRelevo, semChaoNenhum } from '../regras/relevo/noMapa'
 import { PINCEL_DO_RELEVO, TECLA_DO_MODO_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo } from '../stores/ferramentaDoRelevo'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { TINTA_DO_MATERIAL } from '../texturas/relevo/medidas'
 import type { RegionPoint } from '../types/map'
-import type { FormaDoRelevo } from '../types/mapa/relevo'
+import type { FormaDoRelevo, MaterialDoRelevo } from '../types/mapa/relevo'
 import { BRASA, LATAO } from './bairro/riscos'
 import { terrenoTravado } from './caverna/pincelada'
 import type { Placa } from './relevo/placasDoRelevo'
@@ -42,6 +42,10 @@ const AJUDA = {
   outros: 'Solte para valer. Esc desiste.',
 }
 const NOMES: Readonly<Record<FormaDoRelevo['tipo'], string>> = { montanha: 'A montanha saiu', penhasco: 'O penhasco saiu', pincel: 'A pincelada saiu', tinta: 'A pintura saiu', passagem: 'A passagem saiu', ponte: 'A ponte saiu' }
+
+/** No mapa em branco a forma nasce de grama, a cor que a maquete já mostrava ao puxar; o cartão muda depois. */
+const comChao = <T extends { readonly material?: MaterialDoRelevo }>(escolhas: T): T =>
+  escolhas.material === undefined && semChaoNenhum(useMapStore.getState().map) ? { ...escolhas, material: 'grama' } : escolhas
 
 type Traco =
   | { readonly tipo: 'montanha'; readonly x: number; readonly y: number; readonly semente: number; raio: number }
@@ -308,8 +312,8 @@ export function criarGestoDoRelevo({ rascunho, noMapa }: { readonly rascunho: Gr
 
   function entregar(t: Traco): void {
     const { novo, modo } = ferramenta()
-    if (t.tipo === 'montanha') gravar((cena) => porMontanha(cena, { ...novo.montanha, x: t.x, y: t.y, raio: t.raio, semente: t.semente }), true)
-    else if (t.tipo === 'penhasco') gravar((cena) => porPenhasco(cena, t.pontos, { ...novo.penhasco, ...(t.pontos.length < 2 ? {} : { lado: ladoDoPenhasco(t) }) }), true)
+    if (t.tipo === 'montanha') gravar((cena) => porMontanha(cena, { ...comChao(novo.montanha), x: t.x, y: t.y, raio: t.raio, semente: t.semente }), true)
+    else if (t.tipo === 'penhasco') gravar((cena) => porPenhasco(cena, t.pontos, { ...comChao(novo.penhasco), ...(t.pontos.length < 2 ? {} : { lado: ladoDoPenhasco(t) }) }), true)
     else if (t.tipo === 'passagem') gravar((cena) => porPassagem(cena, t.a, t.b, novo.passagem), true)
     else if (t.tipo === 'altura') gravar((cena) => passarPincel(cena, t.pontos, { tamanho: novo.altura.tamanho, sobe: t.desce ? -novo.altura.degrau : novo.altura.degrau }), false)
     else if (t.tipo === 'material') gravar((cena) => pintar(cena, t.pontos, novo.material), false)

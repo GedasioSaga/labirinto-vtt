@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { mudarForma, outraSemente, apagarForma, type MudancaDaForma, type QuePassagem } from '../../regras/relevo/gestos'
 import { ANDARES_MAX, dizerAltura, ESTREITA, FUNDO_DO_PENHASCO, LARGA, metrosDe, PONTES, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
+import { degrausDaMontanha } from '../../regras/relevo/montanha'
 import { alturasDoAndar, cenaDoRelevo, comOGestoNoRelevo } from '../../regras/relevo/noMapa'
 import { PINCEL_DO_RELEVO, useFerramentaDoRelevo, type ModoDoRelevo, type MontanhaNova, type PenhascoNovo } from '../../stores/ferramentaDoRelevo'
 import { useMapStore } from '../../stores/mapStore'
@@ -56,6 +57,13 @@ function ApagarAForma({ id, children }: { readonly id: string; readonly children
 
 const Largura = ({ valor, aoMudar }: { readonly valor: number; readonly aoMudar: (v: number, juntar: string) => void }) => <Regua id="lb-relevo-largura" rotulo="Largura" limites={[ESTREITA, LARGA]} passo={0.5} dizer={quadrados} valor={valor} aoMudar={aoMudar} />
 
+/** "2 de 3 andares, 9 m de altura": o que coube no tamanho dela, e não só o que foi pedido. */
+function tituloDaMontanha(forma: MontanhaDoRelevo): string {
+  const { meios } = degrausDaMontanha(forma)
+  const pedidos = andares(forma.andares)
+  return `${meios.length < forma.andares ? `${meios.length} de ${pedidos}` : pedidos}, ${metrosDe(meios.at(-1)?.altura ?? 0)} de altura`
+}
+
 function CartaoDaMontanha({ forma }: { readonly forma?: MontanhaDoRelevo }) {
   const nova = useFerramentaDoRelevo((s) => s.novo.montanha)
   const mudarNovo = useFerramentaDoRelevo((s) => s.mudarNovo)
@@ -73,7 +81,7 @@ function CartaoDaMontanha({ forma }: { readonly forma?: MontanhaDoRelevo }) {
   }
   return (
     <>
-      {forma === undefined ? <Cabeca titulo="Montanha nova">Vale para a próxima que você puxar</Cabeca> : <Cabeca titulo="Montanha">{`${andares(forma.andares)}, ${metrosDe(forma.altura)} de altura`}</Cabeca>}
+      {forma === undefined ? <Cabeca titulo="Montanha nova">Vale para a próxima que você puxar</Cabeca> : <Cabeca titulo="Montanha">{tituloDaMontanha(forma)}</Cabeca>}
       <Regua id="lb-relevo-altura" rotulo="Altura" limites={[1, TETO]} passo={1} dizer={altura} valor={valor.altura} aoMudar={(v, juntar) => mudar({ altura: v }, juntar)} />
       <Regua id="lb-relevo-andares" rotulo="Andares" limites={[1, ANDARES_MAX]} passo={1} dizer={String} valor={valor.andares} aoMudar={(v, juntar) => mudar({ andares: v }, juntar)} />
       <Regua id="lb-relevo-raio" rotulo="Tamanho" limites={RAIO_DA_MONTANHA} passo={0.5} dizer={(r) => `${(r * 2).toLocaleString('pt-BR')} de ponta a ponta`} valor={valor.raio} aoMudar={(v, juntar) => mudar({ raio: v }, juntar)} />

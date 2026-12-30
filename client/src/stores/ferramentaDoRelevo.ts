@@ -55,7 +55,8 @@ interface FerramentaDoRelevo {
 export const useFerramentaDoRelevo = create<FerramentaDoRelevo>((set) => ({
   modo: 'montanha',
   novo: {
-    montanha: { ...MONTANHA_PADRAO, raio: 12 },
+    // Com 18 de raio cabem os três andares em quase todo sorteio (199 de 200); com 12, só dois.
+    montanha: { ...MONTANHA_PADRAO, raio: 18 },
     penhasco: { ...PENHASCO_PADRAO },
     altura: { desce: false, tamanho: 4, degrau: 2 },
     passagem: { que: 'escada', largura: 2 },
