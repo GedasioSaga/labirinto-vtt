@@ -116,28 +116,34 @@ function ligar(M: MalhaDoRelevo, { id, que, a, b, largura, za, zb, cor }: Pick<T
 /** A rocha junto do que se cavou copia a altura do chão ao lado, até 2 células para dentro: a linha do degrau entra na pedra, e não sobra fresta. */
 function entrarNaRocha({ L, A }: { readonly L: number; readonly A: number }, codigo: Uint8Array, H: Int8Array, Z: Float32Array, abismo: Uint8Array): Uint8Array {
   const rocha = new Uint8Array(L * A)
-  for (let q = 0; q < rocha.length; q += 1) if (codigo[q] === ROCHA) rocha[q] = 2
-  let deFora = (v: number): boolean => rocha[v] === 0 && codigo[v] !== DESCONHECIDA
+  // De quem a rocha pode copiar nesta volta: primeiro o que não é rocha, depois só a rocha que acabou de copiar. É lista pronta, e não
+  // pergunta por célula: esta conta roda a cada traço, no mapa inteiro.
+  let deFora = new Uint8Array(L * A)
+  for (let q = 0; q < rocha.length; q += 1) {
+    if (codigo[q] === ROCHA) rocha[q] = 2
+    else if (codigo[q] !== DESCONHECIDA) deFora[q] = 1
+  }
   for (let vez = 0; vez < 2; vez += 1) {
     const novas: number[] = []
-    for (let q = 0; q < rocha.length; q += 1) {
-      if (rocha[q] !== 2) continue
-      const i = q % L
-      let de = -1
-      // Entre um alto e um buraco ela é do alto: a linha da rocha corta os cantos, e quem pisa na sobra não pode estar no buraco.
-      const provar = (v: number): void => { if (deFora(v) && (de < 0 || H[v] > H[de])) de = v }
-      if (q >= L) provar(q - L)
-      if (i > 0) provar(q - 1)
-      if (i < L - 1) provar(q + 1)
-      if (q < L * (A - 1)) provar(q + L)
-      if (de < 0) continue
-      H[q] = H[de]
-      Z[q] = H[de]
-      abismo[q] = abismo[de]
-      novas.push(q)
+    for (let j = 0; j < A; j += 1) {
+      for (let i = 0; i < L; i += 1) {
+        const q = j * L + i
+        if (rocha[q] !== 2) continue
+        let de = -1
+        // Entre um alto e um buraco ela é do alto: a linha da rocha corta os cantos, e quem pisa na sobra não pode estar no buraco.
+        if (j > 0 && deFora[q - L] === 1) de = q - L
+        if (i > 0 && deFora[q - 1] === 1 && (de < 0 || H[q - 1] > H[de])) de = q - 1
+        if (i < L - 1 && deFora[q + 1] === 1 && (de < 0 || H[q + 1] > H[de])) de = q + 1
+        if (j < A - 1 && deFora[q + L] === 1 && (de < 0 || H[q + L] > H[de])) de = q + L
+        if (de < 0) continue
+        H[q] = H[de]
+        Z[q] = H[de]
+        abismo[q] = abismo[de]
+        novas.push(q)
+      }
     }
-    for (const q of novas) rocha[q] = 1
-    deFora = (v) => rocha[v] === 1
+    deFora = new Uint8Array(L * A)
+    for (const q of novas) rocha[q] = deFora[q] = 1
   }
   return rocha
 }
@@ -149,8 +155,11 @@ function porAsFacesDaCaverna(M: MalhaDoRelevo, { rocha }: CavernaNaMalha, antes:
   const barra = (_c: number, t: number): boolean => pass[t] !== 0 || rocha[t] === 2 || (conhecido !== undefined && conhecido[t] === 0)
   const desce = (c: number, t: number): boolean => H[t] < H[c] && H[c] - H[t] !== antes[c] - antes[t] && sabe(t)
   for (let c = 0; c < H.length; c += 1) {
-    if (!sabe(c)) continue
     const i = c % L
+    const h = H[c]
+    // O meio de um plano, que é quase o mapa todo, sai daqui sem mais pergunta.
+    if (!(i > 0 && H[c - 1] < h) && !(i < L - 1 && H[c + 1] < h) && !(c >= L && H[c - L] < h) && !(c < L * (A - 1) && H[c + L] < h)) continue
+    if (!sabe(c)) continue
     if ((i > 0 && desce(c, c - 1)) || (i < L - 1 && desce(c, c + 1)) || (c >= L && desce(c, c - L)) || (c < L * (A - 1) && desce(c, c + L))) descerDaBeira(M, c, A_PIQUE, FUNDO, barra)
   }
 }
