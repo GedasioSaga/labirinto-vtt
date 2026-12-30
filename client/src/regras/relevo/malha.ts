@@ -45,6 +45,8 @@ export interface MalhaDoRelevo extends MedidaDaMalha {
   readonly face: Uint8Array
   /** De que célula do alto cada face desce; -1 fora da face. */
   readonly origem: Int32Array
+  /** 1 = a parede da sala segurou aqui a pedra do vizinho: quem desenha, que risca a pedra pela altura, para no mesmo lugar. */
+  readonly parada: Uint8Array
   /** O número da passagem em cada célula (a ordem em `passagens`, mais 1). */
   readonly pass: Int16Array
   /** Baixo demais para passar: a ponte está logo acima. */
@@ -95,6 +97,7 @@ export function malhaVazia({ L, A }: MedidaDaMalha, material = 0): MalhaDoRelevo
     beira: new Uint8Array(n),
     face: new Uint8Array(n),
     origem: new Int32Array(n).fill(-1),
+    parada: new Uint8Array(n),
     pass: new Int16Array(n),
     sob: new Uint8Array(n),
     dona: new Int16Array(n),
@@ -240,7 +243,7 @@ function peDoPenhasco({ linha, lado }: PenhascoDoRelevo): Ponto {
 
 /** Toda célula mais baixa perto da beira de uma mais alta vira face, com a altura descendo pelo perfil. A pedra para na porta de cada sala. */
 export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_SALAS): void {
-  const { L, A, H, Z, face, beira, origem, dona } = M
+  const { L, A, H, Z, face, beira, origem, parada, dona } = M
   let menor = TETO
   for (let q = 0; q < H.length; q += 1) {
     Z[q] = H[q]
@@ -260,12 +263,15 @@ export function porAsFaces(M: MalhaDoRelevo, { de, lista }: SalasNaMalha = SEM_S
         const t = jj * L + ii
         const queda = alto - H[t]
         if (queda <= 0) continue
-        if (lista.length > 0 && de[t] !== 0 && de[t] !== de[c] && !lista[de[t] - 1].dentro.has(dona[c])) continue
         if (queda !== deQueda) {
           deQueda = queda
           desce = descida(beira[c], queda)
         }
         if (k >= desce.length) continue
+        if (lista.length > 0 && de[t] !== 0 && de[t] !== de[c] && !lista[de[t] - 1].dentro.has(dona[c])) {
+          parada[t] = 1
+          continue
+        }
         const z = H[t] + queda * desce[k]
         if (z <= Z[t] && face[t] === 1) continue
         if (z > Z[t]) Z[t] = z

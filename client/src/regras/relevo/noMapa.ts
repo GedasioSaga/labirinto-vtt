@@ -7,7 +7,7 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
 import type { AlturasDoPiso, CaraDoRelevo, MaterialDoRelevo, PatamarDoRelevo } from '../../types/mapa/relevo'
-import { manchas, medidaDaMalha, type MedidaDaMalha } from '../caverna/malha'
+import { medidaDaMalha, type MedidaDaMalha } from '../caverna/malha'
 import { comodosDeParedes } from '../caverna/reservas'
 import { celulasDoContorno } from '../caverna/salas'
 import { casasDoMapa } from '../cidade/paredes'
@@ -70,19 +70,10 @@ function oQueSobeInteiro(map: MapData, piso: number, grade: number, medida: Medi
     return o
   }
   const blocos: Bloco[] = map.regions.filter((r) => r.room !== undefined && pisoDe(r) === piso).map((r) => ({ celulas: doContorno(r.points), sala: r.id, nome: nomeDaSala(r.room?.name ?? ''), inteiro: 'inteira' }))
-  const deParedes = comodosDeParedes(map, piso, grade, medida, L * A * 0.5)
-  if (deParedes.length > 0) {
-    const dentro = new Uint8Array(L * A)
-    for (const q of deParedes) dentro[q] = 1
-    const dono = manchas(medida, (q) => dentro[q] === 1)
-    const porMancha = new Map<number, number[]>()
-    for (const q of deParedes) {
-      const dele = porMancha.get(dono[q])
-      if (dele === undefined) porMancha.set(dono[q], [q])
-      else dele.push(q)
-    }
-    blocos.push(...[...porMancha.values()].map((celulas): Bloco => ({ celulas, nome: 'Um cômodo', inteiro: 'inteiro' })))
-  }
+  // A parede da Sala também fecha um cômodo: é a mesma sala, e quem manda é ela.
+  const daSala = new Uint8Array(L * A)
+  for (const { celulas } of blocos) for (const q of celulas) daSala[q] = 1
+  for (const celulas of comodosDeParedes(map, piso, grade, medida, L * A * 0.5)) if (celulas.filter((q) => daSala[q] === 1).length * 2 < celulas.length) blocos.push({ celulas, nome: 'Um cômodo', inteiro: 'inteiro' })
   if (piso === 0) for (const { cantos, muro } of casasDoMapa(map)?.casas ?? []) if (muro !== true) blocos.push({ celulas: doContorno(cantos.map(([x, y]) => ({ x, y }))), nome: 'Uma casa', inteiro: 'inteira' })
   // A sala dentro da outra vem depois dela, e vale.
   return blocos.filter((b) => b.celulas.length > 0).sort((a, b) => b.celulas.length - a.celulas.length)

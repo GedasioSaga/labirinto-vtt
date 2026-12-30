@@ -84,12 +84,12 @@ export function reservasDoMapa(map: MapData, piso: number, grade: number, medida
     cadaCelula(medida, [bounds.minX / grade, bounds.minY / grade, bounds.maxX / grade, bounds.maxY / grade], (q, x, y) => { if (sample(x * grade, y * grade) <= 0) dela.push(q) })
     if (dela.length < teto) for (const q of dela) bits[q] = DE_OUTRO
   }
-  for (const q of comodosDeParedes(map, piso, grade, medida, teto)) bits[q] = DE_OUTRO
+  for (const dele of comodosDeParedes(map, piso, grade, medida, teto)) for (const q of dele) bits[q] = DE_OUTRO
   return bits
 }
 
-/** As células de cada cômodo fechado só por paredes. O que chega à beira do mapa é rua; o que ocupa meio mapa é a cena. */
-export function comodosDeParedes(map: MapData, piso: number, grade: number, medida: MedidaDaMalha, teto: number): number[] {
+/** As células de cada cômodo fechado só por paredes, uma lista por cômodo: os que dividem uma parede não se juntam. O que chega à beira do mapa é rua; o que ocupa meio mapa é a cena. */
+export function comodosDeParedes(map: MapData, piso: number, grade: number, medida: MedidaDaMalha, teto: number): number[][] {
   if (!map.walls.some((w) => pisoDe(w) === piso)) return []
   const espaco = espacoDoPiso(map, piso)
   /** 1 = rua; de 2 em diante, um cômodo cada. */
@@ -117,13 +117,16 @@ export function comodosDeParedes(map: MapData, piso: number, grade: number, medi
   const tamanhos = [0, 0]
   for (let i = 0; i < dono.length; i += 1) if (dono[i] === 0) tamanhos.push(encher([i], tamanhos.length))
   const casinhasPorCelula = (espaco.passo * CELULAS) / grade
-  const deles: number[] = []
+  const deles = new Map<number, number[]>()
   cadaCelula(medida, [0, 0, medida.L / CELULAS, medida.A / CELULAS], (q, x, y) => {
     const i = casinhaDe(espaco, x * grade, y * grade)
     const numero = i < 0 ? 1 : dono[i]
-    if (numero > 1 && tamanhos[numero] * casinhasPorCelula * casinhasPorCelula < teto) deles.push(q)
+    if (numero <= 1 || tamanhos[numero] * casinhasPorCelula * casinhasPorCelula >= teto) return
+    const dele = deles.get(numero)
+    if (dele === undefined) deles.set(numero, [q])
+    else dele.push(q)
   })
-  return deles
+  return [...deles.values()]
 }
 
 /** As fichas do andar que a rocha contorna. */

@@ -22,6 +22,7 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
   const conhecido = new Uint8Array(L * A)
   const M: MalhaDoRelevo = { ...malhaVazia(medida), conhecido }
   const naPedra = new Uint8Array(L * A)
+  const naPassagem = new Uint8Array(L * A)
   const fila: number[] = []
   for (const bloco of blocos) {
     const lugar = lugarDoBloco(bloco.id)
@@ -39,6 +40,7 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
         M.mat[q] = resto & 7
         M.beira[q] = (resto >> DA_BEIRA) & 3
         naPedra[q] = resto & DA_FACE ? 1 : 0
+        naPassagem[q] = resto & DA_PASSAGEM ? 1 : 0
         M.sob[q] = resto & DO_VAO_BAIXO ? 1 : 0
         fila.push(q)
       }
@@ -51,7 +53,10 @@ export function malhaVista(blocos: readonly BlocoDoRelevo[], { passagens }: Pick
     // O que ela viu manda: a conta com o desconhecido copiado pode errar na beira do que ela sabe.
     M.face[q] = naPedra[q]
     M.Z[q] = M.H[q] + (naPedra[q] === 1 ? 0.5 : 0)
-    if (naPedra[q] === 0) M.origem[q] = -1
+    if (naPedra[q] === 1) continue
+    M.origem[q] = -1
+    // Chão que ela viu onde a conta daria pedra: a parede de uma sala a segurou, e a pintura para ali como na tela do mestre.
+    if (naPassagem[q] === 0) M.parada[q] = 1
   }
   for (const p of passagens) {
     const { id, que, a, b, largura, za, zb } = p

@@ -30,6 +30,11 @@ export interface PonteParaPintar {
   readonly acaba: boolean
 }
 
+/** Chão junto da parede de uma sala, onde a pedra do vizinho estaria se a parede não a segurasse. */
+export const PAROU_AQUI = 1
+/** O resto do chão da sala: a rocha que parou na parede também não escurece ali. */
+export const NA_SALA = 2
+
 export type CaraDaPintura = Pick<CaraDoRelevo, 'sombra' | 'beiraClara' | 'mato' | 'nevoa' | 'corDaPedra'>
 
 export interface RelevoParaPintar extends MedidaDaMalha {
@@ -42,6 +47,8 @@ export interface RelevoParaPintar extends MedidaDaMalha {
   readonly rocha: Uint8Array
   readonly beira: Uint8Array
   readonly face: Uint8Array
+  /** `PAROU_AQUI`, `NA_SALA` ou 0. */
+  readonly parada: Uint8Array
   readonly pass: Uint8Array
   /** O material de onde nasce mato e pedra solta; 0 = ali não nasce nada. */
   readonly mato: Uint8Array
@@ -57,8 +64,8 @@ export interface RelevoParaPintar extends MedidaDaMalha {
 /** Quanto a pintura passa de onde o chão muda de altura, em quadrados: a sombra mais comprida e a copa da árvore. */
 export const ALCANCE_DA_PINTURA = 16
 const BLOCO = 16
-type Lista = 'H' | 'tinta' | 'rocha' | 'beira' | 'mato'
-const LISTAS: readonly Lista[] = ['H', 'tinta', 'rocha', 'beira', 'mato']
+type Lista = 'H' | 'tinta' | 'rocha' | 'beira' | 'mato' | 'parada'
+const LISTAS: readonly Lista[] = ['H', 'tinta', 'rocha', 'beira', 'mato', 'parada']
 
 const emCaixa = ({ a, b, largura }: Pick<LanceParaPintar, 'a' | 'b' | 'largura'>): Caixa => alargar([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], largura / 2 + 1)
 

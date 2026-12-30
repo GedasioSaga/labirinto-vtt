@@ -3,15 +3,24 @@ import { moveCrossesWall } from '../../lib/collision'
 import { createEmptyMap, setTokenPosition } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { hasLineOfSight } from '../../lib/linhaDeVisao'
+import { relevoInteiro } from '../../lib/nevoa/relevoParaJogador'
 import { visionSegments } from '../../lib/visibility'
+import { relevoParaPintar } from '../../texturas/relevo/daMalha'
+import { LADO_DO_AZULEJO, ladoEmQuadrados } from '../../texturas/relevo/medidas'
+import { criarPintor } from '../../texturas/relevo/pintor'
 import type { MapData, Region, RegionPoint, Token, Wall } from '../../types/map'
+import { medidaDaMalha } from '../caverna/malha'
+import { reservasDoMapa } from '../caverna/reservas'
 import { sorte, type Ponto } from '../cidade/contas'
 import { paredesDoChaoParaAFicha } from '../movimento/paredes'
 import { alturaDaFichaNoMapa, alturaNoPonto, oQueHaNoPasso } from './altura'
 import { CENAS_PRONTAS, comACenaPronta } from './cenasProntas'
 import { chaoNoPonto, relevoDoAndar } from './dePe'
 import { montanhaDe, passarPincel, porMontanha, porPenhasco, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
+import type { MalhaDoRelevo } from './malha'
+import { CARA_PADRAO } from './medidas'
 import { alturasDoAndar, cenaDoRelevo, comOGestoNoRelevo } from './noMapa'
+import { malhaVista } from './vista'
 
 /** O robô do relevo: cada semente com montanha, penhasco e pincelada, e as contas que a mesa usa. */
 const SEMENTES = 60
@@ -21,6 +30,25 @@ const vazio = (): MapData => createEmptyMap('relevo', 'Relevo', LARGURA, ALTURA,
 const px = ([x, y]: Ponto): RegionPoint => ({ x: x * GRID, y: y * GRID })
 const ficha = (id: string, p: Ponto): Token => ({ id, characterId: null, name: id, ...px(p), size: 1, image: null })
 const fazer = (map: MapData, ...gestos: ((c: CenaDoRelevo) => FeitoNoRelevo)[]): MapData => gestos.reduce((m, g) => comOGestoNoRelevo(m, 0, g(cenaDoRelevo(m, 0))).map, map)
+
+/** Quantos pontos de rocha, cheia, o pintor põe na caixa (em quadrados), a 32 pontos por quadrado. */
+function pedraPintada(map: MapData, malha: MalhaDoRelevo, [x0, y0, x1, y1]: readonly [number, number, number, number]): number {
+  const pintor = criarPintor()
+  const { sombra, beiraClara, nevoa } = CARA_PADRAO
+  pintor.trocarCena(relevoParaPintar(malha, { grade: GRID, base: undefined, cara: { sombra, beiraClara, mato: 0, nevoa }, nevoaDe: 0, reservas: reservasDoMapa(map, 0, GRID, medidaDaMalha(map, GRID)), chaoPintado: () => 1 }), null)
+  const lado = ladoEmQuadrados(1)
+  let pontos = 0
+  for (let j = Math.floor(y0 / lado); j * lado < y1; j += 1) {
+    for (let i = Math.floor(x0 / lado); i * lado < x1; i += 1) {
+      const { pedra } = pintor.pintarAzulejo(1, i, j)
+      for (let o = 0; pedra !== null && o < LADO_DO_AZULEJO ** 2; o += 1) {
+        const [x, y] = [i * lado + ((o % LADO_DO_AZULEJO) * lado) / LADO_DO_AZULEJO, j * lado + (Math.floor(o / LADO_DO_AZULEJO) * lado) / LADO_DO_AZULEJO]
+        if (x >= x0 && x < x1 && y >= y0 && y < y1 && pedra[o * 4 + 3] > 250) pontos += 1
+      }
+    }
+  }
+  return pontos
+}
 
 const BEIRAS = ['rochosa', 'aPique', 'emDegraus'] as const
 
@@ -151,13 +179,22 @@ describe(`o relevo em ${SEMENTES} sementes`, () => {
       expect([pico(map), ...alturas(map, [x0 + 0.5, y0 + 0.5], [x1 - 0.5, y1 - 0.5]), avisos]).toEqual([4, 0, 0, []])
     }
 
-    const casa: MapData = { ...vazio(), regions: [sala('cozinha', 'Cozinha', 20, 20, 28, 26), sala('despensa', 'Despensa', 20, 26, 28, 32)] }
-    const cortou = comOGestoNoRelevo(casa, 0, porPenhasco(cenaDoRelevo(casa, 0), [[4, 24], [44, 24]], { lado: 1, fundo: 12, altura: 6 }))
+    // Com as paredes que toda Sala tem, e uma delas dividida pelas duas. Só de paredes, sem Sala, o cômodo também sobe sozinho.
+    const regions = [sala('cozinha', 'Cozinha', 20, 20, 28, 26), sala('despensa', 'Despensa', 20, 26, 28, 32)]
+    const walls = regions.flatMap(({ id, points }): Wall[] => points.map((p, i) => ({ id: `${id}${i}`, x1: p.x, y1: p.y, x2: points[(i + 1) % 4].x, y2: points[(i + 1) % 4].y, blocksLight: true, blocksMove: true, door: null, regionId: id })))
+    const comOPenhasco = (casa: MapData): ReturnType<typeof comOGestoNoRelevo> => comOGestoNoRelevo(casa, 0, porPenhasco(cenaDoRelevo(casa, 0), [[4, 24], [44, 24]], { lado: 1, fundo: 12, altura: 6 }))
+    const soParedes = comOPenhasco({ ...vazio(), walls: walls.map(({ regionId: _daSala, ...w }) => w) })
+    expect([...alturas(soParedes.map, [24, 25], [24, 29]), soParedes.avisos]).toEqual([6, 0, ['Um cômodo subiu inteiro para +6: ponha uma escada na porta.']])
+    const cortou = comOPenhasco({ ...vazio(), regions, walls })
     expect(cortou.avisos).toEqual(['A Sala Cozinha subiu inteira para +6: ponha uma escada na porta.'])
     const relevo = relevoDoAndar(cortou.map, 0)
     const naDespensa = Array.from({ length: 12 * 8 }, (_, k): Ponto => [20.5 + (k % 8), 26.5 + Math.floor(k / 8) / 2])
     expect(new Set(alturas(cortou.map, ...naDespensa))).toEqual(new Set([0]))
     expect(relevo !== undefined && naDespensa.every((p) => chaoNoPonto(relevo, px(p)) >= 0)).toBe(true)
+    // A pedra desenhada para na parede da Despensa como a regra, na tela do mestre e na da jogadora.
+    const { relevo: dela } = relevoInteiro(cortou.map)
+    const vista = dela === undefined ? undefined : malhaVista(dela.blocos, dela.cara, medidaDaMalha(cortou.map, dela.cara.grade))
+    expect([relevo?.malha, vista].map((malha) => (malha === undefined ? null : pedraPintada(cortou.map, malha, [20.05, 26.05, 27.95, 32])))).toEqual([0, 0])
     // O que ele faz dentro dela sobe do chão dela, sem recado de novo, e volta igual do arquivo.
     const comPalco = comOGestoNoRelevo(cortou.map, 0, passarPincel(cenaDoRelevo(cortou.map, 0), [[23, 23], [25, 23]], { tamanho: 2, sobe: 2 }))
     expect([...alturas(comPalco.map, [24, 23], [20.5, 20.5], [27.5, 25.5], [24, 29]), comPalco.avisos]).toEqual([8, 6, 6, 0, []])

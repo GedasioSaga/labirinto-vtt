@@ -26,6 +26,10 @@ const COR_DA_NEVOA: Rgb = [104, 128, 142]
 /** O que a sombra azulada devolve ao chão que não é deste pintor. */
 const AZUL_DA_SOMBRA: Rgb = [0, 3, 8]
 const TAPA_O_CEU = 0.42
+/** O escuro de contato chega até aqui do pé da rocha, em quadrados. */
+const ATE_ONDE_O_PE_ESCURECE = 4
+/** Abaixo disto a distância quase não muda de um ponto da grade ao outro: o ponto está entre duas beiras. O normal é 1 / RES. */
+const SEM_RUMO = 0.15
 const sorteDoDegrau = (n: number): number => sorte(91, n)
 
 /** Os três planos, em RGBA já vezes a opacidade. `null` = não há nada dele neste azulejo. */
@@ -149,6 +153,13 @@ export function criarPintor(): PintorDoRelevo {
 
   function relevar(daqui: PedacoComSombra, x: number, y: number, n: number, menor: number): void {
     const { q, ax, ay } = e
+    e.rocha = daqui.rocha[q + (ax > 0.5 ? 1 : 0) + (ay > 0.5 ? N : 0)]
+    const parado = daqui.temParada ? campo.chaoParado(x, y) : null
+    if (parado !== null) {
+      e.h = parado
+      e.z = parado
+      return
+    }
     // A régua some: a beira ondula devagar, treme de perto e incha em cada bloco de pedra.
     let torto = tortoDaBeira(x, y)
     if (menor < 3.2) {
@@ -167,7 +178,6 @@ export function criarPintor(): PintorDoRelevo {
       let b = k - 1
       while (b > 0 && -sdf[b - 1] - torto < e.dentro + 0.8) b -= 1
       e.desnivel = h - daqui.niveis[b]
-      inclinar(daqui.sdf[k - 1])
     }
     const beira = daqui.beira === null ? 0 : daqui.beira[q]
     let ativa = -1
@@ -175,6 +185,11 @@ export function criarPintor(): PintorDoRelevo {
       const v = sdf[m] + torto
       const queda = daqui.niveis[m + 1] - h
       const w = larguraDaFace(queda, beira)
+      // A pedra que a parede de uma sala segurou não desce do outro lado, nem escurece o chão de lá.
+      if (daqui.temParada && v < w + ATE_ONDE_O_PE_ESCURECE) {
+        const rumo = inclinar(daqui.sdf[m])
+        if (campo.pedraBarrada(x, y, e.gx, e.gy, rumo < SEM_RUMO ? null : sdf[m])) continue
+      }
       if (v >= w) {
         if (v - w < e.pe) {
           e.pe = v - w
@@ -191,11 +206,11 @@ export function criarPintor(): PintorDoRelevo {
       ativa = m
     }
     if (ativa >= 0) inclinar(daqui.sdf[ativa])
-    e.rocha = daqui.rocha[q + (ax > 0.5 ? 1 : 0) + (ay > 0.5 ? N : 0)]
+    else if (k > 0) inclinar(daqui.sdf[k - 1])
   }
 
-  /** Para onde a distância cresce (para fora da montanha), com tamanho 1. */
-  function inclinar(v: Float32Array): void {
+  /** Para onde a distância cresce (para fora da montanha), com tamanho 1. Devolve quanto ela cresce de um ponto da grade ao outro. */
+  function inclinar(v: Float32Array): number {
     const { q, ax, ay } = e
     const [a, b, c, d] = [v[q], v[q + 1], v[q + N], v[q + N + 1]]
     const gx = (b - a) * (1 - ay) + (d - c) * ay
@@ -203,6 +218,7 @@ export function criarPintor(): PintorDoRelevo {
     const l = Math.sqrt(gx * gx + gy * gy) || 1
     e.gx = gx / l
     e.gy = gy / l
+    return l
   }
 
   // -------------------------------------------------------------- a cor do ponto
@@ -254,7 +270,7 @@ export function criarPintor(): PintorDoRelevo {
 
   /** O pé da rocha: escuro de contato em volta toda e riscos de terra que acompanham a beira. */
   function escurecerOPe(o: number, x: number, y: number): void {
-    if (e.pe > 4 || e.quedaDoPe <= 0) return
+    if (e.pe > ATE_ONDE_O_PE_ESCURECE || e.quedaDoPe <= 0) return
     const forca = Math.min(1, e.quedaDoPe / 2.6)
     const pe = Math.max(0, e.pe + ruido(x * 1.2, y * 1.2) * 0.42)
     let f = 0.62 * Math.exp(-pe / 0.42) + 0.36 * Math.exp(-pe / 1.5)

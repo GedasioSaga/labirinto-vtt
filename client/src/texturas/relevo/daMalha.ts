@@ -9,7 +9,7 @@ import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { AUTOMATICO, numeroDoMaterial } from '../../regras/relevo/medidas'
 import type { MapData } from '../../types/map'
 import type { AlturasDoPiso, MaterialDoRelevo, TrechoDePassagem } from '../../types/mapa/relevo'
-import type { LanceParaPintar, PonteParaPintar, RelevoParaPintar } from './cenaDaPintura'
+import { NA_SALA, PAROU_AQUI, type LanceParaPintar, type PonteParaPintar, type RelevoParaPintar } from './cenaDaPintura'
 import { NA_BASE, NO_CHAO, tintaDe } from './medidas'
 
 const DA_CLASSE: Readonly<Record<string, MaterialDoRelevo | undefined>> = { grama: 'grama', mata: 'grama', seca: 'grama', pantano: 'grama', terra: 'terra', areia: 'areia', neve: 'neve', cinzas: 'vulcanica', rocha: 'pedra' }
@@ -45,6 +45,8 @@ export interface EmVoltaDaMalha {
 
 export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe, reservas, chaoPintado, trechos }: EmVoltaDaMalha): RelevoParaPintar {
   const { L, A, H, mat, beira, face, pass, conhecido = null } = M
+  // A sala em que o relevo do mestre entra tem pedra dela mesma: ali a do vizinho não some.
+  const parada = M.parada.includes(1) ? M.parada.map((v, q) => (face[q] === 1 ? 0 : v === 1 ? PAROU_AQUI : reservas[q] === DE_OUTRO ? NA_SALA : 0)) : M.parada
   const daBase = numeroDoMaterial(base)
   const n = L * A
   const [tinta, rocha, mato] = [new Uint8Array(n), new Uint8Array(n), new Uint8Array(n)]
@@ -71,7 +73,7 @@ export function relevoParaPintar(M: MalhaDoRelevo, { grade, base, cara, nevoaDe,
   const inteiras = (t: { readonly comeca?: boolean; readonly acaba?: boolean }): { comeca: boolean; acaba: boolean } => ({ comeca: t.comeca ?? true, acaba: t.acaba ?? true })
   const lances = (trechos?.filter((t) => t.que === 'escada' || t.que === 'rampa') ?? M.passagens).map(({ que, a, b, largura, za, zb }): LanceParaPintar => ({ que: que === 'rampa' ? 'rampa' : 'escada', a, b, largura, za, zb }))
   const pontes = (trechos?.filter((t) => t.que === 'pedra' || t.que === 'corda') ?? M.pontes).map((p): PonteParaPintar => ({ id: p.id, que: p.que === 'corda' ? 'corda' : 'pedra', a: p.a, b: p.b, largura: p.largura, za: p.za, zb: p.zb, ...inteiras(p) }))
-  return { L, A, grade, H, tinta, rocha, beira, face, pass, mato, conhecido, lances, pontes, cara, nevoaDe }
+  return { L, A, grade, H, tinta, rocha, beira, face, parada, pass, mato, conhecido, lances, pontes, cara, nevoaDe }
 }
 
 /** Até onde da pedra em pé a cor dela ainda se vê no chão, em células. */

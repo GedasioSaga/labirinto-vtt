@@ -6,7 +6,7 @@
 import { caixasSeTocam, entre, mistura, type Caixa } from '../../regras/cidade/contas'
 import { alargar } from '../../regras/caverna/ruido'
 import { larguraDaFace, naFaixa, perfil } from '../../regras/relevo/medidas'
-import type { RelevoParaPintar } from './cenaDaPintura'
+import { NA_SALA, PAROU_AQUI, type RelevoParaPintar } from './cenaDaPintura'
 import { SOMBRA_COMPRIDA, SX, SY } from './medidas'
 
 /** Pontos por quadrado. */
@@ -21,6 +21,8 @@ const W = (PEDACO + MARGEM * 2) * RES + 1
 const LONGE = 8
 const GUARDA = 180
 const SOMBRA_MAIS_LONGA = 14
+/** Mais curto que a célula: a volta até a beira não pula nenhuma. */
+const PASSO_DA_VOLTA = 0.3
 
 const mascara = new Float32Array(W * W)
 const rascunho = new Float32Array(W * W)
@@ -42,6 +44,8 @@ export interface PedacoDoCampo {
   readonly rocha: Uint8Array
   readonly beira: Uint8Array | null
   readonly tintas: readonly PesoDaTinta[]
+  /** Há por perto sala em que a pedra do vizinho não entra. */
+  readonly temParada: boolean
   sombra: Float32Array | null
   fundo: Float32Array | null
   zmin: number
@@ -60,6 +64,10 @@ export interface CampoDasAlturas {
   trocar: (cena: RelevoParaPintar, sujas: readonly Caixa[] | null) => void
   pedaco: (ci: number, cj: number) => PedacoDoCampo
   comSombra: (ci: number, cj: number) => PedacoComSombra
+  /** A altura do chão da sala, onde a parede dela segurou a pedra do vizinho; `null` no resto do mapa. */
+  chaoParado: (x: number, y: number) => number | null
+  /** De um ponto de dentro da sala de volta à beira, `ate` quadrados contra `(gx, gy)`: a pedra que desceria até ele parou na parede? `ate` nulo: entre duas beiras não há para onde voltar, e parou. */
+  pedraBarrada: (x: number, y: number, gx: number, gy: number, ate: number | null) => boolean
 }
 
 export function criarCampo(): CampoDasAlturas {
@@ -101,6 +109,20 @@ export function criarCampo(): CampoDasAlturas {
   function naMalha(i: number, j: number): number {
     const { L, A } = deAgora()
     return entre(j, 0, A - 1) * L + entre(i, 0, L - 1)
+  }
+
+  function chaoParado(x: number, y: number): number | null {
+    const { H, parada } = deAgora()
+    const q = naMalha(Math.floor(x * 2), Math.floor(y * 2))
+    return parada[q] === PAROU_AQUI ? H[q] : null
+  }
+
+  function pedraBarrada(x: number, y: number, gx: number, gy: number, ate: number | null): boolean {
+    const { parada } = deAgora()
+    if (parada[naMalha(Math.floor(x * 2), Math.floor(y * 2))] !== NA_SALA) return false
+    if (ate === null) return true
+    for (let s = PASSO_DA_VOLTA; s <= ate; s += PASSO_DA_VOLTA) if (parada[naMalha(Math.floor((x - gx * s) * 2), Math.floor((y - gy * s) * 2))] === PAROU_AQUI) return true
+    return false
   }
 
   /** Quanto do ponto está dentro do conjunto `sim`, com a beira amaciada: é o que tira o degrau da malha. */
@@ -213,17 +235,18 @@ export function criarCampo(): CampoDasAlturas {
   }
 
   function fazer(ci: number, cj: number): PedacoDoCampo {
-    const { H, tinta, beira } = deAgora()
+    const { H, tinta, beira, parada } = deAgora()
     const [x0, y0] = [ci * PEDACO, cj * PEDACO]
     const [ax, ay] = [x0 - MARGEM, y0 - MARGEM]
     const [quais, tintas] = [new Set<number>(), new Set<number>()]
-    let temBeira = false
+    let [temBeira, temParada] = [false, false]
     for (let j = 0; j < (PEDACO + MARGEM * 2) * 2; j += 1) {
       for (let i = 0; i < (PEDACO + MARGEM * 2) * 2; i += 1) {
         const q = naMalha(ax * 2 + i, ay * 2 + j)
         quais.add(H[q])
         tintas.add(tinta[q])
         if (beira[q] !== 0) temBeira = true
+        if (parada[q] === PAROU_AQUI) temParada = true
       }
     }
     const ordem = [...quais].sort((a, b) => a - b)
@@ -245,7 +268,7 @@ export function criarCampo(): CampoDasAlturas {
       if (cheio === 1) pesos = [{ tinta: t, peso: null }]
       else if (cheio === 0.5) pesos.push({ tinta: t, peso: recorte() })
     }
-    const p: PedacoDoCampo = { x0, y0, niveis, sdf, z: new Float32Array(N * N), rocha: new Uint8Array(N * N), beira: temBeira ? new Uint8Array(N * N) : null, tintas: pesos, sombra: null, fundo: null, zmin: 99, zmax: -99 }
+    const p: PedacoDoCampo = { x0, y0, niveis, sdf, z: new Float32Array(N * N), rocha: new Uint8Array(N * N), beira: temBeira ? new Uint8Array(N * N) : null, tintas: pesos, temParada, sombra: null, fundo: null, zmin: 99, zmax: -99 }
     alturas(p, vetores)
     return p
   }
@@ -284,6 +307,12 @@ export function criarCampo(): CampoDasAlturas {
           z = zz
           ox = bx
           oy = by
+        }
+        const parado = p.temParada ? chaoParado(x, y) : null
+        if (parado !== null) {
+          z = parado
+          ox = x
+          oy = y
         }
         const c = naMalha(Math.floor(ox * 2), Math.floor(oy * 2))
         p.rocha[q] = rocha[c]
@@ -348,7 +377,7 @@ export function criarCampo(): CampoDasAlturas {
     return Object.assign(p, { sombra, fundo })
   }
 
-  return { trocar, pedaco, comSombra }
+  return { trocar, pedaco, comSombra, chaoParado, pedraBarrada }
 }
 
 /** Enche os pontos ímpares da grade com a média dos vizinhos já feitos. */
