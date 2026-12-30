@@ -13,6 +13,7 @@ import { cabineNaParada, cabineAposViagem, cabineDaParada } from '../../lib/cabi
 import { leaveVehicle, vehicleDrivenBy, vehicleOf } from '../../lib/vehicle'
 import { cenasDeDentro } from '../../lib/veiculo/mapaDeDentro'
 import { alcancaAPassagem, ehOVeiculoDaPorta, marcaDaPorta, vaiNoVeiculoDaPorta, veiculoQuePassa } from '../../regras/veiculo/passagem'
+import { fichasNoAr } from '../../regras/veiculo/noAr'
 import { recusaDaPortaDoVeiculo } from './veiculosNaSessao'
 import type { ChaoDaChegada } from '../../lib/nevoa/chegadaDela'
 import { carriedBy } from '../../lib/carry'
@@ -159,7 +160,9 @@ export function criarViagensNaSessao(ctx: ContextoDasViagens) {
     // (a mesma conta do cartão: botão aceso e "Deixar ir" batem).
     const pelosObjetos = alcancePeloObjeto(view.map)
     const noChao = quemPisaNoChao(from.map, ownership[playerId])
-    const alcancam = travelCandidates(playerId, mine).filter((t) => noChao.has(t.id) && alcancaAPassagem(t, passagem, from.map.grid, pelosObjetos))
+    // NO AR (29/12/2026): de cima ela não alcança pino nenhum, só a porta do veículo em que vai.
+    const noAr = fichasNoAr(from.map)
+    const alcancam = travelCandidates(playerId, mine).filter((t) => (noChao.has(t.id) || (noAr.has(t.id) && vaiNoVeiculoDaPorta(passagem, t.id))) && alcancaAPassagem(t, passagem, from.map.grid, pelosObjetos))
     const near = alcancam.filter((t) => !congelada(t.id) && !semDirigir(t.id))
     let token: Token | null = null
     for (const t of near) {

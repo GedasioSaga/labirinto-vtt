@@ -68,15 +68,17 @@ describe('caracterização do motor dos móveis', () => {
     // 29/12/2026: 722 -> 744, com as 20 máquinas a vapor, o cano grosso e a engrenagem de parede. Medida à parte, a digital dos 722 de antes
     // continua 306430379 de cima e 2707442296 na 3/4 (a engrenagem, o cano, a caldeira, a bomba, o fole, o painel de válvulas, o respiro e a
     // chaminé, que ganharam versões, são os mesmos na de partida).
+    // 30/12/2026: 744 -> 756, com os seis que voam, a torre de atracar e as cinco peças avulsas. Medida à parte, a digital dos 744 de antes
+    // continua 4152923976 de cima e 1006061806 na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
       deCima: digitalDoTexto(deCima.join(';')),
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 4152923976,
-        "tipos": 744,
-        "tresQuartos": 1006061806,
+        "deCima": 3601483641,
+        "tipos": 756,
+        "tresQuartos": 2406986422,
       }
     `)
   }, 600_000)

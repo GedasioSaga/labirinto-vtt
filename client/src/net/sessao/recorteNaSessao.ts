@@ -43,6 +43,7 @@ import type { CassinoNoHost } from '../cassinoNoHost'
 import { comParedesDaImagem } from '../../lib/importarMapa/paredesDaImagem'
 import type { NevoaDoGrupoNaSessao } from './nevoaDoGrupoNaSessao'
 import type { AvistamentoNaSessao } from './avistamentoNaSessao'
+import { criarTelasPorCompletar, naOrdemDoPlano, pedacoDaTela, planoPertoPrimeiro } from './cidadeEmPedacos'
 
 // RECORTE NA SESSÃO: a vista que vai a cada jogador. O snapshot (com as camadas do mapa:
 // barras, formas, pastilhas, auras), a chave da tela, o patch contra a última tela mandada
@@ -69,6 +70,7 @@ export interface ContextoDoRecorte {
   cenarios: CenariosNaSessao
   fichasDaTela: Map<string, { mapId: string; fichas: readonly { id: string; name: string }[] }>
   telaDoJogador: Map<string, MapData>
+  lastViews: Map<string, ViewInputs>
   /** AVISTAMENTO: das fichas que saem da tela, as que não viram o contorno "há 2 s" (`avistamentoNaSessao.ts`). */
   comATela: AvistamentoNaSessao['comATela']
   cassinoNoHost: Pick<CassinoNoHost, 'acesos'>
@@ -129,7 +131,7 @@ export interface ContextoDoRecorte {
 export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   const {
     options, now, players, ownership, lerMemorySeq, definirMemorySeq, papeisDaSessao, peeks, enteredRooms,
-    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, comATela, cassinoNoHost,
+    bitsAtLastCut, seenPins, pinAudiences, secretReveals, pinReceived, cenarios, fichasDaTela, telaDoJogador, lastViews, comATela, cassinoNoHost,
     sentViews, patchClients, patchMinSnapshotLength, lerOwnershipRev, revPorConexao, factorFor, radiusFor,
     loansFor, emBatalha, trancasDe, sessionPeriod, horaDoSol, nevoaDoGrupo, tokenRadiusIn, definirCegosDoMundo, definirRpgDoMundo, pisoOf,
     floorMapOf, existingMemory, rememberedPlaces, memoryFor, esquecerForaDoChao, esquecerSalasQueAbriram,
@@ -591,6 +593,27 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     ])
   }
 
+  const porCompletar = criarTelasPorCompletar({ aplica: (clientId) => patchClients.has(clientId), temTela: (clientId) => sentViews.has(clientId) })
+
+  /**
+   * CIDADE GRANDE (P35): só o pedaço da cidade que cabe nesta mensagem (`cidadeEmPedacos.ts`). O resto sai em `telasPorCompletar`, já na
+   * ordem em que a lembrança dela fica: a de quem está perto das fichas dela. `jaTem`: o mapa da última tela desta conexão.
+   */
+  const emPedacos = (clientId: string, playerId: string, world: HostWorld, tela: TelaSemRev, jaTem: MapData | null): TelaSemRev => {
+    const falta = pedacoDaTela(tela.map, jaTem) !== null
+    porCompletar.marcar(clientId, falta)
+    if (!falta) return tela
+    // Mesmo com o mundo parado, o próximo envio a esta conexão refaz a tela.
+    lastViews.delete(playerId)
+    const scene = sceneFor(playerId, world)
+    const memory = scene === null ? undefined : existingMemory(playerId, scene.map)
+    if (memory === undefined) return tela
+    const dela = new Set(tela.ownTokens)
+    memory.plan = planoPertoPrimeiro(memory.plan, jaTem, tela.map.tokens.filter((t) => dela.has(t.id)), tela.map.gradeDasCasas ?? tela.map.grid)
+    const emOrdem: MapData = { ...tela.map, casasVistas: naOrdemDoPlano(tela.map.casasVistas, memory.plan.casas), quintalVisto: naOrdemDoPlano(tela.map.quintalVisto, memory.plan.quintal) }
+    return { ...tela, map: pedacoDaTela(emOrdem, jaTem) ?? emOrdem }
+  }
+
   /**
    * A TELA DA ENTRADA vira a última tela da conexão (análise 18/11, 2.2): sem
    * isto, a primeira mudança depois de cada entrada (F5, volta, "É ela")
@@ -664,10 +687,13 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const planDeBaixoAntes = before?.deCima?.plan
     const doorsBefore = before === undefined ? null : doorsKey(before.doors)
     // `snapshotFor` devolve a tela (ainda sem `rev`) e, atrás dela, os cartões.
-    const [snapshot, ...cards]: [TelaSemRev | null, ...HostMessage[]] =
+    const [montada, ...cards]: [TelaSemRev | null, ...HostMessage[]] =
       scene === null
         ? [null]
         : snapshotFor(playerId, scene.map, world, sceneNameForPlayer(scene), floorsFor(playerId, scene, world), elsewhereFor(playerId, world, scene)).messages
+    // CIDADE GRANDE (P35): a página que aplica remendo recebe um pedaço por vez; a antiga, tudo.
+    const snapshot = montada === null || !patchClients.has(clientId) ? montada : emPedacos(clientId, playerId, world, montada, last?.view?.map ?? null)
+    if (snapshot === montada) porCompletar.marcar(clientId, false)
     const after = map === null ? undefined : existingMemory(playerId, map)
     // O campo do mapa com os mesmos itens volta como o array da tela anterior: o patch o resolve por identidade.
     const fresh = snapshot === null ? null : contentOf(snapshot)
@@ -697,8 +723,9 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     })
     // O PASSO E A TELA DELE: a mesma tela, com os arrays que não mudaram reaproveitados (as contas do
     // passo guardam cache por eles). Sem cena, a tela é a espera.
-    if (view === null) telaDoJogador.delete(playerId)
-    else telaDoJogador.set(playerId, view.map)
+    // Com a cidade em pedaços, a sessão fica com a tela inteira: o passo dela não atravessa a casa que ainda vai chegar.
+    if (view === null || montada === null) telaDoJogador.delete(playerId)
+    else telaDoJogador.set(playerId, snapshot === montada ? view.map : montada.map)
     return out === null ? cards : [out, ...cards]
   }
 
@@ -768,7 +795,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
   }
 
   return {
-    formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView,
-    telaDela, chaoDaVisaoDe,
+    formasDoMapa, pastilhasDoMapa, aurasDoMapa, snapshotFor, forgetSentView, barrasDoMapa, resendView, seedSentView, emPedacos,
+    telasPorCompletar: porCompletar.listar, telaDela, chaoDaVisaoDe,
   }
 }

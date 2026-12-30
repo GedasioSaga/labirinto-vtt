@@ -48,7 +48,11 @@ export interface RuaNoPintor {
   readonly borda?: number
   /** O chão que o mestre pôs por cima dela depois, pelo id: ali ela não aparece. */
   readonly tampas?: readonly string[]
+  /** Os lados do mapa, em casas, na rua que chega à borda dele: a ponta redonda não passa dela. Ausente = não chega, ou o mestre a puxou para fora. */
+  readonly mapa?: LadosDoMapa
 }
+
+export type LadosDoMapa = readonly [largura: number, altura: number]
 
 export interface CenaDoPintor {
   readonly casas: readonly CasaVista['c'][]
@@ -111,6 +115,9 @@ interface TrechoDeRua {
 }
 
 type Tampa = (x: number, y: number) => number
+
+/** Fora do mapa é uma tampa sem beira: a rua acaba ali num corte reto, sem a sarjeta escura. */
+const foraDoMapa = ([largura, altura]: LadosDoMapa): Tampa => (x, y) => (x < 0 || y < 0 || x > largura || y > altura ? -9 : 9)
 
 interface TrechoPintado extends TrechoDeRua {
   /** A posição em `CHAOS_DA_RUA`: é o que o azulejo guarda por pixel. */
@@ -314,9 +321,9 @@ export function criarPintor(): PintorDaCidade {
       }
     }
     const tampas = tampasDaCena(cena)
-    cena.ruas.forEach(({ linha, largura, pintada, borda = BORDA_DA_RUA, tampas: porCima = [] }, ordem) => {
+    cena.ruas.forEach(({ linha, largura, pintada, borda = BORDA_DA_RUA, tampas: porCima = [], mapa }, ordem) => {
       const r = largura / 2
-      const daRuaToda = { r, chao: pintada === undefined ? SEM_CHAO : CHAOS_DA_RUA.indexOf(pintada), onda: borda / BORDA_DA_RUA, ordem, tampas: porCima.flatMap((id) => tampas.get(id) ?? []) }
+      const daRuaToda = { r, chao: pintada === undefined ? SEM_CHAO : CHAOS_DA_RUA.indexOf(pintada), onda: borda / BORDA_DA_RUA, ordem, tampas: [...porCima.flatMap((id) => tampas.get(id) ?? []), ...(mapa === undefined ? [] : [foraDoMapa(mapa)])] }
       for (let i = 1; i < linha.length; i += 1) {
         const [a, b] = [linha[i - 1], linha[i]]
         if (pintada === undefined) ruas.por(caixaDosPontos([a, b], r + 1), { a, b, r })

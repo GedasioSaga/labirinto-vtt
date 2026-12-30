@@ -4,7 +4,7 @@ import { pegadaDaCasa, type PegadaNaGrade } from '../../lib/batalha/area'
 import { usaDirecao } from '../../lib/batalha/alcance/forma'
 import { mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
 import type { MuralhaDaZona } from '../../lib/batalha/combate'
-import { pegadaDaFichaEm } from '../../lib/batalha/movimentoEmBatalha'
+import { pegadaNoRelevo } from '../../lib/batalha/movimentoEmBatalha'
 import { criarEnvioDaMira } from '../../net/envioDaMira'
 import type { BatalhaMiraMessage, MiraNaMesaNoFio, MiraNaTelaDoMestre } from '../../net/protocoloDaBatalha'
 import type { MapData, Token } from '../../types/map'
@@ -40,10 +40,8 @@ export const useMiraNaMesa = create<EstadoDaMiraNaMesa>()((set, get) => ({
 /** A mesma lista vazia sempre: a camada do chão compara pela referência. */
 const NENHUMA: readonly MiraNoMapa[] = []
 
-/** A ficha inteira na grade, com o corpo onde ele está (`pegadaDaFichaEm`), como a mira de quem usa. */
-function pegadaDoToken(token: Pick<Token, 'x' | 'y' | 'size'>, grade: number): PegadaNaGrade {
-  return pegadaDaFichaEm({ x: token.x, y: token.y }, token.size, grade)
-}
+/** A ficha inteira na grade, com o corpo onde ele está e a altura dele (`pegadaNoRelevo`), como a mira de quem usa. */
+const pegadaDoToken = (token: Token, map: MapData): PegadaNaGrade => pegadaNoRelevo(token, map.grid, map)
 
 /**
  * As miras do fio como o chão desta tela as desenha. A ficha de quem mira que esta tela não tem
@@ -57,13 +55,13 @@ export function mirasNoChao(miras: readonly MiraNaTelaDoMestre[], map: MapData |
     const token = porId.get(mira.tokenId)
     if (token === undefined) return []
     const doCentro = mira.centroId === undefined ? undefined : porId.get(mira.centroId)
-    const centro = mira.ponto !== undefined ? pegadaDaCasa(mira.ponto) : doCentro === undefined ? null : pegadaDoToken(doCentro, map.grid)
+    const centro = mira.ponto !== undefined ? pegadaDaCasa(mira.ponto) : doCentro === undefined ? null : pegadaDoToken(doCentro, map)
     return [
       {
         tokenId: mira.tokenId,
         forma: mira.forma,
         cor: mira.cor,
-        quemUsa: pegadaDoToken(token, map.grid),
+        quemUsa: pegadaDoToken(token, map),
         direcao: usaDirecao(mira.forma) ? (mira.direcao ?? null) : null,
         acendeQuemUsa: mira.acendeQuemUsa,
         // L7 (MUR): a Muralha "passagem e visão" desta batalha tapa as casas atrás dela, como na mira de quem mira.
@@ -71,7 +69,7 @@ export function mirasNoChao(miras: readonly MiraNaTelaDoMestre[], map: MapData |
         centro,
         alvos: (mira.alvos ?? []).flatMap((id) => {
           const alvo = porId.get(id)
-          return alvo === undefined ? [] : [pegadaDoToken(alvo, map.grid)]
+          return alvo === undefined ? [] : [pegadaDoToken(alvo, map)]
         }),
         fichas: [],
       },

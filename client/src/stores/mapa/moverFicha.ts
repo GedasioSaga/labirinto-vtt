@@ -4,15 +4,17 @@ import * as mapFactory from '../../lib/mapFactory'
 import { mapaDoPiso, pisoDe } from '../../lib/pisos'
 import { carrierIdOf } from '../../lib/carry'
 import { describeBlockedMove } from '../../lib/moveValidation'
-import { BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT } from '../../components/labels'
+import { BARRANCO_SEGURA_A_FICHA_TEXT, BLOCKED_MOVE_TEXT, DOOR_OPENED_BY_MOVE_TEXT, MURALHA_SEGURA_A_FICHA_TEXT, RELEVO_SEGURA_A_FICHA_TEXT } from '../../components/labels'
 import { useToastStore, type ToastExtras } from '../toastStore'
 import { CHAVE_DO_AVISO_DA_FECHADURA, useFechaduraDoMestreStore } from '../fechaduraDoMestreStore'
 import { fechaduraParaOMestre } from '../../net/fechaduraDoMestre'
 import { ehParedeDoBarranco } from '../../lib/barranco'
+import { ehParedeDoRelevo } from '../../regras/relevo/paredes'
 import type { Casa } from '../../lib/batalha/area'
 import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../../lib/batalha/zona'
 import { paredesDoChaoParaAFicha } from '../../regras/movimento/paredes'
 import { temCorpo } from '../../regras/veiculo/corpo'
+import { estaNoAr, mapaDoPassoDoVeiculo } from '../../regras/veiculo/noAr'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 
 /**
@@ -100,7 +102,7 @@ export const O_VEICULO_NAO_CABE_TEXT = 'O veículo não cabe aí: o corpo dele b
  */
 function andarNoMapa(map: MapData, token: Token, to: { x: number; y: number }): MapData {
   if (!temCorpo(token)) return mapFactory.setTokenPosition(map, token.id, to.x, to.y)
-  const passo = passoDoCorpo(map, token, to, { soOChao: true })
+  const passo = passoDoCorpo(mapaDoPassoDoVeiculo(map, token), token, to, { soOChao: true })
   if (passo !== null) return mapFactory.setTokenPosition(map, token.id, passo.x, passo.y)
   noticeMoveOnce(`corpo:${token.id}`, O_VEICULO_NAO_CABE_TEXT)
   return map
@@ -109,6 +111,8 @@ function andarNoMapa(map: MapData, token: Token, to: { x: number; y: number }): 
 export function moveTokenExplaining(map: MapData, token: Token, targetX: number, targetY: number, muralha: readonly Casa[] = SEM_MURALHA): MapData {
   const from = { x: token.x, y: token.y }
   const to = { x: targetX, y: targetY }
+  // NO AR (29/12/2026): nada do chão segura quem voa, só a borda do mapa.
+  if (estaNoAr(token)) return andarNoMapa(map, token, to)
   // PISOS NA MESMA CENA: só a parede do piso da ficha barra — a do piso de cima não existe aqui.
   // BARRANCO: a linha do barranco do piso segura o arrasto do mestre como parede (a visão passa por cima).
   // JEITO DE ANDAR (22/12/2026, item 22): quem voa ou escala passa dele; a parede segura todos.
@@ -138,7 +142,7 @@ export function moveTokenExplaining(map: MapData, token: Token, targetX: number,
 
   noticeMoveOnce(
     `${blocked.reason}:${blocked.wallId}`,
-    ehParedeDaMuralha(blocked.wallId) ? MURALHA_SEGURA_A_FICHA_TEXT : ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
+    ehParedeDaMuralha(blocked.wallId) ? MURALHA_SEGURA_A_FICHA_TEXT : ehParedeDoBarranco(blocked.wallId) ? BARRANCO_SEGURA_A_FICHA_TEXT : ehParedeDoRelevo(blocked.wallId) ? RELEVO_SEGURA_A_FICHA_TEXT : BLOCKED_MOVE_TEXT[blocked.reason],
   )
   return map
 }

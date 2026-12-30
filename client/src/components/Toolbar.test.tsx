@@ -106,7 +106,7 @@ const gruposDoMenu = (nome: string) =>
 const radiosDe = (nome: string, grupo: string) =>
   Array.from(menu(nome)?.querySelectorAll<HTMLButtonElement>(`[role="radiogroup"][aria-label="${grupo}"] [role="radio"]`) ?? [])
 /** As partes do menu do Objeto, as mesmas da ficha da ferramenta (10/11/2026). */
-const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Tapetes, luz e enfeites', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Lanchonete e café', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Rádio e transmissão', 'Hospital e necrotério', 'Perícia e laboratório', 'Aparelhos e eletrônicos', 'Obra e canteiro', 'Ferraria e oficina', 'Mina', 'Caverna e gruta', 'Fábrica e usina', 'Máquinas a vapor', 'Canos e engrenagens', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
+const PARTES_DO_OBJETO = ['Mesas e assentos', 'Sala', 'Tapetes, luz e enfeites', 'Quarto', 'Cozinha', 'Banheiro', 'Rua e calçada', 'Veículos e transporte', 'Jardim e quintal', 'Esgoto e canal', 'Loja e mercado', 'Lanchonete e café', 'Feira e barraca', 'Taverna e festa', 'Lazer, jogo e esporte', 'Cassino', 'Armazenagem', 'Escritório e delegacia', 'Rádio e transmissão', 'Hospital e necrotério', 'Perícia e laboratório', 'Aparelhos e eletrônicos', 'Obra e canteiro', 'Ferraria e oficina', 'Mina', 'Caverna e gruta', 'Fábrica e usina', 'Máquinas a vapor', 'Canos e engrenagens', 'Céu e dirigíveis', 'Fazenda', 'Porto e navio', 'Castelo', 'Cerco e defesa', 'Base militar', 'Mar e piratas', 'Marinha', 'Tesouro', 'Destroços e sucata', 'Templo e ruína', 'Prisão e cela', 'Masmorra e armadilha', 'Sala de tortura', 'Cemitério', 'Magia e alquimia']
 /** Os objetos do menu do Objeto, nas partes, na ordem de leitura. */
 const radiosDoObjeto = () => PARTES_DO_OBJETO.flatMap((parte) => radiosDe('Objeto', parte))
 
@@ -245,21 +245,21 @@ describe('Toolbar — botão Sala (as quatro salas e a Região)', () => {
   })
 })
 
-describe('Toolbar — botão Desnível (Barranco e Penhasco, Fase 6)', () => {
-  it('um botão "Desnível" no lugar dos dois; o primeiro clique arma o Barranco', () => {
+describe('Toolbar — botão Desnível (Relevo, Penhasco da costa e Abismo)', () => {
+  it('um botão "Desnível" no lugar deles; o primeiro clique arma o Relevo', () => {
     const onSelectTool = render('select', 'brush')
     expect(buttonsNamed('Penhasco')).toHaveLength(0)
     expect(buttonsNamed('Barranco')).toHaveLength(0)
     act(() => botao('Desnível').click())
-    expect(onSelectTool).toHaveBeenCalledWith('barranco')
+    expect(onSelectTool).toHaveBeenCalledWith('relevo')
   })
 
   it('o menu oferece as três caras; escolher Penhasco arma o Penhasco, e o botão fica marcado com ele', () => {
     const onSelectTool = render('barranco', 'brush')
     act(() => botao('Opções de Desnível').click())
     // 16/11/2026: a terceira cara, o Abismo (`lib/abismo.ts`).
-    expect(radiosDe('Desnível', 'Cara').map((r) => r.getAttribute('aria-label'))).toEqual(['Barranco', 'Penhasco', 'Abismo'])
-    act(() => radiosDe('Desnível', 'Cara').find((r) => r.getAttribute('aria-label') === 'Penhasco')?.click())
+    expect(radiosDe('Desnível', 'Cara').map((r) => r.getAttribute('aria-label'))).toEqual(['Relevo', 'Penhasco da costa', 'Abismo'])
+    act(() => radiosDe('Desnível', 'Cara').find((r) => r.getAttribute('aria-label') === 'Penhasco da costa')?.click())
     expect(onSelectTool).toHaveBeenCalledWith('penhasco')
     render('penhasco', 'brush', onSelectTool)
     expect(botao('Desnível').getAttribute('aria-pressed')).toBe('true')
@@ -482,8 +482,8 @@ describe('Toolbar — Objeto (o móvel desenhado e a imagem)', () => {
     // E os 9 do transporte e os 10 aparelhos (28/12/2026), cada um com o seu: 547. E os 20 da loja e da rua (28/12/2026): 567.
     // E os 18 da casa de hoje e do hospital (28/12/2026): 585. E os 16 do laboratório e da obra (28/12/2026): 601.
     // E os 24 da sala de rádio (29/12/2026): 625. E os 28 da mina e da caverna (29/12/2026): 653.
-    // E os 22 da casa de máquinas (29/12/2026): 675.
-    expect(new Set(desenhos).size).toBe(675)
+    // E os 22 da casa de máquinas (29/12/2026): 675. E os 12 do céu (30/12/2026): 687.
+    expect(new Set(desenhos).size).toBe(687)
     expect(radios.map((r) => r.getAttribute('aria-checked'))).toEqual(radios.map((_, i) => (i === 0 ? 'true' : 'false')))
   })
 

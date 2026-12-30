@@ -357,6 +357,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
     return
   }
 
+  if (activeTool === 'relevo') {
+    // RELEVO (`relevoNoEditor.ts`): o modo do cartão diz o que o arrasto faz; Alt inverte o Subir e descer.
+    ctx.gestoDoRelevo.comecar(worldPoint, event.altKey)
+    ctx.gesto.mode = 'painting-relevo'
+    return
+  }
+
   if (activeTool === 'caverna') {
     // CAVERNA (`cavernaNoEditor.ts`): o modo do cartão diz se o arrasto cava, enche, traça ou anda no mapa.
     ctx.gestoDaCaverna.comecar(worldPoint, event.altKey)

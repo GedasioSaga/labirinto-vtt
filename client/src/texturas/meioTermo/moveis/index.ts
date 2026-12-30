@@ -222,7 +222,7 @@ function montadorDaParte(d: DesenhoDoMovel): MontarMovel {
   const inteira = montadorDaVersao(d.tipo, d.versao) ?? MONTADORES[d.tipo]
   if (d.parte === undefined) return inteira
   if (d.parte === 'porCima') return passagemDesenhada(d.tipo)?.porCima?.(d.versao) ?? NADA
-  const mexe = movelQueMexe(d.tipo, d.versao)
+  const mexe = movelQueMexe(d.tipo, d.versao, d.variante)
   // A grade ou a porta que anda agora (26/12/2026): a folha é a única peça dela.
   const passagem = mexe === null ? passagemDesenhada(d.tipo, d.versao) : null
   if (passagem !== null) return d.parte === 'parada' ? passagem.parada : passagem.folha

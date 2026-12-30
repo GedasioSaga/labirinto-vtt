@@ -102,7 +102,7 @@ function listasDoRelevo(map: MapData, f: <T extends NoPiso & { id: string }>(lis
 /** O mapa tem mais de um piso? Alguma entidade fora do térreo, ou escada que liga pisos. */
 export function temPisos(map: MapData): boolean {
   const fora = (item: NoPiso): boolean => pisoDe(item) !== 0
-  const doRelevo = [map.texturas, map.carimbos, map.penhascos, map.neblinaPintada, map.ambientePintado, map.aguas, map.pocas, map.trilhos, map.cavernas].some((list) => (list ?? []).some(fora))
+  const doRelevo = [map.texturas, map.carimbos, map.penhascos, map.neblinaPintada, map.ambientePintado, map.aguas, map.pocas, map.trilhos, map.cavernas, map.alturas].some((list) => (list ?? []).some(fora))
   const desafioFora = (map.desafios ?? []).some((d) => d.lugar.tipo === 'ponto' && fora(d))
   return doRelevo || desafioFora || listasDe(map).some((list) => list.some(fora)) || (map.stairs ?? []).some((s) => fora(s) || s.levaAoPiso !== undefined)
 }
@@ -201,6 +201,8 @@ function recortarPiso(map: MapData, piso: number): MapData {
     ...(piso === 0 || (map.cidade === undefined && map.casasVistas === undefined && map.quintalVisto === undefined) ? {} : { cidade: undefined, casasVistas: undefined, quintalVisto: undefined }),
     // A CAVERNA (`types/mapa/caverna.ts`): cada andar tem a sua.
     ...(map.cavernas === undefined ? {} : { cavernas: doPiso(map.cavernas, chave, noPiso) }),
+    // O RELEVO (`types/mapa/relevo.ts`): cada andar tem o seu.
+    ...(map.alturas === undefined ? {} : { alturas: doPiso(map.alturas, chave, noPiso) }),
   }
 }
 

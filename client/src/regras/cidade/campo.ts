@@ -60,6 +60,14 @@ function criarNoCapim(chao: readonly FloorPiece[], grade: number): (x: number, y
   }
 }
 
+/** Sobra algum chão desta parte do mapa fora dos bairros? No meio da cidade não, e ali não há campo a refazer. */
+export function temChaoForaDosBairros({ bairros }: Pick<CenaDaCidade, 'bairros'>, onde: Caixa): boolean {
+  const M = novaMalha(onde)
+  M.m.fill(LIVRE)
+  for (const { contorno } of bairros) if (caixasSeTocam(caixaDosPontos(contorno), onde)) varrerContorno(M, contorno, (q) => { M.m[q] = FORA })
+  return M.m.includes(LIVRE)
+}
+
 /** Põe em `pecas` o campo dos bairros que o têm ligado. */
 export function campoDaCidade(cena: CenaDaCidade, pecas: PecaDoQuintal[]): void {
   const com = cena.bairros.filter(temCampo)

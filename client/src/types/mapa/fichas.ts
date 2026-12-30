@@ -202,6 +202,16 @@ export interface TokenVehicle {
   soNaAgua?: true
   /** A VIAGEM (27/12/2026): o que o mapa de dentro sente quando ele anda. Ausente = tudo de fábrica. Nunca vai ao jogador. */
   viagem?: ViagemDoVeiculo
+  /** O VOO (29/12/2026): as escolhas de quem voa. Ausente = as de fábrica. Nunca vai ao jogador. Grava o formato 47. */
+  voo?: VooDoVeiculo
+}
+
+/** O que o mestre escolhe no veículo que voa, só o que foge da fábrica (`regras/veiculo/noAr.ts`). A altura de agora é a da ficha (`Token.movimento`). */
+export interface VooDoVeiculo {
+  /** Casas a mais no passo de quem dirige, de 1 a 20. Ausente = o passo de sempre. */
+  passo?: number
+  /** Só o mestre muda a altura. Ausente = quem dirige também muda. */
+  soOMestre?: true
 }
 
 export type ModoDaViagem = 'parado' | 'devagar' | 'rapido'
@@ -595,6 +605,8 @@ export interface Token extends PlayerSecret, NoPiso, NaCamada {
   fotoDaForma?: string
   /** COMO ANDA E A QUE ALTURA (22/12/2026, item 22). Ausente = no chão, andando. Aos colegas vai só a altura. Grava o formato 8. */
   movimento?: MovimentoDaFicha
+  /** EM CIMA DE UMA PONTE do relevo (29/12/2026): o id dela. Ausente = no chão, mesmo com uma ponte por cima. Grava o formato 42. */
+  naPonte?: string
   /** A MOLDURA DESTA FICHA (22/12/2026, item 33). Ausente = a da cena. Só do mestre. Grava o formato 8. */
   moldura?: MolduraDaFicha
   /** Campo de FIO, só no recorte do jogador: a moldura já resolvida. O arquivo que a trouxer a perde (`fichaDoFormato8`). */

@@ -3,13 +3,13 @@
  * na rua por construção. Puro.
  */
 import type { BairroDoMapa, CasaLeve, LoteVazio } from '../../types/mapa/cidade'
-import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
+import { Blocos, LIVRE, RESERVADO, RUA, caixaDosPontos, curto, medirLinha, milesimo, mistura, naMalha, retangulosSeTocam, sorte, varrerLinha, type Cantos, type MedidaDaLinha, type Ponto } from './contas'
 import { BAIRRO, COR, MODELO, MODELOS, TONS, X, Y, cantosDaCasa, sortearPintura } from './modelos'
 import { andarAteBater, ehDaPraca } from './becos'
 import { cabe, guardarCasa, riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 /** O teto de casas da cena inteira (a meta de desenho e de arquivo é medida com ele). */
-export const TETO_DE_CASAS = 3000
+export const TETO_DE_CASAS = 10_000
 /** No máximo 5% das casas podem ficar na segunda fila (as outras 95% dão para a rua). */
 const PARTE_DA_SEGUNDA_FILA = 0.045
 /** O maior modelo do repasse, que põe casa pequena nas falhas que as grandes deixaram. */
@@ -18,6 +18,8 @@ const MODELO_DO_REPASSE = 3
 const PUXA_NA_PRACA = 0.35
 /** O menor modelo de cada passada em volta da praça, antes da comum. */
 const MENORES_DA_PRACA: readonly number[] = [9, 7, 5, 3]
+/** Do meio da rua até onde se olha se há lote (duas casas à frente e duas para o lado), com folga. */
+const ALCANCE_DA_FRENTE = 5
 /** Quanto a frente pode recuar da rua, na ordem em que se tenta. */
 const RECUOS: readonly number[] = [0.2, 0.55, 0.9]
 
@@ -47,7 +49,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
   const T = terrenoDoBairro(cena, bairro, cena.casas)
   const vao = mistura(2.6, 0.1, Math.sqrt(aperto))
   const novas: CasaLeve[] = []
-  const vagas = TETO_DE_CASAS - cena.casas.length
+  const vagas = cena.semTeto === true ? Infinity : TETO_DE_CASAS - cena.casas.length
   let n = cena.proximo
   const por = (x: number, y: number, giro: number, modelo: number): void => {
     const casa: CasaLeve = [n, x, y, giro, modelo, sortearPintura(semente, x, y, MODELOS[modelo]), 0, bairro.id, 0]
@@ -63,7 +65,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
       if (s + w > medida.total) continue
       const Z = medida.em(s + w)
       const a = Math.atan2(Z[1] - A[1], Z[0] - A[0])
-      const giro = Math.round((a + (lado > 0 ? Math.PI : 0) + entorta) * 1000) / 1000
+      const giro = milesimo(a + (lado > 0 ? Math.PI : 0) + entorta)
       for (const recuo of RECUOS) {
         const f = meia + recuo + d / 2
         const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
@@ -77,13 +79,34 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     return 0
   }
 
+  const caixa = caixaDosPontos(bairro.contorno)
+  const medidas = new Map<RuaDaCena, { readonly medida: MedidaDaLinha; readonly trechos: readonly (readonly [number, number])[] }>()
+  const medidaDaRua = (rua: RuaDaCena): { readonly medida: MedidaDaLinha; readonly trechos: readonly (readonly [number, number])[] } => {
+    let pronta = medidas.get(rua)
+    if (pronta === undefined) {
+      const medida = medirLinha(rua.linha)
+      const alcance = rua.largura / 2 + ALCANCE_DA_FRENTE
+      pronta = { medida, trechos: medida.naCaixa([caixa[0] - alcance, caixa[1] - alcance, caixa[2] + alcance, caixa[3] + alcance]) }
+      medidas.set(rua, pronta)
+    }
+    return pronta
+  }
+
   /** `menor` = o menor modelo que serve: sem lugar para ele, o lote fica para a passada seguinte. */
   const andarPelaRua = (rua: RuaDaCena, lado: number, teto: number, menor = 0): void => {
-    const medida = medirLinha(rua.linha)
+    const { medida, trechos } = medidaDaRua(rua)
     const meia = rua.largura / 2
     const puxa = ehDaPraca(rua) ? PUXA_NA_PRACA : 1.7 - 1.35 * tamanho
     let s = 0
+    let trecho = 0
     while (s < medida.total - 3 && novas.length < vagas) {
+      // Longe do bairro nenhum lote serve. O passo é o mesmo, meia casa por vez: saltar mudaria as casas do outro lado.
+      while (trecho < trechos.length && trechos[trecho][1] < s) trecho += 1
+      if (trecho >= trechos.length) return
+      if (s < trechos[trecho][0]) {
+        s += 0.5
+        continue
+      }
       const g = Math.round(s * 2)
       const q: Sorteio = (k) => sorte(semente, rua.chave, lado, g, k)
       const A = medida.em(s)
@@ -123,7 +146,7 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
         const passagens = [-0.75, 0.75].map((v) => andarAteBater(M, x - si * v, y + co * v, co, si, 18))
         if (passagens.some((p) => p.v !== RUA)) continue
         const m = 2 + Math.floor(sorte(semente, 53, Math.round(x), Math.round(y)) * 4)
-        const giro = Math.round((a - Math.PI / 2) * 1000) / 1000
+        const giro = milesimo(a - Math.PI / 2)
         if (!cabe(T, x, y, giro, m, 1)) continue
         por(curto(x), curto(y), giro, m)
         varrerLinha(M, [[x, y], [passagens[0].x, passagens[0].y]], 1, riscar(M, RESERVADO))
@@ -147,8 +170,11 @@ export function encher(cena: CenaDaCidade, bairro: BairroDoMapa, zona: ZonaDoGes
     const modelo = MODELOS.findIndex(([w, d]) => w === frente && d === fundo)
     if (modelo >= 0 && novas.length < vagas && cabe(T, x, y, giro, modelo)) por(x, y, giro, modelo)
   }
-  return { casas: pintarSemRepetir(cena.casas, bairro, novas), proximo: n, noTeto: novas.length >= vagas }
+  return { casas: pintarSemRepetir(cena.casas.filter((c) => c[X] > caixa[0] - PERTO_DA_COR && c[X] < caixa[2] + PERTO_DA_COR && c[Y] > caixa[1] - PERTO_DA_COR && c[Y] < caixa[3] + PERTO_DA_COR), bairro, novas), proximo: n, noTeto: novas.length >= vagas }
 }
+
+/** Mais longe que isto do bairro, em casas, telhado nenhum é vizinho de um dele: a metade dos dois maiores e as 2 de vão. */
+const PERTO_DA_COR = 16
 
 /** A cor vem de um sorteio só dela; vizinha a até 2 casas da grade com o mesmo modelo nunca leva a mesma cor. */
 function pintarSemRepetir(jaEstavam: readonly CasaLeve[], bairro: BairroDoMapa, novas: readonly CasaLeve[]): CasaLeve[] {

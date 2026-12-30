@@ -74,7 +74,10 @@ export function cliqueDireitoNoMapa(ctx: ContextoDoPonteiro, event: MouseEvent):
       if (comSelecionar && ctx.gestoDoBairro.telhadoNaSeta(ponto)) {
         if (camadaTravada(estado.map, 'telhados') !== null) avisarCamadaTravada('telhados')
         else {
+          // A casa é escolha exclusiva: solta o mesmo que o clique esquerdo solta (`soltar.ts`).
           if (estado.selection.length > 0) estado.setSelection(EMPTY_SELECTION)
+          if (estado.selectedPinId !== null) estado.setSelectedPin(null)
+          if (estado.selectedConcealZoneId !== null) estado.setSelectedConcealZone(null)
           ctx.gestoDoBairro.escolherNaSeta(ponto)
         }
         return

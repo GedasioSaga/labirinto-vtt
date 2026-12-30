@@ -759,15 +759,17 @@ export interface VehicleBoardMessage {
 export interface VehicleLeaveMessage {
   type: 'vehicle.leave'
   tokenId: string
+  /** Ela leu que ele está no ar e quer pular assim mesmo (29/12/2026). Ausente = descer pela escada ou pela torre. */
+  cair?: true
 }
 
 /**
  * Por que o host não deixou subir/descer: `cheio` (sem lugar), `longe` (a ficha
  * saiu de perto antes do pedido chegar), `sem_saida` (descer sem terra firme
- * por perto), `paused` (mesa pausada) e as travas
+ * por perto), `no_ar` (ele voa e não há escada nem torre), `paused` (mesa pausada) e as travas
  * do passo (`travaDaFichaDoJogador`). Nunca quem está a bordo nem quantos lugares há.
  */
-export type VehicleRejection = 'cheio' | 'longe' | 'sem_saida' | 'paused' | 'locked' | 'congelado'
+export type VehicleRejection = 'cheio' | 'longe' | 'sem_saida' | 'no_ar' | 'paused' | 'locked' | 'congelado'
 
 /**
  * JOGADOR TRANCA PORTA: `on: true` corre o ferrolho da porta `wallId` do lado

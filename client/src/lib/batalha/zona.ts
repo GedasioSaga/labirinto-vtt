@@ -249,13 +249,20 @@ export function zonasQueAcabam(zonas: readonly ZonaDaBatalha[] | undefined, toke
   return (zonas ?? []).filter((zona) => zona.donoTokenId === tokenIdDaVez && rodada >= zona.ateRodada)
 }
 
+function noChao(pegada: PegadaNaGrade | null): PegadaNaGrade | null {
+  if (pegada?.foraDoChao === undefined) return pegada
+  const { foraDoChao: _altura, ...resto } = pegada
+  return resto
+}
+
 /**
  * A zona que nasce do golpe: no chão (na pegada de quem usou, ou no centro escolhido da área longe) ou presa a ele.
  * `null` = sem lugar (sem mapa, ou o centro escolhido fora dele): a store escreve a nota (D10).
  */
 export function zonaNascida(golpe: ZonaDoGolpe, quem: { id: string; nome: string; donoTokenId: string; donoPersonagemId: string | null; rodada: number; carga?: number }, pegadaDoDono: PegadaNaGrade | null, centro: PegadaNaGrade | null, ocupadas: readonly PegadaNaGrade[] = []): ZonaDaBatalha | null {
   if (pegadaDoDono === null) return null
-  const origem = golpe.presa === 'quemUsa' ? null : golpe.longe ? centro : pegadaDoDono
+  // A zona fica no chão e vai a quem joga: a altura de quem a pôs não fica nela.
+  const origem = golpe.presa === 'quemUsa' ? null : noChao(golpe.longe ? centro : pegadaDoDono)
   if (golpe.presa === 'chao' && origem === null) return null
   const zona: ZonaDaBatalha = {
     id: quem.id,

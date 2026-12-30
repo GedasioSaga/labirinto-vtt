@@ -6,7 +6,7 @@ import type { BairroDoMapa, CasaLeve, MuralhaDoMapa } from '../../types/mapa/cid
 import {
   BARRADO, Blocos, CASA, FORA, LIVRE, RUA,
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
-  type Cantos, type Malha, type Ponto,
+  type Caixa, type Cantos, type Malha, type Ponto,
 } from './contas'
 import { MODELOS, TORRE, X, Y, cantosDaCasa } from './modelos'
 
@@ -31,6 +31,18 @@ export interface Barrado {
   readonly linhas: readonly { readonly p: readonly Ponto[]; readonly r: number; readonly passageiro?: true }[]
   /** Área fechada. `chao` = sala: a que contém o bairro inteiro é o chão dele, e não segura nada. */
   readonly areas: readonly { readonly p: readonly Ponto[]; readonly chao?: true }[]
+}
+
+const caixasDasRuas = new WeakMap<RuaDaCena, Caixa>()
+
+/** A caixa da rua com uma largura inteira de folga. Guardada: a cidade grande tem duas mil. */
+export function caixaDaRua(rua: RuaDaCena): Caixa {
+  let caixa = caixasDasRuas.get(rua)
+  if (caixa === undefined) {
+    caixa = caixaDosPontos(rua.linha, rua.largura)
+    caixasDasRuas.set(rua, caixa)
+  }
+  return caixa
 }
 
 export const NADA_BARRADO: Barrado = { linhas: [], areas: [] }
@@ -65,6 +77,8 @@ export interface CenaDaCidade {
   readonly muralhas?: readonly MuralhaDoMapa[]
   /** Os portões que estão no mapa: a parede que o mestre apagou não vem. */
   readonly portas?: readonly ParedeDoPortao[]
+  /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
+  readonly semTeto?: true
 }
 
 /** Da pedra ao telhado, em casas. A torre passa do muro em até 1,05 e também cabe. */
@@ -121,12 +135,12 @@ export const riscar = (M: Malha, codigo: number) => (q: number): void => {
 }
 
 /** As áreas que seguram casa neste bairro: a sala que o contém inteiro é o chão dele. */
-function areasNoBairro(barrado: Barrado, bairro: BairroDoMapa): Barrado['areas'] {
+export function areasNoBairro(barrado: Barrado, bairro: Pick<BairroDoMapa, 'contorno'>): Barrado['areas'] {
   return barrado.areas.filter(({ p, chao }) => p.length > 2 && !(chao === true && bairro.contorno.every(([x, y]) => dentroDoContorno(p, x, y))))
 }
 
 /** Risca na malha o que barra e devolve os trechos da conta exata. */
-export function riscarOBarrado(M: Malha, barrado: Barrado, bairro: BairroDoMapa, comPassageiros: boolean): Blocos<TrechoDeRua> {
+export function riscarOBarrado(M: Malha, barrado: Barrado, bairro: Pick<BairroDoMapa, 'contorno'>, comPassageiros: boolean): Blocos<TrechoDeRua> {
   const caixa = caixaDosPontos(bairro.contorno, 2)
   const barras = new Blocos<TrechoDeRua>()
   const porLinha = (p: readonly Ponto[], r: number): void => {
@@ -150,7 +164,7 @@ export function terrenoDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, casas:
   const M = novaMalha(caixa)
   varrerContorno(M, bairro.contorno, (q) => { M.m[q] = LIVRE })
   const barras = riscarOBarrado(M, comOMuro(cena, FOLGA_DO_MURO), bairro, true)
-  const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDosPontos(r.linha, r.largura), caixa))
+  const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa))
   for (const r of ruas) varrerLinha(M, r.linha, r.largura / 2, riscar(M, RUA))
   const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16) }
   for (const [x, y, giro, w, d] of bairro.vazios) {

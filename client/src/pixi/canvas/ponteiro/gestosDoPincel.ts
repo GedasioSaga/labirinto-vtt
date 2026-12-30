@@ -17,6 +17,7 @@ import { FEATURES } from '../../../lib/features'
 import { telhadoNoPonto } from '../../bairro/noPonto'
 import { criarPassadaNasCasas } from '../../bairroNoEditor'
 import type { GestoDaCavernaNoEditor } from '../../cavernaNoEditor'
+import type { GestoDoRelevoNoEditor } from '../../relevoNoEditor'
 import { criarGestoDoCarimbo } from '../../carimboNoEditor'
 import type { createCarimbosRenderer } from '../../drawCarimbos'
 import type { createTexturasRenderer } from '../../drawTexturas'
@@ -41,6 +42,7 @@ export interface ContextoDosGestosDoPincel {
   readonly eraseAt: ReturnType<typeof criarBorracha>['eraseAt']
   readonly haAlgoEm: ReturnType<typeof criarBorracha>['haAlgoEm']
   readonly gestoDaCaverna: Pick<GestoDaCavernaNoEditor, 'temCavernaEm' | 'borracha'>
+  readonly gestoDoRelevo: Pick<GestoDoRelevoNoEditor, 'temRelevoEm' | 'apagarEm'>
   readonly draftGraphics: Graphics
   readonly anelDoPincelGraphics: Graphics
   /** O estado vivo do gesto (`canvas/estadoDoGesto.ts`): o canvas e os módulos leem e trocam o mesmo objeto. */
@@ -62,27 +64,30 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
       if (!FEATURES.bairro || !nasCasas.tocar(ponto)) ctx.eraseAt(ponto)
     },
   })
-  /** Esta passada começou na caverna? `null` = ainda não tocou em nada. A que começa nela só tira caverna, e a outra nunca tira. */
-  let naCaverna: boolean | null = null
+  /**
+   * Onde esta passada começou. `null` = ainda não tocou em nada. A que começa na caverna só tira caverna; a que começa na pedra, na
+   * escada ou na ponte do relevo tira essa forma e mais nada; e a outra nunca tira nenhuma das duas.
+   */
+  let comecouEm: 'caverna' | 'relevo' | 'coisas' | null = null
   const passadaDaBorracha: typeof passada = {
     ...passada,
     abrir() {
-      naCaverna = null
+      comecouEm = null
       nasCasas.abrir()
       passada.abrir()
     },
     cortar(ponto) {
-      if (naCaverna === null) {
-        naCaverna = ctx.gestoDaCaverna.temCavernaEm(ponto) && !ctx.haAlgoEm(ponto) && telhadoNoPonto(useMapStore.getState().map, ponto) === null
-        if (naCaverna) ctx.gestoDaCaverna.borracha.comecar(ponto)
-      } else if (naCaverna) ctx.gestoDaCaverna.borracha.mover(ponto)
-      if (!naCaverna) passada.cortar(ponto)
+      if (comecouEm === null) {
+        const vazio = !ctx.haAlgoEm(ponto) && telhadoNoPonto(useMapStore.getState().map, ponto) === null
+        comecouEm = !vazio ? 'coisas' : ctx.gestoDoRelevo.temRelevoEm(ponto) ? 'relevo' : ctx.gestoDaCaverna.temCavernaEm(ponto) ? 'caverna' : 'coisas'
+        if (comecouEm === 'relevo') ctx.gestoDoRelevo.apagarEm(ponto)
+        if (comecouEm === 'caverna') ctx.gestoDaCaverna.borracha.comecar(ponto)
+      } else if (comecouEm === 'caverna') ctx.gestoDaCaverna.borracha.mover(ponto)
+      if (comecouEm === 'coisas') passada.cortar(ponto)
     },
     fechar() {
-      if (naCaverna === true) {
-        ctx.gestoDaCaverna.borracha.soltar()
-        return
-      }
+      if (comecouEm === 'caverna') ctx.gestoDaCaverna.borracha.soltar()
+      if (comecouEm === 'caverna' || comecouEm === 'relevo') return
       const { past: antes } = useMapStore.getState()
       passada.fechar()
       // As casas saem quando a conta volta: se a passada já gastou um passo do desfazer, elas entram nele.
@@ -164,6 +169,8 @@ export function criarGestosDoPincel(ctx: ContextoDosGestosDoPincel) {
     if (abismoNoPonto(abismosDoMapa(map), pisoAtivo, point) !== null) return null
     // CAVERNA: é desenhada por cima do Chão. Onde ela está, o clique, o Delete e a borracha são dela, e não da peça que forra o mapa.
     if (ctx.gestoDaCaverna.temCavernaEm(point)) return null
+    // RELEVO: a pedra, a escada e a ponte também; no alto liso o clique continua sendo da peça.
+    if (ctx.gestoDoRelevo.temRelevoEm(point)) return null
     // Só o chão do piso em edição: a peça do térreo não se vê do 1º piso.
     const piece = pecaDeChaoNoPiso(map, pisoAtivo, point)
     return piece ? { kind: 'floor', id: piece.id, draggable: true } : null

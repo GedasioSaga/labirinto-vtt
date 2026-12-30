@@ -23,7 +23,7 @@ const SIDE_ERROR = `Use um número inteiro de 1 a ${MAP_SIDE_MAX}.`
 
 /**
  * Texto do campo como lado do mapa; `null` = vazio, zero, negativo, fração ou
- * lixo. Inteiro acima do teto vira o teto (caça 12/11, P22: aplica 500 e avisa).
+ * lixo. Inteiro acima do teto vira o teto (caça 12/11, P22: aplica o teto e avisa).
  */
 function parseSide(text: string): number | null {
   if (text.trim() === '') return null
@@ -31,7 +31,7 @@ function parseSide(text: string): number | null {
   return isValidMapSide(value) ? value : null
 }
 
-/** O campo pede mais que o teto (e `parseSide` o trouxe para 500). */
+/** O campo pede mais que o teto (e `parseSide` o trouxe para o teto). */
 function passaDoTeto(text: string): boolean {
   const value = Number(text)
   return Number.isInteger(value) && value > MAP_SIDE_MAX

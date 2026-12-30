@@ -9,6 +9,8 @@ import { ehMontanha, varianteDaMontanha } from '../../lib/mobilia/montanha'
 import { ehPintura, varianteDaPintura } from '../../lib/mobilia/pintura'
 import { formaDoMoinho } from '../../lib/mobilia/cataVento'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
+import { ehDirigivel, varianteDoDirigivel } from '../../lib/mobilia/dirigivel'
+import { ehDoCeu } from '../../lib/mobilia/doMovelDaArteNova/ids'
 import { desenhoApagado } from '../../lib/mobilia/efeitosDaPeca'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../../lib/stairCurve'
@@ -132,7 +134,10 @@ export function materiaisDoMovel(prop: MovelParaImagem, tipo: DesenhoDoMovel['ti
   const cores =
     ehCama(tipo)
       ? [normalizarCorDoMovel(prop.mobiliaCor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoCobertor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoTravesseiro)]
-      : [normalizarCorDoMovel(prop.mobiliaCor), normalizarCorDoMovel(prop.mobiliaCorDaLinha)]
+      : [
+          normalizarCorDoMovel(prop.mobiliaCor), normalizarCorDoMovel(prop.mobiliaCorDaLinha),
+          ...(ehDoCeu(tipo) ? [normalizarCorDeTecido(tipo, prop.mobiliaCorDoCobertor), normalizarCorDeTecido(tipo, prop.mobiliaCorDoTravesseiro)] : []),
+        ]
   return LUGARES_DE_MATERIAL[tipo].map((lugar, i) => materialMaisPerto(cores[i], lugar))
 }
 
@@ -231,6 +236,8 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
     ...(ehMontanha(prop.mobilia) && varianteDaMontanha(prop.mobiliaForma) === 1 ? { variante: 1 } : {}),
     // A pintura (28/11/2026): a moldura e o tamanho são a variante do desenho; madeira e médio ficam sem variante.
     ...(ehPintura(prop.mobilia) && varianteDaPintura(prop.mobiliaForma) !== 0 ? { variante: varianteDaPintura(prop.mobiliaForma) } : {}),
+    // O dirigível (30/12/2026): os gomos, as hélices, a escada e o emblema; o de fábrica fica sem variante.
+    ...(ehDirigivel(prop.mobilia) && varianteDoDirigivel(prop) !== 0 ? { variante: varianteDoDirigivel(prop) } : {}),
     // O moinho de torre (03/11/2026) é a variante 1; o Clássico fica sem variante, com a chave (e a semente) de antes.
     ...(prop.mobilia === 'moinho' && formaDoMoinho(prop.mobiliaForma) === 'torre' ? { variante: 1 } : {}),
     // Na semente o giro entra só na placa de seta, como sempre: girar a cama não troca o veio dela.
@@ -281,13 +288,23 @@ export function desvioDaSombraDaPeca(prop: MovelParaImagem, indice: number): { x
 export function subidaDoVaporNaTresQuartos(prop: MovelParaImagem): number {
   const tipo = prop.mobilia
   if (!temTextura(tipo)) return 0
-  const vapor = vaporDoMovelDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao))
+  const vapor = vaporDoMovelDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao), varianteDoDirigivel(prop))
   const chave = chaveDoMovel(prop, 1, 1)
   if (vapor === null || chave === null || !(chave.desenho.casasH > 0)) return 0
   const { casasW, casasH, lado } = chave.desenho
   const pv = pivoNoObjeto(vapor.animacao, vapor.escala, casasW * G, casasH * G)
   const z = subidaDoPontoNaTresQuartos(montarCena({ ...chave.desenho, giro: 0 }), perfilDoTresQuartos(tipo, lado), pv.x, pv.y)
   return (z * prop.height) / (casasH * G)
+}
+
+/** O mesmo para os pontos da peça em que a imagem do mestre vai (30/12/2026), cada um em frações 0..1 da pegada. A cena é montada uma vez só. */
+export function subidasNaTresQuartos(prop: MovelParaImagem, pontos: readonly { readonly x: number; readonly y: number }[]): number[] {
+  const tipo = prop.mobilia
+  const chave = temTextura(tipo) ? chaveDoMovel(prop, 1, 1) : null
+  if (!temTextura(tipo) || chave === null || !(chave.desenho.casasH > 0)) return pontos.map(() => 0)
+  const { casasW, casasH, lado } = chave.desenho
+  const [cena, perfil] = [montarCena({ ...chave.desenho, giro: 0 }), perfilDoTresQuartos(tipo, lado)]
+  return pontos.map(({ x, y }) => (subidaDoPontoNaTresQuartos(cena, perfil, (x - 0.5) * casasW * G, (y - 0.5) * casasH * G) * prop.height) / (casasH * G))
 }
 
 /**
@@ -299,5 +316,5 @@ export function parteParadaDoMovel(prop: Pick<MovelParaImagem, 'mobilia' | 'mobi
   const tipo = prop.mobilia
   if (vista !== undefined || !temTextura(tipo)) return undefined
   if (prop.semFolha === true) return 'parada'
-  return movelQueMexeDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)) === null ? undefined : 'parada'
+  return movelQueMexeDoRegistro(tipo, normalizarVersaoDoMovel(tipo, prop.mobiliaVersao), varianteDoDirigivel(prop)) === null ? undefined : 'parada'
 }

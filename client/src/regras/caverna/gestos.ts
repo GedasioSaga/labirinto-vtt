@@ -91,7 +91,7 @@ function cadaTrecho(medida: MedidaDaMalha, linha: readonly Ponto[], alcance: num
 }
 
 /** Chama `f(q, x, y)` nas células que uma pincelada cobre, e devolve a caixa delas. */
-function pincelar(cena: CenaDaCaverna, pontos: readonly Ponto[], largura: number, f: (q: number, x: number, y: number) => void): Caixa {
+export function pincelar(cena: CenaDaCaverna, pontos: readonly Ponto[], largura: number, f: (q: number, x: number, y: number) => void): Caixa {
   const raio = largura / 2
   const treme = Math.min(raio * 0.5, 0.95) * cena.irregular
   const linha = pontos.length > 1 ? pontos : [pontos[0], pontos[0]]

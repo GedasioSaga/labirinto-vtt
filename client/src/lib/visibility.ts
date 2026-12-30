@@ -6,9 +6,10 @@ import { chaoQueLimita } from './offFloor'
 import { construcoesQueTapam } from './obstaculosDeObjeto'
 import { trechosDosCarimbosQueTapam } from './carimbosQueBarram'
 import { trechosDaRocha } from '../regras/caverna/paredes'
+import { trechosDoRelevo } from '../regras/relevo/dePe'
 import { trechosDasCasas } from '../regras/cidade/paredes'
 import { simplifyRing } from './refineFloor'
-import { distanciaAoTrecho, MIN_HIT_DISTANCE, PARALLEL_EPSILON, trechoSegura, type QuemAtravessa, type Segment } from './linhaDeVisao'
+import { distanciaAoTrecho, MIN_HIT_DISTANCE, PARALLEL_EPSILON, trechoSegura, type Olho, type QuemAtravessa, type Segment } from './linhaDeVisao'
 
 // A parte pura (o tipo do trecho e a linha de visão) mora em `linhaDeVisao.ts`, que o Worker alcança;
 // os importadores antigos seguem lendo daqui.
@@ -64,7 +65,7 @@ function lowerBound(sorted: Float64Array, length: number, value: number): number
  * e o mínimo não depende da ordem dos testes: o polígono sai idêntico.
  * `quem`: quem é luz passa 'luz' (a janela por distância só segura o olho).
  */
-export function computeVisibility(origin: RegionPoint, segments: Segment[], radius: number, quem: QuemAtravessa = 'olho'): RegionPoint[] {
+export function computeVisibility(origin: Olho, segments: Segment[], radius: number, quem: QuemAtravessa = 'olho'): RegionPoint[] {
   if (radius <= 0) return []
   const ox = origin.x
   const oy = origin.y
@@ -82,7 +83,7 @@ export function computeVisibility(origin: RegionPoint, segments: Segment[], radi
     // Segmento inteiro fora do alcance nunca corta um raio antes de `radius`.
     const distance = distanciaAoTrecho(ox, oy, s)
     if (!(distance <= radius)) continue
-    if (!trechoSegura(s, distance, quem)) continue
+    if (!trechoSegura(s, distance, quem, origin)) continue
     const a1 = Math.atan2(s.y1 - oy, s.x1 - ox)
     const a2 = Math.atan2(s.y2 - oy, s.x2 - ox)
     angles[rayCount++] = a1 - ENDPOINT_ANGLE_OFFSET
@@ -262,16 +263,18 @@ export function wallLetsSightThrough(wall: Wall, peekDoorIds?: ReadonlySet<strin
  * + borda do chão. `peekDoorIds`: portas que o jogador desta conta está espiando.
  * A borda do chão só entra na cena de "Fora do Chão" bloqueado (`chaoQueLimita`):
  * na cena livre os obstáculos são os da mesma cena sem nenhuma peça de Chão.
+ * `alcance`: até onde quem olha enxerga, só para as casas da cidade (`trechosDasCasas`).
  */
-export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, naoTapam?: ReadonlySet<string>): Segment[] {
+export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, naoTapam?: ReadonlySet<string>, alcance?: Parameters<typeof trechosDasCasas>[2]): Segment[] {
   const walls = map.walls
     .filter((w) => !wallLetsSightThrough(w, peekDoorIds))
     .map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }))
   // CARIMBO com "Tapa a visão" (Fase 2): a pegada segura o olhar; sem nenhum, nada entra.
   // CASA LEVE do bairro (`regras/cidade/paredes.ts`): segura como parede; a que contém quem olha vem em `naoTapam`.
   // ROCHA da caverna (`regras/caverna/paredes.ts`): segura sempre, até de quem está dentro dela.
-  const rocha = trechosDaRocha(map)
-  const todos = [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam), ...rocha]
+  // BEIRA DO RELEVO (`regras/relevo/dePe.ts`): segura só quem tem os olhos mais baixos que ela.
+  const rocha = [...trechosDaRocha(map), ...trechosDoRelevo(map)]
+  const todos = [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam, alcance), ...rocha]
   if (rocha.length > 0) comRocha.add(todos)
   return todos
 }

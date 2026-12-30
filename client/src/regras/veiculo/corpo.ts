@@ -14,6 +14,8 @@ interface PecaQueAnda {
   lugares: number
   /** Nasce nadando (a água não segura) e preso à água ("Só anda na água"). */
   nada?: true
+  /** Sobe do chão: pousado, baixo e alto (`noAr.ts`). Nasce pousado. */
+  voa?: true
 }
 
 const DIREITA = 90
@@ -36,6 +38,13 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAnda>> = {
   furgao: { frente: () => DIREITA, lugares: 8 },
   caminhao: { frente: () => DIREITA, lugares: 3 },
   foodTruck: { frente: () => DIREITA, lugares: 3 },
+  // Os que voam (29/12/2026).
+  dirigivelDeGomos: { frente: () => DIREITA, lugares: 12, voa: true },
+  dirigivelPequeno: { frente: () => DIREITA, lugares: 4, voa: true },
+  dirigivelDeCarga: { frente: () => DIREITA, lugares: 8, voa: true },
+  dirigivelDeGuerra: { frente: () => DIREITA, lugares: 12, voa: true },
+  balaoDeCesto: { frente: () => DIREITA, lugares: 4, voa: true },
+  planadorAVapor: { frente: () => DIREITA, lugares: 1, voa: true },
 }
 
 export const pecaQueAnda = (mobilia: TipoMobilia | undefined): PecaQueAnda | null => (mobilia === undefined ? null : (PECAS[mobilia] ?? null))

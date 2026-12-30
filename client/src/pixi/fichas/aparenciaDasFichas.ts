@@ -16,7 +16,7 @@ export interface AparenciaDasFichas {
   readonly moldura: (token: Token) => MolduraNaTela | null
   readonly segundas: ReadonlyMap<string, SegundaDaFicha>
   /** Como a arte do veículo com corpo sai nesta tela (`corpoDoVeiculo.ts`); ausente = resolução 1 e a vista de cima. */
-  readonly corpo?: Pick<PinturaDoCorpo, 'resolucao' | 'vistaDosMoveis'>
+  readonly corpo?: Pick<PinturaDoCorpo, 'resolucao' | 'vistaDosMoveis' | 'imagem'>
 }
 
 export const SEM_APARENCIA: AparenciaDasFichas = { moldura: () => null, segundas: new Map() }

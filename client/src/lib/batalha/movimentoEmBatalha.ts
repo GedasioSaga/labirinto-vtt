@@ -1,6 +1,9 @@
 import type { Point } from '../../pixi/world'
 import { dentroDoMapa } from '../../regras/bordaDoMapa'
 import { menorCaminhoComCusto, type CustoDaCasa } from '../../regras/movimento/caminhoComCusto'
+import { foraDoChao, type FichaNoRelevo } from '../../regras/relevo/altura'
+import type { MapaComAlturas } from '../../regras/relevo/dePe'
+import type { Token } from '../../types/map'
 import { pegadaDaFicha, type PegadaNaGrade } from './area'
 import { casaDoPonto, centroDaCasa, chegaAoCentro, conferirPasso, FOLGA_DA_QUINA, menorCaminhoEmBlocos, montarMapaDosBlocos, paredeBarraOPasso, type Casa, type MapaDosBlocos, type ParedeDoPasso } from './blocos'
 
@@ -126,6 +129,13 @@ export function pegadaDaFichaEm(p: Point, size: number | undefined, grid: number
   if (!(grid > 0)) return pegada
   const lado = size === undefined || !Number.isFinite(size) || size <= 0 ? 1 : size
   return { ...pegada, corpo: { col: p.x / grid - lado / 2, row: p.y / grid - lado / 2, lado } }
+}
+
+/** A pegada da ficha com o que o relevo do mapa sabe dela: na ponte ou no ar, a altura dos olhos não é a do chão da casa. */
+export function pegadaNoRelevo(ficha: FichaNoRelevo & Partial<Pick<Token, 'size'>>, grid: number, relevo: MapaComAlturas | undefined): PegadaNaGrade {
+  const pegada = pegadaDaFichaEm(ficha, ficha.size, grid)
+  const fora = relevo === undefined ? undefined : foraDoChao(relevo, ficha)
+  return fora === undefined ? pegada : { ...pegada, foraDoChao: fora }
 }
 
 function limitarAoMapa(casa: Casa, colunas: number, linhas: number): Casa {

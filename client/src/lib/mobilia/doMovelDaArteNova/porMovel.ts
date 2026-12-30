@@ -227,5 +227,17 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     ventiladorDeChao: valor(m.ventiladorDeChao),
     canoGrosso: valor(m.canoGrosso),
     engrenagemDeParede: valor(m.engrenagemDeParede),
+    dirigivelDeGomos: valor(m.dirigivelDeGomos),
+    dirigivelPequeno: valor(m.dirigivelPequeno),
+    dirigivelDeCarga: valor(m.dirigivelDeCarga),
+    dirigivelDeGuerra: valor(m.dirigivelDeGuerra),
+    balaoDeCesto: valor(m.balaoDeCesto),
+    planadorAVapor: valor(m.planadorAVapor),
+    torreDeAtracar: valor(m.torreDeAtracar),
+    heliceDeAeronave: valor(m.heliceDeAeronave),
+    motorDeAeronave: valor(m.motorDeAeronave),
+    ancoraDeCeu: valor(m.ancoraDeCeu),
+    escadaDeCorda: valor(m.escadaDeCorda),
+    sacosDeLastro: valor(m.sacosDeLastro),
   }
 }

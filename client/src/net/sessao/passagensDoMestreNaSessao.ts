@@ -225,11 +225,12 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       })
       // Todas as casas já dadas nesta viagem: o séquito de cada companheiro desvia delas.
       const taken: Seat[] = [leader, ...leadEntourage]
+      const piso = pisoDe(travel.partner)
+      const noPino: LugarNoPiso = { x: travel.partner.x, y: travel.partner.y, piso }
       // Um por vez, na cena como ELE a vê ao chegar: a parede que a tela dele não mostra não o deixa para trás.
       const spots = near.map(({ playerId, token }) => {
-        const { mapa, cortada } = seenOnArrival(playerId, travel.to.map, token, { x: travel.partner.x, y: travel.partner.y }, new Set([token.id]))
-        // Eles chegam no térreo (`applyTransfer`, abaixo): a casa é procurada nele.
-        const spot = companionSpots(mapa, { x: travel.partner.x, y: travel.partner.y }, leader, [lado(token)], taken.slice(1), (casa) => !cortada(travel.partner, casa))[0] ?? null
+        const { mapa, cortada } = seenOnArrival(playerId, travel.to.map, token, noPino, new Set([token.id]))
+        const spot = companionSpots(mapa, noPino, leader, [lado(token)], taken.slice(1), (casa) => !cortada(travel.partner, casa))[0] ?? null
         if (spot !== null) taken.push({ x: spot.x, y: spot.y, size: lado(token) })
         return spot
       })
@@ -257,6 +258,8 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
           toSceneName: travel.to.name,
           x: spot.x,
           y: spot.y,
+          // No andar do pino, com quem pediu.
+          ...(piso === 0 ? {} : { piso }),
         }
         taken.push(...withEntourage(applyTransfer, acompanham, companion.token, travel.to.map, taken, travel.partner))
         // Sem `by`: para ele é a mesma chegada de quem pediu, "Você chegou".
@@ -586,10 +589,11 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
       for (const [playerId, ids] of Object.entries(ownership)) for (const id of ids) ownerOf.set(id, playerId)
       // TAMANHO AO ENTRAR: cada um desce na cidade no lado com que entra nela.
       const chegando = (t: Token): Token => noLadoDeChegada(t, to.map, fromSceneId !== toSceneId)
-      /** A cidade como a dona da ficha a vê ao chegar em `at`, no térreo: o desembarque não leva o piso. */
+      const piso = pisoDe(city.partner)
+      /** A cidade como a dona da ficha a vê ao chegar em `at`, no andar do pino. */
       const chegadaDe = (token: Token, at: RegionPoint): ChaoDaChegada => {
         const playerId = ownerOf.get(token.id)
-        return playerId === undefined ? chaoInteiro(to.map) : seenOnArrival(playerId, to.map, token, { x: at.x, y: at.y }, new Set([token.id]))
+        return playerId === undefined ? chaoInteiro(to.map) : seenOnArrival(playerId, to.map, token, { x: at.x, y: at.y, piso }, new Set([token.id]))
       }
       const spots = landingSpots(to.map, city.partner, landing.map(chegando), (token) => chegadaDe(token, city.partner))
       const told = new Set<string>()
@@ -612,7 +616,7 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
         // puxada quando quem a leva voltasse para lá.
         const companions = carriedBy(from.map, token.id).filter((t) => !memberIds.has(t.id))
         const chegada = chegadaDe(token, spot)
-        const junto = companionArrivals(chegada.mapa, chegando(token), spot, companions.map(chegando), (casa) => !chegada.cortada(spot, casa))
+        const junto = companionArrivals(chegada.mapa, chegando(token), { ...spot, piso }, companions.map(chegando), (casa) => !chegada.cortada(spot, casa))
         arrivals.push({
           transfer: {
             tokenId: token.id,
@@ -623,6 +627,7 @@ export function criarPassagensDoMestreNaSessao(ctx: ContextoDasPassagensDoMestre
             toSceneName: to.name,
             x: spot.x,
             y: spot.y,
+            ...(piso === 0 ? {} : { piso }),
             ...(junto.length === 0 ? {} : { junto }),
           },
           outbound: first && record.clientId !== null ? [{ clientId: record.clientId, msg: sceneChangedFor(to.map, 'master') }] : [],

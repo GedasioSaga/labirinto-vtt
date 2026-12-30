@@ -16,6 +16,8 @@ import { criarTrilhosNoMapa } from '../ferrovia/trilhosNoMapa'
 import { criarGestoDoBairro } from '../bairroNoEditor'
 import { criarCavernaNoMapa } from '../caverna/cavernaNoMapa'
 import { criarGestoDaCaverna } from '../cavernaNoEditor'
+import { criarRelevoNoMapa } from '../relevo/relevoNoMapa'
+import { criarGestoDoRelevo } from '../relevoNoEditor'
 import { criarCidadeNoMapa } from '../cidade/cidadeNoMapa'
 import { tocarSomDePorta } from '../../portas/somDePorta'
 import { criarAlcanceDaBatalha } from '../alcanceDaBatalha'
@@ -189,6 +191,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     },
   })
   pisosNaVista.push(terreno)
+  // A peça de "embaixo de tudo" (P35): antes do Liso, e com ele embaixo das salas e dos desenhos.
+  floorContainer.addChildAt(terreno.fundo, 0)
   // A PINTURA DE CIMA (29/12/2026, `pinturaDeCima.ts`): as pinceladas por cima do Chão com material e do piso da caverna.
   const pinturaDeCima = criarPinturaDeCima({
     palco: { renderer: ctx.app.renderer, ticker: ctx.app.ticker },
@@ -368,6 +372,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   gradeDaBatalha.camada.addChildAt(aurasDaBatalha.camada, 0)
   const calcularAlcance = criarCalculoDoAlcance()
   const tokensContainer = new Container()
+  // QUEM ESTÁ NO AR (30/12/2026): o veículo que voa e quem vai nele saem de `tokensContainer` para cá, por cima dos telhados.
+  const fichasNoAr = new Container()
   // A5 — zonas ocultas por cima do conteúdo: o mestre precisa ver o que cobre.
   const concealZonesContainer = new Container()
   // ZONA DE PERIGO (`gasDoPerigo.ts`): a cor chapada, ou o gás da fumaça com cor, sobre o chão e as salas, sob paredes e fichas.
@@ -506,8 +512,12 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const cavernaNoMapa = criarCavernaNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
   const gestoDaCaverna = criarGestoDaCaverna({ rascunho: draftGraphics, noMapa: cavernaNoMapa })
   pisosNaVista.push(cavernaNoMapa)
+  // RELEVO COM ALTURA: idem.
+  const relevoNoMapa = criarRelevoNoMapa({ el: ctx.el, pedirQuadro: () => ctx.desenho.pedir() })
+  const gestoDoRelevo = criarGestoDoRelevo({ rascunho: draftGraphics, noMapa: relevoNoMapa })
+  pisosNaVista.push(relevoNoMapa)
   // AS SETE ESCOLHAS (`escolhaDoEditor.ts`): o que o Esc solta e o que o Delete apaga, na ordem de sempre.
-  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, bairro: gestoDoBairro, caverna: gestoDaCaverna, poca: pocasNoEditor })
+  const escolhaNoCanvas = criarEscolhaNoCanvas({ barranco: gestoDoBarranco, abismo: gestoDoAbismo, agua: gestoDaAgua, trilhos: gestoDosTrilhos, bairro: gestoDoBairro, caverna: gestoDaCaverna, relevo: gestoDoRelevo, poca: pocasNoEditor })
   // MURO DE FOGO (`muroDeFogoNoEditor.ts`, 15/11/2026): com ele escolhido na ferramenta Objeto, o canvas traça
   // (à mão ou ponto a ponto) em vez de pôr caixa; o rascunho usa o draft. `clearDrafts` é declarado mais abaixo:
   // a função só é chamada depois da montagem.
@@ -525,6 +535,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   const guidesGraphics = new Graphics()
   // Pedido 3, fatia 3: o número de cada vão medido, por cima da cota.
   const guideLabelsContainer = new Container()
+  guideLabelsContainer.addChild(relevoNoMapa.placas)
   // ALINHAMENTO (17/11/2026, `drawAlinhamento.ts`): o laranja das paredes
   // tortas e o verde do traço reto. Moram no container dos rótulos de
   // medida, ANTES dos textos (que nascem depois e ficam por cima): ele já
@@ -601,6 +612,11 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     trilhosDoMapa: trilhosNoMapa.camada,
     cavernaRocha: cavernaNoMapa.rocha,
     cavernaChao: cavernaNoMapa.chao,
+    relevoBase: relevoNoMapa.base,
+    relevoChao: relevoNoMapa.chao,
+    relevoPedra: relevoNoMapa.pedra,
+    relevoPontes: relevoNoMapa.pontes,
+    relevoPontesPorCima: relevoNoMapa.pontesPorCima,
     claroDasJanelas: claroDasJanelasContainer,
     regionStrokesContainer,
     pathsGraphics: pathsContainer,
@@ -641,6 +657,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     pinsContainer,
     telhadosContainer,
     fogosContainer: fogos.camada,
+    fichasNoAr,
     // JUDGE (F3): faixa fixa depois dos telhados, então a "Exportar imagem" e o conta-gotas o tiram (`nosDeTrabalho`).
     judgeContainer: judgeDoMapa.camada,
     fantasmaDeTesteContainer,
@@ -764,10 +781,10 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
     patrolRoutesGraphics, rastrosDoMapa, areasPresasDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
-    calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
+    calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
-    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, escolhaNoCanvas, gestoDoMuroDeFogo,
+    gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,
     anelDoPincelGraphics, angleIndicatorContainer, guidesGraphics, paredesTortasGraphics, tracosRetosGraphics,
     areaSelectionOutlineGraphics, areaMarqueeGraphics, baseDaFaixa, aoDescartarNo, pilha, marqueeHint, guideLabels, barrasPorCima, prediosNoEditor, trensNoMapa, arrastoDoTrem, ligarFichasAosTrens,
   }

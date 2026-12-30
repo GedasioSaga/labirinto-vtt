@@ -8,7 +8,7 @@ import { soSeVale, type SoSe } from '../../../lib/batalha/requisitos/soSe'
 import { atrasDaFrente, direcaoDaRotacao, type Casa, type PegadaNaGrade } from '../../../lib/batalha/area'
 import type { SeloQueMudaOAlcance } from '../../../lib/batalha/alcance/condicoes'
 import type { MapaDoAlcance } from '../../../lib/batalha/alcance/quemEntra'
-import { pegadaDaFichaEm } from '../../../lib/batalha/movimentoEmBatalha'
+import { pegadaDaFichaEm, pegadaNoRelevo } from '../../../lib/batalha/movimentoEmBatalha'
 import { blocosEntreTokens, ordenarAlvosDaMira } from '../../../lib/batalha/ordemDosAlvos'
 import type { CartaParaJogador } from '../../../lib/batalha/vistaDoJogador'
 import type { Personagem } from '../../../lib/personagem'
@@ -37,10 +37,9 @@ export function alvosNaOrdemDaMira<T extends AlvoNaMira>(alvos: readonly T[], fi
   // F2 (fatia F, Giro de Pá): a casa de cada alvo em relação a quem age, para a mira marcar quem está na área.
   const casaDe = (p: { x: number; y: number }): Casa => ({ col: Math.floor(p.x / casa), row: Math.floor(p.y / casa) })
   const daOrigem = casaDe(origem)
-  // Construtor C3: a ficha inteira na grade, pela mesma casa de referência do passo em batalha, com o corpo onde ele está (`pegadaDaFichaEm`, o mesmo do host).
+  // Construtor C3: a ficha inteira na grade, pela mesma casa de referência do passo em batalha, com o corpo onde ele está e a altura dele (`pegadaNoRelevo`, o mesmo do host).
   const pegadaDe = (p: { x: number; y: number }, tokenId: string): PegadaNaGrade => {
-    const size = porId.get(tokenId)?.size
-    return pegadaDaFichaEm(p, size, casa)
+    return pegadaNoRelevo({ ...porId.get(tokenId), ...p }, casa, mapa?.relevo)
   }
   const deQuemAge = pegadaDe(origem, deTokenId)
   const frente = direcaoDaRotacao(porId.get(deTokenId)?.rotation)

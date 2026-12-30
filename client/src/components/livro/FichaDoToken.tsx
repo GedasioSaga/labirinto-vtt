@@ -20,7 +20,7 @@ import { CondicoesDaFicha } from '../condicoes/CondicoesDaFicha'
 import { selectedTokenColor } from '../../lib/tokenColor'
 import { tokenPhotoRef } from '../../lib/tokenPhoto'
 import { tokenPublicNameMode } from '../../lib/tokenPublicName'
-import { nomeDoTamanho, tokenSizeInSquares } from '../../lib/tokenSize'
+import { nomeDoTamanho, tetoDoTamanho, tokenSizeInSquares } from '../../lib/tokenSize'
 import { vehicleOf } from '../../lib/vehicle'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { Cartao, Cartoes, SubFicha } from '../grimorio/Cartoes'
@@ -436,7 +436,7 @@ export function FichaDoToken(props: FichaDoTokenProps) {
         <FichaDoTokenLembrada id="no-mapa" titulo="No mapa" icone="cena" padrao={false} resumo={resumoDoTamanho(token)}>
           {props.comTrava && <ItemTransformControls key={`trava-${token.id}`} {...transformacao} parte="trava" />}
           {/* `key`: o número digitado e não confirmado vai para a ficha em que foi digitado, nunca para a seguinte. */}
-          <TokenSizeControls key={`tamanho-${token.id}`} size={tokenSizeInSquares(token)} {...props.tokenSize} />
+          <TokenSizeControls key={`tamanho-${token.id}`} size={tokenSizeInSquares(token)} maximo={tetoDoTamanho(token)} {...props.tokenSize} />
           <TokenColorControls color={selectedTokenColor(token)} {...props.tokenColor} />
           {/* `tokenPhotoRef`: a foto escolhida pelo JOGADOR vive em `imageData`; sem isto o painel ofereceria "Escolher imagem..." num token que já tem foto. */}
           <TokenImageControls image={tokenPhotoRef(token)} {...props.tokenImage} />

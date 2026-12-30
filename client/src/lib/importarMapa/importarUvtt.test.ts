@@ -192,7 +192,7 @@ describe('importar mapa pronto', () => {
     await tentar('{"resolution": {')
     await tentar(arquivo({ resolution: { pixels_per_grid: 70 } }))
     await tentar(arquivo({ resolution: { ...resolucao, pixels_per_grid: 0 } }))
-    await tentar(arquivo({ resolution: { ...resolucao, map_size: { x: 900, y: 700 } } }))
+    await tentar(arquivo({ resolution: { ...resolucao, map_size: { x: 1200, y: 700 } } }))
     await tentar(arquivo({ image: '' }))
     await tentar(arquivo({ image: btoa('GIF89a nada disso') }))
     vi.stubGlobal('createImageBitmap', async () => Promise.reject(new DOMException('The source image could not be decoded.', 'InvalidStateError')))
@@ -203,7 +203,7 @@ describe('importar mapa pronto', () => {
       'Este arquivo não é um mapa .dd2vtt nem .uvtt: não deu para ler o conteúdo.',
       'Falta o tamanho do mapa neste arquivo.',
       'O tamanho da grade deste arquivo está torto.',
-      'Este mapa tem 900 × 700 casas. O limite é 500 de cada lado.',
+      'Este mapa tem 1200 × 700 casas. O limite é 1000 de cada lado.',
       'Este arquivo não traz a imagem do mapa. Exporte de novo com a imagem dentro.',
       'A imagem deste arquivo não é PNG, JPG nem WebP.',
       'A imagem deste arquivo está estragada e não abre. Exporte o mapa de novo.',

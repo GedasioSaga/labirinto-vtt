@@ -23,7 +23,7 @@ self.addEventListener('message', (evento: MessageEvent<PedidoAoPintor>) => {
   const p = evento.data
   if (p.tipo === 'cena') {
     versao = p.versao
-    // O texto é o `JSON.stringify` da cena que a própria página acabou de montar (`azulejosNoWorker.ts`).
+    // O texto é o de `cenaEmTexto`, que a própria página acabou de montar (`azulejosNoWorker.ts`).
     pintor.trocarCena(JSON.parse(p.cena) as CenaDoPintor)
     return
   }

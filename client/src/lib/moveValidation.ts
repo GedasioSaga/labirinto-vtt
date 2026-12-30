@@ -24,6 +24,7 @@ import { disputamACasa } from '../regras/movimento/altura'
 import { ateOndeOCustoDeixa, custoEntreCasas } from '../regras/movimento/custo'
 import { atravessaAAgua, atravessaOBuraco } from '../regras/movimento/jeito'
 import { paredesDoChaoParaAFicha, paredesParaAndarDaFicha } from '../regras/movimento/paredes'
+import { comOsCascos } from '../regras/veiculo/casco'
 import { saidaDoComodoSemPorta } from '../regras/movimento/saidaDoComodo'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import { terrenoDaCena, type TerrenoDaCena } from '../regras/movimento/terreno'
@@ -155,6 +156,11 @@ export interface TokenMoveOptions {
    * mapa (a tela dela, em que o mapa já é o recorte).
    */
   chaoDaTela?: () => Pick<ChaoDaChegada, 'mapa' | 'naSecreta'>
+  /**
+   * O CASCO POUSADO (30/12/2026, `regras/veiculo/casco.ts`): as fichas cujo casco segura o passo a pé. O host passa só as da última tela
+   * dele: a recusa por um dirigível que ele não vê contaria que está ali. Ausente = as mesmas de `occupants`.
+   */
+  cascos?: readonly Token[]
   /** TERRENO CUSTA MAIS (22/12/2026, item 22): o custo para ESTE jogador (o host monta na tela dele). Ausente = o do próprio mapa. */
   terreno?: TerrenoDaCena
 }
@@ -486,7 +492,8 @@ export function validateTokenMove(
   // A ÁGUA QUE BARRA, idem. Quem nada ou voa atravessa: para ela a água é como a que não existe, e a recusa nunca sai.
   let testeDaAgua: ((agua: Agua) => boolean) | null = null
   const aguaEscondidaDele = (agua: Agua, p: RegionPoint): boolean => (voltando && alem(p)) || atravessaAAgua(token, agua) || (testeDaAgua ??= aguaEscondidaDosJogadores(map))(agua)
-  const paredes = naMaoDoMestre ? semObjetos : ateABorda(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido }))
+  const comCascos = (lista: Wall[]): Wall[] => (options.isHost ? lista : comOsCascos(lista, map, token, options.cascos ?? options.occupants))
+  const paredes = naMaoDoMestre ? semObjetos : ateABorda(comCascos(paredesParaAndarDaFicha(map.walls, map, token, { objeto: escondido, carimbo: carimboEscondido, abismo: abismoEscondido })))
   const temAbismo = paredes !== semObjetos && paredes.some((w) => ehParedeDeAbismo(w.id))
   const caminho = caminhoDaFicha(map, pisoDe(token), from, options.chaoDaTela)
 
@@ -563,11 +570,13 @@ export function validateTokenMove(
       objetoAVista === undefined && abismoAVista === undefined
         ? paredes
         : ateABorda(
-            paredesParaAndarDaFicha(map.walls, map, token, {
-              objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
-              carimbo: carimboEscondido,
-              abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
-            }),
+            comCascos(
+              paredesParaAndarDaFicha(map.walls, map, token, {
+                objeto: (prop) => escondido(prop) || objetoAVista?.(prop) === false,
+                carimbo: carimboEscondido,
+                abismo: (abismo) => abismoEscondido(abismo) || abismoAVista?.(abismo) === false,
+              }),
+            ),
           )
     if (oQueEleVe !== paredes && caminho(to, oQueEleVe) !== null) return { ok: false, reason: 'wall' }
     // Passaria sem as beiras de abismo? Então quem barrou foi o buraco.

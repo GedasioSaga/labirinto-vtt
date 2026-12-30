@@ -19,6 +19,7 @@ import type { SistemaDeRpg } from '../../../lib/sistemaDeRpg'
 import type { CortesDoDano } from '../../../regras/batalha/cortesDoDano'
 import type { RegraDaFicha } from '../../../regras/batalha/regraDaFicha'
 import type { AlvoNoContexto } from '../../../lib/batalha/requisitos/contexto'
+import type { Token } from '../../../types/map'
 
 /** O selo do alvo como a mira o recebe: o do host, ou o do recorte com a regra que mora numa técnica (B34, `regraDaFicha`). */
 export type SeloNaMira = SeloComARegra & SeloQueMarca & { regraDaFicha?: RegraDaFicha }
@@ -189,7 +190,7 @@ export interface GradeDaMira {
 }
 
 /** Uma ficha do mapa como a ordem da mira a lê: a posição (px do mundo); sem posição, vai para o fim do lado dela. */
-export interface FichaComPosicao {
+export interface FichaComPosicao extends Pick<Token, 'piso' | 'movimento' | 'naPonte'> {
   id: string
   x?: number
   y?: number

@@ -10,6 +10,7 @@
  */
 
 import type { MapData, NoPiso } from '../../../types/map'
+import { relevosDoMapa } from '../../../regras/relevo/dePe'
 import { mapaComVaoDasPortas } from '../../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../../pisos'
 import { visionSegments } from '../../visibility'
@@ -20,12 +21,15 @@ import type { MapaDoAlcance } from './quemEntra'
 /** Pelo recorte do piso (`mapaDoPiso` devolve o mesmo objeto enquanto o mapa não muda): refaz só quando o mapa muda. */
 const guardados = new WeakMap<MapData, MapaDoAlcance>()
 
+const doRelevo = (map: MapData, piso: number): Pick<MapaDoAlcance, 'relevo'> =>
+  relevosDoMapa(map).length === 0 ? {} : { relevo: { alturas: map.alturas, alturasVistas: map.alturasVistas, caraDasAlturas: map.caraDasAlturas, width: map.width, height: map.height, grid: map.grid, piso } }
+
 /** O mapa da conta das casas no piso `piso`. `map.width` e `map.height` são as casas da grade. */
 export function mapaDoAlcance(map: MapData, piso: number): MapaDoAlcance {
   const doPiso = mapaDoPiso(map, piso)
   const guardado = guardados.get(doPiso)
   if (guardado !== undefined) return guardado
-  const novo: MapaDoAlcance = { segmentos: map.gridShape === 'hex' ? [] : visionSegments(mapaComVaoDasPortas(doPiso)), colunas: map.width, linhas: map.height, grade: map.grid }
+  const novo: MapaDoAlcance = { segmentos: map.gridShape === 'hex' ? [] : visionSegments(mapaComVaoDasPortas(doPiso)), colunas: map.width, linhas: map.height, grade: map.grid, ...doRelevo(doPiso, piso) }
   guardados.set(doPiso, novo)
   return novo
 }

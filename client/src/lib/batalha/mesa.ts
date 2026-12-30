@@ -216,9 +216,14 @@ export interface EmpurraoNaMesa {
   de: PontoNoMapa
   para: PontoNoMapa
   casas: number
-  /** Parou numa parede que nenhuma jogadora conhece (a sala secreta fechada, a zona oculta): o registro delas não diz parede. */
+  /** Parou numa parede (ou caiu num relevo) que nenhuma jogadora conhece (a sala secreta fechada, a zona oculta): o registro delas não diz. */
   paredeEscondida?: true
+  /** Saiu de cima de uma ponte do relevo: o Desfazer a devolve lá, e não embaixo dela. */
+  daPonte?: true
 }
+
+/** O que o Desfazer precisa do deslocamento, sem o motivo da parada. */
+export const paraODesfazer = ({ de, para, casas, daPonte }: EmpurraoNaMesa): EmpurraoNaMesa => ({ de, para, casas, ...(daPonte === true ? { daPonte } : {}) })
 
 /** Kit magnético (E3): de onde (o token ou a casa de referência), para que lado e quantas casas. */
 export interface PedidoDeDeslocamento {

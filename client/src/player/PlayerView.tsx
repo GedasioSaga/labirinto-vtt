@@ -9,6 +9,7 @@ import { startCameraGlide } from './edgeFollow'
 import { currentRendererResolution, watchDevicePixelRatio } from '../pixi/rendererResolution'
 import { vistaDaCamera } from '../pixi/drawTexturas'
 import { criarDesenhoSobPedido } from '../pixi/desenhoSobPedido'
+import { pararCorpo } from '../pixi/fichas/corpoDoVeiculo'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo, type FundoDaCenaNoPalco } from '../pixi/fundoDaCena'
 import { tintaDoJogador } from '../pixi/mapaDeLuz'
 import { ligarSondaDoQuadro } from '../pixi/sondaDoQuadro'
@@ -202,6 +203,7 @@ function PlayerViewDoCanvas({
   arrivalKey,
   vistaDeBaixo,
   exploradoDeBaixo,
+  rochaDeBaixo,
   espelhoDaCamera,
   corpoNaTela,
   fundoTransparente = false,
@@ -319,6 +321,7 @@ function PlayerViewDoCanvas({
     arrivalKey,
     vistaDeBaixo,
     exploradoDeBaixo,
+    rochaDeBaixo,
     espelhoDaCamera,
     corpoNaTela,
     fundoTransparente,
@@ -577,7 +580,7 @@ function PlayerViewDoCanvas({
         app.ticker.remove(tickMarcadores)
         scene.auras.destruir()
         // O giroflex mora na ficha, que só morre com o palco: sai do relógio antes dele.
-        for (const { corpo } of scene.tokenViews.values()) corpo?.luzes.parar()
+        for (const { corpo } of scene.tokenViews.values()) pararCorpo(corpo)
         scene.ondas.destruir()
         genteRef.current?.destruir()
         genteRef.current = null
@@ -687,7 +690,7 @@ function PlayerViewDoCanvas({
     if (scene) redraw(scene)
     // `arrivalKey` também: a chegada que só muda a chave (levado enquanto olhava outro andar) fica registrada já.
     // BATALHA F3: a forma que liga ou desliga e o selo que entra, conta ou sai repintam as fichas (raro: um por ação).
-  }, [map, vision, explored, exploradoDeBaixo, concealed, glimpses, hazards, gatilhos, peek, porAtravessar, olhares, ownTokens, waitingTokens, settings, arrivalKey, fotoDaForma, selosNasFichas, fichasDeCima])
+  }, [map, vision, explored, exploradoDeBaixo, rochaDeBaixo, concealed, glimpses, hazards, gatilhos, peek, porAtravessar, olhares, ownTokens, waitingTokens, settings, arrivalKey, fotoDaForma, selosNasFichas, fichasDeCima])
 
   // ANIMAÇÕES: ela ligou ou reduziu com o mapa aberto (ou o sistema dela mudou). O redesenho troca o que é parado pelo que se
   // move, e a câmera no mesmo lugar acorda a água e a cachoeira, que só religam o relógio com ela.

@@ -151,6 +151,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   // As máquinas a vapor e as engrenagens de parede (29/12/2026), e as versões que vazam das peças de antes.
   'motorAVapor', 'turbinaAVapor', 'geradorDeCobre', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'ventiladorDeChao', 'holofoteGiratorio', 'relogioDeEngrenagens', 'engrenagemDeParede',
   'caldeiraDeFornalha', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
+  // Os que voam, a hélice e o motor lateral (30/12/2026).
+  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'heliceDeAeronave', 'motorDeAeronave',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -164,6 +166,7 @@ export function ehMovelQueMexe(tipo: string | undefined): boolean {
 export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial',
   'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
+  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'planadorAVapor', 'motorDeAeronave',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

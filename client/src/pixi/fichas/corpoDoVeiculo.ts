@@ -3,9 +3,12 @@ import { versaoDoEstilo } from '../../lib/estiloDoMapa'
 import { versaoDaSombraPintada } from '../../lib/sombra'
 import { shortestTurn, stepTurns, syncTurn, type TokenTurns } from '../../player/tokenTurn'
 import { cantosDoCorpo, objetoNoLugar, temCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
-import type { MapData, Token } from '../../types/map'
+import { alturaDaFicha } from '../../regras/movimento/altura'
+import { podeVoar } from '../../regras/veiculo/noAr'
+import type { Token } from '../../types/map'
 import { drawPropSilhouettes } from '../drawPropSilhouettes'
-import { criarLuzesDoCorpo, type LuzesDoCorpo, type RelogioDasLuzes } from './luzesDoCorpo'
+import { criarLuzesDoCorpo, type LuzesDoCorpo } from './luzesDoCorpo'
+import { criarVooDoCorpo, type TelaDoVoo, type VooDoCorpo } from './vooDoCorpo'
 
 /*
  * O CORPO DO VEÍCULO NA TELA (V3, 26/12/2026): o bote e o carro que viraram ficha se desenham com a arte do objeto deles, e não
@@ -17,21 +20,19 @@ export interface CorpoNaTela {
   desenho: Graphics
   /** O giroflex e o que mais acende, por cima da arte e no mesmo giro dela. */
   luzes: LuzesDoCorpo
+  /** A sombra no chão, as hélices, o vapor e o balanço de quem voa (`vooDoCorpo.ts`); `null` = o veículo não voa. */
+  voo: VooDoCorpo | null
   /** Para onde a ficha olha, em radianos: a arte é pintada nela, e `desenho.rotation` é só o resto do giro em curso. */
   frente: number
-  token: FichaComCorpo
+  token: FichaComCorpo & Pick<Token, 'movimento'>
   grid: number
   pintura: PinturaDoCorpo
 }
 
-export interface PinturaDoCorpo {
-  escala: number
-  resolucao: number
-  vistaDosMoveis?: MapData['vistaDosMoveis']
+/** Sem o relógio (`movimento`), as luzes e as hélices ficam paradas. */
+export interface PinturaDoCorpo extends TelaDoVoo {
   /** O estilo do mapa e a sombra da pintura: trocou, repinta. Quem chama não o passa. */
-  estilo?: string
-  /** O relógio das luzes que se mexem; ausente = elas ficam acesas e paradas. */
-  movimento?: RelogioDasLuzes
+  readonly estilo?: string
 }
 
 const emRadianos = (graus: number | undefined): number => ((graus ?? 0) * Math.PI) / 180
@@ -52,10 +53,26 @@ function mesmaPintura(antes: CorpoNaTela, token: FichaComCorpo, grid: number, pi
   )
 }
 
-/** A arte e as luzes dela no mesmo giro. */
-function virar({ desenho, luzes }: CorpoNaTela, giro: number): void {
+/** A arte, as luzes e as peças dela no mesmo giro. */
+function virar({ desenho, luzes, voo }: CorpoNaTela, giro: number): void {
   desenho.rotation = giro
   luzes.no.rotation = giro
+  voo?.virar(giro)
+}
+
+/** O que só o veículo que voa tem. A peça trocada por uma que não voa leva tudo embora. */
+function porVoo(vista: CorpoNaTela): void {
+  const { token, grid, desenho, luzes, pintura } = vista
+  if (!podeVoar(token)) {
+    vista.voo?.destruir()
+    vista.voo = null
+    return
+  }
+  vista.voo ??= criarVooDoCorpo(desenho, (x, y) => {
+    desenho.position.set(x, y)
+    luzes.no.position.set(x, y)
+  })
+  vista.voo.por({ ...objetoNoLugar(token, grid), x: 0, y: 0 }, alturaDaFicha(token), grid, pintura)
 }
 
 export interface GiroDoCorpo {
@@ -71,6 +88,7 @@ export interface GiroDoCorpo {
  */
 export function sincronizarCorpo(vista: CorpoNaTela | null, token: Token, grid: number, acima: Graphics, daCena: PinturaDoCorpo, { giros, now, animar }: GiroDoCorpo): CorpoNaTela | null {
   if (!temCorpo(token) || token.pino !== undefined) {
+    vista?.voo?.destruir()
     vista?.luzes.no.destroy({ children: true })
     vista?.desenho.removeFromParent()
     vista?.desenho.destroy()
@@ -85,13 +103,15 @@ export function sincronizarCorpo(vista: CorpoNaTela | null, token: Token, grid: 
     const desenho = new Graphics()
     desenho.label = 'corpo-do-veiculo'
     acima.parent?.addChildAt(desenho, acima.parent.getChildIndex(acima))
-    agora = { desenho, luzes: criarLuzesDoCorpo(desenho, pintura.movimento), frente, token, grid, pintura }
+    agora = { desenho, luzes: criarLuzesDoCorpo(desenho, pintura.movimento), voo: null, frente, token, grid, pintura }
     pintar(agora)
   } else if (!mesmaPintura(agora, token, grid, pintura)) {
     Object.assign(agora, { token, grid, pintura })
     pintar(agora)
   }
-  agora.frente = frente
+  // A altura e a força dos efeitos mudam sem repintar a arte: a ficha guardada é sempre a de agora.
+  Object.assign(agora, { token, frente })
+  porVoo(agora)
   agora.luzes.acender(objetoNoLugar(token, grid), pintura.vistaDosMoveis)
   virar(agora, shortestTurn(frente, syncTurn(giros, token.id, { shown: mostrada, target: frente, now, animate: animar })))
   return agora
@@ -102,6 +122,13 @@ export function reescalarCorpo(vista: CorpoNaTela | null, escala: number): void 
   if (vista === null || vista.pintura.escala === escala) return
   vista.pintura = { ...vista.pintura, escala }
   pintar(vista)
+  porVoo(vista)
+}
+
+/** O corpo saiu da tela sem morrer, ou o mapa vai fechar: as luzes e as hélices largam o relógio. */
+export function pararCorpo(vista: CorpoNaTela | null | undefined): void {
+  vista?.luzes.parar()
+  vista?.voo?.parar()
 }
 
 /** A arte virada para `angulo` (radianos), no meio do giro. */

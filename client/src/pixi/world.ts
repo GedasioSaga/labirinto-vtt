@@ -1,4 +1,5 @@
 import { caixaDoCavado } from '../regras/caverna/malha'
+import { caixaDasAlturas } from '../regras/relevo/dePe'
 import { cantosDaCasa, cantosDoLugar, lugarDaPeca } from '../regras/cidade/modelos'
 import type { MapData, Drawing } from '../types/map'
 import { pieceBounds } from '../lib/floorSdf'
@@ -30,7 +31,7 @@ export const MIN_SCALE = 0.1
 export const MAX_SCALE = 4
 
 /** Até onde o zoom do mestre desce, por maior que seja o mapa. */
-const MENOR_ESCALA = 0.02
+const MENOR_ESCALA = 0.01
 /** A tela do mestre, já sem os painéis, em que o mapa grande tem de caber inteiro. */
 const TELA_DO_MESTRE: Viewport = { width: 1280, height: 640 }
 
@@ -38,7 +39,7 @@ export function clampScale(scale: number, menor = MIN_SCALE): number {
   return Math.min(MAX_SCALE, Math.max(menor, scale))
 }
 
-/** O zoom mínimo no editor: os 10% de sempre, ou menos no mapa que não cabe inteiro neles (a cidade de 3.000 casas). */
+/** O zoom mínimo no editor: os 10% de sempre, ou menos no mapa que não cabe inteiro neles (a cidade de 10.000 casas). */
 export function escalaMinimaDoMapa(mapa: Pick<MapData, 'width' | 'height' | 'grid'>): number {
   const [w, h] = [mapa.width * mapa.grid, mapa.height * mapa.grid]
   if (!(w > 0 && h > 0)) return MIN_SCALE
@@ -287,6 +288,8 @@ export function contentBounds(map: MapData): Bounds | null {
   // CAVERNA: só o que foi cavado; a rocha pode ir até a borda do mapa.
   const cavado = caixaDoCavado(map.cavernas)
   if (cavado !== null) bounds = extendBox(bounds, cavado)
+  const comAltura = caixaDasAlturas(map)
+  if (comAltura !== null) bounds = extendBox(bounds, comAltura)
   // O que o mestre pinta e marca no chão também é conteúdo: um mapa feito só
   // de Chão + 1 token enquadrava só o token (zoom a 163%, mapa cortado).
   for (const piece of map.floor) bounds = extendBox(bounds, pieceBounds(piece))

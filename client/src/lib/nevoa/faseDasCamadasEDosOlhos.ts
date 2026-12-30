@@ -3,6 +3,7 @@ import type { ItemPorTipo, TipoDeObjeto } from '../camadas/padrao'
 import { dentroDoMapa } from '../../regras/bordaDoMapa'
 import { debaixoDaTerra, morroPorCima, noMesmoVagao } from '../../regras/ferrovia/naCena'
 import { tunelDaFicha, VISAO_NO_TUNEL } from '../../regras/ferrovia/quemVai'
+import { fichasNoAr } from '../../regras/veiculo/noAr'
 import { computeVisibility } from '../visibility'
 import { cegasDoRaio, ehRaioDaNoite, limitesDoRaio } from './raio'
 import type { MapData, Token, TokenContract } from '../../types/map'
@@ -118,5 +119,12 @@ export function faseDasCamadasEDosOlhos(ctx: {
   // debaixo da terra não olha o morro nem está nele: a volta dela é `noTunel`. Quem está além da borda também não olha: ali
   // não há mapa (`regras/bordaDoMapa.ts`), e ela fica com o que lembra até voltar.
   const ownTokens = layerTokens.filter((t) => enxerga(t) && !noMorro.has(t.id) && dentroDoMapa(map, t))
-  return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, noMorro, comigoNoTunel, noTunel, revealedToPlayer, secretFromPlayer }
+  /**
+   * NO AR (29/12/2026, `regras/veiculo/noAr.ts`): quem vai no veículo que voa olha por cima das paredes, com o mesmo raio, e não está em
+   * lugar nenhum do chão: não abre telhado, sala secreta, cômodo, copa nem túnel, não espia porta e não pisa em perigo. Toda pergunta de
+   * "ela está dentro?" usa `olhosNoChao`; `ownTokens` segue inteira, porque os anéis de visão usam o índice dela.
+   */
+  const noAr = fichasNoAr(mapaDaCena)
+  const olhosNoChao = noAr.size === 0 ? ownTokens : ownTokens.filter((t) => !noAr.has(t.id))
+  return { camadas, nadaOcultoDoJogador, jogadorVeItem, naCamadaDoJogador, terrenoVisivel, radiusByToken, owned, cegas, limitesDaVisao, noite, loanOf, layerTokens, regioesNaCamada, ownTokens, olhosNoChao, noAr, noMorro, comigoNoTunel, noTunel, revealedToPlayer, secretFromPlayer }
 }

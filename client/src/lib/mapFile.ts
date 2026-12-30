@@ -5,6 +5,7 @@ import { vistaDoArquivo } from './doMapFile/vistaDoArquivo'
 import { gasDoArquivo } from './doMapFile/gasDoArquivo'
 import { gasSemNuvens } from '../regras/nuvemDoGas'
 import { rastrosDoArquivo } from './doMapFile/rastrosDoArquivo'
+import { alturasDoArquivo } from './doMapFile/alturasDoArquivo'
 import { cavernaDoArquivo } from './doMapFile/cavernaDoArquivo'
 import { cidadeDoArquivo } from './doMapFile/cidadeDoArquivo'
 import { estacoesDoArquivo } from './doMapFile/estacoesDoArquivo'
@@ -807,7 +808,7 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...cavernaDoArquivo(parsed.cavernas),
+    ...cidadeDoArquivo(parsed.cidade), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

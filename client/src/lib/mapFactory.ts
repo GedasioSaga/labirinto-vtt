@@ -18,8 +18,10 @@ import { carryAttachedPins, carryPinsByTokenSteps } from './pinAttach'
 import { carrierIdOf, followStep } from './carry'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { leaveVehicle, moveTokenWithVehicle, passengerIdsOf } from './vehicle'
+import { mapaEmQueElaAnda } from '../regras/veiculo/noAr'
 import { withRoomLabelStyle, type RoomLabelStylePatch } from './roomLabelStyle'
 import { relevoLigado } from './relevo'
+import { comAsPontes } from '../regras/relevo/altura'
 import { nomesDosLugaresLigados } from './nomesDosLugares'
 import { nuvensLigadas } from './nuvens'
 import { isContinente } from './marcadorDeContinente'
@@ -124,7 +126,10 @@ export function addFloorPieces(map: MapData, pieces: FloorPiece[]): MapData {
 }
 
 export function updateFloorPiece(map: MapData, pieceId: string, patch: Partial<Omit<FloorPiece, 'id'>>): MapData {
-  if (!map.floor.some((piece) => piece.id === pieceId)) return map
+  const daVez = map.floor.find((piece) => piece.id === pieceId)
+  if (daVez === undefined) return map
+  // "Embaixo de tudo" também na lista: quem pergunta o que está por cima num ponto lê a ordem dela.
+  if (patch.noFundo === true) return { ...map, floor: [{ ...daVez, ...patch }, ...map.floor.filter((piece) => piece !== daVez)] }
   return { ...map, floor: map.floor.map((piece) => (piece.id === pieceId ? { ...piece, ...patch } : piece)) }
 }
 
@@ -133,11 +138,13 @@ export function removeFloorPiece(map: MapData, pieceId: string): MapData {
   return { ...map, floor: map.floor.filter((piece) => piece.id !== pieceId) }
 }
 
-/** Move a peça `delta` posições na ordem de aplicação (negativo = mais cedo). */
+/** Move a peça `delta` posições na ordem de aplicação (negativo = mais cedo). As de "embaixo de tudo" ficam sempre antes das outras. */
 export function reorderFloorPiece(map: MapData, pieceId: string, delta: number): MapData {
   const from = map.floor.findIndex((piece) => piece.id === pieceId)
   if (from < 0) return map
-  const to = Math.max(0, Math.min(map.floor.length - 1, from + delta))
+  const embaixo = map.floor.filter((piece) => piece.noFundo === true).length
+  const [comeco, fim] = map.floor[from]?.noFundo === true ? [0, embaixo - 1] : [embaixo, map.floor.length - 1]
+  const to = Math.max(comeco, Math.min(fim, from + delta))
   if (to === from) return map
   const floor = [...map.floor]
   const [piece] = floor.splice(from, 1)
@@ -233,7 +240,8 @@ export function removeToken(map: MapData, tokenId: string): MapData {
  * lembrar dele. Cada ficha levada tem o PRÓPRIO trajeto checado
  * (`followStep`): parede no caminho dela a deixa para trás, mesmo que quem
  * leva tenha passado. PISOS: só a planta do piso DELA (`mapaDoPiso`) barra —
- * no 1º piso, a parede do térreo não é parede. Ficha inexistente: mapa intocado.
+ * no 1º piso, a parede do térreo não é parede. Quem é levada por alguém que
+ * voa (`mapaEmQueElaAnda`) só tem a borda. Ficha inexistente: mapa intocado.
  *
  * VEÍCULO (`lib/vehicle.ts`): quem está a bordo anda o MESMO deslocamento,
  * com a tocha e o pino presos nele, se o trajeto DELE é livre pela mesma
@@ -249,8 +257,11 @@ export function removeToken(map: MapData, tokenId: string): MapData {
  * ponte do host não agenda snapshot para os jogadores (`mapChangeCause`).
  *
  * `rumo`: para onde o veículo com corpo ficou olhando no fim do arrasto da jogadora; ausente = o do passo reto.
+ *
+ * PONTE DO RELEVO: cada ficha que andou fica por cima ou por baixo conforme a altura de onde veio (`comAsPontes`); `camada` é a
+ * escolha do mestre no teclado.
  */
-export function setTokenPosition(map: MapData, tokenId: string, x: number, y: number, rumo?: number): MapData {
+export function setTokenPosition(map: MapData, tokenId: string, x: number, y: number, rumo?: number, camada?: 'cima' | 'baixo'): MapData {
   const moving = map.tokens.find((t) => t.id === tokenId)
   if (moving === undefined) return map
   if (moving.x === x && moving.y === y && (moving.corpo === undefined || rumo === undefined || rumo === moving.rotation)) return map
@@ -266,14 +277,14 @@ export function setTokenPosition(map: MapData, tokenId: string, x: number, y: nu
   }
   const moved: MapData = {
     ...withVehicle,
-    tokens: withVehicle.tokens.map((t) => (follows(t) ? followStep(mapaDoPiso(map, pisoDe(t)), t, dx, dy) : t)),
+    tokens: withVehicle.tokens.map((t) => (follows(t) ? followStep(mapaDoPiso(mapaEmQueElaAnda(map, t), pisoDe(t)), t, dx, dy) : t)),
   }
   let pinned = moved
   // V3 dos veículos: no que tem corpo, o pino dele e os de quem vai a bordo já giraram com ele (`andarComOCorpo`).
   if (moving.corpo === undefined) for (const id of group) pinned = carryAttachedPins(pinned, id, dx, dy)
   // O pino preso à ficha LEVADA anda o passo real dela (zero se a parede a barrou).
   const followerIds = new Set(map.tokens.filter(follows).map((t) => t.id))
-  return carryPinsByTokenSteps(pinned, map.tokens, followerIds)
+  return comAsPontes(map, carryPinsByTokenSteps(pinned, map.tokens, followerIds), camada)
 }
 
 /**
@@ -383,12 +394,12 @@ export function setGridCellSize(map: MapData, cellSize: number): MapData {
   return { ...map, grid: cellSize }
 }
 
-/** Teto do lado do mapa, em casas (caça de 12/11/2026, E15, decisão 18: o mestre escolheu 500). */
-export const MAP_SIDE_MAX = 500
+/** Teto do lado do mapa, em casas. Era 500 (12/11/2026, E15, decisão 18); a cidade de 10.000 casas pede perto de 935. */
+export const MAP_SIDE_MAX = 1000
 
 /**
  * Lado digitado acima do teto vira o teto (caça 12/11, P22): "Criar mapa" e a
- * janela "Tamanho do mapa" criam ou aplicam com 500 e dizem isto, em vez de
+ * janela "Tamanho do mapa" criam ou aplicam com o teto e dizem isto, em vez de
  * recusar. Abaixo do teto o valor passa como veio (quem valida é o chamador).
  */
 export function ladoNoTeto(value: number): number {

@@ -3,6 +3,7 @@ import type { VolanteDela } from '../../net/protocoloDoVolante'
 import type { VolanteDaPagina } from '../conexao/volanteNaConexao'
 import type { PlayerConnection } from '../playerConnection'
 import { VEICULO_PENDENTE_MAX_MS } from '../PlayerVeiculo'
+import { AlturaDoVeiculo } from './AlturaDoVeiculo'
 import { quemDirigeNaTela, RECADO_DO_VOLANTE, textoDaEspera, textoDaPausa, textoDeLargar, textoDeLonge, textoDePassar, textoDePedir, textoDePegar, textoDoPedido, textoForaDaOrdem } from './textosDoVolante'
 import { useRecado } from './useRecado'
 import './volanteDaJogadora.css'
@@ -16,7 +17,7 @@ interface Props {
   readonly volante: VolanteDaPagina
   /** Cena pausada: ela lê quem dirige e que o jogo está em pausa; nenhum botão promete o que o mestre recusaria. */
   readonly paused: boolean
-  readonly connection: Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante'>
+  readonly connection: Pick<PlayerConnection, 'dirigir' | 'pedirVolante' | 'passarVolante' | 'responderVolante' | 'largarVolante' | 'mudarAltura'>
 }
 
 /** Os segundos que faltam, contados na tela a partir da chegada. */
@@ -104,6 +105,7 @@ function NoVeiculo({ dela, volante, paused, connection }: Props & { readonly del
           <span className="pp-rotulo-resto">{semBotao.resto}</span>
         </span>
       )}
+      {dela.altura !== undefined && <AlturaDoVeiculo agora={dela.altura.agora} mudar={!paused && dela.altura.pode === true ? (nivel) => pedir(() => connection.mudarAltura(nivel)) : null} esperando={esperando} />}
       {alcanca && dela.leme === 'vago' && botao(textoDePegar(dela), connection.dirigir)}
       {alcanca && dela.leme === 'alguem' && dela.pedi === undefined && dela.recebi === undefined && botao(textoDePedir(dela), connection.pedirVolante)}
       {dela.pedi !== undefined && (

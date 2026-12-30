@@ -16,6 +16,11 @@ export const TOKEN_SIZE_DEFAULT = 1
  */
 export const TOKEN_SIZE_MIN_SQUARES = 0.25
 export const TOKEN_SIZE_MAX_SQUARES = 6
+/** O teto do veículo que nasceu de um objeto (30/12/2026): o navio e o dirigível passam longe de 6 casas. */
+export const TAMANHO_MAXIMO_DO_VEICULO = 30
+
+/** O maior lado que esta ficha aceita. */
+export const tetoDoTamanho = (token: { corpo?: unknown }): number => (token.corpo === undefined ? TOKEN_SIZE_MAX_SQUARES : TAMANHO_MAXIMO_DO_VEICULO)
 
 /** Quanto o − e o + do campo (e as setas do teclado) mudam o lado: um décimo de casa. */
 export const TOKEN_SIZE_STEP = 0.1
@@ -106,17 +111,17 @@ export interface TamanhoLimitado {
 }
 
 /**
- * O lado que o campo grava: duas casas decimais e dentro de 0,25 a 6. Fora da
+ * O lado que o campo grava: duas casas decimais e dentro de 0,25 a 6 (a 30, no veículo). Fora da
  * faixa (10, 0,1, -1) vira o limite mais perto, com o aviso que o campo mostra
  * embaixo — o número digitado nunca some sem explicação.
  */
-export function limitarTamanho(casas: number): TamanhoLimitado {
+export function limitarTamanho(casas: number, maximo: number = TOKEN_SIZE_MAX_SQUARES): TamanhoLimitado {
   const redondo = arredondarTamanho(casas)
   if (redondo < TOKEN_SIZE_MIN_SQUARES) {
     return { casas: TOKEN_SIZE_MIN_SQUARES, aviso: `Ficou ${nomeDoTamanho(TOKEN_SIZE_MIN_SQUARES)}, o menor tamanho.` }
   }
-  if (redondo > TOKEN_SIZE_MAX_SQUARES) {
-    return { casas: TOKEN_SIZE_MAX_SQUARES, aviso: `Ficou ${nomeDoTamanho(TOKEN_SIZE_MAX_SQUARES)}, o maior tamanho.` }
+  if (redondo > maximo) {
+    return { casas: maximo, aviso: `Ficou ${nomeDoTamanho(maximo)}, o maior tamanho.` }
   }
   return { casas: redondo, aviso: null }
 }
@@ -151,10 +156,10 @@ const FOLGA_DO_DECIMO = 1e-6
  * campo de número do navegador — e não a 1,47, que nunca mais cairia num
  * número redondo.
  */
-export function passoDoTamanho(casas: number, sentido: 1 | -1): TamanhoLimitado {
+export function passoDoTamanho(casas: number, sentido: 1 | -1, maximo: number = TOKEN_SIZE_MAX_SQUARES): TamanhoLimitado {
   const passos = casas * PASSOS_POR_CASA
   const base = sentido > 0 ? Math.floor(passos + FOLGA_DO_DECIMO) : Math.ceil(passos - FOLGA_DO_DECIMO)
-  return limitarTamanho((base + sentido) / PASSOS_POR_CASA)
+  return limitarTamanho((base + sentido) / PASSOS_POR_CASA, maximo)
 }
 
 export interface Point {

@@ -8,7 +8,7 @@ import type { CasaLeve, CidadeDoMapa } from '../../types/mapa/cidade'
 import { casasAbertas, comAsCasasFechadas, semAsCasasAbertas } from './abertas'
 import { ehDaPraca } from './becos'
 import { gravarQuintal } from './blocoDoQuintal'
-import { blocosDepoisDoGesto } from './blocosDoGesto'
+import { blocosDepoisDoGesto, zonaDoQuintal } from './blocosDoGesto'
 import type { Caixa } from './contas'
 import { fazerGesto, type GestoDaCidade, type GestoPedido } from './gestos'
 import { MARCAS, MARCA_ABERTA, N, PORTAO, TORRE } from './modelos'
@@ -33,6 +33,8 @@ export interface RespostaDaCidade {
   readonly patios: number
   /** Quantos ele tinha antes de o mestre desligar o Pátio. */
   readonly patiosDeAntes?: number
+  /** O mestre ligou o Campo em volta e nada nasceu: não há grama ali. */
+  readonly semCampo?: true
   /** A muralha que o gesto criou ou mexeu, e o que ela tem agora. */
   readonly muralha?: { readonly id: number; readonly torres: number; readonly portoes: number }
   /** Ausente = nenhum portão nasceu, andou ou saiu. */
@@ -77,6 +79,9 @@ export function cenaDoMapa(map: MapData): CenaDaCidade {
   }
 }
 
+/** A cena como ela vai ao worker: em texto custa à página metade do que custava copiada como objeto. */
+export const cenaEmTexto = (map: MapData): string => JSON.stringify(cenaDoMapa(map))
+
 /** O gesto sobre este mapa. `null` = a rua que ele muda não está mais aqui. */
 export function gestoNoMapa(map: MapData, pedido: GestoPedido): GestoDaCidade | null {
   if (pedido.tipo !== 'mudarRua') return pedido
@@ -104,9 +109,10 @@ export function contaDoGesto(antes: CenaDaCidade, gesto: GestoDaCidade): Respost
   }
   const { grade, proximo, bairros, casas, muralhas = [] } = cena
   if (bairros.length === 0 && casas.length === 0 && muralhas.length === 0) return { ...comum, cidade: null, patios: 0 }
-  const quintal = quintalDaCidade(cena)
+  const quintal = quintalDaCidade(cena, mexida === undefined ? undefined : zonaDoQuintal(mexida))
   const desligouOPatio = gesto.tipo === 'escolhas' && gesto.muda.patio === false
-  return { ...comum, ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
+  const ligouOCampo = (gesto.tipo === 'escolhas' && gesto.muda.campo === true) || (gesto.tipo === 'contornar' && gesto.escolhas.campo === true)
+  return { ...comum, ...(ligouOCampo && quintal.noCampo === 0 ? { semCampo: true } : {}), ...(gesto.tipo === 'arredoresMudaram' ? { soOQuintal: true } : {}), ...(desligouOPatio ? { patiosDeAntes: quintalDaCidade(antes).patios.get(gesto.bairro) ?? 0 } : {}), cidade: { grade, proximo, bairros, casas, quintal: gravarQuintal(quintal.pecas), ...(muralhas.length === 0 ? {} : { muralhas }) }, patios: bairro === undefined ? 0 : (quintal.patios.get(bairro) ?? 0) }
 }
 
 /** A casa que não mudou continua a MESMA tupla: a resposta do worker chega em cópia, e o desenho só refaz o que é outro. */
@@ -125,7 +131,7 @@ const ehRua = (p: FloorPiece): boolean => p.shape.kind === 'corridor' && p.mater
  * O beco entra debaixo das ruas do mestre: na esquina, o calçamento cobre a ponta de terra dele. A laje da praça entra por cima
  * das que se cruzam nela, qualquer que seja o chão delas. A rua puxada entra por cima, e a mudada fica no lugar.
  */
-function comAsRuas(floor: FloorPiece[], { cidade, ruasNovas, ruasTrocadas, ruasQueSaem }: RespostaDaCidade): FloorPiece[] {
+export function comAsRuas(floor: FloorPiece[], { cidade, ruasNovas, ruasTrocadas, ruasQueSaem }: Pick<RespostaDaCidade, 'ruasNovas' | 'ruasTrocadas' | 'ruasQueSaem'> & { readonly cidade: Pick<CidadeDoMapa, 'bairros'> | null }): FloorPiece[] {
   if (ruasNovas.length === 0 && ruasTrocadas.length === 0 && ruasQueSaem.length === 0) return floor
   const saem = new Set(ruasQueSaem)
   const trocadas = new Map(ruasTrocadas.map((p) => [p.id, p]))
@@ -162,8 +168,9 @@ export function comACidade(antes: MapData, resposta: RespostaDaCidade): MapData 
   const { quintal, muralhas } = resposta.cidade
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
   const abertas = casasAbertas(map)
+  const pronta = map.cidade?.pronta
   return {
     ...map, floor, walls,
-    cidade: { ...resposta.cidade, casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
+    cidade: { ...resposta.cidade, ...(pronta === undefined ? {} : { pronta }), casas: mesmasCasas(map.cidade?.casas ?? [], casas), quintal: blocosDepoisDoGesto(map.cidade?.quintal ?? [], quintal, resposta.mexida), ...(abertas.length === 0 ? {} : { abertas }), ...(muralhas === undefined ? {} : { muralhas: mesmasMuralhas(map.cidade?.muralhas ?? [], muralhas) }) },
   }
 }

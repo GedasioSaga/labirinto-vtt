@@ -1,11 +1,13 @@
 import type { MapData, Token, TokenVehicle } from '../types/map'
-import type { MelhoriaDoVeiculo } from '../types/mapa/fichas'
+import type { MelhoriaDoVeiculo, VooDoVeiculo } from '../types/mapa/fichas'
 import { followStep } from './carry'
 import { carryAttachedLights, moveTokenCarryingLights } from './lightAttachment'
 import { carryPinsByTokenSteps } from './pinAttach'
 import { mapaDoPiso, pisoDe } from './pisos'
 import { tokenSizeInSquares } from './tokenSize'
 import { assentosDoCorpo, casasAteOCorpo, temCorpo, type FichaComCorpo } from '../regras/veiculo/corpo'
+import { porOndeEmbarca } from '../regras/veiculo/embarque'
+import { estaNoAr, mapaDoPassoDoVeiculo } from '../regras/veiculo/noAr'
 import { rotacaoNoDestino } from '../regras/veiculo/passoDoCorpo'
 import { comMudancaNaViagem, lerViagem, type EscolhasDaViagem } from '../regras/veiculo/viagem'
 
@@ -26,6 +28,8 @@ export const VEHICLE_SEATS_MIN = 1
 export const VEHICLE_SEATS_MAX = 20
 /** Lugares de quem acabou de ligar o veículo: o cesto do pedido leva dois. */
 export const VEHICLE_SEATS_DEFAULT = 2
+/** Casas a mais por passo que o mestre pode dar a quem voa. */
+export const PASSO_DO_VOO_MAX = 20
 /** Teto do id de ficha lido do disco: id do app é curto; texto enorme é lixo. */
 const PASSENGER_ID_MAX_LENGTH = 128
 
@@ -38,7 +42,7 @@ function isSeatCount(value: unknown): value is number {
 }
 
 /** O que o veículo tem além dos lugares e de quem vai nele: passa de uma versão dele para a outra (subir, descer, trocar os lugares). */
-type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista' | 'motoristaVeioDe' | 'soNaAgua' | 'viagem'>
+type RestoDoVeiculo = Pick<TokenVehicle, 'melhorias' | 'entrada' | 'contaTripulacao' | 'motorista' | 'motoristaVeioDe' | 'soNaAgua' | 'viagem' | 'voo'>
 
 /**
  * A marca de quem dirige que ainda vale com `ids` a bordo. Quem dirigia saiu: com mapa de dentro o volante fica VAGO, porque
@@ -67,7 +71,17 @@ function buildVehicle(lugares: number, passageiros: readonly string[], resto: Re
     ...(typeof motorista === 'string' && resto.motoristaVeioDe !== undefined ? { motoristaVeioDe: resto.motoristaVeioDe } : {}),
     ...(resto.soNaAgua === true ? { soNaAgua: true } : {}),
     ...(resto.viagem === undefined ? {} : { viagem: resto.viagem }),
+    ...(resto.voo === undefined ? {} : { voo: resto.voo }),
   }
+}
+
+/** O voo como vem do disco: só o que foge da fábrica fica. */
+function lerVoo(value: unknown): VooDoVeiculo | undefined {
+  if (!isRecord(value)) return undefined
+  const { passo } = value
+  const casas = typeof passo === 'number' && Number.isInteger(passo) && passo > 0 && passo <= PASSO_DO_VOO_MAX ? { passo } : {}
+  const voo: VooDoVeiculo = { ...casas, ...(value.soOMestre === true ? { soOMestre: true } : {}) }
+  return Object.keys(voo).length === 0 ? undefined : voo
 }
 
 /** Teto do que uma melhoria soma e de quantas um veículo guarda: arquivo editado à mão não vira um barco que atravessa o mapa. */
@@ -96,6 +110,7 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
   const ids = lista.filter((id): id is string => typeof id === 'string' && id.length <= PASSENGER_ID_MAX_LENGTH)
   const { entrada, motorista, motoristaVeioDe } = value
   const viagem = lerViagem(value.viagem)
+  const voo = lerVoo(value.voo)
   const ehId = (id: unknown): id is string => typeof id === 'string' && id !== '' && id.length <= PASSENGER_ID_MAX_LENGTH
   return buildVehicle(value.lugares, ids, {
     melhorias: lerMelhorias(value.melhorias),
@@ -105,6 +120,7 @@ export function readTokenVehicle(value: unknown): TokenVehicle | undefined {
     ...(ehId(motoristaVeioDe) ? { motoristaVeioDe } : {}),
     ...(value.soNaAgua === true ? { soNaAgua: true } : {}),
     ...(viagem === undefined ? {} : { viagem }),
+    ...(voo === undefined ? {} : { voo }),
   })
 }
 
@@ -254,7 +270,8 @@ export function assentarNoCorpo(map: MapData, vehicleId: string): MapData {
  * no fim do arrasto dela (`regras/veiculo/trilha.ts`); ausente = o do passo reto.
  */
 export function andarComOCorpo(map: MapData, veiculo: Token & FichaComCorpo, x: number, y: number, rumo?: number): MapData {
-  const rotation = rumo ?? rotacaoNoDestino(map, veiculo, { x, y })
+  // No ar a parede de baixo não o impede de virar.
+  const rotation = rumo ?? rotacaoNoDestino(mapaDoPassoDoVeiculo(map, veiculo), veiculo, { x, y })
   const giro = ((rotation - (veiculo.rotation ?? 0)) * Math.PI) / 180
   const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
   const junto = <T extends { x: number; y: number }>(peca: T): T => {
@@ -285,11 +302,12 @@ export function comMelhorias(map: MapData, vehicleId: string, lugares: number, m
   return withVehicle(map, vehicleId, buildVehicle(seats, passengerIdsOf(map, vehicleId), { ...atual, melhorias: [...melhorias] }))
 }
 
-/** As casas que o veículo dirigido pela ficha soma ao passo dela (vela maior, remos); 0 = a pé, passageira ou barco comum. */
+/** As casas que o veículo dirigido pela ficha soma ao passo dela (vela maior, remos, a velocidade de quem voa); 0 = a pé, passageira ou barco comum. */
 export function passoDoVeiculo(map: MapData, tokenId: string): number {
   const veiculo = vehicleDrivenBy(map, tokenId)
   if (veiculo === null) return 0
-  return (vehicleOf(veiculo)?.melhorias ?? []).reduce((soma, { casas = 0 }) => soma + casas, 0)
+  const { melhorias = [], voo } = vehicleOf(veiculo) ?? {}
+  return melhorias.reduce((soma, { casas = 0 }) => soma + casas, voo?.passo ?? 0)
 }
 
 /**
@@ -331,6 +349,11 @@ export function isNearVehicle(map: Pick<MapData, 'grid'>, vehicle: Token, token:
   return gap <= VEHICLE_BOARD_REACH_CELLS + BOARD_REACH_EPSILON_CELLS
 }
 
+/** A ficha alcança o veículo para subir: encostada nele, no chão; no ar, pela escada de corda ou pela torre de atracar (`regras/veiculo/embarque.ts`). */
+export function alcancaOEmbarque(map: Pick<MapData, 'grid' | 'props'>, vehicle: Token, token: Token): boolean {
+  return estaNoAr(vehicle) ? porOndeEmbarca(map, vehicle, token) !== null : isNearVehicle(map, vehicle, token)
+}
+
 /** Por que o embarque não aconteceu. */
 export type BoardRefusal = 'cheio' | 'longe' | 'sem-veiculo' | 'sem-ficha' | 'propria' | 'e-veiculo'
 
@@ -338,7 +361,7 @@ export type BoardResult = { ok: true; map: MapData } | { ok: false; motivo: Boar
 
 /**
  * Põe a ficha `tokenId` a bordo do veículo `vehicleId`. Recusa com o motivo,
- * sem mexer no mapa: veículo cheio, ficha longe do veículo (`isNearVehicle`),
+ * sem mexer no mapa: veículo cheio, ficha longe do veículo (`alcancaOEmbarque`),
  * ficha que não é veículo, a própria ficha, outro veículo, ficha que não está
  * na cena. Quem já está a bordo: o mesmo mapa, mesmo longe (mapa de arquivo).
  * Quem estava noutro veículo desce dele antes (um lugar por ficha).
@@ -353,7 +376,7 @@ export function boardVehicle(map: MapData, vehicleId: string, tokenId: string): 
   if (vehicleOf(passenger) !== null) return { ok: false, motivo: 'e-veiculo' }
   const aboard = passengerIdsOf(map, vehicleId)
   if (aboard.includes(tokenId)) return { ok: true, map }
-  if (!isNearVehicle(map, vehicleToken, passenger)) return { ok: false, motivo: 'longe' }
+  if (!alcancaOEmbarque(map, vehicleToken, passenger)) return { ok: false, motivo: 'longe' }
   if (aboard.length >= vehicle.lugares) return { ok: false, motivo: 'cheio' }
   return { ok: true, map: withVehicle(leaveVehicle(map, tokenId), vehicleId, buildVehicle(vehicle.lugares, [...aboard, tokenId], vehicle)) }
 }
@@ -403,6 +426,17 @@ export function comViagem(map: MapData, vehicleId: string, mudanca: Partial<Esco
   const viagem = comMudancaNaViagem(antes, mudanca)
   if (JSON.stringify(viagem) === JSON.stringify(antes)) return map
   return withVehicle(map, vehicleId, viagem === undefined ? resto : { ...resto, viagem })
+}
+
+/** O voo do veículo (as casas a mais por passo e quem muda a altura): o que voltou à fábrica sai do arquivo. */
+export function comVoo(map: MapData, vehicleId: string, mudanca: { passo?: number; soOMestre?: boolean }): MapData {
+  const token = map.tokens.find((t) => t.id === vehicleId)
+  const vehicle = token === undefined ? null : vehicleOf(token)
+  if (vehicle === null) return map
+  const { voo: antes, ...resto } = vehicle
+  const voo = lerVoo({ ...antes, ...mudanca })
+  if (voo?.passo === antes?.passo && voo?.soOMestre === antes?.soOMestre) return map
+  return withVehicle(map, vehicleId, voo === undefined ? resto : { ...resto, voo })
 }
 
 /** "Contar a tripulação": os NPCs dentro também ocupam lugar. Desligado, a chave sai. */
@@ -535,7 +569,7 @@ export interface VehicleSeatOption {
   aBordo: boolean
   /** Dá para marcar ou desmarcar: quem está a bordo sempre; quem está fora, só perto do veículo e com lugar livre. */
   disponivel: boolean
-  /** Fora do veículo e longe dele (`isNearVehicle`): o painel diz por que não sobe. */
+  /** Fora do veículo e longe dele (`alcancaOEmbarque`): o painel diz por que não sobe. */
   longe: boolean
 }
 
@@ -553,7 +587,7 @@ export function vehicleSeatOptions(map: MapData, vehicleId: string): VehicleSeat
     .filter((t) => t.id !== vehicleId && vehicleOf(t) === null)
     .map((t) => {
       const aBordo = aboard.includes(t.id)
-      const longe = !aBordo && !isNearVehicle(map, vehicleToken, t)
+      const longe = !aBordo && !alcancaOEmbarque(map, vehicleToken, t)
       return { id: t.id, nome: t.name.trim() === '' ? 'Ficha sem nome' : t.name, aBordo, disponivel: aBordo || (!cheio && !longe), longe }
     })
 }

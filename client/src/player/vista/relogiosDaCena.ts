@@ -7,6 +7,9 @@ import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
 import { porNoMundo } from '../../pixi/luz/noMundo'
+import { escuroDaCaverna } from '../../regras/caverna/escuro'
+import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
+import { luzesDaLava } from '../../regras/luz/lavaQueClareia'
 import { anelSemACabeca } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { registrarCameraDaBatalha } from '../../pixi/cameraDaBatalha'
 import { registrarFichasDoImpacto } from '../../pixi/impactoNasFichas'
@@ -375,9 +378,11 @@ export function ligarRelogiosDaCena(
     const vista = { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height }
     scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
     scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })
-    if (tinta === null) {
-      // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
-      for (const renderer of scene.luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
+    // A caverna dela é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
+    const escuro = escuroDaCaverna(m, 0)
+    // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
+    if (tinta === null) for (const renderer of scene.luzesPorNo.todos()) renderer.bater(prefersReducedMotion())
+    if (tinta === null && escuro === null) {
       scene.mapaDeLuz.atualizar(null)
       if (world.children[world.children.length - 1] !== scene.neblina.camada) world.addChild(scene.neblina.camada)
       return
@@ -385,7 +390,8 @@ export function ligarRelogiosDaCena(
     // Sempre os últimos filhos do mundo (tinta, neblina, contorno): a pilha pode ter criado um nó de camada depois deles.
     porNoMundo(world, [...scene.mapaDeLuz.nos, scene.neblina.camada, scene.mapaDeLuz.contorno], null)
     const fichas: FichaComContorno[] = []
-    for (const id of own) {
+    // O contorno é o da noite: de dia, só com a caverna escura, a ficha fica como sempre.
+    for (const id of tinta === null ? [] : own) {
       const view = scene.tokenViews.get(id)
       if (view !== undefined && view.wrapper.visible && view.pino === null) fichas.push({ x: view.wrapper.x, y: view.wrapper.y, raio: view.radius, arcos: anelSemACabeca(view.moldura) })
     }
@@ -393,8 +399,11 @@ export function ligarRelogiosDaCena(
     const comFundo = latestRef.current.fundoDaCena !== undefined
     scene.mapaDeLuz.atualizar({
       tinta,
+      escuro,
       revisao: scene.revisaoDoMapaDeLuz.de(pecasDaLuz(m)),
-      luzes: () => visibleLights(m.lights, m.hiddenLayers),
+      // A da lava sai só da lava que ela recebeu.
+      luzes: () => [...visibleLights(m.lights, m.hiddenLayers), ...luzesDaLava(m.aguas, m, 0)],
+      deOnde: (peca) => foraDaRocha(peca, m, 0),
       obstaculos: () => obstaculosDasLuzes(scene, m),
       mapa: { largura: m.width * m.grid, altura: m.height * m.grid },
       alemDaBorda: comFundo,
@@ -410,7 +419,8 @@ export function ligarRelogiosDaCena(
       luzViva: m.luzViva,
       // Com a penumbra: o claro só no conhecido (o nunca visto sai numa cor só) e a beira macia (peça E).
       // Com fundo também, sempre: além da borda não há névoa que tape o claro que ela não conhece.
-      conhecido: scene.penumbra === null && !comFundo ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
+      // E com a caverna escura: o escuro também acaba onde acaba o que ela conhece.
+      conhecido: scene.penumbra === null && !comFundo && escuro === null ? null : { contexto: scene.knownMask.context, revisao: scene.revisaoDaNevoa },
       luzMacia: scene.penumbra !== null,
     })
     const { refeitos, ultimoMs, maiorMs } = scene.mapaDeLuz.medidas

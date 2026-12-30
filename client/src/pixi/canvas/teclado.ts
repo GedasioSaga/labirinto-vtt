@@ -22,6 +22,7 @@ import type { DrawingTool } from '../../types/tools'
 import type { criarGestoDaAgua } from '../aguaNoEditor'
 import type { GestoDosTrilhos } from '../trilhosNoEditor'
 import type { GestoDoBairroNoEditor } from '../bairroNoEditor'
+import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import type { GestoDaCavernaNoEditor } from '../cavernaNoEditor'
 import type { criarGestoDoBarranco } from '../barrancoNoEditor'
 import type { createCarimboAlcaGesture } from '../carimboAlcaGesture'
@@ -470,7 +471,8 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
       estadoNoEsc.selectedPinId === null &&
       estadoNoEsc.barrancoEscolhido === null &&
       (estadoNoEsc.activeTool !== 'trilhos' || useFerramentaDosTrilhos.getState().escolhido === null) &&
-      (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null)
+      (estadoNoEsc.activeTool !== 'bairro' || useFerramentaDoBairro.getState().escolhido === null) &&
+      (estadoNoEsc.activeTool !== 'relevo' || useFerramentaDoRelevo.getState().escolhido === null)
     ctx.clearDrafts()
     // O risco do Barranco e a água escolhidos soltam.
     escolhaNoCanvas.soltarTerrenoNoEsc()
@@ -484,7 +486,11 @@ export function criarTecladoDoCanvas(ctx: ContextoDoTeclado): TecladoDoCanvas {
     }
     // O conjunto e o pino aberto soltam; a zona aberta fica.
     escolhaNoCanvas.soltarPainelNoEsc()
-    if (nadaParaCancelar) estadoNoEsc.setActiveTool('select')
+    if (!nadaParaCancelar) return
+    // BAIRRO (P35): primeiro solta o modo, e a mão volta a andar no mapa; só depois a ferramenta.
+    const { modo, setModo } = useFerramentaDoBairro.getState()
+    if (estadoNoEsc.activeTool === 'bairro' && modo !== 'mover') setModo('mover')
+    else estadoNoEsc.setActiveTool('select')
   }
 
   const runShortcut = (action: Acao) => {
