@@ -95,9 +95,3 @@ export const ITENS = {
   quadro: c('Retrato antigo', 'curiosidade', 310, ['quadro', { moldura: '#b08a4a', fundo: '#6f7c6a' }], 'Quem é? O verso diz, mas foi raspado.', 'Peça de coleção.'),
   espadaVelha: c('Espada do salão', 'arma', 420, ['espada', { lamina: '#ced6d8', cabo: '#7c3636', guarda: '#d3a84f', comp: 1.08 }], 'Nunca foi usada. Ou limparam muito bem.', 'Arma de cerimônia, com fio.', { grupo: 'arma', numeros: { Corte: 9, Alcance: 3, Peso: 3 }, defeito: 'o fio foi refeito há pouco' }),
 }
-
-/** Os pintores que o mestre pode escolher para uma mercadoria inventada por ele: nome na tela e um item que empresta o desenho. */
-export const DESENHOS_PRONTOS = [
-  ['Frasco', 'pocaoVermelha'], ['Livro', 'livroVerde'], ['Espada', 'espadaCurta'], ['Saco', 'farinha'], ['Pote', 'unguento'], ['Joia', 'rubi'],
-  ['Papel', 'passe'], ['Chave', 'quartoChave'], ['Tecido', 'seda'], ['Estátua', 'corvo'], ['Garrafa', 'vinho'], ['Caixa', 'cha'],
-]

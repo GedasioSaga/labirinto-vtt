@@ -51,7 +51,7 @@ export function corteDele(mundo, quem) {
 }
 
 /** Quanto ele se interessa pela categoria: 0 = não compra. */
-export const interesse = (mundo, categoria) => TIPOS[mundo.loja.tipo].gosta[categoria] ?? 0
+const interesse = (mundo, categoria) => TIPOS[mundo.loja.tipo].gosta[categoria] ?? 0
 
 /** A mercadoria da loja igual à coisa da mochila, se há. */
 export const mesmaMercadoria = (mundo, item, nome) => mundo.loja.estoque.find((m) => m.item === item && (m.nome ?? '') === (nome ?? ''))

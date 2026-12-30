@@ -7,13 +7,13 @@ const RAIZ = path.resolve(__dirname, '..', '..', '..', '..')
 const SAIDA = path.join(__dirname, '..', 'index.html')
 const TETO_DA_PAGINA = 1024 * 1024
 
-const { outputFiles } = require(path.join(RAIZ, 'node_modules', 'esbuild')).buildSync({
-  entryPoints: [path.join(__dirname, 'tela', 'entrada.js')], bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'error',
-})
-const pagina = outputFiles[0].text
-if (/<\/script/i.test(pagina)) throw new Error('o pacote tem "</script" e quebraria a página')
+const empacotar = (arquivo) => require(path.join(RAIZ, 'node_modules', 'esbuild')).buildSync({
+  entryPoints: [path.join(__dirname, 'tela', arquivo)], bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'error',
+}).outputFiles[0].text
+const [pagina, pintor] = ['entrada.js', 'pintor.js'].map(empacotar)
+if ([pagina, pintor].some((x) => /<\/script/i.test(x))) throw new Error('o pacote tem "</script" e quebraria a página')
 let html = fs.readFileSync(path.join(__dirname, 'pagina.html'), 'utf8')
-for (const [marca, texto] of Object.entries({ '/*ESTILO*/': fs.readFileSync(path.join(__dirname, 'estilo.css'), 'utf8'), '/*PAGINA*/': pagina })) {
+for (const [marca, texto] of Object.entries({ '/*ESTILO*/': fs.readFileSync(path.join(__dirname, 'estilo.css'), 'utf8'), '/*PINTOR*/': pintor, '/*PAGINA*/': pagina })) {
   if (!html.includes(marca)) throw new Error(`pagina.html sem a marca ${marca}`)
   html = html.replace(marca, () => texto)
 }

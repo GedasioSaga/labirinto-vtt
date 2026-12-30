@@ -82,5 +82,5 @@ export const EVENTOS = [
 ]
 
 /** A amizade em palavras: é só isto que ela lê. */
-export const DEGRAUS_DA_AMIZADE = [[0, 'Desconhecida'], [20, 'Já veio aqui'], [40, 'Freguesa'], [65, 'Amiga da casa'], [90, 'Da família']]
+const DEGRAUS_DA_AMIZADE = [[0, 'Desconhecida'], [20, 'Já veio aqui'], [40, 'Freguesa'], [65, 'Amiga da casa'], [90, 'Da família']]
 export const degrauDaAmizade = (n) => DEGRAUS_DA_AMIZADE.filter(([de]) => n >= de).at(-1)[1]

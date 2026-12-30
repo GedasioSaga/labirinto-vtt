@@ -6,7 +6,7 @@ import { misturar, sorteio } from '../conta/sorteio.js'
 const COURO = '#7a573a'
 const metalClaro = (p, d, o = 0.75) => p.brilho(d, 1.7, o, '#fbfbf4')
 
-export const PINTORES = {
+const PINTORES = {
   espada(p, { lamina, cabo, guarda, comp }) {
     const alto = 74 * comp
     const g = 97 - 25 * Math.min(1, comp + 0.12)

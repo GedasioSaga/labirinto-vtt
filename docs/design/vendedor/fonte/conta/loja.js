@@ -10,7 +10,7 @@ import { abrirLeilao, darLance, passarTempo } from './leilao.js'
 import { fala } from './falas.js'
 import { sortearAparencia, nomeDoVendedor } from './aparencia.js'
 
-export const BANDEJA_MAX = 8
+const BANDEJA_MAX = 8
 const FALAS_GUARDADAS = 14
 const vaga = (id, item, qtd = 1, mais = {}) => ({ id, item, qtd, ...mais })
 
@@ -67,13 +67,13 @@ export const naBandeja = (pessoa, id) => pessoa.bandeja.leva.find((l) => l.m ===
 export const livres = (mundo, m) => m.qtd - (mundo.leilao?.fim === null && mundo.leilao.m === m.id ? 1 : 0) - Object.values(mundo.pessoas).reduce((s, p) => s + (p.dentro ? naBandeja(p, m.id) : 0), 0)
 /** De quem é a bandeja que está com a última. */
 export const comQuemEsta = (mundo, quem, m) => outros(mundo, quem).find((p) => naBandeja(mundo.pessoas[p], m.id) > 0) ?? null
-export const vePorBaixo = (mundo, quem) => liga(mundo, 'balcao') && (mundo.pessoas[quem].sabeSenha || (liga(mundo, 'amizade') && mundo.pessoas[quem].amizade >= valorDe(mundo, 'balcao')))
+const vePorBaixo = (mundo, quem) => liga(mundo, 'balcao') && (mundo.pessoas[quem].sabeSenha || (liga(mundo, 'amizade') && mundo.pessoas[quem].amizade >= valorDe(mundo, 'balcao')))
 export const podeVer = (mundo, quem, m) => !m.escondida || vePorBaixo(mundo, quem)
 export const atendida = (mundo, quem) => !liga(mundo, 'fila') || mundo.fila[0] === quem
 export const dividaDe = (mundo, quem) => mundo.loja.fiados.filter((f) => f.quem === quem).reduce((s, f) => s + f.valor, 0)
 
 /** O que a pessoa pode gastar agora: as moedas do maior lance ficam presas até a vela apagar. */
-export function emMaos(mundo, p) {
+function emMaos(mundo, p) {
   const l = mundo.leilao
   return p.bolsa - (l && l.fim === null && l.dono !== null && mundo.pessoas[l.dono] === p ? l.preco : 0)
 }

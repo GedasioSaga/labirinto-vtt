@@ -36,7 +36,7 @@ function andar(n, quanto) {
 }
 
 /** Quanto a oferta dela ofende: 1 ou mais é insulto. Só usa o que ela também vê (o primeiro preço), e o jeito dele. */
-export const audacia = (n, valor) => Math.max(0, distancia(n, n.etiqueta, valor) / Math.max(1, n.etiqueta)) / JEITOS[n.jeito].aguenta
+const audacia = (n, valor) => Math.max(0, distancia(n, n.etiqueta, valor) / Math.max(1, n.etiqueta)) / JEITOS[n.jeito].aguenta
 
 /** Uma oferta dela. Devolve o que ele sentiu: 'aceita', 'contra', 'insulto', 'forca', 'ultima' ou 'perdeu'. Muda o próprio `n`. */
 export function oferecer(n, valor, r) {

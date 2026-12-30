@@ -177,7 +177,8 @@ export function criarJogadora(nucleo, palco, avisar) {
     const lugar = movimento.lugarDe(peca)
     const direita = lugar.x + PALCO.esq > 0
     cartao.dataset.lado = nucleo.lista ? 'lista' : direita ? 'direita' : 'esquerda'
-    if (!nucleo.calmo) {
+    if (nucleo.calmo) cartao.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: 'ease' })
+    else {
       const c = movimento.lugarDe(cartao)
       cartao.style.transformOrigin = `${lugar.x + lugar.w / 2 - c.x}px ${lugar.y + lugar.h / 2 - c.y}px`
       cartao.animate([{ opacity: 0, transform: 'scale(0.94)' }, { opacity: 1, transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })

@@ -119,5 +119,5 @@ function quadro(agora) {
 
 mudarDeTela('jogadora')
 requestAnimationFrame(quadro)
-// O que o teste de tela lê: o mundo e a medida, sem mexer em nada.
-window.vendedor = { nucleo, medida: () => palco.escala() }
+// O que o passeio lê para desenhar o gráfico do movimento.
+window.vendedor = { nucleo }

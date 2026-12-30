@@ -305,6 +305,3 @@ export function pintarVendedor(a, c, parte, vivo = { respira: 0, pisca: 0, fala:
   })
   return p.passos
 }
-
-/** Leva uma cara à outra: `t` de 0 a 1. */
-export function entreCaras(a, b, t) { const c = {}; for (const k of Object.keys(NEUTRA)) c[k] = a[k] + (b[k] - a[k]) * t; return c }

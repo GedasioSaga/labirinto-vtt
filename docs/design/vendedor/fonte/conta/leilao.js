@@ -3,7 +3,7 @@
 import { sorteio, misturar, entre, limitar } from './sorteio.js'
 
 /** Outros compradores: o jeito de cada um diz quando entra, quanto pula e quando desiste. */
-export const PERFIS = {
+const PERFIS = {
   frio: { nome: 'espera até o fim', de: 0.45, ate: 0.8, pulo: 1 },
   impulsivo: { nome: 'pula alto', de: 0.12, ate: 0.4, pulo: 2.4 },
   teimoso: { nome: 'cobre qualquer lance', de: 0.2, ate: 0.55, pulo: 1.2 },

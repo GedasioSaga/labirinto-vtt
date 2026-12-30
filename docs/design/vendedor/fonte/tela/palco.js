@@ -20,6 +20,28 @@ export const PLATEIA = { dono: null, historico: [], compradores: [0, 1, 2].map((
 /** O que sai de debaixo do balcão fica no tampo, do lado esquerdo. */
 const NO_TAMPO = { x0: -752, largura: 392, passo: 158, y: 782, s: 1.02 }
 
+/** Pede a pintura ao pintor de fundo. Se o navegador não deixar abrir um, pinta aqui mesmo, no próximo quadro. */
+function criarPintor() {
+  const pedidos = new Map()
+  let ultimo = 0
+  const aqui = (passos, w, h, matriz, fim) => requestAnimationFrame(() => {
+    const folha = new OffscreenCanvas(w, h)
+    const ctx = folha.getContext('2d')
+    ctx.setTransform(...matriz)
+    noCanvas(ctx, passos, true)
+    fim(folha.transferToImageBitmap())
+  })
+  let fundo = null
+  try { fundo = new Worker(URL.createObjectURL(new Blob([document.getElementById('pintor').textContent], { type: 'text/javascript' }))) } catch { return aqui }
+  fundo.onmessage = ({ data: { id, pronta } }) => { pedidos.get(id).fim(pronta); pedidos.delete(id) }
+  fundo.onerror = () => { fundo = null; for (const p of pedidos.values()) aqui(...p.pedido, p.fim); pedidos.clear() }
+  return (passos, w, h, matriz, fim) => {
+    if (!fundo) { aqui(passos, w, h, matriz, fim); return }
+    pedidos.set(++ultimo, { pedido: [passos, w, h, matriz], fim })
+    fundo.postMessage({ id: ultimo, passos, w, h, matriz })
+  }
+}
+
 export function criarPalco(nucleo, som) {
   const tela = (nome) => el('canvas', { class: `camada ${nome}`, 'aria-hidden': 'true' })
   const [parede, corpo, balcao, bracos] = [tela('parede'), tela('corpo'), tela('balcao'), tela('bracos')]
@@ -30,7 +52,7 @@ export function criarPalco(nucleo, som) {
   const penumbra = el('div', { class: 'penumbra' })
   const tampo = el('div', { class: 'tampo' })
   const bandeja = el('div', { class: 'bandeja', role: 'group', 'aria-label': 'Bandeja' })
-  const vela = el('div', { class: 'vela', 'aria-hidden': 'true' }, el('div', { class: 'vela__luz' }), el('div', { class: 'vela__cano' }, el('div', { class: 'vela__corpo' }, el('i', { class: 'vela__cera' }), el('i', { class: 'vela__pavio' }), el('i', { class: 'vela__chama' }), el('i', { class: 'vela__fumo' }))), el('i', { class: 'vela__prato' }))
+  const vela = el('div', { class: 'vela', 'aria-hidden': 'true' }, el('div', { class: 'vela__luz' }), el('div', { class: 'vela__cano' }, el('div', { class: 'vela__corpo' }, el('i', { class: 'vela__cera' }), el('i', { class: 'vela__pavio' }), el('i', { class: 'vela__chama' }))), el('i', { class: 'vela__prato' }))
   const balao = el('div', { class: 'balao', role: 'status', 'aria-live': 'polite' })
   const frente = el('div', { class: 'frente' })
   const voo = el('div', { class: 'voo', 'aria-hidden': 'true' })
@@ -41,6 +63,7 @@ export function criarPalco(nucleo, som) {
   let k = 1
   let medida = ''
   let pintado = ''
+  const pintor = criarPintor()
   const vivo = criarVivo(corpo, bracos, nucleo)
   const movimento = criarMovimento(voo, nucleo, () => k)
 
@@ -59,7 +82,6 @@ export function criarPalco(nucleo, som) {
     medida = fino.toFixed(3)
     mudarNitidez(fino)
     vivo.medir(fino)
-    for (const c of [parede, balcao]) { c.width = Math.round(LARG * fino); c.height = Math.round((c === parede ? 660 : PALCO.alto - PALCO.tampo + 8) * fino) }
     pintado = ''
     for (const x of cena.querySelectorAll('[data-s]')) delete x.dataset.s
     for (const x of estante.children) x.remove()
@@ -67,26 +89,23 @@ export function criarPalco(nucleo, som) {
   }
   new ResizeObserver(ajustar).observe(no)
 
-  /** A parede num quadro, o balcão no outro, e nenhum dos dois junto da prateleira: tudo de uma vez travava 0,2 s na primeira troca de loja. */
+  /** A parede e o balcão. Chegam um instante depois das mercadorias: o fundo escurece e a loja acende. */
   function pintarLugar(tipo, semente) {
     const chave = `${tipo}|${semente}|${medida}`
     if (pintado === chave || medida === '') return
     pintado = chave
     const e = Number(medida)
-    const [c1, c2] = [parede.getContext('2d'), balcao.getContext('2d')]
-    const noProximo = (fazer) => requestAnimationFrame(() => { if (pintado === chave) fazer() })
-    noProximo(() => {
-      c1.setTransform(e, 0, 0, e, -PALCO.esq * e, 0)
-      noCanvas(c1, pintarParede(tipo, semente), true)
-      noProximo(daFrente)
+    const [w, h1, h2] = [LARG, 660, PALCO.alto - PALCO.tampo + 8].map((x) => Math.round(x * fino()))
+    parede.style.opacity = '0'
+    pintor(pintarParede(tipo, semente), w, h1, [e, 0, 0, e, -PALCO.esq * e, 0], (folha) => {
+      if (pintado !== chave) return
+      naTela(parede, folha)
+      parede.style.opacity = '1'
     })
-    function daFrente() {
-      c2.setTransform(1, 0, 0, 1, 0, 0)
-      c2.clearRect(0, 0, balcao.width, balcao.height)
-      c2.setTransform(e, 0, 0, e, -PALCO.esq * e, -(PALCO.tampo - 4) * e)
-      noCanvas(c2, pintarBalcao(tipo, semente), true)
-    }
+    pintor(pintarBalcao(tipo, semente), w, h2, [e, 0, 0, e, -PALCO.esq * e, -(PALCO.tampo - 4) * e], (folha) => { if (pintado === chave) naTela(balcao, folha) })
   }
+  const fino = () => Number(medida)
+  const naTela = (canvas, folha) => canvas.getContext('bitmaprenderer').transferFromImageBitmap(folha)
 
   /** Uma peça da prateleira: botão de verdade, com a foto e a etiqueta. */
   function novaPeca(m, l) {
@@ -158,7 +177,7 @@ export function criarPalco(nucleo, som) {
     balao.textContent = f.texto
     if (primeira) return
     vivo.falar(f.texto)
-    if (!nucleo.calmo) balao.animate([{ opacity: 0, transform: 'translateY(6px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    balao.animate(nucleo.calmo ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }
   /** Os outros compradores do leilão, atrás da grade. */
   function sentar(leilao, semente) {
