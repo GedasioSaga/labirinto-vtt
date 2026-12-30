@@ -1,0 +1,46 @@
+import { useState } from 'react'
+import { NOME_DO_TIPO } from '../../regras/lugares/nomes'
+import { PONTOS_NA_CIDADE } from '../../regras/lugares/naCidade'
+import { TETO_DA_SEMENTE_DO_LUGAR } from '../../stores/ferramentaDosLugares'
+import { useMapStore } from '../../stores/mapStore'
+import { porOsPontos, usePontosDaCidade } from '../../stores/pontosDaCidade'
+import { TIPOS_DE_LUGAR } from '../../types/mapa/lugares'
+import { Chave, ReguaOuAutomatica } from '../cidade/Escolha'
+import './lugares.css'
+
+/** PONTOS TURÍSTICOS (P61) no cartão da cidade: quantos e quais. Desligada, a cidade nasce igual a antes. */
+export function PontosTuristicos() {
+  const { ligado, quantos, quais, mudar } = usePontosDaCidade()
+  const temCidade = useMapStore((s) => (s.map.cidade?.casas.length ?? 0) > 0)
+  const jaTem = useMapStore((s) => s.map.lugares?.some((l) => l.daCidade === true) === true)
+  const [recado, setRecado] = useState('')
+  return (
+    <>
+      <Chave nome="Pontos turísticos" ajuda="Parque, circo, jardim, teatros e arena no terreno livre da próxima cidade, perto das ruas." valor={ligado} aoMudar={(novo) => mudar({ ligado: novo })} />
+      {ligado && (
+        <>
+          <ReguaOuAutomatica id="lb-cidade-pontos" rotulo="Quantos pontos" minimo={PONTOS_NA_CIDADE.minimo} maximo={PONTOS_NA_CIDADE.maximo} valor={quantos} aoMudar={(v) => mudar({ quantos: v })} />
+          <div className="lb-field" role="group" aria-label="Quais pontos">
+            <p className="lb-label lb-cidade-titulo">Quais</p>
+            <div className="lb-lugares__quais">
+              {TIPOS_DE_LUGAR.map((tipo) => {
+                const marcado = quais.includes(tipo)
+                return (
+                  <button key={tipo} type="button" className="lb-lugares__qual" aria-pressed={marcado} disabled={marcado && quais.length === 1} onClick={() => mudar({ quais: TIPOS_DE_LUGAR.filter((t) => (t === tipo ? !marcado : quais.includes(t))) })}>
+                    {NOME_DO_TIPO[tipo]}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+          {temCidade && (
+            <button type="button" className="lb-btn lb-btn--block" onClick={() => setRecado(porOsPontos(Math.floor(Math.random() * TETO_DA_SEMENTE_DO_LUGAR)))}>
+              {jaTem ? 'Trocar os pontos desta cidade' : 'Pôr nesta cidade'}
+            </button>
+          )}
+          <p className="lb-field__hint" role="status">{recado}</p>
+        </>
+      )}
+    </>
+  )
+}

@@ -17,6 +17,7 @@ import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
 import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
 import { CASAS_DA_GRANDE, type Terreno } from './plano'
+import { semOsLugares } from '../../lugares/tirar'
 import { casasDaComum, casasNaCidade, maiorQueCabe, terrenoDaPlanta } from './planta'
 
 /** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
@@ -256,7 +257,8 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
  * que só sai com a palavra dele, leva essa também. Sala, ficha, objeto e Caminho comum ficam.
  */
 export function semACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData {
-  const map = semAsCasasAbertas(antes, casasAbertas(antes))
+  const comPontos = semAsCasasAbertas(antes, casasAbertas(antes))
+  const map = semOsLugares(comPontos, (comPontos.lugares ?? []).filter((l) => l.daCidade === true))
   const { cidade, ...resto } = map
   if (cidade === undefined) return map
   const portoes = new Set(idsDosPortoes(cidade))

@@ -30,6 +30,7 @@ import { useAdventureStore } from '../adventureStore'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { mapChangeCause, useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
+import { pontosDaCidadeNova } from '../pontosDaCidade'
 import { mandarAoFio, outraSemente, ouvirOFio } from './fioDaConta'
 
 /** Não há lugar ao lado da cidade do mestre: o cartão pergunta antes de trocar. */
@@ -248,6 +249,7 @@ function voltou(volta: VoltaDaConta): void {
   }
   const parou = esta.acabando
   largar()
+  pontosDaCidadeNova(esta.passo)
   for (const aviso of leva.avisos ?? []) useToastStore.getState().push('info', aviso, undefined, { chave: 'cidade-moinhos' })
   dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.`)
 }

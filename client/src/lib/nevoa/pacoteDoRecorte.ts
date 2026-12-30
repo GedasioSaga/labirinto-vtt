@@ -311,6 +311,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   estacoesVistas: 'vai',
   // CIDADE (28/12/2026): o bairro, a semente e os lotes são do mestre; vão as casas e os fundos que ela conhece (`cidadeParaJogador`).
   cidade: 'fica',
+  // LUGARES PRONTOS (30/12/2026): a lista, a semente e quem visita são do mestre; vão as peças que ela conhece, como as outras.
+  lugares: 'fica',
   casasVistas: 'vai',
   quintalVisto: 'vai',
   gradeDasCasas: 'vai',

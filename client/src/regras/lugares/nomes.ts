@@ -1,0 +1,29 @@
+/** OS NOMES DOS LUGARES PRONTOS, por semente. O mestre troca pelo que quiser no letreiro da entrada. Puro. */
+import type { TipoDeLugar } from '../../types/mapa/lugares'
+import { sorte } from '../cidade/contas'
+
+export const NOME_DO_TIPO: Readonly<Record<TipoDeLugar, string>> = {
+  parque: 'Parque de diversões',
+  circo: 'Circo',
+  jardim: 'Jardim público',
+  teatroAberto: 'Teatro ao ar livre',
+  teatroFechado: 'Teatro fechado',
+  arena: 'Arena',
+}
+
+/** O que o letreiro mostra. */
+export const LETRAS_DO_NOME = 24
+
+const NOMES: Readonly<Record<TipoDeLugar, readonly string[]>> = {
+  parque: ['Parque das Luzes', 'Parque da Roda Alta', 'Parque Girassol', 'Parque do Domingo', 'Parque Cata-Vento', 'Parque das Maravilhas'],
+  circo: ['Circo Estrela', 'Circo da Lua', 'Circo dos Ventos', 'Grande Circo Aurora', 'Circo Sete Cores', 'Circo da Serragem'],
+  jardim: ['Jardim das Fontes', 'Jardim do Lago', 'Jardim das Sebes', 'Passeio das Flores', 'Jardim da Ponte', 'Jardim do Coreto'],
+  teatroAberto: ['Teatro da Concha', 'Teatro das Pedras', 'Palco do Bosque', 'Teatro da Encosta', 'Teatro do Luar', 'Palco das Estrelas'],
+  teatroFechado: ['Teatro Real', 'Teatro da Cortina', 'Teatro das Máscaras', 'Grande Teatro', 'Teatro da Praça', 'Teatro Veludo'],
+  arena: ['Arena de Areia', 'Arena dos Quatro Arcos', 'Arena do Sol', 'Arena da Coroa', 'Arena das Lanças', 'Arena de Pedra'],
+}
+
+export function nomeDoLugar(tipo: TipoDeLugar, semente: number): string {
+  const lista = NOMES[tipo]
+  return lista[Math.floor(sorte(semente, 1907) * lista.length) % lista.length]
+}

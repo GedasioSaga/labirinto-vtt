@@ -14,6 +14,7 @@ import type { MapData } from '../../types/map'
 import type { BotaoDaCidade, EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
 import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
 import { CollapsibleSection } from '../CollapsibleSection'
+import { PontosTuristicos } from '../lugares/PontosTuristicos'
 import { Toggle } from '../Toggle'
 import { Cabeca } from './Cabeca'
 import { Escolha } from './Escolha'
@@ -218,6 +219,7 @@ export function CartaoDaCidade() {
           <EscolhasDasCasas />
           <EscolhasDosMoinhos />
           <EscolhasDasLuzes />
+          <PontosTuristicos />
           <Semente />
         </>
       )}
