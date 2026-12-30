@@ -1,8 +1,10 @@
-import { type MapData } from '../../types/map'
+import { type MapData, type RegionPoint } from '../../types/map'
 import { type Exploration } from '../../lib/exploration'
 import { filterFloorMemory, type FloorMemoryView, type PlanMemory } from '../../lib/fogFilter'
+import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallSamples } from '../../lib/nevoa/amostras'
+import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { type PlayerMemory } from '../memoriaNoHost'
-import { cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
+import { cavernaSemAsSalas, cavernasSomadas } from '../../lib/nevoa/cavernaEscondida'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
 import { allScenes, type HostWorld } from './mundoDaSessao'
 
@@ -38,6 +40,40 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     quintal: somarItens(antiga.quintal ?? new Map(), nova.quintal ?? new Map()),
     ...(antiga.caverna === undefined && nova.caverna === undefined ? {} : { caverna: cavernasSomadas(antiga.caverna, nova.caverna) }),
   }
+}
+
+type SalasFechadas = Pick<PlayerMemory, 'secretasFechadas'>
+
+/**
+ * SOMAR A LEMBRANÇA DE DUAS JOGADORAS ("Passar fichas e mapa a…"): as salas secretas fechadas para `uma` e abertas para a `outra`,
+ * com o contorno. O que é dessas salas não entra na soma: cada uma segue com o que ela mesma viu. Quem ainda não recebeu tela
+ * nenhuma do lugar não tem o que comparar, e o primeiro recorte dela é que apaga a sala aberta.
+ */
+export function salasFechadasSoPara(uma: SalasFechadas, outra: SalasFechadas): Map<string, RegionPoint[]> {
+  const abertas = outra.secretasFechadas
+  if (uma.secretasFechadas === undefined || abertas === undefined) return new Map()
+  return new Map([...uma.secretasFechadas].filter(([id]) => !abertas.has(id)))
+}
+
+/** `somarPlantas` sem o que mora nas `salas`, pela régua da sala secreta no recorte: a maioria das amostras lá dentro. */
+export function somarPlantasSemAsSalas(minha: PlanMemory, dela: PlanMemory, salas: ReadonlyMap<string, readonly RegionPoint[]>): PlanMemory {
+  if (salas.size === 0) return somarPlantas(minha, dela)
+  const contornos = [...salas.values()]
+  const naSala = (p: RegionPoint): boolean => contornos.some((contorno) => pointInPolygonInclusive(p, contorno))
+  const fora = <T>(itens: ReadonlyMap<string, T>, pontosDe: (item: T) => readonly RegionPoint[]): Map<string, T> => new Map([...itens].filter(([, item]) => !mostly(pontosDe(item), naSala)))
+  return somarPlantas(minha, {
+    ...dela,
+    walls: fora(dela.walls, wallSamples),
+    floor: fora(dela.floor, floorPieceSamples),
+    regions: new Map([...fora(dela.regions, (r) => interiorSamples(r.points, r.points))].filter(([id]) => !salas.has(id))),
+    drawings: fora(dela.drawings, drawingSamplePoints),
+    markers: fora(dela.markers, (m) => [{ x: m.cx, y: m.cy }]),
+    lines: fora(dela.lines, (l) => l.points),
+    stairs: fora(dela.stairs, stairSamples),
+    pins: fora(dela.pins, (p) => [{ x: p.x, y: p.y }]),
+    construcoes: fora(dela.construcoes ?? new Map(), propSamplePoints),
+    ...(dela.caverna === undefined ? {} : { caverna: cavernaSemAsSalas(dela.caverna, contornos) }),
+  })
 }
 
 /** Só as células que `antes` não tinha. Sem os contornos: o da Sala dada cobre também o pedaço dela que ele já lembrava. */

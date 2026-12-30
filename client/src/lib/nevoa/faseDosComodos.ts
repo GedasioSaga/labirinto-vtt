@@ -223,10 +223,15 @@ export function faseDosComodos(ctx: {
   }
   // Sem o cache (teste de igualdade), sem a recusa: ponto a ponto.
   const recusaPorCaixa = cacheDoRecorte.ligado ? { talvezNaCaixa } : {}
-  /** `conhecidoSemASalaSecreta` sem perguntar `escondidoSemASalaSecreta`: para quem já perguntou (o recorte da água). */
+  /**
+   * `conhecidoSemASalaSecreta` sem perguntar `escondidoSemASalaSecreta`: para quem já perguntou (o recorte da água).
+   * TERRENO ALTO: de cima, à vista é só o que o chão dela não cobre, como em `isVisible`; o que já está na lembrança continua. A
+   * escolha é aqui, uma vez, porque isto responde ponto a ponto.
+   */
   const conhecidoForaDoEscondido: Conhecido = Object.assign(
-    (p: RegionPoint): boolean =>
-      inAnyRing(rings, p) || inBrushReveal(p) || (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p),
+    cobertoDeCima === null
+      ? (p: RegionPoint): boolean => inAnyRing(rings, p) || inBrushReveal(p) || (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p)
+      : (p: RegionPoint): boolean => (explored !== undefined && isPointExplored(explored, p)) || inKnownComodo(p) || ((inAnyRing(rings, p) || inBrushReveal(p)) && !cobertoDeCima(p)),
     recusaPorCaixa,
   )
   const conhecidoSemASalaSecreta: Conhecido = Object.assign(
@@ -263,8 +268,8 @@ export function faseDosComodos(ctx: {
   const isSeenFromAfar = (light: Light): boolean => {
     if (light.vistaDeLonge !== true) return false
     const point = { x: light.x, y: light.y }
-    if (inHiddenPlace(point)) return false
-    // TERRENO ALTO: de outro piso, o olhar só para nas paredes do piso de quem olha.
+    // TERRENO ALTO: de outro piso, o olhar só para nas paredes do piso de quem olha, e no chão dele.
+    if (inHiddenPlace(point) || cobertoDeCima?.(point) === true) return false
     return ownTokens.some((t, i) => hasLineOfSight({ x: t.x, y: t.y }, point, deCima === null ? authoritySegmentsDeLonge(i) : deCima.obstaculos))
   }
 

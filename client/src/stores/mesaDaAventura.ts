@@ -1,10 +1,13 @@
 import { direcaoDaRotacao } from '../lib/batalha/area'
 import { fotoDoCartao } from '../lib/batalha/fotoDoCartao'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
+import { moveCrossesWall } from '../lib/collision'
 import { danoDoCeuNaFicha } from '../regras/chuvaDeFogo'
+import { dentroDoMapa } from '../regras/bordaDoMapa'
 import { fichaNaLuz } from '../lib/luzNaFicha'
 import { casasDeMetal as casasDosObjetosMetalicos } from '../lib/metalDoMapa'
-import { pisoDe } from '../lib/pisos'
+import { withPlayerVisibleTokens } from '../lib/pinTravel'
+import { mapaDoPiso, pisoDe } from '../lib/pisos'
 import { temporariosDaCena } from '../lib/batalha/invocacao'
 import type { Casa } from '../lib/batalha/area'
 import type { FrascoQueEstourou, MesaDaBatalha, PedidoDeDeslocamento } from '../lib/batalha/mesa'
@@ -14,6 +17,7 @@ import { mudarFichaNoMapa } from '../lib/prazoDaCondicao'
 import { tamanhoPadraoDaCena } from '../lib/tamanhoAoEntrar'
 import type { MapData, Token } from '../types/map'
 import { applyItemsInScene, equipesAtivas, mochilaMoraNaFicha, periodoDaSessao, personagensAtivos, sistemaAtivo, useAdventureStore } from './adventureStore'
+import { chaoNaTelaDela } from './chaoNaTelaDela'
 import { useMapStore } from './mapStore'
 import { useCondicoesPropriasStore } from './condicoesPropriasStore'
 import { caminhoDoDeslocamento, passoComAMuralha, type CaminhoDoDeslocamento, type PassoDoDeslocamento } from '../lib/batalha/deslocamento'
@@ -87,21 +91,43 @@ function cantoDoToken(token: Pick<Token, 'x' | 'y' | 'size'>, grid: number): { c
   return { col: Math.round(token.x / grid - lado / 2), row: Math.round(token.y / grid - lado / 2), lado }
 }
 
+/** Onde nasce quem aparece ao lado do dono: as fichas do piso que ocupam casa, e se o ponto serve. */
+interface VoltaDoDono {
+  ocupam: readonly Token[]
+  serve: (ponto: { x: number; y: number }) => boolean
+}
+
+/**
+ * A volta do dono, para o invocado colado e o companion: sempre dentro do mapa. A ficha de uma jogadora usa o mapa que a tela dela tem
+ * (`chaoNaTelaDela`): a ficha e a parede que ela vê desviam, e a ficha que ela não vê não desvia, porque a casa pulada contaria que há
+ * algo ali. Sem dona, ou sem sala, vale o mapa inteiro.
+ */
+function voltaDoDono(mapa: MapData, dono: Token): VoltaDoDono {
+  const piso = pisoDe(dono)
+  const chao = chaoNaTelaDela(dono.id, mapa, { x: dono.x, y: dono.y, piso: dono.piso })
+  if (chao === null) return { ocupam: mapa.tokens.filter((token) => pisoDe(token) === piso), serve: (ponto) => dentroDoMapa(mapa, ponto) }
+  const dela = withPlayerVisibleTokens(mapaDoPiso(chao.mapa, piso))
+  return {
+    ocupam: [...dela.tokens, dono],
+    serve: (ponto) => dentroDoMapa(mapa, ponto) && !chao.cortada(dono, ponto) && !dela.walls.some((parede) => moveCrossesWall(dono, ponto, parede)),
+  }
+}
+
 /**
  * L2 (laboratório §3.3, "nasce colado no dono"): o centro (px do mundo) da área `lado` x `lado` livre mais perto do
  * dono, no piso dele: primeiro encostada (vão 0), depois com 1 e 2 casas de vão; no mesmo vão, de cima para baixo e da
- * esquerda para a direita. Livre = nenhuma casa sob outro token do piso. `null` = nenhuma área livre em volta.
+ * esquerda para a direita. Livre = nenhuma casa sob outro token do piso, e todas servindo (`voltaDoDono`). `null` = nenhuma área livre em volta.
  */
 function casaColadaNoMapa(mapa: MapData, dono: Token, lado: number): { x: number; y: number } | null {
   const { grid } = mapa
+  const { ocupam, serve } = voltaDoDono(mapa, dono)
   const ocupadas = new Set<string>()
-  for (const token of mapa.tokens) {
-    if (pisoDe(token) !== pisoDe(dono)) continue
+  for (const token of ocupam) {
     const canto = cantoDoToken(token, grid)
     for (let dc = 0; dc < canto.lado; dc += 1) for (let dr = 0; dr < canto.lado; dr += 1) ocupadas.add(chaveDaCasa({ col: canto.col + dc, row: canto.row + dr }))
   }
   const livre = (col: number, row: number): boolean => {
-    for (let dc = 0; dc < lado; dc += 1) for (let dr = 0; dr < lado; dr += 1) if (col + dc < 0 || row + dr < 0 || ocupadas.has(chaveDaCasa({ col: col + dc, row: row + dr }))) return false
+    for (let dc = 0; dc < lado; dc += 1) for (let dr = 0; dr < lado; dr += 1) if (ocupadas.has(chaveDaCasa({ col: col + dc, row: row + dr })) || !serve({ x: (col + dc + 0.5) * grid, y: (row + dr + 0.5) * grid })) return false
     return true
   }
   const base = cantoDoToken(dono, grid)
@@ -250,8 +276,11 @@ export const mesaDaAventura: MesaDaBatalha = {
     if (mapa === null || dono === undefined || !(mapa.grid > 0)) return null
     const postos: { personagemId: string; tokenId: string; criado: boolean }[] = []
     const novos: Token[] = []
-    const ocupadas = new Set(mapa.tokens.filter((token) => pisoDe(token) === pisoDe(dono)).map((token) => chaveDaCasa(casaDoToken(token, token.size, mapa.grid))))
-    const casas = casasEmVolta(casaDoToken(dono, dono.size, mapa.grid))
+    const { ocupam, serve } = voltaDoDono(mapa, dono)
+    const ocupadas = new Set(ocupam.map((token) => chaveDaCasa(casaDoToken(token, token.size, mapa.grid))))
+    const doDono = casaDoToken(dono, dono.size, mapa.grid)
+    const naCasa = (casa: { col: number; row: number }) => ({ x: dono.x + (casa.col - doDono.col) * mapa.grid, y: dono.y + (casa.row - doDono.row) * mapa.grid })
+    const casas = casasEmVolta(doDono).filter((casa) => serve(naCasa(casa)))
     for (const { personagemId, nome } of quem) {
       const ja = mapa.tokens.find((token) => token.characterId === personagemId)
       if (ja !== undefined) {
@@ -260,9 +289,8 @@ export const mesaDaAventura: MesaDaBatalha = {
       }
       // A casa livre mais perto do dono; sem nenhuma em volta, em cima do dono (o mestre arrasta).
       const casa = casas.find((candidata) => !ocupadas.has(chaveDaCasa(candidata)))
-      const deslocamento = casa === undefined ? { col: 0, row: 0 } : { col: casa.col - casaDoToken(dono, dono.size, mapa.grid).col, row: casa.row - casaDoToken(dono, dono.size, mapa.grid).row }
       if (casa !== undefined) ocupadas.add(chaveDaCasa(casa))
-      const token: Token = invocadoNoTamanhoDaCena(sceneKey, { id: crypto.randomUUID(), characterId: personagemId, name: nome, x: dono.x + deslocamento.col * mapa.grid, y: dono.y + deslocamento.row * mapa.grid, size: 1, image: null })
+      const token: Token = invocadoNoTamanhoDaCena(sceneKey, { id: crypto.randomUUID(), characterId: personagemId, name: nome, ...naCasa(casa ?? doDono), size: 1, image: null })
       if (dono.piso !== undefined) token.piso = dono.piso
       novos.push(token)
       postos.push({ personagemId, tokenId: token.id, criado: true })
