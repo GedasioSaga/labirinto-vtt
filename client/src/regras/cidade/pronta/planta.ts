@@ -6,6 +6,7 @@
 import type { EscolhasDaCidade, TracadoDaCidade } from '../../../types/mapa/cidade'
 import { MAP_SIDE_MAX } from '../../../lib/mapFactory'
 import { sorte, type Ponto } from '../contas'
+import { ILHAS_DE_FABRICA, quantasIlhas } from '../mar/escolhas'
 import { discoDaCidade } from './disco'
 import { CASAS_DA_GRANDE, MURO_DA_CIDADE_GRANDE, casasQueCabem, planoDaCidade, terrenoDoPlano, type PlantaDaCidade, type Terreno } from './plano'
 import { plantaArquipelago, terrenoDoArquipelago } from './plantaArquipelago'
@@ -37,21 +38,31 @@ export function terrenoDaPlanta(casas: number, escolhas: EscolhasDaCidade, semen
   return casas < CASAS_DA_GRANDE ? terrenoDaPequena(casas, escolhas) : terrenoDoPlano(planoDaCidade(casas, escolhas))
 }
 
-/** Cada volta encolhe a cidade pelo que sobrou para fora do mapa; na oitava, ou coube ou não cabe. */
-const VOLTAS_DO_ENCOLHER = 8
-/** A cidade encolhe um pouco mais do que a conta pede: a das ilhas é por cima. */
-const FOLGA_DO_ENCOLHER = 0.98
+/** De quantas em quantas casas o tamanho que cabe é procurado. */
+const PASSO_DO_QUE_CABE = 100
+/** Quantas casas a cidade comum com mar costuma ter: a da costa; a da ilha principal, e a de cada ilha a mais. */
+const CASAS_DA_COSTA = 140
+const CASAS_DA_PRINCIPAL = 85
+const CASAS_POR_ILHA = 7
+
+/** Mais ou menos quantas casas o botão "Outra cidade pronta" põe na cidade com mar: o tamanho dela é o da costa ou o das ilhas, e não um número pedido. */
+export const casasDaComum = ({ tipo, ilhas }: Pick<EscolhasDaCidade, 'tipo' | 'ilhas'>): number =>
+  tipo === 'costeira' ? CASAS_DA_COSTA : CASAS_DA_PRINCIPAL + CASAS_POR_ILHA * (quantasIlhas(ilhas ?? ILHAS_DE_FABRICA, false) - 1)
 
 /** Das casas pedidas, quantas cabem no maior mapa. A comum com mar tem um tamanho só, e cabe sempre. */
 export function casasNaCidade(escolhas: EscolhasDaCidade, pedidas: number, semente: number): number {
   if (escolhas.tipo === undefined || pedidas < CASAS_DA_GRANDE) return casasQueCabem(escolhas, pedidas)
-  let casas = pedidas
-  for (let volta = 0; volta < VOLTAS_DO_ENCOLHER; volta += 1) {
-    const lado = Math.max(...terrenoDaPlanta(casas, escolhas, semente))
-    if (lado <= MAP_SIDE_MAX || casas <= CASAS_DA_GRANDE) break
-    casas = Math.max(CASAS_DA_GRANDE, Math.floor((casas * (MAP_SIDE_MAX / lado) ** 2 * FOLGA_DO_ENCOLHER) / 100) * 100)
+  const cabe = (casas: number): boolean => Math.max(...terrenoDaPlanta(casas, escolhas, semente)) <= MAP_SIDE_MAX
+  if (cabe(pedidas)) return pedidas
+  // A maior que cabe, entre a menor grande e a pedida: o mar em volta não cresce com as casas, e uma regra de três erraria para menos.
+  let [sim, nao] = [CASAS_DA_GRANDE, pedidas]
+  while (nao - sim > PASSO_DO_QUE_CABE) {
+    const meio = Math.round((sim + nao) / 2 / PASSO_DO_QUE_CABE) * PASSO_DO_QUE_CABE
+    if (meio <= sim || meio >= nao) break
+    if (cabe(meio)) sim = meio
+    else nao = meio
   }
-  return casas
+  return sim
 }
 
 /** A ponta da rua a menos que isto da borda do desenho sai da cidade, em casas. */

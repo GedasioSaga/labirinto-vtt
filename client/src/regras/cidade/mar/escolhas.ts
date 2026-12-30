@@ -70,7 +70,7 @@ export function lerMar(v: unknown): EscolhasDoMar {
   return { barcos: daFaixa(BARCOS_NO_MAR, e.barcos), mata: deZeroAUm(e.mata, MAR_DE_FABRICA.mata), rochas: deZeroAUm(e.rochas, MAR_DE_FABRICA.rochas) }
 }
 
-type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'>
+export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar'>
 
 /** O que o tipo da cidade leva. A murada não leva nada: o arquivo dela segue igual ao de antes. */
 export function doTipoLido(v: unknown): DoTipo {
@@ -78,6 +78,14 @@ export function doTipoLido(v: unknown): DoTipo {
   if (e.tipo === 'costeira') return { tipo: 'costeira', costa: lerCosta(e.costa), noMar: lerMar(e.noMar) }
   if (e.tipo === 'arquipelago') return { tipo: 'arquipelago', ilhas: lerIlhas(e.ilhas), noMar: lerMar(e.noMar) }
   return {}
+}
+
+/** As escolhas com outro tipo de cidade. O que o mestre já tinha escolhido naquele tipo (`guardadas`) volta. */
+export function comOTipo(escolhas: EscolhasDaCidade, tipo: TipoDaCidade | 'murada', guardadas: DoTipo): EscolhasDaCidade {
+  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, ...comuns } = escolhas
+  const noMar = guardadas.noMar ?? MAR_DE_FABRICA
+  if (tipo === 'costeira') return { ...comuns, tipo, costa: guardadas.costa ?? COSTA_DE_FABRICA, noMar }
+  return tipo === 'arquipelago' ? { ...comuns, tipo, ilhas: guardadas.ilhas ?? ILHAS_DE_FABRICA, noMar } : comuns
 }
 
 export const quantasIlhas = (ilhas: EscolhasDasIlhas, cheia: boolean): number => ilhas.quantas ?? (cheia ? ILHAS_DA_CHEIA : QUANTAS_ILHAS.padrao)

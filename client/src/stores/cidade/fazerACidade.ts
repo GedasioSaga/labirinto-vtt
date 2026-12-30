@@ -201,7 +201,9 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'apagarBairro': return abertasQueSairam === 0 ? 'Bairro apagado.' : `Bairro apagado, com ${abertasQueSairam === 1 ? 'uma casa aberta' : `${abertasQueSairam} casas abertas`}. Ctrl+Z traz tudo de volta.`
     case 'puxarRua':
     case 'ruasMudaram':
-    case 'mudarRua': return contarNaRua(resposta)
+    case 'mudarRua': return resposta.nasceram + resposta.sairam === 0 && gesto.tipo === 'mudarRua' && gesto.travessia !== undefined ? 'Travessia trocada. Nenhuma casa mudou.' : contarNaRua(resposta)
+    // O aviso do gesto já diz como ficou.
+    case 'mudarLigacao': return ''
     case 'apagarRua': return 'Rua apagada.'
     case 'puxarMuralha':
     case 'muralhaEmVolta': return contarNaMuralha(resposta, 'Muralha com')
@@ -254,8 +256,8 @@ export function fazerNaCidade(gesto: GestoPedido, como: ComoFazer = {}): void {
 }
 
 /** Ergue a cidade depois do último gesto pedido: no meio dele, as casas dos dois nasceriam com o mesmo número. */
-export function erguerACidade(botao: BotaoDaCidade, trocar = false): void {
-  depois.push(() => erguer(botao, trocar))
+export function erguerACidade(botao: BotaoDaCidade, trocar = false, daMesma?: number): void {
+  depois.push(() => erguer(botao, trocar, daMesma))
   andar()
 }
 
