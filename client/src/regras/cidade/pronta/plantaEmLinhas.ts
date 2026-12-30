@@ -3,7 +3,7 @@
  * tamanho, a mesma beira e os mesmos muros da redonda; o bairro é o quarteirão entre quatro linhas, cortado pela beira. Pura.
  */
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
-import { comprimento, dentroDoContorno, mistura, sorte, type Ponto } from '../contas'
+import { areaDoContorno, comprimento, dentroDoContorno, mistura, sorte, type Ponto } from '../contas'
 import { MURO_DA_CIDADE_GRANDE, VOLTA, VOLTA_DA_MURALHA, ateABorda, beiraDaCidade, corDoBairro, escolhasDoBairro, lugaresDosLargos, noTerreno, planoDaCidade, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta, type Terreno } from './plano'
 
 /** Uma linha que atravessa a cidade: `x = em + desvio * (y - meio) / raio` na em pé, e o contrário na deitada. */
@@ -23,8 +23,6 @@ const PONTOS_DA_BEIRA = 96
 const ALEM_DA_BEIRA = 1.15
 /** Onde se procura lugar para a muralha de dentro, em parte do raio. */
 const MURO_DE_DENTRO = 0.5
-
-const area = (p: readonly Ponto[]): number => Math.abs(p.reduce((soma, [x, y], i) => soma + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2
 
 /** A parte do contorno que cai dentro do quarteirão, lado por lado dele (Sutherland-Hodgman). */
 function cortar(contorno: readonly Ponto[], quarteirao: readonly Ponto[]): Ponto[] {
@@ -102,8 +100,8 @@ export function plantaEmLinhas(casas: number, escolhas: EscolhasDaCidade, sement
   const quarteiroes = Array.from({ length: quantas * quantas }, (_, i) => {
     const [c, l] = [i % quantas, Math.floor(i / quantas)]
     const cantos = [cruzam(emPe[c], deitadas[l]), cruzam(emPe[c + 1], deitadas[l]), cruzam(emPe[c + 1], deitadas[l + 1]), cruzam(emPe[c], deitadas[l + 1])]
-    return { contorno: cortar(beira, cantos), centro: cruzam(entreDuas(emPe[c], emPe[c + 1]), entreDuas(deitadas[l], deitadas[l + 1])), cheio: area(cantos) }
-  }).filter(({ contorno, cheio }) => contorno.length > 2 && area(contorno) > cheio * MENOR_PEDACO)
+    return { contorno: cortar(beira, cantos), centro: cruzam(entreDuas(emPe[c], emPe[c + 1]), entreDuas(deitadas[l], deitadas[l + 1])), cheio: areaDoContorno(cantos) }
+  }).filter(({ contorno, cheio }) => contorno.length > 2 && areaDoContorno(contorno) > cheio * MENOR_PEDACO)
   // Do meio para fora, como na redonda: a praça grande nasce primeiro.
   const doMeio = ([x, y]: Ponto): number => comprimento(x - mx, y - my)
   quarteiroes.sort((a, b) => doMeio(a.centro) - doMeio(b.centro))

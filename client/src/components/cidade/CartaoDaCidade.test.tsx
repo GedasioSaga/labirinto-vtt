@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { comBairro, mapaDeCapim } from '../../regras/cidade/cidadeGrande.testkit'
 import { CASAS_PARA_ENCHER, ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pronta/escolhas'
+import { contarACidade } from '../../regras/cidade/pronta/lugar'
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import { useObraDaCidade } from '../../stores/cidade/obra'
@@ -142,6 +143,20 @@ it('a rua que o mestre puxou antes fica quando a cidade do botão troca; com um 
   clicar('Outra cidade pronta')
   await esperar(parada)
   expect(agora().map.cidade?.casas.slice(0, map.cidade?.casas.length)).toEqual(map.cidade?.casas)
+  // Com as duas no mapa, a pergunta de troca ainda separa a rua dele das que vieram com cada uma.
+  expect([ruas().length > daPrimeira.length, contarACidade(agora().map).ruasDele]).toEqual([true, 1])
+}, 120_000)
+
+it('a barra da obra nunca passa do total, nem na semente que dá umas casas a mais', async () => {
+  abrir(createEmptyMap('barra', 'Barra', 60, 40, G))
+  act(() => useObraDaCidade.getState().usarSemente(4040))
+  const barras: string[] = []
+  const parar = useObraDaCidade.subscribe(({ obra }) => { if (obra !== null && obra.feitas > obra.total) barras.push(`${obra.feitas} de ${obra.total}`) })
+  clicar('Outra cidade pronta')
+  await esperar(parada)
+  parar()
+  expect(barras).toEqual([])
+  expect(agora().map.cidade?.casas.length).toBeGreaterThan(300)
 }, 120_000)
 
 it('a ficha arrastada no meio da obra não espalha a cidade por muitos passos do Ctrl+Z; a grama não cobre a pintura que já estava ali, e as ruas cobrem', async () => {

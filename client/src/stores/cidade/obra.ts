@@ -133,7 +133,9 @@ function voltou(volta: VoltaDaConta): void {
   const mudou = mudarOMapa((map) => {
     const comEla = comALeva(map, leva, esta.grade)
     if (!leva.fim || comEla.cidade === undefined) return comEla
-    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, ruas: ruasDaObra(comEla, esta.ruasDeAntes), marca: esta.sozinha ? marcaDaCidade(comEla) : '' } } }
+    // Ao lado de outra cidade do botão, as ruas daquela continuam sendo do botão: sem elas, a pergunta de troca as contava como do mestre.
+    const ruas = [...new Set([...(comEla.cidade.pronta?.ruas ?? []), ...ruasDaObra(comEla, esta.ruasDeAntes)])]
+    return { ...comEla, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, ruas, marca: esta.sozinha ? marcaDaCidade(comEla) : '' } } }
   }, esta.passo)
   if (!mudou) {
     largar()
@@ -145,7 +147,8 @@ function voltou(volta: VoltaDaConta): void {
   const agora = contarACidade(map)
   const nova = { casas: agora.casas - esta.deAntes.casas, bairros: agora.bairros - esta.deAntes.bairros }
   if (!leva.fim) {
-    useObraDaCidade.setState({ obra: { feitas: nova.casas, total: esta.total } })
+    // O pedido é "umas tantas casas": a semente que dá um pouco mais enche a barra, e não passa dela.
+    useObraDaCidade.setState({ obra: { feitas: Math.min(nova.casas, esta.total), total: esta.total } })
     return
   }
   const parou = esta.acabando
