@@ -29,8 +29,8 @@ import { erroNoContexto } from './malhaDoTraco'
  *
  * A REGRA QUE PROTEGE A NÉVOA: tudo isto fica DEBAIXO de `fogUnknown` e de
  * `concealed`, que não mudam de forma nem de lugar, e SÓ ESCURECE (o fator vai
- * de 0 a 1 e entra em multiply). A exceção dura os 200 ms da troca do passo, com o
- * fundo da cena no lugar do escuro: o que acabou de aparecer vem do fundo (`uNoFundo`).
+ * de 0 a 1 e entra em multiply). Com o fundo da cena no lugar do escuro, a beira que
+ * iria a preto é apagada na mesma medida (`uNoFundo`): nunca aparece mais que antes.
  * Nada aqui lê além de `vision`, da memória e das paredes do pacote, e nada escreve neles.
  *
  * Modo leve e placa sem WebGL2: `criarMapaDePenumbra` devolve `null` e a névoa
@@ -366,10 +366,10 @@ void main() {
  * bola. `uNoGas[i]` = x, y, raio da ficha e 1 se ela existe: em volta dela o
  * escuro só começa longe, onde o gás já fechou. Vale nos dois modos.
  *
- * FUNDO NO LUGAR DO ESCURO (`uNoFundo` 1): parado, o escuro é o MESMO de sempre, ponto a ponto. Só muda a troca do passo: o
- * que acabou de aparecer era fundo, e não preto. A foto de antes diz no alfa o que era conhecido, e enquanto a troca dura o
- * quadrilátero de `uModo` 2 apaga (erase) o que falta aparecer. O quanto se escurece nunca vira o quanto se apaga: quem já
- * era conhecido tem alfa 1 na foto e não perde nada.
+ * FUNDO NO LUGAR DO ESCURO (`uNoFundo` 1): a beira do conhecido se desfaz no fundo, e não em preto. A mesma rampa `k`, no mesmo
+ * lugar, sai do fator e vai para o quadrilátero de `uModo` 2, que apaga (erase) `1 - k`. Onde do outro lado há escuro, e não
+ * fundo, quem devolve o preto é `player/vista/escuroDeDentroNaCena.ts`, e a conta dá a de sempre. Na troca do passo, a foto
+ * de antes diz no alfa o quanto cada ponto aparecia, e o apagar anda dali até o de agora.
  */
 const FATOR = `#version 300 es
 precision highp float;
@@ -391,7 +391,8 @@ void main() {
   vec4 c = texture(uCampos, (vPos - uCampo.xy) * uCampo.zw);
   float k = smoothstep(uRegua.x, uRegua.y, c.g);
   float conhecia = 1.0;
-  vec3 f = uTinta * k;
+  float preto = uNoFundo > 0.5 ? 1.0 : k;
+  vec3 f = uTinta * preto;
   if (uModo > 0.5) {
     float v = smoothstep(uRegua.x, uRegua.y, c.r);
     if (uNOlhos > 0.5) {
@@ -404,7 +405,7 @@ void main() {
       float luz = smoothstep(${AJUSTE_DA_PENUMBRA.rampaDaLuz[0].toFixed(3)}, ${AJUSTE_DA_PENUMBRA.rampaDaLuz[1].toFixed(3)}, c.b);
       v *= max(q, luz);
     }
-    f = (uTinta + (1.0 - uTinta) * v) * k;
+    f = (uTinta + (1.0 - uTinta) * v) * preto;
   }
   if (uNoGas[0].w > 0.5) {
     float claro = 0.0;
@@ -412,7 +413,7 @@ void main() {
       if (uNoGas[i].w < 0.5) break;
       claro = max(claro, 1.0 - smoothstep(${AJUSTE_DA_PENUMBRA.claroNoGas[0].toFixed(3)}, ${AJUSTE_DA_PENUMBRA.claroNoGas[1].toFixed(3)}, distance(vPos, uNoGas[i].xy) / max(uNoGas[i].z, 1.0)));
     }
-    f = mix(f, vec3(k), claro * smoothstep(${AJUSTE_DA_PENUMBRA.rampaDaLuz[0].toFixed(3)}, ${AJUSTE_DA_PENUMBRA.rampaDaLuz[1].toFixed(3)}, c.b));
+    f = mix(f, vec3(preto), claro * smoothstep(${AJUSTE_DA_PENUMBRA.rampaDaLuz[0].toFixed(3)}, ${AJUSTE_DA_PENUMBRA.rampaDaLuz[1].toFixed(3)}, c.b));
   }
   if (uRegua.z < 1.0) {
     vec2 a = (vPos - uCaixaAntes.xy) * uCaixaAntes.zw;
@@ -423,7 +424,7 @@ void main() {
       f = mix(antes.rgb, f, uRegua.z);
     }
   }
-  finalColor = uModo > 1.5 ? vec4((1.0 - conhecia) * (1.0 - uRegua.z)) : vec4(f, 1.0) * uColor.a;
+  finalColor = uModo > 1.5 ? vec4(1.0 - mix(conhecia, k, uRegua.z)) : vec4(f, 1.0) * uColor.a;
 }
 `
 
@@ -575,7 +576,7 @@ export interface MapaDePenumbra {
   readonly campos: { textura: TextureSource; grupo: UniformGroup }
   /** O brilho do lembrado (painel do jogador): só troca um número. */
   definirBrilho(brilho: number): void
-  /** FUNDO NO LUGAR DO ESCURO: na troca do passo, o que acabou de aparecer vem do fundo, e não do preto. O canvas tem de ser transparente. */
+  /** FUNDO NO LUGAR DO ESCURO: a beira do conhecido, e o que acaba de aparecer, vêm do fundo, e não do preto. O canvas tem de ser transparente. */
   definirFundoNoEscuro(ligado: boolean): void
   /**
    * ANTES de as máscaras da névoa mudarem (`redrawFog`): fotografa o escuro de
@@ -684,7 +685,7 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
   const fora = par(shaderFora, 'multiply')
   dentro.malha.setMask({ mask: dentro.mascara })
   fora.malha.setMask({ mask: fora.mascara, inverse: true })
-  // Só durante a troca do passo e com o fundo no lugar do escuro (`mostrarAparece`); parada, não existe na tela.
+  // Só com o fundo no lugar do escuro (`definirFundoNoEscuro`): sem ele, não existe na tela.
   const malhaQueAparece = () => {
     const malha = new Mesh<Geometry, Shader>({ geometry: geometria, shader: shaderAparece })
     malha.blendMode = 'erase'
@@ -700,15 +701,14 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
   const foraFoto = par(shaderFora, 'normal')
   dentroFoto.malha.setMask({ mask: dentroFoto.mascara })
   foraFoto.malha.setMask({ mask: foraFoto.mascara, inverse: true })
-  // Passo no meio da troca: o que ainda aparecia continua de onde estava.
+  // A beira se desfaz na foto também; e, com um passo no meio da troca, o que ainda aparecia continua de onde estava.
   const apareceFoto = malhaQueAparece()
   const mascaraDoConhecido = new Graphics(opcoes.conhecido)
   const tampa = new Graphics()
   tampa.blendMode = 'erase'
-  const nuncaVistoNaFoto = new Container()
-  nuncaVistoNaFoto.addChild(tampa, opcoes.escuroNaFoto)
-  nuncaVistoNaFoto.setMask({ mask: mascaraDoConhecido, inverse: true })
-  palcoDaFoto.addChild(dentroFoto.mascara, dentroFoto.malha, foraFoto.mascara, foraFoto.malha, apareceFoto, mascaraDoConhecido, nuncaVistoNaFoto)
+  tampa.setMask({ mask: mascaraDoConhecido, inverse: true })
+  // O escuro entra por último e em tudo: no nunca visto, inteiro; no conhecido, só completa a beira que dá para ele.
+  palcoDaFoto.addChild(dentroFoto.mascara, dentroFoto.malha, foraFoto.mascara, foraFoto.malha, apareceFoto, mascaraDoConhecido, tampa, opcoes.escuroNaFoto)
 
   const transformacao = new Matrix()
   let caixa: CaixaDosCampos | null = null
@@ -719,23 +719,16 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
   let aquecido = false
   /** A troca do passo: 1 = parada. */
   let misturaAtual = 1
-  let noFundo = false
   let inicioDaTroca = 0
   let vistaDaTroca: string | null = null
   let trocaGuardada = false
   let fotoMs = 0
   let ultimaVista: string | null = null
 
-  function mostrarAparece(): void {
-    aparece.visible = noFundo && misturaAtual < 1
-    apareceFoto.visible = aparece.visible
-  }
-
   function definirMistura(valor: number): void {
     misturaAtual = valor
     const v = regua.uniforms.uRegua as Float32Array
     v[2] = valor
-    mostrarAparece()
   }
 
   function trocarAntes(): void {
@@ -871,9 +864,9 @@ export function criarMapaDePenumbra(opcoes: OpcoesDaPenumbra): MapaDePenumbra {
       t.set(tintaDoLembrado(brilho))
     },
     definirFundoNoEscuro(ligado) {
-      noFundo = ligado
       regua.uniforms.uNoFundo = ligado ? 1 : 0
-      mostrarAparece()
+      aparece.visible = ligado
+      apareceFoto.visible = ligado
     },
     guardarAntes(mapaId, grid) {
       trocaGuardada = false

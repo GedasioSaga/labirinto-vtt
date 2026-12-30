@@ -3,8 +3,8 @@
  * aparece no buraco. Esta camada mora logo acima e volta a escurecer o que está dentro (a regra é de `escuroDeDentro.ts`): a sala
  * fechada no meio do convés fica escura, e o céu fica do lado de fora.
  *
- * Só no nunca visto: a máscara é a mesma da névoa, então o que ela vê e o que lembra não mudam num ponto. Com a opção desligada a
- * camada some e não faz conta nenhuma.
+ * Só no nunca visto: a máscara é a mesma da névoa. No que ela conhece entra só o alfa, sem cor: a beira que a penumbra desfez no
+ * fundo volta a dar no preto quando do outro lado há escuro (`beira`). Com a opção desligada a camada some e não faz conta nenhuma.
  *
  * SEM PISCAR: quando a conta muda, o escuro de antes e o novo se cruzam no tempo e na curva da troca do passo da penumbra. A foto
  * dela também leva este escuro (`naFoto`): a porta que abre surge do escuro, e não do fundo.
@@ -48,26 +48,29 @@ function texturaVazia(colunas: number, linhas: number): Texture {
 /** Um dos dois lados da mistura: a mesma textura na tela e na foto. */
 interface Lado {
   readonly naTela: Sprite
+  /** Por cima do conhecido, em preto: somado, não muda cor nenhuma, só devolve o alfa. */
+  readonly beira: Sprite
   readonly naFoto: Sprite
 }
 
 function criarLado(cor: number): Lado {
-  const [naTela, naFoto] = [cor, 0x000000].map((tint) => {
+  const [naTela, beira, naFoto] = [cor, 0x000000, 0x000000].map((tint) => {
     const sprite = new Sprite(Texture.EMPTY)
     sprite.tint = tint
     // Somados, os dois lados dão a mistura exata: um com 1 - t, o outro com t, sobre o canvas que a névoa apagou.
     sprite.blendMode = 'add'
     return sprite
   })
-  return { naTela, naFoto }
+  return { naTela, beira, naFoto }
 }
 
-function pintarLado({ naTela, naFoto }: Lado, e: EscuroDeDentro, alfa: Uint8Array): void {
+function pintarLado({ naTela, beira, naFoto }: Lado, e: EscuroDeDentro, alfa: Uint8Array): void {
   let textura = naTela.texture
   if (textura === Texture.EMPTY || textura.source.width !== e.colunas || textura.source.height !== e.linhas) {
     if (textura !== Texture.EMPTY) textura.destroy(true)
     textura = texturaVazia(e.colunas, e.linhas)
     naTela.texture = textura
+    beira.texture = textura
     naFoto.texture = textura
   }
   const pixels: unknown = textura.source.resource
@@ -77,7 +80,7 @@ function pintarLado({ naTela, naFoto }: Lado, e: EscuroDeDentro, alfa: Uint8Arra
     for (let i = 0; i < alfa.length; i += 1) pontos[i] = alfa[i] * 0x01010101
   }
   textura.source.update()
-  for (const sprite of [naTela, naFoto]) {
+  for (const sprite of [naTela, beira, naFoto]) {
     sprite.position.set(e.x, e.y)
     sprite.setSize(e.colunas * e.passo, e.linhas * e.passo)
   }
@@ -118,7 +121,11 @@ export function criarEscuroDeDentroNaCena(opcoes: { conhecido: GraphicsContext; 
   const pintura = new Container()
   pintura.addChild(velho.naTela, novo.naTela)
   pintura.setMask({ mask: mascara, inverse: true })
-  camada.addChild(mascara, pintura)
+  const mascaraDaBeira = new Graphics(opcoes.conhecido)
+  const beira = new Container()
+  beira.addChild(velho.beira, novo.beira)
+  beira.setMask({ mask: mascaraDaBeira })
+  camada.addChild(mascara, pintura, mascaraDaBeira, beira)
   naFoto.addChild(velho.naFoto, novo.naFoto)
 
   const medidas = { contas: 0, ultimaMs: 0, maiorMs: 0 }
@@ -131,11 +138,11 @@ export function criarEscuroDeDentroNaCena(opcoes: { conhecido: GraphicsContext; 
 
   function definir(t: number): void {
     andou = t
-    for (const s of [velho.naTela, velho.naFoto]) {
+    for (const s of [velho.naTela, velho.beira, velho.naFoto]) {
       s.alpha = 1 - t
       s.visible = t < 1
     }
-    for (const s of [novo.naTela, novo.naFoto]) s.alpha = t
+    for (const s of [novo.naTela, novo.beira, novo.naFoto]) s.alpha = t
     const aparece = atual !== null && (t < 1 || atual.alfa.some((a) => a > 0))
     camada.visible = aparece
     naFoto.visible = aparece
