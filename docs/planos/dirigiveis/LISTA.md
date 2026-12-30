@@ -18,12 +18,12 @@ A medida real é a ordem de grandeza da coisa de verdade, arredondada.
 
 | # | Peça | Medida real | Na mesa (casas) | Versões (a 1ª é a de partida) | O que já existe parecido, e o que muda |
 |---|---|---|---|---|---|
-| 1 | Dirigível de gomos (`dirigivelDeGomos`) | 30 a 80 m de comprido, 1/3 a 1/4 disso de largo | 14 x 7, com as asas de pano | novo, gasto, avariado | o barco a vela é o parente da água; aqui o casco é o balão, com gomos, velas de lado e a gôndola por baixo |
-| 2 | Dirigível pequeno (`dirigivelPequeno`) | 30 m, para uma a quatro pessoas | 7 x 3,5 | novo, gasto, avariado | nada parecido |
-| 3 | Dirigível de carga (`dirigivelDeCarga`) | 80 m | 14 x 7 | novo, gasto, avariado | dois balões lado a lado, com o convés, o porão, a carga e o guindaste à mostra no meio |
-| 4 | Dirigível de guerra (`dirigivelDeGuerra`) | 77 x 18 m | 14 x 7 | novo, gasto, avariado | costelas de metal, torre no dorso e canhões dos dois lados. Os canhões são desenho: quem atira continua sendo o objeto Canhão |
-| 5 | Balão de cesto (`balaoDeCesto`) | 17 m de boca, cesto de 1,2 a 1,5 m, para 3 a 5 pessoas | 5 x 5 | novo, gasto, avariado | o cesto aparece ao lado do balão, porque de cima ele ficaria escondido |
-| 6 | Planador a vapor (`planadorAVapor`) | 9 a 10 m de asa a asa, uma pessoa | 4 x 5 | novo, gasto, avariado | nada parecido |
+| 1 | Dirigível de gomos (`dirigivelDeGomos`) | 30 a 80 m de comprido, 1/3 a 1/4 disso de largo | 14 x 7, com as asas de pano | novo, gasto, avariado, destruído | o barco a vela é o parente da água; aqui o casco é o balão, com gomos, velas de lado e a gôndola por baixo |
+| 2 | Dirigível pequeno (`dirigivelPequeno`) | 30 m, para uma a quatro pessoas | 7 x 3,5 | novo, gasto, avariado, destruído | nada parecido |
+| 3 | Dirigível de carga (`dirigivelDeCarga`) | 80 m | 14 x 7 | novo, gasto, avariado, destruído | dois balões lado a lado, com o convés, o porão, a carga e o guindaste à mostra no meio |
+| 4 | Dirigível de guerra (`dirigivelDeGuerra`) | 77 x 18 m | 14 x 7 | novo, gasto, avariado, destruído | costelas de metal, torre no dorso e canhões dos dois lados. Os canhões são desenho: quem atira continua sendo o objeto Canhão |
+| 5 | Balão de cesto (`balaoDeCesto`) | 17 m de boca, cesto de 1,2 a 1,5 m, para 3 a 5 pessoas | 5 x 5 | novo, gasto, avariado, destruído | o cesto aparece ao lado do balão, porque de cima ele ficaria escondido |
+| 6 | Planador a vapor (`planadorAVapor`) | 9 a 10 m de asa a asa, uma pessoa | 4 x 5 | novo, gasto, avariado, destruído | nada parecido |
 | 7 | Torre de atracar (`torreDeAtracar`) | 12 a 13 m de altura | 3 x 3 | de ferro, de madeira, de pedra, gasta | `torreDeHastes` é a de rádio; esta tem passarela e serve para embarcar |
 | 8 | Hélice de dirigível (`heliceDeAeronave`) | 1 a 3 m | 2 x 2 | girando, parada, quebrada | `ventiladorDeChao` fica sob a grade |
 | 9 | Motor lateral (`motorDeAeronave`) | 3 a 4 m | 4 x 2 | ligado, gasto, avariado | `motorAVapor` é o de oficina, com volante |
@@ -75,6 +75,7 @@ muda é a **altura**, em três paradas:
   nome no casco. Comprimento é o tamanho da ficha. A imagem do mestre vai em todo lugar do emblema: o balão (os dois, no de carga), as velas, as
   asas do planador e a bandeira.
 - **Materiais**: balão, casco, detalhes e gôndola.
+- **Destruído** (30/12): a nave caída, cada uma de um jeito. Fica no chão e barra a passagem; de fábrica sai fumaça fraca, e o fogo é uma chave que o mestre liga.
 - **Efeitos**, cada um com chave e força: hélices (velocidade e sentido), vapor (fumaça, no avariado), lanternas, bandeira que tremula; no ar, o balanço. Com
   "reduzir animações" ligado no sistema tudo fica parado, na pose de repouso.
 - **Velocidade**: de 0 a 20 casas a mais em cada movimento. Só se nota no mapa com "Passo máximo (casas)"; sem ele o cartão diz isso.

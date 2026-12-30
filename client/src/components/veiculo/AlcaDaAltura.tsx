@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { cameraDoCanvas } from '../../lib/canhao/cameraDoMapa'
 import { meiaCaixaDoCorpo, type FichaComCorpo } from '../../regras/veiculo/corpo'
@@ -32,19 +32,22 @@ export interface AlcaDaAlturaProps {
   readonly mudar: (nivel: NivelDoVoo) => void
   /** O que há embaixo dele e vale dizer antes de pousar; `null` = nada. */
   readonly aviso: string | null
+  /** Por que ele não sai do chão, dito ao lado da alça; `null` = ele voa. */
+  readonly noChao: string | null
 }
 
 /**
  * A ALÇA DA ALTURA (30/12/2026): três paradas ao lado do que voa e está escolhido, presas ao mapa pela câmera que ele publica (`data-camera`).
  * Arrasta com o pino seguindo o dedo, clica na parada, ou anda com as setas; soltar grava uma vez só, e Esc no meio do arrasto desiste.
  */
-export function AlcaDaAltura({ seletorDoMapa, veiculo, grid, agora, mudar, aviso }: AlcaDaAlturaProps) {
+export function AlcaDaAltura({ seletorDoMapa, veiculo, grid, agora, mudar, aviso, noChao }: AlcaDaAlturaProps) {
   const [alvo, setAlvo] = useState<HTMLElement | null>(null)
   const caixaRef = useRef<HTMLDivElement>(null)
   /** Onde o pino está durante o arrasto, em paradas (0 = no chão); `null` = ninguém arrasta. */
   const [naMao, setNaMao] = useState<number | null>(null)
   const dedo = useRef<number | null>(null)
   const parada = NOMES_DOS_NIVEIS.indexOf(agora)
+  const porqueId = useId()
 
   useEffect(() => setAlvo(document.querySelector<HTMLElement>(seletorDoMapa)), [seletorDoMapa])
 
@@ -78,11 +81,11 @@ export function AlcaDaAltura({ seletorDoMapa, veiculo, grid, agora, mudar, aviso
     setNaMao(null)
   }
   const escolher = (qual: number) => {
-    if (qual !== parada) mudar(NOMES_DOS_NIVEIS[qual])
+    if (qual !== parada && noChao === null) mudar(NOMES_DOS_NIVEIS[qual])
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (dedo.current !== null || event.button !== 0) return
+    if (noChao !== null || dedo.current !== null || event.button !== 0) return
     dedo.current = event.pointerId
     event.currentTarget.setPointerCapture(event.pointerId)
     setNaMao(preso(paradaNoDedo(event)))
@@ -112,13 +115,15 @@ export function AlcaDaAltura({ seletorDoMapa, veiculo, grid, agora, mudar, aviso
 
   const mostrada = naMao === null ? parada : Math.round(naMao)
   return createPortal(
-    <div ref={caixaRef} className="lb-alca-altura" data-na-mao={naMao !== null || undefined}>
+    <div ref={caixaRef} className="lb-alca-altura" data-na-mao={naMao !== null || undefined} data-no-chao={noChao !== null || undefined}>
       <div
         className="lb-panel lb-alca-altura__trilho"
         role="slider"
         tabIndex={0}
         aria-orientation="vertical"
         aria-label="Altura do veículo"
+        aria-disabled={noChao !== null || undefined}
+        aria-describedby={noChao === null ? undefined : porqueId}
         aria-valuemin={0}
         aria-valuemax={ULTIMA}
         aria-valuenow={mostrada}
@@ -136,6 +141,11 @@ export function AlcaDaAltura({ seletorDoMapa, veiculo, grid, agora, mudar, aviso
           </span>
         ))}
       </div>
+      {noChao !== null && (
+        <p className="lb-panel lb-alca-altura__aviso" id={porqueId}>
+          {noChao}
+        </p>
+      )}
       {aviso !== null && naMao !== null && mostrada === 0 && parada !== 0 && (
         <p className="lb-panel lb-alca-altura__aviso" role="status">
           {aviso}

@@ -63,6 +63,15 @@ function daSemente(semente: number, comLigacoes: boolean): MapData {
   return map
 }
 
+/** O mapa com a caverna pronta, como o botão a deixa. */
+const agora = (tipo: TipoDaPronta, semente: number, escolhas: EscolhasDaPronta, antes: MapData): MapData => {
+  const lugar = lugarDaPronta(antes, 0, escolhas.tamanho)
+  if (lugar === null) throw new Error('não coube')
+  const base = { ...antes, width: lugar.largura, height: lugar.altura }
+  let n = 0
+  return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, null), caras: CARAS }, () => `p${(n += 1)}`)).map
+}
+
 const vizinhas = new WeakMap<readonly Wall[], Map<string, Wall[]>>()
 function perto(paredes: readonly Wall[], [x, y]: Ponto): readonly Wall[] {
   let porLugar = vizinhas.get(paredes)
@@ -198,13 +207,6 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
     const sala: Region = { id: 'sala', points: bola(14, 12, 5).map(px), tag: '', fillColor: '#333333', fillPattern: 'solid', data: {} }
     const barril = criarMovel('barril', px([40, 30]), GRID, 'do-mestre')
     const doMestre: MapData = { ...vazio(), regions: [sala], tokens: [ficha('Ana', [30, 20])], props: [barril] }
-    const agora = (tipo: TipoDaPronta, semente: number, escolhas: EscolhasDaPronta, antes: MapData): MapData => {
-      const lugar = lugarDaPronta(antes, 0, escolhas.tamanho)
-      if (lugar === null) throw new Error('não coube')
-      const base = { ...antes, width: lugar.largura, height: lugar.altura }
-      let n = 0
-      return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, null), caras: CARAS }, () => `p${(n += 1)}`)).map
-    }
     const temAMaoDoMestre = (map: MapData): boolean | null => {
       const caverna = cavernaDoPiso(map, 0)
       return caverna === undefined ? null : mexida(caverna)
@@ -263,5 +265,20 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
       degrau: comODegrau(comPontes, 0, 1).map, 'largura da ponte': mudou({ largura: ligacao.largura - 0.2 }), 'cor da ponte': mudou({ cor: '#884422' }),
     }
     expect(Object.entries(mudancas).filter(([, map]) => temAMaoDoMestre(map) !== true).map(([qual]) => qual)).toEqual([])
+  }, 240_000)
+
+  it('quem chega pelo pino do meio do mapa tem chão firme em volta e vai a pé a toda a caverna', () => {
+    const aqui: Ponto = [40.25, 30.25]
+    const antes: MapData = { ...createEmptyMap('pino', 'Pino', 80, 60, GRID), pins: [{ id: 'pino', ...px(aqui), kind: 'interrogacao', description: 'Aqui', image: null }] }
+    const abismos = [1, 2, 3, 4, 5, 6].map((semente) => ['abismo', semente] as const) // as const: cada linha é um par
+    for (const [tipo, semente] of [...abismos, ...CAVERNAS_PRONTAS.map(({ id }) => [id, 7] as const)]) { // as const: cada linha é um par
+      const qual = `${tipo}, semente ${semente}`
+      const map = agora(tipo, semente, { ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, antes)
+      const emVolta = [...bola(...aqui, 2), aqui].map((p) => celulaDoMapa(map, 0, px(p)))
+      expect(emVolta.filter((nivel) => nivel < FUNDO_DA_CAVERNA || nivel > MAIS_ALTO), qual).toEqual([])
+      const seco = (p: Ponto): boolean => !(map.aguas ?? []).some((a) => pontoNaAgua(a, GRID, p[0] * GRID, p[1] * GRID))
+      const [doPino, doChao] = [aqui, chaoParaComecar(map, seco)].map((de) => andarATeOFim(map, de))
+      expect([doPino.erros, doPino.vistos.size / doChao.vistos.size > 0.98], qual).toEqual([[], true])
+    }
   }, 240_000)
 })

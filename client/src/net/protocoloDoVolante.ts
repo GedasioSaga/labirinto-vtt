@@ -66,8 +66,8 @@ export interface VolanteDela {
   volta?: true
   /** Ela lutava e saiu da ordem dos turnos por estar aqui: volta à ordem ao sair (ou, no volante, ao voltar para dentro). */
   foraDaOrdem?: true
-  /** Só no veículo que voa: a que altura ele está, e se ela pode mudar (dirige, e o mestre deixa). */
-  altura?: { agora: NivelDoVoo; pode?: true }
+  /** Só no veículo que voa: a que altura ele está, se ela pode mudar (dirige, e o mestre deixa) e se ele caiu, que é por que ninguém muda. */
+  altura?: { agora: NivelDoVoo; pode?: true; caido?: true }
   /** `fora`: o casco tem canhões que ela pode usar. Qual deles, o mestre escolhe (`protocoloDoCanhao.ts`, `pedidoDoLado`). */
   canhoes?: true
   /** `eu`, no dirigível de carga: o que o gancho faz agora, com um objeto que está na tela dela. Ausente = nada a erguer nem a soltar. */
@@ -134,7 +134,7 @@ function lerVolante(v: unknown): VolanteDela | null {
     ...(v.oferecer === true ? { oferecer: true } : {}),
     ...(v.volta === true ? { volta: true } : {}),
     ...(v.foraDaOrdem === true ? { foraDaOrdem: true } : {}),
-    ...(isRecord(v.altura) && ehNivelDoVoo(v.altura.agora) ? { altura: { agora: v.altura.agora, ...(v.altura.pode === true ? { pode: true } : {}) } } : {}),
+    ...(isRecord(v.altura) && ehNivelDoVoo(v.altura.agora) ? { altura: { agora: v.altura.agora, ...(v.altura.pode === true ? { pode: true } : {}), ...(v.altura.caido === true ? { caido: true } : {}) } } : {}),
     ...(v.canhoes === true ? { canhoes: true } : {}),
     ...(isRecord(v.guindaste) && (v.guindaste.acao === 'erguer' || v.guindaste.acao === 'soltar') && ehTextoAte(v.guindaste.nome, 1, NOME_MAX) ? { guindaste: { acao: v.guindaste.acao, nome: v.guindaste.nome } } : {}),
     ...(isRecord(v.pedi) && ehFalta(v.pedi.faltaS) ? { pedi: { faltaS: v.pedi.faltaS } } : {}),

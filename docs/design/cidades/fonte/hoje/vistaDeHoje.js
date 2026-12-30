@@ -86,6 +86,7 @@ export function chaoDaRua(estado) {
   // Passeio e passarela lá do alto ficam com a plataforma: daqui de baixo, a volta deles contaria a forma dela.
   const deCima = cena.trechos.filter(([, , , , za, zb, , , classe]) => classe !== 'passeio' && (classe !== 'passarela' || Math.min(za, zb) < ALTURA_DO_NIVEL[1]))
   for (const [a, b, c, d, za, zb, s, largura, classe] of deCima) noMeio('trechos', [a, b, c, d, za, zb, curto(s % 6), largura, classe], [a, b], [c, d], largura / 2)
+  for (const e of cena.enfeites || []) por('enfeites', e, [[e.x, e.y]], 0.6)
   for (const m of cena.muros) noMeio('muros', m, [m[0], m[1]], [m[2], m[3]], 0.8)
 
   const corpos = []
@@ -122,7 +123,7 @@ export function chaoDaRua(estado) {
   }
 }
 
-const CAMPOS = ['ruas', 'aguas', 'trilhas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'muros', 'corpos', 'pisos', 'pecas', 'copas', 'cercas']
+const CAMPOS = ['ruas', 'aguas', 'trilhas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'muros', 'corpos', 'pisos', 'pecas', 'copas', 'cercas', 'enfeites']
 
 export function vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve }) {
   const { corpos, itens } = chao
@@ -140,7 +141,7 @@ export function vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve }) {
     vao[e.campo].push(e)
   }
   // Em ordem de lugar e forma, a lista não conta quem o mestre fez primeiro.
-  for (const k of CAMPOS) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
+  for (const k of CAMPOS) if (k !== 'enfeites' || estado.terreno) pacote[k] = vao[k].sort((a, b) => (a.ordem < b.ordem ? -1 : a.ordem > b.ordem ? 1 : 0)).map((e) => e.v)
   return { pacote, memoria: lembra }
 }
 
@@ -189,8 +190,8 @@ export function cenaDelaHoje(pacote, largura, altura) {
   for (const p of pacote.pecas) monte(p.x, p.y).pecas.push(p)
   for (const a of pacote.copas) monte(a.x, a.y).arvores.push(a)
   for (const c of pacote.cercas) monte(...c.p[0]).cercas.push(c)
-  const { ruas, aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, muros } = pacote
-  return { tema: pacote.hoje, largura, altura, telhados: [], chao: { L, A, m, visto }, ruas, fios: fiosDasRuas(ruas), aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, lajes: [], muros, partes: [...montes.values()], lotes: [] }
+  const { ruas, aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, muros, enfeites, terreno } = pacote
+  return { ...(terreno ? { terreno, enfeites } : null), tema: pacote.hoje, largura, altura, telhados: [], chao: { L, A, m, visto }, ruas, fios: fiosDasRuas(ruas), aguas, trilhas, faixas, zebras, postes, soltos, arvores, trechos, lajes: [], muros, partes: [...montes.values()], lotes: [] }
 }
 
 /** Os pedaços que se emendam numa rua só: sem isso, cada emenda ganharia uma esquina redonda. */

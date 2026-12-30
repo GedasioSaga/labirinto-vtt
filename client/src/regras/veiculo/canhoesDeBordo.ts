@@ -4,6 +4,7 @@
  * por um canhão pergunta aqui (`acharCanhao`), e daí em diante ele é uma peça como as do chão. Um ajuste só vale para todos
  * (`corpo.objeto.canhao`). Pura, igual no mestre e na jogadora.
  */
+import { estaDestruido } from '../../lib/mobilia/destrocos'
 import { canhoesDoCasco, formaDoDirigivel, LADO_DOS_CANHOES_PX, PX_DO_CASCO_POR_CASA } from '../../lib/mobilia/dirigivel'
 import type { MapData, Prop, Token } from '../../types/map'
 import type { CanhaoDoObjeto } from '../../types/mapa/objetos'
@@ -56,8 +57,8 @@ function doLado(token: Pick<Token, 'id' | 'piso' | 'movimento'> & FichaComCorpo,
   }))
 }
 
-/** Os canhões desta ficha, como peças no mapa. Quem não tem canhão de bordo: nenhum. */
-export const canhoesDeBordo = (token: Token, grid: number): CanhaoDeBordo[] => (temCorpo(token) ? LADOS_DO_CASCO.flatMap((lado) => doLado(token, grid, lado)) : [])
+/** Os canhões desta ficha, como peças no mapa. Quem não tem canhão de bordo: nenhum, e o destruído também não: os dele estão soltos no chão. */
+export const canhoesDeBordo = (token: Token, grid: number): CanhaoDeBordo[] => (temCorpo(token) && !estaDestruido(token.corpo.objeto) ? LADOS_DO_CASCO.flatMap((lado) => doLado(token, grid, lado)) : [])
 
 /** A nave a que este canhão pertence; `null` = é uma peça do mapa, ou a nave saiu dele. */
 export function naveDoCanhao(map: Pick<MapData, 'tokens'>, canhaoId: string): (Token & FichaComCorpo) | null {
@@ -68,7 +69,7 @@ export function naveDoCanhao(map: Pick<MapData, 'tokens'>, canhaoId: string): (T
 
 /** O 1º canhão livre deste lado, do meio do casco para as pontas; `null` = todos ocupados. */
 export function livreDoLado(token: Token, grid: number, lado: LadoDoCasco, ocupado: (canhaoId: string) => boolean): CanhaoDeBordo | null {
-  if (!temCorpo(token)) return null
+  if (!temCorpo(token) || estaDestruido(token.corpo.objeto)) return null
   const doMeio = (p: Prop): number => Math.hypot(p.x - token.x, p.y - token.y)
   return doLado(token, grid, lado).sort((a, b) => doMeio(a) - doMeio(b)).find((p) => !ocupado(p.id)) ?? null
 }

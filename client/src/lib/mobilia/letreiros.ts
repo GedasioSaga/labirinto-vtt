@@ -9,6 +9,7 @@
 import type { TipoMobilia } from '../../types/mapa/objetos'
 import { grafemas } from '../camadas/arquivo'
 import { rotationTrig } from '../roomRotation'
+import { DESTRUIDO } from './destrocos'
 import { versaoEmVigor } from './versoes'
 
 /** O retângulo da letra, em casas a partir do meio da peça (y para baixo), no tamanho de fábrica. */
@@ -39,8 +40,8 @@ export interface LetreiroDoTipo {
   readonly lugares: Readonly<Record<string, LugarDoLetreiro>>
 }
 
-/** O nome fica no mesmo lugar nas três versões. */
-const nomeNoCasco = (lugar: LugarDoLetreiro): LetreiroDoTipo => ({ rotulo: 'Nome no casco', estilo: 'pintada', letras: 24, deFabrica: '', lugares: { novo: lugar, gasto: lugar, avariado: lugar } })
+/** O nome fica no mesmo lugar nas três versões que voam; no destruído, no pedaço de casco que sobrou inteiro. */
+const nomeNoCasco = (lugar: LugarDoLetreiro, caido: LugarDoLetreiro): LetreiroDoTipo => ({ rotulo: 'Nome no casco', estilo: 'pintada', letras: 24, deFabrica: '', lugares: { novo: lugar, gasto: lugar, avariado: lugar, [DESTRUIDO]: caido } })
 
 const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   placaDeRua: {
@@ -92,12 +93,12 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
     },
   },
   // O NOME NO CASCO de quem voa (30/12/2026): na beira de baixo do convés da proa ou no dorso do balão, na linha do comprimento.
-  dirigivelDeGomos: nomeNoCasco({ x: -0.62, y: 0.86, largura: 3.6, altura: 0.5, alto: 1.2, giro: 0 }),
-  dirigivelPequeno: nomeNoCasco({ x: -0.6, y: 0.42, largura: 1.9, altura: 0.32, alto: 0.9, giro: 0 }),
-  dirigivelDeCarga: nomeNoCasco({ x: -1, y: 1.86, largura: 3.6, altura: 0.5, alto: 1.1, giro: 0 }),
-  dirigivelDeGuerra: nomeNoCasco({ x: -2.4, y: 0.86, largura: 3, altura: 0.5, alto: 1.2, giro: 0 }),
-  balaoDeCesto: nomeNoCasco({ x: 0.21, y: 1.02, largura: 2, altura: 0.36, alto: 1, giro: 0 }),
-  planadorAVapor: nomeNoCasco({ x: 0.5, y: 0.02, largura: 0.9, altura: 0.2, alto: 0.4, giro: 0 }),
+  dirigivelDeGomos: nomeNoCasco({ x: -0.62, y: 0.86, largura: 3.6, altura: 0.5, alto: 1.2, giro: 0 }, { x: 3.37, y: -0.71, largura: 1.6, altura: 0.32, alto: 0.4, giro: 0.4 }),
+  dirigivelPequeno: nomeNoCasco({ x: -0.6, y: 0.42, largura: 1.9, altura: 0.32, alto: 0.9, giro: 0 }, { x: 0.63, y: 1, largura: 0.85, altura: 0.34, alto: 0.3, giro: -0.13 }),
+  dirigivelDeCarga: nomeNoCasco({ x: -1, y: 1.86, largura: 3.6, altura: 0.5, alto: 1.1, giro: 0 }, { x: -3.55, y: -0.3, largura: 1.5, altura: 0.36, alto: 0.2, giro: 0.2 }),
+  dirigivelDeGuerra: nomeNoCasco({ x: -2.4, y: 0.86, largura: 3, altura: 0.5, alto: 1.2, giro: 0 }, { x: -4.88, y: 0.35, largura: 1.35, altura: 0.4, alto: 0.8, giro: 0.075 }),
+  balaoDeCesto: nomeNoCasco({ x: 0.21, y: 1.02, largura: 2, altura: 0.36, alto: 1, giro: 0 }, { x: -0.45, y: 1.32, largura: 1, altura: 0.3, alto: 0.2, giro: -0.75 }),
+  planadorAVapor: nomeNoCasco({ x: 0.5, y: 0.02, largura: 0.9, altura: 0.2, alto: 0.4, giro: 0 }, { x: 1.1, y: 0.13, largura: 0.65, altura: 0.2, alto: 0.2, giro: 0.15 }),
 }
 
 /** O letreiro do tipo, ou `undefined`: o de néon do Cassino é de imagem e tem o texto dele em `doMovelDeImagem/`. */
