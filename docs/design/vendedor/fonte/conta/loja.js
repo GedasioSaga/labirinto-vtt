@@ -72,6 +72,11 @@ export const podeVer = (mundo, quem, m) => !m.escondida || vePorBaixo(mundo, que
 export const atendida = (mundo, quem) => !liga(mundo, 'fila') || mundo.fila[0] === quem
 export const dividaDe = (mundo, quem) => mundo.loja.fiados.filter((f) => f.quem === quem).reduce((s, f) => s + f.valor, 0)
 
+/** O que a pessoa pode gastar agora: as moedas do maior lance ficam presas até a vela apagar. */
+export function emMaos(mundo, p) {
+  const l = mundo.leilao
+  return p.bolsa - (l && l.fim === null && l.dono !== null && mundo.pessoas[l.dono] === p ? l.preco : 0)
+}
 /** A conta da bandeja. O que já foi combinado na pechincha vale pelo combinado; o resto, pela etiqueta. */
 export function contaDe(mundo, quem) {
   const p = mundo.pessoas[quem]
@@ -182,7 +187,7 @@ const ACOES = {
     if (!n || n.fim !== null) return 'Não há conversa aberta.'
     if (!Number.isInteger(a.valor) || a.valor < 0) return 'Ofereça moedas inteiras.'
     if (p.esperandoMestre) return 'Ele ainda está pensando.'
-    if (n.lado === 'compra' && a.valor > p.bolsa) return 'A bolsa não cobre essa oferta.'
+    if (n.lado === 'compra' && a.valor > emMaos(mundo, p)) return 'A bolsa não cobre essa oferta.'
     if (liga(mundo, 'mestreResponde') && !a.mestre) {
       // A sugestão sai da mesma conta, numa cópia: o mestre vê o que ele responderia e decide.
       const copia = structuredClone(n)
@@ -231,7 +236,7 @@ const ACOES = {
       if (dividaDe(mundo, quem) + c.saldo > valorDe(mundo, 'fiado') || (liga(mundo, 'amizade') && p.amizade < 20)) { diz('fiadoNao'); return 'Ele não pendura essa conta.' }
       mundo.loja.fiados.push({ quem, valor: c.saldo, dia: mundo.dia, vence: mundo.dia + 7 })
     } else {
-      if (c.saldo > p.bolsa) { diz('semBolsa'); return 'A bolsa não cobre a conta.' }
+      if (c.saldo > emMaos(mundo, p)) { diz('semBolsa'); return 'A bolsa não cobre a conta.' }
       if (c.saldo < 0 && liga(mundo, 'cofre') && -c.saldo > mundo.loja.caixa.tem) { diz('semCaixa'); return 'O caixa dele não alcança.' }
       p.bolsa -= c.saldo
       mundo.loja.caixa.tem = Math.max(0, mundo.loja.caixa.tem + c.saldo)
@@ -266,7 +271,7 @@ const ACOES = {
     if (!x || x.dia !== mundo.dia) return 'Isso já não está guardado.'
     const m = mercadoria(mundo, x.m)
     if (livres(mundo, m) < x.n) return 'Alguém está com isso na bandeja.'
-    if (p.bolsa < x.valor) return 'A bolsa não cobre.'
+    if (emMaos(mundo, p) < x.valor) return 'A bolsa não cobre.'
     p.bolsa -= x.valor
     mundo.loja.caixa.tem += x.valor
     mundo.loja.caixa.entrou += x.valor
@@ -283,7 +288,7 @@ const ACOES = {
     if (mundo.loja.encomendas.some((e) => e.quem === quem && e.m === a.m)) return 'Isso já está encomendado.'
     const preco = precoDaEtiqueta(mundo, quem, { ...m, novidade: false }, m.comum)
     const sinal = Math.max(1, Math.ceil(preco / 2))
-    if (p.bolsa < sinal) return `O sinal é ${sinal}, e a bolsa não cobre.`
+    if (emMaos(mundo, p) < sinal) return `O sinal é ${sinal}, e a bolsa não cobre.`
     p.bolsa -= sinal
     mundo.loja.caixa.tem += sinal
     mundo.loja.caixa.entrou += sinal
@@ -295,7 +300,7 @@ const ACOES = {
   buscarEncomenda({ mundo, p, a, quem, diz, conta }) {
     const e = mundo.loja.encomendas.find((x) => x.quem === quem && x.m === a.m && x.chegou)
     if (!e) return 'Ainda não chegou.'
-    if (p.bolsa < e.resta) return `Faltam ${e.resta - p.bolsa} moedas para pagar o resto.`
+    if (emMaos(mundo, p) < e.resta) return `Faltam ${e.resta - p.bolsa} moedas para pagar o resto.`
     p.bolsa -= e.resta
     mundo.loja.caixa.tem += e.resta
     mundo.loja.caixa.entrou += e.resta
@@ -308,7 +313,7 @@ const ACOES = {
   pagarFiado({ mundo, p, quem, diz, conta }) {
     const deve = dividaDe(mundo, quem)
     if (deve === 0) return 'Não há conta pendurada.'
-    if (p.bolsa < deve) return 'A bolsa não cobre a conta.'
+    if (emMaos(mundo, p) < deve) return 'A bolsa não cobre a conta.'
     p.bolsa -= deve
     mundo.loja.caixa.tem += deve
     mundo.loja.caixa.entrou += deve
@@ -507,7 +512,7 @@ const ACOES = {
   mudarPessoa({ mundo, a }) {
     const p = mundo.pessoas[a.quem]
     if (a.amizade !== undefined) p.amizade = limitar(Math.round(a.amizade), 0, 100)
-    if (a.bolsa !== undefined) { const novo = limitar(Math.round(a.bolsa) || 0, 0, 999999); mundo.loja.caixa.dado = (mundo.loja.caixa.dado ?? 0) + novo - p.bolsa; p.bolsa = novo }
+    if (a.bolsa !== undefined) { const novo = limitar(Math.round(a.bolsa) || 0, p.bolsa - emMaos(mundo, p), 999999); mundo.loja.caixa.dado = (mundo.loja.caixa.dado ?? 0) + novo - p.bolsa; p.bolsa = novo }
     if (a.labia !== undefined) p.labia = limitar(Math.round(a.labia), -5, 15)
     if (a.libera) { p.barrado = {}; p.conversado = {} }
   },

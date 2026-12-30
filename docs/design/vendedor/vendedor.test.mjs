@@ -78,7 +78,8 @@ function conferirInteiros(mundo) {
 }
 /** Um gesto qualquer, com sentido ou não, de qualquer pessoa ou do mestre. */
 function gestoAoAcaso(r, mundo, agora) {
-  const quem = escolher(r, Object.keys(mundo.pessoas))
+  const dentro = Object.keys(mundo.pessoas).filter((k) => mundo.pessoas[k].dentro)
+  const quem = escolher(r, dentro.length && chance(r, 0.93) ? dentro : Object.keys(mundo.pessoas))
   const p = mundo.pessoas[quem]
   const m = escolher(r, mundo.loja.estoque)?.id
   const v = p.mochila.length ? escolher(r, p.mochila).id : 'nada'
@@ -95,10 +96,10 @@ function gestoAoAcaso(r, mundo, agora) {
   }
 }
 
-test('12.000 gestos ao acaso: dinheiro inteiro e nunca negativo, nada some nem duplica, e desfazer volta ao mesmo lugar', () => {
+test('18.000 gestos ao acaso: dinheiro inteiro e nunca negativo, nada some nem duplica, e desfazer volta ao mesmo lugar', () => {
   const r = sorteio(2024)
   let fechou = 0
-  for (let partida = 0; partida < 12; partida++) {
+  for (let partida = 0; partida < 18; partida++) {
     let mundo = criarMundo({ tipo: Object.keys(TIPOS)[partida % 9], semente: partida + 1, escolhas: tudoLigado() })
     for (let i = 0; i < 1000; i++) {
       const acao = gestoAoAcaso(r, mundo, i * 700)
