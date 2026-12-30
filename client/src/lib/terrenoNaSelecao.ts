@@ -44,6 +44,9 @@ export function riscosDoPiso(barranco: BarrancoDoMapa | undefined, piso: number)
   return barranco === undefined ? [] : barranco.riscos.filter((risco) => pisoDe(risco) === piso)
 }
 
+/** O mar da cidade (P46): as casas e as ruas dela estão nele. O laço não o pega e arrasto nenhum o leva, senão a cidade ficava dentro d'água. */
+export const ehOMarDaCidade = (map: Pick<MapData, 'cidade'>, id: string): boolean => map.cidade?.mar?.agua === id
+
 /** A caixa da água em px de mundo, no formato das caixas da seleção. */
 export function caixaDaAguaNaSelecao(agua: Agua, grid: number): { minX: number; minY: number; maxX: number; maxY: number } {
   const c = caixaDaAgua(agua, grid)
@@ -120,7 +123,7 @@ export function moverZonas(zonas: ConcealZone[], ids: ReadonlySet<string>, dx: n
   return mudou ? depois : zonas
 }
 
-/** As águas de `ids` andam inteiras (dx, dy): o contorno ou o traço e a areia pintada em volta. */
+/** As águas de `ids` andam inteiras (dx, dy): o contorno ou o traço, a terra que há nelas e a areia pintada em volta. */
 export function moverAguas(aguas: Agua[], ids: ReadonlySet<string>, dx: number, dy: number): Agua[] {
   if ((dx === 0 && dy === 0) || ids.size === 0) return aguas
   let mudou = false
@@ -128,7 +131,7 @@ export function moverAguas(aguas: Agua[], ids: ReadonlySet<string>, dx: number, 
     if (!ids.has(agua.id)) return agua
     mudou = true
     const pontos = moverForma(agua.pontos, dx, dy)
-    return { ...agua, pontos, ...(agua.areia === undefined ? {} : { areia: areiaMovida(agua.areia, dx, dy) }), ...(agua.bancos === undefined ? {} : { bancos: bancosMovidos(agua.bancos, dx, dy) }) }
+    return { ...agua, pontos, ...(agua.areia === undefined ? {} : { areia: areiaMovida(agua.areia, dx, dy) }), ...(agua.bancos === undefined ? {} : { bancos: bancosMovidos(agua.bancos, dx, dy) }), ...(agua.ilhas === undefined ? {} : { ilhas: bancosMovidos(agua.ilhas, dx, dy) }) }
   })
   return mudou ? depois : aguas
 }

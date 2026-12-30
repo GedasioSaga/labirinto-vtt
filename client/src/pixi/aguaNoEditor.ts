@@ -5,7 +5,7 @@ import { useFerramentaDaAgua, type FormaDaAgua } from '../stores/ferramentaDaAgu
 import { mapaDoPiso } from '../lib/pisos'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
-import { areiaMovida, CAMADA_DA_AGUA } from '../lib/terrenoNaSelecao'
+import { areiaMovida, CAMADA_DA_AGUA, ehOMarDaCidade } from '../lib/terrenoNaSelecao'
 import { bancosComPincel, bancosMovidos } from '../lib/agua/bancos'
 import { ehCorProntaDaAgua, larguraDoRio, pontosMinimos, PONTOS_MAX } from '../lib/agua/dados'
 import { curvaDaAgua, curvaGuardada, curvaPelosPontos, decimarTraco, AMOSTRA_DA_CURVA } from '../lib/agua/forma'
@@ -382,6 +382,11 @@ export function criarGestoDaAgua(dep: { rascunho: Graphics; avisar: (texto: stri
       return true
     }
     if (aguaOuAreiaNoPonto([agua], grid(), p.x, p.y) !== null) {
+      if (ehOMarDaCidade(useMapStore.getState().map, agua.id)) {
+        dep.avisar('O mar da cidade fica no lugar: as casas e as ruas estão nele.')
+        gesto = { tipo: 'feito' }
+        return true
+      }
       gesto = { tipo: 'mover', id: agua.id, base: agua.pontos, antes: agua.pontos, areia: areiaDa(agua), marcadas, de: { x: p.x, y: p.y }, chave, mexeu: false }
       return true
     }
