@@ -12,15 +12,17 @@ import { sorte, type Ponto } from '../cidade/contas'
 import { paredesDoChaoParaAFicha } from '../movimento/paredes'
 import { alturaDaFichaNoMapa, oQueHaNoPasso, ponteDepoisDoPasso } from '../relevo/altura'
 import { chaoNoPonto, relevoDoAndar, relevosDoMapa } from '../relevo/dePe'
+import { passarPincel } from '../relevo/gestos'
+import { cenaDoRelevo, comOGestoNoRelevo } from '../relevo/noMapa'
 import { LIGACOES } from './apoio'
 import { cavar, encher, encherOResto, porSalao, porTunel, tirar, type CenaDaCaverna, type GestoFeito } from './gestos'
-import { ligacoesDoPiso, porLigacao, semApoio } from './ligacoes'
+import { ligacoesDoPiso, mudarLigacao, porLigacao, semApoio } from './ligacoes'
 import { ABISMO, ALTO, CHAO, FUNDO_DA_CAVERNA, MAIS_ALTO, ROCHA, SEM } from './malha'
 import { porNivel } from './niveis'
-import { aparenciaNova, celulaDoMapa, cenaDaCaverna, comoNasce, gestoNoMapa } from './noMapa'
+import { aparenciaNova, cavernaDoPiso, celulaDoMapa, cenaDaCaverna, comACara, comODegrau, comTudoNoLugar, comoNasce, gestoNoMapa } from './noMapa'
 import { rochaNoPonto } from './paredes'
 import { CAVERNAS_PRONTAS, ESCOLHAS_DE_FABRICA } from './pronta/escolhas'
-import { comAPronta, fazerAPronta, semAPronta } from './pronta/fazer'
+import { comAPronta, fazerAPronta, mexida, semAPronta } from './pronta/fazer'
 import { lugarDaPronta } from './pronta/lugar'
 
 /** O robô dos níveis: salões com alto, fundo e abismo, pontes e escadas entre eles, e as contas que a mesa usa. */
@@ -157,6 +159,20 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
     expect([alto.naPonte, baixo.naPonte, alturaDaFichaNoMapa(andou, alto), alturaDaFichaNoMapa(andou, baixo)]).toEqual([ponte.id, undefined, 0, -2])
     const livre = (t: Token, para: Ponto): boolean => !paredesDoChaoParaAFicha(andou.walls, andou, t).some((w) => moveCrossesWall(t, px(para), w))
     expect([livre(alto, [ponte.b[0] + 1, 20.25]), livre(alto, [20.25, 24.25]), livre(baixo, [ponte.b[0] + 1, 20.25]), livre(baixo, [20.25, 14.25])]).toEqual([true, false, false, true])
+    // O morro erguido debaixo de uma ponta, com a ferramenta Relevo, leva a ponte no mesmo gesto, com o recado; quem estava nela vai para o lado.
+    const morro = comOGestoNoRelevo({ ...vale, tokens: [alto] }, 0, passarPincel(cenaDoRelevo(vale, 0), [[ponte.a[0], 12], [ponte.a[0], 28]], { tamanho: 4, sobe: 6 }))
+    const [desceu] = morro.map.tokens
+    expect([ligacoesDoPiso(morro.map, 0), morro.avisos.some((a) => a.includes('ponte de madeira')), desceu.naPonte, celulaDoMapa(morro.map, 0, desceu) === ABISMO]).toEqual([[], true, undefined, false])
+    // Quem está a bordo do dirigível no ar passa por cima da encosta: ninguém o tira do lugar.
+    const naEncosta = Array.from({ length: 40 }, (_, i) => ficha(`p${i}`, [ponte.a[0] - 5 + i / 4, 14.25]))
+    const dirigivel: Token = { ...ficha('voa', [ponte.a[0], 20]), corpo: { objeto: criarMovel('dirigivelPequeno', px([ponte.a[0], 20]), GRID, 'd') }, movimento: { jeito: 'voar', altura: 8 }, veiculo: { lugares: 40, passageiros: naEncosta.map((t) => t.id) } }
+    const erguido = (tokens: Token[]): number => {
+      const { map } = comOGestoNoRelevo({ ...vale, tokens }, 0, passarPincel(cenaDoRelevo(vale, 0), [[ponte.a[0], 12], [ponte.a[0], 28]], { tamanho: 4, sobe: 6 }))
+      return tokens.filter((t, i) => map.tokens[i].x !== t.x || map.tokens[i].y !== t.y).length
+    }
+    expect([erguido(naEncosta) > 0, erguido([dirigivel, ...naEncosta])]).toEqual([true, 0])
+    const longe = comOGestoNoRelevo(vale, 0, passarPincel(cenaDoRelevo(vale, 0), [[10, 32], [11, 32]], { tamanho: 2, sobe: 2 }))
+    expect([ligacoesDoPiso(longe.map, 0), longe.avisos]).toEqual([[ponte], []])
     // Do alto se vê o baixo; de baixo, a parede. Empurrado para o abismo, cai 5; do fundo dele se sai por qualquer beira.
     const obstaculos = visionSegments(vale)
     expect([hasLineOfSight(px([12.25, 12.25]), px([20.25, 12.25]), obstaculos), hasLineOfSight(px([20.25, 12.25]), px([12.25, 12.25]), obstaculos)]).toEqual([true, false])
@@ -179,7 +195,7 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
 
   it('as cinco prontas: tudo se alcança a pé, nenhuma ponte no ar, a mesma semente repete a mesma, e o que é do mestre fica como estava', () => {
     // O mapa do mestre: uma sala, uma ficha e um objeto, e a caverna contorna os três.
-    const sala: Region = { id: 'sala', points: bola(14, 12, 5).map(px) }
+    const sala: Region = { id: 'sala', points: bola(14, 12, 5).map(px), tag: '', fillColor: '#333333', fillPattern: 'solid', data: {} }
     const barril = criarMovel('barril', px([40, 30]), GRID, 'do-mestre')
     const doMestre: MapData = { ...vazio(), regions: [sala], tokens: [ficha('Ana', [30, 20])], props: [barril] }
     const agora = (tipo: TipoDaPronta, semente: number, escolhas: EscolhasDaPronta, antes: MapData): MapData => {
@@ -188,6 +204,10 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
       const base = { ...antes, width: lugar.largura, height: lugar.altura }
       let n = 0
       return comAPronta(base, 0, fazerAPronta(base, { tipo, semente, escolhas, piso: 0, canto: lugar.canto, rocha: comoNasce(antes, 0, null), caras: CARAS }, () => `p${(n += 1)}`)).map
+    }
+    const temAMaoDoMestre = (map: MapData): boolean | null => {
+      const caverna = cavernaDoPiso(map, 0)
+      return caverna === undefined ? null : mexida(caverna)
     }
     const tudo: EscolhasDaPronta = { tamanho: 120, saloes: 1, agua: 2, luz: 2, abismo: 2, niveis: 2, pontes: 2, teias: 2, ossadas: 2, pecas: 2 }
     for (const { id: tipo } of CAVERNAS_PRONTAS) {
@@ -216,9 +236,32 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
         expect(chao, qual).toBeGreaterThan(900)
         expect(longe / chao, `${qual}: sem caminho em ${semCaminho.join(' e ')}`).toBeLessThan(0.01)
         const pronta = map.cavernas?.[0].pronta
-        expect(deserializeMap(serializeMap(map)).cavernas?.[0].pronta, qual).toEqual(pronta)
+        const doArquivo = deserializeMap(serializeMap(map))
+        expect(doArquivo.cavernas?.[0].pronta, qual).toEqual(pronta)
+        expect([map, doArquivo, comTudoNoLugar(map, 0).map].map(temAMaoDoMestre), qual).toEqual([false, false, false])
         expect(semAPronta(map, 0).props, qual).toEqual(antes.props)
       }
     }
+
+    // O abismo da pronta desvia do que é do mestre: posto onde ele abriria, o objeto e o pino continuam com chão.
+    const buracos = (map: MapData): Ponto[] => Array.from({ length: map.width * map.height }, (_, n): Ponto => [(n % map.width) + 0.25, Math.floor(n / map.width) + 0.25]).filter((p) => celulaDoMapa(map, 0, px(p)) === ABISMO)
+    const abertos = buracos(agora('abismo', 12, { ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, doMestre))
+    const [doObjeto, doPino] = [abertos[Math.floor(abertos.length / 4)], abertos[Math.floor(abertos.length * 0.75)]]
+    const noCaminho: MapData = { ...doMestre, props: [criarMovel('barril', px(doObjeto), GRID, 'do-mestre')], pins: [{ id: 'pino', ...px(doPino), kind: 'interrogacao', description: 'Aqui', image: null }] }
+    const desviou = agora('abismo', 12, { ...ESCOLHAS_DE_FABRICA, tamanho: 80 }, noCaminho)
+    expect([buracos(desviou).length > 0, celulaDoMapa(desviou, 0, px(doObjeto)) === ABISMO, celulaDoMapa(desviou, 0, px(doPino)) === ABISMO]).toEqual([true, false, false])
+
+    // Tudo o que o mestre muda nela conta como mão dele: trocar por outra passa a perguntar.
+    const comPontes = agora('abismo', 13, tudo, vazio())
+    const [ligacao] = ligacoesDoPiso(comPontes, 0)
+    const mudou = (muda: Parameters<typeof mudarLigacao>[3]): MapData => {
+      const r = mudarLigacao(comPontes, 0, ligacao.id, muda)
+      return 'map' in r ? r.map : comPontes
+    }
+    const mudancas: Record<string, MapData> = {
+      cor: comACara(comPontes, 0, { aparencia: { corDaPedra: '#884422' } }), escuro: comACara(comPontes, 0, { aparencia: { escuro: 0.91 } }), sorteio: comACara(comPontes, 0, { grao: (comPontes.cavernas?.[0].grao ?? 0) + 1 }),
+      degrau: comODegrau(comPontes, 0, 1).map, 'largura da ponte': mudou({ largura: ligacao.largura - 0.2 }), 'cor da ponte': mudou({ cor: '#884422' }),
+    }
+    expect(Object.entries(mudancas).filter(([, map]) => temAMaoDoMestre(map) !== true).map(([qual]) => qual)).toEqual([])
   }, 240_000)
 })

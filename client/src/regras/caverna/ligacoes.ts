@@ -12,7 +12,7 @@ import { DEGRAU_DE_FABRICA } from '../relevo/comACaverna'
 import { relevoDoAndar, type RelevoDePe } from '../relevo/dePe'
 import { naFaixa } from '../relevo/medidas'
 import { LARGURA_DA_LIGACAO, chaoFirme, dizerARecusa, ligacaoNaMalha, medirLigacao } from './apoio'
-import { CELULAS, CHAO, celulaEm, ehChaoDePe, lerBlocos } from './malha'
+import { CELULAS, CHAO, celulaEm, ehChaoDePe, lerBlocos, medidaDaMalha, type MedidaDaMalha } from './malha'
 
 /** O jeito da próxima ligação. */
 export interface LigacaoNaMao {
@@ -115,40 +115,51 @@ export function mudarLigacao(map: MapData, piso: number, id: string, muda: MudaN
 
 export const tirarLigacoes = (map: MapData, piso: number, ids: ReadonlySet<string>): MapData => (ids.size === 0 ? map : comLigacoes(map, piso, (lista) => lista.filter((l) => !ids.has(l.id))))
 
-/** As que perderam o chão de uma das pontas, ou ganharam rocha no meio. */
+/** O chão de uma das pontas ficou além da borda do mapa que diminuiu? */
+const aBordaCorta = ({ L, A }: MedidaDaMalha) => ({ a, b }: Pick<LigacaoDaCaverna, 'a' | 'b'>): boolean =>
+  (Math.max(a[0], b[0]) + 0.5) * CELULAS >= L || (Math.max(a[1], b[1]) + 0.5) * CELULAS >= A
+
+/** As que perderam o chão de uma das pontas, ou ganharam rocha no meio. A que a borda corta fica guardada, como tudo o que o mapa menor deixa de fora. */
 export function semApoio(map: MapData, piso: number): readonly LigacaoDaCaverna[] {
-  const ligacoes = ligacoesDoPiso(map, piso)
-  if (ligacoes.length === 0) return ligacoes
+  const caverna = map.cavernas?.find((c) => pisoDe(c) === piso)
+  if (caverna?.ligacoes === undefined || caverna.ligacoes.length === 0) return []
+  const cortada = aBordaCorta(medidaDaMalha(map, caverna.grade))
   const caidas = relevoDoAndar(map, piso)?.malha.semApoio
-  return caidas === undefined ? ligacoes : ligacoes.filter((l) => caidas.includes(l.id))
+  return caverna.ligacoes.filter((l) => !cortada(l) && (caidas === undefined || caidas.includes(l.id)))
 }
 
 const SEM_TRECHOS: readonly TrechoDePassagem[] = []
-const trechosDe = new WeakMap<readonly LigacaoDaCaverna[], { readonly blocos: unknown; readonly degrau: number; readonly trechos: readonly TrechoDePassagem[] }>()
+const trechosDe = new WeakMap<readonly LigacaoDaCaverna[], { readonly blocos: unknown; readonly degrau: number; readonly tamanho: string; readonly trechos: readonly TrechoDePassagem[] }>()
 
 /**
- * As ligações inteiras, com a altura de cada ponta, como o pintor as lê. A que perdeu o chão de uma ponta no meio do traço já não aparece.
+ * As ligações inteiras, com a altura de cada ponta, como o pintor as lê. A que perdeu o chão de uma ponta no meio do traço já não aparece,
+ * nem a que a borda do mapa corta.
  * As mesmas entradas devolvem a MESMA lista.
  */
-export function trechosDaCaverna({ blocos, ligacoes, degrau = DEGRAU_DE_FABRICA }: Pick<CavernaDoMapa, 'blocos' | 'ligacoes' | 'degrau'>): readonly TrechoDePassagem[] {
+export function trechosDaCaverna({ blocos, ligacoes, degrau = DEGRAU_DE_FABRICA }: Pick<CavernaDoMapa, 'blocos' | 'ligacoes' | 'degrau'>, medida: MedidaDaMalha): readonly TrechoDePassagem[] {
   if (ligacoes === undefined || ligacoes.length === 0) return SEM_TRECHOS
+  const tamanho = `${medida.L}x${medida.A}`
   const pronto = trechosDe.get(ligacoes)
-  if (pronto !== undefined && pronto.blocos === blocos && pronto.degrau === degrau) return pronto.trechos
+  if (pronto !== undefined && pronto.blocos === blocos && pronto.degrau === degrau && pronto.tamanho === tamanho) return pronto.trechos
   const leitura = lerBlocos(blocos)
+  const cortada = aBordaCorta(medida)
   const codigoEm = ([x, y]: Ponto): number => celulaEm(leitura, Math.floor(x * CELULAS), Math.floor(y * CELULAS))
   const trechos = ligacoes.flatMap((l): TrechoDePassagem[] => {
     const [a, b] = [codigoEm(l.a), codigoEm(l.b)]
-    return ehChaoDePe(a) && ehChaoDePe(b) ? [{ ...l, za: (a - CHAO) * degrau, zb: (b - CHAO) * degrau, comeca: true, acaba: true }] : []
+    return ehChaoDePe(a) && ehChaoDePe(b) && !cortada(l) ? [{ ...l, za: (a - CHAO) * degrau, zb: (b - CHAO) * degrau, comeca: true, acaba: true }] : []
   })
-  trechosDe.set(ligacoes, { blocos, degrau, trechos })
+  trechosDe.set(ligacoes, { blocos, degrau, tamanho, trechos })
   return trechos
 }
 
-/** A ligação debaixo deste ponto (px de mundo), a que foi posta por último. */
-export function ligacaoNoPonto(map: Pick<MapData, 'cavernas'>, piso: number, p: RegionPoint): LigacaoDaCaverna | null {
+/** A ligação debaixo deste ponto (px de mundo), a que foi posta por último. A que a borda corta não está na tela, e não se acha. */
+export function ligacaoNoPonto(map: Pick<MapData, 'cavernas' | 'width' | 'height' | 'grid'>, piso: number, p: RegionPoint): LigacaoDaCaverna | null {
   const caverna = map.cavernas?.find((c) => pisoDe(c) === piso)
-  const lista = caverna?.ligacoes ?? []
-  for (let k = lista.length - 1; k >= 0 && caverna !== undefined; k -= 1) {
+  if (caverna === undefined) return null
+  const lista = caverna.ligacoes ?? []
+  const cortada = aBordaCorta(medidaDaMalha(map, caverna.grade))
+  for (let k = lista.length - 1; k >= 0; k -= 1) {
+    if (cortada(lista[k])) continue
     const [s, v, l] = naFaixa(lista[k].a, lista[k].b, p.x / caverna.grade, p.y / caverna.grade)
     if (s > -0.3 && s < l + 0.3 && Math.abs(v) < lista[k].largura / 2 + 0.25) return lista[k]
   }

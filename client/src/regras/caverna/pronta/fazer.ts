@@ -3,7 +3,8 @@ import { comAguas } from '../../../lib/agua/dados'
 import type { Agua, MapData, Prop } from '../../../types/map'
 import type { CavernaDoMapa, TipoDaPronta } from '../../../types/mapa/caverna'
 import { ehDaqui } from '../aguaDaCaverna'
-import { cavernaDoPiso, comTudoNoLugar, semACaverna } from '../noMapa'
+import { DEGRAU_DE_FABRICA } from '../../relevo/comACaverna'
+import { CAMPOS_DA_APARENCIA, cavernaDoPiso, comTudoNoLugar, semACaverna } from '../noMapa'
 import { comecarAObra, mapaDaObra, type PedidoDaPronta } from './obra'
 import { NUMERO_DA_RECEITA, RECEITAS } from './receitas'
 
@@ -16,12 +17,13 @@ export interface ProntaFeita {
   readonly pecas: readonly Prop[]
 }
 
-/** O resumo do que se cavou e das pontes. */
-function marcaDe({ blocos, ligacoes = [] }: CavernaDoMapa): number {
+/** O resumo de tudo o que o mestre pode mudar nela: o que se cavou, a aparência, o sorteio, o degrau e as pontes. */
+function marcaDe({ blocos, ligacoes = [], grao, aparencia, degrau = DEGRAU_DE_FABRICA }: CavernaDoMapa): number {
   let h = 2166136261
   const juntar = (texto: string): void => { for (let i = 0; i < texto.length; i += 1) h = Math.imul(h ^ texto.charCodeAt(i), 16777619) }
   for (const { id, p } of blocos) juntar(`${id}:${p}`)
-  for (const { que, a, b } of ligacoes) juntar(`${que},${a.join()},${b.join()}`)
+  juntar([grao, degrau, ...CAMPOS_DA_APARENCIA.map((k) => aparencia[k] ?? '')].join())
+  for (const { que, a, b, largura, cor = '' } of ligacoes) juntar(`${que},${a.join()},${b.join()},${largura},${cor}`)
   return h >>> 0
 }
 

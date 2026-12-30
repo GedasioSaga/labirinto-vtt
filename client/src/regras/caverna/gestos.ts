@@ -32,7 +32,7 @@ const MENOR_SALAO = 25
 export interface FichaNoCaminho {
   readonly x: number
   readonly y: number
-  /** Em quadrados: a rocha não entra neste círculo. */
+  /** Em quadrados: a rocha e o abismo não entram neste círculo. */
   readonly raio: number
 }
 

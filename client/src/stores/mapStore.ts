@@ -5,7 +5,6 @@ import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
 import { comLagosPresosAsSalas } from '../lib/agua/enchente'
 import { comEstacoesNosTrilhos } from '../lib/estacoesNosTrilhos'
 import { comTrensNosTrilhos } from '../lib/trensNosTrilhos'
-import { comOsFiosNosPostes } from '../lib/mobilia/fiosComOsPostes'
 import * as mapFactory from '../lib/mapFactory'
 import { MATERIAL_PADRAO } from '../texturas/paredes/catalogo'
 import { type CorteNaParede } from '../lib/abrirVao'
@@ -54,12 +53,11 @@ import { criarFatiaDoGas } from './mapa/fatiaDoGas'
 import { criarFatiaDaEnchente } from './mapa/fatiaDaEnchente'
 import { criarFatiaDaVida } from './mapa/fatiaDaVida'
 import { criarFatiaDaGente } from './mapa/fatiaDaGente'
-import { comOsAcertosDoPasso } from './mapa/acertosDoPasso'
+import { comOQueSegue, comOsAcertosDoPasso } from './mapa/acertosDoPasso'
 import { avisarDoArrasto } from './mapa/avisoDeFora'
 import { criarFatiaDoForaDoMapa } from './mapa/fatiaDoForaDoMapa'
-import { avisarCasasAbertas, comMoradiaSeguida } from './mapa/moradiaNoPasso'
-import { comAsCasasSeguidas } from '../regras/cidade/casasSeguidas'
-import { comORelevoSeguido } from '../regras/relevo/noMapa'
+import { avisarCasasAbertas } from './mapa/moradiaNoPasso'
+import { avisarPontesQueSairam } from './mapa/pontesNoPasso'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoAbreEFecha } from './mapa/fatiaDoAbreEFecha'
 import { criarFatiaDaPlaca } from './mapa/fatiaDaPlaca'
@@ -263,8 +261,10 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     // guardado na edição contínua é o mesmo que vira estado.
     // SALA POR CIMA DA TEXTURA (`salasPorCimaDasTexturas`): a sala nova num piso com textura ganha o passo dela, no mesmo desfazer.
     // O FIO ESTICADO segue o poste e A CASA SEGUE AS PAREDES (`comOsAcertosDoPasso`), no mesmo desfazer.
-    const nextMap = comOsAcertosDoPasso(prevMap, salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo)))
+    const pedido = salasPorCimaDasTexturas(prevMap, nascemNoPiso(prevMap, updater(prevMap), pisoDoQueNasce ?? get().pisoAtivo))
+    const nextMap = comOsAcertosDoPasso(prevMap, pedido)
     avisarCasasAbertas(prevMap, nextMap)
+    avisarPontesQueSairam(pedido, nextMap)
     avisarDoArrasto(prevMap, nextMap, (itens) => get().trazerParaDentro(itens))
     const continuesTyping = typingKey !== undefined && typingEdit !== null && typingEdit.key === typingKey && typingEdit.map === prevMap
     typingEdit = typingKey === undefined ? null : { key: typingKey, map: nextMap }
@@ -486,11 +486,12 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoVisualDasFichas(ctx),
     ...criarFatiaDasAreasPresas(ctx),
     commitDragHistory: (before) => {
-      const passos = get().past
+      const { past: passos, map: arrastado } = get()
       set((state) =>
-        changedOnlyByPlayer(state.map, before) ? {} : { map: comORelevoSeguido(before, comAsCasasSeguidas(before, comMoradiaSeguida(before, comOsFiosNosPostes(before, state.map)))), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
+        changedOnlyByPlayer(state.map, before) ? {} : { map: comOQueSegue(before, state.map), past: pushPast(state.past, withLaterPlayerChanges(before)), future: [] },
       )
       avisarCasasAbertas(before, get().map)
+      avisarPontesQueSairam(arrastado, get().map)
       // Sem passo novo, quem andou foi o jogador: o aviso é do arrasto do mestre.
       if (get().past !== passos) avisarDoArrasto(before, get().map, (itens) => get().trazerParaDentro(itens))
     },

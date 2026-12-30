@@ -24,5 +24,6 @@ export function cavernaDoMapa(map: MapData, piso: number): CavernaParaPintar | n
   const caverna = cavernaDoPiso(map, piso)
   if (caverna === undefined) return null
   const { grade, grao, aparencia, blocos, degrau = DEGRAU_DE_FABRICA } = caverna
-  return { ...medidaDaMalha(map, grade), grade, blocos, falta: SEM, grao, aparencia, salas: salasDoAndar(map.regions, piso, grade), degrau, passagens: trechosDaCaverna(caverna) }
+  const medida = medidaDaMalha(map, grade)
+  return { ...medida, grade, blocos, falta: SEM, grao, aparencia, salas: salasDoAndar(map.regions, piso, grade), degrau, passagens: trechosDaCaverna(caverna, medida) }
 }

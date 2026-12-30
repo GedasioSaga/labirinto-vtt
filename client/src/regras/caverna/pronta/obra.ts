@@ -21,7 +21,7 @@ import { criarLuz, type LuzNaMao, type TipoDeLuz } from '../luzDaCaverna'
 import { ABISMO, CELULAS, cadaCelula, celulaNoPonto, comCelulas, ehChaoDePe } from '../malha'
 import { porNivel } from '../niveis'
 import { cenaDaCaverna, type RochaEmVolta } from '../noMapa'
-import { reservasDoMapa } from '../reservas'
+import { objetosNoCaminho, reservasDoMapa } from '../reservas'
 import { alargar } from '../ruido'
 import { ladosDaPronta } from './escolhas'
 
@@ -67,11 +67,11 @@ export interface Obra {
 
 /**
  * Nem túnel nem salão entram na área pintada, na rua, na água ou no traço que o mestre já pôs. A ficha, o objeto e o pino podem ficar de pé
- * dentro da caverna: em volta deles não nasce rocha.
+ * dentro da caverna: em volta deles não nasce rocha, e embaixo deles não abre abismo.
  */
 function contornando(map: MapData, piso: number, cena: CenaDaCaverna): CenaDaCaverna {
   const pintado = reservasDoMapa({ ...map, tokens: [], props: [], pins: [], walls: [] }, piso, map.grid, cena)
-  return { ...cena, reservas: cena.reservas.map((v, q) => (pintado[q] === 0 ? v : DE_OUTRO)) }
+  return { ...cena, reservas: cena.reservas.map((v, q) => (pintado[q] === 0 ? v : DE_OUTRO)), fichas: [...cena.fichas, ...objetosNoCaminho(map, piso, map.grid)] }
 }
 
 /** Começa a obra num mapa sem caverna neste andar. */

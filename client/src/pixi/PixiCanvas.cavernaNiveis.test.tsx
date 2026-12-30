@@ -13,6 +13,7 @@ import { useFerramentaDaCaverna } from '../stores/ferramentaDaCaverna'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData, Token } from '../types/map'
+import { cavernaDoMapa } from './caverna/cavernaDoMapa'
 import { PixiCanvas } from './PixiCanvas'
 
 /**
@@ -219,7 +220,34 @@ it('6 levanta o chão, 7 abre o abismo desviando das fichas, 8 liga as pontas; A
   tecla('x', 'KeyX')
   clica(em([18.5, 12]))
   expect(pontes()).toEqual(['madeira'])
-})
+
+  // O chão também muda por outra ferramenta: a Sala em cima do abismo tira o vão, e a ponte sai no mesmo passo, com o aviso, posta ou arrastada até lá.
+  const comSala = (map: MapData): MapData => ({ ...map, regions: [{ id: 'sala', points: ([[14, 5], [23, 5], [23, 15], [14, 15]] satisfies Lugar[]).map(em), tag: '', fillColor: '#333333', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Posto' } }] })
+  const avisouDaPonte = (): boolean => useToastStore.getState().toasts.some((t) => t.text.includes('ponte de madeira'))
+  const antes = agora()
+  const poe = (): void => comSala(antes).regions.forEach((r) => useMapStore.getState().addRegion(r))
+  const arrastaAte = (): void => {
+    useMapStore.setState({ map: comSala(antes) })
+    useMapStore.getState().commitDragHistory(antes)
+  }
+  for (const leva of [poe, arrastaAte]) {
+    useToastStore.setState({ toasts: [] })
+    const eram = passos()
+    act(leva)
+    expect([pontes(), passos() - eram, avisouDaPonte()], leva.name).toEqual([[], 1, true])
+    act(() => useMapStore.getState().undo())
+    expect(pontes()).toEqual(['madeira'])
+  }
+
+  // O mapa menor não apaga nada: a ponte que a borda corta some da tela, continua guardada depois de outro gesto e volta com o tamanho.
+  const naTelaDoMestre = (): number | undefined => cavernaDoMapa(agora(), 0)?.passagens.length
+  act(() => useMapStore.getState().setMapSize(18, 20))
+  expect([pontes(), naTelaDoMestre()]).toEqual([['madeira'], 0])
+  tecla('3', 'Digit3')
+  arrasta([[7, 8], [8, 8]])
+  act(() => useMapStore.getState().setMapSize(36, 20))
+  expect([pontes(), naTelaDoMestre()]).toEqual([['madeira'], 1])
+}, 30_000)
 
 it('o botão da pronta: caverna, água e objetos num Ctrl+Z só, o mapa cresce, Outra troca sozinha, a mudada à mão pergunta, e tirar leva o que nasceu com ela', async () => {
   const pronta = () => cavernaDoPiso(agora(), 0)?.pronta
@@ -245,4 +273,4 @@ it('o botão da pronta: caverna, água e objetos num Ctrl+Z só, o mapa cresce, 
   expect([passos(), pronta()?.tipo, useCavernaPronta.getState().pergunta]).toEqual([4, 'toca', null])
   act(() => { useMapStore.getState().apagarACaverna() })
   expect([agora().props, agora().aguas, cavernaDoPiso(agora(), 0), agora().width]).toEqual([[], undefined, undefined, 80])
-})
+}, 30_000)

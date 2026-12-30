@@ -4,12 +4,13 @@
  */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData, RegionPoint, Token } from '../../types/map'
-import type { AparenciaDaCaverna, CavernaDoMapa, DegrauDaCaverna } from '../../types/mapa/caverna'
+import type { AparenciaDaCaverna, CavernaDoMapa, DegrauDaCaverna, LigacaoDaCaverna } from '../../types/mapa/caverna'
 import { cabeDePe, lugarPerto } from '../relevo/altura'
 import { DEGRAU_DE_FABRICA } from '../relevo/comACaverna'
 import { chaoNoPonto, relevoDoAndar } from '../relevo/dePe'
 import { celulaEm as celulaDaMalha } from '../relevo/malha'
 import { pisoDaPonte } from '../relevo/passagens'
+import { veiculoNoArDe } from '../veiculo/noAr'
 import { APARENCIA_PADRAO } from './aparencia'
 import { LIGACOES } from './apoio'
 import type { CenaDaCaverna, GestoFeito } from './gestos'
@@ -88,16 +89,30 @@ export function gestoNoMapa(map: MapData, piso: number, feito: GestoFeito, nasce
   return com === map ? { map, avisos: [] } : comTudoNoLugar(com, piso)
 }
 
+/** O recado das ligações que perderam o apoio; `null` = nenhuma. */
+export function avisoDasCaidas(caidas: readonly Pick<LigacaoDaCaverna, 'que'>[]): string | null {
+  if (caidas.length === 0) return null
+  const nomes = [...new Set(caidas.map((l) => LIGACOES[l.que].nome.toLowerCase()))].join(', ')
+  return `Ficou sem lugar e saiu: ${nomes}${caidas.length > 1 ? ` (${caidas.length})` : ''}. Ctrl+Z traz de volta.`
+}
+
 /** Acerta as ligações e as fichas depois que o chão do andar mudou. Nada a acertar: o próprio mapa. */
 export function comTudoNoLugar(map: MapData, piso: number): { readonly map: MapData; readonly avisos: readonly string[] } {
   const caidas = semApoio(map, piso)
-  const semAsCaidas = tirarLigacoes(map, piso, new Set(caidas.map((l) => l.id)))
-  const { map: feito, levadas } = comFichasNoChao(semAsCaidas, piso)
-  const nomes = [...new Set(caidas.map((l) => LIGACOES[l.que].nome.toLowerCase()))].join(', ')
+  const { map: feito, levadas } = comFichasNoChao(tirarLigacoes(map, piso, new Set(caidas.map((l) => l.id))), piso)
+  const saiu = avisoDasCaidas(caidas)
   return { map: feito, avisos: [
-    ...(caidas.length === 0 ? [] : [`Ficou sem lugar e saiu: ${nomes}${caidas.length > 1 ? ` (${caidas.length})` : ''}. Ctrl+Z traz de volta.`]),
+    ...(saiu === null ? [] : [saiu]),
     ...(levadas === 0 ? [] : [levadas === 1 ? '1 ficha ficaria sem chão e foi para o lado.' : `${levadas} fichas ficariam sem chão e foram para o lado.`]),
   ] }
+}
+
+const MUDAM_O_CHAO: readonly (keyof MapData)[] = ['alturas', 'regions']
+
+/** O passo que mudou o chão da caverna por outra ferramenta (o Relevo, a Sala) leva a ponte que perdeu o apoio, em todo andar que tem alguma. */
+export function comAsPontesSeguidas(antes: MapData, depois: MapData): MapData {
+  if (depois.cavernas === undefined || MUDAM_O_CHAO.every((k) => antes[k] === depois[k])) return depois
+  return depois.cavernas.reduce((map, c) => ((c.ligacoes ?? []).length === 0 ? map : comTudoNoLugar(map, pisoDe(c)).map), depois)
 }
 
 function comFichasNoChao(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
@@ -110,7 +125,7 @@ function comFichasNoChao(map: MapData, piso: number): { readonly map: MapData; r
     if (r !== undefined && ponte !== undefined && pisoDaPonte(ponte, t.x / r.grade, t.y / r.grade, 0.3) !== null) return t
     const { naPonte: _saiu, ...noChao } = t
     const depois: Token = t.naPonte === undefined ? t : noChao
-    if (r === undefined || t.movimento?.jeito === 'voar') return depois
+    if (r === undefined || t.movimento?.jeito === 'voar' || veiculoNoArDe(map, t) !== null) return depois
     // Quem já estava no fundo do abismo fica: o mestre o pôs ali. Quem estava na ponte que saiu, não.
     if (chaoNoPonto(r, t) >= 0 && !(t.naPonte !== undefined && noAbismo(t))) return depois
     if (rochaNoPonto(map, t, piso)) return depois
@@ -131,7 +146,7 @@ export function comODegrau(map: MapData, piso: number, degrau: DegrauDaCaverna):
   return comTudoNoLugar(comCaverna(map, piso, degrau === DEGRAU_DE_FABRICA ? resto : { ...resto, degrau }), piso)
 }
 
-const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro', 'patamares']
+export const CAMPOS_DA_APARENCIA: readonly (keyof AparenciaDaCaverna)[] = ['rocha', 'enrugada', 'pedras', 'plantas', 'umidade', 'corDaPedra', 'corDoChao', 'escuro', 'corDoEscuro', 'patamares']
 
 /** Muda a aparência ou o sorteio. O que se cavou não muda. */
 export function comACara(map: MapData, piso: number, muda: { readonly grao?: number; readonly aparencia?: Partial<AparenciaDaCaverna> }): MapData {
