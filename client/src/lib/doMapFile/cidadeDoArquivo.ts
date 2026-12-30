@@ -3,6 +3,10 @@ import { lugarDoBloco } from '../../regras/cidade/blocoDoQuintal'
 import { TETO_DE_CASAS } from '../../regras/cidade/encher'
 import { lerEstilo, lerLuzes, lerMoinhos } from '../../regras/cidade/estilo'
 import { ESCOLHAS_PADRAO, TETO_DO_NOME } from '../../regras/cidade/gestos'
+import { lerTerrenoDaCidade } from '../../regras/cidade/emVolta/escolhasDoTerreno'
+import { lerObras } from '../../regras/cidade/imperio/corpos'
+import { lerAquedutos, lerClasse, lerImperio, lerMonumentos } from '../../regras/cidade/imperio/escolhas'
+import { PALETAS_DO_IMPERIO } from '../../regras/cidade/imperio/estilos'
 import { MODELOS, PALETAS, PINTURAS, PORTAO, TONS } from '../../regras/cidade/modelos'
 import { lerMar, lerTerras } from '../../regras/cidade/mar/escolhas'
 import { LIMITES_DA_MURALHA, MURALHA_PADRAO, type MedidasDaMuralha } from '../../regras/cidade/muralha'
@@ -83,13 +87,15 @@ function lerBairro(v: unknown): BairroDoMapa | null {
   const contorno = lista(v.contorno).slice(0, TETO_DE_PONTOS).flatMap((p) => (numeros(p, 2) ? [[p[0], p[1]] as const] : []))
   if (contorno.length < 3) return null
   const nome = typeof v.nome === 'string' ? v.nome.slice(0, TETO_DO_NOME) : ''
+  const classe = lerClasse(v.classe)
   return {
     id: v.id,
     ...(nome === '' ? {} : { nome }),
+    ...(classe === undefined ? {} : { classe }),
     contorno,
     semente: numero(v.semente) ? Math.trunc(v.semente) : 1,
     escolhas: lerEscolhas(v.escolhas),
-    paleta: PALETAS.find((p) => p.id === v.paleta)?.id ?? PALETAS[0].id,
+    paleta: [...PALETAS, ...PALETAS_DO_IMPERIO].find((p) => p.id === v.paleta)?.id ?? PALETAS[0].id,
     vazios: lista(v.vazios).flatMap((l): LoteVazio[] => (numeros(l, 5) ? [[l[0], l[1], l[2], l[3], l[4]]] : [])),
     ruasDele: lista(v.ruasDele).flatMap((r): RuaDoBairro[] => {
       if (!Array.isArray(r) || r.length !== 3) return []
@@ -142,6 +148,13 @@ function lerAparencia(v: Record<string, unknown>): Pick<CidadeDoMapa, 'estilo' |
   return { ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }), ...lerLuzes(v.luzes) }
 }
 
+/** A capital: as escolhas dela, os monumentos, o que está de pé neles e os aquedutos. */
+function lerCapital(v: Record<string, unknown>): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'obras' | 'aquedutos'> {
+  if (!isRecord(v.imperio)) return {}
+  const [monumentos, aquedutos, obras] = [lerMonumentos(v.monumentos), lerAquedutos(v.aquedutos), lerObras(v.obras)]
+  return { imperio: lerImperio(v.imperio), ...(monumentos.length === 0 ? {} : { monumentos }), ...(obras.length === 0 ? {} : { obras }), ...(aquedutos.length === 0 ? {} : { aquedutos }) }
+}
+
 /** Sem repetir a chave; o que não se leu já saiu. */
 function semRepetir<T>(valores: readonly (T | null)[], chave: (v: T) => number | string): T[] {
   const vistas = new Set<number | string>()
@@ -163,7 +176,8 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
   const jaAbertas = new Set(abertas.map((a) => a.c[0]))
   const casas = semRepetir(lista(valor.casas).map(lerCasa), (c) => c[0]).filter((c) => donos.has(c[7]) && !jaAbertas.has(c[0])).slice(0, TETO_DE_CASAS - abertas.length)
   const aparencia = lerAparencia(valor)
-  const maior = [...bairros.map((b) => b.id), ...(aparencia.moinhos?.lugares ?? []).map(([id]) => id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
+  const capital = lerCapital(valor)
+  const maior = [...bairros.map((b) => b.id), ...(capital.monumentos ?? []).map((m) => m.id), ...(capital.aquedutos ?? []).map((a) => a.id), ...(aparencia.moinhos?.lugares ?? []).map(([id]) => id), ...muralhas.map((m) => m.id), ...casas.map((c) => c[0]), ...jaAbertas].reduce((a, b) => Math.max(a, b), 0)
   return {
     cidade: {
       grade: valor.grade,
@@ -177,6 +191,8 @@ export function cidadeDoArquivo(valor: unknown): Pick<MapData, 'cidade'> {
       ...lerPronta(valor.pronta),
       ...lerMarDaCidade(valor.mar),
       ...aparencia,
+      ...capital,
+      ...lerTerrenoDaCidade(valor.terreno),
     },
   }
 }

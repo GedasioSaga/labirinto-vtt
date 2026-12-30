@@ -11,7 +11,8 @@ import type { GestoPedido } from '../../regras/cidade/gestos'
 import { fichasNaAgua, pintadoQueFica, pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import type { MapData } from '../../types/map'
 import type { BotaoDaCidade } from '../../types/mapa/cidade'
-import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
+import type { TipoComMar } from '../../types/mapa/cidadeDoMar'
+import type { ImperioPronto } from '../../regras/cidade/pronta/imperiosProntos'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
@@ -234,6 +235,8 @@ function textoDoGesto(gesto: GestoPedido, resposta: RespostaDaCidade, abertasQue
     case 'escolhas': return semCampo === true ? SEM_CAMPO : gesto.muda.praca !== undefined ? contarAPraca(gesto.muda.praca, resposta) : gesto.muda.patio === undefined ? '' : contarPatios(gesto.muda.patio, patios, patiosDeAntes)
     case 'mudarEstilo': return 'As casas mudaram de cara. Nenhuma saiu do lugar.'
     case 'mudarMoinhos': return contarOsMoinhos(resposta)
+    case 'mudarImperio': return 'A capital mudou de cara. Nenhuma casa saiu do lugar.'
+    case 'mudarTerreno': return 'O terreno em volta mudou. Nenhuma casa saiu do lugar.'
     case 'porFarol': return `Farol no lugar. A luz dele se vê de longe à tarde e à noite.${sairam === 0 ? '' : ` ${casas(sairam)} ${sairam === 1 ? 'abriu' : 'abriram'} espaço.`}`
     // Quem fala é a nota da terra que mudou.
     case 'puxarABeira':
@@ -307,9 +310,18 @@ export function erguerACidade(botao: BotaoDaCidade, trocar = false, daMesma?: nu
 }
 
 /** O botão da cidade branca e azul deste tipo: as escolhas dela vão para o cartão, e ela nasce com elas. */
-export function erguerABranca(tipo: TipoDaCidade): void {
+export function erguerABranca(tipo: TipoComMar): void {
   depois.push(() => {
     useObraDaCidade.getState().usarABranca(tipo)
+    erguer('pronta', false)
+  })
+  andar()
+}
+
+/** O botão de um império pronto: as escolhas dele vão para o cartão, e ele nasce com elas. */
+export function erguerOImperio(qual: ImperioPronto): void {
+  depois.push(() => {
+    useObraDaCidade.getState().usarOImperio(qual)
     erguer('pronta', false)
   })
   andar()

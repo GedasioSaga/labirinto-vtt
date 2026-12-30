@@ -46,6 +46,13 @@ export function doNumeros(n: CorpoEmNumeros): CorpoDoMonumento {
   return corpo
 }
 
+const [TETO_DE_PILHAS, TETO_DA_PILHA, TETO_DO_CORPO, MAIOR_LADO] = [12_000, 200, 60, 1000]
+const ehCorpo = (v: unknown): v is number[] => Array.isArray(v) && v.length >= FIXOS && v.length <= TETO_DO_CORPO && v.every((n) => typeof n === 'number' && Number.isFinite(n)) && v[4] > 0 && v[4] <= MAIOR_LADO && v[5] > 0 && v[5] <= MAIOR_LADO
+/** As pilhas do arquivo: a que tem um corpo torto sai inteira. */
+export function lerObras(valor: unknown): ObraDaCapital[] {
+  return Array.isArray(valor) ? valor.slice(0, TETO_DE_PILHAS).flatMap((p: unknown): ObraDaCapital[] => (Array.isArray(p) && p.length > 0 && p.length <= TETO_DA_PILHA && p.every(ehCorpo) ? [p] : [])) : []
+}
+
 /** Uma base e o que está em cima dela; o primeiro é a base. Tudo o que ela mostra vai junto, ou não vai. */
 export type PilhaDeCorpos = ObraDaCapital
 

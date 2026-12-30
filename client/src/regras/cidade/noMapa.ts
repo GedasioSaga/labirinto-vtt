@@ -23,6 +23,8 @@ import { ESCOLHAS_DA_CIDADE } from './pronta/escolhas'
 import { aindaEComoNasceu, marcaDaCidade } from './pronta/lugar'
 import { enfeitesDoImperio } from './imperio/escolhas'
 import { mesmasObras } from './imperio/pilhasDaCidade'
+import { comOChaoEmVolta } from './emVolta/chaoEmVolta'
+import { tempestadeSoNoFerro } from './emVolta/tempestade'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
 import type { MarcoDaPlanta } from './pronta/plano'
@@ -226,16 +228,19 @@ function soComOQuintal(map: MapData, resposta: RespostaDaCidade): MapData {
   return quintal.length === cidade.quintal.length && quintal.every((b, i) => b === cidade.quintal[i]) ? map : { ...map, cidade: { ...cidade, quintal } }
 }
 
+/** O mapa com o que o gesto fez. Trocada a areia de ferro por outro terreno, a tempestade dela vai junto. */
+export const comACidade = (doMapa: MapData, resposta: RespostaDaCidade): MapData => (resposta.igual ? doMapa : tempestadeSoNoFerro(comAResposta(doMapa, resposta)))
+
 /** O mapa com a cidade e o chão da resposta. A casa aberta que o gesto tirou leva a sala dela; a que ficou continua aberta. */
-export function comACidade(doMapa: MapData, resposta: RespostaDaCidade): MapData {
-  if (resposta.igual) return doMapa
+function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   if (resposta.soOQuintal === true) return soComOQuintal(doMapa, resposta)
   const comFarol: MapData = resposta.marcos === undefined ? doMapa : { ...doMapa, ...comOsMarcos(doMapa, resposta.marcos, doMapa.cidade?.grade ?? doMapa.grid) }
   const antes = resposta.ilha === undefined ? comFarol : comAIlha(comFarol, resposta.ilha)
   const ficaram = new Set(resposta.cidade?.casas.map((c) => c[N]))
   const eramAbertas = new Set(casasAbertas(antes).map((a) => a.c[N]))
   const map = semAsCasasAbertas(antes, casasAbertas(antes).filter((a) => !ficaram.has(a.c[N])))
-  const floor = comAsRuas(comAsObrasNoChao(map.floor, resposta.obras), resposta)
+  const comRuas = comAsRuas(comAsObrasNoChao(map.floor, resposta.obras), resposta)
+  const floor = resposta.soAparencia === true && resposta.cidade !== null ? comOChaoEmVolta(comRuas, map.cidade?.pronta?.grama, map.cidade ?? {}, resposta.cidade) : comRuas
   const walls = comAsPortas(map.walls, resposta.portas)
   if (resposta.cidade === null) {
     const { cidade: _saiu, ...resto } = map
