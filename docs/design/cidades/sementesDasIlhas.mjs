@@ -26,6 +26,8 @@ async function trabalhar(casos) {
   const { dentroDoContorno, distanciaAoTrecho } = await import('./fonte/contas.js')
   const { PONTES, ligacoesDoEstado } = await import('./fonte/ilhas/ligacao.js')
   const { oQueHaNaIlha, terrasDoEstado } = await import('./fonte/ilhas/terras.js')
+  const { ESCOLHAS } = await import('./fonte/escolhas/escolhas.js')
+  const valorDosArmazens = ESCOLHAS.costeira.find((i) => i.id === 'armazens').ler
   const erros = []
   const total = { casas: 0, longe: 0 }
 
@@ -37,6 +39,8 @@ async function trabalhar(casos) {
     total.longe += longeDaRua
     if (!casas) errar('nenhuma casa')
     for (const [qual, quantos] of Object.entries(faltas)) if (quantos) errar(`${quantos} ${qual}`)
+    const { armazens } = gosto.jeito
+    if (tipo === 'costeira' && armazens !== undefined && valorDosArmazens(e) !== armazens) errar(`${valorDosArmazens(e)} armazéns`)
     if (tipo === 'arquipelago') asIlhas(e, gosto.jeito.quantas, ligacao, errar)
     // O anexo branco se lê como casa: também não pode estar na rua nem em cima de outra. A beira da rua é irregular, e a
     // quina dele pode encostar nela.

@@ -100,7 +100,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       perto.telhados.por(caixaDosPontos(t.cantos, daSombra), pronto)
     })
     for (const e of cena.enfeites) {
-      const caixa = caixaDosPontos(e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos || e.a ? 1.5 : e.raio ? e.raio + 0.5 : e.tipo === 'moinho' ? 12 * e.tam + 2 : ehComprida(e.peca) ? 7.5 : 4)
+      const caixa = caixaDosPontos(e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos || e.a ? 1.5 : e.raio ? e.raio + 0.5 : e.tipo === 'moinho' ? 19 * e.tam + 3 : e.tipo === 'campanario' ? 9 : ehComprida(e.peca) ? 7.5 : 4)
       if (e.tipo === 'puxado' && cena.estilo) {
         const veste = vesteDoAnexo(e.jeito)
         perto.telhados.por(caixaDosPontos(e.cantos, daSombra), { cantos: e.cantos, pintura: 0, veste, i: 20000 + (e.jeito % 9000), altura: veste.alto, claro: 0.94 + (e.jeito % 10) / 80, quente: 0 })
@@ -888,6 +888,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     for (const e of T.enfeites) if (e.tipo === 'objeto' && ehCopa(e.peca)) desenharPeca(T, cena.relevo ? doAlto.pecaVestida(e) : e.peca, e.x, e.y, e.giro, e.tam)
     if (!deLonge) for (const e of T.enfeites) if (e.tipo === 'arco') brancos.arco(T, e, cena.estilo)
     pintarMuralha(T)
+    for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
     for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
     if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })
     // Por último: a sombra do penhasco cai em cima de tudo o que há embaixo dele, telhado incluído.

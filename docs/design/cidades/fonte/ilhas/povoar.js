@@ -2,10 +2,10 @@
  * O QUE HÁ EM CADA ILHA: a cidade murada, a vila com cais e píer, ou só um farol, uma ruína ou mato. O gerador e o cartão
  * da ilha usam as mesmas contas, sempre com os gestos do mestre. `obra` guarda o estado que vai crescendo.
  */
-import { amostrar, comprimento, distanciaAoTrecho, mistura } from '../contas.js'
+import { amostrar, comprimento, curto, distanciaAoTrecho, mistura } from '../contas.js'
 import { porBairro, porMuralha, porPraca } from '../cidade.js'
 import { aguaEm, campoDoEstado } from '../agua.js'
-import { porCais, porMarco, porRuaNaAgua } from '../gestosDaAgua.js'
+import { porAgua, porCais, porMarco, porRuaNaAgua } from '../gestosDaAgua.js'
 import { partesDaRua } from '../ruas.js'
 import { afasta } from './formas.js'
 
@@ -23,6 +23,15 @@ export function abrirObra(estado) {
     },
   }
   return obra
+}
+
+/** A terra da ilha: a beira com `pontos` pontos, a lagoa ou a baía e, na que não é natural, o desenho que o cartão refaz. */
+export function porTerra(obra, ilha, pontos, beira) {
+  const id = obra.e.proximo
+  obra.gesto(porAgua(obra.e, ilha.contorno(pontos), { jeito: 'contorno', faz: 'terra', beira }))
+  for (const { p, ...agua } of ilha.aguas) obra.gesto(porAgua(obra.e, p, { faz: 'agua', beira, ...agua }))
+  if (ilha.forma === 'natural') return
+  obra.e = { ...obra.e, ilhas: { ...obra.e.ilhas, [id]: { forma: ilha.forma, giro: curto(ilha.giro), r: curto(ilha.r), k: ilha.k, x: curto(ilha.x), y: curto(ilha.y) } } }
 }
 
 /** Dos traçados para o quebra-mar, o primeiro que não encosta em ponte, píer, rota da balsa ou terra; sem nenhum assim, o mais folgado. */
@@ -137,16 +146,20 @@ export function cidadeNoAnel(obra, { ilha, semente, q, ligar, muralha = true }) 
   for (const u of [-cais * 0.45, cais * 0.55]) gesto(porCais(obra.e, [ilha.beira(naBorda(u), 1, -1), ilha.beira(naBorda(u), 1, 20 + q(150 + Math.round(u)) * 7)], { feitio: 'pier' }))
   // A água de dentro também é porto: é o lugar mais calmo da ilha.
   gesto(porCais(obra.e, [ilha.dentro(naBorda(0), 1), ilha.dentro(naBorda(0), -13)], { feitio: 'pier' }))
-  if (muralha) {
-    const n = Math.max(6, Math.round((abre * 2 * ilha.r) / 22))
-    gesto(porMuralha(obra.e, Array.from({ length: n + 1 }, (_, k) => {
-      const a = cheio + mistura(-abre, abre, k / n)
-      return ilha.beira(a, 0.9 - 0.06 * Math.exp(-(((a - cheio) / 0.5) ** 4)), -1.5)
-    }), { naAgua: 'torre' }))
-  }
+  if (muralha) gesto(porMuralha(obra.e, muroDoAnel(ilha), { naAgua: 'torre' }))
   for (const [k, [de, ate]] of [[-1, -0.33], [-0.33, 0.33], [0.33, 1]].entries()) {
     gesto(porBairro(obra.e, setorDoAnel(ilha, cheio + de * abre, cheio + ate * abre), { semente: semente + k, paleta: ['barro', 'vinho', 'ardosia'][k], escolhas: { tamanho: k === 1 ? 0.36 : 0.18, aperto: 0.95 } }))
   }
+}
+
+/** O muro da ilha em anel: só do lado de fora, de uma ponta à outra. */
+export function muroDoAnel(ilha) {
+  const { cheio, abre } = ilha
+  const n = Math.max(6, Math.round((abre * 2 * ilha.r) / 22))
+  return Array.from({ length: n + 1 }, (_, k) => {
+    const a = cheio + mistura(-abre, abre, k / n)
+    return ilha.beira(a, 0.9 - 0.06 * Math.exp(-(((a - cheio) / 0.5) ** 4)), -1.5)
+  })
 }
 
 /** O pedaço da terra em anel entre dois rumos. */
@@ -166,16 +179,25 @@ export function ladoLivre(estado, ilha, chega) {
   return (cabem.length ? cabem : rumos).sort((a, b) => longe(b) - longe(a))[0]
 }
 
-/** A vila: a rua do meio até o mar, o píer, o cais se a ilha é grande, e as casas em volta. */
-export function vilaNaIlha(obra, { ilha: i, k, chega, semente, q, mexido = false }) {
+/** O rumo da rua que desce ao mar. */
+export const ladoDaVila = (estado, i, chega) => (i.oca ? i.cheio : ladoLivre(estado, i, chega))
+/** O cais vai mais para um lado dessa rua: sobra a frente de um armazém. Em ilha pequena não cabe. */
+export function caisDaVila(obra, i, livre) {
+  if (i.r > 18) obra.gesto(porCais(obra.e, [-5, 3, 11, 19].map((u) => i.beira(livre + u / i.largo(livre))), { feitio: 'cais' }))
+}
+
+/**
+ * A vila: a rua do meio até o mar, o píer, o cais se a ilha é grande, e as casas em volta. Na cidade `cheia` as casas se
+ * apertam e o cais já está lá.
+ */
+export function vilaNaIlha(obra, { ilha: i, k, chega, semente, q, mexido = false, cheia = false }) {
   const { gesto } = obra
-  const livre = i.oca ? i.cheio : ladoLivre(obra.e, i, chega)
+  const livre = ladoDaVila(obra.e, i, chega)
   const paleta = PALETAS_DAS_VILAS[k % PALETAS_DAS_VILAS.length]
-  const escolhas = { tamanho: 0.12, aperto: 0.78 + q(190 + k) * 0.4, torto: 0.6 }
+  const escolhas = cheia ? { tamanho: 0.1, aperto: 1 } : { tamanho: 0.12, aperto: 0.78 + q(190 + k) * 0.4, torto: 0.6 }
   if (i.espinha) gesto(porRuaNaAgua(obra.e, i.espinha, { largura: 2.5, chao: 'cascalho' }))
   gesto(porRuaNaAgua(obra.e, [i.miolo, i.beira(livre, 1, -1.5)], { largura: 2.5, chao: 'cascalho' }))
-  // O cais da vila vai mais para um lado da rua: sobra a frente de um armazém.
-  if (i.r > 18) gesto(porCais(obra.e, [-5, 3, 11, 19].map((u) => i.beira(livre + u / i.largo(livre))), { feitio: 'cais' }))
+  if (!cheia) caisDaVila(obra, i, livre)
   const pier = (a, f = 1) => gesto(porCais(obra.e, [i.beira(a, 1, -1), i.beira(a, 1, (11 + q(180 + k) * 5) * f)], { feitio: 'pier' }))
   let feito = pier(livre + 0.1)
   // Ilha mexida pode ter o melhor lado tomado: nenhuma vila fica sem onde encostar o barco.

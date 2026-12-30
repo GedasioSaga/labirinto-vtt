@@ -10,7 +10,7 @@ import { DIRECAO_DA_SOMBRA } from '@programa/lib/sombra'
 import { caixaDosPontos, comprimento, distanciaAoTrecho, entre, mistura, ruido, sorte } from '../contas.js'
 import { PX } from '../cena.js'
 import { cadaPixel, suave } from '../pincel.js'
-import { DEITADAS, DE_PEDRA, MOINHO, imagemDoRotor } from './rotor.js'
+import { DEITADAS, DE_PEDRA, MOINHO, QUEDA_DAS_PAS, imagemDoRotor } from './rotor.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 export const SOMBRA_AZUL = [58, 82, 128]
@@ -18,6 +18,24 @@ const OURO = [206, 168, 84]
 /** Os pisos do terraço: cal, barro lavado, pedra, areia e lajota rosada. */
 const PISOS = [[238, 234, 224], [230, 219, 199], [222, 219, 211], [234, 224, 205], [226, 205, 185]]
 const PARAPEITO = 0.24
+/** A madeira escura da varanda do moinho. */
+const VARANDA = [128, 94, 64]
+/** Meia largura de cada andar da torre do sino, e até onde vai a sombra dela, em quadrados. */
+const TORRE_DO_SINO = { corpo: 2.4, sino: 1.85, cupula: 1.5, alto: 8.4 }
+/**
+ * Distância até a sombra de um bloco quadrado que cai entre `de` e `ate` quadrados. Ao longo da sombra a conta só desce e
+ * depois só sobe: basta ir fechando o cerco em volta do menor valor.
+ */
+function sombraDoBloco(dx, dy, meia, de, ate) {
+  const f = (t) => Math.max(Math.abs(dx - SX * t), Math.abs(dy - SY * t)) - meia
+  let [a, b] = [de, ate]
+  for (let k = 0; k < 9; k += 1) {
+    const [m, n] = [a + (b - a) / 3, b - (b - a) / 3]
+    if (f(m) < f(n)) b = n
+    else a = m
+  }
+  return f((a + b) / 2)
+}
 const AGUA_DA_PISCINA = [92, 190, 200]
 const FOLHA = [92, 124, 78]
 const FLORES = [[204, 74, 118], [196, 58, 62], [224, 122, 158]]
@@ -501,41 +519,96 @@ export function criarEnfeitesBrancos({ cor, escurecer }) {
     })
   }
 
-  /** O moinho: a torre com a varanda na cintura e a tampa de doze águas. `parado`: as pás entram no desenho. */
+  /**
+   * O moinho, visto de cima: a varanda de madeira escura em volta da cintura da torre, a torre branca com janelas e duas
+   * cintas douradas, e a tampa de doze águas. `parado`: as pás entram no desenho.
+   */
   function moinho(T, e, estilo, parado) {
     const { parede, tinta } = estilo || DE_PEDRA
     const [torre, varanda] = [MOINHO.torre * e.tam, MOINHO.varanda * e.tam]
-    const alto = 4.4 * e.tam
+    const [alto, meiaAltura] = [7.2 * e.tam, 2.4 * e.tam]
     cadaPixel(T, [e.x - varanda - 1, e.y - varanda - 1, e.x + varanda + alto, e.y + varanda + alto], (q, x, y) => {
       const c = q * 3
       const longe = distanciaAoTrecho(x, y, e.x, e.y, e.x + SX * alto, e.y + SY * alto)
       const naTorre = longe - torre * 0.95
-      const naVaranda = comprimento(x - e.x - SX * 1.5, y - e.y - SY * 1.5) - varanda
+      const naVaranda = comprimento(x - e.x - SX * meiaAltura, y - e.y - SY * meiaAltura) - varanda
       const f = Math.max(1 - suave(-0.15, 0.2, naTorre), 1 - suave(-0.1, 0.16, naVaranda)) * 0.44
       if (f > 0) escurecer(c, f)
     })
     const casa = { tinta, claro: parede, sx: SX, sy: SY, u: T.passo }
+    const postes = Math.max(10, Math.round(16 * e.tam))
+    const chapeu = torre * 0.72
+    // De longe as tábuas, os postes e as janelas são menores que o pixel: virariam chuvisco.
+    const dePerto = entre(1.4 - T.passo * 8, 0, 1)
     cadaPixel(T, [e.x - varanda - 0.3, e.y - varanda - 0.3, e.x + varanda + 0.3, e.y + varanda + 0.3], (q, x, y) => {
       const c = q * 3
       for (let k = 0; k < 3; k += 1) TOM[k] = cor[c + k]
       const [dx, dy] = [x - e.x, y - e.y]
       const r = comprimento(dx, dy)
-      const a = Math.atan2(dy, dx)
+      const volta = Math.atan2(dy, dx) / (Math.PI * 2)
       const aa = Math.max(0.03, T.passo * 0.6)
+      const sol = -(dx * SX + dy * SY) / Math.max(r, 0.01)
       const chao = 1 - suave(varanda - aa, varanda + aa, r)
       if (chao > 0) {
-        const tabua = (a / (Math.PI * 2)) * 44
-        pinta([188, 164, 130], 0.96 + sorte(148, Math.floor(tabua) + 60) * 0.12 - 0.2 * suave(0.86, 1, Math.abs(tabua - Math.floor(tabua) - 0.5) * 2) * entre(1.4 - T.passo * 8, 0, 1), chao)
-        naSombra((1 - suave(torre * 0.92, torre * 1.02, comprimento(dx - SX * 0.7, dy - SY * 0.7))) * 0.44)
-        const poste = Math.abs(((a / (Math.PI * 2)) * 16) % 1) * ((Math.PI * 2 * r) / 16)
-        pinta(estilo ? tinta : [110, 84, 58], 1, (1 - suave(0.08, 0.1 + aa, Math.abs(r - varanda + 0.14))) * 0.95)
-        pinta([246, 243, 234], 1, (1 - suave(0.1, 0.12 + aa, Math.max(Math.abs(r - varanda + 0.14), poste - 0.08))) * 0.8)
+        const tabua = volta * postes * 4
+        const junta = suave(0.8, 1, Math.abs(tabua - Math.floor(tabua) - 0.5) * 2)
+        pinta(VARANDA, 0.94 + (sorte(148, Math.floor(tabua) + 90) - 0.5) * 0.2 * dePerto - 0.26 * junta * dePerto, chao)
+        naSombra((1 - suave(torre * 0.94, torre * 1.04, comprimento(dx - SX * e.tam, dy - SY * e.tam))) * 0.5)
+        // O corrimão claro por cima e os postes nele, um a cada arco da varanda.
+        const naBeira = Math.abs(r - varanda + 0.17)
+        const arcada = volta * postes
+        const poste = Math.abs(arcada - Math.floor(arcada) - 0.5) * ((Math.PI * 2 * r) / postes)
+        pinta(VARANDA, 0.62, (1 - suave(0.2, 0.24 + aa, Math.abs(r - varanda + 0.3))) * 0.8)
+        pinta(VARANDA, 1.3 + sol * 0.18, 1 - suave(0.1, 0.12 + aa, naBeira))
+        pinta([246, 240, 226], 1, (1 - suave(0.13, 0.15 + aa, Math.max(naBeira, poste))) * dePerto)
       }
-      pinta(parede, 1.02 - ((dx * SX + dy * SY) / torre) * 0.16, 1 - suave(torre - aa, torre + aa, r))
-      cone(casa, { u: e.x, v: e.y, r: torre * 0.88, so: false }, x, y)
+      const naTorre = 1 - suave(torre - aa, torre + aa, r)
+      if (naTorre > 0) {
+        pinta(parede, 1 + sol * 0.13 * suave(chapeu, torre, r), naTorre)
+        pinta(OURO, 1 + sol * 0.24, (1 - suave(0.09, 0.11 + aa, Math.abs(r - torre + 0.16))) * 0.9)
+        const oitavo = volta * 8
+        const naJanela = quadro(r - (torre + chapeu) / 2 - 0.02, (oitavo - Math.floor(oitavo) - 0.5) * ((Math.PI * 2 * r) / 8), 0.2 * e.tam, 0.3 * e.tam, 0.06)
+        pinta([64, 78, 104], 1, (1 - suave(-aa, aa, naJanela)) * 0.86 * dePerto * naTorre)
+        naSombra((1 - suave(chapeu, chapeu * 1.12, comprimento(dx - SX * 0.42 * e.tam, dy - SY * 0.42 * e.tam))) * 0.36 * naTorre)
+      }
+      cone(casa, { u: e.x, v: e.y, r: chapeu, so: false }, x, y)
       for (let k = 0; k < 3; k += 1) cor[c + k] = TOM[k]
     })
     if (parado) rotor(T, e, tinta)
+  }
+
+  /** A torre do sino da praça: o corpo branco, o andar do sino aberto nos quatro lados e a cúpula com a ponta dourada. */
+  function campanario(T, e, estilo) {
+    const { corpo, sino, cupula: r, alto } = TORRE_DO_SINO
+    const casa = { ...estilo, claro: estilo.parede, sx: SX, sy: SY, u: T.passo }
+    const aa = Math.max(0.03, T.passo * 0.6)
+    cadaPixel(T, [e.x - corpo - 0.4, e.y - corpo - 0.4, e.x + corpo + SX * alto + 0.6, e.y + corpo + SY * alto + 0.6], (q, x, y) => {
+      const [dx, dy] = [x - e.x, y - e.y]
+      const f = Math.min(sombraDoBloco(dx, dy, corpo, 0, alto * 0.55), sombraDoBloco(dx, dy, sino, 0, alto * 0.8), distanciaAoTrecho(dx, dy, 0, 0, SX * alto, SY * alto) - r)
+      if (f < 0.2) escurecer(q * 3, (1 - suave(-0.12, 0.2, f)) * 0.46)
+    })
+    cadaPixel(T, [e.x - corpo - 0.2, e.y - corpo - 0.2, e.x + corpo + 0.2, e.y + corpo + 0.2], (q, x, y) => {
+      const c = q * 3
+      const [dx, dy] = [x - e.x, y - e.y]
+      const [ax, ay] = [Math.abs(dx), Math.abs(dy)]
+      const fora = Math.max(ax, ay)
+      const cobre = 1 - suave(-aa, aa, quadro(dx, dy, corpo, corpo, 0.12))
+      if (cobre <= 0) return
+      for (let k = 0; k < 3; k += 1) TOM[k] = cor[c + k]
+      const [nx, ny] = ax > ay ? [Math.sign(dx), 0] : [0, Math.sign(dy)]
+      const sol = -(nx * SX + ny * SY)
+      pinta(estilo.parede, 0.98 + sol * 0.1 + ruido(x * 4, y * 4) * 0.04, cobre)
+      pinta(estilo.tinta, 1.04 + sol * 0.12, (1 - suave(0.07, 0.09 + aa, Math.abs(fora - corpo + 0.2))) * 0.9 * cobre)
+      naSombra((1 - suave(-0.05, 0.14, quadro(dx - SX * 0.5, dy - SY * 0.5, sino, sino, 0.08))) * 0.46)
+      const noSino = 1 - suave(-aa, aa, quadro(dx, dy, sino, sino, 0.08))
+      pinta(estilo.parede, 1.05 + sol * 0.08, noSino)
+      // A abertura de cada lado, entre dois pilares: dali se vê o escuro de dentro e o bronze do sino.
+      const vao = quadro(Math.min(ax, ay), fora - sino + 0.2, 0.62, 0.3, 0.12)
+      pinta([72, 78, 98], 1, (1 - suave(-aa, aa, vao)) * 0.9 * noSino)
+      pinta([176, 132, 62], 1.05 + sol * 0.2, (1 - suave(0.2, 0.22 + aa, comprimento(Math.min(ax, ay), fora - sino + 0.24))) * noSino)
+      cupula(casa, { u: e.x, v: e.y, r: r - 0.3 }, x, y)
+      for (let k = 0; k < 3; k += 1) cor[c + k] = TOM[k]
+    })
   }
 
   function rotor(T, e, tinta) {
@@ -556,8 +629,9 @@ export function criarEnfeitesBrancos({ cor, escurecer }) {
     // De longe um ponto só por pixel cintilaria: soma quatro.
     const pontos = T.passo > 0.12 ? [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]] : [[0.5, 0.5]]
     const caixa = [cx - R, cy - R * DEITADAS, cx + R, cy + R * DEITADAS]
-    cadaPixel(T, [caixa[0] + SX * 2, caixa[1] + SY * 2, caixa[2] + SX * 2.4, caixa[3] + SY * 2.4], (q, x, y) => {
-      const f = ler(x - SX * 2.1 * e.tam, y - SY * 2.1 * e.tam)
+    const [cai, desce] = [SX * QUEDA_DAS_PAS * e.tam, SY * QUEDA_DAS_PAS * e.tam]
+    cadaPixel(T, [caixa[0] + cai, caixa[1] + desce, caixa[2] + cai, caixa[3] + desce], (q, x, y) => {
+      const f = ler(x - cai, y - desce)
       if (f > 0) escurecer(q * 3, f * 0.3)
     })
     cadaPixel(T, caixa, (q, x, y) => {
@@ -568,5 +642,5 @@ export function criarEnfeitesBrancos({ cor, escurecer }) {
     })
   }
 
-  return { escada, arco, toldo, sol: guardaSolDaPraia, farolete, moinho }
+  return { escada, arco, toldo, sol: guardaSolDaPraia, farolete, moinho, campanario }
 }

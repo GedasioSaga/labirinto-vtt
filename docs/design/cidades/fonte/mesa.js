@@ -58,6 +58,8 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   let obra = null
   /** O que ele deixou escolhido em cada `GOSTOS`: trocar de cidade não apaga. */
   const gostos = {}
+  /** A moderna e a sci-fi dividem a noite e a luz, mas cada uma tem as suas escolhas. */
+  const jeitosDeHoje = {}
   const fila = []
   let ocupada = false
 
@@ -175,6 +177,13 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
         mesa.dizer(r.erro, 'ruim')
         return false
       }
+      if (r.cheia) {
+        encher(() => {
+          gostoPara(mesa.tipo())
+          return [r.tipo, r.semente, r.cheia, r.gosto]
+        })
+        return true
+      }
       montando(r.tipo)
       gesto('pronta', () => [r.tipo, r.semente, r.soSemente ? gostoPara(mesa.tipo()) : r.gosto], { texto: r.soSemente ? `Cidade da semente ${r.semente}. Ctrl+Z traz a de antes.` : 'Cidade da receita. Ctrl+Z traz a de antes.' })
       return true
@@ -203,32 +212,7 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
       montando(id)
       gesto('pronta', () => [id, outraSemente(), gostoPara(tipoPeloId(id))], { texto: 'Outro tipo de cidade. Ctrl+Z traz a de antes.' })
     },
-    /** A cidade cheia num mapa do tamanho dela, alguns bairros por vez. É um passo só do desfazer. */
-    encherTudo() {
-      fecharEnsaio()
-      naVez((livre) => {
-        empilhar(mesa.estado)
-        mesa.escolhido = null
-        const minha = { casas: Math.min(mesa.casasDaObra, mesa.tipo().teto), parte: 0 }
-        obra = minha
-        conta.comecarObra(mesa.tipo().id, outraSemente(), minha.casas, gostoPara(mesa.tipo()))
-        livre()
-        const passo = () => obra === minha && conta.passoDaObra(mesa.estado, ({ estado, parte, fim, avisos }) => {
-          // Parar é só não pedir o próximo bairro: fica o que já nasceu, e um desfazer traz a cidade de antes.
-          if (obra !== minha) return
-          mesa.estado = estado
-          minha.parte = parte
-          const quantas = casas(estado.casas.length)
-          if (fim) obra = null
-          if (avisos) mesa.recado = { texto: avisos.join(' '), tom: 'ruim' }
-          else mesa.recado = { texto: fim ? `Pronta: ${quantas}. Ctrl+Z traz a cidade de antes.` : `Enchendo a cidade: ${quantas}...`, tom: '' }
-          avisar('cidade')
-          if (fim) guardar()
-          else setTimeout(passo, FOLGA_DA_OBRA)
-        })
-        passo()
-      })
-    },
+    encherTudo: () => encher(() => [mesa.tipo().id, outraSemente(), Math.min(mesa.casasDaObra, mesa.tipo().teto), gostoPara(mesa.tipo())]),
     pararAObra() {
       if (!obra) return
       obra = null
@@ -238,6 +222,40 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
     },
   }
   return mesa
+
+  /**
+   * A cidade cheia num mapa do tamanho dela, alguns bairros por vez. É um passo só do desfazer. `pedido` diz, na vez dela,
+   * o tipo, a semente, quantas casas e o gosto.
+   */
+  function encher(pedido) {
+    fecharEnsaio()
+    naVez((livre) => {
+      const [tipo, daCidade, quantas, gosto] = pedido()
+      empilhar(mesa.estado)
+      mesa.escolhido = null
+      const minha = { casas: quantas, parte: 0 }
+      obra = minha
+      conta.comecarObra(tipo, daCidade, quantas, gosto)
+      livre()
+      const passo = () => obra === minha && conta.passoDaObra(mesa.estado, ({ estado, parte, fim, avisos }) => {
+        // Parar é só não pedir o próximo bairro: fica o que já nasceu, e um desfazer traz a cidade de antes.
+        if (obra !== minha) return
+        mesa.estado = estado
+        minha.parte = parte
+        const ha = casas(estado.casas.length)
+        if (fim) {
+          obra = null
+          soltarOQueSumiu()
+        }
+        if (avisos) mesa.recado = { texto: avisos.join(' '), tom: 'ruim' }
+        else mesa.recado = { texto: fim ? `Pronta: ${ha}. Ctrl+Z traz a cidade de antes.` : `Enchendo a cidade: ${ha}...`, tom: '' }
+        avisar('cidade')
+        if (fim) guardar()
+        else setTimeout(passo, FOLGA_DA_OBRA)
+      })
+      passo()
+    })
+  }
 
   function doTema() {
     if (mesa.estado.relevo) return mesa.novo.alto[mesa.estado.relevo.feitio]
@@ -261,7 +279,8 @@ export function criarMesa(estadoInicial, conta = contaNaHora()) {
   function gostoPara(tipo) {
     const daqui = gostoDoTipo(mesa.tipo())
     if (daqui) gostos[daqui] = Object.fromEntries(GOSTOS[daqui].map((qual) => [qual, qual === 'agua' ? aparenciaDaAgua(mesa.estado) : mesa.estado[qual]]))
-    return gostos[gostoDoTipo(tipo)] || null
+    if (mesa.tipo().deHoje) jeitosDeHoje[mesa.tipo().id] = mesa.estado.jeito
+    return tipo.deHoje ? { ...gostos.deHoje, jeito: jeitosDeHoje[tipo.id] } : gostos[gostoDoTipo(tipo)] || null
   }
 
   /** A cidade com água leva um ou dois segundos para nascer: sem aviso, o botão parecia não ter feito nada. */

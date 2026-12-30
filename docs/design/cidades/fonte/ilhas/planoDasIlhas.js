@@ -75,12 +75,14 @@ export function planoDasIlhas(semente, jeito) {
 }
 
 function fazerPlano(semente, jeito) {
-  const mexido = DO_PLANO.some((k) => k in jeito)
+  const mexido = DO_PLANO.some((k) => jeito[k] !== undefined)
   const { largura, altura, ilhas } = mexido ? planoMexido(semente, { ...FABRICA_DAS_ILHAS, ...jeito }) : planoDeFabrica(semente)
   const outras = ilhas.slice(1)
   const pequenas = outras.filter((i) => tamanhoDela(i) < PEQUENA_PARA_CASAS)
-  const semCasa = 'semCasa' in jeito ? [...outras].sort((a, b) => tamanhoDela(a) - tamanhoDela(b)).slice(0, Math.min(outras.length, jeito.semCasa)) : pequenas
-  return { largura, altura, ilhas, ligas: ligarIlhas(ilhas), semCasa: new Set(semCasa.map((i) => i.k)), pequenas: pequenas.length, mexido: mexido || 'semCasa' in jeito }
+  // Pedir de volta o número que ela já teria não é mexer: a cidade sai igual à de sempre.
+  const pediu = jeito.semCasa !== undefined && jeito.semCasa !== pequenas.length
+  const semCasa = pediu ? [...outras].sort((a, b) => tamanhoDela(a) - tamanhoDela(b)).slice(0, Math.min(outras.length, jeito.semCasa)) : pequenas
+  return { largura, altura, ilhas, ligas: ligarIlhas(ilhas), semCasa: new Set(semCasa.map((i) => i.k)), pequenas: pequenas.length, mexido: mexido || pediu }
 }
 const tamanhoDela = (i) => i.tamanho ?? i.r
 

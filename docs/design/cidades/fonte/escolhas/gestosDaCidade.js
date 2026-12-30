@@ -8,12 +8,10 @@ import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
 import { mudarLigacao } from '../ilhas/ligacao.js'
 import { mudarMoinhos } from '../ilhas/moinhos.js'
 import { tipoDoEstado } from '../tipos.js'
-import { ESCOLHAS, comValor, mudarJeito } from './escolhas.js'
+import { ESCOLHAS, comValor, contarArmazens, mudarJeito } from './escolhas.js'
 
 /** O que a cidade nova recebe mesmo que ela não nasça com o campo. */
 const NOVAS = ['jeito', 'estilo', 'hora']
-/** Cidade com mais casas que isto só pode ter vindo do botão de encher. */
-const CHEIA = 900
 
 /** `gosto`: o que o mestre deixou escolhido para a cidade inteira. A nova leva só o que ela também tem. */
 export function comOGosto(estado, gosto) {
@@ -41,11 +39,14 @@ export function prontaDoTipo(tipo, semente, gosto) {
   if (jeito?.moinhos) estado = mudarMoinhos(estado, jeito.moinhos).estado
   return comOGosto(estado, gosto)
 }
+/** O chão de um moinho gigante leva umas tantas casas: a cidade cheia nasce com elas a mais. */
+const CASAS_POR_MOINHO = 6
+/** A cidade do botão de encher. `cheia` guarda quantas casas ele pediu: é o que a receita precisa para fazer outra igual. */
 export function* grandeDoTipo(tipo, semente, casas, gosto) {
   const jeito = gosto?.jeito || null
   let ultimo = null
-  for (const passo of tipo.grande(semente, casas, jeito)) {
-    ultimo = { ...passo, estado: comOGosto(passo.estado, gosto) }
+  for (const passo of tipo.grande(semente, casas + (jeito?.moinhos || 0) * CASAS_POR_MOINHO, jeito)) {
+    ultimo = { ...passo, estado: { ...comOGosto(passo.estado, gosto), cheia: casas } }
     yield ultimo
   }
   // O que se muda no lugar só entra com a última casa posta.
@@ -55,13 +56,39 @@ export function* grandeDoTipo(tipo, semente, casas, gosto) {
   if (estado !== ultimo.estado) yield { ...ultimo, estado }
 }
 
+/** A mesma cidade cheia de uma vez só, sem mostrar cada bairro. */
+export function cheiaDoTipo(tipo, semente, casas, gosto) {
+  let pronta = null
+  for (const { estado } of grandeDoTipo(tipo, semente, casas, gosto)) pronta = estado
+  return pronta
+}
+
+/** É a mesma cidade com outra aparência? Outra semente ou outra escolha que a faz de novo já é outro lugar. */
+export function mesmaMontagem(a, b) {
+  const tipo = tipoDoEstado(a)
+  const doChao = (e) => JSON.stringify(ESCOLHAS[tipo.id].filter((i) => i.quando === 'monta').map((i) => e.jeito?.[i.id]))
+  return tipo === tipoDoEstado(b) && ['semente', 'largura', 'altura', 'cheia'].every((k) => a[k] === b[k]) && doChao(a) === doChao(b)
+}
+
 /** O que passa da cidade de agora para a que nasce no lugar dela. */
 const gostoDeAgora = (estado, jeito) => ({ jeito, ...Object.fromEntries(['estilo', 'hora', 'luz', 'noite', 'neve', 'fundo'].filter((k) => k in estado).map((k) => [k, estado[k]])), agua: aparenciaDaAgua(estado) })
 
 function deNovo(estado, jeito) {
   const novo = prontaDoTipo(tipoDoEstado(estado), estado.semente, gostoDeAgora(estado, jeito))
-  const encolheu = estado.casas.length > CHEIA && novo.casas.length < estado.casas.length * 0.6
-  return { ...semMudar(novo), nota: encolheu ? 'A cidade voltou ao tamanho comum com a escolha nova. Use Encher para enchê-la assim, ou Ctrl+Z para voltar.' : 'Cidade feita de novo com a mesma semente. O que você tinha mudado à mão saiu: Ctrl+Z traz de volta.' }
+  const pedidos = jeito?.armazens
+  const armazens = contarArmazens(novo)
+  return {
+    ...semMudar(novo),
+    avisos: pedidos > armazens ? [`Só há lugar para ${armazens === 1 ? '1 armazém' : `${armazens} armazéns`} atrás deste cais.`] : [],
+    nota: estado.cheia ? 'A cidade voltou ao tamanho comum com a escolha nova. Use Encher para enchê-la assim, ou Ctrl+Z para voltar.' : 'Cidade feita de novo com a mesma semente. O que você tinha mudado à mão saiu: Ctrl+Z traz de volta.',
+  }
+}
+
+/** Tira o que ele escolheu e o que mudou à mão. Só diz que já está de fábrica quando a cidade sai mesmo igual. */
+function voltarAoDeFabrica(estado) {
+  if (estado.cheia && !estado.jeito) return semMudar(estado, 'A cidade cheia já está como de fábrica.')
+  const r = deNovo(estado, null)
+  return JSON.stringify(r.estado) === JSON.stringify(estado) ? semMudar(estado, 'Ela já está como de fábrica.') : r
 }
 
 /** A noite da moderna, a neve e o fundo da caverna continuam com quem já cuidava deles. */
@@ -70,7 +97,7 @@ export const ehDasEscolhas = (estado, muda) => ['jeito', 'fabrica', 'estilo', 'h
 /** `muda`: `{ jeito }`, `{ fabrica: true }`, `{ estilo }`, `{ hora }` ou `{ luz }`. */
 export function mudarACidade(estado, muda) {
   const tipo = tipoDoEstado(estado)
-  if (muda.fabrica) return estado.jeito ? deNovo(estado, null) : semMudar(estado, 'Ela já está como de fábrica.')
+  if (muda.fabrica) return voltarAoDeFabrica(estado)
   if (muda.jeito) return mudarJeito(estado, ESCOLHAS[tipo.id], muda.jeito, (jeito) => deNovo(estado, jeito))
   if (muda.estilo) return mudarEstilo(estado, tipo, muda.estilo)
   if ('hora' in muda) return mudarHora(estado, tipo, muda.hora)

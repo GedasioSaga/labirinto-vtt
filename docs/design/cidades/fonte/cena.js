@@ -24,7 +24,7 @@ export const niveisDoMapa = ({ largura, altura }) => NIVEIS + (Math.max(largura,
 export const ladoEmQuadrados = (nivel) => (LADO_DO_AZULEJO * 2 ** nivel) / PX
 
 /** O que o quintal lê das escolhas do mestre: o resto delas não mexe em nenhuma planta. */
-const daVida = ({ jeito, estilo, ilhas }) => (jeito || estilo || ilhas ? JSON.stringify([jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio, jeito.moinhoTam], estilo && [estilo.flores, estilo.palmeiras], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
+const daVida = ({ jeito, estilo, ilhas }) => (jeito || estilo || ilhas ? JSON.stringify([jeito && [jeito.mata, jeito.rochas, jeito.barcos, jeito.navio], estilo && [estilo.flores, estilo.palmeiras, estilo.sino], ilhas && Object.values(ilhas).map((i) => i.tem)]) : '')
 /** Mesmo chão, mesmos quintais? Abrir uma casa ou trocar a paleta não mexe em nenhum lote. */
 const mesmoChao = (a, b) => a.semente === b.semente && a.ruas === b.ruas && a.pracas === b.pracas && a.muralhas === b.muralhas && a.marcos === b.marcos && (a.agua && a.agua.formas) === (b.agua && b.agua.formas) && (a.relevo && a.relevo.formas) === (b.relevo && b.relevo.formas) && (a.relevo && a.relevo.liquido) === (b.relevo && b.relevo.liquido) && a.casas.length === b.casas.length && daVida(a) === daVida(b)
   && a.casas.every((c, i) => lugarDaCasa(c).n === lugarDaCasa(b.casas[i]).n)
@@ -148,7 +148,7 @@ function coisasDaCena(cena, iguais) {
     for (const p of m.portoes) por(p, [[p.x, p.y]], p.vao / 2 + 4)
   }
   for (const t of cena.telhados) if (!iguais.has(t)) por(t, t.cantos, cena.hora === 'tarde' ? 9 : 7.5)
-  for (const e of cena.enfeites) por(e, e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos ? (cena.estilo ? 4 : 1) : e.tipo === 'moinho' ? 13 : /^navio/.test(e.peca) ? 7.5 : 4.5)
+  for (const e of cena.enfeites) por(e, e.cantos || (e.a ? [e.a, e.b] : [[e.x, e.y]]), e.cantos ? (cena.estilo ? 4 : 1) : e.tipo === 'moinho' ? 20 * e.tam + 3 : e.tipo === 'campanario' ? 9 : /^navio/.test(e.peca) ? 7.5 : 4.5)
   return coisas
 }
 

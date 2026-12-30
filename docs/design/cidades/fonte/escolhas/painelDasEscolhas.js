@@ -6,7 +6,7 @@ import { DO_PLANO } from '../ilhas/planoDasIlhas.js'
 import { ESCOLHAS, maximoDaEscolha, valorDaEscolha } from './escolhas.js'
 
 const SETA = 'm6 9 6 6 6-6'
-const NOMES = { murada: 'Por dentro da cidade', costeira: 'Costa e porto', arquipelago: 'Ilhas' }
+const NOMES = { murada: 'Por dentro da cidade', costeira: 'Costa e porto', arquipelago: 'Ilhas', moderna: 'Por dentro da cidade', scifi: 'Por dentro da cidade' }
 /** O que muda o desenho das ilhas no mar: a planta por cima do mapa mostra na hora. */
 const NA_PLANTA = [...DO_PLANO, 'semCasa']
 const SOLTOU = ['pointerup', 'pointercancel', 'blur']
@@ -66,7 +66,7 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     // O teto pode depender das outras escolhas, e a alça precisa dele antes do valor.
     let alca = null
     aoAcertar(() => { if (item.maximo) alca.max = String(maximoDaEscolha(item, mesa.estado)) })
-    const campo = medida(item.nome, item.min, item.max, item.passo, item.dizer, ler, mesmo, anda, para)
+    const campo = medida(item.nome, item.min, item.max, item.passo, (v) => item.dizer(v, mesa.estado), ler, mesmo, anda, para)
     alca = campo.querySelector('input')
     return campo
   }
@@ -99,7 +99,8 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
     if (!itens.length) return []
     return [bloco({
       id, nome: NOMES[id], itens, gestos: naCidade,
-      mudou: () => Boolean(mesa.estado.jeito),
+      // Sempre à mão: ele também tira o que foi mudado direto no mapa, e isso só a conta sabe.
+      mudou: () => true,
       deFabrica: () => {
         montando()
         mesa.mudar('cidade', 0, { fabrica: true })
@@ -141,14 +142,20 @@ export function criarBlocos({ mesa, aoAcertar, el, icone, grupo, opcoes, faixa, 
       mostrada = mesa.estado.semente
       campo.value = String(mostrada)
     })
-    const montar = () => { if (mesa.montarReceita(campo.value)) mostrada = null }
+    const montar = () => {
+      if (!mesa.montarReceita(campo.value)) return
+      mostrada = null
+      // Com o foco aqui dentro o Ctrl+Z seguinte seria do campo, não da cidade.
+      campo.blur()
+    }
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') montar() })
-    const copiar = async () => {
+    const copiar = async ({ currentTarget: botao }) => {
       campo.value = mesa.receita()
       campo.select()
       try {
         await navigator.clipboard.writeText(campo.value)
-        mesa.dizer('Receita copiada. Cole no campo da semente para ter esta cidade de volta.')
+        mesa.dizer(`Receita copiada${mesa.estado.cheia ? ', com a cidade cheia' : ''}. Cole no campo da semente para ter esta cidade de volta.`)
+        botao.focus()
       } catch {
         mesa.dizer('A receita está no campo da semente. Aperte Ctrl+C para copiar.')
       }

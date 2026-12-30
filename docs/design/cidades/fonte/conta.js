@@ -12,7 +12,7 @@ import { portoDoEstado } from './porto.js'
 import { partesDaRua } from './ruas.js'
 import { fazerRemendo } from './remendo.js'
 import { tipoDoEstado, tipoPeloId } from './tipos.js'
-import { comOGosto, ehDasEscolhas, grandeDoTipo, mudarACidade, prontaDoTipo } from './escolhas/gestosDaCidade.js'
+import { comOGosto, ehDasEscolhas, grandeDoTipo, mesmaMontagem, mudarACidade, prontaDoTipo } from './escolhas/gestosDaCidade.js'
 import { apagarIlha, moverIlha, refazerIlha } from './ilhas/gestosDasIlhas.js'
 import { cenaDelaHoje } from './hoje/vistaDeHoje.js'
 import { GESTOS_DE_HOJE } from './hoje/gestosDeHoje.js'
@@ -201,7 +201,7 @@ export function criarCorreio({ aosPintores }) {
     },
     entrar({ de, versao }) {
       const estado = estados.get(de)
-      const mesmoMapa = dela && dela.estado.semente === estado.semente && dela.estado.largura === estado.largura && dela.estado.altura === estado.altura
+      const mesmoMapa = dela && mesmaMontagem(dela.estado, estado)
       const ficha = lugarLivre(estado, ...(mesmoMapa ? [dela.ficha.x, dela.ficha.y] : ondeElaNasce(estado)))
       dela = { estado, ficha, memoria: mesmoMapa ? dela.memoria : semMemoria(), pisado: new Set() }
       return { ...PEDIDOS.olhar({ ficha, versao }), outroMapa: !mesmoMapa, malha: malhaDoPasso(estado) }

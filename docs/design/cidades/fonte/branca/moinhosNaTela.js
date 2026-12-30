@@ -4,11 +4,10 @@
  */
 import { DIRECAO_DA_SOMBRA } from '@programa/lib/sombra'
 import { sorte } from '../contas.js'
-import { DEITADAS, MOINHO, imagemDoRotor } from './rotor.js'
+import { DEITADAS, MOINHO, QUEDA_DAS_PAS, imagemDoRotor } from './rotor.js'
 
 /** Radianos por segundo no giro mais rápido. */
 const GIRO_CHEIO = 1.7
-const QUEDA_DA_SOMBRA = 2.1
 const TINTA_DA_SOMBRA = 'rgba(34, 48, 84, 0.34)'
 /** Quem volta de outra aba não gira tudo o que perdeu. */
 const MAIOR_PASSO = 0.1
@@ -51,7 +50,7 @@ export function criarMoinhosNaTela() {
       algum = true
       // Cada um no seu passo: todos juntos pareceriam uma máquina só.
       const vira = m.vira + giro * (0.8 + sorte(151, Math.round(m.x), Math.round(m.y)) * 0.4)
-      const cai = QUEDA_DA_SOMBRA * m.tam * escala
+      const cai = QUEDA_DAS_PAS * m.tam * escala
       for (const [img, dx, dy] of [[sombra, DIRECAO_DA_SOMBRA.x * cai, DIRECAO_DA_SOMBRA.y * cai], [pas, 0, 0]]) {
         ctx.save()
         ctx.translate(px + dx, py + dy)

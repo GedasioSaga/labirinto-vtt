@@ -7,7 +7,7 @@ import { CORES_DA_AGUA, campoPronto, lembrarCampo } from './agua.js'
 import { TINTA_DA_CAVERNA } from './altas/luzDaCaverna.js'
 import { TEM_PINCEL } from './altas/painelDoAlto.js'
 import { criarBarcos, criarTelinhas } from './barcos.js'
-import { TAMANHO_DO_MARCO, casasNoCaminho, contornoDaCasa, estaAberta, linhaDaRua, lugarDaCasa, noPonto, tracosDaMuralha } from './cidade.js'
+import { TAMANHO_DO_MARCO, casasNoCaminho, contornoDaCasa, estaAberta, linhaDaRua, lugarDaCasa, noPonto, raioDoMarco, tracosDaMuralha } from './cidade.js'
 import { PX } from './cena.js'
 import { criarCarrosNaTela } from './hoje/carrosNaTela.js'
 import { lotesNoCaminho, lotesNoContorno, noPontoDeHoje } from './hoje/gestosDeHoje.js'
@@ -659,7 +659,7 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
         riscar(cor, grossura)
         ctx.setLineDash([])
       } else if (coisa.tipo === 'marco') {
-        roda(v.x, v.y, TAMANHO_DO_MARCO[v.tipo])
+        roda(v.x, v.y, raioDoMarco(v))
         riscar(cor, grossura)
       } else {
         for (const linha of coisa.tipo === 'muralha' ? linhasDoMuro(v) : [(mesa.estado.tema ? linhaDaVia : linhaDaRua)(v)]) {

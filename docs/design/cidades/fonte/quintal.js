@@ -5,7 +5,7 @@
  */
 import { CASA, FORA, LIVRE, MURO, RESERVADO, RUA, caixaDosPontos, cantosDoRetangulo, comprimento, curto, mistura, naMalha, novaMalha, pontoMaisPerto, sorte, varrerContorno, varrerLinha } from './contas.js'
 import { FALESIA, LARGURA_DA_AREIA, PRAIA, aguaEm, beiraEm, campoDoEstado, rumoDoMar } from './agua.js'
-import { TAMANHO_DO_MARCO, cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
+import { cantosDaCasa, casasDoChao, linhaDaRua, lugarDaCasa, partesDaMuralha, raioDoMarco, tamanhoDaCasa, tracosDaMuralha } from './cidade.js'
 import { viradaPara } from './porto.js'
 import { marcarOAlto, vidaDoAlto } from './altas/vidaDoAlto.js'
 import { estiloDe } from './branca/estiloBranco.js'
@@ -39,6 +39,9 @@ function molhadosDe(campo, M) {
   return feito
 }
 
+/** A torre do sino pede uma praça grande, e a feira não encosta nela. */
+const [PRACA_COM_TORRE, LONGE_DA_TORRE] = [6.7, 4.2]
+
 /** `enfeites`: tudo com `tipo`, `x` e `y`; é a mesma lista para o mestre e, recortada pelo que ela viu, para a jogadora. */
 export function quintais(estado) {
   const M = novaMalha([0, 0, estado.largura, estado.altura])
@@ -48,7 +51,7 @@ export function quintais(estado) {
   for (const r of estado.ruas) varrerLinha(M, linhaDaRua(r), r.largura / 2 + (r.beco ? 0.1 : 0.3), marca(RUA))
   for (const m of estado.muralhas) for (const linha of tracosDaMuralha(estado, m)) varrerLinha(M, linha, m.largura / 2 + 0.6, marca(MURO))
   const campo = campoDoEstado(estado)
-  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], TAMANHO_DO_MARCO[m.tipo] + 0.4, marca(RESERVADO))
+  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], raioDoMarco(m) + 0.4, marca(RESERVADO))
   for (const c of casasDoChao(estado)) varrerContorno(M, cantosDaCasa(c, 0.15), marca(CASA))
   const enfeites = []
   const por = (nome, x, y, giro = 0, tam = 1) => enfeites.push({ tipo: 'objeto', peca: nome, x: curto(x), y: curto(y), giro: Math.round(giro * 1000) / 1000, tam: curto(tam) })
@@ -110,7 +113,7 @@ export function quintais(estado) {
     for (const m of estado.marcos || []) {
       const q = (k) => sorte(121, Math.round(m.x), Math.round(m.y), k)
       if (m.tipo === 'farol') por('farol', m.x, m.y, 0, 1.6)
-      else if (m.tipo === 'moinho') enfeites.push({ tipo: 'moinho', x: m.x, y: m.y, tam: estado.jeito?.moinhoTam ?? 1, vira: curto(q(0) * 1.5) })
+      else if (m.tipo === 'moinho') enfeites.push({ tipo: 'moinho', x: m.x, y: m.y, tam: m.tam ?? 1, vira: curto(q(0) * 1.5) })
       else if (m.tipo === 'naufragio') por('naufragio', m.x, m.y, (q(0) - 0.5) * 1.2)
       else {
         por('torreEmRuina', m.x, m.y)
@@ -168,6 +171,14 @@ export function quintais(estado) {
     }
   }
 
+  /** A torre do sino da vila branca, num canto da praça: o meio é do chafariz. */
+  function torreDoSino(x, y, raio, h) {
+    const longe = Math.min(raio * 0.66, raio - 2.6)
+    const lugar = [x + Math.cos(h * VOLTA) * longe, y + Math.sin(h * VOLTA) * longe]
+    enfeites.push({ tipo: 'campanario', x: curto(lugar[0]), y: curto(lugar[1]) })
+    return lugar
+  }
+
   /** Chafariz no meio, feira em volta e umas árvores na beira. */
   function vidaDaPraca(praca) {
     const [x0, y0, x1, y1] = caixaDosPontos(praca.p)
@@ -175,12 +186,14 @@ export function quintais(estado) {
     const raio = Math.min(x1 - x0, y1 - y0) / 2
     const q = (k) => sorte(61, Math.round(x), Math.round(y), k)
     por(raio > 6 ? 'chafariz' : 'poco', x, y)
+    const torre = estilo && estilo.sino && raio >= PRACA_COM_TORRE ? torreDoSino(x, y, raio, q(90)) : null
     const quantas = Math.floor(raio * 1.1)
     for (let k = 0; k < quantas; k += 1) {
       const a = ((k + q(k) * 0.5) / quantas) * VOLTA
       const r = raio * mistura(0.55, 0.72, q(20 + k))
       const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r]
       const s = q(40 + k)
+      if (torre && comprimento(px - torre[0], py - torre[1]) < LONGE_DA_TORRE) continue
       if (praca.sossego && s < 0.62) por(s < 0.3 ? 'barril' : 'laranjeira', px, py, 0, 0.9)
       else if (s < 0.5) por(s < 0.25 ? 'barraca0' : 'barraca1', px, py, 0)
       else if (s < 0.62) por('carroca', px, py, (q(60 + k) - 0.5) * 0.8)

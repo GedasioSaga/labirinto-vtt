@@ -18,6 +18,7 @@ export const ESCOLHAS_DO_ESTILO = [
   faixa('terracos', 'Terraços com piscina e guarda-sol', ['Nenhum', 'Muitos'], 0.5),
   faixa('flores', 'Flores nos muros', ['Nenhuma', 'Muitas'], 0.5),
   faixa('palmeiras', 'Palmeiras, oliveiras e pinheiros', ['Nenhum', 'Muitos'], 0.5),
+  { id: 'sino', nome: 'Torre do sino', controle: 'liga', ajuda: 'Branca, com cúpula, num canto da praça', fabrica: true, quando: 'naHora' },
   opcoes('pier', 'Píer e cais', [['pedra', 'Pedra clara'], ['madeira', 'Madeira']], 'pedra'),
 ]
 const DE_FABRICA = Object.fromEntries(ESCOLHAS_DO_ESTILO.map((i) => [i.id, i.fabrica]))

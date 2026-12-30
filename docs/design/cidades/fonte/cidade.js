@@ -152,13 +152,15 @@ export function casaNoPonto(estado, x, y) {
 
 /** Todo telhado que ocupa lugar no mapa: as casas da cidade e as de cima das pontes. */
 export const casasDoChao = (estado) => (estado.agua ? [...estado.casas, ...casasDasPontes(estado)] : estado.casas)
-export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 4.6 }
+export const TAMANHO_DO_MARCO = { farol: 2.6, ruina: 4.5, naufragio: 3, vigia: 2.2, menagem: 4.2, sineira: 2.6, mina: 2.6, fornalha: 2.8, claraboia: 5, feno: 1.6, moinho: 7 }
+/** O chão que o marco toma; o moinho pode ter outro tamanho. */
+export const raioDoMarco = (m) => TAMANHO_DO_MARCO[m.tipo] * (m.tam || 1)
 
 /** O que está debaixo do ponto, do mais alto ao mais baixo: `{ tipo, id }` ou `null`. */
 export function noPonto(estado, x, y) {
   const casa = casaNoPonto(estado, x, y)
   if (casa) return { tipo: 'casa', id: casa[N] }
-  for (const m of estado.marcos || []) if (comprimento(m.x - x, m.y - y) <= TAMANHO_DO_MARCO[m.tipo]) return { tipo: 'marco', id: m.id }
+  for (const m of estado.marcos || []) if (comprimento(m.x - x, m.y - y) <= raioDoMarco(m)) return { tipo: 'marco', id: m.id }
   for (const m of estado.muralhas) if (tracosDaMuralha(estado, m).some((l) => pontoMaisPerto(l, x, y).d <= m.largura / 2 + 0.6)) return { tipo: 'muralha', id: m.id }
   let rua = null
   let perto = Infinity
@@ -207,7 +209,7 @@ function terrenoDoBairro(estado, bairro, casas, recorte = null) {
   const andares = andaresDoEstado(estado)
   // Cada bairro vale num andar só: o resto do contorno, a beira e o pé da parede são como a beira dele.
   if (andares) for (let q = 0; q < M.m.length; q += 1) if (M.m[q] === LIVRE && proibeCasa(andares, M.x0 + ((q % M.L) + 0.5) / 2, M.y0 + (Math.floor(q / M.L) + 0.5) / 2, bairro.andar)) M.m[q] = FORA
-  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], TAMANHO_DO_MARCO[m.tipo] + 0.5, risca(RESERVADO))
+  for (const m of estado.marcos || []) varrerLinha(M, [[m.x, m.y], [m.x, m.y]], raioDoMarco(m) + 0.5, risca(RESERVADO))
   for (const p of estado.pracas) varrerContorno(M, p.p, risca(RESERVADO))
   const ruas = estado.ruas.filter((r) => {
     const c = caixaDosPontos(linhaDaRua(r), r.largura)
@@ -458,7 +460,7 @@ function encher(estado, bairro, zona = null, armazem = 0) {
   const vez = (r) => (r.praca === undefined ? r.largura : 99)
   const ruas = T.ruas.filter((r) => r.feitio !== 'pier' && r.feitio !== 'quebramar').sort((a, b) => vez(b) - vez(a) || a.chave - b.chave)
   if (armazem) {
-    for (const rua of ruas) if (rua.feitio === 'cais') porArmazens(rua)
+    for (const rua of ruas) if (rua.feitio === 'cais') (estado.jeito?.armazens === undefined ? porArmazens : porOsPedidos)(rua)
     return { casas: pintarSemRepetir(estado, bairro, novas), proximo: n }
   }
   // A fachada na rocha escolhe antes: a casa do chão tem a rua toda, ela só tem o pé da parede.
@@ -478,18 +480,31 @@ function encher(estado, bairro, zona = null, armazem = 0) {
     const medida = medirLinha(linhaDaRua(rua))
     const passos = Math.floor((medida.total - MODELOS[CASAS_COMUNS][0]) * 2) + 1
     const jaTem = estado.casas.filter((c) => c[BAIRRO] === bairro.id && c[MODELO] >= CASAS_COMUNS).length
-    const pedidos = estado.jeito?.armazens
-    const quantos = (pedidos ?? Math.max(medida.total < 24 ? 1 : 2, Math.round(medida.total / CAIS_POR_ARMAZEM))) - jaTem
+    const quantos = Math.max(medida.total < 24 ? 1 : 2, Math.round(medida.total / CAIS_POR_ARMAZEM)) - jaTem
     for (let k = 0; k < quantos; k += 1) {
       const q = (v) => sorte(semente, rua.chave, 7000 + k, v)
       // O primeiro perto de uma ponta do cais, o segundo perto da outra: do meio, um tomava o lugar dos dois.
-      const comeco = k < 2 ? 0 : Math.floor((pedidos ? (k - 1) / Math.max(1, quantos - 1) : q(3)) * passos)
+      const comeco = k < 2 ? 0 : Math.floor(q(3) * passos)
       const cabeEm = (g) => {
         const s = (k === 1 ? passos - 1 - g : (comeco + g) % passos) / 2
         return [1, -1].some((lado) => tentarLote(medida, rua.largura / 2, lado, s, medida.em(s), Math.min(armazem, CASAS_COMUNS + Math.floor(q(0) * 2)), q, CASAS_COMUNS))
       }
       for (let g = 0; g < passos && !cabeEm(g); g += 1);
     }
+  }
+
+  /** Tantos quantos ele pediu, contando os de todos os bairros: lado a lado, a partir do meio do cais. */
+  function porOsPedidos(rua) {
+    const faltam = estado.jeito.armazens - [...estado.casas, ...novas].filter((c) => c[MODELO] >= CASAS_COMUNS).length
+    const medida = medirLinha(linhaDaRua(rua))
+    const antes = novas.length
+    for (let s = 0; faltam > 0 && s < medida.total - 3;) {
+      const q = (v) => sorte(semente, rua.chave, 7000 + Math.round(s * 2), v)
+      const passo = [1, -1].reduce((posto, lado) => posto || tentarLote(medida, rua.largura / 2, lado, s, medida.em(s), CASAS_COMUNS, q, CASAS_COMUNS), 0)
+      s += passo ? passo + 0.3 : 0.5
+    }
+    const [x, y] = medida.em(medida.total / 2)
+    novas.push(...novas.splice(antes).sort((a, b) => comprimento(a[X] - x, a[Y] - y) - comprimento(b[X] - x, b[Y] - y)).slice(0, Math.max(0, faltam)))
   }
 
   function andarPelaRua(rua, lado, teto) {

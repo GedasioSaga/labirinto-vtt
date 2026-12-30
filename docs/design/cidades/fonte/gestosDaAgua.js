@@ -166,7 +166,7 @@ function parteSeca(campo, p) {
 }
 
 /** A ponte com casas que mudou de lugar ou acabou de nascer tira as casas da cidade que ficaram embaixo dela. */
-function semAsDaPonte(estado) {
+export function semAsDaPonte(estado) {
   const pontes = casasDasPontes(estado).map((c) => cantosDaCasa(c))
   if (!pontes.length) return { estado, saiu: [] }
   const saiu = []
@@ -303,11 +303,12 @@ function pierSaindoDe(estado, campo, pe) {
   return null
 }
 
-/** Troca o jeito da rua atravessar a água. */
+/** Troca o jeito da rua atravessar a água. `deAntes` é a memória da escolha geral (`ilhas/ligacao.js`): a rua mudada à mão não volta. */
 export function mudarTravessia(estado, id, travessia) {
   const antes = estado.ruas.find((r) => r.id === id)
   if (!antes || (antes.travessia || 'auto') === travessia) return semMudar(estado)
-  const rua = { ...antes, travessia }
+  const { deAntes: _deAntes, ...resto } = antes
+  const rua = { ...resto, travessia }
   if (travessia === 'casas' && rua.largura > RUA_PADRAO.largura) rua.largura = RUA_PADRAO.largura
   const r = semAsDaPonte({ ...estado, ruas: estado.ruas.map((v) => (v === antes ? rua : v)) })
   return { ...semMudar(r.estado), saiu: r.saiu.map((c) => lugarDaCasa(c).n) }

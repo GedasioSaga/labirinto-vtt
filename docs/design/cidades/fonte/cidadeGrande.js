@@ -4,12 +4,17 @@
  */
 import { amostrar, caixaDosPontos, dentroDoContorno, enxugar, mistura, sorte } from './contas.js'
 import { criarEstado, porBairro, porMuralha, porPraca, porRua } from './cidade.js'
+import { ruasEmGrade } from './ruasEmGrade.js'
 
 const VOLTA = Math.PI * 2
 const PALETAS_DA_CIDADE = ['vinho', 'barro', 'palha', 'barro', 'ardosia', 'barro', 'musgo', 'barro', 'vinho', 'ardosia', 'palha', 'barro', 'vinho']
 /** Casas por quadrado do mapa: é a conta que diz o tamanho do mapa para as casas pedidas. */
 const CASAS_POR_QUADRADO = 0.01145
 const LARGURA_DA_COROA = 80
+/** Da rua em anel até a muralha de dentro, que corre por fora dela. */
+const LONGE_DO_ANEL = 6
+/** As ruas grandes que a cidade pequena tem de fábrica: a cheia tem mais, e a escolha dele aumenta as duas na mesma conta. */
+const RUAS_DE_FABRICA = 4
 const CASAS_POR_SETOR = 230
 
 /**
@@ -31,21 +36,32 @@ export function planoDaCidade(casas) {
   }
 }
 
+/** O desenho para uma cidade que já tem o raio certo: o da ilha onde ela vai. */
+export const planoDoRaio = (raio) => ({ ...planoDaCidade(Math.max(40, Math.round((raio / 0.4635) ** 2 * CASAS_POR_QUADRADO))), raio })
+
 export function* cidadeGrande(semente, casas = 3000) {
   for (const { estado } of obraDaCidade(semente, casas)) yield estado
 }
 
-/** A mesma cidade, dizendo que parte da obra já foi (de 0 a 1). */
-export function obraDaCidade(semente, casas) {
-  const plano = planoDaCidade(casas)
-  return discoDeBairros(criarEstado(plano.lado, plano.lado, semente), { plano, semente, centro: [plano.lado / 2, plano.lado / 2] })
+/** A mesma cidade, dizendo que parte da obra já foi (de 0 a 1). `jeito`: as escolhas do mestre para a murada. */
+export function obraDaCidade(semente, casas, jeito = null) {
+  const { muralhas, torres, ruas = RUAS_DE_FABRICA, praca = 100, campo = 0, tracado } = jeito || {}
+  const deFabrica = planoDaCidade(casas)
+  const plano = { ...deFabrica, avenidas: Math.round((deFabrica.avenidas * ruas) / RUAS_DE_FABRICA) }
+  const lado = plano.lado + campo * 2
+  return discoDeBairros({ ...criarEstado(lado, lado, semente), ...(jeito ? { jeito } : null) }, {
+    plano, semente, centro: [lado / 2, lado / 2], muralhas, torres, tracado, daPraca: praca / 100,
+    // Com campo em volta a rua larga vai até o fim dele, também na quina do mapa.
+    ...(campo ? { saida: (lado * 0.75) / plano.raio } : null),
+  })
 }
 
 /**
  * A cidade redonda em volta de uma praça, num lugar qualquer do mapa: praças, avenidas, anéis, setores e muralha.
- * `seco(x, y)` diz onde há terra: a rua se parte na margem e o bairro que cairia quase todo na água não nasce.
+ * `seco(x, y)` diz onde há terra: a rua se parte na margem e o bairro que cairia quase todo na água não nasce. `praca` é
+ * o lugar da praça quando o meio é água, e `muro` o traçado da muralha quando a terra não é redonda.
  */
-export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha = true, seco = null, saida = 1.35 }) {
+export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralhas = 1, torres = 26, tracado = 'redondo', daPraca = 1, praca = [mx, my], muro = null, seco = null, saida = 1.35 }) {
   const { coroas, setores, avenidas, aneis } = plano
   const q = (k) => sorte(semente, 9, k) - 0.5
   /** Ponto na direção `a`, na fração `f` do raio: um quadrado bem arredondado, com ondas. */
@@ -64,7 +80,7 @@ export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha =
     for (const p of seco ? pedacosSecos(linha, seco) : [linha]) if (p.length > 1) e = porRua(e, p, jeito).estado
   }
 
-  e = porPraca(e, largo(mx, my, 15, 20)).estado
+  e = porPraca(e, largo(...praca, 15 * daPraca, 20)).estado
   for (let k = 0; k < plano.largos; k += 1) {
     const a = ((k + 0.5) / plano.largos) * VOLTA + q(40 + k) * 0.3
     // Os largos pequenos ficam no meio do caminho; numa cidade maior, alternam entre perto e longe.
@@ -75,20 +91,30 @@ export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha =
 
   const giro = q(5) * 0.5
   const naBeira = (v, k) => Math.min(k ? e.altura : e.largura, Math.max(0, v))
-  for (let k = 0; k < avenidas; k += 1) {
+  const daGrade = (linha) => linha.map(([x, y]) => [x + mx, y + my])
+  const grade = tracado === 'redondo' ? null : ruasEmGrade({
+    contorno: volta(1, 48).slice(0, -1).map(([x, y]) => [x - mx, y - my]), tracado, giro, saidas: Math.round(avenidas / 2), alcance: plano.raio * saida, daPraca: 13 * daPraca, q,
+  })
+  if (grade) for (const { linha, jeito } of grade.ruas) rua(daGrade(linha).map((p) => p.map(naBeira)), jeito)
+  for (let k = 0; !grade && k < avenidas; k += 1) {
     const a = giro + (k / avenidas) * VOLTA + q(60 + k) * 0.16
     const larga = k % 2 === 0
     // As largas saem da cidade; as outras morrem na última coroa.
     const fim = larga ? [em(a, saida).map(naBeira)] : []
-    rua([em(a, larga ? 0.07 : coroas[0]), em(a + q(70 + k) * 0.14, 0.5), em(a, larga ? 1.06 : 0.95), ...fim], { largura: larga ? 4 : 3 })
+    rua([em(a, larga ? 0.07 * daPraca : coroas[0]), em(a + q(70 + k) * 0.14, 0.5), em(a, larga ? 1.06 : 0.95), ...fim], { largura: larga ? 4 : 3 })
   }
-  for (const f of coroas.slice(0, -1)) rua(volta(f, quantos(18), 0.03), { largura: 3.5 })
-  for (const f of aneis) rua(volta(f, quantos(22), 0.05 / plano.pontos), { largura: 2.5, chao: 'cascalho' })
+  if (!grade) {
+    for (const f of coroas.slice(0, -1)) rua(volta(f, quantos(18), 0.03), { largura: 3.5 })
+    for (const f of aneis) rua(volta(f, quantos(22), 0.05 / plano.pontos), { largura: 2.5, chao: 'cascalho' })
+  }
+  // A muralha velha, por dentro: a cidade cresceu para fora dela. Vem antes das casas, que nascem em volta.
+  if (muralhas > 1) e = porMuralha(e, volta(coroas[0] + LONGE_DO_ANEL / plano.raio, quantos(18), 0.03), { largura: 2.5, cadaTorre: torres }).estado
+  if (muro) e = porMuralha(e, muro.p, { largura: 2.5, cadaTorre: torres, naAgua: muro.naAgua }).estado
   yield { estado: e, parte: 0 }
 
   const arco = (a0, a1, f) => Array.from({ length: 15 }, (_, k) => em(mistura(a0, a1, k / 14), f))
-  const bairros = [volta(coroas[0], 24).slice(0, -1)]
-  for (let coroa = 1; coroa < coroas.length; coroa += 1) {
+  const bairros = grade ? grade.bairros.map(daGrade) : [volta(coroas[0], 24).slice(0, -1)]
+  for (let coroa = 1; !grade && coroa < coroas.length; coroa += 1) {
     for (let k = 0; k < setores[coroa]; k += 1) {
       const [a0, a1] = [giro + (k / setores[coroa]) * VOLTA, giro + ((k + 1) / setores[coroa]) * VOLTA]
       bairros.push([...arco(a0, a1, coroas[coroa]), ...arco(a1, a0, coroas[coroa - 1])])
@@ -99,8 +125,8 @@ export function* discoDeBairros(e, { plano, semente, centro: [mx, my], muralha =
     e = porBairro(e, contorno, { semente: semente + k, paleta: PALETAS_DA_CIDADE[k % PALETAS_DA_CIDADE.length], escolhas: { tamanho: k ? 0.1 : 0.5, aperto: 1 } }).estado
     yield { estado: e, parte: (k + 1) / (bairros.length + 1) }
   }
-  if (!muralha) return
-  e = porMuralha(e, volta(1.045, quantos(26)), { largura: 2.5, cadaTorre: 26 }).estado
+  if (!muralhas || muro) return
+  e = porMuralha(e, volta(1.045, quantos(26)), { largura: 2.5, cadaTorre: torres }).estado
   yield { estado: e, parte: 1 }
 }
 

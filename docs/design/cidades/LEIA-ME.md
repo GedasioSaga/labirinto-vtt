@@ -26,20 +26,32 @@ vista, o resto em **Mais escolhas**, e **Voltar ao de fábrica** para a cidade d
 2. **Uma ligação só:** clique numa ponte ou balsa e escolha madeira, pedra, com casas, balsa, barco ou nada.
 3. **Cartão da ilha:** clique no chão dela. Dá para mudar tamanho, giro, forma e o que há nela, e apagar. Para levar a ilha
    a outro lugar, arraste a **alça redonda no meio**: as casas vão junto e as pontes se esticam. Fica vermelho onde não cabe.
+   Mudar o tamanho mantém o centro no lugar, e moinho, farol e ruína voltam para a ilha; se algum não cabe mais, a tela diz.
 4. **Costeira:** forma da costa (baía, reta, cabo, foz de rio), de que lado fica o mar, muralha, beira, píeres, píer em L,
-   armazéns, navio grande, quebra-mar, farol e o que é do mar. **Murada:** tamanho, traçado (redondo, em grade, torto),
-   nenhuma, uma ou duas muralhas, torres, ruas grandes, praça e campo em volta.
+   armazéns (até 8, e o cais cresce para eles), navio grande, quebra-mar, farol e o que é do mar. **Murada:** tamanho,
+   traçado (redondo, em grade, torto), nenhuma, uma ou duas muralhas, torres, ruas grandes, praça e campo em volta. Onde o
+   valor vem do sorteio há a opção **Sorteado**, e o que você escolher fica mesmo quando sorteia outra cidade.
 5. **Casas brancas e azuis:** no bloco Casas, troque Telhas por **Branca e azul**. Casas de laje com terraço, piscina,
    guarda-sol e roupa no varal, cúpulas, cones, abóbadas, arcos, escadarias, flores, palmeiras e oliveiras. Você escolhe a
-   cor da parede, a dos detalhes (com uma livre) e quanto de cada coisa. Vale na murada, na costeira e no arquipélago.
+   cor da parede, a dos detalhes (com uma livre) e quanto de cada coisa. A praça grande ganha uma **torre do sino**, que
+   também liga e desliga. Vale na murada, na costeira e no arquipélago.
 6. **Costeira branca e azul** e **Arquipélago branco e azul:** dois botões que põem tudo junto numa cidade nova. Depois é só
    mexer nos controles.
-7. **Moinhos gigantes** com varanda e pás que giram: quantos, de que tamanho e em que velocidade.
+7. **Moinhos gigantes** com varanda de madeira e pás que giram: quantos, de que tamanho (do pequeno ao que faz sombra em
+   quatro casas) e em que velocidade. O espaço em volta cresce junto.
 8. **Hora do dia** (cidades de mar): dia, fim de tarde dourado e noite, com janelas e lanternas acesas e a força da luz.
 9. **Água:** clique nela para escolher também a cor da areia e a da rocha. A cor nova é turquesa.
 10. **Semente:** o número que faz a cidade está no cartão. Escreva outro e aperte Enter, ou use **Copiar a receita da
-    cidade**: uma linha com a semente e todas as escolhas, para colar no mesmo campo outro dia. O que você mudou à mão no
-    mapa não vai na receita.
+    cidade**: uma linha com a semente e todas as escolhas, para colar no mesmo campo outro dia. Vão também a hora, a noite,
+    a neve, o lago ou a lava, as ondas e o tamanho da cidade cheia. O que você mudou à mão no mapa não vai na receita.
+11. **Moderna e sci-fi também têm escolhas:** tamanho, altura dos prédios, verde e conservação. Na moderna, quantas avenidas em
+    diagonal, e rio, viaduto e trem que ligam e desligam. Na sci-fi, os lados dos anéis, quantas plataformas suspensas, o
+    trilho e o escudo.
+12. **Encher obedece às escolhas:** a cidade de 1.000 a 10.000 casas nasce com o traçado, as muralhas, a forma das ilhas, os
+    píeres e tudo o mais que estiver no cartão. Mudar uma escolha dessas numa cidade cheia volta ao tamanho comum, e a tela
+    lembra de encher de novo.
+
+A montanhosa e a subterrânea ainda não têm esse bloco: nelas valem as ferramentas Terraço e Cavar.
 
 Mudar a quantidade, o tamanho ou a forma faz a cidade de novo com a mesma semente, e o que foi mexido à mão sai; a tela
 avisa. Trocar a ligação, o estilo, a hora ou as cores não tira casa do lugar.

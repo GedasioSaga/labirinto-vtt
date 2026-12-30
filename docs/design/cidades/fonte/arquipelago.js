@@ -2,30 +2,21 @@
  * O ARQUIPÉLAGO que já vem pronto: a ilha grande com a cidade murada, e em volta ilhas de vila, de farol e de ruína,
  * todas ligadas por ponte ou balsa. Feito com os gestos do mestre, com semente.
  */
-import { curto, mistura, sorte } from './contas.js'
+import { mistura, sorte } from './contas.js'
 import { criarEstado, porBairro } from './cidade.js'
 import { discoDeBairros, planoDaCidade } from './cidadeGrande.js'
 import { AGUA_PADRAO, aguaEm, campoDoEstado } from './agua.js'
 import { mudarTravessia, porAgua, porCais, porRuaNaAgua } from './gestosDaAgua.js'
-import { fazerIlha } from './ilhas/formas.js'
-import { mudarLigacao } from './ilhas/ligacao.js'
+import { cheiaDoPlano } from './ilhas/arquipelagoCheio.js'
+import { afasta, fazerIlha } from './ilhas/formas.js'
+import { comPonteDeMadeira, maiorTravessia, mudarLigacao } from './ilhas/ligacao.js'
 import { PEQUENA_PARA_CASAS, espalharIlhas, ligarIlhas, planoDasIlhas } from './ilhas/planoDasIlhas.js'
-import { PALETAS_DAS_VILAS, abrirObra, cidadeNaIlha, cidadeNoAnel, marcoNaIlha, rumosDasLigas, vilaNaIlha } from './ilhas/povoar.js'
+import { PALETAS_DAS_VILAS, abrirObra, cidadeNaIlha, cidadeNoAnel, marcoNaIlha, porTerra, rumosDasLigas, vilaNaIlha } from './ilhas/povoar.js'
 import { partesDaRua } from './ruas.js'
 
 const VOLTA = Math.PI * 2
 
 export const arquipelagoVazio = (largura, altura, semente) => ({ ...criarEstado(largura, altura, semente), tipo: 'arquipelago', agua: { base: 'agua', cor: 'recife', ondas: AGUA_PADRAO.ondas, formas: [] } })
-
-const maiorTravessia = (estado, rua) => Math.max(...partesDaRua(estado, rua).travessias.map((t) => t.comprida))
-
-/** A travessia mais curta é de madeira mesmo passando do tamanho em que a rua escolhe sozinha: sem isto quase nenhuma cidade tinha uma. */
-function comPonteDeMadeira(estado) {
-  const daRua = (r) => partesDaRua(estado, r).travessias
-  if (estado.ruas.some((r) => daRua(r).some((t) => t.tipo === 'madeira'))) return { estado }
-  const [curta] = estado.ruas.filter((r) => daRua(r).length && !r.travessia).sort((a, b) => maiorTravessia(estado, a) - maiorTravessia(estado, b))
-  return curta ? mudarTravessia(estado, curta.id, 'madeira') : { estado }
-}
 
 export function arquipelago(semente, jeito = null) {
   const q = (k) => sorte(semente, 36, k) - 0.5
@@ -38,10 +29,7 @@ export function arquipelago(semente, jeito = null) {
   const deUmaBeira = beira !== 'mistura'
   for (const i of ilhas) {
     const daIlha = deUmaBeira ? beira : i !== grande && i.r < PEQUENA_PARA_CASAS ? 'falesia' : 'praia'
-    const id = obra.e.proximo
-    gesto(porAgua(obra.e, i.contorno(i === grande ? 26 : 15), { jeito: 'contorno', faz: 'terra', beira: daIlha }))
-    for (const { p, ...agua } of i.aguas) gesto(porAgua(obra.e, p, { faz: 'agua', beira: daIlha, ...agua }))
-    if (i.forma !== 'natural') obra.e = { ...obra.e, ilhas: { ...obra.e.ilhas, [id]: { forma: i.forma, giro: curto(i.giro), r: curto(i.r), k: i.k } } }
+    porTerra(obra, i, i === grande ? 26 : 15, daIlha)
   }
   // Um lado da ilha grande é de pedra: a areia não dá a volta inteira.
   const deCostas = sorte(semente, 37) * VOLTA
@@ -92,6 +80,8 @@ function ligarAsIlhas(obra, { q, ligas, grande, daCidade }) {
   gesto(comPonteDeMadeira(obra.e))
 }
 
+/** As escolhas que só o plano das ilhas sabe desenhar; as outras a cheia de sempre também entende. */
+const NO_PLANO = ['forma', 'arruma', 'principal', 'outras', 'varia', 'semCasa']
 /** Que parte das casas pedidas vai para cada ilha; a primeira é a murada. */
 const PARTES_DAS_ILHAS = [0.5, 0.15, 0.11, 0.08, 0.06, 0.05, 0.03, 0.02]
 /** As mesmas proporções para outro número de ilhas; `quantas` ausente é o arquipélago cheio de sempre. */
@@ -111,6 +101,11 @@ const CASAS_DE_UMA_VILA = 260
 export function* arquipelagoGrande(semente, casas, jeito = null) {
   const q = (k) => sorte(semente, 38, k) - 0.5
   const { beira, muralha = true, distancia = 12 } = jeito || {}
+  // Com a forma, o tamanho ou a arrumação dele a cheia nasce do mesmo plano que a cidade comum.
+  if (NO_PLANO.some((id) => jeito?.[id] !== undefined)) {
+    yield* cheiaDoPlano(arquipelagoVazio, semente, casas, jeito)
+    return
+  }
   const partes = partesDasIlhas(jeito?.quantas)
   const planos = partes.map((parte) => {
     const dela = casas * parte * (1.07 + 0.27 * (1000 / casas) ** 0.75)
@@ -134,7 +129,6 @@ export function* arquipelagoGrande(semente, casas, jeito = null) {
   }
   for (const [k, i] of ilhas.entries()) gesto(porAgua(e, i.contorno(k ? 20 : 36), { jeito: 'contorno', faz: 'terra', beira: beira && beira !== 'mistura' ? beira : k % 3 === 2 ? 'falesia' : 'praia' }))
   const ligas = ligarIlhas(ilhas)
-  const afasta = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
   const rumosDe = (i) => ligas.filter((l) => l.includes(i)).map(([a, b]) => (a === i ? Math.atan2(b.y - a.y, b.x - a.x) : Math.atan2(a.y - b.y, a.x - b.x)))
   const portos = ilhas.map((i) => {
     const chega = rumosDe(i)
@@ -164,7 +158,7 @@ export function* arquipelagoGrande(semente, casas, jeito = null) {
       if (portos[k] !== undefined) gesto(porRuaNaAgua(e, [[i.x, i.y], i.beira(portos[k], 1, -1.5)], { largura: 2.5, chao: 'cascalho' }))
       gesto(porBairro(e, i.contorno(24, 0.97), { semente: semente + 500 + k, paleta: PALETAS_DAS_VILAS[k % PALETAS_DAS_VILAS.length], escolhas: { tamanho: 0.1, aperto: 1 } }))
     } else {
-      for (const passo of discoDeBairros(e, { plano, semente: semente + k * 1000, centro: [i.x, i.y], muralha: muralha && k === 0, seco })) {
+      for (const passo of discoDeBairros(e, { plano, semente: semente + k * 1000, centro: [i.x, i.y], muralhas: Number(muralha && k === 0), seco })) {
         e = passo.estado
         yield { estado: e, parte: feitas + passo.parte * partes[k] * 0.99 }
       }

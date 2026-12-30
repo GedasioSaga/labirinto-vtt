@@ -1,29 +1,44 @@
 /**
  * A RECEITA: uma linha de texto que faz a mesma cidade em qualquer página, com o tipo, a semente e o que ele escolheu.
  * Exemplo: `arquipelago 123456 quantas=12 forma=atol estilo=branca estilo.parede=creme hora=tarde luz=0.7`.
- * O que ele mudou à mão no mapa não cabe nela.
+ * `cheia=5000` é a cidade do botão de encher. O que ele mudou à mão no mapa não cabe nela.
  */
-import { CORES_DA_AGUA, AREIAS, ROCHAS } from '../agua.js'
+import { AGUA_PADRAO, AREIAS, CORES_DA_AGUA, ROCHAS } from '../agua.js'
 import { COM_ESTILO, ESCOLHAS_DO_ESTILO } from '../branca/escolhasDoEstilo.js'
 import { entre } from '../contas.js'
 import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
 import { TIPOS, tipoDoEstado, tipoPeloId } from '../tipos.js'
 import { ESCOLHAS, comValor, valorValido } from './escolhas.js'
-import { prontaDoTipo } from './gestosDaCidade.js'
+import { cheiaDoTipo, prontaDoTipo } from './gestosDaCidade.js'
 
 const MAIOR_SEMENTE = 1e9
+/** O botão de encher começa em mil casas. */
+const MENOR_CHEIA = 1000
+/** A noite, a neve e a lava, que são do tipo da cidade e não do cartão das escolhas. */
+const DO_LUGAR = {
+  moderna: ['noite', 'luz'], scifi: ['noite', 'luz'], montanhosa: ['neve'], subterranea: ['noite', 'luz', 'fundo'],
+}
+const FUNDOS = ['agua', 'lava']
+const deZeroAUm = (texto) => (texto !== '' && Number.isFinite(Number(texto)) ? entre(Number(texto), 0, 1) : undefined)
+const LER = {
+  noite: (texto) => ({ sim: true, nao: false })[texto], luz: deZeroAUm, neve: deZeroAUm, fundo: (texto) => FUNDOS.find((v) => v === texto),
+}
 const emTexto = (v) => (v === true ? 'sim' : v === false ? 'nao' : String(v))
 
 export function receitaEmTexto(estado) {
-  const partes = [tipoDoEstado(estado).id, estado.semente]
+  const { id: tipo } = tipoDoEstado(estado)
+  const partes = [tipo, estado.semente]
+  if (estado.cheia) partes.push(`cheia=${estado.cheia}`)
   for (const [id, v] of Object.entries(estado.jeito || {})) partes.push(`${id}=${emTexto(v)}`)
   if (estado.estilo) for (const [id, v] of Object.entries(estado.estilo)) partes.push(id === 'qual' ? `estilo=${v}` : `estilo.${id}=${emTexto(v)}`)
   if (estado.hora) partes.push(`hora=${estado.hora}`, `luz=${estado.luz}`)
   if (estado.agua) for (const id of ['cor', 'areia', 'rocha']) if (estado.agua[id]) partes.push(`agua.${id}=${estado.agua[id]}`)
+  if (estado.agua && estado.agua.ondas !== AGUA_PADRAO.ondas) partes.push(`agua.ondas=${estado.agua.ondas}`)
+  for (const id of DO_LUGAR[tipo] || []) if (estado[id] !== undefined) partes.push(`${id}=${emTexto(estado[id])}`)
   return partes.join(' ')
 }
 
-/** `{ tipo, semente, gosto }`, ou `{ erro }` com o que está errado. Sem tipo no texto vale o `tipoDaMesa`. */
+/** `{ tipo, semente, gosto, cheia }`, ou `{ erro }` com o que está errado. Sem tipo no texto vale o `tipoDaMesa`. */
 export function lerReceita(texto, tipoDaMesa = 'murada') {
   const partes = texto.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const comTipo = TIPOS.some((t) => t.id === partes[0])
@@ -35,11 +50,16 @@ export function lerReceita(texto, tipoDaMesa = 'murada') {
   const estilo = {}
   const agua = {}
   const gosto = { jeito: null }
+  const { teto } = tipoPeloId(tipo)
+  let cheia = 0
   for (const parte of partes) {
     const [nome, valor = ''] = parte.split('=')
     const chave = nome.startsWith('estilo.') ? ESCOLHAS_DO_ESTILO : ESCOLHAS[tipo]
     const item = chave.find((i) => i.id.toLowerCase() === nome.replace('estilo.', ''))
-    if (nome === 'hora' && TINTAS_DA_HORA[valor]) gosto.hora = valor
+    if (nome === 'cheia' && Number(valor) > 0) cheia = Math.round(entre(Number(valor), MENOR_CHEIA, teto))
+    else if ((DO_LUGAR[tipo] || []).includes(nome) && LER[nome](valor) !== undefined) gosto[nome] = LER[nome](valor)
+    else if (nome === 'agua.ondas' && deZeroAUm(valor) !== undefined) agua.ondas = deZeroAUm(valor)
+    else if (nome === 'hora' && TINTAS_DA_HORA[valor]) gosto.hora = valor
     else if (nome === 'luz' && Number.isFinite(Number(valor))) gosto.luz = entre(Number(valor), 0, 1)
     else if (nome === 'estilo' && valor === 'branca') estilo.qual = 'branca'
     else if (nome === 'agua.cor' && CORES_DA_AGUA.some((c) => c.id === valor)) agua.cor = valor
@@ -48,14 +68,13 @@ export function lerReceita(texto, tipoDaMesa = 'murada') {
     else if (item && valorValido(item, valor) !== undefined) (nome.startsWith('estilo.') ? estilo : jeito)[item.id] = valorValido(item, valor)
     else return { erro: `Não entendi "${parte}". Confira se a receita foi colada inteira.` }
   }
-  const base = { semente, jeito }
-  gosto.jeito = comValor(ESCOLHAS[tipo], base, null, jeito)
+  gosto.jeito = comValor(ESCOLHAS[tipo], { semente, cheia }, null, jeito)
   if (estilo.qual && COM_ESTILO.includes(tipo)) gosto.estilo = estilo
   if (gosto.hora && !tipoPeloId(tipo).temAgua) delete gosto.hora
   if (gosto.hora) gosto.luz ??= LUZ_DE_FABRICA
   else if (tipoPeloId(tipo).temAgua || tipo === 'murada') delete gosto.luz
   if (Object.keys(agua).length) gosto.agua = agua
-  return { tipo, semente, gosto }
+  return { tipo, semente, gosto, cheia }
 }
 
-export const prontaDaReceita = ({ tipo, semente, gosto }) => prontaDoTipo(tipoPeloId(tipo), semente, gosto)
+export const prontaDaReceita = ({ tipo, semente, gosto, cheia }) => (cheia ? cheiaDoTipo(tipoPeloId(tipo), semente, cheia, gosto) : prontaDoTipo(tipoPeloId(tipo), semente, gosto))

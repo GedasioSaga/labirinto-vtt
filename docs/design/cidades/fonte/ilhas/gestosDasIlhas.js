@@ -5,10 +5,10 @@
 import { caixaDosPontos, comprimento, curto, entre, sorte } from '../contas.js'
 import { BAIRRO, GIRO, N, X, Y, abrirEspaco, semMudar } from '../cidade.js'
 import { campoDoEstado, passarDaMoldura } from '../agua.js'
-import { acomodarNaAgua } from '../gestosDaAgua.js'
+import { acomodarNaAgua, porMarco } from '../gestosDaAgua.js'
 import { linhaDaRua } from '../ruas.js'
 import { ilhaDaForma } from './formas.js'
-import { porMoinhoAqui } from './moinhos.js'
+import { contarMoinhos, moinhoNoMeio, porMais } from './moinhos.js'
 import { abrirObra, cidadeNaIlha, cidadeNoAnel, marcoNaIlha, vilaNaIlha } from './povoar.js'
 import { oQueHaNaIlha, terrasDoEstado } from './terras.js'
 
@@ -132,7 +132,11 @@ export function moverIlha(estado, id, { dx = 0, dy = 0, giro = 0 }) {
     }),
   }
   if (!estado.marcos) delete novo.marcos
-  if (giro) novo.ilhas = { ...estado.ilhas, [id]: { ...(estado.ilhas || {})[id], giro: giroDaCasa((((estado.ilhas || {})[id] || {}).giro || 0) + giro) } }
+  const guardada = (estado.ilhas || {})[id]
+  if (giro || guardada) {
+    const centro = guardada && guardada.x !== undefined ? leva([guardada.x, guardada.y]) : null
+    novo.ilhas = { ...estado.ilhas, [id]: { ...guardada, ...(giro ? { giro: giroDaCasa((guardada?.giro || 0) + giro) } : null), ...(centro ? { x: centro[0], y: centro[1] } : null) } }
+  }
   const pronto = acomodarNaAgua(novo, estado, [0, 0, estado.largura, estado.altura], AREIA_PERDOADA)
   const fim = abrirLigacoes(pronto.estado, pronto.estado.ruas.filter((r) => ligam.includes(r.id)))
   const { saiu } = comparar(estado, fim)
@@ -176,7 +180,8 @@ export function refazerIlha(estado, id, muda) {
   const mudaATerra = 'forma' in muda || 'r' in muda
   const dela = pertences(estado, terras, id)
   const primeira = estado.agua.formas.find((f) => f.id === id)
-  const { x, y } = daqui
+  // O centro é o do desenho dela, guardado: medido na terra ele mudaria com a forma, e a ilha andaria a cada tamanho.
+  const { x, y } = antes.x === undefined ? { x: curto(daqui.x), y: curto(daqui.y) } : antes
   const natural = quer.forma === 'natural' && !('forma' in muda)
   const cresce = quer.r / raioDaIlha(estado, id)
   const escalar = ([u, v]) => [curto(x + (u - x) * cresce), curto(y + (v - y) * cresce)]
@@ -216,7 +221,7 @@ export function refazerIlha(estado, id, muda) {
     ...estado, proximo, ruas, agua: { ...estado.agua, formas },
     pracas: sem(estado.pracas, dela.pracas), muralhas: sem(estado.muralhas, dela.muralhas), bairros: sem(estado.bairros, dela.bairros),
     marcos: sem(estado.marcos || [], dela.marcos), casas: sem(estado.casas, new Set([...dela.casas, ...estado.casas.filter((c) => [...dela.bairros].some((b) => b.id === c[BAIRRO]))])),
-    ilhas: { ...estado.ilhas, [id]: { forma: quer.forma, giro: curto(quer.giro), r: curto(quer.r), k: quer.k, tem: quer.tem } },
+    ilhas: { ...estado.ilhas, [id]: { forma: quer.forma, giro: curto(quer.giro), r: curto(quer.r), k: quer.k, x, y, tem: quer.tem } },
   }
   const pronto = acomodarNaAgua(base, estado, [0, 0, estado.largura, estado.altura], AREIA_PERDOADA)
   const obra = abrirObra(abrirLigacoes(pronto.estado, pronto.estado.ruas.filter((r) => ligam.includes(r.id))))
@@ -226,11 +231,41 @@ export function refazerIlha(estado, id, muda) {
   if (murada && ilha.oca) cidadeNoAnel(obra, { ilha, semente, q, ligar: null })
   else if (murada) cidadeNaIlha(obra, { ilha, outras, daLiga: chega, deCostas: sorte(semente, 37) * VOLTA, semente, q, ligar: null, mexido: true })
   else if (quer.tem === 'vila') vilaNaIlha(obra, { ilha, k: id % 5, chega, semente, q, mexido: true })
-  else if (quer.tem === 'moinho') obra.gesto(porMoinhoAqui(obra.e, ...ilha.miolo))
+  else if (quer.tem === 'moinho') obra.gesto(moinhoNoMeio(obra.e, id, ilha.miolo))
   else if (quer.tem === 'farol' || quer.tem === 'ruina') marcoNaIlha(obra, { ilha, chega, tipo: quer.tem })
+  const faltou = devolverMarcos(obra, { dela: [...dela.marcos], id, tem: quer.tem, trocou: 'tem' in muda, escalar })
   const { saiu, nasceu } = comparar(estado, obra.e)
-  const pequena = !nasceu.length && (murada || quer.tem === 'vila') ? 'Pequena demais para casas: aumente o tamanho dela.' : null
-  return { estado: obra.e, saiu, nasceu, avisos: pequena ? [pequena] : pronto.avisos, nota: nasceu.length ? `A ilha foi refeita com ${nasceu.length === 1 ? '1 casa' : `${nasceu.length} casas`}. As outras não mudaram.` : 'A ilha foi refeita. As outras não mudaram.' }
+  const pequena = !nasceu.length && (murada || quer.tem === 'vila') ? ['Pequena demais para casas: aumente o tamanho dela.'] : []
+  return { estado: obra.e, saiu, nasceu, avisos: pequena.length || faltou.length ? [...pequena, ...faltou] : pronto.avisos, nota: nasceu.length ? `A ilha foi refeita com ${nasceu.length === 1 ? '1 casa' : `${nasceu.length} casas`}. As outras não mudaram.` : 'A ilha foi refeita. As outras não mudaram.' }
+}
+
+/** Ilha que não tem casas porque ele quis assim: ali só fica o que ele pediu. */
+const SO_ISTO = ['farol', 'ruina', 'mata', 'nada']
+/**
+ * O que estava de pé na ilha volta: os moinhos no melhor lugar dela, o farol e a ruína no mesmo canto de antes. Devolve o
+ * que não coube, para ele não descobrir sozinho.
+ */
+function devolverMarcos(obra, { dela, id, tem, trocou, escalar }) {
+  const daVez = (tipo) => obra.e.marcos.filter((m) => m.tipo === tipo).length
+  const doPlano = tem === 'farol' || tem === 'ruina' ? dela.findIndex((m) => m.tipo === tem) : -1
+  const faltou = []
+  const moinhos = dela.filter((m) => m.tipo === 'moinho').length
+  // Quem troca o que há na ilha por um farol, uma ruína ou mata não quer mais os moinhos: eles saem, e a página diz.
+  const semMoinho = trocou && SO_ISTO.includes(tem)
+  const querem = moinhos - (tem === 'moinho' ? 1 : 0)
+  const antes = contarMoinhos(obra.e)
+  if (querem > 0 && !semMoinho) obra.gesto(porMais(obra.e, querem, id))
+  const perdidos = querem - (contarMoinhos(obra.e) - antes)
+  const porque = semMoinho ? 'junto com o que havia na ilha' : 'por falta de lugar'
+  if (perdidos > 0) faltou.push(perdidos === 1 ? `1 moinho saiu ${porque}.` : `${perdidos} moinhos saíram ${porque}.`)
+  for (const [k, m] of dela.entries()) {
+    if (k === doPlano || trocou || !['farol', 'ruina'].includes(m.tipo)) continue
+    const havia = daVez(m.tipo)
+    const lugar = escalar([m.x, m.y])
+    if (terrasDoEstado(obra.e).quem(...lugar) === id) obra.gesto(porMarco(obra.e, m.tipo, ...lugar))
+    if (daVez(m.tipo) === havia) faltou.push(m.tipo === 'farol' ? 'O farol saiu: o lugar dele virou água.' : 'A ruína saiu: o lugar dela virou água.')
+  }
+  return faltou
 }
 
 /** O tamanho que o cartão mostra: o que ele pediu ou, na ilha que nunca foi mexida, o que ela mede. */
