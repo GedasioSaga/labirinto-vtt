@@ -1,5 +1,5 @@
 /**
- * A CENA PRONTA "BASE NO CÉU" (30/12/2026): seis chãos em alturas e tamanhos diferentes, ligados por sete pontes tortas, com os prédios, o
+ * A CENA PRONTA "BASE NO CÉU" (30/12/2026): sete chãos em alturas e tamanhos diferentes, ligados por sete pontes tortas, com os prédios, o
  * dirigível atracado, a água que cai e as nuvens. Tudo o que está aqui o mestre também faz à mão, com as mesmas peças. A cena entra por cima
  * do que existe e nada sai; o mapa só cresce, e só se for menor que ela. O fundo e a hora só entram se a cena ainda não os tem. Pura.
  */
@@ -7,7 +7,7 @@ import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
 import { criarMovel } from '../../lib/mobilia'
 import { buildCorridorShape, buildFloorShapeFromDrag, buildFormaLivre } from '../../lib/floorTool'
 import { comPeriodoFixo } from '../../lib/periodo'
-import type { FloorPiece, FloorShape, MapData, PlataformaNoAr, Prop, TipoMobilia } from '../../types/map'
+import type { Carimbo, FloorPiece, FloorShape, MapData, PlataformaNoAr, Prop, TipoMobilia } from '../../types/map'
 import { MATERIAL_DA_CARA } from './plataforma'
 
 export type HoraDaBase = 'dia' | 'noite'
@@ -20,6 +20,8 @@ interface Chao {
   readonly forma: FloorShape | null
   readonly flutua: PlataformaNoAr
   readonly giro?: number
+  /** Fora do que a cara traz. */
+  readonly material?: string
 }
 
 interface Objeto {
@@ -36,22 +38,22 @@ const redonda = ([x, y]: Ponto, rx: number, ry: number): FloorShape => ({ kind: 
 const reta = ([x, y]: Ponto, w: number, h: number): FloorShape => ({ kind: 'rect', cx: x, cy: y, w, h })
 const caminho = (largura: number, ...pontos: readonly Ponto[]): FloorShape | null => buildCorridorShape(pontos.map(xy), largura)
 
-/** Os chãos, em casas. As pontes vêm por último: a cabeceira delas pousa em cima da beira. */
+/** Os chãos, em casas. As pontes vêm primeiro: o piso de cada plataforma cobre a ponta delas. */
 const CHAOS: readonly Chao[] = [
+  { forma: caminho(2.6, [14.8, 15.6], [16.6, 16.8], [19.6, 18]), flutua: { cara: 'ponte' } },
+  { forma: caminho(3.2, [36.8, 18.6], [40.6, 16.6], [44, 16.2]), flutua: { cara: 'ponte', metal: 'cobre' } },
+  { forma: caminho(1.4, [34.6, 26.4], [37.4, 28.6], [39.6, 29.4]), flutua: { cara: 'passarela' } },
+  { forma: caminho(2, [40.6, 32.6], [38.8, 34.2], [37.7, 35.4]), flutua: { cara: 'ponte' } },
+  { forma: caminho(2, [20.6, 7.2], [22.2, 10], [23.6, 13.6]), flutua: { cara: 'ponte' } },
+  { forma: caminho(1.4, [21.4, 26.8], [18.4, 29.4], [16.8, 32], [14.8, 34]), flutua: { cara: 'passarela' } },
+  { forma: caminho(1.4, [46.2, 22], [45.8, 25.4], [43.6, 28.6]), flutua: { cara: 'passarela' } },
   { forma: redonda([28, 21], 10, 9.4), flutua: { cara: 'ferro', altura: 70, lateral: 1 } },
   { forma: reta([9.6, 14.2], 12.4, 8.4), giro: -7, flutua: { cara: 'ferro', metal: 'cobre', altura: 45, embaixo: 'tanques' } },
   { forma: buildFloorShapeFromDrag('emL', { x: 42.6, y: 6.4 }, { x: 58, y: 23 }, 6)?.shape ?? null, flutua: { cara: 'ferro', altura: 90 } },
   { forma: buildFloorShapeFromDrag('anel', { x: 33.4, y: 39.4 }, { x: 40.6, y: 45.4 }, 6)?.shape ?? null, flutua: { cara: 'ferro', altura: 30, embaixo: 'ganchos' } },
   { forma: redonda([42, 30.4], 3.5, 3.1), flutua: { cara: 'pedra', altura: 55 } },
   { forma: reta([19.4, 5], 7.2, 6), giro: 9, flutua: { cara: 'pedra', altura: 80 } },
-  { forma: buildFormaLivre(([[5.2, 33.6], [8.4, 31.2], [12.6, 31], [16.2, 32.8], [17.4, 36], [15.8, 39.6], [12.4, 41.4], [8, 41], [4.6, 38.6], [3.8, 35.8]] as const).map(xy)), flutua: { cara: 'rocha', altura: 40 } },
-  { forma: caminho(2.6, [14.8, 15.6], [16.6, 16.8], [19.6, 18]), flutua: { cara: 'ponte' } },
-  { forma: caminho(3.2, [36.8, 18.6], [40.6, 16.6], [44, 16.2]), flutua: { cara: 'ponte', metal: 'cobre' } },
-  { forma: caminho(1.4, [34.6, 26.4], [37.4, 28.6], [39.6, 29.4]), flutua: { cara: 'passarela' } },
-  { forma: caminho(2, [40.6, 32.6], [38.6, 34.4], [37.2, 36]), flutua: { cara: 'ponte' } },
-  { forma: caminho(2, [20.6, 7.2], [22.2, 10], [23.6, 13.6]), flutua: { cara: 'ponte' } },
-  { forma: caminho(1.4, [21.4, 26.8], [18.4, 29.4], [16.8, 32], [14.8, 34]), flutua: { cara: 'passarela' } },
-  { forma: caminho(1.4, [46.2, 22], [45.8, 25.4], [43.6, 28.6]), flutua: { cara: 'passarela' } },
+  { forma: buildFormaLivre(([[5.2, 33.6], [8.4, 31.2], [12.6, 31], [16.2, 32.8], [17.4, 36], [15.8, 39.6], [12.4, 41.4], [8, 41], [4.6, 38.6], [3.8, 35.8]] as const).map(xy)), flutua: { cara: 'rocha', altura: 40 }, material: 'grama-escura' },
 ]
 
 /** O que se ergue nos chãos, na ordem de desenho. */
@@ -86,7 +88,6 @@ const OBJETOS: readonly Objeto[] = [
   { tipo: 'campanario', em: [17.8, 4.4], giro: 9 },
   { tipo: 'jardimSuspenso', em: [21.6, 3.6], giro: 99, versao: 'verde', vezes: [0.75, 0.75] },
   { tipo: 'laranjeiraEmCanteiro', em: [8.6, 35] },
-  { tipo: 'arvoreSeca', em: [12.2, 36.6] },
   { tipo: 'bancoDePraca', em: [9.8, 37.6], giro: -12 },
   // O que fica no ar: o balão, o dirigível atracado, a água.
   { tipo: 'balaoDeSustentacao', em: [7.4, 25], giro: -5, vezes: [0.95, 0.95] },
@@ -100,6 +101,10 @@ const OBJETOS: readonly Objeto[] = [
 ]
 
 /** As nuvens soltas: os lugares e os tamanhos são os mesmos nas duas horas, e o tom é o da hora. */
+/** As árvores da ilha, vistas de cima: o carimbo, o lugar e o tamanho em casas. */
+const ARVORES: readonly (readonly [tipo: string, em: Ponto, casas: number])[] = [
+  ['copa-redonda-oliva', [6.9, 38], 3.4], ['copa-redonda', [14, 33.9], 3], ['copa-redonda-meia-luz', [14.9, 37.6], 2.3],
+]
 const NUVENS: readonly (readonly [em: Ponto, vezes: Ponto, rente: boolean])[] = [
   [[37.6, 24.2], [0.9, 0.8], true], [[20.6, 40.8], [1.25, 1.2], false], [[51.4, 45], [1.5, 1.2], false], [[36, 3], [1.1, 0.9], true], [[3.6, 5.2], [1.1, 1.1], false], [[50.6, 32.4], [0.8, 0.8], false],
 ]
@@ -134,8 +139,8 @@ export interface BaseFeita {
 export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaBase, novoId: () => string): BaseFeita {
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
-  const chaos = CHAOS.flatMap(({ forma, flutua, giro }): FloorPiece[] => forma === null ? [] : [{
-    id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, flutua, material: MATERIAL_DA_CARA[flutua.cara],
+  const chaos = CHAOS.flatMap(({ forma, flutua, giro, material }): FloorPiece[] => forma === null ? [] : [{
+    id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, flutua, material: material ?? MATERIAL_DA_CARA[flutua.cara],
     ...(giro === undefined ? {} : { rotation: giro }),
   }])
   const objeto = ({ tipo, em: [x, y], giro, versao, vezes: [largo, alto] = [1, 1] }: Objeto): Prop => {
@@ -147,12 +152,14 @@ export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaBase, novo
   }
   const daHora = hora === 'noite' ? 'daNoite' : 'branca'
   const nuvens = NUVENS.map(([em, vezes, rente]) => objeto({ tipo: 'nuvemSolta', em, vezes, versao: rente && hora === 'dia' ? 'rente' : daHora }))
+  const arvores = ARVORES.map(([tipo, [x, y], casas]): Carimbo => ({ id: novoId(), tipo, x: x * grid, y: y * grid, tamanho: casas * grid, giro: 0, ...doPiso }))
   const comPecas: MapData = {
     ...map,
     width: Math.max(map.width, LARGURA_DA_BASE),
     height: Math.max(map.height, ALTURA_DA_BASE),
     floor: [...map.floor, ...chaos],
     props: [...map.props, ...OBJETOS.map(objeto), ...nuvens],
+    carimbos: [...(map.carimbos ?? []), ...arvores],
   }
   const avisos: string[] = []
   const temFundo = map.ladoDeFora !== undefined && map.ladoDeFora.desligado !== true

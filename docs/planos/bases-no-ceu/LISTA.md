@@ -63,8 +63,8 @@ Chão `ferro-rebitado`, `ferro-rebitado-latao`, `piso-de-latao`, `piso-de-latao-
 
 ## A cena pronta
 
-**Base no céu**, de dia ou de noite, em dois botões na ferramenta Chão (`regras/ceu/cenaPronta.ts`): seis chãos e sete pontes tortas, os prédios, o dirigível
-atracado, quatro cascatas e seis nuvens. Entra por cima do que existe, e um Ctrl+Z tira tudo.
+**Base no céu**, de dia ou de noite, em dois botões na ferramenta Chão (`regras/ceu/cenaPronta.ts`): sete chãos e sete pontes tortas, os prédios, as árvores
+da ilha, o dirigível atracado, quatro cascatas e seis nuvens. Entra por cima do que existe, e um Ctrl+Z tira tudo.
 
 ## Referências
 
