@@ -5,7 +5,7 @@
  *
  * A peça de antes do lote que já girava, fumegava ou acendia ganhou só a chave: sem ponto de luz a mais, e sem mexer na chave ela fica como sempre foi.
  */
-import type { NomeDoEfeito } from '../../../types/mapa/objetos'
+import type { CorDaFumaca, NomeDoEfeito } from '../../../types/mapa/objetos'
 import { DESTRUIDO } from '../destrocos'
 import type { TipoMobilia } from '../tipos'
 
@@ -39,6 +39,8 @@ export interface DoEfeito {
   readonly nasceDesligado?: true
   /** A força de fábrica desta versão, quando não é a de sempre. */
   readonly forca?: number
+  /** Só no vapor e na fumaça: a cor de fábrica, e a ficha deixa trocar. Ausente (o gás) = a cor é a dele e pronto. */
+  readonly cor?: CorDaFumaca
   /** Só no giro: o nome de cada sentido, quando a peça não roda (a nuvem que passa). */
   readonly sentidos?: readonly [direto: string, aoContrario: string]
 }
@@ -52,8 +54,8 @@ const ponto = (x: number, y: number, raio: number, alto = 0, mais: Pick<PontoDoE
 })
 
 const GIRA: DoEfeito = { nome: 'Gira' }
-const VAPOR: DoEfeito = { nome: 'Vapor' }
-const FUMACA: DoEfeito = { nome: 'Fumaça' }
+const VAPOR: DoEfeito = { nome: 'Vapor', cor: 'branca' }
+const FUMACA: DoEfeito = { nome: 'Fumaça', cor: 'cinza' }
 const fornalha = (...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome: 'Fornalha acesa', pontos, ilumina: true, pintado: true })
 const luz = (nome: string, ...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ nome, pontos, ilumina: true })
 const vidroAceso = (nome: string, ...pontos: readonly PontoDoEfeito[]): DoEfeito => ({ ...luz(nome, ...pontos), pintado: true })
@@ -93,7 +95,7 @@ const BALANCA: DoEfeito = { nome: 'Balança no ar', barra: 'Força do balanço',
 const quemVoa = (efeitos: EfeitosDaVersao, ...fogo: readonly PontoDoEfeito[]): Readonly<Record<string, EfeitosDaVersao>> => {
   const { vapor, ...semVapor } = { ...efeitos, balanco: BALANCA }
   const inteiro = vapor === undefined ? semVapor : { ...semVapor, vapor }
-  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA }, [DESTRUIDO]: { fogo: { nome: 'Fogo', pontos: fogo, ilumina: true, nasceDesligado: true }, fumaca: { ...FUMACA, forca: 0.6 } } }
+  return { novo: inteiro, gasto: inteiro, avariado: vapor === undefined ? semVapor : { ...semVapor, fumaca: FUMACA }, [DESTRUIDO]: { fogo: { nome: 'Fogo', pontos: fogo, ilumina: true, nasceDesligado: true }, fumaca: { ...FUMACA, cor: 'escura', forca: 0.6 } } }
 }
 const lanternas = (...pontos: readonly PontoDoEfeito[]): DoEfeito => luz('Lanternas', ...pontos)
 

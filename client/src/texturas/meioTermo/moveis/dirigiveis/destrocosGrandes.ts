@@ -10,8 +10,9 @@ import type { ContextoDoMovel, MateriaisDoMovel } from '../contexto'
 import { anel, barra, cadeia, caixa, dentroDe, elipse, menos, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porRachadura, porRebites, porSombraEmCima, rebitesEmRoda, rebitesNaReta, type Desenho, type VersaoDaMaquina } from '../vapor/apoio'
 import { beira, comCava, doLombo, entreAros, ESCURO, lombo, mais, noLombo, panoUsado, pintura, porAro, porEscadaEnrolada, porMedalhao, porMotor, tabuado, tintaUsada, type Cor } from './apoio'
+import { caida } from './contaEmGrade'
 import {
-  arrombado, dobrado, FERRO, lomboPartido, macio, madeiraRachada, pedaco, porAroCaido, porBarril, porCacos, porCaixa, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porPetalas, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara,
+  arrombado, dobrado, emVoltaDe, FERRO, lomboPartido, macio, madeiraRachada, pedaco, porAroCaido, porBarril, porCacos, porCaixa, porCorda, porCostela, porDentada, porFuligem, porHeliceTorta, porMiolo, porMonte, porPano, porPetalas, porTabua, porTabuas, porTerra, porTorroes, porTrapo, porVara,
   queimadoNaBeira, solto, type Dobra,
 } from './destrocosApoio'
 
@@ -54,7 +55,7 @@ function porConves(o: Obra, forma: FormaDoDirigivel, m: MateriaisDoMovel): void 
     const buraco = poligono(boca)
     const [x0, , x1] = buraco.b
     porMiolo(q, buraco, 3, [0.24, 0.52, 0.8].map((k) => [[x0 + (x1 - x0) * k, -80], [x0 + (x1 - x0) * k, 80]]), mais(m.gondola, ESCURO, 0.24), n + 1, 2)
-    q.bloco(menos(casco, buraco), 4, 11, m.gondola, n + 5, { camada: 2, bisel: 1.6, contorno: 0.54, pincel: juntos(tabuado(9, 4), madeiraRachada(corte, 9, n), madeiraRachada({ b: buraco.b, d: (x, y) => -buraco.d(x, y) }, 3.4, n)) })
+    q.bloco(menos(casco, buraco), 4, 11, m.gondola, n + 5, { camada: 2, bisel: 1.6, contorno: 0.54, pincel: juntos(tabuado(9, 4), madeiraRachada(corte, 9, n), madeiraRachada(emVoltaDe(buraco), 3.4, n)) })
   }
   t.bloco(dentroDe(beira(doLombo(DECK), 1.8, 2), poligono([[-390, -120], [-150, -120], [-150, -40], [-300, 0], [-300, 110], [-390, 110]])), 11, 14, m.detalhes, 30, { camada: 2, bisel: 0.9, contorno: 0.46, metal: 0.3 })
   p.bloco(dentroDe(beira(doLombo(DECK), 1.8, 2), poligono([[70, -120], [400, -120], [400, 60], [330, 60], [320, 0], [70, 0]])), 11, 14, m.detalhes, 31, { camada: 2, bisel: 0.9, contorno: 0.46, metal: 0.3 })
@@ -163,7 +164,7 @@ function daCargaCaido(forma: FormaDoDirigivel): Desenho {
   }
 }
 
-export const dirigivelDeCargaCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => GRANDE.versao(daCargaCaido(forma), { vapor: { x: -76, y: 0, fumaca: 'escura' } })
+export const dirigivelDeCargaCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => caida(GRANDE, daCargaCaido(forma), -76, 0)
 
 // ---------- o de guerra ----------
 
@@ -240,7 +241,7 @@ function porCouraca(g: Obra, forma: FormaDoDirigivel, m: MateriaisDoMovel, chapa
   const inteira = lomboPartido(COURACA, -330, 282, 'ate', 6, 26, 71)
   const rombo = poligono(ROMBO)
   const furada = menos(inteira.forma, rombo)
-  const daBeira = queimadoNaBeira({ b: rombo.b, d: (x, y) => -rombo.d(x, y) }, 30, 0.9, 7)
+  const daBeira = queimadoNaBeira(emVoltaDe(rombo), 30, 0.9, 7)
   const daProa = queimadoNaBeira(inteira.corte, 30, 0.8, 9)
   porSombraEmCima(g.em(7, 9), inteira.forma, 13, 70, 3, 0.36)
   g.chapa(inteira.forma, 14, mais(m.casco, ESCURO, 0.5), 71, { camada: 3, contorno: 0.4 })
@@ -320,4 +321,4 @@ function daGuerraCaido(forma: FormaDoDirigivel): Desenho {
   }
 }
 
-export const dirigivelDeGuerraCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => GRANDE.versao(daGuerraCaido(forma), { vapor: { x: -66, y: 2, fumaca: 'escura' } })
+export const dirigivelDeGuerraCaido = (forma: FormaDoDirigivel): VersaoDaMaquina => caida(GRANDE, daGuerraCaido(forma), -66, 2)

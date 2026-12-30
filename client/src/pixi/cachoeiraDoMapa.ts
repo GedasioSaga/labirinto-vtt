@@ -5,6 +5,7 @@ import { abismosDoPiso } from '../lib/abismo'
 import { ouvirMovimento } from '../lib/movimento'
 import { CASA_U } from '../lib/agua/campo'
 import { cachoeirasDoAbismo, aguaNoPontoDe, type Cortina } from '../lib/agua/cachoeira'
+import { noMapaDaCortina } from '../lib/agua/cachoeiraNoRelevo'
 import { sNoRio } from '../lib/agua/comporta'
 import { MS_POR_QUADRO, pixelsDoRuidoDaAgua } from './aguaDoMapa'
 import { aquecerPrograma, programaPronto } from './aquecerPrograma'
@@ -23,6 +24,9 @@ import { aquecerPrograma, programaPronto } from './aquecerPrograma'
  * na tela; com "menos movimento", efeitos do mapa desligados ou fora da tela,
  * fica parada e não pede quadro.
  *
+ * NO RELEVO (30/12/2026): a mesma cortina cai pela garganta do rio, no rumo da corrente (`lib/agua/cachoeiraNoRelevo.ts`). É outra
+ * instância, acima da pedra do relevo (`criarCachoeiras`); em vez de sumir no escuro, bate na água de baixo, com espuma e névoa.
+ *
  * CUSTO: as cortinas são achadas um abismo por tarefa (com espera entre elas), e
  * a malha numa tarefa à parte; a maior tarefa fica em `medidas`.
  */
@@ -34,6 +38,7 @@ in vec2 aQueda;
 in vec3 aCor;
 in vec4 aDados;
 in float aSeca;
+in vec3 aCorrente;
 uniform mat3 uProjectionMatrix;
 uniform mat3 uWorldTransformMatrix;
 uniform mat3 uTransformMatrix;
@@ -42,6 +47,7 @@ out vec2 vQueda;
 out vec3 vCor;
 out vec4 vDados;
 out float vSeca;
+out vec3 vCorrente;
 void main() {
   mat3 mvp = uProjectionMatrix * uWorldTransformMatrix * uTransformMatrix;
   gl_Position = vec4((mvp * vec3(aPosition, 1.0)).xy, 0.0, 1.0);
@@ -50,6 +56,7 @@ void main() {
   vCor = aCor;
   vDados = aDados;
   vSeca = aSeca;
+  vCorrente = aCorrente;
 }
 `
 
@@ -63,6 +70,8 @@ in vec3 vCor;
 in vec4 vDados;
 // 1 = o rio secou aqui (comporta fechada): a cachoeira some.
 in float vSeca;
+// x: a correnteza e y: a espuma da água dela (1 = o padrão); z: 1 = no relevo, bate na água de baixo.
+in vec3 vCorrente;
 uniform sampler2D uRuido;
 // x: u por px de mundo; y: o tempo (s).
 uniform vec4 uCachoeira;
@@ -75,9 +84,46 @@ float desce(float a, float b, float x) { return 1.0 - smoothstep(a, b, x); }
 vec3 corRaso(vec3 b) { return clamp(b * 1.17 + vec3(0.03, 0.04, 0.035), 0.0, 1.0); }
 vec4 sobre(vec4 baixo, vec3 c, float a) { return vec4(c * a, a) + baixo * (1.0 - a); }
 
+// NO RELEVO: a queda se vê de cima, da quina ao pé, e embaixo há água. Os riscos seguem o rumo dela, e não o da tela.
+vec4 noRelevo(float f, float uu, float H, float W, vec2 w, float t, vec3 base, vec3 esp, float espuma) {
+  vec4 acc = vec4(0.0);
+  float u = abs(uu) / W;
+  float rasgo = (R(vec2((f - t * 60.0) / 34.0, sign(uu) * 3.0 + 0.5)).b - 0.5) * 0.16;
+  float dentro = desce(0.88 + rasgo, 1.0 + rasgo, u);
+  if (f < 0.0) {
+    // A lâmina: a água alisa, puxa para a beira e clareia na quina.
+    float ate = -f;
+    acc = sobre(acc, corRaso(base) * 1.05, desce(2.0, 26.0, ate) * 0.4 * dentro);
+    float puxa = desce(3.0, 28.0, ate) * contraste(R(vec2(uu / 5.0, (f - t * 75.0) / 16.0) + 4.0).b, 2.3);
+    acc = sobre(acc, esp, clamp(puxa * 0.5 * espuma, 0.0, 1.0) * dentro);
+    return sobre(acc, min(corRaso(base) * 1.3 + 0.06, vec3(1.0)), desce(0.5, 4.0, ate) * 0.6 * dentro);
+  }
+  float fr = clamp(f / H, 0.0, 1.0);
+  float mv = sqrt(f + 12.0) * 11.0 - t * 175.0;
+  float corpo = R(vec2(uu / 14.0, mv / 60.0) + 1.3).r;
+  float fino = R(vec2(uu / 5.5, mv / 26.0) + 3.1).g;
+  float aerado = smoothstep(0.0, 0.55, fr);
+  vec3 cortina = mix(corRaso(base), base * 0.72, contraste(corpo, 1.6) * 0.62);
+  cortina = mix(cortina, esp, clamp((contraste(fino, 2.2) * (0.34 + 0.4 * aerado) + 0.14 * aerado) * espuma, 0.0, 1.0));
+  float fio = smoothstep(0.64, 0.72, R(vec2(uu / 2.2, mv / 45.0) + 5.5).b) * (0.5 + 0.5 * aerado);
+  cortina = mix(cortina, esp, clamp(fio * 0.6 * espuma, 0.0, 1.0));
+  // A quina pega luz, e logo abaixo dela a parede faz sombra na água que cai.
+  cortina *= 1.0 - 0.26 * smoothstep(0.5, 5.0, f) * desce(6.0, 26.0, f);
+  cortina = mix(cortina, min(corRaso(base) * 1.3 + 0.05, vec3(1.0)), desce(0.0, 4.0, f) * 0.6);
+  acc = sobre(acc, cortina, dentro * desce(H - 3.0, H + 5.0, f));
+  // O PÉ: a espuma ferve em meia-lua em volta de onde a água bate, e se desmancha rio abaixo.
+  vec2 pe = vec2(uu / (W * 1.02), (f - H) / (f < H ? 13.0 : 40.0));
+  float longe = length(pe);
+  float ferve = contraste(R((vec2(uu, f) - vec2(0.0, t * 17.0)) / 13.0 + 6.0).b * 0.55 + R(vec2(uu, f - t * 34.0) / 6.0 + 2.0).g * 0.45, 2.6);
+  acc = sobre(acc, esp, clamp(desce(0.25, 1.0, longe + (ferve - 0.5) * 0.35) * (0.42 + 0.58 * ferve) * espuma, 0.0, 1.0) * 0.92);
+  // A névoa que sobe do pé, devagar.
+  float nevoa = desce(0.1, 1.0, length(vec2(uu / (W * 1.05), (f - H) / 34.0))) * contraste(R((w + vec2(t * 3.0, -t * 5.0)) / 34.0 + 2.0).g, 1.6);
+  return sobre(acc, esp, clamp(nevoa * 0.3 * espuma, 0.0, 1.0));
+}
+
 void main() {
   float k = uCachoeira.x;
-  float t = uCachoeira.y;
+  float t = uCachoeira.y * vCorrente.x;
   // Tudo em u (a casa vale 40 u em qualquer grade): as medidas do protótipo valem iguais.
   float f = vQueda.x * k;
   float uu = vQueda.y * k;
@@ -89,7 +135,9 @@ void main() {
   vec3 esp = mix(mix(vec3(0.94, 0.95, 0.92), base, 0.08), mix(vec3(0.80, 0.82, 0.72), base, 0.3), suja);
   vec4 acc = vec4(0.0);
   float naAgua = desce(0.86, 1.0, abs(uu) / W);
-  if (vDados.w > 0.5) {
+  if (vCorrente.z > 0.5) {
+    acc = noRelevo(f, uu, H, W, w, t, base, esp, vCorrente.y);
+  } else if (vDados.w > 0.5) {
     // A BEIRA DE BAIXO: a água vai embora por trás da parede que não aparece; só a espuma batendo na quina.
     float espuma = desce(1.0, 10.0, f) * contraste(R(vec2(uu / 5.0, (f + t * 40.0) / 4.0) + 4.0).b, 2.2);
     acc = sobre(acc, esp, espuma * 0.7 * naAgua);
@@ -150,8 +198,23 @@ export interface EntradaDaCachoeira {
   aguas: readonly Agua[]
   /** Os abismos do mapa (`abismosDoMapa`, todos os pisos: a lista guardada pela referência) e o piso que vale. */
   abismos: readonly Abismo[] | undefined
+  /** As quedas do relevo do andar (`quedasDoAndar`, a lista guardada pela referência). Só a instância do relevo as lê. */
+  quedas?: readonly Cortina[]
   piso: number
   grid: number
+}
+
+/** As duas cachoeiras da cena juntas (`criarCachoeiras`): a do abismo (`camada`) e a do relevo, que fica acima da pedra dele. */
+export interface CachoeirasDaCena extends Omit<CachoeiraDoMapa, 'medidas'> {
+  readonly camadaDoRelevo: Container
+}
+
+/** O que o palco escreve no elemento, para a prova. `doRelevo` = quantas das cortinas descem o relevo. */
+export interface EstadoDasCachoeiras {
+  readonly cortinas: number
+  readonly doRelevo: number
+  readonly animando: boolean
+  readonly maiorTarefaMs: number
 }
 
 export interface CachoeiraDoMapa {
@@ -180,7 +243,7 @@ function recorteSemSeco(recorte: Agua['recorte']): Omit<RecorteDaAgua, 'seco'> |
 const ACIMA_DA_BEIRA_CASAS = 0.75
 
 /** A malha de todas as cortinas: uma tira de quadros por cortina, coluna a coluna. */
-function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Float32Array; queda: Float32Array; cor: Float32Array; dados: Float32Array; indices: Uint32Array; caixa: Caixa | null } {
+function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Float32Array; queda: Float32Array; cor: Float32Array; dados: Float32Array; corrente: Float32Array; indices: Uint32Array; caixa: Caixa | null } {
   let vertices = 0
   let quadros = 0
   for (const c of cortinas) {
@@ -191,6 +254,7 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
   const queda = new Float32Array(vertices * 2)
   const cor = new Float32Array(vertices * 3)
   const dados = new Float32Array(vertices * 4)
+  const corrente = new Float32Array(vertices * 3)
   const indices = new Uint32Array(quadros * 6)
   let v = 0
   let ix = 0
@@ -201,14 +265,16 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
     c.colunas.forEach((col, j) => {
       const de = col.topo - acima
       const ate = col.topo + col.queda
-      for (const [y, f] of [[de, -acima], [ate, col.queda]] as const) {
-        pos.set([col.x, y], v * 2)
+      for (const [daColuna, f] of [[de, -acima], [ate, col.queda]] as const) {
+        const [x, y] = noMapaDaCortina(c, col.x, daColuna)
+        pos.set([x, y], v * 2)
         queda.set([f, col.x - c.centro], v * 2)
         cor.set(c.cor, v * 3)
         dados.set([c.descida, c.meia, c.esgoto ? 1 : 0, c.tipo === 'espuma' ? 1 : 0], v * 4)
+        corrente.set([...(c.corrente ?? [1, 1]), c.rumo === undefined ? 0 : 1], v * 3)
         v += 1
+        caixa = caixa === null ? { minX: x, minY: y, maxX: x, maxY: y } : { minX: Math.min(caixa.minX, x), minY: Math.min(caixa.minY, y), maxX: Math.max(caixa.maxX, x), maxY: Math.max(caixa.maxY, y) }
       }
-      caixa = caixa === null ? { minX: col.x, minY: de, maxX: col.x, maxY: ate } : { minX: Math.min(caixa.minX, col.x), minY: Math.min(caixa.minY, de), maxX: Math.max(caixa.maxX, col.x), maxY: Math.max(caixa.maxY, ate) }
       const anterior = c.colunas[j - 1]
       // Só junta colunas vizinhas (a boca pode cortar a tira).
       if (anterior !== undefined && Math.abs(col.x - anterior.x - passo) < passo * 0.01) {
@@ -218,10 +284,10 @@ function malhaDasCortinas(cortinas: readonly Cortina[], grid: number): { pos: Fl
       }
     })
   }
-  return { pos, queda, cor, dados, indices: indices.subarray(0, ix), caixa }
+  return { pos, queda, cor, dados, corrente, indices: indices.subarray(0, ix), caixa }
 }
 
-export function criarCachoeiraDoMapa(dep: {
+export interface DependeDaCachoeira {
   renderer: Renderer
   /** O ticker CRU do app. */
   ticker: Pick<Ticker, 'add' | 'remove'>
@@ -234,7 +300,30 @@ export function criarCachoeiraDoMapa(dep: {
   secoNoRio?: (id: string, s: number) => number
   /** Alguma água saindo ou voltando: o tique roda mesmo com a cachoeira parada. */
   secando?: () => boolean
-}): CachoeiraDoMapa {
+  /** Cai do relevo (`EntradaDaCachoeira.quedas`), e não do abismo. */
+  doRelevo?: true
+}
+
+/** A do abismo e a do relevo, com a mesma água e o mesmo relógio. Cada uma vai na faixa dela. */
+export function criarCachoeiras({ aoMudar, ...dep }: Omit<DependeDaCachoeira, 'doRelevo' | 'aoMudar'> & { aoMudar?: (estado: EstadoDasCachoeiras) => void }): CachoeirasDaCena {
+  let abismo = { cortinas: 0, animando: false, maiorTarefaMs: 0 }
+  let relevo = abismo
+  const avisar = (): void => aoMudar?.({ cortinas: abismo.cortinas + relevo.cortinas, doRelevo: relevo.cortinas, animando: abismo.animando || relevo.animando, maiorTarefaMs: Math.max(abismo.maiorTarefaMs, relevo.maiorTarefaMs) })
+  const noAbismo = criarCachoeiraDoMapa({ ...dep, aoMudar: (estado) => { abismo = estado; avisar() } })
+  const noRelevo = criarCachoeiraDoMapa({ ...dep, doRelevo: true, aoMudar: (estado) => { relevo = estado; avisar() } })
+  const duas = [noAbismo, noRelevo]
+  return {
+    camada: noAbismo.camada,
+    camadaDoRelevo: noRelevo.camada,
+    atualizar: (entrada) => duas.forEach((c) => c.atualizar(entrada)),
+    ajustarAVista: (vista) => duas.forEach((c) => c.ajustarAVista(vista)),
+    setAnimar: (animar) => duas.forEach((c) => c.setAnimar(animar)),
+    acordar: () => duas.forEach((c) => c.acordar()),
+    destruir: () => duas.forEach((c) => c.destruir()),
+  }
+}
+
+export function criarCachoeiraDoMapa(dep: DependeDaCachoeira): CachoeiraDoMapa {
   const camada = new Container()
   camada.label = 'cachoeira'
   camada.eventMode = 'none'
@@ -254,7 +343,7 @@ export function criarCachoeiraDoMapa(dep: {
   let assinatura = ''
   let geracao = 0
   let destruido = false
-  let lidas: { aguas: readonly Agua[]; abismos: readonly Abismo[] | undefined; piso: number; grid: number; cena: string } | null = null
+  let lidas: EntradaDaCachoeira | null = null
 
   const naVista = (): boolean => caixa !== null && (vista === null || (caixa.maxX >= vista.minX && caixa.minX <= vista.maxX && caixa.maxY >= vista.minY && caixa.minY <= vista.maxY))
   /** Cada cortina montada: o rio, a medida dela nele, os vértices e quanto já sumiu. */
@@ -355,7 +444,7 @@ export function criarCachoeiraDoMapa(dep: {
     secas = cortinas.map((c) => {
       const meio = c.colunas[Math.floor(c.colunas.length / 2)]
       const agua = aguasDaConta.find((a) => a.id === c.aguaId)
-      const s = meio === undefined || agua === undefined ? null : sNoRio(agua, gradeDaConta, meio.x, meio.topo)
+      const s = meio === undefined || agua === undefined ? null : sNoRio(agua, gradeDaConta, ...noMapaDaCortina(c, meio.x, meio.topo))
       const atual = s === null || dep.secoNoRio === undefined ? 0 : dep.secoNoRio(c.aguaId, s)
       const n = c.colunas.length * 2
       secaDosVertices.fill(atual, v0, v0 + n)
@@ -370,6 +459,7 @@ export function criarCachoeiraDoMapa(dep: {
         aQueda: { buffer: malha.queda, format: 'float32x2' },
         aCor: { buffer: malha.cor, format: 'float32x3' },
         aDados: { buffer: malha.dados, format: 'float32x4' },
+        aCorrente: { buffer: malha.corrente, format: 'float32x3' },
       },
       indexBuffer: malha.indices,
     })
@@ -384,8 +474,8 @@ export function criarCachoeiraDoMapa(dep: {
     avisar()
   }
 
-  /** Um abismo por tarefa; a malha noutra, só com o programa compilado (em segundo plano). */
-  function refazer(entrada: EntradaDaCachoeira, abismos: readonly Abismo[]): void {
+  /** Um abismo por tarefa; a malha noutra, só com o programa compilado (em segundo plano). As do relevo já vêm achadas. */
+  function refazer(entrada: EntradaDaCachoeira, abismos: readonly Abismo[], prontas: readonly Cortina[]): void {
     geracao += 1
     const minha = geracao
     const vale = (): boolean => minha === geracao && !destruido
@@ -394,7 +484,7 @@ export function criarCachoeiraDoMapa(dep: {
     aguasDaConta = entrada.aguas
     gradeDaConta = entrada.grid
     const fila = [...abismos]
-    const cortinas: Cortina[] = []
+    const cortinas: Cortina[] = [...prontas]
     medidas.maiorTarefaMs = 0
     medidas.contas += 1
     const proximo = (): void => {
@@ -426,8 +516,9 @@ export function criarCachoeiraDoMapa(dep: {
     medidas,
     atualizar(entrada) {
       if (destruido) return
-      const abismos = entrada === null ? [] : abismosDoPiso(entrada.abismos, entrada.piso)
-      if (entrada === null || entrada.aguas.length === 0 || abismos.length === 0) {
+      const abismos = entrada === null || dep.doRelevo === true ? [] : abismosDoPiso(entrada.abismos, entrada.piso)
+      const quedas = dep.doRelevo === true ? (entrada?.quedas ?? []) : []
+      if (entrada === null || entrada.aguas.length === 0 || abismos.length + quedas.length === 0) {
         lidas = null
         if (assinatura === '' && mesh === null) return
         assinatura = ''
@@ -435,14 +526,14 @@ export function criarCachoeiraDoMapa(dep: {
         montar([], entrada?.grid ?? 1)
         return
       }
-      if (lidas !== null && lidas.aguas === entrada.aguas && lidas.abismos === entrada.abismos && lidas.piso === entrada.piso && lidas.grid === entrada.grid && lidas.cena === entrada.cena) return
-      lidas = { aguas: entrada.aguas, abismos: entrada.abismos, piso: entrada.piso, grid: entrada.grid, cena: entrada.cena }
+      if (lidas !== null && lidas.aguas === entrada.aguas && lidas.abismos === entrada.abismos && lidas.quedas === entrada.quedas && lidas.piso === entrada.piso && lidas.grid === entrada.grid && lidas.cena === entrada.cena) return
+      lidas = { aguas: entrada.aguas, abismos: entrada.abismos, quedas: entrada.quedas, piso: entrada.piso, grid: entrada.grid, cena: entrada.cena }
       // O recorte do jogador chega novo a cada passo, quase sempre igual: o conteúdo decide (a cor e o nível não mudam a
       // cortina de lugar). O seco da comporta também não: ele só a apaga, no tempo da água (`secoNoRio`), como no mestre.
-      const nova = `${entrada.cena}|${entrada.grid}|${JSON.stringify(abismos)}|${JSON.stringify(entrada.aguas.map((a) => [a.id, a.tipo, a.pontos, a.largura, a.reto, a.liquido, a.cor, a.corPronta, recorteSemSeco(a.recorte)]))}`
+      const nova = dep.doRelevo === true ? `${entrada.cena}|${entrada.grid}|${JSON.stringify(quedas)}` : `${entrada.cena}|${entrada.grid}|${JSON.stringify(abismos)}|${JSON.stringify(entrada.aguas.map((a) => [a.id, a.tipo, a.pontos, a.largura, a.reto, a.liquido, a.cor, a.corPronta, recorteSemSeco(a.recorte)]))}`
       if (nova === assinatura) return
       assinatura = nova
-      refazer(entrada, abismos)
+      refazer(entrada, abismos, quedas)
     },
     ajustarAVista(nova) {
       vista = nova

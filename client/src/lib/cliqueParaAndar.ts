@@ -5,6 +5,7 @@ import { frasePassagemFechada } from '../regras/abreEFecha/textos'
 import { dentroDoMapa, noMapaMaisPerto, type TamanhoComGrade } from '../regras/bordaDoMapa'
 import { beiraDoMapa, caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown, type KnownArea } from './knownPath'
 import { disputamACasa } from '../regras/movimento/altura'
+import { quemAPonteSepara } from '../regras/relevo/altura'
 import { mapaParaAndarDaFicha, objetoSeguraNoPonto } from '../regras/movimento/paredes'
 import { casaLeveNoPonto } from '../regras/cidade/paredes'
 import { mapaEmQueElaAnda } from '../regras/veiculo/noAr'
@@ -143,7 +144,8 @@ export function planejarCaminhada(naTela: MapData, quemAnda: Token, alvo: Point,
   if (casa !== null && casa.lugar !== casaLeveNoPonto(map, quemAnda)?.lugar) return { tipo: 'aviso', motivo: 'casa_trancada' }
   if (!cliqueParaAndarLigado(map)) return { tipo: 'aviso', motivo: 'caminhada_desligada' }
   // ALTURA (22/12/2026, item 22): a ficha que voa bem acima não ocupa a casa, e a que passa por cima não desvia do móvel.
-  const quemDisputa = map.tokens.filter((t) => disputamACasa(t, quemAnda))
+  const separa = quemAPonteSepara(map, quemAnda)
+  const quemDisputa = map.tokens.filter((t) => disputamACasa(t, quemAnda) && separa?.(t) !== true)
   const ocupado = (p: Point): boolean => tokensOccupy(map) && findOccupant(quemDisputa, quemAnda.id, p, map.grid) !== undefined
   const destinoPedido = { x: Math.round(alvo.x), y: Math.round(alvo.y) }
   // BARRANCO: o caminho desvia do barranco que ele vê (rampa e ponta do risco deixam passar).

@@ -1,9 +1,11 @@
+import { Fragment } from 'react'
 import { CampoFaixa } from './grimorio/CampoFaixa'
 import { CampoLiga } from './grimorio/CampoLiga'
-import { efeitosEmVigor, faixaDoEfeito, type EfeitoEmVigor, type MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
+import { RosaDoVento } from './RosaDoVento'
+import { CORES_DA_FUMACA, corMudadaDaFumaca, efeitosEmVigor, ehFumaca, faixaDoEfeito, type EfeitoEmVigor, type MudancaDosEfeitos } from '../lib/mobilia/efeitosDaPeca'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { useMapStore } from '../stores/mapStore'
-import type { NomeDoEfeito, Prop } from '../types/mapa/objetos'
+import type { CorDaFumaca, NomeDoEfeito, Prop } from '../types/mapa/objetos'
 
 const POR_CENTO = 100
 
@@ -13,6 +15,8 @@ const ROTULO_DA_BARRA: Readonly<Record<NomeDoEfeito, string>> = {
 }
 
 const SENTIDOS = [{ nome: 'Horário', aoContrario: false }, { nome: 'Anti-horário', aoContrario: true }] as const
+
+const NOME_DA_COR: Readonly<Record<CorDaFumaca, string>> = { escura: 'Escura', cinza: 'Cinza', branca: 'Branca' }
 
 interface EfeitosDaPecaProps {
   prop: Prop
@@ -31,7 +35,10 @@ export function EfeitosDaPeca({ prop, onMudar, noVeiculo = false }: EfeitosDaPec
   return (
     <>
       {efeitos.map((efeito) => (
-        <UmEfeito key={efeito.nome} efeito={efeito} onMudar={onMudar} />
+        <Fragment key={efeito.nome}>
+          <UmEfeito efeito={efeito} onMudar={onMudar} />
+          {efeito.ligado && ehFumaca(efeito.nome) && <CorEVento prop={prop} nome={efeito.nome} deFabrica={efeito.doEfeito.cor} onMudar={onMudar} />}
+        </Fragment>
       ))}
       {paradaNaVista && <p className="lb-field__hint">Na vista 3/4 ela fica parada.</p>}
     </>
@@ -73,6 +80,38 @@ function UmEfeito({ efeito: { nome, doEfeito, ligado, valor, aoContrario }, onMu
           </div>
         </div>
       )}
+    </>
+  )
+}
+
+/** A cor da fumaça e para onde o vento a leva. O gás tem a cor dele: só o vento. */
+function CorEVento({ prop, nome, deFabrica, onMudar }: { prop: Prop; nome: 'vapor' | 'fumaca'; deFabrica: CorDaFumaca | undefined; onMudar: EfeitosDaPecaProps['onMudar'] }) {
+  const cor = corMudadaDaFumaca(prop, nome) ?? deFabrica
+  const vento = prop.efeitos?.[nome]?.vento ?? null
+  const de = nome === 'vapor' ? 'do vapor' : 'da fumaça'
+  return (
+    <>
+      {cor !== undefined && (
+        <div className="lb-field">
+          <span className="lb-label">Cor {de}</span>
+          <div className="lb-seg" role="radiogroup" aria-label={`Cor ${de}`}>
+            {CORES_DA_FUMACA.map((opcao) => (
+              <button key={opcao} type="button" role="radio" aria-checked={cor === opcao} className="lb-seg__option" onClick={() => onMudar({ [nome]: { cor: opcao } })}>
+                {NOME_DA_COR[opcao]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="lb-field">
+        <span className="lb-label">Vento {de}</span>
+        <RosaDoVento
+          rotulo={`Vento ${de}`}
+          direcao={vento}
+          onEscolher={(direcao) => onMudar({ [nome]: { vento: direcao } })}
+          meio={{ nome: 'O vento da cena', onEscolher: () => onMudar({ [nome]: { vento: null } }) }}
+        />
+      </div>
     </>
   )
 }

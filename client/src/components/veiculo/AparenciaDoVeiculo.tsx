@@ -2,10 +2,15 @@ import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
 import { efeitoEmVigor } from '../../lib/mobilia/efeitosDaPeca'
 import { opcoesDoPainel, versaoEmVigor, versoesDoMovel } from '../../lib/mobilia/versoes'
 import { DESTRUIDO } from '../../lib/mobilia/destrocos'
+import { quemVaiABordo } from '../../lib/veiculo/naveQueCai'
+import { alturaDaFicha } from '../../regras/movimento/altura'
+import { estaCaido } from '../../regras/veiculo/caido'
 import type { FichaComCorpo } from '../../regras/veiculo/corpo'
 import { estaNoAr } from '../../regras/veiculo/noAr'
+import { danoDaQueda } from '../../regras/veiculo/queda'
+import { avisarNaveDestruida } from '../../stores/avisoDaQueda'
 import { useMapStore } from '../../stores/mapStore'
-import { useToastStore } from '../../stores/toastStore'
+import { usePatrulhaAndandoStore } from '../../stores/patrulhaAndandoStore'
 import type { Token } from '../../types/map'
 import { EfeitosDaPeca } from '../EfeitosDaPeca'
 import { LuzDaPeca } from '../LuzDaPeca'
@@ -19,9 +24,14 @@ export function AparenciaDoVeiculo({ token }: { token: Token & FichaComCorpo }) 
   const mudar = (patch: AparenciaDoMovelPatch) => useMapStore.getState().mudarAparenciaDoVeiculo(token.id, patch)
   const versoes = versoesDoMovel(objeto.mobilia)
   const trocarVersao = (versao: string) => {
-    // No ar, a troca também o derruba: a ficha muda de lugar no céu, e o mestre precisa saber por quê.
-    if (versao === DESTRUIDO && estaNoAr(token)) useToastStore.getState().push('info', `${token.name.trim() || 'O veículo'} caiu e ficou no chão. Ctrl+Z desfaz.`)
-    useMapStore.getState().trocarVersaoDoVeiculo(token.id, versao)
+    const { map, trocarVersaoDoVeiculo } = useMapStore.getState()
+    const quem = quemVaiABordo(map, token.id)
+    trocarVersaoDoVeiculo(token.id, versao)
+    if (versao !== DESTRUIDO || estaCaido(token)) return
+    // A patrulha que o levava sozinho para: destruído, só a mão do mestre o move.
+    usePatrulhaAndandoStore.getState().desligar(token.id)
+    // A altura e o dano são os de antes da troca, e o mapa é o de agora: quem estava nele já está no chão.
+    avisarNaveDestruida(useMapStore.getState().map, { nave: token.name.trim() || 'O veículo', casas: estaNoAr(token) ? alturaDaFicha(token) : 0, dano: danoDaQueda(token), quem })
   }
   return (
     <>
@@ -29,7 +39,8 @@ export function AparenciaDoVeiculo({ token }: { token: Token & FichaComCorpo }) 
         {versoes !== undefined && (
           <div className="lb-field">
             <span className="lb-label">{versoes.rotulo}</span>
-            <div className="lb-seg" role="radiogroup" aria-label={versoes.rotulo}>
+            {/* Em pares, como no painel do objeto: quatro nomes numa fila só cortavam o "Destruído". */}
+            <div className="lb-seg lb-seg--pairs" role="radiogroup" aria-label={versoes.rotulo}>
               {opcoesDoPainel(objeto.mobilia, objeto.mobiliaVersao).map((opcao) => (
                 <button
                   key={opcao.id}

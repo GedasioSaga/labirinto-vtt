@@ -2,7 +2,8 @@
  * O PINTOR DO RELEVO: uma cena entra, um azulejo de 256 x 256 sai em três planos. A 'base' é o chão que fica por baixo do Chão do
  * mapa; o 'chao', o material que o mestre escolheu, por cima das Texturas e do Chão; a 'pedra' é a rocha, a beira clara, as escadas, o mato,
  * a sombra e a névoa, com transparência: escurece o que estiver embaixo, pintado por ele ou não. Um em cima do outro dão a pintura
- * inteira do protótipo aprovado. Tudo em bytes, sem canvas: é o mesmo no worker e na imagem exportada.
+ * inteira do protótipo aprovado. Onde há rio ou lago a pedra se abre: a água do mapa, que mora embaixo dela, aparece com a sombra do
+ * relevo por cima. Tudo em bytes, sem canvas: é o mesmo no worker e na imagem exportada.
  */
 import { caixasSeTocam, entre, mistura, sorte, suave, type Caixa } from '../../regras/cidade/contas'
 import { alargar, ruido } from '../../regras/caverna/ruido'
@@ -30,6 +31,8 @@ const TAPA_O_CEU = 0.42
 const ATE_ONDE_O_PE_ESCURECE = 4
 /** Abaixo disto a distância quase não muda de um ponto da grade ao outro: o ponto está entre duas beiras. O normal é 1 / RES. */
 const SEM_RUMO = 0.15
+/** O escuro da margem na água, no pé da pedra: até onde some, em quadrados, e quanto escurece. */
+const MARGEM_NA_AGUA = { ate: 1.1, forca: 0.42 } as const
 const sorteDoDegrau = (n: number): number => sorte(91, n)
 
 /** Os três planos, em RGBA já vezes a opacidade. `null` = não há nada dele neste azulejo. */
@@ -283,8 +286,27 @@ export function criarPintor(): PintorDoRelevo {
     if (f > 0.004) porCima(o, f, ...CONTATO)
   }
 
+  /** A pedra se abre na água: ali o plano dela só leva a sombra. Devolve quanto do ponto é seco. */
+  function quantoSeco({ agua }: PedacoComSombra, x: number, y: number): number {
+    if (agua === null) return 1
+    return 1 - suave(0.4, 0.56, bilinear(agua, e.q, e.ax, e.ay) + ruido(x * 2.2, y * 2.2) * 0.12)
+  }
+
   function pintarPonto(o: number, x: number, y: number, beiraClara: number): void {
     const daqui = avaliar(x, y)
+    const seco = quantoSeco(daqui, x, y)
+    if (seco > 0) pintarOSeco(o, daqui, x, y, beiraClara)
+    else pintarOChao(o, daqui, x, y)
+    if (seco === 1) return
+    for (let n = 0; n < 3; n += 1) cor[o * 3 + n] *= seco
+    alfa[o] *= seco
+    zb[o] = e.z
+    peso[o] = 1
+    // Só o pé da parede de fora escurece a água: na queda, a cortina de água é que cai por cima.
+    if (e.u < 0 && e.quedaDoPe > 0 && e.pe < 9) porCima(o, (1 - seco) * MARGEM_NA_AGUA.forca * Math.exp(-Math.max(0, e.pe) / MARGEM_NA_AGUA.ate), ...CONTATO)
+  }
+
+  function pintarOSeco(o: number, daqui: PedacoComSombra, x: number, y: number, beiraClara: number): void {
     zb[o] = e.z
     peso[o] = 1
     if (faixa !== null) {

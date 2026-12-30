@@ -113,7 +113,7 @@ export function chaoDaImagem(
     // CAVERNA: o que a zona oculta e a sala secreta tapam vira a pedra em volta, a mesma conta do recorte.
     cavernas: terreno && map.cavernas !== undefined ? cavernasSemASecreta({ ...map, cavernas: cavernasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, []) }, fechadas) : undefined,
     // RELEVO: idem, o morro como se o escondido não estivesse nele.
-    alturas: terreno ? alturasSemASecreta({ alturas: alturasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona) }, fechadas) : undefined,
+    alturas: terreno ? alturasSemASecreta({ ...map, alturas: alturasSemAZona(map, `imagem:${chaveDosObjetos(cru.concealZones)}`, naZona, aguaEscondida) }, fechadas, chao) : undefined,
     // A areia pintada no mar do fundo conta como Chão (`lib/agua/areiaDoFundo.ts`).
     ladoDeFora: chao || map.ladoDeFora === undefined ? map.ladoDeFora : { ...map.ladoDeFora, areia: undefined },
   }

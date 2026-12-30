@@ -8,6 +8,7 @@
 import type { AlturasDoPiso, FormaDoRelevo, PassagemDoRelevo, PenhascoDoRelevo, PonteDoRelevo } from '../../types/mapa/relevo'
 import type { MedidaDaMalha } from '../caverna/malha'
 import { comprimento, entre, type Ponto } from '../cidade/contas'
+import { riscarLago, riscarRio } from './agua'
 import { lerMancha, linhaDe, colunaDe } from './celulas'
 import { BEIRAS, FUNDO, larguraDaFace, numeroDoMaterial, perfil, TETO } from './medidas'
 import { degrausDaMontanha, degrausDoPenhasco } from './montanha'
@@ -67,6 +68,8 @@ export interface MalhaDoRelevo extends MedidaDaMalha {
   readonly pass: Int16Array
   /** Baixo demais para passar: a ponte está logo acima. */
   readonly sob: Uint8Array
+  /** 1 = o rio ou o lago do relevo está nesta célula (`agua.ts`). Com pedra na mesma célula, é a cachoeira. */
+  readonly agua: Uint8Array
   /** A forma que manda em cada célula (a ordem em `formas`, mais 1): é por ela que o clique escolhe. */
   readonly dona: Int16Array
   readonly passagens: PassagemNaMalha[]
@@ -117,6 +120,7 @@ export function malhaVazia({ L, A }: MedidaDaMalha, material = 0): MalhaDoRelevo
     parada: new Uint8Array(n),
     pass: new Int16Array(n),
     sob: new Uint8Array(n),
+    agua: new Uint8Array(n),
     dona: new Int16Array(n),
     passagens: [],
     pontes: [],
@@ -142,6 +146,7 @@ function fazerMalha(piso: AlturasDoPiso, medida: MedidaDaMalha): MalhaDoRelevo {
   const neve = numeroDoMaterial('neve')
   const acimaDe = piso.cara.neveAcimaDe
   if (acimaDe !== undefined) for (let q = 0; q < M.H.length; q += 1) if (M.H[q] >= acimaDe) M.mat[q] = neve
+  molharTudo(M, piso.formas, salas)
   porAsFaces(M, salas)
   piso.formas.forEach((f, n) => {
     if (f.tipo !== 'montanha' || !f.escadas) return
@@ -173,7 +178,7 @@ export function cadaUma({ L, A }: MedidaDaMalha, celulas: readonly number[] | nu
 /** Os patamares na malha: de qual é cada célula (a ordem em `lista`, mais 1) e o número das formas que vivem em cada um. */
 interface SalasNaMalha {
   readonly de: Int16Array
-  readonly lista: readonly { readonly h?: number; readonly celulas: readonly number[]; readonly dentro: ReadonlySet<number> }[]
+  readonly lista: readonly { readonly h?: number; readonly semRio?: true; readonly celulas: readonly number[]; readonly dentro: ReadonlySet<number> }[]
 }
 
 const SEM_SALAS: SalasNaMalha = { de: new Int16Array(0), lista: [] }
@@ -182,13 +187,13 @@ function salasDoPiso(M: MalhaDoRelevo, { patamares, formas }: AlturasDoPiso): Sa
   if (patamares === undefined) return SEM_SALAS
   const de = new Int16Array(M.H.length)
   const numeroDa = new Map(formas.map((f, n) => [f.id, n + 1]))
-  const lista = patamares.map(({ h, celulas, dentro = [] }, k) => {
+  const lista = patamares.map(({ h, semRio, celulas, dentro = [] }, k) => {
     const dela: number[] = []
     cadaUma(M, lerMancha(celulas), (q) => {
       dela.push(q)
       de[q] = k + 1
     })
-    return { h, celulas: dela, dentro: new Set(dentro.flatMap((id) => numeroDa.get(id) ?? [])) }
+    return { h, semRio, celulas: dela, dentro: new Set(dentro.flatMap((id) => numeroDa.get(id) ?? [])) }
   })
   return { de, lista }
 }
@@ -211,6 +216,14 @@ function erguerTudo(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { lista 
     // A sala vizinha que ela só encosta continua plana.
     for (const { celulas, dentro } of planas) if (!dentro.has(n + 1)) for (const q of celulas) M.H[q] = antes[q]
   })
+}
+
+/** O rio vale sempre por último: a montanha erguida depois dele também ganha a garganta. A sala que fica inteira, não. */
+function molharTudo(M: MalhaDoRelevo, formas: readonly FormaDoRelevo[], { de, lista }: SalasNaMalha): void {
+  const inteira = lista.map(({ h, semRio }) => h !== undefined || semRio === true)
+  const naSala = (q: number): boolean => lista.length > 0 && de[q] !== 0 && inteira[de[q] - 1]
+  for (const f of formas) if (f.tipo === 'rio') riscarRio(M, f, naSala)
+  for (const f of formas) if (f.tipo === 'lago') riscarLago(M, f, naSala)
 }
 
 function erguer(M: MalhaDoRelevo, f: FormaDoRelevo, numero: number): void {
@@ -323,7 +336,7 @@ export function numerosDosAndares(M: MalhaDoRelevo, menorMancha = 24): { readonl
   const visto = new Uint8Array(H.length)
   const o: { x: number; y: number; altura: number }[] = []
   for (let c = 0; c < H.length; c += 1) {
-    if (visto[c] === 1 || H[c] === 0 || M.face[c] === 1 || M.pass[c] !== 0) continue
+    if (visto[c] === 1 || H[c] === 0 || M.face[c] === 1 || M.pass[c] !== 0 || M.agua[c] === 1) continue
     const fila = [c]
     visto[c] = 1
     let [sx, sy] = [0, 0]
@@ -334,7 +347,7 @@ export function numerosDosAndares(M: MalhaDoRelevo, menorMancha = 24): { readonl
       sx += i
       sy += j
       const por = (v: number, cabe: boolean): void => {
-        if (!cabe || visto[v] === 1 || H[v] !== H[c] || M.face[v] === 1 || M.pass[v] !== 0) return
+        if (!cabe || visto[v] === 1 || H[v] !== H[c] || M.face[v] === 1 || M.pass[v] !== 0 || M.agua[v] === 1) return
         visto[v] = 1
         fila.push(v)
       }

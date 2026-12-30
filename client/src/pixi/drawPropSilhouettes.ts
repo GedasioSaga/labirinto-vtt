@@ -41,7 +41,7 @@ import { tintaDoDesgaste } from './moveis/tintaDoDesgaste'
 // Os MATERIAIS não: o painel da peça nova (`MaterialDaPeca`) e o resumo da ficha escrevem o nome do
 // material na hora, então `materiais.ts` e `paleta.ts` entram no início do editor (5,4 kB, 2,2 kB em
 // gzip, num chunk pré-carregado) e o chunk do raster os reusa.
-import type { RasterDosMoveis } from './rasterDosMoveis'
+import type { ImagemDoMovel, RasterDosMoveis } from './rasterDosMoveis'
 
 /**
  * OBJETOS COMO SILHUETA — o móvel do mestre na tela do JOGADOR.
@@ -554,9 +554,11 @@ function drawTexturedFurniture(
   gradeDoMapa: number | undefined,
   sombra: Graphics | undefined,
   alturas: ReadonlyMap<string, number> | undefined,
+  artes: ArtesDoDono,
 ): boolean {
   // O móvel que mexe (I0-e) cola só a parte parada: as peças vêm por cima, no nó da tela (`pecasQueMexem.ts`).
-  const imagem = raster.imagemParaDesenhar(prop, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(prop, vista))
+  const anterior = arteAnterior(artes, prop, vista)
+  const imagem = raster.imagemParaDesenhar(prop, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(prop, vista), anterior === null ? 'comPrevia' : 'semPrevia')
   if (imagem === null) return false
   // O móvel cuja versão troca no meio do jogo (`trocaEmJogo` em `lib/mobilia/versoes.ts`; volta 3 do conselho da
   // comporta, 14/12/2026): as outras versões ficam pedidas nesta mesma passada (a fila as pinta enquanto nada
@@ -586,15 +588,21 @@ function drawTexturedFurniture(
   let mostrar = imagem.mostrar
   // A parte sem a folha ainda na fila: a peça inteira fica no lugar, em vez da mancha.
   if (mostrar === null && prop.semFolha === true) mostrar = raster.imagemParaDesenhar({ ...prop, semFolha: undefined }, cameraScale, rendererResolution, vista, gradeDoMapa)?.mostrar ?? null
-  for (const reserva of [...artesDeReserva(prop), ...nosOutrosQuartos(prop)]) {
+  for (const reserva of artesDeReserva(prop)) {
     const outra = raster.imagemParaDesenhar(reserva, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(reserva, vista))
     mostrar ??= outra?.mostrar ?? null
   }
+  for (const virada of nosOutrosQuartos(prop)) {
+    const outra = raster.imagemParaDesenhar(virada, cameraScale, rendererResolution, vista, gradeDoMapa, modulo.parteParadaDoMovel(virada, vista), 'reserva')
+    mostrar ??= outra?.mostrar ?? null
+  }
+  mostrar ??= anterior
   if (mostrar === null) {
     drawSoftSilhouette(graphics, prop, modulo, grid)
     return true
   }
   raster.marcarColada(mostrar)
+  artes.agora.set(nomeNoDono(prop), { mobilia: prop.mobilia, vista, imagem: mostrar })
   // A placa de seta e todo móvel derivado da 3/4, nas duas vistas (no Desenhado, todo móvel), trazem o quarto de
   // volta pintado (a sombra e a luz não giram): aqui só gira o resto. O giro é o da imagem colada
   // (a do Atual pode estar no lugar da Desenhada enquanto ela pinta). O vaso Desenhado não gira nada.
@@ -619,6 +627,30 @@ function drawTexturedFurniture(
   }
   graphics.restore()
   return true
+}
+
+/**
+ * A ARTE QUE JÁ ESTAVA NA TELA (30/12/2026): trocar a versão, a cor ou o material pede uma imagem nova, e até ela ficar pronta a peça virava uma
+ * mancha chapada. Agora fica a arte de antes, no mesmo lugar, e a nova entra de uma vez. Só a da mesma peça na mesma vista: um barril não
+ * espera com a cara de uma cadeira.
+ */
+interface ArteNaTela {
+  readonly mobilia: PropSilhouette['mobilia']
+  readonly vista: 'tres-quartos' | undefined
+  readonly imagem: ImagemDoMovel
+}
+interface ArtesDoDono {
+  readonly antes: ReadonlyMap<string, ArteNaTela> | undefined
+  readonly agora: Map<string, ArteNaTela>
+}
+const artesNaTela = new WeakMap<Graphics, ReadonlyMap<string, ArteNaTela>>()
+
+const nomeNoDono = (prop: PropSilhouette): string => prop.id ?? `${prop.x};${prop.y}`
+
+function arteAnterior({ antes }: ArtesDoDono, prop: PropSilhouette, vista: 'tres-quartos' | undefined): ImagemDoMovel | null {
+  const arte = antes?.get(nomeNoDono(prop))
+  if (arte === undefined || arte.mobilia !== prop.mobilia || arte.vista !== vista || arte.imagem.textura.destroyed) return null
+  return arte.imagem
 }
 
 /**
@@ -677,6 +709,7 @@ export function drawPropSilhouettes(
   // A 3/4 só com a chave de obra: desligada, a vista do arquivo não muda nada na tela.
   // A vista é de cada móvel: a escolha dele ou, sem escolha, a da cena.
   const vistaDe = (prop: PropSilhouette): 'tres-quartos' | undefined => (obraLigada && movelEmTresQuartos(prop, vistaDosMoveis) ? 'tres-quartos' : undefined)
+  const artes: ArtesDoDono = { antes: artesNaTela.get(graphics), agora: new Map() }
   raster?.abrirPassada(graphics, repintar)
   try {
     let drawn = 0
@@ -684,7 +717,7 @@ export function drawPropSilhouettes(
     for (const prop of naOrdemDeDesenho(props, vistaDosMoveis)) {
       if (!hasDrawableGeometry(prop)) continue
       if (esperaOMotor && prop.mobilia !== undefined && comTextura(prop)) drawSoftSilhouette(graphics, prop, null, grid)
-      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas)) {
+      else if (raster === null || modulo === null || !comTextura(prop) || !drawTexturedFurniture(graphics, prop, raster, modulo, cameraScale, rendererResolution, grid, vistaDe(prop), gradeDoMapa, sombra, alturas, artes)) {
         drawSilhouette(graphics, prop, grid, edgeWidth)
       }
       drawn += 1
@@ -692,5 +725,6 @@ export function drawPropSilhouettes(
     return drawn
   } finally {
     raster?.fecharPassada()
+    artesNaTela.set(graphics, artes.agora)
   }
 }

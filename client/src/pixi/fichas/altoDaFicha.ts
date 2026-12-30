@@ -8,6 +8,9 @@ import { FOLGA_DOS_SELOS_PX, folgaDosSelos } from '../tokenPhotoSprite'
  * o de baixo acaba; quem partia do raio do disco escrevia em cima do rosto.
  */
 
+/** Do casco ao número da altura: a folga de sempre é uma parte do raio, e o raio de uma nave o deixaria a casas dela. */
+const FOLGA_NO_CORPO_PX = 8
+
 /** O y do que a ficha tem mais alto: o disco, a `cabeca` que passa dele e, por cima, as marcas e os selos à vista. */
 export function topoDaFicha(raio: number, porCima: readonly (Graphics | Text | null)[], cabeca: number | null): number {
   let topo = Math.min(-raio, cabeca ?? -raio)
@@ -23,8 +26,8 @@ export function topoDaFicha(raio: number, porCima: readonly (Graphics | Text | n
   return topo
 }
 
-/** O y do pé dos selos. Sem personagem que sai da moldura, o de sempre, contado do disco. */
-export function peDosSelos(raio: number, marcas: Graphics, cabeca: number | null): number {
-  const deSempre = -raio - folgaDosSelos(raio)
+/** O y do pé dos selos. Sem personagem que sai da moldura, o de sempre, contado do disco. `noCorpo`: a arte do veículo, e a folga não cresce com ele. */
+export function peDosSelos(raio: number, marcas: Graphics, cabeca: number | null, noCorpo = false): number {
+  const deSempre = -raio - (noCorpo ? FOLGA_NO_CORPO_PX : folgaDosSelos(raio))
   return cabeca === null ? deSempre : Math.min(deSempre, topoDaFicha(raio, [marcas], cabeca) - FOLGA_DOS_SELOS_PX)
 }

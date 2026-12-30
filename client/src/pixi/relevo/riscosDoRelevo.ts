@@ -5,8 +5,9 @@ import type { MedidaDaMalha } from '../../regras/caverna/malha'
 import { voltasDasCelulas } from '../../regras/caverna/previa'
 import { comprimento, type Ponto } from '../../regras/cidade/contas'
 import { colunaDe, lerMancha, linhaDe } from '../../regras/relevo/celulas'
+import { fioDoRio, type QuedaDoRio } from '../../regras/relevo/agua'
 import type { PassagemPrevista } from '../../regras/relevo/gestos'
-import { dizerAltura, larguraDaFace } from '../../regras/relevo/medidas'
+import { dizerAltura, dizerQueda, larguraDaFace } from '../../regras/relevo/medidas'
 import { contornoDoPenhasco, degrausDaMontanha } from '../../regras/relevo/montanha'
 import type { FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo } from '../../types/mapa/relevo'
 import { BRASA, LATAO } from '../bairro/riscos'
@@ -155,6 +156,23 @@ export function riscarPassagem(pena: PenaDoRelevo, a: Ponto, b: Ponto, { faixas,
   return placas
 }
 
+// ---------------------------------------------------------------- o rio
+
+const emPontos = (xy: readonly number[]): Ponto[] => Array.from({ length: xy.length / 2 }, (_, k): Ponto => [xy[k * 2], xy[k * 2 + 1]])
+
+/** A faixa da água na cor dela, e a queda de cada degrau por onde ela vai cair. */
+export function riscarRio(pena: PenaDoRelevo, traco: readonly Ponto[], largura: number, cor: number, quedas: readonly QuedaDoRio[]): Placa[] {
+  const { g, grade } = pena
+  linha(pena, emPontos(fioDoRio(traco)))
+  g.stroke({ width: largura * grade, color: cor, alpha: 0.6, cap: 'round', join: 'round' })
+  return quedas.map(({ de, ate, altura }) => {
+    const l = comprimento(ate[0] - de[0], ate[1] - de[1]) || 1
+    const [nx, ny] = [(-(ate[1] - de[1]) / l) * (largura / 2), ((ate[0] - de[0]) / l) * (largura / 2)]
+    riscar(pena, () => linha(pena, [[de[0] + nx, de[1] + ny], [de[0] - nx, de[1] - ny]]), LATAO, 3)
+    return { x: ((de[0] + ate[0]) / 2) * grade, y: ((de[1] + ate[1]) / 2) * grade, texto: dizerQueda(altura) }
+  })
+}
+
 // ---------------------------------------------------------------- o pincel
 
 /** O que o pincel já cobriu, enquanto o mapa de verdade não chega: cada fileira vira poucos retângulos, e nada escurece duas vezes. */
@@ -212,6 +230,7 @@ export function riscarForma(pena: PenaDoRelevo, forma: FormaDoRelevo, medida: Me
   } else if (forma.tipo === 'penhasco') {
     hachura(pena, forma.linha, forma.lado, cor)
     riscar(pena, () => tracejado(pena, fechar(contornoDoPenhasco(forma)), ...DO_PENHASCO), cor, grossura)
-  } else if (forma.tipo === 'passagem' || forma.tipo === 'ponte') riscar(pena, () => void pena.g.poly(naTela(cantosDaFaixa(forma), pena.grade), true), cor, grossura)
+  } else if (forma.tipo === 'rio') riscar(pena, () => linha(pena, emPontos(fioDoRio(forma.linha))), cor, grossura)
+  else if (forma.tipo === 'passagem' || forma.tipo === 'ponte') riscar(pena, () => void pena.g.poly(naTela(cantosDaFaixa(forma), pena.grade), true), cor, grossura)
   else for (const volta of voltasDaMancha(forma.celulas, medida)) riscar(pena, () => void pena.g.poly(naTela(volta, pena.grade), true), cor, grossura)
 }
