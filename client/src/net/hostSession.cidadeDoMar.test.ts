@@ -261,7 +261,7 @@ describe('a cidade com mar para a jogadora', () => {
     const ateABorda: Caixa = Math.abs(rx) > Math.abs(ry) ? (rx > 0 ? [mx - 1, 0, width, height] : [0, 0, mx + 1, height]) : ry > 0 ? [0, my - 1, width, height] : [0, 0, width, my + 1]
     for (const [caixaDela, inteiraNaTela] of [[[mx - 2, my - 2, mx + 2, my + 2], true], [ateABorda, false]] as const) {
       const map = { ...inteira, ...zona(caixaDela) }
-      const naTela = obraNoPonto(filterMapForPlayer(com(map, ANTES_DO_MEIO), 'ana', { ana: ['ana'] }, RAIO * G).map.floor, 0)?.({ x: MEIO[0] * G, y: MEIO[1] * G }) ?? null
+      const naTela = obraNoPonto(filterMapForPlayer(com(map, ANTES_DO_MEIO), 'ana', { ana: ['ana'] }, RAIO * G).map.floor, 0, G)?.({ x: MEIO[0] * G, y: MEIO[1] * G }) ?? null
       expect(naTela !== null, 'a ponte na tela dela').toBe(inteiraNaTela)
       expect(passo(map, ANTES_DO_MEIO, MEIO) === 'token.move.accepted', 'o passo').toBe(inteiraNaTela)
     }

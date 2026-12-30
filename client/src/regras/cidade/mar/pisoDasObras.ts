@@ -4,9 +4,10 @@
  */
 import { pontosDoCorredor } from '../../../lib/floorSdf'
 import { pisoDe } from '../../../lib/pisoDaEntidade'
+import type { Ponto } from '../contas'
 import type { FloorPiece, RegionPoint } from '../../../types/map'
 import type { TipoDaObra } from '../../../types/mapa/cidadeDoMar'
-import { linhaPorTipo } from './linhaPorTipo'
+import { aMaisNaLargura, pedacosEmCasas } from './linhaPorTipo'
 import { ehChaoNaAgua, ehSeca } from './obraDaRua'
 
 /** Lado de cada bloco do índice, em px de mundo: umas quatro casas da grade comum. */
@@ -25,14 +26,17 @@ interface Pedaco {
 
 export type ObraNoPonto = (p: RegionPoint) => TipoDaObra | null
 
-function pedacosDaPeca(peca: FloorPiece): Pedaco[] {
+function pedacosDaPeca(peca: FloorPiece, grade: number): Pedaco[] {
   const { obra, shape } = peca
   if (obra === undefined || shape.kind !== 'corridor') return []
-  const linha: readonly RegionPoint[] = pontosDoCorredor(shape)
-  const meia = Math.max(...shape.points.map((p) => p.width)) / 2
-  const entre = (a: RegionPoint, b: RegionPoint, t: number): RegionPoint => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t })
-  return linhaPorTipo(linha, obra.trechos, entre).flatMap(({ tipo, pontos }) =>
-    tipo === null || !ehChaoNaAgua(tipo) ? [] : pontos.slice(1).map((b, i): Pedaco => ({ tipo, a: pontos[i], b, meia, abre: i === 0, fecha: i === pontos.length - 2 })))
+  const emCasas = pontosDoCorredor(shape).map((p): Ponto => [p.x / grade, p.y / grade])
+  const daRua = Math.max(...shape.points.map((p) => p.width)) / 2
+  return pedacosEmCasas(emCasas, obra.trechos, grade).flatMap(({ tipo, linha }) => {
+    if (tipo === null || !ehChaoNaAgua(tipo)) return []
+    const pontos = linha.map(([x, y]): RegionPoint => ({ x: x * grade, y: y * grade }))
+    const meia = daRua + (aMaisNaLargura(tipo) / 2) * grade
+    return pontos.slice(1).map((b, i): Pedaco => ({ tipo, a: pontos[i], b, meia, abre: i === 0, fecha: i === pontos.length - 2 }))
+  })
 }
 
 function noPedaco({ a, b, meia, abre, fecha }: Pedaco, p: RegionPoint): boolean {
@@ -43,11 +47,11 @@ function noPedaco({ a, b, meia, abre, fecha }: Pedaco, p: RegionPoint): boolean 
   return Math.hypot(p.x - (a.x + dx * k), p.y - (a.y + dy * k)) <= meia
 }
 
-function montar(floor: readonly FloorPiece[], piso: number): ObraNoPonto | null {
+function montar(floor: readonly FloorPiece[], piso: number, grade: number): ObraNoPonto | null {
   const blocos = new Map<number, Pedaco[]>()
   for (const peca of floor) {
     if (peca.obra === undefined || pisoDe(peca) !== piso) continue
-    for (const pedaco of pedacosDaPeca(peca)) {
+    for (const pedaco of pedacosDaPeca(peca, grade)) {
       const { a, b, meia } = pedaco
       for (let i = Math.floor((Math.min(a.x, b.x) - meia) / BLOCO); i <= Math.floor((Math.max(a.x, b.x) + meia) / BLOCO); i += 1) {
         for (let j = Math.floor((Math.min(a.y, b.y) - meia) / BLOCO); j <= Math.floor((Math.max(a.y, b.y) + meia) / BLOCO); j += 1) {
@@ -73,19 +77,20 @@ function montar(floor: readonly FloorPiece[], piso: number): ObraNoPonto | null 
 }
 
 /** Guardado pela lista de chão, que troca de objeto a cada edição. */
-const guardados = new WeakMap<readonly FloorPiece[], Map<number, ObraNoPonto | null>>()
+const guardados = new WeakMap<readonly FloorPiece[], { readonly grade: number; readonly porPiso: Map<number, ObraNoPonto | null> }>()
 
-/** A obra em que cada ponto do piso está (`null` = nenhuma), ou `null` quando o piso não tem obra na água. */
-export function obraNoPonto(floor: readonly FloorPiece[] | undefined, piso: number): ObraNoPonto | null {
+/** A obra em que cada ponto do piso está (`null` = nenhuma), ou `null` quando o piso não tem obra na água. `grade`: a casa do mapa, em px. */
+export function obraNoPonto(floor: readonly FloorPiece[] | undefined, piso: number, grade: number): ObraNoPonto | null {
   if (floor === undefined || floor.length === 0) return null
-  let porPiso = guardados.get(floor)
-  if (porPiso === undefined) {
-    porPiso = new Map()
-    guardados.set(floor, porPiso)
+  let guardado = guardados.get(floor)
+  if (guardado?.grade !== grade) {
+    guardado = { grade, porPiso: new Map() }
+    guardados.set(floor, guardado)
   }
+  const { porPiso } = guardado
   let pronta = porPiso.get(piso)
   if (pronta === undefined) {
-    pronta = montar(floor, piso)
+    pronta = montar(floor, piso, grade)
     porPiso.set(piso, pronta)
   }
   return pronta

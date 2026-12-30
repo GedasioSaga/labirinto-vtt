@@ -11,6 +11,7 @@ import { trechosDasRuas, type CenaDaCidade } from '../terreno'
 import { aguaEm, ladoDaAgua, type CampoDoMar } from './campo'
 import { campoDaCena } from './campoDaCena'
 import { amostrar } from './curvas'
+import { CASA_DA_PONTE, pedacosEmCasas } from './linhaPorTipo'
 import { noNivel, pelaMargem, trechosNaAgua } from './margem'
 
 /** Até aqui, ponte de madeira (se a rua não é larga); até ali, de pedra; mais que isso, balsa. */
@@ -22,10 +23,6 @@ const ENCONTRO = 1.2
 const RAMPA_DA_BALSA = 3.5
 /** O píer de cada margem de onde sai o barco. */
 const PIER_DO_BARCO = 7
-/** Fundo das casas em cima da ponte. */
-const CASA_DA_PONTE = 5
-/** O que a ponte com casas soma de cada lado da rua. */
-export const LADO_DAS_CASAS = CASA_DA_PONTE + 0.7
 
 export const NOMES_DAS_TRAVESSIAS: readonly { readonly id: TravessiaDaRua | 'auto'; readonly nome: string }[] = [
   { id: 'auto', nome: 'Automática' }, { id: 'madeira', nome: 'Madeira' }, { id: 'pedra', nome: 'Pedra' }, { id: 'casas', nome: 'Com casas' }, { id: 'balsa', nome: 'Balsa' }, { id: 'barco', nome: 'Barco' }, { id: 'nada', nome: 'Nada' },
@@ -106,17 +103,17 @@ const naPonte = (c: CasaLeve): boolean => (c[MARCAS] & MARCA_DA_PONTE) !== 0
 /** As casas em cima de cada ponte com casas, do bairro mais perto. A que já estava no lugar continua a mesma. */
 function comAsCasasDasPontes(cena: CenaDaCidade, campo: CampoDoMar): Omit<ObrasDaCena, 'obras'> {
   const velhas = new Map(cena.casas.filter(naPonte).map((c) => [`${c[X]}|${c[Y]}`, c]))
-  const pontes = cena.ruas.flatMap((r) => (r.obra?.trechos ?? []).flatMap(([tipo, de, ate]) => (tipo === 'casas' ? [{ r, de: de / cena.grade, ate: ate / cena.grade }] : [])))
+  const pontes = cena.ruas.flatMap((r) => (r.obra === undefined || !r.obra.trechos.some(([tipo]) => tipo === 'casas') ? [] : pedacosEmCasas(r.linha, r.obra.trechos, cena.grade).flatMap(({ tipo, linha }) => (tipo === 'casas' ? [{ r, linha }] : []))))
   if ((velhas.size === 0 && pontes.length === 0) || cena.bairros.length === 0) return { cena, nasceram: 0, sairam: 0 }
   let proximo = cena.proximo
-  const daPonte = pontes.flatMap(({ r, de, ate }) => {
+  const daPonte = pontes.flatMap(({ r, linha }) => {
     // Onde outra rua, um píer ou o quebra-mar passa por ali, a casa não nasce.
     const vizinhas = trechosDasRuas(cena.ruas.filter((outra) => outra !== r))
     const livre = (c: CasaLeve): boolean => {
       const P = cantosDaCasa(c)
       return !vizinhas.perto(caixaDosPontos(P, 0.2)).some((s) => distanciaDoRetangulo(P, s.a, s.b) < s.r)
     }
-    return casasDaPonte(campo, r, r.chave, de, ate).filter(livre)
+    return casasDaPonte(campo, linha, r.largura, r.chave).filter(livre)
   }).map((c): CasaLeve => {
     const velha = velhas.get(`${c[X]}|${c[Y]}`)
     if (velha !== undefined) return velha
@@ -151,12 +148,12 @@ export function dizerDaTravessia(obra: ObraDaRua | undefined, grade: number): st
 }
 
 /** A casa em cima da ponte é uma casa leve comum, com a marca dela: conta na cidade e não abre. `n` e bairro são de quem chama. */
-export function casasDaPonte(campo: CampoDoMar, rua: Pick<RuaNaAgua, 'linha' | 'largura'>, chave: number, de: number, ate: number): CasaLeve[] {
-  const medida = medirLinha(rua.linha)
+export function casasDaPonte(campo: CampoDoMar, linha: readonly Ponto[], largura: number, chave: number): CasaLeve[] {
+  const medida = medirLinha(linha)
   const casas: CasaLeve[] = []
-  const afasta = rua.largura / 2 + 0.25 + CASA_DA_PONTE / 2
+  const afasta = largura / 2 + 0.25 + CASA_DA_PONTE / 2
   for (const lado of [1, -1]) {
-    let s = de + ENCONTRO + 0.6
+    let s = ENCONTRO + 0.6
     let daVizinha = -1
     let antes: Cantos | null = null
     const lugarEm = (onde: number, w: number): { x: number; y: number; giro: number; P: Cantos } => {
@@ -167,7 +164,7 @@ export function casasDaPonte(campo: CampoDoMar, rua: Pick<RuaNaAgua, 'linha' | '
       const y = curto((a[1] + b[1]) / 2 + Math.cos(giro) * lado * afasta)
       return { x, y, giro, P: cantosDoRetangulo(x, y, giro, w, CASA_DA_PONTE) }
     }
-    for (let k = 0; s + 5 < ate - ENCONTRO; k += 1) {
+    for (let k = 0; s + 5 < medida.total - ENCONTRO; k += 1) {
       const q = (v: number): number => sorte(chave, 97, lado, k, v)
       // De tantas em tantas casas, um vão: dali quem atravessa vê a água.
       if (k % 4 === 3) {
@@ -178,7 +175,7 @@ export function casasDaPonte(campo: CampoDoMar, rua: Pick<RuaNaAgua, 'linha' | '
       const w = modelo === 2 ? 5 : 4
       // Do lado de dentro da curva os fundos se apertam: a casa anda até não encostar na de antes.
       let lugar = lugarEm(s, w)
-      while (antes !== null && retangulosSeTocam(lugar.P, antes) && s + w < ate) {
+      while (antes !== null && retangulosSeTocam(lugar.P, antes) && s + w < medida.total) {
         s += 0.3
         lugar = lugarEm(s, w)
       }

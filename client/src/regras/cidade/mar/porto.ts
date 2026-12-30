@@ -10,8 +10,7 @@ import { barradoDoQuintal, trechosDasRuas, type CenaDaCidade, type RuaDaCena, ty
 import { LARGURA_DA_AREIA } from './aneisDoMar'
 import { CAIS, FALESIA, PRAIA, aguaEm, beiraEm, rumoDoMar } from './campo'
 import { campoDaCena } from './campoDaCena'
-import { linhaPorTipo } from './linhaPorTipo'
-import { LADO_DAS_CASAS } from './travessias'
+import { aMaisNaLargura, pedacosEmCasas } from './linhaPorTipo'
 
 const VOLTA = Math.PI * 2
 /** Comprimento e largura de cada barco, em casas. */
@@ -58,13 +57,8 @@ const noCorpo = (partes: readonly number[], x: number, y: number, giro: number, 
 
 /** As partes das ruas que são obra, e as que são só travessia (balsa e barco), em casas. */
 function obrasDaCena({ ruas, grade }: CenaDaCidade): ObraNaAgua[] {
-  return ruas.flatMap((rua) => (rua.obra === undefined || rua.linha.length < 2 ? [] : linhaPorTipo(
-    rua.linha.map(([x, y]) => ({ x: x * grade, y: y * grade })), rua.obra.trechos, (a, b, t) => ({ x: mistura(a.x, b.x, t), y: mistura(a.y, b.y, t) }),
-  ).flatMap(({ tipo, pontos }): ObraNaAgua[] => {
-    if (tipo === null || tipo === 'nada' || tipo === 'costao') return []
-    const linha = pontos.map((p): Ponto => [p.x / grade, p.y / grade])
-    return [{ tipo, rua, linha, largura: rua.largura + (tipo === 'casas' ? 2 * LADO_DAS_CASAS : 0), medida: medirLinha(linha) }]
-  })))
+  return ruas.flatMap((rua) => (rua.obra === undefined || rua.linha.length < 2 ? [] : pedacosEmCasas(rua.linha, rua.obra.trechos, grade).flatMap(({ tipo, linha }): ObraNaAgua[] =>
+    (tipo === null || tipo === 'nada' || tipo === 'costao' ? [] : [{ tipo, rua, linha, largura: rua.largura + aMaisNaLargura(tipo), medida: medirLinha(linha) }]))))
 }
 
 /** Põe em `pecas` o porto e a beira do mar. Mapa sem mar, ou mar que não é de uma cidade: nada. */

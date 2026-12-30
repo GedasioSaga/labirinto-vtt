@@ -16,6 +16,7 @@ import { ESCOLHAS_DA_CIDADE } from '../pronta/escolhas'
 import { aindaEComoNasceu, lugarDaCidade, marcaDaCidade, ruasDaObra, terrenoDaObra } from '../pronta/lugar'
 import { FABRICA_DAS_ILHAS, planoDasIlhas } from './ilhas/plano'
 import { cidadeErguida, comIlhas, COSTEIRA, GRADE } from './mar.testkit'
+import { obraNoPonto } from './pisoDasObras'
 
 const G = GRADE
 
@@ -30,6 +31,12 @@ const terras = (map: MapData): Ponto[][] => (oMar(map).ilhas ?? []).filter((xy) 
 function naAgua(map: MapData): number {
   const agua = oMar(map)
   return (map.cidade?.casas ?? []).filter((c) => (c[MARCAS] & MARCA_DA_PONTE) === 0 && cantosDaCasa(c).some(([x, y]) => pontoNaAgua(agua, G, x * G, y * G))).length
+}
+
+/** As casas em cima da ponte com um canto fora do tabuleiro dela: ficariam boiando. */
+function foraDaPonte(map: MapData): number {
+  const obra = obraNoPonto(map.floor, 0, G)
+  return (map.cidade?.casas ?? []).filter((c) => (c[MARCAS] & MARCA_DA_PONTE) !== 0 && cantosDaCasa(c).some(([x, y]) => obra?.({ x: x * G, y: y * G }) !== 'casas')).length
 }
 
 const DE_PONTE: readonly TipoDaObra[] = ['madeira', 'pedra', 'casas']
@@ -82,6 +89,7 @@ describe('a cidade com mar', () => {
       const { casas, sobrepostas, naRua } = conferir(cenaDoMapa(map))
       if (sobrepostas + naRua > 0 || casas < (costeira ? CASAS_DA_COSTEIRA : piso)) faltas.push(`${qual}: ${casas} casas, ${sobrepostas} sobrepostas, ${naRua} na rua`)
       if (naAgua(map) > 0) faltas.push(`${qual}: ${naAgua(map)} casas na água`)
+      if (foraDaPonte(map) > 0) faltas.push(`${qual}: ${foraDaPonte(map)} casas boiando ao lado da ponte`)
       const { comCasa, aPe, comBarco, pontes } = caminhos(map)
 
       if (costeira) continue

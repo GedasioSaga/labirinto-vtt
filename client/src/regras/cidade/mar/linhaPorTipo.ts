@@ -1,5 +1,6 @@
 /** A linha da rua cortada onde a obra muda (P46): quem desenha, quem anda em cima e o recorte da jogadora partem dos mesmos pedaços. Pura. */
 import type { TipoDaObra, TrechoDaObra } from '../../../types/mapa/cidadeDoMar'
+import { distanciaDaLinha, mistura, type Ponto } from '../contas'
 
 interface NaLinha {
   readonly x: number
@@ -10,6 +11,22 @@ export interface PedacoDaLinha<P extends NaLinha> {
   /** `null` = chão comum. */
   readonly tipo: TipoDaObra | null
   readonly pontos: P[]
+}
+
+/** Fundo das casas em cima da ponte. */
+export const CASA_DA_PONTE = 5
+/** O que a ponte com casas soma de cada lado da rua: as casas ficam em cima dela, não na água. */
+export const LADO_DAS_CASAS = CASA_DA_PONTE + 0.7
+/** Até quanto a ponte com casas se afasta da reta e ainda se endireita. */
+const QUASE_RETA = 3
+
+/** O que a obra soma à largura da rua, em casas. */
+export const aMaisNaLargura = (tipo: TipoDaObra): number => (tipo === 'casas' ? 2 * LADO_DAS_CASAS : 0)
+
+/** A linha em que a obra se apoia, em casas. A ponte com casas é larga: na curva a ponta dela abriria em leque, e ela se endireita. */
+function linhaDaObra(tipo: TipoDaObra | null, linha: Ponto[]): Ponto[] {
+  const reta = [linha[0], linha[linha.length - 1]]
+  return tipo === 'casas' && linha.every(([x, y]) => distanciaDaLinha(reta, x, y) < QUASE_RETA) ? reta : linha
 }
 
 /** Pedaço mais curto que isto, em px, é sobra de arredondamento. */
@@ -44,4 +61,11 @@ export function linhaPorTipo<P extends NaLinha>(linha: readonly P[], trechos: re
   }
   por(null, s, total)
   return saida
+}
+
+/** Os pedaços de uma rua com a linha em casas da grade, cada um na linha em que se apoia. Os trechos seguem em px. */
+export function pedacosEmCasas(linha: readonly Ponto[], trechos: readonly TrechoDaObra[], grade: number): { readonly tipo: TipoDaObra | null; readonly linha: Ponto[] }[] {
+  const emPx = linha.map(([x, y]) => ({ x: x * grade, y: y * grade }))
+  return linhaPorTipo(emPx, trechos, (a, b, t) => ({ x: mistura(a.x, b.x, t), y: mistura(a.y, b.y, t) }))
+    .map(({ tipo, pontos }) => ({ tipo, linha: linhaDaObra(tipo, pontos.map((p): Ponto => [p.x / grade, p.y / grade])) }))
 }

@@ -13,8 +13,8 @@ export function EnfeitesDoMar() {
   return (
     <>
       <Regua id="lb-cidade-barcos" rotulo="Barcos ancorados no mar" limites={[BARCOS_NO_MAR.minimo, BARCOS_NO_MAR.maximo]} passo={1} dizer={barcosEmTexto} valor={noMar.barcos} aoMudar={(barcos) => mudar({ barcos })} />
-      <Regua id="lb-cidade-mata" rotulo="Mata" menos="Rala" mais="Fechada" valor={noMar.mata} aoMudar={(mata) => mudar({ mata })} />
-      <Regua id="lb-cidade-rochas" rotulo="Rochas e recifes" menos="Poucos" mais="Muitos" valor={noMar.rochas} aoMudar={(rochas) => mudar({ rochas })} />
+      <Regua id="lb-cidade-mata" rotulo="Mata" comTitulo menos="Rala" mais="Fechada" valor={noMar.mata} aoMudar={(mata) => mudar({ mata })} />
+      <Regua id="lb-cidade-rochas" rotulo="Rochas e recifes" comTitulo menos="Poucos" mais="Muitos" valor={noMar.rochas} aoMudar={(rochas) => mudar({ rochas })} />
     </>
   )
 }

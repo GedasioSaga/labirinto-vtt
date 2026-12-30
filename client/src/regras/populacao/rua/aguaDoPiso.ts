@@ -108,7 +108,7 @@ function montar(map: MapData, piso: number, aguas: readonly AguaComCaixa[], { po
   if (aguas.length === 0 && naRegiaoDeAgua === null) return null
   const entorno = entornoDaAgua({ largura: map.width * grid, altura: map.height * grid, regioes, ocultas: [], chao, passo: map.floorStyle.sampleStep, props: [] })
   const comOChao = aguas.map((a) => ({ ...a, corte: corteDoRio(a.agua, comportas, grid), coberta: chaoPorCimaDaAgua(a.agua, grid, entorno) }))
-  const obraEm = obraNoPonto(obras, piso)
+  const obraEm = obraNoPonto(obras, piso, grid)
   const naPonte = (x: number, y: number): boolean => naPonteDoPiso(pontes, piso, { x, y }) || (obraEm?.({ x, y }) ?? null) !== null
   const responder = (coluna: number, linha: number): boolean => {
     const pontos = PONTOS_DA_CASA.map(([dx, dy]) => ({ x: (coluna + dx) * grid, y: (linha + dy) * grid }))

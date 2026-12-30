@@ -112,7 +112,7 @@ type CaminhoNaAgua = (p: RegionPoint, naAlta: boolean) => boolean
 function caminhosDoPiso(map: MapaComAgua, piso: number, ponteEscondida: (prop: Prop) => boolean): CaminhoNaAgua {
   // `?? []`: mapa montado fora do `deserializeMap` (teste, cena antiga em cache) pode vir sem a lista.
   const pontes = pontesDoPiso(map.props ?? [], piso, ponteEscondida)
-  const obraEm = obraNoPonto(map.floor, piso)
+  const obraEm = obraNoPonto(map.floor, piso, map.grid)
   return (p, naAlta) => {
     const obra = obraEm?.(p) ?? null
     return (obra !== null && (!naAlta || ehSeca(obra))) || (!naAlta && naPonte(pontes, p))
@@ -228,7 +228,7 @@ export function aguaNoPiso(
   if (aguas.length === 0 && piso === 0) return marDoFundo(map, escondida)
   if (aguas.length === 0) return null
   const naAgua = (p: RegionPoint): boolean => aguas.some((a) => molha(a, p) && escondida?.(a.agua, p) !== true)
-  const obraEm = obraNoPonto(map.floor, piso)
+  const obraEm = obraNoPonto(map.floor, piso, map.grid)
   if (obraEm === null) return naAgua
   return (p) => {
     const obra = obraEm(p)

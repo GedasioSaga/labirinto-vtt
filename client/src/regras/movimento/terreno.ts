@@ -129,7 +129,7 @@ function pesosDoPiso(map: MapData, piso: number): PesosDoPiso {
   return {
     aguas: aguasQuePesam(map.aguas ?? SEM_ITENS, props, map, piso),
     pontes: pontesGuardadas(props, caso, () => props.filter((p) => ehCaminhoSobreAAgua(p) && pisoDe(p) === piso)),
-    obraEm: obraNoPonto(map.floor, piso),
+    obraEm: obraNoPonto(map.floor, piso, grid),
     areas: areasGuardadas(regioes, caso, () => repartirPelasCasas(areasDificeis(regioes, piso), grid, doMapa)),
     barrancos: barrancosGuardados(segmentos, caso, () => repartirPelasCasas(segmentos.map((s) => ({ item: s, caixa: caixaDosPontos([{ x: s.ax, y: s.ay }, { x: s.bx, y: s.by }]) })), grid, doMapa)),
     moveis: moveisGuardados(obstaculos, caso, () => repartirPelasCasas(obstaculos.map((o) => ({ item: o, caixa: caixaDosPontos(o.contorno) })), grid, doMapa)),

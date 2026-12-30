@@ -35,7 +35,7 @@ export function EscolhasDasIlhas() {
         <Regua id="lb-cidade-ilha-principal" rotulo="Tamanho da principal" limites={[TAMANHO_DA_PRINCIPAL.minimo, TAMANHO_DA_PRINCIPAL.maximo]} passo={2} dizer={emQuadrados} valor={ilhas.principal} aoMudar={(principal) => mudar({ principal })} />
         <Regua id="lb-cidade-ilhas-outras" rotulo="Tamanho das outras" limites={[TAMANHO_DAS_OUTRAS.minimo, TAMANHO_DAS_OUTRAS.maximo]} passo={1} dizer={emQuadrados} valor={ilhas.outras} aoMudar={(outras) => mudar({ outras })} />
         <div className="lb-field"><p className="lb-label lb-cidade-titulo">Quanto variam</p></div>
-        <Regua id="lb-cidade-ilhas-variam" rotulo="Quanto variam" menos="Todas iguais" mais="Bem diferentes" valor={ilhas.varia} aoMudar={(varia) => mudar({ varia })} />
+        <Regua id="lb-cidade-ilhas-variam" rotulo="Quanto variam" comTitulo menos="Todas iguais" mais="Bem diferentes" valor={ilhas.varia} aoMudar={(varia) => mudar({ varia })} />
         <Regua id="lb-cidade-ilhas-mar" rotulo="Mar entre elas" limites={[MAR_ENTRE_ELAS.minimo, MAR_ENTRE_ELAS.maximo]} passo={1} dizer={emQuadrados} valor={marEntreElas(ilhas, false)} aoMudar={(distancia) => mudar({ distancia })} />
         <ReguaOuAutomatica id="lb-cidade-ilhas-sem-casa" rotulo="Ilhas sem casa" minimo={ILHAS_SEM_CASA.minimo} maximo={Math.max(ILHAS_SEM_CASA.minimo, quantas - 1)} dizer={ilhasEmTexto} valor={ilhas.semCasa} aoMudar={(semCasa) => mudar({ semCasa })} />
         <Escolha rotulo="Beira das ilhas" opcoes={BEIRAS} valor={ilhas.beira} aoEscolher={(beira) => mudar({ beira })} />

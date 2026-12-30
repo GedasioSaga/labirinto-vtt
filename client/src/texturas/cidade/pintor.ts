@@ -17,7 +17,6 @@ import type { ModeloDoTeto } from '../../lib/telhado/paletas'
 import { alcanceDaPeca, lerBlocoDoQuintal, type PecaDoQuintal } from '../../regras/cidade/blocoDoQuintal'
 import { Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, distanciaAoTrecho, distanciaDaLinha, entre, mistura, sorte, suave, type Caixa, type Cantos, type Ponto } from '../../regras/cidade/contas'
 import { cantosDoLugar, lerPintura, telhaDaTinta } from '../../regras/cidade/modelos'
-import { LADO_DAS_CASAS } from '../../regras/cidade/mar/travessias'
 import { BORDA_DA_RUA, CHAOS_DA_RUA, type ChaoDaRua } from '../../regras/cidade/ruas'
 import type { FloorPiece } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
@@ -272,7 +271,7 @@ export function criarPintor(): PintorDaCidade {
   function terraPisada(cena: CenaDoPintor): TerraPisada {
     // A casa em cima da ponte não tem chão em volta.
     const pontes = (cena.obras ?? []).filter((o) => o.tipo === 'casas')
-    const naPonte = (x: number, y: number): boolean => pontes.some(({ linha, largura }) => distanciaDaLinha(linha, x, y) < largura / 2 + LADO_DAS_CASAS)
+    const naPonte = (x: number, y: number): boolean => pontes.some(({ linha, largura }) => distanciaDaLinha(linha, x, y) < largura / 2)
     const cantos = cena.casas.flatMap(([x, y, giro, modelo]) => (pontes.length > 0 && naPonte(x, y) ? [] : [cantosDoLugar({ x, y, giro, modelo })]))
     if (cantos.length === 0) return { x0: 0, y0: 0, L: 0, A: 0, terra: new Float32Array(0) }
     const caixa = caixaDosPontos(cantos.flat(), ALCANCE_DA_TERRA + 2)

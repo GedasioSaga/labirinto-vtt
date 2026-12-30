@@ -9,7 +9,7 @@ import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
 import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type RuaNoPintor } from '../../texturas/cidade/pintor'
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
 import { FOLGA_DA_OBRA_PINTADA, obraPintada, type ObraNoPintor } from '../../texturas/cidade/pintorDasObras'
-import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
+import { aMaisNaLargura, pedacosEmCasas } from '../../regras/cidade/mar/linhaPorTipo'
 import { pieceBounds, pontosDoCorredor } from '../../lib/floorSdf'
 import { temMaterial } from '../../lib/terrenoDoChao'
 import type { FloorPiece, MapData } from '../../types/map'
@@ -73,14 +73,14 @@ function lerAPeca(peca: FloorPiece, grade: number): DaPeca {
   const pintada = chaoDaRuaPintada(peca)
   const largura = Math.max(...shape.points.map((p) => p.width)) / grade
   const comum = { largura, terra: peca.material === 'terra-batida', ...(pintada === null ? {} : { pintada, borda: peca.borda ?? 0 }) }
-  const linha = pontosDoCorredor(shape)
-  if (obra === undefined) return { ruas: [{ linha: emCasas(linha, grade), ...comum }], obras: [] }
-  const pedacos = linhaPorTipo(linha, obra.trechos, (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, width: a.width }))
+  const daRua = emCasas(pontosDoCorredor(shape), grade)
+  if (obra === undefined) return { ruas: [{ linha: daRua, ...comum }], obras: [] }
+  const pedacos = pedacosEmCasas(daRua, obra.trechos, grade)
   return {
-    ruas: pedacos.flatMap(({ tipo, pontos }) => (tipo === null ? [{ linha: emCasas(pontos, grade), ...comum }] : [])),
-    obras: pedacos.flatMap(({ tipo, pontos }): ObraNoPintor[] => {
+    ruas: pedacos.flatMap(({ tipo, linha }) => (tipo === null ? [{ linha, ...comum }] : [])),
+    obras: pedacos.flatMap(({ tipo, linha }): ObraNoPintor[] => {
       const qual = tipo === null ? null : obraPintada(tipo)
-      return qual === null ? [] : [{ tipo: qual, linha: emCasas(pontos, grade), largura, ...(obra.mar === undefined ? {} : { mar: obra.mar }) }]
+      return tipo === null || qual === null ? [] : [{ tipo: qual, linha, largura: largura + aMaisNaLargura(tipo), ...(obra.mar === undefined ? {} : { mar: obra.mar }) }]
     }),
   }
 }
