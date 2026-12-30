@@ -246,4 +246,9 @@ folhas do lote 2; os lotes 1 dessas 7 salas entraram por delegação, sem ele ve
   O nome no casco é o letreiro de sempre, e o balanço (`soNoAr`) só aparece no cartão do veículo. Quem voa é dito em `regras/veiculo/corpo.ts`.
 - BASES NO CÉU (30/12/2026, `docs/planos/bases-no-ceu/LISTA.md`): fichas em `doMovelDaArteNova/basesNoCeu.ts`, desenho em `texturas/meioTermo/moveis/basesNoCeu/`, o mesmo grupo
   `ceu`. O animador `passa` é a peça que atravessa a pegada e some nas pontas (a nuvem, a água, os pássaros), e os efeitos `agua` e `nuvem` têm chave, transparência e velocidade.
+- BASE DE TRANSMISSÃO POR FORA (30/12/2026, `docs/planos/transmissao-por-fora/LISTA.md`): fichas em `doMovelDaArteNova/basePorFora.ts`, grupo `baseDeTransmissao`, desenho em
+  `texturas/meioTermo/moveis/basePorFora/`. As de pedra branca com faixa usam as duas tintas da Marinha (`mobiliaCor` = pedra, `mobiliaCorDaLinha` = faixa), mas são desenho
+  do motor e não imagem: a cor entra na chave (`chaveDoMovel.ts`) só quando difere da de fábrica. O emblema é uma versão ("Com emblema", "Lisa", "Imagem sua").
+  A lente da torre-farol e a cabeça do holofote de vigia andam pela mesma conta da luz do mapa (`lib/fachoDoFarol.ts`; `varre` = vai e volta em vez de dar a volta).
+  A antena parabólica grande e a torre de hastes com cabos são versões das que já existiam (`colossal` e `grande`), e não peças novas.
 - Testes: `steampunk.test.ts` (busca, versões, grupos, emenda do cano), `efeitosDaPeca.test.ts` e `pixi/maquinasAndando.test.ts` (o movimento a cada 0,1 s).
