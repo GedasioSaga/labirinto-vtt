@@ -7,7 +7,7 @@ import type { EstiloBranco } from '../../types/mapa/estiloDaCidade'
 import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
 import { ehDaPraca } from './becos'
 import { Blocos, CASA, LIVRE, RUA, caixaDosPontos, caixasSeTocam, cantosDoRetangulo, comprimento, curto, medirLinha, mistura, naMalha, sorte, type Malha, type Ponto } from './contas'
-import { BAIRRO, CASAS_COMUNS, MODELO, MODELOS, X, Y, lugarDaCasa } from './modelos'
+import { BAIRRO, CASAS_COMUNS, MODELOS, X, Y, lugarDaCasa } from './modelos'
 import { caixaDaRua, type CenaDaCidade } from './terreno'
 
 /** Acima disto a cidade tem um anexo por casa em vez de quatro: é o que segura 10.000 casas lisas. */
