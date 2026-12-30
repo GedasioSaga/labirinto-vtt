@@ -43,7 +43,8 @@ function campo(de: unknown, nome: string): unknown {
 /** Os arquivos dos objetos com som que a tela leva: os do mapa inteiro, ou só os que o remendo trouxe. */
 function sonsDosObjetosDaTela(carga: object): string[] {
   const map = campo(carga, 'map')
-  const listas = [campo(map, 'props'), campo(campo(map, 'set'), 'props'), campo(campo(campo(map, 'items'), 'props'), 'change')]
+  // Os objetos, e as águas do relevo que caem em cachoeira.
+  const listas = ['props', 'aguas'].flatMap((nome) => [campo(map, nome), campo(campo(map, 'set'), nome), campo(campo(campo(map, 'items'), nome), 'change')])
   const ids = new Set<string>()
   for (const lista of listas) {
     if (!Array.isArray(lista)) continue

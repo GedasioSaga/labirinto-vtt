@@ -10,6 +10,8 @@ const TETO_DE_FORMAS = 4000
 const TETO_DE_PATAMARES = 12_000
 const TETO_DE_ANDARES = 60
 const TETO_DE_PONTOS = 2000
+/** O rio mais fino e o mais largo, em quadrados: a casa do mapa pode ter mudado de tamanho depois que o relevo nasceu. */
+const LARGURA_DO_LEITO = [0.25, 24] as const
 const COR = /^#[0-9a-f]{6}$/i
 
 const numero = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
@@ -28,8 +30,23 @@ function lerCelulas(v: unknown): ManchaDeCelulas | null {
   return lerMancha(mancha) === null ? null : mancha
 }
 
-function lerForma(v: unknown, id: string): FormaDoRelevo | null {
+const lerLinha = (v: unknown): PontoDoRelevo[] => lista(v).slice(0, TETO_DE_PONTOS).map(ponto).filter((p): p is PontoDoRelevo => p !== null)
+
+/** O rio e o lago só valem com a água deles no mapa. */
+function lerMolhada(v: Record<string, unknown>, id: string, aguas: ReadonlySet<string>): FormaDoRelevo | null {
+  if (typeof v.agua !== 'string' || !aguas.has(v.agua)) return null
+  if (v.tipo === 'lago') {
+    const celulas = lerCelulas(v.celulas)
+    const pintado = lerCelulas(v.pintado)
+    return celulas === null ? null : { id, tipo: 'lago', agua: v.agua, celulas, ...(pintado === null ? {} : { pintado }) }
+  }
+  const linha = lerLinha(v.linha)
+  return linha.length < 2 ? null : { id, tipo: 'rio', agua: v.agua, linha, largura: dentroDe(v.largura, ...LARGURA_DO_LEITO, 2) }
+}
+
+function lerForma(v: unknown, id: string, aguas: ReadonlySet<string>): FormaDoRelevo | null {
   if (!isRecord(v)) return null
+  if (v.tipo === 'rio' || v.tipo === 'lago') return lerMolhada(v, id, aguas)
   const beira = BEIRAS.find((b) => b === v.beira) ?? 'rochosa'
   if (v.tipo === 'montanha') {
     if (!numero(v.x) || !numero(v.y)) return null
@@ -39,7 +56,7 @@ function lerForma(v: unknown, id: string): FormaDoRelevo | null {
     }
   }
   if (v.tipo === 'penhasco') {
-    const linha = lista(v.linha).slice(0, TETO_DE_PONTOS).map(ponto).filter((p): p is PontoDoRelevo => p !== null)
+    const linha = lerLinha(v.linha)
     if (linha.length < 2) return null
     return { id, tipo: 'penhasco', linha, lado: v.lado === -1 ? -1 : 1, altura: Math.round(dentroDe(v.altura, 1, TETO, 5)), fundo: dentroDe(v.fundo, ...FUNDO_DO_PENHASCO, 14), beira, ...material(v.material) }
   }
@@ -71,13 +88,15 @@ function lerCara(v: unknown): CaraDoRelevo {
   }
 }
 
-function lerAndar(v: unknown): AlturasDoPiso | null {
+const SEM_RIO: Pick<PatamarDoRelevo, 'semRio'> = { semRio: true }
+
+function lerAndar(v: unknown, aguas: ReadonlySet<string>): AlturasDoPiso | null {
   if (!isRecord(v)) return null
   const vistos = new Set<string>()
   const formas = lista(v.formas).slice(0, TETO_DE_FORMAS).flatMap((f): FormaDoRelevo[] => {
     const id = isRecord(f) && typeof f.id === 'string' ? f.id : ''
     if (id === '' || vistos.has(id)) return []
-    const forma = lerForma(f, id)
+    const forma = lerForma(f, id, aguas)
     if (forma === null) return []
     vistos.add(id)
     return [forma]
@@ -88,7 +107,7 @@ function lerAndar(v: unknown): AlturasDoPiso | null {
     const celulas = isRecord(p) ? lerCelulas(p.celulas) : null
     if (!isRecord(p) || celulas === null) return []
     const dentro = lista(p.dentro).filter((id): id is string => typeof id === 'string' && vistos.has(id))
-    return [{ ...(numero(p.h) ? { h: Math.round(dentroDe(p.h, FUNDO, TETO, 0)) } : {}), celulas, ...(typeof p.sala === 'string' ? { sala: p.sala } : {}), ...(dentro.length === 0 ? {} : { dentro }) }]
+    return [{ ...(numero(p.h) ? { h: Math.round(dentroDe(p.h, FUNDO, TETO, 0)) } : {}), ...(p.semRio === true ? SEM_RIO : {}), celulas, ...(typeof p.sala === 'string' ? { sala: p.sala } : {}), ...(dentro.length === 0 ? {} : { dentro }) }]
   })
   const maior = formas.reduce((n, f) => Math.max(n, Number(f.id) || 0), 0)
   return {
@@ -108,11 +127,12 @@ export function fichaComPonteDoArquivo(ficha: Token): Token {
   return naPonte === undefined || (typeof naPonte === 'string' && naPonte !== '') ? ficha : resto
 }
 
-/** Os campos do relevo do arquivo, prontos para entrar no mapa. Um por andar: o segundo do mesmo andar sai. */
-export function alturasDoArquivo(alturas: unknown): Pick<MapData, 'alturas'> {
+/** Os campos do relevo do arquivo, prontos para entrar no mapa. Um por andar: o segundo do mesmo andar sai. `aguas` = a lista de águas do arquivo. */
+export function alturasDoArquivo(alturas: unknown, aguas?: unknown): Pick<MapData, 'alturas'> {
   const andares = new Set<number>()
+  const daAgua = new Set(lista(aguas).flatMap((a) => (isRecord(a) && typeof a.id === 'string' ? [a.id] : [])))
   const lidas = lista(alturas).slice(0, TETO_DE_ANDARES).flatMap((v) => {
-    const andar = lerAndar(v)
+    const andar = lerAndar(v, daAgua)
     if (andar === null || andares.has(andar.piso ?? 0)) return []
     andares.add(andar.piso ?? 0)
     return [andar]

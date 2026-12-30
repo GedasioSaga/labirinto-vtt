@@ -207,7 +207,7 @@ function amaciar(cantos: readonly Ponto[]): Ponto[] {
 }
 
 /** Os contornos de fora das células molhadas, em px de mundo, do maior para o menor. Buraco não vira contorno: a água o cobre. */
-function contornos(medida: MedidaDaMalha, molhadas: Uint8Array, caixa: Caixa, grade: number): RegionPoint[][] {
+export function contornos(medida: MedidaDaMalha, molhadas: Uint8Array, caixa: Caixa, grade: number): RegionPoint[][] {
   const lado = grade / CELULAS
   return voltasCruas(medida, (q) => molhadas[q] === 1, caixa)
     .map((cantos) => ({ cantos, area: areaComSinal(cantos.flat()) }))

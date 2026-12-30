@@ -3,17 +3,20 @@
  * (`cavernaEscondida.ts`). Onde há segredo, ela tem de ver o que veria se ele não existisse:
  * - a montanha, o penhasco, a pincelada, a escada e a ponte que MORAM na zona oculta ou na sala secreta fechada saem inteiros; o
  *   que só passa por elas fica inteiro;
- * - o andar em que a sala secreta foi assentada sai com ela, e o morro segue como se ali não houvesse sala.
+ * - o andar em que a sala secreta foi assentada sai com ela, e o morro segue como se ali não houvesse sala;
+ * - o rio e o lago que não vão para a tela dela levam junto a garganta que cavaram: canal sem água contaria que ali corre um rio.
  * O resto do relevo é refeito sem eles, pela conta de sempre. Pura.
  */
-import type { MapData, Region, RegionPoint } from '../../types/map'
+import type { Agua, MapData, Region, RegionPoint } from '../../types/map'
 import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas, FormaDoRelevo, ManchaDeCelulas, PatamarDoRelevo } from '../../types/mapa/relevo'
 import { LADO_DO_BLOCO, lugarDoBloco } from '../../regras/caverna/malha'
 import type { Ponto } from '../../regras/cidade/contas'
-import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe, SOMA_DA_ALTURA } from '../../regras/relevo/celulas'
+import { colunaDe, gravarBlocoVisto, lerBlocoVisto, lerMancha, linhaDe } from '../../regras/relevo/celulas'
 import type { MalhaDoRelevo } from '../../regras/relevo/malha'
 import { degrausDaMontanha, degrausDoPenhasco } from '../../regras/relevo/montanha'
-import { restoDaCelula } from '../../regras/relevo/vista'
+import { alturaDaCelula, restoDaCelula } from '../../regras/relevo/vista'
+import { curvaGuardada } from '../agua/forma'
+import { moraEm } from '../agua/recorte'
 import { dentroDoAnel } from '../faixasDoPoligono'
 import { chaveDosObjetos } from './cortesDaZona'
 import { lugaresDaLinha, mesmaPassagem, mora } from './trechosDoRelevo'
@@ -25,7 +28,8 @@ export interface RelevoLembrado {
 }
 
 type Lugar = (p: RegionPoint) => boolean
-type MapaDoAndar = Pick<MapData, 'alturas'>
+type MapaDoAndar = Pick<MapData, 'alturas' | 'aguas' | 'grid'>
+type FormaComAgua = Extract<FormaDoRelevo, { readonly agua: string }>
 
 /** Quantos lugares de uma forma se olham para saber onde ela mora. */
 const AMOSTRAS = 500
@@ -38,8 +42,19 @@ function espalhadas(mancha: ManchaDeCelulas): Ponto[] {
   return o
 }
 
+const temAgua = (f: FormaDoRelevo): f is FormaComAgua => f.tipo === 'rio' || f.tipo === 'lago'
+
+/** As águas do relevo que não vão para a tela dela: quem decide é a água, pela mesma régua que a tira do recorte, e não a forma. */
+function aguasQueSaem({ alturas = [], aguas = [] }: MapaDoAndar, escondida: (agua: Agua) => boolean): ReadonlySet<string> {
+  const porId = new Map(aguas.map((a) => [a.id, a]))
+  return new Set(alturas.flatMap(({ formas }) => formas.filter(temAgua).flatMap((f) => {
+    const agua = porId.get(f.agua)
+    return agua === undefined || agua.secret === true || escondida(agua) ? [f.agua] : []
+  })))
+}
+
 /** Lugares da forma, em quadrados. */
-function lugaresDe(f: FormaDoRelevo): Ponto[] {
+function lugaresDe(f: Exclude<FormaDoRelevo, FormaComAgua>): Ponto[] {
   if (f.tipo === 'pincel' || f.tipo === 'tinta') return espalhadas(f.celulas)
   if (f.tipo === 'passagem' || f.tipo === 'ponte') return lugaresDaLinha(f)
   const { i0, j0, L, A, degrau } = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
@@ -49,9 +64,9 @@ function lugaresDe(f: FormaDoRelevo): Ponto[] {
   return o
 }
 
-function semOQueMora(alturas: AlturasDoPiso[], escondido: Lugar, patamarSai: (p: PatamarDoRelevo) => boolean): AlturasDoPiso[] {
+function semOQueMora(alturas: AlturasDoPiso[], escondido: Lugar, secas: ReadonlySet<string>, patamarSai: (p: PatamarDoRelevo) => boolean): AlturasDoPiso[] {
   const novas = alturas.map((piso) => {
-    const formas = piso.formas.filter((f) => !mora(lugaresDe(f), piso.grade, escondido))
+    const formas = piso.formas.filter((f) => (temAgua(f) ? !secas.has(f.agua) : !mora(lugaresDe(f), piso.grade, escondido)))
     const patamares = piso.patamares?.filter((p) => !patamarSai(p) && !mora(espalhadas(p.celulas), piso.grade, escondido))
     if (formas.length === piso.formas.length && patamares?.length === piso.patamares?.length) return piso
     return { ...piso, formas, ...(patamares === undefined ? {} : { patamares }) }
@@ -76,16 +91,24 @@ function guardado(alturas: AlturasDoPiso[], chave: string, cortar: () => Alturas
 
 const NENHUM = (): boolean => false
 
-/** `chave` diz qual é a zona. */
-export const alturasSemAZona = ({ alturas }: MapaDoAndar, chave: string, escondido: Lugar): AlturasDoPiso[] | undefined =>
-  alturas === undefined ? undefined : guardado(alturas, `zona:${chave}`, () => semOQueMora(alturas, escondido, NENHUM))
+/** `chave` diz qual é a zona, e `aguaMora`, se a água é de lá. */
+export function alturasSemAZona(map: MapaDoAndar, chave: string, escondido: Lugar, aguaMora: (agua: Agua) => boolean): AlturasDoPiso[] | undefined {
+  const { alturas } = map
+  if (alturas === undefined) return undefined
+  const secas = aguasQueSaem(map, aguaMora)
+  return guardado(alturas, `zona:${chave}|${[...secas].join(',')}`, () => semOQueMora(alturas, escondido, secas, NENHUM))
+}
 
-/** Sem o que é das salas secretas que seguem fechadas. */
-export function alturasSemASecreta({ alturas }: MapaDoAndar, fechadas: readonly Region[]): AlturasDoPiso[] | undefined {
-  if (alturas === undefined || fechadas.length === 0) return alturas
+/** Sem o que é das salas secretas que seguem fechadas, e sem o rio e o lago que a jogadora não recebe. `veOChao`: a camada em que a água mora. */
+export function alturasSemASecreta(map: MapaDoAndar, fechadas: readonly Region[], veOChao: boolean): AlturasDoPiso[] | undefined {
+  const { alturas, grid } = map
+  if (alturas === undefined) return undefined
+  const naSala: Lugar = (p) => fechadas.some((r) => dentroDoAnel(p, r.points))
+  const secas = aguasQueSaem(map, (agua) => !veOChao || (fechadas.length > 0 && moraEm(curvaGuardada(agua, grid), naSala)))
+  if (fechadas.length === 0 && secas.size === 0) return alturas
   const ids = new Set(fechadas.map((r) => r.id))
-  return guardado(alturas, `secreta:${chaveDosObjetos(fechadas.map((r) => r.points))}`, () =>
-    semOQueMora(alturas, (p) => fechadas.some((r) => dentroDoAnel(p, r.points)), ({ sala }) => sala !== undefined && ids.has(sala)))
+  return guardado(alturas, `secreta:${chaveDosObjetos(fechadas.map((r) => r.points))}|${[...secas].join(',')}`, () =>
+    semOQueMora(alturas, naSala, secas, ({ sala }) => sala !== undefined && ids.has(sala)))
 }
 
 // ---------------------------------------------------------------- a lembrança
@@ -112,8 +135,8 @@ function trocarNoBloco(bloco: BlocoDoRelevo, { L, A }: MalhaDoRelevo, troca: (q:
 
 /** A lembrança de um lugar que a zona passou a esconder: onde o relevo do mestre muda sem ela, vale o de sem ela. */
 export function lembradoSemAZona(lembrado: RelevoLembrado, inteira: MalhaDoRelevo, semEla: MalhaDoRelevo): RelevoLembrado {
-  const mudou = (q: number): boolean => inteira.H[q] !== semEla.H[q] || restoDaCelula(inteira, q) !== restoDaCelula(semEla, q)
-  const blocos = lembrado.blocos.map((b) => trocarNoBloco(b, semEla, (q) => (mudou(q) ? [semEla.H[q] + SOMA_DA_ALTURA, restoDaCelula(semEla, q)] : null)))
+  const mudou = (q: number): boolean => alturaDaCelula(inteira, q) !== alturaDaCelula(semEla, q) || restoDaCelula(inteira, q) !== restoDaCelula(semEla, q)
+  const blocos = lembrado.blocos.map((b) => trocarNoBloco(b, semEla, (q) => (mudou(q) ? [alturaDaCelula(semEla, q), restoDaCelula(semEla, q)] : null)))
   const sairam = [...inteira.passagens, ...inteira.pontes].filter((p) => ![...semEla.passagens, ...semEla.pontes].some((o) => mesmaPassagem(p, o)))
   const passagens = lembrado.cara.passagens.filter((t) => !sairam.some((p) => mesmaPassagem(t, p)))
   if (blocos.every((b, i) => b === lembrado.blocos[i]) && passagens.length === lembrado.cara.passagens.length) return lembrado

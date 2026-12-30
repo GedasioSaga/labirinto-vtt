@@ -19,6 +19,7 @@ import { obstaculosDeObjeto, pontoNoObstaculo, type ObstaculoDeObjeto } from '..
 import { pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import type { CustoDoTerreno, JeitoDeAndar } from '../../types/mapa/movimento'
+import { sobrePonteDoRelevo } from '../relevo/altura'
 import { relevoDoAndar } from '../relevo/dePe'
 import { jeitoDe, type FichaQueAnda } from './jeito'
 import { areaComCustoDoArquivo, CUSTO_PADRAO, lerCustoDoTerreno } from './leitura'
@@ -168,9 +169,11 @@ export function terrenoDaCena(map: MapData, ficha: FichaQueAnda & Pick<Token, 'a
   if (!algoPesa(pesos, jeito)) return TERRENO_NEUTRO
   const agora = Date.now()
   const aguas = pesos.aguas.filter(({ agua }) => jaCobre(agua, agora))
+  const naPonteDoRelevo = aguas.length === 0 ? null : sobrePonteDoRelevo(map, ficha)
 
   /** A água que molha o ponto; quem está na ponte está seco, menos na cheia, que cobre a ponte. */
   const aguaEm = (p: Point): Agua | null => {
+    if (naPonteDoRelevo?.(p) === true) return null
     const col = Math.floor(p.x / map.grid)
     const lin = Math.floor(p.y / map.grid)
     for (const { agua, porCasa, secoDesde } of aguas) {

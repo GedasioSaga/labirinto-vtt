@@ -3,10 +3,13 @@
  * apagado: mudar a montanha de baixo refaz o que está em cima dela. Se nada mudou, `piso` é o mesmo. Puro.
  */
 import type { AlturasDoPiso, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, MontanhaDoRelevo, PenhascoDoRelevo, PonteDoRelevo } from '../../types/mapa/relevo'
+import { distanciaAoTraco } from '../../lib/agua/forma'
+import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
 import type { MedidaDaMalha } from '../caverna/malha'
 import { tamanhoDaLinha } from '../caverna/ruido'
 import { curto, distanciaAoTrecho, enxugar, entre, sorte, type Ponto } from '../cidade/contas'
-import { celula, gravarMancha, lerMancha } from './celulas'
+import { fioDoRio, preverQuedas, quedasNaLinha, type QuedaDoRio } from './agua'
+import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from './celulas'
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
 import { alturasDosAndares, degrausDaMontanha, degrausDoPenhasco } from './montanha'
@@ -17,14 +20,25 @@ export interface CenaDoRelevo {
   readonly medida: MedidaDaMalha
 }
 
+/** A água que nasce com o rio ou o lago: o id dela e o jeito que terá. O lugar sai da forma, em `noMapa.ts`. */
+export interface AguaDoGesto {
+  readonly id: string
+  readonly cara: CaraDaAgua
+}
+
 export interface FeitoNoRelevo {
   readonly piso: AlturasDoPiso
   /** A forma que nasceu ou mudou: é ela que fica escolhida. */
   readonly id: string | null
   readonly avisos: readonly string[]
+  readonly aguas?: readonly AguaDoGesto[]
+  /** As águas do mapa que saem junto. */
+  readonly tiraAguas?: readonly string[]
 }
 
 const TRACO_MINIMO = 3
+/** Menor que isto, em células, não é lago. */
+export const MENOR_LAGO = 12
 
 const nada = ({ piso }: CenaDoRelevo, ...avisos: string[]): FeitoNoRelevo => ({ piso, id: null, avisos })
 type SemId<T> = T extends FormaDoRelevo ? Omit<T, 'id'> : never
@@ -123,6 +137,7 @@ const RECUSAS: Record<RecusaDaPassagem | Exclude<RecusaDaPonte, 'comprida' | 'de
   semTopo: 'A ponte precisa de chão firme nas duas pontas.',
   tapada: 'Há rocha no meio do caminho da ponte.',
   semVao: 'A ponte precisa passar por cima de um vão.',
+  agua: 'Há água no caminho. Uma ponte passa por cima dela.',
 }
 function dizerRecusaDaPonte(r: RecusaDaPonte, que: PonteDoRelevo['que']): string {
   if (r === 'comprida') return que === 'pedra' ? `A ponte de pedra vai até ${PONTES.pedra.vao} quadrados. A de corda vai mais longe.` : `A ponte de corda vai até ${PONTES.corda.vao} quadrados.`
@@ -184,8 +199,10 @@ export function semOQuePerdeuOApoio({ piso, medida }: CenaDoRelevo): { readonly 
     for (const f of atual.formas) if ((f.tipo === 'passagem' || f.tipo === 'ponte') && semApoio.includes(f.id)) conta.set(f.que, (conta.get(f.que) ?? 0) + 1)
     atual = { ...atual, formas: atual.formas.filter((f) => !semApoio.includes(f.id)) }
   }
-  return { piso: atual, avisos: [...conta].map(([que, n]) => `${n} ${NOMES[que][n === 1 ? 0 : 1]} ${n === 1 ? 'perdeu o apoio e saiu' : 'perderam o apoio e saíram'}.`) }
+  return { piso: atual, avisos: dizerQuemPerdeuOApoio(conta) }
 }
+
+export const dizerQuemPerdeuOApoio = (conta: ReadonlyMap<QuePassagem, number>): string[] => [...conta].map(([que, n]) => `${n} ${NOMES[que][n === 1 ? 0 : 1]} ${n === 1 ? 'perdeu o apoio e saiu' : 'perderam o apoio e saíram'}.`)
 
 // ---------------------------------------------------------------- mexer no que já existe
 
@@ -212,9 +229,70 @@ export function moverForma(cena: CenaDoRelevo, id: string, dx: number, dy: numbe
   return nada(cena)
 }
 
-export const apagarForma = ({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo => ({ piso: { ...piso, formas: piso.formas.filter((f) => f.id !== id) }, id: null, avisos: [] })
+/** O rio e o lago levam a água deles. */
+export function apagarForma({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo {
+  const f = piso.formas.find((v) => v.id === id)
+  const tiraAguas = f?.tipo === 'rio' || f?.tipo === 'lago' ? [f.agua] : []
+  return { piso: { ...piso, formas: piso.formas.filter((v) => v !== f) }, id: null, avisos: [], tiraAguas }
+}
 
-/** A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, montanha ou penhasco, pincelada. */
+// ---------------------------------------------------------------- rio e lago
+
+/** A linha do rio que o traço pede; `null` = ainda é curto demais. */
+export function linhaDoRio(traco: readonly Ponto[]): Ponto[] | null {
+  const linha = enxugar(traco, 0.35).map(([x, y]): Ponto => [curto(x), curto(y)])
+  return linha.length < 2 || tamanhoDaLinha(linha) < TRACO_MINIMO ? null : linha
+}
+
+export function porRio(cena: CenaDoRelevo, traco: readonly Ponto[], { largura, agua }: { readonly largura: number; readonly agua: AguaDoGesto }): FeitoNoRelevo {
+  const linha = linhaDoRio(traco)
+  if (linha === null) return nada(cena, 'Puxe um traço mais comprido para o rio.')
+  return comQuedasContadas(cena, { ...juntar(cena, { tipo: 'rio', agua: agua.id, linha, largura }), aguas: [agua] })
+}
+
+function comQuedasContadas({ medida }: CenaDoRelevo, feito: FeitoNoRelevo): FeitoNoRelevo {
+  const f = feito.piso.formas.at(-1)
+  const quedas = f?.tipo === 'rio' ? quedasNaLinha(malhaDoPiso(feito.piso, medida), fioDoRio(f.linha)).length : 0
+  return quedas === 0 ? feito : { ...feito, avisos: [quedas === 1 ? 'Rio com 1 cachoeira.' : `Rio com ${quedas} cachoeiras.`] }
+}
+
+/** As quedas que o traço faria se ele soltasse agora. */
+export const preverRio = ({ piso, medida }: CenaDoRelevo, linha: readonly Ponto[], largura: number): QuedaDoRio[] => preverQuedas(malhaDoPiso(piso, medida), { linha: [...linha], largura })
+
+/** O rio que já está no mapa passa a cortar o relevo. A água dele continua a mesma. */
+export const prenderRio = (cena: CenaDoRelevo, agua: string, linha: readonly Ponto[], largura: number): FeitoNoRelevo => comQuedasContadas(cena, juntar(cena, { tipo: 'rio', agua, linha: [...linha], largura }))
+
+/** O rio deixa de cortar o relevo: a garganta fecha, e a água segue no mapa como era antes do relevo. */
+export const soltarForma = ({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo => ({ piso: { ...piso, formas: piso.formas.filter((f) => f.id !== id) }, id: null, avisos: [] })
+
+const chaoSeco = (M: MalhaDoRelevo, q: number): boolean => M.face[q] === 0 && M.pass[q] === 0 && M.sob[q] === 0 && M.agua[q] === 0
+
+/** O lago fica no andar em que o traço começou: não sobe parede nem cai na beira. */
+export function porLago(cena: CenaDoRelevo, traco: readonly Ponto[], { tamanho, agua }: { readonly tamanho: number; readonly agua: AguaDoGesto }): FeitoNoRelevo {
+  const M = malhaDoPiso(cena.piso, cena.medida)
+  const comeco = traco.length === 0 ? -1 : celulaEm(M, ...traco[0])
+  if (comeco < 0) return nada(cena)
+  if (!chaoSeco(M, comeco)) return nada(cena, M.agua[comeco] === 1 ? 'Aqui já há água.' : 'Comece o lago no chão plano.')
+  const dele = [...celulasDoTraco(cena.medida, traco, tamanho)].filter((c) => {
+    const q = linhaDe(c) * M.L + colunaDe(c)
+    return M.H[q] === M.H[comeco] && chaoSeco(M, q)
+  })
+  const celulas = dele.length < MENOR_LAGO ? null : gravarMancha(dele)
+  return celulas === null ? nada(cena, LAGO_SEM_CHAO) : { ...juntar(cena, { tipo: 'lago', agua: agua.id, celulas }), aguas: [agua] }
+}
+export const LAGO_SEM_CHAO = 'O lago não coube: falta chão plano aqui.'
+
+/** O rio ou o lago nesta célula: vale o último que ele pôs. */
+function molhadaNoPonto(formas: readonly FormaDoRelevo[], c: number, x: number, y: number): FormaDoRelevo | null {
+  for (let k = formas.length - 1; k >= 0; k -= 1) {
+    const f = formas[k]
+    if (f.tipo === 'lago' && (lerMancha(f.celulas)?.includes(c) ?? false)) return f
+    if (f.tipo === 'rio' && distanciaAoTraco(fioDoRio(f.linha), x, y) <= f.largura / 2 + 0.25) return f
+  }
+  return null
+}
+
+/** A forma num ponto (em quadrados), da mais solta à mais presa: ponte, passagem, água, montanha ou penhasco, pincelada. */
 export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: number): FormaDoRelevo | null {
   const M: MalhaDoRelevo = malhaDoPiso(piso, medida)
   const q = celulaEm(M, x, y)
@@ -223,6 +301,8 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   const ponte = M.pontes.find((p) => pisoDaPonte(p, x, y, 0.1) !== null)
   if (ponte !== undefined) return doId(ponte.id)
   if (M.pass[q] !== 0) return doId(M.passagens[M.pass[q] - 1].id)
+  const molhada = M.agua[q] === 0 ? null : molhadaNoPonto(piso.formas, celula(q % M.L, Math.floor(q / M.L)), x, y)
+  if (molhada !== null) return molhada
   // A face é da montanha de quem ela desce: vale a célula alta de onde ela saiu.
   const onde = M.face[q] === 1 ? M.origem[q] : q
   const [i, j] = [onde % M.L, Math.floor(onde / M.L)]

@@ -5,6 +5,8 @@
  * De baixo, a névoa corta na beira do chão de cima; `faixasDaBeira` descobre um palmo do outro lado, onde passa a borda clara.
  */
 import { Container, Graphics } from 'pixi.js'
+import type { Cortina } from '../../lib/agua/cachoeira'
+import { quedasDoAndar } from '../../lib/agua/cachoeiraNoRelevo'
 import { tokenRadiusOf } from '../../lib/doorReach'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { Caixa } from '../../lib/texturas'
@@ -26,11 +28,11 @@ import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/d
 import type { MapData, RegionPoint } from '../../types/map'
 import { faixaDaCaverna } from './cavernaNaCena'
 import { prefersReducedMotion } from './constantes'
-import { SEM_FAIXAS, type FaixaNaNevoa } from './facesDaRocha'
+import { faixasDasParedes, SEM_FAIXAS, type FaixaDaRocha } from './facesDaRocha'
 
-/** Quanto do chão de cima aparece para quem está embaixo, em quadrados: a borda clara. */
+/** Quanto do chão de cima aparece para quem está embaixo, em quadrados: a borda clara. Do lado de baixo, só um fio. */
 const BEIRA_A_VISTA = 0.75
-const DO_LADO_DE_CA = 0.06
+const DO_LADO_DE_BAIXO = 0.06
 /** A que distância da linha se pergunta qual lado é o alto: dentro da célula encostada nela. */
 const NA_CELULA = 0.24
 /** A placa fica acima da que conta os quadrados do arrasto, em px da tela. */
@@ -42,18 +44,21 @@ export interface AlturasNaCena {
   /** O tamanho da queda ao lado da ficha que ela arrasta. `null` = soltou. */
   dizerAQueda: (map: MapData, arrasto: (RegionPoint & { readonly tokenId: string }) | null, escala: number) => void
   /** As faixas da beira que a última névoa descobriu. */
-  naNevoa: readonly FaixaNaNevoa[]
+  naNevoa: readonly FaixaDaRocha[]
 }
 
-const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaNaNevoa[]>()
+const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaDaRocha[]>()
 
 const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(soORelevo(map)).at(0))
+
+/** As quedas dos rios do recorte, no relevo que ela já viu: a que ela não conhece não existe aqui. */
+export const quedasDela = (map: MapData): readonly Cortina[] => quedasDoAndar(relevoDela(map), map.grid, map.aguas)
 
 /** O mesmo, com os níveis da caverna: é por ele que ela anda e olha. */
 const alturasDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined && map.cavernaVista === undefined ? undefined : relevosDoMapa(map).at(0))
 
-/** O palmo de chão alto junto de cada beira que ela conhece, do relevo e da caverna. O mesmo relevo devolve a MESMA lista. */
-export function faixasDaBeira(map: MapData): readonly FaixaNaNevoa[] {
+/** O palmo de chão alto junto de cada beira que ela conhece, do relevo e da caverna, sem vão na quina. O mesmo relevo devolve a MESMA lista. */
+export function faixasDaBeira(map: MapData): readonly FaixaDaRocha[] {
   const r = alturasDela(map)
   if (r === undefined) return SEM_FAIXAS
   const prontas = deCadaRelevo.get(r)
@@ -63,21 +68,21 @@ export function faixasDaBeira(map: MapData): readonly FaixaNaNevoa[] {
     const q = celulaEm(M, x / grade, y / grade)
     return q < 0 ? 0 : M.H[q]
   }
-  const faixas = r.linhas.olhar.flatMap(({ x1, y1, x2, y2 }): FaixaNaNevoa[] => {
+  const naEscada = ({ x, y }: RegionPoint): boolean => [-NA_CELULA, NA_CELULA].some((dy) => [-NA_CELULA, NA_CELULA].some((dx) => {
+    const q = celulaEm(M, x / grade + dx, y / grade + dy)
+    return q >= 0 && M.pass[q] !== 0
+  }))
+  // Com o alto à direita, como a rocha.
+  const viradas = r.linhas.olhar.flatMap(({ x1, y1, x2, y2 }) => {
     const comprido = Math.hypot(x2 - x1, y2 - y1)
     if (comprido < 1e-6) return []
     const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2]
     const [nx, ny] = [(-(y2 - y1) / comprido) * grade, ((x2 - x1) / comprido) * grade]
     const [deUm, doOutro] = [altura(mx + nx * NA_CELULA, my + ny * NA_CELULA), altura(mx - nx * NA_CELULA, my - ny * NA_CELULA)]
     if (deUm === doOutro) return []
-    // `u` aponta para o alto.
-    const [ux, uy] = deUm > doOutro ? [nx, ny] : [-nx, -ny]
-    const em = (x: number, y: number, quanto: number): RegionPoint => ({ x: x + ux * quanto, y: y + uy * quanto })
-    return [{
-      deCa: [em(mx, my, -DO_LADO_DE_CA)],
-      face: [em(x1, y1, -DO_LADO_DE_CA), em(x2, y2, -DO_LADO_DE_CA), em(x2, y2, BEIRA_A_VISTA), em(x1, y1, BEIRA_A_VISTA)],
-    }]
+    return [deUm > doOutro ? { x1, y1, x2, y2 } : { x1: x2, y1: y2, x2: x1, y2: y1 }]
   })
+  const faixas = faixasDasParedes(viradas, grade, { fundo: BEIRA_A_VISTA, aberto: DO_LADO_DE_BAIXO, firme: naEscada })
   deCadaRelevo.set(r, faixas)
   return faixas
 }

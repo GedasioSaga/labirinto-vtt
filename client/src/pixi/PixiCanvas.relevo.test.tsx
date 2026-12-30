@@ -266,4 +266,16 @@ it('num mapa cheio, sala, parede, caminho, bairro, caverna, objeto, luz e ficha 
   }
   desfaz()
   expect(agora()).toEqual(antes)
+
+  // O material pintado dentro da sala entra, mas o piso dela fica por cima: o cartão diz. No chão livre, não.
+  act(() => {
+    useFerramentaDoRelevo.getState().setModo('material')
+    useFerramentaDoRelevo.getState().mudarNovo('material', { tamanho: 1 })
+  })
+  const naSala = antes.regions.find((r) => r.room !== undefined)?.points ?? []
+  const meioDela: Lugar = [naSala.reduce((n, p) => n + p.x, 0) / naSala.length / GRADE, naSala.reduce((n, p) => n + p.y, 0) / naSala.length / GRADE]
+  arrasta([meioDela, meioDela])
+  expect(useFerramentaDoRelevo.getState().recado).toMatch(/fica por baixo/)
+  arrasta([[30, 20], [31, 20]])
+  expect(useFerramentaDoRelevo.getState().recado).toBe('')
 })

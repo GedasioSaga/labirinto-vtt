@@ -10,6 +10,8 @@ import { pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, Prop, RegionPoint } from '../../types/map'
 import type { PlataformaVista } from '../../types/mapa/plataformas'
 import { vaoQueBarra, vaoVistoQueBarra } from '../plataforma'
+import { sobrePonteDoRelevo } from '../relevo/altura'
+import type { MapaComAlturas } from '../relevo/dePe'
 import { atravessaAAgua, atravessaOBuraco, type FichaQueAnda } from './jeito'
 
 export interface AguaEVao {
@@ -17,7 +19,7 @@ export interface AguaEVao {
   vao?: TrechoBarrado
 }
 
-type MapaComAguaEVao = Pick<MapData, 'aguas' | 'grid' | 'props' | 'plataformas' | 'plataformasVistas'> & Partial<Pick<MapData, 'floor'>>
+type MapaComAguaEVao = Pick<MapData, 'aguas' | 'grid' | 'props' | 'plataformas' | 'plataformasVistas'> & Partial<Pick<MapData, 'floor'>> & MapaComAlturas
 
 /** O que o recorte nunca entrega a este jogador (não barra: a recusa contaria que existe) e o que ele está vendo agora. */
 export interface OQueOJogadorSabe {
@@ -36,11 +38,15 @@ export function aguaEVaoDoPasso(map: MapaComAguaEVao, ficha: FichaQueAnda, sabe:
   const noHost: AguaEVao = {}
   const paraOJogador: AguaEVao = {}
 
-  const toda = provaDaAguaQueBarra(map, piso, sabe.aguaEscondida, sabe.ponteEscondida) ?? provaDaAguaDoRecorte(map, piso, (agua) => atravessaAAgua(ficha, agua))
+  // No piso da ponte do relevo a água de baixo não alcança ninguém.
+  const pisoDaPonte = sobrePonteDoRelevo(map, ficha)
+  const naPonte = (p: RegionPoint): boolean => pisoDaPonte?.(p) === true
+  const naoBarra = (agua: Agua, p: RegionPoint): boolean => naPonte(p) || sabe.aguaEscondida(agua, p)
+  const toda = provaDaAguaQueBarra(map, piso, naoBarra, sabe.ponteEscondida) ?? provaDaAguaDoRecorte(map, piso, (agua) => atravessaAAgua(ficha, agua), (_agua, p) => naPonte(p))
   if (toda !== null) {
     const perto = trechoPertoDaAgua(map.aguas ?? [], map.grid)
     noHost.agua = (de, ate) => perto(de, ate) && toda(de, ate) !== null
-    const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra({ ...map, aguas: map.aguas?.filter((agua) => aguaAVista(agua)) }, piso, (agua, p) => !aguaAVista(agua, p) || sabe.aguaEscondida(agua, p), sabe.ponteEscondida)
+    const vista = aguaAVista === undefined ? toda : provaDaAguaQueBarra({ ...map, aguas: map.aguas?.filter((agua) => aguaAVista(agua)) }, piso, (agua, p) => !aguaAVista(agua, p) || naoBarra(agua, p), sabe.ponteEscondida)
     if (vista !== null) paraOJogador.agua = vista === toda ? noHost.agua : (de, ate) => perto(de, ate) && vista(de, ate) !== null
   }
 

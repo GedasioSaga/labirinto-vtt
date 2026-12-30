@@ -25,19 +25,38 @@ function ReguaDaAgua({ id, rotulo, valor, aoMudar }: { readonly id: string; read
   return <Regua id={`lb-caverna-agua-${id}`} rotulo={rotulo} limites={[0, 100]} passo={5} dizer={emPorcento} valor={valor} aoMudar={aoMudar} />
 }
 
-/** A cara da água, a mesma na que vai nascer e na escolhida. */
-function CaraDaAguaNoCartao({ cara, tipo, mudar }: { readonly cara: CaraDaAgua; readonly tipo: Agua['tipo']; readonly mudar: (muda: Partial<CaraDaAgua>, juntar?: string) => void }) {
+interface CaraNoCartao {
+  readonly cara: CaraDaAgua
+  readonly mudar: (muda: Partial<CaraDaAgua>, juntar?: string) => void
+}
+
+export function CorDaAguaNoCartao({ cara, mudar }: CaraNoCartao) {
+  return (
+    <SeletorDeCor
+      id="lb-caverna-agua-cor"
+      liquido={liquidoDa(cara)}
+      cor={cara.cor}
+      corPronta={liquidoDa(cara) === 'lava' ? corProntaDaLavaPelaCor(cara.cor) : (cara.corPronta ?? null)}
+      onChange={(cor, pronta) => mudar({ cor, corPronta: pronta !== null && ehCorProntaDaAgua(pronta) ? pronta : undefined }, 'cor')}
+    />
+  )
+}
+
+export function BarraNoCartao({ cara, mudar }: CaraNoCartao) {
+  return (
+    <>
+      <Toggle label="Barra a passagem" checked={cara.barra === true} onChange={(liga) => mudar({ barra: liga ? true : undefined })} />
+      <p className="lb-field__hint">{cara.barra === true ? 'A ficha do jogador não entra; a visão passa por cima.' : `Desligada, a ficha entra na ${liquidoDa(cara) === 'lava' ? 'lava' : 'água'}.`}</p>
+    </>
+  )
+}
+
+/** Correnteza, ondas, espuma e a beira. */
+export function JeitoDaAguaNoCartao({ cara, tipo, mudar }: CaraNoCartao & { readonly tipo: Agua['tipo'] }) {
   const lava = liquidoDa(cara) === 'lava'
   const medida = (campo: 'velocidade' | 'ondas' | 'espuma' | 'margemMolhada' | 'brilhoDaLava') => (valor: number, juntar: string) => mudar({ [campo]: valor }, `${campo}-${juntar}`)
   return (
     <>
-      <SeletorDeCor
-        id="lb-caverna-agua-cor"
-        liquido={liquidoDa(cara)}
-        cor={cara.cor}
-        corPronta={lava ? corProntaDaLavaPelaCor(cara.cor) : (cara.corPronta ?? null)}
-        onChange={(cor, pronta) => mudar({ cor, corPronta: pronta !== null && ehCorProntaDaAgua(pronta) ? pronta : undefined }, 'cor')}
-      />
       {tipo === 'rio' && <ReguaDaAgua id="correnteza" rotulo="Correnteza" valor={cara.velocidade ?? 0} aoMudar={medida('velocidade')} />}
       {(tipo !== 'rio' || lava) && <ReguaDaAgua id="ondas" rotulo={lava ? 'Borbulhas' : 'Ondas'} valor={cara.ondas ?? 0} aoMudar={medida('ondas')} />}
       {!lava && <ReguaDaAgua id="espuma" rotulo="Espuma" valor={cara.espuma ?? 0} aoMudar={medida('espuma')} />}
@@ -45,8 +64,17 @@ function CaraDaAguaNoCartao({ cara, tipo, mudar }: { readonly cara: CaraDaAgua; 
       {lava && <ReguaDaAgua id="brilho" rotulo="Brilho da lava" valor={cara.brilhoDaLava ?? 0} aoMudar={medida('brilhoDaLava')} />}
       {tipo === 'lago' && !lava && <Toggle label="Água parada" checked={cara.parada === true} onChange={(liga) => mudar({ parada: liga ? true : undefined })} />}
       {!lava && <Toggle label="Mato na beira" checked={cara.mato?.ligado !== false} onChange={(liga) => mudar({ mato: liga ? undefined : SEM_MATO })} />}
-      <Toggle label="Barra a passagem" checked={cara.barra === true} onChange={(liga) => mudar({ barra: liga ? true : undefined })} />
-      <p className="lb-field__hint">{cara.barra === true ? 'A ficha do jogador não entra; a visão passa por cima.' : `Desligada, a ficha entra na ${lava ? 'lava' : 'água'}.`}</p>
+    </>
+  )
+}
+
+/** A cara da água, a mesma na que vai nascer e na escolhida. */
+function CaraDaAguaNoCartao({ cara, tipo, mudar }: CaraNoCartao & { readonly tipo: Agua['tipo'] }) {
+  return (
+    <>
+      <CorDaAguaNoCartao cara={cara} mudar={mudar} />
+      <JeitoDaAguaNoCartao cara={cara} tipo={tipo} mudar={mudar} />
+      <BarraNoCartao cara={cara} mudar={mudar} />
     </>
   )
 }

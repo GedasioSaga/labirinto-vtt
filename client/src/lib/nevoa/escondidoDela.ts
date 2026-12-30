@@ -165,7 +165,7 @@ export function pisoComoElaConhece(mapaInteiro: MapData, piso: number, abriu: OQ
   const carimbos = semCarimbosQueTapamEscondidos(map.carimbos, (c) => !camadas.jogadorVeItem('carimbo', c) || salas.inSecretRoom(c))
   // RELEVO E CAVERNA (29/12/2026): a rocha, a beira e a queda que ela não recebe, na mesma conta do recorte.
   const veOTerreno = camadas.jogadorVe('terreno')
-  const alturas = veOTerreno ? alturasSemASecreta(map, salas.secretRooms) : undefined
+  const alturas = veOTerreno ? alturasSemASecreta(map, salas.secretRooms, camadas.jogadorVe('chao')) : undefined
   const cavernas = veOTerreno ? cavernasSemASecreta(map, salas.secretRooms) : undefined
   const doTerreno = { ...(alturas === map.alturas ? {} : { alturas }), ...(cavernas === map.cavernas ? {} : { cavernas }) }
   const igual = semZona && walls === map.walls && props.length === map.props.length && carimbos === map.carimbos && alturas === map.alturas && cavernas === map.cavernas
