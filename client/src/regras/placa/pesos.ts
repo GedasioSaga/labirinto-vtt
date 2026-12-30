@@ -74,7 +74,7 @@ function fichaEmCima(map: MapData, placa: Prop, ficha: Token): boolean {
 
 /** O que tem vão para quem passa: a placa debaixo dele continua livre. */
 const COM_VAO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
-  'elevadorAntigo', 'cortinaDePassagem', 'portalMagico', 'toldoListrado', 'arieteComTeto', 'rodaDeEmpurrar', 'porticoDetector', 'elevadorDeMina', 'arcoNatural',
+  'elevadorAntigo', 'cortinaDePassagem', 'portalMagico', 'toldoListrado', 'arieteComTeto', 'rodaDeEmpurrar', 'porticoDetector', 'elevadorDeMina', 'elevadorDeGrade', 'arcoNatural',
 ])
 
 /** A peça em que se entra ou por baixo de que se passa: a grade, a jaula, a tenda, o arco. Ela cerca a placa, não pesa nela. */

@@ -10,6 +10,7 @@
 import { lerEfeitos, MODELOS_DO_CANHAO, type FormaDoTiro, type Ponto } from '../regras/canhao'
 import type { CanhaoDoObjeto, ModeloDoCanhao } from '../types/mapa/objetos'
 import { ehNumeroFinito, ehTextoAte, isRecord } from '../lib/fio/validar'
+import { lerFichaRecusada, type ComFichaRecusada } from './protocolo/fichaRecusada'
 
 const FORMAS: readonly FormaDoTiro[] = ['reta', 'arco', 'leque', 'rajada', 'jato']
 /** Teto do que a página aceita: 9 balas do órgão com folga, e a faixa em até 16 pedaços. */
@@ -116,7 +117,7 @@ export type CanhaoHostMessage =
   | ({ readonly type: 'canhao.tremor' } & TremorNoFio)
   | ({ readonly type: 'canhao.naMao' } & CanhaoNaMaoNoFio)
   /** `faltaS`: quanto falta para atirar, só na recarga. */
-  | { readonly type: 'canhao.nao'; readonly peca: string; readonly porque: RecusaDoCanhao; readonly faltaS?: number }
+  | ({ readonly type: 'canhao.nao'; readonly peca: string; readonly porque: RecusaDoCanhao; readonly faltaS?: number } & ComFichaRecusada)
   /** O tiro dela saiu. Igual para qualquer alvo. */
   | { readonly type: 'canhao.foi'; readonly peca: string; readonly esperaS: number; readonly ultimaQuedaS: number }
   | { readonly type: 'canhao.largou'; readonly peca: string; readonly porque: PorqueLargou }
@@ -167,7 +168,7 @@ export function parseCanhaoHostMessage(data: unknown): CanhaoHostMessage | null 
   }
   if (data.type === 'canhao.nao') {
     const porque = RECUSAS_DO_CANHAO.find((r) => r === data.porque)
-    return porque === undefined ? null : { type: 'canhao.nao', peca, porque, ...(ehNumeroFinito(data.faltaS) && data.faltaS > 0 ? { faltaS: data.faltaS } : {}) }
+    return porque === undefined ? null : { type: 'canhao.nao', peca, porque, ...(ehNumeroFinito(data.faltaS) && data.faltaS > 0 ? { faltaS: data.faltaS } : {}), ...lerFichaRecusada(data) }
   }
   if (data.type === 'canhao.largou') {
     const porque = PORQUES_DE_LARGAR.find((p) => p === data.porque)

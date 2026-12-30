@@ -650,7 +650,7 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    * lote torto (mais de `DANCA_EVENTOS_MAX`, número fora da faixa) ou socket fechado.
    */
   dancaToques(lote: { eventos: DancaEvento[]; placar: DancaPlacarAoVivo }): boolean
-  /** DANÇA: o placar final. Uma vez só por dança; depois dele nenhum lote sai. */
+  /** DANÇA: o placar final. Uma vez só por dança; depois dele nenhum lote sai. Com a ficha do prêmio recusada pelo Lobby, o mesmo placar pede o prêmio de novo. */
   dancaFim(placar: DancaPlacarFinal): boolean
   /** DANÇA: a tela fechou. No resultado ou no aviso de encerrada, só o estado sai; antes disso, o mestre fica sabendo ("Agora não"). */
   fecharDanca(): void
@@ -747,7 +747,7 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    * não é de alquimia no mapa dele, com outra bancada aberta na tela ou com o socket fechado.
    */
   pedirAlquimia(pinId: string): boolean
-  /** ALQUIMIA: pede o número do preparo desta receita. Nada se gasta aqui. `false` com um preparo já correndo. */
+  /** ALQUIMIA: pede o número do preparo desta receita. Nada se gasta aqui, e o preparo que ela largou dá lugar a este. `false` com as notas já no mestre. */
   prepararAlquimia(oQue: OQuePreparar): boolean
   /** ALQUIMIA: a nota de cada etapa. Quem gasta, calcula a qualidade e entrega é o mestre. Uma vez por preparo. */
   fimAlquimia(notas: readonly number[]): boolean

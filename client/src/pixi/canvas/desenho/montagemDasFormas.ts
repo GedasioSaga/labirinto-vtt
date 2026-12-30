@@ -37,7 +37,8 @@ import { type createRoomNamesRenderer, roomLabelText } from '../../drawRoomNames
 import { drawAreaSelectionOutline } from '../../drawSelectionMarquee'
 import type { createTextLabelsRenderer } from '../../drawTextLabels'
 import type { createTexturasRenderer, EntradaDasTexturas } from '../../drawTexturas'
-import { entradaDasTexturas as texturasDoPiso, entradaDoRelevo } from '../../entradasDaPintura'
+import { entradaDaPinturaDeCima, entradaDasTexturas as texturasDoPiso, entradaDoRelevo } from '../../entradasDaPintura'
+import type { PinturaDeCima } from '../../pinturaDeCima'
 import { createMontadorEmFatias } from '../../montagemEmFatias'
 import { type criarPilha, nosCriadosDasFaixas } from '../../pilhaDeCamadas'
 import { contornoDoGrupoAparece, createShapesRedrawer, paintedTextLayer, type ShapesLayer, type ShapesSnapshot } from '../../shapesRedraw'
@@ -77,6 +78,7 @@ export interface ContextoDaMontagemDasFormas {
   readonly relevo: ReturnType<typeof createRelevoRenderer>
   readonly carimbos: CarimbosComCopas
   readonly texturas: ReturnType<typeof createTexturasRenderer>
+  readonly pinturaDeCima: PinturaDeCima
   readonly perigosDasSalas: PerigosDasSalas
   readonly hazardsGraphics: Container
   readonly areaTriggersGraphics: Graphics
@@ -200,6 +202,7 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
       if (ctx.exportScene !== null) return
       const { map } = ctx.sceneState()
       ctx.texturas.atualizar(map.texturas === undefined ? null : entradaDasTexturas(map))
+      ctx.pinturaDeCima.atualizar(entradaDaPinturaDeCima(map, useMapStore.getState().pisoAtivo))
     },
     // ZONA DE PERIGO: camada Salas escondida esconde a sala; o perigo dela vai junto.
     hazards: () => {
@@ -297,7 +300,7 @@ export function criarMontagemDasFormas(ctx: ContextoDaMontagemDasFormas) {
     floorSelection: [ctx.floorSelectionGraphics],
     perigos: [ctx.perigosGraphics],
     drawings: [ctx.drawingsGraphics, ctx.secretDrawingsGraphics, ctx.pathsContainer, ctx.secretPathsContainer],
-    texturas: [ctx.texturas.camada],
+    texturas: [ctx.texturas.camada, ctx.pinturaDeCima.camadas.sobreOChao, ctx.pinturaDeCima.camadas.naCaverna],
     carimbos: [ctx.carimbos.camada, ctx.carimbos.copas],
     relevo: [ctx.relevoContainer],
     hazards: [ctx.hazardsGraphics],

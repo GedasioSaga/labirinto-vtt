@@ -137,6 +137,8 @@ export type PropSilhouette = Pick<
   | 'desgaste'
   // As luzes que andam e o texto do letreiro (26/12/2026): quem os desenha é o relógio das peças animadas.
   | 'luminoso'
+  // A chave dos efeitos da máquina (29/12/2026): o fogo e o vidro desligados na ficha saem apagados na imagem.
+  | 'efeitos'
   // O traço do muro de fogo (15/11/2026): a imagem e o desenho de linhas seguem a linha do mestre.
   | 'tracado'
   // A grade, a jaula e o portão que abrem e fecham (26/12/2026): a folha fica pintada à parte, para andar sem esperar.

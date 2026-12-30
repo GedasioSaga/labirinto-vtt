@@ -499,11 +499,14 @@ describe('TOOL_VARIANTS', () => {
       // Grupo novo de 28/12/2026: aqui, só as peças dele (as de outros grupos aparecem lá por `TAMBEM_NO_GRUPO`).
       ['Aparelhos e eletrônicos', 10],
       ['Obra e canteiro', 12],
-      ['Ferraria e oficina', 26],
+      ['Ferraria e oficina', 24],
       // A mina e a gruta (29/12/2026): 4 peças saíram da ferraria para a mina; as outras são da arte nova.
       ['Mina', 18],
       ['Caverna e gruta', 13],
-      ['Fábrica e usina', 25],
+      ['Fábrica e usina', 20],
+      // O céu steampunk (29/12/2026): 20 máquinas; e 7 que eram da ferraria e da fábrica com 2 novas.
+      ['Máquinas a vapor', 20],
+      ['Canos e engrenagens', 9],
       ['Fazenda', 17],
       ['Porto e navio', 19],
       ['Castelo', 18],
@@ -602,15 +605,18 @@ describe('TOOL_VARIANTS', () => {
       ],
       'Ferraria e oficina': [
       'fornalha', 'bigorna', 'balde', 'bancadaDeFerramentas', 'pedraDeAmolar', 'suporteDeArmas', 'fole', 'manequimComArmadura',
-      'pilhaDeLingotes', 'serra', 'engrenagem', 'automato', 'mostradorDeRelogio', 'rodaDeEmpurrar',
+      'pilhaDeLingotes', 'serra', 'automato', 'rodaDeEmpurrar',
       ],
       'Mina': ['carrinhoDeMina', 'trilhoDeMina', 'escoraDeMina', 'pilhaDeMinerio'],
       'Caverna e gruta': [],
       'Fábrica e usina': [
-      'caldeiraAVapor', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
-      'guardaCorpoDeAco', 'respiroBlindado', 'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
+      'caldeiraAVapor', 'chamineIndustrial', 'caldeiraColossal', 'tamborQuimico',
+      'guardaCorpoDeAco', 'bombaDePistao', 'cadinhoDeFundicao', 'colunaDeDescarga', 'cubaDeComposto', 'destiladorIndustrial', 'dinamoGigante',
       'escadaDeMarinheiro', 'quadroDeDisjuntores', 'ventiladorGigante',
       ],
+      // O céu steampunk (29/12/2026): as máquinas são todas da arte nova, que esta conta tira.
+      'Máquinas a vapor': [],
+      'Canos e engrenagens': ['engrenagem', 'mostradorDeRelogio', 'painelDeValvulas', 'tubulao', 'tubulaoVertical', 'feixeDeCanos', 'respiroBlindado'],
       'Fazenda': [
       'troncos', 'feno', 'espantalho', 'cocho', 'colmeia', 'arado', 'tocoComMachado', 'plantacaoEmFileiras',
       'tearDePedal', 'rocaDeFiar', 'lagarDeUva', 'moDePedra', 'rodaDeCarroca', 'casinhaDeCachorro',

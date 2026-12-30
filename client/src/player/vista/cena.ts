@@ -30,6 +30,7 @@ import type { RelevoRenderer } from '../../pixi/drawRelevo'
 import type { DesenhoDoBarranco } from '../../pixi/drawBarranco'
 import type { DesenhoDoAbismo } from '../../pixi/drawAbismo'
 import type { TexturasRenderer } from '../../pixi/drawTexturas'
+import type { PinturaDeCima } from '../../pixi/pinturaDeCima'
 import type { TerrenoDoChao } from '../../pixi/terrenoDoChao'
 import type { AguaDoMapa } from '../../pixi/aguaDoMapa'
 import type { AreiaDoFundoNoMapa } from '../../pixi/areiaDoFundoNoMapa'
@@ -312,6 +313,8 @@ export interface Scene extends PartesDoVisualNovo {
   texturas: TexturasRenderer
   /** TERRENO DO CHÃO (`pixi/terrenoDoChao.ts`): as peças com material do recorte, acima das texturas e com a máscara do conhecido. */
   terreno: TerrenoDoChao
+  /** A PINTURA DE CIMA (`pixi/pinturaDeCima.ts`): as pinceladas do recorte por cima do Chão com material e do piso da caverna. */
+  pinturaDeCima: PinturaDeCima
   /**
    * ÁGUA (`pixi/aguaDoMapa.ts`): rios, lagos e mares só do recorte deste jogador
    * (`lib/agua/recorte.ts`). Viva onde ele vê agora; parada no que ele só lembra.

@@ -138,6 +138,9 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   // A sala de rádio (29/12/2026): o operador senta embaixo, de frente para o visor.
   bancadaDeRadio: { papel: 'mesa', frente: SUL },
   consoleDeControle: { papel: 'mesa', frente: SUL },
+  // A casa de máquinas (29/12/2026): o maquinista e o inventor trabalham embaixo, de frente para as alavancas.
+  mesaDeComando: { papel: 'mesa', frente: SUL },
+  bancadaDeInventor: { papel: 'mesa', frente: SUL },
   // Os móveis de imagem das 8 salas (20/12/2026) que sentam ou apoiam: o uso vem da curadoria (`doMovelDeImagem/`).
   ...usosDosMoveisDasSalas(),
 }

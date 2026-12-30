@@ -75,6 +75,7 @@ export function floorInCells(piece: FloorPiece, cells: readonly string[]): Floor
   // nas células reveladas. A borda decorativa fica: a forma aqui é de células.
   if (piece.material !== undefined) out.material = piece.material
   if (piece.soPintura === true) out.soPintura = true
+  if (piece.noFundo === true) out.noFundo = true
   return out
 }
 

@@ -15,6 +15,8 @@ const SALA_E_QUARTO = 'Sala e quarto'
 const CIDADE_E_VILA = 'Cidade e vila'
 const RUA_E_JARDIM = 'Rua e jardim'
 const OFICINA = 'Oficina'
+const FERRARIA_E_OFICINA = 'Ferraria e oficina'
+const FABRICA_E_USINA = 'Fábrica e usina'
 const TEMPLO_E_MASMORRA = 'Templo e masmorra'
 const NECROTERIO_E_LABORATORIO = 'Necrotério e laboratório'
 
@@ -30,6 +32,7 @@ const DO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly string[]>>> 
   esporteELazer: ['Esporte e lazer', 'Descanso e brincadeira'],
   oficina: [OFICINA],
   fabricaEUsina: [OFICINA],
+  canosEEngrenagens: [OFICINA],
   temploEMasmorra: [TEMPLO_E_MASMORRA],
   prisaoECela: [TEMPLO_E_MASMORRA],
   masmorraEArmadilha: [TEMPLO_E_MASMORRA],
@@ -50,6 +53,13 @@ const DO_TIPO: Readonly<Partial<Record<TipoMobilia, string>>> = {
   trilhoDeMina: OFICINA,
   escoraDeMina: OFICINA,
   pilhaDeMinerio: OFICINA,
+  engrenagem: FERRARIA_E_OFICINA,
+  mostradorDeRelogio: FERRARIA_E_OFICINA,
+  tubulao: FABRICA_E_USINA,
+  tubulaoVertical: FABRICA_E_USINA,
+  feixeDeCanos: FABRICA_E_USINA,
+  painelDeValvulas: FABRICA_E_USINA,
+  respiroBlindado: FABRICA_E_USINA,
   placaDeSeta: RUA_E_JARDIM,
   lampiao: RUA_E_JARDIM,
   bancoDePraca: RUA_E_JARDIM,

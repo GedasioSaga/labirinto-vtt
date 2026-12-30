@@ -4,9 +4,11 @@ import type { MapData } from '../../types/map'
 import type { BairroDoMapa } from '../../types/mapa/cidade'
 import { CHAVE_DA_VOLTA_DA_PRACA, CHAVE_DO_MIOLO_DA_PRACA } from './becos'
 import { lerBlocoDoQuintal } from './blocoDoQuintal'
-import { comBairro, mapaDeUmBairro } from './cidadeGrande.testkit'
+import { comBairro, mapaDeCapim, mapaDeUmBairro } from './cidadeGrande.testkit'
 import { comprimento } from './contas'
+import { ESCOLHAS_PADRAO } from './gestos'
 import { MODELO, MODELOS, X, Y } from './modelos'
+import { cenaDoMapa, comACidade, contaDoGesto } from './noMapa'
 
 const BAIRROS = 12
 /** Da beira da volta até o meio da casa que dá a frente para ela, em casas. */
@@ -34,6 +36,13 @@ function conferir(map: MapData, bairro: BairroDoMapa | undefined, quem: string):
   const perto = (c: { readonly longe: number }): boolean => c.longe < praca.raio + NA_FRENTE
   return [media(casas.filter(perto).map((c) => c.area)), media(casas.filter((c) => !perto(c)).map((c) => c.area))]
 }
+
+it('o bairro que nasce com praça conta as casas que ficaram, as mesmas do cartão', () => {
+  const vazio = cenaDoMapa(mapaDeCapim(64))
+  const feito = contaDoGesto(vazio, { tipo: 'contornar', contorno: [[8, 10], [54, 9], [55, 50], [9, 51]], semente: 3, escolhas: { ...ESCOLHAS_PADRAO, praca: true }, paleta: 'barro' })
+  const ficaram = comACidade(mapaDeCapim(64), feito).cidade?.casas.length
+  expect([feito.nasceram, feito.sairam]).toEqual([ficaram, 0])
+})
 
 it(`${BAIRROS} bairros comuns com praça: fonte, quatro bancos e canteiros em todos, e em volta dela as maiores casas`, () => {
   const maiores: number[] = []

@@ -263,8 +263,9 @@ export function wallLetsSightThrough(wall: Wall, peekDoorIds?: ReadonlySet<strin
  * + borda do chão. `peekDoorIds`: portas que o jogador desta conta está espiando.
  * A borda do chão só entra na cena de "Fora do Chão" bloqueado (`chaoQueLimita`):
  * na cena livre os obstáculos são os da mesma cena sem nenhuma peça de Chão.
+ * `alcance`: até onde quem olha enxerga, só para as casas da cidade (`trechosDasCasas`).
  */
-export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, naoTapam?: ReadonlySet<string>): Segment[] {
+export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, naoTapam?: ReadonlySet<string>, alcance?: Parameters<typeof trechosDasCasas>[2]): Segment[] {
   const walls = map.walls
     .filter((w) => !wallLetsSightThrough(w, peekDoorIds))
     .map((w) => ({ x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2 }))
@@ -273,7 +274,7 @@ export function visionSegments(map: MapData, peekDoorIds?: ReadonlySet<string>, 
   // ROCHA da caverna (`regras/caverna/paredes.ts`): segura sempre, até de quem está dentro dela.
   // BEIRA DO RELEVO (`regras/relevo/dePe.ts`): segura só quem tem os olhos mais baixos que ela.
   const rocha = [...trechosDaRocha(map), ...trechosDoRelevo(map)]
-  const todos = [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam), ...rocha]
+  const todos = [...walls, ...floorSegments(chaoQueLimita(map)), ...segmentosDasConstrucoes(map, naoTapam), ...trechosDosCarimbosQueTapam(map.carimbos), ...trechosDasCasas(map, naoTapam, alcance), ...rocha]
   if (rocha.length > 0) comRocha.add(todos)
   return todos
 }

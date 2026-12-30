@@ -68,7 +68,8 @@ export function faseDasSalasSecretas(ctx: {
   const playerRegions = map.regions.filter((r) => !r.hidden && !isClosedSecret(r) && !secretRoomIds.has(r.id) && isUsablePolygon(r.points))
   // RAIO DE VISÃO DA SALA: só Sala que o jogador pode conhecer (`playerRegions`)
   // — secreta ou oculta não muda o raio, senão a visão denunciaria a sala.
-  const radiusRooms: RadiusRoom[] = playerRegions.flatMap((r) => {
+  // TERRENO ALTO: quem olha de outro piso não está na Sala que fica embaixo (ou em cima) dela.
+  const radiusRooms: RadiusRoom[] = (olhoDeCima ? [] : playerRegions).flatMap((r) => {
     const radius = roomVisionRadiusOf(r)
     return radius === null ? [] : [{ points: contornoAntesDaZona(r), radius, area: Math.abs(signedArea(contornoAntesDaZona(r))) }]
   })
@@ -82,10 +83,10 @@ export function faseDasSalasSecretas(ctx: {
   const raioNormalDe = (token: Token): number => roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0)
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
-    // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela.
-    const doAlto = noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : veMaisLonge(map, token)
+    // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela, e o olho de outro piso não está neste chão.
+    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : veMaisLonge(map, token)
     const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal + doAlto, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
-    return visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
+    return olhoDeCima ? comACondicao : visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
   }
   return { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf }
 }

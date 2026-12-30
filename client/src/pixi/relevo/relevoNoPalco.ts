@@ -64,7 +64,7 @@ export interface Embaixo {
 export interface RelevoNoPalco {
   /** Por baixo do Chão do mapa. */
   readonly base: Container
-  /** O material escolhido, por cima das Texturas. */
+  /** O material escolhido, por cima das Texturas e do Chão com material. */
   readonly chao: Container
   /** A pedra, a sombra, o mato e a névoa. */
   readonly pedra: Container

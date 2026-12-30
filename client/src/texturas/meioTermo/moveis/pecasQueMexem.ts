@@ -7,6 +7,7 @@
  *
  * A imagem inteira (a de `MONTADORES` e das versões) continua a do catálogo e a da folha. No mapa, o móvel que mexe
  * sai como a parte parada mais as peças por cima, no repouso com "menos movimento": o mesmo desenho, em camadas.
+ * As máquinas a vapor (29/12/2026) trazem as duas coisas na própria versão (`vapor/indice.ts`).
  */
 import type { AnimacaoDoMovel, EscalaDoPivo } from '../../../lib/mobilia/animadores'
 import { TIPOS_MOBILIA, type TipoMobilia } from '../../../lib/mobilia/tipos'
@@ -30,6 +31,7 @@ import { ANIMACAO_DO_RELOGIO_DE_PE, montarRelogioDePe, montarRelogioDePeQueMexe 
 import { ANIMACAO_DO_RESPIRADOURO_VULCANICO } from './respiradouroVulcanico'
 import { ANIMACAO_DO_RESPIRO_BLINDADO } from './respiroBlindado'
 import { ANIMACAO_DO_SEMAFORO, montarSemaforoCicloParado, montarSemaforoQueMexe } from './semaforo'
+import { TIPOS_DO_VAPOR_COM_NUVEM, TIPOS_DO_VAPOR_QUE_MEXEM, versaoDoVapor } from './vapor/indice'
 import { ANIMACAO_DO_CALDEIRAO_VERDE } from './versoes/caldeiraoVersoes'
 
 /** Uma peça que mexe: o desenho dela em repouso, o animador e o sentido (1 = o do `girar`, horário; -1 = o contrário). */
@@ -38,6 +40,8 @@ export interface PecaQueMexe {
   readonly animacao: AnimacaoDoMovel
   readonly sentido: 1 | -1
   readonly escala: EscalaDoPivo
+  /** A chave da ficha que a acende, quando ela não é a do giro (os arcos da coluna de descarga). */
+  readonly efeito?: 'faisca'
 }
 
 /** A parte parada e as peças por cima, na ordem de desenho (a última por cima). */
@@ -52,6 +56,8 @@ export interface VaporDoMovel {
   readonly escala: EscalaDoPivo
   /** O tom claro do vapor (24 bits), tingindo a forma branca. */
   readonly cor: number
+  /** A chave da ficha que o liga (`lib/mobilia/efeitosDaPeca.ts`). Ausente = sem chave: sai sempre. */
+  readonly efeito?: 'vapor' | 'fumaca'
 }
 
 /** A versão gravada, já normalizada (`undefined` = a 1ª). */
@@ -107,7 +113,7 @@ const MOVEIS_QUE_MEXEM: Readonly<Partial<Record<TipoMobilia, PelaVersao<MovelQue
   // girar: a agulha da bússola Girando (a 1ª).
   bussolaDePedestal: soNaPrimeira({ parada: montarBussolaDePedestal, pecas: giram(PECAS_QUE_GIRAM_DA_BUSSOLA_DE_PEDESTAL, 'quadrada') }),
   // piscar: os arcos da coluna Ativa (a 1ª); a Apagada não tem.
-  colunaDeDescarga: soNaPrimeira({ parada: montarColunaDeDescargaSemArcos, pecas: [{ montar: montarColunaDeDescargaQueMexe, animacao: ANIMACAO_DA_COLUNA_DE_DESCARGA, sentido: 1, escala: 'pegada' }] }),
+  colunaDeDescarga: soNaPrimeira({ parada: montarColunaDeDescargaSemArcos, pecas: [{ montar: montarColunaDeDescargaQueMexe, animacao: ANIMACAO_DA_COLUNA_DE_DESCARGA, sentido: 1, escala: 'pegada', efeito: 'faisca' }] }),
   // girar: o prato da antena, na grande e na pequena. A enferrujada emperrou: fica parada.
   antenaGiratoria: (versao) => {
     if (versao === 'enferrujada') return null
@@ -132,25 +138,25 @@ const COR_DO_GAS_DO_RESPIRO = 0x84708f
 
 const VAPORES: Readonly<Partial<Record<TipoMobilia, PelaVersao<VaporDoMovel>>>> = {
   // A Ligada (a 1ª); a Fria não solta vapor.
-  caldeiraAVapor: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_CALDEIRA_A_VAPOR, escala: 'pegada', cor: COR_DO_VAPOR_DA_CALDEIRA } : null),
+  caldeiraAVapor: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_CALDEIRA_A_VAPOR, escala: 'pegada', cor: COR_DO_VAPOR_DA_CALDEIRA, efeito: 'vapor' } : null),
   // O Ativo (o 1º); o Adormecido não respira.
   respiradouroVulcanico: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_RESPIRADOURO_VULCANICO, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO } : null),
   // Só o Verde borbulhando; o de hoje (o 1º) é o caldeirão parado.
   caldeirao: (versao) => (versao === 'verde' ? { animacao: ANIMACAO_DO_CALDEIRAO_VERDE, escala: 'quadrada', cor: COR_DO_VAPOR_DO_CALDEIRAO } : null),
   // A leva de 14/12/2026. A chaminé de aço e a de tijolo fumegam; a Apagada, não.
-  chamineIndustrial: (versao) => (versao === 'apagada' ? null : { animacao: ANIMACAO_DA_CHAMINE_INDUSTRIAL, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO }),
+  chamineIndustrial: (versao) => (versao === 'apagada' ? null : { animacao: ANIMACAO_DA_CHAMINE_INDUSTRIAL, escala: 'quadrada', cor: COR_DO_VAPOR_DO_RESPIRADOURO, efeito: 'fumaca' }),
   // A Acesa (a 1ª); a Fria e a Rachada não soltam vapor.
-  caldeiraColossal: (versao) => (versao === undefined ? { animacao: ANIMACAO_DA_CALDEIRA_COLOSSAL, escala: 'quadrada', cor: COR_DO_VAPOR_DA_CALDEIRA } : null),
+  caldeiraColossal: (versao) => (versao === undefined ? { animacao: ANIMACAO_DA_CALDEIRA_COLOSSAL, escala: 'quadrada', cor: COR_DO_VAPOR_DA_CALDEIRA, efeito: 'vapor' } : null),
   // Só a Soltando gás; a Redonda (a 1ª) e a Persiana são a grade parada.
-  respiroBlindado: (versao) => (versao === 'soltandoGas' ? { animacao: ANIMACAO_DO_RESPIRO_BLINDADO, escala: 'quadrada', cor: COR_DO_GAS_DO_RESPIRO } : null),
+  respiroBlindado: (versao) => (versao === 'soltandoGas' ? { animacao: ANIMACAO_DO_RESPIRO_BLINDADO, escala: 'quadrada', cor: COR_DO_GAS_DO_RESPIRO, efeito: 'vapor' } : null),
   // A leva de 15/12/2026: o destilador Fervendo (o 1º), no vapor claro da caldeira; o Parado não solta vapor.
-  destiladorIndustrial: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_DESTILADOR_INDUSTRIAL, escala: 'quadrada', cor: COR_DO_VAPOR_DA_CALDEIRA } : null),
+  destiladorIndustrial: (versao) => (versao === undefined ? { animacao: ANIMACAO_DO_DESTILADOR_INDUSTRIAL, escala: 'quadrada', cor: COR_DO_VAPOR_DA_CALDEIRA, efeito: 'vapor' } : null),
 }
 
 /** Os tipos com peça que mexe (girar, oscilar, piscar) em alguma versão. */
-export const TIPOS_COM_PECA_QUE_MEXE: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(MOVEIS_QUE_MEXEM, tipo))
+export const TIPOS_COM_PECA_QUE_MEXE: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(MOVEIS_QUE_MEXEM, tipo) || TIPOS_DO_VAPOR_QUE_MEXEM.has(tipo))
 /** Os tipos com vapor em alguma versão. */
-export const TIPOS_COM_VAPOR: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(VAPORES, tipo))
+export const TIPOS_COM_VAPOR: readonly TipoMobilia[] = TIPOS_MOBILIA.filter((tipo) => Object.hasOwn(VAPORES, tipo) || TIPOS_DO_VAPOR_COM_NUVEM.has(tipo))
 
 function daVersao<T>(tabela: Readonly<Partial<Record<TipoMobilia, PelaVersao<T>>>>, tipo: TipoMobilia, versao: string | undefined): T | null {
   const pela = Object.hasOwn(tabela, tipo) ? tabela[tipo] : undefined
@@ -159,11 +165,13 @@ function daVersao<T>(tabela: Readonly<Partial<Record<TipoMobilia, PelaVersao<T>>
 
 /** A parte parada e as peças que mexem do tipo nesta versão (`versao` normalizada; `null` = não mexe). */
 export function movelQueMexe(tipo: TipoMobilia, versao: string | undefined): MovelQueMexe | null {
-  return daVersao(MOVEIS_QUE_MEXEM, tipo, versao)
+  const doVapor = versaoDoVapor(tipo, versao)
+  return doVapor === null ? daVersao(MOVEIS_QUE_MEXEM, tipo, versao) : doVapor.mexe
 }
 
 /** O vapor do tipo nesta versão (`versao` normalizada; `null` = sem vapor). */
 export function vaporDoMovel(tipo: TipoMobilia, versao: string | undefined): VaporDoMovel | null {
-  return daVersao(VAPORES, tipo, versao)
+  const doVapor = versaoDoVapor(tipo, versao)
+  return doVapor === null ? daVersao(VAPORES, tipo, versao) : doVapor.vapor
 }
 

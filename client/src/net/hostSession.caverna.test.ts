@@ -10,7 +10,8 @@
  *  9. borda do mapa que diminuiu;                 10. duas jogadoras, cada uma com o que viu;
  * 11. TV e Visão de jogador;                      12. mesa retomada;
  * 13. luz própria do outro lado da rocha;         14. mapa exportado e planta revelada;
- * 15. a caverna vista por fora;                   16. a caverna apagada, longe e perto dela.
+ * 15. a caverna vista por fora;                   16. a caverna apagada, longe e perto dela;
+ * 17. fichas e mapa passados a quem não achou a sala secreta.
  * Em cada uma a mesa recusa o passo onde o desenho dela o recusa. Abismo, ponte e níveis ainda não existem.
  */
 import { describe, expect, it } from 'vitest'
@@ -281,5 +282,26 @@ describe('a caverna no fio da jogadora', () => {
     const semNada: MapData = { ...mina, cavernas: undefined }
     expect(celula(telaDaAna([comAna(mina, AQUI), comAna(mina, LONGE), comAna(semNada, LONGE)]), AQUI)).toBe(CHAO)
     expect(celula(telaDaAna([comAna(mina, AQUI), comAna(semNada, AQUI)]), AQUI)).not.toBe(CHAO)
+
+    // 17. "Passar fichas e mapa a…": a Bia soma o que a Ana viu, e a tela dela é a mesma, com a Ana tendo entrado na sala ou não.
+    const NA_SALA: Lugar = [10, 13]
+    const comLonge = (map: MapData): MapData => abre(map, [[38, 9], [46, 9]], 5)
+    const gruta = comLonge(abre(salao(cheio({ ...vazio, regions: [{ ...secretaEm(NA_SALA, 1.5), room: undefined }] })), [[10, 11], NA_SALA], 1.5))
+    expect(doMestre(gruta, NA_SALA)).toBe(CHAO)
+    const passar = (map: MapData, passeio: readonly Lugar[]) => {
+      const duas = (lugar: Lugar): MapData => ({ ...map, tokens: [ficha('ana', lugar), ficha('bia', LONGE)] })
+      const s = abrirMesa()
+      const [daAna, daBia] = [entrar(s, 'ana', duas(AQUI)), entrar(s, 'bia', duas(AQUI))]
+      const ana = telaDe([...passeio, LONGE].flatMap((lugar) => para('ana', s.broadcast(duas(lugar)))))
+      s.disconnect('ana')
+      expect(s.handOverPlayer(daAna.id, daBia.id)).not.toBeNull()
+      return { ana, bia: telaDe(para('bia', s.broadcast(duas(LONGE)))) }
+    }
+    expect(celula(passar(gruta, [NA_SALA, AQUI]).ana, NA_SALA)).toBe(CHAO)
+    for (const map of [gruta, comLonge(comPorao)]) {
+      const semEntrar = passar(map, [AQUI, AQUI]).bia
+      expect([celula(semEntrar, AQUI), celula(semEntrar, [10, 11.75])]).toEqual([CHAO, ROCHA])
+      expect(passar(map, [NA_SALA, AQUI]).bia).toEqual(semEntrar)
+    }
   }, 60_000)
 })

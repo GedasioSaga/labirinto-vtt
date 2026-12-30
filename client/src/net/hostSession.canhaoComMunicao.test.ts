@@ -39,7 +39,8 @@ function mesa(inicio: MapData) {
   const lido = (r: HostResult, conexao: string) => {
     const saiu = [...r.outbound]
     for (const { tokenId, mochila } of r.applyItems?.mochilas ?? []) mundo.map = { ...mundo.map, tokens: mundo.map.tokens.map((t) => (t.id === tokenId ? { ...t, mochila } : t)) }
-    if (r.applyItems !== undefined) saiu.push(...s.broadcast(agora()).outbound)
+    // O tiro só sai com a mochila já gravada, e a tela dela vai por último, como na ponte.
+    if (r.applyItems !== undefined) saiu.push(...(r.depoisDeGravar?.() ?? []), ...s.broadcast(agora()).outbound)
     return saiu.filter((o) => o.clientId === conexao && o.msg.type.startsWith('canhao.')).map((o) => o.msg)
   }
   const senhas = new Map<string, string>()

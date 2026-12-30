@@ -9,9 +9,9 @@ import type { AlturaDoPiso, FundoDaAbertura, Periodo, RegionPoint } from '../typ
 import { COR_DO_FUNDO, VIDA_MAX, VIDA_MIN } from '../regras/fundoDaCena'
 import { ehNumeroFinito, isRecord } from '../lib/fio/validar'
 
-/** Teto do que a página aceita: 20 andares, 16 aberturas, e as formas de cada uma. */
+/** Teto do que a página aceita: 20 andares, as 16 aberturas do mapa mais as que ela lembra, e as formas de cada uma. */
 const ANDARES_MAX = 20
-const ABERTURAS_MAX = 16
+const ABERTURAS_MAX = 64
 const FORMAS_MAX = 200
 const PONTOS_MAX = 64
 const IMAGEM_MAX = 9 * 1024 * 1024
@@ -52,8 +52,10 @@ export interface BaixoNoFio {
   readonly pontos: readonly RegionPoint[]
   readonly fundo: FundoDaAbertura
   readonly altura: AlturaDoPiso
-  /** Ela alcança a abertura ("Só na beira": encostada). Sem alcançar, só o fundo escuro. */
+  /** Ela alcança a abertura ("Só na beira": encostada). Sem alcançar, só o fundo escuro, ou o que ela lembra (`lembrada`). */
   readonly alcanca: boolean
+  /** À vista, mas longe da beira: é a última vista que ela teve dali, apagada. A que está na névoa vai sem a marca. */
+  readonly lembrada?: true
   readonly salas?: ReadonlyArray<{ readonly pontos: readonly RegionPoint[]; readonly cor: string }>
   readonly paredes?: ReadonlyArray<readonly [number, number, number, number]>
   /** Só no "Ao vivo": quem anda lá embaixo e cai na abertura. */
@@ -130,6 +132,7 @@ function lerBaixoNoFio(v: unknown): BaixoNoFio | null {
     fundo: v.fundo,
     altura: v.altura,
     alcanca: v.alcanca === true,
+    ...(v.lembrada === true ? { lembrada: true as const } : {}),
     ...(salas.length > 0 ? { salas } : {}),
     ...(paredes.length > 0 ? { paredes } : {}),
     ...(fichas.length > 0 ? { fichas } : {}),

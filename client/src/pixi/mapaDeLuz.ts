@@ -23,6 +23,7 @@ import {
   chaveDaVista,
   conteudoDosCarimbos,
   conteudoDosFogos,
+  fachoNaVista,
   grampear01,
   luzesDoMapa,
   luzesDosFogos,
@@ -424,7 +425,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       const desenhoDoFacho = new Graphics()
       desenhoDoFacho.alpha = luz.facho.forca * grampear01(tinta.fatorDaLuz)
       clarosDosFogos.addChild(desenhoDoFacho)
-      fachosNoPalco.push({ desenho: desenhoDoFacho, luz, facho: luz.facho, caixa })
+      fachosNoPalco.push({ desenho: desenhoDoFacho, luz, facho: objeto === undefined ? luz.facho : fachoNaVista(luz.facho, objeto, quadro.vistaDosMoveis), caixa })
     }
     passoDoTremor = -1
   }
@@ -459,7 +460,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     if (passo === passoDoGiro) return
     passoDoGiro = passo
     for (const { desenho, luz, facho } of fachosNoPalco) {
-      const angulo = anguloDoFacho(passo < 0 ? 0 : passo * QUADRO_DO_GIRO_MS, facho, luz.fase)
+      const angulo = anguloDoFacho(passo < 0 ? null : passo * QUADRO_DO_GIRO_MS, facho, luz.fase)
       desenho.clear()
       for (const cunha of cunhasDoFacho(luz, luz.poligono, luz.raio, facho, angulo)) {
         pintarClaro(desenho, cunha, luz, 1)

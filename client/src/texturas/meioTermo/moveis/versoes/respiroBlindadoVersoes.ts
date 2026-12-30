@@ -4,9 +4,11 @@
  * subindo e a borra escorrendo embaixo.
  */
 import { montarRespiroBlindadoPersiana, montarRespiroBlindadoSoltandoGas } from '../respiroBlindado'
+import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
 import type { VersoesDesenhadas } from '.'
 
 export const versoesDoRespiroBlindado: VersoesDesenhadas = {
   persiana: montarRespiroBlindadoPersiana,
   soltandoGas: montarRespiroBlindadoSoltandoGas,
+  ...soOsDesenhos(VERSOES_NOVAS_DE_ANTES.respiroBlindado),
 }

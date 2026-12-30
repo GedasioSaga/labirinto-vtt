@@ -58,6 +58,18 @@ const MAX_PEDACINHOS = 4000
  *  controle a partir de 24 px, `simplifyToControlPoints`) e o custo baixo. */
 const AMOSTRAS_POR_BEZIER = 12
 
+/** Teto de amostras por trecho quando quem chama pede um desvio máximo. */
+const MAX_AMOSTRAS_POR_BEZIER = 4000
+
+/**
+ * Quantas amostras deixam a corda a `desvio` px da curva: ela se afasta no máximo um oitavo da segunda derivada pelo quadrado do
+ * passo, e a do Bézier cúbico é maior numa das pontas.
+ */
+function amostrasPeloDesvio(a: DrawingPoint, c1: DrawingPoint, c2: DrawingPoint, b: DrawingPoint, desvio: number): number {
+  const dobra = 6 * Math.max(Math.hypot(a.x - 2 * c1.x + c2.x, a.y - 2 * c1.y + c2.y), Math.hypot(c1.x - 2 * c2.x + b.x, c1.y - 2 * c2.y + b.y))
+  return Math.min(MAX_AMOSTRAS_POR_BEZIER, Math.max(AMOSTRAS_POR_BEZIER, Math.ceil(Math.sqrt(dobra / (8 * desvio)))))
+}
+
 /** Espessura mínima considerada — evita período zero/negativo. */
 const ESPESSURA_MINIMA = 0.5
 
@@ -133,15 +145,17 @@ export function computeDashSegments(points: DrawingPoint[], geometry: DashGeomet
  * Achata a mesma curva que `drawDrawings.ts` desenha (Catmull-Rom → Bézier)
  * numa polilinha, para o padrão poder ser medido por comprimento de arco.
  * Só é chamada quando o traço NÃO é contínuo: a curva contínua continua indo
- * para a tela como Bézier de verdade, sem perder nada.
+ * para a tela como Bézier de verdade, sem perder nada. `desvioMaximo` (px de mundo): quem redesenha a polilinha no lugar da
+ * curva precisa dela perto do traçado com qualquer distância entre os pontos.
  */
-export function flattenCurve(points: DrawingPoint[]): DrawingPoint[] {
+export function flattenCurve(points: DrawingPoint[], desvioMaximo?: number): DrawingPoint[] {
   if (points.length < 2) return points
   const achatada: DrawingPoint[] = [{ x: points[0].x, y: points[0].y }]
   let atual = points[0]
   for (const { c1, c2, end } of catmullRomToBezierSegments(points)) {
-    for (let passo = 1; passo <= AMOSTRAS_POR_BEZIER; passo += 1) {
-      const t = passo / AMOSTRAS_POR_BEZIER
+    const amostras = desvioMaximo === undefined ? AMOSTRAS_POR_BEZIER : amostrasPeloDesvio(atual, c1, c2, end, desvioMaximo)
+    for (let passo = 1; passo <= amostras; passo += 1) {
+      const t = passo / amostras
       const u = 1 - t
       achatada.push({
         x: u * u * u * atual.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * end.x,

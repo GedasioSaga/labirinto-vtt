@@ -87,6 +87,20 @@ export const IDS_DA_CAVERNA = [
 export type IdDaMina = (typeof IDS_DA_MINA)[number]
 export type IdDaCaverna = (typeof IDS_DA_CAVERNA)[number]
 
+/** O céu steampunk (29/12/2026): a casa de máquinas, e os canos e as engrenagens. */
+export const IDS_DAS_MAQUINAS_A_VAPOR = [
+  'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'geradorDeCobre', 'compressorDeAr', 'prensaAVapor',
+  'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'mesaDeComando', 'telegrafoDeOrdens',
+  'bobinaDeCobre', 'paraRaios', 'holofoteGiratorio', 'relogioDeEngrenagens', 'guindasteDeCorrente', 'bancadaDeInventor',
+  'elevadorDeGrade', 'ventiladorDeChao',
+] as const
+export const IDS_DOS_CANOS_E_ENGRENAGENS = ['canoGrosso', 'engrenagemDeParede'] as const
+export const IDS_DO_VAPOR = [...IDS_DAS_MAQUINAS_A_VAPOR, ...IDS_DOS_CANOS_E_ENGRENAGENS] as const
+
+export type IdDaMaquinaAVapor = (typeof IDS_DAS_MAQUINAS_A_VAPOR)[number]
+export type IdDoCanoOuEngrenagem = (typeof IDS_DOS_CANOS_E_ENGRENAGENS)[number]
+export type IdDoVapor = (typeof IDS_DO_VAPOR)[number]
+
 export const IDS_DA_ARTE_NOVA = [
   'caixaReforcada', 'pilhaTortaDeCaixotes', 'caixoteNevado', 'sacosEmPilha', 'vasosDeBarro', 'caixoteAberto',
   'fardoAmarrado', 'tapeteRedondo', 'tapeteLiso', 'tapeteRasgado', 'peleDeAnimal', 'lampiaoDeMesa',
@@ -113,6 +127,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_SALA_DE_RADIO,
   ...IDS_DA_MINA,
   ...IDS_DA_CAVERNA,
+  ...IDS_DO_VAPOR,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

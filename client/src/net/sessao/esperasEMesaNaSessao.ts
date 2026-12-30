@@ -198,7 +198,7 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
   const comDesfechoDaDanca = (result: HostResult): HostResult => {
     const desfecho = dancaNoHost.concluirSePronta()
     if (desfecho === null) return result
-    return { ...result, outbound: [...result.outbound, ...desfecho.outbound, ...aplicarEfeitosDaDanca(desfecho.efeitos)], dancaDesfecho: desfecho.sinal }
+    return { ...result, outbound: [...result.outbound, ...desfecho.outbound, ...aplicarEfeitosDaDanca(desfecho.efeitos)], dancaDesfecho: desfecho.sinal, premioQueEspera: dancaNoHost.guardarPremio }
   }
 
   /** VOLTO JÁ como o jogador o lê: fora ou não, e se o pedido DELE ainda espera o mestre. Nada de pino nem cena. */

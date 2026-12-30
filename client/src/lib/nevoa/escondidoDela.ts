@@ -83,6 +83,14 @@ export function paredesComASecretaFechada(map: MapData, { salasDescobertas, pare
   return conhecidas.filter((w) => naTela.has(w) || !daSalaSecreta(w))
 }
 
+/** O lugar deste piso que está fechado a ela: a zona oculta, fora do pedaço pintado, e a sala secreta fechada. */
+export function lugarEscondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): (p: { x: number; y: number }) => boolean {
+  const map = comCamadaApagadaOcultaDoJogador(mapaDoPiso(mapaInteiro, piso))
+  const { inConcealZone } = faseDasZonasOcultas({ map, revealedToPlayer: abriu.reveladoAEla ?? NADA_REVELADO })
+  const { inSecretRoom } = salasFechadasPara(map, abriu.salasDescobertas)
+  return (p) => inConcealZone(p) || inSecretRoom(p)
+}
+
 /** As perguntas por peça num piso do mapa do mestre. `true` = o recorte dela não a entrega. */
 export function escondidoDela(mapaInteiro: MapData, piso: number, abriu: OQueAbriuParaEla = {}): { objeto: (prop: Prop) => boolean; porta: (wall: Wall) => boolean; luz: (light: Light) => boolean; ficha: (token: Token) => boolean } {
   const reveladoAEla = abriu.reveladoAEla ?? NADA_REVELADO

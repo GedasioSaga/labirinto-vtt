@@ -3,12 +3,23 @@
  * e para as plataformas, onde a rua é o passeio do mesmo nível. Puro: a mesma entrada dá os mesmos lotes.
  */
 import {
-  Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, retangulosSeTocam, sorte,
+  Blocos, caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, distanciaAoTrecho,
+  distanciaDoRetangulo, entre, retangulosSeTocam, sorte,
 } from '../contas.js'
 import { ESPECIES, PRIMEIRA_ESPECIE, andaresDoLote, cantosDoLote, numeroDaEspecie, usoDoBairro } from './lotes.js'
 import { CLASSES, andarNaLinha, chaoDaClasse, linhaDaVia, niveisDaVia } from './vias.js'
 
 export const ESCOLHAS_DE_HOJE = { altura: 0.5, espaco: 0.15, verde: 0.5, idade: 0.3 }
+/** Quanto a alça da cidade inteira, numa ponta, soma ou tira do que cada bairro sorteou. */
+const EMPURRAO = 0.6
+/** As escolhas de um bairro com as alças da cidade inteira por cima; no meio da alça nada muda. */
+export function comOJeito(escolhas, jeito) {
+  const r = { ...escolhas }
+  for (const qual of ['altura', 'verde', 'idade']) if (jeito?.[qual] !== undefined) r[qual] = curto(entre(r[qual] + (jeito[qual] - 0.5) * 2 * EMPURRAO, 0, 1))
+  return r
+}
+/** Os lados do mapa com a cidade maior ou menor, em `tamanho` por cento da área. */
+export const ladosDoTamanho = (lados, tamanho = 100) => (tamanho === 100 ? lados : lados.map((v) => Math.round(v * Math.sqrt(tamanho / 100))))
 const FOLGA_DA_RUA = 0.1
 /** Lotes encostados erram por um centésimo na conta: isto não é um em cima do outro. */
 export const ENCOSTADOS = -0.04

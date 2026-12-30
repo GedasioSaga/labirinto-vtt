@@ -113,6 +113,8 @@ export function criarMinijogosNaSessao(ctx: ContextoDosMinijogos) {
     if (msg.type === 'danca.pronto') return { outbound: dancaNoHost.pronto(playerId, msg) }
     if (msg.type === 'danca.toques') return { outbound: dancaNoHost.toques(playerId, msg) }
     if (msg.type === 'danca.desistir') return { outbound: dancaNoHost.desistir(playerId, msg) }
+    const deNovo = dancaNoHost.premioDeNovo(playerId, msg)
+    if (deNovo !== null) return { outbound: deNovo.outbound, dancaDesfecho: deNovo.sinal, premioQueEspera: dancaNoHost.guardarPremio }
     return { outbound: dancaNoHost.fim(playerId, msg) }
   }
 

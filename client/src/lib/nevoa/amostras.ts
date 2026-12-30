@@ -273,12 +273,16 @@ export function isStrokeDrawing(drawing: Drawing): boolean {
 /** Fração do caminho centro→borda da caixa onde ficam as amostras da peça de chão. */
 const FLOOR_SAMPLE_PULL = 0.5
 
+const amostrasDoChao = new WeakMap<FloorPiece, RegionPoint[]>()
+
 /**
  * Amostras internas da peça de chão: o centro e 8 pontos a meio caminho da
  * borda da caixa envolvente, só os que caem dentro da própria peça (distância
  * assinada ≤ 0). Sem nenhum, só o centro.
  */
-export function floorPieceSamples(piece: FloorPiece): RegionPoint[] {
+export const floorPieceSamples = (piece: FloorPiece): RegionPoint[] => porReferencia(amostrasDoChao, piece, () => amostrasDaForma(piece))
+
+function amostrasDaForma(piece: FloorPiece): RegionPoint[] {
   const c = shapeCenter(piece.shape)
   const b = pieceBounds(piece)
   const candidates: RegionPoint[] = [c]

@@ -49,6 +49,7 @@ import { haGuardaNoMapa } from '../drawNpcWatch'
 import type { createNuvensRenderer } from '../drawNuvens'
 import type { createRoomNamesRenderer } from '../drawRoomNames'
 import { type createTexturasRenderer, vistaDaCamera } from '../drawTexturas'
+import type { PinturaDeCima } from '../pinturaDeCima'
 import type { createFantasmaDeTesteRenderer } from '../fantasmaDeTeste'
 import type { createFogosDoMapa } from '../fogosDoMapa'
 import { createGlideDaCamera } from '../glideDaCamera'
@@ -83,6 +84,7 @@ export interface ContextoDasReacoesDoMapa {
   readonly app: Application
   readonly destroyed: boolean
   readonly texturas: ReturnType<typeof createTexturasRenderer>
+  readonly pinturaDeCima: PinturaDeCima
   readonly camera: Camera
   readonly fogos: ReturnType<typeof createFogosDoMapa>
   readonly judgeDoMapa: ReturnType<typeof createJudgeDoMapa>
@@ -461,7 +463,7 @@ export function ligarAsReacoesDoMapa(ctx: ContextoDasReacoesDoMapa) {
     const camadas = contextoDeCamadas(ctx.sceneState().map)
     const mostra = camadas.mestreVe('terreno')
     ctx.cidadeNoMapa.telhados.renderable = camadas.mestreVe('telhados')
-    for (const no of [ctx.texturas.camada, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ...faixasDoRelevo(ctx.relevoNoMapa), ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
+    for (const no of [ctx.texturas.camada, ctx.pinturaDeCima.camadas.sobreOChao, ctx.pinturaDeCima.camadas.naCaverna, ctx.relevoContainer, ctx.trilhosNoMapa.camada, ctx.cavernaNoMapa.chao, ctx.cavernaNoMapa.rocha, ...faixasDoRelevo(ctx.relevoNoMapa), ctx.cidadeNoMapa.quintal, ctx.carimbos.camada, ctx.carimbos.copas, ctx.bordasNoEditor.camada, ctx.nuvensContainer]) no.renderable = mostra
   }
   aplicarOlhoDoTerreno()
   const unsubscribeHiddenLayersForTokensAndProps = useMapStore.subscribe(

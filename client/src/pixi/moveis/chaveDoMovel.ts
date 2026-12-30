@@ -9,6 +9,7 @@ import { ehMontanha, varianteDaMontanha } from '../../lib/mobilia/montanha'
 import { ehPintura, varianteDaPintura } from '../../lib/mobilia/pintura'
 import { formaDoMoinho } from '../../lib/mobilia/cataVento'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
+import { desenhoApagado } from '../../lib/mobilia/efeitosDaPeca'
 import { sombrasNovasLigadas } from '../../lib/sombra'
 import { CURVE_EPSILON_PX, curvaForTurnDegrees, turnDegreesForCurva } from '../../lib/stairCurve'
 import { LUGARES_DE_MATERIAL, materialMaisPerto, type OpcaoDeMaterial } from '../../texturas/meioTermo/materiais'
@@ -73,7 +74,8 @@ export type MovelParaImagem = Pick<
 > &
   // A lápide e as peças de `JEITOS_PELO_ID` leem o id: a variação do desenho sai dele (`varianteDoId`).
   // O giro: o quarto de volta é pintado na imagem (`giroDaImagem`).
-  Partial<Pick<Prop, 'id' | 'rotation'>> &
+  // Os efeitos da máquina: o fogo e o vidro desligados na ficha saem apagados na imagem.
+  Partial<Pick<Prop, 'id' | 'rotation' | 'efeitos'>> &
   // A peça cuja folha anda num nó à parte (`pixi/passagens/`): a imagem é a parte parada.
   { readonly semFolha?: true }
 
@@ -145,6 +147,8 @@ function textoDoDesenho(chave: Omit<ChaveDoMovel, 'nivel'>): string {
   // A VERSÃO (I0-a) entra no fim, separada da variante (o fogo, a pilha, a lápide): as duas convivem no mesmo objeto.
   // Ausente (a 1ª versão) não entra, e a chave de todo objeto de antes fica a mesma.
   if (d.versao !== undefined) partes.push(`w${d.versao}`)
+  // A máquina com o fogo ou o vidro desligado na ficha: é outra imagem. Ligada não leva nada, e a chave dela fica a mesma.
+  if (d.apagada === true) partes.push('a0')
   // A PARTE do móvel que mexe (I0-e): a parada ou uma peça; a imagem inteira não leva nada, e a chave dela fica a mesma.
   if (d.parte !== undefined) partes.push(`p${d.parte}`)
   return partes.join('|')
@@ -243,8 +247,8 @@ export function chaveDoMovel(prop: MovelParaImagem, cameraScale: number, rendere
   // (que entra no texto da chave: até 4 imagens por móvel girado): é o que a cena da imagem lê.
   // A VERSÃO (I0-a) entra DEPOIS da semente: trocar a versão não troca o veio da madeira nem o desenho das pedras.
   const versao = normalizarVersaoDoMovel(tipo, prop.mobiliaVersao)
-  // A PARTE (I0-e) também entra depois da semente: a parada e as peças têm o veio da imagem inteira.
-  const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}), ...(parte !== undefined ? { parte } : {}) }
+  // A PARTE (I0-e) e o fogo desligado (a máquina) também entram depois da semente: o veio é o da imagem inteira e acesa.
+  const desenho = { ...semSemente, semente, forma: parcial.forma, curva: parcial.curva, ...(giro !== 0 ? { giro } : {}), ...(versao !== undefined ? { versao } : {}), ...(desenhoApagado(prop) ? { apagada: true as const } : {}), ...(parte !== undefined ? { parte } : {}) }
   const nivel = nivelDeResolucao(cameraScale, rendererResolution)
   // Depois da semente também: ligar as sombras não troca o veio.
   const chao: Pick<ChaveDoMovel, 'semChao'> = sombrasNovasLigadas() ? { semChao: true } : {}

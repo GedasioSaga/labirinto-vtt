@@ -268,6 +268,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyJogosDeMesaIfChanged,
     comandoDaMesaDeJogo,
     comandoDaPesca,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
     comandoDaAlavanca,
@@ -296,6 +297,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     gzipClients,
     notifyPinCluesIfChanged,
     notifyPlayersIfChanged: () => notifyPlayersIfChanged(),
+    completarTelas: () => completarTelas(),
     reportError,
   })
 
@@ -396,7 +398,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     clearLoanTimer,
     armLoanTimer,
     lerPendingBroadcast,
-    difundirDepoisDoTique, difundirQuemFoiLevado,
+    difundirDepoisDoTique, difundirQuemFoiLevado, completarTelas,
   } = criarDifusaoNaPonte({
     deps,
     toastSink,
@@ -623,6 +625,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     notifyBolhaIfChanged,
     notifyTiroIfChanged,
     notifyJogosDeMesaIfChanged,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyAlavancaIfChanged,
     gravarDesafio,
@@ -695,6 +698,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
     esquecerConexaoDosSons,
     tirarDasLargadas,
     dispatch,
+    entregarPremioDaDanca,
     aplicarDesfechoDaDanca,
     notifyDancaIfChanged,
     notifyFogoIfChanged,
@@ -960,6 +964,7 @@ export function createHostBridge(deps: HostBridgeDeps): HostBridge {
       notifyBolhaIfChanged,
       notifyTiroIfChanged,
       notifyJogosDeMesaIfChanged,
+      entregarPremioDaDanca,
       aplicarDesfechoDaDanca,
       notifyAlavancaIfChanged,
       notifySecretChecksIfChanged,

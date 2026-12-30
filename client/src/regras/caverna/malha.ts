@@ -3,7 +3,7 @@
  * troca só os blocos que mudaram e devolve a mesma lista quando nada mudou: é por ela que o desenho, a parede e o recorte
  * sabem o que refazer. Pura.
  */
-import type { BlocoDaCaverna } from '../../types/mapa/caverna'
+import type { BlocoDaCaverna, CavernaDoMapa } from '../../types/mapa/caverna'
 import type { Caixa } from '../cidade/contas'
 import { gravarBits } from '../gas'
 
@@ -120,6 +120,29 @@ export function celulaEm({ blocos, falta }: LeituraDaCaverna, i: number, j: numb
   if (i < 0 || j < 0) return falta
   const bloco = blocos.get(chaveDoBloco(i >> 5, j >> 5))
   return bloco === undefined ? falta : bloco.celulas[(j & 31) * LADO_DO_BLOCO + (i & 31)]
+}
+
+/**
+ * A caixa do que se cavou neste mapa, em px do mundo: a rocha em volta não é conteúdo para enquadrar. `null` = nada cavado.
+ * Mora aqui, e não em `noMapa.ts`: quem pergunta é a câmera (`pixi/world.ts`), que o servidor do Lobby também lê, e `noMapa.ts` traz o editor junto.
+ */
+export function caixaDoCavado(cavernas: readonly CavernaDoMapa[] | undefined): { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number } | null {
+  let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity]
+  for (const { grade, blocos } of cavernas ?? []) {
+    const lado = grade / CELULAS
+    for (const [chave, { celulas }] of lerBlocos(blocos).blocos) {
+      const [coluna, linha] = [chave % 10_000, Math.floor(chave / 10_000)]
+      for (let q = celulas.indexOf(CHAO); q >= 0; q = celulas.indexOf(CHAO, q + 1)) {
+        const i = q % LADO_DO_BLOCO
+        const [x, y] = [(coluna * LADO_DO_BLOCO + i) * lado, (linha * LADO_DO_BLOCO + (q - i) / LADO_DO_BLOCO) * lado]
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x + lado)
+        maxY = Math.max(maxY, y + lado)
+      }
+    }
+  }
+  return maxX > minX ? { minX, minY, maxX, maxY } : null
 }
 
 /** A malha inteira do mapa, para os gestos e para a memória da jogadora: uma cópia, que quem chama pode escrever. */

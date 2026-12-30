@@ -104,6 +104,8 @@ interface Bancada {
   preparo: Preparo | null
   /** O que saiu do último preparo, para repetir a quem não ouviu. */
   desfecho: AlquimiaFrascoMessage | null
+  /** O preparo que ela jogou e deu o último desfecho: se o Lobby recusar a ficha, é ele que se entrega de novo. */
+  jogado: Preparo | null
 }
 
 export interface AlquimiaNoHost {
@@ -116,7 +118,10 @@ export interface AlquimiaNoHost {
   sair(playerId: string, msg: AlquimiaSairMessage): SaidaDaAlquimia[]
   /** A sessão recusou (longe, batalha, pausa…): o preparo que corria se perde, sem gastar. */
   recusar(playerId: string, motivo: AlquimiaMotivoDaRecusa): SaidaDaAlquimia[]
-  /** O Lobby não aceitou a ficha com o frasco: o desfecho não aconteceu, e o preparo repetido não o ouve de novo. Ela prepara outra vez. */
+  /**
+   * O Lobby não aceitou a ficha com o frasco: o desfecho não aconteceu, e o preparo repetido não o ouve de novo. O preparo que ela
+   * jogou volta a valer com o mesmo número, e o mesmo `fim` o entrega; sem jogo, ela só prepara outra vez.
+   */
   naoGravou(playerId: string): SaidaDaAlquimia[]
   /** A conexão do jogador é nova (entrou, voltou, abriu outra aba): a bancada de novo, ou o desfecho que ela não ouviu. */
   entrou(playerId: string): SaidaDaAlquimia[]
@@ -239,7 +244,7 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       }
       // A cor natural de cada forma fica pronta antes: é o que vale se a cor desta mistura não der tempo.
       if (minigame.livre === true) for (const forma of FORMAS_DO_FRASCO) ctx.desenhoDoFrasco(forma, null)
-      const b: Bancada = { playerId, sessao, pinId, status: 'convidada', aberta, vez: 0, preparo: null, desfecho: null }
+      const b: Bancada = { playerId, sessao, pinId, status: 'convidada', aberta, vez: 0, preparo: null, desfecho: null, jogado: null }
       bancadas.set(playerId, b)
       return para(playerId, comOCaderno(b))
     },
@@ -265,6 +270,7 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       const preparo: Preparo = { ...oQue, id: ctx.randomId(), etapas: 'mistura' in oQue ? etapasDaMistura(oQue.mistura) : oQue.receita.preparo, desde: ctx.agora() }
       b.vez = msg.vez
       b.preparo = preparo
+      b.jogado = null
       if (!mesa.minigame.jogarOPreparo) return terminar(b, preparo, preparo.etapas.map(() => NOTA_SEM_JOGAR), mesa)
       if ('mistura' in preparo) {
         const { forma, cor } = misturar(preparo.mistura, ctx.grupo()?.ajustes)
@@ -284,7 +290,9 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
         largar(b)
         return { outbound: recusada(b, 'cedo') }
       }
-      return terminar(b, preparo, msg.notas, mesa)
+      const feito = terminar(b, preparo, msg.notas, mesa)
+      b.jogado = feito.mochila === undefined ? null : preparo
+      return feito
     },
 
     sair(playerId, msg) {
@@ -304,6 +312,12 @@ export function criarAlquimiaNoHost(ctx: ContextoDaAlquimia): AlquimiaNoHost {
       const b = bancadas.get(playerId)
       if (b === undefined) return []
       b.desfecho = null
+      if (b.jogado !== null) {
+        acontece(b, 'chamar')
+        acontece(b, 'aprontar')
+        b.preparo = b.jogado
+        b.jogado = null
+      }
       return para(playerId, { type: 'alquimia.recusado', pinId: b.pinId, motivo: 'indisponivel', fichaRecusada: true })
     },
 

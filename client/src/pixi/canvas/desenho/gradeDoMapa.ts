@@ -5,7 +5,7 @@ import { CAMPO_VAZIO, type CampoDaBatalha, campoDoMestre } from '../../../lib/ba
 import { cartaDaVez } from '../../../lib/batalha/turnos'
 import { muralhasDasZonas } from '../../../lib/batalha/zona'
 import { contextoDeCamadas } from '../../../lib/camadas/consulta'
-import { computeAlignedGridLines, semLinhaNaBeira, type GridAlignResult } from '../../../lib/gridAlign'
+import { computeAlignedGridLines, correNaBeira, semLinhaNaBeira, type GridAlignResult } from '../../../lib/gridAlign'
 import { visibleRegions, visibleWalls } from '../../../lib/layers'
 import { fundoGrande } from '../../../regras/fundosGrandes'
 import { equipesAtivas, personagensAtivos, sistemaAtivo, useAdventureStore } from '../../../stores/adventureStore'
@@ -30,8 +30,8 @@ import { desenharZonasNaCamada, zonasNoMapa } from '../../drawZonas'
 import type { criarFiosDaBatalha } from '../../fiosDaBatalha'
 import { buildFloorMask } from '../../floorMask'
 import type { criarGradeDaBatalha } from '../../gradeDaBatalha'
-import { computeVisibleHexCenters } from '../../hexGrid'
-import { pixelGrid } from '../../pixelAlign'
+import { computeVisibleHexCenters, type Point } from '../../hexGrid'
+import { pixelGrid, presencaDaGrade } from '../../pixelAlign'
 import { computeVisibleTriEdges } from '../../triGrid'
 import { criarPortaoDaVista } from '../../vistaCoberta'
 import type { Camera } from '../../world'
@@ -102,14 +102,19 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
     const viewport = computeViewport()
     // Traço branco opaco; cor e opacidade saem do tint/alpha de cada camada.
     const lineSettings = { ...map.gridSettings, color: '#ffffff', opacity: 1 }
+    // A imagem exportada sai sem a grade que corre em cima da beira do papel, nas três formas.
+    const papel = ctx.exportScene?.viewport
+    const pixelDaImagem = 1 / ctx.camera.scale
+    const naBeiraDoPapel = papel === undefined ? undefined : (a: Point, b: Point): boolean => correNaBeira(a, b, papel, pixelDaImagem)
     if (map.gridShape === 'hex') {
-      drawHexGrid(ctx.gridGraphics, computeVisibleHexCenters(map.grid, viewport), map.grid, lineSettings)
+      drawHexGrid(ctx.gridGraphics, computeVisibleHexCenters(map.grid, viewport), map.grid, lineSettings, naBeiraDoPapel)
     } else if (map.gridShape === 'triangle') {
       // F3, dívida "grid-triangular" (agente C6): matemática pronta em
       // triGrid.ts, só faltava este call site — snap (tokenInteraction.ts,
       // fora da minha lista de escrita) ainda cai no snap quadrado padrão
       // para esta forma; ver relatório.
-      drawTriGrid(ctx.gridGraphics, computeVisibleTriEdges(map.grid, viewport), lineSettings)
+      const arestas = computeVisibleTriEdges(map.grid, viewport)
+      drawTriGrid(ctx.gridGraphics, naBeiraDoPapel === undefined ? arestas : arestas.filter(({ a, b }) => !naBeiraDoPapel(a, b)), lineSettings)
     } else {
       // computeAlignedGridLines (lib/gridAlign.ts, agente C5) no lugar de
       // computeVisibleGridLines (pixi/grid.ts): a única diferença é somar
@@ -120,19 +125,20 @@ export function criarGradeDoMapa(ctx: ContextoDaGradeDoMapa) {
       // Quadrada: cada linha no pixel físico, `lineWidth` em px de tela.
       const pixel = pixelGrid(ctx.camera.scale, ctx.app.renderer.resolution, map.gridSettings.lineWidth)
       const linhas = computeAlignedGridLines(map.grid, map.gridOffset ?? { x: 0, y: 0 }, viewport)
-      drawGrid(ctx.gridGraphics, ctx.exportScene === null ? linhas : semLinhaNaBeira(linhas, ctx.exportScene.viewport, 1 / ctx.camera.scale), viewport, lineSettings, pixel)
+      drawGrid(ctx.gridGraphics, papel === undefined ? linhas : semLinhaNaBeira(linhas, papel, pixelDaImagem), viewport, lineSettings, pixel)
     }
     applyGridStyle()
   }
 
   /** Cor/opacidade das duas camadas da grade e máscara ligada só com piso. */
   const applyGridStyle = () => {
-    const { gridSettings } = ctx.sceneState().map
+    const { gridSettings, grid } = ctx.sceneState().map
+    const presenca = presencaDaGrade(grid * ctx.camera.scale)
     ctx.gridGraphics.tint = gridSettings.color
-    ctx.gridGraphics.alpha = gridSettings.opacity
+    ctx.gridGraphics.alpha = gridSettings.opacity * presenca
     ctx.gridOutsideGraphics.visible = ctx.gridHasFloor
     ctx.gridOutsideGraphics.tint = OUTSIDE_FLOOR_GRID_COLOR
-    ctx.gridOutsideGraphics.alpha = gridSettings.opacity > 0 ? OUTSIDE_FLOOR_GRID_ALPHA : 0
+    ctx.gridOutsideGraphics.alpha = gridSettings.opacity > 0 ? OUTSIDE_FLOOR_GRID_ALPHA * presenca : 0
   }
 
   /**

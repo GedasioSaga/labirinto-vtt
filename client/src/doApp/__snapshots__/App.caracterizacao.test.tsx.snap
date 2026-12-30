@@ -102,15 +102,15 @@ exports[`App: caracterização antes de partir o arquivo > a configuração da c
 <form class="lb-mapsize" novalidate="">
 <div class="lb-field">
 <label class="lb-label" for="lb-mapsize-width">Largura (casas)</label>
-<input id="lb-mapsize-width" class="lb-input" min="1" max="500" step="1" aria-describedby="lb-mapsize-hint" type="number" value="20">
+<input id="lb-mapsize-width" class="lb-input" min="1" max="1000" step="1" aria-describedby="lb-mapsize-hint" type="number" value="20">
 </div>
 <div class="lb-field">
 <label class="lb-label" for="lb-mapsize-height">Altura (casas)</label>
-<input id="lb-mapsize-height" class="lb-input" min="1" max="500" step="1" aria-describedby="lb-mapsize-hint" type="number" value="15">
+<input id="lb-mapsize-height" class="lb-input" min="1" max="1000" step="1" aria-describedby="lb-mapsize-hint" type="number" value="15">
 </div>
 <div id="lb-mapsize-teto" role="status">
 </div>
-<p id="lb-mapsize-hint" class="lb-field__hint">De 1 a 500 casas. Aumentar põe casas novas à direita e embaixo: o que já está desenhado fica no mesmo lugar, e o que os jogadores exploraram também. Diminuir tira casas da direita e de baixo.</p>
+<p id="lb-mapsize-hint" class="lb-field__hint">De 1 a 1000 casas. Aumentar põe casas novas à direita e embaixo: o que já está desenhado fica no mesmo lugar, e o que os jogadores exploraram também. Diminuir tira casas da direita e de baixo.</p>
 <figure class="lb-previa-do-tamanho">
 <svg viewBox="-30 -30 1060 810" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Prévia: o mapa tem 20 × 15 casas">
 <rect x="0" y="0" width="1000" height="750" fill="#2b2b2b">
@@ -15734,6 +15734,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </svg>
 <span>Bairro</span>
 </button>
+<button type="button" role="radio" data-valor="caverna" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M2.500 20 4 12.500l3-5.500 5-3.500 5.500 3L20.500 13l1 7M7.500 20v-4.500l1.500-4 2-1.200 1 3.200 1.200-3.400 2 1.400 1.300 4V20M2.500 20h19">
+</path>
+</svg>
+<span>Caverna</span>
+</button>
 </div>
 </div>
 <section class="lb-section">
@@ -17864,6 +17871,13 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </path>
 </svg>
 <span>Bairro</span>
+</button>
+<button type="button" role="radio" data-valor="caverna" class="gr-seg__op" aria-checked="false" tabindex="-1">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M2.500 20 4 12.500l3-5.500 5-3.500 5.500 3L20.500 13l1 7M7.500 20v-4.500l1.500-4 2-1.200 1 3.200 1.200-3.400 2 1.400 1.300 4V20M2.500 20h19">
+</path>
+</svg>
+<span>Caverna</span>
 </button>
 </div>
 </div>

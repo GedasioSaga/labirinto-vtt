@@ -1,6 +1,7 @@
 /**
  * O CHÃO NA PRÉVIA DO TAMANHO (29/12/2026): a miniatura pinta a peça de Chão na cor lisa dela, mesmo com material ou textura por cima. Aqui
- * o piso vira uma grade de amostras, e cada trecho igual sai na cor média do que o mestre vê ali.
+ * o piso vira uma grade de amostras, e cada trecho igual sai na cor média do que o mestre vê ali. A textura importada pelo mestre é
+ * uma imagem: quem chama lê a cor dela (`corDaImportada.ts`).
  */
 import { texturaDoCatalogo } from '../../texturas/catalogo'
 import type { MapData, RegionPoint } from '../../types/map'
@@ -23,7 +24,7 @@ const LADO_DA_MEDIA = 8
 
 const medias = new Map<string, string>()
 
-/** A cor média do ladrilho. `null` = textura importada pelo mestre: o catálogo não a tem, e o chão fica na cor de hoje. */
+/** A cor média do ladrilho. `null` = o catálogo não a tem. */
 function corMedia(id: string): string | null {
   const guardada = medias.get(id)
   if (guardada !== undefined) return guardada
@@ -41,7 +42,8 @@ function corMedia(id: string): string | null {
   return media
 }
 
-const corDoChao = (id: string): string | null => MATERIAIS_DO_CHAO.find((material) => material.textura === id)?.amostra ?? corMedia(id)
+/** `null` = importada que ainda não foi lida: o chão fica na cor da miniatura. */
+const corDoChao = (id: string, importadas: ReadonlyMap<string, string>): string | null => importadas.get(id) ?? MATERIAIS_DO_CHAO.find((material) => material.textura === id)?.amostra ?? corMedia(id)
 
 /** Que textura o ponto mostra: a do material da peça de Chão que o cobre, que fica por cima, senão a pintada. */
 function texturaNoPonto(map: MapData): (p: RegionPoint) => string | null {
@@ -58,8 +60,10 @@ function texturaNoPonto(map: MapData): (p: RegionPoint) => string | null {
   }
 }
 
-/** O chão do piso com material ou textura, nas cores dele. O liso não entra: a cor da miniatura já é a certa. */
-export function chaoDaPrevia(cena: MapData, piso: number): TrechoDoChao[] {
+const SEM_IMPORTADAS: ReadonlyMap<string, string> = new Map()
+
+/** O chão do piso com material ou textura, nas cores dele. O liso não entra: a cor da miniatura já é a certa. `importadas`: a cor de cada textura do mestre, pelo id. */
+export function chaoDaPrevia(cena: MapData, piso: number, importadas = SEM_IMPORTADAS): TrechoDoChao[] {
   const map = mapaDoPiso(cena, piso)
   if (map.texturas === undefined && !map.floor.some((peca) => peca.material !== undefined)) return []
   // O passo cabe um número inteiro de vezes na casa (ou o contrário): o chão que segue a grade sai com a beira no lugar.
@@ -77,7 +81,7 @@ export function chaoDaPrevia(cena: MapData, piso: number): TrechoDoChao[] {
     let [cor, de]: [string | null, number] = [null, 0]
     for (let coluna = 0; coluna < colunas; coluna += 1) {
       const id = textura({ x: (coluna + 0.5) * passo, y: (linha + 0.5) * passo })
-      const aqui = id === null ? null : corDoChao(id)
+      const aqui = id === null ? null : corDoChao(id, importadas)
       if (aqui === cor) continue
       fechar(cor, de, coluna, linha)
       ;[cor, de] = [aqui, coluna]

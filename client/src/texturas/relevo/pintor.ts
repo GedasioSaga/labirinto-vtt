@@ -1,6 +1,6 @@
 /**
  * O PINTOR DO RELEVO: uma cena entra, um azulejo de 256 x 256 sai em três planos. A 'base' é o chão que fica por baixo do Chão do
- * mapa; o 'chao', o material que o mestre escolheu, por cima das Texturas; a 'pedra' é a rocha, a beira clara, as escadas, o mato,
+ * mapa; o 'chao', o material que o mestre escolheu, por cima das Texturas e do Chão; a 'pedra' é a rocha, a beira clara, as escadas, o mato,
  * a sombra e a névoa, com transparência: escurece o que estiver embaixo, pintado por ele ou não. Um em cima do outro dão a pintura
  * inteira do protótipo aprovado. Tudo em bytes, sem canvas: é o mesmo no worker e na imagem exportada.
  */

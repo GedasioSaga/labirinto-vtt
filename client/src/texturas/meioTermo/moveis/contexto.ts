@@ -54,6 +54,8 @@ export interface ContextoDoMovel {
   readonly curva: number
   /** Só a lápide lê: o desenho (0, 1 ou 2). */
   readonly variante: number
+  /** Só a máquina lê: a chave da ficha está desligada, e o que acende nela é pintado apagado. */
+  readonly apagada?: true
   /**
    * O giro do objeto em quartos de volta (0, 90, 180, 270). A placa de seta lê
    * para pintar a seta já girada. O pilar e o altar leem na 3/4, em que o

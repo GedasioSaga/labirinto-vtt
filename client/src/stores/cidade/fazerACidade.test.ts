@@ -5,6 +5,7 @@
 import { Graphics } from 'pixi.js'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PedidoDaCidade } from '../../regras/cidade/conta.worker'
+import type { CenaDaCidade } from '../../regras/cidade/terreno'
 
 const fio = vi.hoisted(() => {
   const pedidos: PedidoDaCidade[] = []
@@ -44,7 +45,8 @@ const G = 64
 function responder(): void {
   const pedido = fio.pedidos.shift()
   if (pedido === undefined) throw new Error('nenhum pedido no worker')
-  fio.aoResponder?.({ data: { numero: pedido.numero, resposta: structuredClone(contaDoGesto(pedido.cena, pedido.gesto)) } })
+  // O texto é o `cenaEmTexto` do próprio programa.
+  fio.aoResponder?.({ data: { numero: pedido.numero, resposta: structuredClone(contaDoGesto(JSON.parse(pedido.cena) as CenaDaCidade, pedido.gesto)) } })
 }
 const responderTudo = (): void => {
   while (fio.pedidos.length > 0) responder()
@@ -130,7 +132,9 @@ describe('o gesto do bairro enquanto a conta corre', () => {
         if (agora().map.walls.length > 0) agora().removeWall('muro')
       },
       draftGraphics: new Graphics(),
-      // A borracha só usa os dois campos de cima; o resto do contexto é dos outros pincéis.
+      // Neste mapa não há caverna: a passada é sempre das coisas.
+      gestoDaCaverna: { temCavernaEm: () => false },
+      // A borracha só usa os campos de cima; o resto do contexto é dos outros pincéis.
     } as unknown as ContextoDosGestosDoPincel)
     const casas = map.cidade?.casas ?? []
     const restam = () => (agora().map.cidade?.casas ?? []).map((c) => c[N])

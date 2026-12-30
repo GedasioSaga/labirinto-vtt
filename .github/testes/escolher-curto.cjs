@@ -5,8 +5,9 @@
 // Escreve em stdout os arquivos desta máquina, separados por espaço, e em stderr o que ficou de fora.
 //
 // O teste curto tem teto de 10 minutos, então a escolha tem orçamento de tempo, e não só de arquivos:
-//  1. sempre: o núcleo que o dono mandou manter (puzzles, minigames, campanha inteira, formato do arquivo, segredos);
-//  2. depois, do mais perto para o mais longe da mudança: o teste que mudou, quem importa o arquivo mudado, quem importa
+//  1. sempre, antes de tudo e fora da conta do que mudou: os de `SEMPRE`;
+//  2. sempre: o núcleo que o dono mandou manter (puzzles, minigames, campanha inteira, formato do arquivo, segredos);
+//  3. depois, do mais perto para o mais longe da mudança: o teste que mudou, quem importa o arquivo mudado, quem importa
 //     quem importa, e assim por diante, até o orçamento acabar.
 // O que não coube é contado em voz alta e roda no teste grande (testes.yml). `tempos.json` tem os arquivos demorados.
 'use strict'
@@ -26,6 +27,11 @@ const TESTES_AO_MESMO_TEMPO = 3
 /** Arquivo que sozinho passa disto só roda se ele mesmo mudou. */
 const DEMORADO_S = 40
 
+/**
+ * O que `quemImporta` não enxerga: a pureza da nuvem lê os arquivos do disco em vez de importá-los, então nenhuma mudança chegava a
+ * ela, e em 29/12/2026 ela ficou vermelha duas vezes na main com este teste verde. Medido na máquina daqui: 7 a 11 s.
+ */
+const SEMPRE = ['src/lib/nuvem/pureza.test.ts']
 const NUCLEO = /puzzle|minigame|fechadura|alquimia|cassino|campanhaInteira|versaoDoFormato|nemONomeChega|voltaDaQueda/i
 const EH_TESTE = /\.test\.tsx?$/
 /**
@@ -95,7 +101,7 @@ function distancias(mudados, donos) {
 /** Escolhe e reparte. Pura: recebe tudo pronto, para o teste não precisar do repositório. */
 function escolher({ testes, longe, tempos, partes }) {
   const custo = (arquivo) => CUSTO_DE_ABRIR + (tempos[arquivo] ?? 0) / TESTES_AO_MESMO_TEMPO
-  const ordem = (arquivo) => (longe.get(arquivo) === 0 ? 0 : NUCLEO.test(arquivo) ? 0.5 : (longe.get(arquivo) ?? Infinity))
+  const ordem = (arquivo) => (SEMPRE.includes(arquivo) ? -1 : longe.get(arquivo) === 0 ? 0 : NUCLEO.test(arquivo) ? 0.5 : (longe.get(arquivo) ?? Infinity))
   const candidatos = testes
     .filter((arquivo) => ordem(arquivo) !== Infinity)
     .sort((a, b) => ordem(a) - ordem(b) || custo(a) - custo(b) || (a < b ? -1 : 1))
@@ -135,5 +141,5 @@ function principal() {
   process.stdout.write(minha.arquivos.join(' '))
 }
 
-module.exports = { escolher, distancias }
+module.exports = { escolher, distancias, SEMPRE }
 if (require.main === module) principal()
