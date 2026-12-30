@@ -17,6 +17,7 @@ import type { KnownArea } from '../knownPath'
 import { createHostSession } from '../../net/hostSession'
 import { createEmptyMap } from '../mapFactory'
 import { validateTokenMove } from '../moveValidation'
+import { darPassoDaPatrulha, ligarPatrulha, moverPatrulhas, passosDaRota } from '../patrulhaAndando'
 import type { Andarilho } from './andarilho'
 import { motorImediato, TiqueDosNpcs } from './tiqueDosNpcs'
 
@@ -116,6 +117,38 @@ describe('a ponte do relevo no caminho', () => {
     expect(perto(chamada.map, 'a', [29, 10])).toBe(true)
     expect(chamada.map.tokens[0].naPonte).toBe(undefined)
     expect(chamada.rastro.some((t) => t.x < 12 * G && t.y !== NO_VALE[1] * G)).toBe(true)
+  }, 60_000)
+
+  it('quem está parado embaixo da ponte não segura quem passa por cima, nem o contrário', () => {
+    const MEIO: Lugar = [29, 20]
+    const porCima = andar({ ...comAPonte, tokens: [ficha('a', NO_VALE), ficha('b', MEIO)] }, { a: NO_LESTE })
+    expect(porCima.chegaram).toEqual(['a'])
+    const [id] = malhaDe(comAPonte).pontes.map((p) => p.id)
+    const porBaixo = andar({ ...comAPonte, tokens: [ficha('a', [29, 10]), { ...ficha('b', MEIO), naPonte: id }] }, { a: [29, 32] })
+    // Reto, sem dar a volta em ninguém.
+    expect(porBaixo.rastro.filter((t) => t.id === 'a').every((t) => Math.abs(t.x - 29 * G) < G / 4)).toBe(true)
+    // Os dois na mesma altura seguem se vendo: no meio da ponte, um para o outro.
+    expect(andar({ ...comAPonte, tokens: [ficha('a', NO_VALE), { ...ficha('b', MEIO), naPonte: id }] }, { a: NO_LESTE }).chegaram).toEqual([])
+  }, 60_000)
+
+  it('a patrulha atravessa pela ponte, e a macro do ponto de lá só roda quando a ficha chega nele', () => {
+    const guarda: Token = {
+      ...ficha('a', NO_VALE),
+      npc: true,
+      patrulha: { atual: 0, velocidade: 6, pontos: [{ x: NO_VALE[0] * G, y: NO_VALE[1] * G, passos: [] }, { x: NO_LESTE[0] * G, y: NO_LESTE[1] * G, passos: [{ tipo: 'falar', texto: 'Cheguei' }, { tipo: 'esperarMestre' }] }] },
+    }
+    const motor = motorImediato()
+    let map: MapData = { ...comAPonte, tokens: [guarda] }
+    let andando = ligarPatrulha(new Map(), map, 'a', 0)
+    let porCima = false
+    for (let n = 0; n < 900 && andando.get('a')?.esperandoMestre !== true; n += 1) {
+      const tique = darPassoDaPatrulha(map, andando, n * 200, new Set(), passosDaRota, motor)
+      andando = tique.andando
+      map = moverPatrulhas(map, tique.movimentos)
+      porCima ||= map.tokens[0].naPonte !== undefined
+    }
+    const [{ patrulha, fala, naPonte }] = map.tokens
+    expect({ la: perto(map, 'a', NO_LESTE), atual: patrulha?.atual, fala, porCima, naPonte }).toEqual({ la: true, atual: 1, fala: 'Cheguei', porCima: true, naPonte: undefined })
   }, 60_000)
 
   it('um clique só leva a jogadora ao outro alto, por cima da água, e a mesa aceita cada trecho', () => {

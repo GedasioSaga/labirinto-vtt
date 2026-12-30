@@ -151,8 +151,8 @@ export class TiqueDosNpcs {
         if (tique.pedido !== null) agenda.pedir(chave, entrada.mapa, entrada.raio, tique.pedido)
       }
     }
-    // Chegar à ponta da ponte não é chegar: o próximo tique segue dali.
-    if (parada !== destino && tique.andarilho.fim?.tipo === 'chegou') tique = { ...tique, andarilho: { ...tique.andarilho, fim: null } }
+    // Chegar à ponta da ponte não é chegar: o próximo tique segue dali. Quem chama decide pela `situacao`, e não só pelo `fim`.
+    if (parada !== destino && tique.andarilho.fim?.tipo === 'chegou') tique = { ...tique, situacao: 'andando', andarilho: { ...tique.andarilho, fim: null } }
     this.aplicar(sceneId, mapa, tokenId, tique)
     return tique
   }
