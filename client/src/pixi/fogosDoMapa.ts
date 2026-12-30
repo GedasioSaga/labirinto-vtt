@@ -1,4 +1,4 @@
-import { Container, Graphics, GraphicsContext, type Ticker } from 'pixi.js'
+import { Container, Graphics, GraphicsContext, type Sprite, type Ticker } from 'pixi.js'
 import type { Prop, RegionPoint } from '../types/map'
 import {
   CASA_DO_FOGO_PX,
@@ -31,6 +31,7 @@ import {
   type FormasDaChama,
   type PoseReescrita,
 } from './chamasDasFogueiras'
+import { corNaIdade, escalaDoBafo, novoBafo } from './maquinas/fumaca'
 
 /**
  * OS FOGOS DO MAPA (objeto Fogo, `docs/design/objeto-fogo/README.md`, decisões
@@ -156,9 +157,8 @@ const PULSO_DA_ESCALA = 0.03
 const RESPIRAR_MINIMO = 0.93
 /** O brilho do muro de fogo: até onde ele vai para cada lado da linha, em meias grossuras (1,2 casa no muro de 1 casa). */
 const BRILHO_DO_MURO_EM_MEIAS = 2.4
-/** Raio do disco do brilho e da nuvem de fumaça na unidade das formas. */
+/** Raio do disco do brilho na unidade das formas. */
 const RAIO_DO_BRILHO = 64
-const RAIO_DA_NUVEM = 32
 /** Fumaça: as medidas da Chama (em casas e ms); as maiores crescem com a língua mais alta. */
 const FUMACA = { s0: 0.24, s1: 0.68, sobe: 1.65, vento: 0.36, alfa: 0.32, vida: 4200 }
 const NUVENS_POR_FIO_PEQUENO = 3
@@ -174,16 +174,13 @@ const ANEIS_DO_BRILHO: readonly (readonly [number, number, number])[] = [
   [0.42, 0xedbb76, 0.16],
   [0.26, 0xf0c98a, 0.18],
 ]
-/** Anéis da nuvem: o cinza quente do README, borda mais clara e rala. */
-const ANEIS_DA_NUVEM: readonly (readonly [number, number, number])[] = [
-  [1, 0x78706a, 0.35],
-  [0.72, 0x6a625c, 0.45],
-  [0.45, 0x5d5650, 0.55],
-]
+/** O cinza quente da fumaça: a cor do bafo que sai da ponta da língua e a do que se desfaz. */
+const COR_DA_FUMACA = { nasce: 0x79716b, acaba: 0x9d968f }
+/** Quanto o bafo gira na vida toda, em radianos: pouco, para o claro dele continuar em cima à esquerda. */
+const GIRO_DO_BAFO = 0.5
 
 interface Formas extends FormasDaChama {
   brilho: GraphicsContext
-  nuvem: GraphicsContext
 }
 
 function contextoDeAneis(raio: number, aneis: readonly (readonly [number, number, number])[]): GraphicsContext {
@@ -215,11 +212,18 @@ interface LinguaNoPalco {
 }
 
 interface NuvemNoPalco {
-  desenho: Graphics
+  desenho: Sprite
   /** A língua de onde o fio sai. */
   lingua: LinguaNoPalco
   i: number
   fio: number
+}
+
+/** O tamanho, a cor e o giro do bafo na idade `p`. */
+function vestirBafo({ desenho, i, fio }: NuvemNoPalco, diametro: number, p: number): void {
+  desenho.scale.set(escalaDoBafo(diametro))
+  desenho.tint = corNaIdade(COR_DA_FUMACA.nasce, COR_DA_FUMACA.acaba, p)
+  desenho.rotation = ((i + fio) % 2 === 0 ? 1 : -1) * GIRO_DO_BAFO * (p - 0.5)
 }
 
 interface FogoNoPalco {
@@ -417,7 +421,7 @@ export function createFogosDoMapa(opcoes: OpcoesDosFogos = {}): FogosDoMapa {
   /** As formas nascem com o primeiro fogo e ficam até o fim. */
   function asFormas(): Formas {
     if (formas !== null) return formas
-    formas = { ...criarFormasDaChama(), brilho: contextoDeAneis(RAIO_DO_BRILHO, ANEIS_DO_BRILHO), nuvem: contextoDeAneis(RAIO_DA_NUVEM, ANEIS_DA_NUVEM) }
+    formas = { ...criarFormasDaChama(), brilho: contextoDeAneis(RAIO_DO_BRILHO, ANEIS_DO_BRILHO) }
     return formas
   }
 
@@ -498,9 +502,7 @@ export function createFogosDoMapa(opcoes: OpcoesDosFogos = {}): FogosDoMapa {
     const nuvens: NuvemNoPalco[] = []
     planta.comFumaca.forEach((indice, fio) => {
       for (let i = 0; i < nuvensPorFio; i += 1) {
-        const desenho = new Graphics(f.nuvem)
-        desenho.label = 'nuvem'
-        desenho.alpha = 0
+        const desenho = novoBafo(i + fio, 'escuro')
         fumacaNo.addChild(desenho)
         nuvens.push({ desenho, lingua: linguas[indice], i, fio })
       }
@@ -576,7 +578,7 @@ export function createFogosDoMapa(opcoes: OpcoesDosFogos = {}): FogosDoMapa {
         lingua.x + m.vento * Math.pow(p, 1.4) + 0.09 * CASA_DO_FOGO_PX * Math.sin(volta * (p * 0.9 + nuvem.i * 0.31 + fogo.fase)),
         lingua.y - 0.95 * lingua.altura - m.sobe * p,
       )
-      nuvem.desenho.scale.set((m.s0 + (m.s1 - m.s0) * p) / (2 * RAIO_DA_NUVEM))
+      vestirBafo(nuvem, m.s0 + (m.s1 - m.s0) * p, p)
       nuvem.desenho.alpha = m.alfa * suave(0, 0.18, p) * (1 - suave(0.45, 1, p))
     }
   }
@@ -601,7 +603,7 @@ export function createFogosDoMapa(opcoes: OpcoesDosFogos = {}): FogosDoMapa {
       const p = fracao(nuvem.i / fogo.nuvensPorFio + 0.1 + nuvem.fio * 0.37)
       const { lingua } = nuvem
       nuvem.desenho.position.set(lingua.x + m.vento * Math.pow(p, 1.4), lingua.y - 0.95 * lingua.altura - m.sobe * p)
-      nuvem.desenho.scale.set((m.s0 + (m.s1 - m.s0) * p) / (2 * RAIO_DA_NUVEM))
+      vestirBafo(nuvem, m.s0 + (m.s1 - m.s0) * p, p)
       nuvem.desenho.alpha = 0.85 * m.alfa * suave(0, 0.18, p) * (1 - suave(0.45, 1, p))
     }
   }
@@ -770,7 +772,7 @@ export function createFogosDoMapa(opcoes: OpcoesDosFogos = {}): FogosDoMapa {
       noRelogio = false
       for (const id of [...fogos.keys()]) remover(id)
       if (formas !== null) {
-        for (const contexto of [formas.borda, formas.miolo, formas.fagulha, formas.brilho, formas.nuvem]) contexto.destroy()
+        for (const contexto of [formas.borda, formas.miolo, formas.fagulha, formas.brilho]) contexto.destroy()
         formas = null
       }
       if (!camada.destroyed) camada.destroy({ children: true })

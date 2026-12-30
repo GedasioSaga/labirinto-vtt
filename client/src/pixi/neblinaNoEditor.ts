@@ -1,4 +1,5 @@
 import type { Container, Graphics, Renderer, Ticker } from 'pixi.js'
+import { definirVentoDaCena } from '../lib/ventoDaCena'
 import type { EfeitoDoAmbiente, MapData, PinceladaDeAmbiente, RegionPoint } from '../types/map'
 import {
   EFEITOS_DO_AMBIENTE,
@@ -127,6 +128,7 @@ export function criarNeblinaDoEditor(dep: {
         neblina.setAbrigo(ambiente.ar(), largura, altura)
       }
       if (antes === null || antes.ambiente !== doPiso.ambiente || antes.ambientePintado !== doPiso.ambientePintado || antes.props !== doPiso.props || antes.grid !== doPiso.grid || antes.width !== doPiso.width || antes.height !== doPiso.height) {
+        definirVentoDaCena(map.ambiente?.vento ?? null)
         ambiente.atualizar(entradaDoAmbiente(map, doPiso.ambientePintado, !cenaTemFogo(map.props), true))
       }
       // AS POÇAS saem das Texturas e do terreno do piso à vista: a MESMA lista de peças que o terreno desenha (`sceneState`).

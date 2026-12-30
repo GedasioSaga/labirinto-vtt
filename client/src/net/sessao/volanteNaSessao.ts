@@ -339,6 +339,16 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     return pedido.para === null ? leme.tipo === 'npc' : leme.tipo === 'jogador' && leme.playerId === pedido.para
   }
 
+  /** O volante solta quem dirigia o que foi destruído, e a tela dela diz por quê: a ficha pode até já estar no chão, ao lado dos destroços. */
+  function avisosDeQueCaiu(world: HostWorld): Outbound[] {
+    return [...comJogador].flatMap(([veiculoId, tokenId]): Outbound[] => {
+      if (!allScenes(world).some((c) => c.map.tokens.some((t) => t.id === veiculoId && estaCaido(t)))) return []
+      comJogador.delete(veiculoId)
+      const dono = donoDe(tokenId)
+      return dono === null || !presente(dono) ? [] : avisar(dono, 'caiu')
+    })
+  }
+
   /** O estado novo de cada tela que mudou. Aqui caem também os pedidos que perderam o sentido. */
   function mudancas(world: HostWorld): Outbound[] {
     daVolta = { achados: new Map(), comPorta: null }
@@ -367,7 +377,8 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
       sabe.set(playerId, chave)
       outbound.push({ clientId, msg: { type: 'volante.estado', volante } })
     }
-    return outbound
+    // Por último: o estado novo apaga na página o recado de antes dele.
+    return [...outbound, ...avisosDeQueCaiu(world)]
   }
 
   /** Por que a ficha dela não mexe no volante agora. */
@@ -503,6 +514,7 @@ export function criarVolanteNaSessao(ctx: ContextoDoVolante) {
     }
     const dela = noVeiculo(playerId, world)
     if (dela === null) return nao('indisponivel')
+    if (estaCaido(dela.veiculo)) return nao('caiu')
     const preso = trava(dela)
     if (preso !== null) return nao(preso)
     const leme = quemDirige(dela.veiculo, dela.fora, world)

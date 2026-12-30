@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { VOLANTE_LIGADO } from '../../lib/veiculo/volanteLigado'
+import { estaCaido } from '../../regras/veiculo/caido'
 import { useAdventureStore } from '../../stores/adventureStore'
 import type { VeiculoNoPainel } from '../../stores/aventura/fatiaDoMapaDeDentro'
 import { useDonosDasFichasStore } from '../../stores/donosDasFichasStore'
@@ -19,7 +20,8 @@ export function QuemDirige({ token, painel }: { token: Token; painel: VeiculoNoP
   const ajuda = useId()
   const { lotacao, dirige, ehDeJogador, dentro, comandos } = painel
   const semNinguem = useDonosDasFichasStore((estado) => dirige !== null && estado.semNinguem.has(dirige))
-  if (!VOLANTE_LIGADO || (lotacao.porFora.length === 0 && lotacao.dentro.length === 0)) return null
+  // Destruído, ele não tem volante: o cartão já diz que ele não anda.
+  if (!VOLANTE_LIGADO || estaCaido(token) || (lotacao.porFora.length === 0 && lotacao.dentro.length === 0)) return null
 
   const trocar = (escolhida: string) => {
     if (!useAdventureStore.getState().porNoVolante(token.id, escolhida === '' ? null : escolhida)) {
