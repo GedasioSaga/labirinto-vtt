@@ -9,6 +9,7 @@ import { casasEmTexto as casas } from '../../regras/cidade/emTexto'
 import { cenaDoMapa, cenaEmTexto, comACidade, contaDoGesto, gestoNoMapa, type RespostaDaCidade } from '../../regras/cidade/noMapa'
 import type { GestoPedido } from '../../regras/cidade/gestos'
 import type { MapData } from '../../types/map'
+import type { BotaoDaCidade } from '../../types/mapa/cidade'
 import type { ComoGuardar } from '../mapa/acoesDaCena'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { useMapStore } from '../mapStore'
@@ -253,8 +254,8 @@ export function fazerNaCidade(gesto: GestoPedido, como: ComoFazer = {}): void {
 }
 
 /** Ergue a cidade depois do último gesto pedido: no meio dele, as casas dos dois nasceriam com o mesmo número. */
-export function erguerACidade(casasPedidas: number, trocar = false): void {
-  depois.push(() => erguer(casasPedidas, trocar))
+export function erguerACidade(botao: BotaoDaCidade, trocar = false): void {
+  depois.push(() => erguer(botao, trocar))
   andar()
 }
 

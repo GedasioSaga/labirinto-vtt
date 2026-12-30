@@ -6,6 +6,7 @@ import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import type { Ponto } from '../contas'
 import type { CenaDaCidade } from '../terreno'
 import { comecarAObra, type LevaDaObra, type ObraDaCidade } from './obra'
+import type { Terreno } from './plano'
 import { plantaDaCidade } from './planta'
 
 export type PedidoDaObra =
@@ -18,6 +19,7 @@ export type PedidoDaObra =
       readonly escolhas: EscolhasDaCidade
       readonly semente: number
       readonly origem: Ponto
+      readonly lados: Terreno
     }
   | { readonly numero: number; readonly obra: 'seguir' | 'fechar' }
 
@@ -31,7 +33,7 @@ export function criarAtendente(agora: () => number): (pedido: PedidoDaObra) => L
     if (pedido.obra === 'comecar') {
       // O texto é o `cenaEmTexto` que a própria página acabou de montar.
       const cena = JSON.parse(pedido.cena) as CenaDaCidade
-      obra = comecarAObra(cena, plantaDaCidade(pedido.casas, pedido.escolhas, pedido.semente), pedido.origem)
+      obra = comecarAObra(cena, plantaDaCidade(pedido.casas, pedido.escolhas, pedido.semente, pedido.lados), pedido.origem)
     }
     if (obra === null) return null
     const comeco = agora()

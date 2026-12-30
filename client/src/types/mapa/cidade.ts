@@ -133,13 +133,23 @@ export interface EscolhasDaCidade {
   juntas: number
 }
 
-/** A cidade que nasceu do botão. Só do mestre: com ela o cartão diz a semente e sabe se ele já mexeu na cidade. */
+/** `encher` = "Encher com N casas"; `pronta` = "Outra cidade pronta". */
+export type BotaoDaCidade = 'encher' | 'pronta'
+
+/** A cidade que nasceu do botão. Só do mestre: com ela o cartão repete a mesma cidade e sabe se ele já mexeu nela. */
 export interface CidadePronta {
   readonly semente: number
   readonly escolhas: EscolhasDaCidade
+  readonly botao: BotaoDaCidade
+  /** Quantas casas a planta pediu: menos que as das escolhas quando não coube tudo. */
+  readonly casas: number
   /** O canto e os lados do terreno em que ela nasceu, em casas da grade da cidade. */
   readonly origem: readonly [x: number, y: number]
   readonly lados: readonly [largura: number, altura: number]
+  /** As ruas que vieram com ela. As outras o mestre puxou, e ficam quando esta dá lugar a outra. */
+  readonly ruas: readonly string[]
+  /** A peça de Chão que ela pôs embaixo de tudo. */
+  readonly grama: string
   /** O resumo de como ela nasceu (`regras/cidade/pronta/lugar.ts`): mudou, o mestre mexeu, e ela é dele. */
   readonly marca: string
 }

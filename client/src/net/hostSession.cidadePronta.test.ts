@@ -27,8 +27,8 @@ function obraDe(casas: number, semente: number): readonly MapData[] {
   const vazio: MapData = { ...mapaDeCapim(60, G), floor: [] }
   const lugar = lugarDaCidade(vazio, casas, ESCOLHAS_DA_CIDADE)
   if (lugar.tipo !== 'nasce') throw new Error('a cidade não coube')
-  const mapas: MapData[] = [{ ...terrenoDaObra(vazio, lugar), offFloor: 'free' }]
-  const obra = comecarAObra(cenaDoMapa(mapas[0]), plantaDaCidade(lugar.casas, ESCOLHAS_DA_CIDADE, semente), lugar.origem)
+  const mapas: MapData[] = [{ ...terrenoDaObra(vazio, lugar, 'chao-novo').map, offFloor: 'free' }]
+  const obra = comecarAObra(cenaDoMapa(mapas[0]), plantaDaCidade(lugar.casas, ESCOLHAS_DA_CIDADE, semente, lugar.lados), lugar.origem)
   for (let anda = true; anda; ) {
     anda = obra.passo()
     mapas.push(comALeva(mapas[mapas.length - 1], obra.leva(), G))

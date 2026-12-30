@@ -114,7 +114,19 @@ function lerBloco(v: unknown): BlocoDoQuintal | null {
 /** De que botão a cidade nasceu; torto, ela conta como feita à mão. */
 function lerPronta(v: unknown): Pick<CidadeDoMapa, 'pronta'> {
   if (!isRecord(v) || !inteiro(v.semente) || typeof v.marca !== 'string' || !numeros(v.origem, 2) || !numeros(v.lados, 2)) return {}
-  return { pronta: { semente: v.semente, escolhas: escolhasLidas(v.escolhas), origem: [v.origem[0], v.origem[1]], lados: [v.lados[0], v.lados[1]], marca: v.marca } }
+  const escolhas = escolhasLidas(v.escolhas)
+  const botao = v.botao === 'encher' ? 'encher' : 'pronta'
+  const ruas = lista(v.ruas).filter((id): id is string => typeof id === 'string')
+  return {
+    pronta: {
+      semente: v.semente, escolhas, botao, ruas,
+      casas: inteiro(v.casas, TETO_DE_CASAS + 1) ? v.casas : botao === 'encher' ? escolhas.casas : escolhas.tamanhoDaPronta,
+      origem: [v.origem[0], v.origem[1]], lados: [v.lados[0], v.lados[1]],
+      grama: typeof v.grama === 'string' ? v.grama : '',
+      // Sem as ruas dela, trocar a cidade levaria as do mestre junto: ela passa a ser dele.
+      marca: Array.isArray(v.ruas) ? v.marca : '',
+    },
+  }
 }
 
 /** Sem repetir a chave; o que não se leu já saiu. */

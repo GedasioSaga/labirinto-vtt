@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../../lib/mapFile'
 import type { MapData, RegionPoint } from '../../../types/map'
-import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
+import type { CidadePronta, EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { conferir } from '../conferir.testkit'
 import { cruzamentoDosTrechos, distanciaDoRetangulo, type Ponto } from '../contas'
 import { cantosDaCasa, PORTAO } from '../modelos'
@@ -35,8 +35,8 @@ function doMestre(): MapData {
 function erguer(map: MapData, casas: number, escolhas: EscolhasDaCidade, semente: number, passosPorLeva: number): MapData {
   const lugar = lugarDaCidade(map, casas, escolhas)
   if (lugar.tipo !== 'nasce') throw new Error(lugar.tipo)
-  let agora = terrenoDaObra(map, lugar)
-  const obra = comecarAObra(cenaDoMapa(agora), plantaDaCidade(lugar.casas, escolhas, semente), lugar.origem)
+  let agora = terrenoDaObra(map, lugar, 'chao-novo').map
+  const obra = comecarAObra(cenaDoMapa(agora), plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados), lugar.origem)
   for (let anda = true; anda;) {
     for (let k = 0; k < passosPorLeva && anda; k += 1) anda = obra.passo()
     agora = comALeva(agora, structuredClone(obra.leva()), G)
@@ -66,11 +66,19 @@ function faltasDoMuro(map: MapData): { readonly semPortao: number; readonly casa
 }
 
 describe('a cidade pronta', () => {
-  it('a muralha nunca passa da beira do mapa, em nenhuma semente', () => {
-    const passam = [150, 300, 700, 1000, 3000, 10_000].flatMap((casas) => TRACADOS.flatMap(({ id }) => Array.from({ length: 20 }, (_, k) => (k + 1) * 7919).filter((semente) => {
-      const { largura, altura, muralhas } = plantaDaCidade(casas, { ...ESCOLHAS_DA_CIDADE, tracado: id }, semente)
-      return muralhas.some((m) => m.traco.some(([x, y]) => x < 3 || y < 3 || x > largura - 3 || y > altura - 3))
-    }).map((semente) => `${casas} ${id} ${semente}`)))
+  it('em nenhuma semente a muralha passa da beira do mapa, nem a cidade encolhe para caber nele', () => {
+    const passam: string[] = []
+    for (const casas of [150, 300, 700, 1000, 3000, 10_000]) {
+      for (const { id } of TRACADOS) {
+        const tamanhos = Array.from({ length: 20 }, (_, k) => (k + 1) * 7919).map((semente) => {
+          const { largura, altura, muralhas: [muro] } = plantaDaCidade(casas, { ...ESCOLHAS_DA_CIDADE, tracado: id }, semente)
+          if (Math.max(largura, altura) > 1000 || muro.traco.some(([x, y]) => x < 3 || y < 3 || x > largura - 3 || y > altura - 3)) passam.push(`${casas} ${id} ${semente}`)
+          return muro.traco.reduce((soma, [x, y]) => soma + Math.hypot(x - largura / 2, y - altura / 2), 0) / muro.traco.length
+        })
+        // As ondas da beira mudam a forma, e não o tamanho; a pequena tem poucas quinas, e a média delas dança mais.
+        if (Math.max(...tamanhos) / Math.min(...tamanhos) > (casas < 1000 ? 1.08 : 1.03)) passam.push(`${casas} ${id} encolhe`)
+      }
+    }
     expect(passam).toEqual([])
   })
 
@@ -108,13 +116,18 @@ describe('a cidade pronta', () => {
     const { cidade } = grande
     if (cidade === undefined) throw new Error('sem cidade')
     expect(cidade.casas.length).toBeGreaterThan(9_500)
-    expect([grande.width, grande.height].every((lado) => lado > 900 && lado <= 1000)).toBe(true)
+    expect([grande.width, grande.height]).toEqual([1000, 1000])
     const f = conferir(cenaDoMapa(grande))
     expect([f.sobrepostas, f.naRua, f.noBarrado]).toEqual([0, 0, 0])
-    const marcada: MapData = { ...grande, cidade: { ...cidade, pronta: { semente: 7, escolhas: ESCOLHAS_DA_CIDADE, origem: [0, 0], lados: [grande.width, grande.height], marca: marcaDaCidade(grande) } } }
+    const pronta: CidadePronta = { semente: 7, escolhas: ESCOLHAS_DA_CIDADE, botao: 'encher', casas: 10_000, origem: [0, 0], lados: [1000, 1000], ruas: ['uma-rua'], grama: 'chao-novo', marca: marcaDaCidade(grande) }
+    const marcada: MapData = { ...grande, cidade: { ...cidade, pronta } }
     const volta = deserializeMap(serializeMap(marcada))
     expect(volta.cidade?.casas).toEqual(cidade.casas)
     expect(volta.cidade).toEqual(marcada.cidade)
+    expect(volta.floor[0]).toEqual(grande.floor[0])
     expect(aindaEComoNasceu(volta)).toBe(true)
+    const [portao] = volta.walls
+    const trancado = { ...portao, door: portao.door === null ? null : { ...portao.door, locked: true } }
+    expect(aindaEComoNasceu({ ...volta, walls: volta.walls.map((w) => (w === portao ? trancado : w)) }), 'portão trancado é cidade mexida').toBe(false)
   }, 240_000)
 })

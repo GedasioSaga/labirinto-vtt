@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { casasAbertas } from '../../regras/cidade/abertas'
 import { CASAS_PARA_ENCHER, QUANTAS_RUAS_GRANDES, QUANTOS_BAIRROS, TAMANHO_DA_PRONTA, TETO_DA_SEMENTE, TRACADOS } from '../../regras/cidade/pronta/escolhas'
-import { bairrosEmTexto, casasEmTexto } from '../../regras/cidade/emTexto'
+import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
 import { PALETAS } from '../../regras/cidade/modelos'
-import { lugarDaCidade } from '../../regras/cidade/pronta/lugar'
-import { comecarVazio, pararAObra, useObraDaCidade } from '../../stores/cidade/obra'
+import { lugarDaCidade, type LugarDaCidade } from '../../regras/cidade/pronta/lugar'
+import { plantaDaCidade } from '../../regras/cidade/pronta/planta'
+import { casasDoBotao, comecarVazio, pararAObra, perguntaDeAgora, useObraDaCidade, type PerguntaDaCidade } from '../../stores/cidade/obra'
 import { erguerACidade } from '../../stores/cidade/fazerACidade'
 import { useMapStore } from '../../stores/mapStore'
 import type { MapData } from '../../types/map'
-import type { EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
+import type { BotaoDaCidade, CidadePronta, EscolhasDaCidade, PaletaDoBairro } from '../../types/mapa/cidade'
 import { CollapsibleSection } from '../CollapsibleSection'
 import { Toggle } from '../Toggle'
 import { Cabeca } from './Cabeca'
@@ -17,19 +18,18 @@ import { Regua } from './Regua'
 
 /**
  * O CARTÃO DA CIDADE INTEIRA (P35), com nada escolhido na ferramenta Bairro: a cidade pronta, o mapa sem cidade e o Encher. O tamanho a
- * que o mapa vai aparece antes do clique; enquanto os bairros nascem, a barra e o Parar ficam no lugar do botão.
+ * que o mapa vai aparece antes do clique, em cada botão; enquanto os bairros nascem, a barra e o Parar ficam no lugar do Encher.
  */
 
 const milhar = (n: number): string => n.toLocaleString('pt-BR')
 const lados = (largura: number, altura: number): string => `${milhar(largura)} × ${milhar(altura)}`
 
-/** O que o clique em Encher vai fazer com o mapa. */
-function oQueVaiAcontecer(map: MapData, casas: number, escolhas: EscolhasDaCidade): string {
-  const lugar = lugarDaCidade(map, casas, escolhas)
+/** O que o clique no botão vai fazer com o mapa. */
+function oQueVaiAcontecer(map: MapData, casas: number, lugar: LugarDaCidade): string {
   if (lugar.tipo === 'perguntar') return 'Não cabe ao lado da cidade que está aqui. Antes de trocar, a pergunta aparece.'
   if (lugar.tipo === 'semLugar') return 'Não cabe ao lado da imagem de fundo.'
   const cabem = lugar.casas < casas ? `Aqui cabem ${milhar(lugar.casas)}. ` : ''
-  const onde = lugar.troca ? 'A nova fica no lugar da que está aqui. ' : map.cidade === undefined ? '' : 'A nova nasce ao lado da que está aqui. '
+  const onde = lugar.sai !== 'nada' ? 'A nova fica no lugar da que está aqui. ' : map.cidade === undefined ? '' : 'A nova nasce ao lado da que está aqui. '
   const tamanho = lugar.largura === map.width && lugar.altura === map.height ? `O mapa continua com ${lados(map.width, map.height)} quadrados.` : `O mapa vai de ${lados(map.width, map.height)} para ${lados(lugar.largura, lugar.altura)} quadrados.`
   return `${cabem}${onde}${tamanho}`
 }
@@ -52,13 +52,13 @@ function Erguendo({ feitas, total }: { readonly feitas: number; readonly total: 
   )
 }
 
-function Pergunta({ casas, sai }: NonNullable<ReturnType<typeof useObraDaCidade.getState>['pergunta']>) {
+function Pergunta({ botao, sai }: PerguntaDaCidade) {
   const deixar = useRef<HTMLButtonElement>(null)
   useEffect(() => deixar.current?.focus(), [])
   return (
     <div className="lb-cidade-pergunta" role="alertdialog" aria-labelledby="lb-cidade-pergunta-texto">
-      <p id="lb-cidade-pergunta-texto">{`Não cabe ao lado. Trocar a cidade que está aqui? Saem ${casasEmTexto(sai.casas)} em ${bairrosEmTexto(sai.bairros)}. Salas, fichas e objetos ficam.`}</p>
-      <button type="button" className="lb-btn lb-btn--block" onClick={() => erguerACidade(casas, true)}>Trocar a cidade</button>
+      <p id="lb-cidade-pergunta-texto">{`Não cabe ao lado. Trocar a cidade que está aqui? Saem ${oQueSaiEmTexto(sai)}. ${sai.abertas === 0 ? 'Salas, fichas e objetos ficam.' : 'As fichas, as outras salas e os objetos fora das casas abertas ficam.'}`}</p>
+      <button type="button" className="lb-btn lb-btn--block" onClick={() => erguerACidade(botao, true)}>Trocar a cidade</button>
       <button ref={deixar} type="button" className="lb-btn lb-btn--block" onClick={() => useObraDaCidade.getState().largarAPergunta()}>Deixar como está</button>
     </div>
   )
@@ -95,10 +95,16 @@ function CoresDosTelhados({ valor, aoMudar }: { readonly valor: readonly PaletaD
   )
 }
 
+/** O que repete a cidade do mapa: o número só não basta, porque as escolhas e o botão mudam a planta. */
+function comoRepetir({ semente, botao, escolhas, casas }: CidadePronta): string {
+  const couberam = casas < casasDoBotao(escolhas, botao) ? ` (couberam ${milhar(casas)})` : ''
+  return `A de agora é ${semente}, do botão ${botao === 'encher' ? `Encher com ${casasEmTexto(escolhas.casas)}` : 'Outra cidade pronta'}${couberam}. O mesmo número repete a mesma cidade, com as mesmas escolhas e no mesmo botão.`
+}
+
 function Semente() {
-  const semente = useObraDaCidade((s) => s.semente)
-  const usarSemente = useObraDaCidade((s) => s.usarSemente)
-  const daqui = useMapStore((s) => s.map.cidade?.pronta?.semente)
+  const { semente, escolhas, usarSemente, usarAsDe } = useObraDaCidade()
+  const daqui = useMapStore((s) => s.map.cidade?.pronta)
+  const jaNoCartao = daqui !== undefined && semente === daqui.semente && JSON.stringify(escolhas) === JSON.stringify({ ...escolhas, ...daqui.escolhas })
   return (
     <div className="lb-field">
       <label className="lb-label" htmlFor="lb-cidade-semente">Semente</label>
@@ -118,9 +124,9 @@ function Semente() {
         }}
       />
       <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-semente-dica">
-        {daqui === undefined ? 'O mesmo número repete a mesma cidade, com as mesmas escolhas.' : `A de agora é ${daqui}. O mesmo número repete a mesma cidade.`}
+        {daqui === undefined ? 'O mesmo número repete a mesma cidade, com as mesmas escolhas.' : comoRepetir(daqui)}
       </p>
-      {daqui !== undefined && semente !== daqui && <button type="button" className="lb-btn lb-btn--block" onClick={() => usarSemente(daqui)}>Usar esta</button>}
+      {daqui !== undefined && !jaNoCartao && <button type="button" className="lb-btn lb-btn--block" onClick={() => usarAsDe(daqui)}>Usar esta, com as escolhas dela</button>}
     </div>
   )
 }
@@ -130,8 +136,23 @@ const OS_TRACADOS = TRACADOS.map(({ id, nome }) => ({ valor: id, nome }))
 /** A régua que também pode ficar por conta do programa começa um passo antes do menor número. */
 const semNumero = (minimo: number): number => minimo - 1
 
-function EscolhasDaCidadeInteira() {
-  const escolhas = useObraDaCidade((s) => s.escolhas)
+/** Quantas casas cada botão vai pedir à planta. */
+type CasasPorBotao = Readonly<Record<BotaoDaCidade, number>>
+
+/**
+ * O que a régua pedida dá em cada botão: a cidade pequena não tem lugar para vinte bairros, e a grade só tem linhas inteiras. A conta é a
+ * da própria planta; sem número na Semente, o de outra semente muda no máximo de um ou dois bairros.
+ */
+function oQueSaiDasReguas(escolhas: EscolhasDaCidade, semente: number | null, casas: CasasPorBotao): { readonly bairros: string; readonly ruas: string } {
+  const [pronta, encher] = [casas.pronta, casas.encher].map((n) => plantaDaCidade(n, escolhas, semente ?? 1))
+  const emTexto = (daPronta: number, doEncher: number): string => `Outra cidade pronta: ${daPronta}. Encher: ${doEncher}.`
+  return { bairros: emTexto(pronta.bairros.length, encher.bairros.length), ruas: emTexto(pronta.ruasGrandes, encher.ruasGrandes) }
+}
+
+function EscolhasDaCidadeInteira({ casas }: { readonly casas: CasasPorBotao }) {
+  const { escolhas, semente } = useObraDaCidade()
+  const { pronta, encher } = casas
+  const vaoSair = useMemo(() => oQueSaiDasReguas(escolhas, semente, { pronta, encher }), [escolhas, semente, pronta, encher])
   const mudar = useObraDaCidade((s) => s.mudarEscolhas)
   const automatico = (minimo: number, dizer: (n: number) => string) => (v: number): string => (v < minimo ? 'Automático' : dizer(v))
   const ouNulo = (minimo: number, v: number): number | null => (v < minimo ? null : v)
@@ -145,7 +166,9 @@ function EscolhasDaCidadeInteira() {
         <GrupoDeEscolha rotulo="Traçado" className="lb-cidade-opcoes" opcaoClassName="lb-cidade-opcao" opcoes={OS_TRACADOS} valor={escolhas.tracado} aoEscolher={(tracado) => mudar({ tracado })} />
       </div>
       <Regua id="lb-cidade-bairros" rotulo="Bairros" limites={[semNumero(menosBairros), maisBairros]} passo={1} dizer={automatico(menosBairros, bairrosEmTexto)} valor={escolhas.bairros ?? semNumero(menosBairros)} aoMudar={(v) => mudar({ bairros: ouNulo(menosBairros, v) })} />
+      <p className="lb-field__hint lb-field__hint--fixa">{vaoSair.bairros}</p>
       <Regua id="lb-cidade-ruas-grandes" rotulo="Ruas grandes" limites={[semNumero(menosRuas), maisRuas]} passo={1} dizer={automatico(menosRuas, String)} valor={escolhas.ruasGrandes ?? semNumero(menosRuas)} aoMudar={(v) => mudar({ ruasGrandes: ouNulo(menosRuas, v) })} />
+      <p className="lb-field__hint lb-field__hint--fixa">{vaoSair.ruas}</p>
       <div className="lb-field">
         <p className="lb-label lb-cidade-titulo">Muralha</p>
         <GrupoDeEscolha rotulo="Muralha" className="lb-cidade-opcoes" opcaoClassName="lb-cidade-opcao" opcoes={MURALHAS} valor={escolhas.muralhas} aoEscolher={(muralhas) => mudar({ muralhas })} />
@@ -161,14 +184,23 @@ function EscolhasDaCidadeInteira() {
 
 export function CartaoDaCidade() {
   const map = useMapStore((s) => s.map)
-  const { escolhas, obra, pergunta, mudarEscolhas } = useObraDaCidade()
+  const { escolhas, obra, mudarEscolhas, pergunta: feita } = useObraDaCidade()
   const encher = useRef<HTMLButtonElement>(null)
   const erguia = useRef(false)
   const { casas } = escolhas
-  const { cidade, floor, width, height, grid, background } = map
+  const { cidade, floor, walls, width, height, grid, background } = map
+  const pergunta = perguntaDeAgora(feita, map)
   // Só o que a conta lê: a ficha que anda não a refaz.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const vaiAcontecer = useMemo(() => (obra === null ? oQueVaiAcontecer(map, casas, escolhas) : ''), [obra === null, casas, escolhas, cidade, floor, width, height, grid, background])
+  const lugares = useMemo(() => {
+    if (obra !== null) return null
+    const doBotao = (botao: BotaoDaCidade) => {
+      const pedidas = casasDoBotao(escolhas, botao)
+      const lugar = lugarDaCidade(map, pedidas, escolhas)
+      return { frase: oQueVaiAcontecer(map, pedidas, lugar), casas: lugar.tipo === 'nasce' ? lugar.casas : pedidas }
+    }
+    return { pronta: doBotao('pronta'), encher: doBotao('encher') }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [obra === null, escolhas, cidade, floor, walls, width, height, grid, background])
   useEffect(() => {
     // Acabou: o foco que estava no Parar volta para o Encher.
     if (obra === null && erguia.current && (document.activeElement === null || document.activeElement === document.body)) encher.current?.focus()
@@ -180,16 +212,17 @@ export function CartaoDaCidade() {
     <>
       <Cabeca titulo="A cidade">{quantas === 0 ? 'Nenhuma casa ainda' : `${casasEmTexto(quantas)} em ${bairrosEmTexto(cidade?.bairros.length ?? 0)}`}</Cabeca>
       <p className="lb-field__hint">Clique em qualquer coisa do mapa para ver o cartão dela. Dois cliques numa casa abrem e fecham o telhado.</p>
-      <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} onClick={() => erguerACidade(escolhas.tamanhoDaPronta)}>Outra cidade pronta</button>
+      <button type="button" className="lb-btn lb-btn--block" disabled={ocupado} aria-describedby="lb-cidade-pronta-vai" onClick={() => erguerACidade('pronta')}>Outra cidade pronta</button>
+      {lugares !== null && <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-pronta-vai">{lugares.pronta.frase}</p>}
       <button type="button" className="lb-btn lb-btn--block" disabled={ocupado || cidade === undefined} onClick={comecarVazio}>Começar vazio</button>
       {pergunta !== null ? <Pergunta {...pergunta} /> : obra !== null ? <Erguendo {...obra} /> : (
         <>
           <Regua id="lb-cidade-quantas" rotulo="Quantas casas" limites={[CASAS_PARA_ENCHER.minimo, CASAS_PARA_ENCHER.maximo]} passo={1000} dizer={milhar} valor={casas} aoMudar={(v) => mudarEscolhas({ casas: v })} />
-          <button ref={encher} type="button" className="lb-btn lb-btn--block" aria-describedby="lb-cidade-vai" onClick={() => erguerACidade(casas)}>{`Encher com ${casasEmTexto(casas)}`}</button>
-          <p className="lb-field__hint" id="lb-cidade-vai">{`${vaiAcontecer} Os bairros nascem aos poucos. Um Ctrl+Z traz a cidade de antes.`}</p>
+          <button ref={encher} type="button" className="lb-btn lb-btn--block" aria-describedby="lb-cidade-vai" onClick={() => erguerACidade('encher')}>{`Encher com ${casasEmTexto(casas)}`}</button>
+          <p className="lb-field__hint lb-field__hint--fixa" id="lb-cidade-vai">{`${lugares?.encher.frase ?? ''} Os bairros nascem aos poucos. Um Ctrl+Z traz a cidade de antes.`}</p>
         </>
       )}
-      {!ocupado && <EscolhasDaCidadeInteira />}
+      {lugares !== null && <EscolhasDaCidadeInteira casas={{ pronta: lugares.pronta.casas, encher: lugares.encher.casas }} />}
     </>
   )
 }

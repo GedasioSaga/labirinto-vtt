@@ -6,40 +6,61 @@
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
 import { comprimento, entre, mistura, sorte, type Ponto } from '../contas'
 import { MURALHA_PADRAO } from '../muralha'
-import { VOLTA, corDoBairro, escalaQueCabe, escolhasDoBairro, quantosBairros, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta } from './plano'
+import { VOLTA, ateABorda, corDoBairro, escolhasDoBairro, ladoDoTerreno, quantosBairros, type BairroDaPlanta, type PlantaDaCidade, type RuaDaPlanta, type Terreno } from './plano'
 
 const CASAS_DO_PROTOTIPO = 300
 const LADOS_DO_PROTOTIPO: readonly [number, number] = [200, 185]
 /** Bem espaçadas, a mesma cidade pede um terreno maior. */
 const MAIS_TERRENO = 1.3
-/** Da borda do mapa à beira do bairro. */
+/** Da borda do desenho à beira do bairro. */
 const MARGEM_X = 20
 const MARGEM_Y = 17.5
+/** A beira do bairro, mais larga que o desenho sem margem, e quanto ela ondula: duas ondas, que em algumas sementes se somam. */
+const LARGUEZA = 1.03
+const ONDAS_DA_BEIRA: readonly [number, number] = [0.17, 0.13]
 /** Da beira do bairro à muralha, e quanto ela treme. */
 const FOLGA_DO_MURO = 5.2
 const TREME_DO_MURO = 1.4
+/** Quanto as travessas passam da beira do bairro, na altura. */
+const MARGEM_DAS_TRAVESSAS = 0.5
 const RUAS_GRANDES = 4
 const MAIS_RUAS_GRANDES = 8
 /** Onde passa a muralha de dentro, em parte do caminho do meio até a beira: antes do anel ou das travessas. */
 const MURO_DE_DENTRO: readonly [redonda: number, emLinhas: number] = [0.34, 0.3]
 
-export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente: number, jeito: 0 | 1 | 2): PlantaDaCidade {
-  const q = (k: number): number => sorte(semente, 2, k) - 0.5
-  const escala = Math.sqrt(casas / CASAS_DO_PROTOTIPO) * mistura(MAIS_TERRENO, 1, Math.sqrt(escolhas.juntas))
+type Tamanho = Pick<EscolhasDaCidade, 'juntas'>
+
+/** Quanto o desenho cresce para as casas pedidas; com 300 juntas, nada. */
+const escalaDoDesenho = (casas: number, { juntas }: Tamanho): number => Math.sqrt(casas / CASAS_DO_PROTOTIPO) * mistura(MAIS_TERRENO, 1, Math.sqrt(juntas))
+
+/** Do meio da cidade à beira do bairro, sem as ondas, na largura e na altura. */
+function meiosLados(casas: number, tamanho: Tamanho): readonly [number, number] {
+  const escala = escalaDoDesenho(casas, tamanho)
   const [largura, altura] = LADOS_DO_PROTOTIPO.map((lado) => Math.round((lado * escala) / 5) * 5)
+  return [largura / 2 - MARGEM_X, altura / 2 - MARGEM_Y]
+}
+
+/** O terreno com folga para as duas ondas somadas: o mesmo em toda semente, porque o cartão o diz antes de sortear uma. */
+export function terrenoDaPequena(casas: number, tamanho: Tamanho): Terreno {
+  const maisLonge = LARGUEZA * (1 + (ONDAS_DA_BEIRA[0] + ONDAS_DA_BEIRA[1]) / 2)
+  const lado = (meio: number): number => ladoDoTerreno(meio * maisLonge + FOLGA_DO_MURO + TREME_DO_MURO / 2)
+  const [rx, ry] = meiosLados(casas, tamanho)
+  return [lado(rx), lado(ry)]
+}
+
+export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente: number, jeito: 0 | 1 | 2, terreno: Terreno): PlantaDaCidade {
+  const q = (k: number): number => sorte(semente, 2, k) - 0.5
+  const escala = escalaDoDesenho(casas, escolhas)
+  const [largura, altura] = terreno
   const [mx, my] = [largura / 2, altura / 2]
+  const [rx, ry] = meiosLados(casas, escolhas)
   const [cx, cy] = [mx + q(0) * 10, my + q(1) * 10]
-  const ondas = [q(2) * 0.17, q(3) * 0.13, q(4) * VOLTA, q(5) * VOLTA]
-  const doMeio = (a: number, folga: number): Ponto => {
-    const r = 1 + ondas[0] * Math.sin(2 * a + ondas[2]) + ondas[1] * Math.sin(3 * a + ondas[3])
-    const s = (Math.abs(Math.cos(a)) ** 2.5 + Math.abs(Math.sin(a)) ** 2.5) ** (-1 / 2.5)
-    return [Math.cos(a) * ((mx - MARGEM_X) * r * s * 1.03 + folga), Math.sin(a) * ((my - MARGEM_Y) * r * s * 1.03 + folga)]
-  }
-  const encolhe = escalaQueCabe((a) => doMeio(a, FOLGA_DO_MURO + TREME_DO_MURO / 2), [mx, my])
+  const ondas = [q(2) * ONDAS_DA_BEIRA[0], q(3) * ONDAS_DA_BEIRA[1], q(4) * VOLTA, q(5) * VOLTA]
   /** Ponto na direção `a`, na beira do bairro, mais `folga` casas para fora. */
   const beira = (a: number, folga = 0): Ponto => {
-    const [x, y] = doMeio(a, folga)
-    return [mx + x * encolhe, my + y * encolhe]
+    const r = 1 + ondas[0] * Math.sin(2 * a + ondas[2]) + ondas[1] * Math.sin(3 * a + ondas[3])
+    const s = (Math.abs(Math.cos(a)) ** 2.5 + Math.abs(Math.sin(a)) ** 2.5) ** (-1 / 2.5)
+    return [mx + Math.cos(a) * (rx * r * s * LARGUEZA + folga), my + Math.sin(a) * (ry * r * s * LARGUEZA + folga)]
   }
   /** Na direção `a`, na fração `f` do caminho do meio até a beira. */
   const rumo = (a: number, f: number): Ponto => {
@@ -48,9 +69,7 @@ export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente
   }
   const ateOMapa = (a: number): Ponto => {
     const [x, y] = beira(a)
-    const [dx, dy] = [x - cx, y - cy]
-    const t = Math.min(dx > 0 ? (largura - cx) / dx : -cx / dx, dy > 0 ? (altura - cy) / dy : -cy / dy)
-    return [entre(cx + dx * t, 0, largura), entre(cy + dy * t, 0, altura)]
+    return ateABorda([cx, cy], [x - cx, y - cy], terreno)
   }
 
   const giro = q(6) * 0.5
@@ -71,10 +90,12 @@ export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente
   } else {
     const treme = 9 * escala
     const partes = [0.06, 0.35, 0.65, 0.94]
-    const deitada = (f: number, k: number): Ponto[] => partes.map((t, i): Ponto => [mistura(MARGEM_X, largura - MARGEM_X, t), mistura(17, altura - 17, f) + q(100 + k * 4 + i) * treme])
-    const empe = (f: number, k: number): Ponto[] => partes.map((t, i): Ponto => [mistura(MARGEM_X, largura - MARGEM_X, f) + q(140 + k * 4 + i) * treme, mistura(17, altura - 17, t)])
+    const naLargura = (f: number): number => mistura(mx - rx, mx + rx, f)
+    const naAltura = (f: number): number => mistura(my - ry - MARGEM_DAS_TRAVESSAS, my + ry + MARGEM_DAS_TRAVESSAS, f)
+    const deitada = (f: number, k: number): Ponto[] => partes.map((t, i): Ponto => [naLargura(t), naAltura(f) + q(100 + k * 4 + i) * treme])
+    const empe = (f: number, k: number): Ponto[] => partes.map((t, i): Ponto => [naLargura(f) + q(140 + k * 4 + i) * treme, naAltura(t)])
     const dentro = ([x, y]: Ponto): boolean => {
-      const [bx, by] = beira(Math.atan2((y - my) * (mx - MARGEM_X), (x - mx) * (my - MARGEM_Y)))
+      const [bx, by] = beira(Math.atan2((y - my) * rx, (x - mx) * ry))
       return comprimento(x - mx, y - my) < comprimento(bx - mx, by - my) + 1
     }
     // Na torta as travessas correm inclinadas, e a cidade perde o ar de tabuleiro.
@@ -94,7 +115,7 @@ export function plantaPequena(casas: number, escolhas: EscolhasDaCidade, semente
   const quinas = 13 + Math.floor(sorte(semente, 7) * 4)
   const muro = Array.from({ length: quinas }, (_, k) => beira((k / quinas) * VOLTA + q(200 + k) * 0.12, FOLGA_DO_MURO + q(220 + k) * TREME_DO_MURO))
   const deDentro = Array.from({ length: 10 }, (_, k) => rumo((k / 10) * VOLTA + q(240 + k) * 0.1, MURO_DE_DENTRO[jeito === 0 ? 0 : 1]))
-  return { largura, altura, ruas, bairros, muralhas: [muro, deDentro].slice(0, escolhas.muralhas).map((p) => ({ traco: [...p, p[0]], medidas: MURALHA_PADRAO })) }
+  return { largura, altura, ruasGrandes: grandes, ruas, bairros, muralhas: [muro, deDentro].slice(0, escolhas.muralhas).map((p) => ({ traco: [...p, p[0]], medidas: MURALHA_PADRAO })) }
 }
 
 /** Um bairro só é a cidade inteira; dois ou mais, um no meio e os outros em volta dele. */

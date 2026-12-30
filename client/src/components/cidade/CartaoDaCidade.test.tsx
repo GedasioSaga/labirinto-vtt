@@ -11,7 +11,7 @@ import { CASAS_PARA_ENCHER, ESCOLHAS_DA_CIDADE } from '../../regras/cidade/pront
 import { useFerramentaDoBairro } from '../../stores/ferramentaDoBairro'
 import { useMapStore } from '../../stores/mapStore'
 import { useObraDaCidade } from '../../stores/cidade/obra'
-import type { MapData } from '../../types/map'
+import type { FloorPiece, MapData } from '../../types/map'
 import { CartaoDaCidade } from './CartaoDaCidade'
 
 const G = 64
@@ -55,7 +55,9 @@ it('Encher diz o tamanho antes, cresce para a direita e para baixo, Parar deixa 
   }
   abrir(antes)
   const doMestre = agora().map
-  expect(caixa.textContent).toMatch(/O mapa vai de 60 × 40 para \d+ × \d+ quadrados/)
+  // Os dois botões dizem o tamanho antes do clique, e a frase fica à vista: só o balão de ajuda some.
+  const frases = ['Outra cidade pronta', 'Encher com 1.000 casas'].map((nome) => caixa.querySelector(`#${botao(nome).getAttribute('aria-describedby') ?? ''}`))
+  expect(frases.map((f) => [f?.classList.contains('lb-field__hint--fixa'), /O mapa vai de 60 × 40 para (\d+) × (\d+) quadrados/.exec(f?.textContent ?? '')?.slice(1).every((n) => Number(n) % 50 === 0)])).toEqual([[true, true], [true, true]])
   clicar('Encher com 1.000 casas')
   expect(document.activeElement?.textContent).toBe('Parar')
   // Aperta Parar assim que a primeira casa aparece.
@@ -91,6 +93,10 @@ it('a cidade do mestre: a nova nasce ao lado; sem lugar, só sai com a resposta 
   clicar('Encher com 10.000 casas')
   expect(caixa.textContent).toContain('Trocar a cidade que está aqui?')
   expect(agora().map.cidade).toEqual(daqui.cidade)
+  const { map: comAPergunta } = agora()
+  act(() => agora().loadMap(createEmptyMap('outra', 'Outra', 60, 40, G)))
+  expect(caixa.textContent, 'a pergunta é da outra cena').not.toContain('Trocar a cidade')
+  act(() => agora().loadMap(comAPergunta))
   clicar('Deixar como está')
   expect([parada(), agora().map.cidade?.bairros.length]).toEqual([true, 1])
 
@@ -105,4 +111,59 @@ it('a cidade do mestre: a nova nasce ao lado; sem lugar, só sai com a resposta 
   expect(agora().map.cidade?.pronta?.semente).toBe(8)
   expect([agora().map.width, agora().map.height]).toEqual([primeira.width, primeira.height])
   expect(agora().map.cidade?.bairros.length).toBe(primeira.cidade?.bairros.length)
+
+  act(() => {
+    useObraDaCidade.getState().usarSemente(null)
+    useObraDaCidade.getState().mudarEscolhas({ muralhas: 2, campo: false })
+  })
+  clicar('Escolhas da cidade')
+  clicar('Usar esta, com as escolhas dela')
+  const { semente, escolhas } = useObraDaCidade.getState()
+  expect([semente, escolhas]).toEqual([8, agora().map.cidade?.pronta?.escolhas])
+  expect(escolhas.muralhas).toBe(1)
+}, 120_000)
+
+it('a rua que o mestre puxou antes fica quando a cidade do botão troca; com um portão trancado, a cidade é dele e não sai', async () => {
+  const rua: FloorPiece = { id: 'rua-do-mestre', shape: { kind: 'corridor', points: [{ x: 4 * G, y: 30 * G, width: 2 * G }, { x: 30 * G, y: 32 * G, width: 2 * G }] }, op: 'add', modifiers: {}, material: 'terra', soPintura: true, rua: true }
+  abrir({ ...createEmptyMap('ruas', 'Ruas', 60, 40, G), floor: [rua] })
+  const ruas = (): string[] => agora().map.floor.flatMap((p) => (p.rua === true ? [p.id] : [])).sort()
+  clicar('Outra cidade pronta')
+  await esperar(parada)
+  const daPrimeira = ruas()
+  expect(daPrimeira).toContain('rua-do-mestre')
+  expect(daPrimeira.length).toBeGreaterThan(4)
+  clicar('Outra cidade pronta')
+  await esperar(parada)
+  expect(ruas()).toEqual(daPrimeira)
+
+  const { map } = agora()
+  const portao = map.cidade?.muralhas?.[0].portoes[0][0]
+  act(() => useMapStore.setState({ map: { ...map, walls: map.walls.map((w) => (w.id === portao && w.door !== null ? { ...w, door: { ...w.door, locked: true } } : w)) } }))
+  clicar('Outra cidade pronta')
+  await esperar(parada)
+  expect(agora().map.cidade?.casas.slice(0, map.cidade?.casas.length)).toEqual(map.cidade?.casas)
+}, 120_000)
+
+it('a ficha arrastada no meio da obra não espalha a cidade por muitos passos do Ctrl+Z', async () => {
+  const antes: MapData = { ...createEmptyMap('ficha', 'Ficha', 60, 40, G), tokens: [{ id: 'heroi', characterId: null, name: 'Herói', x: 30.5 * G, y: 20.5 * G, size: 1, image: null }] }
+  abrir(antes)
+  const doMestre = agora().map
+  clicar('Encher com 1.000 casas')
+  const largar = useMapStore.subscribe((s) => {
+    if (s.map.cidade === undefined) return
+    largar()
+    queueMicrotask(() => {
+      const { map } = agora()
+      useMapStore.setState({ map: { ...map, tokens: map.tokens.map((t) => ({ ...t, x: t.x + G })) } })
+      agora().commitDragHistory(map)
+    })
+  })
+  await esperar(parada)
+  expect(agora().map.tokens[0].x).toBe(31.5 * G)
+  expect(agora().past.length).toBe(2)
+  act(() => {
+    agora().undo()
+    agora().undo()
+  })
+  expect(agora().map).toEqual(doMestre)
 }, 120_000)
