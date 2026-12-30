@@ -6,12 +6,13 @@
  * aparecendo do lado de trás. O planador é uma asa de pano com varas de latão, e o banco fica à mostra.
  */
 import type { FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
+import { discosDaImagem } from '../../../../lib/mobilia/pintura'
 import { naRepeticao, tinta, type Pincel } from '../apoioDaLoja'
 import { dentro } from '../apoioDaTransmissao'
 import { cadeia, caixa, elipse, menos, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porCanoFino, porRebites, rebitesEmRoda, type Desenho, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
-  beira, comCava, doLombo, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEmblema, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRemendos, porRombo, rgbDe,
+  beira, comCava, doLombo, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEmblema, porEscadaEnrolada, porFioDaImagem, porFundoDaBandeira, porHelice, porMedalhao, porMotor, porRemendos, porRombo, rgbDe,
   tabuado, tintaUsada,
 } from './apoio'
 
@@ -53,6 +54,7 @@ function doPequeno(estado: Estado, forma: FormaDoDirigivel): { parada: Desenho; 
       porAro(o, CHARUTO, 148, 14, 52, m.detalhes, 58, 5)
       o.bloco(cadeia([[-154, 0], [-96, 0]], 2), 53, 60, casco, 60, { camada: 5, bisel: 1, contorno: 0.5 })
       porMedalhao(o, forma.emblema, 62, 0, 19, 53, casco, m.detalhes, 64)
+      porFundoDaBandeira(o, forma.emblema, discosDaImagem('dirigivelPequeno')[1], 65, m.casco)
       if (estado === 'gasta') porRemendos(o, [[-76, 20, 13, 9, 0.18], [6, -20, 12, 9, -0.2], [84, 24, 10, 7, 0.24]], 52.6, 70)
       if (estado !== 'quebrada') return
       porRombo(o, [[-26, 12], [-10, 8], [4, 18], [-4, 32], [-14, 26], [-26, 30]], 53, 70, m.detalhes)
@@ -113,6 +115,7 @@ export const balaoDeCesto = (estado: Estado, forma: FormaDoDirigivel): VersaoDaM
     q.bloco(elipse(0, 0, 13, 13), 58, 60, outra, 32, { camada: 5, bisel: 1.4, contorno: 0.48, pincel: naCupula(0, 0, 13, 13) })
     porRebites(q, rebitesEmRoda(0, 0, 10, 10, 1), 60, m.detalhes, 33, 5)
   } else porMedalhao(o, forma.emblema, CX, 0, 30, 58, outra, m.detalhes, 34)
+  porFundoDaBandeira(o, forma.emblema, discosDaImagem('balaoDeCesto')[1], 65, m.casco)
   if (estado !== 'nova') porRemendos(o, [[-40, -58, 17, 13, 0.5], ...(estado === 'gasta' ? [[52, 62, 15, 12, -0.4], [74, -50, 13, 11, 0.2]] as const : [])], 58, 44)
   if (estado !== 'quebrada') return
   porRombo(o, [[58, 40], [76, 34], [90, 52], [80, 70], [70, 60], [58, 66]], 58, 40, m.gondola)
@@ -142,7 +145,9 @@ export function planadorAVapor(estado: Estado, forma: FormaDoDirigivel): VersaoD
       varas.forEach(([x, y], i) => o.bloco(cadeia([[36, b * 12], [x, b * y]], i === 0 ? 2.4 : 1.5), 14.4, 16.4, m.detalhes, n + 2 + i, { camada: 2, bisel: 0.8, contorno: 0.46, metal: 0.3 }))
       o.bloco(poligono(comCava([[-54, b * 6, 0], [-76, b * 40, 0], [-98, b * 38, b * 4], [-86, b * 4, 0]])), 14, 16, casco, n + 8, { camada: 2, bisel: 1, contorno: 0.48 })
       if (estado === 'gasta') porRemendos(o, [b === 1 ? [-18, 104, 10, 7, 0.3] : [-4, -42, 10, 8, -0.2]], 14.2, n + 12, 2)
-      porEmblema(o, forma.emblema, 2, b * 74, 17, Math.PI / 2, 15, mais(m.casco, ESCURO, 0.2), n + 9, 3, 0.86)
+      const tintaDaAsa = mais(m.casco, ESCURO, 0.2)
+      porEmblema(o, forma.emblema, 2, b * 74, 17, Math.PI / 2, 15, tintaDaAsa, n + 9, 3, 0.86)
+      if (forma.emblema === 'imagem') porFioDaImagem(o, discosDaImagem('planadorAVapor')[b === 1 ? 0 : 1], 15, tintaDaAsa, n + 9, 3)
     }
     if (forma.helices !== 1) for (const { x, y } of helices) porMotor(o, x, y, 48, 10, [14, 22], { casco, nariz: rgbDe(m.detalhes), latao: m.detalhes }, 60 + y, estado, 3)
     o.sombra(doLombo(FUSO), 12, 0.24)

@@ -91,7 +91,7 @@ export function EncaixeDaPintura({ prop, aoEncaixar, aoFechar }: EncaixeDaPintur
   const [aviso, setAviso] = useState<string | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const J = janelaNoCanvas(prop, grade)
-  /** No dirigível a janela é o medalhão, um disco. */
+  /** No dirigível a janela é um disco: o recorte escolhido aqui vale em todos os lugares dele. */
   const redonda = temMedalhao(prop.mobilia)
 
   // A imagem escolhida, pela URL da mesa (a ponte do mestre); a que falha deixa o aviso.

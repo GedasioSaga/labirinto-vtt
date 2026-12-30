@@ -3,8 +3,10 @@
  * contrário pela chave dela; a sombra se afasta e fica mais rala com a altura; parado no ar só o desenho balança; e com menos movimento tudo
  * vai para o lugar de uma vez e o relógio fica livre.
  */
-import { Container, Graphics } from 'pixi.js'
+import { Container, Graphics, Sprite, Texture, TextureSource } from 'pixi.js'
 import { afterEach, beforeEach, expect, it } from 'vitest'
+import { criarMovel } from '../../lib/mobilia'
+import { TIPOS_QUE_VOAM, comMudancaNaForma, type TipoQueVoa } from '../../lib/mobilia/dirigivel'
 import { DIRECAO_DA_SOMBRA } from '../../lib/sombra'
 import { createTokenTurns } from '../../player/tokenTurn'
 import { movelQueMexe, vaporDoMovel } from '../../texturas/meioTermo/moveis/pecasQueMexem'
@@ -37,7 +39,7 @@ const dirigivel = (altura: number, efeitos?: Efeitos): Token => ({
 
 interface Quadro { readonly t: number; readonly helice: number; readonly sombra: { x: number; y: number; alfa: number }; readonly desenho: { x: number; y: number } }
 
-function naMesa() {
+function naMesa(imagem?: () => Promise<Texture>) {
   const passos = new Set<() => void>()
   let menosMovimento = false
   let agora = 0
@@ -60,7 +62,7 @@ function naMesa() {
   return {
     passos, involucro, quadro,
     por(token: Token): void {
-      vista = sincronizarCorpo(vista, token, G, anel, { escala: 1, resolucao: 1, movimento: movimento as never }, { giros: createTokenTurns(), now: 0, animar: false }) // as: só o add e o remove
+      vista = sincronizarCorpo(vista, token, G, anel, { escala: 1, resolucao: 1, movimento: movimento as never, imagem }, { giros: createTokenTurns(), now: 0, animar: false }) // as: só o add e o remove
     },
     /** Deixa o tempo correr, um quadro a cada 0,1 s. */
     correr(ms: number): Quadro[] {
@@ -143,4 +145,34 @@ it('a hélice gira, anda ao contrário, corre mais e para pelas chaves; com meno
   expect(saiu.passos.size).toBeGreaterThan(0)
   saiu.involucro.destroy({ children: true })
   expect(saiu.passos.size).toBe(0)
+})
+
+it('a imagem do mestre ocupa todo lugar do emblema: o balão, as velas, os dois balões do de carga, as asas do planador e a bandeira', async () => {
+  const arquivo = new Texture({ source: new TextureSource({ width: 100, height: 80 }) })
+  /** O meio de cada disco que aparece, em casas, com a peça olhando para a direita. */
+  const discos = async (tipo: TipoQueVoa, emblema: 'imagem' | 'rosa'): Promise<{ x: number; y: number }[]> => {
+    const parado = criarMovel(tipo, { x: 0, y: 0 }, G, 'o')
+    const objeto = { ...parado, mobiliaForma: comMudancaNaForma(parado, { emblema }), mobiliaImagem: { midia: `midia:${'ef'.repeat(32)}.webp`, fx: 0.5, fy: 0.5, zoom: 1 } }
+    const mesa = naMesa(() => Promise.resolve(arquivo))
+    mesa.por({ ...dirigivel(8), size: Math.max(objeto.width, objeto.height) / G, corpo: { objeto } })
+    await Promise.resolve()
+    const postos: { x: number; y: number }[] = []
+    const olhar = (no: Container): void => {
+      if (no instanceof Sprite && no.visible && no.texture.frame.width > 1) postos.push({ x: no.x / G, y: no.y / G })
+      no.children.forEach(olhar)
+    }
+    olhar(mesa.involucro)
+    mesa.involucro.destroy({ children: true })
+    return postos
+  }
+  const quantos: Partial<Record<TipoQueVoa, number>> = {}
+  for (const tipo of TIPOS_QUE_VOAM) {
+    quantos[tipo] = (await discos(tipo, 'imagem')).length
+    expect(await discos(tipo, 'rosa'), `${tipo}: com um emblema de fábrica ela fica guardada`).toEqual([])
+  }
+  expect(quantos).toEqual({ dirigivelDeGomos: 4, dirigivelPequeno: 2, dirigivelDeCarga: 3, dirigivelDeGuerra: 2, balaoDeCesto: 2, planadorAVapor: 2 })
+  // Uma em cada asa.
+  const [umaAsa, outraAsa] = await discos('planadorAVapor', 'imagem')
+  expect([umaAsa.x - outraAsa.x, umaAsa.y + outraAsa.y].map((casas) => Math.abs(casas) < 0.01)).toEqual([true, true])
+  expect(Math.abs(umaAsa.y - outraAsa.y)).toBeGreaterThan(2)
 })

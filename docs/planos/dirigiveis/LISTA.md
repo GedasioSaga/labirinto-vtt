@@ -10,7 +10,7 @@ dirigíveis também"; e "sempre vou querer que dê para personalizar o máximo q
 - 1 casa = 1 metro, com o tamanho encolhido. Um dirigível de verdade tem de 30 a 80 m; na mesa ele cabe entre as casas da cidade, e o mestre
   estica até 30 casas na ficha. As proporções entre uma peça e outra seguem as de verdade.
 - As cores da casa: pano cru, um tecido de cor no casco, latão e madeira escura. Cada parte é um **Material** da ficha.
-- Todas são das duas épocas. Pousado, o que voa barra a passagem como um barco; a torre também barra.
+- Todas são das duas épocas. Pousado, o que voa barra a passagem de quem joga, objeto ou veículo; a torre também barra.
 
 ## A lista
 
@@ -40,12 +40,12 @@ muda é a **altura**, em três paradas:
 
 | Parada | Casas do chão | O que muda |
 |---|---|---|
-| Pousado | 0 | barra a passagem e obedece às paredes, como um barco parado |
+| Pousado | 0 | barra a passagem de quem joga e obedece às paredes, como um navio parado. O mestre atravessa |
 | Baixo | 3 | passa por cima de tudo; a escada de corda alcança o chão, para subir e descer |
 | Alto | 8 | passa por cima de tudo; só uma torre de atracar o alcança |
 
 - O mestre muda a altura pela alça ao lado do casco ou pelo cartão Veículo, e pousa onde quiser (o cartão avisa se há telhado, água, parede
-  ou alguém embaixo). Quem dirige muda na tela dela, e só pousa onde o casco cabe. "Só o mestre muda a altura" tira isso dela.
+  ou alguém embaixo, ou se ali não há Chão). Quem dirige muda na tela dela, e só pousa onde o casco cabe. "Só o mestre muda a altura" tira isso dela.
 - A sombra fica no chão e se afasta com a altura: 0,42 casa por casa de altura, mais rala e mais larga no alto.
 - Quem desce sem escada e sem torre cai: a tela pergunta antes, a ficha chega ao chão com a condição Caído, e o mestre lê a altura. O dano é
   dele.
@@ -62,11 +62,12 @@ muda é a **altura**, em três paradas:
 ## As opções
 
 - **Forma**: gomos do balão (o número depende da peça), quantas hélices, escada de corda, emblema (três nossos, imagem sua ou nenhum) e o
-  nome no casco. Comprimento é o tamanho da ficha.
+  nome no casco. Comprimento é o tamanho da ficha. A imagem do mestre vai em todo lugar do emblema: o balão (os dois, no de carga), as velas, as
+  asas do planador e a bandeira.
 - **Materiais**: balão, casco, detalhes e gôndola.
 - **Efeitos**, cada um com chave e força: hélices (velocidade e sentido), vapor (fumaça, no avariado), lanternas, bandeira que tremula; no ar, o balanço. Com
   "reduzir animações" ligado no sistema tudo fica parado, na pose de repouso.
-- **Velocidade**: de 0 a 20 casas a mais em cada movimento.
+- **Velocidade**: de 0 a 20 casas a mais em cada movimento. Só se nota no mapa com "Passo máximo (casas)"; sem ele o cartão diz isso.
 - A forma e a altura pedem o formato 47 do arquivo, gravado só no mapa que tem um deles. Mapa sem dirigível não muda.
 
 ## Onde mora

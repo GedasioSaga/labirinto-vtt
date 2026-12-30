@@ -6,13 +6,14 @@
  * Os canhões são do desenho: quem atira na mesa é o canhão do catálogo, posto no convés do mapa de dentro.
  */
 import type { FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
+import { discosDaImagem } from '../../../../lib/mobilia/pintura'
 import type { Obra } from '../apoioDaLoja'
 import { naRepeticao, sorteado } from '../apoioDaLoja'
 import { dentro } from '../apoioDaTransmissao'
 import { barra, cadeia, caixa, elipse, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porRebites, porSombraEmCima, porVigia, rebitesNaReta, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
-  beira, comCava, doLombo, entreAros, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice, porMedalhao, porMotor, porRemendos, porRombo, tabuado,
+  beira, comCava, doLombo, entreAros, ESCURO, flamula, lombo, mais, panoUsado, pintura, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porFundoDaBandeira, porHelice, porMedalhao, porMotor, porRemendos, porRombo, tabuado,
   tintaUsada, type Cor,
 } from './apoio'
 
@@ -82,8 +83,9 @@ export function dirigivelDeCarga(estado: Estado, forma: FormaDoDirigivel): Versa
       porCorpo(q, DOBRADO, [26, 62], m.balao, 80 + b * 10, { camada: 5, forca: 0.56, reflexo: 22, pincel: juntos(entreAros(-306, passo), (x, _y, s, _z, topo) => { if (topo && (x < -250 || x > 262)) { s[0] = casco[0]; s[1] = casco[1]; s[2] = casco[2] } }, panoUsado(estado, 81 + b)) })
       for (let i = 1; i < forma.gomos; i += 1) porAro(q, DOBRADO, -306 + passo * i, 5, 62.4, m.detalhes, 100 + b * 20 + i, 5)
       for (const x of [-250, 262]) porAro(q, DOBRADO, x, 8, 62.6, m.detalhes, 140 + b + x, 5)
-      if (b === 1 || forma.emblema !== 'imagem') porMedalhao(q, forma.emblema, 92, 0, 28, 64, casco, m.detalhes, 150 + b * 4)
+      porMedalhao(q, forma.emblema, 92, 0, 28, 64, casco, m.detalhes, 150 + b * 4)
     }
+    porFundoDaBandeira(o, forma.emblema, discosDaImagem('dirigivelDeCarga')[2], 49, m.casco)
     // O guindaste da popa: o pé no convés, a lança de treliça para fora e o gancho.
     o.bloco(elipse(-300, 0, 17, 17), 13, 40, m.detalhes, 170, { camada: 5, bisel: 1.8, contorno: 0.5, metal: 0.3, pincel: naCupula(-300, 0, 17, 17) })
     const lanca: Ponto = [-384, 74]
@@ -163,6 +165,7 @@ export function dirigivelDeGuerra(estado: Estado, forma: FormaDoDirigivel): Vers
     o.bloco(caixa(-28, -19, 18, 19, 11), 76, 90, casco, 270, { camada: 6, bisel: 2.4, contorno: 0.52, metal: 0.2, pincel: uso })
     porRebites(o, rebitesNaReta([-20, -13], [-20, 13], 5, 1.3), 90, m.detalhes, 272, 6)
     porMedalhao(o, forma.emblema, MEDALHAO_DA_GUERRA, 0, 29, 70, m.balao, m.detalhes, 274)
+    porFundoDaBandeira(o, forma.emblema, discosDaImagem('dirigivelDeGuerra')[1], 77, m.casco)
     if (estado === 'gasta') porRemendos(o, [[-150, 42, 23, 17, -0.16], [-86, -50, 20, 15, 0.2], [60, 56, 18, 13, 0.14], [196, -30, 15, 13, -0.2]], 71, 280)
     if (estado !== 'quebrada') return
     porRombo(o, [[-120, 26], [-98, 18], [-78, 30], [-84, 54], [-102, 48], [-124, 56]], 72, 280, m.detalhes)

@@ -6,12 +6,13 @@
  * dois gurupés e as asas entalhadas. O número de hélices muda quantos motores há de cada lado, e o de gomos, quantos aros.
  */
 import type { FormaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
+import { discosDaImagem } from '../../../../lib/mobilia/pintura'
 import type { MateriaisDoMovel } from '../contexto'
 import { cadeia, elipse, poligono, uniao, type Ponto } from '../formas'
 import { juntos, naCupula, naMedida, porVigia, type Desenho, type Estado, type PecaDaVersao, type VersaoDaMaquina } from '../vapor/apoio'
 import {
   beira, CLARO, doLombo, entreAros, ESCURO, flamula, lombo, mais, noLombo, panoUsado, PEDRA_CLARA, pintura, porArabesco, porAro, porBraco, porCabo, porChamuscado, porCorpo, porEscadaEnrolada, porHelice,
-  porMedalhao, porMotor, porRemendos, porRombo, porVela, tabuado, tintaUsada, VIDRO_DA_CABINE,
+  porFioDaImagem, porFundoDaBandeira, porMedalhao, porMotor, porRemendos, porRombo, porVela, tabuado, tintaUsada, VIDRO_DA_CABINE,
 } from './apoio'
 
 const DE_GOMOS = naMedida(14, 7)
@@ -109,6 +110,9 @@ const parada = (estado: Estado, forma: FormaDoDirigivel): Desenho => (o, a, b, c
   porVela(o, [[-92, -8, 0], [-386, -184, -14], [-344, -58, -10], [-214, -30, -8]], 84, {
     ...daVela, brasao: [-292, -98, 34, Math.PI / 2 - 0.5], ...(estado === 'quebrada' ? { rasgo: [[-252, -70], [-226, -88], [-214, -62], [-232, -50], [-226, -40], [-246, -46]] } : {}),
   }, 140, 6)
+  const [, naVelaBaixa, naVelaAlta, naBandeira] = discosDaImagem('dirigivelDeGomos')
+  if (forma.emblema === 'imagem') for (const [vela, z] of [[naVelaBaixa, 58], [naVelaAlta, 84]] as const) porFioDaImagem(o, vela, z + 0.6, daVela.tinta, 146 + z, 7)
+  porFundoDaBandeira(o, forma.emblema, naBandeira, 61, m.casco)
   porCabo(o, [-60, 0], [-344, -58], 86, 150, 6)
   porMedalhao(o, forma.emblema, MEDALHAO.x, 0, MEDALHAO.r, 71, doCasco(m), latao, 160)
   if (estado === 'gasta') porRemendos(o, [[-14, 44, 21, 15, 0.16], [44, -46, 18, 14, -0.24], [152, 34, 14, 12, 0.3], [-100, 40, 13, 14, -0.12]], 69, 170)

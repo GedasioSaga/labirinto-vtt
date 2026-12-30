@@ -30,7 +30,7 @@ export interface TelaDoVoo {
   readonly resolucao: number
   readonly vistaDosMoveis?: MapData['vistaDosMoveis']
   readonly movimento?: RelogioDasLuzes
-  /** De onde vem a imagem do mestre no emblema; ausente = fica o medalhão vazio do desenho. */
+  /** De onde vem a imagem do mestre no emblema; ausente = ficam os lugares dela vazios. */
   readonly imagem?: (midia: string) => Promise<Texture>
 }
 
@@ -212,7 +212,7 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
     if (emblema === null || emblema.midia !== imagem.midia) {
       if (emblema === null) {
         emblema = criarImagemNaPintura(imagem.midia)
-        pecas.addChildAt(emblema.sprite, 0)
+        pecas.addChildAt(emblema.raiz, 0)
       } else trocarMidiaDaPintura(emblema, imagem.midia)
       const esperando = emblema
       daTela.imagem(imagem.midia).then(
@@ -220,13 +220,13 @@ export function criarVooDoCorpo(arte: Graphics, aoBalancar: (x: number, y: numbe
           if (morto || emblema !== esperando || esperando.midia !== imagem.midia || objeto === null) return
           esperando.base = textura
           const deAgora = imagemMostradaNaPintura(objeto)
-          if (deAgora !== undefined) encaixarImagemNaPintura(esperando, objeto, deAgora, grid)
+          if (deAgora !== undefined) encaixarImagemNaPintura(esperando, objeto, deAgora, grid, tela?.vistaDosMoveis)
         },
-        // A imagem que não abre deixa o medalhão vazio do desenho.
+        // A imagem que não abre deixa os lugares dela vazios.
         () => undefined,
       )
     }
-    encaixarImagemNaPintura(emblema, prop, imagem, grid)
+    encaixarImagemNaPintura(emblema, prop, imagem, grid, daTela.vistaDosMoveis)
   }
 
   function destruir(): void {

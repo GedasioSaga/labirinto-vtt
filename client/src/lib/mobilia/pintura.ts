@@ -166,20 +166,49 @@ const PANOS_COM_IMAGEM = {
   bandeiraComprida: { pegada: [0.8, 2], beira: { x: 0.155, norte: 0.2, sul: 0.36 }, cresce: true, onde: 'na bandeira' },
 } as const satisfies Readonly<Record<string, PanoComImagem>>
 
-/**
- * O MEDALHÃO DO DIRIGÍVEL (30/12/2026): o disco no dorso do balão que recebe a imagem do mestre quando o emblema é "Imagem sua". O meio e o
- * raio em casas, a partir do meio da peça, na pegada de fábrica: os de `texturas/meioTermo/moveis/dirigiveis/`. Mudou lá, mude aqui.
- */
-const MEDALHOES: Readonly<Partial<Record<string, { readonly pegada: readonly [number, number]; readonly x: number; readonly y: number; readonly raio: number }>>> = {
-  dirigivelDeGomos: { pegada: [14, 7], x: 104 / 56, y: 0, raio: 30 / 56 },
-  dirigivelPequeno: { pegada: [7, 3.5], x: 62 / 56, y: 0, raio: 19 / 56 },
-  dirigivelDeCarga: { pegada: [14, 7], x: 92 / 56, y: 104 / 56, raio: 28 / 56 },
-  dirigivelDeGuerra: { pegada: [14, 7], x: 122 / 56, y: 0, raio: 29 / 56 },
-  balaoDeCesto: { pegada: [5, 5], x: 12 / 56, y: 0, raio: 30 / 56 },
+/** Um disco da peça que recebe a imagem do mestre: o meio (a partir do meio da peça) e o raio, em px do protótipo, e o giro, em radianos. */
+export interface DiscoDaImagem {
+  readonly x: number
+  readonly y: number
+  readonly raio: number
+  readonly giro: number
 }
 
-/** A janela é redonda: o medalhão do dirigível. O planador não tem uma, e o emblema dele é só os de fábrica. */
-export const temMedalhao = (tipo: string | undefined): boolean => tipo !== undefined && MEDALHOES[tipo] !== undefined
+interface PecaComDiscos {
+  readonly pegada: readonly [number, number]
+  /** Como o encaixe e o painel falam dos lugares. */
+  readonly onde: string
+  /** O 1º é o principal, o que o encaixe mostra. */
+  readonly discos: readonly DiscoDaImagem[]
+}
+
+/** A casa do protótipo, em px: a régua do desenho das peças. */
+const PX_POR_CASA = 56
+
+const disco = (x: number, y: number, raio: number, giro = 0): DiscoDaImagem => ({ x, y, raio, giro })
+
+/**
+ * ONDE O DIRIGÍVEL LEVA A IMAGEM DO MESTRE (30/12/2026) quando o emblema é "Imagem sua": em todo lugar em que levaria um emblema de fábrica. O
+ * medalhão do balão, as velas (no giro da verga), as asas do planador e, por último, a bandeira, que tremula: lá o pano tem um furo por cima do
+ * disco. Na pegada de fábrica. O desenho (`texturas/meioTermo/moveis/dirigiveis/`) lê daqui os da vela, da asa e da bandeira (`discosDaImagem`);
+ * os medalhões repetem os números dele: mudou lá, mude aqui.
+ */
+const PECAS_COM_DISCOS: Readonly<Partial<Record<string, PecaComDiscos>>> = {
+  dirigivelDeGomos: { pegada: [14, 7], onde: 'no balão, nas velas e na bandeira', discos: [disco(104, 0, 30), disco(-268, 100, 21, -0.55), disco(-296, -90, 26, 0.54), disco(333.7, 0, 10.7)] },
+  dirigivelPequeno: { pegada: [7, 3.5], onde: 'no balão e na bandeira', discos: [disco(62, 0, 19), disco(137.8, 0, 5.9)] },
+  dirigivelDeCarga: { pegada: [14, 7], onde: 'nos dois balões e na bandeira', discos: [disco(92, 104, 28), disco(92, -104, 28), disco(239.3, 0, 9)] },
+  dirigivelDeGuerra: { pegada: [14, 7], onde: 'no balão e na bandeira', discos: [disco(122, 0, 29), disco(279.8, 0, 9.7)] },
+  balaoDeCesto: { pegada: [5, 5], onde: 'no balão e na bandeira', discos: [disco(12, 0, 30), disco(115, 0, 6.2)] },
+  planadorAVapor: { pegada: [4, 5], onde: 'nas asas', discos: [disco(8, 74, 19), disco(8, -74, 19)] },
+}
+
+const pecaComDiscos = (tipo: string | undefined): PecaComDiscos | undefined => (tipo === undefined ? undefined : PECAS_COM_DISCOS[tipo])
+
+/** Os discos da peça, para o desenho dela; vazio = ela não tem. */
+export const discosDaImagem = (tipo: string): readonly DiscoDaImagem[] => pecaComDiscos(tipo)?.discos ?? []
+
+/** A janela é redonda: a imagem vai em disco, no dirigível. */
+export const temMedalhao = (tipo: string | undefined): boolean => pecaComDiscos(tipo) !== undefined
 
 /** A peça guarda uma imagem do mestre: a que a mostra numa versão (`aceitaImagemDoMestre`) e a que a mostra no emblema. */
 export const guardaImagemDoMestre = (tipo: string | undefined): boolean => aceitaImagemDoMestre(tipo) || temMedalhao(tipo)
@@ -194,21 +223,34 @@ export function aceitaImagemDoMestre(tipo: string | undefined): tipo is TipoComI
   return ehPintura(tipo) || panoComImagem(tipo) !== undefined
 }
 
-/** "na pintura", "no tapete", "na bandeira": como o encaixe fala da peça. */
-export const ondeVaiAImagem = (tipo: string | undefined): string => (temMedalhao(tipo) ? 'no balão' : (panoComImagem(tipo)?.onde ?? 'na pintura'))
+/** "na pintura", "no tapete", "nas asas": como o encaixe fala da peça. */
+export const ondeVaiAImagem = (tipo: string | undefined): string => pecaComDiscos(tipo)?.onde ?? panoComImagem(tipo)?.onde ?? 'na pintura'
 
 /** O quanto a beira pode comer de um lado do pano muito encolhido: sempre sobra janela no meio. */
 const BEIRA_MAXIMA = 0.45
 
-/** A janela da imagem, em frações 0..1 da pegada: a da moldura no quadro, o miolo dentro da barra no pano. Sem a pegada, vale a de fábrica. */
-export function janelaDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): RetanguloEmFracao {
-  const medalhao = tipo === undefined ? undefined : MEDALHOES[tipo]
-  if (medalhao !== undefined) {
-    const [w, h] = pegadaEmCasas ?? medalhao.pegada
-    const vezes = Math.min(w / medalhao.pegada[0], h / medalhao.pegada[1])
-    const [x, y, raioX, raioY] = [0.5 + (medalhao.x * vezes) / w, 0.5 + (medalhao.y * vezes) / h, (medalhao.raio * vezes) / w, (medalhao.raio * vezes) / h]
-    return { x0: x - raioX, y0: y - raioY, x1: x + raioX, y1: y + raioY }
-  }
+/** Uma janela da imagem, em frações 0..1 da pegada, e quanto ela gira em torno do meio dela, em radianos. */
+export interface JanelaDaImagem extends RetanguloEmFracao {
+  readonly giro: number
+}
+
+/** Todo lugar da peça em que a imagem aparece: o dirigível tem um disco por emblema; as outras, uma janela só. O 1º é o do encaixe. */
+export function janelasDaImagem(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): readonly JanelaDaImagem[] {
+  const peca = pecaComDiscos(tipo)
+  if (peca === undefined) return [{ ...janelaDoPano(tipo, forma, pegadaEmCasas), giro: 0 }]
+  const [w, h] = pegadaEmCasas ?? peca.pegada
+  const vezes = Math.min(w / peca.pegada[0], h / peca.pegada[1]) / PX_POR_CASA
+  return peca.discos.map(({ x, y, raio, giro }) => {
+    const [meioX, meioY, raioX, raioY] = [0.5 + (x * vezes) / w, 0.5 + (y * vezes) / h, (raio * vezes) / w, (raio * vezes) / h]
+    return { x0: meioX - raioX, y0: meioY - raioY, x1: meioX + raioX, y1: meioY + raioY, giro }
+  })
+}
+
+/** A janela do encaixe: a única da peça, ou a principal do dirigível. */
+export const janelaDaImagem = (tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): RetanguloEmFracao => janelasDaImagem(tipo, forma, pegadaEmCasas)[0]
+
+/** A janela da moldura no quadro, o miolo dentro da barra no pano. Sem a pegada, vale a de fábrica. */
+function janelaDoPano(tipo: string | undefined, forma: unknown, pegadaEmCasas?: readonly [number, number]): RetanguloEmFracao {
   const pano = panoComImagem(tipo)
   if (pano === undefined) {
     const { moldura, tamanho } = opcoesDaPintura(forma)

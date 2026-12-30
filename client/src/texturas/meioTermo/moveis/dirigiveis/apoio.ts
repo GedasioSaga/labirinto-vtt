@@ -8,6 +8,7 @@
  * Os três emblemas são nossos. Medidas e fontes: `docs/planos/dirigiveis/LISTA.md`.
  */
 import type { EmblemaDoDirigivel } from '../../../../lib/mobilia/dirigivel'
+import type { DiscoDaImagem } from '../../../../lib/mobilia/pintura'
 import { misturar, type Rgb } from '../../../ruido'
 import { naRepeticao, type DaFatia, type Obra, type Pincel } from '../apoioDaLoja'
 import { dentro, puxar } from '../apoioDaTransmissao'
@@ -200,6 +201,16 @@ export function porMedalhao(o: Obra, emblema: EmblemaDoDirigivel, x: number, y: 
   porEmblema(q, emblema, 0, 0, r * 0.8, Math.PI / 2, z + 2.2, aro, n + 3, camada)
 }
 
+/** O fio em volta da imagem do mestre na vela e na asa: ali não há medalhão. */
+export function porFioDaImagem(o: Obra, { x, y, raio }: DiscoDaImagem, z: number, cor: Cor, n: number, camada: number): void {
+  o.chapa(beira(elipse(x, y, raio, raio), 1.2), z, cor, n, { camada, bisel: 0.5, contorno: 0.34 })
+}
+
+/** O pano da bandeira embaixo da imagem do mestre: é ele que se vê pelo furo enquanto ela não chega. */
+export function porFundoDaBandeira(o: Obra, emblema: EmblemaDoDirigivel, { x, y, raio }: DiscoDaImagem, z: number, casco: Cor): void {
+  if (emblema === 'imagem') o.chapa(elipse(x, y, raio, raio), z, pintura(casco, 0.04), 398, { camada: 6, bisel: 0, contorno: 0.1 })
+}
+
 // ---------- a hélice e o motor ----------
 
 const PA: readonly Ponto[] = [[0.1, -0.07], [0.42, -0.2], [0.8, -0.19], [0.96, -0.06], [0.98, 0.05], [0.82, 0.12], [0.44, 0.08], [0.12, 0.08]]
@@ -261,11 +272,15 @@ export function porCabo(o: Obra, a: Ponto, b: Ponto, z: number, n: number, camad
 
 // ---------- a bandeira ----------
 
-/** A flâmula de duas pontas no alto do mastro, com o vento vindo da frente: ela corre para trás, e o emblema vai no pano. */
+/**
+ * A flâmula de duas pontas no alto do mastro, com o vento vindo da frente: ela corre para trás, e o emblema vai no pano. A imagem do mestre
+ * fica embaixo dela e aparece por um furo: a tela a põe na parte parada, e o pano tremula por cima.
+ */
 function porFlamula(o: Obra, x: number, y: number, comprimento: number, z: number, pano: Cor, metal: Cor, emblema: EmblemaDoDirigivel, n: number): void {
   const [l, h] = [comprimento, comprimento * 0.24]
   const q = o.em(x, y)
-  const forma = poligono(comCava([[-2, -h, 0], [-2, h, l * 0.05], [-l, h * 0.86, 0], [-l * 0.74, 0, 0], [-l, -h * 0.86, l * -0.05]]))
+  const inteira = poligono(comCava([[-2, -h, 0], [-2, h, l * 0.05], [-l, h * 0.86, 0], [-l * 0.74, 0, 0], [-l, -h * 0.86, l * -0.05]]))
+  const forma = emblema === 'imagem' ? menos(inteira, elipse(-l * 0.36, 0, h * 0.5, h * 0.5)) : inteira
   porSombraEmCima(q.em(5, 5), forma, z - 8, n, 7, 0.26)
   // As dobras do pano ao vento, mais fundas para a ponta.
   q.chapa(forma, z, pano, n + 1, { camada: 7, bisel: 0.9, contorno: 0.46, pincel: (px, _py, s) => { s[3] += 0.12 * Math.sin(px * 0.3) * Math.min(1, -px / l + 0.2) } })

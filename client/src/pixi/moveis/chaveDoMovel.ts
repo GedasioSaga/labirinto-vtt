@@ -297,6 +297,16 @@ export function subidaDoVaporNaTresQuartos(prop: MovelParaImagem): number {
   return (z * prop.height) / (casasH * G)
 }
 
+/** O mesmo para os pontos da peça em que a imagem do mestre vai (30/12/2026), cada um em frações 0..1 da pegada. A cena é montada uma vez só. */
+export function subidasNaTresQuartos(prop: MovelParaImagem, pontos: readonly { readonly x: number; readonly y: number }[]): number[] {
+  const tipo = prop.mobilia
+  const chave = temTextura(tipo) ? chaveDoMovel(prop, 1, 1) : null
+  if (!temTextura(tipo) || chave === null || !(chave.desenho.casasH > 0)) return pontos.map(() => 0)
+  const { casasW, casasH, lado } = chave.desenho
+  const [cena, perfil] = [montarCena({ ...chave.desenho, giro: 0 }), perfilDoTresQuartos(tipo, lado)]
+  return pontos.map(({ x, y }) => (subidaDoPontoNaTresQuartos(cena, perfil, (x - 0.5) * casasW * G, (y - 0.5) * casasH * G) * prop.height) / (casasH * G))
+}
+
 /**
  * O MÓVEL QUE MEXE no mapa (I0-e, 29/11/2026): a imagem de baixo é só a PARTE PARADA (`parada`), e as peças vêm por
  * cima, num nó da tela (`pecasQueMexem.ts`), no repouso com "menos movimento". Na 3/4 (`vista`), na versão que não

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
 import { EMBLEMAS_DO_DIRIGIVEL, ROTULO_DO_EMBLEMA, ehDirigivel, escolhasDoDirigivel, formaDoDirigivel, type EmblemaDoDirigivel } from '../../lib/mobilia/dirigivel'
-import { normalizarImagemDaPintura } from '../../lib/mobilia/pintura'
+import { normalizarImagemDaPintura, ondeVaiAImagem } from '../../lib/mobilia/pintura'
 import type { Prop } from '../../types/map'
 import { EncaixeDaPintura } from '../EncaixeDaPintura'
 import { CampoFaixa } from '../grimorio/CampoFaixa'
@@ -53,9 +53,12 @@ export function FormaDoDirigivelControls({ prop, onMudar }: Props) {
           ))}
         </div>
         {forma.emblema === 'imagem' && (
-          <button type="button" className="lb-btn lb-btn--ghost lb-pintura__encaixar" onClick={() => setEncaixando(true)}>
-            {imagem === undefined ? 'Escolher a imagem…' : 'Trocar ou encaixar a imagem…'}
-          </button>
+          <>
+            <button type="button" className="lb-btn lb-btn--ghost lb-pintura__encaixar" onClick={() => setEncaixando(true)}>
+              {imagem === undefined ? 'Escolher a imagem…' : 'Trocar ou encaixar a imagem…'}
+            </button>
+            <p className="lb-field__hint">Ela aparece {ondeVaiAImagem(prop.mobilia)}.</p>
+          </>
         )}
       </div>
       {encaixando && (
