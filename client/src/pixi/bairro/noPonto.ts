@@ -1,9 +1,10 @@
-/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a muralha, a rua ou, no vão entre elas, o bairro. */
+/** O QUE ESTÁ DEBAIXO DO PONTEIRO na cidade: a casa, a muralha, a rua ou, no vão entre elas, a ilha inteira; no continente, o bairro. */
 import { camadaOcultaDoMestre } from '../../lib/camadas/trava'
 import { pisoDe } from '../../lib/pisos'
 import { casaAbertaNoPonto } from '../../regras/cidade/abertas'
 import { ehDaPraca } from '../../regras/cidade/becos'
 import { comprimento, dentroDoContorno, distanciaDaLinha } from '../../regras/cidade/contas'
+import { pontoDaIlha } from '../../regras/cidade/mar/ilhas/noMapa'
 import { N, PORTAO, TORRE, cantosDoLugar, casaNoPonto, lugarDaPeca } from '../../regras/cidade/modelos'
 import { portoesDePe } from '../../regras/cidade/portoes'
 import { ruasDaTela } from '../../regras/cidade/ruas'
@@ -75,5 +76,7 @@ export function noPonto(map: MapData, p: RegionPoint): EscolhidoNaCidade | null 
   if (rua !== null) return { tipo: 'rua', id: rua.id }
   // O bairro de cima é o último contornado.
   const bairro = [...(map.cidade?.bairros ?? [])].reverse().find((b) => dentroDoContorno(b.contorno, x, y))
+  const ilha = pontoDaIlha(map, [x, y])
+  if (ilha !== null) return { tipo: 'ilha', x: ilha[0], y: ilha[1], ...(bairro === undefined ? {} : { bairro: bairro.id }) }
   return bairro === undefined ? null : { tipo: 'bairro', id: bairro.id }
 }

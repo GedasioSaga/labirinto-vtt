@@ -83,6 +83,22 @@ export function porMais(cena: CenaDaCidade, pedido: EscolhasDosMoinhos, faltam: 
   return postos < faltam ? { ...r, avisos: [...r.avisos, quantos === 0 ? 'Não há lugar para um moinho neste mapa.' : `Só há lugar para ${quantos === 1 ? '1 moinho' : `${quantos} moinhos`} neste mapa.`] } : r
 }
 
+/** De quanto em quanto se afasta do meio à procura do lugar do moinho, em casas. */
+const VOLTAS_DO_MEIO = [0, 4, 6, 8, 11, 14] as const // as const: as distâncias exatas
+
+/** Um moinho no meio da ilha ou, com a rua passando ali, o mais perto dele que couber. Na ilha sem casas ninguém procura lugar por ele. */
+export function moinhoNoMeio(cena: CenaDaCidade, [cx, cy]: Ponto, pedido: EscolhasDosMoinhos, zona: Caixa): ResultadoDoGesto {
+  const lugares = lugaresParaMoinho(cena, pedido.tamanho, zona)
+  for (const d of VOLTAS_DO_MEIO) {
+    for (let k = 0; k < (d === 0 ? 1 : 8); k += 1) {
+      const [x, y] = [cx + Math.cos((k * Math.PI) / 4) * d, cy + Math.sin((k * Math.PI) / 4) * d]
+      const tam = lugares.tamanhoEm(cena, x, y)
+      if (tam > 0) return porAqui(cena, { x, y, tam }, pedido)
+    }
+  }
+  return semMudar(cena, 'A ilha é pequena demais para um moinho: aumente o tamanho dela.')
+}
+
 interface LugarDoMoinho {
   readonly x: number
   readonly y: number

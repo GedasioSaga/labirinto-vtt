@@ -50,6 +50,7 @@ import { vistaDaCamera } from '../../drawTexturas'
 import { createEstrelasDosItens } from '../../estrelasDosItens'
 import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
 import { porNoMundo } from '../../luz/noMundo'
+import { criarLuzesDaCena } from '../../cidade/luzesDaCena'
 import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
 import { criarParticulasDoMapa } from '../../particulasDoMapa'
@@ -61,6 +62,7 @@ import type { ContextoDoPiso } from '../../pisoDesenhado'
 import { criarSelosDosObjetos } from '../../selosDosObjetos'
 import type { SombrasNoEditor } from '../../sombra/noEditor'
 import { criarSonsDosObjetosDoEditor } from '../../sonsDosObjetosNoEditor'
+import { nivelDasJanelas } from '../../telhados/janelasAcesas'
 import { createTelhadosRenderer } from '../../telhadosRenderer'
 import { createVideosDosObjetos } from '../../videosDosObjetos'
 import type { Camera } from '../../world'
@@ -174,7 +176,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   const regionsRenderer = createRegionsRenderer({ roofMarker: () => !contextoDeCamadas(ctx.sceneState().map).mestreVe('telhados'), piso: ctx.contextoDoPiso })
   ctx.pisosNaVista.push(regionsRenderer)
   regionsRenderer.ajustarAVista(vistaDaCamera(ctx.camera, ctx.app.screen))
-  const telhadosRenderer = createTelhadosRenderer()
+  // Os telhados do editor não animam; só a fumaça e o cata-vento andam.
+  const telhadosRenderer = createTelhadosRenderer({ vivos: { ticker: ctx.desenho.relogio, reducedMotion: prefersReducedMotion } })
   const roomNamesRenderer = createRoomNamesRenderer()
   // O campo de nome sobre o canvas imita a plaquinha: enquanto ele está aberto,
   // nem a plaquinha nem a pílula da sala aparecem (o nome velho por trás dele).
@@ -291,6 +294,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
   let aguasLidas: { aguas: MapData['aguas']; cena: string; piso: number; grid: number; entorno: EntornoDaAgua | undefined } = { aguas: undefined, cena: '', piso: -1, grid: 0, entorno: undefined }
   // OS SONS DOS OBJETOS (0.6.41): o mestre ouve os do meio da tela. O passo é do próprio módulo (uma vez a cada ~0,1 s).
   const sonsDosObjetos = criarSonsDosObjetosDoEditor(carregarBytesDoMestre)
+  const luzesDaCidade = criarLuzesDaCena()
   const tickMapaDeLuz = () => {
     const map = useMapStore.getState().map
     if (particulasLidas === null || particulasLidas.cena !== map.id || particulasLidas.particulas !== map.particulas || particulasLidas.props !== map.props || particulasLidas.grid !== map.grid) {
@@ -381,6 +385,9 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       horaDosHalos = hora
       ctx.paintLights()
     }
+    // AS JANELAS DO TELHADO acendem com a hora da tinta; o telhado transparente não dá luz ao cômodo de baixo.
+    telhadosRenderer.acenderJanelas(nivelDasJanelas(tinta?.periodo))
+    const janelas = telhadosRenderer.luzesDasJanelas()
     // A caverna é escura a qualquer hora: sem tinta, o mapa de luz liga só para dentro dela.
     const escuro = contextoDeCamadas(map).mestreVe('terreno') ? escuroDaCaverna(map, pisoAtivo) : null
     // RITMO DA LUZ: de dia quem bate é o halo de cada luz; com tinta, o mapa de luz.
@@ -398,7 +405,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       deOnde: (peca) => foraDaRocha(peca, map, pisoAtivo),
       // ITEM QUE ILUMINA: a lista lembrada só muda quando muda o conteúdo (a ficha que leva a luz andou, o item saiu).
       // Os pinos só na prévia "como jogador": o "Oculto para jogadores" de um item no chão muda a luz que ela mostra, e a lista lembrada não o vê.
-      revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), ...pecasDaRocha(doPiso), ...pecasDoRelevo(doPiso), lavaAcesa(aguasDoPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa]),
+      revisao: revisaoDoMapaDeLuz.de([doPiso.lights, luzesDosItensLembradas(doPiso), doPiso.walls, chaoQueLimita(doPiso), ...pecasDaRocha(doPiso), ...pecasDoRelevo(doPiso), lavaAcesa(aguasDoPiso), doPiso.props, comoJogador ? doPiso.pins : null, map.hiddenLayers, map.ocultasDoJogador, map.modeloCamadas, map.externa, map.periodoFixo, sessao, comoJogador, previa, janelas]),
       luzes: () => {
         const camadas = contextoDeCamadas(doPiso)
         // PRÉVIA "COMO JOGADOR": as luzes dos itens saem como o jogador as recebe (`doJogador`), sem a do
@@ -411,6 +418,7 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
         // `hidden` não vai ao jogador (`fogFilter.ts`); `acesaEm` decide se acende no período (L3).
         return [...daCamada.filter((l) => l.hidden !== true && luzAcesaNoPeriodo(l, cena, sessao)), ...luzesDaLava(aguasDoPiso, map, pisoAtivo)]
       },
+      janelas,
       // O mesmo mapa do halo (`paintLights` lê o piso em edição): a cache dos obstáculos serve aos dois.
       obstaculos: () => ctx.lightOccludersOf(doPiso),
       mapa: { largura: map.width * map.grid, altura: map.height * map.grid },
@@ -424,6 +432,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
       // ABISMO: o fundo que brilha empresta a luz da fenda em brasa ou dos cristais verdes (`carimbosComOsAbismos`),
       // nos contornados à mão e nos pintados por pincel (`abismosDoMapa`).
       carimbos: carimbosComOsAbismos(doPiso.carimbos, abismosDoMapa(map), map.grid, pisoAtivo),
+      // A cidade só existe no térreo.
+      daCidade: pisoAtivo === 0 ? luzesDaCidade(map, tinta?.fatorDaLuz ?? 0, { telhados: contextoDeCamadas(map).mestreVe('telhados'), chao: contextoDeCamadas(map).mestreVe('chao') }) : null,
       casa: map.grid,
       luzViva: map.luzViva,
     })
