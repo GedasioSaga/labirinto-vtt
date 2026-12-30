@@ -61,6 +61,9 @@ export interface MudouNaCaverna {
   readonly salas: boolean
 }
 
+/** A aparência que a pintura lê. O escuro é da luz (`pixi/luz/escuroDaCaverna.ts`): mexer nele não repinta pedra nenhuma. */
+const daPintura = (aparencia: AparenciaDaCaverna): string => JSON.stringify({ ...aparencia, escuro: undefined, corDoEscuro: undefined })
+
 /** O que mudou entre duas cenas; `null` = é outra caverna, tudo se refaz. */
 export function oQueMudou(antes: CavernaParaPintar, depois: CavernaParaPintar): MudouNaCaverna | null {
   if (antes.L !== depois.L || antes.A !== depois.A || antes.grade !== depois.grade || antes.falta !== depois.falta) return null
@@ -92,7 +95,7 @@ export function oQueMudou(antes: CavernaParaPintar, depois: CavernaParaPintar): 
   }
   const trocadas = antes.salas === depois.salas ? [] : [...antes.salas.filter((s) => !depois.salas.some((t) => mesmaSala(s, t))), ...depois.salas.filter((s) => !antes.salas.some((t) => mesmaSala(s, t)))]
   sujas.push(...trocadas.map(caixaDaSala))
-  const cara = antes.grao !== depois.grao || (antes.aparencia !== depois.aparencia && JSON.stringify(antes.aparencia) !== JSON.stringify(depois.aparencia))
+  const cara = antes.grao !== depois.grao || (antes.aparencia !== depois.aparencia && daPintura(antes.aparencia) !== daPintura(depois.aparencia))
   return { sujas, cara, blocos, sairam, salas: trocadas.length > 0 }
 }
 
