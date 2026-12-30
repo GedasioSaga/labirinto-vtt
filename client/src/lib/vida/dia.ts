@@ -1,6 +1,7 @@
 import type { MapData, Periodo, Token } from '../../types/map'
 import type { LinhaDoDia, OndeDoDia } from '../../types/mapa/diaDaFicha'
 import { linhaDoPeriodo, mudaNaHora, RONDA_DE_FABRICA } from '../../regras/vida/jeitos'
+import { longeDosMoveis } from '../../regras/populacao/rua/paredesDaRua'
 import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { pisoDe } from '../pisos'
@@ -63,11 +64,13 @@ export function pontoDoPasseio(map: MapData, token: Token, onde: Extract<OndeDoD
   const sala = salaId === null ? null : salaDaVida(map, salaId)
   if (sala === null) return null
   const folga = folgaDaParede(raioDaFicha(token, map.grid), map.grid)
-  if (onde.t === 'sala') return sortearPontoNaSala(sala, folga, sorte)
+  // Um destino em cima da mesa faria a ficha subir nela. A sala tomada de móveis não tem outro.
+  const livre = longeDosMoveis(map, piso, folga)
+  if (onde.t === 'sala') return sortearPontoNaSala(sala, folga, sorte, livre) ?? sortearPontoNaSala(sala, folga, sorte)
   const raio = onde.raio * map.grid
   const daqui = ruaPerto(sala, onde, raio)
   for (let i = 0; i < TENTATIVAS_DO_PERTO; i += 1) {
-    const p = sortearPontoNaSala(daqui, folga, sorte)
+    const p = sortearPontoNaSala(daqui, folga, sorte, livre)
     if (p !== null && Math.hypot(p.x - onde.x, p.y - onde.y) <= raio) return p
   }
   return null

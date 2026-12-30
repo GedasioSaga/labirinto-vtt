@@ -1,6 +1,6 @@
 /**
  * O QUE A GENTE CONTORNA, E ONDE ELA FICA (30/12/2026): as barracas e o chafariz que a cidade de telhados pinta no chão, o palco e o fogo da
- * festa; e a rua que perde um canto e segue uma só.
+ * festa; a ficha com vida, que desvia dos móveis e só passa por cima quando não há outro caminho; e a rua que perde um canto e segue uma só.
  */
 import { describe, expect, it } from 'vitest'
 import { gravarQuintal } from '../../../regras/cidade/blocoDoQuintal'
@@ -11,8 +11,9 @@ import { motorImediato } from '../../caminhamento/tiqueDosNpcs'
 import { mulberry32 } from '../../dados3d/acaso'
 import { createEmptyMap } from '../../mapFactory'
 import { criarMovel } from '../../mobilia'
-import { sala } from '../../perigoPlanta.fixture'
-import { type Figurante, PASSO_DA_GENTE_MS, type Ponto } from '../tipos'
+import { parede, sala } from '../../perigoPlanta.fixture'
+import { comFichasMovidas, type FichasComVida, passoDasFichasComVida } from '../fichas'
+import { type Figurante, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../tipos'
 import { passoDaGente } from './passo'
 
 const G = 50
@@ -56,6 +57,41 @@ describe('o que a gente contorna', () => {
       }
     })
     expect(conta).toEqual({ chafariz: 0, barraca: 0, carroca: 0, palco: 0, fogo: 0, mastro: 0 })
+  })
+})
+
+describe('a ficha com vida', () => {
+  it('desvia da mesa e do balcão no dia dela, e passa por cima do balcão que vai de parede a parede', () => {
+    const passeia = { faz: 'passeia' as const, onde: { t: 'sala' as const, id: 'salao' } }
+    const noFundo = { faz: 'fica' as const, onde: { t: 'ponto' as const, x: 26 * G, y: 4 * G } }
+    const ficha = (id: string, x: number, y: number, linha: typeof passeia | typeof noFundo): MapData['tokens'][number] => ({
+      id, characterId: null, name: id, x: x * G, y: y * G, size: 1, image: null, npc: true, vida: { jeito: 'morador', dia: { dia: linha, tarde: linha, noite: linha } },
+    })
+    let map: MapData = {
+      ...createEmptyMap('m', 'Taverna', 30, 16, G),
+      regions: [sala('salao', 'Salão', G, G, 15 * G, 15 * G), sala('copa', 'Copa', 17 * G, G, 29 * G, 15 * G)],
+      // A mesa e o balcão no meio do salão; na copa, o balcão vai de uma parede à outra.
+      walls: [parede('copa-n', 17 * G, G, 29 * G, G), parede('copa-s', 17 * G, 15 * G, 29 * G, 15 * G)],
+      props: [movel('mesa', 'mesa', 8, 5, 6, 2), movel('balcao', 'balcao', 8, 10, 7, 1), movel('de-ponta-a-ponta', 'balcao', 22, 8, 1, 14)],
+      tokens: [ficha('passeia', 3, 3, passeia), ficha('atravessa', 18.5, 12, noFundo)],
+    }
+    const naMesa = (p: Ponto): boolean => Math.abs(p.x / G - 8) < 2.7 && Math.abs(p.y / G - 5) < 0.8
+    const noBalcao = (p: Ponto): boolean => Math.abs(p.x / G - 8) < 3.2 && Math.abs(p.y / G - 10) < 0.3
+    let fichas: FichasComVida = new Map()
+    const [motor, sorte] = [motorImediato(), mulberry32(3)]
+    const conta = { dentro: 0, lados: new Set<string>() }
+    for (let agora = 0; agora < 240_000; agora += PASSO_DA_VIDA_MS) {
+      const r = passoDasFichasComVida({ sceneId: 'v', map, fichas, agora, dtMs: PASSO_DA_VIDA_MS, sorte, motor, paradas: new Set(), periodo: 'dia' })
+      fichas = r.fichas
+      map = comFichasMovidas(map, r.movimentos)
+      const ela = map.tokens[0]
+      if (ela === undefined) throw new Error('a ficha sumiu')
+      if (naMesa(ela) || noBalcao(ela)) conta.dentro += 1
+      conta.lados.add(ela.y < 4 * G ? 'cima' : ela.y > 11 * G ? 'baixo' : 'meio')
+    }
+    expect({ dentro: conta.dentro, lados: [...conta.lados].sort() }).toEqual({ dentro: 0, lados: ['baixo', 'cima', 'meio'] })
+    expect(map.tokens[1], 'chegou ao outro lado do balcão').toMatchObject({ x: 26 * G, y: 4 * G })
+    expect(fichas.get('atravessa')?.porCima, 'a licença acaba com o trecho').toBeUndefined()
   })
 })
 

@@ -1,7 +1,7 @@
 import type { MapData, Periodo, Token } from '../../types/map'
 import type { LinhaDoDia } from '../../types/mapa/diaDaFicha'
 import { JEITOS } from '../../regras/vida/jeitos'
-import type { Andarilho } from '../caminhamento/andarilho'
+import { type Andarilho, novoAndarilho, type TiqueDoAndarilho } from '../caminhamento/andarilho'
 import { raioDaFicha } from '../caminhamento/daFicha'
 import { folgaDaParede } from '../caminhamento/malha'
 import { type MotorDosNpcs, type PortaDoNpc, TiqueDosNpcs } from '../caminhamento/tiqueDosNpcs'
@@ -14,6 +14,7 @@ import { chaveDaLinha, ESPERA_NA_RONDA_MS, FORA_DO_LUGAR_CASAS, linhaDeAgora, lu
 import { escadaPara, pisoDaLinha } from './escadas'
 import type { FalaDaFicha } from './falaDoGuarda'
 import { type AjusteDoGuarda, GUARDA, type GuardaAtivo, guardaAndaSozinho, olharEmVolta, passoDoGuardaAtivo, semVolta } from './guarda'
+import { longeDosMoveis } from '../../regras/populacao/rua/paredesDaRua'
 import { salaDaVida, salaOnde, sortearPontoNaSala } from './sala'
 import { ESPERA_NO_PONTO_MIN_MS, ESPERA_NO_PONTO_SORTEIO_MS, MAIOR_PASSO_DA_VIDA_MS, PASSO_DA_VIDA_MS, type Ponto, type Sorte, VELOCIDADE_DA_FICHA_COM_VIDA } from './tipos'
 
@@ -68,6 +69,8 @@ export interface FichaComVida {
   assento?: AssentoDaFicha
   /** População: a escada por onde ela vai trocar de andar (`escadas.ts`). Da sessão. */
   escada?: string
+  /** Desviando da mesa e do balcão não há como chegar a este alvo: neste trecho ela passa por cima deles. Da sessão. */
+  porCima?: true
 }
 
 /** Cidade viva, C5: o lugar da ficha com vida na mesa (o pedaço do `Assento` que ela usa). */
@@ -176,13 +179,15 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
       fichas.set(token.id, { ...estado, esperaAte: e.agora + ESPERA_SEM_SALA_MS })
       continue
     }
-    const alvo = estado.alvo ?? sortearPontoNaSala(sala, folgaDaParede(raioDaFicha(token, e.map.grid), e.map.grid), e.sorte)
+    const folga = folgaDaParede(raioDaFicha(token, e.map.grid), e.map.grid)
+    const alvo = estado.alvo ?? sortearPontoNaSala(sala, folga, e.sorte, longeDosMoveis(e.map, sala.piso, folga)) ?? sortearPontoNaSala(sala, folga, e.sorte)
     if (alvo === null) {
       fichas.set(token.id, { ...estado, esperaAte: e.agora + ESPERA_SEM_SALA_MS })
       continue
     }
-    const tique = mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, alvo, estado.andarilho, passo)
-    if (tique === null) continue
+    const foi = andarDesviando(e, mundo, token, estado, alvo, passo)
+    if (foi === null) continue
+    const { tique } = foi
     const andou = tique.para.x !== token.x || tique.para.y !== token.y
     if (andou) movimentos.push({ tokenId: token.id, x: tique.para.x, y: tique.para.y })
     const ang = andou ? Math.atan2(tique.para.y - token.y, tique.para.x - token.x) : estado.ang
@@ -192,7 +197,7 @@ export function passoDasFichasComVida(e: EntradaDasFichas): TiqueDasFichas {
       fichas.set(token.id, semVolta({ ...doGuarda(estado), sala: estado.sala, alvo: null, andarilho: tique.andarilho, esperaAte: e.agora + espera, ang }))
       continue
     }
-    fichas.set(token.id, { ...doGuarda(estado), sala: estado.sala, alvo, andarilho: tique.andarilho, esperaAte: estado.esperaAte, ang })
+    fichas.set(token.id, { ...doGuarda(estado), sala: estado.sala, alvo, andarilho: tique.andarilho, esperaAte: estado.esperaAte, ang, ...foi.porCima })
   }
   return { movimentos, portas: mundo.portas, fichas }
 }
@@ -212,6 +217,31 @@ export function comFichasMovidas(map: MapData, movimentos: readonly MovimentoDaV
   return movimentos.reduce((m, { tokenId, piso }) => (piso === undefined ? m : comFichaNoPiso(m, tokenId, piso)), andaram)
 }
 
+/**
+ * Um tique de quem anda no dia dela: desvia da mesa, do balcão e da banca, como a gente de fundo. Sem caminho com eles (o balcão de parede a
+ * parede, a cama cercada), pede outro na hora e passa por cima até o fim deste trecho. `porCima` já vem pronto para o estado dela: some quando
+ * o trecho acaba. A perseguição do guarda não passa por aqui: correndo, ele salta a mesa.
+ */
+function andarDesviando(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, estado: FichaComVida, alvo: Ponto, passo: number): { readonly tique: TiqueDoAndarilho; readonly porCima: Pick<FichaComVida, 'porCima'> } | null {
+  const andar = (anterior: Andarilho | undefined, contorna: boolean): TiqueDoAndarilho | null => mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, alvo, anterior, passo, contorna)
+  const desviando = estado.porCima !== true
+  const tique = andar(estado.andarilho, desviando)
+  if (tique === null) return null
+  const { andarilho } = tique
+  if (!desviando || (tique.situacao !== 'desistiu' && andarilho.ultimaFalha?.motivo !== 'sem-caminho')) return { tique, porCima: desviando || acabou(tique) ? {} : { porCima: true } }
+  // O trecho novo fecha as portas que o outro deixou abertas.
+  const porCima = andar(novoAndarilho(alvo, tique.para, [...new Set([...andarilho.fechar, ...andarilho.abertas])]), false)
+  return porCima === null ? null : { tique: porCima, porCima: acabou(porCima) ? {} : { porCima: true } }
+}
+
+const acabou = ({ situacao }: TiqueDoAndarilho): boolean => situacao === 'chegou' || situacao === 'desistiu'
+
+/** O estado sem a licença de passar por cima dos móveis: quem chama põe a do trecho de agora. */
+function semPorCima(estado: FichaComVida): FichaComVida {
+  const { porCima: _doTrecho, ...resto } = estado
+  return resto
+}
+
 /** R3.1: quem vai ver um barulho anda a isto, em casas por segundo (o `guarda.vaiver` do protótipo). */
 export const VELOCIDADE_DE_IR_VER = 2.5
 /** Chegou ao barulho: olha em volta isto (ms) antes de voltar ao dia. */
@@ -220,13 +250,14 @@ export const OLHANDO_EM_VOLTA_MS = 2500
 /** Um tique de quem vai ver um barulho: anda até o ponto; chegou (ou desistiu), olha em volta e larga o ponto. */
 function passoDeIrVer(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, estado: FichaComVida, ponto: Ponto): { estado: FichaComVida; movimento: MovimentoDaVida | null } {
   const passo = (e.map.grid * VELOCIDADE_DE_IR_VER * Math.min(Math.max(e.dtMs, PASSO_DA_VIDA_MS), MAIOR_PASSO_DA_VIDA_MS)) / 1000
-  const tique = mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, ponto, estado.andarilho, passo)
-  if (tique === null) return { estado, movimento: null }
+  const foi = andarDesviando(e, mundo, token, estado, ponto, passo)
+  if (foi === null) return { estado, movimento: null }
+  const { tique } = foi
   const andou = tique.para.x !== token.x || tique.para.y !== token.y
   const movimento = andou ? { tokenId: token.id, x: tique.para.x, y: tique.para.y } : null
   const ang = andou ? Math.atan2(tique.para.y - token.y, tique.para.x - token.x) : estado.ang
-  if (tique.situacao !== 'chegou' && tique.situacao !== 'desistiu') return { estado: { ...estado, andarilho: tique.andarilho, ang }, movimento }
-  const { vaiVer: _visto, ...semPonto } = estado
+  if (!acabou(tique)) return { estado: { ...semPorCima(estado), andarilho: tique.andarilho, ang, ...foi.porCima }, movimento }
+  const { vaiVer: _visto, ...semPonto } = semPorCima(estado)
   return { estado: { ...semPonto, alvo: null, andarilho: tique.andarilho, ang, noLugar: false, esperaAte: e.agora + OLHANDO_EM_VOLTA_MS }, movimento }
 }
 
@@ -287,13 +318,13 @@ function comAssento(e: EntradaDasFichas, token: Token, linha: LinhaDoDia, estado
 function andarNoDia(e: EntradaDasFichas, mundo: TiqueDosNpcs, token: Token, estado: FichaComVida, alvo: Ponto) {
   const velocidade = token.vida?.jeito === undefined ? VELOCIDADE_DA_FICHA_COM_VIDA : JEITOS[token.vida.jeito].velocidade
   const passo = (e.map.grid * velocidade * Math.min(Math.max(e.dtMs, PASSO_DA_VIDA_MS), MAIOR_PASSO_DA_VIDA_MS)) / 1000
-  const tique = mundo.andar(chaveDaVida(token.id), e.sceneId, e.map, token.id, alvo, estado.andarilho, passo)
-  if (tique === null) return null
-  const { situacao, andarilho, para } = tique
+  const foi = andarDesviando(e, mundo, token, estado, alvo, passo)
+  if (foi === null) return null
+  const { situacao, andarilho, para } = foi.tique
   const andou = para.x !== token.x || para.y !== token.y
   const movimento: MovimentoDaVida | null = andou ? { tokenId: token.id, x: para.x, y: para.y } : null
   const ang = andou ? Math.atan2(para.y - token.y, para.x - token.x) : estado.ang
-  const base: FichaComVida = { ...estado, alvo, andarilho, ang, noLugar: false }
+  const base: FichaComVida = { ...semPorCima(estado), alvo, andarilho, ang, noLugar: false, ...foi.porCima }
   return { situacao, movimento, base }
 }
 

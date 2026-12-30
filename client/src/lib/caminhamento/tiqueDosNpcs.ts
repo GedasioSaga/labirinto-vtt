@@ -122,12 +122,13 @@ export class TiqueDosNpcs {
   /**
    * Um passo do trecho de `tokenId` rumo a `destino`, na cena `sceneId` (`map`
    * é o mapa dela no começo do tique), andando `passo` px. `chave`: o nome do
-   * pedido na agenda. `null`: a ficha não está no mapa.
+   * pedido na agenda. `contornaMoveis`: desvia da mesa e do balcão (`entradaDaFicha`).
+   * `null`: a ficha não está no mapa.
    */
-  andar(chave: string, sceneId: string, map: MapData, tokenId: string, destino: Point, anterior: Andarilho | undefined, passo: number): TiqueDoAndarilho | null {
+  andar(chave: string, sceneId: string, map: MapData, tokenId: string, destino: Point, anterior: Andarilho | undefined, passo: number, contornaMoveis = false): TiqueDoAndarilho | null {
     const mapa = this.mapas.get(sceneId) ?? map
     const token = mapa.tokens.find((t) => t.id === tokenId)
-    const entrada = entradaDaFicha(mapa, tokenId, this.posicoes)
+    const entrada = entradaDaFicha(mapa, tokenId, this.posicoes, contornaMoveis)
     if (token === undefined || entrada === null) return null
     const { agenda } = this.motor
     const aqui = this.posicoes.get(tokenId) ?? { x: token.x, y: token.y }

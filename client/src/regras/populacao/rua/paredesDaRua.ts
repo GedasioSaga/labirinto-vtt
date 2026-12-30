@@ -1,7 +1,7 @@
 import { abismosDoMapa } from '../../../lib/abismoPintado'
 import { geosDoBarranco, segmentosQueSeguram } from '../../../lib/barranco'
 import { contextoDeCamadas, olhosDosJogadores } from '../../../lib/camadas/consulta'
-import { papelDaParede } from '../../../lib/caminhamento/malha'
+import { distanciaAoTraco, papelDaParede } from '../../../lib/caminhamento/malha'
 import { ehMovelDeCimaDaMesa, ehMovelQueBarra } from '../../../lib/doMobilia/catalogo'
 import { usoDoObjeto } from '../../../lib/mobilia/usoDoObjeto'
 import { objetoBarraPassagem, type ObstaculoDeObjeto, obstaculoDe, paredesDoNpc, pontoNoObstaculo } from '../../../lib/obstaculosDeObjeto'
@@ -89,21 +89,43 @@ function mesmasParedes(a: readonly Wall[], b: readonly Wall[]): boolean {
   return mesmasBarreiras(a, b) && a.every((w, i) => w.door?.open === b[i]?.door?.open)
 }
 
-const comMoveisGuardadas = new WeakMap<readonly Wall[], { readonly moveis: readonly ObstaculoDeObjeto[]; readonly pecas: readonly PecaQueSegura[]; readonly paredes: readonly Wall[] }>()
+interface ComMoveis {
+  readonly moveis: readonly ObstaculoDeObjeto[]
+  readonly pecas: readonly PecaQueSegura[]
+  readonly paredes: readonly Wall[]
+}
+/** Por paredes de base e pelo que ficou de fora delas (`''` = nada). */
+const comMoveisGuardadas = new WeakMap<readonly Wall[], Map<string, ComMoveis>>()
 
 /**
  * As paredes `base` do motor dos moradores (que abre porta e guarda a sua folga do barranco) com os móveis que a gente contorna.
- * Sem móvel, a própria `base`; e a MESMA lista enquanto nenhum deles muda de lugar.
+ * Sem móvel, a própria `base`; e a MESMA lista enquanto nenhum deles muda de lugar. `aqui`: onde está a ficha que anda; o móvel em que ela
+ * está agora não a segura, para ela nunca ficar presa.
  */
-export function comOsMoveis(base: readonly Wall[], map: MapData, piso: number): readonly Wall[] {
+export function comOsMoveis(base: readonly Wall[], map: MapData, piso: number, aqui?: Ponto): readonly Wall[] {
   const [moveis, pecas] = [moveisDaRua(map, piso), pecasDaCidade(map, piso)]
   if (moveis.length === 0 && pecas.length === 0) return base
-  const antes = comMoveisGuardadas.get(base)
+  const soltam = aqui === undefined ? [] : [
+    ...moveis.filter((o) => pontoNoObstaculo(o, aqui)).map((o) => o.paredes),
+    ...pecas.filter((p) => dentroDoContorno(p.contorno, aqui.x, aqui.y)).map((p) => p.paredes),
+  ]
+  const deFora = soltam.map(([primeira]) => primeira?.id ?? '').join()
+  const porFora = comMoveisGuardadas.get(base) ?? new Map<string, ComMoveis>()
+  comMoveisGuardadas.set(base, porFora)
+  const antes = porFora.get(deFora)
   if (antes?.moveis === moveis && antes.pecas === pecas) return antes.paredes
-  const feitas = [...base, ...moveis.flatMap((o) => o.paredes), ...pecas.flatMap((p) => p.paredes)]
+  const feitas = [...base, ...[...moveis, ...pecas].flatMap((o) => (soltam.includes(o.paredes) ? [] : o.paredes))]
   const paredes = antes !== undefined && mesmasBarreiras(antes.paredes, feitas) ? antes.paredes : feitas
-  comMoveisGuardadas.set(base, { moveis, pecas, paredes })
+  porFora.set(deFora, { moveis, pecas, paredes })
   return paredes
+}
+
+/** O ponto está fora de todo móvel e peça que se contorna neste piso, com `folga` px até a beira: é onde quem anda pode parar. */
+export function longeDosMoveis(map: MapData, piso: number, folga: number): (p: Ponto) => boolean {
+  const [moveis, pecas] = [moveisDaRua(map, piso), pecasDaCidade(map, piso)]
+  return (p) =>
+    !moveis.some((o) => pontoNoObstaculo(o, p)) && !pecas.some((o) => dentroDoContorno(o.contorno, p.x, p.y)) &&
+    [...moveis, ...pecas].every((o) => o.paredes.every((w) => distanciaAoTraco(p.x, p.y, w.x1, w.y1, w.x2, w.y2) >= folga))
 }
 
 /** As paredes do piso para a gente da rua e das Salas. O que não muda nenhuma delas (arrastar uma cadeira) devolve a MESMA lista. */
