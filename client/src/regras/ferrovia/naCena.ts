@@ -10,6 +10,7 @@ import { caminhoDoTrem } from './fila'
 import type { PortasAbertas } from './estacao'
 import { ENCOSTADA, folgaDoCarro } from './naFrente'
 import { noPercurso, type Percurso } from './percurso'
+import { fichasNoAr } from '../veiculo/noAr'
 import { lugarMaisPerto, lugarNoTrem, tunelDaFicha, type LugarNoVagao } from './quemVai'
 
 export interface QuemVai extends LugarNoVagao {
@@ -182,25 +183,31 @@ export function morroPorCima(map: MapaDoTrem, t: Token): string | undefined {
  */
 export const debaixoDaTerra = (map: MapaDoTrem, t: Token): boolean => morroPorCima(map, t) !== undefined
 
-/** O mapa como o chão de todos o sente: sem as fichas que vão por baixo dele. Ninguém lá embaixo: o mesmo mapa. */
+/**
+ * ESTA FICHA ESTÁ FORA DO CHÃO DE TODOS? Por baixo dele, no túnel do trem, ou por cima, no veículo que voa (`regras/veiculo/noAr.ts`): nada do
+ * que está no chão a alcança, nem ela a ele. É a pergunta de quem reage a uma ficha; `debaixoDaTerra` fica para o que é só do túnel (o que ela vê).
+ */
+export const foraDoChao = (map: MapaDoTrem & Pick<MapData, 'tokens'>, t: Token): boolean => fichasNoAr(map).has(t.id) || debaixoDaTerra(map, t)
+
+/** O mapa como o chão de todos o sente: sem as fichas que vão por baixo dele, nem as que voam. Todas no chão: o mesmo mapa. */
 export function semQuemVaiNoTunel<M extends MapaDoTrem & Pick<MapData, 'tokens'>>(map: M): M {
-  const tokens = map.tokens.filter((t) => !debaixoDaTerra(map, t))
+  const tokens = map.tokens.filter((t) => !foraDoChao(map, t))
   return tokens.length === map.tokens.length ? map : { ...map, tokens }
 }
 
-/** Destas fichas, as que alcançam o que está no chão de todos: a mão de quem vai no túnel não chega ao pino de cima do morro. */
+/** Destas fichas, as que alcançam o que está no chão de todos: a mão de quem vai no túnel, ou no alto, não chega ao pino do morro. */
 export function quemPisaNoChao(map: MapaDoTrem & Pick<MapData, 'tokens'>, ids: readonly string[] | undefined): ReadonlySet<string> {
-  const embaixo = new Set(map.tokens.flatMap((t) => (debaixoDaTerra(map, t) ? [t.id] : [])))
-  return new Set((ids ?? []).filter((id) => !embaixo.has(id)))
+  const fora = new Set(map.tokens.flatMap((t) => (foraDoChao(map, t) ? [t.id] : [])))
+  return new Set((ids ?? []).filter((id) => !fora.has(id)))
 }
 
 /**
- * O passo de uma ficha no chão de todos, entre dois mapas da mesma cena. `null` = ela vai por baixo, e não pisou em nada. `de: null` = ela
- * acaba de sair do túnel: só conta o lugar em que apareceu, nunca o caminho, que passou por baixo.
+ * O passo de uma ficha no chão de todos, entre dois mapas da mesma cena. `null` = ela vai por baixo ou pelo ar, e não pisou em nada. `de: null` =
+ * ela acaba de sair do túnel ou de descer: só conta o lugar em que apareceu, nunca o caminho.
  */
-export function passoNoChao(antes: MapaDoTrem, agora: MapaDoTrem, anterior: Token, ficha: Token): { de: RegionPoint | null } | null {
-  if (debaixoDaTerra(agora, ficha)) return null
-  return { de: debaixoDaTerra(antes, anterior) ? null : anterior }
+export function passoNoChao(antes: MapaDoTrem & Pick<MapData, 'tokens'>, agora: MapaDoTrem & Pick<MapData, 'tokens'>, anterior: Token, ficha: Token): { de: RegionPoint | null } | null {
+  if (foraDoChao(agora, ficha)) return null
+  return { de: foraDoChao(antes, anterior) ? null : anterior }
 }
 
 /**

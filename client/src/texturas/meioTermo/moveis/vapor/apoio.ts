@@ -18,7 +18,7 @@ import { G, type ContextoDoMovel, type MontarMovel } from '../contexto'
 import { formaDaRoda } from '../engrenagem'
 import { anel, barra, cadeia, caixa, elipse, elipseGirada, menos, uniao, type Forma, type Ponto } from '../formas'
 import type { MaterialDaPeca } from '../motor'
-import type { MovelQueMexe, VaporDoMovel } from '../pecasQueMexem'
+import type { MovelQueMexe, PecaQueMexe, VaporDoMovel } from '../pecasQueMexem'
 
 export const BRASA: Rgb = [0xa6, 0x56, 0x34]
 export const BRASA_CLARA: Rgb = [0xe2, 0x94, 0x4e]
@@ -303,10 +303,11 @@ export function porOleo(o: Obra, x: number, y: number, r: number, n: number): vo
 
 // ---------- a máquina que anda ----------
 
-interface PecaDaVersao {
+export interface PecaDaVersao {
   readonly desenhar: Desenho
   readonly animacao: AnimacaoDoMovel
   readonly sentido?: 1 | -1
+  readonly efeito?: PecaQueMexe['efeito']
 }
 
 /** Uma versão da máquina: a imagem inteira e, se ela anda ou solta vapor, as peças e a nuvem. */
@@ -333,6 +334,7 @@ export function naMedida(largura: number, altura: number) {
   const escala = { largura, altura }
   return {
     gira: (x: number, y: number, segundos: number): AnimacaoDoMovel => ({ animador: 'girar', pivo: pivo(x, y), periodoMs: segundos * 1000 }),
+    tremula: (x: number, y: number, segundos: number, graus: number): AnimacaoDoMovel => ({ animador: 'oscilar', pivo: pivo(x, y), periodoMs: segundos * 1000, amplitudeGraus: graus }),
     anda: (x: number, y: number, segundos: number, parte = 0): AnimacaoDoMovel => ({ animador: 'vaiEVem', pivo: { x: 0.5, y: 0.5 }, periodoMs: segundos * 1000, curso: { x: x / (largura * G), y: y / (altura * G), parte } }),
     /** A haste do motor: o eixo da roda, o raio do pino e o comprimento dela. */
     biela: (eixo: Ponto, raio: number, haste: number, segundos: number, peca: 'haste' | 'cruzeta'): AnimacaoDoMovel => ({
@@ -341,7 +343,7 @@ export function naMedida(largura: number, altura: number) {
     versao(parada: Desenho, { pecas = [], vapor }: DaVersao = {}): VersaoDaMaquina {
       return {
         inteira: naPegada(largura, altura, (o, a, b, c) => { parada(o, a, b, c); for (const peca of pecas) peca.desenhar(o, a, b, c) }),
-        mexe: pecas.length === 0 ? null : { parada: naPegada(largura, altura, parada), pecas: pecas.map(({ desenhar, animacao, sentido = 1 }) => ({ montar: naPegada(largura, altura, desenhar), animacao, sentido, escala })) },
+        mexe: pecas.length === 0 ? null : { parada: naPegada(largura, altura, parada), pecas: pecas.map(({ desenhar, animacao, sentido = 1, efeito }) => ({ montar: naPegada(largura, altura, desenhar), animacao, sentido, escala, ...(efeito === undefined ? {} : { efeito }) })) },
         vapor: vapor === undefined ? null : {
           animacao: { animador: 'vapor', pivo: pivo(vapor.x, vapor.y), periodoMs: vapor.fumaca === true ? VOLTA_DA_FUMACA_MS : VOLTA_DO_VAPOR_MS },
           escala, cor: vapor.fumaca === true ? COR_DA_FUMACA : COR_DO_VAPOR, efeito: vapor.fumaca === true ? 'fumaca' : 'vapor',

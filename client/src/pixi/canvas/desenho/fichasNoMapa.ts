@@ -26,8 +26,10 @@ import type { createTokensRenderer } from '../../tokensRenderer'
 import type { Camera } from '../../world'
 import type { Application, Container, Ticker } from 'pixi.js'
 import { quemSaiDoPiso, vistaNoPiso } from '../../../regras/plataforma'
+import { fichasNoAr } from '../../../regras/veiculo/noAr'
 import type { PlataformaVista } from '../../../types/mapa/plataformas'
 import { criarFichasNaPlataforma } from '../../fichasNaPlataforma'
+import { texturaDaMidiaNoMestre } from '../../imagemNoMestre'
 import { prefersReducedMotion } from '../apoioDoCanvas'
 import { aparenciaDasFichas } from './aparenciaNoMapa'
 import { efeitosNoEditor } from './efeitosNoMapa'
@@ -62,6 +64,8 @@ export interface ContextoDasFichasNoMapa {
   readonly aurasDasFormasDoMapaAgora: (map: MapData) => ReadonlyMap<string, TipoDeAura> | undefined
   readonly tokensRenderer: ReturnType<typeof createTokensRenderer>
   readonly tokensContainer: Container
+  /** A faixa de quem está no ar, por cima dos telhados. */
+  readonly fichasNoAr: Container
   /** O relógio do desenho sob pedido: a pose das fichas na plataforma que anda entra a cada tique, antes do quadro. */
   readonly relogio: Pick<Ticker, 'add' | 'remove'>
   readonly camera: Camera
@@ -128,7 +132,9 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     const fichasNoPiso = visibleTokens(saindo.length === 0 ? map.tokens : [...map.tokens, ...saindo], map)
     // O BALÃO DA FALA é do momento da sessão, como o balão do guarda: a imagem exportada sai sem ele.
     const fichasDoPiso = ctx.exportScene === null ? fichasNoPiso : fichasNoPiso.map(({ fala: _fala, ...calada }) => calada)
-    ctx.carimbos.abrir(ctx.exportScene === null ? fichasDoPiso : [])
+    // Quem está no ar passa por cima de tudo: não abre clareira na copa e desenha na faixa dele.
+    const noAr = fichasNoAr(map)
+    ctx.carimbos.abrir(ctx.exportScene === null ? fichasDoPiso.filter((t) => !noAr.has(t.id)) : [])
     const single = selectionSingle(selection)
     // VOLTO JÁ: selo de ausente na ficha de quem saiu da mesa. A imagem
     // exportada é do mapa, não da sessão: sai sem selo.
@@ -142,7 +148,10 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
     const glide = ctx.exportScene === null ? { sceneId: ctx.cenaAberta(), remoteMoveIds, ...(empurradas.size === 0 ? {} : { pesadas: new Set(empurradas.values()) }) } : undefined
     // CAMADAS (fatia 3b): a ficha de camada escolhida desenha no nó dela, e some com o olho do mestre dela.
     const camadasDasFichas = contextoDeCamadas(map)
-    const noDaFicha = noDoItem(ctx.pilha.nosDaFaixa('tokensContainer'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
+    const noDaCamada = noDoItem(ctx.pilha.nosDaFaixa('tokensContainer'), (t: Token) => camadasDasFichas.camadaDe('ficha', t))
+    const doChao = noDaCamada ?? (() => ctx.tokensContainer)
+    // Depois que a última pousa, uma passada a mais devolve as vistas dela às fichas do chão.
+    const noDaFicha = noAr.size === 0 && ctx.fichasNoAr.children.length === 0 ? noDaCamada : (t: Token): Container => (noAr.has(t.id) ? ctx.fichasNoAr : doChao(t))
     const campo = ctx.campoDaCena()
     // CONDIÇÕES NA FICHA (E4b): o token com ficha acende as pastilhas da ficha (no NPC, da cópia dele), como na tela do jogador.
     const pastilhas = pastilhasDasFichasDoMapa(map.tokens, personagensAtivos(useAdventureStore.getState()), useCondicoesPropriasStore.getState().catalogo)
@@ -168,7 +177,7 @@ export function criarFichasNoMapa(ctx: ContextoDasFichasNoMapa) {
       // OLHOS DO GUARDA: "?" e "!" em cima do guarda que tem ficha de jogador no olhar, com a sala aberta ou fechada.
       ctx.exportScene === null ? alertasNoEditor(map, personagensAtivos(useAdventureStore.getState()), useDonosDasFichasStore.getState().posse) : undefined,
       campo.fichas,
-      { ...aparenciaDasFichas(map), corpo: { resolucao: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis } },
+      { ...aparenciaDasFichas(map), corpo: { resolucao: ctx.app.renderer.resolution, vistaDosMoveis: map.vistaDosMoveis, imagem: texturaDaMidiaNoMestre } },
     )
     // A ficha desenhada agora de quem já caiu na batalha nasce deitada.
     porCaidasNasTelas()

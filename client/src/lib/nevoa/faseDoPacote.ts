@@ -100,6 +100,7 @@ export function faseDoPacote(ctx: {
   moveisLembrados: ReturnType<typeof faseDosObjetosEPinos>['moveisLembrados']
   oneWayExits: PlayerOnlyView['oneWayExits']
   outroPisoTokenIds: ReturnType<typeof faseDasFichasELuzes>['outroPisoTokenIds']
+  olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   papeisDoRecorte: ReturnType<typeof faseDosObjetosEPinos>['papeisDoRecorte']
   peekedWallForPlayer: ReturnType<typeof faseDaMemoria>['peekedWallForPlayer']
@@ -128,7 +129,7 @@ export function faseDoPacote(ctx: {
   unseenComodoIds: ReturnType<typeof faseDosComodos>['unseenComodoIds']
   viewers: readonly GroupViewer[]
 }) {
-  const { camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
+  const { camadas, carimboConhecido, ceuDoMundi, chaoDoCeu, chaveDoEscondidoDaAgua, closedRoofIds, conhecidoForaDoEscondido, conhecidoSemASalaSecreta, currentRegions, deliveredTokenIds, doorWallForPlayer, drawingInHiddenPlace, drawingKnownFromInside, drawings, enteredRooms, escondidoSemASalaSecreta, forgottenWallsStillRemembered, glimpsedInteriorWall, inConcealZone, inHiddenPlace, inSecretRoom, interiorRoofOf, isPointExploredOpen, isPointKnown, isShapeKnown, isStrictlyInsideReadableRoom, isVisible, jogadorVeItem, knownComodoIds, knownWalls, leituras, lines, loans, map, mapaDoMestre, mapaInteiro, mapSemConfronto, mapTokenIds, markers, memoryMode, moveisLembrados, naCamadaDoJogador, occupiedRooms, oneWayExits, olhosNoChao, outroPisoTokenIds, ownTokens, papeisDoRecorte, peekedWallForPlayer, pelosObjetos, pinAudiences, pinosDaMesa, pinReaders, pins, playerFloor, playerId, playerRegions, playerStairIds, playerStairs, preludio, propsDoRecorte, recalledPinIds, recalledWall, regionHiddenByMaster, regions, ringEntersRegion, roofBoxes, secretRoomIds, seenMarks, sentLights, terrenoVisivel, tokens, unseenComodoIds, viewers } = ctx
 
   /** Os "?" que passaram por toda regra do pino e saem vazios por não ter entrada para ele (ver `PlayerMapView.perguntasCaladas`). */
   const perguntasCaladas: string[] = []
@@ -426,7 +427,7 @@ export function faseDoPacote(ctx: {
           ...room
         } = r.room
         const readable = !roofClosed && hasEnterText(r.room)
-        const occupied = readable && ownTokens.some((t) => isStrictlyInsideReadableRoom(r.points, { x: t.x, y: t.y }))
+        const occupied = readable && olhosNoChao.some((t) => isStrictlyInsideReadableRoom(r.points, { x: t.x, y: t.y }))
         if (occupied) occupiedRooms.push(r.id)
         const showText = readable && textoAoEntrar !== undefined && (occupied || enteredRooms?.has(r.id) === true)
         // `roof` atravessa SÓ quando o teto está fechado PARA ESTE JOGADOR: é o
@@ -535,7 +536,7 @@ export function faseDoPacote(ctx: {
         // cima, e só se ela vale (`camadaDe` a reconhece) ou é livre escondida dos jogadores (falha fechada):
         // camada torta cairia em Anotações, que não é a dele.
         if (p.camada !== undefined && !jogadorVeItem('pino', p) && (camadas.camadaDe('pino', p) === p.camada || !camadas.jogadorVe(p.camada))) return []
-        return [pinForPlayer(p, ownTokens, map.grid, true, true, oneWayExits?.get(p.id), pelosObjetos)]
+        return [pinForPlayer(p, olhosNoChao, map.grid, true, true, oneWayExits?.get(p.id), pelosObjetos)]
       }
       if (p.hidden || p.secret || !jogadorVeItem('pino', p)) return []
       if (p.presoA !== undefined && mapTokenIds.has(p.presoA) && !deliveredTokenIds.has(p.presoA)) return []
@@ -548,12 +549,12 @@ export function faseDoPacote(ctx: {
       // "!" CENÁRIO (P4): o "Ao chegar" ainda não lido mede a leitura de perto, e
       // a regra do cenário só TIRA do que a lista do que vai já deixou passar.
       const legivel = canReadPin(pinoParaLeitura(p, leituras), pinReaders, map.grid, pelosObjetos)
-      const recortado = cenarioParaJogador(comPortaDoVeiculo(pinForPlayer(p, ownTokens, map.grid, legivel, known, oneWayExits?.get(p.id), pelosObjetos), map, p, ownTokens), p, leituras)
+      const recortado = cenarioParaJogador(comPortaDoVeiculo(pinForPlayer(p, olhosNoChao, map.grid, legivel, known, oneWayExits?.get(p.id), pelosObjetos), map, p, ownTokens), p, leituras)
       // "?" FALAS E PISTAS (P5): só as entradas ditas a ele ou livres; sem nenhuma, o "?" sai vazio
       // (pedido de 16/11/2026) e continua em `perguntasCaladas`, que o "Dizer agora" a todos lê.
       const comFalasDele = falasParaJogador(recortado, p, leituras)
       // AVISO DE QUE DÁ PARA USAR (23/12/2026): só no pino que ele vê AGORA; o lembrado e o marco vão sem ele.
-      const aviso = isVisible(point) ? avisoNaTela({ tipo: 'pino', peca: p }, map.avisosDeUso, map.grid, ownTokens.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))) : undefined
+      const aviso = isVisible(point) ? avisoNaTela({ tipo: 'pino', peca: p }, map.avisosDeUso, map.grid, olhosNoChao.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))) : undefined
       if (comFalasDele.falasVisiveis?.length === 0) perguntasCaladas.push(p.id)
       return [aviso === undefined ? comFalasDele : { ...comFalasDele, avisoNaTela: aviso }]
     }),

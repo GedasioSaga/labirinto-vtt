@@ -1,5 +1,5 @@
 import { Container, Sprite, Text, Texture } from 'pixi.js'
-import type { Prop } from '../types/map'
+import type { MapData, Prop } from '../types/map'
 import { propPlayerImage, propPlayerLabel } from '../lib/propPlayerLook'
 import { ehRefDeMidia, type ResolverDeImagem } from '../lib/midia'
 import { rotationToRadians } from '../lib/itemTransform'
@@ -50,9 +50,9 @@ export interface PropLooksRenderer {
    * Redesenha rótulos e imagens dos objetos recebidos; o que saiu da lista sai
    * da tela. `imagemDaMesa` diz de onde vem a imagem do ITEM NO CHÃO (a URL da
    * sala no jogador, a ponte de arquivos na janela de teste); sem ele, o item
-   * no chão fica só no toque, sem desenho. `lugarDaImagem`: o nó da imagem do mestre logo acima da peça dela, no meio dos móveis.
+   * no chão fica só no toque, sem desenho. `lugarDaImagem`: o nó da imagem do mestre logo acima da peça dela, no meio dos móveis. `vistaDosMoveis`: na 3/4 a imagem sobe com o alto da peça.
    */
-  draw: (images: Container, labels: Container, props: readonly Prop[], grid: number, cameraScale: number, imagemDaMesa?: ResolverDeImagem, lugarDaImagem?: LugarDaImagem) => PropLooksCount
+  draw: (images: Container, labels: Container, props: readonly Prop[], grid: number, cameraScale: number, imagemDaMesa?: ResolverDeImagem, lugarDaImagem?: LugarDaImagem, vistaDosMoveis?: MapData['vistaDosMoveis']) => PropLooksCount
   /** Só o zoom mudou: reescala e mostra/esconde os rótulos, sem refazer nada. */
   setCameraScale: (cameraScale: number) => void
   /** Nó da camada descartado (ou a tela desmontada): as estrelas e os vídeos deste desenhista saem do relógio. */
@@ -145,6 +145,7 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
   const pinturaViews = new Map<string, { no: ImagemNaPintura; prop: Prop }>()
   let lastCameraScale = 1
   let lastGrid = 0
+  let ultimaVista: MapData['vistaDosMoveis']
 
   function dropImage(id: string, view: ImageView): void {
     view.sprite.destroy()
@@ -261,7 +262,7 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
     for (const [id, { prop, url }] of wanted) {
       let view = pinturaViews.get(id)
       // O nó dos móveis saiu da cena com a imagem do tapete dentro: faz outra.
-      if (view === undefined || view.no.sprite.destroyed) {
+      if (view === undefined || view.no.raiz.destroyed) {
         if (view !== undefined) destruirImagemNaPintura(view.no)
         view = { no: criarImagemNaPintura(url), prop }
         pinturaViews.set(id, view)
@@ -272,9 +273,9 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
       }
       view.prop = prop
       const lugar = lugarDaImagem?.(id) ?? container
-      if (view.no.sprite.parent !== lugar) lugar.addChild(view.no.sprite)
+      if (view.no.raiz.parent !== lugar) lugar.addChild(view.no.raiz)
       const imagem = imagemMostradaNaPintura(prop)
-      if (imagem !== undefined) encaixarImagemNaPintura(view.no, prop, imagem, lastGrid)
+      if (imagem !== undefined) encaixarImagemNaPintura(view.no, prop, imagem, lastGrid, ultimaVista)
     }
     return wanted.size
   }
@@ -285,10 +286,10 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
       .then((texture) => {
         const view = pinturaViews.get(id)
         // Trocou de imagem ou saiu da tela no meio do carregamento: a antiga não vence.
-        if (no.sprite.destroyed || view?.no !== no || no.midia !== url) return
+        if (no.raiz.destroyed || view?.no !== no || no.midia !== url) return
         no.base = texture
         const imagem = imagemMostradaNaPintura(view.prop)
-        if (imagem !== undefined) encaixarImagemNaPintura(no, view.prop, imagem, lastGrid)
+        if (imagem !== undefined) encaixarImagemNaPintura(no, view.prop, imagem, lastGrid, ultimaVista)
       })
       .catch(() => {
         // Imagem que não abre deixa a tela escura da moldura: a mesa não cai por uma imagem ruim.
@@ -332,9 +333,10 @@ export function createPropLooksRenderer(loadTexture: PropTextureLoader = texture
   }
 
   return {
-    draw(images, labels, props, grid, cameraScale, imagemDaMesa, lugarDaImagem) {
+    draw(images, labels, props, grid, cameraScale, imagemDaMesa, lugarDaImagem, vistaDosMoveis) {
       lastCameraScale = cameraScale
       lastGrid = grid
+      ultimaVista = vistaDosMoveis
       const pinturas = drawPinturas(images, props, imagemDaMesa, lugarDaImagem)
       return { images: drawImages(images, props, imagemDaMesa) + pinturas, labels: drawLabels(labels, props, grid) }
     },

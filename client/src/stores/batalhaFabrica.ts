@@ -13,7 +13,7 @@ import { comLembretesDaVez, comLembretesDoMomento } from '../lib/batalha/passiva
 import { lerJudgeNaCena, type JudgeNaCena } from '../lib/batalha/judge'
 import { casasDaMuralha, zonaTestaQuemEntra } from '../lib/batalha/zona'
 import { arrastadosPor } from '../lib/batalha/agarrao'
-import type { MesaDaBatalha } from '../lib/batalha/mesa'
+import { paraODesfazer, type MesaDaBatalha } from '../lib/batalha/mesa'
 import { registrarAjuste as registrarAjusteNasLinhas, TIPOS_QUE_O_JOGADOR_DESFAZ, type Reversao } from '../lib/batalha/registro'
 import {
   agilidadesDasCartas,
@@ -273,7 +273,7 @@ function estadoDaBatalha(mesa: MesaDaBatalha, deps: DependenciasDaBatalha, set: 
         // A Muralha de pé segura o arrastado como segura o empurrão (o mesmo caminho do Mover).
         const feito = mesa.deslocarToken(sceneKey, id, { de: tokenId, rumo: 'perto', casas, muralha: casasDaMuralha(antes.turnos.zonas) })
         if (feito === null || feito.casas === 0) continue
-        partes.push({ tipo: 'empurrao', tokenId: id, empurrao: { de: feito.de, para: feito.para, casas: feito.casas } })
+        partes.push({ tipo: 'empurrao', tokenId: id, empurrao: paraODesfazer(feito) })
         arrastados.push(id)
       }
       // O mapa mudou: a cena da batalha pode ter andado (as auras); a linha entra na de agora.

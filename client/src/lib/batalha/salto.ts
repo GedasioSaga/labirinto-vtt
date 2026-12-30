@@ -10,8 +10,8 @@
 
 import { hasLineOfSight } from '../linhaDeVisao'
 import { distanciaEntreFichas, type PegadaNaGrade } from './area'
+import { centrosDaFicha } from './alcance/casas'
 import type { MapaDoAlcance } from './alcance/quemEntra'
-import { centroDaCasa } from './blocos'
 import type { GolpeDaBatalha } from './combate'
 import { acertouOAlvo } from './rastro'
 
@@ -21,20 +21,11 @@ export interface CandidatoDoSalto {
   ficha: PegadaNaGrade
 }
 
-/** O centro de cada casa da ficha inteira, em px de mundo (a ficha 2x2 tem o centro na quina, onde a ponta da parede cortaria tudo). */
-function centros(ficha: PegadaNaGrade, grade: number): { x: number; y: number }[] {
-  const lista: { x: number; y: number }[] = []
-  for (let row = ficha.row; row < ficha.row + ficha.tamanho; row += 1) {
-    for (let col = ficha.col; col < ficha.col + ficha.tamanho; col += 1) lista.push(centroDaCasa({ col, row }, grade))
-  }
-  return lista
-}
-
 /** Alguma casa de `de` vê alguma casa de `ate` (a regra da mira: basta uma linha livre). */
 function seVeem(de: PegadaNaGrade, ate: PegadaNaGrade, mapa: MapaDoAlcance): boolean {
   if (mapa.segmentos.length === 0) return true
-  const daqui = centros(de, mapa.grade)
-  const dali = centros(ate, mapa.grade)
+  const daqui = centrosDaFicha(de, mapa.grade)
+  const dali = centrosDaFicha(ate, mapa.grade)
   return daqui.some((origem) => dali.some((destino) => hasLineOfSight(origem, destino, mapa.segmentos)))
 }
 

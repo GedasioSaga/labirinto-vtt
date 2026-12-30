@@ -124,4 +124,37 @@ O que saiu delas:
 
 As duas também não copiam obra nenhuma. A rocha do penhasco vem do protótipo do relevo, e a da caverna, do protótipo das cavernas.
 
+## Império, a capital imperial
+
+| Foto ou planta | Autor | Licença |
+| --- | --- | --- |
+| [Maquete de Roma antiga](https://commons.wikimedia.org/wiki/File:Maquette_de_Rome_%28mus%C3%A9e_de_la_civilisation_romaine%2C_Rome%29_%285911810278%29.jpg) | Jean-Pierre Dalbéra | CC BY 2.0 |
+| [Circo Máximo na maquete de Paul Bigot](https://commons.wikimedia.org/wiki/File:Circus_Maximus%2C_plan_de_Rome_de_Paul_Bigot%2C_universit%C3%A9_de_Caen_MRSH.JPG) | Pascal Radigue | CC BY-SA 3.0 |
+| [Ruínas de Timgad, colônia romana em grade](https://commons.wikimedia.org/wiki/File:ETH-BIB-%C3%9Cbersicht_%C3%BCber_die_Ruinen_von_Timgad-Mittelmeerflug_1928-LBS_MH02-04-0217.tif) | Walter Mittelholzer | Domínio público |
+| [Arles do alto, com a arena no meio das casas](https://commons.wikimedia.org/wiki/File:Vue_a%C3%A9rienne_d%27Arles.JPG) | Saint-Zach | CC BY-SA 3.0 |
+| [Arena de Arles](https://commons.wikimedia.org/wiki/File:Arles-arenes.jpg) | Paul-louis / MEROPS-Photo | CC BY 3.0 |
+| [Aqueduto Pont du Gard, visto de cima](https://commons.wikimedia.org/wiki/File:Pont_du_Gard_above.JPG) | Mik Watkins | CC BY-SA 3.0 |
+| [Planta das Termas de Caracala](https://commons.wikimedia.org/wiki/File:Old_Map_of_Caracalla_roman_Baths_%2814598453047%29.jpg) | Pardini, publicada por Anthony Rich em 1849 | Domínio público |
+| [Planta da Cidade Proibida, em Pequim](https://commons.wikimedia.org/wiki/File:%C2%B7%CB%99%C2%B7ChinaUli2010%C2%B7.%C2%B7_Beijing_-_map_of_the_Forbidden_Town_-_panoramio_%281%29.jpg) | ·˙·ChinaUli2010·.· | CC BY 3.0 |
+| [Pequim vista do espaço](https://commons.wikimedia.org/wiki/File:Beijing_%2840298461021%29.jpg) | European Space Agency | CC BY-SA 2.0 |
+| [Planta da cidade imperial de Pequim](https://commons.wikimedia.org/wiki/File:%E7%9A%87%E5%9F%8E3.svg) | Furfur | CC BY-SA 4.0 |
+| [Planta da cidade redonda de Bagdá](https://commons.wikimedia.org/wiki/File:Round_City_in_the_Time_of_Mansur_%28Le_Strange%29.png) | Guy Le Strange | Domínio público |
+| [Isfahan e a praça grande, do avião](https://commons.wikimedia.org/wiki/File:ETH-BIB-Isfahan_mit_Meidan-e_Schah_Platz-Persienflug_1924-1925-LBS_MH02-02-0150-AL-FL.tif) | Walter Mittelholzer | Domínio público |
+
+O que saiu delas:
+
+- **O poder se lê pelo vazio:** a praça, o pátio e a avenida são claros e lisos no meio de um tapete de telhado miúdo.
+- **Um eixo só:** portão, avenida, portão, pátio e palácio na mesma linha. O resto da cidade pode ser torto; o eixo, não.
+- **Muro dentro de muro:** a cidade palaciana é uma caixa dentro da outra, e a de dentro é a mais vazia e a mais dourada.
+- **Grade levemente inclinada:** a cidade romana em grade raramente aponta para o norte. As quadras são iguais e as casas, não.
+- **A arena é um anel de listras:** de cima, o que diz arena é a volta de degraus e escadas ao redor da areia, com a sombra só de um lado.
+- **O circo é comprido e tem espinha:** uma ponta redonda, a outra reta, e no meio um muro com obelisco.
+- **As termas têm um eixo e dois lados iguais:** rotunda, salão de abóbadas e piscina em linha, e de cada lado um pátio de colunas. Esta planta serviu para conferir o desenho, que já estava pronto.
+- **O aqueduto é uma linha fina e reta:** ela corta a cidade sem respeitar rua, e a sombra dos arcos é que mostra a altura.
+- **A cidade redonda tem quatro ruas grandes:** anéis de casas de laje, portões nos quatro lados e o palácio sozinho no centro.
+- **A praça do deserto é cercada de arcos:** água no meio, cúpula de um lado, fila de lojinhas com cúpula pequena em volta.
+- **Classe se vê pelo tamanho do telhado:** o bairro rico tem pátio e jardim; o pobre é telha sobre telha.
+
+São três impérios inventados. As formas vêm dessas plantas e fotos; nenhum palácio, templo ou muro é cópia de um que existiu.
+
 Os telhados, os pisos, os objetos e as plantas das casas são os do próprio programa.

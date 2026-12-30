@@ -15,6 +15,8 @@ import { gravarQuintal } from '../regras/cidade/blocoDoQuintal'
 import { ESCOLHAS_PADRAO } from '../regras/cidade/gestos'
 import { TORRE, TRECHO } from '../regras/cidade/modelos'
 import { bytesDe, gravarBits, porBit } from '../regras/gas'
+import { celula, gravarMancha } from '../regras/relevo/celulas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { FloorPiece, MapData, Periodo, Prop, RegionPoint, RoomMeta, Token, Wall } from '../types/map'
 import { createHostSession, type HostResult } from './hostSession'
 import type { HostMessage } from './protocol'
@@ -54,6 +56,12 @@ function gas(x: number, y: number): MapData['gas'] {
   const bits = new Uint8Array(bytesDe(LADO * LADO))
   for (const coluna of [Math.floor(x / G) - 1, Math.floor(x / G)]) porBit(bits, Math.floor(y / G) * LADO + coluna, true)
   return { casa: G, colunas: LADO, linhas: LADO, gases: [{ id: 'gas', cor: '#8fa27a', casas: [{ piso: 0, bits: gravarBits(bits) }] }] }
+}
+/** Um degrau de 2 x 2 quadrados em volta do ponto. */
+function degrau(x: number, y: number): MapData['alturas'] {
+  const [i, j] = [Math.round((x / G) * 2) - 2, Math.round((y / G) * 2) - 2]
+  const celulas = gravarMancha(Array.from({ length: 16 }, (_, k) => celula(i + (k % 4), j + Math.floor(k / 4))))
+  return celulas === null ? [] : [{ grade: G, proximo: 2, formas: [{ id: '1', tipo: 'pincel', sobe: 2, celulas }], cara: CARA_PADRAO }]
 }
 const BAIRRO = { id: 1, nome: 'Bairro dos ourives', contorno: [[0, 0], [LADO, 0], [LADO, LADO], [0, LADO]] as [number, number][], semente: 77, escolhas: ESCOLHAS_PADRAO, paleta: 'barro' as const, vazios: [], ruasDele: [] }
 const SEM_CASAS: MapData['cidade'] = { grade: G, proximo: 90, quintal: [], casas: [], bairros: [BAIRRO] }
@@ -108,6 +116,7 @@ const FAMILIAS: Readonly<Record<string, Familia>> = {
     const { cavernas } = comOGesto(m, 0, cavar(cenaDaCaverna(m, 0, { casca: 1, irregular: 0 }), [[x / G, y / G]], 1.5), { grao: 3, aparencia: APARENCIA_PADRAO })
     return { cavernas }
   }),
+  relevo: lembrada((_, x, y) => ({ alturas: degrau(x, y) })),
   gás: lembrada((_, x, y) => ({ gas: gas(x, y) })),
   poça: lembrada((_, x, y) => ({ pocas: [{ id: 'poca', x, y, raio: 1, liquido: 'sangue' }] })),
   plataforma: lembrada((_, x, y) => ({ plataformas: [{ id: 'elevador', x: x - 40, y: y - 40, largura: 80, altura: 80, paradas: [0, 2], atual: 0, segundos: 3, aparencia: 'madeira' }] })),

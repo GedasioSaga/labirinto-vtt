@@ -1,5 +1,7 @@
 import type { LuminosoDoObjeto } from '../../types/mapa/objetos'
 import type { DesgasteDoObjeto, FogoDoMovel, FormaDoTapete, FormaDosPratos, Prop, TipoMobilia, VistaMobilia } from '../../types/map'
+import { comMudancaNaForma, mostraImagemNoDirigivel, type FormaDoDirigivel } from '../mobilia/dirigivel'
+import { ehDoCeu } from '../mobilia/doMovelDaArteNova/ids'
 import { ehPecaNova } from '../mobilia/pecasNovas'
 import { ofereceDesenhoEmLinhas } from '../mobilia/desenhoDoMovel'
 import { nasceOculto } from '../mobilia/doMovelDaArteNova/moveis'
@@ -342,12 +344,12 @@ export function normalizarCorDoMovel(valor: unknown): string | undefined {
 
 /**
  * Cor de TECIDO da cama (travesseiro e cobertor): só nas camas (`ehCama`: a de
- * solteiro e a de casal), e só `#rrggbb` normalizada (a mesma porta da "Cor").
+ * solteiro e a de casal) e nas peças do céu, que guardam nela a 3ª e a 4ª cor (`ehDoCeu`), e só `#rrggbb` normalizada (a mesma porta da "Cor").
  * Em outro tipo, ou cor torta, vira `undefined`. É a porta da leitura do
  * arquivo, da edição, da travessia para o jogador e do desenho.
  */
 export function normalizarCorDeTecido(tipo: TipoMobilia | undefined, valor: unknown): string | undefined {
-  return ehCama(tipo) ? normalizarCorDoMovel(valor) : undefined
+  return ehCama(tipo) || ehDoCeu(tipo) ? normalizarCorDoMovel(valor) : undefined
 }
 
 /**
@@ -389,6 +391,10 @@ export interface AparenciaDoMovelPatch {
   detector?: MudancaDoDetector
   /** Os efeitos da máquina (29/12/2026): de cada um, só o que mudou; o resto fica como estava. */
   efeitos?: MudancaDosEfeitos
+  /** Os gomos, as hélices, a escada e o emblema do dirigível (30/12/2026): só o que mudou. */
+  voo?: Partial<FormaDoDirigivel>
+  /** A imagem do mestre no emblema do dirigível. A dos quadros e dos panos entra por `movelComOutraPintura`. */
+  emblema?: ImagemDaPintura
   /** A cor, o alcance e a força da luz da peça (29/12/2026): só o que mudou; `null` volta ao de fábrica. */
   luz?: MudancaDaLuz
 }
@@ -433,7 +439,9 @@ function corDepoisDoPedido(antes: string | undefined, pedido: string | null | un
  * do cobertor" do painel aplicados ao móvel. Cor torta não apaga a cor que
  * havia: o pedido é ignorado, como o arquivo faria.
  */
-export function comAparenciaDoMovel(prop: Prop, patch: AparenciaDoMovelPatch): Prop {
+export function comAparenciaDoMovel(antes: Prop, patch: AparenciaDoMovelPatch): Prop {
+  const formado = patch.voo === undefined ? antes : comFormaGravada(antes, comMudancaNaForma(antes, patch.voo))
+  const prop = patch.emblema === undefined ? formado : comImagemGravada(formado, normalizarImagemDaPintura(antes.mobilia, patch.emblema))
   const pintado = comAparenciaGravada(prop, {
     preenchido: patch.preenchido ?? prop.mobiliaPreenchido !== false,
     cor: corDepoisDoPedido(prop.mobiliaCor, patch.cor),
@@ -473,6 +481,8 @@ export function mesmaAparenciaDoMovel(a: Prop, b: Prop): boolean {
     a.luminoso === b.luminoso &&
     a.detector === b.detector &&
     a.efeitos === b.efeitos &&
+    a.mobiliaForma === b.mobiliaForma &&
+    a.mobiliaImagem === b.mobiliaImagem &&
     a.luz === b.luz
   )
 }
@@ -497,7 +507,7 @@ function comAcabamentoGravado(bruto: Prop): Prop {
 
 /** `prop` sem as cores de tecido quando ele não é uma cama (`ehCama`): elas só valem nas camas. */
 function semTecidoForaDaCama(prop: Prop): Prop {
-  if (ehCama(prop.mobilia) || (!('mobiliaCorDoTravesseiro' in prop) && !('mobiliaCorDoCobertor' in prop))) return prop
+  if (ehCama(prop.mobilia) || ehDoCeu(prop.mobilia) || (!('mobiliaCorDoTravesseiro' in prop) && !('mobiliaCorDoCobertor' in prop))) return prop
   const { mobiliaCorDoTravesseiro: _corDoTravesseiro, mobiliaCorDoCobertor: _corDoCobertor, ...semTecido } = prop
   return semTecido
 }
@@ -657,7 +667,7 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // A IMAGEM DO MESTRE na pintura, na bandeira e no tapete: só na versão "Imagem sua" (a guardada atrás de uma de fábrica não viaja),
   // e só a referência de mídia e o enquadramento. O jogador busca a mídia pela rota da sala, como o retrato.
   const imagem = normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)
-  if (imagem !== undefined && versao === VERSAO_IMAGEM_SUA) paraJogador.mobiliaImagem = imagem
+  if (imagem !== undefined && (versao === VERSAO_IMAGEM_SUA || mostraImagemNoDirigivel(prop))) paraJogador.mobiliaImagem = imagem
   // As cores de TECIDO da cama: só na cama e só `#rrggbb`.
   const corDoTravesseiro = normalizarCorDeTecido(prop.mobilia, prop.mobiliaCorDoTravesseiro)
   if (corDoTravesseiro !== undefined) paraJogador.mobiliaCorDoTravesseiro = corDoTravesseiro

@@ -14,6 +14,7 @@ import type { MapData, Prop, Token } from '../../types/map'
 const emLista = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 import { comOsDeCima } from '../interior/oQueEstaEmCima'
 import { emGraus, frenteDoObjeto, ladoMaiorEmCasas, objetoNoLugar, pecaQueAnda, temCorpo } from './corpo'
+import { estaNoAr } from './noAr'
 
 /** O que o objeto faz e a ficha não sabe fazer: com isto ligado, ele não vira veículo. */
 const SO_O_OBJETO_FAZ: readonly (readonly [keyof Prop, string])[] = [
@@ -92,6 +93,7 @@ export function porQueNaoVolta(map: MapData, tokenId: string): string | null {
   const token = map.tokens.find((t) => t.id === tokenId)
   if (token === undefined || !temCorpo(token)) return 'Esta ficha não nasceu de um objeto.'
   if (vehicleOf(token)?.entrada !== undefined) return 'Este veículo tem um mapa de dentro. Tire o mapa de dentro antes de virar objeto.'
+  if (estaNoAr(token)) return 'Este veículo está no ar. Pouse antes de virar objeto.'
   const guarda = oQueSoAFichaTem(map, token)
   if (guarda.length > 0) return `Esta ficha tem ${emLista.format(guarda)}, e o objeto não guarda isso. Tire antes de virar objeto.`
   return null

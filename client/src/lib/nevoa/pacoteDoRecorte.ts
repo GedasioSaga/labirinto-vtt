@@ -318,6 +318,10 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   cavernas: 'fica',
   cavernaVista: 'vai',
   caraDaCaverna: 'vai',
+  // RELEVO (29/12/2026): idem. As receitas são do mestre; vão as células que ela conhece (`relevoParaJogador`).
+  alturas: 'fica',
+  alturasVistas: 'vai',
+  caraDasAlturas: 'vai',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',

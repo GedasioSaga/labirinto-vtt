@@ -50,7 +50,7 @@ export const FOLGA_DO_OBJETO_EM_CASAS = 0
 /** Lados do polígono que faz a vez da elipse do objeto redondo. */
 const LADOS_DA_ELIPSE = 12
 /** Começo do id de toda parede de objeto: `objeto:<id do objeto>:<lado>`. */
-const PREFIXO_DO_ID = 'objeto:'
+export const PREFIXO_DO_ID = 'objeto:'
 /** Até quanto da borda, em px, a ficha conta como DENTRO da forma: em cima da linha ela não fica presa. */
 const TOLERANCIA_DA_BORDA = 0.01
 /**

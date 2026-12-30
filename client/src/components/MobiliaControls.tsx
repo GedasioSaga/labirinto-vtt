@@ -68,6 +68,7 @@ import './MobiliaControls.css'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { FormaDoTapeteIcon } from './icons'
 import { MaterialDaPeca } from './MaterialDaPeca'
+import { FormaDoDirigivelControls } from './veiculo/FormaDoDirigivelControls'
 import { PinturaDaPeca } from './PinturaDaPeca'
 import { camposDaPintura, paletaDoObjeto, pinturaEmVigor } from '../lib/mobilia/pinturaDoObjeto'
 import { ehDetector } from '../lib/mobilia/detector'
@@ -699,6 +700,8 @@ export function MobiliaControls({
         {temLuz(tipo) && !versaoSemLuz(tipo, prop.mobiliaVersao) && <LuzDaPeca prop={prop} semForca={forcaEmOutroCampo(tipo)} onMudar={(luz) => onAparenciaChange(prop.id, { luz })} />}
         {/* OS EFEITOS DA MÁQUINA (29/12/2026): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz. */}
         {temEfeitos(tipo) && <EfeitosDaPeca prop={prop} onMudar={(efeitos) => onAparenciaChange(prop.id, { efeitos })} />}
+        {/* O QUE VOA (30/12/2026): os gomos, as hélices, a escada e o emblema, os mesmos do veículo. */}
+        <FormaDoDirigivelControls prop={prop} onMudar={(mudanca) => onAparenciaChange(prop.id, mudanca)} />
         {/* O PÓRTICO DETECTOR (28/12/2026): em todo estilo, porque o apito não depende do desenho. */}
         {ehDetector(tipo) && onVersaoChange !== undefined && (
           <DetectorDoObjeto prop={prop} onVersao={(versao) => onVersaoChange(prop.id, versao)} onMudar={(detector) => onAparenciaChange(prop.id, { detector })} />

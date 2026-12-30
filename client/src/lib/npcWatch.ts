@@ -3,6 +3,7 @@ import { visibleTokens } from './layers'
 import type { Personagem } from './personagem'
 import { distanciaAoTrecho, trechoSegura } from './linhaDeVisao'
 import { separadasPeloMorro } from '../regras/ferrovia/naCena'
+import { comOOlho } from '../regras/relevo/altura'
 import { mapaComVaoDasPortas } from '../regras/vaoDaPorta'
 import { visionSegments, type Segment } from './visibility'
 
@@ -137,9 +138,9 @@ function inAperture(watch: TokenWatch, degrees: number): boolean {
   return watch.abertura >= WATCH_APERTURE_MAX || Math.abs(angleGap(degrees, watch.direcao)) <= watch.abertura / 2
 }
 
-/** O trecho segura o olhar de quem está em `origin`? A janela por distância não segura quem está perto dela. */
+/** O trecho segura o olhar de quem está em `origin`? A janela por distância não segura quem está perto dela, nem a beira quem está mais alto. */
 function seguraOOlhar(origin: RegionPoint, s: Segment): boolean {
-  return s.soDePerto === undefined || trechoSegura(s, distanciaAoTrecho(origin.x, origin.y, s), 'olho')
+  return (s.soDePerto === undefined && s.topo === undefined) || trechoSegura(s, distanciaAoTrecho(origin.x, origin.y, s), 'olho', origin)
 }
 
 /** Distância, em px, até o primeiro segmento no caminho do raio (`dx`,`dy` unitário); `Infinity` se nenhum. */
@@ -200,8 +201,9 @@ export function guardSightings(map: MapData, targetIds: ReadonlySet<string>, seg
   const walls = segments ?? visionSegments(mapaComVaoDasPortas(map))
   const sightings: GuardSighting[] = []
   for (const { token: guard, watch } of guards) {
+    const deOnde = comOOlho(map, guard, { x: guard.x, y: guard.y })
     for (const target of targets) {
-      if (target.id === guard.id || separadasPeloMorro(map, guard, target) || !guardSeesPoint(guard, watch, map.grid, walls, target)) continue
+      if (target.id === guard.id || separadasPeloMorro(map, guard, target) || !guardSeesPoint(deOnde, watch, map.grid, walls, target)) continue
       const near = Math.hypot(target.x - guard.x, target.y - guard.y) <= watch.alcance * map.grid * ALERT_CERTAIN_FRACTION
       sightings.push({ guardId: guard.id, tokenId: target.id, alert: near ? '!' : '?' })
     }

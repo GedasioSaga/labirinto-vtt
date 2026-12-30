@@ -74,6 +74,8 @@ export function distanciaDoRetangulo(P: Cantos, a: Ponto, b: Ponto): number {
   return dentro ? 0 : menor
 }
 
+export const areaDoContorno = (p: readonly Ponto[]): number => Math.abs(p.reduce((soma, [x, y], i) => soma + x * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * y, 0)) / 2
+
 export function dentroDoContorno(p: readonly Ponto[], x: number, y: number): boolean {
   let d = false
   for (let i = 0, j = p.length - 1; i < p.length; j = i, i += 1) {

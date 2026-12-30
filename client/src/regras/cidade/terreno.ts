@@ -77,6 +77,8 @@ export interface CenaDaCidade {
   readonly muralhas?: readonly MuralhaDoMapa[]
   /** Os portões que estão no mapa: a parede que o mestre apagou não vem. */
   readonly portas?: readonly ParedeDoPortao[]
+  /** Na obra da cidade pronta, quem divide o teto de casas pelos bairros é ela (`pronta/obra.ts`): o bairro enche inteiro. */
+  readonly semTeto?: true
 }
 
 /** Da pedra ao telhado, em casas. A torre passa do muro em até 1,05 e também cabe. */

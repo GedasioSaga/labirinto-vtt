@@ -37,6 +37,7 @@ import type { BlocoDeTrilhos, Trilho } from './mapa/ferrovia'
 import type { Trem } from './mapa/trens'
 import type { BlocoDoQuintal, CasaVista, CidadeDoMapa } from './mapa/cidade'
 import type { BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa } from './mapa/caverna'
+import type { AlturasDoPiso, BlocoDoRelevo, CaraDasAlturas } from './mapa/relevo'
 import type { Estacao, EstacoesVistas } from './mapa/estacoes'
 import type { CoberturasDoMapa } from './mapa/coberturas'
 import type { FundoDoJogador } from './mapa/fundo'
@@ -78,6 +79,7 @@ export type { SombrasDoMapa, ModoDoSol, MudancaDasSombras } from './mapa/sombras
 export type { LuzViva, FormaDaLuz } from './mapa/luzViva'
 export type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CasaVista, CidadeDoMapa, EscolhasDoBairro, PaletaDoBairro } from './mapa/cidade'
 export type { AparenciaDaCaverna, BlocoDaCaverna, CaraDaCaverna, CavernaDoMapa, RochaDaCaverna } from './mapa/caverna'
+export type { AlturasDoPiso, BeiraDoRelevo, BlocoDoRelevo, CaraDasAlturas, CaraDoRelevo, FormaDoRelevo, MaterialDoRelevo } from './mapa/relevo'
 export type { BlocoDeTrilhos, JeitoDoTrecho, TipoDoTrilho, TrechoDoTrilho, Trilho } from './mapa/ferrovia'
 export type { BordasDoMapa, BeiraViva, PeDaParede, EncontroDeChaos, MargemDaAgua, EscolhaDaBorda, BlocoDeBordas } from './mapa/bordas'
 export type { CoberturasDoMapa } from './mapa/coberturas'
@@ -658,6 +660,12 @@ export interface MapData {
   cavernaVista?: readonly BlocoDaCaverna[]
   /** SÓ NO RECORTE DO JOGADOR: a rocha e o sorteio dela, quando ele conhece algum pedaço. Nunca no arquivo. */
   caraDaCaverna?: CaraDaCaverna
+  /** RELEVO COM ALTURA (29/12/2026, `types/mapa/relevo.ts`): montanha, penhasco, escada e ponte, um por andar. Ausente = chão plano. Nunca vai ao jogador. Grava o formato 42. */
+  alturas?: AlturasDoPiso[]
+  /** SÓ NO RECORTE DO JOGADOR: o relevo do andar dele que ele já viu, em blocos. Nunca no arquivo. */
+  alturasVistas?: readonly BlocoDoRelevo[]
+  /** SÓ NO RECORTE DO JOGADOR: a aparência do relevo e os pedaços de escada e ponte que ele já viu. Nunca no arquivo. */
+  caraDasAlturas?: CaraDasAlturas
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

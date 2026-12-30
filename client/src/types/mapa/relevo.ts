@@ -1,0 +1,157 @@
+/**
+ * O RELEVO (29/12/2026): o chão com altura, de -5 a +20. O andar guarda as RECEITAS do mestre (montanha, penhasco, pincelada,
+ * tinta, passagem e ponte), e as contas de `regras/relevo/` tiram delas a malha de meio quadrado que segura o passo, o olhar e
+ * a luz e que o pintor desenha. 1 de altura é 1 quadrado. Medido em quadrados do mapa em que nasceu (`grade`), como a caverna.
+ *
+ * O campo do mapa chama-se `alturas`: `map.relevo` já é outra coisa (o continente desenhado com relevo).
+ */
+import type { NoPiso } from './pisos'
+
+export type MaterialDoRelevo = 'grama' | 'terra' | 'pedra' | 'areia' | 'neve' | 'vulcanica' | 'gelo'
+export type BeiraDoRelevo = 'rochosa' | 'aPique' | 'emDegraus'
+export type PontoDoRelevo = readonly [x: number, y: number]
+
+/** Células de meio quadrado dentro de uma caixa que começa em `i,j` e tem `w` de largura. `p` = as corridas em base64 (`regras/relevo/celulas.ts`). */
+export interface ManchaDeCelulas {
+  i: number
+  j: number
+  w: number
+  p: string
+}
+
+export interface MontanhaDoRelevo {
+  id: string
+  tipo: 'montanha'
+  x: number
+  y: number
+  raio: number
+  altura: number
+  andares: number
+  /** 0 = redonda, 1 = bem torta. */
+  irregular: number
+  beira: BeiraDoRelevo
+  /** Ausente = Automático: o chão que o mestre pintou continua aparecendo em cima dela. */
+  material?: MaterialDoRelevo
+  escadas: boolean
+  semente: number
+}
+
+export interface PenhascoDoRelevo {
+  id: string
+  tipo: 'penhasco'
+  linha: PontoDoRelevo[]
+  /** De que lado do traço fica o alto. */
+  lado: 1 | -1
+  altura: number
+  /** Quantos quadrados o alto entra para longe da beira. */
+  fundo: number
+  beira: BeiraDoRelevo
+  material?: MaterialDoRelevo
+}
+
+export interface PinceladaDoRelevo {
+  id: string
+  tipo: 'pincel'
+  sobe: number
+  celulas: ManchaDeCelulas
+}
+
+export interface TintaDoRelevo {
+  id: string
+  tipo: 'tinta'
+  /** Ausente = volta ao Automático. */
+  material?: MaterialDoRelevo
+  celulas: ManchaDeCelulas
+}
+
+/** `a` é o pé e `b`, o topo. */
+export interface PassagemDoRelevo {
+  id: string
+  tipo: 'passagem'
+  que: 'escada' | 'rampa'
+  a: PontoDoRelevo
+  b: PontoDoRelevo
+  largura: number
+  de: number
+  para: number
+}
+
+export interface PonteDoRelevo {
+  id: string
+  tipo: 'ponte'
+  que: 'pedra' | 'corda'
+  a: PontoDoRelevo
+  b: PontoDoRelevo
+  largura: number
+}
+
+export type FormaDoRelevo = MontanhaDoRelevo | PenhascoDoRelevo | PinceladaDoRelevo | TintaDoRelevo | PassagemDoRelevo | PonteDoRelevo
+
+/** O que os controles do andar mudam. Os números vão de 0 a 1. */
+export interface CaraDoRelevo {
+  sombra: number
+  beiraClara: number
+  mato: number
+  nevoa: number
+  /** Desta altura para cima o chão é neve. Ausente = sem neve sozinha. */
+  neveAcimaDe?: number
+  /** Do alto se vê mais longe, de dia. */
+  veLonge: boolean
+  /** `#rrggbb`: a pedra tingida de outra cor. Ausente = a do material. */
+  corDaPedra?: string
+}
+
+/** A Sala, o cômodo ou a casa em que a pedra de fora não entra. O que a beira cortaria fica inteiro na altura `h`. */
+export interface PatamarDoRelevo {
+  /** Ausente = ninguém o cortou: o chão dele é o de sempre, e só a pedra ao lado recua. */
+  h?: number
+  celulas: ManchaDeCelulas
+  /** As formas que o mestre fez lá dentro (`FormaDoRelevo.id`): sobem a partir do chão da sala. */
+  dentro?: string[]
+  /** A Sala (`Region.id`) de onde saiu; ausente = cômodo só de paredes ou casa do bairro. */
+  sala?: string
+}
+
+/** O relevo de um andar. */
+export interface AlturasDoPiso extends NoPiso {
+  /** O quadrado do relevo, em px de mundo. */
+  grade: number
+  /** O número da próxima forma. */
+  proximo: number
+  formas: FormaDoRelevo[]
+  patamares?: PatamarDoRelevo[]
+  /** O chão do andar inteiro. Ausente = o que o mapa já tem. */
+  base?: MaterialDoRelevo
+  cara: CaraDoRelevo
+}
+
+// ---------------------------------------------------------------- só no recorte de quem joga
+
+/** 16 x 16 quadrados do que ela já viu. `id` = `coluna,linha`; `p` = as células em base64 (`regras/relevo/celulas.ts`). */
+export interface BlocoDoRelevo {
+  id: string
+  p: string
+}
+
+/** O pedaço visto de uma escada, rampa ou ponte: `za` e `zb` são as alturas das duas pontas dele. */
+export interface TrechoDePassagem {
+  id: string
+  que: 'escada' | 'rampa' | 'pedra' | 'corda'
+  a: PontoDoRelevo
+  b: PontoDoRelevo
+  largura: number
+  za: number
+  zb: number
+  /** A ponta de verdade da passagem está neste pedaço. */
+  comeca: boolean
+  acaba: boolean
+}
+
+export interface CaraDasAlturas {
+  grade: number
+  cara: Pick<CaraDoRelevo, 'sombra' | 'beiraClara' | 'mato' | 'nevoa' | 'corDaPedra'>
+  base?: MaterialDoRelevo
+  /** De que altura a névoa conta, de 3 em 3. */
+  nevoaDe: number
+  passagens: TrechoDePassagem[]
+}

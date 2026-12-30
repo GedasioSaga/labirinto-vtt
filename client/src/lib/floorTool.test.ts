@@ -116,6 +116,13 @@ describe('findFloorPieceAt', () => {
     expect(findFloorPieceAt({ ...base, floor: [big, { ...hole, locked: true }] }, { x: 200, y: 200 })?.id).toBe('big')
   })
 
+  it('o chão marcado como fundo é pulado, e o que está em cima dele continua à mão; sem material a marca não vale', () => {
+    const grama: FloorPiece = { ...big, id: 'grama', material: 'grama', noFundo: true }
+    const comGrama = { ...base, floor: [grama, { ...hole, op: 'add' as const }] } // as const: a operação da peça
+    expect([findFloorPieceAt(comGrama, { x: 120, y: 120 }), findFloorPieceAt(comGrama, { x: 200, y: 200 })?.id]).toEqual([null, 'hole'])
+    expect(findFloorPieceAt({ ...base, floor: [{ ...grama, material: undefined }] }, { x: 120, y: 120 })?.id).toBe('grama')
+  })
+
   it('camada "salas" oculta ou travada não deixa selecionar peça nenhuma', () => {
     expect(findFloorPieceAt({ ...base, hiddenLayers: ['salas'] }, { x: 120, y: 120 })).toBeNull()
     expect(findFloorPieceAt({ ...base, lockedLayers: ['salas'] }, { x: 120, y: 120 })).toBeNull()

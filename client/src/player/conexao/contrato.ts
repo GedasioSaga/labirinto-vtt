@@ -11,6 +11,7 @@ import type { LetterVia } from '../../lib/correio'
 import type { ChatChannel } from '../../lib/chat'
 import type { TokenAction } from '../../lib/tokenActions'
 import type { PersonalNote } from '../../lib/minhasNotas'
+import type { NivelDoVoo } from '../../regras/veiculo/noAr'
 import type { DificuldadeDanca } from '../../minigames/danca/tipos'
 import type { DancaEvento, DancaPlacarAoVivo, DancaPlacarFinal } from '../../net/protocoloDaDanca'
 import type { DificuldadeFogo, FerramentaFogo } from '../../minigames/fogo/tipos'
@@ -183,7 +184,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
    * jogando ou o socket não está aberto.
    */
   boardVehicle(tokenId: string, vehicleId: string): boolean
-  leaveVehicle(tokenId: string): boolean
+  /** `cair`: ela leu que ele está no ar e quer pular. */
+  leaveVehicle(tokenId: string, cair?: boolean): boolean
   /** TREM: "Subir" no vagão `n` (o número dele em `PlayerState.trens`) e "Descer". O mestre decide; o "não" vem em `moveNotice`. */
   subirNoTrem(tokenId: string, n: number): boolean
   descerDoTrem(tokenId: string): boolean
@@ -256,6 +258,8 @@ export interface PlayerConnection extends PedidosDaCampanha, PedidosDeImagem {
   passarVolante(para?: string): boolean
   responderVolante(pedidoId: string, aceita: boolean): boolean
   largarVolante(): boolean
+  /** Quem dirige o que voa o faz subir, descer ou pousar. O "não" vem em `volante.aviso`. */
+  mudarAltura(nivel: NivelDoVoo): boolean
   /** FURTIVIDADE: quantas casas a ficha dela ainda anda agora, na conta do mestre. `Infinity` = anda livre. A do mostrador passa a ser esta. */
   folegoDa(tokenId: string): number
   /**

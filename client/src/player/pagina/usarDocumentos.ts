@@ -8,6 +8,7 @@ import { useMemo, useState, useCallback, useEffect } from 'react'
 import { documentosDoJogador, quantosNovos, type RetanguloNaTela, nomeDoItemQueCarrega } from '../documentosDoJogador'
 import { botaoDosDocumentos } from '../PlayerDocumentos'
 import { alcancaPino } from '../../regras/alcance'
+import { fichasNoAr } from '../../regras/veiculo/noAr'
 import { voarParaDocumentos } from '../movimentoDosDocumentos'
 import { isEditableTarget } from '../../lib/keymap'
 
@@ -38,7 +39,8 @@ export function usarDocumentos(ctx: EntradaDeUsarDocumentos) {
   const papelAoAlcance = useMemo(() => {
     const papeis = map?.papeisNoChao
     if (map === undefined || papeis === undefined || papeis.length === 0) return null
-    const minhas = map.tokens.filter((t) => ownTokens.includes(t.id))
+    const noAr = fichasNoAr(map)
+    const minhas = map.tokens.filter((t) => ownTokens.includes(t.id) && !noAr.has(t.id))
     let melhor: { papel: (typeof papeis)[number]; tokenId: string; distancia: number } | null = null
     for (const papel of papeis) {
       for (const ficha of minhas) {

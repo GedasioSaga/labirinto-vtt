@@ -10,10 +10,13 @@ import type { Segment } from '../../lib/linhaDeVisao'
 import type { CasaLeve, CasaVista, PecaDoMuro } from '../../types/mapa/cidade'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { comARochaDeParede, rochaNoPonto, type MapaComCaverna } from '../caverna/paredes'
+import type { FichaNoRelevo } from '../relevo/altura'
+import type { MapaComAlturas } from '../relevo/dePe'
+import { comORelevoDeParede, pedraNoPonto } from '../relevo/paredes'
 import { Blocos, dentroDoContorno, type Caixa, type Ponto } from './contas'
 import { PORTAO, cantosDoLugar, lugarDaCasa, lugarDaPeca, lugarDaVista, voltaDoCirculo, type LugarDaCasa } from './modelos'
 
-export type MapaComCasas = Pick<MapData, 'grid'> & Partial<Pick<MapData, 'cidade' | 'casasVistas' | 'gradeDasCasas'>> & MapaComCaverna
+export type MapaComCasas = Pick<MapData, 'grid'> & Partial<Pick<MapData, 'cidade' | 'casasVistas' | 'gradeDasCasas'>> & MapaComCaverna & MapaComAlturas
 
 const PREFIXO = 'casa-leve:'
 /** Lado do bloco do índice, em casas da grade. */
@@ -127,10 +130,11 @@ const jaTemCasas = new WeakSet<readonly Wall[]>()
  * As paredes de sempre mais as das casas leves, para as contas de passo do térreo. Sem casa, a própria lista; com elas, as
  * mesmas entradas devolvem o MESMO array (as malhas do caminho guardam conta por ele). `de` = onde está quem anda.
  */
-export function comAsCasasDeParede(walls: Wall[], map: MapaComCasas, piso: number, de: RegionPoint | null): Wall[] {
+export function comAsCasasDeParede(walls: Wall[], map: MapaComCasas, piso: number, de: FichaNoRelevo | null): Wall[] {
   const comCidade = soComAsCasas(walls, map, piso, de)
   // A ROCHA DA CAVERNA (29/12/2026) entra pela mesma porta, em qualquer andar.
-  const todas = comARochaDeParede(comCidade, map, piso, de)
+  // O RELEVO COM ALTURA (29/12/2026) também: a beira e o pé da pedra, com o vão da escada e da ponte de quem anda.
+  const todas = comORelevoDeParede(comARochaDeParede(comCidade, map, piso, de), map, piso, de)
   if (jaTemCasas.has(comCidade)) jaTemCasas.add(todas)
   return todas
 }
@@ -154,7 +158,7 @@ function soComAsCasas(walls: Wall[], map: MapaComCasas, piso: number, de: Region
   return paredes
 }
 
-/** Há uma casa leve, uma peça de muralha ou a rocha de uma caverna em cima deste ponto do andar? O ponto de chegada, a reunião e a ficha nova usam. */
+/** Há uma casa leve, uma peça de muralha, a rocha de uma caverna ou a pedra do relevo em cima deste ponto do andar? O ponto de chegada, a reunião e a ficha nova usam. */
 export function casaCobreOPonto(map: MapaComCasas, p: RegionPoint, piso = 0): boolean {
-  return (piso === 0 && oQueCobreOPonto(map, p).length > 0) || rochaNoPonto(map, p, piso)
+  return (piso === 0 && oQueCobreOPonto(map, p).length > 0) || rochaNoPonto(map, p, piso) || pedraNoPonto(map, p, piso)
 }

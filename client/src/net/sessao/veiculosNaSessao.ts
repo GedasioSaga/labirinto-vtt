@@ -5,6 +5,7 @@ import { escondidosDosJogadores } from '../../lib/nevoa/escondidoDosJogadores'
 import { fichasDeJogadorNoMapa } from '../../lib/npcWatch'
 import { veiculoDaPorta, veiculosComPorta } from '../../lib/veiculo/mapaDeDentro'
 import { lotacaoDoVeiculo, veiculoSemLugar, type EhDeJogador } from '../../regras/veiculo/lotacao'
+import { estaNoAr } from '../../regras/veiculo/noAr'
 import { casaDeSaida } from '../../regras/veiculo/saida'
 import { type Token } from '../../types/map'
 
@@ -22,7 +23,7 @@ export function deJogador(cenas: readonly HostScene[], world: HostWorld, posse: 
   return (token) => ids.has(token.id)
 }
 
-/** `cheio` = não cabe quem entra; `sem_saida` = em volta do veículo só há água que barra, abismo ou parede. `null` = pode ir. */
+/** `cheio` = não cabe quem entra; `sem_saida` = em volta do veículo só há água que barra, abismo ou parede, ou ele está no ar. `null` = pode ir. */
 export function recusaDaPortaDoVeiculo(
   travel: ValidTravel,
   quem: readonly Token[],
@@ -33,7 +34,10 @@ export function recusaDaPortaDoVeiculo(
   const cenas = allScenes(world)
   if (veiculosComPorta(cenas).length === 0) return null
   if (veiculoSemLugar(cenas, travel.from.sceneId, travel.to.sceneId, quem, deJogador(cenas, world, posse)) !== null) return 'cheio'
-  if (veiculoDaPorta(travel.to.map, travel.partner) === null) return null
+  const veiculo = veiculoDaPorta(travel.to.map, travel.partner)
+  if (veiculo === null) return null
+  // Com ele no ar ninguém sai lá de dentro: em volta não há chão.
+  if (estaNoAr(veiculo)) return 'sem_saida'
   const naChegada = noLadoDeChegada(travel.token, travel.to.map, travel.from.sceneId !== travel.to.sceneId)
   // A parede que a tela dela não mostra não conta: "sem saída" num lugar que para ela é chão aberto diria que há parede ali.
   // É o mapa em que a casa de chegada é escolhida (`seenOnArrival`, `chegadasNaSessao.ts`).

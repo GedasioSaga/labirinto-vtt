@@ -173,7 +173,7 @@ export interface LeituraDaMedida {
  * Visão para ele (`visionSegments` do recorte); as outras ferramentas não
  * olham parede.
  */
-export function lerMedida(medida: MedidaCompartilhada, grade: GradeDoMapa, obstaculos: readonly Segment[]): LeituraDaMedida {
+export function lerMedida(medida: MedidaCompartilhada, grade: GradeDoMapa, obstaculos: readonly Segment[], olho?: number): LeituraDaMedida {
   const { grid } = grade
   switch (medida.ferramenta) {
     case 'regua': {
@@ -202,7 +202,7 @@ export function lerMedida(medida: MedidaCompartilhada, grade: GradeDoMapa, obsta
     case 'visao': {
       const ancora = centroDaCasa(medida.para, grid)
       if (mesmaCasa(medida.de, medida.para)) return { texto: 'Arraste até o alvo', casas: [], numerada: false, visao: null, ancora }
-      const visao = linhaDeVisaoEntreCasas(medida.de, medida.para, obstaculos, grid)
+      const visao = linhaDeVisaoEntreCasas(medida.de, medida.para, obstaculos, grid, olho)
       const distancia = textoBlocos(blocosEntre(medida.de, medida.para))
       const texto = visao === null || visao.livre ? `Vê, a ${distancia}` : `Parede no caminho, a ${distancia}`
       return { texto, casas: [], numerada: false, visao, ancora }

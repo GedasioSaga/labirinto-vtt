@@ -25,6 +25,9 @@ import { estiloDe, vesteDaCasa } from './branca/estiloBranco.js'
 import { ilhaNoPonto } from './ilhas/terras.js'
 import { andarDoContorno, andaresDoEstado, proibeCasa } from './altas/andares.js'
 import { faltasDoAlto } from './altas/conferirAlto.js'
+import { PALETAS_DO_IMPERIO, VILAS, paletasDoImperio, telhadoDoImperio } from './imperio/estilos.js'
+import { faltasDoImperio } from './imperio/conferirImperio.js'
+import { obraNoPonto, riscarOImperio } from './imperio/obstaculos.js'
 import { PASSEIO_DA_PORTA, cantosComAFachada, cantosDaFachada, lugaresNaRocha, portaDaEscavada } from './altas/escavadas.js'
 
 export { linhaDaRua, partesDaMuralha, tracosDaMuralha }
@@ -35,9 +38,10 @@ export const ABERTA = 1
 export const ESCAVADA = 2
 
 /** Frente x fundo de cada modelo, em quadrados inteiros (é o que a planta de cômodos pede), do menor ao maior. */
-export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...MEDIDAS_DE_HOJE]
+export const MODELOS = [[4, 5], [4, 6], [5, 5], [5, 6], [5, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [10, 8], [12, 8], [14, 8], ...MEDIDAS_DE_HOJE, ...VILAS]
 /** Os que vêm depois destes são os armazéns: só nascem na beira do cais, e o sorteio das casas não os conhece. Depois deles, os lotes das cidades de hoje. */
 export const CASAS_COMUNS = 12
+export const PRIMEIRA_VILA = MODELOS.length - VILAS.length
 /** Um armazém a cada tantos quadrados de cais. */
 const CAIS_POR_ARMAZEM = 24
 
@@ -57,9 +61,9 @@ export const PALETAS_DO_ALTO = [
   { id: 'laje', nome: 'Laje', tipo: 'subterranea', tons: [['ardosia', '#77716c'], ['ardosia', '#68625f'], ['ardosia', '#867d74'], ['tabuinhas', '#6e5b4b'], ['ardosia', '#5d5a5c'], ['ardosia', '#7d7269']] },
   { id: 'cobre', nome: 'Cobre', tipo: 'subterranea', tons: [['telhas', '#86604b'], ['telhas', '#7a8179'], ['telhas', '#765343'], ['ardosia', '#667370'], ['ardosia', '#6a6562'], ['telhas', '#8c6a52']] },
 ]
-const TODAS_AS_PALETAS = [...PALETAS, ...PALETAS_DO_ALTO]
+const TODAS_AS_PALETAS = [...PALETAS, ...PALETAS_DO_ALTO, ...PALETAS_DO_IMPERIO]
 /** As que o mestre escolhe neste mapa: as do tipo primeiro. */
-export const paletasDoEstado = (estado) => (estado.relevo ? [...PALETAS_DO_ALTO.filter((p) => p.tipo === estado.tipo), ...PALETAS] : PALETAS)
+export const paletasDoEstado = (estado) => (estado.relevo ? [...PALETAS_DO_ALTO.filter((p) => p.tipo === estado.tipo), ...PALETAS] : estado.monumentos ? paletasDoImperio(estado) : PALETAS)
 
 export const ESCOLHAS_PADRAO = { aperto: 0.8, torto: 0.35, tamanho: 0.5, becos: true, patio: true }
 export const RUA_PADRAO = { largura: 3, chao: 'paralelepipedo' }
@@ -124,16 +128,18 @@ export function telhadoDaCasa(estado, casa) {
   const [telha, cor] = paleta.tons[casa[COR]]
   const estilo = estiloDe(estado)
   const [w, d] = tamanhoDaCasa(casa)
-  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor, ...(estilo ? { veste: vesteDaCasa(estilo, { x: casa[X], y: casa[Y], modelo: casa[MODELO], w, d }) } : null) }
+  return { cantos: cantosDaCasa(casa).map(([x, y]) => [curto(x), curto(y)]), pintura: casa[PINTURA], telha, cor, ...(estado.monumentos ? telhadoDoImperio(casa[PINTURA], casa[MODELO] >= PRIMEIRA_VILA) : null), ...(estilo ? { veste: vesteDaCasa(estilo, { x: casa[X], y: casa[Y], modelo: casa[MODELO], w, d }) } : null) }
 }
 
+/** Do meio à quina da maior casa: a vila do império é maior que as outras. */
+const meiaCasa = (estado) => (estado.monumentos ? 11 : 8)
 const naRocha = (estado, casa) => Boolean(estado.relevo) && ehEscavada(casa)
 /** O contorno que o mestre vê: o da casa escavada vai até a porta, que fica no pé da rocha. */
 export const contornoDaCasa = (estado, casa, folga = 0) => (naRocha(estado, casa) ? cantosComAFachada(estado, casa, tamanhoDaCasa(casa), folga) : cantosDaCasa(casa, folga))
 
 export function casaNoPonto(estado, x, y) {
   const aLonge = (c, longe) => Math.abs(c[X] - x) >= longe || Math.abs(c[Y] - y) >= longe
-  const noCorpo = () => estado.casas.find((c) => !aLonge(c, 8) && dentroDoContorno(cantosDaCasa(c), x, y)) || null
+  const noCorpo = () => estado.casas.find((c) => !aLonge(c, meiaCasa(estado)) && dentroDoContorno(cantosDaCasa(c), x, y)) || null
   if (!estado.relevo) return noCorpo()
   // No canto da parede a fachada de uma casa fica por cima do corpo da vizinha: vale a que se vê. Duas fachadas também se
   // cruzam no canto apertado: ali vale a de meio mais perto, que é a dona da porta.
@@ -162,6 +168,8 @@ export function noPonto(estado, x, y) {
   if (casa) return { tipo: 'casa', id: casa[N] }
   for (const m of estado.marcos || []) if (comprimento(m.x - x, m.y - y) <= raioDoMarco(m)) return { tipo: 'marco', id: m.id }
   for (const m of estado.muralhas) if (tracosDaMuralha(estado, m).some((l) => pontoMaisPerto(l, x, y).d <= m.largura / 2 + 0.6)) return { tipo: 'muralha', id: m.id }
+  const obra = estado.monumentos && obraNoPonto(estado, x, y)
+  if (obra) return obra
   let rua = null
   let perto = Infinity
   for (const r of estado.ruas) {
@@ -226,10 +234,11 @@ function terrenoDoBairro(estado, bairro, casas, recorte = null) {
   }
   const T = { M, campo, andares, bairro, ruas, segs: trechosDasRuas(ruas), muros, casas: new Blocos(16), risca }
   for (const [x, y, giro, w, d] of bairro.vazios) T.casas.por(caixaDosPontos(cantosDoRetangulo(x, y, giro, w, d)), { P: cantosDoRetangulo(x, y, giro, w, d), folga: 0 })
+  if (estado.monumentos) riscarOImperio(estado, T, caixa)
   // As da ponte ocupam lugar como as outras, mas não se mexem com o bairro.
   for (const c of casasDasPontes(estado)) if (c[X] > caixa[0] - 8 && c[X] < caixa[2] + 8 && c[Y] > caixa[1] - 8 && c[Y] < caixa[3] + 8) T.casas.por(caixaDosPontos(cantosDaCasa(c)), { P: cantosDaCasa(c), folga: 0.3 })
   // A casa escavada tem a porta no bairro e o corpo fora dele, rocha adentro: aqui se olha mais longe.
-  const longe = andares ? 18 : 8
+  const longe = andares ? 18 : meiaCasa(estado)
   for (const c of casas) {
     if (!(c[X] > caixa[0] - longe && c[X] < caixa[2] + longe && c[Y] > caixa[1] - longe && c[Y] < caixa[3] + longe)) continue
     guardarCasa(T, c)
@@ -528,7 +537,9 @@ function encher(estado, bairro, zona = null, armazem = 0) {
       // Em volta da praça as casas são as maiores do bairro: a praça se lê de longe.
       const puxa = rua.praca === undefined ? 1.7 - 1.35 * tamanho : 0.35
       const maior = Math.min(teto, Math.floor(q(0) ** puxa * CASAS_COMUNS))
-      const passo = tentarLote(medida, meia, lado, s, A, maior, q)
+      // Os nobres moram em vilas, e só na rua: o que sobra entre elas é casa comum.
+      const vila = bairro.classe === 'nobres' && !rua.beco && teto > 3 && q(5) < 0.75 ? tentarLote(medida, meia, lado, s, A, PRIMEIRA_VILA + Math.floor(q(6) * VILAS.length), q, PRIMEIRA_VILA) : 0
+      const passo = vila || tentarLote(medida, meia, lado, s, A, maior, q)
       s += passo ? passo + vao * (0.4 + q(2) * 1.2) : 0.5
     }
   }
@@ -542,12 +553,13 @@ function encher(estado, bairro, zona = null, armazem = 0) {
       const a = Math.atan2(Z[1] - A[1], Z[0] - A[0])
       const giro = Math.round((a + (lado > 0 ? Math.PI : 0) + entorta) * 1000) / 1000
       // O armazém comprido na quina do cais precisa recuar mais.
-      for (const recuo of m < CASAS_COMUNS ? [0.2, 0.55, 0.9] : [0.2, 0.55, 0.9, 1.5]) {
+      for (const recuo of m < CASAS_COMUNS || m >= PRIMEIRA_VILA ? [0.2, 0.55, 0.9] : [0.2, 0.55, 0.9, 1.5]) {
         const f = meia + recuo + d / 2
         const x = curto((A[0] + Z[0]) / 2 - Math.sin(a) * lado * f)
         const y = curto((A[1] + Z[1]) / 2 + Math.cos(a) * lado * f)
         if (zona && !zona.aceita(x, y)) continue
-        if (cabe(T, x, y, giro, w, d)) {
+        // Num beco que dobra a casa larga corta a quina, e a porta fica longe dele: na capital ela não serve.
+        if (cabe(T, x, y, giro, w, d) && (!estado.monumentos || distanciaNosTrechos([x - (Math.sin(giro) * d) / 2, y + (Math.cos(giro) * d) / 2], T.segs) <= 1)) {
           por(x, y, giro, m)
           return w
         }
@@ -673,7 +685,7 @@ export function encherZona(estado, zona, caixa) {
 }
 
 export function abrirEspaco(estado, linha, margem) {
-  const caixa = caixaDosPontos(linha, margem + 8)
+  const caixa = caixaDosPontos(linha, margem + meiaCasa(estado))
   const saiu = []
   const presas = []
   const casas = estado.casas.filter((c) => {
@@ -719,11 +731,11 @@ function refazer(estado, bairro) {
 }
 
 /** Contorna um bairro: as casas nascem de frente para as ruas que já passam por ele e para os becos novos. */
-export function porBairro(estado, contorno, { semente = 1, escolhas = {}, paleta = 'barro' } = {}) {
+export function porBairro(estado, contorno, { semente = 1, escolhas = {}, paleta = 'barro', classe } = {}) {
   const p = enxugar(contorno, 0.6).map(([x, y]) => [curto(entre(x, 0, estado.largura)), curto(entre(y, 0, estado.altura))])
   const [x0, y0, x1, y1] = p.length > 2 ? caixaDosPontos(p) : [0, 0, 0, 0]
   if (x1 - x0 < 8 || y1 - y0 < 8) return semMudar(estado, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
-  const bairro = { id: estado.proximo, contorno: p, semente, escolhas: { ...ESCOLHAS_PADRAO, ...escolhas }, paleta, vazios: [], ...(estado.relevo ? { andar: andarDoContorno(andaresDoEstado(estado), p) } : null) }
+  const bairro = { id: estado.proximo, contorno: p, semente, escolhas: { ...ESCOLHAS_PADRAO, ...escolhas }, paleta, vazios: [], ...(estado.relevo ? { andar: andarDoContorno(andaresDoEstado(estado), p) } : null), ...(classe ? { classe } : null) }
   const r = refazer({ ...estado, bairros: [...estado.bairros, bairro], proximo: estado.proximo + 1 }, bairro)
   return { ...r, id: bairro.id }
 }
@@ -952,6 +964,7 @@ export function conferir(estado) {
   }
   if (estado.agua) Object.assign(faltas, faltasDaAgua(estado, estado.casas.filter((casa) => !estaAberta(casa)).map((casa) => cantosDaCasa(casa))))
   if (estado.relevo) Object.assign(faltas, faltasDoAlto(estado))
+  if (estado.monumentos) Object.assign(faltas, faltasDoImperio(estado))
   return faltas
 }
 

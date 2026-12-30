@@ -101,6 +101,16 @@ export type IdDaMaquinaAVapor = (typeof IDS_DAS_MAQUINAS_A_VAPOR)[number]
 export type IdDoCanoOuEngrenagem = (typeof IDS_DOS_CANOS_E_ENGRENAGENS)[number]
 export type IdDoVapor = (typeof IDS_DO_VAPOR)[number]
 
+/** O céu e os dirigíveis (30/12/2026): os seis que voam primeiro, e as peças avulsas. */
+export const IDS_DO_CEU = [
+  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor',
+  'torreDeAtracar', 'heliceDeAeronave', 'motorDeAeronave', 'ancoraDeCeu', 'escadaDeCorda', 'sacosDeLastro',
+] as const
+export type IdDoCeu = (typeof IDS_DO_CEU)[number]
+
+/** A peça é do céu? Só ela, além das camas, guarda quatro cores (o balão, o casco, os detalhes e a gôndola). */
+export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
+
 export const IDS_DA_ARTE_NOVA = [
   'caixaReforcada', 'pilhaTortaDeCaixotes', 'caixoteNevado', 'sacosEmPilha', 'vasosDeBarro', 'caixoteAberto',
   'fardoAmarrado', 'tapeteRedondo', 'tapeteLiso', 'tapeteRasgado', 'peleDeAnimal', 'lampiaoDeMesa',
@@ -128,6 +138,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DA_MINA,
   ...IDS_DA_CAVERNA,
   ...IDS_DO_VAPOR,
+  ...IDS_DO_CEU,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

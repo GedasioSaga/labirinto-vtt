@@ -11,6 +11,7 @@ import {
 } from './floorBlocks'
 import { compileFloor, pieceDistance } from './floorSdf'
 import { contextoDeCamadas, type CamposDeCamadas } from './camadas/consulta'
+import { ehChaoDeFundo } from './terrenoDoChao'
 import { wallWorldWidth } from '../pixi/drawWalls'
 
 /**
@@ -197,12 +198,15 @@ export const AVISO_BORRACHA_NAO_APAGA_CHAO =
  * (Chão, ou a escolhida; no mapa de antes Chão segue Salas — o ponto único,
  * `lib/camadas/consulta.ts`), e peça `hidden`/`locked`, não são selecionáveis
  * — mesma regra de `hitTestMap` em PixiCanvas.tsx para as outras entidades.
+ * O chão de fundo também não: ele cobre o mapa inteiro, e o arrasto num canto
+ * vazio levaria o terreno todo na mão em vez de abrir o laço. Quem o escolhe é
+ * a lista "Camadas do chão".
  */
 export function findFloorPieceAt(map: Pick<MapData, 'floor'> & CamposDeCamadas, point: Point): FloorPiece | null {
   const camadas = contextoDeCamadas(map)
   for (let i = map.floor.length - 1; i >= 0; i -= 1) {
     const piece = map.floor[i]
-    if (piece.hidden || piece.locked) continue
+    if (piece.hidden || piece.locked || ehChaoDeFundo(piece)) continue
     const camada = camadas.camadaDe('peca', piece)
     if (!camadas.mestreVe(camada) || camadas.travada(camada)) continue
     if (pieceDistance(piece, point.x, point.y) < 0) return piece

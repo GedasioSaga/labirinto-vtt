@@ -531,6 +531,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
     case 'volante.passar':
     case 'volante.responder':
     case 'volante.largar':
+    case 'volante.altura':
       return parseVolantePlayerMessage(value)
     case 'puzzle.entrar':
     case 'puzzle.acao':
@@ -676,7 +677,7 @@ export function parsePlayerMessage(raw: unknown): PlayerMessage | null {
         ? { type: 'vehicle.board', tokenId: value.tokenId, vehicleId: value.vehicleId }
         : null
     case 'vehicle.leave':
-      return isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH) ? { type: 'vehicle.leave', tokenId: value.tokenId } : null
+      return isBoundedString(value.tokenId, 1, REQ_ID_MAX_LENGTH) ? { type: 'vehicle.leave', tokenId: value.tokenId, ...(value.cair === true ? { cair: true } : {}) } : null
     case 'trem.subir':
     case 'trem.descer':
       return parseTremDoJogador(value)

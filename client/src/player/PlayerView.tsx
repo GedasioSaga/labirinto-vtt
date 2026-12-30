@@ -9,6 +9,7 @@ import { startCameraGlide } from './edgeFollow'
 import { currentRendererResolution, watchDevicePixelRatio } from '../pixi/rendererResolution'
 import { vistaDaCamera } from '../pixi/drawTexturas'
 import { criarDesenhoSobPedido } from '../pixi/desenhoSobPedido'
+import { pararCorpo } from '../pixi/fichas/corpoDoVeiculo'
 import { criarFundoDaCena, luzDaTinta, mapaDoFundo, type FundoDaCenaNoPalco } from '../pixi/fundoDaCena'
 import { tintaDoJogador } from '../pixi/mapaDeLuz'
 import { ligarSondaDoQuadro } from '../pixi/sondaDoQuadro'
@@ -579,7 +580,7 @@ function PlayerViewDoCanvas({
         app.ticker.remove(tickMarcadores)
         scene.auras.destruir()
         // O giroflex mora na ficha, que só morre com o palco: sai do relógio antes dele.
-        for (const { corpo } of scene.tokenViews.values()) corpo?.luzes.parar()
+        for (const { corpo } of scene.tokenViews.values()) pararCorpo(corpo)
         scene.ondas.destruir()
         genteRef.current?.destruir()
         genteRef.current = null

@@ -4,6 +4,7 @@ import { rotationToRadians } from '../lib/itemTransform'
 import { anguloDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { fachoDoObjeto } from '../lib/luzDoFogo'
 import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { varianteDoDirigivel } from '../lib/mobilia/dirigivel'
 import { parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
@@ -196,7 +197,7 @@ interface Camada {
 interface PecaNoPalco extends Camada {
   /** Quanto ela aparece pela chave da ficha (os arcos da coluna); 1 = como nasce. */
   aparece: number
-  readonly efeito: 'faisca' | undefined
+  readonly efeito: 'faisca' | 'bandeira' | undefined
   /** O pivô dela e o da sombra em repouso: a peça que anda soma o passo dela aos dois. */
   base: { x: number; y: number }
   baseDaSombra: { x: number; y: number }
@@ -297,11 +298,13 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
   movel.facho = fachoDoObjeto(prop)
   // Na 3/4 as peças ficam paradas na imagem inteira: o nó só tem o vapor (`podeMexer`).
   const tresQuartos = tresQuartosAtivo(prop, movel.tela.vistaDosMoveis)
-  const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}`
+  // As escolhas do dirigível (as hélices, os gomos) mudam as peças, e não só a pintura delas.
+  const variante = varianteDoDirigivel(prop)
+  const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}${variante === 0 ? '' : `|${variante}`}`
   if (movel.montado !== chave) {
     desmontar(movel)
     movel.montado = chave
-    const mexe = tresQuartos ? null : modulo.movelQueMexe(prop.mobilia, versao)
+    const mexe = tresQuartos ? null : modulo.movelQueMexe(prop.mobilia, versao, variante)
     const camada = (nome: string, plano: Container): Camada => {
       const pivo = new Container()
       pivo.label = `pivo:${nome}`
@@ -320,7 +323,7 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster, 
       const sombra = camada('sombra', movel.plano)
       movel.pecas.push({ ...camada('peca', movel.plano), animacao: peca.animacao, sentido: peca.sentido, escala: peca.escala, efeito: peca.efeito, aparece: 1, base: { x: 0, y: 0 }, baseDaSombra: { x: 0, y: 0 }, regua: { x: 1, y: 1 }, sombra, desvio: null, desvioEm: '' })
     }
-    const vapor = modulo.vaporDoMovel(prop.mobilia, versao)
+    const vapor = modulo.vaporDoMovel(prop.mobilia, versao, variante)
     if (vapor !== null) {
       const no = new Container()
       no.label = 'vapor'
@@ -471,7 +474,10 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
     } else {
-      const { giro, dx, dy } = lugarDaPeca(peca.animacao, peca.sentido, t, parada)
+      // A bandeira tremula com o vento, e não com o motor: segue a hora, e a força dela é o tanto que ela abre.
+      const daBandeira = peca.efeito === 'bandeira'
+      const { giro: aberto, dx, dy } = lugarDaPeca(peca.animacao, peca.sentido, daBandeira ? hora : t, parada)
+      const giro = daBandeira ? aberto * peca.aparece : aberto
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
       if (peca.animacao.animador !== 'vaiEVem' && peca.animacao.animador !== 'biela') continue

@@ -77,11 +77,13 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar, embaixo }: Contex
   const desenho = criarDesenhoDosVagoes(() => acordar())
   const andados = new Map<string, { s: number; andou: number }>()
   let acordado = false
+  let destruido = false
   let antes = 0
   let naMao: PreviaDoTrem | null = null
 
   function acordar(): void {
-    if (acordado) return
+    // A pintura de um vagão pode ficar pronta depois de o mapa fechar: o relógio dele já não existe.
+    if (acordado || destruido) return
     acordado = true
     antes = Date.now()
     relogio.add(quadro)
@@ -173,6 +175,7 @@ export function criarTrensNoMapa({ el, relogio, calmo, buscar, embaixo }: Contex
       acordar()
     },
     destruir() {
+      destruido = true
       for (const soltar of largar) soltar()
       relogio.remove(quadro)
       desenho.destruir()

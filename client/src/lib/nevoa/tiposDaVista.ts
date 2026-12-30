@@ -7,6 +7,7 @@ import type { LeitorDoPreludio } from '../../regras/reveladoNoPino'
 import type { DoorState, Drawing, FloorPiece, HazardKind, MapData, MapLine, MapMarker, Pin, Region, RegionPoint, Stair, TokenCompanion, TokenContract, Wall } from '../../types/map'
 import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
+import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
 import type { OneWayExits } from '../pinTravel'
@@ -313,6 +314,8 @@ export interface PlanMemory {
   quintal?: ReadonlyMap<string, BlocoDoQuintal>
   /** CAVERNA (29/12/2026): as células que ela viu, com o resto marcado como desconhecido. Uma por andar, como a memória. */
   caverna?: CavernaLembrada
+  /** RELEVO (29/12/2026): idem, com a altura de cada célula que ela viu e as passagens em pedaços vistos. */
+  relevo?: RelevoLembrado
 }
 
 /**

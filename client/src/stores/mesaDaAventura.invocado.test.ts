@@ -4,9 +4,17 @@
  * (`fotoDoInvocado`): antes o token nascido sozinho ficava com o disco de iniciais.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { casasDoAlcance } from '../lib/batalha/alcance/casas'
 import { mapaDoAlcance } from '../lib/batalha/alcance/segmentos'
+import { textoDoDeslocamento, trechosDaParedeEscondida } from '../lib/batalha/deslocamento'
 import type { PedidoDeDeslocamento } from '../lib/batalha/mesa'
-import type { Region, Token, Wall } from '../types/map'
+import { caminhoNaPrevia, type FichaNaPrevia } from '../lib/batalha/previaDoMover'
+import { celula, gravarMancha } from '../regras/relevo/celulas'
+import { relevoDoAndar } from '../regras/relevo/dePe'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
+import { encaixarPonte } from '../regras/relevo/passagens'
+import type { MapData, Region, Token, Wall } from '../types/map'
+import type { ManchaDeCelulas, PatamarDoRelevo } from '../types/mapa/relevo'
 
 vi.mock('@tauri-apps/plugin-fs', () => ({
   writeTextFile: vi.fn(async () => undefined),
@@ -105,6 +113,87 @@ describe('a mesa do app: o empurrão que para na parede (28/12/2026)', () => {
     expect(aVista).toMatchObject({ casas: 2, parou: 'parede' })
     expect(aVista).not.toHaveProperty('paredeEscondida')
     expect(empurrar(true)).toEqual({ ...aVista, paredeEscondida: true })
+  })
+})
+
+describe('a mesa do app: o empurrão no relevo (30/12/2026)', () => {
+  type Caixa = readonly [x0: number, y0: number, x1: number, y1: number]
+  const chao = ([x0, y0, x1, y1]: Caixa): ManchaDeCelulas => {
+    const feita = gravarMancha(Array.from({ length: (y1 - y0) * (x1 - x0) * 4 }, (_, k) => celula(x0 * 2 + (k % ((x1 - x0) * 2)), y0 * 2 + Math.floor(k / ((x1 - x0) * 2)))))
+    if (feita === null) throw new Error('mancha vazia')
+    return feita
+  }
+  /** O mapa com estes pedaços do chão a +6. */
+  const comAltos = (caixas: readonly Caixa[], patamares?: PatamarDoRelevo[]): MapData => ({
+    ...createEmptyMap(CENA, 'Relevo', 30, 16, GRADE),
+    alturas: [{ grade: GRADE, proximo: 9, formas: caixas.map((caixa, k) => ({ id: `${k + 1}`, tipo: 'pincel', sobe: 6, celulas: chao(caixa) })), cara: CARA_PADRAO, ...(patamares === undefined ? {} : { patamares }) }],
+  })
+  const empurrar = (map: MapData, de: Token, quem: Token, casas: number) => {
+    useMapStore.setState({ map: { ...map, tokens: [de, quem] } })
+    return mesaDaAventura.deslocarToken?.(CENA, quem.id, { de: de.id, rumo: 'longe', casas })
+  }
+
+  it('a parede e a queda do relevo que as jogadoras não conhecem valem, e o registro delas não as conta', () => {
+    const aberto = comAltos([[0, 0, 8, 16]])
+    const oculto: MapData = { ...aberto, versaoDasCamadas: 2, ocultasDoJogador: ['terreno'] }
+    const daBeira = (map: MapData) => empurrar(map, token('kael', 6, 2), token('rosa', 7, 2), 3)
+    const noPe = (map: MapData) => empurrar(map, token('kael', 14, 2), token('rosa', 13, 2), 6)
+    const caiu = daBeira(aberto)
+    expect(caiu).toMatchObject({ parou: { queda: 6 } })
+    expect(caiu).not.toHaveProperty('paredeEscondida')
+    expect(daBeira(oculto)).toEqual({ ...caiu, paredeEscondida: true })
+    const bateu = noPe(aberto)
+    expect(bateu).toMatchObject({ parou: 'parede' })
+    expect(bateu).not.toHaveProperty('paredeEscondida')
+    expect(noPe(oculto)).toEqual({ ...bateu, paredeEscondida: true })
+
+    // A sala secreta que subiu inteira: a encosta em volta dela é tão secreta quanto ela.
+    const cofre: Region = { id: 'cofre', points: [[12, 0], [16, 0], [16, 5], [12, 5]].map(([x, y]) => ({ x: x * GRADE, y: y * GRADE })), tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true, room: { shape: 'rect', name: 'Cofre' } }
+    const assentado: MapData = { ...comAltos([[0, 0, 2, 2]], [{ h: 6, celulas: chao([12, 0, 16, 5]), sala: cofre.id }]), regions: [cofre] }
+    expect(empurrar(assentado, token('kael', 22, 2), token('rosa', 21, 2), 6)).toMatchObject({ parou: 'parede', paredeEscondida: true })
+
+    // O que elas leem no registro: andou, sem queda, sem chão e sem parede.
+    if (caiu === null || caiu === undefined) throw new Error('esperava o empurrão')
+    const frase = textoDoDeslocamento({ quem: 'alvo', rumo: 'longe' }, caiu.casas, caiu.parou, 'Kael', 'Rosa')
+    expect(frase).toMatch(/caiu 6/)
+    const publico = trechosDaParedeEscondida(frase, 4, caiu.parou).reduce((texto, t) => texto.replace(t.trecho, t.publico), `${frase}, bateu no chão: 4`)
+    expect(publico).not.toMatch(/caiu|chão|parede|4|6/)
+  })
+
+  it('quem está em cima da ponte: vê e atinge de lá, cai em lugar livre como a prévia disse, e o Desfazer o devolve para cima dela', () => {
+    const vale = comAltos([[0, 0, 6, 16], [14, 0, 20, 16]])
+    const malha = relevoDoAndar(vale, 0)?.malha
+    const ponte = malha === undefined ? 'semTopo' : encaixarPonte(malha, [4, 5], [16, 5], 'pedra')
+    if (typeof ponte === 'string') throw new Error(`ponte: ${ponte}`)
+    const [andar] = vale.alturas ?? []
+    const comPonte: MapData = { ...vale, alturas: [{ ...andar, formas: [...andar.formas, { ...ponte, id: '3', tipo: 'ponte' }] }] }
+    const emCima = (id: string, row: number): Token => ({ ...token(id, 9, row), naPonte: '3' })
+    const mapa: MapData = { ...comPonte, tokens: [emCima('kael', 4), emCima('rosa', 5), token('bia', 9, 6)] }
+    useMapStore.setState({ map: mapa })
+    const alcance = mapaDoAlcance(mapa, 0)
+    const atinge = (id: string): boolean => {
+      const quemUsa = mesaDaAventura.posicaoDoToken?.(CENA, id)?.pegada
+      return quemUsa !== undefined && casasDoAlcance({ ...alcance, forma: { tipo: 'linha', ate: 8 }, quemUsa, direcao: 'oeste' }).some((c) => c.col === 3)
+    }
+    // Do alto da ponte o tiro chega ao alto do penhasco; de baixo dela, a pedra o segura.
+    expect([atinge('rosa'), atinge('bia')]).toEqual([true, false])
+
+    const naMira = (id: string): FichaNaPrevia => {
+      const ficha = mesaDaAventura.posicaoDoToken?.(CENA, id)?.pegada
+      if (ficha === undefined) throw new Error(`sem ${id}`)
+      return { tokenId: id, nome: id, ficha }
+    }
+    const fichas = ['kael', 'rosa', 'bia'].map(naMira)
+    const previa = caminhoNaPrevia({ quem: 'alvo', rumo: 'longe', casas: 3 }, fichas[0], fichas[1], alcance, fichas).caminho
+    const feito = mesaDaAventura.deslocarToken?.(CENA, 'rosa', { de: 'kael', rumo: 'longe', casas: 3 })
+    // A Bia está logo embaixo: a Rosa cai na casa seguinte.
+    expect(feito).toMatchObject({ parou: { queda: 6, em: { col: 9, row: 7 } }, daPonte: true })
+    expect(previa.parou).toEqual(feito?.parou)
+    const rosa = (): Token | undefined => useMapStore.getState().map.tokens.find(({ id }) => id === 'rosa')
+    expect(rosa()?.naPonte).toBeUndefined()
+    if (feito === null || feito === undefined) throw new Error('esperava o empurrão')
+    expect(mesaDaAventura.voltarEmpurrao?.(CENA, 'rosa', feito)).toBe(true)
+    expect(rosa()).toMatchObject({ x: 9.5 * GRADE, y: 5.5 * GRADE, naPonte: '3' })
   })
 })
 

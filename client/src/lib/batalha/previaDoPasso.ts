@@ -1,6 +1,8 @@
 import type { MapData } from '../../types/map'
 import type { Point } from '../../pixi/world'
 import { paredesParaAndarDaFicha } from '../../regras/movimento/paredes'
+import { comOsCascos } from '../../regras/veiculo/casco'
+import { mapaEmQueElaAnda } from '../../regras/veiculo/noAr'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import type { KnownArea } from '../knownPath'
 import { validateTokenMove, type TokenMoveResult } from '../moveValidation'
@@ -28,12 +30,14 @@ const QUEM_ARRASTA = 'previa'
  * TERRENO CUSTA MAIS (22/12/2026, item 22): `conhecido` é a área que ele já viu, a mesma em que o host faz a conta. Fora
  * dela a casa custa 1 nos dois lados.
  */
-export function previaDoPassoEmBatalha(recorte: MapData, tokenId: string, para: Point, muralhas?: readonly MuralhaDaZona[], conhecido?: KnownArea): TokenMoveResult {
+export function previaDoPassoEmBatalha(naTela: MapData, tokenId: string, para: Point, muralhas?: readonly MuralhaDaZona[], conhecido?: KnownArea): TokenMoveResult {
   // BARRANCO: o que ele vê do barranco segura a prévia; o host usa todos (o esbarrão avisa a diferença).
   // OBJETO QUE BARRA: o objeto grande que ele vê também; a ficha que está dentro de um sai.
-  const ficha = recorte.tokens.find((t) => t.id === tokenId)
+  // NO AR (30/12/2026): quem dirige o que voa passa por cima de tudo, e o casco pousado segura quem anda a pé.
+  const ficha = naTela.tokens.find((t) => t.id === tokenId)
   if (ficha === undefined) return { ok: false, reason: 'unknown_token' }
-  const paredes = paredesParaAndarDaFicha(semAParedeSobEla(recorte.walls, ficha), recorte, ficha)
+  const recorte = mapaEmQueElaAnda(naTela, ficha)
+  const paredes = comOsCascos(paredesParaAndarDaFicha(semAParedeSobEla(recorte.walls, ficha), recorte, ficha), recorte, ficha)
   const muralha = paredesDaMuralha(casasDasMuralhas(muralhas), recorte.grid)
   return validateTokenMove(
     recorte,

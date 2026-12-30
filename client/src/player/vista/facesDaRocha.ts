@@ -27,9 +27,14 @@ const PONTA_COMECA_EM = 0.35
 /** De quanto em quanto o fundo da face é medido perto da ponta, em quadrados. */
 const PASSO_DO_FUNDO = 0.25
 
-export interface FaixaDaRocha {
+/** Um pedaço que a névoa descobre além da linha em que a vista para: a face da pedra, ou a beira do chão alto (`alturasNaCena.ts`). */
+export interface FaixaNaNevoa {
   /** Os pontos do lado aberto, no meio do trecho, em que se pergunta se ela está à vista. */
   readonly deCa: readonly RegionPoint[]
+  readonly face: readonly RegionPoint[]
+}
+
+export interface FaixaDaRocha extends FaixaNaNevoa {
   /** O trecho da beira, com a rocha à direita. */
   readonly beira: readonly [RegionPoint, RegionPoint]
   readonly grade: number
@@ -93,7 +98,7 @@ export function faixasDasParedes(paredes: readonly Pick<RochaDePe['paredes'][num
 }
 
 /** As faixas que encostam no que ela vê agora. */
-export function faixasAVista(faixas: readonly FaixaDaRocha[], aneis: readonly RegionPoint[][]): FaixaDaRocha[] {
+export function faixasAVista<F extends FaixaNaNevoa>(faixas: readonly F[], aneis: readonly RegionPoint[][]): F[] {
   const caixas = aneis.map((anel) => {
     const [xs, ys] = [anel.map((p) => p.x), anel.map((p) => p.y)]
     const [menor, maior] = [(v: number[]): number => v.reduce((a, b) => Math.min(a, b), Infinity), (v: number[]): number => v.reduce((a, b) => Math.max(a, b), -Infinity)]

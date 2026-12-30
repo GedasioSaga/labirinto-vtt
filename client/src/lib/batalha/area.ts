@@ -9,6 +9,7 @@
  */
 
 import type { AreaADedo } from '../../regras/areaADedo'
+import type { ForaDoChao } from '../../regras/relevo/altura'
 
 export interface Casa {
   col: number
@@ -184,6 +185,8 @@ export interface PegadaNaGrade extends Casa {
    * dono). Só `casasDaFicha` (o alcance) lê; ausente = o corpo é a própria pegada.
    */
   corpo?: CorpoNaGrade
+  /** No mapa com relevo, a ficha na ponte ou no ar: olha e é empurrada de lá. Ausente = de pé no chão da casa. */
+  foraDoChao?: ForaDoChao
 }
 
 /** Casas por lado da ficha de `size` (a pequena, 0,5, ocupa uma casa inteira). */

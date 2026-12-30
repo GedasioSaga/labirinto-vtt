@@ -19,6 +19,8 @@ const BAIXOS: readonly TipoMobilia[] = [
   'pedrasERochas', 'pedraDesabada', 'carroca', 'carrocaQuebrada', 'carroAntigo', 'viaturaDePolicia', 'carroBatido', 'catapulta', 'balista', 'tonelDeAdega', 'tubulao', 'cadinhoDeFundicao', 'conteinerDeLixo', 'cacambaDeEntulho',
   // Cercas e muretas: a cerca de alambrado passa de uma casa, mas é feita para se escalar.
   'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias',
+  // O planador pousado: as asas ficam na altura do peito.
+  'planadorAVapor',
   // O braço da cancela, na altura da cintura: quem escala pula, quem voa passa.
   'cancelaListrada',
   // Canhões que se carregam do chão.
@@ -55,6 +57,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'radarDeParede', 'estanteDeRolos', 'cornetaDeSom', 'antenaGiratoria',
   // As máquinas a vapor (29/12/2026).
   'caldeiraDeFornalha', 'prensaAVapor', 'guindasteDeCorrente', 'elevadorDeGrade', 'paraRaios',
+  // Os dirigíveis pousados (30/12/2026); o planador está entre os baixos.
+  'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -68,7 +72,7 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   // A transmissão (29/12/2026).
   'torreDeHastes', 'feixeDeCabos',
   // A caverna e a casa de máquinas (29/12/2026).
-  'colunaDeCaverna', 'torreDeResfriamento',
+  'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

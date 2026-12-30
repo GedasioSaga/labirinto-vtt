@@ -220,6 +220,11 @@ function lugar(
   return { id, nome, opcoes, padrao, opcoesDaCorLivre }
 }
 
+/** As quatro cores de quem voa: o que muda de um para outro é a tinta do casco de fábrica. */
+const doDirigivel = (casco: (typeof TECIDOS_DE_TAPETE)[number]): readonly LugarDeMaterial[] => [
+  lugar('balao', 'Balão', TECIDOS_DE_TAPETE, 'linho'), lugar('casco', 'Casco', TECIDOS_DE_TAPETE, casco), lugar('detalhes', 'Detalhes', METAIS_DO_VAPOR, 'latao'), lugar('gondola', 'Gôndola', MADEIRAS, 'nogueira'),
+]
+
 /** Os lugares de material de cada móvel (a cama tem as 3 cores de hoje: madeira, cobertor e travesseiro). */
 export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeMaterial[]>> = {
   barril: [lugar('madeira', 'Madeira', MADEIRAS, 'carvalho'), lugar('aros', 'Aros', METAIS, 'ferro')],
@@ -1267,6 +1272,19 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   ventiladorDeChao: [lugar('corpo', 'Corpo', METAIS_DO_VAPOR, 'ferroNegro'), lugar('friso', 'Friso', METAIS_DO_VAPOR, 'latao'), lugar('pas', 'Pás', METAIS_DO_VAPOR, 'latao')],
   canoGrosso: [lugar('cano', 'Cano', METAIS_DO_VAPOR, 'latao')],
   engrenagemDeParede: [lugar('engrenagem', 'Engrenagem', [...METAIS_DO_VAPOR, ...MADEIRAS], 'latao'), lugar('base', 'Chapa', METAIS_DO_VAPOR, 'ferroNegro')],
+  // O céu e os dirigíveis (30/12/2026): o pano do balão, a tinta do casco, o metal dos detalhes e a madeira da gôndola.
+  dirigivelDeGomos: doDirigivel('azul'),
+  dirigivelPequeno: doDirigivel('vinho'),
+  dirigivelDeCarga: doDirigivel('musgo'),
+  dirigivelDeGuerra: doDirigivel('vinho'),
+  balaoDeCesto: [lugar('balao', 'Balão', TECIDOS_DE_TAPETE, 'linho'), lugar('casco', 'Gomos de cor', TECIDOS_DE_TAPETE, 'vinho'), lugar('detalhes', 'Detalhes', METAIS_DO_VAPOR, 'latao'), lugar('gondola', 'Cesto', MADEIRAS, 'nogueira')],
+  planadorAVapor: [lugar('balao', 'Asas', TECIDOS_DE_TAPETE, 'linho'), lugar('casco', 'Casco', TECIDOS_DE_TAPETE, 'azul'), lugar('detalhes', 'Detalhes', METAIS_DO_VAPOR, 'latao'), lugar('gondola', 'Banco e hélice', MADEIRAS, 'nogueira')],
+  torreDeAtracar: [lugar('ferro', 'Ferro', METAIS_DO_VAPOR, 'ferroNegro'), lugar('madeira', 'Piso', MADEIRAS, 'carvalho'), lugar('latao', 'Detalhes', METAIS_DO_VAPOR, 'latao')],
+  heliceDeAeronave: [lugar('pas', 'Pás', [...MADEIRAS, ...METAIS_DO_VAPOR], 'nogueira'), lugar('cubo', 'Cubo', METAIS_DO_VAPOR, 'latao')],
+  motorDeAeronave: [lugar('casco', 'Casco', TECIDOS_DE_TAPETE, 'azul'), lugar('latao', 'Detalhes', METAIS_DO_VAPOR, 'latao'), lugar('madeira', 'Hélice', MADEIRAS, 'nogueira')],
+  ancoraDeCeu: [lugar('ferro', 'Metal', METAIS_DO_VAPOR, 'ferroNegro'), lugar('argola', 'Argola', METAIS_DO_VAPOR, 'latao')],
+  escadaDeCorda: [lugar('corda', 'Corda', TECIDOS_DE_TAPETE, 'linho'), lugar('madeira', 'Degraus', MADEIRAS, 'carvalho')],
+  sacosDeLastro: [lugar('pano', 'Pano', TECIDOS_DE_TAPETE, 'linho'), lugar('corda', 'Corda', TECIDOS_DE_TAPETE, 'ocre')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

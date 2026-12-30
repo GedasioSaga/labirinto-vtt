@@ -20,15 +20,27 @@ import { previaDoPassoEmBatalha } from '../../lib/batalha/previaDoPasso'
 import { drawSharedRoute, sharedRouteLabel } from '../drawSharedRoute'
 import { zoomLimits } from '../playerZoom'
 import { numeroDeCasas } from '../../regras/movimento/rotulo'
+import { foraDoChao } from '../../regras/relevo/altura'
+import { comOVoo } from '../../regras/veiculo/noAr'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import { conhecidoDaJogadora, contornoDoFolego, previaComFolego, previewTokenDrag } from '../playerTokenDrag'
 import { passoMaximoDaFicha } from '../../lib/movementRules'
 import { guardarCaminhoDoDisco, levarAMao } from './volanteNaMao'
 import { REVISIT_NOTE, REVISIT_PAD_PX } from '../revisitPulse'
 import { MEASURE_LABEL_OFFSET_PX, prefersReducedMotion, VEIL_KEYFRAMES, VEIL_TIMING } from './constantes'
+import type { MapData } from '../../types/map'
 import type { Drag, Scene } from './cena'
 import { obstaculosDasLuzes } from './chaoNaCena'
 import type { ContextoDaVista } from './contexto'
+
+/** Os olhos de quem está em cima da ponte ou no ar nesta casa; `undefined` = ninguém, e a Visão mede do chão dela. */
+function olhoNaCasa(map: MapData, { col, row }: Casa): number | undefined {
+  for (const t of map.tokens) if (Math.floor(t.x / map.grid) === col && Math.floor(t.y / map.grid) === row) {
+    const fora = foraDoChao(map, comOVoo(map, t))
+    if (fora !== undefined) return fora.olho
+  }
+  return undefined
+}
 
 /** As funções da régua e dos rótulos de tela; leem as props de agora por `latestRef`. */
 export function criarMedidaERotulos(
@@ -106,7 +118,7 @@ export function criarMedidaERotulos(
     const key = JSON.stringify([medida, scene.camera.x, scene.camera.y, scene.camera.scale])
     if (key === scene.lastMeasureKey) return
     scene.lastMeasureKey = key
-    const leitura = lerMedida(medida, grade, medida.ferramenta === 'visao' ? obstaculosDasLuzes(scene, map) : [])
+    const leitura = medida.ferramenta === 'visao' ? lerMedida(medida, grade, obstaculosDasLuzes(scene, map), olhoNaCasa(map, medida.de)) : lerMedida(medida, grade, [])
     const ponto = (p: Point): Point => measureWorldToScreen(scene.camera, p)
     const lado = map.grid * scene.camera.scale
     const tela: CasasNaTela = {
@@ -138,7 +150,7 @@ export function criarMedidaERotulos(
       medida = medidaVazia(candidata, map.grid) ? null : candidata
       // VISÃO: vai junto a leitura que o jogador vê na tela dele (só as paredes que ele conhece).
       if (medida !== null && medida.ferramenta === 'visao') {
-        const visao = lerMedida(medida, grade, obstaculosDasLuzes(scene, map)).visao
+        const visao = lerMedida(medida, grade, obstaculosDasLuzes(scene, map), olhoNaCasa(map, medida.de)).visao
         medida = { ...medida, ve: visao === null || visao.livre }
       }
     } else if (measure !== null && (measure.start.x !== measure.end.x || measure.start.y !== measure.end.y)) {
@@ -226,6 +238,7 @@ export function criarMedidaERotulos(
     const label = tokenDragLabelRef.current
     if (drag?.kind !== 'token' || drag.label === null) {
       if (scene.lastTokenDragKey === null) return
+      scene.alturas.dizerAQueda(latestRef.current.map, null, scene.camera.scale)
       scene.lastTokenDragKey = null
       scene.tokenDragLayer.clear()
       if (label) {
@@ -240,6 +253,7 @@ export function criarMedidaERotulos(
     const key = JSON.stringify([start, end, drag.label, scene.camera.scale, drag.reach === null, drag.caminho?.length ?? 0])
     if (key === scene.lastTokenDragKey) return
     scene.lastTokenDragKey = key
+    scene.alturas.dizerAQueda(latestRef.current.map, drag, scene.camera.scale)
     // MODO BATALHA (B6): o caminho da prévia, casa a casa, no lugar da reta (e sem o contorno do alcance: o passo máximo já corta o caminho).
     const alcance = drag.reach?.map((p) => measureWorldToScreen(scene.camera, p)) ?? null
     if (drag.caminho === null) drawPlayerTokenDrag(scene.tokenDragLayer, start, end, alcance)

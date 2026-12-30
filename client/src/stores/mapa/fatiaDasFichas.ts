@@ -12,13 +12,15 @@ import { mapaComAsLigacoes } from '../../lib/ligarFicha'
 import { mapaComAura } from '../../lib/auras'
 import { mapaComFormaVisivel } from '../../lib/formaVisivel'
 import { attachCarried, releaseCarried } from '../../lib/carry'
-import { assentarNoCorpo, boardVehicle, comMotorista, comSoNaAgua, comTripulacaoContada, comViagem, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
+import { assentarNoCorpo, boardVehicle, comMotorista, comSoNaAgua, comTripulacaoContada, comViagem, comVoo, passengerIdsOf, setVehicleSeats as setVehicleSeatsOnMap, vehicleCarrying } from '../../lib/vehicle'
 import { comComando } from '../../lib/veiculo/comando'
 import { trazerABordo } from '../../lib/veiculo/trazerABordo'
 import { descerDoVeiculo } from '../../lib/veiculo/descerDoVeiculo'
 import { objetoViraVeiculo, porQueNaoVira, porQueNaoVolta, veiculoViraObjeto } from '../../regras/veiculo/conversao'
-import { comLuzesDoVeiculo } from '../../regras/veiculo/luzes'
+import { comAparenciaDoVeiculo, comVersaoDoVeiculo } from '../../regras/veiculo/aparencia'
+import { comNivel } from '../../regras/veiculo/noAr'
 import { chaoNaTelaDela } from '../chaoNaTelaDela'
+import { chaveDaAparencia } from './chaveDaAparencia'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { seguraPorGenteDentro } from './genteDentroDoVeiculo'
@@ -159,7 +161,11 @@ export function criarFatiaDasFichas(ctx: ContextoDaStore) {
       return null
     },
     mudarLuzesDoVeiculo: (tokenId, mudanca) =>
-      passoSeMudou((map) => comLuzesDoVeiculo(map, tokenId, mudanca), mudanca.desligado === undefined ? `veiculo-luzes:${tokenId}:${Object.keys(mudanca).join('+')}` : undefined),
+      passoSeMudou((map) => comAparenciaDoVeiculo(map, tokenId, { luminoso: mudanca }), chaveDaAparencia(tokenId, { luminoso: mudanca })),
+    mudarAparenciaDoVeiculo: (tokenId, patch) => passoSeMudou((map) => comAparenciaDoVeiculo(map, tokenId, patch), chaveDaAparencia(tokenId, patch)),
+    trocarVersaoDoVeiculo: (tokenId, versao) => passoSeMudou((map) => comVersaoDoVeiculo(map, tokenId, versao)),
+    mudarAlturaDoVeiculo: (vehicleId, nivel) => passoSeMudou((map) => comNivel(map, vehicleId, nivel)),
+    mudarVoo: (vehicleId, mudanca) => passoSeMudou((map) => comVoo(map, vehicleId, mudanca), mudanca.passo === undefined ? undefined : `veiculo-voo:${vehicleId}`),
     trazerParaOVeiculo: (vehicleId, tokenId) => {
       const { map } = get()
       const result = trazerABordo(map, vehicleId, tokenId)

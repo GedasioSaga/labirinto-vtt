@@ -280,7 +280,7 @@ export const BLOCOS: readonly Bloco[] = [
     ['Região', [['heading', 'Ferramenta · Região'], rg('Forma'), ...REGIAO_ESTILO]],
     ['Sala', [['heading', 'Ferramenta · Sala'], rg('Forma'), ...REGIAO_ESTILO]],
     ['Chão', [['heading', 'Ferramenta · Chão'], rg('Forma'), rg('Tinta'), rg('Operação')]],
-    ['Penhasco', [['heading', 'Ferramenta · Penhasco'], rg('Ao riscar'), rg('Largura do pincel'), rg('Altura do penhasco'), b('Ligar o relevo')]],
+    ['Penhasco', [['heading', 'Ferramenta · Penhasco da costa'], rg('Ao riscar'), rg('Largura do pincel'), rg('Altura do penhasco'), b('Ligar o relevo')]],
     ['Texturas', [['heading', 'Ferramenta · Texturas'], rg('Ao pintar'), rg('Textura'), ['region', 'Colar ou soltar a imagem da nova textura'], b('Escolher imagem…'), b('Procurar texturas novas'), ['slider', 'Tamanho do pincel'], ['slider', 'Força']]],
     ['Carimbos', [['heading', 'Ferramenta · Carimbos'], rg('Ao clicar'), rg('Objeto'), ['radio', 'Árvore'], ['region', 'Colar ou soltar a imagem do novo carimbo'], b('Escolher imagem…'), b('Procurar carimbos novos'), ['slider', 'Tamanho'], ['slider', 'Largura do spray'], ['slider', 'Densidade do spray']]],
     ['Escada', [['heading', 'Ferramenta · Escada'], rg('Tamanho')]],

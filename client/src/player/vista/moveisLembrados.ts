@@ -40,7 +40,7 @@ export function criarMoveisLembrados(): MoveisLembradosNaCena {
       const lista: readonly Prop[] = map.moveisLembrados === undefined ? [] : visibleProps(map.moveisLembrados, map.hiddenLayers)
       const vista = map.vistaDosMoveis
       drawPropSilhouettes(silhuetas, lista.filter(temSilhueta), escala, resolucao, vista, map.grid, undefined, alturasDasCoisas([...lista, ...map.props], vista))
-      looks.draw(imagens, rotulos, lista, map.grid, escala, imagemDaMesa)
+      looks.draw(imagens, rotulos, lista, map.grid, escala, imagemDaMesa, undefined, vista)
       const [largura, altura] = [map.width * map.grid, map.height * map.grid]
       return lista.some((p) => objetoPassaDaBorda(p, largura, altura))
     },

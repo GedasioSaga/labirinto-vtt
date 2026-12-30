@@ -1,0 +1,105 @@
+/*
+ * A ALÇA DA ALTURA (`AlcaDaAltura.tsx`): as três paradas ao lado do casco. `--x` e `--y` vêm da câmera; a conta do lugar segura a alça dentro do
+ * mapa que se vê, entre os dois livros. O pino corre por trás dos nomes e só muda `transform`.
+ */
+.lb-alca-altura {
+  --largura: 92px;
+
+  position: absolute;
+  top: clamp(calc(var(--lb-layout-edge-gap) + 132px), var(--y, 0px), calc(100% - var(--lb-layout-edge-gap) - 132px));
+  left: clamp(
+    calc(var(--lb-livroesq-espaco, 0px) + var(--lb-layout-edge-gap)),
+    var(--x, 0px),
+    calc(100% - var(--lb-coldir-espaco, 0px) - var(--lb-layout-edge-gap) - var(--largura))
+  );
+  z-index: 1;
+  width: var(--largura);
+  transform: translateY(-50%);
+}
+
+.lb-alca-altura[hidden] {
+  display: none;
+}
+
+.lb-alca-altura__trilho {
+  position: relative;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.lb-alca-altura[data-na-mao] .lb-alca-altura__trilho {
+  cursor: grabbing;
+}
+
+.lb-alca-altura__parada {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 var(--lb-space-3);
+  font-size: var(--lb-font-size-sm);
+  font-weight: var(--lb-font-weight-semibold);
+  color: var(--lb-color-parchment-dim);
+  transition: color var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-alca-altura__parada[data-agora] {
+  color: var(--lb-color-brass-contrast);
+}
+
+/* O pino ocupa a parada inteira, com a folga dela: quem arrasta vê a cor chegar no nome. */
+.lb-alca-altura__pino {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 44px;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.lb-alca-altura__pino::before {
+  position: absolute;
+  inset: 4px;
+  content: '';
+  background: var(--lb-color-brass);
+  border-radius: var(--lb-radius-md);
+  transition: transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+/* Na mão o pino é o dedo: sem atraso nenhum. Pela seta do teclado também não corre. */
+.lb-alca-altura[data-na-mao] .lb-alca-altura__pino,
+.lb-alca-altura__trilho:focus-visible .lb-alca-altura__pino {
+  transition: none;
+}
+
+.lb-alca-altura[data-na-mao] .lb-alca-altura__pino::before {
+  transform: scale(0.96);
+}
+
+.lb-alca-altura__aviso {
+  position: absolute;
+  top: calc(100% + var(--lb-space-2));
+  right: 0;
+  width: 180px;
+  margin: 0;
+  padding: var(--lb-space-2) var(--lb-space-3);
+  font-size: var(--lb-font-size-sm);
+  line-height: var(--lb-font-leading-normal);
+  color: var(--lb-color-parchment);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-alca-altura__parada:hover:not([data-agora]) {
+    color: var(--lb-color-parchment);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-alca-altura__pino,
+  .lb-alca-altura__pino::before {
+    transition: none;
+  }
+}

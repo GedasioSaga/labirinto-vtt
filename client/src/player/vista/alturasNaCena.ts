@@ -1,0 +1,190 @@
+/**
+ * O RELEVO COM ALTURA NA TELA DA JOGADORA: só as células e os pedaços de passagem que o recorte trouxe, sob a máscara do que ela
+ * conhece. O que ela não conhece é pintado como a célula vista mais perto, e a pedra continua até sumir na névoa.
+ *
+ * De baixo, a névoa corta na beira do chão de cima; `faixasDaBeira` descobre um palmo do outro lado, onde passa a borda clara.
+ */
+import { Container, Graphics } from 'pixi.js'
+import { tokenRadiusOf } from '../../lib/doorReach'
+import { pisoDe } from '../../lib/pisoDaEntidade'
+import type { Caixa } from '../../lib/texturas'
+import { LATAO } from '../../pixi/bairro/riscos'
+import { criarPlacas } from '../../pixi/relevo/placasDoRelevo'
+import { doQueOChaoDepende, quemPassaEmbaixo, reservasDoAndar } from '../../pixi/relevo/relevoDoMapa'
+import { criarRelevoNoPalco, type RelevoNoPalco } from '../../pixi/relevo/relevoNoPalco'
+import { SEM_ROCHA_SOZINHA } from '../../regras/caverna/gestos'
+import { cadaCelula, medidaDaMalha, type MedidaDaMalha } from '../../regras/caverna/malha'
+import { lerBlocoDeTrilhos } from '../../regras/ferrovia/blocoDeTrilhos'
+import { quedaPerto } from '../../regras/relevo/altura'
+import { pecasDoRelevo, relevosDoMapa, type RelevoDePe } from '../../regras/relevo/dePe'
+import { celulaEm } from '../../regras/relevo/malha'
+import { dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas'
+import { comOVoo } from '../../regras/veiculo/noAr'
+import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
+import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
+import type { MapData, RegionPoint } from '../../types/map'
+import { faixaDaCaverna } from './cavernaNaCena'
+import { prefersReducedMotion } from './constantes'
+import { SEM_FAIXAS, type FaixaNaNevoa } from './facesDaRocha'
+
+/** Quanto do chão de cima aparece para quem está embaixo, em quadrados: a borda clara. */
+const BEIRA_A_VISTA = 0.75
+const DO_LADO_DE_CA = 0.06
+/** A que distância da linha se pergunta qual lado é o alto: dentro da célula encostada nela. */
+const NA_CELULA = 0.24
+/** A placa fica acima da que conta os quadrados do arrasto, em px da tela. */
+const ACIMA_DA_FICHA_PX = 46
+
+export interface AlturasNaCena {
+  atualizar: (map: MapData) => void
+  ajustarAVista: (vista: Caixa | null) => void
+  /** O tamanho da queda ao lado da ficha que ela arrasta. `null` = soltou. */
+  dizerAQueda: (map: MapData, arrasto: (RegionPoint & { readonly tokenId: string }) | null, escala: number) => void
+  /** As faixas da beira que a última névoa descobriu. */
+  naNevoa: readonly FaixaNaNevoa[]
+}
+
+const deCadaRelevo = new WeakMap<RelevoDePe, readonly FaixaNaNevoa[]>()
+
+const relevoDela = (map: MapData): RelevoDePe | undefined => (map.alturasVistas === undefined ? undefined : relevosDoMapa(map).at(0))
+
+/** O palmo de chão alto junto de cada beira que ela conhece. O mesmo relevo devolve a MESMA lista. */
+export function faixasDaBeira(map: MapData): readonly FaixaNaNevoa[] {
+  const r = relevoDela(map)
+  if (r === undefined) return SEM_FAIXAS
+  const prontas = deCadaRelevo.get(r)
+  if (prontas !== undefined) return prontas
+  const { malha: M, grade } = r
+  const altura = (x: number, y: number): number => {
+    const q = celulaEm(M, x / grade, y / grade)
+    return q < 0 ? 0 : M.H[q]
+  }
+  const faixas = r.linhas.olhar.flatMap(({ x1, y1, x2, y2 }): FaixaNaNevoa[] => {
+    const comprido = Math.hypot(x2 - x1, y2 - y1)
+    if (comprido < 1e-6) return []
+    const [mx, my] = [(x1 + x2) / 2, (y1 + y2) / 2]
+    const [nx, ny] = [(-(y2 - y1) / comprido) * grade, ((x2 - x1) / comprido) * grade]
+    const [deUm, doOutro] = [altura(mx + nx * NA_CELULA, my + ny * NA_CELULA), altura(mx - nx * NA_CELULA, my - ny * NA_CELULA)]
+    if (deUm === doOutro) return []
+    // `u` aponta para o alto.
+    const [ux, uy] = deUm > doOutro ? [nx, ny] : [-nx, -ny]
+    const em = (x: number, y: number, quanto: number): RegionPoint => ({ x: x + ux * quanto, y: y + uy * quanto })
+    return [{
+      deCa: [em(mx, my, -DO_LADO_DE_CA)],
+      face: [em(x1, y1, -DO_LADO_DE_CA), em(x2, y2, -DO_LADO_DE_CA), em(x2, y2, BEIRA_A_VISTA), em(x1, y1, BEIRA_A_VISTA)],
+    }]
+  })
+  deCadaRelevo.set(r, faixas)
+  return faixas
+}
+
+/** Ela recebe o trilho pronto, e não a linha: o mato do relevo sai do leito pelos dormentes. */
+function semMatoNoTrilho(reservas: Uint8Array, { trilhosVistos = [], grid }: MapData, grade: number, medida: MedidaDaMalha): Uint8Array {
+  if (trilhosVistos.length === 0) return reservas
+  const bits = reservas.slice()
+  for (const { x, y, comp } of trilhosVistos.flatMap((b) => lerBlocoDeTrilhos(b, grid).dormentes)) {
+    const [cx, cy, meio] = [x / grade, y / grade, (comp * grid) / grade / 2]
+    cadaCelula(medida, [cx - meio, cy - meio, cx + meio, cy + meio], (q) => { if (bits[q] === 0) bits[q] = SEM_ROCHA_SOZINHA })
+  }
+  return bits
+}
+
+function relevoDoRecorte(map: MapData): RelevoParaPintar | null {
+  const { caraDasAlturas } = map
+  const r = relevoDela(map)
+  if (r === undefined || caraDasAlturas === undefined) return null
+  const { grade, base, cara, nevoaDe, passagens } = caraDasAlturas
+  // O recorte é de um andar só, e cada peça diz qual: vale o da primeira.
+  const piso = pisoDe(map.regions[0] ?? map.floor[0] ?? map.walls[0] ?? map.tokens[0] ?? {})
+  const medida = medidaDaMalha(map, grade)
+  return relevoParaPintar(r.malha, { grade, base, cara, nevoaDe, reservas: semMatoNoTrilho(reservasDoAndar(map, piso, grade, medida), map, grade, medida), chaoPintado: materialDoChaoPintado(map), trechos: passagens })
+}
+
+export type FaixaDasAlturas =
+  | 'relevoBaseMask' | 'relevoBase' | 'relevoChaoMask' | 'relevoChao' | 'relevoPedraMask' | 'relevoPedra'
+  | 'relevoPontesMask' | 'relevoPontes' | 'relevoPontesPorCimaMask' | 'relevoPontesPorCima'
+
+/** O pintor só nasce na primeira célula: a cena sem relevo não paga. */
+export function montarAlturasNaCena(el: HTMLElement, mascaras: { readonly conhecido: Graphics; readonly visao: Graphics }, pedir: () => void): { readonly faixas: Readonly<Record<FaixaDasAlturas, Container>>; readonly alturas: AlturasNaCena } {
+  const [base, chao, pedra, pontes] = ['relevoBase', 'relevoChao', 'relevoPedra', 'relevoPontes'].map((nome) => faixaDaCaverna(nome, mascaras.conhecido))
+  const porCima = faixaDaCaverna('relevoPontesPorCima', mascaras.visao)
+  // A placa é da ficha dela: fica fora da máscara.
+  const placa = criarPlacas()
+  const acimaDasFichas = new Container({ label: 'relevoPontesPorCima' })
+  acimaDasFichas.eventMode = 'none'
+  acimaDasFichas.interactiveChildren = false
+  acimaDasFichas.addChild(porCima.no, placa.camada)
+  let palco: RelevoNoPalco | null = null
+  let vista: Caixa | null = null
+  let desenhado: readonly unknown[] = []
+  let fichas: MapData['tokens'] | null = null
+  let comPlaca = false
+  const contar = (): void => {
+    const conta = palco?.conta()
+    el.dataset.azulejosDoRelevo = String(conta?.naVista ?? 0)
+    el.dataset.relevoFaltam = String(conta?.faltam ?? 0)
+  }
+  function nascer(): RelevoNoPalco {
+    const novo = criarRelevoNoPalco({
+      semMovimento: prefersReducedMotion,
+      aoMudar: () => {
+        contar()
+        pedir()
+      },
+    })
+    novo.ajustarAVista(vista)
+    base.no.addChild(novo.base)
+    chao.no.addChild(novo.chao)
+    pedra.no.addChild(novo.pedra)
+    pontes.no.addChild(novo.pontes)
+    porCima.no.addChild(novo.pontesPorCima)
+    return novo
+  }
+  pedra.no.on('destroyed', () => palco?.destruir())
+  return {
+    faixas: {
+      relevoBaseMask: base.mascara,
+      relevoBase: base.no,
+      relevoChaoMask: chao.mascara,
+      relevoChao: chao.no,
+      relevoPedraMask: pedra.mascara,
+      relevoPedra: pedra.no,
+      relevoPontesMask: pontes.mascara,
+      relevoPontes: pontes.no,
+      relevoPontesPorCimaMask: porCima.mascara,
+      relevoPontesPorCima: acimaDasFichas,
+    },
+    alturas: {
+      atualizar(map) {
+        const agora = [map.id, ...pecasDoRelevo(map), ...(map.alturasVistas === undefined ? [] : [map.texturas, map.trilhosVistos, ...doQueOChaoDepende(map)])]
+        if (agora.length !== desenhado.length || !agora.every((v, i) => v === desenhado[i])) {
+          desenhado = agora
+          fichas = null
+          const relevo = relevoDoRecorte(map)
+          if (relevo !== null) palco ??= nascer()
+          for (const { no } of [base, chao, pedra, pontes, porCima]) no.visible = relevo !== null
+          palco?.atualizar(relevo, map.id)
+          contar()
+        }
+        if (palco === null || fichas === map.tokens) return
+        fichas = map.tokens
+        const r = relevoDela(map)
+        palco.quemEstaEmbaixo(r === undefined ? [] : quemPassaEmbaixo(map, r, null))
+      },
+      ajustarAVista(nova) {
+        vista = nova
+        palco?.ajustarAVista(nova)
+      },
+      dizerAQueda(map, arrasto, escala) {
+        if (arrasto === null && !comPlaca) return
+        const ficha = arrasto === null || map.alturasVistas === undefined ? undefined : map.tokens.find((t) => t.id === arrasto.tokenId)
+        const queda = ficha === undefined || arrasto === null ? null : quedaPerto(map, { ...comOVoo(map, ficha), x: arrasto.x, y: arrasto.y })
+        comPlaca = queda !== null
+        if (ficha === undefined || arrasto === null || queda === null) placa.mostrar([], escala)
+        else placa.mostrar([{ x: arrasto.x, y: arrasto.y, texto: queda === 'semFundo' ? NAO_DA_PARA_VER_O_FUNDO : dizerQueda(queda), cor: LATAO, acima: tokenRadiusOf(ficha, map.grid) * escala + ACIMA_DA_FICHA_PX }], escala)
+        pedir()
+      },
+      naNevoa: SEM_FAIXAS,
+    },
+  }
+}

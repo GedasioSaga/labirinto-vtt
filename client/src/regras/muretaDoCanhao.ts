@@ -7,7 +7,7 @@
  * A porta fechada à vista não é mureta: a bala bate nela e a arromba. A porta secreta é parede dos dois lados (no mapa do
  * mestre e no da jogadora), então a tela dela nunca diz qual das duas é.
  */
-import { MIN_HIT_DISTANCE, PARALLEL_EPSILON, type Segment } from '../lib/linhaDeVisao'
+import { MIN_HIT_DISTANCE, PARALLEL_EPSILON, trechoSegura, type Segment } from '../lib/linhaDeVisao'
 import type { Prop } from '../types/map'
 import type { Ponto } from './canhao'
 
@@ -93,8 +93,8 @@ function cruzamentos(de: Ponto, ate: Ponto, paredes: readonly TrechoDoTiro[]): C
   if (longe < MIN_HIT_DISTANCE) return []
   const lista: Cruzamento[] = []
   for (const s of paredes) {
-    // A janela que só segura o olhar de longe não segura a bala.
-    if (s.soDePerto !== undefined) continue
+    // A janela que só segura o olhar de longe não segura a bala; nem a beira do relevo, a de quem atira do alto.
+    if (s.soDePerto !== undefined || !trechoSegura(s, 0, 'olho', de)) continue
     const ex = s.x2 - s.x1
     const ey = s.y2 - s.y1
     const denom = dx * ey - dy * ex

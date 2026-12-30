@@ -10,6 +10,7 @@ import { tokenSizeInSquares } from '../tokenSize'
 import type { FichaNoCaminho } from './busca'
 import type { MapaDoCaminho } from './malha'
 import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
+import { fichasNoAr, mapaEmQueElaAnda, veiculoNoArDe } from '../../regras/veiculo/noAr'
 
 /**
  * O que o motor precisa de uma cena para mover a ficha `tokenId`: as paredes
@@ -17,7 +18,8 @@ import { separadasPeloMorro } from '../../regras/ferrovia/naCena'
  * abismos, `paredesDoNpc`), o raio dela e
  * as outras fichas do mesmo piso. Ficha de outro piso não atrapalha, parede de
  * outro piso não barra. O jeito de andar vale como na ficha do jogador: quem
- * escala sobe o barranco, quem voa passa por cima dele e do buraco.
+ * escala sobe o barranco, quem voa passa por cima dele e do buraco. O dirigível no ar não desvia de nada do chão nem é
+ * obstáculo para quem está nele, e quem vai a bordo não atrapalha o próprio veículo (30/12/2026).
  */
 export interface EntradaDaFicha {
   mapa: MapaDoCaminho
@@ -39,10 +41,12 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   if (token === undefined) return null
   const piso = pisoDe(token)
   const doPiso = mapaDoPiso(map, piso)
+  const noAr = fichasNoAr(map)
+  const emQueVoa = (t: Token): string => veiculoNoArDe(map, t)?.id ?? t.id
   const fichas: FichaNoCaminho[] = []
   for (const t of doPiso.tokens) {
     // Quem passa por baixo, no túnel do trem, não está no caminho de ninguém.
-    if (t.id === tokenId || separadasPeloMorro(map, t, token)) continue
+    if (t.id === tokenId || separadasPeloMorro(map, t, token) || noAr.has(t.id) !== noAr.has(tokenId) || emQueVoa(t) === emQueVoa(token)) continue
     const onde = posicoes?.get(t.id) ?? t
     fichas.push({ id: t.id, x: onde.x, y: onde.y, raio: raioDaFicha(t, map.grid) })
   }
@@ -51,10 +55,12 @@ export function entradaDaFicha(map: MapData, tokenId: string, posicoes?: Readonl
   // ABISMO (16/11/2026) entra igual: o NPC dá a volta na boca.
   const aqui = posicoes?.get(tokenId) ?? token
   const { grid, width, height } = map
-  const abismos = atravessaOBuraco(token) ? undefined : abismosDoMapa(map)
-  const walls = paredesDoNpc(paredesDoChaoParaAFicha(doPiso.walls, map, token), map.props, grid, piso, aqui, map.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
+  const sente = mapaEmQueElaAnda(map, token)
+  const abismos = atravessaOBuraco(token) ? undefined : abismosDoMapa(sente)
+  const paredes = noAr.has(tokenId) ? sente.walls : doPiso.walls
+  const walls = paredesDoNpc(paredesDoChaoParaAFicha(paredes, sente, token), sente.props, grid, piso, aqui, sente.carimbos, abismos, porCimaDoQueElaPassa(token, grid))
   // A mesma linha que segura o jogador, a meia casa da terra (`segmentosDoMapa`).
-  const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(map, piso, grid / 2)
+  const barranco = atravessaOBarranco(token) ? undefined : faixaDoBarranco(sente, piso, grid / 2)
   return {
     mapa: { walls, grid, width, height, ...(barranco === undefined ? {} : { barranco }) },
     raio: raioDaFicha(token, map.grid),

@@ -12,6 +12,7 @@ import { wallLetsSightThrough } from '../../lib/visibility'
 import { AJUSTE_DA_PENUMBRA, separarOlhares, type ParedeDaPenumbra } from '../../pixi/mapaDePenumbra'
 import { anelNaBorda, bordaDoMapa } from '../../regras/bordaDoMapa'
 import { paredesVisiveis } from '../../regras/camadas'
+import { faixasDaBeira } from './alturasNaCena'
 import { SEM_FAIXAS, desfazerPontas, facesConhecidas, faixasAVista, faixasDaRocha, type FaixaDaRocha } from './facesDaRocha'
 import type { Scene } from './cena'
 import { gasDaPenumbra } from './gasNaCena'
@@ -64,9 +65,11 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
   // As máscaras só mudam com snapshot novo, com paredes novas ou com a pedra do túnel; o slider de brilho só repinta a camada acima.
   const noTunel = scene.porCimaDoTunel.aberto
   const rocha = faixasDaRocha(map)
-  if (vision === scene.lastVision && explored === scene.lastExplored && exploradoDeBaixo === scene.lastExploradoDeBaixo && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa && rocha === scene.caverna.naNevoa && rochaDeBaixo === (scene.caverna.deBaixoNaNevoa ?? SEM_FAIXAS)) return
+  const beira = faixasDaBeira(map)
+  if (vision === scene.lastVision && explored === scene.lastExplored && exploradoDeBaixo === scene.lastExploradoDeBaixo && corpos === scene.lastFogCorpos && noTunel === scene.porCimaDoTunel.naNevoa && rocha === scene.caverna.naNevoa && beira === scene.alturas.naNevoa && rochaDeBaixo === (scene.caverna.deBaixoNaNevoa ?? SEM_FAIXAS)) return
   scene.caverna.naNevoa = rocha
   scene.caverna.deBaixoNaNevoa = rochaDeBaixo
+  scene.alturas.naNevoa = beira
   scene.porCimaDoTunel.naNevoa = noTunel
   // A troca do passo da penumbra: a foto do escuro de agora, ANTES de as máscaras mudarem.
   penumbra?.guardarAntes(map.id, map.grid)
@@ -88,15 +91,19 @@ export function redrawFog(scene: Scene, map: MapData, vision: RegionPoint[][], e
     scene.visionMask.poly(faixa, true).fill({ color: 0xffffff })
     scene.knownMask.poly(faixa, true).fill({ color: 0xffffff })
   }
-  // CAVERNA: a face da pedra. A que ela vê abre nas duas; a que só lembra, na do conhecido. No túnel, a pedra dele é que está por cima.
-  // Onde a beira acaba, a face se desfaz na névoa. As duas cavernas em separado: a beira de uma não emenda na da outra.
+  // CAVERNA E RELEVO: a face da pedra e a beira do chão alto. A que ela vê abre nas duas; a que só lembra, na do conhecido. No túnel, a
+  // pedra dele é que está por cima.
+  // Onde a beira da rocha acaba, a face se desfaz na névoa. As duas cavernas em separado: a beira de uma não emenda na da outra.
   const rochas = noTunel ? [] : [rocha, rochaDeBaixo].filter((lista) => lista.length > 0)
   for (const lista of rochas) {
     for (const { face } of desfazerPontas(faixasAVista(lista, polygons), width, height)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
     for (const { face } of facesConhecidas(lista, width, height)) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   }
+  const beiras = noTunel ? [] : beira
+  for (const { face } of faixasAVista(beiras, polygons)) abrirAFace(scene.visionMask, anelNaBorda(borda, face))
+  for (const { face } of beiras) abrirAFace(scene.knownMask, anelNaBorda(borda, face))
   let runs = 0
-  let memoryRings = rochas.length
+  let memoryRings = rochas.length + beiras.length
   if (explored) {
     // O contorno lembrado vem com a MESMA borda que o jogador viu ao vivo; sem
     // ele a memória sairia recortada em degrau de célula, faltando a faixa que

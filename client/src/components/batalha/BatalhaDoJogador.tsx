@@ -45,7 +45,7 @@ import './batalha.css'
 import './combate.css'
 import type { MapaDoAlcance } from '../../lib/batalha/alcance/quemEntra'
 import { comoATelaDela, mapaDaMiraDaFicha } from '../../lib/batalha/alcance/segmentos'
-import type { CondicaoPropria, MapData } from '../../types/map'
+import type { CondicaoPropria, MapData, Token } from '../../types/map'
 import type { MiraNaMesaNoFio } from '../../tipos/rede'
 import { ligarEnvioDaMira, useMirasDaMesaNoChao } from '../../stores/batalha/miraNaMesa'
 
@@ -70,7 +70,7 @@ import { ligarEnvioDaMira, useMirasDaMesaNoChao } from '../../stores/batalha/mir
 // U4: o contrato dos pedidos mora com a função que os monta (`pedidosDaVez.ts`); sai daqui também para quem já importava.
 export type { ConexaoDaBatalha }
 
-export interface FichaDoJogador {
+export interface FichaDoJogador extends Pick<Token, 'piso' | 'movimento' | 'naPonte'> {
   id: string
   name: string
   imageData?: string | null
