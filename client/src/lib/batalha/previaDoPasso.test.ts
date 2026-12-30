@@ -6,9 +6,13 @@
  * (é o esbarrão que a tela avisa).
  */
 import { describe, expect, it } from 'vitest'
+import { mapaComOJeitoDoVeiculo } from '../../regras/movimento/jeito'
+import { objetoViraVeiculo } from '../../regras/veiculo/conversao'
+import { filterMapForPlayer } from '../fogFilter'
 import { createEmptyMap } from '../mapFactory'
 import { validateTokenMove } from '../moveValidation'
-import type { MapData, Token } from '../../types/map'
+import type { MapData, Prop, Token } from '../../types/map'
+import { criarCalculoDoAlcance } from './alcanceNoCampo'
 import { GRID, inteiro, parede, sorteador } from './batalha.fixture'
 import { centroDaCasa, type Casa } from './blocos'
 import { previaDoPassoEmBatalha } from './previaDoPasso'
@@ -66,5 +70,36 @@ describe('prévia do passo em batalha (B6)', () => {
     const noHost = passoNoHost(host, recorte, para)
     expect(previa).toMatchObject({ ok: true, blocos: 4 })
     expect(noHost).toMatchObject({ ok: true, blocos: 1, ...centroDaCasa({ col: 19, row: 5 }, GRID) })
+  })
+
+  it('quem dirige o que nada sai de baixo da ponte na prévia e no alcance, como no host; só ela recebe o jeito do veículo', () => {
+    const naCasa = (col: number, row: number, mobilia: Prop['mobilia'], largura: number, altura: number): Prop => ({ id: mobilia ?? '', src: '', ...centroDaCasa({ col, row }, GRID), width: largura * GRID, height: altura * GRID, linkedMapPath: null, mobilia })
+    const baia: NonNullable<MapData['aguas']>[number] = { id: 'baia', tipo: 'lago', reto: true, barra: true, cor: '#2f7f8f', pontos: [[1, 1], [23, 1], [23, 13], [1, 13]].map(([x, y]) => ({ x: x * GRID, y: y * GRID })) }
+    const debaixo = { col: 8, row: 6 }
+    const gente = [ficha('ana', debaixo), ficha('bia', debaixo)]
+    const vazia: MapData = { ...mapa([], gente), movement: {}, aguas: [baia], offFloor: 'free' }
+    const ponte = naCasa(12, 6, 'ponte', 23, 1)
+    const comGente = (map: MapData): MapData => ({ ...map, tokens: map.tokens.map((t) => (t.veiculo === undefined ? t : { ...t, veiculo: { ...t.veiculo, passageiros: ['ana', 'bia'] } })) })
+    const doBote = comGente(objetoViraVeiculo({ ...vazia, props: [ponte, naCasa(debaixo.col, debaixo.row, 'bote', 3, 1.5)] }, 'bote', 'v'))
+    const deDisco: MapData = { ...vazia, props: [ponte], tokens: [...gente, { ...ficha('v', debaixo), movimento: { jeito: 'nadar', doDono: ['voar'] }, veiculo: { lugares: 4, passageiros: ['ana', 'bia'] } }] }
+    for (const [nome, map] of Object.entries({ 'bote com corpo': doBote, 'veículo de disco': deDisco })) {
+      const telaDe = (quem: string): MapData => filterMapForPlayer(map, 'p', { p: [quem] }, 30 * GRID).map
+      const recorte = telaDe('ana')
+      const veiculo = map.tokens.find((t) => t.id === 'v') ?? null
+      for (const row of [2, 6, 11]) {
+        const alvo = centroDaCasa({ col: 14, row }, GRID)
+        const noHost = validateTokenMove(mapaComOJeitoDoVeiculo(map, 'ana', veiculo), { playerId: 'p', tokenId: 'ana', ...alvo }, { p: ['ana'] }, { occupants: [], batalha: { paredesDoJogador: recorte.walls } })
+        expect(noHost, `${nome}: o host leva à linha ${row}`).toMatchObject({ ok: true, ...alvo })
+        expect(previaDoPassoEmBatalha(recorte, 'ana', alvo), `${nome}: a prévia até a linha ${row}`).toMatchObject(noHost)
+      }
+      const [dela, doMestre] = [recorte, map].map((m) => criarCalculoDoAlcance()(m, 'ana', 5) ?? [])
+      expect(dela, `${nome}: a água dos dois lados da ponte está ao alcance`).toEqual(expect.arrayContaining([{ col: 8, row: 3 }, { col: 8, row: 9 }]))
+      expect(dela, `${nome}: o alcance é o do mestre`).toEqual(doMestre)
+
+      const marca = (quem: string, tela: string) => telaDe(tela).tokens.find((t) => t.id === quem)?.aBordo
+      expect([marca('ana', 'ana')?.movimento, marca('bia', 'bia')?.movimento, marca('ana', 'bia')], nome).toEqual([{ jeito: 'nadar' }, undefined, undefined])
+      expect(JSON.stringify(telaDe('bia')), `${nome}: quem vai de carona não sabe como ele anda`).not.toContain('nadar')
+      expect(JSON.stringify(recorte), `${nome}: o que o mestre deixa o veículo ligar não sai`).not.toContain('doDono')
+    }
   })
 })
