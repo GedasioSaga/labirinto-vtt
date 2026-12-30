@@ -57,7 +57,9 @@ describe('a forma do telhado no renderer', () => {
     expect(m.subidas).toHaveLength(2)
     const deUmaVez = comecarTelhadoDeForma(SALA, { telhado: casaDeVila, chamine: false }, 'telhas', BARRO, 1, 64, 0)
     deUmaVez.pintarLinhas(Infinity)
-    expect(Buffer.compare(Buffer.from(m.subidas[1].pixels), Buffer.from(deUmaVez.imagem.pixels)), 'os mesmos bytes').toBe(0)
+    const emFatias = m.subidas[1].pixels
+    expect(emFatias.length).toBe(deUmaVez.imagem.pixels.length)
+    expect(deUmaVez.imagem.pixels.findIndex((byte, i) => byte !== emFatias[i]), 'os mesmos bytes').toBe(-1)
 
     // A fumaça e a janela apagada são postas por cima: não repintam nada.
     expect(m.desenhar({ ...casaDeVila, fumaca: true, lucarnasApagadas: true })).toBe(0)
