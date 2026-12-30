@@ -3,6 +3,7 @@
  * com o número 50 (e o mapa sem nada disso segue sem ele), e a água e a nuvem andam sem salto e param com "menos movimento".
  */
 import { describe, expect, it } from 'vitest'
+import { acharPlataformasProntas } from '../../components/ceu/plataformasProntas'
 import { comABaseNoCeu } from '../../regras/ceu/cenaPronta'
 import { ehPlataformaNoAr } from '../../regras/ceu/plataforma'
 import { movelQueMexe } from '../../texturas/meioTermo/moveis/pecasQueMexem'
@@ -20,11 +21,17 @@ import { versoesDoMovel } from './versoes'
 
 /** Os nomes do pedido: os que ganharam desenho novo e os que já existiam. */
 const NA_BUSCA: readonly (readonly [string, TipoMobilia])[] = [
-  ['cúpula', 'cupulaDeCobre'], ['domo', 'cupulaDeCobre'], ['prédio redondo', 'predioRedondo'], ['torre com sino', 'campanario'], ['campanário', 'campanario'],
-  ['balão', 'balaoDeSustentacao'], ['hélice', 'turbinaDeSustentacao'], ['turbina', 'turbinaDeSustentacao'], ['escada caracol', 'escadaEmCaracol'],
-  ['jardim suspenso', 'jardimSuspenso'], ['cascata', 'cascataDoCeu'], ['cachoeira', 'cascataDoCeu'], ['nuvem', 'nuvemSolta'], ['pássaros', 'passarosLonge'],
-  ['guindaste', 'guindasteDeTorre'], ['antena', 'antenaGiratoria'], ['para-raios', 'paraRaios'], ['farol', 'farol'], ['âncora', 'ancoraDeCeu'], ['tanque', 'tanqueDeVapor'],
-  ['holofote', 'holofoteGiratorio'], ['elevador', 'elevadorDeGrade'], ['relógio de praça', 'posteComRelogio'], ['estátua', 'estatua'], ['bandeira', 'mastroComBandeira'],
+  ['cúpula de cobre', 'cupulaDeCobre'], ['domo', 'cupulaDeCobre'], ['prédio redondo', 'predioRedondo'], ['torre alta com sino', 'campanario'], ['campanário', 'campanario'],
+  ['balão de sustentação', 'balaoDeSustentacao'], ['hélice', 'turbinaDeSustentacao'], ['turbina de sustentação', 'turbinaDeSustentacao'], ['escada em caracol', 'escadaEmCaracol'],
+  ['jardim suspenso', 'jardimSuspenso'], ['cascata de água', 'cascataDoCeu'], ['cachoeira', 'cascataDoCeu'], ['nuvem solta', 'nuvemSolta'], ['pássaros longe', 'passarosLonge'],
+  ['guindaste de carga', 'guindasteDeCorrente'], ['guindaste de carga', 'guindasteDeTorre'], ['antena', 'antenaGiratoria'], ['para-raios', 'paraRaios'], ['farol do céu', 'farol'],
+  ['âncora de nuvem', 'ancoraDeCeu'], ['tanque de água', 'caixaDAguaElevada'], ['holofote', 'holofoteGiratorio'], ['elevador de corrente', 'elevadorDeGrade'],
+  ['relógio de praça', 'posteComRelogio'], ['estátua', 'estatua'], ['bandeira comprida', 'bandeiraComprida'],
+]
+/** As que se desenham com a ferramenta Chão, na mesma busca, pela forma e pela cara do pedido. */
+const PLATAFORMAS_NA_BUSCA: readonly (readonly [string, string])[] = [
+  ['plataforma redonda', 'plataforma-redonda'], ['plataforma retangular', 'plataforma-reta'], ['plataforma em L', 'plataforma-em-l'], ['plataforma em anel', 'plataforma-em-anel'],
+  ['plataforma livre', 'plataforma-livre'], ['ponte em arco', 'ponte-de-ferro'], ['passarela de grade', 'passarela-de-grade'], ['ilha de rocha', 'ilha-de-rocha'],
 ]
 const PASSO_MS = 100
 /** Quanto a peça ainda pode aparecer no recomeço da travessia, com um quadro a cada 0,1 s: o fio de água dá a volta em um segundo. */
@@ -37,6 +44,7 @@ describe('as bases no céu (30/12/2026)', () => {
     // O farol, a estátua e o relógio de praça moram na ferramenta Construção, com a mesma busca.
     const itens = [...TIPOS_DO_OBJETO, ...TIPOS_DA_CONSTRUCAO].map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: tituloDoGrupo(grupoDoObjeto(tipo)) }))
     for (const [nome, tipo] of NA_BUSCA) expect.soft(acharObjetos(itens, nome).map((item) => item.tipo), nome).toContain(tipo)
+    for (const [nome, id] of PLATAFORMAS_NA_BUSCA) expect.soft(acharPlataformasProntas(nome).map((p) => p.id), nome).toEqual([id])
     for (const tipo of IDS_DAS_BASES_NO_CEU) expect.soft(versoesDoMovel(tipo)?.opcoes.length ?? 0, tipo).toBeGreaterThanOrEqual(3)
     const paredes = MATERIAIS_DA_PAREDE.slice(-2).map(({ id }) => id)
     expect(paredes).toEqual(['ferro-com-vitral-ambar', 'parapeito-de-latao'])
@@ -46,7 +54,7 @@ describe('as bases no céu (30/12/2026)', () => {
   it('a cena pronta entra por cima, vai e volta do arquivo inteira com o número 50, e o mapa sem ela não o ganha', () => {
     let n = 0
     const vazio = createEmptyMap('m', 'Céu', 30, 20, 64)
-    const antes: MapData = { ...vazio, floor: [{ id: 'de-antes', op: 'add', modifiers: {}, shape: { kind: 'rect', cx: 300, cy: 300, w: 200, h: 200 } }] }
+    const antes: MapData = { ...vazio, offFloor: 'free', floor: [{ id: 'de-antes', op: 'add', modifiers: {}, shape: { kind: 'rect', cx: 300, cy: 300, w: 200, h: 200 } }] }
     const { map, avisos } = comABaseNoCeu(antes, 0, 'noite', () => `n${(n += 1)}`)
     expect(avisos).toEqual([])
     expect([map.floor[0], map.periodoFixo, map.ladoDeFora?.paisagem]).toEqual([antes.floor[0], 'noite', 'nuvens'])
@@ -61,6 +69,8 @@ describe('as bases no céu (30/12/2026)', () => {
     expect(volta.floor).toEqual(map.floor)
     expect(volta.props.map(({ mobilia, mobiliaVersao, x, y, width }) => ({ mobilia, mobiliaVersao, x, y, width }))).toEqual(map.props.map(({ mobilia, mobiliaVersao, x, y, width }) => ({ mobilia, mobiliaVersao, x, y, width })))
     expect(doArquivo(serializeMap(antes)).versaoDoFormato ?? 0).toBeLessThan(50)
+    // Onde só se anda e se vê no Chão, quem joga veria uma plataforma de cada vez: o mestre é avisado.
+    expect(comABaseNoCeu({ ...antes, offFloor: 'blocked' }, 0, 'noite', () => `n${(n += 1)}`).avisos).toEqual([expect.stringContaining('"Fora do Chão"')])
     // Com fundo e hora próprios, os da cena ficam, e o mestre é avisado.
     expect(comABaseNoCeu({ ...antes, periodoFixo: 'tarde', ladoDeFora: { paisagem: 'marAberto', altura: 'media' } }, 0, 'noite', () => `n${(n += 1)}`)).toMatchObject({ map: { periodoFixo: 'tarde', ladoDeFora: { paisagem: 'marAberto' } }, avisos: { length: 2 } })
   })

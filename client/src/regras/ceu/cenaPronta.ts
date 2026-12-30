@@ -6,6 +6,7 @@
 import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
 import { criarMovel } from '../../lib/mobilia'
 import { buildCorridorShape, buildFloorShapeFromDrag, buildFormaLivre } from '../../lib/floorTool'
+import { foraDoChaoLivre } from '../../lib/offFloor'
 import { comPeriodoFixo } from '../../lib/periodo'
 import type { Carimbo, FloorPiece, FloorShape, MapData, PlataformaNoAr, Prop, TipoMobilia } from '../../types/map'
 import { MATERIAL_DA_CARA } from './plataforma'
@@ -100,11 +101,11 @@ const OBJETOS: readonly Objeto[] = [
   { tipo: 'passarosLonge', em: [51, 39.6], versao: 'revoada' },
 ]
 
-/** As nuvens soltas: os lugares e os tamanhos são os mesmos nas duas horas, e o tom é o da hora. */
 /** As árvores da ilha, vistas de cima: o carimbo, o lugar e o tamanho em casas. */
 const ARVORES: readonly (readonly [tipo: string, em: Ponto, casas: number])[] = [
   ['copa-redonda-oliva', [6.9, 38], 3.4], ['copa-redonda', [14, 33.9], 3], ['copa-redonda-meia-luz', [14.9, 37.6], 2.3],
 ]
+/** As nuvens soltas: os lugares e os tamanhos são os mesmos nas duas horas, e o tom é o da hora. */
 const NUVENS: readonly (readonly [em: Ponto, vezes: Ponto, rente: boolean])[] = [
   [[37.6, 24.2], [0.9, 0.8], true], [[20.6, 40.8], [1.25, 1.2], false], [[51.4, 45], [1.5, 1.2], false], [[36, 3], [1.1, 0.9], true], [[3.6, 5.2], [1.1, 1.1], false], [[50.6, 32.4], [0.8, 0.8], false],
 ]
@@ -165,6 +166,7 @@ export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaBase, novo
   const temFundo = map.ladoDeFora !== undefined && map.ladoDeFora.desligado !== true
   if (temFundo) avisos.push('A cena já tinha um fundo, e ele ficou.')
   if (map.periodoFixo !== undefined && map.periodoFixo !== hora) avisos.push('A cena já tinha uma hora fixa, e ela ficou.')
+  if (!foraDoChaoLivre(map)) avisos.push('Nesta cena só se anda e se vê no Chão, então cada jogador vê só a plataforma em que está. Para verem a base inteira, deixe "Fora do Chão" livre na página Cena.')
   const comFundo = temFundo ? comPecas : { ...comPecas, ladoDeFora: FUNDO[hora] }
   return { map: map.periodoFixo === undefined && hora === 'noite' ? comPeriodoFixo(comFundo, 'noite') : comFundo, avisos }
 }
