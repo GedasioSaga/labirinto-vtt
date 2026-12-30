@@ -85,6 +85,11 @@ const FOLGA_DA_BEIRA = 0.01
 interface Opcoes {
   orcamento?: number
   ladoMaximo?: number
+  /**
+   * Os passos que são do CHÃO, e não da ferramenta (`pixi/pinturaDeCima.ts`): as peças desenhadas de novo entre as pinceladas, e o
+   * que as corta. A borracha tira só tinta, e o corte do Chão, só Chão: um não apaga nem se junta ao outro.
+   */
+  doChao?: ReadonlySet<string>
   /** O retângulo do mapa: a pintura que encosta nele passa um pouco para fora. Só a imagem exportada pede. */
   sangria?: Caixa
 }
@@ -155,6 +160,7 @@ interface PassoBruto {
   forca: number
   forma: FormaDoPasso
   caixa: Caixa
+  doChao: boolean
 }
 
 /**
@@ -172,11 +178,12 @@ export function planoDasTexturas(
   if (passos === undefined || passos.length === 0) return null
   const brutos: PassoBruto[] = []
   for (const passo of passos) {
+    const doChao = opcoes.doChao?.has(passo.id) === true
     if (passo.tipo === 'balde') {
       if (!disponivel(passo.textura)) continue
       const forma = formaDoBalde(passo.alvo, regioes, desenhos)
       if (forma === null) continue
-      brutos.push({ textura: passo.textura, forca: passo.forca, forma: { tipo: 'balde', forma }, caixa: forma.caixa })
+      brutos.push({ textura: passo.textura, forca: passo.forca, forma: { tipo: 'balde', forma }, caixa: forma.caixa, doChao })
       continue
     }
     // SALA POR CIMA (`salasPorCimaDasTexturas`): a sala que nasceu aqui apaga, na
@@ -186,14 +193,14 @@ export function planoDasTexturas(
     if (passo.tipo === 'sala') {
       const forma = formaDoBalde({ tipo: 'regiao', id: passo.regiao }, regioes, [])
       if (forma === null) continue
-      brutos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa })
+      brutos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa, doChao })
       continue
     }
     // ESVAZIAR (Alt + clique do Balde): uma borracha na forma inteira do alvo, com força cheia, como a sala.
     if (passo.tipo === 'esvaziar') {
       const forma = formaDoBalde(passo.alvo, regioes, desenhos)
       if (forma === null) continue
-      brutos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa })
+      brutos.push({ textura: null, forca: 1, forma: { tipo: 'balde', forma: { ...forma, recortes: [] } }, caixa: forma.caixa, doChao })
       continue
     }
     if (passo.tipo === 'pincel' && !disponivel(passo.textura)) continue
@@ -202,31 +209,32 @@ export function planoDasTexturas(
       forca: passo.forca,
       forma: { tipo: 'caminho', pontos: passo.pontos, raio: passo.raio },
       caixa: caixaDoCaminho(passo.pontos, passo.raio * ALCANCE_DO_PINCEL),
+      doChao,
     })
   }
 
   // Camadas (em mundo, antes da grade): onde cada passo de tinta cai.
-  const camadas: { textura: string; caixa: Caixa }[] = []
+  const camadas: { textura: string; caixa: Caixa; doChao: boolean }[] = []
   const destino: (number | null)[] = []
   const apagaDe: number[][] = []
   for (const passo of brutos) {
     if (passo.textura === null) {
       destino.push(null)
-      apagaDe.push(camadas.flatMap((camada, i) => (caixasSeTocam(camada.caixa, passo.caixa) ? [i] : [])))
+      apagaDe.push(camadas.flatMap((camada, i) => (camada.doChao === passo.doChao && caixasSeTocam(camada.caixa, passo.caixa) ? [i] : [])))
       continue
     }
     apagaDe.push([])
     let alvo = -1
     for (let i = camadas.length - 1; i >= 0; i -= 1) {
-      if (camadas[i].textura === passo.textura) {
+      if (camadas[i].textura === passo.textura && camadas[i].doChao === passo.doChao) {
         alvo = i
         break
       }
       if (caixasSeTocam(camadas[i].caixa, passo.caixa)) break
     }
-    if (alvo < 0 && camadas.length >= CAMADAS_MAXIMAS) alvo = camadas.map((c) => c.textura).lastIndexOf(passo.textura)
+    if (alvo < 0 && camadas.length >= CAMADAS_MAXIMAS) alvo = camadas.map((c) => c.doChao === passo.doChao && c.textura === passo.textura).lastIndexOf(true)
     if (alvo < 0) {
-      camadas.push({ textura: passo.textura, caixa: passo.caixa })
+      camadas.push({ textura: passo.textura, caixa: passo.caixa, doChao: passo.doChao })
       alvo = camadas.length - 1
     } else {
       camadas[alvo].caixa = unir(camadas[alvo].caixa, passo.caixa)

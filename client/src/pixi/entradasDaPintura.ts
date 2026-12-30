@@ -1,8 +1,11 @@
+import { contextoDeCamadas } from '../lib/camadas/consulta'
 import { visibleDrawings, visibleRegions } from '../lib/layers'
+import { passosDeBaixo } from '../lib/pinturaDeCima'
 import { regioesDaTerra } from '../lib/relevo'
-import type { MapData, PinceladaDeTextura, Region } from '../types/map'
+import type { FloorPiece, MapData, PinceladaDeTextura, Region } from '../types/map'
 import type { EntradaDoRelevo } from './drawRelevo'
 import type { EntradaDasTexturas } from './drawTexturas'
+import type { EntradaDaPinturaDeCima } from './pinturaDeCima'
 
 /**
  * De um mapa ao que o relevo e as texturas pintam: a mesma conta para o palco do mestre, a imagem exportada e o andar de
@@ -34,11 +37,21 @@ export function entradaDasTexturas(map: MapData, piso: number): EntradaDasTextur
   return {
     cena: `${map.id}|${piso}`,
     mapa: map,
-    passos: map.texturas,
+    // A pincelada por cima do Chão com material é pintada nas faixas dela (`entradaDaPinturaDeCima`).
+    passos: passosDeBaixo(map.texturas),
     importadas: map.texturasImportadas,
     regioes: visibleRegions(map.regions, map.hiddenLayers),
     desenhos: visibleDrawings(map.drawings, map),
   }
+}
+
+const SEM_PECAS: readonly FloorPiece[] = []
+
+/** O que as faixas de cima pintam deste mapa (`pinturaDeCima.ts`), com as mesmas formas e a mesma `cena` das texturas. */
+export function entradaDaPinturaDeCima(map: MapData, piso: number): EntradaDaPinturaDeCima {
+  // No render fiel o Chão é a imagem lá de baixo: não há peça a desenhar de novo.
+  const comPecas = map.floorStyle.renderMode !== 'raster' && contextoDeCamadas(map).mestreVe('chao')
+  return { ...entradaDasTexturas(map, piso), passos: map.texturas, floor: comPecas ? map.floor : SEM_PECAS }
 }
 
 /** O que as salas que abrem o terreno leem do mapa; quem pinta um terreno sem mapa por trás não tem nenhuma. */

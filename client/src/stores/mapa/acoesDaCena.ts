@@ -353,6 +353,8 @@ export interface AcoesDaCena {
   removerTexturaImportada: (id: string) => void
   /** Tira tudo o que a ferramenta Texturas pintou na cena aberta (as importadas ficam na biblioteca). Com desfazer. */
   apagarTodasAsTexturas: () => void
+  /** A pintura do piso em edição que está embaixo do Chão com material passa para cima dele (`lib/pinturaDeCima.ts`). Com desfazer. */
+  trazerAPinturaParaCima: () => void
   /** ÁGUA (`lib/agua/`): põe um rio, lago ou mar no piso em edição. Com desfazer. */
   porAgua: (agua: Agua) => void
   /** ÁGUA: muda uma água (cor, tipo, largura, ajustes, nome, "Barra a passagem"). `juntar` junta o arrasto de um controle num passo só. */

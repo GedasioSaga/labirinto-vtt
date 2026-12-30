@@ -617,6 +617,7 @@ function PlayerViewDoCanvas({
         scene.caminhos.destruir()
         scene.texturas.destruir()
         scene.terreno.destruir()
+        scene.pinturaDeCima.destruir()
         scene.agua.destruir()
         scene.areiaDoFundo.agua.destruir()
         scene.cachoeira.destruir()
@@ -650,6 +651,7 @@ function PlayerViewDoCanvas({
         // textura repetida acompanha a vista nova (`ajustarAVista`, drawTexturas.ts).
         scene.texturas.ajustarAVista(vistaDaCamera(scene.camera, app.screen))
         scene.terreno.ajustarAVista(vistaDaCamera(scene.camera, app.screen))
+        scene.pinturaDeCima.ajustarAVista(vistaDaCamera(scene.camera, app.screen))
         scene.pisoDoChao.ajustarAVista(vistaDaCamera(scene.camera, app.screen))
         scene.caminhos.ajustarAVista(vistaDaCamera(scene.camera, app.screen))
         scene.regionsRenderer.ajustarAVista(vistaDaCamera(scene.camera, app.screen))

@@ -1,4 +1,4 @@
-import { caixaDoCavado } from '../regras/caverna/noMapa'
+import { caixaDoCavado } from '../regras/caverna/malha'
 import { cantosDaCasa, cantosDoLugar, lugarDaPeca } from '../regras/cidade/modelos'
 import type { MapData, Drawing } from '../types/map'
 import { pieceBounds } from '../lib/floorSdf'

@@ -11,6 +11,7 @@ import { abismoPintadoOuVazio, comAbismoPintado } from '../../lib/abismoPintado'
 import { visibleRegions, visibleDrawings, visibleWalls } from '../../lib/layers'
 import { comPenhascos, riscarPenhasco as riscarPenhascoNaLista } from '../../lib/penhasco'
 import { barrancoOuVazio, comBarranco } from '../../lib/barranco'
+import { pinturaTrazidaParaCima, porCimaDoChao, temPinturaEmbaixoDoChao } from '../../lib/pinturaDeCima'
 import { comTexturas, comTexturasImportadas, nomeDaTextura, PONTOS_DA_AREA_MAX, PREFIXO_IMPORTADA, semTexturaImportada, somarPincelada } from '../../lib/texturas'
 import { comCorOuNada } from '../../lib/corDoAmbiente'
 import { comNeblina, comNeblinaPintada, somarPinceladaDeNeblina } from '../../lib/neblina'
@@ -58,7 +59,8 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       // Pelo MAPA, não pela lista: no mapa v2 Desenhos é camada própria, fora de Anotações.
       const regioes = visibleRegions(doPiso.regions, map)
       const desenhos = visibleDrawings(doPiso.drawings, map)
-      const passo: PinceladaDeTextura = { ...pincelada, id: crypto.randomUUID() }
+      // Num piso com Chão com material, ou com caverna, a tinta nova vai por cima do que já está ali.
+      const passo = porCimaDoChao(map, pisoAtivo, { ...pincelada, id: crypto.randomUUID() })
       const { lista, resultado } = somarPincelada(antes, passo, (alvo) => caixaDoAlvo(alvo, regioes, desenhos))
       // O passo novo ganha o piso em edição no `withHistory` (`nascemNoPiso`).
       if (lista !== antes) withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], lista, pisoAtivo)))
@@ -84,7 +86,7 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       const antes = doPiso.texturas ?? []
       const passo: PinceladaDeTextura = esvaziar
         ? { id: crypto.randomUUID(), tipo: 'esvaziar', alvo }
-        : { id: crypto.randomUUID(), tipo: 'balde', textura: texturaEscolhida, forca: texturaForca, alvo }
+        : porCimaDoChao(map, pisoAtivo, { id: crypto.randomUUID(), tipo: 'balde', textura: texturaEscolhida, forca: texturaForca, alvo })
       const { lista, resultado } = somarPincelada(antes, passo, (a) => caixaDoAlvo(a, regioes, desenhos))
       if (lista !== antes) withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], lista, pisoAtivo)))
       return resultado
@@ -106,6 +108,11 @@ export function criarFatiaDoTerreno(ctx: ContextoDaStore) {
       if ((mapaDoPiso(map, pisoAtivo).texturas ?? []).length === 0) return
       if (terrenoBarrado()) return
       withHistory((m) => comTexturas(m, comListaDoPiso(m.texturas ?? [], [], pisoAtivo)))
+    },
+    trazerAPinturaParaCima: () => {
+      const { map, pisoAtivo } = get()
+      if (!temPinturaEmbaixoDoChao(map, pisoAtivo) || terrenoBarrado()) return
+      withHistory((m) => comTexturas(m, pinturaTrazidaParaCima(m, pisoAtivo)))
     },
     porAgua: (agua) => {
       if (aguaBarrada()) return

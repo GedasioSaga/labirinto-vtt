@@ -15,6 +15,7 @@ import type { LeitorDoPreludio } from '../regras/reveladoNoPino'
 import { paredesComVaoDasPortas } from '../regras/vaoDaPorta'
 import type { DoorState, HazardKind, MapData, Pin, RegionPoint, Token, TokenContract, Wall } from '../types/map'
 import { cellCenter, cellRunRects } from './concealBrush'
+import { pinturaDeCimaParaJogador } from './pinturaDeCima'
 import { areaPassaPorParede, importadasParaJogador, texturasParaJogador } from './texturas'
 import { comNeblinaPintada, neblinaParaJogador, temNeblina } from './neblina'
 import { ambienteParaJogador, ambienteSemOsSegredosDoMestre, comAmbientePintado, temAmbiente } from './ambiente'
@@ -460,7 +461,7 @@ function recorteDoGrupo(
   // para nunca vir pelo `...map`.
   // Nº 26 do levantamento: o teto do piso de cima tapa a chuva também para ele, só nas casas que conhece.
   const cobertas = temAmbiente(map) && editandoUmPiso(mapaInteiro, 0) ? cobertasDoPisoDeCima(mapaDoPiso(mapaInteiro, pisoDela + 1), map, conhecidoSemASalaSecreta) : []
-  const recorte: MapData = {
+  const recorte: MapData = pinturaDeCimaParaJogador<MapData>({
     ...comCamadas,
     // CIDADE (P30): só as casas e os fundos que ela conhece; sempre escritos, para nunca virem pelo `...map`.
     ...cidadeDela.noRecorte,
@@ -471,7 +472,7 @@ function recorteDoGrupo(
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),
     ambienteSeco: temAmbiente(map) || temNeblina(map) ? salasSecasDoRecorte(map.regions, comCamadas.regions, closedRoofIds) : undefined,
     ambienteCoberto: cobertas.length > 0 ? cobertas : undefined,
-  }
+  })
 
   /**
    * O mesmo pedaço entra na VISÃO enviada. Sem isto o buraco no preto

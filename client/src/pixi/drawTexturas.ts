@@ -64,6 +64,8 @@ export interface EntradaDasTexturas {
   /** As regiões e os desenhos que ESTA tela desenha: o balde enche a forma deles. */
   regioes: readonly Region[]
   desenhos: readonly Drawing[]
+  /** Os passos que são peças do Chão (`planoDasTexturas`), e não tinta. */
+  doChao?: ReadonlySet<string>
 }
 
 export interface MedidaDasTexturas {
@@ -528,7 +530,7 @@ export function createTexturasRenderer(opcoes: OpcoesDasTexturas = {}): Texturas
   /** `sangria`: a imagem exportada, em que o chão da beira do mapa passa um pouco dela (`planoDasTexturas.ts`). */
   function planoDe(entrada: EntradaDasTexturas, sangria?: Caixa): PlanoDasTexturas | null {
     const importadas = new Set((entrada.importadas ?? []).map((t) => t.id))
-    return planoDasTexturas(entrada.passos, entrada.regioes, entrada.desenhos, (id) => importadas.has(id) || texturaDoCatalogo(id) !== null, { sangria })
+    return planoDasTexturas(entrada.passos, entrada.regioes, entrada.desenhos, (id) => importadas.has(id) || texturaDoCatalogo(id) !== null, { sangria, doChao: entrada.doChao })
   }
 
   /** Ladrilhos e máscaras do plano, prontos para montar; `null` = cancelado no meio. */
