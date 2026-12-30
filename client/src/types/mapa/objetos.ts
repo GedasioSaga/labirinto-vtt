@@ -490,9 +490,9 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
    *  (`lib/mobilia/efeitosDaPeca.ts`). Ausente = como nasce. Vai ao jogador. Grava o formato 43. */
   efeitos?: EfeitosDaPeca
   /** A LUZ DA PEÇA (29/12/2026, `lib/mobilia/luzDaPeca.ts`): a cor, o alcance e a força que o mestre escolheu. Só na peça que ilumina.
-   *  Ausente = a luz da tabela. Vai ao jogador. Grava o formato 41. */
+   *  Ausente = a luz da tabela. Vai ao jogador. Grava o formato 45. */
   luz?: LuzDaPeca
-  /** A ferramenta Caverna pôs esta peça (a tocha, o cristal): o modo Apagar dela só tira o que tem esta marca. SÓ DO MESTRE. Grava o formato 41. */
+  /** A ferramenta Caverna pôs esta peça (a tocha, o cristal): o modo Apagar dela só tira o que tem esta marca. SÓ DO MESTRE. Grava o formato 45. */
   daCaverna?: true
   /** "Rótulo para jogadores": nome curto escrito na silhueta que o jogador vê
    *  ("Guarda-roupa"). Ausente = só a silhueta, como antes deste campo — sem
