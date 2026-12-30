@@ -3,6 +3,7 @@ import { Toggle } from './Toggle'
 import { FLOOR_POLYGON_SIDES_MAX, FLOOR_POLYGON_SIDES_MIN, clampFloorPolygonSides } from '../lib/floorTool'
 import { CampoDeCorComPipeta } from './CampoDeCorComPipeta'
 import { CampoDaBorda, SeletorDeMaterial } from './TerrenoControls'
+import { PlataformaNoAr } from './ceu/PlataformaNoAr'
 
 export type FloorPiecePatch = Partial<Omit<FloorPiece, 'id'>>
 
@@ -232,6 +233,7 @@ export function FloorPieceControls({
           <SeletorDeMaterial
             id="lb-floor-piece-material"
             material={piece.material ?? null}
+            noAr={piece.flutua !== undefined}
             onChange={(material) => onChange(material === null ? { material: undefined, borda: undefined, noFundo: undefined } : { material })}
           />
           {piece.material !== undefined && (
@@ -244,6 +246,13 @@ export function FloorPieceControls({
           {piece.material !== undefined && piece.noFundo === true && (
             <p id="lb-floor-piece-fundo" className="lb-field__hint lb-field__hint--fixa">O clique no mapa passa por esta peça. Para escolhê-la, abra a página Cena e clique nela em Camadas do chão.</p>
           )}
+          {/* Desligar volta à peça comum com o material que ela tem; ligar tira a borda irregular e o "Embaixo das salas", que a moldura não usa. */}
+          <PlataformaNoAr
+            id="lb-floor-piece-ar"
+            flutua={piece.flutua ?? null}
+            contaComoChao={piece.soPintura !== true}
+            onChange={(flutua, comEla) => onChange({ flutua: flutua ?? undefined, ...(comEla === undefined ? {} : { material: comEla.material, borda: undefined, noFundo: undefined }) })}
+          />
         </>
       )}
 

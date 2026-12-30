@@ -41,6 +41,8 @@ export interface MaterialDoChao {
    * ela. `null` = material que não existia naquele app, então nenhum caminho antigo vira ele.
    */
   readonly hoje: string | null
+  /** Só aparece no painel com a Plataforma no ar ligada: a lista de quem calça uma rua não cresce. */
+  readonly noCeu?: true
 }
 
 /** Os materiais do painel, na ordem do protótipo aprovado; a Terra pisada (22/12/2026, item 16) entra ao lado da batida. */
@@ -56,6 +58,14 @@ export const MATERIAIS_DO_CHAO: readonly MaterialDoChao[] = [
   { textura: 'grama', nome: 'Grama', pedras: false, amostra: '#7dc267', hoje: '#4a6b35' },
   { textura: 'grama-calma', nome: 'Campo', pedras: false, amostra: '#84a762', hoje: null },
   { textura: null, nome: 'Liso', pedras: false, amostra: '#a8776a', hoje: '#a8776a' },
+  // As bases no céu (30/12/2026): o que calça uma plataforma.
+  { textura: 'ferro-rebitado', nome: 'Ferro rebitado', pedras: false, amostra: '#3d3e41', hoje: null, noCeu: true },
+  { textura: 'ferro-rebitado-latao', nome: 'Ferro e latão', pedras: false, amostra: '#404042', hoje: null, noCeu: true },
+  { textura: 'piso-de-latao', nome: 'Latão', pedras: false, amostra: '#776340', hoje: null, noCeu: true },
+  { textura: 'mosaico-do-ceu', nome: 'Mosaico', pedras: false, amostra: '#6a6459', hoje: null, noCeu: true },
+  { textura: 'mosaico-do-ceu-escamas', nome: 'Escamas', pedras: false, amostra: '#595a5a', hoje: null, noCeu: true },
+  { textura: 'pedra-do-ceu', nome: 'Pedra clara', pedras: false, amostra: '#9e9a91', hoje: null, noCeu: true },
+  { textura: 'grade-sobre-a-nuvem', nome: 'Grade aberta', pedras: false, amostra: '#586372', hoje: null, noCeu: true },
 ]
 
 /** Teto do id do material no arquivo (os ids da biblioteca e da importada cabem com folga). */
