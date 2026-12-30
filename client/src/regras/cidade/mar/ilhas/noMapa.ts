@@ -233,7 +233,7 @@ function levarReto(map: MapData, junto: AreaSelection, dx: number, dy: number): 
   }
 }
 
-/** Gira com a ilha o que pode girar: fichas, objetos, luzes, pinos e carimbos. */
+/** Gira com a ilha o que pode girar: fichas, com o olhar do guarda, objetos, luzes, com o facho, pinos e carimbos. */
 function levarGirando(map: MapData, junto: AreaSelection, { leva, giroEmGraus: graus }: PassoNaTela): MapData {
   const ir = <T extends { readonly id: string; readonly x: number; readonly y: number }>(itens: T[], quais: readonly string[] = []): T[] => {
     const ids = new Set(quais)
@@ -243,14 +243,18 @@ function levarGirando(map: MapData, junto: AreaSelection, { leva, giroEmGraus: g
       return { ...i, x, y }
     })
   }
+  const maisOGiro = (deAntes = 0): number => (((deAntes + graus) % 360) + 360) % 360
   const virar = <T extends { readonly id: string; readonly rotation?: number }>(itens: T[], quais: readonly string[]): T[] => {
     const ids = new Set(quais)
-    return itens.map((i) => (ids.has(i.id) ? { ...i, rotation: ((((i.rotation ?? 0) + graus) % 360) + 360) % 360 } : i))
+    return itens.map((i) => (ids.has(i.id) ? { ...i, rotation: maisOGiro(i.rotation) } : i))
   }
+  const doGuarda = new Set(junto.tokens)
+  const doFacho = new Set(junto.lights)
   const { carimbos } = map
   const carimbados = new Set(junto.carimbos)
   return {
-    ...map, tokens: virar(ir(map.tokens, junto.tokens), junto.tokens), props: virar(ir(map.props, junto.props), junto.props), lights: ir(map.lights, junto.lights), pins: ir(map.pins, junto.pins),
+    ...map, tokens: virar(ir(map.tokens, junto.tokens), junto.tokens).map((t) => (doGuarda.has(t.id) && t.vigia ? { ...t, vigia: { ...t.vigia, direcao: maisOGiro(t.vigia.direcao) } } : t)), props: virar(ir(map.props, junto.props), junto.props), 
+    lights: ir(map.lights, junto.lights).map((l) => (doFacho.has(l.id) && l.forma?.cone !== undefined ? { ...l, forma: { ...l.forma, giro: Math.round(maisOGiro(l.forma.giro)) % 360 } } : l)), pins: ir(map.pins, junto.pins),
     ...(carimbos === undefined ? {} : { carimbos: ir(carimbos, junto.carimbos).map((c) => (carimbados.has(c.id) ? { ...c, giro: c.giro + graus } : c)) }),
   }
 }

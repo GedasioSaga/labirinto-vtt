@@ -170,6 +170,8 @@ describe('uma ilha muda, e só ela', () => {
       // Com uma sala na ilha ela não gira; sem sala, gira com a ficha e a zona.
       if (fazer(map, { tipo: 'moverIlha', em, giroAte: 0.5 }) !== map) erros.push(`semente ${semente}: girou com uma sala dentro`)
       const semSala = comAsCoisasDele(pronta, terra, false)
+      const [emX, emY] = [em[0] * G, em[1] * G]
+      const comOlhar: MapData = { ...semSala.map, tokens: semSala.map.tokens.map((t) => ({ ...t, vigia: { direcao: 90, abertura: 60, alcance: 6 } })), lights: [...semSala.map.lights, { id: 'facho', x: emX, y: emY, radius: 4 * G, color: '#ffffff', intensity: 1, forma: { cone: 60, giro: 90 } }] }
       const giro = [0.4, -0.3, 0.2, 0.1].find((g) => fazer(semSala.map, { tipo: 'moverIlha', em, giroAte: g }) !== semSala.map)
       if (giro !== undefined) {
         giradas += 1
@@ -178,6 +180,9 @@ describe('uma ilha muda, e só ela', () => {
         const { x, y } = ilhaDaTela(pronta, em)?.medida ?? { x: 0, y: 0 }
         const longe = (m: MapData): number => comprimento(m.tokens[0].x / G - x, m.tokens[0].y / G - y)
         if (Math.abs(longe(depois) - longe(semSala.map)) > 0.05 || Math.round(depois.tokens[0].rotation ?? 0) !== Math.round((((giro * 180) / Math.PI) + 360) % 360)) erros.push(`semente ${semente}: a ficha não girou com a ilha`)
+        const virado = fazer(comOlhar, { tipo: 'moverIlha', em, giroAte: giro })
+        const paraOnde = Math.round(90 + (giro * 180) / Math.PI)
+        if (Math.round(virado.tokens[0].vigia?.direcao ?? 0) !== paraOnde || virado.lights.find((l) => l.id === 'facho')?.forma?.giro !== paraOnde) erros.push(`semente ${semente}: o olhar do guarda ou o facho da luz não girou com a ilha`)
         if (semLigacao(depois) > 0) erros.push(`semente ${semente}, girada: ${semLigacao(depois)} pontes não chegam mais`)
       }
 
