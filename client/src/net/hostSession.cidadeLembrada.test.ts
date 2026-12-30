@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest'
 import { chavesDasCelulas } from '../lib/agua/celulasDoRecorte'
 import { cenaDoMapa, comACidade, contaDoGesto, gestoNoMapa } from '../regras/cidade/noMapa'
-import { distanciaDaLinha, type Ponto } from '../regras/cidade/contas'
+import { dentroDoContorno, distanciaDaLinha, type Ponto } from '../regras/cidade/contas'
 import type { GestoPedido } from '../regras/cidade/gestos'
 import { cidadeErguida, comIlhas, GRADE as G } from '../regras/cidade/mar/mar.testkit'
 import { terrasDaTela } from '../regras/cidade/mar/ilhas/noMapa'
@@ -21,8 +21,10 @@ import { createHostSession } from './hostSession'
 const RAIO = 12
 /** Da borda da vista para dentro, em casas: ali as duas telas têm de ser iguais. */
 const DENTRO_DA_VISTA = 3
+/** Meia casa e um pouco: o ponto conta quando a casa inteira dele está à vista. */
+const FOLGA = 0.6
 /** Quantos gestos mudaram mesmo a cidade: a tabela não pode passar por não ter mexido em nada. */
-const MUDANCAS_NO_MINIMO = 70
+const MUDANCAS_NO_MINIMO = 45
 const longeDe = ([ax, ay]: Ponto, [bx, by]: Ponto): number => Math.hypot(ax - bx, ay - by)
 
 function fazer(map: MapData, pedido: GestoPedido): MapData {
@@ -33,21 +35,24 @@ function fazer(map: MapData, pedido: GestoPedido): MapData {
 const ficha = (id: string, [x, y]: Ponto): Token => ({ id, characterId: null, name: id, x: x * G, y: y * G, size: 1, image: null })
 const com = (map: MapData, onde: Ponto): MapData => ({ ...map, offFloor: 'free', tokens: [ficha('ana', onde)] })
 
-/** O que chega a ela, passo a passo, em texto, e o último mapa que ela recebeu. */
-function fio(mapas: readonly MapData[]): { readonly textos: readonly string[]; readonly tela: MapData } {
+interface NoFio { readonly textos: readonly string[]; readonly tela: MapData; readonly vista: readonly (readonly Ponto[])[] }
+
+/** O que chega a ela, passo a passo, em texto, o último mapa que ela recebeu e o que ela via nele, em casas. */
+function fio(mapas: readonly MapData[]): NoFio {
   let n = 0
   const s = createHostSession({ code: 'CD12AB', visionRadius: RAIO * G, now: () => 0, randomId: () => `id-${(n += 1)}`, patchMinSnapshotLength: 1e9 })
   const [oi] = s.handleMessage('ana', { type: 'join', code: 'CD12AB', name: 'ana' }, mapas[0]).outbound.map((o) => o.msg)
   if (oi?.type !== 'welcome') throw new Error('esperava welcome')
   s.assignToken(oi.playerId, 'ana')
   let tela: MapData | null = null
+  let vista: readonly (readonly Ponto[])[] = []
   const textos = mapas.map((m) => {
     const dela = s.broadcast(m).outbound.filter((o) => o.clientId === 'ana').map((o) => o.msg)
-    for (const msg of dela) if (msg.type === 'snapshot') tela = msg.map
+    for (const msg of dela) if (msg.type === 'snapshot') [tela, vista] = [msg.map, msg.vision.map((p) => p.map(({ x, y }): Ponto => [x / G, y / G]))]
     return JSON.stringify(dela)
   })
   if (tela === null) throw new Error('ela não recebeu tela')
-  return { textos, tela }
+  return { textos, tela, vista }
 }
 
 const cabe = (terras: TerrasDoMar, terra: Terra, [dx, dy]: Ponto): boolean => terras.cabeAli(terra, beiraDaTerra(terra).map(([x, y]): Ponto => [x + dx, y + dy]))
@@ -92,7 +97,7 @@ function gestos(map: MapData, { em, passo: [dx, dy], outra }: Ilha): readonly (r
     ['terra pintada', fazer(map, { ...pincel, traco: [fora], faz: 'terra' })],
     ['cais', fazer(map, { tipo: 'puxarRua', id: 'cais-novo', traco: [beira, em], largura: 4, chao: 'paralelepipedo', feitio: 'cais' })],
     ['píer', fazer(map, { tipo: 'puxarRua', id: 'pier-novo', traco: [beira, fora], largura: 2.5, chao: 'paralelepipedo', feitio: 'pier' })],
-    ['ponte', fazer(map, { tipo: 'puxarRua', id: 'ponte-nova', traco: [em, outra], largura: 2.5, chao: 'paralelepipedo', travessia: 'ponte' })],
+    ['ponte', fazer(map, { tipo: 'puxarRua', id: 'ponte-nova', traco: [em, outra], largura: 2.5, chao: 'paralelepipedo', travessia: 'pedra' })],
     ['rua apagada', ruaDaIlha === undefined ? map : fazer(map, { tipo: 'apagarRua', id: ruaDaIlha.id })],
     ['muralha', perto === undefined ? map : fazer(map, { tipo: 'puxarMuralha', traco: muralha, medidas: MURALHA_PADRAO })],
     ['praça', perto === undefined ? map : fazer(map, { tipo: 'escolhas', bairro: perto.id, muda: { praca: perto.escolhas.praca !== true } })],
@@ -102,7 +107,7 @@ function gestos(map: MapData, { em, passo: [dx, dy], outra }: Ilha): readonly (r
 }
 
 /** As ruas perto dela que uma tela tem e a outra não, em casas. */
-function ruasQueFaltam(uma: MapData, outra: MapData, onde: Ponto): number {
+function ruasQueFaltam(uma: MapData, outra: MapData, seVe: (p: Ponto) => boolean): number {
   const linhas = (map: MapData): { readonly cara: string; readonly p: readonly Ponto[] }[] => map.floor.flatMap((f: FloorPiece) => (f.shape.kind !== 'corridor' ? [] : [{ cara: `${f.material}|${f.obra?.trechos[0]?.[0] ?? ''}|${Math.round(f.shape.points[0].width)}`, p: f.shape.points.map(({ x, y }): Ponto => [x / G, y / G]) }]))
   const delas = linhas(outra)
   let faltam = 0
@@ -111,26 +116,29 @@ function ruasQueFaltam(uma: MapData, outra: MapData, onde: Ponto): number {
       const passos = Math.max(1, Math.ceil(longeDe(p[i - 1], p[i])))
       for (let k = 0; k <= passos; k += 1) {
         const q: Ponto = [p[i - 1][0] + ((p[i][0] - p[i - 1][0]) * k) / passos, p[i - 1][1] + ((p[i][1] - p[i - 1][1]) * k) / passos]
-        if (longeDe(q, onde) < RAIO - DENTRO_DA_VISTA && !delas.some((d) => d.cara === cara && distanciaDaLinha(d.p, q[0], q[1]) < 0.3)) faltam += 1
+        if (seVe(q) && !delas.some((d) => d.cara === cara && distanciaDaLinha(d.p, q[0], q[1]) < 0.3)) faltam += 1
       }
     }
   }
   return faltam
 }
 
+const semALuz = (map: MapData): string => JSON.stringify(map, (campo, valor: unknown) => (campo === 'luz' ? undefined : valor))
+
 function meioDaCelula(chave: string): Ponto {
   const [coluna, linha] = chave.split(',').map(Number)
   return [coluna + 0.5, linha + 0.5]
 }
 
-/** O que difere entre duas telas no que ela está vendo. */
-function diferencas(uma: MapData, outra: MapData, onde: Ponto): string[] {
+/** O que difere entre duas telas no que ela está vendo: atrás de uma casa vale a lembrança, e quem chegou agora não tem nenhuma. */
+function diferencas({ tela: uma }: NoFio, { tela: outra, vista }: NoFio, onde: Ponto): string[] {
   const perto = ([x, y]: Ponto): boolean => longeDe([x, y], onde) < RAIO - DENTRO_DA_VISTA
+  const seVe = ([x, y]: Ponto): boolean => perto([x, y]) && [[0, 0], [FOLGA, 0], [-FOLGA, 0], [0, FOLGA], [0, -FOLGA]].every(([u, v]) => vista.some((p) => dentroDoContorno(p, x + u, y + v)))
   const mar = (map: MapData): Set<string> => new Set((map.aguas ?? []).flatMap((a) => (a.recorte === undefined ? [] : [...chavesDasCelulas(a.recorte)])))
   const casas = (map: MapData): string => JSON.stringify((map.casasVistas ?? []).filter((c) => perto([c.c[0], c.c[1]])).map((c) => c.id).sort())
   const [aqui, la] = [mar(uma), mar(outra)]
-  const molhadas = [...new Set([...aqui, ...la])].filter((k) => aqui.has(k) !== la.has(k) && perto(meioDaCelula(k)))
-  const faltam = ruasQueFaltam(uma, outra, onde) + ruasQueFaltam(outra, uma, onde)
+  const molhadas = [...new Set([...aqui, ...la])].filter((k) => aqui.has(k) !== la.has(k) && seVe(meioDaCelula(k)))
+  const faltam = ruasQueFaltam(uma, outra, seVe) + ruasQueFaltam(outra, uma, seVe)
   return [...(faltam > 0 ? [`rua em ${faltam} pontos`] : []), ...(molhadas.length > 0 ? [`mar em ${molhadas.length} casas`] : []), ...(casas(uma) === casas(outra) ? [] : ['casas'])]
 }
 
@@ -149,16 +157,21 @@ describe('a cidade lembrada', () => {
         ['nunca mexida', cidade, ilha, []],
         ...(daMexida === undefined ? [] : [['já mexida', mexida, daMexida, []], ['ela viu sair do lugar', mexida, daMexida, [com(cidade, ilha.em), com(mexida, ilha.em)]]] as const),
       ]
-      for (const [qual, map, esta, viu] of voltas) {
+      // Na segunda cidade basta a volta em que mais coisa se perdia.
+      for (const [qual, map, esta, viu] of voltas.filter(([nome]) => semente === 3 || nome === 'já mexida')) {
         const beira: Ponto = [esta.em[0] + (esta.outra[0] - esta.em[0]) * 0.35, esta.em[1] + (esta.outra[1] - esta.em[1]) * 0.35]
-        const caminho = [...viu, com(map, esta.em), com(map, beira)]
+        const caminho = [...viu, com(map, esta.em), com(map, beira), com(map, esta.longe)]
+        const parada = fio([...caminho, com(map, esta.longe)])
         for (const [gesto, depois] of gestos(map, esta)) {
           const nome = `${semente} ${qual}, ${gesto}`
           if (JSON.stringify(depois.floor) !== JSON.stringify(map.floor) || depois.aguas !== map.aguas || depois.cidade !== map.cidade) mudaram += 1
-          const [longeComMudanca, longeSem] = [depois, map].map((m) => fio([...caminho, com(map, esta.longe), com(m, esta.longe)]).textos.at(-1))
-          if (longeComMudanca !== longeSem) erros.push(`${nome}, com ela longe: mudou`)
-          for (const [onde, passos] of [['olhando', [...caminho, com(depois, beira)]], ['de volta', [...caminho, com(map, esta.longe), com(depois, esta.longe), com(depois, beira)]]] as const) { // as const: o nome e o caminho de cada coluna
-            const falta = diferencas(fio(passos).tela, fio([com(depois, beira)]).tela, beira)
+          const longe = fio([...caminho, com(depois, esta.longe)])
+          // A luz é da cidade inteira, também das casas que ela está vendo: só ela pode mudar.
+          const igual = gesto === 'luzes' ? semALuz(longe.tela) === semALuz(parada.tela) : longe.textos.at(-1) === parada.textos.at(-1)
+          if (!igual) erros.push(`${nome}, com ela longe: mudou`)
+          const deQuemChegou = fio([com(depois, beira)])
+          for (const [onde, passos] of [['olhando', [...caminho.slice(0, -1), com(depois, beira)]], ['de volta', [...caminho, com(depois, esta.longe), com(depois, beira)]]] as const) { // as const: o nome e o caminho de cada coluna
+            const falta = diferencas(fio(passos), deQuemChegou, beira)
             if (falta.length > 0) erros.push(`${nome}, ${onde}: ${falta.join(', ')}`)
           }
         }

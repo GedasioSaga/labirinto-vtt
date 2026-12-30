@@ -571,6 +571,7 @@ export function faseDaMemoria(ctx: {
   const ruas = ruasParaJogador({
     floor: chaoDaCena,
     lembrado: remembered?.ruas,
+    conhecidas: remembered?.floor,
     grid: map.grid,
     emTrechos: ehRua,
     conhece: talvezConheca,
@@ -579,9 +580,9 @@ export function faseDaMemoria(ctx: {
     lembra: (id) => cenaComBairro && floor.plan.has(id),
     emDia: (id, nova) => floor.plan.get(id) === (nova ?? undefined),
   })
-  const daCena = byId(chaoDaCena.filter((f) => ruas.mexidas.has(f.id)))
+  const daCena = byId(chaoDaCena.filter((f) => ruas?.mexidas.has(f.id) === true))
   const semAZona = cortarRua ?? ((f: FloorPiece): readonly FloorPiece[] => [f])
-  const pedacosDeMexida = new Set([...ruas.mexidas.keys(), ...[...daCena.values()].flatMap((f) => semAZona(f).map((pedaco) => pedaco.id))])
+  const pedacosDeMexida = new Set([...(ruas?.mexidas.keys() ?? []), ...[...daCena.values()].flatMap((f) => semAZona(f).map((pedaco) => pedaco.id))])
   const deAgora = byId(chaoPerto)
   // Quem decide se a rua sai em trechos é a peça do mestre: a que a visão só raspa já perdeu o material em `floorForPlayer`, e iria
   // inteira. O céu das nuvens, abaixo, segue a peça inteira, como sempre.

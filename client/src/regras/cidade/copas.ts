@@ -1,5 +1,5 @@
 /** As copas e moitas do quintal e do campo em volta (P30, P45): o nome da peça pintada e o tamanho dela. Puro. */
-import type { NomeDaPecaDoQuintal, PecaDoQuintal } from './blocoDoQuintal'
+import type { NomeDaPecaDoQuintal, PecaPintada } from './blocoDoQuintal'
 import { curto, mistura } from './contas'
 
 const COPAS: readonly NomeDaPecaDoQuintal[] = ['copa0', 'copa1', 'copa2', 'copa3']

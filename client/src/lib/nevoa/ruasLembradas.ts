@@ -29,8 +29,8 @@ export interface RuaMexida {
 }
 
 export interface RuasLembradas {
-  /** O Chão inteiro do último recorte, também com o que a zona oculta tapa: outro no recorte seguinte, e algo mudou. */
-  readonly ultimo: readonly FloorPiece[]
+  /** O Chão inteiro do último recorte, na ordem dele, também com o que a zona oculta tapa: outro no recorte seguinte, e algo mudou. */
+  readonly ultimo: ReadonlyMap<string, FloorPiece>
   readonly mexidas: ReadonlyMap<string, RuaMexida>
   /** Os ids do Chão com os que saíram e ela ainda lembra, no lugar em que estavam. `null` = a ordem do próprio Chão. */
   readonly ordem: readonly string[] | null
@@ -203,18 +203,22 @@ function comOsQueSairam(antes: readonly string[], agora: readonly string[], lemb
   return [...(depoisDe.get(null) ?? []), ...agora.flatMap((id) => [id, ...(depoisDe.get(id) ?? [])])]
 }
 
-/** O que ela lembra das ruas depois deste olhar. Nada mudou: a mesma lembrança. */
-export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas {
-  const { floor, lembrado, emTrechos, lembra, talvez } = olhar
-  // Sem lembrança (a tela da mesa, a mesa retomada), valem as ruas de agora.
-  if (lembrado === undefined) return { ultimo: floor, mexidas: NENHUMA, ordem: null }
-  const mudou = lembrado.ultimo !== floor && (lembrado.ultimo.length !== floor.length || lembrado.ultimo.some((p, i) => p !== floor[i]))
+const porId = (floor: readonly FloorPiece[]): ReadonlyMap<string, FloorPiece> => new Map(floor.map((p) => [p.id, p]))
+
+/** O que ela lembra das ruas depois deste olhar. Nada mudou: a mesma lembrança. `undefined` = não há rua de cidade, nem a lembrança de uma. */
+export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas | undefined {
+  const { floor, conhecidas, emTrechos, lembra, talvez } = olhar
+  const deAgora = porId(floor)
+  if (!floor.some(emTrechos) && (olhar.lembrado === undefined || (olhar.lembrado.mexidas.size === 0 && ![...olhar.lembrado.ultimo.values()].some(emTrechos)))) return undefined
+  // Sem lembrança (a tela da mesa, a mesa retomada), valem as ruas de agora. A primeira rua do mapa que ela já conhecia é nova para ela.
+  if (olhar.lembrado === undefined && conhecidas === undefined) return { ultimo: deAgora, mexidas: NENHUMA, ordem: null }
+  const lembrado: RuasLembradas = olhar.lembrado ?? { ultimo: porId(floor.filter((p) => conhecidas?.has(p.id) === true)), mexidas: NENHUMA, ordem: null }
+  const deAntes = lembrado.ultimo
+  const mudou = deAntes.size !== floor.length || [...deAntes.values()].some((p, i) => p !== floor[i])
   if (!mudou && lembrado.mexidas.size === 0) return lembrado
-  const deAgora = new Map(floor.map((p) => [p.id, p]))
   const ruaDe = (p: FloorPiece | undefined): FloorPiece | null => (p !== undefined && emTrechos(p) ? p : null)
   const mexidas = new Map(lembrado.mexidas)
   if (mudou) {
-    const deAntes = new Map(lembrado.ultimo.map((p) => [p.id, p]))
     const longe = (peca: FloorPiece | null): boolean => peca === null || talvez?.(pieceBounds(peca)) === false
     for (const id of new Set([...deAntes.keys(), ...deAgora.keys()])) {
       const [velha, nova] = [ruaDe(deAntes.get(id)), ruaDe(deAgora.get(id))]
@@ -233,8 +237,8 @@ export function ruasParaJogador(olhar: OlharNasRuas): RuasLembradas {
     else mexidas.set(id, depois)
   }
   if (igual) return lembrado
-  const ordem = mudou ? comOsQueSairam(lembrado.ordem ?? lembrado.ultimo.map((p) => p.id), floor.map((p) => p.id), (id) => mexidas.has(id) || lembra(id)) : lembrado.ordem
-  return { ultimo: floor, mexidas: mexidas.size === 0 ? NENHUMA : mexidas, ordem }
+  const ordem = mudou ? comOsQueSairam(lembrado.ordem ?? [...deAntes.keys()], floor.map((p) => p.id), (id) => mexidas.has(id) || lembra(id)) : lembrado.ordem
+  return { ultimo: deAgora, mexidas: mexidas.size === 0 ? NENHUMA : mexidas, ordem }
 }
 
 const comOutroId = new WeakMap<FloorPiece, Map<string, FloorPiece>>()
@@ -268,9 +272,10 @@ export function pedacosDaRuaMexida(rua: RuaMexida, nova: FloorPiece | null, { gr
 }
 
 /** O Chão que sai para ela, com as ruas mexidas no lugar delas e cada peça na ordem em que ela o viu. `saidas`: o das outras peças. */
-export function chaoComAsRuas(saidas: readonly { readonly id: string; readonly pecas: readonly FloorPiece[] }[], { ultimo, mexidas, ordem }: RuasLembradas, daRua: (id: string, rua: RuaMexida) => readonly FloorPiece[]): FloorPiece[] {
-  if (mexidas.size === 0 && ordem === null) return saidas.flatMap(({ pecas }) => pecas)
-  const lugar = new Map((ordem ?? ultimo.map((p) => p.id)).map((id, i) => [id, i]))
+export function chaoComAsRuas(saidas: readonly { readonly id: string; readonly pecas: readonly FloorPiece[] }[], ruas: RuasLembradas | undefined, daRua: (id: string, rua: RuaMexida) => readonly FloorPiece[]): FloorPiece[] {
+  if (ruas === undefined || (ruas.mexidas.size === 0 && ruas.ordem === null)) return saidas.flatMap(({ pecas }) => pecas)
+  const { ultimo, mexidas, ordem } = ruas
+  const lugar = new Map((ordem ?? [...ultimo.keys()]).map((id, i) => [id, i]))
   // O pedaço que a zona oculta cortou tem outro id: fica logo depois de quem vinha antes dele.
   let antes = -1
   const postas = saidas.map(({ id, pecas }) => {

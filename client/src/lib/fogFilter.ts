@@ -669,7 +669,7 @@ function recorteDoGrupo(
     ...cavernaDela.plano,
     ...relevoDela.plano,
     ...marDela.plano,
-    ruas,
+    ...(ruas === undefined ? {} : { ruas }),
   }
   // O que a zona só escondeu volta para a lembrança: com a zona fora, ele lembra do que tinha visto.
   const plan = corte === null ? planoDoRecorte : corte.devolverALembranca(planoDoRecorte)

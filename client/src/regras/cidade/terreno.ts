@@ -11,7 +11,7 @@ import {
   type Caixa, type Cantos, type Malha, type Ponto,
 } from './contas'
 import type { MarEmCasas } from './mar/aneisDoMar'
-import { aguaEm, molhaACasa, type CampoDoMar } from './mar/campo'
+import { aguaEm, molhaNaMalha, type CampoDoMar } from './mar/campo'
 import { campoDaCena } from './mar/campoDaCena'
 import { MODELOS, TORRE, X, Y, cantosDaCasa } from './modelos'
 
@@ -176,7 +176,7 @@ export function riscarAAgua(M: Malha, campo: CampoDoMar | null): void {
   if (campo === null) return
   const por = riscar(M, BARRADO)
   for (let j = 0; j < M.A; j += 1) {
-    for (let i = 0; i < M.L; i += 1) if (M.m[j * M.L + i] !== FORA && molhaACasa(campo, M.x0 + (i + 0.5) / 2, M.y0 + (j + 0.5) / 2)) por(j * M.L + i)
+    for (let i = 0; i < M.L; i += 1) if (M.m[j * M.L + i] !== FORA && molhaNaMalha(campo, M.x0 + (i + 0.5) / 2, M.y0 + (j + 0.5) / 2)) por(j * M.L + i)
   }
 }
 
