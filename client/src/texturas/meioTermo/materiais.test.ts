@@ -957,6 +957,19 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       ventiladorDeChao: ['corpo:ferroNegro', 'friso:latao', 'pas:latao'],
       canoGrosso: ['cano:latao'],
       engrenagemDeParede: ['engrenagem:latao', 'base:ferroNegro'],
+      // O céu (30/12/2026).
+      dirigivelDeGomos: ['balao:linho', 'casco:azul', 'detalhes:latao', 'gondola:nogueira'],
+      dirigivelPequeno: ['balao:linho', 'casco:vinho', 'detalhes:latao', 'gondola:nogueira'],
+      dirigivelDeCarga: ['balao:linho', 'casco:musgo', 'detalhes:latao', 'gondola:nogueira'],
+      dirigivelDeGuerra: ['balao:linho', 'casco:vinho', 'detalhes:latao', 'gondola:nogueira'],
+      balaoDeCesto: ['balao:linho', 'casco:vinho', 'detalhes:latao', 'gondola:nogueira'],
+      planadorAVapor: ['balao:linho', 'casco:azul', 'detalhes:latao', 'gondola:nogueira'],
+      torreDeAtracar: ['ferro:ferroNegro', 'madeira:carvalho', 'latao:latao'],
+      heliceDeAeronave: ['pas:nogueira', 'cubo:latao'],
+      motorDeAeronave: ['casco:azul', 'latao:latao', 'madeira:nogueira'],
+      ancoraDeCeu: ['ferro:ferroNegro', 'argola:latao'],
+      escadaDeCorda: ['corda:linho', 'madeira:carvalho'],
+      sacosDeLastro: ['pano:linho', 'corda:ocre'],
     })
   })
 

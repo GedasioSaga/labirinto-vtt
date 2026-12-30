@@ -16,7 +16,7 @@ import { PIN_ESCALA_MAX, PIN_ESCALA_MIN, corDoPinoParaGravar, escalaDoPino, esca
 import { unidadeDoRelevo } from '../relevo'
 import type { EntidadePorTipo } from '../tiposDoEditor'
 import { selectedTokenColor } from '../tokenColor'
-import { TOKEN_SIZE_MAX_SQUARES, TOKEN_SIZE_MIN_SQUARES, tokenSizeInSquares } from '../tokenSize'
+import { TOKEN_SIZE_MIN_SQUARES, tetoDoTamanho, tokenSizeInSquares } from '../tokenSize'
 import { movelAceitaCor } from './materialDoMovel'
 
 export interface RegraDaCor<T> {
@@ -115,7 +115,7 @@ export const REGRAS_POR_TIPO: { readonly [K in SelectionKind]: RegraDoTipo<Entid
       aceita: sempre,
       com: (token, fator) => {
         const agora = tokenSizeInSquares(token)
-        const size = escalado(agora, fator, TOKEN_SIZE_MIN_SQUARES, TOKEN_SIZE_MAX_SQUARES)
+        const size = escalado(agora, fator, TOKEN_SIZE_MIN_SQUARES, tetoDoTamanho(token))
         return size === agora ? token : { ...token, size }
       },
     },

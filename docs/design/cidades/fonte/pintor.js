@@ -3,14 +3,14 @@
  * (dentro do Worker) e na folha de provas do node. Telhado, chão e sombra são os do programa (`client/src`, só
  * leitura); os objetos chegam prontos em `pecas` (pintados pelo `montar.cjs`).
  *
- * Ordem: chão, água e margem, ruas, pontes e cais, coisas baixas, sombras, telhados (do mais baixo ao mais alto), copas, muralha. Cada telhado é
- * pintado já no giro final: carimbo girado leva a luz para o lado errado.
+ * Ordem: chão, água e margem, ruas, pontes e cais, coisas baixas, sombras, telhados (do mais baixo ao mais alto), copas, muralha.
+ * Cada telhado é pintado já no giro final: carimbo girado leva a luz para o lado errado.
  */
 import { COR_DA_SOMBRA_RGB, DIRECAO_DA_SOMBRA } from '@programa/lib/sombra'
 import { pintarPedaco, sementeDoChao, torcaoDaTextura } from '@programa/texturas/meioTermo/chaoNoMundo'
 import { comecarTelhado } from '@programa/texturas/telhado'
 import { Blocos, caixaDosPontos, comprimento, distanciaAoTrecho, entre, mistura, ruido, sorte } from './contas.js'
-import { lerPintura } from './cidade.js'
+import { PRIMEIRA_VILA, lerPintura } from './cidade.js'
 import { LADO_DO_AZULEJO as S, NIVEIS, PX, ladoEmQuadrados, mansardas } from './cena.js'
 import { cadaPixel, suave } from './pincel.js'
 import { criarPintorDaAgua } from './pintorDaAgua.js'
@@ -20,6 +20,7 @@ import { acenderFolha } from './altas/folhaDaLuz.js'
 import { SOMBRA_AZUL, contornoDaSombra, corDeLonge, criarEnfeitesBrancos, laje, pintarTelhadoBranco } from './branca/pintorBranco.js'
 import { vesteDoAnexo } from './branca/estiloBranco.js'
 import { SOMBRA_DA_TARDE, luzesDoMar } from './hora.js'
+import { criarPintorDoImperio, ehDoImperio, luzesDoImperio, pintarTelhadoDoImperio } from './imperio/pintorDoImperio.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
 /** O beiral que o programa põe em volta do telhado, em px do mapa: o contorno entra encolhido para ele caber no lote. */
@@ -41,6 +42,7 @@ const LUZ_DO_CHAO = [0.9, 0.98, 1.1, 0.82]
 const PEDRA = [168, 162, 150]
 /** No fim de tarde a sombra perde o azul e pega o roxo do céu. */
 const SOMBRA_ROXA = [66, 56, 88]
+const PLANTAS_COMUNS = 14 // depois delas vêm as plantas das vilas do império
 const LAJE = [0, 0, 0]
 const ARDOSIA = [92, 102, 112]
 
@@ -75,6 +77,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   const deHoje = criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas })
   const doAlto = criarPintorDoAlto({ cor, dono, pedaco, escurecer, desenharPeca })
   const brancos = criarEnfeitesBrancos({ cor, escurecer })
+  const imperial = criarPintorDoImperio({ cor, escurecer })
 
   /** `mascara()` é a do último azulejo pintado: onde o véu da água não passa. Nas cidades de hoje, onde o carro não aparece. */
   return { trocarCena, pintarAzulejo, mascara: () => (cena.tema ? deHoje.mascara() : daAgua.mascara()), luz: () => (cena.tema ? deHoje.luz() : cena.relevo ? doAlto.luz() : folhaDaLuz) }
@@ -87,7 +90,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     }
     estica = cena.hora === 'tarde' ? SOMBRA_DA_TARDE : 1
     tintaDaSombra = cena.hora === 'tarde' ? SOMBRA_ROXA : cena.estilo ? SOMBRA_AZUL : COR_DA_SOMBRA_RGB
-    pedraDoMuro = cena.estilo ? cena.estilo.parede.map((v) => v * 0.95) : PEDRA
+    pedraDoMuro = cena.estilo ? cena.estilo.parede.map((v) => v * 0.95) : cena.imperio ? cena.imperio.muro : PEDRA
     const daSombra = estica * (cena.estilo ? 3.8 : 1.6) + 0.9
     perto = { ruas: new Blocos(16), telhados: new Blocos(16), enfeites: new Blocos(16), muros: new Blocos(16), torres: new Blocos(16), portoes: new Blocos(16), terra: null }
     cena.ruas.forEach((rua) => {
@@ -126,10 +129,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     folhaDaLuz = null
     if (cena.hora) {
       perto.luzes = new Blocos(16)
-      for (const l of luzesDoMar(cena)) perto.luzes.por([l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r], l)
+      for (const l of cena.imperio ? [...luzesDoMar(cena), ...luzesDoImperio(cena)] : luzesDoMar(cena)) perto.luzes.por([l.x - l.r, l.y - l.r, l.x + l.r, l.y + l.r], l)
     }
     daAgua.trocarCena(cena)
     if (cena.relevo) doAlto.trocarCena(cena)
+    if (cena.imperio) imperial.trocarCena(cena, estica)
   }
 
   /**
@@ -186,9 +190,10 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
   function pintarChao(T) {
     const { x0, y0, passo, nivel, i, j } = T
     const grama = pedaco('grama', nivel, i, j)
-    const terra = pedaco(cena.estilo ? 'areia' : 'terra-batida', nivel, i, j)
-    const [seco, tr, tg, tb, cheio] = cena.estilo ? [0.42, 1, 1, 1, 0.96] : [0, 0.94, 0.94, 0.94, 0.86]
-    const mapa = perto.terra
+    const seca = Boolean(cena.estilo || (cena.imperio && cena.imperio.seco))
+    const terra = pedaco(seca ? 'areia' : 'terra-batida', nivel, i, j)
+    const [seco, tr, tg, tb, cheio] = seca ? [0.42, 1, 1, 1, 0.96] : [0, 0.94, 0.94, 0.94, 0.86]
+    const [mapa, areal] = [perto.terra, seca && cena.imperio ? imperial.areal : () => 0.14]
     let q = 0
     for (let py = 0; py < S; py += 1) {
       const y = y0 + (py + 0.5) * passo
@@ -202,7 +207,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         const pisada = mistura(mistura(mapa.terra[k], mapa.terra[k + 1], fx), mistura(mapa.terra[k + mapa.L], mapa.terra[k + mapa.L + 1], fx), fy)
         const largo = ruido(x * 0.21, y * 0.21)
         const n = largo * 0.7 + ruido(x * 0.83 + 40, y * 0.83) * 0.5
-        const m = entre(pisada * 0.62 + (pisada > 0.02 ? n * 0.55 * Math.min(1, pisada * 2) : 0) + (seco ? 0.14 + (pisada > 0.12 ? seco * 1.5 * pisada : 0) : 0), 0, cheio)
+        const m = entre(pisada * 0.62 + (pisada > 0.02 ? n * 0.55 * Math.min(1, pisada * 2) : 0) + (seco ? areal(x, y) + (pisada > 0.12 ? seco * 1.5 * pisada : 0) : 0), 0, cheio)
         const o = q * 4
         // O verde do programa, um tom mais calmo: aqui ele cobre o mapa inteiro e ao lado dele estão 300 telhados.
         const [r, g, b] = [grama[o], grama[o + 1], grama[o + 2]]
@@ -380,6 +385,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
         if (f > sombra[q]) sombra[q] = f
       })
     }
+    if (cena.imperio) imperial.somarSombras(T, sombra)
     for (let q = 0; q < S * S; q += 1) if (sombra[q] > 0.004) escurecer(q * 3, sombra[q])
   }
 
@@ -387,7 +393,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   /** O telhado pronto num nível: `{ L, A, x, y, px }`, com x e y em pixels do nível e a cor já vezes a opacidade. */
   function telhadoNoNivel(t, nivel) {
-    const chave = `${t.cantos}|${t.pintura}|${t.telha}|${t.cor}|${nivel}${t.veste ? `|${Object.values(t.veste)}|${cena.estilo.parede}|${cena.estilo.tinta}` : ''}`
+    const chave = `${t.cantos}|${t.pintura}|${t.patio ? 'patio' : ''}${t.telha}|${t.cor}|${nivel}${t.veste ? `|${Object.values(t.veste)}|${cena.estilo.parede}|${cena.estilo.tinta}` : ''}`
     const guardado = telhadosPintados.get(chave)
     if (guardado) {
       telhadosPintados.delete(chave)
@@ -419,6 +425,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
    */
   function pintarTelhadoNoNivel(t, nivel) {
     if (t.veste) return pintarTelhadoBranco(t, nivel, cena.estilo)
+    if (ehDoImperio(t)) return pintarTelhadoDoImperio(t, nivel)
     const u = 2 ** nivel
     const { aguas, atraves } = lerPintura(t.pintura)
     const P = t.cantos.map(([x, y]) => [x * PX, y * PX])
@@ -654,7 +661,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
 
   /** A casa sem telhado: tábua ou laje no chão, paredes, portas e os poucos móveis. */
   function pintarCasaAberta(T, t) {
-    const planta = plantas[t.planta]
+    const planta = plantas[t.planta < PLANTAS_COMUNS ? t.planta : PLANTAS_COMUNS + t.planta - PRIMEIRA_VILA]
     const [A, B, , D] = t.cantos
     const [ux, uy, vx, vy] = [(B[0] - A[0]) / planta.w, (B[1] - A[1]) / planta.w, (D[0] - A[0]) / planta.d, (D[1] - A[1]) / planta.d]
     const uso = new Array(planta.w * planta.d).fill('')
@@ -785,6 +792,7 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       }
     }
     for (const p of T.portoes) pintarPortao(T, p)
+    if (cena.imperio) return // as torres dele são corpos, com o telhado de cada estilo
     for (const t of T.torres) {
       // Torre com o eirado à vista ou com chapéu de ardósia, como nas muralhas de referência.
       if (cena.estilo || sorte(13, Math.round(t.x * 4), Math.round(t.y * 4)) < 0.45) pintarChapeu(T, t)
@@ -867,9 +875,11 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
     if (cena.relevo) doAlto.pintarChao(T)
     for (const e of T.enfeites) if (e.tipo === 'lavoura') pintarLavoura(T, e)
     daAgua.pintarMargem(T)
+    if (cena.imperio) imperial.pintarBeiraDoCanal(T)
     pintarRuas(T)
     daAgua.pintarObras(T)
     if (cena.relevo) doAlto.pintarPassagens(T)
+    if (cena.imperio) for (const pinta of [imperial.pintarAvenidas, imperial.pintarPisos]) pinta(T)
     const deLonge = nivel >= NIVEL_DE_LONGE
     for (const e of T.enfeites) {
       if (e.tipo === 'farolete') brancos.farolete(T, e, cena.estilo || SEM_ESTILO)
@@ -880,14 +890,17 @@ export function criarPintor({ plantas, objetos, ladrilhos }) {
       else if (e.tipo === 'objeto' && !ehCopa(e.peca)) desenharPeca(T, e.peca, e.x, e.y, e.giro, e.tam)
     }
     if (cena.relevo) doAlto.pintarMarcos(T)
-    if (deLonge) pintarTelhadosDeLonge(T)
-    else {
+    if (deLonge) {
+      if (cena.imperio) imperial.sombrasDeLonge(T)
+      pintarTelhadosDeLonge(T)
+    } else {
       pintarSombras(T)
       pintarTelhados(T)
     }
     for (const e of T.enfeites) if (e.tipo === 'objeto' && ehCopa(e.peca)) desenharPeca(T, cena.relevo ? doAlto.pecaVestida(e) : e.peca, e.x, e.y, e.giro, e.tam)
     if (!deLonge) for (const e of T.enfeites) if (e.tipo === 'arco') brancos.arco(T, e, cena.estilo)
     pintarMuralha(T)
+    if (cena.imperio) imperial.pintarCorpos(T)
     for (const e of T.enfeites) if (e.tipo === 'campanario') brancos.campanario(T, e, cena.estilo)
     for (const e of T.enfeites) if (e.tipo === 'moinho') brancos.moinho(T, e, cena.estilo, !cena.girando)
     if (cena.hora) folhaDaLuz = acenderFolha(T, { cor, campo: null, luzes: perto.luzes })

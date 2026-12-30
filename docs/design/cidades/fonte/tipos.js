@@ -1,6 +1,6 @@
 /**
- * OS TIPOS DE CIDADE: cada um diz como nasce pronto, como começa vazio e como enche. A tela lista só os que estão aqui:
- * o império entra nesta lista quando existir. `deHoje`: a moderna e a sci-fi, que têm conta, cena e pintura próprias em
+ * OS TIPOS DE CIDADE: cada um diz como nasce pronto, como começa vazio e como enche. A tela lista só os que estão aqui.
+ * `deHoje`: a moderna e a sci-fi, que têm conta, cena e pintura próprias em
  * `hoje/`. `noAlto`: a montanhosa e a subterrânea, que têm andares (`altas/`).
  */
 import { criarEstado } from './cidade.js'
@@ -11,6 +11,7 @@ import { cidadeMurada } from './cenaPronta.js'
 import { cidadeMontanhosa, montanhosaVazia } from './altas/cidadeMontanhosa.js'
 import { cidadeSubterranea, subterraneaVazia } from './altas/cidadeSubterranea.js'
 import { montanhosaGrande, subterraneaGrande } from './altas/cidadesAltasGrandes.js'
+import { capitalGrande, capitalPronta, capitalVazia } from './imperio/capital.js'
 import { cidadeModerna, modernaGrande, modernaVazia } from './hoje/cidadeModerna.js'
 import { cidadeScifi, scifiGrande, scifiVazia } from './hoje/cidadeScifi.js'
 
@@ -24,6 +25,8 @@ export const TIPOS = [
   },
   { id: 'costeira', nome: 'Costeira', temAgua: true, teto: 10000, pronta: cidadeCosteira, vazia: costeiraVazia, grande: costeiraGrande },
   { id: 'arquipelago', nome: 'Arquipélago', temAgua: true, teto: 10000, pronta: arquipelago, vazia: arquipelagoVazio, grande: arquipelagoGrande },
+  // O canal é escolha: sem ele não há água, mas a hora do dia e a luz continuam.
+  { id: 'imperio', nome: 'Império', temAgua: true, teto: 10000, pronta: capitalPronta, vazia: capitalVazia, grande: capitalGrande },
   { id: 'moderna', nome: 'Moderna', deHoje: true, teto: 10000, pronta: cidadeModerna, vazia: modernaVazia, grande: modernaGrande },
   { id: 'scifi', nome: 'Sci-fi', deHoje: true, teto: 10000, pronta: cidadeScifi, vazia: scifiVazia, grande: scifiGrande },
   { id: 'montanhosa', nome: 'Montanhosa', noAlto: true, teto: 10000, pronta: (semente) => cidadeMontanhosa(semente), vazia: montanhosaVazia, grande: (semente, casas) => montanhosaGrande(semente, casas) },

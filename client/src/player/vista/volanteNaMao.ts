@@ -9,6 +9,7 @@ import type { Point } from '../../pixi/world'
 import type { Exploration } from '../../lib/exploration'
 import { estradaDoVeiculo, type Estrada } from '../../regras/veiculo/estrada'
 import { quemVaiNoDisco, veiculoQueElaDirige } from '../../regras/veiculo/naTela'
+import { estaNoAr, mapaDoPassoDoVeiculo } from '../../regras/veiculo/noAr'
 import { dirigir, pegarOVolante, POSES_DA_TRILHA_MAX, soltarOVolante, type Volante } from '../../regras/veiculo/volante'
 import type { MapData, RegionPoint } from '../../types/map'
 import { moveNoticeText } from '../moveNotice'
@@ -53,6 +54,12 @@ const MAO_LONGE = 0.75
 /** O que segura um carro. A tela troca a cada recado do mestre, e quase nunca é uma destas listas. */
 const LISTAS = ['id', 'grid', 'walls', 'props', 'floor', 'offFloor', 'aguas', 'areiaDoFundo', 'abismos', 'abismoPintado', 'barranco', 'carimbos', 'plataformas', 'plataformasVistas', 'regions', 'drawings'] as const satisfies readonly (keyof MapData)[]
 
+/** Ele subiu ou pousou no meio do arrasto: a estrada é outra. */
+const mesmaAltura = (a: TelaDeQuemDirige, b: TelaDeQuemDirige, tokenId: string): boolean => {
+  const [antes, agora] = [a, b].map((tela) => veiculoQueElaDirige(tela.map, tokenId)?.veiculo)
+  return antes === agora || (antes !== undefined && agora !== undefined && estaNoAr(antes) === estaNoAr(agora))
+}
+
 const mesmaEstrada = (a: TelaDeQuemDirige, b: TelaDeQuemDirige): boolean =>
   a === b || (a.explored === b.explored && a.vision === b.vision && a.concealed === b.concealed && (a.map === b.map || LISTAS.every((lista) => a.map[lista] === b.map[lista])))
 
@@ -60,7 +67,7 @@ function estradaDaTela(tela: TelaDeQuemDirige, tokenId: string): Estrada | null 
   const dirige = veiculoQueElaDirige(tela.map, tokenId)
   if (dirige === null) return null
   const conhecido = conhecidoDaJogadora(tela)
-  return estradaDoVeiculo(tela.map, dirige.veiculo, { conhece: (p) => isPointKnown(conhecido, p), soNaAgua: dirige.soNaAgua })
+  return estradaDoVeiculo(mapaDoPassoDoVeiculo(tela.map, dirige.veiculo), dirige.veiculo, { conhece: (p) => isPointKnown(conhecido, p), soNaAgua: dirige.soNaAgua })
 }
 
 /** A mão foi para `mao`. Pegou o volante agora, se é ela quem dirige um veículo com corpo; `false` = a ficha é comum. */
@@ -90,7 +97,7 @@ export function guardarCaminhoDoDisco(drag: ArrastoDeQuemDirige, map: MapData): 
 export function andarAtrasDaMao(drag: ArrastoDeQuemDirige, tela: TelaDeQuemDirige, passouMs: number): void {
   const naMao = drag.volante
   if (naMao === undefined) return
-  if (!mesmaEstrada(naMao.tela, tela)) naMao.estrada = estradaDaTela(tela, drag.tokenId) ?? naMao.estrada
+  if (!mesmaEstrada(naMao.tela, tela) || !mesmaAltura(naMao.tela, tela, drag.tokenId)) naMao.estrada = estradaDaTela(tela, drag.tokenId) ?? naMao.estrada
   naMao.tela = tela
   const { volante, mao, estrada } = naMao
   dirigir(volante, mao, passouMs, tela.map.grid, estrada)

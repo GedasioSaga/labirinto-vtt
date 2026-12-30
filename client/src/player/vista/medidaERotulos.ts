@@ -21,6 +21,7 @@ import { drawSharedRoute, sharedRouteLabel } from '../drawSharedRoute'
 import { zoomLimits } from '../playerZoom'
 import { numeroDeCasas } from '../../regras/movimento/rotulo'
 import { foraDoChao } from '../../regras/relevo/altura'
+import { comOVoo } from '../../regras/veiculo/noAr'
 import { terrenoDaCena } from '../../regras/movimento/terreno'
 import { conhecidoDaJogadora, contornoDoFolego, previaComFolego, previewTokenDrag } from '../playerTokenDrag'
 import { passoMaximoDaFicha } from '../../lib/movementRules'
@@ -35,7 +36,7 @@ import type { ContextoDaVista } from './contexto'
 /** Os olhos de quem está em cima da ponte ou no ar nesta casa; `undefined` = ninguém, e a Visão mede do chão dela. */
 function olhoNaCasa(map: MapData, { col, row }: Casa): number | undefined {
   for (const t of map.tokens) if (Math.floor(t.x / map.grid) === col && Math.floor(t.y / map.grid) === row) {
-    const fora = foraDoChao(map, t)
+    const fora = foraDoChao(map, comOVoo(map, t))
     if (fora !== undefined) return fora.olho
   }
   return undefined

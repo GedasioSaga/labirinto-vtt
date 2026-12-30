@@ -6,6 +6,7 @@ import { relevoDoAndar, soORelevo } from '../../regras/relevo/dePe'
 import { numerosDosAndares, type MalhaDoRelevo } from '../../regras/relevo/malha'
 import { dizerAltura, dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas'
 import { cenaDoRelevo } from '../../regras/relevo/noMapa'
+import { comOVoo } from '../../regras/veiculo/noAr'
 import { useFerramentaDoRelevo } from '../../stores/ferramentaDoRelevo'
 import { useMapStore } from '../../stores/mapStore'
 import { LATAO } from '../bairro/riscos'
@@ -164,7 +165,7 @@ export function criarRelevoNoMapa({ el, pedirQuadro }: { readonly el: HTMLElemen
     dizerAQueda(id) {
       const { map, camera } = useMapStore.getState()
       const ficha = id === null ? undefined : map.tokens.find((t) => t.id === id)
-      const queda = ficha === undefined ? null : quedaPerto(map, ficha)
+      const queda = ficha === undefined ? null : quedaPerto(map, comOVoo(map, ficha))
       if (ficha === undefined || queda === null) {
         daQueda.mostrar([], camera.scale)
         return

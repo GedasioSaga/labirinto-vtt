@@ -53,7 +53,7 @@ export function faseDosObjetosEPinos(ctx: {
   mapWithoutHazards: ReturnType<typeof faseDasFichasELuzes>['mapWithoutHazards']
   naCamadaDoJogador: ReturnType<typeof faseDasCamadasEDosOlhos>['naCamadaDoJogador']
   objetosDoJogador: ReturnType<typeof faseDasParedesTetosEVisao>['objetosDoJogador']
-  ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
+  olhosNoChao: ReturnType<typeof faseDasCamadasEDosOlhos>['olhosNoChao']
   papeis: PlayerOnlyView['papeis']
   pinPoint: ReturnType<typeof faseDaMemoria>['pinPoint']
   playerStairs: ReturnType<typeof faseDasFichasELuzes>['playerStairs']
@@ -61,7 +61,7 @@ export function faseDosObjetosEPinos(ctx: {
   rings: ReturnType<typeof faseDasParedesTetosEVisao>['rings']
   viewers: readonly GroupViewer[]
 }) {
-  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, ownTokens, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
+  const { brushed, closedRoofs, comodoSeenPoint, exploredPoint, inHiddenPlace, inRoof, inRoomHiddenFromPlayer, inSecretRoom, interiorRoofOf, isSecretRoomWall, isVisible, jogadorVeItem, knownWalls, loans, map, mapaInteiro, mapWithoutHazards, naCamadaDoJogador, objetosDoJogador, olhosNoChao, papeis, pinPoint, playerStairs, remembered, rings, viewers } = ctx
 
 
   // PERIGO QUE SE ALASTRA: a lista do mestre também fica (id, salas fora da
@@ -192,7 +192,7 @@ export function faseDosObjetosEPinos(ctx: {
   const ouvidos = map.tokens.filter((t) => dasFichasDele.has(t.id))
   const semVideoForaDoAlcance = (p: MapData['props'][number]): MapData['props'][number] =>
     p.som === undefined || videoDaFonte(p.som.fonte) === null || ouveOObjeto(p, p.som, ouvidos, map.grid) ? p : { ...p, som: undefined }
-  const fichasParaOAviso = ownTokens.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))
+  const fichasParaOAviso = olhosNoChao.map((t) => ({ x: t.x, y: t.y, raio: tokenRadiusOf(t, map.grid) }))
   const propsDoRecorte = [
     ...objetosDoJogador.filter(
       (p) =>

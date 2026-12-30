@@ -372,6 +372,8 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   gradeDaBatalha.camada.addChildAt(aurasDaBatalha.camada, 0)
   const calcularAlcance = criarCalculoDoAlcance()
   const tokensContainer = new Container()
+  // QUEM ESTÁ NO AR (30/12/2026): o veículo que voa e quem vai nele saem de `tokensContainer` para cá, por cima dos telhados.
+  const fichasNoAr = new Container()
   // A5 — zonas ocultas por cima do conteúdo: o mestre precisa ver o que cobre.
   const concealZonesContainer = new Container()
   // ZONA DE PERIGO (`gasDoPerigo.ts`): a cor chapada, ou o gás da fumaça com cor, sobre o chão e as salas, sob paredes e fichas.
@@ -657,6 +659,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     pinsContainer,
     telhadosContainer,
     fogosContainer: fogos.camada,
+    fichasNoAr,
     // JUDGE (F3): faixa fixa depois dos telhados, então a "Exportar imagem" e o conta-gotas o tiram (`nosDeTrabalho`).
     judgeContainer: judgeDoMapa.camada,
     fantasmaDeTesteContainer,
@@ -780,7 +783,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
     patrolRoutesGraphics, rastrosDoMapa, areasPresasDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
-    calcularAlcance, tokensContainer, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
+    calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,
     gestoDoBarranco, gestoDoAbismo, gestoDaNeblina, pocasNoEditor, sombrasNoEditor, bordasNoEditor, gasNoEditor, gestoDaAgua, gestoDosTrilhos, trilhosNoMapa, gestoDoBairro, gestoDaCaverna, cidadeNoMapa, cavernaNoMapa, relevoNoMapa, gestoDoRelevo, escolhaNoCanvas, gestoDoMuroDeFogo,

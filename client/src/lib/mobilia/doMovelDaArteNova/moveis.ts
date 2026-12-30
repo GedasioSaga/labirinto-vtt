@@ -21,6 +21,7 @@ import type { VersoesDoMovel } from '../versoes'
 import { FICHAS_DA_CASA_MODERNA } from './casaModerna'
 import { FICHAS_DOS_CANOS } from './canos'
 import { FICHAS_DA_CAVERNA } from './caverna'
+import { FICHAS_DO_CEU } from './dirigiveis'
 import { FICHAS_DA_DELEGACIA } from './delegacia'
 import { FICHAS_DOS_ELETRONICOS } from './eletronicos'
 import { FICHAS_DO_HOSPITAL } from './hospital'
@@ -815,6 +816,7 @@ export const MOVEIS_DA_ARTE_NOVA: Readonly<Record<IdDaArteNova, MovelDaArteNova>
   ...FICHAS_DA_CAVERNA,
   ...FICHAS_DAS_MAQUINAS,
   ...FICHAS_DOS_CANOS,
+  ...FICHAS_DO_CEU,
 }
 
 export function ehMovelDaArteNova(tipo: string | undefined): tipo is IdDaArteNova {

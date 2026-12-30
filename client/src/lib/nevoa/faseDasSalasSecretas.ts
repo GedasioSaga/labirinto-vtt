@@ -9,6 +9,10 @@ import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
 import type { PlayerOnlyView } from './tiposDaVista'
 import { contornoAntesDaZona } from './salasForaDaZona'
 import { veMaisLonge } from '../../regras/relevo/altura'
+import { comOVoo } from '../../regras/veiculo/noAr'
+import { alturasSemASecreta } from './relevoEscondido'
+
+const NINGUEM_NO_AR: ReadonlySet<string> = new Set()
 
 /**
  * SALAS SECRETAS: quais abrem para este jogador (ficha dentro ou já descoberta), quais seguem fechadas com as sub-salas, e o raio de visão de cada ficha.
@@ -24,10 +28,12 @@ export function faseDasSalasSecretas(ctx: {
   map: MapData
   noite: boolean
   olhoDeCima: boolean
+  /** Quem está no ar não está na sala que passa embaixo. Ausente = ninguém. */
+  noAr?: ReadonlySet<string>
   ownTokens: ReturnType<typeof faseDasCamadasEDosOlhos>['ownTokens']
   radiusByToken: ReturnType<typeof faseDasCamadasEDosOlhos>['radiusByToken']
 }) {
-  const { cegas, discoveredSecretRooms, limitesDaVisao, map, noite, olhoDeCima, ownTokens, radiusByToken } = ctx
+  const { cegas, discoveredSecretRooms, limitesDaVisao, map, noAr = NINGUEM_NO_AR, noite, olhoDeCima, ownTokens, radiusByToken } = ctx
 
 
   // Sala "Oculta para jogadores" leva junto as paredes dela e o que está dentro dela.
@@ -40,7 +46,7 @@ export function faseDasSalasSecretas(ctx: {
    * Geometria indecidível nunca abre. Os outros jogadores continuam sem ela.
    */
   const occupiedSecretIds = allSecretRooms
-    .filter((r) => !olhoDeCima && isUsablePolygon(r.points) && ownTokens.some((t) => strictlyInside(r.points, { x: t.x, y: t.y })))
+    .filter((r) => !olhoDeCima && isUsablePolygon(r.points) && ownTokens.some((t) => !noAr.has(t.id) && strictlyInside(r.points, { x: t.x, y: t.y })))
     .map((r) => r.id)
   const openSecretIds = new Set([
     ...occupiedSecretIds,
@@ -80,13 +86,17 @@ export function faseDasSalasSecretas(ctx: {
   // CEGUEIRA: o raio NORMAL (o do dono ou o da Sala) é até onde a ficha cega sente;
   // ela vê a metade dele, e a fumaça ainda corta por cima.
   // LIMITE DA VISÃO: a Sala com raio próprio não aumenta a visão de quem uma condição cegou.
-  const raioNormalDe = (token: Token): number => roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0)
+  // NO AR ela não está em Sala nenhuma: o raio é o dela, e a fumaça de baixo não o corta.
+  const raioNormalDe = (token: Token): number => (noAr.has(token.id) ? (radiusByToken.get(token.id) ?? 0) : roomVisionRadiusAt({ x: token.x, y: token.y }, radiusRooms, radiusByToken.get(token.id) ?? 0))
+  // Do alto conta também o chão embaixo dela: o que a sala secreta fechada ergueu ali não muda até onde ela vê, senão a visão diria que há sala.
+  let semSecretas: MapData | null = null
+  const semAsSecretas = (): MapData => (semSecretas ??= map.alturas === undefined ? map : { ...map, alturas: alturasSemASecreta(map, secretRooms) })
   const radiusOf = (token: Token): number => {
     const normal = raioNormalDe(token)
     // DO ALTO SE VÊ MAIS LONGE (29/12/2026): só de dia, a céu aberto e de olhos bons. A Sala com raio próprio já disse o dela, e o olho de outro piso não está neste chão.
-    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : veMaisLonge(map, token)
+    const doAlto = olhoDeCima || noite || cegas.has(token.id) || normal !== radiusByToken.get(token.id) ? 0 : noAr.has(token.id) ? veMaisLonge(semAsSecretas(), comOVoo(map, token)) : veMaisLonge(map, token)
     const comACondicao = Math.min(cegas.has(token.id) ? normal / 2 : normal + doAlto, limitesDaVisao.get(token.id) ?? Number.POSITIVE_INFINITY)
-    return olhoDeCima ? comACondicao : visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
+    return olhoDeCima || noAr.has(token.id) ? comACondicao : visionRadiusAt(map, { x: token.x, y: token.y }, comACondicao)
   }
   return { allSecretRooms, openSecretIds, secretRooms, isClosedSecret, hiddenByAncestorIds, closedSecretSubtreeIds, secretRoomIds, occupiedSecretRooms, secretRoomRings, inSecretRoom, playerRegions, radiusRooms, raioNormalDe, radiusOf }
 }

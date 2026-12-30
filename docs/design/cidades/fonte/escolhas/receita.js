@@ -23,7 +23,8 @@ const deZeroAUm = (texto) => (texto !== '' && Number.isFinite(Number(texto)) ? e
 const LER = {
   noite: (texto) => ({ sim: true, nao: false })[texto], luz: deZeroAUm, neve: deZeroAUm, fundo: (texto) => FUNDOS.find((v) => v === texto),
 }
-const emTexto = (v) => (v === true ? 'sim' : v === false ? 'nao' : String(v))
+/** A lista que ficou vazia (`quais`) se escreve `nenhum`: com nada depois do igual a receita não se lia de volta. */
+const emTexto = (v) => (v === true ? 'sim' : v === false ? 'nao' : v === '' ? 'nenhum' : String(v))
 
 export function receitaEmTexto(estado) {
   const { id: tipo } = tipoDoEstado(estado)

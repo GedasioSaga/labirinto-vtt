@@ -1,6 +1,7 @@
 import { useId, useRef, type CSSProperties } from 'react'
 import type { AparenciaDoMovelPatch } from '../lib/mobilia'
 import { ehCama, normalizarCorDeTecido, normalizarCorDoMovel } from '../lib/mobilia'
+import { ehDoCeu } from '../lib/mobilia/doMovelDaArteNova/ids'
 import { formaDaPonte, lugarDaPonteNaForma } from '../lib/mobilia/ponte'
 import { formaDoMoinho } from '../lib/mobilia/cataVento'
 import {
@@ -30,12 +31,13 @@ function destino(tecla: string, i: number, ultimo: number): number | null {
  * O campo de cor do arquivo que guarda o material de cada lugar, na ordem dos
  * lugares: as camas (a de solteiro e a de casal, `ehCama`) usam as 3 cores de
  * hoje (madeira, cobertor, travesseiro); o resto, a "Cor" (o 1º lugar) e a
- * "Cor da linha" (o 2º). É a mesma ordem que o desenho lê (`materiaisDoMovel`
+ * "Cor da linha" (o 2º). As peças do céu (30/12/2026) têm até quatro lugares, e usam os quatro campos. É a mesma ordem que o desenho lê (`materiaisDoMovel`
  * em `pixi/rasterDosMoveis.ts`).
  */
 export type CampoDoMaterial = 'cor' | 'corDaLinha' | 'corDoCobertor' | 'corDoTravesseiro'
 
 function camposDosLugares(tipo: TipoMobilia): readonly CampoDoMaterial[] {
+  if (ehDoCeu(tipo)) return ['cor', 'corDaLinha', 'corDoCobertor', 'corDoTravesseiro']
   return ehCama(tipo) ? ['cor', 'corDoCobertor', 'corDoTravesseiro'] : ['cor', 'corDaLinha']
 }
 

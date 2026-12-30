@@ -20,6 +20,7 @@ import { quedaPerto } from '../../regras/relevo/altura'
 import { pecasDoRelevo, relevosDoMapa, soORelevo, type RelevoDePe } from '../../regras/relevo/dePe'
 import { celulaEm } from '../../regras/relevo/malha'
 import { dizerQueda, NAO_DA_PARA_VER_O_FUNDO } from '../../regras/relevo/medidas'
+import { comOVoo } from '../../regras/veiculo/noAr'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
 import type { MapData, RegionPoint } from '../../types/map'
@@ -193,7 +194,7 @@ export function montarAlturasNaCena(el: HTMLElement, mascaras: { readonly conhec
       dizerAQueda(map, arrasto, escala) {
         if (arrasto === null && !comPlaca) return
         const ficha = arrasto === null ? undefined : map.tokens.find((t) => t.id === arrasto.tokenId)
-        const queda = ficha === undefined || arrasto === null ? null : quedaPerto(map, { ...ficha, x: arrasto.x, y: arrasto.y })
+        const queda = ficha === undefined || arrasto === null ? null : quedaPerto(map, { ...comOVoo(map, ficha), x: arrasto.x, y: arrasto.y })
         comPlaca = queda !== null
         if (ficha === undefined || arrasto === null || queda === null) placa.mostrar([], escala)
         else placa.mostrar([{ x: arrasto.x, y: arrasto.y, texto: queda === 'semFundo' ? NAO_DA_PARA_VER_O_FUNDO : dizerQueda(queda), cor: LATAO, acima: tokenRadiusOf(ficha, map.grid) * escala + ACIMA_DA_FICHA_PX }], escala)

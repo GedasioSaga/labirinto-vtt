@@ -120,7 +120,7 @@ export function PecasDoMover({ mover, ficha, comArea, areaNumaCasa, onChange }: 
       )}
       {mover.ate === undefined && (
       <Marcar
-        rotulo="Dano ao bater em parede ou ficha (em cada um)"
+        rotulo="Dano ao bater em parede ou ficha (em cada um), ou no chão ao cair"
         marcado={mover.colisao !== undefined}
         onChange={(sim) => {
           const { colisao: _antes, ...semColisao } = mover

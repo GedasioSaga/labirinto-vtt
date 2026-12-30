@@ -452,7 +452,8 @@ export function alfaProprioDaFaixaNoEditor(faixa: string, transparentes: boolean
 export function nosDeTrabalho<N>(faixas: readonly Faixa[], base: (faixa: string) => N): N[] {
   const telhados = faixas.findIndex((f) => f.id === 'telhadosContainer')
   if (telhados < 0) return []
-  const fixasDepois = faixas.slice(telhados + 1).filter((f) => f.camadas.length === 0)
+  // Quem está no ar é ficha do mapa, e não ferramenta: sai na imagem como as fichas do chão.
+  const fixasDepois = faixas.slice(telhados + 1).filter((f) => f.camadas.length === 0 && f.id !== 'fichasNoAr')
   return [faixas[telhados], ...fixasDepois].map((f) => base(f.id))
 }
 

@@ -11,6 +11,8 @@ import { pisoDe } from '../../lib/pisos'
 import type { Abismo, Carimbo, MapData, Prop, RegionPoint, Token, Wall } from '../../types/map'
 import { comAsCasasDeParede, type MapaComCasas } from '../cidade/paredes'
 import { mapaComVaoDasPortas, paredesComVaoDasPortas } from '../vaoDaPorta'
+import { cascoNoPonto, comOsCascos } from '../veiculo/casco'
+import { mapaEmQueElaAnda } from '../veiculo/noAr'
 import { alturaDoCarimboQueBarra, alturaDoObjetoQueBarra, alturaQueElaPassa } from './alturaDoQueBarra'
 import { atravessaOBarranco, atravessaOBuraco, type FichaQueAnda } from './jeito'
 
@@ -41,8 +43,15 @@ export function paredesParaAndarDaFicha(walls: Wall[], map: MapaComObjetos & Map
   return paredesParaAndarDoJogador(comAsCasasDeParede(paredesComVaoDasPortas(walls), map, pisoDe(ficha), ficha), oQueElaPisa(map, ficha), pisoDe(ficha), { x: ficha.x, y: ficha.y }, objeto, carimbo, escondidos.abismo)
 }
 
-/** O mapa com essas paredes, para quem planeja caminho. */
-export function mapaParaAndarDaFicha(map: MapData, ficha: FichaQueAnda): MapData {
+/** O mapa com essas paredes e com os cascos pousados, para quem planeja caminho na tela da jogadora. Quem está no ar só tem a borda. */
+export function mapaParaAndarDaFicha(naTela: MapData, ficha: FichaQueAnda): MapData {
+  const map = mapaEmQueElaAnda(naTela, ficha)
+  const semCascos = mapaSemCascos(map, ficha)
+  const walls = comOsCascos(semCascos.walls, map, ficha)
+  return walls === semCascos.walls ? semCascos : comParedes(semCascos, walls)
+}
+
+function mapaSemCascos(map: MapData, ficha: FichaQueAnda): MapData {
   if (alturaQueElaPassa(ficha) === 0 && !atravessaOBarranco(ficha)) {
     const comVao = mapaComVaoDasPortas(map)
     const comCasas = comAsCasasDeParede(comVao.walls, map, pisoDe(ficha), ficha)
@@ -52,11 +61,11 @@ export function mapaParaAndarDaFicha(map: MapData, ficha: FichaQueAnda): MapData
   return walls === map.walls ? map : comParedes(map, walls)
 }
 
-/** O ponto cai dentro de um objeto por cima do qual ela não passa (o destino que o clique para andar recusa)? */
+/** O ponto cai dentro de um objeto por cima do qual ela não passa, ou embaixo de um casco pousado (o destino que o clique para andar recusa)? */
 export function objetoSeguraNoPonto(map: MapData, ficha: FichaQueAnda, ponto: RegionPoint): boolean {
   const passa = alturaQueElaPassa(ficha)
   const altos = passa === 0 ? map : { grid: map.grid, props: map.props.filter((p) => alturaDoObjetoQueBarra(p) > passa) }
-  return objetoBarraOPonto(altos, pisoDe(ficha), ponto, ficha)
+  return objetoBarraOPonto(altos, pisoDe(ficha), ponto, ficha) || cascoNoPonto(map, ficha, ponto)
 }
 
 /** Sem o barranco para quem o sobe, e sem o buraco para quem voa. */

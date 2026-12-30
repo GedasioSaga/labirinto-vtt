@@ -8,6 +8,7 @@ import type { Point } from '../../pixi/world'
 import type { TransicaoEscolhida } from '../../transicoes/catalogo'
 import { type Bloco } from '../../lib/floorBlocks'
 import type { AparenciaDoMovelPatch } from '../../lib/mobilia'
+import type { NivelDoVoo } from '../../regras/veiculo/noAr'
 import type { PontaQueCresce } from '../../lib/encostarParede'
 import type { Fresta } from '../../lib/frestasDoMapa'
 import * as mapFactory from '../../lib/mapFactory'
@@ -304,6 +305,14 @@ export interface AcoesDosObjetos {
   virarObjeto: (tokenId: string) => string | null
   /** As luzes do veículo que nasceu de um objeto (o giroflex): o mesmo pedido de `setAparenciaDoMovel`. O arrasto da força é um passo só do Ctrl+Z. */
   mudarLuzesDoVeiculo: (tokenId: string, mudanca: LuminosoDoObjeto) => void
+  /** A aparência do veículo que nasceu de um objeto (materiais, efeitos, gomos, hélices, emblema): o mesmo pedido de `setAparenciaDoMovel`. */
+  mudarAparenciaDoVeiculo: (tokenId: string, patch: AparenciaDoMovelPatch) => void
+  /** O veículo em outra versão do objeto (novo, gasto, avariado), do mesmo tamanho. */
+  trocarVersaoDoVeiculo: (tokenId: string, versao: string) => void
+  /** O QUE VOA: pousado, baixo ou alto, com quem vai nele. O mestre põe onde quiser; quem dirige passa pelo volante. */
+  mudarAlturaDoVeiculo: (vehicleId: string, nivel: NivelDoVoo) => void
+  /** O que voa: as casas a mais por movimento e "Só o mestre muda a altura". O arrasto da barra é um passo só do Ctrl+Z. */
+  mudarVoo: (vehicleId: string, mudanca: { passo?: number; soOMestre?: boolean }) => void
   /** VEÍCULO: a ficha que está longe vem para cima do veículo e embarca (`trazerABordo`), num passo só do Ctrl+Z. */
   trazerParaOVeiculo: (vehicleId: string, tokenId: string) => boolean
   /** VEÍCULO: "Contar a tripulação" — o NPC no mapa de dentro também ocupa lugar. Com histórico. */

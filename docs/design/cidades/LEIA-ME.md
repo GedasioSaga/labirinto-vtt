@@ -13,7 +13,45 @@ A cidade murada que abre primeiro é a mesma de antes. O que dá para fazer nela
 7. **Abrir uma casa:** dois cliques nela, ou o botão do cartão. Só você vê os cômodos.
 8. **Ver como jogadora:** a mesma cidade pela névoa. As setas andam, e toda casa responde "Trancada".
 
-## O que há de novo
+## O que há de novo: Império, a capital imperial
+
+Em **Tipo de cidade**, escolha **Império**. A cidade abre inteira na tela: três muralhas, uma dentro da outra, a avenida que
+vai do portão de fora até o palácio, e tudo o que uma capital mostra para quem chega.
+
+1. **Três estilos**, cada um com a sua planta, os seus telhados e os seus monumentos. **Clássico:** mármore, telha de barro,
+   colunas e cidade em grade. **Oriental:** muros vermelhos, telhados curvos, tudo alinhado de norte a sul, jardim com lago.
+   **Do Deserto:** cidade redonda de tijolo claro, cúpulas douradas e azuis, pátios e palmeiras, com o canal em volta.
+2. **Escolhas do cartão:** estilo, muralhas (nenhuma, uma, duas ou três), avenida (uma, em cruz ou em estrela) e quantos
+   monumentos. Em **Mais escolhas:** quais monumentos entram, tamanho da cidade, aqueduto, canal, verde, **Riqueza**, quantas
+   bandeiras e a cor delas. A hora do dia e a força da luz estão no mesmo cartão, e a semente e a receita também valem aqui.
+3. **Riqueza** vai de reluzente a decadente: o dourado apaga, o mato entra pelas praças, e a arena, o circo e os outros
+   perdem pedaços. O palácio envelhece, mas fica de pé.
+4. **Monumentos:** palácio, fórum, templo, termas, arena, circo, mercado, quartel, biblioteca, jardim, porto de rio,
+   cemitério e acampamento. Clique num deles para **trocar por outro**, virar a porta, andar com as setas ou apagar. Para
+   levar a outro lugar, arraste a **alça redonda no meio**. O contorno fica vermelho onde não cabe, e a tela diz por quê. As
+   casas do lugar novo saem, e o lugar velho enche de casas.
+5. **Ferramenta Monumento** (tecla 9): escolha qual, e clique. O contorno mostra onde ele vai parar: ele se vira para a rua
+   mais perto e encolhe um pouco se a quadra for pequena.
+6. **Rua, Avenida ou Aqueduto** saem da mesma ferramenta Rua. A avenida sai reta, com árvores, estátuas e estandartes. O
+   aqueduto passa **por cima** das ruas, com arcos e sombra, e os pilares nunca caem numa rua. Rua sobre o canal ganha ponte
+   de pedra, e rua que cruza muro ganha portão.
+7. **Ferramenta Água** (tecla 6): aqui ela pinta **canal**, com a largura e a beira de pedra do que já existe, e cada rua que o
+   cruza ganha ponte. Vale também na capital sem canal e no mapa vazio. O **porto de rio** precisa de água na frente: sem o
+   Canal ligado, o botão dele fica apagado e outro monumento toma a vaga. Para pôr um à mão, pinte a água e puxe uma rua
+   rente à margem.
+8. **Classe do bairro:** contorne um lugar, ou clique num bairro, e escolha nobres, comerciantes, artesãos, povo ou
+   estrangeiros. Muda o telhado, o tamanho das casas e o aperto das ruas. As vilas dos nobres têm pátio e abrem com dois
+   cliques, como toda casa.
+9. **Encher** vai até 10.000 casas nos três estilos, com mais quadras, mais monumentos e os mesmos muros em volta.
+10. **Ver como jogadora:** ela nasce na estrada, diante do portão principal, e só vê o que os olhos dela alcançam.
+
+Rua, muro, água e aqueduto não passam por cima de um monumento: leve o monumento para outro lugar antes. Mudar o estilo, as
+muralhas, a avenida, os monumentos, o tamanho, o aqueduto ou o canal faz a cidade de novo com a mesma semente, e o que foi
+mexido à mão sai; um Ctrl+Z traz de volta. Se algum monumento pedido não couber, a tela diz qual. Verde, riqueza e bandeiras mudam na hora, sem mexer em nenhuma casa.
+
+Este protótipo é a capital. O império inteiro no mapa do continente é outra peça, que vem depois.
+
+## O que já havia nas escolhas
 
 Com nada escolhido (tecla Esc), o cartão da direita é o da cidade inteira. Ele ganhou blocos: três ou quatro escolhas à
 vista, o resto em **Mais escolhas**, e **Voltar ao de fábrica** para a cidade de sempre. Cada mudança é um Ctrl+Z.
@@ -117,7 +155,7 @@ plataforma do sci-fi ainda não aparece: ela anda na rua.
    com uma torre, e a rua principal desce da praça até o cais.
 2. **Arquipélago:** uma ilha grande com muralha e várias pequenas, ligadas por ponte de pedra, ponte de madeira, ponte
    com casas em cima ou balsa.
-3. **Ferramenta Água** (só nas cidades de mar): pinte mar ou terra com o pincel, ou contorne. A praia ou a falésia nasce
+3. **Ferramenta Água:** pinte mar ou terra com o pincel, ou contorne. A praia ou a falésia nasce
    sozinha na beira, e o mar leva só as casas que ele alcança. A praça e a muralha são cortadas na margem nova.
 4. **Ferramenta Cais:** cais ao longo da margem, píer da terra para o mar, quebra-mar pela água e farol num clique. Os
    barcos encostam sozinhos.
@@ -132,23 +170,22 @@ Ctrl+Z desfaz cada gesto e Ctrl+Y refaz. "Outra cidade pronta" sorteia outra do 
 
 Três perguntas para você responder depois de brincar:
 
-1. Abra "Costeira branca e azul" e olhe a cidade inteira: é essa a vila que você imaginou? O que falta primeiro: mais
-   casa colada uma na outra, mais degrau na encosta ou outra coisa?
-2. No arquipélago, qual escolha você procurou e não achou?
-3. No fim de tarde e na noite, em que ponto da alça você deixou a força da luz? As lanternas estão demais ou de menos?
-
-A próxima cidade, o império, entra no mesmo seletor quando existir.
+1. Olhe os três impérios de longe, um depois do outro: qual deles passa mais poder? O que falta nos outros dois?
+2. Qual monumento, ou qual escolha, você procurou no cartão e não achou?
+3. Leve a alça Riqueza de uma ponta à outra: em que ponto ficou a capital que você quer usar? O mato e as ruínas estão
+   demais ou de menos?
 
 ---
 
 Para quem mexe no código: `node docs/design/cidades/fonte/montar.cjs` refaz o `index.html`,
 `node docs/design/cidades/fonte/folha.cjs <pasta> [tipo] [noite] [lava]` pinta as fotos sem navegador
-(os tipos são `murada`, `costeira`, `arquipelago`, `moderna`, `scifi`, `montanhosa` e `subterranea`),
+(os tipos são `murada`, `costeira`, `arquipelago`, `moderna`, `scifi`, `montanhosa`, `subterranea` e `imperio`),
 `node --test docs/design/cidades/cidade.test.mjs` confere as contas das cidades antigas (uns seis minutos),
 `node --test docs/design/cidades/cidadeDeHoje.test.mjs`, as da moderna e da sci-fi (uns dois minutos), e
 `node --test docs/design/cidades/cidadesAltas.test.mjs`, as da montanhosa e da subterrânea (uns dez minutos), e
-`node --test docs/design/cidades/ilhasECosteira.test.mjs`, as escolhas, as ilhas e o estilo branco. São 200 sementes de
-cada cidade. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/` e o estilo branco em `fonte/branca/`. Uma
+`node --test docs/design/cidades/ilhasECosteira.test.mjs`, as escolhas, as ilhas e o estilo branco, e
+`node --test docs/design/cidades/imperio.test.mjs`, as da capital imperial (uns dez minutos). São 200 sementes de cada
+cidade, e de cada estilo no império, que mora em `fonte/imperio/`. As escolhas moram em `fonte/escolhas/`, as ilhas em `fonte/ilhas/` e o estilo branco em `fonte/branca/`. Uma
 receita também vira foto: `folha.cjs <pasta> receita "arquipelago 5 ligacao=barco estilo=branca" jpg`. A moderna e a sci-fi moram em `fonte/hoje/`; a montanhosa e a subterrânea, em `fonte/altas/`, e
 usam a rocha dos protótipos do relevo e das cavernas. As fotos de lugares reais que guiaram o desenho estão em
 `REFERENCIAS.md`.

@@ -15,6 +15,8 @@ import { FORMAS } from '../ilhas/formas.js'
 import { LIGACOES, mudarLigacao, qualLigacao } from '../ilhas/ligacao.js'
 import { VENTO_DE_FABRICA, contarMoinhos, mudarMoinhos, mudarTamanhoDosMoinhos } from '../ilhas/moinhos.js'
 import { FABRICA_DAS_ILHAS, planoDasIlhas } from '../ilhas/planoDasIlhas.js'
+import { monumentosDaCheia } from '../imperio/capital.js'
+import { AVENIDAS, CORES_DA_BANDEIRA, ESTILOS_DO_IMPERIO, FABRICA_DO_IMPERIO, MAIOR_TAMANHO, QUAIS_MONUMENTOS, imperioDe } from '../imperio/estilos.js'
 import { NAVEGANDO_DE_FABRICA } from '../porto.js'
 
 const quadrados = (v) => `${v.toLocaleString('pt-BR')} quadrados`
@@ -93,6 +95,25 @@ export const ESCOLHAS = {
     liga('farol', 'Farol nas ilhas sem casa', 'Uma sim, outra não: a outra tem uma ruína', true, temIlhaSemCasa),
     ...DO_MAR,
   ],
+  imperio: [
+    opcoes('estilo', 'Estilo', ESTILOS_DO_IMPERIO, FABRICA_DO_IMPERIO.estilo, { aVista: true }),
+    opcoes('muralhas', 'Muralhas', [[0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas'], [3, 'Três']], FABRICA_DO_IMPERIO.muralhas, { aVista: true }),
+    opcoes('avenida', 'Avenida', AVENIDAS, FABRICA_DO_IMPERIO.avenida, { aVista: true }),
+    medida('monumentos', 'Quantos monumentos', [3, 40, 1], FABRICA_DO_IMPERIO.monumentos, { aVista: true, maximo: (estado) => (estado.cheia ? 40 : 16), naCheia: (estado) => monumentosDaCheia(estado.cheia) }),
+    {
+      id: 'quais', nome: 'Quais monumentos', controle: 'varios', itens: QUAIS_MONUMENTOS, fabrica: FABRICA_DO_IMPERIO.quais, quando: 'monta',
+      // O botão que não mudaria nada fica apagado, com o motivo na frase de baixo.
+      presos: (estado) => (imperioDe(estado).canal ? [] : ['porto']),
+      ajuda: (estado) => `O palácio está sempre na cidade.${imperioDe(estado).canal ? '' : ' O porto de rio precisa do Canal ligado.'}`,
+    },
+    medida('tamanho', 'Tamanho da cidade', [70, MAIOR_TAMANHO, 5], FABRICA_DO_IMPERIO.tamanho, { ...temTamanho, dizer: (v) => `${v}%` }),
+    liga('aqueduto', 'Aqueduto', 'Passa por cima das ruas e acaba nas termas', FABRICA_DO_IMPERIO.aqueduto),
+    liga('canal', 'Canal', 'De pedra, com uma ponte em cada rua grande', FABRICA_DO_IMPERIO.canal),
+    faixa('mata', 'Verde', ['Pouco', 'Muito'], FABRICA_DO_IMPERIO.mata, { quando: 'naHora' }),
+    faixa('riqueza', 'Riqueza', ['Decadente', 'Reluzente'], FABRICA_DO_IMPERIO.riqueza, { quando: 'naHora' }),
+    faixa('bandeiras', 'Bandeiras', ['Nenhuma', 'Muitas'], FABRICA_DO_IMPERIO.bandeiras, { quando: 'naHora' }),
+    { id: 'bandeira', nome: 'Cor da bandeira', controle: 'cor', itens: CORES_DA_BANDEIRA, fabrica: FABRICA_DO_IMPERIO.bandeira, quando: 'naHora' },
+  ],
   moderna: [
     medida('tamanho', 'Tamanho da cidade', [70, 160, 10], 100, { ...temTamanho, aVista: true, dizer: (v) => `${v}%` }),
     opcoes('diagonais', 'Avenidas em diagonal', [['sorteado', 'Sorteado'], [0, 'Nenhuma'], [1, 'Uma'], [2, 'Duas']], 'sorteado', { aVista: true }),
@@ -140,6 +161,11 @@ export function valorValido(item, texto) {
   if (item.controle === 'liga') return texto === 'sim' ? true : texto === 'nao' ? false : undefined
   if (item.controle === 'opcoes') return item.itens.map(([v]) => v).find((v) => String(v) === texto)
   if (item.controle === 'cor') return /^#[0-9a-f]{6}$/i.test(texto) ? texto.toLowerCase() : item.itens.map(([v]) => v).find((v) => v === texto)
+  if (item.controle === 'varios') {
+    const pedidos = texto.split('+')
+    const servem = item.itens.map(([v]) => v).filter((v) => pedidos.includes(v))
+    return servem.length || texto === 'nenhum' ? servem.join('+') : undefined
+  }
   const v = Number(texto)
   return Number.isFinite(v) && texto !== '' ? entre(v, item.min, item.max) : undefined
 }

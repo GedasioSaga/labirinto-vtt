@@ -15,6 +15,7 @@ import type { Casa } from '../../lib/batalha/area'
 import { ehParedeDaMuralha, paredesDaMuralhaNoMapa } from '../../lib/batalha/zona'
 import { paredesDoChaoParaAFicha } from '../../regras/movimento/paredes'
 import { temCorpo } from '../../regras/veiculo/corpo'
+import { estaNoAr, mapaDoPassoDoVeiculo } from '../../regras/veiculo/noAr'
 import { passoDoCorpo } from '../../regras/veiculo/passoDoCorpo'
 
 /**
@@ -102,7 +103,7 @@ export const O_VEICULO_NAO_CABE_TEXT = 'O veículo não cabe aí: o corpo dele b
  */
 function andarNoMapa(map: MapData, token: Token, to: { x: number; y: number }): MapData {
   if (!temCorpo(token)) return mapFactory.setTokenPosition(map, token.id, to.x, to.y)
-  const passo = passoDoCorpo(map, token, to, { soOChao: true })
+  const passo = passoDoCorpo(mapaDoPassoDoVeiculo(map, token), token, to, { soOChao: true })
   if (passo !== null) return mapFactory.setTokenPosition(map, token.id, passo.x, passo.y)
   noticeMoveOnce(`corpo:${token.id}`, O_VEICULO_NAO_CABE_TEXT)
   return map
@@ -111,6 +112,8 @@ function andarNoMapa(map: MapData, token: Token, to: { x: number; y: number }): 
 export function moveTokenExplaining(map: MapData, token: Token, targetX: number, targetY: number, muralha: readonly Casa[] = SEM_MURALHA): MapData {
   const from = { x: token.x, y: token.y }
   const to = { x: targetX, y: targetY }
+  // NO AR (29/12/2026): nada do chão segura quem voa, só a borda do mapa.
+  if (estaNoAr(token)) return andarNoMapa(map, token, to)
   // PISOS NA MESMA CENA: só a parede do piso da ficha barra — a do piso de cima não existe aqui.
   // BARRANCO: a linha do barranco do piso segura o arrasto do mestre como parede (a visão passa por cima).
   // JEITO DE ANDAR (22/12/2026, item 22): quem voa ou escala passa dele; a parede segura todos.

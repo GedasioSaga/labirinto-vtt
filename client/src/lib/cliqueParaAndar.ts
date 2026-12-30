@@ -7,6 +7,7 @@ import { beiraDoMapa, caminhoConhecido, destinoConhecidoForaDoChao, isPointKnown
 import { disputamACasa } from '../regras/movimento/altura'
 import { mapaParaAndarDaFicha, objetoSeguraNoPonto } from '../regras/movimento/paredes'
 import { casaLeveNoPonto } from '../regras/cidade/paredes'
+import { mapaEmQueElaAnda } from '../regras/veiculo/noAr'
 import { MAX_PATH_SAMPLES } from './moveValidation'
 import { findOccupant, tokensOccupy } from './movementRules'
 
@@ -134,7 +135,9 @@ function casasEmVolta(map: Pick<MapData, 'grid' | 'width' | 'height'>, alvo: Poi
  * espaço" e há ficha VISTA ali): a casa livre mais próxima do clique que tem
  * caminho conhecido, em vez da recusa `occupied` do host.
  */
-export function planejarCaminhada(map: MapData, quemAnda: Token, alvo: Point, area: KnownArea): PlanoDaCaminhada {
+export function planejarCaminhada(naTela: MapData, quemAnda: Token, alvo: Point, area: KnownArea): PlanoDaCaminhada {
+  // NO AR (30/12/2026): quem dirige o que voa clica por cima de parede, casa e objeto; só a borda e o que ela não conhece seguram.
+  const map = mapaEmQueElaAnda(naTela, quemAnda)
   // CASA DO BAIRRO (P30): bater na porta responde antes de tudo, até com a caminhada desligada. A que contém a ficha não a segura.
   const casa = casaLeveNoPonto(map, alvo)
   if (casa !== null && casa.lugar !== casaLeveNoPonto(map, quemAnda)?.lugar) return { tipo: 'aviso', motivo: 'casa_trancada' }
