@@ -2,11 +2,13 @@
  * A LUZ DA PEÇA (29/12/2026, as cavernas): a cor, o alcance e a força que o mestre escolheu para a tocha, o lampião, o cristal, o facho e toda
  * peça que ilumina. `Prop.luz` guarda só o que ele mudou; ausente = a luz da tabela (`lib/luzDoFogo.ts`), e o mapa antigo abre igual.
  *
- * A peça que já tem lâmpada (`Prop.luminoso`: o cristal, o lampião, a luminária) guarda a força lá, onde a ficha dela já a mostra: aqui ela
- * não se repete. Quem soma a escolha à tabela é `luzDoObjeto`. Pura.
+ * A peça que já tem lâmpada (`Prop.luminoso`: o cristal, o lampião, a luminária) e a máquina que clareia por um efeito (`Prop.efeitos`: a
+ * fornalha, os vidros, a faísca) guardam a força lá, onde a ficha delas já a mostra: aqui ela não se repete. Quem soma a escolha à tabela é
+ * `luzDoObjeto`. Pura.
  */
 import type { LuzDaPeca, Prop } from '../../types/mapa/objetos'
 import { LUZ_DOS_OBJETOS } from '../luzDoFogo'
+import { clareiaPeloEfeito } from './efeitosDaPeca'
 import { ehLuminoso, FORCA_DAS_LUZES, luminosoEmVigor } from './luminosos'
 import type { TipoMobilia } from './tipos'
 
@@ -18,6 +20,9 @@ const COR = /^#[0-9a-f]{6}$/i
 /** A peça ilumina em alguma versão. */
 export const temLuz = (tipo: TipoMobilia | undefined): boolean => tipo !== undefined && LUZ_DOS_OBJETOS[tipo] !== undefined
 
+/** A força da luz desta peça já tem o lugar dela na ficha: a lâmpada ou o efeito. */
+export const forcaEmOutroCampo = (tipo: TipoMobilia | undefined): boolean => ehLuminoso(tipo) || clareiaPeloEfeito(tipo)
+
 function lerNumero(valor: unknown, { minimo, maximo }: { readonly minimo: number; readonly maximo: number }): number | undefined {
   if (typeof valor !== 'number' || !Number.isFinite(valor)) return undefined
   return Math.round(Math.min(maximo, Math.max(minimo, valor)) * 100) / 100
@@ -28,7 +33,7 @@ export function lerLuzDaPeca(tipo: TipoMobilia | undefined, valor: unknown): Luz
   if (!temLuz(tipo) || typeof valor !== 'object' || valor === null) return undefined
   const cor = 'cor' in valor && typeof valor.cor === 'string' && COR.test(valor.cor) ? valor.cor.toLowerCase() : undefined
   const alcance = 'alcance' in valor ? lerNumero(valor.alcance, ALCANCE_DA_LUZ) : undefined
-  const forca = 'forca' in valor && !ehLuminoso(tipo) ? lerNumero(valor.forca, FORCA_DA_LUZ) : undefined
+  const forca = 'forca' in valor && !forcaEmOutroCampo(tipo) ? lerNumero(valor.forca, FORCA_DA_LUZ) : undefined
   if (cor === undefined && alcance === undefined && forca === undefined) return undefined
   return { ...(cor === undefined ? {} : { cor }), ...(alcance === undefined ? {} : { alcance }), ...(forca === undefined ? {} : { forca }) }
 }

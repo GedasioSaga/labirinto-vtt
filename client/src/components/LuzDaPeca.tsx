@@ -10,7 +10,7 @@ const emPorcento = (v: number): string => `${Math.round(v * 100)}%`
 
 /**
  * A LUZ DA PEÇA que ilumina: a cor, a força e até onde ela chega. O mesmo bloco na ficha do objeto e no cartão da Caverna.
- * `semForca`: a ficha já mostra a força da lâmpada em outro campo (`LuzesDoObjeto`).
+ * `semForca`: a ficha já mostra a força em outro campo, o da lâmpada (`LuzesDoObjeto`) ou o do efeito (`EfeitosDaPeca`).
  */
 export function LuzDaPeca({ prop, semForca = false, onMudar }: {
   readonly prop: Pick<Prop, 'id' | 'mobilia' | 'mobiliaVersao' | 'luminoso' | 'luz'>

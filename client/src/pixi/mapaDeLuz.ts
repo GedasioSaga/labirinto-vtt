@@ -7,11 +7,12 @@ import { agoraDosRitmos, ehAnimacaoNova, faseDoId, forcaDoRitmo, tremorDoFogo } 
 import { nivelDaMusicaAgora } from '../lib/sons/nivelDaMusica'
 import type { Segment } from '../lib/visibility'
 import { movimentoReduzido } from '../lib/movimento'
+import type { EscuroDaCaverna } from '../regras/caverna/escuro'
 import { quadroDaAnimacao } from '../regras/luz/animacoes'
 import type { Arco } from './fichas/moldura/texturasDaMoldura'
 import { brilhoDaLuz, brilhoDoObjeto, conteudoDoBrilho, desenharBrilho, type FogoQueBrilha, type OndeBrilha } from './luz/brilho'
 import { criarClaroVivo, criarTexturasDosDesenhos, type ClaroVivo } from './luz/claroVivo'
-import { criarEscuroDaCaverna, type EscuroNoQuadro } from './luz/escuroDaCaverna'
+import { criarEscuroDaCaverna, TINTA_SO_DA_CAVERNA } from './luz/escuroDaCaverna'
 import {
   ALFA_DO_FIO,
   BRANCO,
@@ -101,6 +102,7 @@ function tracarOContorno(g: Graphics, x: number, y: number, raio: number, arcos:
 }
 
 export interface QuadroDoMapaDeLuz {
+  /** `null` = dia: só a caverna escura liga o mapa de luz. */
   tinta: Tinta | null
   /** Muda quando muda luz ou parede (`criarRevisao`); a geometria só é refeita então. */
   revisao: number
@@ -130,7 +132,7 @@ export interface QuadroDoMapaDeLuz {
   /** A grade do mapa em px de mundo: o alcance da luz do fogo é em casas dele. Ausente = a grade de referência dos móveis. */
   casa?: number
   /** O escuro da caverna do andar (`luz/escuroDaCaverna.ts`). Ausente = sem caverna, ou clara. */
-  escuro?: EscuroNoQuadro | null
+  escuro?: EscuroDaCaverna | null
   /** De onde sai a luz da peça com o meio dentro da rocha. Ausente = do meio dela. */
   deOnde?: (peca: RegionPoint) => RegionPoint
   /**
@@ -165,7 +167,7 @@ export interface MapaDeLuz {
   /** O contorno da própria ficha: logo acima do sprite (não escurece). */
   readonly contorno: Graphics
   readonly medidas: MedidasDoMapaDeLuz
-  /** `null` = sem tinta (dia): esconde tudo e não desenha. */
+  /** `null`, ou sem tinta (dia) e sem caverna escura: esconde tudo e não desenha. */
   atualizar(quadro: QuadroDoMapaDeLuz | null): void
   destruir(): void
 }
@@ -236,11 +238,17 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   // Os claros juntos: no `recorte` (com a máscara do conhecido, quando há) ou, com a luz macia ou o realce, desenhados à
   // parte antes de entrar nele: a luz macia borra, e o ganho do realce lê a mesma soma.
   const luzes = new Container()
-  luzes.addChild(claros, clarosDosFogos, clarosQueCrepitam)
+  // A caverna escura: a luz que nasce nela entra inteira a qualquer hora, e só o derrame dela lá fora segue a hora. Daí o lugar próprio dos
+  // claros e dos filtros de dentro.
+  const escuro = criarEscuroDaCaverna(porCima.brilhos)
+  luzes.addChild(escuro.folha, claros, clarosDosFogos, clarosQueCrepitam)
+  // Os parados que nascem na caverna, num desenho só, como os `claros`.
+  const clarosDeDentro = new Graphics()
+  clarosDeDentro.blendMode = 'add'
+  escuro.claros.addChild(clarosDeDentro)
   const recorte = new Container()
   // O filtro da cor das luzes com ritmo (`FILTRO_DA_COR`): entre a tinta e os claros, e nunca no borrão da luz macia.
   const filtrosDaCor = new Container()
-  const escuro = criarEscuroDaCaverna(luzes, porCima.brilhos)
   recorte.addChild(escuro.no, filtrosDaCor, luzes)
   let chaveDoEscuro = ''
   const contextoVazio = new GraphicsContext()
@@ -320,11 +328,12 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     chaveDaGeometria = chave
     medidas.geometrias += 1
     const obstaculos = quadro.obstaculos()
-    const luzes = luzesDoMapa(quadro.luzes().filter(escuro.aparece), obstaculos, tinta.fatorDaLuz, poligonos)
+    const luzes = luzesDoMapa(quadro.luzes().filter(escuro.aparece), obstaculos, escuro.fatorDaLuz, poligonos)
     // O cache só guarda as poses de agora: luz que andou não deixa o raycast velho para trás.
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))
     for (const chaveDaLuz of poligonos.keys()) if (!vivas.has(chaveDaLuz)) poligonos.delete(chaveDaLuz)
     claros.clear()
+    clarosDeDentro.clear()
     for (const crepitante of luzesQueCrepitamNoPalco) {
       crepitante.desenho.destroy()
       crepitante.brilho?.destroy()
@@ -344,23 +353,26 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     luzesVivasNoPalco = []
     quedasDaForma.comecar()
     for (const luz of luzes) {
+      const deDentro = escuro.nasceDentro(luz)
       if (luz.crepita !== true && luz.ritmo === undefined) {
-        pintarClaro(claros, luz.poligono, luz, luz.forca)
+        pintarClaro(deDentro ? clarosDeDentro : claros, luz.poligono, luz, luz.forca)
         continue
       }
+      const ondeOClaro = deDentro ? escuro.claros : clarosQueCrepitam
+      const ondeOFiltro = deDentro ? escuro.filtros : filtrosDaCor
       const caixa = { minX: luz.x - luz.raio, minY: luz.y - luz.raio, maxX: luz.x + luz.raio, maxY: luz.y + luz.raio }
       const brilho = porBrilho(luz, brilhoDaLuz(luz, luz.raio, quadro.casa))
       if (luz.ritmo !== undefined && ehAnimacaoNova(luz.ritmo)) {
         const claro = animar(luz)
-        clarosQueCrepitam.addChild(claro.no)
-        if (claro.filtro !== null) filtrosDaCor.addChild(claro.filtro)
+        ondeOClaro.addChild(claro.no)
+        if (claro.filtro !== null) ondeOFiltro.addChild(claro.filtro)
         luzesVivasNoPalco.push({ claro, brilho, id: luz.id, ritmo: luz.ritmo, cor: luz.cor, forca: luz.forca, caixa })
         continue
       }
       const desenho = new Graphics()
       pintarClaro(desenho, luz.poligono, luz, 1)
       desenho.alpha = luz.forca
-      clarosQueCrepitam.addChild(desenho)
+      ondeOClaro.addChild(desenho)
       if (luz.ritmo === undefined) {
         luzesQueCrepitamNoPalco.push({ desenho, fase: faseDoId(luz.id), forca: luz.forca, brilho, caixa })
         continue
@@ -370,7 +382,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       if (realce > 0) filtro.poly(luz.poligono, true).fill({ ...quedaDe(luz, 0), textureSpace: 'global', color: luz.cor, alpha: 1 })
       filtro.blendMode = 'multiply'
       filtro.alpha = luz.forca * FILTRO_DA_COR
-      filtrosDaCor.addChild(filtro)
+      ondeOFiltro.addChild(filtro)
       luzesComRitmoNoPalco.push({ desenho, filtro, brilho, id: luz.id, ritmo: luz.ritmo, forca: luz.forca, caixa })
     }
     quedasDaForma.varrer()
@@ -413,17 +425,18 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     if (obstaculosGuardados === null || obstaculosGuardados.revisao !== quadro.revisao) obstaculosGuardados = { revisao: quadro.revisao, lista: quadro.obstaculos() }
     // O fogo sempre treme, menos a lanterna do farol (o facho é o movimento dela) e a lâmpada de hoje; do carimbo, só o que a tabela manda.
     const luzes: LuzQueTalvezTreme[] = [
-      ...luzesDosFogos(lista, obstaculosGuardados.lista, tinta.fatorDaLuz, poligonosDosFogos, quadro.casa, quadro.deOnde).map((luz) => ({ ...luz, treme: luz.facho === undefined && luz.semTremer !== true })),
-      ...luzesDosPontosDeCarimbo(pontosDosCarimbos, obstaculosGuardados.lista, tinta.fatorDaLuz, poligonosDosFogos, quadro.casa),
+      ...luzesDosFogos(lista, obstaculosGuardados.lista, escuro.fatorDaLuz, poligonosDosFogos, quadro.casa, quadro.deOnde).map((luz) => ({ ...luz, treme: luz.facho === undefined && luz.semTremer !== true })),
+      ...luzesDosPontosDeCarimbo(pontosDosCarimbos, obstaculosGuardados.lista, escuro.fatorDaLuz, poligonosDosFogos, quadro.casa),
     ]
     const vivas = new Set(luzes.map((l) => `${l.id}|${l.x}|${l.y}|${l.raio}`))
     for (const chaveDaLuz of poligonosDosFogos.keys()) if (!vivas.has(chaveDaLuz)) poligonosDosFogos.delete(chaveDaLuz)
     const objetos = new Map(lista.map((fogo) => [fogo.id, fogo]))
     for (const luz of luzes) {
+      const ondeOClaro = escuro.nasceDentro(luz) ? escuro.claros : clarosDosFogos
       const desenho = new Graphics()
       pintarClaro(desenho, luz.poligono, luz, 1)
       desenho.alpha = luz.forca
-      clarosDosFogos.addChild(desenho)
+      ondeOClaro.addChild(desenho)
       // O carimbo que ilumina não é achado aqui: ele já tem o brilho dele (`brilhoDosCarimbos.ts`).
       const objeto = objetos.get(luz.id)
       const brilho = objeto === undefined ? null : porBrilho(luz, brilhoDoObjeto(objeto, luz.raio, quadro.casa, quadro.vistaDosMoveis))
@@ -432,8 +445,8 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
       if (luz.facho === undefined) continue
       // O facho por cima do claro redondo, no mesmo tom e na mesma queda; a força dele também segue o período.
       const desenhoDoFacho = new Graphics()
-      desenhoDoFacho.alpha = luz.facho.forca * grampear01(tinta.fatorDaLuz)
-      clarosDosFogos.addChild(desenhoDoFacho)
+      desenhoDoFacho.alpha = luz.facho.forca * grampear01(escuro.fatorDaLuz(luz))
+      ondeOClaro.addChild(desenhoDoFacho)
       fachosNoPalco.push({ desenho: desenhoDoFacho, luz, facho: objeto === undefined ? luz.facho : fachoNaVista(luz.facho, objeto, quadro.vistaDosMoveis), caixa })
     }
     passoDoTremor = -1
@@ -569,12 +582,13 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
 
   /**
    * OS CLAROS À PARTE: com a LUZ MACIA, borrados em `luzMaciaPx` de mundo; com o REALCE, para o ganho ler a soma das
-   * luzes. Voltam ao recorte num sprite só. A máscara do conhecido vem DEPOIS: o claro macio não escorre para o nunca
-   * visto. Devolve a soma, ou `null` quando os claros vão direto ao recorte, como sempre.
+   * luzes; com a CAVERNA ESCURA, para apagar o derrame lá fora sem furar a tinta. Voltam ao recorte num sprite só. A
+   * máscara do conhecido vem DEPOIS: o claro macio não escorre para o nunca visto. Devolve a soma, ou `null` quando os
+   * claros vão direto ao recorte, como sempre.
    */
   function separarOsClaros(quadro: QuadroDoMapaDeLuz, largura: number, altura: number): Texture | null {
     const borrar = quadro.luzMacia === true ? borrao : null
-    if (borrar === null && realce === 0) {
+    if (borrar === null && realce === 0 && !escuro.apaga()) {
       if (luzes.parent !== recorte) {
         claroAParte.removeFromParent()
         recorte.addChild(luzes)
@@ -651,7 +665,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
   }
 
   function atualizar(quadro: QuadroDoMapaDeLuz | null): void {
-    const tinta = quadro === null ? null : quadro.tinta
+    const tinta = quadro?.tinta ?? (quadro?.escuro ? TINTA_SO_DA_CAVERNA : null)
     if (quadro === null || tinta === null) {
       sprite.visible = false
       contorno.visible = false
@@ -664,7 +678,7 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     const inicio = performance.now()
     const refeitosAntes = medidas.refeitos
     acertarORealce(forcaDaLuzViva(quadro.luzViva, 'realce'))
-    chaveDoEscuro = escuro.atualizar(quadro.escuro ?? null, realce > 0 || (borrao !== null && quadro.luzMacia === true))
+    chaveDoEscuro = escuro.atualizar(quadro.escuro ?? null, tinta)
     refazerGeometria(quadro, tinta)
     refazerFogos(quadro, tinta)
     tremer(quadro)
@@ -696,10 +710,10 @@ export function criarMapaDeLuz(renderizador: RenderizadorDoMapaDeLuz, opcoes: { 
     borrao?.destruir()
     borraoComOpacidade?.destruir()
     for (const { claro } of luzesVivasNoPalco) claro.destruir()
+    escuro.destruir()
     // Os claros podem estar fora do palco (luz macia): destruídos à parte.
     luzes.destroy({ children: true })
     claroAParte.destroy()
-    escuro.destruir()
     porCima.destruir()
     palco.destroy({ children: true })
     contextoVazio.destroy()

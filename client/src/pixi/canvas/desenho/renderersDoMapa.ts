@@ -47,7 +47,6 @@ import { createTextLabelsRenderer } from '../../drawTextLabels'
 import { vistaDaCamera } from '../../drawTexturas'
 import { createEstrelasDosItens } from '../../estrelasDosItens'
 import { criarClarosDasJanelas } from '../../luz/clarosDasJanelas'
-import { TINTA_SO_DA_CAVERNA } from '../../luz/escuroDaCaverna'
 import { porNoMundo } from '../../luz/noMundo'
 import { criarMapaDeLuz, criarRevisao, TINTA_NO_EDITOR, tintaDaCena, type Vista } from '../../mapaDeLuz'
 import { criarNeblinaDoEditor } from '../../neblinaNoEditor'
@@ -390,8 +389,8 @@ export function criarRenderersDoMapa(ctx: ContextoDosRenderersDoMapa) {
     porNoMundo(ctx.world, mapaDeLuz.nos, tetoDaTinta)
     const refeitosAntes = mapaDeLuz.medidas.refeitos
     mapaDeLuz.atualizar({
-      tinta: tinta ?? TINTA_SO_DA_CAVERNA,
-      escuro: escuro === null ? null : { ...escuro, soAqui: tinta === null },
+      tinta,
+      escuro,
       deOnde: (peca) => foraDaRocha(peca, map, pisoAtivo),
       // ITEM QUE ILUMINA: a lista lembrada só muda quando muda o conteúdo (a ficha que leva a luz andou, o item saiu).
       // Os pinos só na prévia "como jogador": o "Oculto para jogadores" de um item no chão muda a luz que ela mostra, e a lista lembrada não o vê.

@@ -6,7 +6,6 @@ import { drawOwnerPulse, ownerRingOuterPx } from '../ownerMarker'
 import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
-import { TINTA_SO_DA_CAVERNA } from '../../pixi/luz/escuroDaCaverna'
 import { porNoMundo } from '../../pixi/luz/noMundo'
 import { escuroDaCaverna } from '../../regras/caverna/escuro'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
@@ -399,8 +398,8 @@ export function ligarRelogiosDaCena(
     const refeitosAntes = scene.mapaDeLuz.medidas.refeitos
     const comFundo = latestRef.current.fundoDaCena !== undefined
     scene.mapaDeLuz.atualizar({
-      tinta: tinta ?? TINTA_SO_DA_CAVERNA,
-      escuro: escuro === null ? null : { ...escuro, soAqui: tinta === null },
+      tinta,
+      escuro,
       revisao: scene.revisaoDoMapaDeLuz.de(pecasDaLuz(m)),
       // A da lava sai só da lava que ela recebeu.
       luzes: () => [...visibleLights(m.lights, m.hiddenLayers), ...luzesDaLava(m.aguas, m, 0)],

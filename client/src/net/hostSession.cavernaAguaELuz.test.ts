@@ -8,7 +8,7 @@
  *  5. a lava, o passo que ela barra e o brilho dela; 6. posta, mudada e apagada longe dela;
  *  7. zona oculta em cima da água inteira e pela metade;
  *  8. sala secreta com água e tocha dentro;          9. camadas Chão, Objetos e Terreno escondidas;
- * 10. a água de outro andar, e vista de cima, à vista e na lembrança;
+ * 10. a água de outro andar, e vista de cima, à vista e na lembrança; de cima, a pedra maciça cobre o rio que passa por baixo dela;
  * 11. duas jogadoras, TV, Visão de jogador e mesa retomada;
  * 12. a imagem para os jogadores;                   13. a tocha que clareia o salão dela na cena escura;
  * 14. companheiros que chegam no andar do pino, dentro da caverna dele.
@@ -24,7 +24,7 @@ import { pintarAgua, type CaraDaAgua } from '../regras/caverna/aguaDaCaverna'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { cavar, encherOResto, type CenaDaCaverna, type GestoFeito } from '../regras/caverna/gestos'
 import { criarLuz, type TipoDeLuz } from '../regras/caverna/luzDaCaverna'
-import { CELULAS, CHAO, DESCONHECIDA, celulaEm, lerBlocos } from '../regras/caverna/malha'
+import { CELULAS, CHAO, DESCONHECIDA, ROCHA, celulaEm, lerBlocos } from '../regras/caverna/malha'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import { rochaNoPonto } from '../regras/caverna/paredes'
 import { luzesDaLava } from '../regras/luz/lavaQueClareia'
@@ -256,4 +256,14 @@ describe('a água, a lava e a luz da caverna no fio da jogadora', () => {
     expect(chegadas.map((c) => c?.piso)).toEqual([1, 1, 1])
     expect(chegadas.filter((c) => c === undefined || rochaNoPonto(soEmCima, c, 1))).toEqual([])
   }, 120_000)
+
+  it('de cima ela vê a pedra por cima, longe do salão também, e do chão só a que encosta nele', () => {
+    const passarela: FloorPiece = { id: 'passarela', shape: { kind: 'rect', cx: 25 * G, cy: 9 * G, w: 17 * G, h: 8 * G }, op: 'add', modifiers: {}, piso: 1 }
+    const map: MapData = { ...mina, externa: true, floor: [passarela] }
+    const s = abrirMesa()
+    entrar(s, 'ana', comAna(map, [25, 6], 1))
+    const baixo = telaDe(para('ana', s.broadcast(comAna(map, [25, 6], 1)))).alto?.abaixo?.map
+    expect(baixo === undefined ? [] : [celula(baixo, [25, 3]), celula(baixo, [25, 8])], 'de cima: ao lado da passarela e debaixo dela').toEqual([ROCHA, DESCONHECIDA])
+    expect(celula(telaDaAna([comAna(map, AQUI)]), [10, 3]), 'do chão').toBe(DESCONHECIDA)
+  })
 })

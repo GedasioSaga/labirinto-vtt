@@ -191,6 +191,11 @@ export interface LuzNoMapa {
   poligonoInteiro?: RegionPoint[]
 }
 
+/** Quanto da força de cada luz entra: o da tinta, igual para todas, ou um por lugar (na caverna escura entra inteira, `escuroDaCaverna.ts`). */
+export type FatorDaLuz = number | ((onde: RegionPoint) => number)
+
+const fatorEm = (fator: FatorDaLuz, onde: RegionPoint): number => grampear01(typeof fator === 'number' ? fator : fator(onde))
+
 /** Cache do raycast por luz: a mesma pose com os mesmos obstáculos não recalcula. */
 export type CacheDePoligonos = Map<string, { obstaculos: Segment[]; poligono: RegionPoint[] }>
 
@@ -199,12 +204,10 @@ export type CacheDePoligonos = Map<string, { obstaculos: Segment[]; poligono: Re
  * claro de cada uma é o MESMO raycast da visão (`computeVisibility`): a luz
  * para na parede como o olho pararia.
  */
-export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fatorDaLuz: number, cache?: CacheDePoligonos): LuzNoMapa[] {
-  const fator = grampear01(fatorDaLuz)
-  if (fator === 0) return []
+export function luzesDoMapa(luzes: readonly Light[], obstaculos: Segment[], fatorDaLuz: FatorDaLuz, cache?: CacheDePoligonos): LuzNoMapa[] {
   const saida: LuzNoMapa[] = []
   for (const l of luzes) {
-    const forca = grampear01(l.intensity) * fator
+    const forca = grampear01(l.intensity) * fatorEm(fatorDaLuz, l)
     if (l.apagada === true || !(l.radius > 0) || forca <= 0) continue
     const chave = `${l.id}|${l.x}|${l.y}|${l.radius}`
     const guardado = cache?.get(chave)
@@ -258,15 +261,15 @@ export function conteudoDosFogos(fogos: readonly FogoQueIlumina[] | undefined): 
  * `casa` = a grade do mapa em px de mundo: o alcance da luz é contado em casas dele (`raioDaLuzDoObjeto`).
  * `deOnde` = de onde a luz da peça sai: a que tem o meio dentro da rocha da caverna nasce no aberto (`luzNaRocha.ts`).
  */
-export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segment[], fatorDaLuz: number, cache?: CacheDePoligonos, casa?: number, deOnde: (fogo: FogoQueIlumina) => RegionPoint = (f) => f): LuzDoFogo[] {
-  const fator = grampear01(fatorDaLuz)
-  if (fator === 0) return []
+export function luzesDosFogos(fogos: readonly FogoQueIlumina[], obstaculos: Segment[], fatorDaLuz: FatorDaLuz, cache?: CacheDePoligonos, casa?: number, deOnde: (fogo: FogoQueIlumina) => RegionPoint = (f) => f): LuzDoFogo[] {
   const saida: LuzDoFogo[] = []
   for (const f of fogos) {
     const luz = luzDoObjeto(f)
     if (luz === null) continue
     const raio = raioDaLuzDoObjeto(f, luz, casa)
     const { x, y } = deOnde(f)
+    const fator = fatorEm(fatorDaLuz, { x, y })
+    if (fator === 0) continue
     const chave = `${f.id}|${x}|${y}|${raio}`
     const guardado = cache?.get(chave)
     const poligono = guardado !== undefined && guardado.obstaculos === obstaculos ? guardado.poligono : computeVisibility({ x, y }, obstaculos, raio, 'luz')
@@ -317,14 +320,14 @@ export function conteudoDosCarimbos(pontos: readonly LuzDosCarimbosNaCelula[]): 
 export function luzesDosPontosDeCarimbo(
   pontos: readonly LuzDosCarimbosNaCelula[],
   obstaculos: Segment[],
-  fatorDaLuz: number,
+  fatorDaLuz: FatorDaLuz,
   cache?: CacheDePoligonos,
   casa?: number,
 ): LuzQueTalvezTreme[] {
-  const fator = grampear01(fatorDaLuz)
-  if (fator === 0) return []
   const saida: LuzQueTalvezTreme[] = []
   for (const p of pontos) {
+    const fator = fatorEm(fatorDaLuz, p)
+    if (fator === 0) continue
     const raio = raioDaLuzDosCarimbos(p, casa)
     const chave = `${p.id}|${p.x}|${p.y}|${raio}`
     const guardado = cache?.get(chave)
