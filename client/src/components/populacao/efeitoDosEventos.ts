@@ -2,12 +2,13 @@
  * O QUE CADA EVENTO FAZ NA CENA ABERTA AGORA (Cidade viva, parte 2, B8): os números que a ficha "Eventos" diz ao mestre, pelas mesmas contas
  * que movem a gente, as lojas e as bancas. Só dados; as frases são de `rotulosDosEventos.ts`.
  */
-import { quantosAgoraNaSala } from '../../lib/vida/gente/area'
+import { quantosAgoraNasAreas } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { moradiaDaCena } from '../../regras/moradia/quemMoraOnde'
 import { bancasPedidas, faltasDeVao, salasSemVao } from '../../regras/populacao/bancasDaFeira'
 import { zonasDaCampanha } from '../../regras/populacao/efetivo'
-import { bancasPorSala, ondeDaFesta, USO_DA_FEIRA, USO_SEM_TOQUE } from '../../regras/populacao/eventos'
+import { faltasDeEnfeites, pecaDaMusica } from '../../regras/populacao/enfeites/enfeitesDaFesta'
+import { bancasPorSala, enfeitesDaTela, enfeitesLigados, eventoDaTela, ondeDaFesta, USO_DA_FEIRA, USO_SEM_TOQUE } from '../../regras/populacao/eventos'
 import { cidadeDosEventos, eventosDaCena } from '../../regras/populacao/eventosNaCena'
 import { pessoasDasLojas } from '../../regras/populacao/loja/pessoas'
 import { nomeDoLugar } from '../../regras/populacao/rua/nome'
@@ -38,8 +39,10 @@ function salasDasZonas({ gente }: MapData, zonas: readonly Zona[]): string[] {
 function genteDasZonas({ map, periodo, populacao }: CenaDaqui, zonas: readonly Zona[]): GenteDoEvento {
   const salas = salasDasZonas(map, zonas)
   const semCasas = semGenteNasCasas(map)
-  const todas = zonasDaCampanha(populacao)
-  return { zonas, salas: salas.length, pessoas: salas.reduce((soma, sala) => soma + quantosAgoraNaSala(semCasas, sala, periodo, todas), 0) }
+  const todas = zonasDaCampanha(populacao, periodo)
+  const ids = new Set(zonas.map((z) => z.id))
+  const areas = (semCasas.gente ?? []).filter((a) => a.zona !== undefined && ids.has(a.zona))
+  return { zonas, salas: salas.length, pessoas: quantosAgoraNasAreas(semCasas, areas, periodo, todas) }
 }
 
 /** As casas e as lojas desta cena seguem os eventos desta cidade. */
@@ -75,9 +78,32 @@ export function efeitoDaFeira(cena: CenaDaqui, cidade: Cidade): EfeitoDaFeira {
   }
 }
 
-export function efeitoDaFesta(cena: CenaDaqui, cidade: Cidade): GenteDoEvento {
+export interface EfeitoDaFesta extends GenteDoEvento {
+  /** A festa está ligada, mas não nesta hora. */
+  readonly foraDaHora: boolean
+  /** Os lugares em que algum enfeite não coube. */
+  readonly faltas: readonly { readonly nome: string; readonly palco: boolean; readonly roda: boolean; readonly varais: number }[]
+  /** A música está ligada e nenhum lugar tem o palco nem a roda de onde ela sai. */
+  readonly musicaSemPeca: boolean
+}
+
+export function efeitoDaFesta(cena: CenaDaqui, cidade: Cidade): EfeitoDaFesta {
+  const { map, periodo } = cena
   const onde = ondeDaFesta(cidade)
-  return genteDasZonas(cena, cidade.zonas.filter((z) => z.id === onde))
+  const gente = genteDasZonas(cena, cidade.zonas.filter((z) => z.id === onde))
+  const festa = eventoDaTela(cidade, 'festa')
+  const enfeites = enfeitesLigados(festa)
+  const foraDaHora = !enfeitesDaTela(festa).horas.includes(periodo)
+  const salas = new Set(salasDasZonas(map, gente.zonas))
+  const postas = enfeites === null || foraDaHora ? [] : (map.festaNoMapa ?? []).filter((f) => salas.has(f.sala))
+  const daqui = new Set(postas.map((f) => f.sala))
+  const objetos = new Set(map.props.map((p) => p.id))
+  return {
+    ...gente,
+    foraDaHora,
+    faltas: faltasDeEnfeites(map).flatMap(({ sala, ...falta }) => (daqui.has(sala) ? [{ nome: nomeDoLugar(map, sala), ...falta }] : [])),
+    musicaSemPeca: postas.length > 0 && enfeites?.musica.desligado !== true && !postas.some((f) => objetos.has(pecaDaMusica(f) ?? '')),
+  }
 }
 
 export interface EfeitoDoToque extends GenteDoEvento {

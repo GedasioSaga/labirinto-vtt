@@ -7,7 +7,9 @@ import { segmentsIntersect } from '../collision'
 import { paredesDoNpc } from '../obstaculosDeObjeto'
 import { type AguaDoPiso, aguaDoPiso } from '../../regras/populacao/rua/aguaDoPiso'
 import { mesmasBarreiras, paredesDaRua } from '../../regras/populacao/rua/paredesDaRua'
+import { casasNaGrade, pontoNaPintura } from '../../regras/populacao/rua/mancha'
 import { criarPerto, type RuaViva, ruaViva } from '../../regras/populacao/rua/ruaViva'
+import type { ManchaDeGente } from '../../types/mapa/manchaDeGente'
 import { comAsCasasDeParede } from '../../regras/cidade/paredes'
 import { paredesComVaoDasPortas } from '../../regras/vaoDaPorta'
 import { mapaDoPiso, pisoDe } from '../pisos'
@@ -35,6 +37,8 @@ export interface SalaDaVida {
   /** Só na Sala da gente: a casa com água não é chão, e as barreiras repartidas por casa. */
   readonly agua?: AguaDoPiso
   readonly perto?: RuaViva['perto']
+  /** Só na Sala em que a gente fica num pedaço (`AreaDeGente.pedaco`): onde ela nasce, para e senta. O caminho cruza a Sala toda. */
+  readonly pedaco?: { readonly pontos: readonly Ponto[]; readonly dentro: (p: Ponto) => boolean }
 }
 
 /** Longe de tudo: nenhum objeto nem abismo "contém" este ponto, então nenhum sai das paredes do motor. */
@@ -135,6 +139,23 @@ export function salaDaGente(map: MapData, salaId: string): SalaDaVida | null {
   return feita
 }
 
+const comPedaco = new WeakMap<ManchaDeGente, { readonly de: SalaDaVida; readonly feita: SalaDaVida }>()
+
+/** A mesma Sala só com o pedaço pintado; ausente = ela toda. O MESMO objeto enquanto a Sala e a pintura não mudam. */
+export function comOPedaco(sala: SalaDaVida, pedaco: ManchaDeGente | undefined): SalaDaVida {
+  if (pedaco === undefined || sala.rua !== undefined) return sala
+  const antes = comPedaco.get(pedaco)
+  if (antes?.de === sala) return antes.feita
+  const { grid } = sala
+  const pontos = casasNaGrade(pedaco, grid).map(([c, l]) => ({ x: (c + 0.5) * grid, y: (l + 0.5) * grid })).filter((p) => dentroDaSala(sala, p))
+  const feita: SalaDaVida = { ...sala, pedaco: { pontos, dentro: (p) => pontoNaPintura(pedaco, p) } }
+  comPedaco.set(pedaco, { de: sala, feita })
+  return feita
+}
+
+/** O ponto está onde a gente desta Sala fica: em qualquer lugar dela ou só no pedaço pintado. */
+export const noPedaco = (s: SalaDaVida, p: Ponto): boolean => s.pedaco === undefined || s.pedaco.dentro(p)
+
 /** A Sala mais de dentro onde o ponto está, no piso `piso`; `null` = fora de toda Sala. */
 export function salaOnde(map: MapData, ponto: Ponto, piso: number): string | null {
   const sala = roomsAt(mapaDoPiso(map, piso).regions, ponto)[0]
@@ -181,9 +202,9 @@ export function pontoLivre(s: SalaDaVida, p: Ponto, folga: number): boolean {
  */
 export type AceitaPonto = (p: Ponto) => boolean
 
-/** O ponto está livre (`pontoLivre`) e passa no filtro `aceita` (ausente = passa). */
+/** O ponto está livre (`pontoLivre`), no pedaço em que a gente fica, e passa no filtro `aceita` (ausente = passa). */
 export function pontoQueServe(s: SalaDaVida, p: Ponto, folga: number, aceita: AceitaPonto | undefined): boolean {
-  return pontoLivre(s, p, folga) && (aceita === undefined || aceita(p))
+  return noPedaco(s, p) && pontoLivre(s, p, folga) && (aceita === undefined || aceita(p))
 }
 
 /**
@@ -193,9 +214,9 @@ export function pontoQueServe(s: SalaDaVida, p: Ponto, folga: number, aceita: Ac
 export function sortearPontoNaSala(s: SalaDaVida, folga: number, sorte: Sorte, aceita?: AceitaPonto): Ponto | null {
   const c = caixaDe(s.sala.points)
   const g = s.grid
-  const casas = s.rua?.pontos
+  const casas = s.rua?.pontos ?? s.pedaco?.pontos
   for (let k = 0; k < TENTATIVAS_DO_SORTEIO; k += 1) {
-    // Na rua o sorteio é entre as casas dela: a caixa de uma rua torta é quase toda de fora.
+    // Na rua e no pedaço o sorteio é entre as casas deles: a caixa de uma rua torta é quase toda de fora.
     const casa = casas?.[Math.floor(sorte() * casas.length)]
     if (casas !== undefined && casa === undefined) return null
     const x = casa?.x ?? c.x1 + sorte() * (c.x2 - c.x1)

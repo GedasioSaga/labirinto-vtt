@@ -14,7 +14,9 @@ import { criarMovel } from '../../mobilia'
 import { parede, sala } from '../../perigoPlanta.fixture'
 import { comFichasMovidas, type FichasComVida, passoDasFichasComVida } from '../fichas'
 import { type Figurante, PASSO_DA_GENTE_MS, PASSO_DA_VIDA_MS, type Ponto } from '../tipos'
+import { quantosAgoraNaSala } from './area'
 import { passoDaGente } from './passo'
+import { comPedacoPintado, comPedacosSeguidos, semPedaco, semPedacos } from './pedaco'
 
 const G = 50
 const movel = (id: string, tipo: Parameters<typeof criarMovel>[0], x: number, y: number, largura: number, altura: number): Prop => ({ ...criarMovel(tipo, { x: x * G, y: y * G }, G, id), width: largura * G, height: altura * G })
@@ -92,6 +94,54 @@ describe('a ficha com vida', () => {
     expect({ dentro: conta.dentro, lados: [...conta.lados].sort() }).toEqual({ dentro: 0, lados: ['baixo', 'cima', 'meio'] })
     expect(map.tokens[1], 'chegou ao outro lado do balcão').toMatchObject({ x: 26 * G, y: 4 * G })
     expect(fichas.get('atravessa')?.porCima, 'a licença acaba com o trecho').toBeUndefined()
+  })
+})
+
+describe('a gente só num pedaço da Sala grande', () => {
+  it('nasce, para e senta só onde se pintou, cada zona no seu; o pedaço segue a Sala, e "A sala toda" o apaga', () => {
+    const bloco = (c0: number, l0: number, c1: number, l1: number): Casa[] => Array.from({ length: (c1 - c0) * (l1 - l0) }, (_, i): Casa => [c0 + (i % (c1 - c0)), l0 + Math.floor(i / (c1 - c0))])
+    const salao = sala('salao', 'Salão', G, G, 31 * G, 15 * G)
+    const cadeira = (id: string, x: number): Prop => movel(id, 'cadeira', x, 8, 1, 1)
+    const vazio: MapData = { ...createEmptyMap('m', 'Castelo', 40, 20, G), regions: [salao], props: [cadeira('dentro', 5), cadeira('fora', 10)] }
+    // O pedaço tem duas partes, uma em cada ponta: para ir de uma à outra a gente cruza o salão.
+    const doBaile = [...bloco(2, 5, 8, 11), ...bloco(26, 5, 30, 11)]
+    const pintado = comPedacoPintado(vazio, 'z-baile', 'salao', doBaile)
+    const map = comPedacoPintado(pintado, 'z-guarda', 'salao', bloco(12, 2, 16, 5))
+    expect(map.gente?.map((a) => [a.zona, a.sala])).toEqual([['z-baile', 'salao'], ['z-guarda', 'salao']])
+    const [baile, guarda] = map.gente ?? []
+    if (baile === undefined || guarda === undefined) throw new Error('faltou a área')
+    // Quem para na beira pode levar um empurrão de ombro para fora: até um quinto de casa conta como nele.
+    const nele = (casas: readonly Casa[], p: Ponto): boolean => casas.some(([c, l]) => Math.abs(p.x / G - c - 0.5) < 0.7 && Math.abs(p.y / G - l - 0.5) < 0.7)
+    const conta = { baileFora: 0, guardaFora: 0, cruzando: 0, naCadeiraDeFora: 0 }
+    const parou = new Map<number, Ponto>()
+    andarGente(map, 120, 11, (gente) => {
+      for (const f of gente) {
+        const antes = parou.get(f.id)
+        const parado = antes !== undefined && Math.hypot(antes.x - f.x, antes.y - f.y) < 0.01 && f.alvo === null
+        parou.set(f.id, { x: f.x, y: f.y })
+        const dela = nele(f.area === baile.id ? doBaile : bloco(12, 2, 16, 5), f)
+        if (parado && !dela && f.sentadoEm === undefined) conta[f.area === baile.id ? 'baileFora' : 'guardaFora'] += 1
+        if (f.area === baile.id && !dela) conta.cruzando += 1
+        if (f.sentadoEm?.objeto === 'fora') conta.naCadeiraDeFora += 1
+      }
+    })
+    expect(conta).toMatchObject({ baileFora: 0, guardaFora: 0, naCadeiraDeFora: 0 })
+    expect(conta.cruzando, 'o caminho cruza o salão').toBeGreaterThan(0)
+    // O cartão da Sala soma as duas zonas, e no pedaço cabe uma pessoa por casa pintada: 24 no baile e 12 na guarda.
+    expect(quantosAgoraNaSala(map, 'salao', 'dia', new Map())).toBe(24 + 12)
+
+    // A borracha tira as casas de todas; pintar por cima tira da outra; a zona com a Sala toda fica com o resto.
+    expect(semPedaco(map, 'salao', bloco(12, 2, 16, 5)).gente?.map((a) => a.zona)).toEqual(['z-baile'])
+    const toda = semPedacos(map, ['salao'], 'z-guarda')
+    expect(toda.gente?.map((a) => [a.zona, a.pedaco])).toEqual([['z-guarda', undefined]])
+    const semCanto = semPedaco(toda, 'salao', bloco(1, 1, 5, 15))
+    expect(semCanto.gente?.[0]?.pedaco).toMatchObject({ coluna: 5, linha: 1, colunas: 26, linhas: 14 })
+    expect(semPedaco(semCanto, 'salao', bloco(1, 1, 5, 15)), 'nada a tirar: o mesmo mapa').toBe(semCanto)
+    // A Sala que anda leva o pedaço; a que só mudou de forma o deixa onde está.
+    const levada = { ...map, regions: [{ ...salao, points: salao.points.map((p) => ({ x: p.x + 3 * G, y: p.y + 2 * G })) }] }
+    expect(comPedacosSeguidos(map, levada).gente?.map((a) => [a.pedaco?.coluna, a.pedaco?.linha])).toEqual([[5, 7], [15, 4]])
+    const maior = { ...map, regions: [{ ...salao, points: salao.points.map((p) => ({ x: p.x > 2 * G ? p.x + 4 * G : p.x, y: p.y })) }] }
+    expect(comPedacosSeguidos(map, maior)).toBe(maior)
   })
 })
 

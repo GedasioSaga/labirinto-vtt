@@ -4,7 +4,7 @@
  * conta é de `regras/populacao/eventos.ts` e `eventosNaCena.ts`, e a ação é `mudarEvento` da store (um passo do desfazer da população).
  */
 import type { ReactNode } from 'react'
-import { EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoDaTela, eventoLigado, horaDoToque, type MudancaDoEvento, ondeDaFesta, USO_DA_FEIRA, zonasDeFesta } from '../../regras/populacao/eventos'
+import { enfeitesDaTela, EVENTOS_DE_UM_BOTAO, type EventoDeUmBotao, eventoDaTela, eventoLigado, horaDoToque, type MudancaDoEvento, ondeDaFesta, USO_DA_FEIRA, zonasDeFesta } from '../../regras/populacao/eventos'
 import { cidadeDosEventos } from '../../regras/populacao/eventosNaCena'
 import { zonaDasCasas } from '../../regras/populacao/quemE'
 import { useAdventureStore } from '../../stores/adventureStore'
@@ -21,6 +21,7 @@ import { FichaDaPagina } from '../livro/FichaDaPagina'
 import { useCenaDaqui, useCidadeQueAindaConta } from './cenaDaqui'
 import { efeitoDaFeira, efeitoDaFesta, efeitoDoToque } from './efeitoDosEventos'
 import './eventos.css'
+import { ArrumarDeNovo, FestaNoCartao } from './FestaNoCartao'
 import { pegarOPincelZona } from './pegarOPincel'
 import * as E from './rotulosDosEventos'
 
@@ -40,7 +41,8 @@ export function EventosDaCidade({ cidade }: { cidade: Cidade }) {
 }
 
 function Evento({ cidade, nome }: { cidade: Cidade; nome: EventoDeUmBotao }) {
-  const { ligado, valor, bancas } = eventoDaTela(cidade, nome)
+  const evento = eventoDaTela(cidade, nome)
+  const { ligado, valor, bancas } = evento
   const { min, max } = EVENTOS_DA_CIDADE_PADRAO[nome]
   const lugares = nome === 'festa' ? zonasDeFesta(cidade).map((z) => ({ valor: z.id, rotulo: z.nome })) : []
   // O arrasto do deslizante vira um passo só do desfazer, pela chave.
@@ -56,7 +58,9 @@ function Evento({ cidade, nome }: { cidade: Cidade; nome: EventoDeUmBotao }) {
           <CampoFaixa rotulo={E.FORCA_DO_EVENTO[nome]} valor={valor} min={min} max={max} formatar={(n) => E.forcaEscrita(nome, n)} onChange={(n) => mudar({ valor: n }, 'valor')} />
           {nome === 'feira' && <CampoNum rotulo={E.BANCAS_POR_SALA} valor={bancas ?? BANCAS_DA_FEIRA.padrao} min={0} max={BANCAS_DA_FEIRA.max} onChange={(n) => mudar({ bancas: n }, 'bancas')} />}
           {nome === 'feira' && <Nota>{E.BANCAS_NA_RUA}</Nota>}
+          {nome === 'feira' && <ArrumarDeNovo evento="feira" />}
           {nome === 'feira' && <AgoraDaFeira cidade={cidade} />}
+          {nome === 'festa' && <FestaNoCartao festa={evento} mudar={(enfeites, campo) => mudar({ enfeites }, campo === undefined ? undefined : `enfeites:${campo}`)} />}
           {nome === 'festa' && <AgoraDaFesta cidade={cidade} />}
           {nome === 'recolher' && <AgoraDoToque cidade={cidade} />}
         </div>
@@ -124,9 +128,14 @@ function AgoraDaFesta({ cidade }: { cidade: Cidade }) {
   const efeito = efeitoDaFesta(cena, cidade)
   const saiuDeCasa = useVidaStore((s) => (s.gente.get(cena.sceneId) ?? []).filter((f) => f.morador?.meta === 'festa').length)
   const zona = efeito.zonas[0]
+  const { horas, roda } = enfeitesDaTela(eventoDaTela(cidade, 'festa'))
   return (
     <>
-      <Agora texto={E.agoraNaFesta(efeito, saiuDeCasa)} />
+      {efeito.foraDaHora ? <Falta texto={E.foraDaHora(cena.periodo, horas)} /> : <Agora texto={E.agoraNaFesta(efeito, saiuDeCasa)} />}
+      {efeito.faltas.map((f) => (
+        <Falta key={f.nome} texto={E.naoCoube(f, roda)} />
+      ))}
+      {efeito.musicaSemPeca && <Falta texto={E.MUSICA_SEM_PECA} />}
       {zona === undefined && (
         <Falta texto={E.SEM_LUGAR_DE_FESTA}>
           <CriarZona cidade={cidade} nome={E.ZONA_DA_PRACA} uso="parque" />

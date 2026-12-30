@@ -1,7 +1,7 @@
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { dentroDaSala, salaDaVida, salaOnde } from '../../lib/vida/sala'
 import type { Figurante } from '../../lib/vida/tipos'
-import type { MapData } from '../../types/map'
+import type { MapData, Periodo } from '../../types/map'
 import type { Cidade, PopulacaoDaCampanha } from '../../types/populacao'
 import { type LugarDaCena, pontoNoLugar } from '../moradia/lugares'
 import { chaveDoMorador, type MoradiaDaCena, moradiaDaCena } from '../moradia/quemMoraOnde'
@@ -31,7 +31,7 @@ export interface CenaComGente {
 export type LugarDeAgora = { readonly tipo: 'lugar'; readonly lugar: LugarDaCena } | { readonly tipo: 'sala'; readonly nome: string } | { readonly tipo: 'rua'; readonly nome?: string }
 
 /** O que faz: um papel na loja, ou a vida de casa. `vive` = está sem corpo no mapa; o lugar é o da zona dele. */
-export type FazAgora = PapelNaLoja | 'ficha' | 'casa' | 'cama' | 'festa' | 'vive'
+export type FazAgora = PapelNaLoja | 'ficha' | 'casa' | 'cama' | 'festa' | 'vive' | 'passeia' | 'fica' | 'trabalha'
 
 /** Aonde o "Ir" leva. O morador anda: quem clica relê a posição dele pela casa e pelo número. */
 export type DestinoDoIr =
@@ -78,7 +78,7 @@ export interface OndeCadaUm {
 type Ponto = { readonly x: number; readonly y: number; readonly piso: number }
 
 /** O lugar do ponto: a casa ou a loja que o contém ganha da Sala, porque a tela sabe o nome dela. */
-function lugarDoPonto(map: MapData, { casas, lojas }: MoradiaDaCena, { x, y, piso }: Ponto): LugarDeAgora {
+export function lugarDoPonto(map: MapData, { casas, lojas }: MoradiaDaCena, { x, y, piso }: Ponto): LugarDeAgora {
   const lugar = [...casas, ...lojas].find((l) => l.lugar !== null && pontoNoLugar(l.lugar, piso, x, y))?.lugar
   if (lugar !== undefined && lugar !== null) return { tipo: 'lugar', lugar }
   const sala = salaOnde(map, { x, y }, piso)
@@ -86,7 +86,7 @@ function lugarDoPonto(map: MapData, { casas, lojas }: MoradiaDaCena, { x, y, pis
 }
 
 /** O "Ir" de uma Sala: o meio dela, e a tela a enquadra se a cena já é a aberta. O da rua pintada é o meio dela. */
-function destinoDaSala(map: MapData, salaId: string): DestinoDoIr | null {
+export function destinoDaSala(map: MapData, salaId: string): DestinoDoIr | null {
   const rua = ruaViva(map, salaId)
   if (rua !== null) return { tipo: 'rua', ...rua.meio, piso: pisoDe(rua.regiao) }
   const sala = map.regions.find((r) => r.id === salaId)
@@ -125,11 +125,11 @@ function fichasDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { sceneId,
 }
 
 /** Quem mora nas casas da cena: os que andam nela agora e, com os NPCs pausados ou a casa aberta, os que só estão no mapa. */
-function moradoresDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { sceneId, map, gente }: CenaComGente, conhecidas: ReadonlySet<string>): PessoaNaLista[] {
+function moradoresDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { sceneId, map, gente }: CenaComGente, conhecidas: ReadonlySet<string>, periodo: Periodo): PessoaNaLista[] {
   const censo = censoDasCasas(map, sceneId, populacao)
   if (censo.cidade?.id !== cidade.id) return []
   const andam = new Map(gente.flatMap((f) => (f.morador === undefined ? [] : [[chaveDoMorador(f.morador), f] as const])))
-  const salasDaFesta = new Set(eventosDaCena(populacao, sceneId, map, 'dia')?.festa?.salas)
+  const salasDaFesta = new Set(eventosDaCena(populacao, sceneId, map, periodo)?.festa?.salas)
   const moradia = moradiaDaCena(map)
   return moradia.casas.flatMap(({ casa, lugar, quem, camas }) =>
     quem.flatMap((n): PessoaNaLista[] => {
@@ -152,7 +152,7 @@ function moradoresDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { scene
 }
 
 /** Quem o grupo conhece e não está em pé em cena nenhuma: a primeira Sala da zona dele nas cenas carregadas. */
-function conhecidosSemCorpo(cidade: Cidade, cenas: readonly CenaComGente[]): PessoaNaLista[] {
+export function conhecidosSemCorpo(cidade: Cidade, cenas: readonly Pick<CenaComGente, 'sceneId' | 'map'>[]): PessoaNaLista[] {
   return cidade.consultados.flatMap(({ zona: zonaId, n }): PessoaNaLista[] => {
     const zona = cidade.zonas.find((z) => z.id === zonaId)
     if (zona === undefined) return []
@@ -183,19 +183,23 @@ function genteDaCena(cidade: Cidade, { sceneId, map, gente }: CenaComGente): Gen
   })
 }
 
-/**
- * Onde cada um da cidade está agora. `cenas`: as carregadas, com a aberta na frente (a pessoa que aparece em duas fica na primeira). Quem o
- * grupo conhece vem no começo; no resto, a ordem do nome, que não dança enquanto eles andam.
- */
-export function ondeCadaUmEsta(cidade: Cidade, populacao: PopulacaoDaCampanha, cenas: readonly CenaComGente[]): OndeCadaUm {
-  const conhecidas = new Set(cidade.consultados.map((c) => `${c.zona}:${c.n}`))
-  const todas = [
-    ...cenas.flatMap((c) => fichasDaCena(cidade, populacao, c, conhecidas)),
-    ...cenas.flatMap((c) => moradoresDaCena(cidade, populacao, c, conhecidas)),
-    ...conhecidosSemCorpo(cidade, cenas),
-  ]
+/** Quem o grupo já consultou, pelo id do censo. */
+export const conhecidasDe = (cidade: Cidade): ReadonlySet<string> => new Set(cidade.consultados.map((c) => `${c.zona}:${c.n}`))
+
+/** Cada pessoa uma vez só, a primeira que aparece. Quem o grupo conhece vem no começo; no resto, a ordem do nome, que não dança enquanto eles andam. */
+export function naOrdemDaLista(todas: readonly PessoaNaLista[]): PessoaNaLista[] {
   const umaVez = new Map<string, PessoaNaLista>()
   for (const p of todas) if (!umaVez.has(p.chave)) umaVez.set(p.chave, p)
-  const pessoas = [...umaVez.values()].sort((a, b) => Number(b.conhecida) - Number(a.conhecida) || a.nome.localeCompare(b.nome, 'pt-BR') || (a.chave < b.chave ? -1 : 1))
+  return [...umaVez.values()].sort((a, b) => Number(b.conhecida) - Number(a.conhecida) || a.nome.localeCompare(b.nome, 'pt-BR') || (a.chave < b.chave ? -1 : 1))
+}
+
+/** Onde cada um da cidade está agora. `cenas`: as carregadas, com a aberta na frente (a pessoa que aparece em duas fica na primeira). */
+export function ondeCadaUmEsta(cidade: Cidade, populacao: PopulacaoDaCampanha, cenas: readonly CenaComGente[], periodo: Periodo): OndeCadaUm {
+  const conhecidas = conhecidasDe(cidade)
+  const pessoas = naOrdemDaLista([
+    ...cenas.flatMap((c) => fichasDaCena(cidade, populacao, c, conhecidas)),
+    ...cenas.flatMap((c) => moradoresDaCena(cidade, populacao, c, conhecidas, periodo)),
+    ...conhecidosSemCorpo(cidade, cenas),
+  ])
   return { pessoas, gente: cenas.flatMap((c) => genteDaCena(cidade, c)) }
 }

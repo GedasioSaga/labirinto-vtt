@@ -120,7 +120,7 @@ export function ehRua(area: AreaDeGente): area is AreaDeGente & { mancha: Mancha
 }
 
 /** A mancha sem as casas cobertas por `tirar` (chaves na grade de `grid` px). Nada saiu: a MESMA mancha. */
-function semCasas(m: ManchaDeGente, tirar: ReadonlySet<string>, grid: number): ManchaDeGente | null {
+export function semCasas(m: ManchaDeGente, tirar: ReadonlySet<string>, grid: number): ManchaDeGente | null {
   const antes = casasDaMancha(m)
   // A casa pintada com outra grade sai quando o meio dela cai numa casa apagada.
   const ficam = antes.filter(([c, l]) => !tirar.has(chaveDaCasa(Math.floor(((c + 0.5) * m.casa) / grid), Math.floor(((l + 0.5) * m.casa) / grid))))

@@ -29,6 +29,10 @@ const PEGADAS: Partial<Record<NomeDaPecaDoQuintal, { readonly medida: readonly [
 const PARTE_CHEIA = 0.9
 const LADOS_DO_REDONDO = 8
 
+const PREFIXO = 'quintal:'
+/** O traço é da volta de uma peça destas, e não de uma parede ou casa. */
+export const ehParedeDePecaDaCidade = (id: string): boolean => id.startsWith(PREFIXO)
+
 const NENHUMA: readonly PecaQueSegura[] = []
 const guardadas = new WeakMap<readonly BlocoDoQuintal[], { readonly grade: number; readonly pecas: readonly PecaQueSegura[] }>()
 
@@ -45,7 +49,7 @@ function pecasDoQuintal(quintal: readonly BlocoDoQuintal[], grade: number): read
       contorno,
       paredes: contorno.map(([x1, y1], lado): Wall => {
         const [x2, y2] = contorno[(lado + 1) % contorno.length] ?? [x1, y1]
-        return { id: `quintal:${numero}:${lado}`, x1, y1, x2, y2, blocksLight: false, blocksMove: true, door: null }
+        return { id: `${PREFIXO}${numero}:${lado}`, x1, y1, x2, y2, blocksLight: false, blocksMove: true, door: null }
       }),
     })
   }

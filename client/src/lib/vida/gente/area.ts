@@ -4,7 +4,7 @@ import { type Figurante, TETO_DE_GENTE_NA_RUA, TETO_DE_GENTE_POR_CENA } from '..
 import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { moradoresComEventos } from '../../../regras/populacao/eventos'
 import { casasQueValem } from '../../../regras/populacao/rua/casasDaRua'
-import { ehRua, pontoNaPintura } from '../../../regras/populacao/rua/mancha'
+import { casasNaGrade, ehRua, pontoNaPintura } from '../../../regras/populacao/rua/mancha'
 import { pisoDe } from '../../pisoDaEntidade'
 import {
   FAZER_DA_GENTE_PADRAO,
@@ -54,9 +54,10 @@ export function quantosNaHora(area: AreaDeGente, periodo: Periodo, zonas?: Zonas
   return Math.round((area.quantidade * hora[periodo]) / 100)
 }
 
-/** Quantas pessoas cabem na área: na rua pintada, uma por casa que é rua agora. */
+/** Quantas pessoas cabem na área: na rua pintada, uma por casa que é rua agora; no pedaço da Sala, uma por casa pintada. */
 function quantosCabem(map: MapData, area: AreaDeGente): number {
-  return area.mancha === undefined ? Number.POSITIVE_INFINITY : casasQueValem(map, area.mancha).casas.length
+  if (area.mancha !== undefined) return casasQueValem(map, area.mancha).casas.length
+  return area.pedaco === undefined ? Number.POSITIVE_INFINITY : casasNaGrade(area.pedaco, map.grid).length
 }
 
 /** O nível que a quantidade lê: o de número igual; fora deles, o mais perto (arquivo à mão). */
@@ -281,8 +282,15 @@ export function quantosCadaArea(map: MapData, periodo: Periodo): ReadonlyMap<str
  * da cena, e a % da hora). O cartão da sala e a aba População dizem este número; sem área ou desligada, 0. Quem sobra ainda pode estar saindo.
  */
 export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Periodo, zonas: ZonasDaCampanha): number {
-  const area = areaDaSala(map, salaId)
-  return area === null ? 0 : (quantosCadaArea(mapaComAsZonas(map, zonas), periodo).get(area.id) ?? 0)
+  const cada = quantosCadaArea(mapaComAsZonas(map, zonas), periodo)
+  // A Sala com um pedaço de cada zona soma todos.
+  return (map.gente ?? []).reduce((soma, a) => soma + (a.sala === salaId ? (cada.get(a.id) ?? 0) : 0), 0)
+}
+
+/** O mesmo, só destas áreas. */
+export function quantosAgoraNasAreas(map: MapData, areas: readonly AreaDeGente[], periodo: Periodo, zonas: ZonasDaCampanha): number {
+  const cada = quantosCadaArea(mapaComAsZonas(map, zonas), periodo)
+  return areas.reduce((soma, a) => soma + (cada.get(a.id) ?? 0), 0)
 }
 
 /**

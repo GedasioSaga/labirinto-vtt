@@ -3,7 +3,7 @@ import { aguaDasRegioes } from '../../lib/agua/regiaoDeAgua'
 import { papelDaParede } from '../../lib/caminhamento/malha'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { mapaDoPiso } from '../../lib/pisos'
-import { dentroDaSala, type SalaDaVida } from '../../lib/vida/sala'
+import { dentroDaSala, noPedaco, type SalaDaVida } from '../../lib/vida/sala'
 import type { MapData, Prop } from '../../types/map'
 import { ehRenteAoPiso } from '../interior/rentesAoPiso'
 import { pecasDaCidade } from './rua/pecasDaCidade'
@@ -115,9 +115,9 @@ export function tapaUmaBoca(chao: (c: Caixa) => boolean, { x1, y1, x2 }: Caixa, 
   return false
 }
 
-/** O vão está todo em casas da rua: um ponto por meia casa. */
+/** O vão está todo no lugar, e no pedaço pintado se a zona só tem um: um ponto por meia casa. */
 export function vaoNaRua(sala: SalaDaVida, { x1, y1, x2, y2 }: Caixa): boolean {
   const meia = sala.grid / 2
-  for (let y = y1 + meia / 2; y < y2; y += meia) for (let x = x1 + meia / 2; x < x2; x += meia) if (!dentroDaSala(sala, { x, y })) return false
+  for (let y = y1 + meia / 2; y < y2; y += meia) for (let x = x1 + meia / 2; x < x2; x += meia) if (!dentroDaSala(sala, { x, y }) || !noPedaco(sala, { x, y })) return false
   return true
 }

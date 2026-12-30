@@ -3,7 +3,8 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { mapaDoPiso } from '../../lib/pisos'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
-import { dentroDaSala, salaDaVida, salaOnde, type SalaDaVida } from '../../lib/vida/sala'
+import { lugarDaZona } from '../../lib/vida/gente/pedaco'
+import { dentroDaSala, noPedaco, salaDaVida, type SalaDaVida, salaOnde } from '../../lib/vida/sala'
 import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import type { BancasNaSala } from '../../types/mapa/bancasDaFeira'
 import type { ArrumacaoGuardada } from '../../types/mapa/festaNoMapa'
@@ -146,7 +147,10 @@ function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: Tapado, naRua:
   const [y1, y2] = [Math.min(...points.map((p) => p.y)), Math.max(...points.map((p) => p.y))]
   const meio = { x: (x1 + x2) / 2, y: (y1 + y2) / 2 }
   const lugares: { x: number; frente: number; longe: number }[] = []
-  const noLugar = (x: number, frente: number): boolean => sala.rua === undefined || dentroDaSala(sala, { x: x + largura / 2, y: frente - fundo / 2 })
+  const noLugar = (x: number, frente: number): boolean => {
+    const centro = { x: x + largura / 2, y: frente - fundo / 2 }
+    return noPedaco(sala, centro) && (sala.rua === undefined || dentroDaSala(sala, centro))
+  }
   // As bancas caem nas casas da grade, como as que o mestre põe.
   for (let x = Math.ceil(x1 / g) * g + volta; x + largura + volta <= x2; x += g) {
     for (let frente = Math.ceil(y1 / g) * g + atras * g + fundo; frente + naFrente * g <= y2; frente += g) {
@@ -168,6 +172,8 @@ function procurarFileiras(map: MapData, sala: SalaDaVida, tapado: Tapado, naRua:
     const vao = { x1: x - volta, y1: frente - fundo - atras * g, x2: x + largura + volta, y2: frente + naFrente * g }
     const recuo = RECUO_DO_VAO_CASAS * g
     if (sala.rua !== undefined) return vaoNaRua(sala, vao) && !tapado({ x1: vao.x1 + recuo, y1: vao.y1 + recuo, x2: vao.x2 - recuo, y2: vao.y2 - recuo }, postasEm({ x, frente }))
+    // A zona que só tem um pedaço da Sala põe as bancas inteiras nele.
+    if (sala.pedaco !== undefined && !vaoNaRua(sala, { x1: x, y1: frente - fundo, x2: x + largura, y2: frente })) return false
     // Nenhuma parede corta o vão, então o meio dele diz se todo ele está na rua.
     return dentroDaSala(sala, centro) && !tapado(vao, postasEm({ x, frente })) && salaOnde(map, centro, sala.piso) === sala.sala.id && (naRua === null || naRua(sala.piso, centro.x, centro.y))
   }
@@ -343,17 +349,18 @@ export function bancasQueFaltam(map: MapData, zonas: ZonasDaCampanha, novoId: ()
   const comLoja = salasComLoja(limpo)
   const naRua = ruaDaCena(limpo)
   const soNaRua = (sala: string): NaRua | null => (comLoja.has(sala) ? naRua : null)
+  const lugarDaFeira = (sala: string): SalaDaVida | null => lugarDaZona(limpo, sala, (a) => a.zona !== undefined && zonas.get(a.zona)?.zona.uso === USO_DA_FEIRA)
   return {
     tira,
     poe: faltam.map(([sala, quantas]) => {
-      const [lugar, rua, volta] = [salaDaVida(limpo, sala), ruaDaConta(limpo, sala), guardadaDe(limpo, 'feira', sala)]
+      const [lugar, rua, volta] = [lugarDaFeira(sala), ruaDaConta(limpo, sala), guardadaDe(limpo, 'feira', sala)]
       if (lugar !== null && volta !== null) return { ...bancasQueVoltam(limpo, lugar, volta, soNaRua(sala), novoId), rua, volta }
       const bancas = lugar === null ? [] : bancasDoLugar(limpo, lugar, quantas, [], soNaRua(sala), novoId)
       return { posta: { sala, pedidas: quantas, ids: bancas.map((b) => b.id), ...(rua === null ? {} : { casas: rua.casas }) }, bancas, rua, volta: null }
     }),
     mais: mudaram.map(({ posta, rua, querem }) => {
       const { sala, ids, pedidas: queria } = posta
-      const lugar = salaDaVida(limpo, sala)
+      const lugar = lugarDaFeira(sala)
       if (lugar === null) return { sala, rua, pedidas: querem, bancas: [], saem: [] }
       const cabem = rua === null ? querem : quantasNaRua(querem, rua.casas)
       const saem = querem < queria ? ids.slice(Math.max(0, cabem - barracasNaSala(limpo, lugar, ids))) : []

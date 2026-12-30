@@ -125,7 +125,8 @@ export function cenasDaVida(): readonly CenaDaVida[] {
  * nunca o mapa, então a cópia não volta ao arquivo.
  */
 function mapaDaGente(map: MapData): MapData {
-  return mapaComAsZonas(map, zonasDaCampanha(useAdventureStore.getState().adventure?.populacao))
+  const aventura = useAdventureStore.getState()
+  return mapaComAsZonas(map, zonasDaCampanha(aventura.adventure?.populacao, periodoDaSessao(aventura)))
 }
 
 export function mudarNaCena(sceneId: string, transform: (map: MapData) => MapData): void {
@@ -329,7 +330,7 @@ export const useVidaStore = create<VidaState>()((set, get) => ({
     const periodo = periodoDaSessao(useAdventureStore.getState())
     // Cidade viva, B4: a área com zona anda pelo que a zona dá (o mapa do passo é uma cópia, nunca gravada).
     const populacao = useAdventureStore.getState().adventure?.populacao
-    const zonas = zonasDaCampanha(populacao)
+    const zonas = zonasDaCampanha(populacao, periodo)
     const fichas = new Map<string, FichaComVida>()
     const gente = new Map<string, readonly Figurante[]>()
     // Cidade viva, C3: a ocupação dos assentos de cada cena, de um passo da gente ao outro.
@@ -839,7 +840,7 @@ export function mundoComAGenteDaVida(world: HostWorld): HostWorld {
   // B8: o toque de recolher fecha as lojas também na cena sem ninguém à vista.
   const haToque = horaDoToque(periodo) && populacao?.cidades.some((c) => eventoLigado(c, 'recolher') !== null) === true
   if (gente.size === 0 && cones.size === 0 && avisos.size === 0 && telasDaFurtividade.size === 0 && !haToque) return world
-  const zonas = zonasDaCampanha(populacao)
+  const zonas = zonasDaCampanha(populacao, periodo)
   const comGente = (scene: HostScene): HostScene => {
     const chave = scene.sceneId ?? MAPA_SOLTO
     const lista = gente.get(chave)

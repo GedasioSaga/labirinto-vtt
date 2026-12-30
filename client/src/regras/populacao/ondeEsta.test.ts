@@ -6,11 +6,12 @@ import { expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { parede, sala } from '../../lib/perigoPlanta.fixture'
 import type { Figurante } from '../../lib/vida/tipos'
-import type { MapData } from '../../types/map'
-import type { Cidade } from '../../types/populacao'
+import type { MapData, Periodo } from '../../types/map'
+import { type Cidade, ENFEITES_DE_FABRICA } from '../../types/populacao'
 import { pessoaDoCenso } from './censo'
 import { cidadeQueAindaConta } from './eventosNaCena'
 import { ondeCadaUmEsta } from './ondeEsta'
+import { ondeCadaUmEstaria, resumoDaHora } from './ondeEstaria'
 import { censoDasCasas, zonaDasCasas, zonaDasCasasNova } from './quemE'
 
 const cama = (id: string, x: number) => ({ id, x, y: 200, width: 50, height: 100, src: '', linkedMapPath: null, mobilia: 'catre' as const })
@@ -52,7 +53,7 @@ it('o ofício guardado de antes combina com quem o tem, menos o da ficha a que o
   const antiga: Cidade = { ...cidade, consultados: [conheceu('z-largo', ela.n, 'costureiro'), conheceu('z-largo', ele.n, 'costureira')] }
   const populacao = { sessao: 1, cidades: [antiga] }
   const comFicha = (name: string): MapData => ({ ...fundo, tokens: [{ ...ferreiro, name, censo: { semente: 'casas', zona: 'z-largo', n: ele.n } }] })
-  const oficios = (map: MapData) => Object.fromEntries(ondeCadaUmEsta(antiga, populacao, [{ sceneId: 'fundo', map, gente: [] }]).pessoas.map((p) => [p.chave, p.oficio]))
+  const oficios = (map: MapData) => Object.fromEntries(ondeCadaUmEsta(antiga, populacao, [{ sceneId: 'fundo', map, gente: [] }], 'dia').pessoas.map((p) => [p.chave, p.oficio]))
   expect(oficios(comFicha(ele.nome))).toEqual({ [ela.id]: 'costureira', [ele.id]: 'costureiro' })
   expect(oficios(comFicha('Dona Rosa'))).toEqual({ [ela.id]: 'costureira', [ele.id]: 'costureira' })
 })
@@ -61,7 +62,7 @@ it('cada pessoa aparece uma vez, no lugar certo, com nome e aonde ir; a gente de
   const populacao = { sessao: 1, cidades: [cidade] }
   // O morador 0 dorme, o 1 volta para casa pela rua, o 2 está em casa; o 3 ainda não apareceu na cena.
   const gente = [morador(0, 150, 177, { meta: 'cama', fase: 'dorme' }), morador(1, 600, 950, {}), morador(2, 400, 400, {}), { ...base, id: 1, area: 'g', x: 800, y: 200 }, { ...base, id: 2, area: 'g', x: 900, y: 300 }]
-  const lista = ondeCadaUmEsta(cidade, populacao, [{ sceneId: 'aberta', map: vila, gente }, { sceneId: 'fundo', map: fundo, gente: [] }])
+  const lista = ondeCadaUmEsta(cidade, populacao, [{ sceneId: 'aberta', map: vila, gente }, { sceneId: 'fundo', map: fundo, gente: [] }], 'dia')
 
   const porNome = new Map(lista.pessoas.map((p) => [p.nome, { oficio: p.conhecida ? p.oficio : null, faz: p.faz, chegou: p.chegou, cena: p.onde?.sceneId ?? null, lugar: p.onde === null ? null : p.onde.lugar.tipo === 'rua' ? 'rua' : p.onde.lugar.tipo === 'sala' ? p.onde.lugar.nome : p.onde.lugar.lugar.nome, destino: p.onde?.destino?.tipo ?? null }]))
   expect(Object.fromEntries(porNome)).toEqual({
@@ -78,7 +79,7 @@ it('cada pessoa aparece uma vez, no lugar certo, com nome e aonde ir; a gente de
   expect(lista.gente.map((g) => [g.nome, g.quantos, g.onde.destino])).toEqual([['Largo', 2, { tipo: 'sala', sala: 'largo', x: 1100, y: 500, piso: 0 }]])
 
   // Com os NPCs parados desde a abertura não há boneco nenhum: a conta das pessoas é a mesma.
-  const parada = ondeCadaUmEsta(cidade, populacao, [{ sceneId: 'aberta', map: vila, gente: [] }, { sceneId: 'fundo', map: fundo, gente: [] }])
+  const parada = ondeCadaUmEsta(cidade, populacao, [{ sceneId: 'aberta', map: vila, gente: [] }, { sceneId: 'fundo', map: fundo, gente: [] }], 'dia')
   expect(parada.pessoas.map((p) => p.chave).sort()).toEqual(lista.pessoas.map((p) => p.chave).sort())
   expect(zonaDasCasas(vila.id)).toBe(casas.id)
 
@@ -88,11 +89,30 @@ it('cada pessoa aparece uma vez, no lugar certo, com nome e aonde ir; a gente de
   const segunda = { ...cidade, cenas: [], zonas: [largo], consultados: [] }
   const cena = [{ sceneId: 'aberta', map: vila, gente }]
   const separadas = { sessao: 1, cidades: [primeira, segunda] }
-  expect(ondeCadaUmEsta(segunda, separadas, cena).pessoas).toEqual([])
+  expect(ondeCadaUmEsta(segunda, separadas, cena, 'dia').pessoas).toEqual([])
   expect(cidadeQueAindaConta(separadas, 'aberta', vila, segunda)?.id).toBe('primeira')
   expect(cidadeQueAindaConta(separadas, 'aberta', vila, primeira)).toBeNull()
   const trazida = { ...segunda, cenas: ['aberta'] }
   const juntas = { sessao: 1, cidades: [primeira, trazida] }
   expect(cidadeQueAindaConta(juntas, 'aberta', vila, trazida)).toBeNull()
-  expect(ondeCadaUmEsta(trazida, juntas, cena).pessoas).toHaveLength(4)
+  expect(ondeCadaUmEsta(trazida, juntas, cena, 'dia').pessoas).toHaveLength(4)
+})
+
+it('noutra hora a lista diz o que cada um faria nela: a festa só de Noite leva metade ao Largo, e o resto dorme', () => {
+  const festa = { ligado: true, valor: 50, onde: 'z-largo', enfeites: { ...ENFEITES_DE_FABRICA, horas: ['noite' as const] } }
+  const emFesta: Cidade = { ...cidade, zonas: [{ ...largo, porHora: { ligada: true, dia: 100, tarde: 50, noite: 50 } }, longe, casas], consultados: [], eventos: { festa } }
+  const populacao = { sessao: 1, cidades: [emFesta] }
+  const cenas = [{ sceneId: 'aberta', map: vila }]
+  const na = (hora: Periodo) => {
+    const lista = ondeCadaUmEstaria(emFesta, populacao, cenas, hora)
+    return { faz: lista.pessoas.map((p) => p.faz).sort(), nomes: lista.pessoas.map((p) => p.nome).sort(), gente: lista.gente.map((g) => g.quantos), resumo: resumoDaHora(lista, emFesta, populacao, cenas, hora) }
+  }
+  const [dia, tarde, noite] = [na('dia'), na('tarde'), na('noite')]
+  expect(dia).toMatchObject({ faz: ['casa', 'casa', 'casa', 'casa'], gente: [2], resumo: { pessoas: 6, lojas: 0, eventos: [] } })
+  expect(tarde).toMatchObject({ faz: ['casa', 'casa', 'casa', 'casa'], gente: [1], resumo: { eventos: [] } })
+  // De noite a festa põe gente no Largo, e ninguém some da lista nem muda de nome.
+  expect(noite).toMatchObject({ faz: ['cama', 'cama', 'festa', 'festa'], nomes: dia.nomes, resumo: { eventos: ['festa'] } })
+  expect(noite.gente[0] ?? 0).toBeGreaterThan(1)
+  const naFesta = ondeCadaUmEstaria(emFesta, populacao, cenas, 'noite').pessoas.find((p) => p.faz === 'festa')
+  expect(naFesta?.onde).toMatchObject({ lugar: { tipo: 'sala', nome: 'Largo' }, destino: { tipo: 'sala', sala: 'largo' } })
 })

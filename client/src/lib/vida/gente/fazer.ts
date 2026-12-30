@@ -1,5 +1,7 @@
 import type { MapData, Prop } from '../../../types/map'
 import type { FazerDaGente } from '../../../types/mapa/genteDeFundo'
+import { festaDoLugar, type PalcoDaFesta } from '../../../regras/populacao/enfeites/festaViva'
+import { noMundo } from '../../../regras/populacao/enfeites/noMundo'
 import { mapaDoPiso } from '../../pisos'
 import { movelServe } from '../jeitos/moveis'
 import { type AceitaPonto, noContorno, pontoQueServe, type SalaDaVida, sortearPontoNaSala } from '../sala'
@@ -15,6 +17,8 @@ import type { Ponto, Sorte } from '../tipos'
  * - fila: em fila na frente do balcão (até 9 por coluna), olhando para ele, e fica 12 s.
  * - feira (B8, só com o evento ligado; o mestre não escolhe): 1 em cada 6 atende atrás de uma banca da sala; dos outros, uma
  *   parte passeia e o resto escolhe uma banca e espera na frente dela.
+ * - festa (30/12/2026, só com os enfeites dela no lugar; o mestre não escolhe): 4 em cada 10 dançam em volta do fogo ou do mastro, 5 veem quem
+ *   toca, em meia roda na frente do palco, e o resto passeia.
  * Sem lugar para o que faz (sala sem balcão, tudo ocupado), passeia. Puro: a sorte entra por parâmetro.
  */
 
@@ -26,8 +30,8 @@ export interface AlvoDoFazer {
   esperaMs?: number
 }
 
-/** O que o passo faz com a área: o que ela diz ou, com a feira ligada, a feira. */
-export type FazerDoPasso = FazerDaGente | 'feira'
+/** O que o passo faz com a área: o que ela diz ou, com o evento ligado, a feira ou a festa. */
+export type FazerDoPasso = FazerDaGente | 'feira' | 'festa'
 
 const TENTATIVAS = 14
 const ESPERA_ASSISTINDO_MS = 12000
@@ -43,6 +47,17 @@ const POR_BANCA = 5
 const ESPERA_NA_BANCA_MS = 20_000
 /** O feirante fica a isto da beira de trás da banca, em casas. */
 const ATRAS_DA_BANCA_CASAS = 0.45
+/** A festa: de cada 10, os primeiros dançam na roda e os seguintes, até este, ficam diante do palco. Sem um dos dois, o outro fica com todos. */
+const NA_RODA_DE_10 = 4
+const ATE_O_PALCO_DE_10 = 9
+/** Quem dança anda este tanto da volta por vez, sempre para o mesmo lado, e quase não para. */
+const VOLTA_NA_RODA = { minima: (35 * Math.PI) / 180, sorte: (25 * Math.PI) / 180 } as const
+const ESPERA_NA_RODA_MS = 350
+/** A roda fica a isto da peça do meio, em casas, com esta largura; mais longe que `perto`, ele entra em qualquer ponto dela. */
+const RODA_CASAS = { longe: 1.1, largura: 0.9, perto: 2.5 } as const
+/** A plateia: a abertura da meia roda (de cada lado) e de quantas a quantas casas da frente do palco. */
+const PLATEIA = { abertura: 1.15, minima: 1.5, sorte: 3.6 } as const
+
 /** Quantos pontos quem passeia na rua compara antes de ir ao mais longe. */
 const PASSEIOS_OLHADOS_NA_RUA = 4
 
@@ -126,8 +141,43 @@ function naFeira(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, ve
   return null
 }
 
-type Escolha = (map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number, aceita: AceitaPonto | undefined) => AlvoDoFazer | null
-const FAZERES: Readonly<Record<FazerDoPasso, Escolha>> = { passeia: () => null, assiste: assistir, trabalha: trabalhar, fila, feira: naFeira }
+/** O próximo ponto de quem dança: um pedaço da volta adiante de onde ele está, olhando para o meio. */
+function naRoda(sala: SalaDaVida, { meio, raio }: { meio: Ponto; raio: number }, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined, de: Ponto | undefined): AlvoDoFazer | null {
+  const g = sala.grid
+  const dentro = de !== undefined && Math.hypot(de.x - meio.x, de.y - meio.y) < raio + RODA_CASAS.perto * g ? Math.atan2(de.y - meio.y, de.x - meio.x) : null
+  for (let k = 0; k < TENTATIVAS; k += 1) {
+    // Um trecho tapado se pula: a tentativa seguinte vai mais adiante na volta.
+    const a = dentro === null ? sorte() * Math.PI * 2 : dentro + (k + 1) * (VOLTA_NA_RODA.minima + sorte() * VOLTA_NA_RODA.sorte)
+    const d = raio + (RODA_CASAS.longe + sorte() * RODA_CASAS.largura) * g
+    const ponto = { x: meio.x + Math.cos(a) * d, y: meio.y + Math.sin(a) * d }
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: a + Math.PI, esperaMs: ESPERA_NA_RODA_MS }
+  }
+  return null
+}
+
+/** Na meia roda diante do palco, virado para quem toca. */
+function dianteDoPalco(sala: SalaDaVida, { meio, giro, fundo }: PalcoDaFesta, folga: number, sorte: Sorte, aceita: AceitaPonto | undefined): AlvoDoFazer | null {
+  for (let k = 0; k < TENTATIVAS; k += 1) {
+    const a = (sorte() * 2 - 1) * PLATEIA.abertura
+    const d = fundo / 2 + (PLATEIA.minima + sorte() * PLATEIA.sorte) * sala.grid
+    const ponto = noMundo(meio, giro, { x: Math.sin(a) * d, y: Math.cos(a) * d })
+    if (pontoQueServe(sala, ponto, folga, aceita)) return { ponto, olha: Math.atan2(meio.y - ponto.y, meio.x - ponto.x), esperaMs: ESPERA_ASSISTINDO_MS }
+  }
+  return null
+}
+
+function naFesta(map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number, aceita: AceitaPonto | undefined, de: Ponto | undefined): AlvoDoFazer | null {
+  const festa = festaDoLugar(map, sala.sala.id)
+  // Só com varais, ou com o palco e a roda apagados: juntam-se no meio.
+  if (festa === null || (festa.palco === null && festa.roda === null)) return assistir(map, sala, folga, sorte, vez, aceita)
+  const parte = vez % 10
+  if (parte >= ATE_O_PALCO_DE_10) return null
+  if (festa.roda !== null && (parte < NA_RODA_DE_10 || festa.palco === null)) return naRoda(sala, festa.roda, folga, sorte, aceita, de)
+  return festa.palco === null ? null : dianteDoPalco(sala, festa.palco, folga, sorte, aceita)
+}
+
+type Escolha = (map: MapData, sala: SalaDaVida, folga: number, sorte: Sorte, vez: number, aceita: AceitaPonto | undefined, de: Ponto | undefined) => AlvoDoFazer | null
+const FAZERES: Readonly<Record<FazerDoPasso, Escolha>> = { passeia: () => null, assiste: assistir, trabalha: trabalhar, fila, feira: naFeira, festa: naFesta }
 
 /**
  * Para onde o figurante vai agora, pelo que a área faz; `null` = nem passear dá (sala sem ponto livre). `aceita` é o
@@ -135,7 +185,7 @@ const FAZERES: Readonly<Record<FazerDoPasso, Escolha>> = { passeia: () => null, 
  * `de`: onde ele está. Na rua, quem passeia vai ao mais longe de uns poucos pontos, e a multidão segue o comprido dela.
  */
 export function alvoDoFazer(map: MapData, sala: SalaDaVida, fazer: FazerDoPasso, folga: number, sorte: Sorte, vez: number, aceita?: AceitaPonto, de?: Ponto): AlvoDoFazer | null {
-  const doFazer = FAZERES[fazer](map, sala, folga, sorte, vez, aceita)
+  const doFazer = FAZERES[fazer](map, sala, folga, sorte, vez, aceita, de)
   if (doFazer !== null) return doFazer
   const sorteados = Array.from({ length: sala.rua === undefined || de === undefined ? 1 : PASSEIOS_OLHADOS_NA_RUA }, () => sortearPontoNaSala(sala, folga, sorte, aceita))
   const longe = (p: Ponto | null): number => (p === null || de === undefined ? 0 : Math.hypot(p.x - de.x, p.y - de.y))
