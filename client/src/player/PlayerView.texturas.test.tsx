@@ -61,7 +61,8 @@ vi.mock('../pixi/drawTexturas', async (importOriginal) => {
       return {
         ...texturas,
         atualizar: (entrada: EntradaDasTexturas | null) => {
-          registro.entradas.push(entrada)
+          // A pintura de cima usa o mesmo motor, com o nome da faixa dela: aqui só conta a das texturas.
+          if (texturas.camada.label === 'texturas') registro.entradas.push(entrada)
           texturas.atualizar(entrada)
         },
       }

@@ -99,7 +99,10 @@ function contornar(cena: CenaDaCidade, gesto: Extract<GestoDoBairro, { tipo: 'co
   if (x1 - x0 < LADO_MINIMO || y1 - y0 < LADO_MINIMO) return semMudar(cena, 'O bairro ficou pequeno demais: precisa de pelo menos 8 x 8 quadrados.')
   const escolhas: EscolhasDoBairro = { ...gesto.escolhas, campo: gesto.escolhas.campo ?? longeDeTudo(cena, contorno) }
   const bairro: BairroDoMapa = { id: cena.proximo, contorno, semente: gesto.semente, escolhas, paleta: gesto.paleta, vazios: [], ruasDele: [] }
-  return refazerComAPraca({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
+  const r = refazerComAPraca({ ...cena, bairros: [...cena.bairros, bairro], proximo: cena.proximo + 1 }, bairro)
+  // A casa que a praça tirou nem chegou a aparecer: nasceram as que ficaram, as mesmas que o cartão conta.
+  const ficaram = r.cena.casas.filter((c) => c[BAIRRO] === bairro.id).length
+  return { ...r, nasceram: ficaram, sairam: r.sairam - (r.nasceram - ficaram) }
 }
 
 function mudarEscolhas(cena: CenaDaCidade, bairro: BairroDoMapa, muda: Partial<EscolhasDoBairro>): ResultadoDoGesto {

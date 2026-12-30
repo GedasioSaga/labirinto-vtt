@@ -30,12 +30,13 @@ import { createRegionsRenderer } from '../drawRegions'
 import type { RelevoRenderer } from '../drawRelevo'
 import { drawStairs } from '../drawStairs'
 import type { PinturaPorPartes, TexturasRenderer } from '../drawTexturas'
-import { entradaDasTexturas, entradaDoRelevo } from '../entradasDaPintura'
+import { entradaDaPinturaDeCima, entradaDasTexturas, entradaDoRelevo } from '../entradasDaPintura'
 import { criarPintorDeParedes } from '../paredesDesenhadas'
 import { chaoDoGrupo, type ChaoEmPedacos } from '../pedacosDoChao'
 import { type ContextoDoPiso, criarCamadaDePiso, formasDoPisoDoChao } from '../pisoDesenhado'
 import { desenharPlataformas } from '../plataformasDoMapa'
 import { desenharPocas } from '../pocasDoMapa'
+import type { PinturaDeCima } from '../pinturaDeCima'
 import type { TerrenoDoChao } from '../terrenoDoChao'
 
 /**
@@ -57,6 +58,7 @@ export interface PintoresDoAndar {
   readonly relevo: Pick<RelevoRenderer, 'gerarAParte'>
   readonly texturas: Pick<TexturasRenderer, 'pintarPorPartes' | 'cacheDoChao'>
   readonly terreno: Pick<TerrenoDoChao, 'pintarPorPartes'>
+  readonly pinturaDeCima: Pick<PinturaDeCima, 'pintarPorPartes'>
   readonly bordas: Pick<BordasNoEditor, 'pintarAParte'>
 }
 
@@ -195,6 +197,9 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
     // Embaixo de tudo: antes do Chão Liso.
     if (deBaixo !== null) chao.addChildAt(deBaixo.camada, 0)
   }
+  const pintarACimaDoChao = async (): Promise<void> => {
+    if (comTerreno) for (const pintura of await p.pinturaDeCima.pintarPorPartes(entradaDaPinturaDeCima(mapa, piso), { leve: !nitido, mundo })) guardarPartes(pintura)
+  }
   const pintarAgua = (): void => {
     const parada = criarAguaParada(p.renderer, mapa, `${mapa.id}|andar-de-baixo`)
     if (parada === null) return
@@ -314,7 +319,7 @@ export async function montarCenaDoAndar(p: PintoresDoAndar, mapa: MapData, { pis
   }
 
   const fatias: (() => void | Promise<void>)[] = [
-    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos,
+    pintarChao, pintarLinhas, pintarSalas, pintarDesenhos, pintarTexturas, pintarTerreno, pintarACimaDoChao, pintarAgua, pintarPocas, pintarRelevo, pintarTrilhos,
     pintarCaminhos, pintarBordas, pintarCarimbos, pintarParedes, pintarPortas, pintarEscadas,
   ]
   for (let n = MOVEIS_POR_FATIA; n < osObjetos.length + MOVEIS_POR_FATIA; n += MOVEIS_POR_FATIA) fatias.push(pintarObjetosAte(n))

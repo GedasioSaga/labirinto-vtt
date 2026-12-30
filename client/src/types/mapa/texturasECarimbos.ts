@@ -18,6 +18,8 @@ import type { RegionPoint } from './salas'
  * - `esvaziar`: o Alt + clique do Balde — tira a textura (qualquer uma) da
  *   forma inteira do `alvo`, com força cheia (pedido de 12/11/2026).
  * `forca` (0 a 1) é o quanto o passo cobre o que veio antes: 1 cobre tudo.
+ * `sobreOChao` (pincel e balde, 29/12/2026): a demão da pintura por cima do Chão com material, de 1 em diante; ausente = embaixo
+ * dele, como em todo mapa de antes. `naCaverna`: por cima também do piso da caverna (`lib/pinturaDeCima.ts`).
  * `planta` (só no `balde`, 24/12/2026): a planta da casa `planta.casa` pintou este chão (o quintal); ele anda e sai com
  * ela (`lib/chaoDaPlanta.ts`). Só do mestre: a jogadora recebe o passo sem a marca.
  * `piso` (`NoPiso`): o piso em que o passo foi feito; ausente = térreo, mapa
@@ -26,9 +28,9 @@ import type { RegionPoint } from './salas'
  * (`lib/texturas.ts`, `lerTexturas`), e o resto da lista fica.
  */
 export type PinceladaDeTextura = NoPiso & (
-  | { id: string; tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: RegionPoint[] }
+  | { id: string; tipo: 'pincel'; textura: string; forca: number; raio: number; pontos: RegionPoint[]; sobreOChao?: number; naCaverna?: true }
   | { id: string; tipo: 'borracha'; forca: number; raio: number; pontos: RegionPoint[] }
-  | { id: string; tipo: 'balde'; textura: string; forca: number; alvo: AlvoDoBalde; planta?: { casa: string } }
+  | { id: string; tipo: 'balde'; textura: string; forca: number; alvo: AlvoDoBalde; planta?: { casa: string }; sobreOChao?: number; naCaverna?: true }
   | { id: string; tipo: 'sala'; regiao: string; sobreOChao?: true }
   | { id: string; tipo: 'esvaziar'; alvo: AlvoDoBalde }
 )

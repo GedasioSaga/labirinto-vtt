@@ -8,8 +8,9 @@ import type { TipoMobilia } from './mobilia/tipos'
  * sozinho, sem campo novo no objeto, então o `map.json` não muda.
  *
  * Fora de propósito: o `centroDeMesa` (é o enfeite em cima da mesa), a
- * `pecaDeXadrez` e a `mesaDeAlquimia`, que é bancada de trabalho e tem o jogo
- * dela (decisão de 23/12/2026). Pôr ou tirar um tipo é uma linha aqui.
+ * `pecaDeXadrez`, a `mesaDeAlquimia`, que é bancada de trabalho e tem o jogo
+ * dela (decisão de 23/12/2026), e a `mesaDeComando` (29/12/2026), que é máquina:
+ * o tampo dela são alavancas e manômetros. Pôr ou tirar um tipo é uma linha aqui.
  */
 export const TIPOS_DE_MESA_DE_JOGO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'mesa', 'mesaQuadrada', 'mesaRedonda',

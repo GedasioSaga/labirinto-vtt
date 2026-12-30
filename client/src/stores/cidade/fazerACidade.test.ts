@@ -132,7 +132,7 @@ describe('o gesto do bairro enquanto a conta corre', () => {
         if (agora().map.walls.length > 0) agora().removeWall('muro')
       },
       draftGraphics: new Graphics(),
-      haAlgoEm: () => false,
+      // Neste mapa não há caverna: a passada é sempre das coisas.
       gestoDaCaverna: { temCavernaEm: () => false },
       // A borracha só usa os campos de cima; o resto do contexto é dos outros pincéis.
     } as unknown as ContextoDosGestosDoPincel)
