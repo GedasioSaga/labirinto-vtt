@@ -22,7 +22,7 @@ Na barra de cima, troque entre **Tela da jogadora** e **Tela do mestre**: é a m
 
 De fábrica só vem o simples. **Tudo ligado** acende o resto: troca, fiado, encomenda, notícias que mudam o preço, estoque que renova, novidade da semana, senha, fila e disputa pelo último. Cada mecânica tem a sua chave e o seu valor em **Mais escolhas**, com "Voltar ao de fábrica".
 
-Vale experimentar: o **Leilão**, a **senha** do Clandestino (está na aba "O mundo") e "**O mestre responde**" em Mais escolhas.
+Vale experimentar: o **Leilão**, a **senha** do Clandestino (está na aba "O mundo") e, em Mais escolhas, **Eu respondo no lugar dele** e **Teste de perícia no lugar da conversa** (esses dois mudam o jogo todo, por isso ficam fora do "Tudo ligado").
 
 ## Três perguntas
 

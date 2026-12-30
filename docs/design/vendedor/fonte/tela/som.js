@@ -48,20 +48,35 @@ export const SONS = {
   bronca() { const s = quadro(0.36); batida(s, 0, { grave: 92, corpo: 1.2, chiado: 0.13, queda: 0.06, forca: 0.4, semente: 21 }); return acabar(s) },
 }
 
-/** Toca na página. O áudio só nasce no primeiro gesto dela, que é quando o navegador deixa. */
+/** Toca na página. As ondas e a saída de áudio ficam prontas na folga, depois de abrir: feitas no primeiro clique, travavam a mão dela. */
 export function criarSom() {
   const VOLUME = 0.55
   let contexto = null
   const prontos = new Map()
+  function pronto(nome) {
+    if (!prontos.has(nome)) {
+      const amostras = SONS[nome]()
+      const b = new AudioBuffer({ length: amostras.length, sampleRate: TAXA, numberOfChannels: 1 })
+      b.copyToChannel(amostras, 0)
+      prontos.set(nome, b)
+    }
+    return prontos.get(nome)
+  }
+  const faltam = Object.keys(SONS)
+  requestIdleCallback(function adiantar() {
+    if (faltam.length) pronto(faltam.shift())
+    else { contexto = new AudioContext(); return }
+    requestIdleCallback(adiantar)
+  })
   const som = {
     mudo: false,
     tocar(nome, forca = 1) {
-      if (som.mudo || document.hidden) return
-      if (contexto === null) { if (!navigator.userActivation?.hasBeenActive) return; contexto = new AudioContext() }
-      if (!prontos.has(nome)) { const amostras = SONS[nome](); const b = contexto.createBuffer(1, amostras.length, TAXA); b.copyToChannel(amostras, 0); prontos.set(nome, b) }
+      if (som.mudo || document.hidden || contexto === null || !navigator.userActivation.hasBeenActive) return
+      // O navegador só solta o som depois do primeiro gesto dela.
+      if (contexto.state === 'suspended') contexto.resume()
       const fonte = contexto.createBufferSource()
       const volume = contexto.createGain()
-      fonte.buffer = prontos.get(nome)
+      fonte.buffer = pronto(nome)
       volume.gain.value = VOLUME * forca
       fonte.connect(volume).connect(contexto.destination)
       fonte.start()
