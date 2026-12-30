@@ -1,2 +1,4 @@
 graphify-out/graph.json merge=graphify
 docs/ui-onde-foi-parar.md merge=ours
+# O retrato de teste fica sempre com o fim de linha do Vitest: sem isto o Windows o mostra como mudado sem ter mudado.
+*.snap text eol=lf
