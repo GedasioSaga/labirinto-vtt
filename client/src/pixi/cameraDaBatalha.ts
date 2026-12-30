@@ -60,17 +60,21 @@ export function livreNaTela(canvas: HTMLElement): PontoLivre {
   }
 }
 
+/** Os 8 pontos da volta da ficha, em raios dela. */
+const VOLTA_DA_FICHA = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)] as const)
+
 /**
  * Para onde levar a ficha (px da tela do mapa) para ela ficar à vista de verdade: longe da borda e sem interface
  * por cima. `null` = já está. Amostra a tela numa grade; o alvo é a casa livre mais aberta (a mais longe de
  * interface e da beira) e, entre as quase tão abertas, a mais perto da ficha: o menor deslize. Nada livre (a
- * interface cobre tudo): o meio da tela, como antes.
+ * interface cobre tudo): o meio da tela, como antes. `raio`: a ficha só conta como à vista com a volta dela livre também.
  */
-export function pontoAVista(ponto: { x: number; y: number }, tela: { width: number; height: number }, livre: PontoLivre): { x: number; y: number } | null {
+export function pontoAVista(ponto: { x: number; y: number }, tela: { width: number; height: number }, livre: PontoLivre, raio = 0): { x: number; y: number } | null {
   const margemX = tela.width * BORDA
   const margemY = tela.height * BORDA
   const longeDaBorda = ponto.x >= margemX && ponto.x <= tela.width - margemX && ponto.y >= margemY && ponto.y <= tela.height - margemY
-  if (longeDaBorda && livre(ponto.x, ponto.y)) return null
+  const voltaLivre = (meio: { x: number; y: number }): boolean => raio === 0 || VOLTA_DA_FICHA.every(([x, y]) => livre(meio.x + x * raio, meio.y + y * raio))
+  if (longeDaBorda && livre(ponto.x, ponto.y) && voltaLivre(ponto)) return null
   const passoX = tela.width / AMOSTRA_COLUNAS
   const passoY = tela.height / AMOSTRA_LINHAS
   const casas: { x: number; y: number; livre: boolean }[] = []
@@ -89,9 +93,12 @@ export function pontoAVista(ponto: { x: number; y: number }, tela: { width: numb
       return { ...casa, folga }
     })
   if (abertas.length === 0) return { x: tela.width / 2, y: tela.height / 2 }
-  const maior = Math.max(...abertas.map((casa) => casa.folga))
+  // Onde a ficha cabe inteira; sem lugar assim, o mais aberto que houver.
+  const inteiras = abertas.filter(voltaLivre)
+  const lugares = inteiras.length > 0 ? inteiras : abertas
+  const maior = Math.max(...lugares.map((casa) => casa.folga))
   const distancia = (casa: { x: number; y: number }) => Math.hypot(casa.x - ponto.x, casa.y - ponto.y)
-  const escolhida = abertas.filter((casa) => casa.folga >= maior * QUASE_TAO_ABERTA).sort((a, b) => distancia(a) - distancia(b))[0]
+  const escolhida = lugares.filter((casa) => casa.folga >= maior * QUASE_TAO_ABERTA).sort((a, b) => distancia(a) - distancia(b))[0]
   return escolhida === undefined ? null : { x: escolhida.x, y: escolhida.y }
 }
 
@@ -356,14 +363,15 @@ export function trazerFichaDaVez(tokenId: string) {
 /**
  * B44 (29/12/2026): a caixa "Você caiu" cobre quem caiu no pé e no alto (a tela de 768, com duas técnicas). A ficha vem para
  * onde o mapa aparece, seja de quem for a vez: a pergunta é dela. A chave da câmera e o arrasto em curso valem como sempre.
+ * `raio` (px da tela): a caixa que cobre só a beira da ficha também a traz.
  */
-export function trazerQuemCaiu(tokenId: string) {
+export function trazerQuemCaiu(tokenId: string, raio = 0) {
   if (sessaoDesligada || !cameraDaBatalhaLigada() || arrastandoAgora()) return
-  porAVista(tokenId, () => false)
+  porAVista(tokenId, () => false, raio)
 }
 
 /** Desliza cada tela registrada até a ficha ficar onde o mapa aparece; `fica` = a tela que não se mexe. */
-function porAVista(tokenId: string, fica: (tela: TelaDaCamera) => boolean) {
+function porAVista(tokenId: string, fica: (tela: TelaDaCamera) => boolean, raio = 0) {
   for (const tela of telas) {
     if (fica(tela)) continue
     const ponto = tela.pontoDaFicha(tokenId)
@@ -374,7 +382,7 @@ function porAVista(tokenId: string, fica: (tela: TelaDaCamera) => boolean) {
       if (alvo !== null) levar(tela, alvo)
       continue
     }
-    const destino = pontoAVista(ponto, tela.tela(), livreNaTela(elemento))
+    const destino = pontoAVista(ponto, tela.tela(), livreNaTela(elemento), raio)
     if (destino === null) continue
     const camera = tela.camera()
     levar(tela, { ...camera, x: camera.x + (destino.x - ponto.x), y: camera.y + (destino.y - ponto.y) })

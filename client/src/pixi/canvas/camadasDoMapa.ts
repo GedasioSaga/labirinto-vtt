@@ -339,6 +339,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
   // A VIDA (R0.3): a camada de `pixi/gente/` entra aqui (`desenho/genteNoMapa.ts`), embaixo das fichas e da luz.
   const genteDaVida = new Container()
   genteDaVida.eventMode = 'none'
+  const marcasDaVida = new Container({ label: 'marcasDaVida', eventMode: 'none' })
   // TREM (28/12/2026, `pixi/ferrovia/trensNoMapa.ts`): os vagões embaixo das fichas e a fumaça por cima; o invólucro da ficha só existe no fim da montagem.
   let involucro: (tokenId: string) => Container | null = () => null
   const trensNoMapa = criarTrensNoMapa({ el: ctx.el, relogio: ctx.desenho.relogio, calmo: prefersReducedMotion, buscar: (tokenId) => involucro(tokenId) })
@@ -651,6 +652,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     sombrasDasFichas: sombrasNoEditor.fichas,
     tokensContainer,
     barrasDasJaulas: barrasPorCima.camada,
+    marcasDaVida,
     fumacaDosTrens: trensNoMapa.fumaca,
     prediosDoMapa: prediosNoEditor.camada,
     concealZonesContainer,
@@ -780,7 +782,7 @@ export function criarCamadasDoMapa(ctx: ContextoDasCamadasDoMapa) {
     carimbos, nuvens, nuvensContainer, perigosGraphics, roomNamesContainer, nomesDosLugares,
     nomesDosLugaresContainer, wallsGraphics, doorsGraphics, drawingsGraphics, secretDrawingsGraphics, caminhos,
     pathsContainer, secretPathsContainer, textLabelsContainer, propsContainer, lightsContainer, watchConesGraphics,
-    patrolRoutesGraphics, rastrosDoMapa, areasPresasDoMapa, genteDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
+    patrolRoutesGraphics, rastrosDoMapa, areasPresasDoMapa, genteDaVida, marcasDaVida, gradeDaBatalha, fiosDaBatalha, alcanceDaBatalha, alcanceDoGolpe, aurasDaBatalha,
     calcularAlcance, tokensContainer, fichasNoAr, concealZonesContainer, perigosDasSalas, hazardsGraphics, areaTriggersGraphics,
     faccoesGraphics, conveyorsGraphics, terrenoDificilGraphics, pinsContainer, telhadosContainer, fantasmaDeTesteContainer,
     straightenGhostGraphics, handlesGraphics, floorSelectionGraphics, hoverGraphics, draftGraphics,

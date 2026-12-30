@@ -72,7 +72,7 @@ it('o mestre vê a gente, os cones e as marcas do piso em que está, e a troca d
     gente: [{ id: 'fundo', sala: 'sotao', quantidade: 4 }],
     moradia: { casas: [{ id: 'casa-1', lugar: { sala: 'baixo' }, moradores: 3 }] },
   })
-  const desenho = criarGenteNoMapa({ camada: new Container(), relogio: new Ticker(), reducedMotion: () => true, ondeEstaAFicha: () => null, aoMarcar: () => undefined })
+  const desenho = criarGenteNoMapa({ camada: new Container(), marcas: new Container(), relogio: new Ticker(), reducedMotion: () => true, ondeEstaAFicha: () => null, aoMarcar: () => undefined })
   // Meio segundo de vida: a gente e os moradores já estão na cena.
   for (let i = 0; i < 6; i += 1) {
     vi.setSystemTime(Date.now() + 100)
@@ -93,7 +93,7 @@ it('o mestre vê a gente, os cones e as marcas do piso em que está, e a troca d
 it('com os NPCs pausados, trocar de cena tira o cone da cena anterior, e voltar o devolve', () => {
   const guarda = { id: 'g', characterId: null, name: 'Guarda', x: 500, y: 500, size: 1, image: null, npc: true, vida: { jeito: 'guarda' as const } }
   useMapStore.getState().loadMap({ ...createEmptyMap('m', 'Pátio', 30, 20, GRID), tokens: [guarda] })
-  const desenho = criarGenteNoMapa({ camada: new Container(), relogio: new Ticker(), reducedMotion: () => true, ondeEstaAFicha: () => null, aoMarcar: () => undefined })
+  const desenho = criarGenteNoMapa({ camada: new Container(), marcas: new Container(), relogio: new Ticker(), reducedMotion: () => true, ondeEstaAFicha: () => null, aoMarcar: () => undefined })
   // A segunda cena nasce antes do tique, para a primeira já ter o id dela na aventura; de volta ao pátio, o guarda olha.
   const vila = useAdventureStore.getState().createScene('Vila', null)
   const [patio] = Object.keys(useAdventureStore.getState().cache)

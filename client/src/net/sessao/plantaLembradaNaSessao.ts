@@ -1,6 +1,7 @@
 import { type MapData, type RegionPoint } from '../../types/map'
 import { type Exploration } from '../../lib/exploration'
 import { filterFloorMemory, type FloorMemoryView, type PlanMemory } from '../../lib/fogFilter'
+import { moveisQueFicaram } from '../../lib/nevoa/moveisLembrados'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallSamples } from '../../lib/nevoa/amostras'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import { type PlayerMemory } from '../memoriaNoHost'
@@ -78,6 +79,13 @@ export function somarPlantasSemAsSalas(minha: PlanMemory, dela: PlanMemory, sala
   })
 }
 
+/** MESA RETOMADA: os móveis que ele lembrava e que `map` ainda tem como ele os viu voltam para a planta. Antes do primeiro recorte. */
+export function devolverMoveis(memory: PlayerMemory, map: MapData): void {
+  if (memory.moveisGuardados === undefined) return
+  memory.plan = { ...memory.plan, construcoes: moveisQueFicaram(map.props, memory.moveisGuardados) }
+  memory.moveisGuardados = undefined
+}
+
 /** Só as células que `antes` não tinha. Sem os contornos: o da Sala dada cobre também o pedaço dela que ele já lembrava. */
 function soCelulasNovas(exp: Exploration, antes: Uint8Array): Exploration {
   return { ...exp, bits: exp.bits.map((byte, i) => byte & ~antes[i]), rings: [], ringVertices: 0 }
@@ -133,13 +141,14 @@ export function criarPlantaLembradaNaSessao({ bitsAtLastCut, pinAudiences, enter
         remembered,
         seenMarks: memory.marcas,
       })
+    devolverMoveis(memory, mapaDaVolta.get(memory) ?? map)
     if (!plantaEmDia(memory)) {
       const antes = bitsAtLastCut.get(memory)
       if (antes !== undefined && antes.length === memory.exp.bits.length) {
         guardarPlanta(memory, somarPlantas(memory.plan, planOfSent(map, recortar(map, soCelulasNovas(memory.exp, antes), undefined).map)))
       } else {
         const fonte = mapaDaVolta.get(memory) ?? map
-        guardarPlanta(memory, planOfSent(fonte, recortar(fonte, memory.exp, undefined).map))
+        guardarPlanta(memory, { ...planOfSent(fonte, recortar(fonte, memory.exp, undefined).map), construcoes: memory.plan.construcoes })
       }
     }
     return recortar(map, memory.exp, memory.plan)

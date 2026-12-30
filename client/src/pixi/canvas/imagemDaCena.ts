@@ -1,7 +1,7 @@
 import { contextoDeCamadas } from '../../lib/camadas/consulta'
 import { FAIXAS_EDITOR } from '../../lib/camadas/ordem'
 import { fundoSemOSegredo } from '../../lib/fundo/fundoDaImagem'
-import { dataUrlToBytes, type ImageExportOptions, imageExportScale, mapForImageExport, type MapImageExporter } from '../../lib/mapImageExport'
+import { dataUrlToBytes, type AvisoDaExportacao, type ImageExportOptions, imageExportScale, mapForImageExport, type MapImageExporter } from '../../lib/mapImageExport'
 import { type FabricanteDeMiniatura, MINIATURA_LARGURA_PX, MINIATURA_SUPERAMOSTRA, planoDaMiniatura, reduzirParaMiniatura } from '../../lib/miniaturaDaCena'
 import { mapaDoPiso } from '../../lib/pisos'
 import { relevoLigado } from '../../lib/relevo'
@@ -33,6 +33,7 @@ import type { criarMapaDeLuz } from '../mapaDeLuz'
 import type { createMontadorEmFatias } from '../montagemEmFatias'
 import type { criarNeblinaDoEditor } from '../neblinaNoEditor'
 import type { criarParticulasDoMapa } from '../particulasDoMapa'
+import { carregarMoveisDoMeioTermo } from '../drawPropSilhouettes'
 import type { FundoDaCenaNoPalco } from '../fundoDaCena'
 import type { AvisosNoEditor } from './desenho/avisosNoEditor'
 import { type criarPilha, FAIXAS_DO_GAS, nosCriadosDasFaixas, nosDeTrabalho } from '../pilhaDeCamadas'
@@ -46,6 +47,7 @@ import type { PinturaDeCima } from '../pinturaDeCima'
 import type { criarTerrenoDoChao } from '../terrenoDoChao'
 import type { createTokensRenderer } from '../tokensRenderer'
 import type { Camera } from '../world'
+import { comAsPecasProntas } from './esperaDasPecas'
 import { EDITOR_BACKGROUND_COLOR, EMPTY_FLOOR, valorOuNada } from './apoioDoCanvas'
 import { FAIXAS_DA_SESSAO, FAIXAS_DOS_TRENS, type NosDasCamadasDaImagem, porCamadasDaImagem } from './camadasDaImagem'
 import { type Application, Container, type Graphics, Rectangle, type Sprite, Texture } from 'pixi.js'
@@ -453,11 +455,28 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     }
   }
 
+  /** A cena da imagem no palco, no tamanho dela, só enquanto `noMeio` roda: ninguém a vê, e cada peça pede o desenho desse tamanho. */
+  const ensaiarImagem = (mapa: MapData, scale: number, paraJogadores: boolean, noMeio: () => void): void => {
+    const doEditor = ctx.camera
+    try {
+      ctx.exportScene = { map: mapa, viewport: { left: 0, top: 0, right: mapa.width * mapa.grid, bottom: mapa.height * mapa.grid }, paraJogadores }
+      ctx.camera = { x: 0, y: 0, scale }
+      ctx.tokensRenderer.setCameraScale(scale)
+      ctx.redrawScene()
+      noMeio()
+    } finally {
+      ctx.exportScene = null
+      ctx.camera = doEditor
+      ctx.tokensRenderer.setCameraScale(doEditor.scale)
+      ctx.redrawScene()
+    }
+  }
+
   /**
    * "Exportar imagem": a cena inteira (`width*grid` × `height*grid`) num PNG,
    * o piso em edição como o mestre o vê (ver `desenharImagemDaCena`).
    */
-  const exportImage = async (options: ImageExportOptions): Promise<Uint8Array> => {
+  const exportImage = async (options: ImageExportOptions, aviso?: AvisoDaExportacao): Promise<Uint8Array> => {
     // Exportar logo depois de trocar de andar: a cena precisa estar inteira nesta chamada.
     if (paintedTextLayer(ctx.montagemDaCena.concluir())) ctx.syncTextResolution()
     // O trem que anda está à frente do que o mapa guarda, com quem vai nele.
@@ -467,12 +486,14 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
     const source = ctx.doPisoEmEdicao(map)
     const width = source.width * source.grid
     const height = source.height * source.grid
-    const base64 = await desenharImagemDaCena({
-      mapa: mapForImageExport(source, options, pisoAtivo),
+    const mapa = mapForImageExport(source, options, pisoAtivo)
+    const scale = imageExportScale(width, height)
+    const desenhar = async (): Promise<string> => await desenharImagemDaCena({
+      mapa,
       piso: pisoAtivo,
       cena: map,
       quadro: { x: 0, y: 0, width, height },
-      scale: imageExportScale(width, height),
+      scale,
       // Sem "Incluir objetos só do mestre", a imagem é dos jogadores: o telhado fica, cheio (`paintTelhados`).
       paraJogadores: !options.masterOnly,
       tapaOSegredo: !options.masterOnly,
@@ -482,7 +503,13 @@ export function criarImagemDaCena(ctx: ContextoDaImagemDaCena) {
       esconderTambem: [],
       extrair: (frame) => ctx.app.renderer.extract.base64({ target: ctx.app.stage, frame, resolution: 1, clearColor: EDITOR_BACKGROUND_COLOR, format: 'png' }),
     })
-    return dataUrlToBytes(base64)
+    if (!mapa.props.some((p) => p.mobilia !== undefined)) return dataUrlToBytes(await desenhar())
+    const fonte = {
+      carregar: async () => (await carregarMoveisDoMeioTermo()).rasterDosMoveis(),
+      ensaiar: (noMeio: () => void) => ensaiarImagem(mapa, scale, !options.masterOnly, noMeio),
+      fechou: () => ctx.destroyed,
+    }
+    return dataUrlToBytes(await comAsPecasProntas(fonte, aviso, desenhar))
   }
   ctx.onImageExporterChangeRef.current?.(exportImage)
 

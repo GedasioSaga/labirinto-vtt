@@ -818,7 +818,7 @@ describe('a campanha inteira sobrevive a gravar, fechar e reabrir', () => {
       seats: [
         {
           name: 'Ana',
-          scenes: [{ mapId: vila.id, width: vila.width, height: vila.height, grid: vila.grid, explored: encodeExploration(exploracao), doors: [{ wallId: 'w_porta', open: true, locked: false, kind: 'normal' }] }],
+          scenes: [{ mapId: vila.id, width: vila.width, height: vila.height, grid: vila.grid, explored: encodeExploration(exploracao), doors: [{ wallId: 'w_porta', open: true, locked: false, kind: 'normal' }], moveis: [['p_bau', '0123456789abcdef']] }],
         },
       ],
     }

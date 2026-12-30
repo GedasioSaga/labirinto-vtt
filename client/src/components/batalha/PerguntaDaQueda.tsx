@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import type { RespostaDaQueda } from '../../lib/batalha/combate'
 import { trazerQuemCaiu } from '../../pixi/cameraDaBatalha'
 import type { QuedaNaTela, TecnicaNaQueda } from './dadosDaQueda'
-import { lugarDaQueda, type LugarDaQueda } from './lugarDaQueda'
+import { lugarDaQueda, type FichaCoberta, type LugarDaQueda } from './lugarDaQueda'
 import type { ConsultaDaFicha } from './MiraDoGolpe'
 import './batalha.css'
 import './combate.css'
@@ -99,7 +99,7 @@ export interface PerguntaDaQuedaProps {
 function useLugarDaCaixa(itens: readonly QuedaNaTela[], ligado: boolean, palco: 'sim' | undefined, consulta: ConsultaDaFicha | undefined) {
   const lista = useRef<HTMLUListElement>(null)
   const [onde, setOnde] = useState<LugarDaQueda>('pe')
-  const [coberta, setCoberta] = useState<string | null>(null)
+  const [coberta, setCoberta] = useState<FichaCoberta | null>(null)
   const quemCaiu = useRef(itens)
   quemCaiu.current = itens
   const chave = itens.map((item) => `${item.tokenId}:${item.tecnicas.length}`).join(' ')
@@ -128,7 +128,8 @@ function useLugarDaCaixa(itens: readonly QuedaNaTela[], ligado: boolean, palco: 
         }),
       )
       setOnde(lugar.onde)
-      setCoberta(lugar.coberta)
+      // A mesma ficha do mesmo tamanho não chama a câmera de novo.
+      setCoberta((antes) => (antes?.tokenId === lugar.coberta?.tokenId && antes?.raio === lugar.coberta?.raio ? antes : lugar.coberta))
     }
     medir()
     window.addEventListener('resize', medir)
@@ -136,7 +137,7 @@ function useLugarDaCaixa(itens: readonly QuedaNaTela[], ligado: boolean, palco: 
   }, [chave, ligado, palco, consulta])
   // Depois da pintura do lugar escolhido: a câmera pergunta à tela onde o mapa aparece, e a caixa já tem de estar lá.
   useEffect(() => {
-    if (coberta !== null && palco !== 'sim') trazerQuemCaiu(coberta)
+    if (coberta !== null && palco !== 'sim') trazerQuemCaiu(coberta.tokenId, coberta.raio)
   }, [coberta, onde, palco])
   return { lista, onde }
 }

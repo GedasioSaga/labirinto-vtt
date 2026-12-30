@@ -437,6 +437,8 @@ export interface MapData {
   coberturas?: CoberturasDoMapa
   /** O VISUAL DOS GOLPES desta cena (22/12/2026, item 35, `regras/visualDoGolpe.ts`). Ausente = só a habilidade que tem visual próprio. Só do mestre. Grava o formato 8. */
   golpes?: GolpesDaCena
+  /** SÓ NO RECORTE DO JOGADOR: os móveis que ele já viu e não vê agora, só com a aparência (`lib/nevoa/moveisLembrados.ts`). Nunca no arquivo. */
+  moveisLembrados?: Prop[]
   /** SÓ NO RECORTE DO JOGADOR: as áreas presas às fichas que ele vê, em casas e cor. Nunca no arquivo. */
   areasVistas?: readonly AreaVista[]
   /**
