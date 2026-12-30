@@ -1,5 +1,6 @@
 /** Fatia da store do mapa: a cena pronta das bases no céu, inteira num passo só do desfazer. A conta mora em `regras/ceu/cenaPronta.ts`. */
-import { comABaseNoCeu, type HoraDaBase } from '../../regras/ceu/cenaPronta'
+import type { HoraDaCena } from '../../regras/cenaPronta/apoio'
+import { comABaseNoCeu } from '../../regras/ceu/cenaPronta'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 
@@ -17,5 +18,5 @@ export function criarFatiaDoCeu({ get, withHistory, terrenoBarrado }: ContextoDa
 
 export interface AcoesDoCeu {
   /** Põe a "Base no céu" por cima da cena. Devolve o que a cena já tinha e ficou; `null` = o cadeado segurou. */
-  porBaseNoCeu: (hora: HoraDaBase) => readonly string[] | null
+  porBaseNoCeu: (hora: HoraDaCena) => readonly string[] | null
 }

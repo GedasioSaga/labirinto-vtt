@@ -7500,6 +7500,16 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 <p class="lb-field__hint" role="status">
 </p>
 </div>
+<div class="lb-field">
+<span class="lb-label" id="lb-transmissao-cena">Base de transmissão pronta</span>
+<div class="ceu-exemplo" role="group" aria-labelledby="lb-transmissao-cena">
+<button type="button" class="lb-btn lb-btn--block">De dia</button>
+<button type="button" class="lb-btn lb-btn--block">De noite</button>
+</div>
+<p class="lb-field__hint">Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio. Entra por cima do que já existe, e Ctrl+Z tira tudo.</p>
+<p class="lb-field__hint" role="status">
+</p>
+</div>
 </section>
 <p class="gr-nota">Cor do chão, contorno e moldura do mapa ficam no marcador Cena. <button type="button" class="gr-link">Ir para Cena</button>
 </p>
