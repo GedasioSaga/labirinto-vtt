@@ -16,6 +16,7 @@ import { estiloDe, tintasDoEstilo } from './branca/estiloBranco.js'
 import { ventoDoEstado } from './ilhas/moinhos.js'
 import { partesDaRua } from './ruas.js'
 import { linhaDaVia } from './hoje/vias.js'
+import { imperioConhecido, marcarCorpos, ondeElaChega } from './imperio/vistaDoImperio.js'
 import { altoDosOlhos, ateOndeNoAlto, marcarOPasso, relevoConhecido } from './altas/vistaDoAlto.js'
 import { MAR, NADA, PAREDE, carrosQueElaVe, chaoDaRua, vistaDeHoje } from './hoje/vistaDeHoje.js'
 
@@ -53,6 +54,8 @@ function chaoDoEstado(estado) {
   // A casa escavada mora dentro da rocha: dela só se vê a fachada, que vai com o relevo.
   const casas = estado.relevo ? casasDoChao(estado).filter((c) => !ehEscavada(c)) : casasDoChao(estado)
   casas.forEach((c, i) => varrerContorno(M, cantosDaCasa(c), (q) => { M.m[q] = i + 1 }))
+  // O corpo alto de um monumento segura o olho como uma casa: o número dele vem depois do da última.
+  const daCapital = estado.monumentos ? marcarCorpos(estado, M, casas.length + 1) : null
   const muros = []
   for (const m of estado.muralhas) {
     const { torres, panos } = partesDaMuralha(estado, m)
@@ -74,7 +77,7 @@ function chaoDoEstado(estado) {
     const linha = emOrdem(a.map(curto), b.map(curto))
     return { tipo: o.tipo, linha, largura: o.largura, pontas: linha[0][0] === curto(a[0]) && linha[0][1] === curto(a[1]) ? pontas : pontas.reverse() }
   })))
-  const chao = { M, muros, ruas, obras, casas, campo, margem: new Map() }
+  const chao = { M, muros, ruas, obras, casas, campo, margem: new Map(), daCapital }
   if (estado.relevo) chao.alto = altoDosOlhos(estado, casas, M, partes)
   chaos.set(estado, chao)
   return chao
@@ -191,7 +194,9 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
   const lembra = { casas: new Set(memoria.casas), vistos: new Set(memoria.vistos), pisado: new Set(memoria.pisado) }
   for (let y = Math.floor(ficha.y - alcance); y <= ficha.y + alcance; y += 1) for (let x = Math.floor(ficha.x - alcance); x <= ficha.x + alcance; x += 1) if (ve(x + 0.5, y + 0.5, 0)) lembra.pisado.add(y * estado.largura + x)
   if (estado.tema) return vistaDeHoje(estado, ficha, lembra, { chao, vista, casas, ve })
-  for (const i of casas) lembra.casas.add(chaveDaCasa(chao.casas[i]))
+  const tocados = new Set()
+  for (const i of casas) if (i < chao.casas.length) lembra.casas.add(chaveDaCasa(chao.casas[i]))
+  else tocados.add(i - chao.casas.length)
 
   const conhecidos = (lista, chave, visivel) => lista.filter((v) => {
     const k = chave(v)
@@ -229,6 +234,7 @@ export function vistaDaJogadora(estado, ficha, memoria, { alcance = ALCANCE_DOS_
     pacote.agua = agua
     pacote.obras = conhecidos(chao.obras, (o) => `${o.tipo}|${chaveDoTrecho(o)}`, (o) => doMeio(o.largura / 2 + 0.4)(o)).sort((a, b) => antes(a.linha[0], b.linha[0]) || antes(a.linha[1], b.linha[1]) || a.largura - b.largura)
   }
+  if (chao.daCapital) Object.assign(pacote, imperioConhecido(estado, chao.daCapital, tocados, lembra.vistos, ve))
   const estilo = estiloDe(estado)
   if (estilo) pacote.estilo = tintasDoEstilo(estilo)
   if (estado.hora) Object.assign(pacote, { hora: estado.hora, luz: estado.luz })
@@ -255,6 +261,7 @@ export function malhaDoPasso(estado) {
 export function ondeElaNasce(estado) {
   if (estado.pracas.length) return estado.pracas[0].p[0]
   if (estado.tema) return ruaDoMeio(estado)
+  if (estado.monumentos && estado.ruas.length) return ondeElaChega(estado)
   return estado.ruas.length ? linhaDaRua(estado.ruas[0])[0] : [estado.largura / 2, estado.altura / 2]
 }
 

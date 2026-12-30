@@ -113,7 +113,7 @@ async function abrir() {
       else if (!tela.largarTraco()) mesa.escolher(null)
       return
     }
-    if (!ela && /^[1-8]$/.test(e.key)) painel.ferramentaNumero(Number(e.key))
+    if (!ela && /^[1-9]$/.test(e.key)) painel.ferramentaNumero(Number(e.key))
     else if (!ela && e.key === 'Delete' && mesa.escolhido) mesa.apagar(mesa.escolhido)
     else if (e.key === '+' || e.key === '=') tela.zoom(1.5)
     else if (e.key === '-') tela.zoom(1 / 1.5)

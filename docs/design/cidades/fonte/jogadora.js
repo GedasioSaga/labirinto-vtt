@@ -5,8 +5,9 @@
  */
 import { portaNaRocha } from './altas/vistaDoAlto.js'
 import { dentroDoContorno, entre } from './contas.js'
+import { corposComoTelhados } from './imperio/vistaDoImperio.js'
 import { paredesDoPacote } from './hoje/vistaDeHoje.js'
-import { INTERVALO_DOS_BARCOS, andarNaMalha, caminhoNaMalha } from './vista.js'
+import { ALCANCE_DOS_OLHOS, INTERVALO_DOS_BARCOS, andarNaMalha, caminhoNaMalha } from './vista.js'
 
 /** Pixels da névoa por quadrado: a beira é macia, não precisa de mais. No mapa grande, menos: são quatro telas do tamanho dele. */
 const pontosDaNevoa = (lado) => (lado > 1000 ? 1 : lado > 520 ? 2 : 4)
@@ -127,7 +128,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
 
   function receber(r, versao) {
     pacote = r.pacote
-    telhados = pacote.hoje ? paredesDoPacote(pacote) : pacote.telhados
+    telhados = pacote.hoje ? paredesDoPacote(pacote) : pacote.corpos ? [...pacote.telhados, ...corposComoTelhados(pacote.corpos)] : pacote.telhados
     for (const q of r.pisou) pisado.add(q)
     refazerNevoa()
     aoVer(mapa, r, versao)
@@ -147,7 +148,8 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
     }
     for (const ctx of [explorado, nevoa]) Object.assign(ctx, { fillStyle: '#000', strokeStyle: '#000', lineWidth: 0.7 * PONTOS, lineJoin: 'round' })
     // O telhado aparece inteiro quando um raio encosta na casa: é a casa que ela está olhando.
-    const olhados = telhados.filter((t) => pacote.vista.some(([x, y]) => dentroDoContorno(alargar(t.cantos), x, y)))
+    const perto = (t) => t.raio === undefined || Math.hypot(t.x - pacote.ficha.x, t.y - pacote.ficha.y) < t.raio * 1.2 + ALCANCE_DOS_OLHOS
+    const olhados = telhados.filter((t) => perto(t) && pacote.vista.some(([x, y]) => dentroDoContorno(alargar(t.cantos), x, y)))
     riscar(explorado, pacote.vista)
     for (const t of olhados) riscar(explorado, t.cantos)
 
@@ -181,7 +183,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
   /** Um clique: casa responde que está trancada (qualquer casa); chão conhecido leva a ficha até lá. */
   function tocar(x, y) {
     if (!pacote) return
-    if (telhados.some((t) => dentroDoContorno(t.cantos, x, y)) || portaNaRocha(pacote.relevo, x, y)) {
+    if (telhados.some((t) => !t.aberto && dentroDoContorno(t.cantos, x, y)) || portaNaRocha(pacote.relevo, x, y)) {
       dizer('Trancada.')
       return
     }
@@ -260,6 +262,7 @@ export function criarJogadora({ conta, novaVersao, aoVer, aoMudar, dizer }) {
 
 /** O contorno um pouco maior, do meio para fora: o raio para na parede, não dentro da casa. */
 function alargar(cantos) {
-  const [cx, cy] = [(cantos[0][0] + cantos[2][0]) / 2, (cantos[0][1] + cantos[2][1]) / 2]
+  const [a, c] = [cantos[0], cantos[cantos.length >> 1]]
+  const [cx, cy] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]
   return cantos.map(([x, y]) => [cx + (x - cx) * 1.12, cy + (y - cy) * 1.12])
 }
