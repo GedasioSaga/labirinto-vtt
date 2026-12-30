@@ -53,9 +53,8 @@ import {
   roomLabelObstacles,
   paintTokenView,
   syncOwnerRing,
-  Z_DE_QUEM_VAI_NO_AR,
   Z_DO_CORPO,
-  Z_DO_CORPO_NO_AR,
+  Z_NO_AR,
   placeCompanionLabel,
   separarNomesDasFichas,
   livrarAsMarcasDaTela,
@@ -68,7 +67,7 @@ import {
   syncTokenLift,
 } from './fichas'
 import { pararCorpo, sincronizarCorpo } from '../../pixi/fichas/corpoDoVeiculo'
-import { fichasNoAr } from '../../regras/veiculo/noAr'
+import { fichasNoAr, ordemNoAr } from '../../regras/veiculo/noAr'
 import { porCaidasNasTelas } from '../../pixi/impactoNasFichas'
 import { naCamada } from './naCamada'
 import type { Scene } from './cena'
@@ -552,9 +551,8 @@ export function criarRedesenho(
       // A posse muda sem a view nascer de novo (o mestre atribui ou tira a ficha).
       // A ficha sob o dedo continua agarrada: a posse sozinha devolveria a mão aberta no meio do arrasto.
       syncTokenLift(view.wrapper, isOwn, token.id === draggedId)
-      if (view.corpo !== null) view.wrapper.zIndex = noAr.has(token.id) ? Z_DO_CORPO_NO_AR : Z_DO_CORPO
-      else if (noAr.has(token.id)) view.wrapper.zIndex = Z_DE_QUEM_VAI_NO_AR
-      else if (view.wrapper.zIndex === Z_DE_QUEM_VAI_NO_AR) view.wrapper.zIndex = 0
+      if (noAr.has(token.id)) view.wrapper.zIndex = Z_NO_AR + ordemNoAr(currentMap, token)
+      else if (view.corpo !== null) view.wrapper.zIndex = Z_DO_CORPO
       sizeTokenView(view, scene.camera.scale, currentSettings.showNames)
       syncOwnerRing(view, scene.camera.scale)
       syncFacing(view, token, scene.tokenTurns, { shown: shownFacing, now, animate: sameScene && !reducedMotion, cameraScale: scene.camera.scale })
@@ -579,6 +577,8 @@ export function criarRedesenho(
       const at = syncGlide(scene.tokenGlides, token.id, { shown, target: { x: token.x, y: token.y }, now, animate, ...(curva === undefined ? {} : { curva }), ...(espera > 0 ? { espera } : {}) })
       view.wrapper.position.set(at.x, at.y)
     })
+    // A ficha dela no chão com um dirigível por cima: o contorno passa por cima do casco.
+    naCamada('embaixo do casco', () => scene.embaixoDoCasco.sincronizar(scene.tokens, currentMap, own))
     // A página recarregada no meio da luta: a ficha que acabou de nascer e já está no chão nasce deitada.
     naCamada('fichas caídas', porCaidasNasTelas)
     // Depois de toda ficha com o nome no lugar e no tamanho do zoom: nenhum nome por cima do outro.
