@@ -9,7 +9,9 @@ import { rochasDoMapa } from '../regras/caverna/paredes'
 import { coresPorCodigo, tintaDaCaverna } from '../texturas/caverna/cores'
 import { malhaDoPiso, vivosDe } from '../regras/relevo/malha'
 import { passarPincel, porMontanha } from '../regras/relevo/gestos'
+import { gravarBlocoVisto } from '../regras/relevo/celulas'
 import { cenaDoRelevo, comOGestoNoRelevo } from '../regras/relevo/noMapa'
+import { alturaDaCelula, malhaVista, restoDaCelula } from '../regras/relevo/vista'
 import { comOsPedacos, empacotar } from '../texturas/relevo/cenaAoFio'
 import { blocosDaCena, listasDoFio, oQueMudou } from '../texturas/relevo/cenaDaPintura'
 import type { MapData } from '../types/map'
@@ -114,7 +116,7 @@ it('a mancha lisa mostra a cor de cada célula, uma telha lisa pesa um pixel, e 
   expect(pintadas).toBe(1)
 })
 
-it('pintar altura num mapa de 1.000 lê só os blocos do relevo e manda ao pintor só os que mudaram, e a cena dele fica igual', () => {
+it('pintar altura num mapa de 1.000 lê só os blocos do relevo e manda ao pintor só os que mudaram; a jogadora só monta o que está perto do que viu', () => {
   const vazio = createEmptyMap('r', 'Enorme', LADO, LADO, 50)
   const antes = comOGestoNoRelevo(vazio, 0, porMontanha(cenaDoRelevo(vazio, 0), { x: 500, y: 500, raio: 18, semente: 7 })).map
   const depois = comOGestoNoRelevo(antes, 0, passarPincel(cenaDoRelevo(antes, 0), [[530, 500], [545, 503]], { tamanho: 4, sobe: 2 })).map
@@ -131,4 +133,15 @@ it('pintar altura num mapa de 1.000 lê só os blocos do relevo e manda ao pinto
   expect(mudou.blocos.length).toBeLessThanOrEqual(12)
   const doPintor = comOsPedacos(comOsPedacos(null, empacotar(velha, blocosDaCena(velha))), empacotar(nova, mudou.blocos))
   for (const lista of listasDoFio(nova)) expect(primeiraDiferente(doPintor[lista], nova[lista]), lista).toBe(-1)
+
+  // Ela viu um bloco só, no pé da montanha: a volta dele basta, e não o mapa até a outra ponta.
+  const M = malhaDoPiso(piso, medida)
+  const NO_BLOCO = LADO_DO_BLOCO * LADO_DO_BLOCO
+  const [coluna, linha] = [30, 31]
+  const celulas = Array.from({ length: NO_BLOCO }, (_, c) => (linha * LADO_DO_BLOCO + Math.floor(c / LADO_DO_BLOCO)) * medida.L + coluna * LADO_DO_BLOCO + (c % LADO_DO_BLOCO))
+  const visto = gravarBlocoVisto(`${coluna},${linha}`, { alturas: Uint8Array.from(celulas, (q) => alturaDaCelula(M, q)), resto: Uint8Array.from(celulas, (q) => restoDaCelula(M, q)) })
+  const dela = malhaVista([visto], { passagens: [] }, medida)
+  expect(celulas.some((q) => dela.H[q] !== 0)).toBe(true)
+  expect(celulas.findIndex((q) => dela.H[q] !== M.H[q])).toBe(-1)
+  expect(vivosDe(dela).vivo.filter((v) => v === 1).length).toBeLessThanOrEqual(49)
 })

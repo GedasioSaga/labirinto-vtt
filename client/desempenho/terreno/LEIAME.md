@@ -7,7 +7,10 @@ cd client
 node desempenho/terreno/medir.mjs 500                        # os três juntos
 node desempenho/terreno/medir.mjs 1000 vazio caverna         # mapa sem Chão: a rocha nasce no mapa todo
 node desempenho/terreno/medir.mjs 500 relevo --perfil        # e as funções mais caras de cada fase
+node desempenho/terreno/medir.mjs 1000 jogadora caverna niveis relevo   # o recorte da mesa e a página dela, passo a passo
 TERRENO_FONTE=<outro client/src> node desempenho/terreno/medir.mjs 500   # o mesmo roteiro noutra versão do código
 ```
+
+Na tela, com a placa de vídeo e os workers de verdade: `desempenho/terreno.spec.ts`, pela fila do navegador.
 
 O guarda que não depende da máquina é `src/pixi/pesoDoTerreno.test.ts`: conta o que cada gesto refaz.
