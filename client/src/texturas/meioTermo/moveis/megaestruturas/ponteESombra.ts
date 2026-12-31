@@ -84,7 +84,8 @@ type Colosso = 'torre' | 'muralha' | 'gigante' | 'cidade'
 
 /** A silhueta deitada no chão, com o pé à esquerda e a ponta à direita, numa meia medida de 1. */
 const SILHUETAS: Readonly<Record<Exclude<Colosso, 'muralha'>, readonly (readonly [number, number, number, number])[]>> = {
-  torre: [[-1.15, -0.44, 0.1, 0.44], [0, -0.33, 0.52, 0.33], [0.4, -0.2, 0.92, 0.2], [0.9, -0.06, 1.16, 0.06], [-0.2, -0.58, 0.44, -0.42], [-0.4, 0.42, 0.62, 0.58]],
+  // O pé dela começa na beira da torre: por baixo, ela escureceria o salão de quem está dentro.
+  torre: [[-0.5, -0.44, 0.1, 0.44], [0, -0.33, 0.52, 0.33], [0.4, -0.2, 0.92, 0.2], [0.9, -0.06, 1.16, 0.06], [-0.2, -0.58, 0.44, -0.42], [-0.4, 0.42, 0.62, 0.58]],
   gigante: [[-1, -0.46, 0.36, 0.46], [0.3, -0.26, 0.86, 0.26], [-0.5, -0.82, 0.3, -0.44], [-0.5, 0.44, 0.42, 0.82], [0.84, -0.18, 1.02, -0.06], [0.84, 0.06, 1.02, 0.18]],
   cidade: [[-0.9, -0.7, 0.3, 0.7], [0.2, -0.5, 0.56, -0.16], [0.2, 0.06, 0.84, 0.3], [0.2, 0.44, 0.5, 0.6]],
 }
