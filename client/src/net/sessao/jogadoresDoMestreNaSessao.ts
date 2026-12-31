@@ -5,7 +5,7 @@ import { type HostMessage } from '../protocol'
 import { type Outbound, type PlayerStatus } from './tiposDosPedidos'
 import { normalizeName } from './utilidadesDaSessao'
 import { type SavedSeatNotes, type SavedSeatExploration, type SavedSeat } from '../../lib/savedTable'
-import { isUpperFloorMemory, savedSceneOf, type PlayerMemory } from '../memoriaNoHost'
+import { pisoOfMemory, savedSceneOf, type PlayerMemory } from '../memoriaNoHost'
 import { clampVisionFactor } from '../../lib/sceneVision'
 import { type SentView, type ViewInputs } from '../telaEnviadaNoHost'
 import { type RevPorConexao } from './revPorConexao'
@@ -467,12 +467,12 @@ export function criarJogadoresDoMestreNaSessao(ctx: ContextoDosJogadoresDoMestre
         if (byScene === undefined || byScene.size === 0) continue
         const name = seatNameOf(p)
         written.add(normalizeName(name))
-        // PISOS: a mesa guardada grava só o térreo de cada cena. O arquivo tem
-        // uma memória por mapa (`mapId`); a do 1º piso gravada ali voltaria como
-        // o térreo e abriria no térreo o que o jogador só viu lá em cima.
-        const scenes = [...byScene].filter(([memoryId]) => !isUpperFloorMemory(memoryId)).map(([, memory]) => savedSceneOf(memory))
-        if (scenes.length === 0) continue
-        saved.push({ name, scenes })
+        // PISOS: o térreo de cada cena em `scenes`, e os outros à parte, com o número: o app de antes leria a memória do 1º piso
+        // gravada ali como a do térreo, e abriria no térreo o que o jogador só viu lá em cima.
+        const memorias = [...byScene].map(([memoryId, memory]) => ({ piso: pisoOfMemory(memoryId), cena: savedSceneOf(memory) }))
+        const scenes = memorias.flatMap(({ piso, cena }) => (piso === 0 ? [cena] : []))
+        const pisosDeCima = memorias.flatMap(({ piso, cena }) => (piso === 0 ? [] : [{ ...cena, piso }]))
+        saved.push({ name, scenes, ...(pisosDeCima.length === 0 ? {} : { pisosDeCima }) })
       }
       // Quem ainda não voltou guarda a memória de ontem, se o assento dele continua na mesa.
       const seated = new Set(buildSavedSeats(held).map((seat) => normalizeName(seat.name)))

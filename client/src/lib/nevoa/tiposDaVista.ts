@@ -469,7 +469,8 @@ export interface VistaDeOutroPiso {
 export interface LembrancaDeOutroPiso {
   readonly explorado: Exploration
   readonly portas: ReadonlyMap<string, DoorState>
-  readonly planta: PlanMemory
+  /** Ausente = só o explorado, da mesa gravada: a planta sai dele, como no piso em que ela anda. */
+  readonly planta?: PlanMemory
   /** Cômodos que ele já olhou por dentro. */
   readonly comodos: ReadonlySet<string>
 }

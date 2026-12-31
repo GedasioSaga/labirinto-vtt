@@ -862,7 +862,7 @@ export function vistaDeOutroPiso(
   // Os olhos são de mentira: sem tirar as dele, a outra ficha do próprio jogador viraria vulto de colega.
   const asDele = new Set(doJogador.playerId === undefined ? [] : (ownership?.[doJogador.playerId] ?? []))
   const deColegas = new Set([...allPlayerTokens(ownership ?? {})].filter((id) => !asDele.has(id)))
-  const lembrado: Pick<PlayerOnlyView, 'remembered' | 'seenRooms'> = lembranca === undefined ? {} : { remembered: lembranca.planta, seenRooms: lembranca.comodos }
+  const lembrado: Pick<PlayerOnlyView, 'remembered' | 'seenRooms'> = lembranca === undefined ? {} : { ...(lembranca.planta === undefined ? {} : { remembered: lembranca.planta }), seenRooms: lembranca.comodos }
   const view = recorteDoGrupo(comOlhos, viewers, lembranca?.explorado, lembranca?.portas, NINGUEM_VIGIADO, { ...doJogador, ...marcas, ...lembrado }, false, olhar, deColegas)
   aoRecortar?.(view)
   return { map: { ...view.map, tokens: view.map.tokens.filter((t) => !deVerdade.has(t.id)) }, vision: view.vision, concealed: view.concealed }

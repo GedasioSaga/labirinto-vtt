@@ -25,7 +25,7 @@ import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
 import { devolverMoveis } from './plantaLembradaNaSessao'
-import { guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
+import { devolverParedes, guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
 import { comBalcaoParaJogador, temBalcao } from '../../regras/populacao/loja/balcao'
 import { comVitrineNaTela } from '../../regras/loja/naTela'
 import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
@@ -511,6 +511,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       return { alto, abaixo }
     }
     let olhado = olhar()
+    if (deCima !== undefined && olhado.abaixo !== null && devolverParedes(deCima, map, olhado.abaixo.view)) olhado = olhar()
     // A SALA SECRETA QUE ABRE nasce preta também na lembrança de cima: o recorte já a leu, então sai de novo.
     if (deCima !== undefined && olhado.abaixo !== null) {
       if (esquecerSalasQueAbriram(map, deCima, olhado.abaixo.view)) olhado = olhar()
@@ -712,7 +713,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const extras = snapshot === null ? null : extrasOf(snapshot)
     const out = messageFor(clientId, last, snapshot, view, extras, force, esperaDoMundo(world))
     const memorySettled =
-      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore && (after.deCima === undefined || (planDeBaixoAntes !== undefined && samePlan(planDeBaixoAntes, after.deCima.plan)))))
+      after === before && (after === undefined || (planBefore !== null && samePlan(planBefore, after.plan) && doorsKey(after.doors) === doorsBefore && (after.deCima === undefined || (planDeBaixoAntes !== undefined && after.deCima.plan !== undefined && samePlan(planDeBaixoAntes, after.deCima.plan)))))
     // Nada saiu: a conexão continua com a tela (e o `rev`) de antes. Saiu: o `rev` é o que o `messageFor` carimbou.
     const sentRev = out === null && last !== undefined ? last.rev : revPorConexao.revDaConexao(clientId)
     const snapshotLength = snapshotLengthAfter(clientId, last, out)

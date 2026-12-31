@@ -11,7 +11,7 @@ import { emptyPlanMemory, type PlayerMapView } from '../../lib/fogFilter'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { LembrancaDeOutroPiso } from '../../lib/nevoa/tiposDaVista'
 import type { OlharParaBaixo } from '../../lib/terrenoAlto'
-import type { MapData, RegionPoint } from '../../types/map'
+import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { blankExploration, dimsOf, herdarPortas, rememberDoor, type LembrancaDeCima, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
 import { encodeExplorationKept } from '../telaEnviadaNoHost'
 import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
@@ -25,7 +25,23 @@ export function lembrancaVazia(map: MapData): LembrancaDeCima {
 }
 
 /** O que o recorte do piso de baixo lê dela. */
-export const lembrancaParaORecorte = ({ exp, doors, plan, comodos }: LembrancaDeCima): LembrancaDeOutroPiso => ({ explorado: exp, portas: doors, planta: plan, comodos })
+export const lembrancaParaORecorte = ({ exp, doors, plan, comodos }: LembrancaDeCima): LembrancaDeOutroPiso => ({ explorado: exp, portas: doors, ...(plan === undefined ? {} : { planta: plan }), comodos })
+
+/**
+ * MESA RETOMADA: as paredes que ela viu dali e que seguem iguais no mapa entram na planta do primeiro recorte. A parede que fecha o que
+ * ela olhou fica na beira do explorado, e ele sozinho não a traz. Devolve se o recorte tem de sair de novo.
+ */
+export function devolverParedes(deCima: LembrancaDeCima, map: MapData, { plan }: Pick<PlayerMapView, 'plan'>): boolean {
+  const guardadas = new Map((deCima.paredesGuardadas ?? []).map((g) => [g.id, g]))
+  deCima.paredesGuardadas = undefined
+  if (guardadas.size === 0) return false
+  const iguais = map.walls.flatMap((w): [string, Wall][] => {
+    const g = guardadas.get(w.id)
+    return g !== undefined && g.x1 === w.x1 && g.y1 === w.y1 && g.x2 === w.x2 && g.y2 === w.y2 ? [[w.id, w]] : []
+  })
+  deCima.plan = { ...plan, walls: new Map([...iguais, ...plan.walls]) }
+  return iguais.length > 0
+}
 
 /** A porta lembrada é a da vista mais nova, de cima ou de baixo. */
 export function trazerPortasDeBaixo(deCima: LembrancaDeCima, embaixo: SceneMemory | undefined): void {
@@ -48,7 +64,8 @@ export function herdarLembrancaDeCima(minha: PlayerMemory, { deCima: dela }: Pla
   mergeExploration(meu.telhados, dela.telhados, abertasAMim)
   herdarPortas(meu, dela)
   const fechadasSoAMim = salasFechadasSoPara(meu, dela)
-  meu.plan = somarPlantasSemAsSalas(meu.plan, dela.plan, fechadasSoAMim)
+  // A que veio da mesa gravada e ainda não passou por um recorte não tem planta: a das duas sai do explorado.
+  meu.plan = meu.plan === undefined || dela.plan === undefined ? undefined : somarPlantasSemAsSalas(meu.plan, dela.plan, fechadasSoAMim)
   for (const comodo of dela.comodos) if (!fechadasSoAMim.has(comodo)) meu.comodos.add(comodo)
 }
 

@@ -10,9 +10,10 @@
  */
 
 import type { ExploredWire } from './exploration'
-import type { DoorKind, DoorState, RegionPoint } from '../types/map'
+import type { AberturaParaBaixo, DoorKind, DoorState, RegionPoint } from '../types/map'
 import { idDeAnimacaoDePortaValido } from '../portas/animacoesDePorta'
 import { normalizarCorDaPorta } from './corDaPorta'
+import { lerAberturas } from './doMapFile/vistaDoArquivo'
 import { readPersonalNoteList, type PersonalNote } from './minhasNotas'
 
 export const SAVED_TABLE_VERSION = 1
@@ -155,6 +156,50 @@ export interface SavedSceneMemory {
    * devolver os que seguem iguais no mapa. Ausente = nenhum, ou mesa de antes. Só no arquivo do mestre.
    */
   moveis?: [string, string][]
+  /** O PISO DE BAIXO VISTO DESTE (31/12/2026): só na memória de um piso de cima. Ausente = nunca olhou, ou mesa de antes. */
+  deCima?: SavedViewBelow
+  /** A SACADA E O BURACO PARA OUTRA CENA (31/12/2026): a última vista de cada um. Ausente = nenhuma, ou mesa de antes. */
+  aberturas?: SavedOpeningView[]
+}
+
+/**
+ * O que ele viu do piso de baixo, olhando de cima (`net/sessao/lembrancaDeCima.ts`). A planta não vai, como a do piso em que ele
+ * anda: volta pelo explorado, do jeito que estiver ao reabrir.
+ */
+export interface SavedViewBelow {
+  explored: ExploredWire
+  /** As casas que ele viu como telhado fechado. */
+  telhados: ExploredWire
+  doors: SavedDoor[]
+  secretasFechadas?: SavedSecretRoom[]
+  /** Os cômodos que ele já olhou por dentro. */
+  comodos: string[]
+  /** As paredes que ele viu: a que fecha o que ele olhou fica na beira do explorado. Voltam as que seguem iguais no mapa. */
+  paredes: SavedWall[]
+}
+
+/** Uma parede lembrada: onde estava, e a sala dela. */
+export interface SavedWall {
+  id: string
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+  regionId?: string
+}
+
+/** A última vista de uma abertura para outra cena (`net/vistaDoPredioNoHost.ts`), como ele viu: só o que a tela dele desenha. */
+export interface SavedOpeningView {
+  abertura: AberturaParaBaixo
+  /** De onde ele olhou; `null` = sem alcançar. */
+  olho: RegionPoint | null
+  salas: { id: string; points: RegionPoint[]; fillColor: string }[]
+  paredes: SavedWall[]
+}
+
+/** A memória de um piso que não é o térreo. */
+export interface SavedFloorMemory extends SavedSceneMemory {
+  piso: number
 }
 
 /** Uma sala secreta fechada da memória gravada: o id e o polígono do último recorte em que estava fechada. */
@@ -167,6 +212,11 @@ export interface SavedSecretRoom {
 export interface SavedSeatExploration {
   name: string
   scenes: SavedSceneMemory[]
+  /**
+   * OS PISOS DE CIMA E OS PORÕES da mesma cena (31/12/2026), à parte de `scenes`: o app de antes leria o andar de cima como o térreo.
+   * Ausente = nunca saiu do térreo, ou mesa de antes.
+   */
+  pisosDeCima?: SavedFloorMemory[]
 }
 
 /**
@@ -222,6 +272,10 @@ const MAX_SAVED_SECRET_ROOMS = 1024
 const MAX_SAVED_ROOM_POINTS = 4096
 /** Teto de móveis lembrados lidos por cena, pelo mesmo motivo. */
 const MAX_SAVED_PROPS = 4096
+/** Teto de aberturas lembradas lidas por cena, das salas de cada uma e das paredes lembradas, pelo mesmo motivo. */
+const MAX_SAVED_OPENINGS = 256
+const MAX_SAVED_OPENING_ROOMS = 4096
+const MAX_SAVED_WALLS = 16_384
 const DOOR_KINDS: readonly DoorKind[] = ['normal', 'double', 'gate']
 
 export function savedExplorationKey(tableId: string): string {
@@ -321,6 +375,59 @@ function parseSavedProps(value: unknown): [string, string][] {
   })
 }
 
+function parseDoors(value: readonly unknown[]): SavedDoor[] {
+  return value
+    .slice(0, MAX_SAVED_DOORS)
+    .map(parseDoor)
+    .filter((door): door is SavedDoor => door !== null)
+}
+
+/** A vista de cima que dá para ler; torta, sai sozinha: ele só deixa de lembrar dela. */
+function parseViewBelow(value: unknown): SavedViewBelow | undefined {
+  if (!isRecord(value) || !Array.isArray(value.doors)) return undefined
+  const [explored, telhados] = [parseExploredWire(value.explored), parseExploredWire(value.telhados)]
+  if (explored === null || telhados === null) return undefined
+  const fechadas = value.secretasFechadas === undefined ? undefined : parseSecretRooms(value.secretasFechadas)
+  const comodos = (Array.isArray(value.comodos) ? value.comodos : []).filter((id): id is string => typeof id === 'string' && id !== '').slice(0, MAX_SAVED_PROPS)
+  return { explored, telhados, doors: parseDoors(value.doors), ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }), comodos, paredes: parseWalls(value.paredes) }
+}
+
+function parseOpeningRoom(value: unknown): SavedOpeningView['salas'][number] | null {
+  const sala = parseSecretRoom(value)
+  return sala === null || !isRecord(value) || typeof value.fillColor !== 'string' ? null : { ...sala, fillColor: value.fillColor }
+}
+
+function parseWall(value: unknown): SavedWall | null {
+  if (!isRecord(value)) return null
+  const { id, regionId } = value
+  const [a, b] = [parseRoomPoint({ x: value.x1, y: value.y1 }), parseRoomPoint({ x: value.x2, y: value.y2 })]
+  if (typeof id !== 'string' || id === '' || a === null || b === null) return null
+  return { id, x1: a.x, y1: a.y, x2: b.x, y2: b.y, ...(typeof regionId === 'string' ? { regionId } : {}) }
+}
+
+function parseWalls(value: unknown): SavedWall[] {
+  return (Array.isArray(value) ? value : []).slice(0, MAX_SAVED_WALLS).map(parseWall).filter((parede): parede is SavedWall => parede !== null)
+}
+
+/** As aberturas lembradas que dão para ler; a torta sai sozinha. */
+function parseOpenings(value: unknown): SavedOpeningView[] {
+  if (!Array.isArray(value)) return []
+  return value.slice(0, MAX_SAVED_OPENINGS).flatMap((raw: unknown): SavedOpeningView[] => {
+    if (!isRecord(raw) || !Array.isArray(raw.salas)) return []
+    const abertura = lerAberturas([raw.abertura])?.[0]
+    if (abertura === undefined) return []
+    const salas = raw.salas.slice(0, MAX_SAVED_OPENING_ROOMS).map(parseOpeningRoom).filter((sala): sala is SavedOpeningView['salas'][number] => sala !== null)
+    return [{ abertura, olho: parseRoomPoint(raw.olho), salas, paredes: parseWalls(raw.paredes) }]
+  })
+}
+
+function parseFloorMemory(value: unknown): SavedFloorMemory | null {
+  const scene = parseSceneMemory(value)
+  if (scene === null || !isRecord(value)) return null
+  const { piso } = value
+  return typeof piso === 'number' && Number.isInteger(piso) && piso !== 0 ? { ...scene, piso } : null
+}
+
 function parseSceneMemory(value: unknown): SavedSceneMemory | null {
   if (!isRecord(value)) return null
   const { mapId, width, height, grid, explored, doors, secretasFechadas, chaoLimitava, moveis } = value
@@ -328,18 +435,19 @@ function parseSceneMemory(value: unknown): SavedSceneMemory | null {
   if (!isPositiveNumber(width) || !isPositiveNumber(height) || !isPositiveNumber(grid)) return null
   const wire = parseExploredWire(explored)
   if (wire === null || !Array.isArray(doors)) return null
-  const seen = doors
-    .slice(0, MAX_SAVED_DOORS)
-    .map(parseDoor)
-    .filter((door): door is SavedDoor => door !== null)
+  const seen = parseDoors(doors)
   // Mesa gravada por versão antiga não tem o campo: abre igual, sem ele.
   const fechadas = secretasFechadas === undefined ? undefined : parseSecretRooms(secretasFechadas)
   const lembrados = parseSavedProps(moveis)
+  const deCima = parseViewBelow(value.deCima)
+  const aberturas = parseOpenings(value.aberturas)
   return {
     mapId, width, height, grid, explored: wire, doors: seen,
     ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }),
     ...(typeof chaoLimitava === 'boolean' ? { chaoLimitava } : {}),
     ...(lembrados.length === 0 ? {} : { moveis: lembrados }),
+    ...(deCima === undefined ? {} : { deCima }),
+    ...(aberturas.length === 0 ? {} : { aberturas }),
   }
 }
 
@@ -352,7 +460,11 @@ function parseSeatExploration(value: unknown): SavedSeatExploration | null {
     .slice(-MAX_SAVED_SCENES)
     .map(parseSceneMemory)
     .filter((scene): scene is SavedSceneMemory => scene !== null)
-  return parsed.length === 0 ? null : { name, scenes: parsed }
+  const pisosDeCima = (Array.isArray(value.pisosDeCima) ? value.pisosDeCima : [])
+    .slice(-MAX_SAVED_SCENES)
+    .map(parseFloorMemory)
+    .filter((scene): scene is SavedFloorMemory => scene !== null)
+  return parsed.length + pisosDeCima.length === 0 ? null : { name, scenes: parsed, ...(pisosDeCima.length === 0 ? {} : { pisosDeCima }) }
 }
 
 function isTime(value: unknown): value is number {
@@ -419,7 +531,7 @@ export function loadSavedExploration(storage: TableStorage | null, tableId: stri
 
 /** Só a cena mais recente de cada jogador, sem a névoa do grupo: o que cabe quando o storage não aguenta tudo. */
 function latestScenesOnly({ version, seats, nuncaLidos }: SavedExploration): SavedExploration {
-  return { version, seats: seats.map((seat) => ({ ...seat, scenes: seat.scenes.slice(-1) })), ...(nuncaLidos === undefined ? {} : { nuncaLidos }) }
+  return { version, seats: seats.map(({ name, scenes }) => ({ name, scenes: scenes.slice(-1) })), ...(nuncaLidos === undefined ? {} : { nuncaLidos }) }
 }
 
 /**

@@ -20,7 +20,7 @@ import { type HostResult, type HeldTokens, type LoanReturn, type ReclaimedSeat, 
 import { type PlayerRecord, type PendingLetter, type SecretCheckRecord, type PlayerWait } from './registrosDaSessao'
 import { type SavedSeat, type SavedSeatExploration, type SavedSeatNotes } from '../../lib/savedTable'
 import { normalizeName } from './utilidadesDaSessao'
-import { type PlayerMemory, restoredMemoryOf, inheritMemory } from '../memoriaNoHost'
+import { type PlayerMemory, restoredMemoryOf, inheritMemory, sceneMemoryId } from '../memoriaNoHost'
 import { type PlanMemory } from '../../lib/fogFilter'
 import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
 import { herdarAberturas, herdarLembrancaDeCima } from './lembrancaDeCima'
@@ -322,21 +322,24 @@ export function criarEntradaNaSessao(ctx: ContextoDaEntrada) {
    * assento, na ordem gravada (da usada há mais tempo à mais recente), até o
    * teto de cenas — mais as cenas de `withSeatTokens` (onde estão as fichas
    * devolvidas), que nunca ficam de fora, como em `memoryFor`. Cena com fio
-   * torto fica de fora; as outras voltam. Devolve os ids das cenas restauradas.
+   * torto fica de fora; as outras voltam. Os pisos de cima voltam antes, como os mais antigos: no teto, são os primeiros a sair.
+   * Devolve as chaves das memórias restauradas (`sceneMemoryId`).
    */
   const restoreMemories = (playerId: string, exploration: SavedSeatExploration, withSeatTokens: ReadonlySet<string>, world: HostWorld): string[] => {
     const byScene = memories.get(playerId) ?? new Map<string, PlayerMemory>()
     const restored: string[] = []
     const firstNewest = exploration.scenes.length - MAX_SCENE_MEMORIES_PER_PLAYER
     const kept = exploration.scenes.filter((scene, index) => index >= firstNewest || withSeatTokens.has(scene.mapId))
-    for (const scene of kept) {
+    const pisosDeCima = (exploration.pisosDeCima ?? []).slice(-MAX_SCENE_MEMORIES_PER_PLAYER)
+    for (const { piso, scene } of [...pisosDeCima.map((scene) => ({ piso: scene.piso, scene })), ...kept.map((scene) => ({ piso: 0, scene }))]) {
       const memory = restoredMemoryOf(scene)
       if (memory === null) continue
-      byScene.delete(scene.mapId)
+      const memoryId = sceneMemoryId({ id: scene.mapId }, piso)
+      byScene.delete(memoryId)
       const daMesa: PlayerMemory = { ...memory, place: nextPlaceId(playerId) }
-      byScene.set(scene.mapId, daMesa)
+      byScene.set(memoryId, daMesa)
       voltouComAMesa(daMesa, scene.mapId, world)
-      restored.push(scene.mapId)
+      restored.push(memoryId)
     }
     if (byScene.size > 0) memories.set(playerId, byScene)
     return restored
