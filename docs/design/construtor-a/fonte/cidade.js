@@ -42,6 +42,8 @@ export class Cidade {
     /** Em que gesto cada faixa de lotes nasceu: a casa que cresce depois se desfaz junto com ele. */
     this.causa = new Map()
     this.faixasSujas = new Set()
+    /** Quantos ms cada gesto gasta traçando lotes. A tela põe um limite e termina nos quadros seguintes. */
+    this.folego = Infinity
     this.sujos = []
     this.formas = []
     this.ruasDaFachada = null
@@ -222,8 +224,12 @@ export class Cidade {
   }
 
   /** Refaz os lotes das ruas em volta do que mudou. Chamar no fim de cada gesto. */
-  atualizarLotes() {
-    for (const _ of this.lotesAosPoucos());
+  atualizarLotes(ate = performance.now() + this.folego) {
+    for (const _ of this.lotesAosPoucos()) if (performance.now() > ate) break
+  }
+
+  lotesEmDia() {
+    return !this.sujos.length && !this.faixasSujas.size
   }
 
   /** O mesmo, parando entre uma rua e outra: a cidade pronta tem centenas delas. */
@@ -237,9 +243,10 @@ export class Cidade {
     }
     this.sujos = []
     const chaves = [...this.faixasSujas].sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : 1))
-    this.faixasSujas.clear()
+    this.faixasSujas = new Set(chaves)
     for (const chave of chaves) this.tirarLotes(chave)
     for (const chave of chaves) {
+      this.faixasSujas.delete(chave)
       const [id, lado] = chave.split('|')
       const rua = this.pega('ruas', Number(id))
       if (!rua) continue

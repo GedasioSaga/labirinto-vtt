@@ -12,6 +12,8 @@ const [PERTO, AO_ABRIR] = [58, 15]
 const [NASCEM, DA_FILA] = [5, 0.06]
 /** Quanto a cidade cresce por quadro no jeito "na hora", em ms. */
 const FOLEGO = 7
+/** Quanto um gesto gasta traçando lotes antes de responder, em ms: o resto fica para os quadros seguintes. */
+const FOLEGO_DO_GESTO = 14
 /** Andar menos que isto, em pixels, é clique. */
 const TREMIDA = 5
 
@@ -28,6 +30,7 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
   const teclas = new Set()
   const mapa = { vista, irPara, zoom, inteira, pedir: () => { sujo = true }, naTela, folga: () => (7 * dpr()) / vista.escala, dpr, janela, tecla, soltarTeclas }
 
+  c.folego = FOLEGO_DO_GESTO
   medir()
   vista.escala = AO_ABRIR * dpr()
   irPara(COMECO[0] + 8, COMECO[1] - 2)
@@ -147,7 +150,10 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
     const dt = Math.min(0.1, (agora - antes) / 1000)
     antes = agora
     andarComAsSetas(dt)
-    if (!app.ocupada) crescerUmPouco(dt)
+    if (!app.ocupada && !c.lotesEmDia()) {
+      c.atualizarLotes(performance.now() + FOLEGO)
+      desenhos.sujar()
+    } else if (!app.ocupada) crescerUmPouco(dt)
     if (ponte.passar()) sujo = true
     if (app.relogio && !app.jogadora) app.hora = (app.hora + dt / 45) % 24
     if (sujo || azulejos.trocando()) {

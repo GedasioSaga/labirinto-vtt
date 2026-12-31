@@ -18,10 +18,11 @@ Dois cliques em `index.html`. Não precisa de internet nem de servidor. Foi pens
 | Mudar uma casa | Em Selecionar, clique nela. Arraste para mover, puxe a bolinha dourada para girar |
 | Prender uma casa | Trancar, na ficha. Nada mexe nela |
 | Ver a casa por dentro | Abrir por dentro, na ficha |
-| Refazer um pedaço | Na ficha da casa, "Refazer só este quarteirão". O que foi mexido à mão fica |
+| Refazer um pedaço | Zonas, "Refaz as casas", e pinte ou clique no quarteirão. Na ficha da casa também há "Refazer só este quarteirão". O que foi mexido à mão fica |
 | Pôr um personagem numa casa | Gente, escolha o personagem, clique na casa |
 | Tirar só as árvores, ou só as pedras | Verde, escolha a planta, troque para "Tira" e pinte |
 | Várias de uma vez | Em Selecionar, arraste uma caixa. Shift junta mais uma |
+| Ver mais mapa | Clique de novo na categoria acesa: a gaveta recolhe e a ferramenta continua na mão |
 | Voltar atrás | Ctrl+Z, em tudo |
 
 Teclado: 1 a 8 trocam a categoria; R gira 15 graus (Shift+R para o outro lado); Alt solta a casa da rua; Ctrl+C e Ctrl+V copiam e colam; Delete apaga; Esc larga uma coisa de cada vez; botão direito ou espaço arrastam o mapa; a roda aproxima.
