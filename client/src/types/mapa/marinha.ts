@@ -79,6 +79,12 @@ export interface PecaDaBase {
   readonly piso?: number
 }
 
+/** O tamanho do mapa, em quadrados, antes e depois de ele crescer para a base caber. */
+export interface CrescimentoDoMapa {
+  readonly de: readonly [largura: number, altura: number]
+  readonly para: readonly [largura: number, altura: number]
+}
+
 export interface BaseNoMapa extends EscolhasDaBase, NoPiso {
   readonly id: string
   readonly nome: string
@@ -92,4 +98,6 @@ export interface BaseNoMapa extends EscolhasDaBase, NoPiso {
   /** O resumo do que foi posto: diferente do de agora, o mestre mexeu, e Refazer pergunta antes. */
   readonly marca: string
   readonly pecas: readonly PecaDaBase[]
+  /** O mapa cresceu para ela: tirada, ele volta (`regras/marinha/tamanho.ts`). Ausente = ela coube no que havia. */
+  readonly cresceu?: CrescimentoDoMapa
 }

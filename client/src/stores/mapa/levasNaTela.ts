@@ -8,7 +8,7 @@ const SEM_QUADRO_MS = 120
 const GESTOS = ['pointerdown', 'keydown'] as const // as const: nomes de evento da janela
 
 /** Um quadro na tela e uma tarefa nova. A janela escondida não tem quadro: aí vale o relógio. */
-const umQuadro = (): Promise<void> =>
+export const umQuadro = (): Promise<void> =>
   new Promise((pronto) => {
     const relogio = setTimeout(pronto, SEM_QUADRO_MS)
     requestAnimationFrame(() => {

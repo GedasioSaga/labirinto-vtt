@@ -186,6 +186,7 @@ export function levantarABase(map: MapData, { piso, escolhas, planta, origem: [o
   ]
   const base: BaseNoMapa = {
     ...escolhas, id: dados.id, nome: dados.nome, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), marca: marcaDaBase(feito, pecas, piso), pecas, ...doAndar(),
+    ...(lados[0] === map.width && lados[1] === map.height ? {} : { cresceu: { de: [map.width, map.height], para: [lados[0], lados[1]] } }),
   }
   return { map: { ...feito, basesDaMarinha: [...(feito.basesDaMarinha ?? []).filter((b) => b.id !== base.id), base] }, base }
 }

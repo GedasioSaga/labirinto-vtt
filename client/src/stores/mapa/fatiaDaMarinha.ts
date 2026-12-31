@@ -20,35 +20,37 @@ export type RecusaDaBase = 'semEspaco' | 'presa' | 'sumiu'
 
 export interface AcoesDaMarinha {
   /** Põe a base no terreno livre mais perto de `alvo` (px de mundo), no andar em edição. */
-  porBase: (escolhas: EscolhasDaBase, planta: PlantaDaBase, alvo: { readonly x: number; readonly y: number }, nome: string) => BaseFeita | RecusaDaBase
-  refazerBase: (id: string, escolhas: EscolhasDaBase, planta: PlantaDaBase, nome?: string) => BaseFeita | RecusaDaBase
+  porBase: (escolhas: EscolhasDaBase, planta: PlantaDaBase, alvo: { readonly x: number; readonly y: number }, nome: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
+  refazerBase: (id: string, escolhas: EscolhasDaBase, planta: PlantaDaBase, nome?: string, emPedacos?: boolean) => BaseFeita | RecusaDaBase
   /** O mestre mudou ou apagou algo do que esta base pôs? Refazer apagaria essas mudanças. */
   baseMexida: (id: string) => boolean
   tirarBase: (id: string) => boolean
   renomearBase: (id: string, nome: string) => void
 }
 
-export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
+export function criarFatiaDaMarinha({ get, withHistory, terrenoBarrado, barradoPelaCamada, acabarAsLevas }: ContextoDaStore) {
   /** A base mexe em quatro camadas: o cadeado de qualquer uma segura o gesto inteiro. */
   const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(CAMADAS_DA_BASE.filter((c) => isLayerLocked(get().map.lockedLayers, c)))
   const novoId = (): string => crypto.randomUUID()
   const achar = (id: string): BaseNoMapa | undefined => get().map.basesDaMarinha?.find((b) => b.id === id)
   return {
-    porBase: (escolhas, planta, alvo, nome) => {
+    porBase: (escolhas, planta, alvo, nome, emPedacos) => {
       if (barrado()) return 'presa'
+      acabarAsLevas()
       const { map, pisoAtivo } = get()
       const posta = comABase(map, pisoAtivo, escolhas, planta, alvo, novoId, nome.slice(0, TETO_DO_NOME_DA_BASE))
       if (posta === null) return 'semEspaco'
-      withHistory(() => posta.map, undefined, 'cadaUmNoSeu')
+      withHistory(() => posta.map, undefined, 'cadaUmNoSeu', emPedacos)
       return { base: posta.base, avisos: posta.avisos }
     },
-    refazerBase: (id, escolhas, planta, nome) => {
+    refazerBase: (id, escolhas, planta, nome, emPedacos) => {
+      acabarAsLevas()
       const base = achar(id)
       if (base === undefined) return 'sumiu'
       if (barrado()) return 'presa'
       const posta = comABaseRefeita(get().map, base, escolhas, planta, novoId, nome?.slice(0, TETO_DO_NOME_DA_BASE))
       if (posta === null) return 'semEspaco'
-      withHistory(() => posta.map, undefined, 'cadaUmNoSeu')
+      withHistory(() => posta.map, undefined, 'cadaUmNoSeu', emPedacos)
       return { base: posta.base, avisos: posta.avisos }
     },
     baseMexida: (id) => {
