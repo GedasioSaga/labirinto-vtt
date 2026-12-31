@@ -26,6 +26,7 @@ import { PlayerEscada } from '../PlayerEscada'
 import { PlayerVeiculo } from '../PlayerVeiculo'
 import { VolanteDaJogadora } from '../vista/VolanteDaJogadora'
 import { DentroDoMetro, TremDaJogadora } from '../vista/TremDaJogadora'
+import { ElevadorDaJogadora } from '../vista/ElevadorDaJogadora'
 import { BotaoLerPapel } from '../PlayerDocumentos'
 import { AvisoDaPuxada } from '../AvisoDaPuxada'
 
@@ -185,6 +186,8 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
           paused={state.paused === true}
           onTrocar={(tokenId, stairId) => connection.changeFloor(tokenId, stairId)}
         />
+        {/* O ELEVADOR: só o que o mestre deixa usar, com a ficha em cima dele ou encostada nele. */}
+        <ElevadorDaJogadora map={state.map} minhasFichas={ownTokens} paused={state.paused === true} connection={connection} />
         {/* O VOLANTE: a bordo ou dentro de um veículo, quem dirige e o que ela pode fazer com isso. */}
         {state.volante !== undefined && <VolanteDaJogadora volante={state.volante} paused={state.paused === true} noCanhao={state.canhao?.naMao !== undefined} connection={connection} />}
         {/* VEÍCULO: "Subir" com a ficha encostada num veículo que ele vê; a bordo, o rótulo e o "Descer". */}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { HoraDaCena } from '../../regras/cenaPronta/apoio'
+import { levarAoFim } from '../../stores/mapa/levasNaTela'
 import { useMapStore } from '../../stores/mapStore'
 import './ceu.css'
 
@@ -44,11 +45,16 @@ export function CenasProntas() {
   const porBaseNoCeu = useMapStore((s) => s.porBaseNoCeu)
   const porBaseDeTransmissao = useMapStore((s) => s.porBaseDeTransmissao)
   const porQuadraDieselpunk = useMapStore((s) => s.porQuadraDieselpunk)
+  function porAQuadra(hora: HoraDaCena): readonly string[] | null {
+    const avisos = porQuadraDieselpunk(hora, true)
+    void levarAoFim()
+    return avisos
+  }
   return (
     <>
       <CenaPronta id="lb-ceu-cena" nome="Base no céu" traz="Plataformas, pontes, prédios e cascatas." presa="O terreno está preso pelo cadeado." onPor={porBaseNoCeu} />
       <CenaPronta id="lb-transmissao-cena" nome="Base de transmissão" traz="Uma base murada à beira do mar, com torre-farol, antenas e sala de rádio." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porBaseDeTransmissao} />
-      <CenaPronta id="lb-dieselpunk-cena" nome="Quadra dieselpunk" traz="Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porQuadraDieselpunk} />
+      <CenaPronta id="lb-dieselpunk-cena" nome="Quadra dieselpunk" traz="Uma fábrica e um arranha-céu onde se entra, a avenida, o trem que cruza e o pátio das chaminés." presa="Uma das camadas que ela usa está presa pelo cadeado." onPor={porAQuadra} />
     </>
   )
 }
