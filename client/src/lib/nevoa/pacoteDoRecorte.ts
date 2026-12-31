@@ -341,6 +341,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   atmosfera: 'fica',
   atmosferaNaTela: 'vai',
   atmosferaSeca: 'vai',
+  // MAPA DO MUNDO (31/12/2026): a receita refaz o mundo inteiro e fica; a folha cortada vai noutra mensagem (`net/protocoloDoMundo.ts`).
+  mundo: 'fica',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',
