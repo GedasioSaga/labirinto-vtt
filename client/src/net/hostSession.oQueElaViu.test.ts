@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { sorteador } from '../lib/batalha/batalha.fixture'
 import type { MapData } from '../types/map'
-import { DE_UM_LUGAR, G, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comPecas, muro, noPiso, por, recebe, semNada, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+import { COMPRIDAS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comPecas, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
 /** Dezenas de mesas por teste: com a máquina cheia, os 5 s de fábrica não bastam. */
 const SEM_PRESSA_MS = 120_000
@@ -15,6 +15,8 @@ const AQUI: Lugar = [12, 12]
 const DO_LADO: Lugar = [12, 8.5]
 const LONGE: Lugar = [36, 12]
 const LA: Lugar = [39, 12]
+/** Onde ela não foi nem está. */
+const NO_CANTO: Lugar = [24, 20]
 
 /** A casa fechada em volta de um lugar. `teto`: com telhado; senão, a sala secreta. */
 function casaEm(map: MapData, [x, y]: Lugar, teto: boolean, meio = 3): MapData {
@@ -26,6 +28,9 @@ function casaEm(map: MapData, [x, y]: Lugar, teto: boolean, meio = 3): MapData {
   })
 }
 const comZona = (map: MapData, [x, y]: Lugar, revealed = false): MapData => ({ ...map, concealZones: [{ id: 'z', name: 'Zona', revealed, points: caixa(x - 4, y - 4, x + 4, y + 4) }] })
+/** A que uma peça comprida atravessa, com duas casas para cada lado. */
+const zonaNoCaminho = (map: MapData): MapData => ({ ...map, concealZones: [{ id: 'z', name: 'Zona', revealed: false, points: caixa(9, 8, 16, 16) }] })
+const comChuva = (map: MapData): MapData => ({ ...map, atmosfera: { sempre: { pronta: 'tempestadeRoxa' } } })
 /** Uma abertura no chão, por onde se vê um pedaço do andar de baixo. */
 const comAbertura = (map: MapData, [x, y]: Lugar): MapData => ({ ...map, aberturas: [{ id: 'ab', tipo: 'sacada', fundo: 'andar', mostrar: 'aoVivo', deOnde: 'beira', altura: 'media', cenaDeBaixo: 'embaixo', pontos: caixa(x - 2, y - 2, x + 2, y + 2) }] })
 
@@ -38,16 +43,20 @@ function situacoes(tipo: Tipo): Record<string, Par> {
   const uma = por(tipo, nada, 'p', AQUI)
   const outra = por(tipo, nada, 'p', AQUI, true)
   const deBaixo = (map: MapData): MapData => por(tipo, map, 'q', [AQUI[0], AQUI[1] + 0.5])
-  const naCasa = (map: MapData, teto: boolean): MapData => casaEm(map, AQUI, teto)
+  // A muralha é a peça maior: a casa em volta dela também.
+  const naCasa = (map: MapData, teto: boolean): MapData => casaEm(map, AQUI, teto, tipo === 'muralha' ? 5 : 3)
   /**
    * A peça que vai de uma coluna a outra, com a sala secreta fechada no caminho ou sem ela. A jogadora está perto da entrada, depois se
    * afasta, e de longe dela o mestre muda a peça de lugar e a apaga.
    */
-  const deAte = (de: number, ate: number, secreta = true): Passo[] => {
-    const com = (map: MapData): MapData => (secreta ? naCasa(map, false) : map)
+  const comSala = (map: MapData): MapData => casaEm(map, AQUI, false)
+  const deAte = (de: number, ate: number, com: (map: MapData) => MapData = comSala, anda: readonly Lugar[] = [[6, 14]]): Passo[] => {
     const [map, mexida] = [AQUI, [AQUI[0], AQUI[1] + 0.5] satisfies Lugar].map((em) => com(por(tipo, nada, 'p', em, false, [de, ate])))
-    return [{ map, ana: [6, 8.5] }, ...[map, mexida, com(nada)].map((m) => ({ map: m, ana: LONGE }))]
+    return [{ map, ana: [6, 8.5], anda }, ...[map, mexida, com(nada)].map((m) => ({ map: m, ana: LONGE }))]
   }
+  const semLugar = (map: MapData): MapData => map
+  /** Por onde ela anda no lugar da zona: para ela é chão aberto, e só a segura o que está do lado de fora ou o que passa. */
+  const NA_ZONA: readonly Lugar[] = [[6, 14], [12, 12], [14.5, 13]]
   /** A peça que passa muito do que ela enxerga: a que mostra só a parte vista é a mesma até qualquer coluna. */
   const ateLonge = (ate: number): Passo[] => {
     const map = por(tipo, nada, 'p', AQUI, false, [8, ate])
@@ -76,6 +85,9 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'apagada longe': [passeio(uma, uma, nada), passeio(uma, uma, uma)],
     'apagada longe, embaixo de outra': [passeio(deBaixo(uma), deBaixo(uma), deBaixo(nada)), passeio(deBaixo(uma), deBaixo(uma), deBaixo(uma))],
     'posta longe': [passeio(nada, nada, uma), passeio(nada, nada, nada)],
+    'posta longe, onde ela não foi': [passeio(nada, nada, por(tipo, nada, 'p', NO_CANTO)), passeio(nada, nada, nada)],
+    'mudada longe, com chuva na cena': [passeio(uma, uma, comChuva(outra)), passeio(uma, uma, comChuva(uma))],
+    'posta longe, com chuva na cena': [passeio(nada, nada, comChuva(uma)), passeio(nada, nada, comChuva(nada))],
     'mudada longe, e a página recarregada': [[...passeio(uma, uma, outra), { map: outra, ana: LONGE, volta: true }], [...passeio(uma, uma, uma), { map: uma, ana: LONGE, volta: true }]],
     'telhado posto longe em cima': [passeio(uma, uma, naCasa(uma, true)), passeio(uma, uma, uma)],
     'monumento posto longe em cima': [passeio(uma, uma, por('monumento', uma, 'm', AQUI)), passeio(uma, uma, uma)],
@@ -87,12 +99,20 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'vista do andar de cima, e mudada longe': [deCima(uma, uma, outra), deCima(uma, uma, uma)],
     'mudada diante de outra jogadora': [passeio(uma, uma, outra).map((p, i) => ({ ...p, bia: i === 0 ? LA : PERTO })), passeio(uma, uma, uma).map((p, i) => ({ ...p, bia: i === 0 ? LA : PERTO }))],
   }
-  const acabaNaSala: Record<string, Par> = {
+  const passa: Record<string, Par> = {
+    'atravessa a sala secreta fechada': [deAte(7.5, 16.5), deAte(7.5, 16.5, semLugar)],
+    'atravessa a zona': [deAte(7.5, 17.5, zonaNoCaminho, NA_ZONA), deAte(7.5, 17.5, semLugar, NA_ZONA)],
+  }
+  const acaba: Record<string, Par> = {
     'acaba dentro da sala secreta fechada': [deAte(6, 12), deAte(6, 10.5)],
     'acaba dentro da sala secreta fechada, quase toda lá': [deAte(7.5, 13.75), deAte(7.5, 12.5)],
-    // O piso da sala, desenhado um pouco maior que ela.
-    ...(tipo === 'gás' ? {} : { 'enche a sala secreta fechada': [deAte(8.75, 15.25), deAte(8.75, 15.25).map((p) => ({ ...p, map: naCasa(nada, false) }))] satisfies Par }),
+    // O piso da sala, desenhado um pouco maior que ela. As paredes de outra sala que ficam do lado de fora continuam lá.
+    ...(tipo === 'gás' || tipo === 'sala' || tipo === 'telhado' ? {} : { 'enche a sala secreta fechada': [deAte(8.75, 15.25), deAte(8.75, 15.25).map((p) => ({ ...p, map: naCasa(nada, false) }))] satisfies Par }),
+    'acaba na zona, menos da metade lá': [deAte(3, 12, zonaNoCaminho, NA_ZONA), deAte(3, 11, zonaNoCaminho, NA_ZONA)],
+    'acaba na zona, quase toda lá': [deAte(7, 14, zonaNoCaminho, NA_ZONA), deAte(7, 13, zonaNoCaminho, NA_ZONA)],
   }
+  /** A rua que ela viu cortada, e a escolha da travessia, que é só do mestre, trocada longe dela. */
+  const comTravessia = (travessia: 'madeira' | 'pedra'): MapData => ({ ...uma, floor: uma.floor.map((f) => ({ ...f, obra: { trechos: [['madeira', 0, 60]], travessia } })) })
   return {
     'nunca vista': [[{ map: por(tipo, nada, 'p', LA), ana: PERTO }], [{ map: nada, ana: PERTO }]],
     ...longe,
@@ -107,18 +127,21 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     'dentro da sala secreta fechada': [[{ map: naCasa(uma, false), ana: [6, 12] }], [{ map: naCasa(nada, false), ana: [6, 12] }]],
     // A rocha é a mesma na zona (`lib/nevoa/cavernaEscondida.ts`).
     ...(tipo === 'caverna' ? {} : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] satisfies Par }),
-    ...(DE_UM_LUGAR.has(tipo) ? {} : { 'atravessa a sala secreta fechada': [deAte(7.5, 16.5), deAte(7.5, 16.5, false)] satisfies Par }),
-    ...(DE_UM_LUGAR.has(tipo) || PELA_REGUA_DO_PASSO.has(tipo) ? {} : acabaNaSala),
+    ...(COMPRIDAS.has(tipo) ? passa : {}),
+    ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? acaba : {}),
+    ...(tipo === 'rua da cidade' ? { 'com a travessia trocada longe': [passeio(comTravessia('madeira'), comTravessia('madeira'), comTravessia('pedra')), passeio(comTravessia('madeira'), comTravessia('madeira'), comTravessia('madeira'))] satisfies Par } : {}),
   }
 }
 
+/** As que cabem na casa fechada e ficam na lembrança: a luz se apaga com a distância. */
+const SORTEADAS = NOMES_DOS_TIPOS.filter((tipo) => tipo !== 'luz' && tipo !== 'muralha')
 /** Uma mesa sorteada, em par: igual no que ela viu, e diferente no resto. */
 function mesaSorteada(semente: number): { par: Par; tipos: Tipo[] } {
   const rng = sorteador(semente)
   const entre = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1))
   const tipos: Tipo[] = []
   const mais = (map: MapData, id: string, em: Lugar, outra = false): MapData => {
-    const tipo = NOMES_DOS_TIPOS[entre(0, NOMES_DOS_TIPOS.length - 1)]
+    const tipo = SORTEADAS[entre(0, SORTEADAS.length - 1)]
     tipos.push(tipo)
     return por(tipo, map, id, em, outra)
   }
@@ -156,8 +179,8 @@ function diferencas(pares: Record<string, Par>, periodo: 'dia' | 'noite' | null,
 describe('a tela da jogadora segue só o que ela viu', () => {
   it.each(NOMES_DOS_TIPOS)('%s', { timeout: SEM_PRESSA_MS }, (tipo) => {
     const pares = situacoes(tipo)
-    const uma = por(tipo, vazio, 'p', AQUI)
-    const outra = por(tipo, vazio, 'p', AQUI, true)
+    const uma = por(tipo, semNada(tipo), 'p', AQUI)
+    const outra = por(tipo, semNada(tipo), 'p', AQUI, true)
     const erros = [...diferencas(pares, null), ...diferencas({ 'mudada longe': pares['mudada longe'], 'posta longe': pares['posta longe'] }, 'noite')]
     // A TV da mesa mostra o que as jogadoras já exploraram, como está agora, e nada do que nenhuma delas viu.
     erros.push(...diferencas(Object.fromEntries(Object.entries(pares).filter(([nome]) => nome === 'nunca vista' || nome.includes('fechad') || nome === 'dentro da zona oculta' || nome === 'em outro piso' || nome === 'vista em parte')), null, 'tv'))
@@ -170,12 +193,19 @@ describe('a tela da jogadora segue só o que ela viu', () => {
     const semMudar = recebe(foiEVoltou(uma))
     if (JSON.stringify(deVolta.tela) === JSON.stringify(semMudar.tela)) erros.push('voltou: ela não viu a mudança')
     // E a peça à vista chega, senão a tabela não prova nada.
-    if (JSON.stringify(recebe([{ map: uma, ana: PERTO }]).tela) === JSON.stringify(recebe([{ map: vazio, ana: PERTO }]).tela)) erros.push('à vista: a peça não chegou')
+    if (JSON.stringify(recebe([{ map: uma, ana: PERTO }]).tela) === JSON.stringify(recebe([{ map: semNada(tipo), ana: PERTO }]).tela)) erros.push('à vista: a peça não chegou')
     // A que passa pela sala secreta fechada chega, por pouco que tenha do lado de fora.
-    const semNada = JSON.stringify(recebe([{ map: casaEm(vazio, AQUI, false), ana: [6, 8.5] }]).tela)
-    for (const ate of DE_UM_LUGAR.has(tipo) || PELA_REGUA_DO_PASSO.has(tipo) ? [] : [12, 13.75, 16.5]) {
-      const passa = recebe([{ map: casaEm(por(tipo, vazio, 'p', AQUI, false, [7.5, ate]), AQUI, false), ana: [6, 8.5] }])
-      if (JSON.stringify(passa.tela) === semNada) erros.push(`passa pela sala secreta fechada até ${ate}: a peça não chegou`)
+    const lugares: Record<string, (map: MapData) => MapData> = { 'a sala secreta fechada': (map) => casaEm(map, AQUI, false), 'a zona': zonaNoCaminho }
+    for (const [nome, com] of COMPRIDAS.has(tipo) ? Object.entries(lugares) : []) {
+      const doLado = (map: MapData): MapData => recebe([{ map: com(map), ana: [6, 8.5] }]).tela
+      const semPeca = JSON.stringify(doLado(semNada(tipo)))
+      for (const ate of [12.5, 13.75, 17.5]) {
+        const dela = doLado(por(tipo, semNada(tipo), 'p', AQUI, false, [6.5, ate]))
+        if (JSON.stringify(dela) === semPeca) erros.push(`passa por ${nome} até ${ate}: a peça não chegou`)
+        // A que acaba ali vai até a beira do lugar, com meia casa de folga, como o piso da sala.
+        const laDentro = ate < 15 && PELO_TAMANHO.has(tipo) ? lugaresNaCaixa(dela, 9.5, 9.5, 14.5, 14.5) : []
+        if (laDentro.length > 0) erros.push(`acaba n${nome} em ${ate}: foi até ${laDentro.join(' ')}`)
+      }
     }
     expect(erros).toEqual([])
   })

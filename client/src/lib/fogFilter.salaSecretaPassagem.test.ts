@@ -95,10 +95,10 @@ describe('o barranco e o penhasco que só passam pela sala secreta fechada (FX-B
   /** Barranco e penhasco que atravessam S; com a sala, também o que mora nela. */
   function terreno(comSala: boolean): MapData {
     const quadrados: QuadradoAlto[] = []
-    // Platô 5x3 ao norte de S: a última fila (y = 6) tem 2 quadrados dentro dela (x 12 e 13).
-    for (let x = 9; x <= 13; x += 1) for (let y = 4; y <= 6; y += 1) quadrados.push({ x, y, alturas: ['medio'] })
+    // Platô 10x3 ao norte de S: a última fila (y = 6) passa por dentro dela (x de 12 a 15) e sai do outro lado.
+    for (let x = 9; x <= 18; x += 1) for (let y = 4; y <= 6; y += 1) quadrados.push({ x, y, alturas: ['medio'] })
     const riscos: RiscoDeBarranco[] = [{ id: 'barr-passa', pontos: [P(6, 7.5), P(10, 7.6), P(14, 7.8), P(18, 8), P(21, 8)], lado: 1 }]
-    const rampas: RampaDeBarranco[] = [{ id: 'rampa-passa', x: 14 * GRID, y: 7.8 * GRID }]
+    const rampas: RampaDeBarranco[] = [{ id: 'rampa-passa', x: 8 * GRID, y: 7.55 * GRID }]
     const penhascos: TracoDePenhasco[] = [{ id: 'pen-passa', modo: 'riscar', raio: 0.4 * GRID, pontos: [P(6, 9.5), P(10, 9.5), P(14, 9.5), P(18, 9.5)] }]
     if (comSala) {
       riscos.push({ id: 'barr-mora', pontos: [P(13, 10), P(15.5, 10.4)], lado: 1 })
@@ -121,7 +121,7 @@ describe('o barranco e o penhasco que só passam pela sala secreta fechada (FX-B
     expect(sem?.quadrados.some((c) => c.y === 6 && c.x >= 12), 'controle: o platô entra na sala').toBe(true)
     expect(com, 'com a sala = sem a sala').toEqual(sem)
     expect(com?.riscos.map((r) => r.id), 'o risco passa inteiro').toEqual(['barr-passa~0'])
-    expect(com?.rampas.map((r) => r.id), 'a rampa da sala que só passa').toEqual(['rampa-passa'])
+    expect(com?.rampas.map((r) => r.id), 'a rampa do lado de fora').toEqual(['rampa-passa'])
   })
 
   it('o penhasco que atravessa a sala sai como sem a sala; o que mora nela não sai', () => {

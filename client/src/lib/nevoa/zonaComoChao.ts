@@ -8,7 +8,7 @@
  *
  * Só roda com zona ativa para este jogador: sem ela, o recorte segue com o mapa de sempre, sem custo.
  */
-import type { Agua, Drawing, FloorPiece, Light, MapData, PinceladaDeTextura, RegionPoint, Token } from '../../types/map'
+import type { Abismo, Agua, Drawing, FloorPiece, Light, MapData, MapLine, PinceladaDeTextura, RegionPoint, Token } from '../../types/map'
 import { bordaDoMapa } from '../../regras/bordaDoMapa'
 import { gasOndePassa } from '../../regras/gas'
 import { emCimaDeEscondido } from '../../regras/interior/oQueEstaEmCima'
@@ -20,7 +20,10 @@ import type { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { largadoAqui } from './largadoNaZona'
 import { comQuemVaiJunto } from './quemVaiJunto'
 import { reguaDaZona } from './moraNaZona'
+import { chaoSobOTeto } from './chaoSobOTeto'
 import { chaveDasZonas, cortesPorLista } from './cortesDaZona'
+import { gasPeloLadoDeFora } from './gasParaJogador'
+import { pisoDe } from '../pisoDaEntidade'
 import { drawingSamplePoints, interiorSamples, isStrokeDrawing, propSamplePoints, stairSamples } from './amostras'
 import { aguasSemAsIlhasDe, ladoDaCasa, marSemAZona, pecaNaZona } from './marEscondido'
 import { drawingOutline, floorInCells, listaSemIds } from './pincelNoChao'
@@ -36,7 +39,7 @@ import { alturasSemAZona, comORelevoDeVolta, lembradoSemAZona, type RelevoLembra
 import { linhasDaCaverna } from './trechosDoRelevo'
 import { lugarDaVista } from '../../regras/cidade/modelos'
 import { blocoSemOEscondido, casaMora, cidadeSemOQueMora, lotesQueSairam } from './cidadeEscondida'
-import { cidadeInteira, lembrancaDoMuroRefeito } from './cidadeParaJogador'
+import { cidadeInteira, lembrancaDoMuroRefeito, muroQuePassa } from './cidadeParaJogador'
 import { ruaForaDo, ruasQueSaemEmTrechos } from './ruaEmTrechos'
 import { type CaminhoDePincel, caminhoMoraEm, caminhosParaJogador } from '../penhasco'
 import { abismoMoraEm } from '../abismo'
@@ -57,6 +60,8 @@ export interface MapaSemAZona {
   cortarTerreno: (terreno: Terreno) => Terreno
   /** Idem para a rua que ela lembra (`ruasLembradas.ts`). A mesma peça volta nos mesmos objetos. */
   cortarRua: (peca: FloorPiece) => readonly FloorPiece[]
+  /** O pincel de revelar pintou um pedaço: o abismo e o barranco ainda se julgam na hora de sair (`faseDoPacote.ts`). */
+  pintada: boolean
 }
 
 const chaoCortado = cortesPorLista<FloorPiece>()
@@ -107,17 +112,18 @@ function asQueSeguemAVista(map: MapData, deJogador: ReadonlySet<string>): Readon
 }
 
 /**
- * O mapa do recorte sem o que mora na zona oculta. O que MORA (o miolo, ou a maior parte, dentro dela) sai; o que só
- * passa por ela fica INTEIRO, porque o corte na borda desenharia a zona. A forma que só ENTRA nela (o corredor, o nicho
- * que termina lá dentro) contaria o caminho do segredo: sai cortada na borda, como se acabasse ali (`recorteNaZona.ts`).
+ * O mapa do recorte sem o que mora na zona oculta. O que MORA nela sai; o que só passa por ela fica INTEIRO, porque o corte
+ * na borda desenharia a zona. A forma que só ENTRA nela (o corredor, o nicho que termina lá dentro) contaria o caminho do
+ * segredo: sai cortada na borda, como se acabasse ali. É a regra dos lugares fechados (`formaNoLugar.ts`), a mesma da sala
+ * secreta: lá dentro, só o lado de fora decide o que aparece (31/12/2026).
  *
  * A ficha de jogador (`fichasQueFicam`: as deste recorte, as dos colegas e as marcadas) continua à vista dentro da zona,
  * com a luz e o pino que andam com ela (decisão do dono, 0.6.39): o colega que some ao pisar marca o lugar. Quem vai com
  * ela também fica (`comQuemVaiJunto`), e o item que ela largou ali (`largadoNaZona.ts`). A ficha do mestre some.
  *
  * PINCEL DE REVELAR: a célula pintada não é escondida (`inConcealZone`), então o que cabe nela fica. A forma com um
- * pedaço pintado e outro escondido é julgada como antes do pincel, pelo anel inteiro: sai, e o chão dela volta só nas
- * células pintadas.
+ * pedaço pintado e outro escondido é julgada pelo anel inteiro e pela maioria: sai, e o chão dela volta só nas células
+ * pintadas.
  */
 export function mapaSemOQueMoraNaZona(ctx: {
   map: MapData
@@ -133,8 +139,11 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const dela = map.tokens.filter((t) => ctx.delaMesma.has(t.id))
   const { playerConcealZones, inConcealZone: escondido, anyInConcealZone: algumEscondido } = ctx.zonas
   const chave = chaveDasZonas(playerConcealZones)
-  const { pintada, noAnel, mora, aguaMora } = reguaDaZona(ctx.zonas)
+  const { pintada, noAnel, mora, aguaMora, forma: formaDaZona } = reguaDaZona(ctx.zonas)
+  const forma = formaDaZona(map.grid)
+  const chao = pintada ? null : chaoSobOTeto({ tetos: [], sobTeto: () => false, segredos: playerConcealZones.map(({ points }) => ({ ring: points })), emSegredo: escondido, grid: map.grid, encosta: 0 })
   const foraDaZona = (p: RegionPoint): boolean => !escondido(p)
+  const pisoDaZona = pisoDe(playerConcealZones[0])
   const reguaSalas = reguaDasSalas(ctx.zonas)
   const { celulasPintadas, entraEm } = reguaSalas
   const reguaParedes = reguaDasParedes(map, ctx.zonas)
@@ -145,7 +154,17 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const naZona = pecaNaZona(ctx.zonas)
   const semAZonaNoChao = (floor: FloorPiece[]): FloorPiece[] => {
     let mudou = false
-    const saida = floor.flatMap((peca): FloorPiece[] => {
+    const saida = floor.flatMap((peca): readonly FloorPiece[] => {
+      if (chao !== null && !emTrechos(peca)) {
+        const ficam = chao.escondida(peca) ? [] : chao.deFora(peca)
+        mudou ||= ficam.length !== 1 || ficam[0] !== peca
+        return ficam
+      }
+      if (forma !== null) {
+        const rua = forma.rua(peca)
+        mudou ||= rua !== peca
+        return rua === null ? [] : [rua]
+      }
       const { mora: moraNela, entrou } = naZona(peca)
       if (!moraNela && entrou.length === 0) return [peca]
       mudou = true
@@ -158,8 +177,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
     })
     return mudou ? saida : floor
   }
-  // Traço com uma ponta na zona desenharia o que ela esconde, e a forma com área que só entra nela também: saem inteiros,
-  // que desenho não se corta. A que mora nela segue a régua da maioria.
+  // Com o pincel, o traço com uma ponta na zona e a forma com área que só entra nela saem inteiros.
   const desenhoFica = (d: Drawing): boolean => {
     if (isStrokeDrawing(d)) return !algumEscondido(drawingSamplePoints(d))
     const area = drawingAreaRing(d)
@@ -168,9 +186,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
 
   // ------------------------------------------------------------------ o terreno
 
-  /** Caminho de pincel (textura, neblina, ambiente, penhasco): o que mora na zona sai; pintado em parte, sai só o pintado. */
+  /** Com o pincel, o caminho pintado (textura, neblina, ambiente, penhasco) que mora na zona sai só no pedaço à mostra. */
   const semAZonaNoCaminho = <T extends CaminhoDePincel>(traco: T): T[] => {
-    if (!pintada) return caminhoMoraEm(traco, escondido) ? [] : [traco]
     if (!caminhoMoraEm(traco, noAnel) || !traco.pontos.some(escondido)) return [traco]
     return caminhosParaJogador([traco], () => true, escondido)
   }
@@ -211,30 +228,37 @@ export function mapaSemOQueMoraNaZona(ctx: {
     const meio = stairMidpoint(s)
     return !(meio !== null && escondido(meio)) && !algumEscondido(stairSamples(s))
   }
-  const linhaFica = (l: MapData['lines'][number]): boolean => !algumEscondido(l.points)
+  const desenhosDeFora = (lista: Drawing[]): Drawing[] => (forma === null ? ficam(lista, desenhoFica) : forma.desenhos(lista))
+  const linhasDeFora = (lista: MapLine[]): MapLine[] => (forma === null ? ficam(lista, (l) => !algumEscondido(l.points)) : forma.linhas(lista))
+  const abismoFica = (abismo: Abismo): boolean => !abismoMoraEm(abismo, map.grid, escondido)
   const marcadorFica = (m: MapData['markers'][number]): boolean => foraDaZona({ x: m.cx, y: m.cy })
   const noLugarFica = (d: NonNullable<MapData['documentos']>[number] | NonNullable<MapData['desafios']>[number]): boolean =>
     d.lugar.tipo !== 'ponto' || foraDaZona(d.lugar)
 
+  const aguasDeFora = (aguas: Agua[]): Agua[] => (forma === null ? ficam(aguas, (agua) => !aguaMora(agua, map.grid)) : forma.aguas(aguas))
+
   const walls = paredesSemAZona(map, ctx.zonas, reguaParedes)
   const floor = chaoCortado(map.floor, chave, semAZonaNoChao)
   const regions = salasSemAZona(map.regions, ctx.zonas, reguaSalas)
-  const drawings = desenhosCortados(map.drawings, chave, (lista) => ficam(lista, desenhoFica))
+  const drawings = desenhosCortados(map.drawings, `${chave}|${map.grid}`, desenhosDeFora)
   /** O pintado, as poças, os trilhos e o gás sem o que mora na zona. Campo ausente continua ausente. */
-  const cortarTerreno = (terreno: Terreno): Terreno => ({
-    ...(terreno.texturas === undefined ? {} : { texturas: texturasCortadas(terreno.texturas, chave, semAZonaNasTexturas) }),
-    ...(terreno.neblinaPintada === undefined ? {} : { neblinaPintada: neblinasCortadas(terreno.neblinaPintada, chave, semAZonaNosCaminhos) }),
-    ...(terreno.ambientePintado === undefined ? {} : { ambientePintado: ambientesCortados(terreno.ambientePintado, chave, semAZonaNosCaminhos) }),
-    ...(terreno.penhascos === undefined ? {} : { penhascos: penhascosCortados(terreno.penhascos, chave, semAZonaNosCaminhos) }),
+  const cortarTerreno = (terreno: Terreno, lembrado: boolean): Terreno => ({
+    ...(terreno.texturas === undefined ? {} : { texturas: forma === null ? texturasCortadas(terreno.texturas, chave, semAZonaNasTexturas) : forma.texturas(terreno.texturas) }),
+    ...(terreno.neblinaPintada === undefined ? {} : { neblinaPintada: forma === null ? neblinasCortadas(terreno.neblinaPintada, chave, semAZonaNosCaminhos) : forma.neblinas(terreno.neblinaPintada) }),
+    ...(terreno.ambientePintado === undefined ? {} : { ambientePintado: forma === null ? ambientesCortados(terreno.ambientePintado, chave, semAZonaNosCaminhos) : forma.ambientes(terreno.ambientePintado) }),
+    ...(terreno.penhascos === undefined ? {} : { penhascos: forma === null ? penhascosCortados(terreno.penhascos, chave, semAZonaNosCaminhos) : forma.penhascos(terreno.penhascos) }),
     ...(terreno.carimbos === undefined ? {} : { carimbos: carimbosCortados(terreno.carimbos, chave, (lista) => ficam(lista, foraDaZona)) }),
-    ...(terreno.abismos === undefined ? {} : { abismos: abismosCortados(terreno.abismos, `${chave}|${map.grid}`, (lista) => ficam(lista, (abismo) => !abismoMoraEm(abismo, map.grid, escondido))) }),
+    ...(terreno.abismos === undefined ? {} : { abismos: forma === null ? abismosCortados(terreno.abismos, `${chave}|${map.grid}`, (lista) => ficam(lista, abismoFica)) : forma.contornados(terreno.abismos) }),
+    // Com o pincel, quem decide é o recorte: a peça que mora na zona não sai, e a que tem um pedaço à mostra sai.
+    ...(terreno.barranco === undefined ? {} : { barranco: forma === null ? terreno.barranco : forma.barranco(terreno.barranco) }),
+    ...(terreno.abismoPintado === undefined ? {} : { abismoPintado: forma === null ? terreno.abismoPintado : forma.pintado(terreno.abismoPintado) }),
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(terreno.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(terreno.trilhos, escondido, chave, map.grid) }),
     ...(terreno.pocas === undefined ? {} : { pocas: pocasCortadas(terreno.pocas, chave, (lista) => ficam(lista, foraDaZona)) }),
-    // GÁS PINTADO: a casa cujo centro mora na zona sai (o gás que sobra fica; sem casa, o campo some).
-    ...(terreno.gas === undefined ? {} : { gas: comGasForaDaZona(terreno.gas, chave, foraDaZona).gas }),
+    // GÁS PINTADO: dentro da zona vale o que há em volta. Com o pincel, a casa cujo centro está escondido sai (sem casa, o campo some).
+    ...(terreno.gas === undefined ? {} : { gas: pintada ? comGasForaDaZona(terreno.gas, chave, foraDaZona).gas : gasPeloLadoDeFora(terreno.gas, pisoDaZona, playerConcealZones, escondido, lembrado) }),
   })
-  const terreno = cortarTerreno(map)
+  const terreno = cortarTerreno(map, false)
   const cortado: MapData = {
     ...map,
     walls,
@@ -247,32 +271,29 @@ export function mapaSemOQueMoraNaZona(ctx: {
     // A mesa com um canto na zona sai inteira: o que está em cima dela não fica no ar do lado de fora.
     props: ficam(map.props, (p) => objetoFica(p) && !emCimaDeEscondido(p, map.props, (m) => !objetoFica(m))),
     stairs: ficam(map.stairs, escadaFica),
-    lines: ficam(map.lines, linhaFica),
+    lines: linhasDeFora(map.lines),
     markers: ficam(map.markers, marcadorFica),
     ...terreno,
-    ...(map.aguas === undefined
-      ? {}
-      : {
-          // O mar com terra (P46) perde a ilha que mora na zona: ali ele segue liso.
-          aguas: aguasSemAsIlhasDe(ficam(map.aguas, (agua) => !aguaMora(agua, map.grid)), chave, ladoDaCasa(map), escondido),
-        }),
+    // O mar com terra (P46) perde a ilha que mora na zona: ali ele segue liso.
+    ...(map.aguas === undefined ? {} : { aguas: aguasDeFora(aguasSemAsIlhasDe(map.aguas, chave, ladoDaCasa(map), escondido)) }),
     // CIDADE (P30): a casa que mora na zona sai com os fundos de lá, antes da visão; a que só encosta fica inteira.
-    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, bordaDoMapa(map)) }),
+    ...(map.cidade === undefined ? {} : { cidade: cidadeSemOQueMora(map.cidade, `zona:${chave}`, mora, escondido, { borda: bordaDoMapa(map), pintada }) }),
     // CAVERNA: o túnel fechado que passa por ela vira rocha, e o pedaço de salão aberto segue chão (`cavernaEscondida.ts`).
     ...(map.cavernas === undefined ? {} : { cavernas: cavernasSemAZona(map, chave, escondido, dela) }),
     // RELEVO: o que mora na zona sai, e o morro que só passa por ela fica inteiro (`relevoEscondido.ts`).
-    ...(map.alturas === undefined ? {} : { alturas: alturasSemAZona(map, chave, escondido, (agua) => aguaMora(agua, map.grid)) }),
+    ...(map.alturas === undefined ? {} : { alturas: alturasSemAZona(map, chave, escondido, (agua) => aguaMora(agua, map.grid), forma) }),
     ...(map.marcas === undefined ? {} : { marcas: ficam(map.marcas, foraDaZona) }),
     ...(map.documentos === undefined ? {} : { documentos: ficam(map.documentos, noLugarFica) }),
     // O selo do desafio é um pino no lugar dele (`pinosDosDesafios`); o posto num objeto some com o objeto.
     ...(map.desafios === undefined ? {} : { desafios: ficam(map.desafios, noLugarFica) }),
   }
 
-  /** A lista da cena inteira sem o que saiu da do piso: a mesma da do piso, quando a cena tem um piso só. */
+  /** A lista da cena inteira com a do piso já cortada: a mesma da do piso, quando a cena tem um piso só. */
   const naCenaInteira = <T extends { id: string }>(inteira: T[], doPiso: T[], cortada: T[]): T[] => {
     if (inteira === doPiso || cortada === doPiso) return cortada === doPiso ? inteira : cortada
-    const restam = new Set(cortada.map((item) => item.id))
-    return listaSemIds(inteira, new Set(doPiso.filter((item) => !restam.has(item.id)).map((item) => item.id)))
+    const restam = new Map(cortada.map((item) => [item.id, item]))
+    const saem = listaSemIds(inteira, new Set(doPiso.filter((item) => !restam.has(item.id)).map((item) => item.id)))
+    return doPiso.some((item) => (restam.get(item.id) ?? item) !== item) ? saem.map((item) => restam.get(item.id) ?? item) : saem
   }
   const inteiroCortado: MapData = {
     ...mapaInteiro,
@@ -318,8 +339,9 @@ export function mapaSemOQueMoraNaZona(ctx: {
   const semAZonaNasCasas = (lista: CasaVista[]): CasaVista[] => {
     const [antes, depois] = [map.cidade, cortado.cidade].map((c) => (c?.muralhas === undefined && c?.obras === undefined ? undefined : cidadeInteira(c).casas))
     const doMuro = (c: CasaVista): boolean => c.m !== undefined && antes?.has(c.id) === true
+    const passa = forma === null ? null : muroQuePassa(lista, (c) => casaMora(lugarDaVista(c), gradeDaCidade, mora), doMuro)
     // A parte de monumento que ainda está no mapa sai ou fica com a de agora: o que sai inteiro sai inteiro da lembrança.
-    const fica = (c: CasaVista): boolean => doMuro(c) || (c.o !== undefined && antes?.has(c.id) === true ? depois?.has(c.id) === true : !casaMora(lugarDaVista(c), gradeDaCidade, mora))
+    const fica = (c: CasaVista): boolean => doMuro(c) || passa?.has(c) === true || (c.o !== undefined && antes?.has(c.id) === true ? depois?.has(c.id) === true : !casaMora(lugarDaVista(c), gradeDaCidade, mora))
     const saida = lembrancaDoMuroRefeito(lista.filter(fica), antes, depois)
     return saida.length === lista.length && saida.every((c, i) => c === lista[i]) ? lista : saida
   }
@@ -348,9 +370,9 @@ export function mapaSemOQueMoraNaZona(ctx: {
     walls: cortarLembranca(r.walls, reguaParedes.cortar, (plan, novo) => ({ ...plan, walls: novo }), (plan) => plan.walls),
     floor: cortarLembranca(r.floor, semAZonaNoChao, (plan, novo) => ({ ...plan, floor: novo }), (plan) => plan.floor),
     regions: cortarLembranca(r.regions, reguaSalas.cortar, (plan, novo) => ({ ...plan, regions: novo }), (plan) => plan.regions),
-    drawings: cortarLembranca(r.drawings, (lista) => ficam(lista, desenhoFica), (plan, novo) => ({ ...plan, drawings: novo }), (plan) => plan.drawings),
+    drawings: cortarLembranca(r.drawings, desenhosDeFora, (plan, novo) => ({ ...plan, drawings: novo }), (plan) => plan.drawings),
     markers: cortarLembranca(r.markers, (lista) => ficam(lista, marcadorFica), (plan, novo) => ({ ...plan, markers: novo }), (plan) => plan.markers),
-    lines: cortarLembranca(r.lines, (lista) => ficam(lista, linhaFica), (plan, novo) => ({ ...plan, lines: novo }), (plan) => plan.lines),
+    lines: cortarLembranca(r.lines, linhasDeFora, (plan, novo) => ({ ...plan, lines: novo }), (plan) => plan.lines),
     stairs: cortarLembranca(r.stairs, (lista) => ficam(lista, escadaFica), (plan, novo) => ({ ...plan, stairs: novo }), (plan) => plan.stairs),
     pins: cortarLembranca(r.pins, (lista) => ficam(lista, pinoFica), (plan, novo) => ({ ...plan, pins: novo }), (plan) => plan.pins),
     ...(r.construcoes === undefined
@@ -376,8 +398,9 @@ export function mapaSemOQueMoraNaZona(ctx: {
     mapaInteiro: inteiroCortado,
     remembered: remembered === undefined ? undefined : lembrancaCortada(remembered),
     devolverALembranca: (plan) => voltas.reduce((atual, volta) => volta(atual), plan),
-    cortarAgua: (agua) => (aguaMora(agua, map.grid) ? null : marSemAZona(agua, chave, ladoDaCasa(map), escondido)),
-    cortarTerreno,
+    cortarAgua: (agua) => aguasDeFora([marSemAZona(agua, chave, ladoDaCasa(map), escondido)]).at(0) ?? null,
+    cortarTerreno: (lembrado) => cortarTerreno(lembrado, true),
     cortarRua: (peca) => ruaCortada(peca, chave, (rua) => semAZonaNoChao([rua])),
+    pintada,
   }
 }

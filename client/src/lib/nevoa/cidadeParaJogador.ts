@@ -20,6 +20,8 @@ import { blocoSemOEscondido, caixaDoBloco, casaMora, moraPelaMaioria, pontoDaPec
 import type { OndeConhece } from './ondeConhece'
 import type { PlanMemory } from './tiposDaVista'
 
+/** Quanto dois pedaços de muro podem ficar longe e ainda ser o mesmo muro, em casas: as pontas deles só se encostam. */
+const JUNTO = 0.1
 /** Quanto uma casa entra na outra para dizer que está no lugar dela, em casas da grade: as geminadas só se encostam. */
 const ENTRA = 0.4
 const encolhido = (casa: CasaVista) => cantosDoLugar(lugarDaVista(casa), -ENTRA / 2)
@@ -158,6 +160,26 @@ export function lembrancaSemPortoesSecretos(plan: PlanMemory, doMestre: MapData,
   }
 }
 
+/**
+ * Do muro que ela lembra e que o mestre já mudou, os pedaços de lá (`la`) ligados a um de fora: a muralha que só passa pelo lugar fechado
+ * segue inteira também na lembrança. `seSabe`: os que o mapa de agora já responde.
+ */
+export function muroQuePassa(lembradas: readonly CasaVista[], la: (casa: CasaVista) => boolean, seSabe: (casa: CasaVista) => boolean): ReadonlySet<CasaVista> {
+  const faltam = new Set(lembradas.filter((c) => c.m !== undefined && !seSabe(c) && la(c)))
+  const ligados = new Set<CasaVista>()
+  if (faltam.size === 0) return ligados
+  let beira = lembradas.filter((c) => c.m !== undefined && !faltam.has(c))
+  while (beira.length > 0 && faltam.size > 0) {
+    const cantos = beira.map((c) => cantosDoLugar(lugarDaVista(c), JUNTO))
+    beira = [...faltam].filter((c) => cantos.some((P) => retangulosSeTocam(P, cantosDoLugar(lugarDaVista(c)))))
+    for (const c of beira) {
+      faltam.delete(c)
+      ligados.add(c)
+    }
+  }
+  return ligados
+}
+
 export interface OlharNaCidade {
   /** O mapa do recorte, já sem as casas escondidas. */
   readonly map: Pick<MapData, 'grid' | 'cidade'>
@@ -166,6 +188,9 @@ export interface OlharNaCidade {
   /** As zonas, quando o pincel de revelar mostrou algum pedaço: a visão dela não é só a dos anéis. */
   readonly pintadas: readonly Box[]
   readonly aVista: Escondido
+  /** Idem, com a sala secreta fechada como chão aberto: a muralha que passa por ela. */
+  readonly aVistaComoChao: Escondido
+  readonly exploradoComoChao: (pontos: readonly RegionPoint[]) => boolean
   /** Sem memória da planta (mesa retomada), vale o que ela explorou. */
   readonly explorado: (pontos: readonly RegionPoint[]) => boolean
   readonly onde: OndeConhece | undefined
@@ -200,8 +225,11 @@ export function cidadeParaJogador(olhar: OlharNaCidade): CidadeDela {
   const { naSecreta } = olhar
   const semSecreta = (lista: CasaVista[]): CasaVista[] => {
     if (naSecreta === null) return lista
-    const moraNaSecreta = moraPelaMaioria(naSecreta)
-    return lista.filter((c) => !casaMora(lugarDaVista(c), grade, moraNaSecreta))
+    const la = (c: CasaVista): boolean => casaMora(lugarDaVista(c), grade, moraPelaMaioria(naSecreta))
+    // O pedaço de muro que segue no mapa sem o que é da sala é o de uma muralha que só passa por ela.
+    const doMuro = (c: CasaVista): boolean => c.m !== undefined && agora.casas.get(c.id) === c
+    const muro = muroQuePassa(lista, la, doMuro)
+    return lista.filter((c) => doMuro(c) || muro.has(c) || !la(c))
   }
   const casasVistas = semSecreta([...casas.values()])
   const quintalVisto = !terrenoAVista ? [] : naSecreta === null ? [...quintal.values()] : [...quintal.values()].flatMap((b) => blocoSemOEscondido(b, grade, naSecreta) ?? [])
@@ -224,19 +252,23 @@ function semONome({ nome: _nome, ...resto }: CasaVista): CasaVista {
 }
 
 /** `candidatas`: as de agora perto do que ela vê, na ordem do lugar. */
-function casasDela({ lembranca, rings, pintadas, aVista, explorado, onde, fichas }: OlharNaCidade, agora: Plano, candidatas: readonly CasaVista[], grade: number): Plano {
+function casasDela({ lembranca, rings, pintadas, aVista, aVistaComoChao, explorado, exploradoComoChao, onde, fichas }: OlharNaCidade, agora: Plano, candidatas: readonly CasaVista[], grade: number): Plano {
   const vejo = (casa: CasaVista): boolean => {
     const { contorno, caixa } = casaNoMundo(casa, grade)
-    if (pintadas.length > 0) return contorno.some(aVista)
-    return perto(caixa, rings) && amostrasNosAneis(contorno, rings).some(aVista)
+    const vista = casa.m === undefined ? aVista : aVistaComoChao
+    if (pintadas.length > 0) return contorno.some(vista)
+    return perto(caixa, rings) && amostrasNosAneis(contorno, rings).some(vista)
   }
   const estouDentro = (casa: CasaVista): boolean => {
     const cantos = cantosDoLugar(lugarDaVista(casa))
     return fichas.some((f) => dentroDoContorno(cantos, f.x / grade, f.y / grade))
   }
   if (lembranca === undefined) {
-    const talvez = ({ contorno, caixa }: CasaNoMundo): boolean => (caixa === null || onde === undefined || onde(caixa)) && explorado(contorno)
-    return new Map([...agora].filter(([, casa]) => vejo(casa) || talvez(casaNoMundo(casa, grade))))
+    const talvez = (casa: CasaVista): boolean => {
+      const { contorno, caixa } = casaNoMundo(casa, grade)
+      return (caixa === null || onde === undefined || onde(caixa)) && (casa.m === undefined ? explorado : exploradoComoChao)(contorno)
+    }
+    return new Map([...agora].filter(([, casa]) => vejo(casa) || talvez(casa)))
   }
   const lembradas = lembranca.casas ?? NENHUMA_CASA
   const mudadas = [...lembradas].filter(([id, antiga]) => agora.get(id) !== antiga)

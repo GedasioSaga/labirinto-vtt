@@ -62,13 +62,41 @@ const ehPassagem = (w: Wall): boolean => w.door !== null || w.janela === true
 const beirasGuardadas = cortesPorLista<Wall, ReadonlyMap<string, ParedeDaBeira>>()
 const NENHUMA_NA_BEIRA: ReadonlyMap<string, ParedeDaBeira> = new Map()
 
+type NaFila = 'meio' | 'primeiro' | 'ultimo'
+
+/**
+ * A PAREDE CURVA num lugar fechado é julgada como a parede que ela é, e não pedaço por pedaço: o que fica entre dois pedaços de fora é o
+ * MEIO de uma curva que só passa, e fica inteiro. O primeiro e o último de fora só podem acabar no lugar pelo lado que não segue.
+ */
+export function pedacosQuePassam(walls: readonly Wall[], escondido: (p: RegionPoint) => boolean): ReadonlyMap<string, NaFila> {
+  const curvas = new Map<string, Wall[]>()
+  for (const w of walls) if (w.curva !== undefined) curvas.set(w.curva.id, [...(curvas.get(w.curva.id) ?? []), w])
+  const saida = new Map<string, NaFila>()
+  for (const pedacos of curvas.values()) {
+    const fila = [...pedacos].sort((a, b) => (a.curva?.n ?? 0) - (b.curva?.n ?? 0))
+    const deFora = fila.map((w) => (wallStepSamples(w) ?? wallSamples(w)).some((p) => !escondido(p)))
+    const [primeiro, ultimo] = [deFora.indexOf(true), deFora.lastIndexOf(true)]
+    if (primeiro < 0 || primeiro === ultimo) continue
+    fila.slice(primeiro, ultimo + 1).forEach((w, i) => saida.set(w.id, i === 0 ? 'primeiro' : i === ultimo - primeiro ? 'ultimo' : 'meio'))
+  }
+  return saida
+}
+
+/** Da parede curva que ela lembra e que o mestre já refez, os pedaços ligados a um do lado de fora: seguem como ela os viu. */
+function curvasLembradas(lembradas: readonly Wall[], noMapa: ReadonlySet<string>, escondido: (p: RegionPoint) => boolean): [string, NaFila][] {
+  const refeitas = lembradas.filter((w) => w.curva !== undefined && !noMapa.has(w.id))
+  const comLadoDeFora = new Set(refeitas.filter((w) => (wallStepSamples(w) ?? wallSamples(w)).some((p) => !escondido(p))).map((w) => w.curva?.id))
+  return refeitas.filter((w) => comLadoDeFora.has(w.curva?.id)).map((w) => [w.id, 'meio'])
+}
+
 type MapaDasParedes = Pick<MapData, 'walls' | 'regions' | 'grid'> & Partial<Pick<MapData, 'cidade'>>
 
 /** `beiraIgual`: a porta em cima da beira segue a parede em que está, nos quatro lados (a sala secreta, `soltaNaSecreta.ts`). */
 export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas, beiraIgual = false): ReguaDasParedes {
   const { zones, inConcealZone: escondido } = zonas
-  const { pintada, noAnel, mora } = reguaDaZona(zonas)
-  const portoesDeLa = portoesNaZona(cidade, doMapa, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, mora, escondido)
+  const regua = reguaDaZona(zonas)
+  const { pintada, noAnel } = regua
+  const portoesDeLa = portoesNaZona(cidade, doMapa, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, regua, escondido)
   const salasQueFicam = salasSemAZona(regions, zonas)
   const ficaram = new Set(salasQueFicam.map((r) => r.id))
   const cobertas = new Set(regions.filter((r) => !ficaram.has(r.id)).map((r) => r.id))
@@ -91,8 +119,15 @@ export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDa
     termina: naPonta({ x: w.x2, y: w.y2 }),
     some,
   })
+  /** Pela parede de agora e, na lembrança, pela que ela lembra. */
+  let naFila = pintada ? null : pedacosQuePassam(doMapa, escondido)
   const olhar = (w: Wall): NaZona => {
-    if (!pertoDaZona(w)) return FORA
+    const lugar = naFila?.get(w.id)
+    if (!pertoDaZona(w) || lugar === 'meio') return FORA
+    const naZona = olharSo(w)
+    return lugar === undefined ? naZona : lugar === 'primeiro' ? { ...naZona, termina: false } : { ...naZona, comeca: false }
+  }
+  const olharSo = (w: Wall): NaZona => {
     // Com o pincel a beira fica como era: o que está pintado também tem borda, e ela não é segredo.
     const amostras = pintada ? null : wallStepSamples(w)
     if (amostras === null) return pelasPontas(w, escondido)
@@ -185,6 +220,7 @@ export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDa
    * feita em dois pedaços ficaria com um vão do tamanho da zona.
    */
   const cortar = (todas: Wall[]): Wall[] => {
+    if (naFila !== null && todas !== doMapa) naFila = new Map([...naFila, ...curvasLembradas(todas, new Set(doMapa.map((w) => w.id)), escondido)])
     const walls = semABeira(portoesDeLa.size === 0 ? todas : todas.filter((w) => !portoesDeLa.has(w.id)))
     const dentro = new Set<string>()
     /** As que só têm uma ponta lá: emendam depois, que a corrente com uma de dentro já foi olhada. */

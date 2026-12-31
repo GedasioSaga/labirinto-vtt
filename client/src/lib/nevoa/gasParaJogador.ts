@@ -7,12 +7,13 @@
  * a cor, as casas e a força da nuvem do frasco. Nunca vão o id do mestre (vai um id da ordem do envio), a
  * resposta pronta, a marca de segredo nem as casas de outro andar.
  */
-import type { MapData, Region } from '../../types/map'
+import type { MapData } from '../../types/map'
 import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
 import { bitsQuePassam, casasDoPiso, gravarBits, lerBits, porBit, temBit } from '../../regras/gas'
 import { gasSugado } from '../../regras/ralo'
 import { boxOf } from './caixas'
 import { chaveDosObjetos } from './cortesDaZona'
+import type { Lugar } from './formaNoLugar'
 
 interface Centro {
   x: number
@@ -26,7 +27,7 @@ const SALAS_POR_GAS = 12
 const peloDeFora = new WeakMap<GasDaCena, Map<string, GasDaCena>>()
 
 /** As casas da grade que ficam nestas salas. */
-function casasDeDentro(gas: GasDaCena, salas: readonly Region[], dentro: (centro: Centro) => boolean): ReadonlySet<number> {
+function casasDeDentro(gas: GasDaCena, salas: readonly Lugar[], dentro: (centro: Centro) => boolean): ReadonlySet<number> {
   const deDentro = new Set<number>()
   for (const { points } of salas) {
     const caixa = boxOf(points)
@@ -44,13 +45,14 @@ function casasDeDentro(gas: GasDaCena, salas: readonly Region[], dentro: (centro
 }
 
 /**
- * O gás do andar `piso` como ele é para quem não sabe das salas fechadas `salas`, que ali são chão aberto: dentro delas vale o que há em
+ * O gás do andar `piso` como ele é para quem não sabe dos lugares fechados `salas`, que ali são chão aberto: dentro deles vale o que há em
  * volta. A casa tem gás se ele chega dos dois lados, na linha ou na coluna; se há gás lá dentro ou não, a resposta é a mesma.
+ * `lembrado`: o gás é o que ela já viu, casa por casa, e nem sempre os dois lados; fica a casa que ela viu e a que ele chega por algum.
  * Sem sala, volta o mesmo objeto.
  */
-function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly Region[], dentro: (centro: Centro) => boolean): GasDaCena {
+export function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly Lugar[], dentro: (centro: Centro) => boolean, lembrado = false): GasDaCena {
   if (salas.length === 0) return gas
-  const chave = `${piso}|${chaveDosObjetos(salas.map((r) => r.points))}`
+  const chave = `${lembrado ? 'lembrado|' : ''}${piso}|${chaveDosObjetos(salas.map((r) => r.points))}`
   const guardados = peloDeFora.get(gas) ?? new Map<string, GasDaCena>()
   const pronto = guardados.get(chave)
   if (pronto !== undefined) return pronto
@@ -72,7 +74,9 @@ function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly Region[
     const bits = new Uint8Array(lerBits(casas.bits, total))
     let mudou = false
     for (const i of deDentro) {
-      const tem = (chega(i, -1, 0) && chega(i, 1, 0)) || (chega(i, 0, -1) && chega(i, 0, 1))
+      const tem = lembrado
+        ? temBit(bits, i) && (chega(i, -1, 0) || chega(i, 1, 0) || chega(i, 0, -1) || chega(i, 0, 1))
+        : (chega(i, -1, 0) && chega(i, 1, 0)) || (chega(i, 0, -1) && chega(i, 0, 1))
       if (temBit(bits, i) === tem) continue
       porBit(bits, i, tem)
       mudou = true
@@ -91,7 +95,7 @@ function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly Region[
  * aberto. Os ralos e as salas vêm do mapa do mestre, nunca do cortado: o ralo na zona oculta (ou secreto) também suga para ela, como a
  * comporta seca o rio.
  */
-export function gasQueVale(o: { gas: GasDaCena | undefined; mapaDoMestre: MapData; piso: number; salas: readonly Region[]; dentro: (centro: Centro) => boolean }): GasDaCena | undefined {
+export function gasQueVale(o: { gas: GasDaCena | undefined; mapaDoMestre: MapData; piso: number; salas: readonly Lugar[]; dentro: (centro: Centro) => boolean }): GasDaCena | undefined {
   const vale = gasSugado(o.gas, o.mapaDoMestre.props, o.mapaDoMestre.regions)
   return vale === undefined ? undefined : gasPeloLadoDeFora(vale, o.piso, o.salas, o.dentro)
 }

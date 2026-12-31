@@ -1,5 +1,5 @@
 import type { DoorState, Drawing, FloorPiece, MapData, MapMarker, Pin, Region, RegionPoint, Stair, Wall } from '../../types/map'
-import type { FormaNaSecreta } from './formaNaSecreta'
+import type { FormaNoLugar } from './formaNoLugar'
 import { byId, ordemComOsApagados, recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_VISION_PROBE, doorSamples, drawingSamplePoints, FLOOR_SEEN_DEPTH, floorPieceSamples, interiorSamples, mostly, PEEK_WALL_HIT, stairSamples, wallLineSamples, wallMidpoint, wallSeenSamples, wallSideSamples } from './amostras'
@@ -65,7 +65,7 @@ export function faseDaMemoria(ctx: {
   insideClosedSecretRoom: ReturnType<typeof faseDasParedesTetosEVisao>['insideClosedSecretRoom']
   escondidoSemASalaSecreta: ReturnType<typeof faseDosComodos>['escondidoSemASalaSecreta']
   passaAVista: ReturnType<typeof faseDosComodos>['passaAVista']
-  naSecreta: FormaNaSecreta
+  naSecreta: FormaNoLugar
   interiorRoofOf: ReturnType<typeof faseDasParedesTetosEVisao>['interiorRoofOf']
   inUnseenComodo: ReturnType<typeof faseDosComodos>['inUnseenComodo']
   isClosedSecret: ReturnType<typeof faseDasSalasSecretas>['isClosedSecret']
@@ -132,7 +132,7 @@ export function faseDaMemoria(ctx: {
   const lines = recallItems(map.lines, remembered?.lines, {
     allowed: () => true,
     shown: (l) => jogadorVeItem('linha', l),
-    // Na sala secreta fechada vale o que sai dela (`formaNaSecreta.ts`).
+    // Na sala secreta fechada vale o que sai dela (`formaNoLugar.ts`).
     placeOk: (l) => naSecreta.linha(l)?.points.some(escondidoSemASalaSecreta) === false,
     seenNow: (l) => passaAVista(naSecreta.linha(l)?.points ?? []) || comodoSeenShape(l.points),
     unseenOk: (l) => exploredShape(l.points),
@@ -163,7 +163,7 @@ export function faseDaMemoria(ctx: {
    * régua da Área que contém o prédio (`swallowedByClosedRoof`). Uma ponta do
    * cais sob a casa apagava o cais inteiro e a textura dele (12/11/2026).
    *
-   * SALA SECRETA FECHADA (30/12/2026): as amostras já vêm sem o que acaba nela (`formaNaSecreta.ts`). O desenho que está todo lá
+   * SALA SECRETA FECHADA (30/12/2026): as amostras já vêm sem o que acaba nela (`formaNoLugar.ts`). O desenho que está todo lá
    * (o tapete, o piso dela) não tem nenhuma; o que só passa por ela (a estrada, o gramado) sai INTEIRO, também no trecho de
    * dentro: a vista atravessa a sala e mostra o fundo.
    */
@@ -267,6 +267,8 @@ export function faseDaMemoria(ctx: {
   /** Versão ATUAL de cada região: o nome que o mestre esconde agora não volta pela memória. */
   const currentRegions = new Map(map.regions.map((r) => [r.id, r]))
 
+  /** À vista, com a sala secreta fechada como chão aberto: para o que só passa por ela. */
+  const vistaComoChao = (p: RegionPoint): boolean => isVisible(p) || (naSecreta.dentro(p) && passaAVista([p]))
   const visibleDoorIds: string[] = []
   const walls = recallItems(map.walls, remembered?.walls, {
     allowed: (w) => !w.hidden,
@@ -279,7 +281,9 @@ export function faseDaMemoria(ctx: {
     },
     seenNow: (w) => {
       // Parede com textura: também a meia espessura + 1 px (`wallSeenSamples`).
-      if (w.door !== null ? doorSamples(w, DOOR_VISION_PROBE).some(isVisible) : wallSeenSamples(w, map.grid).some(isVisible)) return true
+      // O pedaço da parede curva que só passa pela sala secreta fechada é parede como em volta.
+      const aVista = soltasNaTela.has(w) ? vistaComoChao : isVisible
+      if (w.door !== null ? doorSamples(w, DOOR_VISION_PROBE).some(aVista) : wallSeenSamples(w, map.grid).some(aVista)) return true
       // Cômodo visto agora: as mesmas amostras de `inKnownComodoWall`, fora da sala escondida.
       if (!memoryMode || inHiddenPlace(wallMidpoint(w))) return false
       const probe = (explored?.cell ?? map.grid) * DOOR_EXPLORED_PROBE_CELLS
@@ -573,21 +577,32 @@ export function faseDaMemoria(ctx: {
   })
   // A rua mexida é lembrada casa por casa (`ruasLembradas.ts`); a que está como ela a conhece sai do Chão de agora.
   const ehRua = ruasQueSaemEmTrechos({ offFloor: map.offFloor, floor: chaoDaCena }, cenaComBairro)
+  /** A rua no lugar fechado é a que ela pode ver: quando ele se abre longe dela, o que havia ali é novo. */
+  const comoElaPodeVer = (f: FloorPiece): readonly FloorPiece[] => {
+    const deFora = !ehRua(f) || cortarRua === undefined ? [f] : cortarRua(f)
+    return deFora.length === 0 || (deFora.length === 1 && deFora[0].id === f.id) ? deFora : [f]
+  }
   const ruas = ruasParaJogador({
-    floor: chaoDaCena,
+    floor: cortarRua === undefined ? chaoDaCena : chaoDaCena.flatMap(comoElaPodeVer),
     lembrado: remembered?.ruas,
     conhecidas: remembered?.floor,
     grid: map.grid,
     emTrechos: ehRua,
     conhece: talvezConheca,
     talvez: onde,
-    aVista: isVisible,
+    aVista: vistaComoChao,
     lembra: (id) => cenaComBairro && floor.plan.has(id),
     naTela: (f) => (ehRua(f) ? trechosConhecidos(f, map.grid, conheceOTerreno, trechoTalvez).length > 0 : chaoPronto.some((pecas) => pecas.some((p) => p.id === f.id))),
     emDia: (id, nova) => mesmaRua(floor.plan.get(id) ?? null, nova, map.grid),
   })
   const daCena = byId(chaoDaCena.filter((f) => ruas?.mexidas.has(f.id) === true))
-  const semAZona = cortarRua ?? ((f: FloorPiece): readonly FloorPiece[] => [f])
+  /** A rua num lugar fechado para ela é a do lado de fora: acaba na entrada dele, ou passa inteira, e ali conta como em volta. */
+  const semASecreta = (f: FloorPiece): readonly FloorPiece[] => {
+    const deFora = naSecreta.rua(f)
+    return deFora === null ? [] : [deFora]
+  }
+  const semAZona = (f: FloorPiece): readonly FloorPiece[] => (cortarRua?.(f) ?? [f]).flatMap(semASecreta)
+  const conheceARua = (p: RegionPoint): boolean => talvezConheca(p) && conhecidoSemASalaSecreta(p)
   const pedacosDeMexida = new Set([...(ruas?.mexidas.keys() ?? []), ...[...daCena.values()].flatMap((f) => semAZona(f).map((pedaco) => pedaco.id))])
   const deAgora = byId(chaoPerto)
   // Quem decide se a rua sai em trechos é a peça do mestre: a que a visão só raspa já perdeu o material em `floorForPlayer`, e iria
@@ -595,14 +610,14 @@ export function faseDaMemoria(ctx: {
   const saidas = chaoDaCamada.map((f, i) => {
     if (!emPedacos(f)) return { id: f.id, pecas: chaoPronto[i] }
     const atual = pedacosDeMexida.has(f.id) ? undefined : deAgora.get(f.id)
-    const trechos = atual === undefined ? [] : trechosConhecidos(atual, map.grid, conheceOTerreno, trechoTalvez)
+    const trechos = atual === undefined ? [] : semASecreta(atual).flatMap((parte) => trechosConhecidos(parte, map.grid, conheceARua, trechoTalvez))
     return { id: f.id, pecas: trechos.length > 0 && vaiNoFio(f) ? trechos : [] }
   })
   const playerFloor = chaoComAsRuas(saidas, ruas, (id, rua) => {
     const atual = daCena.get(id)
     if (atual?.hidden === true) return []
     const nova = atual !== undefined && ehRua(atual) && !hiddenFloorIds.has(id) ? atual : null
-    return pedacosDaRuaMexida(rua, nova, { grid: map.grid, conhece: conheceOTerreno, cortar: (f) => (f.hidden === true || !jogadorVeItem('peca', f) ? [] : semAZona(f)) })
+    return pedacosDaRuaMexida(rua, nova, { grid: map.grid, conhece: conheceARua, cortar: (f) => (f.hidden === true || !jogadorVeItem('peca', f) ? [] : semAZona(f)) })
   })
   /** As paredes que vão para ela, com a apagada que ela lembra no lugar em que estava: a ordem delas é a do desenho. */
   const comAsParedesLembradas = (saem: Wall[]): Wall[] => {
