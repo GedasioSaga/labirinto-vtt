@@ -7,7 +7,9 @@ import { canais, type Tinta } from '../../pixi/luz/partePura'
 import type { MapData } from '../../types/map'
 import type { IdDaAtmosfera } from '../../types/mapa/atmosfera'
 import { numerosNaTela } from '../atmosfera/receitas'
+import { gravarQuintal, type PecaDoQuintal } from '../cidade/blocoDoQuintal'
 import { FABRICA_DO_IMPERIO } from '../cidade/imperio/estilos'
+import { luzesDoImperio } from '../cidade/imperio/luzesDoImperio'
 import { cidadeErguida } from '../cidade/mar/mar.testkit'
 import { escolhasLidas } from '../cidade/pronta/escolhas'
 import { casasDaComum, casasNaCidade } from '../cidade/pronta/planta'
@@ -49,6 +51,9 @@ describe('a cor da hora', () => {
     const arena = capital.cidade?.obras?.find((pilha) => pilha.length > 1 && pilha[0][4] === 39)
     const dela: MapData = { ...capital, cidade: undefined, estiloDasCasas: { corDaHora: 1, luz: 0.7 }, casasVistas: [{ id: 'o', c: [arena?.[0][1] ?? 0, arena?.[0][2] ?? 0, 0, 0, 0, 0], ...(arena === undefined ? {} : { o: arena }) }] }
     expect([arena !== undefined, quantas({ ...dela, floor: [] })]).toEqual([true, 3])
+    // O jardim que gira encolhe um pouco para caber, e o caminho de 3,96 casas dele segue aceso; o de 3, não.
+    const caminho = (w: number): PecaDoQuintal => ({ tipo: 'piso', f: 0, x: 8, y: 8, giro: 0, w, d: 9, piso: 'marmore', lados: 15, camada: 0 })
+    expect([3.96, 3].map((w) => luzesDoImperio([], gravarQuintal([caminho(w)])).length)).toEqual([1, 0])
   })
 
   it('com uma atmosfera ligada, o dourado não dobra, as luzes não estouram e a noite não apaga; sem a cor da hora as duas se multiplicam como antes', () => {

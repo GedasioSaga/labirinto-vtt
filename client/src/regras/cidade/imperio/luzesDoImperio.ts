@@ -10,8 +10,8 @@ import { doNumeros } from './corpos'
 
 const [LANTERNA, CUPULA, PORTA] = [0xffb866, 0xffd696, 0xffc06c]
 const PISOS_COM_LANTERNA: ReadonlySet<string> = new Set(['marmore', 'mosaico', 'lajota', 'areia'])
-/** Em casas: o pátio menor que isto não tem lanterna no meio. */
-const MENOR_PATIO = 4
+/** Em casas: o pátio menor que isto não tem lanterna no meio. São as 4 da pintura com folga: o monumento que gira encolhe um pouco para caber, e o jardim apagava. */
+const MENOR_PATIO = 3.7
 /** A que altura do comprimento da arena fica cada fogo. */
 const NA_ARENA = [-0.3, 0, 0.3]
 const MENOR_CUPULA = 6
