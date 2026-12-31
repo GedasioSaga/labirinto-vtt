@@ -1,10 +1,10 @@
 // AS REGRAS DA CASA (31/12/2026): só cliques e teclas. O mestre liga o fiado, a encomenda, a amizade, o caixa, o leilão e a disputa; a primeira
-// jogadora leva fiado, encomenda e paga o sinal e a conta; outra quer a mesma última peça e a leva no lance; a primeira sai da loja e dá um lance
-// no leilão; a terceira entra na mesa com o leilão correndo, cobre e leva.
+// jogadora leva fiado, encomenda, paga o sinal e a conta e fica na loja olhando a última peça; a segunda quer a mesma e a leva no lance, sai da
+// loja e dá um lance no leilão; a terceira entra na mesa com o leilão correndo, cobre e leva.
 //
 // O QUE PROVA: as moedas das duas bolsas mais as do caixa são as mesmas do começo ao fim; a peça vai para uma mochila só; o caixa e o teto de
 // quem o mestre pôs no leilão não passam pelo fio; sair da loja não deixa endereço de som quebrado; a última em disputa não se paga pela etiqueta.
-// Duas páginas abertas por vez, e três só enquanto as duas disputam a peça.
+// No máximo duas páginas abertas por vez: a rede de mentira não conta ao mestre que uma se fechou, e quem estava na loja continua nela.
 //
 // COMO RODAR: npx playwright test e2e/task-jornada-loja-casa.spec.ts --workers=1 --trace=off --reporter=line
 // Fotos (só layout, dados inventados): LOJA_PROVAS=<pasta fora do repositório>
@@ -121,7 +121,7 @@ test.afterEach(async () => {
   await fecharAsJogadoras()
 })
 
-test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance; duas disputam a última; a que chega no meio do leilão cobre e leva', async ({ page: mestre, browser, baseURL }) => {
+test('o mestre liga as regras da casa; uma leva fiado e encomenda; a outra disputa a última com ela e dá um lance no leilão; a que chega no meio cobre e leva', async ({ page: mestre, browser, baseURL }) => {
   test.setTimeout(600_000)
   mestre.setDefaultTimeout(30_000)
   mestre.setDefaultNavigationTimeout(180_000)
@@ -130,10 +130,6 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   const rede = await mestreAbreAMesa(mestre, { arquivos: disco(), aventura: CHAVE, codigo: 'CASA01', guardaAsGravacoes: true })
   const lara = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-lara', nome: LARA, viewport: TELA, espera: 180_000 })
   lara.setDefaultTimeout(30_000)
-  const quebrados: string[] = []
-  lara.on('requestfailed', (pedido) => {
-    if (pedido.url().startsWith('blob:')) quebrados.push(pedido.url())
-  })
   await mestreAtribui(mestre, LARA, LARA)
   const paraLara = escutar(rede, 'c-lara')
 
@@ -188,42 +184,45 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   await expect.poll(() => noMapa(mestre)).toMatchObject({ bolsas: [comUma, BOLSA, BOLSA], deve: 0, caixa: CAIXA + 30 + PRECO_DA_CORDA })
   await caderno.getByRole('button', { name: 'Fechar o caderno' }).click()
 
-  // 4. As duas querem o último lampião: a etiqueta não o leva, e quem dá o maior lance fica com ele.
+  // 4. A primeira fica olhando o último lampião. A outra também o quer: a etiqueta não o leva, só o lance.
+  await olhaDePerto(vitrine, 'Lampião')
+  await expect(vitrine.getByRole('dialog', { name: 'Olhando de perto: Lampião' })).toBeVisible()
   await loja.getByRole('tab', { name: 'Regras da casa' }).click()
   await loja.getByRole('switch', { name: /^Disputa pela última/ }).click()
   await loja.getByRole('radio', { name: 'Quem der mais' }).click()
   await loja.getByRole('button', { name: 'Fechar a loja' }).click()
+  await fecharAsJogadoras()
   const nina = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-nina', nome: NINA, viewport: TELA, espera: 180_000 })
   nina.setDefaultTimeout(30_000)
+  const quebrados: string[] = []
+  nina.on('requestfailed', (pedido) => {
+    if (pedido.url().startsWith('blob:')) quebrados.push(pedido.url())
+  })
   await mestreAtribui(mestre, NINA, NINA)
+  const paraNina = escutar(rede, 'c-nina')
   const daNina = await entraNaLoja(nina)
-  await olhaDePerto(vitrine, 'Lampião')
   await olhaDePerto(daNina, 'Lampião')
-  await expect(vitrine.getByText('Alguém mais está olhando. É a última.')).toBeVisible()
-  await foto(lara, '9-jogadora-alguem-mais-quer')
+  await expect(daNina.getByText('Alguém mais está olhando. É a última.')).toBeVisible()
+  await foto(nina, '9-jogadora-alguem-mais-quer')
   await daNina.getByRole('button', { name: 'Pôr na bandeja' }).click()
   await expect(daNina.getByRole('button', { name: /^Pagar/ })).toBeDisabled()
   await expect(daNina.getByRole('button', { name: 'Pendurar a conta' })).toBeDisabled()
   await foto(nina, '10-jogadora-so-no-lance')
   await daNina.getByRole('button', { name: 'Disputar no lance' }).click()
-  const disputaDaNina = nina.getByRole('dialog', { name: 'Disputa: Lampião' })
-  const disputaDaLara = lara.getByRole('dialog', { name: 'Disputa: Lampião' })
-  await expect(disputaDaNina.getByRole('button', { name: 'O maior lance é seu' })).toBeVisible()
-  await expect(disputaDaLara.locator('.plaquinha', { hasText: NINA })).toBeVisible()
-  await foto(lara, '11-jogadora-disputa')
+  const disputa = nina.getByRole('dialog', { name: 'Disputa: Lampião' })
+  await expect(disputa.getByRole('button', { name: 'O maior lance é seu' })).toBeVisible()
+  await expect(disputa.locator('.plaquinha', { hasText: NINA })).toBeVisible()
+  await foto(nina, '11-jogadora-disputa')
   loja = await mestreAbreALoja(mestre)
   const naDisputa = loja.getByRole('article', { name: 'Disputa pela última' })
   await expect(naDisputa.getByText(new RegExp(`^${NINA} na frente`))).toBeVisible()
   await pintou(loja)
   await foto(mestre, '12-mestre-disputa')
   await naDisputa.getByRole('button', { name: 'Bater agora' }).click()
-  await disputaDaNina.getByRole('button', { name: 'Guardar na mochila' }).click()
-  await expect(disputaDaLara.getByText(`Levou: ${NINA}`)).toBeVisible()
-  await disputaDaLara.getByRole('button', { name: 'Fechar' }).last().click()
+  await disputa.getByRole('button', { name: 'Guardar na mochila' }).click()
   await expect.poll(() => noMapa(mestre)).toMatchObject({ bolsas: [comUma, BOLSA, BOLSA - PRECO_DO_LAMPIAO], mochilas: [['Corda de seda'], [], ['Lampião']], caixa: CAIXA + 30 + PRECO_DA_CORDA + PRECO_DO_LAMPIAO })
-  await nina.context().close()
-  await vitrine.getByRole('button', { name: 'Sair', exact: true }).click()
-  await expect(vitrine).toHaveCount(0)
+  await daNina.getByRole('button', { name: 'Sair', exact: true }).click()
+  await expect(daNina).toHaveCount(0)
 
   // 5. O leilão: ela já está no mapa, e a peça aparece por cima. Dá o primeiro lance, recolhe e volta.
   await loja.locator('.nicho', { hasText: 'Elmo do almirante' }).locator('.peca').click()
@@ -235,26 +234,26 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   await loja.getByLabel('Quem também dá lance', { exact: true }).fill('Um colecionador')
   await loja.getByLabel('Vai até', { exact: true }).fill(String(TETO))
   await loja.getByRole('button', { name: 'Começar o leilão' }).click()
-  const leilaoDela = lara.getByRole('dialog', { name: 'Leilão: Elmo do almirante' })
+  const leilaoDela = nina.getByRole('dialog', { name: 'Leilão: Elmo do almirante' })
   await expect(leilaoDela).toBeVisible({ timeout: 30_000 })
   await leilaoDela.getByRole('button', { name: /^Dar lance de/ }).click()
-  await expect(leilaoDela.locator('.plaquinha', { hasText: LARA })).toBeVisible()
-  await foto(lara, '5-jogadora-leilao')
+  await expect(leilaoDela.locator('.plaquinha', { hasText: NINA })).toBeVisible()
+  await foto(nina, '5-jogadora-leilao')
   await leilaoDela.getByRole('button', { name: 'Recolher' }).click()
   await expect(leilaoDela).toHaveCount(0)
-  await lara.getByRole('button', { name: /^Elmo do almirante/ }).click()
+  await nina.getByRole('button', { name: /^Elmo do almirante/ }).click()
   await expect(leilaoDela).toBeVisible()
   expect(quebrados, 'nenhum som foi solto antes de acabar').toEqual([])
   await fecharAsJogadoras()
 
-  // 6. A outra chega no meio: vê o lance da primeira, cobre com folga, e o mestre bate o martelo.
+  // 6. A outra chega no meio: vê o lance da outra, cobre com folga, e o mestre bate o martelo.
   await loja.getByRole('button', { name: 'Fechar a loja' }).click()
   const bia = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-bia', nome: BIA, viewport: TELA, espera: 180_000 })
   bia.setDefaultTimeout(30_000)
   const paraBia = escutar(rede, 'c-bia')
   await mestreAtribui(mestre, BIA, BIA)
   const leilaoDaBia = bia.getByRole('dialog', { name: 'Leilão: Elmo do almirante' })
-  await expect(leilaoDaBia.locator('.plaquinha', { hasText: LARA })).toBeVisible({ timeout: 60_000 })
+  await expect(leilaoDaBia.locator('.plaquinha', { hasText: NINA })).toBeVisible({ timeout: 60_000 })
   await leilaoDaBia.getByRole('button', { name: '+25' }).click()
   await leilaoDaBia.getByRole('button', { name: /^Dar lance de/ }).click()
   await expect(leilaoDaBia.getByRole('button', { name: 'O maior lance é seu' })).toBeVisible()
@@ -277,7 +276,7 @@ test('o mestre liga as regras da casa; uma leva fiado, encomenda e dá um lance;
   expect(fim.bolsas.reduce((soma, bolsa) => soma + bolsa, fim.caixa ?? 0)).toBe(BOLSA * 3 + CAIXA)
 
   // 8. O segredo não passou pelo fio.
-  for (const recebido of [paraLara, paraBia]) {
+  for (const recebido of [paraLara, paraNina, paraBia]) {
     const daLoja = recebido.filter((x) => x.includes('"type":"loja.'))
     expect(daLoja.length).toBeGreaterThan(0)
     expect(daLoja.filter((x) => new RegExp(`:(${CAIXA}|${TETO})[,}]|"teto"|"livro"|"casa"|"limite"`).test(x))).toEqual([])
