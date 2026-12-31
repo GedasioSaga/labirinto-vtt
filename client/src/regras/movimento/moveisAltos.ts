@@ -66,7 +66,9 @@ const ALTOS: readonly TipoMobilia[] = [
   // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
   // O dieselpunk (31/12/2026): a máquina de mais de uma pessoa, o veículo fechado e o avião no chão.
-  'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
+  'turbogerador', 'motorADiesel', 'prensaHidraulica', 'fornoDeFundicao', 'bombaDePetroleo', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra', 'aviaoAHelice',
+  // O vulcão (30/12/2026): as duas pedras com lava, da altura de uma pessoa.
+  'altarDeLava', 'forjaDeLava',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -88,7 +90,7 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   // Os pontos turísticos (30/12/2026).
   'montanhaRussa', 'bilheteria', 'portalDoPasseio',
   // O vulcão (30/12/2026).
-  'colunaDeBasalto', 'estatuaDePedraNegra',
+  'colunaDeBasalto', 'estatuaDePedraNegra', 'casaNaCinza',
   // O dieselpunk (31/12/2026).
   'chamineDeFabrica',
   // Construções: torres, casas e abrigos.

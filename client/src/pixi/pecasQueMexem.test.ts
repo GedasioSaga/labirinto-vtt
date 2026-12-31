@@ -225,7 +225,8 @@ describe('o registro dos móveis que mexem', () => {
     // motor avulso, e os seis destruídos, que soltam fumaça (o balão de cesto só solta nela). A base de transmissão (30/12/2026), 3: os dois
     // geradores de fora e o cano que vaza.
     // E o gêiser (30/12/2026), nas duas versões com vapor.
-    expect(conferidos).toBe(62)
+    // O dieselpunk (31/12/2026) soma 10: as chaminés, o motor, o turbogerador e as outras máquinas com fumaça.
+    expect(conferidos).toBe(72)
   })
 })
 

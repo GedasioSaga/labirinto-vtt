@@ -1358,7 +1358,7 @@ describe('catálogo do painel: só peça com desenho pronto', () => {
     const itens = TIPOS_NO_CATALOGO.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: GRUPOS_DE_OBJETO.find((g) => g.id === grupoDoObjeto(tipo))?.titulo ?? '' }))
     // O cadinho de fundição (15/12/2026) tem "metal fundido" nas palavras da busca: vem depois das três. E o pórtico (28/12/2026), "detector de metal".
     // E a forja de lava (30/12/2026), que derrete metal.
-    expect(acharObjetos(itens, 'metal').map((item) => item.tipo)).toEqual(['sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'cadinhoDeFundicao', 'porticoDetector', 'forjaDeLava'])
+    expect(acharObjetos(itens, 'metal').map((item) => item.tipo)).toEqual(['sucataChapas', 'sucataEngrenagens', 'sucataTambores', 'cadinhoDeFundicao', 'porticoDetector', 'forjaDeLava', 'fornoDeFundicao'])
     // Por "sucata": as três pelo nome e, depois, os destroços, os escombros de pedra, os ossos, os quatro do
     // lote 11 (11/11/2026: a carroça quebrada, o barril quebrado, a viga caída e a armadura enferrujada) com a
     // caixa quebrada (16/11/2026), a armadura despedaçada do lote 15 (11/11/2026) e o crânio do lote 17

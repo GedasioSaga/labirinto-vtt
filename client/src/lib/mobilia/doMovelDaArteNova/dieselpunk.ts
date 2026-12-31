@@ -166,7 +166,7 @@ export const FICHAS_DO_DIESELPUNK: Readonly<Record<IdDoDieselpunk, MovelDaArteNo
     artigo: 'um tanque de guerra',
     tamanho: { largura: 5, altura: 3 },
     alturaDaSombra: 1.3,
-    palavras: ['tanque', 'blindado', 'canhão', 'torre', 'esteiras', 'artilharia', ...DA_GUERRA],
+    palavras: ['tanque', 'blindado', 'canhão', 'esteiras', 'artilharia', ...DA_GUERRA],
     versoes: [{ id: 'medio', nome: 'De um canhão' }, { id: 'deDoisCanhoes', nome: 'De dois canhões, gasto' }, { id: 'queimado', nome: 'Queimado', semLuz: true }],
     riscos: [linha(-0.92, -0.9, 0.86, -0.9, 0.86, -0.56, -0.92, -0.56, -0.92, -0.9), linha(-0.92, 0.9, 0.86, 0.9, 0.86, 0.56, -0.92, 0.56, -0.92, 0.9), anel(-0.1, 0, 0.32, 0.46), linha(0.2, -0.08, 0.94, -0.08, 0.94, 0.08, 0.2, 0.08)],
   },
