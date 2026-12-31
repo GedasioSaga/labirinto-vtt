@@ -6,6 +6,8 @@ let cobrindo = 0
 const ouvintes = new Set<(coberta: boolean) => void>()
 const avisar = (): void => ouvintes.forEach((ouvir) => ouvir(cobrindo > 0))
 
+export const telaEstaCoberta = (): boolean => cobrindo > 0
+
 /** Devolve o descobrir, que só vale uma vez. */
 export function cobrirATela(): () => void {
   cobrindo += 1
