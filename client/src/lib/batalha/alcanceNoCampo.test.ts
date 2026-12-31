@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { RECEITAS } from '../../regras/atmosfera/receitas'
 import type { MapData, Token } from '../../types/map'
 import { createEmptyMap } from '../mapFactory'
 import { criarCalculoDoAlcance } from './alcanceNoCampo'
@@ -48,5 +49,15 @@ describe('alcance de andar com a Muralha (L7, MUR)', () => {
     const depois = calcular(map, 'ana', 4, [])
     expect(tem(depois, 6, 4), 'acabou a Muralha: a casa dela volta ao alcance').toBe(true)
     expect(tem(depois, 8, 4), 'e a casa atrás, a 4 blocos em linha reta').toBe(true)
+  })
+
+  it('a neve da atmosfera que dobra o passo encurta as casas, e ligá-la no meio da vez refaz a conta', () => {
+    const calcular = criarCalculoDoAlcance()
+    const map = mapaDaAventura()
+    expect(tem(calcular(map, 'ana', 4, []), 8, 4)).toBe(true)
+    const naNeve = calcular({ ...map, atmosferaNaTela: { n: RECEITAS.nevasca.numeros, passo: 2 } }, 'ana', 4, [])
+    expect(tem(naNeve, 6, 4), 'duas casas na neve comem os 4 blocos').toBe(true)
+    expect(tem(naNeve, 7, 4)).toBe(false)
+    expect(tem(calcular(map, 'ana', 4, []), 8, 4), 'passou a neve: volta tudo').toBe(true)
   })
 })
