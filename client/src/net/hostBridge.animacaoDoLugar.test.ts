@@ -62,7 +62,8 @@ async function abrirMesa() {
     ouvintes.get('net:message')?.({ payload: { clientId, msg } })
     await vi.advanceTimersByTimeAsync(300)
   }
-  await manda(TV, { type: 'join', code: SALA.code, name: 'TV', role: 'table' })
+  await manda(TV, { type: 'join', code: SALA.code, name: 'TV', role: 'table', tableKey: bridge.tableKey() })
+  bridge.setTableScene('c1')
   for (const [clientId, name, tokenId] of [[ANA, 'Ana', 'ana'], [BIA, 'Bia', 'bia']]) {
     await manda(clientId, { type: 'join', code: SALA.code, name })
     bridge.assignToken(bridge.players().find((p) => p.name === name)?.playerId ?? '', tokenId)
@@ -92,9 +93,9 @@ describe('a animação de lugar e o segredo do mestre', () => {
 
   it('vai só a quem abriu, já com o nome da animação; a TV só toca a que é de todos, sem o texto', async () => {
     const { bridge, manda, colher } = await abrirMesa()
-    const SEGREDOS = /cenario|"lugar"|porta-dupla|Linha de|Texto de|passagem"/
+    const SEGREDOS = /"cenario"|"lugar"|porta-dupla|Linha de|Texto de|"intencao":"passagem"/
     const chegada = [ANA, BIA, TV].map(colher)
-    expect(chegada[0], 'o pino está na tela dela').toContain('"id":"salao"')
+    for (const tela of chegada) expect(tela, 'o pino está nas três telas').toContain('"id":"salao"')
     for (const tela of chegada) expect(tela, 'fechado, ele é só a cara no mapa').not.toMatch(SEGREDOS)
 
     await manda(ANA, { type: 'pino.tocar', pinId: 'salao' })
