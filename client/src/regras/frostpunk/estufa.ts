@@ -5,7 +5,7 @@ import { ANEXO, ESTUFA, SALAO } from './cara'
 import { comodo, obraDoFrio, type Frio } from './obra'
 
 export const plantaDaEstufa: Frio = (pedido) => {
-  const { tamanho, estado } = pedido
+  const { tamanho } = pedido
   const [w, h] = porTamanho(tamanho, [33, 25], [39, 29], [48, 34])
   const [x0, y0, y1] = [3.2, 4.2, h - 6.2]
   const xs = porTamanho(tamanho, 14.6, 17.4, 21.6)
@@ -20,7 +20,7 @@ export const plantaDaEstufa: Frio = (pedido) => {
   o.terreno()
   o.rua(1, [[gs, h - 0.8], [gs, y1 + 0.3]])
   o.rua(0.8, [[gs, y1 + 2.6], [ge, y1 + 2.4], [ge, y1 + 0.3]])
-  const naEstufa = o.quarto(estufa, ESTUFA, { chao: 'terra-arada', semParede: [1], ...(estado === 'emRuina' ? { semTeto: true } : {}) })
+  const naEstufa = o.quarto(estufa, ESTUFA, { chao: 'terra-arada', semParede: [1], ...(o.emRuina ? { semTeto: true } : {}) })
   const naCozinha = o.quarto(cozinha, ANEXO, { chao: 'concreto' })
   const noSalao = o.quarto(salao, SALAO, { chao: 'madeira-gasta', principal: true, semParede: [0] })
   o.porta([ge, y1], 2, 'double', 'deitada')
@@ -47,7 +47,8 @@ export const plantaDaEstufa: Frio = (pedido) => {
   o.naParede(estufa, 'oeste', 'canosDeParede', 0.72)
   o.naParede(estufa, 'norte', 'barril', 0.06)
   o.naParede(estufa, 'norte', 'sacosDeGrao', 0.9)
-  if (estado === undefined || estado === 'funcionando') for (const [x, y] of [[x0 + 1.4, y1 - 1.6], [xs - 1.3, y0 + 1.6]] satisfies Ponto[]) o.solto(estufa, 'salamandra', [x, y], { folga: 0.12 }, 4)
+  // O fogareiro não tem versão apagada: congelada ou em ruína, a estufa fica sem ele.
+  for (const [x, y] of [[x0 + 1.4, y1 - 1.6], [xs - 1.3, y0 + 1.6]] satisfies Ponto[]) o.soSe(o.funcionando, () => o.solto(estufa, 'salamandra', [x, y], { folga: 0.12 }, 4))
 
   // A cozinha e o salão: as panelas de um lado, as mesas compridas do outro, cada uma no seu passo.
   o.naParede(cozinha, 'norte', 'panelaoDoRefeitorio', 0.24, { versao: 'cheio' })
@@ -81,12 +82,12 @@ export const plantaDaEstufa: Frio = (pedido) => {
   o.poste([ge - 2, y1 + 1.4])
   o.solto(patio, 'treno', [(ge + gs) / 2, h - 2.2], { versao: 'deCarga', giro: 90 + o.entre(-12, 12), folga: 0.15 }, 3)
   o.solto(patio, 'caixoteNevado', [ge + 2.4, h - 2], { versao: 'trio', giro: o.entre(0, 90), folga: 0.12 }, 2)
-  if (estado === 'emRuina') for (const c of [estufa, salao, patio]) o.entulhar(c, 3)
   o.tralha(comodo(1.2, 0.6, w - 1.2, h - 0.6), porTamanho(tamanho, 4, 6, 9))
+  for (const c of [estufa, salao, patio]) o.soSe(o.emRuina, () => o.entulhar(c, 3))
   o.geloNasParedes(estufa, 2)
   o.geloNasParedes(salao, 3)
-  o.neveNosCantos(porTamanho(tamanho, 22, 28, 38), [estufa, cozinha, salao])
   o.beiraBrava(porTamanho(tamanho, 5, 7, 10))
+  o.neveNosCantos(porTamanho(tamanho, 22, 28, 38), [estufa, cozinha, salao])
   return o.pronta(
     [
       { onde: { sala: naEstufa }, quantos: porTamanho(tamanho, 1, 2, 3), fazer: 'trabalha', nome: 'Horta' },

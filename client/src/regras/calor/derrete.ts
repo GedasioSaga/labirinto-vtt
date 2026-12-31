@@ -1,7 +1,7 @@
-import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
+import { pieceDistance } from '../../lib/floorSdf'
 import { efeitoEmVigor } from '../../lib/mobilia/efeitosDaPeca'
 import { pisoDe } from '../../lib/pisoDaEntidade'
-import type { FloorPiece, MapData, PropPiece } from '../../types/map'
+import type { FloorPiece, FloorShape, MapData, PropPiece } from '../../types/map'
 import { classeDoChao } from '../bordas/tabelas'
 
 /**
@@ -19,11 +19,10 @@ export interface FonteDeCalor {
   readonly piso: number
 }
 
-/** O shader da neve do Ambiente tem oito vagas; as mais largas ganham. */
+/** O shader da neve do Ambiente tem oito vagas por andar, e as mais largas ganham (`pixi/chaoMolhado.ts`). A mancha do chão não tem limite. */
 export const FONTES_NO_MAXIMO = 8
 /** A peça redonda ocupa o meio do quadrado dela: o calor sai da beira do desenho, não do canto. */
 const DO_MEIO_A_BEIRA = 0.46
-const LADOS_DA_MANCHA = 40
 
 type Peca = Pick<PropPiece, 'id' | 'x' | 'y' | 'width' | 'height' | 'mobilia' | 'mobiliaVersao' | 'efeitos' | 'hidden' | 'piso'>
 
@@ -38,9 +37,9 @@ export function fontesDeCalor(props: readonly Peca[], grid: number): readonly Fo
     if (calor === null || !calor.ligado) return []
     return [{ id: prop.id, x: prop.x, y: prop.y, raio: Math.max(prop.width, prop.height) * DO_MEIO_A_BEIRA + calor.valor * grid, piso: pisoDe(prop) }]
   })
-  const asMaiores = fontes.sort((a, b) => b.raio - a.raio).slice(0, FONTES_NO_MAXIMO)
-  guardadas.set(props, { grid, fontes: asMaiores })
-  return asMaiores
+  fontes.sort((a, b) => b.raio - a.raio)
+  guardadas.set(props, { grid, fontes })
+  return fontes
 }
 
 /** Quanto do branco sobra neste ponto: 0 junto da fonte, 1 fora do alcance de todas. */
@@ -53,47 +52,21 @@ export function neveQueSobra(fontes: readonly FonteDeCalor[], x: number, y: numb
 /** A parte do alcance em que não sobra neve nenhuma; daí até a beira ela volta aos poucos. */
 export const INICIO_DA_VOLTA = 0.7
 
-const ehNeveOuGelo = ({ op, hidden, material }: FloorPiece): boolean =>
-  op === 'add' && hidden !== true && material !== undefined && (classeDoChao(material) === 'neve' || material === 'gelo' || material.startsWith('gelo-rachado'))
+/** O material desta peça, se ela é neve ou gelo que o calor derrete. */
+const neveDa = ({ op, hidden, material }: FloorPiece): string | null =>
+  op === 'add' && hidden !== true && material !== undefined && (classeDoChao(material) === 'neve' || material === 'gelo' || material.startsWith('gelo-rachado')) ? material : null
 
-/** A mancha encosta nesta peça: o meio dela, ou algum ponto de dois anéis. */
-function encosta(peca: FloorPiece, f: FonteDeCalor): boolean {
-  if (pisoDe(peca) !== f.piso) return false
-  const b = pieceBounds(peca)
-  if (b.minX > f.x + f.raio || b.maxX < f.x - f.raio || b.minY > f.y + f.raio || b.maxY < f.y - f.raio) return false
-  if (pieceDistance(peca, f.x, f.y) <= 0) return true
-  return [0.55, 0.9].some((parte) => Array.from({ length: 12 }, (_nada, i) => (i * Math.PI) / 6).some((a) => pieceDistance(peca, f.x + Math.cos(a) * f.raio * parte, f.y + Math.sin(a) * f.raio * parte) <= 0))
-}
-
-/** Até onde a neve vai neste rumo, saindo da fonte: a mancha não pinta lama na grama nem no vazio além da beira dela. */
-function ateANeve(f: FonteDeCalor, neves: readonly FloorPiece[], rumo: number, raio: number): number {
-  const passo = f.raio / PASSOS_ATE_A_NEVE
-  for (let r = raio; r > passo; r -= passo) {
-    const [x, y] = [f.x + Math.cos(rumo) * r, f.y + Math.sin(rumo) * r]
-    // Um passo para dentro: a beira da neve é roída, e a lama não pode passar dela.
-    if (neves.some((n) => pieceDistance(n, x, y) <= -passo)) return r
-  }
-  return passo
-}
-const PASSOS_ATE_A_NEVE = 24
-
-/** A mancha de uma fonte: redonda e torta, sempre a mesma para o mesmo lugar, e só onde há neve ou gelo (`neves`). */
-function mancha(f: FonteDeCalor, embaixo: FloorPiece, neves: readonly FloorPiece[]): FloorPiece {
-  const fase = (f.x * 0.013 + f.y * 0.029) % (Math.PI * 2)
-  const points = Array.from({ length: LADOS_DA_MANCHA }, (_nada, i) => {
-    const a = (i * Math.PI * 2) / LADOS_DA_MANCHA
-    const r = ateANeve(f, neves, a, f.raio * (0.94 + 0.05 * Math.sin(3 * a + fase) + 0.035 * Math.sin(7 * a - fase * 1.7) + 0.02 * Math.sin(13 * a + fase * 3)))
-    return { x: f.x + Math.cos(a) * r, y: f.y + Math.sin(a) * r }
-  })
-  return { id: `calor-${f.id}`, shape: { kind: 'poly', points }, op: 'add', material: 'neve-derretida', borda: 1, soPintura: true, modifiers: embaixo.modifiers, piso: embaixo.piso, camada: embaixo.camada }
-}
+/** A mancha é redonda e torta: quanto ela entorta, e de quanto em quanto, em partes do alcance. */
+const TORTO = { amplitude: 0.07, escala: 0.55 }
+const SEMENTE_DO_TORTO = 31
 
 const prontos = new WeakMap<FloorPiece[], { readonly chave: string; readonly lista: FloorPiece[] }>()
 
 /**
- * O chão com as manchas de calor, cada uma logo acima da última neve que ela toca: o que o mestre pôs por
- * cima da neve (chapa, passarela, rua) continua por cima. Sem fonte ou sem neve por baixo devolve a MESMA
- * lista, e a lista feita fica guardada: o terreno só repinta quando alguma fonte muda de verdade.
+ * O chão com as manchas de calor, uma por fonte e por material de neve que ela alcança. Cada mancha diz que neve derrete (`derrete`), e o terreno a
+ * pinta na altura dessa neve e só onde ela está (`lib/terrenoDoChao.ts`): o que o mestre pôs por cima (chapa, rua, piso de casa) continua por cima, e
+ * a grama ao lado não vira lama. Sem fonte ou sem neve por perto devolve a MESMA lista, e a lista feita fica guardada: o terreno só repinta quando
+ * alguma fonte muda de verdade.
  */
 export function chaoComCalor(floor: FloorPiece[], props: readonly Peca[], grid: number): FloorPiece[] {
   const fontes = fontesDeCalor(props, grid)
@@ -101,13 +74,21 @@ export function chaoComCalor(floor: FloorPiece[], props: readonly Peca[], grid: 
   const chave = fontes.map((f) => `${f.id}|${f.x}|${f.y}|${f.raio}|${f.piso}`).join(';')
   const pronta = prontos.get(floor)
   if (pronta?.chave === chave) return pronta.lista
-  const acimaDe = new Map<number, FloorPiece[]>()
-  for (const f of fontes) {
-    const neves = floor.filter((peca) => ehNeveOuGelo(peca) && encosta(peca, f))
-    const i = floor.lastIndexOf(neves[neves.length - 1])
-    if (i >= 0) acimaDe.set(i, [...(acimaDe.get(i) ?? []), mancha(f, floor[i], neves)])
-  }
-  const lista = acimaDe.size === 0 ? floor : floor.flatMap((peca, i) => [peca, ...(acimaDe.get(i) ?? [])])
+  const manchas = fontes.flatMap((f): FloorPiece[] => {
+    const neves = new Map<string, FloorPiece>()
+    for (const peca of floor) {
+      const neve = neveDa(peca)
+      const qual = neve === null ? '' : `${neve}${peca.noFundo === true ? '-no-fundo' : ''}`
+      if (neve !== null && !neves.has(qual) && pisoDe(peca) === f.piso && pieceDistance(peca, f.x, f.y) < f.raio) neves.set(qual, peca)
+    }
+    const r = f.raio * (1 - TORTO.amplitude)
+    const shape: FloorShape = { kind: 'ellipse', cx: f.x, cy: f.y, rx: r, ry: r }
+    const modifiers = { noise: { amplitude: f.raio * TORTO.amplitude, scale: f.raio * TORTO.escala, seed: SEMENTE_DO_TORTO } }
+    return [...neves].map(([qual, { material, piso, camada, noFundo }]): FloorPiece => ({
+      id: `calor-${f.id}-${qual}`, shape, op: 'add', material: 'neve-derretida', derrete: material, borda: 1, soPintura: true, modifiers, piso, camada, ...(noFundo === true ? { noFundo } : {}),
+    }))
+  })
+  const lista = manchas.length === 0 ? floor : [...floor, ...manchas]
   prontos.set(floor, { chave, lista })
   return lista
 }

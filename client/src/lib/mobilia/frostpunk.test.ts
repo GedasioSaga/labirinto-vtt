@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { claroDoPulso } from '../../pixi/maquinas/luzesDaMaquina'
+import { pintadoEm } from '../../regras/lugares/roboDosLugares.testkit'
 import { chaoDoMapaComCalor, fontesDeCalor, neveQueSobra } from '../../regras/calor/derrete'
 import type { FloorPiece, MapData, Prop, TipoMobilia, Token } from '../../types/map'
 import { usaCampoDoFormato71, VERSOES_DO_FORMATO_71 } from '../doMapFile/formato71'
@@ -18,21 +19,26 @@ const PECAS: readonly TipoMobilia[] = [
 const GRADE = 50
 const AMOSTRA_MS = 100
 
-const chao = (material: string): FloorPiece => ({ id: material, op: 'add', material, modifiers: {}, shape: { kind: 'poly', points: [{ x: 0, y: 0 }, { x: 2000, y: 0 }, { x: 2000, y: 2000 }, { x: 0, y: 2000 }] } })
+const chao = (material: string, x = 0): FloorPiece => ({ id: `${material}-${x}`, op: 'add', material, modifiers: {}, shape: { kind: 'poly', points: [{ x, y: 0 }, { x: x + 2000, y: 0 }, { x: x + 2000, y: 2000 }, { x, y: 2000 }] } })
 const gerador = (mais: Partial<Prop> = {}): Prop => ({ ...criarMovel('geradorCentral', { x: 1000, y: 1000 }, GRADE, 'gerador'), ...mais })
 
 describe('as peças do frostpunk', () => {
-  it('têm 3 versões ou mais, a busca acha todas, e o calor do gerador só derrete a neve, dura o que a ficha manda e pulsa sem pular', () => {
+  it('têm 3 versões ou mais, a busca acha todas, e o calor de cada gerador só derrete a neve, dura o que a ficha manda e pulsa sem pular', () => {
     const itens = PECAS.map((tipo) => ({ tipo, rotulo: ROTULO_MOBILIA[tipo], grupo: '' }))
     for (const tipo of PECAS) expect(versoesDoMovel(tipo)?.opcoes.length ?? 0, tipo).toBeGreaterThanOrEqual(3)
     expect(acharObjetos(itens, 'frostpunk').map(({ tipo }) => tipo).sort()).toEqual([...PECAS].sort())
 
-    const materiais = (props: Prop[], floor: FloorPiece[]) => chaoDoMapaComCalor({ props, grid: GRADE }, floor).map((p) => p.material)
     const neve = [chao('neve')]
-    expect(materiais([gerador()], neve)).toEqual(['neve', 'neve-derretida'])
-    // A chapa posta por cima da neve continua por cima; onde não há neve nada muda.
-    expect(materiais([gerador()], [chao('neve'), chao('chapa-xadrez')])).toEqual(['neve', 'neve-derretida', 'chapa-xadrez'])
-    expect(materiais([gerador()], [chao('terra-arada')])).toEqual(['terra-arada'])
+    const visto = (props: Prop[], floor: FloorPiece[], x = 1000) => pintadoEm(chaoDoMapaComCalor({ props, grid: GRADE }, floor))(x, 1000)
+    expect(visto([gerador()], neve)).toBe('neve-derretida')
+    // A chapa posta por cima da neve continua por cima, e onde não há neve nada muda.
+    expect(visto([gerador()], [chao('neve'), chao('chapa-xadrez')])).toBe('chapa-xadrez')
+    expect(chaoDoMapaComCalor({ props: [gerador()], grid: GRADE }, [chao('terra-arada')])).toHaveLength(1)
+    // Outro pedaço da mesma neve, posto antes ou depois, não desliga o calor daqui.
+    for (const floor of [[chao('neve'), chao('neve', 4000)], [chao('neve', 4000), chao('neve')]]) expect([visto([gerador()], floor), visto([gerador()], floor, 5000)]).toEqual(['neve-derretida', 'neve'])
+    // Dez geradores são dez manchas.
+    const dez = Array.from({ length: 10 }, (_nada, i) => gerador({ id: `g${i}`, x: 1000 + i * 2000, efeitos: { calor: { valor: 6 } } }))
+    expect(dez.map(({ x }) => visto(dez, dez.map((_g, i) => chao('neve', i * 2000)), x))).toEqual(dez.map(() => 'neve-derretida'))
     for (const semCalor of [{ efeitos: { calor: { desligado: true } } }, { mobiliaVersao: 'congelado' }, { mobiliaVersao: 'destruido' }, { hidden: true }] satisfies Partial<Prop>[]) {
       expect(chaoDoMapaComCalor({ props: [gerador(semCalor)], grid: GRADE }, neve), JSON.stringify(semCalor)).toBe(neve)
     }

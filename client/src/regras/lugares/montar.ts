@@ -85,6 +85,8 @@ interface Herdado {
   readonly zona?: string
   /** Os ids das linhas de trem, na ordem da planta. */
   readonly linhas?: readonly string[]
+  /** O chão do mapa com o lugar que este refaz: o que passava por cima dele continua por cima. */
+  readonly chaoDeAntes?: readonly FloorPiece[]
 }
 
 /** As peças do lugar com o canto em `origem` (em casas), por cima do mapa dado. */
@@ -186,7 +188,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       ...map,
       width: Math.max(map.width, Math.ceil(ox + largura)),
       height: Math.max(map.height, Math.ceil(oy + altura)),
-      floor: chaoComOLugar(map.floor, floor, grid),
+      floor: chaoComOLugar(map.floor, floor, grid, dados.chaoDeAntes),
       regions: [...map.regions, ...regions],
       walls: [...map.walls, ...walls],
       stairs: [...map.stairs, ...stairs],
@@ -312,7 +314,7 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   const escolhas = soAsEscolhas({ ...antes, ...muda })
   const nome = nomeNaPlaca(map, antes)
   const linhas = antes.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id)
-  const dados: Herdado = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
+  const dados: Herdado = { chaoDeAntes: map.floor, ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), escolhas.entrada).map((lado) => lado * map.grid)
   const noMesmo = largura <= antes.largura && altura <= antes.altura
   // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.

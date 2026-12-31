@@ -163,7 +163,7 @@ function LugarDoMapa({ lugar, dizer }: { readonly lugar: LugarNoMapa; readonly d
     dizer(contar(refazerLugar(lugar.id, muda, zonaDoParque()), pronto))
   }
   const pedir = (pedido: Pedido): void => (lugarMexido(lugar.id) ? setPergunta(pedido) : fazer(pedido))
-  // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado ou a luz fica com o mesmo arranjo.
+  // Cada Refazer sorteia outro arranjo, no mesmo terreno e com as mesmas escolhas. Trocar o estado, a neve ou a luz fica com o mesmo arranjo.
   const outroArranjo = (): void => pedir({ muda: { semente: Math.floor(Math.random() * TETO_DA_SEMENTE_DO_LUGAR) }, pronto: `${nome} de novo, com outro arranjo.` })
   const gelado = ehDoFrostpunk(lugar.tipo)
   const trocar = ({ estado, hora, neve }: Partial<EscolhasDoLugar>): void => {

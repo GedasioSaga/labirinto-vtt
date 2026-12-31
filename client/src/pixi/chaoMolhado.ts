@@ -151,7 +151,7 @@ export interface EntradaDoChaoMolhado {
   neve: PincelDoChao | null
   /** O seco (`drawAmbiente.ts`): alfa 1 dentro de casa fechada. */
   seco: TextureSource
-  /** As fontes de calor (até 8): a neve não junta em volta delas. */
+  /** As fontes de calor do andar, das mais largas às mais estreitas: a neve não junta em volta das oito primeiras. */
   calor?: readonly FonteDeCalor[]
 }
 
@@ -277,7 +277,7 @@ export function criarChaoMolhado(): ChaoMolhado {
       caixaNeve.set(e.neve?.caixa ?? [0, 0, 1, 1])
       comum.uniforms.uRegua[0] = Math.max(0.01, e.grid / 40)
       calor.fill(0)
-      e.calor?.forEach((f, i) => calor.set([f.x, f.y, f.raio, 0], i * 4))
+      e.calor?.slice(0, FONTES_NO_MAXIMO).forEach((f, i) => calor.set([f.x, f.y, f.raio, 0], i * 4))
       usar('uSeco', e.seco)
       usar('uPincelChuva', e.chuva?.fonte ?? vazia)
       usar('uPincelNeve', e.neve?.fonte ?? vazia)

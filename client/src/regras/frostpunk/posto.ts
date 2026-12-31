@@ -5,7 +5,7 @@ import { ANEXO, LATA } from './cara'
 import { comodo, obraDoFrio, type Frio } from './obra'
 
 export const plantaDoPosto: Frio = (pedido) => {
-  const { tamanho, estado } = pedido
+  const { tamanho } = pedido
   const [w, h] = porTamanho(tamanho, [31, 27], [38, 31], [46, 37])
   const o = obraDoFrio(pedido, w, h)
   const meio: Ponto = [w * 0.5, h * 0.56]
@@ -20,7 +20,7 @@ export const plantaDoPosto: Frio = (pedido) => {
   o.rua(0.8, [meio, [pr, radio.y1 + 2], [pr, radio.y1 + 0.3]])
   o.rua(0.8, [meio, [pe, enfermaria.y1 + 2.2], [pe, enfermaria.y1 + 0.3]])
   const noRadio = o.quarto(radio, LATA, { chao: 'chapa-xadrez', principal: true })
-  const naEnfermaria = o.quarto(enfermaria, ANEXO, { chao: 'madeira-gasta', ...(estado === 'emRuina' ? { semTeto: true } : {}) })
+  const naEnfermaria = o.quarto(enfermaria, ANEXO, { chao: 'madeira-gasta', ...(o.emRuina ? { semTeto: true } : {}) })
   o.porta([pr, radio.y1], 1, 'normal', 'deitada')
   o.porta([pe, enfermaria.y1], 2, 'double', 'deitada')
   o.naParede(radio, 'norte', 'bancadaDeRadio', 0.34, { versao: 'ligada' })
@@ -53,20 +53,20 @@ export const plantaDoPosto: Frio = (pedido) => {
   o.solto(campo, 'antenaMastro', [(radio.x1 + enfermaria.x0) / 2, 3.6], { vezes: porTamanho(tamanho, 0.7, 0.8, 1), giro: o.deQuarto() }, 2.4)
   o.solto(campo, 'torreDeCalor', [meio[0] + 3, h * 0.36], { versao: 'nova', giro: o.deQuarto() }, 4)
   o.solto(campo, 'placaDeRua', [meio[0] + 2.2, h - 2.2], { placa: true, vezes: 1.3, folga: 0.1 }, 3)
-  o.solto(campo, estado === undefined || estado === 'funcionando' ? 'fogueira' : 'fogueiraApagada', [meio[0] - 2.6, meio[1] + 0.6], { folga: 0.2 }, 3)
+  o.solto(campo, 'fogueira', [meio[0] - 2.6, meio[1] + 0.6], { folga: 0.2 }, 3)
   for (const em of [[radio.x1 + 1, radio.y1 + 1], [meio[0] + 2.2, h - 4.6], [pe + 2.4, enfermaria.y1 + 1.4]] satisfies Ponto[]) o.poste(em)
   for (const [x, y] of [[radio.x0 + 1.6, radio.y1 + 1.2], [enfermaria.x0 - 1.4, enfermaria.y0 + 3], [w * 0.62, h - 2]] satisfies Ponto[]) o.solto(campo, 'caixoteNevado', [x, y], { versao: o.escolhe(['caixote', 'barril', 'trio']), giro: o.entre(0, 90), folga: 0.12 }, 3)
   o.solto(campo, 'arvoreSeca', [w * 0.05 + 1.4, h * 0.42], { versao: 'comGelo', giro: o.entre(0, 360) }, 3)
   o.tralha(campo, porTamanho(tamanho, 5, 8, 13))
-  if (estado === 'emRuina') {
+  o.soSe(o.emRuina, () => {
     o.entulhar(radio, 1)
     o.entulhar(enfermaria, 2)
     o.entulhar(campo, 5)
-  }
+  })
   o.geloNasParedes(radio, 2)
   o.geloNasParedes(enfermaria, 2)
-  o.neveNosCantos(porTamanho(tamanho, 26, 36, 50), [radio, enfermaria])
   o.beiraBrava(porTamanho(tamanho, 7, 10, 14))
+  o.neveNosCantos(porTamanho(tamanho, 26, 36, 50), [radio, enfermaria])
   return o.pronta(
     [
       { onde: { sala: noRadio }, quantos: 2, fazer: 'trabalha', nome: 'Rádio' },

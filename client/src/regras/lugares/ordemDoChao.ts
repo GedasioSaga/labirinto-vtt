@@ -39,24 +39,50 @@ function pilhas(lista: readonly FloorPiece[]): Map<string, FloorPiece[]> {
   return todas
 }
 
-/** O chão do mapa com o do lugar que chega. Sem ordem que sirva aos dois (um pede areia sobre pedra, e o outro o contrário), ele vai para o fim. */
-export function chaoComOLugar(doMapa: readonly FloorPiece[], doLugar: readonly FloorPiece[], grid: number): FloorPiece[] {
+/**
+ * O chão do mapa com o do lugar que chega. Cada par de pilhas que se cobre pede uma ordem, e a que contradiz as de antes dela fica de fora. Valem
+ * primeiro as do lugar que chega, depois as do que já está no mapa, e por último a dos dois juntos: ele por cima. `deAntes` é o chão com o lugar que
+ * este refaz: o que passava por cima dele (uma rua) continua por cima.
+ */
+export function chaoComOLugar(doMapa: readonly FloorPiece[], doLugar: readonly FloorPiece[], grid: number, deAntes: readonly FloorPiece[] = []): FloorPiece[] {
   const juntos = [...doMapa, ...doLugar]
-  const [antes, novas] = [pilhas(doMapa), pilhas(doLugar)]
+  const eram = new Map([...pilhas(deAntes).keys()].map((pilha, i) => [pilha, i]))
+  const novas = pilhas(doLugar)
+  // Sem o lugar que sai, a pilha desce para a altura da peça que sobrou: vale a altura em que o mestre a via.
+  const antes = new Map([...pilhas(doMapa)].sort(([a], [b]) => (eram.get(a) ?? 0) - (eram.get(b) ?? 0)))
   // O buraco corta só o que veio antes dele: com um no meio, mudar a ordem mudaria o corte.
-  if (![...novas.keys()].some((pilha) => antes.has(pilha)) || juntos.some((p) => p.op === 'subtract')) return juntos
+  if ((eram.size === 0 && ![...novas.keys()].some((pilha) => antes.has(pilha))) || juntos.some((p) => p.op === 'subtract')) return juntos
 
-  const ordemDeHoje = [...pilhas(juntos).keys()]
+  const comoEstao = [...pilhas(juntos).keys()]
+  /** A ordem de quem não se cobre: a de antes, e o que chegou agora por cima. */
+  const ordemDeHoje = comoEstao.map((pilha, i) => ({ pilha, i: eram.get(pilha) ?? eram.size + i })).sort((a, b) => a.i - b.i).map(({ pilha }) => pilha)
   /** Para cada pilha, as que têm de ficar embaixo dela. */
   const embaixo = new Map(ordemDeHoje.map((pilha) => [pilha, new Set<string>()]))
-  const anotar = (deBaixo: readonly [string, FloorPiece[]], deCima: readonly [string, FloorPiece[]]): void => {
-    const [a, b] = [deBaixo[0], deCima[0]]
-    const sob = embaixo.get(b)
-    if (a === b || sob === undefined || sob.has(a) || !mesmaFaixa(a, b)) return
-    if (deBaixo[1].some((p) => deCima[1].some((q) => seCobrem(p, q, grid)))) sob.add(a)
+  const estaSob = (a: string, b: string): boolean => {
+    const porVer = [...(embaixo.get(b) ?? [])]
+    const vistas = new Set(porVer)
+    for (let outra = porVer.pop(); outra !== undefined; outra = porVer.pop()) {
+      if (outra === a) return true
+      for (const p of embaixo.get(outra) ?? []) {
+        if (vistas.has(p)) continue
+        vistas.add(p)
+        porVer.push(p)
+      }
+    }
+    return false
   }
-  for (const lista of [[...antes], [...novas]]) lista.forEach((deCima, i) => lista.slice(0, i).forEach((deBaixo) => anotar(deBaixo, deCima)))
-  for (const deBaixo of antes) for (const deCima of novas) anotar(deBaixo, deCima)
+  const anotar = ([a, deBaixo]: readonly [string, FloorPiece[]], [b, deCima]: readonly [string, FloorPiece[]]): void => {
+    if (a === b || !mesmaFaixa(a, b) || estaSob(a, b) || estaSob(b, a)) return
+    if (deBaixo.some((p) => deCima.some((q) => seCobrem(p, q, grid)))) embaixo.get(b)?.add(a)
+  }
+  for (const lista of [[...novas], [...antes]]) lista.forEach((deCima, i) => lista.slice(0, i).forEach((deBaixo) => anotar(deBaixo, deCima)))
+  for (const doMapaAntes of antes) {
+    for (const nova of novas) {
+      const [a, b] = [eram.get(doMapaAntes[0]), eram.get(nova[0])]
+      if (a !== undefined && b !== undefined && a > b) anotar(nova, doMapaAntes)
+      else anotar(doMapaAntes, nova)
+    }
+  }
 
   const altura = new Map<string, number>()
   while (altura.size < ordemDeHoje.length) {
@@ -64,7 +90,7 @@ export function chaoComOLugar(doMapa: readonly FloorPiece[], doLugar: readonly F
     if (proxima === undefined) return juntos
     altura.set(proxima, altura.size)
   }
-  if (ordemDeHoje.every((pilha, i) => altura.get(pilha) === i)) return juntos
+  if (comoEstao.every((pilha, i) => altura.get(pilha) === i)) return juntos
   // Só as peças das pilhas trocam de lugar entre si; a lisa e a escondida ficam onde estavam.
   const alturaDe = (p: FloorPiece): number => altura.get(pilhaDe(p) ?? '') ?? -1
   const emOrdem = juntos.filter((p) => alturaDe(p) >= 0).sort((a, b) => alturaDe(a) - alturaDe(b))

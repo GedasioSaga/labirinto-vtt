@@ -8,7 +8,7 @@ const SUL = Math.PI / 2
 const MEIO_TUBO = 5
 
 export const plantaDaPraca: Frio = (pedido) => {
-  const { tamanho, estado } = pedido
+  const { tamanho } = pedido
   const lado = porTamanho(tamanho, 30, 38, 48)
   const c: Ponto = [lado / 2, lado / 2]
   const o = obraDoFrio(pedido, lado, lado, { calorEm: c })
@@ -22,7 +22,7 @@ export const plantaDaPraca: Frio = (pedido) => {
   o.rua(1, anel(naRua))
   o.rua(1.1, [[c[0], lado - 0.8], [c[0], c[1] + naRua]])
   if (tamanho === 'grande') o.rua(0.8, anel(15.9))
-  o.canteiro(anel(raio + 0.9).slice(0, -1), estado === 'parada' || estado === 'emRuina' ? 'chapa-aquecida-fria' : 'chapa-aquecida', 0.15)
+  o.canteiro(anel(raio + 0.9).slice(0, -1), 'chapa-aquecida', 0.15)
   o.peca('geradorCentral', c, { versao, giro: o.deQuarto() })
 
   // As fatias da volta: a de baixo é a entrada, duas são dos tubos, e o resto é das casas.
@@ -37,9 +37,9 @@ export const plantaDaPraca: Frio = (pedido) => {
     o.peca('torreDeCalor', no(a, meio + MEIO_TUBO * escala + 1.7), { giro: o.deQuarto(), versao: o.escolhe(['nova', 'gasta']) })
   }
   const casas: CasaPosta[] = []
-  const semTeto = estado === 'emRuina' ? 1 + Math.floor(o.sorte() * 3) : -1
+  const semTeto = 1 + Math.floor(o.sorte() * 3)
   const porCasa = (a: number, r: number, i: number): void => {
-    casas.push(o.casa(no(a + o.entre(-0.045, 0.045), r + o.entre(-0.3, 0.4)), c, USOS[(i + (pedido.semente % USOS.length)) % USOS.length], { larg: o.entre(4.5, 5), fundo: o.entre(3.9, 4.3), aberta: casas.length === semTeto }))
+    casas.push(o.casa(no(a + o.entre(-0.045, 0.045), r + o.entre(-0.3, 0.4)), c, USOS[(i + (pedido.semente % USOS.length)) % USOS.length], { larg: o.entre(4.5, 5), fundo: o.entre(3.9, 4.3), aberta: o.emRuina && casas.length === semTeto }))
   }
   const perto = porTamanho(tamanho, 9.9, 12, 12.6)
   for (let i = 1; i < fatias; i += 1) if (!dosTubos.includes(i)) porCasa(angulo(i), perto, i)
@@ -64,10 +64,10 @@ export const plantaDaPraca: Frio = (pedido) => {
   for (const [x, y] of [[0.06, 0.4], [0.94, 0.62], [0.3, 0.04]] satisfies Ponto[]) o.perto('arvoreSeca', [lado * x, lado * y], { versao: 'comGelo', giro: o.entre(0, 360) }, 4)
   for (const [x, y] of [[0.72, 0.9], [0.27, 0.92], [0.95, 0.44]] satisfies Ponto[]) o.perto('caixoteNevado', [lado * x, lado * y], { versao: o.escolhe(['caixote', 'barril', 'trio']), giro: o.entre(0, 90) }, 3)
   o.tralha(comodo(1.2, 1.2, lado - 1.2, lado - 1.2), porTamanho(tamanho, 6, 9, 16))
-  o.perto('bonecoDeNeve', [lado * 0.8, lado * 0.92], {}, 4)
-  if (estado === 'emRuina') for (let i = 0; i < 5; i += 1) o.perto(o.escolhe(['escombrosDePedra', 'sucataChapas', 'vigaCaida', 'monteDeEntulho']), no(o.entre(0, 6.3), o.entre(raio + 2, lado * 0.42)), { giro: o.entre(0, 360) }, 3)
-  o.neveNosCantos(porTamanho(tamanho, 22, 34, 52))
+  o.soSe(o.frio > 0, () => o.perto('bonecoDeNeve', [lado * 0.8, lado * 0.92], {}, 4))
+  for (let i = 0; i < 5; i += 1) o.soSe(o.emRuina, () => o.perto(o.escolhe(['escombrosDePedra', 'sucataChapas', 'vigaCaida', 'monteDeEntulho']), no(o.entre(0, 6.3), o.entre(raio + 2, lado * 0.42)), { giro: o.entre(0, 360) }, 3))
   o.beiraBrava(porTamanho(tamanho, 6, 9, 13))
+  o.neveNosCantos(porTamanho(tamanho, 22, 34, 52))
   const naRuaAnda = o.casasDosCaminhos()
   return o.pronta(
     [

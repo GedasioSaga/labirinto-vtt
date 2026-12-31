@@ -8,7 +8,7 @@ import { comodo, obraDoFrio, type Frio } from './obra'
 const ENCOSTA = 0.06
 
 export const plantaDoPortao: Frio = (pedido) => {
-  const { tamanho, estado } = pedido
+  const { tamanho } = pedido
   const [w, h] = porTamanho(tamanho, [35, 26], [43, 30], [53, 36])
   const gx = w / 2
   const ym = h * 0.56
@@ -50,7 +50,7 @@ export const plantaDoPortao: Frio = (pedido) => {
   o.solto(dentro, 'postoDeCarvao', [w - 6, h * 0.34], { versao: 'cheio', giro: o.entre(-8, 8) }, 4)
   o.solto(dentro, 'sinoDeTurno', [gx + 3.4, h * 0.32], { versao: 'tocando', folga: 0.15 }, 3)
   o.poste([gx - 3, h * 0.36])
-  o.solto(dentro, 'automatoDeQuatroPatas', [w * 0.32, h * 0.12 + 1.4], { versao: estado === undefined || estado === 'funcionando' ? 'andando' : 'parado', giro: o.entre(-30, 30), vezes: 0.9 }, 4)
+  o.solto(dentro, 'automatoDeQuatroPatas', [w * 0.32, h * 0.12 + 1.4], { versao: 'andando', giro: o.entre(-30, 30), vezes: 0.9 }, 4)
   // Do lado de fora, o frio: a fila de trenós, a cerca caída e a neve alta.
   o.solto(fora, 'placaDeRua', [gx - 4.4, ym + 2.4], { placa: true, vezes: 1.3, folga: 0.1 }, 3)
   o.solto(fora, 'torreDeVigia', [w * 0.16, ym + 3], { versao: 'comNeve' }, 4)
@@ -63,17 +63,13 @@ export const plantaDoPortao: Frio = (pedido) => {
   o.solto(fora, 'caixoteNevado', [gx + 5.4, h - 2.6], { versao: 'trio', giro: o.entre(0, 90), folga: 0.12 }, 3)
   o.tralha(dentro, porTamanho(tamanho, 3, 5, 8))
   o.tralha(fora, porTamanho(tamanho, 4, 6, 9))
-  if (estado === 'emRuina') {
+  o.soSe(o.emRuina, () => {
     o.entulhar(dentro, 4)
     o.entulhar(fora, 3)
-  }
-  if (o.frio > 0) for (const x of [w * 0.12, w * 0.22, w * 0.8, w * 0.92]) {
-    const em: Ponto = [x + o.entre(-1, 1), ym + 0.86]
-    const jeito = { versao: o.escolhe(['grosso', 'naBeirada']), folga: 0.02 }
-    if (o.cabe('geloPendurado', em, jeito)) o.peca('geloPendurado', em, jeito)
-  }
-  o.neveNosCantos(porTamanho(tamanho, 24, 32, 44), [comodo(1.4, ym - 0.6, gx - longe - larg, ym + 0.6), comodo(gx + longe + larg, ym - 0.6, w - 1.4, ym + 0.6)])
+  })
+  for (const x of [w * 0.12, w * 0.22, w * 0.8, w * 0.92]) o.geloEm([x + o.entre(-1, 1), ym + 0.86], o.escolhe(['grosso', 'naBeirada']))
   o.beiraBrava(porTamanho(tamanho, 7, 9, 13))
+  o.neveNosCantos(porTamanho(tamanho, 24, 32, 44), [comodo(1.4, ym - 0.6, gx - longe - larg, ym + 0.6), comodo(gx + longe + larg, ym - 0.6, w - 1.4, ym + 0.6)])
   return o.pronta(
     [
       ...nasGuaritas.map((sala) => ({ onde: { sala }, quantos: 1, fazer: 'trabalha' as const, nome: 'Guarda do portão' })), // as const: um dos fazeres da gente

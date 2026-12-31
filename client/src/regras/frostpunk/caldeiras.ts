@@ -5,7 +5,7 @@ import { ANEXO, SALAO, VIDRO } from './cara'
 import { comodo, obraDoFrio, type Frio } from './obra'
 
 export const plantaDasCaldeiras: Frio = (pedido) => {
-  const { tamanho, estado } = pedido
+  const { tamanho } = pedido
   const [w, h] = porTamanho(tamanho, [33, 27], [40, 31], [49, 37])
   const [x0, y0, y1] = [3.4, 6.4, h - 6]
   const xs = w - porTamanho(tamanho, 10.6, 13, 15.6)
@@ -20,7 +20,7 @@ export const plantaDasCaldeiras: Frio = (pedido) => {
   o.mancha([w - 7, y0 - 2], 3, 'patio-de-carvao')
   o.rua(1.1, [[gx, h - 0.8], [gx, y1 + 0.3]])
   const noSalao = o.quarto(salao, SALAO, { chao: 'chapa-xadrez-com-oleo', principal: true, semParede: [1] })
-  o.quarto(deposito, ANEXO, { chao: 'terra-batida-fria', semParede: [3], ...(estado === 'emRuina' ? { semTeto: true } : {}) })
+  o.quarto(deposito, ANEXO, { chao: 'terra-batida-fria', semParede: [3], ...(o.emRuina ? { semTeto: true } : {}) })
   const noComando = o.quarto(comando, ANEXO, { chao: 'madeira-gasta', semParede: [0, 3] })
   o.muro({ de: [xs, y0], ate: [xs, ym], material: SALAO.parede, espessura: 18, pintado: true })
   o.muro({ de: [xs, ym], ate: [xs, y1], ...VIDRO })
@@ -72,12 +72,12 @@ export const plantaDasCaldeiras: Frio = (pedido) => {
   o.poste([gx + 2.2, y1 + 1.4])
   o.poste([w - 9.6, y1 + 1.6])
   o.solto(patio, 'pilhaDeMinerio', [gx + 4.4, h - 2.2], { versao: 'carvaoComNeve', vezes: 2.2, giro: o.entre(0, 360) }, 3)
-  if (estado === 'emRuina') for (const c of [esquerda, direita, deposito, patio]) o.entulhar(c, 2)
   o.tralha(comodo(1.2, 0.6, w - 1.2, h - 0.6), porTamanho(tamanho, 3, 5, 8))
+  for (const c of [esquerda, direita, deposito, patio]) o.soSe(o.emRuina, () => o.entulhar(c, 2))
   o.geloNasParedes(salao, 3)
   o.geloNasParedes(comando, 2)
-  o.neveNosCantos(porTamanho(tamanho, 20, 28, 38), [salao, deposito, comando])
   o.beiraBrava(porTamanho(tamanho, 5, 7, 10))
+  o.neveNosCantos(porTamanho(tamanho, 20, 28, 38), [salao, deposito, comando])
   return o.pronta(
     [
       { onde: { sala: noSalao }, parte: 0.3, fazer: 'trabalha', nome: 'Foguistas' },

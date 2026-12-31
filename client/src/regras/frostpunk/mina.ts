@@ -50,7 +50,7 @@ function contorno(y: number, x0: number, x1: number, ramos: readonly Ramo[], tor
 }
 
 export const plantaDaMina: Frio = (pedido) => {
-  const { tamanho, semente, estado } = pedido
+  const { tamanho, semente } = pedido
   const [w, h] = porTamanho(tamanho, [31, 26], [37, 30], [44, 34])
   const y = porTamanho(tamanho, 12, 14, 16)
   const o = obraDoFrio(pedido, w, h)
@@ -68,7 +68,7 @@ export const plantaDaMina: Frio = (pedido) => {
   o.mancha([(guincho.x1 + barracao.x0) / 2, y - 0.6], porTamanho(tamanho, 3.6, 4.6, 5.4), 'patio-de-carvao')
   o.rua(1, [[gx, h - 0.8], [gx, guincho.y1 + 0.2]])
   o.rua(0.8, [[gx, guincho.y1 + 2.2], [barracao.x0 - 2.6, guincho.y1 + 2.4], [barracao.x0 - 1.4, y], [barracao.x0 - 0.3, y]])
-  const noGuincho = o.quarto(guincho, SALAO, { chao: 'chapa-aquecida-fria', principal: true, ...(estado === 'emRuina' ? { semTeto: true } : {}) })
+  const noGuincho = o.quarto(guincho, SALAO, { chao: 'chapa-aquecida-fria', principal: true, ...(o.emRuina ? { semTeto: true } : {}) })
   o.quarto(barracao, BARRACAO, { chao: 'madeira-gasta' })
   o.porta([gx, guincho.y1], 2, 'double', 'deitada')
   o.porta([barracao.x0, y], 1, 'normal', 'emPe')
@@ -102,14 +102,14 @@ export const plantaDaMina: Frio = (pedido) => {
   o.solto(patio, 'treno', [3.2, h - 4.4], { versao: 'deCacadores', giro: o.entre(60, 110) }, 3)
   o.solto(comodo(barracao.x0, 1, w - 1.2, barracao.y0 - 0.3), 'torreDeVigia', [w - 5, 4], { versao: 'comNeve' }, 3)
   o.tralha(comodo(1.4, 1, w - 1.4, h - 1), porTamanho(tamanho, 4, 6, 9))
-  if (estado === 'emRuina') {
+  o.soSe(o.emRuina, () => {
     o.entulhar(guincho, 3)
     o.entulhar(patio, 3)
-  }
+  })
   o.geloNasParedes(guincho, 3)
   o.geloNasParedes(barracao, 2)
-  o.neveNosCantos(porTamanho(tamanho, 20, 26, 34), [guincho, barracao])
   o.beiraBrava(porTamanho(tamanho, 5, 7, 9))
+  o.neveNosCantos(porTamanho(tamanho, 20, 26, 34), [guincho, barracao])
 
   // ---------- embaixo ----------
   const s = obraDoFrio({ ...pedido, neve: 'nenhuma' }, w, h, { semente: semente + 1 })
@@ -154,7 +154,8 @@ export const plantaDaMina: Frio = (pedido) => {
     s.solto(tunel, 'lampiaoDeMineiro', [x0 + (x1 - x0) * t + 1.4, y + 1.5], { versao: 'aceso', folga: 0.02 }, 1.2)
   }
   s.solto(tunel, 'caixoteDeFerramentas', [w * 0.62, y + 1.4], { versao: 'cheio', folga: 0.02 }, 2)
-  if (estado === 'emRuina') for (const { x, ate, lado } of ramos.slice(0, 2)) s.solto(comodo(x - 3, 1, x + 3, h - 1), 'pedraDesabada', [x + 1, ate - lado * 2.4], { folga: 0.02, vezes: 0.7 }, 2)
+  // O desabamento é a última peça daqui: nada depois dele anda.
+  if (o.emRuina) for (const { x, ate, lado } of ramos.slice(0, 2)) s.solto(comodo(x - 3, 1, x + 3, h - 1), 'pedraDesabada', [x + 1, ate - lado * 2.4], { folga: 0.02, vezes: 0.7 }, 2)
   const pronta = o.pronta(
     [
       { onde: { sala: noGuincho }, quantos: 2, fazer: 'trabalha', nome: 'Turma do guincho' },

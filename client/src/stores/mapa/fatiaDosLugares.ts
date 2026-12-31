@@ -34,7 +34,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
       const { map, pisoAtivo } = get()
       const posto = comOLugar(map, pisoAtivo, escolhas, { alvo }, novoId, dados)
       if (posto === null) return 'semEspaco'
-      const nevando = comANevascaDele(posto.map, escolhas.tipo)
+      const nevando = comANevascaDele(posto.map, escolhas)
       return gravar({ ...posto, map: nevando.map, avisos: [...posto.avisos, ...nevando.avisos] }, escolhas.hora)
     },
     lugarMexido: (id) => {

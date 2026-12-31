@@ -1,12 +1,14 @@
 import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { buildRegionFromPoints, buildRoomEdgeWalls } from '../../lib/drawingFactory'
 import { espessuraDoMaterial } from '../../lib/faixasDaParede'
+import { pointInRing } from '../../lib/floorContour'
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { criarMovel } from '../../lib/mobilia'
 import { obstaculosDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso } from '../../lib/pisos'
+import { formasDoTerreno } from '../../lib/terrenoDoChao'
 import type { FloorPiece, MapData } from '../../types/map'
 import type { EscolhasDoLugar } from '../../types/mapa/lugares'
 import { distanciaAoTrecho } from '../cidade/contas'
@@ -155,4 +157,10 @@ export function chaosQueSomem({ floor }: MapData): string[] {
     for (let y = minY + GRADE / 2; y < maxY; y += GRADE) for (let x = minX + GRADE / 2; x < maxX; x += GRADE) if (pieceDistance(p, x, y) < 0 && porCima.every((q) => pieceDistance(q, x, y) >= 0)) return false
     return true
   }).map((p) => `o chão ${p.material} some`)
+}
+
+/** O material que a tela pinta em cada ponto, pela conta do próprio terreno. */
+export function pintadoEm(floor: readonly FloorPiece[]): (x: number, y: number) => string | null {
+  const deCima = formasDoTerreno(floor, GRADE).reverse()
+  return (x, y) => deCima.find(({ aneis }) => aneis.filter((anel) => pointInRing({ x, y }, anel)).length % 2 === 1)?.textura ?? null
 }
