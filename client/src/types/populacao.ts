@@ -93,6 +93,8 @@ export interface EnfeitesDaFesta {
   cor: string
   /** Sai do palco ou, sem ele, da peça da roda. Com `desligado`, calada. */
   musica: SomDoObjeto
+  /** Sem vão para o palco ou a roda, a festa tira o que a cidade pinta na praça. Ausente = não: a festa de antes desta chave segue como era. */
+  limpa?: boolean
 }
 
 /** O máximo de cada varal (as bandeirinhas e as lanternas) e de músicos, e em quantos lugares da zona a festa põe enfeites. */
@@ -109,6 +111,7 @@ export const ENFEITES_DE_FABRICA: Readonly<EnfeitesDaFesta> = {
   lanternas: 3,
   cor: '#ffdcb0',
   musica: { fonte: 'pronto:danca', volume: 0.5, alcance: 14 },
+  limpa: true,
 }
 
 /** Um evento da cidade: liga e desliga, com valor; `onde` é o id da zona (o incêndio e a festa). */

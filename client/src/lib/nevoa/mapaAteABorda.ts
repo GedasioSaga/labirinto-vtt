@@ -206,6 +206,8 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     ...(plan.relevo === undefined ? {} : { relevo: plan.relevo }),
     // MAR COM TERRA: guarda o mar inteiro, e é o recorte da água que para na borda.
     ...(plan.mar === undefined ? {} : { mar: plan.mar }),
+    // CIDADE: a rua lembrada sai casa por casa do que ela conhece, e fora da borda não há casa conhecida.
+    ...(plan.ruas === undefined ? {} : { ruas: plan.ruas }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&

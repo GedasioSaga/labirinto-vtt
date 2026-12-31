@@ -10,9 +10,11 @@ import type { Graphics } from 'pixi.js'
 import { avisarCamadaTravada } from '../lib/avisoCamadaTravada'
 import { camadaTravada } from '../lib/camadas/trava'
 import { resolverAtalhoDeSom } from '../lib/keymap'
+import { findSelectableAt } from '../lib/selectionHitTest'
 import { casaPeloNumero } from '../regras/cidade/abertas'
 import type { Ponto } from '../regras/cidade/contas'
 import { N } from '../regras/cidade/modelos'
+import { pecaEscolhida } from '../regras/cidade/pecasDaPraca'
 import { ruaDaCidade } from '../regras/cidade/ruas'
 import { alternarTelhado, aquecerCasa } from '../stores/cidade/abrirCasa'
 import { fazerNaCidade, outraSemente } from '../stores/cidade/fazerACidade'
@@ -23,7 +25,8 @@ import type { RegionPoint } from '../types/map'
 import { pontoDaIlha } from '../regras/cidade/mar/ilhas/noMapa'
 import { FEITIOS_DO_CAIS } from '../regras/cidade/mar/travessias'
 import { marComTerra } from '../regras/cidade/obstaculos'
-import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, muralhaNoPonto, noPonto, telhadoNoPonto } from './bairro/noPonto'
+import { casaDaCidadeNoPonto, fichaNoPonto, gradeDaCidade, muralhaNoPonto, noPonto, pecaDaPracaNoPonto, telhadoNoPonto } from './bairro/noPonto'
+import { criarPecaDaPracaNaMao } from './bairro/pecaDaPracaNaMao'
 import { criarPontosDaIlha } from './bairro/pontosDaIlha'
 import { criarPontosDaMuralha } from './bairro/pontosDaMuralha'
 import { riscarARoda, riscarAsBalsas, riscarEscolhido, riscarSobOMouse, riscarTraco, type TracoNaTela } from './bairro/riscos'
@@ -60,6 +63,10 @@ export interface GestoDoBairroNoEditor {
   redesenhar: () => void
   /** Há um telhado ou uma muralha neste ponto para a Selecionar pegar? A ficha por cima ganha. */
   telhadoNaSeta: (p: RegionPoint) => boolean
+  /** Há uma peça da praça neste ponto, sem nada por cima? */
+  pecaNaSeta: (p: RegionPoint) => boolean
+  /** Escolhe a peça da praça deste ponto e a põe na mão: o arrasto a leva, e solto no lugar fica só a escolha. `false` = não há. */
+  pegarNaSeta: (p: RegionPoint) => boolean
   /** O clique da Selecionar no vão da muralha pega o portão, que é uma porta como as outras. Num telhado pega a casa, e só ela: o bairro sai do botão do cartão, para o Delete nunca levar 300 casas por um clique a mais. */
   escolherNaSeta: (p: RegionPoint) => void
   /** `true` = havia uma casa, uma rua ou um bairro escolhido, e ele saiu. */
@@ -68,7 +75,7 @@ export interface GestoDoBairroNoEditor {
   destruir: () => void
 }
 
-const nomeDa = (coisa: EscolhidoNaCidade): string => (coisa.tipo === 'casa' ? `casa ${coisa.n}` : coisa.tipo === 'ilha' ? `ilha ${coisa.x} ${coisa.y}` : `${coisa.tipo} ${coisa.id}`)
+const nomeDa = (coisa: EscolhidoNaCidade): string => (coisa.tipo === 'casa' ? `casa ${coisa.n}` : coisa.tipo === 'ilha' ? `ilha ${coisa.x} ${coisa.y}` : coisa.tipo === 'peca' ? `peca ${coisa.bairro} ${coisa.qual.peca} ${coisa.qual.x} ${coisa.qual.y}` : `${coisa.tipo} ${coisa.id}`)
 const mesmaCoisa = (a: EscolhidoNaCidade | null, b: EscolhidoNaCidade | null): boolean => a === b || (a !== null && b !== null && nomeDa(a) === nomeDa(b))
 
 const distancia = (a: RegionPoint, b: RegionPoint): number => Math.hypot(a.x - b.x, a.y - b.y)
@@ -84,7 +91,8 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   /** O que o clique pegaria agora. */
   let sobOMouse: EscolhidoNaCidade | null = null
 
-  const alcas = [criarPontosDaMuralha(() => redesenhar()), criarPontosDaIlha(() => redesenhar())]
+  const daPraca = criarPecaDaPracaNaMao(() => redesenhar())
+  const alcas = [criarPontosDaMuralha(() => redesenhar()), criarPontosDaIlha(() => redesenhar()), daPraca]
 
   /** Havia algo da cidade riscado com a Selecionar na mão. */
   let riscadoNaSeta = false
@@ -140,13 +148,14 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
   function redesenharNaSeta(): void {
     const { map, pisoAtivo } = useMapStore.getState()
     const { escolhido } = useFerramentaDoBairro.getState()
-    const riscar = pisoAtivo === 0 && (escolhido !== null || sobOMouse !== null)
+    const riscar = pisoAtivo === 0 && (escolhido !== null || sobOMouse !== null || daPraca.puxando())
     if (riscar || riscadoNaSeta) rascunho.clear()
     riscadoNaSeta = riscar
     if (!riscar) return
     const pena = { g: rascunho, z: pxDaTela() }
     if (escolhido !== null) riscarEscolhido(pena, map, escolhido)
     if (sobOMouse !== null && !mesmaCoisa(sobOMouse, escolhido)) riscarSobOMouse(pena, map, sobOMouse, false)
+    daPraca.riscar(pena, map)
   }
 
   function redesenhar(): void {
@@ -232,6 +241,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     if (coisa.tipo === 'casa') fazerNaCidade({ tipo: 'apagarCasas', casas: [coisa.n] }, como)
     else if (coisa.tipo === 'rua') fazerNaCidade({ tipo: 'apagarRua', id: coisa.id }, como)
     else if (coisa.tipo === 'muralha') fazerNaCidade({ tipo: 'apagarMuralha', id: coisa.id }, como)
+    else if (coisa.tipo === 'peca') fazerNaCidade({ tipo: 'mexerNaPraca', bairro: coisa.bairro, qual: coisa.qual, faz: { tirar: true } }, como)
     else if (coisa.tipo === 'ilha') fazerNaCidade({ tipo: 'apagarIlha', em: [coisa.x, coisa.y] }, como)
     else fazerNaCidade({ tipo: 'apagarBairro', bairro: coisa.id }, como)
   }
@@ -241,13 +251,24 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     return pisoAtivo === 0 && map.cidade !== undefined && (telhadoNoPonto(map, p) !== null || muralhaNoPonto(map, p) !== null) && !fichaNoPonto(map, p)
   }
 
-  /** O que a Selecionar pega da cidade aqui: a casa ou a muralha. No vão do portão, a porta dele. */
+  /** Na praça, o calçamento é chão: quem ganha do clique é a peça em cima dele, e dela só a ficha, o objeto ou outra coisa posta por cima. */
+  const pecaNaSeta = (p: RegionPoint): boolean => {
+    const { map, pisoAtivo } = useMapStore.getState()
+    if (pisoAtivo !== 0 || camadaTravada(map, 'telhados') !== null || pecaDaPracaNoPonto(map, p) === null || telhadoNoPonto(map, p) !== null || fichaNoPonto(map, p)) return false
+    const porCima = findSelectableAt(map, p)
+    return porCima === null || porCima.kind === 'region'
+  }
+
+  /** O que a Selecionar pega da cidade aqui: a casa, a muralha ou a peça da praça. No vão do portão, a porta dele. */
   function naSetaNoPonto(p: RegionPoint): { readonly coisa: EscolhidoNaCidade | null; readonly portao: string | null } {
     const { map } = useMapStore.getState()
     const casa = telhadoNoPonto(map, p)
     if (casa !== null) return { coisa: { tipo: 'casa', n: casa[N] }, portao: null }
     const muralha = muralhaNoPonto(map, p)
-    if (muralha === null) return { coisa: null, portao: null }
+    if (muralha === null) {
+      const peca = pecaDaPracaNoPonto(map, p)
+      return { coisa: peca === null ? null : { tipo: 'peca', bairro: peca.bairro, qual: peca.qual }, portao: null }
+    }
     return muralha.portao === null ? { coisa: { tipo: 'muralha', id: muralha.id }, portao: null } : { coisa: null, portao: muralha.portao }
   }
 
@@ -293,7 +314,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     const { escolhido, escolher } = useFerramentaDoBairro.getState()
     const { map } = useMapStore.getState()
     if (escolhido === null) return
-    const existe = escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
+    const existe = escolhido.tipo === 'peca' ? pecaEscolhida(map, escolhido.bairro, escolhido.qual) !== null : escolhido.tipo === 'ilha' ? pontoDaIlha(map, [escolhido.x, escolhido.y]) !== null : escolhido.tipo === 'muralha' ? map.cidade?.muralhas?.some((m) => m.id === escolhido.id) === true : escolhido.tipo === 'casa' ? casaPeloNumero(map, escolhido.n) !== undefined : escolhido.tipo === 'rua' ? ruaDaCidade(map, escolhido.id) !== undefined : map.cidade?.bairros.some((b) => b.id === escolhido.id) === true
     if (!existe) escolher(null)
   }
 
@@ -406,7 +427,7 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
         return
       }
       const { map, pisoAtivo } = useMapStore.getState()
-      const agora: EscolhidoNaCidade | null = naSeta() ? (telhadoNaSeta(p) ? naSetaNoPonto(p).coisa : null) : naMao() && oQueTraca() === null && pisoAtivo === 0 ? noPonto(map, p) : null
+      const agora: EscolhidoNaCidade | null = naSeta() ? (telhadoNaSeta(p) || pecaNaSeta(p) ? naSetaNoPonto(p).coisa : null) : naMao() && oQueTraca() === null && pisoAtivo === 0 ? noPonto(map, p) : null
       if (mesmaCoisa(agora, sobOMouse)) return
       sobOMouse = agora
       redesenhar()
@@ -435,6 +456,14 @@ export function criarGestoDoBairro({ rascunho, avisar }: { readonly rascunho: Gr
     },
     redesenhar,
     telhadoNaSeta,
+    pecaNaSeta,
+    pegarNaSeta(p) {
+      if (!pecaNaSeta(p)) return false
+      const { coisa } = naSetaNoPonto(p)
+      if (coisa?.tipo !== 'peca') return false
+      useFerramentaDoBairro.getState().escolher(coisa)
+      return daPraca.pegar(p, pxDaTela())
+    },
     escolherNaSeta(p) {
       const { coisa, portao } = naSetaNoPonto(p)
       if (portao !== null) useMapStore.getState().setSelection([{ kind: 'wall', id: portao }])

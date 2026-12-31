@@ -10,6 +10,8 @@ interface ReguaDaEscolha {
   readonly rotulo: string
   readonly valor: number
   readonly aoMudar: (valor: number, juntar: string) => void
+  /** Conta as vezes em que o pedido não entrou: a cada uma, a régua volta ao `valor`. */
+  readonly recusas?: number
 }
 
 /** A que vai de um jeito a outro (0 a 1) diz os dois nas pontas; a que mede diz o número em cima. `comTitulo`: as pontas não bastam. */
@@ -19,15 +21,18 @@ type PontasOuMedida =
 
 let arrastos = 0
 
-export function Regua({ id, rotulo, valor, aoMudar, ...escala }: ReguaDaEscolha & PontasOuMedida) {
+export function Regua({ id, rotulo, valor, aoMudar, recusas = 0, ...escala }: ReguaDaEscolha & PontasOuMedida) {
   /** O valor da mão, enquanto o bairro refeito não chega. */
   const [daMao, setDaMao] = useState<number | null>(null)
   const segurando = useRef(false)
   const ultima = useRef(0)
   const espera = useRef<{ readonly relogio: ReturnType<typeof setTimeout>; readonly mandar: () => void } | null>(null)
+  /** O último pedido não entrou, e a mão ainda segura a régua. */
+  const recusado = useRef(false)
   useEffect(() => {
-    if (!segurando.current) setDaMao(null)
-  }, [valor])
+    if (segurando.current) recusado.current = recusas > 0
+    else setDaMao(null)
+  }, [valor, recusas])
   useEffect(() => () => {
     if (espera.current !== null) clearTimeout(espera.current.relogio)
   }, [])
@@ -37,6 +42,7 @@ export function Regua({ id, rotulo, valor, aoMudar, ...escala }: ReguaDaEscolha 
     if (!segurando.current && agora - ultima.current > PAUSA_DO_TECLADO_MS) arrastos += 1
     ultima.current = agora
     setDaMao(novo)
+    recusado.current = false
     if (espera.current !== null) clearTimeout(espera.current.relogio)
     const juntar = `${id}-${arrastos}`
     const mandar = (): void => {
@@ -49,7 +55,10 @@ export function Regua({ id, rotulo, valor, aoMudar, ...escala }: ReguaDaEscolha 
   /** Soltou: o último valor vale já, sem a espera. */
   function soltar(): void {
     segurando.current = false
-    if (espera.current === null) return
+    if (espera.current === null) {
+      if (recusado.current) setDaMao(null)
+      return
+    }
     clearTimeout(espera.current.relogio)
     espera.current.mandar()
   }

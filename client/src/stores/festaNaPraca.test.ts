@@ -183,6 +183,23 @@ it('o que o mestre arruma na festa e na feira volta igual quando elas voltam, na
   expect(porId(mapa().props)).toEqual(porId(doMestre))
 })
 
+it('a festa da Noite e a gente da rua seguem a hora da cena presa, com o Grupo de Dia; a cena solta volta a seguir o Grupo', () => {
+  // De Noite o mercado esvazia.
+  const zonas = cidade.zonas.map((z) => (z.id === 'z-mercado' ? { ...z, porHora: { ...tudoAberto, noite: 0 } } : z))
+  useAdventureStore.setState(({ adventure }) => (adventure === null ? {} : { adventure: { ...adventure, populacao: { sessao: 1, cidades: [{ ...cidade, zonas }] } } }))
+  mudar('festa', { ligado: true })
+  mudar('festa', { enfeites: { horas: ['noite'] } })
+  const agora = () => ({ palcos: daFesta('palco').length, noMercado: (useVidaStore.getState().gente.get(cenaAbertaDaVida()) ?? []).filter((f) => f.area === 'g2').length })
+  andar(30, 'dia')
+  expect(agora()).toEqual({ palcos: 0, noMercado: 6 })
+  useMapStore.getState().setPeriodoFixo('noite')
+  andar(60, 'dia')
+  expect(agora()).toEqual({ palcos: 1, noMercado: 0 })
+  useMapStore.getState().setPeriodoFixo(undefined)
+  andar(60, 'dia')
+  expect(agora()).toEqual({ palcos: 0, noMercado: 6 })
+})
+
 it('os tambores vão com o palco; sem ele a música passa para a fogueira, e a ficha da festa diz o que falta', () => {
   mudar('festa', { ligado: true })
   andar(1, 'noite')

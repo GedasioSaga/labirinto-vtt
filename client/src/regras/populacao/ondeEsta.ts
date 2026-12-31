@@ -1,3 +1,4 @@
+import { horaDaCena } from '../../lib/periodo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { dentroDaSala, salaDaVida, salaOnde } from '../../lib/vida/sala'
 import type { Figurante } from '../../lib/vida/tipos'
@@ -129,7 +130,7 @@ function moradoresDaCena(cidade: Cidade, populacao: PopulacaoDaCampanha, { scene
   const censo = censoDasCasas(map, sceneId, populacao)
   if (censo.cidade?.id !== cidade.id) return []
   const andam = new Map(gente.flatMap((f) => (f.morador === undefined ? [] : [[chaveDoMorador(f.morador), f] as const])))
-  const salasDaFesta = new Set(eventosDaCena(populacao, sceneId, map, periodo)?.festa?.salas)
+  const salasDaFesta = new Set(eventosDaCena(populacao, sceneId, map, horaDaCena(map, periodo))?.festa?.salas)
   const moradia = moradiaDaCena(map)
   return moradia.casas.flatMap(({ casa, lugar, quem, camas }) =>
     quem.flatMap((n): PessoaNaLista[] => {
@@ -193,7 +194,7 @@ export function naOrdemDaLista(todas: readonly PessoaNaLista[]): PessoaNaLista[]
   return [...umaVez.values()].sort((a, b) => Number(b.conhecida) - Number(a.conhecida) || a.nome.localeCompare(b.nome, 'pt-BR') || (a.chave < b.chave ? -1 : 1))
 }
 
-/** Onde cada um da cidade está agora. `cenas`: as carregadas, com a aberta na frente (a pessoa que aparece em duas fica na primeira). */
+/** Onde cada um da cidade está agora. `cenas`: as carregadas, com a aberta na frente (a pessoa que aparece em duas fica na primeira). `periodo`: o do Grupo; a cena presa numa hora vive nela. */
 export function ondeCadaUmEsta(cidade: Cidade, populacao: PopulacaoDaCampanha, cenas: readonly CenaComGente[], periodo: Periodo): OndeCadaUm {
   const conhecidas = conhecidasDe(cidade)
   const pessoas = naOrdemDaLista([

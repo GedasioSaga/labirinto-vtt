@@ -101,7 +101,7 @@ protótipo aprovado em `docs/design/imersao/populacao/`).
   o que vaza e as opções cortadas, e a causa com o CSS antigo; com `LAB_PRINTS`, grava `vila-aba.png` e `vila-sala.png`).
 - O RESUMO da ficha "Gente de fundo" FECHADA da sala (`resumoDaGenteDaSala` em `painelDePropriedades/regiao.tsx`) é
   "3 agora · Centro" (`resumoFechadoDaSala` de `gente/rotulosDaZona.ts`): a mesma conta da ficha aberta
-  (`quantosAgoraNaSala`, com a zona, a hora da sessão e o teto dos moradores), o número primeiro porque o resumo corta
+  (`quantosAgoraNaSala`, com a zona, a hora da cena e o teto dos moradores), o número primeiro porque o resumo corta
   em 96 px. Na área sem zona, o que fazem no lugar do nome.
 - Prova: `e2e/task-jornada-aba-populacao.spec.ts` (só cliques; confere o `adventure.json` que o Salvar gravou). Prints:
   `docs/design/cidade-viva/b3-*.png`. Parte 6: `e2e/task-jornada-vila-de-dez.spec.ts` (o aceite da fatia c: a vila de

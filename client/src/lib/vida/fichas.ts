@@ -102,7 +102,7 @@ export interface EntradaDasFichas {
   motor: MotorDosNpcs
   /** Fichas que não andam agora (um jogador segura, o mestre arrasta). */
   paradas: ReadonlySet<string>
-  /** R2.3: a hora da sessão (`periodoDaSessao`). Ausente: o Dia. */
+  /** R2.3: a hora da cena (`horaDaCena`). Ausente: o Dia. */
   periodo?: Periodo
   /** R4.3, A CAÇADA: quem tem jeito e não é guarda se recolhe (segue a linha da Noite). Ausente: ninguém se recolhe. */
   recolhe?: boolean

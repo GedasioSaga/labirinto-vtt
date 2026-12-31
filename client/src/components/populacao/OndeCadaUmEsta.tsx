@@ -5,11 +5,13 @@
  * estaria, sem mexer no mapa.
  */
 import { useMemo, useState } from 'react'
+import { horaDaCena } from '../../lib/periodo'
 import { nomeParaBusca } from '../../lib/mobilia/doGrupoDoObjeto/busca'
 import { moradiaDaCena } from '../../regras/moradia/quemMoraOnde'
 import type { OndeEsta } from '../../regras/populacao/ondeEsta'
 import { resumoDaHora } from '../../regras/populacao/ondeEstaria'
 import { periodoDaSessao, useAdventureStore } from '../../stores/adventureStore'
+import { useMapStore } from '../../stores/mapStore'
 import { cenaAbertaDaVida, cenasDaVida } from '../../stores/vidaStore'
 import type { Periodo } from '../../types/map'
 import type { Cidade } from '../../types/populacao'
@@ -50,13 +52,14 @@ interface Linha {
 }
 
 function Lista({ cidade }: { cidade: Cidade }) {
-  const daSessao = useAdventureStore(periodoDaSessao)
+  const doGrupo = useAdventureStore(periodoDaSessao)
+  const daqui = horaDaCena({ periodoFixo: useMapStore((s) => s.map.periodoFixo) }, doGrupo)
   const populacao = useAdventureStore((s) => s.adventure?.populacao)
-  // `null` = acompanha a hora do mapa.
+  // `null` = acompanha a hora da cena aberta.
   const [escolhida, setEscolhida] = useState<Periodo | null>(null)
-  const hora = escolhida ?? daSessao
+  const hora = escolhida ?? daqui
   const lista = useOndeCadaUmEsta(cidade, hora)
-  const resumo = useMemo(() => (populacao === undefined ? null : resumoDaHora(lista, cidade, populacao, cenasDaVida(), hora)), [lista, cidade, populacao, hora])
+  const resumo = useMemo(() => (populacao === undefined ? null : resumoDaHora(lista, cidade, populacao, cenasDaVida(), hora, hora === daqui ? (map) => horaDaCena(map, doGrupo) : undefined)), [lista, cidade, populacao, hora, daqui, doGrupo])
   const cenas = useAdventureStore((s) => s.adventure?.scenes)
   const contadaNoutra = useCidadeQueAindaConta(cidade) !== null
   const [busca, setBusca] = useState('')
@@ -83,7 +86,7 @@ function Lista({ cidade }: { cidade: Cidade }) {
   const passa = (l: Linha): boolean => alvo === '' || nomeParaBusca(`${l.nome} ${l.oficio} ${l.agora}`).includes(alvo)
   const achadas = pessoas.filter(passa)
   const salas = gente.filter(passa)
-  if (pessoas.length + gente.length === 0 && hora === daSessao) {
+  if (pessoas.length + gente.length === 0 && hora === daqui) {
     if (contadaNoutra) return <CenaContadaNoutra cidade={cidade} />
     return <Nota ir={{ rotulo: PEGAR_O_PINCEL, onClick: () => pegarOPincelZona() }}>{O.NINGUEM_AQUI}</Nota>
   }
@@ -94,8 +97,8 @@ function Lista({ cidade }: { cidade: Cidade }) {
   return (
     <div className="pop-onde">
       <CenaContadaNoutra cidade={cidade} />
-      <CampoSeg rotulo={O.HORA} opcoes={O.HORAS} valor={hora} onChange={(nova) => setEscolhida(nova === daSessao ? null : nova)} />
-      {resumo !== null && <Nota>{`${O.resumoEscrito(resumo)} ${hora === daSessao ? O.AGORA_NO_MAPA : O.OUTRA_HORA}`}</Nota>}
+      <CampoSeg rotulo={O.HORA} opcoes={O.HORAS} valor={hora} onChange={(nova) => setEscolhida(nova === daqui ? null : nova)} />
+      {resumo !== null && <Nota>{`${O.resumoEscrito(resumo)} ${hora === daqui ? O.AGORA_NO_MAPA : O.OUTRA_HORA}`}</Nota>}
       <CampoTexto rotulo={O.BUSCAR} valor={busca} onChange={buscar} placeholder={O.DICA_DA_BUSCA} maxLength={BUSCA_MAX} />
       {achadas.length + salas.length === 0 && busca.trim() !== '' && <p className="pop-vazio">{O.nadaCom(busca.trim())}</p>}
       {achadas.length > 0 && <Linhas rotulo={O.ONDE_CADA_UM_ESTA} linhas={achadas.slice(0, quantas)} />}

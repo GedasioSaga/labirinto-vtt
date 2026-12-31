@@ -3,8 +3,8 @@
  * lados da mesa chegam ao mesmo mato sem nada viajar. Onde falta uma vizinha conhecida não nasce nada: um enfeite nunca conta o
  * que há do outro lado. Puro.
  */
-import { sorte } from '../../regras/cidade/contas'
 import { ruido } from '../../regras/caverna/ruido'
+import { lugarDoEnfeite, sorteDoEnfeite } from '../../regras/relevo/lugarDosEnfeites'
 import type { RelevoParaPintar } from './cenaDaPintura'
 import type { NomeDaPeca } from './pecas'
 import { AREIA, GELO, GRAMA, NEVE, PEDRA, TERRA, VULCANICA } from './rocha'
@@ -56,9 +56,8 @@ export function enfeitesDoBloco({ L, A, H, face, pass, mato, conhecido, pontes, 
   const pontas = pontes.flatMap((p) => [p.a, p.b])
   for (let j = bj * BLOCO_DE_ENFEITES; j < Math.min(A / 2, (bj + 1) * BLOCO_DE_ENFEITES); j += 1) {
     for (let i = bi * BLOCO_DE_ENFEITES; i < Math.min(L / 2, (bi + 1) * BLOCO_DE_ENFEITES); i += 1) {
-      const s = (k: number): number => sorte(611, i, j, k)
-      const x = i + 0.15 + s(1) * 0.7
-      const y = j + 0.15 + s(2) * 0.7
+      const s = (k: number): number => sorteDoEnfeite(i, j, k)
+      const [x, y] = lugarDoEnfeite(i, j)
       const q = olha(x, y)
       if (q < 0 || mato[q] === 0 || face[q] === 1 || pass[q] !== 0) continue
       const h = H[q]

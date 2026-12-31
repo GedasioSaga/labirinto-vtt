@@ -8,6 +8,7 @@
  * `lib/vida/gente/area.ts` (`quantosAgoraNasAreas`) e `lib/vida/assentosDaCena.ts`.
  */
 import { useEffect, useId } from 'react'
+import { horaDaCena } from '../../lib/periodo'
 import { assentosDaCena } from '../../lib/vida/assentosDaCena'
 import { efetivoDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
 import { nomeDeFabrica, nomeDoLugar } from '../../regras/populacao/rua/nome'
@@ -37,8 +38,8 @@ export function ZonaNestaCena({ zona }: { zona: Zona }) {
   const sustoId = useId()
   const gente = useMapStore((s) => s.map.gente)
   const map = useMapStore((s) => s.map)
-  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao, periodoDaSessao(s)))
-  const periodo = useAdventureStore((s) => periodoDaSessao(s))
+  const periodo = horaDaCena(map, useAdventureStore(periodoDaSessao))
+  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao, periodo))
   const areas = (gente ?? []).filter((a) => a.zona === zona.id)
   const lugares = areas.reduce((soma, a) => soma + assentosDaCena(map, a.sala).length, 0)
   const sustoLigado = areas.some((a) => efetivoDaArea(a, zonas).susto.ligado && efetivoDaArea(a, zonas).ligada)

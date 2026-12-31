@@ -8,6 +8,7 @@
  *   cidade com os mesmos valores); ela anda como sempre e o arquivo não muda até o clique.
  */
 import { useId } from 'react'
+import { horaDaCena } from '../../lib/periodo'
 import { areaDaSala, fazerDaArea, quantosAgoraNaSala } from '../../lib/vida/gente/area'
 import { semGenteNasCasas } from '../../lib/vida/moradores/naCena'
 import { zonaDaArea, zonasDaCampanha } from '../../regras/populacao/efetivo'
@@ -33,8 +34,8 @@ export interface GenteDaSalaProps {
 
 export function GenteDaSala({ salaId }: GenteDaSalaProps) {
   const area = useMapStore((s) => areaDaSala(s.map, salaId))
-  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao, periodoDaSessao(s)))
-  const periodo = useAdventureStore((s) => periodoDaSessao(s))
+  const periodo = horaDaCena({ periodoFixo: useMapStore((s) => s.map.periodoFixo) }, useAdventureStore(periodoDaSessao))
+  const zonas = useAdventureStore((s) => zonasDaCampanha(s.adventure?.populacao, periodo))
   const agora = useMapStore((s) => quantosAgoraNaSala(semGenteNasCasas(s.map), salaId, periodo, zonas))
   const cidade = useAdventureStore((s) => cidadeQueRecebe(s.adventure?.populacao?.cidades ?? SEM_CIDADES))
   const gente = useMapStore((s) => s.map.gente ?? SEM_GENTE)

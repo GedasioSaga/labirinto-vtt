@@ -171,7 +171,7 @@ export function enfeitesLigados(festa: EventoDaCidade | null): EnfeitesDaFesta |
 
 const inteiroAte = (valor: number, max: number, senao: number): number => (Number.isFinite(valor) ? Math.min(max, Math.max(0, Math.round(valor))) : senao)
 const mesmosEnfeites = (a: EnfeitesDaFesta | undefined, b: EnfeitesDaFesta | undefined): boolean =>
-  a === b || (a !== undefined && b !== undefined && JSON.stringify([a.ligado, a.horas, a.palco, a.musicos, a.roda, a.bandeirinhas, a.lanternas, a.cor, a.musica]) === JSON.stringify([b.ligado, b.horas, b.palco, b.musicos, b.roda, b.bandeirinhas, b.lanternas, b.cor, b.musica]))
+  a === b || (a !== undefined && b !== undefined && JSON.stringify([a.ligado, a.horas, a.palco, a.musicos, a.roda, a.bandeirinhas, a.lanternas, a.cor, a.musica, a.limpa === true]) === JSON.stringify([b.ligado, b.horas, b.palco, b.musicos, b.roda, b.bandeirinhas, b.lanternas, b.cor, b.musica, b.limpa === true]))
 
 /** Os enfeites depois da mudança. A festa que nasce agora ganha os de fábrica; a que já estava ligada sem eles só muda se o mestre mexer. */
 function enfeitesMudados(antes: EventoDaCidade, ligou: boolean, mudanca: Partial<EnfeitesDaFesta> | undefined): EnfeitesDaFesta | undefined {
