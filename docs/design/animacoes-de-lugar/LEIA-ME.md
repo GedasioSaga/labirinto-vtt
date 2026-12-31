@@ -52,7 +52,24 @@ São 14 animações. O pino escolhe pelo tipo do lugar, e você troca quando qui
 
 ## O que foi medido
 
-MEDIDAS
+Uma abertura no navegador com a página final, em tela cheia, 1920 x 1080, num notebook com placa RTX 3050.
+
+| O que | Meta | Medido |
+|---|---|---|
+| Duração de fábrica | até 5 s | de 3,6 a 5,0 s |
+| Versão de quem já viu | 1 s | 1 s |
+| Fluidez (95 de cada 100 quadros) | até 20 ms | 16,8 ms nas 14 |
+| Maior travada durante a animação | abaixo de 200 ms | 141 ms, uma vez, na primeira que toca; nenhuma nas outras 13 |
+| Montar uma animação antes de tocar | sem meta | de 0,24 a 0,49 s; a imagem anterior fica até a nova estar pronta |
+| Pular | na hora | menos de 0,05 s |
+| Imagem parada no fim | igual à sua | igual em 13; no quadro na parede, a moldura faz uma sombra fina na beira |
+| Último décimo de segundo | parado | parado nas 14 |
+| Volume percebido | igual entre elas | de -21,0 a -20,4 LUFS, pico até -3,3 dB, sem estalo nas pontas |
+| Texto cortado ou fora da janela | nenhum | nenhum, em 1920 x 1080 e em 1366 x 768 |
+
+**O que não passou liso:** ao abrir a página, antes de aparecer qualquer coisa, há uma espera única de até 0,8 s. É provável que seja o navegador acordando a placa de vídeo. Não acontece de novo.
+
+Os quatro testes estão verdes: duração e fim, pular em qualquer instante, imagem de qualquer forma, e nada sobrando depois de fechar.
 
 Medir não é ouvir. Os 14 sons estão em `.wav` na pasta de provas, e quem decide se um deles cansa é você.
 
