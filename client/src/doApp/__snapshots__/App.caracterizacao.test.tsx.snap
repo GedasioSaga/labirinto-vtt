@@ -958,6 +958,34 @@ exports[`App: caracterização antes de partir o arquivo > o editor aberto monta
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -3333,6 +3361,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -5348,6 +5404,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -7587,6 +7671,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -9568,6 +9680,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -11703,6 +11843,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -13791,6 +13959,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -15927,6 +16123,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -18081,6 +18305,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -20063,6 +20315,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -22087,6 +22367,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -24174,6 +24482,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -26635,6 +26971,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -28726,6 +29090,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -30967,6 +31359,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -33357,6 +33777,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -35565,6 +36013,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -37634,6 +38110,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -39947,6 +40451,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -42207,6 +42739,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -44434,6 +44994,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">
@@ -46754,6 +47342,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </div>
 </section>
 </div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
 <div class="lb-field gr-paginas__clique-para-andar">
 <label class="lb-switch">
 <span>Clicar para andar</span>
@@ -48979,6 +49595,34 @@ exports[`App: caracterização antes de partir o arquivo > o livro do mestre com
 </span>
 <span class="gr-ficha__tit">Fundo da cena</span>
 <span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Sem fundo</span>
+<span class="gr-ficha__seta">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M6 9l6 6 6-6">
+</path>
+</svg>
+</span>
+</button>
+</h3>
+<div class="gr-ficha__corpo" id="<id>" inert="">
+<div class="gr-ficha__miolo">
+<div class="gr-ficha__dentro">
+</div>
+</div>
+</div>
+</section>
+</div>
+<div class="gr-paginas gr-paginas__corpo">
+<section class="gr-ficha" data-secao="atmosfera-da-cena">
+<h3 class="gr-ficha__h">
+<button type="button" class="gr-ficha__cab" aria-expanded="false" aria-controls="<id>" aria-describedby="<id>-resumo">
+<span class="gr-ficha__med">
+<svg class="gr-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+<path d="M7 14.5a4 4 0 0 1 .4-8 5.2 5.2 0 0 1 9.9 1.2 3.4 3.4 0 0 1 .2 6.8 M12.8 11.5l-3 4.8h3.6l-1.6 4.2">
+</path>
+</svg>
+</span>
+<span class="gr-ficha__tit">Atmosfera</span>
+<span class="gr-ficha__resumo" id="<id>-resumo" aria-hidden="true">Nenhuma</span>
 <span class="gr-ficha__seta">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
 <path d="M6 9l6 6 6-6">

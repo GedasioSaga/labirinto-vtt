@@ -37,6 +37,7 @@ import { type PapeisDosDocumentos } from '../../documentos/recorte'
 import { type VidaNoFio } from '../protocoloDaVida'
 import type { RastrosNoFio } from '../../regras/rastrosNoFio'
 import { corpoParaOFio } from '../../regras/corpoNaTela'
+import { chaveDaAtmosfera, comAAtmosfera } from './atmosferaNaSessao'
 import { ceuDaCena } from '../../regras/calendario/horaSolar'
 import type { HoraDoSol } from '../../regras/calendario/tipos'
 import { efeitosDasFichasDoMapa, mapaComOsEfeitos } from '../../lib/condicoes/efeitosNaFicha'
@@ -285,7 +286,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     const mapaComEfeitos = mapaComAsAurasDasFormas(mapaComOsEfeitos(map, efeitosDasFichasDoMapa(map, pastilhas)), aurasDoMapa(map, world))
     // MAPA PRONTO (item 27): a parede que a imagem desenha não é segredo. Vai antes da revelada, que lhe tiraria a marca.
     const esbarradas = esbarradasNoLugar(map.walls, memory.paredesReveladas)
-    const mapaDoRecorte = comParedesReveladas(comParedesDaImagem(mapaComEfeitos), esbarradas)
+    const mapaDoRecorte = comAAtmosfera(options, comParedesReveladas(comParedesDaImagem(mapaComEfeitos), esbarradas))
     const barras = barrasDoMapa(map, world, playerId)
     const formas = formasDoMapa(map, world)
     // PEÇA DO ACERVO LIGADA AO JOGADOR: a régua do host (`fichasDoPersonagem`) decide o que não sai `emprestada`.
@@ -598,6 +599,8 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
       equipe === null ? null : [...equipe].sort(),
       // O CORPO NA TELA: o mestre ligou ou mudou a força, e a tela sai de novo sem o mapa mudar.
       corpoParaOFio(options.getCorpoNaTela?.()),
+      // A ATMOSFERA: a do grupo e a da hora mudam sem o mapa mudar.
+      chaveDaAtmosfera(options, map),
     ])
   }
 

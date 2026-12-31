@@ -15,6 +15,7 @@ import { NivelDaCenaEscolha } from '../vida/AlarmeNoCartao'
 import { FurtividadeDaCena } from '../vida/FurtividadeDaCena'
 import { AvisosDeUsoDaCena } from './AvisosDeUsoDaCena'
 import { RastrosDaCena } from './RastrosDaCena'
+import { CartaoDaAtmosfera } from '../atmosfera/CartaoDaAtmosfera'
 import { FundoDaCena } from '../fundo/FundoDaCena'
 import { VistaDoJogadorDaCena } from '../vista/VistaDoJogadorDaCena'
 import { EpocaDaCena } from './EpocaDaCena'
@@ -96,6 +97,8 @@ export function PaginaCena({ mapName, mapWidth, mapHeight, mapGrid, objetos, for
       {/* O FUNDO DA CENA (26/12/2026): mar, campo, nuvens, túnel e os outros, atrás do mapa. No começo da página desde 27/12/2026:
           lá embaixo, depois das molduras, o dono não achava. */}
       <FundoDaCena />
+      {/* A ATMOSFERA (31/12/2026): o clima inteiro num clique, logo depois do fundo: é o outro jeito de mudar a cara da cena. */}
+      <CartaoDaAtmosfera />
       {/* CLICAR PARA ANDAR: a chave é desta cena e o mestre a mexe durante o jogo, então fica à vista, fora das fichas. */}
       <ChaveCliqueParaAndar />
       <div className="gr-paginas__vida">

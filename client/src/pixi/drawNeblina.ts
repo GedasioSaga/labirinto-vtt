@@ -436,6 +436,8 @@ export interface EntradaDaNeblina {
   cor?: string
   /** As pinceladas do piso à vista (no jogador, já cortadas no recorte). */
   pintada: readonly PinceladaDeNeblina[] | undefined
+  /** Quanto a mais que o teto de sempre a bruma cobre (1 = o teto); a névoa da atmosfera fica embaixo das fichas e pode fechar mais. */
+  reforco?: number
   /** `false` = bruma parada ("Efeitos do mapa" desligado no jogador). */
   animar: boolean
 }
@@ -716,7 +718,7 @@ export function createNeblinaRenderer(
       const mapa = ajustes.uniforms.uMapa as Float32Array
       mapa[0] = 1 / (AJUSTE_DA_NEBLINA.ladrilhoEmCelulas * Math.max(1, entrada.grid))
       mapa[1] = inteira
-      mapa[2] = AJUSTE_DA_NEBLINA.alfaMaximo
+      mapa[2] = AJUSTE_DA_NEBLINA.alfaMaximo * (entrada.reforco ?? 1)
       mapa[3] = temMascara ? 1 : 0
       const detalhe = ajustes.uniforms.uDetalhe as Float32Array
       detalhe[2] = Math.min(1, Math.max(0, entrada.densidade))

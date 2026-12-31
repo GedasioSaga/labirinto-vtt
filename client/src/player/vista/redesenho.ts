@@ -26,7 +26,7 @@ import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
 import { nuvensLigadas } from '../../lib/nuvens'
-import { abrigoDoRecorte, atualizarAmbienteDoJogador } from '../../pixi/ambienteDoJogador'
+import { abrigoDoRecorte } from '../../pixi/ambienteDoJogador'
 import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, temNeblina } from '../../lib/neblina'
 import { atualizarParticulasDoJogador } from '../../pixi/particulasDoMapa'
 import { particulasDoJogador } from '../../lib/particulasDaCena'
@@ -334,14 +334,12 @@ export function criarRedesenho(
     // abrigo vale também para a neblina. O seco vem SÓ das salas que o host pôs no recorte.
     // As poças do terreno saem só das peças já cortadas ao conhecido, e só quando o terreno se
     // desenha (a mesma lista e a mesma condição do `scene.terreno` acima: camada escondida, nada).
-    naCamada('ambiente', () => atualizarAmbienteDoJogador(
-      scene.ambiente,
-      scene.neblina,
-      currentMap,
-      !modoLeve,
-      !modoLeve && efeitosDoMapaLigados(currentSettings),
-      comTerreno && planta.salas ? drawnFloor : undefined,
-    ))
+    naCamada('ambiente', () => scene.clima.atualizar(currentMap, {
+      modoLeve,
+      efeitos: efeitosDoMapaLigados(currentSettings),
+      floor: comTerreno && planta.salas ? drawnFloor : undefined,
+      minhas: own,
+    }))
     // A ERUPÇÃO (30/12/2026) é movimento, como as partículas: sai no modo leve e sem "Efeitos do mapa".
     naCamada('erupcao', () => scene.erupcao.atualizar(comEfeitos ? currentMap : null, () => abrigoDoRecorte(scene.ambiente, currentMap)))
     // PARTÍCULAS DA CENA: são só movimento, então saem sem "Efeitos do mapa" e no modo leve.

@@ -47,8 +47,8 @@ import { lerAbismos } from './abismo'
 import { lerAbismoPintado } from './abismoPintado'
 import { lerTexturas, lerTexturasImportadas } from './texturas'
 import { lerNeblina, lerNeblinaPintada } from './neblina'
-import { lerParticulas } from './particulasDaCena'
-import { lerAmbiente, lerAmbientePintado, particulasDoAmbiente } from './ambiente'
+import { ambienteDoArquivo } from './doMapFile/ambienteDoArquivo'
+import { atmosferaDoArquivo } from './doMapFile/formato68'
 import { lerCarimbos, lerCarimbosImportados } from './carimbos'
 import { readHazards } from './hazards'
 import { withoutContract, withoutLentMark } from './tokenLoan'
@@ -814,7 +814,7 @@ function deserializeMapFields(json: string): MapData {
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).
     // AMBIENTE: campos NOVOS e OPCIONAIS; as `particulas` de antes viram a chave de fumaça e brasas e voltam derivadas dela (`lib/ambiente.ts`).
-    ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas),
+    ...ambienteDoArquivo(parsed.ambiente, parsed.ambientePintado, parsed.particulas), ...atmosferaDoArquivo(parsed.atmosfera),
     // ÁGUA: campo NOVO e OPCIONAL. Água torta sai; vazia abre sem o campo; o recorte do jogador nunca vem do arquivo (`lib/agua/dados.ts`).
     ...comOSomDoArquivo(aguasDoArquivo(parsed.aguas), parsed.aguas),
     // GUARDA DO FORMATO (08/12/2026): só o número maior que o conhecido fica, para o aviso ao abrir (`lib/versaoDoFormato.ts`).
@@ -916,22 +916,6 @@ function hazardsField(raw: unknown): Pick<MapData, 'hazards'> {
 function areaTriggersField(raw: unknown): Pick<MapData, 'gatilhos'> {
   const gatilhos = readAreaTriggers(raw)
   return gatilhos === undefined ? {} : { gatilhos }
-}
-
-/**
- * AMBIENTE (`lib/ambiente.ts`): cada campo só entra quando lido. As `particulas` de antes (fumaça e
- * brasas da Luz da cena) migram para a chave do Ambiente e voltam DERIVADAS dela, na mesma
- * quantidade: o app de antes continua lendo, e as partículas dos fogos continuam como eram.
- */
-function ambienteDoArquivo(chave: unknown, pintado: unknown, particulasAntigas: unknown): Pick<MapData, 'ambiente' | 'ambientePintado' | 'particulas'> {
-  const ambiente = lerAmbiente(chave, lerParticulas(particulasAntigas))
-  const ambientePintado = lerAmbientePintado(pintado)
-  const particulas = particulasDoAmbiente(ambiente)
-  return {
-    ...(ambiente === undefined ? {} : { ambiente }),
-    ...(ambientePintado === undefined ? {} : { ambientePintado }),
-    ...(particulas === undefined ? {} : { particulas }),
-  }
 }
 
 /** TEMA DO AMBIENTE: cada campo só entra quando lido — mapa de antes não ganha chave. */
