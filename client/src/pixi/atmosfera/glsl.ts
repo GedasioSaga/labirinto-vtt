@@ -80,15 +80,21 @@ float remendo(vec2 tela) {
 }
 
 const vec3 COR_DO_FACHO = vec3(0.92, 0.98, 1.06);
-// Quatro fachos com o pé fora do mapa, cada um no seu passo: x = o cone, y = a poça de luz no chão.
-vec2 fachos(vec2 p) {
+// Quatro fachos por quadra, cada um no seu passo: x = o cone, y = a poça de luz no chão. O mapa pequeno é uma quadra só, com o pé dos fachos fora
+// dele; no grande as quadras se repetem, senão quem olha de perto quase nunca veria um.
+const vec2 QUADRA_EM_CASAS = vec2(68.0, 46.0);
+vec2 fachos(vec2 lugar) {
   vec2 soma = vec2(0.0);
-  float lado = max(uMapa.x, uMapa.y);
+  vec2 quadra = uMapa / max(vec2(1.0), floor(uMapa / (QUADRA_EM_CASAS * uGrade)));
+  vec2 qual = floor(lugar / quadra);
+  vec2 p = lugar - qual * quadra;
+  float vez = uTempo + acaso(qual + 5.3) * 400.0;
+  float lado = max(quadra.x, quadra.y);
   for (int i = 0; i < 4; i++) {
     float f = float(i);
     vec2 pe = i == 0 ? vec2(-0.06, 0.24) : i == 1 ? vec2(1.06, 0.38) : i == 2 ? vec2(0.3, 1.08) : vec2(0.74, -0.08);
-    vec2 alvo = vec2(0.5 + 0.4 * sin(uTempo * (0.11 + f * 0.017) + f * 2.1), 0.5 + 0.4 * sin(uTempo * (0.083 + f * 0.013) + f * 1.3 + 0.8));
-    vec2 a = pe * uMapa, b = alvo * uMapa;
+    vec2 alvo = vec2(0.5 + 0.4 * sin(vez * (0.11 + f * 0.017) + f * 2.1), 0.5 + 0.4 * sin(vez * (0.083 + f * 0.013) + f * 1.3 + 0.8));
+    vec2 a = pe * quadra, b = alvo * quadra;
     vec2 rumo = normalize(b - a);
     float longe = length(b - a);
     vec2 d = p - a;
@@ -100,7 +106,11 @@ vec2 fachos(vec2 p) {
     vec2 q = p - b;
     soma += vec2(cone, smoothstep(poca, poca * 0.55, length(vec2(dot(q, rumo) * 0.72, q.x * rumo.y - q.y * rumo.x))));
   }
-  return soma;
+  // Entre duas quadras a luz some aos poucos: sem isso o facho acabaria num corte reto. Na borda do mapa ele entra inteiro.
+  vec2 deFora = max(step(qual, vec2(0.5)), smoothstep(vec2(0.0), 0.16 * quadra, p));
+  vec2 ultima = step(uMapa / quadra - 1.5, qual);
+  vec2 deLa = max(ultima, smoothstep(vec2(0.0), 0.16 * quadra, quadra - p));
+  return soma * deFora.x * deFora.y * deLa.x * deLa.y;
 }
 `
 

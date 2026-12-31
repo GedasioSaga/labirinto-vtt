@@ -34,7 +34,7 @@ const receita = (nome: string, frase: string, vento: VentoDaCena | null, mudanca
 /** Na ordem dos cartões. */
 export const RECEITAS: Readonly<Record<IdDaAtmosfera, ReceitaDaAtmosfera>> = {
   tempestadeRoxa: receita('Tempestade roxa', 'Nuvens pesadas, névoa lilás e raios no que é alto', { direcao: 'SE', forca: 55 }, {
-    corDaLuz: '#7044bc', luz: 0.95, nuvens: 0.75, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.45,
+    corDaLuz: '#7a50b2', luz: 0.95, nuvens: 0.75, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.45,
     nevoa: 0.6, densidadeDaNevoa: 0.7, alturaDaNevoa: 'cintura', corDaNevoa: '#8078a0',
     chuva: 0.45, raiosPorMinuto: 7, clarao: 0.8, tremor: 0.35, vinheta: 0.45, corDaVinheta: '#1a1230', som: 0.8,
   }),
