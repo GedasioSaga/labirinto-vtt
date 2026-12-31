@@ -172,6 +172,13 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   motorDeAeronave: [15, 20, 21, 19], 'motorDeAeronave/avariado': [6, 20, 6, 0], ancoraDeCeu: [0, 0, 4, 12], sacosDeLastro: [8, 7, 3, 3],
   // As bases no céu (30/12/2026).
   cupulaDeCobre: 4, predioRedondo: [7, 7, 18, 7], campanario: 48, 'campanario/coberta': 67, balaoDeSustentacao: [21, 32, 21, 32], escadaEmCaracol: 31, jardimSuspenso: 18,
+  // A base de transmissão por fora (30/12/2026).
+  torreFarol: 52, torreaoComFaixa: 64, guaritaDePedra: 46, antenaMastro: [51, 54, 70, 57], 'antenaMastro/comHastes': [26, 54, 70, 57], 'antenaMastro/comPratos': [20, 54, 70, 57],
+  'antenaMastro/torta': [38, 2, 70, 80], geradorDeFora: [32, 27, 22, 32], caixaDeForca: 31, posteComCorrente: [23, 27, 22, 27], posteDeAltoFalantes: 54,
+  'posteDeAltoFalantes/dois': [42, 54, 42, 54], 'posteDeAltoFalantes/torto': [34, 52, 44, 57], holofoteDeVigia: [20, 20, 26, 20], 'holofoteDeVigia/quebrado': [20, 26, 30, 22],
+  heliceDeVento: [58, 38, 27, 53], 'heliceDeVento/seisPas': 56, 'heliceDeVento/quebrada': [58, 0, 0, 53], portaoDaBase: [52, 57, 48, 57], muretaDaBase: [17, 22, 17, 22],
+  'muretaDaBase/comPilares': 30, trepadeiraDeParede: [6, 4, 0, 1], 'canosDeParede/comCurva': [4, 2, 5, 2], 'antenaGiratoria/colossal': [59, 62, 58, 40],
+  'sacosDeAreia/emCurva': [22, 15, 4, 14], 'sacosDeAreia/pilhaAlta': [17, 12, 17, 15],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
 }
 

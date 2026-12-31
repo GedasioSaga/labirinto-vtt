@@ -709,12 +709,18 @@ export function criarTela({ canvas, mesa, conta, azulejos, jogadora, objetos, ao
         roda(v.x, v.y, raioDoMarco(v))
         riscar(cor, grossura)
       } else {
+        // O traço dele pode ter saído do mapa; o contorno acaba na moldura, como a muralha pintada.
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(-x * escala, -y * escala, mesa.estado.largura * escala, mesa.estado.altura * escala)
+        ctx.clip()
         for (const linha of coisa.tipo === 'muralha' ? linhasDoMuro(v) : [coisa.tipo === 'aqueduto' ? v.p : (mesa.estado.tema ? linhaDaVia : linhaDaRua)(v)]) {
           for (const lado of [1, -1]) {
             caminho(paralela(linha, (lado * v.largura) / 2), false)
             riscar(cor, grossura)
           }
         }
+        ctx.restore()
       }
     }
     const sabe = sabeDaAgua()

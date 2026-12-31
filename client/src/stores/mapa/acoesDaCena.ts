@@ -18,6 +18,7 @@ import type { Corner, ResizeModifiers } from '../../lib/objectTransform'
 import type { RoomLabelStylePatch } from '../../lib/roomLabelStyle'
 import { type RevealBrushMode } from '../../lib/concealBrush'
 import * as mapFactory from '../../lib/mapFactory'
+import type { MudancaDoTelhado, TelhadoPronto } from '../../lib/telhado/telhadoDaSala'
 import { type EstiloVisual } from '../../lib/estiloDoMapa'
 import { type AmarraDeEstado } from '../../lib/estadoDoMundo'
 import { type IdDoAtalhoDaNoite, type PeriodoConfiguravel } from '../../lib/periodo'
@@ -98,6 +99,12 @@ export interface AcoesDaCena {
   setRoomRoofStyle: (id: string, patch: mapFactory.RoomRoofStylePatch) => void
   /** CHAMINÉ do telhado da Sala (`RoomMeta.chamine`, Meio-Termo), com histórico. */
   definirChamine: (id: string, ligada: boolean) => void
+  /** FORMA E ENFEITES DO TELHADO da Sala (`RoomMeta.telhado`), com histórico: arrastar a inclinação ou o beiral é um passo só de Ctrl+Z. */
+  mudarTelhado: (id: string, mudanca: MudancaDoTelhado) => void
+  /** Um telhado inteiro num passo só: os botões prontos e o Sortear. */
+  vestirTelhado: (id: string, pronto: TelhadoPronto) => void
+  /** Volta às quatro águas de telha, sem enfeite. */
+  telhadoDeFabrica: (id: string) => void
   /** GRADE DE PRISÃO numa janela sem porta (`Wall.grade`, MT10). Com histórico; o que não muda nada não gasta entrada. */
   definirGrade: (id: string, ligada: boolean) => void
   /** FEITIO da parede no Desenhado (`Wall.feitio`): Pedra ou Linha, com os pedaços da mesma parede partida por porta. Com histórico; o que não muda nada não gasta entrada. */

@@ -208,6 +208,8 @@ export function lembrancaAteABorda(plan: PlanMemory, map: MapData): PlanMemory {
     ...(plan.aguas === undefined ? {} : { aguas: plan.aguas }),
     // TERRENO: guarda as listas do mapa já cortado na borda.
     ...(plan.terreno === undefined ? {} : { terreno: plan.terreno }),
+    // CIDADE: a rua lembrada sai casa por casa do que ela conhece, e fora da borda não há casa conhecida.
+    ...(plan.ruas === undefined ? {} : { ruas: plan.ruas }),
   }
   const nadaSaiu =
     corte.walls === plan.walls &&

@@ -1,6 +1,6 @@
 import type { DoorState, Drawing, FloorPiece, MapData, MapMarker, Pin, Region, RegionPoint, Stair, Wall } from '../../types/map'
 import type { FormaNaSecreta } from './formaNaSecreta'
-import { ordemComOsApagados, recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
+import { byId, ordemComOsApagados, recalledList, recallItems, type RecallRules } from './memoriaDaPlanta'
 import { stairMidpoint } from '../stairCurve'
 import { contourSamples, DOOR_EXPLORED_PROBE_CELLS, DOOR_VISION_PROBE, doorSamples, drawingSamplePoints, FLOOR_SEEN_DEPTH, floorPieceSamples, interiorSamples, mostly, PEEK_WALL_HIT, stairSamples, wallLineSamples, wallMidpoint, wallSeenSamples, wallSideSamples } from './amostras'
 import { type Box, type BoxedShape, boxOf, boxRings, inAnyRing, inRoomStrictly, ringReachesInto } from './caixas'
@@ -20,6 +20,7 @@ import { semMaterial, temMaterial } from '../terrenoDoChao'
 import type { PlayerOnlyView } from './tiposDaVista'
 import type { OndeConhece } from './ondeConhece'
 import { ruasLongeDoConhecido, ruasQueSaemEmTrechos, trechosConhecidos } from './ruaEmTrechos'
+import { chaoComAsRuas, pedacosDaRuaMexida, ruasParaJogador } from './ruasLembradas'
 import type { faseDosComodos } from './faseDosComodos'
 import type { faseDasParedesTetosEVisao } from './faseDasParedesTetosEVisao'
 import type { faseDasCamadasEDosOlhos } from './faseDasCamadasEDosOlhos'
@@ -38,6 +39,10 @@ export function faseDaMemoria(ctx: {
   camadas: ReturnType<typeof faseDasCamadasEDosOlhos>['camadas']
   /** A cena tem bairro, mesmo com as casas numa camada que a jogadora não vê. */
   cenaComBairro: boolean
+  /** O Chão ainda com o que a zona oculta tapa: é por ele que se sabe o que mudou. */
+  chaoDaCena: MapData['floor']
+  /** Tira de uma rua o que a zona oculta de hoje tapa; `undefined` = não há zona. */
+  cortarRua: ((peca: FloorPiece) => readonly FloorPiece[]) | undefined
   closedRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofIds']
   closedRoofs: ReturnType<typeof faseDasParedesTetosEVisao>['closedRoofs']
   cobertoDeCima: ReturnType<typeof faseDosComodos>['cobertoDeCima']
@@ -92,7 +97,7 @@ export function faseDaMemoria(ctx: {
   swallowedByClosedRoof: ReturnType<typeof faseDasParedesTetosEVisao>['swallowedByClosedRoof']
   underRoofIds: ReturnType<typeof faseDasParedesTetosEVisao>['underRoofIds']
 }) {
-  const { authorityByToken, brokenRoofIds, camadas, escondidoSemASalaSecreta, naSecreta, passaAVista, paredesAparadas, cenaComBairro, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
+  const { authorityByToken, brokenRoofIds, camadas, escondidoSemASalaSecreta, naSecreta, passaAVista, paredesAparadas, cenaComBairro, chaoDaCena, cortarRua, chaoDeFora, closedRoofIds, closedRoofs, cobertoDeCima, conhecidoSemASalaSecreta, explored, exploredShapeOpen, glimpses, hiddenByAncestorIds, hiddenFloorIds, inBrushReveal, inComodoSeenNow, inGlimpse, inHiddenPlace, inKnownComodo, inPeekCone, inRoof, inSecretRoom, insideClosedSecretRoom, interiorRoofOf, inUnseenComodo, isClosedSecret, isPeekInterior, isPointExploredOpen, isPointKnown, isShapeVisible, isVisible, jogadorVeItem, knownComodos, map, naCamadaDoJogador, nadaOcultoDoJogador, olhoDeCima, olhosNoChao, onde, ownTokens, peekedRoofIds, peekRings, peekVision, remembered, rings, roofHides, secretRoomIds, secretRoomRings, seenDoors, soltasNaTela, swallowedByClosedRoof, underRoofIds } = ctx
 
 
   /**
@@ -566,12 +571,37 @@ export function faseDaMemoria(ctx: {
     if (cortada(f)) return { vao: floorForPlayer(f, temPedacoConhecido), pecas }
     return { vao: vaiNoFio(f) ? pecas : [], pecas }
   })
+  // A rua mexida é lembrada casa por casa (`ruasLembradas.ts`); a que está como ela a conhece sai do Chão de agora.
+  const ehRua = ruasQueSaemEmTrechos({ offFloor: map.offFloor, floor: chaoDaCena }, cenaComBairro)
+  const ruas = ruasParaJogador({
+    floor: chaoDaCena,
+    lembrado: remembered?.ruas,
+    conhecidas: remembered?.floor,
+    grid: map.grid,
+    emTrechos: ehRua,
+    conhece: talvezConheca,
+    talvez: onde,
+    aVista: isVisible,
+    lembra: (id) => cenaComBairro && floor.plan.has(id),
+    emDia: (id, nova) => floor.plan.get(id) === (nova ?? undefined),
+  })
+  const daCena = byId(chaoDaCena.filter((f) => ruas?.mexidas.has(f.id) === true))
+  const semAZona = cortarRua ?? ((f: FloorPiece): readonly FloorPiece[] => [f])
+  const pedacosDeMexida = new Set([...(ruas?.mexidas.keys() ?? []), ...[...daCena.values()].flatMap((f) => semAZona(f).map((pedaco) => pedaco.id))])
+  const deAgora = byId(chaoPerto)
   // Quem decide se a rua sai em trechos é a peça do mestre: a que a visão só raspa já perdeu o material em `floorForPlayer`, e iria
   // inteira. O céu das nuvens, abaixo, segue a peça inteira, como sempre.
-  const playerFloor = chaoDaCamada.flatMap((f, i) => {
-    if (!emPedacos(f)) return chaoPronto[i].vao
-    const trechos = trechosConhecidos(f, map.grid, conheceOTerreno, trechoTalvez)
-    return trechos.length > 0 && vaiNoFio(f) ? trechos : []
+  const saidas = chaoDaCamada.map((f, i) => {
+    if (!emPedacos(f)) return { id: f.id, pecas: chaoPronto[i].vao }
+    const atual = pedacosDeMexida.has(f.id) ? undefined : deAgora.get(f.id)
+    const trechos = atual === undefined ? [] : trechosConhecidos(atual, map.grid, conheceOTerreno, trechoTalvez)
+    return { id: f.id, pecas: trechos.length > 0 && vaiNoFio(f) ? trechos : [] }
+  })
+  const playerFloor = chaoComAsRuas(saidas, ruas, (id, rua) => {
+    const atual = daCena.get(id)
+    if (atual?.hidden === true) return []
+    const nova = atual !== undefined && ehRua(atual) && !hiddenFloorIds.has(id) ? atual : null
+    return pedacosDaRuaMexida(rua, nova, { grid: map.grid, conhece: conheceOTerreno, cortar: (f) => (f.hidden === true || !jogadorVeItem('peca', f) ? [] : semAZona(f)) })
   })
   /**
    * O CHÃO DO CÉU das nuvens (`ceuDasNuvensDoRecorte`), só a caixa, nunca o
@@ -602,5 +632,5 @@ export function faseDaMemoria(ctx: {
     return ordem.flatMap((id) => daqui.get(id) ?? porId.get(id) ?? [])
   }
 
-  return { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, comAsParedesLembradas, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu }
+  return { memoryMode, exploredPoint, comodoSeenPoint, markers, lines, stairs, drawingInHiddenPlace, touchesSecretRoom, knownFromInside, drawingKnownFromInside, drawings, ringEntersRegion, regions, currentRegions, visibleDoorIds, walls, recalledWall, comAsParedesLembradas, eyeDoorIds, doorWallForPlayer, floor, pinPoint, peekedWallForPlayer, occupiedRooms, glimpseCells, playerFloor, chaoDoCeu, ruas }
 }

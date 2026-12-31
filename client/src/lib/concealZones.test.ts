@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ConcealZone, MapData } from '../types/map'
-import { concealZoneLabel, findConcealZoneAt } from './concealZones'
+import { ancoraDoNomeDaZona, concealZoneLabel, findConcealZoneAt } from './concealZones'
+import { roomCentroid } from './roomRotation'
 import {
   addConcealZone,
   addToken,
@@ -46,6 +47,21 @@ describe('findConcealZoneAt / concealZoneLabel', () => {
   it('rótulo usa o padrão quando o nome está vazio e marca a revelada', () => {
     expect(concealZoneLabel({ ...a, name: '  ' })).toBe('Zona oculta')
     expect(concealZoneLabel({ ...a, revealed: true })).toBe('A (revelada)')
+  })
+
+  it('o nome da zona fica no alto dela, sem cair em cima do nome da Sala, que mora no centro', () => {
+    const FONTE = 20
+    const salao = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }]
+    // A sala em L: o centro dela cai longe do meio da caixa, e o alto se mede ali.
+    const emL = [{ x: 0, y: 200 }, { x: 300, y: 200 }, { x: 300, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 400 }, { x: 0, y: 400 }]
+    const corredor = [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 50 }, { x: 0, y: 50 }]
+    for (const pontos of [salao, emL, corredor]) {
+      const [nome, centro] = [ancoraDoNomeDaZona(pontos, FONTE), roomCentroid(pontos)]
+      expect(nome.x).toBeCloseTo(centro.x)
+      expect(Math.abs(nome.y - centro.y), 'uma linha de texto entre os dois nomes').toBeGreaterThan(1.5 * FONTE)
+    }
+    expect(ancoraDoNomeDaZona(salao, FONTE).y, 'dentro da zona').toBeGreaterThan(FONTE / 2)
+    expect(ancoraDoNomeDaZona(emL, FONTE).y).toBeGreaterThan(200 + FONTE / 2)
   })
 })
 

@@ -9,6 +9,7 @@ import type { BlocoDoQuintal, CasaVista } from '../../types/mapa/cidade'
 import type { CavernaLembrada } from './cavernaEscondida'
 import type { AguasLembradas } from './aguaLembrada'
 import type { TerrenoLembrado } from './terrenoLembrado'
+import type { RuasLembradas } from './ruasLembradas'
 import type { RelevoLembrado } from './relevoEscondido'
 import type { PlayerHazard } from '../hazards'
 import type { PlayerAreaTrigger } from '../areaTriggers'
@@ -322,6 +323,8 @@ export interface PlanMemory {
   aguas?: AguasLembradas
   /** TERRENO (30/12/2026): idem, para a tinta, a neblina, o penhasco, o carimbo, a poça, o abismo, o trilho e o gás. */
   terreno?: TerrenoLembrado
+  /** CIDADE: as ruas mexidas, casa por casa, como ela as viu (`ruasLembradas.ts`). */
+  ruas?: RuasLembradas
 }
 
 /**
@@ -429,11 +432,16 @@ export interface GroupViewer {
   visionRadius: VisionRadius
 }
 
+/** A parte da planta lembrada que sai do mapa inteiro. */
+export type OQueEDoTerreno = Pick<PlanMemory, 'aguas' | 'terreno' | 'ruas'>
+
 /** MAPA POR ANDARES: o que o jogador guarda de um andar onde NÃO está agora. */
 export interface FloorMemoryView {
   map: MapData
   /** Zonas ocultas ativas do andar (só a geometria), para pintar preto por cima. */
   concealed: RegionPoint[][]
+  /** O que a planta lembrada guarda do mapa inteiro, e que não se tira do que saiu. */
+  doTerreno: OQueEDoTerreno
 }
 
 /**

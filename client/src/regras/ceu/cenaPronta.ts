@@ -3,19 +3,13 @@
  * dirigível atracado, a água que cai e as nuvens. Tudo o que está aqui o mestre também faz à mão, com as mesmas peças. A cena entra por cima
  * do que existe e nada sai; o mapa só cresce, e só se for menor que ela. O fundo e a hora só entram se a cena ainda não os tem. Pura.
  */
-import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
-import { criarMovel } from '../../lib/mobilia'
 import { buildCorridorShape, buildFloorShapeFromDrag, buildFormaLivre } from '../../lib/floorTool'
-import { foraDoChaoLivre } from '../../lib/offFloor'
-import { comPeriodoFixo } from '../../lib/periodo'
-import type { Carimbo, FloorPiece, FloorShape, MapData, PlataformaNoAr, Prop, TipoMobilia } from '../../types/map'
+import type { Carimbo, FloorPiece, FloorShape, MapData, PlataformaNoAr } from '../../types/map'
+import { comFundoEHora, naGrade, objetoNoMapa, xy, type CenaFeita, type HoraDaCena, type ObjetoDaCena, type Ponto } from '../cenaPronta/apoio'
 import { MATERIAL_DA_CARA } from './plataforma'
 
-export type HoraDaBase = 'dia' | 'noite'
 export const LARGURA_DA_BASE = 60
 export const ALTURA_DA_BASE = 48
-
-type Ponto = readonly [x: number, y: number]
 
 interface Chao {
   readonly forma: FloorShape | null
@@ -25,16 +19,6 @@ interface Chao {
   readonly material?: string
 }
 
-interface Objeto {
-  readonly tipo: TipoMobilia
-  readonly em: Ponto
-  readonly giro?: number
-  readonly versao?: string
-  /** Quantas vezes o tamanho de fábrica, na largura e na altura. */
-  readonly vezes?: Ponto
-}
-
-const xy = ([x, y]: Ponto): { x: number; y: number } => ({ x, y })
 const redonda = ([x, y]: Ponto, rx: number, ry: number): FloorShape => ({ kind: 'ellipse', cx: x, cy: y, rx, ry })
 const reta = ([x, y]: Ponto, w: number, h: number): FloorShape => ({ kind: 'rect', cx: x, cy: y, w, h })
 const caminho = (largura: number, ...pontos: readonly Ponto[]): FloorShape | null => buildCorridorShape(pontos.map(xy), largura)
@@ -58,7 +42,7 @@ const CHAOS: readonly Chao[] = [
 ]
 
 /** O que se ergue nos chãos, na ordem de desenho. */
-const OBJETOS: readonly Objeto[] = [
+const OBJETOS: readonly ObjetoDaCena[] = [
   { tipo: 'escadaEmCaracol', em: [35.2, 21.6], versao: 'comCorrimao' },
   { tipo: 'canoGrosso', em: [31.8, 28.2], giro: 24, vezes: [3.4, 1] },
   { tipo: 'turbinaDeSustentacao', em: [20.8, 21.8], versao: 'comGrade' },
@@ -110,47 +94,20 @@ const NUVENS: readonly (readonly [em: Ponto, vezes: Ponto, rente: boolean])[] = 
   [[37.6, 24.2], [0.9, 0.8], true], [[20.6, 40.8], [1.25, 1.2], false], [[51.4, 45], [1.5, 1.2], false], [[36, 3], [1.1, 0.9], true], [[3.6, 5.2], [1.1, 1.1], false], [[50.6, 32.4], [0.8, 0.8], false],
 ]
 
-const FUNDO: Readonly<Record<HoraDaBase, NonNullable<MapData['ladoDeFora']>>> = {
+const FUNDO: Readonly<Record<HoraDaCena, NonNullable<MapData['ladoDeFora']>>> = {
   dia: { paisagem: 'nuvens', altura: 'media', vida: 50 },
   noite: { paisagem: 'nuvens', altura: 'media', vida: 50, hora: 'noite', cor: '#2f4a78' },
 }
 
-const naGrade = (forma: FloorShape, g: number): FloorShape => {
-  switch (forma.kind) {
-    case 'rect':
-      return { ...forma, cx: forma.cx * g, cy: forma.cy * g, w: forma.w * g, h: forma.h * g }
-    case 'ellipse':
-      return { ...forma, cx: forma.cx * g, cy: forma.cy * g, rx: forma.rx * g, ry: forma.ry * g }
-    case 'corridor':
-      return { ...forma, points: forma.points.map((p) => ({ x: p.x * g, y: p.y * g, width: p.width * g })) }
-    case 'poly':
-      return { ...forma, points: forma.points.map((p) => ({ x: p.x * g, y: p.y * g })) }
-    default:
-      return forma
-  }
-}
-
-export interface BaseFeita {
-  readonly map: MapData
-  /** O que a cena já tinha e ficou como estava. */
-  readonly avisos: readonly string[]
-}
-
 /** O mapa com a base no céu por cima, no andar dado. */
-export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaBase, novoId: () => string): BaseFeita {
+export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaCena, novoId: () => string): CenaFeita {
   const { grid } = map
   const doPiso = piso === 0 ? {} : { piso }
   const chaos = CHAOS.flatMap(({ forma, flutua, giro, material }): FloorPiece[] => forma === null ? [] : [{
     id: novoId(), op: 'add', modifiers: {}, shape: naGrade(forma, grid), ...doPiso, flutua, material: material ?? MATERIAL_DA_CARA[flutua.cara],
     ...(giro === undefined ? {} : { rotation: giro }),
   }])
-  const objeto = ({ tipo, em: [x, y], giro, versao, vezes: [largo, alto] = [1, 1] }: Objeto): Prop => {
-    const { width, height } = pegadaDeFabrica(tipo, versao, grid, 'frente', 'retangular')
-    return {
-      ...criarMovel(tipo, { x: x * grid, y: y * grid }, grid, novoId()), width: width * largo, height: height * alto, ...doPiso,
-      ...(giro === undefined ? {} : { rotation: giro }), ...(versao === undefined ? {} : { mobiliaVersao: versao }),
-    }
-  }
+  const objeto = (o: ObjetoDaCena) => objetoNoMapa(o, grid, piso, novoId)
   const daHora = hora === 'noite' ? 'daNoite' : 'branca'
   const nuvens = NUVENS.map(([em, vezes, rente]) => objeto({ tipo: 'nuvemSolta', em, vezes, versao: rente && hora === 'dia' ? 'rente' : daHora }))
   const arvores = ARVORES.map(([tipo, [x, y], casas]): Carimbo => ({ id: novoId(), tipo, x: x * grid, y: y * grid, tamanho: casas * grid, giro: 0, ...doPiso }))
@@ -162,11 +119,5 @@ export function comABaseNoCeu(map: MapData, piso: number, hora: HoraDaBase, novo
     props: [...map.props, ...OBJETOS.map(objeto), ...nuvens],
     carimbos: [...(map.carimbos ?? []), ...arvores],
   }
-  const avisos: string[] = []
-  const temFundo = map.ladoDeFora !== undefined && map.ladoDeFora.desligado !== true
-  if (temFundo) avisos.push('A cena já tinha um fundo, e ele ficou.')
-  if (map.periodoFixo !== undefined && map.periodoFixo !== hora) avisos.push('A cena já tinha uma hora fixa, e ela ficou.')
-  if (!foraDoChaoLivre(map)) avisos.push('Nesta cena só se anda e se vê no Chão, então cada jogador vê só a plataforma em que está. Para verem a base inteira, deixe "Fora do Chão" livre na página Cena.')
-  const comFundo = temFundo ? comPecas : { ...comPecas, ladoDeFora: FUNDO[hora] }
-  return { map: map.periodoFixo === undefined && hora === 'noite' ? comPeriodoFixo(comFundo, 'noite') : comFundo, avisos }
+  return comFundoEHora(comPecas, hora, FUNDO[hora], 'Nesta cena só se anda e se vê no Chão, então cada jogador vê só a plataforma em que está. Para verem a base inteira, deixe "Fora do Chão" livre na página Cena.')
 }

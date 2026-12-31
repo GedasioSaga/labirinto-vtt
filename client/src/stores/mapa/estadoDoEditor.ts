@@ -131,7 +131,8 @@ export interface EstadoDoEditor {
   /** "Deixa passar" / "Deixa ver" de uma parede (`blocksMove`/`blocksLight`). Com histórico. */
   setWallPassagem: (id: string, patch: { blocksMove?: boolean; blocksLight?: boolean }) => void
   /** Cor de uma parede; `null` volta à padrão. Com histórico. */
-  setWallColor: (id: string, color: string | null) => void
+  /** `noMuroInteiro`: a cor da faixa vai também às paredes ligadas, num Ctrl+Z só. */
+  setWallColor: (id: string, color: string | null, noMuroInteiro?: boolean) => void
   /** Tipo estrutural (`normal | double | gate`) da PRÓXIMA porta a nascer
    *  pela ferramenta "Porta" (`addDoorOnWall`) — preferência de ferramenta,
    *  mesma classe de `wallKind`/`polygonSides`. Não confundir com

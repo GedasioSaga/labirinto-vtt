@@ -25,15 +25,18 @@ interface DaTorre {
   /** Quais hastes faltam. */
   readonly faltam?: readonly number[]
   readonly pincel?: Pincel
+  /** Quantas vezes o tamanho da peça de sempre. */
+  readonly cresce?: number
 }
 
-export function porTorreDeHastes(o: Obra, { ferro, haste, miolo, faltam = [], pincel }: DaTorre): void {
-  const meia = (z: number): number => PE + ((PONTA - PE) * z) / ALTO
-  o.sombra(menos(caixa(-PE, -PE, PE, PE, 2), caixa(-PE + 6, -PE + 6, PE - 6, PE - 6, 1)), 18)
-  o.sombra(elipse(0, 0, 100, 100), ALTO, 0.09, true)
+export function porTorreDeHastes(o: Obra, { ferro, haste, miolo, faltam = [], pincel, cresce = 1 }: DaTorre): void {
+  const [pe, ponta] = [PE * cresce, PONTA * cresce]
+  const meia = (z: number): number => pe + ((ponta - pe) * z) / ALTO
+  o.sombra(menos(caixa(-pe, -pe, pe, pe, 2), caixa(-pe + 6, -pe + 6, pe - 6, pe - 6, 1)), 18)
+  o.sombra(elipse(0, 0, 100 * cresce, 100 * cresce), ALTO, 0.09, true)
   // As sapatas e os quatro pés, que se juntam no alto.
   for (const [i, [sx, sy]] of LADOS.entries()) {
-    o.bloco(caixa(sx * PE - 8, sy * PE - 8, sx * PE + 8, sy * PE + 8, 1.6), 0, 5, [0xa8, 0xa6, 0x9e], 1 + i, { contorno: 0.42 })
+    o.bloco(caixa(sx * pe - 8, sy * pe - 8, sx * pe + 8, sy * pe + 8, 1.6), 0, 5, [0xa8, 0xa6, 0x9e], 1 + i, { contorno: 0.42 })
     for (let z = 4; z <= ALTO; z += 3) o.chapa(elipse(sx * meia(z), sy * meia(z), 3, 3), z, ferro, 6 + i, { camada: 2, contorno: z > ALTO - 4 ? 0.4 : 0.3, pincel })
   }
   // Os quadros de cada andar, com o X da treliça.
@@ -47,16 +50,16 @@ export function porTorreDeHastes(o: Obra, { ferro, haste, miolo, faltam = [], pi
       if (i > 0) linha([sx * abaixo, sy * abaixo], [tx * m, ty * m], z - 12, 1.1, 24 + i * 8 + j)
     }
   }
-  o.bloco(caixa(-PONTA - 3, -PONTA - 3, PONTA + 3, PONTA + 3, 2), ALTO - 4, ALTO, ferro, 60, { camada: 3, contorno: 0.44, pincel })
+  o.bloco(caixa(-ponta - 3, -ponta - 3, ponta + 3, ponta + 3, 2), ALTO - 4, ALTO, ferro, 60, { camada: 3, contorno: 0.44, pincel })
   for (let i = 0; i < HASTES; i += 1) {
     if (faltam.includes(i)) continue
     const ang = (i / HASTES) * Math.PI * 2
     const q = o.em(0, 0, ang)
-    const longe = i % 2 === 0 ? 108 : 92
+    const longe = (i % 2 === 0 ? 108 : 92) * cresce
     q.bloco(capsula(14, 0, longe, 0, 1.25), ALTO + 1, ALTO + 3.4, haste, 70 + i, { camada: 4, contorno: 0.38, bisel: 0.8, pincel })
     if (i % 2 === 0) q.bloco(capsula(longe - 6, -4.6, longe - 6, 4.6, 0.95), ALTO + 2, ALTO + 4, haste, 100 + i, { camada: 4, contorno: 0.34, pincel })
   }
-  for (const [i, r] of [52, 84].entries()) o.bloco(anel(0, 0, r, r, r - 1.9, r - 1.9), ALTO + 2, ALTO + 4.4, ferro, 130 + i, { camada: 5, contorno: 0.36, pincel })
+  for (const [i, r] of [52 * cresce, 84 * cresce].entries()) o.bloco(anel(0, 0, r, r, r - 1.9, r - 1.9), ALTO + 2, ALTO + 4.4, ferro, 130 + i, { camada: 5, contorno: 0.36, pincel })
   o.bloco(elipse(0, 0, 17, 17), ALTO, ALTO + 7, miolo, 140, { camada: 6, bisel: 2.4, contorno: 0.44, pincel })
   o.bloco(elipse(0, 0, 9, 9), ALTO + 7, ALTO + 9, GRAFITE, 142, { camada: 7, bisel: 1.4, contorno: 0.42 })
   o.bloco(elipse(0, 0, 4.4, 4.4), ALTO + 9, Z_DO_TOPO, DO_PONTEIRO, 144, { camada: 8, bisel: 1.8, contorno: 0.44 })

@@ -95,7 +95,7 @@ function criarFiltro(): (mapa: MapData, comoJogador: boolean) => QuemAparece {
       const some = !camadas.mestreVe(camada) || (comoJogador && (r.secret === true || !camadas.jogadorVeItem('telhado', r)))
       return some ? 0 : camadas.alfa(camada)
     }
-    const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa), mapa.walls, alfaDoTelhado, mapa.predios)
+    const telhados = telhadosDaCena(visibleRegions(mapa.regions, mapa), mapa.walls, alfaDoTelhado, mapa.predios, mapa.grid)
     const entrada = { modelo: mapa.modeloCamadas ?? MODELO_PADRAO, alfa: camadas.alfa, pares: paresDe(mapa) }
     antes = { chave, paredes, objetos, telhados, lugares: lugaresDaCena(NO_EDITOR, entrada, camadas.camadaDe, paredes, objetos) }
     return antes

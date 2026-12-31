@@ -9,6 +9,7 @@ import { cavernaSemAsSalas, cavernasSomadas } from '../../lib/nevoa/cavernaEscon
 import { aguasSomadas } from '../../lib/nevoa/aguaLembrada'
 import { somadas as somarItens } from '../../lib/nevoa/memoriaDaPlanta'
 import { terrenosSomados } from '../../lib/nevoa/terrenoLembrado'
+import { ruasSomadas } from '../../lib/nevoa/ruasLembradas'
 import { relevosSomados } from '../../lib/nevoa/relevoEscondido'
 import { explorationGrewSince, planOfSent } from '../telaEnviadaNoHost'
 import { allScenes, type HostWorld } from './mundoDaSessao'
@@ -42,6 +43,7 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     ...(antiga.relevo === undefined && nova.relevo === undefined ? {} : { relevo: relevosSomados(antiga.relevo, nova.relevo) }),
     ...(antiga.aguas === undefined && nova.aguas === undefined ? {} : { aguas: aguasSomadas(antiga.aguas, nova.aguas) }),
     ...(antiga.terreno === undefined && nova.terreno === undefined ? {} : { terreno: terrenosSomados(antiga.terreno, nova.terreno) }),
+    ...(antiga.ruas === undefined && nova.ruas === undefined ? {} : { ruas: ruasSomadas(antiga.ruas, nova.ruas) }),
   }
 }
 
@@ -148,7 +150,8 @@ export function criarPlantaLembradaNaSessao({ bitsAtLastCut, pinAudiences, enter
         guardarPlanta(memory, somarPlantas(memory.plan, planOfSent(map, recortar(map, soCelulasNovas(memory.exp, antes), undefined).map)))
       } else {
         const fonte = mapaDaVolta.get(memory) ?? map
-        guardarPlanta(memory, { ...planOfSent(fonte, recortar(fonte, memory.exp, undefined).map), construcoes: memory.plan.construcoes })
+        const daFonte = recortar(fonte, memory.exp, undefined)
+        guardarPlanta(memory, { ...planOfSent(fonte, daFonte.map), ...daFonte.doTerreno, construcoes: memory.plan.construcoes })
       }
     }
     return recortar(map, memory.exp, memory.plan)

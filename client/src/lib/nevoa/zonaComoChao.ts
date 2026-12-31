@@ -54,11 +54,22 @@ export interface MapaSemAZona {
   cortarAgua: (agua: Agua) => Agua | null
   /** O terreno que ela lembra de antes (`terrenoLembrado.ts`), com o corte do de agora. */
   cortarTerreno: (terreno: Terreno) => Terreno
+  /** Idem para a rua que ela lembra (`ruasLembradas.ts`). A mesma peça volta nos mesmos objetos. */
+  cortarRua: (peca: FloorPiece) => readonly FloorPiece[]
 }
 
 const chaoCortado = cortesPorLista<FloorPiece>()
 const desenhosCortados = cortesPorLista<Drawing>()
 const texturasCortadas = cortesPorLista<PinceladaDeTextura>()
+
+const ruasCortadas = new WeakMap<FloorPiece, { readonly chave: string; readonly pecas: readonly FloorPiece[] }>()
+function ruaCortada(peca: FloorPiece, chave: string, cortar: (peca: FloorPiece) => readonly FloorPiece[]): readonly FloorPiece[] {
+  const antes = ruasCortadas.get(peca)
+  if (antes?.chave === chave) return antes.pecas
+  const pecas = cortar(peca)
+  ruasCortadas.set(peca, { chave, pecas })
+  return pecas
+}
 
 /** O gás sem as casas da zona: `{ gas }` com o que sobra, ou `{ gas: undefined }` (o campo sai do recorte). */
 function comGasForaDaZona(gas: GasDaCena, foraDaZona: (p: RegionPoint) => boolean): { gas: GasDaCena | undefined } {
@@ -339,6 +350,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(r.aguas === undefined ? {} : { aguas: r.aguas }),
     // O terreno lembrado também: quem o corta é `cortarTerreno`.
     ...(r.terreno === undefined ? {} : { terreno: r.terreno }),
+    // As ruas mexidas também: quem tira o pedaço da zona é `cortarRua`.
+    ...(r.ruas === undefined ? {} : { ruas: r.ruas }),
   })
 
   return {
@@ -348,5 +361,6 @@ export function mapaSemOQueMoraNaZona(ctx: {
     devolverALembranca: (plan) => voltas.reduce((atual, volta) => volta(atual), plan),
     cortarAgua: (agua) => (aguaMora(agua, map.grid) ? null : marSemAZona(agua, chave, ladoDaCasa(map), escondido)),
     cortarTerreno,
+    cortarRua: (peca) => ruaCortada(peca, chave, (rua) => semAZonaNoChao([rua])),
   }
 }

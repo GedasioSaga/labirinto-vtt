@@ -3,11 +3,14 @@
  * Saiu do recorte do jogador (`lib/fogFilter.ts`) sem mudar comportamento
  * (Fase 3 do plano de arrumação).
  */
-import type { PlanMemory } from './tiposDaVista'
+import type { OQueEDoTerreno, PlanMemory } from './tiposDaVista'
 
 export function emptyPlanMemory(): PlanMemory {
   return { walls: new Map(), floor: new Map(), regions: new Map(), drawings: new Map(), markers: new Map(), lines: new Map(), stairs: new Map(), pins: new Map() }
 }
+
+/** O que a planta guarda do mapa inteiro, e não do que saiu: vai junto quando ela é refeita pelo que saiu. */
+export const oDoTerreno = ({ aguas, terreno, ruas }: PlanMemory): OQueEDoTerreno => ({ ...(aguas === undefined ? {} : { aguas }), ...(terreno === undefined ? {} : { terreno }), ...(ruas === undefined ? {} : { ruas }) })
 
 export function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
   return new Map(items.map((item) => [item.id, item]))

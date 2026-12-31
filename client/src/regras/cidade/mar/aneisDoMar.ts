@@ -6,7 +6,7 @@
 import { marchingSquares } from '../../../lib/floorContour'
 import { areaComSinal, indiceDosAneis, invertido } from '../../../lib/agua/aneis'
 import { Blocos, caixaDosPontos, comprimento, curto, distanciaAoTrecho, enxugar, entre, numeroDoTexto, type Ponto } from '../contas'
-import { FALESIA, LONGE, PRAIA, fazerCampo, type CaisDoPlano, type CampoDoMar, type FormaDoMar } from './campo'
+import { FALESIA, LONGE, PRAIA, comOCais, fazerCampo, type CaisDoPlano, type CampoDoMar, type FormaDoMar } from './campo'
 import { passarDaMoldura } from './margem'
 
 /** Largura da areia, da beira para dentro. */
@@ -91,7 +91,7 @@ export function campoDosAneis({ contorno, ilhas, bancos }: MarEmCasas, largura: 
     { faz: 'agua', reta: true, beira: 'falesia', p: fechado(passarDaMoldura(pares(contorno), largura, altura)) },
     ...daTerra.map(({ xy, area }): FormaDoMar => ({ faz: area >= 0 ? 'terra' : 'agua', reta: true, beira: 'falesia', p: fechado(pares(xy)) })),
   ]
-  return fazerCampo({ base: 'terra', formas }, largura, altura, cais, { beiraEm: beiraDosAneis(formas.map((f) => f.p), bancos), exata: true })
+  return comOCais(fazerCampo({ base: 'terra', formas }, largura, altura, [], { beiraEm: beiraDosAneis(formas.map((f) => f.p), bancos), exata: true }), cais)
 }
 
 /** Os trechos da beira que não têm areia nem calçamento: é onde o penhasco se desenha. Cada um em casas, com a água à esquerda de quem anda. */
@@ -123,7 +123,7 @@ export function trechosDePenhasco(campo: CampoDoMar, ilhas: MarEmCasas['ilhas'])
 }
 
 const guardados = new Map<string, CampoDoMar>()
-/** O mapa e o que está sendo mudado nele: mais do que isto só enche a memória (cada um tem até 3 MB). */
+/** O mapa e o que está sendo mudado nele: mais do que isto só enche a memória (cada um tem até 7 MB). */
 const CAMPOS_GUARDADOS = 4
 
 /** O campo guardado pelo texto do mar: a cena chega de novo a cada gesto, e o mar quase nunca mudou. */
@@ -132,10 +132,13 @@ export function campoGuardado(mar: MarEmCasas, largura: number, altura: number, 
   const chave = `${texto.length}:${numeroDoTexto(texto)}`
   let campo = guardados.get(chave)
   if (campo === undefined) {
-    campo = campoDosAneis(mar, largura, altura, cais)
+    // O calçamento novo não refaz a conta do mar: ela é a mesma sem ele.
+    campo = cais.length === 0 ? campoDosAneis(mar, largura, altura) : comOCais(campoGuardado(mar, largura, altura, []), cais)
     const [maisVelho] = guardados.keys()
     if (guardados.size >= CAMPOS_GUARDADOS) guardados.delete(maisVelho)
-    guardados.set(chave, campo)
   }
+  // Quem acabou de ser usado vai para o fim da fila: o mar de antes do gesto serve de novo no gesto seguinte.
+  guardados.delete(chave)
+  guardados.set(chave, campo)
   return campo
 }

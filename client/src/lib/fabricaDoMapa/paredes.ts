@@ -8,6 +8,7 @@
  */
 import type { MapData, Wall, FeitioDaParede, MaterialDaParede } from '../../types/map'
 import { alturaLida } from '../../regras/sombra/leitura'
+import { ehMaterialDaParede, materialDoCatalogo } from '../../texturas/paredes/catalogo'
 import type { PontaQueCresce } from '../encostarParede'
 import { canInteract } from '../itemTransform'
 import { lerJanelaDePerto } from '../luzViva'
@@ -285,9 +286,38 @@ export function setWallPassagem(map: MapData, wallId: string, patch: { blocksMov
   return { ...map, walls: map.walls.map((w) => (w.id === wallId ? { ...w, blocksMove, blocksLight } : w)) }
 }
 
-/** Cor da parede (`#rrggbb`); `null` volta à cor padrão e tira o campo. */
-export function setWallColor(map: MapData, wallId: string, color: string | null): MapData {
-  const ids = idsDoAjuste(map.walls, wallId)
+/** A parede com textura que leva uma faixa pintada (`texturas/paredes/catalogo.ts`): nela, a cor da parede é a da faixa. */
+const temFaixa = (w: Wall): boolean => ehMaterialDaParede(w.material) && materialDoCatalogo(w.material).faixa !== undefined
+
+/** As outras paredes que podem ser do mesmo muro: do mesmo material e do mesmo piso. */
+const doMesmoMuro = (a: Wall, b: Wall): boolean => a.id !== b.id && a.material === b.material && (a.piso ?? 0) === (b.piso ?? 0)
+
+/**
+ * Há a quem levar a cor da faixa? É a pergunta que a ficha faz a CADA redesenho, então para na 1ª vizinha, e na parede sem faixa nem procura:
+ * o muro inteiro (`paredesLigadas`) só é percorrido no clique.
+ */
+export const temParedeLigada = (walls: readonly Wall[], parede: Wall): boolean => temFaixa(parede) && walls.some((outra) => doMesmoMuro(parede, outra) && pontasSeTocam(parede, outra))
+
+/**
+ * As paredes LIGADAS a esta (30/12/2026): do mesmo piso e do mesmo material, de ponta em ponta, o muro inteiro. É a quem "Usar nas paredes
+ * ligadas" leva a cor da faixa.
+ */
+function paredesLigadas(walls: readonly Wall[], alvo: Wall): ReadonlySet<string> {
+  const fila = [alvo]
+  let soltas = walls.filter((w) => doMesmoMuro(alvo, w))
+  for (let i = 0; i < fila.length; i += 1) {
+    const ficam: Wall[] = []
+    for (const outra of soltas) (pontasSeTocam(fila[i], outra) ? fila : ficam).push(outra)
+    soltas = ficam
+  }
+  return new Set(fila.map((w) => w.id))
+}
+
+/** Cor da parede (`#rrggbb`); `null` volta à cor padrão e tira o campo. Na parede com faixa ela é a da faixa, e `noMuroInteiro` a leva às ligadas. */
+export function setWallColor(map: MapData, wallId: string, color: string | null, noMuroInteiro = false): MapData {
+  const alvo = map.walls.find((w) => w.id === wallId)
+  if (alvo === undefined) return map
+  const ids = !temFaixa(alvo) ? idsDoAjuste(map.walls, wallId) : noMuroInteiro ? paredesLigadas(map.walls, alvo) : pedacosDaMesmaParede(map.walls, alvo)
   const muda = (w: Wall): boolean => ids.has(w.id) && (w.color ?? null) !== color
   if (!map.walls.some(muda)) return map
   return {

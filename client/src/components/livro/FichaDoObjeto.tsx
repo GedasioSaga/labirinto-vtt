@@ -119,7 +119,7 @@ function resumoDaAparencia(prop: Prop): string {
  */
 function aparenciaTemEscolha(prop: Prop): boolean {
   if (prop.mobilia === undefined) return false
-  if (!saiComTextura(prop, meioTermoLigado()) || aceitaPintura(prop.mobilia)) return true
+  if (!saiComTextura(prop, meioTermoLigado()) || aceitaPintura(prop.mobilia, prop.mobiliaVersao)) return true
   return materiaisAEscolher(prop, prop.mobilia).length > 0
 }
 

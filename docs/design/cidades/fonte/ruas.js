@@ -16,9 +16,11 @@ const RAMPA_DA_BALSA = 3.5
 /** O píer de cada margem de onde sai o barco, e o mar que sobra para ele andar. */
 const PIER_DO_BARCO = 7
 const FOLGA_DO_BARCO = 1.9
+/** O parapeito da ponte-castelo é uma muralha baixa: cada lado dela pede este tanto a mais. */
+const AMEIA_DA_PONTE = 0.9
 /** Fundo das casas em cima da ponte. */
 const CASA_DA_PONTE = 5
-export const TRAVESSIAS = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['casas', 'Com casas'], ['balsa', 'Balsa'], ['barco', 'Barco'], ['nada', 'Nada']]
+export const TRAVESSIAS = [['auto', 'Automática'], ['madeira', 'Madeira'], ['pedra', 'Pedra'], ['casas', 'Com casas'], ['castelo', 'Ponte-castelo'], ['balsa', 'Balsa'], ['barco', 'Barco'], ['nada', 'Nada']]
 export const FEITIOS = {
   cais: { nome: 'Cais de pedra', largura: 5, chao: 'lajotas' },
   pier: { nome: 'Píer de madeira', largura: 2.5, chao: 'terra-batida' },
@@ -88,7 +90,7 @@ function repartir(campo, rua) {
       travessias.push({ tipo: escolhida, comprida, linha: pedacoDaLinha(linha, t.s0 + rampa + folga, t.s1 - rampa - folga) })
     } else if (escolhida === 'nada') travessias.push({ tipo: 'nada', comprida, linha: pedacoDaLinha(linha, t.s0, t.s1) })
     else {
-      por(escolhida, s0, s1, escolhida === 'casas' ? largura + 2 * (CASA_DA_PONTE + 0.7) : largura)
+      por(escolhida, s0, s1, escolhida === 'casas' ? largura + 2 * (CASA_DA_PONTE + 0.7) : escolhida === 'castelo' ? largura + 2 * AMEIA_DA_PONTE : largura)
       travessias.push({ tipo: escolhida, comprida, linha: pedacoDaLinha(linha, t.s0, t.s1) })
     }
   }

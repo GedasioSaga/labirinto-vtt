@@ -10,8 +10,11 @@ import type { FloorPiece, MapData, Prop, TipoMobilia, Wall } from '../../types/m
 import type { MaterialDoRelevo } from '../../types/mapa/relevo'
 import type { CaraDaAgua } from '../caverna/aguaDaCaverna'
 import type { Ponto } from '../cidade/contas'
+import { relevoDoAndar } from './dePe'
 import { passarPincel, pintar, porLago, porMontanha, porPassagem, porPenhasco, porRio, type AguaDoGesto, type CenaDoRelevo, type FeitoNoRelevo } from './gestos'
+import { PEDRA_NO, podeTerEnfeite } from './lugarDosEnfeites'
 import { malhaDoPiso } from './malha'
+import { CARA_PADRAO } from './medidas'
 import { alturasDoAndar, celulasOcupadas, cenaDoRelevo, comABase, comACaraDoRelevo, comOGestoNoRelevo, type RelevoNoMapa } from './noMapa'
 
 /** `novoId`: a água que nasce com o rio e o lago é do mapa, e duas cenas postas não podem ter a mesma. */
@@ -115,14 +118,14 @@ const ACAMPAMENTO: CenaPronta = {
     { tipo: 'fogueira', x: 0, y: 0 },
     { tipo: 'bancoDeTronco', x: -2.2, y: 0.5, giro: 90 },
     { tipo: 'bancoDeTronco', x: 2.2, y: 1, giro: 90 },
-    { tipo: 'tenda', x: -5.6, y: 0.2 },
-    { tipo: 'tenda', x: -3.8, y: -4.2 },
-    { tipo: 'tenda', x: 0.4, y: -5.2 },
-    { tipo: 'tenda', x: 4.6, y: -3.8 },
-    { tipo: 'tenda', x: 5.8, y: 0.6 },
+    { tipo: 'tenda', x: -7.1, y: -0.3 },
+    { tipo: 'tenda', x: 0.2, y: -4.2 },
+    { tipo: 'tenda', x: 4.3, y: -0.9 },
+    { tipo: 'tenda', x: 5.9, y: 2.1 },
+    { tipo: 'tenda', x: -4.9, y: 4 },
     { tipo: 'barril', x: 2.6, y: -5.4 },
-    { tipo: 'barril', x: -5.6, y: 3 },
-    { tipo: 'mastroComBandeira', x: -4.4, y: 4.6 },
+    { tipo: 'barril', x: -7.2, y: 2.2 },
+    { tipo: 'mastroComBandeira', x: 0, y: 5.3 },
     { tipo: 'mastroComBandeira', x: 4.6, y: 4 },
   ],
 }
@@ -144,6 +147,12 @@ function meioDoTopo({ piso, medida }: CenaDoRelevo): Ponto {
 }
 
 type Caixa = readonly [x0: number, y0: number, x1: number, y1: number]
+/** O meio de alguma coisa e a metade do lado dela. */
+interface Lugar {
+  readonly x: number
+  readonly y: number
+  readonly meio: number
+}
 
 /** A parede passa por dentro da caixa? Só encostar no lado de fora não conta. */
 function paredeNaCaixa({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>, [cx0, cy0, cx1, cy1]: Caixa): boolean {
@@ -155,6 +164,12 @@ function paredeNaCaixa({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>
   }
   return entra < sai
 }
+
+/** Até onde o objeto se afasta do lugar dele para não cair em cima de uma pedra, em quadrados, do mais perto ao mais longe. */
+const DESVIOS: readonly Ponto[] = Array.from({ length: 81 }, (_, k): Ponto => [((k % 9) - 4) / 2, (Math.floor(k / 9) - 4) / 2]).sort((a, b) => Math.hypot(...a) - Math.hypot(...b))
+
+/** Até onde um desnível ainda traz mais pedra, em quadrados: as distâncias em que se olha em volta. */
+const PERTO_DA_BEIRA = [0.6, 1.3, 2.2, 3.1]
 
 /** O objeto só entra em lugar livre, com a caixa inteira: nada do que já estava ali sai nem fica por baixo dele, e ele não invade Sala, casa nem cômodo. */
 function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena[], novoId: () => string): { readonly map: MapData; readonly faltaram: number } {
@@ -174,13 +189,44 @@ function comOsObjetos(map: MapData, piso: number, objetos: readonly ObjetoDaCena
     ...daqui(map.tokens).map((t) => ({ x: t.x, y: t.y, meio: (t.size * map.grid) / 2 })),
     ...daqui(map.pins).map((p) => ({ x: p.x, y: p.y, meio: map.grid / 2 })),
   ]
-  const novos: Prop[] = []
-  for (const { tipo, x, y, giro } of objetos) {
+  const { mato } = alturasDoAndar(map, piso)?.cara ?? CARA_PADRAO
+  const malha = relevoDoAndar(map, piso)?.malha
+  /** O nível do chão ali, em quadrados; `null` = a face em pé, ou fora do mapa. */
+  const nivel = (x: number, y: number): number | null => {
+    if (malha === undefined) return 0
+    const [i, j] = [Math.floor(x * 2), Math.floor(y * 2)]
+    const q = j * malha.L + i
+    return i < 0 || j < 0 || i >= malha.L || j >= malha.A || malha.face[q] === 1 ? null : malha.H[q]
+  }
+  const emVolta = (x: number, y: number, raios: readonly number[]): (number | null)[] => raios.flatMap((r) => Array.from({ length: 8 }, (_, k) => nivel(x + Math.cos((k * Math.PI) / 4) * r, y + Math.sin((k * Math.PI) / 4) * r)))
+  const pedraNo = (x: number, y: number): number => {
+    const h = nivel(x, y) ?? 0
+    const outros = emVolta(x, y, PERTO_DA_BEIRA).filter((v) => v !== h)
+    if (outros.length === 0) return PEDRA_NO.aberto
+    return outros.some((v) => v === null || v > h) ? PEDRA_NO.pe : PEDRA_NO.alto
+  }
+  const seTocam = (a: Lugar, b: Lugar): boolean => Math.abs(a.x - b.x) < a.meio + b.meio && Math.abs(a.y - b.y) < a.meio + b.meio
+  const livre = (l: Lugar): boolean => {
+    const caixa: Caixa = [l.x - l.meio, l.y - l.meio, l.x + l.meio, l.y + l.meio]
+    return !cheios.some((c) => seTocam(c, l)) && !naCasaDeAlguem(caixa) && !paredes.some((w) => paredeNaCaixa(w, caixa))
+  }
+  const moveis = objetos.map(({ tipo, x, y, giro }) => {
     const movel = criarMovel(tipo, { x: (cx + x) * grade, y: (cy + y) * grade }, grade, novoId())
-    const meio = Math.max(movel.width, movel.height) / 2
-    const caixa: Caixa = [movel.x - meio, movel.y - meio, movel.x + meio, movel.y + meio]
-    const livre = !cheios.some((c) => Math.abs(c.x - movel.x) < c.meio + meio && Math.abs(c.y - movel.y) < c.meio + meio) && !naCasaDeAlguem(caixa) && !paredes.some((w) => paredeNaCaixa(w, caixa))
-    if (livre) novos.push(comPiso(giro === undefined ? movel : { ...movel, rotation: giro }, piso))
+    return { movel: comPiso(giro === undefined ? movel : { ...movel, rotation: giro }, piso), lugar: { x: movel.x, y: movel.y, meio: Math.max(movel.width, movel.height) / 2 } }
+  })
+  const lugares = moveis.map(({ lugar }) => lugar)
+  const novos: Prop[] = []
+  for (const [k, { movel, lugar }] of moveis.entries()) {
+    if (!livre(lugar)) continue
+    // As pedras e o mato do relevo são pintura e nascem do lugar: quem desvia é o objeto, sem encostar mais nos outros da cena.
+    const daCena = lugares.filter((outro, i) => i !== k && !seTocam(outro, lugar))
+    const [dx, dy] = DESVIOS.find(([u, v]) => {
+      const ali = { ...lugar, x: lugar.x + u * grade, y: lugar.y + v * grade }
+      const [x, y, meio] = [ali.x / grade, ali.y / grade, ali.meio / grade]
+      return nivel(x, y) === nivel(lugar.x / grade, lugar.y / grade) && emVolta(x, y, [meio]).every((h) => h === nivel(x, y)) && !podeTerEnfeite(x, y, meio, mato, pedraNo) && !daCena.some((outro) => seTocam(outro, ali)) && livre(ali)
+    }) ?? [0, 0]
+    lugares[k] = { ...lugar, x: lugar.x + dx * grade, y: lugar.y + dy * grade }
+    novos.push({ ...movel, x: lugares[k].x, y: lugares[k].y })
   }
   return { map: novos.length === 0 ? map : { ...map, props: [...map.props, ...novos] }, faltaram: objetos.length - novos.length }
 }

@@ -7,6 +7,7 @@ import { alternarCadeado, alternarOlhoDoMestre } from './camadas/estado'
 import { estiloDoMapa, type EstiloVisual } from './estiloDoMapa'
 import { alertaDaCena, limitarFaccao } from './faccoes'
 import { MODELO_PADRAO_DO_TETO, corDaPaleta, corDoTetoOuPadrao, corDoTetoValida, corPadraoDoModelo, type ModeloDoTeto } from './telhado/paletas'
+import { semAsOpcoesDaChamine } from './telhado/telhadoDaSala'
 import { defaultMeasurementModeForShape } from './measurement'
 import { faceRangeCellsOrNull } from './tokenVulto'
 import { foraDoChaoLivre, type OffFloor } from './offFloor'
@@ -580,13 +581,14 @@ export function setRoomRoofStyle(map: MapData, id: string, patch: RoomRoofStyleP
 
 /** CHAMINÉ do telhado da Sala (`RoomMeta.chamine`, Meio-Termo). Ligar grava
  * `true`; desligar TIRA o campo (o arquivo do mapa que nunca mexeu nisso sai
- * igual). Mesmo contrato de `setRoomRoof`: região comum, id inexistente ou
- * valor igual devolve o mesmo `map`. Não exige o teto: o desenho só sai com ele. */
+ * igual), e a fumaça e a conta das chaminés vão junto. Mesmo contrato de
+ * `setRoomRoof`: região comum, id inexistente ou valor igual devolve o mesmo
+ * `map`. Não exige o teto: o desenho só sai com ele. */
 export function definirChamine(map: MapData, id: string, ligada: boolean): MapData {
   const region = map.regions.find((r) => r.id === id)
   if (!region || !region.room || (region.room.chamine === true) === ligada) return map
   const { chamine: _antes, ...semChamine } = region.room
-  const room: RoomMeta = ligada ? { ...semChamine, chamine: true } : semChamine
+  const room: RoomMeta = ligada ? { ...semChamine, chamine: true } : semAsOpcoesDaChamine(semChamine)
   return { ...map, regions: map.regions.map((r) => (r.id === id ? { ...r, room } : r)) }
 }
 

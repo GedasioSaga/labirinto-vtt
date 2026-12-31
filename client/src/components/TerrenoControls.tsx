@@ -1,7 +1,7 @@
 import { useMapStore } from '../stores/mapStore'
 import { useTerrenoStore } from '../stores/terrenoStore'
 import { LARGURA_MAXIMA_EM_CASAS, LARGURA_MINIMA_EM_CASAS, MATERIAIS_DO_CHAO } from '../lib/terrenoDoChao'
-import { CenaPronta } from './ceu/CenaPronta'
+import { CenasProntas } from './ceu/CenaPronta'
 import { PlataformaNoAr } from './ceu/PlataformaNoAr'
 import { Toggle } from './Toggle'
 
@@ -136,7 +136,7 @@ export function TerrenoControls() {
       <CampoDaBorda id="lb-terreno-borda" borda={borda} onChange={definirBorda} disabled={material === null} />
       <Toggle label="Conta como Chão" checked={contaComoChao} onChange={definirContaComoChao} />
       <PlataformaNoAr id="lb-terreno-ar" flutua={flutua} contaComoChao={contaComoChao} onChange={definirFlutua} />
-      <CenaPronta />
+      <CenasProntas />
     </section>
   )
 }
