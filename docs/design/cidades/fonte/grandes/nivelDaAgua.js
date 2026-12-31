@@ -27,6 +27,8 @@ export function contasDoNivel({ n = 0, semente, baixos: doRioBaixo = [], muro = 
   const doRio = baixos.length ? new Blocos(16) : null
   for (const b of baixos) doRio.por([b[0] - EM_VOLTA_DO_RIO, b[1] - EM_VOLTA_DO_RIO, b[0] + EM_VOLTA_DO_RIO, b[1] + EM_VOLTA_DO_RIO], b)
   const nivel = entre(n, 0, 1) ** 0.8 * 0.92
+  // Na cheia só se molha quem mora perto da água; a inundação vai até o fim do mapa.
+  const ladeira = 0.55 * (1 - entre(n, 0, 1))
   return { n, recuo, fundura, seca: geral > 0 || baixos.length > 0, cheia: n > 0 }
 
   function recuo(x, y) {
@@ -45,7 +47,7 @@ export function contasDoNivel({ n = 0, semente, baixos: doRioBaixo = [], muro = 
     if (n <= 0) return -1
     const longe = temCampo ? entre(-d / 80, 0, 1) : 0.45
     const morro = suave(0.2, 0.4, ruido(x / 44 + sx, y / 44 + sy))
-    let alto = 0.05 + longe * 0.3 + ruido(x / 66 + sy, y / 66 + sx) * 0.5 + ruido(x / 19, y / 19 + sx) * 0.12 + ruido(x / 5, y / 5) * 0.02 + morro * 0.8
+    let alto = 0.05 + longe * (0.3 + ladeira) + ruido(x / 66 + sy, y / 66 + sx) * 0.5 + ruido(x / 19, y / 19 + sx) * 0.12 + ruido(x / 5, y / 5) * 0.02 + morro * 0.8
     for (const [mx, my, r] of morros) alto = Math.max(alto, 1.3 * (1 - suave(r * 0.8, r * 1.5, Math.hypot(x - mx, y - my))))
     // O leito é fundo, e a margem desce para ele.
     if (d > -4) alto = d > 0 ? -entre(d / 9, 0.05, 0.6) : alto * entre(-d / 4, 0, 1)
