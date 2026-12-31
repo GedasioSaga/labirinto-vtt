@@ -136,8 +136,6 @@ export type ContextoDoLivroDoMestre = ContextoDaFichaNoPainel &
     selectedProp: Prop | null
     puzzles: PuzzleAoVivo[]
     paginasDoPreludio: ReturnType<typeof usePaginasDoPreludioNoLivro>
-    /** De onde o mapa aberto veio; `null` = ainda sem arquivo. */
-    currentMapPath: string | null
   }
 
 /**
@@ -148,7 +146,7 @@ export type ContextoDoLivroDoMestre = ContextoDaFichaNoPainel &
  */
 export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
   const {
-    currentMapPath, editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder, handleImportUvtt,
+    editorRailRef, paginasExtras, selection, selectedPinId, selectedConcealZone, undo, redo, canUndo, canRedo, handleSave, handleOpen, handleImportFolder, handleImportUvtt,
     handleExportFolder, setExportImageState, map, handleImportBackground, handleFloorFromBackground, handleDetailsFromBackground, handleMinimapFromBackground,
     handleGoHome, setShortcutsOpen, shortcutsOpen, procurarNoMapa, gridControls, setMapScale, setMeasurementMode, gridShape, setMovementRules,
     arrivalTextSettings, setSceneFloor, setFaceRangeCells, backgroundImageSize, setGridOffset, setGridCellSize, setGridAlignPreview, setScenarioLink, setMapSize,
