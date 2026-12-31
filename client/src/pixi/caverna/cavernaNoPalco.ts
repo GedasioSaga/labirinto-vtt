@@ -112,12 +112,21 @@ function tintaLisa({ L, A, blocos, falta, salas, aparencia }: CavernaParaPintar)
   })
   const blocosDe = ([i0, j0, i1, j1]: CelulasDaMancha): readonly [number, number, number, number] => [i0 >> 5, j0 >> 5, (i1 - 1) >> 5, (j1 - 1) >> 5]
   function umaSo(celulas: CelulasDaMancha): number | null {
+    const [i0, j0, i1, j1] = celulas
     const [c0, l0, c1, l1] = blocosDe(celulas)
-    const primeiro = leitura.blocos.get(chaveDoBloco(c0, l0))?.celulas
-    if (primeiro !== undefined && primeiro !== blocoLiso(primeiro[0])) return null
-    for (let linha = l0; linha <= l1; linha += 1) for (let coluna = c0; coluna <= c1; coluna += 1) if (leitura.blocos.get(chaveDoBloco(coluna, linha))?.celulas !== primeiro) return null
-    if (primeiro === undefined) return 0
-    return salas.some((s) => s.i0 < celulas[2] && s.i0 + s.w > celulas[0] && s.j0 < celulas[3] && s.j0 + s.h > celulas[1]) ? null : porCodigo[primeiro[0]]
+    const codigo = leitura.blocos.get(chaveDoBloco(c0, l0))?.celulas[(j0 & 31) * LADO_DO_BLOCO + (i0 & 31)] ?? falta
+    for (let linha = l0; linha <= l1; linha += 1) {
+      for (let coluna = c0; coluna <= c1; coluna += 1) {
+        const dele = leitura.blocos.get(chaveDoBloco(coluna, linha))?.celulas ?? blocoLiso(falta)
+        if (dele === blocoLiso(codigo)) continue
+        // O bloco da beira do mapa passa dela, e ali não há caverna: só conta o que está dentro.
+        for (let j = Math.max(j0, linha * LADO_DO_BLOCO); j < Math.min(j1, (linha + 1) * LADO_DO_BLOCO); j += 1) {
+          for (let i = Math.max(i0, coluna * LADO_DO_BLOCO); i < Math.min(i1, (coluna + 1) * LADO_DO_BLOCO); i += 1) if (dele[(j & 31) * LADO_DO_BLOCO + (i & 31)] !== codigo) return null
+        }
+      }
+    }
+    const cor = porCodigo[codigo]
+    return cor !== 0 && salas.some((s) => s.i0 < i1 && s.i0 + s.w > i0 && s.j0 < j1 && s.j0 + s.h > j0) ? null : cor
   }
   function pintar(px: Uint32Array, [i0, j0, i1, j1]: CelulasDaMancha): void {
     const w = i1 - i0
