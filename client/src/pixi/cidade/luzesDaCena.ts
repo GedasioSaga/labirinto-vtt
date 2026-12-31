@@ -1,5 +1,6 @@
 /** AS LUZES DA CIDADE NESTA CENA (P58), a mesma no editor e na tela da jogadora: o que o mapa de luz acende, guardado enquanto nada muda. */
-import { forcaDasLuzes, luzesDaCidade, type LuzDaCidade } from '../../regras/cidade/luzes'
+import { pontoNaAgua } from '../../lib/agua/forma'
+import { forcaDasLuzes, luzesDaCidade, luzesDasRuas, naParte, type LuzDaCidade } from '../../regras/cidade/luzes'
 import { portoesDePe } from '../../regras/cidade/portoes'
 import type { MapData } from '../../types/map'
 import { cidadeDoMapa } from './cenaDaCidade'
@@ -27,14 +28,19 @@ export function criarLuzesDaCena(): (map: MapData, fatorDaLuz: number, aparece: 
   let luzes = NADA
   return (map, fatorDaLuz, { telhados, chao }) => {
     const { cidade, estiloDasCasas } = map
-    const forca = forcaDasLuzes(cidade === undefined ? estiloDasCasas?.luz : cidade.luzes, fatorDaLuz)
+    const dasCasas = forcaDasLuzes(cidade === undefined ? estiloDasCasas?.luz : cidade.luzes, fatorDaLuz)
+    const dasRuas = chao ? forcaDasLuzes(cidade === undefined ? estiloDasCasas?.ruas : cidade.ruasAcesas, fatorDaLuz) : 0
+    const forca = Math.max(dasCasas, dasRuas)
     if (forca === 0) return null
     const grade = cidade?.grade ?? map.gradeDasCasas ?? map.grid
-    const agora = [map.id, grade, telhados, chao, map.floor, map.walls, cidade?.casas, cidade?.abertas, cidade?.quintal, cidade?.muralhas, map.casasVistas, map.quintalVisto]
+    const agora = [map.id, grade, telhados, chao, map.floor, map.walls, cidade?.casas, cidade?.abertas, cidade?.quintal, cidade?.muralhas, map.casasVistas, map.quintalVisto, dasCasas / forca, dasRuas / forca, dasRuas === 0 ? null : map.aguas]
     if (agora.length !== lido.length || agora.some((v, i) => v !== lido[i])) {
       lido = agora
       const cena = cidadeDoMapa(map)
-      luzes = cena === null ? NADA : luzesDaCidade({ casas: telhados ? cena.casas : [], quintal: chao ? cena.quintal : [], ruas: chao ? cena.ruas : [], ...(chao && cena.obras !== undefined ? { obras: cena.obras } : {}) }, telhados ? portoesDePe(map).values() : [])
+      const comuns = cena === null || dasCasas === 0 ? NADA : luzesDaCidade({ casas: telhados ? cena.casas : [], quintal: chao ? cena.quintal : [], ruas: chao ? cena.ruas : [], ...(chao && cena.obras !== undefined ? { obras: cena.obras } : {}) }, telhados ? portoesDePe(map).values() : [])
+      const { aguas = [] } = map
+      const acesas = cena === null || dasRuas === 0 ? NADA : luzesDasRuas(cena, aguas.length === 0 ? null : (x, y) => aguas.some((a) => pontoNaAgua(a, map.grid, x * grade, y * grade)))
+      luzes = [...naParte(comuns, dasCasas / forca), ...naParte(acesas, dasRuas / forca)]
     }
     return luzes.length === 0 ? null : { luzes, grade, forca }
   }

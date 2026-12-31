@@ -28,6 +28,12 @@ export function mudarLuzes(luzes: number, juntar?: string): void {
   if (temCidade()) useMapStore.getState().porLuzesDaCidade(luzes, juntar)
 }
 
+/** Quanto as ruas acendem à tarde e à noite; 0 = apagadas, e nada fica guardado. */
+export function mudarRuasAcesas(ruasAcesas: number, juntar?: string): void {
+  useObraDaCidade.getState().mudarEscolhas({ ruasAcesas: ruasAcesas === 0 ? undefined : ruasAcesas })
+  if (temCidade()) useMapStore.getState().porRuasAcesas(ruasAcesas, juntar)
+}
+
 /** O verde, a riqueza e as bandeiras da capital valem na hora; o resto dela, na próxima. */
 export function mudarImperio(muda: Partial<EnfeitesDoImperio>, juntar?: string): void {
   const { escolhas, mudarEscolhas } = useObraDaCidade.getState()

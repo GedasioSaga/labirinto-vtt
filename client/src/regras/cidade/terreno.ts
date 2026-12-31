@@ -12,6 +12,7 @@ import {
   caixaDosPontos, caixasSeTocam, cantosDoRetangulo, dentroDoContorno, distanciaDoRetangulo, mistura, naMalha, novaMalha, retangulosSeTocam, varrerContorno, varrerLinha,
   type Caixa, type Cantos, type Malha, type Ponto,
 } from './contas'
+import type { LargoDaCidade } from '../../types/mapa/formatoDaCidade'
 import { barradoDoImperio, riscarOImperio } from './imperio/obstaculos'
 import type { MarEmCasas } from './mar/aneisDoMar'
 import { aguaEm, molhaNaMalha, type CampoDoMar } from './mar/campo'
@@ -35,6 +36,8 @@ export interface RuaDaCena {
   readonly doMestre?: true
   /** Onde ela é ponte, píer ou cais. Ausente = chão inteiro. */
   readonly obra?: ObraDaRua
+  /** A volta de uma praça ou do parque grande. */
+  readonly largo?: LargoDaCidade
 }
 
 /** O mar do térreo, na medida da cidade, com o tamanho do mapa. */
@@ -198,6 +201,12 @@ export const riscar = (M: Malha, codigo: number) => (q: number): void => {
   if (M.m[q] !== FORA) M.m[q] = codigo
 }
 
+/** A rua na malha. A volta da praça e a do parque levam junto o que cercam: ali não nasce casa nem beco. */
+export function riscarARua(M: Malha, { linha, largura, largo }: Pick<RuaDaCena, 'linha' | 'largura' | 'largo'>, folga: number, codigo: number): void {
+  varrerLinha(M, linha, largura / 2 + folga, riscar(M, codigo))
+  if (largo === 'praca' || largo === 'parque') varrerContorno(M, linha, riscar(M, codigo))
+}
+
 /** As áreas que seguram casa neste bairro: a sala que o contém inteiro é o chão dele. */
 export function areasNoBairro(barrado: Barrado, bairro: Pick<BairroDoMapa, 'contorno'>): Barrado['areas'] {
   return barrado.areas.filter(({ p, chao }) => p.length > 2 && !(chao === true && bairro.contorno.every(([x, y]) => dentroDoContorno(p, x, y))))
@@ -231,7 +240,7 @@ export function terrenoDoBairro(cena: CenaDaCidade, bairro: BairroDoMapa, casas:
   riscarAAgua(M, campo)
   const barras = riscarOBarrado(M, comOMuro(cena, FOLGA_DO_MURO), bairro, true)
   const ruas = cena.ruas.filter((r) => r.linha.length > 1 && caixasSeTocam(caixaDaRua(r), caixa))
-  for (const r of ruas) varrerLinha(M, r.linha, r.largura / 2, riscar(M, RUA))
+  for (const r of ruas) riscarARua(M, r, 0, RUA)
   const T: Terreno = { M, bairro, ruas, trechos: trechosDasRuas(ruas), barras, lotes: new Blocos(16), campo }
   riscarOImperio(cena, T, caixa)
   for (const [x, y, giro, w, d] of bairro.vazios) {

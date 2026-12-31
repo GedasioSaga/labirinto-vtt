@@ -26,7 +26,7 @@ export function levasDaCidade(escolhas: EscolhasDaCidade, semente: number, map =
   const planta = plantaDaCidade(lugar.casas, escolhas, semente, lugar.lados)
   const obra = comecarAObra(cenaDaObra(levas[0]), planta, lugar.origem, undefined, escolhas, semente)
   // Como no programa: a capital sem canal não traz água nenhuma, e o mar que já havia continua o mesmo.
-  const mar = escolhas.tipo !== 'imperio' ? { agua: 'o-mar', navio: false, ...MAR_DE_FABRICA } : temMar(escolhas) ? { agua: 'o-mar', ...enfeitesDoMar(escolhas) } : undefined
+  const mar = escolhas.formato === undefined && escolhas.tipo !== 'imperio' ? { agua: 'o-mar', navio: false, ...MAR_DE_FABRICA } : temMar(escolhas) ? { agua: 'o-mar', ...enfeitesDoMar(escolhas) } : undefined
   for (let anda = true; anda;) {
     anda = obra.passo()
     levas.push(comALeva(levas[levas.length - 1], structuredClone(obra.leva()), GRADE, mar))

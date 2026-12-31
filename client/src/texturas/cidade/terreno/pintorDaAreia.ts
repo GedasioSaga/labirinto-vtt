@@ -9,7 +9,7 @@ import type { Cor } from '../../../regras/cidade/estilo'
 import { arcoNoPonto, type Ima } from '../../../regras/cidade/emVolta/magnetismo'
 import { criarDunas, lerCampoDaAreia, type CampoDaAreia, type Dunas } from '../../../regras/cidade/emVolta/relevoDaAreia'
 import { ruido } from '../../../regras/cidade/mar/curvas'
-import type { QualTerreno, TerrenoVisto } from '../../../types/mapa/terrenoDaCidade'
+import type { QualAreia, AreiaVista } from '../../../types/mapa/terrenoDaCidade'
 import type { Azulejo } from '../pintor'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -25,7 +25,7 @@ interface TintasDaAreia {
   readonly pisada: Cor
   readonly funda: Cor
 }
-export const TINTAS_DA_AREIA: Readonly<Record<QualTerreno, TintasDaAreia>> = {
+export const TINTAS_DA_AREIA: Readonly<Record<QualAreia, TintasDaAreia>> = {
   deserto: { base: [214, 178, 130], sol: [240, 212, 164], sombra: [160, 116, 84], vale: [196, 160, 120], pisada: [190, 160, 124], funda: [70, 46, 52] },
   ferro: { base: [70, 69, 75], sol: [116, 119, 130], sombra: [27, 27, 35], vale: [57, 54, 57], pisada: [86, 78, 77], funda: [10, 10, 16] },
 }
@@ -35,7 +35,7 @@ const LUZ_DO_METAL: Cor = [214, 221, 232]
 const CANAIS = [0, 1, 2] as const // as const: o índice de cada cor da tinta
 
 export interface PintorDaAreia {
-  trocar: (terreno: TerrenoVisto, vento: Ponto, campo: CampoDaAreia) => void
+  trocar: (terreno: AreiaVista, vento: Ponto, campo: CampoDaAreia) => void
   /** Cobre o azulejo inteiro, em cor cheia. `pisada`: de 0 a 1, o quanto se anda ali. `imas`: as pedras magnéticas ao alcance dele. */
   pintar: (T: Azulejo, pisada: (x: number, y: number) => number, imas: readonly Ima[]) => void
   /** Para onde o vento sopra. */
@@ -43,7 +43,7 @@ export interface PintorDaAreia {
 }
 
 export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia {
-  let atual: { readonly t: TerrenoVisto; readonly campo: CampoDaAreia; readonly dunas: Dunas } | null = null
+  let atual: { readonly t: AreiaVista; readonly campo: CampoDaAreia; readonly dunas: Dunas } | null = null
   /** Grade do azulejo: altura, sombra e luz de cada ponto. Cresce uma vez e fica. */
   let H = new Float32Array(0)
   let teto = H
@@ -51,7 +51,7 @@ export function criarPintorDaAreia(cor: Float32Array, S: number): PintorDaAreia 
 
   return { trocar, pintar, rumo: () => atual?.dunas.rumo ?? [1, 0] }
 
-  function trocar(t: TerrenoVisto, vento: Ponto, campo: CampoDaAreia): void {
+  function trocar(t: AreiaVista, vento: Ponto, campo: CampoDaAreia): void {
     atual = { t, campo, dunas: criarDunas(t, vento) }
   }
 

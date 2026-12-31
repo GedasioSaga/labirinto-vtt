@@ -5,6 +5,7 @@
  */
 import type { EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, MarDaCidade, TipoDaCidade } from './cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco, MoinhosDaCidade } from './estiloDaCidade'
+import type { EscolhasDoFormato, ManchaDaCidade } from './formatoDaCidade'
 import type { AquedutoDoMapa, ClasseDoBairro, EscolhasDoImperio, MonumentoDoMapa, PaletaDoImperio } from './imperio'
 import type { TerrenoDaCidade } from './terrenoDaCidade'
 
@@ -82,8 +83,9 @@ export interface BairroDoMapa {
 /**
  * Um pedaço da muralha: `[tipo, x, y, giro, comprimento, largura]`. Tipo 0 = trecho de muro, 1 = torre (redonda: as duas
  * medidas são o diâmetro), 2 = a passagem do portão. O giro fica sempre em meia volta: não conta para que lado o mestre riscou.
+ * `altura`, só no muro que segura um degrau: quanto o chão cai do lado de fora, em casas; positiva quando o lado de fora é o esquerdo do giro, na tela.
  */
-export type PecaDoMuro = readonly [tipo: number, x: number, y: number, giro: number, comprimento: number, largura: number]
+export type PecaDoMuro = readonly [tipo: number, x: number, y: number, giro: number, comprimento: number, largura: number, altura?: number]
 
 /**
  * Um portão: `[id da parede com a porta, x, y, s, vao]`. A parede apagada pelo mestre continua anotada: a passagem fica livre.
@@ -102,6 +104,8 @@ export interface MuralhaDoMapa {
   cadaTorre: number
   /** A quina que vira mais que isto, em graus, ganha torre. */
   quina: number
+  /** Quanto o chão de dentro fica acima do de fora, em casas: é o tamanho da encosta e da sombra dela. Ausente = o mesmo chão dos dois lados. */
+  degrau?: number
   pecas: readonly PecaDoMuro[]
   portoes: readonly PortaoDaMuralha[]
 }
@@ -146,8 +150,12 @@ export interface EscolhasDaCidade {
   imperio?: EscolhasDoImperio
   /** Ausente = grama em volta. */
   terreno?: TerrenoDaCidade
+  /** Ausente = a cidade de um centro só, como sempre foi. */
+  formato?: EscolhasDoFormato
   /** Como em `CidadeDoMapa.luzes`. */
   luzes?: number
+  /** Como em `CidadeDoMapa.ruasAcesas`. */
+  ruasAcesas?: number
   /** Quantas casas o "Encher" pede. */
   casas: number
   /** Quantas casas tem a "Outra cidade pronta", mais ou menos. */
@@ -184,6 +192,8 @@ export interface CidadePronta {
   readonly grama: string
   /** Os ids dos faróis que vieram com ela. Ausente = nenhum. */
   readonly objetos?: readonly string[]
+  /** O meio e a cor de cada bairro do formato, contados do canto do terreno: é por aqui que o quadro do cartão os mostra. Ausente = a cidade não tem formato. */
+  readonly manchas?: readonly ManchaDaCidade[]
   /** O resumo de como ela nasceu (`regras/cidade/pronta/lugar.ts`): mudou, o mestre mexeu, e ela é dele. */
   readonly marca: string
 }
@@ -222,6 +232,8 @@ export interface CidadeDoMapa {
   chaoDeAntes?: ChaoDeAntes
   /** A força das janelas e das lanternas acesas à tarde e à noite, de 0 a 1. Ausente = apagadas. A mesa a recebe em `estiloDasCasas`. */
   luzes?: number
+  /** A força dos postes ao longo das ruas à tarde e à noite, de 0 a 1. Ausente = apagados. A mesa a recebe em `estiloDasCasas`. */
+  ruasAcesas?: number
 }
 
 /** O id de cada peça de chão que virou areia e o material que ela tinha. */
@@ -238,7 +250,7 @@ export interface CasaVista {
   id: string
   c: readonly [x: number, y: number, giro: number, modelo: number, pintura: number, tinta: number]
   /** O tipo e as medidas de `PecaDoMuro`. */
-  m?: readonly [tipo: number, comprimento: number, largura: number]
+  m?: readonly [tipo: number, comprimento: number, largura: number, altura?: number]
   /** Uma parte de um monumento, com o que está empilhado nela (`regras/cidade/imperio/corpos.ts`). De `c` só vale o lugar e o giro. */
   o?: ObraDaCapital
   /** O nome no mapa, só na parte principal de um monumento e só quando o mestre deixa ver. */

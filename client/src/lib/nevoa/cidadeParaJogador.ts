@@ -47,8 +47,8 @@ function vistaDaCasa(casa: CasaLeve, tinta: number): CasaVista {
 function vistaDaPeca(peca: PecaDoMuro): CasaVista {
   const antes = pecasVistas.get(peca)
   if (antes !== undefined) return antes
-  const [tipo, x, y, giro, comprimento, largura] = peca
-  const nova: CasaVista = { id: nomeDaPeca(x, y), c: [x, y, giro, 0, 0, 0], m: [tipo, comprimento, largura] }
+  const [tipo, x, y, giro, comprimento, largura, altura] = peca
+  const nova: CasaVista = { id: nomeDaPeca(x, y), c: [x, y, giro, 0, 0, 0], m: altura === undefined ? [tipo, comprimento, largura] : [tipo, comprimento, largura, altura] }
   pecasVistas.set(peca, nova)
   return nova
 }

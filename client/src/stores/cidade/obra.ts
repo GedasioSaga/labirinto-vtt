@@ -71,6 +71,8 @@ interface EstadoDaObra {
   usarABranca: (tipo: TipoComMar) => void
   /** Põe no cartão as escolhas de um império pronto, e a tempestade que ele traz. */
   usarOImperio: (qual: ImperioPronto) => void
+  /** Põe no cartão estas escolhas inteiras: as de uma cidade pronta de um formato, ou as do sorteio. */
+  usarEstas: (escolhas: EscolhasDaCidade) => void
   usarSemente: (semente: number | null) => void
   sortearOutra: () => void
   /** Põe no cartão o que repete esta cidade, do mapa ou da receita: a semente e as escolhas dela. */
@@ -79,9 +81,9 @@ interface EstadoDaObra {
 }
 
 /** O que ele escolheu no tipo de agora fica guardado para quando voltar a ele. */
-const guardarOTipo = ({ escolhas: { tipo, costa, ilhas, noMar, imperio, estilo, moinhos, muralhas }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => (
+const guardarOTipo = ({ escolhas: { tipo, costa, ilhas, noMar, imperio, estilo, moinhos, muralhas, formato }, deOutroTipo: de }: Pick<EstadoDaObra, 'escolhas' | 'deOutroTipo'>): DoTipo => (
   // A capital não veste a branca e azul nem tem moinho: os dois esperam o mestre sair dela.
-  { costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar, imperio: imperio ?? de.imperio, estilo: tipo === 'imperio' ? de.estilo : estilo, moinhos: tipo === 'imperio' ? de.moinhos : moinhos, muralhas: { ...de.muralhas, [tipo ?? 'murada']: muralhas } }
+  { costa: costa ?? de.costa, ilhas: ilhas ?? de.ilhas, noMar: noMar ?? de.noMar, imperio: imperio ?? de.imperio, estilo: tipo === 'imperio' ? de.estilo : estilo, moinhos: tipo === 'imperio' ? de.moinhos : moinhos, muralhas: { ...de.muralhas, [tipo ?? 'murada']: muralhas }, ...(formato === undefined && de.formatos === undefined ? {} : { formatos: { ...de.formatos, [tipo ?? 'murada']: formato } }) }
 )
 
 /**
@@ -94,8 +96,8 @@ function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefi
   // O verde, a riqueza e as bandeiras mudam na hora: o cartão mostra os da capital que está aqui, se é de uma que ele fala.
   const imperio = escolhas.imperio === undefined || cidade.imperio === undefined ? escolhas.imperio : { ...escolhas.imperio, ...enfeitesDoImperio(cidade.imperio) }
   const daCapital = escolhas.tipo === 'imperio' ? { estilo: undefined, moinhos: undefined } : { estilo: cidade.estilo, moinhos }
-  const novas = { ...escolhas, ...daCapital, luzes: cidade.luzes, imperio, terreno: cidade.terreno }
-  const cara = (e: EscolhasDaCidade): string => JSON.stringify([e.estilo, e.moinhos, e.luzes, e.imperio, e.terreno])
+  const novas = { ...escolhas, ...daCapital, luzes: cidade.luzes, ruasAcesas: cidade.ruasAcesas, imperio, terreno: cidade.terreno }
+  const cara = (e: EscolhasDaCidade): string => JSON.stringify([e.estilo, e.moinhos, e.luzes, e.ruasAcesas, e.imperio, e.terreno])
   return cara(novas) === cara(escolhas) ? escolhas : novas
 }
 
@@ -103,12 +105,12 @@ function comACaraDaqui(escolhas: EscolhasDaCidade, cidade: CidadeDoMapa | undefi
 function doTipoDaqui({ cidade, floor }: MapData): DoTipo | null {
   const nasceu = cidade?.pronta?.escolhas
   if (nasceu === undefined) return null
-  const { tipo, costa, ilhas, noMar, imperio, muralhas } = nasceu
+  const { tipo, costa, ilhas, noMar, imperio, muralhas, formato } = nasceu
   const ligacao = qualLigacao(floor.map(({ obra }) => ({ tipos: travessiasDa(obra).map(([qual]) => qual) })))
-  return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar, imperio, muralhas: { [tipo ?? 'murada']: muralhas } }
+  return { tipo, costa, ilhas: ilhas === undefined || ligacao === null ? ilhas : { ...ilhas, ligacao }, noMar, imperio, muralhas: { [tipo ?? 'murada']: muralhas }, formatos: { [tipo ?? 'murada']: formato } }
 }
 
-const soOTipo = ({ tipo, costa, ilhas, noMar, imperio }: Omit<DoTipo, 'muralhas'>): string => JSON.stringify([tipo, costa, ilhas, noMar, imperio])
+const soOTipo = ({ tipo, costa, ilhas, noMar, imperio, formato }: Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar' | 'imperio' | 'formato'>): string => JSON.stringify([tipo, costa, ilhas, noMar, imperio, formato])
 
 /** As escolhas da próxima cidade: preferência da mão, fora do mapa e do desfazer. */
 export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
@@ -127,6 +129,7 @@ export const useObraDaCidade = create<EstadoDaObra>()((set) => ({
   }),
   usarABranca: (tipo) => set((s) => ({ escolhas: brancaEAzul(s.escolhas, tipo), deOutroTipo: guardarOTipo(s), pergunta: null })),
   usarOImperio: (qual) => set((s) => ({ escolhas: imperioPronto(s.escolhas, qual), tempestade: TEMPESTADE_DO_PRONTO[qual], deOutroTipo: guardarOTipo(s), pergunta: null })),
+  usarEstas: (escolhas) => set((s) => ({ escolhas, deOutroTipo: guardarOTipo(s), pergunta: null })),
   usarSemente: (semente) => set({ semente }),
   sortearOutra: () => set({ semente: null, sorteada: outraSemente(), pergunta: null }),
   usarAsDe: ({ semente, escolhas }) => set((s) => ({ semente, escolhas, deOutroTipo: guardarOTipo(s), pergunta: null })),
@@ -153,7 +156,7 @@ function acertarOCartao(): void {
   if (obra !== null) return
   const daqui = doTipoDaqui(useMapStore.getState().map)
   const cartao = useObraDaCidade.getState()
-  if (daqui !== null && soOTipo(daqui) !== soOTipo(cartao.escolhas)) useObraDaCidade.setState({ escolhas: comOTipo(cartao.escolhas, daqui.tipo ?? 'murada', daqui), deOutroTipo: guardarOTipo(cartao) })
+  if (daqui !== null && soOTipo({ ...daqui, formato: daqui.formatos?.[daqui.tipo ?? 'murada'] }) !== soOTipo(cartao.escolhas)) useObraDaCidade.setState({ escolhas: comOTipo(cartao.escolhas, daqui.tipo ?? 'murada', daqui), deOutroTipo: guardarOTipo(cartao) })
   acertarACara()
 }
 
@@ -163,7 +166,7 @@ export const perguntaDeAgora = (pergunta: PerguntaDaCidade | null, { id, cidade 
 
 /** Quantas casas o botão pede. A pronta com mar tem o tamanho da costa ou das ilhas dela. */
 export const casasDoBotao = (escolhas: EscolhasDaCidade, botao: BotaoDaCidade): number =>
-  botao === 'encher' ? escolhas.casas : escolhas.tipo === undefined ? escolhas.tamanhoDaPronta : casasDaComum(escolhas)
+  botao === 'encher' ? escolhas.casas : escolhas.tipo === undefined && escolhas.formato === undefined ? escolhas.tamanhoDaPronta : casasDaComum(escolhas)
 
 /** A semente que a próxima cidade vai usar. */
 export const sementeDaProxima = ({ semente, sorteada }: Pick<EstadoDaObra, 'semente' | 'sorteada'>): number => semente ?? sorteada
@@ -251,7 +254,7 @@ function voltou(volta: VoltaDaConta): void {
   // A conta da próxima corre enquanto esta entra no mapa.
   if (!leva.fim && !esta.acabando) mandar(esta, { numero: esta.numero, obra: 'seguir' })
   const mudou = mudarOMapa((map) => {
-    const comEla = comAsLuzes(comALeva(map, leva, esta.grade, esta.mar), esta.pronta.escolhas.luzes)
+    const comEla = comAsLuzes(comALeva(map, leva, esta.grade, esta.mar), esta.pronta.escolhas)
     if (!leva.fim || comEla.cidade === undefined) return comEla
     const { objetos, tempestade } = esta
     // Repetir a cidade pede os moinhos que couberam. A que ele parou no meio não chegou a eles: fica o pedido.
@@ -289,10 +292,10 @@ function osPontosQueSairam(quantos: number): string {
 }
 
 /** As luzes são da cidade toda, e nenhuma conta de casa as lê: elas não passam pelo worker. */
-function comAsLuzes(map: MapData, luzes: number | undefined): MapData {
-  if (map.cidade === undefined || map.cidade.luzes === luzes) return map
-  const { luzes: _antes, ...cidade } = map.cidade
-  return { ...map, cidade: luzes === undefined ? cidade : { ...cidade, luzes } }
+function comAsLuzes(map: MapData, { luzes, ruasAcesas }: Pick<EscolhasDaCidade, 'luzes' | 'ruasAcesas'>): MapData {
+  if (map.cidade === undefined || (map.cidade.luzes === luzes && map.cidade.ruasAcesas === ruasAcesas)) return map
+  const { luzes: _luzes, ruasAcesas: _ruas, ...cidade } = map.cidade
+  return { ...map, cidade: { ...cidade, ...(luzes === undefined ? {} : { luzes }), ...(ruasAcesas === undefined ? {} : { ruasAcesas }) } }
 }
 
 /** As fichas que o mar pegou embaixo: elas não são empurradas, e saem andando. */

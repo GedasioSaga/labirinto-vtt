@@ -55,6 +55,8 @@ export interface EstiloVisto {
   readonly tintas?: TintasDoEstilo
   readonly vento?: number
   readonly luz?: number
+  /** A força das ruas acesas, quando já viu alguma rua da cidade. */
+  readonly ruas?: number
   /** O estilo e a riqueza da capital: é o que qualquer casa dela mostra. */
   readonly imperio?: ImperioVisto
   /** As dunas em volta, com a areia que ela já viu. Ausente = grama, ou nenhuma areia à vista ainda. */

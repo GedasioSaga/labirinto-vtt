@@ -398,6 +398,8 @@ export interface AcoesDaCena {
   mostrarCasa: (n: number) => void
   /** CIDADE: quanto as janelas e as lanternas acendem, de 0 (apagadas) a 1. Com histórico. */
   porLuzesDaCidade: (luzes: number, juntar?: string) => void
+  /** Quanto as ruas da cidade acendem à tarde e à noite, de 0 a 1; 0 = nada guardado. */
+  porRuasAcesas: (ruasAcesas: number, juntar?: string) => void
   /** CIDADE: o nome do bairro, que só o mestre vê. Vazio = sem nome. */
   nomearBairro: (id: number, nome: string, juntar?: string) => void
   /** A zona da População que mora no bairro (P32); `null` = ninguém. Com desfazer. */

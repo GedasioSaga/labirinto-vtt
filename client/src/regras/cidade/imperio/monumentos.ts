@@ -20,6 +20,7 @@ export const MONUMENTOS: Readonly<Record<TipoDoMonumento, { readonly nome: strin
   porto: { nome: 'Porto de rio', w: 38, d: 16 },
   cemiterio: { nome: 'Cemitério', w: 34, d: 26 },
   acampamento: { nome: 'Acampamento', w: 40, d: 34 },
+  castelo: { nome: 'Castelo', w: 36, d: 36 },
 }
 export const ESCALAS: readonly number[] = [1, 0.9, 0.8, 0.7]
 /** Quem entra primeiro quando ele pede poucos; depois do último, os que a cidade grande repete. */

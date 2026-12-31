@@ -10,7 +10,9 @@ import { aguaEm } from '../mar/campo'
 import { campoDaCena } from '../mar/campoDaCena'
 import { cantosDaCasa } from '../modelos'
 import { barradoDoQuintal, linhaDaMuralha, riscar, riscarAAgua, riscarOBarrado, type CenaDaCidade } from '../terreno'
-import { ehChaoDeAreia } from './chaoEmVolta'
+import { ehChaoDoTerreno } from './chaoEmVolta'
+import { ehCampo } from './escolhasDoTerreno'
+import { plantasDoCampo } from './vidaDoCampo'
 import { criarNoChao } from '../campo'
 import { plantaDoTerreno, vidaDoTerreno } from './vidaDoTerreno'
 
@@ -76,10 +78,10 @@ function copasEntreMuros(cena: CenaDaCidade, barrado: CenaDaCidade['barrado'], s
   }
 }
 
-/** Na grama, nada. `copa` = a árvore desta cidade. */
+/** Na grama e nos campos, nada: a vida deles é a de `campo.ts`. `copa` = a árvore desta cidade. */
 export function campoDeAreia(cena: CenaDaCidade, pecas: PecaDoQuintal[], copa: Copa): void {
   const { emVolta, terreno, sementeDaCidade: semente = 1 } = cena
-  if (emVolta === undefined || terreno === undefined) return
+  if (emVolta === undefined || ehCampo(emVolta) || terreno === undefined) return
   const { largura, altura, chao, barrado } = terreno
   const malha = campoAberto(cena, largura, altura, barrado)
   const agua = campoDaCena(cena)
@@ -92,7 +94,7 @@ export function campoDeAreia(cena: CenaDaCidade, pecas: PecaDoQuintal[], copa: C
   copasEntreMuros(cena, barrado, semente, copa, nascem)
   plantasDaTerra(cena, nascem, doCampo, false)
   // A areia é a peça de chão da cidade: por cima do piso que o mestre pôs não nasce nada.
-  const naAreia = criarNoChao(chao, cena.grade, ehChaoDeAreia)
+  const naAreia = criarNoChao(chao, cena.grade, ehChaoDoTerreno)
   pecas.push(...nascem.filter((p) => naAreia(p.x, p.y)))
 }
 
@@ -100,6 +102,10 @@ export function campoDeAreia(cena: CenaDaCidade, pecas: PecaDoQuintal[], copa: C
 export function plantasDaTerra(cena: Pick<CenaDaCidade, 'emVolta'>, pecas: PecaDoQuintal[], de: number, daRua: boolean): void {
   const { emVolta } = cena
   if (emVolta === undefined) return
+  if (ehCampo(emVolta)) {
+    plantasDoCampo(emVolta, pecas, de)
+    return
+  }
   for (let i = de; i < pecas.length; i += 1) {
     const p = pecas[i]
     if (p.tipo !== 'objeto') continue

@@ -3,18 +3,18 @@
  * se anda. O bairro sem rua nenhuma por dentro ganha antes uma rua dele. Puro.
  */
 import type { BairroDoMapa, CasaLeve } from '../../types/mapa/cidade'
-import { FORA, LIVRE, RUA, caixaDosPontos, comprimento, distanciaAoTrecho, distanciaDoRetangulo, mistura, naMalha, sorte, varrerLinha, type Malha, type Ponto } from './contas'
-import { riscar, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
+import { FORA, LIVRE, RUA, caixaDosPontos, comprimento, distanciaAoTrecho, distanciaDoRetangulo, mistura, naMalha, sorte, type Malha, type Ponto } from './contas'
+import { riscarARua, terrenoDoBairro, type CenaDaCidade, type RuaDaCena } from './terreno'
 
-const LARGURA_DO_BECO = 1.5
-const LARGURA_DA_RUA = 3
+export const LARGURA_DO_BECO = 1.5
+export const LARGURA_DA_RUA = 3
 /** A chave do beco conta daqui para não mudar quando o bairro se refaz; a da rua principal vem logo antes. */
 export const PRIMEIRA_CHAVE_DE_BECO = 10000
 export const CHAVE_DA_PRINCIPAL = PRIMEIRA_CHAVE_DE_BECO - 1
 /** As duas ruas da praça: a volta, por onde as casas dela dão a frente, e o miolo calçado. */
 export const CHAVE_DA_VOLTA_DA_PRACA = CHAVE_DA_PRINCIPAL - 1
 export const CHAVE_DO_MIOLO_DA_PRACA = CHAVE_DA_PRINCIPAL - 2
-export const ehDaPraca = ({ bairro, chave }: Pick<RuaDaCena, 'bairro' | 'chave'>): boolean => bairro !== undefined && (chave === CHAVE_DA_VOLTA_DA_PRACA || chave === CHAVE_DO_MIOLO_DA_PRACA)
+export const ehDaPraca = ({ bairro, chave, largo }: Pick<RuaDaCena, 'bairro' | 'chave' | 'largo'>): boolean => largo !== undefined || (bairro !== undefined && (chave === CHAVE_DA_VOLTA_DA_PRACA || chave === CHAVE_DO_MIOLO_DA_PRACA))
 /** Teto de becos: 220 num bairro comum, e mais um a cada tantas casas de chão no bairro enorme. */
 const BECOS_NO_MINIMO = 220
 const CHAO_POR_BECO = 160
@@ -139,7 +139,7 @@ export function tracarBecos(cena: CenaDaCidade, bairro: BairroDoMapa, casas: rea
   const { M } = T
   const porRua = (rua: RuaDaCena): void => {
     novas.push(rua)
-    varrerLinha(M, rua.linha, rua.largura / 2, riscar(M, RUA))
+    riscarARua(M, rua, 0, RUA)
   }
   const usadas = new Set(T.ruas.filter((r) => r.bairro === bairro.id).map((r) => r.chave))
   let chave = PRIMEIRA_CHAVE_DE_BECO
