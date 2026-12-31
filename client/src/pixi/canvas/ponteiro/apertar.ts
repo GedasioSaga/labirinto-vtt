@@ -11,10 +11,12 @@ import { buildPin } from '../../../lib/mapFactory'
 import { ROOM_CIRCLE_SIDES } from '../../../lib/roomCircle'
 import { findDoorAt, findSelectableAt, findWallAt } from '../../../lib/selectionHitTest'
 import { selectionOfItem, selectionSingle } from '../../../lib/selectionModel'
-import { juntarFalaDaColocacao, pinoDaColocacao, terminarColocacao } from '../../../stores/colocacaoDoPreludio'
+import { juntarFalaDaColocacao, pinoDaColocacao, terminarColocacao, useColocacaoDoPreludio } from '../../../stores/colocacaoDoPreludio'
 import { useMapStore } from '../../../stores/mapStore'
 import { porMovelNoPonto } from '../../../stores/mobiliaNoPonto'
 import { cravarPinoPeloGesto } from '../../../stores/pinoPeloGesto'
+import { cravarDaMao } from '../../../stores/gestosDosPinos'
+import { useMaoDosPinos } from '../../../stores/maoDosPinosStore'
 import { useEscolhaNoMapaStore } from '../../../stores/escolhaNoMapaStore'
 import { useToastStore } from '../../../stores/toastStore'
 import { drawPolygonDraft } from '../../drawDraft'
@@ -282,6 +284,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
   if (activeTool === 'pin') {
     // Sem snap: o pino é anotação, e o usuário pediu que ele apareça
     // ONDE ele clicou — não no centro da célula mais próxima.
+    // BANDEJA DE PINOS: quem entrou pela bandeja crava o que está na mão; a espera do Prelúdio segue com o pino de antes.
+    const { mao, ultimo } = useMaoDosPinos.getState()
+    const pelaBandeja = ultimo !== null && useColocacaoDoPreludio.getState().pendente === null
+    if (pelaBandeja && mao === null && ctx.tocarNosPinos(worldPoint)) {
+      ctx.gesto.mode = 'idle'
+      return
+    }
     const existing = ctx.pinAt(map, worldPoint)
     // "Pôr no mapa" de uma fala do Prelúdio (P5): no "?" que já existe, ela junta-se a ele.
     if (existing && juntarFalaDaColocacao(existing)) {
@@ -297,6 +306,13 @@ export function apertarOPonteiro(ctx: ContextoDoPonteiro, event: FederatedPointe
       ctx.abrirETalvezArrastarPino(map, existing, worldPoint)
       ctx.gesto.lastPoint = { x: event.global.x, y: event.global.y }
       ctx.updateCursor()
+      return
+    }
+    if (pelaBandeja) {
+      ctx.gesto.mode = 'idle'
+      // Nada na mão: o clique no chão só fecha o cartão aberto.
+      if (mao === null) useMapStore.getState().setSelectedPin(null)
+      else cravarDaMao(worldPoint, event.shiftKey)
       return
     }
     // `?? undefined`: `pinIcon` é `null` quando o mestre não escolheu

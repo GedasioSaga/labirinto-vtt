@@ -330,6 +330,8 @@ export function ligarGestosNoPalco(
         if (alvo !== null) mira(alvo)
         return
       }
+      // PINOS NOVOS: o monte abre em leque; com o leque aberto, o toque fora dele só o fecha.
+      if (tocarNosPinos(scene, drag.startX, drag.startY)) return
       // Mais de um pino sob o dedo: o jogador escolhe ("Aqui há 2 coisas").
       const escolha = escolhaDoToque(pinsAtScreen(scene, drag.startX, drag.startY))
       if (escolha.tipo === 'escolher' && latestRef.current.onPinsChoose !== undefined) {

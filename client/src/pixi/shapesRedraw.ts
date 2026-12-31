@@ -309,6 +309,9 @@ export function shapesLayerDeps(layer: ShapesLayer, snapshot: ShapesSnapshot): r
       // A vista 3/4 sobe a peça, e o selo dela junto; no estilo Simples ela se desenha de cima.
       return [
         map.pins,
+        // PINOS NOVOS: o fio da trilha e as chaves das camadas de pinos.
+        map.trilhasDePinos,
+        map.pinosDoMapa,
         map.marcas,
         map.desafios,
         map.vistaDosMoveis,
