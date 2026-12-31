@@ -37,6 +37,7 @@ import { VigiaDosTrens } from './vigiaDosTrens'
 import { CanhaoNoEditor } from './canhaoNoEditor'
 import { CassinoNoEditor } from './cassinoNoEditor'
 import { LojaNoEditor } from './lojaNoEditor'
+import { BarraDoLugarNoEditor, BarraDoMundoNoEditor, MapaDoMundoNoEditor, ZoomDoMundoNoEditor } from './mundoNoEditor'
 import { DetectorNoEditor } from './detectorNoEditor'
 import { AlcaDaAlturaNoEditor } from './alcaDaAlturaNoEditor'
 import { EcoNoEditor } from './ecoNoEditor'
@@ -183,7 +184,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
     esperasDoMapaRef, fantasmaDaVisao, fichaDoFantasma, miraDoMestreLigada, miraDBTLigada, chaveDaCenaAberta, tokenMenu, tokenDoMenu, jogadoresDoMenu, updateToken, room,
     closeTokenMenu, editorTopRef, scenesPanel, handleSelectScene, canGoBackToScene, handleGoBack, setCenasExpandidas, sala, editorBaseRef, activeTool,
     armarPelaBarra, lastDrawingTool, variantBindings, mestreEmBatalha, setRightOpen, rightColumnRef, chatUnread, algumNpcAndando, npcsPausados, chatDaMesa,
-    paginaDaBatalhaDBT, map, adventure, esperandoNaBatalha, activeSceneId, sceneCache, pisoAtivo, handleCreateScene, scenePeople, waitingSince, notificarPontes,
+    paginaDaBatalhaDBT, map, adventure, esperandoNaBatalha, activeSceneId, sceneCache, pisoAtivo, handleCreateScene, handleCriarMundo, scenePeople, waitingSince, notificarPontes,
     handleDuplicateScene, handleDeleteScene, sceneAlarm, setSceneAlarm, soarAlarme, pausedScenes, handleToggleScenePause, setConfiguringSceneId, configuringSceneId,
     andarDaCena, configuringSecao, setConfiguringSecao, setSceneVisionCells, setSceneDark, setSceneOffFloor, setMapSize, setTipoDeMapa, setWorldMap, setRelevo,
     setNomesDosLugares, setNuvens, definirTemaDoAndar, usarTemaDoAndarEmTodos, cenasExpandidas, setResetZoomRequest, mapaTemPisos, shortcutsOpen, mundoNoEditor,
@@ -210,6 +211,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       </button>
     )
   const comPreludioAoLado = paginasDoPreludio !== undefined
+  const emMundo = map.mundo !== undefined
   const pausaNoAlto = (!rightOpen || sala === undefined) && npcsPauseButton()
   return (
     <div
@@ -320,6 +322,8 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
           />
         )}
         </ComSaida>
+        {/* MAPA DO MUNDO: a folha do continente ou do planeta, por cima do canvas, com a barra, o zoom e as páginas dela. */}
+        {emMundo && <MapaDoMundoNoEditor key={map.id} obstaculos={canvasObstacles} soarAlarme={soarAlarme} />}
       </div>
 
       <div className="lb-editor__top" ref={editorTopRef}>
@@ -330,6 +334,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
           onVoltar={canGoBackToScene ? handleGoBack : undefined}
           onVerTodas={() => setCenasExpandidas(true)}
         />
+        <BarraDoLugarNoEditor ponte={hostBridgeRef} salaAberta={room !== null} />
         {/* BATALHA F1: a faixa da ordem dos turnos, abaixo do chip, só com a batalha ligada na cena aberta. */}
         {/* Com a mesa à vista a ordem mora nela: as faixas ficam montadas (elas arrumam a cena) e escondidas (mesaDaBatalha.css). */}
         <div className="mb-faixas">
@@ -359,9 +364,9 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       <div className="lb-editor__base" ref={editorBaseRef}>
         {/* BARRA DE ATALHOS (22/12/2026, item 45): em cima da de ferramentas, na mesma coluna. */}
         {/* BANDEJA DE PINOS: só com a ferramenta Pino na mão. */}
-        <BandejaNoEditor canvasRef={canvasHostRef} />
+        {!emMundo && <BandejaNoEditor canvasRef={canvasHostRef} />}
         <BarraDoMestre irACena={handleSelectScene} rolar={room === null ? null : (pedido, escondida) => hostBridgeRef.current?.rollDice(pedido, escondida)} />
-        <Toolbar activeTool={activeTool} onSelectTool={armarPelaBarra} lastDrawingTool={lastDrawingTool} variantBindings={variantBindings} />
+        {emMundo ? <BarraDoMundoNoEditor /> : <Toolbar activeTool={activeTool} onSelectTool={armarPelaBarra} lastDrawingTool={lastDrawingTool} variantBindings={variantBindings} />}
       </div>
 
       {/* AVISO AO MESTRE (caminhos, F0): NPC andando sozinho parado por porta trancada. */}
@@ -453,6 +458,7 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
             scenesPanel,
             handleSelectScene,
             handleCreateScene,
+            handleCriarMundo,
             scenePeople,
             waitingSince,
             room,
@@ -513,9 +519,9 @@ export function telaDoEditor(ctx: ContextoDaTelaDoEditor) {
       )}
 
       {/* O HUD lê a escala da câmera direto da store: o zoom não re-renderiza o App. */}
-      <ZoomHud onReset={() => setResetZoomRequest((n) => n + 1)} />
+      {emMundo ? <ZoomDoMundoNoEditor /> : <ZoomHud onReset={() => setResetZoomRequest((n) => n + 1)} />}
       {/* PISOS NA MESMA CENA: só aparece quando a cena tem pisos (ou o mestre já saiu do térreo) — mapa de um piso não ganha controle à toa. */}
-      {(pisoAtivo !== 0 || mapaTemPisos) && (
+      {!emMundo && (pisoAtivo !== 0 || mapaTemPisos) && (
         <PisoHud piso={pisoAtivo} andarDaCena={andarDaCena(activeSceneId, map)} onPisoChange={(piso) => useMapStore.getState().setPisoAtivo(piso)} />
       )}
       {shortcutsOpen && <ShortcutsDialog onClose={() => setShortcutsOpen(false)} />}

@@ -65,6 +65,8 @@ import type { MapaVivoDaCena } from '../livro/PaginaCena'
 import type { AmbienteDaCenaControlsProps } from '../AmbienteDaCenaControls'
 
 export interface PropertiesPanelProps {
+  /** MAPA DO MUNDO aberto: as páginas Cena e Ficha dele no lugar das do mapa. Ausente = mapa comum. */
+  doMundo?: { cena: ReactNode; ficha: ReactNode }
   /** Seção "Cenas" da aventura, montada por quem sabe da aventura (App). */
   scenes?: ReactNode
   /** Seção "Estado do mundo" da aventura (Maré, Giro…), logo abaixo das Cenas. Ausente no mapa solto. */

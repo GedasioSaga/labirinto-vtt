@@ -1,0 +1,275 @@
+/**
+ * O PALCO DO MESTRE: liga a cena gravada (`map.mundo`), os trabalhadores, a vista, a mão e a viagem. A cena manda: tudo o que muda
+ * nela, por aqui, pelo livro ou pelo Ctrl+Z, passa por `sincronizar` e chega ao mapa.
+ */
+import { erguer, mesmoChao, receitaDaCena } from '../../mundo/erguidos'
+import { fotosDosBrasoes } from '../../mundo/fotosDosBrasoes'
+import { FERRAMENTAS, type IdDaFerramenta } from '../../mundo/ferramentas'
+import { criarMao } from '../../mundo/mao'
+import { abrirPintores, operarioDaConta } from '../../mundo/operarios'
+import { ESTILOS } from '../../mundo/pintor/estilos'
+import type { FotosDosReinos } from '../../mundo/pintor/pintor'
+import type { FolhaAberta, ParteDaImagem } from '../../mundo/trabalho'
+import { criarGrupoNoMapa, duracaoDoPasseio } from '../../mundo/viagemNaTela'
+import { type Beirada, criarVista } from '../../mundo/vista'
+import { ALT, GROSSA, LARG, celula, comprimento } from '../../regras/mundo/base'
+import { MODOS } from '../../regras/mundo/caminhos'
+import { beiraDoConhecido, chaoDoGrupo, comecoDoGrupo } from '../../regras/mundo/conhecido'
+import { ligasDe } from '../../regras/mundo/escolhas'
+import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
+import { nivelPara } from '../../regras/mundo/rotulos'
+import type { Mundo } from '../../regras/mundo/tipos'
+import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, andarNoMundo, emDias, emKm, kmPorDia, planoDe, recorteDoCaminho } from '../../regras/mundo/viagem'
+import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
+import { useMapStore } from '../../stores/mapStore'
+import { pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
+import { type PalcoDoMundo, fecharTelaDoMundo, useTelaDoMundo } from '../../stores/mundo/telaDoMundo'
+import type { ConhecidoDoMundo, ModoDeViagem, MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
+
+const TETO_DE_AZULEJOS = 96
+const LARGURA_DA_IMAGEM = 4096, LADO_DA_PARTE = 512
+/** O recado de erro sai sozinho e a dica da ferramenta volta. */
+const RECADO_MS = 5200
+/** O papel em branco meio transparente, para o mestre ver o que falta revelar. */
+const NEVOA_DO_MESTRE = 0.55
+const DO_TITULO_AO_SUBTITULO = 88
+const SETAS: Readonly<Record<string, [number, number] | undefined>> = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] }
+const PERTO: Readonly<Record<string, number | undefined>> = { '+': 1.3, '=': 1.3, '-': 1 / 1.3 }
+
+export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Beirada): { palco: PalcoDoMundo; tecla: (e: KeyboardEvent, solta: boolean) => boolean; fechar: () => void } {
+  const tela = useTelaDoMundo, pintores = abrirPintores()
+  const cenaAgora = (): MundoDaCena | undefined => useMapStore.getState().map.mundo
+  const mudar = (f: (c: MundoDaCena) => MundoDaCena): void => useMapStore.getState().mudarMundo(f)
+  let fechado = false, correndo = false, denovo = false, relogio = 0
+  /** O que já foi mandado aos pintores. */
+  let enviado: { mundo: Mundo; cena: MundoDaCena; papel: boolean } | null = null, fotos: { de: MundoDaCena['brasoes']; prontas: FotosDosReinos } = { de: undefined, prontas: {} }
+  let dela: { fio: string; aberta: FolhaAberta } | null = null
+  /** O que o grupo conhecia antes do passo que está na tela, e quanto dele já se abriu. */
+  let abrindo: { antes: readonly ConhecidoDoMundo[]; pts: number[]; raio: number; feito: number } | null = null, modo: ModoDeViagem = 'cavalo'
+
+  const recado = (texto: string, ruim = false): void => {
+    clearTimeout(relogio)
+    tela.setState({ recado: { texto, ruim } })
+    if (ruim) relogio = window.setTimeout(() => tela.setState({ recado: null }), RECADO_MS)
+  }
+  const falhou = (e: unknown): void => recado(`O mapa parou: ${e instanceof Error ? e.message.split('\n')[0] : 'erro do desenho'}. Ctrl+Z volta ao anterior.`, true)
+
+  const v = criarVista({
+    canvas, pintores, teto: TETO_DE_AZULEJOS, beirada, aoFalhar: falhou,
+    aoVirar: () => { mao.soltarRastro(); tela.setState({ fazendo: false }) },
+    aoMexer: () => { if (tela.getState().editando) tela.setState({ editando: null }) },
+  })
+  const grupo = criarGrupoNoMapa(v.pedirQuadro)
+  const mao = criarMao({
+    canvas, vista: v, recado, mundo: () => tela.getState().mundo, opcoes: () => tela.getState().opcoes, ligas: () => ligasDe(cenaAgora()?.ligas), soOlhar: () => tela.getState().verComo,
+    aoGesto: (g) => useMapStore.getState().gestoNoMundo(g),
+    aoRevelar: (c) => mudar((m) => ({ ...m, conhecido: [...(m.conhecido ?? []), c] })),
+    aoPorPeca: (id, x, y) => mudar((m) => ({ ...m, pecas: { ...m.pecas, [id]: { x, y } } })),
+    aoEscolher: (q) => palco.escolher(q), aoEditar: (id) => void editar(id), aoMedir: (x, y) => void medir({ x, y }),
+  })
+  v.camadas.unshift((g, { um }) => {
+    const { escolhido, mundo, verComo } = tela.getState(), l = escolhido?.lugar === undefined || verComo ? undefined : mundo?.lugares.find((q) => q.id === escolhido.lugar), cena = cenaAgora()
+    if (!l || !cena) return false
+    const r = ESTILOS[cena.estilo].marcos === 'desenho' ? TIPOS_DE_LUGAR[l.tipo].raio : 11 * um
+    g.strokeStyle = 'rgba(20,14,8,0.7)'; g.lineWidth = 5 * um; g.beginPath(); g.ellipse(l.x, l.y, r * 0.95, r * 0.42, 0, 0, 6.29); g.stroke(); g.strokeStyle = '#f3ba66'; g.lineWidth = 2.4 * um; g.stroke()
+    return false
+  })
+  v.camadas.push(grupo.camada)
+
+  /* ---- a cena e o mapa ---- */
+  async function sincronizar(): Promise<void> {
+    if (correndo) { denovo = true; return }
+    correndo = true
+    try { do { denovo = false; await umaVez() } while (denovo && !fechado) } catch (e) { if (!fechado) { falhou(e); tela.setState({ fazendo: false }) } }
+    correndo = false
+  }
+  async function umaVez(): Promise<void> {
+    const cena = cenaAgora()
+    if (!cena) return
+    if (enviado?.cena.semente !== cena.semente || !mesmoChao(enviado.cena, cena)) tela.setState({ fazendo: true })
+    await pintores.carregando
+    const mundo = await erguer(cena)
+    if (fechado) return
+    if (tela.getState().mundo !== mundo) tela.setState({ mundo })
+    vestirGrupo()
+    if (tela.getState().verComo) await pintarADela(cena)
+    else await pintarADele(cena, mundo)
+    if (!fechado) vestirNevoa()
+  }
+  async function pintarADele(cena: MundoDaCena, mundo: Mundo): Promise<void> {
+    const antes = enviado, novo = antes?.mundo !== mundo || antes.papel
+    if (!novo && antes.cena.estilo === cena.estilo && antes.cena.ligas === cena.ligas && antes.cena.brasoes === cena.brasoes) { enviado = { mundo, cena, papel: false }; if (!v.esperando()) tela.setState({ fazendo: false }); return }
+    if (fotos.de !== cena.brasoes) fotos = { de: cena.brasoes, prontas: await fotosDosBrasoes(cena.brasoes) }
+    if (fechado) return
+    v.trocarCena({ mundo: novo ? mundo : undefined, estilo: cena.estilo, ligas: ligasDe(cena.ligas), fotos: fotos.prontas, soNomes: novo && antes !== null && !antes.papel && mesmoChao(antes.cena, cena), papel: false })
+    enviado = { mundo, cena, papel: false }
+  }
+  /** Pelo mesmo caminho da tela dela: a folha é cortada, fechada e aberta de novo, e é o que veio nela que se pinta. */
+  async function pintarADela(cena: MundoDaCena): Promise<void> {
+    const fio = await operarioDaConta().pedir('folha', pedidoDaFolha(cena))
+    if (fechado || (dela?.fio === fio && enviado?.papel)) return
+    const aberta = await operarioDaConta().pedir('desdobrar', { fio }), prontas = await fotosDosBrasoes(aberta.brasoes)
+    if (fechado) return
+    dela = { fio, aberta }
+    v.trocarCena({ mundo: aberta.mundo, estilo: aberta.estilo, ligas: aberta.ligas, fotos: prontas, soNomes: false, papel: true })
+    enviado = { mundo: aberta.mundo, cena, papel: true }
+  }
+  function vestirNevoa(): void {
+    const { mundo, verComo, ferramenta } = tela.getState(), cena = cenaAgora()
+    if (!mundo || !cena || !(verComo || ferramenta === 'revelar')) { v.trocarNevoa(null); return }
+    const conhecido = abrindo ? [...abrindo.antes, { tipo: 'andou' as const, pts: recorteDoCaminho(abrindo.pts, 0, abrindo.feito), raio: abrindo.raio }] : cena.conhecido // as const: o tipo do gesto é literal
+    v.trocarNevoa(beiraDoConhecido(chaoDoGrupo(mundo, { conhecido }), cena.pele), verComo ? 1 : NEVOA_DO_MESTRE)
+  }
+  const grupoAgora = (): PontoDoMundo | null => { const { mundo } = tela.getState(), c = cenaAgora()?.grupo ?? (mundo ? comecoDoGrupo(mundo) : undefined); return c ? { x: c.x, y: c.y } : null }
+  const vestirGrupo = (): void => { const { plano } = tela.getState(); grupo.porGrupo(grupoAgora()); grupo.porCaminho(plano?.caminhos[plano.modo]?.pts ?? null) }
+
+  /* ---- a viagem e a régua ---- */
+  function largarViagem(): void { grupo.parar(); abrindo = null; grupo.porRegua(null); tela.setState({ plano: null, passeio: null }); vestirGrupo() }
+  async function planejar(alvo: { x: number; y: number; nome?: string }): Promise<void> {
+    const cena = cenaAgora(), a = grupoAgora(), { mundo } = tela.getState()
+    if (!cena || !a || !mundo) return
+    try {
+      const achados = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: alvo, modos: ORDEM_DOS_MODOS }), plano = planoDe(cena, mundo.km, alvo, achados, modo)
+      if (fechado) return
+      if (!plano) { recado('O grupo não tem caminho até lá.', true); return }
+      grupo.porRegua(null); tela.setState({ plano }); vestirGrupo()
+    } catch (e) { falhou(e) }
+  }
+  /** A viagem fica gravada já no começo do passo: quem fecha o programa no meio não perde o dia, e o Ctrl+Z desfaz tudo junto. */
+  function andar(dias?: number): void {
+    const cena = cenaAgora(), { mundo, plano } = tela.getState()
+    if (!cena || !mundo || !plano || grupo.andando()) return
+    const a = andarNoMundo(cena, mundo.km, plano, dias)
+    if (!a) return
+    const passeio = { pts: a.pts, modo: plano.modo, dura: duracaoDoPasseio(a.dias) }, { nome } = plano.alvo
+    abrindo = { antes: cena.conhecido ?? [], pts: a.pts, raio: cena.faixa ?? FAIXA_DE_FABRICA, feito: 0 }
+    tela.setState({ passeio })
+    mudar(() => a.cena)
+    grupo.andar(passeio, (feito) => { if (abrindo) abrindo.feito = feito; vestirNevoa() }, () => {
+      abrindo = null
+      tela.setState({ passeio: null, plano: a.chegou ? null : a.plano })
+      vestirGrupo(); vestirNevoa()
+      recado(a.chegou ? `O grupo chegou${nome ? ` a ${nome}` : ''}. ${emDias(a.dias)} de viagem ${MODOS[plano.modo].nome.toLowerCase()}.` : `${emDias(a.dias)} de caminho. Faltam ${emDias(a.faltam)}.`)
+    })
+  }
+  let regua: { a: PontoDoMundo; b: PontoDoMundo | null } | null = null
+  async function medir(p: PontoDoMundo): Promise<void> {
+    const cena = cenaAgora(), { mundo } = tela.getState()
+    if (!cena || !mundo) return
+    if (!regua || regua.b) { regua = { a: p, b: null }; grupo.porRegua({ ...regua, caminho: null }); recado('Agora clique no outro ponto.'); return }
+    const { a } = regua
+    regua = { a, b: p }; grupo.porRegua({ a, b: p, caminho: null })
+    try {
+      const r = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: p, modos: ORDEM_DOS_MODOS })
+      if (fechado) return
+      const partes = [`${emKm(Math.hypot(a.x - p.x, a.y - p.y) * mundo.km)} em linha reta`]
+      for (const m of ORDEM_DOS_MODOS) { const pts = r[m]; if (pts) partes.push(`${MODOS[m].nome.toLowerCase()} ${emDias(comprimento(pts) * mundo.km / kmPorDia(cena, m))}`) }
+      grupo.porRegua({ a, b: p, caminho: r.pe ?? r.navio ?? null })
+      recado(`${partes.join(', ')}.${r.pe ? '' : ' Por terra não há caminho.'}`)
+    } catch (e) { falhou(e) }
+  }
+
+  /* ---- o nome em cima do mapa ---- */
+  async function editar(id: string): Promise<void> {
+    const { mundo } = tela.getState()
+    if (!mundo) return
+    const r = (await v.rotulos()).find((q) => q.id === id), p = mundo.pecas.titulo, l = mundo.lugares.find((q) => q.id === id), { mares, serras, regioes, rios } = mundo.geografia
+    const nome = id === 'titulo' ? mundo.titulo : id === 'subtitulo' ? mundo.subtitulo : l?.nome ?? mundo.reinos.lista.find((q) => `reino-${q.id}` === id)?.nome ?? [...mares, ...serras, ...regioes, ...rios].find((q) => q.id === id)?.nome
+    if (!nome || fechado) return
+    const doTitulo = id === 'titulo' ? 20 : DO_TITULO_AO_SUBTITULO
+    const c = r ? r.caixas.reduce((m, b) => [Math.min(m[0], b[0]), Math.min(m[1], b[1]), Math.max(m[2], b[2]), Math.max(m[3], b[3])], [1e9, 1e9, -1e9, -1e9]) : l ? [l.x - 40, l.y, l.x + 40, l.y + 16] : [p.x, p.y + doTitulo, p.x + p.w, p.y + doTitulo + 30]
+    const [x, y] = v.paraTela((c[0] + c[2]) / 2, (c[1] + c[3]) / 2), { L } = v.ver(), b = beirada()
+    tela.setState({ editando: { id, nome, x: Math.max(b.esq + 140, Math.min(L - b.dir - 140, x)), y: Math.max(26, y) } })
+  }
+
+  const palco: PalcoDoMundo = {
+    trocarFerramenta: (id) => {
+      const antes = tela.getState().ferramenta
+      mao.trocar(id); clearTimeout(relogio)
+      tela.setState({ ferramenta: id, recado: null })
+      if (id !== 'regua' && antes === 'regua') { regua = null; grupo.porRegua(null) }
+      if ((id === 'revelar') !== (antes === 'revelar')) vestirNevoa()
+    },
+    mudarOpcoes: (o) => { tela.setState((s) => ({ opcoes: { ...s.opcoes, ...o } })); v.pedirQuadro() },
+    escolher: (q) => {
+      if (!q && !tela.getState().escolhido) return
+      tela.setState({ escolhido: q }); useLivroDoMestreStore.getState().abrirPagina(q ? 'ficha' : 'cena'); v.pedirQuadro()
+    },
+    perguntar: (texto, responder) => { recado(texto); mao.perguntar((x, y) => { const { mundo } = tela.getState(); tela.setState({ recado: null }); responder({ x, y }, mundo?.reinos.de[celula(GROSSA, x, y)] ?? -1) }) },
+    planejar, andar, desistirDaViagem: largarViagem,
+    trocarModo: (m) => { modo = m; tela.setState((s) => ({ plano: s.plano && { ...s.plano, modo: m, feito: 0 } })); vestirGrupo() },
+    porGrupo: (p) => { largarViagem(); mudar((c) => ({ ...c, grupo: { x: Math.round(p.x), y: Math.round(p.y) }, conhecido: [...(c.conhecido ?? []), { tipo: 'abriu', pts: [Math.round(p.x), Math.round(p.y)], raio: c.faixa ?? FAIXA_DE_FABRICA }] })) },
+    medirDe: (p) => { palco.trocarFerramenta('regua'); regua = null; void medir(p) },
+    guardarNome: (nome) => {
+      const { editando } = tela.getState(), novo = nome?.trim()
+      tela.setState({ editando: null }); canvas.focus({ preventScroll: true })
+      if (editando && novo && novo !== editando.nome) mudar((m) => ({ ...m, nomes: { ...m.nomes, [editando.id]: novo } }))
+    },
+    verComo: (jogadora) => {
+      if (jogadora) { palco.trocarFerramenta('mao'); palco.escolher(null) }
+      tela.setState({ verComo: jogadora, editando: null, fazendo: true })
+      void sincronizar()
+    },
+    aproximar: (f) => v.aproximar(f), folhaInteira: v.folhaInteira, recado,
+    exportar: async () => {
+      const cena = v.numeroDaCena()
+      if (cena === null || v.esperando()) throw new Error('Espere o mapa terminar de ser pintado e tente de novo.')
+      const e = LARGURA_DA_IMAGEM / LARG, altura = Math.round(ALT * e), faltam: [number, number][] = [], partes: ParteDaImagem[] = []
+      for (let y = 0; y < altura; y += LADO_DA_PARTE) for (let x = 0; x < LARGURA_DA_IMAGEM; x += LADO_DA_PARTE) faltam.push([x, y])
+      const total = faltam.length
+      await Promise.all(pintores.lista.map(async (p) => {
+        for (let q = faltam.shift(); q; q = faltam.shift()) {
+          const [x, y] = q, r = await p.pedir('azulejo', { cena, x: x / e, y: y / e, lado: LADO_DA_PARTE, nivel: nivelPara(1.6), escala: e })
+          if (!r) throw new Error('O mapa mudou no meio. Tente de novo.')
+          partes.push({ x, y, imagem: r.imagem }); recado(`Pintando a imagem grande: ${Math.round(partes.length / total * 100)}%`)
+        }
+      }))
+      const png = await operarioDaConta().pedir('juntar', { largura: LARGURA_DA_IMAGEM, altura, partes }, partes.map((p) => p.imagem))
+      tela.setState({ recado: null })
+      return new Uint8Array(await png.arrayBuffer())
+    },
+  }
+
+  const parar = useMapStore.subscribe((agora, antes) => {
+    const cena = agora.map.mundo, velha = antes.map.mundo
+    if (cena === velha || !cena) return
+    if (velha && velha.semente !== cena.semente) { largarViagem(); palco.escolher(null); v.folhaInteira() }
+    // Desfazer no meio do passo: vale o que está gravado, e o grupo volta na hora.
+    const { passeio } = tela.getState(), ultimo = cena.conhecido?.at(-1)
+    if (passeio && !(ultimo?.tipo === 'andou' && ultimo.pts === passeio.pts)) largarViagem()
+    void sincronizar()
+  })
+  const teclas = new Map<string, IdDaFerramenta>(FERRAMENTAS.map((f): [string, IdDaFerramenta] => [f.tecla.toLowerCase(), f.id]))
+  tela.setState({ palco, fazendo: true })
+  void sincronizar()
+
+  return {
+    palco,
+    /** `true`: a tecla era daqui, e o editor de mapas não a ouve. */
+    tecla: (e, solta) => {
+      if (e.key === ' ') { if (e.target !== canvas && e.target !== document.body) return false; mao.comEspaco(!solta); return true }
+      if (solta) return false
+      const seta = SETAS[e.key], perto = PERTO[e.key]
+      if (seta) { if (e.target !== canvas) return false; v.mover(...seta); return true }
+      if (perto) { v.aproximar(perto); return true }
+      if (e.key === '0') { v.folhaInteira(); return true }
+      if (tela.getState().verComo) { if (e.key === 'Escape') palco.verComo(false); return e.key === 'Escape' }
+      if (e.key === 'Escape') {
+        if (mao.desistir()) { tela.setState({ recado: null }); return true }
+        const { plano, passeio, escolhido, ferramenta } = tela.getState()
+        if (plano && !passeio) largarViagem()
+        else if (escolhido) palco.escolher(null)
+        else if (ferramenta !== 'mao') palco.trocarFerramenta('mao')
+        else return false
+        return true
+      }
+      const f = teclas.get(e.key.toLowerCase())
+      // Letra sozinha sem dono aqui também para: ela armaria uma ferramenta do editor que não está na tela.
+      if (!f) return !e.shiftKey && /^[a-z]$/i.test(e.key)
+      if (e.shiftKey) return false
+      palco.trocarFerramenta(f)
+      return true
+    },
+    fechar: () => { fechado = true; clearTimeout(relogio); parar(); mao.fechar(); v.fechar(); pintores.fechar(); fecharTelaDoMundo() },
+  }
+}

@@ -21,6 +21,7 @@ export interface ContextoDaSecaoDasCenas {
   scenesPanel: PropsDasCenas['scenes']
   handleSelectScene: PropsDasCenas['onSelect']
   handleCreateScene: PropsDasCenas['onCreate']
+  handleCriarMundo: () => void
   scenePeople: () => PropsDasCenas['people']
   waitingSince: PropsDasCenas['waitingSince']
   room: RoomInfo | null
@@ -40,7 +41,7 @@ export interface ContextoDaSecaoDasCenas {
 
 /** A seção Cenas (página do livro da mesa): a lista, a visão geral, os recados, o alarme e o revisor da aventura. */
 export function secaoDasCenas(ctx: ContextoDaSecaoDasCenas) {
-  const { map, adventure, activeSceneId, sceneCache, pisoAtivo, scenesPanel, handleSelectScene, handleCreateScene, scenePeople, waitingSince } = ctx
+  const { map, adventure, activeSceneId, sceneCache, pisoAtivo, scenesPanel, handleSelectScene, handleCreateScene, handleCriarMundo, scenePeople, waitingSince } = ctx
   const { room, roomPlayers, hostBridgeRef, notificarPontes, handleDuplicateScene, handleDeleteScene, sceneAlarm, setSceneAlarm, soarAlarme } = ctx
   const { pausedScenes, handleToggleScenePause, consertarNaAventura, setConfiguringSceneId } = ctx
   return (
@@ -48,6 +49,7 @@ export function secaoDasCenas(ctx: ContextoDaSecaoDasCenas) {
       scenes={scenesPanel}
       onSelect={handleSelectScene}
       onCreate={handleCreateScene}
+      onCriarMundo={handleCriarMundo}
       onRename={(sceneId, name, publicName) => {
         const adventureStore = useAdventureStore.getState()
         adventureStore.renameScene(sceneId, name)
