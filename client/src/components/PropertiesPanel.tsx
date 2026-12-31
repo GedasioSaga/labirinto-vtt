@@ -125,6 +125,7 @@ export type { PisosWiring } from './painelDePropriedades/tipos'
 export function PropertiesPanel({
   scenes,
   worldState,
+  doMundo,
   estadoDaPorta,
   estadoDoPino,
   estadoDaZona,
@@ -388,6 +389,38 @@ export function PropertiesPanel({
       />
     </ToolPropertiesSection>
   )
+
+  /** As páginas que não são da cena: as mesmas num mapa comum e num mapa do mundo. */
+  const foraDaCena = (
+    <>
+      <FolhaDoLivro pagina="aventura">
+        <PaginaAventura>
+          {scenes}
+          {worldState}
+        </PaginaAventura>
+      </FolhaDoLivro>
+      {/* O Acervo é do app, não da aventura nem da cena. */}
+      <FolhaDoLivro pagina="acervo">
+        <PaginaAcervo
+          tokens={<TokenLibraryPanel {...tokenLibrary} />}
+          itens={acervoDeItens === undefined ? undefined : <AcervoDeItensPanel {...acervoDeItens} />}
+          puzzles={acervoDePuzzles === undefined ? undefined : <AcervoDePuzzlesPanel {...acervoDePuzzles} />}
+          jeitos={<AcervoDosJeitos />}
+          comFichas={tokenLibrary.fichas !== undefined}
+          pedidosDeMostrar={tokenLibrary.fichas?.pedidosDeMostrar}
+        />
+      </FolhaDoLivro>
+    </>
+  )
+  if (doMundo !== undefined) {
+    return (
+      <>
+        <FolhaDoLivro pagina="ficha">{doMundo.ficha}</FolhaDoLivro>
+        <FolhaDoLivro pagina="cena">{doMundo.cena}</FolhaDoLivro>
+        {foraDaCena}
+      </>
+    )
+  }
 
   return (
     <>
@@ -944,23 +977,7 @@ export function PropertiesPanel({
           ambiente={ambiente}
         />
       </FolhaDoLivro>
-      <FolhaDoLivro pagina="aventura">
-        <PaginaAventura>
-          {scenes}
-          {worldState}
-        </PaginaAventura>
-      </FolhaDoLivro>
-      {/* O Acervo é do app, não da aventura nem da cena. */}
-      <FolhaDoLivro pagina="acervo">
-        <PaginaAcervo
-          tokens={<TokenLibraryPanel {...tokenLibrary} />}
-          itens={acervoDeItens === undefined ? undefined : <AcervoDeItensPanel {...acervoDeItens} />}
-          puzzles={acervoDePuzzles === undefined ? undefined : <AcervoDePuzzlesPanel {...acervoDePuzzles} />}
-          jeitos={<AcervoDosJeitos />}
-          comFichas={tokenLibrary.fichas !== undefined}
-          pedidosDeMostrar={tokenLibrary.fichas?.pedidosDeMostrar}
-        />
-      </FolhaDoLivro>
+      {foraDaCena}
     </>
   )
 }

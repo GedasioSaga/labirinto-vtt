@@ -9,7 +9,7 @@ import type { FloorPiece } from '../../types/map'
 
 /** Material que uma planta põe por cima de outro vem depois dele. O que não está aqui (os pisos de sala e os da indústria) fica por cima, na ordem da planta. */
 const DE_BAIXO_PARA_CIMA = [
-  'grama-calma', 'grama-escura', 'rocha-de-caverna', 'terra-batida', 'cascalho', 'lajeado-poligonal', 'arenito-em-lajes', 'paralelepipedo', 'calcada-em-leque',
+  'grama-calma', 'grama-escura', 'rocha-de-caverna', 'terra-batida', 'terra-batida-escura', 'cascalho', 'lajeado-poligonal', 'arenito-em-lajes', 'paralelepipedo', 'calcada-em-leque',
   'calcada-portuguesa', 'terra', 'areia', 'grama-seca', 'neve', 'grama',
 ] as const // as const: a lista é a ordem
 const POSTOS: ReadonlyMap<string, number> = new Map(DE_BAIXO_PARA_CIMA.map((material, i) => [material, i]))

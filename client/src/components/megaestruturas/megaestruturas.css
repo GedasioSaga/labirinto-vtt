@@ -1,0 +1,19 @@
+/* As megaestruturas. Os cartões, as cores, a semente e a lista são os dos lugares prontos e das bases; aqui, só o que é delas. */
+.lb-megas__cartoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+/* O bloco de "O que se mexe", na escolha e em cada uma da lista. */
+.lb-megas__mexe {
+  display: grid;
+  gap: 8px;
+}
+
+.lb-megas__mexe summary {
+  min-height: 32px;
+  padding: 6px 0;
+  font-size: 13px;
+  cursor: pointer;
+}

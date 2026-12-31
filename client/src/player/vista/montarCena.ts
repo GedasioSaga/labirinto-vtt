@@ -583,7 +583,7 @@ export function montarCena(
   const chamasPorNo = criarPorNo<Container, ChamasDasFogueiras>(
     chamasCamada,
     createChamasDasFogueiras({
-      movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion },
+      movimento: { ticker: desenho.relogio, reducedMotion: prefersReducedMotion, tela: app.canvas },
       aoMudar: (estado) => {
         el.dataset.chamas = String(estado.chamas)
         el.dataset.chamasAnimando = String(estado.animando)

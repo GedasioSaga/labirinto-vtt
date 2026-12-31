@@ -75,6 +75,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'dieselpunk', titulo: 'Dieselpunk' },
   // Entrou em 31/12/2026, o outro punk: o frio, o gerador e o que se agasalha em volta dele. O que já existia aparece também aqui (`TAMBEM_NO_GRUPO`).
   { id: 'frostpunk', titulo: 'Frostpunk' },
+  // Entrou em 31/12/2026 (pedido do dono): as peças das estruturas colossais em que se entra. As de antes que servem a elas aparecem também aqui.
+  { id: 'megaestruturas', titulo: 'Peças de megaestrutura' },
   { id: 'canosEEngrenagens', titulo: 'Canos e engrenagens' },
   // Entrou em 30/12/2026 (pedido do dono): os dirigíveis, o balão, o planador e as peças deles.
   { id: 'ceu', titulo: 'Céu e dirigíveis' },

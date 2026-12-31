@@ -318,6 +318,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // LUGARES PRONTOS (30/12/2026): a lista, a semente e quem visita são do mestre; vão as peças que ela conhece, como as outras.
   lugares: 'fica',
   basesDaMarinha: 'fica',
+  // MEGAESTRUTURAS (31/12/2026): o tipo, os andares e a semente contariam o que há lá dentro. Vão as peças que ela conhece, como as outras.
+  megaestruturas: 'fica',
   // PINO DE INTENÇÃO (31/12/2026): as camadas e os caminhos são do mestre; vai o fio pelos pinos que ela já abriu (`fiosPara`).
   pinosDoMapa: 'fica',
   trilhasDePinos: 'fica',
@@ -343,6 +345,8 @@ const CHAVES_DO_RECORTE: Readonly<Record<keyof MapData, 'vai' | 'fica'>> = {
   // RAIOS NUMA ÁREA (31/12/2026): só do mestre. Ela recebe cada raio, como o do clique, e nunca a área.
   areasDeRaios: 'fica',
   atmosferaSeca: 'vai',
+  // MAPA DO MUNDO (31/12/2026): a receita refaz o mundo inteiro e fica; a folha cortada vai noutra mensagem (`net/protocoloDoMundo.ts`).
+  mundo: 'fica',
   estiloVisual: 'vai',
   andar: 'fica',
   alerta: 'fica',

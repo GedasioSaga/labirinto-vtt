@@ -1,0 +1,111 @@
+/**
+ * O MUNDO DE UMA CENA "Mapa do mundo" (31/12/2026): o que se grava. A receita (semente, escolhas, gestos) refaz sozinha a
+ * costa, os rios, os reinos e os lugares (`regras/mundo`); aqui fica só o que o mestre escolheu, desenhou e contou.
+ * As medidas são em `u`, a unidade do papel: a folha tem 2052 por 1440, e na cena 1 u é 1 px.
+ */
+export type TamanhoDoMundo = 'continente' | 'mundi'
+export type BordaDoMundo = 'nenhuma' | 'leste' | 'oeste' | 'norte' | 'sul'
+export type EstiloDoMundo = 'ilustrado' | 'pergaminho' | 'tematico' | 'satelite' | 'atlas' | 'politico'
+export type IdDoBioma = 'mar' | 'gelo' | 'tundra' | 'taiga' | 'mata' | 'pradaria' | 'savana' | 'deserto' | 'selva' | 'pantano' | 'magica' | 'cinzas'
+export type TipoDeLugar = 'capital' | 'cidade' | 'porto' | 'fortaleza' | 'vila' | 'mina' | 'torre' | 'templo' | 'ruina' | 'misterio'
+export type TemaDoReino = 'neve' | 'mata' | 'agua' | 'areia' | 'fogo' | 'tempestade' | 'pedra' | 'ar' | 'magia' | 'luz' | 'flor' | 'lama'
+export type ModoDeViagem = 'pe' | 'cavalo' | 'navio' | 'dirigivel'
+export type PecaDaFolha = 'titulo' | 'legenda' | 'rosa' | 'escala'
+export type SotaqueDosNomes = 'misturado' | 'solar' | 'norte' | 'doce' | 'duro' | 'areia' | 'leste'
+/** O que aparece na folha, cada coisa com a sua chave. */
+export type LigaDoMundo =
+  | 'titulo' | 'legenda' | 'rosa' | 'escala' | 'moldura' | 'nomes' | 'brasoes' | 'fronteiras' | 'estradas' | 'rotas'
+  | 'serras' | 'matas' | 'navios' | 'monstros' | 'ondas' | 'brilho' | 'grade' | 'papel' | 'rocas'
+
+export interface EscolhasDoMundo {
+  tamanho: TamanhoDoMundo
+  mar: number
+  reinos: number
+  continentes: number
+  recorte: number
+  ilhas: number
+  montanhas: number
+  borda: BordaDoMundo
+  marInterior: boolean
+  calor: number
+  umidade: number
+  rios: number
+  lagos: number
+  vulcoes: number
+  crateras: number
+  redemoinho: boolean
+  furacao: boolean
+  canion: boolean
+  grandeDeserto: boolean
+  florestaMagica: boolean
+  cidades: number
+  vilas: number
+  misterios: number
+  estradas: boolean
+  rotas: boolean
+  sotaque: SotaqueDosNomes
+  /** A largura da folha em quilômetros. */
+  largura: number
+}
+
+/** Um traço da mão do mestre. `pts` é x, y, x, y... em `u`. */
+export type GestoDoMundo =
+  | { tipo: 'terra' | 'mar' | 'aplainar'; pts: number[]; raio: number }
+  | { tipo: 'clima'; pts: number[]; raio: number; bioma: IdDoBioma }
+  | { tipo: 'fronteira'; reino: number; pts: number[]; raio: number }
+  | { tipo: 'serra'; id: string; pts: number[]; largura: number; altura: number }
+  | { tipo: 'rio'; pts: number[] }
+  | { tipo: 'lago'; x: number; y: number; raio: number; a: number }
+  | { tipo: 'ilha'; x: number; y: number; raio: number }
+  | { tipo: 'vulcao'; id: string; x: number; y: number; raio: number }
+  | { tipo: 'lugar'; id: string; qual: TipoDeLugar; x: number; y: number }
+  | { tipo: 'mover'; id: string; x: number; y: number }
+  | { tipo: 'tirar'; id: string }
+  | { tipo: 'unir'; a: number; b: number }
+  | { tipo: 'separar'; x: number; y: number }
+
+/** O que o grupo conhece, na ordem em que o mestre abriu e fechou. */
+export type ConhecidoDoMundo =
+  | { tipo: 'andou' | 'abriu' | 'fechou'; pts: number[]; raio: number }
+  | { tipo: 'reino'; id: number }
+  | { tipo: 'tudo' }
+  | { tipo: 'nada' }
+
+export interface PontoDoMundo {
+  x: number
+  y: number
+}
+
+export interface MundoDaCena {
+  semente: number
+  escolhas: EscolhasDoMundo
+  estilo: EstiloDoMundo
+  /**
+   * O sorteio dos enfeites na folha da jogadora. Nasce à parte e nunca sai da semente: a semente do mundo refaz o mundo
+   * inteiro, e por isso ela não vai a ninguém.
+   */
+  pele: number
+  ligas?: Partial<Record<LigaDoMundo, boolean>>
+  gestos?: GestoDoMundo[]
+  /** Nome trocado pelo mestre, pelo id da coisa: `titulo`, `subtitulo`, `reino-3`, o id do lugar, do rio, da serra. */
+  nomes?: Record<string, string>
+  reinos?: Record<string, { cor?: string; tema?: TemaDoReino }>
+  pecas?: Partial<Record<PecaDaFolha, PontoDoMundo>>
+  /** Segredo por lugar. Sem linha, só o lugar misterioso é segredo. */
+  segredos?: Record<string, boolean>
+  notas?: Record<string, string>
+  /** A imagem do mestre no lugar do brasão: WebP pequena, em data URL. */
+  brasoes?: Record<string, string>
+  conhecido?: ConhecidoDoMundo[]
+  grupo?: PontoDoMundo
+  /** Tempo de viagem já andado neste mundo, em minutos. O calendário anda pela diferença. */
+  minutos?: number
+  /** Quanto se abre dos dois lados do caminho, em `u`. Ausente = `FAIXA_DE_FABRICA`. */
+  faixa?: number
+  /** Quilômetros por dia de cada modo. Ausente = os de `MODOS`. */
+  ritmo?: Partial<Record<ModoDeViagem, number>>
+  /** O pino de viagem de cada lugar: é ele que sabe qual é a cena do lugar. */
+  pinos?: Record<string, string>
+  /** A semente que o mestre guardou para a cidade de um lugar, no lugar da que sai do mundo. */
+  sementesDasCidades?: Record<string, number>
+}

@@ -96,6 +96,7 @@ export function ScenesSection({
   scenes,
   onSelect,
   onCreate,
+  onCriarMundo,
   onRename,
   people,
   onNote,
@@ -937,6 +938,7 @@ export function ScenesSection({
         onGoToPoint={onGoToPoint}
         onFix={onFix}
         onSelect={onSelect}
+        onCriarMundo={onCriarMundo}
         towerPlayers={towerPlayers}
         canOverview={canOverview}
         createButtonRef={createButtonRef}

@@ -31,6 +31,7 @@ import { aventuraDoMapaSolto } from './aventura/cenaQueNasce'
 import { criarFatiaDasLigacoes } from './aventura/fatiaDasLigacoes'
 import { criarFatiaDaMesa } from './aventura/fatiaDaMesa'
 import { criarFatiaDaAtmosferaDoGrupo } from './aventura/fatiaDaAtmosfera'
+import { criarFatiaDoMundoNaAventura } from './aventura/fatiaDoMundo'
 import { criarFatiaDasCenas } from './aventura/fatiaDasCenas'
 import { criarFatiaDasFichas } from './aventura/fatiaDasFichas'
 import { criarFatiaDaTravessia } from './aventura/fatiaDaTravessia'
@@ -388,6 +389,7 @@ export const useAdventureStore = create<AdventureState>()((set, get) => ({
   ...criarFatiaDasCenas({ set, get }),
 
   ...criarFatiaDaAtmosferaDoGrupo({ set, get }),
+  ...criarFatiaDoMundoNaAventura({ set, get }),
 
   ...criarFatiaDasFichas({ set, get, espelharSeAMochilaMudou, espelharSeAsDonasMudaram }),
 
