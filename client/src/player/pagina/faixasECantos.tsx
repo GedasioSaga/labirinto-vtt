@@ -11,6 +11,7 @@ import { EscolhaDosCompanions } from '../../components/caracteristicas/EscolhaDo
 import { FaixaDoJogadorDBT } from '../../components/dbt/batalha/FaixaDoJogadorDBT'
 import { PlayerFloorTabs } from '../PlayerFloorTabs'
 import { PlayerWhereAmI } from '../PlayerWhereAmI'
+import { folhaNaTela } from '../conexao/despachoDoMundo'
 import { DataDaCampanha } from './campanha/DataDaCampanha'
 import { PERIODO_PADRAO } from '../../lib/periodo'
 import { PlayerScreenAwake } from '../PlayerScreenAwake'
@@ -110,7 +111,7 @@ export function faixasECantos(ctx: EntradaDeFaixasECantos) {
         {state.andares && <PlayerFloorTabs andares={state.andares} selected={floorTab ?? state.andares.atual} onSelect={setFloorTab} />}
         {/* A DATA DA CAMPANHA (22/12/2026, item 44): só quando o mestre a mostra. */}
         {state.campanha?.data !== undefined && <DataDaCampanha data={state.campanha.data} />}
-        <PlayerWhereAmI sceneName={state.sceneName} where={where} showTokenName={ownTokens.length > 1} onFocus={focusToken} />
+        <PlayerWhereAmI sceneName={state.sceneName} where={folhaNaTela(state) === undefined ? where : null} showTokenName={ownTokens.length > 1} onFocus={focusToken} />
         {/*
           SELO DE ESTADO: "Tela acesa". Só informa. No notebook fica no fim
           desta coluna; no celular, no canto de baixo à esquerda (player.css).

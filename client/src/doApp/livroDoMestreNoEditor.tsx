@@ -59,6 +59,7 @@ import { propsDaParedeNoPainel, type ContextoDaParedeNoPainel } from './propsDaP
 import { propsDaRegiaoNoPainel, type ContextoDaRegiaoNoPainel } from './propsDaRegiao'
 import { propsDoAcervoNoPainel, type ContextoDoAcervoNoPainel } from './propsDoAcervoNoPainel'
 import { propsDoChaoNoPainel, type ContextoDoChaoNoPainel } from './propsDoChao'
+import { baixarImagemDoMundo, paginasDoMundo } from './mundoNoEditor'
 import { propsDoDesenhoNoPainel, type ContextoDoDesenhoNoPainel } from './propsDoDesenho'
 import { propsDoObjetoNoPainel } from './propsDoObjeto'
 import { propsDoSegredoNoPainel, type ContextoDoSegredoNoPainel } from './propsDoSegredo'
@@ -178,7 +179,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
           onImportarPasta: handleImportFolder,
           onImportarUvtt: handleImportUvtt,
           onExportarPasta: handleExportFolder,
-          onExportarImagem: () => setExportImageState({ busy: false, error: null }),
+          onExportarImagem: () => (map.mundo === undefined ? setExportImageState({ busy: false, error: null }) : void baixarImagemDoMundo()),
           temImagemDeFundo: map.background.type === 'image' && map.background.src !== '',
           onImportarFundo: handleImportBackground,
           onChaoDoFundo: () => void handleFloorFromBackground(),
@@ -251,6 +252,7 @@ export function livroDoMestreNoEditor(ctx: ContextoDoLivroDoMestre) {
         }
       >
           <PropertiesPanel
+            doMundo={map.mundo === undefined ? undefined : paginasDoMundo({ caminhoDoMapa: currentMapPath, ponte: hostBridgeRef, salaAberta: room !== null })}
             scenes={
               <>
               {/* Todos os pinos da aventura pelo nome só do mestre: tocar abre a cena com o pino selecionado. */}

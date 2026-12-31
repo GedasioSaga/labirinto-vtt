@@ -4,6 +4,7 @@ import type { PlayerInfo } from '../net/hostSession'
 import { useAdventureStore } from '../stores/adventureStore'
 import { veiculoDaCenaDeDentro } from '../stores/aventura/fatiaDoMapaDeDentro'
 import { useFollowStore } from '../stores/followStore'
+import { useLivroDoMestreStore } from '../stores/livroDoMestreStore'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import { AVISO_DE_CENA_APAGADA_MS } from './ajudantesDoEditor'
@@ -26,6 +27,7 @@ export interface AcoesDasCenas {
   handleSelectScene: (sceneId: string) => void
   handleToggleScenePause: (sceneId: string, pause: boolean) => void
   handleCreateScene: (name: string) => void
+  handleCriarMundo: () => void
   handleDuplicateScene: (sceneId: string) => void
   handleDeleteScene: (sceneId: string) => void
   handleGoBack: () => void
@@ -57,6 +59,13 @@ export function acoesDasCenas(ctx: ContextoDasCenas): AcoesDasCenas {
   const handleCreateScene = (name: string) => {
     useFollowStore.getState().stop()
     useAdventureStore.getState().createScene(name, currentMapPath)
+  }
+
+  /** "+ Mapa do mundo": nasce e abre num clique, com o livro na página dele. */
+  const handleCriarMundo = () => {
+    useFollowStore.getState().stop()
+    useAdventureStore.getState().criarMundo(currentMapPath)
+    useLivroDoMestreStore.getState().abrirPagina('cena')
   }
 
   /** As fichas dos jogadores da sala: não entram na cópia e travam o apagar. Sala fechada = nenhuma conhecida. */
@@ -109,5 +118,5 @@ export function acoesDasCenas(ctx: ContextoDasCenas): AcoesDasCenas {
     useAdventureStore.getState().travelThroughPin(pinId, exitId)
   }
 
-  return { handleSelectScene, handleToggleScenePause, handleCreateScene, handleDuplicateScene, handleDeleteScene, handleGoBack, handleTravelPin }
+  return { handleSelectScene, handleToggleScenePause, handleCreateScene, handleCriarMundo, handleDuplicateScene, handleDeleteScene, handleGoBack, handleTravelPin }
 }

@@ -119,6 +119,7 @@ export function PlayerPanel({
   measureArmed,
   onToggleMeasure,
   batalha = false,
+  noMundo = false,
   andou = 0,
   ferramenta = 'regua',
   onFerramenta,
@@ -654,84 +655,89 @@ export function PlayerPanel({
                   ))}
                 </ul>
               )}
-              {/* NO MAPA: as quatro peças lado a lado, a ligada vira placa de latão, e uma dica só embaixo. */}
-              <h3 id={`${panelId}-no-mapa`} className="pp-titulo-secao">
-                No mapa
-              </h3>
-              <div className="pp-pecas" role="group" aria-labelledby={`${panelId}-no-mapa`}>
-                <button type="button" className="pp-button pp-peca" aria-pressed={signalArmed} onClick={toggleSignal}>
-                  <IconeDoJogador nome="bandeira" />
-                  {signalArmed ? 'Toque no mapa…' : 'Sinalizar'}
-                </button>
-                {/* MARCAÇÕES: Marcar destino, Anotar e Deixar marca aqui… num menu só. */}
-                <PlayerMarcacoes
-                  destination={
-                    onToggleDestination === undefined
-                      ? undefined
-                      : { armed: destinationArmed, has: hasDestination, onToggle: toggleDestination, onClear: onClearDestination }
-                  }
-                  note={onToggleNote === undefined ? undefined : { armed: noteArmed, onToggle: toggleNote }}
-                  markForm={markForm}
-                />
-                {/* MODO BATALHA: o Medir mora em "Em batalha", com as outras peças de medir. */}
-                {!batalha && (
-                  <button type="button" className="pp-button pp-button--toggle pp-peca" aria-pressed={measureArmed} onClick={toggleMeasure}>
-                    <IconeDoJogador nome="regua" />
-                    Medir
-                  </button>
-                )}
-                <button type="button" className="pp-button pp-button--toggle pp-peca" aria-pressed={laserArmed} onClick={toggleLaser}>
-                  <IconeDoJogador nome="laser" />
-                  Laser
-                </button>
-              </div>
-              {/* EM BATALHA (B6): Medir em blocos, Círculo, Cone e Visão. A dica de baixo é a única das duas fileiras. */}
-              {batalha && (
+              {/* No mapa do mundo ela só olha: as peças que tocam o mapa da cena não têm onde agir. */}
+              {!noMundo && (
                 <>
-                  <h3 id={`${panelId}-em-batalha`} className="pp-titulo-secao">
-                    Em batalha
+                  {/* NO MAPA: as quatro peças lado a lado, a ligada vira placa de latão, e uma dica só embaixo. */}
+                  <h3 id={`${panelId}-no-mapa`} className="pp-titulo-secao">
+                    No mapa
                   </h3>
-                  <div className="pp-pecas" role="group" aria-labelledby={`${panelId}-em-batalha`}>
-                    {PECAS_DE_BATALHA.map((peca) => (
-                      <button
-                        key={peca.ferramenta}
-                        type="button"
-                        className="pp-button pp-button--toggle pp-peca"
-                        aria-pressed={measureArmed && ferramenta === peca.ferramenta}
-                        onClick={() => escolherFerramenta(peca.ferramenta)}
-                      >
-                        <IconeDoJogador nome={peca.icone} />
-                        {peca.rotulo}
+                  <div className="pp-pecas" role="group" aria-labelledby={`${panelId}-no-mapa`}>
+                    <button type="button" className="pp-button pp-peca" aria-pressed={signalArmed} onClick={toggleSignal}>
+                      <IconeDoJogador nome="bandeira" />
+                      {signalArmed ? 'Toque no mapa…' : 'Sinalizar'}
+                    </button>
+                    {/* MARCAÇÕES: Marcar destino, Anotar e Deixar marca aqui… num menu só. */}
+                    <PlayerMarcacoes
+                      destination={
+                        onToggleDestination === undefined
+                          ? undefined
+                          : { armed: destinationArmed, has: hasDestination, onToggle: toggleDestination, onClear: onClearDestination }
+                      }
+                      note={onToggleNote === undefined ? undefined : { armed: noteArmed, onToggle: toggleNote }}
+                      markForm={markForm}
+                    />
+                    {/* MODO BATALHA: o Medir mora em "Em batalha", com as outras peças de medir. */}
+                    {!batalha && (
+                      <button type="button" className="pp-button pp-button--toggle pp-peca" aria-pressed={measureArmed} onClick={toggleMeasure}>
+                        <IconeDoJogador nome="regua" />
+                        Medir
                       </button>
-                    ))}
+                    )}
+                    <button type="button" className="pp-button pp-button--toggle pp-peca" aria-pressed={laserArmed} onClick={toggleLaser}>
+                      <IconeDoJogador nome="laser" />
+                      Laser
+                    </button>
                   </div>
-                  {/* CAMINHO ANDADO (B6): a conta é do mestre; zerar também (decisão 3). */}
-                  <p className="pp-andado">
-                    Você andou <strong className="pp-andado__total">{textoBlocos(andou)}</strong> nesta batalha.
-                    <span className="pp-andado__sub">Conta até o mestre zerar os caminhos.</span>
+                  {/* EM BATALHA (B6): Medir em blocos, Círculo, Cone e Visão. A dica de baixo é a única das duas fileiras. */}
+                  {batalha && (
+                    <>
+                      <h3 id={`${panelId}-em-batalha`} className="pp-titulo-secao">
+                        Em batalha
+                      </h3>
+                      <div className="pp-pecas" role="group" aria-labelledby={`${panelId}-em-batalha`}>
+                        {PECAS_DE_BATALHA.map((peca) => (
+                          <button
+                            key={peca.ferramenta}
+                            type="button"
+                            className="pp-button pp-button--toggle pp-peca"
+                            aria-pressed={measureArmed && ferramenta === peca.ferramenta}
+                            onClick={() => escolherFerramenta(peca.ferramenta)}
+                          >
+                            <IconeDoJogador nome={peca.icone} />
+                            {peca.rotulo}
+                          </button>
+                        ))}
+                      </div>
+                      {/* CAMINHO ANDADO (B6): a conta é do mestre; zerar também (decisão 3). */}
+                      <p className="pp-andado">
+                        Você andou <strong className="pp-andado__total">{textoBlocos(andou)}</strong> nesta batalha.
+                        <span className="pp-andado__sub">Conta até o mestre zerar os caminhos.</span>
+                      </p>
+                    </>
+                  )}
+                  <p className="pp-dica-acao" aria-live="polite">
+                    {mapActionHint({ signal: signalArmed, destination: destinationArmed, note: noteArmed, measure: measureArmed, laser: laserArmed }, batalha ? ferramenta : null)}
                   </p>
+                  {/* COMPARTILHAR COM O MESTRE: em batalha sempre à vista; fora dela, junto do Medir ligado. */}
+                  {compartilharComMestre !== undefined && (batalha || measureArmed) && (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={compartilharComMestre.ligado}
+                      className="pp-interruptor"
+                      onClick={() => compartilharComMestre.onChange(!compartilharComMestre.ligado)}
+                    >
+                      <span className="pp-interruptor__trilho" aria-hidden="true">
+                        <span className="pp-interruptor__bola" />
+                      </span>
+                      <span className="pp-interruptor__texto">
+                        Compartilhar com o mestre
+                        <span className="pp-interruptor__sub">{compartilharComMestre.ligado ? 'O mestre vê o que você mede.' : 'Só você vê o que mede.'}</span>
+                      </span>
+                    </button>
+                  )}
                 </>
-              )}
-              <p className="pp-dica-acao" aria-live="polite">
-                {mapActionHint({ signal: signalArmed, destination: destinationArmed, note: noteArmed, measure: measureArmed, laser: laserArmed }, batalha ? ferramenta : null)}
-              </p>
-              {/* COMPARTILHAR COM O MESTRE: em batalha sempre à vista; fora dela, junto do Medir ligado. */}
-              {compartilharComMestre !== undefined && (batalha || measureArmed) && (
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={compartilharComMestre.ligado}
-                  className="pp-interruptor"
-                  onClick={() => compartilharComMestre.onChange(!compartilharComMestre.ligado)}
-                >
-                  <span className="pp-interruptor__trilho" aria-hidden="true">
-                    <span className="pp-interruptor__bola" />
-                  </span>
-                  <span className="pp-interruptor__texto">
-                    Compartilhar com o mestre
-                    <span className="pp-interruptor__sub">{compartilharComMestre.ligado ? 'O mestre vê o que você mede.' : 'Só você vê o que mede.'}</span>
-                  </span>
-                </button>
               )}
               {(mapShare !== undefined || onStepAway !== undefined) && (
                 <div className="pp-linhas">

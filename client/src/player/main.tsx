@@ -1,5 +1,5 @@
 import './pagina/ordemDosEstilos'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { themeCss } from '../theme'
 import { contaLembrada, createPlayerConnection, esquecerContaLembrada } from './playerConnection'
 import type { PlayerConnectionOptions } from './playerConnection'
@@ -27,6 +27,7 @@ import { isPointInsideMap } from '../lib/pointActions'
 import { PlayerErrorBoundary } from './ErrorBoundary'
 import { FurtividadeDaJogadora } from './vista/FurtividadeDaJogadora'
 import { folegoDoMostrador } from './conexao/folegoDaFicha'
+import { folhaNaTela } from './conexao/despachoDoMundo'
 import { PedraNoMapa } from './vista/PedraNoMapa'
 import { DetectorNoMapa } from '../components/detector/DetectorNoMapa'
 import { EcoNoMapa } from '../components/eco/EcoNoMapa'
@@ -71,6 +72,9 @@ export { welcomeName } from './pagina/memoriaDaEntrada'
 // janela da Visão de jogador (`visaoDeTeste/entrada.tsx`) reusa o `Session`.
 
 // Mesmas custom properties `--lb-*` do editor (ver main.tsx da raiz), antes do primeiro render.
+/** O mapa do mundo traz o pintor inteiro: só baixa em quem entra num. */
+const MundoNaPagina = lazy(() => import('./mundo/MundoNaPagina'))
+
 const themeStyle = document.createElement('style')
 themeStyle.id = 'lb-theme'
 themeStyle.textContent = themeCss()
@@ -138,6 +142,7 @@ export function Session(props: SessionProps) {
   if (estaNaMesa(state)) {
     const telaDaMesa = calcularTelaDaMesa({ ...fichasEInventario, ...menusNotasECaminho, ...revelacaoECartoes, state })
     const { otherFloor, walkerId, playingMap, noCardOnTop, clueCardOpen, actionReply } = telaDaMesa
+    const folhaDoMundo = folhaNaTela(state)
     // O CORPO NA TELA: o efeito sai só das fichas DELA (o recorte já não traz a vida de outra), com o que o mestre ligou.
     const quemJoga = pedra.mirando ? state.map.tokens.find((t) => t.id === furtividade?.t) : undefined
     const alcanceDaPedra = quemJoga === undefined || furtividade?.pd === undefined ? null : { x: quemJoga.x, y: quemJoga.y, casas: furtividade.pd[0] }
@@ -361,6 +366,12 @@ export function Session(props: SessionProps) {
             corpoNaTela={efeitosDoCorpo}
           />
           </>
+        )}
+        {/* MAPA DO MUNDO: a folha cortada no que o grupo conhece, por cima do papel vazio da cena. */}
+        {otherFloor === null && folhaDoMundo !== undefined && (
+          <Suspense fallback={null}>
+            <MundoNaPagina mundo={folhaDoMundo} zoomStep={zoomStep} />
+          </Suspense>
         )}
         <CorpoNaTela efeitos={efeitosDoCorpo} />
         <SomDaViagemDela viagem={state.viagem} paisagem={fora?.paisagem} />
