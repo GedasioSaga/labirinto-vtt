@@ -1,5 +1,5 @@
-// O MAPA DO MUNDO (31/12/2026), só por cliques: o mestre cria o mundo, troca o estilo, desenha terra, abre um lugar e volta, traz o
-// grupo e anda um dia; a Bia vê na tela dela só o que o grupo conhece.
+// O MAPA DO MUNDO (31/12/2026), só por cliques: o mestre cria o mundo, troca o estilo, desenha terra, abre uma cidade, sorteia outra,
+// guarda e volta, traz o grupo e anda; a Bia arrasta o mapa na tela dela e vê só o que o grupo conhece.
 // COMO RODAR: npx playwright test e2e/mundo-jornada.spec.ts --workers=1 --trace=off
 // Fotos (mundos inventados): MUNDO_FOTOS=<pasta fora do repositório>. Fluidez cobrada: LAB_FLUIDEZ=1 (em máquina cheia, só anota).
 import { expect, test, type Page } from '@playwright/test'
@@ -24,8 +24,9 @@ const disco = (): Record<string, string> => ({
 const mapa = (p: Page) => p.locator('canvas.lb-mundo-mapa')
 const pronto = async (p: Page): Promise<void> => { await expect(p.locator('canvas.lb-mundo-mapa[data-pronto]')).toBeVisible({ timeout: ESPERA }); await p.waitForTimeout(600) }
 
+const ABRIR_O_MAPA = /^Abrir o mapa des/, ABRIR_A_CIDADE = 'Abrir o mapa desta cidade'
 /** Anda com o mouse pelo mapa até o cursor virar mão em cima de um lugar, e clica nele. `pular`: quantos lugares deixar passar. */
-async function clicarNumLugar(p: Page, pular = 0): Promise<void> {
+async function clicarNumLugar(p: Page, pular = 0, serve: string | RegExp = ABRIR_O_MAPA): Promise<void> {
   let faltam = pular, fora = true
   for (let y = 180; y < 700; y += 22) {
     for (let x = 160; x < 1000; x += 22) {
@@ -36,7 +37,8 @@ async function clicarNumLugar(p: Page, pular = 0): Promise<void> {
       fora = false
       if (faltam > 0) { faltam -= 1; continue }
       await p.mouse.click(x, y)
-      if (await p.getByRole('button', { name: /^Abrir o mapa des/ }).isVisible().catch(() => false)) return
+      await p.waitForTimeout(120)
+      if (await p.getByRole('button', { name: serve }).isVisible().catch(() => false)) return
     }
   }
   throw new Error('nenhum lugar respondeu ao clique')
@@ -50,8 +52,7 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   await mestreAtribui(mestre, 'Bia', 'Lara')
 
   await abrirPaginaDoLivro(mestre, 'Aventura')
-  await mestre.getByRole('button', { name: '+ Mapa do mundo' }).click()
-  await pronto(mestre)
+  const aoCriar = await medir(mestre, 'mundo: o mestre cria o mundo', async () => { await mestre.getByRole('button', { name: '+ Mapa do mundo' }).click(); await pronto(mestre) })
   await fotoEm(FOTOS, mestre, '01-mundo-novo')
 
   await abrirPaginaDoLivro(mestre, 'Cena')
@@ -80,12 +81,17 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   })
   await mestre.getByRole('button', { name: 'Folha inteira' }).click()
 
-  await clicarNumLugar(mestre)
+  await clicarNumLugar(mestre, 0, ABRIR_A_CIDADE)
   await fotoEm(FOTOS, mestre, '04-lugar-escolhido')
-  await mestre.getByRole('button', { name: /^Abrir o mapa des/ }).click()
-  await expect(mestre.getByRole('group', { name: 'Lugar do mundo' })).toBeVisible({ timeout: ESPERA })
-  await mestre.waitForTimeout(4_000)
-  await fotoEm(FOTOS, mestre, '05-cena-do-lugar')
+  await mestre.getByRole('button', { name: ABRIR_A_CIDADE }).click()
+  const sortear = mestre.getByRole('button', { name: 'Sortear outra', exact: true }), guardar = mestre.getByRole('button', { name: 'Guardar esta', exact: true })
+  await expect(sortear).toBeEnabled({ timeout: 90_000 })
+  await mestre.waitForTimeout(2_000)
+  await fotoEm(FOTOS, mestre, '05-cidade-do-lugar')
+  await sortear.click()
+  await expect(guardar).toBeEnabled({ timeout: 90_000 })
+  await guardar.click()
+  await expect(mestre.getByRole('button', { name: 'Guardada', exact: true })).toBeVisible()
   await mestre.getByRole('button', { name: 'Voltar ao mundo' }).click()
   await pronto(mestre)
 
@@ -94,6 +100,16 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   await expect(mapa(bia)).toBeVisible({ timeout: ESPERA })
   await bia.waitForTimeout(4_000)
   await fotoEm(FOTOS, bia, '06-tela-da-jogadora')
+  // O mapa fica por baixo dos painéis dela, e o mouse chega nele.
+  const arrastando = await medir(bia, 'mundo: a jogadora arrasta e aproxima', async () => {
+    await bia.mouse.move(720, 450)
+    await bia.mouse.down()
+    await bia.mouse.move(560, 380, { steps: 30 })
+    expect(await mapa(bia).evaluate((c) => (c instanceof HTMLElement ? c.style.cursor : ''))).toBe('grabbing')
+    await bia.mouse.move(720, 450, { steps: 30 })
+    await bia.mouse.up()
+    for (const d of [-240, -240, 240, 240]) { await bia.mouse.wheel(0, d); await bia.waitForTimeout(160) }
+  })
 
   await clicarNumLugar(mestre, 3)
   await mestre.getByRole('button', { name: 'Levar o grupo', exact: true }).click()
@@ -106,5 +122,7 @@ test('o mestre faz um mundo e o grupo viaja nele, com a jogadora vendo só o que
   await fotoEm(FOTOS, mestre, '08-viagem-no-mestre')
   await fotoEm(FOTOS, bia, '09-viagem-na-jogadora')
 
-  if (COBRA_FLUIDEZ) for (const m of [doMestre, daBia]) { expect(m.longtaskMaxMs).toBeLessThan(200); expect(m.frameP95Ms ?? 0).toBeLessThanOrEqual(20) }
+  if (!COBRA_FLUIDEZ) return
+  for (const m of [aoCriar, doMestre, arrastando, daBia]) expect(m.longtaskMaxMs).toBeLessThan(200)
+  for (const m of [doMestre, arrastando]) expect(m.frameP95Ms ?? 0).toBeLessThanOrEqual(20)
 })
