@@ -1223,41 +1223,55 @@ body {
 }
 .lb-toolbar__placa[data-posta] { opacity: 1; }
 
-/* Os degraus saem da largura da barra com 22 botões em 5 grupos (15/12/2026: o
-   22º botão, a Poça, virou o Perigo, com a Poça e o Gás; o botão de 38 px não
-   cabe mais a 1280 nem a 1530 com os livros, e lá ele passa a 32, decisão do Claude):
+/* Os degraus saem da largura da barra com 23 botões em 5 grupos (31/12/2026: a
+   Cidade ganhou botão próprio; para ela caber, o 1440 passou de 32 a 30 px, e
+   o 1366 ficou com os riscos entre os grupos mais juntos, decisão do Claude):
 
-     botão   respiro cheio   respiro curto   encostados
-     38 px        974             954            880
-     32 px         -              822            748
-     28 px         -              734            660
+     botão   respiro cheio   respiro curto   encostados   riscos juntos
+     38 px       1014             994            918            -
+     32 px         -              856            780            -
+     30 px         -              810            734            -
+     28 px         -              764            688           680
+     27 px         -               -              -            657
 
    O lado só desce quando nem encostado ele cabe. Abaixo de 660 px, a quebra
    por grupo é a rede de segurança.
    BOTÃO NOVO NA BARRA MUDA TODOS ESTES NÚMEROS: a conta é travada em
    components/barraDeFerramentas.degraus.test.ts, que avisa.
    `width <` e não `max-width`: com o zoom do Windows o vão não é inteiro, e
-   entre 879 e 880 px não pode haver buraco. */
-@container lb-base (width < 974px) {
+   entre 917 e 918 px não pode haver buraco. */
+@container lb-base (width < 1014px) {
   .lb-toolbar { padding: 6px 12px; }
   .lb-toolbar__sep { margin: 0 4px; }
 }
 
-@container lb-base (width < 880px) {
+@container lb-base (width < 918px) {
   .lb-toolbar { --lb-ferr: 32px; --lb-ferr-icone: 18px; }
 }
 
-@container lb-base (width < 748px) {
+@container lb-base (width < 780px) {
+  .lb-toolbar { --lb-ferr: 30px; --lb-ferr-icone: 18px; }
+}
+
+@container lb-base (width < 734px) {
   .lb-toolbar { --lb-ferr: 28px; --lb-ferr-icone: 17px; }
+}
+
+@container lb-base (660px <= width < 680px) {
+  .lb-toolbar { --lb-ferr: 27px; }
 }
 
 /* Encostados: só nas faixas em que o botão daquele degrau não cabe com os vãos
    de sempre e cabe sem eles. `column-gap`, e não `gap`: se a barra quebrar, as
    fileiras continuam afastadas. */
-@container lb-base (880px <= width < 954px) or (748px <= width < 822px) or (660px <= width < 734px) {
+@container lb-base (918px <= width < 994px) or (660px <= width < 856px) {
   .lb-toolbar { column-gap: 0; }
   .lb-toolbar__group { column-gap: 0; }
   .lb-toolbar__sep { margin: 0 2px; }
+}
+
+@container lb-base (660px <= width < 688px) {
+  .lb-toolbar__sep { margin: 0 1px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

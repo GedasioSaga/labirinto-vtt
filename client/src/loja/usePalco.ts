@@ -6,6 +6,9 @@ import { criarFotos } from './palco/fotos'
 import { criarPalco, type Palco, type TelaDoPalco } from './palco/palco'
 import { criarSom } from './palco/som'
 
+/** Onde fica guardado que ela desligou o som da loja. */
+export const SEM_SOM = 'loja.semSom'
+
 interface ComoVive {
   tela: TelaDoPalco
   /** O endereço de uma imagem da mesa nesta página. */

@@ -6,7 +6,7 @@ import { novoItemDoCatalogo, type ItemDoCatalogo } from '../../lib/acervoDeItens
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
-import { useLojaAoVivoStore } from '../../stores/lojaAoVivoStore'
+import { ligarSalaALoja, useLojaAoVivoStore } from '../../stores/lojaAoVivoStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Pin } from '../../types/map'
 import TelaDaLoja from './TelaDaLoja'
@@ -39,7 +39,8 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   vi.unstubAllGlobals()
-  useLojaAoVivoStore.setState({ lojas: [] })
+  ligarSalaALoja(null)
+  useLojaAoVivoStore.setState({ lojas: [], doTeste: null })
 })
 
 /** O gesto, e o quadro seguinte: a vitrine acha a coisa e leva o cursor depois de se refazer. */
@@ -122,7 +123,7 @@ const escrever = (campo: HTMLInputElement, texto: string): Promise<void> =>
     campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
   })
 
-it('o preço aceita o milhar com ponto e recusa o que não é número; o costume e o dia andam com o estoque; o diário e o preço de hoje aparecem', async () => {
+it('o preço aceita o milhar com ponto e recusa o que não é número; o costume e o dia andam com o estoque; o diário e o preço de hoje aparecem; com a Visão de jogador aberta, o livro que se lê e se grava é o do teste', async () => {
   useMapStore.getState().loadMap({
     ...createEmptyMap('m', 'Vila', 1000, 1000, 50),
     pins: [{ ...ANTIGA, loja: [{ id: 'm1', nome: 'Corda', preco: '20', estoque: 1, comum: 5 }], vitrine: { renovouNoDia: 0, regras: { renova: { liga: true, valor: 100 }, eventos: { liga: true } }, noticias: [{ id: 'n1', nome: 'A estrada fechou', categoria: 'Arma', pct: 50, ligada: true }] } }],
@@ -148,4 +149,19 @@ it('o preço aceita o milhar com ponto e recusa o que não é número; o costume
   const linha = (id: string, texto: string, venda?: string) => ({ id, quem: 'p1', texto, vez: Number(id), ...(venda === undefined ? {} : { venda }) })
   await fazer(() => useLojaAoVivoStore.setState({ lojas: [{ mapId: 'm', pinId: 'banca', nome: 'Armazém', jeito: 'generoso', humor: 60, fila: null, pessoas: [], diario: [linha('2', 'Lara levou Corda, por 20', 'v1'), linha('1', 'Lara entrou na loja.')] }] }))
   expect([...container.querySelectorAll('.diario li')].map((li) => [li.querySelector('span')?.textContent, li.querySelector('button') !== null])).toEqual([['Lara levou Corda, por 20', true], ['Lara entrou na loja.', false]])
+
+  // A Visão de jogador: o caixa que o mestre mexe é o da sala de teste, e o mapa de verdade fica como está.
+  const noTeste = vi.fn(() => null)
+  ligarSalaALoja(() => ({ responderNaLoja: () => null, bilheteNaLoja: () => undefined, desfazerNaLoja: () => null, leilaoNaLoja: () => null, livroNaLoja: noTeste }))
+  const doTeste = [{ mapId: 'm', pinId: 'banca', nome: 'Armazém', jeito: 'generoso' as const, humor: 60, fila: null, pessoas: [], diario: [], livro: { caixa: { tem: 77, dia: 1 } } }] // as const: o jeito é um dos três da loja, e não um texto qualquer
+  await fazer(() => useLojaAoVivoStore.setState({ lojas: doTeste, doTeste }))
+  await fazer(() => achar<HTMLButtonElement>('[role="tab"]', 'Regras da casa').click())
+  await fazer(() => achar<HTMLButtonElement>('[role="switch"]', 'O caixa da loja acaba').click())
+  await fazer(() => achar<HTMLButtonElement>('[role="tab"]', 'Pessoas').click())
+  const antes = gravado()
+  const caixa = [...container.querySelectorAll('label')].find((l) => l.textContent?.startsWith('No caixa agora') === true)?.querySelector('input')
+  if (caixa === null || caixa === undefined) throw new Error('sem o campo do caixa')
+  expect(caixa.value).toBe('77')
+  await escrever(caixa, '31')
+  expect([noTeste.mock.calls, gravado() === antes]).toEqual([[['banca', { t: 'caixa', tem: 31 }]], true])
 })

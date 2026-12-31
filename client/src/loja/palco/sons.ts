@@ -55,6 +55,8 @@ const SONS: Readonly<Record<NomeDoSom, () => Float32Array>> = {
   recusa() { const s = quadro(0.36); batida(s, 0, { grave: 92, corpo: 1.2, chiado: 0.13, queda: 0.06, forca: 0.4, semente: 21 }); return acabar(s) },
   /** A sineta do balcão: um toque claro e curto. */
   sineta() { const s = quadro(0.95); sino(s, 0, 1568, SINETA, 0.2, 0.26); return acabar(s, 0.1) },
+  /** O martelo do leilão: duas pancadas secas na madeira, a segunda mais leve. */
+  martelo() { const s = quadro(0.62); batida(s, 0, { grave: 148, corpo: 1.3, chiado: 0.34, queda: 0.05, forca: 0.5, semente: 41 }); batida(s, 0.24, { grave: 160, corpo: 1.1, chiado: 0.3, queda: 0.045, forca: 0.32, semente: 42 }); return acabar(s, 0.05) },
   /** O carimbo no papel: uma pancada fofa e a mola voltando. */
   carimbo() { const s = quadro(0.3); batida(s, 0, { grave: 118, corpo: 1.1, chiado: 0.3, queda: 0.035, forca: 0.46, semente: 31 }); batida(s, 0.11, { grave: 410, corpo: 0.3, chiado: 0.5, queda: 0.012, forca: 0.14, semente: 32 }); return acabar(s) },
 }

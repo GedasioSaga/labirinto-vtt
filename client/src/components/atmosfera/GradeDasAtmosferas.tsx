@@ -1,12 +1,21 @@
 import { useEffect, useId, useRef } from 'react'
 import { vetorDoVento, ventoDoMapa } from '../../lib/ambiente'
+import { fracoesDaCor } from '../../lib/corDoAmbiente'
 import { movimentoReduzido } from '../../lib/movimento'
 import { IDS_DAS_ATMOSFERAS, numerosNaTela, RECEITAS } from '../../regras/atmosfera/receitas'
-import type { AtmosferaSalva, EscolhaDaAtmosfera, IdDaAtmosfera } from '../../types/mapa/atmosfera'
+import type { AtmosferaSalva, EscolhaDaAtmosfera, IdDaAtmosfera, NumerosDaAtmosfera } from '../../types/mapa/atmosfera'
 import { andarPelosRadios } from '../grimorio/comum'
 import { criarMiniaturas, type CelulaDaMiniatura, type MiniaturasDaAtmosfera } from './miniaturas'
 
 const T = { grade: 'Atmosfera', minhas: 'As minhas' } as const
+
+/** O chão da miniatura, de dia: a base da cor do cartão sem desenho. */
+const CHAO = '#93906f'
+/** A cor do cartão enquanto não há desenho: o chão com a luz da atmosfera. Nunca branca, nem na Limpo, cuja luz é branca. */
+function corDoCartao({ corDaLuz, luz }: NumerosDaAtmosfera): string {
+  const daLuz = fracoesDaCor(corDaLuz)
+  return `rgb(${fracoesDaCor(CHAO).map((v, i) => Math.round(v * (1 - luz + luz * daLuz[i]) * 255)).join(', ')})`
+}
 
 interface OpcaoDaGrade {
   readonly chave: string
@@ -65,7 +74,7 @@ export function GradeDasAtmosferas({ pronta, salvaEmUso, salvas, onEscolher, onE
       key={chave} type="button" role="radio" className="lb-atm__opcao" aria-checked={escolhida} title={frase} data-atmosfera-pronta={chave}
       tabIndex={escolhida || (!temEscolhida && indice === 0) ? 0 : -1} onClick={aoEscolher}
     >
-      <span className="lb-atm__figura" data-figura={chave} style={{ backgroundColor: numerosNaTela(escolha).corDaLuz }} />
+      <span className="lb-atm__figura" data-figura={chave} style={{ backgroundColor: corDoCartao(numerosNaTela(escolha)) }} />
       <span className="lb-atm__nome">{nome}</span>
     </button>
   )

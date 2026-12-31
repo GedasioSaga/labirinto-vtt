@@ -9,7 +9,7 @@ export const USAR_O_PINO = (nome: string): string => `Usar as mercadorias de "${
 export const MOSTRAR_O_PINO = 'Mostrar o ponto no mapa'
 export const TIRAR_MERCADORIAS = 'Separar as mercadorias da loja'
 export const ABRIR_A_VITRINE = 'Abrir a vitrine'
-/** As regras se mudam na vitrine, na aba Regras; aqui só se lê como estão. */
+/** As regras se mudam na vitrine, na aba Regras da casa; aqui só se lê como estão. */
 export const resumoDasRegras = (sozinha: boolean, paga: number): string => `${sozinha ? 'Vende sozinha.' : 'Cada compra espera você.'} ${paga > 0 ? `Compra delas por ${paga}% do preço.` : 'Não compra delas.'} Muda na vitrine, em Regras.`
 export const EQUIPE = 'Equipe'
 export const AJUDANTES = 'Ajudantes atrás do balcão'

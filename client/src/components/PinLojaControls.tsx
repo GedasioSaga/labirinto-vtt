@@ -324,7 +324,7 @@ export function PinLojaControls({
           <p className="lb-label" id={HINT_ID}>
             {vitrine === undefined
               ? 'O jogador vê foto, nome, preço e estoque no cartão, lê a descrição ao clicar no nome e toca “Quero”; o pedido chega a você com Vender e Não (na loja da aba População, o lojista vende sozinho). Vender baixa o estoque, põe a mercadoria na mochila dele e tira o preço da bolsa dele. Preço vazio segue o Acervo (a digitada sai grátis); um número vale só nesta banca. Estoque vazio não acaba. A coisa do Acervo chega com foto e empilha. Mudou a foto, a descrição ou o efeito no Acervo, a banca muda junto.'
-              : 'O jogador chega perto, entra na loja, vê o que tem nome e preço, e compra. Ela vende sozinha; para cada compra esperar você, mude em Regras, na vitrine. Preço vazio segue o Acervo, e 0 é grátis; um número vale só nesta loja. Estoque vazio não acaba. Mudou a foto, a descrição ou o efeito no Acervo, a loja muda junto.'}
+              : 'O jogador chega perto, entra na loja, vê o que tem nome e preço, e compra. Ela vende sozinha; para cada compra esperar você, mude em Regras da casa, na vitrine. Preço vazio segue o Acervo, e 0 é grátis; um número vale só nesta loja. Estoque vazio não acaba. Mudou a foto, a descrição ou o efeito no Acervo, a loja muda junto.'}
           </p>
         </>
       )}

@@ -4,6 +4,7 @@ import { comAjustes, type HoraDaEscolha } from '../../regras/atmosfera/mudar'
 import { numerosDaEscolha, RECEITAS } from '../../regras/atmosfera/receitas'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
+import { useRaiosNaAreaStore } from '../../stores/raiosNaAreaStore'
 import { useRaioStore } from '../../stores/raioStore'
 import type { AtmosferaSalva } from '../../types/mapa/atmosfera'
 import { CenaPresaNoPeriodo } from '../controleParado/CenaPresaNoPeriodo'
@@ -12,7 +13,9 @@ import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
 import './atmosfera.css'
 import { GradeDasAtmosferas } from './GradeDasAtmosferas'
+import { IconeDeRaio } from './IconeDeRaio'
 import { MaisEscolhas } from './MaisEscolhas'
+import { BotaoDosRaiosNumaArea, RaiosNumaArea } from './RaiosNumaArea'
 import { Regua } from './Regua'
 import { type LugarDaEscolha, useAtmosferaEmEdicao } from './usarAtmosfera'
 
@@ -22,7 +25,7 @@ const T = {
   sobre: 'O clima inteiro num clique: luz, nuvens, névoa, o que cai, raios e som. Soma ao que você já ligou na ferramenta Clima, sem mexer nela.',
   raio: 'Cai um raio aqui',
   raioNaMao: 'Clique no mapa para soltar',
-  dicaDoRaio: 'Cada clique no mapa solta um raio, com ou sem atmosfera. O botão de novo, ou Esc, guarda.',
+  dicaDoRaio: 'Um raio por clique, ou uma área em que fica caindo raio. Com ou sem atmosfera. O botão de novo, ou Esc, guarda.',
   forca: 'Força',
   troca: 'Trocar',
   segundos: 'Segundos',
@@ -163,13 +166,22 @@ function RaioNaMao() {
   const armado = useRaioStore((s) => s.armado)
   const armar = useRaioStore((s) => s.armar)
   const dicaId = useId()
+  const soltarUm = (): void => {
+    // Um clique no mapa é de um só.
+    useRaiosNaAreaStore.getState().pegar(null)
+    armar(!armado)
+  }
   return (
     <div className="lb-atm__raio">
-      <button type="button" className="lb-btn" aria-pressed={armado} aria-describedby={dicaId} onClick={() => armar(!armado)}>
-        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M8.2 1 3.4 7.8h3L5.2 13l5.4-7.4H7.3z" fill="currentColor" /></svg>
-        {armado ? T.raioNaMao : T.raio}
-      </button>
+      <div className="lb-raios__botoes">
+        <button type="button" className="lb-btn" aria-pressed={armado} aria-describedby={dicaId} onClick={soltarUm}>
+          <IconeDeRaio />
+          {armado ? T.raioNaMao : T.raio}
+        </button>
+        <BotaoDosRaiosNumaArea descritoPor={dicaId} />
+      </div>
       <p id={dicaId} className="lb-field__hint">{T.dicaDoRaio}</p>
+      <RaiosNumaArea />
     </div>
   )
 }

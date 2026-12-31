@@ -16,7 +16,7 @@ export const LOJA_ITENS_MAX = 240
 export const LOJA_ITENS_NO_RECORTE = 30
 /** Teto do defeito que se acha olhando de perto. */
 export const LOJA_DEFEITO_MAX = 200
-/** Teto do id de uma prateleira. */
+/** Teto do id de uma prateleira ou de uma faixa da amizade. */
 const LOJA_PRATELEIRA_MAX = 60
 /**
  * Teto do nome da mercadoria: o mesmo `ITEM_NAME_MAX_LENGTH` do item da
@@ -244,6 +244,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
     if (bruto.novidade === true) item.novidade = true
     if (typeof bruto.defeito === 'string' && bruto.defeito.trim() !== '') item.defeito = bruto.defeito.slice(0, LOJA_DEFEITO_MAX)
     if (isEstoque(bruto.comum)) item.comum = bruto.comum
+    if (typeof bruto.faixa === 'string' && bruto.faixa !== '') item.faixa = bruto.faixa.slice(0, LOJA_PRATELEIRA_MAX)
     itens.push(item)
   }
   return itens.length === 0 ? undefined : itens
@@ -252,7 +253,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
 /**
  * O que o JOGADOR recebe da banca: cada mercadoria com nome escrito, só com
  * id, nome, preço, estoque e o que o cartão mostra da coisa do Acervo. Mercadoria sem nome (o mestre ainda escrevendo)
- * nem preço (`esperaPreco`), ou debaixo do balcão (`escondida`), não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
+ * nem preço (`esperaPreco`), debaixo do balcão (`escondida`) ou só para amigos (`faixa`), não sai; pino de viagem, alavanca e minigame não são banca. `null` = nada a mostrar.
  *
  * Quem chama responde por o jogador PODER ver o pino: o recorte da névoa
  * (`lib/fogFilter.ts`) só chama isto para pino que já passou. O cartão do
@@ -264,7 +265,7 @@ export function lerLojaDoArquivo(value: unknown): LojaItem[] | undefined {
  */
 export function lojaParaJogador(pin: Pick<Pin, 'kind' | 'loja' | 'vitrine'>): LojaItem[] | null {
   if (pin.kind === 'viagem' || pin.kind === 'alavanca' || pin.kind === 'minigame') return null
-  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true && !esperaPreco(pin, item)).slice(0, LOJA_ITENS_NO_RECORTE)
+  const itens = (lerLojaDoArquivo(pin.loja) ?? []).filter((item) => item.nome.trim() !== '' && item.escondida !== true && item.faixa === undefined && !esperaPreco(pin, item)).slice(0, LOJA_ITENS_NO_RECORTE)
   return itens.length === 0 ? null : itens.map(mercadoriaParaJogador)
 }
 
@@ -356,6 +357,7 @@ export function sameLoja(a: readonly LojaItem[] | undefined, b: readonly LojaIte
         item.novidade === outro.novidade &&
         item.defeito === outro.defeito &&
         item.comum === outro.comum &&
+        item.faixa === outro.faixa &&
         // Fase 5: trocar a coisa do Acervo da mercadoria também é mudança (objeto pequeno e já limpo pela leitura).
         JSON.stringify(item.acervo) === JSON.stringify(outro.acervo)
       )
