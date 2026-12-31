@@ -89,6 +89,24 @@ function pontasDeLa<T>(fila: readonly T[], linha: readonly Ponto[], onde: (item:
   return saem
 }
 
+/** Até quanto da ponta, em casas, pode ficar do lado de fora: a torre passa do lugar sem que a muralha passe por ele. */
+const FOLGA_DA_PONTA = 0.5
+
+/**
+ * A muralha mora no lugar: a maior parte dela está lá, e o traçado começa e acaba lá. O que conta é o traçado, e não as torres das pontas,
+ * que são mais largas do que ele. A que dá a volta não tem pontas. Com o pincel de revelar, basta a maior parte.
+ */
+function muralhaSomeLa(m: MuralhaDoMapa, grade: number, mora: Mora, escondido: Escondido, pintada: boolean): boolean {
+  if (!muralhaMoraLa(m, grade, mora)) return false
+  if (pintada) return true
+  const la = ([[ax, ay], [bx, by]]: readonly [Ponto, Ponto]): boolean => {
+    const quanto = Math.min(1, FOLGA_DA_PONTA / (Math.hypot(bx - ax, by - ay) || 1))
+    return escondido(meioDoPortao(ax + (bx - ax) * quanto, ay + (by - ay) * quanto, grade))
+  }
+  const { p, fechada } = m
+  return !fechada && p.length > 1 && la([p[0], p[1]]) && la([p[p.length - 1], p[p.length - 2]])
+}
+
 /** O escondido é um lugar fechado, e não o lado de fora do mapa. */
 export interface LugarFechado {
   /** É a zona oculta, que deixa o campo e refaz o muro até a borda do mapa; ausente = a sala secreta. */
@@ -126,7 +144,7 @@ function muroAteAEntrada(peca: PecaDoMuro, grade: number, escondido: Escondido):
  * refeito sem ele, até a borda do mapa.
  */
 function muralhaNoLugar(m: MuralhaDoMapa, grade: number, mora: Mora, escondido: Escondido, { borda, pintada }: LugarFechado): MuralhaDoMapa | null {
-  if (pintada === true && muralhaMoraLa(m, grade, mora)) return null
+  if (muralhaSomeLa(m, grade, mora, escondido, pintada === true)) return null
   const lisa = borda === undefined ? m : semOsPortoes(m, new Set(m.portoes.filter(([, x, y]) => escondido(meioDoPortao(x, y, grade))).map(([id]) => id)))
   const refeita = lisa === m || borda === undefined ? m : muralhaSemAsDeLa(lisa, grade, moraPelaMaioria((p) => !dentroDaBorda(borda, p)))
   if (refeita === null || pintada === true) return refeita
@@ -229,7 +247,7 @@ export function portoesNaZona(cidade: CidadeDoMapa | undefined, walls: Wall[], c
   const { obras } = obrasForaDeLa(cidade, chave, mora, { borda: SEM_BORDA, pintada })
   return new Set([
     ...muralhas.flatMap((m) => {
-      const todos = pintada && muralhaMoraLa(m, grade, mora)
+      const todos = muralhaSomeLa(m, grade, mora, escondido, pintada)
       return m.portoes.filter(([, x, y]) => todos || escondido(meioDoPortao(x, y, grade))).map(([id]) => id)
     }),
     ...(obras === cidade.obras ? [] : portasSemPredio(walls, obras ?? [], grade)),
