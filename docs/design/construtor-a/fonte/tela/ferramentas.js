@@ -277,8 +277,8 @@ export function criarFerramentas(app) {
     }
     if (ZONAS[o.tipo].chao && m.aberto) return void app.dizer('As ruas não fecham este quarteirão. Use o pincel ou um contorno.', 'ruim')
     if (ZONAS[o.tipo].chao) return void app.agir(t.porArea(c, o.tipo, daArea), 'areas')
-    const antes = c.mesa.t.casas.size
-    if (app.agir(g.pintarZona(c, m, { ...app.jeito(o.tipo), zona: o.zona }), 'zonas') && antes) app.mudou('trocouZona')
+    const r = g.pintarZona(c, m, { ...app.jeito(o.tipo), zona: o.zona })
+    if (app.agir(r, 'zonas') && r.mudou.some((v) => v.tabela === 'casas' && v.antes)) app.mudou('trocouZona')
   }
 
   function fazerAgua(qual, pontos) {
