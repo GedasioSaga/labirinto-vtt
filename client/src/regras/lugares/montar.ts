@@ -53,7 +53,9 @@ export const plantaDoLugar = ({ tipo, tamanho, semente, chamines, estado, hora }
 
 /** Só o que o mestre escolheu, sem o que o lugar virou no mapa. */
 const soAsEscolhas = ({ tipo, tamanho, cor, entrada, gente, semente, chamines, estado, hora }: EscolhasDoLugar): EscolhasDoLugar => ({
-  tipo, tamanho, cor, entrada, gente, semente, ...(chamines === undefined ? {} : { chamines }), ...(estado === undefined ? {} : { estado }), ...(hora === undefined ? {} : { hora }),
+  tipo, tamanho, cor, entrada, gente, semente,
+  // As três são só da indústria: o passeio não as guarda, mesmo que a tela as tenha escolhido antes.
+  ...(chamines === undefined || !ehDoDieselpunk(tipo) ? {} : { chamines }), ...(estado === undefined || !ehDoDieselpunk(tipo) ? {} : { estado }), ...(hora === undefined || !ehDoDieselpunk(tipo) ? {} : { hora }),
 })
 
 /** O lado do lugar, em casas, já com a entrada virada. */

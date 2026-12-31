@@ -1,47 +1,53 @@
 /** Fatia da store do mapa: os lugares prontos, cada um inteiro num passo só do desfazer. A conta mora em `regras/lugares/montar.ts`. */
 import { isLayerLocked } from '../../lib/layers'
-import { comOLugar, foiMexido, nomeNaPlaca, refeito } from '../../regras/lugares/montar'
+import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../../regras/lugares/montar'
 import { tirados } from '../../regras/lugares/quarteirao'
-import type { EscolhasDoLugar, LugarNoMapa } from '../../types/mapa/lugares'
+import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
+import { ehDoDieselpunk, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 
 const CAMADAS_DO_LUGAR = ['paredes', 'salas', 'objetos'] as const // as const: os ids das camadas são os do tipo delas
+/** Só a indústria tem escada: o cadeado das escadas não segura um lugar de passeio. */
+const CAMADAS_DA_INDUSTRIA = [...CAMADAS_DO_LUGAR, 'escadas'] as const // as const: idem
 
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
-  /** O lugar mexe em quatro camadas: o cadeado de qualquer uma segura o gesto inteiro. */
-  const barrado = (): boolean => terrenoBarrado() || barradoPelaCamada(CAMADAS_DO_LUGAR.filter((c) => isLayerLocked(get().map.lockedLayers, c)))
+  /** O lugar mexe em várias camadas: o cadeado de qualquer uma segura o gesto inteiro. */
+  const barrado = (tipo: TipoDeLugar | undefined): boolean =>
+    terrenoBarrado() || barradoPelaCamada((tipo !== undefined && ehDoDieselpunk(tipo) ? CAMADAS_DA_INDUSTRIA : CAMADAS_DO_LUGAR).filter((c) => isLayerLocked(get().map.lockedLayers, c)))
+  /** Grava o lugar num passo do desfazer, com a hora que ele pediu à cena. */
+  const gravar = ({ map, lugar, avisos }: LugarPosto, hora: EscolhasDoLugar['hora']): LugarFeito => {
+    const daHora = naHoraDoLugar(map, ehDoDieselpunk(lugar.tipo) ? hora : undefined)
+    withHistory(() => daHora.map)
+    return { lugar, avisos: [...avisos, ...daHora.avisos] }
+  }
   const novoId = (): string => crypto.randomUUID()
   const achar = (id: string): LugarNoMapa | undefined => get().map.lugares?.find((l) => l.id === id)
   return {
     porLugar: (escolhas, alvo, dados) => {
-      if (barrado()) return null
+      if (barrado(escolhas.tipo)) return null
       const { map, pisoAtivo } = get()
       const posto = comOLugar(map, pisoAtivo, escolhas, { alvo }, novoId, dados)
-      if (posto === null) return 'semEspaco'
-      withHistory(() => posto.map)
-      return { lugar: posto.lugar, avisos: posto.avisos }
+      return posto === null ? 'semEspaco' : gravar(posto, escolhas.hora)
     },
     lugarMexido: (id) => {
       const lugar = achar(id)
       return lugar !== undefined && foiMexido(get().map, lugar)
     },
     refazerLugar: (id, muda, zona) => {
-      if (barrado()) return null
+      if (barrado(achar(id)?.tipo)) return null
       const posto = refeito(get().map, id, muda, novoId, zona)
-      if (posto === null) return 'semEspaco'
-      withHistory(() => posto.map)
-      return { lugar: posto.lugar, avisos: posto.avisos }
+      return posto === null ? 'semEspaco' : gravar(posto, muda.hora)
     },
     tirarLugar: (id) => {
       const lugar = achar(id)
-      if (lugar === undefined || barrado()) return false
+      if (lugar === undefined || barrado(lugar.tipo)) return false
       withHistory((map) => tirados(map, [lugar]))
       return true
     },
     renomearLugar: (id, nome) => {
       const lugar = achar(id)
-      if (lugar?.placa === undefined || barrado()) return
+      if (lugar?.placa === undefined || barrado(lugar.tipo)) return
       const antes = nomeNaPlaca(get().map, lugar)
       if (antes === nome) return
       const salas = new Set(lugar.pecas.filter((p) => p.tipo === 'sala').map((p) => p.id))

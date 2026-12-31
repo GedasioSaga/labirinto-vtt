@@ -29,7 +29,7 @@ function noEstado(objeto: ObjetoDaPlanta, { estado, hora }: PedidoDaIndustria): 
   const versao = estado === 'emRuina' ? (QUEBRADA[objeto.tipo] ?? objeto.versao) : objeto.versao
   const esta: ObjetoDaPlanta = versao === undefined ? objeto : { ...objeto, versao }
   if (estado === 'parada' || estado === 'emRuina') return semOsEfeitos(esta, () => true)
-  return hora === 'dia' && DE_NOITE.has(objeto.tipo) ? semOsEfeitos(esta, (nome) => nome === 'janela') : esta
+  return hora !== 'noite' && DE_NOITE.has(objeto.tipo) ? semOsEfeitos(esta, (nome) => nome === 'janela') : esta
 }
 
 /** Parada, só passa gente; em ruína, ninguém. */
