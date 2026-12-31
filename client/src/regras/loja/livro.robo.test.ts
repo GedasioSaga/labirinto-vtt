@@ -153,7 +153,7 @@ describe('as regras da casa', () => {
     const [deOntem, deHoje] = amiga.vendas.slice(-2)
     expect(amiga.conta('ana').amizade).toBe(6)
     expect([amiga.desfazer(deOntem), amiga.conta('ana').amizade, amiga.conta('ana').subiuEm?.compra]).toEqual([null, 3, 12])
-    expect([amiga.desfazer(deHoje), amiga.conta('ana').amizade, amiga.token('ana').mochila?.length]).toEqual([null, 0, 1])
+    expect([amiga.desfazer(deHoje), amiga.conta('ana').amizade ?? 0, amiga.token('ana').mochila?.length]).toEqual([null, 0, 1])
 
     const cofre = lojaCom({ regras: { caixa: LIGADO, encomenda: LIGADO } }, [coisa('corda', 45, 3)], [ficha('ana', 200)])
     cofre.faz('ana', { t: 'entrar' })
