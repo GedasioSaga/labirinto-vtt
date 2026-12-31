@@ -82,3 +82,9 @@
     transition-duration: 0ms;
   }
 }
+
+/* "Refazer assim mesmo" cabe em duas linhas ao lado de "Deixar". */
+.lb-marinha__resposta {
+  grid-auto-columns: auto;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}

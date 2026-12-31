@@ -4,6 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import { isTokenPathClear } from '../lib/collision'
+import { naAreiaPintada } from '../lib/agua/bancos'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { criarMovel } from '../lib/mobilia'
@@ -85,6 +86,9 @@ describe('a base da Marinha no mapa do mestre', () => {
       }))
     }
     expect(chegou, 'do alto do morro ao chão').toBe(true)
+    // A areia do mar é só a praia em volta: por cima da terra ela taparia o pátio, as ruas e a mata.
+    const emTerra = mapa().props.filter((p) => p.mobilia === 'estatuaDoAlmirante' || p.mobilia === 'canhaoGiratorioDuplo')
+    expect([emTerra.length > 0, emTerra.some((p) => (mapa().aguas ?? []).some((a) => naAreiaPintada(a.bancos, G, p.x, p.y)))]).toEqual([true, false])
     expect(store().tirarBase(base.id)).toBe(true)
     expect(mapa().alturas?.flatMap((a) => a.formas.map((f) => [a.piso, f.tipo]))).toEqual([[1, 'montanha']])
   })

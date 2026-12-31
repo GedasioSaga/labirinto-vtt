@@ -45,7 +45,9 @@ function meioDaTela(): { x: number; y: number } {
 }
 
 const irAte = ({ x, y, largura, altura, piso = 0 }: BaseNoMapa): void => {
-  useAdventureStore.getState().goToPointNoPiso(null, { x: x + largura / 2, y: y + altura / 2 }, piso)
+  // A base inteira na tela: o zoom só afasta quando ela não cabe.
+  useAdventureStore.getState().goToPoint(null, { x: x + largura / 2, y: y + altura / 2 }, { minX: x, minY: y, maxX: x + largura, maxY: y + altura })
+  useMapStore.getState().setPisoAtivo(piso)
 }
 
 /** O recado de um gesto. A base que entrou é mostrada. */
@@ -266,7 +268,7 @@ function PerguntaDoRefazer({ nome, aoRefazer, aoDeixar }: { readonly nome: strin
   return (
     <div className="lb-lugares__pergunta" role="alertdialog" aria-label={`Refazer ${nome}`}>
       <p className="lb-field__hint">Você mudou algo nesta base, e refazer apaga essas mudanças.</p>
-      <div className="lb-lugares__botoes">
+      <div className="lb-lugares__botoes lb-marinha__resposta">
         <button type="button" className="lb-btn" onClick={aoRefazer}>Refazer assim mesmo</button>
         <button type="button" className="lb-btn" autoFocus onClick={aoDeixar}>Deixar</button>
       </div>

@@ -78,7 +78,7 @@ describe('caracterização do motor dos móveis', () => {
     // na 3/4: nenhum móvel de antes mudou.
     // 30/12/2026: 793 -> 803, com as 10 do vulcão. Medida à parte, a digital dos 793 de antes continua 3847090513 de cima e 1046035455
     // na 3/4: nenhum móvel de antes mudou.
-    // 31/12/2026: 803 -> 822, com as 19 da muralha com andar e das bases da Marinha. Medida à parte, a digital dos 803 de antes continua
+    // 31/12/2026: 803 -> 829, com as 26 da muralha com andar e das bases da Marinha. Medida à parte, a digital dos 803 de antes continua
     // 602269807 de cima e 3389945897 na 3/4: nenhum móvel de antes mudou.
     expect({
       tipos: deCima.length,
@@ -86,9 +86,9 @@ describe('caracterização do motor dos móveis', () => {
       tresQuartos: digitalDoTexto(tresQuartos.join(';')),
     }).toMatchInlineSnapshot(`
       {
-        "deCima": 2052018575,
-        "tipos": 822,
-        "tresQuartos": 923058846,
+        "deCima": 207985118,
+        "tipos": 829,
+        "tresQuartos": 59668524,
       }
     `)
   }, 600_000)
