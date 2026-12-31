@@ -2,9 +2,11 @@ import { cleanItemName, quantidadeDe } from '../../lib/items'
 import { esperaPreco, mercadoriaDeAgora, precoDoAcervoDeAgora, precoEmMoedas } from '../../lib/loja'
 import type { CarriedItem, LojaItem, MapData, Pin } from '../../types/map'
 import type { PrateleiraDaLoja } from '../../types/mapa/loja'
+import { casaCompleta } from './casa'
 import { LUGAR_DE_FABRICA } from './cenarios'
 import { HUMOR_DE_SEMPRE, JEITO_DE_FABRICA } from './jeitos'
-import type { MundoDaLoja, Mercadoria, NaMochila, PessoaNaLoja } from './mundo'
+import type { RegraDoCaixa } from './livro'
+import { SOLTA, type MundoDaLoja, type Mercadoria, type NaMochila, type PessoaNaLoja } from './mundo'
 import { regrasDaLoja } from './regrasDoPino'
 
 /**
@@ -34,6 +36,7 @@ function mercadoriaDoPino(item: LojaItem, prateleiras: readonly PrateleiraDaLoja
     novidade: item.novidade === true,
     prateleira: prateleiraDe(item, prateleiras),
     ...(item.expor === undefined ? {} : { expor: item.expor }),
+    ...(item.faixa === undefined ? {} : { faixa: item.faixa }),
   }
 }
 
@@ -49,7 +52,7 @@ export function vagaNaLoja(vaga: CarriedItem): NaMochila {
   const oculta = vaga.doVerbete?.guardado !== undefined || vaga.doVerbete?.aindaOculto !== undefined || vaga.doVerbete?.solto !== undefined
   return {
     id: vaga.id,
-    coisa: { id: itemId ?? `solta:${vaga.id}`, nome: vaga.nome, tipo: vaga.categoria ?? '', ...(oculta ? { oculta: true as const } : {}) },
+    coisa: { id: itemId ?? `${SOLTA}${vaga.id}`, nome: vaga.nome, tipo: vaga.categoria ?? '', ...(oculta ? { oculta: true as const } : {}) },
     qtd: quantidadeDe(vaga),
     usa: vaga.equipado === true,
     // Sem o id do Acervo não há como pôr a coisa na vitrine e devolvê-la inteira: a loja não a compra.
@@ -57,7 +60,9 @@ export function vagaNaLoja(vaga: CarriedItem): NaMochila {
   }
 }
 
-export type MaosDaPessoa = Omit<PessoaNaLoja, 'nome' | 'bolsa' | 'mochila'>
+/** O que vem do mapa e da mesa a cada gesto; o resto (`MaosDaPessoa`) mora na memória da sala. */
+export type FichaNaLoja = Pick<PessoaNaLoja, 'nome' | 'bolsa' | 'mochila' | 'de' | 'preso'>
+export type MaosDaPessoa = Omit<PessoaNaLoja, keyof FichaNaLoja>
 
 /** O que a sala lembra de uma loja, e que não vai para o arquivo. */
 export interface MemoriaDaLoja extends Pick<MundoDaLoja, 'semente' | 'vez' | 'fila' | 'bilhetes'> {
@@ -69,14 +74,21 @@ export interface MemoriaDaLoja extends Pick<MundoDaLoja, 'semente' | 'vez' | 'fi
 export const memoriaNova = (semente: number): MemoriaDaLoja => ({ semente, vez: 0, fila: [], bilhetes: [], humor: null, recompra: [], maos: {} })
 export const maosVazias = (): MaosDaPessoa => ({ dentro: false, bandeja: { leva: [], entrega: [] }, olhando: null, viu: {}, sabeSenha: false, negocio: null, acordo: null, barrado: {}, conversado: {}, esperando: null, pagando: null })
 
-export function mundoDoPino(map: MapData, pin: Pin, dia: number, memoria: MemoriaDaLoja, fichas: Record<string, Pick<PessoaNaLoja, 'nome' | 'bolsa' | 'mochila'>>): MundoDaLoja {
+/** O dia e o caixa desta loja: com que a venda escreve no livro (`ComoGravar.livro`). */
+export function comoEscrever(map: MapData, pin: Pick<Pin, 'id' | 'loja' | 'vitrine'>, dia: number): { dia: number; caixa: RegraDoCaixa } {
+  const { caixa } = regrasDaLoja(map, pin)
+  return { dia, caixa: { liga: caixa.liga, cheio: caixa.valor, volta: casaCompleta(pin.vitrine?.casa).caixa.volta } }
+}
+
+export function mundoDoPino(map: MapData, pin: Pin, dia: number, memoria: MemoriaDaLoja, fichas: Record<string, FichaNaLoja>, noMartelo?: string): MundoDaLoja {
   const { vitrine = {} } = pin
   return {
-    semente: memoria.semente, vez: memoria.vez, dia, regras: regrasDaLoja(map, pin),
+    semente: memoria.semente, vez: memoria.vez, dia, regras: regrasDaLoja(map, pin), casa: casaCompleta(vitrine.casa), ...(vitrine.livro === undefined ? {} : { livro: vitrine.livro }),
     loja: {
       nome: pin.nome ?? '', cenario: vitrine.cenario ?? LUGAR_DE_FABRICA, ...(vitrine.fundo === undefined ? {} : { fundo: vitrine.fundo }), ...(vitrine.quem === undefined ? {} : { quem: vitrine.quem }),
       porPagina: vitrine.porPagina ?? POR_PAGINA, jeito: vitrine.jeito ?? JEITO_DE_FABRICA, humor: memoria.humor ?? vitrine.humor ?? HUMOR_DE_SEMPRE,
       prateleiras: prateleirasDe(pin), estoque: estoqueDoPino(pin), noticias: vitrine.noticias ?? [], senha: vitrine.senha ?? '', recompra: memoria.recompra.filter((x) => x.dia === dia),
+      ...(noMartelo === undefined ? {} : { noMartelo }),
     },
     pessoas: Object.fromEntries(Object.entries(fichas).map(([quem, ficha]) => [quem, { ...maosVazias(), ...memoria.maos[quem], ...ficha }])),
     fila: memoria.fila.filter((quem) => fichas[quem] !== undefined),
@@ -86,6 +98,6 @@ export function mundoDoPino(map: MapData, pin: Pin, dia: number, memoria: Memori
 
 /** O que a sala guarda depois do gesto: tudo menos o que é do mapa e da ficha. */
 export function memoriaDe(mundo: MundoDaLoja, antes: MemoriaDaLoja): MemoriaDaLoja {
-  const maos = Object.fromEntries(Object.entries(mundo.pessoas).map(([quem, { nome: _nome, bolsa: _bolsa, mochila: _mochila, ...dela }]) => [quem, dela]))
+  const maos = Object.fromEntries(Object.entries(mundo.pessoas).map(([quem, { nome: _nome, bolsa: _bolsa, mochila: _mochila, de: _de, preso: _preso, ...dela }]) => [quem, dela]))
   return { semente: mundo.semente, vez: mundo.vez, fila: mundo.fila, bilhetes: mundo.bilhetes, humor: mundo.loja.humor, recompra: mundo.loja.recompra, maos: { ...antes.maos, ...maos } }
 }

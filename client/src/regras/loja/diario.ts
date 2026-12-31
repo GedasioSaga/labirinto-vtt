@@ -34,7 +34,7 @@ export function relatoDe(mundo: MundoDaLoja, quem: string, gesto: GestoDela): st
     case 'dizer': return DISSE[gesto.fala]
     case 'aceitar': return 'aceitou o preço da loja'
     case 'largar': return p.negocio?.fim === null ? 'encerrou a conversa' : null
-    case 'pagar': return 'quer fechar a conta'
+    case 'pagar': return gesto.fiado === true ? 'quer pendurar a conta' : 'quer fechar a conta'
     case 'senha': return 'disse uma palavra baixinho'
     case 'passarAVez': return 'passou a vez'
     default: return null

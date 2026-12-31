@@ -581,6 +581,7 @@ export function createPlayerConnection(options: PlayerConnectionOptions): Player
       case 'loja.selo':
       case 'loja.nao':
       case 'loja.fechou':
+      case 'loja.leilao':
         despacharLoja(data)
         return
       case 'volante.estado':
