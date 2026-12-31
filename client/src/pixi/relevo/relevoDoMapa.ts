@@ -9,6 +9,7 @@ import { relevoDoAndar, soORelevo, type RelevoDePe } from '../../regras/relevo/d
 import { FOLGA_EMBAIXO } from '../../regras/relevo/medidas'
 import { alturasDoAndar } from '../../regras/relevo/noMapa'
 import { pisoDaPonte } from '../../regras/relevo/passagens'
+import { caraQueSePinta } from '../../regras/relevo/plantas'
 import { fichasNoAr } from '../../regras/veiculo/noAr'
 import type { RelevoParaPintar } from '../../texturas/relevo/cenaDaPintura'
 import { materialDoChaoPintado, relevoParaPintar } from '../../texturas/relevo/daMalha'
@@ -42,12 +43,11 @@ export function relevoDoMapa(map: MapData, piso: number): RelevoParaPintar | nul
   const dePe = relevoDoAndar(soORelevo(map), piso)
   if (alturas === undefined || dePe === undefined) return null
   const { grade, base, cara } = alturas
-  const { sombra, beiraClara, mato, nevoa, corDaPedra } = cara
   return relevoParaPintar(dePe.malha, {
     grade,
     base,
-    cara: { sombra, beiraClara, mato, nevoa, ...(corDaPedra === undefined ? {} : { corDaPedra }) },
-    nevoaDe: nevoa > 0 ? maisAlto(dePe) : 0,
+    cara: caraQueSePinta(cara),
+    nevoaDe: cara.nevoa > 0 ? maisAlto(dePe) : 0,
     reservas: reservasDoAndar(map, piso, grade, medidaDaMalha(map, grade)),
     chaoPintado: materialDoChaoPintado(map),
   })

@@ -120,7 +120,8 @@ describe('Toolbar — grupos do protótipo consolidado (fatia 6)', () => {
       ['Selecionar'],
       // 12/11/2026 (decisões do mestre): o Caminho saiu da barra (o Chão traça o caminho), a Construção
       // tem botão próprio colado no Objeto, a Água entra depois das Texturas e a Neblina virou Ambiente.
-      ['Parede', 'Porta', 'Sala', 'Chão', 'Escada', 'Objeto', 'Construção', 'Luz'],
+      // 31/12/2026: a Cidade saiu das variantes da Sala e ganhou botão próprio, ao lado dela.
+      ['Parede', 'Porta', 'Sala', 'Cidade', 'Chão', 'Escada', 'Objeto', 'Construção', 'Luz'],
       // 16/11/2026 (Fase 6): o Ambiente virou Clima, e o Penhasco e o Barranco viraram um botão, o Desnível.
       // 15/12/2026: a Poça (ferramenta própria, fora da Água) entra logo depois dela.
       // 15/12/2026: a Poça virou o Perigo (Poça e Gás), no mesmo lugar.
@@ -221,8 +222,8 @@ describe('Toolbar — botão Sala (as quatro salas e a Região)', () => {
     const onSelectTool = render('select', 'brush')
     act(() => botao('Opções de Sala').click())
     expect(gruposDoMenu('Sala')).toEqual(['Forma', 'Preenchimento', 'Desenho da parede'])
-    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026 (P30): o Bairro, depois dele, e a Caverna.
-    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Bairro', 'Caverna'])
+    // 19/12/2026 (Cidade viva, B4): o pincel de Zona entrou no fim do botão Sala. 29/12/2026: a Caverna. 31/12/2026: a Cidade saiu daqui e ganhou botão próprio.
+    expect(radiosDe('Sala', 'Forma').map((r) => r.getAttribute('aria-label'))).toEqual(['Retângulo', 'Circular', 'Polígono', 'Livre', 'Região', 'Zona', 'Caverna'])
     act(() => radiosDe('Sala', 'Forma').find((r) => r.getAttribute('aria-label') === 'Circular')?.click())
     expect(onSelectTool).toHaveBeenCalledWith('roomCircle')
     expect(menu('Sala')).toBeNull()

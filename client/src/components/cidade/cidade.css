@@ -176,6 +176,21 @@
   font-size: 12px;
 }
 
+/* O caminho de volta ao cartão da cidade, nos outros modos. */
+.lb-cidade-voltar {
+  width: 100%;
+}
+
+/* Daqui para baixo, o que se escolhe com calma: os botões que fazem a cidade já passaram. */
+.lb-cidade-detalhes {
+  margin: 4px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--lb-color-line);
+  color: var(--lb-color-parchment);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* Preso no pé da página: o cartão do bairro é mais alto que a tela, e o Apagar ficava fora dela. */
 .lb-cidade-fim {
   position: sticky;

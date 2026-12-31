@@ -36,7 +36,7 @@ import './cidade.css'
  */
 
 const DICAS: Readonly<Record<ModoDoBairro, string>> = {
-  mover: 'Arraste para andar no mapa e use a roda para chegar perto. Clique numa casa, numa rua ou na muralha para mexer nela.',
+  mover: 'Escolha o tipo e clique num botão: a cidade nasce pronta. Aqui também se arrasta o mapa e se clica no que já existe, para mexer nele; dois cliques numa casa abrem o telhado.',
   bairro: 'Contorne um lugar e solte: as casas nascem de frente para as ruas. Clicar ponto a ponto também vale.',
   rua: 'Puxe uma rua. As casas do caminho desbotam e abrem espaço; o resto fica no lugar.',
   muralha: 'Puxe a muralha. Cada quina ganha torre e cada rua que cruza ganha portão. Feche a volta para cercar um lugar.',
@@ -170,11 +170,14 @@ export function CartaoDoBairro() {
   const recado = useFerramentaDoBairro((s) => s.recado)
   const fazendo = useFerramentaDoBairro((s) => s.fazendo)
   const riscando = useFerramentaDoBairro((s) => s.riscando)
+  const setModo = useFerramentaDoBairro((s) => s.setModo)
   const temMar = useMapStore((s) => marDaCosta(s.map) !== undefined)
   const dica = (temMar ? DICAS_DO_MAR[modo] : undefined) ?? DICAS[modo]
   return (
-    <section className="lb-section" aria-label="Bairro" aria-busy={fazendo}>
+    <section className="lb-section" aria-label="Cidade" aria-busy={fazendo}>
       <ModosDaCidade />
+      {/* Quem caiu noutro modo não adivinha onde se faz a cidade inteira. */}
+      {modo !== 'mover' && <button type="button" className="lb-btn lb-btn--ghost lb-btn--compact lb-cidade-voltar" onClick={() => setModo('mover')}>Fazer uma cidade pronta</button>}
       <p className="lb-field__hint lb-cidade-recado" role="status">{fazendo ? 'Fazendo a cidade...' : riscando ? DICA_DO_TRACADO : recado === '' ? dica : recado}</p>
       <CartaoDoEscolhido senao={<CartaoDoModo />} />
     </section>

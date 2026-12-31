@@ -87,8 +87,8 @@ describe('FichaDaFerramenta — as variantes', () => {
   it('a forma da Sala é a escolhida na barra, e escolher outra arma a outra ferramenta pelo mesmo caminho', () => {
     const { bindings, espiao } = preferencias({}, 'roomCircle')
     act(() => root.render(<FichaDaFerramenta ferramenta="roomCircle" variantes={bindings} />))
-    // Zona (Cidade viva B4, 7e31e57f2, 19/12/2026): o pincel de zona mora no botão Sala. 29/12/2026 (P30): o Bairro, depois dele, e a Caverna.
-    expect(radios('Forma').map((r) => r.textContent)).toEqual(['RetânguloN', 'CircularJ', 'PolígonoQ', 'Livre', 'RegiãoG', 'Zona', 'Bairro', 'Caverna'])
+    // Zona (Cidade viva B4, 7e31e57f2, 19/12/2026): o pincel de zona mora no botão Sala. 29/12/2026: a Caverna. 31/12/2026: a Cidade ganhou botão próprio.
+    expect(radios('Forma').map((r) => r.textContent)).toEqual(['RetânguloN', 'CircularJ', 'PolígonoQ', 'Livre', 'RegiãoG', 'Zona', 'Caverna'])
     expect(marcada('Forma')).toBe('CircularJ')
     act(() => radios('Forma')[2]?.click())
     expect(espiao).toHaveBeenCalledWith('drawShape', 'roomPolygon')

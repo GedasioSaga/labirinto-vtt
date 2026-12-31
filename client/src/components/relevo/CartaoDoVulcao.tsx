@@ -16,6 +16,7 @@ import { Regua } from '../cidade/Regua'
 import { LavaQueFereNoCartao } from '../LavaQueFere'
 import { ErupcaoNoCartao } from './ErupcaoNoCartao'
 import { Chave, Opcoes } from './EscolhasDoRelevo'
+import { usePlantasDoPiso } from './PlantasDoRelevo'
 
 /**
  * O CARTÃO DO VULCÃO (tecla 9 do Relevo): o próximo, com o botão que o põe no lugar mais livre, ou o que o clique pegou. O que se mexe mais
@@ -108,6 +109,7 @@ function Semente({ valor, aoMudar }: { readonly valor: number | undefined; reado
 export function CartaoDoVulcaoNovo() {
   const novo = useFerramentaDoRelevo((s) => s.novo.vulcao)
   const { mudarNovo, escolher, dizer } = useFerramentaDoRelevo.getState()
+  const { tem } = usePlantasDoPiso()
   const [vezes, setVezes] = useState(1)
   const [fazendo, setFazendo] = useState(false)
   const mudarEste = (muda: Partial<VulcaoNovo>): void => mudarNovo('vulcao', muda)
@@ -142,7 +144,7 @@ export function CartaoDoVulcaoNovo() {
       <Semente valor={novo.semente} aoMudar={(semente) => mudarEste({ semente })} />
       <MaisDoVulcao valor={valor} mudar={mudar}>
         <Regua id="lb-vulcao-pedras" rotulo="Pedras em volta" menos="Nenhuma" mais="Muitas" valor={novo.pedras} aoMudar={(pedras) => mudarEste({ pedras })} />
-        <Regua id="lb-vulcao-arvores" rotulo="Árvores queimadas" menos="Nenhuma" mais="Muitas" valor={novo.arvores} aoMudar={(arvores) => mudarEste({ arvores })} />
+        {tem.arvores > 0 && <Regua id="lb-vulcao-arvores" rotulo="Árvores queimadas" menos="Nenhuma" mais="Muitas" valor={novo.arvores} aoMudar={(arvores) => mudarEste({ arvores })} />}
       </MaisDoVulcao>
     </>
   )
