@@ -4,7 +4,8 @@
  * sai de uma vez, pela caixa. O que vai ao jogador tem de ser o mesmo.
  *
  * A conta de 13/12/2026 (célula a célula da caixa inteira) está congelada aqui, mais o canto que a margem corta entre dois
- * pontos dela (27/12/2026: a página o achava seco, e o mestre não).
+ * pontos dela (27/12/2026: a página o achava seco, e o mestre não) e a célula toda na água de que ele só conhece um canto (30/12/2026:
+ * a água vai até a beira da vista).
  * O custo é contado em perguntas ao conhecido, não em ms.
  */
 import { describe, expect, it } from 'vitest'
@@ -14,6 +15,7 @@ import { aguasParaJogador } from './recorte'
 
 const G = 64
 const PROVAS = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]] as const
+const CANTOS = [[0, 0], [1, 0], [0, 1], [1, 1]] as const // as const: a coluna e a linha de cada canto
 
 function dentroDeAntes(xy: readonly number[], x: number, y: number): boolean {
   let dentro = false
@@ -43,10 +45,16 @@ function provasDeAntes(agua: Agua): Array<{ celula: string; p: RegionPoint }> {
   return provas
 }
 
-/** As células que a conta de antes mandava: alguma prova na água, à mostra e conhecida, mais as da margem que saiu. */
+/** As células que a conta de antes mandava: alguma prova na água, à mostra e conhecida, mais as da margem que saiu e as cheias de que um canto é conhecido. */
 function celulasDeAntes(provas: ReturnType<typeof provasDeAntes>, livre: (p: RegionPoint) => boolean, margens: readonly (readonly number[])[]): string[] {
   const celulas = new Set(provas.filter(({ p }) => livre(p)).map(({ celula }) => celula))
   for (const m of margens) for (let i = 0; i + 1 < m.length; i += 2) celulas.add(`${Math.floor(m[i] / G)},${Math.floor(m[i + 1] / G)}`)
+  // As provas de uma célula vêm juntas: a que tem todas na água está cheia.
+  provas.forEach(({ celula }, i) => {
+    if (i + 1 < PROVAS.length || provas[i + 1 - PROVAS.length].celula !== celula) return
+    const [col, lin] = celula.split(',').map(Number)
+    if (CANTOS.some(([c, l]) => livre({ x: (col + c) * G, y: (lin + l) * G }))) celulas.add(celula)
+  })
   return [...celulas].sort()
 }
 

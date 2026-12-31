@@ -89,7 +89,7 @@ describe('a vista do jogador não entrega o segredo', () => {
 
   it('dois andares iguais no pedaço que a sacada mostra dão a mesma mensagem', () => {
     const pelaSacada = (ate: number, comPiso = true): string => {
-      const world = mundo('parado')
+      const world = mundo('parada')
       const parede = { id: 'w-adega', x1: 250, y1: 200, x2: ate, y2: 200, blocksLight: true, blocksMove: true, door: null }
       world.background[0].map = { ...world.background[0].map, regions: comPiso ? [{ ...ADEGA, points: quadro(250, 50, ate, 350) }] : [], walls: [parede] }
       const s = createHostSession({ code: CODE, visionRadius: 700, now: () => 0, randomId: () => 'id' })

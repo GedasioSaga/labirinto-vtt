@@ -409,9 +409,7 @@ function semCamposDaCaca(view: unknown): Record<string, unknown> {
   // CONSTRUÇÕES (0.5.62, `dff4162e`) e MÓVEIS (30/12/2026): a memória da planta ganhou a lista dos vistos. Nela só entram
   // os objetos que saíram no mapa dele (nada lembrado que não foi visto); o resto do plano é o de antes.
   if (!ehRegistro(resto.plan)) throw new Error('recorte sem plano')
-  // A ÁGUA e o TERRENO (30/12/2026) também: a memória guarda as listas do mapa, e nenhum mapa congelado tem uma mudada longe dele.
-  const { construcoes: _vistos, aguas, terreno, ...planoDeAntes } = resto.plan
-  expect(ehRegistro(aguas) && ehRegistro(terreno) && terreno.listas, 'plan.terreno').toBeNull()
+  const { construcoes: _vistos, ...planoDeAntes } = resto.plan
   const objetos: unknown[] = Array.isArray(view.map.props) ? view.map.props : []
   expect(idsNoPlano(view, 'construcoes'), 'plan.construcoes').toEqual(objetos.map((p) => (ehRegistro(p) ? p.id : p)))
   // Os campos novos do mapa da 0.5.62 (`aguas`, `ambienteSeco`) vão sempre presentes e, sem água nem Ambiente, vazios:

@@ -119,7 +119,7 @@ describe('a ilha mexida só muda para quem a vê', () => {
     const iguais = (qual: string, a: readonly string[], b: readonly string[]): void => {
       if (JSON.stringify(a) !== JSON.stringify(b)) erros.push(qual)
     }
-    const espera = (qual: string, tem: boolean | null, quer: boolean): void => {
+    const espera = (qual: string, tem: boolean | null, quer: boolean | null): void => {
       if (tem !== quer) erros.push(`${qual}: água ${tem}, e não ${quer}`)
     }
 
