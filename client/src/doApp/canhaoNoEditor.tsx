@@ -6,9 +6,9 @@ import { PalcoDoCanhao } from '../components/canhao/PalcoDoCanhao'
 import { TirosDeAntes } from '../components/canhao/TirosDeAntes'
 import * as R from '../components/canhao/rotulosDoCanhao'
 import { useMiraDoCanhao, type PecaNaMao, type TiroPedido } from '../components/canhao/useMiraDoCanhao'
-import { bocaDoCanhao, bocaNoDesenho, canhaoDaPeca, canhaoLigado, esperaDoCanhao, frenteDaPeca, soltarTiro, tremorDaQueda } from '../regras/canhao'
+import { bocaNoDesenho, canhaoDaPeca, canhaoLigado, esperaDoCanhao, frenteDaPeca, soltarTiro, tremorDaQueda } from '../regras/canhao'
 import { acharCanhao } from '../regras/veiculo/canhoesDeBordo'
-import { paredesDoTiro } from '../regras/paradaDoTiro'
+import { origemDoTiro, paredesDoTiro } from '../regras/paradaDoTiro'
 import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
 import { pisoDe } from '../lib/pisoDaEntidade'
 import { useCanhaoStore } from '../stores/canhaoStore'
@@ -34,7 +34,7 @@ function lerPeca(id: string, mapaDaBala: PonteDoCanhao['mapaDaBala']): PecaNaMao
   const { map } = useMapStore.getState()
   const p = acharCanhao(map, id)
   if (p === undefined || !canhaoLigado(p)) return null
-  return { canhao: canhaoDaPeca(p), origem: bocaDoCanhao(p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(mapaDaBala(map, pisoDe(p)), p) }
+  return { canhao: canhaoDaPeca(p), origem: origemDoTiro(map, p), boca: bocaNoDesenho(p, tresQuartosAtivo(p, map.vistaDosMoveis)), frente: frenteDaPeca(p), paredes: paredesDoTiro(mapaDaBala(map, pisoDe(p)), p) }
 }
 
 const novoId = () => `canhao-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
@@ -75,7 +75,7 @@ export function CanhaoNoEditor({ hostBridgeRef }: { hostBridgeRef: RefObject<Pon
     const mapId = map.id
     const peca = acharCanhao(map, pegado)
     const piso = peca === undefined ? 0 : pisoDe(peca)
-    const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem, boca, quedas, efeitos: canhao.efeitos }
+    const comum = { id, modelo: canhao.modelo, forma: canhao.forma, voo, area: canhao.area, origem: { x: origem.x, y: origem.y }, boca, quedas, efeitos: canhao.efeitos }
     useCanhaoStore.getState().disparou(pegado, solto.ultimaQueda)
     useCanhaoStore.getState().lancar({ ...comum, inicio: performance.now(), ...(tremor.px > 0 ? { tremor } : {}) })
     hostBridgeRef.current?.tiroDeCanhao({ ...comum, miradas, rumos, peca: pegado, mapId, tremor: canhao.tremor, inimigo: canhao.lado === 'inimigo' })

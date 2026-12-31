@@ -195,6 +195,8 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA, deLava: { ...QUEDA, agua: { nome: 'Lava', barra: 'Força do calor', ilumina: true } } },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
+  // ---------- a Marinha de guerra ----------
+  torreDeComando: { nova: GIRO_SO, comEmblema: GIRO_SO },
   // ---------- a base de transmissão por fora ----------
   torreFarol: { comEmblema: DO_FAROL, lisa: DO_FAROL, gasta: DO_FAROL, imagemSua: DO_FAROL },
   guaritaDePedra: { comTelhado: NA_GUARITA, comAmeias: NA_GUARITA, gasta: NA_GUARITA },

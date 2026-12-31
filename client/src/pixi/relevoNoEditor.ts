@@ -52,7 +52,7 @@ const AJUDA = {
   penhasco: 'Solte para erguer. F troca o lado alto, Esc desiste.',
   outros: 'Solte para valer. Esc desiste.',
 }
-const NOMES: Readonly<Record<FormaDoRelevo['tipo'], string>> = { montanha: 'A montanha saiu', penhasco: 'O penhasco saiu', pincel: 'A pincelada saiu', tinta: 'A pintura saiu', passagem: 'A passagem saiu', ponte: 'A ponte saiu', rio: 'O rio saiu', lago: 'O lago saiu' }
+const NOMES: Readonly<Record<FormaDoRelevo['tipo'], string>> = { montanha: 'A montanha saiu', penhasco: 'O penhasco saiu', pincel: 'A pincelada saiu', tinta: 'A pintura saiu', passagem: 'A passagem saiu', ponte: 'A ponte saiu', rio: 'O rio saiu', lago: 'O lago saiu', muralha: 'A muralha saiu' }
 
 /** No mapa em branco a forma nasce de grama, a cor que a maquete já mostrava ao puxar; o cartão muda depois. */
 const comChao = <T extends { readonly material?: MaterialDoRelevo }>(escolhas: T): T =>

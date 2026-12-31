@@ -40,6 +40,7 @@ const SEM_CHAMA_NO_MEIO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'rodaGigante', 'carrossel', 'montanhaRussa', 'portalDoPasseio', 'palcoDeTeatro',
   'pocaDeLava', 'bombaVulcanica', 'colunaDeBasalto', 'pedraEmCorda', 'altarDeLava', 'forjaDeLava', 'canalDeLava', 'estatuaDePedraNegra',
   'fornoDeFundicao', 'letreiroDeco', 'sirene', 'bombaDeGasolina', 'caminhaoAntigo', 'meiaLagarta', 'tanqueDeGuerra',
+  'muralhaPortao', 'porticoDeEntrada', 'portaoDoMar', 'torreDeComando',
 ])
 
 /** A vela que não fica no meio da peça: em frações da largura e da altura, a partir do meio (`CHAMA_DO_CRIADO_MUDO`, no desenho dele). */
