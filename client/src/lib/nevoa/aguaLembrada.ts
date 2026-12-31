@@ -6,8 +6,9 @@
  * mestre não mexe, isto não custa nada: a lembrança guarda só quais eram as águas. A sala que inunda fica de fora, porque ela muda
  * sozinha e a jogadora a acompanha; a que virou secreta some na hora.
  */
-import type { Agua, RegionPoint } from '../../types/map'
+import type { Agua, Prop, RegionPoint } from '../../types/map'
 import { numeroDaCelula } from '../agua/celulasDoRecorte'
+import { comOCorte } from '../agua/comporta'
 import { larguraDoRio } from '../agua/dados'
 import { curvaGuardada, distanciaAoTraco } from '../agua/forma'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
@@ -94,6 +95,8 @@ function ondeMudou(antes: Agua | null, agora: Agua | null, grid: number): Box[] 
 export interface OlharNaAgua {
   /** As águas do piso, também as que a zona oculta tapa. */
   readonly aguas: readonly Agua[] | undefined
+  /** Os objetos do mapa do mestre: a comporta que ele fecha seca o rio, e isso também é a água mudar. */
+  readonly props: readonly Prop[]
   readonly lembrado: AguasLembradas | undefined
   readonly grid: number
   readonly conhece: Conhecido
@@ -163,7 +166,8 @@ function depoisDoOlhar(olhar: OlharNaAgua, antes: Agua | null, agora: Agua | nul
 
 /** As águas que ela lembra depois deste olhar, e as casas em que o recorte usa a de antes. */
 export function aguasComoElaViu(olhar: OlharNaAgua): { readonly plano: { readonly aguas: AguasLembradas }; readonly velhas?: AguasVelhas } {
-  const { aguas = [], lembrado, cortar = iguala } = olhar
+  const { aguas: doMapa = [], props, grid, lembrado, cortar = iguala } = olhar
+  const aguas = doMapa.some((a) => a.tipo === 'rio') ? doMapa.map((a) => comOCorte(a, props, grid)) : doMapa
   // Sem lembrança (a tela da mesa, a mesa retomada), vale a água de agora.
   if (lembrado === undefined) return { plano: { aguas: aguas.length === 0 ? NENHUMA_AGUA : { ultimas: aguas, ordem: aguas.map((a) => a.id), mudadas: new Map() } } }
   const antes = new Map(lembrado.ultimas.map((a) => [a.id, a]))

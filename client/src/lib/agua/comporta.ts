@@ -76,6 +76,27 @@ export function corteDoRio(agua: Agua, props: readonly Prop[] | undefined, grid:
   return melhor
 }
 
+/** O rio com o corte das comportas junto: é a versão que a lembrança dela guarda (`lib/nevoa/aguaLembrada.ts`). Nunca no arquivo nem na mensagem. */
+interface RioComCorte extends Agua {
+  readonly corte: CorteDoRio
+}
+const comCorte = new WeakMap<Agua, RioComCorte>()
+
+/** A água como está agora, com o corte dela. Sem corte, a própria; o mesmo corte volta no mesmo objeto. */
+export function comOCorte(agua: Agua, props: readonly Prop[] | undefined, grid: number): Agua {
+  const corte = corteDoRio(agua, props, grid)
+  if (corte === null) return agua
+  const antes = comCorte.get(agua)
+  if (antes !== undefined && antes.corte.s === corte.s && antes.corte.segundos === corte.segundos) return antes
+  const agora: RioComCorte = { ...agua, corte }
+  comCorte.set(agua, agora)
+  return agora
+}
+
+const temCorte = (agua: Agua): agua is RioComCorte => 'corte' in agua
+/** O corte que o rio tinha quando ela o viu. */
+export const corteGuardado = (agua: Agua): CorteDoRio | null => (temCorte(agua) ? agua.corte : null)
+
 /** O ponto (px de mundo) cai no trecho seco do rio do mestre? (no anel, todo ponto) */
 export function noTrechoSeco(agua: Agua, corte: CorteDoRio | null, grid: number, x: number, y: number): boolean {
   if (corte === null) return false

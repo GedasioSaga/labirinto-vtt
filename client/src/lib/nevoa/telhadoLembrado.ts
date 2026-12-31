@@ -6,6 +6,7 @@
  */
 import type { Region, RegionPoint, Wall } from '../../types/map'
 import { roomHasRoof } from '../roomOps'
+import { mostly } from './amostras'
 import type { ClosedRoof } from './caixas'
 
 interface Lembradas<T> {
@@ -25,9 +26,13 @@ export interface TelhadosDela {
   readonly contornos: RegionPoint[][]
 }
 
-/** `aVista`: os jogadores veem o telhado desta sala (a camada dele não está escondida). */
-export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Lembradas<Region>, paredes: Lembradas<Wall>, memoryMode: boolean, aVista: (sala: Region) => boolean): TelhadosDela {
-  const deAgora: TelhadosDela = { fechados: new Set(closedRoofs.map((roof) => roof.id)), contornos: closedRoofs.map((roof) => roof.points) }
+/**
+ * `aVista`: os jogadores veem o telhado desta sala (a camada dele não está escondida). `naSecreta`: o ponto está numa sala secreta
+ * fechada, que para ela é chão aberto: a casa que mora lá não apaga nada do explorado.
+ */
+export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Lembradas<Region>, paredes: Lembradas<Wall>, memoryMode: boolean, aVista: (sala: Region) => boolean, naSecreta: (p: RegionPoint) => boolean): TelhadosDela {
+  const apagam = (tetos: readonly { readonly points: RegionPoint[] }[]): RegionPoint[][] => tetos.map(({ points }) => points).filter((points) => !mostly(points, naSecreta))
+  const deAgora: TelhadosDela = { fechados: new Set(closedRoofs.map((roof) => roof.id)), contornos: apagam(closedRoofs) }
   if (!memoryMode) return deAgora
   const lembradas = new Map(salas.items.filter(({ source }) => source === 'lembrado').map(({ item }) => [item.id, item]))
   // Quem só viu uma parede da casa já sabe que há uma casa ali.
@@ -39,6 +44,6 @@ export function telhadosComoElaViu(closedRoofs: readonly ClosedRoof[], salas: Le
   const semLembranca = closedRoofs.filter(({ id }) => !roomHasRoof(lembradas.get(id)?.room))
   return {
     fechados: new Set([...semLembranca, ...fechadas].map(({ id }) => id)),
-    contornos: [...semLembranca.filter(({ id }) => conhece(id)), ...fechadas].map(({ points }) => points),
+    contornos: apagam([...semLembranca.filter(({ id }) => conhece(id)), ...fechadas]),
   }
 }

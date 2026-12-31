@@ -1,5 +1,5 @@
 import type { Agua, Prop, RecorteDaAgua, RegionPoint } from '../../types/map'
-import { type CorteDoRio, corteDoRio } from './comporta'
+import { type CorteDoRio, corteDoRio, corteGuardado } from './comporta'
 import { larguraDoRio } from './dados'
 import { aguaNoInstante, enchenteParaJogador, origemDaEnchente } from './enchente'
 import { curvaGuardada, noFioDaAgua as arred } from './forma'
@@ -251,7 +251,7 @@ export function aguaParaJogador(
   const daArea = (): RecorteDaAgua | null =>
     versoes === undefined || versoes.length < 2 ? recorteDaArea(agua, grid, livre, talvez) : recorteDasVersoes(versoes.map((v): VersaoDoMar => ({ ...v, livre: livreEm(v.agua) })), grid, talvez)
   // O corte das comportas sai do mapa inteiro (a comporta secreta também seca o rio); a comporta, não.
-  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, corteDoRio(agua, props, grid), agua.anel === true) : daArea()
+  const recorte = agua.tipo === 'rio' ? recorteDoRio(xy, (larguraDoRio(agua) * grid) / 2, grid, livre, escondidoEm, versoes === undefined ? corteDoRio(agua, props, grid) : corteGuardado(agua), agua.anel === true) : daArea()
   if (recorte === null) return null
   // Sem nome (é do mestre) e sem a forma: só o que o desenho precisa.
   const saida: Agua = { id: agua.id, tipo: agua.tipo, pontos: [], cor: agua.cor, recorte: enchente === null ? recorte : { ...recorte, enchente } }

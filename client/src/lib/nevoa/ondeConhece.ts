@@ -10,38 +10,65 @@ import type { Box } from './caixas'
 const CASAS_DA_QUADRA = 16
 const BITS_DO_BYTE = 8
 
-export type OndeConhece = (caixa: Box) => boolean
+/** Para saber até onde vai o que ela conhece de uma peça, a conta é mais fina. */
+const CASAS_DA_QUADRA_FINA = 4
 
-/** `caixas`: os anéis da visão, os cômodos que ela conhece e as zonas pintadas pelo pincel de revelar. */
-export function ondeConhece(map: Pick<MapData, 'width' | 'height' | 'grid'>, explored: Exploration | undefined, caixas: readonly Box[]): OndeConhece {
-  const lado = CASAS_DA_QUADRA * (explored?.cell ?? map.grid)
+export type OndeConhece = (caixa: Box) => boolean
+/** A menor caixa, em quadras de quatro casas, com tudo o que ela conhece dentro desta; `null` = nada. */
+export type CaixaDoConhecido = (caixa: Box) => Box | null
+type Cena = Pick<MapData, 'width' | 'height' | 'grid'>
+
+/** As quadras que ela pode conhecer, e as que uma caixa toca. O que passa da borda conta na da beira: nunca vira "não conhece". */
+function quadrasMarcadas(map: Cena, explored: Exploration | undefined, caixas: readonly Box[], casas: number): { lado: number; colunas: number; marcadas: Uint8Array; toca: (b: Box) => [i0: number, i1: number, j0: number, j1: number] } {
+  const lado = casas * (explored?.cell ?? map.grid)
   const colunas = Math.max(1, Math.ceil((map.width * map.grid) / lado))
   const linhas = Math.max(1, Math.ceil((map.height * map.grid) / lado))
   const marcadas = new Uint8Array(colunas * linhas)
-  // O que passa da borda conta na quadra da beira, na marca e na pergunta: nunca vira "não conhece".
   const naColuna = (v: number): number => Math.min(colunas - 1, Math.max(0, v))
   const naLinha = (v: number): number => Math.min(linhas - 1, Math.max(0, v))
+  const toca = (b: Box): [number, number, number, number] => [naColuna(Math.floor(b.minX / lado)), naColuna(Math.floor(b.maxX / lado)), naLinha(Math.floor(b.minY / lado)), naLinha(Math.floor(b.maxY / lado))]
   const marcarCaixa = (b: Box): void => {
-    const [de, ate] = [naColuna(Math.floor(b.minX / lado)), naColuna(Math.floor(b.maxX / lado))]
-    for (let j = naLinha(Math.floor(b.minY / lado)); j <= naLinha(Math.floor(b.maxY / lado)); j += 1) marcadas.fill(1, j * colunas + de, j * colunas + ate + 1)
+    const [de, ate, j0, j1] = toca(b)
+    for (let j = j0; j <= j1; j += 1) marcadas.fill(1, j * colunas + de, j * colunas + ate + 1)
   }
   caixas.forEach(marcarCaixa)
   if (explored !== undefined) {
     explored.rings.forEach(marcarCaixa)
     marcarExplorado(explored, (coluna, linha) => {
-      marcadas[naLinha(Math.floor(linha / CASAS_DA_QUADRA)) * colunas + naColuna(Math.floor(coluna / CASAS_DA_QUADRA))] = 1
+      marcadas[naLinha(Math.floor(linha / casas)) * colunas + naColuna(Math.floor(coluna / casas))] = 1
     })
   }
+  return { lado, colunas, marcadas, toca }
+}
+
+/** `caixas`: os anéis da visão, os cômodos que ela conhece e as zonas pintadas pelo pincel de revelar. */
+export function ondeConhece(map: Cena, explored: Exploration | undefined, caixas: readonly Box[]): OndeConhece {
+  const { colunas, marcadas, toca } = quadrasMarcadas(map, explored, caixas, CASAS_DA_QUADRA)
   return (b) => {
     if (!(b.minX <= b.maxX && b.minY <= b.maxY)) return true
-    const [i0, i1] = [naColuna(Math.floor(b.minX / lado)), naColuna(Math.floor(b.maxX / lado))]
-    const j1 = naLinha(Math.floor(b.maxY / lado))
-    for (let j = naLinha(Math.floor(b.minY / lado)); j <= j1; j += 1) for (let i = i0; i <= i1; i += 1) if (marcadas[j * colunas + i] === 1) return true
+    const [i0, i1, j0, j1] = toca(b)
+    for (let j = j0; j <= j1; j += 1) for (let i = i0; i <= i1; i += 1) if (marcadas[j * colunas + i] === 1) return true
     return false
   }
 }
 
-/** As células exploradas, de oito em oito: as duas pontas do byte bastam, porque ele é menor que a quadra. */
+/** Idem, para a pergunta "até onde ela conhece esta peça?". */
+export function caixaDoConhecido(map: Cena, explored: Exploration | undefined, caixas: readonly Box[]): CaixaDoConhecido {
+  const { lado, colunas, marcadas, toca } = quadrasMarcadas(map, explored, caixas, CASAS_DA_QUADRA_FINA)
+  return (b) => {
+    const [i0, i1, j0, j1] = toca(b)
+    let [minI, maxI, minJ, maxJ] = [Infinity, -Infinity, Infinity, -Infinity]
+    for (let j = j0; j <= j1; j += 1) {
+      for (let i = i0; i <= i1; i += 1) {
+        if (marcadas[j * colunas + i] !== 1) continue
+        ;[minI, maxI, minJ, maxJ] = [Math.min(minI, i), Math.max(maxI, i), Math.min(minJ, j), Math.max(maxJ, j)]
+      }
+    }
+    return minI > maxI ? null : { minX: minI * lado, maxX: (maxI + 1) * lado, minY: minJ * lado, maxY: (maxJ + 1) * lado }
+  }
+}
+
+/** As células exploradas, de oito em oito: as duas pontas do byte bastam, porque ele é menor que a quadra, ou cabe na folga de quem pergunta. */
 function marcarExplorado(exp: Exploration, marcar: (coluna: number, linha: number) => void): void {
   const ultima = exp.cols * exp.rows - 1
   for (let i = 0; i < exp.bits.length; i += 1) {
