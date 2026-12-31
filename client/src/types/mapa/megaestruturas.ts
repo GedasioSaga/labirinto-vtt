@@ -3,6 +3,7 @@
  * objeto, água, muralha com andar, abismo, elevador, escada, veículo e gente); aqui fica só a lista do que ela pôs e o que o mestre escolheu, para
  * poder mudar, refazer e tirar. É do mestre: nunca vai ao jogador (`lib/nevoa/pacoteDoRecorte.ts`), porque contaria o que há lá dentro.
  */
+import type { CrescimentoDoMapa } from './marinha'
 import type { NoPiso } from './pisos'
 
 export const TIPOS_DE_MEGA = ['torreFabrica', 'barragem'] as const
@@ -80,4 +81,6 @@ export interface MegaNoMapa extends EscolhasDaMega, NoPiso {
   /** O resumo do que foi posto: diferente do de agora, o mestre mexeu, e Refazer pergunta antes. */
   readonly marca: string
   readonly pecas: readonly PecaDaMega[]
+  /** O mapa cresceu para ela: tirada, ele volta (`regras/megaestruturas/tamanho.ts`). Ausente = ela coube no que havia. */
+  readonly cresceu?: CrescimentoDoMapa
 }

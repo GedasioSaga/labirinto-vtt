@@ -8,7 +8,7 @@ import { naRepeticao, type Obra, type Pincel } from '../apoioDaLoja'
 import { dentro, puxar } from '../apoioDaTransmissao'
 import { sorte } from '../basesNoCeu/apoio'
 import { sujo } from '../dieselpunk/apoio'
-import { barra, caixa, elipse, menos, poligono, uniao, type Forma } from '../formas'
+import { barra, caixa, elipse, menos, poligono, uniao, type Forma, type Ponto } from '../formas'
 import { FULIGEM, juntos, naMedida, porRachadura, porRebites, rebitesNaReta, type Estado, type VersaoDaMaquina, type VersoesDaMaquina } from '../vapor/apoio'
 
 const VAO: Rgb = [0x1c, 0x1a, 0x20]
@@ -80,26 +80,45 @@ export const ponteDeTrelica: VersoesDaMaquina = { inteira: ponte('inteira'), gas
 // ---------- a sombra ----------
 
 const NOITE: Rgb = [0x1b, 0x1b, 0x2b]
-type Colosso = 'torre' | 'muralha' | 'gigante' | 'cidade'
+type Colosso = 'torre' | 'muralha' | 'muralhaEmPe' | 'gigante' | 'cidade'
 
 /** A silhueta deitada no chão, com o pé à esquerda e a ponta à direita, numa meia medida de 1. */
-const SILHUETAS: Readonly<Record<Exclude<Colosso, 'muralha'>, readonly (readonly [number, number, number, number])[]>> = {
+const SILHUETAS: Readonly<Record<Exclude<Colosso, 'muralha' | 'muralhaEmPe'>, readonly (readonly [number, number, number, number])[]>> = {
   // O pé dela começa na beira da torre: por baixo, ela escureceria o salão de quem está dentro.
   torre: [[-0.5, -0.44, 0.1, 0.44], [0, -0.33, 0.52, 0.33], [0.4, -0.2, 0.92, 0.2], [0.9, -0.06, 1.16, 0.06], [-0.2, -0.58, 0.44, -0.42], [-0.4, 0.42, 0.62, 0.58]],
   gigante: [[-1, -0.46, 0.36, 0.46], [0.3, -0.26, 0.86, 0.26], [-0.5, -0.82, 0.3, -0.44], [-0.5, 0.44, 0.42, 0.82], [0.84, -0.18, 1.02, -0.06], [0.84, 0.06, 1.02, 0.18]],
   cidade: [[-0.9, -0.7, 0.3, 0.7], [0.2, -0.5, 0.56, -0.16], [0.2, 0.06, 0.84, 0.3], [0.2, 0.44, 0.5, 0.6]],
 }
 
-const sombra = (qual: Colosso): VersaoDaMaquina => naMedida(16, 16).versao((o, a, b) => {
+/** A casa encostada no meio da barragem (`regras/megaestruturas/barragem.ts`), contada do meio da sombra, em casas. O chão dela não escurece. */
+const CASA_AO_PE = [-8.45, -0.95, 5.25, 7.15] as const // as const: os quatro lados
+
+/** A sombra de uma parede comprida: o pé corre ao longo dela, e as torres saltam na beira de longe. `comprida` e `funda` são as meias medidas. */
+const daParede = (comprida: number, funda: number): readonly (readonly (readonly [number, number])[])[] => [
+  [[-comprida, -funda], [comprida - 2 * funda * 0.62, -funda], [comprida - funda * 0.5, funda * 0.56], [-comprida + funda * 0.76, funda * 0.56]],
+  ...[-0.72, -0.08, 0.6].map((u) => {
+    const de = u * (comprida - funda)
+    return [[de, funda * 0.4], [de + funda * 0.7, funda * 0.4], [de + funda * 0.7, funda * 0.94], [de, funda * 0.94]] as const // as const: os cantos são pares
+  }),
+]
+
+const sombra = (qual: Colosso, comCasa = false): VersaoDaMaquina => naMedida(16, 16).versao((o, a, b) => {
   const lado = Math.min(a, b)
-  // A da muralha corre ao longo dela, com o pé em cima e as torres saltando na beira de baixo; as outras deitam na diagonal.
-  const q = qual === 'muralha' ? o : o.em(0, 0, Math.PI / 4)
-  const partes = qual === 'muralha'
-    ? [poligono([[-a, -b], [a - 2 * b * 0.62, -b], [a - b * 0.5, b * 0.56], [-a + b * 0.76, b * 0.56]]), ...[-0.72, -0.08, 0.6].map((u) => caixa(u * (a - b), b * 0.4, u * (a - b) + b * 0.7, b * 0.94, lado * 0.05))]
+  // A da muralha corre ao longo dela, com o pé em cima ou, em pé, à esquerda; as outras deitam na diagonal.
+  const emPe = qual === 'muralhaEmPe'
+  const reta = qual === 'muralha' || qual === 'muralhaEmPe'
+  const q = reta ? o : o.em(0, 0, Math.PI / 4)
+  const partes = reta
+    ? (emPe ? daParede(b, a) : daParede(a, b)).map((pontos) => poligono(pontos.map(([x, y]): Ponto => (emPe ? [y, x] : [x, y]))))
     : SILHUETAS[qual].map(([x0, y0, x1, y1]) => caixa(x0 * lado, y0 * lado, x1 * lado, y1 * lado, lado * 0.04))
-  const forma = partes.reduce((soma, parte) => uniao(soma, parte))
+  const inteira = partes.reduce((soma, parte) => uniao(soma, parte))
+  const [c0, l0, c1, l1] = (emPe ? [CASA_AO_PE[1], CASA_AO_PE[0], CASA_AO_PE[3], CASA_AO_PE[2]] : CASA_AO_PE).map((v) => v * 56)
+  const forma = comCasa ? menos(inteira, caixa(c0, l0, c1, l1)) : inteira
   // Duas manchas, uma dentro da outra: a beira amolece para longe, como a sombra de quem é muito alto.
   q.chapa(forma, 0.1, NOITE, 1, { camada: 1, alfa: 0.26, contorno: 0, bisel: 0, suave: lado * 0.07 })
   q.chapa(forma, 0.2, NOITE, 2, { camada: 1, alfa: 0.24, contorno: 0, bisel: 0, suave: lado * 0.022 })
 })
-export const sombraDeColosso: VersoesDaMaquina = { torre: sombra('torre'), muralha: sombra('muralha'), gigante: sombra('gigante'), cidade: sombra('cidade') }
+export const sombraDeColosso: VersoesDaMaquina = {
+  torre: sombra('torre'), muralha: sombra('muralha'), gigante: sombra('gigante'), cidade: sombra('cidade'),
+  muralhaComCasa: sombra('muralha', true), muralhaEmPe: sombra('muralhaEmPe'), muralhaEmPeComCasa: sombra('muralhaEmPe', true),
+}

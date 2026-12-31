@@ -38,7 +38,7 @@ export const FICHAS_DAS_MEGAS: Readonly<Record<IdDaMega, MovelDaArteNova>> = {
     alturaDaSombra: 0,
     mora: 'chao',
     palavras: ['sombra', 'sombra no chão', 'sombra comprida', 'sombra de prédio', 'altura', ...DO_TEMA],
-    versoes: [{ id: 'torre', nome: 'De torre' }, { id: 'muralha', nome: 'De muralha' }, { id: 'gigante', nome: 'De gigante' }, { id: 'cidade', nome: 'De cidade' }],
+    versoes: [{ id: 'torre', nome: 'De torre' }, { id: 'muralha', nome: 'De muralha deitada' }, { id: 'gigante', nome: 'De gigante' }, { id: 'cidade', nome: 'De cidade' }, { id: 'muralhaComCasa', nome: 'De muralha deitada, com casa ao pé' }, { id: 'muralhaEmPe', nome: 'De muralha em pé' }, { id: 'muralhaEmPeComCasa', nome: 'De muralha em pé, com casa ao lado' }],
     riscos: [linha(-0.9, -0.5, -0.5, -0.9, 0.7, 0.4, 0.9, 0.9, 0.4, 0.7, -0.9, -0.5)],
   },
   // As duas do alto da barragem não barram: é a altura do chão que segura (`regras/muralha/geometria.ts`), como na muralha.

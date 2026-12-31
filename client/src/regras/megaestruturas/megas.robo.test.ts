@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ESTADOS_DA_MEGA, MATERIAIS_DA_MEGA, TAMANHOS_DA_MEGA, TIPOS_DE_MEGA, type EntradaDaMega, type EscolhasDaMega, type TipoDeMega } from '../../types/mapa/megaestruturas'
+import { buildRegionFromPoints } from '../../lib/drawingFactory'
+import { createEmptyMap } from '../../lib/mapFactory'
 import { comOTipoDeMega, LIMITES_DA_MEGA, MEGA_DE_FABRICA } from './escolhas'
-import { andarNaMega, mapaDoMestre } from './robo.testkit'
+import { comAMega, comAMegaRefeita, type MegaPosta } from './montar'
+import { plantaDaMega } from './planta'
+import { andarNaMega, GRADE, mapaDoMestre } from './robo.testkit'
+import { semAMega } from './tirar'
 
 /**
  * O ROBÔ DAS MEGAESTRUTURAS: 40 sementes de cada uma, com o tamanho, os andares, o estado, a entrada, o material, os canhões e as chaminés rodando
@@ -24,8 +29,41 @@ describe('as megaestruturas', () => {
     const mestre = mapaDoMestre()
     const ruins = TIPOS_DE_MEGA.flatMap((tipo) => Array.from({ length: SEMENTES }, (_, s) => {
       const e = escolhasDaSemente(tipo, s)
-      return andarNaMega(mestre, e, s % 6 === 0).erros.map((erro) => `${tipo} ${e.tamanho} ${e.andares} andares ${e.estado} semente ${e.semente} entrada ${e.entrada}: ${erro}`)
+      // De 5 em 5 a que se salva e se abre passa pelos quatro estados.
+      return andarNaMega(mestre, e, s % 5 === 0).erros.map((erro) => `${tipo} ${e.tamanho} ${e.andares} andares ${e.estado} semente ${e.semente} entrada ${e.entrada}: ${erro}`)
     }).flat())
     expect(ruins).toEqual([])
+  })
+
+  it('não nascem por cima do que o mestre tem noutro andar, e o mapa que cresceu volta ao tamanho dele', () => {
+    const inteira = (posta: MegaPosta | null): MegaPosta => {
+      if (posta === null) throw new Error('não coube')
+      return posta
+    }
+    let n = 0
+    const novoId = (): string => `id-${(n += 1)}`
+    const quadrado = (piso: number, x: number, y: number) => ({ ...buildRegionFromPoints(`porao${piso}`, [[x, y], [x + 8, y], [x + 8, y + 8], [x, y + 8]].map(([a, b]) => ({ x: a * GRADE, y: b * GRADE }))), piso })
+    const longeDe = ({ map, mega }: MegaPosta, id: string): boolean => {
+      const pontos = map.regions.find((r) => r.id === id)?.points ?? []
+      return pontos.length === 4 && pontos.every((p) => p.x <= mega.x || p.x >= mega.x + mega.largura || p.y <= mega.y || p.y >= mega.y + mega.altura)
+    }
+    // A masmorra fica embaixo do campo vazio em que ela seria posta, e uma 2ª mais funda, onde só a de três andares chega.
+    const doisAndares: EscolhasDaMega = { ...comOTipoDeMega(MEGA_DE_FABRICA, 'barragem'), tamanho: 'pequena', andares: 2 }
+    const campo = { ...createEmptyMap('campo', 'Campo', 210, 130, GRADE), regions: [quadrado(-1, 100, 60), quadrado(-2, 30, 60)] }
+    const posta = inteira(comAMega(campo, 0, doisAndares, plantaDaMega(doisAndares), { x: 80 * GRADE, y: 64 * GRADE }, novoId))
+    expect(longeDe(posta, 'porao-1'), 'a galeria na masmorra').toBe(true)
+    expect(longeDe(posta, 'porao-2'), 'o mais fundo não é dela').toBe(false)
+    const tres: EscolhasDaMega = { ...doisAndares, andares: 3 }
+    expect(longeDe(inteira(comAMegaRefeita(posta.map, posta.mega, tres, plantaDaMega(tres), novoId)), 'porao-2'), 'o andar novo na masmorra').toBe(true)
+
+    const mestre = mapaDoMestre()
+    const torre: EscolhasDaMega = { ...MEGA_DE_FABRICA, tamanho: 'pequena' }
+    const pequena = inteira(comAMega(mestre, 0, torre, plantaDaMega(torre), { x: 0, y: 0 }, novoId))
+    expect(pequena.map.width).toBeGreaterThan(mestre.width)
+    const maior: EscolhasDaMega = { ...torre, tamanho: 'media' }
+    const refeita = inteira(comAMegaRefeita(pequena.map, pequena.mega, maior, plantaDaMega(maior), novoId))
+    expect(refeita.map.width, 'sem a faixa da de antes').toBe(mestre.width + 1 + refeita.mega.largura / GRADE)
+    const { width, height } = semAMega(refeita.map, refeita.mega)
+    expect([width, height]).toEqual([mestre.width, mestre.height])
   })
 })

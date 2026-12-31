@@ -6,6 +6,7 @@ import {
 import type { MapData } from '../../types/map'
 import { LIMITES_DA_MEGA, LIMITES_DAS_COMPORTAS, LIMITES_DO_QUE_SE_MEXE, MEXE_DE_FABRICA, nomeDaMega, TETO_DA_GENTE_DA_MEGA } from '../../regras/megaestruturas/escolhas'
 import { isRecord } from '../fio/validar'
+import { isValidMapSide } from '../mapFactory'
 
 const TETO_DE_MEGAS = 40
 const TETO_DE_PECAS = 8000
@@ -35,6 +36,18 @@ function lerOQueSeMexe(v: unknown): OQueSeMexe {
   }
 }
 
+/** O tamanho do mapa antes e depois dela. Torto, ela fica e o mapa não volta sozinho. */
+function lerCrescimento(v: unknown): Pick<MegaNoMapa, 'cresceu'> {
+  const lados = (par: unknown): readonly [number, number] | null => {
+    if (!Array.isArray(par)) return null
+    const [largura, altura]: readonly unknown[] = par
+    return numero(largura) && numero(altura) && isValidMapSide(largura) && isValidMapSide(altura) ? [largura, altura] : null
+  }
+  if (!isRecord(v)) return {}
+  const [de, para] = [lados(v.de), lados(v.para)]
+  return de === null || para === null || de[0] > para[0] || de[1] > para[1] ? {} : { cresceu: { de, para } }
+}
+
 function lerMega(v: unknown): MegaNoMapa[] {
   if (!isRecord(v)) return []
   const tipo = daLista(TIPOS_DE_MEGA, v.tipo)
@@ -51,7 +64,7 @@ function lerMega(v: unknown): MegaNoMapa[] {
     id, nome: nome.trim() === '' ? nomeDaMega({ tipo, semente }) : nome.slice(0, TETO_DO_NOME_DA_MEGA), tipo, tamanho, andares: entre(Math.floor(andares), limites.andares), material, cor: v.cor, estado,
     mexe: lerOQueSeMexe(v.mexe), canhoes: contagem(canhoes, limites.canhoes), canhoesDeQuem, chamines: contagem(chamines, limites.chamines), hora, gente: entre(Math.floor(gente), [0, TETO_DA_GENTE_DA_MEGA]),
     entrada, semente: Math.floor(semente), ...(brilho === undefined ? {} : { brilho }), ...(tipo === 'barragem' && numero(comportas) ? { comportas: entre(Math.floor(comportas), LIMITES_DAS_COMPORTAS) } : {}), x, y, largura, altura, marca, ...(texto(placa) ? { placa } : {}),
-    pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca), ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}),
+    pecas: pecas.slice(0, TETO_DE_PECAS).flatMap(lerPeca), ...(numero(piso) && Number.isInteger(piso) && piso !== 0 ? { piso } : {}), ...lerCrescimento(v.cresceu),
   }]
 }
 

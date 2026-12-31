@@ -37,6 +37,14 @@ const QUEBRADOS: ReadonlySet<string> = new Set(['quebrado', 'coberto'])
 export const girarPonto = ({ largura, altura }: Pick<PlantaDaMega, 'largura' | 'altura'>, entrada: EntradaDaMega, [x, y]: Ponto): Ponto => (entrada === 1 ? [altura - y, x] : entrada === 2 ? [largura - x, altura - y] : entrada === 3 ? [y, largura - x] : [x, y])
 export const ladosVirados = ({ largura, altura }: Pick<PlantaDaMega, 'largura' | 'altura'>, entrada: EntradaDaMega): Ponto => (entrada % 2 === 0 ? [largura, altura] : [altura, largura])
 
+/** A sombra da parede conforme o lado para onde ela foi virada. A casa encostada nela só está na sombra quando a face dá para baixo ou para a direita. */
+function aoPeDaParede(p: PecaDaPlanta, entrada: EntradaDaMega): PecaDaPlanta {
+  const casa = entrada === 0 || entrada === 3 ? 'ComCasa' : ''
+  if (entrada % 2 === 0 || p.sombra === undefined) return { ...p, versao: `muralha${casa}` }
+  const { longe: [aoLongo, paraFora] } = p.sombra
+  return { ...p, versao: `muralhaEmPe${casa}`, lados: [p.lados[1], p.lados[0]], sombra: { longe: [paraFora, aoLongo] } }
+}
+
 /** A alavanca abre e fecha a comporta, e puxar de novo desfaz. Qualquer um que chegue perto puxa. */
 const alavanca = (alvos: readonly string[], valor: 'abrir' | 'fechar'): AutomacaoDoAcionavel => ({ quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: alvos.map((alvo) => ({ ligado: true, alvo, tipo: 'comporta', valor })) })
 
@@ -158,8 +166,10 @@ export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [o
 
   // As peças de medida certa: primeiro as que alguém aciona, para a alavanca já nascer sabendo quem.
   const porChave = new Map<string, string>()
-  const naMedida = (p: PecaDaPlanta): Prop => {
-    const prop = vestida(p.tipo, p.em, p.giro, p.versao, p.andar ?? 0, p.corpo)
+  const naMedida = (peca: PecaDaPlanta): Prop => {
+    const p = peca.sombra?.daParede === true ? aoPeDaParede(peca, entrada) : peca
+    const posta = vestida(p.tipo, p.em, p.giro, p.versao, p.andar ?? 0, p.corpo)
+    const prop = p.sombra === undefined ? posta : { ...posta, x: posta.x + p.sombra.longe[0] * grid, y: posta.y + p.sombra.longe[1] * grid }
     if (p.chave !== undefined) porChave.set(p.chave, prop.id)
     if (p.placa === true) placa = prop.id
     const alvos = (p.aciona ?? []).flatMap((chave) => porChave.get(chave) ?? [])
@@ -212,6 +222,7 @@ export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [o
   ]
   const mega: MegaNoMapa = {
     ...escolhas, id: dados.id, nome: dados.nome, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), marca: marcaDaMega(feito, pecas), pecas, ...doAndar(),
+    ...(feito.width === map.width && feito.height === map.height ? {} : { cresceu: { de: [map.width, map.height], para: [feito.width, feito.height] } }),
   }
   return { map: { ...feito, megaestruturas: [...(feito.megaestruturas ?? []).filter((m) => m.id !== mega.id), mega] }, mega }
 }

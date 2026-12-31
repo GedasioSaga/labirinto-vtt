@@ -89,6 +89,15 @@ export function andarNaMega(antes: MapData, escolhas: EscolhasDaMega, comDisco: 
   }
   if (escolhas.estado !== 'funcionando') for (const p of map.props) if (novas.has(p.id) && luzDoObjeto(p) !== null) erros.push(`${p.mobilia} aceso`)
 
+  // A luz vem de cima e da esquerda do mapa, seja qual for a entrada: a sombra cai para o outro lado, dentro do terreno dela.
+  const parede = map.props.filter((p) => p.mobilia === 'barragemReta')
+  const quemFaz: Xy = parede.length === 0 ? { x: mega.x + mega.largura / 2, y: mega.y + mega.altura / 2 } : { x: parede.reduce((s, p) => s + p.x, 0) / parede.length, y: parede.reduce((s, p) => s + p.y, 0) / parede.length }
+  for (const p of map.props) {
+    if (p.mobilia !== 'sombraDeColosso') continue
+    if (p.x <= quemFaz.x || p.y <= quemFaz.y) erros.push('a sombra cai contra a luz')
+    if (p.x - p.width / 2 < mega.x || p.y - p.height / 2 < mega.y || p.x + p.width / 2 > mega.x + mega.largura || p.y + p.height / 2 > mega.y + mega.altura) erros.push('a sombra vaza do terreno dela')
+  }
+
   const [ox, oy] = [mega.x - GRADE, mega.y - GRADE]
   const [L, A] = [Math.round(mega.largura / GRADE + 2) * POR_CASA, Math.round(mega.altura / GRADE + 2) * POR_CASA]
   const indice = (p: Xy): number => Math.round((p.y - oy) / PASSO) * L + Math.round((p.x - ox) / PASSO)
@@ -161,9 +170,8 @@ export function andarNaMega(antes: MapData, escolhas: EscolhasDaMega, comDisco: 
   for (const { desnivel, em } of portas) if (!alcanca(desnivel, em)) erros.push(`andar ${desnivel}: não chega na porta de ${onde(em)}`)
 
   // As listas que nascem com ela ficam no mapa, vazias; a hora é da cena, e fica.
-  const { width: _w, height: _h, gente: _g, aguas: _a, abismos: _b, plataformas: _p, carimbos: _c, alturas: _d, megaestruturas: _m, periodoFixo: _e, ...limpo } = semAMega(map, mega)
-  const { width: _w2, height: _h2, ...esperado } = antes
-  if (JSON.stringify(limpo) !== JSON.stringify(esperado)) erros.push('tirar não devolve o mapa de antes')
+  const { gente: _g, aguas: _a, abismos: _b, plataformas: _p, carimbos: _c, alturas: _d, megaestruturas: _m, periodoFixo: _e, ...limpo } = semAMega(map, mega)
+  if (JSON.stringify(limpo) !== JSON.stringify(antes)) erros.push('tirar não devolve o mapa de antes')
   if ([_g, _a, _b, _p, _c, _m].some((lista) => (lista ?? []).length > 0)) erros.push('tirar deixa coisa para trás')
 
   if (comDisco) {

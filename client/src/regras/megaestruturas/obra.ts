@@ -19,6 +19,17 @@ export interface RioDaPlanta {
   readonly largura: number
 }
 
+/**
+ * A sombra comprida: a luz do mapa vem sempre de cima e da esquerda, e por isso ela não vira com a planta. O `em` da peça é o meio de quem a faz, e
+ * daí ela cai para baixo e para a direita, seja qual for a entrada.
+ */
+export interface SombraDaPlanta {
+  /** Do meio de quem a faz ao meio dela, em casas do mapa. */
+  readonly longe: Ponto
+  /** É de uma parede comprida, com uma casa encostada na face: em pé, cai para o lado; e o chão da casa fica claro. */
+  readonly daParede?: true
+}
+
 /** A peça posta com a medida exata e, se for o caso, com o que ela faz. */
 export interface PecaDaPlanta {
   readonly tipo: TipoMobilia
@@ -47,6 +58,7 @@ export interface PecaDaPlanta {
   readonly corpo?: string
   /** Leva o nome dela no letreiro. */
   readonly placa?: true
+  readonly sombra?: SombraDaPlanta
   /** O que a peça já traz mudado. */
   readonly mais?: Pick<Prop, 'efeitos' | 'som'>
 }

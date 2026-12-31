@@ -5,6 +5,7 @@
  *
  * Cada comporta tem um rio só dela: fechada, a calha seca, e dá para andar no trecho seco.
  */
+import { LARGURA_DO_RIO } from '../../lib/agua/dados'
 import type { TipoMobilia } from '../../types/map'
 import type { MaterialDaMega } from '../../types/mapa/megaestruturas'
 import type { Ponto } from '../cidade/contas'
@@ -95,7 +96,7 @@ export const plantaDaBarragem: FazerAPlanta = (pedido) => {
     extras.rios.push({ pontos: [[x, EIXO + MEIO_ALTO_DA_BARRAGEM + 0.1], [x, pe - 1], [x + torto, pe + 2.4]], largura: RIO })
     o.posta({ tipo: 'comporta', em: [x, EIXO + MEIO_ALTO_DA_BARRAGEM + 0.35], lados: [RIO + 0.6, 1], giro: 0, comporta: true, chave: `comporta${i}`, livre: true, versao: i < abertas ? 'aberta' : 'fechada' })
   })
-  if (xDoRombo !== null) extras.rios.push({ pontos: [[xDoRombo, EIXO - 3.4], [xDoRombo + 0.4, EIXO], [xDoRombo - 0.3, pe - 2], [xDoRombo + 0.5, pe + 3]], largura: (ROMBO_DA_BARRAGEM[1] - ROMBO_DA_BARRAGEM[0]) * 0.94 })
+  if (xDoRombo !== null) extras.rios.push({ pontos: [[xDoRombo, EIXO - 3.4], [xDoRombo + 0.4, EIXO], [xDoRombo - 0.3, pe - 2], [xDoRombo + 0.5, pe + 3]], largura: Math.min(LARGURA_DO_RIO.max, (ROMBO_DA_BARRAGEM[1] - ROMBO_DA_BARRAGEM[0]) * 0.94) })
 
   // ---------- a parede ----------
   /** A face em degraus vai de uma torre à outra, partida em cada calha e no rombo. */
@@ -184,7 +185,7 @@ export const plantaDaBarragem: FazerAPlanta = (pedido) => {
   for (let i = 0; i < porTamanhoDaMega(pedido, 4, 5, 6); i += 1) o.solto(vale, 'lampiao', [W * ((i + 0.5) / porTamanhoDaMega(pedido, 4, 5, 6)), estrada - 2.2], { versao: 'posteDeRua', vezes: 1.2, folga: 0.15 }, 1.6)
   if (quebrada) for (let i = 0; i < 9; i += 1) o.solto(vale, o.escolhe(['monteDeEntulho', 'escombrosDePedra', 'sucataChapas', 'vigaCaida']), [o.entre(4, W - 4), o.entre(pe + 13, estrada + 4)], { giro: o.entre(0, 360) }, 2)
   o.beiraDeArvores(porTamanhoDaMega(pedido, 8, 11, 14), 3)
-  if (pedido.hora !== 'noite') o.posta({ tipo: 'sombraDeColosso', em: [cx + 1.6, EIXO + MEIA_PAREDE + 7.4], lados: [W - 5, 14.8], giro: 0, versao: 'muralha', livre: true })
+  if (pedido.hora !== 'noite') o.posta({ tipo: 'sombraDeColosso', em: [cx, EIXO], lados: [W - 5, 14.8], giro: 0, sombra: { longe: [1.6, MEIA_PAREDE + 7.4], daParede: true }, livre: true })
 
   // ---------- por dentro: a galeria, o salão das turbinas e a sala de comando ----------
   const doAndar: AndarDaPlanta[] = []

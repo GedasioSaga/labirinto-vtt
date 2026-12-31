@@ -239,7 +239,7 @@ export const plantaDaTorre: FazerAPlanta = (pedido) => {
   if (quebrada) for (let i = 0; i < 10; i += 1) o.solto(praca, o.escolhe(['monteDeEntulho', 'escombrosDePedra', 'vigaCaida', 'sucataChapas']), naCidade(o.sorte(), o.entre(1.5, 11)), { giro: o.entre(0, 360) }, 2)
   o.beiraDeArvores(porTamanhoDaMega(pedido, 4, 5, 7), 2.8)
   // A sombra do colosso cai para baixo e para a direita, por cima das pontes, do poço e das casas.
-  if (pedido.hora !== 'noite') o.posta({ tipo: 'sombraDeColosso', em: la(R * 0.72, R * 0.72), lados: [R * 2.1, R * 2.1], giro: 0, versao: 'torre', livre: true })
+  if (pedido.hora !== 'noite') o.posta({ tipo: 'sombraDeColosso', em: la(0, 0), lados: [R * 2.1, R * 2.1], giro: 0, versao: 'torre', sombra: { longe: [R * 0.72, R * 0.72] }, livre: true })
 
   // ---------- os outros andares ----------
   const doAndar: AndarDaPlanta[] = []

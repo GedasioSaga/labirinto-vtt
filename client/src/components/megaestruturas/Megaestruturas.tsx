@@ -210,6 +210,13 @@ function PerguntaDoRefazer({ nome, aoRefazer, aoDeixar }: { readonly nome: strin
   )
 }
 
+/** O que aconteceu com o mapa que tinha crescido para a que saiu agora. */
+function oTamanho({ cresceu }: MegaNoMapa): string {
+  if (cresceu === undefined) return ''
+  const { width, height } = useMapStore.getState().map
+  return width < cresceu.para[0] || height < cresceu.para[1] ? ` O mapa voltou a ${width} por ${height}.` : ' O mapa ficou do tamanho em que está, porque há mais coisa na parte nova.'
+}
+
 type Fazer = (pedir: () => Promise<VoltaDoPedidoDaMega>, pronto: (mega: MegaNoMapa) => string) => Promise<void>
 
 function MegaDoMapa({ mega, ocupada, fazer, dizer }: { readonly mega: MegaNoMapa; readonly ocupada: boolean; readonly fazer: Fazer; readonly dizer: (recado: string) => void }) {
@@ -232,7 +239,7 @@ function MegaDoMapa({ mega, ocupada, fazer, dizer }: { readonly mega: MegaNoMapa
           <button type="button" className="lb-btn" aria-label={`Ir até ${nome}`} onClick={() => irAte(mega)}>Ir</button>
           <button type="button" className="lb-btn" aria-label={`Mudar as escolhas de ${nome}`} onClick={() => mudarAMega(mega)}>Mudar</button>
           <button type="button" className="lb-btn" aria-label={`Refazer ${nome}`} disabled={ocupada} onClick={() => (megaMexida(mega.id) ? setPergunta(true) : refazer())}>Refazer</button>
-          <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={() => dizer(tirarMega(mega.id) ? `${nome} saiu do mapa. Ctrl+Z traz de volta.` : PRESA)}>Tirar</button>
+          <button type="button" className="lb-btn" aria-label={`Tirar ${nome}`} disabled={ocupada} onClick={() => dizer(tirarMega(mega.id) ? `${nome} saiu do mapa.${oTamanho(mega)} Ctrl+Z traz de volta.` : PRESA)}>Tirar</button>
         </div>
       )}
       <details className="lb-megas__mexe">
