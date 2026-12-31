@@ -30,7 +30,7 @@ it('no mapa do mundo o painel não oferece Sinalizar, Marcações, Medir nem Las
   const painel = (noMundo: boolean): string => { act(() => raiz.render(
     <PlayerPanel
       characters={[{ id: 't1', name: 'Lara' }]} characterColor="#fff" settings={DEFAULT_PLAYER_SETTINGS} onSettingsChange={NADA} onFocusToken={NADA}
-      signalArmed={false} onToggleSignal={NADA} measureArmed={false} onToggleMeasure={NADA} laserArmed={false} onToggleLaser={NADA} onToggleNote={NADA} noMundo={noMundo}
+      signalArmed={false} onToggleSignal={NADA} measureArmed={false} onToggleMeasure={NADA} laserArmed={false} onToggleLaser={NADA} onToggleNote={NADA} onRenameToken={NADA} onChangeTokenPhoto={async () => {}} noMundo={noMundo}
     />,
   )); return caixa.textContent ?? '' }
   for (const peca of ['Sinalizar', 'Marcações', 'Medir', 'Laser']) {
