@@ -21,4 +21,5 @@ export function coisaDaLoja(item: LojaItem): CoisaNoPalco {
   const { acervo } = mercadoriaDeAgora(item)
   return noPalco(item.nome, acervo?.categoria, acervo?.imagem)
 }
+export const SO_MOEDAS_INTEIRAS = 'Escreva o preço em moedas inteiras.'
 export const porQue = (erro: unknown): string => (erro instanceof Error ? erro.message : String(erro))

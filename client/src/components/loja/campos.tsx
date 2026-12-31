@@ -28,6 +28,18 @@ export function Numero({ rotulo, valor, max, dica, aoMudar }: { rotulo: string; 
     </Campo>
   )
 }
+/** O preço: texto, e não número, para "1.500" valer como se escreve aqui. Ao sair, mostra sempre o que a loja tem: o que não é preço volta. */
+export function Preco({ rotulo, valor, dica, aoMudar }: { rotulo: string; valor: string; dica?: string; aoMudar: (texto: string) => void }) {
+  return (
+    <Campo rotulo={rotulo}>
+      <input key={valor} className="gr-texto" inputMode="numeric" defaultValue={valor} placeholder={dica} autoComplete="off" onKeyDown={noEnter} onBlur={({ currentTarget }) => {
+        const { value } = currentTarget
+        currentTarget.value = valor
+        if (value !== valor) aoMudar(value)
+      }} />
+    </Campo>
+  )
+}
 export function Faixa({ rotulo, valor, min, max, passo = 1, dizer = String, aoMudar }: { rotulo: string; valor: number; min: number; max: number; passo?: number; dizer?: (n: number) => string; aoMudar: (n: number) => void }) {
   return (
     <div className="gr-campo">

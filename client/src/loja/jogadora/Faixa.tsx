@@ -100,7 +100,7 @@ export function FazeresDela({ vitrine: { tem }, mesa, esperando, caderno, aoPaga
       </button>
       {tem.includes('pechincha') && <button type="button" className="bt bt--alto" disabled={!vale || esperando} onClick={aoPechinchar}><Icone nome="boca" />Pechinchar</button>}
       <div className="fazeres__pe">
-        {tem.includes('recompra') && <button type="button" className="bt bt--leve" aria-expanded={caderno} onClick={aoCaderno}><Icone nome="caderno" />Caderno</button>}
+        {(tem.includes('recompra') || tem.includes('balcao')) && <button type="button" className="bt bt--leve" aria-expanded={caderno} onClick={aoCaderno}><Icone nome="caderno" />Caderno</button>}
         {fila?.minhaVez === true && gente.length > 0 && <button type="button" className="bt bt--leve" onClick={aoPassarAVez}>Passar a vez</button>}
         <button type="button" className="bt bt--leve" onClick={aoSair}><Icone nome="porta" />Sair</button>
       </div>

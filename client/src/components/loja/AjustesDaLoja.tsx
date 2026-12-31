@@ -1,7 +1,6 @@
 /** OS AJUSTES DO MESTRE, em abas: o lugar, a coisa escolhida, o mundo, as pessoas e as regras. Cada coisa tem um lugar só para mexer nela. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ITEM_PRECO_MAX } from '../../lib/leituraDoItem'
-import { LOJA_DEFEITO_MAX, LOJA_ESTOQUE_MAX, LOJA_NOME_MAX, precoEmMoedas, precoSemOProprio } from '../../lib/loja'
+import { LOJA_DEFEITO_MAX, LOJA_ESTOQUE_MAX, LOJA_NOME_MAX, mercadoriaDeAgora, precoEmMoedas, precoSemOProprio } from '../../lib/loja'
 import { FotoDaCoisa } from '../../loja/FotoDaCoisa'
 import { Icone } from '../../loja/Icone'
 import { nitidezDaTela, type Fotos } from '../../loja/palco/fotos'
@@ -11,6 +10,7 @@ import { POR_PAGINA, prateleirasDe } from '../../regras/loja/doPino'
 import { ESCOLHAS, GRUPOS_DE_ESCOLHAS, regrasDeFabrica, soAsMudadas, type RegrasDaLoja } from '../../regras/loja/escolhas'
 import { HUMOR_DE_SEMPRE, JEITOS, JEITOS_DA_LOJA, JEITO_DE_FABRICA, NOTICIAS_DE_FABRICA } from '../../regras/loja/jeitos'
 import { NOTICIAS_MAX, NOTICIA_NOME_MAX, NOTICIA_PCT, POR_PAGINA_MAX, POR_PAGINA_MIN, QUEM_NOME_MAX, SENHA_MAX } from '../../regras/loja/leitura'
+import { corteDaLoja, precoDaEtiqueta } from '../../regras/loja/precos'
 import { NOME_DO_MODELO_MAX } from '../../loja/modelos/modelosSalvos'
 import type { LojaAoVivo } from '../../regras/loja/aoVivo'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
@@ -18,8 +18,8 @@ import { ponteDaLoja } from '../../stores/lojaAoVivoStore'
 import { useModelosDeLojaStore } from '../../stores/modelosDeLojaStore'
 import type { LojaItem } from '../../types/map'
 import type { LojaDoMestre, LugarDaLoja, NoticiaDaLoja } from '../../types/mapa/loja'
-import { Bloco, Campo, Faixa, Liga, Numero, Seg, Texto } from './campos'
-import { coisaDaLoja, porQue, type Avisar } from './tipos'
+import { Bloco, Campo, Faixa, Liga, Numero, Preco, Seg, Texto } from './campos'
+import { coisaDaLoja, porQue, SO_MOEDAS_INTEIRAS, type Avisar } from './tipos'
 import type { GestosDaLoja } from './useGestosDaLoja'
 
 export type AbaDaLoja = 'lugar' | 'coisa' | 'mundo' | 'pessoas' | 'regras'
@@ -197,22 +197,33 @@ function AbaCoisa(props: Props) {
 
 const EXPOR = [{ id: 'sozinho', texto: 'Sozinha' }, { id: 'pe', texto: 'Em pé' }, { id: 'moldura', texto: 'Na moldura' }] as const // as const: os ids são as três opções, não textos quaisquer
 
-function UmaCoisa({ fotos, item, regras, mudar, aoTirar }: Props & { item: LojaItem }) {
+/** O preço que ela lê hoje, com as notícias e a falta na conta, e até onde a pechincha o leva. O segundo número só o mestre vê. */
+function precoDeHoje(item: LojaItem, preco: number, regras: RegrasDaLoja, { vitrine }: LojaDoMestre): string {
+  const mundo = { regras, loja: { noticias: vitrine.noticias ?? [], jeito: vitrine.jeito ?? JEITO_DE_FABRICA } }
+  const hoje = precoDaEtiqueta(mundo, { preco, qtd: item.estoque ?? Number.POSITIVE_INFINITY, comum: item.comum ?? item.estoque ?? 1, novidade: item.novidade === true, coisa: { tipo: mercadoriaDeAgora(item).acervo?.categoria ?? '' } })
+  const etiqueta = hoje === preco ? '' : `Hoje a etiqueta mostra ${hoje}. `
+  return hoje === 0 || !regras.pechincha.liga ? etiqueta.trim() : `${etiqueta}Na pechincha, a loja desce até ${Math.max(1, Math.ceil(hoje * (1 - corteDaLoja(mundo))))}.`
+}
+
+function UmaCoisa({ fotos, item, loja, regras, mudar, aoTirar, avisar }: Props & { item: LojaItem }) {
   const muda = (x: M.MudancaNaCoisa): void => mudar((l) => M.mudarMercadorias(l, [item.id], x))
   const coisa = useMemo(() => coisaDaLoja(item), [item])
   const doAcervo = item.acervo !== undefined
   const preco = precoEmMoedas(item)
+  const hoje = preco === null ? '' : precoDeHoje(item, preco, regras, loja)
   return (
     <>
       <div className="coisa-aberta"><FotoDaCoisa fotos={fotos} coisa={coisa} lado={190} modo="livre" jeito={item.expor} /></div>
       <Texto rotulo="Nome da coisa" valor={item.nome} max={LOJA_NOME_MAX} aoMudar={(nome) => muda({ nome })} />
       <div className="duas duas--campos">
-        <Numero rotulo="Preço" valor={item.preco} max={ITEM_PRECO_MAX} dica={doAcervo ? `${precoSemOProprio(item)} (Acervo)` : '0'} aoMudar={(texto) => {
+        <Preco rotulo="Preço" valor={item.preco} dica={doAcervo ? `${precoSemOProprio(item)} (Acervo)` : '0'} aoMudar={(texto) => {
           const novo = M.precoEscrito(texto)
-          if (novo !== undefined) muda({ preco: novo })
+          if (novo === undefined) avisar(SO_MOEDAS_INTEIRAS, true)
+          else if (novo !== item.preco) muda({ preco: novo })
         }} />
         {item.estoque !== undefined && <Numero rotulo="Quantas há" valor={String(item.estoque)} max={LOJA_ESTOQUE_MAX} aoMudar={(texto) => texto !== '' && muda({ estoque: Number(texto) })} />}
       </div>
+      {hoje !== '' && <p className="gr-nota">{hoje}</p>}
       {preco === null && <p className="gr-nota gr-nota--forte">Este preço está em texto. Escreva um número: até lá ela não sai à venda.</p>}
       <Liga rotulo="Não acaba" nota="Sem contar quantas restam." ligado={item.estoque === undefined} aoMudar={(semFim) => muda({ estoque: semFim ? null : 1 })} />
       <Liga rotulo="Em destaque" nota="Maior, no meio da vitrine. Até três por página." ligado={item.destaque === true} aoMudar={(destaque) => muda({ destaque })} />

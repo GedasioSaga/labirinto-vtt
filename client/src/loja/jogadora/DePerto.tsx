@@ -1,4 +1,4 @@
-import type { CoisaNaVitrine, MesaDela } from '../../regras/loja/vista'
+import type { ChaveNaTela, CoisaNaVitrine, MesaDela } from '../../regras/loja/vista'
 import { CONTA_ATE } from '../../regras/loja/pechincha'
 import { FotoDaCoisa } from '../FotoDaCoisa'
 import { Icone, Moedas } from '../Icone'
@@ -64,19 +64,34 @@ export function CartaDePerto({ fotos, coisa: m, mesa, lado, pechincha, aoPor, ao
   )
 }
 
-/** O que ela vendeu hoje e ainda pode pegar de volta. */
-export function CadernoDela({ mesa, aoPegar, aoFechar }: { mesa: MesaDela; aoPegar: (r: string) => void; aoFechar: () => void }) {
+const SENHA_MAX = 40
+/** O que ela vendeu hoje e ainda pode pegar de volta, e onde dizer a palavra que abre o que está debaixo do balcão. */
+export function CadernoDela({ tem, mesa, aoPegar, aoDizer, aoFechar }: { tem: readonly ChaveNaTela[]; mesa: MesaDela; aoPegar: (r: string) => void; aoDizer: (palavra: string) => void; aoFechar: () => void }) {
   return (
     <div className="caderno" role="dialog" aria-label="Caderno da loja">
       <button type="button" className="carta__x" aria-label="Fechar o caderno" onClick={aoFechar}><Icone nome="fechar" /></button>
       <h2>Caderno da loja</h2>
-      <div className="caderno__parte">
-        <h3>Vendido hoje</h3>
-        {mesa.recompra.length === 0 && <p>O que você vender aqui pode voltar hoje, pelo mesmo valor.</p>}
-        {mesa.recompra.map((x) => (
-          <p key={x.r} className="caderno__linha"><span><b>{x.nome}</b>{x.n > 1 ? ` (${x.n})` : ''}</span><button type="button" className="bt bt--papel" disabled={mesa.bolsa < x.valor} onClick={() => aoPegar(x.r)}>Pegar de volta por {x.valor}</button></p>
-        ))}
-      </div>
+      {tem.includes('recompra') && (
+        <div className="caderno__parte">
+          <h3>Vendido hoje</h3>
+          {mesa.recompra.length === 0 && <p>O que você vender aqui pode voltar hoje, pelo mesmo valor.</p>}
+          {mesa.recompra.map((x) => (
+            <p key={x.r} className="caderno__linha"><span><b>{x.nome}</b>{x.n > 1 ? ` (${x.n})` : ''}</span><button type="button" className="bt bt--papel" disabled={mesa.bolsa < x.valor} onClick={() => aoPegar(x.r)}>Pegar de volta por {x.valor}</button></p>
+          ))}
+        </div>
+      )}
+      {tem.includes('balcao') && (
+        <form className="caderno__parte caderno__senha" onSubmit={(e) => {
+          e.preventDefault()
+          const palavra = String(new FormData(e.currentTarget).get('senha') ?? '').trim()
+          e.currentTarget.reset()
+          if (palavra !== '') aoDizer(palavra)
+        }}>
+          <label htmlFor="senha-da-loja">Dizer uma palavra baixinho</label>
+          <input id="senha-da-loja" name="senha" className="campo-papel" autoComplete="off" maxLength={SENHA_MAX} />
+          <button type="submit" className="bt bt--papel">Dizer</button>
+        </form>
+      )}
     </div>
   )
 }

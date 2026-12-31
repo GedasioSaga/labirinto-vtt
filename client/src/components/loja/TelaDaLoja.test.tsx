@@ -6,6 +6,7 @@ import { novoItemDoCatalogo, type ItemDoCatalogo } from '../../lib/acervoDeItens
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { useLojaAoVivoStore } from '../../stores/lojaAoVivoStore'
 import { useMapStore } from '../../stores/mapStore'
 import type { Pin } from '../../types/map'
 import TelaDaLoja from './TelaDaLoja'
@@ -38,6 +39,7 @@ afterEach(() => {
   act(() => root.unmount())
   container.remove()
   vi.unstubAllGlobals()
+  useLojaAoVivoStore.setState({ lojas: [] })
 })
 
 /** O gesto, e o quadro seguinte: a vitrine acha a coisa e leva o cursor depois de se refazer. */
@@ -95,4 +97,40 @@ it('a loja antiga abre na vitrine sem mudar nada; o Acervo, o preço e a pratele
   expect(gravado()).toBe(antes)
   for (let i = 0; i < 3; i++) await teclar({ key: 'z', ctrlKey: true, shiftKey: true })
   expect(useMapStore.getState().map.pins[0]).toEqual(montada)
+})
+
+/** Escreve no campo e sai dele com Enter, como na plaqueta. */
+const escrever = (campo: HTMLInputElement, texto: string): Promise<void> =>
+  fazer(() => {
+    campo.focus()
+    campo.value = texto
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+  })
+
+it('o preço aceita o milhar com ponto e recusa o que não é número; o costume e o dia andam com o estoque; o diário e o preço de hoje aparecem', async () => {
+  useMapStore.getState().loadMap({
+    ...createEmptyMap('m', 'Vila', 1000, 1000, 50),
+    pins: [{ ...ANTIGA, loja: [{ id: 'm1', nome: 'Corda', preco: '20', estoque: 1, comum: 5 }], vitrine: { renovouNoDia: 0, regras: { renova: { liga: true, valor: 100 }, eventos: { liga: true } }, noticias: [{ id: 'n1', nome: 'A estrada fechou', categoria: 'Arma', pct: 50, ligada: true }] } }],
+  })
+  await fazer(() => root.render(<TelaDaLoja pinId="banca" aoFechar={() => undefined} />))
+  expect([loja()[0].estoque, useMapStore.getState().map.pins[0].vitrine?.renovouNoDia], 'abrir a loja renova o estoque do dia').toEqual([5, 1])
+
+  await escrever(achar('[aria-label="Preço de Corda"]'), '1.500')
+  expect(loja()[0].preco).toBe('1500')
+  await escrever(achar('[aria-label="Preço de Corda"]'), '200 moedas')
+  expect([loja()[0].preco, achar<HTMLInputElement>('[aria-label="Preço de Corda"]').value, achar('.recado').textContent]).toEqual(['1500', '1500', 'Escreva o preço em moedas inteiras.'])
+
+  // O que entra com a renovação ligada já nasce com o costume: senão nunca voltaria.
+  await fazer(() => achar<HTMLButtonElement>('.pasta__nome', 'Armas').click())
+  await fazer(() => achar<HTMLButtonElement>('.ladrilho__coisa', 'Espada curta').click())
+  await fazer(() => achar<HTMLButtonElement>('[aria-label="Mais uma: Espada curta"]').click())
+  expect([loja()[1].estoque, loja()[1].comum]).toEqual([2, 2])
+  await fazer(() => achar<HTMLButtonElement>('.nicho .peca[aria-label^="Espada curta"]').click())
+  // 135 × (1 − 0,19 da pechincha − 0,03 da loja generosa) = 105,3: a moeda sobe.
+  expect(achar('.lado__corpo').textContent).toContain('Hoje a etiqueta mostra 135. Na pechincha, a loja desce até 106.')
+
+  // O que aconteceu: o mais novo em cima, com o Desfazer só na venda.
+  const linha = (id: string, texto: string, venda?: string) => ({ id, quem: 'p1', texto, vez: Number(id), ...(venda === undefined ? {} : { venda }) })
+  await fazer(() => useLojaAoVivoStore.setState({ lojas: [{ mapId: 'm', pinId: 'banca', nome: 'Armazém', jeito: 'generoso', humor: 60, fila: null, pessoas: [], diario: [linha('2', 'Lara levou Corda, por 20', 'v1'), linha('1', 'Lara entrou na loja.')] }] }))
+  expect([...container.querySelectorAll('.diario li')].map((li) => [li.querySelector('span')?.textContent, li.querySelector('button') !== null])).toEqual([['Lara levou Corda, por 20', true], ['Lara entrou na loja.', false]])
 })

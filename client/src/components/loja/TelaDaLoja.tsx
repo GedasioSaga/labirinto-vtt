@@ -20,7 +20,10 @@ import * as M from '../../regras/loja/doMestre'
 import { POR_PAGINA, prateleiraDe, prateleirasDe } from '../../regras/loja/doPino'
 import { PRATELEIRA_NOME_MAX } from '../../regras/loja/leitura'
 import { regrasDaLoja } from '../../regras/loja/regrasDoPino'
+import { mexidaDaRenovacao } from '../../regras/loja/renovar'
+import { PRIMEIRO_DIA } from '../../regras/colheita/registro'
 import { lerOAcervoSeFaltar, useAcervoDeItensStore } from '../../stores/acervoDeItensStore'
+import { applyItemsInScene, useAdventureStore } from '../../stores/adventureStore'
 import { useLojaAoVivoStore } from '../../stores/lojaAoVivoStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useModelosDeLojaStore } from '../../stores/modelosDeLojaStore'
@@ -30,7 +33,7 @@ import { AcervoDaLoja } from './AcervoDaLoja'
 import { AjustesDaLoja, type AbaDaLoja } from './AjustesDaLoja'
 import { AoVivo } from './AoVivo'
 import { Seg } from './campos'
-import { coisaDaLoja, porQue, type Carga } from './tipos'
+import { coisaDaLoja, porQue, SO_MOEDAS_INTEIRAS, type Carga } from './tipos'
 import { useGestosDaLoja } from './useGestosDaLoja'
 
 const TEMPO_DO_RECADO_MS = 3200
@@ -63,6 +66,15 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
   const loja = useMemo(() => M.lojaDoMestre(map, pin), [map, pin])
   const regras = useMemo(() => regrasDaLoja(map, pin), [map, pin])
   const prateleiras = prateleirasDe(loja)
+  const dia = useAdventureStore((s) => s.adventure?.agenda?.agora.dia) ?? PRIMEIRO_DIA
+  const renova = regras.renova.liga
+  // O estoque do dia, também quando quem abre é o mestre. Fora do Ctrl+Z, como a entrada de uma jogadora: não foi uma edição dele.
+  useEffect(() => {
+    const { map: agora } = useMapStore.getState()
+    const deAgora = agora.pins.find((p) => p.id === pinId)
+    const mexida = !renova || deAgora === undefined ? null : mexidaDaRenovacao(deAgora, regrasDaLoja(agora, deAgora), dia)
+    if (mexida !== null) applyItemsInScene({ mochilas: [], loja: mexida })
+  }, [pinId, dia, renova])
   const { mudar, mudarRegra, andar } = useGestosDaLoja(pinId)
 
   const raiz = useRef<HTMLDivElement>(null)
@@ -157,18 +169,24 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
     setMarcadas(new Set([id]))
     setAba('coisa')
   }
-  /** Muda o nome ou o preço pela plaqueta. */
-  function escrever(id: string, que: string, texto: string): void {
+  /** Muda o nome ou o preço pela plaqueta. O campo volta a mostrar o que a loja tem, e a plaqueta nova traz o que mudou. `false` = o que se escreveu não é preço. */
+  function escrever(id: string, que: string, campo: HTMLInputElement): boolean {
+    const texto = campo.value
+    campo.value = campo.defaultValue
     const item = loja.itens.find((x) => x.id === id)
-    if (item === undefined) return
+    if (item === undefined) return true
+    if (que === 'preco' && M.precoEscrito(texto) === undefined) {
+      avisar(SO_MOEDAS_INTEIRAS, true)
+      return false
+    }
     const nome = que === 'nome' && texto.trim() !== '' && texto !== item.nome ? texto.trim() : undefined
     const escrito = que === 'preco' && texto !== String(precoEmMoedas(item) ?? '') ? M.precoEscrito(texto) : undefined
     const preco = escrito === item.preco ? undefined : escrito
-    if (nome === undefined && preco === undefined) return
+    if (nome === undefined && preco === undefined) return true
     const doAcervo = item.acervo !== undefined && nascidas.current.has(item.acervo.itemId) ? acervo.find((x) => x.id === item.acervo?.itemId) : undefined
     mudar((l) => M.mudarMercadorias(l, [id], { ...(nome === undefined ? {} : { nome }), ...(preco === undefined ? {} : { preco: doAcervo === undefined ? preco : '' }) }))
-    if (doAcervo === undefined) return
-    useAcervoDeItensStore.getState().salvarItem({ ...doAcervo, ...(nome === undefined ? {} : { nome }), ...(preco === undefined ? {} : { preco: preco === '' ? null : Number(preco) }) }).catch((erro: unknown) => avisar(porQue(erro), true))
+    if (doAcervo !== undefined) useAcervoDeItensStore.getState().salvarItem({ ...doAcervo, ...(nome === undefined ? {} : { nome }), ...(preco === undefined ? {} : { preco: preco === '' ? null : Number(preco) }) }).catch((erro: unknown) => avisar(porQue(erro), true))
+    return true
   }
   /** Leva o cursor para o campo quando a plaqueta dele existir de novo. */
   const focarCampo = (chave: string): void => {
@@ -193,7 +211,11 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
     if (e.key !== 'Enter' && (e.key !== 'Tab' || e.altKey)) return
     const campos = [...palco.vitrine.no.querySelectorAll<HTMLInputElement>('.plaqueta input')].filter((c) => c.dataset.que === que)
     const seguinte = e.key === 'Enter' && que === 'nome' ? `preco-${id}` : campos[campos.indexOf(campo) + (e.shiftKey ? -1 : 1)]?.dataset.k
-    escrever(id, que, campo.value)
+    if (!escrever(id, que, campo)) {
+      // Fica no mesmo campo, já escolhido, para escrever de novo.
+      e.preventDefault()
+      return campo.select()
+    }
     if (seguinte === undefined) {
       if (e.key === 'Enter') campo.blur()
       return
@@ -416,7 +438,7 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
   }, [aoVivo])
   function campoDaPlaqueta(item: LojaItem, que: 'nome' | 'preco', valor: string): HTMLInputElement {
     const campo = el('input', { class: `plaqueta__${que}`, k: `${que}-${item.id}`, ...(que === 'preco' ? { style: { '--letras': String(Math.max(2, valor.length)) } } : {}), attr: { 'data-que': que, 'data-m': item.id, 'aria-label': `${que === 'nome' ? 'Nome' : 'Preço'} de ${item.nome}`, autocomplete: 'off', value: valor, ...(que === 'nome' ? { title: item.nome, maxlength: LOJA_NOME_MAX } : { inputmode: 'numeric' }) } })
-    campo.addEventListener('change', () => gestos.current.escrever(item.id, que, campo.value))
+    campo.addEventListener('change', () => void gestos.current.escrever(item.id, que, campo))
     campo.addEventListener('keydown', (e) => gestos.current.teclarNaPlaqueta(e, campo))
     campo.addEventListener('focus', () => campo.select())
     return campo

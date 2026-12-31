@@ -426,7 +426,7 @@ export function TelaDela({ pinId, vitrine, mesa, nome, resolver, respostas, aoFa
               setCarta(null)
             }} />
           )}
-          {caderno && !conversando && <CadernoDela mesa={mesa} aoFechar={() => setCaderno(false)} aoPegar={(r) => fazer({ t: 'pegarDeVolta', r }, { segura: true, aoValer: () => palco.som.tocar('pousa') })} />}
+          {caderno && !conversando && <CadernoDela tem={vitrine.tem} mesa={mesa} aoDizer={(texto) => fazer({ t: 'senha', texto }, { segura: true })} aoFechar={() => setCaderno(false)} aoPegar={(r) => fazer({ t: 'pegarDeVolta', r }, { segura: true, aoValer: () => palco.som.tocar('pousa') })} />}
         </>, palco.cena)}
     </div>
   )
