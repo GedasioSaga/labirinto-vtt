@@ -1,17 +1,24 @@
 /**
- * ONDE O RAIO CAI (31/12/2026): no para-raios, se há um; senão no que é alto (o objeto de três casas ou mais, a torre da muralha, o prédio);
+ * ONDE O RAIO CAI (31/12/2026): no para-raios, se há um; senão no que é alto (o objeto de três casas ou mais, a torre da muralha, o prédio, o
+ * monumento da capital);
  * senão num telhado; senão em qualquer ponto a céu aberto. Só o app do mestre pergunta: a lista conta o mapa inteiro. Pura.
  */
 import { pisoDe } from '../../lib/pisos'
+import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { OndeCaiORaio } from '../../types/mapa/atmosfera'
 import { celulasDaCaverna, noEscuroDaCaverna } from '../caverna/escuro'
 import { abrigoDoMestreNoPiso, criarTesteDoAbrigo, sorteioDoFogo } from '../chuvaDeFogo'
+import { doNumeros } from '../cidade/imperio/corpos'
+import { contornoDoCorpo, obrasDoMapa } from '../cidade/imperio/obrasDePe'
+import { dentroDoPredio, prediosDoMapa } from '../cidade/imperio/tetosDasObras'
 import { alturaDoObjetoQueBarra } from '../movimento/alturaDoQueBarra'
 
 /** Do alto de uma torre de vigia para cima, em casas. */
 export const ALTURA_QUE_CHAMA_RAIO = 3
 const TORRE_DA_MURALHA = 1
+/** O monumento que chama raio, nas medidas dele: 3 é uma casa, 8 um salão. */
+const MONUMENTO_ALTO = 8
 /** "Em qualquer lugar" ainda gosta do que é alto: esta parte dos raios procura um. */
 const PARTE_NO_ALTO = 0.35
 
@@ -21,13 +28,23 @@ export interface PontoAlto extends RegionPoint {
   readonly tipo: 'paraRaios' | 'objeto' | 'torre' | 'predio' | 'telhado'
   /** O objeto do mapa, quando é um. */
   readonly prop?: string
-  /** O prédio de quem é o telhado, quando é um. */
-  readonly telhado?: string
+  /** O contorno do telhado, quando é um: quem vê a volta dele vê o raio, mesmo sem ver dentro. */
+  readonly telhado?: readonly RegionPoint[]
 }
 
 const meioDaSala = (pontos: readonly RegionPoint[]): RegionPoint => {
   const soma = pontos.reduce((a, p) => ({ x: a.x + p.x, y: a.y + p.y }), { x: 0, y: 0 })
   return { x: soma.x / pontos.length, y: soma.y / pontos.length }
+}
+
+/** As partes altas dos monumentos da capital: o raio cai no topo de cada uma. */
+function monumentosAltos(map: MapData): PontoAlto[] {
+  const grade = map.cidade?.grade ?? map.grid
+  return obrasDoMapa(map).flatMap(([base, ...empilhados]): PontoAlto[] => {
+    const topo = empilhados.map(doNumeros).reduce((alto, c) => (c.z1 > alto.z1 ? c : alto), doNumeros(base))
+    if (topo.z1 < MONUMENTO_ALTO) return []
+    return [{ x: topo.x * grade, y: topo.y * grade, altura: 4, tipo: 'predio', telhado: contornoDoCorpo(doNumeros(base)).map(([x, y]) => ({ x: x * grade, y: y * grade })) }]
+  })
 }
 
 /** `true` no ponto que tem o céu da atmosfera em cima: fora de sala fechada, de baixo do piso de cima e da caverna. */
@@ -62,13 +79,21 @@ export function pontosAltos(map: MapData): readonly PontoAlto[] {
   }
   const grade = map.cidade?.grade ?? map.grid
   for (const { pecas } of map.cidade?.muralhas ?? []) for (const [tipo, x, y] of pecas) if (tipo === TORRE_DA_MURALHA) pontos.push({ x: x * grade, y: y * grade, altura: ALTURA_QUE_CHAMA_RAIO, tipo: 'torre' })
-  for (const { id, room, points, hidden } of map.regions) {
+  pontos.push(...monumentosAltos(map))
+  for (const { room, points, hidden } of map.regions) {
     if (room === undefined || hidden === true || points.length < 3) continue
-    if (room.predio !== undefined) pontos.push({ ...meioDaSala(points), altura: 4, tipo: 'predio', telhado: id })
-    else if (room.roof === true) pontos.push({ ...meioDaSala(points), altura: 1.8, tipo: 'telhado', telhado: id })
+    if (room.predio !== undefined) pontos.push({ ...meioDaSala(points), altura: 4, tipo: 'predio', telhado: points })
+    else if (room.roof === true) pontos.push({ ...meioDaSala(points), altura: 1.8, tipo: 'telhado', telhado: points })
   }
   listas.set(map.props, { regions: map.regions, cidade: map.cidade, walls: map.walls, cavernas: map.cavernas, pontos })
   return pontos
+}
+
+/** O contorno do telhado que está em cima do ponto; `undefined` = céu aberto. */
+export function telhadoEmCima(map: MapData, ponto: RegionPoint, piso: number): readonly RegionPoint[] | undefined {
+  const sala = map.regions.findLast((r) => pisoDe(r) === piso && r.room?.roof === true && r.points.length >= 3 && pointInPolygonInclusive(ponto, r.points, 0))
+  if (sala !== undefined || piso !== 0) return sala?.points
+  return prediosDoMapa(map).flatMap(({ contornos }) => contornos).find((contorno) => dentroDoPredio({ contornos: [contorno] }, ponto))
 }
 
 const TENTATIVAS = 24

@@ -5,6 +5,8 @@ import { lugarDoRaio } from '../../regras/atmosfera/altos'
 import { RAIOS_POR_MINUTO_MAX } from '../../regras/atmosfera/limites'
 import { raioDaJanela } from '../../regras/atmosfera/raios'
 import { RECEITAS } from '../../regras/atmosfera/receitas'
+import { emNumeros } from '../../regras/cidade/imperio/corpos'
+import type { TopoDoCorpo } from '../../regras/cidade/imperio/tiposDasObras'
 import type { MapData, Prop, RegionPoint } from '../../types/map'
 import { criarAtmosferaNoPalco } from './atmosferaNoPalco'
 import type { InstanteDoCeu } from './ceuEVeu'
@@ -123,5 +125,13 @@ describe('os raios da atmosfera', () => {
     expect(lugares(campo, 'altos')).toEqual(new Set(['torre']))
     expect(lugares({ ...campo, props: [...campo.props, objeto('haste', 1500, 'paraRaios', 1)] }, 'altos')).toEqual(new Set(['haste']))
     expect(lugares(campo, 'mestre')).toEqual(new Set(['nenhum']))
+  })
+
+  it('na capital, "só no que é alto" cai no topo do monumento alto, e nunca no baixo', () => {
+    const corpo = (x: number, lado: number, z0: number, z1: number, topo: TopoDoCorpo) => emNumeros({ f: 0, x, y: 8, giro: 0, w: lado, d: lado, z0, z1, topo, tom: [200, 200, 200] })
+    const obras = [[corpo(10, 6, 0, 6, 'telha'), corpo(11, 2, 6, 12, 'cupula')], [corpo(30, 6, 0, 3, 'telha')]]
+    const capital: MapData = { ...createEmptyMap('m', 'Campo', 2000, 800, CASA), externa: true, cidade: { grade: CASA, proximo: 1, bairros: [], casas: [], quintal: [], obras } }
+    const onde = Array.from({ length: 50 }, (_, numero) => lugarDoRaio(numero, 'altos', capital)).map((p) => (p === null ? 'nenhum' : `${p.x / CASA},${p.y / CASA}`))
+    expect(new Set(onde)).toEqual(new Set(['11,8']))
   })
 })

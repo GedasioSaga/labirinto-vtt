@@ -2,10 +2,9 @@ import { useEffect } from 'react'
 import { isEditableTarget } from '../lib/keymap'
 import { avisarRaio } from '../lib/raiosNaTela'
 import { pisoDe } from '../lib/pisoDaEntidade'
-import { pointInPolygonInclusive } from '../lib/roomNesting'
 import type { HostBridge } from '../net/hostBridge'
 import { pisoDoAlvo } from '../net/sessao/raiosNaSessao'
-import { lugarDoRaio } from '../regras/atmosfera/altos'
+import { lugarDoRaio, telhadoEmCima } from '../regras/atmosfera/altos'
 import { quemORaioPega } from '../regras/atmosfera/jogo'
 import { raioDaJanela } from '../regras/atmosfera/raios'
 import { ondeCai } from '../regras/atmosfera/receitas'
@@ -61,10 +60,10 @@ function anunciar(ultimo: Map<string, number>, notificar: Notificar): void {
 }
 
 /** O objeto e o telhado embaixo do clique: o que está escondido de uma jogadora não chama raio na tela dela. */
-function oQueEstaEmbaixo(map: MapData, ponto: RegionPoint, piso: number): { alvo?: string; telhado?: string } {
+function oQueEstaEmbaixo(map: MapData, ponto: RegionPoint, piso: number): { alvo?: string; telhado?: readonly RegionPoint[] } {
   const objeto = map.props.findLast((p) => pisoDe(p) === piso && Math.abs(p.x - ponto.x) <= p.width / 2 && Math.abs(p.y - ponto.y) <= p.height / 2)
-  const casa = map.regions.findLast((r) => pisoDe(r) === piso && r.room?.roof === true && r.points.length >= 3 && pointInPolygonInclusive(ponto, r.points, 0))
-  return { ...(objeto === undefined ? {} : { alvo: objeto.id }), ...(casa === undefined ? {} : { telhado: casa.id }) }
+  const telhado = telhadoEmCima(map, ponto, piso)
+  return { ...(objeto === undefined ? {} : { alvo: objeto.id }), ...(telhado === undefined ? {} : { telhado }) }
 }
 
 function soltarRaio(ponto: RegionPoint, notificar: Notificar): void {

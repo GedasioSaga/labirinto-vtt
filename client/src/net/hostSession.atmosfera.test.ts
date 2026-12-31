@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createEmptyMap } from '../lib/mapFactory'
 import { ouvirRaios } from '../lib/raiosNaTela'
+import { quantoAbafa } from '../regras/atmosfera/abafado'
+import { telhadoEmCima } from '../regras/atmosfera/altos'
 import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
 import { cavar, encherOResto } from '../regras/caverna/gestos'
 import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
+import { emNumeros } from '../regras/cidade/imperio/corpos'
 import { objetoViraVeiculo } from '../regras/veiculo/conversao'
 import { comNivel } from '../regras/veiculo/noAr'
 import { useMapStore } from '../stores/mapStore'
@@ -128,7 +131,7 @@ describe('a atmosfera na sala', () => {
 
   it('o telhado que ela vê, a tocha na noite e o alto do dirigível mostram o raio; a torre que ela só lembra, não', () => {
     const casa = mapa({ regions: [deTelhado] })
-    expect(abrir(casa).cair(casa, { telhado: 'casa' }).bia).toEqual(comLugar)
+    expect(abrir(casa).cair(casa, { telhado: deTelhado.points }).bia).toEqual(comLugar)
     const comTocha = mapa({ ...daNoite, props: [torre(), torre({ id: 'tocha', y: 275, mobilia: 'tochaDePe' })] })
     expect(abrir(comTocha).cair(comTocha, { alvo: 'torre' }).bia).toEqual(comLugar)
     const doAlto = mapa({ ...noAlto(), walls: muro, props: [torre()] })
@@ -140,6 +143,23 @@ describe('a atmosfera na sala', () => {
     mesa.telas(fechou)
     expect(mesa.cair(fechou, { alvo: 'torre' }).bia).toEqual(semLugar)
     expect(mesa.cair(fechou, { numero: 9, alvo: 'torre' })).toEqual({})
+  })
+
+  it('o monumento da capital é um telhado como os outros: o raio aparece a quem vê a volta dele, e lá dentro a chuva fica abafada', () => {
+    const topo = { x: 700, y: 225 }
+    const templo = emNumeros({ f: 0, x: topo.x / G, y: topo.y / G, giro: 0, w: 5, d: 5, z0: 0, z1: 9, topo: 'telha', tom: [200, 200, 200] })
+    const capital = mapa({ cidade: { grade: G, proximo: 1, bairros: [], casas: [], quintal: [], obras: [[templo]] } })
+    const noTopo = (map: MapData) => abrir(map).cair(map, { ponto: topo, telhado: telhadoEmCima(map, topo, 0) ?? [] }).bia
+    expect(noTopo(capital)).toEqual({ ...comLugar, ...topo })
+    expect(noTopo({ ...capital, walls: muro }), 'atrás do muro').toEqual(semLugar)
+    // Ela vem da rua e entra: o prédio só é dela depois de visto por fora.
+    const mesa = abrir(capital)
+    const entrou = { ...capital, tokens: [ficha('bia', topo.x, topo.y), ficha('duda', 2700, 225)] }
+    const abafado = [mesa.primeira, mesa.telas(entrou)].map((telas) => {
+      const tela = telas.get('bia')
+      return tela === undefined ? null : quantoAbafa(tela.map, ['bia'])
+    })
+    expect(abafado, 'na rua e lá dentro').toEqual([0, 0.8])
   })
 
   it('recarregar a página traz a mesma atmosfera, e o raio continua sem lugar para ela', () => {

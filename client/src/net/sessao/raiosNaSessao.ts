@@ -25,8 +25,8 @@ export interface RaioNaCena {
   atraso: number
   /** O objeto que ele acertou: o que está escondido dela não chama raio na tela dela. */
   alvo?: string
-  /** O prédio cujo telhado ele acertou: ela não vê dentro, mas vê o telhado se vê a volta da casa. */
-  telhado?: string
+  /** O contorno do telhado que ele acertou: ela não vê dentro, mas vê o telhado se vê a volta da casa. */
+  telhado?: readonly RegionPoint[]
 }
 
 export interface RecadosDoRaio extends HostResult {
@@ -72,15 +72,14 @@ function deLonge(fichas: readonly RegionPoint[], ponto: RegionPoint, grid: numbe
 }
 
 /** Pontos logo do lado de fora do telhado, um por canto e um por lado. */
-function voltaDoTelhado(map: MapData, id: string | undefined): RegionPoint[] {
-  const pontos = id === undefined ? undefined : map.regions.find((r) => r.id === id)?.points
-  if (pontos === undefined || pontos.length < 3) return []
+function voltaDoTelhado(pontos: readonly RegionPoint[], grid: number): RegionPoint[] {
+  if (pontos.length < 3) return []
   const meio = { x: pontos.reduce((s, p) => s + p.x, 0) / pontos.length, y: pontos.reduce((s, p) => s + p.y, 0) / pontos.length }
   return pontos.flatMap((p, i) => {
     const q = pontos[(i + 1) % pontos.length]
     return [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }].map((borda) => {
       const longe = Math.hypot(borda.x - meio.x, borda.y - meio.y) || 1
-      return { x: borda.x + ((borda.x - meio.x) / longe) * map.grid * FORA_DO_TELHADO, y: borda.y + ((borda.y - meio.y) / longe) * map.grid * FORA_DO_TELHADO }
+      return { x: borda.x + ((borda.x - meio.x) / longe) * grid * FORA_DO_TELHADO, y: borda.y + ((borda.y - meio.y) / longe) * grid * FORA_DO_TELHADO }
     })
   })
 }
@@ -99,7 +98,7 @@ export function criarRaiosNaSessao(ctx: ContextoDosRaios): { metodosDosRaios: Se
       const comLugar: RaioHostMessage = { type: 'raio', ...doRelogio, forca: raio.forca, atraso: raio.atraso, x: ponto.x, y: ponto.y }
       const alvo = raio.alvo === undefined ? undefined : map.props.find(({ id }) => id === raio.alvo)
 
-      const volta = voltaDoTelhado(map, raio.telhado)
+      const volta = voltaDoTelhado(raio.telhado ?? [], map.grid)
       const naVista = ({ vision, covered }: VistaNaMesa['vista']): boolean =>
         volta.length > 0 ? volta.some((p) => inAnyRing(vision, p) && !inAnyRing(covered, p)) : inAnyRing(vision, ponto) && !inAnyRing(covered, ponto)
 
