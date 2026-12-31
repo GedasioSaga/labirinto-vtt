@@ -123,7 +123,7 @@ export function QuemVeOPino({ pin, mudar }: { pin: Pin; mudar: MudarOPino }) {
                   <span className="pn-pessoa__ficha" style={corDe(cor)}>
                     {nome.slice(0, 1)}
                   </span>
-                  <span className="pn-fazer__nome">{nome}</span>
+                  <span>{nome}</span>
                   <span className="pn-mesa-agora__estado">
                     {estado.vistoPor.includes(ficha) ? 'abriu' : estado.achadoPor.includes(ficha) ? 'achou' : 'ainda não abriu'}
                     {pin.mesa?.notas?.[ficha] !== undefined && ` · anotou: “${pin.mesa.notas[ficha]}”`}

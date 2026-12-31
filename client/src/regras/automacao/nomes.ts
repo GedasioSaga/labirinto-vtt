@@ -12,6 +12,7 @@ import { nomeDaPorta, salaEm } from '../mundoQueMuda'
 import { pecaQueAbre } from '../abreEFecha/tabela'
 import { verbosNaFrase } from '../abreEFecha/textos'
 import { ehRalo } from '../ralo'
+import { vulcaoDoAlvo } from './efeitos/vulcao'
 import type { GestoDoAcionavel, NomeNaFrase } from './frases'
 import { nomeDoLugarEscondido } from './lugarEscondido'
 
@@ -75,6 +76,8 @@ export function nomeDoAlvo(map: MapData, efeito: EfeitoDaAutomacao, fora: NomesD
       const prop = map.props.find((p) => p.id === efeito.alvo)
       return prop === undefined || !ehRalo(prop) ? null : nomeDoObjeto(prop)
     }
+    case 'vulcao':
+      return vulcaoDoAlvo(map, efeito.alvo) === null ? null : { artigo: 'o', nome: 'vulcão' }
     case 'passagem': {
       const prop = map.props.find((p) => p.id === efeito.alvo)
       if (prop === undefined || pecaQueAbre(prop.mobilia) === undefined) return null

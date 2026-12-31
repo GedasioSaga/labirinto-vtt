@@ -53,10 +53,11 @@ export function ErupcaoNoCartao({ vulcao, mudar }: { readonly vulcao: VulcaoDaMo
     <>
       {medida('forca', 'Força da erupção', 1, parte)}
       {medida('duracao', 'Quanto dura', 1, tempo)}
-      {medida('intervalo', 'Uma a cada', 5, tempo)}
+      <Chave ligada={e.umaVez === true} aoMudar={(sim) => mudar({ umaVez: sim })} dica="Ele fica quieto, só com fumaça, até você soltar, ou até uma alavanca ou um cronômetro soltar por você.">Só quando eu soltar</Chave>
+      {e.umaVez !== true && medida('intervalo', 'Uma a cada', 5, tempo)}
       <div className="lb-field">
         <button type="button" className="lb-btn lb-btn--block" onClick={() => mudar({ desde: Date.now() })}>Soltar uma agora</button>
-        <p className="lb-field__hint">{e.intervalo <= e.duracao ? 'A pausa é menor que a erupção: ela não para.' : 'As seguintes contam desta.'}</p>
+        <p className="lb-field__hint">{e.umaVez === true ? 'Uma só: depois ele se acalma.' : e.intervalo <= e.duracao ? 'A pausa é menor que a erupção: ela não para.' : 'As seguintes contam desta.'}</p>
       </div>
       <CollapsibleSection id="relevo-vulcao-erupcao" title="O que ela solta" defaultOpen={false} headingLevel={3} lazy>
         {fumaca}

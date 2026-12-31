@@ -13,6 +13,7 @@
  * rio) e dois em byte (a cor e o peso do mar; velocidade, ondas e espuma).
  */
 import type { TipoDeAgua } from '../../types/map'
+import { criarJuncaoViva } from './juncaoViva'
 
 /** Uma casa em u (a casa do protótipo). */
 export const CASA_U = 40
@@ -86,6 +87,8 @@ export interface CorpoDoCampo {
    * `VAGAS_DO_CAMPO - 1`; ausente = sem vaga (a água fica na Baixa no desenho). Azul de `f5`, gravado como vaga + 1.
    */
   vaga?: number
+  /** ÁGUA VIVA (`viva.ts`), 0 a 1: o fundo e os veios (azul e alfa de `f6`) e a beira torta (azul de `f4`, que na água estava livre). */
+  viva?: { readonly funda: number; readonly veios: number; readonly beira: number }
   /** Só rio, ANEL (`Agua.anel`): o comprimento da volta (u). A correnteza dá a volta sem emenda (`aguaDoMapa.ts`, uniform da vaga). */
   anel?: number
 }
@@ -126,6 +129,8 @@ export interface CampoComposto extends CaixaEmTexels {
   f1: Float32Array
   f2: Uint8Array
   f3: Uint8Array
+  /** Só com ÁGUA VIVA: para onde ela corre (vermelho e verde, meio = parada), o fundo (azul) e os veios (alfa). */
+  f6?: Uint8Array
   /**
    * Vermelho: o chão por cima da água (cobertura do buraco das salas e do Chão Liso, 0 = água a 1 = chão). Verde: a
    * areia tirada pelo pincel (0 = com areia). Azul: a meia largura do rio que manda no texel, em passos de
@@ -541,6 +546,9 @@ export function campoDoCorpo(c: CorpoDoCampo, texel: number): CampoDoCorpo {
   return c.tipo === 'rio' ? campoDoRio(c, texel) : campoDaArea(c, texel)
 }
 
+/** ÁGUA PINTADA POR CIMA DE LAVA: onde as duas estão, vale a água, que veio depois. Antes mandava a mais funda, e a lava furava a água nova. */
+const cobreALava = (nova: CorpoDoCampo, embaixo: CorpoDoCampo | null): boolean => embaixo !== null && (nova.lava ?? 0) === 0 && (embaixo.lava ?? 0) > 0
+
 /**
  * Junta os campos no retângulo `r`: a água mais funda ganha; na foz, o rio vira
  * o lago (ou o mar): dentro da área, a área manda e a correnteza some em ~20 u.
@@ -554,6 +562,7 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
   const f3 = new Uint8Array(n * 4)
   const f4 = new Uint8Array(n * 4)
   const f5 = new Uint8Array(n * 4)
+  const juncao = lista.some(({ corpo }) => corpo.viva !== undefined) ? criarJuncaoViva(n) : null
   const dono = comDono ? new Int16Array(n).fill(-1) : null
   const dentro = comDono ? new Uint32Array(n) : null
   const presentes = lista
@@ -573,6 +582,8 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       let bits = 0
       let banco = 0
       let donoDoBanco = -1
+      let rioPorCima = false
+      juncao?.comecar()
       for (const { corpo, campo: k, posicao } of presentes) {
         if (x < k.x0 || y < k.y0 || x >= k.x0 + k.w || y >= k.y0 + k.h) continue
         const i = (y - k.y0) * k.w + (x - k.x0)
@@ -587,7 +598,9 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
           quem = posicao
         }
         if (corpo.tipo === 'rio') {
-          if (v > vRio) {
+          juncao?.rio(corpo.viva !== undefined, v, k, i)
+          if (v > vRio || (v > 0 && cobreALava(corpo, rio))) {
+            rioPorCima = v > 0 && (rioPorCima || cobreALava(corpo, rio) || cobreALava(corpo, area))
             vRio = v
             rio = corpo
             // O rio de LAVA segue contando o comprimento depois da ponta solta (`alem`): as placas da crosta são um
@@ -596,7 +609,8 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
             sRio = k.s === undefined ? 0 : k.s[i] + depoisDaPonta
             nRio = k.n === undefined ? 0 : k.n[i]
           }
-        } else if (v > vArea) {
+        } else if (v > vArea || (v > 0 && cobreALava(corpo, area))) {
+          rioPorCima = false
           vArea = v
           area = corpo
           saArea = k.semAreia === undefined ? 0 : k.semAreia[i]
@@ -604,6 +618,8 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       }
       const p = ((y - r.y0) * r.w + (x - r.x0)) * 4
       f5[p + 3] = banco
+      // Onde dois rios se juntam, o vinco entre eles some (só com água viva num deles).
+      if (juncao !== null && melhor === vRio) melhor += juncao.semVinco()
       if (melhor <= -FORA || (rio === null && area === null)) {
         f1[p] = -FORA - 1
         // No meio da ilha não há água perto, mas a areia é de uma delas: o Chão Liso por cima dessa água também a tapa.
@@ -617,8 +633,8 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       }
       if (dono !== null) dono[p / 4] = quem
       if (dentro !== null) dentro[p / 4] = bits
-      const pr = rio !== null ? (area !== null ? Math.min(passo(-12, 12, vRio - vArea), 1 - passo(-4, 16, vArea)) : 1) : 0
-      f1[p] = area !== null && vArea > 0 ? vArea + (melhor - vArea) * pr : melhor
+      const pr = rioPorCima ? 1 : rio !== null ? (area !== null ? Math.min(passo(-12, 12, vRio - vArea), 1 - passo(-4, 16, vArea)) : 1) : 0
+      f1[p] = rioPorCima ? vRio : area !== null && vArea > 0 ? vArea + (melhor - vArea) * pr : melhor
       f1[p + 1] = sRio
       f1[p + 2] = nRio
       f1[p + 3] = pr
@@ -636,7 +652,7 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       f4[p + 1] = saArea
       // A meia largura do rio, igual em todo texel dele: o shader tira dela o tamanho das placas da lava. Medida no
       // texel (distância + lado), ela encolhe na ponta redonda e treme no eixo, e a placa mudava de tamanho ali.
-      if (rio !== null) f4[p + 2] = Math.round(Math.min(255, (rio.meia ?? 0) / PASSO_DA_MEIA_U))
+      if (rio !== null && (rio.lava ?? 0) > 0) f4[p + 2] = Math.round(Math.min(255, (rio.meia ?? 0) / PASSO_DA_MEIA_U))
       // PARADA: só o lago (a área), e some na foz junto com ela: o rio que entra num lago parado continua correndo.
       f4[p + 3] = Math.round(255 * (area?.parada ?? 0) * (1 - pr))
       const esgotoA = pa.esgoto ?? 0
@@ -644,9 +660,14 @@ export function comporCampo(lista: readonly { corpo: CorpoDoCampo; campo: CampoD
       f5[p + 1] = Math.round(255 * (rio?.pedra ?? 0) * pr)
       const vaga = (pr >= 0.5 ? pb : pa).vaga
       f5[p + 2] = vaga === undefined ? 0 : vaga + 1
+      if (juncao !== null) {
+        juncao.gravar(p, pa.viva, pb.viva, pr)
+        // Só a lava lê a meia largura: na água o mesmo canal leva a beira torta.
+        if ((pa.lava ?? 0) + (pb.lava ?? 0) === 0) f4[p + 2] = Math.round(255 * ((pa.viva?.beira ?? 0) + ((pb.viva?.beira ?? 0) - (pa.viva?.beira ?? 0)) * pr))
+      }
     }
   }
-  return { ...r, texel, f1, f2, f3, f4, f5, ...(dono === null ? {} : { dono }), ...(dentro === null ? {} : { dentro }) }
+  return { ...r, texel, f1, f2, f3, f4, f5, ...(juncao === null ? {} : { f6: juncao.f6 }), ...(dono === null ? {} : { dono }), ...(dentro === null ? {} : { dentro }) }
 }
 
 /** Os bits do `dentro` destes corpos (os de depois de `CORPOS_NO_BIT` não têm bit). */

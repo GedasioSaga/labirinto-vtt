@@ -1,3 +1,5 @@
+import { debaixoDaPonte } from '../../../regras/relevo/genteNaPonte'
+import { debaixoDaPlaca } from '../../../lib/vida/gente/debaixoDaPlaca'
 import type { Container, Ticker } from 'pixi.js'
 import { aparenciaDoFigurante } from '../../../lib/fogFilter'
 import { desenhoDasAreas, desenhoSemArea } from '../../../lib/vida/gente/lugar'
@@ -52,7 +54,8 @@ function doPiso(gente: readonly Figurante[], map: MapData, piso: number): readon
   if (gente.length === 0) return gente
   const daSala = new Map(map.regions.map((r) => [r.id, pisoDe(r)] as const))
   const daArea = new Map((map.gente ?? []).map((a) => [a.id, a.mancha === undefined ? (daSala.get(a.sala) ?? 0) : pisoDe(a.mancha)] as const))
-  return gente.filter((f) => (f.morador?.piso ?? daArea.get(f.area) ?? 0) === piso)
+  const [embaixo, naPlaca] = [debaixoDaPonte(map, piso), debaixoDaPlaca(map, piso)]
+  return gente.filter((f) => (f.morador?.piso ?? daArea.get(f.area) ?? 0) === piso && embaixo?.(f) !== true && naPlaca?.(f) !== true)
 }
 
 /** A vida da cena aberta, no piso em que o mestre está, como a camada a desenha. */

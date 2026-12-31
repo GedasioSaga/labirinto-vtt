@@ -4,6 +4,7 @@
  * mais lava não muda as luzes que já estavam longe dali. É só desenho: não abre a visão de ninguém. Pura.
  */
 import { caixaDaAgua, curvaGuardada, pontoNaAgua } from '../../lib/agua/forma'
+import { corteDoRio, noTrechoSeco, noTrechoSecoDoRecorte } from '../../lib/agua/comporta'
 import { liquidoDa } from '../../lib/agua/dados'
 import type { Agua, Light, MapData, RegionPoint } from '../../types/map'
 import { rochaNoPonto, rochasDoMapa } from '../caverna/paredes'
@@ -22,6 +23,8 @@ const COR = '#ff8a3c'
 interface Guardada {
   readonly grid: number
   readonly rocha: unknown
+  /** Onde a comporta corta a lava, em px do rio. */
+  readonly corte: number | undefined
   readonly luzes: readonly Light[]
 }
 const guardadas = new WeakMap<Agua, Guardada>()
@@ -34,9 +37,10 @@ export function luzesDaLava(aguas: readonly Agua[] | undefined, map: MapData, pi
   const rocha = rochasDoMapa(map)
   return acesas.filter(clareia).flatMap((agua) => {
     const antes = guardadas.get(agua)
-    if (antes !== undefined && antes.grid === map.grid && antes.rocha === rocha) return antes.luzes
+    const corte = corteDoRio(agua, map.props, map.grid)?.s
+    if (antes !== undefined && antes.grid === map.grid && antes.rocha === rocha && antes.corte === corte) return antes.luzes
     const luzes = daAgua(agua, map, piso)
-    guardadas.set(agua, { grid: map.grid, rocha, luzes })
+    guardadas.set(agua, { grid: map.grid, rocha, corte, luzes })
     return luzes
   }).slice(0, POR_CENA)
 }
@@ -48,7 +52,10 @@ export const lavaAcesa = (aguas: readonly Agua[] | undefined): readonly Agua[] |
 
 function daAgua(agua: Agua, map: MapData, piso: number): readonly Light[] {
   const { grid } = map
-  const pontos = (agua.tipo === 'rio' ? aoLongoDoRio(agua, grid) : pelaArea(agua, grid)).filter((p) => !rochaNoPonto(map, p, piso))
+  // O trecho que a comporta secou virou crosta: não clareia.
+  const corte = corteDoRio(agua, map.props, grid)
+  const secou = ({ x, y }: RegionPoint): boolean => (agua.recorte === undefined ? noTrechoSeco(agua, corte, grid, x, y) : noTrechoSecoDoRecorte(agua, x, y))
+  const pontos = (agua.tipo === 'rio' ? aoLongoDoRio(agua, grid) : pelaArea(agua, grid)).filter((p) => !rochaNoPonto(map, p, piso) && !secou(p))
   const sorteados = pontos.map((p) => ({ p, vez: sorte(Math.round((p.x / grid) * 4), Math.round((p.y / grid) * 4)) })).sort((a, b) => a.vez - b.vez || a.p.x - b.p.x || a.p.y - b.p.y)
   const postas: RegionPoint[] = []
   for (const { p } of sorteados) {
@@ -62,6 +69,7 @@ function daAgua(agua: Agua, map: MapData, piso: number): readonly Light[] {
     color: COR,
     intensity: (FORCA_CHEIA * (agua.brilhoDaLava ?? 0)) / 100,
     ritmo: { tipo: 'brasa', velocidade: 'lenta', minimo: 72 },
+    porCimaDoRelevo: true,
   }))
 }
 

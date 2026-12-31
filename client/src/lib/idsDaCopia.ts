@@ -45,6 +45,8 @@ const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
   esteira: 'region',
   avisar: 'region',
   gas: null,
+  // O relevo copiado guarda o id das formas dele.
+  vulcao: null,
   estado: null,
   relogio: null,
   revelar: 'region',

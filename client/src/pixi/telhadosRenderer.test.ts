@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Container, Sprite, Texture, Ticker } from 'pixi.js'
+import { Container, Graphics, Sprite, Texture, Ticker } from 'pixi.js'
 import { CURVAS } from '../cenario/revelacao/tempo'
 import {
   ALFA_DA_SOMBRA_DO_TELHADO,
@@ -95,6 +95,21 @@ describe('telhadosRenderer — desenho', () => {
     expect(topo(m.camada).children[0]).toBeInstanceOf(Sprite)
     expect(sombra(m.camada).alpha).toBeCloseTo(ALFA_DA_SOMBRA_DO_TELHADO)
     expect(m.camada.children[0].eventMode).toBe('none')
+  })
+
+  it('a lona já abre com as listras, antes de a textura chegar, e também quando o telhado vira lona', () => {
+    const m = montar({ semMovimento: true })
+    const pintadas = (): number => {
+      const [corpo] = topo(m.camada).children
+      return corpo instanceof Graphics ? corpo.context.instructions.length : 0
+    }
+    m.renderer.desenhar([m.casa()], 'mapa')
+    expect(pintadas()).toBe(1)
+    m.renderer.desenhar([m.casa({ modelo: 'lona', cor: '#b8403a' })], 'mapa')
+    expect(pintadas()).toBe(2)
+    m.renderer.desenhar([], 'mapa')
+    m.renderer.desenhar([m.casa({ id: 'tenda', modelo: 'lona', cor: '#b8403a' })], 'mapa')
+    expect(pintadas()).toBe(2)
   })
 
   it('cache: a mesma (pontos, modelo, cor) não repinta; outra cor pinta uma vez e voltar não repinta', () => {

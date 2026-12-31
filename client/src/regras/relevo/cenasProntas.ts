@@ -3,6 +3,7 @@
  * que existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
 import { corProntaDaAgua } from '../../lib/agua/dados'
+import { VIVA_DE_FABRICA } from '../../lib/agua/viva'
 import { criarMovel } from '../../lib/doMobilia/catalogo'
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comPiso } from '../../lib/pisos'
@@ -45,7 +46,7 @@ export interface CenaPronta {
 }
 
 const estrada = (...p: Ponto[]): Gesto => (c) => pintar(c, p, { tamanho: 3, material: 'terra' })
-const CARA_DA_AGUA: CaraDaAgua = { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true }
+const CARA_DA_AGUA: CaraDaAgua = { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true, ...VIVA_DE_FABRICA }
 const aguaNova = (novoId: () => string): AguaDoGesto => ({ id: novoId(), cara: CARA_DA_AGUA })
 const rio = (...p: Ponto[]): Gesto => (c, novoId) => porRio(c, p, { largura: 4, agua: aguaNova(novoId) })
 /** Um alto de um andar só, sem escada: as mesas do desfiladeiro. */

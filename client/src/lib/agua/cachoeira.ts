@@ -4,6 +4,7 @@ import { caixaDaAgua, pontoNaAgua } from './forma'
 import { ehAguaDeEsgoto } from './corpos'
 import { AJUSTE_PADRAO, ajustesDaAgua } from './dados'
 import { pontoNoLeitoDoRecorte } from './regra'
+import { forcasDaViva } from './viva'
 
 /**
  * CACHOEIRA (pedido de 08/12/2026, protótipo aprovado `docs/design/agua-niveis/`,
@@ -58,12 +59,15 @@ export interface Cortina {
   corrente?: readonly [correnteza: number, espuma: number]
   /** Ausente = água. */
   liquido?: 'lava'
+  /** A ÁGUA VIVA, 0 a 1: quanto a quina, o pé e os lados se quebram, e a névoa (na lava, a brasa) que sobe do pé. Ausente = 0. */
+  viva?: readonly [beira: number, nevoa: number]
 }
 
 /** A pressa e a espuma da água, com 1 = o padrão, e o líquido quando é lava: o que o desenho precisa saber dela. */
-export function jeitoDaQueda(agua: Agua): Pick<Cortina, 'corrente' | 'liquido'> {
+export function jeitoDaQueda(agua: Agua): Pick<Cortina, 'corrente' | 'liquido' | 'viva'> {
   const { velocidade, espuma } = ajustesDaAgua(agua)
-  return { corrente: [(velocidade * 100) / AJUSTE_PADRAO.velocidade, (espuma * 100) / AJUSTE_PADRAO.espuma], ...(agua.liquido === 'lava' ? { liquido: 'lava' } : {}) }
+  const { beiraQuebrada, nevoaDaQueda } = forcasDaViva(agua)
+  return { corrente: [(velocidade * 100) / AJUSTE_PADRAO.velocidade, (espuma * 100) / AJUSTE_PADRAO.espuma], ...(agua.liquido === 'lava' ? { liquido: 'lava' } : {}), ...(beiraQuebrada + nevoaDaQueda > 0 ? { viva: [beiraQuebrada, nevoaDaQueda] } : {}) }
 }
 
 /** Passo das colunas, em casas (PLANO seção 5). */

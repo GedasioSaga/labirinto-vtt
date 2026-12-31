@@ -3,7 +3,7 @@
  * thread (`texturas/relevo/azulejosNoWorker.ts`) e mostrados do meio da vista para fora, e as pontes soltas por cima.
  *
  * - Nunca há buraco: embaixo, na hora, uma cor lisa por célula; enquanto o azulejo do nível não chega, o pedaço igual do nível
- *   vizinho. O que mudou fica como estava até o novo chegar.
+ *   vizinho. O que mudou fica como estava até o novo chegar. Vista grande e vazia pinta primeiro o esboço (`esbocosDe`).
  * - A placa guarda no máximo `TETO_NA_PLACA`; o mais antigo fora da vista sai. No máximo `POR_QUADRO` azulejos sobem por quadro.
  */
 import { BufferImageSource, Container, Graphics, Rectangle, Sprite, Texture } from 'pixi.js'
@@ -24,6 +24,10 @@ const MAIS_NA_VISTA = 54
 const POR_QUADRO = 3
 const ESMAECER_MS = 150
 const NIVEL_DE_LONGE = NIVEIS - 1
+/** O ESBOÇO: um azulejo de dois níveis acima cobre dezesseis dos que faltam, e a cena inteira aparece antes do primeiro nítido. */
+const NIVEIS_DO_ESBOCO = 2
+/** Com menos lugares vazios que isto, os próprios azulejos chegam tão cedo quanto o esboço. */
+const VAZIOS_PARA_O_ESBOCO = 12
 
 type Plano = 'base' | 'chao' | 'pedra'
 const PLANOS: readonly Plano[] = ['base', 'chao', 'pedra']
@@ -382,6 +386,7 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
       receber(pintado)
       const l = lugares.get(pintado.chave)
       if (l !== undefined) acertar(l)
+      else mostrarOEsboco(pintado.chave)
     }
     const agora = performance.now()
     let entrando = false
@@ -402,12 +407,32 @@ export function criarRelevoNoPalco({ aoMudar = () => undefined, semMovimento = (
     if (chegados.length > 0 || entrando) pedirQuadro()
   }
 
+  /** Os azulejos grossos que ainda não foram pintados, em cima destes lugares vazios. */
+  function esbocosDe(vazios: readonly Azulejo[]): Azulejo[] {
+    if (vazios.length < VAZIOS_PARA_O_ESBOCO) return []
+    const passo = 2 ** NIVEIS_DO_ESBOCO
+    const pais = vazios.flatMap((a) => (a.nivel + NIVEIS_DO_ESBOCO > NIVEL_DE_LONGE ? [] : [azulejo(a.nivel + NIVEIS_DO_ESBOCO, Math.floor(a.i / passo), Math.floor(a.j / passo))]))
+    return [...new Set(pais)].filter((a) => a.versao < 0)
+  }
+
+  /** O esboço chegou: os lugares ainda vazios embaixo dele o mostram até o seu próprio azulejo ficar pronto. */
+  function mostrarOEsboco(chave: string): void {
+    const esboco = guardados.get(chave)
+    if (esboco === undefined || esboco.versao < 0) return
+    for (const l of lugares.values()) {
+      if (l.versao >= 0 || l.azulejo.nivel >= esboco.nivel || !caixasSeTocam(l.azulejo.caixa, esboco.caixa)) continue
+      for (const { no } of partesDe(l)) esvaziar(no)
+      emprestar(l)
+    }
+  }
+
   function repartir(): void {
     const faltam = [...lugares.values()].map((l) => l.azulejo).filter(falta)
-    const semNada = faltam.some((a) => a.versao < 0)
-    if (lisos !== null) for (const liso of Object.values(lisos)) liso.visible = semNada
+    const semNada = faltam.filter((a) => a.versao < 0)
+    if (lisos !== null) for (const liso of Object.values(lisos)) liso.visible = semNada.length > 0
     if (maos === null) return
-    for (const p of maos.repartir(faltam.filter((a) => !noAr.has(a.chave)).sort((a, b) => a.usadoEm - b.usadoEm))) noAr.add(p.chave)
+    const naOrdem = [...esbocosDe(semNada), ...faltam.sort((a, b) => a.usadoEm - b.usadoEm)]
+    for (const p of maos.repartir(naOrdem.filter((a) => !noAr.has(a.chave)))) noAr.add(p.chave)
   }
 
   /** Põe no palco os azulejos da vista, com o que cada um tem. */

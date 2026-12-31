@@ -10,7 +10,7 @@
  */
 import type { AutomacaoDoAcionavel, DeNovoDaLista, EfeitoDaAutomacao } from '../../types/map'
 import type { VerbosNaFrase } from '../abreEFecha/textos'
-import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, SONS_DO_PINO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PASSAGEM, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_RELOGIO } from './limites'
+import { CADA_S_DA_ESTEIRA, RODADAS_DA_ESTEIRA, SEGUNDOS_DO_RELOGIO, SONS_DO_PINO, VERBOS_DA_COMPORTA, VERBOS_DA_ENCHENTE, VERBOS_DA_LUZ, VERBOS_DA_PASSAGEM, VERBOS_DA_PORTA, VERBOS_DO_GAS, VERBOS_DO_NIVEL, VERBOS_DO_PERIGO, VERBOS_DO_RALO, VERBOS_DO_VULCAO, VERBOS_DO_RELOGIO } from './limites'
 import { comoVolta } from './plano'
 
 /** Como a frase diz uma coisa: o artigo e o nome ("a" + "Grande Comporta", "o" + "Canal do coletor"). */
@@ -42,6 +42,7 @@ export type AlvoDoClique =
   | { tipo: 'gas'; id: string }
   | { tipo: 'ralo'; id: string; sugando: boolean }
   | { tipo: 'passagem'; id: string; fechada: boolean }
+  | { tipo: 'vulcao'; id: string }
 
 /** O nome de quem sumiu do mapa: a frase continua legível e sem id. */
 const SUMIDO: Readonly<Record<EfeitoDaAutomacao['tipo'], NomeNaFrase>> = {
@@ -58,6 +59,7 @@ const SUMIDO: Readonly<Record<EfeitoDaAutomacao['tipo'], NomeNaFrase>> = {
   avisar: { artigo: 'a', nome: 'sala que sumiu' },
   versao: { artigo: 'o', nome: 'objeto que sumiu' },
   ralo: { artigo: 'o', nome: 'ralo que sumiu' },
+  vulcao: { artigo: 'o', nome: 'vulcão que sumiu' },
   passagem: { artigo: 'a', nome: 'grade que sumiu' },
   revelar: { artigo: 'a', nome: 'área que sumiu' },
   mostrar: { artigo: 'o', nome: 'pino' },
@@ -122,6 +124,8 @@ export function partesDoEfeito(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | nu
     case 'ralo':
       // "sugar o gás com o ralo de masmorra", "parar o ralo de masmorra": o verbo é o botão que alterna.
       return efeito.valor === 'sugar' ? { verbo: 'sugar', resto: `o gás com ${com(n)}` } : { verbo: 'parar', resto: com(n) }
+    case 'vulcao':
+      return efeito.valor === 'soltar' ? { verbo: 'soltar', resto: `uma erupção ${de(n)}` } : { verbo: 'adormecer', resto: com(n) }
     // Os do pino (`regras/pinos/frases.ts` os diz com mais detalhe na ficha dele).
     case 'mostrar':
       return { verbo: efeito.valor === 'partes' ? 'contar' : 'mostrar', resto: { cartao: 'o cartão', partes: 'o texto por partes', foto: 'a foto na tela toda' }[efeito.valor] }
@@ -210,6 +214,8 @@ export function verboDaVolta(efeito: EfeitoDaAutomacao, nome: NomeNaFrase | null
       return 'volta à versão de antes'
     case 'ralo':
       return efeito.valor === 'sugar' ? 'para de sugar' : 'volta a sugar'
+    case 'vulcao':
+      return 'volta a ser como estava'
     case 'revelar':
       return 'esconde de novo'
     default:
@@ -284,6 +290,9 @@ export function propostasDoAlvo(alvo: AlvoDoClique): EfeitoDaAutomacao[] {
     case 'ralo':
       // Como a comporta: o que muda o estado de agora vem primeiro (o ralo que já suga oferece Parar).
       return (alvo.sugando ? (['parar', 'sugar'] as const) : (['sugar', 'parar'] as const)).map((valor) => ({ ...b, tipo: 'ralo', valor }))
+    case 'vulcao':
+      // Mesmo acordado, soltar é o que mais se pede: ele estoura na hora.
+      return (['soltar', 'adormecer'] as const).map((valor) => ({ ...b, tipo: 'vulcao', valor }))
     case 'passagem':
       return (alvo.fechada ? (['abrir', 'fechar'] as const) : (['fechar', 'abrir'] as const)).map((valor) => ({ ...b, tipo: 'passagem', valor }))
   }
@@ -316,6 +325,8 @@ export function verboSeguinte(efeito: EfeitoDaAutomacao): EfeitoDaAutomacao | nu
       return { ...efeito, valor: proximo(VERBOS_DO_GAS, efeito.valor) }
     case 'ralo':
       return { ...efeito, valor: proximo(VERBOS_DO_RALO, efeito.valor) }
+    case 'vulcao':
+      return { ...efeito, valor: proximo(VERBOS_DO_VULCAO, efeito.valor) }
     case 'passagem':
       return { ...efeito, valor: proximo(VERBOS_DA_PASSAGEM, efeito.valor) }
     case 'relogio': {

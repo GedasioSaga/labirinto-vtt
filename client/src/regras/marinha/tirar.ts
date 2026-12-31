@@ -1,9 +1,10 @@
-/** Tirar uma base do mapa: sai só o que ela pôs. O que o mestre acrescentou por cima fica. Puro. */
+/** Tirar uma base do mapa: sai só o que ela pôs, e o mapa que cresceu para ela volta ao tamanho de antes. O que o mestre acrescentou por cima fica. Puro. */
 import { pisoDe } from '../../lib/pisoDaEntidade'
 import type { MapData } from '../../types/map'
 import type { BaseNoMapa } from '../../types/mapa/marinha'
 import { comAsMuralhasNoLugar } from '../muralha/seguir'
 import { cenaDoRelevo, comOGestoNoRelevo } from '../relevo/noMapa'
+import { comOTamanhoDeAntes } from './tamanho'
 
 export function semABase(map: MapData, base: BaseNoMapa): MapData {
   const ids = new Set(base.pecas.filter((p) => p.tipo !== 'relevo').map((p) => p.id))
@@ -26,5 +27,5 @@ export function semABase(map: MapData, base: BaseNoMapa): MapData {
     const { piso: andar } = cenaDoRelevo(atual, piso)
     return comOGestoNoRelevo(atual, piso, { piso: { ...andar, formas: andar.formas.filter((f) => !saem.has(f.id)) }, id: null, avisos: [] }).map
   }, sem)
-  return comAsMuralhasNoLugar(semMorro)
+  return comOTamanhoDeAntes(comAsMuralhasNoLugar(semMorro), base)
 }

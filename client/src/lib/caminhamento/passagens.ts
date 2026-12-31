@@ -137,6 +137,16 @@ export function mesmoPedaco(m: Malha, paredes: readonly Wall[], de: Point, para:
   return daqui.length === 0 || dali.length === 0 || daqui.some((n) => dali.includes(n))
 }
 
+/** A primeira ponte do caminho de `de` a `para`; `null` = dá para ir sem ponte, ou nem com ela. */
+export function primeiraPonte(m: Malha, paredes: readonly Wall[], passagens: readonly PassagemNoCaminho[], de: Point, para: Point): { readonly id: string; readonly entra: Point; readonly sai: Point } | null {
+  if (passagens.length === 0 || mesmoPedaco(m, paredes, de, para)) return null
+  const rota = rotaPelasPassagens<null>(passagens, de, para, (p, q) => (mesmoPedaco(m, paredes, p, q) ? { custo: distancia(p, q), trecho: null } : null))
+  const ponte = rota?.pernas[0]?.atravessa
+  if (ponte == null) return null
+  const id = passagens.find(({ a, b }) => (a === ponte.entra && b === ponte.sai) || (b === ponte.entra && a === ponte.sai))?.id
+  return id === undefined ? null : { id, ...ponte }
+}
+
 /**
  * Aonde quem anda sozinho vai agora, para um dia chegar a `para`: a ponta da próxima ponte, ou o próprio destino. Chegando à ponta ele
  * está na altura dela, as paredes dele se abrem em cima do piso, e a rede volta a ligar os dois lados. `rumo` é a parada de agora: ele
@@ -146,7 +156,6 @@ export function proximaParada(m: Malha, paredes: readonly Wall[], passagens: rea
   if (passagens.length === 0 || mesmoPedaco(m, paredes, de, para)) return para
   const eDePonte = rumo !== undefined && passagens.some(({ a, b }) => distancia(a, rumo) < NA_PONTA || distancia(b, rumo) < NA_PONTA)
   if (eDePonte && distancia(de, rumo) >= NA_PONTA) return rumo
-  const rota = rotaPelasPassagens<null>(passagens, de, para, (p, q) => (mesmoPedaco(m, paredes, p, q) ? { custo: distancia(p, q), trecho: null } : null))
-  const entra = rota?.pernas[0]?.atravessa?.entra
+  const entra = primeiraPonte(m, paredes, passagens, de, para)?.entra
   return entra === undefined || distancia(de, entra) < NA_PONTA ? para : entra
 }

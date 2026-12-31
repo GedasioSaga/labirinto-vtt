@@ -203,12 +203,13 @@ export function criarAlvoDoClique(ctx: ContextoDoAlvoDoClique) {
 
   /** O monte abre em leque; o que não cabe num leque aproxima o mapa. Com o leque aberto, o clique fora dele só o fecha. */
   const tocarNosPinos = (point: Point): boolean => {
-    // "Ligar clicando no mapa": o clique num pino o põe no fio, ou tira.
+    // "Ligar clicando no mapa": o clique num pino o põe no fio, ou tira. O clique no vazio não faz nada: soltar o pino aberto levaria embora o
+    // painel do caminho, com o Pronto, e o gesto ficaria ligado sem ter onde acabar.
     const { ligando } = useMaoDosPinos.getState()
     const { map, mudarPinosNoMapa } = useMapStore.getState()
-    const tocado = ligando === null ? null : pinAt(map, point)
-    if (ligando !== null && tocado !== null) {
-      mudarPinosNoMapa((agora) => ligarNaTrilha(agora, ligando, tocado.id, ultimoPassoNasOutrasCenas(ligando)))
+    if (ligando !== null) {
+      const tocado = pinAt(map, point)
+      if (tocado !== null) mudarPinosNoMapa((agora) => ligarNaTrilha(agora, ligando, tocado.id, ultimoPassoNasOutrasCenas(ligando)))
       return true
     }
     return ctx.pinosNovos.tocar(point, (centro) => {

@@ -12,10 +12,10 @@ export interface DanoQueCai {
 
 const DE_ONDE = { chuva: 'Chuva de fogo', vulcao: 'Pedras do vulcão', ambos: 'Chuva de fogo e pedras do vulcão' } as const
 
-/** Quanto a ficha perde no começo da vez dela. */
+/** Quanto a ficha perde no começo da vez dela. Os dois juntos têm o mesmo teto de um só, na mesa e no balanceador. */
 export function danoQueCaiNaFicha(map: MapData, token: Pick<Token, 'x' | 'y' | 'piso'>): DanoQueCai {
   const [chuva, vulcao] = [danoDoCeuNaFicha(map, token), danoDaErupcaoNaFicha(map, token)]
-  return { dano: chuva + vulcao, de: vulcao === 0 ? DE_ONDE.chuva : chuva === 0 ? DE_ONDE.vulcao : DE_ONDE.ambos }
+  return { dano: Math.min(DANO_DO_CEU.maximo, chuva + vulcao), de: vulcao === 0 ? DE_ONDE.chuva : chuva === 0 ? DE_ONDE.vulcao : DE_ONDE.ambos }
 }
 
 /** O mesmo para a arena do balanceador, que é toda a céu aberto. */

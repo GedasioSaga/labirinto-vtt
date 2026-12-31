@@ -537,7 +537,7 @@ function recorteDoGrupo(
     alturas: undefined,
     ...relevoDela.noRecorte,
     ...erupcaoDela,
-    ...somDaCachoeira(comCamadas.aguas, map, relevoDela.noRecorte.alturasVistas, map.tokens.filter((t) => fichasDoGrupo.includes(t.id))),
+    ...somDaCachoeira(comCamadas.aguas, map, { ...relevoDela.noRecorte, ...cavernaDela.noRecorte }, map.tokens.filter((t) => fichasDoGrupo.includes(t.id))),
     tokens: comAPonteQueConhece(comCamadas.tokens, map, { ...relevoDela.noRecorte, ...cavernaDela.noRecorte }),
     // CHUVA DE FOGO: "Acende" e "Dano" são do mestre; vai só o que se vê cair.
     ...(map.ambiente === undefined ? {} : { ambiente: ambienteSemOsSegredosDoMestre(map.ambiente) }),

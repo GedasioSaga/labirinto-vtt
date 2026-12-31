@@ -142,6 +142,8 @@ interface AguaNaProva {
   porCasa: AguaPorCasa
   /** A distância ao longo do rio de onde ele está seco pela comporta até a foz (`Infinity` = cheio; `-Infinity` = seco inteiro, o anel). */
   secoDesde: number
+  /** Só na lava: a água pintada depois, por cima dela. Onde ela está, a lava não barra nem fere, como no desenho (`cobreALava`, em `campo.ts`). */
+  cobertaPor?: readonly AguaNaProva[]
 }
 
 /** A primeira água que barra o trecho de `de` a `ate`, ou `null`. */
@@ -153,7 +155,7 @@ function molha({ porCasa, secoDesde }: AguaNaProva, p: RegionPoint): boolean {
 }
 
 /** O ponto está dentro da água, e não numa ponte. Na Alta a água cobre as pontes: para ela, não há ponte nenhuma (e quem estava numa está dentro dela). */
-const estaDentro = (a: AguaNaProva, caminho: CaminhoNaAgua, p: RegionPoint): boolean => molha(a, p) && !caminho(p, a.agua.nivel === 'alta')
+const estaDentro = (a: AguaNaProva, caminho: CaminhoNaAgua, p: RegionPoint): boolean => molha(a, p) && !caminho(p, a.agua.nivel === 'alta') && a.cobertaPor?.some((b) => molha(b, p)) !== true
 
 function provaCom(aguas: readonly AguaNaProva[], caminho: CaminhoNaAgua, grid: number, escondida: (agua: Agua, p: RegionPoint) => boolean): ProvaDaAgua {
   // As águas que chegam em cada casa: quase toda casa do mapa responde "nenhuma", e o ponto nem é medido.
@@ -206,10 +208,27 @@ function naProvaDoMestre(map: Pick<MapData, 'grid' | 'props'>, agua: Agua): Agua
   return { agua, porCasa: aguaPorCasa(agua, map.grid), secoDesde: corte === null ? Infinity : agua.anel === true ? -Infinity : corte.s }
 }
 
-/** As águas que barram no piso, com o corte da comporta de cada uma. */
-function aguasQueBarram(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number): AguaNaProva[] {
-  const aguas = aguasNoInstante(map.aguas, agora).filter((a) => a.barra === true && a.secret !== true && a.recorte === undefined && pisoDe(a) === piso)
-  return aguas.map((agua) => naProvaDoMestre(map, agua))
+/** As águas do piso que servem, com o corte da comporta de cada uma. */
+function aguasDoPisoQue(map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, serve: (agua: Agua) => boolean, agora: number): AguaNaProva[] {
+  const doPiso = aguasNoInstante(map.aguas, agora).filter((a) => a.recorte === undefined && a.secret !== true && pisoDe(a) === piso)
+  return doPiso.flatMap((agua, k) => (serve(agua) ? [{ ...naProvaDoMestre(map, agua), ...porCimaDaLava(agua, doPiso.slice(k + 1), (b) => naProvaDoMestre(map, b)) }] : []))
+}
+
+/** A água pintada depois desta lava, em cima dela. */
+function porCimaDaLava(lava: Agua, depois: readonly Agua[], naProva: (agua: Agua) => AguaNaProva): Pick<AguaNaProva, 'cobertaPor'> {
+  if (lava.liquido !== 'lava') return {}
+  const cobertaPor = depois.filter((b) => b.liquido !== 'lava').map(naProva)
+  return cobertaPor.length === 0 ? {} : { cobertaPor }
+}
+
+const aguasQueBarram = (map: Pick<MapData, 'aguas' | 'grid' | 'props'>, piso: number, agora: number): AguaNaProva[] => aguasDoPisoQue(map, piso, (a) => a.barra === true && a.secret !== true, agora)
+
+/** A água que `serve` em cima de cada ponto do piso, fora das pontes e do trecho que a comporta secou; `null` = nenhuma. No mapa do mestre. */
+export function aguaEmCima(map: MapaComAgua, piso: number, serve: (agua: Agua) => boolean, agora: number = Date.now()): (p: RegionPoint) => Agua | null {
+  const aguas = aguasDoPisoQue(map, piso, serve, agora)
+  if (aguas.length === 0) return () => null
+  const caminho = caminhosDoPiso(map, piso, () => false)
+  return (p) => aguas.find((a) => estaDentro(a, caminho, p))?.agua ?? null
 }
 
 /**
@@ -350,7 +369,9 @@ export function provaDaAguaDoRecorte(map: MapaComAgua, piso: number, ignora: (ag
 }
 
 function recortesQueBarram(map: Pick<MapData, 'aguas' | 'grid'>, piso: number, ignora: (agua: Agua) => boolean): AguaNaProva[] {
-  return (map.aguas ?? []).flatMap((agua) => (agua.barra !== true || agua.recorte === undefined || pisoDe(agua) !== piso || ignora(agua) ? [] : [naProvaDoRecorte(agua, agua.recorte.seco, map.grid)]))
+  const doPiso = (map.aguas ?? []).filter((a) => a.recorte !== undefined && pisoDe(a) === piso)
+  const cortada = (agua: Agua): AguaNaProva => naProvaDoRecorte(agua, agua.recorte?.seco, map.grid)
+  return doPiso.flatMap((agua, k) => (agua.barra !== true || ignora(agua) ? [] : [{ ...cortada(agua), ...porCimaDaLava(agua, doPiso.slice(k + 1), cortada) }]))
 }
 
 /**

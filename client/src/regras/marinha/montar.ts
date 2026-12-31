@@ -21,7 +21,9 @@ export interface BasePosta {
 
 export const SEM_ESPACO_PARA_A_BASE = 'Não há espaço para esta base neste mapa, e ele já está do maior tamanho.'
 const O_MAPA_CRESCEU = 'O mapa cresceu para a base caber.'
+const encolheu = ({ width, height }: MapData): string => `O mapa encolheu com ela: agora tem ${width} por ${height}.`
 const MUDOU_DE_LUGAR = 'Ela não cabia mais ali, e foi para o terreno livre mais perto.'
+const FOI_PARA_DENTRO = 'Menor, ela coube no terreno livre do mapa de antes, e foi para lá.'
 /** O meio dela andou mais que isto, em casas: mudou de lugar. */
 const NO_MESMO_LUGAR = 2
 
@@ -63,9 +65,12 @@ export function comABaseRefeita(map: MapData, base: BaseNoMapa, escolhas: Escolh
   const meio: Ponto = [x0 + largura / 2, y0 + altura / 2]
   const ateABorda = (map.aguas ?? []).some((a) => a.reto === true && base.pecas.some((p) => p.id === a.id))
   const cabe = lados[0] <= largura && lados[1] <= altura
-  const queda: Queda | null = cabe
-    ? { em: [Math.round(meio[0] - lados[0] / 2), Math.round(meio[1] - lados[1] / 2)], cresceu: false, vazio: ateABorda }
-    : ondeCaiABase(semOsSoltos(sem, base), piso, lados, meio)
+  const noLugar: Queda | null = cabe ? { em: [Math.round(meio[0] - lados[0] / 2), Math.round(meio[1] - lados[1] / 2)], cresceu: false, vazio: ateABorda } : null
+  // Menor, na parte que só existia por ela: cabendo no mapa de antes, ela vai para lá, e o mapa volta ao tamanho dele.
+  const seguraOMapa = noLugar !== null && (noLugar.em[0] + lados[0] > sem.width || noLugar.em[1] + lados[1] > sem.height)
+  const menor = lados[0] * lados[1] < largura * altura
+  const livre = noLugar === null || (seguraOMapa && menor) ? ondeCaiABase(semOsSoltos(sem, base), piso, lados, meio) : null
+  const queda = noLugar === null || livre?.cresceu === false ? livre : noLugar
   if (queda === null) return null
   const andou = Math.hypot(queda.em[0] + lados[0] / 2 - meio[0], queda.em[1] + lados[1] / 2 - meio[1]) > NO_MESMO_LUGAR
   const { map: feito, base: nova } = levantarABase(sem, {
@@ -76,7 +81,7 @@ export function comABaseRefeita(map: MapData, base: BaseNoMapa, escolhas: Escolh
   return {
     map: feito, base: nova,
     avisos: [
-      ...(queda.cresceu ? [O_MAPA_CRESCEU] : []), ...(andou ? [MUDOU_DE_LUGAR] : []),
+      ...(feito.width > map.width || feito.height > map.height ? [O_MAPA_CRESCEU] : feito.width < map.width || feito.height < map.height ? [encolheu(feito)] : []), ...(!andou ? [] : noLugar === null ? [MUDOU_DE_LUGAR] : [FOI_PARA_DENTRO]),
       ...(suas === 0 ? [] : [suas === 1 ? '1 coisa sua ficou no terreno dela: confira se não caiu numa parede.' : `${suas} coisas suas ficaram no terreno dela: confira se nenhuma caiu numa parede.`]),
       ...oQueFaltou(planta),
     ],

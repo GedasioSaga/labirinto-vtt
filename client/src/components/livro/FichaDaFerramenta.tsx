@@ -195,9 +195,10 @@ function outrasFerramentas(variantes: ToolVariantBindings): DaOutraFerramenta[] 
       achar: acharCarimbos,
       escolher: (id) => {
         const { setCarimboEscolhido, setCarimboModo } = useMapStore.getState()
-        setCarimboEscolhido(id)
-        // Com a Borracha como última escolha, o clique no mapa apagaria carimbos em vez de pôr este (o atalho da árvore).
+        // Com a Borracha como última escolha, o clique no mapa apagaria carimbos em vez de pôr este (o atalho da árvore). Vem antes da
+        // escolha: o que se puxa em traço (o Veio de lava) liga o Traço ao ser escolhido, e o Carimbo o desligaria.
         setCarimboModo('carimbo')
+        setCarimboEscolhido(id)
         variantes.drawShape.onChange(ATALHO_DA_ARVORE.ferramenta)
       },
     },
