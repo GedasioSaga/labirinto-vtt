@@ -1,5 +1,5 @@
 /** Formas e índices da mesa: o que está perto de um ponto, o contorno de um rabisco do pincel, medidas de polígono. */
-import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, dentroDoContorno, distanciaAoTrecho, enxugar, entre } from '../../cidades/fonte/contas.js'
+import { caixaDosPontos, cantosDoRetangulo, comprimento, curto, distanciaAoTrecho, enxugar } from '../../cidades/fonte/contas.js'
 
 export const tocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]
 export const alargar = ([a, b, c, d], f) => [a - f, b - f, c + f, d + f]

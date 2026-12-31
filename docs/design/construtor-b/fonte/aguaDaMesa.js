@@ -4,7 +4,7 @@
  */
 import { campoPronto, espalhar, ladoDaAgua, lembrarCampo, medidorDaForma, tracoDaForma } from '../../cidades/fonte/agua.js'
 import { caixaDosPontos, comprimento, entre, medirLinha, pontoMaisPerto, ruido } from '../../cidades/fonte/contas.js'
-import { alargar, juntarCaixas, pintarPoligono, pintarTraco, tocam } from './geometria.js'
+import { alargar, caixaDaDiferenca, juntarCaixas, pintarPoligono, pintarTraco, tocam } from './geometria.js'
 
 const [PRAIA, FALESIA, CAIS] = [0, 1, 2]
 /** Até onde a distância da margem importa a alguém: o fundo do mar escurece em 13 quadrados. */
@@ -14,6 +14,12 @@ const ESCALA = 256
 
 const caisDe = (estado) => estado.ruas.filter((r) => r.feitio === 'cais')
 const caixaDaForma = (f) => caixaDosPontos(tracoDaForma(f), (f.raio || f.folga || 0) + 3)
+/** Puxar um ponto do rio só mexe com o trecho em volta dele: o resto da linha é o mesmo, ponto por ponto. */
+function caixaDoTrecho(velha, nova) {
+  if (['faz', 'raio', 'folga', 'beira', 'reta'].some((k) => velha[k] !== nova[k])) return null
+  const c = caixaDaDiferenca(tracoDaForma(velha), tracoDaForma(nova))
+  return c && alargar(c, (nova.raio || nova.folga || 0) + 3)
+}
 
 /** Deixa pronto o campo de `novo` a partir do de `antes`. Sem o de antes, a conta comum se vira sozinha. */
 export function aprontarCampo(antes, novo) {
@@ -23,7 +29,9 @@ export function aprontarCampo(antes, novo) {
   const base = campoPronto(antes)
   if (!base || base.passo !== 1 || campoPronto(novo)) return
   const [a, b] = [antes.agua.formas, novo.agua.formas]
-  const mudou = [...a.filter((f) => !b.includes(f)), ...b.filter((f) => !a.includes(f))].map(caixaDaForma)
+  const [sairam, entraram] = [a.filter((f) => !b.includes(f)), b.filter((f) => !a.includes(f))]
+  const trecho = sairam.length === 1 && entraram.length === 1 && a.indexOf(sairam[0]) === b.indexOf(entraram[0]) ? caixaDoTrecho(sairam[0], entraram[0]) : null
+  const mudou = trecho ? [trecho] : [...sairam, ...entraram].map(caixaDaForma)
   for (const [x, y] of [[velhos, novos], [novos, velhos]]) for (const c of x) if (!y.some((v) => v.p === c.p)) mudou.push(caixaDosPontos(c.p, c.largura + 4))
   if (!mudou.length) { lembrarCampo(novo, base); return }
   lembrarCampo(novo, refazer(base, novo, novos, juntarCaixas(mudou)))
