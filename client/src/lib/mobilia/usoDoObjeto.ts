@@ -119,6 +119,9 @@ export const USO_DO_OBJETO: Readonly<Partial<Record<TipoMobilia, UsoDoObjeto>>> 
   balcao: { papel: 'balcao', frente: SUL },
   // O guichê (30/12/2026, os pontos turísticos): o freguês fica embaixo, na janelinha.
   bilheteria: { papel: 'balcao', frente: SUL },
+  // A 2ª parte (31/12/2026): a barraca da feira e o quiosque da praia atendem embaixo.
+  barracaDaFeira: { papel: 'balcao', frente: SUL },
+  quiosqueDePalha: { papel: 'balcao', frente: SUL },
   // A fila de três da plateia: o encosto embaixo, e todos olham para o palco, em cima.
   poltronasDeTeatro: { papel: 'assento', lugares: 3, frente: ['norte'] },
   // As banquetas altas na frente, uma por casa.

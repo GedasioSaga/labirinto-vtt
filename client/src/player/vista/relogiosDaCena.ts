@@ -6,6 +6,8 @@ import { drawOwnerPulse, ownerRingOuterPx } from '../ownerMarker'
 import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
+import { definirHoraDaCena } from '../../pixi/horaDaCena'
+import { horaQueSeMostra } from '../../regras/relogio'
 import { porNoMundo } from '../../pixi/luz/noMundo'
 import { criarLuzesDaCena } from '../../pixi/cidade/luzesDaCena'
 import { janelasComAtmosfera, tintaComAtmosfera } from '../../pixi/atmosfera/tinta'
@@ -380,6 +382,7 @@ export function ligarRelogiosDaCena(
     if ((tinta !== null) !== scene.lightsSemHalo) redrawLights(scene)
     // O SOL DO QUADRO (22/12/2026): a sombra e o claro da janela seguem o período e, com calendário, a hora solar da luz.
     const periodo = tinta?.periodo ?? 'dia'
+    definirHoraDaCena(horaQueSeMostra({ periodo, hora: luz?.horaSolar }))
     const vista = { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height }
     scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
     scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })

@@ -119,6 +119,8 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     'montanhaRussa', 'picadeiro', 'arquibancadaEmArco', 'palcoDeTeatro', 'fonteDancante',
     // A Marinha de guerra (31/12/2026): a muralha com andar e as peças de 5 a 13 casas.
     'muralhaReta', 'muralhaQuina', 'muralhaTorre', 'muralhaPortao', 'bateriaEmArco', 'docaSeca', 'guindasteDeCais', 'torreDeComando', 'rampaDeBarcos', 'celaDoMar',
+    // E as da 2ª parte deles (31/12/2026): de 4 a 20 casas de comprido.
+    'torreDoRelogio', 'piscinaDeTermas', 'quadraDeAreia', 'esqueletoGigante', 'arquibancadaLonga', 'campoDoEstadio', 'corridaDeAnimais', 'torreDeLuz',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai
@@ -185,7 +187,9 @@ describe(`vista 3/4: o catálogo inteiro (parte ${parte})`, () => {
     // As bases no céu (30/12/2026): a turbina, rente no convés, e o que não tem pé (a água que cai, a nuvem e os pássaros).
     'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge',
     // A base de transmissão por fora (30/12/2026): o círculo de pouso, pintado no chão, e o que fica rente à parede.
-    'circuloDePouso', 'trepadeiraDeParede', 'canosDeParede', 'radiografia']
+    'circuloDePouso', 'trepadeiraDeParede', 'canosDeParede', 'radiografia',
+    // Os pontos turísticos, 2ª parte (31/12/2026): a água, a areia, o gramado e a pista são chão; o bicho e o degrau baixo ficam com o desenho de cima.
+    'piscinaDeTermas', 'quadraDeAreia', 'bichoDoZoologico', 'arquibancadaLonga', 'campoDoEstadio', 'corridaDeAnimais']
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
   const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69,
     // A cascata do céu (30/12/2026) é só a água, e ela brilha em azul de propósito.

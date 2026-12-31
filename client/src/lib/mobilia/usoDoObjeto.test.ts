@@ -68,6 +68,8 @@ const DEPOIS_DA_PARTE_1: ReadonlyArray<readonly [TipoMobilia, PapelDoUso, number
   ['bilheteria', 'balcao', undefined], ['poltronasDeTeatro', 'assento', 3],
   // A Marinha (31/12/2026).
   ['bancadaDeRancho', 'mesa', 8],
+  // A 2ª parte deles (31/12/2026).
+  ['quiosqueDePalha', 'balcao', undefined], ['barracaDaFeira', 'balcao', undefined],
 ]
 
 describe('a tabela de uso (C1)', () => {

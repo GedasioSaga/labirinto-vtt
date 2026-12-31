@@ -115,11 +115,14 @@ export const bilheteria: VersoesDaMaquina = { listrada: bilheteriaDe('listrada')
 const PORTAL = naMedida(6, 1.5)
 type JeitoDoPortal = 'comLuzes' | 'comBandeiras' | 'madeira'
 /** A tábua do letreiro: `lib/mobilia/letreiros.ts` escreve dentro dela. */
-const TABUA = { x: 106, y0: -24, y1: 20 } as const
+const TABUA_PINTADA = { x: 106, y0: -24, y1: 20 } as const
+/** Na de madeira ela é mais alta: sem lâmpada nem bandeirinha em volta, o nome toma o lugar todo. */
+const TABUA_DE_MADEIRA = { x: 106, y0: -28, y1: 27 } as const
 
 function portal(jeito: JeitoDoPortal): VersaoDaMaquina {
   return PORTAL.versao((o, _a, _b, { m }) => {
     const rustico = jeito === 'madeira'
+    const TABUA = rustico ? TABUA_DE_MADEIRA : TABUA_PINTADA
     const torre = rustico ? m.estrutura : mais(m.estrutura, CREME, 0.24)
     // As duas torres, com o telhado em gomos e a flâmula.
     for (const l of [-1, 1]) {

@@ -4,7 +4,7 @@
  */
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
 import type { Ponto } from '../cidade/contas'
-import { comecarObra, porTamanho, virarPara, type JeitoDaPeca, type PlantaDoLugar } from './planta'
+import { bilheteiro, comecarObra, porTamanho, virarPara, type JeitoDaPeca, type PlantaDoLugar } from './planta'
 
 const PEDRISCO = 'cascalho'
 const PARALELAS = 'calcada-em-leque'
@@ -121,7 +121,7 @@ export function plantaDoParque(tamanho: TamanhoDoLugar, semente: number): Planta
   return o.pronta(
     [
       { onde: { casas: o.casasDosCaminhos() }, parte: 1, fazer: 'passeia', nome: 'Passeio do parque' },
-      ...(bilheteria === null ? [] : [{ onde: { casas: [[Math.floor(bilheteria[0]), Math.floor(bilheteria[1] - 1.5)] as Ponto] }, quantos: 1, fazer: 'trabalha' as const, nome: 'Bilheteria' }]),
+      ...bilheteiro(bilheteria),
     ],
     [portao[0], h - 1],
     visitas,

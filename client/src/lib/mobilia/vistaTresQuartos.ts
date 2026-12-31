@@ -1,4 +1,4 @@
-import type { MapData, Prop } from '../../types/map'
+import type { MapData, Prop, TipoMobilia } from '../../types/map'
 import { meioTermoLigado } from '../estiloDoMapa'
 import { ehMovelDoChao, emOrdemDeDesenho, ficaEmCima, moraNoChao } from '../mobilia'
 import { desenhaEmLinhas } from './desenhoDoMovel'
@@ -33,6 +33,13 @@ export function movelEmTresQuartos(prop: Pick<Prop, 'mobiliaTresQuartos'>, vista
 export function tresQuartosAtivo(prop: Pick<Prop, 'mobiliaTresQuartos'>, vistaDoMapa: VistaDoMapa): boolean {
   return meioTermoLigado() && movelEmTresQuartos(prop, vistaDoMapa)
 }
+
+/** O que é igual visto de cima e em 3/4, e por isso continua a andar nela: a corrida e o bicho no recinto, que são chão. */
+const SEMPRE_DE_CIMA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['corridaDeAnimais', 'bichoDoZoologico'])
+
+/** A vista em que este móvel SAI na tela. A imagem dele e as peças que mexem por cima perguntam aqui, as duas: uma em cada vista, a peça sairia duas vezes. */
+export const vistaDoDesenho = (prop: Pick<Prop, 'mobilia' | 'mobiliaTresQuartos'>, vistaDoMapa: VistaDoMapa): 'tres-quartos' | undefined =>
+  tresQuartosAtivo(prop, vistaDoMapa) && (prop.mobilia === undefined || !SEMPRE_DE_CIMA.has(prop.mobilia)) ? 'tres-quartos' : undefined
 
 /** O que está no alto da peça (a chama, a lâmpada) sobe na tela com ela: a peça está em 3/4 e o desenho dela tem altura. */
 export function sobeNaTela(prop: Pick<Prop, 'mobilia' | 'mobiliaDesenho' | 'mobiliaTresQuartos'>, vistaDoMapa: VistaDoMapa): boolean {

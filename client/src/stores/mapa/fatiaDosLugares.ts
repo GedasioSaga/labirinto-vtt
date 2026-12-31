@@ -1,23 +1,19 @@
 /** Fatia da store do mapa: os lugares prontos, cada um inteiro num passo só do desfazer. A conta mora em `regras/lugares/montar.ts`. */
-import { isLayerLocked } from '../../lib/layers'
+import { camadasPresas } from '../../regras/lugares/cadeado'
 import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../../regras/lugares/montar'
 import { tirados } from '../../regras/lugares/quarteirao'
 import { trensNele } from '../../regras/lugares/tirar'
+import { nomeEscrito } from '../../regras/lugares/vivos'
 import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
 import { ehDoDieselpunk, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
-import type { LayerId } from '../../types/map'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 import { seguraPorGenteNoTrem } from './genteNoTrem'
 
-const CAMADAS_DO_LUGAR: readonly LayerId[] = ['paredes', 'salas', 'objetos']
-/** Só a indústria tem escada: o cadeado das escadas não segura um lugar de passeio. */
-const CAMADAS_DA_INDUSTRIA: readonly LayerId[] = [...CAMADAS_DO_LUGAR, 'escadas']
-
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
   /** O lugar mexe em várias camadas: o cadeado de qualquer uma segura o gesto inteiro. */
   const barrado = (tipo: TipoDeLugar | undefined): boolean =>
-    terrenoBarrado() || barradoPelaCamada((tipo !== undefined && ehDoDieselpunk(tipo) ? CAMADAS_DA_INDUSTRIA : CAMADAS_DO_LUGAR).filter((c) => isLayerLocked(get().map.lockedLayers, c)))
+    terrenoBarrado() || barradoPelaCamada(camadasPresas(get().map, tipo))
   /** Grava o lugar num passo do desfazer, com a hora que ele pediu à cena. */
   const gravar = ({ map, lugar, avisos }: LugarPosto, hora: EscolhasDoLugar['hora']): LugarFeito => {
     const daHora = naHoraDoLugar(map, ehDoDieselpunk(lugar.tipo) ? hora : undefined)
@@ -56,7 +52,7 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
     },
     renomearLugar: (id, nome) => {
       const lugar = achar(id)
-      if (lugar?.placa === undefined || barrado(lugar.tipo)) return
+      if (lugar?.placa === undefined || nomeEscrito(get().map, lugar) === null || barrado(lugar.tipo)) return
       const antes = nomeNaPlaca(get().map, lugar)
       if (antes === nome) return
       const salas = new Set(lugar.pecas.filter((p) => p.tipo === 'sala').map((p) => p.id))

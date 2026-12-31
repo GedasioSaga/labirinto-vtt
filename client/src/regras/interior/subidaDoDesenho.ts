@@ -214,6 +214,14 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   armarioDeArmas: [29, 29, 33, 29], bancadaDeRancho: [14, 21, 13, 21], 'bancadaDeRancho/revirada': [14, 21, 24, 21], painelDeComando: [34, 34, 20, 34],
   minaMaritima: 11, periscopio: [40, 50, 46, 50], 'periscopio/recolhido': [11, 11, 17, 11], 'periscopio/quebrado': [40, 50, 45, 40], quadroDePatentes: 7, rampaDeBarcos: [8, 13, 7, 0],
   celaDoMar: [39, 39, 33, 39], 'celaDoMar/arrombada': [39, 39, 52, 39], sireneDeAlarme: [42, 53, 42, 53], 'sireneDeAlarme/quebrada': [46, 53, 32, 32], boiaDeAmarrar: 8,
+  // A 2ª parte dos pontos turísticos (31/12/2026).
+  torreDoRelogio: [63, 54, 54, 91], 'torreDoRelogio/tijolo': [65, 42, 42, 42], 'torreDoRelogio/gasta': 54, lunetaDeMirante: [23, 12, 28, 13],
+  'lunetaDeMirante/deMoeda': [23, 17, 28, 17], 'lunetaDeMirante/coberta': [20, 11, 21, 11], trampolim: [6, 18, 17, 18], 'trampolim/torre': [33, 45, 44, 45],
+  'trampolim/gasto': [6, 18, 0, 18], quiosqueDePalha: [35, 27, 20, 28], 'quiosqueDePalha/listrado': [38, 29, 22, 29], abrigoDoBicho: [28, 18, 13, 19],
+  'abrigoDoBicho/casinha': [38, 39, 26, 39], esqueletoGigante: [15, 14, 15, 32], 'esqueletoGigante/chifres': [15, 14, 15, 14],
+  'esqueletoGigante/desmontado': [15, 14, 15, 14], vitrineDeMuseu: [32, 32, 31, 32], barracaDaFeira: [47, 49, 26, 49], 'barracaDaFeira/brinquedos': [47, 49, 27, 49],
+  arcoDeLanternas: [46, 51, 44, 51], 'arcoDeLanternas/compridas': [48, 51, 45, 51], 'arcoDeLanternas/estrelas': [46, 51, 40, 51], torreDeLuz: [42, 70, 66, 70],
+  'torreDeLuz/aro': [50, 59, 71, 59], placarDoEstadio: [42, 43, 41, 43], 'placarDoEstadio/madeira': [46, 43, 39, 43],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

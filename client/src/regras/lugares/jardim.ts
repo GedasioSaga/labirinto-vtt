@@ -91,7 +91,7 @@ export function plantaDoJardim(tamanho: TamanhoDoLugar, semente: number): Planta
   o.perto('estatua', [fx + t.raioDaFonte + 1.6, fy + 3.4], {}, 2.4)
 
   // O portão, e o canteiro em flor: em arcos quebrados em volta da fonte, nunca a volta toda.
-  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira' })
+  o.peca('portalDoPasseio', portao, { placa: true, versao: 'madeira', vezes: 1.22 })
   for (let i = 0; i < porTamanho(tamanho, 6, 9, 13); i += 1) {
     const a = 0.5 + i * 0.62 + o.entre(-0.12, 0.12)
     const r = t.raioDaFonte + o.entre(0.85, 1.25)
