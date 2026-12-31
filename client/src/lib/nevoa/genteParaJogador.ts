@@ -12,6 +12,7 @@
  * Puro: o número de cada figurante à vista entra e sai (`NumerosDaGente`), e quem guarda é a sessão.
  */
 import { debaixoDaPonte } from '../../regras/relevo/genteNaPonte'
+import { debaixoDaPlaca } from '../vida/gente/debaixoDaPlaca'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { AreaDeGente } from '../../types/mapa/vida'
 import { pisoDe } from '../pisoDaEntidade'
@@ -21,7 +22,7 @@ import { desenhoDasAreas, desenhoSemArea } from '../vida/gente/lugar'
 import { contextoDeCamadas } from '../camadas/consulta'
 import { cellKeyAt, unveiledCellsOf } from '../concealBrush'
 import { dentroDoAnel } from '../faixasDoPoligono'
-import { comCamadaApagadaOcultaDoJogador } from './escondidoDosJogadores'
+import { comCamadaApagadaOcultaDoJogador, objetoEscondidoDosJogadores } from './escondidoDosJogadores'
 import { idOpaco } from './idOpaco'
 import { activeConcealZones } from './salaSecreta'
 import type { PlayerMapView } from './tiposDaVista'
@@ -137,8 +138,10 @@ function figuranteAVista(e: EntradaDaGenteParaJogador): (f: Figurante) => boolea
   const areaNoLugar = (area: AreaDeGente | undefined): boolean => area !== undefined && (area.mancha === undefined ? salasVistas.has(area.sala) : pisoDe(area.mancha) === piso)
   // Debaixo do piso da ponte ninguém é visto de cima; quem atravessa por ela aparece.
   const embaixo = debaixoDaPonte(mapa, piso)
+  // O portal que ela não vê não esconde ninguém: o buraco no meio da gente contaria que ele está ali.
+  const naPlaca = debaixoDaPlaca(mapa, piso, (portal) => portal.hidden !== true && portal.secret !== true && !objetoEscondidoDosJogadores(mapa)(portal))
   return (f) => {
-    if (embaixo?.(f) === true) return false
+    if (embaixo?.(f) === true || naPlaca?.(f) === true) return false
     if (f.morador !== undefined ? !moradorNoLugar(f) : !areaNoLugar(areas.get(f.area))) return false
     const p: RegionPoint = { x: f.x, y: f.y }
     if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) return false
