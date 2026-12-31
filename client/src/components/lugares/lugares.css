@@ -1,0 +1,115 @@
+/* Os lugares prontos (P61). As réguas, as cores e os títulos são os do cartão da cidade. */
+.lb-lugares__cartoes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lb-lugares__cartao {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 5px 5px 7px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 8px;
+  background: var(--lb-color-stone-sunken);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--lb-motion-fast) var(--lb-motion-ease),
+    transform var(--lb-motion-fast) var(--lb-motion-ease);
+}
+
+.lb-lugares__cartao[aria-checked='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
+}
+
+.lb-lugares__cartao:active {
+  transform: scale(0.97);
+}
+
+.lb-lugares__retrato {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lb-lugares__cores {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.lb-lugares__semente {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
+.lb-lugares__lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--lb-color-line);
+  list-style: none;
+}
+
+.lb-lugares__item,
+.lb-lugares__pergunta {
+  display: grid;
+  gap: 6px;
+}
+
+.lb-lugares__botoes {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-lugares__cartao[aria-checked='false']:hover {
+    border-color: var(--lb-color-brass);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-lugares__cartao {
+    transition-duration: 0ms;
+  }
+}
+
+/* Quais pontos turísticos a cidade pode receber: cada um liga e desliga. */
+.lb-lugares__quais {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.lb-lugares__qual {
+  min-height: 34px;
+  padding: 5px 6px;
+  border: 1px solid var(--lb-color-line-strong);
+  border-radius: 8px;
+  background: var(--lb-color-stone-sunken);
+  color: inherit;
+  font: inherit;
+  font-size: 12.5px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.lb-lugares__qual[aria-pressed='true'] {
+  border-color: var(--lb-color-brass);
+  box-shadow: 0 0 0 1px var(--lb-color-brass);
+}
+
+.lb-lugares__qual[aria-pressed='false'] {
+  opacity: 0.72;
+}

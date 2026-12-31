@@ -2,6 +2,7 @@ import type { DocumentoNoMapa, PapelNoChao } from '../documentos/tipos'
 import type { SelectionKind } from './tools'
 import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
+import type { LugarNoMapa } from './mapa/lugares'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
@@ -25,6 +26,7 @@ import type { Abismo, AbismoPintado, BarrancoDoMapa, TracoDePenhasco } from './m
 import type { AmbienteDoMapa, AmbienteDoPeriodo, NeblinaDoMapa, ParticulasDaCena, Periodo, PinceladaDeAmbiente, PinceladaDeNeblina } from './mapa/ambiente'
 import type { Carimbo, CarimboImportado, PinceladaDeTextura, TexturaImportada } from './mapa/texturasECarimbos'
 import type { BancasNaSala } from './mapa/bancasDaFeira'
+import type { ArrumacaoGuardada, FestaNoLugar } from './mapa/festaNoMapa'
 import type { Moradia } from './mapa/moradia'
 import type { CassinoDaCena } from './mapa/cassino'
 import type { AreaDeGente, VidaDaCena } from './mapa/vida'
@@ -273,6 +275,10 @@ export interface MapData {
   moradia?: Moradia
   /** AS BANCAS QUE A FEIRA PÔS (`types/mapa/bancasDaFeira.ts`): desligar a feira as tira. Só do mestre. Ausente = nenhuma. */
   bancasDaFeira?: BancasNaSala[]
+  /** OS ENFEITES QUE A FESTA PÔS (`types/mapa/festaNoMapa.ts`), por lugar. Só do mestre. Ausente = nenhum. Grava o formato 53. */
+  festaNoMapa?: FestaNoLugar[]
+  /** O que a feira e a festa desligadas guardam para voltar como estavam. Só do mestre. Ausente = nada. Grava o formato 53. */
+  arrumacoesGuardadas?: ArrumacaoGuardada[]
   /** O CASSINO DA CENA (`types/mapa/cassino.ts`): as fichas de cada um e o prêmio que cresce. Só do mestre. Ausente = ninguém jogou e tudo nos padrões. */
   cassino?: CassinoDaCena
   /**
@@ -650,6 +656,8 @@ export interface MapData {
   estacoesVistas?: EstacoesVistas
   /** CIDADE DE CASAS LEVES (28/12/2026, `types/mapa/cidade.ts`): os bairros e as casas deles. Ausente = nenhum. Nunca vai ao jogador. Grava o formato 35. */
   cidade?: CidadeDoMapa
+  /** LUGARES PRONTOS (30/12/2026, `types/mapa/lugares.ts`): o parque, o circo e os outros, com a lista do que cada um pôs. Ausente = nenhum. Nunca vai ao jogador. Grava o formato 61. */
+  lugares?: LugarNoMapa[]
   /** SÓ NO RECORTE DO JOGADOR: as casas leves que ele conhece. Nunca no arquivo. */
   casasVistas?: CasaVista[]
   /** SÓ NO RECORTE DO JOGADOR: os fundos dessas casas que ele conhece. Nunca no arquivo. */

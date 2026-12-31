@@ -26,8 +26,8 @@ export interface MarVelho {
 
 const NENHUMA: ReadonlyMap<number, CasaVelha> = new Map()
 const iguala = (mar: Agua): Agua => mar
-/** Quem conhece só um canto da casa também a conhece: as provas são o meio e quatro em volta. */
-const PROVAS = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8]] as const // as const: os cinco pares exatos
+/** Quem conhece só um canto da casa também a conhece: as provas são o meio, quatro em volta e as quatro pontas, as mesmas do recorte. */
+const PROVAS = [[0.5, 0.5], [0.2, 0.2], [0.8, 0.2], [0.2, 0.8], [0.8, 0.8], [0, 0], [1, 0], [0, 1], [1, 1]] as const // as const: os nove pares exatos
 
 const mesmaTerra = (a: Agua, b: Agua): boolean => a === b || (a.ilhas === b.ilhas && a.bancos === b.bancos && a.pontos === b.pontos)
 

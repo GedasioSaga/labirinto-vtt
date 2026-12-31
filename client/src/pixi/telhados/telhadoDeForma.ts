@@ -4,7 +4,7 @@
  */
 import { meioTermoLigado } from '../../lib/estiloDoMapa'
 import { prepararAguas } from '../../lib/telhado/aguas'
-import type { ModeloDoTeto } from '../../lib/telhado/paletas'
+import { jaEAForma, type ModeloDoTeto } from '../../lib/telhado/paletas'
 import { enfeitesDoTelhado, vidrosDaSerra, type EnfeitesNoTelhado, type FaixaDeVidro } from '../../regras/telhado/enfeites'
 import { ehLaje, formaQueCabe, pintaComoODeFabrica } from '../../regras/telhado/catalogo'
 import { montarTelhado } from '../../regras/telhado/montar'
@@ -32,7 +32,7 @@ interface QuemPede {
 
 /** `undefined` = a sala não escolheu forma (ou é cúpula, que já é a forma dela): o telhado sai como sempre saiu. */
 export function formaPedida({ modelo, telhado, giro, chamine }: QuemPede, grade: number): FormaPedida | undefined {
-  if (telhado === undefined || modelo === 'cupula') return undefined
+  if (telhado === undefined || jaEAForma(modelo)) return undefined
   const comChamine = chamine === true && meioTermoLigado()
   return { escolha: { telhado, chamine: comChamine }, grade, giro: giro ?? 0, deFabrica: pintaComoODeFabrica(telhado, comChamine) }
 }

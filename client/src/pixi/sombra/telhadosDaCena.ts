@@ -4,6 +4,7 @@
  * telhado ela vê inteiro. Nada a mais chega por aqui: a casa está no recorte dela ou não está.
  */
 import { roomHasRoof } from '../../lib/roomOps'
+import { jaEAForma } from '../../lib/telhado/paletas'
 import { andaresNoDesenho, casasPorAndar } from '../../regras/predio'
 import { alturaDoPredioNaSombra } from '../../regras/predioNaCena'
 import { alturaDoTelhado } from '../../regras/sombra/alturas'
@@ -29,7 +30,7 @@ const TAN_DE_FABRICA = Math.tan((LIMITES_DO_TELHADO.inclinacao.fabrica * Math.PI
  */
 function casasDaForma({ points, room }: Region, grade: number): number {
   const telhado = room?.telhado
-  if (telhado === undefined || room?.modeloDoTeto === 'cupula') return 0
+  if (telhado === undefined || jaEAForma(room?.modeloDoTeto)) return 0
   if ((telhado.forma ?? 'quatroAguas') === 'quatroAguas' && telhado.inclinacao === undefined) return 0
   const montado = montarTelhado(points, telhado, grade, room?.rotation ?? 0)
   return montado === null ? 0 : Math.max(0, montado.alturaMaxima - montado.raio * TAN_DE_FABRICA) / grade / 2

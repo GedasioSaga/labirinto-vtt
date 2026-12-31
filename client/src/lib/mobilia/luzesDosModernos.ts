@@ -46,6 +46,19 @@ const RAIO_NO_CHAO = 52
 /** Quanto a tela clareia em volta dela. */
 const EM_VOLTA_DA_TELA = 0.5
 
+/** As lâmpadas da festa: um claro passeia de uma em uma. */
+const emSequencia = (pontos: readonly PontoDeLuz[]): LampadasDoObjeto => ({ nome: 'Luzes andando', cor: DA_CUPULA, corre: 'volta', pontos })
+const emCirculo = (quantas: number, cx: number, cy: number, raioDaVolta: number, raio: number, alto: number): PontoDeLuz[] =>
+  Array.from({ length: quantas }, (_, i) => { const a = ((i + 0.5) / quantas) * 2 * Math.PI; return lampada(cx + Math.cos(a) * raioDaVolta, cy + Math.sin(a) * raioDaVolta, raio, alto) })
+const DA_RODA = emSequencia(emCirculo(20, 0, -20, 152, 3.6, 0))
+/** O contorno da tábua do portal: a beira de cima sobe no meio, a de baixo é reta. */
+const DO_PORTAL = emSequencia([
+  ...Array.from({ length: 11 }, (_, i) => { const x = -100 + i * 20; return lampada(x, -25.6 - 9 * (1 - (x / 114) ** 2), 3.8, 54) }),
+  ...Array.from({ length: 11 }, (_, i) => lampada(100 - i * 20, 21.6, 3.8, 54)),
+])
+/** A beira arredondada do palco. */
+const DA_RIBALTA: LampadasDoObjeto = { nome: 'Luzes da ribalta', cor: DA_CUPULA, corre: 'fixa', pontos: Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (0.14 + (0.72 * i) / 12); return lampada(Math.cos(a) * 200, 20 + Math.sin(a) * 88, 4, 16) }) }
+
 /** Do giroflex, a lâmpada par bate num tempo e a ímpar no outro: por isso os pares desta lista andam juntos. */
 function daViatura(x: number, alto: number): LampadasDoObjeto {
   return {
@@ -407,8 +420,8 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   consoleDeControle: { ligado: DO_CONSOLE, deMetal: DO_CONSOLE },
   gravadorDeRolo: { gravando: DO_GRAVADOR, deMadeira: DO_GRAVADOR },
   radarDeParede: { medio: doRadar(1), grande: doRadar(1.5) },
-  antenaGiratoria: { grande: DO_PRATO, pequena: DO_PRATO },
-  torreDeHastes: { inteira: { nome: 'Luz do topo', cor: VERMELHO, corre: 'fixa', pontos: [lampada(0, 0, 3.4, 104), lampada(0, 0, 18, 104, { claro: 0.5, clarao: 1 })] } },
+  antenaGiratoria: { grande: DO_PRATO, pequena: DO_PRATO, colossal: DO_PRATO },
+  torreDeHastes: { inteira: { nome: 'Luz do topo', cor: VERMELHO, corre: 'fixa', pontos: [lampada(0, 0, 3.4, 104), lampada(0, 0, 18, 104, { claro: 0.5, clarao: 1 })] }, grande: { nome: 'Luz do topo', cor: VERMELHO, corre: 'fixa', pontos: [lampada(0, 0, 3.4, 104), lampada(0, 0, 18, 104, { claro: 0.5, clarao: 1 })] } },
   luminariaDeLatao: { deCupula: daCupulaDeLatao(0, -1.6, 10.4, 24), deBraco: daCupulaDeLatao(4.6, -5, 7.6, 28) },
   lustreDeLanternas: { pendurado: DO_LUSTRE },
   lanternaDeLatao: { naParede: luzDaLanterna(daLanterna(0, 3.6, 10.6, 50)), pendurada: luzDaLanterna(daLanterna(0, 0.6, 12.4, 62)) },
@@ -422,6 +435,11 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   pocaQuePinga: { pingando: DO_PINGO, comMusgo: DO_PINGO },
   guinchoDeMina: { girando: DA_MAQUINA },
   britador: { girando: DA_MAQUINA },
+  // Os pontos turísticos (30/12/2026). A roda e o carrossel de madeira, os enferrujados, a concha e os portais sem lâmpada não têm linha.
+  rodaGigante: { deFerro: DA_RODA, colorida: DA_RODA },
+  carrossel: { grande: emSequencia(emCirculo(16, 0, 0, 160, 3.4, 60)), doisAndares: emSequencia(emCirculo(16, 0, 0, 160, 3.4, 60)) },
+  portalDoPasseio: { comLuzes: DO_PORTAL },
+  palcoDeTeatro: { cortinaAberta: DA_RIBALTA, cortinaFechada: DA_RIBALTA },
 }
 
 /**

@@ -84,6 +84,8 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   nichoFunerario: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'aberto', nome: 'Aberto' }] },
   // O templo da selva (L08 de 24/11/2026): os degraus secos ou cada um virando tanque raso.
   piramideEmDegraus: { rotulo: 'Versão', opcoes: [{ id: 'seca', nome: 'Seca' }, { id: 'alagada', nome: 'Alagada' }] },
+  // Os sacos de areia (30/12/2026): o trecho de mureta de sempre, o ninho em meia-lua e a pilha.
+  sacosDeAreia: { rotulo: 'Versão', opcoes: [{ id: 'mureta', nome: 'Mureta' }, { id: 'emCurva', nome: 'Em curva', tamanho: { largura: 3, altura: 1.8 } }, { id: 'pilhaAlta', nome: 'Pilha alta', tamanho: { largura: 2, altura: 1.2 } }] },
   // Lote L01 do plano de arte por tema (28/11/2026): baús, celas e armadilhas da masmorra e da prisão.
   bau: { rotulo: 'Versão', opcoes: [{ id: 'fechado', nome: 'Fechado' }, { id: 'comTesouro', nome: 'Aberto com tesouro' }, { id: 'vazio', nome: 'Aberto vazio' }] },
   celaComGrade: { rotulo: 'Versão', opcoes: [{ id: 'fechada', nome: 'Fechada' }, { id: 'aberta', nome: 'Aberta' }, { id: 'arrombada', nome: 'Arrombada' }] },
@@ -273,6 +275,11 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   armario: { rotulo: 'Versão', opcoes: [{ id: 'deMadeira', nome: 'De madeira' }, { id: 'deHoje', nome: 'De hoje' }, { id: 'deHojeAberto', nome: 'De hoje, aberto' }] },
   // A cadeira de girar (29/12/2026, a sala de rádio): a 1ª é a de antes.
   cadeiraGiratoria: { rotulo: 'Versão', opcoes: [{ id: 'deHospital', nome: 'De hospital' }, { id: 'deCouro', nome: 'De couro azul' }, { id: 'deCouroGasta', nome: 'De couro, gasta' }] },
+  // Os pontos turísticos (30/12/2026): a 1ª de cada uma é a de antes, igual.
+  rodaGigante: { rotulo: 'Versão', opcoes: [{ id: 'deMadeira', nome: 'De madeira' }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 9, altura: 9 } }, { id: 'colorida', nome: 'Colorida', tamanho: { largura: 9, altura: 9 } }, { id: 'enferrujada', nome: 'Enferrujada, parada', tamanho: { largura: 9, altura: 9 } }] },
+  carrossel: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }, { id: 'doisAndares', nome: 'De dois andares', tamanho: { largura: 6, altura: 6 } }, { id: 'enferrujado', nome: 'Enferrujado, parado', tamanho: { largura: 6, altura: 6 } }] },
+  coreto: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 5, altura: 5 } }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 5, altura: 5 } }] },
+  barracaDeJogosDaFeira: { rotulo: 'Versão', opcoes: [{ id: 'pequena', nome: 'Pequena' }, { id: 'tiroAoAlvo', nome: 'Tiro ao alvo', tamanho: { largura: 3, altura: 2 } }, { id: 'argolas', nome: 'Argolas', tamanho: { largura: 3, altura: 2 } }, { id: 'pescaria', nome: 'Pescaria', tamanho: { largura: 3, altura: 2 } }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.

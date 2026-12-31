@@ -84,13 +84,16 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // passa de 1024 px de lado, `LADO_MAXIMO_DA_IMAGEM`) e ordena 1,4 milhão de saturações. Com o desenho já
   // barateado leva ~2 s sozinho; com a suíte inteira carregando a máquina, passava dos 5 s do padrão e
   // falhava por tempo, não por imagem. Só ele ganha o teto maior.
-  const TETO_DO_CAMPINHO_MS = 20_000
+  // Era 20 s; a arquibancada em arco (30/12/2026), a mais pesada do catálogo, passou disso com a máquina ocupada.
+  const TETO_DO_CAMPINHO_MS = 60_000
   // Quem mais ganha o teto do campinho (o porquê de cada um, no laço abaixo).
   const LENTOS: readonly TipoMobilia[] = [
     'campinho', 'torreDePedra', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'camaDeDossel', 'arquibancadaDeTorneio', 'barracaDeJogosDaFeira',
     'portaoComGradeLevadica', 'obelisco', 'torreDoSino', 'torreDeCerco', 'conteiner', 'estatuaEquestre', 'torreDeRadio', 'forcaComCadafalso',
     'guindasteDePorto', 'coreto', 'quiosque', 'baiaDeCavalo', 'siloDeGraos', 'farol', 'posteComRelogio',
     'chiqueiroCercado', 'rodaDagua', 'pombal',
+    // As grandes de 29 e 30/12/2026, que com a máquina cheia passam dos 5 s.
+    'dinamoGigante', 'arcoNatural', 'predioRedondo', 'balaoDeSustentacao', 'torreFarol', 'circuloDePouso',
     // A leva de 14/12/2026: as peças grandes que levam de 0,9 a 3,1 s nas seis pinturas deste teste com a máquina livre.
     'tubulaoVertical', 'caldeiraColossal', 'guindasteDeTorre', 'canhaoColossal', 'canhaoColossalDeFrente', 'canhaoDeCasamata',
     'torreaoComCanhao', 'frontaoDeTemplo', 'predioDeJanelas', 'estufaDeVidro',
@@ -100,6 +103,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'rodaDeEmpurrar',
     // Os três dirigíveis grandes (30/12/2026): 14 casas de comprido, uns 2 s por pintura no nível 3, e este teste faz três delas.
     'dirigivelDeGomos', 'dirigivelDeCarga', 'dirigivelDeGuerra',
+    // As peças de 5 a 12 casas dos pontos turísticos (30/12/2026).
+    'montanhaRussa', 'picadeiro', 'arquibancadaEmArco', 'palcoDeTeatro', 'fonteDancante',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai
@@ -162,11 +167,15 @@ describe('vista 3/4: o catálogo inteiro', () => {
     // A hélice solta e a escada de corda (30/12/2026): estendidas no chão, com o desenho de cima.
     'heliceDeAeronave', 'escadaDeCorda',
     // As bases no céu (30/12/2026): a turbina, rente no convés, e o que não tem pé (a água que cai, a nuvem e os pássaros).
-    'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge']
+    'turbinaDeSustentacao', 'cascataDoCeu', 'nuvemSolta', 'passarosLonge',
+    // A base de transmissão por fora (30/12/2026): o círculo de pouso, pintado no chão, e o que fica rente à parede.
+    'circuloDePouso', 'trepadeiraDeParede', 'canosDeParede', 'radiografia']
   // Com a chama e o clarão pintados na imagem (22/12/2026), o fogo é boa parte do desenho e passa da saturação dos outros.
   const SATURACAO_DO_FOGO: Partial<Record<TipoMobilia, number>> = { velasEmPunhado: 0.66, casticalDeTresVelas: 0.64, lareiraDeCima: 0.69,
     // A cascata do céu (30/12/2026) é só a água, e ela brilha em azul de propósito.
-    cascataDoCeu: 0.78 }
+    cascataDoCeu: 0.78,
+    // A tinta azul da base de transmissão (30/12/2026) cobre boa parte destas quatro, e é a cor que o mestre troca.
+    guaritaDePedra: 0.66, antenaMastro: 0.66, posteDeAltoFalantes: 0.66, portaoDaBase: 0.66 }
   // A CABEÇA COLOSSAL (24/11/2026) tem 3/4 própria: a cabeça de pé, de frente, cujo alto fica 3,5 px abaixo do alto da
   // vista de cima (que mostra o topo da cabeça). A regra do tampo não se aplica a ela, como aos montes.
   // A bússola de pedestal (15/12/2026) também: a 3/4 dela é a bússola de frente, desenhada à parte da de cima (o octógono

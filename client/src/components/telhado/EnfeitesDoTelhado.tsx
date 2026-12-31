@@ -1,5 +1,6 @@
 import { useId, useMemo, type ReactNode } from 'react'
 import { meioTermoLigado } from '../../lib/estiloDoMapa'
+import { jaEAForma } from '../../lib/telhado/paletas'
 import { ehLaje, temCumeeira, temDescida, temLadoDaCumeeira } from '../../regras/telhado/catalogo'
 import { enfeitesDoTelhado } from '../../regras/telhado/enfeites'
 import { montarTelhado } from '../../regras/telhado/montar'
@@ -39,13 +40,13 @@ export function EnfeitesDoTelhado({ salaId }: { salaId: string }) {
   // A forma que está no mapa: a escolhida, ou a que entrou no lugar dela.
   const { forma, planta } = montado
   const mudar = (mudanca: Parameters<typeof mudarTelhado>[1]) => mudarTelhado(salaId, mudanca)
-  const daCupula = room.modeloDoTeto === 'cupula'
+  const semForma = jaEAForma(room.modeloDoTeto)
   const inclinado = !ehLaje(forma)
   const quantas = (tipo: 'lucarna' | 'claraboia') => noLugar.pecas.filter((p) => p.tipo === tipo).length
   // A obra do Meio-Termo desligada não desenha chaminé: o interruptor nem entra.
   const daChamine = meioTermoLigado() && (
     <Enfeite rotulo={R.CHAMINE} ligado={chamine} aoLigar={(ligada) => definirChamine(salaId, ligada)}>
-      {!daCupula && (
+      {!semForma && (
         <>
           <CampoNum rotulo={R.QUANTAS_CHAMINES} valor={telhado.quantasChamines ?? 1} min={1} max={LIMITES_DO_TELHADO.quantasChamines.max} onChange={(n) => mudar({ quantasChamines: n === 1 ? null : n })} />
           <NotaDoQueCoube quantos={noLugar.chamines.length} pedidos={telhado.quantasChamines ?? 1} />
@@ -54,8 +55,8 @@ export function EnfeitesDoTelhado({ salaId }: { salaId: string }) {
       )}
     </Enfeite>
   )
-  // A cúpula já é a forma: nenhuma destas medidas mudaria o desenho dela.
-  if (daCupula) return <div className="lb-enfeites-do-telhado">{daChamine}</div>
+  // A cúpula e a lona já são a forma: nenhuma destas medidas mudaria o desenho delas, e na lona nem chaminé há.
+  if (semForma) return room.modeloDoTeto === 'lona' ? null : <div className="lb-enfeites-do-telhado">{daChamine}</div>
 
   const daSerra = forma === 'dentesDeSerra'
   // A água dos dentes de serra corre no comprido da sala: as duas direções de lado não mudariam nada.

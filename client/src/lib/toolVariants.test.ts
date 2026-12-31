@@ -485,6 +485,8 @@ describe('TOOL_VARIANTS', () => {
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
       ['Taverna e festa', 27],
       ['Lazer, jogo e esporte', 27],
+      // Os pontos turísticos (30/12/2026): um grupo novo, com as 11 peças deles.
+      ['Diversão e passeio', 11],
       ['Cassino', 23],
       // A arte nova (22/12/2026, item 16) soma 48: 26 do 1º lote e 22 do 2º.
       ['Armazenagem', 30],
@@ -492,8 +494,10 @@ describe('TOOL_VARIANTS', () => {
       ['Escritório e delegacia', 18],
       // Grupo novo de 29/12/2026: a sala de rádio e os aparelhos de transmissão.
       ['Rádio e transmissão', 24],
+      // Grupo novo de 30/12/2026: a base de transmissão por fora. A radiografia é do hospital.
+      ['Base de transmissão', 15],
       // O hospital (28/12/2026) soma 9.
-      ['Hospital e necrotério', 16],
+      ['Hospital e necrotério', 17],
       // O laboratório e a obra (28/12/2026) somam 8 cada um.
       ['Perícia e laboratório', 21],
       // Grupo novo de 28/12/2026: aqui, só as peças dele (as de outros grupos aparecem lá por `TAMBEM_NO_GRUPO`).
@@ -585,6 +589,7 @@ describe('TOOL_VARIANTS', () => {
       'guardaSolComEspreguicadeira', 'toalhaDePiquenique', 'xadrezDeJardim', 'bolicheDeGrama', 'gangorra', 'escorregador', 'aquario', 'ofuro',
       'telescopio', 'globoTerrestre', 'pebolim', 'arquibancadaDeTorneio', 'licaDeJusta', 'armarioDeVestiario', 'balaustradaDeCamarote', 'bonecoDeNeve',
       ],
+      'Diversão e passeio': [],
       'Armazenagem': [
       'barril', 'caixa', 'bau', 'sacosDeGrao', 'prateleiraDeDeposito', 'pilhaDeCaixas', 'barrisDeitados', 'tonelDeAdega',
       'anforasDeBarro', 'cestoDeVime', 'cofre', 'trouxaDeRoupa',
@@ -594,6 +599,7 @@ describe('TOOL_VARIANTS', () => {
       ],
       // A sala de rádio é toda da arte nova (29/12/2026).
       'Rádio e transmissão': [],
+      'Base de transmissão': [],
       'Hospital e necrotério': [
       'mesaDeAutopsia', 'macaComLencol', 'camaraFrigorifica', 'bandejaDeInstrumentos', 'esterilizador', 'panelasEBacias', 'leitoHospitalar',
       ],

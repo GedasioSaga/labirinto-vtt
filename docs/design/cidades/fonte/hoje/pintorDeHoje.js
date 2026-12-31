@@ -13,8 +13,10 @@ import { viradaPara } from '../porto.js'
 import { SOMBRA_MAIOR, caixaDasPartes, caixaDoLote, pistaDaClasse } from './cenaDeHoje.js'
 import { criarChaoDeHoje, longeDoContorno } from './chaoDeHoje.js'
 import { partesDaCasa } from './lotes.js'
+import { aneisDoMar, longeDaPraia } from './mar.js'
 import { corpoDoAndar, plantaDoLote } from './plantas.js'
 import { TOPOS, risco, riscos } from './topos.js'
+import { CLASSES } from './vias.js'
 import { ateOHorizonte, cidadeDeHojeNaCena } from '../terreno/cidadeDaCena.js'
 
 const [SX, SY] = [DIRECAO_DA_SOMBRA.x, DIRECAO_DA_SOMBRA.y]
@@ -39,6 +41,10 @@ const REGA = 9
 const COPAS = ['copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6', 'copa0', 'moita0', 'copa2']
 const JANELA = [255, 206, 138]
 const LAMPADA = [255, 214, 156]
+/** A luz da rua vista de longe, em cada tema: [avenida, rua]. */
+const RUA_ACESA = { moderna: [[255, 176, 88], [255, 158, 78]], scifi: [[120, 236, 255], [130, 206, 236]] }
+/** De perto cada poste é um ponto; a partir destes quadrados por pixel um emenda no outro e a rua inteira brilha. */
+const EMENDA = [0.05, 0.22]
 /** De quantos em quantos quadrados uma árvore tenta nascer. */
 const ENTRE_ARVORES = 4.4
 
@@ -57,7 +63,7 @@ const dentroDe = (c, u, v) => {
   return Math.min(c.w / 2 - Math.abs(u), c.d / 2 - Math.abs(v))
 }
 
-export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno }) {
+export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTelhado, pecas, doTerreno, doCampo }) {
   const alt = new Float32Array(S * S)
   const sombra = new Float32Array(S * S)
   const contato = new Float32Array(S * S)
@@ -79,19 +85,20 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
   function trocarCena(nova) {
     cena = nova.terreno ? { ...nova, aguas: nova.aguas.map((a) => (a.lago ? a : { ...a, linha: ateOHorizonte(a.linha, nova) })) } : nova
     nascidas = new Map()
-    perto = Object.fromEntries(['ruas', 'aguas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'lajes', 'muros', 'lotes', 'trilhas', 'enfeites'].map((k) => [k, new Blocos(24)]))
+    perto = Object.fromEntries(['ruas', 'aguas', 'faixas', 'zebras', 'postes', 'soltos', 'arvores', 'trechos', 'lajes', 'muros', 'lotes', 'trilhas', 'enfeites', 'luzes'].map((k) => [k, new Blocos(24)]))
     cena.ruas.forEach((r, id) => {
       // A jogadora vê a rotatória aos pedaços: sem a volta inteira não há centro.
       const roda = r.classe === 'rotatoria' && r.linha.length > 4 ? centroDaRoda(r.linha) : null
       for (let i = 1; i < r.linha.length; i += 1) perto.ruas.por(caixaDosPontos([r.linha[i - 1], r.linha[i]], r.largura / 2 + 2), { a: r.linha[i - 1], b: r.linha[i], r: r.largura / 2, meia: pistaDaClasse(r.classe), id: cena.fios ? cena.fios[id] : id, roda })
     })
     for (const a of cena.aguas) {
-      if (a.lago) perto.aguas.por(caixaDosPontos(a.p, 3), a)
-      else for (let i = 1; i < a.linha.length; i += 1) perto.aguas.por(caixaDosPontos([a.linha[i - 1], a.linha[i]], a.largura / 2 + 3), { a: a.linha[i - 1], b: a.linha[i], r: a.largura / 2 })
+      if (a.lago) perto.aguas.por(caixaDosPontos(aneisDoMar(a).flat(), 3), a)
+      else for (let i = 1; i < a.linha.length; i += 1) perto.aguas.por(caixaDosPontos([a.linha[i - 1], a.linha[i]], a.largura / 2 + 3), { a: a.linha[i - 1], b: a.linha[i], r: a.largura / 2, noMar: a.noMar })
     }
     for (const t of cena.trilhas) perto.trilhas.por(caixaDosPontos([[t[0], t[1]], [t[2], t[3]]], t[4] + 1), t)
     for (const f of cena.faixas) perto.faixas.por(caixaDosPontos([[f[0], f[1]], [f[2], f[3]]], 6), f)
     for (const z of cena.zebras) perto.zebras.por([z[0] - 7, z[1] - 7, z[0] + 7, z[1] + 7], z)
+    for (const { linha, largura } of cena.ruas) for (let i = 1; i < linha.length; i += 1) perto.luzes.por(caixaDosPontos([linha[i - 1], linha[i]], largura / 2 + 2), { a: linha[i - 1], b: linha[i], largura, avenida: largura >= CLASSES.avenida.largura })
     for (const p of cena.postes) perto.postes.por([p[0] - 7, p[1] - 7, p[0] + 7, p[1] + 7], p)
     for (const s of cena.soltos) perto.soltos.por([s[1] - 5, s[2] - 5, s[1] + 5, s[2] + 5], s)
     for (const [x, y, r] of cena.arvores) perto.arvores.por([x - r - 1, y - r - 1, x + r + 2, y + r + 2], { x, y, r, z: 0, jeito: Math.round(x * 5 + y * 3) })
@@ -143,6 +150,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       doTerreno.pintarChao(T, () => 0)
     }
     chao.pintarBase(T, cena.chao, cena.terreno ? regadoEm(T) : null)
+    if (cena.campo) doCampo.pintarChao(T, () => 0)
     chao.pintarAguas(T, pega('aguas'), ruas)
     chao.pintarTrilhas(T, pega('trilhas'))
     const lotes = pega('lotes').filter((d) => tocam(comSombra(d.caixa), T.caixa)).map(partesDe)
@@ -183,8 +191,9 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     for (const [, pintar] of altos) pintar()
 
     if (cena.terreno) doTerreno.porCima(T)
+    if (cena.campo) doCampo.porCima(T)
     sombrear(T, corpos, lajes, trechos, arvores)
-    acender(T, corpos, postes)
+    acender(T, corpos, postes, pega('luzes'))
     return entregar(T)
   }
 
@@ -192,7 +201,7 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
   function regadoEm(T) {
     if (cena.terreno.qual === 'ferro') return () => 0
     const folga = [T.caixa[0] - REGA, T.caixa[1] - REGA, T.caixa[2] + REGA, T.caixa[3] + REGA]
-    const lagos = [...perto.aguas.perto(folga)].filter((a) => a.lago)
+    const lagos = [...perto.aguas.perto(folga)].filter((a) => a.lago && !a.mar)
     const trilhas = [...perto.trilhas.perto(folga)]
     return (x, y) => {
       let d = REGA * 2
@@ -490,13 +499,13 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
       const [qual, verde] = [codigo & 15, (codigo >> 4) / 15]
       if (cena.terreno && (qual === 0 || q(6) < 0.45 || perto.enfeites.perto([x - 2, y - 2, x + 2, y + 2]).length)) return null
       // Fora dos bairros elas se juntam em moitas; no parque, seguem o quanto de verde o mestre pediu.
-      const beiraDoRio = qual === 0 && perto.aguas.perto([x - 4, y - 4, x + 4, y + 4]).length > 0
+      const beiraDoRio = qual === 0 && perto.aguas.perto([x - 4, y - 4, x + 4, y + 4]).some((a) => !a.mar)
       const chance = beiraDoRio ? 0.62 : qual === 0 ? entre(ruido(x * 0.045, y * 0.045) * 2.6 - 0.1, 0.04, 0.8) : qual === 2 ? verde * 0.95 : verde * 0.7
       if (q(3) > chance) return null
       const r = 0.9 + q(4) * q(4) * 1.5
       const caixa = [x - r, y - r, x + r, y + r]
       if (perto.ruas.perto(caixa).some((s) => distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) < s.r + r * 0.4)) return null
-      if (perto.aguas.perto(caixa).some((s) => (s.lago ? longeDoContorno(s.p, x, y) : distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) - s.r - 1.4) < r * 0.4 + 0.4)) return null
+      if (perto.aguas.perto(caixa).some((s) => (s.mar ? longeDaPraia(s, x, y) - 2 : s.lago ? longeDoContorno(s.p, x, y) : distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) - s.r - 1.4) < r * 0.4 + 0.4)) return null
       if (perto.trilhas.perto(caixa).some((t) => distanciaAoTrecho(x, y, t[0], t[1], t[2], t[3]) < t[4] + r * 0.5)) return null
       if (perto.trechos.perto(caixa).some((t) => distanciaAoTrecho(x, y, t[0], t[1], t[2], t[3]) < t[7] / 2 + r)) return null
       if (perto.lajes.perto(caixa).some((l) => longeDoContorno(l.p, x, y) < r)) return null
@@ -619,7 +628,29 @@ export function criarPintorDeHoje({ cor, dono, pedaco, desenharPeca, carimbarTel
     cai[o + 2] += b * f
   }
 
-  function acender(T, corpos, postes) {
+  /** De longe a cidade se desenha pelas ruas: um risco de luz ao longo de cada uma, mais largo e mais forte na avenida. */
+  function acenderRuas(T, trechos) {
+    const quanto = suave(...EMENDA, T.passo)
+    if (!quanto) return
+    // Longe demais a rua é mais fina que um ponto da folha da luz: ela não some, só para de afinar.
+    const fino = T.passo * 2.2
+    for (const { a, b, largura, avenida } of trechos) {
+      const r = Math.max(largura / 2 + 1.2, fino)
+      const tinta = RUA_ACESA[cena.tema][avenida ? 0 : 1]
+      const forca = quanto * (avenida ? 1.15 : 0.72)
+      cadaPonto(T, caixaDosPontos([a, b], r), (o, x, y, h) => {
+        if (h > 1.3) return
+        const d = distanciaAoTrecho(x, y, ...a, ...b) / r
+        if (d >= 1) return
+        // O maior, não a soma: na esquina, e na emenda de dois trechos, a luz não dobra.
+        const f = forca * (1 - d * d)
+        for (let k = 0; k < 3; k += 1) cai[o + k] = Math.max(cai[o + k], tinta[k] * f)
+      })
+    }
+  }
+
+  function acender(T, corpos, postes, trechos) {
+    acenderRuas(T, trechos)
     const scifi = cena.tema === 'scifi'
     for (const [x, y, giro, alcance] of postes) {
       const [px, py] = [x + Math.cos(giro) * 1.2, y + Math.sin(giro) * 1.2]

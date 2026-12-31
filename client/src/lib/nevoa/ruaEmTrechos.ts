@@ -6,7 +6,9 @@
  * A PONTE E O PÍER (P46): o pedaço também acaba onde a obra muda, e leva só o que ele mesmo é. A balsa e o barco que o mestre
  * escolheu são ideia dele: ali não há o que ver, e nenhum pedaço sai.
  */
-import { linhaPorTipo } from '../../regras/cidade/mar/linhaPorTipo'
+import type { Ponto } from '../../regras/cidade/contas'
+import { lugaresDasLanternas } from '../../regras/cidade/luzes'
+import { aMaisNaLargura, linhaPorTipo, pedacosEmCasas } from '../../regras/cidade/mar/linhaPorTipo'
 import { seVe } from '../../regras/cidade/mar/obraDaRua'
 import type { FloorPiece, MapData, RegionPoint } from '../../types/map'
 import type { TipoDaObra, TrechoDaObra } from '../../types/mapa/cidadeDoMar'
@@ -22,9 +24,11 @@ const CASAS_DO_TRECHO = 8
 /** Desvio da curva, em px, que ninguém vê: ponto a menos no fio. */
 const TOLERANCIA = 0.5
 
-type PontoDaRua = { x: number; y: number; width: number }
-interface Trecho {
+export type PontoDaRua = { x: number; y: number; width: number }
+export interface Trecho {
   readonly peca: FloorPiece
+  readonly tipo: TipoDaObra | null
+  readonly pontos: readonly PontoDaRua[]
   /** O eixo e as duas beiras. */
   readonly amostras: readonly RegionPoint[]
   readonly caixa: Box | null
@@ -73,7 +77,7 @@ function pecaDosPontos(base: FloorPiece, pontos: readonly PontoDaRua[], id: stri
   return { ...semGiro, id, shape: { kind: 'corridor', points: ficam.map((p) => ({ x: meioPx(p.x), y: meioPx(p.y), width: meioPx(p.width) })) } }
 }
 
-function amostrasDosPontos(pontos: readonly PontoDaRua[]): RegionPoint[] {
+export function amostrasDosPontos(pontos: readonly PontoDaRua[]): RegionPoint[] {
   return pontos.flatMap((p, i) => {
     const [a, b] = [pontos[Math.max(0, i - 1)], pontos[Math.min(pontos.length - 1, i + 1)]]
     const comprimento = Math.hypot(b.x - a.x, b.y - a.y) || 1
@@ -99,9 +103,31 @@ function emPedacos(linha: readonly PontoDaRua[], tamanho: number): PontoDaRua[][
   return pedacos
 }
 
+type Lanternas = NonNullable<NonNullable<FloorPiece['obra']>['lanternas']>
+
+/** As lanternas da rua, medidas na linha inteira: o pedaço que ela recebe leva as dele no lugar em que o mestre as vê. */
+function lanternasDaRua({ obra }: FloorPiece, linha: readonly PontoDaRua[], grid: number): Lanternas {
+  if (obra === undefined || linha.length < 2) return []
+  const largura = Math.max(...linha.map((p) => p.width)) / grid
+  return pedacosEmCasas(linha.map((p): Ponto => [p.x / grid, p.y / grid]), obra.trechos, grid)
+    .flatMap(({ tipo, linha: pedaco }) => (tipo === null ? [] : lugaresDasLanternas(tipo, pedaco, largura + aMaisNaLargura(tipo))))
+    .map(([x, y]) => [meioPx(x * grid), meioPx(y * grid)] as const) // as const: o lugar como par
+}
+
+const maisPerto = (pontos: readonly PontoDaRua[], [x, y]: Lanternas[number]): PontoDaRua => pontos.reduce((a, b) => (Math.hypot(b.x - x, b.y - y) < Math.hypot(a.x - x, a.y - y) ? b : a))
+
+function pecaDoTrecho(base: FloorPiece, obra: FloorPiece['obra'], tipo: TipoDaObra | null, pontos: readonly PontoDaRua[], id: string, lanternas: Lanternas = []): FloorPiece {
+  const nua = pecaDosPontos(base, pontos, id)
+  return tipo === null ? nua : { ...nua, obra: { trechos: [[tipo, 0, Math.ceil(medir(pontos))]], ...(obra?.mar === undefined ? {} : { mar: obra.mar }), lanternas } }
+}
+
+/** Um pedaço do trecho, com a mesma cara e id próprio: o que ela viu dele (`ruasLembradas.ts`). */
+export const parteDoTrecho = ({ peca, tipo, pontos: todos }: Trecho, pontos: readonly PontoDaRua[], id: string): FloorPiece =>
+  pecaDoTrecho(peca, peca.obra, tipo, pontos, id, peca.obra?.lanternas?.filter((l) => pontos.includes(maisPerto(todos, l))))
+
 const deCadaRua = new WeakMap<FloorPiece, { readonly grid: number; readonly trechos: readonly Trecho[] }>()
 
-function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
+export function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
   const antes = deCadaRua.get(peca)
   if (antes !== undefined && antes.grid === grid) return antes.trechos
   const linha = linhaDaRua(peca, grid)
@@ -109,11 +135,13 @@ function trechosDaRua(peca: FloorPiece, grid: number): readonly Trecho[] {
   const partes: readonly { readonly tipo: TipoDaObra | null; readonly pontos: PontoDaRua[] }[] = obra === undefined ? [{ tipo: null, pontos: linha }] : linhaPorTipo(linha, obra.trechos, entrePontos)
   const pedacos = partes.flatMap(({ tipo, pontos }) => (tipo !== null && !seVe(tipo) ? [] : emPedacos(pontos, CASAS_DO_TRECHO * grid).map((pedaco) => ({ tipo, pontos: pedaco }))))
   const base = floorPieceForPlayer(peca)
+  // Cada lanterna é de um pedaço só, o que passa mais perto dela.
+  const deQual = new Map<PontoDaRua, number>()
+  pedacos.forEach(({ pontos }, i) => pontos.forEach((p) => deQual.set(p, i)))
+  const lanternas = lanternasDaRua(peca, linha, grid).map((l) => ({ l, i: deQual.get(maisPerto([...deQual.keys()], l)) }))
   const trechos = pedacos.map(({ tipo, pontos }, i): Trecho => {
     const amostras = amostrasDosPontos(pontos)
-    const nua = pecaDosPontos(base, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1))
-    const comObra: FloorPiece = tipo === null ? nua : { ...nua, obra: { trechos: [[tipo, 0, Math.ceil(medir(pontos))]], ...(obra?.mar === undefined ? {} : { mar: obra.mar }) } }
-    return { peca: comObra, amostras, caixa: boxOf(amostras) }
+    return { peca: pecaDoTrecho(base, obra, tipo, pontos, clippedIslandId(`${peca.id}|trecho`, i + 1), lanternas.flatMap(({ l, i: dono }) => (dono === i ? [l] : []))), tipo, pontos, amostras, caixa: boxOf(amostras) }
   })
   deCadaRua.set(peca, { grid, trechos })
   return trechos

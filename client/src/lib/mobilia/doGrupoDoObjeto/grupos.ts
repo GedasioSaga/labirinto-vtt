@@ -46,6 +46,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'feira', titulo: 'Feira e barraca' },
   { id: 'tavernaEFesta', titulo: 'Taverna e festa' },
   { id: 'esporteELazer', titulo: 'Lazer, jogo e esporte' },
+  // Entrou em 30/12/2026 (pedido do dono): o parque, o circo, o teatro e o jardim. As peças de festa de antes aparecem também aqui (`TAMBEM_NO_GRUPO`).
+  { id: 'diversao', titulo: 'Diversão e passeio' },
   // Entrou em 26/12/2026 (pedido do dono): o salão de jogos, ao lado do lazer.
   { id: 'cassino', titulo: 'Cassino' },
   { id: 'armazenagem', titulo: 'Armazenagem' },
@@ -53,6 +55,8 @@ export const GRUPOS_DE_OBJETO = [
   { id: 'escritorioEDelegacia', titulo: 'Escritório e delegacia' },
   // Entrou em 29/12/2026 (pedido do dono): a bancada, o radar, as antenas e a sala em volta deles, ao lado do escritório.
   { id: 'radioETransmissao', titulo: 'Rádio e transmissão' },
+  // Entrou em 30/12/2026 (pedido do dono): a casca da sala de rádio, com o que já existia de antena, cerca e luz aparecendo também aqui.
+  { id: 'baseDeTransmissao', titulo: 'Base de transmissão' },
   { id: 'necroterioELaboratorio', titulo: 'Hospital e necrotério' },
   { id: 'periciaELaboratorio', titulo: 'Perícia e laboratório' },
   { id: 'eletronicos', titulo: 'Aparelhos e eletrônicos' },

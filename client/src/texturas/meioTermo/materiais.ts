@@ -1296,6 +1296,26 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   cascataDoCeu: [lugar('agua', 'Água', TECIDOS_DE_TAPETE, 'azul'), lugar('metal', 'Bica', METAIS_DO_VAPOR, 'latao')],
   nuvemSolta: [lugar('nuvem', 'Tom', TECIDOS_DE_TAPETE, 'linho')],
   passarosLonge: [],
+  // A base de transmissão por fora (30/12/2026). O que é branco com faixa não tem lugar de material: a cor dele são as duas tintas do mestre
+  // (`lib/mobilia/pinturaDoObjeto.ts`), que o índice dos móveis entrega como `corpo` e `faixa`.
+  torreFarol: [], torreaoComFaixa: [], guaritaDePedra: [], antenaMastro: [], geradorDeFora: [], caixaDeForca: [], posteDeAltoFalantes: [], holofoteDeVigia: [],
+  heliceDeVento: [], portaoDaBase: [], muretaDaBase: [], circuloDePouso: [],
+  posteComCorrente: [lugar('pedra', 'Poste', [...PEDRAS, ...METAIS_DO_VAPOR], 'marmore'), lugar('metal', 'Corrente e tampa', METAIS_DO_VAPOR, 'latao')],
+  trepadeiraDeParede: [lugar('folhas', 'Folhas', ['alfeneiro', 'buxo', 'musgo', 'ocre', 'vinho'], 'alfeneiro'), lugar('flor', 'Flores', TECIDOS_DE_TAPETE, 'vinho')],
+  canosDeParede: [lugar('cano', 'Canos', METAIS_DO_VAPOR, 'cobre'), lugar('friso', 'Braçadeiras', METAIS_DO_VAPOR, 'latao')],
+  radiografia: [lugar('moldura', 'Moldura', METAIS_DO_VAPOR, 'ferro')],
+  // Os pontos turísticos (30/12/2026): o pano (a lona, a tinta, o veludo) e a estrutura de cada peça.
+  montanhaRussa: [lugar('pano', 'Trilho e lona', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Estrutura', [...MADEIRAS, ...METAIS], 'pinho')],
+  barcoQueBalanca: [lugar('pano', 'Casco', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Madeira', [...MADEIRAS, ...METAIS], 'carvalho')],
+  carrinhoDeDoces: [lugar('pano', 'Pintura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Rodas e alça', [...MADEIRAS, ...METAIS], 'nogueira')],
+  bilheteria: [lugar('pano', 'Telhado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Paredes', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  portalDoPasseio: [lugar('pano', 'Letreiro e lona', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Torres', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  picadeiro: [lugar('pano', 'Mureta', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Mureta da areia', [...MADEIRAS, ...PEDRAS], 'arenito')],
+  arquibancadaEmArco: [lugar('pano', 'Bancos', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Degraus', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  jaulaDoCirco: [lugar('pano', 'Moldura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Carroção', [...MADEIRAS, ...METAIS], 'nogueira')],
+  fonteDancante: [lugar('pano', 'Enfeite do meio', [...TECIDOS_DE_TAPETE, ...METAIS_DO_VAPOR], 'cobreVerde'), lugar('estrutura', 'Bacia', [...PEDRAS, ...METAIS], 'arenito')],
+  palcoDeTeatro: [lugar('pano', 'Cortina', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Assoalho', MADEIRAS, 'carvalho')],
+  poltronasDeTeatro: [lugar('pano', 'Estofado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Braços', [...MADEIRAS, ...METAIS], 'nogueira')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

@@ -1,8 +1,8 @@
-/** O TERRENO EM VOLTA no cartão "A cidade": a grama, o deserto e a areia de ferro, as escolhas de cada um e as capitais prontas. */
+/** O TERRENO EM VOLTA no cartão "A cidade": a grama, as areias e os campos, as escolhas de cada um e as capitais prontas. */
 import { LUZ_DE_FABRICA } from '../hora.js'
-import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, TERRENOS } from './escolhasDoTerreno.js'
+import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, terrenosDoTipo } from './escolhasDoTerreno.js'
 
-const NOMES = { deserto: 'Dunas e oásis', ferro: 'Ferro e espinhos' }
+const NOMES = { deserto: 'Dunas e oásis', ferro: 'Ferro e espinhos', neve: 'A neve', mata: 'A mata', pantano: 'O pântano', seca: 'A terra seca' }
 /** As capitais prontas: cada uma é um conjunto das mesmas escolhas que estão nos controles. */
 const PRONTAS = [
   { nome: 'Império no deserto', gosto: { jeito: { estilo: 'deserto' }, terreno: { qual: 'deserto' }, hora: 'tarde', luz: LUZ_DE_FABRICA } },
@@ -34,7 +34,7 @@ export function criarPainelDoTerreno({ mesa, aoAcertar, el, opcoes, bloco }) {
       aoAcertar(() => { caixa.hidden = qual() !== id })
       return caixa
     })
-    return [el('section', { className: 'bloco', 'aria-label': 'Terreno em volta' }, opcoes('Terreno em volta', TERRENOS, qual, (v) => mesa.mudar('cidade', 0, muda({ qual: v })))), ...doTerreno]
+    return [el('section', { className: 'bloco', 'aria-label': 'Terreno em volta' }, opcoes('Terreno em volta', terrenosDoTipo(mesa.tipo().id), qual, (v) => mesa.mudar('cidade', 0, muda({ qual: v })))), ...doTerreno]
   }
 
   function asProntas() {

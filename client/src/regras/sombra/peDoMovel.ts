@@ -17,7 +17,7 @@ const SEM_PE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'mostradorDeRelogio', 'relogioEmblema', 'espelhoDeParede', 'cabideDeParede', 'chapeuECapaNoPrego', 'prateleiraDePratos', 'prateleiraDePotes',
   'prateleiraDeFrascos', 'prateleiraDeToalhas', 'nichoDeCopos', 'painelDeCarpinteiro', 'painelDeFerreiro', 'barraDePanelas', 'aroDeCaca',
   'caracolTelefone', 'caracolTelefoneCamera', 'caracolTelefoneDourado', 'escadaDeMarinheiro', 'panoplia', 'teiaDeAranha', 'timao',
-  'letreiroDeNeon', 'letreiroLuminoso', 'painelDeKeno', 'painelDeBingo', 'arCondicionado', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'lanternaDeLatao', 'pinturaRupestre', 'relogioDeEngrenagens', 'engrenagemDeParede',
+  'letreiroDeNeon', 'letreiroLuminoso', 'painelDeKeno', 'painelDeBingo', 'arCondicionado', 'mapaDeParede', 'papeisPregados', 'bandeiraComprida', 'lanternaDeLatao', 'pinturaRupestre', 'relogioDeEngrenagens', 'engrenagemDeParede', 'trepadeiraDeParede', 'canosDeParede', 'radiografia',
   // No teto ou esticados no ar.
   'cestoDoTeto', 'lustreDeVelas', 'correntePendurada', 'corrente', 'laminaPendular', 'guinchoDeCorrente', 'ganchoComCarne', 'gaiolaSuspensa',
   'suporteDeBarrasDoTeto', 'eixoDeTransmissao', 'globoDeLuzRubra', 'varalDeBandeirinhas', 'varalDeLanternas', 'dosselDoSenhor', 'lustreDeLanternas',
@@ -38,7 +38,7 @@ export const naoTocaOChao = (prop: Pick<Prop, 'mobilia' | 'mobiliaVersao'>): boo
 
 /** Moram no chão dos objetos e mesmo assim sobem dele: o palco, o estrado, os montes. */
 const CHAO_QUE_SOBE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
-  'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',
+  'palcoDeTeatro', 'arquibancadaEmArco', 'picadeiro', 'palcoDeBardo', 'ringueDeLuta', 'arquibancadaDeTorneio', 'plataformaDeRitual', 'estradoDeDossel', 'estradoDeDosselGrande', 'deckDeMadeira',
   'lajeTumular', 'lajeTumularAcesa', 'tanqueComBorda', 'monteDeOuro', 'monteDeMoedasDeOuro', 'monteDeDiamantes', 'monteDeJoias',
 ])
 

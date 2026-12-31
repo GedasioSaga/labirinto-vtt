@@ -595,12 +595,22 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'mastroDeSinais', 'holofote', 'radioDeCampanha', 'canhao', 'canhaoLongo', 'canhaoAntiaereo', 'bote', 'pier', 'cordasEnroladas',
     'torreDeRadio', 'farol', 'guindasteDePorto',
   ],
+  // O que já existia no lazer, na feira, na praça e no jardim e um ponto turístico também tem (30/12/2026).
+  diversao: [
+    'rodaGigante', 'carrossel', 'tendaDeCirco', 'coreto', 'barracaDeJogosDaFeira', 'barracaDeEspetinho', 'palcoDeBardo', 'chafariz', 'arquibancadaDePedra', 'arquibancadaDeTorneio',
+    'fossoDeArena', 'varalDeLanternas', 'varalDeBandeirinhas', 'mastroDeFitas', 'caixaDeFogosDeArtificio', 'rodaDaFortuna', 'quiosque', 'quiosqueDePraca', 'pergolaComTrepadeira', 'estatua',
+  ],
   // O que um cassino também tem e já existia (26/12/2026).
   cassino: ['mesaDeJogo', 'mesaDeSinuca', 'pebolim', 'cofre', 'banqueta', 'piano', 'sofa', 'poltrona', 'lustreDeVelas'],
   // O que a sala de rádio também tem e já existia no mar, no quartel, no lazer, na delegacia e na fábrica (29/12/2026).
   radioETransmissao: [
     'caracolTelefone', 'radioDeCampanha', 'mesaDeComunicacoes', 'painelComunicador', 'torreDeComunicacoes', 'mastroDeAntena', 'globoTerrestre', 'cadeiraGiratoria',
     'gaveteiroDeArquivo', 'feixeDeCanos', 'torreDeRadio', 'antenaParabolica',
+  ],
+  // O que a base tem por fora e já existia na sala de rádio, no quartel, no castelo, na costa e na fábrica (30/12/2026).
+  baseDeTransmissao: [
+    'antenaGiratoria', 'torreDeHastes', 'antenaParabolica', 'torreDeRadio', 'torreDeComunicacoes', 'mastroDeAntena', 'altoFalanteNoPoste', 'bandeiraComprida', 'mastroComBandeira',
+    'sacosDeAreia', 'canhaoDeMuralha', 'cancelaListrada', 'barreiraDeConcreto', 'holofoteGiratorio', 'farol', 'guarita', 'feixeDeCanos', 'canoGrosso',
   ],
   // O que a mina e a gruta também têm e já existia na oficina, na masmorra, no jardim e na ruína (29/12/2026).
   mina: ['vagoneteTombado', 'picaretaEPa', 'pedraDesabada', 'escadaDeMao', 'bigorna', 'carrinhoDeMao', 'pilhaDeLingotes', 'bocaDeCaverna', 'mochilaDeCouro'],

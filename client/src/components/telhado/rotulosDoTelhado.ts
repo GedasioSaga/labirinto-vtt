@@ -1,5 +1,5 @@
 /** Os TEXTOS DA FICHA TELHADO da sala (30/12/2026). */
-import type { ModeloDoTeto } from '../../lib/telhado/paletas'
+import { jaEAForma, NOME_DO_MODELO, type ModeloDoTeto, type ModeloQueEForma } from '../../lib/telhado/paletas'
 import type { MotivoDaTroca } from '../../regras/telhado/catalogo'
 import type { NomeDoPronto } from '../../regras/telhado/prontos'
 import type { RoomMeta } from '../../types/map'
@@ -10,7 +10,11 @@ export const PRONTOS = 'Telhados prontos'
 export const SORTEAR = 'Sortear'
 export const DE_FABRICA = 'Voltar ao de fábrica'
 export const FORMA = 'Forma do telhado'
-export const A_CUPULA = 'A cúpula já é a forma. Escolha uma das formas acima para sair dela.'
+/** O material que já é a própria forma: a ficha diz por que nenhuma forma está marcada. */
+export const JA_E_A_FORMA: Readonly<Record<ModeloQueEForma, string>> = {
+  cupula: 'A cúpula já é a forma. Escolha uma das formas acima para sair dela.',
+  lona: 'A lona de circo já é a forma. Escolha uma das formas acima para sair dela.',
+}
 export const INCLINACAO = 'Inclinação'
 export const BEIRAL = 'Beiral'
 export const CUMEEIRA = 'Cumeeira'
@@ -80,4 +84,4 @@ export const NOME_DA_COISA: Readonly<Record<CoisaDoTerraco, string>> = { escada:
 export const NOME_NO_PISO: Readonly<Partial<Record<ModeloDoTeto, string>>> = { telhas: 'Ladrilho', madeira: 'Deck', ardosia: 'Lajota' }
 
 /** "Duas águas", ao lado do título da ficha fechada. */
-export const resumoDoTelhado = (room: RoomMeta | undefined): string => (room?.modeloDoTeto === 'cupula' ? 'Cúpula' : NOME_DA_FORMA[room?.telhado?.forma ?? 'quatroAguas'])
+export const resumoDoTelhado = (room: RoomMeta | undefined): string => (jaEAForma(room?.modeloDoTeto) ? NOME_DO_MODELO[room.modeloDoTeto] : NOME_DA_FORMA[room?.telhado?.forma ?? 'quatroAguas'])

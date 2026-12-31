@@ -3,7 +3,7 @@ import type { MapData, Prop } from '../types/map'
 import { rotationToRadians } from '../lib/itemTransform'
 import { anguloDoFacho, type FachoQueGira } from '../lib/fachoDoFarol'
 import { fachoDoObjeto } from '../lib/luzDoFogo'
-import { acesoNaAnimacao, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, claroDaTravessia, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
+import { acesoNaAnimacao, andaDoLugar, anguloDaAnimacao, ehMovelComVapor, ehMovelQueMexe, claroDaTravessia, lugarDaPeca, pivoNoObjeto, reguaDoPivo, type AnimacaoDoMovel, type EscalaDoPivo } from '../lib/mobilia/animadores'
 import { varianteDoDirigivel } from '../lib/mobilia/dirigivel'
 import { corMudadaDaFumaca, parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
@@ -399,7 +399,7 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
       const alpha = alphaDaPeca(peca.animacao, t, parada) * Math.min(1, peca.aparece)
       peca.desenho.alpha = alpha
       peca.sombra.desenho.alpha = alpha
-    } else if (peca.animacao.animador === 'girar' && movel.facho?.rumo !== undefined) {
+    } else if ((peca.animacao.animador === 'girar' || movel.facho?.varre !== undefined) && movel.facho?.rumo !== undefined) {
       const giro = anguloDoFacho(parada ? null : tempoMs, movel.facho, faseDoId(movel.prop.id)) - movel.facho.rumo
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
@@ -411,7 +411,7 @@ export function aplicarPoseDoMovel(movel: MovelQueMexeNoPalco, tempoMs: number, 
       peca.pivo.rotation = giro
       peca.sombra.pivo.rotation = giro
       if (comAsDuasChaves(peca.efeito)) peca.desenho.alpha = claroDaTravessia(peca.animacao, t, parada) * Math.min(1, peca.aparece)
-      if (peca.animacao.animador !== 'vaiEVem' && peca.animacao.animador !== 'passa' && peca.animacao.animador !== 'biela') continue
+      if (!andaDoLugar(peca.animacao.animador)) continue
       // A biela conta tudo pela largura: o pino dá a volta em círculo, e não em oval.
       const [andouX, andouY] = [dx * peca.regua.x, dy * (peca.animacao.animador === 'biela' ? peca.regua.x : peca.regua.y)]
       peca.pivo.position.set(peca.base.x + andouX, peca.base.y + andouY)

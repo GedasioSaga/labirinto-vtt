@@ -98,6 +98,11 @@ export interface MaterialDoCatalogo {
   readonly receita: ReceitaDaParede
   /** Já tem outro no lugar: segue desenhando a parede que o usa, e só aparece na lista para ela. */
   readonly antiga?: true
+  /**
+   * A FAIXA PINTADA ao comprido, por cima das peças (30/12/2026), na cor da parede (`Wall.color`): a `cor` é a de quem não escolheu, e a
+   * `largura`, a fração da espessura. Não está na imagem: quem a pinta é `pixi/faixaDaParede.ts`.
+   */
+  readonly faixa?: { readonly cor: string; readonly largura: number }
 }
 
 /** A rocha enrugada, nas cores da rocha do subsolo (`ROCHAS` de `texturas/meioTermo/materiais.ts`). */
@@ -437,6 +442,14 @@ export const MATERIAIS_DA_PAREDE: readonly MaterialDoCatalogo[] = [
     nome: 'Parapeito de latão',
     descricao: 'Corrimão grosso de latão em cima de balaústres, com um remate redondo a cada casa.',
     receita: { ...DA_CASA_DE_MAQUINAS, modulo: 64 },
+  },
+  // A base de transmissão (30/12/2026), no FIM pela semente das juntas: a montagem do Castelo, com o bloco mais comprido e a junta rasa.
+  {
+    id: 'pedra-branca-com-faixa',
+    nome: 'Pedra branca com faixa',
+    descricao: 'Pedra clara aparelhada, com uma faixa pintada ao comprido na cor que você escolher.',
+    receita: { fiadasAte: [15, 44], passo: { porFundura: 2.6, min: 20, max: 48 }, varia: 0.3, funde: 0.2, junta: 1, tremor: 0, bisel: 1.8, luz: 0.42, sombra: 0.28, face: 'reta', tampaComBisel: true, detalhe: 'nenhum' },
+    faixa: { cor: '#35618f', largura: 0.36 },
   },
 ]
 

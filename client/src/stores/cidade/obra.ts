@@ -6,7 +6,7 @@
 import { create } from 'zustand'
 import { mesmosArredores } from '../../regras/cidade/arredores'
 import type { VoltaDaConta } from '../../regras/cidade/conta.worker'
-import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto } from '../../regras/cidade/emTexto'
+import { bairrosEmTexto, casasEmTexto, oQueSaiEmTexto, pontosEmTexto } from '../../regras/cidade/emTexto'
 import { LUZES_DE_FABRICA } from '../../regras/cidade/estilo'
 import { comAAparencia } from '../../regras/cidade/noMapa'
 import { escolhasDosMoinhosDaqui } from '../../regras/cidade/gestosDosMoinhos'
@@ -19,7 +19,7 @@ import { pisoDe } from '../../lib/pisoDaEntidade'
 import { comOTipo, enfeitesDoMar, type DoTipo } from '../../regras/cidade/mar/escolhas'
 import { qualLigacao } from '../../regras/cidade/mar/ilhas/ligacao'
 import { travessiasDa } from '../../regras/cidade/mar/travessias'
-import { aindaEComoNasceu, contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai } from '../../regras/cidade/pronta/lugar'
+import { aindaEComoNasceu, contarACidade, lugarDaCidade, marcaDaCidade, ruasDaObra, semACidade, terrenoDaObra, type CidadeQueSai, type LugarDaCidade } from '../../regras/cidade/pronta/lugar'
 import { idsDosMarcos } from '../../regras/cidade/pronta/marDaObra'
 import { comALeva, type LevaDaObra } from '../../regras/cidade/pronta/obra'
 import { casasDaComum } from '../../regras/cidade/pronta/planta'
@@ -30,6 +30,7 @@ import { useAdventureStore } from '../adventureStore'
 import { useFerramentaDoBairro } from '../ferramentaDoBairro'
 import { mapChangeCause, useMapStore } from '../mapStore'
 import { useToastStore } from '../toastStore'
+import { pontosComAMaoDele, pontosDaCidadeNova, usePontosDaCidade } from '../pontosDaCidade'
 import { mandarAoFio, outraSemente, ouvirOFio } from './fioDaConta'
 
 /** Não há lugar ao lado da cidade do mestre: o cartão pergunta antes de trocar. */
@@ -37,6 +38,8 @@ export interface PerguntaDaCidade {
   readonly botao: BotaoDaCidade
   /** A semente de quem vai nascer, quando não é a do cartão ("Refazer esta cidade"). */
   readonly semente?: number
+  /** O que o mestre mudou está num ponto turístico, e não na cidade. */
+  readonly nosPontos?: true
   readonly sai: CidadeQueSai
   /** A cena e a cidade de que ela fala. */
   readonly cena: string
@@ -149,6 +152,8 @@ interface Obra {
   readonly cena: string
   readonly grade: number
   readonly deAntes: CidadeQueSai
+  /** Os pontos turísticos que saíram com a cidade de antes. */
+  readonly pontosQueSairam: number
   readonly total: number
   readonly pronta: Omit<CidadePronta, 'marca' | 'ruas' | 'objetos'>
   /** O mar que nasce com ela. Ausente = murada. */
@@ -248,8 +253,15 @@ function voltou(volta: VoltaDaConta): void {
   }
   const parou = esta.acabando
   largar()
+  pontosDaCidadeNova(esta.passo)
   for (const aviso of leva.avisos ?? []) useToastStore.getState().push('info', aviso, undefined, { chave: 'cidade-moinhos' })
-  dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.`)
+  dizer(nova.casas === 0 ? 'Não há chão livre para a cidade aqui. Ctrl+Z desfaz.' : `${parou ? 'Parou com' : 'Nasceram'} ${casasEmTexto(nova.casas)} em ${bairrosEmTexto(nova.bairros)}.${asQueFicaramNoMar(map)} Ctrl+Z traz de volta o que havia.${osPontosQueSairam(esta.pontosQueSairam)}`)
+}
+
+/** Com a chave ligada, o aviso dos novos já diz o que aconteceu com eles. */
+function osPontosQueSairam(quantos: number): string {
+  if (quantos === 0 || usePontosDaCidade.getState().ligado) return ''
+  return ` ${quantos === 1 ? 'Saiu' : 'Saíram'} ${pontosEmTexto(quantos)} de antes, porque a chave Pontos turísticos está desligada.`
 }
 
 /** As luzes são da cidade toda, e nenhuma conta de casa as lê: elas não passam pelo worker. */
@@ -335,8 +347,12 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   const daVez = daMesma ?? sementeDaProxima(useObraDaCidade.getState())
   // Refazer é no lugar da que está aqui: mexida por ele, ela só sai com a resposta dele.
   const mexida = daMesma !== undefined && !trocar && map.cidade !== undefined && !aindaEComoNasceu(map)
-  const lugar = mexida ? { tipo: 'perguntar', sai: contarACidade(map) } as const : lugarDaCidade(map, casasDoBotao(escolhas, botao), escolhas, trocar, daVez) // as const: o tipo da resposta
-  useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, ...(daMesma === undefined ? {} : { semente: daMesma }), sai: lugar.sai, cena: map.id, cidade: map.cidade } : null })
+  const perguntar = (): LugarDaCidade => ({ tipo: 'perguntar', sai: contarACidade(map) })
+  const livre = mexida ? perguntar() : lugarDaCidade(map, casasDoBotao(escolhas, botao), escolhas, trocar, daVez)
+  // A cidade do botão sai sozinha; o ponto turístico em que ele mexeu, só com a resposta dele.
+  const nosPontos = !trocar && livre.tipo === 'nasce' && livre.sai !== 'nada' && pontosComAMaoDele(map).length > 0
+  const lugar = nosPontos ? perguntar() : livre
+  useObraDaCidade.setState({ pergunta: lugar.tipo === 'perguntar' ? { botao, ...(daMesma === undefined ? {} : { semente: daMesma }), ...(nosPontos ? { nosPontos } : {}), sai: lugar.sai, cena: map.id, cidade: map.cidade } : null })
   if (lugar.tipo === 'perguntar') return
   if (lugar.tipo === 'semLugar') {
     dizer(AVISO_SEM_LUGAR[lugar.porCausaDe])
@@ -352,7 +368,7 @@ export function erguer(botao: BotaoDaCidade, trocar: boolean, daMesma?: number):
   contador += 1
   const pedido: PedidoDaObra = { numero: contador, obra: 'comecar', cena: JSON.stringify(cenaDaObra(terreno)), casas: lugar.casas, escolhas, semente: daVez, origem: lugar.origem, lados: lugar.lados }
   obra = {
-    numero: contador, cena: terreno.id, grade: terreno.cidade?.grade ?? terreno.grid, deAntes: contarACidade(terreno), total: lugar.casas, sozinha: terreno.cidade === undefined,
+    numero: contador, cena: terreno.id, grade: terreno.cidade?.grade ?? terreno.grid, deAntes: contarACidade(terreno), pontosQueSairam: contarACidade(map).pontos - contarACidade(terreno).pontos, total: lugar.casas, sozinha: terreno.cidade === undefined,
     ruasDeAntes: new Set(terreno.floor.flatMap((p) => (p.rua === true ? [p.id] : []))),
     pronta: { semente: daVez, escolhas, botao, casas: lugar.casas, origem: lugar.origem, lados: lugar.lados, grama: comeco.grama }, ...(mar === undefined ? {} : { mar }), objetos: [], pedido, passo: past, naPagina: null, comecou: false, acabando: false, pararDeOuvir: ouvirOMestre(),
   }

@@ -1,166 +1,125 @@
-// O PALCO: a loja desenhada, ele atrás do balcão e a mercadoria no lugar. É o mesmo nas duas telas; quem manda diz só o que mostrar.
-import { PALCO, lugaresDe, pintarBalcao, pintarParede } from '../arte/cenarios.js'
-import { CARAS, pintarVendedor } from '../arte/vendedor.js'
-import { noCanvas } from '../arte/pena.js'
-import { sortearAparencia } from '../conta/aparencia.js'
-import { misturar, sorteio } from '../conta/sorteio.js'
-import { criarVivo } from './vivo.js'
+// O PALCO: o lugar, o móvel com a vitrine e o balcão com as coisas que respondem a ela. É o mesmo nas duas telas; quem manda diz só o que
+// mostrar. Tudo mede na régua dele (1080 de altura) e encolhe junto com a janela.
+import { PALCO } from '../arte/cenarios.js'
+import { ABRE_O_PONTEIRO, PECAS } from '../arte/balanca.js'
+import { letras } from '../conta/grade.js'
 import { criarMovimento } from './movimento.js'
-import { FOLGA, foto, mudarNitidez } from './fotos.js'
-import { el, trocar } from './nucleo.js'
+import { foto, mudarNitidez, naTela, pintarLugar, pintura } from './fotos.js'
+import { criarVitrine } from './vitrine.js'
+import { botao, el, icone, trocar } from './nucleo.js'
 
 const LARG = PALCO.dir - PALCO.esq
-/** O que precisa caber na largura: do armário da esquerda ao da direita. */
-const UTIL = 1660
+const ALTO_DA_PAREDE = 700
+/** O pedaço da largura que o móvel pinta, com a sombra dele. */
+const MOVEL = { x: -840, w: 1680 }
+/** O que precisa caber na largura: na tela dela, o lugar dos dois lados; na do mestre, a vitrine o maior possível. */
+const UTIL = { jogadora: 1900, mestre: 1752 }
+/** Quanto da altura aparece na tela do mestre: a loja sem a faixa dela. */
+const CORTE_DO_MESTRE = PALCO.beira + 4
 /** Onde a bandeja aceita o que ela solta, e onde cada coisa pousa nela. */
-export const BANDEJA = { x: -300, y: 636, w: 740, h: 230 }
-const NA_BANDEJA = { x0: -206, x1: 346, y: 788, lado: 112, passo: 128 }
-/** Quem já está sentado no leilão antes de o primeiro lote abrir. */
-export const PLATEIA = { dono: null, historico: [], compradores: [0, 1, 2].map((i) => ({ id: `comprador${i}`, nome: '', fora: false })) }
-/** O que sai de debaixo do balcão fica no tampo, do lado esquerdo. */
-const NO_TAMPO = { x0: -752, largura: 392, passo: 158, y: 782, s: 1.02 }
-
-/** Pede a pintura ao pintor de fundo. Se o navegador não deixar abrir um, pinta aqui mesmo, no próximo quadro. */
-function criarPintor() {
-  const pedidos = new Map()
-  let ultimo = 0
-  const aqui = (passos, w, h, matriz, fim) => requestAnimationFrame(() => {
-    const folha = new OffscreenCanvas(w, h)
-    const ctx = folha.getContext('2d')
-    ctx.setTransform(...matriz)
-    noCanvas(ctx, passos, true)
-    fim(folha.transferToImageBitmap())
-  })
-  let fundo = null
-  try { fundo = new Worker(URL.createObjectURL(new Blob([document.getElementById('pintor').textContent], { type: 'text/javascript' }))) } catch { return aqui }
-  fundo.onmessage = ({ data: { id, pronta } }) => { pedidos.get(id).fim(pronta); pedidos.delete(id) }
-  fundo.onerror = () => { fundo = null; for (const p of pedidos.values()) aqui(...p.pedido, p.fim); pedidos.clear() }
-  return (passos, w, h, matriz, fim) => {
-    if (!fundo) { aqui(passos, w, h, matriz, fim); return }
-    pedidos.set(++ultimo, { pedido: [passos, w, h, matriz], fim })
-    fundo.postMessage({ id: ultimo, passos, w, h, matriz })
-  }
-}
+export const BANDEJA = { x: -430, y: 622, w: 860, h: 240 }
+const NA_BANDEJA = { x0: -262, x1: 262, y: 792, lado: 108, passo: 122 }
+/** O travessão pende até aqui, em graus, e o prato fica a esta distância do meio. */
+const PENDE_ATE = 11
+const BRACO = 242
+/** A mola da balança: passa um pouco do lugar e volta, como balança de verdade. */
+const MOLA = { puxa: 130, freia: 13 }
+const COISAS_NO_PRATO = 3
 
 export function criarPalco(nucleo, som) {
   const tela = (nome) => el('canvas', { class: `camada ${nome}`, 'aria-hidden': 'true' })
-  const [parede, corpo, balcao, bracos] = [tela('parede'), tela('corpo'), tela('balcao'), tela('bracos')]
-  const estante = el('div', { class: 'estante' })
-  const plateia = el('div', { class: 'plateia' })
+  const [parede, movel, balcao] = [tela('parede'), tela('movel'), tela('balcao')]
   const placa = el('div', { class: 'placa' })
   const recado = el('div', { class: 'jornal' })
   const penumbra = el('div', { class: 'penumbra' })
-  const tampo = el('div', { class: 'tampo' })
   const bandeja = el('div', { class: 'bandeja', role: 'group', 'aria-label': 'Bandeja' })
+  const bilhete = el('div', { class: 'bilhete', role: 'status', 'aria-live': 'polite' })
   const vela = el('div', { class: 'vela', 'aria-hidden': 'true' }, el('div', { class: 'vela__luz' }), el('div', { class: 'vela__cano' }, el('div', { class: 'vela__corpo' }, el('i', { class: 'vela__cera' }), el('i', { class: 'vela__pavio' }), el('i', { class: 'vela__chama' }))), el('i', { class: 'vela__prato' }))
-  const balao = el('div', { class: 'balao', role: 'status', 'aria-live': 'polite' })
+  const lote = el('div', { class: 'lote' })
+  const plaquinhas = el('div', { class: 'plaquinhas' })
+  const etiqueta = el('div', { class: 'etiqueta' })
+  const carimbo = el('div', { class: 'carimbo', role: 'status' })
   const frente = el('div', { class: 'frente' })
   const voo = el('div', { class: 'voo', 'aria-hidden': 'true' })
-  const ele = el('div', { class: 'ele' }, corpo)
-  const eleNaFrente = el('div', { class: 'ele' }, bracos)
-  const cena = el('div', { class: 'cena' }, parede, plateia, estante, placa, recado, penumbra, ele, balcao, eleNaFrente, tampo, bandeja, vela, balao, frente, voo)
-  const no = el('div', { class: 'palco' }, cena)
+  const sineta = botao({ class: 'sineta', k: 'sineta', 'aria-label': 'Tocar a sineta', title: 'Tocar a sineta: o mestre fica sabendo', ao: { click: () => { tocarSineta(); nucleo.avisar([], { t: 'tocar', quem: nucleo.quem }) } } })
+  const [pratoDeMoedas, pratoDeCoisas] = [el('div', { class: 'prato prato--moedas' }, el('div', { class: 'prato__pilha' })), el('div', { class: 'prato prato--coisas' }, el('div', { class: 'prato__pilha' }))]
+  const [travessao, ponteiro] = [el('div', { class: 'travessao' }), el('div', { class: 'ponteiro' })]
+  const pe = el('div', { class: 'balanca__pe' })
+  const balanca = el('div', { class: 'balanca', 'aria-hidden': 'true' }, pratoDeMoedas, pratoDeCoisas, pe, ponteiro, travessao)
   let k = 1
   let medida = ''
-  let pintado = ''
-  const pintor = criarPintor()
-  const vivo = criarVivo(corpo, bracos, nucleo)
+  let pintado = {}
+  const vitrine = criarVitrine(nucleo, () => k, () => nucleo.avisar())
+  const cena = el('div', { class: 'cena' }, parede, recado, movel, placa, vitrine.no, vitrine.abas, vitrine.folhas, penumbra, balcao, bandeja, sineta, bilhete, balanca, etiqueta, plaquinhas, lote, vela, carimbo, frente, voo)
+  const no = el('div', { class: 'palco' }, cena)
   const movimento = criarMovimento(voo, nucleo, () => k)
 
   function ajustar() {
     const { clientWidth: w, clientHeight: h } = no
     if (w === 0 || h === 0) return
-    const alto = no.dataset.corte ? Number(no.dataset.corte) : PALCO.alto
-    k = Math.min(h / alto, w / UTIL)
-    const puxa = nucleo.lista && nucleo.tela === 'jogadora' ? 430 : 0
-    const x = w / 2 + PALCO.esq * k + puxa * k
+    const doMestre = nucleo.tela === 'mestre'
+    const alto = doMestre ? CORTE_DO_MESTRE : PALCO.alto
+    k = Math.min(h / alto, w / UTIL[nucleo.tela])
+    const x = w / 2 + PALCO.esq * k
     cena.style.transform = `translate(${x}px, ${h - alto * k}px) scale(${k})`
-    // Onde a janela começa, na régua do palco: a lista encosta ali em qualquer largura.
-    cena.style.setProperty('--beira', String(Math.floor(-x / k)))
-    const fino = k * Math.min(2, devicePixelRatio || 1)
-    if (medida === fino.toFixed(3)) return
-    medida = fino.toFixed(3)
-    mudarNitidez(fino)
-    vivo.medir(fino)
-    pintado = ''
+    // Um ponto da tela, na régua do palco: por ele o que é de mexer não encolhe junto com a loja.
+    cena.style.setProperty('--ponto', `${(1 / k).toFixed(3)}px`)
+    const { nome, preco } = letras(k)
+    cena.style.setProperty('--letra-nome', `${nome}px`)
+    cena.style.setProperty('--letra-preco', `${preco}px`)
+    const fino = (k * Math.min(2, devicePixelRatio || 1)).toFixed(3)
+    if (medida === fino) return
+    medida = fino
+    mudarNitidez(Number(fino))
+    pintado = {}
+    vitrine.refazer()
     for (const x of cena.querySelectorAll('[data-s]')) delete x.dataset.s
-    for (const x of estante.children) x.remove()
+    pintarPecas()
     nucleo.avisar()
   }
   new ResizeObserver(ajustar).observe(no)
 
-  /** A parede e o balcão. Chegam um instante depois das mercadorias: o fundo escurece e a loja acende. */
-  function pintarLugar(tipo, semente) {
-    const chave = `${tipo}|${semente}|${medida}`
-    if (pintado === chave || medida === '') return
-    pintado = chave
+  /** A balança e a sineta, no tamanho da vez. */
+  function pintarPecas() {
     const e = Number(medida)
-    const [w, h1, h2] = [LARG, 660, PALCO.alto - PALCO.tampo + 8].map((x) => Math.round(x * fino()))
-    parede.style.opacity = '0'
-    pintor(pintarParede(tipo, semente), w, h1, [e, 0, 0, e, -PALCO.esq * e, 0], (folha) => {
-      if (pintado !== chave) return
-      naTela(parede, folha)
-      parede.style.opacity = '1'
-    })
-    pintor(pintarBalcao(tipo, semente), w, h2, [e, 0, 0, e, -PALCO.esq * e, -(PALCO.tampo - 4) * e], (folha) => { if (pintado === chave) naTela(balcao, folha) })
+    const peca = (nome) => pintura({ faz: 'peca', nome }, 'peca-do-balcao', PECAS[nome].w, PECAS[nome].h, e)
+    for (const [onde, nome] of [[pe, 'pe'], [ponteiro, 'ponteiro'], [travessao, 'travessao'], [sineta, 'sineta']]) onde.replaceChildren(peca(nome))
+    for (const p of [pratoDeMoedas, pratoDeCoisas]) { p.querySelector('.peca-do-balcao')?.remove(); p.prepend(peca('prato')) }
   }
-  const fino = () => Number(medida)
-  const naTela = (canvas, folha) => canvas.getContext('bitmaprenderer').transferFromImageBitmap(folha)
+  /** Pede uma pintura só quando ela mudou, e mostra se ainda for a da vez. */
+  function camada(nome, canvas, pedido) {
+    const chave = JSON.stringify(pedido)
+    if (pintado[nome] === chave) return
+    pintado[nome] = chave
+    pintarLugar(pedido).then(({ pronta }) => { if (pintado[nome] === chave) { naTela(canvas, pronta); canvas.dataset.pronta = '' } else pronta.close() })
+  }
+  /** O lugar em volta da vitrine. Chamar depois de `vitrine.mostrar`: as tábuas ficam onde a grade manda. */
+  function vestir({ cenario, fundo }) {
+    if (medida === '') return
+    const e = Number(medida)
+    const semente = nucleo.mundo.semente
+    const em = (x) => Math.round(x * e)
+    camada('parede', parede, { faz: 'parede', lugar: cenario, semente, fundo, w: em(LARG), h: em(ALTO_DA_PAREDE), e })
+    camada('movel', movel, { faz: 'movel', lugar: cenario, ...vitrine.movel(), vazado: fundo !== null, w: em(MOVEL.w), h: em(ALTO_DA_PAREDE), e, x: MOVEL.x })
+    camada('balcao', balcao, { faz: 'balcao', lugar: cenario, semente, w: em(LARG), h: em(PALCO.alto - PALCO.tampo + 4), e, y: PALCO.tampo - 4 })
+    cena.dataset.cenario = cenario
+  }
 
-  /** Uma peça da prateleira: botão de verdade, com a foto e a etiqueta. */
-  function novaPeca(m, l) {
-    const lado = (100 + 2 * FOLGA) * l.s
-    const b = el('button', { type: 'button', class: 'peca', style: { left: `${l.x - PALCO.esq - 58 * l.s}px`, top: `${l.y - 104 * l.s}px`, width: `${116 * l.s}px`, height: `${106 * l.s}px` } },
-      el('span', { class: 'peca__foto', style: { left: `${(58 - 50 - FOLGA) * l.s}px`, top: `${(104 - 97 - FOLGA) * l.s}px` } }, foto(m.item, lado, { copias: m.resta })), el('span', { class: 'peca__marca' }), el('span', { class: 'etiqueta' }))
-    b.dataset.m = m.id
-    return b
-  }
-  /**
-   * A mercadoria no lugar. Cada uma: `{ id, item, nome, resta, estado, etiqueta, marca, rotulo, noTampo }`; `etiqueta` e `marca` são nós.
-   */
-  function arrumar(tipo, pecas) {
-    const naParede = pecas.filter((m) => !m.noTampo)
-    const lugares = lugaresDe(tipo, naParede.length)
-    const vivas = new Set(pecas.map((m) => m.id))
-    for (const x of [...estante.children, ...tampo.querySelectorAll('.peca')]) if (!vivas.has(x.dataset.m)) x.remove()
-    let i = 0
-    let j = 0
-    const passo = Math.min(NO_TAMPO.passo, NO_TAMPO.largura / Math.max(1, pecas.length - naParede.length - 1))
-    for (const m of pecas) {
-      const l = m.noTampo ? { x: NO_TAMPO.x0 + passo * j++, y: NO_TAMPO.y, s: NO_TAMPO.s } : lugares[i++]
-      const lugar = JSON.stringify([m.item, l, Math.min(2, m.resta)])
-      let b = cena.querySelector(`.peca[data-m="${m.id}"]`)
-      if (b && b.dataset.lugar !== lugar) { b.remove(); b = null }
-      if (!b) { b = novaPeca(m, l); b.dataset.lugar = lugar }
-      // A ordem no código é a ordem dos lugares: é por ela que a tecla Tab anda.
-      const [pai, vez] = m.noTampo ? [tampo, j - 1] : [estante, i - 1]
-      if (pai.children[vez] !== b) pai.insertBefore(b, pai.children[vez] ?? null)
-      b.dataset.estado = m.estado
-      b.setAttribute('aria-label', m.rotulo)
-      trocar(b.querySelector('.etiqueta'), m.etiqueta.chave, m.etiqueta.fazer)
-      b.querySelector('.etiqueta').dataset.tom = m.etiqueta.tom ?? ''
-      trocar(b.querySelector('.peca__marca'), m.marca?.chave ?? null, m.marca?.fazer ?? (() => null))
-    }
-  }
-  /** O que está na bandeja, do lado que leva e do lado que entrega. */
-  function servir(leva, entrega, fazer) {
+  // ---------------------------------------------------------------- o balcão
+  /** O que está na bandeja, do lado que leva e do lado que entrega. `peca` devolve o botão de cada uma. */
+  function servir(leva, entrega, { vazia, peca }) {
     const todas = [...leva.map((x) => ({ ...x, lado: 'leva', id: x.m })), ...entrega.map((x) => ({ ...x, lado: 'entrega', id: x.v }))]
-    trocar(bandeja, [todas, fazer.vazia, medida], () => {
-      if (todas.length === 0) return el('p', { class: 'bandeja__vazia', texto: fazer.vazia })
+    trocar(bandeja, [todas, vazia, medida, nucleo.tela], () => {
+      if (todas.length === 0) return el('p', { class: 'bandeja__vazia', texto: vazia })
       // Tudo no meio; quando ela leva e entrega ao mesmo tempo, um vão separa os dois montes.
       const vao = leva.length && entrega.length ? 0.6 : 0
       const passo = Math.min(NA_BANDEJA.passo, (NA_BANDEJA.x1 - NA_BANDEJA.x0) / Math.max(1, todas.length - 1 + vao))
       const comeco = (NA_BANDEJA.x0 + NA_BANDEJA.x1 - (todas.length - 1 + vao) * passo) / 2
       return todas.map((x, i) => {
-        const deitado = comeco + (i + (x.lado === 'leva' ? 0 : vao)) * passo
-        return fazer.peca(x, { left: `${deitado - PALCO.esq - NA_BANDEJA.lado / 2}px`, top: `${NA_BANDEJA.y - NA_BANDEJA.lado}px`, width: `${NA_BANDEJA.lado}px`, height: `${NA_BANDEJA.lado}px` }, foto(x.item, NA_BANDEJA.lado * 1.2))
+        const cx = comeco + (i + (x.lado === 'leva' ? 0 : vao)) * passo
+        return peca(x, { left: `${cx - PALCO.esq - NA_BANDEJA.lado / 2}px`, top: `${NA_BANDEJA.y - NA_BANDEJA.lado}px`, width: `${NA_BANDEJA.lado}px`, height: `${NA_BANDEJA.lado}px` }, foto(x, NA_BANDEJA.lado, NA_BANDEJA.lado, { modo: 'livre' }))
       })
     })
-  }
-  /** No leilão o pano mostra só o lote da vez. */
-  function mostrarLote(lote) {
-    bandeja.hidden = lote === null
-    if (lote) servir([{ ...lote, n: 1 }], [], { vazia: '', peca: (_, lugar, f) => el('div', { class: 'posta posta--lote', style: lugar }, f) })
   }
   /** A vela: quanto ainda há de cera (0 a 1) e se está acesa. Só `transform`, para poder andar a cada quadro. */
   const cera = vela.querySelector('.vela__corpo')
@@ -168,48 +127,108 @@ export function criarPalco(nucleo, som) {
     vela.dataset.acesa = acesa
     cera.style.transform = `translateY(${(1 - resta) * 112}px)`
   }
-  /** A fala dele. A mesma fala não aparece duas vezes. */
-  let falaNaTela = null
-  function dizer(f) {
-    const chave = f ? `${f.vez}|${f.texto}` : ''
-    if (falaNaTela === chave) return
-    const primeira = falaNaTela === null
-    falaNaTela = chave
-    balao.dataset.cheio = f !== null
-    if (!f) return
-    balao.textContent = f.texto
-    if (primeira) return
-    vivo.falar(f.texto)
-    balao.animate(nucleo.calmo ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(6px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 190, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+  /** O bilhete da loja. O mesmo bilhete não aparece duas vezes. */
+  let bilheteNaTela = null
+  function escrever(b) {
+    const chave = b ? `${b.vez}|${b.texto}` : ''
+    if (bilheteNaTela === chave) return
+    const primeiro = bilheteNaTela === null
+    bilheteNaTela = chave
+    bilhete.dataset.cheio = b !== null
+    if (!b) return
+    bilhete.textContent = b.texto
+    if (primeiro) return
+    bilhete.animate(nucleo.calmo ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-10px) rotate(-3.5deg)' }, { opacity: 1, transform: 'rotate(-1.4deg)' }], { duration: 200, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
   }
-  /** Os outros compradores do leilão, atrás da grade. */
-  function sentar(leilao, semente) {
-    const lista = leilao?.compradores ?? []
-    // Antes do primeiro lance já tem gente sentada; o nome aparece quando o lote abre.
-    trocar(plateia, [lista.map((c) => [c.id, c.nome]), medida], () => lista.map((c, i) => {
-      const e = Number(medida)
-      const t = el('canvas', { 'aria-hidden': 'true' })
-      t.width = Math.round(190 * e); t.height = Math.round(260 * e)
-      const ctx = t.getContext('2d')
-      const r = sorteio(misturar(semente, i, 'plateia'))
-      const cara = sortearAparencia(r, ['taverna', 'joalheiro', 'viajante', 'livraria'][Math.floor(r() * 4)])
-      ctx.setTransform(e * 0.44, 0, 0, e * 0.44, 95 * e, 256 * e)
-      noCanvas(ctx, pintarVendedor(cara, CARAS.neutro, 'corpo'))
-      return el('div', { class: 'comprador', 'data-id': c.id, style: { left: `${-846 + i * 192 - PALCO.esq}px` } }, el('span', { class: 'comprador__placa' }), t, el('span', { class: 'comprador__nome', texto: c.nome }))
-    }))
-    for (const c of lista) {
-      const x = plateia.querySelector(`[data-id="${c.id}"]`)
-      const ultimo = leilao.historico.filter((h) => h.nome === c.nome).at(-1)
-      x.dataset.ergue = leilao.dono === c.nome
-      x.dataset.fora = c.fora
-      trocar(x.querySelector('.comprador__placa'), ultimo?.valor ?? null, () => document.createTextNode(ultimo ? String(ultimo.valor) : ''))
-    }
-  }
-  function nomear(loja, noticias) {
-    trocar(placa, [loja.nome, loja.oficio, loja.vendedor.nome], () => [el('strong', { texto: loja.nome }), el('span', { texto: loja.vendedor.nome })])
-    recado.hidden = noticias.length === 0
-    trocar(recado, noticias, () => noticias.map((n) => el('p', {}, el('b', { texto: n.nome }), ` ${n.texto}`)))
+  function tocarSineta() {
+    som.tocar('sineta')
+    if (!nucleo.calmo) sineta.firstChild?.animate([0, -9, 7, -4, 2, 0].map((g) => ({ transform: `rotate(${g}deg)` })), { duration: 460, easing: 'ease-out' })
   }
 
-  return { no, cena, estante, tampo, bandeja, balao, frente, voo, vela, ele, vivo, movimento, som, ajustar, pintarLugar, arrumar, servir, mostrarLote, acender, dizer, sentar, nomear, escala: () => k, quadro: (t) => vivo.quadro(t) }
+  // ---------------------------------------------------------------- a balança
+  const pende = { alvo: 0, onde: 0, vai: 0 }
+  function porBalanca() {
+    const graus = pende.onde * PENDE_ATE
+    const desce = Math.sin((graus * Math.PI) / 180) * BRACO
+    travessao.style.transform = `rotate(${graus.toFixed(2)}deg)`
+    ponteiro.style.transform = `rotate(${(pende.onde * ABRE_O_PONTEIRO).toFixed(2)}deg)`
+    pratoDeMoedas.style.transform = `translateY(${(-desce).toFixed(1)}px)`
+    pratoDeCoisas.style.transform = `translateY(${desce.toFixed(1)}px)`
+  }
+  /** `peso`: de -1 (as moedas pesam mais) a 1 (a coisa pesa mais). `moedas`: quantas ela pôs. `coisas`: o que está em jogo. */
+  function pesar({ peso, moedas, coisas }) {
+    pende.alvo = peso
+    if (nucleo.calmo) { pende.onde = peso; pende.vai = 0; porBalanca() }
+    const n = moedas < 1 ? 0 : Math.min(15, Math.max(1, Math.round(Math.sqrt(moedas) * 1.25)))
+    trocar(pratoDeMoedas.lastChild, n, () => Array.from({ length: n }, (_, i) => {
+      // Uma pilha: a de baixo mais larga, cada fileira por cima da outra.
+      const linha = i < 6 ? 0 : i < 11 ? 1 : 2
+      const [de, cabem] = [[0, 6], [6, 5], [11, 4]][linha]
+      return el('i', { class: 'moeda', style: { left: `${115 + (i - de - (Math.min(cabem, n - de) - 1) / 2) * 27 - 17}px`, bottom: `${linha * 15}px` } })
+    }))
+    trocar(pratoDeCoisas.lastChild, [coisas, medida], () => {
+      const vistas = coisas.slice(0, COISAS_NO_PRATO)
+      const lado = [168, 122, 98][vistas.length - 1]
+      return [vistas.map((c, i) => { const f = foto(c, lado, lado, { modo: 'livre' }); f.style.left = `${115 + (i - (vistas.length - 1) / 2) * lado * 0.68 - lado / 2}px`; return f }), coisas.length > COISAS_NO_PRATO && el('span', { class: 'prato__mais', texto: `e mais ${coisas.length - COISAS_NO_PRATO}` })]
+    })
+  }
+  /** A etiqueta da loja: o preço de agora e os de antes, riscados. Quando muda, ela vira. */
+  let naEtiqueta = null
+  function etiquetar(e) {
+    const chave = e ? JSON.stringify(e) : null
+    if (chave === naEtiqueta) return
+    const virar = naEtiqueta !== null && e !== null && !nucleo.calmo
+    naEtiqueta = chave
+    const escrita = () => etiqueta.replaceChildren(...(e ? [el('span', { texto: e.rotulo }), el('p', {}, e.antes.slice(-3).map((x) => el('s', { texto: String(x) }))), el('strong', { texto: String(e.valor) }), ...(e.final ? [el('em', { texto: 'último preço' })] : [])] : []))
+    if (!virar) { escrita(); return }
+    etiqueta.animate([{ transform: 'rotate(3deg) scaleX(1)' }, { transform: 'rotate(3deg) scaleX(0.04)' }], { duration: 110, easing: 'cubic-bezier(0.5, 0, 0.9, 0.5)' }).onfinish = () => {
+      escrita()
+      etiqueta.animate([{ transform: 'rotate(3deg) scaleX(0.04)' }, { transform: 'rotate(3deg) scaleX(1)' }], { duration: 170, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' })
+    }
+  }
+  let noCarimbo = null
+  /** `texto`: Fechado, Vendido, Hoje não; ou nada. */
+  function carimbar(texto, tom = 'bom') {
+    if (noCarimbo === texto) return
+    noCarimbo = texto
+    carimbo.textContent = texto ?? ''
+    carimbo.dataset.tom = tom
+    if (!texto) return
+    som.tocar('carimbo')
+    carimbo.animate(nucleo.calmo ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'rotate(-7deg) scale(1.55)' }, { opacity: 1, transform: 'rotate(-7deg) scale(0.97)', offset: 0.75 }, { opacity: 1, transform: 'rotate(-7deg)' }], { duration: 190, easing: 'cubic-bezier(0.4, 0, 0.6, 1)' })
+  }
+
+  // ---------------------------------------------------------------- o lance
+  /** O lote sozinho na luz, e uma plaquinha para cada comprador. `null` guarda tudo. */
+  function leiloar(l) {
+    trocar(lote, [l && [l.m, l.imagem], medida], () => l && [el('i', { class: 'lote__luz' }), foto(l, 330, 330, { modo: 'livre' })])
+    trocar(plaquinhas, l ? l.compradores.map((c) => c.id) : null, () => l && l.compradores.map((c, i) => el('div', { class: 'plaquinha', 'data-id': c.id, style: { left: `${[-690, -520, -350][i] - PALCO.esq}px` } }, el('b'), el('span', { texto: c.nome }))))
+    for (const c of l?.compradores ?? []) {
+      const p = plaquinhas.querySelector(`[data-id="${c.id}"]`)
+      p.dataset.ergue = l.dono === c.nome
+      p.dataset.fora = c.fora
+      p.querySelector('b').textContent = String(l.historico.filter((h) => h.nome === c.nome).at(-1)?.valor ?? '')
+    }
+  }
+
+  // ---------------------------------------------------------------- a placa e as notícias
+  function nomear({ nome, dono }, noticias) {
+    placa.hidden = nome === '' && dono.nome === '' && dono.imagem === null
+    trocar(placa, [nome, dono, medida], () => [
+      dono.imagem !== null && el('div', { class: 'placa__imagem' }, foto({ imagem: dono.imagem, nome: dono.nome, tipo: 'curiosidade' }, 104, 104, { modo: 'mini' })),
+      nome !== '' && el('strong', { texto: nome }), dono.nome !== '' && el('span', { texto: dono.nome })])
+    recado.hidden = noticias.length === 0
+    trocar(recado, noticias, () => [el('b', { class: 'jornal__topo', texto: 'Notícias' }), noticias.map((n) => el('p', {}, el('b', { texto: n.nome }), ` ${n.texto}`))])
+  }
+
+  let antes = 0
+  function quadro(agora) {
+    const s = Math.min(0.032, (agora - antes) / 1000)
+    antes = agora
+    if (nucleo.calmo || (Math.abs(pende.alvo - pende.onde) < 0.002 && Math.abs(pende.vai) < 0.01)) return
+    pende.vai += ((pende.alvo - pende.onde) * MOLA.puxa - pende.vai * MOLA.freia) * s
+    pende.onde += pende.vai * s
+    porBalanca()
+  }
+  return { no, cena, vitrine, bandeja, frente, voo, movimento, som, pende, ajustar, vestir, servir, acender, escrever, tocarSineta, pesar, etiquetar, carimbar, leiloar, nomear, quadro, escala: () => k }
 }

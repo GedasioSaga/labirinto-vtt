@@ -35,7 +35,7 @@ const ordenar = (v) => (Array.isArray(v) ? v.map(ordenar) : v && typeof v === 'o
 const outroValor = (item, agora) => {
   if (item.controle === 'liga') return !agora
   if (item.controle === 'varios') return agora.split('+').slice(1).join('+')
-  if (item.controle === 'opcoes' || item.controle === 'cor') return item.itens.map(([v]) => v).find((v) => v !== agora)
+  if (item.controle === 'opcoes' || item.controle === 'cor' || item.controle === 'formato') return item.itens.map(([v]) => v).find((v) => v !== agora)
   return agora > (item.controle === 'faixa' ? 0.5 : (item.min + item.max) / 2) ? (item.min ?? 0) : item.id === 'monumentos' ? 16 : (item.max ?? 1)
 }
 /** O painel da página em cima de uma mesa, sem o mapa. `quebras` junta o erro de quem escuta a mesa e quebra. */
@@ -54,13 +54,16 @@ test('cada escolha da capital muda a cidade e volta, a receita refaz a mesma, e 
   for (const estilo of ESTILOS) {
     // O estilo de fábrica não fica escrito na cidade.
     const base = prontaDoTipo(capital, 5, estilo === ESTILOS[0] ? null : { jeito: { estilo } })
-    for (const item of ESCOLHAS.imperio) {
+    // As escolhas que só valem num formato da cidade são de formatos.test.mjs.
+    for (const item of ESCOLHAS.imperio.filter((i) => !i.noQuadro && (!i.vale || i.vale(base)))) {
       const valor = outroValor(item, valorDaEscolha(item, base))
       const outra = mudarCidade(base, { jeito: { [item.id]: valor } })
       assert.notEqual(texto(cenaDoMestre(outra)), texto(cenaDoMestre(base)), `${estilo}: ${item.id} = ${valor} não muda nada`)
       assert.ok(texto(ordenar(prontaDaReceita(lerReceita(receitaEmTexto(outra), 'imperio')))) === texto(ordenar(outra)), `${estilo}: a receita com ${item.id} = ${valor}`)
       semFaltas(outra, `${estilo}: ${item.id} = ${valor}`)
-      const deVolta = mudarCidade(outra, { jeito: { [item.id]: item.id === 'estilo' ? estilo : item.fabrica } })
+      // O valor de fábrica pode sair da própria cidade: aí ele é uma conta, e o que se guarda é a resposta dela.
+      const deFabrica = typeof item.fabrica === 'function' ? item.fabrica(base) : item.fabrica
+      const deVolta = mudarCidade(outra, { jeito: { [item.id]: item.id === 'estilo' ? estilo : deFabrica } })
       assert.ok(texto(cenaDoMestre(deVolta)) === texto(cenaDoMestre(base)), `${estilo}: ${item.id} não volta`)
       if (item.quando === 'naHora') assert.equal(outra.casas, base.casas, `${estilo}: ${item.id} mexeu em casa`)
     }

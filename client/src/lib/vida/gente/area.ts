@@ -4,7 +4,7 @@ import { type Figurante, TETO_DE_GENTE_NA_RUA, TETO_DE_GENTE_POR_CENA } from '..
 import { efetivoDaArea, type ZonasDaCampanha } from '../../../regras/populacao/efetivo'
 import { moradoresComEventos } from '../../../regras/populacao/eventos'
 import { casasQueValem } from '../../../regras/populacao/rua/casasDaRua'
-import { ehRua, pontoNaPintura } from '../../../regras/populacao/rua/mancha'
+import { casasNaGrade, ehRua, pontoNaPintura } from '../../../regras/populacao/rua/mancha'
 import { pisoDe } from '../../pisoDaEntidade'
 import {
   FAZER_DA_GENTE_PADRAO,
@@ -54,9 +54,10 @@ export function quantosNaHora(area: AreaDeGente, periodo: Periodo, zonas?: Zonas
   return Math.round((area.quantidade * hora[periodo]) / 100)
 }
 
-/** Quantas pessoas cabem na área: na rua pintada, uma por casa que é rua agora. */
+/** Quantas pessoas cabem na área: na rua pintada, uma por casa que é rua agora; no pedaço da Sala, uma por casa pintada. */
 function quantosCabem(map: MapData, area: AreaDeGente): number {
-  return area.mancha === undefined ? Number.POSITIVE_INFINITY : casasQueValem(map, area.mancha).casas.length
+  if (area.mancha !== undefined) return casasQueValem(map, area.mancha).casas.length
+  return area.pedaco === undefined ? Number.POSITIVE_INFINITY : casasNaGrade(area.pedaco, map.grid).length
 }
 
 /** O nível que a quantidade lê: o de número igual; fora deles, o mais perto (arquivo à mão). */
@@ -165,8 +166,13 @@ export function semZonaNaArea(map: MapData, areaId: string): MapData {
   return { ...map, gente: gente.map((a) => (a === antes ? solta : a)) }
 }
 
-const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[]; naFeira: ReadonlySet<string> }>()
-const NENHUMA_AREA: ReadonlySet<string> = new Set()
+/** As áreas (os ids) que estão em feira e em festa agora. */
+export interface AreasEmEvento {
+  readonly feira: ReadonlySet<string>
+  readonly festa: ReadonlySet<string>
+}
+const mapasComZonas = new WeakMap<object, { zonas: ZonasDaCampanha; gente: AreaDeGente[]; emEvento: AreasEmEvento }>()
+const SEM_EVENTO: AreasEmEvento = { feira: new Set(), festa: new Set() }
 
 /**
  * O TETO DOS MORADORES (Cidade viva, parte 6, fatia c; PARTE-6 §3): reparte os `moradores` de uma zona pelas salas dela
@@ -238,24 +244,28 @@ export function mapaComAsZonas(map: MapData, zonas: ZonasDaCampanha): MapData {
   if (gente === undefined || zonas.size === 0 || !gente.some((a) => a.zona !== undefined && zonas.has(a.zona))) return map
   const antes = mapasComZonas.get(gente)
   if (antes !== undefined && antes.zonas === zonas) return { ...map, gente: antes.gente }
-  const naFeira = new Set<string>()
+  const emEvento = { feira: new Set<string>(), festa: new Set<string>() }
   const efetivas = gente.map((a) => {
     if (a.zona === undefined || !zonas.has(a.zona)) return a
     const e = efetivoDaArea(a, zonas)
     // A festa na mesma zona vence: a gente assiste em vez de fazer compras.
-    if (e.eventos.includes('feira') && !e.eventos.includes('festa')) naFeira.add(a.id)
+    if (e.eventos.includes('festa')) emEvento.festa.add(a.id)
+    else if (e.eventos.includes('feira')) emEvento.feira.add(a.id)
     return { ...a, quantidade: e.quantidade, ligada: e.ligada, fazer: e.fazer, porHora: { ...e.porHora }, senta: { ...e.senta }, susto: { ...e.susto }, balanco: { ...e.balanco }, ...(a.mancha === undefined ? {} : { passagem: { ...e.passagem } }) }
   })
   const comTeto = comTetoDosMoradores(efetivas, zonas)
-  mapasComZonas.set(gente, { zonas, gente: comTeto, naFeira })
+  mapasComZonas.set(gente, { zonas, gente: comTeto, emEvento })
   return { ...map, gente: comTeto }
 }
 
-/** As áreas em feira agora (os ids), para o passo repartir a gente pelas bancas. O `map` é o de verdade, o mesmo que entra em `mapaComAsZonas`. */
-export function areasNaFeira(map: MapData, zonas: ZonasDaCampanha): ReadonlySet<string> {
+/**
+ * As áreas em feira e em festa agora, para o passo repartir a gente pelas bancas e pela roda: numa Sala com um pedaço de cada zona, só a gente da
+ * zona do evento participa dele. O `map` é o de verdade, o mesmo que entra em `mapaComAsZonas`.
+ */
+export function areasEmEvento(map: MapData, zonas: ZonasDaCampanha): AreasEmEvento {
   mapaComAsZonas(map, zonas)
   const guardado = map.gente === undefined ? undefined : mapasComZonas.get(map.gente)
-  return guardado !== undefined && guardado.zonas === zonas ? guardado.naFeira : NENHUMA_AREA
+  return guardado !== undefined && guardado.zonas === zonas ? guardado.emEvento : SEM_EVENTO
 }
 
 /**
@@ -281,8 +291,15 @@ export function quantosCadaArea(map: MapData, periodo: Periodo): ReadonlyMap<str
  * da cena, e a % da hora). O cartão da sala e a aba População dizem este número; sem área ou desligada, 0. Quem sobra ainda pode estar saindo.
  */
 export function quantosAgoraNaSala(map: MapData, salaId: string, periodo: Periodo, zonas: ZonasDaCampanha): number {
-  const area = areaDaSala(map, salaId)
-  return area === null ? 0 : (quantosCadaArea(mapaComAsZonas(map, zonas), periodo).get(area.id) ?? 0)
+  const cada = quantosCadaArea(mapaComAsZonas(map, zonas), periodo)
+  // A Sala com um pedaço de cada zona soma todos.
+  return (map.gente ?? []).reduce((soma, a) => soma + (a.sala === salaId ? (cada.get(a.id) ?? 0) : 0), 0)
+}
+
+/** O mesmo, só destas áreas. */
+export function quantosAgoraNasAreas(map: MapData, areas: readonly AreaDeGente[], periodo: Periodo, zonas: ZonasDaCampanha): number {
+  const cada = quantosCadaArea(mapaComAsZonas(map, zonas), periodo)
+  return areas.reduce((soma, a) => soma + (cada.get(a.id) ?? 0), 0)
 }
 
 /**

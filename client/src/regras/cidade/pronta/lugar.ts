@@ -17,6 +17,7 @@ import { assinaturaDaRua, ruasDosBairros } from '../ruas'
 import { marComTerra } from '../obstaculos'
 import { caixasDoMestre, vaoLivre } from './coisasDoMestre'
 import { CASAS_DA_GRANDE, type Terreno } from './plano'
+import { semOsLugares } from '../../lugares/tirar'
 import { casasDaComum, casasNaCidade, maiorQueCabe, terrenoDaPlanta } from './planta'
 
 /** O chão da cidade pronta. A branca e azul nasce no capim seco do sul. */
@@ -42,6 +43,8 @@ export interface CidadeQueSai {
   readonly abertas: number
   /** As ruas que ele puxou à mão. */
   readonly ruasDele: number
+  /** Os pontos turísticos que vieram com ela. */
+  readonly pontos: number
 }
 
 /** O que dá lugar à cidade nova: nada, só a que nasceu do botão, ou toda a cidade, com as ruas que o mestre puxou. */
@@ -73,9 +76,9 @@ export function ficaNoLugarDela({ cidade, grid }: MapData, { origem: [x, y], lad
 }
 
 /** O que a cidade do mapa tem. */
-export function contarACidade({ cidade, floor }: Pick<MapData, 'cidade' | 'floor'>): CidadeQueSai {
+export function contarACidade({ cidade, floor, lugares = [] }: Pick<MapData, 'cidade' | 'floor' | 'lugares'>): CidadeQueSai {
   const abertas = cidade?.abertas?.length ?? 0
-  return { casas: (cidade?.casas.length ?? 0) + abertas, bairros: cidade?.bairros.length ?? 0, abertas, ruasDele: ruasDaObra({ cidade, floor }, new Set(cidade?.pronta?.ruas)).length }
+  return { casas: (cidade?.casas.length ?? 0) + abertas, bairros: cidade?.bairros.length ?? 0, abertas, ruasDele: ruasDaObra({ cidade, floor }, new Set(cidade?.pronta?.ruas)).length, pontos: lugares.filter((l) => l.daCidade === true).length }
 }
 
 type MapaComCidade = Pick<MapData, 'cidade' | 'floor' | 'walls'> & Partial<Pick<MapData, 'aguas' | 'props'>>
@@ -90,7 +93,7 @@ function resumoDaCidade(cidade: CidadeDoMapa): string {
   const { bairros, casas, muralhas = [], abertas = [] } = cidade
   const novo = [
     resumo(bairros.flatMap(({ id, nome, contorno, semente, escolhas: e, paleta, vazios, ruasDele, praca, quemMora }) =>
-      [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, quemMora?.zona, quemMora?.porCasa])),
+      [id, nome, contorno, semente, e.aperto, e.torto, e.tamanho, e.becos, e.patio, e.campo === true, e.praca === true, paleta, vazios, ruasDele, praca?.x, praca?.y, praca?.raio, ...(praca?.pecas?.flatMap((p) => [p.peca, p.x, p.y]) ?? []), quemMora?.zona, quemMora?.porCasa])),
     resumo(casas),
     resumo(muralhas.flatMap((m) => [m.id, m.p, m.fechada, m.largura, m.cadaTorre, m.quina, m.portoes])),
     resumo(abertas.map((a) => a.sala)),
@@ -256,7 +259,8 @@ export function lugarDaCidade(map: MapData, casasPedidas: number, escolhas: Esco
  * que só sai com a palavra dele, leva essa também. Sala, ficha, objeto e Caminho comum ficam.
  */
 export function semACidade(antes: MapData, qual: Exclude<OQueSai, 'nada'>): MapData {
-  const map = semAsCasasAbertas(antes, casasAbertas(antes))
+  const comPontos = semAsCasasAbertas(antes, casasAbertas(antes))
+  const map = semOsLugares(comPontos, (comPontos.lugares ?? []).filter((l) => l.daCidade === true))
   const { cidade, ...resto } = map
   if (cidade === undefined) return map
   const portoes = new Set(idsDosPortoes(cidade))

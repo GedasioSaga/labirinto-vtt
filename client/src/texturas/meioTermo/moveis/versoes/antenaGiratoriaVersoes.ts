@@ -1,9 +1,10 @@
-/** As outras ANTENAS GIRATÓRIAS: a pequena, de tripé, que também gira, e a enferrujada, parada e com dois rombos no prato. */
+/** As outras ANTENAS GIRATÓRIAS: a pequena, de tripé, que também gira, a enferrujada, parada e com dois rombos no prato, e a Colossal, em cima da casa de máquinas (`../basePorFora/antenas.ts`). */
 import { montarAntenaPequena, porBaseDaAntena, porPrato } from '../antenaGiratoria'
 import { naPegada } from '../apoioDaCasaEDoHospital'
 import type { Pincel } from '../apoioDaLoja'
 import { GRAFITE } from '../apoioDaDelegacia'
 import { dentro, enferrujado, puxar } from '../apoioDaTransmissao'
+import { antenaColossal } from '../basePorFora/antenas'
 import { ruido } from '../motor'
 import type { VersoesDesenhadas } from '.'
 
@@ -21,4 +22,5 @@ export const versoesDaAntenaGiratoria = {
     porBaseDaAntena(o, enferrujado(0.7, 2))
     porPrato(o.em(0, 0, 0.7), 34, { pincel: comRombos })
   }),
+  colossal: antenaColossal.inteira,
 } as const satisfies VersoesDesenhadas

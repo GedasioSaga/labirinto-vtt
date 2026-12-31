@@ -8,9 +8,9 @@ import { LUZ_DE_FABRICA, TINTAS_DA_HORA } from '../hora.js'
 import { avisoDosMonumentos } from '../imperio/capital.js'
 import { mudarLigacao } from '../ilhas/ligacao.js'
 import { mudarMoinhos } from '../ilhas/moinhos.js'
-import { ESCOLHAS_DO_TERRENO, SEM_TERRENO } from '../terreno/escolhasDoTerreno.js'
+import { ESCOLHAS_DO_TERRENO, SEM_TERRENO, terrenosDoTipo } from '../terreno/escolhasDoTerreno.js'
 import { tipoDoEstado } from '../tipos.js'
-import { ESCOLHAS, comValor, contarArmazens, mudarJeito } from './escolhas.js'
+import { ESCOLHAS, comValor, contarArmazens, mudarJeito, valorDaEscolha } from './escolhas.js'
 
 /** O que a cidade nova recebe mesmo que ela não nasça com o campo. */
 const NOVAS = ['jeito', 'estilo', 'hora', 'terreno']
@@ -75,6 +75,21 @@ export function mesmaMontagem(a, b) {
 /** O que passa da cidade de agora para a que nasce no lugar dela. */
 const gostoDeAgora = (estado, jeito) => ({ jeito, ...Object.fromEntries(['estilo', 'terreno', 'hora', 'luz', 'noite', 'neve', 'fundo'].filter((k) => k in estado).map((k) => [k, estado[k]])), agua: aparenciaDaAgua(estado) })
 
+/**
+ * O controle que conta no mapa (pontes, praças) mostra quantas a cidade fez sozinha. Voltar para esse número é não pedir
+ * nada: guardado como pedido, ele faria outra cidade com a mesma conta.
+ */
+function semOQueJaTeria(estado, tipo, jeito, muda) {
+  let fica = jeito
+  for (const item of ESCOLHAS[tipo.id]) {
+    if (!item.contado || muda[item.id] === undefined || estado.jeito?.[item.id] === undefined || fica?.[item.id] === undefined) continue
+    const { [item.id]: pedido, ...resto } = fica
+    const sem = Object.keys(resto).length ? resto : null
+    if (valorDaEscolha(item, prontaDoTipo(tipo, estado.semente, gostoDeAgora(estado, sem))) === pedido) fica = sem
+  }
+  return fica
+}
+
 function deNovo(estado, jeito) {
   const novo = prontaDoTipo(tipoDoEstado(estado), estado.semente, gostoDeAgora(estado, jeito))
   const pedidos = jeito?.armazens
@@ -96,17 +111,14 @@ function voltarAoDeFabrica(estado) {
 /** A noite da moderna, a neve e o fundo da caverna continuam com quem já cuidava deles. */
 export const ehDasEscolhas = (estado, muda) => ['jeito', 'fabrica', 'estilo', 'hora', 'terreno'].some((k) => k in muda) || ('luz' in muda && Boolean(estado.hora))
 
-/**
- * As cidades do mar e a capital têm hora do dia. A murada e a montanhosa ganham a delas junto com o deserto: na grama
- * continuam como sempre foram.
- */
-export const temHora = (tipo, { terreno }) => Boolean(tipo.temAgua || (terreno && ['murada', 'montanhosa'].includes(tipo.id)))
+/** Toda cidade tem hora do dia. A moderna e a sci-fi têm a noite própria delas, e na caverna não há sol. */
+export const temHora = (tipo) => !tipo.deHoje && tipo.id !== 'subterranea'
 
 /** `muda`: `{ jeito }`, `{ fabrica: true }`, `{ estilo }`, `{ terreno }`, `{ hora }` ou `{ luz }`. */
 export function mudarACidade(estado, muda) {
   const tipo = tipoDoEstado(estado)
   if (muda.fabrica) return voltarAoDeFabrica(estado)
-  if (muda.jeito) return mudarJeito(estado, ESCOLHAS[tipo.id], muda.jeito, (jeito) => deNovo(estado, jeito))
+  if (muda.jeito) return mudarJeito(estado, ESCOLHAS[tipo.id], muda.jeito, (jeito) => deNovo(estado, semOQueJaTeria(estado, tipo, jeito, muda.jeito)))
   if (muda.estilo) return mudarEstilo(estado, tipo, muda.estilo)
   if (muda.terreno) return mudarTerreno(estado, tipo, muda.terreno)
   if ('hora' in muda) return mudarHora(estado, tipo, muda.hora)
@@ -127,7 +139,7 @@ function mudarEstilo(estado, tipo, muda) {
 
 /** Troca o que há em volta da cidade, ou uma escolha do terreno que já está lá. Nenhuma casa sai do lugar. */
 function mudarTerreno(estado, tipo, muda) {
-  if (SEM_TERRENO.includes(tipo.id)) return semMudar(estado)
+  if (SEM_TERRENO.includes(tipo.id) || (muda.qual && !terrenosDoTipo(tipo.id).some(([v]) => v === muda.qual))) return semMudar(estado)
   const { terreno: antes, ...sem } = estado
   const qual = muda.qual || antes?.qual
   if (!ESCOLHAS_DO_TERRENO[qual]) {

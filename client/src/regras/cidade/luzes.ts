@@ -28,7 +28,8 @@ export interface CenaDasLuzes {
   readonly quintal: readonly BlocoDoQuintal[]
   /** `pintada` ausente = um Caminho comum: a cidade não põe lanterna nele. */
   readonly ruas: readonly (Tracado & { readonly pintada?: unknown })[]
-  readonly obras?: readonly (Tracado & { readonly tipo: string })[]
+  /** `lanternas` = o lugar delas já veio pronto. */
+  readonly obras?: readonly (Tracado & { readonly tipo: string; readonly lanternas?: readonly Ponto[] })[]
 }
 
 export interface LugarDoPortao {
@@ -46,6 +47,9 @@ const [NA_RUA, NO_CAIS] = [13, 9]
 /** No beco não cabe um poste. */
 const MENOR_RUA_COM_LANTERNA = 2
 const COM_LANTERNA: ReadonlySet<string> = new Set(['cais', 'pier', 'casas', 'pedra'])
+/** O que acaba na água tem sempre uma na ponta, a esta distância dela; a de antes dela só fica se estiver longe. */
+const ACABAM_NA_AGUA: ReadonlySet<string> = new Set(['cais', 'pier'])
+const [NA_PONTA, LONGE_DA_PONTA] = [0.7, 4]
 const RAIO_DO_FAROLETE = 7
 
 /** À tarde as luzes da cidade já valem quatro quintos da noite: é a hora em que ela acende. */
@@ -81,22 +85,30 @@ const janelaDaCasa = guardando(([x, y, giro, modelo]: CasaVista['c']) => {
 })
 
 /** Uma lanterna de cada lado, alternando. A primeira não fica no mesmo lugar em toda rua. */
-function aoLongo(linha: readonly Ponto[], cada: number, fora: number, raio: number): LuzDaCidade[] {
+function aoLongo(linha: readonly Ponto[], cada: number, fora: number, comPonta = false): Ponto[] {
   if (linha.length < 2) return []
   const { total, em } = medirLinha(linha)
-  const luzes: LuzDaCidade[] = []
-  const salto = sorte(45, Math.round(linha[0][0] * 4), Math.round(linha[0][1] * 4)) * cada * 0.6
-  for (let s = cada * 0.4 + salto, k = 0; s < total - 1; s += cada, k += 1) {
+  const lugares: Ponto[] = []
+  const por = (s: number): void => {
     const [a, [x, y], b] = [em(Math.max(0, s - 0.5)), em(s), em(Math.min(total, s + 0.5))]
     const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
-    const lado = k % 2 === 1 ? fora : -fora
-    luzes.push(luz(x - ((b[1] - a[1]) / l) * lado, y + ((b[0] - a[0]) / l) * lado, raio, LANTERNA, 1))
+    const lado = lugares.length % 2 === 1 ? fora : -fora
+    lugares.push([x - ((b[1] - a[1]) / l) * lado, y + ((b[0] - a[0]) / l) * lado])
   }
-  return luzes
+  const salto = sorte(45, Math.round(linha[0][0] * 4), Math.round(linha[0][1] * 4)) * cada * 0.6
+  for (let s = cada * 0.4 + salto; s < total - (comPonta ? LONGE_DA_PONTA : 1); s += cada) por(s)
+  if (comPonta) por(Math.max(total / 2, total - NA_PONTA))
+  return lugares
 }
 
-const lanternasDaRua = guardando(({ linha, largura, pintada }: CenaDasLuzes['ruas'][number]) => (pintada === undefined || largura < MENOR_RUA_COM_LANTERNA ? [] : aoLongo(linha, NA_RUA, largura / 2 - 0.2, 4.6)))
-const lanternasDaObra = guardando(({ tipo, linha, largura }: NonNullable<CenaDasLuzes['obras']>[number]) => (COM_LANTERNA.has(tipo) ? aoLongo(linha, NO_CAIS, Math.min(2, largura / 2 - 0.35), 4.4) : []))
+const lanterna = ([x, y]: Ponto, raio: number): LuzDaCidade => luz(x, y, raio, LANTERNA, 1)
+
+/** Onde ficam as lanternas de um pedaço de cais, píer ou ponte, em casas. O recorte da jogadora parte da mesma conta, pela linha inteira. */
+export const lugaresDasLanternas = (tipo: string, linha: readonly Ponto[], largura: number): readonly Ponto[] =>
+  COM_LANTERNA.has(tipo) ? aoLongo(linha, NO_CAIS, Math.min(2, largura / 2 - 0.35), ACABAM_NA_AGUA.has(tipo)) : []
+
+const lanternasDaRua = guardando(({ linha, largura, pintada }: CenaDasLuzes['ruas'][number]) => (pintada === undefined || largura < MENOR_RUA_COM_LANTERNA ? [] : aoLongo(linha, NA_RUA, largura / 2 - 0.2).map((p) => lanterna(p, 4.6))))
+const lanternasDaObra = guardando(({ tipo, linha, largura, lanternas }: NonNullable<CenaDasLuzes['obras']>[number]) => (lanternas ?? lugaresDasLanternas(tipo, linha, largura)).map((p) => lanterna(p, 4.4)))
 const faroletesDoBloco = guardando((bloco: BlocoDoQuintal) => lerBlocoDoQuintal(bloco).flatMap((p) => (p.tipo === 'objeto' && p.peca === 'farolete' ? [luz(p.x, p.y, RAIO_DO_FAROLETE * p.tam, FAROL, 1)] : [])))
 /** Uma de cada lado da passagem. */
 const lanternasDoPortao = guardando(({ x, y, giro, vao }: LugarDoPortao) => [-1, 1].map((lado) => luz(x + Math.cos(giro) * (vao / 2 + 0.6) * lado, y + Math.sin(giro) * (vao / 2 + 0.6) * lado, 4.4, LANTERNA, 1)))

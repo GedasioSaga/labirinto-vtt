@@ -7,6 +7,9 @@
 /* O ligado ganha o fundo de campo: dá para ver de longe o que está valendo na cidade. */
 .pop .pop-evento[data-ligado='true'] { background: var(--lb-gr-campo); border-color: var(--lb-gr-filete-latao); }
 .pop .pop-evento__corpo { display: flex; flex-direction: column; gap: 8px; padding: 4px 0 6px; }
+/* "Mastro de fitas" é três vezes "Nada": cada opção fica do tamanho do nome dela, e a que não couber desce. */
+.pop .pop-evento__corpo .gr-seg { flex-wrap: wrap; }
+.pop .pop-evento__corpo .gr-seg__op { flex: 1 0 auto; }
 .pop .pop-evento__agora { margin: 0; color: var(--lb-color-parchment-dim); font-size: var(--lb-font-size-sm); line-height: 1.45; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 /* O nome do evento que manda na sala, embaixo do nome dela. */
 .pop .pop-sala__nome small { display: block; color: var(--lb-color-brass-bright); font-size: var(--lb-font-size-xs); overflow: hidden; text-overflow: ellipsis; }

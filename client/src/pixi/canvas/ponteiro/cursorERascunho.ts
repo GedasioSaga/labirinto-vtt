@@ -215,7 +215,7 @@ export function criarCursorERascunho(ctx: ContextoDoCursorERascunho) {
     if (cantoDoSelo !== null) return { kind: 'resize-corner', corner: cantoDoSelo, target: null }
     const noPiso = resolveHoverNoPiso(worldPoint)
     // CIDADE (P45): o telhado cobre o chão e a sala; quem acende é a casa (`bairroNoEditor.ts`), nunca a grama debaixo dela.
-    if (tool === 'select' && (noPiso.kind === 'none' || noPiso.kind === 'selectable') && ctx.gestoDoBairro.telhadoNaSeta(worldPoint)) return { kind: 'selectable', corner: null, target: null }
+    if (tool === 'select' && (noPiso.kind === 'none' || noPiso.kind === 'selectable') && (ctx.gestoDoBairro.telhadoNaSeta(worldPoint) || ctx.gestoDoBairro.pecaNaSeta(worldPoint))) return { kind: 'selectable', corner: null, target: null }
     if (noPiso.kind === 'none' && tool === 'select' && (ctx.papelAt(map, worldPoint) !== undefined || ctx.seloAt(map, worldPoint) !== null)) return { kind: 'selectable', corner: null, target: null }
     return noPiso
   }

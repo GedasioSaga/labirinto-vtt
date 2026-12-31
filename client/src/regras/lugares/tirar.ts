@@ -1,0 +1,22 @@
+/** Tirar um lugar pronto. À parte de `montar.ts`: a conta da cidade também tira os dela, e não precisa das plantas. Puro. */
+import type { MapData } from '../../types/map'
+import type { LugarNoMapa } from '../../types/mapa/lugares'
+
+/** O mapa sem o que estes lugares puseram. O que o mestre acrescentou por cima fica. */
+export function semOsLugares(map: MapData, saem: readonly LugarNoMapa[]): MapData {
+  if (saem.length === 0) return map
+  const ids = new Set(saem.flatMap((l) => l.pecas.map((p) => p.id)))
+  const quais = new Set(saem.map((l) => l.id))
+  const fica = <T extends { readonly id: string }>(lista: readonly T[]): T[] => lista.filter(({ id }) => !ids.has(id))
+  // A porta que o mestre abriu depois partiu a parede: os pedaços novos saem com a sala deles.
+  const walls = map.walls.filter((w) => !ids.has(w.id) && (w.regionId === undefined || !ids.has(w.regionId)))
+  const lugares = (map.lugares ?? []).filter((l) => !quais.has(l.id))
+  const { lugares: _antes, ...resto } = map
+  return {
+    ...resto, walls, floor: fica(map.floor), regions: fica(map.regions), props: fica(map.props),
+    ...(map.carimbos === undefined ? {} : { carimbos: fica(map.carimbos) }),
+    ...(map.aguas === undefined ? {} : { aguas: fica(map.aguas) }),
+    ...(map.gente === undefined ? {} : { gente: map.gente.filter((area) => !ids.has(area.id) && !ids.has(area.sala)) }),
+    ...(lugares.length === 0 ? {} : { lugares }),
+  }
+}

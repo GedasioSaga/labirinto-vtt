@@ -81,9 +81,26 @@ const HOLOFOTE: EfeitosDaVersao = { giro: GIRA, janela: vidroAceso('Luz do holof
 const noLanternim = (k: number): EfeitosDaVersao => ({ janela: vidroAceso('Janelas acesas', ponto(16.8 * k, 7 * k, 32 * k, 30), ponto(-16.8 * k, -7 * k, 32 * k, 30)) })
 const NO_DOMO: EfeitosDaVersao = { janela: vidroAceso('Janelas acesas', ponto(-18, -16, 66, 66)) }
 const LUZ_DO_POCO: DoEfeito = vidroAceso('Luz da torre', ponto(-38, 14, 44, 10), ponto(38, -14, 44, 10))
+/** Os pontos turísticos (30/12/2026): o trenzinho no trilho, o barco e os jatos da fonte. */
+const ANDA_NO_TRILHO: EfeitosDaVersao = { giro: { nome: 'Anda', barra: 'Velocidade', sentidos: ['Para a frente', 'Ao contrário'] } }
+const VAI_E_VEM: EfeitosDaVersao = { giro: { nome: 'Balança', barra: 'Rapidez', semSentido: true } }
+const JATOS: EfeitosDaVersao = { giro: { nome: 'Dança', barra: 'Rapidez', semSentido: true }, agua: { nome: 'Água', barra: 'Força da água' } }
 const QUEDA: EfeitosDaVersao = { agua: { nome: 'Água', barra: 'Força da água', ilumina: true }, giro: { nome: 'Correnteza', semSentido: true } }
 const PASSA: EfeitosDaVersao = { nuvem: { nome: 'Nuvem' }, giro: { nome: 'Passa', sentidos: ['Para a direita', 'Para a esquerda'] } }
 const VOAM: EfeitosDaVersao = { giro: { nome: 'Voam em círculo', semSentido: true } }
+
+/** A base de transmissão por fora (30/12/2026): a lente que gira, a cabeça que varre, o motor, a hélice e o que acende. */
+const DO_FAROL: EfeitosDaVersao = { giro: { nome: 'A luz gira' }, janela: vidroAceso('Luz do farol', ponto(0, 57.5, 34, 104, { noGiro: true }), ponto(0, -57.5, 34, 104, { noGiro: true })) }
+const NA_GUARITA: EfeitosDaVersao = { janela: vidroAceso('Janela acesa', ponto(0, 49, 16, 20), ponto(49, 0, 16, 20), ponto(-49, 0, 16, 20)) }
+const NO_MASTRO = (x = 0, y = 0): EfeitosDaVersao => ({ janela: luz('Luz do topo', ponto(x, y, 20, 110)) })
+const DO_GERADOR: EfeitosDaVersao = { giro: { nome: 'Ventoinha' }, fumaca: FUMACA }
+const VARRE: EfeitosDaVersao = { giro: { nome: 'Varre', barra: 'Velocidade da varredura', semSentido: true }, janela: vidroAceso('Luz do holofote', ponto(0, 30, 30, 42, { noGiro: true })) }
+/** As doze luzes da beira. No círculo gasto, uma em cada três queimou, e ali não há claro. */
+const naBeira = (queimadas = false): EfeitosDaVersao => ({
+  janela: vidroAceso('Luzes da beira', ...Array.from({ length: 12 }, (_nada, i) => i).filter((i) => !queimadas || i % 3 !== 1).map((i) => ponto(153 * Math.cos(((i + 0.5) / 6) * Math.PI), 153 * Math.sin(((i + 0.5) / 6) * Math.PI), 18, 4))),
+})
+const NA_BEIRA = naBeira()
+const DA_CHAPA: EfeitosDaVersao = { janela: vidroAceso('Painel aceso', ponto(0, 0, 30, 6, { achata: 0.8 })) }
 
 /**
  * Quem voa (30/12/2026): as hélices, o vapor (no avariado, a fumaça), as lanternas, a bandeira e o balanço leve de quem fica parado no ar. O
@@ -151,4 +168,21 @@ export const EFEITOS_DA_PECA: Readonly<Partial<Record<TipoMobilia, Readonly<Reco
   cascataDoCeu: { cortina: QUEDA, fios: QUEDA, comCalha: QUEDA },
   nuvemSolta: { branca: PASSA, daNoite: PASSA, carregada: PASSA, rente: PASSA },
   passarosLonge: { gaivotas: VOAM, escuros: VOAM, revoada: VOAM },
+  // ---------- a base de transmissão por fora ----------
+  torreFarol: { comEmblema: DO_FAROL, lisa: DO_FAROL, gasta: DO_FAROL, imagemSua: DO_FAROL },
+  guaritaDePedra: { comTelhado: NA_GUARITA, comAmeias: NA_GUARITA, gasta: NA_GUARITA },
+  antenaMastro: { comTravessas: NO_MASTRO(), comHastes: NO_MASTRO(), comPratos: NO_MASTRO(), torta: NO_MASTRO(44, -26) },
+  geradorDeFora: { ligado: DO_GERADOR, antigo: DO_GERADOR },
+  caixaDeForca: { queimada: { faisca: faisca(ponto(2, 12, 20, 12)) } },
+  holofoteDeVigia: { noTripe: VARRE, comGrade: VARRE, gasto: VARRE },
+  heliceDeVento: { tresPas: GIRO_SO, seisPas: GIRO_SO, gasta: GIRO_SO },
+  circuloDePouso: { comEmblema: NA_BEIRA, comH: NA_BEIRA, lisa: NA_BEIRA, gasta: naBeira(true), imagemSua: NA_BEIRA },
+  canosDeParede: { vazando: VAPOR_SO },
+  radiografia: { torax: DA_CHAPA, mao: DA_CHAPA, cranio: DA_CHAPA },
+  // ---------- os pontos turísticos ----------
+  rodaGigante: { deFerro: GIRO_SO, colorida: GIRO_SO },
+  carrossel: { grande: GIRO_SO, doisAndares: GIRO_SO },
+  montanhaRussa: { madeira: ANDA_NO_TRILHO, ferro: ANDA_NO_TRILHO },
+  barcoQueBalanca: { dragao: VAI_E_VEM, listrado: VAI_E_VEM },
+  fonteDancante: { redonda: JATOS, estrela: JATOS },
 }

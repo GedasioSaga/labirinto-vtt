@@ -8,10 +8,11 @@ import { faixaDoBarranco } from '../../caminhamento/faixaDoBarranco'
 import { mapaDoPiso } from '../../pisos'
 import { PASSAGEM_DA_GENTE_PADRAO } from '../../../types/mapa/genteDeFundo'
 import { type ChaoDaGente, chaoDaGente, trechoDe } from '../assentosDaCena'
-import { type AceitaPonto, cruzaBarreira, dentroDaSala, passoPassa, type SalaDaVida } from '../sala'
+import { type AceitaPonto, comOPedaco, cruzaBarreira, dentroDaSala, noPedaco, passoPassa, type SalaDaVida } from '../sala'
+import { festaDoLugar } from '../../../regras/populacao/enfeites/festaViva'
 import type { RuaViva } from '../../../regras/populacao/rua/ruaViva'
 import { SEM_OCUPACAO, type OcupacaoDosAssentos } from '../../../regras/vida/assentos'
-import { fazerDaArea, quantosCadaArea, sentaDaArea } from './area'
+import { type AreasEmEvento, fazerDaArea, quantosCadaArea, sentaDaArea } from './area'
 import { chegadaNaRua, chegadaNaSala, naBeiraDoMapa, naPortaDaSala, saidaDaqui } from './beira'
 import { alvoDoFazer, type FazerDoPasso } from './fazer'
 import { type SaidaDeBaixo, saidaDeBaixo } from './sairDeBaixo'
@@ -27,6 +28,7 @@ import {
   noAssento,
   ocupacaoDoFim,
   passoNoAssento,
+  subirAoPalco,
 } from './senta'
 import {
   CORPO_DO_FIGURANTE,
@@ -81,7 +83,7 @@ export interface EntradaDaGente {
   dtMs: number
   sorte: Sorte
   motor: MotorDosNpcs
-  /** R1.1: a hora da sessão (`periodoDaSessao`); a área quer o % dela. Ausente = Dia. */
+  /** R1.1: a hora da cena (`horaDaCena`); a área quer o % dela. Ausente = Dia. */
   periodo?: Periodo
   /**
    * R1.1, NINGUÉM NASCE À VISTA: o ponto (px, no piso) está à vista de algum jogador? Ninguém nasce nele, e quem sobra
@@ -93,8 +95,8 @@ export interface EntradaDaGente {
    * com vida). Ausente = ninguém senta (a área com o Senta ligado faz só o que ela faz).
    */
   assentos?: AssentosDoPasso
-  /** B8: os ids das áreas em feira agora (`areasNaFeira` de `area.ts`). Ausente = nenhuma. */
-  feira?: ReadonlySet<string>
+  /** B8: as áreas em feira e em festa agora (`areasEmEvento` de `area.ts`). Ausente = nenhuma. */
+  emEvento?: AreasEmEvento
 }
 
 export interface PassoDaGente {
@@ -173,7 +175,7 @@ function areasQueValem(map: MapData): Map<string, AreaViva> {
   for (const area of map.gente ?? []) {
     if (!(area.ligada ?? AREA_DE_GENTE_LIGADA_PADRAO) || out.has(area.id)) continue
     const chao = chaoDaGente(map, area.sala)
-    if (chao !== null) out.set(area.id, { area, sala: chao.sala, chao })
+    if (chao !== null) out.set(area.id, { area, sala: comOPedaco(chao.sala, area.pedaco), chao })
   }
   return out
 }
@@ -183,9 +185,10 @@ function fugindo(e: EntradaDaGente, f: Figurante): boolean {
   return f.fogeAte !== undefined && f.fogeAte > e.agora
 }
 
-/** O que a área faz agora: a feira, enquanto ela está ligada, ou o que ela diz. */
+/** O que a área faz agora: a feira ou a festa, enquanto está ligada e tem o que mostrar ali, ou o que ela diz. */
 function fazerNoPasso(e: EntradaDaGente, area: AreaDeGente): FazerDoPasso {
-  return e.feira?.has(area.id) === true ? 'feira' : fazerDaArea(area)
+  if (e.emEvento?.festa.has(area.id) === true && festaDoLugar(e.map, area.sala) !== null) return 'festa'
+  return e.emEvento?.feira.has(area.id) === true ? 'feira' : fazerDaArea(area)
 }
 
 /**
@@ -294,11 +297,12 @@ interface Nascimento {
   readonly nasceNoLugar: (tentativas: number) => boolean
 }
 
-function nascerNaSala(e: EntradaDaGente, { area, sala }: AreaViva, n: Nascimento): void {
+function nascerNaSala(e: EntradaDaGente, { area, chao }: AreaViva, n: Nascimento): void {
   let chegaram = 0
   for (let tem = n.tem; tem < n.quer && !n.cheia(); tem += 1) {
     if (n.nasceSentado() || n.nasceNoLugar(TENTATIVAS_DE_NASCER)) continue
-    const beira = area.zona === undefined || chegaram >= CHEGAM_POR_PASSO ? null : chegadaNaSala(e.map, sala, n.folga, e.sorte, n.daPorta, n.aVista)
+    // Pela beira da Sala toda: o pedaço pintado no meio dela não tem porta nem borda, e quem chega vai a pé até ele.
+    const beira = area.zona === undefined || chegaram >= CHEGAM_POR_PASSO ? null : chegadaNaSala(e.map, chao.sala, n.folga, e.sorte, n.daPorta, n.aVista)
     if (beira === null) return
     n.chegaPor(beira)
     chegaram += 1
@@ -346,7 +350,7 @@ function nascer(e: EntradaDaGente, ficam: Figurante[], areas: ReadonlyMap<string
       cheia: () => lotacao.cheia(viva),
       chegaPor: (ponto) => void entra(ponto, undefined, 0),
       nasceSentado: () => {
-        const assento = assentoAoNascer(area, sala.sala.id, quer, assentos, e.sorte, aVista)
+        const assento = assentoAoNascer(area, sala.sala.id, quer, assentos, e.sorte, (p) => aVista(p) || !noPedaco(sala, p))
         if (assento === null) return false
         nascidoSentado(entra(assento.ponto, assento.olha, 0), assento, area, assentos, e.sorte, e.agora)
         return true
@@ -576,10 +580,12 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, { area, sala, chao }: Ar
   if (f.alvo === null) {
     // Parte 5: o destino e o assento saem só do trecho que ele alcança de onde está (a porta fechada é barreira).
     const trecho = trechoDe(chao.alcance, f)
+    const fazer = fazerNoPasso(e, area)
+    const trechoDoPedaco = trecho === undefined || sala.pedaco === undefined ? trecho : (p: Ponto): boolean => noPedaco(sala, p) && trecho(p)
     decidirPassagem(e, f, area, sala)
     // C3: com o Senta, a escolha pode ser um assento (o alvo vira a chegada dele); quem foge não senta. O assento
     // "perto" é perto A PÉ (a busca só roda se ele chega a comparar assentos).
-    const beira = f.vaiEmbora !== 'sai' ? null : saidaDaqui(e.map, sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
+    const beira = f.vaiEmbora !== 'sai' ? null : saidaDaqui(e.map, chao.sala, folgaDoFigurante(g), e.sorte, trecho, (p) => e.aVista?.(p, sala.piso) ?? false, f.dePassagem === true ? f : undefined)
     if (f.vaiEmbora === 'sai' && beira === null) {
       // Quem só passava e não acha saída segue passeando; quem sobra espera ali até ninguém olhar.
       f.vaiEmbora = f.dePassagem === true ? undefined : 'sem-saida'
@@ -590,9 +596,9 @@ function andarUmPedaco(e: EntradaDaGente, f: Figurante, { area, sala, chao }: Ar
       f.olhaNoAlvo = undefined
       f.esperaNoAlvoMs = undefined
       f.caminho = null
-    } else if (!fugindo(e, f)) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trecho, chao.alcance.aPe(f))
+    } else if (!fugindo(e, f) && !(fazer === 'festa' && subirAoPalco(f, sala.sala.id, pedaco.assentos, e.sorte, pedaco.quando, trecho))) escolherSentar(f, area, sala.sala.id, pedaco.presentes, pedaco.assentos, e.sorte, pedaco.quando, trechoDoPedaco, chao.alcance.aPe(f))
     if (f.alvo === null) {
-      const alvo = alvoDoFazer(e.map, sala, fazerNoPasso(e, area), folgaDoFigurante(g), e.sorte, f.id, trecho, f)
+      const alvo = alvoDoFazer(e.map, sala, fazer, folgaDoFigurante(g), e.sorte, f.id, trecho, f)
       f.alvo = alvo === null ? null : alvo.ponto
       f.olhaNoAlvo = alvo?.olha
       f.esperaNoAlvoMs = alvo?.esperaMs
@@ -638,15 +644,16 @@ export function passoDaGente(e: EntradaDaGente): PassoDaGente {
   const quer = quantosCadaArea(e.map, e.periodo ?? 'dia')
   const lotacao = new Lotacao()
   const figurantes = quemFica(e, areas, quer, lotacao)
-  const salaQueSenta = (areaId: string): string | null => {
+  const salaQueSenta = (areaId: string, musico: boolean): string | null => {
     const viva = areas.get(areaId)
-    return viva !== undefined && sentaDaArea(viva.area).ligado ? viva.sala.sala.id : null
+    return viva !== undefined && (musico ? fazerNoPasso(e, viva.area) === 'festa' : sentaDaArea(viva.area).ligado) ? viva.sala.sala.id : null
   }
+  const musicos = (salaId: string) => festaDoLugar(e.map, salaId)?.musicos ?? []
   const trechoDoFigurante = (f: Figurante): AceitaPonto | undefined => {
     const viva = areas.get(f.area)
     return viva === undefined ? undefined : trechoDe(viva.chao.alcance, f)
   }
-  const assentos = assentosNoComeco(figurantes, salaQueSenta, e.assentos ?? SEM_ASSENTOS, trechoDoFigurante)
+  const assentos = assentosNoComeco(figurantes, salaQueSenta, { ...(e.assentos ?? SEM_ASSENTOS), musicos }, trechoDoFigurante)
   const proximoId = nascer(e, figurantes, areas, quer, assentos, lotacao)
   if (figurantes.length === 0) return { figurantes, proximoId, ocupacao: ocupacaoDoFim(assentos) }
   const presentes = new Map<string, number>()
