@@ -184,4 +184,4 @@ addEventListener('keyup', (e) => { if (e.code === 'Space') mao.comEspaco(false) 
 
 painel.atualizar(estado.ver()); visto = estado.ver(); trocarFerramenta('mao'); erguer(false)
 // A prova abre a página e mede por aqui; nada na tela depende disto.
-window.prototipo = { estado, vista, viagem, mundo: () => mundo, jogadora: verComoJogadora, trocarFerramenta }
+window.prototipo = { pronto: () => Boolean(mundo) && !erguendo && vista.pronta(), estado, vista, viagem, mundo: () => mundo, jogadora: verComoJogadora, trocarFerramenta }

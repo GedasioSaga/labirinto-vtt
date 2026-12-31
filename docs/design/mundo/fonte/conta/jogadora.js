@@ -1,8 +1,8 @@
 /**
- * O QUE A JOGADORA PODE VER. O mundo dela é outro mundo, já sem o que ela não conhece: nada escondido chega à folha dela
- * para depois ser tapado. A névoa é só o papel em branco por cima do que falta.
+ * O QUE A JOGADORA PODE VER. Lugar, nome, estrada, rota e monstro que ela não conhece saem do mundo antes de alguém pintar.
+ * O chão ainda vai inteiro para o pintor daqui e o papel em branco o tapa: no programa o mestre manda a folha já recortada.
  */
-import { GROSSA, borrar, contornos, cortarCantos, criarRuido, noTraco, suave } from './base.js'
+import { GROSSA, borrar, contornos, cortarCantos, criarRuido, distancias, noTraco, suave } from './base.js'
 
 /** De fábrica o lugar misterioso é segredo; o mestre pode abrir esse e fechar qualquer outro. */
 export const ehSegredo = (l, segredos) => segredos[l.id] ?? l.tipo === 'misterio'
@@ -31,12 +31,14 @@ export function mundoDaJogadora(mundo, chao, segredos) {
   const { w, h, passo } = GROSSA, em = (x, y) => chao[Math.min(h - 1, Math.max(0, Math.floor(y / passo))) * w + Math.min(w - 1, Math.max(0, Math.floor(x / passo)))] === 1
   const conhecidos = mundo.lugares.filter((l) => em(l.x, l.y) && !ehSegredo(l, segredos)), ids = new Set(conhecidos.map((l) => l.id)), escondidos = new Set(mundo.lugares.filter((l) => !ids.has(l.id)).map((l) => l.id))
   const visto = (pts, minimo) => { let v = 0; for (let i = 0; i < pts.length; i += 2) if (em(pts[i], pts[i + 1])) v += 1; return v / (pts.length / 2) >= minimo }
-  const area = new Map(), dela = new Map()
-  for (let k = 0; k < chao.length; k += 1) { const r = mundo.reinos.de[k]; if (r >= 0 && mundo.terra[k]) { area.set(r, (area.get(r) || 0) + 1); if (chao[k]) dela.set(r, (dela.get(r) || 0) + 1) } }
+  // O nome do reino vai para o meio do pedaço que ela conhece; pedaço pequeno demais fica sem nome.
+  const deDoNome = Int16Array.from(mundo.reinos.de, (r, k) => (chao[k] && mundo.terra[k] ? r : -1)), folga = distancias(deDoNome.map((r, k) => (r < 0 || (k % w > 0 && deDoNome[k - 1] !== r) || (k >= w && deDoNome[k - w] !== r) ? 1 : 0)), w, h), meio = new Map()
+  for (let k = 0; k < chao.length; k += 1) { const r = deDoNome[k]; if (r >= 0 && folga[k] > (meio.get(r)?.d || 0)) meio.set(r, { k, d: folga[k] }) }
   const g = mundo.geografia
   return {
     ...mundo, lugares: conhecidos, estradas: mundo.estradas.filter((e) => visto(e.pts, 0.5) && !escondidos.has(e.a) && !escondidos.has(e.b)), rotas: mundo.rotas.filter((r) => visto(r.pts, 0.75) && !escondidos.has(r.a) && !escondidos.has(r.b)),
-    reinos: { ...mundo.reinos, lista: mundo.reinos.lista.map((r) => ({ ...r, calado: (dela.get(r.id) || 0) < area.get(r.id) * 0.3 || !em(r.x, r.y) })) },
+    reinos: { ...mundo.reinos, deDoNome, lista: mundo.reinos.lista.map((r) => { const c = meio.get(r.id); return !c || c.d < 7 ? { ...r, nome: '', calado: true } : { ...r, x: (c.k % w + 0.5) * passo, y: (Math.floor(c.k / w) + 0.5) * passo, folga: c.d * passo } }) },
+    conhecido: chao, subtitulo: 'O que o grupo conhece',
     geografia: { mares: g.mares.filter((m) => em(m.x, m.y)), serras: g.serras.filter((s) => visto(s.pts, 0.55)), regioes: g.regioes.filter((r) => em(r.x, r.y)), rios: g.rios.filter((r) => visto(r.pts, 0.55)) },
     redemoinho: mundo.redemoinho.filter((c) => em(c.x, c.y)), furacao: mundo.furacao.filter((c) => em(c.x, c.y)), crateras: mundo.crateras.filter((c) => em(c.x, c.y)), vulcoes: mundo.vulcoes.filter((c) => em(c.x, c.y)),
   }

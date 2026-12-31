@@ -46,12 +46,20 @@ function torto(x, y, passa, quanto) {
   for (const f of [1, 0.4]) { const a = x + PASSEIO.n(x / 38, y / 38) * quanto * f, b = y + PASSEIO.n(x / 38 + 70, y / 38) * quanto * f; if (passa(celula(GROSSA, a, b))) return [a, b] }
   return [x, y]
 }
+/** Alisa o caminho. Se a curva cortar uma ponta de água, tenta de novo mais presa às células; a última tentativa passa sempre. */
 const emTraco = (celulas, a, b, passa, presas = true) => {
-  const { w, passo } = GROSSA, pts = [], n = celulas.length
-  pts.push(...(presas ? [a.x, a.y] : torto(a.x, a.y, passa, 12)))
-  for (let i = 1; i < n - 1; i += n > 7 ? 2 : 1) pts.push(...torto((celulas[i] % w + 0.5) * passo, (Math.floor(celulas[i] / w) + 0.5) * passo, passa, presas ? 12 * Math.min(1, i / 6, (n - 1 - i) / 6) : 12))
-  pts.push(...(presas ? [b.x, b.y] : torto(b.x, b.y, passa, 12)))
-  return cortarCantos(new Float32Array(pts), 2, false)
+  const { w, passo } = GROSSA, n = celulas.length
+  let p = null
+  for (const [solta, pulo, cortes] of [[12, n > 7 ? 2 : 1, 2], [5, 1, 2], [0, 1, 1]]) {
+    const pts = presas ? [a.x, a.y] : [...torto(a.x, a.y, passa, solta)]
+    for (let i = 1; i < n - 1; i += pulo) pts.push(...torto((celulas[i] % w + 0.5) * passo, (Math.floor(celulas[i] / w) + 0.5) * passo, passa, presas ? solta * Math.min(1, i / 6, (n - 1 - i) / 6) : solta))
+    pts.push(...(presas ? [b.x, b.y] : torto(b.x, b.y, passa, solta)))
+    p = cortarCantos(new Float32Array(pts), cortes, false)
+    let firme = true
+    for (let i = 2; i < p.length && firme; i += 2) firme = passa(celula(GROSSA, p[i], p[i + 1])) > 0 && passa(celula(GROSSA, (p[i] + p[i - 2]) / 2, (p[i + 1] + p[i - 1]) / 2)) > 0
+    if (firme) break
+  }
+  return p
 }
 const daCelula = (l) => Math.floor(l.y / GROSSA.passo) * GROSSA.w + Math.floor(l.x / GROSSA.passo)
 /** A célula de terra (ou de mar) mais perto do lugar. */

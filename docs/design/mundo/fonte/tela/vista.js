@@ -71,13 +71,15 @@ export function criarVista({ canvas, operarios, aoVirar, aoMexer }) {
     nova = { numero, azulejos: new Map(), pedidos: new Set(), rotulos: [], pecas: null, ...dados }
     const c = nova, ligas = dados.jogadora ? { ...dados.ligas, semPecas: true } : dados.ligas
     for (const p of operarios.pintores) p.pedir('cena', { cena: numero, mundo: dados.mundo, estilo: dados.estilo, ligas, fotos: dados.fotos, soNomes: dados.soNomes }).then(bombear).catch(falhou)
-    if (dados.jogadora) operarios.pintores[0].pedir('pecas', { cena: numero, escala: 1.5 }).then((r) => { if (r) { c.pecas = r.imagem; virar(); pedirQuadro() } }).catch(falhou)
+    if (dados.jogadora) operarios.pintores[0].pedir('pecas', { cena: numero, escala: 1.5, noPapel: true }).then((r) => { if (r) { c.pecas = r.imagem; virar(); pedirQuadro() } }).catch(falhou)
   }
   /** Os nomes que estão à vista, para o duplo clique saber qual foi. */
   async function rotulos() { const c = cena, n = nivelAtual(); if (!c) return []; if (!c.rotulos[n]) { const r = await operarios.pintores[0].pedir('rotulos', { cena: c.numero, nivel: n }); if (r) c.rotulos[n] = r.lista } return c.rotulos[n] || [] }
 
   function pintarCena(c, alfa) {
     const n = nivelAtual(), e = z * dpr, ox = canvas.width / 2 - cx * e, oy = canvas.height / 2 - cy * e
+    // O azulejo da ponta passa da folha: o recorte segura a sobra.
+    g.save(); g.beginPath(); g.rect(ox, oy, LARG * e, ALT * e); g.clip()
     g.globalAlpha = alfa
     for (let v = c.azulejos.size && aVista(c) ? n : 0; v <= n; v += 1) {
       const lado = LADO / NIVEIS[v] * e
@@ -88,7 +90,7 @@ export function criarVista({ canvas, operarios, aoVirar, aoMexer }) {
         g.drawImage(b, x, y, Math.round(ox + (i + 1) * lado) - x, Math.round(oy + (j + 1) * lado) - y)
       }
     }
-    g.globalAlpha = 1
+    g.restore()
   }
   function pintarNevoa(alfa) {
     if (!folhaDaNevoa || folhaDaNevoa.width !== canvas.width || folhaDaNevoa.height !== canvas.height) folhaDaNevoa = new OffscreenCanvas(canvas.width, canvas.height)

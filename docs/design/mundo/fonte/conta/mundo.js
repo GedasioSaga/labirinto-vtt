@@ -12,10 +12,12 @@ import { desenharFronteiras, fazerReinos } from './reinos.js'
 import { trilhoDeNome } from './rotulos.js'
 import { costaDoCampo, fazerTerreno } from './terreno.js'
 
-export const fazerMundo = (receita) => vestirMundo(erguerMundo(receita), receita.ajustes)
+export const fazerMundo = (receita) => vestirMundo(erguerMundo(receita, receita.gestos?.length ? mundoDeAntes(receita) : null), receita.ajustes)
+/** O mesmo mundo sem o desenho à mão: é dele que vêm os nomes, as sedes e os lugares que já existiam. */
+export function mundoDeAntes({ semente, escolhas }) { const { reinos, lugares, terra, geografia } = vestirMundo(erguerMundo({ semente, escolhas })); return { reinos, lugares: lugares.map((l) => ({ ...l })), terra, geografia } }
 
 /** Tudo o que depende de semente, escolhas e desenho: é a parte demorada. */
-export function erguerMundo({ semente, escolhas: e, gestos = [] }) {
+export function erguerMundo({ semente, escolhas: e, gestos = [] }, antes = null) {
   const t = fazerTerreno(semente, e, gestos)
   const { nota, ruido, ruidoB, lugares: especiais } = t
   let q = terraDaMalha(nota)
@@ -23,27 +25,29 @@ export function erguerMundo({ semente, escolhas: e, gestos = [] }) {
   let fluxo = inundar(q.terra, altura)
   const nascentes = cavarRios(gestos, q.terra, altura, fluxo)
   if (nascentes.length) fluxo = inundar(q.terra, altura)
+  // Os buracos do chão ficam cheios até a borda: assim o rio desce sempre, sem subir degrau nenhum.
+  for (let k = 0; k < altura.length; k += 1) if (q.terra[k]) altura[k] = fluxo.cheio[k]
   const clima = fazerClima(semente, e, q.terra, altura, ruido, gestos)
   const agua = fazerRios(semente, e, q.terra, q.lago, clima.U, clima.T, fluxo, nascentes, ruido)
   abrirLagos(semente, e, nota, q.terra, serra, agua.vazao, agua.corte, ruidoB, gestos)
-  const antes = q.terra
+  const semLagos = q.terra
   q = terraDaMalha(nota)
   // O lago novo não muda para onde a água corre: a árvore dos rios é a mesma, com um pedaço dela debaixo do lago.
-  for (let k = 0; k < antes.length; k += 1) if (antes[k] && !q.terra[k]) { q.terra[k] = antes[k]; q.lago[k] = 1 }
+  for (let k = 0; k < semLagos.length; k += 1) if (semLagos[k] && !q.terra[k]) { q.terra[k] = semLagos[k]; q.lago[k] = 1 }
   const m = { ...q, nota, altura, serra, ...clima, vazao: agua.vazao, corte: agua.corte }
   m.mar = distancias(q.terra.map((v) => (v ? 1 : 0)), GROSSA.w, GROSSA.h).map((d) => d * GROSSA.passo)
   m.vulcoes = fazerVulcoes(semente, e, m, gestos)
   for (const v of m.vulcoes) queimar(m, v, ruido)
   brejos(m, agua.vazao, ruidoB)
   const km = e.largura / LARG
-  const reinos = fazerReinos(semente, e, m, gestos)
-  const lugares = fazerLugares(semente, e, m, reinos, gestos)
+  const reinos = fazerReinos(semente, e, m, gestos, antes)
+  const lugares = fazerLugares(semente, e, m, reinos, gestos, antes)
   const caminhos = fazerCaminhos(e, m, lugares, km)
   Object.assign(reinos, desenharFronteiras(m, reinos))
   const mundo = {
     semente, escolhas: e, km, latitudes: latitudes(e), nota, terra: m.terra, lago: m.lago, mar: m.mar, ilha: m.ilha, altura, serra, T: m.T, U: m.U, bioma: m.bioma, vazao: m.vazao, corte: m.corte,
     costa: costaDoCampo(nota, semente), rios: agua.rios, serras: t.serras, reinos, lugares, ...caminhos, vulcoes: m.vulcoes, crateras: especiais.crateras, redemoinho: especiais.redemoinho, furacao: especiais.furacao,
-    canion: e.canion ? acharCanion(semente, m, agua.rios) : null,
+    canion: e.canion ? acharCanion(semente, m, agua.rios) : null, batismo: antes?.geografia,
   }
   for (const r of reinos.lista) r.deFabrica = { cor: r.cor, tema: r.tema }
   return mundo
@@ -158,7 +162,19 @@ function nomear(mundo, ajustes) {
     r.nome = novo(id, `Rio ${n.palavra(id, 20 + r.id)}`)
     g.rios.push({ id, nivel: c > 260 && r.id < 7 ? 0 : 1, pts: trilhoDeNome(r.pts, 11), nome: r.nome })
   })
+  if (mundo.batismo) for (const [tipo, longe] of [['mares', 90], ['regioes', 80], ['rios', 60], ['serras', 60]]) herdar(g[tipo], mundo.batismo[tipo], longe, tipo, novo)
   mundo.geografia = g
+}
+/** O mar, a mata e o rio que já existiam guardam o nome, mesmo que o desenho tenha mudado a ordem em que a conta os encontra. */
+function herdar(agora, antes, longe, tipo, novo) {
+  const onde = (q) => (q.pts ? [q.pts[Math.floor(q.pts.length / 4) * 2], q.pts[Math.floor(q.pts.length / 4) * 2 + 1]] : [q.x, q.y]), livres = new Set(antes), sem = []
+  for (const q of agora) {
+    const [x, y] = onde(q)
+    let m = null, d = longe
+    for (const v of livres) { if (v.bioma !== q.bioma) continue; const [a, b] = onde(v), e = Math.hypot(a - x, b - y); if (e < d) { d = e; m = v } }
+    if (m) { livres.delete(m); q.id = m.id; q.nome = novo(m.id, m.nome) } else sem.push(q)
+  }
+  for (const q of sem) { const [x, y] = onde(q); q.id = `${tipo}-novo-${Math.round(x / 40)}-${Math.round(y / 40)}`; q.nome = novo(q.id, q.nome) }
 }
 function cercaDeTerra(terra, k0) {
   const { w, h } = GROSSA, x = k0 % w, y = Math.floor(k0 / w)

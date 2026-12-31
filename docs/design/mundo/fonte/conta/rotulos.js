@@ -57,9 +57,10 @@ function arco(x, y, ang, L, curva) {
 export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
   const px = NIVEIS[nivel], detalhe = DETALHE[nivel], ocupado = new Ocupado(), saida = []
   for (const c of reservado) ocupado.por(c)
-  const { lugares, reinos, geografia } = mundo
+  const { lugares, reinos, geografia, conhecido } = mundo, donoDe = reinos.deDoNome || reinos.de
   const vivos = lugares.filter((l) => TIPOS_DE_LUGAR[l.tipo].nivel <= detalhe)
-  const dentro = (c) => c[0] > 44 && c[1] > 44 && c[2] < LARG - 44 && c[3] < ALT - 44
+  const visto = (x, y) => !conhecido || conhecido[celula(GROSSA, x, y)] === 1
+  const dentro = (c) => visto(c[0], (c[1] + c[3]) / 2) && visto(c[2], (c[1] + c[3]) / 2) && c[0] > 44 && c[1] > 44 && c[2] < LARG - 44 && c[3] < ALT - 44
   const tentar = (r) => {
     if (!r || r.caixas.some((c) => !dentro(c) || ocupado.bate(c))) return false
     for (const c of r.caixas) ocupado.por(c)
@@ -82,25 +83,26 @@ export function fazerRotulos(mundo, jeito, nivel, reservado = []) {
       const c = curvo(`reino-${r.id}`, 'reino', texto, arco(r.x + ox, r.y + oy, ang, L * 1.06, curva), f, tam, espaco)
       if (!c || c.caixas.some((b) => !dentro(b) || ocupado.bate(b))) continue
       let nota = -Math.hypot(ox, oy) * 0.004 - Math.abs(ang) * 0.1
-      for (const q of c.letras) { const k = celula(GROSSA, q.x, q.y); nota += (reinos.de[k] === r.id && mundo.terra[k] ? 1 : -1.2) / c.letras.length - mundo.serra[k] * 0.3 / c.letras.length }
+      for (const q of c.letras) { const k = celula(GROSSA, q.x, q.y); nota += (donoDe[k] === r.id && mundo.terra[k] ? 1 : -1.2) / c.letras.length - mundo.serra[k] * 0.3 / c.letras.length }
       for (const l of vivos) if (l.tipo === 'capital' || l.tipo === 'cidade') for (const q of c.letras) if (Math.abs(q.x - l.x) < 26 && Math.abs(q.y - l.y + 10) < 24) nota -= 0.3
       if (!melhor || nota > melhor.nota) melhor = { ...c, nota }
     }
     if (melhor && melhor.nota > 0.1) tentar(melhor)
     if (jeito.brasoes) {
       const t = entre(r.folga * 0.4, 30, 46) / Math.max(1, px * 0.62)
-      for (const [ox, oy] of [[0, 1.3], [0, -1.3], [1.6, 0.9], [-1.6, 0.9], [1.6, -0.9], [-1.6, -0.9], [0, 2.4], [2.6, 0], [-2.6, 0]]) { const x = r.x + ox * t, y = r.y + oy * t, k = celula(GROSSA, x, y); if (reinos.de[k] === r.id && mundo.terra[k] && vivos.every((l) => Math.hypot(l.x - x, l.y - y) > t * 0.6 + TIPOS_DE_LUGAR[l.tipo].raio * 0.8) && tentar({ id: `brasao-${r.id}`, tipo: 'brasao', reino: r.id, x, y, tam: t, caixas: [[x - t / 2, y - t / 2, x + t / 2, y + t / 2]] })) break }
+      for (const [ox, oy] of [[0, 1.3], [0, -1.3], [1.6, 0.9], [-1.6, 0.9], [1.6, -0.9], [-1.6, -0.9], [0, 2.4], [2.6, 0], [-2.6, 0]]) { const x = r.x + ox * t, y = r.y + oy * t, k = celula(GROSSA, x, y); if (donoDe[k] === r.id && mundo.terra[k] && vivos.every((l) => Math.hypot(l.x - x, l.y - y) > t * 0.6 + TIPOS_DE_LUGAR[l.tipo].raio * 0.8) && tentar({ id: `brasao-${r.id}`, tipo: 'brasao', reino: r.id, x, y, tam: t, caixas: [[x - t / 2, y - t / 2, x + t / 2, y + t / 2]] })) break }
     }
   }
   // Os símbolos também ocupam lugar: nenhum nome passa por cima de um castelo.
-  for (const l of vivos) { const q = TIPOS_DE_LUGAR[l.tipo].raio * (jeito.pontos ? 0.28 : 0.8), m = jeito.pontos ? Math.max(3.4 / px * 2, 3) : 0; l.caixa = m ? [l.x - m, l.y - m, l.x + m, l.y + m] : [l.x - q * 0.72, l.y - q * 0.95, l.x + q * 0.72, l.y + q * 0.24] }
+  const caixaDe = new Map()
+  for (const l of vivos) { const q = TIPOS_DE_LUGAR[l.tipo].raio * (jeito.pontos ? 0.28 : 0.8), m = jeito.pontos ? Math.max(3.4 / px * 2, 3) : 0; caixaDe.set(l.id, m ? [l.x - m, l.y - m, l.x + m, l.y + m] : [l.x - q * 0.72, l.y - q * 0.95, l.x + q * 0.72, l.y + q * 0.24]) }
 
   const dosLugares = (tipos) => {
-    for (const l of vivos) if (tipos.includes(l.tipo)) ocupado.por(l.caixa)
+    for (const l of vivos) if (tipos.includes(l.tipo)) ocupado.por(caixaDe.get(l.id))
     for (const l of vivos) {
       if (!tipos.includes(l.tipo) || !jeito.nomes.lugar) continue
       const t = jeito.tamanho[l.tipo] || 10.5, tam = Math.min(t, t * 0.86 + detalhe * 1.4) / px * (1.05 + detalhe * 0.12), f = jeito.letra[l.tipo] || jeito.letra.lugar, texto = caixa(l.tipo)(l.nome), w = medir(f, texto, tam)
-      const [x0, y0, x1, y1] = l.caixa, v = tam * 0.3, cx = l.x, folga = tam * 0.32 + 1
+      const [x0, y0, x1, y1] = caixaDe.get(l.id), v = tam * 0.3, cx = l.x, folga = tam * 0.32 + 1
       const cantos = jeito.pontos ? [[x1 + folga + w / 2, l.y + v], [x0 - folga - w / 2, l.y + v], [cx, y0 - folga * 0.8], [cx, y1 + tam * 0.95]] : [[cx, y1 + tam * 0.92], [cx, y0 - folga * 0.9], [x1 + folga + w / 2, l.y - 2], [x0 - folga - w / 2, l.y - 2], [cx + w * 0.4, y1 + tam * 0.92], [cx - w * 0.4, y1 + tam * 0.92]]
       for (const [x, y] of cantos) if (tentar(reto(l.id, l.tipo, texto, x, y, f, tam, 0, { lugar: l.id }))) break
     }
@@ -150,10 +152,10 @@ function comIcone(r, texto, f, px, reto) {
 
 /** O eixo comprido do reino em volta do meio dele, sem deixar o nome ficar em pé. */
 function eixoDoReino(mundo, r) {
-  const { w, passo } = GROSSA
+  const { w, passo } = GROSSA, dono = mundo.reinos.deDoNome || mundo.reinos.de
   let xx = 0, yy = 0, xy = 0, n = 0
-  for (let k = 0; k < mundo.reinos.de.length; k += 3) {
-    if (mundo.reinos.de[k] !== r.id || !mundo.terra[k]) continue
+  for (let k = 0; k < dono.length; k += 3) {
+    if (dono[k] !== r.id || !mundo.terra[k]) continue
     const dx = (k % w) * passo - r.x, dy = Math.floor(k / w) * passo - r.y
     if (dx * dx + dy * dy > 340 * 340) continue
     xx += dx * dx; yy += dy * dy; xy += dx * dy; n += 1

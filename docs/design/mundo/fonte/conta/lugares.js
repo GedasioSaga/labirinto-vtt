@@ -12,7 +12,8 @@ export const TIPOS_DE_LUGAR = {
   vila: { nome: 'Vila', raio: 11, nivel: 1 }, mina: { nome: 'Mina', raio: 11, nivel: 1 }, torre: { nome: 'Torre', raio: 10, nivel: 1 }, templo: { nome: 'Templo', raio: 13, nivel: 1 }, ruina: { nome: 'Ruína', raio: 13, nivel: 0 }, misterio: { nome: 'Lugar misterioso', raio: 13, nivel: 0 },
 }
 
-export function fazerLugares(semente, e, m, reinos, gestos) {
+/** `antes` é o mundo sem o desenho dele: o que já existia fica onde estava, e só a terra nova ganha lugares novos. */
+export function fazerLugares(semente, e, m, reinos, gestos, antes) {
   const { w, h, passo } = GROSSA
   const lista = []
   const longe = (x, y, d) => lista.every((l) => Math.hypot(l.x - x, (l.y - y) * 1.15) > d + TIPOS_DE_LUGAR[l.tipo].raio * 0.55)
@@ -45,12 +46,12 @@ export function fazerLugares(semente, e, m, reinos, gestos) {
     const raio = TIPOS_DE_LUGAR[tipo].raio, folga = tipo === 'porto' ? 3 : Math.min(raio * 0.62, 24)
     const c = []
     for (let k = 0; k < m.terra.length; k += 1) {
-      if (!m.terra[k] || m.lago[k] || acaso(semente, k, 41) > 0.4) continue
+      if (!m.terra[k] || m.lago[k] || (antes?.terra[k] && tipo !== 'capital') || acaso(semente, k, 41) > 0.4) continue
       const v = nota(k)
       if (v > 0) c.push([v * (0.6 + acaso(semente, k, 43 + tipo.length) * 0.8), k])
     }
     c.sort((a, b) => b[0] - a[0])
-    let feitos = 0
+    let feitos = tipo === 'capital' ? 0 : lista.filter((l) => l.tipo === tipo).length
     for (const [, k] of c) {
       if (feitos >= n) break
       const x = (k % w + 0.5) * passo, y = (Math.floor(k / w) + 0.5) * passo
@@ -60,7 +61,14 @@ export function fazerLugares(semente, e, m, reinos, gestos) {
     }
   }
   const area = m.terra.reduce((s, v) => s + (v ? 1 : 0), 0) / 30000
+  if (antes) for (const l of antes.lugares) if (seco(l.x, l.y, 4)) { const k = Math.floor(l.y / passo) * w + Math.floor(l.x / passo); lista.push({ ...l, reino: reinos.de[k], bioma: m.bioma[k] || l.bioma, altura: m.altura[k] }) }
   for (const r of reinos.lista) {
+    // Uma capital por reino: a que sobrou de uma união vira cidade, e o reino novo promove a cidade mais perto do seu meio.
+    const sedes = lista.filter((l) => l.reino === r.id && l.tipo === 'capital'), doMeio = (a, b) => Math.hypot(a.x - r.x, a.y - r.y) - Math.hypot(b.x - r.x, b.y - r.y)
+    sedes.sort(doMeio).slice(1).forEach((l) => { l.tipo = 'cidade' })
+    if (sedes.length) continue
+    const promovida = lista.filter((l) => l.reino === r.id && l.tipo === 'cidade').sort(doMeio)[0]
+    if (promovida) { promovida.tipo = 'capital'; continue }
     const alvo = Math.min(r.folga, 60)
     semear('capital', 1, 62, (k) => (reinos.de[k] === r.id && m.serra[k] < 0.34 ? 0.15 + vidaBoa(m, k) + (rio[k] < 2.5 ? 0.5 : 0) + (m.terra[k] < 26 ? 0.25 : 0) + entre(fronteira[k] * passo / alvo, 0, 1) * 0.9 - Math.hypot((k % w) * passo - r.x, Math.floor(k / w) * passo - r.y) / 900 : 0))
   }

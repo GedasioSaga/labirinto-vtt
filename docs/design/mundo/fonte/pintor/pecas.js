@@ -115,10 +115,12 @@ export function itensDaLegenda(mundo, estilo) {
   return l
 }
 export function pintarLegenda(g, estilo, mundo, desenharLugar) {
-  const p = mundo.pecas.legenda, ouro = estilo.caixa === 'ouro', cor = ouro ? '#efe0b8' : estilo.texto, f = estilo.letra.lugar
+  const cheia = mundo.pecas.legenda, ouro = estilo.caixa === 'ouro', cor = ouro ? '#efe0b8' : estilo.texto, f = estilo.letra.lugar
   let itens = itensDaLegenda(mundo, estilo)
-  if (estilo.icones) itens = [...mundo.reinos.lista.slice(0, 13).map((r) => ({ t: 'reino', r, nome: `${r.nome}, ${TEMAS.find((x) => x.id === r.tema).nome.toLowerCase()}` }))]
-  const passo = Math.min(25, (p.h - 50) / itens.length)
+  if (estilo.icones) itens = [...mundo.reinos.lista.filter((r) => !r.calado).slice(0, 13).map((r) => ({ t: 'reino', r, nome: `${r.nome}, ${TEMAS.find((x) => x.id === r.tema).nome.toLowerCase()}` }))]
+  if (!itens.length) return
+  // A caixa tem a altura do que está escrito nela; o lugar reservado é o da legenda cheia.
+  const passo = Math.min(25, (cheia.h - 58) / itens.length), p = { ...cheia, h: Math.min(cheia.h, 58 + itens.length * passo) }
   painel(g, estilo, p)
   escrever(g, estilo.letra.reino, 17, 'Legenda', p.x + p.w / 2, p.y + 29, ouro ? '#e8cd8c' : estilo.texto)
   itens.forEach((it, i) => {

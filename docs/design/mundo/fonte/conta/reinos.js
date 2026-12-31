@@ -41,10 +41,13 @@ function crescer(m, sedes, de, pode) {
   }
 }
 
-export function fazerReinos(semente, e, m, gestos) {
+/** `antes` é o mundo sem o desenho dele: as sedes, os temas e as cores vêm de lá, senão uma ilha nova embaralharia todos os reinos. */
+export function fazerReinos(semente, e, m, gestos, antes) {
   const { w, h, passo } = GROSSA
   const de = new Int16Array(w * h).fill(-1), sedes = []
-  if (e.reinos > 0) {
+  if (antes) {
+    for (const s of antes.reinos.sedes) { const k = terraPerto(m, s.k); if (k >= 0) sedes.push({ ...s, k }) }
+  } else if (e.reinos > 0) {
     const c = []
     for (let y = 2; y < h; y += 4) for (let x = 2; x < w; x += 4) { const k = y * w + x; if (m.terra[k] > 24 && !m.lago[k]) c.push({ k, x, y, v: vidaBoa(m, k) * (0.7 + acaso(semente, k, 31) * 0.6), d: 1e9 }) }
     for (let i = 0; i < e.reinos && c.length; i += 1) {
@@ -53,10 +56,9 @@ export function fazerReinos(semente, e, m, gestos) {
       sedes.push({ id: i, k: melhor.k, forca: 0.8 + acaso(semente, i, 32) * 0.5 })
       for (const p of c) p.d = Math.min(p.d, Math.hypot(p.x - melhor.x, p.y - melhor.y))
     }
-    crescer(m, sedes, de)
-    alisar(de)
-    juntarPedacos(m, de)
   }
+  const deSaida = sedes.slice()
+  if (sedes.length) { crescer(m, sedes, de); alisar(de); juntarPedacos(m, de) }
   let proximo = Math.max(e.reinos, sedes.length)
   for (const g of gestos) {
     if (g.tipo === 'fronteira') noTraco(g.pts, g.raio, GROSSA, (k) => { if (de[k] >= 0 || m.terra[k]) de[k] = g.reino })
@@ -75,7 +77,14 @@ export function fazerReinos(semente, e, m, gestos) {
       sedes.push({ id, k: aqui, forca: 1 })
     } else if (g.tipo === 'reino') { const id = proximo; proximo += 1; noTraco(g.pts, g.raio, GROSSA, (k) => { de[k] = id }); sedes.push({ id, k: Math.floor(g.pts[1] / passo) * w + Math.floor(g.pts[0] / passo), forca: 1 }) }
   }
-  return { de, lista: contarReinos(semente, e, m, de), fronteiras: [] }
+  return { de, lista: contarReinos(semente, e, m, de, antes), sedes: deSaida, fronteiras: [] }
+}
+/** A sede cujo chão virou mar muda para a terra mais perto; se não há nenhuma por ali, o reino some. */
+function terraPerto(m, k0) {
+  const { w, h } = GROSSA, x = k0 % w, y = Math.floor(k0 / w)
+  let melhor = -1, d = Infinity
+  for (let j = -14; j <= 14; j += 1) for (let i = -14; i <= 14; i += 1) { const a = x + i, b = y + j, q = i * i + j * j; if (q < d && a >= 0 && b >= 0 && a < w && b < h && m.terra[b * w + a] && !m.lago[b * w + a]) { d = q; melhor = b * w + a } }
+  return melhor
 }
 
 /** Duas passadas de "a maioria dos vizinhos manda": a fronteira perde os dentes da malha. */
@@ -110,7 +119,7 @@ function juntarPedacos(m, de) {
   for (const p of pedacos) if (p.vizinhos.size && p.cel.length < maior.get(p.dono) * 0.2) { const novo = [...p.vizinhos].sort((a, b) => b[1] - a[1])[0][0]; for (const k of p.cel) de[k] = novo }
 }
 
-function contarReinos(semente, e, m, de) {
+function contarReinos(semente, e, m, de, antes) {
   const { w, h, passo } = GROSSA
   const mapa = new Map()
   for (let k = 0; k < de.length; k += 1) {
@@ -126,7 +135,8 @@ function contarReinos(semente, e, m, de) {
   const folga = distancias(fora, w, h)
   for (const r of lista) { r.folga = -1; for (let k = 0; k < de.length; k += 1) if (de[k] === r.id && folga[k] > r.folga) { r.folga = folga[k]; r.k = k } r.x = (r.k % w + 0.5) * passo; r.y = (Math.floor(r.k / w) + 0.5) * passo; r.folga *= passo }
   darTemas(semente, m, lista, de)
-  return lista.map((r, i) => ({ ...r, cor: CORES_DE_REINO[(i * 5 + (semente % 7)) % CORES_DE_REINO.length], folgas: undefined }))
+  const velho = new Map((antes?.reinos.lista || []).map((r) => [r.id, r.deFabrica.tema]))
+  return lista.map((r) => ({ ...r, cor: CORES_DE_REINO[(r.id * 5 + (semente % 7)) % CORES_DE_REINO.length], tema: velho.get(r.id) || r.tema }))
 }
 
 /** O tema sai do chão que o reino tem; cada tema só se repete quando todos já foram usados. */
