@@ -1,5 +1,6 @@
 /** O que se pede aos trabalhadores do mapa do mundo, e o que cada pedido devolve. */
 import type { ConhecidoDoMundo, EstiloDoMundo, LigaDoMundo, ModoDeViagem, PontoDoMundo } from '../types/mapa/mundo'
+import type { BeiraDoConhecido } from '../regras/mundo/conhecido'
 import type { OQueVai } from '../regras/mundo/folha'
 import type { Rotulo } from '../regras/mundo/rotulos'
 import type { Mundo, ReceitaDoMundo } from '../regras/mundo/tipos'
@@ -34,7 +35,8 @@ export interface Tarefas {
   azulejo: { manda: { cena: number; x: number; y: number; lado: number; nivel: number; escala?: number }; volta: Azulejo | null }
   pecas: { manda: { cena: number; escala: number; noPapel: boolean }; volta: Azulejo | null }
   rotulos: { manda: { cena: number; nivel: number }; volta: Rotulo[] | null }
-  juntar: { manda: { largura: number; altura: number; partes: ParteDaImagem[] }; volta: Blob }
+  /** `dela`: a imagem da jogadora leva o papel em branco e, por cima dele, as peças da folha. */
+  juntar: { manda: { largura: number; altura: number; partes: ParteDaImagem[]; dela?: { beira: BeiraDoConhecido; pecas: ImageBitmap } }; volta: Blob }
 }
 export type NomeDaTarefa = keyof Tarefas
 export interface Pedido { id: number; tarefa: NomeDaTarefa; manda: Tarefas[NomeDaTarefa]['manda'] }

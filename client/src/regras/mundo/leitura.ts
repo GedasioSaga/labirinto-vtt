@@ -10,8 +10,10 @@ import { TEMAS } from './reinos'
 
 /** A maior semente que se digita e que cabe na conta. */
 export const SEMENTE_MAXIMA = 2_000_000_000
-/** Tetos do que um arquivo pode trazer: bem acima de uma campanha, bem abaixo do que trava a conta. */
-const MAX_GESTOS = 2_000, MAX_PONTOS = 6_000, MAX_NOME = 60, MAX_NOTA = 4_000, MAX_BRASAO = 60_000, MAX_LINHAS = 2_000
+/** Tetos do que um arquivo pode trazer: bem acima de uma campanha. Uma campanha de anos não perde traço nenhum ao reabrir. */
+const MAX_GESTOS = 20_000, MAX_PONTOS = 6_000, MAX_NOME = 60, MAX_BRASAO = 60_000, MAX_LINHAS = 20_000
+/** O campo da nota para na mesma conta: o que ele escreveu nunca volta cortado. */
+export const MAX_NOTA = 4_000
 const RITMO_MAXIMO = 20_000
 export const FAIXA_MAXIMA = 400
 const COR = /^#[0-9a-f]{6}$/i
@@ -25,14 +27,14 @@ const objeto = (v: unknown): Bruto | undefined => (typeof v === 'object' && v !=
 const numero = (v: unknown, min: number, max: number): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : undefined)
 const umDe = <T extends string>(lista: readonly T[], v: unknown): T | undefined => lista.find((o) => o === v)
 const texto = (v: unknown, max: number): string | undefined => (typeof v === 'string' ? v.slice(0, max) : undefined)
-/** Fora da folha ainda serve: o traço dele pode começar no vidro em volta. */
-const NA_FOLHA: readonly [number, number] = [-500, 3000]
-const lugarNaFolha = (v: unknown): number | undefined => numero(v, ...NA_FOLHA)
+/** Fora da folha ainda serve: o traço dele pode começar no vidro em volta. Longe demais, o ponto fica preso na beira, e o traço continua valendo. */
+export const naFolha = (v: number): number => entre(v, -500, 3000)
+const lugarNaFolha = (v: unknown): number | undefined => { const n = numero(v, -Infinity, Infinity); return n === undefined ? undefined : naFolha(n) }
 const raioDe = (v: unknown): number | undefined => numero(v, 1, 1500)
 function pontos(v: unknown, minimo = 2): number[] | undefined {
-  if (!Array.isArray(v) || v.length < minimo || v.length % 2 !== 0 || v.length > MAX_PONTOS) return undefined
+  if (!Array.isArray(v) || v.length < minimo || v.length % 2 !== 0) return undefined
   const lidos: number[] = []
-  for (const n of v) { const q = lugarNaFolha(n); if (q === undefined) return undefined; lidos.push(q) }
+  for (const n of v.slice(0, MAX_PONTOS)) { const q = lugarNaFolha(n); if (q === undefined) return undefined; lidos.push(q) }
   return lidos
 }
 const ponto = (v: unknown): PontoDoMundo | undefined => { const o = objeto(v), x = lugarNaFolha(o?.x), y = lugarNaFolha(o?.y); return x === undefined || y === undefined ? undefined : { x, y } }

@@ -1,5 +1,5 @@
 /** O mundo que nasce com a cena, e o que fica quando o mestre sorteia outro. */
-import { ESTILO_DE_FABRICA, deFabrica } from '../../regras/mundo/escolhas'
+import { ESCOLHAS, ESTILO_DE_FABRICA, deFabrica } from '../../regras/mundo/escolhas'
 import { SEMENTE_MAXIMA } from '../../regras/mundo/leitura'
 import type { MundoDaCena } from '../../types/mapa/mundo'
 
@@ -14,8 +14,12 @@ export function sortearSemente(): number {
 }
 export const mundoNovo = (): MundoDaCena => ({ semente: sortearSemente(), escolhas: deFabrica(), estilo: ESTILO_DE_FABRICA, pele: sortearSemente() })
 
-/** Outro mundo no mesmo papel: o desenho, os nomes, os segredos e a viagem eram do mundo de antes. O que aparece na folha e o jeito de viajar ficam. */
+/**
+ * Outro mundo no mesmo papel: o desenho, os nomes, os segredos e a viagem eram do mundo de antes. O que aparece na folha e o jeito de viajar
+ * ficam. Com a mesma semente e as mesmas escolhas é o mesmo mundo: as cenas dos lugares, as cidades guardadas e os brasões também ficam.
+ */
 export function outroMundo(antes: MundoDaCena, muda: Partial<MundoDaCena>): MundoDaCena {
-  const { escolhas, estilo, ligas, faixa, ritmo } = antes
-  return { semente: antes.semente, escolhas, estilo, pele: sortearSemente(), ...(ligas && { ligas }), ...(faixa !== undefined && { faixa }), ...(ritmo && { ritmo }), ...muda }
+  const { escolhas, estilo, ligas, faixa, ritmo, pele, pinos, brasoes, sementesDasCidades } = antes, novas = muda.escolhas ?? escolhas
+  const oMesmo = (muda.semente ?? antes.semente) === antes.semente && ESCOLHAS.every((e) => novas[e.id] === escolhas[e.id])
+  return { semente: antes.semente, escolhas, estilo, pele: oMesmo ? pele : sortearSemente(), ...(oMesmo && { ...(pinos && { pinos }), ...(brasoes && { brasoes }), ...(sementesDasCidades && { sementesDasCidades }) }), ...(ligas && { ligas }), ...(faixa !== undefined && { faixa }), ...(ritmo && { ritmo }), ...muda }
 }

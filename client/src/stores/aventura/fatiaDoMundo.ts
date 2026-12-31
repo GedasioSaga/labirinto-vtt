@@ -1,10 +1,12 @@
 /** Fatia da store da aventura: a cena "Mapa do mundo" que nasce num clique, e a cena de cada lugar dela, com o caminho de volta. */
 import * as mapFactory from '../../lib/mapFactory'
 import { arrivalPoint, pinFocusPoint } from '../../lib/pinTravel'
+import type { MapData } from '../../types/map'
 import { useMapStore } from '../mapStore'
 import { FOLHA_DO_MUNDO, NOME_DA_CENA_DO_MUNDO, mundoNovo } from '../mundo/mundoNovo'
 import { withEmptyScene } from './cenaQueNasce'
 import type { ContextoDaAventura } from './contexto'
+import { emTodosOsPassos } from './fatiaDoMapaDeDentro'
 
 /** A cena que nasce para um lugar: cabe uma cidade, e a cidade ainda pode crescer. */
 const FOLHA_DO_LUGAR = { width: 30, height: 20, grid: 64 }
@@ -20,6 +22,8 @@ export interface AcoesDoMundoNaAventura {
    * de volta. `null` = a cena não abriu.
    */
   abrirLugar: (lugar: LugarQueAbre, loosePath: string | null) => { sceneId: string; nasceu: boolean } | null
+  /** O mundo passa a usar esta cidade neste lugar. Vai em todos os passos do desfazer dele: nenhum Ctrl+Z do desenho a esquece. */
+  guardarCidadeDoLugar: (mundoId: string, lugarId: string, semente: number) => void
 }
 
 export function criarFatiaDoMundoNaAventura({ set, get }: ContextoDaAventura): AcoesDoMundoNaAventura {
@@ -50,6 +54,14 @@ export function criarFatiaDoMundoNaAventura({ set, get }: ContextoDaAventura): A
       set({ ...patch, adventure: { ...aventura, scenes }, cache: { ...patch.cache, [sceneId]: { ...slot, map: mapFactory.addPin(slot.map, volta) } } })
       useMapStore.getState().porPinoDoLugar(lugar.id, { ...(pino ?? mapFactory.buildPin(idaId, { x: lugar.x, y: lugar.y }, 'viagem')), description: lugar.nome, destino: { sceneId, pinId: voltaId } })
       return get().switchScene(sceneId) ? { sceneId, nasceu: true } : null
+    },
+
+    guardarCidadeDoLugar: (mundoId, lugarId, semente) => {
+      const { cache, dirty } = get(), slot = cache[mundoId]
+      if (slot?.status !== 'ok' || slot.map.mundo === undefined) return
+      const daquele = slot.map.mundo.semente
+      const guardar = (m: MapData): MapData => (m.mundo?.semente !== daquele ? m : { ...m, mundo: { ...m.mundo, sementesDasCidades: { ...m.mundo.sementesDasCidades, [lugarId]: semente } } })
+      set({ cache: { ...cache, [mundoId]: { ...slot, ...emTodosOsPassos(slot, guardar) } }, dirty: { ...dirty, [mundoId]: true } })
     },
   }
 }

@@ -1,4 +1,5 @@
 import { ehSegredo } from '../../regras/mundo/conhecido'
+import { MAX_NOTA } from '../../regras/mundo/leitura'
 import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
 import { TEM_PLANTA } from '../../regras/mundo/plantas'
 import type { Lugar, Mundo } from '../../regras/mundo/tipos'
@@ -34,7 +35,7 @@ export function CartaoDoLugar({ mundo, lugar: l, aoAbrir, aoLevar }: { mundo: Mu
       <CampoLiga rotulo="Segredo do mestre" ajuda="Segredo não chega à tela da jogadora, nem como mancha no mapa." ligado={ehSegredo(l, cena.segredos ?? {})} onChange={(v) => { mudarMundo((c) => ({ ...c, segredos: { ...c.segredos, [l.id]: v } })); palco.recado(v ? `${l.nome} não aparece na tela das jogadoras.` : `${l.nome} aparece quando o grupo conhecer o lugar.`) }} />
       <div className="gr-campo">
         <span className="gr-campo__rot">Nota do mestre</span>
-        <CampoQueConfirma largo podeVazio nome="Nota do mestre" dica="Só você lê" valor={cena.notas?.[l.id] ?? ''} aoGravar={(v) => mudarMundo((c) => ({ ...c, notas: { ...c.notas, [l.id]: v } }))} />
+        <CampoQueConfirma largo podeVazio maximo={MAX_NOTA} nome="Nota do mestre" dica="Só você lê" valor={cena.notas?.[l.id] ?? ''} aoGravar={(v) => mudarMundo((c) => ({ ...c, notas: { ...c.notas, [l.id]: v } }))} />
       </div>
       <Botao largo onClick={() => { palco.escolher(null); gestoNoMundo({ tipo: 'tirar', id: l.id }) }}><Icone nome="lixo" />Tirar do mapa</Botao>
     </div>

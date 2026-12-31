@@ -5,6 +5,7 @@
 import type { ConhecidoDoMundo, GestoDoMundo, LigaDoMundo, PecaDaFolha } from '../types/mapa/mundo'
 import { GROSSA, celula, entre } from '../regras/mundo/base'
 import { TIPOS_DE_LUGAR } from '../regras/mundo/lugares'
+import { naFolha } from '../regras/mundo/leitura'
 import { enxugar } from '../regras/mundo/receita'
 import type { Rotulo } from '../regras/mundo/rotulos'
 import type { Lugar, Mundo } from '../regras/mundo/tipos'
@@ -80,19 +81,20 @@ export function criarMao(op: OpcoesDaFerramenta) {
 
   function descer(e: PointerEvent): void {
     const m = mundo()
-    if (e.button > 2 || traco || !m) return
+    // Na tela da jogadora a mão não recebe o mundo: ela só arrasta a folha.
+    if (e.button > 2 || traco || (!m && !soOlhar())) return
     canvas.setPointerCapture(e.pointerId)
     canvas.focus({ preventScroll: true })
     const [x, y] = vista.paraMundo(e.clientX, e.clientY), t: Traco = { tipo: atual, x0: e.clientX, y0: e.clientY, ux: e.clientX, uy: e.clientY, x, y, pts: [x, y], andou: false }
     if (e.button !== 0 || espaco || atual === 'mao' || soOlhar() || espera) {
       t.tipo = 'mao'
-      if (e.button === 0 && !espaco && !soOlhar()) {
+      if (m && e.button === 0 && !espaco && !soOlhar()) {
         const l = lugarEm(x, y), id = l ? undefined : pecaEm(x, y)
         if (l) t.lugar = l
         else if (id) { const p = m.pecas[id]; t.peca = { id, dx: x - p.x, dy: y - p.y, w: p.w, h: p.h } }
       }
     } else if (atual === 'fronteira') {
-      t.reino = m.reinos.de[celula(GROSSA, x, y)]
+      t.reino = m?.reinos.de[celula(GROSSA, x, y)] ?? -1
       if (t.reino < 0 || !emTerra(x, y)) { recado('Comece dentro de um reino: é ele que vai crescer.', true); return }
     }
     traco = t
@@ -122,7 +124,7 @@ export function criarMao(op: OpcoesDaFerramenta) {
     if (t.tipo !== 'mao') aplicar(t, x, y)
     else if (!t.andou) void clicar(t)
     else if (t.lugar) largarLugar(t.lugar, x, y)
-    else if (t.peca) op.aoPorPeca(t.peca.id, Math.round(x - t.peca.dx), Math.round(y - t.peca.dy))
+    else if (t.peca) op.aoPorPeca(t.peca.id, Math.round(naFolha(x - t.peca.dx)), Math.round(naFolha(y - t.peca.dy)))
   }
   const sair = (): void => { aponta = null; vista.pedirQuadro() }
   const semMenu = (e: Event): void => e.preventDefault()
@@ -138,7 +140,7 @@ export function criarMao(op: OpcoesDaFerramenta) {
   }
   function largarLugar(l: Lugar, x: number, y: number): void {
     if (l.tipo !== 'porto' && !emTerra(x, y)) { recado(`${l.nome} não pode ficar dentro da água.`, true); return }
-    op.aoGesto({ tipo: 'mover', id: l.id, x: Math.round(x), y: Math.round(y) })
+    op.aoGesto({ tipo: 'mover', id: l.id, x: Math.round(naFolha(x)), y: Math.round(naFolha(y)) })
   }
   async function clicar(t: Traco): Promise<void> {
     if (espera) { const f = espera; espera = null; canvas.style.cursor = cursorDaVez(); f(t.x, t.y); return }
@@ -149,8 +151,9 @@ export function criarMao(op: OpcoesDaFerramenta) {
     else if (n?.id.startsWith('reino-')) op.aoEscolher({ reino: Number(n.id.slice(6)) })
     else op.aoEscolher(n?.lugar ? { lugar: n.lugar } : null)
   }
-  function aplicar(t: Traco, x: number, y: number): void {
-    const o = opcoes(), pts = enxugar(t.pts), raio = Math.round(o.raio), rx = Math.round(x), ry = Math.round(y)
+  function aplicar(t: Traco, px: number, py: number): void {
+    // O mouse continua preso ao mapa por cima do livro, e o traço vai parar muito fora do papel: o ponto fica na beira que o arquivo aceita.
+    const o = opcoes(), pts = enxugar(t.pts).map(naFolha), raio = Math.round(o.raio), x = naFolha(px), y = naFolha(py), rx = Math.round(x), ry = Math.round(y)
     if (t.tipo !== 'regua') guardado = t
     switch (t.tipo) {
       case 'terra': case 'mar': case 'aplainar': op.aoGesto({ tipo: t.tipo, pts, raio }); break

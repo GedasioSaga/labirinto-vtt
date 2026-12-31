@@ -4,12 +4,11 @@
  * da jogadora.
  */
 import { movimentoReduzido } from '../lib/movimento'
-import { ALT, GROSSA, LARG, entre } from '../regras/mundo/base'
-import { type BeiraDoConhecido, opacidade } from '../regras/mundo/conhecido'
+import { ALT, LARG, entre } from '../regras/mundo/base'
+import type { BeiraDoConhecido } from '../regras/mundo/conhecido'
 import { DETALHE, NIVEIS, type Rotulo, nivelPara } from '../regras/mundo/rotulos'
 import type { Pintores } from './operarios'
-import { fazerGrao } from './pintor/chao'
-import { novaTela, pincelDe } from './pintor/cores'
+import { type PapelDaBeira, criarPapelEmBranco, papelDaBeira } from './papelEmBranco'
 import type { CenaDoPintor } from './trabalho'
 
 const LADO = 512, VIRADA = 180, PERTO = 6.5
@@ -47,12 +46,11 @@ export interface OpcoesDaVista {
 export type Vista = ReturnType<typeof criarVista>
 
 export function criarVista({ canvas, pintores, teto, beirada, aoVirar, aoFalhar, aoMexer }: OpcoesDaVista) {
-  const g = pincelDaPagina(canvas), camadas: Camada[] = []
+  const g = pincelDaPagina(canvas), camadas: Camada[] = [], pintarPapel = criarPapelEmBranco()
   let dpr = 1, L = 1, A = 1, z = 0.5, cx = LARG / 2, cy = ALT / 2, virou = 0, quadro = 0, numero = 0, inteira = true, fechada = false
   let cena: CenaNaTela | null = null, nova: CenaNaTela | null = null, antiga: CenaNaTela | null = null
   let voo: { t0: number; dura: number; de: [number, number, number]; para: [number, number, number] } | null = null
-  let nevoa: { tela: OffscreenCanvas; linha: Path2D; alfa: number } | null = null
-  let folhaDaNevoa: OffscreenCanvas | null = null, papel: OffscreenCanvas | null = null, falha = ''
+  let nevoa: PapelDaBeira & { alfa: number } | null = null, falha = ''
 
   const minimo = (): number => { const b = beirada(); return Math.max(0.05, Math.min((L - b.esq - b.dir) / (LARG + 8), (A - b.cima - b.baixo) / (ALT + 30))) }
   const nivelAtual = (): number => nivelPara(z * dpr)
@@ -165,21 +163,6 @@ export function criarVista({ canvas, pintores, teto, beirada, aoVirar, aoFalhar,
     }
     g.restore()
   }
-  function pintarNevoa(n: NonNullable<typeof nevoa>): void {
-    if (!folhaDaNevoa || folhaDaNevoa.width !== canvas.width || folhaDaNevoa.height !== canvas.height) folhaDaNevoa = new OffscreenCanvas(canvas.width, canvas.height)
-    const q = folhaDaNevoa.getContext('2d'), e = z * dpr, ox = canvas.width / 2 - cx * e, oy = canvas.height / 2 - cy * e
-    if (!q) return
-    papel ??= papelEmBranco()
-    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'copy'
-    const p = q.createPattern(papel, 'repeat')
-    p?.setTransform(new DOMMatrix([1, 0, 0, 1, ox % 256, oy % 256])); q.fillStyle = p ?? '#e4cda0'; q.fillRect(0, 0, canvas.width, canvas.height)
-    q.globalCompositeOperation = 'destination-in'; q.imageSmoothingQuality = 'high'; q.drawImage(n.tela, ox, oy, LARG * e, ALT * e)
-    g.globalAlpha = n.alfa; g.drawImage(folhaDaNevoa, 0, 0)
-    g.setTransform(e, 0, 0, e, ox, oy); g.lineJoin = 'round'
-    const riscar = (cor: string, w: number, traco: number[]): void => { g.strokeStyle = cor; g.lineWidth = w; g.setLineDash(traco); g.stroke(n.linha) }
-    riscar('rgba(92,58,28,0.16)', 14, []); riscar('rgba(92,58,28,0.3)', 5, []); riscar('rgba(58,36,18,0.75)', 1.4 / z + 0.5, [7 / z, 4 / z])
-    g.setLineDash([]); g.globalAlpha = 1; g.setTransform(1, 0, 0, 1, 0, 0)
-  }
   function desenhar(agora: number): void {
     quadro = 0
     if (voo) {
@@ -194,7 +177,7 @@ export function criarVista({ canvas, pintores, teto, beirada, aoVirar, aoFalhar,
     if (cena) {
       const t = virou ? entre((agora - virou) / VIRADA, 0, 1) : 1
       if (t < 1 && antiga) { pintarCena(antiga, 1); pintarCena(cena, t); pedirQuadro() } else { if (antiga) { largar(antiga); antiga = null; virou = 0 } pintarCena(cena, 1) }
-      if (nevoa) pintarNevoa(nevoa)
+      if (nevoa) { const e = z * dpr; pintarPapel(g, nevoa, canvas.width, canvas.height, { e, ox: canvas.width / 2 - cx * e, oy: canvas.height / 2 - cy * e, z }, nevoa.alfa) }
       if (cena.pecas) { const e = z * dpr; g.drawImage(cena.pecas, canvas.width / 2 - cx * e, canvas.height / 2 - cy * e, LARG * e, ALT * e) }
     }
     const e = z * dpr
@@ -236,16 +219,4 @@ function pincelDaPagina(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   const g = canvas.getContext('2d', { alpha: false })
   if (!g) throw new Error('Este computador não abriu a tela de desenho do mapa do mundo.')
   return g
-}
-function papelEmBranco(): OffscreenCanvas {
-  const t = novaTela(256, 256), c = pincelDe(t)
-  c.fillStyle = '#e4cda0'; c.fillRect(0, 0, 256, 256); c.drawImage(fazerGrao('papel'), 0, 0)
-  return t
-}
-function papelDaBeira(beira: BeiraDoConhecido): { tela: OffscreenCanvas; linha: Path2D } {
-  const { w, h } = GROSSA, tela = novaTela(w, h), c = pincelDe(tela), img = c.createImageData(w, h), linha = new Path2D()
-  for (let k = 0; k < w * h; k += 1) img.data[k * 4 + 3] = opacidade(beira.campo[k]) * 255
-  c.putImageData(img, 0, 0)
-  for (const a of beira.linha) { linha.moveTo(a[0], a[1]); for (let i = 2; i < a.length; i += 2) linha.lineTo(a[i], a[i + 1]); linha.closePath() }
-  return { tela, linha }
 }

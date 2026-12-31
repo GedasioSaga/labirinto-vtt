@@ -1,7 +1,7 @@
 /** O MAPA DO MUNDO NO EDITOR: o que entra no lugar do canvas, da barra, do zoom e das páginas Cena e Ficha. Só baixa numa cena de mundo. */
-import { type ComponentProps, lazy, type RefObject, Suspense, useEffect, useRef } from 'react'
+import { lazy, type RefObject, Suspense, useEffect, useRef, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { BarraDoLugar } from '../components/mundo/BarraDoLugar'
+import { BarraDoLugar, type DaBarraDoLugar } from '../components/mundo/BarraDoLugar'
 import { motivoDaFalhaDeArquivo, temPonteDoApp } from '../lib/foraDoApp'
 import { imageExportFileName } from '../lib/mapImageExport'
 import { saveMapImage } from '../lib/mapImageSave'
@@ -14,7 +14,8 @@ import { useMapStore } from '../stores/mapStore'
 import { useTelaDoMundo } from '../stores/mundo/telaDoMundo'
 import { ligarTempoDaViagem } from '../stores/mundo/tempoDaViagem'
 import { useToastStore } from '../stores/toastStore'
-import { abrirLugarDoMundo, guardarACidade, origemNoMundo, sortearOutraCidade, trazerTodos, voltarAoMundo } from './lugarDoMundo'
+import type { MundoDaCena } from '../types/mapa/mundo'
+import { abrirLugarDoMundo, fundarCidade, guardarACidade, origemNoMundo, receitaDoLugar, sortearOutraCidade, trazerTodos, voltarAoMundo } from './lugarDoMundo'
 
 const Mapa = lazy(() => import('../components/mundo/MapaDoMundo'))
 const Zoom = lazy(() => import('../components/mundo/MapaDoMundo').then((m) => ({ default: m.ZoomDoMundo })))
@@ -62,13 +63,26 @@ export function paginasDoMundo({ caminhoDoMapa, ponte, salaAberta }: DoLivro) {
   }
 }
 
+/** A receita da cidade que devia estar aqui e não está. Só pergunta ao mundo enquanto ela falta. */
+function useCidadeQueFalta(mundo: MundoDaCena | undefined, lugarId: string | null): string | null {
+  const [achada, setAchada] = useState<{ lugarId: string; receita: string | null } | null>(null)
+  useEffect(() => {
+    if (!mundo || lugarId === null) return
+    let valendo = true
+    receitaDoLugar(mundo, lugarId).then((receita) => { if (valendo) setAchada({ lugarId, receita }) }).catch(() => { if (valendo) setAchada(null) })
+    return () => { valendo = false }
+  }, [mundo, lugarId])
+  return mundo && achada?.lugarId === lugarId ? achada.receita : null
+}
+
 /** A barra da cena que nasceu de um lugar do mundo. Nas outras não há nada aqui. */
 export function BarraDoLugarNoEditor({ ponte, salaAberta }: Pick<DoLivro, 'ponte' | 'salaAberta'>) {
-  const map = useMapStore((s) => s.map), aventura = useAdventureStore(useShallow(({ cache, adventure }) => ({ cache, adventure }))), erguendo = useObraDaCidade((s) => s.obra !== null)
+  const map = useMapStore((s) => s.map), aventura = useAdventureStore(useShallow(({ cache, adventure, activeSceneId }) => ({ cache, adventure, activeSceneId }))), erguendo = useObraDaCidade((s) => s.obra !== null)
   const origem = origemNoMundo(map, aventura), vaga = origem && aventura.cache[origem.mundoId], mundo = vaga?.status === 'ok' ? vaga.map.mundo : undefined
+  const pronta = map.cidade?.pronta, lugarId = origem?.lugarId ?? null, falta = useCidadeQueFalta(pronta || erguendo ? undefined : mundo, lugarId)
   if (!origem || !mundo) return null
-  const props: ComponentProps<typeof BarraDoLugar> = {
-    mundo: origem.nomeDoMundo, cidade: map.cidade ? { guardada: mundo.sementesDasCidades?.[origem.lugarId] === map.cidade.semente, erguendo } : null,
+  const props: DaBarraDoLugar = {
+    mundo: origem.nomeDoMundo, cidade: pronta ? { guardada: lugarId === null ? null : mundo.sementesDasCidades?.[lugarId] === pronta.semente } : null, erguendo, aoErguer: falta === null ? undefined : () => fundarCidade(falta, true),
     aoVoltar: () => voltarAoMundo(origem), aoSortear: sortearOutraCidade, aoGuardar: () => guardarACidade(origem),
     aoTrazer: salaAberta ? () => { if (ponte.current) trazerTodos(ponte.current, origem.chegada) } : undefined,
   }

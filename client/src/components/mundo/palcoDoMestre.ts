@@ -19,7 +19,7 @@ import { ligasDe } from '../../regras/mundo/escolhas'
 import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
 import { nivelPara } from '../../regras/mundo/rotulos'
 import type { Mundo } from '../../regras/mundo/tipos'
-import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, andarNoMundo, emDias, emKm, kmPorDia, planoDe, recorteDoCaminho } from '../../regras/mundo/viagem'
+import { FAIXA_DE_FABRICA, ORDEM_DOS_MODOS, type PlanoDeViagem, andarNoMundo, emDias, emKm, kmPorDia, planoDe, recorteDoCaminho } from '../../regras/mundo/viagem'
 import { useLivroDoMestreStore } from '../../stores/livroDoMestreStore'
 import { useMapStore } from '../../stores/mapStore'
 import { pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
@@ -44,6 +44,8 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
   /** O que já foi mandado aos pintores. */
   let enviado: { mundo: Mundo; cena: MundoDaCena; papel: boolean } | null = null, fotos: { de: MundoDaCena['brasoes']; prontas: FotosDosReinos } = { de: undefined, prontas: {} }
   let dela: { fio: string; aberta: FolhaAberta } | null = null
+  /** O lugar que ele acabou de pôr: o cartão dele abre quando o mundo novo ficar pronto. */
+  let abrirDepois: string | null = null
   /** O que o grupo conhecia antes do passo que está na tela, e quanto dele já se abriu. */
   let abrindo: { antes: readonly ConhecidoDoMundo[]; pts: number[]; raio: number; feito: number } | null = null, modo: ModoDeViagem = 'cavalo'
 
@@ -62,7 +64,7 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
   const grupo = criarGrupoNoMapa(v.pedirQuadro)
   const mao = criarMao({
     canvas, vista: v, recado, mundo: () => tela.getState().mundo, opcoes: () => tela.getState().opcoes, ligas: () => ligasDe(cenaAgora()?.ligas), soOlhar: () => tela.getState().verComo,
-    aoGesto: (g) => useMapStore.getState().gestoNoMundo(g),
+    aoGesto: (g) => { if (g.tipo === 'lugar') abrirDepois = g.id; useMapStore.getState().gestoNoMundo(g) },
     aoRevelar: (c) => mudar((m) => ({ ...m, conhecido: [...(m.conhecido ?? []), c] })),
     aoPorPeca: (id, x, y) => mudar((m) => ({ ...m, pecas: { ...m.pecas, [id]: { x, y } } })),
     aoEscolher: (q) => palco.escolher(q), aoEditar: (id) => void editar(id), aoMedir: (x, y) => void medir({ x, y }),
@@ -94,7 +96,10 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     vestirGrupo()
     if (tela.getState().verComo) await pintarADela(cena)
     else await pintarADele(cena, mundo)
-    if (!fechado) vestirNevoa()
+    if (fechado) return
+    vestirNevoa()
+    if (abrirDepois && mundo.lugares.some((l) => l.id === abrirDepois)) palco.escolher({ lugar: abrirDepois })
+    abrirDepois = null
   }
   async function pintarADele(cena: MundoDaCena, mundo: Mundo): Promise<void> {
     const antes = enviado, novo = antes?.mundo !== mundo || antes.papel
@@ -114,23 +119,28 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     v.trocarCena({ mundo: aberta.mundo, estilo: aberta.estilo, ligas: aberta.ligas, fotos: prontas, soNomes: false, papel: true })
     enviado = { mundo: aberta.mundo, cena, papel: true }
   }
+  const beiraDele = (mundo: Mundo, cena: MundoDaCena, conhecido: readonly ConhecidoDoMundo[] | undefined) => beiraDoConhecido(chaoDoGrupo(mundo, { conhecido: conhecido && [...conhecido] }), cena.pele)
   function vestirNevoa(): void {
     const { mundo, verComo, ferramenta } = tela.getState(), cena = cenaAgora()
     if (!mundo || !cena || !(verComo || ferramenta === 'revelar')) { v.trocarNevoa(null); return }
     const conhecido = abrindo ? [...abrindo.antes, { tipo: 'andou' as const, pts: recorteDoCaminho(abrindo.pts, 0, abrindo.feito), raio: abrindo.raio }] : cena.conhecido // as const: o tipo do gesto é literal
-    v.trocarNevoa(beiraDoConhecido(chaoDoGrupo(mundo, { conhecido }), cena.pele), verComo ? 1 : NEVOA_DO_MESTRE)
+    v.trocarNevoa(beiraDele(mundo, cena, conhecido), verComo ? 1 : NEVOA_DO_MESTRE)
   }
   const grupoAgora = (): PontoDoMundo | null => { const { mundo, verComo } = tela.getState(), cena = cenaAgora(); if (verComo) return mundo && cena ? grupoParaEla(mundo, cena) : null; const c = cena?.grupo ?? (mundo ? comecoDoGrupo(mundo) : undefined); return c ? { x: c.x, y: c.y } : null }
   const vestirGrupo = (): void => { const { plano } = tela.getState(); grupo.porGrupo(grupoAgora()); grupo.porCaminho(plano?.caminhos[plano.modo]?.pts ?? null) }
 
   /* ---- a viagem e a régua ---- */
-  function largarViagem(): void { grupo.parar(); abrindo = null; grupo.porRegua(null); tela.setState({ plano: null, passeio: null }); vestirGrupo() }
-  async function planejar(alvo: { x: number; y: number; nome?: string }): Promise<void> {
+  function largarViagem(): void { pedidoDeCaminho += 1; grupo.parar(); abrindo = null; grupo.porRegua(null); tela.setState({ plano: null, passeio: null }); vestirGrupo() }
+  /** O caminho sai do trabalhador depois: se ele pediu outro, ou o grupo já andou, a resposta é de antes e não vale. */
+  let pedidoDeCaminho = 0
+  async function planejar(alvo: PlanoDeViagem['alvo']): Promise<void> {
     const cena = cenaAgora(), a = grupoAgora(), { mundo } = tela.getState()
     if (!cena || !a || !mundo) return
+    pedidoDeCaminho += 1
+    const meu = pedidoDeCaminho
     try {
       const achados = await operarioDaConta().pedir('caminhos', { receita: receitaDaCena(cena), a, b: alvo, modos: ORDEM_DOS_MODOS }), plano = planoDe(cena, mundo.km, alvo, achados, modo)
-      if (fechado) return
+      if (fechado || meu !== pedidoDeCaminho) return
       if (!plano) { recado('O grupo não tem caminho até lá.', true); return }
       grupo.porRegua(null); tela.setState({ plano }); vestirGrupo()
     } catch (e) { falhou(e) }
@@ -141,6 +151,7 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     if (!cena || !mundo || !plano || grupo.andando()) return
     const a = andarNoMundo(cena, mundo.km, plano, dias)
     if (!a) return
+    pedidoDeCaminho += 1
     const passeio = { pts: a.pts, modo: plano.modo, dura: duracaoDoPasseio(a.dias) }, { nome } = plano.alvo
     abrindo = { antes: cena.conhecido ?? [], pts: a.pts, raio: cena.faixa ?? FAIXA_DE_FABRICA, feito: 0 }
     tela.setState({ passeio })
@@ -197,7 +208,14 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     },
     perguntar: (texto, responder) => { recado(texto); mao.perguntar((x, y) => { const { mundo } = tela.getState(); tela.setState({ recado: null }); responder({ x, y }, mundo?.reinos.de[celula(GROSSA, x, y)] ?? -1) }) },
     planejar, andar, desistirDaViagem: largarViagem,
-    trocarModo: (m) => { modo = m; tela.setState((s) => ({ plano: s.plano && { ...s.plano, modo: m, feito: 0 } })); vestirGrupo() },
+    trocarModo: (m) => {
+      const { plano } = tela.getState()
+      modo = m
+      if (!plano) return
+      // No meio do caminho, o jeito novo sai de onde o grupo está: os outros caminhos foram achados desde a saída, e ele voltaria a ela.
+      if (plano.feito > 0) { void planejar(plano.alvo); return }
+      tela.setState({ plano: { ...plano, modo: m } }); vestirGrupo()
+    },
     porGrupo: (p) => { largarViagem(); mudar((c) => ({ ...c, grupo: { x: Math.round(p.x), y: Math.round(p.y) }, conhecido: [...(c.conhecido ?? []), { tipo: 'abriu', pts: [Math.round(p.x), Math.round(p.y)], raio: c.faixa ?? FAIXA_DE_FABRICA }] })) },
     medirDe: (p) => { palco.trocarFerramenta('regua'); regua = null; void medir(p) },
     guardarNome: (nome) => {
@@ -212,8 +230,8 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     },
     aproximar: (f) => v.aproximar(f), folhaInteira: v.folhaInteira, recado,
     exportar: async () => {
-      const cena = v.numeroDaCena()
-      if (cena === null || v.esperando()) throw new Error('Espere o mapa terminar de ser pintado e tente de novo.')
+      const cena = v.numeroDaCena(), daCena = cenaAgora(), { mundo, verComo } = tela.getState()
+      if (cena === null || v.esperando() || !daCena || !mundo) throw new Error('Espere o mapa terminar de ser pintado e tente de novo.')
       const e = LARGURA_DA_IMAGEM / LARG, altura = Math.round(ALT * e), faltam: [number, number][] = [], partes: ParteDaImagem[] = []
       for (let y = 0; y < altura; y += LADO_DA_PARTE) for (let x = 0; x < LARGURA_DA_IMAGEM; x += LADO_DA_PARTE) faltam.push([x, y])
       const total = faltam.length
@@ -224,7 +242,11 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
           partes.push({ x, y, imagem: r.imagem }); recado(`Pintando a imagem grande: ${Math.round(partes.length / total * 100)}%`)
         }
       }))
-      const png = await operarioDaConta().pedir('juntar', { largura: LARGURA_DA_IMAGEM, altura, partes }, partes.map((p) => p.imagem))
+      // A imagem de "Ver como a jogadora" sai como a tela dela: sem o papel em branco, sairia com a terra que só tapa o que ela não conhece.
+      const pecas = verComo ? await pintores.lista[0].pedir('pecas', { cena, escala: e, noPapel: true }) : undefined
+      if (pecas === null) throw new Error('O mapa mudou no meio. Tente de novo.')
+      const dela = pecas && { beira: beiraDele(mundo, daCena, daCena.conhecido), pecas: pecas.imagem }
+      const png = await operarioDaConta().pedir('juntar', { largura: LARGURA_DA_IMAGEM, altura, partes, dela }, [...partes.map((p) => p.imagem), ...(dela ? [dela.pecas] : [])])
       tela.setState({ recado: null })
       return new Uint8Array(await png.arrayBuffer())
     },
@@ -235,8 +257,9 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     if (cena === velha || !cena) return
     if (velha && velha.semente !== cena.semente) { largarViagem(); palco.escolher(null); v.folhaInteira() }
     // Desfazer no meio do passo: vale o que está gravado, e o grupo volta na hora.
-    const { passeio } = tela.getState(), ultimo = cena.conhecido?.at(-1)
-    if (passeio && !(ultimo?.tipo === 'andou' && ultimo.pts === passeio.pts)) largarViagem()
+    const { passeio, plano } = tela.getState(), ultimo = cena.conhecido?.at(-1), daViagem = passeio !== null && ultimo?.tipo === 'andou' && ultimo.pts === passeio.pts
+    // E o plano parado também larga: o grupo voltou, e o próximo dia sairia de onde ele não está mais.
+    if (!daViagem && (passeio || (plano && velha?.grupo !== cena.grupo))) largarViagem()
     void sincronizar()
   })
   const teclas = new Map<string, IdDaFerramenta>(FERRAMENTAS.map((f): [string, IdDaFerramenta] => [f.tecla.toLowerCase(), f.id]))

@@ -6,9 +6,9 @@ import { N } from './clima'
 
 export const TEM_PLANTA: readonly TipoDeLugar[] = ['capital', 'cidade', 'porto', 'vila', 'fortaleza']
 export type PlantaDeCidade = 'murada' | 'costeira' | 'montanhosa' | 'imperio' | 'arquipelago' | 'deserto' | 'neve' | 'costaDeNeve'
-/** `receita`: o começo da linha do gerador de cidades e o que vem depois da semente. */
+/** `receita`: o começo da linha do gerador de cidades e o que vem depois da semente. A da encosta é a murada em degraus: é o morro que o gerador faz. */
 export const PLANTAS: Record<PlantaDeCidade, { nome: string; receita: [string, string] }> = {
-  murada: { nome: 'Cidade murada', receita: ['murada', ''] }, costeira: { nome: 'Cidade de porto', receita: ['costeira', ''] }, montanhosa: { nome: 'Cidade na encosta', receita: ['montanhosa', ''] }, imperio: { nome: 'Capital de império', receita: ['imperio', ''] },
+  murada: { nome: 'Cidade murada', receita: ['murada', ''] }, costeira: { nome: 'Cidade de porto', receita: ['costeira', ''] }, montanhosa: { nome: 'Cidade na encosta', receita: ['murada', ' formato=degraus'] }, imperio: { nome: 'Capital de império', receita: ['imperio', ''] },
   arquipelago: { nome: 'Cidade em ilhas', receita: ['arquipelago', ''] }, deserto: { nome: 'Cidade do deserto', receita: ['murada', ' terreno=deserto'] }, neve: { nome: 'Cidade na neve', receita: ['murada', ' terreno=neve'] }, costaDeNeve: { nome: 'Porto gelado', receita: ['costeira', ' terreno=neve'] },
 }
 /** `semente` é a que o mestre guardou para este lugar; sem ela, a cidade sai da semente do mundo. */

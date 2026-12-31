@@ -4,12 +4,14 @@
  *
  * `self` e `postMessage` são os do worker: o tsconfig só traz a lib DOM, e as chamadas usadas aqui têm a mesma forma nos dois.
  */
+import { LARG } from '../regras/mundo/base'
 import { acharCaminho } from '../regras/mundo/caminhos'
 import { chaoDoGrupo } from '../regras/mundo/conhecido'
 import { folhaDaJogadora, mundoDaFolha } from '../regras/mundo/folha'
 import { folhaDoFio, folhaParaOFio } from '../regras/mundo/folhaNoFio'
 import { erguerMundo, lembrar, mundoDeAntes, vestirMundo } from '../regras/mundo/mundo'
 import type { Lembranca, Mundo, ReceitaDoMundo } from '../regras/mundo/tipos'
+import { criarPapelEmBranco, papelDaBeira } from './papelEmBranco'
 import { novaTela, pincelDe } from './pintor/cores'
 import { criarPintor } from './pintor/pintor'
 import type { NomeDaTarefa, Pedido, Resposta, Tarefas } from './trabalho'
@@ -66,9 +68,10 @@ const TAREFAS: { [T in NomeDaTarefa]: (manda: Tarefas[T]['manda']) => Feito<T> |
   pecas: (p) => (p.cena === cena ? comoAzulejo(pintor.folhaDasPecas(p.escala, p.noPapel)) : { volta: null }),
   rotulos: (p) => ({ volta: p.cena === cena ? pintor.rotulosDo(p.nivel) : null }),
   /** Junta os azulejos da imagem grande e a grava aqui: na página, gravar o PNG segurava a tela por dois segundos. */
-  juntar: async ({ largura, altura, partes }) => {
-    const t = novaTela(largura, altura), g = pincelDe(t)
+  juntar: async ({ largura, altura, partes, dela }) => {
+    const t = novaTela(largura, altura), g = pincelDe(t), e = largura / LARG
     for (const p of partes) { g.drawImage(p.imagem, p.x, p.y); p.imagem.close() }
+    if (dela) { criarPapelEmBranco()(g, papelDaBeira(dela.beira), largura, altura, { e, ox: 0, oy: 0, z: 1 }, 1); g.drawImage(dela.pecas, 0, 0, largura, altura); dela.pecas.close() }
     return { volta: await t.convertToBlob({ type: 'image/png' }) }
   },
 }
