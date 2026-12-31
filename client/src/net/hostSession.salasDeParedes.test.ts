@@ -84,7 +84,7 @@ const casos: readonly (readonly [nome: string, cena: MapData, mestre: boolean, j
 ]
 
 describe('a atmosfera e as salas só de paredes', () => {
-  it.each(casos)('%s: a tela do mestre e a dela', (_nome, cena, doMestre, daJogadora, piso = 0) => {
+  for (const [nome, cena, doMestre, daJogadora, piso = 0] of casos) it(`${nome}: a tela do mestre e a dela`, () => {
     const { map, dela, mestre, jogadora } = telas(cena, piso)
     expect({ mestre: secoEm(mestre, DENTRO), jogadora: secoEm(jogadora, DENTRO) }).toEqual({ mestre: doMestre, jogadora: daJogadora })
     expect({ mestre: secoEm(mestre, RUA), jogadora: secoEm(jogadora, RUA) }, 'a rua').toEqual({ mestre: false, jogadora: false })
