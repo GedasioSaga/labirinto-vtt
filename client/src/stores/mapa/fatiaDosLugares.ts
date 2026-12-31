@@ -4,25 +4,26 @@ import { comOLugar, foiMexido, nomeNaPlaca, refeito, type LugarPosto } from '../
 import { tirados } from '../../regras/lugares/quarteirao'
 import { trensNele } from '../../regras/lugares/tirar'
 import { naHoraDoLugar } from '../../regras/dieselpunk/noite'
-import { ehDoDieselpunk, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
+import { comANevascaDele } from '../../regras/frostpunk/nevasca'
+import { temEstado, type EscolhasDoLugar, type LugarNoMapa, type TipoDeLugar } from '../../types/mapa/lugares'
 import type { LayerId } from '../../types/map'
 import type { ContextoDaStore } from './contexto'
 import type { MapStoreState } from './estado'
 import { seguraPorGenteNoTrem } from './genteNoTrem'
 
 const CAMADAS_DO_LUGAR: readonly LayerId[] = ['paredes', 'salas', 'objetos']
-/** Só a indústria tem escada: o cadeado das escadas não segura um lugar de passeio. */
-const CAMADAS_DA_INDUSTRIA: readonly LayerId[] = [...CAMADAS_DO_LUGAR, 'escadas']
+/** Só o dieselpunk e o frostpunk têm escada: o cadeado das escadas não segura um lugar de passeio. */
+const CAMADAS_COM_ESCADA: readonly LayerId[] = [...CAMADAS_DO_LUGAR, 'escadas']
 
 export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barradoPelaCamada }: ContextoDaStore) {
   /** O lugar mexe em várias camadas: o cadeado de qualquer uma segura o gesto inteiro. */
   const barrado = (tipo: TipoDeLugar | undefined): boolean =>
-    terrenoBarrado() || barradoPelaCamada((tipo !== undefined && ehDoDieselpunk(tipo) ? CAMADAS_DA_INDUSTRIA : CAMADAS_DO_LUGAR).filter((c) => isLayerLocked(get().map.lockedLayers, c)))
+    terrenoBarrado() || barradoPelaCamada((tipo !== undefined && temEstado(tipo) ? CAMADAS_COM_ESCADA : CAMADAS_DO_LUGAR).filter((c) => isLayerLocked(get().map.lockedLayers, c)))
   /** Grava o lugar num passo do desfazer, com a hora que ele pediu à cena. */
   const gravar = ({ map, lugar, avisos }: LugarPosto, hora: EscolhasDoLugar['hora']): LugarFeito => {
-    const daHora = naHoraDoLugar(map, ehDoDieselpunk(lugar.tipo) ? hora : undefined)
-    // O lugar da indústria tem andares, e cada peça já vem com o dela.
-    withHistory(() => daHora.map, undefined, ehDoDieselpunk(lugar.tipo) ? 'cadaUmNoSeu' : undefined)
+    const daHora = naHoraDoLugar(map, temEstado(lugar.tipo) ? hora : undefined)
+    // O lugar com subsolo tem andares, e cada peça já vem com o dela.
+    withHistory(() => daHora.map, undefined, temEstado(lugar.tipo) ? 'cadaUmNoSeu' : undefined)
     return { lugar, avisos: [...avisos, ...daHora.avisos] }
   }
   const novoId = (): string => crypto.randomUUID()
@@ -32,7 +33,9 @@ export function criarFatiaDosLugares({ get, withHistory, terrenoBarrado, barrado
       if (barrado(escolhas.tipo)) return null
       const { map, pisoAtivo } = get()
       const posto = comOLugar(map, pisoAtivo, escolhas, { alvo }, novoId, dados)
-      return posto === null ? 'semEspaco' : gravar(posto, escolhas.hora)
+      if (posto === null) return 'semEspaco'
+      const nevando = comANevascaDele(posto.map, escolhas.tipo)
+      return gravar({ ...posto, map: nevando.map, avisos: [...posto.avisos, ...nevando.avisos] }, escolhas.hora)
     },
     lugarMexido: (id) => {
       const lugar = achar(id)

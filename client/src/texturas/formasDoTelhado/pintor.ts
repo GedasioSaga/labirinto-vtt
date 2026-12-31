@@ -49,9 +49,10 @@ export const VIDRO_CLARO: Rgb = [168, 192, 196]
 /** A neve do telhado: a mesma da peça nevada, e o azul da sombra dela. */
 const NEVE = rgb('#dce5ec')
 const NEVE_SOMBRA = rgb('#a9b9c9')
-/** O lado do ladrilho do ruído dela, em px do mapa, e até onde a beira e o rincão seguram mais neve. */
-const NEVE_NO_LADRILHO_PX = 640
-const NEVE_NA_BEIRA_PX = 26
+/** O lado do ladrilho do ruído dela, em px do mapa, e quantas ondas largas cabem nele. */
+const NEVE_NO_LADRILHO_PX = 1600
+const NEVE_ONDAS = 11
+const NEVE_NO_RINCAO_PX = 26
 /** A que distância se compara a altura do monte, para a luz de cima à esquerda. */
 const NEVE_RELEVO_PX = 9
 
@@ -91,28 +92,30 @@ function corDoPonto(t: TelhadoMontado, escolha: TelhadoDaSala, modelo: ModeloDoT
   /** O que `comNeve` devolve: um só, reusado a cada ponto. */
   const nevado: { cor: Rgb; luz: number } = { cor: base, luz: 0 }
 
+  /** Meio telhado, em px do mapa: até onde a neve teria de subir para o cobrir. */
+  const meio = Math.min(t.caixa.x1 - t.caixa.x0, t.caixa.y1 - t.caixa.y0) / 2
+  /** Quanto ela já subiu, na mesma régua do ruído: no fim da régua não sobra telha à vista. */
+  const subiu = neve * 1.5 + neve ** 3 * 0.12 - 0.04
+
   /**
-   * A NEVE no ponto: escorrega e junta na beira e no rincão, e some primeiro da cumeeira e do espigão, onde o vento bate. Com 100% não sobra telha à
-   * vista. A resposta fica em `nevado`.
+   * A NEVE no ponto: escorrega e junta na beira e no rincão, e o meio, com o calor de dentro e o vento da cumeeira, é o último que ela cobre. Com 100%
+   * não sobra telha à vista. A resposta fica em `nevado`.
    */
   const comNeve = (cor: Rgb, luz: number, x: number, y: number): void => {
     nevado.cor = cor
     nevado.luz = luz
     if (neve === 0) return
-    const [u, v] = [x / NEVE_NO_LADRILHO_PX, y / NEVE_NO_LADRILHO_PX]
-    const mancha = fbm(u, v, 9, 4, 8800)
-    const naBeira = passoSuave(NEVE_NA_BEIRA_PX, 0, a.ponta) * 0.2
-    const naEmenda = a.emenda === 'rincao' ? passoSuave(NEVE_NA_BEIRA_PX, 0, a.ate) * 0.12 : a.emenda === 'espigao' || a.emenda === 'cumeeira' ? -passoSuave(12, 0, a.ate) * 0.16 : 0
-    const falta = 0.44 - neve * 1.02
-    const altura = mancha + naBeira + naEmenda - falta
-    const cobre = passoSuave(0, 0.1, altura)
+    const mancha = fbm(x / NEVE_NO_LADRILHO_PX, y / NEVE_NO_LADRILHO_PX, NEVE_ONDAS, 4, 8800)
+    const naEmenda = a.emenda === 'rincao' ? passoSuave(NEVE_NO_RINCAO_PX, 0, a.ate) * 0.2 : a.emenda === 'espigao' || a.emenda === 'cumeeira' ? -passoSuave(9, 0, a.ate) * 0.14 : 0
+    const altura = subiu - Math.min(1, a.ponta / meio) * 0.85 + (mancha - 0.5) * 1.1 + naEmenda
+    const cobre = passoSuave(0, 0.05, altura)
     if (cobre <= 0) {
-      nevado.luz = luz - 0.12 * passoSuave(-0.07, 0, altura)
+      nevado.luz = luz - 0.14 * passoSuave(-0.05, 0, altura)
       return
     }
     // A borda do monte é azul do lado que desce; o miolo é claro, com a cova macia do próprio ruído.
-    const doMonte = mancha - fbm((x - NEVE_RELEVO_PX) / NEVE_NO_LADRILHO_PX, (y - NEVE_RELEVO_PX) / NEVE_NO_LADRILHO_PX, 9, 4, 8800)
-    const naSombra = passoSuave(0.12, 0.02, altura) * 0.4 + passoSuave(0.03, -0.12, doMonte) * 0.75
+    const doMonte = mancha - fbm((x - NEVE_RELEVO_PX) / NEVE_NO_LADRILHO_PX, (y - NEVE_RELEVO_PX) / NEVE_NO_LADRILHO_PX, NEVE_ONDAS, 4, 8800)
+    const naSombra = passoSuave(0.09, 0.01, altura) * 0.45 + passoSuave(0.015, -0.07, doMonte) * 0.7
     nevado.cor = misturar(cor, misturar(NEVE, NEVE_SOMBRA, Math.min(1, naSombra)), cobre)
     // Clara demais ela vira papel branco: a luz da água e o risco da telha quase somem embaixo.
     nevado.luz = luz + (Math.max(-0.2, Math.min(0.05, luz * 0.36)) - luz) * cobre

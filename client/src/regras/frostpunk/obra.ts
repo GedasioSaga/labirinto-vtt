@@ -1,0 +1,153 @@
+/**
+ * A OBRA DE UM LUGAR DO FROSTPUNK: a da indústria (`dieselpunk/obra.ts`) com o que o frio pede a mais, a neve que cresce do calor para a beira, a casa
+ * de lata virada para o gerador, já mobiliada, as placas de neve nos cantos e o gelo pendurado nas paredes. Pura.
+ */
+import type { TipoMobilia } from '../../types/map'
+import type { EscolhasDoLugar, NeveDoLugar, TipoDoFrostpunk } from '../../types/mapa/lugares'
+import type { Ponto } from '../cidade/contas'
+import { comodo, obraDaIndustria, type Comodo } from '../dieselpunk/obra'
+import type { JeitoDaPeca, PlantaDoLugar, SalaDaPlanta } from '../lugares/planta'
+import { BARRACAO, LATA, LATA_ENFERRUJADA, type Cara } from './cara'
+
+export { comodo, type Comodo }
+
+export interface PedidoDoFrio extends Pick<EscolhasDoLugar, 'tamanho' | 'semente' | 'estado' | 'hora' | 'neve' | 'calor'> {
+  readonly tipo: TipoDoFrostpunk
+}
+
+const QUANTO: Readonly<Record<NeveDoLugar, number>> = { nenhuma: 0, pouca: 0.34, media: 0.68, muita: 1 }
+/** Sem o gerador, a neve não derrete mais e junta. */
+const A_MAIS_CONGELADO = 0.25
+export const quantaNeve = ({ neve = 'media', estado }: Pick<EscolhasDoLugar, 'neve' | 'estado'>): number => (neve === 'nenhuma' ? 0 : Math.min(1, QUANTO[neve] + (estado === 'parada' ? A_MAIS_CONGELADO : 0)))
+
+const PLACAS = ['placa-de-neve', 'placa-de-neve-redonda', 'placa-de-neve-comprida', 'placa-de-neve-furada', 'placa-de-neve-angulosa', 'monte-de-neve'] as const // as const: a lista é fixa
+const LADOS_DA_MANCHA = 20
+const TRALHA: readonly (readonly [tipo: TipoMobilia, versao: string | undefined, vezes: number])[] = [
+  ['caixoteNevado', 'caixote', 1.3], ['caixoteNevado', 'trio', 1.3], ['caixoteNevado', 'barril', 1.2], ['pilhaDeMinerio', 'carvaoComNeve', 2], ['treno', 'deCarga', 1], ['arvoreSeca', 'comGelo', 1.2], ['cerca', 'comNeve', 1.2], ['pedraDesabada', 'neve', 1],
+  ['pilhaTortaDeCaixotes', undefined, 1],
+]
+
+/** Um móvel da casa: `[x, y]` a partir do meio dela, com a porta embaixo; o giro é o dela mais este. */
+type MovelDaCasa = readonly [tipo: TipoMobilia, x: number, y: number, giro?: number, versao?: string]
+export type UsoDaCasa = 'dormitorio' | 'familia' | 'oficina' | 'despensa' | 'alojamento'
+
+/** A parede torta come o vão: a porta reta de uma casa apertaria a ficha. */
+const VAO_DA_CASA = 1.3
+const LARGURA_DE_FABRICA = 4.8
+const FUNDO_DE_FABRICA = 4
+
+/** Cada móvel no canto dele: `w` e `d` são a meia largura e o meio fundo por dentro. */
+const MOVEIS: Readonly<Record<UsoDaCasa, (w: number, d: number) => readonly MovelDaCasa[]>> = {
+  dormitorio: (w, d) => [['beliche', -w + 0.62, -d + 1.14], ['beliche', w - 0.62, -d + 1.14], ['fogaoALenhaDeFerro', -0.2, -d + 0.5], ['bauDeViagem', -w + 0.5, d - 0.9, 270], ['mesaQuadrada', w - 0.7, d - 0.75, 0], ['cadeira', w - 1.5, d - 0.7, 90]],
+  familia: (w, d) => [['camaDeCasal', -w + 1.14, -d + 1.14], ['fogaoALenhaDeFerro', w - 0.62, -d + 0.5], ['prateleiraDePotes', 0.7, -d + 0.34], ['mesaRedonda', w - 0.86, d - 1.1], ['cadeira', w - 1.8, d - 1.3, 80], ['caixoteAberto', -w + 0.56, d - 0.6, 0, 'pano']],
+  oficina: (w, d) => [['bancadaDeFerramentas', -w + 1.14, -d + 0.62], ['fogaoALenhaDeFerro', w - 0.62, -d + 0.5], ['pilhaTortaDeCaixotes', w - 1.04, d - 1.4], ['caixoteDeFerramentas', -w + 0.5, 0.2, 270, 'cheio'], ['barril', -w + 0.5, d - 0.6]],
+  despensa: (w, d) => [['prateleiraDeDeposito', -w + 1.14, -d + 0.44], ['prateleiraDeDeposito', w - 1.14, -d + 0.44], ['sacosEmPilha', -w + 0.5, 0.3, 270], ['barril', w - 0.5, -0.2], ['barril', w - 0.6, 0.64], ['caixoteAberto', -w + 0.6, d - 0.6, 0, 'verdura']],
+  alojamento: (w, d) => [['beliche', -w + 0.62, -d + 1.14], ['beliche', -w + 1.86, -d + 1.14], ['beliche', w - 0.62, -d + 1.14], ['fogaoALenhaDeFerro', w - 1.8, -d + 0.5], ['armarioDeFerro', w - 0.38, d - 0.9, 90], ['mesaDeCaixote', -w + 0.7, d - 0.7]],
+}
+const CARAS: readonly Cara[] = [LATA, LATA, LATA_ENFERRUJADA, BARRACAO]
+
+export interface CasaPosta {
+  readonly sala: number
+  /** Por dentro, a um passo da porta. */
+  readonly dentro: Ponto
+  /** Por fora, a um passo da porta. */
+  readonly fora: Ponto
+}
+
+/** `calorEm` é de onde a neve foge: o gerador, a torre de calor. Ausente = o frio é igual em todo canto. */
+export function obraDoFrio(pedido: PedidoDoFrio, largura: number, altura: number, { calorEm, semente = pedido.semente }: { readonly calorEm?: Ponto; readonly semente?: number } = {}) {
+  const o = obraDaIndustria(semente, largura, altura)
+  const frio = quantaNeve(pedido)
+  /** De 0 (junto do calor) a 1 (na beira). */
+  const longe = ([x, y]: Ponto): number => (calorEm === undefined ? 0.8 : Math.min(1, Math.hypot(x - calorEm[0], y - calorEm[1]) / (Math.max(largura, altura) * 0.46)))
+
+  /** A cara com a neve do telhado no ponto certo. Sem neve, o barracão troca a madeira nevada pela chapa. */
+  const nevado = (cara: Cara, em: Ponto): Cara => {
+    if (frio === 0) return cara.parede === 'madeira-com-neve' ? { ...cara, parede: 'ferro-com-gelo' } : cara
+    const neve = Math.min(100, Math.max(5, Math.round((100 * frio * (0.6 + 0.4 * longe(em)) * o.entre(0.86, 1.1)) / 5) * 5))
+    return { ...cara, vestir: { ...cara.vestir, telhado: { ...cara.vestir.telhado, neve } } }
+  }
+  const terreno = (): void => {
+    o.terreno(frio === 0 ? 'terra-congelada' : frio < 0.5 ? 'terra-congelada-com-geada' : 'neve', 0.8)
+    // Um chão de uma cor só fica chapado: a terra que o vento limpou, ou a neve que começou a juntar.
+    if (frio === 0) return
+    for (let i = 0; i < 3 + Math.round((largura * altura) / 420); i += 1) mancha([o.entre(3, largura - 3), o.entre(3, altura - 3)], o.entre(1.6, 3.4), frio < 0.5 ? 'neve' : i % 3 === 0 ? 'terra-congelada-com-geada' : 'neve-de-cacos')
+  }
+  /** Uma mancha de contorno torto; a que passaria da beira do terreno encolhe. */
+  const mancha = ([x, y]: Ponto, raio: number, material: string, dentro = false): void => {
+    const [f1, f2] = [o.entre(0, 6), o.entre(0, 6)]
+    const pontos = Array.from({ length: LADOS_DA_MANCHA }, (_nada, i): Ponto => {
+      const a = (i / LADOS_DA_MANCHA) * Math.PI * 2
+      const r = raio * (1 + 0.2 * Math.sin(2 * a + f1) + 0.12 * Math.sin(3 * a + f2))
+      return [Math.min(largura - 0.8, Math.max(0.8, x + Math.cos(a) * r)), Math.min(altura - 0.8, Math.max(0.8, y + Math.sin(a) * r * 0.8))]
+    })
+    o.canteiro(pontos, material, 0.9, dentro)
+  }
+  /** A rua batida, com a faixa livre. */
+  const rua = (meia: number, pontos: readonly Ponto[], material = 'neve-de-rua'): void => o.alameda(meia, frio === 0 ? 'terra-batida-fria' : material, pontos, 0.7)
+  const passarela = (meia: number, pontos: readonly Ponto[]): void => o.alameda(meia, frio === 0 ? 'madeira-gasta' : 'passarela-com-neve', pontos, 0.2)
+
+  /** O cômodo reto com a neve do telhado dele. */
+  const quarto = (c: Comodo, cara: Cara, jeito: Omit<SalaDaPlanta, 'pontos' | 'redonda' | 'teto' | 'parede' | 'espessura' | 'vestir' | 'pintada'>): number => o.quarto(c, { ...nevado(cara, [(c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2]), ...jeito })
+
+  /** A casa pequena, virada para `alvo`, com a porta e os móveis no lugar. `aberta` = a que perdeu o teto na ruína. */
+  const casa = (em: Ponto, alvo: Ponto, uso: UsoDaCasa, { larg = LARGURA_DE_FABRICA, fundo = FUNDO_DE_FABRICA, aberta = false }: { readonly larg?: number; readonly fundo?: number; readonly aberta?: boolean } = {}): CasaPosta => {
+    const a = Math.atan2(alvo[1] - em[1], alvo[0] - em[0]) - Math.PI / 2
+    const [c, s] = [Math.cos(a), Math.sin(a)]
+    const giro = (a * 180) / Math.PI
+    const no = (x: number, y: number): Ponto => [em[0] + x * c - y * s, em[1] + x * s + y * c]
+    const [w, d] = [larg / 2, fundo / 2]
+    const pontos = [no(-w, -d), no(w, -d), no(w, d), no(-w, d)]
+    pontos.forEach((p, i) => reservarParede(p, pontos[(i + 1) % pontos.length]))
+    const cara = nevado(o.escolhe(CARAS), em)
+    // O polígono, e não o retângulo: a sala de quatro cantos retos só nasce deitada ou em pé.
+    const sala = o.sala({ ...cara, pontos, redonda: true, teto: 'telhas', chao: 'madeira-gasta', ...(aberta ? { semTeto: true } : {}) })
+    o.porta(no(0, d), VAO_DA_CASA, 'normal', [-s, c])
+    for (const [tipo, x, y, mais = 0, versao] of MOVEIS[uso](w - 0.14, d - 0.14)) {
+      const jeito: JeitoDaPeca = { giro: giro + mais, folga: 0.02, ...(versao === undefined ? {} : { versao }) }
+      if (o.cabe(tipo, no(x, y), jeito)) o.peca(tipo, no(x, y), jeito)
+    }
+    return { sala, dentro: no(0, d - 1.1), fora: no(0, d + 1.2) }
+  }
+  const reservarParede = ([ax, ay]: Ponto, [bx, by]: Ponto): void => o.reservarCaixa([(ax + bx) / 2, (ay + by) / 2], Math.hypot(bx - ax, by - ay) + 0.4, 0.4, (Math.atan2(by - ay, bx - ax) * 180) / Math.PI)
+
+  /** As placas de neve: metade na beira do terreno, metade encostada no que já está de pé. */
+  const neveNosCantos = (quantas: number, comodos: readonly Comodo[] = []): void => {
+    for (let i = 0; i < Math.round(quantas * frio); i += 1) {
+      const c = comodos.length > 0 && i % 2 === 0 ? o.escolhe(comodos) : null
+      const em: Ponto = c === null ? [o.entre(1.6, largura - 1.6), o.entre(1.6, altura - 1.6)] : o.escolhe<Ponto>([[o.entre(c.x0, c.x1), c.y0 - 0.7], [o.entre(c.x0, c.x1), c.y1 + 0.7], [c.x0 - 0.7, o.entre(c.y0, c.y1)], [c.x1 + 0.7, o.entre(c.y0, c.y1)]])
+      if (longe(em) > 0.45) o.arvore(em, o.entre(1.4, 2.8), o.escolhe(PLACAS))
+    }
+  }
+  /** O gelo pendurado na beira de baixo de um cômodo, onde não há porta nem móvel. */
+  const geloNasParedes = (c: Comodo, quantos: number): void => {
+    if (frio === 0) return
+    for (let i = 0; i < quantos; i += 1) {
+      const em: Ponto = [o.entre(c.x0 + 1.6, c.x1 - 1.6), c.y1 + 0.5]
+      const jeito: JeitoDaPeca = { folga: 0.02, versao: o.escolhe(['naBeirada', 'grosso', 'naBeirada']) }
+      if (o.cabe('geloPendurado', em, jeito)) o.peca('geloPendurado', em, jeito)
+    }
+  }
+  /** O mato e a pedra da beira, cobertos de neve; sem neve, só a pedra e o galho. */
+  const beiraBrava = (quantos: number): void => {
+    for (let i = 0; i < quantos * 6 && quantos > 0; i += 1) {
+      const a = o.entre(0, Math.PI * 2)
+      const em: Ponto = [largura / 2 + Math.cos(a) * largura * o.entre(0.44, 0.66), altura / 2 + Math.sin(a) * altura * o.entre(0.44, 0.66)]
+      const tipo = frio === 0 ? o.escolhe(['rochedo-facetado', 'rochedo-facetado-ardosia']) : o.escolhe(['rochedo-nevado', 'rochedo-nevado-comprido', 'galhos-nus-nevados', 'pinheiro-de-cima-nevado', 'capim-em-estrela-nevado', 'pedra-nevada-trio'])
+      if (o.arvore(em, tipo.startsWith('pinheiro') ? o.entre(2.4, 3.6) : tipo.startsWith('capim') ? o.entre(1, 1.5) : o.entre(1.5, 2.6), tipo)) quantos -= 1
+    }
+  }
+  /** O poste a gás, maior que o de fábrica para se ler de longe, no livre mais perto. */
+  const poste = (em: Ponto): void => void o.perto('lampiao', em, { versao: 'gasComNeve', vezes: 1.5, folga: 0.12 }, 2.6)
+  /** O que se amontoa em volta de um acampamento, cada um no seu canto. */
+  const tralha = (c: Comodo, quantas: number): void => {
+    for (let i = 0; i < quantas; i += 1) {
+      const [tipo, versao, vezes] = o.escolhe(TRALHA)
+      o.solto(c, tipo, [o.entre(c.x0 + 1, c.x1 - 1), o.entre(c.y0 + 1, c.y1 - 1)], { versao, vezes: vezes * o.entre(0.9, 1.15), giro: o.entre(0, 360), folga: 0.25 }, 3)
+    }
+  }
+  return { ...o, poste, tralha, frio, terreno, mancha, rua, passarela, quarto, casa, nevado, reservarParede, neveNosCantos, geloNasParedes, beiraBrava }
+}
+
+export type ObraDoFrio = ReturnType<typeof obraDoFrio>
+export type Frio = (pedido: PedidoDoFrio) => PlantaDoLugar
