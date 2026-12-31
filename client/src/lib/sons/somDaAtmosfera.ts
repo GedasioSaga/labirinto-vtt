@@ -18,13 +18,14 @@ const LACO_S = 7
 const BATIDA_S = 2.6
 
 /** O que soa, de 0 a 1 cada um. */
-interface NiveisDoSom {
+export interface NiveisDoSom {
   readonly vento: number
   readonly chiado: number
   readonly zumbido: number
 }
 
-const niveisDe = (n: Pick<NumerosDaAtmosfera, 'som' | 'areia' | 'neve' | 'brancura' | 'fumacaAlta'>, vento: number): NiveisDoSom => ({
+/** Quanto cada camada soa. Exportado para medir o som fora da tela. */
+export const niveisDe = (n: Pick<NumerosDaAtmosfera, 'som' | 'areia' | 'neve' | 'brancura' | 'fumacaAlta'>, vento: number): NiveisDoSom => ({
   vento: n.som * (0.18 + 0.82 * vento),
   chiado: n.som * Math.max(n.areia, n.neve * 0.6, n.brancura * 0.6) * (0.35 + 0.65 * vento),
   zumbido: n.som * n.fumacaAlta,
