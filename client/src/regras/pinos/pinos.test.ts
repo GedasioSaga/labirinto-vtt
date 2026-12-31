@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import type { MapData, Pin } from '../../types/map'
-import { chegaAsFichas, estadoDoMestre, estadoPara } from './quemVe'
+import { semAsMarcasDoMestre } from '../../lib/imagemDosJogadores'
+import { chegaAsFichas, estaTrancado, estadoDoMestre, estadoPara } from './quemVe'
 import { fraseDoPino } from './frases'
 import { IDS_DE_INTENCAO } from './intencoes'
 import { degrauDoZoom, juntar, leque, raioDoMonte } from './juntar'
@@ -80,6 +81,14 @@ describe('o pino novo, sem tela', () => {
     expect({ pins: JSON.parse(JSON.stringify(volta.pins)), doMapa: volta.pinosDoMapa, trilhas: volta.trilhasDePinos }).toEqual({ pins: JSON.parse(JSON.stringify(pins)), doMapa: comTudo.pinosDoMapa, trilhas: comTudo.trilhasDePinos })
     expect(volta.pins.at(-1)).toMatchObject({ kind: 'viagem', nome: 'Escada', description: 'A escada', destino: antigo.destino, estilo: { intencao: 'passagem' } })
     expect(pinoDeCopia(pins[0]).mesa).toBeUndefined()
+    // A regra pela metade segura o pino também depois de reabrir: "Quem tem…" sem nome não é de todos, e "Pede um item" sem nome não abre.
+    const [semPericia, semChave] = deserializeMap(serializeMap({ ...map, pins: [pino({ regra: { pedeTer: '' } }), { ...pino({ regra: { pedeItem: '' } }), id: 'p2' }] })).pins
+    expect([chegaAsFichas(semPericia, ['ela'], undefined), estaTrancado(semChave)]).toEqual([false, true])
+    // O "!" que abria ao chegar segue abrindo ao chegar, e a imagem para as jogadoras não leva o nome que só aparece depois de aberto.
+    const sozinho = virarNovo({ id: 'v2', x: 5, y: 5, kind: 'exclamacao', description: 'O sino toca', image: null, quando: 'chegar', chegarCasas: 2 })
+    expect([sozinho.quando, sozinho.regra?.frases?.map((f) => fraseDoPino(f, map))]).toEqual([undefined, ['Quando alguém tocar no pino, mostrar o cartão.', 'Assim que alguém chegar a 2 casas, mostrar o cartão.']])
+    const mudo = pino({ nome: 'O espião', estilo: { ...moldeDaIntencao('algo').estilo, intencao: 'algo', forma: 'papel', material: 'latao', icone: 'carta', semNome: true } })
+    expect(semAsMarcasDoMestre({ ...map, pins: [mudo] }, () => false).pins.map(({ nome }) => nome)).toEqual([undefined])
     // Sem pino novo, o arquivo é o de sempre.
     expect(JSON.parse(serializeMap({ ...map, pins: [antigo] })).versaoDoFormato).toBeUndefined()
   })

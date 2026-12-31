@@ -161,9 +161,10 @@ export function criarPinosNaPonte(ctx: ContextoDosPinosNaPonte): { acertarPinos:
     rodarPinos,
     metodosDosPinos: {
       mandarNoPino(pinId, frase) {
-        const passos = lerSessao()?.mandarNoPino(pinId, world(), frase) ?? []
-        if (passos.length > 0) rodarPinos(passos)
-        return passos.length > 0
+        const { passos, porque } = lerSessao()?.mandarNoPino(pinId, world(), frase) ?? { passos: [], porque: 'ninguem' }
+        if (passos.length === 0) return porque
+        rodarPinos(passos)
+        return 'feito'
       },
     },
   }

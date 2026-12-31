@@ -24,7 +24,7 @@ export interface DadosDaIntencao {
 export const INTENCOES: Readonly<Record<IntencaoDoPino, DadosDaIntencao>> = {
   algo: { nome: 'Tem algo aqui', curto: 'Algo aqui', tecla: '1', forma: 'alfinete', cor: '#d59a3a', material: 'esmalte', icone: 'exclamacao', grupo: 'geral', modelo: 'placa', dica: 'O pino de sempre: ela toca e lê.' },
   pista: { nome: 'Pista', tecla: '2', forma: 'papel', cor: '#4f6f9c', material: 'esmalte', icone: 'lupa', grupo: 'pistas', modelo: 'pista', dica: 'Quem lê guarda no diário.' },
-  tesouro: { nome: 'Tesouro', tecla: '3', forma: 'moeda', cor: '#d59a3a', material: 'latao', icone: 'bau', grupo: 'geral', modelo: 'bau', dica: 'Dá um item e some depois.' },
+  tesouro: { nome: 'Tesouro', tecla: '3', forma: 'moeda', cor: '#d59a3a', material: 'latao', icone: 'bau', grupo: 'geral', modelo: 'bau', dica: 'Dá um item e vira lembrança.' },
   perigo: { nome: 'Perigo', tecla: '4', forma: 'placa', cor: '#a94a40', material: 'madeira', icone: 'caveira', grupo: 'geral', modelo: 'perigo', dica: 'Avisa assim que alguém chega perto.' },
   passagem: { nome: 'Passagem para outro lugar', curto: 'Passagem', tecla: '5', forma: 'bandeira', cor: '#4d8a93', material: 'madeira', icone: 'passagem', grupo: 'geral', modelo: 'passagem', dica: 'Leva para outra cena.' },
   alguem: { nome: 'Alguém', tecla: '6', forma: 'alfinete', cor: '#7a5b93', material: 'latao', icone: 'fala', grupo: 'geral', modelo: 'conversa', dica: 'Um NPC que fala por partes.' },

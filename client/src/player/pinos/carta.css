@@ -36,6 +36,8 @@
 .pn-inteira { position: fixed; inset: 0; z-index: 8; width: 100%; background: rgba(12, 8, 5, 0.86); display: grid; place-items: center; cursor: zoom-out; transition: opacity 180ms ease; @starting-style { opacity: 0; } }
 .pn-inteira img { max-width: 88%; max-height: 86vh; min-width: min(60%, 900px); object-fit: contain; border-radius: 4px; box-shadow: 0 0 0 10px #efe3c6, 0 30px 70px rgba(0, 0, 0, 0.7); }
 
+.pn-carta__quem { display: block; font: 600 13px/1.4 var(--leitura); color: var(--tinta-2); }
+
 /* O papel veste o cartão de sempre (`PlayerPinCard`): a caixa, o foco e o Fechar são os dele. */
 .pp-pincard.pn-carta__papel { width: min(440px, calc(100vw - 24px)); max-width: none; display: block; border: 0; animation: pn-abrir-carta 230ms var(--ease-out); }
 .pn-carta__papel :is(.pp-pincard__locked, .pp-pincard__watch-hint, .pp-itemcard__longe, .pp-pincard__question, .pp-pincard__text) { color: var(--tinta-2); }

@@ -2,7 +2,7 @@
  * O CARTÃO DE PAPEL do pino novo na tela da jogadora: a imagem em destaque, o texto (inteiro ou por partes) e, no pé, a nota que só ela lê, o
  * resolvido, o chamar o grupo e o diário. Os botões de hoje (passar, pegar, comprar, jogar) seguem no meio, no `PlayerPinCard`.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MiniDoPino, Traco, caraDe } from '../../components/pinos/pecas'
 import type { JeitoDeMostrar } from '../../net/protocoloDosPinos'
 import { partesDoTexto } from '../../regras/pinos/frases'
@@ -18,7 +18,14 @@ export interface AcoesDoPinoNovo {
   chamar: () => void
   guardar: () => void
 }
-type PinoNoPapel = Pick<Pin, 'id' | 'description' | 'image' | 'nome' | 'cor' | 'estilo' | 'naMesa'>
+type PinoNoPapel = Pick<Pin, 'id' | 'description' | 'image' | 'nome' | 'cor' | 'estilo' | 'naMesa' | 'falasVisiveis'>
+/** Um pedaço do que se lê: a fala do "?" leva a etiqueta e quem disse. */
+interface Parte {
+  texto: string
+  quem?: string
+}
+const partesDo = ({ description, falasVisiveis }: PinoNoPapel): Parte[] =>
+  falasVisiveis === undefined ? partesDoTexto(description).map((texto) => ({ texto })) : falasVisiveis.map(({ etiqueta, quem, texto }) => ({ texto, quem: quem === undefined ? etiqueta : `${etiqueta}, ${quem}` }))
 
 /** A cabeça e o texto. `foto` já passou pela conferência do `PlayerPinCard`: só data URL. */
 export function CorpoDoPapel({ pin, foto, longe, jeito }: { pin: PinoNoPapel; foto: string | null; longe: boolean; jeito: JeitoDeMostrar }) {
@@ -26,7 +33,7 @@ export function CorpoDoPapel({ pin, foto, longe, jeito }: { pin: PinoNoPapel; fo
   const [inteira, setInteira] = useState(jeito === 'foto')
   const cara = caraDe({ estilo: pin.estilo, cor: pin.cor, image: null })
   const trancado = pin.naMesa?.trancado === true
-  const partes = partesDoTexto(pin.description)
+  const partes = partesDo(pin)
   const porPartes = jeito === 'partes' && partes.length > 1
   const mostra = porPartes ? partes.slice(0, parte + 1) : partes
   return (
@@ -45,8 +52,9 @@ export function CorpoDoPapel({ pin, foto, longe, jeito }: { pin: PinoNoPapel; fo
       ) : trancado ? (
         <p className="pn-carta__texto">Está trancado. Qual é o segredo?</p>
       ) : (
-        mostra.map((texto, i) => (
+        mostra.map(({ texto, quem }, i) => (
           <p key={i} className="pn-carta__texto" data-chega={porPartes && i === parte && parte > 0 ? '' : undefined}>
+            {quem !== undefined && <span className="pn-carta__quem">{quem}</span>}
             {texto}
           </p>
         ))
@@ -70,12 +78,24 @@ export function CorpoDoPapel({ pin, foto, longe, jeito }: { pin: PinoNoPapel; fo
 export function PeDoPapel({ pin, acoes }: { pin: PinoNoPapel; acoes: AcoesDoPinoNovo }) {
   const guardada = pin.naMesa?.nota ?? ''
   const [nota, setNota] = useState(guardada)
-  useEffect(() => setNota(guardada), [guardada])
+  const mandada = useRef(guardada)
+  useEffect(() => {
+    // Chegou a que ela mandou: o que ela escreveu depois disso fica.
+    const antes = mandada.current
+    mandada.current = guardada
+    setNota((agora) => (agora.trim() === antes ? guardada : agora))
+  }, [guardada])
   const resolvido = pin.naMesa?.resolvido === true
   const guardar = (): void => {
     const limpa = nota.trim()
-    if (limpa !== guardada) acoes.anotar(limpa)
+    if (limpa === mandada.current) return
+    mandada.current = limpa
+    acoes.anotar(limpa)
   }
+  // Fechar com Esc ou tocando fora tira o campo da tela sem o "blur": a nota vai na saída.
+  const naSaida = useRef(guardar)
+  naSaida.current = guardar
+  useEffect(() => () => naSaida.current(), [])
   if (pin.naMesa === undefined || pin.naMesa.estado === 'novo' || pin.naMesa.trancado === true) return null
   return (
     <>

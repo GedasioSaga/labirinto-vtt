@@ -119,6 +119,7 @@ export function PlayerPinCard({
   onGirarAlavanca,
   onExaminar,
   pinoNovo,
+  jeito = 'cartao',
 }: PlayerPinCardProps) {
   // PINO NOVO (31/12/2026): o mesmo cartão, em papel, com a cabeça e o pé de `pinos/`.
   const dePapel = pin.estilo !== undefined
@@ -466,7 +467,7 @@ export function PlayerPinCard({
         aria-modal="true"
         aria-label={dePapel ? (pin.nome ?? 'Cartão') : (escada ?? nome)}
       >
-        {dePapel && <CorpoDoPapel pin={pin} foto={foto} longe={longeParaLer} jeito={pinoNovo?.jeito ?? 'cartao'} />}
+        {dePapel && <CorpoDoPapel pin={pin} foto={foto} longe={longeParaLer} jeito={pinoNovo?.jeito ?? jeito} />}
         {!dePapel && escada === null && foto !== null && <img className="pp-pincard__image" src={foto} alt={altDaImagem} />}
         {escada === null && foto !== null && onVerAnimacao !== undefined && (
           <button type="button" className="pp-pincard__ver-animacao" onClick={onVerAnimacao}>
@@ -816,7 +817,7 @@ export function PlayerPinCard({
             {barrada ? 'Tirar a barra' : 'Barrar a passagem'}
           </button>
         )}
-        {dePapel && pinoNovo !== undefined && <PeDoPapel pin={pin} acoes={pinoNovo} />}
+        {dePapel && pinoNovo !== undefined && <PeDoPapel key={pin.id} pin={pin} acoes={pinoNovo} />}
         <button ref={closeRef} type="button" className="pp-pincard__close" onClick={onClose}>
           Fechar
         </button>

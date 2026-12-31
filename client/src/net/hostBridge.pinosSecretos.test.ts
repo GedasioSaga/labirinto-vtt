@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { automacaoNoApp } from '../doApp/automacaoNoApp'
 import { ficha, sala } from '../lib/__fixtures__/hazardTower'
 import { createEmptyMap } from '../lib/mapFactory'
+import { pessoasDasFichas } from '../components/pinos/pessoas'
+import { FAZERES, listaDaFrase, type Fazer } from '../regras/pinos/frases'
 import { moldeDaIntencao, pinoDoMolde } from '../regras/pinos/molde'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useToastStore } from '../stores/toastStore'
 import type { MapData, Pin } from '../types/map'
-import type { RegraDoPino } from '../types/mapa/pinosDeIntencao'
+import type { FraseDoPino, QuandoDoPino, RegraDoPino } from '../types/mapa/pinosDeIntencao'
 import { createHostBridge } from './hostBridge'
 import type { HostWorld } from './hostSession'
 import { hostPlayerChanges } from './playerChanges'
@@ -65,11 +67,11 @@ function mesa(comIscas: boolean): MapData {
 
 type Mensagem = { type: string; [campo: string]: unknown }
 
-async function abrirMesa(comIscas: boolean) {
+async function abrirMesa(comIscas: boolean, mapa: MapData = mesa(comIscas)) {
   let sorteio = 0
   vi.spyOn(crypto, 'randomUUID').mockImplementation(() => `00000000-0000-4000-8000-${String((sorteio += 1)).padStart(12, '0')}`)
   vi.setSystemTime(new Date('2026-12-31T12:00:00Z'))
-  useMapStore.getState().loadMap(mesa(comIscas))
+  useMapStore.getState().loadMap(mapa)
   const recebidas = new Map<string, Mensagem[]>()
   const ouvintes = new Map<string, (event: { payload: unknown }) => void>()
   const invoke = vi.fn(async (cmd: string, args?: unknown) => {
@@ -188,5 +190,69 @@ describe('os pinos novos e o segredo do mestre', () => {
     expect(deVolta).toContain('Voltar com a chave')
     expect(deVolta).not.toContain('Texto de escondido')
     await comIscas.bridge.stop()
+  }, 60_000)
+
+  it('nenhuma porta do cartão passa por cima do que ainda é segredo, e o que ela pode ler chega inteiro', async () => {
+    const frase = (id: string, quando: QuandoDoPino, fazeres: Fazer[], resto: Partial<FraseDoPino> = {}): FraseDoPino => ({ id, ligada: true, quando, lista: listaDaFrase(fazeres.map((um) => ({ ...FAZERES[um].novo }))), ...resto })
+    const [aoTocar, umMinuto]: [QuandoDoPino, QuandoDoPino] = [{ tipo: 'clicar' }, { tipo: 'minutos', minutos: 1 }]
+    const vazio = mesa(false)
+    const fichas = [{ ...ficha('ana', 150, 200), characterId: 'personagem-da-ana' }, { ...ficha('bia', 150, 300), characterId: 'personagem-da-bia' }, { ...ficha('guarda', 400, 400), characterId: 'personagem-do-guarda' }]
+    const pessoas = pessoasDasFichas(fichas, [{ id: 'personagem-da-ana', nome: 'Ana', tipo: 'jogador' }, { id: 'personagem-da-bia', nome: 'Bia', tipo: 'jogador' }, { id: 'personagem-do-guarda', nome: 'Guarda', tipo: 'npc' }], new Set())
+    expect(pessoas.map(({ nome }) => nome)).toEqual(['Ana', 'Bia'])
+    const segredo = { nome: SO_DO_MESTRE, description: SO_DO_MESTRE }
+    const deAgora = await abrirMesa(false, {
+      ...vazio,
+      tokens: fichas,
+      pins: [
+        // O "!" que espera o mestre ler; o "Só eu" e o da camada fechada, com o relógio correndo; o do verbete que ela não conhece.
+        pino('calado', 200, 200, { frases: [frase('a', aoTocar, ['cartao', 'diario']), frase('b', umMinuto, ['cartao', 'diario'], { paraTodos: true })] }, { ...segredo, quando: 'mandar' }),
+        pino('so-meu', 210, 260, { frases: [frase('a', umMinuto, ['cartao', 'diario', 'som'])] }, { ...segredo, secret: true }),
+        pino('camada', 220, 260, { grupo: 'segredos', frases: [frase('a', umMinuto, ['cartao'])] }, segredo),
+        pino('do-verbete', 230, 200, { frases: [frase('a', aoTocar, ['cartao', 'diario']), frase('b', umMinuto, ['diario'])] }, { description: SO_DO_MESTRE, fonte: { verbeteId: 'v1', formaId: 'f1', secaoId: 's1', verbete: SO_DO_MESTRE, secao: SO_DO_MESTRE } }),
+        // O que ela pode: o de alguns, escolhido pela tela do mestre; o que some depois de lido; a frase que só toca um som.
+        pino('da-ana', 240, 200, { soPara: pessoas.slice(0, 1).map(({ ficha: id }) => id) }),
+        pino('some', 250, 200, { depois: 'some', frases: [frase('a', aoTocar, ['som'], { lista: listaDaFrase([{ ...FAZERES.som.novo }], true) })] }, { colecao: { nome: 'Mapa rasgado', parte: 1, total: 2 } }),
+        pino('do-relogio', 270, 200, { frases: [frase('a', umMinuto, ['som'], { paraTodos: true })] }),
+        pino('da-zona', 260, 200, { frases: [frase('a', { tipo: 'entrar', area: 'zona' }, ['aviso', 'cartao'])] }),
+      ],
+      pinosDoMapa: { grupos: { segredos: { semEles: true } } },
+    })
+    await deAgora.entrar(ANA, 'Ana', 'ana')
+    await deAgora.entrar(BIA, 'Bia', 'bia')
+    expect(JSON.stringify(deAgora.colher(ANA))).toContain('"id":"da-ana"')
+    expect(JSON.stringify(deAgora.colher(BIA))).not.toContain('da-ana')
+    const acontece = (de: Mensagem[]) => de.filter(({ type }) => type === 'pino.acontece')
+
+    await deAgora.manda(ANA, { type: 'pino.tocar', pinId: 'calado' })
+    expect(acontece(deAgora.de(ANA))).toEqual([{ type: 'pino.acontece', pinId: 'calado', nada: true }])
+    for (const pinId of ['calado', 'do-verbete']) {
+      await deAgora.manda(ANA, { type: 'pino.tocar', pinId })
+      await deAgora.manda(ANA, { type: 'pino.guardar', pinId })
+    }
+    const mandou = [deAgora.bridge.mandarNoPino('calado', 'a'), deAgora.bridge.mandarNoPino('so-meu', 'x')]
+    expect(mandou).toEqual(['feito', 'falta'])
+    // Passa o minuto, com as duas na mesa: a hora de todas as frases de tempo.
+    for (let segundos = 0; segundos < 66; segundos += 3) {
+      for (const cliente of [ANA, BIA]) await deAgora.manda(cliente, { type: 'ping' })
+      await vi.advanceTimersByTimeAsync(3_000)
+    }
+    deAgora.bridge.notifyMapChanged()
+    await vi.advanceTimersByTimeAsync(300)
+    const tudo = [...deAgora.colher(ANA), ...deAgora.colher(BIA)]
+    expect(JSON.stringify(tudo)).not.toContain(SO_DO_MESTRE)
+    const falaram = acontece(tudo).map(({ pinId }) => pinId)
+    expect(falaram, 'o relógio falou com as duas').toEqual(expect.arrayContaining(['do-relogio', 'do-relogio']))
+    expect(falaram, 'o que é só dele não toca nem som').not.toContain('so-meu')
+    expect(falaram, 'nem o da camada fechada').not.toContain('camada')
+
+    // O pino que some leva o cartão inteiro, e a peça da coleção entra no caderno dela.
+    await deAgora.manda(ANA, { type: 'pino.tocar', pinId: 'some' })
+    const doSome = deAgora.colher(ANA)
+    expect(acontece(doSome)[0]).toMatchObject({ pinId: 'some', mostrar: 'cartao', cartao: { nome: 'Nome de some', description: 'Texto de some' } })
+    expect(doSome.map(({ type }) => type)).toEqual(expect.arrayContaining(['clue.added', 'colecoes']))
+    // Entrar na zona oculta também é entrar numa área.
+    await deAgora.levar('ana', 850, 100)
+    expect(acontece(deAgora.colher(ANA))).toEqual([expect.objectContaining({ pinId: 'da-zona', mostrar: 'cartao' })])
+    await deAgora.bridge.stop()
   }, 60_000)
 })

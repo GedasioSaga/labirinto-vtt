@@ -76,7 +76,7 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           sem posição (`PinCard`), então não oferece passar, pegar nem
           comprar; `key` no id remonta a cada envio (e o foco vai de novo ao
           "Fechar"). Fica no lugar do cartão do pino, da escolha e da ficha. */}
-      {shownPin && <PlayerPinCard key={`mostrado-${shownPin.id}`} pin={shownPin.pin} stairs={NO_STAIRS} onClose={closeShownPin} />}
+      {shownPin && <PlayerPinCard key={`mostrado-${shownPin.id}`} pin={shownPin.pin} stairs={NO_STAIRS} onClose={closeShownPin} jeito={state.pinoAconteceu?.vez === shownPin.id ? state.pinoAconteceu.dados.mostrar : undefined} />}
       {/* DOIS PINOS NO MESMO PONTO: a escolha sai do recorte, a mesma fonte que desenha. */}
       {!shownPin && openPin === null && pinChoice.length > 0 && (
         <PlayerPinChooser pins={pinChoice} stairs={state.map.stairs} onChoose={choosePin} onClose={closePinChoice} />

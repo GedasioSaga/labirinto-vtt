@@ -12,13 +12,16 @@ import { semAcento } from '../../lib/semAcento'
 export const grupoDoPino = (pin: Pick<Pin, 'regra'>): GrupoDePinos => pin.regra?.grupo ?? 'geral'
 const algumaDe = (fichas: readonly string[], lista: readonly string[] | undefined): boolean => lista !== undefined && fichas.some((id) => lista.includes(id))
 
+/** "Só eu", ou a camada de pinos fechada para elas: nada dele sai sem o mestre mandar à mão. */
+export const foraDaMesa = (pin: Pick<Pin, 'regra' | 'secret'>, doMapa: PinosDoMapa | undefined): boolean => pin.secret === true || doMapa?.grupos?.[grupoDoPino(pin)]?.semEles === true
+
 /**
  * O pino existe para estas fichas? Pino de antes: sim, como sempre. Sem ficha nenhuma (a TV da mesa, vista por todos) só chega o que não pede nada.
  */
 export function chegaAsFichas(pin: Pick<Pin, 'estilo' | 'regra' | 'mesa' | 'secret'>, fichas: readonly string[], doMapa: PinosDoMapa | undefined): boolean {
   if (pin.estilo === undefined) return true
   const { regra, mesa } = pin
-  if (pin.secret === true || doMapa?.grupos?.[grupoDoPino(pin)]?.semEles === true) return false
+  if (foraDaMesa(pin, doMapa)) return false
   if (regra?.soPara !== undefined && !algumaDe(fichas, regra.soPara)) return false
   if (regra?.pedeTer !== undefined && !algumaDe(fichas, regra.podem)) return false
   if (regra?.escondido !== undefined && !algumaDe(fichas, mesa?.acharam)) return false

@@ -78,17 +78,18 @@ function lerFrases(bruto: unknown): FraseDoPino[] {
 function lerRegra(bruto: unknown): RegraDoPino | undefined {
   if (!isRecord(bruto)) return undefined
   const lembrete = texto(bruto.lembrete, LEMBRETE_DO_PINO_MAX)
-  const pedeTer = typeof bruto.pedeTer === 'string' ? cleanItemName(bruto.pedeTer) : ''
-  const pedeItem = typeof bruto.pedeItem === 'string' ? cleanItemName(bruto.pedeItem) : ''
+  // Vazio também é regra: "Quem tem…" e "Pede um item" sem nome seguram o pino até o mestre escrever. Sumir com o campo o abriria a todos.
+  const pedeTer = typeof bruto.pedeTer === 'string' ? cleanItemName(bruto.pedeTer) : undefined
+  const pedeItem = typeof bruto.pedeItem === 'string' ? cleanItemName(bruto.pedeItem) : undefined
   const depois = bruto.depois === 'some' || bruto.depois === 'lembranca' ? bruto.depois : undefined
   return {
     ...(lembrete === '' ? {} : { lembrete }),
     ...(ehGrupoDePinos(bruto.grupo) ? { grupo: bruto.grupo } : {}),
     ...(bruto.soPara === undefined ? {} : { soPara: ids(bruto.soPara, FICHAS_MAX) }),
-    ...(pedeTer === '' ? {} : { pedeTer }),
+    ...(pedeTer === undefined ? {} : { pedeTer }),
     ...(bruto.escondido === undefined ? {} : { escondido: { casas: inteiro(isRecord(bruto.escondido) ? bruto.escondido.casas : undefined, CASAS_DO_PINO) } }),
     ...(depois === undefined ? {} : { depois }),
-    ...(pedeItem === '' ? {} : { pedeItem }),
+    ...(pedeItem === undefined ? {} : { pedeItem }),
     ...(bruto.frases === undefined ? {} : { frases: lerFrases(bruto.frases) }),
   }
 }

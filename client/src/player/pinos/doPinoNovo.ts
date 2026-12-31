@@ -48,7 +48,7 @@ export function recadoDoPino({ achou, trancado, ganhou, guardou, destrancou, nad
 
 /** Quanto o cartão espera o texto, que vem no pacote do mapa logo atrás da resposta. */
 const ESPERA_DO_TEXTO_MS = 500
-const jaVeio = (pin: Pin | undefined): boolean => pin !== undefined && (pin.description !== '' || (pin.image !== null && pin.estilo?.fotoNaCabeca !== true) || pin.naMesa?.trancado === true)
+const jaVeio = (pin: Pin | undefined): boolean => pin !== undefined && (pin.description !== '' || (pin.falasVisiveis ?? []).length > 0 || (pin.image !== null && pin.estilo?.fotoNaCabeca !== true) || pin.naMesa?.trancado === true)
 
 export function useAcontecimentosDosPinos(chegou: { vez: number; dados: AcontecimentoDoPino } | undefined, pins: readonly Pin[] | undefined, abrir: (pinId: string) => void): void {
   const esperando = useRef<string | null>(null)

@@ -161,4 +161,6 @@ export interface PlayerPinCardProps {
   onExaminar?: () => void
   /** PINO NOVO: o jeito de mostrar e os gestos do pé do papel. Ausente = só lê (o "Mostrar agora a…"). */
   pinoNovo?: AcoesDoPinoNovo
+  /** O jeito de mostrar do cartão que chegou inteiro, sem o pino na tela. */
+  jeito?: AcoesDoPinoNovo['jeito']
 }

@@ -3,7 +3,9 @@
  * Virar não perde campo nenhum: o nome, o texto, a foto, a loja, a viagem, a tranca e a fala continuam onde estavam.
  */
 import type { Pin } from '../../types/map'
-import type { EstiloDoPino, IntencaoDoPino, RegraDoPino } from '../../types/mapa/pinosDeIntencao'
+import type { EstiloDoPino, FraseDoPino, IntencaoDoPino, RegraDoPino } from '../../types/mapa/pinosDeIntencao'
+import { casasAoChegar } from '../../lib/cenarioDoPino'
+import { FAZERES, idDeFraseLivre, listaDaFrase } from './frases'
 import { INTENCOES } from './intencoes'
 import { frasesDoModelo, regraDoModelo } from './modelos'
 
@@ -57,7 +59,12 @@ export function virarNovo(pin: Pin, intencao: IntencaoDoPino = intencaoProvavel(
   if (pin.estilo !== undefined) return pin
   const viagem = pin.kind === 'viagem'
   const frases = viagem ? frasesDoModelo('passagem') : frasesDoModelo('placa')
-  return { ...pin, cor: pin.cor ?? INTENCOES[intencao].cor, estilo: estiloDaIntencao(intencao), regra: { grupo: INTENCOES[intencao].grupo, frases } }
+  const novo: Pin = { ...pin, cor: pin.cor ?? INTENCOES[intencao].cor, estilo: estiloDaIntencao(intencao), regra: { grupo: INTENCOES[intencao].grupo, frases } }
+  if (pin.kind !== 'exclamacao' || pin.quando !== 'chegar') return novo
+  // O "!" que abria "Ao chegar" segue abrindo sozinho, agora por uma frase que o mestre lê e muda.
+  const { quando: _quando, chegarCasas: _casas, ...semOJeitoDeAntes } = novo
+  const aoChegar: FraseDoPino = { id: idDeFraseLivre(frases), ligada: true, quando: { tipo: 'perto', casas: casasAoChegar(pin) }, lista: listaDaFrase([{ ...FAZERES.cartao.novo }]) }
+  return { ...semOJeitoDeAntes, regra: { ...novo.regra, frases: [...frases, aoChegar] } }
 }
 
 /** Qual das onze combina com o que o pino de antes já faz. */
