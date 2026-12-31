@@ -2,7 +2,8 @@
  * OS MONUMENTOS: nome, tamanho e lugar de cada um. O desenho por partes de cada estilo mora em `obras.js` e nos
  * `obras*.js`; no estado só ficam o tipo, o lugar, o giro e o tamanho.
  */
-import type { TipoDoMonumento } from '../../../types/mapa/imperio'
+import type { CidadeDoMapa } from '../../../types/mapa/cidade'
+import type { MonumentoDoMapa, TipoDoMonumento } from '../../../types/mapa/imperio'
 import type { EscolhasCompletas } from './estilos'
 
 /** `w` é a frente e `d` o fundo, em quadrados. */
@@ -22,6 +23,10 @@ export const MONUMENTOS: Readonly<Record<TipoDoMonumento, { readonly nome: strin
   acampamento: { nome: 'Acampamento', w: 40, d: 34 },
   castelo: { nome: 'Castelo', w: 36, d: 36 },
 }
+/** Os que ficam de pé: numa capital, todos; fora dela só o castelo da murada, como no arquivo. Sem nenhum a tirar, a mesma lista. */
+export const monumentosDePe = ({ imperio, monumentos = [] }: Pick<CidadeDoMapa, 'imperio' | 'monumentos'>): readonly MonumentoDoMapa[] =>
+  (imperio !== undefined || monumentos.every((m) => m.tipo === 'castelo') ? monumentos : monumentos.filter((m) => m.tipo === 'castelo'))
+
 export const ESCALAS: readonly number[] = [1, 0.9, 0.8, 0.7]
 /** Quem entra primeiro quando ele pede poucos; depois do último, os que a cidade grande repete. */
 export const ORDEM: readonly TipoDoMonumento[] = ['palacio', 'forum', 'templo', 'termas', 'arena', 'mercado', 'quartel', 'jardim', 'porto', 'circo', 'biblioteca', 'cemiterio', 'acampamento']

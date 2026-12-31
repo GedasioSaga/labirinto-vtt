@@ -28,6 +28,7 @@ import { mesmasObras } from './imperio/pilhasDaCidade'
 import { comOChaoEmVolta } from './emVolta/chaoEmVolta'
 import { comATempestade, naAreiaDeFerro, tempestadeSoNoFerro } from './emVolta/tempestade'
 import { comAsPortasDeAntes, comOQueHaNosMonumentos, prendeOGiroDoMonumento } from './imperio/levarJunto'
+import { monumentosDePe } from './imperio/monumentos'
 import { comAsPortasDasObras, semAsPortasDasObras } from './imperio/portasDasObras'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
@@ -101,8 +102,11 @@ export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luz
 export const aparenciaDe = ({ estilo, moinhos, emVolta }: Pick<CenaDaCidade, 'estilo' | 'moinhos' | 'emVolta'>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'terreno'> => ({ ...(emVolta === undefined ? {} : { terreno: emVolta }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }) })
 
 /** O que faz da cidade uma capital, e o castelo da murada. Nada nas outras. */
-export const capitalDe = ({ imperio, monumentos, aquedutos }: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> = {}): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> =>
-  (imperio !== undefined ? { imperio, monumentos: monumentos ?? [], aquedutos: aquedutos ?? [] } : monumentos === undefined || monumentos.length === 0 ? {} : { monumentos })
+export function capitalDe({ imperio, monumentos, aquedutos = [] }: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> = {}): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> {
+  const dePe = monumentosDePe({ imperio, monumentos })
+  if (imperio !== undefined) return { imperio, monumentos: dePe, aquedutos }
+  return dePe.length === 0 ? {} : { monumentos: dePe }
+}
 
 /** O que está de pé na capital, ou nada. */
 export function asObras(cena: CenaDaCidade): Pick<CidadeDoMapa, 'obras'> {
