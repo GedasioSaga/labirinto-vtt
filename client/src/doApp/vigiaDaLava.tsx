@@ -65,7 +65,7 @@ export function VigiaDaLava() {
         const quando = proxima.get(ficha.id) ?? (abriuAgora ? agora + lava.aCadaS * 1000 : agora)
         proxima.set(ficha.id, agora < quando ? quando : agora + lava.aCadaS * 1000)
         if (agora < quando) continue
-        const [linha] = linhasDaCarta([{ id: ficha.id, dano: lava.quanto }], map.tokens)
+        const [linha] = linhasDaCarta([{ id: ficha.id, dano: lava.quanto, balas: 1 }], map.tokens)
         // Ficha sem vida (um enfeite, um carro) não tem o que perder.
         if (linha?.personagemId !== undefined) perguntar(linha, map.id)
       }

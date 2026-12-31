@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { CorProntaDaAgua, TipoDeAgua } from '../types/map'
+import type { CorProntaDaAgua, DanoDaLava, TipoDeAgua } from '../types/map'
 import type { AguaViva } from '../lib/agua/viva'
 import type { MatoDaBeira } from '../types/mapa/bordas'
 import { AJUSTE_PADRAO, COR_PRONTA_DA_LAVA, COR_PRONTA_DO_TIPO, LARGURA_DO_RIO, corProntaDaAgua, corProntaDaLava, type CorProntaDaLava, type Liquido } from '../lib/agua/dados'

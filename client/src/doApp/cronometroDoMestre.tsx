@@ -23,6 +23,7 @@ import type { HostBridge } from '../net/hostBridge'
 import { useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { acionaveisDaCena } from '../regras/automacao/alavancasDoMapa'
+import type { AcionavelNoMapa } from '../regras/automacao/toque'
 import { acionarDoMestre } from './automacaoNoApp'
 import { useCronometroStore } from '../stores/cronometroStore'
 
@@ -42,6 +43,12 @@ function tremer(bridge: Pick<HostBridge, 'abalo'> | null, cronometro: Cronometro
   if (bridge === null) return
   const todos = vistoPorTodas(cronometro)
   bridge.abalo({ sceneId: cronometro.cena }, { perto: TEXTO_DO_TREMOR, andar: todos ? TEXTO_DO_TREMOR : '', longe: todos ? TEXTO_DO_TREMOR : '' }, [])
+}
+
+/** A cena aberta mora no mapStore, e só a de fundo leva o id: com o id da aberta, a lista não acharia o mapa e nada rodaria. */
+function acionarNaCena(acionavel: AcionavelNoMapa, cena: string | null): void {
+  const deFundo = cena !== null && cena !== useAdventureStore.getState().activeSceneId
+  acionarDoMestre(deFundo ? { acionavel, sceneId: cena } : { acionavel })
 }
 
 /** Sem desenho: o relógio do zero. */
@@ -72,7 +79,7 @@ export function VigiaDoCronometro(props: VigiaDoCronometroProps) {
             // Com a frase, o tremor vai no próprio cronômetro (`treme`, cronometroNoHost.ts): um evento só.
             if (acao.tipo === 'tremer' && comoTremeAoZerar(cronometro) === 'recado') tremer(hostBridgeRef.current, cronometro)
             else if (acao.tipo === 'pausar' && cronometro.cena !== null) pausarCena(cronometro.cena)
-            else if (acao.tipo === 'acionar' && acao.acionavel !== null) acionarDoMestre({ acionavel: acao.acionavel, ...(cronometro.cena === null ? {} : { sceneId: cronometro.cena }) })
+            else if (acao.tipo === 'acionar' && acao.acionavel !== null) acionarNaCena(acao.acionavel, cronometro.cena)
             else if (acao.tipo === 'estado') useAdventureStore.getState().trocarEstadoDoMundo(acao.estadoId, acao.valor, fichasDosJogadores())
           }
         }

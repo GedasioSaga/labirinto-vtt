@@ -13,6 +13,7 @@ import type { AtividadeDoVulcao, VulcaoDaMontanha } from '../../types/mapa/vulca
 import { CollapsibleSection } from '../CollapsibleSection'
 import { Cabeca } from '../cidade/Cabeca'
 import { Regua } from '../cidade/Regua'
+import { LavaQueFereNoCartao } from '../LavaQueFere'
 import { ErupcaoNoCartao } from './ErupcaoNoCartao'
 import { Chave, Opcoes } from './EscolhasDoRelevo'
 
