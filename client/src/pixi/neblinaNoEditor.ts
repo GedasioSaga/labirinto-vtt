@@ -32,6 +32,7 @@ import { numeroDaCor } from '../lib/corDoAmbiente'
 import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, PINCELADAS_MAX, type ResultadoDaNeblina } from '../lib/neblina'
 import { editandoUmPiso, mapaDoPiso } from '../lib/pisos'
 import { unidadeDoRelevo } from '../lib/relevo'
+import { fontesDeCalor } from '../regras/calor/derrete'
 import { cinzaDasErupcoes, erupcoesDoAndar } from '../regras/erupcao'
 import { raioDoPincelDeTextura } from '../lib/texturas'
 import { useMapStore } from '../stores/mapStore'
@@ -137,7 +138,7 @@ export function criarNeblinaDoEditor(dep: {
     if (ultimo === null) return
     const { map, piso } = ultimo
     const n = atmosfera.numeros()
-    ambiente.atualizar(entradaDoAmbiente(map, mapaDoPiso(map, piso).ambientePintado, !cenaTemFogo(map.props), true, piso, n))
+    ambiente.atualizar(entradaDoAmbiente(map, mapaDoPiso(map, piso).ambientePintado, !cenaTemFogo(map.props), true, piso, n, fontesDeCalor(map.props, map.grid).filter((f) => f.piso === piso)))
     somDaAtmosfera.atualizar(n, ventoNaCena(map).forca / 100)
   }
   atmosfera.ligar({ aoMudar: chover, aoTrovejar: somDaAtmosfera.trovao })
@@ -225,8 +226,9 @@ function mudouOChao(antes: MapData | null, agora: MapData | null): boolean {
  * fumaça TINGIDA é um gás da cena e sai sempre daqui. O pincel vale sempre.
  * `n` = o que a ATMOSFERA faz cair agora: soma por cima, no maior dos dois, e o
  * que o mestre escolheu na chuva, na neve e nas brasas fica como ele deixou.
+ * `calor` = as fontes que derretem a neve do chão; o recorte do jogador já é de um piso só, e o editor filtra as do dele.
  */
-export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0, n: NumerosDaAtmosfera | null = null): EntradaDoAmbiente | null {
+export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmbiente[] | undefined, semFogo: boolean, animar: boolean, piso = 0, n: NumerosDaAtmosfera | null = null, calor = fontesDeCalor(map.props, map.grid)): EntradaDoAmbiente | null {
   const corFumaca = corDaFumaca(map)
   // A cinza de um vulcão em erupção vai à parte: a chave "Folhas e cinzas" do mestre, a intensidade e o tipo dela ficam como ele deixou.
   const doVulcao = cinzaDasErupcoes(map.erupcaoNaTela ?? erupcoesDoAndar(map, piso)) * CINZA_NO_MAXIMO
@@ -262,6 +264,7 @@ export function entradaDoAmbiente(map: MapData, pintada: readonly PinceladaDeAmb
     somDaChuva: somDaChuvaLigado(map) && (n === null || n.chuva <= intensidadeNoMapaInteiro(map, 'chuva') || n.som > 0),
     chaoMolha: chaoMolhaLigado(map),
     chuvaDeFogo,
+    calor,
     ...(tempestade?.ligada === true ? { tempestade: { tempestade, pontas: pontasDeFerro(map) } } : {}),
   }
 }

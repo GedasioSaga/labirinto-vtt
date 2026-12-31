@@ -27,3 +27,11 @@ export async function levarAoFim(): Promise<void> {
     for (const gesto of GESTOS) window.removeEventListener(gesto, acabarAsLevas, { capture: true })
   }
 }
+
+/** Faz a conta agora, grava depois que a tela respirou (`contaAdiantada.ts`) e traz as levas do que foi gravado. */
+export async function contarEGravar(contar: () => void, gravar: () => void): Promise<void> {
+  contar()
+  await umQuadro()
+  gravar()
+  await levarAoFim()
+}

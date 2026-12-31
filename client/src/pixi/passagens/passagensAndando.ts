@@ -57,6 +57,8 @@ const FOLHAS: Readonly<Partial<Record<TipoMobilia, DesenhoDaFolha>>> = {
   portaoDeRocha: { jeito: 'corre', percurso: (w) => 0.46 * w, beira: (w) => w / 2 },
   // A folha corre no trilho da frente e some dentro do muro (`PERCURSO`, em `basePorFora/patio.ts`).
   portaoDaBase: { jeito: 'corre', percurso: (w) => 0.46 * w, beira: (w) => w / 2 },
+  // A folha some dentro do maciço da esquerda (`PERCURSO`, em `frostpunk/portao.ts`).
+  portaoDeEngrenagem: { jeito: 'corre', percurso: (w) => 0.44 * w, beira: (w) => w / 2 },
   portaoDeJaula: { jeito: 'gira', eixo: (w, h) => [6.7 * escalaPresa(w, h) - w / 2, 4.2 * escalaPresa(w, h) - h / 2], giro: 84 * GRAUS },
   gradeDeCorredor: {
     jeito: 'corre',

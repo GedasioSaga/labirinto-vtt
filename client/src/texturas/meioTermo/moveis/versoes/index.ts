@@ -11,6 +11,7 @@ import type { MontarMovel } from '../contexto'
 import { soOsDesenhos, VERSOES_NOVAS_DE_ANTES } from '../vapor/indice'
 import { DESENHOS_NOVOS_DAS_DE_ANTES } from '../pontosTuristicos/indice'
 import { comAsDoDieselpunk } from '../dieselpunk/indice'
+import { comAsDoFrostpunk } from '../frostpunk/indice'
 import { versoesDoNichoFunerario } from './nichoFunerarioVersoes'
 import { versoesDoPiramideEmDegraus } from './piramideEmDegrausVersoes'
 import { versoesDoBau } from './bauVersoes'
@@ -145,7 +146,7 @@ import { VERSOES_DA_MARINHA_NAS_DE_ANTES } from './daMarinhaVersoes'
 /** O montador de cada versão, pelo id gravado em `Prop.mobiliaVersao` (a 1ª versão não entra). */
 export type VersoesDesenhadas = Readonly<Record<string, MontarMovel>>
 
-export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDesenhadas>>> = comAsDoDieselpunk({
+export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDesenhadas>>> = comAsDoFrostpunk(comAsDoDieselpunk({
   nichoFunerario: versoesDoNichoFunerario,
   piramideEmDegraus: versoesDoPiramideEmDegraus,
   // Lote L01 do plano de arte por tema (28/11/2026).
@@ -300,7 +301,7 @@ export const VERSOES_DESENHADAS: Readonly<Partial<Record<TipoMobilia, VersoesDes
   // O beliche da tropa, o sino de alarme, as caixas de bordo, as balas no berço e o alvo de tiro (31/12/2026, as bases da Marinha).
   ...VERSOES_DA_MARINHA_NAS_DE_ANTES,
   ...VERSOES_DA_ARTE_NOVA,
-})
+}))
 
 /** O montador da versão (`undefined` = a 1ª, versão sem desenho ou tipo sem versão: vale o de `MONTADORES`). */
 export function montadorDaVersao(tipo: TipoMobilia, versao: string | undefined): MontarMovel | undefined {

@@ -6,6 +6,8 @@
  */
 import type { TipoMobilia } from '../../../lib/mobilia/tipos'
 import type { MontarMovel } from './contexto'
+import { tuboPorCima } from './frostpunk/calor'
+import { doPortaoDeEngrenagem } from './frostpunk/portao'
 import { montarFolhaDoPortaoDaBase, montarPortaoDaBaseSemFolha } from './basePorFora/patio'
 import { montarBracoDaCancela, montarCancelaSemBraco } from './cancelaListrada'
 import { montarCelaModernaSemPorta, montarPortaDaCelaModerna } from './celaModerna'
@@ -48,6 +50,7 @@ const PASSAGENS: Readonly<Partial<Record<TipoMobilia, PassagemDesenhada>>> = {
   portaoDeJaula: { parada: montarPortaoDeJaulaSemFolha, folha: montarFolhaDoPortaoDeJaula },
   portaoDeRocha: { parada: montarPortaoDeRochaSemLaje, folha: montarLajeDoPortao },
   portaoDaBase: { parada: montarPortaoDaBaseSemFolha, folha: montarFolhaDoPortaoDaBase },
+  portaoDeEngrenagem: { parada: doPortaoDeEngrenagem.guarda.inteira, folha: doPortaoDeEngrenagem.folha.inteira },
   gradeDeCorredor: { parada: montarGradeSemFolha, folha: montarFolhaDaGradeDeCorredor },
   cancelaListrada: { parada: montarCancelaSemBraco(false), folha: montarBracoDaCancela },
   ponteLevadica: { parada: montarPonteSemTabuleiro, folha: montarTabuleiroDaPonte },
@@ -57,6 +60,10 @@ const PASSAGENS: Readonly<Partial<Record<TipoMobilia, PassagemDesenhada>>> = {
 const DO_FEITIO: Readonly<Partial<Record<TipoMobilia, Readonly<Partial<Record<string, PassagemDesenhada>>>>>> = {
   cancelaListrada: { deTremErguida: { parada: montarCancelaSemBraco(true), folha: montarBracoDaCancela } },
 }
+
+/** O tubo não abre nem fecha: só cobre a ficha que passa embaixo dele. */
+export const cobreAFicha = (tipo: TipoMobilia, versao: string | undefined): MontarMovel | null =>
+  tipo === 'tuboGigante' ? semSombra(tuboPorCima(versao)) : (passagemDesenhada(tipo, versao)?.porCima?.(versao) ?? null)
 
 export function passagemDesenhada(tipo: TipoMobilia, versao?: string): PassagemDesenhada | null {
   if (!Object.hasOwn(PASSAGENS, tipo)) return null

@@ -4,7 +4,7 @@ import { rotationToRadians } from '../../lib/itemTransform'
 import { saiComTextura } from '../../lib/mobilia/desenhoDoMovel'
 import { normalizarVersaoDoMovel } from '../../lib/mobilia/versoes'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
-import { pecasComFichaDentro } from '../../regras/abreEFecha/quemEstaDentro'
+import { cobreQuemPassa, pecasComFichaDentro } from '../../regras/abreEFecha/quemEstaDentro'
 import { pecaQueAbre } from '../../regras/abreEFecha/tabela'
 import type { MapData, Prop, Token } from '../../types/map'
 import { carregarMoveisDoMeioTermo, moduloDosMoveisCarregado } from '../drawPropSilhouettes'
@@ -32,6 +32,9 @@ export interface BarrasPorCima {
   mostrar(props: readonly Prop[], fichas: readonly Token[], tela: TelaDasBarras): void
   destruir(): void
 }
+
+/** O tubo cobre a ficha inteira: meio transparente, para quem está embaixo não sumir da tela. */
+const ALFA_DO_TUBO = 0.6
 
 interface NoDasBarras {
   readonly desenho: Graphics
@@ -70,7 +73,7 @@ export function criarBarrasPorCima(): BarrasPorCima {
     try {
       const mostrar = imagemDe(naVersao(tela.anda(prop.id) ? peca?.aberta : prop.mobiliaVersao))
       // As duas já ficam prontas: a porta que fecha no preso não pode deixar um instante sem barras.
-      for (const versao of [peca?.aberta, peca?.fechada]) imagemDe(naVersao(versao))
+      if (peca !== undefined) for (const versao of [peca.aberta, peca.fechada]) imagemDe(naVersao(versao))
       // Ainda na fila: as barras de antes ficam na tela até as novas chegarem.
       if (mostrar === null) return
       raster.marcarColada(mostrar)
@@ -103,7 +106,7 @@ export function criarBarrasPorCima(): BarrasPorCima {
           nos.set(prop.id, no)
           camada.addChild(desenho)
         }
-        no.desenho.alpha = tela.alfa?.(prop) ?? 1
+        no.desenho.alpha = (tela.alfa?.(prop) ?? 1) * (cobreQuemPassa(prop) ? ALFA_DO_TUBO : 1)
         const chave = JSON.stringify([prop, tela.escala, tela.resolucao, tela.grade, tresQuartosAtivo(prop, tela.vistaDosMoveis), tela.anda(prop.id)])
         if (chave === no.chave) continue
         no.chave = chave

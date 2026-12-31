@@ -71,6 +71,9 @@
 .lb-raios__nome:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 2px; border-radius: var(--lb-radius-sm); }
 .lb-raios__escolhas { display: grid; gap: 8px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--lb-color-line); }
 .lb-raios__escolhas .lb-btn { justify-self: start; }
+/* O cartão da área é estreito: o nome e o número em cima, e a barra na largura toda, que dá para arrastar. */
+.lb-raios__escolhas .lb-atm__regua { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
+.lb-raios__escolhas .lb-atm__regua .lb-range { grid-row: 2; grid-column: 1 / -1; }
 
 @media (prefers-reduced-motion: reduce) {
   .lb-area-raios__liga { transition: none; }
