@@ -94,6 +94,9 @@ export interface ContextoDosPinos {
   leiturasDe: (playerId: string) => LeiturasDoJogador
   acervo: () => Pick<AcervoDaMochila, 'paraDar'>
   itemParaElas: ItemParaElas
+  /** A TV: quem a mostra, e o mapa e o piso que ela está mostrando. */
+  tableClients: ReadonlySet<string>
+  lerVistaDaMesa: () => { mapId: string; piso: number } | null
 }
 
 export interface SessaoDosPinos {
@@ -174,7 +177,7 @@ const nomeDoPino = (pin: Pin): string => pin.nome?.trim() || pin.regra?.lembrete
 function cartaoSemPino(limpo: Pin): CartaoSemPino | null {
   if (limpo.estilo === undefined) return null
   const { forma, material, icone } = limpo.estilo
-  return { description: limpo.description, image: limpo.image, estilo: { forma, material, icone }, ...(limpo.nome === undefined ? {} : { nome: limpo.nome }), ...(limpo.cor === undefined ? {} : { cor: limpo.cor }) }
+  return { description: limpo.description, image: limpo.image, estilo: { forma, material, icone }, ...(limpo.nome === undefined ? {} : { nome: limpo.nome }), ...(limpo.cor === undefined ? {} : { cor: limpo.cor }), ...(limpo.cenario?.lugar === undefined ? {} : { cenario: limpo.cenario }) }
 }
 
 export function criarPinosNaSessao(ctx: ContextoDosPinos) {
@@ -203,10 +206,13 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
     [...players.values()].filter(({ playerId, clientId }) => clientId !== null && jogando(playerId) && sceneFor(playerId, world)?.map.id === scene.map.id).map(({ playerId }) => playerId)
 
   /** "Para todos" não passa por cima de "quem vê": o pino de alguns, ou de quem tem a perícia, conta só a eles. */
-  function alcanca(pin: Pin, playerId: string, map: MapData): boolean {
+  function chegariaA(pin: Pin, fichas: readonly string[]): boolean {
     const { escondido: _escondido, depois: _depois, ...regra } = pin.regra ?? {}
-    return chegaAsFichas({ ...pin, secret: false, regra }, ids(fichasDe(playerId, map)), undefined)
+    return chegaAsFichas({ ...pin, secret: false, regra }, fichas, undefined)
   }
+  const alcanca = (pin: Pin, playerId: string, map: MapData): boolean => chegariaA(pin, ids(fichasDe(playerId, map)))
+  /** Quem não tem ficha nenhuma, como a TV: só o pino que não é de alguns nem pede perícia. */
+  const paraQualquerUm = (pin: Pin): boolean => chegariaA(pin, [])
 
   /** O pino que ela tem na tela, com o do mestre ao lado; `null` = para ela não existe. */
   function pinoDela(clientId: string, pinId: string, world: HostWorld) {
@@ -235,6 +241,23 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
     const longe = seenPins.get(playerId)?.pins.find(({ id }) => id === pin.id)?.longe === true
     const limpo = falasParaJogador(cenarioParaJogador(pinForPlayer(lido, [], 0, !longe, true), lido, leituras), lido, leituras)
     return { ...limpo, estilo: pin.estilo }
+  }
+
+  /**
+   * A ANIMAÇÃO DO LUGAR NA TV: só quando a cena é de todos e o pino não é restrito a ninguém, com a imagem e o nome que TODAS as de `para` leem
+   * igual. O texto nunca vai: a TV é vista por quem estiver na sala.
+   */
+  function naTv(pin: Pin, map: MapData, para: readonly string[]): Outbound[] {
+    const vista = ctx.lerVistaDaMesa()
+    if (pin.cenario?.lugar === undefined || para.length === 0 || vista?.mapId !== map.id || vista.piso !== (pin.piso ?? 0) || !paraQualquerUm(pin)) return []
+    const cartoes = para.map((playerId) => {
+      const lido = comoElaLe(playerId, pin)
+      const cartao = lido === null ? null : cartaoSemPino(lido)
+      return cartao?.cenario === undefined ? null : { ...cartao, description: '' }
+    })
+    const [cartao] = cartoes
+    if (cartao === null || cartoes.some((outro) => JSON.stringify(outro) !== JSON.stringify(cartao))) return []
+    return [...ctx.tableClients].map((clientId) => ({ clientId, msg: { type: 'pino.acontece', pinId: pin.id, cartao } }))
   }
 
   /** A pista no diário dela, com o nome do pino por título, e a peça de coleção que ele traz. Pino sem texto nem foto não é pista. */
@@ -425,7 +448,8 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
       const pode = (playerId: string): boolean => alcanca(pin, playerId, map)
       // "Só eu" e a camada fechada só falam com elas quando o mestre manda à mão: nem o relógio nem outro pino passam por cima.
       const calado = frase.aMao !== true && foraDaMesa(pin, map.pinosDoMapa)
-      const para = calado ? [] : quem === null || frase.paraTodos ? naCena(scene, world).filter((playerId) => playerId === quem || pode(playerId)) : [quem]
+      const deTodos = quem === null || frase.paraTodos
+      const para = calado ? [] : deTodos ? naCena(scene, world).filter((playerId) => playerId === quem || pode(playerId)) : [quem]
       const fichasDeTodas = para.flatMap((playerId) => ids(fichasDe(playerId, map)))
       let mostrar: JeitoDeMostrar | undefined
       let [abre, aparece, leva, guarda] = [false, false, false, false]
@@ -483,7 +507,7 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
         itens: change === null ? [] : [{ ...change, ...(sceneId === undefined ? {} : { sceneId }) }],
         para,
         recados,
-        depois: (gravou) => para.flatMap((playerId): Outbound[] => {
+        depois: (gravou) => [...(deTodos && (mostrar !== undefined || leva) ? naTv(pin, map, para) : []), ...para.flatMap((playerId): Outbound[] => {
           const temNaTela = seenPins.get(playerId)?.pins.some(({ id }) => id === pin.id) === true
           const lido = mostrar === undefined || (temNaTela && !someDepois(pin, [frase])) ? null : comoElaLe(playerId, pin)
           const cartao = lido === null ? null : cartaoSemPino(lido)
@@ -498,7 +522,7 @@ export function criarPinosNaSessao(ctx: ContextoDosPinos) {
             ...(aparece && temNaTela ? { achou: true } : {}), ...(entrou.length === 0 ? {} : { ganhou: entrou }), ...(leva && temNaTela ? { leva: true } : {}), ...(guardou ? { guardou: true } : {}),
           }
           return Object.keys(oque).length === 1 ? clue : [...clue, ...acontece(playerId, oque)]
-        }),
+        })],
       }
     },
 

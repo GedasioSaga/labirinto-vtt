@@ -562,7 +562,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   porJogador.registrar('jogador', loja.lojaPorJogador)
   // OS PINOS NOVOS (sessao/pinosNaSessao.ts): o toque, chegar perto, achar e o que cada frase mostra a quem.
   const { handlePinos, pistaComoToque, metodosDosPinos, pinosPorJogador } = criarPinosNaSessao({ now, randomId, byClient, players, ownership, sceneFor, inPausedScene, backgroundSceneId,
-    seenPins, rememberClue, itemParaElas, rememberPiece, pinoPara, preludioEscondeDe, jogando: (id) => players.has(id) && statusOf(id) === 'playing', acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA, leiturasDe: (id) => cenarios.doJogador(id),
+    seenPins, tableClients, lerVistaDaMesa: () => vistaDaMesa, rememberClue, itemParaElas, rememberPiece, pinoPara, preludioEscondeDe, jogando: (id) => players.has(id) && statusOf(id) === 'playing', acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA, leiturasDe: (id) => cenarios.doJogador(id),
   })
   porJogador.registrar('jogador', pinosPorJogador)
 

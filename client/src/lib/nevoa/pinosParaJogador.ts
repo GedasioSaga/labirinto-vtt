@@ -9,7 +9,7 @@ import type { DoorState, MapData, Pin, PinCard, PinExitLabel, Token } from '../.
 import type { AlcancePeloObjeto } from '../obstaculosDeObjeto'
 import { blockReasonOf, isPinEscala, isPinIcon, isPinReadDistance, isPlayerSafePinImage, normalizarCorDoPino, passageOf } from '../pins'
 import { parseTransicao } from '../../transicoes/catalogo'
-import { parseCenario } from '../../cenario/catalogo'
+import { cenarioParaElas } from '../../regras/pinos/lugarNoPino'
 import { exitLabelsOf, exitPassageOf, isArrivalOnly, isExitPassage, unreadExitLabels } from '../pinTravel'
 import { isDaVista } from '../espiar'
 import { itemOfPin } from '../items'
@@ -184,11 +184,12 @@ export function pinForPlayer(
     const transicao = parseTransicao(pin.transicao)
     if (transicao !== undefined) forPlayer.transicao = transicao
   }
-  // ANIMAÇÃO DO CENÁRIO: só do pino "!" que o jogador lê e cuja imagem foi junto
-  // (longe ou com imagem barrada, não há o que animar).
-  if (pin.kind === 'exclamacao' && forPlayer.image !== null) {
-    const cenario = parseCenario(pin.cenario)
-    if (cenario !== undefined) forPlayer.cenario = cenario
+  // ANIMAÇÃO DO CENÁRIO: só do pino "!" (ou do pino novo) que o jogador lê e cuja imagem foi junto
+  // (longe ou com imagem barrada, não há o que animar). A de lugar toca também sem imagem, e vai com
+  // o nome da animação já resolvido: a intenção do pino é do mestre.
+  if (readable && (pin.kind === 'exclamacao' || pin.estilo !== undefined)) {
+    const cenario = cenarioParaElas(pin)
+    if (cenario !== undefined && (forPlayer.image !== null || cenario.lugar !== undefined)) forPlayer.cenario = cenario
   }
   // Escada: o id da ESCADA desta cena, que o jogador já recebe — é por ele que
   // o toque na escada acha o pino. Só chega aqui pino de escada que saiu.
