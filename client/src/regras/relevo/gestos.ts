@@ -302,7 +302,8 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   const M: MalhaDoRelevo = malhaDoPiso(piso, medida)
   const q = celulaEm(M, x, y)
   if (q < 0) return null
-  const doId = (id: string | undefined): FormaDoRelevo | null => piso.formas.find((f) => f.id === id) ?? null
+  // A muralha se pega pela peça dela, que está por cima: aqui ela não é de ninguém.
+  const doId = (id: string | undefined): FormaDoRelevo | null => piso.formas.find((f) => f.id === id && f.tipo !== 'muralha') ?? null
   const ponte = M.pontes.find((p) => pisoDaPonte(p, x, y, 0.1) !== null)
   if (ponte !== undefined) return doId(ponte.id)
   if (M.pass[q] !== 0) return doId(M.passagens[M.pass[q] - 1].id)
@@ -310,6 +311,7 @@ export function formaNoPonto({ piso, medida }: CenaDoRelevo, x: number, y: numbe
   if (molhada !== null) return molhada
   // A face é da montanha de quem ela desce: vale a célula alta de onde ela saiu.
   const onde = M.face[q] === 1 ? M.origem[q] : q
+  if (M.dona[onde] !== 0 && piso.formas[M.dona[onde] - 1]?.tipo === 'muralha') return null
   const [i, j] = [onde % M.L, Math.floor(onde / M.L)]
   for (let k = piso.formas.length - 1; k >= 0; k -= 1) {
     const f = piso.formas[k]

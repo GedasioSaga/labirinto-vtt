@@ -508,6 +508,8 @@ export interface AcoesDaCena {
   setPropTapaVisao: (id: string, tapa: boolean) => void
   /** "Metálico" do objeto (`Prop.metalico`, `lib/metalDoMapa.ts`, L7g). Com histórico; escolher o que já vale não cria passo. */
   setPropMetalico: (id: string, metalico: boolean) => void
+  /** A altura da muralha com andar, de 2 a 5 (`regras/muralha/altura.ts`): o chão embaixo dela sobe ou desce junto. Os passos seguidos viram um só. */
+  setAlturaDaMuralha: (id: string, altura: number) => void
   /**
    * "Brilha" e "Faz som" do objeto (0.6.41, `lib/brilhoESomDoObjeto.ts`); `undefined` tira o campo. Com histórico;
    * escolher o que já vale não cria passo. `arrasto` é o nome do deslizante: o arrasto inteiro vira um passo só.

@@ -120,7 +120,7 @@ const RUIDO_DO_LEQUE_GRAUS = 2.5
 
 /** Os objetos do catálogo que viram canhão, e a especialidade que cada um sugere. */
 const MODELO_PELA_PECA: Readonly<Record<string, ModeloDoCanhao>> = {
-  canhaoDeMuralha: 'muralha', canhaoLongo: 'muralha', canhaoDeCasamata: 'muralha', canhao: 'muralha', torreaoComCanhao: 'muralha',
+  canhaoGiratorioDuplo: 'muralha', canhaoDeMuralha: 'muralha', canhaoLongo: 'muralha', canhaoDeCasamata: 'muralha', canhao: 'muralha', torreaoComCanhao: 'muralha',
   torretaEmDomo: 'muralha', cupulaBlindada: 'gigante', canhaoColossal: 'gigante', canhaoColossalDeFrente: 'gigante',
   morteiroDeCerco: 'morteiro', canhaoOrgao: 'orgao', canhaoAntiaereo: 'antiaereo', canhaoDeJato: 'jato',
 }

@@ -13,8 +13,11 @@ import type { LugarDoDesafio } from '../types/mapa/desafios'
 import type { ArrumacaoGuardada, FestaNoLugar } from '../types/mapa/festaNoMapa'
 import type { LinhaDoDia } from '../types/mapa/diaDaFicha'
 import type { LugarNoMapa, TipoDePecaDoLugar } from '../types/mapa/lugares'
+import type { BaseNoMapa, TipoDePecaDaBase } from '../types/mapa/marinha'
+import type { FormaDoRelevo } from '../types/mapa/relevo'
 import type { SelectionKind } from '../types/tools'
 import { comIdsDaMoradia } from '../regras/moradia/mudancas'
+import { idDaMuralha } from '../regras/muralha/geometria'
 import { casaDoChao } from './chaoDaPlanta'
 
 /** Por tipo de item, o id velho e o novo de cada um que mudou. */
@@ -24,6 +27,8 @@ type Troca = (tipo: SelectionKind, id: string) => string
 
 /** De que tipo do editor é cada peça de um lugar pronto. `null` = o mapa copiado guarda o mesmo id. */
 const TIPO_DA_PECA: Readonly<Record<TipoDePecaDoLugar, SelectionKind | null>> = { chao: 'floor', sala: 'region', parede: 'wall', objeto: 'prop', arvore: 'carimbo', agua: 'agua', gente: null }
+/** O mesmo, das bases da Marinha: a altura do relevo guarda o id dela. */
+const TIPO_DA_PECA_DA_BASE: Readonly<Record<TipoDePecaDaBase, SelectionKind | null>> = { ...TIPO_DA_PECA, escada: 'stair', relevo: null }
 
 /** De que tipo é o alvo de cada efeito da automação. `null` = não mora no mapa, ou o mapa copiado guarda o mesmo id (o gás). */
 const ALVO_DO_EFEITO: Readonly<Record<TipoDeEfeito, SelectionKind | null>> = {
@@ -166,6 +171,22 @@ function noLugarPronto(lugar: LugarNoMapa, id: Troca): LugarNoMapa {
   return { ...lugar, pecas, ...(lugar.placa === undefined ? {} : { placa: id('prop', lugar.placa) }) }
 }
 
+/** A base da Marinha, do mesmo jeito. */
+function naBase(base: BaseNoMapa, id: Troca): BaseNoMapa {
+  const pecas = base.pecas.map((peca) => {
+    const tipo = TIPO_DA_PECA_DA_BASE[peca.tipo]
+    return tipo === null ? peca : { ...peca, id: id(tipo, peca.id) }
+  })
+  return { ...base, pecas, ...(base.placa === undefined ? {} : { placa: id('prop', base.placa) }) }
+}
+
+/** A altura da muralha é da peça: com o id novo da peça, o dela muda junto. */
+function naForma(forma: FormaDoRelevo, id: Troca): FormaDoRelevo {
+  if (forma.tipo !== 'muralha' || forma.objeto === undefined) return forma
+  const objeto = id('prop', forma.objeto)
+  return objeto === forma.objeto ? forma : { ...forma, id: idDaMuralha(objeto), objeto }
+}
+
 /** O mapa com tudo o que aponta para um id velho de `ids` apontando para o novo. Tabelas vazias: o MESMO mapa. */
 export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
   if (Object.values(ids).every((tabela) => tabela === undefined || tabela.size === 0)) return map
@@ -184,6 +205,11 @@ export function comIdsNovos(map: MapData, ids: IdsTrocados): MapData {
     ...(map.conveyors === undefined ? {} : { conveyors: map.conveyors.map((c) => ({ ...c, roomId: id('region', c.roomId) })) }),
     ...(map.gente === undefined ? {} : { gente: map.gente.map((area) => ({ ...area, sala: id('region', area.sala) })) }),
     ...(map.lugares === undefined ? {} : { lugares: map.lugares.map((lugar) => noLugarPronto(lugar, id)) }),
+    ...(map.basesDaMarinha === undefined ? {} : { basesDaMarinha: map.basesDaMarinha.map((base) => naBase(base, id)) }),
+    ...(map.alturas === undefined ? {} : { alturas: cadaUm(map.alturas, (andar) => {
+      const formas = cadaUm(andar.formas, (forma) => naForma(forma, id))
+      return formas === andar.formas ? andar : { ...andar, formas }
+    }) }),
     ...(map.moradia === undefined ? {} : { moradia: comIdsDaMoradia(map.moradia, (sala) => id('region', sala), (objeto) => id('prop', objeto), (pino) => id('pin', pino), (ficha) => id('token', ficha)) }),
     ...(map.bancasDaFeira === undefined ? {} : { bancasDaFeira: map.bancasDaFeira.map((b) => ({ ...b, sala: id('region', b.sala), ids: b.ids.map((banca) => id('prop', banca)) })) }),
     ...(map.festaNoMapa === undefined ? {} : { festaNoMapa: map.festaNoMapa.map((festa) => naFesta(festa, id)) }),

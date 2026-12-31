@@ -9,6 +9,8 @@ import { alturasDoArquivo } from './doMapFile/alturasDoArquivo'
 import { cavernaDoArquivo } from './doMapFile/cavernaDoArquivo'
 import { cidadeDoArquivo } from './doMapFile/cidadeDoArquivo'
 import { lugaresDoArquivo } from './doMapFile/lugaresDoArquivo'
+import { basesDoArquivo } from './doMapFile/marinhaDoArquivo'
+import { lerAlturaDaMuralha } from '../regras/muralha/altura'
 import { estacoesDoArquivo } from './doMapFile/estacoesDoArquivo'
 import { semMarcaDeOutroTrem, trensDoArquivo } from './doMapFile/trensDoArquivo'
 import { trilhosDoArquivo } from './doMapFile/trilhosDoArquivo'
@@ -536,7 +538,8 @@ function lerObjetoDoArquivo(p: Prop): Prop {
   // DAQUI SE PILOTA (26/12/2026, `lib/veiculo/comando.ts`): novo e opcional, só o `true` fica.
   // ABRE E FECHA (26/12/2026, `regras/abreEFecha/`): novo e opcional, torto sai; `passagemNaTela` é campo de fio e sai.
   // O QUADRO DE INVESTIGAÇÃO E O EXTINTOR (29/12/2026, `lib/doMapFile/formato36.ts`): novos e opcionais, torto sai.
-  return lerPecasDoFormato36(objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRegrasDaPeca(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null }))))))))))))))))))))
+  // A ALTURA DA MURALHA (31/12/2026, `regras/muralha/altura.ts`): nova e opcional, só na peça de muralha; torta sai.
+  return lerAlturaDaMuralha(lerPecasDoFormato36(objetoDoFormato8(movelComPlantaDoArquivo(comAutomacaoDoArquivo(comGatilhoDoArquivo(lerRegrasDaPeca(lerRaloDoArquivo(lerColheitaDoArquivo(lerComando(lerCanhaoDoArquivo(lerAlarmeDoArquivo(lerCortaAguaDoArquivo(lerBrilhoESom(lerMetalico(propComConteudoDoArquivo(lerTapaVisao(lerBarraPassagem(propMobiliaFromFile(readPropItem(readPropPlayerLook({ ...p, linkedMapPath: p.linkedMapPath ?? null })))))))))))))))))))))
 }
 
 function deserializeMapFields(json: string): MapData {
@@ -811,7 +814,7 @@ function deserializeMapFields(json: string): MapData {
     ...linhas,
     ...trens,
     ...estacoesDoArquivo(parsed.estacoes, linhas.trilhos),
-    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
+    ...cidadeDoArquivo(parsed.cidade), ...lugaresDoArquivo(parsed.lugares), ...basesDoArquivo(parsed.basesDaMarinha), ...cavernaDoArquivo(parsed.cavernas), ...alturasDoArquivo(parsed.alturas, parsed.aguas),
     // NEBLINA: campos NOVOS e OPCIONAIS. Chave ou passo torto sai; ausente = sem neblina (`lib/neblina.ts`).
     ...neblinaDoArquivo(parsed.neblina, parsed.neblinaPintada),
     // PARTÍCULAS: campo NOVO e OPCIONAL. Quantidade torta sai; ausente = sem partículas (`lib/particulasDaCena.ts`).

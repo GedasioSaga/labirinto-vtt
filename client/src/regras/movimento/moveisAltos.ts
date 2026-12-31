@@ -26,7 +26,7 @@ const BAIXOS: readonly TipoMobilia[] = [
   // A mureta e o poste com corrente da base (30/12/2026).
   'muretaDaBase', 'posteComCorrente',
   // Canhões que se carregam do chão.
-  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco',
+  'canhaoDeCasamata', 'canhaoDeMuralha', 'canhaoAntiaereo', 'canhaoDeJato', 'canhaoLongo', 'canhaoOrgao', 'morteiroDeCerco', 'canhaoGiratorioDuplo',
   // Construções baixas: quem voa a 1 cruza a lava, então cruza também a beira do poço e o fosso.
   'poco', 'pocoDeSangue', 'chafariz', 'fossoDeBrasas', 'fossoDoSalao', 'fossoDeArena', 'tanqueComBorda', 'plataformaDeRitual', 'estradoEmMeiaLua', 'arquibancadaDePedra', 'chiqueiroCercado',
   // Pontes e calçadas, que só barram se o mestre ligar.
@@ -87,6 +87,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'montanhaRussa', 'bilheteria', 'portalDoPasseio',
   // O vulcão (30/12/2026).
   'colunaDeBasalto', 'estatuaDePedraNegra',
+  // A Marinha de guerra (31/12/2026).
+  'torreDeComando', 'casamata', 'estatuaDoAlmirante',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

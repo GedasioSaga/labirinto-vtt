@@ -2,7 +2,7 @@
 import { lerMancha } from '../../regras/relevo/celulas'
 import { ANDARES_MAX, BEIRAS, CARA_PADRAO, ESTREITA, FUNDO, FUNDO_DO_PENHASCO, LARGA, MATERIAIS, MONTANHA_PADRAO, RAIO_DA_MONTANHA, TETO } from '../../regras/relevo/medidas'
 import type { MapData, Token } from '../../types/map'
-import type { AlturasDoPiso, CaraDoRelevo, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo } from '../../types/mapa/relevo'
+import type { AlturasDoPiso, CaraDoRelevo, FaixaDaMuralha, FormaDoRelevo, ManchaDeCelulas, MaterialDoRelevo, PatamarDoRelevo, PontoDoRelevo } from '../../types/mapa/relevo'
 import { isRecord } from '../fio/validar'
 import { pisoLido } from '../pisoDaEntidade'
 import { lerVulcao } from './vulcaoDoArquivo'
@@ -45,9 +45,27 @@ function lerMolhada(v: Record<string, unknown>, id: string, aguas: ReadonlySet<s
   return linha.length < 2 ? null : { id, tipo: 'rio', agua: v.agua, linha, largura: dentroDe(v.largura, ...LARGURA_DO_LEITO, 2) }
 }
 
+const lerFaixa = (v: unknown): FaixaDaMuralha[] => {
+  const [a, b] = isRecord(v) ? [ponto(v.a), ponto(v.b)] : [null, null]
+  return !isRecord(v) || a === null || b === null ? [] : [{ a, b, largura: dentroDe(v.largura, ESTREITA, LARGA, 2) }]
+}
+
+/** Quantos contornos e quantas escadas uma muralha guarda: a peça mais cheia tem dois. */
+const PARTES_DA_MURALHA = 8
+function lerMuralha(v: Record<string, unknown>, id: string): FormaDoRelevo | null {
+  const altos = lista(v.altos).slice(0, PARTES_DA_MURALHA).map(lerLinha).filter((alto) => alto.length > 2)
+  if (altos.length === 0) return null
+  const [escadas, [passarela]] = [lista(v.escadas).slice(0, PARTES_DA_MURALHA).flatMap(lerFaixa), lerFaixa(v.passarela)]
+  return {
+    id, tipo: 'muralha', ...(typeof v.objeto === 'string' ? { objeto: v.objeto } : {}), altos, altura: Math.round(dentroDe(v.altura, 1, TETO, 3)),
+    ...(escadas.length === 0 ? {} : { escadas }), ...(passarela === undefined ? {} : { passarela }),
+  }
+}
+
 function lerForma(v: unknown, id: string, aguas: ReadonlySet<string>): FormaDoRelevo | null {
   if (!isRecord(v)) return null
   if (v.tipo === 'rio' || v.tipo === 'lago') return lerMolhada(v, id, aguas)
+  if (v.tipo === 'muralha') return lerMuralha(v, id)
   const beira = BEIRAS.find((b) => b === v.beira) ?? 'rochosa'
   if (v.tipo === 'montanha') {
     if (!numero(v.x) || !numero(v.y)) return null

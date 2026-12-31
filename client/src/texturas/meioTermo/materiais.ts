@@ -1326,6 +1326,10 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   forjaDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Metal', METAIS_DO_VAPOR, 'ferroNegro')],
   canalDeLava: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica'), lugar('metal', 'Comporta', METAIS_DO_VAPOR, 'ferroNegro')],
   estatuaDePedraNegra: [lugar('pedra', 'Pedra', PEDRAS, 'obsidiana'), lugar('metal', 'Espada', METAIS_DO_VAPOR, 'ferro')],
+  // A Marinha de guerra (31/12/2026): tudo nela usa as duas tintas do mestre, como a base de transmissão por fora.
+  muralhaReta: [], muralhaQuina: [], muralhaTorre: [], muralhaPortao: [], porticoDeEntrada: [], bateriaEmArco: [], canhaoGiratorioDuplo: [], casamata: [],
+  torreDeComando: [], docaSeca: [], guindasteDeCais: [], portaoDoMar: [], correnteDoPorto: [], estatuaDoAlmirante: [], obstaculosDeTreino: [],
+  arquibancadaDeFormatura: [], armarioDeArmas: [], bancadaDeRancho: [], painelDeComando: [],
   casaNaCinza: [lugar('telha', 'Telhado', ['barro', 'ardosia', ...MADEIRAS], 'barro'), lugar('madeira', 'Vigas', MADEIRAS, 'nogueira'), lugar('pedra', 'Pedra', ROCHAS, 'granito')],
 }
 

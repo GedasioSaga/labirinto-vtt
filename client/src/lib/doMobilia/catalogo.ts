@@ -509,6 +509,8 @@ const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'montanhaRussa', 'barcoQueBalanca', 'bilheteria', 'fonteDancante',
   // O vulcão (30/12/2026): a fileira de basalto e a casa soterrada.
   'colunaDeBasalto', 'casaNaCinza',
+  // A Marinha de guerra (31/12/2026): os dois prédios e a estátua. A muralha não: quem segura a ficha é a altura dela.
+  'casamata', 'torreDeComando', 'estatuaDoAlmirante',
 ])
 
 /**

@@ -2,6 +2,7 @@ import { buildRoomFromDraft } from './drawingFactory'
 import { createEmptyMap } from './mapFactory'
 import { padraoDoJogo } from '../minigames/registro'
 import { estatuasPadrao } from '../puzzles/estatuas/estatuas'
+import { CARA_PADRAO } from '../regras/relevo/medidas'
 import type { MapData } from '../types/map'
 
 /**
@@ -91,6 +92,11 @@ export function cenaQueApontaParaTudo(): MapData {
       id: 'circo', tipo: 'circo', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 7, x: 0, y: 0, largura: 500, altura: 500, placa: 'velho-objeto',
       pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'parede', id: 'velho-porta' }, { tipo: 'objeto', id: 'velho-marca' }],
     }],
+    basesDaMarinha: [{
+      id: 'forte', nome: 'Forte', tipo: 'simples', jeito: 'fortim', tamanho: 'normal', faixa: '#2f5d9b', telhado: '#3b6ea8', emblema: 'nosso', canhoesDeQuem: 'grupo', entorno: 'mar', hora: 'dia', guarnicao: 4,
+      estado: 'nova', entrada: 0, semente: 7, x: 0, y: 0, largura: 500, altura: 500, marca: 'x', placa: 'velho-objeto', pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'objeto', id: 'velho-marca' }],
+    }],
+    alturas: [{ grade: 50, proximo: 2, formas: [{ id: 'muralha-velho-objeto', tipo: 'muralha', objeto: 'velho-objeto', altura: 3, altos: [[[0, 0], [4, 0], [4, 4]]] }], cara: CARA_PADRAO }],
     bancasDaFeira: [{ sala: 'velho-sala', pedidas: 1, ids: ['velho-objeto'] }],
     festaNoMapa: [{ sala: 'velho-sala', pecas: [{ papel: 'palco', id: 'velho-objeto' }], pedidas: { palco: true, roda: 'nada', bandeirinhas: 0, lanternas: 0, musicos: 0 } }],
     arrumacoesGuardadas: [

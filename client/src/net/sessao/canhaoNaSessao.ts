@@ -11,7 +11,7 @@ import { carriedItemsOf } from '../../lib/items'
 import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { bocaDoCanhao, bocaNoDesenho, canhaoDaPeca, canhaoLigado, efeitosMudados, esperaDoCanhao, FIRMEZA_DEPOIS_DO_TIRO, frenteDaPeca, marcaDoCanhao, mirar, soltarTiro, ultimaQuedaDoTiro, type RecusaDaMira } from '../../regras/canhao'
 import { estaCongelada } from '../../regras/congelado'
-import { paredesDoTiro, quedasNoMapa } from '../../regras/paradaDoTiro'
+import { origemDoTiro, paredesDoTiro, quedasNoMapa } from '../../regras/paradaDoTiro'
 import { encostadaNoCanhao, FOLGA_DE_QUEM_SEGURA_CASAS, podePegar } from '../../regras/pegaDoCanhao'
 import { trancadosPeloPuzzle } from '../../regras/puzzleNaTampa'
 import { passengerIdsOf, vehicleCarrying } from '../../lib/vehicle'
@@ -316,7 +316,7 @@ export function criarCanhaoNaSessao(ctx: ContextoDoCanhao) {
       const firme = Math.min(1, mao.firmando.de + (agora - mao.firmando.desde) / 1000 / canhao.fecha)
       // A bala dela para no que a tela dela mostra, e na parede que a névoa cobre: cair antes da hora no vazio contaria o que o mestre escondeu.
       const mapaDaBala = (m: MapData): MapData => mapaDaBalaPara(m, pisoDe(peca), [playerId])
-      const solto = soltarTiro(canhao, origem, mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(mapaDaBala(map), peca))
+      const solto = soltarTiro(canhao, origemDoTiro(map, peca), mira, Math.min(Math.max(msg.firmeza, 0), firme), acoes.sorte ?? Math.random, map.grid, paredesDoTiro(mapaDaBala(map), peca))
       mao.firmando = { desde: agora, de: FIRMEZA_DEPOIS_DO_TIRO }
       const tiro: TiroDoMestre = {
         id: ctx.randomId(), peca: peca.id, mapId: map.id, modelo: canhao.modelo, forma: canhao.forma, voo: solto.voo, area: canhao.area,

@@ -207,6 +207,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'rodaGigante', 'carrossel', 'barcoQueBalanca', 'montanhaRussa', 'fonteDancante',
   // O vulcão (30/12/2026): o vapor do gêiser e a crosta que desce o canal.
   'geiserDeVapor', 'canalDeLava',
+  // A Marinha de guerra (31/12/2026): a vela do radar no alto da torre de comando.
+  'torreDeComando',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
