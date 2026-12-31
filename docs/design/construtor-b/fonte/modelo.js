@@ -179,7 +179,7 @@ export function contornoDaArea(area) {
 }
 export const caixaDaArea = (area) => { contornoDaArea(area); return contornos.get(area.p).caixa }
 export function naArea(area, x, y) {
-  const c = caixaDaArea(area)
+  const c = (contornos.get(area.p)?.macia === area.curva ? contornos.get(area.p) : (contornoDaArea(area), contornos.get(area.p))).caixa
   return x > c[0] && x < c[2] && y > c[1] && y < c[3] && dentroDoContorno(contornoDaArea(area), x, y)
 }
 

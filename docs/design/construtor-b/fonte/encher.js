@@ -2,10 +2,11 @@
  * O ARRUMADOR: depois de todo gesto ele passa na caixa que mudou, e só nela. Tira o que nasceu sozinho e agora atrapalha,
  * acha lugar para o que é dele, abre as ruas que faltam e enche a frente das ruas vazias. O que está bem fica como está.
  */
-import { comprimento, curto, dentroDoContorno, distanciaAoTrecho, medirLinha, sorte } from '../../cidades/fonte/contas.js'
+import { comprimento, curto, dentroDoContorno, distanciaAoTrecho, distanciaDoRetangulo, medirLinha, sorte } from '../../cidades/fonte/contas.js'
 import { linhaDaRua } from '../../cidades/fonte/ruas.js'
 import { apararRuas, arruar, limiteDaArea } from './arruar.js'
-import { alargar, casaDaMalha, centroDoPoligono, eixoDoPoligono, juntarCaixas, longeDoRetangulo, naVolta, novaMalha1, pintarPoligono, portaDe, tocam } from './geometria.js'
+import { desviarDasTrancadas } from './desvio.js'
+import { alargar, cantosDe, casaDaMalha, centroDoPoligono, eixoDoPoligono, juntarCaixas, longeDoRetangulo, naVolta, novaMalha1, pintarPoligono, portaDe, tocam } from './geometria.js'
 import { USOS, areaPeloId, caixaDaArea, contornoDaArea, naArea, raioDoObjeto, tipoDaPeca } from './modelo.js'
 import { FOLGA_DA_RUA, Obra, caixaDaLinha, ehNaAgua } from './obra.js'
 
@@ -13,28 +14,40 @@ const entreDois = ([a, b], t) => a + (b - a) * t
 const PASSO_QUE_NAO_COUBE = 0.9
 /** Até onde se faz um caminho de terra da casa posta à mão até a rua. */
 const CAMINHO_MAIS_LONGO = 64
+/** Até onde se procura chão livre para a casa dele que ficou no caminho. */
+const LUGAR_MAIS_LONGE = 64
 
 /**
  * `areas`: os bairros cujas ruas precisam de revisão. `refazer(x, y)`: o que nasceu sozinho ali sai e nasce outro.
  * `semRua`: só casas e quintais (o gesto não mexeu em forma nem em rua).
  */
-export function arrumar(estado, { caixa, areas = [], semente = 0, refazer = null }) {
-  const inteira = alargar(juntarCaixas([caixa, ...areas.map((id) => areaPeloId(estado, id)).filter(Boolean).map(caixaDaArea)]), 4)
-  const obra = new Obra(estado, inteira)
-  templos(obra, inteira, semente, refazer)
+export function arrumar(antes, { caixa, areas = [], semente = 0, refazer = null }) {
+  let inteira = alargar(caixa, 4)
+  let estado = desviarDasTrancadas(antes, inteira)
+  // O desvio entorta a rua um pouco além do gesto.
+  if (estado !== antes) inteira = alargar(inteira, 24)
+  const ruas = new Obra(estado, inteira)
+  templos(ruas, inteira, semente, refazer)
   for (const id of areas) {
     const area = areaPeloId(estado, id)
     if (!area) continue
-    apararRuas(obra, area)
-    arruar(obra, area, semente)
+    apararRuas(ruas, area)
+    arruar(ruas, area, semente)
   }
+  // Rua que nasceu ou saiu leva o arrumador até lá; o resto do bairro, que não mudou, nem é olhado.
+  const mexidas = [...ruas.novas.ruas, ...estado.ruas.filter((r) => !ruas.viva(r))]
+  if (mexidas.length) inteira = alargar(juntarCaixas([inteira, ...mexidas.map((r) => alargar(caixaDaLinha(linhaDaRua(r)), 12))]), 0)
+  estado = ruas.pronta()
+  const temDele = estado.casas.some((c) => (c.mao || c.tranca) && naCaixa(c, alargar(inteira, 6)))
+  const obra = new Obra(estado, inteira, temDele ? LUGAR_MAIS_LONGE : undefined)
+  const doTemplo = ruas.novas.casas
   limpar(obra, inteira, refazer)
   ajeitar(obra, inteira)
+  for (const c of doTemplo) abrirEspaco(obra, c, raioDa(c))
   const nascidas = encher(obra, inteira, semente)
   especiais(obra, inteira, semente, refazer)
   for (const c of nascidas) quintal(obra, c)
-  caminhos(obra, inteira)
-  return obra.pronta()
+  return caminhos(obra, inteira)
 }
 
 const naCaixa = (c, [x0, y0, x1, y1]) => c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1
@@ -72,7 +85,7 @@ function ajeitar(obra, caixa) {
     if (c.tranca) continue
     obra.tirar(c)
     const p = obra.ima(c, { alcance: 7 })
-    const novo = (p && obra.cabe(p, { menos, sobre: true }) && p) || obra.lugarPerto(p || c, { menos, sobre: true }) || obra.lugarPerto(c, { menos, sobre: true }, 120)
+    const novo = (p && obra.cabe(p, { menos, sobre: true }) && p) || obra.lugarPerto(p || c, { menos, sobre: true }) || obra.lugarPerto(c, { menos, sobre: true }, LUGAR_MAIS_LONGE * 2)
     // Sem lugar nenhum por perto a casa fica onde estava: some de vez, nunca.
     if (!novo) { obra.tiradas.delete(c); continue }
     const casa = { ...c, x: curto(novo.x), y: curto(novo.y), giro: novo.giro }
@@ -89,17 +102,22 @@ function ajeitar(obra, caixa) {
 }
 /** Tudo o que nasceu sozinho e ficou debaixo de uma casa dele sai. */
 function afastar(obra, casa) {
-  const raio = comprimento(casa.w, casa.d) / 2 + 3
+  const raio = raioDa(casa)
   const saem = []
   obra.casas.perto(casa.x - raio, casa.y - raio, casa.x + raio, casa.y + raio, (c) => {
     if (c === casa || c.mao || c.tranca || !obra.viva(c)) return false
-    if (!obra.cabe(c, { menos: new Set([c.id]), seco: 0 })) saem.push(c)
+    if (!obra.cabe(c, { menos: new Set([c.id]), seco: 0 }) || longeDoRetangulo(...portaDe(casa, 0.8), c) < 0.7) saem.push(c)
     return false
   })
   for (const c of saem) {
     obra.tirar(c)
     for (const o of obra.estado.objetos) if (o.casa === c.id && !o.mao) obra.tirar(o)
   }
+  abrirEspaco(obra, casa, raio)
+}
+const raioDa = (casa) => comprimento(casa.w, casa.d) / 2 + 3
+/** A árvore da mata e a horta do vizinho que ficaram debaixo da casa saem. */
+function abrirEspaco(obra, casa, raio) {
   obra.objetos.perto(casa.x - raio, casa.y - raio, casa.x + raio, casa.y + raio, (o) => {
     if (!o.mao && obra.viva(o) && !cabeOObjeto(obra, o)) obra.tirar(o)
     return false
@@ -132,6 +150,7 @@ function encher(obra, caixa, semente) {
         const casa = nascer(obra, area, medida, s, lado, rua, q)
         if (casa) {
           obra.porCasa(casa)
+          abrirEspaco(obra, casa, raioDa(casa))
           nascidas.push(casa)
           s += casa.w + entreDois(USOS[area.uso].vao, q(8)) * (0.5 + area.folga)
         } else s += PASSO_QUE_NAO_COUBE
@@ -253,26 +272,28 @@ function sebe(obra, casa, em, q) {
 const refeita = (area, refazer) => Boolean(refazer && refazer(...centroDoPoligono(contornoDaArea(area))))
 /** O templo escolhe o lugar antes das ruas e das casas: elas é que se arrumam em volta dele. */
 function templos(obra, caixa, semente, refazer) {
-  const { casas, vazios, areas } = obra.estado
+  const { casas, areas } = obra.estado
   for (const area of areas) {
     if (area.uso !== 'templo' || !tocam(caixaDaArea(area), caixa)) continue
     const velho = casas.find((c) => c.especial && c.area === area.id && obra.viva(c))
     // Ele tirou o templo dali: não volta sozinho.
-    if (!velho && casas.some((c) => c.area === area.id) && !refeita(area, refazer)) continue
+    if (!velho && area.montada && !refeita(area, refazer)) continue
     if (velho && (velho.mao || velho.tranca || (!refeita(area, refazer) && [[-1, -1], [1, 1], [1, -1], [-1, 1]].every(([u, v]) => naArea(area, velho.x + u * 3, velho.y + v * 3))))) continue
-    if (vazios.some((v) => v.w > 9 && naArea(area, v.x, v.y)) && !velho) continue
     if (velho) obra.tirar(velho)
     for (const o of obra.estado.objetos) if (o.area === area.id && !o.mao) obra.tirar(o)
     templo(obra, area, semente)
+    obra.montadas.add(area.id)
   }
 }
 function especiais(obra, caixa, semente, refazer) {
   for (const area of obra.estado.areas) {
     if (!tocam(caixaDaArea(area), caixa)) continue
-    if (area.uso === 'plantacao') rocas(obra, area, semente)
+    if (area.uso === 'plantacao') rocas(obra, area, semente, caixa)
     if (area.uso !== 'praca') continue
-    if ([...obra.estado.objetos, ...obra.novas.objetos].some((o) => o.area === area.id && obra.viva(o)) && !refeita(area, refazer)) continue
+    // O chafariz que ele tirou não volta sozinho.
+    if (area.montada && !refeita(area, refazer)) continue
     praca(obra, area, semente)
+    obra.montadas.add(area.id)
   }
 }
 
@@ -337,6 +358,7 @@ function templo(obra, area, semente) {
   if (!lugar) return
   const q = (v) => sorte(area.semente, semente, v)
   const feita = obra.porCasa({ ...vestir({ id: obra.id(), ...lugar, x: curto(lugar.x), y: curto(lugar.y), area: area.id, uso: 'templo', nasceu: area.estilo, andares: 4, loja: 'templo', especial: true }, USOS.templo, q), aguas: 1, atraves: true, chamine: false })
+  abrirEspaco(obra, feita, raioDa(feita))
   obra.porObjeto({ id: obra.id(), peca: 'patio', x: feita.x, y: feita.y, giro: 0, tam: 1, raio: curto(Math.min(m.r, feita.d * 0.72)), jeito: 1, area: area.id })
   const [co, si] = [Math.cos(giro), Math.sin(giro)]
   for (const lado of [-1, 1]) for (let k = 0; k < 4; k += 1) {
@@ -348,7 +370,7 @@ function templo(obra, area, semente) {
 }
 
 /** Roças viradas para o lado comprido do campo, cada uma do seu tamanho, encolhendo para caber na beira. */
-function rocas(obra, area, semente) {
+function rocas(obra, area, semente, caixa) {
   const p = contornoDaArea(area)
   const a = eixoDoPoligono(p)
   const [co, si] = [Math.cos(a), Math.sin(a)]
@@ -369,7 +391,8 @@ function rocas(obra, area, semente) {
       let r = { x: curto(cx + (u + w / 2) * co - (v + d / 2) * si), y: curto(cy + (u + w / 2) * si + (v + d / 2) * co), giro: naVolta(a), w, d }
       u += w + 1.5
       for (let k = 0; k < 4 && r; k += 1) {
-        if (dentro(r) && obra.cabe(r, { folga: 0.6, seco: 2.4 }) && !obra.objetos.perto(r.x - r.w / 2, r.y - r.w / 2, r.x + r.w / 2, r.y + r.w / 2, (o) => obra.viva(o) && (o.mao || o.casa !== undefined || o.area === area.id) && longeDoRetangulo(o.x, o.y, r) < raioDoObjeto(o) * (o.w ? 0.4 : 0.9))) {
+        // Fora da caixa do gesto a obra não sabe o que está de pé.
+        if (naCaixa(r, caixa) && dentro(r) && obra.cabe(r, { folga: 0.6, seco: 2.4 }) && !obra.objetos.perto(r.x - r.w / 2, r.y - r.w / 2, r.x + r.w / 2, r.y + r.w / 2, (o) => obra.viva(o) && (o.mao || o.casa !== undefined || o.area === area.id) && longeDoRetangulo(o.x, o.y, r) < raioDoObjeto(o) * (o.w ? 0.4 : 0.9))) {
           obra.objetos.perto(r.x - r.w / 2, r.y - r.w / 2, r.x + r.w / 2, r.y + r.w / 2, (o) => { if (!o.mao && obra.viva(o) && longeDoRetangulo(o.x, o.y, r) < 0.6) obra.tirar(o); return false })
           obra.porObjeto({ ...r, w: curto(r.w), d: curto(r.d), id: obra.id(), peca: 'lavoura', jeito: Math.floor(sorte(area.semente, semente, j, i) * 4), ao: q(5) < 0.7, area: area.id })
           r = null
@@ -384,18 +407,23 @@ function rocas(obra, area, semente) {
 // ---------------------------------------------------------------- caminho até a rua
 
 /** Casa posta à mão longe da rua ganha um caminho de terra até ela, por fora do que está de pé. */
-function caminhos(obra, caixa) {
-  const { estado } = obra
-  const donas = new Map([...estado.casas, ...obra.novas.casas].filter((c) => obra.viva(c)).map((c) => [c.id, c]))
-  for (const rua of estado.ruas) {
+function caminhos(antes, caixa) {
+  const estado = antes.pronta()
+  const donas = new Map(estado.casas.map((c) => [c.id, c]))
+  const velhos = estado.ruas.filter((r) => r.dona !== undefined)
+  const pedem = estado.casas.filter((c) => (c.mao || c.tranca || c.especial) && naCaixa(c, alargar(caixa, 6)))
+  if (!velhos.length && !pedem.length) return estado
+  // O caminho vai até longe: a obra do gesto só conhece o que está perto dele.
+  const obra = new Obra(estado, alargar(caixa, CAMINHO_MAIS_LONGO + 14))
+  for (const rua of velhos) {
     if (rua.dona === undefined) continue
     const casa = donas.get(rua.dona)
-    const p = casa && portaDe(casa)
-    if (casa && comprimento(p[0] - rua.p[0][0], p[1] - rua.p[0][1]) < 0.4 && !naCaixa(casa, caixa) && !tocam(caixaDaLinha(linhaDaRua(rua)), caixa)) continue
+    if (casa && longeDoRetangulo(...rua.p[0], casa) < 0.4 && !naCaixa(casa, caixa) && !tocam(caixaDaLinha(linhaDaRua(rua)), caixa)) continue
     obra.tirar(rua)
     if (casa && !obra.temRua(casa)) caminho(obra, casa)
   }
-  for (const c of donas.values()) if ((c.mao || c.tranca || c.especial) && naCaixa(c, alargar(caixa, 6)) && !obra.temRua(c)) caminho(obra, c)
+  for (const c of pedem) if (!obra.temRua(c)) caminho(obra, c)
+  return obra.pronta()
 }
 
 function caminho(obra, casa) {
@@ -404,7 +432,7 @@ function caminho(obra, casa) {
   if (!alvo) return
   const M = novaMalha1(alargar([Math.min(px, alvo.x), Math.min(py, alvo.y), Math.max(px, alvo.x), Math.max(py, alvo.y)], 14))
   // 1 = não passa. A casa entra um pouco maior, para o caminho não raspar a parede.
-  obra.casas.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (c) => { if (obra.viva(c)) pintarPoligono(M, cantosCom(c, 0.9), (q) => { M.m[q] = 1 }); return false })
+  obra.casas.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (c) => { if (obra.viva(c)) pintarPoligono(M, cantosCom(c, 1), (q) => { M.m[q] = 1 }); return false })
   obra.muros.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (s) => { pintarPoligono(M, cantosCom({ x: (s.a[0] + s.b[0]) / 2, y: (s.a[1] + s.b[1]) / 2, giro: Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]), w: comprimento(s.b[0] - s.a[0], s.b[1] - s.a[1]), d: s.r * 2 }, 1), (q) => { M.m[q] = 1 }); return false })
   obra.objetos.perto(M.x0, M.y0, M.x0 + M.L, M.y0 + M.A, (o) => { if (o.mao && obra.viva(o) && o.peca !== 'patio') { const q = casaDaMalha(M, o.x, o.y); if (q >= 0) M.m[q] = 1 } return false })
   if (obra.campo) for (let q = 0; q < M.m.length; q += 1) if (obra.molhado(M.x0 + (q % M.L) + 0.5, M.y0 + Math.floor(q / M.L) + 0.5, 0.8)) M.m[q] = 1
@@ -415,16 +443,26 @@ function caminho(obra, casa) {
     for (let k = 0; k <= n; k += 1) { const q = casaDaMalha(M, s.a[0] + ((s.b[0] - s.a[0]) * k) / n, s.a[1] + ((s.b[1] - s.a[1]) * k) / n); if (q >= 0) chega[q] = 1 }
     return false
   })
-  const inicio = casaDaMalha(M, ...portaDe(casa, 1.2))
-  if (inicio < 0) return
-  const fim = buscar(M, inicio, chega)
-  if (!fim) return
+  // Com a frente tapada por outra casa dele, o caminho sai de lado ou pelos fundos.
+  const saida = SAIDAS.map((lado) => saidaDe(casa, lado)).map(([de, ate]) => ({ de, ate, q: casaDaMalha(M, ...ate) })).filter((s) => s.q >= 0 && !M.m[s.q])
+  let fim = null
+  const por = saida.find((s) => (fim = buscar(M, s.q, chega)))
+  if (!por) return
   const pontos = fim.map((q) => [M.x0 + (q % M.L) + 0.5, M.y0 + Math.floor(q / M.L) + 0.5])
-  const p = puxarReto(M, [portaDe(casa, 0), portaDe(casa, 1.2), ...pontos.slice(1)])
-  const rua = obra.porRua({ id: obra.id(), p: p.map(([x, y]) => [curto(x), curto(y)]), reta: p.length < 3, largura: 1.3, chao: 'terra-batida', dona: casa.id, beco: true, mao: false, chave: casa.id })
+  // A curva do programa passa por fora das quinas e raspava na casa do lado: aqui a quina é cortada por dentro.
+  const livre = passagemLivre(obra, casa)
+  const p = cortarQuinas(livre, puxarReto(M, livre, [por.de, por.ate, ...pontos.slice(1)]))
+  const rua = obra.porRua({ id: obra.id(), p: p.map(([x, y]) => [curto(x), curto(y)]), reta: true, largura: LARGURA_DO_CAMINHO, chao: 'terra-batida', dona: casa.id, beco: true, mao: false, chave: casa.id })
   // O caminho abre passagem: o que nasceu sozinho em cima dele sai.
   const [x0, y0, x1, y1] = caixaDaLinha(linhaDaRua(rua))
   obra.objetos.perto(x0 - 3, y0 - 3, x1 + 3, y1 + 3, (o) => { if (!o.mao && obra.viva(o) && !cabeOObjeto(obra, o)) obra.tirar(o); return false })
+}
+/** Frente, os dois lados e fundos, em quartos de volta. */
+const SAIDAS = [0, 1, 3, 2]
+function saidaDe(c, lado) {
+  const a = c.giro + (lado * Math.PI) / 2
+  const meio = (lado % 2 ? c.w : c.d) / 2
+  return [0, 1.3].map((f) => [c.x - Math.sin(a) * (meio + f), c.y + Math.cos(a) * (meio + f)])
 }
 const cantosCom = (c, f) => { const [co, si, w, d] = [Math.cos(c.giro), Math.sin(c.giro), c.w / 2 + f, c.d / 2 + f]; return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [c.x + u * co - v * si, c.y + u * si + v * co]) }
 
@@ -450,9 +488,20 @@ function buscar(M, inicio, chega) {
   }
   return null
 }
+const LARGURA_DO_CAMINHO = 1.3
+/** O caminho cabe em linha reta de um ponto ao outro, sem raspar em casa nenhuma? */
+const passagemLivre = (obra, dela) => (a, b) => {
+  const m = LARGURA_DO_CAMINHO / 2 + 0.1
+  return !obra.casas.perto(Math.min(a[0], b[0]) - m, Math.min(a[1], b[1]) - m, Math.max(a[0], b[0]) + m, Math.max(a[1], b[1]) + m, (c) => c.id !== dela.id && obra.viva(c) && distanciaDoRetangulo(cantosDe(c), a, b) < m)
+}
+const cortarQuinas = (livre, p) => p.flatMap((b, i) => {
+  if (i === 0 || i === p.length - 1) return [b]
+  const corte = [p[i - 1], p[i + 1]].map((v) => { const l = comprimento(v[0] - b[0], v[1] - b[1]) || 1; const f = Math.min(1.4, l * 0.4) / l; return [b[0] + (v[0] - b[0]) * f, b[1] + (v[1] - b[1]) * f] })
+  return livre(...corte) ? corte : [b]
+})
 /** Tira as quinas que dá para cortar em linha reta sem bater em nada. */
-function puxarReto(M, p) {
-  const livre = (a, b) => { const n = Math.ceil(comprimento(b[0] - a[0], b[1] - a[1]) * 2); for (let k = 0; k <= n; k += 1) { const q = casaDaMalha(M, a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n); if (q < 0 || M.m[q]) return false } return true }
+function puxarReto(M, cabe, p) {
+  const livre = (a, b) => { if (!cabe(a, b)) return false; const n = Math.ceil(comprimento(b[0] - a[0], b[1] - a[1]) * 2); for (let k = 0; k <= n; k += 1) { const q = casaDaMalha(M, a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n); if (q < 0 || M.m[q]) return false } return true }
   const o = [p[0], p[1]]
   let i = 1
   while (i < p.length - 1) {

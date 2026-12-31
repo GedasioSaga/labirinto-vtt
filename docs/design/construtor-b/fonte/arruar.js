@@ -13,6 +13,8 @@ import { caixaDaLinha, ehNaAgua } from './obra.js'
 export const [FORA, LIVRE, RUA, OBSTACULO, OUTRA] = [0, 1, 2, 3, 4]
 const MARGEM = 16
 const LONGE = 60
+/** Quanto em volta da rua nova a distância se refaz: mais longe que isto nenhum quarteirão muda de nota. */
+const REFAZ_ATE = 1.5
 /** Rua menor que isto não leva a lugar nenhum. */
 const MENOR_RUA = 9
 /** Bairro já cheio destas ruas novas de uma vez não cresce mais: é a trava de uma conta que nunca acabaria. */
@@ -57,25 +59,27 @@ export function malhaDaArea(obra, area) {
   if (campo) for (let q = 0; q < M.m.length; q += 1) if (aguaEm(campo, M.x0 + (q % M.L) + 0.5, M.y0 + Math.floor(q / M.L) + 0.5) > -1.6) M.m[q] = OBSTACULO
   for (const m of estado.muros) pintarTraco(M, m.fechada ? [...m.p, m.p[0]] : m.p, m.largura / 2 + 1.2, (q) => { M.m[q] = OBSTACULO })
   for (const c of [...estado.casas, ...obra.novas.casas]) if ((c.mao || c.tranca || c.especial) && obra.viva(c) && tocam(caixaDosPontos(cantosDe(c)), caixa)) pintarPoligono(M, cantosDe({ ...c, w: c.w + 4, d: c.d + 4 }), (q) => { M.m[q] = OBSTACULO })
-  M.d = new Float32Array(M.m.length).fill(LONGE)
   for (const r of obra.todasAsRuas()) riscarRua(M, r)
-  M.beira = longeDoResto(M)
+  M.d = espalharDe(M, (v) => v === RUA)
+  M.beira = espalharDe(M, (v) => v !== LIVRE && v !== RUA)
   return M
 }
 
-function riscarRua(M, rua) {
+/** `ate`: até onde refazer a distância, com a malha já medida. */
+function riscarRua(M, rua, ate = 0) {
   if (ehNaAgua(rua) || rua.dona !== undefined) return
   const linha = enxugar(linhaDaRua(rua), 0.25)
-  if (!tocam(alargar(caixaDaLinha(linhaDaRua(rua)), LONGE), [M.x0, M.y0, M.x0 + M.L, M.y0 + M.A])) return
+  if (!tocam(alargar(caixaDaLinha(linhaDaRua(rua)), rua.largura), [M.x0, M.y0, M.x0 + M.L, M.y0 + M.A])) return
   const r = rua.largura / 2
-  pintarTraco(M, linha, LONGE * 0.7, (q, d) => { if (d - r < M.d[q]) M.d[q] = Math.max(0, d - r) })
+  if (ate) pintarTraco(M, linha, ate + r, (q, d) => { if (d - r < M.d[q]) M.d[q] = Math.max(0, d - r) })
   pintarTraco(M, linha, r + 0.2, (q) => { M.m[q] = RUA })
 }
 
-function longeDoResto(M) {
+/** A distância de cada casa da malha até a mais perto que `serve`. */
+function espalharDe(M, serve) {
   const { L, A, m } = M
   const d = new Float32Array(L * A)
-  for (let q = 0; q < d.length; q += 1) d[q] = m[q] === LIVRE || m[q] === RUA ? LONGE : 0
+  for (let q = 0; q < d.length; q += 1) d[q] = serve(m[q]) ? 0 : LONGE
   const passa = (q, v, c) => { if (d[v] + c < d[q]) d[q] = d[v] + c }
   for (let j = 1; j < A; j += 1) for (let i = 1; i < L - 1; i += 1) { const q = j * L + i; passa(q, q - 1, 1); passa(q, q - L, 1); passa(q, q - L - 1, 1.41); passa(q, q - L + 1, 1.41) }
   for (let j = A - 2; j >= 0; j -= 1) for (let i = L - 2; i > 0; i -= 1) { const q = j * L + i; passa(q, q + 1, 1); passa(q, q + L, 1); passa(q, q + L + 1, 1.41); passa(q, q + L - 1, 1.41) }
@@ -94,16 +98,18 @@ export function arruar(obra, area, semente) {
   const abrir = (p, grande, reta = false) => {
     const rua = { id: obra.id(), p: p.map(([x, y]) => [Math.round(x * 100) / 100, Math.round(y * 100) / 100]), ...ruaDaArea(area, grande), area: area.id, mao: false, chave: area.semente, ...(reta ? { reta: true } : null) }
     obra.porRua(rua)
-    riscarRua(M, rua)
+    riscarRua(M, rua, limite * REFAZ_ATE)
+    semRua = false
   }
   const nenhuma = !M.m.some((v, q) => v === RUA && M.beira[q] > 1)
+  let semRua = nenhuma
   if (nenhuma && area.tracado === 'grade') emGrade(M, area, limite, abrir)
   if (nenhuma && area.tracado === 'anel') emAnel(M, area, limite, abrir)
   const desiste = new Set()
   for (let volta = 0; volta < TETO_DE_RUAS; volta += 1) {
     const G = piorLugar(M, limite, desiste)
     if (!G) break
-    const p = melhorRua(M, G, area, limite, sorteio)
+    const p = melhorRua(M, G, area, limite, sorteio, semRua)
     if (p) abrir(p.linha, p.grande, area.tracado === 'grade')
     else desiste.add(G.q)
   }
@@ -142,8 +148,7 @@ function andar(M, x, y, dx, dy) {
   return { ate: ultimo, bateu: FORA }
 }
 
-function melhorRua(M, G, area, limite, sorteio) {
-  const semRua = M.d[G.q] >= LONGE * 0.69
+function melhorRua(M, G, area, limite, sorteio, semRua) {
   const base = semRua ? eixoDoPoligono(contornoDaArea(area)) : rumoDaRua(M, G) + (sorteio() - 0.5) * area.torto * 0.5
   let melhor = null
   for (let k = 0; k < 12; k += 1) {

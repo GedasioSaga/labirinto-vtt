@@ -1,5 +1,5 @@
 // A folha de provas: pinta um pedaço do mapa no node, sem navegador, e grava um JPG.
-// node docs/design/construtor-b/fonte/folha.cjs <saida.jpg> <cidade|capital|vazio> <x0,y0,x1,y1> [nivel] [noite]
+// node docs/design/construtor-b/fonte/folha.cjs <saida.jpg> <cidade|grande|vazio> <x0,y0,x1,y1> [nivel] [noite]
 const { pecas, noNode, daRaiz } = require('./montar.cjs')
 
 async function folha(estado, [x0, y0, x1, y1], nivel, saida, { noite = false, pintor = null, O = noNode('oficina.js') } = {}) {
@@ -28,6 +28,7 @@ if (require.main === module) {
   const [saida, qual, janela, nivel = '1', noite] = process.argv.slice(2)
   const O = noNode('oficina.js')
   let estado = O.terrenoVazio()
-  for (const passo of qual === 'cidade' ? O.passosDaCidade() : qual === 'capital' ? O.passosDaCapital() : []) { const r = passo(estado); if (r) ({ estado } = r) }
+  if (qual === 'grande') estado = O.cidadeGrande()
+  for (const passo of qual === 'cidade' ? O.passosDaCidade() : []) { const r = passo(estado); if (r) ({ estado } = r) }
   folha(estado, janela.split(',').map(Number), Number(nivel), saida, { noite: Boolean(noite), O }).then((r) => console.log(`${r.L}x${r.A}, ${r.azulejos} azulejos, ${r.media.toFixed(0)} ms em média, pior ${r.pior.toFixed(0)} ms`))
 }

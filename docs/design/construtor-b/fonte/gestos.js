@@ -2,12 +2,14 @@
  * OS GESTOS: cada um recebe o estado e devolve `{ estado, refs }`, com o que ficou escolhido depois dele. Puro: a tela, o
  * robô dos testes e a cidade pronta chamam estes mesmos gestos, por isso tudo o que nasce pronto se edita como o resto.
  */
-import { aguaEm, campoDoEstado } from '../../cidades/fonte/agua.js'
+import { aguaEm, campoDoEstado, tracoDaForma } from '../../cidades/fonte/agua.js'
 import { amostrar, caixaDosPontos, comprimento, cruzamentoDosTrechos, curto, dentroDoContorno, distanciaAoTrecho, enxugar, entre, medirLinha, pontoMaisPerto, sorte } from '../../cidades/fonte/contas.js'
 import { linhaDaRua } from '../../cidades/fonte/ruas.js'
+import { aprontarCampo } from './aguaDaMesa.js'
+import { desviarDasTrancadas, secarTrancadas } from './desvio.js'
 import { arrumar, arvoreDaqui, vestir } from './encher.js'
 import { tirarParalelas } from './arruar.js'
-import { alargar, cantosDe, casaDaMalha, centroDoPoligono, contornoDaMalha, girarPonto, juntarCaixas, mudarComPincel, naVolta, novaMalha1, pintarPoligono, pintarTraco, roda, tocam } from './geometria.js'
+import { alargar, caixaDaDiferenca, cantosDe, casaDaMalha, centroDoPoligono, contornoDaMalha, girarPonto, juntarCaixas, mudarComPincel, naVolta, novaMalha1, pintarPoligono, pintarTraco, roda, tocam } from './geometria.js'
 import { FEITIOS, MODELOS_DE_CASA, MURO_PADRAO, OBJETOS, USOS, acharCoisa, areaDoPonto, areaPeloId, caixaDaArea, comLista, contornoDaArea, listaDe, naArea, novaArea, pedacosDe, raioDoObjeto, tipoDaPeca, trocarCoisa } from './modelo.js'
 import { Obra, caixaDaLinha, ehNaAgua } from './obra.js'
 
@@ -109,7 +111,7 @@ const REFAZEM = new Set(['uso', 'folga', 'tamanho', 'torto', 'tracado', 'quintal
 export function mudarArea(estado, id, campos) {
   const antes = areaPeloId(estado, id)
   const uso = campos.uso && campos.uso !== antes.uso ? USOS[campos.uso] : null
-  let novo = trocarCoisa(estado, 'area', id, (a) => ({ ...a, ...campos, ...(uso ? { gente: { ...uso.gente }, quintal: uso.quintal ? { ...uso.quintal } : {} } : null) }))
+  let novo = trocarCoisa(estado, 'area', id, (a) => ({ ...a, ...campos, ...(uso ? { montada: false, gente: { ...uso.gente }, quintal: uso.quintal ? { ...uso.quintal } : {} } : null) }))
   const area = areaPeloId(novo, id)
   const refs = [{ tipo: 'area', id }]
   if (campos.estilo && campos.estilo !== antes.estilo) {
@@ -145,58 +147,33 @@ export function mudarForma(estado, ref, pontos, macia) {
 }
 /** Depois de mexer em uma coisa comprida: o que ela tocava e o que passou a tocar. */
 function assentar(estado, novo, ref) {
-  const caixaDe = (e) => { const c = acharCoisa(e, ref); return c ? caixaDaCoisa(ref.tipo, c) : null }
-  const caixa = juntarCaixas([caixaDe(estado), caixaDe(novo)].filter(Boolean))
+  const [antes, depois] = [acharCoisa(estado, ref), acharCoisa(novo, ref)]
+  const caixa = ondeMudou(ref.tipo, antes, depois)
+  if (!caixa) return { estado: novo, refs: [ref] }
+  if (ref.tipo === 'agua' || (depois || antes).feitio === 'cais') aprontarCampo(estado, novo)
   let pronto = novo
   if (ref.tipo === 'agua') pronto = secarTrancadas(pronto, caixa)
-  if (ref.tipo === 'rua' || ref.tipo === 'muro') pronto = trocarCoisa(pronto, ref.tipo, ref.id, (c) => (ehNaAgua(c) ? c : { ...c, p: desviar(pronto, c.p, c.largura / 2 + (ref.tipo === 'muro' ? 1.2 : 0.4), c.fechada) }))
   const area = ref.tipo === 'area' ? acharCoisa(novo, ref) : null
   const areas = area ? [raizDe(novo, area)] : ref.tipo === 'rua' && ehNaAgua(acharCoisa(novo, ref) || {}) ? [] : areasNaCaixa(novo, caixa)
   if (ref.tipo === 'rua' && ehNaAgua(acharCoisa(novo, ref) || {})) return { estado: pronto, refs: [ref] }
   return { estado: arrumar(pronto, { caixa, areas, semente: semente(estado) }), refs: [ref] }
 }
+/** A caixa do que mudou de verdade: puxar um ponto de uma rua comprida não mexe com a cidade inteira. */
+function ondeMudou(tipo, antes, depois) {
+  if (!antes || !depois) return caixaDaCoisa(tipo, antes || depois)
+  const [a, b] = [antes, depois].map((c) => (tipo === 'area' ? comVolta(contornoDaArea(c)) : tipo === 'rua' ? linhaDaRua(c) : tipo === 'agua' ? tracoDaForma(c) : c.fechada ? comVolta(c.p) : c.p))
+  const largo = (c) => c.raio || (tipo === 'agua' ? c.folga || 0 : (c.largura || 0) / 2)
+  const outro = largo(antes) !== largo(depois) || antes.faz !== depois.faz || antes.beira !== depois.beira || antes.fechada !== depois.fechada
+  const caixa = outro ? caixaDosPontos([...a, ...b]) : caixaDaDiferenca(a, b)
+  return caixa && alargar(caixa, Math.max(largo(antes), largo(depois)) + (tipo === 'area' ? 2 : 6))
+}
+const comVolta = (p) => [...p, p[0]]
 export function caixaDaCoisa(tipo, c) {
   if (tipo === 'area') return caixaDaArea(c)
   if (tipo === 'casa') return caixaDaCasa(c)
   if (tipo === 'objeto') { const r = raioDoObjeto(c) + 1; return [c.x - r, c.y - r, c.x + r, c.y + r] }
   if (tipo === 'rua') return alargar(caixaDaLinha(linhaDaRua(c)), c.largura / 2 + 1)
   return caixaDosPontos(c.p, (c.raio || c.largura || 2) + 6)
-}
-
-/** A linha desvia da casa trancada: passa rente a ela, do lado em que já ia. */
-function desviar(estado, p, folga, fechada) {
-  const caixa = caixaDosPontos(p, 14)
-  const presas = estado.casas.filter((c) => c.tranca && c.x > caixa[0] && c.x < caixa[2] && c.y > caixa[1] && c.y < caixa[3])
-  if (!presas.length) return p
-  let linha = amostrar(fechada ? [...linhaDaRua({ p: [...p, p[0]] })] : linhaDaRua({ p }), 1.2)
-  let mexeu = false
-  for (const c of presas) {
-    const R = comprimento(c.w, c.d) / 2 + folga + 0.3
-    const perto = linha.filter(([x, y]) => comprimento(x - c.x, y - c.y) < R)
-    if (!perto.length) continue
-    mexeu = true
-    const [a, b] = [perto[0], perto[perto.length - 1]]
-    const l = comprimento(b[0] - a[0], b[1] - a[1]) || 1
-    const [ux, uy] = l > 0.5 ? [(b[0] - a[0]) / l, (b[1] - a[1]) / l] : [1, 0]
-    const media = perto.reduce((s, [x, y]) => s + (x - c.x) * -uy + (y - c.y) * ux, 0)
-    const lado = media >= 0 ? 1 : -1
-    linha = linha.map(([x, y]) => {
-      if (comprimento(x - c.x, y - c.y) >= R) return [x, y]
-      const t = entre((x - c.x) * ux + (y - c.y) * uy, -R, R)
-      const n = lado * Math.sqrt(Math.max(0, R * R - t * t))
-      return [c.x + ux * t - uy * n, c.y + uy * t + ux * n]
-    })
-  }
-  return mexeu ? arredondar(enxugar(linha, 0.25)) : p
-}
-/** A água não leva a casa trancada: em volta dela fica uma ilhota. */
-function secarTrancadas(estado, caixa) {
-  const campo = campoDoEstado(estado)
-  const molhadas = campo ? estado.casas.filter((c) => c.tranca && c.x > caixa[0] - 8 && c.x < caixa[2] + 8 && c.y > caixa[1] - 8 && c.y < caixa[3] + 8 && aguaEm(campo, c.x, c.y) > -comprimento(c.w, c.d) / 2 - 1) : []
-  if (!molhadas.length) return estado
-  let { proximo } = estado
-  const ilhotas = molhadas.map((c) => ({ id: proximo++, faz: 'terra', p: [[c.x, c.y], [curto(c.x + 0.2), c.y]], raio: curto(comprimento(c.w, c.d) / 2 + 3.4), beira: 'falesia', nome: 'Ilhota' }))
-  return { ...estado, proximo, agua: { ...estado.agua, formas: [...estado.agua.formas, ...ilhotas] } }
 }
 
 export const puxarPonto = (estado, ref, i, x, y) => mudarForma(estado, ref, pontosDe(estado, ref).map((p, k) => (k === i || (i === 0 && ehVolta(estado, ref) && k === pontosDe(estado, ref).length - 1) ? [x, y] : p)))
@@ -230,7 +207,7 @@ export function novaRua(estado, pontos, { largura = 3, chao = 'paralelepipedo', 
   let novo = { ...estado, proximo: estado.proximo + 1, ruas: [...estado.ruas, rua] }
   const refs = [{ tipo: 'rua', id: rua.id }]
   if (feitio === 'quebramar' || feitio === 'pier') return { estado: novo, refs }
-  novo = trocarCoisa(novo, 'rua', rua.id, (r) => ({ ...r, p: desviar(novo, r.p, r.largura / 2 + 0.4) }))
+  novo = desviarDasTrancadas(novo, caixaDaLinha(linhaDaRua(rua)))
   const linha = linhaDaRua(acharCoisa(novo, refs[0]))
   if (comCasas && !feitio) {
     const livres = linha.filter(([x, y]) => !areaDoPonto(estado, x, y))
@@ -470,6 +447,15 @@ function comOsDeles(estado, refs) {
   for (const r of estado.ruas) if (s.casas.has(r.dona)) s.ruas.add(r.id)
   return s
 }
+/** O trancado não vai junto quando o bairro anda ou sai. */
+function largarTrancadas(estado, s) {
+  for (const c of estado.casas) {
+    if (!c.tranca || !s.casas.delete(c.id)) continue
+    for (const o of estado.objetos) if (o.casa === c.id) s.objetos.delete(o.id)
+    for (const r of estado.ruas) if (r.dona === c.id) s.ruas.delete(r.id)
+  }
+  return s
+}
 export const presa = (estado, refs) => refs.some((r) => acharCoisa(estado, r)?.tranca)
 
 /** `muda([x, y])` e `giro` valem para tudo o que está nos conjuntos. */
@@ -489,7 +475,7 @@ function transformar(estado, s, muda, giro) {
 
 export function transformarTudo(estado, refs, muda, giro = 0) {
   if (!refs.length || presa(estado, refs)) return null
-  const s = comOsDeles(estado, refs)
+  const s = largarTrancadas(estado, comOsDeles(estado, refs))
   // O quintal que nasceu com a casa não viaja: a casa sai do lote e o lote fica vazio.
   if (!s.areas.size) for (const o of estado.objetos) if (s.casas.has(o.casa) && !refs.some((r) => r.tipo === 'objeto' && r.id === o.id) && o.peca !== 'puxado') s.objetos.delete(o.id)
   const t = transformar(estado, s, muda, giro)
@@ -501,7 +487,7 @@ export function transformarTudo(estado, refs, muda, giro = 0) {
   const caixa = juntarCaixas([...caixas, ...refs.map((r) => caixaDaCoisa(r.tipo, acharCoisa(novo, r)))])
   const soNaAgua = refs.every((r) => r.tipo === 'rua' && ehNaAgua(acharCoisa(estado, r)))
   if (soNaAgua) return { estado: novo, refs }
-  if (s.formas.size) novo = secarTrancadas(novo, caixa)
+  if (s.formas.size) { aprontarCampo(estado, novo); novo = secarTrancadas(novo, caixa) }
   const mexeRua = s.areas.size || s.muros.size || s.formas.size || refs.some((r) => r.tipo === 'rua')
   const areas = mexeRua ? [...new Set([...areasNaCaixa(novo, caixa)])] : []
   return { estado: arrumar(novo, { caixa, areas, semente: semente(estado) }), refs }
@@ -556,6 +542,7 @@ export function colar(estado, copia, x, y) {
   com = { ...com, casas: com.casas.map((c) => (c.id >= estado.proximo ? comArea(com, c) : c)) }
   const refs = copia.refs.map((r) => ({ tipo: r.tipo, id: ids.get(r.id) })).filter((r) => acharCoisa(com, r))
   if (!refs.length) return null
+  aprontarCampo(estado, com)
   const caixa = juntarCaixas(refs.map((r) => caixaDaCoisa(r.tipo, acharCoisa(com, r))))
   const mexeRua = comBairro || copia.ruas.some((r) => r.dona === undefined) || copia.muros.length || copia.formas.length
   return { estado: arrumar(com, { caixa, areas: mexeRua ? areasNaCaixa(com, caixa) : [], semente: semente(estado) }), refs }
@@ -565,8 +552,7 @@ export function colar(estado, copia, x, y) {
 export function apagar(estado, refs) {
   const livres = refs.filter((r) => { const c = acharCoisa(estado, r); return c && !c.tranca })
   if (!livres.length) return null
-  const s = comOsDeles(estado, livres)
-  for (const c of estado.casas) if (c.tranca && s.casas.has(c.id)) { s.casas.delete(c.id); for (const o of estado.objetos) if (o.casa === c.id) s.objetos.delete(o.id); for (const r of estado.ruas) if (r.dona === c.id) s.ruas.delete(r.id) }
+  const s = largarTrancadas(estado, comOsDeles(estado, livres))
   // Apagar um pedaço devolve o chão ao bairro: as casas de lá saem, as ruas ficam, e o bairro enche de novo.
   const soPedacos = livres.every((r) => r.tipo !== 'area' || areaPeloId(estado, r.id).pai !== null)
   const ruas = estado.ruas.filter((r) => !s.ruas.has(r.id) || (s.areas.size && soPedacos && r.dona === undefined && !livres.some((l) => l.tipo === 'rua' && l.id === r.id)))
@@ -579,6 +565,7 @@ export function apagar(estado, refs) {
     agua: s.formas.size ? { ...estado.agua, formas: estado.agua.formas.filter((f) => !s.formas.has(f.id)) } : estado.agua,
     vazios: comVazios(estado, caidas), capinados: verdes.length ? [...estado.capinados.slice(-120), ...verdes.map((o) => ({ p: [[o.x, o.y]], raio: 1.5 }))] : estado.capinados,
   }
+  aprontarCampo(estado, novo)
   const mexeRua = s.areas.size || livres.some((r) => ['rua', 'muro', 'agua'].includes(r.tipo))
   if (livres.every((r) => r.tipo === 'objeto')) return { estado: novo, refs: [] }
   // Apagou a rua: não nasce outra igual no lugar. As casas que davam só para ela saem.

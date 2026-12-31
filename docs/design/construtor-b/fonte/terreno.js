@@ -1,7 +1,7 @@
 /** Os pontos de partida: o terreno vazio da semente 7, a cidade pronta e a capital. As duas saem dos mesmos gestos da mão. */
 import { aguaEm, campoDoEstado } from '../../cidades/fonte/agua.js'
 import { curto, distanciaAoTrecho, ruido, sorte } from '../../cidades/fonte/contas.js'
-import { colar, copiar, desenharArea, mudarArea, novaCasa, novaRua, novoMuro } from './gestos.js'
+import { desenharArea, mudarArea, novaCasa, novaRua, novoMuro } from './gestos.js'
 import { criarEstado } from './modelo.js'
 
 export const SEMENTE = 7
@@ -13,16 +13,20 @@ const COSTA = [[-30, -30], [66, -30], [84, 34], [66, 84], [80, 134], [98, 172], 
 const RIO = [[590, 96], [486, 132], [392, 104], [300, 142], [226, 152], [160, 184], [84, 192]]
 const QUEBRA_MAR = [[90, 232], [66, 238], [46, 226], [40, 206]]
 
-export function terrenoVazio() {
-  let estado = criarEstado(LARGURA, ALTURA, SEMENTE)
+/** `fator`: o mesmo desenho num mapa maior, para a cidade grande. */
+export function terrenoVazio(fator = 1) {
+  const [largura, altura] = [LARGURA, ALTURA].map((v) => Math.round(v * fator))
+  const costa = COSTA.map(([x, y]) => [x, y * fator])
+  const rio = RIO.map(([x, y]) => [80 + (x - 80) * fator, y * fator])
+  let estado = criarEstado(largura, altura, SEMENTE)
   const por = (lista) => lista.map((c) => ({ id: estado.proximo++, ...c }))
   estado = { ...estado, proximo: 1 }
   const formas = por([
-    { faz: 'agua', p: COSTA, beira: 'praia', nome: 'Mar' },
-    { faz: 'agua', p: RIO, raio: 5.2, beira: 'praia', nome: 'Rio' },
+    { faz: 'agua', p: costa, beira: 'praia', nome: 'Mar' },
+    { faz: 'agua', p: rio, raio: 5.2, beira: 'praia', nome: 'Rio' },
   ])
   estado.agua = { ...estado.agua, formas }
-  estado.ruas = por([{ p: QUEBRA_MAR, largura: 4, chao: 'cascalho', feitio: 'quebramar', mao: true, chave: 1 }])
+  estado.ruas = por([{ p: QUEBRA_MAR.map(([x, y]) => [x, y + (fator - 1) * 200]), largura: 4, chao: 'cascalho', feitio: 'quebramar', mao: true, chave: 1 }])
   estado.objetos = por(mata(estado))
   return estado
 }
@@ -32,7 +36,8 @@ function mata(estado) {
   const campo = campoDoEstado(estado)
   const o = []
   const passo = 4.1
-  for (let j = 0; j * passo < ALTURA; j += 1) for (let i = 0; i * passo < LARGURA; i += 1) {
+  const { largura, altura } = estado
+  for (let j = 0; j * passo < altura; j += 1) for (let i = 0; i * passo < largura; i += 1) {
     const q = (v) => sorte(SEMENTE, i, j, v)
     const [x, y] = [curto((i + q(1)) * passo), curto((j + q(2)) * passo)]
     const agua = aguaEm(campo, x, y)
@@ -47,7 +52,7 @@ function mata(estado) {
   }
   // Palmeiras soltas na areia: dizem que ali é praia, sem virar fileira.
   for (let k = 0; k < 60; k += 1) {
-    const [x, y] = [curto(60 + sorte(SEMENTE, k, 31) * 50), curto(sorte(SEMENTE, k, 32) * ALTURA)]
+    const [x, y] = [curto(60 + sorte(SEMENTE, k, 31) * 50), curto(sorte(SEMENTE, k, 32) * altura)]
     const agua = aguaEm(campo, x, y)
     if (agua < -5 && agua > -9 && sorte(SEMENTE, k, 33) < 0.6) o.push({ peca: `palmeira${k % 2}`, x, y, giro: curto(k), tam: 1 })
   }
@@ -77,21 +82,24 @@ export function passosDaCidade() {
   ]
 }
 
-const SOLO_DA_CAPITAL = [
-  ['densas', 'vinho'], ['simples', 'barro'], ['comercio', 'ardosia'], ['densas', 'ardosia'], ['simples', 'palha'], ['nobre', 'barro'], ['oficina', 'musgo'], ['densas', 'barro'],
-]
-/** A capital: a cidade pronta mais bairros grandes em volta, até umas três mil casas. É a prova de peso. */
-export function passosDaCapital() {
-  const bloco = (x, y, w, h, k) => {
-    const [uso, cor] = SOLO_DA_CAPITAL[k % SOLO_DA_CAPITAL.length]
-    const t = (v) => (sorte(k, v, 3) - 0.5) * 9
-    return (e) => desenharArea(e, [[x + t(1), y + t(2)], [x + w / 2, y + t(3)], [x + w + t(4), y + t(5)], [x + w + t(6), y + h + t(7)], [x + w / 2, y + h + t(8)], [x + t(9), y + h + t(10)]], { uso, cor, curva: true })
+const FATOR_DA_GRANDE = 1.5
+const SOLO_DA_GRANDE = [['densas', 'vinho'], ['densas', 'barro'], ['comercio', 'ardosia'], ['densas', 'ardosia'], ['simples', 'palha'], ['densas', 'barro'], ['oficina', 'musgo'], ['densas', 'vinho'], ['nobre', 'barro']]
+/** A cidade grande: umas três mil casas em bairros apertados. É a prova de peso, e sai dos mesmos gestos. */
+export function cidadeGrande() {
+  let estado = terrenoVazio(FATOR_DA_GRANDE)
+  const [w, h] = [78, 66]
+  let k = 0
+  const fazer = (r) => { if (r) estado = r.estado; return r }
+  for (const p of [[[840, 330], [560, 306], [330, 322], [116, 306]], [[420, 40], [404, 200], [430, 330], [410, 560]], [[640, 40], [650, 260], [632, 560]]]) fazer(novaRua(estado, p, { largura: 4.6, comCasas: false }))
+  for (let y = 6; y + h < estado.altura - 4; y += h + 3) for (let x = 112 + ((y / 7) % 9); x + w < estado.largura - 4; x += w + 3) {
+    const t = (v) => (sorte(k, v, 3) - 0.5) * 10
+    const [uso, cor] = SOLO_DA_GRANDE[k % SOLO_DA_GRANDE.length]
+    k += 1
+    const r = fazer(desenharArea(estado, [[x + t(1), y + t(2)], [x + w / 2, y + t(3)], [x + w + t(4), y + t(5)], [x + w + t(6), y + h + t(7)], [x + w / 2, y + h + t(8)], [x + t(9), y + h + t(10)]], { uso, cor }))
+    if (r && uso === 'densas') fazer(mudarArea(estado, r.refs[0].id, { tamanho: 0, folga: 0.1 }))
   }
-  const lugares = []
-  for (let j = 0; j < 4; j += 1) for (let i = 0; i < 6; i += 1) lugares.push([108 + i * 74, [8, 260, 316, 60][j] + (i % 2) * 4, 68, j === 1 ? 48 : j === 2 ? 54 : 46])
-  return [...passosDaCidade(), ...lugares.map((l, k) => bloco(...l, k)), ...[[452, 170, 90, 76], [360, 128, 88, 40]].map((l, k) => bloco(...l, k * 3))]
+  return estado
 }
 
 /** Quantas casas há perto da costa: serve ao desafio do terreno. */
 export const pertoDaLinha = (linha, x, y) => { let d = Infinity; for (let i = 1; i < linha.length; i += 1) d = Math.min(d, distanciaAoTrecho(x, y, linha[i - 1][0], linha[i - 1][1], linha[i][0], linha[i][1])); return d }
-export { colar, copiar, mudarArea }

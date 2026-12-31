@@ -12,6 +12,7 @@ export const FOLGA_DA_RUA = 0.12
 export const FOLGA_DO_MURO = 0.9
 /** A porta a mais que isto da beira da rua já não dá para ela. */
 export const LONGE_DA_RUA = 3.7
+const PERTO = 14
 /** Quanto de seco a casa pede; no porto ela chega mais perto. */
 const SECO = { porto: 1.1 }
 const SECO_COMUM = 2.4
@@ -26,40 +27,48 @@ export const ehNaAgua = (rua) => rua.feitio === 'quebramar' || rua.feitio === 'p
 const deChao = (o) => o.peca === 'patio'
 
 export class Obra {
-  constructor(estado, caixa) {
+  /** `volta`: quanto em redor da caixa a obra conhece. Nada se põe fora disso: lá ela não sabe o que está de pé. */
+  constructor(estado, caixa, volta = PERTO) {
     this.estado = estado
     this.caixa = caixa
+    this.conhece = alargar(caixa, volta - 8)
     this.campo = campoDoEstado(estado)
     this.proximo = estado.proximo
     this.tiradas = new Set()
+    this.donos = new Map()
+    /** Praça e templo que já ganharam as coisas deles: o que ele tirar de lá não volta sozinho. */
+    this.montadas = new Set()
     this.novas = { casas: [], objetos: [], ruas: [] }
     this.casas = new Grade()
     this.objetos = new Grade()
     this.trechos = new Grade()
     this.muros = new Grade()
     this.vazios = new Grade()
-    for (const c of estado.casas) if (c.x > caixa[0] - 12 && c.x < caixa[2] + 12 && c.y > caixa[1] - 12 && c.y < caixa[3] + 12) this.indicarCasa(c)
-    for (const o of estado.objetos) if (o.x > caixa[0] - 8 && o.x < caixa[2] + 8 && o.y > caixa[1] - 8 && o.y < caixa[3] + 8) this.indicarObjeto(o)
+    const [x0, y0, x1, y1] = alargar(caixa, volta)
+    for (const c of estado.casas) if (c.x > x0 && c.x < x1 && c.y > y0 && c.y < y1) this.indicarCasa(c)
+    for (const o of estado.objetos) if (o.x > x0 && o.x < x1 && o.y > y0 && o.y < y1) this.indicarObjeto(o)
     for (const r of estado.ruas) this.indicarRua(r)
     for (const m of estado.muros) this.indicarMuro(m)
-    for (const v of estado.vazios) if (v.x > caixa[0] - 12 && v.x < caixa[2] + 12 && v.y > caixa[1] - 12 && v.y < caixa[3] + 12) this.vazios.por(caixaDosPontos(cantosDe(v)), v)
+    for (const v of estado.vazios) if (v.x > x0 && v.x < x1 && v.y > y0 && v.y < y1) this.vazios.por(caixaDosPontos(cantosDe(v)), v)
   }
 
   id() { const n = this.proximo; this.proximo += 1; return n }
+  sabe(x, y) { return x > this.conhece[0] && x < this.conhece[2] && y > this.conhece[1] && y < this.conhece[3] }
   viva(coisa) { return !this.tiradas.has(coisa) }
   indicarCasa(c) { this.casas.por(caixaDosPontos(cantosDe(c)), c) }
   indicarObjeto(o) { const r = raioDoObjeto(o); this.objetos.por([o.x - r, o.y - r, o.x + r, o.y + r], o) }
   indicarRua(rua) {
     if (ehNaAgua(rua)) return
     const linha = linhaDaRua(rua)
-    if (!tocam(alargar(caixaDaLinha(linha), rua.largura), alargar(this.caixa, 14))) return
-    for (let i = 1; i < linha.length; i += 1) this.trechos.por(caixaDosPontos([linha[i - 1], linha[i]], rua.largura / 2), { a: linha[i - 1], b: linha[i], r: rua.largura / 2, rua })
+    const daqui = alargar(this.conhece, 10)
+    if (!tocam(alargar(caixaDaLinha(linha), rua.largura), daqui)) return
+    for (let i = 1; i < linha.length; i += 1) { const c = caixaDosPontos([linha[i - 1], linha[i]], rua.largura / 2); if (tocam(c, daqui)) this.trechos.por(c, { a: linha[i - 1], b: linha[i], r: rua.largura / 2, rua }) }
   }
   indicarMuro(m) {
     const linha = m.fechada ? [...m.p, m.p[0]] : m.p
     for (let i = 1; i < linha.length; i += 1) {
       const c = caixaDosPontos([linha[i - 1], linha[i]], m.largura / 2 + 1)
-      if (tocam(c, alargar(this.caixa, 14))) this.muros.por(c, { a: linha[i - 1], b: linha[i], r: m.largura / 2, muro: m })
+      if (tocam(c, alargar(this.conhece, 10))) this.muros.por(c, { a: linha[i - 1], b: linha[i], r: m.largura / 2, muro: m })
     }
   }
 
@@ -75,7 +84,14 @@ export class Obra {
     return nova
   }
 
-  dono(x, y) { return areaDoPonto(this.estado, x, y) }
+  /** A área deste ponto, lembrada por meio quadrado: a mesma pergunta volta milhares de vezes num gesto. */
+  dono(x, y) {
+    const [i, j] = [Math.floor(x * 2), Math.floor(y * 2)]
+    const q = j * 8192 + i
+    let a = this.donos.get(q)
+    if (a === undefined) this.donos.set(q, (a = areaDoPonto(this.estado, i / 2 + 0.25, j / 2 + 0.25)))
+    return a
+  }
   molhado(x, y, seco) { return this.campo ? aguaEm(this.campo, x, y) > -seco : false }
   todasAsRuas() { return [...this.estado.ruas.filter((r) => this.viva(r)), ...this.novas.ruas.filter((r) => this.viva(r))] }
 
@@ -94,13 +110,14 @@ export class Obra {
       const [a, b] = [P[e], P[(e + 1) % 4]]
       if (this.molhado(a[0], a[1], pede) || this.molhado((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, pede)) return false
     }
+    const [x0, y0, x1, y1] = [x - raio - 1, y - raio - 1, x + raio + 1, y + raio + 1]
+    // A pergunta mais barata que mais reprova vem primeiro: já tem casa aqui?
+    if (this.casas.perto(x0, y0, x1, y1, (c) => c !== r && this.viva(c) && !(menos && menos.has(c.id)) && !(sobre && !c.mao && !c.tranca) && comprimento(c.x - x, c.y - y) < raio + comprimento(c.w, c.d) / 2 && retangulosSeTocam(P, cantosDe(c), folga))) return false
     if (area) for (const [px, py] of P) {
       const dela = this.dono(px, py)
       if (!dela || (dela.id !== area.id && (USOS[dela.uso].semCasa || dela.uso === 'plantacao' || area.uso === 'plantacao' || (dela.pai ?? dela.id) !== (area.pai ?? area.id)))) return false
     }
-    const [x0, y0, x1, y1] = [x - raio - 1, y - raio - 1, x + raio + 1, y + raio + 1]
     if (this.trechos.perto(x0 - 1, y0 - 1, x1 + 1, y1 + 1, (s) => this.viva(s.rua) && !(menos && s.rua.dona && menos.has(s.rua.dona)) && !(sobre && s.rua.dona) && distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) < raio + s.r + FOLGA_DA_RUA && distanciaDoRetangulo(P, s.a, s.b) < s.r + FOLGA_DA_RUA)) return false
-    if (this.casas.perto(x0, y0, x1, y1, (c) => c !== r && this.viva(c) && !(menos && menos.has(c.id)) && !(sobre && !c.mao && !c.tranca) && comprimento(c.x - x, c.y - y) < raio + comprimento(c.w, c.d) / 2 && retangulosSeTocam(P, cantosDe(c), folga))) return false
     if (this.muros.perto(x0 - 1, y0 - 1, x1 + 1, y1 + 1, (s) => distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) < raio + s.r + FOLGA_DO_MURO && distanciaDoRetangulo(P, s.a, s.b) < s.r + FOLGA_DO_MURO)) return false
     if (this.objetos.perto(x0, y0, x1, y1, (o) => o.mao && this.viva(o) && !deChao(o) && !(menos && menos.has(o.id)) && (o.w ? retangulosSeTocam(P, cantosDe(o)) : longeDoRetangulo(o.x, o.y, r) < raioDoObjeto(o) * 0.7))) return false
     if (area && this.vazios.perto(x0, y0, x1, y1, (v) => retangulosSeTocam(P, cantosDe(v), -0.3))) return false
@@ -134,7 +151,7 @@ export class Obra {
 
   temRua(c) {
     const [x, y] = portaDe(c)
-    return this.trechos.perto(x - 8, y - 8, x + 8, y + 8, (s) => this.viva(s.rua) && (s.rua.dona === undefined || s.rua.dona === c.id) && distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) <= s.r + LONGE_DA_RUA)
+    return this.trechos.perto(x - 8, y - 8, x + 8, y + 8, (s) => this.viva(s.rua) && (s.rua.dona === c.id || s.rua.dona === undefined) && (s.rua.dona === c.id || distanciaAoTrecho(x, y, s.a[0], s.a[1], s.b[0], s.b[1]) <= s.r + LONGE_DA_RUA))
   }
 
   /** A casa solta perto de uma rua vira de frente para ela e encosta na calçada. */
@@ -153,7 +170,7 @@ export class Obra {
       for (let k = 0; k < n; k += 1) {
         const a = (k / n) * Math.PI * 2 + v
         const aqui = { ...r, x: r.x + Math.cos(a) * v, y: r.y + Math.sin(a) * v }
-        if (this.cabe(aqui, opcoes)) return aqui
+        if (this.sabe(aqui.x, aqui.y) && this.cabe(aqui, opcoes)) return aqui
       }
     }
     return null
@@ -164,7 +181,7 @@ export class Obra {
       for (let k = 0; k < n; k += 1) {
         const a = (k / n) * Math.PI * 2 + v
         const [x, y] = [o.x + Math.cos(a) * v, o.y + Math.sin(a) * v]
-        if (this.cabeRoda(x, y, raio, opcoes)) return { ...o, x, y }
+        if (this.sabe(x, y) && this.cabeRoda(x, y, raio, opcoes)) return { ...o, x, y }
       }
     }
     return null
@@ -177,6 +194,6 @@ export class Obra {
       const chegam = tiradas.size ? mais.filter((c) => !tiradas.has(c)) : mais
       return ficam.length === velhas.length && !chegam.length ? velhas : [...ficam, ...chegam]
     }
-    return { ...estado, proximo: this.proximo, casas: lista(estado.casas, novas.casas), objetos: lista(estado.objetos, novas.objetos), ruas: lista(estado.ruas, novas.ruas) }
+    return { ...estado, ...(this.montadas.size ? { areas: estado.areas.map((a) => (this.montadas.has(a.id) ? { ...a, montada: true } : a)) } : null), proximo: this.proximo, casas: lista(estado.casas, novas.casas), objetos: lista(estado.objetos, novas.objetos), ruas: lista(estado.ruas, novas.ruas) }
   }
 }

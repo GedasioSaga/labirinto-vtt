@@ -206,4 +206,20 @@ function cruzaCaixa(a, b, [x0, y0, x1, y1]) {
   }
   return t0 <= t1
 }
+/** Onde duas linhas diferem: a caixa dos pontos de uma que não estão na outra, ou `null` se são a mesma. */
+export function caixaDaDiferenca(a, b) {
+  const fora = [[a, b], [b, a]].flatMap(([p, q]) => p.filter((v, i) => {
+    let d = Infinity
+    for (let k = 1; k < q.length && d > 0.04; k += 1) d = Math.min(d, distanciaAoTrecho(v[0], v[1], q[k - 1][0], q[k - 1][1], q[k][0], q[k][1]))
+    if (d > 0.04) return true
+    // O trecho reto comprido pode mudar sem que a ponta mude.
+    const n = p[i + 1]
+    if (!n) return false
+    const [mx, my] = [(v[0] + n[0]) / 2, (v[1] + n[1]) / 2]
+    let m = Infinity
+    for (let k = 1; k < q.length && m > 0.04; k += 1) m = Math.min(m, distanciaAoTrecho(mx, my, q[k - 1][0], q[k - 1][1], q[k][0], q[k][1]))
+    return m > 0.04
+  }).flatMap((v) => { const i = p.indexOf(v); return [v, p[i + 1] || v, p[i - 1] || v] }))
+  return fora.length ? caixaDosPontos(fora) : null
+}
 export const encostarNoMapa = (estado, x, y, folga = 0) => [entre(x, folga, estado.largura - folga), entre(y, folga, estado.altura - folga)]
