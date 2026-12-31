@@ -6,6 +6,7 @@ import type { GestoDoMestre } from '../../regras/loja/agir'
 import type { LojaAoVivo, PessoaAoVivo } from '../../regras/loja/aoVivo'
 import type { ToastSink } from '../avisosDaPonte'
 import type { AppliedItems, HostResult, HostSession, HostWorld } from '../hostSession'
+import type { GestoDoLeilao } from '../sessao/leilaoNaLoja'
 import type { HostBridge, HostBridgeDeps } from './tiposDaPonte'
 
 export interface ContextoDaLojaNaPonte {
@@ -26,10 +27,11 @@ function pedidoDe(pessoa: PessoaAoVivo, loja: LojaAoVivo): string | null {
   const { nome, negocio, pagando } = pessoa
   if (negocio?.espera != null) return `${nome} oferece ${emMoedas(negocio.espera.valor)} em ${loja.nome}. A loja pede ${emMoedas(negocio.pedido)}.`
   if (pagando === null) return null
+  if (pagando.fiado === true) return `${nome} quer pendurar ${emMoedas(pagando.saldo)} em ${loja.nome}.`
   return pagando.saldo >= 0 ? `${nome} quer fechar a conta em ${loja.nome}: ${emMoedas(pagando.saldo)}.` : `${nome} quer vender em ${loja.nome} por ${emMoedas(-pagando.saldo)}.`
 }
 
-export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dispatch, completeItems }: ContextoDaLojaNaPonte): { acertarLojas: () => void; metodosDaLoja: Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja'> } {
+export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dispatch, completeItems }: ContextoDaLojaNaPonte): { acertarLojas: () => void; metodosDaLoja: Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja' | 'leilaoNaLoja'> } {
   /** O pedido de cada jogadora na Caixa. */
   const avisos = new Map<string, { texto: string; toastId: string }>()
   let vista = -1
@@ -59,19 +61,27 @@ export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dis
     if (relogio !== null) clearTimeout(relogio)
     relogio = vence === null ? null : setTimeout(vencer, Math.max(0, vence - clock()))
   }
-  /** Sem isto, a bandeja de quem caiu só voltaria à vitrine quando alguém mexesse no mapa. */
+  /** Sem isto, a bandeja de quem caiu só voltaria à vitrine quando alguém mexesse no mapa, e o martelo nunca bateria. A batida grava a venda. */
   function vencer(): void {
     relogio = null
     const session = lerSessao()
     if (session === null) return
-    void dispatch(session.soltarQuemCaiu(world()))
-    acertarLojas()
+    concluir(session.soltarQuemCaiu(world()))
     acertarRelogio()
+  }
+
+  /** O fiado que vence e a encomenda que chegou: aviso ao mestre, e recado à dona. A sessão diz cada um uma vez. */
+  function contarNovidades(session: HostSession): void {
+    for (const { aviso, para, recado } of session.novidadesDasLojas(world())) {
+      if (aviso !== '') toastSink.push('info', aviso, null, { grupo: 'Loja', sempreEmCaixa: true })
+      for (const playerId of para) void dispatch({ outbound: session.playerNote(playerId, recado, world()).outbound })
+    }
   }
 
   /** O painel e a Caixa do jeito das lojas de agora. Só refaz quando a sessão diz que algo mudou. */
   function acertarLojas(): void {
     const session = lerSessao()
+    if (session !== null) contarNovidades(session)
     const versao = session?.versaoDasLojas() ?? -1
     if (versao === vista) return
     vista = versao
@@ -113,6 +123,10 @@ export function criarLojaNaPonte({ deps, toastSink, lerSessao, world, clock, dis
       desfazerNaLoja(vendaId) {
         const session = lerSessao()
         return session === null ? 'A sala está fechada.' : concluir(session.desfazerNaLoja(vendaId, world()))
+      },
+      leilaoNaLoja(pinId, gesto: GestoDoLeilao) {
+        const session = lerSessao()
+        return session === null ? 'Abra a sala para levar uma peça ao martelo.' : concluir(session.leilaoNaLoja(pinId, gesto, world()))
       },
     },
   }

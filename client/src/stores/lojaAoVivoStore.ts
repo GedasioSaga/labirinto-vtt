@@ -7,7 +7,7 @@ import type { LojaAoVivo } from '../regras/loja/aoVivo'
  * Com a Visão de jogador aberta vale a sala de teste, como no cassino.
  */
 
-type PonteDaLoja = Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja'>
+type PonteDaLoja = Pick<HostBridge, 'responderNaLoja' | 'bilheteNaLoja' | 'desfazerNaLoja' | 'leilaoNaLoja'>
 
 let ponteDaSala: () => PonteDaLoja | null = () => null
 
