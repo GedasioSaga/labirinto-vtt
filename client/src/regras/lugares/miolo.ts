@@ -26,8 +26,8 @@ const PESO_DO_BECO = 0.25
 export interface Miolo {
   /** As ruas que ficam: a entrada olha para elas, e não para o beco que o lugar corta. */
   readonly rua: Uint8Array
-  /** O preço de um pedaço, com o canto e os lados em casas do mapa; `null` = não abre ali. Peça outra depois de cada `tomar`. */
-  readonly custo: () => (canto: Ponto, lados: Ponto) => number | null
+  /** O preço de um pedaço, com o canto e os lados em casas do mapa; `null` = não abre ali. `naAreia` = a areia da praia serve. Peça outra depois de cada `tomar`. */
+  readonly custo: (naAreia?: boolean) => (canto: Ponto, lados: Ponto) => number | null
   /** O pedaço é do lugar `id`: diz o que sai para ele caber, e o que está em volta passa a segurar os próximos. */
   readonly tomar: (id: string, canto: Ponto, lados: Ponto) => PedidoDeAbrir
 }
@@ -39,13 +39,15 @@ export function lerOMiolo(map: MapData, cidade: CidadeDoMapa): Miolo {
   const comuns = cidade.casas.filter((c) => c[MARCAS] === 0)
   // Sem as casas comuns e sem os becos do bairro sobra o que não abre espaço.
   const soOQueFica: MapData = { ...map, floor: map.floor.filter((p) => !idsDosBecos.has(p.id)), cidade: { ...cidade, casas: cidade.casas.filter((c) => c[MARCAS] !== 0) } }
-  const { ocupado: fixo, rua } = lerACidade(soOQueFica)
+  const { ocupado: fixo, rua, areia } = lerACidade(soOQueFica)
   const { colunas, linhas } = fixo
   const vazio = (): Ocupacao => ({ colunas, linhas, m: new Uint8Array(colunas * linhas) })
   const [meios, terra] = [vazio(), vazio()]
   const marcar = ({ m }: Ocupacao, x: number, y: number): void => {
     const [c, l] = [Math.floor(x), Math.floor(y)]
-    if (c >= 0 && l >= 0 && c < colunas && l < linhas) m[l * colunas + c] = 1
+    if (c < 0 || l < 0 || c >= colunas || l >= linhas) return
+    m[l * colunas + c] = 1
+    if (m === fixo.m) areia[l * colunas + c] = 0
   }
   const riscar = (onde: Ocupacao, { linha, largura }: RuaDaCena): void => {
     const meia = (largura / 2) * daGrade
@@ -65,8 +67,8 @@ export function lerOMiolo(map: MapData, cidade: CidadeDoMapa): Miolo {
   const abertas = new Set<number>()
   return {
     rua,
-    custo: () => {
-      const [presas, casas, deTerra] = [contador(fixo), contador(meios), contador(terra)]
+    custo: (naAreia = false) => {
+      const [presas, casas, deTerra] = [contador(naAreia ? { ...fixo, m: fixo.m.map((v, q) => v - areia[q]) } : fixo), contador(meios), contador(terra)]
       const teto = Math.min(CASAS_POR_LUGAR, Math.ceil(comuns.length * PARTE_POR_LUGAR), sobram)
       return ([c, l], [w, h]) => {
         if (presas(c, l, w, h) > 0) return null

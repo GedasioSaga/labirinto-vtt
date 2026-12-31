@@ -18,6 +18,9 @@ export interface MudancaDoMonumento {
   readonly x?: number
   readonly y?: number
   readonly giro?: number
+  /** Os dois botões do cartão pedem a partir de como ele estiver na hora da conta: o segundo clique soma ao primeiro, que ainda pode estar no worker. */
+  readonly gira?: number
+  readonly anda?: Ponto
   /** Em vezes o tamanho de catálogo. */
   readonly tamanho?: number
   /** Vazio = sem nome. */
@@ -39,6 +42,7 @@ export interface PorMonumento {
 export const MONUMENTO_NAO_GIRA = 'Há uma sala, parede ou outro desenho seu dentro dele que só anda reto: ele não gira. Nada mudou.'
 export const NAO_CABE = 'Não cabe assim: há rua, muro, água ou outra obra no caminho. Nada mudou.'
 const NAO_HA_LUGAR = 'Aqui ele não cabe: há rua, muro, água ou outra obra perto demais. Clique num lugar mais largo.'
+const PARADO: Ponto = [0, 0]
 /** O clique não precisa ser exato: ele procura o lugar até tão longe, em casas. */
 const PROCURA = 8
 /** A rua fica a no máximo tanto da frente do monumento. */
@@ -107,8 +111,9 @@ export function mudarMonumento(cena: CenaDaCidade, gesto: GestoDoMonumento): Res
   const antes = (cena.monumentos ?? []).find((m) => m.id === gesto.id)
   if (antes === undefined) return semMudar(cena)
   if (gesto.tipo === 'apagarMonumento') return semMudar({ ...cena, monumentos: (cena.monumentos ?? []).filter((m) => m.id !== gesto.id) })
-  const { tipo = antes.tipo, x = antes.x, y = antes.y, tamanho } = gesto.muda
-  const giro = (gesto.muda.giro ?? antes.giro) % (Math.PI * 2)
+  const { anda: [dx, dy] = PARADO, gira = 0 } = gesto.muda
+  const { tipo = antes.tipo, x = antes.x + dx, y = antes.y + dy, tamanho } = gesto.muda
+  const giro = (gesto.muda.giro ?? antes.giro + gira) % (Math.PI * 2)
   if (gesto.naoGira === true && giro !== antes.giro) return semMudar(cena, MONUMENTO_NAO_GIRA)
   const comNome = semANotaDoNome(gesto.muda, antes)
   if (tipo === antes.tipo && x === antes.x && y === antes.y && giro === antes.giro && tamanho === undefined) {

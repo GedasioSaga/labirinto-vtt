@@ -491,6 +491,14 @@ export interface Prop extends PlayerSecret, NoPiso, NaCamada {
   /** OS EFEITOS DA MÁQUINA (29/12/2026): o giro, o vapor, a fumaça, a faísca, a fornalha e a luz de janela, cada um com a chave e a barra dele
    *  (`lib/mobilia/efeitosDaPeca.ts`). Ausente = como nasce. Vai ao jogador. Grava o formato 43. */
   efeitos?: EfeitosDaPeca
+  /** O RELÓGIO parado (31/12/2026): a hora em que os ponteiros ficam. Ausente = marcam a hora da cena. Vai ao jogador. Grava o formato 63. */
+  relogio?: { readonly hora: number }
+  /** A CORRIDA DE ANIMAIS (31/12/2026, `./corrida.ts`): o que o mestre escolheu na pista. Só dele: diz quem ganha. Grava o formato 63. */
+  corrida?: import('./corrida').CorridaDeAnimais
+  /** A largada dada, só com o app aberto (`stores/corridasEmCurso.ts`). Não vai ao arquivo nem ao jogador. */
+  largada?: import('./corrida').LargadaDaCorrida
+  /** Campo de FIO, só no recorte do jogador: onde cada animal está nos próximos segundos. A leitura do disco o descarta. */
+  corridaNaTela?: import('./corrida').CorridaNaTela
   /** A LUZ DA PEÇA (29/12/2026, `lib/mobilia/luzDaPeca.ts`): a cor, o alcance e a força que o mestre escolheu. Só na peça que ilumina.
    *  Ausente = a luz da tabela. Vai ao jogador. Grava o formato 45. */
   luz?: LuzDaPeca

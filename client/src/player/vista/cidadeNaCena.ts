@@ -1,14 +1,14 @@
 import { Container, Graphics } from 'pixi.js'
 import type { Caixa } from '../../lib/texturas'
 import type { MovimentoDasPortas, PodeSoar } from '../../pixi/animadorDePortas'
-import { cidadeDoMapa } from '../../pixi/cidade/cenaDaCidade'
+import { cidadeDoMapa, solDaCidade } from '../../pixi/cidade/cenaDaCidade'
 import { criarCidadeNoPalco, type CidadeNoPalco } from '../../pixi/cidade/cidadeNoPalco'
 import { criarNomesDosMonumentos, nomesDaCidade } from '../../pixi/cidade/nomesDosMonumentos'
 import { criarPortoesNoPalco, type PortoesNoPalco } from '../../pixi/cidade/portoesNoPalco'
 import { criarTelhadosAbertos, type TelhadosAbertos } from '../../pixi/cidade/telhadosAbertos'
 import { prediosComGente, prediosDoMapa, type PredioDaObra } from '../../regras/cidade/imperio/tetosDasObras'
 import { portoesDePe } from '../../regras/cidade/portoes'
-import type { MapData, RegionPoint } from '../../types/map'
+import type { MapData, Periodo, RegionPoint } from '../../types/map'
 import { portaAVistaAntesEDepois } from '../quandoTocarSom'
 import { prefersReducedMotion } from './constantes'
 import { criarVeuDosTelhados, type VeuDosTelhados } from './veuDosTelhados'
@@ -21,10 +21,12 @@ export interface PortasDela {
 }
 
 export interface CidadeNaCena {
-  /** `comRuas: false` (o modo leve, a camada sem pintura): a rua fica na cor lisa do chão, como todo Caminho. */
-  atualizar: (map: MapData, comRuas: boolean, portas: PortasDela) => void
+  /** `comRuas: false` (o modo leve, a camada sem pintura): a rua fica na cor lisa do chão, como todo Caminho. `periodo`: a hora da cena dela, pelo comprimento da sombra. */
+  atualizar: (map: MapData, comRuas: boolean, portas: PortasDela, periodo?: Periodo) => void
   /** O telhado que ela só lembra escurece como o chão lembrado. Depois de `atualizar`. */
   escurecer: (map: MapData, visao: RegionPoint[][], brilho: number) => void
+  /** Os prédios de telhado aberto na tela dela, depois de `atualizar`. */
+  abertos: () => readonly PredioDaObra[]
   ajustarAVista: (vista: Caixa | null) => void
 }
 
@@ -97,11 +99,11 @@ export function montarCidadeNaCena(
     palco?.destruir()
     veu?.destruir()
   })
-  function mostrarCidade(map: MapData, comRuas: boolean): void {
-    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas, map.ambiente?.vento]
+  function mostrarCidade(map: MapData, comRuas: boolean, periodo: Periodo | undefined): void {
+    const agora = [comRuas, map.id, map.casasVistas, map.quintalVisto, map.gradeDasCasas, map.floor, map.estiloDasCasas, map.ambiente?.vento, solDaCidade(map, periodo).estica, ...(map.estiloDasCasas?.terreno === undefined ? [undefined, undefined] : [map.aguas, map.regions])]
     if (agora.every((v, i) => v === desenhado[i])) return
     desenhado = agora
-    const cidade = cidadeDoMapa(map)
+    const cidade = cidadeDoMapa(map, periodo)
     if (cidade !== null && palco === null) {
       palco = criarCidadeNoPalco({
         semMovimento: prefersReducedMotion,
@@ -135,8 +137,8 @@ export function montarCidadeNaCena(
     cidadeQuintal,
     cidadeTelhados,
     cidade: {
-      atualizar(map, comRuas, portas) {
-        mostrarCidade(map, comRuas)
+      atualizar(map, comRuas, portas, periodo) {
+        mostrarCidade(map, comRuas, periodo)
         // Só as fichas que ela recebe: uma lá dentro que ela vê é a dela, ou a que está no cone da porta aberta.
         const agora = prediosComGente(prediosDoMapa(map), map.tokens)
         if (agora.length !== comGente.length || agora.some((p, i) => p !== comGente[i])) comGente = agora
@@ -147,6 +149,7 @@ export function montarCidadeNaCena(
       escurecer(map, visao, brilho) {
         veu?.atualizar(map, visao, brilho, comGente)
       },
+      abertos: () => comGente,
       ajustarAVista(nova) {
         vista = nova
         palco?.ajustarAVista(nova)

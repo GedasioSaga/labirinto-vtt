@@ -4,7 +4,7 @@
  */
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
 import type { Ponto } from '../cidade/contas'
-import { comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
+import { bilheteiro, comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
 
 const LAJES = 'lajeado-poligonal'
 
@@ -51,7 +51,7 @@ export function plantaDoTeatroAberto(tamanho: TamanhoDoLugar, semente: number): 
     o.perto('lampiao', [cx + lado * 2.3, h - 3.4 + o.entre(-0.4, 0.4)], { versao: 'posteAGas', vezes: 1.7 }, 1.4)
   }
   o.peca('portalDoPasseio', [cx, h - 1.6], { placa: true, versao: 'comBandeiras' })
-  o.perto('bilheteria', [cx + 4.3, h - 2.3], { giro: o.entre(-8, 8), versao: 'madeira' }, 2.2)
+  const bilheteria = o.perto('bilheteria', [cx + 4.3, h - 2.3], { giro: o.entre(-8, 8), versao: 'madeira' }, 2.2)
   o.perto('carroca', [cx - 5.4 * doPalco - 1.2, frente - 2.6], { giro: o.entre(60, 110) }, 2)
   for (const tipo of ['caixa', 'bau', 'harpa'] as const) o.perto(tipo, [cx + 5.4 * doPalco + o.entre(0, 1.4), frente - 2.4 + o.entre(-1, 1.4)], { giro: o.entre(-30, 30), folga: 0.12 }, 2)
   o.beiraDeArvores(porTamanho(tamanho, 10, 14, 19), 4)
@@ -70,6 +70,7 @@ export function plantaDoTeatroAberto(tamanho: TamanhoDoLugar, semente: number): 
       { onde: { casas }, parte: 0.85, fazer: 'assiste', nome: 'Plateia ao ar livre' },
       { onde: { casas: o.casasDosCaminhos().filter(([, l]) => l > frente + 8 * maior) }, parte: 0.15, fazer: 'passeia', nome: 'Chegada do teatro' },
       { onde: { casas: [[Math.floor(cx) - 1, Math.floor(frente - fundoDoPalco * 0.35)], [Math.floor(cx) + 1, Math.floor(frente - fundoDoPalco * 0.35)]] }, quantos: 2, fazer: 'trabalha', nome: 'Músicos do palco' },
+      ...bilheteiro(bilheteria),
     ],
     [cx, h - 1],
     [[cx, frente + 1.4], [cx, frente - fundoDoPalco * 0.4], [cx + vao + r * Math.SQRT1_2, frente + 0.4 + r * Math.SQRT1_2], [cx - vao - r * Math.SQRT1_2, frente + 0.4 + r * Math.SQRT1_2]],

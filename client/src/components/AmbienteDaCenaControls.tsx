@@ -21,7 +21,7 @@ import { Toggle } from './Toggle'
 import { andarPelosRadios } from './grimorio/comum'
 
 /** O que o painel lê da cena aberta (tudo opcional: cena sem nada é interior, no padrão). */
-export type CenaDoAmbiente = Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'visaoPorPeriodo'>
+export type CenaDoAmbiente = Pick<MapData, 'externa' | 'periodoFixo' | 'ambientePorPeriodo' | 'visaoPorPeriodo' | 'cidade'>
 
 export interface AmbienteDaCenaControlsProps {
   /** O período da sessão (o da aventura; no mapa solto, o da sessão). */

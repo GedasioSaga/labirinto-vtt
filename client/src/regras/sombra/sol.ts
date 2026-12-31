@@ -32,7 +32,7 @@ const SOL_DE_HOJE: SolDaCena = {
 }
 
 /** A hora solar que representa cada período na cena sem calendário. */
-const HORA_DO_PERIODO: Readonly<Record<Periodo, number>> = { dia: 9, tarde: 17, noite: 0 }
+export const HORA_DO_PERIODO: Readonly<Record<Periodo, number>> = { dia: 9, tarde: 17, noite: 0 }
 
 const NASCER = 6
 const POR = 18

@@ -34,6 +34,7 @@ import {
 } from '../mobilia/pintura'
 import { ehObjetoTracado } from '../mobilia/fio'
 import { comDetector, detectorEmVigor, lerDetector, type MudancaDoDetector } from '../mobilia/detector'
+import { comRelogioECorridaLidos, comRelogioECorridaMudados, lerRelogio, type MudancaDaCorrida } from '../mobilia/relogioECorrida'
 import { comEfeitos, efeitosComAMudanca, lerEfeitos, type MudancaDosEfeitos } from '../mobilia/efeitosDaPeca'
 import { comLuminoso, lerLuminoso, luminosoEmVigor } from '../mobilia/luminosos'
 import { comLuzDaPeca, lerLuzDaPeca, type MudancaDaLuz } from '../mobilia/luzDaPeca'
@@ -395,6 +396,10 @@ export interface AparenciaDoMovelPatch {
   voo?: Partial<FormaDoDirigivel>
   /** A imagem do mestre no emblema do dirigível. A dos quadros e dos panos entra por `movelComOutraPintura`. */
   emblema?: ImagemDaPintura
+  /** A hora em que o relógio fica parado (31/12/2026); `null` = volta a marcar a da cena. */
+  relogio?: { readonly hora: number } | null
+  /** A corrida de animais (31/12/2026): só o que mudou. */
+  corrida?: MudancaDaCorrida
   /** A cor, o alcance e a força da luz da peça (29/12/2026): só o que mudou; `null` volta ao de fábrica. */
   luz?: MudancaDaLuz
 }
@@ -452,7 +457,8 @@ export function comAparenciaDoMovel(antes: Prop, patch: AparenciaDoMovelPatch): 
   const desenhado = comDesenhoGravado(pintado, desenhoDepoisDoPedido(prop, patch.desenho))
   const iluminado = patch.luz === undefined ? desenhado : comLuzDaPeca(desenhado, { ...prop.luz, ...patch.luz })
   const comOEfeito = patch.efeitos === undefined ? iluminado : comEfeitos(iluminado, efeitosComAMudanca(prop.efeitos, patch.efeitos))
-  const detectado = patch.detector === undefined ? comOEfeito : comDetector(comOEfeito, { ...detectorEmVigor(prop), ...patch.detector })
+  const daMesa = comRelogioECorridaMudados(comOEfeito, patch)
+  const detectado = patch.detector === undefined ? daMesa : comDetector(daMesa, { ...detectorEmVigor(prop), ...patch.detector })
   if (patch.luminoso === undefined) return detectado
   // `lerLuminoso` só guarda o que difere de como nasce: ligar de novo e voltar ao texto de fábrica tiram o campo.
   const { texto, forca } = luminosoEmVigor(prop)
@@ -481,6 +487,8 @@ export function mesmaAparenciaDoMovel(a: Prop, b: Prop): boolean {
     a.luminoso === b.luminoso &&
     a.detector === b.detector &&
     a.efeitos === b.efeitos &&
+    a.relogio === b.relogio &&
+    a.corrida === b.corrida &&
     a.mobiliaForma === b.mobiliaForma &&
     a.mobiliaImagem === b.mobiliaImagem &&
     a.luz === b.luz
@@ -552,6 +560,10 @@ function semNadaDeMovel(prop: Prop): Prop {
     !('luminoso' in prop) &&
     !('detector' in prop) &&
     !('efeitos' in prop) &&
+    !('relogio' in prop) &&
+    !('corrida' in prop) &&
+    !('largada' in prop) &&
+    !('corridaNaTela' in prop) &&
     !('luz' in prop) &&
     !('daCaverna' in prop)
   ) {
@@ -578,6 +590,10 @@ function semNadaDeMovel(prop: Prop): Prop {
     luminoso: _luminoso,
     detector: _detector,
     efeitos: _efeitos,
+    relogio: _relogio,
+    corrida: _corrida,
+    largada: _largada,
+    corridaNaTela: _corridaNaTela,
     luz: _luz,
     daCaverna: _daCaverna,
     tracado: _tracado,
@@ -622,11 +638,14 @@ export function propMobiliaFromFile(prop: Prop): Prop {
   ), normalizarDesenhoDoMovel(prop.mobilia, prop.mobiliaDesenho)), normalizarTracadoDoMuro(prop.mobilia, prop.tracado)), normalizarTresQuartosDoMovel(prop.mobilia, prop.mobiliaTresQuartos))
   // VERSÃO (I0-a): só um id da tabela do tipo que não seja o 1º; o resto (a versão futura, a de outro tipo) some.
   // A IMAGEM DO MESTRE (a pintura, 28/11/2026): só a referência de mídia e números finitos na faixa; o resto some.
-  const comVersao = comAcabamentoGravado(comImagemGravada(comVersaoGravada(lido, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)), normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem)))
+  // O RELÓGIO e a CORRIDA (31/12/2026): só na peça deles; a largada e o trecho da jogadora nunca vêm do disco.
+  const comVersao = comRelogioECorridaLidos(comAcabamentoGravado(comImagemGravada(comVersaoGravada(lido, normalizarVersaoDoMovel(prop.mobilia, prop.mobiliaVersao)), normalizarImagemDaPintura(prop.mobilia, prop.mobiliaImagem))))
   const mesmo =
     comVersao.tracado === prop.tracado &&
     mesmaAparenciaDoMovel(comVersao, prop) &&
     comVersao.daCaverna === prop.daCaverna &&
+    comVersao.largada === prop.largada &&
+    comVersao.corridaNaTela === prop.corridaNaTela &&
     comVersao.mobiliaVista === prop.mobiliaVista &&
     comVersao.mobiliaCurva === prop.mobiliaCurva &&
     comVersao.mobiliaForma === prop.mobiliaForma &&
@@ -695,6 +714,9 @@ export function mobiliaParaJogador(prop: Prop): Partial<Prop> {
   // OS EFEITOS DA MÁQUINA (29/12/2026): só as chaves e os números que ela vê no desenho.
   const efeitos = lerEfeitos(prop.mobilia, prop.efeitos)
   if (efeitos !== undefined) paraJogador.efeitos = efeitos
+  // O RELÓGIO parado (31/12/2026): os ponteiros dela ficam na mesma hora. A corrida NÃO sai daqui: ela diz quem ganha (`corridaParaJogador`).
+  const relogio = lerRelogio(prop.mobilia, prop.relogio)
+  if (relogio !== undefined) paraJogador.relogio = relogio
   // A LUZ ESCOLHIDA (29/12/2026): a página dela acende a peça com a mesma cor e o mesmo alcance do mestre.
   const luz = lerLuzDaPeca(prop.mobilia, prop.luz)
   if (luz !== undefined) paraJogador.luz = luz

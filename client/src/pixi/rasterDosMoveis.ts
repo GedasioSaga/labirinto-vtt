@@ -89,6 +89,8 @@ const TIPOS_EM_LADRILHOS: ReadonlySet<string> = new Set([
   'cubaDeComposto', 'cupulaBlindada', 'dinamoGigante', 'mastroDeSinais', 'relogioEmblema', 'rodaDeEmpurrar', 'tanqueDeVidro',
   // Os tapetes que viram passadeira (22/12/2026): esticados no corredor, saíam borrados de perto numa imagem só.
   'tapeteLiso', 'tapeteRasgado',
+  // O campo e a pista (31/12/2026): passam de 24 casas, e numa imagem só a risca branca virava borrão.
+  'campoDoEstadio', 'corridaDeAnimais',
 ])
 const MEGABYTE = 1024 * 1024
 export const TETO_NO_COMPUTADOR = 64 * MEGABYTE

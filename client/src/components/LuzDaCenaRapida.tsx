@@ -3,6 +3,7 @@ import type { Periodo } from '../types/map'
 import { ambienteNoEscuro, PASSO_DO_ESCURO } from '../lib/luzDaCena'
 import { PERIODOS, ambienteDoPeriodo, lerPeriodo, periodoDaCena } from '../lib/periodo'
 import { TOOL_SHORTCUTS } from '../lib/keymap'
+import { corDaHoraDaCena } from '../regras/luz/corDaHora'
 import { periodoDaSessao, useAdventureStore } from '../stores/adventureStore'
 import { useMapStore } from '../stores/mapStore'
 import { useTintaNoEditor } from '../stores/tintaNoEditor'
@@ -65,6 +66,7 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
   const externa = useMapStore((s) => s.map.externa)
   const periodoFixo = useMapStore((s) => s.map.periodoFixo)
   const ambientePorPeriodo = useMapStore((s) => s.map.ambientePorPeriodo)
+  const cidade = useMapStore((s) => s.map.cidade)
   const sessao = useAdventureStore(periodoDaSessao)
   const comoJogador = useTintaNoEditor((estado) => estado.comoJogador)
   const setComoJogador = useTintaNoEditor((estado) => estado.setComoJogador)
@@ -103,7 +105,7 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
     return () => document.removeEventListener('keydown', aoApertar, true)
   }, [onClose, saindo])
 
-  const cena = { externa, periodoFixo, ambientePorPeriodo }
+  const cena = { externa, periodoFixo, ambientePorPeriodo, cidade }
   const periodo = periodoDaCena(cena, sessao)
   const preso = lerPeriodo(periodoFixo)
   const ambiente = periodo === 'dia' ? null : ambienteDoPeriodo(cena, periodo)
@@ -177,7 +179,7 @@ export function LuzDaCenaRapida({ onClose, onPorLuz, saindo }: LuzDaCenaRapidaPr
       <div className="lb-field">
         <Toggle label="Cores como o jogador vê" checked={comoJogador} describedBy={verId} onChange={setComoJogador} />
         <p id={verId} className="lb-field__hint">
-          No seu mapa, o escuro e o tema aparecem pela metade, para você enxergar. Ligado, você vê as cores e as luzes como os jogadores; a névoa deles não aparece.
+          {corDaHoraDaCena({ cidade }) > 0 ? 'No seu mapa, a cor da hora desta cidade já aparece como na mesa, sem chegar ao preto; o tema, pela metade.' : 'No seu mapa, o escuro e o tema aparecem pela metade, para você enxergar.'} Ligado, você vê as cores e as luzes como os jogadores; a névoa deles não aparece.
         </p>
       </div>
 

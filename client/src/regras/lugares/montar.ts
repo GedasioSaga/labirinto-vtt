@@ -21,16 +21,25 @@ import { ligacoesDaPlanta } from '../dieselpunk/extras'
 import { vestirTelhado } from '../../lib/telhado/telhadoDaSala'
 import { plantaDaArena } from './arena'
 import { plantaDoCirco } from './circo'
-import { corDoTelhado, tingir } from './cores'
+import { corDoTelhado, OUTRA_COR, tingir } from './cores'
+import { plantaDoEstadio } from './estadio'
+import { plantaDaFeiraNoturna } from './feiraNoturna'
 import { plantaDoJardim } from './jardim'
+import { plantaDoMirante } from './mirante'
+import { plantaDoMuseu } from './museu'
 import { nomeDoLugar } from './nomes'
 import { chaoComOLugar } from './ordemDoChao'
 import { plantaDoParque } from './parque'
+import { plantaDaPistaDeCorrida } from './pistaDeCorrida'
 import type { PlantaDoLugar } from './planta'
+import { plantaDaPraia } from './praia'
+import { plantaDasTermas } from './termas'
 import { plantaDoTeatroAberto, plantaDoTeatroFechado } from './teatros'
+import { naBeiraDoMar } from './beiraDoMar'
 import { tirados } from './quarteirao'
 import { terrenoLivre } from './terrenoLivre'
 import { semOsLugares } from './tirar'
+import { plantaDoZoologico } from './zoologico'
 
 const PLANTAS: Readonly<Record<TipoDePasseio, (tamanho: EscolhasDoLugar['tamanho'], semente: number) => PlantaDoLugar>> = {
   parque: plantaDoParque,
@@ -39,15 +48,23 @@ const PLANTAS: Readonly<Record<TipoDePasseio, (tamanho: EscolhasDoLugar['tamanho
   teatroAberto: plantaDoTeatroAberto,
   teatroFechado: plantaDoTeatroFechado,
   arena: plantaDaArena,
+  mirante: plantaDoMirante,
+  termas: plantaDasTermas,
+  praia: plantaDaPraia,
+  zoologico: plantaDoZoologico,
+  museu: plantaDoMuseu,
+  feiraNoturna: plantaDaFeiraNoturna,
+  estadio: plantaDoEstadio,
+  pistaDeCorrida: plantaDaPistaDeCorrida,
 }
 
 /** Quanta gente visita, por tamanho, e o quanto a escolha do mestre muda isso. */
 const VISITANTES = { pequeno: 8, medio: 14, grande: 22 } as const
 const DA_ESCOLHA: Readonly<Record<GenteDoLugar, number>> = { nenhuma: 0, pouca: 0.5, media: 1, cheia: 1.7 }
 
-/** O que é desenhado de frente não vira com a planta; o que tem letreiro nunca fica de cabeça para baixo. */
-const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['rodaGigante'])
-const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['portalDoPasseio', 'letreiroDeco'])
+/** O que é desenhado de frente não vira com a planta, nem o relógio, que tem o 12 no alto; o que tem letreiro nunca fica de cabeça para baixo. */
+const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['rodaGigante', 'torreDoRelogio'])
+const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['portalDoPasseio', 'letreiroDeco', 'placarDoEstadio'])
 
 export const plantaDoLugar = ({ tipo, tamanho, semente, chamines, estado, hora }: Pick<EscolhasDoLugar, 'tipo' | 'tamanho' | 'semente' | 'chamines' | 'estado' | 'hora'>): PlantaDoLugar =>
   ehDoDieselpunk(tipo) ? plantaDaIndustria({ tipo, tamanho, semente, chamines, estado, hora }) : PLANTAS[tipo](tamanho, semente)
@@ -78,6 +95,8 @@ interface Feito {
 interface Herdado {
   readonly nome?: string
   readonly zona?: string
+  /** Está na beira do mar do mapa: a faixa de mar da planta fica de fora. */
+  readonly noMar?: boolean
   /** Os ids das linhas de trem, na ordem da planta. */
   readonly linhas?: readonly string[]
 }
@@ -146,7 +165,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
     floor.push(...daPlanta(false), ...dasSalas, ...daPlanta(true))
     regions.push(...casa.regions)
     walls.push(...casa.walls)
-    props.push(...andar.objetos.map(({ tipo, em, giro, versao, vezes, placa: ehPlaca, mais }): Prop => {
+    props.push(...andar.objetos.map(({ tipo, em, giro, versao, vezes, placa: ehPlaca, outraCor, mais }): Prop => {
       const { width, height } = pegadaDeFabrica(tipo, versao, grid, 'frente', 'retangular')
       const virado = ((((DE_FRENTE.has(tipo) ? 0 : giro + quartos) % 360) + 360) % 360)
       const graus = COM_LETREIRO.has(tipo) && virado > 90 && virado < 270 ? (virado + 180) % 360 : virado
@@ -155,7 +174,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       const gravada = normalizarVersaoDoMovel(tipo, versao)
       if (ehPlaca === true) placa = base.id
       return {
-        ...base, width: width * vezes, height: height * vezes, ...(daIndustria ? tingirMaquina : tingir)(tipo, cor), ...doPiso,
+        ...base, width: width * vezes, height: height * vezes, ...(daIndustria ? tingirMaquina : tingir)(tipo, outraCor === true ? OUTRA_COR[cor] : cor), ...doPiso,
         ...(graus === 0 ? {} : { rotation: graus }), ...(gravada === undefined ? {} : { mobiliaVersao: gravada }),
         ...(ehPlaca === true ? { luminoso: { texto: dados.nome } } : {}), ...mais,
       }
@@ -163,7 +182,8 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
     gente.push(...genteDaPlanta({ ...planta, gente: andar.gente }, escolhas, origem, casa.regions, grid, noAndar, novoId, dados.zona))
   }
   const carimbos = planta.arvores.map(({ tipo, em, casas }): Carimbo => ({ id: novoId(), tipo, ...no(em), tamanho: casas * grid, giro: 0, ...doPiso }))
-  const aguas = planta.aguas.map(({ pontos, tipo, passa, cor: propria }): Agua => ({
+  // Na beira do mar do mapa, o mar da planta é ele: outra água por cima taparia as ondas dele.
+  const aguas = planta.aguas.filter(({ tipo }) => dados.noMar !== true || tipo !== 'mar').map(({ pontos, tipo, passa, cor: propria }): Agua => ({
     id: novoId(), tipo, ...(propria === undefined ? { cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa' as const } : { cor: propria }), ...(passa === true ? {} : { barra: true }), pontos: pontos.map(no), ...doPiso,
   }))
   const { stairs, plataformas, trilhos, trens } = ligacoesDaPlanta(map, planta, { piso, no, novoId, ...(dados.linhas === undefined ? {} : { linhas: dados.linhas }) })
@@ -171,7 +191,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
   const de = (tipo: TipoDePecaDoLugar, lista: readonly { readonly id: string }[]): PecaDoLugar[] => lista.map(({ id }) => ({ tipo, id }))
   const [largura, altura] = ladosDoLugar(planta, entrada)
   const lugar: LugarNoMapa = {
-    ...escolhas, id: dados.id, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), ...doPiso,
+    ...escolhas, id: dados.id, x: ox * grid, y: oy * grid, largura: largura * grid, altura: altura * grid, ...(placa === undefined ? {} : { placa }), ...doPiso, ...(dados.noMar === true ? { noMar: true as const } : {}),
     pecas: [...de('chao', floor), ...de('sala', regions), ...de('parede', walls), ...de('objeto', props), ...de('arvore', carimbos), ...de('agua', aguas), ...de('gente', gente),
       ...de('escada', stairs), ...de('plataforma', plataformas), ...de('trilho', trilhos), ...de('trem', trens)],
   }
@@ -250,6 +270,10 @@ function ondeCai(map: MapData, piso: number, lados: Ponto, alvo: Ponto, outrosPi
 /** O mapa com o lugar no terreno livre mais perto de `alvo` (px de mundo), ou exatamente em `em` (casas); `null` = não cabe em mapa nenhum. */
 export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar, onde: { readonly alvo: { readonly x: number; readonly y: number } } | { readonly em: Ponto }, novoId: () => string, { nome, ...herdado }: Herdado = {}): LugarPosto | null {
   const planta = plantaDoLugar(escolhas)
+  if (escolhas.tipo === 'praia' && 'alvo' in onde) {
+    const beira = naBeiraDoMar(map, piso, escolhas.tamanho, (entrada) => ladosDoLugar(planta, entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid], escolhas.entrada)
+    if (beira !== null) return comOLugar(map, piso, { ...escolhas, entrada: beira.entrada }, { em: beira.em }, novoId, { nome, ...herdado, noMar: true })
+  }
   const cai = 'em' in onde ? { em: onde.em, cresceu: false } : ondeCai(map, piso, ladosDoLugar(planta, escolhas.entrada), [onde.alvo.x / map.grid, onde.alvo.y / map.grid], (planta.andares ?? []).map((a) => piso + a.desnivel))
   if (cai === null) return null
   const feito = levantar(map, piso, escolhas, planta, cai.em, { id: novoId(), nome: nome ?? nomeDoLugar(escolhas.tipo, escolhas.semente), ...herdado }, novoId)
@@ -259,17 +283,17 @@ export function comOLugar(map: MapData, piso: number, escolhas: EscolhasDoLugar,
 /** O nome que está no letreiro agora: é ele que manda, porque o mestre também o muda na ficha do objeto. */
 export const nomeNaPlaca = (map: MapData, lugar: LugarNoMapa): string => map.props.find((p) => p.id === lugar.placa)?.luminoso?.texto ?? nomeDoLugar(lugar.tipo, lugar.semente)
 
-/** O que muda jogando, sem ninguém mexer no lugar: o andar do elevador e onde o trem está. */
-const DO_JOGO: Readonly<Partial<Record<TipoDePecaDoLugar, readonly string[]>>> = { plataforma: ['atual', 'viagem'], trem: ['pos', 'sentido', 'trilho'] }
+/** O que muda jogando, sem ninguém mexer no lugar: o andar do elevador, onde o trem está e a corrida que está correndo. */
+const DO_JOGO: Readonly<Partial<Record<TipoDePecaDoLugar, readonly string[]>>> = { plataforma: ['atual', 'viagem'], trem: ['pos', 'sentido', 'trilho'], objeto: ['largada'] }
 
 /** O que se compara de uma peça: tudo o que o mestre muda nela. Fora o id e os que apontam para ele, e a porta aberta ou fechada, que muda jogando. */
 function semOsIds(peca: object, tipo: TipoDePecaDoLugar): object {
-  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, ...todos } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
+  const { id: _id, sala: _sala, regionId: _daSala, door, zona: _zona, corrida, ...todos } = peca as Record<string, unknown> // as: só se leem os campos, sem saber de que tipo é a peça
   const resto = Object.fromEntries(Object.entries(todos).filter(([campo]) => DO_JOGO[tipo]?.includes(campo) !== true))
   if (Array.isArray(resto.vagoes)) resto.vagoes = resto.vagoes.map((v: unknown) => (isRecord(v) ? { ...v, id: undefined } : v))
-  if (!isRecord(door)) return resto
-  const { open: _aberta, ...porta } = door
-  return { ...resto, door: porta }
+  const sem = (ficha: unknown, campo: string): unknown => (isRecord(ficha) ? Object.fromEntries(Object.entries(ficha).filter(([qual]) => qual !== campo)) : undefined)
+  // Cada largada deixa pronto o sorteio da seguinte: correr não é mexer na pista.
+  return { ...resto, door: sem(door, 'open'), corrida: sem(corrida, 'semente') }
 }
 
 /** Os campos sempre na mesma ordem: abrir o arquivo pode trocar a deles. */
@@ -279,9 +303,9 @@ const emOrdem = (_campo: string, valor: unknown): unknown => (isRecord(valor) ? 
 export function foiMexido(map: MapData, lugar: LugarNoMapa): boolean {
   let n = 0
   const limpo = createEmptyMap('lugar', '', map.width, map.height, map.grid)
-  const { x, y, largura, altura, id, pecas, piso = 0 } = lugar
+  const { x, y, largura, altura, id, pecas, piso = 0, noMar } = lugar
   const escolhas = soAsEscolhas(lugar)
-  const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar) }, () => `n${(n += 1)}`)
+  const igual = levantar(limpo, piso, escolhas, plantaDoLugar(escolhas), [x / map.grid, y / map.grid], { id, nome: nomeNaPlaca(map, lugar), ...(noMar === true ? { noMar } : {}) }, () => `n${(n += 1)}`)
   if (igual.lugar.pecas.length !== pecas.length || igual.lugar.largura !== largura || igual.lugar.altura !== altura) return true
   const traco = (m: MapData, lista: readonly PecaDoLugar[]): string => {
     const porTipo: Readonly<Record<TipoDePecaDoLugar, readonly { readonly id: string }[]>> = { chao: m.floor, sala: m.regions, parede: m.walls, objeto: m.props, arvore: m.carimbos ?? [], agua: m.aguas ?? [], gente: m.gente ?? [], escada: m.stairs, plataforma: m.plataformas ?? [], trilho: m.trilhos ?? [], trem: m.trens ?? [] }
@@ -309,11 +333,13 @@ export function refeito(map: MapData, id: string, muda: Partial<EscolhasDoLugar>
   const linhas = antes.pecas.filter((p) => p.tipo === 'trilho').map((p) => p.id)
   const dados: Herdado = { ...(nome === nomeDoLugar(antes.tipo, antes.semente) ? {} : { nome }), ...(zona === undefined ? {} : { zona }), ...(linhas.length === 0 ? {} : { linhas }) }
   const [largura, altura] = ladosDoLugar(plantaDoLugar(escolhas), escolhas.entrada).map((lado) => lado * map.grid)
-  const noMesmo = largura <= antes.largura && altura <= antes.altura
+  // A praia que está na beira do mar só fica no mesmo terreno do mesmo jeito: menor ou virada, a faixa dela sairia da água.
+  const naBeira = antes.noMar === true && escolhas.tipo === antes.tipo
+  const noMesmo = largura <= antes.largura && altura <= antes.altura && (antes.noMar !== true || (naBeira && escolhas.tamanho === antes.tamanho && escolhas.entrada === antes.entrada))
   // Cabendo no terreno que já é dele, fica ali, ainda que o mestre tenha posto algo por cima; o quarteirão aberto continua dele.
   const em: Ponto = [Math.round((antes.x + (antes.largura - largura) / 2) / map.grid), Math.round((antes.y + (antes.altura - altura) / 2) / map.grid)]
   const posto = noMesmo
-    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em }, novoId, dados)
+    ? comOLugar(semOsLugares(map, [antes]), antes.piso ?? 0, escolhas, { em }, novoId, { ...dados, ...(naBeira ? { noMar: true } : {}) })
     : comOLugar(tirados(map, [antes]), antes.piso ?? 0, escolhas, { alvo: { x: antes.x + antes.largura / 2, y: antes.y + antes.altura / 2 } }, novoId, dados)
   if (posto === null || (antes.daCidade !== true && antes.abriu === undefined)) return posto
   const lugar: LugarNoMapa = { ...posto.lugar, ...(antes.daCidade === true ? { daCidade: true } : {}), ...(noMesmo && antes.abriu !== undefined ? { abriu: antes.abriu } : {}) }

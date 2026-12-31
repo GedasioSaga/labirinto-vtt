@@ -485,8 +485,8 @@ describe('TOOL_VARIANTS', () => {
       // das 8 salas (`lib/mobilia/doMovelDeImagem/`), e a Loja e mercado nasce com os 26 da loja.
       ['Taverna e festa', 27],
       ['Lazer, jogo e esporte', 27],
-      // Os pontos turísticos (30/12/2026): um grupo novo, com as 11 peças deles.
-      ['Diversão e passeio', 11],
+      // Os pontos turísticos (30/12/2026): um grupo novo, com as 11 peças deles; e as 17 da 2ª parte (31/12/2026).
+      ['Diversão e passeio', 28],
       ['Cassino', 23],
       // A arte nova (22/12/2026, item 16) soma 48: 26 do 1º lote e 22 do 2º.
       ['Armazenagem', 30],

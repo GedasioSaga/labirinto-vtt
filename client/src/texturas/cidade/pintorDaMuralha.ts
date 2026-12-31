@@ -12,6 +12,7 @@ import type { TintasDaCasa } from './branca/telhadoBranco'
 import { daCor } from './branca/tom'
 import type { NomeDaPecaPintada } from './pecasDoQuintal'
 import type { Azulejo } from './pintor'
+import type { PintorDoTerreno } from './terreno/pintorDoTerreno'
 
 /** O que o pintor da cidade empresta. As tintas somam no azulejo que ele está pintando. */
 export interface FerramentasDoPintor {
@@ -25,8 +26,8 @@ export interface FerramentasDoPintor {
 }
 
 export interface PintorDaMuralha {
-  /** `tintas` = as da cidade branca: o muro fica caiado, e toda torre tem chapéu na cor dos detalhes. `deQual` = a pedra do império desta cidade. */
-  trocar: (muro: readonly PecaDoMuro[], tintas?: TintasDaCasa, deQual?: Cor) => void
+  /** `tintas` = as da cidade branca: o muro fica caiado, e toda torre tem chapéu na cor dos detalhes. `deQual` = a pedra do império desta cidade. `estica` = quantas vezes a sombra passa da do meio-dia. */
+  trocar: (muro: readonly PecaDoMuro[], tintas?: TintasDaCasa, deQual?: Cor, estica?: number) => void
   temAqui: (T: Azulejo) => boolean
   somarSombras: (T: Azulejo) => void
   pintar: (T: Azulejo) => void
@@ -84,7 +85,8 @@ const AGUAS_DO_CHAPEU = 10
 /** A torre com o chapéu de ardósia; as outras mostram o eirado. A cor lisa de antes da pintura pergunta igual. */
 export const temChapeu = (x: number, y: number): boolean => sorte(13, Math.round(x * 4), Math.round(y * 4)) < COM_CHAPEU
 
-export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSombra, desenharPeca, ruido }: FerramentasDoPintor): PintorDaMuralha {
+/** `manchar`: a ferrugem e o pó do terreno em volta, por cima do muro. */
+export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSombra, desenharPeca, ruido, manchar }: FerramentasDoPintor & Pick<PintorDoTerreno, 'manchar'>): PintorDaMuralha {
   let trechos = new Blocos<Trecho>(16)
   let torres = new Blocos<Torre>(16)
   let portoes = new Blocos<Portao>(16)
@@ -93,14 +95,14 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
   /** Os rascunhos só nascem na primeira muralha: são 4 MB. */
   let rascunho: { readonly perto: Float32Array; readonly aoLongo: Float32Array; readonly dirX: Float32Array; readonly dirY: Float32Array } | null = null
 
-  function trocar(muro: readonly PecaDoMuro[], tintas?: TintasDaCasa, deQual: Cor = PEDRA_DO_MURO): void {
+  function trocar(muro: readonly PecaDoMuro[], tintas?: TintasDaCasa, deQual: Cor = PEDRA_DO_MURO, estica = 1): void {
     pedra = tintas === undefined ? deQual : daCor(tintas.parede, (v) => v * CAL_NO_MURO)
     doEstilo = tintas?.tinta ?? null
     trechos = new Blocos(16)
     torres = new Blocos(16)
     portoes = new Blocos(16)
     for (const [tipo, x, y, giro, comp, largura] of muro) {
-      const alcance = (tipo === TORRE ? comp / 2 : comprimento(comp, largura) / 2) + FOLGA_DO_MURO_PINTADO
+      const alcance = (tipo === TORRE ? comp / 2 : comprimento(comp, largura) / 2) + FOLGA_DO_MURO_PINTADO + SOMBRA_DA_TORRE * (estica - 1)
       const caixa: Caixa = [x - alcance, y - alcance, x + alcance, y + alcance]
       if (tipo === TORRE) {
         torres.por(caixa, { x, y, raio: comp / 2 })
@@ -159,6 +161,7 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
       const d = perto[q]
       if (d > T.passo) return
       pixelDoMuro(q, x, y, -d, aoLongo[q], dirX[q] * SX + dirY[q] * SY, 1 - suave(-T.passo * 0.6, T.passo * 0.6, d), T.passo)
+      if (d < 0) manchar(q, x, y, aoLongo[q], -d)
     })
   }
 

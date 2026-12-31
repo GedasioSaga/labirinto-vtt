@@ -6,11 +6,14 @@ import { drawOwnerPulse, ownerRingOuterPx } from '../ownerMarker'
 import { carimbosComOsAbismos } from '../../lib/abismo'
 import { tintaDoJogador, type FichaComContorno } from '../../pixi/mapaDeLuz'
 import { definirPeriodoDaSombra } from '../../lib/sombra'
+import { definirHoraDaCena } from '../../pixi/horaDaCena'
+import { horaQueSeMostra } from '../../regras/relogio'
 import { porNoMundo } from '../../pixi/luz/noMundo'
 import { criarLuzesDaCena } from '../../pixi/cidade/luzesDaCena'
 import { janelasComAtmosfera, tintaComAtmosfera } from '../../pixi/atmosfera/tinta'
 import { escuroDaCaverna } from '../../regras/caverna/escuro'
 import { foraDaRocha } from '../../regras/caverna/luzNaRocha'
+import { corDaHoraDaCena } from '../../regras/luz/corDaHora'
 import { luzesDaLava } from '../../regras/luz/lavaQueClareia'
 import { anelSemACabeca } from '../../pixi/fichas/moldura/vistaDaMoldura'
 import { registrarCameraDaBatalha } from '../../pixi/cameraDaBatalha'
@@ -369,7 +372,7 @@ export function ligarRelogiosDaCena(
     const { map: m, luz, ownTokens: own } = latestRef.current
     const daHora = tintaDoJogador(luz)
     // ATMOSFERA (31/12/2026): a luz dela por cima da hora, inteira; a tempestade também escurece o dia, e acende as janelas.
-    const tinta = tintaComAtmosfera(daHora, daHora?.periodo ?? 'dia', scene.clima.atmosfera, 1)
+    const tinta = tintaComAtmosfera(daHora, daHora?.periodo ?? 'dia', scene.clima.atmosfera, 1, corDaHoraDaCena(m))
     // A SOMBRA ÚNICA (Fase 6, `lib/sombra.ts`): mais fraca à tarde e à noite; sem tinta é dia.
     definirPeriodoDaSombra(tinta?.periodo ?? 'dia')
     // NEBLINA: a cor da bruma segue o período; de dia ela é o último filho do mundo.
@@ -380,6 +383,7 @@ export function ligarRelogiosDaCena(
     if ((tinta !== null) !== scene.lightsSemHalo) redrawLights(scene)
     // O SOL DO QUADRO (22/12/2026): a sombra e o claro da janela seguem o período e, com calendário, a hora solar da luz.
     const periodo = tinta?.periodo ?? 'dia'
+    definirHoraDaCena(horaQueSeMostra({ periodo, hora: luz?.horaSolar }))
     const vista = { x: world.position.x, y: world.position.y, escala: world.scale.x, largura: app.screen.width, altura: app.screen.height }
     scene.sombras.quadro({ mapa: m, periodo, hora: luz?.horaSolar, vista })
     scene.clarosDasJanelas.atualizar(m, { periodo, hora: luz?.horaSolar })
