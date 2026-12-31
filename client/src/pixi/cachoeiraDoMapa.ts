@@ -114,10 +114,12 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
   float u = abs(uu) / W;
   float anda = t * 20.0;
   float torto = (R(vec2((f - anda * 0.6) / 46.0, sign(uu) * 3.0 + 0.5)).b - 0.5) * 0.22;
-  float dentro = desce(0.9 + torto, 0.99 + torto, u);
+  // No relevo a malha acaba na beira do rio: a cortina se desfaz antes dela, senão sai um corte reto.
+  float beira = torto - 0.12 * (1.0 - noEscuro);
+  float dentro = desce(0.9 + beira, 0.99 + beira, u);
   vec3 quente = mix(base, vec3(1.0, 0.72, 0.28), 0.6);
-  // O calor que ela joga na pedra dos lados.
-  acc = sobre(acc, base * 0.9, desce(0.95, 1.6, u) * desce(0.95, 1.35, f / H) * smoothstep(-2.0, 14.0, f) * 0.34 * vivo);
+  // O calor que ela joga na pedra dos lados: no relevo quem está ao lado é o próprio rio.
+  acc = sobre(acc, base * 0.9, desce(0.95, 1.6, u) * desce(0.95, 1.35, f / H) * smoothstep(-2.0, 14.0, f) * 0.34 * vivo * noEscuro);
   vec2 q = vec2(f * (1.0 - 0.24 * fr) - anda, uu);
   float miolo = 1.0 - u * u;
   float calor = clamp(mix(0.12, 0.86, smoothstep(-4.0, H * 0.8, f)) * (0.5 + 0.55 * miolo), 0.0, 1.0);
@@ -127,7 +129,7 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
   cor *= 1.0 + clamp(prega * 2.6, -0.34, 0.3);
   cor *= clamp(0.58 + 0.52 * sqrt(max(0.0, miolo)) - 0.12 * uu / W, 0.0, 1.12);
   // As beiras esfriam primeiro: uma casca escura e grossa.
-  cor = mix(cor, vec3(0.1, 0.07, 0.06), smoothstep(0.74 + torto, 0.93 + torto, u) * 0.8);
+  cor = mix(cor, vec3(0.1, 0.07, 0.06), smoothstep(0.74 + beira, 0.93 + beira, u) * 0.8);
   // A quina: a crosta dobra e quebra, e o claro aparece atravessado.
   float quebra = desce(0.0, 5.0, abs(f - 2.5 - (R(vec2(uu / 38.0 + 5.1, t * 0.03)).r - 0.5) * 16.0)) * contraste(R(vec2(uu / 24.0 + 1.7, t * 0.04)).g, 1.8);
   cor = mix(cor, quente, quebra * 0.62 * vivo * desce(0.6, 0.9, u));
@@ -144,7 +146,7 @@ vec4 quedaDeLava(float f, float uu, float H, float W, float t, vec3 base, float 
   float longe = length(vec2(uu / (W * 1.02), (f - H) / (f < H ? 9.0 : 50.0))) + (R(leva / 34.0 + 3.0).r - 0.5) * 0.6;
   vec3 poca = corDaLava(leva * 1.7, 1.25, clamp(W * 0.55, 12.0, 26.0), base, clamp(1.0 - longe * 0.42, 0.0, 1.0), t, 0.0, 0.0, uPx * 1.7);
   poca = mix(poca, quente, desce(0.0, 0.55, longe) * 0.45 * vivo);
-  acc = sobre(acc, poca, desce(0.5, 1.0, longe) * 0.95 * desce(0.8, 1.0, u));
+  acc = sobre(acc, poca, desce(0.5, 1.0, longe) * 0.95 * desce(0.76 + beira, 1.02 + beira, u));
   return sobre(acc, mix(quente, vec3(1.0, 0.86, 0.52), 0.5), brasas(vec2(uu, f - H), W, t) * vivo);
 }
 

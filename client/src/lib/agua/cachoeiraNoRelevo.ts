@@ -61,7 +61,10 @@ function cortinaDaQueda(M: MalhaDoRelevo, grade: number, grid: number, agua: Agu
     if (naAgua(x)) colunas.push({ x, topo, queda: descida + grid * DEPOIS_DO_PE, comAgua: true })
   }
   if (colunas.length < 2) return []
-  return [{ tipo: 'cortina', aguaId: agua.id, cor: rgb01(agua.cor), esgoto: ehAguaDeEsgoto(agua), descida, centro, meia, colunas, rumo: [ux, uy], ...jeitoDaQueda(agua) }]
+  // Na curva só uma parte da largura cai. A lava se desfaz nas beiras (`quedaDeLava`): as dela são as dessa parte.
+  const [x0, x1] = [colunas[0].x, colunas[colunas.length - 1].x]
+  const lugar = agua.liquido === 'lava' ? { centro: (x0 + x1) / 2, meia: (x1 - x0) / 2 } : { centro, meia }
+  return [{ tipo: 'cortina', aguaId: agua.id, cor: rgb01(agua.cor), esgoto: ehAguaDeEsgoto(agua), descida, ...lugar, colunas, rumo: [ux, uy], ...jeitoDaQueda(agua) }]
 }
 
 /** O lugar no mapa de um ponto da cortina: `x` de través e `y` no rumo da queda. */
