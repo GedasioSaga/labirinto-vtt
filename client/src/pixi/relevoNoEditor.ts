@@ -1,8 +1,8 @@
 /**
  * O RELEVO no editor, com os nove modos do cartão: Mover anda no mapa e leva a forma escolhida; Montanha, Penhasco e Passagem se
  * puxam, com a maquete do que vai nascer; Subir e descer e Material pincelam (Alt inverte, `[` `]` mudam o pincel); Água puxa o rio e
- * pincela o lago, e o clique na água que já existe a escolhe; Vulcão nasce como a montanha, com a lava e a cinza dele; Apagar tira o que o clique pega. Esc desiste, F vira o lado alto do
- * penhasco, e cada gesto é um Ctrl+Z.
+ * pincela o lago, e o clique na água que já existe a escolhe; Vulcão nasce como a montanha, com a lava e a cinza dele; Apagar tira o
+ * que o clique pega. Esc desiste, F vira o lado alto do penhasco, e cada gesto é um Ctrl+Z.
  *
  * Enquanto ele puxa, só os riscos andam: o relevo de verdade, com a pedra, a sombra e o passo, muda uma vez, ao soltar.
  */
@@ -64,8 +64,18 @@ function inteiro(forma: FormaDoRelevo | null): FormaDoRelevo | null {
   return cenaDeAgora().piso.formas.find((f) => f.tipo === 'montanha' && f.vulcao?.partes.includes(forma.id) === true) ?? forma
 }
 
+/** A montanha e o vulcão se puxam igual. São dois tipos, e não um com os dois nomes, para o compilador saber qual sobrou depois de cada `if`. */
+interface TracoQueErgue<T extends 'montanha' | 'vulcao'> {
+  readonly tipo: T
+  readonly x: number
+  readonly y: number
+  readonly semente: number
+  raio: number
+}
+
 type Traco =
-  | { readonly tipo: 'montanha' | 'vulcao'; readonly x: number; readonly y: number; readonly semente: number; raio: number }
+  | TracoQueErgue<'montanha'>
+  | TracoQueErgue<'vulcao'>
   | { readonly tipo: 'penhasco'; readonly pontos: Ponto[]; virado: boolean }
   | { readonly tipo: 'passagem'; readonly a: Ponto; b: Ponto }
   | { readonly tipo: 'altura' | 'material'; readonly pontos: Ponto[]; readonly desce: boolean; readonly celulas: Set<number> }
@@ -108,7 +118,6 @@ function aguaAqui([x, y]: Ponto): Agua | null {
 }
 
 function formaPresa(p: RegionPoint): FormaDoRelevo | null {
-
   const cena = cenaDeAgora()
   if (cena.piso.formas.length === 0) return null
   const [x, y] = [p.x / cena.piso.grade, p.y / cena.piso.grade]

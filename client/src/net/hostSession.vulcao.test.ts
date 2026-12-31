@@ -159,7 +159,7 @@ describe('o vulcão vivo no fio da jogadora', () => {
     for (const p of [LONGE, PERTO, NO_TOPO]) expect(JSON.stringify(fio(comAna(comTudo, p)))).not.toMatch(DO_MESTRE)
 
     // 13. De noite, de longe, o que ela sente é o mesmo.
-    expect(tela(comAna({ ...vulcao, periodo: 'noite' }, LONGE)).erupcaoNaTela).toEqual(deLonge)
+    expect(tela(comAna({ ...vulcao, periodoFixo: 'noite' }, LONGE)).erupcaoNaTela).toEqual(deLonge)
 
     // 14. Dormindo, nada.
     expect(tela(comAna(dormindo, NO_TOPO)).erupcaoNaTela).toBeUndefined()

@@ -24,11 +24,11 @@ function mapaCheio(semente: number): MapData {
   const s = (n: number): number => sorte(semente, n)
   const base = createEmptyMap('vulcao', 'Vulcão', LARGURA, ALTURA, GRID)
   const lugar = (k: number): { x: number; y: number } => ({ x: Math.floor(s(k) * LARGURA) * GRID, y: Math.floor(s(k + 50) * ALTURA) * GRID })
-  const objetos = Array.from({ length: 14 }, (_, k): Prop => ({ id: `o${k}`, kind: 'bau', ...lugar(k), width: GRID, height: GRID, rotation: 0, name: '' }))
+  const objetos = Array.from({ length: 14 }, (_, k): Prop => ({ id: `o${k}`, src: '', mobilia: 'bau', linkedMapPath: null, ...lugar(k), width: GRID, height: GRID }))
   const fichas = Array.from({ length: 6 }, (_, k): Token => ({ id: `t${k}`, characterId: null, name: `t${k}`, ...lugar(100 + k), size: 1, image: null }))
   const paredes = Array.from({ length: 5 }, (_, k): Wall => {
     const { x, y } = lugar(200 + k)
-    return { id: `p${k}`, x1: x, y1: y, x2: x + 5 * GRID, y2: y, door: null }
+    return { id: `p${k}`, x1: x, y1: y, x2: x + 5 * GRID, y2: y, blocksLight: true, blocksMove: true, door: null }
   })
   return { ...base, props: objetos, tokens: fichas, walls: paredes, aguas: [{ id: 'riacho', tipo: 'rio', cor: '#4b87a8', largura: 2, pontos: [{ x: 0, y: 6 * GRID }, { x: 40 * GRID, y: 9 * GRID }, { x: LARGURA * GRID, y: 5 * GRID }] }] }
 }
