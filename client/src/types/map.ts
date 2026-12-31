@@ -53,7 +53,7 @@ import type { GolpesDaCena } from '../regras/visualDoGolpe'
 
 export { LAYER_IDS } from './mapa/camadas'
 export type { LayerId, CamadaPadraoId, CamadaLivreId, CamadaId, CamadaDef, ModeloDeCamadas, CamadaDoJogador, NaCamada, PlayerSecret } from './mapa/camadas'
-export type { WallThicknessPreset, WallThickness, FeitioDaParede, MaterialDaParede, AcabamentoDaParede, MarcaDaPlantaNaParede, Wall } from './mapa/paredes'
+export type { WallThicknessPreset, WallThickness, FeitioDaParede, MaterialDaParede, AcabamentoDaParede, MarcaDaPlantaNaParede, PedacoDeCurva, Wall } from './mapa/paredes'
 export type { DoorKind, DoorState, DoorSide } from './mapa/portas'
 export type { RegraDeEstado, EfeitoDeEstado, EfeitoNaPorta, EfeitoNaZona, EfeitoNaLuz, GatilhoDoMundo, PuxarDeNovo } from './mapa/estadoDoMundo'
 export type { QuemAciona, DeNovoDaLista, EstadoNoValor, QuandoEmperra, EmperradaQuando, TipoDeEfeito, BaseDoEfeito, EfeitoDaAutomacao, AutomacaoDoAcionavel } from './mapa/automacao'

@@ -8,7 +8,9 @@ import { SALA_SECRETA_SEGURA_O_VAO_TEXT, avisoDaSalaQueNaoAbriu, avisoDoCorredor
 import { ehPortaoDaMuralha } from '../../regras/cidade/portoes'
 import { useToastStore } from '../toastStore'
 import { comTemaDoAndar, comTemaDoAndarEmTodos } from '../../lib/temasDoAmbiente'
-import { selectionOfItem } from '../../lib/selectionModel'
+import { selectionOfItem, selectionSingle } from '../../lib/selectionModel'
+import { comprimentos, pontoNaLinha } from '../../regras/paredeCurva/conta'
+import { idDaParedeInteira, linhaDaParede, pedacosDaParede } from '../../regras/paredeCurva/noMapa'
 import { type MapStoreState } from './estado'
 import { type ContextoDaStore } from './contexto'
 import { DOOR_LENGTH_BY_KIND, ESCADA_NO_PROPRIO_PISO_TEXT, ESCADA_SEM_DESTINO_TEXT } from './textos'
@@ -67,13 +69,21 @@ export function criarFatiaDasPortasEEscadas(ctx: ContextoDaStore) {
     setDoorOpensFrom: (wallId, side) => withHistory((map) => mapFactory.setDoorOpensFrom(map, wallId, side)),
     setDoorSemEspiar: (wallId, semEspiar) => withHistory((map) => mapFactory.setDoorSemEspiar(map, wallId, semEspiar)),
     revealSecretPassage: (wallId) => withHistory((map) => mapFactory.revealSecretPassage(map, wallId)),
-    tirarPorta: (wallId) => withHistory((map) => mapFactory.tirarPorta(map, wallId)),
+    tirarPorta: (wallId) => {
+      withHistory((map) => mapFactory.tirarPorta(map, wallId))
+      // Na parede curva a porta volta a ser um pedaço dela: a escolha passa para a parede inteira.
+      const inteira = idDaParedeInteira(get().map.walls, wallId)
+      const escolhida = selectionSingle(get().selection)
+      if (inteira !== wallId && escolhida?.kind === 'wall' && escolhida.id === wallId) set({ selection: selectionOfItem({ kind: 'wall', id: inteira }) })
+    },
     turnWallIntoDoor: (wallId) => {
       const { map, doorKind } = get()
       const wall = map.walls.find((w) => w.id === wallId)
       if (!wall || wall.door !== null) return
       const before = new Set(map.walls.map((w) => w.id))
-      const middle = { x: (wall.x1 + wall.x2) / 2, y: (wall.y1 + wall.y2) / 2 }
+      const linha = linhaDaParede(pedacosDaParede(map.walls, wallId))
+      const passos = comprimentos(linha)
+      const middle = pontoNaLinha(linha, passos, passos[passos.length - 1] / 2)
       withHistory((m) => mapFactory.addDoorOnWall(m, wallId, middle, DOOR_LENGTH_BY_KIND[doorKind], doorKind))
       // A parede virou de 1 a 3 pedaços novos: seleciona o pedaço que é a porta.
       const door = get().map.walls.find((w) => w.door !== null && !before.has(w.id))

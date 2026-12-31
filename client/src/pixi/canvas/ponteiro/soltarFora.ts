@@ -62,6 +62,12 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
     ctx.cercaCurvaGesture.finish()
     ctx.gesto.mode = 'idle'
   }
+  // Alça de curvar da parede: idem (`paredeCurvaGesture.finish`).
+  if (ctx.gesto.mode === 'curving-wall') {
+    ctx.paredeCurvaGesture.finish()
+    ctx.gesto.mode = 'idle'
+    ctx.redrawEditHandles()
+  }
   // Alça de ponta da porta solta fora do canvas: fecha igual ao pointerup.
   if (ctx.gesto.mode === 'resizing-door') {
     ctx.doorEndGesture.finish()
@@ -239,6 +245,7 @@ export function soltarForaDoCanvas(ctx: ContextoDoPonteiro): void {
   }
   if (ctx.gesto.wallDraftStart) {
     ctx.gesto.wallDraftStart = null
+    ctx.tracoCurvo.cancelar()
     ctx.draftGraphics.clear()
   }
   if (ctx.gesto.stairDraftStart) {

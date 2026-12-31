@@ -21,6 +21,7 @@ import { pecaDeUsoDeCopia } from '../../regras/pecaDeUsoDeCopia'
 import { comAguas } from '../../lib/agua/dados'
 import { CAMADA_DA_AGUA, CAMADA_DO_BARRANCO } from '../../lib/terrenoNaSelecao'
 import { isStairPin, stairMouth, stairPinOf } from '../../lib/stairTravel'
+import { comCurvaNova, pedacosDaParede } from '../../regras/paredeCurva/noMapa'
 import { comCarimbos, comCarimbosImportados, ehTipoImportado, TETO_DE_CARIMBOS } from '../../lib/carimbos'
 import { type SelectionSet, type SelectionItem } from '../../lib/selectionModel'
 import { semAvisoUsado } from '../../regras/avisoDeUso'
@@ -496,6 +497,7 @@ export function cloneSelectionInto(
     const named = recorte ? withSourceRoomName(cloned, source, item.id) : comoNuncaPuxado(comNomeNumerado(cloned, next))
     next = addClonedEntity(next, withoutMissingParent(withSourceFloorColor(named, source, next), next))
     copiaDe.set(chaveDoItem(item), { kind: cloned.kind, id: cloned.entity.id })
+    if (cloned.kind === 'wall') next = comACurvaInteira(next, source, item.id, cloned.entity.id, offset)
     if (cloned.kind === 'region') {
       sources[cloned.entity.id] = item.id
       next = comODentroDaSala(next, source, item.id, cloned.entity.id, offset, recorte, copiaDe)
@@ -549,6 +551,19 @@ export function cloneSelectionInto(
     tetoDeCarimbos,
     escadasSemLigacao,
   }
+}
+
+/** A cópia de um pedaço de PAREDE CURVA traz a curva inteira, com as portas dela, como outra curva. Parede reta, e porta sozinha: o mesmo mapa. */
+export function comACurvaInteira(next: MapData, source: MapData, originalId: string, copiaId: string, offset: Offset): MapData {
+  const original = source.walls.find((w) => w.id === originalId)
+  const copia = next.walls.find((w) => w.id === copiaId)
+  if (original?.curva === undefined || copia === undefined) return next
+  if (original.door !== null) {
+    const { curva: _curva, ...reta } = copia
+    return { ...next, walls: next.walls.map((w) => (w.id === copiaId ? reta : w)) }
+  }
+  const pedacos = comCurvaNova(pedacosDaParede(source.walls, originalId).map((w) => (w.id === originalId ? copia : cloneWall(w, offset))))
+  return { ...next, walls: next.walls.flatMap((w) => (w.id === copiaId ? pedacos : [w])) }
 }
 
 /**

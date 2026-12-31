@@ -61,7 +61,7 @@ describe('drawWalls: grade de prisão', () => {
     const preenchidas = comGrade.context.instructions.filter((i) => i.action === 'fill')
     const cores = new Set(preenchidas.map((i) => (i.action === 'fill' ? i.data.style.color : -1)))
     expect(cores.has(CORES_DA_GRADE.base)).toBe(true)
-    const geo = geometriaDaGrade(janela({ grade: true }), 1)
+    const geo = geometriaDaGrade([janela({ grade: true })], 1)
     expect(geo.barras.length).toBeGreaterThanOrEqual(8)
     for (const b of geo.barras) {
       expect(Math.abs(b.y)).toBeLessThan(1e-9)
@@ -83,7 +83,7 @@ describe('drawWalls: grade de prisão', () => {
 
   it('MT10b: em 4 zooms, trilho de pelo menos 2 px de tela, barra de 2 px de raio e passo de 7 px', () => {
     for (const escala of [0.25, 0.5, 1, 3]) {
-      const geo = geometriaDaGrade(janela({ x2: 400 }), escala)
+      const geo = geometriaDaGrade([janela({ x2: 400 })], escala)
       expect(geo.raio * escala).toBeGreaterThanOrEqual(2)
       expect(geo.trilho * escala).toBeGreaterThanOrEqual(2)
       const xs = geo.barras.map((b) => b.x)
@@ -96,7 +96,7 @@ describe('drawWalls: grade de prisão', () => {
 
   it('MT10b: lê como trilho contínuo com contas a 50%, 100% e 300% (contas maiores que o trilho, sem se encostarem)', () => {
     for (const escala of [0.5, 1, 3]) {
-      const geo = geometriaDaGrade(janela({ x2: 400 }), escala)
+      const geo = geometriaDaGrade([janela({ x2: 400 })], escala)
       const conta = 2 * geo.raio + 2 * geo.contorno
       const trilho = geo.trilho + 2 * geo.contorno
       const passo = geo.barras[1].x - geo.barras[0].x
@@ -106,7 +106,7 @@ describe('drawWalls: grade de prisão', () => {
       expect((passo - conta) * escala).toBeGreaterThanOrEqual(1)
     }
     // O reforço a 100% que o usuário pediu (24/10): o trilho de antes tinha 1,6 px e a barra 1,9 px de raio.
-    const a100 = geometriaDaGrade(janela({ x2: 400 }), 1)
+    const a100 = geometriaDaGrade([janela({ x2: 400 })], 1)
     expect(a100.trilho).toBeGreaterThanOrEqual(2.4)
     expect(a100.raio).toBeGreaterThanOrEqual(2.4)
   })
