@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continentes e mapas-múndi: protótipo</title>
+<style>/*ESTILO*/</style>
+</head>
+<body>
+<header class="topo">
+  <h1>Mundo</h1>
+  <p id="recado" class="recado" role="status">Erguendo o mundo...</p>
+  <button id="desfazer" class="gr-bt" type="button" title="Desfazer (Ctrl+Z)" disabled><!--i:desfazer-->Desfazer</button>
+  <button id="refazer" class="gr-bt" type="button" title="Refazer (Ctrl+Y)" disabled><!--i:refazer-->Refazer</button>
+  <button id="jogadora" class="gr-liga gr-liga--linha" type="button" role="switch" aria-checked="false"><span class="gr-liga__rot">Ver como jogadora</span><span class="gr-liga__trilho" aria-hidden="true"></span></button>
+</header>
+<main class="palco">
+  <div id="vidro" class="vidro">
+    <canvas id="mapa" class="mapa" tabindex="0" aria-label="Mapa do mundo. As setas andam, mais e menos aproximam, zero mostra a folha inteira."></canvas>
+    <div id="viagem" class="viagem" hidden></div>
+    <div id="espera" class="espera" role="status"><i></i>Refazendo o mundo</div>
+    <div id="ferramentas" class="ferramentas" role="toolbar" aria-label="Ferramentas" aria-orientation="vertical"></div>
+    <div class="embaixo"><div id="opcoes" class="opcoes" hidden></div></div>
+    <div class="perto" role="group" aria-label="Aproximar">
+      <button id="mais" type="button" title="Aproximar (+)" aria-label="Aproximar"><!--i:mais--></button>
+      <button id="inteira" type="button" title="Folha inteira (0)" aria-label="Folha inteira"><!--i:inteira--></button>
+      <button id="menos" type="button" title="Afastar (-)" aria-label="Afastar"><!--i:menos--></button>
+    </div>
+    <div class="modo">
+      <span>Esta é a tela da jogadora: só o que o grupo conhece.</span>
+      <button id="andar-dela" class="gr-bt gr-bt--primario" type="button" hidden>Andar com o grupo</button>
+      <button id="voltar" class="gr-bt" type="button" title="Voltar ao mestre (Esc)">Voltar ao mestre</button>
+    </div>
+  </div>
+  <aside class="lado" aria-label="Painel">
+    <section id="painel" class="pagina"></section>
+    <section id="cartao" class="pagina" hidden></section>
+  </aside>
+</main>
+<dialog id="cidade" class="janela" aria-label="Mapa da cidade"></dialog>
+<script type="application/json" id="dados">/*DADOS*/</script>
+<script type="text/plain" id="trabalhador">/*TRABALHADOR*/</script>
+<script>/*PAGINA*/</script>
+</body>
+</html>

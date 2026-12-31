@@ -99,6 +99,21 @@ it('a loja antiga abre na vitrine sem mudar nada; o Acervo, o preço e a pratele
   expect(useMapStore.getState().map.pins[0]).toEqual(montada)
 })
 
+it('a prateleira nova fica com o nome digitado, mesmo escrito antes de ela abrir na tela', async () => {
+  await fazer(() => root.render(<TelaDaLoja pinId="banca" aoFechar={() => undefined} />))
+  const campo = (): HTMLInputElement => achar<HTMLInputElement>('.aba-loja__campo')
+  // As letras chegam na mesma hora do clique; só no quadro seguinte a prateleira abre, e as abas se refazem.
+  await act(async () => {
+    achar('.aba-loja__nome', 'Prateleira').click()
+    await Promise.resolve()
+  })
+  campo().value = 'Da guarda'
+  await fazer(() => undefined)
+  expect([campo().value, document.activeElement === campo()]).toEqual(['Da guarda', true])
+  await fazer(() => campo().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })))
+  expect(useMapStore.getState().map.pins[0].vitrine?.prateleiras?.map((s) => s.nome)).toEqual(['Vitrine', 'Da guarda'])
+})
+
 /** Escreve no campo e sai dele com Enter, como na plaqueta. */
 const escrever = (campo: HTMLInputElement, texto: string): Promise<void> =>
   fazer(() => {

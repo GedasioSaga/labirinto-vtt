@@ -12,7 +12,7 @@ import { chance, inteiro, sorteio } from '../regras/loja/sorteio'
 import type { LojaItem, MapData, Periodo, Pin, Token, VitrineDaLoja } from '../types/map'
 import { createHostSession, type HostResult, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
-import type { AcaoDaLoja } from './protocoloDaLoja'
+import { parseLojaHostMessage, type AcaoDaLoja } from './protocoloDaLoja'
 
 const CODE = 'LOJA01'
 const G = 40
@@ -253,6 +253,27 @@ describe('a loja na sessão', () => {
     const [banca] = t.mundo().open.map.pins
     const marca = (pin: Pin): true | undefined => comVitrineNaTela([pin], t.mundo().open.map, new Set(['banca']))[0].vitrineNaTela
     expect([marca(banca), marca({ ...banca, longe: true })]).toEqual([true, undefined])
+  })
+
+  it('a coisa sem preço é só do mestre: ela não a vê, não a compra e não recebe nem o nome; o 0 escrito é de graça; a mochila leva o nome da ficha', () => {
+    const digitada = (id: string, nome: string, preco: string): LojaItem => ({ id: `m-${id}`, nome, preco, estoque: 1 })
+    const trazida: LojaItem = { id: 'm-tela', nome: 'Tela trazida', preco: '', estoque: 1, acervo: { itemId: 'tela' } }
+    // Com as notícias ligadas o preço de hoje se calcula de novo, e o que falta não pode virar 0.
+    for (const regras of [{}, { eventos: { liga: true } }]) {
+      const t = mesa(armazem({ regras }, [trazida, digitada('luneta', 'Luneta sem etiqueta', ''), digitada('fita', 'Fita', '0')]))
+      t.entrar('c1')
+      expect(t.ultimo('c1', 'loja.vitrine')?.vitrine.itens.map((i) => [i.nome, i.preco])).toEqual([['Fita', 0]])
+      t.mandar('c1', { type: 'pin.buy', pinId: 'banca', itemId: 'm-tela', pedido: 'direto' })
+      t.fazer('c1', { t: 'por', m: 'm-luneta' })
+      expect(t.ultimo('c1', 'loja.mesa')?.mesa.leva).toEqual([])
+      expect(t.textoDe('c1')).not.toMatch(/Tela trazida|Luneta sem etiqueta/)
+      const recado = t.ultimo('c1', 'loja.mesa')
+      const lido = parseLojaHostMessage({ ...recado })
+      expect(lido?.type === 'loja.mesa' ? lido.mesa.ficha : undefined).toBe('nome-ana')
+
+      t.mudar((m) => t.pin({ loja: m.pins[0].loja?.map((i) => (i.id === 'm-tela' ? { ...i, preco: '30' } : i)) })(m))
+      expect(t.ultimo('c1', 'loja.vitrine')?.vitrine.itens.map((i) => i.nome), 'com preço, ela aparece').toEqual(['Tela trazida', 'Fita'])
+    }
   })
 
   it('duas robôs compram, vendem e pechincham com o mestre mexendo e a rede caindo: nada some, nada dobra, nada vaza', () => {
