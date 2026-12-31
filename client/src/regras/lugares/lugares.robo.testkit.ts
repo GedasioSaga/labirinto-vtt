@@ -53,6 +53,11 @@ function defeitos(antes: MapData, escolhas: EscolhasDoLugar): string[] {
   if (caixasDoMestre(antes, GRADE).some((c) => caixasSeTocam(c, doLugar))) erros.push('nasceu por cima do que é do mestre')
 
   const novas = new Set(lugar.pecas.map((p) => p.id))
+  // O que se lê não vira com a entrada.
+  for (const { mobilia, rotation = 0 } of map.props.filter((p) => novas.has(p.id))) {
+    if ((mobilia === 'portalDoPasseio' || mobilia === 'placarDoEstadio') && rotation > 90 && rotation < 270) erros.push(`${mobilia} de cabeça para baixo`)
+    if (mobilia === 'torreDoRelogio' && rotation !== 0) erros.push('o 12 do relógio fora do alto')
+  }
   const solidos = obstaculosDeObjeto(map.props.filter((p) => novas.has(p.id)), GRADE, 0)
   const paredes = map.walls.filter((w) => novas.has(w.id))
   // Peça que barra contra parede do lugar: amostra o contorno da parede de meia em meia casa.

@@ -38,9 +38,10 @@ export function CorridaDoObjeto({ prop, onMudar }: { readonly prop: Prop; readon
           ))}
         </div>
         <p className="lb-corrida__dica">
-          {vencedor === undefined ? `Na próxima largada ganha o animal ${vencedorDaCorrida(corrida) + 1}. Os jogadores não recebem o resultado antes da chegada.` : 'Os jogadores não sabem que você escolheu.'}
+          {vencedor === undefined ? `${correndo ? '' : `Na próxima largada ganha o animal ${vencedorDaCorrida(corrida) + 1}. `}Os jogadores não recebem o resultado antes da chegada.` : 'Os jogadores não sabem que você escolheu.'}
         </p>
       </div>
+      <p className="lb-corrida__estado" role="status">{recado}</p>
       <div className="lb-corrida__acoes">
         <button type="button" className="lb-btn lb-btn--primary" disabled={correndo} onClick={() => darALargada(prop.id)}>
           {estado === 'chegou' ? 'Correr de novo' : 'Dar a largada'}
@@ -56,7 +57,6 @@ export function CorridaDoObjeto({ prop, onMudar }: { readonly prop: Prop; readon
           </button>
         )}
       </div>
-      <p className="lb-corrida__estado" role="status">{recado}</p>
     </div>
   )
 }

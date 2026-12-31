@@ -37,8 +37,8 @@ export function plantaDaPistaDeCorrida(tamanho: TamanhoDoLugar, semente: number)
   o.alameda(1.6, 'arenito-em-lajes', [[portao[0], h - 0.2], portao, [cx, chegada + 1]], 0.4)
   o.passagem(1.2, [[cx, chegada + 1], [cx, cy]])
 
-  // O miolo: o gramado mais verde, o lago comprido e as moitas. As árvores entram antes da pista, que ocupa o oval inteiro.
-  o.canteiro(miolo([cx, cy], vezes), 'grama', 0.4)
+  // O miolo: o gramado mais queimado de sol, o lago comprido e as moitas. As árvores entram antes da pista, que ocupa o oval inteiro.
+  o.canteiro(miolo([cx, cy], vezes), 'grama-seca', 0.4)
   const [lx, ly]: Ponto = [cx + o.entre(1.4, 2.4) * vezes, cy - 0.1]
   const lago = Array.from({ length: 20 }, (_, i): Ponto => {
     const a = (i / 20) * Math.PI * 2

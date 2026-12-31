@@ -58,9 +58,9 @@ const PLANTAS: Readonly<Record<TipoDeLugar, (tamanho: EscolhasDoLugar['tamanho']
 const VISITANTES = { pequeno: 8, medio: 14, grande: 22 } as const
 const DA_ESCOLHA: Readonly<Record<GenteDoLugar, number>> = { nenhuma: 0, pouca: 0.5, media: 1, cheia: 1.7 }
 
-/** O que é desenhado de frente não vira com a planta; o que tem letreiro nunca fica de cabeça para baixo. */
-const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['rodaGigante'])
-const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['portalDoPasseio'])
+/** O que é desenhado de frente não vira com a planta, nem o relógio, que tem o 12 no alto; o que tem letreiro nunca fica de cabeça para baixo. */
+const DE_FRENTE: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['rodaGigante', 'torreDoRelogio'])
+const COM_LETREIRO: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['portalDoPasseio', 'placarDoEstadio'])
 
 export const plantaDoLugar = ({ tipo, tamanho, semente }: Pick<EscolhasDoLugar, 'tipo' | 'tamanho' | 'semente'>): PlantaDoLugar => PLANTAS[tipo](tamanho, semente)
 
