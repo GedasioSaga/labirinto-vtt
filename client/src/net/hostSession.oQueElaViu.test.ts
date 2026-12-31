@@ -1,0 +1,150 @@
+/**
+ * O QUE A JOGADORA VIU (30/12/2026): cada tipo de peça da cena em cada situação, todas juntas. A tela dela depende só do que ela viu:
+ * duas mesas iguais nisso mandam as mesmas mensagens, e o que ela viu continua como ela viu até ela voltar lá.
+ */
+import { describe, expect, it } from 'vitest'
+import { sorteador } from '../lib/batalha/batalha.fixture'
+import type { MapData } from '../types/map'
+import { DE_UM_LUGAR, NOMES_DOS_TIPOS, PELA_REGUA_DO_PASSO, caixa, comPecas, muro, por, recebe, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
+
+/** Dezenas de mesas por teste: com a máquina cheia, os 5 s de fábrica não bastam. */
+const SEM_PRESSA_MS = 120_000
+
+const PERTO: Lugar = [9, 12]
+const AQUI: Lugar = [12, 12]
+const DO_LADO: Lugar = [12, 8.5]
+const LONGE: Lugar = [36, 12]
+const LA: Lugar = [39, 12]
+
+/** A casa fechada em volta de um lugar. `teto`: com telhado; senão, a sala secreta. */
+function casaEm(map: MapData, [x, y]: Lugar, teto: boolean, meio = 3): MapData {
+  const [a, b, c, d] = [[x - meio, y - meio], [x + meio, y - meio], [x + meio, y + meio], [x - meio, y + meio]] satisfies Lugar[]
+  const daCasa = { regionId: 'casa' }
+  return comPecas(map, {
+    regions: [{ id: 'casa', points: caixa(a[0], a[1], c[0], c[1]), tag: '', fillColor: '#777777', fillPattern: 'solid', data: {}, room: { shape: 'rect', name: 'Casa', ...(teto ? { roof: true } : {}) }, ...(teto ? {} : { secret: true }) }],
+    walls: [muro('casa-n', a, b, daCasa), muro('casa-l', b, c, daCasa), muro('casa-s', c, d, daCasa), muro('casa-o', d, a, daCasa)],
+  })
+}
+const comZona = (map: MapData, [x, y]: Lugar): MapData => ({ ...map, concealZones: [{ id: 'z', name: 'Zona', revealed: false, points: caixa(x - 4, y - 4, x + 4, y + 4) }] })
+
+/** Duas mesas iguais no que ela viu. */
+type Par = readonly [Passo[], Passo[]]
+const passeio = (perto: MapData, ...depois: MapData[]): Passo[] => [{ map: perto, ana: PERTO }, ...depois.map((map) => ({ map, ana: LONGE }))]
+
+function situacoes(tipo: Tipo): Record<string, Par> {
+  const nada = vazio
+  const uma = por(tipo, nada, 'p', AQUI)
+  const outra = por(tipo, nada, 'p', AQUI, true)
+  const deBaixo = (map: MapData): MapData => por(tipo, map, 'q', [AQUI[0], AQUI[1] + 0.5])
+  const naCasa = (map: MapData, teto: boolean): MapData => casaEm(map, AQUI, teto)
+  /** A peça que vai de uma coluna a outra, com a sala secreta fechada no caminho ou sem ela. A jogadora está perto da entrada. */
+  const deAte = (de: number, ate: number, secreta = true): Passo[] => {
+    const map = por(tipo, nada, 'p', AQUI, false, [de, ate])
+    return [{ map: secreta ? naCasa(map, false) : map, ana: [6, 8.5] }]
+  }
+  /** Ela já passou pelo lugar e está longe quando a mesa muda. */
+  const longe: Record<string, Par> = {
+    'mudada longe': [passeio(uma, uma, outra), passeio(uma, uma, uma)],
+    'apagada longe': [passeio(uma, uma, nada), passeio(uma, uma, uma)],
+    'apagada longe, embaixo de outra': [passeio(deBaixo(uma), deBaixo(uma), deBaixo(nada)), passeio(deBaixo(uma), deBaixo(uma), deBaixo(uma))],
+    'posta longe': [passeio(nada, nada, uma), passeio(nada, nada, nada)],
+    'mudada longe, e a página recarregada': [[...passeio(uma, uma, outra), { map: outra, ana: LONGE, volta: true }], [...passeio(uma, uma, uma), { map: uma, ana: LONGE, volta: true }]],
+    'mudada diante de outra jogadora': [passeio(uma, uma, outra).map((p, i) => ({ ...p, bia: i === 0 ? LA : PERTO })), passeio(uma, uma, uma).map((p, i) => ({ ...p, bia: i === 0 ? LA : PERTO }))],
+  }
+  const acabaNaSala: Record<string, Par> = {
+    'acaba dentro da sala secreta fechada': [deAte(6, 12), deAte(6, 10.5)],
+    'acaba dentro da sala secreta fechada, quase toda lá': [deAte(7.5, 13.75), deAte(7.5, 12.5)],
+  }
+  return {
+    'nunca vista': [[{ map: por(tipo, nada, 'p', LA), ana: PERTO }], [{ map: nada, ana: PERTO }]],
+    ...longe,
+    'nunca vista, com o teto fechado em cima': [[{ map: naCasa(uma, true), ana: [6, 12] }], [{ map: naCasa(nada, true), ana: [6, 12] }]],
+    'dentro da sala secreta fechada': [[{ map: naCasa(uma, false), ana: [6, 12] }], [{ map: naCasa(nada, false), ana: [6, 12] }]],
+    // A rocha é a mesma na zona (`lib/nevoa/cavernaEscondida.ts`).
+    ...(tipo === 'caverna' ? {} : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] satisfies Par }),
+    ...(DE_UM_LUGAR.has(tipo) ? {} : { 'atravessa a sala secreta fechada': [deAte(7.5, 16.5), deAte(7.5, 16.5, false)] satisfies Par }),
+    ...(DE_UM_LUGAR.has(tipo) || PELA_REGUA_DO_PASSO.has(tipo) ? {} : acabaNaSala),
+  }
+}
+
+/** O que o mestre põe depois que ela sai. O telhado posto depois tem a linha dele na tabela. */
+const DEPOIS = NOMES_DOS_TIPOS.filter((tipo) => tipo !== 'telhado')
+
+/** Uma mesa sorteada, em par: igual no que ela viu, e diferente no resto. */
+function mesaSorteada(semente: number): { par: Par; tipos: Tipo[] } {
+  const rng = sorteador(semente)
+  const entre = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1))
+  const tipos: Tipo[] = []
+  const mais = (map: MapData, id: string, em: Lugar, outra = false, de: readonly Tipo[] = NOMES_DOS_TIPOS): MapData => {
+    const tipo = de[entre(0, de.length - 1)]
+    tipos.push(tipo)
+    return por(tipo, map, id, em, outra)
+  }
+  const casa: Lugar = [9, 5]
+  const comeco = rng() < 0.5 ? casaEm(vazio, casa, rng() < 0.5, 2) : vazio
+  // O que ela vê no primeiro passo, e o que o mestre faz ali depois que ela sai.
+  let perto = comeco
+  for (let i = entre(1, 3); i > 0; i -= 1) perto = mais(perto, `perto-${i}`, [entre(5, 12), entre(9, 16)])
+  let mexido = rng() < 0.5 ? comeco : perto
+  for (let i = entre(1, 2); i > 0; i -= 1) mexido = mais(mexido, `depois-${i}`, [entre(5, 11), entre(9, 16)], rng() < 0.5, DEPOIS)
+  // O que ela nunca viu: do outro lado do mapa e dentro da casa fechada.
+  const resto = (map: MapData, vez: string): MapData => {
+    const longe = mais(map, `longe-${vez}`, [entre(38, 44), entre(4, 20)])
+    return comeco === vazio ? longe : mais(longe, `casa-${vez}`, casa, true)
+  }
+  const MEIO: Lugar = [24, 12]
+  const a: Passo[] = [{ map: resto(perto, 'a'), ana: PERTO }, { map: resto(perto, 'b'), ana: MEIO }, { map: resto(mexido, 'c'), ana: MEIO }]
+  const b: Passo[] = [{ map: perto, ana: PERTO }, { map: perto, ana: MEIO }, { map: perto, ana: MEIO }]
+  return { par: [a, b], tipos }
+}
+
+/** Onde as duas mesas mandam mensagens diferentes. */
+function diferencas(pares: Record<string, Par>, periodo: 'dia' | 'noite' | null): string[] {
+  return Object.entries(pares).flatMap(([nome, [a, b]]) => {
+    const [ra, rb] = [recebe(a, periodo), recebe(b, periodo)]
+    const passo = ra.passos.findIndex((fala, i) => fala !== rb.passos[i])
+    if (passo < 0) return []
+    // Uma das mesas pode não ter mandado nada neste passo: a comparação é com a última tela dela.
+    const [x, y] = [ra, rb].map(({ passos }) => passos.slice(0, passo + 1).filter((fala) => fala !== '[]').at(-1) ?? '')
+    const i = [...x].findIndex((letra, k) => letra !== y[k])
+    return [`${nome} (${periodo ?? 'sem hora'}): ${x.slice(Math.max(0, i - 60), i + 60)} | ${y.slice(Math.max(0, i - 60), i + 60)}`]
+  })
+}
+
+describe('a tela da jogadora segue só o que ela viu', () => {
+  it.each(NOMES_DOS_TIPOS)('%s', { timeout: SEM_PRESSA_MS }, (tipo) => {
+    const pares = situacoes(tipo)
+    const uma = por(tipo, vazio, 'p', AQUI)
+    const outra = por(tipo, vazio, 'p', AQUI, true)
+    const erros = [...diferencas(pares, null), ...diferencas({ 'mudada longe': pares['mudada longe'], 'posta longe': pares['posta longe'] }, 'noite')]
+    // Voltou: a tela é a de agora, a mesma de quem viu a mudança acontecer. O que mudou na sala se vê de dentro, e na rocha, do lado.
+    const la = tipo === 'sala' ? AQUI : tipo === 'caverna' ? DO_LADO : PERTO
+    const foiEVoltou = (depois: MapData): Passo[] => [{ map: uma, ana: la }, { map: uma, ana: LONGE }, { map: depois, ana: LONGE }, { map: depois, ana: la }]
+    const deVolta = recebe(foiEVoltou(outra))
+    const viuMudar = recebe([{ map: uma, ana: la }, { map: uma, ana: LONGE }, { map: uma, ana: la }, { map: outra, ana: la }])
+    if (JSON.stringify(deVolta.tela) !== JSON.stringify(viuMudar.tela)) erros.push('voltou: a tela não é a de agora')
+    const semMudar = recebe(foiEVoltou(uma))
+    if (JSON.stringify(deVolta.tela) === JSON.stringify(semMudar.tela)) erros.push('voltou: ela não viu a mudança')
+    // E a peça à vista chega, senão a tabela não prova nada.
+    if (JSON.stringify(recebe([{ map: uma, ana: PERTO }]).tela) === JSON.stringify(recebe([{ map: vazio, ana: PERTO }]).tela)) erros.push('à vista: a peça não chegou')
+    // A que passa pela sala secreta fechada chega, por pouco que tenha do lado de fora.
+    const semNada = JSON.stringify(recebe([{ map: casaEm(vazio, AQUI, false), ana: [6, 8.5] }]).tela)
+    for (const ate of DE_UM_LUGAR.has(tipo) || PELA_REGUA_DO_PASSO.has(tipo) ? [] : [12, 13.75, 16.5]) {
+      const passa = recebe([{ map: casaEm(por(tipo, vazio, 'p', AQUI, false, [7.5, ate]), AQUI, false), ana: [6, 8.5] }])
+      if (JSON.stringify(passa.tela) === semNada) erros.push(`passa pela sala secreta fechada até ${ate}: a peça não chegou`)
+    }
+    expect(erros).toEqual([])
+  })
+
+  it('quarenta mesas sorteadas: as mensagens não dizem nada do que ela não viu, e o que ela viu não some', { timeout: SEM_PRESSA_MS }, () => {
+    const erros = Array.from({ length: 40 }, (_, semente) => semente + 1).flatMap((semente) => {
+      const { par, tipos } = mesaSorteada(semente)
+      const achados = diferencas({ [`mesa ${semente}, ${tipos.join(' ')}`]: par }, null)
+      const vista = JSON.stringify(recebe(par[0].slice(0, 1)).tela)
+      const lembrada = JSON.stringify(recebe(par[0]).tela)
+      const somem = ['perto-1', 'perto-2', 'perto-3'].filter((id) => vista.includes(id) && !lembrada.includes(id))
+      return [...achados, ...somem.map((id) => `mesa ${semente}, ${tipos.join(' ')}: ${id} sumiu`)]
+    })
+    expect(erros).toEqual([])
+  })
+})
