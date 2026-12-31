@@ -16,6 +16,7 @@ import {
 } from './catalogo'
 import { CenarioPreviewDialog } from './CenarioPreviewDialog'
 import { useEstilosDeCenario } from './estilosDeCenario'
+import { aquecerNaFolga } from './lugares/aquecerNaFolga'
 import type { IdDoLugar } from './lugares/dados'
 import { AjustesDoLugar } from './lugares/tela/AjustesDoLugar'
 import { BandejaDeLugares } from './lugares/tela/BandejaDeLugares'
@@ -88,6 +89,7 @@ export function CenarioSection({ cenario, imagem, nome = '', descricao = '', com
   const tituloId = useId()
   const { valor, escolher } = usarEscolhaDoLugar(cenario, combina, onChange)
   const lugar = cenario?.lugar
+  useEffect(() => aquecerNaFolga(), [])
 
   return (
     <section className="lb-cenario-secao" aria-labelledby={tituloId}>

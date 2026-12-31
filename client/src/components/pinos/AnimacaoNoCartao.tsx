@@ -28,10 +28,10 @@ export function AnimacaoNoCartao({ pin, mudar, aberta, aoAbrir }: AnimacaoNoCart
   const temLugar = valor !== 'nenhuma' && valor !== 'antes'
   // A mesma conta da jogadora: o que ela não veria aqui também não abre.
   const revelacao = cenario === undefined ? null : revelacaoDoPino({ ...pin, cenario: cenarioParaElas(pin) })
-  useEffect(() => {
-    if (temLugar) aquecerNaFolga()
-  }, [temLugar])
+  // Antes de ele escolher: o "Ver" logo em seguida já acha a placa pronta.
+  useEffect(() => aquecerNaFolga(), [])
   const nome = temLugar ? infoDoLugar(valor).nome : valor === 'antes' ? 'A moldura de antes' : 'Nenhuma: abre direto no cartão'
+  const trocar = valor === 'nenhuma' ? 'Escolher' : 'Trocar'
   return (
     <div className="pn-animacao">
       <div className="pn-animacao__linha">
@@ -49,8 +49,9 @@ export function AnimacaoNoCartao({ pin, mudar, aberta, aoAbrir }: AnimacaoNoCart
             Ver
           </button>
         )}
-        <button type="button" className="pn-animacao__bt" aria-expanded={aberta} aria-controls={bandejaId} onClick={() => aoAbrir(!aberta)}>
-          {aberta ? 'Pronto' : valor === 'nenhuma' ? 'Escolher' : 'Trocar'}
+        {/* A imagem do pino também tem um "Trocar" neste cartão: o nome diz qual é este. */}
+        <button type="button" className="pn-animacao__bt" aria-label={aberta ? undefined : `${trocar} a animação do lugar`} aria-expanded={aberta} aria-controls={bandejaId} onClick={() => aoAbrir(!aberta)}>
+          {aberta ? 'Pronto' : trocar}
         </button>
       </div>
       <div id={bandejaId} hidden={!aberta}>

@@ -14,7 +14,7 @@ import { SomDoTremDela } from './efeitosDaTela/SomDoTremDela'
 import { instalarSonsDosObjetos } from './sonsDosObjetosDoJogador'
 import { FaixaTocarParaOuvir } from './FaixaTocarParaOuvir'
 import { AberturaDeBatalhaOverlay } from '../transicoes/AberturaDeBatalhaOverlay'
-import { aquecerNaFolga } from '../cenario/lugares/aquecerNaFolga'
+import { aquecerNaEntrada } from '../cenario/lugares/aquecerNaFolga'
 import { AnimacaoNaTv } from './AnimacaoNaTv'
 import { CutsceneDeVideoOverlay } from '../transicoes/CutsceneDeVideoOverlay'
 import { aquecerAbertura, aquecerMotorDasCutscenes } from '../transicoes/aquecimento'
@@ -130,7 +130,7 @@ function TableScene({ connection, code, onChangeCode, state }: TableSessionProps
   useEffect(() => {
     void carregarPacoteDaPagina()
     aquecerMotorDasCutscenes()
-    aquecerNaFolga()
+    aquecerNaEntrada()
   }, [])
   // AQUECER PELA INTENÇÃO: a abertura que o mestre marcou é pré-compilada aqui antes de ele confirmar.
   const aberturaParaAquecer = state.aberturaParaAquecer

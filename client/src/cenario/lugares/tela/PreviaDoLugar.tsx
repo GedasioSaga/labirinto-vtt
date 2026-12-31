@@ -5,7 +5,6 @@ import { movimentoReduzido } from '../../../lib/movimento'
 import { useVolumeDoCanal } from '../../../stores/somStore'
 import type { CenarioDoPino } from '../../catalogo'
 import { CenarioOverlay } from '../../CenarioOverlay'
-import { aquecerNaFolga } from '../aquecerNaFolga'
 import { DURACAO_MAX_S, DURACAO_MIN_S, infoDoLugar, type IdDoLugar } from '../dados'
 import { opcoesDaCena } from '../escolhas'
 import type { FaseDoPalco, Palco } from './palco'
@@ -40,7 +39,6 @@ export function PreviaDoLugar({ imagem, cenario, animacao, nome, descricao }: Pr
   const tocando = fase === 'tocando'
 
   useEffect(() => {
-    aquecerNaFolga()
     let vivo = true
     let feito: Palco | null = null
     void import('./palco').then(

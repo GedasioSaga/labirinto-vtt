@@ -9,7 +9,7 @@ import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import { useCallback, useRef, useEffect, useState } from 'react'
 import { type RevelacaoAberta, comOCartaoDeAgora, revelacaoDoLerAgora, cenarioQueAbreAoChegar, revelacaoAoChegar, useRelerCenario, atenderReleitura } from '../cenarioNaTela'
 import { deveTocarCenario, jaViuCenario, marcarCenarioVisto } from '../../cenario/jaVisto'
-import { aquecerNaFolga } from '../../cenario/lugares/aquecerNaFolga'
+import { aquecerNaEntrada } from '../../cenario/lugares/aquecerNaFolga'
 import { comoToca } from '../../cenario/lugares/escolhas'
 import { avisarPistasNovas, guardarVerbetes, pistaAberta } from '../verbetesNaTela'
 import { pinoDoVerbete } from '../../net/protocolo/verbetesRevelados'
@@ -134,10 +134,8 @@ export function usarRevelacaoECartoes(ctx: EntradaDeUsarRevelacaoECartoes) {
   // "AO CHEGAR": a ficha encostou num "!" que abre sozinho; uma vez por pino nesta tela (`jaVisto`).
   const pinosDoRecorte = state.map?.pins
   const mapaDoRecorte = state.map?.id
-  // Toda jogadora prepara a placa, tenha ou não pino com animação: o preparo não pode contar que há um.
-  useEffect(() => {
-    if (mapaDoRecorte !== undefined) aquecerNaFolga()
-  }, [mapaDoRecorte])
+  // Toda jogadora prepara a placa ao entrar, tenha ou não pino com animação: o preparo não pode contar que há um.
+  useEffect(() => aquecerNaEntrada(), [])
   useEffect(() => {
     if (revelacaoAbertaRef.current || mapaDoRecorte === undefined) return
     const pino = cenarioQueAbreAoChegar(pinosDoRecorte, (pinId) => !deveTocarCenario({ quando: 'primeira' }, mapaDoRecorte, pinId))
