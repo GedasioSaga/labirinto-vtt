@@ -1,14 +1,16 @@
 /**
- * O TERRENO COMO ELA O VIU (30/12/2026): a tinta, a neblina e o ambiente pintados, o penhasco, o carimbo, a poça, o abismo contornado,
- * o trilho e o gás. O mestre muda um deles longe dela, e a tela dela segue com o que ela viu até ela ver o lugar, como a parede e a
+ * O TERRENO COMO ELA O VIU (30/12/2026): a tinta, a neblina e o ambiente pintados, o penhasco, o carimbo, a poça, o abismo, o trilho,
+ * o barranco e o gás. O mestre muda um deles longe dela, e a tela dela segue com o que ela viu até ela ver o lugar, como a parede e a
  * água (`aguaLembrada.ts`).
  *
  * Peça por peça: o que mudou fica na versão dela até algum ponto da velha ou da nova estar à vista; a peça nova espera, e a apagada
- * fica no lugar que tinha. O gás é casa por casa, porque um gás só cobre o mapa inteiro. O que hoje é secreto ou está desligado some
+ * fica no lugar que tinha. O gás é casa por casa, porque um gás só cobre o mapa inteiro, e o que o pincel cava ou levanta também (a
+ * parte alta do barranco e o abismo). O que hoje é secreto ou está desligado some
  * na hora. Sem mudança, as listas são as MESMAS do mapa, e isto não custa nada.
  */
 import type { MapData, PinceladaDeTextura, RegionPoint } from '../../types/map'
 import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
+import type { QuadradoAlto, QuadradoDoAbismo, RampaDeBarranco, RiscoDeBarranco } from '../../types/mapa/terreno'
 import { bytesDe, casasDoPiso, gravarBits, lerBits, porBit, temBit } from '../../regras/gas'
 import { type Conhecido, talvezConhecido } from '../conhecidoPorCaixa'
 import { pointInPolygonInclusive } from '../roomNesting'
@@ -16,7 +18,7 @@ import { type Box, boxOf } from './caixas'
 import { ordemComOsApagados, somadas } from './memoriaDaPlanta'
 
 /** As listas do mapa que são terreno: as que a zona oculta corta e a lembrança troca. */
-export type Terreno = Pick<MapData, 'texturas' | 'neblinaPintada' | 'ambientePintado' | 'penhascos' | 'carimbos' | 'pocas' | 'abismos' | 'trilhos' | 'gas'>
+export type Terreno = Pick<MapData, 'texturas' | 'neblinaPintada' | 'ambientePintado' | 'penhascos' | 'carimbos' | 'pocas' | 'abismos' | 'trilhos' | 'gas' | 'barranco' | 'abismoPintado'>
 type ItemDe<T> = T extends readonly (infer Item)[] ? Item : never
 
 interface Parte<T> {
@@ -34,6 +36,26 @@ interface GasLembrado {
   readonly ultimo: GasDaCena | undefined
   readonly dela: GasDaCena | undefined
 }
+/** O quadrado do pincel: só com o mesmo as casas de antes e as de agora são as mesmas. */
+interface Medida {
+  readonly quadrado: number
+  readonly origem: RegionPoint
+}
+/** A casa que o pincel pintou. O `id` é o lugar dela. */
+interface CasaDoPincel<Q> {
+  readonly id: string
+  readonly casa: Q
+}
+interface BarrancoLembrado {
+  readonly medida: Medida | undefined
+  readonly riscos: Parte<RiscoDeBarranco>
+  readonly rampas: Parte<RampaDeBarranco>
+  readonly quadrados: Parte<CasaDoPincel<QuadradoAlto>>
+}
+interface AbismoPintadoLembrado {
+  readonly medida: Medida | undefined
+  readonly quadrados: Parte<CasaDoPincel<QuadradoDoAbismo>>
+}
 export interface TerrenoLembrado {
   readonly texturas: Parte<PinceladaDeTextura>
   readonly neblinaPintada: Parte<ItemDe<NonNullable<MapData['neblinaPintada']>>>
@@ -44,6 +66,10 @@ export interface TerrenoLembrado {
   readonly abismos: Parte<ItemDe<NonNullable<MapData['abismos']>>>
   readonly trilhos: Parte<ItemDe<NonNullable<MapData['trilhos']>>>
   readonly gas: GasLembrado
+  readonly barranco: BarrancoLembrado
+  /** O chão pintado que dá o material do barranco: só as texturas que ela conhece. A mesma lista, enquanto são as mesmas. */
+  readonly chaoDoBarranco: PinceladaDeTextura[]
+  readonly abismoPintado: AbismoPintadoLembrado
   /** Só as listas em que ela lembra outra coisa; `null` = nenhuma. */
   readonly listas: Terreno | null
 }
@@ -60,6 +86,8 @@ export interface OlharNoTerreno {
   readonly terreno: Terreno
   /** O gás que vale: sem o que o ralo suga, e com a sala secreta fechada como chão aberto (`gasParaJogador.ts`). */
   readonly gasQueVale: GasDaCena | undefined
+  /** O barranco com o material escrito, pelo chão pintado que ela conhece (`lib/materialDoBarranco.ts`). */
+  readonly barrancoNoChao: (texturas: Terreno['texturas']) => Terreno['barranco']
   readonly lembrado: TerrenoLembrado | undefined
   readonly grid: number
   readonly piso: number
@@ -144,19 +172,70 @@ function parte<T extends { id: string }>(olhar: OlharNoTerreno, agora: T[] = VAZ
   return igual ? lembrada : { ultima: agora, dela, lista: comAVersaoDela(agora, lembrada.lista, dela) }
 }
 
+/** A lista de casas do pincel com o lugar de cada uma: a mesma lista, enquanto a do mapa é a mesma. */
+function emCasas<Q extends { readonly x: number; readonly y: number; readonly piso?: number }>(): (lista: Q[] | undefined) => CasaDoPincel<Q>[] | undefined {
+  const prontas = new WeakMap<Q[], CasaDoPincel<Q>[]>()
+  return (lista) => {
+    if (lista === undefined) return undefined
+    const casas = prontas.get(lista) ?? lista.map((casa) => ({ id: `${casa.x},${casa.y},${casa.piso ?? 0}`, casa }))
+    prontas.set(lista, casas)
+    return casas
+  }
+}
+const casasAltas = emCasas<QuadradoAlto>()
+const casasCavadas = emCasas<QuadradoDoAbismo>()
+
+const ondeFicaACasa = (medida: Medida | undefined) => ({ casa: { x, y } }: CasaDoPincel<{ readonly x: number; readonly y: number }>): Lugar | undefined =>
+  medida === undefined ? undefined : { pontos: [{ x: medida.origem.x + (x + 0.5) * medida.quadrado, y: medida.origem.y + (y + 0.5) * medida.quadrado }], folga: medida.quadrado / 2 }
+
+/** O que ela lembra do pincel, se ele ainda tem o quadrado de antes. `undefined` = vale o de agora. */
+const naMesmaMedida = <L extends { readonly medida: Medida | undefined }>(lembrado: L | undefined, hoje: Medida | undefined): L | undefined => {
+  const antes = lembrado?.medida
+  return hoje === undefined || antes === undefined || (antes.quadrado === hoje.quadrado && antes.origem.x === hoje.origem.x && antes.origem.y === hoje.origem.y) ? lembrado : undefined
+}
+
+function barrancoDela(olhar: OlharNoTerreno, barranco: Terreno['barranco']): BarrancoLembrado {
+  const antes = naMesmaMedida(olhar.lembrado?.barranco, barranco)
+  const medida = antes?.medida ?? barranco
+  const riscos = parte(olhar, barranco?.riscos, antes?.riscos, ({ pontos }) => ({ pontos }))
+  const rampas = parte(olhar, barranco?.rampas, antes?.rampas, (r) => ({ pontos: [r] }))
+  const quadrados = parte(olhar, casasAltas(barranco?.quadrados), antes?.quadrados, ondeFicaACasa(medida))
+  return antes !== undefined && medida === antes.medida && riscos === antes.riscos && rampas === antes.rampas && quadrados === antes.quadrados ? antes : { medida, riscos, rampas, quadrados }
+}
+
+function abismoPintadoDela(olhar: OlharNoTerreno): AbismoPintadoLembrado {
+  const { abismoPintado } = olhar.terreno
+  const antes = naMesmaMedida(olhar.lembrado?.abismoPintado, abismoPintado)
+  const medida = antes?.medida ?? abismoPintado
+  const quadrados = parte(olhar, casasCavadas(abismoPintado?.quadrados), antes?.quadrados, ondeFicaACasa(medida))
+  return antes !== undefined && medida === antes.medida && quadrados === antes.quadrados ? antes : { medida, quadrados }
+}
+
+/** O gás numa grade com a mesma casa e outra medida: cada casa segue no lugar dela (o mapa cresceu ou encolheu). */
+function naGrade(gas: GasDaCena, colunas: number, linhas: number): GasDaCena {
+  const refeitos = (velhos: Uint8Array): Uint8Array => {
+    const bits = new Uint8Array(bytesDe(colunas * linhas))
+    for (let l = 0; l < Math.min(linhas, gas.linhas); l += 1) for (let c = 0; c < Math.min(colunas, gas.colunas); c += 1) porBit(bits, l * colunas + c, temBit(velhos, l * gas.colunas + c))
+    return bits
+  }
+  return { ...gas, colunas, linhas, gases: gas.gases.map((g) => ({ ...g, casas: g.casas.map((c) => ({ ...c, bits: gravarBits(refeitos(lerBits(c.bits, gas.colunas * gas.linhas))) })) })) }
+}
+
 /** A nuvem que some sozinha não fica na lembrança; o gás oculto e o desligado também não. */
 const semLembranca = (g: GasPintado | undefined): boolean => g !== undefined && (g.secret === true || g.desligado === true || g.nuvem !== undefined)
 
 /** O gás casa por casa: onde ela vê, o de agora; onde só conhece, o que ela viu. */
 function gasDela({ terreno: { gas: cru }, gasQueVale: agora, lembrado, piso, conhece, aVista, olhares }: OlharNoTerreno): GasLembrado {
-  const antes = lembrado?.gas
+  const viaAntes = lembrado?.gas
   const deAgora: GasLembrado = { cru, ultimo: agora, dela: agora }
-  if (antes === undefined) return deAgora
-  if (antes.ultimo === agora && antes.dela === agora) return antes.cru === cru ? antes : deAgora
-  const grade = agora ?? antes.dela
-  // A grade mudou de medida (o mapa cresceu): as casas de antes não se comparam.
-  if (grade === undefined || (antes.dela !== undefined && (antes.dela.colunas !== grade.colunas || antes.dela.linhas !== grade.linhas || antes.dela.casa !== grade.casa))) return deAgora
+  if (viaAntes === undefined) return deAgora
+  if (viaAntes.ultimo === agora && viaAntes.dela === agora) return viaAntes.cru === cru ? viaAntes : deAgora
+  const grade = agora ?? viaAntes.dela
+  // Com outra casa, as de antes não se comparam.
+  if (grade === undefined || (viaAntes.dela !== undefined && viaAntes.dela.casa !== grade.casa)) return deAgora
   const { casa, colunas, linhas } = grade
+  const outraMedida = viaAntes.dela !== undefined && (viaAntes.dela.colunas !== colunas || viaAntes.dela.linhas !== linhas)
+  const antes: GasLembrado = outraMedida && viaAntes.dela !== undefined ? { ...viaAntes, dela: naGrade(viaAntes.dela, colunas, linhas) } : viaAntes
   const mudou = antes.ultimo !== agora
   const bitsDe = (g: GasPintado | undefined): Uint8Array => {
     const casas = g === undefined ? undefined : casasDoPiso(g, piso)
@@ -200,11 +279,12 @@ export function terrenoComoElaViu(olhar: OlharNoTerreno): TerrenoLembrado {
   const { terreno, lembrado, grid, formaDoBalde } = olhar
   const area = (pontos: readonly RegionPoint[] | undefined): Lugar | undefined => (pontos === undefined ? undefined : { pontos, area: true })
   const caminho = ({ pontos, raio }: { pontos: readonly RegionPoint[]; raio: number }): Lugar => ({ pontos, folga: raio })
-  const texturas = parte(olhar, terreno.texturas, lembrado?.texturas, (t) => {
+  const ondeATextura = (t: PinceladaDeTextura): Lugar | undefined => {
     if (t.tipo === 'pincel' || t.tipo === 'borracha') return caminho(t)
     if (t.tipo === 'sala') return area(formaDoBalde('regiao', t.regiao))
     return area(t.alvo.tipo === 'area' ? t.alvo.pontos : formaDoBalde(t.alvo.tipo, t.alvo.id))
-  })
+  }
+  const texturas = parte(olhar, terreno.texturas, lembrado?.texturas, ondeATextura)
   const neblinaPintada = parte(olhar, terreno.neblinaPintada, lembrado?.neblinaPintada, caminho)
   const ambientePintado = parte(olhar, terreno.ambientePintado, lembrado?.ambientePintado, caminho)
   const penhascos = parte(olhar, terreno.penhascos, lembrado?.penhascos, caminho)
@@ -213,15 +293,29 @@ export function terrenoComoElaViu(olhar: OlharNoTerreno): TerrenoLembrado {
   const abismos = parte(olhar, terreno.abismos, lembrado?.abismos, ({ pontos }) => area(pontos))
   const trilhos = parte(olhar, terreno.trilhos, lembrado?.trilhos, ({ pontos, bitola, anel }) => ({ pontos: anel === true ? [...pontos, ...pontos.slice(0, 1)] : pontos, folga: (bitola * grid) / 2 }))
   const gas = gasDela(olhar)
-  const novo = { texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas }
+  const conhecidas = terreno.barranco === undefined ? VAZIA : texturas.lista.filter((t) => {
+    const lugar = ondeATextura(t)
+    return lugar !== undefined && podeConhecer(lugar, olhar.conhece)
+  })
+  const antes = lembrado?.chaoDoBarranco
+  const chaoDoBarranco = antes !== undefined && antes.length === conhecidas.length && antes.every((t, i) => t === conhecidas[i]) ? antes : conhecidas
+  const barranco = barrancoDela(olhar, olhar.barrancoNoChao(chaoDoBarranco))
+  const abismoPintado = abismoPintadoDela(olhar)
+  const novo = { texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, chaoDoBarranco, abismoPintado }
   if (
     lembrado !== undefined && texturas === lembrado.texturas && neblinaPintada === lembrado.neblinaPintada && ambientePintado === lembrado.ambientePintado &&
-    penhascos === lembrado.penhascos && carimbos === lembrado.carimbos && pocas === lembrado.pocas && abismos === lembrado.abismos && trilhos === lembrado.trilhos && gas === lembrado.gas
+    penhascos === lembrado.penhascos && carimbos === lembrado.carimbos && pocas === lembrado.pocas && abismos === lembrado.abismos && trilhos === lembrado.trilhos && gas === lembrado.gas &&
+    barranco === lembrado.barranco && chaoDoBarranco === antes && abismoPintado === lembrado.abismoPintado
   ) return lembrado
   return { ...novo, listas: listasDe(novo) }
 }
 
-function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas }: Omit<TerrenoLembrado, 'listas'>): Terreno | null {
+const barrancoComoElaViu = ({ medida, riscos, rampas, quadrados }: BarrancoLembrado): Pick<Terreno, 'barranco'> =>
+  medida === undefined || riscos.dela.size + rampas.dela.size + quadrados.dela.size === 0
+    ? {}
+    : { barranco: { quadrado: medida.quadrado, origem: medida.origem, riscos: riscos.lista, quadrados: quadrados.lista.map(({ casa }) => casa), rampas: rampas.lista } }
+
+function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimbos, pocas, abismos, trilhos, gas, barranco, abismoPintado }: Omit<TerrenoLembrado, 'listas'>): Terreno | null {
   const listas: Terreno = {
     ...(texturas.dela.size === 0 ? {} : { texturas: texturas.lista }),
     ...(neblinaPintada.dela.size === 0 ? {} : { neblinaPintada: neblinaPintada.lista }),
@@ -232,6 +326,10 @@ function listasDe({ texturas, neblinaPintada, ambientePintado, penhascos, carimb
     ...(abismos.dela.size === 0 ? {} : { abismos: abismos.lista }),
     ...(trilhos.dela.size === 0 ? {} : { trilhos: trilhos.lista }),
     ...(gas.dela === gas.cru ? {} : { gas: gas.dela }),
+    ...barrancoComoElaViu(barranco),
+    ...(abismoPintado.medida === undefined || abismoPintado.quadrados.dela.size === 0
+      ? {}
+      : { abismoPintado: { quadrado: abismoPintado.medida.quadrado, origem: abismoPintado.medida.origem, quadrados: abismoPintado.quadrados.lista.map(({ casa }) => casa) } }),
   }
   return Object.keys(listas).length === 0 ? null : listas
 }
@@ -265,6 +363,14 @@ export function terrenosSomados(antiga: TerrenoLembrado | undefined, nova: Terre
     abismos: juntas(antiga.abismos, nova.abismos),
     trilhos: juntas(antiga.trilhos, nova.trilhos),
     gas: antiga.gas.dela === antiga.gas.ultimo ? nova.gas : antiga.gas,
+    barranco: {
+      medida: antiga.barranco.medida ?? nova.barranco.medida,
+      riscos: juntas(antiga.barranco.riscos, nova.barranco.riscos),
+      rampas: juntas(antiga.barranco.rampas, nova.barranco.rampas),
+      quadrados: juntas(antiga.barranco.quadrados, nova.barranco.quadrados),
+    },
+    chaoDoBarranco: antiga.chaoDoBarranco,
+    abismoPintado: { medida: antiga.abismoPintado.medida ?? nova.abismoPintado.medida, quadrados: juntas(antiga.abismoPintado.quadrados, nova.abismoPintado.quadrados) },
   }
   return { ...novo, listas: listasDe(novo) }
 }

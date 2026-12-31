@@ -210,10 +210,13 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     }
   }
 
-  const semAsCenas = (seat: SavedSeatExploration, mapId: string | null): SavedSeatExploration => ({
-    name: seat.name,
-    scenes: mapId === null ? [] : seat.scenes.filter((scene) => scene.mapId !== mapId),
-  })
+  /** O térreo e os outros pisos: a cena sai com todos eles. */
+  const semAsCenas = (seat: SavedSeatExploration, mapId: string | null): SavedSeatExploration => {
+    const outras = <C extends { mapId: string }>(cenas: readonly C[]): C[] => (mapId === null ? [] : cenas.filter((scene) => scene.mapId !== mapId))
+    const pisosDeCima = outras(seat.pisosDeCima ?? [])
+    return { name: seat.name, scenes: outras(seat.scenes), ...(pisosDeCima.length === 0 ? {} : { pisosDeCima }) }
+  }
+  const cenasGuardadas = ({ scenes, pisosDeCima = [] }: SavedSeatExploration): number => scenes.length + pisosDeCima.length
 
   const reiniciarDe = (playerId: string, mapId: string | null, sceneId: string | null): void => {
     esquecerCenas(memories.get(playerId), mapId)
@@ -245,7 +248,7 @@ export function criarNevoaDoGrupoNaSessao(ctx: ContextoDaNevoaDoGrupo): NevoaDoG
     let guardados = 0
     for (const [chave, seat] of pendingExploration) {
       const resto = semAsCenas(seat, mapId)
-      if (resto.scenes.length === seat.scenes.length) continue
+      if (cenasGuardadas(resto) === cenasGuardadas(seat)) continue
       guardados += 1
       pendingExploration.set(chave, resto)
     }

@@ -17,8 +17,8 @@ const CODIGO = 'CEU030'
 
 const peca = (id: string, shape: FloorShape, extra: Partial<FloorPiece> = {}): FloorPiece => ({ id, op: 'add', modifiers: {}, shape, flutua: { cara: 'ferro', altura: 60 }, material: 'ferro-rebitado-latao', ...extra })
 const redonda = (id: string, x: number, y: number, raio: number): FloorPiece => peca(id, { kind: 'ellipse', cx: x * G, cy: y * G, rx: raio * G, ry: raio * G })
-/** De x 8 a x 17 em y 10: a cabeceira de cá pousa na plataforma da Ana, e a de lá, na escondida. */
-const PONTE = peca('segredo-ponte', { kind: 'corridor', points: [{ x: 8 * G, y: 10 * G, width: 2 * G }, { x: 17 * G, y: 10 * G, width: 2 * G }] }, { flutua: { cara: 'ponte' } })
+/** Até x 17 em y 10: a cabeceira redonda de cá pousa na beira da plataforma da Ana (x 9,6), e a de lá, na escondida. */
+const PONTE = peca('segredo-ponte', { kind: 'corridor', points: [{ x: 10.6 * G, y: 10 * G, width: 2 * G }, { x: 17 * G, y: 10 * G, width: 2 * G }] }, { flutua: { cara: 'ponte' } })
 
 const sala = (id: string, x: number, y: number, x2: number, y2: number, extra: Partial<Region> = {}): Region => ({
   id,
@@ -56,7 +56,7 @@ function abrirMesa({ segredo, escuro = false, longe = escuro, carro = false }: {
     ladoDeFora: { paisagem: 'nuvens', altura: 'media' },
     ...escondido,
     floor: [redonda('de-ca', 6, 10, 4), ...(escondido.floor ?? []), ...(longe ? [redonda('nunca-vista', 50, 9, 7)] : [])],
-    concealZones: [{ id: 'z', name: 'zona', revealed: false, points: [{ x: 11 * G, y: 4 * G }, { x: 26 * G, y: 4 * G }, { x: 26 * G, y: 16 * G }, { x: 11 * G, y: 16 * G }] }],
+    concealZones: [{ id: 'z', name: 'zona', revealed: false, points: [{ x: 10 * G, y: 4 * G }, { x: 26 * G, y: 4 * G }, { x: 26 * G, y: 16 * G }, { x: 10 * G, y: 16 * G }] }],
     tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 6 * G, y: 10 * G, size: 1, image: null, playerCharacter: true }, ...(carro ? [CARRO] : [])],
   })
   const mapa = (): MapData => useMapStore.getState().map

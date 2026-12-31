@@ -197,6 +197,8 @@ export function criarEsperasEMesaNaSessao(ctx: ContextoDasEsperasEMesa) {
    * dele, a queda, a aba nova, a expulsão), o desfecho sai uma vez só, junto.
    */
   const comDesfechoDaDanca = (result: HostResult): HostResult => {
+    // Este resultado já leva um prêmio que esperava, e nada nele mexe na dança aberta.
+    if (result.dancaDesfecho !== undefined) return result
     const desfecho = dancaNoHost.concluirSePronta()
     if (desfecho === null) return result
     return { ...result, outbound: [...result.outbound, ...desfecho.outbound, ...aplicarEfeitosDaDanca(desfecho.efeitos)], dancaDesfecho: desfecho.sinal, premioQueEspera: dancaNoHost.guardarPremio }

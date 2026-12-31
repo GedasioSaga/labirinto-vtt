@@ -1,7 +1,6 @@
 /**
- * O ABISMO NA ZONA OCULTA (27/12/2026): o que mora nela não vai para a tela da jogadora, e por isso não segura o passo dela. Antes a
- * ponta que saía da zona bastava para o mestre responder "Parede no caminho" onde ela só vê chão. O que só passa pela zona está
- * inteiro na tela dela, e segura lá dentro como em volta. O barranco, o vão da plataforma, a parede, a porta, a janela e a grade
+ * O ABISMO NA ZONA OCULTA (27/12/2026): o passo dela segue o que está na tela dela. O que acaba na zona aparece e segura até a beira
+ * dela, e lá dentro é chão; o que só passa está inteiro na tela, e segura lá dentro como em volta. O barranco, o vão da plataforma, a parede, a porta, a janela e a grade
  * seguem a mesma régua.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -24,21 +23,23 @@ const CODIGO = 'ZONA27'
 const caixa = (x0: number, y0: number, x1: number, y1: number): RegionPoint[] => [{ x: x0 * G, y: y0 * G }, { x: x1 * G, y: y0 * G }, { x: x1 * G, y: y1 * G }, { x: x0 * G, y: y1 * G }]
 const ZONA = caixa(10, 5, 20, 15)
 /** Oito casas de comprido: sete dentro da zona, uma de fora, na frente da ficha. */
-const COM_A_PONTA_DE_FORA: Abismo = { id: 'segredo-abismo', pontos: caixa(9, 8, 17, 11) }
-/** O mesmo, com cinco casas de fora e três dentro. */
-const QUE_SO_PASSA: Abismo = { id: 'fenda', pontos: caixa(5, 8, 13, 11) }
+const COM_A_PONTA_DE_FORA: Abismo = { id: 'fenda', pontos: caixa(9, 8, 17, 11) }
+/** O mesmo do lado de fora, e mais curto lá dentro. */
+const COM_A_MESMA_PONTA: Abismo = { id: 'fenda', pontos: caixa(9, 8, 13, 11) }
+/** De um lado ao outro dela. */
+const QUE_SO_PASSA: Abismo = { id: 'fenda', pontos: caixa(5, 8, 25, 11) }
 const barranco = (extra: Partial<BarrancoDoMapa>): BarrancoDoMapa => ({ quadrado: G, origem: { x: 0, y: 0 }, riscos: [], quadrados: [], rampas: [], ...extra })
 const risco = (casas: readonly (readonly [number, number])[]): BarrancoDoMapa => barranco({ riscos: [{ id: 'risco', pontos: casas.map(([x, y]) => ({ x: x * G, y: y * G })), lado: 1 }] })
 const plato = (x0: number, x1: number): BarrancoDoMapa =>
   barranco({ quadrados: Array.from({ length: (x1 - x0) * 3 }, (_, i) => ({ x: x0 + Math.floor(i / 3), y: 8 + (i % 3), alturas: ['medio'] })) })
 /** Parada no andar de cima: aqui embaixo é o vão dela. O meio está dentro da zona, com uma ponta de fora. */
 const VAO: Plataforma = { id: 'segredo-plataforma', x: 8 * G, y: 8 * G, largura: 8 * G, altura: 3 * G, paradas: [0, 1], atual: 1, segundos: 3, aparencia: 'madeira' }
-/** O que mora na zona com uma ponta de fora, na frente da ficha: o risco do barranco, a parte alta e o vão. */
-const RELEVO_COM_A_PONTA_DE_FORA: readonly Partial<MapData>[] = [
-  { barranco: risco([[8, 7.5], [8, 11.5], [19, 11.5]]) },
-  { barranco: plato(8, 17) },
-  { plataformas: [VAO] },
+/** O que tem uma ponta de fora da zona, na frente da ficha: o risco do barranco e a parte alta. Ao lado, o mesmo mais curto lá dentro. */
+const BARRANCO_COM_A_PONTA_DE_FORA: readonly (readonly [Partial<MapData>, Partial<MapData>])[] = [
+  [{ barranco: risco([[8, 7.5], [8, 11.5], [19, 11.5]]) }, { barranco: risco([[8, 7.5], [8, 11.5], [14, 11.5]]) }],
+  [{ barranco: plato(8, 17) }, { barranco: plato(8, 14) }],
 ]
+const RELEVO_COM_A_PONTA_DE_FORA: readonly Partial<MapData>[] = [...BARRANCO_COM_A_PONTA_DE_FORA.map(([maior]) => maior), { plataformas: [VAO] }]
 const zona = (): MapData['concealZones'] => [{ id: 'z', name: 'segredo-zona', revealed: false, points: ZONA }]
 const SALA_SECRETA: Region = { id: 'segredo-sala', points: ZONA, tag: '', fillColor: '#000000', fillPattern: 'solid', data: {}, secret: true }
 
@@ -145,17 +146,33 @@ const passeio = (mesa: Mesa): void => {
   expect(fim).not.toHaveProperty('parou')
 }
 
+/** Pela ponta de fora, que segura; e por dentro da zona, que é chão: a pé e de carro. */
+const passeioPelaPonta = (mesa: Mesa): void => {
+  mesa.anda(3.5, 9.5)
+  expect(mesa.anda(9.5, 9.5), 'a ponta de fora').toMatchObject({ type: 'token.move.rejected' })
+  mesa.anda(3.5, 14.5)
+  mesa.anda(12, 14)
+  expect(mesa.anda(12, 9.5), 'o meio da zona').toMatchObject({ type: 'token.move.accepted' })
+  mesa.anda(12, 14)
+  mesa.anda(3.5, 14.5)
+  mesa.sobe()
+  mesa.dirige(13, 17)
+  const fim = mesa.dirige(13, 9.5)
+  expect(fim, 'de carro').toMatchObject({ type: 'token.move.accepted' })
+  expect(fim).not.toHaveProperty('parou')
+}
+
 describe('o abismo na zona oculta', () => {
   beforeEach(() => useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, G)))
 
-  it('quase todo dentro dela, com uma ponta de fora: o passo segue, a pé e de carro, como se ali não houvesse nada', () => {
-    comparar({ concealZones: zona(), abismos: [COM_A_PONTA_DE_FORA] }, {}, passeio)
+  it('o que tem uma ponta de fora aparece e segura só até a beira dela, a pé e de carro', () => {
+    comparar({ concealZones: zona(), abismos: [COM_A_PONTA_DE_FORA] }, { concealZones: zona(), abismos: [COM_A_MESMA_PONTA] }, passeioPelaPonta)
   })
 
-  it('a sala secreta fechada segue a mesma régua: a ponta de fora não segura', () => {
-    comparar({ regions: [SALA_SECRETA], abismos: [COM_A_PONTA_DE_FORA] }, {}, (mesa) => {
+  it('a sala secreta fechada segue a mesma régua: a ponta de fora aparece e segura', () => {
+    comparar({ regions: [SALA_SECRETA], abismos: [COM_A_PONTA_DE_FORA] }, { regions: [SALA_SECRETA], abismos: [COM_A_MESMA_PONTA] }, (mesa) => {
       mesa.anda(3.5, 9.5)
-      expect(mesa.anda(9.5, 9.5)).toMatchObject({ type: 'token.move.accepted' })
+      expect(mesa.anda(9.5, 9.5)).toMatchObject({ type: 'token.move.rejected', reason: 'abismo' })
     })
   })
 
@@ -182,20 +199,21 @@ describe('o abismo na zona oculta', () => {
 describe('o barranco e o vão da plataforma na zona oculta', () => {
   beforeEach(() => useMapStore.getState().loadMap(createEmptyMap('vazio', 'Vazio', 10, 10, G)))
 
-  it('o que mora nela, ou na sala secreta fechada, não segura ninguém: a pé, de carro nem quem vai junto; o que só passa por ela segura, e a sala que ela já abriu também', () => {
-    for (const relevo of RELEVO_COM_A_PONTA_DE_FORA) comparar({ concealZones: zona(), ...relevo }, {}, passeio)
+  it('o que tem uma ponta de fora segura até a beira dela, a pé, de carro e quem vai junto; o que só passa por ela segura, e a sala que ela já abriu também', () => {
+    comparar({ concealZones: zona(), plataformas: [VAO] }, {}, passeio)
+    for (const [maior, menor] of BARRANCO_COM_A_PONTA_DE_FORA) comparar({ concealZones: zona(), ...maior }, { concealZones: zona(), ...menor }, passeioPelaPonta)
     const alto = { barranco: plato(8, 17) }
-    comparar({ regions: [SALA_SECRETA], ...alto }, {}, (mesa) => {
+    comparar({ regions: [SALA_SECRETA], ...alto }, { regions: [SALA_SECRETA], barranco: plato(8, 14) }, (mesa) => {
       mesa.anda(3.5, 9.5)
-      expect(mesa.anda(9.5, 9.5), 'a sala secreta fechada').toMatchObject({ type: 'token.move.accepted' })
+      expect(mesa.anda(9.5, 9.5), 'a sala secreta fechada').toMatchObject({ type: 'token.move.rejected' })
     })
 
     const levada = { id: 'ferido', characterId: null, name: 'ferido', x: 3.5 * G, y: 9.5 * G, size: 1, image: null }
     const campo: MapData = { ...createEmptyMap('m', 'Campo', 30, 20, G), tokens: [levada], ...alto }
     expect(followStep(campo, levada, 6 * G, 0).x, 'quem vai junto, com o barranco à vista').toBe(3.5 * G)
-    expect(followStep({ ...campo, concealZones: zona() }, levada, 6 * G, 0).x, 'quem vai junto, com ele na zona').toBe(9.5 * G)
+    expect(followStep({ ...campo, concealZones: zona() }, levada, 6 * G, 0).x, 'quem vai junto, com ele na zona').toBe(3.5 * G)
 
-    const passa = { barranco: plato(5, 13) }
+    const passa = { barranco: plato(5, 25) }
     comparar({ concealZones: zona(), ...passa }, passa, (mesa) => {
       mesa.anda(3.5, 9.5)
       expect(mesa.anda(7, 9.5), 'o que só passa por ela').toMatchObject({ type: 'token.move.rejected', reason: 'wall' })
@@ -221,7 +239,7 @@ describe('o barranco e o vão da plataforma na zona oculta', () => {
     }
     const naSala = { ...levada, x: 14 * G, y: 13 * G }
     const comSala: MapData = { ...campo, regions: [SALA_SECRETA] }
-    expect(followStep(comSala, levada, 6 * G, 0).x, 'quem vai junto, com a sala fechada').toBe(9.5 * G)
+    expect(followStep(comSala, levada, 6 * G, 0).x, 'quem vai junto, com a sala fechada').toBe(3.5 * G)
     expect(followStep(comSala, naSala, 0, -7 * G).y, 'quem vai junto, dentro da sala').toBe(13 * G)
   })
 })

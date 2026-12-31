@@ -1,3 +1,4 @@
+import type { PremioGuardado } from '../lib/savedTable'
 import { passouDaNota } from '../minigames/danca/regras'
 import type { DificuldadeDanca, LetraDanca, MinigameDanca } from '../minigames/danca/tipos'
 import {
@@ -141,6 +142,16 @@ export interface DesfechoDaDanca {
   efeitos: EfeitosDaDanca
 }
 
+/** O prêmio que esperava: o que ela lê e o item a pôr na mochila. */
+export type PremioDeNovo = Pick<DesfechoDaDanca, 'outbound' | 'sinal'>
+
+/** `msg` nula: veio da mesa guardada, e a dança já não está em tela nenhuma. */
+interface PremioDaPessoa {
+  espera: boolean
+  readonly msg: DancaDesfechoMessage | null
+  readonly sinal: DancaDesfechoSinal
+}
+
 export interface ContextoDaDanca {
   /** A conexão do jogador AGORA; `null` = fora do ar ou esquecido. */
   conexaoDe(playerId: string): string | null
@@ -192,7 +203,15 @@ export interface DancaNoHost {
   /** O Lobby não aceitou a ficha destas pessoas: o prêmio delas espera aqui, e é isto que elas leem no lugar do desfecho. */
   guardarPremio(playerIds: readonly string[]): SaidaDaDanca[]
   /** O `danca.fim` repetido de quem teve a ficha recusada: o prêmio que esperava, uma vez. `null` = nada espera por esta mensagem. */
-  premioDeNovo(playerId: string, msg: DancaFimMessage): Pick<DesfechoDaDanca, 'outbound' | 'sinal'> | null
+  premioDeNovo(playerId: string, msg: DancaFimMessage): PremioDeNovo | null
+  /** Ela entrou na mesa: o prêmio que esperava, uma vez, sem ela pedir. `null` = nada espera, ou há uma dança aberta. */
+  premioNaVolta(playerId: string): PremioDeNovo | null
+  /** O prêmio que ainda espera por ela, para a mesa guardada. */
+  premioEsperando(playerId: string): PremioGuardado | undefined
+  /** A mesa guardada devolve o prêmio que esperava. */
+  reporPremio(playerId: string, nome: string, premio: PremioGuardado): void
+  /** O mestre desfez a retomada: o que ainda espera sai desta pessoa. */
+  tirarPremio(playerId: string): PremioGuardado | undefined
   aoVivo(): DancaAoVivo | null
 }
 
@@ -213,7 +232,7 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
   /** Quem caiu no meio volta com a dança aberta na tela: na volta ouve como ela acabou. */
   const despedidas = criarDespedidas<DancaHostMessage>((playerId) => ctx.conexaoDe(playerId))
   /** O último prêmio em item de cada um. `espera`: a ficha foi recusada, e a tela dela ainda pode pedi-lo, mesmo com outra dança aberta. */
-  const premios = new Map<string, { espera: boolean; msg: DancaDesfechoMessage; sinal: DancaDesfechoSinal }>()
+  const premios = new Map<string, PremioDaPessoa>()
 
   /** A dança que ainda aceita mensagem (convite, música ou pausa). */
   const ativa = (): Danca | null => (danca !== null && comPrimeiro(danca.fase) ? danca : null)
@@ -221,6 +240,17 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
   const para = (p: Pick<Participante, 'playerId'>, msg: DancaHostMessage): SaidaDaDanca[] => {
     const clientId = ctx.conexaoDe(p.playerId)
     return clientId === null ? [] : [{ clientId, msg }]
+  }
+
+  const entregar = (playerId: string, premio: PremioDaPessoa): PremioDeNovo => {
+    premio.espera = false
+    return { outbound: premio.msg === null ? [] : despedir({ playerId }, premio.msg), sinal: premio.sinal }
+  }
+
+  const premioEsperando = (playerId: string): PremioGuardado | undefined => {
+    const premio = premios.get(playerId)
+    const item = premio?.espera === true ? premio.sinal.itens.at(0) : undefined
+    return premio === undefined || item === undefined ? undefined : { npc: premio.sinal.npc, texto: item.texto, itemId: item.itemId }
   }
 
   /** A última mensagem da dança para ele: sai agora e, de novo, na volta de uma queda. */
@@ -482,15 +512,36 @@ export function criarDancaNoHost(ctx: ContextoDaDanca): DancaNoHost {
         const premio = premios.get(playerId)
         if (premio === undefined) return []
         premio.espera = true
+        if (premio.msg === null) return []
         return despedir({ playerId }, { ...premio.msg, seu: { passou: premio.msg.seu.passou, fichaRecusada: true } })
       })
     },
 
     premioDeNovo(playerId, msg) {
       const premio = premios.get(playerId)
-      if (premio === undefined || !premio.espera || premio.msg.sessao !== msg.sessao) return null
-      premio.espera = false
-      return { outbound: despedir({ playerId }, premio.msg), sinal: premio.sinal }
+      return premio === undefined || !premio.espera || premio.msg?.sessao !== msg.sessao ? null : entregar(playerId, premio)
+    },
+
+    premioNaVolta(playerId) {
+      const premio = premios.get(playerId)
+      return premio === undefined || !premio.espera || ativa() !== null ? null : entregar(playerId, premio)
+    },
+
+    premioEsperando,
+
+    reporPremio(playerId, nome, { npc, texto, itemId }) {
+      const premio: DancaDesfechoSinal['premio'] = { tipo: 'item', texto }
+      premios.set(playerId, {
+        espera: true,
+        msg: null,
+        sinal: { sessao: '', npc, todosPassaram: true, premio, consequencia: { tipo: 'nada', texto: '' }, mesa: [], itens: [{ playerId, nome, itemId, texto }], soPremio: true },
+      })
+    },
+
+    tirarPremio(playerId) {
+      const premio = premioEsperando(playerId)
+      premios.delete(playerId)
+      return premio
     },
 
     aoVivo() {

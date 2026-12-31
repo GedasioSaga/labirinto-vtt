@@ -288,7 +288,7 @@ export function faseDosComodos(ctx: {
    */
   const isShapeVisible = (open: readonly RegionPoint[]): boolean => algumaAVista(open, inSecretRoom)
   /**
-   * A forma que já saiu sem a ponta que acaba na sala secreta fechada (`formaNaSecreta.ts`): o que ela tem lá dentro só está de
+   * A forma que já saiu sem a ponta que acaba na sala secreta fechada (`formaNoLugar.ts`): o que ela tem lá dentro só está de
    * passagem, e ela vê por ali o que vê no resto do chão aberto.
    */
   const passaAVista = (deFora: readonly RegionPoint[]): boolean => algumaAVista(deFora, () => false)
