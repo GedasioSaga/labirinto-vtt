@@ -539,16 +539,19 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
+    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao, loja, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   } = criarPortasEPinosNaSessao({
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
     barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista, itemParaElas,
+    leitorPara, telaDoJogador, diaDoMapa: () => options.getDiaDoMapa?.(),
     periodoAqui: (map) => horaDaCena(map, sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
   })
   porJogador.registrar('jogador', memoriaDoBalcao.ultimoPedido)
   porJogador.registrar('jogador', memoriaDoBalcao.atendidos)
+  porJogador.registrar('conexao', loja.lojaPorConexao)
+  porJogador.registrar('jogador', loja.lojaPorJogador)
 
   // TROCAS: dar item e moedas, a troca entre jogadores, a mochila e o NPC (sessao/trocasNaSessao.ts). Depois das portas.
   const {
@@ -763,7 +766,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     tableClients, pausedSent, lastPartySent, pendingReturns, loans, pendingSeats, pendingExploration, myNotes,
     lastMyNotesAt, parkedMyNotes, vistasEnviadas, viagensEnviadas, claimedSeats, helperLoans, pendingLetters, chatSceneSent, chatGlobalSent, imagensSent, sussurroSent,
     sentDestinations, pendingSeatClaims, lastSeatOptionsSent, secretReveals, pinReceived, pinRead, cenarios,
-    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNaSessao, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
+    secretChecks, dancaNoHost, fogoNoHost, bolhaNoHost, alavancaNoHost, alquimiaNoHost, cassinoNaSessao, loja, pescaNoHost, tiroNoHost, jogoDeMesaNoHost,
     batalhaNoHost, batalhaDBTNoHost, lostSecretCheckCard, sentViews, patchClients, revPorConexao,
     avancarOwnershipRev: () => {
       ownershipRev += 1
@@ -799,7 +802,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     handlePinLever, handleObjetoAcionar, handleSeatClaim, handlePinRead, handleCenarioLido, handleSecretCheckAnswer, handleViewSwitch, handleMapShare,
     handlePinAnswer, handleMarkPlace, handleTokenAction, handleWaitSet, handleWaitClear, handleAway, handleRouteShow,
     handleLetterPeers, handleLetterSend, handleTokenPiso, handleVehicleBoard, handleVehicleLeave, handleTrem, handleChatSend, handleDanca,
-    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handlePecaDeUso, handleVolante, handlePuzzle, handleDocumento, handleTiro,
+    handleFogo, handleBolha, handleAlavanca, handleAlquimia, cassinoNaSessao, handlePesca, handleObjeto, handleColheita, handlePassagem, handlePecaDeUso, handleVolante, handleLoja: loja.handleLoja, handlePuzzle, handleDocumento, handleTiro,
     handleJogoDeMesa, handleTokenJeito, handleFurtividade, handleCanhao, telaAoAvisar, handleSussurro, handleNarracaoSubiu: narracao.handleNarracaoSubiu,
   })
 
@@ -858,7 +861,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const pedidosDaCaixa = new Map<string, { playerId: string }>()
   // DIFUSÃO NA SESSÃO (sessao/difusaoNaSessao.ts).
   const { metodosDaDifusao } = criarDifusaoNaSessao({
-    syncPreludio, syncPecasDeUso, tremParaElas, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
+    syncPreludio, syncPecasDeUso, syncLojas: loja.syncLojas, tremParaElas, podarFerrolhosDe, verAsBatalhasDe, expireDue, dropFrozenTravels, saidasDeMesaAEnviar, jogoDeMesaNoHost, alquimiaNoHost, cassinoNaSessao, cenaDaMesa, byClient,
     statusOf, sceneFor, lastViews, unseenLetters, carriedAway, forgetSentView, viajouNoVeiculo, tellScene, viewUnchanged,
     telaDela, avistamentoNaMesa, withPendingSecretChecks, pendingNoteFor, arrivalNote, noteMessage, pausedUpdate, tableClients, telaDaMesaEnviada,
     tableView, syncAlarms, syncChatGlobal, syncChatScenes, syncPersonagens, syncPuzzles, batalhaNoHost, conexoesNaBatalha, batalhaDBTNoHost,
@@ -959,6 +962,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     closeRoom() {
       esvaziarCanhoes()
       esvaziarVolante()
+      loja.esvaziarLojas()
       return metodosDosJogadores.closeRoom()
     },
 
@@ -971,6 +975,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     ...metodosDoTiro,
     ...metodosDoCanhao,
     ...metodosDoVolante,
+    ...loja.metodosDaLoja,
     ...metodosDosRecadosDoMundo,
     ...metodosDoEco,
     ...metodosDoTrem,

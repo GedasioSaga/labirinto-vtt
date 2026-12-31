@@ -17,6 +17,7 @@ import { selectionHas, selectionToAreaSelection } from '../../../lib/selectionMo
 import { dragBoxWithGuides, dragPointWithGuides, gapEnds, type GapMark, guideModeForDrag, type GuideOverlay, pointBox, sameOverlay, screenPxToWorld, SMART_GUIDE_SCREEN_PX, type SmartGuide } from '../../../lib/smartGuides'
 import { passengerIdsOf } from '../../../lib/vehicle'
 import { emCimaDosEscolhidos } from '../../../regras/interior/oQueEstaEmCima'
+import { pedacosDaEscolha } from '../../../regras/paredeCurva/noMapa'
 import { useMapStore } from '../../../stores/mapStore'
 import type { MapData } from '../../../types/map'
 import { drawTracosRetos, type Traco } from '../../drawAlinhamento'
@@ -289,8 +290,8 @@ export function criarGuiasDoArrasto(ctx: ContextoDasGuias) {
   /** Parede solta. A de sala leva a sala inteira (`startRoomGuideDrag`). */
   const startWallGuideDrag = (wallId: string, pointer: Point): BodyGuideDrag | null => {
     const wallNow = () => useMapStore.getState().map.walls.find((w) => w.id === wallId)
-    const wall = wallNow()
-    return startBodyGuideDrag(pointer, wall === undefined ? null : boundsOfWall(wall), { walls: [wallId] }, 'wall', {
+    const pedacos = pedacosDaEscolha(useMapStore.getState().map.walls, wallId)
+    return startBodyGuideDrag(pointer, pedacos.length === 0 ? null : boundsOfWall(...pedacos), { walls: [wallId] }, 'wall', {
       anchor: () => {
         const atual = wallNow()
         return atual === undefined ? null : { x: atual.x1, y: atual.y1 }

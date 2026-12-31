@@ -1,12 +1,12 @@
 import type { EstadoDoGesto } from '../estadoDoGesto'
 import type { AreaBounds, AreaSelection } from '../../../lib/areaSelection'
 import type { GuidePointKind } from '../../../lib/guideBoxes'
+import { meiosDoContorno, pontasDaParedeInteira, verticeDoContornoEm } from '../../../lib/alcasDaCurva'
 import { vizinhosDoVertice } from '../../../lib/alinhamento'
 import { cantoDaFichaNoPonto, findBoxCornerHandleAt, findNearestVertexHandleAt, findRoomCornerHandleAt, findVertexHandleAt, isOnRadiusHandle } from '../../../lib/handleHitArea'
 import { canInteract } from '../../../lib/itemTransform'
 import { drawingBoundingBox } from '../../../lib/objectTransform'
 import { alcasDoDesenho, editavelPorPontos, type DesenhoPorPontos } from '../../../lib/pontosChave'
-import { regionEdgeMidpoints } from '../../../lib/roomLink'
 import { hasRoomCornerHandles } from '../../../lib/roomOps'
 import type { SelectionItem } from '../../../lib/selectionModel'
 import { pointBox } from '../../../lib/smartGuides'
@@ -15,6 +15,7 @@ import type { Drawing, MapData } from '../../../types/map'
 import type { DrawingTool } from '../../../types/tools'
 import type { createCarimboAlcaGesture } from '../../carimboAlcaGesture'
 import type { createDoorEndGesture } from '../../doorEndGesture'
+import type { createParedeCurvaGesture } from '../../paredeCurvaGesture'
 import { circleDrawingRadiusHandle } from '../../drawEditHandles'
 import type { createRoomRotateGesture } from '../../roomRotateGesture'
 import type { createStairHandleGesture } from '../../stairHandleGesture'
@@ -41,6 +42,7 @@ export interface ContextoDasAlcas {
   readonly stairHandleGesture: Pick<ReturnType<typeof createStairHandleGesture>, 'begin'>
   readonly roomRotateGesture: Pick<ReturnType<typeof createRoomRotateGesture>, 'begin' | 'beginStair' | 'beginCarimbo'>
   readonly doorEndGesture: Pick<ReturnType<typeof createDoorEndGesture>, 'begin'>
+  readonly paredeCurvaGesture: Pick<ReturnType<typeof createParedeCurvaGesture>, 'begin'>
   readonly carimboAlcaGesture: Pick<ReturnType<typeof createCarimboAlcaGesture>, 'begin'>
   readonly startKeyPointDrag: (drawing: DesenhoPorPontos, chave: number, alca: Point, pegouEm: Point, snapshot: MapData | null) => void
   readonly startPointGuides: (moving: Partial<AreaSelection>, points: GuidePointKind) => AreaBounds[]
@@ -181,11 +183,9 @@ function alcaDaParede(ctx: ContextoDasAlcas, id: string, worldPoint: Point, map:
   const wall = map.walls.find((w) => w.id === id)
   // A porta não tem bolinha de ponta: a ponta dela anda pela alça da porta, ao longo da parede.
   if (!wall || !canInteract(wall) || wall.regionId !== undefined || wall.door !== null) return false
-  const index = findVertexHandleAt(
-    [{ x: wall.x1, y: wall.y1 }, { x: wall.x2, y: wall.y2 }],
-    worldPoint,
-    ctx.escala,
-  )
+  // Na parede curva, as pontas da parede inteira: a curva é uma parede só.
+  const pontas = pontasDaParedeInteira(map.walls, wall)
+  const index = findVertexHandleAt([...pontas], worldPoint, ctx.escala)
   if (index === null) return false
   ctx.gesto.mode = 'dragging-wall-point'
   ctx.gesto.draggingWallPointId = wall.id
@@ -197,11 +197,17 @@ function alcaDaParede(ctx: ContextoDasAlcas, id: string, worldPoint: Point, map:
   // de ângulo e entra nas candidatas da guia, como o ponto de partida
   // ao desenhar (`DraftGuide.endBoxes`) — a guia magenta acende
   // quando a ponta puxada cai na reta dela.
-  const outraPonta = index === 0 ? { x: wall.x2, y: wall.y2 } : { x: wall.x1, y: wall.y1 }
+  const outraPonta = pontas[index === 0 ? 1 : 0]
   ctx.gesto.pointDragSnapshot = map
   ctx.gesto.pointDragAnchors = [outraPonta]
   ctx.gesto.pointGuideBoxes = [...ctx.startPointGuides({ walls: [wall.id] }, 'wall-ends'), pointBox(outraPonta)]
   return true
+}
+
+/** O lado da Sala em que a parede escolhida está: no meio dele fica a alça de curvar. Com uma porta escolhida, nenhum. */
+function ladoDaParedeEscolhida(map: MapData, single: SelectionItem): number | undefined {
+  const parede = single.kind === 'wall' ? map.walls.find((w) => w.id === single.id) : undefined
+  return parede?.door === null ? parede.regionEdgeIndex : undefined
 }
 
 /**
@@ -248,7 +254,7 @@ function alcaDaSala(ctx: ContextoDasAlcas, single: SelectionItem, worldPoint: Po
     return true
   }
 
-  const vertexIndex = findVertexHandleAt(region.points, worldPoint, ctx.escala)
+  const vertexIndex = verticeDoContornoEm(map, region, worldPoint, ctx.escala)
   if (vertexIndex !== null) {
     ctx.gesto.mode = 'dragging-region-point'
     ctx.gesto.draggingRegionId = editRegionId
@@ -259,10 +265,10 @@ function alcaDaSala(ctx: ContextoDasAlcas, single: SelectionItem, worldPoint: Po
     return true
   }
 
-  const midpoints = regionEdgeMidpoints(region.points)
-  const midpointIndex = findVertexHandleAt(midpoints, worldPoint, ctx.escala)
-  if (midpointIndex === null) return false
-  const midpoint = midpoints[midpointIndex]
+  const meios = meiosDoContorno(map, region, ladoDaParedeEscolhida(map, single))
+  const meio = findVertexHandleAt(meios.map(({ p }) => p), worldPoint, ctx.escala)
+  if (meio === null) return false
+  const { p: midpoint, i: midpointIndex } = meios[meio]
   useMapStore.getState().insertRegionPoint(editRegionId, midpointIndex, midpoint.x, midpoint.y, crypto.randomUUID())
   ctx.gesto.mode = 'dragging-region-point'
   ctx.gesto.draggingRegionId = editRegionId
@@ -338,6 +344,12 @@ export function pegarAlcaDaSelecaoUnica(ctx: ContextoDasAlcas, aperto: ApertoNaA
   }
 
   if (single.kind === 'wall' && alcaDaParede(ctx, single.id, worldPoint, map)) return true
+  // CURVAR A PAREDE (31/12/2026): a alça redonda do meio, na parede solta e na da Sala.
+  if (single.kind === 'wall' && button === 0 && ctx.paredeCurvaGesture.begin(single.id, worldPoint, ctx.escala)) {
+    ctx.gesto.mode = 'curving-wall'
+    ctx.updateCursor()
+    return true
+  }
 
   // B3 (bug3 "mover e redimensionar"): alça de canto de Token/Prop.
   // Respeita `canInteract` (item travado não ganha alça de resize),

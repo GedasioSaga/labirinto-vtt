@@ -100,6 +100,7 @@ import { comMatoLido } from './doMapFile/matoDoArquivo'
 import { fichaComCorpoDoArquivo } from './doMapFile/corpoDoArquivo'
 import { lerPinoDoArquivo, semNotaDoMestre } from './doMapFile/pinoDoArquivo'
 import { movelComPlantaDoArquivo, paredeComPlantaDoArquivo, salaComPlantaDoArquivo } from './doMapFile/marcasDaPlanta'
+import { paredeCurvaDoArquivo } from './doMapFile/formato64'
 import { lerPecasDoFormato36 } from './doMapFile/formato36'
 import { camposNovosDoMapa, fichaDoFormato8, objetoDoFormato8, paredeDoFormato8, salaDoFormato8 } from './doMapFile/camposDoFormato8'
 
@@ -588,10 +589,10 @@ function deserializeMapFields(json: string): MapData {
     // MATERIAL (`Wall.material`): só o do catálogo volta (`materialDoArquivo`).
     // A PLANTA DA CASA (`Wall.planta`, `Region.planta`, `Prop.planta`): marca torta sai, a peça fica (`doMapFile/marcasDaPlanta.ts`).
     // FORMATO 8 (22/12/2026, `doMapFile/camposDoFormato8.ts`): os campos novos da parede, da sala, da ficha, do objeto e da cena.
-    walls: entityList(parsed.walls).map((w) => paredeComPlantaDoArquivo(semCamadaTorta(materialDoArquivo(feitioDoArquivo(gradeDoArquivo(paredeDoFormato8({
+    walls: entityList(parsed.walls).map((w) => paredeCurvaDoArquivo(paredeComPlantaDoArquivo(semCamadaTorta(materialDoArquivo(feitioDoArquivo(gradeDoArquivo(paredeDoFormato8({
       ...w,
       door: w.door ? doorFromFile(w.door) : null,
-    }))))))),
+    })))))))),
     lights: entityList(parsed.lights).map(lightFromFile).map(semCamadaTorta),
     // inalterado — `room` ausente fica undefined (região comum); o ângulo do
     // giro da sala passa como veio, desde que seja número (`roomRotationFromFile`)

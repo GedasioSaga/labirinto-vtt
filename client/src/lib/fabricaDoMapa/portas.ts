@@ -7,6 +7,7 @@
  * que reexporta daqui.
  */
 import type { MapData, Wall, Region, DoorState, DoorSide, DoorKind } from '../../types/map'
+import { abrirVaoNaCurva, comOutraPortaNaCurva, comPontaDaPortaNaCurva, porPortaNaCurva, semPortaNaCurva } from '../../regras/paredeCurva/noMapa'
 import { pisoDe } from '../pisoDaEntidade'
 import { pointOnPolygonBorder } from '../roomNesting'
 import { closeIfLocked } from '../doorLock'
@@ -166,6 +167,8 @@ export function setWallDoorKind(map: MapData, wallId: string, kind: DoorKind, do
   const door = wall.door // narrowed não-nulo aqui; capturado antes do .map porque o
   // callback abaixo itera sobre `w` (outra referência), que o TS não re-narrowa.
 
+  if (wall.curva !== undefined) return comOutraPortaNaCurva(map, wallId, doorLength, { ...door, kind })
+
   const vao = vaoDaPorta(map, wall)
   if (vao === null) return map
   const { length, siblings, leftSolid, rightSolid, bounds, encostaEm } = vao
@@ -314,6 +317,7 @@ export const MIN_DOOR_LENGTH = 16
 export function resizeDoorEnd(map: MapData, wallId: string, ponta: 0 | 1, x: number, y: number, passo?: number): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall || !wall.door) return map
+  if (wall.curva !== undefined) return comPontaDaPortaNaCurva(map, wallId, ponta, { x, y }, passo)
   const vao = vaoDaPorta(map, wall)
   if (vao === null) return map
   const { axis, length, leftSolid, rightSolid, bounds } = vao
@@ -352,6 +356,7 @@ function mesmasPropriedades(a: Wall, b: Wall): boolean {
 export function tirarPorta(map: MapData, wallId: string): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall || !wall.door) return map
+  if (wall.curva !== undefined) return semPortaNaCurva(map, wallId)
   const solida: Wall = { ...wall, door: null }
   const semPorta = { ...map, walls: map.walls.map((w) => (w.id === wallId ? solida : w)) }
   if (solida.desenhoId !== undefined) return semPorta
@@ -497,6 +502,7 @@ export function revealSecretPassage(map: MapData, wallId: string): MapData {
 export function addDoorOnWall(map: MapData, wallId: string, point: { x: number; y: number }, doorLength: number, kind: DoorKind): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall) return map
+  if (wall.curva !== undefined) return porPortaNaCurva(map, wallId, point, doorLength, { open: false, locked: false, kind })
   const split = splitWallAround(wall, point, doorLength)
   if (split === null) return map
 
@@ -597,6 +603,7 @@ function replaceWallWithPieces(map: MapData, wallId: string, pieces: ReadonlyArr
 export function addOpeningOnWall(map: MapData, wallId: string, point: { x: number; y: number }, openingLength: number): MapData {
   const wall = map.walls.find((w) => w.id === wallId)
   if (!wall) return map
+  if (wall.curva !== undefined) return abrirVaoNaCurva(map, wallId, point, openingLength)
   const split = splitWallAround(wall, point, openingLength)
   if (split === null) return map
 

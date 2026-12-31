@@ -80,6 +80,7 @@ const DESENHOS = {
       {ponto(15, 15)}
     </>
   ),
+  curva: caminho('M4 8c1.5 6.5 4.5 9.5 8 9.5s6.5-3 8-9.5'),
   grupo: (
     <>
       <circle cx="9" cy="9" r="3" />

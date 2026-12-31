@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { subscribeWithSelector } from 'zustand/middleware'
 import type { MapData } from '../types/map'
 import { sincronizarParedesDosDesenhos } from '../lib/paredesPresas'
+import { comCurvasInteiras } from '../regras/paredeCurva/noMapa'
 import { comLagosPresosAsSalas } from '../lib/agua/enchente'
 import { comEstacoesNosTrilhos } from '../lib/estacoesNosTrilhos'
 import { comTrensNosTrilhos } from '../lib/trensNosTrilhos'
@@ -65,6 +66,7 @@ import { avisarPontesQueSairam } from './mapa/pontesNoPasso'
 import { criarFatiaDoCanhao } from './mapa/fatiaDoCanhao'
 import { criarFatiaDoAbreEFecha } from './mapa/fatiaDoAbreEFecha'
 import { criarFatiaDaPlaca } from './mapa/fatiaDaPlaca'
+import { criarFatiaDaParedeCurva } from './mapa/fatiaDaParedeCurva'
 import { criarFatiaDoExtintor } from './mapa/fatiaDoExtintor'
 import { criarFatiaDoRalo } from './mapa/fatiaDoRalo'
 import { criarFatiaDoInterior } from './mapa/fatiaDoInterior'
@@ -81,6 +83,7 @@ import { criarFatiaDaEpoca } from './mapa/fatiaDaEpoca'
 import { criarFatiaDasSombras } from './mapa/fatiaDasSombras'
 import { criarFatiaDoMovimento } from './mapa/fatiaDoMovimento'
 import { criarFatiaDosConjuntos } from './mapa/fatiaDosConjuntos'
+import { criarFatiaDaLoja } from './mapa/fatiaDaLoja'
 import { criarFatiaDoVideo } from './mapa/fatiaDoVideo'
 import { criarFatiaDoVisualDasFichas } from './mapa/fatiaDoVisualDasFichas'
 import { criarFatiaDoVisualNovo } from './mapa/fatiaDoVisualNovo'
@@ -226,7 +229,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
       if (pedido.map === undefined || pedido.map === state.map) return pedido
       // A SALA QUE INUNDA: o lago preso à sala anda com ela, pelo mesmo lugar (`comLagosPresosAsSalas`).
       // OS TRENS e AS ESTAÇÕES seguem a linha: a apagada leva os dela (`comTrensNosTrilhos`, `comEstacoesNosTrilhos`).
-      const sincronizado = comEstacoesNosTrilhos(state.map, comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, pedido.map))))
+      const sincronizado = comEstacoesNosTrilhos(state.map, comTrensNosTrilhos(state.map, comLagosPresosAsSalas(state.map, sincronizarParedesDosDesenhos(state.map, comCurvasInteiras(state.map, pedido.map)))))
       // GRUPOS SALVOS: o espelho `itemGroups` acompanha `MapData.grupos` (`comGruposEspelhados`).
       const comParedes = comGruposEspelhados(state, sincronizado === pedido.map ? pedido : { ...pedido, map: sincronizado }, sincronizado)
       // GRADE LEMBRA A ESCOLHA: OUTRO mapa virou o atual (abrir, trocar de cena)
@@ -474,6 +477,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDoRalo(ctx),
     ...criarFatiaDoAbreEFecha(ctx),
     ...criarFatiaDaPlaca(ctx),
+    ...criarFatiaDaParedeCurva(ctx),
     ...criarFatiaDoExtintor(ctx),
     ...criarFatiaDoInterior(ctx),
     ...criarFatiaDaAutomacao(ctx),
@@ -484,6 +488,7 @@ export const useMapStore = create<MapStoreState>()(subscribeWithSelector((setDaS
     ...criarFatiaDasSombras(ctx),
     ...criarFatiaDasBordas(ctx),
     ...criarFatiaDosConjuntos(ctx),
+    ...criarFatiaDaLoja(ctx),
     ...criarFatiaDaMasmorra(ctx),
     ...criarFatiaDasCoberturas(ctx),
     ...criarFatiaDosPredios(ctx),

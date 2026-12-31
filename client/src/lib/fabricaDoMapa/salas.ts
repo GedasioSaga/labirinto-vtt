@@ -22,6 +22,7 @@ import {
   rotationPivot, rotationTrig, withoutRotationNoise, type RotationTrig,
 } from '../roomRotation'
 import { canInteract } from '../itemTransform'
+import { comPontaDaCurva, curvasNoVertice, pedacosDaParede } from '../../regras/paredeCurva/noMapa'
 import { addDoorOnWall } from './portas'
 import { comOSegredoDeBaixo } from '../../regras/interior/oQueEstaEmCima'
 import { comOSegredoDaSala, NINGUEM_VIU, type OQueAMesaViu } from '../../regras/salaSecretaApagada'
@@ -156,12 +157,22 @@ export function updateRegionPoint(map: MapData, regionId: string, index: number,
   if (!region) return map
 
   const points = region.points.map((p, i) => (i === index ? { x, y } : p))
+  const curvas = curvasNoVertice(map.walls, region, index)
 
-  return {
+  const comOVertice = {
     ...map,
     regions: map.regions.map((r) => (r.id === regionId ? { ...r, points } : r)),
     walls: syncLinkedWallsToPoints(map.walls, regionId, region.points, points),
   }
+  // O lado curvo que acaba neste canto gira e estica inteiro com ele. A conta parte da curva de antes: aqui só o 1º pedaço esticou.
+  return curvas.reduce((atual, { wallId, ponta }) => {
+    const daCurva = new Map(pedacosDaParede(map.walls, wallId).map((w) => [w.id, w]))
+    const deAntes = (w: Wall): Wall => {
+      const velha = daCurva.get(w.id)
+      return velha === undefined ? w : { ...velha, regionEdgeIndex: w.regionEdgeIndex }
+    }
+    return comPontaDaCurva({ ...atual, walls: atual.walls.map(deAntes) }, wallId, ponta, { x, y })
+  }, comOVertice)
 }
 
 export function insertRegionPoint(
@@ -226,6 +237,15 @@ function insertPointOutsideDoor(walls: readonly Wall[], region: Region, edge: nu
   return point
 }
 
+/** O lado que vai ser fundido com o vizinho deixa de ser pedaço de curva. */
+function semCurvaNosLados(walls: Wall[], regionId: string, lados: readonly number[]): Wall[] {
+  return walls.map((w) => {
+    if (w.curva === undefined || w.regionId !== regionId || w.regionEdgeIndex === undefined || !lados.includes(w.regionEdgeIndex)) return w
+    const { curva: _curva, ...reta } = w
+    return reta
+  })
+}
+
 export function removeRegionPoint(map: MapData, regionId: string, index: number): MapData {
   const region = map.regions.find((r) => r.id === regionId)
   if (!region) return map
@@ -239,7 +259,7 @@ export function removeRegionPoint(map: MapData, regionId: string, index: number)
   return {
     ...map,
     regions: map.regions.map((r) => (r.id === regionId ? { ...r, points } : r)),
-    walls: remapForRemove(map.walls, regionId, index, n, prevPoint, nextPoint, region.points[index]),
+    walls: remapForRemove(semCurvaNosLados(map.walls, regionId, [previousEdgeIndex(index, n), index]), regionId, index, n, prevPoint, nextPoint, region.points[index]),
   }
 }
 

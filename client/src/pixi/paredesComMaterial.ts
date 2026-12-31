@@ -4,7 +4,7 @@ import { versaoDaSombraPintada } from '../lib/sombra'
 import { tintaContida } from '../texturas/meioTermo/tintaContida'
 import { imagemDoMaterial } from '../texturas/paredes/materiais'
 import { SELECTION_COLOR } from './constants'
-import { groupWallChains, selectionOutlineWidth, traceWallChain, wallAlphaFor, type WallWithStyle } from './drawWalls'
+import { cadeiasEscolhidas, groupWallChains, selectionOutlineWidth, traceWallChain, wallAlphaFor, type WallWithStyle } from './drawWalls'
 import { corDaFaixaDa, OPACIDADE_DA_FAIXA } from './faixaDaParede'
 import { CONTORNO_PX, montarParedes, type MalhaEmPecas, type TriangulosDaParede } from './paredeEmPecas'
 
@@ -65,10 +65,9 @@ export function pintarSelecaoDosMateriais(
       g.stroke({ width: Math.max(...cadeia.map((w) => espessuraDoMaterial(w, pedido.grid))) + borda, color: SELECTION_COLOR, cap: 'square', join: 'miter' })
     }
   }
-  const escolhida = pedido.selectedWallId === null ? undefined : walls.find((w) => w.id === pedido.selectedWallId)
-  if (escolhida !== undefined) {
-    g.moveTo(escolhida.x1, escolhida.y1).lineTo(escolhida.x2, escolhida.y2)
-    g.stroke({ width: espessuraDoMaterial(escolhida, pedido.grid) + borda, color: SELECTION_COLOR, cap: 'square' })
+  for (const cadeia of cadeiasEscolhidas(walls, pedido.selectedWallId)) {
+    traceWallChain(g, cadeia)
+    g.stroke({ width: espessuraDoMaterial(cadeia[0], pedido.grid) + borda, color: SELECTION_COLOR, cap: 'square', join: 'round' })
   }
 }
 

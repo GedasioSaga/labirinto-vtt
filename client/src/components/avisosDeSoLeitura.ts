@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { useSoLeituraStore, type ArquivoSoLeitura } from '../stores/soLeituraStore'
 import type { ToastMessage } from '../stores/toastStore'
 
@@ -35,8 +35,8 @@ function dispensadosQueValem(atual: Dispensados, arquivos: Readonly<Record<strin
 /** A pilha do App com os avisos de só leitura; `dispensar` é o da store de avisos, para os outros. */
 export function useAvisosDeSoLeitura(toasts: ToastMessage[], dispensar: (id: string) => void): { toasts: ToastMessage[]; onDismiss: (id: string) => void } {
   const arquivos = useSoLeituraStore((state) => state.arquivos)
-  const [dispensados, setDispensados] = useState<Dispensados>({})
-  useEffect(() => setDispensados((atual) => dispensadosQueValem(atual, arquivos)), [arquivos])
+  const dispensados = useSoLeituraStore((state) => state.dispensados)
+  useEffect(() => useSoLeituraStore.setState((atual) => ({ dispensados: dispensadosQueValem(atual.dispensados, arquivos) })), [arquivos])
   const lista = useMemo(() => avisosComSoLeitura(toasts, arquivos, dispensados), [toasts, arquivos, dispensados])
   const onDismiss = useCallback(
     (id: string) => {
@@ -46,7 +46,7 @@ export function useAvisosDeSoLeitura(toasts: ToastMessage[], dispensar: (id: str
       }
       const chave = id.slice(PREFIXO.length)
       const aviso = useSoLeituraStore.getState().arquivos[chave]?.aviso
-      if (aviso !== undefined) setDispensados((atual) => ({ ...atual, [chave]: aviso }))
+      if (aviso !== undefined) useSoLeituraStore.setState((atual) => ({ dispensados: { ...atual.dispensados, [chave]: aviso } }))
     },
     [dispensar],
   )

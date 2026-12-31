@@ -224,6 +224,11 @@ export function criarBorracha(ctx: ContextoDaBorracha) {
       }
       if (hit.kind === 'wall') {
         const wall = map.walls.find((w) => w.id === hit.id)
+        // A curva perde só o trecho tocado; a porta dela, como a da reta, só sai quando o círculo a cobre.
+        if (wall?.curva !== undefined && wall.door === null) {
+          useMapStore.getState().apagarTrechoDaParedeCurva(wall.id, point, radius)
+          return
+        }
         if (wall && eraseDecisionForWall(wall, point, radius) === 'remove') useMapStore.getState().removeWall(hit.id)
         return
       }

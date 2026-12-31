@@ -1,6 +1,7 @@
 import { Essencial } from '../grimorio/Cartoes'
 import { Fichas } from '../grimorio/Ficha'
 import { WallStyleControls, type WallStyleControlsProps } from '../WallStyleControls'
+import { CurvaDaParede } from './CurvaDaParede'
 import { FichaLembrada, type FichaLembradaProps } from './FichaLembrada'
 import { alturaDaParede } from '../../regras/sombra/alturas'
 import { InteriorDasParedes } from '../interior/InteriorDasParedes'
@@ -10,9 +11,9 @@ import './fichaDoItem.css'
 
 /*
  * FICHA DA PAREDE (fatia 16a do design consolidado, docs/design/consolidado/PLANO.md;
- * decisão 4.1: a gramática da porta, sem perder controle). Abaixo da cabeça, o
- * essencial — Cor da parede, Espessura, Ajuste fino e o Avançado com "Ponta e
- * canto" — e as fichas recolhidas "O que a parede deixa" (Janela, Deixa passar,
+ * decisão 4.1: a gramática da porta, sem perder controle). Abaixo da cabeça, a
+ * ficha "Curva" (`CurvaDaParede`, 31/12/2026, aberta na primeira vez), o essencial — Cor da parede, Espessura, Ajuste fino e o Avançado com "Ponta e
+ * canto" — e, recolhidas, as fichas "O que a parede deixa" (Janela, Deixa passar,
  * Deixa ver) e "Tipo" (Parede interna; a de pedra não tem, porque o desenho
  * dela não muda com isso) e, na parede de uma casa feita só de paredes, "Interior"
  * (`InteriorDasParedes`, 27/12/2026). "Virar porta" mora no "Mais ações" da
@@ -54,6 +55,8 @@ export function FichaDaParede({ estilo, parede }: FichaDaParedeProps) {
     <section className="lb-ficha-da-parede">
       {/* O título que as jornadas procuram ("Parede"), só para o leitor de tela: a cabeça já diz o tipo. */}
       <h2 className="gr-sr">Parede</h2>
+      {/* Em cima: com textura, a lista de materiais do essencial ocupa a altura toda do painel. */}
+      <CurvaDaParede id={parede.id} prefixo={PREFIXO_LEMBRADO} />
       <Essencial>
         <WallStyleControls {...estilo} parte="essencial" />
       </Essencial>
