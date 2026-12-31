@@ -129,12 +129,21 @@ export const IDS_DOS_PONTOS_TURISTICOS = [
 ] as const
 export type IdDoPontoTuristico = (typeof IDS_DOS_PONTOS_TURISTICOS)[number]
 
+/** A 2ª parte dos pontos turísticos (31/12/2026): o mirante, as termas, a praia, o zoológico, o museu, a feira noturna, o estádio e a corrida. */
+export const IDS_DOS_PASSEIOS = [
+  'torreDoRelogio', 'lunetaDeMirante', 'piscinaDeTermas', 'trampolim', 'quadraDeAreia', 'quiosqueDePalha', 'bichoDoZoologico', 'abrigoDoBicho',
+  'esqueletoGigante', 'vitrineDeMuseu', 'barracaDaFeira', 'arcoDeLanternas', 'arquibancadaLonga', 'campoDoEstadio', 'torreDeLuz', 'placarDoEstadio', 'corridaDeAnimais',
+] as const
+export type IdDoPasseio = (typeof IDS_DOS_PASSEIOS)[number]
+
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
 /** A peça é das bases no céu? */
 export const ehDaBaseNoCeu = (tipo: string | undefined): tipo is IdDaBaseNoCeu => IDS_DAS_BASES_NO_CEU.some((id) => id === tipo)
 /** A peça é dos pontos turísticos? */
 export const ehDoPontoTuristico = (tipo: string | undefined): tipo is IdDoPontoTuristico => IDS_DOS_PONTOS_TURISTICOS.some((id) => id === tipo)
+/** A peça é da 2ª parte dos pontos turísticos? */
+export const ehDoPasseio = (tipo: string | undefined): tipo is IdDoPasseio => IDS_DOS_PASSEIOS.some((id) => id === tipo)
 /** Só o que é do céu, além das camas, guarda quatro cores (no dirigível, o balão, o casco, os detalhes e a gôndola). */
 export const temQuatroCores = (tipo: string | undefined): tipo is IdDoCeu | IdDaBaseNoCeu => ehDoCeu(tipo) || ehDaBaseNoCeu(tipo)
 
@@ -169,6 +178,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DAS_BASES_NO_CEU,
   ...IDS_DA_BASE_POR_FORA,
   ...IDS_DOS_PONTOS_TURISTICOS,
+  ...IDS_DOS_PASSEIOS,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

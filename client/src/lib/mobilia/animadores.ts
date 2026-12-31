@@ -50,6 +50,10 @@ export interface AnimacaoDoMovel {
    * o pivô. `vira` = ela olha para onde anda; sem ele, segue em pé.
    */
   readonly percurso?: { readonly pontos: readonly { readonly x: number; readonly y: number }[]; readonly parte: number; readonly vira: boolean }
+  /** Só no `girar` (31/12/2026): a peça é um ponteiro, e o ângulo dela é o da hora que o relógio marca. `repouso` = os graus em que ele foi desenhado. */
+  readonly ponteiro?: { readonly qual: 'horas' | 'minutos'; readonly repouso: number }
+  /** Só no `percurso` (31/12/2026): a peça é o animal desta raia, e quem diz onde ele está é a corrida (`regras/corrida/corrida.ts`), e não a hora. */
+  readonly corredor?: number
 }
 
 /** Os animadores que levam o pivô junto: a peça sai do lugar, e a sombra dela também. */
@@ -205,6 +209,8 @@ export const TIPOS_QUE_MEXEM: readonly string[] = [
   'torreFarol', 'geradorDeFora', 'holofoteDeVigia', 'heliceDeVento', 'canosDeParede',
   // Os pontos turísticos (30/12/2026): a roda, o carrossel, o barco, o trenzinho e os jatos da fonte. A roda e o carrossel de madeira de antes ficam parados.
   'rodaGigante', 'carrossel', 'barcoQueBalanca', 'montanhaRussa', 'fonteDancante',
+  // A 2ª parte (31/12/2026): os ponteiros da torre, a água e o vapor das termas, os bichos, as lanternas e a corrida.
+  'torreDoRelogio', 'piscinaDeTermas', 'bichoDoZoologico', 'arcoDeLanternas', 'corridaDeAnimais',
 ]
 
 export function ehMovelQueMexe(tipo: string | undefined): boolean {
@@ -219,7 +225,7 @@ export const TIPOS_COM_VAPOR_NA_TELA: readonly string[] = [
   'caldeiraAVapor', 'respiradouroVulcanico', 'caldeirao', 'chamineIndustrial', 'caldeiraColossal', 'respiroBlindado', 'destiladorIndustrial',
   'caldeiraDeFornalha', 'motorAVapor', 'turbinaAVapor', 'compressorDeAr', 'prensaAVapor', 'pistoesEmFila', 'tanqueDeVapor', 'torreDeResfriamento', 'condensador', 'canoGrosso', 'cano', 'bombaDePistao', 'painelDeValvulas',
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'planadorAVapor', 'motorDeAeronave',
-  'geradorDeFora', 'canosDeParede',
+  'geradorDeFora', 'canosDeParede', 'piscinaDeTermas',
 ]
 
 export function ehMovelComVapor(tipo: string | undefined): boolean {

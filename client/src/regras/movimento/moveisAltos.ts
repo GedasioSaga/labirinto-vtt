@@ -65,6 +65,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
   'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
+  // A 2ª parte (31/12/2026): a vitrine, a barraca da feira, o quiosque de palha e a toca do bicho.
+  'vitrineDeMuseu', 'barracaDaFeira', 'quiosqueDePalha', 'abrigoDoBicho',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -84,7 +86,7 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   // A base de transmissão por fora (30/12/2026).
   'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'portaoDaBase',
   // Os pontos turísticos (30/12/2026).
-  'montanhaRussa', 'bilheteria', 'portalDoPasseio',
+  'montanhaRussa', 'bilheteria', 'portalDoPasseio', 'torreDoRelogio', 'torreDeLuz', 'placarDoEstadio', 'esqueletoGigante',
   // Construções: torres, casas e abrigos.
   'torreDePedra', 'torreDeVigia', 'torreDeCerco', 'torreDoSino', 'torreDeRadio', 'torreDoDragao', 'torreaoComCanhao', 'farol', 'guarita', 'bunkerDeConcreto', 'moinho', 'cataVento', 'pombal', 'siloDeGraos',
   'casaNaArvore', 'cabanaDeLajes', 'iglu', 'quiosque', 'caixaDAguaElevada', 'tanqueDeCombustivel', 'antenaParabolica', 'guindasteDePorto', 'posteComRelogio', 'rodaDagua', 'rodaGigante', 'forcaComCadafalso',

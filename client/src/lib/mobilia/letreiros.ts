@@ -46,6 +46,9 @@ const nomeNoCasco = (lugar: LugarDoLetreiro, caido: LugarDoLetreiro): LetreiroDo
 /** A tábua do portal do passeio, por dentro das lâmpadas. */
 const NA_TABUA: LugarDoLetreiro = { x: 0, y: -0.04, largura: 3.5, altura: 0.6, alto: 0.93, giro: 0 }
 
+/** O quadro escuro do placar (`QUADRO_DO_PLACAR`, no desenho). */
+const NO_PLACAR: LugarDoLetreiro = { x: 0, y: 0, largura: 3.9, altura: 0.62, alto: 0.98, giro: 0 }
+
 const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
   placaDeRua: {
     rotulo: 'Nome da rua',
@@ -109,6 +112,14 @@ const LETREIROS: Readonly<Partial<Record<TipoMobilia, LetreiroDoTipo>>> = {
     letras: 24,
     deFabrica: '',
     lugares: { comLuzes: NA_TABUA, comBandeiras: NA_TABUA, madeira: NA_TABUA },
+  },
+  // O placar do estádio (31/12/2026): o mestre escreve o que quiser, e a letra clara acende com as lâmpadas.
+  placarDoEstadio: {
+    rotulo: 'Texto do placar',
+    estilo: 'visor',
+    letras: 32,
+    deFabrica: '',
+    lugares: { eletrico: NO_PLACAR, madeira: NO_PLACAR, quebrado: NO_PLACAR },
   },
 }
 

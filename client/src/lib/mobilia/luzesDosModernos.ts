@@ -57,6 +57,12 @@ const DO_PORTAL = emSequencia([
   ...Array.from({ length: 11 }, (_, i) => lampada(100 - i * 20, 21.6, 3.8, 54)),
 ])
 /** A beira arredondada do palco. */
+/** A 2ª parte (31/12/2026): as lanternas do arco e da barraca, os refletores da torre, as lâmpadas em volta do placar e o foco da vitrine. */
+const lanternasDePapel = (pontos: readonly PontoDeLuz[]): LampadasDoObjeto => ({ nome: 'Lanternas acesas', cor: DA_CUPULA, corre: 'fixa', pontos })
+const DO_ARCO_DE_LANTERNAS = lanternasDePapel(Array.from({ length: 7 }, (_, i) => { const t = (i + 0.5) / 7; return lampada(-150 + 300 * t, -9 + 13 * Math.sin(t * Math.PI), 13, 54, { claro: 0.5, clarao: 1.6 }) }))
+const DA_BARRACA = lanternasDePapel([-72, 72].map((x) => lampada(x, 17, 13, 58, { claro: 0.55, clarao: 1.8 })))
+const osRefletores = (pontos: readonly PontoDeLuz[]): LampadasDoObjeto => ({ nome: 'Refletores acesos', cor: '#fff4d8', corre: 'fixa', pontos })
+const DO_PLACAR = emSequencia([...Array.from({ length: 12 }, (_, i) => lampada(-121 + i * 22, -30.4, 3, 54)), lampada(129, -10, 3, 54), lampada(129, 10, 3, 54), ...Array.from({ length: 12 }, (_, i) => lampada(121 - i * 22, 30.4, 3, 54)), lampada(-129, 10, 3, 54), lampada(-129, -10, 3, 54)])
 const DA_RIBALTA: LampadasDoObjeto = { nome: 'Luzes da ribalta', cor: DA_CUPULA, corre: 'fixa', pontos: Array.from({ length: 13 }, (_, i) => { const a = Math.PI * (0.14 + (0.72 * i) / 12); return lampada(Math.cos(a) * 200, 20 + Math.sin(a) * 88, 4, 16) }) }
 
 /** Do giroflex, a lâmpada par bate num tempo e a ímpar no outro: por isso os pares desta lista andam juntos. */
@@ -440,6 +446,13 @@ export const LUZES_DOS_MODERNOS: Partial<Record<TipoMobilia, Readonly<Record<str
   carrossel: { grande: emSequencia(emCirculo(16, 0, 0, 160, 3.4, 60)), doisAndares: emSequencia(emCirculo(16, 0, 0, 160, 3.4, 60)) },
   portalDoPasseio: { comLuzes: DO_PORTAL },
   palcoDeTeatro: { cortinaAberta: DA_RIBALTA, cortinaFechada: DA_RIBALTA },
+  arcoDeLanternas: { redondas: DO_ARCO_DE_LANTERNAS, compridas: DO_ARCO_DE_LANTERNAS, estrelas: DO_ARCO_DE_LANTERNAS },
+  barracaDaFeira: { comida: DA_BARRACA, tecidos: DA_BARRACA, brinquedos: DA_BARRACA },
+  torreDeLuz: {
+    quatro: osRefletores([[-26, 0], [26, 0], [-26, 27], [26, 27]].map(([x, y]) => lampada(x, y, 15, 88, { claro: 0.7, clarao: 1.8 }))),
+    aro: osRefletores(emCirculo(6, 0, 12, 25, 10, 88)),
+  },
+  placarDoEstadio: { eletrico: DO_PLACAR },
 }
 
 /**

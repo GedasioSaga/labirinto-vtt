@@ -1316,6 +1316,24 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   fonteDancante: [lugar('pano', 'Enfeite do meio', [...TECIDOS_DE_TAPETE, ...METAIS_DO_VAPOR], 'cobreVerde'), lugar('estrutura', 'Bacia', [...PEDRAS, ...METAIS], 'arenito')],
   palcoDeTeatro: [lugar('pano', 'Cortina', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Assoalho', MADEIRAS, 'carvalho')],
   poltronasDeTeatro: [lugar('pano', 'Estofado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Braços', [...MADEIRAS, ...METAIS], 'nogueira')],
+  // A 2ª parte (31/12/2026).
+  torreDoRelogio: [lugar('pano', 'Telhado', [...TECIDOS_DE_TAPETE, ...METAIS_DO_VAPOR], 'cobreVerde'), lugar('estrutura', 'Torre', [...PEDRAS, ...MADEIRAS], 'arenito')],
+  lunetaDeMirante: [lugar('pano', 'Capa e faixa', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Metal', METAIS_DO_VAPOR, 'latao')],
+  piscinaDeTermas: [lugar('pano', 'Mosaico', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Borda', [...PEDRAS, ...MADEIRAS], 'marmore')],
+  trampolim: [lugar('pano', 'Prancha', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...MADEIRAS, ...METAIS], 'pinho')],
+  quadraDeAreia: [lugar('pano', 'Fitas', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Postes', [...MADEIRAS, ...METAIS], 'pinho')],
+  quiosqueDePalha: [lugar('pano', 'Listra e toldo', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Balcão', MADEIRAS, 'pinho')],
+  bichoDoZoologico: [lugar('estrutura', 'Tronco e cocho', MADEIRAS, 'nogueira')],
+  abrigoDoBicho: [lugar('pano', 'Telhado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Paredes', [...MADEIRAS, ...PEDRAS], 'nogueira')],
+  esqueletoGigante: [lugar('pano', 'Estrado', [...TECIDOS_DE_TAPETE, ...MADEIRAS], 'nogueira'), lugar('estrutura', 'Osso', PEDRAS, 'osso')],
+  vitrineDeMuseu: [lugar('pano', 'Almofada', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Móvel', [...MADEIRAS, ...METAIS], 'nogueira')],
+  barracaDaFeira: [lugar('pano', 'Toldo', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Madeira', MADEIRAS, 'pinho')],
+  arcoDeLanternas: [lugar('pano', 'Lanternas', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Postes', [...MADEIRAS, ...METAIS], 'nogueira')],
+  arquibancadaLonga: [lugar('pano', 'Bancos', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Degraus', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  campoDoEstadio: [lugar('pano', 'Gols e bandeirolas', TECIDOS_DE_TAPETE, 'vinho')],
+  torreDeLuz: [lugar('pano', 'Faixa', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...METAIS_DO_VAPOR, ...MADEIRAS], 'inox')],
+  placarDoEstadio: [lugar('pano', 'Moldura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Armação', [...METAIS_DO_VAPOR, ...MADEIRAS], 'nogueira')],
+  corridaDeAnimais: [lugar('pano', 'Cerca e chegada', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Box de largada', [...MADEIRAS, ...METAIS], 'pinho')],
 }
 
 /** [L, a, b] do OKLab: L de 0 (preto) a 1 (branco). */

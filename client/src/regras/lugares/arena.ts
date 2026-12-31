@@ -4,7 +4,7 @@
  */
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
 import type { Ponto } from '../cidade/contas'
-import { comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
+import { bilheteiro, comecarObra, porTamanho, virarPara, type PlantaDoLugar } from './planta'
 
 const PEDRA = 'lajeado-poligonal'
 
@@ -69,7 +69,7 @@ export function plantaDaArena(tamanho: TamanhoDoLugar, semente: number): PlantaD
   o.reservar([cx, cy], raio + 0.6)
   o.peca('portalDoPasseio', [cx, h - 1.5], { placa: true, versao: 'madeira' })
   for (const lado of [-1, 1]) o.perto('braseiro', [cx + lado * 2.7, cy + raio + 1.3], { folga: 0.2 }, 1.2)
-  o.perto('bilheteria', [cx + 4.6, h - 2.4], { giro: o.entre(-8, 8), versao: 'pedra' }, 2.4)
+  const bilheteria = o.perto('bilheteria', [cx + 4.6, h - 2.4], { giro: o.entre(-8, 8), versao: 'pedra' }, 2.4)
   o.perto('barracaDeEspetinho', [cx - 5, h - 2.6], { giro: o.entre(-20, 20) }, 2.4)
   o.beiraDeArvores(porTamanho(tamanho, 11, 13, 17), 3.4)
 
@@ -77,6 +77,7 @@ export function plantaDaArena(tamanho: TamanhoDoLugar, semente: number): PlantaD
     [
       { onde: { casas: casasDoAnel([cx, cy], 5 * arco, 7.4 * arco, daTribuna) }, parte: 0.8, fazer: 'assiste', nome: 'Degraus da arena' },
       { onde: { casas: o.casasDosCaminhos().filter(([, l]) => l > cy + raio + 0.4) }, parte: 0.2, fazer: 'passeia', nome: 'Porta da arena' },
+      ...bilheteiro(bilheteria),
     ],
     [cx, h - 1],
     [[cx, cy], [cx - 4.6 * arco - vao, cy + 4.6 * arco], [cx + 4.6 * arco + vao, cy - 4.6 * arco], [cx - raio - 1.2, cy], [cx + raio + 1.2, cy]],

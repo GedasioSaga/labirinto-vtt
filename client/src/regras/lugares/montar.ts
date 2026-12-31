@@ -17,15 +17,23 @@ import { distanciaAoTrecho, type Ponto } from '../cidade/contas'
 import { manchaDasCasas } from '../populacao/rua/mancha'
 import { plantaDaArena } from './arena'
 import { plantaDoCirco } from './circo'
-import { corDoTelhado, tingir } from './cores'
+import { corDoTelhado, OUTRA_COR, tingir } from './cores'
+import { plantaDoEstadio } from './estadio'
+import { plantaDaFeiraNoturna } from './feiraNoturna'
 import { plantaDoJardim } from './jardim'
+import { plantaDoMirante } from './mirante'
+import { plantaDoMuseu } from './museu'
 import { nomeDoLugar } from './nomes'
 import { plantaDoParque } from './parque'
+import { plantaDaPistaDeCorrida } from './pistaDeCorrida'
 import type { PlantaDoLugar } from './planta'
+import { plantaDaPraia } from './praia'
+import { plantaDasTermas } from './termas'
 import { plantaDoTeatroAberto, plantaDoTeatroFechado } from './teatros'
 import { tirados } from './quarteirao'
 import { terrenoLivre } from './terrenoLivre'
 import { semOsLugares } from './tirar'
+import { plantaDoZoologico } from './zoologico'
 
 const PLANTAS: Readonly<Record<TipoDeLugar, (tamanho: EscolhasDoLugar['tamanho'], semente: number) => PlantaDoLugar>> = {
   parque: plantaDoParque,
@@ -34,6 +42,14 @@ const PLANTAS: Readonly<Record<TipoDeLugar, (tamanho: EscolhasDoLugar['tamanho']
   teatroAberto: plantaDoTeatroAberto,
   teatroFechado: plantaDoTeatroFechado,
   arena: plantaDaArena,
+  mirante: plantaDoMirante,
+  termas: plantaDasTermas,
+  praia: plantaDaPraia,
+  zoologico: plantaDoZoologico,
+  museu: plantaDoMuseu,
+  feiraNoturna: plantaDaFeiraNoturna,
+  estadio: plantaDoEstadio,
+  pistaDeCorrida: plantaDaPistaDeCorrida,
 }
 
 /** Quanta gente visita, por tamanho, e o quanto a escolha do mestre muda isso. */
@@ -97,7 +113,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
     const shape = buildFormaLivre(s.pontos.map(([x, y]) => ({ x, y })))
     if (shape !== null) dasSalas.push(chao(shape, s.chao, 0))
   }
-  casa = { ...casa, walls: [...casa.walls, ...planta.muros.map((m): Wall => ({ ...buildWallFromDraft(novoId(), no(m.de), no(m.ate)), material: m.material, thickness: m.espessura, ...doPiso }))] }
+  casa = { ...casa, walls: [...casa.walls, ...planta.muros.map((m): Wall => ({ ...buildWallFromDraft(novoId(), no(m.de), no(m.ate)), material: m.material, thickness: m.espessura, ...(m.vazado === true ? { blocksLight: false } : {}), ...doPiso }))] }
   for (const porta of planta.portas) {
     const em = no(porta.em)
     const livres = casa.walls.filter((w) => w.door === null && Math.hypot(w.x2 - w.x1, w.y2 - w.y1) >= porta.vao * grid * 0.9)
@@ -110,7 +126,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
 
   const floor = [...planta.chaos.map((c) => chao(c.forma, c.material, c.borda)), ...dasSalas]
   let placa: string | undefined
-  const props = planta.objetos.map(({ tipo, em, giro, versao, vezes, placa: ehPlaca }): Prop => {
+  const props = planta.objetos.map(({ tipo, em, giro, versao, vezes, placa: ehPlaca, outraCor, mais }): Prop => {
     const { width, height } = pegadaDeFabrica(tipo, versao, grid, 'frente', 'retangular')
     const virado = ((((DE_FRENTE.has(tipo) ? 0 : giro + quartos) % 360) + 360) % 360)
     const graus = COM_LETREIRO.has(tipo) && virado > 90 && virado < 270 ? (virado + 180) % 360 : virado
@@ -119,13 +135,13 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
     const gravada = normalizarVersaoDoMovel(tipo, versao)
     if (ehPlaca === true) placa = base.id
     return {
-      ...base, width: width * vezes, height: height * vezes, ...tingir(tipo, cor), ...doPiso,
+      ...base, width: width * vezes, height: height * vezes, ...tingir(tipo, outraCor === true ? OUTRA_COR[cor] : cor), ...doPiso, ...mais,
       ...(graus === 0 ? {} : { rotation: graus }), ...(gravada === undefined ? {} : { mobiliaVersao: gravada }),
       ...(ehPlaca === true ? { luminoso: { texto: dados.nome } } : {}),
     }
   })
   const carimbos = planta.arvores.map(({ tipo, em, casas }): Carimbo => ({ id: novoId(), tipo, ...no(em), tamanho: casas * grid, giro: 0, ...doPiso }))
-  const aguas = planta.aguas.map((pontos): Agua => ({ id: novoId(), tipo: 'lago', cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', barra: true, pontos: pontos.map(no), ...doPiso }))
+  const aguas = planta.aguas.map(({ pontos, tipo, passa }): Agua => ({ id: novoId(), tipo, cor: corProntaDaAgua('turquesa'), corPronta: 'turquesa', ...(passa === true ? {} : { barra: true }), pontos: pontos.map(no), ...doPiso }))
   const gente = genteDaPlanta(planta, escolhas, origem, regions, grid, piso, novoId, dados.zona)
 
   const de = (tipo: TipoDePecaDoLugar, lista: readonly { readonly id: string }[]): PecaDoLugar[] => lista.map(({ id }) => ({ tipo, id }))

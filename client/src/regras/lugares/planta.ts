@@ -4,11 +4,13 @@
  */
 import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
 import { pegadaDeFabrica } from '../../lib/doMobilia/tamanhoDaVersao'
-import type { FloorShape, MaterialDaParede, TipoMobilia } from '../../types/map'
+import type { FloorShape, MaterialDaParede, Prop, TipoMobilia } from '../../types/map'
 import type { FazerDaGente } from '../../types/mapa/genteDeFundo'
 import type { TamanhoDoLugar } from '../../types/mapa/lugares'
 import { cantosDoRetangulo, distanciaAoTrecho, retangulosSeTocam, type Cantos, type Ponto } from '../cidade/contas'
 import { sorteioDaSemente } from '../interior/arranjo'
+
+export type TetoDoLugar = 'lona' | 'telhas' | 'cupula'
 
 export interface ChaoDaPlanta {
   readonly forma: FloorShape
@@ -19,7 +21,7 @@ export interface ChaoDaPlanta {
 export interface SalaDaPlanta {
   readonly pontos: readonly Ponto[]
   readonly redonda: boolean
-  readonly teto: 'lona' | 'telhas'
+  readonly teto: TetoDoLugar
   readonly parede: MaterialDaParede
   readonly espessura: number
   readonly chao: string
@@ -34,6 +36,15 @@ export interface MuroDaPlanta {
   readonly ate: Ponto
   readonly material: MaterialDaParede
   readonly espessura: number
+  /** Baixo ou de grade: barra o passo e deixa ver por cima (a mureta do mirante, o cercado do bicho). */
+  readonly vazado?: true
+}
+
+export interface AguaDaPlanta {
+  readonly pontos: readonly Ponto[]
+  readonly tipo: 'lago' | 'mar'
+  /** Entra-se nela andando. Ausente = barra a ficha. */
+  readonly passa?: true
 }
 
 export interface PortaDaPlanta {
@@ -51,6 +62,10 @@ export interface ObjetoDaPlanta {
   readonly vezes: number
   /** O letreiro dele mostra o nome do lugar. */
   readonly placa?: true
+  /** O pano leva a cor que faz par com a do lugar: numa rua de barracas, nem toda lona é igual. */
+  readonly outraCor?: true
+  /** O que a peça já traz ligado: o som do palco, o texto do placar. */
+  readonly mais?: Pick<Prop, 'som' | 'luminoso'>
 }
 
 export interface ArvoreDaPlanta {
@@ -79,7 +94,7 @@ export interface PlantaDoLugar {
   readonly portas: readonly PortaDaPlanta[]
   readonly objetos: readonly ObjetoDaPlanta[]
   readonly arvores: readonly ArvoreDaPlanta[]
-  readonly aguas: readonly (readonly Ponto[])[]
+  readonly aguas: readonly AguaDaPlanta[]
   readonly gente: readonly GenteDaPlanta[]
   /** Por onde se entra. */
   readonly entrada: Ponto
@@ -88,7 +103,7 @@ export interface PlantaDoLugar {
 }
 
 /** O que é redondo ocupa um círculo, e não a caixa. */
-const REDONDOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['carrossel', 'coreto', 'fonteDancante', 'picadeiro', 'chafariz', 'mastroDeFitas', 'rodaDaFortuna'])
+const REDONDOS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['carrossel', 'coreto', 'fonteDancante', 'picadeiro', 'chafariz', 'mastroDeFitas', 'rodaDaFortuna', 'quiosqueDePalha'])
 
 interface Ocupado {
   readonly em: Ponto
@@ -102,6 +117,8 @@ export interface JeitoDaPeca {
   readonly versao?: string
   readonly vezes?: number
   readonly placa?: true
+  readonly outraCor?: true
+  readonly mais?: ObjetoDaPlanta['mais']
   /** Quanto de vão deixar em volta. Ausente = 0,3 casa. */
   readonly folga?: number
 }
@@ -123,7 +140,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   const portas: PortaDaPlanta[] = []
   const objetos: ObjetoDaPlanta[] = []
   const arvores: ArvoreDaPlanta[] = []
-  const aguas: (readonly Ponto[])[] = []
+  const aguas: AguaDaPlanta[] = []
   const ocupados: Ocupado[] = []
   const caminhos: { readonly pontos: readonly Ponto[]; readonly meia: number }[] = []
   const [mx, my] = [largura / 2, altura / 2]
@@ -180,6 +197,7 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     objetos.push({
       tipo, em: [doisDecimais(em[0]), doisDecimais(em[1])], giro: Math.round(jeito.giro ?? 0), vezes: jeito.vezes ?? 1,
       ...(jeito.versao === undefined ? {} : { versao: jeito.versao }), ...(jeito.placa === undefined ? {} : { placa: jeito.placa }),
+      ...(jeito.outraCor === undefined ? {} : { outraCor: jeito.outraCor }), ...(jeito.mais === undefined ? {} : { mais: jeito.mais }),
     })
   }
   /** Põe a peça aqui ou no lugar livre mais perto, até `longe` casas; `null` = não coube. */
@@ -202,11 +220,25 @@ export function comecarObra(semente: number, largura: number, altura: number) {
     ocupados.push({ em, raio, redondo: true, cantos: cantosEmGraus(em, raio * 2, raio * 2, 0) })
   }
 
+  /** Reserva uma caixa: o prédio, o cercado, a arquibancada. */
+  const reservarCaixa = (em: Ponto, largura: number, altura: number, giro = 0): void => {
+    ocupados.push({ em, raio: Math.hypot(largura, altura) / 2, redondo: false, cantos: cantosEmGraus(em, largura, altura, giro) })
+  }
+  /** Um muro de canto a canto, que fecha a volta. */
+  const cercar = (pontos: readonly Ponto[], jeito: Omit<MuroDaPlanta, 'de' | 'ate'>): void => {
+    for (let i = 0; i < pontos.length; i += 1) muros.push({ ...jeito, de: pontos[i], ate: pontos[(i + 1) % pontos.length] })
+  }
+
   /** Uma alameda: o chão e a faixa em que nada barra. */
   const alameda = (meia: number, material: string, pontos: readonly Ponto[], borda = 0.5): void => {
     const forma = buildCorridorShape(pontos.map(([x, y]) => ({ x, y })), meia * 2)
     if (forma !== null) chaos.push({ forma, material, borda })
     caminhos.push({ pontos, meia })
+  }
+  /** Só o chão em volta de um caminho, mais largo do que ele: a terra pisada. Não segura terreno. */
+  const pisado = (meia: number, material: string, pontos: readonly Ponto[], borda = 1): void => {
+    const forma = buildCorridorShape(pontos.map(([x, y]) => ({ x, y })), meia * 2)
+    if (forma !== null) chaos.push({ forma, material, borda })
   }
   const largo = (em: Ponto, raio: number, material: string, borda = 0.4): void => {
     chaos.push({ forma: { kind: 'ellipse', cx: em[0], cy: em[1], rx: raio, ry: raio }, material, borda })
@@ -309,11 +341,11 @@ export function comecarObra(semente: number, largura: number, altura: number) {
   }
 
   return {
-    sorte, entre, escolhe, torto, dentro, cabe, peca, perto, reservar, alameda, largo, passagem, terreno, canteiro, arvore, moitasSoltas, beiraDeArvores, bancos, casasDosCaminhos,
+    sorte, entre, escolhe, torto, dentro, cabe, peca, perto, reservar, reservarCaixa, cercar, alameda, pisado, largo, passagem, terreno, canteiro, arvore, moitasSoltas, beiraDeArvores, bancos, casasDosCaminhos,
     sala: (s: SalaDaPlanta): number => salas.push(s) - 1,
     muro: (m: MuroDaPlanta): void => void muros.push(m),
     porta: (p: PortaDaPlanta): void => void portas.push(p),
-    agua: (pontos: readonly Ponto[]): void => void aguas.push(pontos),
+    agua: (pontos: readonly Ponto[], jeito: Omit<AguaDaPlanta, 'pontos'> = { tipo: 'lago' }): void => void aguas.push({ ...jeito, pontos }),
     pronta: (gente: readonly GenteDaPlanta[], entrada: Ponto, visitas: readonly Ponto[]): PlantaDoLugar => ({ largura, altura, chaos: [...chaos.slice(0, 1), ...sombras, ...chaos.slice(1)], salas, muros, portas, objetos, arvores, aguas, gente, entrada, visitas }),
   }
 }
@@ -322,6 +354,17 @@ export type Obra = ReturnType<typeof comecarObra>
 
 /** O que muda com o tamanho, em uma linha: o pequeno, o médio e o grande. */
 export const porTamanho = <T,>(tamanho: TamanhoDoLugar, pequeno: T, medio: T, grande: T): T => (tamanho === 'pequeno' ? pequeno : tamanho === 'medio' ? medio : grande)
+
+/** Quem atende: fica atrás da bilheteria, do lado de dentro. `null` = ela não coube, e não há bilheteiro. */
+export const bilheteiro = (bilheteria: Ponto | null): readonly GenteDaPlanta[] =>
+  bilheteria === null ? [] : [{ onde: { casas: [[Math.floor(bilheteria[0]), Math.floor(bilheteria[1] - 1.5)]] }, quantos: 1, fazer: 'trabalha', nome: 'Bilheteria' }]
+
+/** Os cantos de um círculo de `lados` lados com uma aresta reta em cada ponto cardeal: ali cabe a porta. A aresta 0 é a do sul, e elas seguem para o oeste. */
+export const redondoComPortas = ([cx, cy]: Ponto, raio: number, lados: number): Ponto[] =>
+  Array.from({ length: lados }, (_, i) => {
+    const a = Math.PI / 2 - Math.PI / lados + (i / lados) * Math.PI * 2
+    return [cx + Math.cos(a) * raio, cy + Math.sin(a) * raio]
+  })
 
 /** O giro que vira a frente (o sul da peça) para um ponto. */
 export const virarPara = ([x, y]: Ponto, [ax, ay]: Ponto): number => (Math.atan2(ay - y, ax - x) * 180) / Math.PI - 90
