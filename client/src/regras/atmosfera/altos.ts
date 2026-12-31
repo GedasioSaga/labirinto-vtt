@@ -13,6 +13,7 @@ import { doNumeros } from '../cidade/imperio/corpos'
 import { contornoDoCorpo, obrasDoMapa } from '../cidade/imperio/obrasDePe'
 import { dentroDoPredio, prediosDoMapa } from '../cidade/imperio/tetosDasObras'
 import { alturaDoObjetoQueBarra } from '../movimento/alturaDoQueBarra'
+import { salasDeParedes } from './salasDeParedes'
 
 /** Do alto de uma torre de vigia para cima, em casas. */
 export const ALTURA_QUE_CHAMA_RAIO = 3
@@ -47,20 +48,21 @@ function monumentosAltos(map: MapData): PontoAlto[] {
   })
 }
 
-/** `true` no ponto que tem o céu da atmosfera em cima: fora de sala fechada, de baixo do piso de cima e da caverna. */
+/** `true` no ponto que tem o céu da atmosfera em cima: fora de sala fechada (de telhado ou só de paredes), de baixo do piso de cima e da caverna. */
 export function criarTesteDoCeuAberto(map: MapData, piso: number): (p: RegionPoint) => boolean {
   const abrigado = criarTesteDoAbrigo(abrigoDoMestreNoPiso(map, piso))
-  // A caverna só fecha o céu da atmosfera: a chuva de fogo e o que o mestre liga no Ambiente continuam a cair onde ele pôs.
+  // A caverna e a sala só de paredes só fecham o céu da atmosfera: a chuva de fogo e o que o mestre liga no Ambiente continuam a cair onde ele pôs.
   const caverna = celulasDaCaverna(map, piso)
-  return (p) => !abrigado(p) && (caverna === null || !noEscuroDaCaverna(caverna, p.x, p.y))
+  const naSalaDeParedes = criarTesteDoAbrigo({ secas: salasDeParedes(map, piso), portas: [] })
+  return (p) => !abrigado(p) && !naSalaDeParedes(p) && (caverna === null || !noEscuroDaCaverna(caverna, p.x, p.y))
 }
 
-const listas = new WeakMap<MapData['props'], { readonly regions: MapData['regions']; readonly cidade: MapData['cidade']; readonly walls: MapData['walls']; readonly cavernas: MapData['cavernas']; readonly pontos: readonly PontoAlto[] }>()
+const listas = new WeakMap<MapData['props'], { readonly regions: MapData['regions']; readonly cidade: MapData['cidade']; readonly walls: MapData['walls']; readonly cavernas: MapData['cavernas']; readonly daTela: MapData['atmosferaNaTela']; readonly pontos: readonly PontoAlto[] }>()
 
 /** Tudo o que chama raio nesta cena, em px de mundo. Guardada até o objeto, a sala, a parede, a muralha ou a caverna mudar. */
 export function pontosAltos(map: MapData): readonly PontoAlto[] {
   const antes = listas.get(map.props)
-  if (antes !== undefined && antes.regions === map.regions && antes.cidade === map.cidade && antes.walls === map.walls && antes.cavernas === map.cavernas) return antes.pontos
+  if (antes !== undefined && antes.regions === map.regions && antes.cidade === map.cidade && antes.walls === map.walls && antes.cavernas === map.cavernas && antes.daTela === map.atmosferaNaTela) return antes.pontos
   const porPiso = new Map<number, (p: RegionPoint) => boolean>()
   const ceuAberto = (piso: number, p: RegionPoint): boolean => {
     let teste = porPiso.get(piso)
@@ -85,7 +87,7 @@ export function pontosAltos(map: MapData): readonly PontoAlto[] {
     if (room.predio !== undefined) pontos.push({ ...meioDaSala(points), altura: 4, tipo: 'predio', telhado: points })
     else if (room.roof === true) pontos.push({ ...meioDaSala(points), altura: 1.8, tipo: 'telhado', telhado: points })
   }
-  listas.set(map.props, { regions: map.regions, cidade: map.cidade, walls: map.walls, cavernas: map.cavernas, pontos })
+  listas.set(map.props, { regions: map.regions, cidade: map.cidade, walls: map.walls, cavernas: map.cavernas, daTela: map.atmosferaNaTela, pontos })
   return pontos
 }
 

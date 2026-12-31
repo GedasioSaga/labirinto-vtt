@@ -68,7 +68,7 @@ float massa(vec2 casa, float tam) {
   float b = texture(uRuido, girado(q) * 2.1 + uDeriva.zw + (a - 0.5) * 0.2).g;
   return a * 0.6 + b * 0.4;
 }
-// x = 1 no seco (casa, coberta e caverna); y = 1 só na caverna.
+// x = 1 no seco (casa, coberta, sala só de paredes e caverna); y = 1 só na caverna.
 vec2 abrigoEm(vec2 p) {
   vec4 s = texture(uSeco, clamp(p / uMapa, 0.0, 1.0));
   return vec2(s.a, clamp(s.a - s.g, 0.0, 1.0));

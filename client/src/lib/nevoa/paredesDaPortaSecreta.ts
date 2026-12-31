@@ -103,8 +103,17 @@ function sharesEnd(a: WallLine, b: WallLine): boolean {
   return aEnds.some((p) => bEnds.some((q) => Math.hypot(p.x - q.x, p.y - q.y) <= NESTING_TOLERANCE))
 }
 
+/** Nem as caixas das duas se tocam: é o caso de quase todas do mapa, e sai mais barato que medir ponto por ponto. */
+const FOLGA_DA_CAIXA = 2 * NESTING_TOLERANCE
+const afastadas = (a: WallLine, b: WallLine): boolean =>
+  Math.min(a.x1, a.x2) > Math.max(b.x1, b.x2) + FOLGA_DA_CAIXA ||
+  Math.min(b.x1, b.x2) > Math.max(a.x1, a.x2) + FOLGA_DA_CAIXA ||
+  Math.min(a.y1, a.y2) > Math.max(b.y1, b.y2) + FOLGA_DA_CAIXA ||
+  Math.min(b.y1, b.y2) > Math.max(a.y1, a.y2) + FOLGA_DA_CAIXA
+
 /** Uma ponta de uma das duas está em cima da outra: a emenda, a quina, a curva e o T. */
 function encosta(a: WallLine, b: WallLine): boolean {
+  if (afastadas(a, b)) return false
   const emCima = (l: WallLine, m: WallLine): boolean =>
     pertoDoSegmento({ x: l.x1, y: l.y1 }, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }, NESTING_TOLERANCE) ||
     pertoDoSegmento({ x: l.x2, y: l.y2 }, { x: m.x1, y: m.y1 }, { x: m.x2, y: m.y2 }, NESTING_TOLERANCE)

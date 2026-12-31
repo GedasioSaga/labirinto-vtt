@@ -1,6 +1,7 @@
 import { type MapData, type RegionPoint } from '../../types/map'
 import { type Exploration } from '../../lib/exploration'
 import { filterFloorMemory, type FloorMemoryView, type PlanMemory } from '../../lib/fogFilter'
+import { estilosSomados } from '../../lib/nevoa/estiloParaJogador'
 import { moveisQueFicaram } from '../../lib/nevoa/moveisLembrados'
 import { drawingSamplePoints, floorPieceSamples, interiorSamples, mostly, propSamplePoints, stairSamples, wallSamples } from '../../lib/nevoa/amostras'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
@@ -44,7 +45,7 @@ export function somarPlantas(antiga: PlanMemory, nova: PlanMemory): PlanMemory {
     ...(antiga.aguas === undefined && nova.aguas === undefined ? {} : { aguas: aguasSomadas(antiga.aguas, nova.aguas) }),
     ...(antiga.terreno === undefined && nova.terreno === undefined ? {} : { terreno: terrenosSomados(antiga.terreno, nova.terreno) }),
     ...(antiga.ruas === undefined && nova.ruas === undefined ? {} : { ruas: ruasSomadas(antiga.ruas, nova.ruas) }),
-    ...(antiga.areia === undefined && nova.areia === undefined ? {} : { areia: nova.areia ?? antiga.areia }),
+    ...(antiga.estilo === undefined && nova.estilo === undefined ? {} : { estilo: estilosSomados(antiga.estilo, nova.estilo) }),
   }
 }
 

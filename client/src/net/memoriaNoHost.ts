@@ -5,13 +5,13 @@
  * memória continua lá (`memoryFor`, `recordTokenMemories`…).
  */
 import type { WallLine } from '../lib/nevoa/paredesDaPortaSecreta'
-import type { AberturaParaBaixo, DoorState, FloorPiece, MapData, RegionPoint, Token } from '../types/map'
+import type { AberturaParaBaixo, DoorState, FloorPiece, MapData, Region, RegionPoint, Token, Wall } from '../types/map'
 import { apararNaBorda, createExploration, decodeExploration, encodeExploration, forgetBlocked, forgetInside, forgetOutsideFloor, markRings, mergeExploration, type Exploration, type ExploredWire } from '../lib/exploration'
 import { buildFloorOutline } from '../lib/floorContour'
 import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../lib/fogFilter'
 import { moveisDaMesa } from '../lib/nevoa/moveisLembrados'
 import { foraDoChaoLivre } from '../lib/offFloor'
-import { doorStateOf, savedDoorOf, type SavedSceneMemory } from '../lib/savedTable'
+import { doorStateOf, savedDoorOf, type SavedOpeningView, type SavedSceneMemory, type SavedSecretRoom, type SavedViewBelow, type SavedWall } from '../lib/savedTable'
 
 /**
  * O que uma FICHA lembra de um mapa (MEMÓRIA POR FICHA): células exploradas e
@@ -147,12 +147,12 @@ export interface PlayerMemory extends SceneMemory {
   secretasFechadas?: Map<string, RegionPoint[]>
   /**
    * O PISO DE BAIXO VISTO DESTE (`net/sessao/lembrancaDeCima.ts`). Mora aqui, na memória do piso de cima: "Esconder planta" a
-   * apaga junto. Não vai para a mesa gravada, como a memória de piso nenhum acima do térreo. Ausente = nunca olhou para baixo.
+   * apaga junto. Vai para a mesa gravada sem a planta (`SavedViewBelow`). Ausente = nunca olhou para baixo.
    */
   deCima?: LembrancaDeCima
   /**
-   * A SACADA E O BURACO PARA OUTRA CENA (`net/vistaDoPredioNoHost.ts`), por id: a última vista de cada um, sem as fichas. Também não
-   * vai para a mesa gravada.
+   * A SACADA E O BURACO PARA OUTRA CENA (`net/vistaDoPredioNoHost.ts`), por id: a última vista de cada um, sem as fichas. Vai
+   * para a mesa gravada como ela viu (`SavedOpeningView`).
    */
   aberturas?: Map<string, AberturaLembrada>
 }
@@ -169,7 +169,13 @@ export interface AberturaLembrada {
 
 /** O que ela lembra do piso de baixo por ter olhado dali de cima. Só o host a tem; pela rede vai `noFio`. */
 export interface LembrancaDeCima extends Pick<SceneMemory, 'exp' | 'doors' | 'doorSeen'> {
-  plan: PlanMemory
+  /** Ausente = a memória veio da mesa gravada e nenhum recorte a leu ainda: vale o explorado. */
+  plan?: PlanMemory
+  /** MESA RETOMADA: as paredes e os móveis que ela lembrava, até o primeiro recorte (`devolverDaMesa`, em `sessao/lembrancaDeCima.ts`). */
+  paredesGuardadas?: readonly SavedWall[]
+  moveisGuardados?: ReadonlyMap<string, string>
+  /** Com `plan`: o explorado que veio da mesa gravada e que ela ainda não conta. O primeiro recorte o soma a ela. */
+  semPlanta?: Exploration
   secretasFechadas?: Map<string, RegionPoint[]>
   /** As casas que ela viu como telhado fechado: valem enquanto ele estiver fechado. */
   telhados: Exploration
@@ -281,23 +287,95 @@ export function blankExploration(map: MemoryDims): Exploration {
   return createExploration(worldSizeOf(map))
 }
 
+const salasGravadas = (salas: ReadonlyMap<string, RegionPoint[]>): SavedSecretRoom[] => [...salas].map(([id, points]) => ({ id, points }))
+const portasGravadas = (portas: ReadonlyMap<string, DoorState>) => [...portas].map(([wallId, door]) => savedDoorOf(wallId, door))
+
+const paredesGravadas = (plan: PlanMemory | undefined): SavedWall[] =>
+  [...(plan?.walls.values() ?? [])].map(({ id, x1, y1, x2, y2, regionId }) => ({ id, x1, y1, x2, y2, ...(regionId === undefined ? {} : { regionId }) }))
+
+/** O que ela viu do piso de baixo, como a mesa o grava. Quem ainda não olhou nada não grava nada. */
+function savedViewBelowOf({ exp, telhados, doors, secretasFechadas, comodos, plan, paredesGuardadas = [], moveisGuardados = new Map() }: LembrancaDeCima): SavedViewBelow | undefined {
+  if (!exp.bits.some((byte) => byte !== 0) && !telhados.bits.some((byte) => byte !== 0)) return undefined
+  // O que voltou da mesa e ainda não passou por um recorte segue como veio, ao lado da planta.
+  const paredes = new Map([...paredesGuardadas, ...paredesGravadas(plan)].map((parede) => [parede.id, parede]))
+  const moveis = [...new Map([...moveisGuardados, ...moveisDaMesa(plan?.construcoes?.values() ?? [])])]
+  return {
+    explored: encodeExploration(exp),
+    telhados: encodeExploration(telhados),
+    doors: portasGravadas(doors),
+    ...(secretasFechadas === undefined ? {} : { secretasFechadas: salasGravadas(secretasFechadas) }),
+    comodos: [...comodos],
+    paredes: [...paredes.values()],
+    ...(moveis.length === 0 ? {} : { moveis }),
+  }
+}
+
+/** A vista de uma abertura como a mesa a grava: da planta, só o que a tela dela desenha e o que o corte de agora pergunta. */
+function savedOpeningOf({ abertura, olho, planta }: AberturaLembrada): SavedOpeningView {
+  return {
+    abertura,
+    olho,
+    salas: [...planta.regions.values()].map(({ id, points, fillColor }) => ({ id, points, fillColor })),
+    paredes: paredesGravadas(planta),
+  }
+}
+
 /** A memória como a mesa a grava: o fio do explorado e as portas vistas. */
 export function savedSceneOf(memory: PlayerMemory): SavedSceneMemory {
   const { id, width, height, grid } = memory.dims
   const moveis = memory.moveisGuardados === undefined ? moveisDaMesa(memory.plan.construcoes?.values() ?? []) : [...memory.moveisGuardados]
+  const deCima = memory.deCima === undefined ? undefined : savedViewBelowOf(memory.deCima)
+  const aberturas = [...(memory.aberturas?.values() ?? [])].map(savedOpeningOf)
   return {
     mapId: id,
     width,
     height,
     grid,
     explored: encodeExploration(memory.exp),
-    doors: [...memory.doors].map(([wallId, door]) => savedDoorOf(wallId, door)),
+    doors: portasGravadas(memory.doors),
     // SALA SECRETA (N3): as fechadas do último recorte vão junto, para a retomada saber quais o explorado lembra como chão.
-    ...(memory.secretasFechadas === undefined ? {} : { secretasFechadas: [...memory.secretasFechadas].map(([id, points]) => ({ id, points })) }),
+    ...(memory.secretasFechadas === undefined ? {} : { secretasFechadas: salasGravadas(memory.secretasFechadas) }),
     // FORA DO CHÃO (N6): sem isto a retomada não sabe se esta memória já foi conferida.
     ...(memory.chaoLimitava === undefined ? {} : { chaoLimitava: memory.chaoLimitava }),
     ...(moveis.length === 0 ? {} : { moveis }),
+    ...(deCima === undefined ? {} : { deCima }),
+    ...(aberturas.length === 0 ? {} : { aberturas }),
   }
+}
+
+/** O explorado gravado, se ainda tem o tamanho que o mapa gravado daria hoje: bitset de outro tamanho leria células erradas. */
+function exploradoGravado(fio: SavedSceneMemory['explored'], dims: MemoryDims): Exploration | null {
+  const exp = decodeExploration(fio)
+  const blank = blankExploration(dims)
+  if (exp === null || exp.cell !== blank.cell || exp.cols !== blank.cols || exp.rows !== blank.rows) return null
+  apararNaBorda(exp, dims.width * dims.grid, dims.height * dims.grid)
+  return exp
+}
+
+const portasDeVolta = (doors: SavedSceneMemory['doors']): Map<string, DoorState> => new Map(doors.map((door) => [door.wallId, doorStateOf(door)]))
+const salasDeVolta = (salas: readonly SavedSecretRoom[]): Map<string, RegionPoint[]> => new Map(salas.map((sala) => [sala.id, sala.points]))
+
+/** O que ela viu do piso de baixo, de volta: sem a planta, que o primeiro recorte tira do explorado. */
+function restoredViewBelowOf(gravada: SavedViewBelow, dims: MemoryDims): LembrancaDeCima | undefined {
+  const [exp, telhados] = [exploradoGravado(gravada.explored, dims), exploradoGravado(gravada.telhados, dims)]
+  if (exp === null || telhados === null) return undefined
+  return {
+    exp,
+    telhados,
+    noFio: blankExploration(dims),
+    doors: portasDeVolta(gravada.doors),
+    doorSeen: new Map(),
+    ...(gravada.secretasFechadas === undefined ? {} : { secretasFechadas: salasDeVolta(gravada.secretasFechadas) }),
+    comodos: new Set(gravada.comodos),
+    paredesGuardadas: gravada.paredes,
+    ...(gravada.moveis === undefined ? {} : { moveisGuardados: new Map(gravada.moveis) }),
+  }
+}
+
+function restoredOpeningOf({ abertura, olho, salas, paredes }: SavedOpeningView): AberturaLembrada {
+  const regions = salas.map((sala): Region => ({ ...sala, tag: 'sala', fillPattern: 'solid', data: {} }))
+  const walls = paredes.map((parede): Wall => ({ ...parede, blocksLight: true, blocksMove: true, door: null }))
+  return { abertura, olho, planta: { ...emptyPlanMemory(), regions: new Map(regions.map((r) => [r.id, r])), walls: new Map(walls.map((w) => [w.id, w])) } }
 }
 
 /**
@@ -306,11 +384,10 @@ export function savedSceneOf(memory: PlayerMemory): SavedSceneMemory {
  */
 export function restoredMemoryOf(scene: SavedSceneMemory): Omit<PlayerMemory, 'place'> | null {
   const dims: MemoryDims = { id: scene.mapId, width: scene.width, height: scene.height, grid: scene.grid }
-  const exp = decodeExploration(scene.explored)
-  const blank = blankExploration(dims)
-  if (exp === null || exp.cell !== blank.cell || exp.cols !== blank.cols || exp.rows !== blank.rows) return null
-  apararNaBorda(exp, dims.width * dims.grid, dims.height * dims.grid)
-  const doors = new Map<string, DoorState>(scene.doors.map((door) => [door.wallId, doorStateOf(door)]))
+  const exp = exploradoGravado(scene.explored, dims)
+  if (exp === null) return null
+  const doors = portasDeVolta(scene.doors)
+  const deCima = scene.deCima === undefined ? undefined : restoredViewBelowOf(scene.deCima, dims)
   // Cômodo lembrado não é gravado na mesa: volta a ser lembrado quando for visto de novo.
   return {
     key: memoryKey(dims),
@@ -334,9 +411,11 @@ export function restoredMemoryOf(scene: SavedSceneMemory): Omit<PlayerMemory, 'p
     // SALA SECRETA (N3): as que estavam fechadas quando a mesa foi gravada. A que o mestre desmarcou ou apagou
     // nesse meio-tempo tem o lugar apagado no primeiro recorte (`esquecerSalasQueAbriram`): nasce preta, não
     // lembrada. Mesa de antes (sem o campo): ausente, e toda sala aberta conta como recém-aberta.
-    ...(scene.secretasFechadas === undefined ? {} : { secretasFechadas: new Map(scene.secretasFechadas.map((sala) => [sala.id, sala.points])) }),
+    ...(scene.secretasFechadas === undefined ? {} : { secretasFechadas: salasDeVolta(scene.secretasFechadas) }),
     ...(scene.chaoLimitava === undefined ? {} : { chaoLimitava: scene.chaoLimitava }),
     ...(scene.moveis === undefined ? {} : { moveisGuardados: new Map(scene.moveis) }),
+    ...(deCima === undefined ? {} : { deCima }),
+    ...(scene.aberturas === undefined ? {} : { aberturas: new Map(scene.aberturas.map((vista) => [vista.abertura.id, restoredOpeningOf(vista)])) }),
   }
 }
 
@@ -349,7 +428,7 @@ const PISO_NA_CHAVE = '#piso:'
  * lugar do plano. O térreo usa a chave de sempre (`map.id`), então a memória de
  * quem já jogava num mapa sem pisos continua valendo.
  */
-export function sceneMemoryId(map: MapData, piso: number): string {
+export function sceneMemoryId(map: Pick<MapData, 'id'>, piso: number): string {
   return piso === 0 ? map.id : `${map.id}${PISO_NA_CHAVE}${piso}`
 }
 
@@ -359,9 +438,10 @@ export function mapIdOfMemory(memoryId: string): string {
   return cut === -1 ? memoryId : memoryId.slice(0, cut)
 }
 
-/** A chave é de um piso fora do térreo? (a mesa guardada só grava o térreo). */
-export function isUpperFloorMemory(memoryId: string): boolean {
-  return memoryId.includes(PISO_NA_CHAVE)
+/** O piso de uma chave de memória (`sceneMemoryId`): 0 = o térreo. */
+export function pisoOfMemory(memoryId: string): number {
+  const cut = memoryId.indexOf(PISO_NA_CHAVE)
+  return cut === -1 ? 0 : Number(memoryId.slice(cut + PISO_NA_CHAVE.length))
 }
 
 /** "Esconder planta" da cena: a memória de TODOS os pisos dela. */

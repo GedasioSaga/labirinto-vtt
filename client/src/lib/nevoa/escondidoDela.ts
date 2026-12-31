@@ -60,7 +60,7 @@ export function salasFechadasPara(map: MapData, salasDescobertas: ReadonlySet<st
   })
   const fechadas = salas.secretRooms.filter((r) => isUsablePolygon(r.points))
   const soltas = soltasDaSecreta(map, salas.secretRooms, salas.playerRegions)
-  const soltaLaDentro = (w: Wall): boolean => dentroDaSecretaFechada(salas.secretRoomRings, w) || (w.regionId === undefined && soltas.somem.has(w.id))
+  const soltaLaDentro = (w: Wall): boolean => (dentroDaSecretaFechada(salas.secretRoomRings, w) && !soltas.passam.has(w.id)) || soltas.somem.has(w.id)
   /** A parede da sala secreta fechada, ou a solta lá dentro sem o vínculo dela; a que só corre na borda não conta. */
   const daSalaSecreta = (w: Wall): boolean => (w.regionId !== undefined && salas.secretRoomIds.has(w.regionId)) || soltaLaDentro(w)
   /**
@@ -86,7 +86,7 @@ export function paredesComASecretaFechada(map: MapData, { salasDescobertas, pare
   const { secretRoomIds, playerRegions, soltas, soltaLaDentro, daSalaSecreta } = salasFechadasPara(map, salasDescobertas)
   if (secretRoomIds.size === 0) return map.walls
   const conhecidas = paredesComoElaConhece(map.walls, secretRoomIds, playerRegions, paredesEsbarradas, soltaLaDentro)
-  const naTela = soltasNaTelaDela(map.walls, conhecidas, paredesEsbarradas, soltaLaDentro)
+  const naTela = soltasNaTelaDela(map.walls, conhecidas, paredesEsbarradas, soltaLaDentro, soltas)
   return comAsAparadas(conhecidas.filter((w) => naTela.has(w) || !daSalaSecreta(w)), soltas, { paredesEsbarradas, portasVistas })
 }
 

@@ -696,6 +696,8 @@ export interface MapData {
   erupcaoNaTela?: readonly ErupcaoNaTela[]
   /** SÓ NA TELA: a atmosfera que vale agora, já em números (`regras/atmosfera/vale.ts`). No recorte do jogador e no mapa que o editor desenha. Nunca no arquivo. */
   atmosferaNaTela?: AtmosferaNaTela
+  /** SÓ NO RECORTE DO JOGADOR: onde a atmosfera não entra por ser sala só de paredes, nas casas que ele conhece (`regras/atmosfera/salasDeParedes.ts`). Nunca no arquivo. */
+  atmosferaSeca?: RegionPoint[][]
   /**
    * ESTILO DO MAPA (integração do Desenhado, 29/10/2026): como esta cena é
    * desenhada, igual para o mestre e para os jogadores (`lib/estiloDoMapa.ts`).

@@ -20,6 +20,7 @@ import { pisoDe } from '../../lib/pisos'
 import type { Agua, MapData, Prop, Region, RegionPoint, Token, Wall } from '../../types/map'
 import type { CustoDoTerreno, JeitoDeAndar } from '../../types/mapa/movimento'
 import { comPassoDaAtmosfera } from '../atmosfera/passo'
+import { noAltoDaMuralha } from '../muralha/noAlto'
 import { sobrePonteDoRelevo } from '../relevo/altura'
 import { relevoDoAndar } from '../relevo/dePe'
 import { jeitoDe, type FichaQueAnda } from './jeito'
@@ -176,8 +177,9 @@ function terrenoDoPiso(map: MapData, ficha: FichaQueAnda, jeito: JeitoDeAndar, l
   const agora = Date.now()
   const aguas = pesos.aguas.filter(({ agua }) => jaCobre(agua, agora))
   const naPonteDoRelevo = aguas.length === 0 ? null : sobrePonteDoRelevo(map, ficha)
+  const noAlto = aguas.length === 0 ? null : noAltoDaMuralha(map, piso)
 
-  /** A água que molha o ponto; quem está na ponte está seco, menos na cheia, que cobre a ponte. */
+  /** A água que molha o ponto; quem está na ponte está seco, menos na cheia, que cobre a ponte. No alto da muralha, sempre. */
   const aguaEm = (p: Point): Agua | null => {
     if (naPonteDoRelevo?.(p) === true) return null
     const col = Math.floor(p.x / map.grid)
@@ -188,6 +190,7 @@ function terrenoDoPiso(map: MapData, ficha: FichaQueAnda, jeito: JeitoDeAndar, l
       if (s === null || s >= secoDesde) continue
       const obra = pesos.obraEm?.(p) ?? null
       if (obra !== null && (agua.nivel !== 'alta' || ehSeca(obra))) continue
+      if (noAlto?.(p) === true) return null
       if (agua.nivel === 'alta' || !naPonteDoPiso(pesos.pontes, piso, p)) return agua
     }
     return null
