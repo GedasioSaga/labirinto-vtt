@@ -15,7 +15,11 @@ export interface ContextoDaStore {
   set: (parcial: Partial<MapStoreState> | ((state: MapStoreState) => Partial<MapStoreState>)) => void
   get: () => MapStoreState
   /** Empurra o mapa atual no `past` e aplica `updater` (ver `withHistory` na store). */
-  withHistory: (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu') => void
+  withHistory: (updater: (map: MapData) => MapData, typingKey?: string, pisoDoQueNasce?: number | 'cadaUmNoSeu', emPedacos?: boolean) => void
+  /** Põe a próxima leva do passo que entra em pedaços (`passoEmLevas.ts`). `false` = não falta nenhuma. */
+  proximaLeva: () => boolean
+  /** Põe de uma vez as levas que faltam. */
+  acabarAsLevas: () => void
   /** O passo só entra no desfazer quando o mapa mudou de verdade. */
   passoSeMudou: (updater: (map: MapData) => MapData, typingKey?: string) => void
   aplicarCorteNaParede: (corte: CorteNaParede) => void
