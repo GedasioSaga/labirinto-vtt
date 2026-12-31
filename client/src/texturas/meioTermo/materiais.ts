@@ -1304,6 +1304,18 @@ export const LUGARES_DE_MATERIAL: Readonly<Record<TipoMobilia, readonly LugarDeM
   trepadeiraDeParede: [lugar('folhas', 'Folhas', ['alfeneiro', 'buxo', 'musgo', 'ocre', 'vinho'], 'alfeneiro'), lugar('flor', 'Flores', TECIDOS_DE_TAPETE, 'vinho')],
   canosDeParede: [lugar('cano', 'Canos', METAIS_DO_VAPOR, 'cobre'), lugar('friso', 'Braçadeiras', METAIS_DO_VAPOR, 'latao')],
   radiografia: [lugar('moldura', 'Moldura', METAIS_DO_VAPOR, 'ferro')],
+  // Os pontos turísticos (30/12/2026): o pano (a lona, a tinta, o veludo) e a estrutura de cada peça.
+  montanhaRussa: [lugar('pano', 'Trilho e lona', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Estrutura', [...MADEIRAS, ...METAIS], 'pinho')],
+  barcoQueBalanca: [lugar('pano', 'Casco', TECIDOS_DE_TAPETE, 'azul'), lugar('estrutura', 'Madeira', [...MADEIRAS, ...METAIS], 'carvalho')],
+  carrinhoDeDoces: [lugar('pano', 'Pintura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Rodas e alça', [...MADEIRAS, ...METAIS], 'nogueira')],
+  bilheteria: [lugar('pano', 'Telhado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Paredes', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  portalDoPasseio: [lugar('pano', 'Letreiro e lona', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Torres', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  picadeiro: [lugar('pano', 'Mureta', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Mureta da areia', [...MADEIRAS, ...PEDRAS], 'arenito')],
+  arquibancadaEmArco: [lugar('pano', 'Bancos', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Degraus', [...MADEIRAS, ...PEDRAS], 'pinho')],
+  jaulaDoCirco: [lugar('pano', 'Moldura', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Carroção', [...MADEIRAS, ...METAIS], 'nogueira')],
+  fonteDancante: [lugar('pano', 'Enfeite do meio', [...TECIDOS_DE_TAPETE, ...METAIS_DO_VAPOR], 'cobreVerde'), lugar('estrutura', 'Bacia', [...PEDRAS, ...METAIS], 'arenito')],
+  palcoDeTeatro: [lugar('pano', 'Cortina', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Assoalho', MADEIRAS, 'carvalho')],
+  poltronasDeTeatro: [lugar('pano', 'Estofado', TECIDOS_DE_TAPETE, 'vinho'), lugar('estrutura', 'Braços', [...MADEIRAS, ...METAIS], 'nogueira')],
   // O vulcão (30/12/2026): a pedra é a da lava fria, menos na estátua, que é de vidro negro. A cor da lava é a da lava.
   geiserDeVapor: [lugar('pedra', 'Pedra', ROCHAS, 'rochaVulcanica')],
   pocaDeLava: [lugar('pedra', 'Beira', ROCHAS, 'rochaVulcanica')],

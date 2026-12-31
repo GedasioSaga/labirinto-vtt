@@ -3,7 +3,7 @@
  * das tabuinhas do telhado de fábrica, mais o que só a laje tem (o ladrilho, o canteiro). Puro, sem sorteio solto: o mesmo
  * ponto dá sempre a mesma cor.
  */
-import type { ModeloDoTeto } from '../../lib/telhado/paletas'
+import { jaEAForma, type ModeloDoTeto, type ModeloQueEForma } from '../../lib/telhado/paletas'
 import { hash } from '../ruido'
 import { luzDaMadeira, luzDaPalha, luzDaTelha } from '../telhado'
 import { luzDaArdosia, luzDasTabuinhas, luzDoMetal, SAIDA_DO_MATERIAL, S_PARA_O_NEUTRO, type LuzDoMaterial } from '../telhadoMateriais'
@@ -29,7 +29,7 @@ const semNeutro =
     return luz(v, u, ao)
   }
 
-const INCLINADO: Readonly<Record<Exclude<ModeloDoTeto, 'cupula'>, LuzDoMaterial>> = {
+const INCLINADO: Readonly<Record<Exclude<ModeloDoTeto, ModeloQueEForma>, LuzDoMaterial>> = {
   telhas: semNeutro(luzDaTelha),
   madeira: semNeutro(luzDaMadeira),
   palha: semNeutro(luzDaPalha),
@@ -40,7 +40,7 @@ const INCLINADO: Readonly<Record<Exclude<ModeloDoTeto, 'cupula'>, LuzDoMaterial>
 
 /** O material nas faces inclinadas, ou no piso da laje (lá a telha é ladrilho). */
 export function materialNaFace(modelo: ModeloDoTeto, noPiso: boolean): LuzDoMaterial {
-  if (modelo === 'cupula' || (noPiso && modelo === 'telhas')) return semNeutro(luzDoLadrilho)
+  if (jaEAForma(modelo) || (noPiso && modelo === 'telhas')) return semNeutro(luzDoLadrilho)
   return INCLINADO[modelo]
 }
 

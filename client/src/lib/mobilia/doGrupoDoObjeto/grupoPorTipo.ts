@@ -595,6 +595,11 @@ const TAMBEM_NO_GRUPO: Readonly<Partial<Record<IdDoGrupoDeObjeto, readonly TipoM
     'mastroDeSinais', 'holofote', 'radioDeCampanha', 'canhao', 'canhaoLongo', 'canhaoAntiaereo', 'bote', 'pier', 'cordasEnroladas',
     'torreDeRadio', 'farol', 'guindasteDePorto',
   ],
+  // O que já existia no lazer, na feira, na praça e no jardim e um ponto turístico também tem (30/12/2026).
+  diversao: [
+    'rodaGigante', 'carrossel', 'tendaDeCirco', 'coreto', 'barracaDeJogosDaFeira', 'barracaDeEspetinho', 'palcoDeBardo', 'chafariz', 'arquibancadaDePedra', 'arquibancadaDeTorneio',
+    'fossoDeArena', 'varalDeLanternas', 'varalDeBandeirinhas', 'mastroDeFitas', 'caixaDeFogosDeArtificio', 'rodaDaFortuna', 'quiosque', 'quiosqueDePraca', 'pergolaComTrepadeira', 'estatua',
+  ],
   // O que um cassino também tem e já existia (26/12/2026).
   cassino: ['mesaDeJogo', 'mesaDeSinuca', 'pebolim', 'cofre', 'banqueta', 'piano', 'sofa', 'poltrona', 'lustreDeVelas'],
   // O que a sala de rádio também tem e já existia no mar, no quartel, no lazer, na delegacia e na fábrica (29/12/2026).

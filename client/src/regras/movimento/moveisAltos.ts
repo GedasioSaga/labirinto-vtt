@@ -63,6 +63,8 @@ const ALTOS: readonly TipoMobilia[] = [
   'dirigivelDeGomos', 'dirigivelPequeno', 'dirigivelDeCarga', 'dirigivelDeGuerra', 'balaoDeCesto', 'jardimSuspenso',
   // O que se põe no pátio da base (30/12/2026).
   'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
+  // Os pontos turísticos (30/12/2026): o barco parado, a fonte com os jatos e o carroção das feras.
+  'barcoQueBalanca', 'fonteDancante', 'jaulaDoCirco',
   // O toldo da barraca e o teto do contêiner, da banca e do quiosque de praça: baixos para uma construção.
   'barraca', 'conteiner', 'bancaDeJornal', 'quiosqueDePraca',
 ]
@@ -81,6 +83,8 @@ const DO_CHAO_AO_TETO: readonly TipoMobilia[] = [
   'cupulaDeCobre', 'predioRedondo', 'campanario', 'balaoDeSustentacao',
   // A base de transmissão por fora (30/12/2026).
   'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'portaoDaBase',
+  // Os pontos turísticos (30/12/2026).
+  'montanhaRussa', 'bilheteria', 'portalDoPasseio',
   // O vulcão (30/12/2026).
   'colunaDeBasalto', 'estatuaDePedraNegra',
   // Construções: torres, casas e abrigos.

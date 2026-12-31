@@ -84,7 +84,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
   // passa de 1024 px de lado, `LADO_MAXIMO_DA_IMAGEM`) e ordena 1,4 milhão de saturações. Com o desenho já
   // barateado leva ~2 s sozinho; com a suíte inteira carregando a máquina, passava dos 5 s do padrão e
   // falhava por tempo, não por imagem. Só ele ganha o teto maior.
-  const TETO_DO_CAMPINHO_MS = 20_000
+  // Era 20 s; a arquibancada em arco (30/12/2026), a mais pesada do catálogo, passou disso com a máquina ocupada.
+  const TETO_DO_CAMPINHO_MS = 60_000
   // Quem mais ganha o teto do campinho (o porquê de cada um, no laço abaixo).
   const LENTOS: readonly TipoMobilia[] = [
     'campinho', 'torreDePedra', 'torreDoDragao', 'montanhaPequena', 'montanhaMedia', 'montanhaGrande', 'camaDeDossel', 'arquibancadaDeTorneio', 'barracaDeJogosDaFeira',
@@ -102,6 +103,8 @@ describe('vista 3/4: o catálogo inteiro', () => {
     'rodaDeEmpurrar',
     // Os três dirigíveis grandes (30/12/2026): 14 casas de comprido, uns 2 s por pintura no nível 3, e este teste faz três delas.
     'dirigivelDeGomos', 'dirigivelDeCarga', 'dirigivelDeGuerra',
+    // As peças de 5 a 12 casas dos pontos turísticos (30/12/2026).
+    'montanhaRussa', 'picadeiro', 'arquibancadaEmArco', 'palcoDeTeatro', 'fonteDancante',
   ]
   // Os objetos RENTES ao chão, como o fogo (a plantação em fileiras, o círculo mágico e o sangue no chão,
   // 11/11/2026, e a teia de aranha, 12/11/2026): nenhuma sombra deles tem altura, então nada sobe e a 3/4 sai

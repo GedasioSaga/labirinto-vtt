@@ -184,6 +184,12 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   altarDeLava: [18, 15, 18, 15], forjaDeLava: [42, 17, 4, 23], estatuaDePedraNegra: [31, 33, 28, 33], 'estatuaDePedraNegra/partida': [0, 9, 0, 7],
   casaNaCinza: [26, 37, 35, 30], 'casaNaCinza/queimada': [13, 13, 11, 8], 'casaNaCinza/soAsVigas': [9, 15, 9, 4],
   banheiroQuimico: [79, 74, 73, 79], 'banheiroQuimico/aberto': [79, 74, 60, 79], 'banheiroQuimico/tombado': [44, 28, 44, 40],
+  // Os pontos turísticos (30/12/2026): as peças novas e as versões novas de quatro de antes.
+  montanhaRussa: [0, 2, 6, 0], barcoQueBalanca: [51, 34, 50, 4], 'barcoQueBalanca/listrado': [51, 23, 50, 0], 'barcoQueBalanca/gasto': [51, 8, 50, 30],
+  carrinhoDeDoces: [23, 21, 22, 12], 'carrinhoDeDoces/pipoca': [29, 24, 10, 12], 'carrinhoDeDoces/sorvete': [34, 11, 34, 32],
+  bilheteria: [43, 41, 26, 41], 'bilheteria/pedra': [50, 49, 33, 49], portalDoPasseio: [54, 61, 54, 62], jaulaDoCirco: [32, 34, 31, 34], fonteDancante: 4, poltronasDeTeatro: [14, 22, 26, 22],
+  'barracaDeJogosDaFeira/tiroAoAlvo': [36, 32, 12, 33], 'barracaDeJogosDaFeira/argolas': [36, 32, 12, 33], 'barracaDeJogosDaFeira/pescaria': [36, 32, 12, 33],
+  'coreto/grande': [23, 23, 9, 23], 'coreto/deFerro': [35, 35, 22, 35], 'carrossel/grande': 0, 'carrossel/doisAndares': 0, 'carrossel/enferrujado': [0, 37, 38, 21],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

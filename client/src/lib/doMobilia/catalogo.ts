@@ -504,7 +504,11 @@ const PAREDES_ENTRE_OS_MOVEIS: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>([
   'muroDeFogo', 'gradeDeCorredor', 'cercaDeAlambrado', 'balaustradaDeCamarote', 'parapeitoComAmeias', 'colunaLisa', 'pilastraQuadrada',
   'pilarComBraseiro', 'pilarComTampa', 'palicadaDeToras', 'pedraDesabada', 'frontaoDeTemplo', 'predioDeJanelas', 'sobradoDeArdosia',
   'estufaDeVidro', 'chamineIndustrial', 'mastroDeSinais', 'tapume', 'antenaGiratoria', 'torreDeHastes', 'colunaDeCaverna', 'torreDeResfriamento', 'torreDeAtracar',
-  'cupulaDeCobre', 'predioRedondo', 'campanario', 'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'muretaDaBase', 'colunaDeBasalto', 'casaNaCinza',
+  'cupulaDeCobre', 'predioRedondo', 'campanario', 'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'muretaDaBase',
+  // Os brinquedos, a bilheteria e a fonte (30/12/2026): ninguém passa por dentro deles.
+  'montanhaRussa', 'barcoQueBalanca', 'bilheteria', 'fonteDancante',
+  // O vulcão (30/12/2026): a fileira de basalto e a casa soterrada.
+  'colunaDeBasalto', 'casaNaCinza',
 ])
 
 /**

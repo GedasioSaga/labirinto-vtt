@@ -2,6 +2,7 @@ import type { DocumentoNoMapa, PapelNoChao } from '../documentos/tipos'
 import type { SelectionKind } from './tools'
 import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
+import type { LugarNoMapa } from './mapa/lugares'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
@@ -655,6 +656,8 @@ export interface MapData {
   estacoesVistas?: EstacoesVistas
   /** CIDADE DE CASAS LEVES (28/12/2026, `types/mapa/cidade.ts`): os bairros e as casas deles. Ausente = nenhum. Nunca vai ao jogador. Grava o formato 35. */
   cidade?: CidadeDoMapa
+  /** LUGARES PRONTOS (30/12/2026, `types/mapa/lugares.ts`): o parque, o circo e os outros, com a lista do que cada um pôs. Ausente = nenhum. Nunca vai ao jogador. Grava o formato 61. */
+  lugares?: LugarNoMapa[]
   /** SÓ NO RECORTE DO JOGADOR: as casas leves que ele conhece. Nunca no arquivo. */
   casasVistas?: CasaVista[]
   /** SÓ NO RECORTE DO JOGADOR: os fundos dessas casas que ele conhece. Nunca no arquivo. */

@@ -17,8 +17,8 @@ const croma = (hex: string): number => {
 const luz = (hex: string): number => oklabDoHex(hex)[0]
 
 describe('modelos e paletas do telhado', () => {
-  it('sete modelos com nome; cada um com 6 cores válidas, ids e hex únicos, e a padrão é a primeira', () => {
-    expect(MODELOS_DO_TETO).toEqual(['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas', 'cupula'])
+  it('oito modelos com nome; cada um com 6 cores válidas, ids e hex únicos, e a padrão é a primeira', () => {
+    expect(MODELOS_DO_TETO).toEqual(['telhas', 'madeira', 'palha', 'ardosia', 'metal', 'tabuinhas', 'cupula', 'lona'])
     expect(NOVOS.map((m) => NOME_DO_MODELO[m])).toEqual(['Ardósia', 'Metal', 'Tabuinhas'])
     for (const modelo of MODELOS_DO_TETO) {
       const paleta = PALETA_DO_TETO[modelo]

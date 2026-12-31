@@ -8,6 +8,7 @@ import { buildCaminhoShape, comTerreno } from '../../lib/terrenoDoChao'
 import type { FloorPiece, FloorShape, MapData } from '../../types/map'
 import type { BairroDoMapa, CidadeDoMapa } from '../../types/mapa/cidade'
 import type { ObraDaRua } from '../../types/mapa/cidadeDoMar'
+import type { LugarNoMapa } from '../../types/mapa/lugares'
 import { PRIMEIRA_CHAVE_DE_BECO } from './becos'
 import { caixaDosPontos, numeroDoTexto, type Caixa, type Ponto } from './contas'
 import type { RuaDaCena } from './terreno'
@@ -125,6 +126,19 @@ const comObra = ({ obra }: Pick<FloorPiece, 'obra'>): Pick<RuaDaCena, 'obra'> =>
 /** O Caminho serve de rua: corredor do térreo que soma chão, com material e à vista. */
 export const serveDeRua = (peca: FloorPiece): boolean => peca.op === 'add' && peca.obra?.feitio !== 'costao' && peca.material !== undefined && peca.hidden !== true && peca.shape.kind === 'corridor' && pisoDe(peca) === 0
 
+const SEM_LUGARES: LugarNoMapa[] = []
+const dosLugares = new WeakMap<readonly LugarNoMapa[], ReadonlySet<string>>()
+
+/** O chão que os lugares prontos puseram: a alameda do parque é dele, e não uma rua a que as casas dão a frente. */
+export function chaoDosLugares({ lugares = SEM_LUGARES }: Pick<MapData, 'lugares'>): ReadonlySet<string> {
+  let ids = dosLugares.get(lugares)
+  if (ids === undefined) {
+    ids = new Set(lugares.flatMap((l) => l.pecas.flatMap((p) => (p.tipo === 'chao' ? [p.id] : []))))
+    dosLugares.set(lugares, ids)
+  }
+  return ids
+}
+
 interface RuaComCaixa {
   readonly rua: RuaDaCena
   readonly caixa: Caixa
@@ -133,7 +147,7 @@ interface RuaComCaixa {
 const ruasPorChao = new WeakMap<readonly FloorPiece[], { readonly cidade: MapData['cidade']; readonly grade: number; readonly ruas: readonly RuaComCaixa[] }>()
 
 /** As ruas do térreo com a caixa de cada uma, prontas para o mouse que passeia por cima delas. */
-export function ruasDaTela(map: Pick<MapData, 'floor' | 'cidade' | 'grid'>): readonly RuaComCaixa[] {
+export function ruasDaTela(map: Pick<MapData, 'floor' | 'cidade' | 'grid' | 'lugares'>): readonly RuaComCaixa[] {
   const grade = map.cidade?.grade ?? map.grid
   const antes = ruasPorChao.get(map.floor)
   if (antes !== undefined && antes.cidade === map.cidade && antes.grade === grade) return antes.ruas
@@ -142,14 +156,15 @@ export function ruasDaTela(map: Pick<MapData, 'floor' | 'cidade' | 'grid'>): rea
   return ruas
 }
 
-export const ruaDaCidade = (map: Pick<MapData, 'floor' | 'cidade' | 'grid'>, id: string): RuaDaCena | undefined => ruasDaTela(map).find(({ rua }) => rua.id === id)?.rua
+export const ruaDaCidade = (map: Pick<MapData, 'floor' | 'cidade' | 'grid' | 'lugares'>, id: string): RuaDaCena | undefined => ruasDaTela(map).find(({ rua }) => rua.id === id)?.rua
 
 /** Os Caminhos do térreo que servem de rua. */
-export function ruasDoMapa(map: Pick<MapData, 'floor'>, bairros: readonly BairroDoMapa[], grade: number): RuaDaCena[] {
+export function ruasDoMapa(map: Pick<MapData, 'floor' | 'lugares'>, bairros: readonly BairroDoMapa[], grade: number): RuaDaCena[] {
   const donos = new Map(bairros.flatMap((b) => b.ruasDele.map(([id, chave, assinatura]) => [id, { bairro: b.id, chave, assinatura }] as const)))
+  const doLugar = chaoDosLugares(map)
   const ruas: RuaDaCena[] = []
   for (const peca of map.floor) {
-    if (!serveDeRua(peca)) continue
+    if (!serveDeRua(peca) || doLugar.has(peca.id)) continue
     const rua = ruaDoMestre(peca, grade)
     if (rua === null) continue
     const dono = donos.get(peca.id)

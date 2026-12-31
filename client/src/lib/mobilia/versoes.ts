@@ -278,6 +278,11 @@ export const VERSOES_DO_MOVEL: Readonly<Partial<Record<TipoMobilia, VersoesDoMov
   armario: { rotulo: 'Versão', opcoes: [{ id: 'deMadeira', nome: 'De madeira' }, { id: 'deHoje', nome: 'De hoje' }, { id: 'deHojeAberto', nome: 'De hoje, aberto' }] },
   // A cadeira de girar (29/12/2026, a sala de rádio): a 1ª é a de antes.
   cadeiraGiratoria: { rotulo: 'Versão', opcoes: [{ id: 'deHospital', nome: 'De hospital' }, { id: 'deCouro', nome: 'De couro azul' }, { id: 'deCouroGasta', nome: 'De couro, gasta' }] },
+  // Os pontos turísticos (30/12/2026): a 1ª de cada uma é a de antes, igual.
+  rodaGigante: { rotulo: 'Versão', opcoes: [{ id: 'deMadeira', nome: 'De madeira' }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 9, altura: 9 } }, { id: 'colorida', nome: 'Colorida', tamanho: { largura: 9, altura: 9 } }, { id: 'enferrujada', nome: 'Enferrujada, parada', tamanho: { largura: 9, altura: 9 } }] },
+  carrossel: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 6, altura: 6 } }, { id: 'doisAndares', nome: 'De dois andares', tamanho: { largura: 6, altura: 6 } }, { id: 'enferrujado', nome: 'Enferrujado, parado', tamanho: { largura: 6, altura: 6 } }] },
+  coreto: { rotulo: 'Versão', opcoes: [{ id: 'pequeno', nome: 'Pequeno' }, { id: 'grande', nome: 'Grande', tamanho: { largura: 5, altura: 5 } }, { id: 'deFerro', nome: 'De ferro', tamanho: { largura: 5, altura: 5 } }] },
+  barracaDeJogosDaFeira: { rotulo: 'Versão', opcoes: [{ id: 'pequena', nome: 'Pequena' }, { id: 'tiroAoAlvo', nome: 'Tiro ao alvo', tamanho: { largura: 3, altura: 2 } }, { id: 'argolas', nome: 'Argolas', tamanho: { largura: 3, altura: 2 } }, { id: 'pescaria', nome: 'Pescaria', tamanho: { largura: 3, altura: 2 } }] },
   ...porMovelDaArteNova((m): VersoesDoMovel => ({ rotulo: 'Versão', opcoes: m.versoes })),
   // Os móveis de imagem com versão (a casa de rádio com e sem telhado, a máquina parada e jogando): a tabela e as
   // imagens vêm do estúdio.
