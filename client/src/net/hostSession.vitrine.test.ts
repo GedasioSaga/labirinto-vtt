@@ -203,7 +203,7 @@ describe('a loja na sessão', () => {
       const motivo = m.ultimo('c1', 'loja.fechou')?.motivo
       m.fazer('c1', { t: 'pagar', saldo: 20 })
       m.entrar('c1')
-      const naPorta = m.recados.slice(length).map((r) => r.msg).findLast((msg) => msg.type === 'loja.fechou')
+      const naPorta = m.recados.slice(length).map((r) => r.msg).filter((msg) => msg.type === 'loja.fechou').at(-1)
       semSegredo(m.textoDe('c1'))
       return [motivo, naPorta?.type === 'loja.fechou' ? naPorta.motivo : undefined, m.ficha('ana').moedas, m.estoque('m-corda')]
     }

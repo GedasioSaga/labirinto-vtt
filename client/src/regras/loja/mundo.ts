@@ -138,7 +138,7 @@ export const liga = (mundo: Pick<MundoDaLoja, 'regras'>, chave: keyof RegrasDaLo
 export const valorDe = (mundo: Pick<MundoDaLoja, 'regras'>, chave: keyof RegrasDaLoja): number => mundo.regras[chave].valor
 export const pct = (mundo: Pick<MundoDaLoja, 'regras'>, chave: keyof RegrasDaLoja): number => mundo.regras[chave].valor / 100
 export const mercadoria = (mundo: MundoDaLoja, id: string): Mercadoria | undefined => mundo.loja.estoque.find((m) => m.id === id)
-export const naBandeja = (pessoa: PessoaNaLoja, id: string): number => pessoa.bandeja.leva.find((l) => l.m === id)?.n ?? 0
+export const naBandeja = (pessoa: Pick<PessoaNaLoja, 'bandeja'>, id: string): number => pessoa.bandeja.leva.find((l) => l.m === id)?.n ?? 0
 
 /** O que sobra na vitrine depois das bandejas de quem está na loja. */
 export const livres = (mundo: MundoDaLoja, m: Mercadoria): number => m.qtd - Object.values(mundo.pessoas).reduce((soma, p) => soma + (p.dentro ? naBandeja(p, m.id) : 0), 0)

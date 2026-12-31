@@ -24,8 +24,9 @@ export function el<K extends keyof HTMLElementTagNameMap>(marca: K, props: Props
   if (props.k !== undefined) no.dataset.k = props.k
   for (const [nome, valor] of Object.entries(props.style ?? {})) no.style.setProperty(nome, valor)
   for (const [nome, valor] of Object.entries(props.attr ?? {})) if (valor !== undefined && (valor !== false || /^(aria|data)-/.test(nome))) no.setAttribute(nome, valor === true && !/^(aria|data)-/.test(nome) ? '' : String(valor))
-  const { aoClicar } = props
-  if (aoClicar !== undefined) no.addEventListener('click', (e) => aoClicar(e))
+  // Pelo tipo geral: com a marca ainda em aberto (`K`), o `addEventListener` não sabe que o evento do clique é do mouse.
+  const alvo: HTMLElement = no
+  if (props.aoClicar !== undefined) alvo.addEventListener('click', props.aoClicar)
   no.append(...achatar(filhos))
   return no
 }
