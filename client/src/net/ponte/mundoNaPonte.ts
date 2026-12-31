@@ -4,7 +4,8 @@
  */
 import { erguer } from '../../mundo/erguidos'
 import { operarioDaConta } from '../../mundo/operarios'
-import { comecoDoGrupo } from '../../regras/mundo/conhecido'
+import { grupoParaEla } from '../../regras/mundo/conhecido'
+import type { Mundo } from '../../regras/mundo/tipos'
 import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { pedidoDaFolha } from '../../stores/mundo/pedidoDaFolha'
@@ -22,11 +23,11 @@ export interface ContextoDoMundoNaPonte {
   dispatch: (result: HostResult) => Promise<void>
   reportError: (context: string, error: unknown) => void
 }
-/** Quem corta e quem acha o começo do grupo: no programa, o trabalhador; no teste, a conta direta. */
-export interface CorteDoMundo { folha: (m: MundoDaCena) => Promise<string>; comeco: (m: MundoDaCena) => Promise<PontoDoMundo | null> }
+/** Quem corta a folha e quem ergue o mundo: no programa, o trabalhador; no teste, a conta direta. */
+export interface CorteDoMundo { folha: (m: MundoDaCena) => Promise<string>; erguer: (m: MundoDaCena) => Promise<Mundo> }
 const NO_TRABALHADOR: CorteDoMundo = {
   folha: (m) => operarioDaConta().pedir('folha', pedidoDaFolha(m)),
-  comeco: async (m) => { const l = comecoDoGrupo(await erguer(m)); return l ? { x: l.x, y: l.y } : null },
+  erguer,
 }
 
 function algumaCenaDeMundo(): boolean {
@@ -49,7 +50,7 @@ export function criarMundoNaPonte({ lerSessao, world, dispatch, reportError }: C
   const cortar = async (m: MundoDaCena): Promise<{ folha: string; grupo: PontoDoMundo | null }> => {
     const pronta = prontas.get(m)
     if (pronta) return pronta
-    const nova = { folha: await corte.folha(m), grupo: m.grupo ? { x: m.grupo.x, y: m.grupo.y } : await corte.comeco(m) }
+    const nova = { folha: await corte.folha(m), grupo: m.grupo ? { x: m.grupo.x, y: m.grupo.y } : grupoParaEla(await corte.erguer(m), m) }
     prontas.set(m, nova)
     return nova
   }

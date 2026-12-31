@@ -2,9 +2,9 @@
  * O QUE O GRUPO CONHECE: o chão, célula por célula, e a beira rasgada do papel em branco. Quem corta a folha da jogadora por
  * este chão é `folha.ts`.
  */
-import type { ConhecidoDoMundo, MundoDaCena } from '../../types/mapa/mundo'
+import type { ConhecidoDoMundo, MundoDaCena, PontoDoMundo } from '../../types/mapa/mundo'
 import type { Lugar, Mundo } from './tipos'
-import { GROSSA, borrar, contornos, cortarCantos, criarRuido, noTraco, suave } from './base'
+import { GROSSA, borrar, celula, contornos, cortarCantos, criarRuido, noTraco, suave } from './base'
 
 /** De fábrica o lugar misterioso é segredo; o mestre pode abrir esse e fechar qualquer outro. */
 export const ehSegredo = (l: Pick<Lugar, 'id' | 'tipo'>, segredos: Readonly<Record<string, boolean>>): boolean => segredos[l.id] ?? l.tipo === 'misterio'
@@ -38,4 +38,10 @@ export const comecoDoGrupo = (mundo: Pick<Mundo, 'lugares'>): Lugar | undefined 
 export function chaoDoGrupo(mundo: Pick<Mundo, 'reinos' | 'lugares'>, cena: Pick<MundoDaCena, 'conhecido'>): Uint8Array {
   const c = comecoDoGrupo(mundo), comeco: ConhecidoDoMundo[] = c ? [{ tipo: 'abriu', pts: [c.x, c.y], raio: RAIO_DO_COMECO }] : []
   return chaoConhecido(mundo, [...comeco, ...(cena.conhecido ?? [])])
+}
+/** Onde a jogadora vê o grupo. Sem o mestre o pôr, é o começo, e só se ela o conhece: a bandeira não aponta lugar coberto nem segredo. */
+export function grupoParaEla(mundo: Pick<Mundo, 'reinos' | 'lugares'>, cena: Pick<MundoDaCena, 'conhecido' | 'grupo' | 'segredos'>): PontoDoMundo | null {
+  if (cena.grupo) return cena.grupo
+  const c = comecoDoGrupo(mundo)
+  return c && !ehSegredo(c, cena.segredos ?? {}) && chaoDoGrupo(mundo, cena)[celula(GROSSA, c.x, c.y)] ? { x: c.x, y: c.y } : null
 }

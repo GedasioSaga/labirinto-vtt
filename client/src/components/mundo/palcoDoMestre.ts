@@ -14,7 +14,7 @@ import { criarGrupoNoMapa, duracaoDoPasseio } from '../../mundo/viagemNaTela'
 import { type Beirada, criarVista } from '../../mundo/vista'
 import { ALT, GROSSA, LARG, celula, comprimento } from '../../regras/mundo/base'
 import { MODOS } from '../../regras/mundo/caminhos'
-import { beiraDoConhecido, chaoDoGrupo, comecoDoGrupo } from '../../regras/mundo/conhecido'
+import { beiraDoConhecido, chaoDoGrupo, comecoDoGrupo, grupoParaEla } from '../../regras/mundo/conhecido'
 import { ligasDe } from '../../regras/mundo/escolhas'
 import { TIPOS_DE_LUGAR } from '../../regras/mundo/lugares'
 import { nivelPara } from '../../regras/mundo/rotulos'
@@ -120,7 +120,7 @@ export function criarPalcoDoMestre(canvas: HTMLCanvasElement, beirada: () => Bei
     const conhecido = abrindo ? [...abrindo.antes, { tipo: 'andou' as const, pts: recorteDoCaminho(abrindo.pts, 0, abrindo.feito), raio: abrindo.raio }] : cena.conhecido // as const: o tipo do gesto é literal
     v.trocarNevoa(beiraDoConhecido(chaoDoGrupo(mundo, { conhecido }), cena.pele), verComo ? 1 : NEVOA_DO_MESTRE)
   }
-  const grupoAgora = (): PontoDoMundo | null => { const { mundo } = tela.getState(), c = cenaAgora()?.grupo ?? (mundo ? comecoDoGrupo(mundo) : undefined); return c ? { x: c.x, y: c.y } : null }
+  const grupoAgora = (): PontoDoMundo | null => { const { mundo, verComo } = tela.getState(), cena = cenaAgora(); if (verComo) return mundo && cena ? grupoParaEla(mundo, cena) : null; const c = cena?.grupo ?? (mundo ? comecoDoGrupo(mundo) : undefined); return c ? { x: c.x, y: c.y } : null }
   const vestirGrupo = (): void => { const { plano } = tela.getState(); grupo.porGrupo(grupoAgora()); grupo.porCaminho(plano?.caminhos[plano.modo]?.pts ?? null) }
 
   /* ---- a viagem e a régua ---- */
