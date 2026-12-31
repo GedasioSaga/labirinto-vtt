@@ -54,10 +54,10 @@ function concretoComTrilho(emPe: boolean): CorDoPonto {
     // Entre os trilhos o concreto é mais encardido.
     c = misturar(c, rgb('#5a564e'), passoSuave(1.05, 0.2, Math.abs(de)) * (0.32 + 0.3 * fbm(uu, vv, 12, 2, 7112)))
     const doTrilho = Math.abs(de) - TRILHO.meiaBitola
-    if (doTrilho < -TRILHO.boleto && doTrilho > -TRILHO.boleto - TRILHO.canaleta) return empacotar(luz(rgb('#2b2927'), fbm(uu, vv, 40, 2, 7120) * 0.2))
+    if (doTrilho < -TRILHO.boleto && doTrilho > -TRILHO.boleto - TRILHO.canaleta) return empacotar(luz(rgb('#403d38'), fbm(uu, vv, 40, 2, 7120) * 0.2))
     if (Math.abs(doTrilho) <= TRILHO.boleto) {
       const gasto = passoSuave(TRILHO.boleto, TRILHO.boleto * 0.35, Math.abs(doTrilho + 0.012))
-      return empacotar(misturar(misturar(rgb('#54504b'), FERRUGEM, passoSuave(0.1, 0.5, fbm(uu, vv, 16, 2, 7121)) * 0.6), rgb('#a3a5a4'), gasto * 0.75))
+      return empacotar(misturar(misturar(rgb('#54504b'), FERRUGEM, passoSuave(0.1, 0.5, fbm(uu, vv, 16, 2, 7121)) * 0.6), rgb('#989a99'), gasto * 0.75))
     }
     // A sombra curta do boleto no concreto do lado de fora.
     return empacotar(luz(c, -0.34 * passoSuave(TRILHO.boleto + 0.07, TRILHO.boleto, doTrilho) * (doTrilho > 0 ? 1 : 0)))
@@ -106,8 +106,8 @@ function chapaXadrez(comOleoEmCima: boolean): CorDoPonto {
 
 // ---------- a grelha sobre vapor ----------
 
-/** As barras chatas de pé, a meia casa, e a travessa a cada duas casas. */
-const GRELHA = { passo: 0.25, meia: 0.045, travessa: 2, meiaTravessa: 0.075 } as const
+/** As barras chatas de pé, vinte no ladrilho (mais juntas, viram listra fina no zoom da mesa), e a travessa a cada duas casas. */
+const GRELHA = { passo: 0.4, meia: 0.062, travessa: 2, meiaTravessa: 0.075 } as const
 
 function grelhaSobreVapor(funda: Rgb, acesa: Rgb): CorDoPonto {
   return (u, v) => {
@@ -134,7 +134,7 @@ function grelhaSobreVapor(funda: Rgb, acesa: Rgb): CorDoPonto {
       return empacotar(misturar(luz(c, 0.26 - 0.3 * beira * beira), acesa, 0.1 * vapor))
     }
     // A sombra que a barra joga no vapor, do lado de baixo à direita.
-    const sombra = passoSuave(0.1, 0.045, mod(x, GRELHA.passo))
+    const sombra = passoSuave(0.14, GRELHA.meia, mod(x, GRELHA.passo))
     return empacotar(luz(porao, -0.3 * sombra))
   }
 }
