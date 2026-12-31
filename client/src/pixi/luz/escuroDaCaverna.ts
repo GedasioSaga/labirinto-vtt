@@ -12,10 +12,11 @@
  * O mestre vê a hora só em parte (`Tinta.alfa`), e o escuro da caverna inteiro: com o mapa de luz todo pela metade, a caverna clareava justo de
  * tarde e de noite. Com ela o mapa dele sai cheio, e o véu branco devolve ao lado de fora a mesma parte de sempre.
  */
-import { BufferImageSource, Container, Graphics, Sprite, Texture } from 'pixi.js'
-import { noEscuroDaCaverna, type CelulasDoEscuro, type EscuroDaCaverna } from '../../regras/caverna/escuro'
+import { Container, Graphics, type Sprite } from 'pixi.js'
+import { mudouNoEscuro, noEscuroDaCaverna, type CelulasDoEscuro, type EscuroDaCaverna } from '../../regras/caverna/escuro'
 import { CELULAS } from '../../regras/caverna/malha'
 import type { RegionPoint } from '../../types/map'
+import { criarManchaDeCelulas, type TintaDasCelulas } from '../manchaDeCelulas'
 import type { Tinta } from './partePura'
 
 /** A tinta de quando é dia lá fora: branca, e nenhuma luz de fora aparece. */
@@ -44,50 +45,63 @@ export interface CamadaDoEscuro {
   readonly destruir: () => void
 }
 
-function textura({ L, A }: CelulasDoEscuro, alfa: (q: number) => number): Texture {
-  const pixels = new Uint8Array(L * A * 4)
-  // Branco já multiplicado pela opacidade: a cor vem do `tint`. Os quatro bytes de uma vez: no mapa de 1.000 casas de lado são 4 milhões de células.
-  const porCelula = new Uint32Array(pixels.buffer)
-  for (let q = 0; q < porCelula.length; q += 1) porCelula[q] = alfa(q) * 0x01010101
-  return new Texture({ source: new BufferImageSource({ resource: pixels, width: L, height: A, format: 'rgba8unorm', alphaMode: 'premultiplied-alpha', scaleMode: 'linear' }) })
-}
+/** Branco já vezes a opacidade: a cor vem do `tint`. */
+const BRANCO = 0x01010101
+
+const tintaDoValor = ({ L, valor }: CelulasDoEscuro, avesso: boolean): TintaDasCelulas => ({
+  umaSo([i0, j0, i1, j1]) {
+    const v = valor[j0 * L + i0]
+    for (let j = j0; j < j1; j += 1) for (let q = j * L + i0; q < j * L + i1; q += 1) if (valor[q] !== v) return null
+    return (avesso ? 255 - v : v) * BRANCO
+  },
+  pintar(px, [i0, j0, i1, j1]) {
+    for (let j = j0, o = 0; j < j1; j += 1) for (let q = j * L + i0; q < j * L + i1; q += 1, o += 1) px[o] = (avesso ? 255 - valor[q] : valor[q]) * BRANCO
+  },
+})
 
 /** `brilhos`: onde mora a névoa das chamas. `alem`: até onde a tinta passa da borda do mapa, em px. */
 export function criarEscuroDaCaverna(brilhos: Container, alem: number): CamadaDoEscuro {
   const no = new Container()
   const filtros = new Container()
-  const devolve = new Sprite(Texture.EMPTY)
-  const escurece = new Sprite(Texture.EMPTY)
-  no.visible = false
+  // A cor e a força de agora: cada telha que nasce se veste com elas.
+  let agora = { cor: '#ffffff', forca: 0, rgb: 0xffffff, alfa: 1, tira: 0 }
+  const vestirDentro = (sprite: Sprite, copia: number): void => {
+    sprite.alpha = copia === 0 ? 1 - agora.alfa : agora.forca
+    if (copia === 1) sprite.tint = agora.cor
+  }
+  const vestirFora = (sprite: Sprite, copia: number): void => {
+    // A última cópia é a do véu, que tem a força dele no próprio nó.
+    if (copia === 3) return
+    sprite.visible = agora.tira > 0
+    if (copia === 0) sprite.tint = agora.rgb
+    else sprite.blendMode = 'erase'
+    if (copia < 2) sprite.alpha = agora.tira
+  }
+  const dentro = criarManchaDeCelulas(2, vestirDentro)
+  const fora = criarManchaDeCelulas(4, vestirFora)
   // A parte da hora que o mestre não vê: dentro da caverna sai antes do escuro dela; lá fora, depois de tudo.
-  const clareiaDentro = new Sprite(Texture.EMPTY)
+  const [clareiaDentro, escurece] = dentro.nos
+  const [devolve, apagaOClaro, apagaOBrilho, clareiaFora] = fora.nos
+  no.visible = false
   const veu = new Container()
-  const clareiaFora = new Sprite(Texture.EMPTY)
   const alemDoMapa = new Graphics()
   veu.visible = false
   veu.addChild(clareiaFora, alemDoMapa)
   no.addChild(clareiaDentro, filtros, devolve, escurece)
   const folha = new Container()
   const claros = new Container()
-  const apagaOClaro = new Sprite(Texture.EMPTY)
   folha.addChild(claros, apagaOClaro)
-  const apagaOBrilho = new Sprite(Texture.EMPTY)
   // Sempre o último desenho dali: a névoa que entra depois dele também se apaga lá fora.
   apagaOBrilho.zIndex = 1
-  apagaOClaro.blendMode = 'erase'
-  apagaOBrilho.blendMode = 'erase'
-  const deFora: readonly Sprite[] = [devolve, apagaOClaro, apagaOBrilho, clareiaFora]
-  const deDentro: readonly Sprite[] = [clareiaDentro, escurece]
-  for (const sprite of [devolve, apagaOClaro, apagaOBrilho]) sprite.visible = false
-  let feitas: { readonly celulas: CelulasDoEscuro; readonly dentro: Texture; readonly fora: Texture } | null = null
+  for (const copia of [devolve, apagaOClaro, apagaOBrilho]) copia.visible = false
+  let feitas: CelulasDoEscuro | null = null
   let versao = 0
   let fatorLaFora = 1
 
   function largar(): void {
     if (feitas === null) return
-    for (const sprite of [...deDentro, ...deFora]) sprite.texture = Texture.EMPTY
-    feitas.dentro.destroy(true)
-    feitas.fora.destroy(true)
+    dentro.limpar()
+    fora.limpar()
     feitas = null
   }
 
@@ -97,7 +111,7 @@ export function criarEscuroDaCaverna(brilhos: Container, alem: number): CamadaDo
     alemDoMapa.fill({ color: 0xffffff })
   }
 
-  const nasceDentro = (p: RegionPoint): boolean => feitas !== null && noEscuroDaCaverna(feitas.celulas, p.x, p.y)
+  const nasceDentro = (p: RegionPoint): boolean => feitas !== null && noEscuroDaCaverna(feitas, p.x, p.y)
 
   return {
     no,
@@ -110,7 +124,6 @@ export function criarEscuroDaCaverna(brilhos: Container, alem: number): CamadaDo
       veu.visible = escuro !== null && alfa < 1
       clareiaDentro.visible = alfa < 1
       veu.alpha = 1 - alfa
-      clareiaDentro.alpha = 1 - alfa
       fatorLaFora = fatorDaLuz
       // Quanto tirar da luz de dentro, lá fora, para ela valer ali o que a hora manda.
       const tira = escuro === null ? 0 : 1 - fatorDaLuz
@@ -125,20 +138,18 @@ export function criarEscuroDaCaverna(brilhos: Container, alem: number): CamadaDo
         return ''
       }
       const { celulas, forca, cor } = escuro
-      if (feitas === null || feitas.celulas !== celulas) {
-        largar()
-        feitas = { celulas, dentro: textura(celulas, (q) => celulas.valor[q]), fora: textura(celulas, (q) => 255 - celulas.valor[q]) }
-        for (const sprite of deDentro) sprite.texture = feitas.dentro
-        for (const sprite of deFora) sprite.texture = feitas.fora
-        for (const sprite of [...deDentro, ...deFora]) sprite.scale.set(celulas.grade / CELULAS)
-        cobrirAlemDoMapa((celulas.L * celulas.grade) / CELULAS, (celulas.A * celulas.grade) / CELULAS)
+      agora = { cor, forca, rgb, alfa, tira }
+      if (feitas !== celulas) {
+        const mudou = feitas === null ? null : mudouNoEscuro(feitas, celulas)
+        const lado = celulas.grade / CELULAS
+        if (mudou === null) cobrirAlemDoMapa(celulas.L * lado, celulas.A * lado)
+        feitas = celulas
+        dentro.pintar(celulas, lado, mudou, tintaDoValor(celulas, false))
+        fora.pintar(celulas, lado, mudou, tintaDoValor(celulas, true))
         versao += 1
       }
-      escurece.tint = cor
-      escurece.alpha = forca
-      devolve.tint = rgb
-      devolve.alpha = tira
-      apagaOClaro.alpha = tira
+      dentro.vestir()
+      fora.vestir()
       return `${versao}|${forca}|${cor}|${alfa}`
     },
     apaga: () => apagaOClaro.visible,
@@ -147,7 +158,7 @@ export function criarEscuroDaCaverna(brilhos: Container, alem: number): CamadaDo
     fatorDaLuz: (p) => (nasceDentro(p) ? 1 : fatorLaFora),
     destruir() {
       largar()
-      apagaOBrilho.destroy()
+      apagaOBrilho.destroy({ children: true })
       no.destroy({ children: true })
       veu.destroy({ children: true })
       folha.destroy({ children: true })

@@ -75,11 +75,11 @@ function comCaverna(map: MapData, piso: number, nova: CavernaDoMapa): MapData {
 export type CaraNova = Pick<CavernaDoMapa, 'grao' | 'aparencia'>
 
 /** O mapa com o que o gesto fez. */
-export function comOGesto(map: MapData, piso: number, { cena, caixa }: GestoFeito, nascer: CaraNova): MapData {
+export function comOGesto(map: MapData, piso: number, { cena, caixa, nascida }: GestoFeito, nascer: CaraNova): MapData {
   if (caixa === null) return map
   const antes = cavernaDoPiso(map, piso)
   const base: CavernaDoMapa = antes ?? { ...(piso === 0 ? {} : { piso }), grade: map.grid, grao: nascer.grao, aparencia: nascer.aparencia, blocos: [] }
-  const blocos = comCelulas(base.blocos, cena.celulas, cena, caixa)
+  const blocos = comCelulas(antes === undefined ? (nascida ?? base.blocos) : base.blocos, cena.celulas, cena, caixa)
   return blocos === base.blocos ? map : comCaverna(map, piso, { ...base, blocos })
 }
 
