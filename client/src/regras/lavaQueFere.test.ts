@@ -47,18 +47,18 @@ describe('a lava que fere', () => {
 
   it('a soma do céu para em 20, o balanceador acerta um por rodada, e a alavanca solta o vulcão uma vez só', () => {
     let n = 0
-    const { map: comVulcao, id: forma } = porVulcao(createEmptyMap('v', 'V', 96, 76, G), 0, { ...VULCAO_NOVO, raio: 24 }, { lugar: [48, 38], semente: 7 }, () => `a${(n += 1)}`)
+    const { map: comVulcao, id: forma } = porVulcao(createEmptyMap('v', 'V', 96, 76, G), 0, { ...VULCAO_NOVO, raio: 24 }, { lugar: [48, 38], semente: 7, novoId: () => `a${(n += 1)}` })
     if (forma === null) throw new Error('o vulcão devia caber')
     const perto = { x: 30 * G, y: 38 * G }
     const bravo = mudarErupcao(comVulcao, 0, forma, { dano: true, quantoDano: 15, umaVez: true, duracao: 20 }).map
     const mundo = novoMundo(bravo, 1_000_000)
     const efeito = { id: 'e', ligado: true, tipo: 'vulcao', valor: 'soltar', alvo: alvoDoVulcao(0, forma), voltaAoRepetir: true } as const
     const antes = efeitoDoVulcao.valorDeAgora(efeito, mundo) ?? ''
-    const solto = efeitoDoVulcao.aplicar({ efeito, sentido: 'ida', antes }, mundo)
+    const solto = efeitoDoVulcao.aplicar({ efeito, sentido: 'ida', indice: 0, atrasoS: 0 }, mundo)
     expect(vulcaoDoAlvo(solto.mapa, efeito.alvo)).toMatchObject({ atividade: 'erupcao', erupcao: { desde: 1_000_000 } })
     // Uma vez: fere enquanto estoura, e depois não volta.
     expect([1_010_000, 1_030_000, 9_000_000].map((agora) => danoDasErupcoes(solto.mapa, agora))).toEqual([15, 0, 0])
-    const voltou = efeitoDoVulcao.aplicar({ efeito, sentido: 'volta', antes }, solto).mapa
+    const voltou = efeitoDoVulcao.aplicar({ efeito, sentido: 'volta', indice: 0, atrasoS: 0, como: 'antes', antes }, solto).mapa
     expect(vulcaoDoAlvo(voltou, efeito.alvo)?.atividade).toBe(vulcaoDoAlvo(bravo, efeito.alvo)?.atividade)
 
     const chove = { chuvaDeFogo: { ligada: true, intensidade: 50, dano: { ligado: true, porTurno: 12 } } }

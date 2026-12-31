@@ -223,6 +223,7 @@ interface Telhado {
   id: string
   chave: string
   points: readonly RegionPoint[]
+  modelo: ModeloDoTeto
   cor: string
   camada: Container
   raiz: Container
@@ -755,6 +756,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
       id: t.id,
       chave,
       points: t.points,
+      modelo: t.modelo,
       cor: t.cor,
       camada: t.camada,
       raiz,
@@ -919,6 +921,7 @@ export function createTelhadosRenderer(opcoes: OpcoesDosTelhados = {}): Telhados
           const antiga = t.chave
           t.chave = chave
           t.points = item.points
+          t.modelo = item.modelo
           t.cor = cor
           const caixa = caixaDe(item.points)
           t.cx = caixa === null ? 0 : (caixa.minX + caixa.maxX) / 2

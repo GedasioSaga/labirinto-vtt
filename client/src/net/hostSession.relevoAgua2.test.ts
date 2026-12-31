@@ -11,6 +11,7 @@ import { encherOResto } from '../regras/caverna/gestos'
 import { CHAO } from '../regras/caverna/malha'
 import { aparenciaNova, cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
 import type { Agua, MapData, Prop } from '../types/map'
+import type { EfeitoDaAutomacao } from '../types/mapa/automacao'
 import { createHostSession, type HostSession } from './hostSession'
 import type { HostMessage } from './protocol'
 
@@ -18,7 +19,7 @@ const G = 50
 const LAGO: Agua = { id: 'lago', tipo: 'lago', liquido: 'lava', cor: '#d9541e', reto: true, pontos: [[8, 8], [14, 8], [14, 14], [8, 14]].map(([x, y]) => ({ x: x * G, y: y * G })) }
 const SOM = { fonte: 'pronto:cachoeira', volume: 0.6, alcance: 12 }
 const DANO = { ligado: true, quanto: 7, aCadaS: 10 }
-const ALAVANCA: Prop = { id: 'alavanca', src: '', x: 5 * G, y: 5 * G, width: G, height: G, linkedMapPath: null, mobilia: 'alavanca' }
+const ALAVANCA: Prop = { id: 'alavanca', src: '', x: 5 * G, y: 5 * G, width: G, height: G, linkedMapPath: null, mobilia: 'alavancaDeParede' }
 
 const cena = (aguas: Agua[], extra: Partial<MapData> = {}): MapData => ({ ...createEmptyMap('m', 'M', 60, 24, G), offFloor: 'free', tokens: [{ id: 'ana', characterId: null, name: 'ana', x: 5 * G, y: 10 * G, size: 1, image: null }], aguas, ...extra })
 const longe = (map: MapData): MapData => ({ ...map, tokens: map.tokens.map((t) => ({ ...t, x: 55 * G })) })
@@ -45,8 +46,9 @@ const tela = (...mapas: MapData[]): MapData => {
 describe('a lava que fere e a água viva no fio', () => {
   it('o dano, a alavanca do vulcão e a troca de um só dos dois não mudam nada do que ela recebe, à vista ou longe', () => {
     const [calma, fere] = [cena([LAGO]), cena([{ ...LAGO, dano: DANO }])]
-    const comEfeito = (map: MapData): MapData => ({ ...map, props: [{ ...ALAVANCA, automacao: { modo: 'alterna', efeitos: [{ id: 'e1', ligado: true, tipo: 'vulcao', valor: 'soltar', alvo: '0:r1', voltaAoRepetir: true }] } as unknown as Prop['automacao'] }] })
-    const semEfeito = (map: MapData): MapData => ({ ...map, props: [{ ...ALAVANCA, automacao: { modo: 'alterna', efeitos: [{ id: 'e1', ligado: true, tipo: 'estado', valor: 'x', alvo: 'y', voltaAoRepetir: true }] } as unknown as Prop['automacao'] }] })
+    const comLista = (map: MapData, efeito: EfeitoDaAutomacao): MapData => ({ ...map, props: [{ ...ALAVANCA, automacao: { quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: [efeito] } }] })
+    const comEfeito = (map: MapData): MapData => comLista(map, { ligado: true, tipo: 'vulcao', valor: 'soltar', alvo: '0:r1' })
+    const semEfeito = (map: MapData): MapData => comLista(map, { ligado: true, tipo: 'estado', valor: 'x', alvo: 'y' })
     expect(tela(calma).aguas).toHaveLength(1)
     expect(fio(fere)).toEqual(fio(calma))
     expect(fio(calma, fere, longe(fere), longe(calma))).toEqual(fio(calma, calma, longe(calma), longe(calma)))

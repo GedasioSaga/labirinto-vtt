@@ -144,7 +144,7 @@ describe('a água e a luz da caverna em 200 sementes', () => {
     })
     const c = daCena(map)
     const rio = (cai?: true): Agua[] => [...pintarAgua(c, [[6, 7], [17, 7], [28, 7]], pincel({ tipo: 'rio', cara: { cor: '#2f6670', cai } })).aguas]
-    const quedas = (aguas: Agua[]) => quedasDaCena({ ...map, aguas }, aguas, 0)
+    const quedas = (aguas: Agua[]) => quedasDaCena(map, aguas, 0)
     expect(quedas(rio()).length).toBe(0)
     const cai = rio(true)
     const lugares = quedas(cai).map((q) => meioDaCortina(q)[0] / GRID)

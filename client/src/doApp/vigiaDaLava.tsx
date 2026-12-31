@@ -20,7 +20,7 @@ function tirar(linha: AtingidoNaCarta, chave: string): void {
   const tirada = tirarVidaDoTiro([linha])
   const saiu = tirada.reduce((soma, { tirou }) => soma + tirou, 0)
   if (tirada.length === 0) return
-  useToastStore.getState().push('success', `${linha.nome} perdeu ${saiu} de vida na lava.`, null, { grupo: GRUPO_DA_LAVA, chave, actions: [{ label: 'Desfazer', run: () => devolverVidaDoTiro(tirada) }] })
+  useToastStore.getState().push('info', `${linha.nome} perdeu ${saiu} de vida na lava.`, null, { grupo: GRUPO_DA_LAVA, chave, actions: [{ label: 'Desfazer', run: () => devolverVidaDoTiro(tirada) }] })
 }
 
 function perguntar(linha: AtingidoNaCarta, cena: string): void {

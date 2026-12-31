@@ -22,7 +22,7 @@ describe('os acertos leves do relevo', () => {
       }
       const nada = (): Uint8Array => new Uint8Array(L * A)
       const { sombra, beiraClara } = CARA_PADRAO
-      return { L, A, grade: 64, H: new Int8Array(L * A), tinta: nada(), rocha: nada(), beira: nada(), face: nada(), agua: nada(), parada: nada(), pass: nada(), mato, conhecido, lances: [], pontes: [], cara: { sombra, beiraClara, mato: 1, nevoa: 0 }, nevoaDe: 0 }
+      return { L, A, grade: 64, H: new Int8Array(L * A), tinta: nada(), rocha: nada(), beira: nada(), face: nada(), agua: nada(), parada: nada(), pass: new Int16Array(L * A), mato, conhecido, lances: [], pontes: [], cara: { sombra, beiraClara, mato: 1, nevoa: 0 }, nevoaDe: 0 }
     }
     const tudo = (r: RelevoParaPintar) => Array.from({ length: A / 2 / BLOCO_DE_ENFEITES }, (_, j) => [0, 1, 2].flatMap((i) => enfeitesDoBloco(r, i, j))).flat()
     const mata = tudo(cena(0))
@@ -50,7 +50,7 @@ describe('os acertos leves do relevo', () => {
     }
     expect([pesoDaLava([lava, agua], 520), pesoDaLava([lava, agua], 200)]).toEqual([0, 255])
 
-    const tocha = { mobilia: 'tochaDeParede', mobiliaVersao: 'azul', x: 0, y: 0, width: 40, height: 40 } as const
+    const tocha = { id: 'tocha', mobilia: 'tochaDeParede', mobiliaVersao: 'azul', x: 0, y: 0, width: 40, height: 40 } as const
     const noMapa = luzDoObjeto(tocha)
     expect(luzEmVigor(tocha)?.cor).toBe(`#${(noMapa?.cor ?? 0).toString(16).padStart(6, '0')}`)
     expect(luzEmVigor(tocha)?.cor).not.toBe(luzEmVigor({ ...tocha, mobiliaVersao: undefined })?.cor)

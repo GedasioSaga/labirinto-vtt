@@ -270,7 +270,7 @@ function contornar({ grade }: CenaDaAgua, cena: CenaDaCaverna, abertas: Uint8Arr
   const ilhas = lagos.map((): number[][] => [])
   for (const anel of contornos(cena, ilhasDeChao(cena, molhadas, caixa), caixa, grade)) {
     // Do menor lago que a cerca: a do laguinho de uma ilha não é do lago em volta dela.
-    const dono = lagos.findLastIndex((lago) => pontoNoAnel(lago, anel[0]))
+    const dono = lagos.reduce((achou, lago, k) => (pontoNoAnel(lago, anel[0]) ? k : achou), -1)
     if (dono >= 0) ilhas[dono].push(anel.flatMap(({ x, y }) => [x, y]))
   }
   return lagos.map((pontos, k) => semCamposVazios({ ...base, id: k === 0 ? base.id : novoId(), pontos, reto: true, ilhas: ilhas[k] }))
