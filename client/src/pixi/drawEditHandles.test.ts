@@ -108,18 +108,18 @@ describe('drawEditHandles', () => {
     expect(countStrokeInstructions(g)).toBe(region.points.length)
   })
 
-  it('parede solta selecionada: 2 círculos preenchidos (extremos), nenhum vazado', () => {
+  it('parede solta selecionada: os 2 extremos preenchidos e a alça de curvar, com aro', () => {
     const wall = buildLooseWall('w1')
     const map = { ...createEmptyMap('m', 'M', 30, 20, 64), walls: [wall] }
     const g = new Graphics()
 
     drawEditHandles(g, map, { kind: 'wall', id: 'w1' }, 'select')
 
-    expect(countFillInstructions(g)).toBe(2)
-    expect(countStrokeInstructions(g)).toBe(0)
+    expect(countFillInstructions(g)).toBe(3)
+    expect(countStrokeInstructions(g)).toBe(1)
   })
 
-  it('parede vinculada selecionada: delega para os handles da região dona (vértice + meio)', () => {
+  it('parede vinculada selecionada: os handles da região dona, com a alça de curvar no meio do lado dela', () => {
     const region = buildSquareRegion('r1')
     const wall = buildLinkedWall('w1', 'r1', 0)
     const map = { ...createEmptyMap('m', 'M', 30, 20, 64), regions: [region], walls: [wall] }
@@ -127,7 +127,7 @@ describe('drawEditHandles', () => {
 
     drawEditHandles(g, map, { kind: 'wall', id: 'w1' }, 'select')
 
-    expect(countFillInstructions(g)).toBe(region.points.length)
+    expect(countFillInstructions(g)).toBe(region.points.length + 1)
     expect(countStrokeInstructions(g)).toBe(region.points.length)
   })
 
@@ -219,8 +219,9 @@ describe('drawEditHandles — Sala (region.room)', () => {
 
     drawEditHandles(g, map, { kind: 'wall', id: 'w1' }, 'select')
 
-    expect(countFillInstructions(g)).toBe(region.points.length * FILLS_POR_CHIP + FILLS_DA_ALCA_DE_GIRAR)
-    expect(countStrokeInstructions(g)).toBe(STROKES_DA_ALCA_DE_GIRAR)
+    // Mais a alça de curvar o lado: um círculo com aro.
+    expect(countFillInstructions(g)).toBe(region.points.length * FILLS_POR_CHIP + FILLS_DA_ALCA_DE_GIRAR + 1)
+    expect(countStrokeInstructions(g)).toBe(STROKES_DA_ALCA_DE_GIRAR + 1)
   })
 })
 

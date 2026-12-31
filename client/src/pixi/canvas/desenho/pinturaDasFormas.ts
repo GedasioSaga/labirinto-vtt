@@ -38,6 +38,7 @@ import { createCarimboAlcaGesture } from '../../carimboAlcaGesture'
 import { createCercaCurvaGesture } from '../../cercaCurvaGesture'
 import type { criarDesenhoSobPedido } from '../../desenhoSobPedido'
 import { createDoorEndGesture } from '../../doorEndGesture'
+import { createParedeCurvaGesture } from '../../paredeCurvaGesture'
 import { drawDocumentos, drawPapelSelecionado } from '../../drawDocumentos'
 import { drawDrawings } from '../../drawDrawings'
 import { drawEditHandles, drawRotateHandle } from '../../drawEditHandles'
@@ -307,6 +308,7 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
   const cercaCurvaGesture = createCercaCurvaGesture()
   // Alças de ponta da porta selecionada: alargam ou estreitam o vão ao longo da parede.
   const doorEndGesture = createDoorEndGesture()
+  const paredeCurvaGesture = createParedeCurvaGesture()
   // Chips de canto do carimbo selecionado: mudam o tamanho (o giro é do `roomRotateGesture`).
   const carimboAlcaGesture = createCarimboAlcaGesture()
   // PAPEL NO CHÃO (20/11/2026): segurar o corpo (toque abre a ficha, arrasto move) e o chip de canto (tamanho).
@@ -464,5 +466,5 @@ export function criarPinturaDasFormas(ctx: ContextoDaPinturaDasFormas) {
       if (baldesDeMarcadores[i].itens.length > 0) drawMapMarkers(no, baldesDeMarcadores[i].itens)
     })
   }
-  return { animadorDePortas, paredesPorNo, paintWallsAndDoors, lightOccludersOf, paintLights, paintRegions, paintTelhados, paintDrawings, paintStairs, roomRotateGesture, stairHandleGesture, cercaCurvaGesture, doorEndGesture, carimboAlcaGesture, papelGesture, seloGesture, paintEditHandles, papelEscolhidoNoPiso, seloAberto, selosDoPiso, seloEscolhidoNoPiso, paintPins, paintFloor, paintFloorSelection, paintMapLines }
+  return { animadorDePortas, paredesPorNo, paintWallsAndDoors, lightOccludersOf, paintLights, paintRegions, paintTelhados, paintDrawings, paintStairs, roomRotateGesture, stairHandleGesture, cercaCurvaGesture, paredeCurvaGesture, doorEndGesture, carimboAlcaGesture, papelGesture, seloGesture, paintEditHandles, papelEscolhidoNoPiso, seloAberto, selosDoPiso, seloEscolhidoNoPiso, paintPins, paintFloor, paintFloorSelection, paintMapLines }
 }
