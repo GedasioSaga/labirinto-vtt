@@ -2,6 +2,7 @@
  * O VULCÃO (30/12/2026): uma montanha do Relevo com boca. A lava é `Agua` do mapa, como a de qualquer rio, e o que nasceu com ele anda e sai
  * junto. As escolhas da erupção só guardam o que o mestre mudou; o que falta vem de `regras/erupcao.ts`.
  */
+import type { PontoDoRelevo } from './relevo'
 
 /** Dormindo = lava fria e parada; fumegando = lava escura e fumaça fina; em erupção = lava viva, com pedras e coluna de fumaça. */
 export type AtividadeDoVulcao = 'dormindo' | 'fumegando' | 'erupcao'
@@ -89,5 +90,9 @@ export interface VulcaoDaMontanha {
   atividade: AtividadeDoVulcao
   /** As formas que nasceram com ele (a cinza, os rios e o lago): andam e saem junto. */
   partes: string[]
+  /** As partes em que o mestre mexeu à mão: refazer o vulcão troca só as outras. */
+  partesDaMao?: string[]
+  /** O contorno da boca redesenhado à mão. Ausente = sai do topo e da `cratera`. */
+  bocaDaMao?: PontoDoRelevo[][]
   erupcao?: Partial<EscolhasDaErupcao>
 }

@@ -288,6 +288,7 @@ function erguer(M: MalhaDoRelevo, f: FormaDoRelevo, numero: number): void {
     return
   }
   if (f.tipo !== 'montanha' && f.tipo !== 'penhasco') return
+  // A base sai do ponto em que a forma nasceu, e não do contorno: puxar a beira não pode mudar a altura dela.
   const d = f.tipo === 'montanha' ? degrausDaMontanha(f) : degrausDoPenhasco(f)
   const [x, y] = f.tipo === 'montanha' ? [f.x, f.y] : peDoPenhasco(f)
   const base = H[entre(Math.floor(y * 2), 0, A - 1) * L + entre(Math.floor(x * 2), 0, L - 1)]

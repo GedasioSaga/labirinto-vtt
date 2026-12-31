@@ -12,8 +12,8 @@ import { fioDoRio, preverQuedas, quedasNaLinha, type QuedaDoRio } from './agua'
 import { celula, colunaDe, gravarMancha, lerMancha, linhaDe } from './celulas'
 import { cadaUma, celulaEm, malhaDoPiso, type MalhaDoRelevo } from './malha'
 import { dizerAltura, FUNDO, MONTANHA_PADRAO, numeroDoMaterial, PENHASCO_PADRAO, PONTES, RAIO_DA_MONTANHA, TETO } from './medidas'
-import { alturasDosAndares, degrausDaMontanha, degrausDoPenhasco } from './montanha'
-import { aguasDoVulcao, partesNoAndar } from './partesDoVulcao'
+import { alturasDosAndares, comOSorteioNovo, degrausDaMontanha, degrausDoPenhasco } from './montanha'
+import { aguasDoVulcao, estaTrancada, partesNoAndar, RECADO_DO_CADEADO, vulcaoDaParte } from './partesDoVulcao'
 import { encaixarPonte, lancesNaLinha, pisoDaPonte, type AndarSemEscada, type Lance, type LancesDaLinha, type RecusaDaPassagem, type RecusaDaPonte } from './passagens'
 
 export interface CenaDoRelevo {
@@ -210,11 +210,19 @@ export const dizerQuemPerdeuOApoio = (conta: ReadonlyMap<QuePassagem, number>): 
 /** O que cada controle do cartão muda. O tipo e o id da forma nunca mudam. */
 export type MudancaDaForma = Partial<Omit<MontanhaDoRelevo, 'id' | 'tipo'> & Omit<PenhascoDoRelevo, 'id' | 'tipo'> & { readonly largura: number }>
 
-export function mudarForma({ piso, medida }: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
+const DO_SORTEIO = ['raio', 'irregular', 'semente'] as const satisfies readonly (keyof MudancaDaForma)[]
+
+export function mudarForma(cena: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
+  return estaTrancada(cena.piso, id) ? nada(cena, RECADO_DO_CADEADO) : mudarMesmoTrancada(cena, id, muda)
+}
+
+/** O cadeado guarda o lugar e o desenho: acordar o vulcão ou mudar a erupção dele continua valendo. */
+export function mudarMesmoTrancada({ piso, medida }: CenaDoRelevo, id: string, muda: MudancaDaForma): FeitoNoRelevo {
   const f = piso.formas.find((v) => v.id === id)
   // A muralha muda pela peça dela: mexida aqui, ela sairia do lugar da pintura.
   if (f === undefined || f.tipo === 'muralha') return nada({ piso, medida })
-  const nova = { ...f, ...muda }
+  const mudada = { ...f, ...muda }
+  const nova = mudada.tipo === 'montanha' && DO_SORTEIO.some((k) => k in muda) ? comOSorteioNovo(mudada) : mudada
   // Material desmarcado volta ao Automático: a chave sai.
   if ('material' in nova && nova.material === undefined) delete nova.material
   if (JSON.stringify(nova) === JSON.stringify(f)) return nada({ piso, medida })
@@ -222,24 +230,28 @@ export function mudarForma({ piso, medida }: CenaDoRelevo, id: string, muda: Mud
   return { piso: { ...piso, formas: piso.formas.map((v) => (v === f ? nova : v)) }, id, avisos: recado === null ? [] : [recado] }
 }
 
-/** Leva a forma inteira de lugar, em quadrados. O vulcão não: quem leva a lava junto é o `moverNoMapa` (`vulcao.ts`). */
-export function moverForma(cena: CenaDoRelevo, id: string, dx: number, dy: number): FeitoNoRelevo {
-  const f = cena.piso.formas.find((v) => v.id === id)
-  const anda = ([x, y]: Ponto): Ponto => [curto(x + dx), curto(y + dy)]
-  if (f?.tipo === 'montanha' && f.vulcao === undefined) return mudarForma(cena, id, { x: curto(f.x + dx), y: curto(f.y + dy) })
-  if (f?.tipo === 'penhasco') return mudarForma(cena, id, { linha: f.linha.map(anda) })
-  return nada(cena)
+/** O vulcão que perdeu uma parte: sem isto, o próximo ajuste dele traria de volta o rio ou a cinza que o mestre tirou. */
+function semAParte(formas: readonly FormaDoRelevo[], dono: MontanhaDoRelevo | undefined, parte: FormaDoRelevo | undefined): FormaDoRelevo[] {
+  const ficam = formas.filter((v) => v !== parte)
+  if (dono?.vulcao === undefined || parte === undefined || parte.tipo === 'lago') return ficam
+  const { vulcao } = dono
+  const { partesDaMao = [], ...resto } = vulcao
+  const [semEla, daMao] = [vulcao.partes, partesDaMao].map((ids) => ids.filter((v) => v !== parte.id))
+  const novo = { ...resto, ...(parte.tipo === 'rio' ? { rios: Math.max(0, vulcao.rios - 1) } : { cinza: 0 }), partes: semEla, ...(daMao.length === 0 ? {} : { partesDaMao: daMao }) }
+  return ficam.map((v): FormaDoRelevo => (v === dono ? { ...dono, vulcao: novo } : v))
 }
 
 /** O rio e o lago levam a água deles; o vulcão, tudo o que nasceu com ele. */
-export function apagarForma({ piso }: CenaDoRelevo, id: string): FeitoNoRelevo {
+export function apagarForma(cena: CenaDoRelevo, id: string): FeitoNoRelevo {
+  const { piso } = cena
+  if (estaTrancada(piso, id)) return nada(cena, RECADO_DO_CADEADO)
   const f = piso.formas.find((v) => v.id === id)
   if (f?.tipo === 'montanha' && f.vulcao !== undefined) {
     const saem = new Set<FormaDoRelevo>([f, ...partesNoAndar(piso, f)])
     return { piso: { ...piso, formas: piso.formas.filter((v) => !saem.has(v)) }, id: null, avisos: [], tiraAguas: aguasDoVulcao(piso, f) }
   }
   const tiraAguas = f?.tipo === 'rio' || f?.tipo === 'lago' ? [f.agua] : []
-  return { piso: { ...piso, formas: piso.formas.filter((v) => v !== f) }, id: null, avisos: [], tiraAguas }
+  return { piso: { ...piso, formas: semAParte(piso.formas, vulcaoDaParte(piso, id), f) }, id: null, avisos: [], tiraAguas }
 }
 
 // ---------------------------------------------------------------- rio e lago
