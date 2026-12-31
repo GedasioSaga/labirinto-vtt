@@ -34,8 +34,16 @@ function lerPontos(map: MapData, andar: AndarDaCidade, nivel: number, pontos: re
 /** O mar a uma casa da beira: nela, a praia molhada é das duas. */
 const AO_REDOR = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const // as const: pares de números
 
-it('a costeira no deserto: a areia não pinta nem um ponto do mar que a grama deixa limpo', () => {
-  const map = cidadeErguida({ ...COSTEIRA, terreno: terrenoDeFabrica('deserto') }, 7)
+const capitalEm = (estilo: 'classico' | 'deserto', terreno: 'deserto' | 'ferro'): MapData => {
+  const escolhas = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, estilo }, terreno: terrenoDeFabrica(terreno) })
+  return cidadeErguida({ ...escolhas, tamanhoDaPronta: casasNaCidade(escolhas, casasDaComum(escolhas), 7) }, 7)
+}
+
+it.each([
+  ['a costeira', () => cidadeErguida({ ...COSTEIRA, terreno: terrenoDeFabrica('deserto') }, 7)],
+  ['o canal da capital', () => capitalEm('deserto', 'deserto')],
+])('%s no deserto: a areia não pinta nem um ponto da água que a grama deixa limpa', (_, erguer) => {
+  const map = erguer()
   expect(cidadeDoMapa(map)?.terreno?.qual).toBe('deserto')
   const [mar] = map.aguas ?? []
   const pontos: [number, number][] = []
@@ -48,8 +56,7 @@ it('a costeira no deserto: a areia não pinta nem um ponto do mar que a grama de
 }, 240_000)
 
 it('na areia de ferro a ferrugem escorre no muro da capital, e a bandeira da arena se pinta com o chão, sob a máscara do que ela conhece', () => {
-  const escolhas = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, estilo: 'classico' }, terreno: terrenoDeFabrica('ferro') })
-  const map = cidadeErguida({ ...escolhas, tamanhoDaPronta: casasNaCidade(escolhas, casasDaComum(escolhas), 7) }, 7)
+  const map = capitalEm('classico', 'ferro')
   // Três pontos de través em cada pedaço de muro reto: o fio nasce na beira.
   const noMuro = (map.cidade?.muralhas ?? []).flatMap((m) => m.pecas).filter(([tipo]) => tipo === TRECHO).slice(0, 60)
     .flatMap(([, x, y, giro, , largura]) => [-0.4, 0, 0.4].map((v) => [x - Math.sin(giro) * largura * v, y + Math.cos(giro) * largura * v] as const)) // as const: o ponto

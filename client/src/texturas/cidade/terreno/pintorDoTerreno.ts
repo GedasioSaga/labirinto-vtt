@@ -132,8 +132,8 @@ function lerACena(cena: CenaDoPintor, t: TerrenoNoPintor): CenaDaAreia {
   const canal = new Blocos<TrechoDoMuro>(32)
   for (const { linha, largura: larga } of canais) for (let i = 1; i < linha.length; i += 1) canal.por(caixaDosPontos([linha[i - 1], linha[i]], larga / 2 + MARGEM_VERDE), { a: linha[i - 1], b: linha[i], r: larga / 2 })
   const mar = cena.molhado === undefined ? null : lerMolhado(cena.molhado, t.lados)
-  // O mar conta como cidade: a duna acaba antes da praia, e o vento não acha rua para invadir na água.
-  const mais = mar === null ? null : (x: number, y: number): boolean => juntoDoMar(mar, x, y, ATE_O_MAR)
+  // O mar conta como cidade: a duna acaba antes da praia, e o vento não acha rua para invadir na água. O canal, não: a duna chega à margem dele.
+  const mais = mar === null || (cena.obras ?? []).some((o) => o.tipo === 'canal') ? null : (x: number, y: number): boolean => juntoDoMar(mar, x, y, ATE_O_MAR)
   return { t, campo: criarCampoDaAreia(largura, altura, { linhas, contornos, soltos, mais }), noChao, imas, muros, torres, casas, canal: canais.length === 0 ? null : canal, mar }
 }
 

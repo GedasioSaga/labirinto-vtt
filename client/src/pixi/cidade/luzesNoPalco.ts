@@ -19,6 +19,8 @@ const COR_DO_PONTO = 0xffeec4
 const FORCA_DO_PONTO = 1.8
 /** Na pintura quem clareia é a poça no chão: o brilho laranja em volta da chama fica nesta parte dele. */
 const BRILHO_NA_PINTURA = 0.35
+/** Quanto da luz a poça soma na pintura: com ela inteira, onde duas se encontram o mármore e o domo estouravam no branco. */
+const POCA_NA_PINTURA = 0.75
 /** Dez mil argumentos numa chamada só estouram a pilha. */
 const PEDACO = 2000
 
@@ -89,7 +91,7 @@ export function criarLuzesNoPalco(brilhos: Container, texturas: Pick<ComoAcendem
       }
       cobrem.blendMode = realce > 0 ? 'normal' : 'add'
       cobrem.alpha = 1 - pintura
-      somam.alpha = pintura
+      somam.alpha = pintura * POCA_NA_PINTURA
       claros.scale.set(cena.grade)
       acesas.scale.set(cena.grade)
       claros.alpha = cena.forca

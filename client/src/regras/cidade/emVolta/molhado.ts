@@ -1,5 +1,5 @@
 /**
- * ONDE A AREIA NÃO PASSA (31/12/2026): o mar do térreo em faixas deitadas, para quem pinta o deserto e a areia de ferro. Sem isto a areia que o
+ * ONDE A AREIA NÃO PASSA (31/12/2026): o mar do térreo, ou o canal da capital, em faixas deitadas, para quem pinta o deserto e a areia de ferro. Sem isto a areia que o
  * vento põe na cidade cobria a água em volta do cais e do quebra-mar. No mapa do mestre sai dos anéis do mar; na tela da jogadora, das
  * células que ela já recebeu: nada do mar que ela não viu. Pura.
  */
@@ -8,7 +8,7 @@ import type { Agua, MapData } from '../../../types/map'
 import { entre, novaMalha, varrerContorno, type Caixa } from '../contas'
 import { pares } from '../mar/aneisDoMar'
 import { medidaDoMar } from '../mar/ilhas/noMapa'
-import { marDaCosta } from '../obstaculos'
+import { marComTerra } from '../obstaculos'
 
 export interface Molhado {
   /** O lado de cada quadradinho, em casas da cidade. */
@@ -47,7 +47,7 @@ function doMestre(agua: Agua, map: Pick<MapData, 'width' | 'height' | 'grid'>, g
 /** O MESMO objeto enquanto a água é a mesma. `undefined` = não há mar com terra neste mapa. */
 export function molhadoDoMapa(map: Pick<MapData, 'width' | 'height' | 'grid' | 'aguas' | 'cidade'>, grade: number): Molhado | undefined {
   const dela = map.cidade === undefined ? (map.aguas ?? []).find((a) => a.recorte?.semPraia === true && a.recorte.faixas !== undefined) : undefined
-  const agua = dela ?? marDaCosta(map)
+  const agua = dela ?? marComTerra(map)
   if (agua === undefined) return undefined
   const antes = prontos.get(agua)
   if (antes !== undefined && antes.grade === grade) return antes.molhado
