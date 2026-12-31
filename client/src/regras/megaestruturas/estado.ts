@@ -16,7 +16,7 @@ const QUEBRADA: Readonly<Partial<Record<TipoMobilia, string>>> = {
   chamineIndustrial: 'apagada', motorAVapor: 'quebrado', pistoesEmFila: 'travados', ventiladorDeChao: 'quebrado', ventiladorGigante: 'parado', geradorDeCobre: 'queimado', compressorDeAr: 'furado',
   guindasteDeCorrente: 'quebrado', condensador: 'seco', dirigivelPequeno: 'avariado', torreDeAtracar: 'gasta', circuloDePouso: 'gasta', antenaMastro: 'torta', tanqueDeVapor: 'furado',
   bobinaDeCobre: 'queimada', geiserDeVapor: 'parado', telegrafoDeOrdens: 'quebrado', holofoteGiratorio: 'quebrado', elevadorDeGrade: 'caido', canosDeParede: 'vazando',
-  ponteDeTrelica: 'gasta',
+  ponteDeTrelica: 'gasta', barragemReta: 'gasta', barragemTorre: 'gasta', paramentoDaBarragem: 'gasto', canhaoDeBarragem: 'quebrado',
 }
 const APAGADA: Readonly<Partial<Record<TipoMobilia, string>>> = { chamineIndustrial: 'apagada', geiserDeVapor: 'parado', relogioDeEngrenagens: 'parado' }
 /** A estufa não tem jeito de apagar: fora de funcionamento, a casa fica sem ela. */

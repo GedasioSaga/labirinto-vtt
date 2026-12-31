@@ -35,10 +35,16 @@ export interface PecaDaPlanta {
   readonly comporta?: true
   /** De quantos quadrados a muralha sobe. */
   readonly altura?: number
+  /** Fica por baixo dos objetos da planta: o que está em cima dela aparece. */
+  readonly embaixo?: true
   /** O nome por que a alavanca acha esta peça. */
   readonly chave?: string
   /** As comportas que esta alavanca abre e fecha. */
   readonly aciona?: readonly string[]
+  /** A alavanca fecha em vez de abrir: a comporta dela nasce aberta. */
+  readonly fecha?: true
+  /** A cor do corpo, quando o material da megaestrutura muda a peça. */
+  readonly corpo?: string
   /** Leva o nome dela no letreiro. */
   readonly placa?: true
   /** O que a peça já traz mudado. */

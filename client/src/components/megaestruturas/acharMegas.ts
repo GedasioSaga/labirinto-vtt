@@ -7,6 +7,7 @@ import { TIPOS_DE_MEGA, type TipoDeMega } from '../../types/mapa/megaestruturas'
 const DE_TODAS = ['megaestrutura', 'mega', 'estrutura', 'colossal', 'colosso', 'gigante', 'enorme', 'andares', 'steampunk', 'punk']
 const APELIDOS: Readonly<Record<TipoDeMega, readonly string[]>> = {
   torreFabrica: ['poço', 'abismo', 'fundição', 'chaminé', 'usina', 'vapor', 'pontes', 'dirigível', 'heliponto'],
+  barragem: ['represa', 'barragem', 'comporta', 'água', 'rio', 'reservatório', 'turbina', 'canhão', 'muralha', 'vale', 'hidrelétrica'],
 }
 
 export interface MegaAchada {

@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { TETO_DO_NOME_DA_MEGA } from '../../lib/doMapFile/megaestruturasDoArquivo'
 import { viewportCenterWorld } from '../../pixi/world'
 import {
-  CORES_DA_MEGA, LIMITES_DA_MEGA, LIMITES_DO_QUE_SE_MEXE, nomeDaMega, NOMES_DAS_HORAS_DA_MEGA, NOMES_DAS_MEGAS, NOMES_DOS_BRILHOS, NOMES_DOS_ESTADOS_DA_MEGA, NOMES_DOS_MATERIAIS_DA_MEGA, NOMES_DOS_TAMANHOS_DA_MEGA,
+  CORES_DA_MEGA, LIMITES_DA_MEGA, LIMITES_DAS_COMPORTAS, LIMITES_DO_QUE_SE_MEXE, nomeDaMega, NOMES_DAS_HORAS_DA_MEGA, NOMES_DAS_MEGAS, NOMES_DOS_BRILHOS, NOMES_DOS_ESTADOS_DA_MEGA, NOMES_DOS_MATERIAIS_DA_MEGA, NOMES_DOS_TAMANHOS_DA_MEGA,
   TETO_DA_GENTE_DA_MEGA,
 } from '../../regras/megaestruturas/escolhas'
 import { SEM_ESPACO_PARA_A_MEGA } from '../../regras/megaestruturas/montar'
@@ -68,7 +68,7 @@ export function Megaestruturas() {
   const [fazendo, setFazendo] = useState(false)
   /** A que espera a resposta: trocar de uma para outra desfaz a pergunta. */
   const [perguntando, setPerguntando] = useState<string | null>(null)
-  const [idDaSemente, idDoNome, idDaGente, idDaCor, idDosAndares, idDosCanhoes, idDasChamines] = [useId(), useId(), useId(), useId(), useId(), useId(), useId()]
+  const [idDaSemente, idDoNome, idDaGente, idDaCor, idDosAndares, idDosCanhoes, idDasChamines, idDasComportas] = [useId(), useId(), useId(), useId(), useId(), useId(), useId(), useId()]
   const { tipo } = escolhas
   const limites = LIMITES_DA_MEGA[tipo]
   const daVez = megas?.find((m) => m.id === mudando)
@@ -141,6 +141,7 @@ export function Megaestruturas() {
       {escolhas.brilho !== undefined && <Escolha rotulo="Fundo do poço" opcoes={comNome(BRILHOS_DO_POCO, NOMES_DOS_BRILHOS)} valor={escolhas.brilho} aoEscolher={(brilho) => mudar({ brilho })} />}
       <OQueSeMexeNela mexe={escolhas.mexe} estado={escolhas.estado} aoMudar={(mexe) => mudar({ mexe })} />
       {limites.chamines !== null && <Regua id={idDasChamines} rotulo="Chaminés grandes" limites={limites.chamines} passo={1} dizer={(n) => (n === 0 ? 'Nenhuma' : String(n))} valor={escolhas.chamines} aoMudar={(chamines) => mudar({ chamines })} />}
+      {escolhas.comportas !== undefined && <Regua id={idDasComportas} rotulo="Comportas" limites={LIMITES_DAS_COMPORTAS} passo={1} dizer={String} valor={escolhas.comportas} aoMudar={(comportas) => mudar({ comportas })} />}
       {limites.canhoes !== null && <Regua id={idDosCanhoes} rotulo="Canhões" limites={limites.canhoes} passo={1} dizer={(n) => (n === 0 ? 'Nenhum' : String(n))} valor={escolhas.canhoes} aoMudar={(canhoes) => mudar({ canhoes })} />}
       {escolhas.canhoes > 0 && <Escolha rotulo="Canhões de quem" opcoes={DONOS} valor={escolhas.canhoesDeQuem} aoEscolher={(canhoesDeQuem) => mudar({ canhoesDeQuem })} />}
       <Escolha rotulo="Hora da cena" opcoes={comNome(HORAS_DA_MEGA, NOMES_DAS_HORAS_DA_MEGA)} valor={escolhas.hora} aoEscolher={(hora) => mudar({ hora })} />

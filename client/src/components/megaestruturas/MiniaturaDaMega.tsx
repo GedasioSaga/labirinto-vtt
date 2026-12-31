@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import type { TipoDeMega } from '../../types/mapa/megaestruturas'
 
-const [TERRA, VAO, BRASA, FERRO, LAJE, CLARO, COBRE, RUA] = ['#8d7f69', '#1f1a1f', '#d9713a', '#6d5a4c', '#8f7f70', '#c4b39c', '#a5633c', '#a99a80']
+const [TERRA, VAO, BRASA, FERRO, LAJE, CLARO, COBRE, RUA, AGUA] = ['#8d7f69', '#1f1a1f', '#d9713a', '#6d5a4c', '#8f7f70', '#c4b39c', '#a5633c', '#a99a80', '#4d8f96']
 const oito = (cx: number, cy: number, r: number, cor: string) => {
   const c = r * 0.55
   return <path d={`M${cx - r + c} ${cy - r}h${2 * (r - c)}l${c} ${c}v${2 * (r - c)}l${-c} ${c}h${-2 * (r - c)}l${-c} ${-c}v${-2 * (r - c)}z`} fill={cor} />
@@ -21,6 +21,20 @@ const DESENHO: Readonly<Record<TipoDeMega, ReactNode>> = {
       {oito(24, 17, 2.4, CLARO)}
       {[[18.6, 11.6], [29.4, 11.6], [18.6, 22.4]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.5" fill={VAO} stroke={COBRE} strokeWidth="0.9" />)}
       {[casa(6, 8, 30), casa(5, 17, 90), casa(8, 27, -35), casa(41, 7, -30), casa(43, 18, 88), casa(40, 27, 32), casa(15, 2.6, 10), casa(34, 2.4, -12), casa(33, 31.6, 12)]}
+    </>
+  ),
+  barragem: (
+    <>
+      <path d="M0 0h48v13H0z" fill={AGUA} />
+      <path d="M3 4h9M18 7h12M35 3h8" stroke={CLARO} strokeWidth="0.9" opacity="0.6" />
+      <path d="M0 18h48v7H0z" fill={LAJE} />
+      <path d="M0 20.4h48M0 22.8h48" stroke={FERRO} strokeWidth="0.8" />
+      <path d="M8 18h5v16H8zM35 18h5v16h-5z" fill={AGUA} />
+      <path d="M0 12h48v6.4H0z" fill={CLARO} />
+      <path d="M0 15.2h48" stroke={VAO} strokeWidth="2.4" />
+      {[5, 24, 43].map((x) => <circle key={x} cx={x} cy="15.2" r="4.6" fill={CLARO} stroke={FERRO} strokeWidth="1" />)}
+      <path d="M23 13.4h2.2v11H23zM26 13.4h2.2v11H26z" transform="translate(-1.6 0)" fill={VAO} />
+      <path d="M17 27h14v7H17z" fill={COBRE} />
     </>
   ),
 }

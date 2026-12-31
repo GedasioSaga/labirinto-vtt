@@ -38,7 +38,7 @@ export const girarPonto = ({ largura, altura }: Pick<PlantaDaMega, 'largura' | '
 export const ladosVirados = ({ largura, altura }: Pick<PlantaDaMega, 'largura' | 'altura'>, entrada: EntradaDaMega): Ponto => (entrada % 2 === 0 ? [largura, altura] : [altura, largura])
 
 /** A alavanca abre e fecha a comporta, e puxar de novo desfaz. Qualquer um que chegue perto puxa. */
-const alavanca = (alvos: readonly string[]): AutomacaoDoAcionavel => ({ quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: alvos.map((alvo) => ({ ligado: true, alvo, tipo: 'comporta', valor: 'abrir' })) })
+const alavanca = (alvos: readonly string[], valor: 'abrir' | 'fechar'): AutomacaoDoAcionavel => ({ quem: 'sozinho', soDePerto: true, deNovo: 'volta', travaS: 2, efeitos: alvos.map((alvo) => ({ ligado: true, alvo, tipo: 'comporta', valor })) })
 
 const dentroDe = (pontos: readonly { readonly x: number; readonly y: number }[], x: number, y: number): boolean => {
   let d = false
@@ -71,14 +71,15 @@ export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [o
 
   let placa: string | undefined
   /** A peça pintada com a cor do mestre, na versão dela e virada com a planta. */
-  const vestida = (tipo: TipoMobilia, em: Ponto, giro: number, versao: string | undefined, andar: number): Prop => {
-    const base = criarMovel(tipo, no(em), grid, novoId())
+  const vestida = (tipo: TipoMobilia, em: Ponto, giro: number, versao: string | undefined, andar: number, corpo?: string): Prop => {
+    const { mobiliaVersao: deNascenca, ...base } = criarMovel(tipo, no(em), grid, novoId())
     const virado = (((DE_FRENTE.has(tipo) ? 0 : giro + quartos) % 360) + 360) % 360
     const graus = COM_LETREIRO.has(tipo) && virado > 90 && virado < 270 ? (virado + 180) % 360 : virado
     // A 1ª versão não vai ao arquivo: gravada aqui, a megaestrutura aberta do disco pareceria mexida.
-    const gravada = normalizarVersaoDoMovel(tipo, versao)
+    // A comporta avulsa nasce aberta: a versão pedida vale mais que a de nascença, também quando é a 1ª.
+    const gravada = versao === undefined ? deNascenca : normalizarVersaoDoMovel(tipo, versao)
     const antes = pinturaEmVigor({ mobilia: tipo, ...(gravada === undefined ? {} : { mobiliaVersao: gravada }) })
-    const campos = antes === null || !aceitaPintura(tipo, gravada) ? { cor: null, corDaLinha: null } : camposDaPintura({ corpo: antes.corpo, faixa: cor }, tipo)
+    const campos = antes === null || !aceitaPintura(tipo, gravada) ? { cor: null, corDaLinha: null } : camposDaPintura({ corpo: corpo ?? antes.corpo, faixa: cor }, tipo)
     return {
       ...base, ...doAndar(andar), ...(graus === 0 ? {} : { rotation: graus }), ...(gravada === undefined ? {} : { mobiliaVersao: gravada }),
       ...(campos.cor === null ? {} : { mobiliaCor: campos.cor }), ...(campos.corDaLinha === null ? {} : { mobiliaCorDaLinha: campos.corDaLinha }),
@@ -158,18 +159,20 @@ export function levantarAMega(map: MapData, { piso, escolhas, planta, origem: [o
   // As peças de medida certa: primeiro as que alguém aciona, para a alavanca já nascer sabendo quem.
   const porChave = new Map<string, string>()
   const naMedida = (p: PecaDaPlanta): Prop => {
-    const prop = vestida(p.tipo, p.em, p.giro, p.versao, p.andar ?? 0)
+    const prop = vestida(p.tipo, p.em, p.giro, p.versao, p.andar ?? 0, p.corpo)
     if (p.chave !== undefined) porChave.set(p.chave, prop.id)
     if (p.placa === true) placa = prop.id
     const alvos = (p.aciona ?? []).flatMap((chave) => porChave.get(chave) ?? [])
     return {
       ...prop, width: Math.round(p.lados[0] * grid * 100) / 100, height: Math.round(p.lados[1] * grid * 100) / 100,
       ...(p.altura === undefined ? {} : { alturaDaMuralha: p.altura }), ...(p.comporta === true ? { cortaAgua: { ...CORTE_PADRAO } } : {}),
-      ...(alvos.length === 0 ? {} : { automacao: alavanca(alvos) }), ...(p.placa === true ? { luminoso: { texto: dados.nome } } : {}), ...p.mais,
+      ...(alvos.length === 0 ? {} : { automacao: alavanca(alvos, p.fecha === true ? 'fechar' : 'abrir') }), ...(p.placa === true ? { luminoso: { texto: dados.nome } } : {}), ...p.mais,
       ...(p.canhao !== true || canhoesDeQuem === 'enfeite' || QUEBRADOS.has(p.versao ?? '') ? {} : { canhao: { ...canhaoPadraoDaPeca(p.tipo), ...(canhoesDeQuem === 'inimigo' ? { lado: 'inimigo', quem: 'mestre' } as const : {}) } }), // as const: dois valores da lista
     }
   }
-  props.push(...[...planta.pecas].sort((a, b) => Number(a.aciona !== undefined) - Number(b.aciona !== undefined)).map(naMedida))
+  const postas = [...planta.pecas].sort((a, b) => Number(a.aciona !== undefined) - Number(b.aciona !== undefined)).map((p) => ({ prop: naMedida(p), embaixo: p.embaixo === true }))
+  props.unshift(...postas.flatMap(({ prop, embaixo }) => (embaixo ? [prop] : [])))
+  props.push(...postas.flatMap(({ prop, embaixo }) => (embaixo ? [] : [prop])))
   // O fogão e a forja não têm versão apagada: neles, apagado é um estado do próprio móvel.
   const semFogo = (p: Prop): Prop => (escolhas.estado !== 'funcionando' && ehMovelQueAcende(p.mobilia) ? { ...p, mobiliaForma: 'apagado' } : p)
   const vivos = props.map((p) => semFogo(comOQueSeMexe(p, escolhas.mexe, escolhas.estado)))

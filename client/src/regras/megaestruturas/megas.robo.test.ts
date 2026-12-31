@@ -15,7 +15,7 @@ function escolhasDaSemente(tipo: TipoDeMega, s: number): EscolhasDaMega {
   const { andares, canhoes, chamines } = LIMITES_DA_MEGA[tipo]
   return {
     ...comOTipoDeMega(MEGA_DE_FABRICA, tipo), semente: 97 * s + 5, tamanho: TAMANHOS_DA_MEGA[s % 3], estado: ESTADOS_DA_MEGA[Math.floor(s / 3) % 4], entrada: (s % 4) as EntradaDaMega, // as: o resto por 4 é uma das quatro
-    material: MATERIAIS_DA_MEGA[Math.floor(s / 2) % 3], andares: da(andares, Math.floor(s / 3) + (s % 5)), canhoes: canhoes === null ? 0 : da(canhoes, s), chamines: chamines === null ? 0 : da(chamines, s), hora: s % 2 === 0 ? 'dia' : 'noite',
+    material: MATERIAIS_DA_MEGA[Math.floor(s / 2) % 3], andares: da(andares, Math.floor(s / 3) + (s % 5)), canhoes: canhoes === null ? 0 : da(canhoes, s), chamines: chamines === null ? 0 : da(chamines, s), ...(tipo === 'barragem' ? { comportas: 2 + (s % 3) } : {}), hora: s % 2 === 0 ? 'dia' : 'noite',
   }
 }
 

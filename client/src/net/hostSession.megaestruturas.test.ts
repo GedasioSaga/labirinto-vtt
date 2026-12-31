@@ -62,4 +62,19 @@ describe('as megaestruturas na tela da jogadora', () => {
 
     for (const { fio } of [naPonte, noSalao]) for (const isca of [...NUNCA, NOME]) expect(fio, isca).not.toContain(isca)
   })
+
+  it('na galeria da barragem chegam as turbinas do salão ao lado, e nada do alto da parede; na estrada do vale, a parede, e nada da galeria', () => {
+    const map = mapaCom('barragem', { andares: 3, comportas: 2 })
+    const dinamo = map.props.find((p) => p.mobilia === 'dinamoGigante')
+    const placa = map.props.find((p) => p.mobilia === 'letreiroDeco')
+    if (dinamo === undefined || placa === undefined) throw new Error('a barragem não tem dínamo ou placa')
+    const naGaleria = oQueSai(map, { x: dinamo.x + 285, y: dinamo.y, piso: -1 })
+    expect(tipos(naGaleria.recebido)).toContain('dinamoGigante')
+    for (const tipo of ['barragemReta', 'canhaoDeBarragem', 'comporta', 'caminhaoAntigo', 'ventiladorGigante']) expect(tipos(naGaleria.recebido), `${tipo} visto da galeria`).not.toContain(tipo)
+
+    const noVale = oQueSai(map, { x: placa.x, y: placa.y + 100 })
+    expect(tipos(noVale.recebido)).toEqual(expect.arrayContaining(['paramentoDaBarragem', 'barragemReta']))
+    for (const tipo of ['dinamoGigante', 'alavancaDeParede', 'mesaDeComando', 'ventiladorGigante']) expect(tipos(noVale.recebido), `${tipo} visto do vale`).not.toContain(tipo)
+    for (const { fio } of [naGaleria, noVale]) for (const isca of [...NUNCA, '"comportas"']) expect(fio, isca).not.toContain(isca)
+  })
 })

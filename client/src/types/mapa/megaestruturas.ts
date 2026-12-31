@@ -5,7 +5,7 @@
  */
 import type { NoPiso } from './pisos'
 
-export const TIPOS_DE_MEGA = ['torreFabrica'] as const
+export const TIPOS_DE_MEGA = ['torreFabrica', 'barragem'] as const
 export type TipoDeMega = (typeof TIPOS_DE_MEGA)[number]
 
 export const TAMANHOS_DA_MEGA = ['pequena', 'media', 'grande'] as const
@@ -53,6 +53,8 @@ export interface EscolhasDaMega {
   readonly semente: number
   /** Só na torre-fábrica: o que arde no fundo do poço. */
   readonly brilho?: BrilhoDoPoco
+  /** Só na muralha-barragem: quantas comportas se abrem. */
+  readonly comportas?: number
 }
 
 export const PECAS_DA_MEGA = ['chao', 'sala', 'parede', 'objeto', 'arvore', 'agua', 'gente', 'escada', 'abismo', 'plataforma', 'ficha'] as const

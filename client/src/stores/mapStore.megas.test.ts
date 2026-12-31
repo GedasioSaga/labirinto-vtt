@@ -3,9 +3,11 @@
  * sozinho. O robô (`regras/megaestruturas/megas.robo.test.ts`) confere a planta; aqui se confere o que chega ao mapa do mestre e o que é dele.
  */
 import { beforeEach, describe, expect, it } from 'vitest'
+import { aguaQueBarraNoPonto } from '../lib/agua/regra'
 import { createEmptyMap } from '../lib/mapFactory'
 import { deserializeMap, serializeMap } from '../lib/mapFile'
 import { criarMovel } from '../lib/mobilia'
+import { efeitoDeComporta } from '../regras/automacao/efeitos/comporta'
 import { comOTipoDeMega, MEGA_DE_FABRICA } from '../regras/megaestruturas/escolhas'
 import { plantaDaMega } from '../regras/megaestruturas/planta'
 import type { MapData } from '../types/map'
@@ -63,5 +65,17 @@ describe('as megaestruturas no mapa do mestre', () => {
     expect(store().tirarMega(nova.id)).toBe(true)
     expect(mapa().props.map((p) => p.id)).toEqual(['do-mestre'])
     expect([mapa().walls, mapa().regions, mapa().stairs, mapa().abismos ?? [], mapa().plataformas ?? [], mapa().megaestruturas ?? []].map((l) => l.length)).toEqual([0, 0, 0, 0, 0, 0])
+  })
+
+  it('na barragem, a calha da comporta fechada fica seca e se anda nela; a alavanca da galeria, um andar abaixo, abre, e a água volta', () => {
+    por({ ...comOTipoDeMega(MEGA_DE_FABRICA, 'barragem'), tamanho: 'pequena', semente: 77 })
+    const fechada = mapa().props.find((p) => p.mobilia === 'comporta' && p.mobiliaVersao !== 'aberta')
+    const alavanca = mapa().props.find((p) => p.mobilia === 'alavancaDeParede' && p.automacao?.efeitos.some((e) => e.tipo === 'comporta' && e.alvo === fechada?.id && e.valor === 'abrir') === true)
+    if (fechada === undefined || alavanca?.automacao === undefined) throw new Error('nenhuma alavanca abre a comporta fechada')
+    expect(alavanca.piso).toBe(-1)
+    const naCalha = { x: fechada.x, y: fechada.y + 3 * G }
+    expect(aguaQueBarraNoPonto(mapa(), 0)(naCalha), 'a calha seca').toBeNull()
+    const mundo = efeitoDeComporta.aplicar({ efeito: alavanca.automacao.efeitos[0], sentido: 'ida', antes: 'fechada' }, { mapa: mapa() })
+    expect(aguaQueBarraNoPonto(mundo.mapa, 0)(naCalha), 'a água de volta').not.toBeNull()
   })
 })

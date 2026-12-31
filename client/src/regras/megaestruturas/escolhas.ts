@@ -5,6 +5,7 @@ import type {
 
 export const NOMES_DAS_MEGAS: Readonly<Record<TipoDeMega, { readonly nome: string; readonly oQueE: string }>> = {
   torreFabrica: { nome: 'Torre-fábrica no buraco', oQueE: 'Um poço enorme com vapor no fundo, a cidade em volta da beira e quatro pontes até a torre: fundição embaixo, máquinas, comando e pouso no alto.' },
+  barragem: { nome: 'Muralha-barragem', oQueE: 'Uma parede colossal: água alta de um lado, o vale do outro. A estrada e os canhões em cima, a galeria com as turbinas por dentro, e comportas que abrem pela alavanca.' },
 }
 export const NOMES_DOS_TAMANHOS_DA_MEGA: Readonly<Record<TamanhoDaMega, string>> = { pequena: 'Menor', media: 'Normal', grande: 'Maior' }
 export const NOMES_DOS_MATERIAIS_DA_MEGA: Readonly<Record<MaterialDaMega, string>> = { pedra: 'Pedra', ferro: 'Ferro', latao: 'Latão' }
@@ -25,14 +26,18 @@ export interface LimitesDaMega {
 }
 export const LIMITES_DA_MEGA: Readonly<Record<TipoDeMega, LimitesDaMega>> = {
   torreFabrica: { andares: [3, 5], canhoes: [0, 4], chamines: [0, 8] },
+  barragem: { andares: [2, 3], canhoes: [0, 3], chamines: null },
 }
 export const TETO_DA_GENTE_DA_MEGA = 60
+/** Quantas comportas a barragem pode ter. */
+export const LIMITES_DAS_COMPORTAS: readonly [number, number] = [2, 4]
 /** As barras de "O que se mexe". */
 export const LIMITES_DO_QUE_SE_MEXE = { forca: [0.4, 1.4], velocidade: [0.25, 3] } as const // as const: são os limites, e não números quaisquer
 export const MEXE_DE_FABRICA: OQueSeMexe = { ligado: true, forca: 1, velocidade: 1 }
 
-const DE_FABRICA: Readonly<Record<TipoDeMega, Pick<EscolhasDaMega, 'andares' | 'material' | 'cor' | 'canhoes' | 'chamines' | 'gente' | 'brilho'>>> = {
+const DE_FABRICA: Readonly<Record<TipoDeMega, Pick<EscolhasDaMega, 'andares' | 'material' | 'cor' | 'canhoes' | 'chamines' | 'gente' | 'brilho' | 'comportas'>>> = {
   torreFabrica: { andares: 4, material: 'ferro', cor: CORES_DA_MEGA[0].cor, canhoes: 2, chamines: 5, gente: 24, brilho: 'brasa' },
+  barragem: { andares: 3, material: 'pedra', cor: CORES_DA_MEGA[2].cor, canhoes: 2, chamines: 0, gente: 18, comportas: 3 },
 }
 
 export const MEGA_DE_FABRICA: EscolhasDaMega = {
@@ -46,11 +51,15 @@ export function comOTipoDeMega({ tamanho, estado, mexe, canhoesDeQuem, hora, ent
 
 const NOMES: Readonly<Record<TipoDeMega, readonly [string, string, string]>> = {
   torreFabrica: ['Torre', 'Fornalha', 'Coluna'],
+  barragem: ['Barragem', 'Represa', 'Muralha'],
 }
-const COMPLEMENTOS = ['do Poço Fundo', 'da Brasa', 'do Último Turno', 'dos Mil Degraus', 'da Névoa Quente', 'de Ferro Velho', 'do Sino Rouco', 'da Fuligem', 'das Quatro Pontes', 'do Vento Preto', 'da Boca do Mundo', 'dos Fundidores', 'da Lua de Cobre', 'do Longo Inverno'] as const // as const: a lista é fixa
+const COMPLEMENTOS: Readonly<Record<TipoDeMega, readonly string[]>> = {
+  torreFabrica: ['do Poço Fundo', 'da Brasa', 'do Último Turno', 'dos Mil Degraus', 'da Névoa Quente', 'de Ferro Velho', 'do Sino Rouco', 'da Fuligem', 'das Pontes', 'do Vento Preto', 'do Fim do Mundo', 'dos Fundidores', 'da Lua de Cobre', 'do Inverno'],
+  barragem: ['da Água Alta', 'do Vale Seco', 'das Turbinas', 'da Fenda', 'da Garganta', 'do Rio Preso', 'dos Dois Canos', 'da Névoa Fria', 'do Velho Muro', 'da Sentinela', 'do Eco', 'da Enchente', 'do Lago Parado'],
+}
 
 /** O nome que ela ganha sozinha. */
 export function nomeDaMega({ tipo, semente }: Pick<EscolhasDaMega, 'tipo' | 'semente'>): string {
   const s = Math.abs(Math.floor(semente))
-  return `${NOMES[tipo][s % 3]} ${COMPLEMENTOS[(s * 5 + 2) % COMPLEMENTOS.length]}`
+  return `${NOMES[tipo][s % 3]} ${COMPLEMENTOS[tipo][(s * 5 + 2) % COMPLEMENTOS[tipo].length]}`
 }
