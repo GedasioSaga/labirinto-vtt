@@ -521,7 +521,8 @@ describe('TOOL_VARIANTS', () => {
       ['Cerco e defesa', 21],
       ['Base militar', 16],
       ['Mar e piratas', 14],
-      ['Marinha', 18],
+      // As 18 de imagem e as 19 da muralha com andar e da base (31/12/2026).
+      ['Marinha', 37],
       ['Tesouro', 9],
       ['Destroços e sucata', 17],
       ['Templo e ruína', 19],

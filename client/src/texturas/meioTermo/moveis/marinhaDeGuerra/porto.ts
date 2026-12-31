@@ -132,7 +132,8 @@ function guindaste(feitio: 'parado' | 'carga' | 'gasto'): VersaoDaMaquina {
   const gasto = feitio === 'gasto' ? 1 : 0
   return naMedida(7, 3.4).versao((o, a, b, { m }) => {
     const { corpo, faixa } = m
-    const cor = gasto > 0 ? mais(faixa, [0x8c, 0x66, 0x4c], 0.5) : faixa
+    // A lança é quase toda da cor da faixa: um nada de cinza nela, ou a peça inteira grita.
+    const cor = gasto > 0 ? mais(faixa, [0x8c, 0x66, 0x4c], 0.5) : mais(faixa, CONCRETO, 0.12)
     const eixo = -a + 84
     // Os dois trilhos e o pórtico de quatro pernas.
     for (const [i, y] of [-b + 12, b - 12].entries()) {
@@ -237,7 +238,7 @@ function corrente(feitio: 'esticada' | 'boias' | 'partida'): VersaoDaMaquina {
       o.sombra(elipse(x, 0, 20, 20), 24)
       o.bloco(elipse(x, 0, 22, 22), 0, 10, corpo, 180 + i * 4, { camada: 3, bisel: 2.6, contorno: 0.58, pincel: comTempo(0.4, 180 + i) })
       o.bloco(elipse(x, 0, 14, 14), 10, 24, FERRO, 181 + i * 4, { camada: 3, bisel: 4, contorno: 0.58, metal: 0.26 })
-      o.bloco(elipse(x, 0, 8, 8), 24, 28, faixa, 182 + i * 4, { camada: 3, bisel: 2.4, contorno: 0.54 })
+      o.bloco(elipse(x, 0, 8, 8), 24, 28, mais(faixa, CONCRETO, 0.2), 182 + i * 4, { camada: 3, bisel: 2.4, contorno: 0.54 })
     }
   })
 }

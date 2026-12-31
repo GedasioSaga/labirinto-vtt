@@ -84,7 +84,7 @@ export function anelDeMuralha(o: Obra, contorno: readonly Ponto[], { portoes, es
     o.peca('muralhaTorre', em, { giro, versao: temEscada ? 'comEscada' : 'semEscada' })
     if (!temEscada) return
     const pe = andando(em, miolo, 4.6)
-    o.caminho(1.1, null, [andando(em, miolo, 3.6), andando(em, miolo, 5.6)])
+    o.caminho(1.1, null, [andando(em, miolo, 3.6), andando(em, miolo, 7.4)])
     o.visita(pe)
     o.visita(em)
   })

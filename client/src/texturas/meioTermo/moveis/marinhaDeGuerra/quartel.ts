@@ -7,7 +7,7 @@ import { dentro, LATAO, porBotao, porChaves, porMostrador, porVisor, puxar, TELA
 import { mais, rgbDe, type Cor } from '../dirigiveis/apoio'
 import { anel, barra, cadeia, caixa, capsula, elipse, elipseGirada, menos, poligono, uniao, type Ponto } from '../formas'
 import { FULIGEM, juntos, naCupula, naMedida, porRachadura, porRebites, porSombraEmCima, rebitesNaReta, type VersaoDaMaquina, type VersoesDaMaquina } from '../vapor/apoio'
-import { comTempo, faixaNoLado, FERRO, porEntulho, porMato, porMedalhao, VERMELHO } from '../basePorFora/apoio'
+import { comTempo, CONCRETO, faixaNoLado, FERRO, porEntulho, porMato, porMedalhao, VERMELHO } from '../basePorFora/apoio'
 
 type Rgb = readonly [number, number, number]
 const BRANCO: Rgb = [0xff, 0xff, 0xf6]
@@ -163,7 +163,7 @@ function armario(feitio: 'cheio' | 'vazio' | 'arrombado'): VersaoDaMaquina {
   return naMedida(2.4, 0.9).versao((o, a, b, { m }) => {
     const { corpo, faixa } = m
     o.sombra(caixa(-a + 1, -b + 1, a - 1, b - 1, 2), 32)
-    o.bloco(caixa(-a + 1, -b + 1, a - 1, b - 1, 2), 0, 26, faixa, 1, { camada: 1, bisel: 2.6, contorno: 0.6, frente: 0.92, pincel: comTempo(quebrado ? 0.5 : 0.1, 1) })
+    o.bloco(caixa(-a + 1, -b + 1, a - 1, b - 1, 2), 0, 26, mais(faixa, CONCRETO, 0.14), 1, { camada: 1, bisel: 2.6, contorno: 0.6, frente: 0.92, pincel: comTempo(quebrado ? 0.5 : 0.1, 1) })
     // O fundo de feltro, com os encaixes, e a moldura.
     o.chapa(caixa(-a + 6, -b + 5, a - 6, b - 5, 1), 26.3, mais(faixa, FULIGEM, 0.5), 3, { camada: 2, contorno: 0.5, pincel: (x, _y, s) => { s[3] -= 0.16 * dentro(1.4 - (6 - Math.abs(naRepeticao(x + 100, 12) - 6)), 1) } })
     const quantos = 8

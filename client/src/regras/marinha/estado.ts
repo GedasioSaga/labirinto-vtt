@@ -4,6 +4,7 @@ import type { EscolhasDaBase, EstadoDaBase } from '../../types/mapa/marinha'
 import { sorteioDaSemente } from '../interior/arranjo'
 import { cantosDoReto, longe, type CarimboDaBase, type ObjetoDaBase, type PlantaDaBase } from './obra'
 import { dentroDoContorno, type Ponto } from '../cidade/contas'
+import { semCaminho } from './vistoria'
 
 type Versoes = Readonly<Partial<Record<TipoMobilia, string>>>
 /** A versão gasta e a quebrada de cada peça. */
@@ -30,6 +31,18 @@ const ENTULHOS: readonly (readonly [TipoMobilia, Ponto])[] = [['escombrosDePedra
 const MATOS = ['touceira-de-capim', 'moita-em-roseta', 'touceira-de-capim-tripla', 'moita-densa', 'ilha-de-mato'] as const // as const: ids fixos
 /** Só o que tem a versão gasta muda na Em uso; a peça que diz o que a base faz (o navio, o painel) continua inteira. */
 const DE_QUEM_USA: ReadonlySet<TipoMobilia> = new Set<TipoMobilia>(['muralhaReta', 'torreaoComFaixa', 'obstaculosDeTreino', 'holofoteDeVigia', 'bateriaEmArco', 'guindasteDeCais'])
+
+/** O entulho que fechou o caminho de alguma porta sai: primeiro o de perto dela, depois o de mais longe, e por fim todo ele. */
+const PERTO_DA_PORTA = [3, 8, Infinity]
+function semFechar(planta: PlantaDaBase, restos: readonly ObjetoDaBase[]): readonly ObjetoDaBase[] {
+  let ficam = restos
+  for (const raio of PERTO_DA_PORTA) {
+    const presas = semCaminho({ ...planta, objetos: [...planta.objetos, ...ficam] })
+    if (presas.length === 0) return ficam
+    ficam = ficam.filter((o) => presas.every((p) => longe(p, o.em) > raio))
+  }
+  return ficam
+}
 
 export function comOEstado(planta: PlantaDaBase, { estado, semente, emblema }: Pick<EscolhasDaBase, 'estado' | 'semente' | 'emblema'>): PlantaDaBase {
   const sorte = sorteioDaSemente(semente * 31 + 17)
@@ -74,5 +87,5 @@ export function comOEstado(planta: PlantaDaBase, { estado, semente, emblema }: P
       carimbos.push({ tipo: MATOS[Math.floor(sorte() * MATOS.length)], em, casas: Math.round(casas * 100) / 100, giro: Math.floor(sorte() * 360) })
     }
   }
-  return { ...planta, predios, objetos: [...objetos, ...restos], carimbos: [...planta.carimbos, ...carimbos], gente: estado === 'abandonada' || estado === 'destruida' ? [] : planta.gente }
+  return { ...planta, predios, objetos: [...objetos, ...semFechar({ ...planta, predios, objetos }, restos)], carimbos: [...planta.carimbos, ...carimbos], gente: estado === 'abandonada' || estado === 'destruida' ? [] : planta.gente }
 }

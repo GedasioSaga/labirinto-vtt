@@ -65,6 +65,8 @@ const SOBE: Tabela = {
   cestaDePao: 7, livroAberto: 3, mapaAberto: 6, 'moedasEmPilha/jogo': 8, frascosDeRemedio: 7, 'velasEmPunhado/apagadas': 0, 'casticalDeTresVelas/tombado': 0,
   'lareiraDeCima/apagada': 0, 'lareiraDeCima/ruina': 0, pilarComTampa: 74, cercaDeViga: 27, 'cercaDeViga/caida': [26, 21, 28, 8], guardaCorpoDeMadeira: 38,
   'guardaCorpoDeMadeira/deNavio': 42, posteDeTora: 38, 'posteDeTora/par': 40, fitaDeIsolamento: 23, maletaDePericia: 6, 'extintor/usado': 0,
+  // A doca seca da Marinha (31/12/2026): as outras peças dela crescem com o objeto e ficam na tabela de baixo.
+  docaSeca: [5, 5, 4, 14],
 }
 
 /** A altura cresce com o objeto: aqui, a do tamanho de fábrica. */
@@ -190,6 +192,13 @@ const SOBE_COM_O_TAMANHO: Tabela = {
   bilheteria: [43, 41, 26, 41], 'bilheteria/pedra': [50, 49, 33, 49], portalDoPasseio: [54, 61, 54, 62], jaulaDoCirco: [32, 34, 31, 34], fonteDancante: 4, poltronasDeTeatro: [14, 22, 26, 22],
   'barracaDeJogosDaFeira/tiroAoAlvo': [36, 32, 12, 33], 'barracaDeJogosDaFeira/argolas': [36, 32, 12, 33], 'barracaDeJogosDaFeira/pescaria': [36, 32, 12, 33],
   'coreto/grande': [23, 23, 9, 23], 'coreto/deFerro': [35, 35, 22, 35], 'carrossel/grande': 0, 'carrossel/doisAndares': 0, 'carrossel/enferrujado': [0, 37, 38, 21],
+  // A muralha com andar e as peças da Marinha (31/12/2026).
+  muralhaReta: [66, 65, 49, 65], 'muralhaReta/gasta': [66, 65, 49, 77], muralhaQuina: [72, 65, 64, 72], muralhaTorre: [69, 69, 43, 69], 'muralhaTorre/semEscada': [69, 69, 50, 69],
+  muralhaPortao: [73, 67, 59, 67], porticoDeEntrada: [45, 59, 49, 59], 'porticoDeEntrada/comEmblema': [56, 59, 55, 59], 'porticoDeEntrada/gasto': [45, 59, 54, 59],
+  bateriaEmArco: [14, 27, 28, 27], canhaoGiratorioDuplo: [26, 22, 26, 24], casamata: [12, 3, 11, 34], 'casamata/gasta': [12, 30, 11, 34], torreDeComando: [27, 33, 32, 33],
+  guindasteDeCais: [22, 49, 22, 55], portaoDoMar: [49, 59, 48, 59], 'portaoDoMar/aberto': [49, 59, 58, 59], correnteDoPorto: [9, 12, 9, 12], 'correnteDoPorto/comBoias': [9, 12, 12, 12],
+  estatuaDoAlmirante: [26, 32, 11, 32], 'estatuaDoAlmirante/derrubada': [4, 6, 49, 40], obstaculosDeTreino: [26, 15, 26, 12], arquibancadaDeFormatura: [53, 52, 12, 52],
+  armarioDeArmas: [29, 29, 33, 29], bancadaDeRancho: [14, 21, 13, 21], 'bancadaDeRancho/revirada': [14, 21, 24, 21], painelDeComando: [34, 34, 20, 34],
 }
 
 /** A casa em que as tabelas foram medidas, em px. */

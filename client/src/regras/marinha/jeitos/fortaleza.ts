@@ -66,7 +66,12 @@ export function fortaleza(jeito: 'aneis' | 'estrela', semente: number, [W, H]: P
       if (!o.naTerra(em)) o.peca(tipo, em, { giro: apontarPara(agua(0), agua(1)), versao })
     }
   }
-  torreCentral(o, [meio[0], meio[1] - 2.5], jeito === 'aneis' ? 13 : 11)
+  const [centro, ladoDaTorre]: readonly [Ponto, number] = [[meio[0], meio[1] - 2.5], jeito === 'aneis' ? 13 : 11]
+  torreCentral(o, centro, ladoDaTorre)
+  // A volta em redor da torre fica livre: sem ela, um mastro ou um canteiro fecha a escada da muralha de dentro.
+  const aBeira = ladoDaTorre / 2 + 1.1
+  const cantosDaVolta = ([[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]] as const).map(([i, j]): Ponto => [centro[0] + i * aBeira, centro[1] + j * aBeira]) // as const: pares de sinais
+  o.caminho(1.3, null, cantosDaVolta)
   const noAlto = canhoesNaMuralha(o, anel, canhoes.muralha)
   const nasTorres = canhoesNasTorres(o, anel, canhoes.torres)
   const resto = nasTorres > 0 ? canhoesNasTorres(o, miolo, nasTorres) : 0
