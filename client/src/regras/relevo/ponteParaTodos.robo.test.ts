@@ -108,9 +108,10 @@ describe('a ponte do relevo para todos', () => {
   })
 
   it('para a jogadora, só a ponte que ela conhece esconde quem passa embaixo: a que mora na zona oculta não faz ninguém sumir', () => {
-    const [ponta, livre] = [{ x: (OESTE + 1.2) * G, y: LINHA * G }, { x: (OESTE + 1.2) * G, y: (LINHA + 3) * G }]
+    // A ponte mora na zona pelo eixo dela, e só a beira de baixo passa: é ali que está quem não pode sumir.
+    const [ponta, livre] = [{ x: (OESTE + 1.2) * G, y: (LINHA + 1.2) * G }, { x: (OESTE + 1.2) * G, y: (LINHA + 3) * G }]
     const base: MapData = { ...garganta(), tokens: [{ id: 'ficha-ana', characterId: null, name: 'Ana', x: ponta.x, y: (LINHA + 5) * G, size: 1, image: null }] }
-    const comZona: MapData = { ...base, concealZones: [{ id: 'z', name: 'Zona', points: [[OESTE + 2, 9], [LESTE + 3, 9], [LESTE + 3, 15], [OESTE + 2, 15]].map(([x, y]) => ({ x: x * G, y: y * G })), revealed: false }] }
+    const comZona: MapData = { ...base, concealZones: [{ id: 'z', name: 'Zona', points: [[OESTE - 3, 9], [LESTE + 3, 9], [LESTE + 3, LINHA + 0.8], [OESTE - 3, LINHA + 0.8]].map(([x, y]) => ({ x: x * G, y: y * G })), revealed: false }] }
     const parado = (id: number, p: { x: number; y: number }): Figurante => ({ id, area: 'casa:x', ...p, ang: 0, angAlvo: null, vel: 1, alvo: null, caminho: null, proximo: 0, aguardando: false, esperaAte: 0, desisteEm: 0, morador: { casa: 'x', n: id, piso: 0, cama: 'c#0', meta: 'cama', fase: 'anda', desde: 0, trecho: null } })
     const naTela = (mapa: MapData): number => genteParaJogador({ gente: [parado(1, ponta), parado(2, livre)], mapa, vista: filterMapForPlayer(mapa, 'ana', { ana: ['ficha-ana'] }, 500), zonaReveladaAEla: () => false, numeros: SEM_NUMEROS, sortear: () => 0.3 }).lista.length
     expect(naTela(base)).toBe(1)
