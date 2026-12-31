@@ -200,6 +200,10 @@ export const TIPOS = {
     return comPecas(cidadeLisa(map), { floor: [rua] })
   },
   porta: peca((m) => ({ walls: [muro(m.id, [m.em[0] - 1, m.em[1]], [m.em[0] + 1, m.em[1]], { door: { open: m.outra, locked: false, kind: 'normal' } })] })),
+  escada: (map, m) => ({
+    ...map,
+    stairs: [...map.stairs, { id: m.id, shape: 'straight', direction: 'up', segments: [{ x1: (m.em[0] - 1) * G, y1: m.em[1] * G, x2: (m.em[0] + (m.outra ? 0.5 : 1)) * G, y2: m.em[1] * G }], stepWidth: G }],
+  }),
   marcador: (map, m) => ({ ...map, markers: [...map.markers, { id: m.id, cx: m.em[0] * G, cy: m.em[1] * G, kind: 'x', color: m.outra ? '#ff0000' : '#00ff00', size: G }] }),
   luz: (map, m) => ({ ...map, lights: [...map.lights, { id: m.id, x: m.em[0] * G, y: m.em[1] * G, radius: 3 * G, color: m.outra ? '#ff0000' : '#ffeeaa', intensity: 0.8 }] }),
 } satisfies Record<string, Montar>
@@ -263,6 +267,7 @@ export function noPiso(map: MapData, piso: number): MapData {
     drawings: la(map.drawings),
     lines: la(map.lines),
     props: la(map.props),
+    stairs: la(map.stairs),
     ...(map.texturas === undefined ? {} : { texturas: la(map.texturas) }),
     ...(map.aguas === undefined ? {} : { aguas: la(map.aguas) }),
     ...(map.neblinaPintada === undefined ? {} : { neblinaPintada: la(map.neblinaPintada) }),
