@@ -1,4 +1,4 @@
-/** O CARTÃO "EXPERIMENTE": cinco coisas para fazer, que se marcam sozinhas quando ele faz. "Mostrar" abre a gaveta certa. */
+/** O CARTÃO "EXPERIMENTE": seis coisas para fazer, que se marcam sozinhas quando ele faz. "Mostrar" abre a gaveta certa. */
 import { linhaDaRua } from '../cidade.js'
 import { comprimento } from '../../../cidades/fonte/contas.js'
 import { botao, el, icone } from './dom.js'
@@ -11,9 +11,10 @@ export function criarExperimente({ app, cartao }) {
   const feitos = new Set()
   const meio = { moveu: false, girou: false, tirou: false }
   const DESAFIOS = [
+    ['bairro', 'Desenhe um bairro e veja ele se encher.', 'Arraste dando a volta num pedaço de terra e solte.', () => { Object.assign(app.op.zonas, { modo: 'por', forma: 'laco', tipo: 'simples', zona: 0 }); app.trocarCategoria('zonas') }],
+    ['zona', 'Encha um quarteirão só com outra coisa.', 'Clique no chão do bairro, clique de novo no quarteirão e escolha na ficha da esquerda.', () => app.trocarCategoria('selecionar')],
     ['rua', 'Faça uma rua curva com casas dos dois lados.', 'Arraste no mapa fazendo uma curva e solte.', () => { Object.assign(app.op.ruas, { forma: 'mao', nascem: app.op.ruas.nascem || 'simples', lados: 'ed' }); app.trocarCategoria('ruas') }],
-    ['zona', 'Troque o que nasce num pedaço e veja a gente mudar.', 'Pinte por cima das casas e olhe a ficha da esquerda.', () => { Object.assign(app.op.zonas, { tipo: 'comercio', modo: 'por', forma: 'pincel', zona: 0 }); app.trocarCategoria('zonas') }],
-    ['casa', 'Pegue uma casa, mova e gire.', 'Arraste uma casa; depois puxe a bolinha dourada dela, ou aperte R.', () => app.trocarCategoria('selecionar')],
+    ['casa', 'Pegue uma casa, mova e gire.', 'Arraste uma casa; depois puxe o disco da seta curva, ou aperte R.', () => app.trocarCategoria('selecionar')],
     ['quebramar', 'Puxe o quebra-mar para outra forma.', 'Desenhe um da praia para o mar, depois arraste um dos pontos claros dele.', irAoMar],
     ['arvores', 'Tire as árvores de um lugar e ponha em outro.', 'Pinte sobre a mata para tirar. Depois troque para Planta e pinte num lugar limpo.', () => { Object.assign(app.op.verde, { tirar: !meio.tirou, grupo: 'arvore', forma: 'pincel', todas: false }); app.trocarCategoria('verde') }],
   ]
@@ -33,6 +34,7 @@ export function criarExperimente({ app, cartao }) {
     for (const m of mudou) if (m.tabela === 'ruas' && m.depois && (!m.antes || m.antes.p !== m.depois.p)) dele.add(m.id)
     conferirRua()
   })
+  app.ouvir('fezBairro', () => fez('bairro'))
   app.ouvir('trocouZona', () => fez('zona'))
   app.ouvir('moveu', () => { meio.moveu = true; if (meio.girou) fez('casa'); else pintar() })
   app.ouvir('girou', () => { meio.girou = true; if (meio.moveu) fez('casa'); else pintar() })

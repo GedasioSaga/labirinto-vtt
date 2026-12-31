@@ -177,7 +177,7 @@ export function pintarZona(c, mancha, jeito) {
 export function apagarZona(c, mancha) {
   return fazer(c, 'Apagar zona', mancha.meio, () => {
     // Dentro de um bairro o pedaço fica vazio de propósito: sem isso ele se encheria de novo.
-    const doBairro = (id) => id === VAGO || (id > 0 && c.bairros.has(id))
+    const doBairro = (id) => id === VAGO || (id > 0 && Boolean(c.bairros.has(id) || c.donoDoChao(...mancha.comeco)))
     pintarLados(c, mancha.dentro, mancha.caixa, (f) => [doBairro(f[2]) ? VAGO : 0, 0])
     trocarMoradores(c, mancha.dentro, mancha.caixa, null)
   })

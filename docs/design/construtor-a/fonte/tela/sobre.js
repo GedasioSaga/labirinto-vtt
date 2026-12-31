@@ -3,15 +3,18 @@
  * o traço, a alça, a casa na mão e o lote que a zona pega aparecem no mesmo quadro do mouse.
  */
 import { caixaDosPontos, comprimento, curva } from '../../../cidades/fonte/contas.js'
-import { cantosDaCasa, portaDaCasa } from '../cidade.js'
+import { cantosDaCasa, portaDaCasa, terrenoDaCasa } from '../cidade.js'
 import { OBRAS, SOLTAS, ZONAS, tipoDeRua } from '../catalogo.js'
 import { DE_LINHA } from './app.js'
-import { ehFechada, tracoDe } from './selecao.js'
+import { ehFechada, pontosDe, tracoDe } from './selecao.js'
 import { circulo } from '../indice.js'
 
 export const [LATAO, CREME, RUIM, BOM] = ['#f3ba66', '#fff3da', '#f0897f', '#b9d98a']
 const CORES_DO_CHAO = { 'terra-batida': '#b79a72', cascalho: '#a99d8b', paralelepipedo: '#9c978d', lajotas: '#b9b2a4', asfalto: '#5e6064' }
 const AZUL = 'rgba(74, 150, 178, 0.6)'
+const TINTA = '#1c1608'
+/** As alças de mover e girar são discos escuros: não se confundem com os pontos claros da forma. */
+const DISCO = 'rgba(35, 27, 18, 0.96)'
 /** Quanto dura a marca de uma casa que acabou de nascer, em ms. */
 const NASCENDO = 620
 const O_AVISO_FICA = 2600
@@ -57,6 +60,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     passeio.desenhar(sobre, mapa, dt, null)
     aHora(canvas)
     aPrevia()
+    oQuarteirao()
     selecionados()
     embaixoDoMouse()
     traco()
@@ -153,8 +157,21 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     else if (tabela === 'plantas') {
       sobre.beginPath()
       sobre.arc(r.x, r.y, Math.max(r.r, 5 * px), 0, 7)
-    } else if (tabela === 'zonas') return
-    else if (r.largura || r.raio) {
+    } else if (tabela === 'zonas') {
+      if (!r.p) {
+        // Bairro só pintado não tem beira: acendem os lotes dele.
+        sobre.fillStyle = cor
+        sobre.globalAlpha = 0.22
+        sobre.fill(lotesDaZona(id))
+        sobre.globalAlpha = 1
+        return
+      }
+      caminho(tracoDe(tabela, r), true)
+      if (cor === LATAO) {
+        sobre.fillStyle = 'rgba(243, 186, 102, 0.1)'
+        sobre.fill()
+      }
+    } else if (r.largura || r.raio) {
       // A beira dos dois lados: a rua aparece acesa sem sumir embaixo da cor.
       caminho(tracoDe(tabela, r), ehFechada(tabela, r))
       sobre.strokeStyle = cor
@@ -166,6 +183,22 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       return
     } else caminho(tracoDe(tabela, r), true)
     contornar(cor, largo)
+  }
+  let lotesAcesos = { chave: '', forma: null }
+  function lotesDaZona(id) {
+    const chave = `${id}|${c.versao}`
+    if (lotesAcesos.chave === chave) return lotesAcesos.forma
+    const forma = new Path2D()
+    for (const casa of c.mesa.t.casas.values()) if (casa.zona === id) {
+      terrenoDaCasa(casa).forEach(([x, y], k) => (k ? forma.lineTo(x, y) : forma.moveTo(x, y)))
+      forma.closePath()
+    }
+    lotesAcesos = { chave, forma }
+    return forma
+  }
+  /** O quarteirão escolhido acende por dentro; o bairro em volta fica só com a beira. */
+  function oQuarteirao() {
+    if (app.quarteirao) manchaDoQuarteirao(app.quarteirao.m, LATAO)
   }
   function selecionados() {
     const muitos = app.sel.length > 60
@@ -179,16 +212,12 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       if (casa && casa.trancada) cadeado(casa.x, casa.y)
     }
     if (app.sel.length > 1) {
-      const pontos = app.sel.flatMap((s) => pontosDe(s))
+      const pontos = app.sel.flatMap((s) => pontosDe(c, s))
       if (!pontos.length) return
       const [x0, y0, x1, y1] = caixaDosPontos(pontos, 3 * px)
       caminho([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true)
       contornar(LATAO, 1.2, [7, 6])
     }
-  }
-  const pontosDe = ({ tabela, id }) => {
-    const r = c.pega(tabela, id)
-    return !r || tabela === 'zonas' ? [] : tabela === 'casas' ? cantosDaCasa(r) : r.p || [[r.x - r.r, r.y - r.r], [r.x + r.r, r.y + r.r]]
   }
   function cadeado(x, y) {
     const u = 7 * px
@@ -203,7 +232,6 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
   function embaixoDoMouse() {
     const alvo = ferramentas.perto
     if (!alvo || alvo.alca || ferramentas.acao || app.escolhido(alvo.tabela, alvo.id)) return
-    if (alvo.tabela === 'zonas') return
     marcar(alvo, CREME, 1.4)
   }
 
@@ -219,6 +247,13 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       contornar(LATAO, 1.4, [6, 5])
     }
     if (acao && acao.tipo === 'ponto') puxando(acao)
+    if (acao && acao.tipo === 'tam' && acao.novo) {
+      const r = c.pega('plantas', acao.id)
+      sobre.beginPath()
+      sobre.arc(r.x, r.y, acao.novo.r, 0, 7)
+      contornar(CREME, 1.8)
+      rotulo(r.x, r.y - acao.novo.r - 12 * px, `${Math.round(acao.novo.tam * 100)}%`, CREME, true)
+    }
     const m = ferramentas.mancha()
     if (m) mostrarMancha(m)
     if (acao && acao.tipo === 'traco') riscando(acao)
@@ -231,11 +266,19 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       contornar(CREME, 1.5)
     }
     if (pedido && pedido.tipo === 'colar' && ferramentas.onde && app.guardado) {
-      const { itens, meio } = app.guardado
+      const { itens, meio, bairros = [] } = app.guardado
       const [dx, dy] = [ferramentas.onde.x - meio[0], ferramentas.onde.y - meio[1]]
       sobre.save()
       sobre.translate(dx, dy)
       sobre.globalAlpha = 0.8
+      for (const z of bairros) {
+        caminho(tracoDe('zonas', z), true)
+        sobre.fillStyle = ZONAS[z.tipo].cor
+        sobre.globalAlpha = 0.2
+        sobre.fill()
+        sobre.globalAlpha = 0.8
+        contornar(CREME, 2)
+      }
       for (const { tabela, r } of itens) {
         caminho(tabela === 'casas' ? cantosDaCasa(r) : tabela === 'plantas' ? circulo(r.x, r.y, r.r, 10) : tracoDe(tabela, r), tabela === 'casas' || tabela === 'plantas' || ehFechada(tabela, r))
         contornar(CREME, 1.6)
@@ -307,8 +350,14 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
   /** A mancha do pincel ou da forma, e o que ela pega: lotes na zona, árvores na borracha. */
   function mostrarMancha(m) {
     const { cat, op } = app
-    const tirando = (cat === 'zonas' && op.zonas.modo === 'tirar') || (cat === 'verde' && op.verde.tirar)
-    const cor = tirando ? RUIM : cat === 'zonas' ? (op.zonas.modo === 'refazer' ? CREME : ZONAS[op.zonas.tipo].cor) : cat === 'verde' ? BOM : '#7cc4dc'
+    const { modo, tipo, zona } = op.zonas
+    const tirando = (cat === 'zonas' && (modo === 'tirar' || modo === 'diminuir')) || (cat === 'verde' && op.verde.tirar) || cat === 'apagar' || (cat === 'gente' && op.gente.modo === 'menos')
+    const deQue = zona && c.pega('zonas', zona) ? c.pega('zonas', zona).tipo : tipo
+    const cor = tirando ? RUIM : cat === 'zonas' ? (modo === 'refazer' ? CREME : ZONAS[deQue].cor) : cat === 'verde' ? BOM : cat === 'gente' ? LATAO : '#7cc4dc'
+    // A forma de um bairro novo não pega lote: ela faz os dela.
+    const pegaLotes = cat === 'zonas' && !m.quarteirao && (modo === 'tirar' || modo === 'refazer' || modo === 'pintar') && !ZONAS[tipo].chao
+    const pegaCasas = pegaLotes || cat === 'gente' || (cat === 'apagar' && op.apagar.oQue !== 'plantas')
+    const pegaPlantas = (cat === 'verde' && op.verde.tirar) || (cat === 'apagar' && op.apagar.oQue !== 'casas')
     sobre.fillStyle = cor
     if (m.linha || m.contorno === undefined) {
       const linha = m.linha || [m.comeco]
@@ -328,18 +377,18 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
       sobre.globalAlpha = 1
       contornar(cor, 1.6)
     }
-    if (cat === 'zonas' && (op.zonas.modo !== 'por' || !ZONAS[op.zonas.tipo].chao)) {
+    if (pegaCasas) {
       sobre.beginPath()
-      for (const l of c.lotesDaCaixa(m.caixa)) if (m.dentro(l.x, l.y)) l.P.forEach(([x, y], k) => (k ? sobre.lineTo(x, y) : sobre.moveTo(x, y)))
-      for (const { P, casa } of c.casas.perto(m.caixa)) if (m.dentro(casa.x, casa.y) && !casa.mao) P.forEach(([x, y], k) => (k ? sobre.lineTo(x, y) : sobre.moveTo(x, y)))
+      if (pegaLotes) for (const l of c.lotesDaCaixa(m.caixa)) if (m.dentro(l.x, l.y)) l.P.forEach(([x, y], k) => (k ? sobre.lineTo(x, y) : sobre.moveTo(x, y)))
+      for (const { P, casa } of c.casas.perto(m.caixa)) if (m.dentro(casa.x, casa.y) && !(cat === 'zonas' ? casa.mao : casa.trancada)) P.forEach(([x, y], k) => (k ? sobre.lineTo(x, y) : sobre.moveTo(x, y)))
       sobre.globalAlpha = 0.55
       sobre.fill()
       sobre.globalAlpha = 1
     }
-    if (tirando && cat === 'verde') {
+    if (pegaPlantas) {
       sobre.beginPath()
       for (const p of c.plantas.perto(m.caixa)) {
-        if (!(op.verde.todas ? p.grupo !== 'solta' : p.grupo === op.verde.grupo) || !m.dentro(p.x, p.y)) continue
+        if (!(cat === 'apagar' || (op.verde.todas ? p.grupo !== 'solta' : p.grupo === op.verde.grupo)) || !m.dentro(p.x, p.y)) continue
         sobre.moveTo(p.x + p.r, p.y)
         sobre.arc(p.x, p.y, p.r, 0, 7)
       }
@@ -375,8 +424,15 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     if (!r || !andou) return
     const anel = tabela === 'ruas' && String(r.p[0]) === String(r.p[r.p.length - 1])
     const p = novo ? [...r.p.slice(0, k), para, ...r.p.slice(k)] : r.p.map((v, i) => (i === k || (anel && k === 0 && i === r.p.length - 1) ? para : v))
-    sobre.globalAlpha = 0.8
-    fita(tabela, { ...r, p })
+    if (tabela === 'zonas') {
+      caminho(tracoDe(tabela, { ...r, p }), true)
+      sobre.fillStyle = ZONAS[r.tipo].cor
+      sobre.globalAlpha = 0.26
+      sobre.fill()
+    } else {
+      sobre.globalAlpha = 0.8
+      fita(tabela, { ...r, p })
+    }
     sobre.globalAlpha = 1
     caminho(tracoDe(tabela, { ...r, p }), ehFechada(tabela, r))
     contornar(CREME, 1.5)
@@ -388,7 +444,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     const { acao, fantasma: f } = ferramentas
     if (acao && acao.tipo === 'girar') return girando(acao)
     if (!f) return
-    if (f.solta) {
+    if (typeof f.solta === 'string') {
       const s = SOLTAS.find((v) => v.id === f.solta)
       sobre.beginPath()
       sobre.arc(f.x, f.y, s.raio, 0, 7)
@@ -442,8 +498,8 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     sobre.fill()
     contornar(LATAO, 0.5)
   }
-  function girando({ giro, varios, meio }) {
-    if (!varios) {
+  function girando({ giro, emGrupo, meio }) {
+    if (!emGrupo) {
       const [s] = app.sel
       const r = c.pega(s.tabela, s.id)
       if (s.tabela === 'casas') aCasa({ ...r, giro: r.giro + giro })
@@ -478,26 +534,81 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
   }
   function alcas() {
     const { acao, perto } = ferramentas
-    if (acao && acao.tipo !== 'ponto') return
+    if ((acao && acao.tipo !== 'ponto') || ferramentas.mexendoNaBeira()) return
     const emCima = perto && perto.alca
     for (const a of ferramentas.alcas()) {
-      const aqui = emCima && emCima.k === a.k && Boolean(emCima.novo) === Boolean(a.novo)
-      if (a.novo) {
-        bolinha(a.x, a.y, aqui ? LATAO : 'rgba(255, 243, 218, 0.5)', aqui ? 6 : 3.4)
-        if (aqui) mais(a.x, a.y)
-      } else bolinha(a.x, a.y, aqui ? LATAO : CREME, aqui ? 7.5 : 6)
+      const aqui = Boolean(emCima) && emCima.tipo === a.tipo && emCima.k === a.k && emCima.lado === a.lado
+      if (acao && a.tipo !== 'ponto' && a.tipo !== 'novo') continue
+      ALCAS[a.tipo](a, aqui)
     }
-    const giro = ferramentas.alcaDeGirar()
-    if (!giro) return
-    const l = comprimento(giro.x - giro.meio[0], giro.y - giro.meio[1]) || 1
-    caminho([[giro.x - ((giro.x - giro.meio[0]) / l) * 20 * px, giro.y - ((giro.y - giro.meio[1]) / l) * 20 * px], [giro.x, giro.y]])
-    contornar(LATAO, 1.6)
-    bolinha(giro.x, giro.y, emCima && emCima.gira ? CREME : LATAO, 8)
+  }
+  const ALCAS = {
+    ponto: ({ x, y }, aqui) => bolinha(x, y, aqui ? LATAO : CREME, aqui ? 7.5 : 6),
+    novo({ x, y }, aqui) {
+      const u = (aqui ? 7.5 : 4.4) * px
+      caminho([[x, y - u], [x + u, y], [x, y + u], [x - u, y]], true)
+      sobre.fillStyle = aqui ? LATAO : 'rgba(255, 243, 218, 0.62)'
+      sobre.fill()
+      sobre.strokeStyle = 'rgba(20, 14, 8, 0.8)'
+      sobre.lineWidth = 1.4 * px
+      sobre.stroke()
+      if (aqui) mais(x, y)
+    },
+    lado: ({ x, y }, aqui) => quadradinho(x, y, aqui),
+    tam: ({ x, y }, aqui) => quadradinho(x, y, aqui),
+    girar({ x, y, meio, presa }, aqui) {
+      if (presa) {
+        // A da casa fica na frente dela, presa por um fio curto.
+        const l = comprimento(x - meio[0], y - meio[1]) || 1
+        caminho([[x - ((x - meio[0]) / l) * 20 * px, y - ((y - meio[1]) / l) * 20 * px], [x, y]])
+        contornar(LATAO, 1.6)
+      }
+      disco(x, y, aqui)
+      sobre.beginPath()
+      sobre.arc(x, y, 4.8 * px, -0.5, 4.2)
+      sobre.stroke()
+      ponta(x + Math.cos(-0.5) * 4.8 * px, y + Math.sin(-0.5) * 4.8 * px, -0.5 - Math.PI / 2)
+    },
+    mover({ x, y }, aqui) {
+      disco(x, y, aqui)
+      const u = 5.6 * px
+      sobre.beginPath()
+      sobre.moveTo(x - u, y)
+      sobre.lineTo(x + u, y)
+      sobre.moveTo(x, y - u)
+      sobre.lineTo(x, y + u)
+      sobre.stroke()
+      for (let k = 0; k < 4; k += 1) ponta(x + Math.cos((k * Math.PI) / 2) * u, y + Math.sin((k * Math.PI) / 2) * u, (k * Math.PI) / 2)
+    },
+  }
+  function quadradinho(x, y, aqui) {
+    const u = (aqui ? 6 : 4.6) * px
     sobre.beginPath()
-    sobre.arc(giro.x, giro.y, 3.6 * px, 0.6, 5.4)
-    sobre.strokeStyle = '#1c1608'
-    sobre.lineWidth = 1.5 * px
+    sobre.rect(x - u, y - u, u * 2, u * 2)
+    sobre.fillStyle = aqui ? LATAO : CREME
+    sobre.fill()
+    sobre.strokeStyle = 'rgba(20, 14, 8, 0.85)'
+    sobre.lineWidth = 1.6 * px
     sobre.stroke()
+  }
+  /** O disco das alças de mover e girar; deixa o traço pronto para o desenho de dentro. */
+  function disco(x, y, aqui) {
+    sobre.beginPath()
+    sobre.arc(x, y, (aqui ? 13.5 : 12) * px, 0, 7)
+    sobre.fillStyle = aqui ? LATAO : DISCO
+    sobre.fill()
+    sobre.strokeStyle = aqui ? TINTA : LATAO
+    sobre.lineWidth = 1.4 * px
+    sobre.stroke()
+    sobre.strokeStyle = sobre.fillStyle = aqui ? TINTA : CREME
+    sobre.lineWidth = 1.6 * px
+  }
+  /** A pontinha de uma seta, virada para `rumo`. */
+  function ponta(x, y, rumo) {
+    const u = 3.4 * px
+    const [co, si] = [Math.cos(rumo), Math.sin(rumo)]
+    caminho([[x + co * u, y + si * u], [x - si * u * 0.8, y + co * u * 0.8], [x + si * u * 0.8, y - co * u * 0.8]], true)
+    sobre.fill()
   }
   function mais(x, y) {
     const u = 3 * px
@@ -506,7 +617,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     sobre.lineTo(x + u, y)
     sobre.moveTo(x, y - u)
     sobre.lineTo(x, y + u)
-    sobre.strokeStyle = '#1c1608'
+    sobre.strokeStyle = TINTA
     sobre.lineWidth = 1.6 * px
     sobre.stroke()
   }

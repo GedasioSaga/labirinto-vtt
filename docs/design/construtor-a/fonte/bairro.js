@@ -25,8 +25,10 @@ const SOBRA_DA_RUA = 2.5
 const TOCO = 6
 /** A rua que ele puxa ao lado de uma que nasceu sozinha toma o lugar dela. */
 const [AO_LADO, QUASE_TODA] = [8, 0.6]
+/** Diferença de chão que é só o arredondamento do contorno, em quadrados. */
+const NEM_MUDOU = 8
 /** Cada casa de um lugar vazio, em quadrados de beira. */
-const BEIRA_DE_UMA_CASA = 6
+const BEIRA_DE_UMA_CASA = 12
 
 const noContorno = (contorno) => {
   const caixa = caixaDosPontos(contorno)
@@ -88,11 +90,14 @@ export function tirarPontoDoBairro(c, id, k) {
   if (p.length < 4) return { ok: false, frase: 'Um bairro precisa de pelo menos 3 pontos.' }
   return mudarForma(c, id, { p: p.filter((_, i) => i !== k) }, 'Tirar um ponto')
 }
-/** O pincel que aumenta (`mais`) ou diminui o bairro. */
-export function pincelDaForma(c, id, linha, raio, mais) {
-  const zona = c.pega('zonas', id)
-  const p = juntarManchas([contornoDoBairro(zona)], mais ? [{ linha, raio }] : [], mais ? [] : [{ linha, raio }])
+/** O traço que aumenta (`mais`) ou diminui o bairro: uma pincelada (`linha` e `raio`) ou um `contorno`. */
+export function somarForma(c, id, { linha, raio, contorno }, mais) {
+  const dele = contornoDoBairro(c.pega('zonas', id))
+  const p = linha ? juntarManchas([dele], mais ? [{ linha, raio }] : [], mais ? [] : [{ linha, raio }]) : mais ? juntarManchas([dele, contorno], []) : tirarContornos(dele, [contorno])
   if (!p) return { ok: false, frase: 'Sobraria pouco do bairro. Para tirar tudo, use Apagar.' }
+  if (Math.abs(area(p) - area(dele)) < NEM_MUDOU) return { ok: false, frase: mais ? 'Este pedaço já é do bairro. Pinte para fora da beira dele.' : 'O pincel não passou por cima do bairro.' }
+  // O pedaço solto não aumenta nada: o contorno é um só, e o bairro pularia para lá.
+  if (mais && dele.filter((v) => distanciaAoContorno(p, ...v) < 1.5).length < dele.length * QUASE_TODA) return { ok: false, frase: 'Comece encostado no bairro: o pedaço novo precisa tocar nele.' }
   return mudarForma(c, id, { p: contornoEnxuto(p, PONTOS_DO_PINCEL) }, mais ? 'Aumentar o bairro' : 'Diminuir o bairro')
 }
 
@@ -188,9 +193,11 @@ const naAgua = (c) => { const campo = c.campo(); return (x, y) => aguaEm(campo, 
 
 /** Outras ruas e outras casas no mesmo contorno. O que ele mexeu ou trancou fica. */
 export function refazerBairro(c, id) {
-  return fazer(c, 'Refazer o bairro', meioDe(c.pega('zonas', id).p), () => {
-    const zona = c.mesa.troca('zonas', id, { semente: c.pega('zonas', id).semente + 1 })
+  const antes = c.pega('zonas', id)
+  return fazer(c, 'Refazer o bairro', antes.p ? meioDe(antes.p) : null, () => {
+    const zona = c.mesa.troca('zonas', id, { semente: antes.semente + 1 })
     tirarAsDele(c, zona)
+    if (!zona.p) return id
     tomarChao(c, zona, () => true)
     encherDeRuas(c, zona)
     return id
@@ -447,6 +454,18 @@ export function mudarLugar(c, id, partes, nome) {
     return id
   })
 }
+/** O pincel de apagar: casas, plantas ou as duas. O que está trancado fica. */
+export function apagarNaMancha(c, { dentro, caixa, meio }, { casas, plantas }) {
+  return fazer(c, 'Apagar com o pincel', meio, () => {
+    const some = []
+    if (casas) for (const { casa } of c.casas.perto(caixa)) if (!casa.trancada && dentro(casa.x, casa.y)) some.push({ tabela: 'casas', id: casa.id })
+    if (plantas) for (const p of c.plantas.perto(caixa)) if (dentro(p.x, p.y)) some.push({ tabela: 'plantas', id: p.id })
+    if (!some.length) throw new Recusa('Não há nada disso aqui para apagar.')
+    apagarVarios(c, some)
+    return some.length
+  })
+}
+
 /** Um pedaço do bairro vira outra coisa; com o tipo do próprio bairro, volta a ser dele. */
 export function encherPedaco(c, mancha, jeito) {
   if (ZONAS[jeito.tipo].vazia) return apagarZona(c, mancha)

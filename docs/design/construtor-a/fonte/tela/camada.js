@@ -1,12 +1,16 @@
-/** AS VISTAS: a cor de cada casa ou rua por cima do mapa, os lotes à espera, e o nome dos bairros. Só se refaz quando a câmera ou a cidade muda. */
-import { entre, sorte } from '../../../cidades/fonte/contas.js'
+/** AS VISTAS: a cor de cada casa ou rua por cima do mapa, os lotes à espera, e os nomes que ele escreveu. Só se refaz quando a câmera ou a cidade muda. */
+import { entre, medirLinha, sorte } from '../../../cidades/fonte/contas.js'
+import { meioDoContorno } from '../arruar.js'
 import { cantosDaCasa } from '../cidade.js'
+import { ehFechada, tracoDe } from './selecao.js'
 import { VISTAS, ZONAS } from '../catalogo.js'
 import { fichaDaGente } from '../gente.js'
 
 const TONS = 14
 /** Casa com esta gente está cheia. */
 const CHEIA = 14
+/** De quantos pixels por quadrado em diante o nome de uma casa cabe na tela. */
+const NOME_DA_CASA = 9
 /** Quantas viagens numa rua contam como rua cheia. */
 const RUA_CHEIA = 26
 
@@ -49,7 +53,7 @@ export function criarCamada({ app, ctx, passeio }) {
       if (comZonas) asZonas(janela, px)
       else osLotes(janela, px)
     }
-    if (comZonas || app.mostra.nomes) osNomes(vista, px)
+    if (app.mostra.nomes) osNomes(px)
   }
 
   const juntar = (caixotes, chave, P) => {
@@ -127,14 +131,16 @@ export function criarCamada({ app, ctx, passeio }) {
     ctx.lineWidth = px
   }
 
-  function osNomes(vista, px) {
+  /** Só o que ele escreveu: nada no mapa ganha nome sozinho. */
+  function osNomes(px) {
     if (nomes.versao !== c.versao) nomes = { versao: c.versao, lista: ondeFicam() }
     ctx.textAlign = 'center'
-    for (const { x, y, nome, cor } of nomes.lista) {
+    for (const { x, y, nome, cor, tamanho, deCasa } of nomes.lista) {
+      if (deCasa && 1 / px < NOME_DA_CASA) continue
       ctx.save()
       ctx.translate(x, y)
       ctx.scale(px, px)
-      ctx.font = "600 16px 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif"
+      ctx.font = `600 ${tamanho}px 'Sitka Banner', 'Sitka Display', Sitka, Constantia, Georgia, serif`
       ctx.lineWidth = 5
       ctx.lineJoin = 'round'
       ctx.strokeStyle = 'rgba(20, 14, 8, 0.88)'
@@ -144,19 +150,29 @@ export function criarCamada({ app, ctx, passeio }) {
       ctx.restore()
     }
   }
-  /** O nome fica em cima da casa mais do meio do bairro, não no meio de uma curva vazia. */
   function ondeFicam() {
-    const porZona = new Map()
-    for (const casa of c.mesa.t.casas.values()) {
-      if (!porZona.has(casa.zona)) porZona.set(casa.zona, [])
-      porZona.get(casa.zona).push(casa)
+    const o = []
+    const por = ([x, y], nome, resto) => o.push({ x, y, nome, cor: '#fff3da', tamanho: 15, ...resto })
+    const comNome = (tabela) => [...c.mesa.t[tabela].values()].filter((r) => r.nome)
+    for (const z of comNome('zonas')) {
+      const meio = z.p ? meioDoContorno(tracoDe('zonas', z)) : noMeioDasCasas(z.id)
+      if (meio) por(meio, z.nome, { tamanho: 18 })
     }
-    return [...porZona].filter(([, casas]) => casas.length > 2).map(([id, casas]) => {
-      const z = c.pega('zonas', id)
-      const [mx, my] = ['x', 'y'].map((e) => casas.reduce((s, o) => s + o[e], 0) / casas.length)
-      const casa = casas.reduce((m, o) => (Math.hypot(o.x - mx, o.y - my) < Math.hypot(m.x - mx, m.y - my) ? o : m))
-      return { x: casa.x, y: casa.y, nome: z.nome, cor: '#fff3da' }
-    })
+    for (const tabela of ['ruas', 'areas', 'aguas', 'obras', 'muros']) for (const r of comNome(tabela)) {
+      const traco = tracoDe(tabela, r)
+      const medida = medirLinha(traco)
+      por(ehFechada(tabela, r) && tabela !== 'muros' ? meioDoContorno(traco) : medida.em(medida.total / 2), r.nome, { cor: tabela === 'aguas' && r.faz !== 'terra' ? '#d5ecf3' : '#fff3da' })
+    }
+    for (const casa of comNome('casas')) por([casa.x, casa.y], casa.nome, { deCasa: true, tamanho: 13 })
+    return o
+  }
+  /** Bairro só pintado não tem contorno: o nome fica em cima da casa mais do meio dele. */
+  function noMeioDasCasas(id) {
+    const casas = [...c.mesa.t.casas.values()].filter((o) => o.zona === id)
+    if (!casas.length) return null
+    const [mx, my] = ['x', 'y'].map((e) => casas.reduce((s, o) => s + o[e], 0) / casas.length)
+    const casa = casas.reduce((m, o) => (Math.hypot(o.x - mx, o.y - my) < Math.hypot(m.x - mx, m.y - my) ? o : m))
+    return [casa.x, casa.y]
   }
 
   return { desenhar }

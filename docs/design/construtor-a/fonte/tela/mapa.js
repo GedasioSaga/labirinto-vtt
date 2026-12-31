@@ -4,6 +4,7 @@
  */
 import { entre } from '../../../cidades/fonte/contas.js'
 import { crescer } from '../gestos.js'
+import { continuarRuas } from '../bairro.js'
 import { COMECO } from '../mundo.js'
 
 /** Quantos pixels da tela tem um quadrado, de perto e ao abrir. */
@@ -16,6 +17,8 @@ const FOLEGO = 7
 const FOLEGO_DO_GESTO = 14
 /** Andar menos que isto, em pixels, é clique. */
 const TREMIDA = 5
+/** Espaço entre os painéis e o que se pendura no mapa, em pixels. */
+const BEIRA = 12
 
 export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferramentas, desenhos, aoQuadro }) {
   const { c } = app
@@ -28,13 +31,16 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
   let restoDeCasa = 0
   let antes = performance.now()
   const teclas = new Set()
-  const mapa = { vista, irPara, zoom, inteira, pedir: () => { sujo = true }, naTela, folga: () => (7 * dpr()) / vista.escala, dpr, janela, tecla, soltarTeclas }
+  /** O pedaço da tela que os painéis deixam livre, em pixels: `[x0, y0, x1, y1]`. */
+  let semPaineis = [0, 0, 1, 1]
+  const mapa = { vista, irPara, zoom, inteira, pedir: () => { sujo = true }, naTela, folga: () => (7 * dpr()) / vista.escala, dpr, janela, livre: () => semPaineis, janelaLivre, voltar, tecla, soltarTeclas }
 
   c.folego = FOLEGO_DO_GESTO
   medir()
   vista.escala = AO_ABRIR * dpr()
   irPara(COMECO[0] + 8, COMECO[1] - 2)
   new ResizeObserver(medir).observe(canvas)
+  new ResizeObserver(medirPaineis).observe(document.querySelector('.pe'))
 
   const chao = sobre.canvas
   chao.addEventListener('pointerdown', desce)
@@ -55,6 +61,18 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
       cv.height = Math.max(1, Math.round(h * dpr()))
     }
     prender()
+    medirPaineis()
+  }
+  function medirPaineis() {
+    const { clientWidth: w, clientHeight: h } = canvas.parentElement
+    const [esquerda, embaixo] = app.jogadora ? [0, 0] : [document.querySelector('#ficha').offsetWidth + BEIRA, document.querySelector('.pe').offsetHeight + BEIRA]
+    semPaineis = [esquerda + BEIRA, BEIRA, w - BEIRA, h - embaixo - BEIRA]
+  }
+  /** O mesmo pedaço livre, em quadrados do mapa. */
+  function janelaLivre() {
+    const lado = dpr() / vista.escala
+    const [x0, y0, x1, y1] = semPaineis
+    return [vista.x + x0 * lado, vista.y + y0 * lado, vista.x + x1 * lado, vista.y + y1 * lado]
   }
 
   /** O mapa nunca some da tela, e sempre sobra um pouco de beira para puxar o que está no canto. */
@@ -73,6 +91,12 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
     const [mx, my] = meioLivre()
     vista.x = x - mx / vista.escala
     vista.y = y - my / vista.escala
+    prender()
+  }
+  /** A câmera de onde ele parou, ao abrir a cidade guardada. */
+  function voltar({ x, y, escala }) {
+    if (![x, y, escala].every(Number.isFinite)) return
+    Object.assign(vista, { x, y, escala: escala * dpr() })
     prender()
   }
   /** O meio do pedaço de mapa que os painéis deixam à vista. */
@@ -132,8 +156,7 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
   }
   function sobe(e) {
     if (levando) {
-      // O botão direito parado larga o que está na mão, como Esc.
-      if (!levando.andou && levando.botao === 2) ferramentas.esc()
+      if (!levando.andou && levando.botao === 2) ferramentas.direito(lugar(e))
       levando = null
       delete chao.dataset.levando
     } else if (e.button === 0) ferramentas.sobe(lugar(e))
@@ -153,7 +176,8 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
     if (!app.ocupada && !c.lotesEmDia()) {
       c.atualizarLotes(performance.now() + FOLEGO)
       desenhos.sujar()
-    } else if (!app.ocupada) crescerUmPouco(dt)
+    } else if (!app.ocupada && c.porAbrir.size && !c.mesa.desfeitos.length) continuarRuas(c, performance.now() + FOLEGO)
+    else if (!app.ocupada) crescerUmPouco(dt)
     if (ponte.passar()) sujo = true
     if (app.relogio && !app.jogadora) app.hora = (app.hora + dt / 45) % 24
     if (sujo || azulejos.trocando()) {
@@ -170,6 +194,13 @@ export function criarMapa({ app, canvas, vistas, sobre, azulejos, ponte, ferrame
   function crescerUmPouco(dt) {
     // Com um "refazer" à espera, nascer casa jogaria fora o que ele desfez: a cidade espera ele decidir.
     if (app.ritmo === 'parado' || c.mesa.desfeitos.length || ferramentas.ocupada()) return
+    if (app.pressa) {
+      // O bairro que ele acabou de desenhar se enche já; o resto da cidade espera a vez dele.
+      const ate = performance.now() + FOLEGO
+      const nascidas = crescer(c, 1e6, app.pressa, ate)
+      if (!nascidas.length && performance.now() < ate) app.pressa = null
+      return avisar(nascidas)
+    }
     const fila = c.quantasVagas()
     if (!fila) return
     if (app.ritmo === 'hora') return avisar(crescer(c, 1e6, null, performance.now() + FOLEGO))

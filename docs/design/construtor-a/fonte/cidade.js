@@ -577,6 +577,8 @@ export class Cidade {
     const campo = this.campo()
     const [i0, j0] = [Math.floor(x * 2), Math.floor(y * 2)]
     if (i0 < 0 || j0 < 0 || i0 >= M.L || j0 >= M.A || M.m[j0 * M.L + i0] || aguaEm(campo, x, y) > -0.2) return null
+    // Rua sem saída na beira do bairro não deixa o quarteirão aberto: a beira dele também fecha.
+    const { contorno } = this.bairros.get(this.donoDoChao(x, y)?.id) || {}
     const dentro = new Set([j0 * M.L + i0])
     const fila = [j0 * M.L + i0]
     const caixa = [i0, j0, i0, j0]
@@ -591,7 +593,8 @@ export class Cidade {
       if (i === 0 || j === 0 || i === M.L - 1 || j === M.A - 1 || dentro.size > MAIOR_QUARTEIRAO * 4) { aberto = true; break }
       for (const v of [q - 1, q + 1, q - M.L, q + M.L]) {
         if (dentro.has(v) || M.m[v]) continue
-        if (aguaEm(campo, ((v % M.L) + 0.5) / 2, (Math.floor(v / M.L) + 0.5) / 2) > -0.2) continue
+        const [vx, vy] = [((v % M.L) + 0.5) / 2, (Math.floor(v / M.L) + 0.5) / 2]
+        if ((contorno && !dentroDoContorno(contorno, vx, vy)) || aguaEm(campo, vx, vy) > -0.2) continue
         dentro.add(v)
         fila.push(v)
       }
