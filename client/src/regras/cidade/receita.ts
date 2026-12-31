@@ -5,7 +5,9 @@
  */
 import type { BotaoDaCidade, CidadePronta, EscolhasDaCidade } from '../../types/mapa/cidade'
 import type { TipoDaCidade } from '../../types/mapa/cidadeDoMar'
+import type { QualTerreno } from '../../types/mapa/terrenoDaCidade'
 import { isRecord } from '../../lib/fio/validar'
+import { TERRENOS, terrenoDeFabrica } from './emVolta/escolhasDoTerreno'
 import { ESTILO_DE_FABRICA, LUZES_DE_FABRICA, MOINHOS_DE_FABRICA } from './estilo'
 import { TIPOS_DE_CIDADE, comOTipo } from './mar/escolhas'
 import { ESCOLHAS_DA_CIDADE, TETO_DA_SEMENTE, escolhasLidas } from './pronta/escolhas'
@@ -19,9 +21,11 @@ interface Campo {
 }
 
 /** As escolhas do tipo da cidade vão sem o nome do grupo: `forma`, e não `ilhas.forma`. */
-const GRUPOS_DO_TIPO: ReadonlySet<string> = new Set(['costa', 'ilhas', 'noMar'])
+const GRUPOS_DO_TIPO: ReadonlySet<string> = new Set(['costa', 'ilhas', 'noMar', 'imperio'])
 const NOME_CURTO: Readonly<Record<string, string>> = { luzes: 'luz', tamanhoDaPronta: 'tamanho' }
 const COM_ESTILO = 'estilo=branca'
+/** Vem antes das réguas do terreno: é ele que diz quais existem. */
+const COM_TERRENO = 'terreno='
 
 const emTexto = (v: unknown): string => (v === true ? 'sim' : v === false ? 'nao' : v === null ? 'auto' : Array.isArray(v) ? v.join(',') : String(v))
 function emValor(texto: string): unknown {
@@ -32,21 +36,24 @@ function emValor(texto: string): unknown {
 
 const partesDe = (v: unknown): readonly [string, unknown][] => (isRecord(v) ? Object.entries(v) : [])
 const camposDe = (escolhas: EscolhasDaCidade): readonly Campo[] => partesDe(escolhas).flatMap(([grupo, v]): Campo[] => {
-  if (grupo === 'tipo' || v === undefined) return []
+  // As muralhas da capital são as dela, no grupo do tipo.
+  if (grupo === 'tipo' || v === undefined || (grupo === 'muralhas' && escolhas.tipo === 'imperio')) return []
   if (!isRecord(v)) return [{ nome: (NOME_CURTO[grupo] ?? grupo).toLowerCase(), caminho: [grupo], valor: emTexto(v) }]
   return partesDe(v).map(([dentro, dele]) => ({ nome: `${GRUPOS_DO_TIPO.has(grupo) ? '' : `${grupo}.`}${dentro}`.toLowerCase(), caminho: [grupo, dentro], valor: emTexto(dele) }))
 })
 
 /** A cidade deste tipo sem nenhuma escolha do mestre, com tudo o que se pode escolher nela. */
-const deFabrica = (tipo: TipoDaCidade | 'murada'): EscolhasDaCidade => ({ ...comOTipo(ESCOLHAS_DA_CIDADE, tipo, {}), luzes: LUZES_DE_FABRICA, estilo: ESTILO_DE_FABRICA, moinhos: MOINHOS_DE_FABRICA })
+const deFabrica = (tipo: TipoDaCidade | 'murada', qual: QualTerreno = 'deserto'): EscolhasDaCidade => (
+  { ...comOTipo(ESCOLHAS_DA_CIDADE, tipo, {}), luzes: LUZES_DE_FABRICA, terreno: terrenoDeFabrica(qual), ...(tipo === 'imperio' ? {} : { estilo: ESTILO_DE_FABRICA, moinhos: MOINHOS_DE_FABRICA }) }
+)
 
 export function receitaEmTexto({ semente, botao, escolhas }: ReceitaDaCidade): string {
-  const { tipo = 'murada', casas, estilo } = escolhas
-  const jaSeSabe = new Map(camposDe(deFabrica(tipo)).map(({ nome, valor }) => [nome, valor]))
+  const { tipo = 'murada', casas, estilo, terreno } = escolhas
+  const jaSeSabe = new Map(camposDe(deFabrica(tipo, terreno?.qual)).map(({ nome, valor }) => [nome, valor]))
   // Quantas casas o Encher pede vai em `cheia`; o tamanho da pronta só vale na murada, e sem o Encher.
-  const calados = new Set(['casas', ...(botao === 'encher' || tipo !== 'murada' ? ['tamanho'] : [])])
+  const calados = new Set(['casas', 'terreno.qual', ...(botao === 'encher' || tipo !== 'murada' ? ['tamanho'] : [])])
   const mudadas = camposDe({ ...escolhas, luzes: escolhas.luzes ?? 0 }).filter(({ nome, valor }) => !calados.has(nome) && jaSeSabe.get(nome) !== valor)
-  return [tipo, semente, ...(botao === 'encher' ? [`cheia=${casas}`] : []), ...(estilo === undefined ? [] : [COM_ESTILO]), ...mudadas.map(({ nome, valor }) => `${nome}=${valor}`)].join(' ')
+  return [tipo, semente, ...(botao === 'encher' ? [`cheia=${casas}`] : []), ...(estilo === undefined ? [] : [COM_ESTILO]), ...(terreno === undefined ? [] : [`${COM_TERRENO}${terreno.qual}`]), ...mudadas.map(({ nome, valor }) => `${nome}=${valor}`)].join(' ')
 }
 
 /** Há mais do que um número no texto: é uma receita, e não a semente. */
@@ -61,8 +68,9 @@ export function lerReceita(texto: string): ReceitaDaCidade | { readonly erro: st
   const semente = Number(numero)
   if (numero === '' || !Number.isInteger(semente) || semente < 0 || semente >= TETO_DA_SEMENTE) return { erro: `Depois do tipo vem a semente, um número inteiro como 123456. Veio "${numero}".` }
 
-  const conhecidos = new Map(camposDe(deFabrica(tipo)).map((c) => [c.nome, c]))
-  const cru: Record<string, unknown> = { tipo, luzes: LUZES_DE_FABRICA }
+  const qual = TERRENOS.find((t) => partes.includes(`${COM_TERRENO}${t.id}`))?.id
+  const conhecidos = new Map(camposDe(deFabrica(tipo, qual === 'ferro' ? 'ferro' : 'deserto')).filter(({ caminho }) => caminho[0] !== 'terreno' || (qual !== undefined && qual !== 'grama')).map((c) => [c.nome, c]))
+  const cru: Record<string, unknown> = { tipo, luzes: LUZES_DE_FABRICA, ...(qual === undefined || qual === 'grama' ? {} : { terreno: { qual } }) }
   const pedidos: { readonly parte: string; readonly nome: string; readonly valor: unknown }[] = []
   let botao: BotaoDaCidade = 'pronta'
   for (const parte of partes) {
@@ -70,6 +78,7 @@ export function lerReceita(texto: string): ReceitaDaCidade | { readonly erro: st
       cru.estilo = isRecord(cru.estilo) ? cru.estilo : {}
       continue
     }
+    if (qual !== undefined && parte === `${COM_TERRENO}${qual}`) continue
     const [pedido, escrito = ''] = parte.split('=')
     if (pedido === 'cheia') botao = 'encher'
     const nome = pedido === 'cheia' ? 'casas' : pedido

@@ -7,7 +7,9 @@ import type { EscolhasDaCidade, EscolhasDoBairro, PaletaDoBairro } from '../../.
 import { entre, mistura, sorte, type Ponto } from '../contas'
 import { ESCOLHAS_PADRAO } from '../gestos'
 import { MURALHA_PADRAO, type MedidasDaMuralha } from '../muralha'
-import type { FeitioDaObra, TerraDoMar, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
+import type { FeitioDoMestre, TerraDoMar, TravessiaDaRua } from '../../../types/mapa/cidadeDoMar'
+import type { AquedutoDoMapa, ClasseDoBairro } from '../../../types/mapa/imperio'
+import type { LugarDoMonumento } from '../imperio/capital'
 import type { MarDoPlano } from '../mar/campo'
 import type { ChaoDaRua } from '../ruas'
 
@@ -16,7 +18,7 @@ export interface RuaDaPlanta {
   readonly largura: number
   readonly chao: ChaoDaRua
   /** Cais, píer ou quebra-mar. */
-  readonly feitio?: Exclude<FeitioDaObra, 'costao'>
+  readonly feitio?: FeitioDoMestre
   /** Como ela cruza a água, quando não é a largura que decide. */
   readonly travessia?: TravessiaDaRua
 }
@@ -29,6 +31,8 @@ export interface MarcoDaPlanta {
 }
 
 export interface MarDaPlanta extends MarDoPlano {
+  /** É o canal da capital: a beira toda é parede de pedra, sem areia, e nada nela treme. */
+  readonly deCais?: true
   readonly marcos: readonly MarcoDaPlanta[]
   /** Quantos armazéns o mestre pediu atrás do cais. Ausente = os que couberem. */
   readonly armazens?: number
@@ -41,6 +45,8 @@ export interface BairroDaPlanta {
   readonly semente: number
   readonly paleta: PaletaDoBairro
   readonly escolhas: EscolhasDoBairro
+  /** Só na capital. */
+  readonly classe?: ClasseDoBairro
 }
 
 export interface MuroDaPlanta {
@@ -62,6 +68,11 @@ export interface PlantaDaCidade {
   readonly muralhas: readonly MuroDaPlanta[]
   /** Só na costeira e no arquipélago. */
   readonly mar?: MarDaPlanta
+  /** Só na capital. */
+  readonly monumentos?: readonly LugarDoMonumento[]
+  readonly aquedutos?: readonly Omit<AquedutoDoMapa, 'id'>[]
+  /** O que o mestre pediu e não coube nela. */
+  readonly avisos?: readonly string[]
   /** Das casas que couberem, no máximo estas nascem, divididas pelos bairros. Ausente = só o teto da cena segura. */
   readonly teto?: number
 }

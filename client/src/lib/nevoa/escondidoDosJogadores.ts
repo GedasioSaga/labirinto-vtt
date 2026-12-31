@@ -184,7 +184,7 @@ function semAsCasasDaSecreta(map: MapData, piso: number, { olhos, descobertas }:
   const doPiso = mapaDoPiso(map, piso)
   const abertas = new Set(salasSecretasPara(doPiso, olhos, descobertas).abertas.map((sala) => sala.id))
   const cidade = cidadeSemAsDaSecreta(map.cidade, secretRoomsOf(doPiso).filter((sala) => !abertas.has(sala.id)))
-  return cidade === map.cidade ? map : { ...map, cidade }
+  return cidade === map.cidade ? map : { ...map, walls: paredesSemPortoes(map.walls, map.cidade, cidade), cidade }
 }
 
 /**

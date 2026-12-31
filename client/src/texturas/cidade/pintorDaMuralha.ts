@@ -25,8 +25,8 @@ export interface FerramentasDoPintor {
 }
 
 export interface PintorDaMuralha {
-  /** `tintas` = as da cidade branca: o muro fica caiado, e toda torre tem chapéu na cor dos detalhes. */
-  trocar: (muro: readonly PecaDoMuro[], tintas?: TintasDaCasa) => void
+  /** `tintas` = as da cidade branca: o muro fica caiado, e toda torre tem chapéu na cor dos detalhes. `deQual` = a pedra do império desta cidade. */
+  trocar: (muro: readonly PecaDoMuro[], tintas?: TintasDaCasa, deQual?: Cor) => void
   temAqui: (T: Azulejo) => boolean
   somarSombras: (T: Azulejo) => void
   pintar: (T: Azulejo) => void
@@ -93,8 +93,8 @@ export function criarPintorDaMuralha({ lado, cadaPixel, por, escurecer, somarSom
   /** Os rascunhos só nascem na primeira muralha: são 4 MB. */
   let rascunho: { readonly perto: Float32Array; readonly aoLongo: Float32Array; readonly dirX: Float32Array; readonly dirY: Float32Array } | null = null
 
-  function trocar(muro: readonly PecaDoMuro[], tintas?: TintasDaCasa): void {
-    pedra = tintas === undefined ? PEDRA_DO_MURO : daCor(tintas.parede, (v) => v * CAL_NO_MURO)
+  function trocar(muro: readonly PecaDoMuro[], tintas?: TintasDaCasa, deQual: Cor = PEDRA_DO_MURO): void {
+    pedra = tintas === undefined ? deQual : daCor(tintas.parede, (v) => v * CAL_NO_MURO)
     doEstilo = tintas?.tinta ?? null
     trechos = new Blocos(16)
     torres = new Blocos(16)

@@ -11,12 +11,12 @@ export function campoDaCena({ mar, ruas }: Pick<CenaDaCidade, 'mar' | 'ruas'>): 
   const cais = ruas.filter((r) => r.obra?.feitio === 'cais')
   const pronto = feitos.get(mar)
   if (pronto !== undefined && pronto.cais.length === cais.length && pronto.cais.every((r, i) => r.linha === cais[i].linha && r.largura === cais[i].largura)) return pronto.campo
-  const { contorno, ilhas, bancos, largura, altura } = mar
-  const campo = campoGuardado({ contorno, ilhas, bancos }, largura, altura, cais.map((r) => ({ p: r.linha, largura: r.largura })))
+  const { contorno, ilhas, bancos, deCais, largura, altura } = mar
+  const campo = campoGuardado({ contorno, ilhas, bancos, deCais }, largura, altura, cais.map((r) => ({ p: r.linha, largura: r.largura })))
   feitos.set(mar, { cais, campo })
   return campo
 }
 
 /** O campo sem calçamento nenhum: é nele que o cais novo procura a margem. */
 export const campoSemCais = ({ mar }: Pick<CenaDaCidade, 'mar'>): CampoDoMar | null =>
-  mar === undefined ? null : campoGuardado({ contorno: mar.contorno, ilhas: mar.ilhas, bancos: mar.bancos }, mar.largura, mar.altura, [])
+  mar === undefined ? null : campoGuardado({ contorno: mar.contorno, ilhas: mar.ilhas, bancos: mar.bancos, deCais: mar.deCais }, mar.largura, mar.altura, [])
