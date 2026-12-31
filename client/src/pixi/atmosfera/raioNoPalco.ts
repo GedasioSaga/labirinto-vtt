@@ -100,6 +100,8 @@ export interface RaiosNoPalco {
   /** No chão, embaixo das fichas. */
   readonly chao: Container
   cair: (raio: { readonly x: number; readonly y: number; readonly forca: number; readonly semente: number }, t: number) => void
+  /** Só o queimado no chão, sem luz: o raio que não coube na fila. */
+  marcar: (ponto: { readonly x: number; readonly y: number; readonly semente: number }, t: number) => void
   /** Anda um quadro. Devolve o raio mais novo ainda aceso, para o céu clarear em volta dele. */
   quadro: (t: number, semMovimento: boolean) => { readonly x: number; readonly y: number; readonly forca: number } | null
   readonly vivo: (t: number, semMovimento: boolean) => boolean
@@ -130,9 +132,14 @@ export function criarRaiosNoPalco({ grid, umPx }: { readonly grid: () => number;
     }
   }
 
+  function marcar({ x, y, semente }: { readonly x: number; readonly y: number; readonly semente: number }, t: number): void {
+    marcados = [...marcados.slice(-11), { x, y, t, semente }]
+  }
+
   return {
     ar,
     chao,
+    marcar,
     cair({ x, y, forca, semente }, t) {
       if (acesos.length >= NO_MAXIMO) acesos.shift()?.no.destroy({ children: true })
       const casa = grid()
@@ -143,7 +150,7 @@ export function criarRaiosNoPalco({ grid, umPx }: { readonly grid: () => number;
       no.addChild(galhos, tronco)
       ar.addChildAt(no, 0)
       acesos.push({ no, galhos, inicio: t, forca, x, y, semente })
-      marcados = [...marcados.slice(-11), { x, y, t, semente }]
+      marcar({ x, y, semente }, t)
     },
     quadro(t, semMovimento) {
       const dura = duraOClarao(semMovimento)

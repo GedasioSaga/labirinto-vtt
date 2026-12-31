@@ -65,7 +65,7 @@ export const RECEITAS: Readonly<Record<IdDaAtmosfera, ReceitaDaAtmosfera>> = {
   pantano: receita('Neblina do pântano', 'Névoa verde e baixa; só os telhados saem dela', { direcao: 'L', forca: 8 }, {
     corDaLuz: '#747a58', luz: 0.78, nuvens: 0.2, tamanhoDaNuvem: 0.7, velocidadeDaNuvem: 0.1,
     nevoa: 0.8, densidadeDaNevoa: 0.85, alturaDaNevoa: 'cintura', corDaNevoa: '#93a184',
-    vinheta: 0.2, corDaVinheta: '#141a10', som: 0.25,
+    vinheta: 0.2, corDaVinheta: '#141a10', som: 0.6,
   }),
   areia: receita('Tempestade de areia', 'Areia deitada em ondas e o ar cor de barro', { direcao: 'L', forca: 90 }, {
     corDaLuz: '#c9803a', luz: 0.7, areia: 0.9, brancura: 0.8, corDaBrancura: '#c49a62', nuvens: 0.2, tamanhoDaNuvem: 0.5, velocidadeDaNuvem: 0.8,
@@ -105,5 +105,8 @@ export function numerosNaTela(escolha: Pick<EscolhaDaAtmosfera, 'pronta' | 'ajus
   for (const campo of CAMPOS_COM_FORCA) comForca[campo] = Math.min(1, n[campo] * n.forca)
   return comForca
 }
+
+/** Alguma coisa se vê, cai ou soa. Em "Limpo" nada: a tela dela pode parar de desenhar como se não houvesse atmosfera. */
+export const fazAlgo = (n: NumerosDaAtmosfera): boolean => n.raiosPorMinuto > 0 || CAMPOS_COM_FORCA.some((campo) => campo !== 'clarao' && campo !== 'tremor' && n[campo] > 0)
 
 export const ondeCai = ({ pronta, onde }: Pick<EscolhaDaAtmosfera, 'pronta' | 'onde'>): OndeCaiORaio => onde ?? RECEITAS[pronta].onde

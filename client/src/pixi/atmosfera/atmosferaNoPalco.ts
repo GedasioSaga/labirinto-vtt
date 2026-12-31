@@ -1,7 +1,7 @@
 import { CanvasSource, Container, type Renderer, type Ticker } from 'pixi.js'
 import { tremer } from '../../fechaduras/tremor'
-import { brilhoDoClarao, criarPortaoDoClarao, duraOClarao, raioDaJanela } from '../../regras/atmosfera/raios'
-import { NADA } from '../../regras/atmosfera/receitas'
+import { brilhoDoClarao, criarFilaDosRaios, duraOClarao, raioDaJanela, trovaoNaDistancia } from '../../regras/atmosfera/raios'
+import { fazAlgo, NADA } from '../../regras/atmosfera/receitas'
 import { criarAtmosferaNoTempo } from '../../regras/atmosfera/tempo'
 import { sorteioDoFogo, VOLTA_DO_RELOGIO_DO_AMBIENTE_S } from '../../regras/chuvaDeFogo'
 import type { Periodo, RegionPoint } from '../../types/map'
@@ -15,8 +15,9 @@ import { criarRaiosNoPalco } from './raioNoPalco'
  * cima do que cai). A chuva, a neve e a areia caem pelo Ambiente de sempre (`drawAmbiente.ts`), e a cor da luz entra na tinta da cena
  * (`tinta.ts`): as duas perguntam os números daqui (`numeros`), que andam aos poucos quando o mestre pediu.
  *
- * O raio do relógio cai na mesma hora em toda tela; o LUGAR dele só existe se alguém contou (`raio`). Sem lugar, o céu acende e troveja. Com
- * "menos movimento", o céu clareia devagar, nada treme e as nuvens param. Sem atmosfera e sem raio, o relógio dorme.
+ * O raio do relógio cai na mesma hora em toda tela; o LUGAR dele só existe se alguém contou (`raio`). Sem lugar, o céu acende e troveja; com
+ * lugar, o trovão segue a distância até quem ouve. TODO raio passa pela mesma fila, e nada mais aqui pisca: é o que segura as 3 piscadas por
+ * segundo. Com "menos movimento", o céu clareia devagar, nada treme e as nuvens param. Sem atmosfera e sem raio, o relógio dorme.
  */
 
 /** De quanto em quanto a troca "aos poucos" refaz os números (ms). */
@@ -27,6 +28,8 @@ const PERDEU_S = 0.5
 const LUGARES_MAX = 6
 /** O raio que o mestre solta sem atmosfera nenhuma ainda clareia e treme. */
 const SEM_ATMOSFERA = { clarao: 0.8, tremor: 0.4 } as const
+/** A luz em volta do raio segue o "Clarão" da atmosfera: no de fábrica das tempestades (0,8) ela é cheia, e em 0 não há. */
+const LUZ_DO_RAIO = 1.25
 const TREMOR = { ate: 5, duracaoMs: 460, seguros: [1, -0.8, 0.6, -0.4, 0.2] } as const
 /** Quanto a nuvem mais lenta e a mais rápida andam, em ladrilhos por segundo. */
 const NUVEM = { minima: 0.0012, maxima: 0.021 } as const
@@ -64,7 +67,9 @@ export interface AtmosferaNoPalco {
   /** 0 = na rua; 1 = na caverna. */
   setAbafado: (quanto: number) => void
   setPeriodo: (periodo: Periodo | null) => void
-  /** Sem `numero`: cai agora. Com ele: o raio do relógio, quando a hora dele chegar. */
+  /** De onde se ouve o trovão, em px de mundo: as fichas dela. Vazio = o meio da tela. */
+  setOuvidos: (pontos: readonly RegionPoint[]) => void
+  /** Sem `numero`: cai agora, ou logo depois do que ainda pisca. Com ele: o raio do relógio, quando a hora dele chegar. */
   raio: (raio: RaioNaTela) => void
   destruir: () => void
 }
@@ -84,6 +89,9 @@ export interface DepDaAtmosfera {
   readonly casaProtege: number
 }
 
+/** `jaAcendeu` = o lugar de um raio que esta tela já mostrou sem ele: só o risco, sem clarão nem trovão de novo. */
+type RaioNaFila = RaioNaTela & { readonly jaAcendeu?: boolean }
+
 export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
   const { renderer, mundo, relogio, semMovimento, tela, el } = dep
   const camada = (nome: string): Container => new Container({ label: nome, eventMode: 'none', interactiveChildren: false })
@@ -100,17 +108,18 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
 
   let ouvintes: Parameters<AtmosferaNoPalco['ligar']>[0] = {}
   let noTempo = criarAtmosferaNoTempo()
-  const portao = criarPortaoDoClarao()
+  const fila = criarFilaDosRaios<RaioNaFila>()
   const lugares = new Map<number, RegionPoint>()
   let cena: CenaDaAtmosfera = { id: '', largura: 1, altura: 1, grid: 1, vento: [0, 0], efeitos: false }
-  let temAlvo = false
   let estaEscuro = false
   let pronto = false
   let destruido = false
   let acordado = false
   let mostrando: NumerosDaAtmosfera = NADA
   let contadoEm = -Infinity
-  let ultimoNumero = -1
+  /** O último raio do relógio que entrou na fila, e o último que caiu. */
+  let [ultimoNumero, numeroCaido] = [-1, -1]
+  let ouvidos: readonly RegionPoint[] = []
   let clarao: { inicio: number; forca: number; foco: readonly [number, number] } | null = null
   let raioAceso: { x: number; y: number; forca: number } | null = null
   let [abafado, alvoAbafado] = [0, 0]
@@ -123,7 +132,7 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
     pronto = ok
   })
 
-  const vazia = (): boolean => !temAlvo && mostrando === NADA
+  const vazia = (): boolean => !fazAlgo(mostrando)
 
   function contarNumeros(agora: number): void {
     const andando = noTempo.andando(agora)
@@ -136,26 +145,50 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
     ouvintes.aoMudar?.()
   }
 
-  function cairAgora({ forca, atraso, ponto }: RaioNaTela, t: number): void {
-    const parada = semMovimento()
-    vezes += 1
+  function trovejar(forca: number, atraso: number, ponto: RegionPoint | undefined): void {
+    if (ponto === undefined) return ouvintes.aoTrovejar?.(forca, atraso)
+    const deOnde = ouvidos.length > 0 ? ouvidos : [mundo.toLocal({ x: renderer.screen.width / 2, y: renderer.screen.height / 2 })]
+    const doRaio = trovaoNaDistancia(Math.min(...deOnde.map((p) => Math.hypot(p.x - ponto.x, p.y - ponto.y))) / Math.max(1, cena.grid))
+    ouvintes.aoTrovejar?.(doRaio.forca, doRaio.atraso)
+  }
+
+  function cairAgora({ numero, forca, atraso, ponto: sabido, jaAcendeu = false }: RaioNaFila, t: number): void {
+    // O lugar pode ter chegado enquanto ele esperava a vez.
+    const ponto = sabido ?? (numero === undefined ? undefined : lugares.get(numero))
+    if (numero !== undefined) {
+      numeroCaido = numero
+      lugares.delete(numero)
+    }
     const semente = Math.floor(t * 10) % 1e6
-    if (portao.passa(t, parada)) {
+    if (!jaAcendeu) {
+      vezes += 1
       clarao = { inicio: t, forca, foco: [0.2 + 0.6 * sorteioDoFogo(semente, 0, 31), 0.05 + 0.4 * sorteioDoFogo(semente, 0, 32)] }
       // Com o botão do mouse apertado, a tela que anda levaria junto o que ele arrasta.
       const treme = (vazia() ? SEM_ATMOSFERA : mostrando).tremor * forca * (ponto === undefined ? 0.5 : 1)
-      if (treme > 0.02 && !parada && !tela.matches(':active')) tremer(tela, false, TREMOR.seguros.map((k) => k * TREMOR.ate * treme), TREMOR.duracaoMs)
+      if (treme > 0.02 && cena.efeitos && !semMovimento() && !tela.matches(':active')) tremer(tela, false, TREMOR.seguros.map((k) => k * TREMOR.ate * treme), TREMOR.duracaoMs)
+      trovejar(forca, atraso, ponto)
     }
-    if (ponto !== undefined) raios.cair({ ...ponto, forca, semente }, t)
-    ouvintes.aoTrovejar?.(forca, atraso)
+    if (ponto !== undefined && cena.efeitos) raios.cair({ ...ponto, forca, semente }, t)
+  }
+
+  function porNaFila(raio: RaioNaFila, t: number): void {
+    if (!fila.entrar(raio, t)) {
+      if (raio.ponto !== undefined && cena.efeitos) raios.marcar({ ...raio.ponto, semente: Math.floor(t * 10) % 1e6 }, t)
+      return
+    }
+    chamarDaFila(t)
+  }
+  function chamarDaFila(t: number): void {
+    const proximo = fila.sair(t, semMovimento())
+    if (proximo !== null) cairAgora(proximo, t)
   }
 
   function raioDoRelogio(t: number): void {
     const r = raioDaJanela(t, mostrando.raiosPorMinuto)
     if (r === null || t < r.inicio || r.numero === ultimoNumero) return
     ultimoNumero = r.numero
-    if (t - r.inicio <= PERDEU_S) cairAgora({ numero: r.numero, forca: r.forca, atraso: r.atraso, ponto: lugares.get(r.numero) }, t)
-    lugares.delete(r.numero)
+    if (t - r.inicio <= PERDEU_S) porNaFila({ numero: r.numero, forca: r.forca, atraso: r.atraso }, t)
+    else lugares.delete(r.numero)
   }
 
   function andarNuvens(dt: number): void {
@@ -177,13 +210,15 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
     const t = agora / 1000
     contarNumeros(agora)
     if (cena.efeitos) raioDoRelogio(t)
+    chamarDaFila(t)
     if (!parada) {
       tempo = t % VOLTA_DO_RELOGIO_DO_AMBIENTE_S
       andarNuvens(dt)
     }
     abafado = Math.abs(alvoAbafado - abafado) < 0.005 ? alvoAbafado : alvoAbafado + (abafado - alvoAbafado) * Math.exp(-dt / ABAFA_S)
     if (clarao !== null && t - clarao.inicio > duraOClarao(parada)) clarao = null
-    raioAceso = raios.quadro(t, parada)
+    const aceso = raios.quadro(t, parada)
+    raioAceso = aceso === null ? null : { ...aceso, forca: aceso.forca * Math.min(1, (vazia() ? SEM_ATMOSFERA : mostrando).clarao * LUZ_DO_RAIO) }
     quadros.mostrar(pronto && cena.efeitos ? mostrando : null, claraoAgora(t))
     el.dataset.atmosfera = vazia() ? 'nenhuma' : noTempo.andando(agora) ? 'mudando' : 'posta'
     el.dataset.atmosferaRaios = String(vezes)
@@ -191,7 +226,7 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
   }
 
   function podeDormir(agora: number, t: number, parada: boolean): boolean {
-    if (noTempo.andando(agora) || clarao !== null || raios.vivo(t, parada) || abafado !== alvoAbafado || !pronto) return false
+    if (noTempo.andando(agora) || clarao !== null || !fila.vazia() || raios.vivo(t, parada) || abafado !== alvoAbafado || !pronto) return false
     return vazia() || !cena.efeitos || (parada && mostrando.raiosPorMinuto <= 0)
   }
   function acordar(): void {
@@ -229,7 +264,6 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
       if (nova.id !== cena.id) noTempo = criarAtmosferaNoTempo()
       const mudouACena = nova.largura !== cena.largura || nova.altura !== cena.altura || nova.grid !== cena.grid || nova.efeitos !== cena.efeitos
       cena = nova
-      temAlvo = alvo !== null
       estaEscuro = alvo?.escuro === true
       const agora = Date.now()
       noTempo.definir(alvo, agora)
@@ -250,11 +284,14 @@ export function criarAtmosferaNoPalco(dep: DepDaAtmosfera): AtmosferaNoPalco {
       acordar()
     },
     setPeriodo: nevoa.setPeriodo,
+    setOuvidos(pontos) {
+      ouvidos = pontos
+    },
     raio(r) {
       const t = Date.now() / 1000
-      if (r.numero === undefined) cairAgora(r, t)
-      // O relógio desta máquina anda adiantado e o raio já passou: ele ainda risca o céu, sem acender outro clarão.
-      else if (r.ponto !== undefined && r.numero === ultimoNumero) raios.cair({ ...r.ponto, forca: r.forca, semente: r.numero % 1e6 }, t)
+      if (r.numero === undefined) porNaFila(r, t)
+      // O relógio desta máquina anda adiantado e o raio já passou: ele ainda risca o céu, na vez dele, sem outro clarão nem outro trovão.
+      else if (r.ponto !== undefined && r.numero === numeroCaido) porNaFila({ ...r, jaAcendeu: true }, t)
       else if (r.ponto !== undefined) {
         if (lugares.size >= LUGARES_MAX) lugares.clear()
         lugares.set(r.numero, r.ponto)

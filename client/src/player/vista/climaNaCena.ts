@@ -96,8 +96,10 @@ export function montarClimaNaCena({ app, el, world, desenho, chaoMolhadoMask }: 
         atmosfera.setAbrigo(ambiente.seco(), altosDaNevoa(recorte))
         const abafa = quantoAbafa(recorte, pedido.minhas)
         atmosfera.setAbafado(abafa)
-        daChuva.abafar(abafa)
+        // Sem atmosfera, a chuva do mestre soa dentro de casa como sempre soou.
+        daChuva.abafar(recorte.atmosferaNaTela === undefined ? 0 : abafa)
         daAtmosfera.abafar(abafa)
+        atmosfera.setOuvidos(recorte.tokens.filter((t) => pedido.minhas.includes(t.id)))
       },
     },
   }

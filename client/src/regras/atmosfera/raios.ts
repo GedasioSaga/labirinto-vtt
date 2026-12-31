@@ -2,8 +2,9 @@
  * OS RAIOS DA ATMOSFERA (31/12/2026): quando cai cada um, com que força e quanto o trovão demora saem do relógio de parede, iguais em toda
  * tela, sem mensagem. ONDE cai só o mestre sabe, e a rede conta só a quem vê o lugar (`net/sessao/raiosNaSessao.ts`). Pura.
  *
- * O CLARÃO NUNCA PISCA MAIS DE 3 VEZES NUM SEGUNDO: cada um tem dois pulsos, e um novo só começa 1 s depois do anterior, venha do relógio ou
- * do clique do mestre. Com "menos movimento", o céu clareia devagar e pouco, sem pulso.
+ * A TELA NUNCA PISCA MAIS DE 3 VEZES NUM SEGUNDO: cada raio tem dois pulsos, no céu e em volta dele, e o seguinte espera 1 s na fila
+ * (`criarFilaDosRaios`), venha do relógio, do clique do mestre ou de um lugar que chegou tarde. Com "menos movimento", o céu clareia devagar e
+ * pouco, sem pulso, e a fila anda a cada 3 s.
  */
 import { sorteioDoFogo } from '../chuvaDeFogo'
 import { RAIOS_POR_MINUTO_MAX } from './limites'
@@ -34,6 +35,11 @@ export function raioDaJanela(t: number, porMinuto: number): RaioDoCeu | null {
   return { numero, inicio: (numero + FOLGA_DA_JANELA * sorteioDoFogo(numero, 0, 11)) * janela, forca, atraso: atrasoDoTrovao(forca, sorteioDoFogo(numero, 0, 13)) }
 }
 
+/** O trovão de quem sabe onde o raio caiu, a `casas` dele: perto, forte e quase junto; longe, baixo e bem depois. */
+export function trovaoNaDistancia(casas: number): { readonly forca: number; readonly atraso: number } {
+  return { forca: 0.4 + 0.6 * Math.exp(-casas / 25), atraso: Math.min(ATRASO_DO_TROVAO_S[1], 0.2 + 0.045 * casas) }
+}
+
 export function atrasoDoTrovao(forca: number, sorteio: number): number {
   const [perto, longe] = ATRASO_DO_TROVAO_S
   return perto + (longe - perto) * (1 - forca) * (0.5 + 0.5 * sorteio)
@@ -60,19 +66,44 @@ export function brilhoDoClarao(t: number, semMovimento = false): number {
 
 export const duraOClarao = (semMovimento: boolean): number => (semMovimento ? CALMO.sobeS + CALMO.desceS : DURA_O_CLARAO_S)
 
-export interface PortaoDoClarao {
-  /** `true` = este clarão pode acender; `false` = cedo demais depois do anterior. */
-  readonly passa: (t: number, semMovimento?: boolean) => boolean
+/** Quantos raios esperam a vez, e até quando: o mestre clicando sem parar não deixa a tela caindo raio depois que ele parou. */
+const NA_FILA = 3
+const ESPERA_S = 10
+
+export interface FilaDosRaios<T> {
+  /** `false` = a fila está cheia, e este não cai. */
+  readonly entrar: (raio: T, t: number) => boolean
+  /** O próximo raio, se o anterior já parou de piscar; `null` = ninguém agora. */
+  readonly sair: (t: number, semMovimento: boolean) => T | null
+  readonly vazia: () => boolean
 }
 
-/** Uma por tela: segura o clarão que viria cedo demais. O raio que ela segura ainda risca o céu, sem o clarão. */
-export function criarPortaoDoClarao(): PortaoDoClarao {
+/** Uma por tela, e todo raio passa por ela: é o que segura o limite de 3 piscadas. */
+export function criarFilaDosRaios<T>(): FilaDosRaios<T> {
   let ultimo = -Infinity
+  let fila: readonly { readonly raio: T; readonly desde: number }[] = []
+  // A aba escondida para de desenhar: o que ficou esperando nela já passou.
+  const esquecer = (t: number): void => {
+    fila = fila.filter(({ desde }) => t - desde < ESPERA_S)
+  }
   return {
-    passa(t, semMovimento = false) {
-      if (t - ultimo < (semMovimento ? duraOClarao(true) : ENTRE_CLAROES_S)) return false
-      ultimo = t
+    entrar(raio, t) {
+      esquecer(t)
+      if (fila.length >= NA_FILA) return false
+      fila = [...fila, { raio, desde: t }]
       return true
     },
+    sair(t, semMovimento) {
+      const passou = t - ultimo
+      // `passou` negativo = o relógio da máquina voltou atrás.
+      if (fila.length === 0 || (passou >= 0 && passou < (semMovimento ? duraOClarao(true) : ENTRE_CLAROES_S))) return null
+      esquecer(t)
+      const [proximo, ...resto] = fila
+      if (proximo === undefined) return null
+      fila = resto
+      ultimo = t
+      return proximo.raio
+    },
+    vazia: () => fila.length === 0,
   }
 }
