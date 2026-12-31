@@ -32,7 +32,6 @@ export function criarPasseio(app) {
   let sobra = 0
 
   c.mesa.avisados.push((mudou) => { if (mudou.some((m) => ['ruas', 'aguas', 'areas'].includes(m.tabela))) ruasMudaram = true })
-  return { desenhar, calor: linhasDoCalor, calorNovo, quantosNaRua: () => sobra }
 
   // -------------------------------------------------------------- as ruas como nós
 
@@ -330,6 +329,8 @@ export function criarPasseio(app) {
     })
     return o.sort((a, b) => a.vezes - b.vezes)
   }
+
+  return { desenhar, calor: linhasDoCalor, calorNovo, quantosNaRua: () => sobra }
 }
 
 const caixas = new WeakMap()

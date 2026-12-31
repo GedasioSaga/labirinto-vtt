@@ -19,6 +19,7 @@ export function criarPonte(c, mandar) {
   let portoMudou = true
   const doMuro = new Map()
   let doPorto = ''
+  const atravessa = (rua) => rua && c.partes(rua).obras.length > 0
 
   c.mesa.avisados.push(ouvir)
   for (const tabela of ['ruas', 'casas', 'plantas', 'areas', 'muros']) for (const r of c.mesa.t[tabela].values()) fila.set(r.id, { tabela, id: r.id, caixas: [] })
@@ -37,7 +38,6 @@ export function criarPonte(c, mandar) {
       if (tabela === 'aguas' || tabela === 'ruas') muralhaMudou = true
     }
   }
-  const atravessa = (rua) => rua && c.partes(rua).obras.length > 0
 
   function caixasSujas(tabela, antes, depois) {
     const fio = FIO[tabela]

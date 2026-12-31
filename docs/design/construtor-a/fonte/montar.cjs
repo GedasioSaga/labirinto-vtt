@@ -30,7 +30,7 @@ function soAsUsadas() {
 
 function empacotar(arquivo, opcoes = {}) {
   return daRaiz('esbuild').buildSync({
-    entryPoints: [path.join(PASTA, arquivo)], bundle: true, write: false, minify: true, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'error',
+    entryPoints: [path.join(PASTA, arquivo)], bundle: true, write: false, minify: !process.env.LEGIVEL, format: 'iife', target: 'es2022', charset: 'utf8', legalComments: 'none', logLevel: 'error',
     alias: { '@programa': PROGRAMA }, define: { 'import.meta.env': '{}' }, ...opcoes,
   }).outputFiles[0].text
 }

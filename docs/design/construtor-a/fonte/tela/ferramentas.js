@@ -28,8 +28,6 @@ export function criarFerramentas(app) {
   let mapa = null
   app.ouvir('largar', largar)
 
-  return Object.assign(f, { ligar: (m) => { mapa = m }, desce, move, sobe, duplo, saiu: () => { f.onde = null; f.perto = null; f.fantasma = null; f.quarteirao = null }, largar, esc, terminar, cursor, girarNaMao, mancha, ocupada: () => Boolean(f.acao), alcas: () => (app.jogadora ? [] : alcasDe(c, app.sel)), alcaDeGirar: () => (app.jogadora ? null : alcaDeGirar(c, app.sel, 1 / escalaDaPagina())) })
-
   function escalaDaPagina() {
     return mapa.vista.escala / mapa.dpr()
   }
@@ -447,4 +445,6 @@ export function criarFerramentas(app) {
     if (app.cat !== 'selecionar') app.trocarCategoria('selecionar')
     return undefined
   }
+
+  return Object.assign(f, { ligar: (m) => { mapa = m }, desce, move, sobe, duplo, saiu: () => { f.onde = null; f.perto = null; f.fantasma = null; f.quarteirao = null }, largar, esc, terminar, cursor, girarNaMao, mancha, ocupada: () => Boolean(f.acao), alcas: () => (app.jogadora ? [] : alcasDe(c, app.sel)), alcaDeGirar: () => (app.jogadora ? null : alcaDeGirar(c, app.sel, 1 / escalaDaPagina())) })
 }

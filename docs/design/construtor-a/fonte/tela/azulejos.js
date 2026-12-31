@@ -32,8 +32,6 @@ export function criarAzulejos({ mapa, codigoDoMotor, aoMudar }) {
   let trocando = false
   const maos = abrirMaos()
 
-  return { aprontar, mudar, desenhar, ocupado: () => naMao.size > 0 || fila.length > 0, trocando: () => trocando }
-
   function abrirMaos() {
     const quantas = entre((navigator.hardwareConcurrency || 4) - 1, 1, 4)
     try {
@@ -218,6 +216,8 @@ export function criarAzulejos({ mapa, codigoDoMotor, aoMudar }) {
       if (filho && filho.img) ctx.drawImage(filho.img, px + (u * w) / 2, py + (v * h) / 2, w / 2, h / 2)
     }
   }
+
+  return { aprontar, mudar, desenhar, ocupado: () => naMao.size > 0 || fila.length > 0, trocando: () => trocando }
 }
 
 const tocam = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]

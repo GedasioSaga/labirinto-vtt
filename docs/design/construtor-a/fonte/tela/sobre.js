@@ -32,8 +32,6 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     if (mudou.length < 60) for (const m of mudou) if (m.depois && ['ruas', 'aguas', 'obras', 'muros', 'areas'].includes(m.tabela) && (!m.antes || m.antes.p !== m.depois.p)) restos.push({ tabela: m.tabela, r: m.depois, desde: performance.now() })
   })
 
-  return { quadro, sujar: () => { camadaSuja = true }, nasceram: (ids) => nascendo.push(...ids.map((id) => ({ id, desde: performance.now() }))) }
-
   function quadro(mapa, dt, agora) {
     const { canvas } = sobre
     vista = mapa.vista
@@ -56,6 +54,7 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     osRestos(agora)
     passeio.desenhar(sobre, mapa, dt, null)
     aHora(canvas)
+    aPrevia()
     selecionados()
     embaixoDoMouse()
     traco()
@@ -120,6 +119,14 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     sobre.strokeStyle = cor
     sobre.lineWidth = r.raio ? r.raio * 2 : r.largura
     sobre.stroke()
+  }
+
+  function aPrevia() {
+    if (!app.previa) return
+    const { tabela, r } = app.previa
+    sobre.globalAlpha = 0.8
+    fita(tabela, r)
+    sobre.globalAlpha = 1
   }
 
   /** A luz da hora, por cima de tudo menos das alças. */
@@ -527,6 +534,8 @@ export function criarDesenhos({ app, sobre, camada, passeio, ferramentas }) {
     marcar(aviso.onde, RUIM, 3)
     sobre.globalAlpha = 1
   }
+
+  return { quadro, sujar: () => { camadaSuja = true }, nasceram: (ids) => nascendo.push(...ids.map((id) => ({ id, desde: performance.now() }))) }
 }
 
 /** `quanto` de 0 (dia claro) a 0,5 (madrugada). */

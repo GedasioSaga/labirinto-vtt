@@ -1,4 +1,5 @@
 /** O ESTADO DA TELA: o que está na mão, o que está escolhido e quem precisa saber quando isso muda. */
+import { apagarVarios, copiar } from '../gestos.js'
 import { moradores } from '../gente.js'
 
 export const CATEGORIAS = [
@@ -21,6 +22,9 @@ export const DE_LINHA = ['mao', 'curva', 'reta']
 export const DE_MANCHA = ['pincel', 'quarteirao', 'retangulo', 'circulo', 'poligono', 'laco']
 const FECHADAS = ['laco', 'retangulo', 'circulo', 'poligono']
 export const FORMAS_DA_AGUA = { rio: DE_LINHA, quebramar: DE_LINHA, pier: ['reta', 'mao', 'curva'], cais: DE_LINHA, lago: FECHADAS, mar: ['pincel', ...FECHADAS], terra: ['pincel', ...FECHADAS], muro: [...DE_LINHA, 'circulo', 'retangulo', 'poligono', 'laco'] }
+
+/** Gavetas que não fazem nada novo: trocar para elas não larga o que está escolhido. */
+const SO_OLHAM = new Set(['selecionar', 'gente', 'vistas'])
 
 export function criarApp(c) {
   const ouvintes = new Map()
@@ -47,6 +51,8 @@ export function criarApp(c) {
     ritmo: 'devagar',
     jogadora: null,
     guardado: null,
+    /** A forma que a régua está puxando, antes de valer: `{ tabela, r }`. */
+    previa: null,
     ocupada: '',
     aviso: null,
     ouvir(oQue, f) {
@@ -56,10 +62,16 @@ export function criarApp(c) {
     mudou(...oQue) {
       for (const qual of oQue) for (const f of ouvintes.get(qual) || []) f()
     },
+    /** Pegar outra peça solta a de antes: os pontos dela não ficam no caminho do traço novo. */
+    pegarPeca() {
+      app.sel = []
+      app.mudou('barra', 'sel')
+    },
     /** Trocar de gaveta larga o que estava na mão. */
     trocarCategoria(cat) {
       Object.assign(app, { cat, pedido: null })
-      app.mudou('barra', 'largar')
+      if (!SO_OLHAM.has(cat)) app.sel = []
+      app.mudou('barra', 'largar', 'sel')
     },
     selecionar(sel) {
       app.sel = sel.filter((s) => c.pega(s.tabela, s.id))
@@ -88,6 +100,22 @@ export function criarApp(c) {
       c.atualizarLotes()
       app.selecionar(app.sel)
       app.dizer(nome ? `Refeito: ${nome.toLowerCase()}` : 'Não há nada para refazer.')
+    },
+    /** Abre a gaveta de zonas com aquele tipo na mão; com `zona`, aumenta aquele bairro. */
+    pegarZona(tipo, zona = null) {
+      Object.assign(app.op.zonas, { tipo, tirar: false, forma: 'pincel', zona: zona ? zona.id : 0 })
+      if (zona) Object.assign(app.op, { estilo: zona.estilo, cores: zona.cores })
+      app.trocarCategoria('zonas')
+    },
+    apagarSelecao() {
+      if (app.sel.length && app.agir(apagarVarios(c, app.sel))) app.selecionar([])
+    },
+    copiarSelecao() {
+      const sel = app.sel.filter((s) => s.tabela !== 'zonas')
+      if (!sel.length) return
+      app.guardado = copiar(c, sel)
+      app.pedido = { tipo: 'colar', frase: 'Clique onde colar. Com Shift, cola mais de uma vez.' }
+      app.mudou('pedido')
     },
     jeito: (tipo) => ({ tipo, estilo: app.op.estilo, cores: app.op.cores }),
     moradores: (casa) => moradores(c, casa),

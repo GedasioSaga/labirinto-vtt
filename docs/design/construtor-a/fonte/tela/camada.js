@@ -30,7 +30,6 @@ export function valorDaCasa(app, casa, qual) {
 export function criarCamada({ app, ctx, passeio }) {
   const { c } = app
   let nomes = { versao: -1, lista: [] }
-  return { desenhar }
 
   function desenhar(vista, px, janela) {
     const { canvas } = ctx
@@ -159,4 +158,6 @@ export function criarCamada({ app, ctx, passeio }) {
       return { x: casa.x, y: casa.y, nome: z.nome, cor: '#fff3da' }
     })
   }
+
+  return { desenhar }
 }

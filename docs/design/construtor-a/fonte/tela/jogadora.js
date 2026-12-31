@@ -28,8 +28,6 @@ export function criarJogadora(app, inicio) {
   let vista = []
   const conhecidas = new Set()
   let balao = null
-  olhar()
-  return { desenhar, clicar, ve, onde: () => [ela.x, ela.y], andar }
 
   function parede(x, y) {
     const ponto = [x, y, x, y]
@@ -169,4 +167,7 @@ export function criarJogadora(app, inicio) {
     ctx.fillText(balao.frase, -l / 2, 1)
     ctx.restore()
   }
+
+  olhar()
+  return { desenhar, clicar, ve, onde: () => [ela.x, ela.y], andar }
 }

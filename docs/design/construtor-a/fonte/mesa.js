@@ -82,9 +82,9 @@ export class Mesa {
   gesto(nome, fazer, { junta = null } = {}) {
     if (this.aberto) return { ok: true, valor: fazer() }
     this.abre(nome)
+    let valor
     try {
-      const valor = fazer()
-      return { ok: true, valor, mudou: this.fecha(junta) }
+      valor = fazer()
     } catch (erro) {
       const { mudou } = this.aberto
       this.aberto = null
@@ -92,6 +92,7 @@ export class Mesa {
       if (!(erro instanceof Recusa)) throw erro
       return { ok: false, frase: erro.message, onde: erro.onde }
     }
+    return { ok: true, valor, mudou: this.fecha(junta) }
   }
 
   /** O gesto comprido (a cidade pronta) abre, trabalha aos pedaços e fecha: a tela não para enquanto isso. */
