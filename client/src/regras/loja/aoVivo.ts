@@ -1,4 +1,4 @@
-import type { JeitoDaLoja } from '../../types/mapa/loja'
+import type { JeitoDaLoja, LivroDaLoja } from '../../types/mapa/loja'
 import type { LinhaDoDiario } from './diario'
 import { mercadoria, type MundoDaLoja, type PessoaNaLoja } from './mundo'
 import type { LadoDaPechincha, Sentiu } from './pechincha'
@@ -22,6 +22,8 @@ export interface NegocioAoVivo {
 
 export interface PessoaAoVivo {
   playerId: string
+  /** De quem é a conta dela no livro da loja (`ContaNaLoja.de`). */
+  de?: string
   nome: string
   bolsa: number
   olhando: string | null
@@ -30,7 +32,7 @@ export interface PessoaAoVivo {
   saldo: number
   negocio: NegocioAoVivo | null
   /** A compra que espera o mestre. */
-  pagando: { saldo: number } | null
+  pagando: { saldo: number; fiado?: true } | null
   /** A loja não vende alguma coisa a ela hoje. */
   brigou: boolean
   caiu: boolean
@@ -49,6 +51,21 @@ export interface LojaAoVivo {
   pessoas: PessoaAoVivo[]
   /** O que aconteceu, do mais novo ao mais antigo. */
   diario: LinhaDoDiario[]
+  /** O leilão que corre agora, com o teto de cada um que o mestre pôs. */
+  leilao?: LeilaoAoVivo
+  /** O livro desta sala. Com a Visão de jogador aberta é o do teste, e não o do mapa. */
+  livro?: LivroDaLoja
+}
+
+export interface LeilaoAoVivo {
+  coisa: string
+  /** O lance que está na frente; `null` = ninguém ofereceu ainda. */
+  naFrente: { nome: string; valor: number } | null
+  minimo: number
+  lances: { nome: string; valor: number }[]
+  npcs: { nome: string; teto: number }[]
+  /** É a disputa pela última, e não o leilão que o mestre abriu. */
+  disputa: boolean
 }
 
 function olhandoO(mundo: MundoDaLoja, p: PessoaNaLoja): string | null {
@@ -61,7 +78,7 @@ export function pessoaAoVivo(mundo: MundoDaLoja, playerId: string, resto: Pick<P
   const p = mundo.pessoas[playerId]
   const n = p.negocio
   return {
-    playerId, nome: p.nome, bolsa: p.bolsa, olhando: olhandoO(mundo, p),
+    playerId, ...(p.de === undefined ? {} : { de: p.de }), nome: p.nome, bolsa: p.bolsa, olhando: olhandoO(mundo, p),
     leva: p.bandeja.leva.map((l) => ({ nome: mercadoria(mundo, l.m)?.coisa.nome ?? '', n: l.n })),
     entrega: p.bandeja.entrega.map((e) => ({ nome: p.mochila.find((v) => v.id === e.v)?.coisa.nome ?? '', n: e.n })),
     saldo: contaDe(mundo, playerId).saldo,

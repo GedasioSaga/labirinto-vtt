@@ -547,13 +547,13 @@ export function createHostSession(options: HostSessionOptions): HostSession {
   const {
     esperaDaJanela, darDevagar, backgroundSceneName, doorSeenBy, handleDoorToggle, handleDoorRequest,
     handleHideRequest, handleDoorUseKey, handleDoorBar, handlePinBar, handlePinTake, handlePinBuy, handlePinLever, handleObjetoAcionar,
-    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, memoriaDoBalcao, loja, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
+    handleBalcaoFalar, handleBalcaoVender, ofertasDeNovo, noCaixaDaLoja, memoriaDoBalcao, loja, findPendingItem, takeResult, findPendingPurchase, findPendingDoor, doorAnswer, findPendingHide, hideableTokenOf,
   } = criarPortasEPinosNaSessao({
     now, randomId, players, byClient, ownership, lastDoorToggleAt, pendingDoors, lastDoorRequestAt, pendingHides,
     lastHideRequestAt, pendingItems, lastItemTakeAt, pendingPurchases, lastPurchaseAt, lastLeverAt, pinAudiences,
     loans, helperLoans, pendingBarDisputes, loansFor, ferrolhoAtivo, tirarFerrolho, correrFerrolho, mudarBarra,
     barraAtiva, tokenRadiusIn, statusOf, memoryFor, sceneFor, inPausedScene, backgroundSceneId, reply, tocarNaLista, itemParaElas,
-    leitorPara, telaDoJogador, diaDoMapa: () => options.getDiaDoMapa?.(),
+    leitorPara, telaDoJogador, diaDoMapa: () => options.getDiaDoMapa?.(), newDiceRoll, diceOutbound,
     periodoAqui: (map) => horaDaCena(map, sessionPeriod()), acervo: () => options.acervoDaMochila?.() ?? ACERVO_DA_VAGA,
   })
   porJogador.registrar('jogador', memoriaDoBalcao.ultimoPedido)
@@ -827,7 +827,7 @@ export function createHostSession(options: HostSessionOptions): HostSession {
     mudancaDaEntrega, avisosDaEntrega, findPendingPurchase, pendingPurchases, randomId, sceneFor, pendingTrades, hiddenFromPlayer,
     askText, tradeTokenNow, closeTradeWith, tradeUpdateOf, openCalls, masterCallOf, findOpenCall, tokenTargetOf,
     pendingPointActions, newDiceRoll, diceOutbound, masterChat, masterChatSend, masterChatDelete, waits, findPendingTokenAction,
-    pendingTokenActions, tokenActionNotices, ofertasDeNovo, avancarViewEpoch: () => {
+    pendingTokenActions, tokenActionNotices, ofertasDeNovo, noCaixaDaLoja, avancarViewEpoch: () => {
       viewEpoch += 1
     },
   })

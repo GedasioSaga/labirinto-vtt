@@ -9,6 +9,7 @@ import { LOJA_NOME_MAX, precoEmMoedas, semPreco } from '../../lib/loja'
 import { Icone } from '../../loja/Icone'
 import { TelaDela } from '../../loja/jogadora/TelaDela'
 import '../../loja/loja.css'
+import '../../loja/casa.css'
 import { criarArrasto, type Arrasto } from '../../loja/palco/arrasto'
 import type { NaBandeja, Palco } from '../../loja/palco/palco'
 import { botao, el, icone } from '../../loja/palco/pecas'
@@ -40,6 +41,12 @@ const TEMPO_DO_RECADO_MS = 3200
 const CONTAS = [{ texto: '−10%', vezes: 0.9, dica: 'Baixar 10%' }, { texto: '+10%', vezes: 1.1, dica: 'Subir 10%' }, { texto: 'Metade', vezes: 0.5, dica: 'Cortar pela metade' }]
 type AlvoDoPreco = 'loja' | 'prateleira' | 'escolhidas'
 type Alvo = OndeCai & { no: HTMLElement; nova?: true; dono?: true; fora?: true }
+
+/** Várias de uma vez: a que já estava na loja fica como está, e o recado diz. */
+const porExtenso = (novas: number, repetidas: number): string => {
+  const entraram = novas === 0 ? 'Nada novo.' : novas === 1 ? '1 coisa na loja.' : `${novas} coisas na loja.`
+  return repetidas === 0 ? entraram : `${entraram} ${repetidas === 1 ? '1 já estava aqui' : `${repetidas} já estavam aqui`}.`
+}
 
 const novoId = (): string => `item_${crypto.randomUUID()}`
 const novaPrateleiraId = (): string => `s${crypto.randomUUID().slice(0, 8)}`
@@ -105,11 +112,11 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
 
   // ------------------------------------------------------------------ pôr, escolher e mudar
   const vindasDe = (coisas: readonly ItemDoCatalogo[]): LojaItem[] => coisas.map((coisa) => M.mercadoriaDoAcervo(coisa, useAcervoDeItensStore.getState().itens, novoId()))
-  function chegaram(ids: readonly string[], novas: number, de: HTMLCanvasElement | null | undefined): void {
+  function chegaram(ids: readonly string[], novas: number, repetidas: number, de: HTMLCanvasElement | null | undefined): void {
     if (palco === null || ids.length === 0) return
     setMarcadas(new Set())
     palco.som.tocar(novas > 3 ? 'punhado' : 'pousa', 0.7)
-    if (ids.length > 1) avisar(`${ids.length} coisas na loja.`)
+    if (ids.length > 1) avisar(porExtenso(novas, repetidas))
     // Depois de a vitrine se refazer com elas.
     requestAnimationFrame(() => {
       palco.vitrine.achar(ids[ids.length - 1])
@@ -124,21 +131,21 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
     })
   }
   function por(coisas: readonly ItemDoCatalogo[], de?: HTMLCanvasElement | null, onde: M.OndePor = { prateleira: naAberta }): string[] {
-    const { ids, novas } = M.porNaLoja(loja, vindasDe(coisas), onde)
+    const { ids, novas, repetidas } = M.porNaLoja(loja, vindasDe(coisas), onde)
     if (ids.length === 0) {
       avisar('A loja está cheia.', true)
       return []
     }
     // A mesma conta, na loja da hora de gravar.
     const vindas = vindasDe(coisas)
-    let postas = ids
+    let postas = { ids, novas, repetidas }
     mudar((l) => {
       const p = M.porNaLoja(l, vindas, onde)
-      postas = p.ids
+      postas = p
       return p.loja
     })
-    chegaram(postas, novas, de)
-    return postas
+    chegaram(postas.ids, postas.novas, postas.repetidas, de)
+    return postas.ids
   }
   function porEmPrateleira(nome: string, coisas: readonly ItemDoCatalogo[]): void {
     const igual = nome === '' ? undefined : prateleiras.find((s) => s.nome === nome.trim().slice(0, PRATELEIRA_NOME_MAX))
@@ -146,13 +153,13 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
     if (!M.cabePrateleira(loja)) return avisar('Não cabe outra prateleira.', true)
     const id = novaPrateleiraId()
     const vindas = vindasDe(coisas)
-    let postas: string[] = []
+    let postas: { ids: string[]; novas: number; repetidas: number } = { ids: [], novas: 0, repetidas: 0 }
     mudar((l) => {
       const p = M.porNaLoja(M.criarPrateleira(l, id, nome), vindas, { prateleira: id })
-      postas = p.ids
+      postas = p
       return p.loja
     })
-    chegaram(postas, postas.length, null)
+    chegaram(postas.ids, postas.novas, postas.repetidas, null)
     if (nome === '') abrirPrateleira(id)
   }
   function abrirPrateleira(id: string): void {
@@ -581,7 +588,7 @@ function LojaAberta({ pin, aoFechar }: { pin: Pin; aoFechar: () => void }) {
             </div>
             <AoVivo pinId={pinId} loja={aoVivo} avisar={avisar} aoEspiar={setEspiando} />
           </div>
-          {palco !== null && <AjustesDaLoja fotos={palco.fotos} loja={loja} regras={regras} aba={aba} aoTrocarDeAba={setAba} escolhidas={escolhidas} aoTirar={tirar} guardarImagem={guardarImagem} mudar={mudar} mudarRegra={mudarRegra} aoVivo={aoVivo} avisar={avisar} />}
+          {palco !== null && <AjustesDaLoja pinId={pinId} fotos={palco.fotos} loja={loja} regras={regras} aba={aba} aoTrocarDeAba={setAba} escolhidas={escolhidas} aoTirar={tirar} guardarImagem={guardarImagem} mudar={mudar} mudarRegra={mudarRegra} aoVivo={aoVivo} avisar={avisar} />}
         </main>
       <div className="recado" role="status" data-visivel={recado !== null} data-tom={recado?.ruim === true ? 'ruim' : ''}>{recado?.texto}</div>
       {espiada?.tela != null && (

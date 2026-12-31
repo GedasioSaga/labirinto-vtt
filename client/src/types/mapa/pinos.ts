@@ -689,6 +689,8 @@ export interface LojaItem {
   defeito?: string
   /** Quantas costuma haver: a falta, a sobra e o estoque que renova contam daqui. */
   comum?: number
+  /** Só aparece a partir desta faixa da amizade (`RegrasDaCasa.amizade`). Ausente = para todo mundo. */
+  faixa?: string
 }
 
 /**
