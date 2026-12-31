@@ -9,7 +9,8 @@ import { escolhasLidas } from '../../regras/cidade/pronta/escolhas'
 import { casasDaComum, casasNaCidade } from '../../regras/cidade/pronta/planta'
 import type { MapData } from '../../types/map'
 import type { TerrenoDaCidade } from '../../types/mapa/terrenoDaCidade'
-import { LADO_DO_AZULEJO as S, criarPintor, ladoEmCasas, type AndarDaCidade } from './pintor'
+import { cenaEmTexto } from './azulejosNoWorker'
+import { LADO_DO_AZULEJO as S, criarPintor, ladoEmCasas, type AndarDaCidade, type CenaDoPintor } from './pintor'
 
 /** O TERRENO EM VOLTA NO PINTOR: a areia respeita o mar, a ferrugem escorre no muro, e o que está de pé na arena é do chão. */
 const noTerreno = (map: MapData, terreno: TerrenoDaCidade | undefined): MapData => (map.cidade === undefined ? map : { ...map, cidade: { ...map.cidade, terreno } })
@@ -18,7 +19,9 @@ function lerPontos(map: MapData, andar: AndarDaCidade, nivel: number, pontos: re
   const cidade = cidadeDoMapa(map)
   if (cidade === null) throw new Error('sem cidade')
   const [pintor, lado, feitos] = [criarPintor(), ladoEmCasas(nivel), new Map<string, Uint8Array | null>()]
-  pintor.trocarCena(cidade)
+  // Pelo mesmo texto que leva a cena ao worker: o que se perde nele não chega à tela.
+  const cena: CenaDoPintor = JSON.parse(cenaEmTexto(cidade))
+  pintor.trocarCena(cena)
   return pontos.map(([x, y]) => {
     const [i, j] = [Math.floor(x / lado), Math.floor(y / lado)]
     const chave = `${i}|${j}`
@@ -28,14 +31,18 @@ function lerPontos(map: MapData, andar: AndarDaCidade, nivel: number, pontos: re
   })
 }
 
+/** O mar a uma casa da beira: nela, a praia molhada é das duas. */
+const AO_REDOR = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]] as const // as const: pares de números
+
 it('a costeira no deserto: a areia não pinta nem um ponto do mar que a grama deixa limpo', () => {
-  const map = cidadeErguida(COSTEIRA, 7)
+  const map = cidadeErguida({ ...COSTEIRA, terreno: terrenoDeFabrica('deserto') }, 7)
+  expect(cidadeDoMapa(map)?.terreno?.qual).toBe('deserto')
   const [mar] = map.aguas ?? []
   const pontos: [number, number][] = []
-  for (let y = 0.5; y < map.height; y += 1) for (let x = 0.5; x < map.width; x += 1) if (pontoNaAgua(mar, map.grid, x * G, y * G)) pontos.push([x, y])
+  for (let y = 0.5; y < map.height; y += 1) for (let x = 0.5; x < map.width; x += 1) if (AO_REDOR.every(([a, b]) => pontoNaAgua(mar, map.grid, (x + a) * G, (y + b) * G))) pontos.push([x, y])
   expect(pontos.length).toBeGreaterThan(500)
   for (const andar of ['quintal', 'telhado'] as const) { // as const: os dois andares por cima da água
-    const [grama, areia] = [undefined, terrenoDeFabrica('deserto')].map((t) => lerPontos(noTerreno(map, t), andar, 3, pontos))
+    const [grama, areia] = [noTerreno(map, undefined), map].map((m) => lerPontos(m, andar, 3, pontos))
     expect(pontos.filter((_, k) => areia[k][3] > grama[k][3] + 12), andar).toEqual([])
   }
 }, 240_000)

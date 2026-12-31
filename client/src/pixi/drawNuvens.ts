@@ -14,7 +14,7 @@ import {
   type MedidaDaNuvem,
 } from '../lib/nuvens'
 import type { PredioDaObra } from '../regras/cidade/imperio/tetosDasObras'
-import { criarTelhadosAbertos } from './cidade/telhadosAbertos'
+import { criarTelhadosAbertos, type TelhadosAbertos } from './cidade/telhadosAbertos'
 
 /**
  * NUVENS no palco (`lib/nuvens.ts`): seis sprites — a sombra e o corpo de cada
@@ -233,7 +233,7 @@ export function createNuvensRenderer(movimento: MovimentoDasNuvens, opcoes: Opco
   const corpos = new Container()
   camada.addChild(sombras, corpos)
   // Sem ninguém dentro de prédio nenhum não há máscara, e nada se paga por ela.
-  const sobreOsAbertos = criarTelhadosAbertos(sombras)
+  let sobreOsAbertos: TelhadosAbertos | null = null
 
   const texturas: Texture[] = []
   let nuvens: NuvemNoPalco[] | null = null
@@ -443,7 +443,10 @@ export function createNuvensRenderer(movimento: MovimentoDasNuvens, opcoes: Opco
       // Andando, o próximo quadro já usa o novo valor; parada, a opacidade muda agora.
       if (atual !== null && !movendo) posicionar(paradasEm)
     },
-    semSombraEm: sobreOsAbertos.abrir,
+    semSombraEm(predios) {
+      if (predios.length > 0) sobreOsAbertos ??= criarTelhadosAbertos(sombras)
+      sobreOsAbertos?.abrir(predios)
+    },
     destruir() {
       sairDoRelogio()
       camada.destroy({ children: true })

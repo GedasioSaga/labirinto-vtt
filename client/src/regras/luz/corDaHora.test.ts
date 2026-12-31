@@ -10,7 +10,8 @@ import { casasDaComum, casasNaCidade } from '../cidade/pronta/planta'
 
 /** A COR DA HORA: a cidade nova tem a tarde e a noite do protótipo; o mapa que já existia, a tinta e as luzes de sempre. */
 const escolhas = escolhasLidas({ tipo: 'imperio', imperio: { ...FABRICA_DO_IMPERIO, estilo: 'classico' } })
-const capital = cidadeErguida({ ...escolhas, luzes: 0.7, tamanhoDaPronta: casasNaCidade(escolhas, casasDaComum(escolhas), 7) }, 7)
+const erguida = cidadeErguida({ ...escolhas, tamanhoDaPronta: casasNaCidade(escolhas, casasDaComum(escolhas), 7) }, 7)
+const capital: MapData = erguida.cidade === undefined ? erguida : { ...erguida, cidade: { ...erguida.cidade, luzes: 0.7 } }
 const comACor = (map: MapData, corDaHora: number): MapData => (map.cidade === undefined ? map : { ...map, cidade: { ...map.cidade, corDaHora } })
 
 /** O que sobra de um branco debaixo da tinta deste período. */
@@ -41,7 +42,7 @@ describe('a cor da hora', () => {
     expect(quantas(forte) - quantas(capital)).toBeGreaterThan(40)
     // Ela viu a arena e mais nada: três fogos na areia, e nem mais um.
     const arena = capital.cidade?.obras?.find((pilha) => pilha.length > 1 && pilha[0][4] === 39)
-    const dela: MapData = { ...capital, cidade: undefined, estiloDasCasas: { corDaHora: 1, luzes: 0.7 }, casasVistas: [{ id: 'o', c: [arena?.[0][1] ?? 0, arena?.[0][2] ?? 0, 0, 0, 0, 0], ...(arena === undefined ? {} : { o: arena }) }] }
+    const dela: MapData = { ...capital, cidade: undefined, estiloDasCasas: { corDaHora: 1, luz: 0.7 }, casasVistas: [{ id: 'o', c: [arena?.[0][1] ?? 0, arena?.[0][2] ?? 0, 0, 0, 0, 0], ...(arena === undefined ? {} : { o: arena }) }] }
     expect([arena !== undefined, quantas({ ...dela, floor: [] })]).toEqual([true, 3])
   })
 })

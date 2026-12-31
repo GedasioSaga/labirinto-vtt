@@ -6,7 +6,8 @@
  * também TOMA o lugar da tinta (`tomaODaTinta`), então a cor da chama chega inteira no chão, e um ganho por cima
  * (`porCima.ts`) devolve o brilho que a cor tirou. `realce` vai de 0 (a luz de antes) a 1.
  */
-import { grampear01, quedaDaLuz } from './partePura'
+import { ganhoDaLuz } from '../../regras/luz/corDaHora'
+import { canais, grampear01, quedaDaLuz, type Tinta } from './partePura'
 
 /**
  * A cor viva é a da luz com cada canal elevado a um expoente: o canal mais forte fica, os outros caem, e o creme da tabela
@@ -75,4 +76,15 @@ const GANHO_CHEIO = 0.32
 /** A força do ganho por cima da tinta. */
 export function ganhoDoRealce(realce: number): number {
   return GANHO_CHEIO * grampear01(realce)
+}
+
+/**
+ * O ganho de agora: o do realce e, na cidade com a cor da hora (`pintura` acima de zero), o que a luz dela passa do branco da tinta, canal por
+ * canal. Sem ela, o do realce, igual nos três.
+ */
+export function ganhoPorCima(doRealce: number, { rgb, alfa }: Tinta, pintura: number): { readonly ganho: number; readonly corDoGanho: number } {
+  const doCanal = ganhoDaLuz(canais(rgb), pintura).map((g) => Math.max(g, doRealce))
+  const maior = Math.max(...doCanal)
+  const [r, g, b] = doCanal.map((v) => (maior === 0 ? 255 : Math.round((v / maior) * 255)))
+  return { ganho: maior * alfa, corDoGanho: (r << 16) | (g << 8) | b }
 }

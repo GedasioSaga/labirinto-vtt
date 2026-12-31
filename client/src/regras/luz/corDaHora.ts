@@ -29,5 +29,17 @@ export function corNaHora(periodo: 'tarde' | 'noite', suave: string, quanto: num
   return `#${[16, 8, 0].map((bits) => Math.round(canal(de, bits) + (canal(ate, bits) - canal(de, bits)) * Math.min(1, quanto)).toString(16).padStart(2, '0')).join('')}`
 }
 
+/** O chão debaixo de uma lanterna clareia isto, em cada canal, por cima da tinta: na pintura, `chão x (tinta + luz)`. */
+const LUZ_NO_CHAO = [0.78, 0.58, 0.32] as const // as const: três canais
+
+/**
+ * O que a luz ainda clareia depois que a tinta chegou ao branco, em cada canal. À tarde o chão já está dourado, e sem isto a poça de luz sumia
+ * nele; de noite a luz inteira cabe na tinta, e isto é zero.
+ */
+export function ganhoDaLuz(tinta: readonly [number, number, number], quanto: number): readonly [number, number, number] {
+  const [r, g, b] = LUZ_NO_CHAO.map((luz, i) => (Math.max(0, tinta[i] / 255 + luz - 1) / luz) * Math.min(1, quanto))
+  return [r, g, b]
+}
+
 /** Quantas vezes a sombra da cidade fica mais comprida que a do meio-dia. */
 export const esticaDaSombra = (quanto: number): number => 1 + (SOMBRA_DA_TARDE - 1) * quanto

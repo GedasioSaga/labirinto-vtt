@@ -3,6 +3,7 @@
  * uma janela é curto, e o contorno dele não conta nada de quem está do outro lado.
  */
 import { Container, Particle, ParticleContainer, type Texture } from 'pixi.js'
+import { SEM_OPACIDADE } from '../luz/porCima'
 import { corDoBrilho, corViva } from '../luz/realce'
 import type { LuzesDaCena } from './luzesDaCena'
 
@@ -16,6 +17,8 @@ const RAIO_DO_PONTO = 1.2
 const COR_DO_PONTO = 0xffeec4
 /** A luz de fábrica já acende o ponto inteiro; a fraca, menos. */
 const FORCA_DO_PONTO = 1.8
+/** Na pintura quem clareia é a poça no chão: o brilho laranja em volta da chama fica nesta parte dele. */
+const BRILHO_NA_PINTURA = 0.35
 /** Dez mil argumentos numa chamada só estouram a pilha. */
 const PEDACO = 2000
 
@@ -39,7 +42,14 @@ const lote = (texture: Texture): ParticleContainer => new ParticleContainer({ te
 
 /** `brilhos`: a folha do brilho da chama. Sem luz, nada mora nela: vazia, ela não custa. */
 export function criarLuzesNoPalco(brilhos: Container, texturas: Pick<ComoAcendem, 'queda' | 'nevoa'>): LuzesNoPalco {
-  const [claros, brilho, pontos] = [lote(texturas.queda), lote(texturas.nevoa), lote(texturas.nevoa)]
+  const [cobrem, somam, brilho, pontos] = [lote(texturas.queda), lote(texturas.queda), lote(texturas.nevoa), lote(texturas.nevoa)]
+  // Os que somam entram sem opacidade: a poça clareia a tinta e não a tira do lugar.
+  const semCobrir = new Container()
+  semCobrir.mask = SEM_OPACIDADE
+  semCobrir.addChild(somam)
+  somam.blendMode = 'add'
+  const claros = new Container()
+  claros.addChild(cobrem, semCobrir)
   const acesas = new Container()
   acesas.addChild(brilho, pontos)
   claros.visible = false
@@ -67,25 +77,29 @@ export function criarLuzesNoPalco(brilhos: Container, texturas: Pick<ComoAcendem
         acesas.removeFromParent()
         return ''
       }
-      const agora = [cena.luzes, queda, realce]
+      const { pintura } = cena
+      const agora = [cena.luzes, queda, realce, pintura > 0, pintura < 1]
       if (agora.some((v, i) => v !== desenhadas[i])) {
         desenhadas = agora
         versao += 1
-        por(claros, cena.luzes, queda, (raio) => raio, (cor) => corViva(cor, realce))
+        por(cobrem, pintura < 1 ? cena.luzes : [], queda, (raio) => raio, (cor) => corViva(cor, realce))
+        por(somam, pintura > 0 ? cena.luzes : [], queda, (raio) => raio, (cor) => cor)
         por(brilho, cena.luzes, nevoa, (raio) => raio * RAIO_DO_BRILHO, corDoBrilho)
         por(pontos, cena.luzes, nevoa, () => RAIO_DO_PONTO, () => COR_DO_PONTO)
       }
-      claros.blendMode = realce > 0 ? 'normal' : 'add'
+      cobrem.blendMode = realce > 0 ? 'normal' : 'add'
+      cobrem.alpha = 1 - pintura
+      somam.alpha = pintura
       claros.scale.set(cena.grade)
       acesas.scale.set(cena.grade)
       claros.alpha = cena.forca
-      brilho.alpha = cena.forca
+      brilho.alpha = cena.forca * (1 - (1 - BRILHO_NA_PINTURA) * pintura)
       pontos.alpha = Math.min(1, cena.forca * FORCA_DO_PONTO)
       if (acesas.parent !== brilhos) brilhos.addChild(acesas)
-      return `${versao}|${cena.grade}|${cena.forca}`
+      return `${versao}|${cena.grade}|${cena.forca}|${pintura}`
     },
     destruir() {
-      claros.destroy()
+      claros.destroy({ children: true })
       acesas.destroy({ children: true })
     },
   }
