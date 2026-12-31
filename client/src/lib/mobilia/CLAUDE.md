@@ -9,7 +9,7 @@ Os tipos de móvel (`tipos.ts`: `TipoMobilia`, `TIPOS_MOBILIA`), o catálogo das
 
 - O mapa salvo guarda o **tipo**. Mudar um objeto de grupo, de palavra ou de lugar no painel nunca muda o tipo:
   o mapa antigo abre igual.
-- As peças de diversão (30/12/2026, `texturas/meioTermo/moveis/`): roda, carrossel, coreto e barraca ganharam versões, e a primeira de cada segue igual à de antes. O que mexe nelas está em `pixi/pecasQueMexem.ts`; na 3/4 elas ficam paradas. As 17 da 2ª parte (31/12/2026) moram em `moveis/pontosTuristicos/parte2/`; o relógio e a corrida se leem e mudam por `relogioECorrida.ts`.
+- As peças de diversão (30/12/2026, `texturas/meioTermo/moveis/`): roda, carrossel, coreto e barraca ganharam versões, e a primeira de cada segue igual à de antes. O que mexe nelas está em `pixi/pecasQueMexem.ts`; na 3/4 elas ficam paradas, menos as que saem iguais nas duas vistas (`vistaDoDesenho`). As 17 da 2ª parte (31/12/2026) moram em `moveis/pontosTuristicos/parte2/`; o relógio e a corrida se leem e mudam por `relogioECorrida.ts`.
 - `pecasNovas.ts` é tabela e fica fora da catraca de 1.000 linhas (`scripts/guarda-do-codigo.config.json`). O resto
   desta pasta, `doGrupoDoObjeto/` inclusive, é medido.
 

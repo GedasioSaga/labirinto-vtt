@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { CampoFaixa } from '../grimorio/CampoFaixa'
 import { CampoLiga } from '../grimorio/CampoLiga'
+import { tresQuartosAtivo } from '../../lib/mobilia/vistaTresQuartos'
 import { horaEscrita } from '../../regras/relogio'
+import { useMapStore } from '../../stores/mapStore'
 import type { Prop } from '../../types/map'
 
 const MEIO_DIA = 12
@@ -18,6 +20,8 @@ export function RelogioDoObjeto({ prop, onMudar }: { readonly prop: Prop; readon
   // Desligar e ligar de novo devolve a hora em que ele estava parado.
   const [ultima, setUltima] = useState(prop.relogio?.hora ?? MEIO_DIA)
   const parado = prop.relogio?.hora
+  // Na 3/4 a torre é uma imagem só, com os ponteiros pintados nela (`pixi/pecasQueMexem.ts`).
+  const semPonteiros = useMapStore((s) => tresQuartosAtivo(prop, s.map.vistaDosMoveis))
   return (
     <>
       <CampoLiga
@@ -41,6 +45,7 @@ export function RelogioDoObjeto({ prop, onMudar }: { readonly prop: Prop; readon
           }}
         />
       )}
+      {semPonteiros && <p className="lb-field__hint">Na vista 3/4 os ponteiros ficam parados em 10h10. Para vê-los andar, desligue a Vista 3/4 desta torre.</p>}
     </>
   )
 }

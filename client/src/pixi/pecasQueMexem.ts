@@ -8,7 +8,7 @@ import { varianteDoDirigivel } from '../lib/mobilia/dirigivel'
 import { corMudadaDaFumaca, parteDoEfeito, vezesDoGiro } from '../lib/mobilia/efeitosDaPeca'
 import { FORCA_DAS_LUZES, lampadasDoTipo, luminosoEmVigor } from '../lib/mobilia/luminosos'
 import { normalizarVersaoDoMovel } from '../lib/mobilia/versoes'
-import { tresQuartosAtivo } from '../lib/mobilia/vistaTresQuartos'
+import { vistaDoDesenho } from '../lib/mobilia/vistaTresQuartos'
 import { faseDoId } from '../lib/ritmoDaLuz'
 import { saiComTextura } from '../lib/mobilia/desenhoDoMovel'
 import { meioTermoLigado } from '../lib/estiloDoMapa'
@@ -75,13 +75,13 @@ export interface TelaDasPecas {
 /**
  * O objeto pode ter peça que mexe ou vapor NESTA tela? Tipo que mexe em alguma versão, com textura (o desenho em
  * linhas não tem peça) e com tamanho e lugar desenháveis. Na 3/4 a imagem é a inteira, com as peças paradas nela: só
- * o tipo com vapor ganha o nó, e só o vapor (29/11/2026). A versão que mexe é o registro do raster quem diz.
+ * o tipo com vapor ganha o nó, e só o vapor (29/11/2026); o que sai igual nas duas vistas anda nas duas (`vistaDoDesenho`). A versão que mexe é o registro do raster quem diz.
  */
 export function podeMexer(prop: PropQueMexe, vistaDosMoveis: TelaDasPecas['vistaDosMoveis']): boolean {
   if (!ehMovelQueMexe(prop.mobilia)) return false
   if (!(prop.width > 0) || !(prop.height > 0) || !Number.isFinite(prop.x) || !Number.isFinite(prop.y)) return false
   if (!saiComTextura(prop, meioTermoLigado())) return false
-  return !tresQuartosAtivo(prop, vistaDosMoveis) || ehMovelComVapor(prop.mobilia)
+  return vistaDoDesenho(prop, vistaDosMoveis) === undefined || ehMovelComVapor(prop.mobilia)
 }
 
 // ---------- a pose (conta pura) ----------
@@ -248,7 +248,7 @@ export function montarPecas(movel: MovelQueMexeNoPalco, modulo: ModuloDoRaster):
   movel.vezes = vezesDaPeca(prop)
   movel.facho = fachoDoObjeto(prop)
   // Na 3/4 as peças ficam paradas na imagem inteira: o nó só tem o vapor (`podeMexer`).
-  const tresQuartos = tresQuartosAtivo(prop, movel.tela.vistaDosMoveis)
+  const tresQuartos = vistaDoDesenho(prop, movel.tela.vistaDosMoveis) !== undefined
   // As escolhas do dirigível (as hélices, os gomos) mudam as peças, e não só a pintura delas.
   const variante = varianteDoDirigivel(prop)
   const chave = `${prop.mobilia}|${versao ?? ''}|${tresQuartos ? '3/4' : 'cima'}${variante === 0 ? '' : `|${variante}`}`
