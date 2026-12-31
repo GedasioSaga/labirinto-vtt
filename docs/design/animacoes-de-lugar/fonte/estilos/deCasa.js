@@ -1,7 +1,7 @@
 // QUATRO DE CASA E DE CAMINHO: o quadro na parede, o mapa, a porta dupla e a fotografia.
 import { TELA } from '../pintura/base.js'
 import { camera, cena, folhaComDobradica, graos, letreiro, peca, placaQueGira } from '../conta/encenar.js'
-import { andar, corDe, estouro, gaveta, sair, suave, trecho } from '../conta/curvas.js'
+import { andar, cair, corDe, estouro, gaveta, sair, suave, trecho } from '../conta/curvas.js'
 import { sobe } from './deFora.js'
 
 const MUNDO = 'uniform vec3 uMundo; vec2 noMundo(vec2 p){ return (p-uTela*.5)/uMundo.x+uMundo.yz; }'
@@ -126,7 +126,6 @@ void main(){ vec2 q=(px-uTela*vec2(.5,.44))/uTela.y; float an=atan(q.x,abs(q.y)+
       { p: 'facho', mistura: 'soma', u: { uFresta: a, uFacho: facho } },
       { p: 'graos', mistura: 'soma', s: graos(k, { n: 130, semente: 3, de: 0.18, ate: 0.95, vida: 0.34, area: [W * 0.32, H * 0.1, W * 0.36, H * 0.8], cor: [1, 0.88, 0.66], vel: [0, 34], abre: 260, tam: [1.2, 4.2], alfa: 0.55 }) },
       ...letreiro(k, trecho(u, 0.62, 0.92), { brilho: trecho(u, 0.72, 0.97) }).map((p) => sobe(k, p, trecho(u, 0.52, 0.7))),
-      { p: 'veu', u: { uVeu: [0.012, 0.01, 0.008, 1 - sair(trecho(u, 0, 0.14))] } },
     ].filter((p) => p.p !== 'letreiro' || u > 0.52)
   },
   sons: [['encosta', 0.2], ['ferrolho', 0.31], ['rangido', 0.35], ['folga', 0.4], ['batente', 0.74], ['cinzel', 0.72]],
@@ -154,7 +153,8 @@ void main(){ vec2 p=noMundo(px); vec2 m=uTela*.5; vec3 me=texture(uTex,p/uTela).
   quadro(k) {
     const { u } = k
     const c = cena(k, { zoom: 1.34, fy: 0.5, de: 0.1, ate: 0.86, curva: andar, fundo: 16 })
-    const queda = 1 - sair(trecho(u, 0.03, 0.2))
+    // A foto cai e bate na mesa no mesmo instante do som (0,13).
+    const queda = 1 - cair(trecho(u, 0.015, 0.13))
     return [
       { p: 'fotografia', mistura: 'cheia', u: { ...tres(c), uFolha: k.folha, uQueda: queda, uGiro: (-0.05 - 0.2 * queda) * (1 - andar(trecho(u, 0.2, 0.84))), uRevela: suave(trecho(u, 0.12, 0.54)), uCorVolta: sair(trecho(u, 0.54, 0.92)) * 0.4 + trecho(u, 0.54, 0.92) * 0.6, uLuzQuente: sair(trecho(u, 0, 0.12)) }, t: { uTex: 'mesa' } },
       ...letreiro(k, trecho(u, 0.6, 0.9), { onde: c.em(k.L ?? [0, 0, 1, 1]) }),

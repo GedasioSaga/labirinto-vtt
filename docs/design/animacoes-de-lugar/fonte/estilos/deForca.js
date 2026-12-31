@@ -61,7 +61,6 @@ void main(){ vec2 w=uv*uTela; vec3 pe=texture(uTex,uv).rgb; float d=caixa(w,uFim
       { p: 'graos', s: graos(k, { n: 50, semente: 14, de: 0.1, ate: 0.95, vida: 0.24, area: [0, 0, k.W, H * 0.6], cor: [0.74, 0.68, 0.6], vel: [0, 220], abre: 40, tam: [1.2, 3.4], duro: 0.6, cheio: 1, alfa: 0.55 }) },
       ...(u >= 0.93 && !k.sem ? [{ p: 'lugar', area: k.I, mistura: 'cheia', u: { ...uns(c), uR: k.I, uMacia: 0, uClaro: 1, uLeito: 0, uSombra: 0, uCanto: 0 } }] : []),
       ...letreiro(k, trecho(u, 0.68, 0.94), { brilho: trecho(u, 0.76, 0.98) }).filter(() => u > 0.6).map((p) => { const x = trecho(u, 0.6, 0.69); const y = k.L[1] - (1 - cair(x)) * (k.L[1] + k.L[3]); return { ...p, area: [k.L[0], y, k.L[2], k.L[3]], u: { ...p.u, uL: [k.L[0], y, k.L[2], k.L[3]] } } }),
-      { p: 'veu', u: { uVeu: [0.02, 0.018, 0.016, 1 - sair(trecho(u, 0, 0.12))] } },
     ]
   },
   sons: [['bloco', 0.13], ['bloco', 0.19], ['bloco', 0.25], ['bloco', 0.32], ['bloco', 0.38], ['bloco', 0.45], ['blocoMestre', 0.555], ['bloco', 0.69], ['cinzel', 0.74]],
@@ -98,10 +97,9 @@ void main(){ vec2 p=noMundo(px); vec2 uv=(p-uFim.xy)/uFim.zw; float d=caixa(p,uF
       { p: 'vitral', mistura: 'cheia', u: { ...uns(c), uGrade: k.grade, uAcende: 0.08 + 0.92 * (suave(trecho(u, 0.04, 0.6)) * 0.5 + trecho(u, 0.04, 0.6) * 0.5), uFunde: suave(trecho(u, 0.6, 0.94)), uSol: estouro(u, 0.5, 0.62, 0.95) }, t: { uTex: 'vidros', uMuro: 'muro' } },
       { p: 'graos', mistura: 'soma', s: graos(k, { n: 80, semente: 17, de: 0.3, ate: 0.96, vida: 0.4, area: [k.W * 0.15, k.H * 0.05, k.W * 0.7, k.H * 0.75], cor: [1, 0.84, 0.5], vel: [14, 40], tam: [1.1, 3.2], alfa: 0.5 }) },
       ...letreiro(k, trecho(u, 0.64, 0.94), { brilho: trecho(u, 0.7, 0.98) }).filter(() => u > 0.6),
-      { p: 'veu', u: { uVeu: [0.012, 0.014, 0.022, 1 - sair(trecho(u, 0, 0.12))] } },
     ]
   },
-  sons: [['acorde1', 0.06], ['acorde2', 0.22], ['acorde3', 0.38], ['acorde4', 0.58], ['ouro', 0.68]],
+  sons: [['acorde1', 0.06], ['acorde2', 0.22], ['acorde3', 0.38], ['acorde4', 0.5], ['ouro', 0.68]],
 }
 
 // ------------------------------------------------------------------ 11. o perigo: corte seco, respiração e as garras que rasgam o escuro
@@ -182,7 +180,7 @@ void main(){ vec4 t=texture(uTex,uv,-.3); vec2 q=(px-uLampada.xy*uTela)/uTela.y;
       poe(150, H * 0.5 + 198 * pt, 170, 2, -sinal * giro * 1.8 + 0.1)
       return s
     }
-    const ferrolhos = [0.2, 0.5, 0.8].map((y, i) => { const r = gaveta(trecho(u, 0.36 + i * 0.028, 0.41 + i * 0.028)); return peca(W / 2 + anda + r * 104 * pt, H * y + (i === 1 ? 0 : 0), 230 * pt, 130 * pt, { uv: [0.75, 0, 1, 1], mais: [0.95, 0, 0, 0] }) }).flat()
+    const ferrolhos = [0.2, 0.5, 0.8].map((y, i) => { const r = gaveta(trecho(u, 0.36 + i * 0.028, 0.41 + i * 0.028)); return peca(W / 2 + anda + r * 104 * pt, H * y, 230 * pt, 130 * pt, { uv: [0.75, 0, 1, 1], mais: [0.95, 0, 0, 0] }) }).flat()
     const vapor = []
     const r = sorteio(41)
     for (let i = 0; i < 34 * k.particulas; i++) {
@@ -200,7 +198,6 @@ void main(){ vec4 t=texture(uTex,uv,-.3); vec2 q=(px-uLampada.xy*uTela)/uTela.y;
       { p: 'roda', t: { uTex: 'rodas' }, u: uL, s: [...rodas(-1, W / 2 - anda), ...rodas(1, W / 2 + anda), ...ferrolhos] },
       { p: 'graos', s: vapor },
       ...letreiro(k, trecho(u, 0.66, 0.92), { brilho: trecho(u, 0.72, 0.97) }).filter(() => u > 0.52).map((p) => sobe(k, p, trecho(u, 0.52, 0.68))),
-      { p: 'veu', u: { uVeu: [0.012, 0.013, 0.014, 1 - sair(trecho(u, 0, 0.1))] } },
     ]
   },
   sons: [...[0, 1, 2, 3, 4, 5, 6].map((i) => ['dente', 0.1 + (0.3 / 7) * i + 0.012]), ['ferro', 0.375], ['ferro', 0.403], ['ferro', 0.431], ['vapor', 0.455], ['comporta', 0.5], ['prensa', 0.68]],
@@ -227,7 +224,6 @@ void main(){ vec2 q=(px-uTela*vec2(.5,.46))/uTela.y; vec2 w=vo(q,uS); vec2 w0=vo
       { p: 'sonho', mistura: 'cheia', u: { ...uns(c), uGota: trecho(u, 0.02, 0.15), uFlor: sair(trecho(u, 0.15, 0.78)) * 0.72 + suave(trecho(u, 0.15, 0.78)) * 0.28, uTorce: (1 - sair(trecho(u, 0.2, 0.9))) * (1 - suave(trecho(u, 0.7, 0.93))), uCalma: suave(trecho(u, 0.46, 0.9)) } },
       { p: 'graos', mistura: 'soma', s: graos(k, { n: 70, semente: 23, de: 0.2, ate: 0.96, vida: 0.36, area: [k.W * 0.1, k.H * 0.1, k.W * 0.8, k.H * 0.85], cor: [0.78, 0.7, 1], vel: [0, -110], balanco: 30, tam: [1.4, 4.4], duro: 1.1, alfa: 0.5 }) },
       ...letreiro(k, trecho(u, 0.54, 0.92)).filter(() => u > 0.5),
-      { p: 'veu', u: { uVeu: [0.015, 0.012, 0.03, 1 - sair(trecho(u, 0, 0.1))] } },
     ]
   },
   sons: [['gota', 0.15], ['floresce', 0.17], ['vidros', 0.44], ['vidroLongo', 0.6]],

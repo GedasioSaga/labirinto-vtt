@@ -1,7 +1,7 @@
 // CINCO DE FORA: a névoa, a caverna, a cidade, o mar e a floresta.
 import { TELA, PECA } from '../pintura/base.js'
 import { camera, graos, letreiro, peca } from '../conta/encenar.js'
-import { andar, corDe, estouro, gaveta, mistura, prende, sair, sorteio, suave, trecho } from '../conta/curvas.js'
+import { andar, corDe, estouro, mistura, prende, sair, sorteio, suave, trecho } from '../conta/curvas.js'
 
 const so = ({ uR, uDesvio, uMacia }) => ({ uR, uDesvio, uMacia })
 
@@ -29,7 +29,6 @@ void main(){ vec2 uv=naImagem(px); vec2 u1=clamp(uv,0.,1.); float d=caixa(px,uR,
       { p: 'nevoa', mistura: 'cheia', u: { ...so(c), uRasga: rasga, uBase: 0.8 * (1 - suave(trecho(u, 0.3, 0.8))), uClarea: suave(trecho(u, 0, 0.45)) } },
       { p: 'graos', mistura: 'soma', s: graos(k, { n: 70, semente: 8, de: 0.05, ate: 0.92, vida: 0.4, area: [0, 0, k.W, k.H], cor: [0.8, 0.88, 0.92], vel: [40, 12], tam: [1, 2.6], alfa: 0.3 }) },
       ...letreiro(k, trecho(u, 0.52, 0.93)),
-      { p: 'veu', u: { uVeu: [0.03, 0.035, 0.04, 1 - sair(trecho(u, 0, 0.12))] } },
     ]
   },
   sons: [['sopro', 0], ['rasgo', 0.34], ['vidroLongo', 0.5]],
@@ -46,13 +45,13 @@ float lum(vec2 v){ return claro(textureLod(uImg,v,2.2).rgb); }
 void main(){ vec2 uv=naImagem(px); vec2 u1=clamp(comFundo(clamp(uv,0.,1.)),0.,1.); vec2 L=uTocha*uTela; vec2 q=(px-L)/uTela.y; float dist=length(q); float d=caixa(px,uR,0.);
   // A imagem ganha relevo pela própria luz: o que clareia vira face, o que escurece vira fenda.
   vec2 e=vec2(2.4)*uPt/uR.zw; vec3 n=normalize(vec3((lum(u1-vec2(e.x,0.))-lum(u1+vec2(e.x,0.)))*2.4,(lum(u1-vec2(0.,e.y))-lum(u1+vec2(0.,e.y)))*2.4,1.)); vec3 l=normalize(vec3(-q,.34)); float inc=max(0.,dot(n,l)); float at=uChama*uAlto/(1.+dist*dist*(26./(uAlto*uAlto))); vec3 fogo=vec3(1.,.60,.27);
-  vec3 im=foto(u1); vec3 fi=vec3(1.,.74,.50); vec3 a=im*(fi*min(at,1.5)*(.30+1.30*inc)+fi*.05*uChama)+fogo*min(at,1.)*.045; a=mix(a,im,uDia);
+  vec3 im=foto(u1); vec3 fi=vec3(1.,.74,.50); vec3 a=im*(fi*min(at,1.5)*(.30+1.30*inc)+fi*.05*uChama)+fogo*min(at,1.)*.045; vec3 alem=max(a-.62,0.); a=min(a,.62)+.36*(1.-exp(-alem/.36)); a=mix(a,im,uDia);
   // A boca de pedra, com o relevo assado: a tocha acende a face virada para ela.
   vec2 v=(px/uTela-.5)/uZoom+.5; vec4 ro=texture(uTex,v); vec2 er=1.6*uPt/uTela/uZoom; vec3 nr=normalize(vec3((altura(v-vec2(er.x,0.))-altura(v+vec2(er.x,0.)))*3.6,(altura(v-vec2(0.,er.y))-altura(v+vec2(0.,er.y)))*3.6,.34)); float ir=max(0.,dot(nr,l)); vec3 rc=ro.rgb*(fogo*at*2.6*ir*(.3+.9*ro.a)+vec3(.030,.036,.052)*(.3+ro.a)+mix(fogo,vec3(.8,.75,.7),.45)*.10*uDia*(.2+.8*max(0.,nr.y*.8+nr.z*.3))*(.3+.9*smoothstep(.2,1.,px.y/uTela.y))); rc*=1.-.55*uDia*uDia;
   vec2 b=(px-uTela*.5)/(uTela*.5); float rb=length(vec2(pow(abs(b.x),2.4),pow(abs(b.y),2.4))); float fu=pow(rb,1./2.4)+(ro.a-.5)*.42+(texture(uRuido,v*1.3).r-.5)*.20; float boca=smoothstep(uBoca-.02,uBoca+.05,fu); float bc=mix(boca,boca*uSem,smoothstep(.30,.80,uDia)); bc=max(bc,fora(d)); float so=smoothstep(uBoca-.32,uBoca,fu)*(1.-uDia); a*=1.-.65*so; rc*=1.-.85*exp(-max(d,0.)/(38.*uPt))*uDia;
   vec3 c=mix(a,rc,bc);
   // A chama: gota de fogo com a ponta que lambe.
-  vec2 f=(px-L)/(uTela.y*.075); float wy=(texture(uRuido,vec2(.3,f.y*.10+uS*1.7)).r-.5)*.9*smoothstep(.3,-1.6,f.y); f.x+=wy; float corpo=1.-length(vec2(f.x*(1.25+smoothstep(.2,-1.9,f.y)*2.4),(f.y+.45)*.72)); corpo+= (texture(uRuido,vec2(f.x*.22,f.y*.20+uS*1.25)).g-.5)*.8; float vis=uChama*(1.-smoothstep(.0,.30,uDia)); float ch=smoothstep(.05,.55,corpo); vec3 cf=mix(vec3(.95,.24,.04),vec3(1.,.78,.32),smoothstep(.1,.6,corpo)); cf=mix(cf,vec3(1.,.97,.85),smoothstep(.55,.95,corpo)); c=mix(c,cf,ch*clamp(vis,0.,1.)); c+=fogo*exp(-dist*7.)*.42*vis;
+  vec2 f=(px-L)/(uTela.y*.075); float wy=(texture(uRuido,vec2(.3,f.y*.10+uS*1.7)).r-.5)*.9*smoothstep(.3,-1.6,f.y); f.x+=wy; float corpo=1.-length(vec2(f.x*(1.25+smoothstep(.2,-1.9,f.y)*2.4),(f.y+.45)*.72)); corpo+= (texture(uRuido,vec2(f.x*.22,f.y*.20+uS*1.25)).g-.5)*.8; float vis=uChama*(1.-smoothstep(.0,.30,uDia)); float ch=smoothstep(.05,.55,corpo); vec3 cf=mix(vec3(.95,.24,.04),vec3(1.,.78,.32),smoothstep(.1,.6,corpo)); cf=mix(cf,vec3(1.,.97,.85),smoothstep(.55,.95,corpo)); vis*=1.-smoothstep(.55,.85,lum(uv)*uChama*step(d,0.)*min(at,1.)); c=mix(c,cf,ch*clamp(vis,0.,1.)); c+=fogo*exp(-dist*7.)*.42*vis;
   cor=vec4(c,1.); }`,
   },
   assar(k, assar) { assar('rocha', 'assarRocha', k.W * 0.8, k.H * 0.8) },
@@ -65,14 +64,14 @@ void main(){ vec2 uv=naImagem(px); vec2 u1=clamp(comFundo(clamp(uv,0.,1.)),0.,1.
     // Entra por baixo, na mão de quem anda: o passo aparece no sobe e desce.
     const tocha = [mistura(-0.06, 0.53, anda) + 0.10 * Math.sin(anda * Math.PI), mistura(0.86, 0.5, anda) - 0.12 * Math.sin(anda * Math.PI) + 0.010 * Math.sin(anda * 26) * (1 - anda)]
     return [
-      { p: 'caverna', mistura: 'cheia', u: { ...so(c), uTocha: tocha, uChama: tremor * sair(trecho(u, 0, 0.08)), uAlto: 0.78 + 0.35 * anda + 1.7 * estouro(u, 0.48, 0.58, 1.2), uDia: dia, uBoca: 0.56 + 0.2 * suave(trecho(u, 0.1, 0.5)) + (k.sem ? 0.16 : 0.9) * suave(trecho(u, 0.5, 0.86)), uZoom: 1.02 + 0.22 * suave(trecho(u, 0.05, 0.9)) }, t: { uTex: 'rocha' } },
+      { p: 'caverna', mistura: 'cheia', u: { ...so(c), uTocha: tocha, uChama: tremor * sair(trecho(u, 0, 0.08)), uAlto: 0.78 + 0.35 * anda + 1.7 * estouro(u, 0.48, 0.58, 1.2), uDia: k.sem ? dia * 0.5 : dia, uBoca: 0.56 + 0.2 * suave(trecho(u, 0.1, 0.5)) + (k.sem ? 0.16 : 0.9) * suave(trecho(u, 0.5, 0.86)), uZoom: 1.02 + 0.22 * suave(trecho(u, 0.05, 0.9)) }, t: { uTex: 'rocha' } },
       { p: 'graos', mistura: 'soma', s: [
         ...graos(k, { n: 46, semente: 6, de: 0.04, ate: 0.66, vida: 0.2, area: [k.W * tocha[0] - 20, k.H * tocha[1] - 60 * k.pt, 40, 40], cor: [1, 0.55, 0.16], vel: [-30, -240], abre: 190, tam: [1.4, 3.4], duro: 0.8, alfa: 0.95 }),
         ...graos(k, { n: 80, semente: 7, de: 0.52, ate: 0.95, vida: 0.28, area: [k.W * 0.2, k.H * 0.45, k.W * 0.6, k.H * 0.4], cor: [1, 0.52, 0.16], vel: [20, -330], abre: 260, tam: [1.2, 3.2], duro: 0.8, alfa: 0.8 })] },
       ...letreiro(k, trecho(u, 0.66, 0.94), { clara: 0.22 + 0.78 * dia }).filter(() => u > 0.58),
     ].map((p) => (p.p === 'letreiro' ? sobe(k, p, trecho(u, 0.58, 0.72)) : p))
   },
-  sons: [['chama', 0], ['pingo', 0.2], ['labareda', 0.54], ['brasa', 0.64]],
+  sons: [['chama', 0], ['pingo', 0.2], ['labareda', 0.475], ['brasa', 0.64]],
 }
 /** A placa sobe do pé do palco até o lugar dela. */
 export function sobe(k, passo, x) {
@@ -153,14 +152,14 @@ void main(){ vec2 q=px/uTela.y; vec2 uv=naImagem(px); float d=caixa(px,uR,0.); f
   // Renda de espuma que a onda esquece para trás.
   float rd=espuma(q*vec2(1.,1.25)+vec2(0.,-uNivel*.35),t); float renda=smoothstep(.34+acima*1.3,.70+acima*1.3,rd)*uDesce*(1.-uSeca)*smoothstep(1.,.5,acima); c=mix(c,vec3(.97,.99,.98),renda*.92);
   // A água.
-  float f=clamp(ab,0.,1.2); vec3 fundo=uCor*uCor*.55+vec3(.0,.018,.03); vec3 raso=mix(uCor*1.25,vec3(.62,.90,.86),.34); float ca=texture(uRuido,q*1.15+vec2(t*.05,ab*.5)).b; float ca2=texture(uRuido,q*1.5-vec2(t*.06,-t*.03)+.5).b; float caus=pow(1.-min(ca,ca2),5.); vec3 ag=mix(raso,fundo,smoothstep(0.,.95,f)); ag+=vec3(.55,.9,.85)*caus*.34*exp(-f*1.6); vec2 ref=(vec2(ca,ca2)-.5)*.09; vec3 vi=foto(clamp(uv+ref,0.,1.)); ag=mix(ag,vi*uCor*1.5,.62*uDesce*exp(-f*1.5)*(1.-fora(d)));
+  float f=clamp(ab,0.,1.2); vec3 fundo=uCor*uCor*.55+vec3(.0,.018,.03); vec3 raso=mix(uCor*1.25,vec3(.62,.90,.86),.34); float ca=texture(uRuido,q*1.15+vec2(t*.05,ab*.5)).b; float ca2=texture(uRuido,q*1.5-vec2(t*.06,-t*.03)+.5).b; float caus=pow(1.-min(ca,ca2),5.); vec3 ag=mix(raso,fundo,smoothstep(0.,.95,f)); ag+=vec3(.55,.9,.85)*caus*.34*exp(-f*1.6); vec2 ref=(vec2(texture(uRuido,q*.7+vec2(t*.07,-t*.03)).r,texture(uRuido,q*.7+vec2(.5-t*.05,t*.04)).g)-.5)*.10; vec3 vi=texture(uImg,clamp(uv+ref,0.,1.),2.4).rgb; ag=mix(ag,vi*uCor*1.5,.62*uDesce*exp(-f*1.5)*(1.-fora(d)));
   float dorso=smoothstep(.0,.10,ab)*smoothstep(.34,.10,ab); ag+=vec3(.30,.55,.52)*dorso*.30*(1.-uDesce); float em=espuma(q*vec2(1.1,1.5)+vec2(t*.05,-ab*.4),t*2.); float crista=exp(-max(ab,0.)*mix(13.,24.,uDesce))*1.1+uEstouro*.95*exp(-f*.7); float esp=smoothstep(.98-crista*.85,1.30-crista*.70,em*.9+crista*.30+.10); ag=mix(ag,mix(vec3(.80,.92,.92),vec3(1.),em),clamp(esp,0.,1.));
-  float a=smoothstep(-.0035,.0035,ab); c=mix(c,areia*vec3(.34,.42,.56),(1.-a)*(1.-uDesce)); c=mix(c,ag,a*1.); float somb=exp(-acima*26.)*.35*(1.-a); c*=1.-somb*(1.-uSeca*.6); cor=vec4(c,1.); }`,
+  float a=smoothstep(-.0035,.0035,ab); c=mix(c,areia*vec3(.92,.98,1.12),(1.-a)*(1.-uDesce)); c=mix(c,ag,a*1.); float somb=exp(-acima*26.)*.35*(1.-a); c*=1.-somb*(1.-uSeca*.6); cor=vec4(c,1.); }`,
   },
   quadro(k) {
     const { u } = k
     const c = camera(k, { zoom: 1.16, fy: 0.5, de: 0.42, ate: 0.94, curva: andar, fundo: 36 })
-    const sobeA = 1.16 - 1.5 * (0.35 * suave(trecho(u, 0, 0.32)) + 0.65 * gaveta(trecho(u, 0.04, 0.33)))
+    const sobeA = 1.16 - 1.5 * (0.3 * suave(trecho(u, 0, 0.32)) + 0.7 * andar(trecho(u, 0.01, 0.33)))
     const desceA = andar(trecho(u, 0.3, 0.84)) * 0.6 + suave(trecho(u, 0.32, 0.84)) * 0.4
     const nivel = u < 0.35 ? sobeA : mistura(-0.34, 1.06, desceA * 0.86 + 0.14 * suave(trecho(u, 0.5, 0.97)))
     return [
