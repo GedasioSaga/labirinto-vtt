@@ -16,6 +16,7 @@ import { lerRitmoDaLuz } from '../ritmoDaLuz'
 import { lerFormaDaLuz } from '../luzViva'
 import { videoParaJogador } from '../videoDoObjeto'
 import { marcaDoCanhao } from '../../regras/canhao'
+import { corridaParaJogador } from '../mobilia/relogioECorrida'
 import { marcaDaPassagem } from '../../regras/abreEFecha/estado'
 import { marcaDaPlaca } from '../../regras/placa/estado'
 import { colheitaLigada } from '../../regras/colheita/vista'
@@ -296,6 +297,9 @@ export function propForPlayer(prop: MapData['props'][number], andam: ReadonlyMap
   if (quadroLigado(prop) !== null) forPlayer.quadroNaTela = true
   // EXTINTOR (29/12): só "este se usa", com carga. O alcance e quantas restam ficam no mestre.
   if (extintorPronto(prop) !== null) forPlayer.extintorNaTela = true
+  // CORRIDA DE ANIMAIS (31/12): com a largada dada, onde cada um está nos próximos 4 s. O vencedor, a semente e o tempo ficam no mestre.
+  const corrida = corridaParaJogador(prop)
+  if (corrida !== undefined) forPlayer.corridaNaTela = corrida
   // ESTÁTUAS NO MAPA (01/12): só "esta anda" (e se puxa), da estátua que ele já vê; nada das marcas nem da porta.
   const anda = andam.get(prop.id)
   if (anda !== undefined) forPlayer.empurravel = anda

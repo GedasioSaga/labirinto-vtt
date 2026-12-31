@@ -66,6 +66,14 @@
   gap: 6px;
 }
 
+/* O lugar cuja placa o mestre apagou: a linha diz o que ele é. */
+.lb-lugares__sem-placa {
+  margin: 0;
+  padding: 6px 0;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+}
+
 .lb-lugares__botoes {
   display: grid;
   grid-auto-flow: column;

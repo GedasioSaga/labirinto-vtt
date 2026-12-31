@@ -76,6 +76,9 @@ import { temEfeitos } from '../lib/mobilia/efeitosDaPeca'
 import { ehLuminoso } from '../lib/mobilia/luminosos'
 import { lembrarCorDoObjeto } from '../stores/corLembrada'
 import { DetectorDoObjeto } from './DetectorDoObjeto'
+import { CorridaDoObjeto } from './corrida/CorridaDoObjeto'
+import { RelogioDoObjeto } from './relogio/RelogioDoObjeto'
+import { ehPistaDeCorrida, ehRelogioDaCena } from '../lib/mobilia/relogioECorrida'
 import { EfeitosDaPeca } from './EfeitosDaPeca'
 import { LuzDaPeca } from './LuzDaPeca'
 import { LuzesDoObjeto } from './LuzesDoObjeto'
@@ -706,6 +709,9 @@ export function MobiliaControls({
         {ehDetector(tipo) && onVersaoChange !== undefined && (
           <DetectorDoObjeto prop={prop} onVersao={(versao) => onVersaoChange(prop.id, versao)} onMudar={(detector) => onAparenciaChange(prop.id, { detector })} />
         )}
+        {/* O RELÓGIO DA TORRE e a CORRIDA DE ANIMAIS (31/12/2026). */}
+        {ehRelogioDaCena(tipo) && <RelogioDoObjeto key={prop.id} prop={prop} onMudar={(relogio) => onAparenciaChange(prop.id, { relogio })} />}
+        {ehPistaDeCorrida(tipo) && <CorridaDoObjeto prop={prop} onMudar={(corrida) => onAparenciaChange(prop.id, { corrida })} />}
         {/* O tamanho só existe no fogo: os três de partida, no mesmo segmentado. */}
         {tipo === 'fogo' && onTamanhoDoFogoChange !== undefined && (
           <div className="lb-field">

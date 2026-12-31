@@ -1,17 +1,26 @@
 /**
  * A ORDEM DO CHÃO QUANDO CHEGA UM LUGAR. O terreno empilha os materiais, e não as peças: cada material sobe até a altura da peça mais nova dele
  * (`formasDoTerreno`, em `lib/terrenoDoChao.ts`). Pôr a segunda fábrica no fim da lista subia o asfalto da primeira por cima do galpão e do
- * pátio de carvão dela. Aqui a peça nova entra na altura em que o material dela já estava, e nada do que se vê some. Puro.
+ * pátio de carvão dela. Aqui a peça nova entra na altura em que o material dela já estava, e nada do que se vê some. As plantas seguem todas uma
+ * ordem só, do material de baixo para o de cima: sem ela, o cascalho da arena pedia um lado e o do jardim, o outro. Puro.
  */
 import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import type { FloorPiece } from '../../types/map'
+
+/** Material que uma planta põe por cima de outro vem depois dele. O que não está aqui (os pisos de sala e os da indústria) fica por cima, na ordem da planta. */
+const DE_BAIXO_PARA_CIMA = [
+  'grama-calma', 'grama-escura', 'rocha-de-caverna', 'terra-batida', 'cascalho', 'lajeado-poligonal', 'arenito-em-lajes', 'paralelepipedo', 'calcada-em-leque',
+  'calcada-portuguesa', 'terra', 'areia', 'grama-seca', 'neve', 'grama',
+] as const // as const: a lista é a ordem
+const POSTOS: ReadonlyMap<string, number> = new Map(DE_BAIXO_PARA_CIMA.map((material, i) => [material, i]))
+const postoDe = ({ material }: FloorPiece): number => POSTOS.get(material ?? '') ?? DE_BAIXO_PARA_CIMA.length
 
 /** De quanto em quanto se procura, em casas, um ponto que seja das duas peças; e quanto ele tem de estar dentro delas. */
 const PASSO = 0.5
 const DENTRO = 0.1
 
-/** A pilha de que a peça faz parte: o material dela, no andar e na faixa dela. `null` = ela não entra em pilha (a lisa e a escondida). */
-const pilhaDe = (p: FloorPiece): string | null => (p.op !== 'add' || p.hidden === true || !p.material ? null : `${p.piso ?? 0}|${p.noFundo === true ? 'fundo' : 'cima'}|${p.material}`)
+/** A pilha de que a peça faz parte: o material dela, no andar e na faixa dela. `null` = ela não entra em pilha (a lisa, a escondida e a rua da cidade, que tem pintor próprio). */
+const pilhaDe = (p: FloorPiece): string | null => (p.op !== 'add' || p.hidden === true || p.rua === true || !p.material ? null : `${p.piso ?? 0}|${p.noFundo === true ? 'fundo' : 'cima'}|${p.material}`)
 const mesmaFaixa = (a: string, b: string): boolean => a.slice(0, a.lastIndexOf('|')) === b.slice(0, b.lastIndexOf('|'))
 
 function seCobrem(a: FloorPiece, b: FloorPiece, grid: number): boolean {
@@ -40,7 +49,8 @@ function pilhas(lista: readonly FloorPiece[]): Map<string, FloorPiece[]> {
 }
 
 /** O chão do mapa com o do lugar que chega. Sem ordem que sirva aos dois (um pede areia sobre pedra, e o outro o contrário), ele vai para o fim. */
-export function chaoComOLugar(doMapa: readonly FloorPiece[], doLugar: readonly FloorPiece[], grid: number): FloorPiece[] {
+export function chaoComOLugar(doMapa: readonly FloorPiece[], daPlanta: readonly FloorPiece[], grid: number): FloorPiece[] {
+  const doLugar = [...daPlanta].sort((a, b) => postoDe(a) - postoDe(b))
   const juntos = [...doMapa, ...doLugar]
   const [antes, novas] = [pilhas(doMapa), pilhas(doLugar)]
   // O buraco corta só o que veio antes dele: com um no meio, mudar a ordem mudaria o corte.
