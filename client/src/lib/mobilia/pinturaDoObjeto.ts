@@ -11,7 +11,7 @@
  * OUTRO OBJETO COM COR À ESCOLHA: a imagem neutra e a máscara no estúdio (`pinta: true` no `.json` dele, e a `paleta` se a
  * família não for a da Marinha) e pronto, o painel, o menu de vários e a cor lembrada saem daqui. Pura: sem React, Pixi, rede nem store.
  */
-import { IDS_DA_MARINHA_DE_GUERRA, type IdDaBasePorFora, type IdDaMarinhaDeGuerra } from './doMovelDaArteNova/ids'
+import { IDS_DA_MARINHA_DE_GUERRA, IDS_DAS_MEGAS, type IdDaBasePorFora, type IdDaMarinhaDeGuerra, type IdDaMega } from './doMovelDaArteNova/ids'
 import { ehMovelDasSalas, MOVEIS_DAS_SALAS } from './doMovelDeImagem/todos'
 
 /** As duas tintas, em `#rrggbb` minúsculo. */
@@ -83,10 +83,11 @@ const FORMA_DA_COR = /^#[0-9a-f]{6}$/
  * As peças DESENHADAS POR CÓDIGO que também têm as duas tintas (30/12/2026): a pedra branca com faixa da base de transmissão, na paleta da
  * Marinha. Nelas a tinta entra no próprio desenho (`corpo` e `faixa`, em `texturas/meioTermo/moveis/index.ts`) e na chave da imagem.
  */
-const DESENHADAS_COM_TINTA: ReadonlySet<string> = new Set<IdDaBasePorFora | IdDaMarinhaDeGuerra>([
+const DESENHADAS_COM_TINTA: ReadonlySet<string> = new Set<IdDaBasePorFora | IdDaMarinhaDeGuerra | IdDaMega>([
   'torreFarol', 'torreaoComFaixa', 'guaritaDePedra', 'antenaMastro', 'geradorDeFora', 'caixaDeForca', 'posteDeAltoFalantes', 'holofoteDeVigia', 'heliceDeVento',
   'portaoDaBase', 'muretaDaBase', 'circuloDePouso',
   ...IDS_DA_MARINHA_DE_GUERRA,
+  ...IDS_DAS_MEGAS,
 ])
 /** As peças de antes que só têm as duas tintas na versão que nasceu com a base de pedra e a faixa. */
 const COM_TINTA_NA_VERSAO: ReadonlyMap<string, string> = new Map([['antenaGiratoria', 'colossal'], ['torreDeHastes', 'grande']])

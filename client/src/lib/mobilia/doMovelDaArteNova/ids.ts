@@ -156,6 +156,10 @@ export const IDS_DOS_PASSEIOS = [
 ] as const
 export type IdDoPasseio = (typeof IDS_DOS_PASSEIOS)[number]
 
+/** As peças das megaestruturas (31/12/2026): a ponte sobre o vão e a sombra comprida de quem é grande demais. */
+export const IDS_DAS_MEGAS = ['ponteDeTrelica', 'sombraDeColosso'] as const
+export type IdDaMega = (typeof IDS_DAS_MEGAS)[number]
+
 /** A peça é dos dirigíveis? */
 export const ehDoCeu = (tipo: string | undefined): tipo is IdDoCeu => IDS_DO_CEU.some((id) => id === tipo)
 /** A peça é das bases no céu? */
@@ -166,6 +170,8 @@ export const ehDoPontoTuristico = (tipo: string | undefined): tipo is IdDoPontoT
 export const ehPecaDoDieselpunk = (tipo: string | undefined): tipo is IdDoDieselpunk => IDS_DO_DIESELPUNK.some((id) => id === tipo)
 /** A peça é da 2ª parte dos pontos turísticos? */
 export const ehDoPasseio = (tipo: string | undefined): tipo is IdDoPasseio => IDS_DOS_PASSEIOS.some((id) => id === tipo)
+/** A peça é das megaestruturas? */
+export const ehPecaDasMegas = (tipo: string | undefined): tipo is IdDaMega => IDS_DAS_MEGAS.some((id) => id === tipo)
 /** Só o que é do céu, além das camas, guarda quatro cores (no dirigível, o balão, o casco, os detalhes e a gôndola). */
 export const temQuatroCores = (tipo: string | undefined): tipo is IdDoCeu | IdDaBaseNoCeu => ehDoCeu(tipo) || ehDaBaseNoCeu(tipo)
 
@@ -204,6 +210,7 @@ export const IDS_DA_ARTE_NOVA = [
   ...IDS_DO_DIESELPUNK,
   ...IDS_DA_MARINHA_DE_GUERRA,
   ...IDS_DOS_PASSEIOS,
+  ...IDS_DAS_MEGAS,
 ] as const
 
 export type IdDaArteNova = (typeof IDS_DA_ARTE_NOVA)[number]

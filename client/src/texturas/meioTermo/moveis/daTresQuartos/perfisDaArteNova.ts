@@ -344,6 +344,8 @@ export const PERFIS_DA_ARTE_NOVA = {
   celaDoMar: DE_MESA,
   sireneDeAlarme: DE_MESA,
   boiaDeAmarrar: DE_MESA,
+  ponteDeTrelica: DE_MESA,
+  sombraDeColosso: DE_MESA,
   torreDoRelogio: DE_MESA,
   lunetaDeMirante: DE_MESA,
   piscinaDeTermas: DE_MESA,

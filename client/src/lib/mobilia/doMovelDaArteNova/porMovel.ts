@@ -345,5 +345,7 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     torreDeLuz: valor(m.torreDeLuz),
     placarDoEstadio: valor(m.placarDoEstadio),
     corridaDeAnimais: valor(m.corridaDeAnimais),
+    ponteDeTrelica: valor(m.ponteDeTrelica),
+    sombraDeColosso: valor(m.sombraDeColosso),
   }
 }
