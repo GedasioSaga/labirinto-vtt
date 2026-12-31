@@ -40,7 +40,7 @@ const abrigoLembrado = new WeakMap<
   { regions: MapData['regions']; walls: MapData['walls']; seco: string; coberto: MapData['ambienteCoberto']; abrigo: AbrigoDoAmbiente }
 >()
 
-function abrigoDoRecorte(ambiente: AmbienteRenderer, recorte: MapData): AbrigoDoAmbiente {
+export function abrigoDoRecorte(ambiente: AmbienteRenderer, recorte: MapData): AbrigoDoAmbiente {
   const seco = (recorte.ambienteSeco ?? []).join(',')
   const coberto = recorte.ambienteCoberto
   const lembrado = abrigoLembrado.get(ambiente)

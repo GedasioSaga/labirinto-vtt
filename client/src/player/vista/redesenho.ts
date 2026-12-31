@@ -26,7 +26,7 @@ import { semAsRuasPintadas } from '../../regras/cidade/ruas'
 import { regioesDaTerra, relevoLigado } from '../../lib/relevo'
 import { nomesDosLugaresLigados, regioesSemPilula } from '../../lib/nomesDosLugares'
 import { nuvensLigadas } from '../../lib/nuvens'
-import { atualizarAmbienteDoJogador } from '../../pixi/ambienteDoJogador'
+import { abrigoDoRecorte, atualizarAmbienteDoJogador } from '../../pixi/ambienteDoJogador'
 import { corDoMapaInteiro, densidadeDoMapaInteiro, intensidadeDoMapaInteiro, temNeblina } from '../../lib/neblina'
 import { atualizarParticulasDoJogador } from '../../pixi/particulasDoMapa'
 import { particulasDoJogador } from '../../lib/particulasDaCena'
@@ -342,6 +342,8 @@ export function criarRedesenho(
       !modoLeve && efeitosDoMapaLigados(currentSettings),
       comTerreno && planta.salas ? drawnFloor : undefined,
     ))
+    // A ERUPÇÃO (30/12/2026) é movimento, como as partículas: sai no modo leve e sem "Efeitos do mapa".
+    naCamada('erupcao', () => scene.erupcao.atualizar(comEfeitos ? currentMap : null, () => abrigoDoRecorte(scene.ambiente, currentMap)))
     // PARTÍCULAS DA CENA: são só movimento, então saem sem "Efeitos do mapa" e no modo leve.
     // Só aparecem onde o jogador enxerga (a camada fica acima da névoa), e quem
     // diz se a cena não tem fogo é o host (`particulasDoJogador`). Ligar e

@@ -13,6 +13,7 @@ import { Regua } from '../cidade/Regua'
 import '../cidade/cidade.css'
 import { AparenciaDoRelevo } from './AparenciaDoRelevo'
 import { CartaoDaAguaEscolhida, CartaoDaAguaNova } from './CartaoDaAguaNoRelevo'
+import { CartaoDoVulcao, CartaoDoVulcaoNovo } from './CartaoDoVulcao'
 import { Beira, Chave, Material, Opcoes } from './EscolhasDoRelevo'
 import { ModosDoRelevo } from './ModosDoRelevo'
 import './relevo.css'
@@ -31,6 +32,7 @@ const DICAS: Readonly<Record<ModoDoRelevo, string>> = {
   material: 'Pinte o chão. A parede de baixo pega a cor da rocha do material.',
   apagar: 'Clique numa montanha, penhasco, passagem, ponte, rio, lago ou pincelada.',
   agua: 'Puxe o rio pelo caminho dele: ele corta a garganta e cai em cachoeira em cada degrau. Clique num rio que já existe para escolher.',
+  vulcao: 'Clique para pôr, ou aperte no meio e puxe até o tamanho. A lava e a cinza dão a volta no que já está no mapa.',
 }
 const DICA_DO_AUTOMATICO = 'O chão fica com o que o mapa já tem, e o relevo só ganha a pedra em volta.'
 const CONTORNOS = { menos: 'Redondo', mais: 'Irregular' }
@@ -199,7 +201,7 @@ function CartaoDaForma({ forma }: { readonly forma: FormaDoRelevo }) {
   const mudar = useMudarForma()
   const noModo = useFerramentaDoRelevo((s) => s.modo === 'passagem')
   const noRelevo = useMapStore((s) => s.activeTool === 'relevo')
-  if (forma.tipo === 'montanha') return <CartaoDaMontanha key={forma.id} forma={forma} />
+  if (forma.tipo === 'montanha') return forma.vulcao === undefined ? <CartaoDaMontanha key={forma.id} forma={forma} /> : <CartaoDoVulcao key={forma.id} forma={forma} vulcao={forma.vulcao} apagar={<ApagarAForma id={forma.id}>Apagar o vulcão</ApagarAForma>} />
   if (forma.tipo === 'penhasco') return <CartaoDoPenhasco key={forma.id} forma={forma} />
   if (forma.tipo === 'rio' || forma.tipo === 'lago') return <CartaoDaAguaEscolhida aguaId={forma.agua} forma={forma} apagar={<ApagarAForma id={forma.id}>{forma.tipo === 'rio' ? 'Apagar o rio' : 'Apagar o lago'}</ApagarAForma>} />
   if (forma.tipo === 'pincel' || forma.tipo === 'tinta') {
@@ -242,6 +244,7 @@ function CartaoDoModo({ modo }: { readonly modo: ModoDoRelevo }) {
   if (modo === 'altura') return <CartaoDaAltura />
   if (modo === 'passagem') return <CartaoDaPassagem />
   if (modo === 'agua') return <CartaoDaAguaNova />
+  if (modo === 'vulcao') return <CartaoDoVulcaoNovo />
   return modo === 'material' ? <CartaoDoMaterial /> : null
 }
 

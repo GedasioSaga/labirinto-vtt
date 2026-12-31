@@ -10,7 +10,7 @@ import { ESTRATEGIAS_NO_MENU, NOMES_DAS_ESTRATEGIAS, OPCOES_NO_MENU, opcoesDesli
 import { ALVO_TODOS, chaveDaMontagem, chaveDasOpcoes, useBalanceadorStore, vagasNoLado, type FichaNoLado } from '../../stores/balanceadorStore'
 import { useCondicoesPropriasStore } from '../../stores/condicoesPropriasStore'
 import { useMapStore } from '../../stores/mapStore'
-import { danoDaChuvaDeFogo } from '../../regras/chuvaDeFogo'
+import { danoQueCaiDoCeu } from '../../regras/danoDoCeu'
 import { canhoesDaCena } from '../../lib/treino/canhaoNaLuta'
 import { danoDaQuedaNaCena } from '../../lib/treino/quedaNaLuta'
 import { useMundoDoLivroStore } from '../../stores/mundoDoLivroStore'
@@ -104,7 +104,7 @@ export function BalanceadorDaLuta({ personagens, sistema }: BalanceadorDaLutaPro
   // B4: o catálogo do mestre vai no pedido; a opção "Condições do mestre" decide se a condição vale com as peças.
   const catalogo = useCondicoesPropriasStore((s) => s.catalogo)
   // Mecânica 7: o "Dano a céu aberto" da chuva de fogo da cena aberta é o valor da opção "Chuva de fogo".
-  const danoDoCeu = useMapStore((s) => danoDaChuvaDeFogo(s.map))
+  const danoDoCeu = useMapStore((s) => danoQueCaiDoCeu(s.map))
   // 25/12: o canhão ligado na cena aberta é o valor da opção "Canhão", com as paredes dela no caminho.
   const mapa = useMapStore((s) => s.map)
   const canhoes = useMemo(() => canhoesDaCena(mapa), [mapa])

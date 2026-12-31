@@ -66,6 +66,8 @@ export const GRUPOS_DE_OBJETO = [
   // ganhou o grupo dela. As peças de antes que servem aos dois aparecem também aqui (`TAMBEM_NO_GRUPO`, em `grupoPorTipo.ts`).
   { id: 'mina', titulo: 'Mina' },
   { id: 'caverna', titulo: 'Caverna e gruta' },
+  // Entrou em 30/12/2026 (pedido do dono). O respiradouro, a ponte de rochas e a fornalha de antes aparecem também aqui.
+  { id: 'vulcao', titulo: 'Vulcão e lava' },
   { id: 'fabricaEUsina', titulo: 'Fábrica e usina' },
   // Entraram em 29/12/2026 (pedido do dono, o céu steampunk). As peças de vapor de antes aparecem também aqui (`TAMBEM_NO_GRUPO`).
   { id: 'maquinasAVapor', titulo: 'Máquinas a vapor' },

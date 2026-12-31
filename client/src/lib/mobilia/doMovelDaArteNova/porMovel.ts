@@ -276,5 +276,15 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     fonteDancante: valor(m.fonteDancante),
     palcoDeTeatro: valor(m.palcoDeTeatro),
     poltronasDeTeatro: valor(m.poltronasDeTeatro),
+    geiserDeVapor: valor(m.geiserDeVapor),
+    pocaDeLava: valor(m.pocaDeLava),
+    bombaVulcanica: valor(m.bombaVulcanica),
+    colunaDeBasalto: valor(m.colunaDeBasalto),
+    pedraEmCorda: valor(m.pedraEmCorda),
+    altarDeLava: valor(m.altarDeLava),
+    forjaDeLava: valor(m.forjaDeLava),
+    canalDeLava: valor(m.canalDeLava),
+    estatuaDePedraNegra: valor(m.estatuaDePedraNegra),
+    casaNaCinza: valor(m.casaNaCinza),
   }
 }

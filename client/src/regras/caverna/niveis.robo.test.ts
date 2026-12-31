@@ -202,7 +202,7 @@ describe(`os níveis da caverna em ${SEMENTES} sementes`, () => {
     }
   }, 240_000)
 
-  it('as cinco prontas: tudo se alcança a pé, nenhuma ponte no ar, a mesma semente repete a mesma, e o que é do mestre fica como estava', () => {
+  it('as seis prontas: tudo se alcança a pé, nenhuma ponte no ar, a mesma semente repete a mesma, e o que é do mestre fica como estava', () => {
     // O mapa do mestre: uma sala, uma ficha e um objeto, e a caverna contorna os três.
     const sala: Region = { id: 'sala', points: bola(14, 12, 5).map(px), tag: '', fillColor: '#333333', fillPattern: 'solid', data: {} }
     const barril = criarMovel('barril', px([40, 30]), GRID, 'do-mestre')

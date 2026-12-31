@@ -1,5 +1,5 @@
 /** As fichas das peças vistas de cima: os cristais e cogumelos, o chão gasto, os achados e a luz e a sombra. As regras da tabela estão no alto de `../tabela.ts`. */
-import { FITA, type FamiliaVistaDeCima } from './tipos'
+import { FITA, VEIO, VEIO_LARGO, type FamiliaVistaDeCima } from './tipos'
 
 export const CRISTAIS_CHAO_E_LUZ: readonly FamiliaVistaDeCima[] = [
   {
@@ -76,6 +76,17 @@ export const CRISTAIS_CHAO_E_LUZ: readonly FamiliaVistaDeCima[] = [
       'fungo-aceso-ciano': { nome: 'Fungo azul', casas: 0.9, altura: 0, sombra: 'nenhuma' },
       'fungo-aceso-rosa': { nome: 'Fungo rosa', casas: 0.9, altura: 0, sombra: 'nenhuma' },
       'fungo-aceso-planta': { nome: 'Planta acesa', casas: 0.9, altura: 0.1, sombra: 'deitada' },
+    },
+  },
+  {
+    nome: 'Veio de lava',
+    grupo: 'chao',
+    andar: 'mancha',
+    busca: 'brasa vulcao magma fogo quente racha rachadura fenda crosta fio rio caverna',
+    pecas: {
+      'veio-de-lava': { nome: 'Veio de lava', casas: 1.5, altura: 0, sombra: 'nenhuma', traco: VEIO, brasa: true },
+      'veio-de-lava-largo': { nome: 'Veio de lava largo', casas: 1.5, altura: 0, sombra: 'nenhuma', traco: VEIO_LARGO, brasa: true },
+      'veio-de-lava-no': { nome: 'Nó do veio de lava', casas: 1, altura: 0, sombra: 'nenhuma', brasa: true },
     },
   },
   {

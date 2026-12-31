@@ -1,5 +1,5 @@
 /**
- * AS ESCOLHAS DA CAVERNA PRONTA: os cinco tipos, o que o cartão deixa mudar, os valores de fábrica, que são os do protótipo aprovado, e a
+ * AS ESCOLHAS DA CAVERNA PRONTA: os seis tipos, o que o cartão deixa mudar, os valores de fábrica, que são os do protótipo aprovado, e a
  * leitura tolerante do arquivo. Pura.
  */
 import { isRecord } from '../../../lib/fio/validar'
@@ -11,6 +11,7 @@ export const CAVERNAS_PRONTAS: readonly { readonly id: TipoDaPronta; readonly no
   { id: 'abismo', nome: 'Abismo com pontes', dica: 'Uma fenda atravessa o salão, com pontes por cima' },
   { id: 'toca', nome: 'Toca', dica: 'Câmaras redondas em alturas diferentes, com túneis baixos' },
   { id: 'cristal', nome: 'Veio de cristal', dica: 'Salões compridos acesos pelos cristais' },
+  { id: 'forja', nome: 'Forja no vulcão', dica: 'Um salão com lava, a forja no meio e um altar no alto' },
 ]
 
 /** Largura e altura, em quadrados do mapa. O número é a largura; a proporção é sempre a mesma. */
