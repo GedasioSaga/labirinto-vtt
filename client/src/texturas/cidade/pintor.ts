@@ -38,7 +38,7 @@ import { contornoDaSombra, pintarTelhadoBranco } from './branca/telhadoBranco'
 import { SOMBRA_AZUL } from './branca/tom'
 import { distanciaAoConvexo, varrer } from './contornoConvexo'
 import { metadeDoTelhado, type TelhadoDoNivel } from './imagemDoNivel'
-import { criarPintorDaCapital } from './imperio/pintorDaCapital'
+import { corDoMuro, criarPintorDaCapital } from './imperio/pintorDaCapital'
 import { pintarTelhadoDaCapital } from './imperio/telhadosDaCapital'
 import { PX, ehCopa, giroDaImagem, navioCaiado, pecaDoQuintal, temImagem, type NomeDaPecaPintada } from './pecasDoQuintal'
 import { criarPintorDaMuralha } from './pintorDaMuralha'
@@ -418,10 +418,11 @@ export function criarPintor(): PintorDaCidade {
         }
       }
     })
-    daMuralha.trocar(cena.muro ?? [], branco ? tintas : undefined)
+    daMuralha.trocar(cena.muro ?? [], branco ? tintas : undefined, cena.imperio === undefined ? undefined : corDoMuro(cena.imperio))
     daCapital.trocar(cena, pisos)
     daAreia.trocar(cena)
-    pisada = terraPisada(cena)
+    // No deserto e na areia de ferro o chão pisado já vem com a areia, na cor dela.
+    pisada = cena.terreno === undefined ? terraPisada(cena) : { ...pisada, L: 0 }
   }
 
   // -------------------------------------------------------------- o chão
@@ -497,7 +498,8 @@ export function criarPintor(): PintorDaCidade {
       // A sarjeta escura na beira, o meio gasto de tanto pisar e manchas largas.
       const luz = LUZ_DO_CHAO[chao] * (1 - SARJETA * suave(-0.38, -0.02, d)) * (1 + 0.05 * suave(0.5, 1.6, -d)) * (1 + ruido(x * 0.6, y * 0.6) * 0.09)
       const o = q * 4
-      por(q, tinta[o] * luz + 3, tinta[o + 1] * luz, tinta[o + 2] * luz - 4, cobre)
+      const [r, g, b] = daAreia.daTerraDaRua(chao, tinta[o] * luz + 3, tinta[o + 1] * luz, tinta[o + 2] * luz - 4)
+      por(q, r, g, b, cobre)
     })
     return true
   }

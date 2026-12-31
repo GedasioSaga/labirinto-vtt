@@ -331,6 +331,9 @@ function naRoda(u: number, v: number, a: number, b: number, eu: number, ev: numb
   return entre(((1 - Math.hypot(pu - du * t, pv - dv * t)) * Math.min(a, b)) / (MACIA * 0.7), 0, 1)
 }
 
+/** A pedra da muralha, na cor do estilo e da riqueza. */
+export const corDoMuro = ({ estilo, riqueza }: ImperioVisto): Cor => desbotada(TINTAS_DO_IMPERIO[estilo].muro, riqueza)
+
 /** As torres e as casas de portão, no jeito de cada estilo. Saem do muro que está na cena: a jogadora só tem o que viu. */
 function corposDosMuros(muro: readonly PecaDoMuro[], { estilo, riqueza }: ImperioVisto): CorpoDoMonumento[] {
   const cores: TintasDoEstilo = TINTAS_DO_IMPERIO[estilo]

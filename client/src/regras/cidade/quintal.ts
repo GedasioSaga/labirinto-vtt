@@ -48,7 +48,7 @@ export function quintalDaCidade(cena: CenaDaCidade, onde?: Caixa): QuintalDaCida
   const nosBairros = pecas.length
   if (onde === undefined || temChaoForaDosBairros(cena, onde)) {
     campoDaCidade(cena, pecas)
-    campoDeAreia(cena, pecas)
+    campoDeAreia(cena, pecas, (x, y, raio, h) => arvoreDaTerra(cena, x, y, raio, h) ?? copaDoTamanho(x, y, raio, h))
   }
   const noCampo = pecas.length - nosBairros
   if (cena.imperio === undefined) portoDaCidade(cena, pecas)

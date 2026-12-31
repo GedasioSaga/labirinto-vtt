@@ -40,6 +40,8 @@ export interface PintorDoTerreno {
   naPeca: (T: Azulejo, e: ObjetoDoQuintal) => void
   /** A areia que o vento pôs na cidade, por cima da rua e embaixo de quem anda. */
   invadir: (T: Azulejo) => void
+  /** A cor da rua de terra ou de cascalho neste chão: na areia de ferro ela é cinza e ferrugem, e não cor de barro. */
+  daTerraDaRua: (chao: string, r: number, g: number, b: number) => Cor
   /** O pó nos telhados da borda. */
   porCima: (T: Azulejo) => void
 }
@@ -81,6 +83,8 @@ interface CenaDaAreia {
 }
 
 const comFolga = (x: number, y: number, r: number): Caixa => [x - r, y - r, x + r, y + r]
+const TERRA_DE_FERRO: Cor = [0.9, 0.76, 0.7]
+
 /** A cor misturada, a cada três números. */
 const entreCores = (a: Cor, b: Cor, t: number): Cor => [mistura(a[0], b[0], t), mistura(a[1], b[1], t), mistura(a[2], b[2], t)]
 
@@ -311,6 +315,12 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
 
   // ---------------------------------------------------------------- a areia dentro da cidade
 
+  function daTerraDaRua(chao: string, r: number, g: number, b: number): Cor {
+    if (aCena()?.t.qual !== 'ferro' || (chao !== 'terra-batida' && chao !== 'cascalho')) return [r, g, b]
+    const cinza = (r + g + b) / 3
+    return entreCores([r, g, b], [cinza * TERRA_DE_FERRO[0], cinza * TERRA_DE_FERRO[1], cinza * TERRA_DE_FERRO[2]], 0.8)
+  }
+
   function invadir(T: Azulejo): void {
     const cena = aCena()
     if (cena === null) return
@@ -483,7 +493,7 @@ export function criarPintorDoTerreno({ cor, alfa, lado: S, cadaPixel, desenharPe
       pedida = cena
       lida = null
     },
-    pintarChao, naPeca, invadir, porCima,
+    pintarChao, naPeca, invadir, daTerraDaRua, porCima,
   }
 }
 
