@@ -64,7 +64,10 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
 - `soltaNaSecreta.ts` (27/12/2026): a parede de dentro da sala secreta fechada sem o `regionId` dela, a mesma régua no recorte e
   em `escondidoDela.ts`. A porta solta segue a parede em que está, nos quatro lados da sala, e a que ela já viu segue porta, como ela a viu
   (`portasVistas`). Prova: `net/hostSession.portasPorAtravessar.test.ts`.
-- `casasNoLugar.ts` (31/12/2026): a mesma regra para o que se guarda por casas (gás, pincelada, tinta e lago do relevo, área alta do barranco, abismo por pincel): a casa do lugar fechado é a que chega dos dois lados dela. Quem chama: `formaNoLugar.ts`, `gasParaJogador.ts` e `relevoEscondido.ts`.
+  A parede de Sala faz o que o contorno da Sala dela fez (31/12/2026): contorno inteiro, parede inteira; contorno cortado, parede até o
+  corte e uma parede lisa fechando (`fecham`, `ehFecho`), que segura a vista e o passo de quem está fora da Sala e não entra na lembrança.
+  A parede curva que o mestre refez ou apagou segue lembrada inteira (`curvasLembradas`).
+- `casasNoLugar.ts` (31/12/2026): a mesma regra para o que se guarda por casas (gás, pincelada, tinta e lago do relevo, área alta do barranco, abismo por pincel): a casa do lugar fechado é a que chega dos dois lados dela, ou a do canto entre dois lados de fora. O que ela já lembra passa como está (`lembrado`). Quem chama: `formaNoLugar.ts`, `gasParaJogador.ts` e `relevoEscondido.ts`.
 - `trechosDaEspiada.ts` (31/12/2026): os trechos de parede que o olho da espiada alcança, tirados de `lib/fogFilter.ts`.
 - `formaNoLugar.ts` (30/12/2026; a zona segue a mesma regra desde 31/12/2026, e o juiz do passo pergunta à mesma função): para ela, o lugar fechado é chão aberto, e só o lado de fora decide. O desenho, a linha, o pintado, o penhasco e o abismo contornado que atravessam a sala vão inteiros; o que acaba lá para na entrada (corte reto); o que mora lá não vai (a maior parte dentro e nada a mais de meia casa do lado de fora, a régua do Chão). O corte é só do que sai, e a lembrança guarda a peça inteira. Quem chama: `lib/fogFilter.ts`, `faseDaMemoria.ts` e `faseDoPacote.ts`. Tipo novo de peça entra aqui e na tabela.
 - A TABELA (30/12/2026): `net/hostSession.oQueElaViu.test.ts` junta cada tipo de peça com cada situação, e quarenta mesas sorteadas. A regra é uma só: a mensagem depende só do que ela viu, e o que ela viu fica como ela viu até ela voltar. Tipo novo de peça entra em `TIPOS`, na `oQueElaViu.fixture.ts`; situação nova, em `emVolta` ou nas linhas do teste. Pela tela da mesa passam as que não mexem em memória.
@@ -154,7 +157,7 @@ plano (`docs/planos/arrumacao-2026-12/PLANO.md`), sem mudar comportamento.
   nunca pergunte por ponto se ela está escondida.
 - `paredesForaDaZona.ts` (27/12/2026): segura o passo a parede que está na tela dela, do jeito que está lá. A conta é uma só
   (`paredesSemAZona`), para o recorte (`zonaComoChao.ts`) e para o juiz do passo (`mapaDoPasso`): regra nova de parede na zona
-  entra aqui, nunca num dos dois. A parede da camada escondida sai antes (`semParedesDaCamadaEscondida`), só nos mapas em que a
+  entra aqui, nunca num dos dois. O canto do contorno cortado sai só das arestas do lado de fora (`cantoDeFora`, `recorteNaZona.ts`). A parede da camada escondida sai antes (`semParedesDaCamadaEscondida`), só nos mapas em que a
   vista dela também passa por ali. A zona aberta só a uma jogadora sai antes, por `semAsZonasAbertasA` (`salaSecreta.ts`). A
   pergunta do mestre que não é um passo (soltar o item, a mão no canhão, na colheita, na grade e no timão, descer, chegar) usa
   o `mapa` de `chaoDaChegada` (`chegadaDela.ts`), que tira também a da sala secreta fechada: "tem uma parede" onde ela vê chão

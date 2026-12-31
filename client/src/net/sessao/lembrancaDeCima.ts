@@ -7,14 +7,15 @@
  * nada aparece até ela olhar daqui: mostrar diria onde o andar dela tem ou não tem chão.
  */
 import { marcarSoCasas, mergeExploration, type Exploration, type ExploredWire } from '../../lib/exploration'
-import { emptyPlanMemory, type PlayerMapView } from '../../lib/fogFilter'
+import { emptyPlanMemory, type PlanMemory, type PlayerMapView } from '../../lib/fogFilter'
+import { moveisQueFicaram } from '../../lib/nevoa/moveisLembrados'
 import { pointInPolygonInclusive } from '../../lib/roomNesting'
 import type { LembrancaDeOutroPiso } from '../../lib/nevoa/tiposDaVista'
 import type { OlharParaBaixo } from '../../lib/terrenoAlto'
 import type { MapData, RegionPoint, Wall } from '../../types/map'
 import { blankExploration, dimsOf, herdarPortas, rememberDoor, type LembrancaDeCima, type PlayerMemory, type SceneMemory } from '../memoriaNoHost'
 import { encodeExplorationKept } from '../telaEnviadaNoHost'
-import { salasFechadasSoPara, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
+import { salasFechadasSoPara, somarPlantas, somarPlantasSemAsSalas } from './plantaLembradaNaSessao'
 
 /** Quanto os cantos da casa entram para dentro dela antes de perguntar pelo chão: o que só encosta na beirada não cobre a casa. */
 const RECUO_DO_CANTO = 0.05
@@ -28,19 +29,32 @@ export function lembrancaVazia(map: MapData): LembrancaDeCima {
 export const lembrancaParaORecorte = ({ exp, doors, plan, comodos }: LembrancaDeCima): LembrancaDeOutroPiso => ({ explorado: exp, portas: doors, ...(plan === undefined ? {} : { planta: plan }), comodos })
 
 /**
- * MESA RETOMADA: as paredes que ela viu dali e que seguem iguais no mapa entram na planta do primeiro recorte. A parede que fecha o que
- * ela olhou fica na beira do explorado, e ele sozinho não a traz. Devolve se o recorte tem de sair de novo.
+ * O explorado da mesa gravada que o primeiro recorte ainda tem de ler: sem planta, para sair o que está no mapa de agora. Só quando ela
+ * já tem a planta de outra jogadora (`herdarLembrancaDeCima`); sem planta nenhuma, o recorte de sempre já o lê. `null` = nada a ler.
  */
-export function devolverParedes(deCima: LembrancaDeCima, map: MapData, { plan }: Pick<PlayerMapView, 'plan'>): boolean {
+export function soDaMesaGravada({ semPlanta, plan: _plan, ...resto }: LembrancaDeCima): LembrancaDeCima | null {
+  return semPlanta === undefined ? null : { ...resto, exp: semPlanta }
+}
+
+/**
+ * MESA RETOMADA: as paredes e os móveis que ela viu dali e que seguem iguais no mapa entram na planta do primeiro recorte. A parede que
+ * fecha o que ela olhou fica na beira do explorado, e ele sozinho não a traz. Devolve se o recorte tem de sair de novo.
+ */
+export function devolverDaMesa(deCima: LembrancaDeCima, map: MapData, { plan }: Pick<PlayerMapView, 'plan'>): boolean {
   const guardadas = new Map((deCima.paredesGuardadas ?? []).map((g) => [g.id, g]))
+  const moveis = moveisQueFicaram(map.props, deCima.moveisGuardados ?? new Map<string, string>())
+  const somar = deCima.semPlanta !== undefined
   deCima.paredesGuardadas = undefined
-  if (guardadas.size === 0) return false
+  deCima.moveisGuardados = undefined
+  deCima.semPlanta = undefined
+  if (guardadas.size + moveis.size === 0 && !somar) return false
   const iguais = map.walls.flatMap((w): [string, Wall][] => {
     const g = guardadas.get(w.id)
     return g !== undefined && g.x1 === w.x1 && g.y1 === w.y1 && g.x2 === w.x2 && g.y2 === w.y2 ? [[w.id, w]] : []
   })
-  deCima.plan = { ...plan, walls: new Map([...iguais, ...plan.walls]) }
-  return iguais.length > 0
+  const daMesa: PlanMemory = { ...plan, walls: new Map([...iguais, ...plan.walls]), construcoes: new Map([...moveis, ...(plan.construcoes ?? [])]) }
+  deCima.plan = somar && deCima.plan !== undefined ? somarPlantas(deCima.plan, daMesa) : daMesa
+  return somar || iguais.length + moveis.size > 0
 }
 
 /** A porta lembrada é a da vista mais nova, de cima ou de baixo. */
@@ -60,12 +74,23 @@ export function herdarLembrancaDeCima(minha: PlayerMemory, { deCima: dela }: Pla
     return
   }
   const abertasAMim = [...salasFechadasSoPara(dela, meu).values()]
+  // O que veio da mesa gravada e ainda não passou por um recorte não tem planta: soma-se à da outra no primeiro, e até lá fica à parte.
+  const semPlanta = [meu, dela].flatMap((d) => (d.plan === undefined ? [d.exp] : (d.semPlanta ?? [])))
+  const umaTemPlanta = meu.plan !== undefined || dela.plan !== undefined
+  const aLer = umaTemPlanta && semPlanta.length > 0 ? { ...meu.exp, bits: new Uint8Array(meu.exp.bits.length), rings: [], ringVertices: 0 } : undefined
+  if (aLer !== undefined) for (const exp of semPlanta) mergeExploration(aLer, exp, abertasAMim)
   mergeExploration(meu.exp, dela.exp, abertasAMim)
   mergeExploration(meu.telhados, dela.telhados, abertasAMim)
   herdarPortas(meu, dela)
   const fechadasSoAMim = salasFechadasSoPara(meu, dela)
-  // A que veio da mesa gravada e ainda não passou por um recorte não tem planta: a das duas sai do explorado.
-  meu.plan = meu.plan === undefined || dela.plan === undefined ? undefined : somarPlantasSemAsSalas(meu.plan, dela.plan, fechadasSoAMim)
+  if (umaTemPlanta) meu.plan = somarPlantasSemAsSalas(meu.plan ?? emptyPlanMemory(), dela.plan ?? emptyPlanMemory(), fechadasSoAMim)
+  meu.semPlanta = aLer
+  // Da sala que só ela tinha aberta, nada: a parede de lá fica com ela.
+  const naSalaDela = ({ x1, y1, x2, y2 }: Pick<Wall, 'x1' | 'y1' | 'x2' | 'y2'>): boolean => [...fechadasSoAMim.values()].some((sala) => pointInPolygonInclusive({ x: x1, y: y1 }, sala) && pointInPolygonInclusive({ x: x2, y: y2 }, sala))
+  const [minhas, delas] = [meu.paredesGuardadas ?? [], dela.paredesGuardadas ?? []]
+  const jaTenho = new Set(minhas.map((g) => g.id))
+  meu.paredesGuardadas = [...minhas, ...delas.filter((g) => !jaTenho.has(g.id) && !naSalaDela(g))]
+  meu.moveisGuardados = new Map([...(dela.moveisGuardados ?? []), ...(meu.moveisGuardados ?? [])])
   for (const comodo of dela.comodos) if (!fechadasSoAMim.has(comodo)) meu.comodos.add(comodo)
 }
 

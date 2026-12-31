@@ -12,6 +12,7 @@ import type { GasDaCena, GasPintado } from '../../types/mapa/gas'
 import { bitsQuePassam, casasDoPiso, gravarBits, lerBits, porBit, temBit } from '../../regras/gas'
 import { gasSugado } from '../../regras/ralo'
 import { boxOf } from './caixas'
+import { casasDeDentro } from './casasNoLugar'
 import { chaveDosObjetos } from './cortesDaZona'
 import type { Lugar } from './formaNoLugar'
 
@@ -20,34 +21,13 @@ interface Centro {
   y: number
 }
 
-const centroDe = (gas: GasDaCena, i: number): Centro => ({ x: ((i % gas.colunas) + 0.5) * gas.casa, y: (Math.floor(i / gas.colunas) + 0.5) * gas.casa })
-
 /** Quantas combinações de salas fechadas ficam guardadas por gás: uma por jogadora chega. */
 const SALAS_POR_GAS = 12
 const peloDeFora = new WeakMap<GasDaCena, Map<string, GasDaCena>>()
 
-/** As casas da grade que ficam nestas salas. */
-function casasDeDentro(gas: GasDaCena, salas: readonly Lugar[], dentro: (centro: Centro) => boolean): ReadonlySet<number> {
-  const deDentro = new Set<number>()
-  for (const { points } of salas) {
-    const caixa = boxOf(points)
-    if (caixa === null) continue
-    const [c0, c1] = [Math.max(0, Math.floor(caixa.minX / gas.casa)), Math.min(gas.colunas - 1, Math.floor(caixa.maxX / gas.casa))]
-    const [l0, l1] = [Math.max(0, Math.floor(caixa.minY / gas.casa)), Math.min(gas.linhas - 1, Math.floor(caixa.maxY / gas.casa))]
-    for (let l = l0; l <= l1; l += 1) {
-      for (let c = c0; c <= c1; c += 1) {
-        const i = l * gas.colunas + c
-        if (!deDentro.has(i) && dentro(centroDe(gas, i))) deDentro.add(i)
-      }
-    }
-  }
-  return deDentro
-}
-
 /**
  * O gás do andar `piso` como ele é para quem não sabe dos lugares fechados `salas`, que ali são chão aberto: dentro deles vale o que há em
- * volta. A casa tem gás se ele chega dos dois lados, na linha ou na coluna; se há gás lá dentro ou não, a resposta é a mesma.
- * `lembrado`: o gás é o que ela já viu, casa por casa, e nem sempre os dois lados; fica a casa que ela viu e a que ele chega por algum.
+ * volta (`casasNoLugar.ts`); se há gás lá dentro ou não, a resposta é a mesma. `lembrado`: o gás é o que ela já viu, casa por casa.
  * Sem sala, volta o mesmo objeto.
  */
 export function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly Lugar[], dentro: (centro: Centro) => boolean, lembrado = false): GasDaCena {
@@ -57,28 +37,19 @@ export function gasPeloLadoDeFora(gas: GasDaCena, piso: number, salas: readonly 
   const pronto = guardados.get(chave)
   if (pronto !== undefined) return pronto
   const total = gas.colunas * gas.linhas
-  const deDentro = casasDeDentro(gas, salas, dentro)
+  const lugares = salas.flatMap(({ points }) => boxOf(points) ?? [])
+  const grade = { lado: gas.casa, origem: { x: 0, y: 0 }, caixa: { minX: 0, minY: 0, maxX: gas.colunas - 1, maxY: gas.linhas - 1 } }
   const gases = gas.gases.map((g): GasPintado => {
     const casas = casasDoPiso(g, piso)
     if (casas === undefined) return g
     const emVolta = lerBits(casas.bits, total)
-    const chega = (i: number, dc: number, dl: number): boolean => {
-      let [c, l] = [i % gas.colunas, Math.floor(i / gas.colunas)]
-      while (deDentro.has(l * gas.colunas + c)) {
-        c += dc
-        l += dl
-        if (c < 0 || l < 0 || c >= gas.colunas || l >= gas.linhas) return false
-      }
-      return temBit(emVolta, l * gas.colunas + c)
-    }
-    const bits = new Uint8Array(lerBits(casas.bits, total))
+    const em = (x: number, y: number): true | undefined => (x >= 0 && y >= 0 && x < gas.colunas && y < gas.linhas && temBit(emVolta, y * gas.colunas + x) ? true : undefined)
+    const bits = new Uint8Array(emVolta)
     let mudou = false
-    for (const i of deDentro) {
-      const tem = lembrado
-        ? temBit(bits, i) && (chega(i, -1, 0) || chega(i, 1, 0) || chega(i, 0, -1) || chega(i, 0, 1))
-        : (chega(i, -1, 0) && chega(i, 1, 0)) || (chega(i, 0, -1) && chega(i, 0, 1))
-      if (temBit(bits, i) === tem) continue
-      porBit(bits, i, tem)
+    for (const { x, y, tem } of casasDeDentro({ ...grade, lugares, dentro, em, lembrado })) {
+      const i = y * gas.colunas + x
+      if (temBit(bits, i) === (tem === true)) continue
+      porBit(bits, i, tem === true)
       mudou = true
     }
     return mudou ? { ...g, casas: g.casas.map((c) => (c === casas ? { ...c, bits: gravarBits(bits) } : c)) } : g

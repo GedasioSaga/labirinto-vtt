@@ -9,8 +9,10 @@
  * - Em cima da BEIRA (a ferramenta da zona gruda no mesmo ímã da parede): a que só fecha o escondido sai com ele, seja de uma
  *   Sala ou solta. A que também é parede de um lugar que ela vê fica (`comodoNaBeira.ts`).
  * - Portão de muralha (P32): some. O muro liso no lugar dele é da cidade (`cidadeEscondida.ts`), e segura.
+ * - Da Sala: a parede faz o que o contorno dela fez (31/12/2026). O contorno foi inteiro, ela vai inteira. O contorno foi cortado, ela vai
+ *   até o corte, e no corte reto há uma parede lisa (`FechoDaSala`): quem está do outro lado não olha para dentro de uma sala fechada.
  */
-import type { MapData, RegionPoint, Wall } from '../../types/map'
+import type { MapData, Region, RegionPoint, Wall } from '../../types/map'
 import { pointInRing } from '../floorContour'
 import { wallMidpoint, wallSamples } from './amostras'
 import { portoesNaZona } from './cidadeEscondida'
@@ -19,7 +21,7 @@ import { chaveDasZonas, chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { reguaDaZona, type ZonasAtivas } from './moraNaZona'
 import { mergeSecretDoorSeams, secretDoorAsWall, vestirComoAVizinha, type WallLine } from './paredesDaPortaSecreta'
 import { wallRunsWhere, wallStepSamples } from './pincelNoChao'
-import { clippedIslandId } from './recorteNaZona'
+import { clippedIslandId, cortesDoContorno } from './recorteNaZona'
 import { salasSemAZona } from './salasForaDaZona'
 
 /** Até onde a parede ainda está em cima da beira da zona, em px. */
@@ -30,6 +32,8 @@ const LADOS: readonly RegionPoint[] = [{ x: -BEIRA, y: -BEIRA }, { x: BEIRA, y: 
 const SO_A_PONTA = 2
 /** O toco que sobra fora da zona, em px: menor que isto é a grossura da beira, e não um pedaço de parede. */
 const TOCO = 2 * BEIRA
+/** Até onde a ponta da parede aparada, que para um passo antes da zona, ainda é a que chega no corte da Sala, em px. */
+const NO_CORTE = 8 * BEIRA
 
 /** O que a zona faz com uma parede: que pontas ficam escondidas, e que pontos não vão para a tela. */
 interface NaZona {
@@ -40,10 +44,19 @@ interface NaZona {
 const FORA: NaZona = { comeca: false, termina: false, some: () => false }
 const DENTRO: NaZona = { comeca: true, termina: true, some: () => true }
 
+/** A parede lisa em que uma Sala cortada acaba. */
+export interface FechoDaSala {
+  readonly parede: Wall
+  /** O contorno da Sala, já cortado: quem está dentro dela não tem parede ali, o chão segue. */
+  readonly sala: RegionPoint[]
+}
+
 export interface ReguaDasParedes {
   /** As zonas e as Salas de que o corte depende, para guardá-lo. */
   chave: string
   cortar: (walls: Wall[]) => Wall[]
+  /** Os fechos das Salas cortadas, pelas paredes que `cortar` devolveu. */
+  fechos: (cortadas: Wall[]) => FechoDaSala[]
   /** A porta, janela ou grade que a zona esconde: na tela dela, parede lisa ou nada. */
   passagemEscondida: (wall: Wall) => boolean
 }
@@ -56,6 +69,19 @@ function passagemComoParede(wall: Wall): Wall {
   const { janela: _janela, janelaDePerto: _perto, grade: _grade, ...lisa } = wall
   return { ...lisa, blocksLight: true, blocksMove: true, door: null }
 }
+
+const fechos = new WeakSet<Wall>()
+/** O fecho não está no mapa do mestre: a tela dela o mostra pelo que ela vê e explorou, e a lembrança não o guarda. */
+export const ehFecho = (w: Wall): boolean => fechos.has(w)
+
+function fechoDaSala(vizinha: Wall, id: string, a: RegionPoint, b: RegionPoint): Wall {
+  const { curva: _curva, ...reta } = passagemComoParede(vizinha)
+  const fecho = { ...reta, id, x1: a.x, y1: a.y, x2: b.x, y2: b.y }
+  fechos.add(fecho)
+  return fecho
+}
+
+const longe = (a: RegionPoint, b: RegionPoint): number => Math.hypot(a.x - b.x, a.y - b.y)
 
 const ehPassagem = (w: Wall): boolean => w.door !== null || w.janela === true
 
@@ -83,7 +109,7 @@ export function pedacosQuePassam(walls: readonly Wall[], escondido: (p: RegionPo
 }
 
 /** Da parede curva que ela lembra e que o mestre já refez, os pedaços ligados a um do lado de fora: seguem como ela os viu. */
-function curvasLembradas(lembradas: readonly Wall[], noMapa: ReadonlySet<string>, escondido: (p: RegionPoint) => boolean): [string, NaFila][] {
+export function curvasLembradas(lembradas: readonly Wall[], noMapa: ReadonlySet<string>, escondido: (p: RegionPoint) => boolean): [string, NaFila][] {
   const refeitas = lembradas.filter((w) => w.curva !== undefined && !noMapa.has(w.id))
   const comLadoDeFora = new Set(refeitas.filter((w) => (wallStepSamples(w) ?? wallSamples(w)).some((p) => !escondido(p))).map((w) => w.curva?.id))
   return refeitas.filter((w) => comLadoDeFora.has(w.curva?.id)).map((w) => [w.id, 'meio'])
@@ -91,13 +117,21 @@ function curvasLembradas(lembradas: readonly Wall[], noMapa: ReadonlySet<string>
 
 type MapaDasParedes = Pick<MapData, 'walls' | 'regions' | 'grid'> & Partial<Pick<MapData, 'cidade'>>
 
-/** `beiraIgual`: a porta em cima da beira segue a parede em que está, nos quatro lados (a sala secreta, `soltaNaSecreta.ts`). */
-export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas, beiraIgual = false): ReguaDasParedes {
+/**
+ * `naSecreta`: as Salas como a sala secreta as cortou (`soltaNaSecreta.ts`), e não a zona. Nela a porta em cima da beira segue a parede
+ * em que está, nos quatro lados.
+ */
+export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDasParedes, zonas: ZonasAtivas, naSecreta?: Region[]): ReguaDasParedes {
+  const beiraIgual = naSecreta !== undefined
   const { zones, inConcealZone: escondido } = zonas
   const regua = reguaDaZona(zonas)
   const { pintada, noAnel } = regua
   const portoesDeLa = portoesNaZona(cidade, doMapa, `zona:${chaveDasZonas(zonas.playerConcealZones)}`, regua, escondido)
-  const salasQueFicam = salasSemAZona(regions, zonas)
+  const salasQueFicam = naSecreta ?? salasSemAZona(regions, zonas)
+  const doMestre = new Set(regions)
+  /** Com o pincel, a parede sai pelo que está pintado, e não pelo contorno. */
+  const salasCortadas = pintada ? [] : salasQueFicam.filter((r) => !doMestre.has(r) && cortesDoContorno(r.points).length > 0)
+  const comContorno = new Set(pintada ? [] : salasQueFicam.filter((r) => doMestre.has(r)).map((r) => r.id))
   const ficaram = new Set(salasQueFicam.map((r) => r.id))
   const cobertas = new Set(regions.filter((r) => !ficaram.has(r.id)).map((r) => r.id))
   const daSalaQueSaiu = (w: Wall): boolean => w.regionId !== undefined && cobertas.has(w.regionId)
@@ -166,7 +200,7 @@ export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDa
     if (!pertoDaZona(w)) return [w]
     const { comeca, termina, some } = naZona(w)
     if (ehPassagem(w)) return pintada && (comeca || termina) ? passagemNoPintado(w) : [w]
-    if (!perdeUmPedaco(w)) return [w]
+    if (!perdeUmPedaco(w) || (w.regionId !== undefined && comContorno.has(w.regionId))) return [w]
     const trechos = wallRunsWhere(w, (p) => !some(p))
     if (pintada) return trechos.map((trecho, i) => ({ ...trecho, id: i === 0 ? w.id : clippedIslandId(`parede|${w.id}`, i) }))
     const deFora = trechos.filter((t) => Math.hypot(t.x2 - t.x1, t.y2 - t.y1) > TOCO)
@@ -239,15 +273,61 @@ export function reguaDasParedes({ walls: doMapa, regions, grid, cidade }: MapaDa
       return passagemComoParede(w)
     })
     if (dentro.size + entram.size === 0) return walls
-    return mergeSecretDoorSeams(mergeSecretDoorSeams(vestirComoAVizinha(lisas, passagens), dentro, emendaVale), entram, emendaVale).flatMap(aparada)
+    return ateOCorte(mergeSecretDoorSeams(mergeSecretDoorSeams(vestirComoAVizinha(lisas, passagens), dentro, emendaVale), entram, emendaVale).flatMap(aparada))
   }
 
-  return { chave, cortar, passagemEscondida }
+  /** Cada ponta de corte das Salas, e onde a parede que chega nela acaba: no canto que o lado de fora aponta ou no próprio corte. */
+  const pontas = salasCortadas.flatMap((r) =>
+    cortesDoContorno(r.points).flatMap((corte) => {
+      const canto = corte.length > 2 ? corte[1] : null
+      return [corte[0], corte[corte.length - 1]].map((em) => ({ sala: r.id, em, ate: canto ?? em }))
+    }),
+  )
+  /** A parede aparada da Sala cortada, até onde o contorno dela vai: aparada um passo antes, deixaria uma fresta. */
+  const ateOCorte = (walls: Wall[]): Wall[] => {
+    if (pontas.length === 0) return walls
+    return walls.map((w) => {
+      if (w.regionId === undefined || ehPassagem(w)) return w
+      const [a, b] = [{ x: w.x1, y: w.y1 }, { x: w.x2, y: w.y2 }]
+      const chega = (ponta: RegionPoint, outra: RegionPoint): RegionPoint => pontas.find((p) => p.sala === w.regionId && longe(p.em, ponta) <= NO_CORTE && longe(p.em, outra) > longe(ponta, outra))?.ate ?? ponta
+      const [de, ate] = [chega(a, b), chega(b, a)]
+      return de === a && ate === b ? w : { ...w, x1: de.x, y1: de.y, x2: ate.x, y2: ate.y }
+    })
+  }
+  /** Só onde a parede da Sala chega dos dois lados do corte: a Área sem parede continua aberta. */
+  const fechosDe = (cortadas: Wall[]): FechoDaSala[] =>
+    salasCortadas.flatMap((r) => {
+      const dela = cortadas.filter((w) => w.regionId === r.id)
+      const queChega = (p: RegionPoint): Wall | undefined => dela.find((w) => Math.min(longe(p, { x: w.x1, y: w.y1 }), longe(p, { x: w.x2, y: w.y2 })) <= NO_CORTE)
+      return cortesDoContorno(r.points).flatMap((corte, i): FechoDaSala[] => {
+        const [de, ate] = [corte[0], corte[corte.length - 1]]
+        const vizinha = corte.length > 2 || queChega(ate) === undefined ? undefined : queChega(de)
+        return vizinha === undefined ? [] : [{ parede: fechoDaSala(vizinha, clippedIslandId(`fecho|${r.id}`, i), de, ate), sala: r.points }]
+      })
+    })
+
+  return { chave, cortar, fechos: fechosDe, passagemEscondida }
 }
 
 const paredesCortadas = cortesPorLista<Wall>()
+const fechosGuardados = cortesPorLista<Wall, FechoDaSala[]>()
+const paredesFechadas = cortesPorLista<Wall>()
+
+export interface ParedesSemAZona {
+  readonly walls: Wall[]
+  /** As mesmas paredes com os fechos das Salas cortadas, menos os da Sala em que um dos `olhos` está: dali o chão segue. */
+  readonly para: (olhos: readonly RegionPoint[]) => Wall[]
+}
 
 /** As paredes do mapa sem as zonas ativas. A mesma lista quando nada saiu. */
-export function paredesSemAZona(map: MapaDasParedes, zonas: ZonasAtivas, regua: ReguaDasParedes = reguaDasParedes(map, zonas)): Wall[] {
-  return paredesCortadas(map.walls, regua.chave, regua.cortar)
+export function paredesSemAZona(map: MapaDasParedes, zonas: ZonasAtivas, regua: ReguaDasParedes = reguaDasParedes(map, zonas)): ParedesSemAZona {
+  const walls = paredesCortadas(map.walls, regua.chave, regua.cortar)
+  const fechos = fechosGuardados(walls, regua.chave, regua.fechos)
+  return {
+    walls,
+    para: (olhos) => {
+      const ficam = fechos.flatMap(({ parede, sala }) => (olhos.some((p) => pointInRing(p, sala)) ? [] : [parede]))
+      return ficam.length === 0 ? walls : paredesFechadas(walls, `${regua.chave}|${ficam.map((w) => w.id).join()}`, (lista) => [...lista, ...ficam])
+    },
+  }
 }

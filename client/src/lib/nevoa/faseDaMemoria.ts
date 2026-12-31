@@ -7,6 +7,7 @@ import { type Box, type BoxedShape, boxOf, boxRings, inAnyRing, inRoomStrictly, 
 import { NESTING_TOLERANCE } from '../roomNesting'
 import { dentroOuNaBorda } from '../faixasDoPoligono'
 import { type Exploration, exploredCellInside, isPointExplored } from '../exploration'
+import { curvasLembradas, ehFecho } from './paredesForaDaZona'
 import { drawingOutline, floorInCells, floorPieceForPlayer, wallRunsWhere } from './pincelNoChao'
 import { doorForPlayer, unseenDoor, withoutLock } from './pecasParaJogador'
 import { pieceBounds, pieceDistance } from '../floorSdf'
@@ -270,19 +271,21 @@ export function faseDaMemoria(ctx: {
   /** À vista, com a sala secreta fechada como chão aberto: para o que só passa por ela. */
   const vistaComoChao = (p: RegionPoint): boolean => isVisible(p) || (naSecreta.dentro(p) && passaAVista([p]))
   const visibleDoorIds: string[] = []
+  /** Da parede curva que o mestre refez ou apagou, os pedaços que ela lembra: seguem como ela os viu, também onde só passam pela sala secreta fechada. */
+  const daCurvaLembrada = new Set(curvasLembradas([...(remembered?.walls.values() ?? [])], new Set(map.walls.map((w) => w.id)), naSecreta.dentro).map(([id]) => id))
   const walls = recallItems(map.walls, remembered?.walls, {
     allowed: (w) => !w.hidden,
     shown: (w) => jogadorVeItem('parede', w),
     placeOk: (w) => {
       if (w.regionId !== undefined && secretRoomIds.has(w.regionId)) return false
       // A solta dentro da sala secreta fechada também: a autoridade olha através da sala (F09), e ela é de dentro.
-      if (insideClosedSecretRoom(w)) return false
+      if (insideClosedSecretRoom(w) && !daCurvaLembrada.has(w.id)) return false
       return interiorRoofOf(w) === undefined
     },
     seenNow: (w) => {
       // Parede com textura: também a meia espessura + 1 px (`wallSeenSamples`).
       // O pedaço da parede curva que só passa pela sala secreta fechada é parede como em volta.
-      const aVista = soltasNaTela.has(w) ? vistaComoChao : isVisible
+      const aVista = soltasNaTela.has(w) || daCurvaLembrada.has(w.id) ? vistaComoChao : isVisible
       if (w.door !== null ? doorSamples(w, DOOR_VISION_PROBE).some(aVista) : wallSeenSamples(w, map.grid).some(aVista)) return true
       // Cômodo visto agora: as mesmas amostras de `inKnownComodoWall`, fora da sala escondida.
       if (!memoryMode || inHiddenPlace(wallMidpoint(w))) return false
@@ -299,7 +302,7 @@ export function faseDaMemoria(ctx: {
       if (memoryMode || explored === undefined) return false
       const probe = explored.cell * DOOR_EXPLORED_PROBE_CELLS
       if (w.door !== null) return doorSamples(w, probe).some(isPointExploredOpen)
-      return [...wallSeenSamples(w, map.grid), ...wallSideSamples(w, map.grid, probe)].some(isPointExploredOpen)
+      return [...wallSeenSamples(w, map.grid), ...wallSideSamples(w, map.grid, probe)].some(soltasNaTela.has(w) ? conhecidoSemASalaSecreta : isPointExploredOpen)
     },
   })
   /**
@@ -333,12 +336,12 @@ export function faseDaMemoria(ctx: {
    * A versão de `w` (de `knownWalls`) que o jogador recebe; `null` = ele nunca
    * a viu. Parede como o mestre a desenhou responde por `walls` (a lembrada
    * troca a de agora). A que mudou no caminho — porta secreta virada parede,
-   * emenda, pedaço do disfarce — não tem id no mapa que responda por ela:
+   * emenda, pedaço do disfarce, fim da Sala cortada — não tem id no mapa que responda por ela:
    * sai se está à vista ou com o lado explorado, sempre a versão de agora (a
    * lembrada de uma porta secreta sairia como porta).
    */
   const recalledWall = (w: Wall): Wall | null => {
-    if (mapWallsById.get(w.id) !== w && !paredesAparadas.has(w)) return wallSeenOrExplored(w) || inKnownComodoWall(w) ? w : null
+    if ((mapWallsById.get(w.id) !== w && !paredesAparadas.has(w)) || ehFecho(w)) return wallSeenOrExplored(w) || inKnownComodoWall(w) ? w : null
     const entry = recalledWalls.get(w.id)
     if (entry === undefined) return inKnownComodoWall(w) ? w : null
     // A que o mestre não mexeu sai como está em `knownWalls`: a que entra na sala secreta fechada, já aparada.
@@ -347,7 +350,7 @@ export function faseDaMemoria(ctx: {
   /** A parede que o mestre apagou e o jogador ainda lembra (não viu o lugar vazio): sai como ele a viu. */
   const forgottenWallsStillRemembered = (): Wall[] =>
     walls.items.flatMap(({ item, source }) => {
-      const w = source !== 'lembrado' || mapWallsById.has(item.id) ? null : paredeLembrada(item)
+      const w = source !== 'lembrado' || mapWallsById.has(item.id) ? null : daCurvaLembrada.has(item.id) ? item : paredeLembrada(item)
       if (w === null) return []
       if (w.door === null) return [w]
       return [{ ...w, door: doorForPlayer(withoutLock(seenDoors?.get(w.id) ?? unseenDoor(w.door))) }]

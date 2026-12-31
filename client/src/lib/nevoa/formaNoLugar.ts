@@ -23,7 +23,7 @@ import { casasDeDentro, quadradosDeFora, type CasaDeDentro, type CasasDoLugar } 
 import { FOLGA_DE_FORA } from './chaoSobOTeto'
 import { chaveDosObjetos } from './cortesDaZona'
 import { DESVIO_DA_CURVA, emRedor } from './pecasNaBorda'
-import { drawingAreaRing, regionOutsideZones, zoneProbes, zonesRevealedByOutline, type ZoneProbe } from './recorteNaZona'
+import { drawingAreaRing, passaPorDentro, regionOutsideZones, zoneProbes, zonesRevealedByOutline, type ZoneProbe } from './recorteNaZona'
 import { ruaSemAsPontas } from './ruaEmTrechos'
 
 type MapaDosAbismos = Pick<MapData, 'abismos' | 'abismoPintado' | 'walls'>
@@ -65,15 +65,16 @@ export interface FormaNoLugar {
   readonly penhascos: (lista: Lista<'penhascos'>) => Lista<'penhascos'>
   readonly aguas: (lista: Agua[]) => Agua[]
   readonly contornados: (lista: Abismo[]) => Abismo[]
-  readonly pintado: (p: Pintado) => Pintado
-  readonly barranco: (b: BarrancoDoMapa) => BarrancoDoMapa
+  /** `lembrado`: é o que ela já viu, casa por casa (`terrenoLembrado.ts`), e não o que há no mapa agora. */
+  readonly pintado: (p: Pintado, lembrado?: boolean) => Pintado
+  readonly barranco: (b: BarrancoDoMapa, lembrado?: boolean) => BarrancoDoMapa
   /** Os abismos do mapa, rentes só às paredes de fora do lugar: a dele contaria onde ele está. */
   readonly abismos: (map: MapaDosAbismos) => readonly Abismo[] | undefined
-  /** O mapa com os desenhos, o terreno e a água como saem. O MESMO, quando nada entra no lugar. */
-  readonly mapa: (map: MapData) => MapData
+  /** O mapa com os desenhos, o terreno e a água como saem, com as `lembradas` já no lugar delas. O MESMO, quando nada entra no lugar. */
+  readonly mapa: (map: MapData, lembradas: Pick<MapData, 'barranco' | 'abismoPintado'> | null) => MapData
   /** Só o que segura o passo: a água, o barranco e os abismos, estes já juntos numa lista. */
   readonly doPasso: (map: MapData) => MapData
-  /** Este contorno foi cortado aqui: a beira dele que corre na parede da sala é o corte, e não o desenho da sala. */
+  /** Este contorno entra no lugar e já foi julgado aqui, cortado ou não: o que ele tem lá é do lado de fora, e não o desenho da sala. */
   readonly aparado: (pontos: readonly RegionPoint[]) => boolean
 }
 
@@ -182,7 +183,10 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
   const mora: FormaNoLugar['mora'] = (amostras, pontos) => moraAte(grid * FOLGA_DE_FORA, amostras, pontos)
   const contorno = (pontos: RegionPoint[]): RegionPoint[] | null => {
     const entra = zonesRevealedByOutline(pontos, sondas, encosta)
-    if (entra.length === 0) return pontos
+    if (entra.length === 0) {
+      if (passaPorDentro(pontos, sondas, encosta)) aparados.add(pontos)
+      return pontos
+    }
     const deFora = regionOutsideZones(pontos, entra, encosta)
     if (deFora !== null) aparados.add(deFora)
     return deFora
@@ -286,22 +290,34 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
     if (pontos === null || pontos === t.alvo.pontos) return pontos === null ? null : t
     return { ...t, alvo: { tipo: 'area', pontos } }
   }
-  const quadrados = <Q extends { readonly x: number; readonly y: number; readonly piso?: number }>(lista: Q[], lado: number, origem: RegionPoint): Q[] => {
+  const quadrados = <Q extends { readonly x: number; readonly y: number; readonly piso?: number }>(lista: Q[], lado: number, origem: RegionPoint, lembrado: boolean): Q[] => {
     const daqui = lista.filter(doPiso)
-    const deFora = quadradosDeFora(daqui, { lugares: sondas, dentro, lado, origem })
+    const deFora = quadradosDeFora(daqui, { lugares: sondas, dentro, lado, origem, lembrado })
     return deFora === daqui ? lista : [...lista.filter((q) => !doPiso(q)), ...deFora]
   }
-  const pintado = lembrando((p: Pintado): Pintado => {
-    const deFora = quadrados(p.quadrados, p.quadrado, p.origem)
-    return deFora === p.quadrados ? p : { ...p, quadrados: deFora }
-  })
+  const pintadoAssim = (lembrado: boolean) =>
+    lembrando((p: Pintado): Pintado => {
+      const deFora = quadrados(p.quadrados, p.quadrado, p.origem, lembrado)
+      return deFora === p.quadrados ? p : { ...p, quadrados: deFora }
+    })
+  const [pintadoDeAgora, pintadoLembrado] = [pintadoAssim(false), pintadoAssim(true)]
+  const pintado: FormaNoLugar['pintado'] = (p, lembrado = false) => (lembrado ? pintadoLembrado(p) : pintadoDeAgora(p))
   const riscos = listaDe((r: BarrancoDoMapa['riscos'][number]) => (doPiso(r) ? caminho(r) : r))
   // A rampa é um lugar só: a de dentro é do que o mestre pôs lá.
   const rampas = listaDe((r: BarrancoDoMapa['rampas'][number]) => (doPiso(r) && dentro(r) ? null : r))
-  const barranco = lembrando((b: BarrancoDoMapa): BarrancoDoMapa => {
-    const saem = { riscos: riscos(b.riscos), quadrados: quadrados(b.quadrados, b.quadrado, b.origem), rampas: rampas(b.rampas) }
-    return saem.riscos === b.riscos && saem.quadrados === b.quadrados && saem.rampas === b.rampas ? b : { ...b, ...saem }
-  })
+  /** O pintado que ela lembra, já cortado: não se corta outra vez pela regra do de agora. */
+  const lembrados = new WeakSet<Pintado>()
+  const comoEstao = (p: Pintado): Pintado => {
+    lembrados.add(p)
+    return p
+  }
+  const barrancoAssim = (lembrado: boolean) =>
+    lembrando((b: BarrancoDoMapa): BarrancoDoMapa => {
+      const saem = { riscos: riscos(b.riscos), quadrados: quadrados(b.quadrados, b.quadrado, b.origem, lembrado), rampas: rampas(b.rampas) }
+      return saem.riscos === b.riscos && saem.quadrados === b.quadrados && saem.rampas === b.rampas ? b : { ...b, ...saem }
+    })
+  const [barrancoDeAgora, barrancoLembrado] = [barrancoAssim(false), barrancoAssim(true)]
+  const barranco: FormaNoLugar['barranco'] = (b, lembrado = false) => (lembrado ? barrancoLembrado(b) : barrancoDeAgora(b))
   const [desenhos, linhas, texturas, neblinas, ambientes, penhascos, aguas, contornados] = [
     listaDe(desenho),
     listaDe(linha),
@@ -312,22 +328,30 @@ function criar({ lugares, dentro, grid, encosta }: Regua): FormaNoLugar {
     listaDe(agua),
     listaDe(abismo),
   ]
-  const mapa = lembrando((map: MapData): MapData => {
+  const mapaCom = (lembradas: Parameters<FormaNoLugar['mapa']>[1], map: MapData): MapData => {
     const saem = {
       drawings: desenhos(map.drawings),
       ...(map.texturas === undefined ? {} : { texturas: texturas(map.texturas) }),
       ...(map.neblinaPintada === undefined ? {} : { neblinaPintada: neblinas(map.neblinaPintada) }),
       ...(map.ambientePintado === undefined ? {} : { ambientePintado: ambientes(map.ambientePintado) }),
       ...(map.penhascos === undefined ? {} : { penhascos: penhascos(map.penhascos) }),
-      ...(map.barranco === undefined ? {} : { barranco: barranco(map.barranco) }),
+      ...(map.barranco === undefined ? {} : { barranco: barranco(map.barranco, lembradas?.barranco !== undefined) }),
+      // O de agora se corta com os outros abismos, que sabem das paredes (`abismos`); o lembrado vai para lá já cortado.
+      ...(map.abismoPintado === undefined || lembradas?.abismoPintado === undefined ? {} : { abismoPintado: comoEstao(pintado(map.abismoPintado, true)) }),
     }
-    const nadaMudou = saem.drawings === map.drawings && saem.texturas === map.texturas && saem.neblinaPintada === map.neblinaPintada && saem.ambientePintado === map.ambientePintado && saem.penhascos === map.penhascos && saem.barranco === map.barranco
+    const nadaMudou = saem.drawings === map.drawings && saem.texturas === map.texturas && saem.neblinaPintada === map.neblinaPintada && saem.ambientePintado === map.ambientePintado && saem.penhascos === map.penhascos && saem.barranco === map.barranco && (saem.abismoPintado ?? map.abismoPintado) === map.abismoPintado
     return nadaMudou ? map : { ...map, ...saem }
-  })
+  }
+  const mapasProntos = new WeakMap<MapData, MapData>()
+  const mapa: FormaNoLugar['mapa'] = (map, lembradas) => {
+    const pronto = mapasProntos.get(map) ?? mapaCom(lembradas, map)
+    mapasProntos.set(map, pronto)
+    return pronto
+  }
   const ids = new Set(lugares.map((r) => r.id))
   const paredesDeFora = listaDe((w: Wall) => (w.regionId !== undefined && ids.has(w.regionId) ? null : w))
   const abismos: FormaNoLugar['abismos'] = ({ abismos: aMao, abismoPintado, walls }) =>
-    abismosDoMapa({ abismos: aMao === undefined ? undefined : contornados(aMao), abismoPintado: abismoPintado === undefined ? undefined : pintado(abismoPintado), walls: paredesDeFora(walls) })
+    abismosDoMapa({ abismos: aMao === undefined ? undefined : contornados(aMao), abismoPintado: abismoPintado === undefined || lembrados.has(abismoPintado) ? abismoPintado : pintado(abismoPintado), walls: paredesDeFora(walls) })
   const doPasso = (map: MapData): MapData => {
     const saem = {
       ...(map.aguas === undefined ? {} : { aguas: aguas(map.aguas) }),

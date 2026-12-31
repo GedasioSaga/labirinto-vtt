@@ -164,7 +164,7 @@ export interface SavedSceneMemory {
 
 /**
  * O que ele viu do piso de baixo, olhando de cima (`net/sessao/lembrancaDeCima.ts`). A planta não vai, como a do piso em que ele
- * anda: volta pelo explorado, do jeito que estiver ao reabrir.
+ * anda: volta pelo explorado, do jeito que estiver ao reabrir. Os móveis e as paredes vão pelo mesmo motivo de lá.
  */
 export interface SavedViewBelow {
   explored: ExploredWire
@@ -176,6 +176,8 @@ export interface SavedViewBelow {
   comodos: string[]
   /** As paredes que ele viu: a que fecha o que ele olhou fica na beira do explorado. Voltam as que seguem iguais no mapa. */
   paredes: SavedWall[]
+  /** Os móveis e as construções que ele viu dali, como em `SavedSceneMemory.moveis`. Ausente = nenhum. */
+  moveis?: [string, string][]
 }
 
 /** Uma parede lembrada: onde estava, e a sala dela. */
@@ -389,7 +391,8 @@ function parseViewBelow(value: unknown): SavedViewBelow | undefined {
   if (explored === null || telhados === null) return undefined
   const fechadas = value.secretasFechadas === undefined ? undefined : parseSecretRooms(value.secretasFechadas)
   const comodos = (Array.isArray(value.comodos) ? value.comodos : []).filter((id): id is string => typeof id === 'string' && id !== '').slice(0, MAX_SAVED_PROPS)
-  return { explored, telhados, doors: parseDoors(value.doors), ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }), comodos, paredes: parseWalls(value.paredes) }
+  const moveis = parseSavedProps(value.moveis)
+  return { explored, telhados, doors: parseDoors(value.doors), ...(fechadas === undefined ? {} : { secretasFechadas: fechadas }), comodos, paredes: parseWalls(value.paredes), ...(moveis.length === 0 ? {} : { moveis }) }
 }
 
 function parseOpeningRoom(value: unknown): SavedOpeningView['salas'][number] | null {

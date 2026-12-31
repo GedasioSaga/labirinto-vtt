@@ -412,12 +412,16 @@ function recorteDoGrupo(
     const desenho = mapaComAZona.drawings.find((d) => d.id === id) ?? remembered?.drawings.get(id)
     return desenho === undefined ? undefined : drawingOutline(desenho).points
   }
-  // O barranco entra na lembrança já com o material do chão pintado como ela o viu.
-  const barrancoNoChao = (texturas: MapData['texturas']): MapData['barranco'] => barrancoComMaterial(map.barranco, pisoDela, map.grid, { texturas, regions: mapaInteiro.regions, drawings: mapaInteiro.drawings })
-  const terrenoDela = terrenoComoElaViu({ terreno: map, barrancoNoChao, gasQueVale: gasQueVale({ gas: map.gas, mapaDoMestre, piso: pisoDela, salas: secretRooms, dentro: inSecretRoom }), lembrado: remembered?.terreno, grid: map.grid, piso: pisoDela, conhece: conhecidoForaDoEscondido, aVista: vistaComoChao, olhares: [...rings, ...pintadas], formaDoBalde })
+  // O barranco entra na lembrança já com o material do chão pintado como ela o viu. Ele e o abismo pintado, com as casas da tela dela, como o gás.
+  const barrancoNoChao = (texturas: MapData['texturas']): MapData['barranco'] => {
+    const comMaterial = barrancoComMaterial(map.barranco, pisoDela, map.grid, { texturas, regions: mapaInteiro.regions, drawings: mapaInteiro.drawings })
+    return comMaterial === undefined ? undefined : naSecreta.barranco(comMaterial)
+  }
+  const terreno = map.abismoPintado === undefined ? map : { ...map, abismoPintado: naSecreta.pintado(map.abismoPintado) }
+  const terrenoDela = terrenoComoElaViu({ terreno, barrancoNoChao, gasQueVale: gasQueVale({ gas: map.gas, mapaDoMestre, piso: pisoDela, salas: secretRooms, dentro: inSecretRoom }), lembrado: remembered?.terreno, grid: map.grid, piso: pisoDela, conhece: conhecidoForaDoEscondido, aVista: vistaComoChao, olhares: [...rings, ...pintadas], formaDoBalde })
   const barranco = barrancoNoChao(terrenoDela.chaoDoBarranco)
   const comAsAguasDeFora = aguasDeFora === map.aguas ? map : { ...map, aguas: aguasDeFora }
-  const mapaDela = naSecreta.mapa(mapaComOTerrenoDela(barranco === map.barranco ? comAsAguasDeFora : { ...comAsAguasDeFora, barranco }, terrenoDela, corte?.cortarTerreno))
+  const mapaDela = naSecreta.mapa(mapaComOTerrenoDela(barranco === map.barranco ? comAsAguasDeFora : { ...comAsAguasDeFora, barranco }, terrenoDela, corte?.cortarTerreno), terrenoDela.listas)
   const relevoDela = relevoParaJogador({ map, lembranca: remembered, rings, pintado: brushed, temTampa: olhoDeCima, aVista: isVisible, explorado: exploradoComoChao, fichas: olhoDeCima ? [] : layerTokens.flatMap((t) => (owned.has(t.id) ? [comOVoo(map, t)] : [])), terrenoAVista: terrenoVisivel })
   // A ERUPÇÃO (30/12/2026): do vulcão vivo, só o que ela vê e sente agora. Nada disto vira lembrança.
   const erupcaoDela = erupcaoParaJogador({ map, inteiras: mapaComAZona.alturas, rings, pintado: brushed, aVista: isVisible, escondido: (p) => inConcealZone(p) || inSecretRoom(p) })

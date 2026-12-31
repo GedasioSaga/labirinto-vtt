@@ -1,7 +1,7 @@
 /**
  * AS CASAS DE UM LUGAR FECHADO PARA ELA (31/12/2026), que na tela dela é chão como o de fora: dentro dele vale o que há em volta. A casa
- * de lá é a do lado de fora quando ele chega dos dois lados dela, na linha ou na coluna; o que o mestre pôs lá dentro não entra na conta.
- * É a regra única do que se guarda por casas: o gás, a pincelada, a tinta e o lago do relevo, a área alta do barranco e o abismo por
+ * de lá é a do lado de fora quando ele chega dos dois lados dela, na linha ou na coluna, ou quando é o canto dele: as duas beiras de fora
+ * se encontram na quina do lugar e seguem até ali. O que o mestre pôs lá dentro não entra na conta. É a regra única do que se guarda por casas: o gás, a pincelada, a tinta e o lago do relevo, a área alta do barranco e o abismo por
  * pincel. As formas com contorno ou caminho são de `formaNoLugar.ts`. Pura.
  */
 import type { RegionPoint } from '../../types/map'
@@ -18,6 +18,11 @@ export interface CasasDoLugar<T> {
   readonly em: (x: number, y: number) => T | undefined
   /** A caixa, em casas, de tudo o que há: a casa fora dela não tem nada dos dois lados. */
   readonly caixa: Box
+  /**
+   * `em` é o que ela já viu, casa por casa, e nem sempre dos dois lados: fica a casa que ela viu e a que o de fora chega por algum.
+   * Ausente = o que há no mapa agora.
+   */
+  readonly lembrado?: boolean
 }
 
 export interface CasaDeDentro<T> {
@@ -33,7 +38,7 @@ const LINHA = MEIO * 2
 const chaveDe = (x: number, y: number): number => (y + MEIO) * LINHA + x + MEIO
 
 /** As casas com o meio num dos lugares, linha a linha, e o que cada uma tem pelo lado de fora. */
-export function casasDeDentro<T>({ lugares, dentro, lado, origem, em, caixa }: CasasDoLugar<T>): CasaDeDentro<T>[] {
+export function casasDeDentro<T>({ lugares, dentro, lado, origem, em, caixa, lembrado = false }: CasasDoLugar<T>): CasaDeDentro<T>[] {
   const casas = new Map<number, readonly [x: number, y: number]>()
   for (const lugar of lugares) {
     const [x0, x1] = [Math.max(caixa.minX, Math.floor((lugar.minX - origem.x) / lado)), Math.min(caixa.maxX, Math.floor((lugar.maxX - origem.x) / lado))]
@@ -58,9 +63,26 @@ export function casasDeDentro<T>({ lugares, dentro, lado, origem, em, caixa }: C
   }
   const aoContrario = [...emOrdem].reverse()
   const [esquerda, direita, cima, baixo] = [deUmLado(emOrdem, -1, 0), deUmLado(aoContrario, 1, 0), deUmLado(emOrdem, 0, -1), deUmLado(aoContrario, 0, 1)]
+  const dosLados = (chave: number): (T | undefined)[] => [esquerda, direita, cima, baixo].map((lado) => lado.get(chave))
+  if (lembrado) {
+    return emOrdem.map(([chave, [x, y]]) => ({ x, y, tem: dosLados(chave).some((lado) => lado !== undefined) ? em(x, y) : undefined }))
+  }
+  /** O canto que vem de uma quina: a casa ao lado, a de cima (ou de baixo) e a da diagonal são de fora e têm, ou são deste canto. */
+  const daQuina = (ordem: readonly (readonly [number, readonly [number, number]])[], dx: number, dy: number): ReadonlyMap<number, T> => {
+    const canto = new Map<number, T>()
+    const nela = (x: number, y: number): T | undefined => (casas.has(chaveDe(x, y)) ? canto.get(chaveDe(x, y)) : em(x, y))
+    for (const [chave, [x, y]] of ordem) {
+      const aoLado = nela(x + dx, y)
+      if (aoLado !== undefined && nela(x, y + dy) !== undefined && nela(x + dx, y + dy) !== undefined) canto.set(chave, aoLado)
+    }
+    return canto
+  }
+  const deTras = [...emOrdem].sort(([, [ax, ay]], [, [bx, by]]) => ay - by || bx - ax)
+  const quinas = [daQuina(emOrdem, -1, -1), daQuina(deTras, 1, -1), daQuina([...deTras].reverse(), -1, 1), daQuina(aoContrario, 1, 1)]
   return emOrdem.map(([chave, [x, y]]) => {
-    const [e, d, c, b] = [esquerda, direita, cima, baixo].map((lado) => lado.get(chave))
-    return { x, y, tem: e !== undefined && d !== undefined ? e : c !== undefined && b !== undefined ? c : undefined }
+    const [e, d, c, b] = dosLados(chave)
+    const canto = quinas.map((quina) => quina.get(chave)).find((tem) => tem !== undefined)
+    return { x, y, tem: e !== undefined && d !== undefined ? e : c !== undefined && b !== undefined ? c : canto }
   })
 }
 
@@ -73,7 +95,7 @@ export interface QuadradoDoMapa {
  * A lista de quadrados como ela vai: os de fora como estão, e depois os de dentro, pelo que há em volta, linha a linha. A ordem em que o
  * mestre pintou os de lá não conta. Sem casa nenhuma lá dentro, a mesma lista.
  */
-export function quadradosDeFora<Q extends QuadradoDoMapa>(quadrados: readonly Q[], onde: Pick<CasasDoLugar<Q>, 'lugares' | 'dentro' | 'lado' | 'origem'>): readonly Q[] {
+export function quadradosDeFora<Q extends QuadradoDoMapa>(quadrados: readonly Q[], onde: Pick<CasasDoLugar<Q>, 'lugares' | 'dentro' | 'lado' | 'origem' | 'lembrado'>): readonly Q[] {
   if (quadrados.length === 0) return quadrados
   const caixa = quadrados.reduce((c, { x, y }): Box => ({ minX: Math.min(c.minX, x), minY: Math.min(c.minY, y), maxX: Math.max(c.maxX, x), maxY: Math.max(c.maxY, y) }), { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity })
   const porChave = new Map(quadrados.map((q) => [chaveDe(q.x, q.y), q]))

@@ -5,7 +5,8 @@
  *
  * A que corre na BEIRA da sala, ou só entra nela, segue a régua da zona oculta (`paredesForaDaZona.ts`): fica a que também é parede
  * de um lugar que a jogadora vê, com a porta que tiver, sai a que só fecha a sala, e a comprida vai até a beira (30/12/2026). A parede de
- * uma Sala que ela conhece e que entra na secreta segue a mesma régua: o contorno dela também para na entrada (`formaNoLugar.ts`).
+ * uma Sala que ela conhece e que entra na secreta faz o que o contorno dela fez lá (`formaNoLugar.ts`): inteiro, vai inteira; cortado, vai
+ * até o corte, com uma parede lisa no fim dele (`fecham`).
  */
 import type { MapData, Region, Wall } from '../../types/map'
 import { pointInPolygonInclusive, pointOnPolygonBorder } from '../roomNesting'
@@ -14,6 +15,7 @@ import type { BoxedRing } from './caixas'
 import { FOLGA_DE_FORA } from './chaoSobOTeto'
 import { chaveDosObjetos, cortesPorLista } from './cortesDaZona'
 import { faseDasZonasOcultas } from './faseDasZonasOcultas'
+import { formaNoLugar } from './formaNoLugar'
 import { dentroDaReta } from './paredesDaPortaSecreta'
 import { pedacosQuePassam, reguaDasParedes } from './paredesForaDaZona'
 import { wallStepSamples } from './pincelNoChao'
@@ -40,13 +42,19 @@ export interface SoltasDaSecreta {
   readonly aparadas: ReadonlyMap<string, Wall>
   /** Os pedaços da parede curva que só passa pela sala: não são dela. */
   readonly passam: ReadonlySet<string>
+  /** As paredes lisas em que acabam as Salas cortadas na entrada da secreta. */
+  readonly fecham: readonly Wall[]
 }
 
-const TODAS_COMO_SAO: SoltasDaSecreta = { somem: new Set(), aparadas: new Map(), passam: new Set() }
+const TODAS_COMO_SAO: SoltasDaSecreta = { somem: new Set(), aparadas: new Map(), passam: new Set(), fecham: [] }
 const guardadas = cortesPorLista<Wall, SoltasDaSecreta>()
 const lugaresFechados = (fechadas: readonly Region[]): Region[] => fechadas.filter((r) => isUsablePolygon(r.points))
 const chaveDoLugar = (map: MapData, lugares: readonly Region[], salasDela: readonly Region[]): string =>
   [map.grid, chaveDosObjetos(lugares.map((r) => r.points)), chaveDosObjetos(salasDela)].join('|')
+
+/** A da Sala que mora no lugar (`foi`), desenhada um pouco maior do que ele: sai com ela, também do lado de fora. */
+const daSalaQueFoi = (w: Wall, foi: ReadonlySet<string>, lugares: readonly Region[], folga: number): boolean =>
+  w.regionId !== undefined && foi.has(w.regionId) && (wallStepSamples(w) ?? wallSamples(w)).every((p) => lugares.some(({ points }) => pointInPolygonInclusive(p, points, folga)))
 
 /** A parede de dentro que passa um pouco das paredes da sala, como a divisória riscada à mão, mora nela. */
 function moraNaSala(w: Wall, lugares: readonly Region[], folga: number): boolean {
@@ -61,14 +69,21 @@ function cortadas(map: MapData, walls: readonly Wall[], soltas: Wall[], lugares:
   const comoZonas = lugares.map((r) => ({ id: r.id, name: '', points: r.points, revealed: false }))
   const zonas = faseDasZonasOcultas({ map: { ...map, concealZones: comoZonas }, revealedToPlayer: () => false })
   const passam = new Set([...pedacosQuePassam(doLugar, zonas.inConcealZone)].flatMap(([id, lugar]) => (lugar === 'meio' ? [id] : [])))
-  const deFora = soltas.filter((w) => passam.has(w.id) || !moraNaSala(w, lugares, map.grid * FOLGA_DE_FORA))
-  const ficam = new Map(reguaDasParedes({ walls: doLugar, regions: [...salasDela], grid: map.grid }, zonas, true).cortar(deFora).map((w) => [w.id, w]))
+  const regions = [...salasDela]
+  const salas = formaNoLugar(lugares, zonas.inConcealZone, map.grid).salas(regions)
+  const ficou = new Set(salas.map((r) => r.id))
+  const foi = new Set(regions.filter((r) => !ficou.has(r.id)).map((r) => r.id))
+  const folga = map.grid * FOLGA_DE_FORA
+  const deFora = soltas.filter((w) => passam.has(w.id) || !(moraNaSala(w, lugares, folga) || daSalaQueFoi(w, foi, lugares, folga)))
+  const regua = reguaDasParedes({ walls: doLugar, regions, grid: map.grid }, zonas, salas)
+  const cortadasNela = regua.cortar(deFora)
+  const ficam = new Map(cortadasNela.map((w) => [w.id, w]))
   const aparadas = new Map<string, Wall>()
   for (const w of soltas) {
     const fica = ficam.get(w.id)
     if (fica !== undefined && fica !== w) aparadas.set(w.id, fica)
   }
-  return { somem: new Set(soltas.filter((w) => !ficam.has(w.id)).map((w) => w.id)), aparadas, passam }
+  return { somem: new Set(soltas.filter((w) => !ficam.has(w.id)).map((w) => w.id)), aparadas, passam, fecham: regua.fechos(cortadasNela).map((f) => f.parede) }
 }
 
 /** As paredes na beira das salas secretas `fechadas`, ou que entram nelas, menos as delas. `salasDela`: as que ela pode conhecer. */
@@ -108,10 +123,10 @@ export interface ParedesQueElaConhece {
 /** A parede que na tela dela vai como está, sem o corte. */
 export const vaiComoEsta = (w: Wall, { paredesEsbarradas, portasVistas }: ParedesQueElaConhece): boolean => paredesEsbarradas?.has(w.id) === true || (w.door !== null && portasVistas?.has(w.id) === true)
 
-/** As paredes com as aparadas no lugar das inteiras, menos as que ela conhece. Nenhuma: a mesma lista. */
-export function comAsAparadas(walls: Wall[], { aparadas }: SoltasDaSecreta, dela: ParedesQueElaConhece = {}): Wall[] {
-  if (aparadas.size === 0) return walls
-  return walls.map((w) => (vaiComoEsta(w, dela) ? w : (aparadas.get(w.id) ?? w)))
+/** As paredes com as aparadas no lugar das inteiras, menos as que ela conhece, e com o fim das Salas cortadas. Nenhuma: a mesma lista. */
+export function comAsAparadas(walls: Wall[], { aparadas, fecham }: SoltasDaSecreta, dela: ParedesQueElaConhece = {}): Wall[] {
+  if (aparadas.size + fecham.length === 0) return walls
+  return [...walls.map((w) => (vaiComoEsta(w, dela) ? w : (aparadas.get(w.id) ?? w))), ...fecham]
 }
 
 const NENHUMA: ReadonlySet<Wall> = new Set()
@@ -119,11 +134,11 @@ const NENHUMA: ReadonlySet<Wall> = new Set()
 /**
  * As de `conhecidas` (`paredesComoElaConhece`) que são o lado solto em que ela esbarrou: estão na tela dela, e o lugar não as esconde
  * mais. Pela referência, porque a parede do mestre, com a porta e a cara de verdade, continua escondida. Vão junto os pedaços da parede
- * curva que só passa pela sala.
+ * curva que só passa pela sala, e o fim das Salas cortadas.
  */
-export function soltasNaTelaDela(walls: readonly Wall[], conhecidas: readonly Wall[], esbarradas: ReadonlySet<string> | undefined, soltaLaDentro: (w: Wall) => boolean, { passam }: SoltasDaSecreta): ReadonlySet<Wall> {
+export function soltasNaTelaDela(walls: readonly Wall[], conhecidas: readonly Wall[], esbarradas: ReadonlySet<string> | undefined, soltaLaDentro: (w: Wall) => boolean, { passam, fecham }: SoltasDaSecreta): ReadonlySet<Wall> {
   const segurou = esbarradas === undefined || conhecidas === walls ? [] : walls.filter((w) => esbarradas.has(w.id) && soltaLaDentro(w))
-  if (segurou.length === 0 && passam.size === 0) return NENHUMA
+  if (segurou.length + fecham.length === 0 && passam.size === 0) return NENHUMA
   const doMestre = new Set(walls)
-  return new Set(conhecidas.filter((c) => passam.has(c.id) || (!doMestre.has(c) && segurou.some((w) => dentroDaReta(w, c) || dentroDaReta(c, w)))))
+  return new Set([...conhecidas.filter((c) => passam.has(c.id) || (!doMestre.has(c) && segurou.some((w) => dentroDaReta(w, c) || dentroDaReta(c, w)))), ...fecham])
 }

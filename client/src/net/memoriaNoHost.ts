@@ -171,8 +171,11 @@ export interface AberturaLembrada {
 export interface LembrancaDeCima extends Pick<SceneMemory, 'exp' | 'doors' | 'doorSeen'> {
   /** Ausente = a memória veio da mesa gravada e nenhum recorte a leu ainda: vale o explorado. */
   plan?: PlanMemory
-  /** MESA RETOMADA: as paredes que ela lembrava, até o primeiro recorte (`devolverParedes`, em `sessao/lembrancaDeCima.ts`). */
+  /** MESA RETOMADA: as paredes e os móveis que ela lembrava, até o primeiro recorte (`devolverDaMesa`, em `sessao/lembrancaDeCima.ts`). */
   paredesGuardadas?: readonly SavedWall[]
+  moveisGuardados?: ReadonlyMap<string, string>
+  /** Com `plan`: o explorado que veio da mesa gravada e que ela ainda não conta. O primeiro recorte o soma a ela. */
+  semPlanta?: Exploration
   secretasFechadas?: Map<string, RegionPoint[]>
   /** As casas que ela viu como telhado fechado: valem enquanto ele estiver fechado. */
   telhados: Exploration
@@ -291,15 +294,19 @@ const paredesGravadas = (plan: PlanMemory | undefined): SavedWall[] =>
   [...(plan?.walls.values() ?? [])].map(({ id, x1, y1, x2, y2, regionId }) => ({ id, x1, y1, x2, y2, ...(regionId === undefined ? {} : { regionId }) }))
 
 /** O que ela viu do piso de baixo, como a mesa o grava. Quem ainda não olhou nada não grava nada. */
-function savedViewBelowOf({ exp, telhados, doors, secretasFechadas, comodos, plan, paredesGuardadas }: LembrancaDeCima): SavedViewBelow | undefined {
+function savedViewBelowOf({ exp, telhados, doors, secretasFechadas, comodos, plan, paredesGuardadas = [], moveisGuardados = new Map() }: LembrancaDeCima): SavedViewBelow | undefined {
   if (!exp.bits.some((byte) => byte !== 0) && !telhados.bits.some((byte) => byte !== 0)) return undefined
+  // O que voltou da mesa e ainda não passou por um recorte segue como veio, ao lado da planta.
+  const paredes = new Map([...paredesGuardadas, ...paredesGravadas(plan)].map((parede) => [parede.id, parede]))
+  const moveis = [...new Map([...moveisGuardados, ...moveisDaMesa(plan?.construcoes?.values() ?? [])])]
   return {
     explored: encodeExploration(exp),
     telhados: encodeExploration(telhados),
     doors: portasGravadas(doors),
     ...(secretasFechadas === undefined ? {} : { secretasFechadas: salasGravadas(secretasFechadas) }),
     comodos: [...comodos],
-    paredes: paredesGuardadas === undefined ? paredesGravadas(plan) : [...paredesGuardadas],
+    paredes: [...paredes.values()],
+    ...(moveis.length === 0 ? {} : { moveis }),
   }
 }
 
@@ -361,6 +368,7 @@ function restoredViewBelowOf(gravada: SavedViewBelow, dims: MemoryDims): Lembran
     ...(gravada.secretasFechadas === undefined ? {} : { secretasFechadas: salasDeVolta(gravada.secretasFechadas) }),
     comodos: new Set(gravada.comodos),
     paredesGuardadas: gravada.paredes,
+    ...(gravada.moveis === undefined ? {} : { moveisGuardados: new Map(gravada.moveis) }),
   }
 }
 

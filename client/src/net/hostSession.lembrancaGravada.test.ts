@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { decodeExploration, isPointExplored } from '../lib/exploration'
 import { createEmptyMap } from '../lib/mapFactory'
 import { parseSavedExploration, type SavedSeat, type SavedSeatExploration } from '../lib/savedTable'
-import type { AberturaParaBaixo, FloorPiece, MapData, Region, Token, Wall } from '../types/map'
+import type { AberturaParaBaixo, FloorPiece, MapData, Prop, Region, Token, Wall } from '../types/map'
 import { createHostSession, type HostWorld } from './hostSession'
 import type { HostMessage } from './protocol'
 
@@ -36,9 +36,12 @@ function patio(x: number, mudado = false): HostWorld {
       ...(mudado ? [parede('muro-novo', 160, 350, 240, 350)] : []),
     ],
     tokens: [ficha(x, 200, 1)],
+    props: [caixote],
   }
   return { open: { sceneId: null, name: 'Pátio', map }, background: [] }
 }
+
+const caixote: Prop = { id: 'caixote', src: '', x: 220, y: 290, width: 40, height: 40, linkedMapPath: null, mobilia: 'mesa' }
 
 const quadro = (x0: number, y0: number, x1: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }]
 /** A torre: da beira da sacada se vê a sala do andar de baixo, desta cor. */
@@ -87,21 +90,31 @@ function telaDoPatio(falas: readonly HostMessage[]) {
     embaixo: conhece(abaixo?.explored, VISTO),
     paredes: (abaixo?.map.walls ?? []).map((w) => w.id).sort(),
     porta: abaixo?.map.walls.find((w) => w.id === 'porta')?.door?.open,
+    // O que ela vê agora e o que lembra vão em listas separadas.
+    moveis: [...(abaixo?.map.props ?? []), ...(abaixo?.map.moveisLembrados ?? [])].map((p) => p.id),
   }
 }
 
 describe('a lembrança continua depois de fechar e abrir o programa', () => {
   it('o piso de cima e o que ela viu dali do piso de baixo', () => {
     const ontem = jogar([patio(PERTO), patio(LONGE)])
-    const lembra = { passarela: true, embaixo: true, paredes: ['muro', 'porta'], porta: false }
+    const lembra = { passarela: true, embaixo: true, paredes: ['muro', 'porta'], porta: false, moveis: ['caixote'] }
     expect(telaDoPatio(ontem.falas.flat())).toEqual(lembra)
     // Reaberta, a tela de longe é a de ontem, e o que o mestre mexe depois só chega quando ela volta.
     const hoje = jogar([patio(LONGE), patio(LONGE, true), patio(PERTO, true)], reabrir(ontem))
-    expect(hoje.falas.map((_, i) => telaDoPatio(hoje.falas.slice(0, i + 1).flat()))).toEqual([lembra, lembra, { passarela: true, embaixo: true, paredes: ['muro', 'muro-novo', 'porta'], porta: true }])
+    expect(hoje.falas.map((_, i) => telaDoPatio(hoje.falas.slice(0, i + 1).flat()))).toEqual([lembra, lembra, { passarela: true, embaixo: true, paredes: ['muro', 'muro-novo', 'porta'], porta: true, moveis: ['caixote'] }])
     // Gravada de novo antes de ela voltar, continua com tudo.
     expect(telaDoPatio(jogar([patio(LONGE)], reabrir(jogar([patio(LONGE)], reabrir(ontem)))).falas[0])).toEqual(lembra)
     // A mesa de antes abre igual: o que ela não gravava começa por ver.
-    expect(telaDoPatio(jogar([patio(LONGE)], reabrir(ontem, true)).falas[0])).toEqual({ passarela: false, embaixo: false, paredes: [], porta: undefined })
+    const nadaVisto = { passarela: false, embaixo: false, paredes: [], porta: undefined, moveis: [] }
+    expect(telaDoPatio(jogar([patio(LONGE)], reabrir(ontem, true)).falas[0])).toEqual(nadaVisto)
+    // "Reiniciar a névoa" antes de ela voltar vale para o que está guardado, nos dois alcances.
+    for (const escopo of ['cena', 'tudo'] as const) {
+      const semEla = createHostSession({ code: CODIGO, visionRadius: 320, now: () => 0, randomId: () => 'id', ...reabrir(ontem) })
+      expect(semEla.reiniciarNevoa('todos', escopo, patio(LONGE))).toEqual({ jogadores: 1, plantaConhecida: false })
+      const guardada = { ...reabrir(ontem), restoreExploration: semEla.savedExploration() }
+      expect(telaDoPatio(jogar([patio(LONGE)], guardada).falas[0]), escopo).toEqual(nadaVisto)
+    }
   })
 
   it('a última vista da sacada, como ela viu', () => {

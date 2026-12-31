@@ -26,7 +26,7 @@ import { caminhosParaJogador } from '../../lib/batalha/caminhoAndado'
 import { centroDaCasa } from '../../lib/batalha/blocos'
 import { type OlharParaBaixo, type TerrenoAlto, terrenoAltoDoJogador } from '../../lib/terrenoAlto'
 import { devolverMoveis } from './plantaLembradaNaSessao'
-import { devolverParedes, guardarOlhar, lembrancaParaORecorte, lembrancaVazia, trazerPortasDeBaixo } from './lembrancaDeCima'
+import { devolverDaMesa, guardarOlhar, lembrancaParaORecorte, lembrancaVazia, soDaMesaGravada, trazerPortasDeBaixo } from './lembrancaDeCima'
 import { comBalcaoParaJogador, temBalcao } from '../../regras/populacao/loja/balcao'
 import { comVitrineNaTela } from '../../regras/loja/naTela'
 import { horaDaCena, luzParaJogador, luzDoPisoDeBaixo, periodoDaCena, type PeriodoLido } from '../../lib/periodo'
@@ -496,7 +496,7 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
     // O que ela já olhou daqui fica lembrado quando ela se afasta (`net/sessao/lembrancaDeCima.ts`).
     const deCima = pisoDele > 0 ? (memory.deCima ??= lembrancaVazia(map)) : undefined
     if (deCima !== undefined) trazerPortasDeBaixo(deCima, existingMemory(playerId, map, pisoDele - 1))
-    const olhar = (): { alto: TerrenoAlto | null; abaixo: OlharParaBaixo | null } => {
+    const olhar = (lembrada = deCima): { alto: TerrenoAlto | null; abaixo: OlharParaBaixo | null } => {
       let abaixo: OlharParaBaixo | null = null
       const alto = terrenoAltoDoJogador({
         mapaInteiro: mapaDoRecorte,
@@ -507,12 +507,12 @@ export function criarRecorteNaSessao(ctx: ContextoDoRecorte) {
         recorte: view,
         only: { pinAudiences, playerId, secretReveals, discoveredSecretRooms: memory.secretRooms, oneWayExits: oneWay, barras, formas, pastilhas, ownership, companions: companionMarks() },
         aoOlharParaBaixo: (olhado) => (abaixo = olhado),
-        ...(deCima === undefined ? {} : { lembranca: lembrancaParaORecorte(deCima) }),
+        ...(lembrada === undefined ? {} : { lembranca: lembrancaParaORecorte(lembrada) }),
       })
       return { alto, abaixo }
     }
-    let olhado = olhar()
-    if (deCima !== undefined && olhado.abaixo !== null && devolverParedes(deCima, map, olhado.abaixo.view)) olhado = olhar()
+    let olhado = olhar((deCima === undefined ? null : soDaMesaGravada(deCima)) ?? deCima)
+    if (deCima !== undefined && olhado.abaixo !== null && devolverDaMesa(deCima, map, olhado.abaixo.view)) olhado = olhar()
     // A SALA SECRETA QUE ABRE nasce preta também na lembrança de cima: o recorte já a leu, então sai de novo.
     if (deCima !== undefined && olhado.abaixo !== null) {
       if (esquecerSalasQueAbriram(map, deCima, olhado.abaixo.view)) olhado = olhar()

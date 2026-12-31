@@ -197,10 +197,12 @@ export type Tipo = keyof typeof TIPOS
 /** As que vão de uma coluna a outra. */
 export const COMPRIDAS: ReadonlySet<Tipo> = new Set<Tipo>([
   'chão', 'plataforma', 'ponte', 'tinta', 'balde', 'lago', 'lago recolorido', 'rio', 'lava', 'sala', 'parede', 'desenho', 'curva', 'linha', 'relevo', 'telhado', 'neblina', 'ambiente', 'penhasco', 'gás', 'trilho', 'abismo', 'terreno da cidade',
-  'chão girado', 'chão redondo', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'barranco', 'muralha', 'rua da cidade',
+  'chão girado', 'chão redondo', 'chão torto', 'chão de borda irregular', 'chão de blocos', 'desenho redondo', 'desenho em retângulo', 'desenho à mão', 'parede curva', 'barranco', 'barranco pintado', 'abismo pintado', 'muralha', 'rua da cidade',
 ])
 /** Mais curta, a peça é outra também na ponta de cá: a inclinação, a curva e o passo das torres saem do tamanho dela. */
-export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão torto', 'desenho redondo', 'muralha'])
+export const PELO_TAMANHO: ReadonlySet<Tipo> = new Set<Tipo>(['chão girado', 'chão redondo', 'chão torto', 'desenho redondo', 'parede curva', 'muralha'])
+/** As que o mestre desenha ponto a ponto. */
+export const DE_PONTOS: ReadonlySet<Tipo> = new Set<Tipo>(['balde', 'desenho', 'abismo', 'chão torto'])
 /** A cidade é sempre do térreo. */
 export const SO_NO_TERREO: ReadonlySet<Tipo> = new Set<Tipo>(['monumento', 'muralha'])
 export const NOMES_DOS_TIPOS = Object.keys(TIPOS).filter((nome): nome is Tipo => nome in TIPOS)
@@ -208,6 +210,26 @@ export const por = (tipo: Tipo, map: MapData, id: string, em: Lugar, outra = fal
 
 /** As da linha 'vista em parte'. */
 export const SO_A_PARTE_VISTA: ReadonlySet<Tipo> = new Set(['chão', 'plataforma', 'ponte', 'lago', 'lago recolorido', 'rio', 'lava', 'gás'])
+
+/** De quanto é o dente, em casas: mais do que a folga com que uma forma só encosta no lugar. */
+const DENTE = 0.9
+/** O contorno com um dente no lugar do terceiro vértice, o canto de baixo e do fim. */
+function dentado(contorno: readonly RegionPoint[]): RegionPoint[] {
+  const [a, antes, canto, depois] = contorno
+  const [vindo, indo] = [antes, depois].map((p): RegionPoint => {
+    const parte = (DENTE * G) / Math.hypot(p.x - canto.x, p.y - canto.y)
+    return { x: canto.x + (p.x - canto.x) * parte, y: canto.y + (p.y - canto.y) * parte }
+  })
+  return [a, antes, vindo, { x: vindo.x + indo.x - canto.x, y: vindo.y + indo.y - canto.y }, indo, depois]
+}
+/** As peças de `DE_PONTOS` deste mapa com outro canto. */
+export const comDente = (map: MapData): MapData => ({
+  ...map,
+  drawings: map.drawings.map((d) => (d.kind === 'polygon' ? { ...d, points: dentado(d.points) } : d)),
+  floor: map.floor.map((f) => (f.shape.kind === 'poly' ? { ...f, shape: { ...f.shape, points: dentado(f.shape.points) } } : f)),
+  ...(map.abismos === undefined ? {} : { abismos: map.abismos.map((a) => ({ ...a, pontos: dentado(a.pontos) })) }),
+  ...(map.texturas === undefined ? {} : { texturas: map.texturas.map((x) => (x.tipo === 'balde' && x.alvo.tipo === 'area' ? { ...x, alvo: { ...x.alvo, pontos: dentado(x.alvo.pontos) } } : x)) }),
+})
 
 /** O mapa sem peça nenhuma. O do monumento já tem a cidade em que ele fica. */
 export const semNada = (tipo: Tipo): MapData => (tipo === 'monumento' ? { ...vazio, cidade: cidadeDe(vazio) } : tipo === 'muralha' || tipo === 'rua da cidade' ? cidadeLisa(vazio) : vazio)

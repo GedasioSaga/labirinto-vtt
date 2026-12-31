@@ -237,7 +237,7 @@ export function mapaSemOQueMoraNaZona(ctx: {
 
   const aguasDeFora = (aguas: Agua[]): Agua[] => (forma === null ? ficam(aguas, (agua) => !aguaMora(agua, map.grid)) : forma.aguas(aguas))
 
-  const walls = paredesSemAZona(map, ctx.zonas, reguaParedes)
+  const walls = paredesSemAZona(map, ctx.zonas, reguaParedes).para(dela)
   const floor = chaoCortado(map.floor, chave, semAZonaNoChao)
   const regions = salasSemAZona(map.regions, ctx.zonas, reguaSalas)
   const drawings = desenhosCortados(map.drawings, `${chave}|${map.grid}`, desenhosDeFora)
@@ -250,8 +250,8 @@ export function mapaSemOQueMoraNaZona(ctx: {
     ...(terreno.carimbos === undefined ? {} : { carimbos: carimbosCortados(terreno.carimbos, chave, (lista) => ficam(lista, foraDaZona)) }),
     ...(terreno.abismos === undefined ? {} : { abismos: forma === null ? abismosCortados(terreno.abismos, `${chave}|${map.grid}`, (lista) => ficam(lista, abismoFica)) : forma.contornados(terreno.abismos) }),
     // Com o pincel, quem decide é o recorte: a peça que mora na zona não sai, e a que tem um pedaço à mostra sai.
-    ...(terreno.barranco === undefined ? {} : { barranco: forma === null ? terreno.barranco : forma.barranco(terreno.barranco) }),
-    ...(terreno.abismoPintado === undefined ? {} : { abismoPintado: forma === null ? terreno.abismoPintado : forma.pintado(terreno.abismoPintado) }),
+    ...(terreno.barranco === undefined ? {} : { barranco: forma === null ? terreno.barranco : forma.barranco(terreno.barranco, lembrado) }),
+    ...(terreno.abismoPintado === undefined ? {} : { abismoPintado: forma === null ? terreno.abismoPintado : forma.pintado(terreno.abismoPintado, lembrado) }),
     // TRILHOS: a linha que termina na zona para na entrada dela; a que só passa segue inteira, sem a ponte e o túnel de lá.
     ...(terreno.trilhos === undefined ? {} : { trilhos: trilhosSemAZona(terreno.trilhos, escondido, chave, map.grid) }),
     ...(terreno.pocas === undefined ? {} : { pocas: pocasCortadas(terreno.pocas, chave, (lista) => ficam(lista, foraDaZona)) }),

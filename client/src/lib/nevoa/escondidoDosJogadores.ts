@@ -24,7 +24,7 @@ import { faseDasZonasOcultas } from './faseDasZonasOcultas'
 import { comOMarDela } from './marEscondido'
 import { mapaAteABorda } from './mapaAteABorda'
 import { aguaMoraNaZona, reguaDaZona } from './moraNaZona'
-import { paredesSemAZona } from './paredesForaDaZona'
+import { type ParedesSemAZona, paredesSemAZona } from './paredesForaDaZona'
 import { chaoNaBorda } from './pecasNaBorda'
 import { activeConcealZones, isUsablePolygon, playerHiddenRings, roofRoomsOf, salasSecretasPara, secretRoomsOf, semAsZonasAbertasA, withoutSecretMark, type QuemVe } from './salaSecreta'
 import { salasSemAZona } from './salasForaDaZona'
@@ -182,7 +182,7 @@ function comAsFormasDela(map: MapData, piso: number, fechadas: (doPiso: MapData)
 }
 
 /** As paredes de cada piso sem a zona, guardadas pela lista do mapa: a ficha andando não a muda, e o passo é julgado muitas vezes. */
-const paredesDoPasso = new WeakMap<Wall[], { zonas: MapData['concealZones']; porSalas: WeakMap<MapData['regions'], Map<number, Wall[]>> }>()
+const paredesDoPasso = new WeakMap<Wall[], { zonas: MapData['concealZones']; porSalas: WeakMap<MapData['regions'], Map<number, ParedesSemAZona['para']>> }>()
 
 const paredesDaCamada = cortesPorLista<Wall>()
 
@@ -249,9 +249,10 @@ function comACavernaDela(map: MapData, piso: number, fichas: readonly LugarNoPis
 /**
  * PAREDE, PORTA, JANELA E GRADE (27/12/2026): o mapa do `piso` com as paredes que a camada escondida e a zona oculta deixam na tela de
  * quem joga, cortadas pela mesma conta do recorte (`paredesForaDaZona.ts`). O que some lá não segura aqui; o que só passa pela zona
- * está lá inteiro, e segura. Com zona, só as do piso voltam: quem chama anda num piso só. Nada saiu: o mesmo mapa.
+ * está lá inteiro, e segura. Com zona, só as do piso voltam: quem chama anda num piso só. Nada saiu: o mesmo mapa. `olhos`: as fichas
+ * de quem anda, porque o fim da Sala cortada não segura quem está dentro dela.
  */
-export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
+export function semParedesDaZona(mapaInteiro: MapData, piso: number, olhos: readonly RegionPoint[]): MapData {
   const map = semParedesDaCamadaEscondida(mapaInteiro)
   if (activeConcealZones(map).length === 0) return map
   let guardado = paredesDoPasso.get(map.walls)
@@ -259,17 +260,21 @@ export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
     guardado = { zonas: map.concealZones, porSalas: new WeakMap() }
     paredesDoPasso.set(map.walls, guardado)
   }
-  const porPiso = guardado.porSalas.get(map.regions) ?? new Map<number, Wall[]>()
+  const porPiso = guardado.porSalas.get(map.regions) ?? new Map<number, ParedesSemAZona['para']>()
   guardado.porSalas.set(map.regions, porPiso)
-  let walls = porPiso.get(piso)
-  if (walls === undefined) {
+  let para = porPiso.get(piso)
+  if (para === undefined) {
     const doPiso = mapaDoPiso(comParedesDaImagem(map), piso)
     const cortadas = paredesSemAZona(doPiso, faseDasZonasOcultas({ map: doPiso, revealedToPlayer: () => false }))
-    walls = cortadas === doPiso.walls ? map.walls : cortadas
-    porPiso.set(piso, walls)
-    // O pedido passa por aqui mais de uma vez (a sessão e o passo): o que já foi cortado volta igual.
-    if (walls !== map.walls) paredesDoPasso.set(walls, { zonas: map.concealZones, porSalas: new WeakMap([[map.regions, new Map([[piso, walls]])]]) })
+    para = (deQuem) => {
+      const paredes = cortadas.para(deQuem)
+      return paredes === doPiso.walls ? map.walls : paredes
+    }
+    porPiso.set(piso, para)
   }
+  const walls = para(olhos)
+  // O pedido passa por aqui mais de uma vez (a sessão e o passo): o que já foi cortado volta igual.
+  if (walls !== map.walls && !paredesDoPasso.has(walls)) paredesDoPasso.set(walls, { zonas: map.concealZones, porSalas: new WeakMap([[map.regions, new Map([[piso, () => walls]])]]) })
   const cidade = cidadeForaDaZona(map, piso)
   if (cidade !== map.cidade) return { ...map, walls, cidade }
   return walls === map.walls ? map : { ...map, walls }
@@ -282,7 +287,7 @@ export function semParedesDaZona(mapaInteiro: MapData, piso: number): MapData {
  */
 export function semParedesDaZonaPara(map: MapData, piso: number, playerId: string, secretReveals: ReadonlyMap<string, ReadonlySet<string>>, fichas: readonly LugarNoPiso[]): MapData {
   const semAsAbertas = semAsZonasAbertasA(map, playerId, secretReveals)
-  return comAsFormasDela(semParedesDaZona(comACavernaDela(semAsAbertas, piso, fichas, secretRoomsOf), piso), piso, secretRoomsOf)
+  return comAsFormasDela(semParedesDaZona(comACavernaDela(semAsAbertas, piso, fichas, secretRoomsOf), piso, fichas.filter((t) => pisoDe(t) === piso)), piso, secretRoomsOf)
 }
 
 /**
@@ -367,7 +372,7 @@ function semOQueElaNaoVe(doMestre: MapData, ficha: Pick<Token, 'x' | 'y' | 'piso
   }
   // O mar e as pontes entram aqui, e não em cada porta: o passo e o pouso respondem com a água da tela dela.
   const comARocha = comOMarDela(comACavernaDela(map, piso, quem.dela ?? quem.olhos, fechadas, quem.zonaAberta), piso, fechadas, contextoDeCamadas(comCamadaApagadaOcultaDoJogador(map)), quem.zonaAberta)
-  return comAsFormasDela(semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso), piso, fechadas, quem.zonaAberta)
+  return comAsFormasDela(semParedesDaZona(semAsCasasDaSecreta(semORelevoEscondido(comARocha, piso, quem), piso, quem), piso, [ficha, ...(quem.dela ?? quem.olhos).filter((t) => pisoDe(t) === piso)]), piso, fechadas, quem.zonaAberta)
 }
 
 /**
