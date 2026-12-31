@@ -4,9 +4,11 @@
  */
 import type { BeiraDoMar, ConteudoDaIlha, EscolhasDaCosta, EscolhasDasIlhas, EscolhasDoMar, FormaDaCosta, FormaDaIlha, LigacaoDasIlhas, ArrumacaoDasIlhas, MarDaCidade, TerraDoMar, TipoDaCidade } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDaCidade } from '../../../types/mapa/cidade'
+import type { EscolhasDoFormato, FormatoDaCidade } from '../../../types/mapa/formatoDaCidade'
 import { isRecord } from '../../../lib/fio/validar'
 import { limitarNaFaixa, type Faixa } from '../../faixa'
 import { entre } from '../contas'
+import { formatosDoTipo } from '../formatos/escolhas'
 import { lerImperio } from '../imperio/escolhas'
 import { FABRICA_DO_IMPERIO } from '../imperio/estilos'
 
@@ -96,12 +98,23 @@ export function lerTerras(v: unknown): { readonly terras?: readonly TerraDoMar[]
   return { terras }
 }
 
-/** O que enfeita o mar da cidade que nasce com estas escolhas. */
-export const enfeitesDoMar = ({ tipo, costa, noMar }: Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'noMar'>): Omit<MarDaCidade, 'agua'> => (tipo === 'imperio' ? { canal: true, navio: false, barcos: 0, mata: 0, rochas: 0 } : { navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
+/** Nestes dois a água em volta é o mar; nos outros é de rio e de lago. */
+const MAR_ABERTO: readonly FormatoDaCidade[] = ['peninsula', 'separados']
+
+/** A água de um formato enfeita como o mar de fábrica, e o campo em volta tem a mata de sempre. No abismo nenhum barco anda e nenhuma rocha nasce. */
+function enfeitesDoFormato({ qual, abismo }: Pick<EscolhasDoFormato, 'qual' | 'abismo'>, mata: number): Omit<MarDaCidade, 'agua'> {
+  if (qual === 'degraus' && abismo) return { abismo: true, navio: false, barcos: 0, mata, rochas: 0 }
+  return { ...(MAR_ABERTO.includes(qual) ? {} : { doce: true }), navio: false, ...MAR_DE_FABRICA, mata }
+}
+
+/** O que enfeita o mar da cidade que nasce com estas escolhas. Na capital de um formato, a mata é o verde que o mestre escolheu para ela. */
+export const enfeitesDoMar = ({ tipo, costa, noMar, imperio, formato }: Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'noMar' | 'imperio' | 'formato'>): Omit<MarDaCidade, 'agua'> => (formato !== undefined ? enfeitesDoFormato(formato, imperio?.mata ?? MAR_DE_FABRICA.mata) : tipo === 'imperio' ? { canal: true, navio: false, barcos: 0, mata: 0, rochas: 0 } : { navio: costa?.navio ?? false, ...(noMar ?? MAR_DE_FABRICA) })
 
 export type DoTipo = Pick<EscolhasDaCidade, 'tipo' | 'costa' | 'ilhas' | 'noMar' | 'imperio' | 'estilo' | 'moinhos'> & {
   /** Quantas muralhas o mestre queria em cada tipo de cidade. */
   readonly muralhas?: Partial<Readonly<Record<TipoDaCidade | 'murada', EscolhasDaCidade['muralhas']>>>
+  /** O formato que ele queria em cada tipo. `undefined` = a cidade de sempre. */
+  readonly formatos?: Partial<Readonly<Record<TipoDaCidade | 'murada', EscolhasDoFormato | undefined>>>
 }
 
 /** O que o tipo da cidade leva. A murada não leva nada: o arquivo dela segue igual ao de antes. */
@@ -115,7 +128,10 @@ export function doTipoLido(v: unknown): DoTipo {
 
 /** As escolhas com outro tipo de cidade. O que o mestre já tinha escolhido naquele tipo (`guardadas`) volta. */
 export function comOTipo(escolhas: EscolhasDaCidade, tipo: TipoDaCidade | 'murada', guardadas: DoTipo): EscolhasDaCidade {
-  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, imperio: _imperio, ...resto } = escolhas
+  const { tipo: _tipo, costa: _costa, ilhas: _ilhas, noMar: _noMar, imperio: _imperio, formato: _formato, ...semFormato } = escolhas
+  // O formato segue junto para o outro tipo que também o tem; o que o mestre já tinha escolhido lá vence.
+  const formato = guardadas.formatos !== undefined && Object.hasOwn(guardadas.formatos, tipo) ? guardadas.formatos[tipo] : escolhas.formato
+  const resto = formato !== undefined && formatosDoTipo(tipo === 'murada' ? undefined : tipo).some((o) => o.id === formato.qual) ? { ...semFormato, formato } : semFormato
   if (tipo === 'imperio') {
     // A capital tem as casas e os telhados dela: a branca e azul e os moinhos esperam o mestre voltar a outro tipo.
     const { estilo: _estilo, moinhos: _moinhos, ...semVeste } = resto

@@ -11,9 +11,10 @@ import { chaoDaRuaPintada } from '../../regras/cidade/ruas'
 import { DE_PEDRA } from '../../texturas/cidade/branca/rotor'
 import { ALCANCE_DA_RUA_NA_AREIA, FOLGA_DA_PINTURA, type CenaDoPintor, type LadosDoMapa, type RuaNoPintor } from '../../texturas/cidade/pintor'
 import { FOLGA_DO_MURO_PINTADO } from '../../texturas/cidade/pintorDaMuralha'
+import { folgaDoDegrau } from '../../texturas/cidade/pintorDosDegraus'
 import { FOLGA_DA_OBRA_PINTADA, obraPintada, type ObraNoPintor } from '../../texturas/cidade/pintorDasObras'
 import { aMaisNaLargura, pedacosEmCasas } from '../../regras/cidade/mar/linhaPorTipo'
-import { ehChaoDeAreia } from '../../regras/cidade/emVolta/chaoEmVolta'
+import { ehChaoDoTerreno } from '../../regras/cidade/emVolta/chaoEmVolta'
 import { molhadoDoMapa, mudouOMolhado } from '../../regras/cidade/emVolta/molhado'
 import { terrenoDoMapa } from '../../regras/cidade/emVolta/escolhasDoTerreno'
 import { VETOR_DA_DIRECAO, ventoDoMapa } from '../../lib/ambiente'
@@ -53,7 +54,8 @@ const doMuro = new WeakMap<CasaVista, PecaDoMuro>()
 function pecaDaVista(vista: CasaVista): PecaDoMuro | null {
   const { c: [x, y, giro], m } = vista
   if (m === undefined) return null
-  const peca = doMuro.get(vista) ?? [m[0], x, y, giro, m[1], m[2]]
+  const [tipo, comprimento, largura, altura] = m
+  const peca: PecaDoMuro = doMuro.get(vista) ?? (altura === undefined ? [tipo, x, y, giro, comprimento, largura] : [tipo, x, y, giro, comprimento, largura, altura])
   doMuro.set(vista, peca)
   return peca
 }
@@ -189,13 +191,15 @@ function salasDoTerreo(regions: MapData['regions'], grade: number): readonly (re
   return salas
 }
 
-/** O deserto ou a areia de ferro, com o vento da cena, e o mar e as salas em que a areia não entra. Só onde o mapa tem a peça de areia. */
+/** O terreno em volta, com o vento da cena, e o mar e as salas em que a areia não entra. Só onde o mapa tem a peça de chão dele. */
 function comOTerreno(map: MapaDaCidade, grade: number, visto: TerrenoVisto | undefined): Pick<CenaDoPintor, 'terreno' | 'molhado' | 'salas'> {
   if (visto === undefined) return {}
-  const pecas = map.floor.filter((p) => (p.piso ?? 0) === 0 && p.hidden !== true && (p.op === 'subtract' || (p.material !== undefined && ehChaoDeAreia(p.material))))
+  const pecas = map.floor.filter((p) => (p.piso ?? 0) === 0 && p.hidden !== true && (p.op === 'subtract' || (p.material !== undefined && ehChaoDoTerreno(p.material))))
   if (!pecas.some((p) => p.op === 'add')) return {}
-  const molhado = molhadoDoMapa(map, grade)
-  const salas = salasDoTerreo(map.regions ?? [], grade)
+  // Só a areia corre com o vento: a neve, a mata, o pântano e a terra seca ficam onde estão, e não precisam saber do mar nem das salas.
+  const comVento = visto.qual === 'deserto' || visto.qual === 'ferro'
+  const molhado = comVento ? molhadoDoMapa(map, grade) : undefined
+  const salas = comVento ? salasDoTerreo(map.regions ?? [], grade) : []
   return { ...(salas.length === 0 ? {} : { salas }), ...(molhado === undefined ? {} : { molhado }), terreno: { ...visto, vento: VETOR_DA_DIRECAO[ventoDoMapa(map).direcao], lados: [(map.width * map.grid) / grade, (map.height * map.grid) / grade], grade, pecas } }
 }
 
@@ -348,7 +352,8 @@ export function caixasMudadas(antes: CenaComMoinhos, depois: CenaComMoinhos): Ca
   const quintal = blocos.flatMap(caixasDoBloco)
   const altos = blocos.filter(sobeAoTelhado).flatMap(caixasDoBloco)
   if ((antes.moinhos === undefined) !== (depois.moinhos === undefined)) for (const { x, y } of (antes.moinhos ?? depois.moinhos)?.lista ?? []) altos.push(caixaDosPontos([[x, y]], FOLGA_DO_MOINHO))
-  const muro = diferentes(antes.muro ?? SEM_MURO, depois.muro ?? SEM_MURO, (p) => p.join(), (p) => [caixaDosPontos(cantosDoLugar(lugarDaPeca(p)), FOLGA_DO_MURO_PINTADO + aMais)])
+  const muro = diferentes(antes.muro ?? SEM_MURO, depois.muro ?? SEM_MURO, (p) => p.join(), (p) => [caixaDosPontos(cantosDoLugar(lugarDaPeca(p)), FOLGA_DO_MURO_PINTADO + aMais + (p[6] === undefined ? 0 : folgaDoDegrau(p[6])))])
+  const encostas = [...(antes.muro ?? SEM_MURO), ...(depois.muro ?? SEM_MURO)].some((p) => p[6] !== undefined) ? muro : []
   const pilhas = diferentes(antes.pilhas ?? SEM_PILHAS, depois.pilhas ?? SEM_PILHAS, (p) => p.join('|'), (p) => [caixaDosPontos(cantosDoCorpo(p[0]), FOLGA_DO_MURO_PINTADO + SOMBRA_POR_ALTURA * estica * Math.max(...p.map((c) => c[7])))])
   const ruas = diferentes(antes.ruas, depois.ruas, textoDaRua, caixasDaRua(FOLGA_DA_PINTURA))
   // A ponta da obra repinta também a rua que chega nela pela areia.
@@ -360,6 +365,6 @@ export function caixasMudadas(antes: CenaComMoinhos, depois: CenaComMoinhos): Ca
   const comAreia = (caixas: readonly Caixa[]): readonly Caixa[] => (depois.terreno === undefined ? caixas : caixas.map(([x0, y0, x1, y1]): Caixa => [x0 - FOLGA_DA_AREIA, y0 - FOLGA_DA_AREIA, x1 + FOLGA_DA_AREIA, y1 + FOLGA_DA_AREIA]))
   const doMar = depois.terreno === undefined ? [] : mudouOMolhado(antes.molhado, depois.molhado)
   const salas = depois.terreno === undefined ? [] : diferentes(antes.salas ?? SEM_SALAS, depois.salas ?? SEM_SALAS, (s) => s.join('|'), (s) => [caixaDosPontos(s, 1)])
-  const doQuintal = comAreia([...casas, ...quintal, ...ruas, ...obras, ...doMar, ...(depois.terreno === undefined ? [] : [...muro, ...pilhas])])
+  const doQuintal = comAreia([...casas, ...quintal, ...ruas, ...obras, ...doMar, ...(depois.terreno === undefined ? encostas : [...muro, ...pilhas])])
   return { terreno: depois.terreno === undefined ? [] : doQuintal, rua: [...diferentes(a, b, textoDaRua, caixasDaRua(FOLGA_DA_RUA_LISA)), ...tampas], telhado: [...casas, ...muro, ...pilhas, ...altos, ...doMar], quintal: salas.length === 0 ? doQuintal : [...doQuintal, ...salas] }
 }

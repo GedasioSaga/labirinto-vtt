@@ -169,6 +169,11 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   // As areias em volta das cidades nasceram depois da F5 (30/12/2026): o hash é o do código que as criou.
   'areia-do-deserto': '8ff47fd0e2e77520490f1c5d2d07735e117716a19e12108b09e63cf179c2e4ec',
   'areia-de-ferro': 'fbee50db49dd89011df05cffb9c70568ff5641ae104d01f8884c4363837c2f80',
+  // Os quatro campos em volta das cidades com formato (31/12/2026): o hash é o do código que os criou.
+  'neve-em-volta': '345ea8ae60df78353e675ca3e78f104ffaf83a10997b2afa67770618741c6861',
+  'mata-em-volta': '9dfe729a057014fd9053a59ebfd3612d963b9335dc5c955dc24885c8242bab9d',
+  'pantano-em-volta': '9c41d88e71fba4e8553444e6f3e9690f31b6a959eae6e3362028324aa46db3a5',
+  'terra-seca-em-volta': '0fc82f7bb3bc3b0898d7f6fd9b3999530e56a5663e7a131551705ee004b2e2ec',
   'grama-de-laminas': '2410451ef42ec09019e63bb9d8258edce0075da0f50488c69634c813001946b1',
   'grama-de-laminas-curta': '87a3cc967df4ff2469e4b18b9d61a9eef6fa784067dc55f672abf7370ec00ee9',
   'grama-de-laminas-alta': '18838aeeecd46d5faa7093db758d7c0d17e6b531eeebb627d00abe9e7f9eb80c',

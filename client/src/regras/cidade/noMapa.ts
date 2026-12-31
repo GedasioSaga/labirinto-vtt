@@ -28,6 +28,7 @@ import { mesmasObras } from './imperio/pilhasDaCidade'
 import { comOChaoEmVolta } from './emVolta/chaoEmVolta'
 import { comATempestade, naAreiaDeFerro, tempestadeSoNoFerro } from './emVolta/tempestade'
 import { comAsPortasDeAntes, comOQueHaNosMonumentos, prendeOGiroDoMonumento } from './imperio/levarJunto'
+import { monumentosDePe } from './imperio/monumentos'
 import { comAsPortasDasObras, semAsPortasDasObras } from './imperio/portasDasObras'
 import { pilhasDaCapital } from './imperio/vidaDoImperio'
 import { comOsMarcos, marcosDoMapa } from './pronta/marDaObra'
@@ -92,17 +93,20 @@ export function marDaCena(agua: Agua, map: Pick<MapData, 'width' | 'height' | 'g
 }
 
 /** As escolhas da cidade com o estilo, os moinhos, as luzes e a cor da hora que ela tem agora. Os que não há saem: o arquivo da cidade de telhas não muda. */
-export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luzes, corDaHora, terreno, imperio }: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'corDaHora' | 'terreno' | 'imperio'>): EscolhasDaCidade {
-  const { estilo: _estilo, moinhos: _moinhos, luzes: _luzes, corDaHora: _cor, terreno: _terreno, ...resto } = escolhas
-  return { ...resto, ...(terreno === undefined ? {} : { terreno }), ...(imperio === undefined || resto.imperio === undefined ? {} : { imperio: { ...resto.imperio, ...enfeitesDoImperio(imperio) } }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos: escolhasDosMoinhosDaqui({ moinhos }) }), ...(luzes === undefined ? {} : { luzes }), ...(corDaHora === undefined ? {} : { corDaHora }) }
+export function comAAparencia(escolhas: EscolhasDaCidade, { estilo, moinhos, luzes, ruasAcesas, corDaHora, terreno, imperio }: Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'luzes' | 'ruasAcesas' | 'corDaHora' | 'terreno' | 'imperio'>): EscolhasDaCidade {
+  const { estilo: _estilo, moinhos: _moinhos, luzes: _luzes, ruasAcesas: _ruas, corDaHora: _cor, terreno: _terreno, ...resto } = escolhas
+  return { ...resto, ...(terreno === undefined ? {} : { terreno }), ...(imperio === undefined || resto.imperio === undefined ? {} : { imperio: { ...resto.imperio, ...enfeitesDoImperio(imperio) } }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos: escolhasDosMoinhosDaqui({ moinhos }) }), ...(luzes === undefined ? {} : { luzes }), ...(ruasAcesas === undefined ? {} : { ruasAcesas }), ...(corDaHora === undefined ? {} : { corDaHora }) }
 }
 
 /** O que o mestre muda sem mover casa: o estilo, os moinhos e o terreno em volta. Só os que há. */
 export const aparenciaDe = ({ estilo, moinhos, emVolta }: Pick<CenaDaCidade, 'estilo' | 'moinhos' | 'emVolta'>): Pick<CidadeDoMapa, 'estilo' | 'moinhos' | 'terreno'> => ({ ...(emVolta === undefined ? {} : { terreno: emVolta }), ...(estilo === undefined ? {} : { estilo }), ...(moinhos === undefined ? {} : { moinhos }) })
 
-/** O que faz da cidade uma capital. Nada nas outras. */
-export const capitalDe = ({ imperio, monumentos, aquedutos }: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> = {}): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> =>
-  (imperio === undefined ? {} : { imperio, monumentos: monumentos ?? [], aquedutos: aquedutos ?? [] })
+/** O que faz da cidade uma capital, e o castelo da murada. Nada nas outras. */
+export function capitalDe({ imperio, monumentos, aquedutos = [] }: Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> = {}): Pick<CidadeDoMapa, 'imperio' | 'monumentos' | 'aquedutos'> {
+  const dePe = monumentosDePe({ imperio, monumentos })
+  if (imperio !== undefined) return { imperio, monumentos: dePe, aquedutos }
+  return dePe.length === 0 ? {} : { monumentos: dePe }
+}
 
 /** O que está de pé na capital, ou nada. */
 export function asObras(cena: CenaDaCidade): Pick<CidadeDoMapa, 'obras'> {
@@ -268,9 +272,9 @@ function comAResposta(doMapa: MapData, resposta: RespostaDaCidade): MapData {
   const casas = eramAbertas.size === 0 ? resposta.cidade.casas : resposta.cidade.casas.filter((c) => !eramAbertas.has(c[N]))
   const abertas = casasAbertas(map)
   const antiga = map.cidade?.pronta
-  const { mar, luzes, corDaHora } = map.cidade ?? {}
+  const { mar, luzes, ruasAcesas, corDaHora } = map.cidade ?? {}
   const nova = resposta.ilha === undefined ? resposta.cidade : { ...resposta.cidade, bairros: comAsAssinaturas(resposta.cidade.bairros, doMapa.floor, floor) }
-  const comLuzes = luzes === undefined && corDaHora === undefined ? nova : { ...nova, ...(luzes === undefined ? {} : { luzes }), ...(corDaHora === undefined ? {} : { corDaHora }) }
+  const comLuzes = luzes === undefined && ruasAcesas === undefined && corDaHora === undefined ? nova : { ...nova, ...(luzes === undefined ? {} : { luzes }), ...(ruasAcesas === undefined ? {} : { ruasAcesas }), ...(corDaHora === undefined ? {} : { corDaHora }) }
   // Trocar a cara da cidade do botão não a faz do mestre: a próxima ainda pode tomar o lugar dela, e repetir esta traz a cara de agora.
   const mesma = resposta.soAparencia === true && antiga !== undefined && aindaEComoNasceu(antes)
   const pronta = resposta.soAparencia === true && antiga !== undefined ? { ...antiga, escolhas: comAAparencia(antiga.escolhas, comLuzes) } : antiga

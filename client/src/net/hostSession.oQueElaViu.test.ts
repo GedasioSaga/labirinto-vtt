@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { sorteador } from '../lib/batalha/batalha.fixture'
+import { TRECHO } from '../regras/cidade/modelos'
 import type { MapData } from '../types/map'
 import { COMPRIDAS, DE_PONTOS, G, NOMES_DOS_TIPOS, PELO_TAMANHO, SO_A_PARTE_VISTA, SO_NO_TERREO, caixa, comDente, comOutraCara, comPecas, ficha, lugaresNaCaixa, muro, noPiso, por, recebe, semNada, temploGrande, vazio, type Lugar, type Passo, type Tipo } from './oQueElaViu.fixture'
 
@@ -145,7 +146,7 @@ function situacoes(tipo: Tipo): Record<string, Par> {
     ...(tipo === 'caverna' ? {} : { 'dentro da zona oculta': [[{ map: comZona(uma, AQUI), ana: [6, 12] }], [{ map: comZona(nada, AQUI), ana: [6, 12] }]] satisfies Par }),
     ...(COMPRIDAS.has(tipo) ? passa : {}),
     ...(COMPRIDAS.has(tipo) && !PELO_TAMANHO.has(tipo) ? acaba : {}),
-    ...(tipo === 'monumento' || tipo === 'rua da cidade' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
+    ...(tipo === 'monumento' || tipo === 'rua da cidade' || tipo === 'rua acesa' ? { 'com as cores e as luzes da cidade trocadas longe': [passeio(uma, uma, comOutraCara(uma)), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(tipo === 'monumento' ? { 'a cidade inteira apagada longe': [passeio(uma, uma, vazio), passeio(uma, uma, uma)] satisfies Par } : {}),
     ...(DE_PONTOS.has(tipo) ? { 'com um canto na sala secreta fechada': noCanto((map) => casaEm(map, [13, 15], false)), 'com um canto na zona': noCanto(zonaNoCanto) } : {}),
     ...(tipo === 'sala' ? { 'entra na sala secreta fechada, com um guarda no fundo': comGuarda((map) => casaEm(map, [14, 14], false)), 'entra na zona, com um guarda no fundo': comGuarda((map) => zonaNoCanto(map)) } : {}),
@@ -153,8 +154,12 @@ function situacoes(tipo: Tipo): Record<string, Par> {
   }
 }
 
-/** As que cabem na casa fechada e ficam na lembrança: a luz se apaga com a distância. */
-const SORTEADAS = NOMES_DOS_TIPOS.filter((tipo) => tipo !== 'luz' && tipo !== 'muralha')
+/**
+ * As que cabem na casa fechada e ficam na lembrança: a luz se apaga com a distância. A cidade tem um terreno, uma grade e uma força das ruas
+ * só, e duas peças que trazem o seu brigariam por ele na mesma mesa.
+ */
+const FORA_DO_SORTEIO: ReadonlySet<Tipo> = new Set<Tipo>(['luz', 'muralha', 'campo da cidade', 'muralha em degrau', 'rua acesa'])
+const SORTEADAS = NOMES_DOS_TIPOS.filter((tipo) => !FORA_DO_SORTEIO.has(tipo))
 /** Uma mesa sorteada, em par: igual no que ela viu, e diferente no resto. */
 function mesaSorteada(semente: number): { par: Par; tipos: Tipo[] } {
   const rng = sorteador(semente)
@@ -222,6 +227,8 @@ describe('a tela da jogadora segue só o que ela viu', () => {
       for (const ate of [12.5, 13.75, 17.5]) {
         const dela = doLado(por(tipo, semNada(tipo), 'p', AQUI, false, [6.5, ate]))
         if (JSON.stringify(dela) === semPeca) erros.push(`passa por ${nome} até ${ate}: a peça não chegou`)
+        // O muro que segura um degrau segura também no pedaço cortado na entrada: sem o barranco, ele mostraria onde foi o corte.
+        if (tipo === 'muralha em degrau' && (dela.casasVistas ?? []).some(({ m }) => m !== undefined && m[0] === TRECHO && m[3] === undefined)) erros.push(`acaba n${nome} em ${ate}: um pedaço ficou sem o degrau`)
         // A que acaba ali vai até a beira do lugar, com meia casa de folga, como o piso da sala.
         const laDentro = ate < 15 && PELO_TAMANHO.has(tipo) ? lugaresNaCaixa(dela, 9.5, 9.5, 14.5, 14.5) : []
         if (laDentro.length > 0) erros.push(`acaba n${nome} em ${ate}: foi até ${laDentro.join(' ')}`)

@@ -94,6 +94,9 @@ const fundoServe = (peca: FloorPiece): boolean => peca.noFundo === undefined || 
 /** A obra (ponte, cais, píer) só vale numa rua da cidade, e só com os trechos que servem. */
 const obraServe = (peca: FloorPiece): boolean => peca.obra === undefined || (peca.rua === true && JSON.stringify(lerObra(peca.obra)) === JSON.stringify(peca.obra))
 
+/** A volta de uma praça e o que há dentro dela são ruas da cidade. */
+const largoServe = (peca: FloorPiece): boolean => peca.largo === undefined || (peca.rua === true && (peca.largo === 'praca' || peca.largo === 'parque' || peca.largo === 'miolo'))
+
 /** O número da pintura de cima (`lib/pinturaDeCima.ts`), se servir: inteiro de 1 em diante. O resto é ausente. */
 export function lerDemao(valor: unknown): number | undefined {
   return typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0 ? valor : undefined
@@ -120,7 +123,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
   // PLATAFORMA NO AR (30/12/2026): só a peça que soma flutua; o buraco com a moldura a perde.
   const flutua = peca.op === 'add' ? lerPlataformaNoAr(peca.flutua) : undefined
   const flutuaServe = JSON.stringify(flutua) === JSON.stringify(peca.flutua)
-  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
+  if (flutuaServe && material === peca.material && borda === peca.borda && (peca.soPintura === undefined || peca.soPintura === true) && !suaveTorto && ruaServe(peca) && obraServe(peca) && largoServe(peca) && fundoServe(peca) && alturaServe(peca)) return peca
   const limpa: T = { ...peca }
   if (material === undefined) delete limpa.material
   else limpa.material = material
@@ -133,6 +136,7 @@ export function terrenoDoArquivo<T extends FloorPiece>(bruta: T): T {
     if (obra === undefined) delete limpa.obra
     else limpa.obra = obra
   }
+  if (!largoServe(limpa)) delete limpa.largo
   if (!fundoServe(limpa)) delete limpa.noFundo
   if (flutua === undefined) delete limpa.flutua
   else limpa.flutua = flutua

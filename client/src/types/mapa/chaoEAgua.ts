@@ -3,6 +3,7 @@
 import type { MatoDaBeira } from './bordas'
 import type { NaCamada, PlayerSecret } from './camadas'
 import type { ObraDaRua } from './cidadeDoMar'
+import type { LargoDaCidade } from './formatoDaCidade'
 import type { SomDoObjeto } from './objetos'
 import type { NoPiso } from './pisos'
 import type { RegionPoint } from './salas'
@@ -147,6 +148,8 @@ export interface FloorPiece extends NoPiso, NaCamada {
   naCaverna?: true
   /** A rua da cidade que passa pela água, ou que é cais, píer ou quebra-mar (P46): onde ela é obra, e não chão. Ausente = chão inteiro. */
   obra?: ObraDaRua
+  /** Esta rua fechada é a volta de uma praça, ou do parque grande: dentro dela o chão é de laje, ou gramado com trilhas. Só com `rua`. */
+  largo?: LargoDaCidade
   /** O mato na beira só desta trilha. Só do mestre. Ausente = o da cena. */
   mato?: MatoDaBeira
   /** PLATAFORMA NO AR: a peça flutua, com a beira que segura quem joga. Ausente = um Chão como os de sempre. */

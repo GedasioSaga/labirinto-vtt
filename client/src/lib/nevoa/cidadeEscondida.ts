@@ -121,7 +121,7 @@ const VEZES = 16
 
 /** O trecho de muro que entra no lugar, só até a entrada. */
 function muroAteAEntrada(peca: PecaDoMuro, grade: number, escondido: Escondido): PecaDoMuro {
-  const [tipo, x, y, giro, comprimento, largura] = peca
+  const [tipo, x, y, giro, comprimento, largura, ...degrau] = peca
   if (tipo !== TRECHO) return peca
   const [cos, sin] = [Math.cos(giro), Math.sin(giro)]
   const em = (t: number): Ponto => [x + cos * comprimento * t, y + sin * comprimento * t]
@@ -136,7 +136,7 @@ function muroAteAEntrada(peca: PecaDoMuro, grade: number, escondido: Escondido):
   }
   const redondo = (n: number): number => Math.round(n * CENTESIMOS) / CENTESIMOS
   const [cx, cy] = em((fora + (comeca ? 0.5 : -0.5)) / 2)
-  return [tipo, redondo(cx), redondo(cy), giro, redondo(Math.abs(fora - (comeca ? 0.5 : -0.5)) * comprimento), largura]
+  return [tipo, redondo(cx), redondo(cy), giro, redondo(Math.abs(fora - (comeca ? 0.5 : -0.5)) * comprimento), largura, ...degrau]
 }
 
 /**

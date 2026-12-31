@@ -18,6 +18,7 @@ import { FEITIOS_DO_CAIS, comAsObras, dizerDaTravessia, linhaDoCais, linhaDoPier
 import { BAIRRO, MARCAS, MARCA_ABERTA, MARCA_DA_PONTE, X, Y, cantosDaCasa } from './modelos'
 import { AVISO_DO_TETO, semMudar, type ResultadoDoGesto } from './resultado'
 import { pecaDaRua, ruaDoMestre } from './ruas'
+import type { LargoDaCidade } from '../../types/mapa/formatoDaCidade'
 import { FOLGA_DA_RUA, trechosDasRuas, type CenaDaCidade, type RuaDaCena } from './terreno'
 
 /** Até onde do traço o gesto pode trocar casa, em casas da grade. */
@@ -44,7 +45,7 @@ export interface MudancaDaRua {
 }
 
 export type GestoDaRua =
-  | { readonly tipo: 'puxarRua'; readonly id: string; readonly traco: readonly Ponto[]; readonly largura: number; readonly chao: string; readonly feitio?: FeitioDoCais; readonly travessia?: TravessiaDaRua }
+  | { readonly tipo: 'puxarRua'; readonly id: string; readonly traco: readonly Ponto[]; readonly largura: number; readonly chao: string; readonly feitio?: FeitioDoCais; readonly travessia?: TravessiaDaRua; /** De ponto a ponto: sem curva, e sem grudar as pontas. */ readonly reta?: true; readonly largo?: LargoDaCidade }
   /** Como se vai de uma ilha à outra, em todas as ruas que cruzam a água. */
   | { readonly tipo: 'mudarLigacao'; readonly ligacao: LigacaoDasIlhas }
   /** `peca` = o Caminho como está no mapa em que a conta corre (`gestoNoMapa`). */
@@ -188,12 +189,13 @@ function puxarCais(cena: CenaDaCidade, { id, traco, feitio, largura }: { readonl
   return { ...semMudar(cena), ...cheio, ruasTrocadas: [comObra(crua, obra)], obras: comEla.obras.filter(([qual]) => qual !== id) }
 }
 
-function puxarRua(cena: CenaDaCidade, { id, traco, largura, chao, feitio, travessia }: Extract<GestoDaRua, { tipo: 'puxarRua' }>): ResultadoDoGesto {
+function puxarRua(cena: CenaDaCidade, { id, traco, largura, chao, feitio, travessia, reta, largo }: Extract<GestoDaRua, { tipo: 'puxarRua' }>): ResultadoDoGesto {
   if (feitio !== undefined) return puxarCais(cena, { id, traco, feitio, largura })
   const enxuto = enxugar(traco, TOLERANCIA_DO_TRACO)
   if (enxuto.length < 2 || medirLinha(enxuto).total < MENOR_RUA) return semMudar(cena, 'A rua ficou curta demais: puxe pelo menos 4 quadrados.')
-  const pontos = enxuto.map(([x, y], i): Ponto => (i === 0 || i === enxuto.length - 1 ? grudar(cena, [x, y]) : [curto(x), curto(y)]))
-  const peca = pecaDaRua(id, pontos, largura, chao, cena.grade)
+  const pontos = enxuto.map(([x, y], i): Ponto => (reta !== true && (i === 0 || i === enxuto.length - 1) ? grudar(cena, [x, y]) : [curto(x), curto(y)]))
+  const crua = pecaDaRua(id, pontos, largura, chao, cena.grade, reta)
+  const peca = crua === null || largo === undefined ? crua : { ...crua, largo }
   const rua = peca === null ? null : ruaDoMestre(peca, cena.grade)
   if (peca === null || rua === null) return semMudar(cena, 'A rua ficou curta demais: puxe pelo menos 4 quadrados.')
   const campo = campoDaCena(cena)
