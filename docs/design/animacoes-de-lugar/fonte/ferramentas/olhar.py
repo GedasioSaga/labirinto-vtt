@@ -72,9 +72,9 @@ def escrever(e):
             tam *= 0.95
         return f
     tem = bool(e["linha"]); alto = h * (0.62 if tem else 0.8)
-    f = caber(e["nome"], e["arquivo"], alto * e.get("corpo", 1), w * 0.88)
-    d.text((w / 2, h * (0.40 if tem else 0.5)), e["nome"], font=f, fill=255, anchor="mm")
-    if tem: f2 = caber(e["linha"], e["arquivoLinha"], h * 0.2, w * 0.86); d.text((w / 2, h * 0.8), e["linha"], font=f2, fill=255, anchor="mm"); ds.text((w / 2, h * 0.8), e["linha"], font=f2, fill=255, anchor="mm")
+    f = caber(e["nome"], e["arquivo"], alto * e.get("corpo", 1), w * e.get("largo", 0.88))
+    d.text((w / 2, h * (0.39 if tem else 0.5)), e["nome"], font=f, fill=255, anchor="mm")
+    if tem: f2 = caber(e["linha"], e["arquivoLinha"], h * 0.2, w * min(0.86, e.get("largo", 0.86))); d.text((w / 2, h * 0.77), e["linha"], font=f2, fill=255, anchor="mm"); ds.text((w / 2, h * 0.77), e["linha"], font=f2, fill=255, anchor="mm")
     c = np.asarray(cob, float) / 255; alc = e["alcance"]
     dist = distance_transform_edt(c > 0.5) - distance_transform_edt(c <= 0.5)
     return np.dstack([c * 255, np.clip(0.5 + dist / (2 * alc), 0, 1) * 255, np.asarray(sub, float), np.full((h, w), 255)]).astype(np.uint8)

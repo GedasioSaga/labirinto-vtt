@@ -55,7 +55,9 @@ in vec2 px; out vec4 cor; uniform vec2 uTela; uniform float uPt; uniform vec3 uC
 float h1(vec2 p){ p = fract(p*vec2(123.34, 456.21)+uSemente*.137); p += dot(p, p+45.32); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ return vec2(h1(p), h1(p+17.13)); }
 float rv(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x), mix(h1(i+vec2(0,1)),h1(i+1.),f.x), f.y); }
-float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*rv(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.7; a*=.5; } return s/.97; }
+// Dois ruídos cruzados, um girado: sozinho, ele deixa quadradinhos à vista em tudo o que é liso.
+float rx(vec2 p){ return clamp((rv(p)+rv(mat2(.79,.61,-.61,.79)*p*1.07+17.3)-1.)*.68+.5,0.,1.); }
+float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*rx(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.7; a*=.5; } return s/.97; }
 vec3 celula(vec2 p){ vec2 i=floor(p), f=fract(p); float a=9., b=9.; vec2 q=vec2(0); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y); vec2 o=h2(i+g)*.8+.1; float d=length(g+o-f); if(d<a){ b=a; a=d; q=i+g; } else if(d<b) b=d; } return vec3(a, b-a, h1(q)); }
 float caixa(vec2 p, vec4 R, float r){ vec2 m = R.zw*.5; vec2 d = abs(p-R.xy-m)-m+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
 vec2 gira(vec2 p, float a){ float c=cos(a), s=sin(a); return mat2(c,s,-s,c)*p; }

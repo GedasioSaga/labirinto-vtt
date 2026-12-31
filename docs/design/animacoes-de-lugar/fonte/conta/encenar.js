@@ -117,7 +117,7 @@ export function encenar(estilo, { W, H, proporcao, tons, opcoes }) {
   const o = { ...OPCOES_DE_FABRICA, ...opcoes }
   const nome = String(o.nome ?? '').trim()
   const linha = String(o.linha ?? '').trim()
-    const idDaLetra = LETREIROS[o.letreiro] ? o.letreiro : estilo.info.letreiro
+  const idDaLetra = LETREIROS[o.letreiro] ? o.letreiro : estilo.info.letreiro
   const pt = Math.min(W, H * 1.6) / 1728 * 1.6
   const lugar = compor(W, H, proporcao, nome !== '', linha !== '', (estilo.info.folga ?? 0) * pt)
   const k = {
@@ -139,7 +139,7 @@ export function encenar(estilo, { W, H, proporcao, tons, opcoes }) {
     letra: k.L ? { w: Math.round(k.L[2]), h: Math.round(k.L[3]), ...k.letra, alcance: Math.max(3, k.L[3] * 0.045), nome: k.letra.maiusculas ? nome.toLocaleUpperCase('pt-BR') : nome, linha } : null,
     quadro(tS) {
       const u = instanteEm(estilo, o, tS)
-      const agora = { ...k, u, s: Math.min(tS, D) }
+      const agora = { ...k, u, s: Math.min(tS, D * REPOUSO) }
       return { u, comuns: { ...comuns, uU: u, uS: agora.s }, passos: o.reduzirMovimento ? passagemCalma(agora) : estilo.quadro(agora) }
     },
   }

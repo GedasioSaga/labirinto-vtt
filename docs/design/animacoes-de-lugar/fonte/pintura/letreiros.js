@@ -8,17 +8,17 @@ const TITULO = "'Sitka Banner', 'Sitka Display', Constantia, Georgia, 'Times New
 const MAO = "'Segoe Print', 'Ink Free', 'Bradley Hand', 'Comic Sans MS', cursive"
 const PLACA = "'Bahnschrift', 'DIN Alternate', 'Franklin Gothic Medium', 'Arial Narrow', sans-serif"
 export const LETREIROS = {
-  latao: { nome: 'Gravado em latão', modo: 0, placa: 1, tinta: '#2a1808', linha: '#2f1c0a', fonte: TITULO, arquivo: 'constan.ttf', corpo: 0.86 },
+  latao: { nome: 'Gravado em latão', modo: 0, placa: 1, tinta: '#2a1808', linha: '#2f1c0a', fonte: TITULO, arquivo: 'constan.ttf', corpo: 0.86, largo: 0.76 },
   pedra: { nome: 'Gravado em pedra', modo: 0, placa: 2, base: '#a79c8c', tinta: '#1d1915', linha: '#26211b', fonte: SERIFA, arquivo: 'pala.ttf', corpo: 0.84, maiusculas: true },
-  pintado: { nome: 'Pintado na madeira', modo: 1, placa: 3, base: '#5d3c24', tinta: '#f3e4bf', linha: '#e3cd9c', fonte: SERIFA, arquivo: 'palab.ttf', peso: 700, corpo: 0.82 },
+  pintado: { nome: 'Pintado na madeira', modo: 1, placa: 3, base: '#5d3c24', tinta: '#f3e4bf', linha: '#e3cd9c', fonte: SERIFA, arquivo: 'palab.ttf', peso: 700, corpo: 0.82, largo: 0.78 },
   brasa: { nome: 'Em brasa', modo: 2, placa: 8, tinta: '#ffb35a', linha: '#e9b887', fonte: SERIFA, arquivo: 'palab.ttf', peso: 700, corpo: 0.86 },
   tinta: { nome: 'Tinta no papel', modo: 3, placa: 4, tinta: '#35200f', linha: '#5a3b22', fonte: SERIFA, arquivo: 'palai.ttf', estilo: 'italic', corpo: 0.9 },
   areia: { nome: 'Na areia molhada', modo: 4, placa: 6, tinta: '#3a2a19', linha: '#3f2d1b', fonte: MAO, arquivo: 'segoeprb.ttf', peso: 700, corpo: 0.72 },
-  casca: { nome: 'Entalhado no tronco', modo: 0, placa: 7, tinta: '#24160a', linha: '#2c1b0d', fonte: SERIFA, arquivo: 'palab.ttf', peso: 700, corpo: 0.8 },
+  casca: { nome: 'Entalhado no tronco', modo: 0, placa: 7, tinta: '#24160a', linha: '#2c1b0d', fonte: SERIFA, arquivo: 'palab.ttf', peso: 700, corpo: 0.8, largo: 0.84 },
   nevoa: { nome: 'De névoa', modo: 5, placa: 0, tinta: '#f2f5f7', linha: '#cfd8df', fonte: TITULO, arquivo: 'constan.ttf', corpo: 1 },
   ouro: { nome: 'Folha de ouro', modo: 6, placa: 0, tinta: '#f4cf7a', linha: '#e9dcc0', fonte: SERIFA, arquivo: 'pala.ttf', corpo: 0.98, maiusculas: true },
   riscado: { nome: 'Riscado', modo: 7, placa: 0, tinta: '#f0e6dc', linha: '#d9b9b0', fonte: "'Bahnschrift Condensed', Impact, 'Arial Narrow', sans-serif", arquivo: 'impact.ttf', corpo: 1, maiusculas: true },
-  estampado: { nome: 'Estampado no aço', modo: 8, placa: 5, tinta: '#e9e6de', linha: '#17191b', fonte: PLACA, arquivo: 'bahnschrift.ttf', peso: 600, corpo: 0.76, maiusculas: true },
+  estampado: { nome: 'Estampado no aço', modo: 8, placa: 5, tinta: '#e9e6de', linha: '#17191b', fonte: PLACA, arquivo: 'bahnschrift.ttf', peso: 600, corpo: 0.76, maiusculas: true, largo: 0.8 },
   agua: { nome: 'Tinta na água', modo: 9, placa: 0, tinta: '#f3ecff', linha: '#d8cfe8', fonte: TITULO, arquivo: 'constani.ttf', estilo: 'italic', corpo: 1 },
   mao: { nome: 'Escrito à mão', modo: 10, placa: 0, tinta: '#33261c', linha: '#5b4838', fonte: MAO, arquivo: 'segoepr.ttf', corpo: 0.8 },
 }

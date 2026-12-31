@@ -69,8 +69,8 @@ void main(){ vec2 uv=naImagem(px); vec2 u1=clamp(comFundo(clamp(uv,0.,1.)),0.,1.
       { p: 'graos', mistura: 'soma', s: [
         ...graos(k, { n: 46, semente: 6, de: 0.04, ate: 0.66, vida: 0.2, area: [k.W * tocha[0] - 20, k.H * tocha[1] - 60 * k.pt, 40, 40], cor: [1, 0.55, 0.16], vel: [-30, -240], abre: 190, tam: [1.4, 3.4], duro: 0.8, alfa: 0.95 }),
         ...graos(k, { n: 80, semente: 7, de: 0.52, ate: 0.95, vida: 0.28, area: [k.W * 0.2, k.H * 0.45, k.W * 0.6, k.H * 0.4], cor: [1, 0.52, 0.16], vel: [20, -330], abre: 260, tam: [1.2, 3.2], duro: 0.8, alfa: 0.8 })] },
-      ...letreiro(k, trecho(u, 0.6, 0.94), { clara: 0.22 + 0.78 * dia }).filter(() => u > 0.5).map((p) => ({ ...p, area: p.area })),
-    ].map((p) => (p.p === 'letreiro' ? sobe(k, p, trecho(u, 0.5, 0.66)) : p))
+      ...letreiro(k, trecho(u, 0.66, 0.94), { clara: 0.22 + 0.78 * dia }).filter(() => u > 0.58),
+    ].map((p) => (p.p === 'letreiro' ? sobe(k, p, trecho(u, 0.58, 0.72)) : p))
   },
   sons: [['chama', 0], ['pingo', 0.2], ['labareda', 0.54], ['brasa', 0.64]],
 }
@@ -114,7 +114,7 @@ void main(){ vec2 uv=naImagem(px); float d=caixa(px,uR,0.); vec3 f=foto(comFundo
       const alto = H * [0.4, 0.45, 0.52, 0.6][i] + (1 - desce) * H * (0.3 + 0.36 * perto)
       const y = i < 3 ? alto + passa * H * (0.34 + 0.5 * perto) : mistura(alto, Math.max(k.I[1] + k.I[3] + 6 * k.pt, H * 0.84) - larg * 0.075, passa)
       const abre = [0, 0.1, 0.42, 0.3][i] * W * passa
-      const mais = [i, mistura([0.62, 0.4, 0.17, 0.02][i], 0, i === 3 ? passa : 0), [0.95, 0.86, 0.7, mistura(0.46, 0.26, passa)][i], i === 3 ? 0.8 : 0]
+      const mais = [i, mistura([0.72, 0.46, 0.16, 0][i], 0, i === 3 ? passa : 0), [0.96, 0.78, 0.54, mistura(0.32, 0.24, passa)][i], i === 3 ? 0.8 : 0]
       const metade = (l) => peca(x + (l - 0.5) * larg * 0.5 + (l ? abre : -abre), y + alt / 2, larg / 2, alt, { uv: [l / 2, 0, l / 2 + 0.5, 1.9], mais })
       return { p: 'telhado', t: { uTex: 'telhados' }, u: cores, s: [...metade(0), ...metade(1)] }
     })

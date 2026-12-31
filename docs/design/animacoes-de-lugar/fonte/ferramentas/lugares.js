@@ -73,4 +73,18 @@ void main(){ vec2 u=px/uTela; float r=uTela.x/uTela.y; vec2 p=vec2(u.x*r,u.y); f
   for(int i=0;i<6;i++){ float f=float(i); float a=.32+f*.085; vec2 d=vec2(cos(a+1.0),sin(a+1.0)); float fa=smoothstep(.035,.0,abs(dot(p-l+vec2(0.,.25),vec2(-d.y,d.x))-.03*f+.09)); k+=vec3(1.,.96,.62)*.10*fa*smoothstep(1.,.2,p.y); }
   casa(k,p,vec2(l.x+.05,.745),.075,vec3(.70,.62,.44),vec3(.40,.34,.22),1.,aa);
   k*=1.-.4*pow(length(u-.5)*1.3,3.); k+=(h1(px)-.5)*.02; cor=vec4(clamp(k,0.,1.),1.); }` },
+  /** A mesa: o mapa visto de cima onde os pinos moram, para a vista das duas telas. */
+  mesa: { w: 1600, h: 900, frag: `${TERRA}
+float praia(vec2 p){ return p.x-.30-.16*fbm(vec2(p.y*2.6,2.))-.10*sin(p.y*5.+1.)-.16*exp(-pow((p.y-.80)/.10,2.))*-1.+.0; }
+void copa(inout vec3 k, vec2 p, vec2 c, float t, vec3 cor2, float aa){ vec2 q=p-c; float d=length(q)-t*(.9+.16*sin(atan(q.y,q.x)*7.+c.x*90.)); k=mix(k,k*.55,smoothstep(aa*3.,-aa*3.,length(q-vec2(t*.35,t*.45))-t)*.7); vec3 g=cor2*(1.12-.55*dot(q,vec2(.6,.8))/t); k=mix(k,g,smoothstep(aa,-aa,d)); k=mix(k,cor2*.42,smoothstep(aa*1.6,0.,abs(d+aa))*.8); }
+void main(){ float r=uTela.x/uTela.y; vec2 p=px/uTela.y; float aa=1.2/uTela.y; float n=fbm(p*5.), n2=fbm(p*22.);
+  float d=praia(p); vec3 mar=mix(vec3(.17,.37,.45),vec3(.33,.58,.60),smoothstep(-.16,0.,d)); mar*=.92+.12*n2; mar=mix(mar,vec3(.80,.90,.86),.6*smoothstep(.006,.0,abs(d+.016+.008*n2))+.35*smoothstep(.004,0.,abs(d+.040+.010*n)));
+  vec3 t=mix(vec3(.52,.57,.34),vec3(.66,.63,.40),smoothstep(.35,.65,n)); t*=.90+.18*n2; t=mix(vec3(.83,.75,.55)*(.92+.12*n2),t,smoothstep(.0,.035,d+.012*n2));
+  float m=smoothstep(.40,.05,length((p-vec2(r*.80,.16))*vec2(.72,1.25))); float h=m*(.4+.9*(1.-abs(2.*fbm(p*6.5+3.)-1.))); float hx=m*(.4+.9*(1.-abs(2.*fbm((p+vec2(.004,.006))*6.5+3.)-1.))); vec3 ro=mix(vec3(.50,.45,.39),vec3(.72,.67,.58),clamp((h-hx)*26.+.5,0.,1.)); ro=mix(ro,vec3(.94,.94,.92),smoothstep(.95,1.12,h)); t=mix(t,ro*(.75+.4*clamp((h-hx)*26.+.5,0.,1.)),smoothstep(.30,.48,h));
+  float rio=abs(p.x-(.95+.12*sin(p.y*7.)+.10*p.y-.42*smoothstep(.55,1.,p.y)))-(.008+.008*p.y); t=mix(t,vec3(.80,.74,.54),smoothstep(.010,.0,rio)*.7); t=mix(t,vec3(.27,.50,.56)*(.9+.2*n2),smoothstep(aa,-aa,rio)*smoothstep(.16,.24,p.y));
+  float es=abs(p.y-(.50+.05*sin(p.x*6.)+.10*sin(p.x*2.3+1.))); t=mix(t,vec3(.78,.70,.52)*(.9+.15*n2),smoothstep(.011,.007,es)*smoothstep(.02,.06,d));
+  vec3 k=mix(mar,t,smoothstep(-aa,aa,d));
+  for(int j=0;j<16;j++) for(int i=0;i<24;i++){ vec2 id=vec2(i,j); vec2 c=vec2(.98+id.x*.034+.02*h1(id),.58+id.y*.026+.016*h1(id+9.)); float f=length((c-vec2(1.36,.78))*vec2(.62,1.)); if(f<.20+.05*h1(id+3.)) copa(k,p,c,.017+.008*h1(id+5.),mix(vec3(.24,.37,.20),vec3(.42,.50,.24),h1(id+7.)),aa); }
+  for(int i=0;i<26;i++){ float f=float(i); float a=f*2.4, q=.018+.020*sqrt(f); vec2 c=vec2(.70,.40)+vec2(cos(a)*1.25,sin(a))*q; vec2 e=p-c; float g=h1(vec2(f,2.))*3.14; e=gira(e,g); vec2 mm=vec2(.013,.009)*(.8+.6*h1(vec2(f,4.))); float b=quadrado(e,vec2(0.),mm); k=mix(k,k*.5,smoothstep(aa*4.,-aa*2.,quadrado(gira(p-c-vec2(.004,.006),g),vec2(0.),mm))*.7); vec3 te=mix(vec3(.70,.36,.25),vec3(.56,.44,.36),h1(vec2(f,6.)))*(e.y<0.?1.12:.80); k=mix(k,te,smoothstep(aa,-aa,b)); k=mix(k,te*.4,smoothstep(aa*1.4,0.,abs(b))*.7); }
+  vec2 v=p-vec2(r*.5,.5); k*=1.-.28*dot(v,v); k*=.96+.08*fbm(p*3.+9.); cor=vec4(clamp(k,0.,1.),1.); }` },
 }
