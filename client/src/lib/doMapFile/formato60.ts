@@ -1,7 +1,7 @@
 /**
  * O FORMATO 60 DO MAPA (30/12/2026): a capital de um império, o deserto e a areia de ferro em volta da cidade e a tempestade de ferro. O app
  * de antes leria a capital como cidade sem monumento, com as casas de outra cor, a areia como grama, e gravaria por cima. Com o 60 ele abre
- * só para leitura e avisa. O 59 é de outro recurso, que entra por outro ramo.
+ * só para leitura e avisa. O 59 é o do vulcão.
  */
 import type { MapData } from '../../types/map'
 
