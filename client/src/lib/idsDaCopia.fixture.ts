@@ -104,6 +104,10 @@ export function cenaQueApontaParaTudo(): MapData {
       id: 'forte', nome: 'Forte', tipo: 'simples', jeito: 'fortim', tamanho: 'normal', faixa: '#2f5d9b', telhado: '#3b6ea8', emblema: 'nosso', canhoesDeQuem: 'grupo', entorno: 'mar', hora: 'dia', guarnicao: 4,
       estado: 'nova', entrada: 0, semente: 7, x: 0, y: 0, largura: 500, altura: 500, marca: 'x', placa: 'velho-objeto', pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'objeto', id: 'velho-marca' }],
     }],
+    megaestruturas: [{
+      id: 'torre', nome: 'Torre', tipo: 'torreFabrica', tamanho: 'media', andares: 4, material: 'ferro', cor: '#8a5a3c', estado: 'funcionando', mexe: { ligado: true, forca: 1, velocidade: 1 }, canhoes: 2, canhoesDeQuem: 'grupo', chamines: 5,
+      hora: 'dia', gente: 12, entrada: 0, semente: 7, x: 0, y: 0, largura: 500, altura: 500, marca: 'x', placa: 'velho-objeto', pecas: [{ tipo: 'sala', id: 'velho-sala' }, { tipo: 'objeto', id: 'velho-marca' }, { tipo: 'ficha', id: 'velho-guarda' }],
+    }],
     alturas: [{ grade: 50, proximo: 2, formas: [{ id: 'muralha-velho-objeto', tipo: 'muralha', objeto: 'velho-objeto', altura: 3, altos: [[[0, 0], [4, 0], [4, 4]]] }], cara: CARA_PADRAO }],
     bancasDaFeira: [{ sala: 'velho-sala', pedidas: 1, ids: ['velho-objeto'] }],
     festaNoMapa: [{ sala: 'velho-sala', pecas: [{ papel: 'palco', id: 'velho-objeto' }], pedidas: { palco: true, roda: 'nada', bandeirinhas: 0, lanternas: 0, musicos: 0 } }],

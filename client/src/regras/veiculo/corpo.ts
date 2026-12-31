@@ -16,6 +16,8 @@ interface PecaQueAnda {
   nada?: true
   /** Sobe do chão: pousado, baixo e alto (`noAr.ts`). Nasce pousado. */
   voa?: true
+  /** Tem peça que gira, fumaça ou janela acesa também andando no chão, como as de quem voa. */
+  mexe?: true
 }
 
 const DIREITA = 90
@@ -44,6 +46,8 @@ const PECAS: Partial<Record<TipoMobilia, PecaQueAnda>> = {
   tanqueDeGuerra: { frente: () => DIREITA, lugares: 4 },
   // O frostpunk (31/12/2026). O autômato é só objeto.
   trenoAVapor: { frente: () => DIREITA, lugares: 4 },
+  // A cidade que anda (31/12/2026). Quem mora nela está no convés, a cena de dentro.
+  cidadeQueAnda: { frente: () => DIREITA, lugares: 20, mexe: true },
   // Os que voam (29/12/2026).
   dirigivelDeGomos: { frente: () => DIREITA, lugares: 12, voa: true },
   dirigivelPequeno: { frente: () => DIREITA, lugares: 4, voa: true },

@@ -1020,6 +1020,16 @@ describe('tabela de materiais (objetos/README.md:44-58)', () => {
       forjaDeLava: ['pedra:rochaVulcanica', 'metal:ferroNegro'],
       canalDeLava: ['pedra:rochaVulcanica', 'metal:ferroNegro'],
       estatuaDePedraNegra: ['pedra:obsidiana', 'metal:ferro'],
+      // As megaestruturas (31/12/2026): idem.
+      ponteDeTrelica: [],
+      sombraDeColosso: [],
+      barragemReta: [],
+      barragemTorre: [],
+      paramentoDaBarragem: [],
+      canhaoDeBarragem: [],
+      rostoDoColosso: [],
+      cidadeQueAnda: [],
+      maoDoColosso: [],
       // A Marinha de guerra (31/12/2026): só as duas tintas do mestre.
       muralhaReta: [],
       muralhaQuina: [],

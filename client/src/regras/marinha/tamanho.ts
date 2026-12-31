@@ -14,7 +14,7 @@ const SO_ENCOSTA = 1
 const iguais = (a: CrescimentoDoMapa['de'], b: CrescimentoDoMapa['de']): boolean => a[0] === b[0] && a[1] === b[1]
 
 /** Alguma coisa mora além de `largura` por `altura`, em quadrados? */
-function haAlgoAlem(map: MapData, [largura, altura]: CrescimentoDoMapa['de']): boolean {
+export function haAlgoAlem(map: MapData, [largura, altura]: CrescimentoDoMapa['de']): boolean {
   const tamanho = { width: largura, height: altura }
   if (pecasDeFora(map, tamanho).fora.length > 0) return true
   if (caixasDoMestre(map, map.grid).some(([, , x1, y1]) => x1 > largura + SO_ENCOSTA || y1 > altura + SO_ENCOSTA)) return true

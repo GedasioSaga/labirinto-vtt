@@ -11,7 +11,7 @@ const POR_CENTO = 100
 
 /** O nome da barra de cada efeito. */
 const ROTULO_DA_BARRA: Readonly<Record<NomeDoEfeito, string>> = {
-  giro: 'Velocidade', fornalha: 'Força do fogo', vapor: 'Força do vapor', fumaca: 'Força da fumaça', faisca: 'Força das faíscas', janela: 'Força da luz', bandeira: 'Força do vento', balanco: 'Força do balanço', agua: 'Força da água', nuvem: 'Opacidade', fogo: 'Força do fogo', calor: 'Derrete a neve até',
+  giro: 'Velocidade', fornalha: 'Força do fogo', vapor: 'Força do vapor', fumaca: 'Força da fumaça', faisca: 'Força das faíscas', janela: 'Força da luz', bandeira: 'Força do vento', balanco: 'Força do balanço', agua: 'Força da água', nuvem: 'Opacidade', fogo: 'Força do fogo', calor: 'Derrete a neve até', tremor: 'Força do tremor',
 }
 
 const SENTIDOS = [{ nome: 'Horário', aoContrario: false }, { nome: 'Anti-horário', aoContrario: true }] as const

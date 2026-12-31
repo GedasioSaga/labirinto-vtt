@@ -358,5 +358,14 @@ export function porMovelDaArteNova<T>(valor: (movel: MovelDaArteNova) => T): Rea
     sinoDeTurno: valor(m.sinoDeTurno),
     geloPendurado: valor(m.geloPendurado),
     automatoDeQuatroPatas: valor(m.automatoDeQuatroPatas),
+    ponteDeTrelica: valor(m.ponteDeTrelica),
+    sombraDeColosso: valor(m.sombraDeColosso),
+    barragemReta: valor(m.barragemReta),
+    barragemTorre: valor(m.barragemTorre),
+    paramentoDaBarragem: valor(m.paramentoDaBarragem),
+    canhaoDeBarragem: valor(m.canhaoDeBarragem),
+    rostoDoColosso: valor(m.rostoDoColosso),
+    maoDoColosso: valor(m.maoDoColosso),
+    cidadeQueAnda: valor(m.cidadeQueAnda),
   }
 }
