@@ -183,10 +183,9 @@ export function plantar(c, grupo, mancha, quanto = 1) {
 }
 const caixaDaPlanta = (p) => [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]
 
-function sementeira(c, grupo, { dentro, caixa }, quanto, semente) {
+function* sementeira(c, grupo, { dentro, caixa }, quanto, semente) {
   const { pecas, raio, passo } = PLANTAS[grupo]
   const lado = passo / Math.sqrt(quanto)
-  const o = []
   for (let j = Math.floor(caixa[1] / lado); j * lado <= caixa[3]; j += 1) {
     for (let i = Math.floor(caixa[0] / lado); i * lado <= caixa[2]; i += 1) {
       const h = (k) => sorte(semente, i, j, k)
@@ -194,10 +193,9 @@ function sementeira(c, grupo, { dentro, caixa }, quanto, semente) {
       if (x < 1 || y < 1 || x > c.mesa.largura - 1 || y > c.mesa.altura - 1 || !dentro(x, y)) continue
       const tam = Math.round((0.75 + h(3) * 0.5) * 100) / 100
       const peca = pecas[Math.floor(h(4) * pecas.length)]
-      o.push({ grupo, peca, x: curto(x), y: curto(y), giro: Math.round(h(5) * 628) / 100, tam, r: curto((/^copa[456]/.test(peca) ? raio * 1.45 : raio) * tam) })
+      yield { grupo, peca, x: curto(x), y: curto(y), giro: Math.round(h(5) * 628) / 100, tam, r: curto((/^copa[456]/.test(peca) ? raio * 1.45 : raio) * tam) }
     }
   }
-  return o
 }
 
 /** Tira do lugar só o que ele escolheu: `grupos` é um conjunto (árvore, moita, pedra…), ou nulo para tudo. */
@@ -225,7 +223,7 @@ export function porSolta(c, id, [x, y], giro = 0) {
 export const mudarPlanta = (c, id, partes, nome = 'Mudar') => fazer(c, nome, null, () => c.mesa.troca('plantas', id, { ...partes, mao: true }).id)
 
 /** A mata do começo: moitas e copas grandes onde o ruído manda, com uma clareira perto da costa. */
-export function semearMata(c, clareira) {
+export function* semearMata(c, clareira) {
   const { largura, altura, semente } = c.mesa
   const mancha = { caixa: [0, 0, largura, altura], dentro: (x, y) => vontade(x, y) > sorte(semente, Math.round(x * 9), Math.round(y * 9)) }
   function vontade(x, y) {
@@ -238,6 +236,7 @@ export function semearMata(c, clareira) {
       if (grupo !== 'arvore' && sorte(semente, Math.round(p.x * 5), Math.round(p.y * 5)) < 0.35) continue
       if (c.pisada(p) || c.plantas.perto(caixaDaPlanta(p)).some((o) => comprimento(o.x - p.x, o.y - p.y) < (o.r + p.r) * 0.6)) continue
       c.mesa.poe('plantas', { ...p, mao: false })
+      yield
     }
   }
 }

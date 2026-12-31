@@ -1,0 +1,96 @@
+/** O ESTADO DA TELA: o que está na mão, o que está escolhido e quem precisa saber quando isso muda. */
+import { moradores } from '../gente.js'
+
+export const CATEGORIAS = [
+  ['selecionar', 'Selecionar', 'Clique numa coisa do mapa para abrir a ficha dela. Arraste no vazio para escolher várias; Shift junta mais uma.'],
+  ['ruas', 'Ruas', 'A rua vem primeiro: ela cria os lotes dos dois lados, e as casas nascem neles.'],
+  ['zonas', 'Zonas', 'A zona diz que casas nascem ali e que gente mora nelas. Pinte na beira de uma rua.'],
+  ['predios', 'Prédios', 'Um clique põe. Perto de uma rua a casa vira de frente para ela; R gira, Alt solta da rua.'],
+  ['gente', 'Gente', 'Clique numa casa para ver quem mora. Escolha um personagem seu e clique na casa onde ele vai morar.'],
+  ['agua', 'Água e muros', 'Tudo o que você fizer aqui fica com pontos para puxar depois.'],
+  ['verde', 'Verde', 'Cada planta se põe e se tira separada das outras.'],
+  ['vistas', 'Vistas', 'Cores no mapa para enxergar a cidade de outro jeito. Clique de novo para tirar.'],
+]
+
+/** O jeito de fazer cada coisa: linha (rua, rio, muro) ou mancha (zona, lago, árvore). */
+export const FORMAS = {
+  mao: ['À mão', 'Arraste e solte.'], curva: ['Curva', 'Clique em cada ponto. Dois cliques ou Enter termina.'], reta: ['Reta', 'Arraste do começo ao fim.'], grade: ['Grade', 'Arraste um retângulo: ele se enche de ruas.'], circulo: ['Círculo', 'Arraste do meio para fora.'],
+  pincel: ['Pincel', 'Pinte arrastando.'], quarteirao: ['Encher o quarteirão', 'Clique dentro de um quarteirão.'], retangulo: ['Retângulo', 'Arraste de um canto ao outro.'], poligono: ['Polígono', 'Clique em cada canto. Dois cliques ou Enter fecha.'], laco: ['Contorno à mão', 'Desenhe a volta e solte.'],
+}
+export const DE_LINHA = ['mao', 'curva', 'reta']
+export const DE_MANCHA = ['pincel', 'quarteirao', 'retangulo', 'circulo', 'poligono', 'laco']
+const FECHADAS = ['laco', 'retangulo', 'circulo', 'poligono']
+export const FORMAS_DA_AGUA = { rio: DE_LINHA, quebramar: DE_LINHA, pier: ['reta', 'mao', 'curva'], cais: DE_LINHA, lago: FECHADAS, mar: ['pincel', ...FECHADAS], terra: ['pincel', ...FECHADAS], muro: [...DE_LINHA, 'circulo', 'retangulo', 'poligono', 'laco'] }
+
+export function criarApp(c) {
+  const ouvintes = new Map()
+  const app = {
+    c,
+    cat: 'ruas',
+    op: {
+      estilo: 'medieval', cores: null,
+      ruas: { forma: 'mao', tipo: 'pedra', largura: 0, nascem: 'simples', lados: 'ed', quarteirao: [44, 24], travessia: 'auto' },
+      zonas: { forma: 'pincel', tipo: 'simples', raio: 7, tirar: false, zona: 0 },
+      predios: { peca: 'predio:casinha', giro: 0, girado: false },
+      gente: { npc: 0 },
+      agua: { peca: 'rio', forma: { rio: 'mao', quebramar: 'mao', pier: 'reta', cais: 'mao', lago: 'laco', mar: 'pincel', terra: 'pincel', muro: 'circulo' }, raio: { rio: 6, mar: 12, terra: 10 }, largura: { quebramar: 4, pier: 2.6, cais: 5, muro: 2.4 }, beira: 'praia' },
+      verde: { grupo: 'arvore', tirar: false, forma: 'pincel', raio: 8, quanto: 0.8, todas: false },
+    },
+    sel: [],
+    /** Um pedido da ficha que espera um clique no mapa: `{ tipo, frase, ... }`. */
+    pedido: null,
+    vistaCor: null,
+    mostra: { gente: true, luz: true, nomes: false, zonas: false },
+    quanta: 160,
+    hora: 8.4,
+    relogio: true,
+    ritmo: 'devagar',
+    jogadora: null,
+    guardado: null,
+    ocupada: '',
+    aviso: null,
+    ouvir(oQue, f) {
+      if (!ouvintes.has(oQue)) ouvintes.set(oQue, [])
+      ouvintes.get(oQue).push(f)
+    },
+    mudou(...oQue) {
+      for (const qual of oQue) for (const f of ouvintes.get(qual) || []) f()
+    },
+    /** Trocar de gaveta larga o que estava na mão. */
+    trocarCategoria(cat) {
+      Object.assign(app, { cat, pedido: null })
+      app.mudou('barra', 'largar')
+    },
+    selecionar(sel) {
+      app.sel = sel.filter((s) => c.pega(s.tabela, s.id))
+      app.mudou('sel')
+    },
+    escolhido: (tabela, id) => app.sel.some((s) => s.tabela === tabela && s.id === id),
+    /** Toda mudança da tela passa aqui: o que não coube vira frase; o que coube, se quiser, vira a seleção. */
+    agir(r, tabela) {
+      if (!r) return false
+      if (!r.ok) app.dizer(r.frase, 'ruim', r.onde)
+      else if (tabela && r.valor) app.selecionar([{ tabela, id: r.valor }])
+      return r.ok
+    },
+    dizer(frase, tom = 'bom', onde = null) {
+      app.aviso = { frase, tom, onde, desde: performance.now() }
+      app.mudou('aviso')
+    },
+    desfazer() {
+      const nome = c.mesa.desfazer()
+      c.atualizarLotes()
+      app.selecionar(app.sel)
+      app.dizer(nome ? `Desfeito: ${nome.toLowerCase()}` : 'Não há mais nada para desfazer.')
+    },
+    refazer() {
+      const nome = c.mesa.refazer()
+      c.atualizarLotes()
+      app.selecionar(app.sel)
+      app.dizer(nome ? `Refeito: ${nome.toLowerCase()}` : 'Não há nada para refazer.')
+    },
+    jeito: (tipo) => ({ tipo, estilo: app.op.estilo, cores: app.op.cores }),
+    moradores: (casa) => moradores(c, casa),
+  }
+  return app
+}

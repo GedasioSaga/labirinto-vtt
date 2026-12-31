@@ -81,10 +81,10 @@ export class Mesa {
    */
   gesto(nome, fazer, { junta = null } = {}) {
     if (this.aberto) return { ok: true, valor: fazer() }
-    this.aberto = { nome, mudou: new Map() }
-    let valor
+    this.abre(nome)
     try {
-      valor = fazer()
+      const valor = fazer()
+      return { ok: true, valor, mudou: this.fecha(junta) }
     } catch (erro) {
       const { mudou } = this.aberto
       this.aberto = null
@@ -92,16 +92,24 @@ export class Mesa {
       if (!(erro instanceof Recusa)) throw erro
       return { ok: false, frase: erro.message, onde: erro.onde }
     }
+  }
+
+  /** O gesto comprido (a cidade pronta) abre, trabalha aos pedaços e fecha: a tela não para enquanto isso. */
+  abre(nome) {
+    this.aberto = { nome, mudou: new Map() }
+  }
+
+  fecha(junta = null) {
+    const { nome } = this.aberto
     const mudou = [...this.aberto.mudou.values()].filter((m) => m.antes !== m.depois)
     this.aberto = null
-    if (!mudou.length) return { ok: true, valor, mudou }
+    if (!mudou.length) return mudou
     if (junta) {
-      const ultimo = junta
-      const porChave = new Map(ultimo.mudou.map((m) => [`${m.tabela}|${m.id}`, m]))
+      const porChave = new Map(junta.mudou.map((m) => [`${m.tabela}|${m.id}`, m]))
       for (const m of mudou) {
         const velho = porChave.get(`${m.tabela}|${m.id}`)
         if (velho) velho.depois = m.depois
-        else ultimo.mudou.push({ ...m })
+        else junta.mudou.push({ ...m })
       }
     } else {
       this.feitos.push({ nome, mudou: mudou.map((m) => ({ ...m })) })
@@ -109,7 +117,7 @@ export class Mesa {
       this.desfeitos = []
     }
     this.avisar(mudou, nome)
-    return { ok: true, valor, mudou }
+    return mudou
   }
 
   avisar(mudou, nome) {

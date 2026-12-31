@@ -10,7 +10,7 @@ import { Indice, alargar, distanciaAoContorno, juntarCaixas, retanguloNoContorno
 import { ZONAS } from './catalogo.js'
 import { nomeDaCasa, vestirCasa } from './vestir.js'
 import { caminhoAteARua } from './caminho.js'
-import { remendarCampo } from './campo.js'
+import { campoSeco, remendarCampo } from './campo.js'
 
 /** Do eixo da rua para fora, até onde um lote pode ir: o que muda além disto não mexe nos lotes dela. */
 const ALCANCE_DO_LOTE = 34
@@ -158,13 +158,14 @@ export class Cidade {
   /** Só a janela que mudou se refaz; com um cais por perto, o mapa inteiro, que é ele quem muda a beira. */
   campo() {
     const estado = this.fachada()
+    if (!estado.agua.formas.length && this.ultimoCampo && !this.aguaMudou.length) return this.ultimoCampo
     let campo = campoPronto(estado)
     if (!campo && this.ultimoCampo && this.aguaMudou.length && ![...this.mesa.t.obras.values()].some((o) => o.feitio === 'cais') && !this.caisMudou) {
       campo = remendarCampo(this.ultimoCampo, estado.agua, juntarCaixas(this.aguaMudou))
       if (campo) lembrarCampo(estado, campo)
     }
-    if (campo !== this.ultimoCampo || this.aguaMudou.length) {
-      this.ultimoCampo = campo || campoDoEstado(estado)
+    if (!campo || campo !== this.ultimoCampo || this.aguaMudou.length) {
+      this.ultimoCampo = campo || campoDoEstado(estado) || campoSeco(estado)
       this.aguaMudou = []
       this.caisMudou = false
     }
@@ -222,6 +223,11 @@ export class Cidade {
 
   /** Refaz os lotes das ruas em volta do que mudou. Chamar no fim de cada gesto. */
   atualizarLotes() {
+    for (const _ of this.lotesAosPoucos());
+  }
+
+  /** O mesmo, parando entre uma rua e outra: a cidade pronta tem centenas delas. */
+  *lotesAosPoucos() {
     if (!this.sujos.length && !this.faixasSujas.size) return
     for (const caixa of this.sujos) for (const s of this.ruas.perto(alargar(caixa, 2))) for (const lado of ['e', 'd']) this.faixasSujas.add(`${s.id}|${lado}`)
     // O lote pode estar longe do eixo da rua: quem encostava no que mudou também se refaz.
@@ -241,7 +247,9 @@ export class Cidade {
       this.lotes.set(chave, lista)
       this.causa.set(chave, this.mesa.feitos[this.mesa.feitos.length - 1] || null)
       for (const l of lista) this.lotesPerto.por(chave, caixaDosPontos(l.P), l)
+      yield
     }
+    this.versao += 1
   }
 
   tracarLotes(rua, lado, faixa) {
@@ -333,6 +341,15 @@ export class Cidade {
       for (const l of lista) this.lotesPerto.por(lote.faixa, caixaDosPontos(l.P), l)
     }
     return posta
+  }
+
+  /** Quantos lotes esperam casa. */
+  quantasVagas() {
+    if (this.contagem && this.contagem.versao === this.versao) return this.contagem.n
+    let n = 0
+    for (const lotes of this.lotes.values()) for (const l of lotes) if (l.zona > 0) n += 1
+    this.contagem = { versao: this.versao, n }
+    return n
   }
 
   /** Os lotes à espera de casa, do mais perto do último gesto ao mais longe, com um pouco de acaso para não sair em fila. */

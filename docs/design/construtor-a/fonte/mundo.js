@@ -6,14 +6,13 @@ import { comprimento, curto, sorte } from '../../cidades/fonte/contas.js'
 import { aguaEm, passarDaMoldura } from '../../cidades/fonte/agua.js'
 import { Mesa, Recusa } from './mesa.js'
 import { Cidade } from './cidade.js'
-import { anelDaRua, fazer, manchaDoContorno, manchaDoQuarteirao, pintarZona, porRua } from './gestos.js'
+import { fazerAosPoucos, manchaDoContorno, pintarZona, porRua } from './gestos.js'
 import { porArea, porMuro, porObra, semearMata } from './terreno.js'
-import { circulo } from './indice.js'
 
 export const TAMANHO = [720, 540]
 /** Onde a tela abre: a clareira entre a costa e o rio. */
 export const COMECO = [196, 262]
-export const TAMANHOS_DE_CIDADE = [['vila', 'Vila', 200], ['cidade', 'Cidade', 800], ['enorme', 'Enorme', 3000]]
+export const TAMANHOS_DE_CIDADE = [['vila', 'Vila', 'umas 130 casas'], ['cidade', 'Cidade murada', 'umas 450 casas'], ['enorme', 'Capital', 'umas 3.000 casas']]
 
 const NPCS = [
   { nome: 'Iria Mourão', oficio: 'taverneiro', ela: true, jeito: 'sabe de tudo que chega pelo porto' },
@@ -23,13 +22,22 @@ const NPCS = [
   { nome: 'Oto, o Mudo', oficio: 'mendigo', ela: false, jeito: 'vê tudo e não diz nada' },
 ]
 
+/** Roda até o fim um trabalho feito aos pedaços e devolve o que ele devolve. */
+const ateOFim = (passos) => {
+  let p = passos.next()
+  while (!p.done) p = passos.next()
+  return p.value
+}
 /** A mesma semente, o mesmo terreno. */
-export function terrenoVazio(semente = 7) {
+export const terrenoVazio = (semente = 7) => ateOFim(terrenoAosPoucos(semente))
+
+export function* terrenoAosPoucos(semente = 7) {
   const [largura, altura] = TAMANHO
   const mesa = new Mesa(largura, altura, semente)
   const c = new Cidade(mesa)
   const q = (k) => sorte(semente, 501, k)
-  c.mesa.gesto('Começar', () => {
+  c.mesa.abre('Começar')
+  {
     const costa = []
     for (let y = -20, k = 0; y <= altura + 20; y += 36, k += 1) costa.push([88 + Math.sin(y * 0.014 + q(1) * 6) * 24 + (q(10 + k) - 0.5) * 22, y])
     const rio = [[largura * 0.72 + q(2) * 60, -14]]
@@ -38,9 +46,13 @@ export function terrenoVazio(semente = 7) {
     rio.splice(5, 0, [286, 268])
     mesa.poe('aguas', { qual: 'mar', faz: 'agua', p: passarDaMoldura([[-30, -30], ...costa, [-30, altura + 30]], largura, altura).map((v) => v.map(curto)), folga: 0, beira: 'praia', ordem: 1 })
     mesa.poe('aguas', { qual: 'rio', faz: 'agua', p: rio.map((v) => v.map(curto)), raio: 6, beira: 'praia', ordem: 2 })
-    semearMata(c, COMECO)
+    yield
+    c.campo()
+    yield
+    yield* semearMata(c, COMECO)
     for (const n of NPCS) mesa.poe('npcs', { casa: 0, ...n })
-  })
+  }
+  c.mesa.fecha()
   mesa.feitos = []
   c.atualizarLotes()
   c.foco = [...COMECO]
@@ -58,17 +70,21 @@ const tentar = (f) => {
 }
 
 const RECEITAS = {
-  vila: { raios: [24, 48], saidas: 5, muro: false, longe: 78 },
-  cidade: { raios: [24, 50, 76, 102], saidas: 8, muro: 113, longe: 158 },
-  enorme: { raios: [24, 48, 72, 96, 120, 144, 168], saidas: 10, muro: 104, longe: 178, leste: true },
+  vila: { raios: [19, 41, 63], saidas: 6, muro: false, longe: 92 },
+  cidade: { raios: [20, 43, 66, 89, 112, 135], saidas: 9, muro: 124, longe: 196 },
+  enorme: { raios: [20, 43, 66, 89, 112, 135, 158, 181], saidas: 12, muro: 124, longe: 214, leste: true },
 }
 
 /** A cidade pronta, num gesto só: um Ctrl+Z devolve o terreno vazio. Os lotes ficam à espera de casa. */
-export function cidadePronta(c, semente, tamanho, estilo = 'medieval') {
+export const cidadePronta = (c, semente, tamanho, estilo) => ateOFim(cidadeAosPoucos(c, semente, tamanho, estilo))
+
+export function* cidadeAosPoucos(c, semente, tamanho, estilo = 'medieval') {
   const receita = RECEITAS[tamanho]
   const [cx, cy] = [COMECO[0] + (tamanho === 'vila' ? -8 : 4), COMECO[1] - (tamanho === 'vila' ? 0 : 6)]
   const q = (...k) => sorte(semente, 601, ...k)
-  return fazer(c, 'Começar com uma cidade pronta', [cx, cy], () => {
+  yield* fazerAosPoucos(c, 'Começar com uma cidade pronta', [cx, cy], receber())
+
+  function* receber() {
     const jeito = (tipo) => ({ tipo, estilo })
     const seco = ([x, y], folga = 5) => aguaEm(c.campo(), x, y) < -folga
     const rua = (p, tipo, nascem, extra) => tentar(() => porRua(c, p, { tipo, nascem: nascem && jeito(nascem), ...extra }))
@@ -82,10 +98,16 @@ export function cidadePronta(c, semente, tamanho, estilo = 'medieval') {
       for (let r = receita.raios[0] - 2; r < receita.longe; r += 24) {
         const torto = a + (q(3, k, Math.round(r)) - 0.5) * 0.12
         const v = [cx + Math.cos(torto) * r, cy + Math.sin(torto) * r * 0.92]
-        if (!seco(v, 4) && r > 60) break
+        if (!seco(v, 4) && r > 40) {
+          // O rio se atravessa com ponte; no mar a rua acaba.
+          const alem = [cx + Math.cos(torto) * (r + 24), cy + Math.sin(torto) * (r + 24) * 0.92]
+          if (!seco(alem, 4)) break
+          continue
+        }
         p.push(v)
       }
       if (p.length > 1) rua(p, k % 2 ? 'pedra' : 'avenida', null)
+      yield
     }
     for (const [i] of receita.raios.entries()) {
       const n = 24 + i * 8
@@ -94,6 +116,7 @@ export function cidadePronta(c, semente, tamanho, estilo = 'medieval') {
         if (trecho.length > 3) rua(trecho, i ? 'pedra' : 'avenida', null)
         trecho = []
       }
+      yield
       const volta = Array.from({ length: n }, (_, k) => noAnel(i, (k / n) * Math.PI * 2))
       if (volta.every((v) => seco(v))) {
         rua([...volta.filter((_, k) => k % 2 === 0), volta[0]], i ? 'pedra' : 'avenida', null)
@@ -107,7 +130,10 @@ export function cidadePronta(c, semente, tamanho, estilo = 'medieval') {
       }
       fechar()
     }
-    if (receita.leste) for (const p of grade(cx + 250, cy - 170, cx + 480, cy + 240)) rua(p, 'pedra', null, { reta: true })
+    if (receita.leste) for (const p of grade(cx + 214, cy - 236, cx + 508, cy + 268)) {
+      rua(p, 'pedra', null, { reta: true })
+      yield
+    }
     // Travessas no meio dos quarteirões grandes, para ninguém morar sem rua.
     for (let i = 2; i < receita.raios.length; i += 1) {
       for (let k = 0; k < saidas.length; k += 1) {
@@ -117,17 +143,18 @@ export function cidadePronta(c, semente, tamanho, estilo = 'medieval') {
           const t = a + ((b - a) * m) / partes
           const p = [noAnel(i - 1, t), noAnel(i, t + (q(4, i, k, m) - 0.5) * 0.06)]
           if (p.every((v) => seco(v, 3))) rua(p, 'cascalho', null, { reta: true })
+          yield
         }
       }
     }
-    tentar(() => porArea(c, 'praca', { contorno: circulo(cx, cy, 13, 20) }, { barracas: true, arvores: true, meio: estilo === 'imperio' ? 'estatua' : 'chafariz' }))
+    tentar(() => porArea(c, 'praca', { contorno: Array.from({ length: 24 }, (_, k) => noAnel(0, (k / 24) * Math.PI * 2)).map(([x, y]) => [cx + (x - cx) * 0.8, cy + (y - cy) * 0.8]) }, { barracas: true, arvores: true, meio: estilo === 'imperio' ? 'estatua' : 'chafariz' }))
     // O que nasce onde: o comércio em volta da praça, o templo de um lado, os nobres do outro, a gente simples por fora.
     const nobre = q(5) * Math.PI * 2
     const oficina = nobre + Math.PI * (0.8 + q(6) * 0.4)
     const perto = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))
     const porAnel = [...receita.raios, receita.longe + 14]
     for (let i = 0; i < porAnel.length; i += 1) {
-      const dentro = i ? porAnel[i - 1] : 13
+      const dentro = i ? porAnel[i - 1] : 17
       for (let k = 0; k < saidas.length; k += 1) {
         const [a, b] = [saidas[k], saidas[(k + 1) % saidas.length] + (k + 1 === saidas.length ? Math.PI * 2 : 0)]
         const meio = (a + b) / 2
@@ -138,18 +165,27 @@ export function cidadePronta(c, semente, tamanho, estilo = 'medieval') {
         for (let s = 0; s <= 8; s += 1) gomo.push([cx + Math.cos(a + ((b - a) * s) / 8) * (porAnel[i] + 1), cy + Math.sin(a + ((b - a) * s) / 8) * (porAnel[i] + 1) * 0.92])
         for (let s = 8; s >= 0; s -= 1) gomo.push([cx + Math.cos(a + ((b - a) * s) / 8) * (dentro - 1), cy + Math.sin(a + ((b - a) * s) / 8) * (dentro - 1) * 0.92])
         tentar(() => pintarZona(c, manchaDoContorno(gomo), jeito(tipo)))
+        yield
       }
     }
-    if (receita.leste) tentar(() => pintarZona(c, manchaDoContorno([[cx + 236, cy - 190], [cx + 500, cy - 190], [cx + 500, cy + 270], [cx + 236, cy + 270]]), jeito('densas')))
-    if (receita.muro) tentar(() => porMuro(c, circulo(cx, cy, receita.muro, 22).map(([x, y]) => [x, cy + (y - cy) * 0.92]), { fechada: true, largura: 2.4 }))
+    if (receita.leste) tentar(() => pintarZona(c, manchaDoContorno([[cx + 206, cy - 250], [cx + 518, cy - 250], [cx + 518, cy + 282], [cx + 206, cy + 282]]), jeito('densas')))
+    yield
+    if (receita.muro) {
+      // A muralha corre no meio do caminho entre dois anéis de rua: assim ela só cruza as saídas.
+      const i = receita.raios.findIndex((r) => r > receita.muro)
+      const volta = Array.from({ length: 24 }, (_, k) => (k / 24) * Math.PI * 2).map((a) => [0, 1].map((e) => (noAnel(i - 1, a)[e] + noAnel(i, a)[e]) / 2))
+      tentar(() => porMuro(c, volta, { fechada: true, largura: 2.4 }))
+    }
+    yield
     lavouras(c, cx, cy, receita, q)
+    yield
     porto(c, cy)
-  })
+  }
 }
 
 function* grade(x0, y0, x1, y1) {
-  for (let x = x0; x <= x1; x += 46) yield [[x, y0], [x, y1]]
-  for (let y = y0; y <= y1; y += 23) yield [[x0, y], [x1, y]]
+  for (let x = x0; x <= x1; x += 42) yield [[x, y0], [x, y1]]
+  for (let y = y0; y <= y1; y += 21) yield [[x0, y], [x1, y]]
 }
 
 function lavouras(c, cx, cy, receita, q) {
@@ -177,5 +213,3 @@ function porto(c, cy) {
   tentar(() => porObra(c, 'pier', [[margem(b) + 2, b], [margem(b) - 20, b + 1]]))
   tentar(() => porObra(c, 'pier', [[margem(b - 18) + 2, b - 18], [margem(b - 18) - 17, b - 18]]))
 }
-
-export { anelDaRua, manchaDoQuarteirao }

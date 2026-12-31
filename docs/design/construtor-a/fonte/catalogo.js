@@ -137,8 +137,9 @@ export const SOLTAS = [
 export const PLANTAS = {
   arvore: { nome: 'Árvores', pecas: ['copa0', 'copa1', 'copa2', 'copa3', 'copa4', 'copa5', 'copa6'], raio: 1.7, passo: 3.1 },
   palmeira: { nome: 'Palmeiras', pecas: ['palmeira0', 'palmeira1'], raio: 1.5, passo: 3.2 },
-  pinheiro: { nome: 'Pinheiros', pecas: ['pinheiro0', 'pinheiro1', 'pinheiro2', 'pinheiro3'], raio: 1.6, passo: 2.9 },
+  oliveira: { nome: 'Oliveiras', pecas: ['copaOliva0', 'copaOliva1', 'copaManso0', 'copaManso1'], raio: 1.5, passo: 3 },
   moita: { nome: 'Moitas', pecas: ['moita0', 'moita1', 'moita2'], raio: 0.8, passo: 1.9 },
+  flor: { nome: 'Flores', pecas: ['moitaFlor0', 'moitaFlor1', 'moitaFlor2'], raio: 0.8, passo: 1.8 },
   pedra: { nome: 'Pedras', pecas: ['rochaDoMar0', 'rochaDoMar1', 'rochedo0', 'pedraDaPraia'], raio: 0.8, passo: 2.6 },
 }
 export const LAVOURAS = [['trigo', 'Trigo'], ['verdura', 'Verdura'], ['arada', 'Terra arada'], ['pasto', 'Pasto']]

@@ -11,6 +11,9 @@ const LONGE = 120
 const ALCANCE = 26
 const VOLTA = 16
 
+/** Sem mar, rio nem lago: tudo é terra, longe da água. */
+export const campoSeco = ({ largura, altura }) => ({ passo: 1, L: largura, A: altura, d: new Int16Array(largura * altura).fill(-LONGE * ESCALA), beira: new Uint8Array(largura * altura) })
+
 /** O campo novo a partir do velho, refeito em volta de `caixa`; `null` se vale mais refazer tudo. */
 export function remendarCampo(velho, agua, caixa) {
   const { passo, L, A } = velho

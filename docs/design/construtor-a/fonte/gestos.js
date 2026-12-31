@@ -33,6 +33,17 @@ export function fazer(c, nome, foco, f) {
   return r
 }
 
+/** Um gesto só, feito aos pedaços: quem chama decide quando respirar. */
+export function* fazerAosPoucos(c, nome, foco, passos) {
+  c.mesa.abre(nome)
+  yield* passos
+  varrerZonas(c)
+  c.mesa.fecha()
+  yield
+  yield* c.lotesAosPoucos()
+  c.foco = foco
+}
+
 /** A zona que não tem mais nenhum lado de rua nem casa deixa de existir. */
 function varrerZonas(c) {
   const usadas = new Set()
@@ -611,11 +622,11 @@ export function colar(c, { itens, meio, zonas }, [x, y]) {
 
 // ---------------------------------------------------------------- crescer sozinha
 
-/** Até `quantas` casas nascem nos lotes à espera. Devolve as que nasceram. */
-export function crescer(c, quantas, caixa = null) {
+/** Até `quantas` casas nascem nos lotes à espera, e só até a hora `ate` do relógio. Devolve as que nasceram. */
+export function crescer(c, quantas, caixa = null, ate = Infinity) {
   const nascidas = []
   for (const lote of c.vagas(caixa)) {
-    if (nascidas.length >= quantas) break
+    if (nascidas.length >= quantas || performance.now() > ate) break
     const vale = c.aindaVale(lote)
     if (!vale) continue
     const { valor } = c.mesa.gesto('nascer', () => c.nascer(vale), { junta: c.causa.get(vale.faixa) || { mudou: [] } })
