@@ -51,6 +51,8 @@ import type { AppliedDocumento } from '../documentoNoHost'
 import type { DancaAoVivo, DancaConviteResultado } from '../dancaNoHost'
 import type { PescaAoVivo, PescaConviteResultado } from '../pescaNoHost'
 import type { CassinoAoVivo } from '../cassinoNoHost'
+import type { GestoDoMestre } from '../../regras/loja/agir'
+import type { LojaAoVivo } from '../../regras/loja/aoVivo'
 import type { ComandoNoBingo } from '../sessao/bingoNaSessao'
 import type { CassinoConviteResultado, FestaNoMapaDoCassino } from '../sessao/cassinoNaSessao'
 import type { TiroAoVivo, TiroConviteResultado } from '../tiroNoHost'
@@ -312,6 +314,8 @@ export interface HostBridgeDeps {
   onPescaChange?: (pescas: PescaAoVivo[]) => void
   /** CASSINO: a peça aberta de cada jogadora, a cada mudança. Sala fechada = `[]`. */
   onCassinoChange?: (pecas: CassinoAoVivo[]) => void
+  /** A LOJA: quem está em cada loja, o que olha e oferece, a cada mudança. Sala fechada = `[]`. */
+  onLojasChange?: (lojas: LojaAoVivo[]) => void
   /** CASSINO: alguém ganhou bem; a máquina festeja no mapa do mestre. */
   onFestaDoCassino?: (festa: FestaNoMapaDoCassino) => void
   /** PUZZLES: quem está dentro de cada puzzle agora, a cada mudança (a página Jogos do mestre). Sala fechada = `[]`. */
@@ -813,6 +817,12 @@ export interface HostBridge extends RedeDosSons, TremNaPonte {
   chamarParaOCassino(pinId: string): CassinoConviteResultado | null
   /** BINGO: os botões do mestre no globo `pinId` (começar, cantar, encerrar) e a cartela dele. O que mudou chega por `onCassinoChange`. */
   comandoNoBingo(pinId: string, comando: ComandoNoBingo): void
+  /** A LOJA: aceitar, pedir outro preço, recusar, mudar o humor… com a jogadora que está nela. Devolve a frase de por que não deu; `null` = feito. */
+  responderNaLoja(playerId: string, gesto: GestoDoMestre): string | null
+  /** Um bilhete a todas as que estão na loja do ponto `pinId`. */
+  bilheteNaLoja(pinId: string, texto: string): void
+  /** Desfaz a venda inteira, ou nada: devolve a frase de por que não dá. */
+  desfazerNaLoja(vendaId: string): string | null
   /** Cada pino com pesca, para o painel; `[]` = nenhuma, ou sala fechada. */
   pesca(): PescaAoVivo[]
   /**

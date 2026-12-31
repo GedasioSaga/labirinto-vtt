@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pin } from '../types/map'
 import type { CompraNotice } from './playerConnection'
+import { cartaoTemOQueFazer } from './pagina/constantes'
 import { PlayerPinCard } from './PlayerPinCard'
 
 /**
@@ -138,6 +139,11 @@ describe('PlayerPinCard: loja com preços', () => {
     expect([botao('Quero Xarope de tosse').disabled, status()]).toEqual([false, 'Faltam moedas para Xarope de tosse'])
     cartao(banca({ balcao: { aberta: true } }), false, 1, compra('no_coins'))
     expect(status()).toBeUndefined()
+  })
+
+  it('a loja que abre na vitrine sem nada à vista também abre o cartão depois da leitura do lugar: é nele que se entra', () => {
+    const vazia = banca({ loja: undefined })
+    expect([cartaoTemOQueFazer(vazia), cartaoTemOQueFazer({ ...vazia, vitrineNaTela: true })]).toEqual([false, true])
   })
 
   it('pino sem loja: o cartão é o de sempre, sem lista', () => {

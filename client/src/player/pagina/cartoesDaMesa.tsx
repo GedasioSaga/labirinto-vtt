@@ -137,6 +137,10 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           // LOJA COM PREÇOS: o cartão fica aberto — quem compra continua olhando a banca, e o pedido aparece nela.
           onBuy={(itemId) => connection.buy(openPin.id, itemId)}
           compra={state.compra?.pinId === openPin.id ? state.compra : undefined}
+          // A LOJA: pedido enviado, o cartão sai; a vitrine volta e abre por cima do mapa.
+          onEntrarNaLoja={() => {
+            if (connection.entrarNaLoja(openPin.id)) setOpenPinId(null)
+          }}
           // O BALCÃO DA LOJA: a conversa com o lojista fica no cartão e acaba quando ele fecha.
           balcao={{
             longe: longeDaBanca,

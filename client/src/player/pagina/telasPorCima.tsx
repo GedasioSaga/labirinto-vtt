@@ -1,6 +1,7 @@
 // Sessão do jogador (`main.tsx`), tela da mesa: o que abre por cima do mapa (revelação, minigames, documento,
 // puzzle, transição, abertura da batalha, cutscene) e a reconexão.
 
+import { lazy, Suspense } from 'react'
 import type { usarEstadoEFerramentas } from './usarEstadoEFerramentas'
 import type { usarRevelacaoECartoes } from './usarRevelacaoECartoes'
 import type { SessionProps, EstadoNaMesa } from './tipos'
@@ -18,6 +19,7 @@ import { CassinoOverlay } from '../../minigames/cassino/tela/CassinoOverlay'
 import { FestaDoCassinoNoMapa } from '../../components/cassino/FestaDoCassinoNoMapa'
 import { MAPA_DA_JOGADORA } from '../vista/seletorDoMapa'
 import { carriedItemsOf } from '../../lib/items'
+import type { AvisoDaLoja } from '../conexao/lojaNaConexao'
 import type { Prop } from '../../types/map'
 import { PescaOverlay } from '../../minigames/pesca/tela/PescaOverlay'
 import { JogoDeMesaNaTela } from '../JogoDeMesaNaTela'
@@ -41,6 +43,14 @@ type EntradaDeTelasPorCima = Pick<ReturnType<typeof usarEstadoEFerramentas>, 're
 }
 
 const SEM_OBJETOS: readonly Prop[] = []
+/** A loja e a arte dela só baixam para quem entra numa. */
+const LojaNaPagina = lazy(() => import('../loja/LojaNaPagina'))
+const PORQUE_A_LOJA_FECHOU: Readonly<Record<AvisoDaLoja['motivo'], string>> = {
+  longe: 'Sua ficha se afastou, e você saiu da loja.',
+  fechada: 'A loja fechou.',
+  pausa: 'A mesa está em pausa, e a loja também.',
+  indisponivel: 'Esta loja não está disponível agora.',
+}
 
 /**
  * Os últimos filhos da mesa, na mesma ordem de antes.
@@ -67,6 +77,13 @@ export function telasPorCima(ctx: EntradaDeTelasPorCima) {
           onFim={fecharRevelacao}
         />
       )}
+      {/* A LOJA: a vitrine por cima do mapa, até o Sair ou o mestre fechar. Recarregou a página no meio, ela volta sozinha. */}
+      {state.loja && (
+        <Suspense fallback={null}>
+          <LojaNaPagina loja={state.loja} nome={state.selfName ?? 'você'} connection={connection} />
+        </Suspense>
+      )}
+      {state.avisoDaLoja && <p key={state.avisoDaLoja.n} className="pp-notice" role="status" aria-live="polite">{PORQUE_A_LOJA_FECHOU[state.avisoDaLoja.motivo]}</p>}
       {/* DANÇA: o convite do mestre abre a tela da dança por cima do mapa, até o resultado ou o encerramento. */}
       {state.danca && <DancaOverlay danca={state.danca} playerId={state.playerId} acoes={connection} fontesDaMusica={musicaDaSala} {...ajustesDaDanca} />}
       {/* MESA DE ALQUIMIA: a bancada abre por cima do mapa, até o Fechar. */}
