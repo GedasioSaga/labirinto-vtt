@@ -111,7 +111,7 @@ export function criarRaiosNaSessao(ctx: ContextoDosRaios): { metodosDosRaios: Se
         if (sceneFor(playerId, mundo)?.map !== map) return null
         const memoria = existingMemory(playerId, map)
         const minhas = map.tokens.filter((t) => (ownership[playerId] ?? []).includes(t.id))
-        const pisoDela = pisoDoJogador(map, minhas.map((t) => t.id))
+        const pisoDela = pisoDoJogador(map, playerId, ownership)
         if (ve(memoria, pisoDela, { salasDescobertas: memoria?.secretRooms, reveladoAEla: zonaAbertaA(playerId, secretReveals) })) return comLugar
         return numero === undefined ? { type: 'raio', ...deLonge(minhas, ponto, map.grid) } : null
       }

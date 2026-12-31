@@ -48,7 +48,7 @@ describe('a atmosfera na sala', () => {
       const tela = primeira.get(quem)
       const texto = JSON.stringify(tela)
       expect(tela?.map.atmosferaNaTela?.n, quem).toMatchObject({ chuva: 0.3, raiosPorMinuto: 7 })
-      for (const segredo of [NOME_SECRETO, 'nevasca', '0.123', '37', 'raioFere', '"onde"', '"atmosfera"']) expect(texto, `${quem}: ${segredo}`).not.toContain(segredo)
+      for (const segredo of [NOME_SECRETO, 'nevasca', '0.123', '"dano"', 'raioFere', '"onde"', '"atmosfera"']) expect(texto, `${quem}: ${segredo}`).not.toContain(segredo)
     }
 
     let doGrupo: AtmosferaPorHora | undefined

@@ -1,4 +1,5 @@
 import type { VentoDaCena } from './ambiente'
+import type { RegionPoint } from './salas'
 
 /**
  * A ATMOSFERA DA CENA (31/12/2026): o clima inteiro num clique. A cena guarda só a ESCOLHA (`EscolhaDaAtmosfera`): qual pronta e o que o
@@ -126,4 +127,14 @@ export interface AtmosferaNaTela {
   readonly escuro?: true
   readonly desde?: number
   readonly duraS?: number
+}
+
+/** Um raio que esta tela soube: o que caiu agora ou, com `numero`, o lugar do próximo do relógio. */
+export interface RaioNaTela {
+  readonly numero?: number
+  readonly forca: number
+  /** Quanto o trovão demora, em segundos. */
+  readonly atraso: number
+  /** Só quando esta tela vê onde ele cai. */
+  readonly ponto?: RegionPoint
 }

@@ -5,7 +5,6 @@
 import { pisoDe } from '../../lib/pisos'
 import type { MapData, RegionPoint } from '../../types/map'
 import type { OndeCaiORaio } from '../../types/mapa/atmosfera'
-import { celulasDaCaverna, noEscuroDaCaverna } from '../caverna/escuro'
 import { abrigoDoMestreNoPiso, criarTesteDoAbrigo, sorteioDoFogo } from '../chuvaDeFogo'
 import { alturaDoObjetoQueBarra } from '../movimento/alturaDoQueBarra'
 
@@ -33,8 +32,7 @@ const meioDaSala = (pontos: readonly RegionPoint[]): RegionPoint => {
 /** `true` no ponto que tem o céu em cima: fora de sala fechada, de baixo do piso de cima e da caverna. */
 export function criarTesteDoCeuAberto(map: MapData, piso: number): (p: RegionPoint) => boolean {
   const abrigado = criarTesteDoAbrigo(abrigoDoMestreNoPiso(map, piso))
-  const caverna = celulasDaCaverna(map, piso)
-  return (p) => !abrigado(p) && (caverna === null || !noEscuroDaCaverna(caverna, p.x, p.y))
+  return (p) => !abrigado(p)
 }
 
 const listas = new WeakMap<MapData['props'], { readonly regions: MapData['regions']; readonly cidade: MapData['cidade']; readonly walls: MapData['walls']; readonly cavernas: MapData['cavernas']; readonly pontos: readonly PontoAlto[] }>()
