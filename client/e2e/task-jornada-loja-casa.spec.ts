@@ -190,6 +190,8 @@ test('o mestre liga as regras da casa; uma leva fiado e encomenda; a outra dispu
   await loja.getByRole('tab', { name: 'Regras da casa' }).click()
   await loja.getByRole('switch', { name: /^Disputa pela última/ }).click()
   await loja.getByRole('radio', { name: 'Quem der mais' }).click()
+  // Tempo de sobra: é o mestre quem bate o martelo aqui.
+  await loja.getByRole('slider', { name: 'Segundos sem lance até bater' }).fill('120')
   await loja.getByRole('button', { name: 'Fechar a loja' }).click()
   await fecharAsJogadoras()
   const nina = await jogadoraEntra(browser, baseURL, rede, { clientId: 'c-nina', nome: NINA, viewport: TELA, espera: 180_000 })
