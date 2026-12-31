@@ -4,7 +4,7 @@
  * não nasce. Ela anda um passo por vez (`conta.worker.ts`), e cada leva traz só o que nasceu desde a outra. Pura.
  */
 import type { FloorPiece, MapData } from '../../../types/map'
-import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, MuralhaDoMapa } from '../../../types/mapa/cidade'
+import type { BairroDoMapa, BlocoDoQuintal, CasaLeve, CidadeDoMapa, CidadePronta, MuralhaDoMapa } from '../../../types/mapa/cidade'
 import type { MarDaCidade, TerraDoMar } from '../../../types/mapa/cidadeDoMar'
 import type { EscolhasDosMoinhos, EstiloBranco } from '../../../types/mapa/estiloDaCidade'
 import type { EscolhasDoImperio } from '../../../types/mapa/imperio'
@@ -58,6 +58,8 @@ export interface LevaDaObra {
   /** As portas dos monumentos, com o lugar de cada parte em `capital.obras`. Contadas no worker: na página elas seguravam a tela por mais de 150 ms. */
   readonly portasDasObras?: readonly { readonly porta: PortaPedida['porta']; readonly partes: readonly number[] }[]
   readonly avisos?: readonly string[]
+  /** Só na última da cidade com formato: o quadro dos bairros do cartão. Fica com o mestre. */
+  readonly manchas?: CidadePronta['manchas']
   readonly proximo: number
   readonly fim: boolean
 }
@@ -308,6 +310,7 @@ export function comecarAObra(inicial: CenaDaCidade, planta: PlantaDaCidade, [ox,
       aparencia: aparenciaDe(cena),
       ...aCapital(),
       ...(avisos.length === 0 ? {} : { avisos }),
+      ...(quintalInteiro && planta.manchas !== undefined ? { manchas: planta.manchas } : {}),
       ...(portas === undefined ? {} : { portas }),
       proximo: cena.proximo,
       fim: quintalInteiro,

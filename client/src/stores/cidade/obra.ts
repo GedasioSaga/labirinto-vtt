@@ -262,7 +262,7 @@ function voltou(volta: VoltaDaConta): void {
     // Ao lado de outra cidade do botão, as ruas daquela continuam sendo do botão: sem elas, a pergunta de troca as contava como do mestre.
     const ruas = [...new Set([...(comEla.cidade.pronta?.ruas ?? []), ...ruasDaObra(comEla, esta.ruasDeAntes)])]
     const comOCeu = tempestade === null ? comEla : comATempestade(comEla, tempestade)
-    return { ...comOCeu, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, escolhas, ...(objetos.length === 0 ? {} : { objetos }), ruas, marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
+    return { ...comOCeu, cidade: { ...comEla.cidade, pronta: { ...esta.pronta, escolhas, ...(leva.manchas === undefined ? {} : { manchas: leva.manchas }), ...(objetos.length === 0 ? {} : { objetos }), ruas, marca: esta.sozinha ? marcaDaCidade(comEla, objetos) : '' } } }
   }, esta.passo)
   if (!mudou) {
     largar()

@@ -49,8 +49,10 @@ function emValor(texto: string): unknown {
 
 const partesDe = (v: unknown): readonly [string, unknown][] => (isRecord(v) ? Object.entries(v) : [])
 const camposDe = (escolhas: EscolhasDaCidade): readonly Campo[] => partesDe(escolhas).flatMap(([grupo, v]): Campo[] => {
-  // As muralhas da capital são as dela, no grupo do tipo.
-  if (grupo === 'tipo' || v === undefined || (grupo === 'muralhas' && escolhas.tipo === 'imperio')) return []
+  // As muralhas da capital são as dela, no grupo do tipo. A que tem formato conta as voltas dele, com outro nome.
+  const daCapital = grupo === 'muralhas' && escolhas.tipo === 'imperio'
+  if (grupo === 'tipo' || v === undefined || (daCapital && escolhas.formato === undefined)) return []
+  if (daCapital) return [{ nome: 'voltas', caminho: [grupo], valor: emTexto(v) }]
   if (!isRecord(v)) return [{ nome: (NOME_CURTO[grupo] ?? grupo).toLowerCase(), caminho: [grupo], valor: emTexto(v) }]
   return partesDe(v).filter(([, dele]) => dele !== undefined).map(([dentro, dele]) => ({ nome: `${GRUPOS_DO_TIPO.has(grupo) ? '' : `${grupo}.`}${dentro}`.toLowerCase(), caminho: [grupo, dentro], valor: grupo === 'formato' && Array.isArray(dele) ? carasEmTexto(dele) : emTexto(dele) }))
 })
