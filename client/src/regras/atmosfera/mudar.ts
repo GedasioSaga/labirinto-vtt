@@ -43,6 +43,20 @@ export function comEscolha(antes: AtmosferaPorHora | undefined, hora: HoraDaEsco
 /** Trocar de pronta leva o que o mestre mudou no JOGO, e deixa a cara de fábrica da nova. */
 export const outraPronta = (antes: EscolhaDaAtmosfera | undefined, pronta: EscolhaDaAtmosfera['pronta']): EscolhaDaAtmosfera => ({ pronta, ...(antes?.jogo === undefined ? {} : { jogo: antes.jogo }) })
 
+/**
+ * O que o clique numa pronta grava nesta hora: a escolha nova, `null` = tirar a que havia, `undefined` = nada a fazer. "Limpo" sem nada por
+ * baixo (outra hora, a do grupo) é a cena sem atmosfera, e o campo sai do arquivo. Aos poucos ele fica gravado: é dele que a tela tira quando a
+ * troca começou, e a tempestade vai embora andando; o próximo "Limpo", na hora, o tira.
+ */
+export function escolhaDoClique(porHora: AtmosferaPorHora | undefined, hora: HoraDaEscolha, pronta: EscolhaDaAtmosfera['pronta'], { aosPoucos, grupoPorBaixo }: { readonly aosPoucos: boolean; readonly grupoPorBaixo: boolean }): EscolhaDaAtmosfera | null | undefined {
+  const antes = porHora?.[hora]
+  const jaEsta = antes?.pronta === pronta && antes.ajustes === undefined
+  const cenaSemNada = pronta === 'limpo' && antes?.jogo === undefined && !grupoPorBaixo && comEscolha(porHora, hora, null) === undefined
+  if (cenaSemNada && antes === undefined) return undefined
+  if (cenaSemNada && !aosPoucos) return null
+  return jaEsta ? undefined : outraPronta(antes, pronta)
+}
+
 export const comAjustes = (escolha: EscolhaDaAtmosfera, ajustes: Partial<NumerosDaAtmosfera>): EscolhaDaAtmosfera => semVazios({ ...escolha, ajustes: { ...escolha.ajustes, ...ajustes } })
 export const comOnde = (escolha: EscolhaDaAtmosfera, onde: OndeCaiORaio): EscolhaDaAtmosfera => semVazios({ ...escolha, onde })
 export const comJogo = (escolha: EscolhaDaAtmosfera, jogo: Partial<JogoDaAtmosfera>): EscolhaDaAtmosfera => semVazios({ ...escolha, jogo: { ...escolha.jogo, ...jogo } })

@@ -2,7 +2,7 @@
 .lb-atm { display: grid; gap: 14px; min-width: 0; }
 .lb-atm .lb-field__hint { margin: 0; }
 .lb-atm__onde { display: grid; gap: 8px; justify-items: start; }
-.lb-atm__onde > .gr-campo { width: 100%; }
+.lb-atm__onde > .gr-campo, .lb-atm__hora { width: 100%; }
 
 /* A tela das miniaturas fica atrás da grade e desenha dentro de cada figura. */
 .lb-atm__galeria { position: relative; display: grid; gap: 10px; min-width: 0; }

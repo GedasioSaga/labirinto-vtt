@@ -14,12 +14,14 @@ import {
   somDaChuvaLigado,
   temPincelDoEfeito,
   tipoDeFolhas,
-  ventoDoMapa,
   type EfeitoDoPainel,
 } from '../lib/ambiente'
 import { DENSIDADE_MAX, DENSIDADE_MIN, FORCA_DA_NEBLINA_MAX, FORCA_DA_NEBLINA_MIN, neblinaDoMapa, type ModoDaNeblina } from '../lib/neblina'
 import { mapaDoPiso } from '../lib/pisos'
 import { TAMANHO_DO_PINCEL_MAX, TAMANHO_DO_PINCEL_MIN } from '../lib/texturas'
+import { ventoNaCena } from '../regras/atmosfera/noClima'
+import { useAdventureStore } from '../stores/adventureStore'
+import { comAtmosferaDaCampanha } from '../stores/atmosferaDaCampanha'
 import { useMapStore } from '../stores/mapStore'
 import { usePincelDaNeblina } from '../stores/pincelDaNeblina'
 import type { EfeitoDoAmbiente, FrequenciaDoRelampago, TipoDeFolhas } from '../types/map'
@@ -389,10 +391,11 @@ function PincelDoAmbiente({ efeito, temPintada }: { efeito: EfeitoDoPainel; temP
   )
 }
 
+/** O vento que sopra agora, também quando é o da atmosfera: mexer só na força não vira o rumo dela. */
 function VentoDaCena() {
-  const ambiente = useMapStore((s) => s.map.ambiente)
+  const map = useMapStore((s) => s.map)
   const setAmbiente = useMapStore((s) => s.setAmbiente)
-  const vento = ventoDoMapa({ ambiente })
+  const vento = useAdventureStore(() => ventoNaCena(comAtmosferaDaCampanha(map)))
   const forcaId = useId()
   return (
     <>

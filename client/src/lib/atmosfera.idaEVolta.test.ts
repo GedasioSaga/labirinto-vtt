@@ -1,11 +1,22 @@
 /**
  * A ATMOSFERA NÃO DEIXA RASTRO (31/12/2026): o clique e o Ctrl+Z devolvem o MESMO mapa, o arquivo guarda tudo no formato 68, a cena sem ela grava os
- * mesmos bytes de antes, e a do grupo não entra em cena interior nem vence a da cena.
+ * mesmos bytes de antes, e a do grupo não entra em cena interior nem vence a da cena. O mapa antigo abre igual: a caverna dele continua a receber
+ * tudo o que o mestre ligou. E os painéis falam do que a tela mostra: "Limpo" aos poucos vai aos poucos, e o vento é o que sopra.
  */
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { AmbienteControls } from '../components/AmbienteControls'
+import { useAtmosferaEmEdicao, type AtmosferaEmEdicao } from '../components/atmosfera/usarAtmosfera'
+import { entradaDoAmbiente } from '../pixi/neblinaNoEditor'
+import { criarTesteDoCeuAberto } from '../regras/atmosfera/altos'
 import { atmosferaNaTela, atmosferaQueVale, comAtmosferaNaTela } from '../regras/atmosfera/vale'
 import { comAjustes, comEscolha, comJogo, outraPronta } from '../regras/atmosfera/mudar'
-import { RECEITAS } from '../regras/atmosfera/receitas'
+import { numerosNaTela, RECEITAS } from '../regras/atmosfera/receitas'
+import { APARENCIA_PADRAO } from '../regras/caverna/aparencia'
+import { encher } from '../regras/caverna/gestos'
+import { cenaDaCaverna, comOGesto } from '../regras/caverna/noMapa'
+import { danoDoCeuNaFicha } from '../regras/chuvaDeFogo'
 import { useMapStore } from '../stores/mapStore'
 import type { AtmosferaPorHora } from '../types/mapa/atmosfera'
 import { parseAdventure, serializeAdventure, type Adventure } from './adventure'
@@ -13,6 +24,15 @@ import { createEmptyMap } from './mapFactory'
 import { deserializeMap, serializeMap } from './mapFile'
 
 const base = () => createEmptyMap('map_clima', 'Clima', 640, 640, 64)
+
+/** Monta um painel do mestre sem navegador e devolve o que está nele. */
+function montar(peca: ReturnType<typeof createElement>): { readonly dentro: HTMLElement; readonly tirar: () => void } {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true)
+  const dentro = document.createElement('div')
+  const raiz = createRoot(dentro)
+  act(() => raiz.render(peca))
+  return { dentro, tirar: () => act(() => raiz.unmount()) }
+}
 
 describe('a atmosfera da cena, ida e volta', () => {
   beforeEach(() => useMapStore.setState({ map: base(), past: [], future: [] }))
@@ -55,5 +75,57 @@ describe('a atmosfera da cena, ida e volta', () => {
 
     const aventura: Adventure = { version: 1, id: 'a', name: 'A', startSceneId: 's', scenes: [{ id: 's', name: 'S', file: 'map.json' }], atmosfera: doGrupo, atmosferas: [{ id: 'm1', nome: 'Garoa do porto', escolha: { pronta: 'tempestadeRoxa', ajustes: { raiosPorMinuto: 0 } } }] }
     expect(parseAdventure(serializeAdventure(aventura))).toEqual(aventura)
+  })
+
+  it('"Limpo" aos poucos guarda quando a troca começou, para a tempestade ir embora andando; na hora, o campo sai do arquivo', () => {
+    const texto = serializeMap(base())
+    let cartao: AtmosferaEmEdicao | null = null
+    const { tirar } = montar(createElement(() => {
+      cartao = useAtmosferaEmEdicao()
+      return null
+    }))
+    const mexer = (o: (c: AtmosferaEmEdicao) => void): void => act(() => { if (cartao !== null) o(cartao) })
+    mexer((c) => c.escolher('limpo'))
+    expect(useMapStore.getState().past, 'cena limpa: nada a gravar').toHaveLength(0)
+    mexer((c) => c.escolher('tempestadeRoxa'))
+    mexer((c) => c.setAosPoucosS(60))
+    mexer((c) => c.escolher('limpo'))
+    expect(useMapStore.getState().map.atmosfera).toEqual({ sempre: { pronta: 'limpo' }, desde: expect.any(Number), duraS: 60 })
+    mexer((c) => c.setAosPoucosS(0))
+    mexer((c) => c.escolher('limpo'))
+    tirar()
+    expect(serializeMap(useMapStore.getState().map)).toBe(texto)
+  })
+
+  it('com atmosfera, a ferramenta Clima diz o que ela soma e mostra o vento dela, e mexer só na força não vira o rumo dela', () => {
+    useMapStore.setState({ map: { ...base(), atmosfera: { sempre: { pronta: 'areia' } } } })
+    const { dentro, tirar } = montar(createElement(AmbienteControls))
+    const rumo = () => dentro.querySelector('[aria-label="Direção do vento"] [aria-checked="true"]')?.getAttribute('aria-label')
+    const forca = [...dentro.querySelectorAll<HTMLInputElement>('input[type="range"]')].find(({ value }) => value === String(RECEITAS.areia.vento?.forca))
+    expect(dentro.textContent).toContain('A atmosfera Tempestade de areia soma')
+    expect(rumo()).toBe('Para a direita')
+    expect(forca, 'a régua na força da areia').toBeDefined()
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(forca, '40')
+      forca?.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    tirar()
+    expect(useMapStore.getState().map.ambiente?.vento).toEqual({ direcao: RECEITAS.areia.vento?.direcao, forca: 40 })
+  })
+
+  it('na caverna de um mapa antigo cai tudo o que o mestre ligou; só o que é da atmosfera não entra', () => {
+    const vazio = createEmptyMap('m', 'Gruta', 30, 20, 50)
+    const gruta = comOGesto(vazio, 0, encher(cenaDaCaverna(vazio, 0, { casca: 3, irregular: 0 }), [[10, 10]], 6), { grao: 3, aparencia: APARENCIA_PADRAO })
+    const map = { ...gruta, ambiente: { chuva: { ligada: true, intensidade: 30 }, chuvaDeFogo: { ligada: true, intensidade: 100, dano: { ligado: true, porTurno: 5 } } } }
+    const [dentro, fora] = [{ x: 500, y: 500 }, { x: 1200, y: 500 }]
+    expect([danoDoCeuNaFicha(map, dentro), danoDoCeuNaFicha(map, fora)]).toEqual([5, 5])
+    const aberto = criarTesteDoCeuAberto(map, 0)
+    expect([aberto(dentro), aberto(fora)], 'o raio e o passo da atmosfera').toEqual([false, true])
+
+    const antes = entradaDoAmbiente(map, undefined, true, true)
+    expect(antes).not.toHaveProperty('naCaverna')
+    const comTempestade = entradaDoAmbiente(map, undefined, true, true, 0, numerosNaTela({ pronta: 'tempestadeRoxa' }))
+    expect(comTempestade?.inteira.chuva).toBeGreaterThan(0.3)
+    expect(comTempestade?.naCaverna).toEqual({ chuva: antes?.inteira.chuva, neve: 0, brasas: 0, cinzas: 0, areia: 0 })
   })
 })

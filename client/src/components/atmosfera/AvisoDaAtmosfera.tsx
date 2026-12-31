@@ -5,13 +5,14 @@ import { useMapStore } from '../../stores/mapStore'
 
 const emFrase = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 
-/** Na ferramenta Ambiente: o que a atmosfera da cena já põe, para o mestre não procurar aqui a neve que ele não ligou. */
+/** Na ferramenta Clima: o que a atmosfera da cena já põe, para o mestre não procurar aqui a neve que ele não ligou. */
 export function AvisoDaAtmosfera() {
   const map = useMapStore((s) => s.map)
-  const vale = useAdventureStore(() => atmosferaQueValeAqui(map))
-  if (vale === null) return null
-  const n = numerosNaTela(vale.escolha)
-  const { nome, vento } = RECEITAS[vale.escolha.pronta]
+  // Só a escolha guardada: `atmosferaQueValeAqui` devolve um objeto novo a cada leitura, e a tela se redesenharia sem parar.
+  const escolha = useAdventureStore(() => atmosferaQueValeAqui(map)?.escolha)
+  if (escolha === undefined) return null
+  const n = numerosNaTela(escolha)
+  const { nome, vento } = RECEITAS[escolha.pronta]
   const soma = [
     n.nevoa > 0 && 'neblina', n.chuva > 0 && 'chuva', n.brasas > 0 && 'brasas', n.neve > 0 && 'neve', n.cinzas > 0 && 'cinzas', n.areia > 0 && 'areia',
     vento !== null && map.ambiente?.vento === undefined && 'vento',

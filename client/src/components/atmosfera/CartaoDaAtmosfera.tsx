@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { type RefObject, useId, useRef, useState } from 'react'
 import { FORCA_MAXIMA, TROCA_MAXIMA_S } from '../../regras/atmosfera/leitura'
 import { comAjustes, type HoraDaEscolha } from '../../regras/atmosfera/mudar'
 import { numerosDaEscolha, RECEITAS } from '../../regras/atmosfera/receitas'
@@ -6,6 +6,8 @@ import { useAdventureStore } from '../../stores/adventureStore'
 import { useMapStore } from '../../stores/mapStore'
 import { useRaioStore } from '../../stores/raioStore'
 import type { AtmosferaSalva } from '../../types/mapa/atmosfera'
+import { CenaPresaNoPeriodo } from '../controleParado/CenaPresaNoPeriodo'
+import { ControleParado } from '../controleParado/ControleParado'
 import { CampoSeg, type OpcaoDoSeg } from '../grimorio/CampoSeg'
 import { FichaDaPagina } from '../livro/FichaDaPagina'
 import './atmosfera.css'
@@ -17,7 +19,7 @@ import { type LugarDaEscolha, useAtmosferaEmEdicao } from './usarAtmosfera'
 const T = {
   titulo: 'Atmosfera',
   nenhuma: 'Nenhuma',
-  sobre: 'O clima inteiro num clique: luz, nuvens, névoa, o que cai, raios e som. Soma ao que você já ligou no Ambiente, sem mexer nele.',
+  sobre: 'O clima inteiro num clique: luz, nuvens, névoa, o que cai, raios e som. Soma ao que você já ligou na ferramenta Clima, sem mexer nela.',
   raio: 'Cai um raio aqui',
   raioNaMao: 'Clique no mapa para soltar',
   dicaDoRaio: 'Cada clique no mapa solta um raio, com ou sem atmosfera. O botão de novo, ou Esc, guarda.',
@@ -28,6 +30,9 @@ const T = {
   dentro: 'Esta cena não é externa: a atmosfera do grupo não aparece nela.',
   dicaDoGrupo: 'Vale em toda cena externa que não tem a dela. O Ctrl+Z da cena não desfaz: use o Desfazer do aviso.',
   usarDoGrupo: 'Usar a do grupo',
+  interior: 'Esta cena é interior, sempre de dia: o que você escolher só',
+  naoAparece: 'não aparece nela.',
+  ligarExterna: 'Ligar Cena externa',
 } as const
 
 const LUGARES: readonly OpcaoDoSeg<LugarDaEscolha>[] = [
@@ -76,6 +81,7 @@ function useNomeDaQueVale(): string | null {
 function Miolo({ externa }: { externa: boolean }) {
   const edicao = useAtmosferaEmEdicao()
   const { lugar, hora, escolha, vale } = edicao
+  const campoDaHora = useRef<HTMLDivElement>(null)
   const salvas = useAdventureStore((s) => s.adventure?.atmosferas) ?? SEM_SALVAS
   const emUso = escolha === undefined ? undefined : salvas.find((s) => JSON.stringify(s.escolha) === JSON.stringify(escolha))
   // Sem escolha e sem nada valendo, a cena está limpa: é a miniatura que fica marcada.
@@ -85,8 +91,9 @@ function Miolo({ externa }: { externa: boolean }) {
       <p className="lb-field__hint">{T.sobre}</p>
       <div className="lb-atm__onde">
         <CampoSeg nomeAcessivel="Onde a atmosfera vale" opcoes={LUGARES} valor={lugar} onChange={edicao.setLugar} />
-        <CampoSeg nomeAcessivel="Em que hora ela vale" opcoes={HORAS} valor={hora} onChange={edicao.setHora} />
+        <div ref={campoDaHora} className="lb-atm__hora"><CampoSeg nomeAcessivel="Em que hora ela vale" opcoes={HORAS} valor={hora} onChange={edicao.setHora} /></div>
         <p className="lb-field__hint" role="status">{oQueVale(edicao)}</p>
+        {lugar === 'cena' && <HoraQueNaoChega hora={hora} externa={externa} controle={campoDaHora} />}
         {lugar === 'grupo' && <p className="lb-field__hint">{externa ? T.dicaDoGrupo : T.dentro}</p>}
         <Tirar edicao={edicao} externa={externa} />
       </div>
@@ -104,11 +111,20 @@ function Miolo({ externa }: { externa: boolean }) {
 const SEM_SALVAS: readonly AtmosferaSalva[] = []
 
 /** Uma frase: o que a cena mostra agora e de onde veio. */
-function oQueVale({ vale, lugar, hora, escolha, porHora }: ReturnType<typeof useAtmosferaEmEdicao>): string {
+function oQueVale({ vale, lugar, hora, escolha, porHora, periodo }: ReturnType<typeof useAtmosferaEmEdicao>): string {
   const agora = vale === null ? 'Agora a cena está sem atmosfera.' : `Agora na cena: ${RECEITAS[vale.escolha.pronta].nome}${vale.de === 'grupo' ? ', a do grupo' : ''}.`
-  if (escolha !== undefined || hora === 'sempre') return agora
+  if (hora === 'sempre') return agora
+  if (escolha !== undefined) return hora === periodo ? agora : `${agora} ${RECEITAS[escolha.pronta].nome} só aparece${NA_FRASE[hora]}.`
   const deSempre = porHora?.sempre
   return `${agora} Sem escolha só${NA_FRASE[hora]}${deSempre === undefined ? '' : `: vale a de sempre${lugar === 'grupo' ? ' do grupo' : ''}, ${RECEITAS[deSempre.pronta].nome}`}.`
+}
+
+/** A hora escolhida nunca chega nesta cena: a interior é sempre de dia, a presa fica na dela. Diz ali, com o botão que resolve. */
+function HoraQueNaoChega({ hora, externa, controle }: { hora: HoraDaEscolha; externa: boolean; controle: RefObject<HTMLDivElement | null> }) {
+  const presa = useMapStore((s) => s.map.periodoFixo)
+  if (hora === 'sempre' || hora === (presa ?? (externa ? hora : 'dia'))) return null
+  if (presa !== undefined) return <CenaPresaNoPeriodo preso={presa} externa={externa} controle={controle} />
+  return <ControleParado botao={T.ligarExterna} aoResolver={() => useMapStore.getState().setOutdoor(true)} controle={controle}>{`${T.interior}${NA_FRASE[hora]} ${T.naoAparece}`}</ControleParado>
 }
 
 /** O caminho de volta: tirar só a escolha desta hora, ou deixar a do grupo aparecer. */

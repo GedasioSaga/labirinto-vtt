@@ -21,7 +21,7 @@ import type { AtmosferaEmEdicao } from './usarAtmosfera'
 const T = {
   resumo: 'Mais escolhas',
   vento: 'Vento da cena',
-  dicaDoVento: 'É um vento só: também empurra a chuva, a neblina e a fumaça que você ligou no Ambiente.',
+  dicaDoVento: 'É um vento só: também empurra a chuva, a neblina e a fumaça que você ligou na ferramenta Clima.',
   usarOVento: 'Usar o vento desta atmosfera',
   raios: 'Raios',
   porMinuto: 'Por minuto',
@@ -150,7 +150,7 @@ function Cor({ nome, cor, onChange }: { nome: string; cor: string; onChange: (co
   )
 }
 
-/** O vento é o da cena, o mesmo da ferramenta Ambiente: quem mexe aqui mexe lá. */
+/** O vento é o da cena, o mesmo da ferramenta Clima: quem mexe aqui mexe lá. */
 function Vento({ escolha }: { escolha: EscolhaDaAtmosfera }) {
   const map = useMapStore((s) => s.map)
   const setAmbiente = useMapStore((s) => s.setAmbiente)
