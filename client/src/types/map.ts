@@ -4,6 +4,7 @@ import type { CamadaDoJogador, CamadaId, ModeloDeCamadas } from './mapa/camadas'
 import type { Wall } from './mapa/paredes'
 import type { LugarNoMapa } from './mapa/lugares'
 import type { BaseNoMapa } from './mapa/marinha'
+import type { MegaNoMapa } from './mapa/megaestruturas'
 import type { Light } from './mapa/luzes'
 import type { Poca } from './mapa/pocas'
 import type { Plataforma, PlataformaVista } from './mapa/plataformas'
@@ -666,6 +667,8 @@ export interface MapData {
   lugares?: LugarNoMapa[]
   /** AS BASES DA MARINHA (31/12/2026, `types/mapa/marinha.ts`): cada base com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 65. */
   basesDaMarinha?: BaseNoMapa[]
+  /** AS MEGAESTRUTURAS (31/12/2026, `types/mapa/megaestruturas.ts`): cada uma com o que ela pôs. Ausente = nenhuma. Nunca vai ao jogador. Grava o formato 75. */
+  megaestruturas?: MegaNoMapa[]
   /** AS CAMADAS DOS PINOS (31/12/2026, `types/mapa/pinosDeIntencao.ts`): "eu vejo", "eles veem" e o monte. Ausente = tudo ligado. Nunca vai ao jogador. Grava o formato 67. */
   pinosDoMapa?: PinosDoMapa
   /** OS CAMINHOS DE PISTAS (31/12/2026). Ausente = nenhum. Nunca vai ao jogador. Grava o formato 67. */
