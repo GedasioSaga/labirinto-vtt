@@ -2,6 +2,8 @@
 // inventário, ficha de personagem, pistas) e os avisos de alavanca, item e loja.
 
 import type { usarMenusNotasECaminho } from './usarMenusNotasECaminho'
+import { AvisoDoPino } from '../pinos/PapelDoPino'
+import { useDoPinoNovo } from '../pinos/doPinoNovo'
 import type { usarRevelacaoECartoes } from './usarRevelacaoECartoes'
 import type { usarPinoAbertoEPuzzle } from './usarPinoAbertoEPuzzle'
 import type { SessionProps, EstadoNaMesa } from './tipos'
@@ -93,9 +95,24 @@ export function cartoesDaMesa(ctx: EntradaDeCartoesDaMesa) {
           }}
         />
       )}
+      <AvisoDoPino />
       {!shownPin && openPin && itemAberto === null && (
         <PlayerPinCard
           pin={openPin}
+          pinoNovo={
+            openPin.estilo === undefined
+              ? undefined
+              : {
+                  jeito: useDoPinoNovo.getState().jeito,
+                  anotar: (nota) => void connection.mandarPino({ type: 'pino.notar', pinId: openPin.id, nota }),
+                  resolver: (resolvido) => void connection.mandarPino({ type: 'pino.resolver', pinId: openPin.id, resolvido }),
+                  chamar: () => {
+                    // O chamado aparece no mapa: o cartão sai da frente.
+                    if (connection.sendSignal(openPin.x, openPin.y)) setOpenPinId(null)
+                  },
+                  guardar: () => void connection.mandarPino({ type: 'pino.guardar', pinId: openPin.id }),
+                }
+          }
           stairs={state.map.stairs}
           onClose={closePinPeloCartao}
           onRead={(pinId) => connection.markPinRead(pinId)}

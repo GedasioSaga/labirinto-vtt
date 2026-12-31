@@ -56,6 +56,7 @@ import {
   type TextosDaPassagem,
 } from './cartaoDoPino/textos'
 import { CabecaDoPino } from './cartaoDoPino/CabecaDoPino'
+import { CorpoDoPapel, PeDoPapel } from './pinos/PapelDoPino'
 import { PlayerLoja } from './cartaoDoPino/PlayerLoja'
 import { foiFora } from './toqueFora'
 
@@ -117,7 +118,10 @@ export function PlayerPinCard({
   onApagarComBolhas,
   onGirarAlavanca,
   onExaminar,
+  pinoNovo,
 }: PlayerPinCardProps) {
+  // PINO NOVO (31/12/2026): o mesmo cartão, em papel, com a cabeça e o pé de `pinos/`.
+  const dePapel = pin.estilo !== undefined
   const cardRef = useRef<HTMLDivElement | null>(null)
   /**
    * CABINE DE TRANSPORTE: o chamado saiu deste cartão. Some o botão (um toque,
@@ -457,18 +461,19 @@ export function PlayerPinCard({
     <div className="pp-pincard__backdrop">
       <div
         ref={cardRef}
-        className={foto === null ? 'pp-pincard pp-pincard--compacto' : 'pp-pincard'}
+        className={dePapel ? 'pp-pincard pn pn-carta__papel' : foto === null ? 'pp-pincard pp-pincard--compacto' : 'pp-pincard'}
         role="dialog"
         aria-modal="true"
-        aria-label={escada ?? nome}
+        aria-label={dePapel ? (pin.nome ?? 'Cartão') : (escada ?? nome)}
       >
-        {escada === null && foto !== null && <img className="pp-pincard__image" src={foto} alt={altDaImagem} />}
+        {dePapel && <CorpoDoPapel pin={pin} foto={foto} longe={longeParaLer} jeito={pinoNovo?.jeito ?? 'cartao'} />}
+        {!dePapel && escada === null && foto !== null && <img className="pp-pincard__image" src={foto} alt={altDaImagem} />}
         {escada === null && foto !== null && onVerAnimacao !== undefined && (
           <button type="button" className="pp-pincard__ver-animacao" onClick={onVerAnimacao}>
             Ver animação
           </button>
         )}
-        <div className="pp-pincard__body">
+        {!dePapel && <div className="pp-pincard__body">
           <CabecaDoPino pin={pin} />
           <p className="pp-pincard__title">{titulo}</p>
           {/* Escada: só o sentido. O pino dela não tem texto do mestre, e "o
@@ -488,7 +493,7 @@ export function PlayerPinCard({
           ) : (
             (escada !== null || !passagemSemTexto) && (escada !== null || (textoDoCartao !== null && textoDoCartao !== titulo)) && <p className="pp-pincard__text">{escada ?? textoDoCartao}</p>
           )}
-        </div>
+        </div>}
         {/* A LOJA (30/12/2026): perto e aberta, entra-se nela. De longe, ou fechada, a lista fica só para ler, com o motivo. */}
         {podeEntrar && <button type="button" className="pp-pincard__travel" onClick={onEntrarNaLoja}>Entrar na loja</button>}
         {mercadorias !== null && !podeEntrar && <PlayerLoja mercadorias={mercadorias} onBuy={comVitrine ? undefined : onBuy} compra={compra} fechada={pin.balcao?.aberta === false} longe={balcao?.longe === true} comLojista={pin.balcao !== undefined} moedas={balcao?.moedas} />}
@@ -811,6 +816,7 @@ export function PlayerPinCard({
             {barrada ? 'Tirar a barra' : 'Barrar a passagem'}
           </button>
         )}
+        {dePapel && pinoNovo !== undefined && <PeDoPapel pin={pin} acoes={pinoNovo} />}
         <button ref={closeRef} type="button" className="pp-pincard__close" onClick={onClose}>
           Fechar
         </button>

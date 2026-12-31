@@ -704,4 +704,8 @@ export interface PinCard {
   icon?: PinIcon
   description: string
   image: string | null
+  /** PINO NOVO mostrado a quem não o tem na tela: a cara e o nome, sem lugar nenhum. */
+  nome?: string
+  cor?: string
+  estilo?: EstiloDoPino
 }

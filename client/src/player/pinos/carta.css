@@ -1,0 +1,46 @@
+/* ---------------------------------------------------------------- a tela da jogadora */
+.pn-carta { position: absolute; left: 0; top: 0; z-index: 4; width: min(440px, calc(100vw - 24px)); }
+.pn-carta__papel { position: relative; max-height: calc(100vh - 170px); overflow-y: auto; scrollbar-width: thin; padding: 14px 24px 12px; color: var(--tinta); border-radius: 4px; background: radial-gradient(120% 90% at 20% 0%, #fbf3df, transparent 60%), linear-gradient(172deg, #f3e8cd, #e3d1a8); box-shadow: inset 0 0 40px rgba(148, 104, 52, 0.18), 0 2px 4px rgba(20, 12, 8, 0.5), 0 22px 54px rgba(20, 12, 8, 0.56); --vao: #efe3c6; }
+.pn-carta__papel[data-abre] { animation: pn-abrir-carta 230ms var(--ease-out); transform-origin: var(--origem, 50% 50%); }
+@keyframes pn-abrir-carta { from { opacity: 0; transform: scale(0.9) rotate(-1.2deg); } }
+.pn-carta__papel[data-erra] { animation: pn-errou 260ms var(--ease-out); }
+@keyframes pn-errou { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+.pn-carta :focus-visible { box-shadow: var(--foco-papel); }
+.pn-carta__foto { display: block; width: calc(100% + 48px); margin: -14px -24px 12px; cursor: zoom-in; }
+.pn-carta__foto img { display: block; width: 100%; height: 236px; object-fit: cover; border-radius: 4px 4px 0 0; }
+.pn-carta .pn-carta__foto:focus-visible { box-shadow: inset 0 0 0 4px #9a6420; }
+.pn-carta__topo { display: flex; align-items: center; gap: 10px; margin: 0 -10px 8px -8px; }
+.pn-carta__topo h2 { flex: 1; font: 400 27px/1.15 var(--display); text-wrap: balance; overflow-wrap: anywhere; }
+.pn-carta__texto { font: 400 17px/1.55 var(--leitura); text-wrap: pretty; margin-bottom: 12px; user-select: text; overflow-wrap: anywhere; }
+.pn-carta__texto[data-chega] { animation: pn-molha 260ms var(--ease-out); }
+@keyframes pn-molha { from { opacity: 0; transform: translateY(5px); } }
+.pn-bt-lacre { min-height: 38px; padding: 0 18px; border-radius: 19px; background: linear-gradient(170deg, #a5503f, #83352b); color: #fff1dc; font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.35), 0 2px 5px rgba(59, 20, 12, 0.4); transition: transform var(--fast) var(--ease-out); }
+.pn-bt-lacre:active { transform: scale(0.97); }
+.pn-carta__segue { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.pn-carta__pontos { font-weight: 400; font-size: 12px; opacity: 0.86; }
+.pn-carta__nota { display: block; margin: 6px 0 8px; padding-top: 10px; border-top: 1px solid var(--risco); font-size: 12px; color: var(--tinta-2); }
+.pn-carta__nota textarea { display: block; width: 100%; field-sizing: content; min-height: 32px; max-height: 110px; margin-top: 3px; padding: 5px 8px; border: 0; border-radius: 4px; background: rgba(94, 66, 40, 0.09); color: #2f4a6b; font: italic 400 15px/1.45 var(--leitura); resize: none; user-select: text; }
+.pn-carta__nota textarea::placeholder { color: #8a7a66; }
+.pn-carta__pe { display: flex; gap: 4px; margin: 0 -10px; }
+.pn-carta__bt { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px; border-radius: 7px; color: #6b4317; font-weight: 600; transition: transform var(--fast) var(--ease-out); }
+.pn-carta__bt:active { transform: scale(0.97); }
+.pn-carta__bt[aria-pressed='true'] { color: #3c6239; }
+.pn-carimbo { position: absolute; right: 18px; bottom: 13px; padding: 4px 14px; border: 3px solid #3f6b3c; border-radius: 6px; color: #3f6b3c; font: 700 19px/1.2 var(--utility); transform: rotate(-9deg); opacity: 0.62; pointer-events: none; mix-blend-mode: multiply; }
+.pn-carimbo[data-bate] { animation: pn-bate 190ms var(--ease-out); }
+@keyframes pn-bate { from { opacity: 0; transform: rotate(-9deg) scale(1.45); } }
+.pn-carta__tranca { display: flex; gap: 16px; align-items: flex-start; padding: 4px 0 12px; }
+.pn-carta__tranca > .pn-glifo { width: 44px; height: 44px; color: #8a5a2c; }
+.pn-carta__tranca .pn-carta__texto { margin: 8px 0; }
+.pn-senha { flex: 1; display: flex; flex-direction: column; gap: 8px; font: 400 16px/1.4 var(--leitura); }
+.pn-carta__campo { flex: 1; min-width: 0; min-height: 38px; padding: 0 10px; border: 0; border-bottom: 2px solid #a5794a; background: rgba(94, 66, 40, 0.09); border-radius: 4px 4px 0 0; font: 400 19px/1 var(--titulo); color: var(--tinta); }
+.pn-inteira { position: fixed; inset: 0; z-index: 8; width: 100%; background: rgba(12, 8, 5, 0.86); display: grid; place-items: center; cursor: zoom-out; transition: opacity 180ms ease; @starting-style { opacity: 0; } }
+.pn-inteira img { max-width: 88%; max-height: 86vh; min-width: min(60%, 900px); object-fit: contain; border-radius: 4px; box-shadow: 0 0 0 10px #efe3c6, 0 30px 70px rgba(0, 0, 0, 0.7); }
+
+/* O papel veste o cartão de sempre (`PlayerPinCard`): a caixa, o foco e o Fechar são os dele. */
+.pp-pincard.pn-carta__papel { width: min(440px, calc(100vw - 24px)); max-width: none; display: block; border: 0; animation: pn-abrir-carta 230ms var(--ease-out); }
+.pn-carta__papel :is(.pp-pincard__locked, .pp-pincard__watch-hint, .pp-itemcard__longe, .pp-pincard__question, .pp-pincard__text) { color: var(--tinta-2); }
+.pn-carta__papel .pp-pincard__question { color: var(--tinta); }
+.pn-carta__papel .pp-pincard__close { width: 100%; min-height: 38px; margin-top: 6px; border: 0; border-radius: 7px; background: rgba(94, 66, 40, 0.1); color: #6b4317; font-weight: 600; }
+.pn-carta__papel .pn-carta__pe { flex-wrap: wrap; }
+@media (hover: hover) and (pointer: fine) { .pn-carta__papel :is(.pn-carta__bt, .pp-pincard__close):hover { background: rgba(94, 66, 40, 0.16); } }
+@media (prefers-reduced-motion: reduce) { .pp-pincard.pn-carta__papel, .pn-carta__texto[data-chega], .pn-carimbo { animation: none; } }
