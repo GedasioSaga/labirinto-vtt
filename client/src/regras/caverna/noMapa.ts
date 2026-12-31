@@ -75,11 +75,11 @@ function comCaverna(map: MapData, piso: number, nova: CavernaDoMapa): MapData {
 export type CaraNova = Pick<CavernaDoMapa, 'grao' | 'aparencia'>
 
 /** O mapa com o que o gesto fez. */
-export function comOGesto(map: MapData, piso: number, { cena, caixa }: GestoFeito, nascer: CaraNova): MapData {
+export function comOGesto(map: MapData, piso: number, { cena, caixa, nascida }: GestoFeito, nascer: CaraNova): MapData {
   if (caixa === null) return map
   const antes = cavernaDoPiso(map, piso)
   const base: CavernaDoMapa = antes ?? { ...(piso === 0 ? {} : { piso }), grade: map.grid, grao: nascer.grao, aparencia: nascer.aparencia, blocos: [] }
-  const blocos = comCelulas(base.blocos, cena.celulas, cena, caixa)
+  const blocos = comCelulas(antes === undefined ? (nascida ?? base.blocos) : base.blocos, cena.celulas, cena, caixa)
   return blocos === base.blocos ? map : comCaverna(map, piso, { ...base, blocos })
 }
 
@@ -116,6 +116,8 @@ export function comAsPontesSeguidas(antes: MapData, depois: MapData): MapData {
 }
 
 function comFichasNoChao(map: MapData, piso: number): { readonly map: MapData; readonly levadas: number } {
+  // Sem ficha no andar não há o que acertar, e a malha fica para quem for olhar ou desenhar.
+  if (!map.tokens.some((t) => pisoDe(t) === piso)) return { map, levadas: 0 }
   const r = relevoDoAndar(map, piso)
   const noAbismo = (p: RegionPoint): boolean => r !== undefined && r.malha.caverna?.abismo[celulaDaMalha(r.malha, p.x / r.grade, p.y / r.grade)] === 1
   let levadas = 0

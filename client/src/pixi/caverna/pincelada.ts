@@ -40,9 +40,11 @@ export function terrenoTravado(map: MapData): boolean {
 
 export interface CenaDoGesto {
   readonly cena: CenaDaCaverna
-  /** Na primeira vez que se cava num andar vazio a rocha nasce no mapa todo, no mesmo passo. */
-  readonly nasceu: Caixa | null
+  /** Na primeira vez que se cava num andar vazio a rocha nasce no mapa todo, no mesmo passo: a caverna com ela, de onde o gesto parte. */
+  readonly nascida?: GestoFeito['nascida']
   readonly nascer: CaraNova
+  /** O mapa em que a rocha do mapa todo já nasceu: o rascunho parte dele, e cada passo do pincel só troca os blocos que tocou. */
+  readonly nascido: MapData
 }
 
 /** O andar em edição como o próximo gesto o encontra. */
@@ -50,9 +52,10 @@ export function cenaDoGesto(map: MapData, piso: number, cava: boolean): CenaDoGe
   const { emVolta, casca, irregular, aparencia } = useFerramentaDaCaverna.getState()
   const cena = cenaDaCaverna(map, piso, { casca, irregular })
   const nascer = { grao: outraSemente(), aparencia }
-  if (!cava || cavernaDoPiso(map, piso) !== undefined || comoNasce(map, piso, emVolta) === 'volta') return { cena, nasceu: null, nascer }
+  if (!cava || cavernaDoPiso(map, piso) !== undefined || comoNasce(map, piso, emVolta) === 'volta') return { cena, nascer, nascido: map }
   const cheia = encherOResto(cena)
-  return { cena: cheia.cena, nasceu: cheia.caixa, nascer }
+  const nascido = comOGesto(map, piso, cheia, nascer)
+  return { cena: cheia.cena, nascida: cavernaDoPiso(nascido, piso)?.blocos, nascer, nascido }
 }
 
 const AVISO_DA_FRESTA = 'Saiu só uma fresta. A ficha passa, com o corpo por cima da pedra. Para um corredor folgado, use o pincel a partir de 1,5 quadrado.'
@@ -125,10 +128,10 @@ export function criarPincelada(noMapa: Pick<CavernaNoMapa, 'rascunhar'>): Pincel
     traco.atual = cena
     traco.mudou = juntar(traco.mudou, caixa)
     const [x, y] = traco.de
-    noMapa.rascunhar(comOGesto(traco.map, traco.piso, feitoAteAqui(traco), traco.nascer), { x, y })
+    noMapa.rascunhar(comOGesto(traco.nascido, traco.piso, feitoAteAqui(traco), traco.nascer), { x, y })
   }
 
-  const feitoAteAqui = ({ atual, mudou, nasceu }: EmCurso): GestoFeito => ({ cena: atual, caixa: mudou === null ? null : nasceu === null ? mudou : juntar(nasceu, mudou) })
+  const feitoAteAqui = ({ atual, mudou, nascida }: EmCurso): GestoFeito => ({ cena: atual, caixa: mudou, nascida })
 
   function acabar(): EmCurso | null {
     const feito = traco

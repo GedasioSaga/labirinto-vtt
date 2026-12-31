@@ -52,7 +52,9 @@ function anunciar(ultimo: Map<string, number>, notificar: Notificar): void {
 }
 
 function soltarRaio(ponto: RegionPoint, notificar: Notificar): void {
-  const { map, pisoAtivo } = useMapStore.getState()
+  const { map: doMestre, pisoAtivo } = useMapStore.getState()
+  // Com a atmosfera posta, a sala fechada só por paredes também é lugar coberto: quem está nela não se fere.
+  const map = comAtmosferaDaCampanha(doMestre)
   notificar((ponte) => ponte.cairRaio(map.id, { ...RAIO_DO_MESTRE, ponto, piso: pisoAtivo, ...oQueEstaEmbaixo(map, ponto, pisoAtivo) }))
   avisarRaio({ ...RAIO_DO_MESTRE, ponto })
   const fere = atmosferaQueValeAqui(map)?.escolha.jogo?.raioFere
