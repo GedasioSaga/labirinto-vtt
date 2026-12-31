@@ -51,13 +51,20 @@ As que ganharam versão nova:
 | Elevador de grade (`elevadorDeGrade`) | de carga (3 x 3) |
 | Holofote (`holofoteDeVigia`) | de busca (2,4 x 2,4), que varre |
 | Casamata (`bunkerDeConcreto`) | com seteiras, arrombada |
-| Barreira de concreto (`barreiraDeConcreto`) | dentes de dragão (4 x 1,4) |
+| Barreira de concreto (`barreiraDeConcreto`) | dentes de dragão (4 x 1,4), lascada, partida; a cor do concreto |
+| Arame farpado (`arameFarpado`) | enferrujado, cortado no meio; a cor do arame |
+| Armário de ferro (`armarioDeFerro`) | enferrujado, arrombado; a cor da pintura |
+| Gerador (`gerador`) | gasto, queimado; a cor da pintura |
+| Ouriço antitanque (`ouricoAntitanque`) | enferrujado, com um braço partido; a cor do aço |
+| Cadinho de fundição (`cadinhoDeFundicao`) | rachado |
+| Guindaste de torre (`guindasteDeTorre`) | enferrujado, com a cabine apagada |
+| Lampião (`lampiao`) | poste de rua apagado |
 | Moto (`moto`) | com carro lateral (1,9 x 1,3) |
 | Estátua (`estatua`) | art déco, lisa (3 x 3) |
 
-As que só entraram no grupo Dieselpunk e na busca: Chaminé industrial, os geradores, Dínamo gigante, Cadinho de fundição, Tubulão, Manivela de
-válvula, Painel de válvulas, os guindastes, Contêiner, Poste de fio e Fio esticado, Arame farpado, Ouriço antitanque, Torreta em domo, Canhão de
-casamata, Armário de ferro e Dirigível de guerra. A locomotiva a diesel é o trem da ferramenta Trilhos: a busca do Objeto leva até ela.
+As que só entraram no grupo Dieselpunk e na busca: Chaminé industrial, os outros geradores, Dínamo gigante, Tubulão, Manivela de
+válvula, Painel de válvulas, os outros guindastes, Contêiner, Poste de fio e Fio esticado, Torreta em domo, Canhão de
+casamata e Dirigível de guerra. A locomotiva a diesel é o trem da ferramenta Trilhos: a busca do Objeto leva até ela.
 
 ## Chãos (seis cartões de duas formas)
 

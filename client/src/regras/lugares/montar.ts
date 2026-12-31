@@ -24,6 +24,7 @@ import { plantaDoCirco } from './circo'
 import { corDoTelhado, tingir } from './cores'
 import { plantaDoJardim } from './jardim'
 import { nomeDoLugar } from './nomes'
+import { chaoComOLugar } from './ordemDoChao'
 import { plantaDoParque } from './parque'
 import type { PlantaDoLugar } from './planta'
 import { plantaDoTeatroAberto, plantaDoTeatroFechado } from './teatros'
@@ -180,7 +181,7 @@ function levantar(map: MapData, piso: number, escolhas: EscolhasDoLugar, planta:
       ...map,
       width: Math.max(map.width, Math.ceil(ox + largura)),
       height: Math.max(map.height, Math.ceil(oy + altura)),
-      floor: [...map.floor, ...floor],
+      floor: chaoComOLugar(map.floor, floor, grid),
       regions: [...map.regions, ...regions],
       walls: [...map.walls, ...walls],
       stairs: [...map.stairs, ...stairs],

@@ -3,7 +3,7 @@
  * das chaminés. Os dois lugares entram na lista dos lugares prontos: o mestre muda o estado, refaz ou tira cada um. A cena entra por cima do que
  * existe e nada sai; o mapa só cresce, e só se for menor que ela. Pura.
  */
-import { buildCorridorShape, buildFormaLivre } from '../../lib/floorTool'
+import { buildFormaLivre } from '../../lib/floorTool'
 import { MATERIAIS } from '../../texturas/meioTermo/materiais'
 import type { FloorPiece, FloorShape, MapData, Prop, TipoMobilia } from '../../types/map'
 import type { EscolhasDoLugar } from '../../types/mapa/lugares'
@@ -21,23 +21,24 @@ const AVENIDA_Y = 33.2
 const LINHA_Y = 41.4
 
 const LUGARES: readonly { readonly escolhas: EscolhasDoLugar; readonly em: Ponto; readonly nome: string }[] = [
-  { escolhas: { tipo: 'fabricaDeMotores', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 41, chamines: 4 }, em: [1, 1], nome: 'MOTORES' },
+  { escolhas: { tipo: 'fabricaDeMotores', tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'media', semente: 41, chamines: 4 }, em: [0, 0], nome: 'MOTORES' },
   { escolhas: { tipo: 'arranhaCeu', tamanho: 'medio', cor: 'ocre', entrada: 0, gente: 'media', semente: 12 }, em: [44, 2], nome: 'A TORRE' },
 ]
 
-const rua = (largura: number, ...pontos: readonly Ponto[]): FloorShape | null => buildCorridorShape(pontos.map(xy), largura)
 const livre = (...pontos: readonly Ponto[]): FloorShape | null => buildFormaLivre(pontos.map(xy))
 
 /** O chão, do de baixo para o de cima. */
 const CHAOS: readonly { readonly forma: FloorShape | null; readonly material: string; readonly borda?: number }[] = [
-  { forma: livre([0, 0], [LARGURA_DA_QUADRA, 0], [LARGURA_DA_QUADRA, ALTURA_DA_QUADRA], [0, ALTURA_DA_QUADRA]), material: 'concreto' },
-  // O pátio de cada prédio vai até a calçada: o terreno do lugar some dentro dele.
-  { forma: livre([0, 0], [36.2, 0], [36.2, 28.8], [0, 28.8]), material: 'asfalto-com-oleo', borda: 0.3 },
-  { forma: livre([43.4, 0], [LARGURA_DA_QUADRA, 0], [LARGURA_DA_QUADRA, 28.8], [43.4, 28.8]), material: 'asfalto-com-oleo', borda: 0.3 },
-  { forma: livre([0, 38], [20, 37.4], [46, 38.2], [LARGURA_DA_QUADRA, 37.6], [LARGURA_DA_QUADRA, ALTURA_DA_QUADRA], [0, ALTURA_DA_QUADRA]), material: 'patio-de-carvao', borda: 0.8 },
+  // As ruas e o pátio de cada prédio são o mesmo asfalto: o terreno do lugar some dentro dele.
+  { forma: livre([0, 0], [LARGURA_DA_QUADRA, 0], [LARGURA_DA_QUADRA, ALTURA_DA_QUADRA], [0, ALTURA_DA_QUADRA]), material: 'asfalto-com-oleo' },
+  { forma: livre([0, 37.2], [RUA_X - 3, 37.2], [RUA_X - 3.4, ALTURA_DA_QUADRA], [0, ALTURA_DA_QUADRA]), material: 'patio-de-carvao', borda: 0.8 },
+  { forma: livre([RUA_X + 3, 37.2], [LARGURA_DA_QUADRA, 37.2], [LARGURA_DA_QUADRA, ALTURA_DA_QUADRA], [RUA_X + 3.3, ALTURA_DA_QUADRA]), material: 'patio-de-carvao', borda: 0.8 },
+  // As calçadas, nos dois lados da rua e da avenida, e a laje onde o dirigível pousa.
+  { forma: livre([0, 29.1], [36.2, 29.1], [36.2, 0], [37.3, 0], [37.3, 30.2], [0, 30.2]), material: 'concreto', borda: 0.2 },
+  { forma: livre([42.3, 0], [43.4, 0], [43.4, 29.1], [LARGURA_DA_QUADRA, 29.1], [LARGURA_DA_QUADRA, 30.2], [42.3, 30.2]), material: 'concreto', borda: 0.2 },
+  { forma: livre([0, 36.2], [37.3, 36.2], [37.3, 38], [0, 37.8]), material: 'concreto', borda: 0.2 },
+  { forma: livre([42.3, 36.2], [LARGURA_DA_QUADRA, 36.2], [LARGURA_DA_QUADRA, 37.8], [42.3, 38]), material: 'concreto', borda: 0.2 },
   { forma: livre([44.4, 45.4], [69.6, 44.8], [71.4, 52.8], [45.6, 53]), material: 'concreto', borda: 0.8 },
-  { forma: rua(6, [0, AVENIDA_Y], [LARGURA_DA_QUADRA, AVENIDA_Y]), material: 'asfalto-com-oleo', borda: 0.25 },
-  { forma: rua(5, [RUA_X, 0], [RUA_X, ALTURA_DA_QUADRA]), material: 'asfalto-com-oleo', borda: 0.25 },
   // A rua gasta: três trechos remendados, cada um do seu tamanho.
   ...[
     livre([8.2, AVENIDA_Y - 2.6], [15.4, AVENIDA_Y - 2.3], [14.8, AVENIDA_Y + 1.4], [8.8, AVENIDA_Y + 1.9]),

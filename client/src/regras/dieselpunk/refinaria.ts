@@ -12,10 +12,9 @@ export const plantaDaRefinaria: Industria = ({ tamanho, semente, chamines, estad
   const o = obraDaIndustria(semente, w, h)
   const [fases, margem] = [[o.entre(0, 6), o.entre(0, 6)], 5.4]
   const beira = (x: number): number => margem + 0.55 * Math.sin(x * 0.42 + fases[0]) + 0.3 * Math.sin(x * 0.93 + fases[1])
-  o.terreno('concreto', 0.7)
+  o.terreno('terra-batida-escura', 0.7)
   const passos = Array.from({ length: Math.round(w - 2.4) + 1 }, (_, i) => 1.2 + i)
   const volta = [...passos].reverse()
-  o.canteiro([[1.4, 1], [w - 1.4, 1], ...volta.map((x): Ponto => [x, beira(x) + 1.1])], 'terra-batida-escura', 0.8)
   // As duas pontas do rio fecham em curva: o lugar também fica bem no meio de um campo.
   const ponta = (x: number): number => Math.min(1, Math.sqrt(Math.min(x - 1.2, passos[passos.length - 1] - x) / 2.4))
   const noRio = (x: number, y: number): Ponto => [x, 3 + (y - 3) * ponta(x)]
@@ -36,7 +35,12 @@ export const plantaDaRefinaria: Industria = ({ tamanho, semente, chamines, estad
   o.passagem(0.8, [[gx, h - 0.7], [gx, margem + 3]])
   o.passagem(0.65, [[bombas.x0 + 2.4, meio], [lab.x0 + 2.4, meio]])
   o.passagem(0.6, [[gx, margem + 3], [w * 0.4 + 2, margem + 2.6]])
-  o.chao(comodo(gx - 1.6, margem + 1.2, gx + 1.6, h - 0.3), 'asfalto-com-oleo', 0.9)
+  o.chao(comodo(gx - 1.6, margem + 1.2, gx + 1.6, h - 0.3), 'asfalto-com-oleo', 0.5)
+  // As lajes dos tanques e a da frente param na rua: nos outros lugares o concreto fica por cima do asfalto, e o terreno só empilha numa ordem.
+  for (const [de, ate] of [[2, gx - 1.9], [gx + 1.9, w - 2]] as const) {
+    o.chao(comodo(de, margem + 1.9, ate, y1 - 8.6), 'concreto', 0.5)
+    o.chao(comodo(de + 0.4, y1 - 0.2, ate, h - 1.5), 'concreto', 0.5)
+  }
 
   // A casa de bombas.
   o.solto(bombas, 'bombaDePistao', [bombas.x0 + 3, bombas.y0 + 1.9], { folga: 0.2 }, 1.2)

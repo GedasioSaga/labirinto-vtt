@@ -11,7 +11,7 @@ import {
   FULIGEM, juntos, naCupula, naMedida, porCanoFino, porCorpoDeitado, porManometro, porRachadura, porRebites, porRegistro, rebitesEmRoda, rebitesNaReta, usoDe,
   type Desenho, type Estado, type PecaDaVersao, type VersoesDaMaquina,
 } from '../vapor/apoio'
-import { ACO_ESCURO, BORRACHA, CONCRETO_SUJO, encardido, LAMPADA, LAMPADA_VERDE, noConcreto, noConeAlto, pisca, porCacos, porCorrimao, porFrestas, porPocaDeOleo, porRombo, porSapata, porVidro, sujo } from './apoio'
+import { ACO_ESCURO, BORRACHA, CONCRETO_SUJO, encardido, LAMPADA, LAMPADA_VERDE, noConcreto, noConeAlto, porCacos, porCorrimao, porFrestas, porPocaDeOleo, porRombo, porSapata, porVidro, sujo } from './apoio'
 
 // ---------- a bomba de petróleo ----------
 
@@ -180,6 +180,7 @@ export const mesaDaUsina: VersoesDaMaquina = {
     for (let i = 0; i < 10; i += 1) o.bloco(elipse(-12 + (i % 5) * 9, i < 5 ? 5 : 15, 2.6, 2.6), 22, 26, i % 4 === 1 ? LAMPADA : ACO, 50 + i, { camada: 3, bisel: 1, contorno: 0.48, metal: 0.3 })
     o.em(60, 10, -0.06).bloco(caixa(-15, -10, 15, 10, 1), 22, 25, [0xd6, 0xcc, 0xb0], 64, { camada: 3, bisel: 0.7, contorno: 0.46, pincel: (x, y, s) => { s[3] -= 0.24 * dentro(Math.abs(x) - 0.6, 0.8) + (Math.abs(x) > 2.4 && Math.abs(x) < 13 ? 0.14 * dentro(naRepeticao(y, 3.4) - 0.7, 0.5) : 0) } })
     porFrestas(o, [82, 3, 94, 18], 3, 22.4, 68, 3)
+    if (viva) o.chapa(elipse(20, 22, 2.4, 2.4), 22.8, LAMPADA_VERDE, 80, { camada: 4, contorno: 0.3 })
     porRebites(o, rebitesNaReta([-a + 9, -b + 28.6], [a - 9, -b + 28.6], 13, 1.2), 18, m.friso, 72, 2)
-  }, { pecas: [{ desenhar: (o) => { o.chapa(elipse(20, 22, 2.4, 2.4), 22.8, LAMPADA_VERDE, 80, { camada: 4, contorno: 0.3 }) }, animacao: pisca(M_MESA, [20, 22], 1.6), efeito: 'janela' }] }),
+  }),
 }

@@ -3,12 +3,13 @@ import { aguaQueBarraNoPonto } from '../../lib/agua/regra'
 import { buildRegionFromPoints, buildRoomEdgeWalls } from '../../lib/drawingFactory'
 import { createEmptyMap } from '../../lib/mapFactory'
 import { espessuraDoMaterial } from '../../lib/faixasDaParede'
+import { pieceBounds, pieceDistance } from '../../lib/floorSdf'
 import { luzDoObjeto } from '../../lib/luzDoFogo'
 import { deserializeMap, serializeMap } from '../../lib/mapFile'
 import { criarMovel } from '../../lib/mobilia'
 import { obstaculosDeObjeto } from '../../lib/obstaculosDeObjeto'
 import { mapaDoPiso } from '../../lib/pisos'
-import type { MapData, Prop } from '../../types/map'
+import type { FloorPiece, MapData, Prop } from '../../types/map'
 import { CORES_DO_LUGAR, ENTRADAS_DO_LUGAR, ESTADOS_DO_LUGAR, TAMANHOS_DO_LUGAR, TIPOS_DO_DIESELPUNK, type EscolhasDoLugar, type TipoDoDieselpunk } from '../../types/mapa/lugares'
 import { distanciaAoTrecho } from '../cidade/contas'
 import { comOLugar, foiMexido, plantaDoLugar, refeito, virarPonto } from '../lugares/montar'
@@ -19,7 +20,7 @@ import { comAQuadra } from './quadra'
  * O ROBÔ DOS LUGARES DO DIESELPUNK: 60 sementes por lugar, com o tamanho, a entrada, o estado e as chaminés rodando juntos. Nada do mestre muda;
  * nenhuma peça que barra nasce em outra nem numa parede; a placa, as máquinas que dão nome ao lugar e as chaminés pedidas nascem todas; parado ou
  * em ruína, nada dele acende; mudar uma escolha não tira o trem que o mestre pôs na linha dele; a ficha vai da entrada a cada ponto de visita de cada andar, por porta e escada; e tirar
- * o lugar devolve o mapa. Em 1 de cada 6, o mapa salvo e aberto não parece mexido, e cada mudança do mestre conta.
+ * o lugar devolve o mapa. Um lugar ao lado do outro não some com o chão dele. Em 1 de cada 6, o mapa salvo e aberto não parece mexido, e cada mudança do mestre conta.
  */
 
 const GRADE = 50
@@ -178,6 +179,19 @@ function defeitos(antes: MapData, escolhas: EscolhasDoLugar, comDisco: boolean):
   return erros
 }
 
+/** O chão que não aparece em ponto nenhum. O terreno empilha os materiais, e não as peças: cada um sobe até a altura da peça mais nova dele. */
+function chaosQueSomem({ floor }: MapData): string[] {
+  const doChao = floor.filter((p) => (p.piso ?? 0) === 0)
+  const altura = new Map(doChao.map((p, i) => [p.material, i]))
+  const alturaDe = (p: FloorPiece): number => altura.get(p.material) ?? -1
+  return doChao.filter((p) => {
+    const { minX, minY, maxX, maxY } = pieceBounds(p)
+    const porCima = doChao.filter((q) => alturaDe(q) > alturaDe(p))
+    for (let y = minY + GRADE / 2; y < maxY; y += GRADE) for (let x = minX + GRADE / 2; x < maxX; x += GRADE) if (pieceDistance(p, x, y) < 0 && porCima.every((q) => pieceDistance(q, x, y) >= 0)) return false
+    return true
+  }).map((p) => `o chão ${p.material} some`)
+}
+
 describe('os lugares do dieselpunk', () => {
   it('cabem, deixam a ficha chegar a todo andar e saem sem rastro, em 60 sementes por lugar', { timeout: 180_000 }, () => {
     const mestre = mapaDoMestre()
@@ -191,6 +205,14 @@ describe('os lugares do dieselpunk', () => {
         for (const erro of defeitos(mestre, escolhas, s % 6 === 0)) ruins.push(`${tipo} ${escolhas.tamanho} ${escolhas.estado} semente ${escolhas.semente} entrada ${escolhas.entrada}: ${erro}`)
       }
     }
+    // Os seis, dois a dois, no mesmo mapa.
+    for (const primeiro of TIPOS_DO_DIESELPUNK) {
+      for (const segundo of TIPOS_DO_DIESELPUNK) {
+        let n = 0
+        const juntos = [primeiro, segundo].reduce((map, tipo, i) => comOLugar(map, 0, { tipo, semente: 7, tamanho: 'medio', cor: 'vinho', entrada: 0, gente: 'nenhuma' }, { em: [1 + i * 65, 1] }, () => `par-${(n += 1)}`)?.map ?? map, createEmptyMap('par', 'Par', 130, 60, GRADE))
+        for (const erro of chaosQueSomem(juntos)) ruins.push(`${primeiro} e depois ${segundo}: ${erro}`)
+      }
+    }
     expect(ruins).toEqual([])
   })
 
@@ -200,6 +222,7 @@ describe('os lugares do dieselpunk', () => {
       const { map } = comAQuadra(createEmptyMap('quadra', 'Quadra', 70, 50, GRADE), 0, hora, () => `q-${(n += 1)}`)
       expect(map.lugares?.map((l) => l.tipo), hora).toEqual(['fabricaDeMotores', 'arranhaCeu'])
       expect(map.trens, hora).toHaveLength(1)
+      expect(chaosQueSomem(map), hora).toEqual([])
       const postes = map.props.filter((p) => p.mobilia === 'lampiao')
       expect(postes.length, hora).toBeGreaterThan(4)
       expect(postes.filter((p) => (luzDoObjeto(p) !== null) !== (hora === 'noite')), hora).toEqual([])
