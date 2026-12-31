@@ -1,0 +1,77 @@
+/* RAIOS NUMA ÁREA (31/12/2026): no mapa do mestre, o contorno, a etiqueta e as alças; no cartão da Atmosfera, a lista e as escolhas. */
+
+.lb-area-raios {
+  --lb-area-raios-cor: #ffd866;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lb-area-raios__desenho { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* O traço escuro por baixo segura o contorno em cima de neve e de noite. */
+.lb-area-raios__contorno {
+  fill: color-mix(in srgb, var(--lb-area-raios-cor) 7%, transparent);
+  stroke: var(--lb-area-raios-cor);
+  stroke-width: 2;
+  stroke-dasharray: 9 6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+.lb-area-raios__contorno[data-estado='chovendo'] { stroke-dasharray: none; fill: color-mix(in srgb, var(--lb-area-raios-cor) 12%, transparent); }
+
+.lb-area-raios__etiqueta {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--lb-gr-filete-latao);
+  border-radius: var(--lb-radius-md);
+  background: rgba(19, 19, 23, 0.92);
+  box-shadow: var(--lb-shadow-float);
+  color: var(--lb-color-parchment);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.lb-area-raios__etiqueta[data-chovendo] { border-color: var(--lb-area-raios-cor); }
+.lb-area-raios__mover,
+.lb-area-raios__liga { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border: 0; background: none; color: inherit; font: inherit; }
+.lb-area-raios__mover { cursor: grab; touch-action: none; border-right: 1px solid var(--lb-color-line); }
+.lb-area-raios__mover:active { cursor: grabbing; }
+.lb-area-raios__liga { cursor: pointer; font-weight: 600; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.lb-area-raios__liga:active { transform: scale(0.97); }
+.lb-area-raios__etiqueta[data-chovendo] .lb-area-raios__liga { color: var(--lb-area-raios-cor); }
+.lb-area-raios__quadrado { width: 9px; height: 9px; border-radius: 1px; background: currentColor; }
+
+/* O alvo é maior que o quadradinho: 28 px para o ponteiro, 12 à vista. */
+.lb-area-raios__canto { position: absolute; top: 0; left: 0; width: 28px; height: 28px; padding: 0; border: 0; background: none; touch-action: none; pointer-events: auto; }
+.lb-area-raios__canto::before { content: ''; position: absolute; inset: 8px; border: 2px solid rgba(19, 19, 23, 0.92); border-radius: 2px; background: var(--lb-area-raios-cor); }
+
+.lb-area-raios__mover:focus-visible,
+.lb-area-raios__liga:focus-visible,
+.lb-area-raios__canto:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 1px; border-radius: var(--lb-radius-sm); }
+
+@media (hover: hover) and (pointer: fine) {
+  .lb-area-raios__mover:hover,
+  .lb-area-raios__liga:hover { background: rgba(255, 255, 255, 0.07); }
+}
+
+/* ---------- no cartão ---------- */
+
+.lb-raios__botoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.lb-raios { display: grid; gap: 10px; min-width: 0; }
+.lb-raios__lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.lb-raios__area { display: grid; gap: 10px; min-width: 0; padding: 8px 10px; border: 1px solid var(--lb-color-line); border-radius: var(--lb-radius-sm); }
+.lb-raios__area[data-chovendo] { border-color: var(--lb-color-brass-bright); }
+.lb-raios__cab { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lb-raios__nome { flex: 1; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--lb-color-parchment); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.lb-raios__nome small { display: block; color: var(--lb-color-parchment-dim); font-size: 12px; }
+.lb-raios__nome:focus-visible { outline: 2px solid var(--lb-color-brass-bright); outline-offset: 2px; border-radius: var(--lb-radius-sm); }
+.lb-raios__escolhas { display: grid; gap: 8px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--lb-color-line); }
+.lb-raios__escolhas .lb-btn { justify-self: start; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-area-raios__liga { transition: none; }
+}

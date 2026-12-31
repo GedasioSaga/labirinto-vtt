@@ -51,7 +51,7 @@
 .lb-atm__segundos { display: flex; align-items: center; gap: 8px; color: var(--lb-color-parchment-dim); font-size: 12px; }
 .lb-atm__segundos .lb-input { width: 6em; }
 
-.lb-atm__raio { display: grid; gap: 6px; justify-items: start; }
+.lb-atm__raio { display: grid; gap: 6px; }
 .lb-atm__raio .lb-btn { display: inline-flex; align-items: center; gap: 8px; }
 .lb-atm__raio .lb-btn[aria-pressed='true'] { border-color: var(--lb-color-brass-bright); color: var(--lb-color-brass-bright); }
 
