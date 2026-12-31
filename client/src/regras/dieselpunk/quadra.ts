@@ -38,6 +38,12 @@ const CHAOS: readonly { readonly forma: FloorShape | null; readonly material: st
   { forma: livre([44.4, 45.4], [69.6, 44.8], [71.4, 52.8], [45.6, 53]), material: 'concreto', borda: 0.8 },
   { forma: rua(6, [0, AVENIDA_Y], [LARGURA_DA_QUADRA, AVENIDA_Y]), material: 'asfalto-com-oleo', borda: 0.25 },
   { forma: rua(5, [RUA_X, 0], [RUA_X, ALTURA_DA_QUADRA]), material: 'asfalto-com-oleo', borda: 0.25 },
+  // A rua gasta: três trechos remendados, cada um do seu tamanho.
+  ...[
+    livre([8.2, AVENIDA_Y - 2.6], [15.4, AVENIDA_Y - 2.3], [14.8, AVENIDA_Y + 1.4], [8.8, AVENIDA_Y + 1.9]),
+    livre([52.6, AVENIDA_Y - 0.6], [57.8, AVENIDA_Y - 1], [58.4, AVENIDA_Y + 2.6], [53.2, AVENIDA_Y + 2.7]),
+    livre([RUA_X - 2.1, 14.8], [RUA_X + 1.8, 15.2], [RUA_X + 2, 20.6], [RUA_X - 1.8, 20.2]),
+  ].map((forma) => ({ forma, material: 'asfalto-com-oleo-remendado', borda: 0.5 })),
   { forma: livre([RUA_X - 2.4, 27.4], [RUA_X + 2.4, 27.4], [RUA_X + 2.4, 29.8], [RUA_X - 2.4, 29.8]), material: 'faixa-de-pedestres' },
 ]
 

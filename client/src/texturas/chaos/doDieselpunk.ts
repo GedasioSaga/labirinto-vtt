@@ -179,6 +179,7 @@ function ladrilhoDeFabrica(gasto: boolean): CorDoPonto {
 // ---------- o asfalto com óleo ----------
 
 const ASFALTO: Rgb = rgb('#4b4a49')
+const OLEO_LAVADO = 0.42
 
 function asfaltoComOleo(remendado: boolean): CorDoPonto {
   return (u, v) => {
@@ -200,7 +201,8 @@ function asfaltoComOleo(remendado: boolean): CorDoPonto {
       const racha = Math.abs(fbm(uu, vv, 5, 4, 7520))
       c = luz(c, -0.44 * passoSuave(0.018, 0.006, racha) * passoSuave(0, 0.2, fora) * passoSuave(-0.1, 0.25, fbm(uu, vv, 4, 2, 7521)))
     }
-    return empacotar(comOleo(c, uu, vv, 7530, remendado ? 0.3 : 0.2))
+    // Óleo velho, que a chuva já lavou: na força da chapa, a mesma mancha saltava a cada oito casas numa rua inteira.
+    return empacotar(misturar(c, comOleo(c, uu, vv, 7530, remendado ? 0.3 : 0.24), OLEO_LAVADO))
   }
 }
 

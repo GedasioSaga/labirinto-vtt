@@ -16,9 +16,10 @@ import {
 
 const M_ESTEIRA: Ponto = [4, 1.2]
 const ESTEIRA = naMedida(...M_ESTEIRA)
-/** A lona vai de uma tampa à outra, e a carga corre um pouco além para sumir inteira embaixo delas. */
+/** A lona vai de uma tampa à outra. A carga para no meio de cada tampa, que é mais larga que ela: some inteira antes de voltar ao começo. */
 const LONA = { meia: 20, ate: 104 } as const
-const CORRIDA = 224
+const TAMPA = 32
+const CORRIDA = M_ESTEIRA[0] * 56 - 4 - TAMPA
 const PASSO_DA_TALA = 14
 const VOLTA_DA_ESTEIRA = 9
 
@@ -27,9 +28,9 @@ const mesaDaEsteira = (estado: Estado): Desenho => (o, a, _b, { m }) => {
   for (const [i, x] of [-84, -28, 28, 84].entries()) o.bloco(caixa(x - 5, -30, x + 5, 30, 1.6), 0, 7, m.corpo, 2 + i, { camada: 1, bisel: 1, contorno: 0.46 })
   o.bloco(caixa(-LONA.ate, -LONA.meia, LONA.ate, LONA.meia, 2), 7, 11, BORRACHA, 8, { camada: 2, bisel: 0.6, contorno: 0.4, pincel: encardido(estado === 'nova' ? 0 : 0.5, 8) })
 }
-/** As talas da lona: uma peça só, que anda um passo e recomeça igual. */
+/** As talas da lona: uma peça só, que anda um passo e recomeça igual, com as das pontas sempre debaixo das tampas. */
 const talasDaEsteira: Desenho = (o) => {
-  for (let x = -LONA.ate - PASSO_DA_TALA / 2; x <= LONA.ate + PASSO_DA_TALA; x += PASSO_DA_TALA) o.chapa(caixa(x - 1.5, -LONA.meia + 1.5, x + 1.5, LONA.meia - 1.5, 0.6), 11.2, [0x62, 0x5e, 0x5a], 12, { camada: 3, contorno: 0.24, bisel: 0.4 })
+  for (let x = -LONA.ate + PASSO_DA_TALA / 2; x < LONA.ate; x += PASSO_DA_TALA) o.chapa(caixa(x - 1.5, -LONA.meia + 1.5, x + 1.5, LONA.meia - 1.5, 0.6), 11.2, [0x62, 0x5e, 0x5a], 12, { camada: 3, contorno: 0.24, bisel: 0.4 })
 }
 /** As guardas dos lados com os rolos, e as duas tampas por onde a carga entra e sai. */
 const guardasDaEsteira = (estado: Estado): Desenho => (o, a, _b, { m }) => {
@@ -39,7 +40,7 @@ const guardasDaEsteira = (estado: Estado): Desenho => (o, a, _b, { m }) => {
     for (let x = -91; x <= 92; x += 26) o.bloco(elipse(x, y, 2.6, 2.6), 19, 21, m.friso, 24 + i, { camada: 7, bisel: 0.9, contorno: 0.44, metal: 0.4 })
   }
   for (const lado of [-1, 1]) {
-    const [x0, x1] = lado < 0 ? [-a + 2, -a + 24] : [a - 24, a - 2]
+    const [x0, x1] = lado < 0 ? [-a + 2, -a + 2 + TAMPA] : [a - 2 - TAMPA, a - 2]
     o.sombra(caixa(x0, -26, x1, 26, 3), 30, 0.2, true)
     o.bloco(caixa(x0, -29, x1, 29, 3), 19, 34, m.corpo, 30 + lado, { camada: 8, bisel: 2.2, contorno: 0.5, metal: 0.24, pincel: uso })
     // A cortina de tiras na boca da tampa, e a faixa de aviso.
@@ -58,7 +59,7 @@ const caixote: Carga = (o, n) => {
 }
 const monteDeCarvao: Carga = (o, n) => {
   for (let i = 0; i < 9; i += 1) {
-    const [x, y, r] = [(sorteado(n + i) - 0.5) * 30, (sorteado(n + i * 3 + 1) - 0.5) * 24, 4 + sorteado(n + i * 5) * 3.4]
+    const [x, y, r] = [(sorteado(n + i) - 0.5) * 16, (sorteado(n + i * 3 + 1) - 0.5) * 24, 4 + sorteado(n + i * 5) * 3.4]
     o.em(x, y, sorteado(n + i * 7) * 6).bloco(uniao(caixa(-r, -r * 0.7, r * 0.7, r * 0.8, 1), caixa(-r * 0.5, -r, r, r * 0.5, 1)), 12, 17 + i * 0.7, i % 3 === 0 ? [0x74, 0x74, 0x78] : [0x5e, 0x5d, 0x61], n + i, { camada: 5, bisel: 2.2, contorno: 0.5 })
   }
 }

@@ -15,7 +15,7 @@ export const plantaDaUsina: Industria = ({ tamanho, semente, chamines, estado })
   const [torres, gx] = [comodo(1, 0.4, w - 1, y0 - 0.2), x0 + (xs - x0) * 0.5]
 
   o.terreno('concreto', 0.7)
-  o.canteiro([[w - 11, 2], [w - 4, 2.6], [w - 2.4, y0 + 3], [xs, y0 + 1]], 'patio-de-carvao-com-trilha', 0.8)
+  o.canteiro([[w - 11, 2], [w - 4, 2.6], [w - 4, y0 + 1], [xs, y0 + 1]], 'patio-de-carvao-com-trilha', 0.8)
   const nasMaquinas = o.quarto(maquinas, { ...SALA_DAS_MAQUINAS, chao: 'ladrilho-de-fabrica', principal: true, semParede: [1] })
   const naCaldeira = o.quarto(caldeira, { ...ANEXO, chao: 'chapa-xadrez-com-oleo', semParede: [3], ...(estado === 'emRuina' ? { semTeto: true } : {}) })
   const noComando = o.quarto(comando, { ...ANEXO, chao: 'ladrilho-de-fabrica', semParede: [0, 3] })

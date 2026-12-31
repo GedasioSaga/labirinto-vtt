@@ -265,8 +265,8 @@ const HASH_ANTES_DA_F5: Record<string, string> = {
   'grelha-sobre-vapor-verde': '03a755a924617c9d23690e17e0c56c4d1786eec554b56380ce541eb46b9b5035',
   'ladrilho-de-fabrica': '1ac4e821a03296b2c60c08986ad92af7b7f44dea6344a3f14098b82fc278c8ef',
   'ladrilho-de-fabrica-gasto': '39e358899da9035edb8efab7dbf142c90298f26d5d9b2ae82180f4fd6801faed',
-  'asfalto-com-oleo': '2175bef514d8fc11be3d6b1e4cfaf72e7c70d4da30b99af6c40db64687cd3788',
-  'asfalto-com-oleo-remendado': '83439ea014d8f868bcc4484ef074e0e1007df8b8551742d854c2af91077909a7',
+  'asfalto-com-oleo': '569fce4cb305aa993c79ce1e4ed93180c5c32e16601dee18cfab572be8da4a97',
+  'asfalto-com-oleo-remendado': '435f3c5c8b58e2214ba0ae8e725ae5cfc5009c05fe57f1582c5b0fc61aaee84a',
   'patio-de-carvao': '053ad08d9eae9d199d4bf67537611566c63fe40d74d26fb4063ca9ae3094b4e3',
   'patio-de-carvao-com-trilha': 'b87f51b6c7c6f013b0d05142c1cdd77e6c915e5e41c3bb29a588f4d63629bb7e',
 }
